@@ -169,6 +169,39 @@ m2 = ET.controle_saisie(cas, ["methode", "fleche_val"], 0.999)
 chk("t_p = −0,001 : « t_p = −0 mm » → « t_p = −0,001 mm » ; x = 0,999 : « L/1 — x doit dépasser 1 » → « L/0,999 »",
     "t_p = −0,001 mm" in m1 and "−0 mm" not in m1 and "L/0,999" in m2 and "L/1 " not in m2, (m1, m2))
 
+print("\n=== 5. D11 · le champ « Entraxes imposés » à la française, lu dans les deux écritures ===")
+LUS = {"905 ; 905,5": [905.0, 905.5], "905;905,5": [905.0, 905.5], "1200 900": [1200.0, 900.0], "1200, 900": [1200.0, 900.0],
+       "1200,5 900": [1200.5, 900.0], "1200,5": [1200.5], "1200.5 900": [1200.5, 900.0], "": []}
+faux = {t: G.lire_entraxes(t) for t in LUS if G.lire_entraxes(t) != LUS[t]}
+chk("le champ se lit dans la nouvelle écriture (« ; » entre deux entraxes, « , » décimale) ET dans l'ancienne (espaces, « 1200, 900 », "
+    "point décimal) ; « 1200,5 » est 1 200,5 mm, jamais 1 200 et 5", not faux, faux)
+refus = []
+for t in ("1200,900", "900,900,900", "1,2 ; 1,5", "abc"):
+    try:
+        G.lire_entraxes(t)
+    except ValueError as e:
+        refus.append(str(e))
+chk("l'écriture AMBIGUË (sans « ; », une virgule suivie de trois chiffres : « 1200,900 », 1 200,9 mm ou 1 200 et 900 comme l'ancien "
+    "écran la lisait) est refusée avec la règle, jamais lue en silence ; des mètres (« 1,2 ; 1,5 ») et un mot aussi",
+    len(refus) == 4 and "ambigus" in refus[0] and "« ; »" in refus[0], refus)
+chk("le champ s'écrit « 1200,5 ; 900 » (avant « 1200.5 900 ») et se relit à l'identique", G.texte_entraxes([1200.5, 900.0]) == "1200,5 ; 900"
+    and G.lire_entraxes(G.texte_entraxes([1200.5, 900.0, 905.125])) == [1200.5, 900.0, 905.125], G.texte_entraxes([1200.5, 900.0]))
+# un état ENREGISTRÉ avant (ses entraxes en nombres, saisis « 1200.5 900 » à l'ancien écran) : il s'ouvre et calcule à l'identique,
+# et son champ, relu tel qu'écrit maintenant, redonne les mêmes nombres
+anc = G.normaliser(G.nouvel_etat())
+anc["cas"][0]["geometrie"]["troncons"][0]["entraxes"] = [1200.5, 900.0, 905.0, 594.5]
+import json as _json  # noqa: E402
+r0 = ET.verifier(ET.normaliser_cas(_json.loads(_json.dumps(anc))["cas"][0]))
+nouv = G.normaliser(_json.loads(_json.dumps(anc)))
+champ = G.texte_entraxes(nouv["cas"][0]["geometrie"]["troncons"][0]["entraxes"])
+msg = G.modifier(nouv, ["geometrie", "troncons", "0", "entraxes"], champ)
+r1 = ET.verifier(ET.normaliser_cas(nouv["cas"][0]))
+chk(f"un état enregistré (entraxes 1200,5 · 900 · 905 · 594,5) s'ouvre et calcule à l'identique ; son champ « {champ} », relu, redonne "
+    "les mêmes nombres", msg is None and nouv["cas"][0]["geometrie"]["troncons"][0]["entraxes"] == [1200.5, 900.0, 905.0, 594.5]
+    and r0.get("taux_max") == r1.get("taux_max") and [(e["cle"], e.get("libelle"), e["taux"]) for e in r0["elements"]]
+    == [(e["cle"], e.get("libelle"), e["taux"]) for e in r1["elements"]] and r0["geometrie"]["entraxes"] == r1["geometrie"]["entraxes"],
+    (msg, r0.get("taux_max"), r1.get("taux_max")))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

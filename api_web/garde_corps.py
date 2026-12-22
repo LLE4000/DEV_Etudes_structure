@@ -15,6 +15,7 @@ L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des 
 """
 import copy
 import math
+import re
 from typing import Dict, List, Optional, Sequence
 
 from acier.garde_corps import bibliotheque as BI
@@ -97,6 +98,46 @@ VIDE_ADMIS = {("geometrie", "H")}
 H_VIDE = f"{GE.H_DEFAUT:,.0f} par défaut".replace(",", C.FINE)
 
 
+# (lot DH, étape 4, P9 — décision du bureau du 19/12/2026, D11) LE CHAMP « Entraxes imposés » s'écrit à la française,
+# comme le champ « Parts C.1 » du plancher : « ; » entre deux entraxes, « , » virgule décimale (« 905 ; 905,5 ») — avant,
+# « 905 905.5 », au point. Il se LIT dans les deux écritures, l'ancienne comprise (des espaces entre les entraxes, la
+# virgule suivie d'une espace, le point décimal) ; une virgule entre deux chiffres est décimale (« 1200,5 » : 1 200,5 mm,
+# jamais 1 200 et 5). La seule écriture ambiguë — sans « ; », une virgule suivie de trois chiffres ou plus (« 1200,900 » :
+# 1 200,9 mm, ou 1 200 et 900 comme l'ancien écran la lisait) — est REFUSÉE, avec la règle : jamais lue en silence. Un état
+# enregistré garde ses entraxes en nombres : il s'ouvre et calcule à l'identique (tests/test_garde_corps_ecritures.py).
+_VIRGULE_AMBIGUE = re.compile(r"\d,\d{3}")
+
+
+def lire_entraxes(valeur) -> List[float]:
+    """Les entraxes saisis (mm), lus dans les deux écritures (ci-dessus) ; ValueError avec le message du refus."""
+    s = str(valeur or "").strip()
+    if ";" in s:
+        mots = [m for morceau in s.split(";") for m in morceau.split()]
+    else:
+        if _VIRGULE_AMBIGUE.search(s):
+            raise ValueError(f"Entraxes ambigus : « {valeur} » — séparez les entraxes par « ; » (« 1200 ; 900 ») ; la virgule est "
+                             "la virgule décimale (« 1200,5 »)")
+        mots = re.sub(r",(?=\s|$)", " ", s).split()      # (l'ancienne écriture : « 1200, 900 »)
+    vals = []
+    for mot in mots:
+        x = C.lire_nombre(mot)
+        if x is None or x <= 0:
+            raise ValueError(f"Entraxes illisibles : « {valeur} »")
+        if x < ENTRAXE_MIN:
+            # (audit du 28/11/2026, GC-11) « 1,2 ; 1,5 » (des mètres) donnait des travées de 1 mm, sans un mot — et des
+            # longueurs tributaires fausses
+            raise ValueError(f"Entraxes illisibles : « {valeur} » — une travée de {C.saisie(x)} mm, moins de {C.fr(ENTRAXE_MIN, 0)} mm : "
+                             "les entraxes se saisissent en mm, séparés par « ; »")
+        vals.append(x)
+    return vals
+
+
+def texte_entraxes(entraxes) -> str:
+    """Le texte du champ : « 905 ; 905,5 » — chaque entraxe tel que l'état le garde (``commun.nb`` : sans milliers, jusqu'à
+    six décimales, jamais moins que la valeur gardée)."""
+    return " ; ".join(C.nb(e, 6) for e in (entraxes or []))
+
+
 def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     """Écrit une saisie dans le cas actif, avec les mêmes effets de bord que l'écran Streamlit. Rend un message si la
     saisie est refusée (nombre illisible), None sinon. ``chemin`` : la liste des clés (« geometrie », « H »)."""
@@ -110,17 +151,10 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         return None
     if chemin[-1] == "entraxes":
         d, k = _aller(cas, chemin)
-        vals = []
-        for mot in str(valeur or "").replace(";", " ").replace(",", " ").split():
-            x = C.lire_nombre(mot)
-            if x is None or x <= 0:
-                return f"Entraxes illisibles : « {valeur} »"
-            if x < ENTRAXE_MIN:
-                # (audit du 28/11/2026, GC-11) la virgule SÉPARE les entraxes (« 1200, 900 ») : « 1200,5 900 » ou « 1,2 1,5 » (des
-                # mètres) donnaient des travées de 5 mm ou de 1 mm, sans un mot — et des longueurs tributaires fausses
-                return (f"Entraxes illisibles : « {valeur} » — une travée de {C.fr(x, 0)} mm, moins de {C.fr(ENTRAXE_MIN, 0)} mm : "
-                        "les entraxes se saisissent en mm, séparés par des espaces")
-            vals.append(x)
+        try:
+            vals = lire_entraxes(valeur)
+        except ValueError as e:
+            return str(e)
         d[k] = vals
         return None
     d, k = _aller(cas, chemin)
@@ -274,7 +308,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
                + L("longueur", C.num(["geometrie", "troncons", i, "L"], tr.get("L"), "mm"), "L")
                + L("entraxe maxi", C.num(["geometrie", "troncons", i, "s_max"], tr.get("s_max"), "mm"), "s",
                    "La longueur est répartie en travées égales ne dépassant pas cet entraxe, sauf si des entraxes sont saisis.")
-               + L("Entraxes imposés", C.texte(["geometrie", "troncons", i, "entraxes"], " ".join(f"{e:g}" for e in tr.get("entraxes") or []),
+               + L("Entraxes imposés", C.texte(["geometrie", "troncons", i, "entraxes"], texte_entraxes(tr.get("entraxes")),
                                                 "réguliers"), full=True))
     s2 += (L("Début", C.choix(["geometrie", "debut"], g.get("debut"), list(GE.EXTREMITES.items())), full=True)
            + L("Fin", C.choix(["geometrie", "fin"], g.get("fin"), list(GE.EXTREMITES.items())), full=True)
