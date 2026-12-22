@@ -329,5 +329,9 @@ Un contrôle de `tests/test_api_web_catalogue.py` comparait le résultat des for
   qui nomment un module (acier/profiles/familles.calculer) et deux mesures datées de docs/validation/ ; elle est écrite
   par tools/transcrire_profiles.py et lue par tests/test_profiles_ipe750.py (la mesure d'une correction est dans
   « controle ») — la garde de l'écran la nomme « à trancher ».
+- **La masse linéique écrite une fois** (22/12/2026) : `dessin_catalogue.masse` l'écrit pour la liste, la fiche, « le
+  plus léger » et, désormais, le dessin de la comparaison, qui avait son propre formateur (au pair, puis « . » → « , ») :
+  « 1376,7 kg/m » sous un HL 920×1377 que la fiche écrit « 1 377 kg/m » (cinq profilés au-delà de 1 000 kg/m). Le
+  tableau garde l'écriture de sa colonne (`CAT.formater`, une décimale). Garde : tests/test_api_web_catalogue.py.
 - **Non corrigé, signalé** : `CAT.formater` et `consultation.lignes_tableau` arrondissent au pair (82 valeurs du
   catalogue), la parité avec l'écran d'origine l'exige (test_catalogue_moteur) — à trancher.

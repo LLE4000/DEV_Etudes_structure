@@ -193,6 +193,19 @@ for nom in ("chs", "membrures", "plat89"):
     chk(f"{nom}, A2 : la boucle en ligne de groupe (« contour 1 », puis l'arête « 1 »), aucun numéro d'arête au point (« 1.1 »)",
         "contour 1 1 " in t_ and not POINT.findall(t_), POINT.findall(t_)[:5])
 chk("membrures, A2 : un trou en ligne de groupe, « trou 2 », puis son arête « 1 »", "trou 2 1 arc" in a2(PAGES["membrures"]))
+# (K2.6) aucun chemin du dépôt dans la note : les motifs de la garde de l'écran, importés (une source). Le regard sur le PNG
+# de la note avait trouvé « rdm/section_controle » au titre de l'annexe A3, qu'aucun motif des notes ne lisait (« x/y.py »).
+import test_reperes_ecrans as REP  # noqa: E402
+
+
+def chemins(pages):
+    """Les chemins du dépôt lus dans une note (fichier de toute extension, module sans extension)."""
+    t_ = " ".join(pages)
+    return [m.group(0) for _, motif in REP.MOTIFS_ECRAN for m in motif.finditer(t_)]
+
+
+for nom in ("chs", "membrures", "plat89"):
+    chk(f"{nom} : aucun chemin du dépôt dans la note (titre de l'annexe A3 compris)", not chemins(PAGES[nom]), chemins(PAGES[nom])[:3])
 quatre = copy.deepcopy(CAS["chs"])
 quatre["objets"][1]["repeter"].update({"n": 4, "pas": 90.0})
 p1q = normal(" ".join(O.pages(NO.pdf(quatre, INFOS), brut=True)[:1]))
@@ -415,6 +428,11 @@ with muter(NO, "_a2", "            rows.append([(\"lab\", f\"{k}\"), (\"lab\", \
     tm_ = a2([normal(p) for p in O.pages(NO.pdf(CAS["membrures"], INFOS), brut=True)])
 chk("mutation « l'arête rendue boucle.arête » (reliquat 2 : « 1.1 », « 2.1 ») : un numéro au point reparaît dans A2, le contrôle "
     "rougit", bool(POINT.findall(tm_)), POINT.findall(tm_)[:3])
+with muter(NO, "_a3", "    an.titre(\"A3 · Contrôle indépendant (polygone inscrit,",
+           "    an.titre(\"A3 · Contrôle indépendant (rdm/section_controle : polygone inscrit,"):
+    cm_ = chemins([normal(p) for p in O.pages(NO.pdf(CAS["chs"], INFOS), brut=True)])
+chk("mutation « le chemin du contrôle rendu au titre de A3 » (K2.6) : « rdm/section_controle » reparaît, le contrôle rougit",
+    cm_ == ["rdm/section_controle"], cm_)
 chk("le générateur est rétabli après les mutations", "450 971,49 cm⁴ / 54,4894 cm = 8 276,31" in normal(" ".join(O.pages(NO.pdf(CAS["chs"], INFOS), brut=True)[:1])))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

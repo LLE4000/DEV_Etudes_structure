@@ -34,11 +34,6 @@ def _f(x: float) -> str:
     return "0" if s in ("-0", "") else s
 
 
-def _nb(x: float, nd: int) -> str:
-    """Un nombre à la française (virgule, espace fine des milliers)."""
-    return f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
-
-
 def _brut(x: float) -> str:
     """Une cote telle que le catalogue la donne, ou telle que SAISIE (les plats d'un PRS) : 190, 6,5, 18, 12,125 (sans
     zéro inutile ; ``commun.nb``, au millième au plus, demi vers l'extérieur). Lot DH, étape 4, P11 (constat C1) : deux

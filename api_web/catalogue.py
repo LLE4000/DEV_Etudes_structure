@@ -82,8 +82,7 @@ def _nom_titre(nom: str) -> str:
     return ecrite(nom)
 
 
-def _masse(m: float) -> str:
-    return C.fr(m, 1 if abs(m) < 1000 else 0)
+_masse = D.masse                                   # l'écriture d'une masse linéique : une source, celle du dessin
 
 
 def _u(c: str) -> str:

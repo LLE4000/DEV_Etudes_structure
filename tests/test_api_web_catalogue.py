@@ -219,6 +219,12 @@ lignes_c = CO.comparaison(comp, CO.colonnes_comparaison(M._vue(r0(e))["cols"]))
 lv = lignes_vues(vc["svg"])
 chk("le tableau de comparaison = celui de l'écran (lignes, valeurs écrites)",
     [x[1:] for x in lv] == [vals for _c, _e, vals in lignes_c] and len(lv) == len(lignes_c), (lv[:2], lignes_c[:2]))
+# la masse sous le dessin de la comparaison : l'écriture de la fiche et de la liste, une source (``dessin_catalogue.masse``) ;
+# le dessin avait son propre formateur, « 1376,7 kg/m » sous un HL 920×1377 que la fiche écrit « 1 377 kg/m » (22/12/2026)
+lourds = [CAT.par_nom()[n] for n in ("HL 920x1377", "IPE 300")]
+masses_l = re.findall(r">([^<>]*) kg/m<", D.comparaison("t_comp", lourds))
+chk("la masse sous le dessin de la comparaison = celle de la fiche et de la liste (« 1 377 kg/m », « 42,2 kg/m »), une source",
+    masses_l == [M._masse(p["masse"]) for p in lourds] == [f"1{C.FINE}377", "42,2"] and M._masse is D.masse, masses_l)
 chk("les comparés sont numérotés dans le tableau", re.search(r'IPE 300<span class="cat-k">1</span>', vue(res, "tableau")["svg"]) is not None)
 e2, _ = saisir(e, (["recherche"], "HEB 300"))
 chk("une recherche qui chasse deux comparés : ils quittent la comparaison (comme l'écran)", r0(e2)["compare"] == ["HEB 300"]

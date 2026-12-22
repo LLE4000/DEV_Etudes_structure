@@ -37,6 +37,14 @@ def _n(x: float) -> str:
     return C.nb(float(x), 3)
 
 
+def masse(m: float) -> str:
+    """La masse linéique d'un profilé, écrite UNE fois pour le catalogue : la liste, la fiche, « le plus léger » et le
+    dessin de la comparaison (« 42,2 », « 1 377 » : l'unité au-delà de 1 000 kg/m). Le dessin l'écrivait par son propre
+    formateur, arrondi au pair puis « . » → « , » après coup : « 1376,7 kg/m » sous un HL 920×1377 que la fiche écrit
+    « 1 377 kg/m » (constat du 22/12/2026)."""
+    return C.fr(m, 1 if abs(m) < 1000 else 0)
+
+
 def _sym(s: str) -> str:
     """« t_w » → t avec w en indice (tspan) ; le reste échappé."""
     if "_" not in s:
@@ -339,7 +347,7 @@ def comparaison(ident: str, profils: Sequence[Dict]) -> str:
         g.append(_corps(f"{ident}", rings, lambda y, dx=dx: y + dx, lambda z, z0=z0: -(z - z0)))
         xm = x + larg / 2
         g.append(pl.txt(xm, 30 * u, escape(ecrite(p["nom"])), 17))
-        g.append(pl.txt(xm, 52 * u, f"{p['masse']:.1f} kg/m".replace(".", ","), 14, couleur=COTE, gras=False))
+        g.append(pl.txt(xm, 52 * u, f"{masse(p['masse'])} kg/m", 14, couleur=COTE, gras=False))
         x += larg + ecart
     larg_tot = x - ecart
     g.append(pl.ligne(-20 * u, 0, larg_tot + 20 * u, 0, COTE, 0.8, "6 3"))

@@ -313,4 +313,7 @@ chaque rubrique de chaque bibliothèque telle qu'elle s'ouvre (environ 20 000 te
   repère CONNU qui n'est pas à la part aussi (`A_TRANCHER` : la provenance du catalogue livré, sa méta) ; une entrée
   qui ne sert plus rougit ;
 - trois témoins de mutation (un repère rendu au menu des pages du Prix des grues, à la fiche d'un profilé du catalogue,
-  un chemin du dépôt rendu à la source des cotes d'un boulon).
+  un chemin du dépôt rendu à la source des cotes d'un boulon) ;
+- les deux motifs propres lisent aussi la note de la Section quelconque (`tests/test_api_web_biblio_sections_note.py`,
+  importés de cette garde) : le titre de son annexe A3 portait « rdm/section_controle », qu'aucun motif des notes ne
+  lisait. Étendre ces deux motifs au juge commun des notes, donc à toutes les notes, est une décision du Traitement.
