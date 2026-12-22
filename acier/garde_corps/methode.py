@@ -4,6 +4,7 @@ et la page 2 de la note les lisent ici. Les hypothèses chiffrées (charges, lim
 sont imprimées par la note elle-même, en tête : ici, seulement les règles."""
 from typing import Dict, List
 
+from acier import ecriture as EC
 from acier import materiaux as MA
 
 from .membres import COEF_CONTINUE, FLECHE_X_DEFAUT, GAMMA_ADM, GAMMA_Q
@@ -11,8 +12,9 @@ from .membres import COEF_CONTINUE, FLECHE_X_DEFAUT, GAMMA_ADM, GAMMA_Q
 # (lot DH, étape 4, P9 — K6.2, décision du bureau du 19/12/2026, Q4 a) LA LIMITE DE FLÈCHE dit la longueur de CHAQUE élément :
 # H pour un montant (une console de hauteur H), L pour la main courante, les lisses et les barreaux (leur portée) — un
 # « L/100 » global était faux pour le montant, un « H/100 » global le serait pour la lisse. Ce texte est celui du DÉFAUT
-# (x = FLECHE_X_DEFAUT) : la note y écrit la valeur SAISIE (``sections(…, fleche=…)``, composée par api_web/fleche.limite)
-FLECHE_DEFAUT = f"H/{FLECHE_X_DEFAUT:g} (montants), L/{FLECHE_X_DEFAUT:g} (lisses, barreaux) — ou une valeur en mm"
+# (x = FLECHE_X_DEFAUT, écrit comme saisi par ``acier.ecriture`` — les chiffres de api_web/fleche.limite) : la note y écrit
+# la valeur SAISIE (``sections(…, fleche=…)``, composée par api_web/fleche.limite)
+FLECHE_DEFAUT = f"H/{EC.saisie(FLECHE_X_DEFAUT)} (montants), L/{EC.saisie(FLECHE_X_DEFAUT)} (lisses, barreaux) — ou une valeur en mm"
 
 # l'exemple chiffré du texte (``exemple_els``) : la nuance du garde-corps à sa première bande d'épaisseur (S235 : 16 mm,
 # tableau 3.3 ANB) — chaque pièce, elle, prend la f_y de SON épaisseur

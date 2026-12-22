@@ -220,10 +220,12 @@ at.number_input(key="gc_w_geometrie_troncons_0_s_max").set_value(1000.0); run(at
 at.number_input(key="gc_w_geometrie_H").set_value(1100.0); run(at)
 chk("retour au cas par défaut : 78 % (GC-13, déversement des barreaux)", "78 %" in eta(at), eta(at))
 at.selectbox(key="gc_w_montant_section").set_value("SHS 50x50x3"); run(at)
-chk("section du montant SHS 50x50x3 : l'état, la carte et l'élévation suivent", cas_actif(at)["montant"]["section"] == {"nom": "SHS 50x50x3"} and "SHS 50x50x3" in md(at))
+# (lot DH, étape 4, P9, 22/12/2026 — le harnais suit) la carte écrit la désignation « SHS 50×50×3 », « Tube Ø48,3×3,2 » (K4.7 ;
+# avant « SHS 50x50x3 », « Tube Ø48.3x3.2 ») ; l'état garde la clé brute
+chk("section du montant SHS 50x50x3 : l'état (la clé), la carte (« SHS 50×50×3 ») et l'élévation suivent", cas_actif(at)["montant"]["section"] == {"nom": "SHS 50x50x3"} and "SHS 50×50×3" in md(at))
 at.selectbox(key="gc_w_montant_section").set_value("— section libre (dimensions) —"); run(at)
 c = cas_actif(at)
-chk("section libre : forme et dimensions (tube Ø 48,3 × 3,2 par défaut), soudure C8", "famille" in c["montant"]["section"] and "gc_w_montant_section_dims_d" in cles(at) and "Tube Ø48.3x3.2" in md(at))
+chk("section libre : forme et dimensions (tube Ø 48,3 × 3,2 par défaut), soudure C8", "famille" in c["montant"]["section"] and "gc_w_montant_section_dims_d" in cles(at) and "Tube Ø48,3×3,2" in md(at))
 at.number_input(key="gc_w_montant_section_dims_t").set_value(4.0); run(at)
 chk("la dimension t = 4 écrit dans l'état", cas_actif(at)["montant"]["section"]["dims"]["t"] == 4.0)
 at.selectbox(key="gc_w_montant_section").set_value("RHS 50x30x3"); run(at)
