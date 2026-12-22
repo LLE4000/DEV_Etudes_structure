@@ -52,7 +52,7 @@ def texte_valeur(v) -> str:
     if n == V.SUR_DEMANDE:
         return "sur demande"
     if n == V.NOMBRE:
-        return PC.nombre(float(v), 3)
+        return PC.nombre(float(v), PC.SAISIE)
     return str(v)
 
 
@@ -369,7 +369,7 @@ LIBELLES_REGLAGES = {"jours_par_mois": "Jours par mois", "semaines_par_mois": "S
 
 
 def _num_agir(chemin: str, v, unite: str) -> str:
-    t = PC.nombre(v, 4) if V.est_nombre(v) else ""
+    t = PC.nombre(v, C.DECIMALES_CHAMP) if V.est_nombre(v) else ""      # (la valeur gardée, comme ``commun.num``)
     return (f'<div class="field"><input class="pg-in" data-agir="1" data-chemin="{C.esc(chemin)}" inputmode="decimal" value="{C.esc(t)}">'
             f'<span class="u">{C.esc(unite)}</span></div>')
 
@@ -418,7 +418,7 @@ def droite(etat: Dict, base: Dict, auj: dt.date, dossiers: Dict[str, Dict]) -> s
     el = D.electricite(base, auj)
     kwh = el["prix"]
     out += (f'<div class="pg-bloc"><div class="pg-bloc-h">Électricité {PC.ecusson(el["ecusson"], petit=True)}</div>'
-            + _kv("Prix du kWh", C.esc(f"{PC.nombre(kwh['valeur'], 4)} €/kWh ({kwh['annee']})") if kwh else "—") + '</div>')
+            + _kv("Prix du kWh", C.esc(f"{PC.nombre(kwh['valeur'], PC.KWH)} €/kWh ({kwh['annee']})") if kwh else "—") + '</div>')
     if vb.get("loueur"):
         d = dossiers[vb["loueur"]]
         an = d["annees"]

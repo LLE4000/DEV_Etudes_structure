@@ -258,7 +258,30 @@ DEPARTS_EN_PLUS = {
     "prix_grues": [("T1 sur châssis roulant, voie de 12 m (le champ « Voie » n'existe que là)",
                     "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
                     [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},
-                     {"action": "modifier", "chemin": ["g", "voie_m"], "valeur": "12"}])],
+                     {"action": "modifier", "chemin": ["g", "voie_m"], "valeur": "12"}]),
+                   # (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) les champs du Prix des grues
+                   # qu'AUCUN départ ne sondait : la durée saisie en MOIS ou en JOURS (le cas T1 compte par dates), le
+                   # télescopage (0 dans T1 : SANS ÉCHO), le prix du kWh du chantier, et la grue mobile grutier compris
+                   # (logique MA : les jours, les heures facturées, le déplacement). Chacun relu tel que saisi, à l'écran
+                   # et dans la note ; la mutation de ``prix_grues_commun.nombre`` (l'arrondi au pair rendu) y rougit
+                   ("T1 en mois saisis (8 mois), un télescopage de 2 jours, le prix du kWh du chantier",
+                    "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
+                    [{"action": "modifier", "chemin": ["g", "periode", "mode"], "valeur": "mois"},
+                     {"action": "modifier", "chemin": ["g", "periode", "mois"], "valeur": "8"},
+                     {"action": "modifier", "chemin": ["g", "telescopage", "nombre"], "valeur": "1"},
+                     {"action": "modifier", "chemin": ["g", "telescopage", "jours"], "valeur": "2"},
+                     {"action": "modifier", "chemin": ["g", "electricite", "prix_kwh"], "valeur": "0,5"}]),
+                   ("T1 en jours saisis (160 jours)",
+                    "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
+                    [{"action": "modifier", "chemin": ["g", "periode", "mode"], "valeur": "jours"},
+                     {"action": "modifier", "chemin": ["g", "periode", "jours"], "valeur": "160"}]),
+                   ("grue mobile grutier compris (Loueur B, LTM 1040) : 3 jours, 9 h par jour, déplacement de 2 h",
+                    "note neuve (la base de test jointe)",
+                    [{"action": "modifier", "chemin": ["g", "cas"], "valeur": "Grue mobile - Loueur B"},
+                     {"action": "modifier", "chemin": ["g", "grue"], "valeur": "G026"},
+                     {"action": "modifier", "chemin": ["g", "periode", "jours"], "valeur": "3"},
+                     {"action": "modifier", "chemin": ["g", "heures_jour"], "valeur": "9"},
+                     {"action": "modifier", "chemin": ["g", "quantites", "DEPL"], "valeur": "2"}])],
 }
 
 

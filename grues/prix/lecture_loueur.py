@@ -17,6 +17,8 @@ import hashlib
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from acier import formats as AF
+
 from . import base as B
 from . import valeurs as V
 from . import xlsx as X
@@ -148,7 +150,9 @@ def lire(base: Dict, octets: bytes, nom_fichier: str = "") -> Dict:
             return
         ch = {**objet, "cle": cle, "avant": avant, "apres": apres, "cellule": cellule}
         if V.est_nombre(avant) and V.est_nombre(apres) and avant:
-            ch["ecart_pct"] = round(100 * (apres - avant) / avant, 1)
+            # (au dixième, l'arrondi DÉLÉGUÉ — ``acier.formats.fixe``, demi vers l'extérieur —, jamais celui de ``round``,
+            #  au pair : un écart de 0,25 % s'écrivait « 0,2 % » ; lot DH, étape 4, P11 — K5.3d/K4.9)
+            ch["ecart_pct"] = float(AF.fixe(100 * (apres - avant) / avant, 1))
         res["changements"].append(ch)
 
     for f in cl["feuilles"]:

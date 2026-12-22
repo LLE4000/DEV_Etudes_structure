@@ -49,6 +49,10 @@ RACINE_MOTEUR = ARGS[ARGS.index("--racine") + 1] if "--racine" in ARGS else RACI
 RAPIDE = "--rapide" in ARGS
 os.chdir(RACINE)
 sys.path.insert(0, RACINE_MOTEUR)
+# (lot DH, étape 4, P11 — K5.3d/K4.9) le moteur du Prix des grues APPELLE l'écrivain partagé du moteur (acier/ecriture.py,
+#  acier/formats.py) : une copie mutée de grues/ le lit dans le dépôt
+if RACINE_MOTEUR != RACINE:
+    sys.path.append(RACINE)
 
 import openpyxl  # noqa: E402
 
