@@ -176,7 +176,7 @@ chk("les indices sont posés en vrai : « P1 = qh·strib », « σ = M1/Wel,y »
 # ================================================================
 print("\n=== 4. Page 1 : le calcul élément par élément, dans l'ordre de lecture ===")
 chk("1 · MONTANT M2 — RHS 50x30x3, pastille η 64 %, « Gouverne : cas 1 · qh seule · autres cas : cas 2 · qv seule (1 %) », données H et strib",
-    "η64%1·MONTANTM2—RHS50x30x3" in s1 and "Gouverne : cas 1 · qh seule · autres cas : cas 2 · qv seule (1 %)" in p1 and "H = 1100 mm · strib = 900 mm · console encastrée en pied" in p1)
+    "η64%1·MONTANTM2—RHS50x30x3" in s1 and "Gouverne : cas 1 · qh seule · autres cas : cas 2 · qv seule (1 %)" in p1 and "H = 1 100 mm · strib = 900 mm · console encastrée en pied" in p1)
 i_m = s1.index("1·MONTANTM2")
 i_l = s1.index("2·MAINCOURANTE")
 bloc_m = s1[i_m:i_l]
@@ -289,8 +289,8 @@ pLat, sLat = norm(texte(PDF["latéral"], 0)), serre(texte(PDF["latéral"], 0))
 chk("platine latérale : hypothèses (H au-dessus de la dalle, descente dh = 50, console de 1150 ; platine latérale 150 × 150 × 10, soudure le long de la platine, "
     "rangées à ex vertical, colonnes à ey), montant sur H = 1150, « 4 · ANCRAGE — platine latérale en nez de dalle », arrachement P, z = ex = 100 mm, Z = M/z + P/2, "
     "m = ey/2 − b/2 − …, tp = 10 mm, « Platine latérale 150 × 150 × 10 » au récapitulatif",
-    "descente dh = 50 mm" in pLat and "console de 1150 mm" in pLat and "platine latérale 150 × 150 × 10 mm" in pLat and "le long de la platine" in pLat
-    and "(vertical), colonnes à ey = 100 mm" in pLat and "H = 1150 mm (1100 au-dessus de la dalle + descente dh = 50)" in pLat
+    "descente dh = 50 mm" in pLat and "console de 1 150 mm" in pLat and "platine latérale 150 × 150 × 10 mm" in pLat and "le long de la platine" in pLat
+    and "(vertical), colonnes à ey = 100 mm" in pLat and "H = 1 150 mm (1 100 au-dessus de la dalle + descente dh = 50)" in pLat
     and "4·ANCRAGE—platinelatéraleennezdedalle" in sLat and "P = 0,45 kN (arrachement)" in pLat and "z = ex = 100 mm" in pLat and "Z = M/z + P/2" in pLat
     and "m=ey/2−b/2−0,8·a·2" in sLat and "tp = 10 mm" in pLat and "Platine latérale 150 × 150 × 10 · flexion" in pLat
     and "Ancrages · 2 × 2 chevilles M12" in pLat)
@@ -305,8 +305,8 @@ pSM, sSM = norm(texte(PDF["sans montant"], 0)), serre(texte(PDF["sans montant"],
 chk("sans montant : « aucun : la main courante porte de mur à mur », 1 · MAIN COURANTE porteuse sur L = 2500, 2 · BARREAUX, 3 · ANCRAGE — main courante ancrée dans les murs "
     "avec les réactions H et V de chaque mur, conclusion « ancrages aux murs à justifier »",
     "aucun : la main courante porte de mur à mur" in pSM and "1·MAINCOURANTE—RHS50x30x3" in sSM and "L = 2500 mm de mur à mur" in pSM and "2·BARREAUX" in sSM
-    and "3·ANCRAGE—maincouranteancréedanslesmurs" in sSM and "mur de début : H = 0,62 kN" in pSM and "mur de fin : H = 0,62 kN" in pSM
-    and "V = 0,62 kN (vertical" in pSM and "ancrages aux murs à justifier" in pSM and "1·MONTANT" not in sSM)
+    and "3·ANCRAGE—maincouranteancréedanslesmurs" in sSM and "mur de début : H = 0,625 kN" in pSM and "mur de fin : H = 0,625 kN" in pSM
+    and "V = 0,625 kN (vertical" in pSM and "ancrages aux murs à justifier" in pSM and "1·MONTANT" not in sSM)
 pSM2 = norm(texte(PDF["sans montant"], 1))
 chk("sans montant : titre « barreaudage vertical de mur à mur » (pas « sur montants »), pas de ligne NOTE qui répète les réactions des murs, "
     "page 2 sans section « Ancrage » (rien n'est fixé)",

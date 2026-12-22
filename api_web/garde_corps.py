@@ -292,7 +292,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
               + L("Lisse basse", C.choix(["remplissage", "section_basse", "nom"], cur, [(x, x) for x in ([cur] if cur not in basses else []) + basses]),
                   full=True, aide="Elle fixe la portée des barreaux ; elle n'est pas vérifiée. La section des barreaux se choisit dans le résultat."))
         r = res.get("remplissage") or {}
-        resume3 = f"barreaux · e {C.nb(rp.get('entraxe'))} mm" + (f" · portée {C.fr(r['L'], 0)} mm" if r.get("L") else "")
+        resume3 = f"barreaux · e {C.nb(rp.get('entraxe'))} mm" + (f" · portée {C.saisie(r['L'])} mm" if r.get("L") else "")
     elif rpt == "lisses":
         s3 = (L("nombre de lisses", C.num(["remplissage", "n_lisses"], rp.get("n_lisses"), "", entier=True, mini=1), "n")
               + L("entraxe des lisses", C.num(["remplissage", "entraxe_lisses"], rp.get("entraxe_lisses"), "mm"), "e<sub>l</sub>"))
@@ -305,7 +305,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
         s3 = C.aide("Main courante seule, sans remplissage (rampe, lisse de protection).")
         resume3 = "aucun"
     # 4 · les charges
-    cats = [(c[0], c[1] + (f" — {c[2]:g} kN/m".replace(".", ",") if c[2] is not None else "")) for c in CH.CATEGORIES]
+    cats = [(c[0], c[1] + (f" — {C.nb(c[2])} kN/m" if c[2] is not None else "")) for c in CH.CATEGORIES]
     s4 = (L("Catégorie", C.choix(["charges", "categorie"], ch.get("categorie"), cats), full=True)
           + '<div class="grp">Sur la main courante</div>'
           + L("horizontale", C.num(["charges", "qh"], ch.get("qh"), "kN/m", desactive=ch.get("categorie") != "perso"), "q<sub>h</sub>", CH.SOURCE_QH)
@@ -384,7 +384,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
                + L("Critère des cordons", C.choix(["methode", "ec"], m.get("ec"), [("directionnelle", "directionnelle"), ("simplifiee", "simplifiée")]),
                    full=True))
     trs = GE.longueurs_troncons(g)
-    resume2 = f"{C.fr(sum(trs) / 1000, 2)} m · {geo.get('phrase', '')}" if trs else ""
+    # (lot DH, étape 4, P9 — reliquat 18) les longueurs saisies en mm, écrites en m par LA règle des mètres (``commun.metres``)
+    resume2 = f"{C.metres(sum(trs) / 1000)} m · {geo.get('phrase', '')}" if trs else ""
     # H en tête du résumé (intégration du lot B) : la colonne du PC (340 px) coupe le résumé par des points de suspension ;
     # « H 1100 (défaut) » doit se lire entier, le type se relit dans la rubrique ouverte
     return (C.section(1, "Garde-corps", f"H {_h_tete(g.get('H'))} · {TY.libelle(cas)}", s1, True, "gc")
@@ -423,7 +424,7 @@ def _aide_H(cas: Dict) -> str:
 def _dims(cas: Dict, res: Dict) -> str:
     """« · Barreaudage vertical · 3,60 m » : ce qu'on lit d'un garde-corps dans la liste de la note (HTML)."""
     lg = (res.get("geometrie") or {}).get("L_total")
-    return f"· {C.esc(TY.libelle(cas))}" + (f" · {C.fr(lg / 1000, 2)}{C.NBSP}m" if lg else "")
+    return f"· {C.esc(TY.libelle(cas))}" + (f" · {C.metres(lg / 1000)}{C.NBSP}m" if lg else "")
 
 
 def arbre(etat: Dict, res: Optional[Dict] = None, resultats: Optional[List[Dict]] = None) -> str:
@@ -464,15 +465,22 @@ def _tableau(cle: str, bloc: Dict) -> List[Dict]:
         vals = list(s.vals.values())
         if len(vals) < 2:
             continue
-        (sv, vv), (sl, vl) = vals[:2]
+        (sv, vv), terme_l = vals[0][:2], vals[1]
+        sl, vl = terme_l[:2]
         d = defs.get(sv)
         u = (d.unit if d is not None and d.unit else UNITES.get(sv[0], ""))
         simple = re.fullmatch(r"\w+/\w+", s.template or "") is not None
         if simple:
             formule = FO.morceaux(d)[0][1] if d is not None and len(FO.morceaux(d)[0]) > 1 else ""
             f_html = f"{C.symb_math(sv)} = {C.symb_math(formule)}" if formule else C.symb_math(sv)
-            valeur = f"{C.fr(vv, 2 if abs(vv) < 10 else 1)} {u}".strip()
-            limite = f"{C.symb_math(sl)} = {C.fr(vl, 1)} {u}".strip()
+            # (lot DH, étape 4, P9 — K4.4/K5.3b, D4 a ; décision du bureau du 19/12/2026) une LIMITE que le moteur écrit
+            # telle que tapée (une saisie : son terme porte ses décimales — N_Rd, V_Rd d'une cheville en Eurocode, la flèche
+            # admissible en mm) s'écrit comme saisie : « ≤ 9,125 kN », « ≤ 10,25 mm » (avant « 9,1 », « 10,3 » : une limite
+            # plus favorable que la saisie) ; la valeur, au dixième ou au centième, prend les décimales qui la départagent
+            # de la limite écrite (``commun.ecart`` : jamais « 9,00 > 9,0 »)
+            lim_saisie = len(terme_l) > 2
+            valeur = f"{C.ecart(vv, vl, 2 if abs(vv) < 10 else 1, 1, 3 if lim_saisie else 1)} {u}".strip()
+            limite = f"{C.symb_math(sl)} = {C.saisie(vl, 1, 3) if lim_saisie else C.fr(vl, 1)} {u}".strip()
         else:
             f_html = f"{C.symb_math(s.nom)} = {C.symb_math(FO.morceaux(s)[0][1])}"
             valeur, limite = C.fr(s.res, 2), "1,00"

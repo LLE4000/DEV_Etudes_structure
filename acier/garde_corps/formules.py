@@ -16,6 +16,7 @@ la forme numérique.
 """
 from typing import Dict, List
 
+from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, fmt, morceaux, nombre, rendre, verifier  # noqa: F401 (ré-exportés)
 from acier.soudures import formules as FOS
 
@@ -48,6 +49,27 @@ def _bloc(cas: str, cas_taux: Dict, groupes: List) -> Dict:
 
 def _vide() -> Dict:
     return {"cas": "", "autres": "", "cas_taux": [], "groupes": [], "subs": []}
+
+
+# (lot DH, étape 4, P9 — K4.4/K5.3b, décision du bureau du 19/12/2026 : D3 a et D4 a de la vérification du plan) UNE SAISIE DANS
+# UNE SUBSTITUTION s'écrit telle que tapée : ses décimales (trois au plus) sont passées au kit, en 3e élément du terme
+# (``acier.substitution.terme`` les lit ; le kit, partagé avec les soudures et les assemblages, ne change pas). Avant, quatre
+# chiffres significatifs : H = 1100,5 mm s'imprimait « 1101 », E = 210000,125 « 210000 », x = 100,125 « 100,1 »,
+# Q_r = 0,625 « 0,63 », V_Rd = 12,125 « 12,13 » ; et t_p à zéro décimale (« t p = 11 mm » pour 10,5). Une saisie : H, E, x,
+# les dimensions de la platine (b_p, l_p, t_p, e_x, e_y), les entraxes et ce qui s'en déduit exactement (s_trib, L, e, la
+# pince au bord), les charges (q_h, q_v, Q, P, Q_r, q_r), les coefficients γ, et une LIMITE saisie (N_Rd, V_Rd d'une cheville
+# en Eurocode ; la flèche admissible en mm). Une valeur CALCULÉE garde la règle des formules (quatre chiffres significatifs).
+def _s(sym: str, x: float, nd: int = 0) -> tuple:
+    """Le terme d'une SAISIE (ou de ce qui s'en déduit exactement) : (symbole, valeur, ses décimales — ``nd`` au moins,
+    trois au plus ; l'écrivain « comme saisi » du moteur, ``acier.ecriture.decimales``)."""
+    return (sym, x, EC.decimales(x, nd))
+
+
+def _rd(sym: str, p: Dict, cle: str) -> tuple:
+    """La résistance d'un ancrage dans une formule : celle d'une CHEVILLE en Eurocode (γ_F = 1) EST la saisie (N_Rd, V_Rd de
+    l'ETA) et s'écrit telle que tapée (D4 a) ; divisée par γ_F à l'ELS, ou celle d'un boulon, elle est calculée."""
+    v = p[cle] / 1e3
+    return _s(sym, v) if p.get("gamma_F") == 1.0 and "As" not in p else (sym, v)
 
 
 def _arr(v: float, nd: int) -> float:
@@ -84,18 +106,22 @@ def _limites(v: Dict, meth: Dict, fy: float) -> Dict:
     out = {"s_lim": None, "t_lim": None}
     if ec:
         gM0 = float(meth.get("gamma_M0") or 1.0)
-        out["s_lim"] = Sub(s_sym, "fy/gM0", {"fy": ("f_y", fy), "gM0": ("γ_M0", gM0)}, v["lim_sigma"], "N/mm²", 1)
-        out["t_lim"] = Sub(t_sym, "fy/(sqrt(3)*gM0)", {"fy": ("f_y", fy), "gM0": ("γ_M0", gM0)}, v["lim_tau"], "N/mm²", 1)
+        out["s_lim"] = Sub(s_sym, "fy/gM0", {"fy": ("f_y", fy), "gM0": _s("γ_M0", gM0)}, v["lim_sigma"], "N/mm²", 1)
+        out["t_lim"] = Sub(t_sym, "fy/(sqrt(3)*gM0)", {"fy": ("f_y", fy), "gM0": _s("γ_M0", gM0)}, v["lim_tau"], "N/mm²", 1)
     # à l'ELS, σ_adm = f_y/γ_adm et τ_adm = σ_adm/√3 sont écrites une fois, dans les hypothèses de la note
     out["eta_s"] = Sub("η_σ", "s/lim", {"s": ("σ", _arr(v["sigma"], 1)), "lim": (s_sym, _arr(v["lim_sigma"], 1))}, v["taux"]["sigma"], "", -1)
     out["eta_t"] = Sub("η_τ", "t/lim", {"t": ("τ", _arr(v["tau"], 2)), "lim": (t_sym, _arr(v["lim_tau"], 1))}, v["taux"]["tau"], "", -1)
     out["s_eq"] = Sub("σ_eq", "sqrt(s**2 + 3*t**2)", {"s": ("σ", _arr(v["sigma"], 1)), "t": ("τ", _arr(v["tau"], 2))}, v["sigma_eq"], "N/mm²", 1)
     out["eta_eq"] = Sub("η_eq", "se/lim", {"se": ("σ_eq", _arr(v["sigma_eq"], 1)), "lim": (s_sym, _arr(v["lim_sigma"], 1))}, v["taux"]["sigma_eq"], "", -1)
     if meth.get("fleche_mode") == "mm":
-        out["f_adm"] = Sub("f_adm", "", {}, v["fleche_lim"], "mm", 1)
+        # (D4 a) la flèche admissible SAISIE en mm : telle que tapée, une décimale au moins (« 10,25 mm », avant « 10,3 ») — la
+        # ligne η_f la reprend telle quelle (« 7,01/10,25 ») : la formule écrite redonne le taux imprimé
+        fa = _s("f_adm", v["fleche_lim"], 1)
+        out["f_adm"] = Sub("f_adm", "", {}, v["fleche_lim"], "mm", fa[2])
     else:
-        out["f_adm"] = Sub("f_adm", "L/x", {"L": ("L", v["L"]), "x": ("x", float(meth.get("fleche_val") or ME.FLECHE_X_DEFAUT))}, v["fleche_lim"], "mm", 1)
-    out["eta_f"] = Sub("η_f", "f/fa", {"f": ("f", _arr(v["fleche"], 2)), "fa": ("f_adm", _arr(v["fleche_lim"], 1))}, v["taux"]["fleche"], "", -1)
+        fa = ("f_adm", _arr(v["fleche_lim"], 1))
+        out["f_adm"] = Sub("f_adm", "L/x", {"L": _s("L", v["L"]), "x": _s("x", float(meth.get("fleche_val") or ME.FLECHE_X_DEFAUT))}, v["fleche_lim"], "mm", 1)
+    out["eta_f"] = Sub("η_f", "f/fa", {"f": ("f", _arr(v["fleche"], 2)), "fa": fa}, v["taux"]["fleche"], "", -1)
     # σ_eq ≥ σ avec la même limite : η_σ n'est jamais le pire, le taux retient η_τ, η_eq et η_f (et η_LT d'un plat de champ)
     vals = {"b": ("η_τ", v["taux"]["tau"]), "c": ("η_eq", v["taux"]["sigma_eq"]), "d": ("η_f", v["taux"]["fleche"])}
     if "deversement" in v["taux"]:
@@ -142,14 +168,14 @@ def montant(res: Dict) -> Dict:
         return _montant_remplissage(res, m, v, s1, s2, coin)
     kR = v.get("kR")                       # sous une main courante continue : la réaction de la poutre continue (k_R·L)
     if v["P1"] > 0 or v["P2"] > 0:
-        Qv = {"Q": ("Q", (ch.get("Q") or 0.0))}
+        Qv = {"Q": _s("Q", (ch.get("Q") or 0.0))}
         if ch["mode"] == "P":
-            q1 = ("P", {"P": ("P", ch["P"])}) if v["P1_q"] > 0 else None
-            q2 = ("P", {"P": ("P", ch["P"])}) if v["P2_q"] > 0 else None
+            q1 = ("P", {"P": _s("P", ch["P"])}) if v["P1_q"] > 0 else None
+            q2 = ("P", {"P": _s("P", ch["P"])}) if v["P2_q"] > 0 else None
         else:
-            q1 = (("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": ("q_h", ch["qh"]), "L": ("L", v["L_cont"])}) if kR
-                  else ("qh*s/1000", {"qh": ("q_h", ch["qh"]), "s": ("s_trib,1" if coin else "s_trib", s1)})) if v["P1_q"] > 0 else None
-            q2 = ("qh*s/1000", {"qh": ("q_h", ch["qh"]), "s": ("s_trib,2", s2)}) if v["P2_q"] > 0 else None
+            q1 = (("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s("L", v["L_cont"])}) if kR
+                  else ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s("s_trib,1" if coin else "s_trib", s1)})) if v["P1_q"] > 0 else None
+            q2 = ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s("s_trib,2", s2)}) if v["P2_q"] > 0 else None
         if ch["mode"] == "P" and not v["P1_Q"]:
             charges.append(Sub("P₁", "", {}, v["P1"] / 1e3, "kN", 2))
         else:
@@ -159,20 +185,20 @@ def montant(res: Dict) -> Dict:
                 charges.append(Sub("P₂", "", {}, v["P2"] / 1e3, "kN", 2))
             else:
                 charges.append(_effort("P₂", [q2, ("Q", Qv) if v["P2_Q"] > 0 else None], v["P2"] / 1e3))
-        sollic.append(Sub("M₁", "P*H/1000", {"P": ("P₁", v["P1"] / 1e3), "H": ("H", v["H"])}, v["M1"] / 1e6, "kN·m", 3))
+        sollic.append(Sub("M₁", "P*H/1000", {"P": ("P₁", v["P1"] / 1e3), "H": _s("H", v["H"])}, v["M1"] / 1e6, "kN·m", 3))
         if v["P2"] > 0:
-            sollic.append(Sub("M₂", "P*H/1000", {"P": ("P₂", v["P2"] / 1e3), "H": ("H", v["H"])}, v["M2"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("M₂", "P*H/1000", {"P": ("P₂", v["P2"] / 1e3), "H": _s("H", v["H"])}, v["M2"] / 1e6, "kN·m", 3))
             sollic.append(Sub("V₁", "", {}, v["V1"] / 1e3, "kN", 3))
             sollic.append(Sub("V₂", "", {}, v["V2"] / 1e3, "kN", 3))
         else:
             sollic.append(Sub("V", "", {}, v["V1"] / 1e3, "kN", 3))
     if v["N"] > 0:
         if coin:
-            charges.append(Sub("N", "qv*(s1 + s2)/1000", {"qv": ("q_v", ch["qv"]), "s1": ("s_trib,1", s1), "s2": ("s_trib,2", s2)}, v["N"] / 1e3, "kN", 3))
+            charges.append(Sub("N", "qv*(s1 + s2)/1000", {"qv": _s("q_v", ch["qv"]), "s1": _s("s_trib,1", s1), "s2": _s("s_trib,2", s2)}, v["N"] / 1e3, "kN", 3))
         elif kR:
-            charges.append(Sub("N", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": ("q_v", ch["qv"]), "L": ("L", v["L_cont"])}, v["N"] / 1e3, "kN", 3))
+            charges.append(Sub("N", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": _s("q_v", ch["qv"]), "L": _s("L", v["L_cont"])}, v["N"] / 1e3, "kN", 3))
         else:
-            charges.append(Sub("N", "qv*s/1000", {"qv": ("q_v", ch["qv"]), "s": ("s_trib", trib)}, v["N"] / 1e3, "kN", 3))
+            charges.append(Sub("N", "qv*s/1000", {"qv": _s("q_v", ch["qv"]), "s": _s("s_trib", trib)}, v["N"] / 1e3, "kN", 3))
     termes, vals = [], dict(gq)
     if v["P1"] > 0:
         termes.append(f"{pref}M1*1e6/Wy")
@@ -193,9 +219,9 @@ def montant(res: Dict) -> Dict:
         else:
             tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V₁" if v["P2"] > 0 else "V", v["V1"] / 1e3), "Av": ("A_v" if v["P2"] <= 0 else "A_v,z", sec["Avz"] * 1e2)},
                       t1, "N/mm²", 2)
-        fleches.append(Sub("f₁" if v["P2"] > 0 else "f", "P*1000*H**3/(3*E*I)", {"P": ("P₁", v["P1"] / 1e3), "H": ("H", v["H"]), "E": ("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["f1"], "mm", 2))
+        fleches.append(Sub("f₁" if v["P2"] > 0 else "f", "P*1000*H**3/(3*E*I)", {"P": ("P₁", v["P1"] / 1e3), "H": _s("H", v["H"]), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["f1"], "mm", 2))
         if v["P2"] > 0:
-            fleches.append(Sub("f₂", "P*1000*H**3/(3*E*I)", {"P": ("P₂", v["P2"] / 1e3), "H": ("H", v["H"]), "E": ("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["f2"], "mm", 2))
+            fleches.append(Sub("f₂", "P*1000*H**3/(3*E*I)", {"P": ("P₂", v["P2"] / 1e3), "H": _s("H", v["H"]), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["f2"], "mm", 2))
             fleches.append(Sub("f_rés", "sqrt(f1**2 + f2**2)", {"f1": ("f₁", v["f1"]), "f2": ("f₂", v["f2"])}, v["fleche"], "mm", 2))
     lim = _limites(v, meth, v["fy"])            # l'élément à l'acier de SON épaisseur
     return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
@@ -217,22 +243,22 @@ def _montant_remplissage(res: Dict, m: Dict, v: Dict, s1: float, s2: float, coin
     rk, yk, termes_M, termes_f = {}, {}, [], []
     for k, (F, y) in enumerate(f1, 1):
         a = F / (qr * 1e-3 * s1) if qr > 0 and s1 > 0 else 0.0
-        charges.append(Sub(f"R_{k}", "qr*s*a/1e6", {"qr": ("q_r", qr), "s": (st1, s1), "a": ("a", a)}, F / 1e3, "kN", 3))
+        charges.append(Sub(f"R_{k}", "qr*s*a/1e6", {"qr": _s("q_r", qr), "s": _s(st1, s1), "a": ("a", a)}, F / 1e3, "kN", 3))
         rk[f"R{k}"] = (f"R_{k}", F / 1e3)
-        yk[f"y{k}"] = (f"y_{k}", y)
+        yk[f"y{k}"] = _s(f"y_{k}", y)
         termes_M.append(f"R{k}*y{k}")
         termes_f.append(f"R{k}*1000*y{k}**2*(3*H - y{k})")
     sollic.append(Sub("M₁", "(" + " + ".join(termes_M) + ")/1000", {**rk, **yk}, v["M1"] / 1e6, "kN·m", 3))
     sollic.append(Sub("V₁" if coin else "V", " + ".join(rk), rk, v["V1"] / 1e3, "kN", 3))
-    fleches.append(Sub("f₁" if coin else "f", "(" + " + ".join(termes_f) + ")/(6*E*I)", {**rk, **yk, "H": ("H", H), "E": ("E", E), "I": ("I_y", sec["Iy"] * 1e4)},
+    fleches.append(Sub("f₁" if coin else "f", "(" + " + ".join(termes_f) + ")/(6*E*I)", {**rk, **yk, "H": _s("H", H), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)},
                        v["f1"], "mm", 2))
     termes, vals = [f"{pref}M1*1e6/Wy"], {**gq, "M1": ("M₁", v["M1"] / 1e6), "Wy": ("W_el,y", v["Wy"])}
     if v["P2"] > 0:
-        sollic.append(Sub("M₂", "M1*s2/s1", {"M1": ("M₁", v["M1"] / 1e6), "s2": ("s_trib,2", s2), "s1": ("s_trib,1", s1)}, v["M2"] / 1e6, "kN·m", 3))
-        sollic.append(Sub("V₂", "V1*s2/s1", {"V1": ("V₁", v["V1"] / 1e3), "s2": ("s_trib,2", s2), "s1": ("s_trib,1", s1)}, v["V2"] / 1e3, "kN", 3))
+        sollic.append(Sub("M₂", "M1*s2/s1", {"M1": ("M₁", v["M1"] / 1e6), "s2": _s("s_trib,2", s2), "s1": _s("s_trib,1", s1)}, v["M2"] / 1e6, "kN·m", 3))
+        sollic.append(Sub("V₂", "V1*s2/s1", {"V1": ("V₁", v["V1"] / 1e3), "s2": _s("s_trib,2", s2), "s1": _s("s_trib,1", s1)}, v["V2"] / 1e3, "kN", 3))
         termes.append(f"{pref}M2*1e6/Wz")
         vals.update({"M2": ("M₂", v["M2"] / 1e6), "Wz": ("W_el,z", v["Wz"])})
-        fleches.append(Sub("f₂", "f1*s2/s1*Iy/Iz", {"f1": ("f₁", v["f1"]), "s2": ("s_trib,2", s2), "s1": ("s_trib,1", s1), "Iy": ("I_y", sec["Iy"] * 1e4),
+        fleches.append(Sub("f₂", "f1*s2/s1*Iy/Iz", {"f1": ("f₁", v["f1"]), "s2": _s("s_trib,2", s2), "s1": _s("s_trib,1", s1), "Iy": ("I_y", sec["Iy"] * 1e4),
                                                      "Iz": ("I_z", sec["Iz"] * 1e4)}, v["f2"], "mm", 2))
         fleches.append(Sub("f_rés", "sqrt(f1**2 + f2**2)", {"f1": ("f₁", v["f1"]), "f2": ("f₂", v["f2"])}, v["fleche"], "mm", 2))
     sigma = Sub("σ", " + ".join(termes), vals, v["sigma"], "N/mm²", 1)
@@ -257,56 +283,57 @@ def lisse(res: Dict) -> Dict:
     cas = v["cas_charge"]
     gq, pref = _gq(v)
     charges, sollic, fleches = [], [], []
+    qh_t = _s("q_h", v["qh"]) if ch["mode"] != "P" else ("q_h", v["qh"])     # (en mode P, q_h = P/s : calculée)
     if ch["mode"] == "P":
-        charges.append(Sub("q_h", "P/s*1000", {"P": ("P", ch["P"]), "s": ("s", L)}, v["qh"], "kN/m", 3))
+        charges.append(Sub("q_h", "P/s*1000", {"P": _s("P", ch["P"]), "s": _s("s", L)}, v["qh"], "kN/m", 3))
     kM, kV, kf = (v["kM"], v["kV"], v["kf"]) if cont else (1 / 8.0, 0.5, 5 / 384.0)
     if cas == "4":
         # (audit du 28/11/2026, GC-05) la part de la pression q_r du remplissage que la main courante reprend : q₄ = q_r·h_r
         # (barreaux, panneau : la moitié de leur hauteur ; lisses : la demi-bande du haut), horizontale, sur l'axe faible
         qr = float(ch.get("qr") or 0.0)
         h_r = v["q4"] / (qr * 1e-3) if qr > 0 else 0.0
-        charges = [Sub("q₄", "qr*h/1000", {"qr": ("q_r", qr), "h": ("h_r", h_r)}, v["q4"], "kN/m", 3)]
+        charges = [Sub("q₄", "qr*h/1000", {"qr": _s("q_r", qr), "h": ("h_r", h_r)}, v["q4"], "kN/m", 3)]
         if cont:
-            sollic.append(Sub("M_h", "kM*q*L**2/1e6", {"kM": ("k_M", kM), "q": ("q₄", v["q4"]), "L": ("L", L)}, v["M4"] / 1e6, "kN·m", 3))
-            sollic.append(Sub("V", "kV*q*L/1000", {"kV": ("k_V", kV), "q": ("q₄", v["q4"]), "L": ("L", L)}, v["V4"] / 1e3, "kN", 3))
-            fleches.append(Sub("f", "kf*q*L**4/(E*I)", {"kf": ("k_f", kf), "q": ("q₄", v["q4"]), "L": ("L", L), "E": ("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["fleche"], "mm", 2))
+            sollic.append(Sub("M_h", "kM*q*L**2/1e6", {"kM": ("k_M", kM), "q": ("q₄", v["q4"]), "L": _s("L", L)}, v["M4"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("V", "kV*q*L/1000", {"kV": ("k_V", kV), "q": ("q₄", v["q4"]), "L": _s("L", L)}, v["V4"] / 1e3, "kN", 3))
+            fleches.append(Sub("f", "kf*q*L**4/(E*I)", {"kf": ("k_f", kf), "q": ("q₄", v["q4"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["fleche"], "mm", 2))
         else:
-            sollic.append(Sub("M_h", "q*L**2/8/1e6", {"q": ("q₄", v["q4"]), "L": ("L", L)}, v["M4"] / 1e6, "kN·m", 3))
-            sollic.append(Sub("V", "q*L/2/1000", {"q": ("q₄", v["q4"]), "L": ("L", L)}, v["V4"] / 1e3, "kN", 3))
-            fleches.append(Sub("f", "5*q*L**4/(384*E*I)", {"q": ("q₄", v["q4"]), "L": ("L", L), "E": ("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["fleche"], "mm", 2))
+            sollic.append(Sub("M_h", "q*L**2/8/1e6", {"q": ("q₄", v["q4"]), "L": _s("L", L)}, v["M4"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("V", "q*L/2/1000", {"q": ("q₄", v["q4"]), "L": _s("L", L)}, v["V4"] / 1e3, "kN", 3))
+            fleches.append(Sub("f", "5*q*L**4/(384*E*I)", {"q": ("q₄", v["q4"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["fleche"], "mm", 2))
         sigma = Sub("σ", f"{pref}Mh*1e6/Wz", {**gq, "Mh": ("M_h", v["M4"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["V4"] / 1e3), "Av": ("A_v,y", sec["Avy"] * 1e2)}, v["tau"], "N/mm²", 2)
         lim = _limites(v, meth, v["fy"])
         return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
     if cas in ("1", "1+2"):
         if cont:
-            sollic.append(Sub("M_h", "kM*qh*L**2/1e6" + (" + Q*L/4/1000" if v["Q"] > 0 else ""), {"kM": ("k_M", kM), "qh": ("q_h", v["qh"]), "L": ("L", L), "Q": ("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("M_h", "kM*qh*L**2/1e6" + (" + Q*L/4/1000" if v["Q"] > 0 else ""), {"kM": ("k_M", kM), "qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
         elif v["Q"] > 0 and v["comb"] == "max":
-            sollic.append(Sub("M_h", "max(qh*L**2/8/1e6, Q*L/4/1000)", {"qh": ("q_h", v["qh"]), "L": ("L", L), "Q": ("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("M_h", "max(qh*L**2/8/1e6, Q*L/4/1000)", {"qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
         else:
-            sollic.append(Sub("M_h", "qh*L**2/8/1e6" + (" + Q*L/4/1000" if v["Q"] > 0 else ""), {"qh": ("q_h", v["qh"]), "L": ("L", L), "Q": ("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("M_h", "qh*L**2/8/1e6" + (" + Q*L/4/1000" if v["Q"] > 0 else ""), {"qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Mh"] / 1e6, "kN·m", 3))
     if cas in ("2", "1+2"):
         if cont:
-            sollic.append(Sub("M_v", "kM*qv*L**2/1e6", {"kM": ("k_M", kM), "qv": ("q_v", v["qv"]), "L": ("L", L)}, v["Mv"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("M_v", "kM*qv*L**2/1e6", {"kM": ("k_M", kM), "qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Mv"] / 1e6, "kN·m", 3))
         else:
-            sollic.append(Sub("M_v", "qv*L**2/8/1e6", {"qv": ("q_v", v["qv"]), "L": ("L", L)}, v["Mv"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("M_v", "qv*L**2/8/1e6", {"qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Mv"] / 1e6, "kN·m", 3))
     tau = None
     if cas == "1":
         sigma = Sub("σ", f"{pref}Mh*1e6/Wz", {**gq, "Mh": ("M_h", v["Mh"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
-        sollic.append(Sub("V", ("kV*qh*L/1000" if cont else "qh*L/2/1000") + (" + Q/2" if v["Q"] > 0 else ""), {"kV": ("k_V", kV), "qh": ("q_h", v["qh"]), "L": ("L", L), "Q": ("Q", v["Q"] / 1e3)}, v["Vh"] / 1e3, "kN", 3))
+        sollic.append(Sub("V", ("kV*qh*L/1000" if cont else "qh*L/2/1000") + (" + Q/2" if v["Q"] > 0 else ""), {"kV": ("k_V", kV), "qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Vh"] / 1e3, "kN", 3))
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["Vh"] / 1e3), "Av": ("A_v,y", sec["Avy"] * 1e2)}, v["tau"], "N/mm²", 2)
         fleches.append(Sub("f", ("kf*qh*L**4/(E*I)" if cont else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
-                           {"kf": ("k_f", kf), "qh": ("q_h", v["qh"]), "L": ("L", L), "E": ("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": ("Q", v["Q"] / 1e3)}, v["fleche"], "mm", 2))
+                           {"kf": ("k_f", kf), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fleche"], "mm", 2))
     elif cas == "2":
         sigma = Sub("σ", f"{pref}Mv*1e6/Wy", {**gq, "Mv": ("M_v", v["Mv"] / 1e6), "Wy": ("W_el,y", v["Wy"])}, v["sigma"], "N/mm²", 1)
-        sollic.append(Sub("V", "kV*qv*L/1000" if cont else "qv*L/2/1000", {"kV": ("k_V", kV), "qv": ("q_v", v["qv"]), "L": ("L", L)}, v["Vv"] / 1e3, "kN", 3))
+        sollic.append(Sub("V", "kV*qv*L/1000" if cont else "qv*L/2/1000", {"kV": ("k_V", kV), "qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Vv"] / 1e3, "kN", 3))
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["Vv"] / 1e3), "Av": ("A_v,z", sec["Avz"] * 1e2)}, v["tau"], "N/mm²", 2)
-        fleches.append(Sub("f", "kf*qv*L**4/(E*I)" if cont else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf), "qv": ("q_v", v["qv"]), "L": ("L", L), "E": ("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fleche"], "mm", 2))
+        fleches.append(Sub("f", "kf*qv*L**4/(E*I)" if cont else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf), "qv": _s("q_v", v["qv"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fleche"], "mm", 2))
     else:
         sigma = Sub("σ", f"{pref}Mv*1e6/Wy + {pref}Mh*1e6/Wz", {**gq, "Mv": ("M_v", v["Mv"] / 1e6), "Wy": ("W_el,y", v["Wy"]), "Mh": ("M_h", v["Mh"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
         fleches.append(Sub("f_h", ("kf*qh*L**4/(E*I)" if cont else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
-                           {"kf": ("k_f", kf), "qh": ("q_h", v["qh"]), "L": ("L", L), "E": ("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": ("Q", v["Q"] / 1e3)}, v["fh"], "mm", 2))
-        fleches.append(Sub("f_v", "kf*qv*L**4/(E*I)" if cont else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf), "qv": ("q_v", v["qv"]), "L": ("L", L), "E": ("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fv"], "mm", 2))
+                           {"kf": ("k_f", kf), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fh"], "mm", 2))
+        fleches.append(Sub("f_v", "kf*qv*L**4/(E*I)" if cont else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf), "qv": _s("q_v", v["qv"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fv"], "mm", 2))
         fleches.append(Sub("f", "sqrt(fh**2 + fv**2)", {"fh": ("f_h", v["fh"]), "fv": ("f_v", v["fv"])}, v["fleche"], "mm", 2))
     lim = _limites(v, meth, v["fy"])            # l'élément à l'acier de SON épaisseur
     return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
@@ -328,12 +355,12 @@ def barre(res: Dict) -> Dict:
     W_sym, W = ("W_el,z", v["Wz"]) if faible else ("W_el", v["Wy"])
     I_sym, I = ("I_z", sec["Iz"] * 1e4) if faible else ("I", sec["Iy"] * 1e4)
     if v["cas"] == "q":
-        charges.append(Sub("q", "qr*e/1000", {"qr": ("q_r", ch["qr"]), "e": ("e", rp["entraxe"])}, v["q"], "kN/m", 3))
-        sollic.append(Sub("M", "q*L**2/8/1e6", {"q": ("q", v["q"]), "L": ("L", L)}, M / 1e6, "kN·m", 4))
-        fleches.append(Sub("f", "5*q*L**4/(384*E*I)", {"q": ("q", v["q"]), "L": ("L", L), "E": ("E", E), "I": (I_sym, I)}, v["fleche"], "mm", 2))
+        charges.append(Sub("q", "qr*e/1000", {"qr": _s("q_r", ch["qr"]), "e": _s("e", rp["entraxe"])}, v["q"], "kN/m", 3))
+        sollic.append(Sub("M", "q*L**2/8/1e6", {"q": ("q", v["q"]), "L": _s("L", L)}, M / 1e6, "kN·m", 4))
+        fleches.append(Sub("f", "5*q*L**4/(384*E*I)", {"q": ("q", v["q"]), "L": _s("L", L), "E": _s("E", E), "I": (I_sym, I)}, v["fleche"], "mm", 2))
     else:
-        sollic.append(Sub("M", "Q*L/4/1000", {"Q": ("Q_r", v["Q"] / 1e3), "L": ("L", L)}, M / 1e6, "kN·m", 4))
-        fleches.append(Sub("f", "Q*1000*L**3/(48*E*I)", {"Q": ("Q_r", v["Q"] / 1e3), "L": ("L", L), "E": ("E", E), "I": (I_sym, I)}, v["fleche"], "mm", 2))
+        sollic.append(Sub("M", "Q*L/4/1000", {"Q": _s("Q_r", v["Q"] / 1e3), "L": _s("L", L)}, M / 1e6, "kN·m", 4))
+        fleches.append(Sub("f", "Q*1000*L**3/(48*E*I)", {"Q": _s("Q_r", v["Q"] / 1e3), "L": _s("L", L), "E": _s("E", E), "I": (I_sym, I)}, v["fleche"], "mm", 2))
     sigma = Sub("σ", f"{pref}M*1e6/W", {**gq, "M": ("M", M / 1e6), "W": (W_sym, W)}, v["sigma"], "N/mm²", 1)
     V, Av_sym, Av = (v["V2"], "A_v,y", sec["Avy"] * 1e2) if faible else (v["V1"], "A_v", sec["Avz"] * 1e2)
     sollic.append(Sub("V", "", {}, V / 1e3, "kN", 3))
@@ -347,7 +374,7 @@ def barre(res: Dict) -> Dict:
         # dans ses deux pages
         s_sym = "σ_lim" if meth.get("mode") == ME.EUROCODE else "σ_adm"
         Mcr = _arr(dv["Mcr"] / 1e6, 3)
-        lt = [Sub("M_cr", "C1*pi/L*sqrt(E*Iz*G*It)/1e6", {"C1": ("C₁", dv["C1"]), "L": ("L", L), "E": ("E", E), "Iz": ("I_z", sec["Iz"] * 1e4),
+        lt = [Sub("M_cr", "C1*pi/L*sqrt(E*Iz*G*It)/1e6", {"C1": ("C₁", dv["C1"]), "L": _s("L", L), "E": _s("E", E), "Iz": ("I_z", sec["Iz"] * 1e4),
                                                             "G": ("G", dv["G"]), "It": ("I_t", sec["It"] * 1e4)}, dv["Mcr"] / 1e6, "kN·m", 3),
               Sub("λ_LT", "sqrt(W*1000*fy/(Mcr*1e6))", {"W": ("W_el", sec["Wel_y"]), "fy": ("f_y", v["fy"]), "Mcr": ("M_cr", Mcr)}, dv["lambda_LT"], "", 3),
               Sub("η_LT", "s/(c*lim)", {"s": ("σ", _arr(v["sigma"], 1)), "c": ("χ_LT", _arr(dv["chi_LT"], 3)), "lim": (s_sym, _arr(v["lim_sigma"], 1))},
@@ -372,30 +399,30 @@ def console(res: Dict) -> Dict:
     kR = v.get("kR")
     if cas in ("2", "1+2"):
         if kR:
-            charges.append(Sub("R_v", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": ("q_v", ch["qv"]), "L": ("L", v["L_cont"])}, v["Rv"] / 1e3, "kN", 3))
+            charges.append(Sub("R_v", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": _s("q_v", ch["qv"]), "L": _s("L", v["L_cont"])}, v["Rv"] / 1e3, "kN", 3))
         else:
-            charges.append(Sub("R_v", "qv*s/1000", {"qv": ("q_v", ch["qv"]), "s": ("s_trib", trib)}, v["Rv"] / 1e3, "kN", 3))
-        sollic.append(Sub("M", "Rv*e/1000", {"Rv": ("R_v", v["Rv"] / 1e3), "e": ("e", v["e"])}, v["M1"] / 1e6, "kN·m", 3))
+            charges.append(Sub("R_v", "qv*s/1000", {"qv": _s("q_v", ch["qv"]), "s": _s("s_trib", trib)}, v["Rv"] / 1e3, "kN", 3))
+        sollic.append(Sub("M", "Rv*e/1000", {"Rv": ("R_v", v["Rv"] / 1e3), "e": _s("e", v["e"])}, v["M1"] / 1e6, "kN·m", 3))
         sollic.append(Sub("V", "", {}, v["V1"] / 1e3, "kN", 3))
         termes.append(f"{pref}M*1e6/W")
         vals.update({"M": ("M", v["M1"] / 1e6), "W": ("W_el", v["Wy"])})
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["V1"] / 1e3), "Av": ("A_v", sec["Avz"] * 1e2)}, v["tau"], "N/mm²", 2)
-        fleches.append(Sub("f", "Rv*1000*e**3/(3*E*I)", {"Rv": ("R_v", v["Rv"] / 1e3), "e": ("e", v["e"]), "E": ("E", E), "I": ("I", sec["Iy"] * 1e4)}, v["fleche"], "mm", 3))
+        fleches.append(Sub("f", "Rv*1000*e**3/(3*E*I)", {"Rv": ("R_v", v["Rv"] / 1e3), "e": _s("e", v["e"]), "E": _s("E", E), "I": ("I", sec["Iy"] * 1e4)}, v["fleche"], "mm", 3))
     if cas in ("1", "1+2"):
         Q1 = v.get("Q1") or 0.0
         if v.get("Rh_q", v["Rh"]) <= 0:
             q_part = None
         elif ch["mode"] == "P":
-            q_part = ("P", {"P": ("P", ch["P"])})
+            q_part = ("P", {"P": _s("P", ch["P"])})
         elif kR:
-            q_part = ("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": ("q_h", ch["qh"]), "L": ("L", v["L_cont"])})
+            q_part = ("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s("L", v["L_cont"])})
         else:
-            q_part = ("qh*s/1000", {"qh": ("q_h", ch["qh"]), "s": ("s_trib", v["trib1"])})
-        charges.append(_effort("R_h", [q_part, ("Q", {"Q": ("Q", ch.get("Q") or 0.0)}) if Q1 > 0 else None], v["Rh"] / 1e3))
+            q_part = ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s("s_trib", v["trib1"])})
+        charges.append(_effort("R_h", [q_part, ("Q", {"Q": _s("Q", ch.get("Q") or 0.0)}) if Q1 > 0 else None], v["Rh"] / 1e3))
         termes.append(f"{pref}N*1000/A")
         vals.update({"N": ("R_h", v["Rh"] / 1e3), "A": ("A", v["A"])})
         if v["P2"] > 0:
-            sollic.append(Sub("M₂", "R*e/1000", {"R": ("R_h,2", v["P2"] / 1e3), "e": ("e", v["e"])}, v["M2"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("M₂", "R*e/1000", {"R": ("R_h,2", v["P2"] / 1e3), "e": _s("e", v["e"])}, v["M2"] / 1e6, "kN·m", 3))
             termes.append(f"{pref}M2*1e6/Wz")
             vals.update({"M2": ("M₂", v["M2"] / 1e6), "Wz": ("W_el,z", v["Wz"])})
     sigma = Sub("σ", " + ".join(termes), vals, v["sigma"], "N/mm²", 1)
@@ -415,12 +442,12 @@ def platine(res: Dict) -> Dict:
     meth = res["methode"]
     if p.get("mode") == FX.LATERALE:
         return _platine_laterale(res, p, meth)
-    efforts = [Sub("z", "ex/2 + hp/2", {"ex": ("e_x", p["ex"]), "hp": ("h_p", p["hp"])}, p["z"], "mm", 1)]
+    efforts = [Sub("z", "ex/2 + hp/2", {"ex": _s("e_x", p["ex"]), "hp": ("h_p", p["hp"])}, p["z"], "mm", 1)]
     if p["N"] >= 0:
         efforts.append(Sub("Z", "max(0, (M*1e6 - N*1000*hp/2)/z)/1000", {"M": ("M", p["M"] / 1e6), "N": ("N", p["N"] / 1e3), "hp": ("h_p", p["hp"]), "z": ("z", p["z"])}, p["Z"] / 1e3, "kN", 3))
     else:
         efforts.append(Sub("Z", "max((M*1e6 + Nt*1000*hp/2)/z, M*1e6/ex + Nt*1000/2)/1000",
-                           {"M": ("M", p["M"] / 1e6), "Nt": ("N_t", -p["N"] / 1e3), "hp": ("h_p", p["hp"]), "z": ("z", p["z"]), "ex": ("e_x", p["ex"])}, p["Z"] / 1e3, "kN", 3))
+                           {"M": ("M", p["M"] / 1e6), "Nt": ("N_t", -p["N"] / 1e3), "hp": ("h_p", p["hp"]), "z": ("z", p["z"]), "ex": _s("e_x", p["ex"])}, p["Z"] / 1e3, "kN", 3))
     efforts.append(Sub("F_t", "Z/n", {"Z": ("Z", p["Z"] / 1e3), "n": ("n", p["n_tendus"])}, p["Ft"] / 1e3, "kN", 3))
     efforts.append(Sub("F_v", "V/n", {"V": ("V", p["V"] / 1e3), "n": ("2n", p["n_total"])}, p["Fv"] / 1e3, "kN", 3))
     gF = p["gamma_F"]
@@ -428,28 +455,28 @@ def platine(res: Dict) -> Dict:
     if "As" in p:
         gM2 = float(meth.get("gamma_M2") or 1.25)
         if gF != 1.0:
-            resist.append(Sub("F_t,Rd/γ_F", "0.9*fub*As/gM2/gF/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": ("γ_M2", gM2), "gF": ("γ_F", gF)}, p["FtRd"] / 1e3, "kN", 2))
-            resist.append(Sub("F_v,Rd/γ_F", "av*fub*As/gM2/gF/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": ("γ_M2", gM2), "gF": ("γ_F", gF)}, p["FvRd"] / 1e3, "kN", 2))
+            resist.append(Sub("F_t,Rd/γ_F", "0.9*fub*As/gM2/gF/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2), "gF": _s("γ_F", gF)}, p["FtRd"] / 1e3, "kN", 2))
+            resist.append(Sub("F_v,Rd/γ_F", "av*fub*As/gM2/gF/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2), "gF": _s("γ_F", gF)}, p["FvRd"] / 1e3, "kN", 2))
         else:
-            resist.append(Sub("F_t,Rd", "0.9*fub*As/gM2/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": ("γ_M2", gM2)}, p["FtRd"] / 1e3, "kN", 2))
-            resist.append(Sub("F_v,Rd", "av*fub*As/gM2/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": ("γ_M2", gM2)}, p["FvRd"] / 1e3, "kN", 2))
-        resist.append(Sub("η_inter", "Fv/FvRd + Ft/(1.4*FtRd)", {"Fv": ("F_v", p["Fv"] / 1e3), "FvRd": ("F_v,Rd", p["FvRd"] / 1e3), "Ft": ("F_t", p["Ft"] / 1e3), "FtRd": ("F_t,Rd", p["FtRd"] / 1e3)},
+            resist.append(Sub("F_t,Rd", "0.9*fub*As/gM2/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2)}, p["FtRd"] / 1e3, "kN", 2))
+            resist.append(Sub("F_v,Rd", "av*fub*As/gM2/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2)}, p["FvRd"] / 1e3, "kN", 2))
+        resist.append(Sub("η_inter", "Fv/FvRd + Ft/(1.4*FtRd)", {"Fv": ("F_v", p["Fv"] / 1e3), "FvRd": ("F_v,Rd", p["FvRd"] / 1e3), "Ft": ("F_t", p["Ft"] / 1e3), "FtRd": _rd("F_t,Rd", p, "FtRd")},
                           p["inter"], "", -1))
     else:
         if gF != 1.0:
             resist.append(Sub("N_Rd/γ_F", "", {}, p["FtRd"] / 1e3, "kN", 2))
             resist.append(Sub("V_Rd/γ_F", "", {}, p["FvRd"] / 1e3, "kN", 2))
-        resist.append(Sub("η_inter", "(Ft/NRd)**1.5 + (Fv/VRd)**1.5", {"Ft": ("F_t", p["Ft"] / 1e3), "NRd": ("N_Rd", p["FtRd"] / 1e3), "Fv": ("F_v", p["Fv"] / 1e3), "VRd": ("V_Rd", p["FvRd"] / 1e3)},
+        resist.append(Sub("η_inter", "(Ft/NRd)**1.5 + (Fv/VRd)**1.5", {"Ft": ("F_t", p["Ft"] / 1e3), "NRd": _rd("N_Rd", p, "FtRd"), "Fv": ("F_v", p["Fv"] / 1e3), "VRd": _rd("V_Rd", p, "FvRd")},
                           p["inter"], "", -1))
-    resist.append(Sub("η_t", "Ft/FtRd", {"Ft": ("F_t", p["Ft"] / 1e3), "FtRd": ("F_t,Rd", p["FtRd"] / 1e3)}, p["taux_t"], "", -1))
+    resist.append(Sub("η_t", "Ft/FtRd", {"Ft": ("F_t", p["Ft"] / 1e3), "FtRd": _rd("F_t,Rd", p, "FtRd")}, p["taux_t"], "", -1))
     flexion = []
     if p.get("m", 0) > 0:
         deduc = 0.8 * float((res["fixation"].get("soudure") or {}).get("cas", {}).get("params", {}).get("a", 0) or 0) * 2 ** 0.5
-        flexion.append(Sub("m", "ex/2 - hp/2 - d", {"ex": ("e_x", p["ex"]), "hp": ("h_p", p["hp"]), "d": ("0,8·a·√2", deduc)}, p["m"], "mm", 1))
-        flexion.append(Sub("b_eff", "min(lp, n*min(2*pi*m, 4*m + 1.25*e))", {"lp": ("l_p", p["lp"]), "n": ("n", p["n_tendus"]), "m": ("m", p["m"]), "e": ("e", p["e_bord"])}, p["b_eff"], "mm", 1))
+        flexion.append(Sub("m", "ex/2 - hp/2 - d", {"ex": _s("e_x", p["ex"]), "hp": ("h_p", p["hp"]), "d": ("0,8·a·√2", deduc)}, p["m"], "mm", 1))
+        flexion.append(Sub("b_eff", "min(lp, n*min(2*pi*m, 4*m + 1.25*e))", {"lp": _s("l_p", p["lp"]), "n": ("n", p["n_tendus"]), "m": ("m", p["m"]), "e": _s("e", p["e_bord"])}, p["b_eff"], "mm", 1))
         flexion.append(Sub("M_p", "Z*m/1000", {"Z": ("Z", p["Z"] / 1e3), "m": ("m", p["m"])}, p["Mp"] / 1e6, "kN·m", 4))
-        flexion.append(Sub("σ_p", "6*Mp*1e6/(b*tp**2)", {"Mp": ("M_p", p["Mp"] / 1e6), "b": ("b_eff", p["b_eff"]), "tp": ("t_p", p["tp"])}, p["sigma_p"], "N/mm²", 1))
-        flexion.append(Sub("t_p", "", {}, p["tp"], "mm", 0))
+        flexion.append(Sub("σ_p", "6*Mp*1e6/(b*tp**2)", {"Mp": ("M_p", p["Mp"] / 1e6), "b": ("b_eff", p["b_eff"]), "tp": _s("t_p", p["tp"])}, p["sigma_p"], "N/mm²", 1))
+        flexion.append(Sub("t_p", "", {}, p["tp"], "mm", EC.decimales(p["tp"])))
         flexion.append(_t_req(res, p))
         flexion.append(Sub("η_p", "sp/lim", {"sp": ("σ_p", _arr(p["sigma_p"], 1)), "lim": (_sym_lim(res), p["lim_sigma"])}, p["taux_platine"], "", -1))
     return _bloc(p.get("cas_charge", ""), None, [(ANCRAGES_EFFORTS, efforts), (ANCRAGES_RESISTANCES, resist), (PLATINE_FLEXION, flexion)])
@@ -462,20 +489,20 @@ def _resistances_ancrage(p: Dict, meth: Dict) -> List[Sub]:
     if "As" in p:
         gM2 = float(meth.get("gamma_M2") or 1.25)
         if gF != 1.0:
-            out.append(Sub("F_t,Rd/γ_F", "0.9*fub*As/gM2/gF/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": ("γ_M2", gM2), "gF": ("γ_F", gF)}, p["FtRd"] / 1e3, "kN", 2))
-            out.append(Sub("F_v,Rd/γ_F", "av*fub*As/gM2/gF/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": ("γ_M2", gM2), "gF": ("γ_F", gF)}, p["FvRd"] / 1e3, "kN", 2))
+            out.append(Sub("F_t,Rd/γ_F", "0.9*fub*As/gM2/gF/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2), "gF": _s("γ_F", gF)}, p["FtRd"] / 1e3, "kN", 2))
+            out.append(Sub("F_v,Rd/γ_F", "av*fub*As/gM2/gF/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2), "gF": _s("γ_F", gF)}, p["FvRd"] / 1e3, "kN", 2))
         else:
-            out.append(Sub("F_t,Rd", "0.9*fub*As/gM2/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": ("γ_M2", gM2)}, p["FtRd"] / 1e3, "kN", 2))
-            out.append(Sub("F_v,Rd", "av*fub*As/gM2/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": ("γ_M2", gM2)}, p["FvRd"] / 1e3, "kN", 2))
-        out.append(Sub("η_inter", "Fv/FvRd + Ft/(1.4*FtRd)", {"Fv": ("F_v", p["Fv"] / 1e3), "FvRd": ("F_v,Rd", p["FvRd"] / 1e3), "Ft": ("F_t", p["Ft"] / 1e3), "FtRd": ("F_t,Rd", p["FtRd"] / 1e3)},
+            out.append(Sub("F_t,Rd", "0.9*fub*As/gM2/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2)}, p["FtRd"] / 1e3, "kN", 2))
+            out.append(Sub("F_v,Rd", "av*fub*As/gM2/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2)}, p["FvRd"] / 1e3, "kN", 2))
+        out.append(Sub("η_inter", "Fv/FvRd + Ft/(1.4*FtRd)", {"Fv": ("F_v", p["Fv"] / 1e3), "FvRd": ("F_v,Rd", p["FvRd"] / 1e3), "Ft": ("F_t", p["Ft"] / 1e3), "FtRd": _rd("F_t,Rd", p, "FtRd")},
                        p["inter"], "", -1))
     else:
         if gF != 1.0:
             out.append(Sub("N_Rd/γ_F", "", {}, p["FtRd"] / 1e3, "kN", 2))
             out.append(Sub("V_Rd/γ_F", "", {}, p["FvRd"] / 1e3, "kN", 2))
-        out.append(Sub("η_inter", "(Ft/NRd)**1.5 + (Fv/VRd)**1.5", {"Ft": ("F_t", p["Ft"] / 1e3), "NRd": ("N_Rd", p["FtRd"] / 1e3), "Fv": ("F_v", p["Fv"] / 1e3), "VRd": ("V_Rd", p["FvRd"] / 1e3)},
+        out.append(Sub("η_inter", "(Ft/NRd)**1.5 + (Fv/VRd)**1.5", {"Ft": ("F_t", p["Ft"] / 1e3), "NRd": _rd("N_Rd", p, "FtRd"), "Fv": ("F_v", p["Fv"] / 1e3), "VRd": _rd("V_Rd", p, "FvRd")},
                        p["inter"], "", -1))
-    out.append(Sub("η_t", "Ft/FtRd", {"Ft": ("F_t", p["Ft"] / 1e3), "FtRd": ("F_t,Rd", p["FtRd"] / 1e3)}, p["taux_t"], "", -1))
+    out.append(Sub("η_t", "Ft/FtRd", {"Ft": ("F_t", p["Ft"] / 1e3), "FtRd": _rd("F_t,Rd", p, "FtRd")}, p["taux_t"], "", -1))
     return out
 
 
@@ -484,10 +511,10 @@ def _flexion_platine(res: Dict, p: Dict, bras: Sub, largeur_sym: str, largeur: f
     if p.get("m", 0) <= 0:
         return []
     out = [bras]
-    out.append(Sub("b_eff", "min(lp, n*min(2*pi*m, 4*m + 1.25*e))", {"lp": (largeur_sym, largeur), "n": ("n", p["n_tendus"]), "m": ("m", p["m"]), "e": ("e", p["e_bord"])}, p["b_eff"], "mm", 1))
+    out.append(Sub("b_eff", "min(lp, n*min(2*pi*m, 4*m + 1.25*e))", {"lp": _s(largeur_sym, largeur), "n": ("n", p["n_tendus"]), "m": ("m", p["m"]), "e": _s("e", p["e_bord"])}, p["b_eff"], "mm", 1))
     out.append(Sub("M_p", "Z*m/1000", {"Z": ("Z", p["Z"] / 1e3), "m": ("m", p["m"])}, p["Mp"] / 1e6, "kN·m", 4))
-    out.append(Sub("σ_p", "6*Mp*1e6/(b*tp**2)", {"Mp": ("M_p", p["Mp"] / 1e6), "b": ("b_eff", p["b_eff"]), "tp": ("t_p", p["tp"])}, p["sigma_p"], "N/mm²", 1))
-    out.append(Sub("t_p", "", {}, p["tp"], "mm", 0))
+    out.append(Sub("σ_p", "6*Mp*1e6/(b*tp**2)", {"Mp": ("M_p", p["Mp"] / 1e6), "b": ("b_eff", p["b_eff"]), "tp": _s("t_p", p["tp"])}, p["sigma_p"], "N/mm²", 1))
+    out.append(Sub("t_p", "", {}, p["tp"], "mm", EC.decimales(p["tp"])))
     out.append(_t_req(res, p))
     out.append(Sub("η_p", "sp/lim", {"sp": ("σ_p", _arr(p["sigma_p"], 1)), "lim": (_sym_lim(res), p["lim_sigma"])}, p["taux_platine"], "", -1))
     return out
@@ -496,7 +523,7 @@ def _flexion_platine(res: Dict, p: Dict, bras: Sub, largeur_sym: str, largeur: f
 def _platine_laterale(res: Dict, p: Dict, meth: Dict) -> Dict:
     """La platine latérale : couple d'ancrages (z = e_x, Z = M/z + P/2), F_t, F_v (avec la part de
     torsion à l'angle), résistances et taux, la platine en console horizontale (m = e_y/2 − b/2 − 0,8·a·√2)."""
-    efforts = [Sub("z", "ex", {"ex": ("e_x", p["ex"])}, p["z"], "mm", 1),
+    efforts = [Sub("z", "ex", {"ex": _s("e_x", p["ex"])}, p["z"], "mm", 1),
                Sub("Z", "M*1e6/z/1000 + P/2", {"M": ("M", p["M"] / 1e6), "z": ("z", p["z"]), "P": ("P", p["P"] / 1e3)}, p["Z"] / 1e3, "kN", 3),
                Sub("F_t", "Z/n", {"Z": ("Z", p["Z"] / 1e3), "n": ("n", p["n_tendus"])}, p["Ft"] / 1e3, "kN", 3)]
     if p.get("Fv_tors", 0.0) > 0:
@@ -504,7 +531,7 @@ def _platine_laterale(res: Dict, p: Dict, meth: Dict) -> Dict:
     else:
         efforts.append(Sub("F_v", "V/n", {"V": ("V", p["V"] / 1e3), "n": ("2n", p["n_total"])}, p["Fv"] / 1e3, "kN", 3))
     deduc = 0.8 * float((res["fixation"].get("soudure") or {}).get("cas", {}).get("params", {}).get("elements", [{}])[0].get("a", 0) or 0) * 2 ** 0.5
-    bras = Sub("m", "ey/2 - b/2 - d", {"ey": ("e_y", p["ey"]), "b": ("b", p["b_post"]), "d": ("0,8·a·√2", deduc)}, p["m"], "mm", 1)
+    bras = Sub("m", "ey/2 - b/2 - d", {"ey": _s("e_y", p["ey"]), "b": ("b", p["b_post"]), "d": ("0,8·a·√2", deduc)}, p["m"], "mm", 1)
     return _bloc(p.get("cas_charge", ""), None, [(ANCRAGES_EFFORTS, efforts), (ANCRAGES_RESISTANCES, _resistances_ancrage(p, meth)),
                                                  (PLATINE_FLEXION, _flexion_platine(res, p, bras, "b_p", p["bp"]))])
 

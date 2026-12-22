@@ -53,7 +53,10 @@ from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, chip, hx, mix
 from ndc_pdf.mathx import MathStyle
 from ndc_pdf.styles import Encre
+from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre as peindre_scene   # peintre des scènes du kit
+from acier.barre.longueurs import metres
+from acier.soudures import affichage as AF
 from acier.soudures import formules as FOS
 from acier.soudures import schemas as SCS
 
@@ -143,6 +146,10 @@ def _fmt(x, nd=1) -> str:
 
 
 def _g(v) -> str:
+    """Un COEFFICIENT des tables (k_M, k_V, k_f, k_R), six chiffres significatifs. Une SAISIE (une dimension, une charge,
+    un coefficient tapé) s'écrit, elle, telle que tapée par l'écrivain du moteur (``acier.ecriture.saisie``, les milliers à
+    l'espace fine : lot DH, étape 4, P9 — K4.4/K5.3b, décision du bureau du 19/12/2026) ; avant, ``_g`` les écrivait toutes,
+    à six chiffres significatifs (E = 210000,125 : « 210000 »)."""
     return f"{float(v):g}".replace(".", ",")
 
 
@@ -211,7 +218,7 @@ class Calcul:
         premiere = phrase.split(" · ")[0]
         if tient(premiere):
             return premiere
-        return f"{GE.FORMES.get(geo.get('forme'), geo.get('forme') or '')} · {_fmt(geo['L_total'] / 1000.0, 2)} m développés"
+        return f"{GE.FORMES.get(geo.get('forme'), geo.get('forme') or '')} · {metres(geo['L_total'] / 1000.0)} m développés"
 
     def fleche_adm(self) -> str:
         m = self.meth
@@ -223,30 +230,30 @@ class Calcul:
         L = [("Garde-corps", f"{self.type_libelle()} · {geo['phrase']}")]
         if self.systeme() == "mur" and not geo.get("sans_montant"):
             c = res.get("console") or {}
-            L.append(("Hauteur", f"$H$ = {_g(geo['H'])} mm{self.h_defaut()} au-dessus du sol · consoles à $e$ = {_g(c.get('e', 0))} mm du mur"))
+            L.append(("Hauteur", f"$H$ = {EC.saisie(geo['H'])} mm{self.h_defaut()} au-dessus du sol · consoles à $e$ = {EC.saisie(c.get('e', 0))} mm du mur"))
             L.append(("Consoles", (c.get("section") or {}).get("nom", "—")))
         elif geo.get("sans_montant"):
-            L.append(("Hauteur", f"$H$ = {_g(geo['H'])} mm{self.h_defaut()} au-dessus de la dalle"))
+            L.append(("Hauteur", f"$H$ = {EC.saisie(geo['H'])} mm{self.h_defaut()} au-dessus de la dalle"))
             L.append(("Montants", "aucun : la main courante porte de mur à mur"))
         elif geo.get("laterale"):
-            L.append(("Hauteur", f"$H$ = {_g(geo['H'])} mm{self.h_defaut()} au-dessus de la dalle · descente $d_h$ = {_g(geo['d_h'])} mm jusqu'au haut de la platine latérale : "
-                                 f"le montant est une console de {_g(geo['H_post'])} mm"))
+            L.append(("Hauteur", f"$H$ = {EC.saisie(geo['H'])} mm{self.h_defaut()} au-dessus de la dalle · descente $d_h$ = {EC.saisie(geo['d_h'])} mm jusqu'au haut de la platine latérale : "
+                                 f"le montant est une console de {EC.saisie(geo['H_post'])} mm"))
             L.append(("Montants", (res.get("section_montant") or {}).get("nom", "—")))
         else:
-            L.append(("Hauteur", f"$H$ = {_g(geo['H'])} mm{self.h_defaut()} au-dessus de la platine"))
+            L.append(("Hauteur", f"$H$ = {EC.saisie(geo['H'])} mm{self.h_defaut()} au-dessus de la platine"))
             L.append(("Montants", (res.get("section_montant") or {}).get("nom", "—")))
         lc = res.get("lisse") or {}
         li = lc.get("section") or {}
         # la portée et les appuis CALCULÉS (le tronçon qui gouverne ; « continue » à travées inégales est calculée sur deux
         # appuis — audit du 28/11/2026, GC-07, GC-E10) ; sans calcul, la saisie
-        L.append(("Main courante", f"{li.get('nom', '—')} · portée {_g(lc.get('L', geo['s_max']))} mm, {ME.APPUIS[lc.get('appuis') or cas['lisse'].get('appuis', 'deux')]}"))
+        L.append(("Main courante", f"{li.get('nom', '—')} · portée {EC.saisie(lc.get('L', geo['s_max']))} mm, {ME.APPUIS[lc.get('appuis') or cas['lisse'].get('appuis', 'deux')]}"))
         rp = res.get("remplissage") or {}
         if rp.get("type") == "barreaux" and rp.get("section"):
-            L.append(("Barreaux", f"{rp['section']['nom']} · $e_b$ = {_g(rp['entraxe'])} mm · portée {_g(round(rp['L']))} mm, déduite de $H$, $h_{{bas}}$ = {_g(rp['h_bas'])} mm et des sections"))
+            L.append(("Barreaux", f"{rp['section']['nom']} · $e_b$ = {EC.saisie(rp['entraxe'])} mm · portée {EC.saisie(rp['L'])} mm, déduite de $H$, $h_{{bas}}$ = {EC.saisie(rp['h_bas'])} mm et des sections"))
             if rp.get("section_basse"):
                 L.append(("Lisse basse", f"{rp['section_basse']['nom']} (non calculée)"))
         elif rp.get("type") == "lisses" and rp.get("section"):
-            L.append(("Lisses", f"{rp.get('n', 1)} lisses intermédiaires {rp['section']['nom']} · $e_l$ = {_g(rp['entraxe'])} mm"))
+            L.append(("Lisses", f"{rp.get('n', 1)} lisses intermédiaires {rp['section']['nom']} · $e_l$ = {EC.saisie(rp['entraxe'])} mm"))
         elif rp.get("type") == "panneau":
             L.append(("Panneau", "verre, tôle ou câbles, justifié par son fournisseur" + (f" · lisse basse {rp['section_basse']['nom']}" if rp.get("section_basse") else "")))
         elif rp.get("type") in ("barreaux", "lisses"):
@@ -255,19 +262,19 @@ class Calcul:
             L.append(("Remplissage", "sans remplissage"))
         ac, m, lim = self.acier, self.meth, res["limites"]
         # la valeur RETENUE (chaque élément est vérifié à l'acier de SON épaisseur, NBN EN 1993-1-1 ANB 3.2.1(1)) : la plus épaisse des pièces
-        fy_txt = (f"$f_y$ = {_g(ac['fy'])} N/mm²{ET.origine_retenue(ac)} · $f_u$ = {_g(ac['fu'])} N/mm²" if ac.get("fy") is not None
+        fy_txt = (f"$f_y$ = {EC.saisie(ac['fy'])} N/mm²{ET.origine_retenue(ac)} · $f_u$ = {EC.saisie(ac['fu'])} N/mm²" if ac.get("fy") is not None
                   else "$f_y$, $f_u$ : —")
-        L.append(("Acier", f"{ac['nuance']} · {fy_txt} · $E$ = {_fmt(float(m.get('E') or ME.E_ACIER), 0)} N/mm²"))
+        L.append(("Acier", f"{ac['nuance']} · {fy_txt} · $E$ = {EC.saisie(float(m.get('E') or ME.E_ACIER))} N/mm²"))
         fl = self.fleche_adm()
         commune = ET.texte_limite_commune(ac)      # la limite commune est la plus faible ; chaque élément à la sienne
         if m["mode"] == ME.ELS:
-            L.append(("Vérification", f"à l'ELS, charges de service sans coefficient : $σ$ ≤ $σ_{{adm}}$ = $f_y$/{_g(lim['coef'])} = {_fmt(lim['sigma'])} N/mm²{commune} · "
+            L.append(("Vérification", f"à l'ELS, charges de service sans coefficient : $σ$ ≤ $σ_{{adm}}$ = $f_y$/{EC.saisie(lim['coef'])} = {_fmt(lim['sigma'])} N/mm²{commune} · "
                                       f"$τ$ ≤ $τ_{{adm}}$ = $σ_{{adm}}$/$\\sqrt{{3}}$ = {_fmt(lim['tau'])} N/mm² · $σ_{{eq}}$ = $\\sqrt{{σ^2 + 3τ^2}}$ ≤ $σ_{{adm}}$ · "
-                                      f"flèche ≤ {fl} · soudure $k$ = {_g(m.get('k', 100))} kg/(mm·cm) · ancrages : résistances de calcul / $γ_F$ = {_g(m.get('gamma_F', 1.5))}"))
+                                      f"flèche ≤ {fl} · soudure $k$ = {EC.saisie(m.get('k', 100))} kg/(mm·cm) · ancrages : résistances de calcul / $γ_F$ = {EC.saisie(m.get('gamma_F', 1.5))}"))
         else:
-            L.append(("Vérification", f"à l'ELU selon l'Eurocode, charges × $γ_Q$ = {_g(m.get('gamma_Q', 1.5))} : $σ$ ≤ $f_y/γ_{{M0}}$ = {_fmt(lim['sigma'])} N/mm²{commune} (élastique, $W_{{el}}$) · "
+            L.append(("Vérification", f"à l'ELU selon l'Eurocode, charges × $γ_Q$ = {EC.saisie(m.get('gamma_Q', 1.5))} : $σ$ ≤ $f_y/γ_{{M0}}$ = {_fmt(lim['sigma'])} N/mm²{commune} (élastique, $W_{{el}}$) · "
                                       f"$τ$ ≤ $f_y/(\\sqrt{{3}}·γ_{{M0}})$ = {_fmt(lim['tau'])} N/mm² · $σ_{{eq}}$ = $\\sqrt{{σ^2 + 3τ^2}}$ ≤ $f_y/γ_{{M0}}$ · flèche ≤ {fl} sous charges de service · "
-                                      f"soudure EN 1993-1-8 {m.get('ec', 'directionnelle')}, $γ_{{M2}}$ = {_g(m.get('gamma_M2', 1.25))}"))
+                                      f"soudure EN 1993-1-8 {m.get('ec', 'directionnelle')}, $γ_{{M2}}$ = {EC.saisie(m.get('gamma_M2', 1.25))}"))
         L.append(("Fixation", self.hyp_fixation()))
         sans = bool(geo.get("sans_montant"))               # sans montant, le bloc « ancrage » dit déjà les réactions des murs
         for msg in [x for x in res.get("messages", []) if not x.startswith("Refus") and not x.startswith("Sans montant") and not x.startswith("Montant scellé")
@@ -290,10 +297,10 @@ class Calcul:
         pl, anc = fx["platine"], fx["ancrage"]
         if typ == FX.LATERALE and self.systeme() == "montants":
             return (f"{FIXATIONS[typ]} · {RI.auto(FX.texte_platine(fx))} · soudure {RI.auto(FX.texte_soudure(fx['soudure']))} le long de la platine · "
-                    f"{RI.auto(FX.texte_ancrage(anc))}, rangées à $e_x$ = {_g(anc['ex'])} mm (vertical), colonnes à $e_y$ = {_g(anc['ey'])} mm")
+                    f"{RI.auto(FX.texte_ancrage(anc))}, rangées à $e_x$ = {EC.saisie(anc['ex'])} mm (vertical), colonnes à $e_y$ = {EC.saisie(anc['ey'])} mm")
         s = f"{FIXATIONS[typ]} · soudure {RI.auto(FX.texte_soudure(fx['soudure']))}"
         if typ in ("platine", FX.LATERALE):
-            s += f" · platine {_g(pl['bp'])} × {_g(pl['lp'])} × {_g(pl['tp'])} mm · {RI.auto(FX.texte_ancrage(anc))}, rangées à $e_x$ = {_g(anc['ex'])} mm, $e_y$ = {_g(anc['ey'])} mm"
+            s += f" · platine {EC.saisie(pl['bp'])} × {EC.saisie(pl['lp'])} × {EC.saisie(pl['tp'])} mm · {RI.auto(FX.texte_ancrage(anc))}, rangées à $e_x$ = {EC.saisie(anc['ex'])} mm, $e_y$ = {EC.saisie(anc['ey'])} mm"
         return s
 
     def reactions_murs(self) -> List[Tuple[str, float, float]]:
@@ -556,7 +563,7 @@ class Note:
             fr.down(st * 1.8)
             d.t(fr.x + 8, fr.y, str(c["n"]), "Carlito-Bold", st, S.mut, "right")
             self.rt(d, x_sym, fr.y, "$" + RI.tex(c["symbole"]) + "$", st * 1.2, S.ink)
-            d.t(fr.x1 - 3, fr.y, _fmt(c["valeur"], 2) + " " + c["unite"], "Carlito-Bold", st, S.ink, "right")
+            d.t(fr.x1 - 3, fr.y, EC.saisie(c["valeur"], 2) + " " + c["unite"], "Carlito-Bold", st, S.ink, "right")
             self.rp(d, fr, c["nom"], size=st * 0.95, indent=14, lead=1.3, max_lignes=2)
             self.rp(d, fr, RI.auto(c["norme"]), size=st * 0.86, col=S.mut, indent=14, lead=1.26, max_lignes=2)
             fr.down(2.4)
@@ -596,18 +603,18 @@ class Note:
             m = res["montant"]
             v = m["verif"]
             geo = res["geometrie"]
-            h_txt = (f"$H$ = {_g(v['H'])} mm ({_g(geo['H'])} au-dessus de la dalle + descente $d_h$ = {_g(geo['d_h'])})" if geo.get("laterale")
-                     else f"$H$ = {_g(v['H'])} mm")
+            h_txt = (f"$H$ = {EC.saisie(v['H'])} mm ({EC.saisie(geo['H'])} au-dessus de la dalle + descente $d_h$ = {EC.saisie(geo['d_h'])})" if geo.get("laterale")
+                     else f"$H$ = {EC.saisie(v['H'])} mm")
             self.bloc(d, fr, f"{self.numero()}MONTANT {m['nom']} — {m['section']['nom']}", C.fo["montant"], C.taux_de("montant"),
-                      f"{h_txt} · " + (f"$s_{{trib,1}}$ = {_g(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {_g(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
-                                 if v["coin"] else f"$s_{{trib}}$ = {_g(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
-                                 + (f" (main courante continue : réaction $k_R$·$L$ = {_g(round(v['kR'], 3))} × {_g(v['L_cont'])} mm)" if v.get("kR") else ""))
+                      f"{h_txt} · " + (f"$s_{{trib,1}}$ = {EC.saisie(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {EC.saisie(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
+                                 if v["coin"] else f"$s_{{trib}}$ = {EC.saisie(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
+                                 + (f" (main courante continue : réaction $k_R$·$L$ = {_g(round(v['kR'], 3))} × {EC.saisie(v['L_cont'])} mm)" if v.get("kR") else ""))
                       + " · console encastrée en pied" + (" · montant d'angle : deux directions" if v["coin"] else ""))
         elif res.get("console"):
             c = res["console"]
             v = c["verif"]
             self.bloc(d, fr, f"{self.numero()}CONSOLE {c['nom']} — {c['section']['nom']}", C.fo["console"], C.taux_de("console"),
-                      f"$e$ = {_g(c['e'])} mm du mur · $s_{{trib}}$ = {_g(v['trib1'] + v['trib2'])} mm · encastrée dans le mur")
+                      f"$e$ = {EC.saisie(c['e'])} mm du mur · $s_{{trib}}$ = {EC.saisie(v['trib1'] + v['trib2'])} mm · encastrée dans le mur")
 
     def main_courante(self, d, fr):
         C = self.C
@@ -618,11 +625,11 @@ class Note:
         cont = li["appuis"] == "continue" and li["n_travees"] >= 2
         # continue : la main courante est vérifiée tronçon par tronçon (GC-E10) — sa portée est celle du tronçon qui gouverne
         quelle = "le tronçon qui gouverne" if cont else "l'entraxe le plus grand"
-        donnees = f"$L$ = {_g(v['L'])} mm ({quelle}) · {ME.APPUIS['continue'] if cont else ME.APPUIS['deux']}"
+        donnees = f"$L$ = {EC.saisie(v['L'])} mm ({quelle}) · {ME.APPUIS['continue'] if cont else ME.APPUIS['deux']}"
         if cont and v.get("kM"):
             donnees += f" · {li['n_travees']} travées : $k_M$ = {_g(v['kM'])}, $k_V$ = {_g(v['kV'])}, $k_f$ = {_g(v['kf'])}"
         if C.res["geometrie"].get("sans_montant"):
-            donnees = f"$L$ = {_g(v['L'])} mm de mur à mur · {ME.APPUIS['deux']} · la main courante est l'élément porteur"
+            donnees = f"$L$ = {EC.saisie(v['L'])} mm de mur à mur · {ME.APPUIS['deux']} · la main courante est l'élément porteur"
         self.bloc(d, fr, f"{self.numero()}MAIN COURANTE — {li['section']['nom']}", C.fo["lisse"], C.taux_de("lisse"), donnees)
 
     def remplissage(self, d, fr):
@@ -632,13 +639,13 @@ class Note:
             v = rp["verif"]
             barreaux = rp["type"] == "barreaux"
             nom = "BARREAUX" if barreaux else "LISSES INTERMÉDIAIRES"
-            ent = ("$e_b$" if barreaux else "$e_l$") + f" = {_g(rp['entraxe'])} mm"
+            ent = ("$e_b$" if barreaux else "$e_l$") + f" = {EC.saisie(rp['entraxe'])} mm"
             self.bloc(d, fr, f"{self.numero()}{nom} — {rp['section']['nom']}", C.fo["barre"], C.taux_de("barreau" if barreaux else "lisse_inter"),
-                      f"$L$ = {_g(round(v['L']))} mm · {ent} · sur deux appuis · $Q_r$ à mi-portée (cas 3) ou $q_r$ × entraxe (cas 4)")
+                      f"$L$ = {EC.saisie(v['L'])} mm · {ent} · sur deux appuis · $Q_r$ à mi-portée (cas 3) ou $q_r$ × entraxe (cas 4)")
         elif rp.get("type") == "panneau":
             self.titre(d, fr, f"{self.numero()}PANNEAU")
             fr.down(1)
-            self.rp(d, fr, f"Remplissage en panneau (verre, tôle, câbles) : sa résistance sous $Q_r$ = {_g(C.res['charges']['Qr'])} kN et $q_r$ = {_g(C.res['charges']['qr'])} kN/m² "
+            self.rp(d, fr, f"Remplissage en panneau (verre, tôle, câbles) : sa résistance sous $Q_r$ = {EC.saisie(C.res['charges']['Qr'])} kN et $q_r$ = {EC.saisie(C.res['charges']['qr'])} kN/m² "
                            "est à justifier par le fournisseur ; la lisse basse n'est pas calculée.")
             fr.down(2)
 
@@ -652,8 +659,8 @@ class Note:
             self.rp(d, fr, "Chaque mur reprend une demi-travée de la main courante ; les ancrages (chevilles, scellements) sont à justifier avec ces réactions de service :",
                     size=self.s_txt * 0.95, col=S.mut)
             for ou, Hr, Vr in C.reactions_murs():
-                self.rp(d, fr, f"mur de {ou} : $H$ = {_fmt(Hr, 2)} kN (horizontal{', $q_h$ et $Q$' if (C.res['charges'].get('Q') or 0) > 0 else ', du $q_h$'}) · "
-                               f"$V$ = {_fmt(Vr, 2)} kN (vertical, du $q_v$)", indent=4)
+                self.rp(d, fr, f"mur de {ou} : $H$ = {AF.effort(Hr, 2)} kN (horizontal{', $q_h$ et $Q$' if (C.res['charges'].get('Q') or 0) > 0 else ', du $q_h$'}) · "
+                               f"$V$ = {AF.effort(Vr, 2)} kN (vertical, du $q_v$)", indent=4)
             fr.down(2)
             return
         if not s:
@@ -841,8 +848,10 @@ class Methode:
         rows = []
         for v in liste[:16]:
             g = v["nom"] == gouv
-            rows.append([("lab", v["nom"] + (" · angle" if v["coin"] else ""), g), ("num", _fmt(v["x"] / 1000, 2)), ("num", _fmt(v["trib1"] + v["trib2"], 0)),
-                         ("num", _fmt(v["P1"] / 1e3, 2) + (" + " + _fmt(v["P2"] / 1e3, 2) if v["P2"] > 0 else "")), ("num", _fmt(v["N"] / 1e3, 2)),
+            # (lot DH, étape 4, P9 — K4.4/K5.3b, reliquats 18 et 30) l'abscisse par la règle des mètres, la longueur tributaire
+            # telle qu'elle se déduit des entraxes saisis, les efforts par l'écrivain de la vue des soudures
+            rows.append([("lab", v["nom"] + (" · angle" if v["coin"] else ""), g), ("num", metres(v["x"] / 1000)), ("num", EC.saisie(v["trib1"] + v["trib2"])),
+                         ("num", AF.effort(v["P1"] / 1e3, 2) + (" + " + AF.effort(v["P2"] / 1e3, 2) if v["P2"] > 0 else "")), ("num", AF.effort(v["N"] / 1e3, 2)),
                          ("ref", _cas(CH.CAS_LIBELLES.get(v.get("cas_charge"), "")).replace("cas ", "")), ("eta", _pct(v["taux_max"]), v["taux_max"] <= 1.0, g)])
         note = f"+ {len(liste) - 16} non montrés" if len(liste) > 16 else None
         w = fr.w
@@ -915,14 +924,14 @@ class Methode:
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         m = C.meth
         lim = C.res["limites"]
-        meth = MODES[m["mode"]] + (f" · $σ_{{adm}}$ = $f_y$/{_g(lim['coef'])} = {_fmt(lim['sigma'])} · $τ_{{adm}}$ {_fmt(lim['tau'])}" if m["mode"] == ME.ELS
-                                   else f" · $γ_Q$ {_g(m.get('gamma_Q', 1.5))} · $γ_{{M0}}$ {_g(m.get('gamma_M0', 1))}")
+        meth = MODES[m["mode"]] + (f" · $σ_{{adm}}$ = $f_y$/{EC.saisie(lim['coef'])} = {_fmt(lim['sigma'])} · $τ_{{adm}}$ {_fmt(lim['tau'])}" if m["mode"] == ME.ELS
+                                   else f" · $γ_Q$ {EC.saisie(m.get('gamma_Q', 1.5))} · $γ_{{M0}}$ {EC.saisie(m.get('gamma_M0', 1))}")
         cw_gc = w * 0.28 - 12
         cases = [("CAS", cas["nom"], ident or "—", 0.18),
                  ("GARDE-CORPS", C.type_libelle(), C.geometrie_courte(
                      lambda t: RI.largeur(t, S.f_b, 6.2, self.note1.ms(S.ink)) <= cw_gc), 0.28),
                  ("MÉTHODE", meth, "flèche ≤ " + C.fleche_adm(), 0.20),
-                 ("ACIER", C.acier["nuance"], f"$f_y$ {_g(C.acier['fy'])} N/mm² · $f_u$ {_g(C.acier['fu'])}" if C.acier.get("fy") is not None else "—", 0.12),
+                 ("ACIER", C.acier["nuance"], f"$f_y$ {EC.saisie(C.acier['fy'])} N/mm² · $f_u$ {EC.saisie(C.acier['fu'])}" if C.acier.get("fy") is not None else "—", 0.12),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.11),
                  ("ÉCHELLE DE L'ÉLÉVATION", ech, "A4 paysage", 0.11)]
         x = x0

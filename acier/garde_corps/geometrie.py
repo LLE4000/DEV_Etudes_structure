@@ -20,6 +20,9 @@ les hypothèses.
 import math
 from typing import Dict, List
 
+from acier.barre.longueurs import metres
+from acier.soudures.affichage import saisie
+
 FORMES = {"droit": "droit", "L": "en L", "U": "en U"}
 N_TRONCONS = {"droit": 1, "L": 2, "U": 3}
 EXTREMITES = {"montant": "montant d'extrémité", "mur": "lisse ancrée dans le mur"}
@@ -138,9 +141,13 @@ def longueurs_troncons(geom: Dict) -> List[float]:
 
 
 def phrase(geom: Dict, ana: Dict) -> str:
-    """« droit, 3,60 m en 3 travées de 1,20 m, 4 montants » ; « en L, 3,60 + 2,40 m, … »."""
+    """« droit, 3,60 m en 3 travées de 1,20 m, 4 montants » ; « en L, 3,60 + 2,40 m, … ». Les longueurs, saisies en mm, s'écrivent
+    en mètres par LA règle des mètres (lot DH, étape 4, P9 — reliquat 18, décision du bureau du 19/12/2026 :
+    ``acier.barre.longueurs.metres``, copie nommée de ``api_web.commun.metres``) : deux décimales au moins, trois quand la
+    valeur tombe sur le millimètre — 905 mm : « 0,905 m » (avant « 0,91 m », à côté de « portée 905 mm ») ; la pente telle
+    que saisie (« 30,5° », avant « 30.5° »)."""
     def m(v):
-        return f"{v / 1000:.2f}".replace(".", ",") + " m"
+        return metres(v / 1000) + " m"
     parts = []
     for ent in ana["entraxes"]:
         if not ent:
@@ -166,5 +173,5 @@ def phrase(geom: Dict, ana: Dict) -> str:
         s += " · " + ", ".join(ext)
     pente = float(geom.get("pente") or 0.0)
     if pente:
-        s += f" · rampant, pente {pente:g}° (entraxes mesurés suivant la pente)"
+        s += f" · rampant, pente {saisie(pente)}° (entraxes mesurés suivant la pente)"
     return s

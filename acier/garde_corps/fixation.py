@@ -41,7 +41,9 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from acier import materiaux as MA
 from acier.bibliotheques import DB
+from acier.formats import f0, f_ecart
 from acier.resistances import Ft_Rd, Fv_Rd
+from acier.soudures import affichage as AF
 from acier.soudures import configurations as CF
 from acier.soudures import controles as SCT
 from acier.soudures import etat as SET
@@ -285,17 +287,18 @@ def _d0(anc: Dict) -> float:
     return float(_boulon(anc.get("boulon", "M12"), anc.get("classe", "8.8"))["d0"]) if anc.get("type") == "boulon" else 14.0
 
 
-def _f(x: float) -> str:
-    """Un nombre de message, à la française (« 16,8 », « −25 »)."""
-    return f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",").replace("-", "−")
-
-
+# (lot DH, étape 4, P9 — K4.4/K5.3b, décision du bureau du 19/12/2026) LES NOMBRES DES MESSAGES : une SAISIE (une dimension de
+# la platine, un entraxe, une résistance d'ancrage, une gorge) s'écrit telle que tapée (``affichage.saisie`` : la valeur
+# gardée, trois décimales au plus, le signe « − », jamais « −0 ») ; une valeur CALCULÉE COMPARÉE à une limite (une pince, le
+# bras qui reste au nu du montant) par ``f_ecart`` — la décimale qui les départage : « 16,79 mm < 16,8 mm », jamais
+# « 16,8 mm < 16,8 mm » ; la limite calculée par ``f0`` (l'écriture des moteurs). Avant : « {x:g} » (« 10.5 ») et un
+# arrondi au dixième (« 16,8 < 16,8 » pour 16,79 ; « t_p = −0 mm » pour −0,001).
 def _pinces(out: Dict, e1: float, e2: float, d0: float, sens1: str, sens2: str) -> Optional[Dict]:
     """Le refus nommé d'une pince sous 1,2·d₀ (rangées hors de la platine comprises : pince négative) ; None sinon."""
     pmin = PINCE_MIN * d0
     for e, sens in ((e1, sens1), (e2, sens2)):
         if e < pmin - 1e-9:
-            return _refus(out, f"pince {sens} = {_f(e)} mm < 1,2·d₀ = {_f(pmin)} mm (EN 1993-1-8 Tab. 3.3) : "
+            return _refus(out, f"pince {sens} = {f_ecart(e, pmin)} mm < 1,2·d₀ = {f0(pmin)} mm (EN 1993-1-8 Tab. 3.3) : "
                                "les ancrages sont trop près du bord de la platine, ou en dehors")
     return None
 
@@ -315,19 +318,19 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, pl: Dict, anc: Di
     out: Dict = {"mode": "platine", "n_total": 2 * n, "n_tendus": n, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": hp, "messages": [], "gamma": g, "gamma_F": gF,
                  "fy": fy}
     if tp <= 0:
-        return _refus(out, f"épaisseur de platine nulle ou négative (t_p = {_f(tp)} mm)")
+        return _refus(out, f"épaisseur de platine nulle ou négative (t_p = {AF.saisie(tp)} mm)")
     if ex <= hp:
-        return _refus(out, f"l'entraxe e_x = {ex:g} mm des rangées doit dépasser la dimension h_p = {hp:g} mm du montant")
+        return _refus(out, f"l'entraxe e_x = {AF.saisie(ex)} mm des rangées doit dépasser la dimension h_p = {AF.saisie(hp)} mm du montant")
     if n > 1 and (n - 1) * ey >= lp:
-        return _refus(out, f"{n} boulons à e_y = {ey:g} mm ne tiennent pas dans la largeur l_p = {lp:g} mm")
+        return _refus(out, f"{n} boulons à e_y = {AF.saisie(ey)} mm ne tiennent pas dans la largeur l_p = {AF.saisie(lp)} mm")
     d0 = _d0(anc)
     if _pinces(out, (bp - ex) / 2, (lp - (n - 1) * ey) / 2, d0, "e₁ = (b_p − e_x)/2", "e₂ = (l_p − (n − 1)·e_y)/2"):
         return out
     pied = a_cordon * S2 if jonction == "angle" else 0.0          # le pied du cordon d'angle sur la platine
     if ex / 2 - hp / 2 < d0 / 2 + pied - 1e-9:
         # (GC-E18) le trou mord le cordon ou le montant : la platine n'a plus de bras (m ≤ 0), le moteur lui donnait 0 %
-        return _refus(out, f"les trous (d₀ = {_f(d0)} mm) mordent le pied du montant ou de son cordon : e_x/2 − h_p/2 = {_f(ex / 2 - hp / 2)} mm "
-                           f"< d₀/2 + a·√2 = {_f(d0 / 2 + pied)} mm")
+        return _refus(out, f"les trous (d₀ = {AF.saisie(d0)} mm) mordent le pied du montant ou de son cordon : e_x/2 − h_p/2 = "
+                           f"{f_ecart(ex / 2 - hp / 2, d0 / 2 + pied)} mm < d₀/2 + a·√2 = {f0(d0 / 2 + pied)} mm")
     Md, Nd, Vd = g * abs(M), g * N, g * abs(V)
     z = ex / 2 + hp / 2
     Z = max(0.0, (Md - Nd * hp / 2) / z)
@@ -368,20 +371,21 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
     if n % 2:
         return _refus(out, f"platine latérale : les chevilles vont par paires de part et d'autre du montant ({n} par rangée saisi)")
     if ey <= b_post + d0:
-        return _refus(out, f"platine latérale : l'entraxe e_y = {ey:g} mm des colonnes doit dépasser la largeur b = {b_post:g} mm du montant plus un trou")
+        return _refus(out, f"platine latérale : l'entraxe e_y = {AF.saisie(ey)} mm des colonnes doit dépasser la largeur b = {AF.saisie(b_post)} mm "
+                           "du montant plus un trou")
     if ex >= bp:
-        return _refus(out, f"platine latérale : l'entraxe e_x = {ex:g} mm des rangées ne tient pas dans la hauteur b_p = {bp:g} mm")
+        return _refus(out, f"platine latérale : l'entraxe e_x = {AF.saisie(ex)} mm des rangées ne tient pas dans la hauteur b_p = {AF.saisie(bp)} mm")
     if (n - 1) * ey >= lp:
-        return _refus(out, f"platine latérale : {n} colonnes à e_y = {ey:g} mm ne tiennent pas dans la largeur l_p = {lp:g} mm")
+        return _refus(out, f"platine latérale : {n} colonnes à e_y = {AF.saisie(ey)} mm ne tiennent pas dans la largeur l_p = {AF.saisie(lp)} mm")
     if tp <= 0:
-        return _refus(out, f"platine latérale : épaisseur nulle ou négative (t_p = {_f(tp)} mm)")
+        return _refus(out, f"platine latérale : épaisseur nulle ou négative (t_p = {AF.saisie(tp)} mm)")
     if _pinces(out, (bp - ex) / 2, (lp - (n - 1) * ey) / 2, d0, "e₁ = (b_p − e_x)/2", "e₂ = (l_p − (n − 1)·e_y)/2"):
         out["messages"][-1] = out["messages"][-1].replace("Refus : ", "Refus : platine latérale : ", 1)
         return out
     pied = a_cordon * S2 if jonction == "angle" else 0.0
     if ey / 2 - b_post / 2 < d0 / 2 + pied - 1e-9:
-        return _refus(out, f"platine latérale : les trous (d₀ = {_f(d0)} mm) mordent le montant ou ses cordons : e_y/2 − b/2 = {_f(ey / 2 - b_post / 2)} mm "
-                           f"< d₀/2 + a·√2 = {_f(d0 / 2 + pied)} mm")
+        return _refus(out, f"platine latérale : les trous (d₀ = {AF.saisie(d0)} mm) mordent le montant ou ses cordons : e_y/2 − b/2 = "
+                           f"{f_ecart(ey / 2 - b_post / 2, d0 / 2 + pied)} mm < d₀/2 + a·√2 = {f0(d0 / 2 + pied)} mm")
     Md, Pd, Vd, Mzd = g * abs(M), g * max(P, 0.0), g * abs(V), g * abs(Mz)
     z = ex
     Z = Md / z + Pd / 2
@@ -414,7 +418,7 @@ def texte_ancrage(anc: Dict, court: bool = False) -> str:
     if anc.get("type") == "boulon":
         return f"2 × {n} boulons {anc.get('boulon', 'M12')} {anc.get('classe', '8.8')}"
     base = f"2 × {n} {pluriel_ancrage(anc.get('nom'))}"
-    return base if court else base + f" (N_Rd {float(anc.get('NRd') or 0):g} kN, V_Rd {float(anc.get('VRd') or 0):g} kN)"
+    return base if court else base + f" (N_Rd {AF.saisie(float(anc.get('NRd') or 0))} kN, V_Rd {AF.saisie(float(anc.get('VRd') or 0))} kN)"
 
 
 def texte_platine(fx: Dict) -> str:
@@ -422,17 +426,18 @@ def texte_platine(fx: Dict) -> str:
     pl = fx.get("platine") or {}
     bp, lp, tp = float(pl.get("bp") or 0), float(pl.get("lp") or 0), float(pl.get("tp") or 0)
     if fx.get("type") == LATERALE:
-        return f"platine latérale {lp:g} × {bp:g} × {tp:g} mm (largeur × hauteur × épaisseur), descente d_h = {float(pl.get('d_h') or 0):g} mm"
-    return f"platine {bp:g} × {lp:g} × {tp:g} mm"
+        return (f"platine latérale {AF.saisie(lp)} × {AF.saisie(bp)} × {AF.saisie(tp)} mm (largeur × hauteur × épaisseur), "
+                f"descente d_h = {AF.saisie(float(pl.get('d_h') or 0))} mm")
+    return f"platine {AF.saisie(bp)} × {AF.saisie(lp)} × {AF.saisie(tp)} mm"
 
 
 def texte_soudure(soud: Dict) -> str:
     jon = soud.get("jonction", "angle")
     tr = soud.get("troncons") or {}
-    disc = f", par {int(tr.get('n'))} tronçons de {float(tr.get('l')):g} mm" if int(tr.get("n") or 0) >= 1 else ""
+    disc = f", par {int(tr.get('n'))} tronçons de {AF.saisie(float(tr.get('l')))} mm" if int(tr.get("n") or 0) >= 1 else ""
     if jon == "pleine":
         return "pleine pénétration (la soudure vaut la pièce)"
     if jon == "partielle":
         r = float(soud.get("renfort") or 0)
-        return f"pénétration partielle p = {float(soud.get('p', 0)):g} mm" + (f" + renfort a_r = {r:g}" if r > 0 else "") + disc
-    return f"cordon d'angle a = {float(soud.get('a', 0)):g} mm" + disc
+        return f"pénétration partielle p = {AF.saisie(float(soud.get('p', 0)))} mm" + (f" + renfort a_r = {AF.saisie(r)}" if r > 0 else "") + disc
+    return f"cordon d'angle a = {AF.saisie(float(soud.get('a', 0)))} mm" + disc

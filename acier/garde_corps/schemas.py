@@ -37,9 +37,11 @@ Rien n'est recalculé : tout vient de ``etat.verifier``. Pureté : aucun Streaml
 import math
 from typing import Dict, List, Optional, Tuple
 
+from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
     Dessin, Feuille, Options, PALETTE, _circle, _group, _hachures, _path, _poly, _rect, _rect_pts, _rect_rompu, _text, vers_svg)
 from acier.formats import F, f0
+from acier.soudures import affichage as AF
 from acier.soudures.schemas import (_arc_moment, _bb, _bloc_efforts, _etendre, _fleche, _fs, _label, _nom, _normal,   # briques partagées
                                     _trait_coupe, _tw)
 
@@ -101,8 +103,41 @@ def _pas(x0: float, x1: float, pas: float) -> List[float]:
     return out
 
 
+# (lot DH, étape 4, P9 — K4.4/K5.3b et reliquat 30, décision du bureau du 19/12/2026) LES NOMBRES DES DESSINS. Une COTE est une
+# saisie (H, h_bas, e_b, b_p, e_x, t_p, a…), ou ce qui s'en déduit exactement (une longueur de tronçon, une pince) : elle
+# s'écrit telle que tapée (« e_b 110,125 », « a 4,125 » ; avant, le kit l'arrondissait au dixième : « 110,1 », « 4,1 » à côté
+# de « a 4,125 » de la vue des soudures) ; une valeur CALCULÉE (un bras m, z ; une division qui ne tombe pas sur le
+# millième) garde l'écriture des moteurs (``f0``). Le kit partagé reçoit le texte déjà écrit (``Feuille.valeur``, T3 c) :
+# ``_Feuille`` le lui passe pour chaque cote qui n'est pas calculée. Une CHARGE saisie s'écrit telle que tapée, deux
+# décimales au moins (« q_h = 0,50 kN/m », « 0,905 ») ; un EFFORT calculé par l'écrivain de la vue des soudures
+# (``affichage.effort`` : « V = 0,675 kN », comme sa vue sur la même page).
+def _cote(v: float) -> str:
+    """Une cote : telle que tapée sur le millième de mm (une saisie, une somme ou une moitié de saisies), sinon ``f0``."""
+    v = round(float(v), 6)                     # (le bruit d'une somme de positions : 900,125 reste 900,125)
+    return AF.saisie(v) if AF.est_saisie(v) else f0(v)
+
+
+def _charge(x: float) -> str:
+    """Une charge SAISIE (q_h, q_v, Q, Q_r, q_r, P) telle que tapée, deux décimales au moins : « 0,50 », « 0,905 »."""
+    return EC.saisie(float(x), 2)
+
+
+class _Feuille(Feuille):
+    """La feuille de cotation du kit, chaque cote non CALCULÉE (``calc``) et chaque étiquette écrites par ``_cote``."""
+
+    def dim(self, d):
+        if not d.get("calc") and d.get("ecrit") is None:
+            d = dict(d, ecrit=_cote(d["val"]))
+        return super().dim(d)
+
+    def tag(self, x, y, d):
+        if d.get("ecrit") is None:
+            d = dict(d, ecrit=_cote(d["val"]))
+        return super().tag(x, y, d)
+
+
 def _kn(v_N: float) -> str:
-    return F(abs(v_N) / 1e3, 2) + " kN"
+    return AF.effort(abs(v_N) / 1e3, 2) + " kN"
 
 
 def _dim_sec(sec: Optional[Dict]) -> Tuple[float, float]:
@@ -135,7 +170,7 @@ def _chaine(S, side: str, vals: List[float], o: float, lvl: int = 1):
         dln = _path(["dln"], [[(p, vals[0]), (p, vals[-1])]] + [[(p - t, v + t), (p + t, v - t)] for v in vals], hint="V")
     labs = []
     for v0, v1 in zip(vals[:-1], vals[1:]):
-        txt = f0(v1 - v0)
+        txt = _cote(v1 - v0)
         court = v1 - v0 < S.tw(txt) + 0.9 * fs
         c = (v0 + v1) / 2
         d = dict(id=f"ch{len(labs)}", sym="", lvl=lvl)
@@ -282,7 +317,7 @@ def _chaine_prims(s, xs: List[float], y: float, fs: float):
     s.append(_path(["ext"], [[(x, y - 1.0 * fs), (x, y + 0.45 * fs)] for x in xs], hint="V"))
     s.append(_path(["dln"], [[(xs[0], y), (xs[-1], y)]] + [[(x - t, y + t), (x + t, y - t)] for x in xs], hint="H"))
     for x0, x1 in zip(xs[:-1], xs[1:]):
-        s.append(_text(["tx2"], (x0 + x1) / 2, y - 0.42 * fs, f0(x1 - x0), fs))
+        s.append(_text(["tx2"], (x0 + x1) / 2, y - 0.42 * fs, _cote(x1 - x0), fs))
 
 
 def _efforts_fixation(res: Dict) -> Tuple[str, float, float, float]:
@@ -331,7 +366,7 @@ def _efforts_fixation(res: Dict) -> Tuple[str, float, float, float]:
 
 def _texte_efforts(cas: str, V: float, N: float, M: float) -> str:
     return ((cas + " : ") if cas else "") + "V = " + _kn(V) + " · N = " + _kn(N) + (" (compression)" if N > 0 else " (traction)" if N < 0 else "") \
-        + " · M = " + F(M / 1e6, 3) + " kN·m"
+        + " · M = " + AF.effort(M / 1e6, 2) + " kN·m"
 
 
 # ====================================================================== élévation
@@ -483,24 +518,24 @@ def elevation(res: Dict, opt: Options) -> Dessin:
     if ch["mode"] == "P":
         for i, m in enumerate(montants):
             _normal(s, (m["x"], y_mc), True, "P" if i == 0 else "", fs)
-        items.append(f"P = {F(ch['P'], 2)} kN par montant ⊙ (vers soi)")
+        items.append(f"P = {_charge(ch['P'])} kN par montant ⊙ (vers soi)")
     else:
         for i, x in enumerate(xs_q):
             _normal(s, (x, y_mc), True, "q_h" if i == 0 else "", fs)
-        items.append(f"q_h = {F(ch['qh'], 2)} kN/m ⊙ (vers soi)")
+        items.append(f"q_h = {_charge(ch['qh'])} kN/m ⊙ (vers soi)")
     if ch["qv"] > 0:
         for i, x in enumerate(xs_q):
             _fleche(s, (x, y_mc - h_mc / 2 - 3.2 * fs), (x, y_mc - h_mc / 2 - 0.2 * fs), "q_v" if i == 0 else "", fs, cote=+1)
-        items.append(f"q_v = {F(ch['qv'], 2)} kN/m ↓")
+        items.append(f"q_v = {_charge(ch['qv'])} kN/m ↓")
     if ch.get("Q", 0) > 0:
-        items.append(f"Q = {F(ch['Q'], 2)} kN sur la main courante")
+        items.append(f"Q = {_charge(ch['Q'])} kN sur la main courante")
     if typ in ("barreaux", "lisses", "panneau") and y_bas - y_haut > 2 * fs:
         mg = _montant_gouvernant(res) or {"x": -1.0}
         t = next((t for t in travees if abs(t["x0"] - mg["x"]) < 1e-6), None) or next((t for t in travees if abs(t["x0"] + t["L"] - mg["x"]) < 1e-6), travees[0])
         xq, yq = t["x0"] + t["L"] / 2, (y_haut + y_bas) / 2
         _normal(s, (xq, yq), True, "Q_r", fs, etiq=(xq + 0.55 * fs + _tw("Q_r", fs) / 2 + 0.7 * fs, yq + 0.34 * fs))
-        items.append(f"Q_r = {F(ch['Qr'], 2)} kN ⊙")
-        items.append(f"q_r = {F(ch['qr'], 2)} kN/m²")
+        items.append(f"Q_r = {_charge(ch['Qr'])} kN ⊙")
+        items.append(f"q_r = {_charge(ch['qr'])} kN/m²")
     # le repère de la coupe A-A, dans la travée à côté du montant gouvernant
     xc = _x_coupe(res)
     if any(abs(xc - xq) < 1.2 * fs for xq in xs_q):
@@ -516,7 +551,7 @@ def elevation(res: Dict, opt: Options) -> Dessin:
     def X(x):
         return x * ca
     # la feuille : chaîne des entraxes sur une rangée, L, H, h_bas, e_b ou e_l, noms, gouvernant, charges
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     if not pente:
         _chaine(S, "B", [0.0] + [t["x0"] + t["L"] for t in travees], y_sol + ep)
         if len(travees) > 1:
@@ -541,7 +576,7 @@ def elevation(res: Dict, opt: Options) -> Dessin:
         if i and ent:
             _nom(S, "T", X(sum(sum(e) for e in geo["entraxes"][:i])), "angle")
     _bloc_efforts(S, items, X(Lt) / 2, "B", 4)
-    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau")) + (f" · rampant, pente {F(pente, 0)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
+    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau")) + (f" · rampant, pente {AF.saisie(pente)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
     _etendre(S, s, fs)
     n_tr = sum(1 for e in geo["entraxes"] if e)
     _nom(S, "T", X(Lt) / 2, ("Élévation développée" if n_tr > 1 else "Élévation") + (" · rampant" if pente else "") + (" · sans montant" if not montants else ""))
@@ -629,25 +664,25 @@ def coupe(res: Dict, opt: Options) -> Dessin:
     x_l = -b_mc / 2 - 0.3 * fs
     if ch["mode"] == "P":
         _fleche(s, (x_l - 4.3 * fs, y_mc), (x_l, y_mc), "P", fs, cote=+1)
-        items.append(f"P = {F(ch['P'], 2)} kN par montant")
+        items.append(f"P = {_charge(ch['P'])} kN par montant")
     else:
         _fleche(s, (x_l - 4.3 * fs, y_mc), (x_l, y_mc), "q_h", fs, cote=+1)
-        items.append(f"q_h = {F(ch['qh'], 2)} kN/m")
+        items.append(f"q_h = {_charge(ch['qh'])} kN/m")
     if ch["qv"] > 0:
         _fleche(s, (0.0, y_mc - h_mc / 2 - 4.3 * fs), (0.0, y_mc - h_mc / 2 - 0.3 * fs), "q_v", fs, cote=+1)
-        items.append(f"q_v = {F(ch['qv'], 2)} kN/m")
+        items.append(f"q_v = {_charge(ch['qv'])} kN/m")
     if typ in ("barreaux", "lisses", "panneau"):
         y_r = (y_haut + (y_lb if y_lb is not None else y_pl)) / 2
         _fleche(s, (-hp / 2 - 4.6 * fs, y_r), (-hp / 2 - 0.3 * fs, y_r), "Q_r", fs, cote=+1)
-        items.append(f"Q_r = {F(ch['Qr'], 2)} kN")
-        items.append(f"q_r = {F(ch['qr'], 2)} kN/m²")
+        items.append(f"Q_r = {_charge(ch['Qr'])} kN")
+        items.append(f"q_r = {_charge(ch['qr'])} kN/m²")
     # les noms des pièces, du côté du vide
     s.append(_text(["tx"], b_mc / 2 + 0.5 * fs, y_mc + 0.34 * fs, sec_l["nom"] + " · main courante", fs, "start"))
     if not sans_montant:
         s.append(_text(["tx"], hp / 2 + 0.5 * fs, y_pl - 0.28 * H + 0.34 * fs, sec_p["nom"] + " · montant", fs, "start"))
     if y_lb is not None:
         s.append(_text(["tx"], _dim_sec(rp["section_basse"])[1] / 2 + 0.5 * fs, y_lb + 0.34 * fs, rp["section_basse"]["nom"] + " · lisse basse", fs, "start"))
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="H", side="L", a=y_mc, b=y_pl, o1=x_l - 4.6 * fs, o2=-bp / 2, sym="H", val=H, lvl=1))
     if y_lb is not None:
         S.dim(dict(id="hb", side="L", a=y_lb, b=y_pl, o1=-_dim_sec(rp["section_basse"])[1] / 2, o2=-bp / 2, sym="h_bas", val=h_bas, lvl=2))
@@ -710,15 +745,15 @@ def _coupe_mur(res: Dict, opt: Options) -> Dessin:
     _coupe_section(s, sec_l, e, y_mc, max(2.5, 0.12 * fs))
     items = []
     _fleche(s, (e, y_mc - h_mc / 2 - 4.3 * fs), (e, y_mc - h_mc / 2 - 0.3 * fs), "q_v", fs, cote=+1)
-    items.append(f"q_v = {F(ch['qv'], 2)} kN/m")
+    items.append(f"q_v = {_charge(ch['qv'])} kN/m")
     if ch["mode"] == "P":
         _fleche(s, (e + b_mc / 2 + 0.3 * fs, y_mc), (e + b_mc / 2 + 4.3 * fs, y_mc), "P", fs, cote=+1)
-        items.append(f"P = {F(ch['P'], 2)} kN par console (tire la console hors du mur)")
+        items.append(f"P = {_charge(ch['P'])} kN par console (tire la console hors du mur)")
     else:
         _fleche(s, (e + b_mc / 2 + 0.3 * fs, y_mc), (e + b_mc / 2 + 4.3 * fs, y_mc), "q_h", fs, cote=+1)
-        items.append(f"q_h = {F(ch['qh'], 2)} kN/m (tire la console hors du mur)")
+        items.append(f"q_h = {_charge(ch['qh'])} kN/m (tire la console hors du mur)")
     s.append(_text(["tx"], x0 + 0.4 * fs, y_c + h_c / 2 + 1.15 * fs, sec_c["nom"] + " · console", fs, "start"))
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     _nom(S, "T", e, sec_l["nom"] + " · main courante")
     S.dim(dict(id="e", side="B", a=0.0, b=e, o1=y_c + bp / 2 if typ_fix != "scellee" else y_c + h_c / 2, o2=y_c + h_c / 2, sym="e", val=e, lvl=1))
     if typ_fix in ("platine", "soudee"):
@@ -857,7 +892,7 @@ def plan(res: Dict, opt: Options) -> Dessin:
     pt, ((ux, uy), (nx, ny)) = _sur_ligne(segs, _x_coupe(res))
     d_c = 2.0 * fs + (e_c if systeme == "mur" else 0.0)
     _trait_coupe(s, (pt[0] - nx * 2.0 * fs, pt[1] - ny * 2.0 * fs), (pt[0] + nx * d_c, pt[1] + ny * d_c), fs, "A")
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     for i, ((p0, p1), ent) in enumerate(zip(segs, geo["entraxes"])):
         L = sum(ent)
         if i == 0:
@@ -926,7 +961,7 @@ def platine(res: Dict, opt: Options) -> Dessin:
         _fleche(s, (W / 2 + 1.4 * fs, -1.8 * fs), (W / 2 + 1.4 * fs, 1.8 * fs), "q_v", fs, cote=+1)
     else:
         _fleche(s, (-1.8 * fs, -Hh / 2 - 1.3 * fs), (1.8 * fs, -Hh / 2 - 1.3 * fs), "q_h", fs, cote=+1)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     if mur:
         _chaine(S, "R", [-bp / 2, -ex / 2, ex / 2, bp / 2], W / 2, lvl=2)
         S.dim(dict(id="ex", side="R", a=-ex / 2, b=ex / 2, o1=W / 2, o2=W / 2, sym="e_x", val=ex, lvl=1))
@@ -944,7 +979,7 @@ def platine(res: Dict, opt: Options) -> Dessin:
             S.dim(dict(id="ey", side="R", a=vs[0], b=vs[1], o1=W / 2, o2=W / 2, sym="e_y", val=ey, lvl=1))
         S.dim(dict(id="lp", side="R", a=-lp / 2, b=lp / 2, o1=W / 2, o2=W / 2, sym="l_p", val=lp, lvl=1))
     _etendre(S, s, fs)
-    _nom(S, "T", 0.0, f"Platine {bp:g} × {lp:g} × {tp:g} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'}" + (" · au mur" if mur else ""))
+    _nom(S, "T", 0.0, f"Platine {AF.saisie(bp)} × {AF.saisie(lp)} × {AF.saisie(tp)} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'}" + (" · au mur" if mur else ""))
     return S.finish(s, [], "Platine en plan : section du montant, bande du cordon, trous des chevilles, e_x, e_y, b_p, l_p")
 
 
@@ -979,7 +1014,7 @@ def _platine_laterale(res: Dict, opt: Options) -> Dessin:
             r = d0 / 2 + 0.45 * fs
             s.append(_path(["ax"], [[(x - r, y), (x + r, y)], [(x, y - r), (x, y + r)]]))
     _normal(s, (0.0, -bp / 2 - 1.1 * fs), True, "P", fs, etiq=(wb / 2 + 1.6 * fs, -bp / 2 - 0.8 * fs))
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     _chaine(S, "T", [-lp / 2] + vs + [lp / 2], -bp / 2, lvl=2)
     if n > 1:
         S.dim(dict(id="ey", side="T", a=vs[-2], b=vs[-1], o1=-bp / 2, o2=-bp / 2, sym="e_y", val=ey, lvl=1))
@@ -993,7 +1028,7 @@ def _platine_laterale(res: Dict, opt: Options) -> Dessin:
         S.dim(dict(id="m", side="B", a=wb / 2 + 0.8 * z, b=vs[-1], o1=-ex / 2, o2=-ex / 2, sym="m", val=pl["m"], lvl=2, calc=True))
     S.tag(wb / 2 + z + 0.4 * fs, bp / 2 - 0.4 * fs, dict(id="a", sym="a", val=a, lvl=1))
     _etendre(S, s, fs)
-    _nom(S, "T", 0.0, f"Platine latérale {lp:g} × {bp:g} × {tp:g} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'} · vue de face")
+    _nom(S, "T", 0.0, f"Platine latérale {AF.saisie(lp)} × {AF.saisie(bp)} × {AF.saisie(tp)} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'} · vue de face")
     return S.finish(s, [], "Platine latérale vue de face : montant, cordons longitudinaux, trous des chevilles, e_x, e_y, b_p, l_p, z, m")
 
 
@@ -1054,7 +1089,7 @@ def pied(res: Dict, opt: Options) -> Dessin:
         _fleche(s, (0.0, -Lv - 0.4 * fs), (0.0, -Lv - 3.4 * fs), "N", fs, cote=+1)
     if M > 0:
         _arc_moment(s, (hp / 2 + 2.4 * fs, -Lv + 1.2 * fs), 1.4 * fs, -1, "M", fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="hp", side="T", a=-hp / 2, b=hp / 2, o1=-Lv, o2=-Lv, sym="h_p", val=hp, lvl=1))
     if typ == "platine":
         S.dim(dict(id="bp", side="B", a=-bp / 2, b=bp / 2, o1=tp + ep, o2=tp + ep, sym="b_p", val=bp, lvl=1))
@@ -1123,7 +1158,7 @@ def _pied_console(res: Dict, opt: Options) -> Dessin:
         _fleche(s, (tp + Lv + 3.4 * fs, 0.0), (tp + Lv + 0.4 * fs, 0.0), "N", fs, cote=+1)
     if M > 0:
         _arc_moment(s, (tp + Lv - 1.2 * fs, h_c / 2 + 2.4 * fs), 1.4 * fs, +1, "M", fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="bp", side="L", a=-bp / 2, b=bp / 2, o1=0.0, o2=0.0, sym="b_p", val=bp, lvl=1))
     if typ == "platine":
         S.dim(dict(id="ex", side="L", a=-ex / 2, b=ex / 2, o1=0.0, o2=0.0, sym="e_x", val=ex, lvl=2))
@@ -1181,7 +1216,7 @@ def _pied_lateral(res: Dict, opt: Options) -> Dessin:
         _normal(s, (tp + hp / 2, -b / 2 - 2.2 * fs), False, "V", fs, etiq=(tp + hp / 2 + 1.5 * fs, -b / 2 - 2.0 * fs))
     if M > 0:
         _arc_moment(s, (xe + 1.0 * fs, b / 2 + 2.6 * fs), 1.4 * fs, +1, "M", fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="lp", side="L", a=-lp / 2, b=lp / 2, o1=0.0, o2=0.0, sym="l_p", val=lp, lvl=1))
     if n > 1:
         S.dim(dict(id="ey", side="L", a=xs[-2], b=xs[-1], o1=0.0, o2=0.0, sym="e_y", val=ey, lvl=2))
@@ -1223,7 +1258,7 @@ def section(res: Dict, opt: Options) -> Dessin:
     s.append(_text(["tx2"], 0.0, ya0 - 0.35 * fs, "z", fs))
     mur = res["geometrie"].get("systeme") == "mur"
     _fleche(s, (0.0, ya1 + 2.6 * fs), (0.0, ya1 + 0.3 * fs), "q_v" if mur else ("q_h" if res["geometrie"].get("sans_montant") else "P₁"), fs, cote=+1)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     d = sec["dims"]
     if sec["forme"] in ("creux_rond", "plein_rond"):
         S.dim(dict(id="d", side="T", a=min(xs), b=max(xs), o1=-max(ys), o2=-max(ys), sym="Ø", val=d["d"], lvl=1))
