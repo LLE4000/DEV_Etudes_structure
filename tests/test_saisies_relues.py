@@ -242,7 +242,19 @@ DEPARTS_EN_PLUS = {
                # depuis elle (un départ en plus sonde les champs qu'il pose) — la portée du bandeau de la note, « Deux
                # appuis L = … m », la place du défaut (5) du propriétaire, que la poutre continue (L1, L2) ne relit pas
                ("barre à une travée de 6 m (la portée du bandeau de la note)", "note neuve",
-                [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6"}])],
+                [{"action": "modifier", "chemin": ["travees", "0"], "valeur": "6"}]),
+               # (lot DH, étape 4, P11 — vérification du plan, constat C1, bloquant ; décision du bureau du 19/12/2026) le
+               # PRS : AUCUN départ ne posait un PRS, aucun de ses champs n'était sondé (le reliquat 20, « a = 5,3 mm » pour
+               # 5,25, n'en était que la partie visible). Un PRS MONOSYMÉTRIQUE (semelle haute 200 × 12 sur les plats d'un
+               # IPE 300 : âme 278,6 × 7,1, semelle basse 150 × 10,7 — des plats non ronds) avec sa gorge (a = 5 mm) : chaque
+               # plat et la gorge sont sondés depuis lui, à l'écran et dans la note ; ses bords oxycoupés : la méthode ELS
+               # calcule aussi (ses formules écrivent les plats en cm)
+               ("un PRS monosymétrique non rond avec sa gorge (a = 5 mm, semelle haute 200 × 12, bords oxycoupés)", "note neuve",
+                [{"action": "modifier", "chemin": ["prs"], "valeur": "prs"},
+                 {"action": "modifier", "chemin": ["prs", "a"], "valeur": "5"},
+                 {"action": "modifier", "chemin": ["prs", "b1"], "valeur": "200"},
+                 {"action": "modifier", "chemin": ["prs", "t1"], "valeur": "12"},
+                 {"action": "modifier", "chemin": ["prs", "bords"], "valeur": "oxycoupes"}])],
     "prix_grues": [("T1 sur châssis roulant, voie de 12 m (le champ « Voie » n'existe que là)",
                     "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
                     [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},

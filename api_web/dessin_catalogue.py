@@ -18,6 +18,8 @@ from typing import Dict, List, Sequence, Tuple
 from acier.profiles import familles as F
 from acier.profiles import geometrie as G
 
+from . import commun as C
+
 ENCRE, ACIER, HACHURE, COTE, AXE, REPERE = "#15181F", "#E4E9F0", "#7C8AA0", "#7F8C9A", "#5B6B82", "#9C3341"
 POLICE = "system-ui,Arial,sans-serif"
 NS = ' vector-effect="non-scaling-stroke"'
@@ -28,8 +30,10 @@ def _f(x: float) -> str:
 
 
 def _n(x: float) -> str:
-    """Une dimension écrite comme sur un plan : 300, 7,1, 168,3."""
-    return f"{float(x):.2f}".rstrip("0").rstrip(".").replace(".", ",")
+    """Une dimension écrite comme sur un plan : 300, 7,1, 168,3 — telle qu'elle est donnée, au millième au plus
+    (``commun.nb``, demi vers l'extérieur). Lot DH, étape 4, P11 (constat C15) : deux décimales arrondies AU PAIR écrivaient
+    « t f = 12,12 » pour un PRS personnalisé saisi 12,125."""
+    return C.nb(float(x), 3)
 
 
 def _sym(s: str) -> str:
@@ -334,7 +338,7 @@ def comparaison(ident: str, profils: Sequence[Dict]) -> str:
         g.append(_corps(f"{ident}", rings, lambda y, dx=dx: y + dx, lambda z, z0=z0: -(z - z0)))
         xm = x + larg / 2
         g.append(pl.txt(xm, 30 * u, escape(p["nom"]), 17))
-        g.append(pl.txt(xm, 52 * u, f"{p['masse']:.1f} kg/m".replace(".", ","), 14, couleur=COTE, gras=False))
+        g.append(pl.txt(xm, 52 * u, f"{C.fr(p['masse'], 1)} kg/m", 14, couleur=COTE, gras=False))
         x += larg + ecart
     larg_tot = x - ecart
     g.append(pl.ligne(-20 * u, 0, larg_tot + 20 * u, 0, COTE, 0.8, "6 3"))

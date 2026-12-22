@@ -899,6 +899,26 @@ def _chargee(b: Dict, s: Dict) -> Dict:
             "longueurs": _longueurs_rendues(b, axes)}
 
 
+def nommer_dimensions_saisies(out: Dict, s: Dict) -> None:
+    """(lot DH, étape 4, P11 — vérification du plan, constat C1 ; décision du bureau du 19/12/2026) Le moteur NOMME les
+    termes de ses formules qui SONT une dimension saisie d'un PRS (``prs.dimensions_saisies`` : ses plats, sa gorge, sa
+    hauteur) : chacun porte les décimales de la saisie (« decimales »), que la fenêtre de l'écran et la note écrivent
+    (``ecriture.decimales_terme``) — « A_v,z = η·h_w·t_w = 1,2 × 278,725 × 7,1 », jamais « 278,73 » ni « 278,7 ». En
+    mm, et en cm dans les formules de la méthode ELS (la dimension divisée par 10, une décimale de plus). Une section du
+    catalogue n'a rien à nommer : ses formules ne changent pas."""
+    dims = PR.dimensions_saisies(s)
+    if not dims:
+        return
+    par_unite = {"mm": dims, "cm": {v / 10.0: d + 1 for v, d in dims.items()}}
+    for x in list(out["methodes"].values()) + [out["ame"]]:
+        for f in x.get("calcul") or ():
+            for t in f.get("termes") or ():
+                v = t.get("valeur")
+                d = par_unite.get(t.get("unite"), {})
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and v in d:
+                    t["decimales"] = d[v]
+
+
 def verifier(barre: Dict) -> Dict:
     """La barre vérifiée : {"barre" (relue), "profil", "masse" (kg/m), "poids_propre" (kN/m : celui que la barre chargée
     compte — acier/barre/statique.poids_propre ; l'écran le lit, il ne le recalcule pas), "statique" (None en efforts imposés),
@@ -923,6 +943,7 @@ def verifier(barre: Dict) -> Dict:
                 v["messages"].append(AME.AM.MOT_CISAILLEMENT)
             elif v["id"] == "E-Vz" and out["ame"]["lieux"] and v["taux"] is not None and v["taux"] >= max(autres, default=0.0):
                 v["messages"].append(AME.AM.MOT_CISAILLEMENT_GOUVERNE)
+    nommer_dimensions_saisies(out, s)
     statuts = [r["statut"] for r in out["methodes"].values()] + [out["ame"]["statut"]]
     statut = RE.pire_statut(statuts)
     out.update({"barre": b, "profil": s["nom"], "masse": s.get("masse"), "poids_propre": ST.poids_propre(s), "statut": statut,

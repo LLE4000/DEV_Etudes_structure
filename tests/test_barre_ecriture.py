@@ -322,7 +322,7 @@ MUTATIONS = [
      'syms = [t["symbole"] for t in bloc["termes"]]'),
     ("le symbole répété quand la formule en symboles le redit", 'if e["litteral"] != e["symbole"] else []', "if True else []"),
     ("un bloc mal formé accepté", "    if len(noms) != len(bloc[\"termes\"]):", "    if False:"),
-    ("la relecture sur les valeurs exactes (elle ne jugerait plus l'impression)", 'env = {n: _lu(nombre(t["valeur"])) for n, t in zip(noms, bloc["termes"])}',
+    ("la relecture sur les valeurs exactes (elle ne jugerait plus l'impression)", 'env = {n: _lu(nombre(t["valeur"], decimales_terme(t))) for n, t in zip(noms, bloc["termes"])}',
      'env = {n: t["valeur"] for n, t in zip(noms, bloc["termes"])}'),
     ("la tolérance de relecture portée à 5 %", "RELECTURE = 5e-4 ", "RELECTURE = 5e-2 "),
     ("l'arrondi de Python (au chiffre pair) rendu à la formule", "    s = fixe(v, decimales(v) if nd is None else nd)",

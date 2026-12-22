@@ -15,7 +15,9 @@ Le moteur rend des blocs ``{cle, gabarit, symbole, termes [{symbole, valeur, uni
 
 Règles d'écriture :
 - un terme s'imprime à CINQ chiffres significatifs, sans zéro inutile (un entier : en entier) — un calcul refait à la
-  main avec les nombres imprimés retombe sur le résultat imprimé (la règle des fondations de grues) ;
+  main avec les nombres imprimés retombe sur le résultat imprimé (la règle des fondations de grues) ; un terme que le
+  moteur NOMME saisi (un plat, la gorge ou la hauteur d'un PRS) s'imprime avec les décimales de la saisie
+  (``decimales_terme`` : « 278,725 » reste 278,725) ;
 - le résultat prend les décimales de son gabarit (−1 : un pourcentage, à une décimale) ;
 - un facteur d'unités (``*1e3``, ``/1e5``) disparaît de la formule en symboles et s'imprime « × 10³ », « / 10⁵ » dans la
   formule en valeurs ; une valeur négative se met entre parenthèses ; un symbole composé (« N_Ed/N_cr,y ») aussi, là où
@@ -51,6 +53,17 @@ def decimales(v) -> int:
     if abs(v - round(v)) < 1e-9 * max(1.0, abs(v)):
         return 0
     return max(0, min(DECIMALES_MAX, CHIFFRES - 1 - int(math.floor(math.log10(abs(v))))))
+
+
+# (lot DH, étape 4, P11 — vérification du plan, constat C1 ; décision du bureau du 19/12/2026) un terme que le MOTEUR
+# NOMME saisi — une dimension d'un PRS : ses plats, sa gorge, sa hauteur (``moteur.nommer_dimensions_saisies``) — porte
+# les décimales de la saisie (« decimales ») et s'écrit avec elles, comme la phrase du PRS (``prs.mm``) :
+# « A_v,z = 1,2 × 278,725 × 7,1 », jamais « 278,73 » (cinq chiffres significatifs arrondissaient la saisie) ; un autre
+# terme garde la règle commune. LA règle des deux écrivains d'une formule du moteur : la fenêtre de l'écran (``ecrire``,
+# ``relire``) et la note A3 (``developpement.sub`` : le terme y porte ses décimales)
+def decimales_terme(t: Dict) -> Optional[int]:
+    """Les décimales d'un terme que le moteur nomme saisi (sa clé « decimales ») ; None : la règle commune."""
+    return t.get("decimales")
 
 
 def nombre(v, nd: Optional[int] = None) -> str:
@@ -108,6 +121,7 @@ def ecrire(bloc: Dict, symboles: Optional[Sequence[str]] = None) -> Dict[str, st
     syms = list(symboles) if symboles is not None else [t["symbole"] for t in bloc["termes"]]
     par_sym = dict(zip(noms, syms))
     par_val = dict(zip(noms, (t["valeur"] for t in bloc["termes"])))
+    par_nd = dict(zip(noms, (decimales_terme(t) for t in bloc["termes"])))
     expression = _DECIMALE.sub(r"\1,\2", expression)
 
     def lit(m) -> str:
@@ -127,7 +141,7 @@ def ecrire(bloc: Dict, symboles: Optional[Sequence[str]] = None) -> Dict[str, st
         v = par_val[k]
         if par_sym[k].startswith("γ") and decimales(v) == 0:        # un coefficient partiel garde sa décimale : « 1,0 »
             return nombre(v) + ",0"
-        s = nombre(v)
+        s = nombre(v, par_nd[k])
         return f"({s})" if s.startswith(MOINS) else s
 
     litteral = _habiller(_IDENT.sub(lit, _UNITE.sub("", expression)), False)
@@ -156,7 +170,7 @@ def relire(bloc: Dict) -> float:
     """Le gabarit évalué sur les valeurs des termes TELLES QU'IMPRIMÉES (cinq chiffres significatifs) : la valeur qu'un
     lecteur retrouve en refaisant le calcul de la note à la main."""
     noms, expression, _ = _gabarit(bloc)
-    env = {n: _lu(nombre(t["valeur"])) for n, t in zip(noms, bloc["termes"])}
+    env = {n: _lu(nombre(t["valeur"], decimales_terme(t))) for n, t in zip(noms, bloc["termes"])}
     return eval(expression, {"__builtins__": {}}, {"sqrt": math.sqrt, "pi": math.pi, **env})  # noqa: S307 — gabarits du dépôt
 
 

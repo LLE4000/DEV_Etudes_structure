@@ -142,7 +142,13 @@ def lignes_tableau(lst: Sequence[Dict], colonnes: Sequence[str]) -> List[Dict]:
         ligne = {"Profilé": p["nom"], "Famille": p["famille"]}
         for c in colonnes:
             v = p.get(c)
-            ligne[entete(c)] = None if v is None else round(float(v), CAT.DECIMALES.get(c, 2))
+            # (lot DH, étape 4, P11 — constat C15) une DIMENSION garde ses décimales jusqu'au millième (un PRS personnalisé
+            # saisi 12,125 : la case écrivait « 12,1 ») ; les dimensions du catalogue en ont une au plus, et le champ de
+            # l'écran d'origine avance par 0,5 mm : la parité des cellules et du CSV ne change pas
+            nd = CAT.DECIMALES.get(c, 2)
+            if v is not None and CAT.GROUPE_DE.get(c) == "Dimensions":
+                nd = max(nd, CAT.decimales_dimension(v))
+            ligne[entete(c)] = None if v is None else round(float(v), nd)
         out.append(ligne)
     return out
 

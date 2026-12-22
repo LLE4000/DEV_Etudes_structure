@@ -56,10 +56,15 @@ def symbole_txt(lib: str) -> str:
 
 
 def _valeur(v: Optional[float], c: str) -> str:
-    """Une cellule du tableau : la valeur ARRONDIE de l'écran, écrite à décimales fixes (les colonnes s'alignent)."""
+    """Une cellule du tableau : la valeur ARRONDIE de l'écran, écrite à décimales fixes (les colonnes s'alignent). Une
+    DIMENSION (colonnes « Dimensions ») s'écrit telle qu'elle est donnée (``commun.saisie`` : au moins les décimales de sa
+    colonne, celles de la valeur jusqu'au millième) — un PRS personnalisé saisi « t_f = 12,125 » s'écrivait « 12,1 » (lot
+    DH, étape 4, P11 — constat C15 ; les dimensions du catalogue ont une décimale au plus : leurs cases ne changent pas)."""
     if v is None:
         return "—"
     n = CAT.DECIMALES.get(c, 2)
+    if CAT.GROUPE_DE.get(c) == "Dimensions":
+        return C.saisie(v, n, 3)
     return C.fr(0.0 if abs(v) < 0.5 * 10 ** (-n) else v, n)
 
 

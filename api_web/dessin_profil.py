@@ -16,6 +16,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from acier.profiles import familles as FA
 from rdm import placement as PL
 
+from . import commun as C
 from . import profil_mots as M
 
 ENCRE, ACIER, HACH, COTE, AXE, EFFORT = "#15181F", "#DCE2E9", "#8794A3", "#5B6573", "#7A8290", "#9C3341"
@@ -38,9 +39,11 @@ def _nb(x: float, nd: int) -> str:
 
 
 def _brut(x: float) -> str:
-    """Une cote telle que le catalogue la donne : 190, 6,5, 18 (sans zéro inutile)."""
-    s = f"{x:.2f}".rstrip("0").rstrip(".")
-    return s.replace(".", ",")
+    """Une cote telle que le catalogue la donne, ou telle que SAISIE (les plats d'un PRS) : 190, 6,5, 18, 12,125 (sans
+    zéro inutile ; ``commun.nb``, au millième au plus, demi vers l'extérieur). Lot DH, étape 4, P11 (constat C1) : deux
+    décimales arrondies AU PAIR écrivaient « t₁ = 12,12 » pour 12,125 saisi et « h = 301,43 » sous le nom « PRS
+    301,425×… »."""
+    return C.nb(x, 3)
 
 
 def _sym(s: str, fs: float, indice: Optional[float] = None) -> str:

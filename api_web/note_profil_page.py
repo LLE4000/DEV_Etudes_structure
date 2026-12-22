@@ -38,6 +38,7 @@ from acier.barre import moteur as MO
 from acier.barre import parametres as PA
 from acier.barre import resultat as RE
 from acier.barre import statique as ST
+from acier import ecriture as EC
 from acier.formats import F
 from acier.note_a3 import composer as CO
 from acier.note_a3 import sans_taux as SX
@@ -261,7 +262,7 @@ def propres_ec3(el: Dict, x: Dict) -> List[str]:
     G = x.get("grandeurs") or {}
     out = []
     if G.get("fy_source"):
-        out.append(f"fy selon l'épaisseur (t = {F(G['t'], 1)} mm) : {G['fy_source']}." if G.get("t") else f"fy : {G['fy_source']}.")
+        out.append(f"fy selon l'épaisseur (t = {EC.saisie(G['t'], 1)} mm) : {G['fy_source']}." if G.get("t") else f"fy : {G['fy_source']}.")
     D_ = G.get("deversement") or {}
     if D_.get("cas") == "calcule":
         if (D_.get("mcr") or {}).get("retenu") == "annexe_E":

@@ -544,6 +544,37 @@ finally:
 chk("un dessin qui échoue : la réponse reste complète (« Dessin indisponible », la fiche est là)",
     out["ok"] and "Dessin indisponible" in vue(out, "section")["svg"] and "cat-fiche" in out["resultat"], out.get("erreur"))
 
+# (lot DH, étape 4, P11 — vérification du plan, constat C15 ; décision du bureau du 19/12/2026) un PRS PERSONNALISÉ relu
+# TEL QUE SAISI : ses dimensions s'écrivaient « t f 12,1 mm » (la fiche, la case du tableau) et « t f = 12,12 » (le dessin,
+# sa légende : deux décimales arrondies au pair). La garde des saisies (tests/test_saisies_relues.py) ne les voit pas : un
+# champ « perso/dims » ne s'écrit qu'au clic « Calculer et ajouter au tableau » (une sonde d'un pas n'a pas d'écho) — ce
+# contrôle-ci le fait, sur chaque surface ; mutation : l'ancien arrondi (``_n`` à deux décimales au pair) → rouge
+print("\n=== PRS personnalisé relu tel que saisi (constat C15) ===")
+
+
+def _prs_perso_ecrit(e0):
+    e = saisir(e0, (["perso", "dims", "PRS", "h"], "400,5"), (["perso", "dims", "PRS", "tw"], "8,125"),
+               (["perso", "dims", "PRS", "tf"], "12,125"), (["perso", "+"], 1))[0]
+    res = M.resultat(e)
+    sec = vue(res, "section")
+    return {"fiche": texte(res["resultat"]), "tableau": texte(vue(res, "tableau")["svg"]), "dessin": texte(sec["svg"]),
+            "légende": sec.get("legende") or ""}
+
+
+_ecrits = _prs_perso_ecrit(E0)
+_vus = {s: [x for x in ("400,5", "8,125", "12,125") if x not in t] for s, t in _ecrits.items()}
+_arrondis = {s: re.findall(r"(?<![\d,])(?:8,1[23]?|12,1[23]?|400,[0-46-9]|401)(?![\d,])", t) for s, t in _ecrits.items()}
+chk("PRS personnalisé h 400,5 × t_w 8,125 × t_f 12,125 : la fiche, sa ligne du tableau, le dessin et sa légende écrivent "
+    "chaque dimension telle que saisie, aucune arrondie", not any(_vus.values()) and not any(_arrondis.values()), (_vus, _arrondis))
+_n0 = D._n
+D._n = lambda x: f"{float(x):.2f}".rstrip("0").rstrip(".").replace(".", ",")
+try:
+    _mut = _prs_perso_ecrit(E0)
+finally:
+    D._n = _n0
+chk("… mutation : le dessin rendu à deux décimales au pair (l'ancien ``_n``) → « t f = 12,12 » revient, le contrôle le voit",
+    "12,12" in _mut["dessin"] and "12,125" not in _mut["dessin"], _mut["dessin"][-200:])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])
