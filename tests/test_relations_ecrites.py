@@ -203,7 +203,7 @@ PROVOQUES = (            # (module, cas de départ, champ, saisie, écran attend
      ["N Ed 937,43 ≤ N b,z,Rd 937,44 kN"], ["937,43/937,44"], "Nb,z,Rd"),
     ("profil", "poteau-poutre en efforts imposés", ["efforts", "elu", "My"], "151,003",
      ["M y,Ed 151,003 ≤ M c,y,Rd 151,005 kN·m"], ["151,003/151,005"], "Mc,y,Rd"),
-    ("assemblages", "plat_ame_poteau : neuf", ["v", "V_Ed"], "468,01", ["468,01", "468,02"], ["468,01/468,02"], "VRd,g"),
+    ("assemblages", "plat_ame_poteau : neuf", ["v", "V_Ed"], "468,01", ["468,01 kN 468,02 kN"], ["468,01/468,02"], "VRd,g"),
 )
 for cle, depart, chemin, val, ecran_attendu, note_attendue, rd_tenu in PROVOQUES:
     etat, rep = provoque(cle, depart, [{"action": "modifier", "chemin": chemin, "valeur": val}])
