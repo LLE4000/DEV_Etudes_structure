@@ -1088,6 +1088,13 @@ def plan(res: Dict, opt: Options, t: Optional[float] = None) -> Dessin:
     T = max(fs, t or 0.0)
     P = _placeur(T)
     _occuper(P, s, T)
+    # les lignes d'attache des cotes L₁, L₂, L₃ (que la feuille pose ENSUITE, par-dessus : un nom posé dessous y était caché),
+    # du bout de chaque tronçon vers l'extérieur, où la cote se range
+    for (p0, p1) in segs:
+        _u, (nx, ny) = _repere(p0, p1)
+        for q in (p0, p1):
+            P.occuper(PL.Boite(min(q[0], q[0] + nx * 60 * T), min(q[1], q[1] + ny * 60 * T), max(q[0], q[0] + nx * 60 * T),
+                               max(q[1], q[1] + ny * 60 * T)))
     poses = []
     if premier is not None:
         pl = P.placer(nom_q, T, _candidats_fleche(premier[0], premier[1], nom_q, fs, T), gras=True)
