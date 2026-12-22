@@ -80,7 +80,7 @@ class SubSaisie(Sub):
 
 @dataclass
 class SubEcart(Sub):
-    """(Lot DH, étape 4, Traitement — constat de relecture « calcul » 1, décision du bureau du 22/12/2026) Un résultat
+    """(Lot DH, étape 4, Traitement — constat de relecture « calcul » 1 ; R10, décision du bureau du 19/12/2026) Un résultat
     CALCULÉ imprimé avec ``decimales`` décimales (zéros inutiles ôtés, comme tout nombre de la note) : le Rd d'une ligne
     « Ed ≤ Rd » dont le moteur nomme l'Ed saisi (R10), quand ses quatre chiffres significatifs, lus à côté de l'Ed tel que
     saisi, ne disent plus la relation du moteur — « NEd = 937,43 kN / Nb,z,Rd = 937,4 kN » pour N_b,z,Rd = 937,4403 kN
@@ -228,7 +228,7 @@ HORS_ECHELLE = 1e8
 
 
 def departager(dev):
-    """(Lot DH, étape 4, Traitement — constat de relecture « calcul » 1, décision du bureau du 22/12/2026 ; R10 et la règle
+    """(Lot DH, étape 4, Traitement — constat de relecture « calcul » 1 ; R10, décision du bureau du 19/12/2026, et la règle
     de ``acier.formats.f_ecart``) La dernière ligne d'une vérification dont le moteur NOMME l'Ed saisi l'écrit tel que
     saisi (``ed_tel_que_saisi``) ; le Rd, calculé, garde ses quatre chiffres significatifs — SAUF quand, lus à côté de
     l'Ed tel qu'il est ÉCRIT, ils ne disent plus la relation du moteur (« NEd = 937,43 kN / Nb,z,Rd = 937,4 kN » et

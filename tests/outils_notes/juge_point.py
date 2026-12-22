@@ -40,7 +40,7 @@ from outils_gardes import regle_relation as RR
 
 MOTIF_NOMBRE = "nombre écrit au point décimal"
 MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
-# (lot DH, étape 4, Traitement — décision du bureau du 22/12/2026) trois motifs de plus, MESURÉS au corpus complet avant
+# (lot DH, étape 4, Traitement du 22/12/2026 — T2 et les constats de relecture) trois motifs de plus, MESURÉS au corpus complet avant
 # d'entrer (ils n'y trouvent rien) : une RELATION écrite que ses nombres contredisent (la règle unique des relations,
 # tests/outils_gardes/regle_relation.py, celle de l'écran — constats de relecture « calcul » 1 à 3 : « 937,43 ≤ 937,4 »,
 # « néc. 203 > posé 203 », « gauge p3 88,6 ≥ 102,0 ») ; une VALEUR NON ÉCRITE d'un langage (« None », « nan » —

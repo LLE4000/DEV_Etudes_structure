@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """LA RÈGLE DES RELATIONS ÉCRITES (lot DH, étape 4, Traitement — constats de relecture « calcul » 1 à 3 et « écritures »
-2 et 3, décision du bureau du 22/12/2026) — écrite UNE fois, nommée par les gardes qui la lisent : l'ÉCRAN
+2 et 3, le 22/12/2026) — écrite UNE fois, nommée par les gardes qui la lisent : l'ÉCRAN
 (tests/test_relations_ecrites.py : les photos des cas de référence de tous les modules et des états provoqués) et les
 NOTES (tests/outils_notes/juge_point.py, au corpus, par tests/test_point_decimal_notes.py). Ses CAS sont rejoués par les
 deux.

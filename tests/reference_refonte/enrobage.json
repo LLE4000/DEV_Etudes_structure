@@ -14,7 +14,7 @@
   },
   {
    "date": "2026-12-22",
-   "raison": "Traitement de l'étape 4 (décision du bureau du 22/12/2026), T2 : un refus de l'enrobage répète la valeur avec le signe « − » (« reçu −2 » ; avant « -2 ») ; aucun calcul ne change",
+   "raison": "Traitement de l'étape 4 (22/12/2026), T2 (décision du bureau du 19/12/2026) : un refus de l'enrobage répète la valeur avec le signe « − » (« reçu −2 » ; avant « -2 ») ; aucun calcul ne change",
    "ecarts": ["étrier négatif refusé (PARCOURS) : messages changé"]
   }
  ],

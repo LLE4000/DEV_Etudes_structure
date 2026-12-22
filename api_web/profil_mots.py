@@ -198,7 +198,7 @@ def rd(v: Dict) -> str:
     """Le Rd d'une ligne « Ed ≤ Rd » : au dixième (``r1``) — avec les décimales qui disent la relation du moteur quand l'Ed
     est écrit tel que saisi (``ed``) : « N Ed 937,43 ≤ N b,z,Rd 937,44 kN », jamais « 937,43 ≤ 937,4 » pour N_b,z,Rd =
     937,4403 (la règle de ``commun.ecart``, celle de ``acier.formats.f_ecart``). Lot DH, étape 4, Traitement — constat de
-    relecture « calcul » 1 (décision du bureau du 22/12/2026)."""
+    relecture « calcul » 1 (R10, décision du bureau du 19/12/2026)."""
     if v.get("ed_saisi") and v.get("valeur") is not None and v.get("limite") is not None:
         return C.ecart(v["limite"], v["valeur"], 1, 1, 3)
     return r1(v["limite"])

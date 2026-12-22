@@ -106,7 +106,7 @@ LETTRES_FLECHE = {"montant": ("H/x", "H", "H"), "console": ("Lc/x", "Lc", "e"), 
 
 
 def hauteur_console(res: Dict, v: Dict) -> tuple:
-    """(Lot DH, étape 4, Traitement — constat de relecture « écritures » 1, décision du bureau du 22/12/2026) La longueur
+    """(Lot DH, étape 4, Traitement — constat de relecture « écritures » 1 ; E5 du 19/12/2026) La longueur
     de la console d'un MONTANT, écrite par SES lettres : (gabarit, termes). « H » quand elle est la hauteur H du
     garde-corps ; en fixation LATÉRALE, le montant descend en plus de d_h le long du nez de dalle (une console de H + d_h,
     docs/acier/GARDE_CORPS.md) : « (H + d_h) », chacune avec la valeur qu'elle a partout ailleurs (« f_adm = (H + d_h)/x =

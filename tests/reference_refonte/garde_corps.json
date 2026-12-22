@@ -39,7 +39,7 @@
   },
   {
    "date": "2026-12-22",
-   "raison": "Traitement de l'étape 4 (décision du bureau du 22/12/2026), constat de relecture « écritures » 1 : en fixation latérale, la console du montant s'écrit par ses lettres, « f = P₁·(H + d_h)³/(3·E·I_y) », « f_adm = (H + d_h)/x = (1100 + 50)/100 = 11,5 mm », H gardant la hauteur du garde-corps (avant « H » valait 1 150 à côté de H = 1 100) ; la valeur ne change pas",
+   "raison": "Traitement de l'étape 4 (22/12/2026), constat de relecture « écritures » 1 : en fixation latérale, la console du montant s'écrit par ses lettres, « f = P₁·(H + d_h)³/(3·E·I_y) », « f_adm = (H + d_h)/x = (1100 + 50)/100 = 11,5 mm », H gardant la hauteur du garde-corps (avant « H » valait 1 150 à côté de H = 1 100) ; la valeur ne change pas",
    "ecarts": ["Eurocode, fixation latérale : valeurs qui ne se voient plus [\"1150\"]"]
   }
  ],

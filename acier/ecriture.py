@@ -70,8 +70,8 @@ def decimales(x, nd: int = 0, dec: int = 3) -> int:
 
 
 # ------------------------------------------------------------------ UNE RELATION ÉCRITE DIT CELLE DU MOTEUR
-# (lot DH, étape 4, Traitement — constats de relecture « calcul » 1 à 3 et « écritures » 2, décision du bureau du
-# 22/12/2026 ; la règle de ``acier.formats.f_ecart`` et de ``api_web/commun.ecart`` : jamais « a < a ») Une relation écrite
+# (lot DH, étape 4, Traitement — constats de relecture « calcul » 1 à 3 et « écritures » 2 ; R10, décision du bureau du
+# 19/12/2026 ; la règle de ``acier.formats.f_ecart`` et de ``api_web/commun.ecart`` : jamais « a < a ») Une relation écrite
 # entre deux nombres (« Ed ≤ Rd », « p max ≤ fjd », « gauge p3 ≥ … ») est lue par ses NOMBRES : ils doivent la dire. Le
 # moteur écrit un Ed saisi tel que saisi (R10) et le Rd calculé à la précision de sa ligne : « N_Ed 937,43 ≤ N_b,z,Rd
 # 937,4 » se lisait faux pour N_b,z,Rd = 937,4403 (le moteur dit OK). Le côté CALCULÉ prend alors les décimales qui disent

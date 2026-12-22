@@ -355,7 +355,7 @@ LETTRE_DES = {"montants": "H", "consoles": "e", "lisses, barreaux": "L"}
 
 
 def fautes_laterale(rep=None) -> list:
-    """(Lot DH, étape 4, Traitement — constat de relecture « écritures » 1, décision du bureau du 22/12/2026) UNE LETTRE, UNE
+    """(Lot DH, étape 4, Traitement — constat de relecture « écritures » 1 ; E5 du 19/12/2026) UNE LETTRE, UNE
     VALEUR dans une même réponse : en fixation latérale, le montant est une console de H + d_h (il descend de d_h le long du
     nez de dalle) — sa limite s'écrit « (H + d_h)/x = (1100 + 50)/100 », chaque lettre avec la valeur qu'elle a dans l'état
     (H = 1 100, d_h = 50) ; « H/x = 1150/100 » (H valant ailleurs 1 100 sur le même écran) est une faute, comme toute

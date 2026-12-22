@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """GARDE DE CLASSE « une relation écrite dit celle du moteur » (lot DH, étape 4, Traitement — constats de relecture
-« calcul » 1 à 4 et « écritures » 2, 3, décision du bureau du 22/12/2026).
+« calcul » 1 à 4 et « écritures » 2, 3, le 22/12/2026 ; R10, décision du bureau du 19/12/2026).
 
 Une relation écrite entre deux NOMBRES (« Ed ≤ Rd », « p max > fjd », « néc. > posé », « gauge p3 < … ») se lit sur ses
 nombres ÉCRITS : ils doivent la dire (la règle de ``acier.formats.f_ecart`` : jamais « a < a »). Avant : « N Ed 937,43

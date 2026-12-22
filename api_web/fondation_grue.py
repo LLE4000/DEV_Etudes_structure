@@ -771,7 +771,7 @@ def _cote(v: Dict, cote: str, x: Optional[float] = None) -> str:
         return C.saisie(x, nd, 3)
     if saisi in ("valeur", "limite") and v.get(saisi) is not None:
         return C.ecart(x, v[saisi], nd, nd)
-    # (lot DH, étape 4, Traitement — constat de relecture « calcul » 2, décision du bureau du 22/12/2026) sans saisie
+    # (lot DH, étape 4, Traitement — constat de relecture « calcul » 2 ; la règle « jamais a < a ») sans saisie
     # nommée, les DEUX côtés sont calculés : à la précision de leur unité, ou plus quand elle les écrirait égaux sous une
     # relation stricte (« néc. 203 > posé 203 mm² » pour 203,4 > 203,2 : « 203,4 > 203,2 ») — les mêmes décimales des deux
     # côtés, l'ordre écrit est celui des valeurs
