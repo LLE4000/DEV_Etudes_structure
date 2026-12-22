@@ -27,6 +27,7 @@ from typing import Dict, List, Optional, Tuple
 
 from acier import materiaux as MA
 from acier.barre.longueurs import metres
+from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
 from acier.bibliotheques import DB
 
 from acier.formats import f_ecart, mm_fr
@@ -713,15 +714,15 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         if sec is None:
             return out
         out["section_montant"] = sec
-        fy = fy_de(sec, piece=f"montant {sec['nom']}")
+        fy = fy_de(sec, piece=f"montant {ecrite(sec['nom'])}")
         for m in portes:
             out["montants"].append(verifier_montant(sec, ch, m, H_post, meth, fy, profil))
         gouv = max(out["montants"], key=lambda v: v["taux_max"])
         out["montant"] = {"section": sec, "verif": gouv, "nom": gouv["nom"], "n": len(out["montants"])}
-        elements.append(("montant", f"Montant principal {gouv['nom']} · {sec['nom']}", gouv["taux_max"], gouv["critere"], gouv))
+        elements.append(("montant", f"Montant principal {gouv['nom']} · {ecrite(sec['nom'])}", gouv["taux_max"], gouv["critere"], gouv))
         masse += len(out["montants"]) * BI.masse_lineaire(sec, H_post + (float(cas["fixation"]["platine"].get("bp") or 0.0) if laterale else 0.0))
     # la main courante, tronçon par tronçon (GC-E10, GC-07) : le pire gouverne
-    fy_l = fy_de(sec_lisse, piece=f"main courante {sec_lisse['nom']}")
+    fy_l = fy_de(sec_lisse, piece=f"main courante {ecrite(sec_lisse['nom'])}")
     vl, L_l, n_l, ap_l = None, s_max, 1, "deux"
     for L_i, n_i, ap_i, _i in travees_main_courante(ana, appuis):
         v_i = verifier_lisse(sec_lisse, qh_lisse, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy_l, comb, bool(ch.get("cumul")), q4)
@@ -732,7 +733,7 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
                                "(les coefficients des tables valent pour des travées égales ; côté sûr)")
     out["lisse"] = {"section": sec_lisse, "verif": vl, "L": L_l, "appuis": ap_l, "n_travees": n_l, "appuis_saisi": appuis,
                     "role": "principal" if systeme == "mur" or sans else "secondaire"}
-    elements.append(("lisse", f"Main courante · {sec_lisse['nom']} · portée {metres(L_l / 1000)} m, {ME.APPUIS[ap_l]}", vl["taux_max"], vl["critere"], vl))
+    elements.append(("lisse", f"Main courante · {ecrite(sec_lisse['nom'])} · portée {metres(L_l / 1000)} m, {ME.APPUIS[ap_l]}", vl["taux_max"], vl["critere"], vl))
     masse += BI.masse_lineaire(sec_lisse, ana["L_total"])
     if systeme == "mur" and not sans:
         out["section_montant"] = sec_lisse
@@ -740,12 +741,12 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         if sec_c is None:
             return out
         e = float(cas["fixation"]["console"].get("e") or 0.0)
-        fy = fy_de(sec_c, piece=f"console {sec_c['nom']}")
+        fy = fy_de(sec_c, piece=f"console {ecrite(sec_c['nom'])}")
         for m in portes:
             out["consoles"].append(verifier_console(sec_c, ch, m, e, meth, fy))
         gc = max(out["consoles"], key=lambda v: v["taux_max"])
         out["console"] = {"section": sec_c, "verif": gc, "nom": gc["nom"], "e": e, "n": len(out["consoles"])}
-        elements.append(("console", f"Console {gc['nom']} · {sec_c['nom']} · e = {AF.saisie(e)} mm", gc["taux_max"], gc["critere"], gc))
+        elements.append(("console", f"Console {gc['nom']} · {ecrite(sec_c['nom'])} · e = {AF.saisie(e)} mm", gc["taux_max"], gc["critere"], gc))
         masse += len(out["consoles"]) * BI.masse_lineaire(sec_c, e)
     # les réactions de la main courante aux murs d'extrémité (service), nommées UNE fois ici — l'écran et la note les lisent
     # (R2) : H, la charge horizontale (q_h + Q, côté sûr : Q contre le mur — GC-02 ; ou la part de q_r du cas 4, cas séparé),
@@ -763,17 +764,17 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         sec_b = _section(rp["section"], "des barreaux", out["messages"])
         if sec_b is not None:
             eb = float(rp.get("entraxe") or 0.0)
-            vb = verifier_barre(sec_b, ch["qr"] * eb / 1e3, ch["Qr"] * 1e3, L_b, meth, fy_de(sec_b, piece=f"barreaux {sec_b['nom']}"))
+            vb = verifier_barre(sec_b, ch["qr"] * eb / 1e3, ch["Qr"] * 1e3, L_b, meth, fy_de(sec_b, piece=f"barreaux {ecrite(sec_b['nom'])}"))
             out["remplissage"].update({"section": sec_b, "verif": vb, "entraxe": eb, "L": L_b})
-            elements.append(("barreau", f"Barreaux · {sec_b['nom']} · e = {AF.saisie(eb)} mm, portée {AF.saisie(L_b)} mm", vb["taux_max"], vb["critere"], vb))
+            elements.append(("barreau", f"Barreaux · {ecrite(sec_b['nom'])} · e = {AF.saisie(eb)} mm, portée {AF.saisie(L_b)} mm", vb["taux_max"], vb["critere"], vb))
             masse += (ana["L_total"] / eb) * BI.masse_lineaire(sec_b, L_b)
     elif typ == "lisses":
         sec_l = _section(rp.get("section_lisses") or {"nom": SECTIONS_DEFAUT["lisse_inter"]}, "des lisses intermédiaires", out["messages"])
         if sec_l is not None:
             el, nl = float(rp.get("entraxe_lisses") or 0.0), int(rp.get("n_lisses") or 1)
-            vb = verifier_barre(sec_l, ch["qr"] * el / 1e3, ch["Qr"] * 1e3, s_max, meth, fy_de(sec_l, piece=f"lisses {sec_l['nom']}"), axe="faible")
+            vb = verifier_barre(sec_l, ch["qr"] * el / 1e3, ch["Qr"] * 1e3, s_max, meth, fy_de(sec_l, piece=f"lisses {ecrite(sec_l['nom'])}"), axe="faible")
             out["remplissage"].update({"section": sec_l, "verif": vb, "entraxe": el, "L": s_max, "n": nl})
-            elements.append(("lisse_inter", f"Lisses intermédiaires ({nl}) · {sec_l['nom']} · e = {AF.saisie(el)} mm, portée {metres(s_max / 1000)} m",
+            elements.append(("lisse_inter", f"Lisses intermédiaires ({nl}) · {ecrite(sec_l['nom'])} · e = {AF.saisie(el)} mm, portée {metres(s_max / 1000)} m",
                              vb["taux_max"], vb["critere"], vb))
             masse += nl * BI.masse_lineaire(sec_l, ana["L_total"])
     elif typ == "panneau":

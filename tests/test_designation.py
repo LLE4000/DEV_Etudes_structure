@@ -201,7 +201,10 @@ chk(f"l'espion est posé dans les {len(IMPORTEURS)} modules qui importent ecrite
 
 del APPELS[:]
 PAGES = avec_espion(lambda: ecrits(APPELS))
-_cles = set(NOMS)
+# (lot DH, étape 4, P9 — K4.7) le garde-corps passe aussi les noms de SA bibliothèque : ses plats et ses ronds de stock
+# (« Plat 30x8 », « Rond Ø16 »), clés de sa bibliothèque comme les tubes du catalogue
+from acier.garde_corps import bibliotheque as GBI  # noqa: E402
+_cles = set(NOMS) | set(GBI.standards())
 _etrangers = sorted({a for a in APPELS if a not in _cles and a != ""})
 chk(f"les écrivains des soudures (et la note du garde-corps, rendue : {PAGES['garde-corps · note']}) lui passent {len(APPELS)} noms, "
     "tous des clés du catalogue (aucun message, aucun boulon)",
@@ -232,6 +235,50 @@ for quoi, nom_cle, nom_ecrit in (("C3 sur HD 260x54.1", "HD 260x54.1", "HD 260×
         nom_ecrit in vis and nom_cle not in vis and f'value="{nom_cle}"' in tout.replace("&quot;", '"') and nom_ecrit in note
         and nom_cle not in note, (nom_ecrit in vis, nom_cle in vis, nom_ecrit in note, nom_cle in note))
 
+# ---------------------------------------------------------------- 5 · le garde-corps écrit ses désignations (P9, K4.7)
+print("\n5 · le garde-corps : la désignation écrite partout, la clé gardée")
+from acier.garde_corps import etat as GET  # noqa: E402
+_X = re.compile(r"(?<=\d)x(?=\d)")
+GC_ETATS = {"défaut (RHS 50x30x3, plat 30x8)": [],
+            "montant CHS 48.3x3.2, lisses": [("choisir", "montant", "CHS 48.3x3.2"), ("type", "lisses")],
+            "au mur": [("type", "murale")]}
+
+
+def gc_pages(pas):
+    """Ce que l'écran du garde-corps écrit (le résultat, les volets, les vues, les données, le sélecteur du montant) et sa
+    note (le texte du PDF), pour les pas ``pas`` joués au routeur."""
+    e = json.loads(RO.traiter(json.dumps({"module": "garde_corps", "action": "nouveau"})))["etat"]
+    for p in pas:
+        q = ({"action": "choisir", "role": p[1], "nom": p[2]} if p[0] == "choisir"
+             else {"action": "modifier", "chemin": p[0].split("/"), "valeur": p[1]})
+        r = json.loads(RO.traiter(json.dumps(dict({"module": "garde_corps", "etat": e}, **q))))
+        e = r.get("etat") or e
+    r = json.loads(RO.traiter(json.dumps({"module": "garde_corps", "action": "calculer", "etat": e})))
+    sel = json.loads(RO.traiter(json.dumps({"module": "garde_corps", "action": "selecteur", "etat": e, "role": "montant"})))
+    f = json.loads(RO.traiter(json.dumps({"module": "garde_corps", "action": "telecharger", "etat": e, "quoi": "note_pdf", "infos": {}})))
+    import base64
+    pdf = base64.b64decode(f["base64"]) if isinstance(f.get("base64"), str) else b""
+    ecran = {k: visibles(str(r.get(k) or "")) for k in ("resultat", "volets", "donnees", "elements")}
+    ecran["vues"] = visibles(" ".join(str(v.get("svg", "")) + " " + str(v.get("entete", "")) for v in (r.get("vues") or [])))
+    ecran["sélecteur"] = visibles(str(sel.get("html") or ""))
+    return ecran, (textes_pdf(pdf) if pdf else ""), str(sel.get("html") or "")
+
+
+def gc_restes(pages):
+    ecran, note, _sel = pages
+    return {k: _X.findall(v) and re.findall(r"\S*\dx\d\S*", v)[:3] for k, v in list(ecran.items()) + [("note", note)] if _X.search(v)}
+
+
+GC = {quoi: gc_pages(pas) for quoi, pas in GC_ETATS.items()}
+for quoi, pages in GC.items():
+    ecran, note, sel = pages
+    reste = gc_restes(pages)
+    chk(f"garde-corps {quoi} : aucune désignation brute (« x » entre deux chiffres) dans le résultat, les volets, les vues, les "
+        f"données, le sélecteur ni la note ({len(note)} caractères lus)", not reste and len(note) > 1000, reste)
+chk("garde-corps : « CHS 48,3×3,2 » s'écrit au résultat, au sélecteur et dans la note ; le sélecteur garde la CLÉ « CHS 48.3x3.2 »",
+    all("CHS 48,3×3,2" in GC["montant CHS 48.3x3.2, lisses"][0][k] for k in ("resultat", "sélecteur")) and "CHS 48,3×3,2" in GC["montant CHS 48.3x3.2, lisses"][1]
+    and 'data-choix="CHS 48.3x3.2"' in GC["montant CHS 48.3x3.2, lisses"][2], "")
+
 # ---------------------------------------------------------------- mutations
 print("\nMUTATIONS (chaque garantie rougit)")
 chk("mutation : une écriture qui garde le point → le contrôle 1 rougit", bool(restes(lambda n: n.replace("x", "×"))))
@@ -254,6 +301,14 @@ chk("mutation : un appelant qui lui passe « M20 8.8 » → le contrôle 3 le vo
 chk("mutation : un module neuf qui importe ecrite (« from acier.profiles.designation import ecrite » dans un fichier du "
     "garde-corps) → le lecteur le trouve, l'espion y sera posé",
     importe_ecrite("from acier.profiles.designation import ecrite\nNOM = ecrite('RHS 50x30x3')\n", "acier/garde_corps/etat.py"))
+
+_vraie_gc = GET.ecrite
+GET.ecrite = lambda n: n                    # le libellé d'etat.py écrit brut, sur la section entière
+try:
+    _mut = gc_restes(gc_pages(GC_ETATS["défaut (RHS 50x30x3, plat 30x8)"]))
+finally:
+    GET.ecrite = _vraie_gc
+chk(f"mutation : les libellés d'etat.py écrits bruts → le contrôle 5 rougit ({sorted(_mut)})", "resultat" in _mut)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, i in KO:

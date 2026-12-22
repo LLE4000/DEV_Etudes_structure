@@ -56,6 +56,7 @@ from ndc_pdf.styles import Encre
 from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre as peindre_scene   # peintre des scènes du kit
 from acier.barre.longueurs import metres
+from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
 from acier.soudures import affichage as AF
 from acier.soudures import formules as FOS
 from acier.soudures import schemas as SCS
@@ -178,6 +179,11 @@ def _imprimee(fn, res, dv, w: float, hauteur, marge: float = 3.0):
     return v, hauteur(v)
 
 
+def _ecrite(nom) -> str:
+    """Une désignation de section écrite à la française (« RHS 50×30×3 »), « — » sans section."""
+    return ecrite(nom) if nom else "—"
+
+
 def _fmt(x, nd=1) -> str:
     if x is None:
         return "—"
@@ -272,31 +278,31 @@ class Calcul:
         if self.systeme() == "mur" and not geo.get("sans_montant"):
             c = res.get("console") or {}
             L.append(("Hauteur", f"$H$ = {EC.saisie(geo['H'])} mm{self.h_defaut()} au-dessus du sol · consoles à $e$ = {EC.saisie(c.get('e', 0))} mm du mur"))
-            L.append(("Consoles", (c.get("section") or {}).get("nom", "—")))
+            L.append(("Consoles", _ecrite((c.get("section") or {}).get("nom"))))
         elif geo.get("sans_montant"):
             L.append(("Hauteur", f"$H$ = {EC.saisie(geo['H'])} mm{self.h_defaut()} au-dessus de la dalle"))
             L.append(("Montants", "aucun : la main courante porte de mur à mur"))
         elif geo.get("laterale"):
             L.append(("Hauteur", f"$H$ = {EC.saisie(geo['H'])} mm{self.h_defaut()} au-dessus de la dalle · descente $d_h$ = {EC.saisie(geo['d_h'])} mm jusqu'au haut de la platine latérale : "
                                  f"le montant est une console de {EC.saisie(geo['H_post'])} mm"))
-            L.append(("Montants", (res.get("section_montant") or {}).get("nom", "—")))
+            L.append(("Montants", _ecrite((res.get("section_montant") or {}).get("nom"))))
         else:
             L.append(("Hauteur", f"$H$ = {EC.saisie(geo['H'])} mm{self.h_defaut()} au-dessus de la platine"))
-            L.append(("Montants", (res.get("section_montant") or {}).get("nom", "—")))
+            L.append(("Montants", _ecrite((res.get("section_montant") or {}).get("nom"))))
         lc = res.get("lisse") or {}
         li = lc.get("section") or {}
         # la portée et les appuis CALCULÉS (le tronçon qui gouverne ; « continue » à travées inégales est calculée sur deux
         # appuis — audit du 28/11/2026, GC-07, GC-E10) ; sans calcul, la saisie
-        L.append(("Main courante", f"{li.get('nom', '—')} · portée {EC.saisie(lc.get('L', geo['s_max']))} mm, {ME.APPUIS[lc.get('appuis') or cas['lisse'].get('appuis', 'deux')]}"))
+        L.append(("Main courante", f"{_ecrite(li.get('nom'))} · portée {EC.saisie(lc.get('L', geo['s_max']))} mm, {ME.APPUIS[lc.get('appuis') or cas['lisse'].get('appuis', 'deux')]}"))
         rp = res.get("remplissage") or {}
         if rp.get("type") == "barreaux" and rp.get("section"):
-            L.append(("Barreaux", f"{rp['section']['nom']} · $e_b$ = {EC.saisie(rp['entraxe'])} mm · portée {EC.saisie(rp['L'])} mm, déduite de $H$, $h_{{bas}}$ = {EC.saisie(rp['h_bas'])} mm et des sections"))
+            L.append(("Barreaux", f"{ecrite(rp['section']['nom'])} · $e_b$ = {EC.saisie(rp['entraxe'])} mm · portée {EC.saisie(rp['L'])} mm, déduite de $H$, $h_{{bas}}$ = {EC.saisie(rp['h_bas'])} mm et des sections"))
             if rp.get("section_basse"):
-                L.append(("Lisse basse", f"{rp['section_basse']['nom']} (non calculée)"))
+                L.append(("Lisse basse", f"{ecrite(rp['section_basse']['nom'])} (non calculée)"))
         elif rp.get("type") == "lisses" and rp.get("section"):
-            L.append(("Lisses", f"{rp.get('n', 1)} lisses intermédiaires {rp['section']['nom']} · $e_l$ = {EC.saisie(rp['entraxe'])} mm"))
+            L.append(("Lisses", f"{rp.get('n', 1)} lisses intermédiaires {ecrite(rp['section']['nom'])} · $e_l$ = {EC.saisie(rp['entraxe'])} mm"))
         elif rp.get("type") == "panneau":
-            L.append(("Panneau", "verre, tôle ou câbles, justifié par son fournisseur" + (f" · lisse basse {rp['section_basse']['nom']}" if rp.get("section_basse") else "")))
+            L.append(("Panneau", "verre, tôle ou câbles, justifié par son fournisseur" + (f" · lisse basse {ecrite(rp['section_basse']['nom'])}" if rp.get("section_basse") else "")))
         elif rp.get("type") in ("barreaux", "lisses"):
             L.append(("Remplissage", rp.get("libelle") or ET.REMPLISSAGES[rp["type"]]))     # (GC-E21) calcul refusé : le remplissage du type
         else:
@@ -646,7 +652,7 @@ class Note:
             geo = res["geometrie"]
             h_txt = (f"$H$ = {EC.saisie(v['H'])} mm ({EC.saisie(geo['H'])} au-dessus de la dalle + descente $d_h$ = {EC.saisie(geo['d_h'])})" if geo.get("laterale")
                      else f"$H$ = {EC.saisie(v['H'])} mm")
-            self.bloc(d, fr, f"{self.numero()}MONTANT {m['nom']} — {m['section']['nom']}", C.fo["montant"], C.taux_de("montant"),
+            self.bloc(d, fr, f"{self.numero()}MONTANT {m['nom']} — {ecrite(m['section']['nom'])}", C.fo["montant"], C.taux_de("montant"),
                       f"{h_txt} · " + (f"$s_{{trib,1}}$ = {EC.saisie(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {EC.saisie(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
                                  if v["coin"] else f"$s_{{trib}}$ = {EC.saisie(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
                                  + (f" (main courante continue : réaction $k_R$·$L$ = {_g(round(v['kR'], 3))} × {EC.saisie(v['L_cont'])} mm)" if v.get("kR") else ""))
@@ -654,7 +660,7 @@ class Note:
         elif res.get("console"):
             c = res["console"]
             v = c["verif"]
-            self.bloc(d, fr, f"{self.numero()}CONSOLE {c['nom']} — {c['section']['nom']}", C.fo["console"], C.taux_de("console"),
+            self.bloc(d, fr, f"{self.numero()}CONSOLE {c['nom']} — {ecrite(c['section']['nom'])}", C.fo["console"], C.taux_de("console"),
                       f"$e$ = {EC.saisie(c['e'])} mm du mur · $s_{{trib}}$ = {EC.saisie(v['trib1'] + v['trib2'])} mm · encastrée dans le mur")
 
     def main_courante(self, d, fr):
@@ -671,7 +677,7 @@ class Note:
             donnees += f" · {li['n_travees']} travées : $k_M$ = {_g(v['kM'])}, $k_V$ = {_g(v['kV'])}, $k_f$ = {_g(v['kf'])}"
         if C.res["geometrie"].get("sans_montant"):
             donnees = f"$L$ = {EC.saisie(v['L'])} mm de mur à mur · {ME.APPUIS['deux']} · la main courante est l'élément porteur"
-        self.bloc(d, fr, f"{self.numero()}MAIN COURANTE — {li['section']['nom']}", C.fo["lisse"], C.taux_de("lisse"), donnees)
+        self.bloc(d, fr, f"{self.numero()}MAIN COURANTE — {ecrite(li['section']['nom'])}", C.fo["lisse"], C.taux_de("lisse"), donnees)
 
     def remplissage(self, d, fr):
         C = self.C
@@ -681,7 +687,7 @@ class Note:
             barreaux = rp["type"] == "barreaux"
             nom = "BARREAUX" if barreaux else "LISSES INTERMÉDIAIRES"
             ent = ("$e_b$" if barreaux else "$e_l$") + f" = {EC.saisie(rp['entraxe'])} mm"
-            self.bloc(d, fr, f"{self.numero()}{nom} — {rp['section']['nom']}", C.fo["barre"], C.taux_de("barreau" if barreaux else "lisse_inter"),
+            self.bloc(d, fr, f"{self.numero()}{nom} — {ecrite(rp['section']['nom'])}", C.fo["barre"], C.taux_de("barreau" if barreaux else "lisse_inter"),
                       f"$L$ = {EC.saisie(v['L'])} mm · {ent} · sur deux appuis · $Q_r$ à mi-portée (cas 3) ou $q_r$ × entraxe (cas 4)")
         elif rp.get("type") == "panneau":
             self.titre(d, fr, f"{self.numero()}PANNEAU")
@@ -943,13 +949,13 @@ class Methode:
         montres = [c for c in cands if c["taux"] <= 1.6][:9]
         if best and best not in montres:
             montres.append(best)
-        rows = [[("lab", c["section"]["nom"], c["section"]["nom"] == cur), ("num", _fmt(c["section"]["masse"], 2)), ("eta", _pct(c["taux"]), c["taux"] <= 1.0, c["section"]["nom"] == cur, c["taux"])]
+        rows = [[("lab", ecrite(c["section"]["nom"]), c["section"]["nom"] == cur), ("num", _fmt(c["section"]["masse"], 2)), ("eta", _pct(c["taux"]), c["taux"] <= 1.0, c["section"]["nom"] == cur, c["taux"])]
                 for c in montres]
         w = fr.w
         cols = [("SECTION", w - 36 - 64, "left"), ("kg/m", 36, "right"), ("η", 64, "right")]
         self.note1.s_tab, self.note1.lead = 5.8 * self.k, 7.8 * self.k
         self.note1.table(d, fr, None, cols, rows,
-                         f"{BI.GROUPES.get(groupe, groupe)} essayés comme {ET.ROLES[role]}, par masse croissante · le plus léger qui tient : {best['section']['nom']} (η {_pct(best['taux'])}) ; "
+                         f"{BI.GROUPES.get(groupe, groupe)} essayés comme {ET.ROLES[role]}, par masse croissante · le plus léger qui tient : {ecrite(best['section']['nom'])} (η {_pct(best['taux'])}) ; "
                          "la section retenue est en gras." if best else "Aucune section ≤ 15 kg/m ne tient.")
 
     @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)

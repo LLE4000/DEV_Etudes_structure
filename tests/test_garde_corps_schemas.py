@@ -215,7 +215,7 @@ tc = textes(c)
 chk("q_h, q_v, Q_r étiquetés ; H = 1100 ; b_p et e_x (niveau 2) ; h_p 50 ; les trois pièces nommées ; titre « Coupe A-A »",
     all(any(t == n for t in tc) for n in ("q_h", "q_v", "Q_r")) and any("H = 1100" in t for t in tc) and any("b_p" in t and "150" in t for t in tc)
     and any("e_x" in t and "100" in t for t in tc) and any("h_p" in t and "50" in t for t in tc)
-    and any("RHS 50x30x3 · main courante" in t for t in tc) and any("RHS 50x30x3 · montant" in t for t in tc) and any("lisse basse" in t for t in tc)
+    and any("RHS 50×30×3 · main courante" in t for t in tc) and any("RHS 50×30×3 · montant" in t for t in tc) and any("lisse basse" in t for t in tc)
     and any(t == "Coupe A-A" for t in tc))
 chk("niveau 1 : pas de e_x dans la coupe", not any("e_x" in t for t in textes(vue(res, "coupe", 1))))
 cLi = vue(rLi, "coupe")
@@ -310,7 +310,7 @@ print("\n=== 7. Section ===")
 s = vue(res, "section")
 chk("RHS 50x30x3 : contour extérieur, trou, axes y et z, cotes b = 30, h = 50, t 3, nom et masse",
     len([q for q in prims(s, "poly", "pp") if len(q["pts"]) > 100]) == 1 and len([q for q in prims(s, "poly", "bo") if len(q["pts"]) > 100]) == 1
-    and all(any(t == n for t in textes(s)) for n in ("y", "z", "b 30", "h = 50", "t 3")) and any("RHS 50x30x3 · 3,41 kg/m" in t for t in textes(s)))
+    and all(any(t == n for t in textes(s)) for n in ("y", "z", "b 30", "h = 50", "t 3")) and any("RHS 50×30×3 · 3,41 kg/m" in t for t in textes(s)))
 trou = [(float(x), -float(y)) for x, y in BI.contours(res["section_montant"])[1]]
 hach = [l for q in prims(s, "path", "ht") for l in q["lignes"]]
 chk("aucune hachure ne traverse le trou : le milieu de chaque segment est dans la paroi, et il y en a au moins 12",
@@ -363,7 +363,7 @@ cSM = vue(rSM, "coupe")
 chk("sans montant : la coupe A-A n'a ni montant ni platine ni cheville, la main courante et la lisse basse coupées restent",
     not prims(cSM, "rect", "pp") and not prims(cSM, "path", "hd") and len([q for q in prims(cSM, "poly", "pp") if len(q["pts"]) > 50]) == 2
     and any("sans montant" in t for t in textes(cSM)))
-chk("sans montant : la section est celle de la main courante, chargée par q_h", any(t == "q_h" for t in textes(vue(rSM, "section"))) and "RHS 50x30x3" in " ".join(textes(vue(rSM, "section"))))
+chk("sans montant : la section est celle de la main courante, chargée par q_h", any(t == "q_h" for t in textes(vue(rSM, "section"))) and "RHS 50×30×3" in " ".join(textes(vue(rSM, "section"))))
 rRp = ET.verifier(cas(geometrie={"pente": 32.0}))
 eRp = vue(rRp, "elevation")
 mc = [q for q in prims(eRp, "poly", "ps") if len(q["pts"]) == 4 and max(x for x, _ in q["pts"]) - min(x for x, _ in q["pts"]) > 2000]

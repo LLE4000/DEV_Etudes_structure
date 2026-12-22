@@ -582,10 +582,14 @@ const principal = async () => {
     await capture('garde_corps_profils');
     const opt = await p.$('.flyout.on .pk-row.opt');
     if (opt) {
+      // (lot DH, étape 4, P9 — K4.7, le harnais SUIT) la ligne garde la CLÉ (« RHS 50x30x3 », data-choix) et ÉCRIT la désignation
+      // (« RHS 50×30×3 ») : le résultat retient la section et l'écrit comme la ligne
       const nomOpt = await opt.getAttribute('data-choix');
+      const libOpt = (await opt.$eval('.nm', (e) => e.textContent)).trim();
       await opt.click();
       await calme();
-      verif(`choisir l'optimal (${nomOpt}) le retient`, (await p.textContent('#resultat .prof[data-pk="montant"] span')).trim() === nomOpt);
+      verif(`choisir l'optimal (${nomOpt}) le retient, écrit « ${libOpt} »`, (await p.textContent('#resultat .prof[data-pk="montant"] span')).trim() === libOpt
+        && !/\dx\d/.test(libOpt));
     }
     // le type change les éléments
     await p.selectOption('select[data-chemin="type"]', 'lisses');

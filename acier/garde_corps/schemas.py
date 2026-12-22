@@ -41,6 +41,7 @@ from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
     Dessin, Feuille, Options, PALETTE, _circle, _group, _hachures, _path, _poly, _rect, _rect_pts, _rect_rompu, _text, vers_svg)
 from acier.formats import F, f0
+from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
 from acier.soudures import affichage as AF
 from acier.soudures.schemas import (_arc_moment, _bb, _bloc_efforts, _etendre, _fleche, _fs, _label, _nom, _normal,   # briques partagées
                                     _trait_coupe, _tw)
@@ -790,11 +791,11 @@ def coupe(res: Dict, opt: Options) -> Dessin:
         items.append(f"Q_r = {_charge(ch['Qr'])} kN")
         items.append(f"q_r = {_charge(ch['qr'])} kN/m²")
     # les noms des pièces, du côté du vide
-    s.append(_text(["tx"], b_mc / 2 + 0.5 * fs, y_mc + 0.34 * fs, sec_l["nom"] + " · main courante", fs, "start"))
+    s.append(_text(["tx"], b_mc / 2 + 0.5 * fs, y_mc + 0.34 * fs, ecrite(sec_l["nom"]) + " · main courante", fs, "start"))
     if not sans_montant:
-        s.append(_text(["tx"], hp / 2 + 0.5 * fs, y_pl - 0.28 * H + 0.34 * fs, sec_p["nom"] + " · montant", fs, "start"))
+        s.append(_text(["tx"], hp / 2 + 0.5 * fs, y_pl - 0.28 * H + 0.34 * fs, ecrite(sec_p["nom"]) + " · montant", fs, "start"))
     if y_lb is not None:
-        s.append(_text(["tx"], _dim_sec(rp["section_basse"])[1] / 2 + 0.5 * fs, y_lb + 0.34 * fs, rp["section_basse"]["nom"] + " · lisse basse", fs, "start"))
+        s.append(_text(["tx"], _dim_sec(rp["section_basse"])[1] / 2 + 0.5 * fs, y_lb + 0.34 * fs, ecrite(rp["section_basse"]["nom"]) + " · lisse basse", fs, "start"))
     S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="H", side="L", a=y_mc, b=y_pl, o1=x_l - 4.6 * fs, o2=-bp / 2, sym="H", val=H, lvl=1))
     if y_lb is not None:
@@ -865,9 +866,9 @@ def _coupe_mur(res: Dict, opt: Options) -> Dessin:
     else:
         _fleche(s, (e + b_mc / 2 + 0.3 * fs, y_mc), (e + b_mc / 2 + 4.3 * fs, y_mc), "q_h", fs, cote=+1)
         items.append(f"q_h = {_charge(ch['qh'])} kN/m (tire la console hors du mur)")
-    s.append(_text(["tx"], x0 + 0.4 * fs, y_c + h_c / 2 + 1.15 * fs, sec_c["nom"] + " · console", fs, "start"))
+    s.append(_text(["tx"], x0 + 0.4 * fs, y_c + h_c / 2 + 1.15 * fs, ecrite(sec_c["nom"]) + " · console", fs, "start"))
     S = _Feuille(_bb(bb0, s, fs), fs, opt)
-    _nom(S, "T", e, sec_l["nom"] + " · main courante")
+    _nom(S, "T", e, ecrite(sec_l["nom"]) + " · main courante")
     S.dim(dict(id="e", side="B", a=0.0, b=e, o1=y_c + bp / 2 if typ_fix != "scellee" else y_c + h_c / 2, o2=y_c + h_c / 2, sym="e", val=e, lvl=1))
     if typ_fix in ("platine", "soudee"):
         S.dim(dict(id="bp", side="L", a=y_c - bp / 2, b=y_c + bp / 2, o1=0.0, o2=0.0, sym="b_p", val=bp, lvl=1))
@@ -1325,7 +1326,7 @@ def pied(res: Dict, opt: Options) -> Dessin:
     S.tag(hp / 2 + z + 0.5 * fs, -z - 0.2 * fs, dict(id="a", sym="a" if jon == "angle" else "s", val=a if jon == "angle" else z, lvl=1))
     _bloc_efforts(S, [_texte_efforts(cas, V, N, M)], 0.0, "B", 1)
     _etendre(S, s, fs)
-    _nom(S, "T", 0.0, "Coupe sur la fixation · " + sec["nom"] + (" sur platine" if typ == "platine" else " soudé sur plat"))
+    _nom(S, "T", 0.0, "Coupe sur la fixation · " + ecrite(sec["nom"]) + (" sur platine" if typ == "platine" else " soudé sur plat"))
     return S.finish(s, [], "Coupe sur la fixation : montant coupé, cordons, platine, chevilles, bras de levier, efforts")
 
 
@@ -1394,7 +1395,7 @@ def _pied_console(res: Dict, opt: Options) -> Dessin:
     S.tag(tp + z + 0.5 * fs, -h_c / 2 - z - 0.2 * fs, dict(id="a", sym="a" if jon == "angle" else "s", val=a if jon == "angle" else z, lvl=1))
     _bloc_efforts(S, [_texte_efforts(cas, V, N, M)], (tp + Lv) / 2, "B", 1)
     _etendre(S, s, fs)
-    _nom(S, "T", (tp + Lv) / 2, "Coupe sur la fixation · console " + sec["nom"] + " au mur")
+    _nom(S, "T", (tp + Lv) / 2, "Coupe sur la fixation · console " + ecrite(sec["nom"]) + " au mur")
     return S.finish(s, [], "Coupe sur la fixation au mur : mur, platine, chevilles, console coupée, cordons, bras de levier, efforts")
 
 
@@ -1451,7 +1452,7 @@ def _pied_lateral(res: Dict, opt: Options) -> Dessin:
     S.tag(tp + z + 0.5 * fs, -b / 2 - z - 0.2 * fs, dict(id="a", sym="a", val=a, lvl=1))
     _bloc_efforts(S, [_texte_efforts(cas, V, N, M).replace("(traction)", "(arrachement P)")], (tp + hp) / 2, "B", 1)
     _etendre(S, s, fs)
-    _nom(S, "T", (tp + hp) / 2, "Coupe horizontale sur la fixation · " + sec["nom"] + " sur platine latérale")
+    _nom(S, "T", (tp + hp) / 2, "Coupe horizontale sur la fixation · " + ecrite(sec["nom"]) + " sur platine latérale")
     return S.finish(s, [], "Coupe horizontale sur la fixation latérale : dalle, platine, section du montant, cordons coupés, chevilles, bras m, efforts")
 
 
@@ -1539,7 +1540,7 @@ def section(res: Dict, opt: Options, t: Optional[float] = None) -> Dessin:
     if tag is not None:
         S.tag(tag[0][0], tag[0][1], dict(id="t", sym="t", val=d["t"], lvl=1))
     _etendre(S, s, fs)
-    _nom(S, "B", 0.0, sec["nom"] + " · " + F(sec["masse"], 2) + " kg/m")
+    _nom(S, "B", 0.0, ecrite(sec["nom"]) + " · " + F(sec["masse"], 2) + " kg/m")
     return S.finish(s, [], "Section de l'élément principal : contour, axes y-y et z-z, direction de la charge")
 
 

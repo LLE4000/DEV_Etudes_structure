@@ -25,6 +25,7 @@ from acier.garde_corps import formules as FO
 from acier.garde_corps import geometrie as GE
 from acier.garde_corps import membres as ME
 from acier.garde_corps import schemas as SC
+from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites ; les clés restent brutes
 from acier.garde_corps import types as TY
 
 from . import commun as C
@@ -289,7 +290,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
         cur = (rp.get("section_basse") or {}).get("nom")
         s3 = (L("entraxe des barreaux", C.num(["remplissage", "entraxe"], rp.get("entraxe"), "mm"), "e<sub>b</sub>")
               + L("lisse basse", C.num(["remplissage", "h_bas"], rp.get("h_bas"), "mm"), "h<sub>bas</sub>", "Axe de la lisse basse au-dessus de la platine.")
-              + L("Lisse basse", C.choix(["remplissage", "section_basse", "nom"], cur, [(x, x) for x in ([cur] if cur not in basses else []) + basses]),
+              + L("Lisse basse", C.choix(["remplissage", "section_basse", "nom"], cur, [(x, ecrite(x)) for x in ([cur] if cur not in basses else []) + basses]),
                   full=True, aide="Elle fixe la portée des barreaux ; elle n'est pas vérifiée. La section des barreaux se choisit dans le résultat."))
         r = res.get("remplissage") or {}
         resume3 = f"barreaux · e {C.nb(rp.get('entraxe'))} mm" + (f" · portée {C.saisie(r['L'])} mm" if r.get("L") else "")
@@ -650,7 +651,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     for e in res.get("elements", []):
         nom, piece = _nom_et_piece(e)
         o = opt.get(e["cle"])
-        leger = f"Plus léger qui tient : {o['nom']} · {o['taux']} %" if o and not o["retenu"] else ""
+        leger = f"Plus léger qui tient : {ecrite(o['nom'])} · {o['taux']} %" if o and not o["retenu"] else ""
         cal = CALCULS.get(e["cle"], "")
         if cal and not (blocs.get(cal) or {}).get("groupes"):
             cal = ""
@@ -733,7 +734,7 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
         vals = [f"A = {C.fr(sec['A'], 2)} cm²"] + ([f"I<sub>y</sub> = {C.fr(sec['Iy'], 2)} cm⁴"] if sec.get("Iy") else []) \
             + ([f"W<sub>el,y</sub> = {C.fr(sec['Wel_y'], 2)} cm³"] if sec.get("Wel_y") else [])
         return " · ".join([norme] + vals)
-    rows = [{"nom": c["section"]["nom"], "col": C.fr(c["masse"], 2), "taux": C.pct(min(c["taux"], 9.99)), "niveau": C.niveau(c["taux"]),
+    rows = [{"nom": c["section"]["nom"], "libelle": ecrite(c["section"]["nom"]), "col": C.fr(c["masse"], 2), "taux": C.pct(min(c["taux"], 9.99)), "niveau": C.niveau(c["taux"]),
              "cur": c["section"]["nom"] == cur, "opt": best is not None and c["section"]["nom"] == best["section"]["nom"], "prop": prop(c["section"])}
             for c in cands]
     filtres = "".join(f'<button type="button" class="fchip{" on" if f in fams else ""}" data-famille="{f}">{LIB_FAMILLES[f]}</button>' for f in FAMILLES.get(role, ()))
