@@ -333,7 +333,25 @@ def fautes_garde_corps(rep=None) -> list:
             out.append(("garde-corps · montant : la limite n'est pas H/x", f"{m.group(0)} ; H = {H:g}, x = {x:g}"))
     if not vus:
         out.append(("garde-corps · le montant n'est pas trouvé dans les fenêtres de calcul", t[:200]))
+    # (lot DH, étape 4, P9 — K6.2, 22/12/2026) chaque limite NOMMÉE par ses éléments porte LEUR lettre, partout où l'écran
+    # l'écrit (hypothèses, résumé, cartouche) : « H/100 (montants) », « e/100 (consoles) », « L/100 (lisses, barreaux) » —
+    # sur le garde-corps par défaut ET au mur (une console : l'écrivain prend une autre branche)
+    murale = _req({"module": "garde_corps", "action": "modifier", "etat": rep.get("etat"), "chemin": ["type"], "valeur": "murale"})
+    tm = fragments({k: murale.get(k) for k in ("resultat", "volets")})
+    nommees = 0
+    for texte in (t, tm):
+        for m in re.finditer(r"(?<![\w/])(\w{1,2}) ?/ ?[\d \u202f,]+ \((montants|consoles|lisses, barreaux)\)", texte):
+            nommees += 1
+            if m.group(1) != LETTRE_DES[m.group(2)]:
+                out.append((f"garde-corps · la limite des {m.group(2)} s'écrit avec {m.group(1)} — « {LETTRE_DES[m.group(2)]}/x » "
+                            "(K6.2)", m.group(0)))
+    if not re.search(r"\((consoles)\)", tm) or not nommees:
+        out.append(("garde-corps · les limites nommées par leurs éléments ne sont pas trouvées (défaut et au mur)", tm[:200]))
     return out
+
+
+# K6.2 (décision du bureau du 19/12/2026) : la lettre de la longueur de chaque élément
+LETTRE_DES = {"montants": "H", "consoles": "e", "lisses, barreaux": "L"}
 
 
 def liaison_garde_corps() -> None:
@@ -359,6 +377,16 @@ def liaison_garde_corps() -> None:
         GFO._limites = vrai
     chk("K6.2 · mutation « L = 2 × H » (la limite du montant sur 2 × H, 22 mm) → le contrôle du montant rougit",
         any("n'est pas H/x" in k for k, _ in vu), vu)
+    from api_web import fleche as AFL
+    vraie = AFL.limite
+    AFL.limite = lambda n, fl=None, travees=(), lettre="L": vraie(n, fl, travees)     # la MUTATION : « L » pour tous
+    try:
+        vu = fautes_garde_corps(_req({"module": "garde_corps", "action": "nouveau"}))
+    finally:
+        AFL.limite = vraie
+    chk("K6.2 · mutation « L/100 pour tous » (l'écrivain sans la lettre de la longueur) → « L/100 (montants) » et « L/100 "
+        "(consoles) » sont vus", {k.split(" s'écrit")[0] for k, _ in vu} >= {"garde-corps · la limite des montants",
+                                                                             "garde-corps · la limite des consoles"}, vu)
 
 
 # ====================================================================== 3. le code
