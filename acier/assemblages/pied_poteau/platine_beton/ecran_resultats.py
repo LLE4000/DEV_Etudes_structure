@@ -13,6 +13,7 @@ servent aussi le calcul manuel (manuel/ecran.py)."""
 import streamlit as st
 
 from acier.js import N, js_str
+from acier import ecriture as EC
 from acier.formats import F, pct, nb
 from acier.assemblages import carte as kit, ui_commun
 from acier.assemblages.ui_commun import (bloc_statut_ligne, badge_nature,
@@ -99,7 +100,7 @@ def bloc_platine(R):
     with g1:
         st.markdown("**Côté comprimé — console au nu de l'aile**")
         rows = [_lig("Pression sous la platine (répartition élastique)",
-                     "p max = " + F(P["p_max"], 1) + " MPa ≤ fjd = " + F(R.fjd, 1) + " MPa"),
+                     "p max = {1} MPa {0} fjd = {2} MPa".format(*EC.relation(P["p_max"], R.fjd, 1))),
                 _lig("Console mobilisée", "bande c = tp·√(fy/(3·fjd·γM0)) = " + F(P["c"], 0) + " mm (EC3 §6.2.5) — débord "
                      "géométrique " + F(P["L_geo"], 0) + " mm"),
                 _lig("Moment pris (" + P["ligne"] + ")", "mEd = ∫p·s ds sur c = " + F(P["m_Ed"], 1) + " kNm/m", True),

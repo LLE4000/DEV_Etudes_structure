@@ -291,10 +291,12 @@ pLib = norm(texte(PDF["section libre"], 0)) + norm(texte(PDF["section libre"], 1
 chk("section libre : « Caisson 60×40×3 », soudure C8", "Caisson 60×40×3" in pLib and "C8" in pLib)
 pLat, sLat = norm(texte(PDF["latéral"], 0)), serre(texte(PDF["latéral"], 0))
 chk("platine latérale : hypothèses (H au-dessus de la dalle, descente dh = 50, console de 1150 ; platine latérale 150 × 150 × 10, soudure le long de la platine, "
-    "rangées à ex vertical, colonnes à ey), montant sur H = 1150, « 4 · ANCRAGE — platine latérale en nez de dalle », arrachement P, z = ex = 100 mm, Z = M/z + P/2, "
+    "rangées à ex vertical, colonnes à ey), montant sur H + dh = 1150 (H = 1100 au-dessus de la dalle), « 4 · ANCRAGE — platine latérale en nez de dalle », arrachement P, z = ex = 100 mm, Z = M/z + P/2, "
     "m = ey/2 − b/2 − …, tp = 10 mm, « Platine latérale 150 × 150 × 10 » au récapitulatif",
     "descente dh = 50 mm" in pLat and "console de 1 150 mm" in pLat and "platine latérale 150 × 150 × 10 mm" in pLat and "le long de la platine" in pLat
-    and "(vertical), colonnes à ey = 100 mm" in pLat and "H = 1 150 mm (1 100 au-dessus de la dalle + descente dh = 50)" in pLat
+    # (lot DH, étape 4, Traitement — constat de relecture « écritures » 1, le harnais SUIT) la console du montant écrite par
+    # ses lettres, H gardant la hauteur du garde-corps (avant « H = 1 150 mm (1 100 au-dessus de la dalle + … ) »)
+    and "(vertical), colonnes à ey = 100 mm" in pLat and "H + dh = 1 150 mm (H = 1 100 au-dessus de la dalle, descente dh = 50)" in pLat
     and "4·ANCRAGE—platinelatéraleennezdedalle" in sLat and "P = 0,45 kN (arrachement)" in pLat and "z = ex = 100 mm" in pLat and "Z = M/z + P/2" in pLat
     and "m=ey/2−b/2−0,8·a·2" in sLat and "tp = 10 mm" in pLat and "Platine latérale 150 × 150 × 10 · flexion" in pLat
     and "Ancrages · 2 × 2 chevilles M12" in pLat)

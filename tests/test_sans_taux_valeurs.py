@@ -199,6 +199,17 @@ CAS_GENRE = [
      ([], (31, 128, 300, "Tiges : adhérence de la crosse (η1 = 0,7)")), [("forme", "0,7")]),
     ("(D4) une autre ligne η des assemblages n'est pas excusée : « η2 = FEd/FRd = … = 0,3712 »", "assemblages",
      ([], *_ROW_ETA2), [("forme", "0,3712")]),
+    # (lot DH, étape 4, Traitement — constat de relecture « gardes » 5) l'exception excuse la valeur de SON symbole, jamais
+    # la ligne entière : un vrai rapport sur la ligne de l'exception reste une faute
+    ("(Traitement) « (η1 = 0,7) · η2 = 0,74 » sur une ligne des assemblages : η1 excusé, η2 en faute", "assemblages",
+     ([], (31, 128, 400, "Tiges : adhérence de la crosse (η1 = 0,7) · η2 = 0,74")), [("forme", "0,74")]),
+    ("(Traitement) « η1 = hp/dc = 0,47 ; η2 = 0,74 » : η1 excusé, η2 en faute", "assemblages",
+     ([], (31, 600, 400, "η1 = hp/dc = 0,47 ; η2 = 0,74")), [("forme", "0,74")]),
+    # (constat « gardes » 6) la remontée vers l'en-tête d'une colonne s'arrête au tableau d'au-dessus : une colonne « η »
+    # (en-tête sans « = ») posée sous un tableau « ρ = » n'hérite pas de l'excuse de ρ
+    ("(Traitement) une colonne « η » sous un tableau « ρ = » (même x) : sa case égale à un taux reste une faute", "corniere",
+     ([0.74], (517, 400.6, 524.8, "ρ ="), (504.9, 409.0, 524.6, "0,6012"), (504.9, 418.0, 524.6, "0,7515"),
+      (512, 440.0, 518, "η"), (504.9, 450.0, 524.6, "0,7400")), [("valeur", "0,7400")]),
 ]
 for nom_, (etas_, *lignes_), att_ in CAS_FORME:
     vu_ = _jugees(etas_, *lignes_)
@@ -236,7 +247,9 @@ def _liste_au_plus_bas():
     """Les genres de ``PAS_ENCORE_PAR_LA_FORME`` au PLUS BAS qu'elle a atteint (git) : l'INTERSECTION de la liste dans
     chaque version versée de ``juge_sans_taux.py`` depuis le commit qui l'a créée — un genre sorti n'y rentre plus
     (constat de relecture du 18/12/2026 : comparée à sa seule création, la liste laissait remettre un genre sorti) ; None :
-    pas encore versée."""
+    pas encore versée. (Lot DH, étape 4, Traitement — constat de relecture « gardes » 8 b) Une version versée ILLISIBLE
+    (la liste réécrite « dict(…) », un fichier qui ne se lit plus) n'est jamais « pas encore versée » : ``ILLISIBLE`` le
+    dit, et le cliquet rougit — avant, il se taisait (il n'imprimait que « pas versée »)."""
     import ast
     import subprocess
     from outils_gardes import registre as RGG
@@ -255,11 +268,30 @@ def _liste_au_plus_bas():
                     x = set(ast.literal_eval(n.value))
                     bas = x if bas is None else bas & x
         return bas
-    except (OSError, ValueError, SyntaxError, subprocess.SubprocessError):
+    except (ValueError, SyntaxError) as e:
+        ILLISIBLE.append(f"{type(e).__name__} : {e}")
+        return None
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
+ILLISIBLE = []
 _orig = _liste_au_plus_bas()
+chk("l'histoire du cliquet est LISIBLE : chaque version versée de la liste est un dictionnaire littéral (une version "
+    "illisible ne fait pas taire le cliquet)", not ILLISIBLE, ILLISIBLE)
+# témoin : une version versée ILLISIBLE (« dict(…) ») est vue — l'histoire remplacée le temps du contrôle
+from outils_gardes import registre as _RGG  # noqa: E402
+_vraies_versions = _RGG.versions
+_RGG.versions = lambda rel, depuis=None: ["PAS_ENCORE_PAR_LA_FORME = dict(soudures='une raison')\n"]
+_n_ill = len(ILLISIBLE)
+try:
+    _liste_au_plus_bas()
+finally:
+    _RGG.versions = _vraies_versions
+_temoin_ill = ILLISIBLE[_n_ill:]
+del ILLISIBLE[_n_ill:]
+chk("… et une version illisible (« PAS_ENCORE_PAR_LA_FORME = dict(…) ») est VUE (témoin : l'histoire remplacée)",
+    bool(_temoin_ill), _temoin_ill)
 if _orig is None:
     print("        (la liste des genres que la forme ne juge pas encore n'est pas versée : le cliquet attend son commit)")
 else:

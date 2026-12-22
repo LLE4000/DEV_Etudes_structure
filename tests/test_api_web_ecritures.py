@@ -151,6 +151,52 @@ _chaines = (["-1,50", "-0,00", "-0", "-0,000001", "1,50", "—", "", f"-1{F}234,
 _ecarts_sg = [t for t in _chaines if C._signe(t) != EC.signe(t)]
 chk(f"la COPIE NOMMÉE de l'écran (commun._signe) écrit le signe comme acier/ecriture.signe sur {len(_chaines)} textes", not _ecarts_sg,
     _ecarts_sg[:10])
+# (lot DH, étape 4, Traitement — T2, constat « écritures » 4) la COPIE NOMMÉE du moteur des poutres bois (ses sources
+# n'importent que la bibliothèque standard), liée valeur par valeur ; et ses messages l'écrivent (« (reçu : −20) »)
+from bois.poutre import entree as BE  # noqa: E402
+_ecarts_bois = [t for t in _chaines if BE.signe(t) != EC.signe(t)]
+chk(f"la COPIE NOMMÉE du bois (bois/poutre/entree.signe) écrit le signe comme acier/ecriture.signe sur {len(_chaines)} textes",
+    not _ecarts_bois, _ecarts_bois[:10])
+try:
+    BE.normaliser(dict(BE.nouvelle_poutre(), L=-20))
+    _msg_bois = ""
+except ValueError as e:
+    _msg_bois = str(e)
+chk("… et un refus du bois répète la valeur avec « − » (« (reçu : −20) », jamais « -20 »)", f"(reçu : {M_}20)" in _msg_bois, _msg_bois)
+# (même Traitement) la COPIE NOMMÉE du moteur de l'enrobage pour un entier refusé (ce moteur ne charge que la bibliothèque
+# standard, les mêmes modules sous Python 3.12 et 3.13), liée valeur par valeur ; et son refus l'écrit (« reçu −20 »)
+from beton.enrobage import entree as ENR  # noqa: E402
+_ecarts_enr = [n for n in (-20, -1, 0, 1, 6, 1234, -987654) if ENR.entier_ecrit(n) != EC.signe(str(n))]
+chk("la COPIE NOMMÉE de l'enrobage (beton/enrobage/entree.entier_ecrit) écrit un entier comme acier/ecriture.signe",
+    not _ecarts_enr, _ecarts_enr)
+try:
+    ENR._entier(-20, "Ø max des armatures principales", 6, 50)
+    _msg_enr = ""
+except ValueError as e:
+    _msg_enr = str(e)
+chk("… et un refus de l'enrobage répète la valeur avec « − » (« reçu −20 », jamais « -20 »)", f"reçu {M_}20)" in _msg_enr, _msg_enr)
+# (même Traitement, constat « écritures » 4) les autres écrivains du moteur que le signe touchait : la cornière (ses textes et
+# ses refus : « Y − dy − d0/2 = −34 mm »), le taux d'armature (« lit : −20 hors du domaine »), un maintien hors de la barre
+from acier.corniere import entree as CNE  # noqa: E402
+from beton.taux import entree as TXE  # noqa: E402
+from acier.barre import entree as BRE, statique as BST  # noqa: E402
+chk("la cornière écrit un négatif avec « − » (``_g``, ``_exact``, ``_f`` : « −34 », « −20 », « −11,5 »)",
+    (CNE._g(-34.0), CNE._exact(-20.0), CNE._f(-11.5, 1)) == (f"{M_}34", f"{M_}20", f"{M_}11,5"),
+    (CNE._g(-34.0), CNE._exact(-20.0), CNE._f(-11.5, 1)))
+try:
+    TXE._entier(-20, "barres n° 1 · lit", "lit")
+    _msg_tx = ""
+except ValueError as e:
+    _msg_tx = str(e)
+_b = BRE.nouvelle_barre("B1")
+_b["maintiens"] = [{"x": -20, "genre": BST.GENRES_MAINTIEN[0]}]
+try:
+    BRE.normaliser(_b)
+    _msg_br = ""
+except Exception as e:  # noqa: BLE001
+    _msg_br = str(e)
+chk("… le taux d'armature (« lit : −20 hors du domaine ») et le maintien d'une barre (« maintien à −20 m ») aussi",
+    f"lit : {M_}20 hors du domaine" in _msg_tx and f"maintien à {M_}20 m" in _msg_br, (_msg_tx, _msg_br))
 chk("UNE source dans le moteur : le signe des soudures (affichage.signe) est celui de acier/ecriture",
     AFF.signe("-1,50") == EC.signe("-1,50") == f"{M_}1,50" and AFF.signe("-0,00") == "0,00"
     and AFF.signe.__code__.co_names.count("signe") == 1 and "EC" in AFF.signe.__code__.co_names)

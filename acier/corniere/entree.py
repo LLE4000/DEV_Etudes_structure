@@ -27,6 +27,7 @@ from functools import lru_cache
 from typing import Dict, List, Optional, Tuple
 
 import acier.materiaux as MA
+from acier.ecriture import signe as _signe   # (le signe « − » du moteur, T2 : une source, acier/ecriture.py)
 from acier.flambement import normes as NO
 from acier.profiles import catalogue as CAT
 from acier.profiles.designation import ecrite
@@ -211,13 +212,15 @@ def nouvelle_corniere(nom: str = "Cornière 1") -> Dict:
 
 # ------------------------------------------------------------------ la section (dimensions selon l'aile horizontale)
 def _g(x: float) -> str:
-    return f"{x:g}".replace(".", ",")
+    # (lot DH, étape 4, Traitement — T2, constat « écritures » 4) le signe « − » (``acier.ecriture.signe``) : « Y − dy − d0/2
+    # = −34 mm », jamais « -34 »
+    return _signe(f"{x:g}".replace(".", ","))
 
 
 def _exact(x: float) -> str:
     """Un nombre SAISI écrit sans l'arrondir (douze chiffres significatifs, à la virgule) : un refus qui le cite ne doit pas
     montrer une valeur admise (« f_y = 355 : pas une nuance » pour 355,0000001 — audit du 28/11/2026, COR-E14)."""
-    return f"{x:.12g}".replace(".", ",")
+    return _signe(f"{x:.12g}".replace(".", ","))           # (« R = −20 kN », T2)
 
 
 def _lu(x) -> str:
@@ -232,7 +235,7 @@ def _lu(x) -> str:
 def _f(x: float, nd: int = 1) -> str:
     """Un nombre à ``nd`` décimales FIXES, à la virgule (« 236,7 ») : les textes du moteur (hypothèses, avertissements,
     informations) s'affichent tels quels à l'écran — jamais le point décimal (relecture de la mécanique)."""
-    return f"{x:.{nd}f}".replace(".", ",")
+    return _signe(f"{x:.{nd}f}".replace(".", ","))         # (le signe « − », T2)
 
 
 def section(c: Dict) -> Dict:

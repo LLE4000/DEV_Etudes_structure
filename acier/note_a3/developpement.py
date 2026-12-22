@@ -53,10 +53,10 @@ from typing import Optional
 
 from acier import ecriture as EC
 from acier.formats import F
-from acier.substitution import Sub, fmt, litteral, numerique
+from acier.substitution import Sub, decimales as _decimales4, fmt, litteral, numerique
 from acier.note_a3.taux import pct_vu
 
-__all__ = ["Sub", "SubFixe", "SubSaisie", "SubLit", "SubRapport", "SubReprise", "SubSomme", "Interaction", "Taux", "Texte",
+__all__ = ["Sub", "SubFixe", "SubSaisie", "SubEcart", "SubHorsEchelle", "SubLit", "SubRapport", "SubReprise", "SubSomme", "Interaction", "Taux", "Texte",
            "Directions", "Fin", "Developpement", "Limite", "valeur", "saisie", "decimales_saisie", "fin", "renvoi", "colonnes", "resultat_a3",
            "unite", "substitutions", "developpements", "fmt"]
 
@@ -76,6 +76,23 @@ class SubSaisie(Sub):
     quatre chiffres significatifs écrivaient « 420,1 », « 28,13 » sous « N = 420,125 kN » de la page 2). La case Ed du
     récapitulatif la lit aussi (``resultat_a3``), et la ligne du taux qui la reprend l'écrit à l'identique (« η =
     420,125/1835 » : un symbole s'imprime partout comme sur sa ligne, tests/note_a3_evaluateur.py)."""
+
+
+@dataclass
+class SubEcart(Sub):
+    """(Lot DH, étape 4, Traitement — constat de relecture « calcul » 1, décision du bureau du 22/12/2026) Un résultat
+    CALCULÉ imprimé avec ``decimales`` décimales (zéros inutiles ôtés, comme tout nombre de la note) : le Rd d'une ligne
+    « Ed ≤ Rd » dont le moteur nomme l'Ed saisi (R10), quand ses quatre chiffres significatifs, lus à côté de l'Ed tel que
+    saisi, ne disent plus la relation du moteur — « NEd = 937,43 kN / Nb,z,Rd = 937,4 kN » pour N_b,z,Rd = 937,4403 kN
+    (OK) : « 937,44 » (``departager``)."""
+    decimales: int = 0
+
+
+@dataclass
+class SubHorsEchelle(Sub):
+    """(Lot DH, étape 4, Traitement — constat de relecture « calcul » 4) Un sollicitant que le moteur pose HORS ÉCHELLE (une
+    capacité nulle sollicitée : ``HORS_ECHELLE``) : il s'écrit par le nom que le moteur lui donne, « hors échelle », jamais
+    par la valeur de la sentinelle (« Σ = 2000000000 », « η = 2000000000/1 »). ``res`` garde la valeur du moteur."""
 
 
 @dataclass
@@ -168,6 +185,9 @@ class Developpement:
     fin: Fin
     interaction: Optional[Interaction] = None       # (K2.5) une interaction : sa note SANS les taux (voir l'en-tête)
 
+    def __post_init__(self):
+        departager(self)
+
 
 @dataclass
 class Limite:
@@ -200,6 +220,94 @@ def decimales_saisie(s):
     return EC.decimales(s.res, s.nd or 0, 3)
 
 
+# (Lot DH, étape 4, Traitement — constat de relecture « calcul » 4) au-delà, un rapport du moteur n'est pas un calcul : la
+# SENTINELLE qu'il pose quand une capacité nulle est sollicitée (1e9 par terme : « Σ = 2000000000 ») ; la fin du chapitre,
+# la case Ed du récapitulatif et la ligne du taux l'écrivent « hors échelle » (``SubHorsEchelle``), le taux « > 999 % »
+# (``pct_vu``). Une source : le développement des tiges du pied de poteau la lit (``developpement_tiges.GRAND``).
+HORS_ECHELLE = 1e8
+
+
+def departager(dev):
+    """(Lot DH, étape 4, Traitement — constat de relecture « calcul » 1, décision du bureau du 22/12/2026 ; R10 et la règle
+    de ``acier.formats.f_ecart``) La dernière ligne d'une vérification dont le moteur NOMME l'Ed saisi l'écrit tel que
+    saisi (``ed_tel_que_saisi``) ; le Rd, calculé, garde ses quatre chiffres significatifs — SAUF quand, lus à côté de
+    l'Ed tel qu'il est ÉCRIT, ils ne disent plus la relation du moteur (« NEd = 937,43 kN / Nb,z,Rd = 937,4 kN » et
+    « η = 937,43/937,4 » pour N_b,z,Rd = 937,4403 kN, OK ; « 468,01/468 » pour VRd,g = 468,0174 kN) : alors avec les
+    décimales qui la disent (``acier.ecriture.decimales_ecart`` : « 937,44 », « 468,02 »), PARTOUT où ce Rd s'imprime — sa
+    ligne de calcul, la fin du chapitre, la case du récapitulatif, le terme Rd de « η = Ed/Rd » (un symbole s'imprime
+    partout comme sur sa ligne : tests/note_a3_evaluateur.py). Un Rd écrit autrement qu'à quatre chiffres (une ligne à
+    décimales fixes…) n'est pas touché. Modifie ``dev`` (appelé à sa construction)."""
+    f = dev.fin
+    if not isinstance(f, Fin) or not isinstance(f.ed, SubSaisie) or type(f.rd) is not Sub:
+        return
+    rd, sym = f.rd.res, f.rd.nom
+    try:
+        ed_ecrit = EC.lu(fmt(f.ed.res, decimales_saisie(f.ed)))
+    except (TypeError, ValueError):
+        return
+    if rd is None or ed_ecrit is None or not math.isfinite(rd) or not math.isfinite(ed_ecrit):
+        return
+    d0 = _decimales4(rd)
+    d = EC.decimales_ecart(rd, ed_ecrit, d0, fmt)
+    if d == d0:
+        return
+
+    def meme(v):
+        return isinstance(v, (int, float)) and abs(v - rd) <= 1e-12 * max(1.0, abs(rd))
+
+    def termes(s):
+        vals, change = {}, False
+        for k, v in (s.vals or {}).items():
+            if v[0] == sym and meme(v[1]):
+                if len(v) > 2 and v[2] is not None:
+                    return None                          # (un terme à décimales données : on ne le récrit pas)
+                vals[k], change = (v[0], v[1], d), True
+            else:
+                vals[k] = v
+        return replace(s, vals=vals) if change else s
+
+    def sub(s):
+        if not isinstance(s, Sub):
+            return s
+        if s.nom == sym and meme(s.res):
+            if type(s) is not Sub:
+                return None
+            s = SubEcart(s.nom, s.template, s.vals, s.res, s.unit, s.nd, decimales=d)
+        return termes(s)
+
+    lignes = []
+    for x in dev.lignes:
+        if isinstance(x, Sub):
+            y = sub(x)
+            if y is None:
+                return
+            if getattr(x, "sans", None) is not None:
+                z = sub(x.sans)
+                if z is None:
+                    return
+                try:
+                    y.sans = z
+                except AttributeError:
+                    return
+            lignes.append(y)
+        elif isinstance(x, Directions):
+            cases = []
+            for s_, a, b in x.lignes:
+                a2, b2 = sub(a), sub(b)
+                if a2 is None or b2 is None:
+                    return
+                cases.append((s_, a2, b2))
+            lignes.append(Directions(x.titres, cases))
+        else:
+            lignes.append(x)
+    rd2 = SubEcart(f.rd.nom, f.rd.template, f.rd.vals, f.rd.res, f.rd.unit, f.rd.nd, decimales=d)
+    eta = termes(f.eta)
+    if eta is None:
+        return
+    dev.lignes = lignes
+    dev.fin = Fin(f.quoi, f.ed, rd2, eta)
+
+
 def fin(c, quoi, ed, rd):
     """La dernière ligne d'une vérification ``c`` du moteur (ce qu'elle porte : ``Ed``, ``Rd``, ``eta``, ``ok``,
     ``unit``) : ``ed`` et ``rd`` sont les symboles de ``c.Ed`` et ``c.Rd``. Une
@@ -209,9 +317,13 @@ def fin(c, quoi, ed, rd):
     un = "" if c.unit == "-" else c.unit
     nd = 3 if c.unit == "-" else None
     ok = bool(c.ok)
-    eta = (Taux("η", "Ed/Rd", dict(Ed=(ed, c.Ed), Rd=(rd, c.Rd)), c.eta, "", -1, ok) if c.Rd > 0 and math.isfinite(c.Ed)
+    # (Traitement de l'étape 4, constat « calcul » 4) un sollicitant HORS ÉCHELLE (la sentinelle du moteur) s'écrit par son
+    # nom, sans division : « Σ = hors échelle », « η > 999 % »
+    hors = math.isfinite(c.Ed) and abs(c.Ed) >= HORS_ECHELLE
+    eta = (Taux("η", "Ed/Rd", dict(Ed=(ed, c.Ed), Rd=(rd, c.Rd)), c.eta, "", -1, ok) if c.Rd > 0 and math.isfinite(c.Ed) and not hors
            else Taux("η", None, {}, c.eta, "", -1, ok))
-    f = Fin(quoi, valeur(ed, c.Ed, un, nd), valeur(rd, c.Rd, un, nd), eta)
+    e = SubHorsEchelle(ed, None, {}, c.Ed, un, nd) if hors else valeur(ed, c.Ed, un, nd)
+    f = Fin(quoi, e, valeur(rd, c.Rd, un, nd), eta)
     # (lot DH, étape 4, R10) une vérification dont le moteur NOMME l'Ed saisi (``ed_saisi`` : les assemblages,
     # ``acier/assemblages/ed_saisi.py``) l'écrit tel que saisi
     return ed_tel_que_saisi(f, c.Ed) if getattr(c, "ed_saisi", False) else f
@@ -284,6 +396,12 @@ def resultat_a3(s):
     if isinstance(s, SubSaisie):
         # (R10) une saisie relue telle que saisie : les décimales de l'écrivain du moteur, l'écriture de la note
         return _zero(fmt(s.res, decimales_saisie(s))) + (" " + un if un else "")
+    if isinstance(s, SubEcart):
+        # (Traitement de l'étape 4, constat « calcul » 1) le Rd avec les décimales qui disent la relation du moteur
+        return _zero(fmt(s.res, s.decimales)) + (" " + un if un else "")
+    if isinstance(s, SubHorsEchelle):
+        # (Traitement de l'étape 4, constat « calcul » 4) le nom que le moteur donne à sa sentinelle, jamais sa valeur
+        return "hors échelle"
     return _zero(fmt(s.res)) + (" " + un if un else "")
 
 

@@ -119,4 +119,9 @@ def ed_rd(c):
     la matrice des huit types (elle était recopiée dans chaque ``synthese.py``, qui la réexporte désormais) : un taux
     (unité « - ») à trois décimales, un effort à une ; l'Ed tel que saisi quand le moteur le nomme saisi (``ed``)."""
     nd = 3 if c.unit == "-" else 1
-    return ed(c, nd), F(c.Rd, nd), ("" if c.unit == "-" else c.unit)
+    e = ed(c, nd)
+    # (lot DH, étape 4, Traitement — constat de relecture « calcul » 1, décision du bureau du 22/12/2026) l'Ed tel que
+    # saisi à côté d'un Rd au dixième pouvait se lire faux (« 468,01 kN · 468,0 kN · 100 % » pour VRd,g = 468,0174 : OK) :
+    # le Rd prend alors les décimales qui disent la relation du moteur (« 468,02 » ; ``acier.ecriture.decimales_ecart``)
+    nr = EC.decimales_ecart(c.Rd, EC.lu(e), nd, F) if getattr(c, "ed_saisi", False) else nd
+    return e, F(c.Rd, nr), ("" if c.unit == "-" else c.unit)

@@ -197,7 +197,7 @@ def _entier(x, chemin: str, borne: str) -> int:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x != int(x):
         raise ValueError(f"{chemin} : un nombre entier est attendu, reçu {RF.repete(x)}")
     if not lo <= x <= hi:
-        raise ValueError(f"{chemin} : {int(x)} hors du domaine (de {lo} à {hi})")
+        raise ValueError(f"{chemin} : {RF.nombre(int(x))} hors du domaine (de {lo} à {hi})")   # (« −20 », T2)
     return int(x)
 
 

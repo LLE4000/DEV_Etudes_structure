@@ -50,12 +50,12 @@ INSEC = "\u00a0"
 def lignes_entete(R):
     u = R.u
     l1 = ("Platine " + nb(N(u.bp_u)) + "×" + nb(N(u.lp_u)) + "×" + nb(N(u.tp_u)) + " " + str(u.nu_pl)
-          + "    |    " + " + ".join(EL.nom(e) + " en (" + F(e["x"], 0) + " ; " + F(e["y"], 0) + ")" + (" tourné" if e["rot"] else "")
+          + "    |    " + " + ".join(EL.nom(e) + " en (" + ES.saisie(e["x"]) + " ; " + ES.saisie(e["y"]) + ")" + (" tourné" if e["rot"] else "")
                                      for e in R.elems)
           + ("    |    " + js_str(len(R.raid)) + " raidisseur(s)" if R.raid else "")
           + "    |    Massif " + nb(N(u.bc_u)) + "×" + nb(N(u.lc_u)) + "×" + nb(N(u.hc_u)) + " " + str(u.beton))
     l2 = ("Boulons " + js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " : "
-          + ", ".join("(" + F(t["x"], 0) + " ; " + F(t["y"], 0) + ")" for t in R.tiges)
+          + ", ".join("(" + ES.saisie(t["x"]) + " ; " + ES.saisie(t["y"]) + ")" for t in R.tiges)
           + " · " + ancrage_txt(u, True) + " · hef " + ES.saisie(u.hef, 0)
           + "    |    Mortier " + ES.saisie(u.t_g, 0) + " mm    |    Cordons a " + ES.saisie(u.a_w, 1).replace(",0", ""))
     l3 = ("NEd " + ES.saisie(u.N_Ed, 1) + " kN    |    Mx,Ed " + ES.saisie(u.Mx_Ed, 1) + " kNm    |    My,Ed " + ES.saisie(u.My_Ed, 1)
@@ -319,7 +319,9 @@ class PlanPrincipeMan(PlanPrincipe):
         # Le rédacteur saisi (id_red) est porté au cartouche — un champ saisi et jamais lu était un
         # défaut (charte du 31/10/2026, amendement 3) ; un champ vide n'est pas imprimé.
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie"), u.get("id_red")) if x)
-        elems = " + ".join(EL.nom(e) + " (" + F(e["x"], 0) + " ; " + F(e["y"], 0) + ")" for e in R.elems)
+        # (lot DH, étape 4, Traitement — le motif « signe moins au trait d'union », T2) les positions SAISIES des éléments et
+        # des tiges, telles que saisies et avec le signe « − » (« HEA 200 (−60 ; 0) », avant « (-60 ; 0) »), comme l'écran
+        elems = " + ".join(EL.nom(e) + " (" + ES.saisie(e["x"]) + " ; " + ES.saisie(e["y"]) + ")" for e in R.elems)
         raid = (js_str(len(R.raid)) + " raidisseur(s) " + ", ".join(F(r["L"], 0) + "×" + F(r["t"], 0) for r in R.raid)) if R.raid \
             else "sans raidisseur"
         cases = [("ASSEMBLAGE", "Platine sur béton – calcul manuel", ident or "—", 0.17),

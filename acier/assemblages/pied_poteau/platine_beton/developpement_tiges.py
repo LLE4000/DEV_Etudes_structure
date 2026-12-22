@@ -25,7 +25,9 @@ from acier.note_a3.developpement import Sub, Texte
 from . import composants as CP
 from .entrees import TYPE_CROSSE
 
-GRAND = 1e8                  # au-delà, un taux du moteur n'est pas un calcul (1e9 : une résistance nulle sollicitée)
+# au-delà, un taux du moteur n'est pas un calcul (1e9 : une résistance nulle sollicitée) — une source, celle du gabarit
+# (``developpement.HORS_ECHELLE`` : la fin du chapitre l'écrit « hors échelle », Traitement de l'étape 4)
+GRAND = D.HORS_ECHELLE
 
 
 def kn(x):

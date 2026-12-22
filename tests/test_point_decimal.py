@@ -339,6 +339,8 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
 # notes, menus — l'option garde la clé —, lignes des sélecteurs par leur « libelle », boutons de taille de l'éditeur de
 # sections, PRS), la clé gardée pour l'état, ``data-choix``, la valeur des menus et le carnet des PRS
 # (fusion de l'étape 4, 22/12/2026) les deux parts réunies : chacune n'a baissé que ses modules
+# (Traitement de l'étape 4, 22/12/2026 — constat de relecture « gardes » 4) le plancher 180 → 0 : le menu « Section » de la
+# fiche d'un répartiteur écrit la désignation (``designation.ecrite``), sa valeur garde la clé
 DESIGNATIONS_X = {
     "assemblages": 4428,
     "bibliothèque acier": 0,
@@ -347,7 +349,7 @@ DESIGNATIONS_X = {
     "corniere": 0,
     "flambement": 0,
     "garde_corps": 0,
-    "plancher": 180,
+    "plancher": 0,
     "profil": 0,
 }
 

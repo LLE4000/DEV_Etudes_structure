@@ -431,11 +431,11 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
             + C.section(3, "Remplissage", resume3, s3, False, "rp")
             + C.section(4, "Charges", _resume_charges(ch), s4, False, "ch")
             + C.section(5, "Fixation", FIXATIONS_COURTES.get(typ, ""), s5, False, "fx")
-            + C.section(6, "Hypothèses", f"{MODES.get(m.get('mode'))} · {m.get('nuance')} · flèche {_fleche_txt(m, g.get('systeme', 'montants'), bool(geo.get('sans_montant')), court=True)}", s6, False, "me",
+            + C.section(6, "Hypothèses", f"{MODES.get(m.get('mode'))} · {m.get('nuance')} · flèche {_fleche_txt(m, g.get('systeme', 'montants'), bool(geo.get('sans_montant')), court=True, laterale=bool(geo.get('laterale')))}", s6, False, "me",
                         secondaire=True))
 
 
-def _fleche_txt(m: Dict, systeme: str = "montants", sans_montant: bool = False, court: bool = False) -> str:
+def _fleche_txt(m: Dict, systeme: str = "montants", sans_montant: bool = False, court: bool = False, laterale: bool = False) -> str:
     """La limite de flèche selon son mode — UNE fonction pour le résumé de la rubrique et les hypothèses (audit du
     28/11/2026, GC-E15 : le résumé disait « L/20 » pour 20 mm admissibles). (lot DH, étape 4, P9 — K6.2, décision du bureau
     du 19/12/2026, Q4 a) La lettre de la longueur de CHAQUE élément, x tel que saisi, par le formateur du site
@@ -446,7 +446,10 @@ def _fleche_txt(m: Dict, systeme: str = "montants", sans_montant: bool = False, 
     x = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
     if sans_montant:
         return FL.limite(x)
-    tete, quoi = (FL.limite(x, lettre="e"), "consoles") if systeme == "mur" else (FL.limite(x, lettre="H"), "montants")
+    # (lot DH, étape 4, Traitement — constat de relecture « écritures » 1) en fixation latérale, le montant est une console de
+    # H + d_h (il descend le long du nez de dalle) : « (H + d_h)/100 », H gardant la hauteur du garde-corps
+    lettre = "(H + d<sub>h</sub>)" if laterale else "H"
+    tete, quoi = (FL.limite(x, lettre="e"), "consoles") if systeme == "mur" else (FL.limite(x, lettre=lettre), "montants")
     return f"{tete} · {FL.limite(x)}" if court else f"{tete} ({quoi}), {FL.limite(x)} (lisses, barreaux)"
 
 
@@ -554,7 +557,7 @@ def _hypotheses(res: Dict) -> List[str]:
     m = res["methode"]
     fy = res["acier"]["fy"]
     geo = res.get("geometrie") or {}
-    fl = _fleche_txt(m, geo.get("systeme", "montants"), bool(geo.get("sans_montant")))
+    fl = _fleche_txt(m, geo.get("systeme", "montants"), bool(geo.get("sans_montant")), laterale=bool(geo.get("laterale")))
     if m.get("mode") == ME.ELS:
         lim = ME.limites(m, fy)
         meth = (f"Méthode <b>ELS</b> · σ<sub>adm</sub> = f<sub>y</sub> / {C.nb(lim['coef'])} = {C.fr(lim['sigma'])} N/mm²"

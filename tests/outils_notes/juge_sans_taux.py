@@ -300,7 +300,10 @@ class _Liste:
 COEFFICIENT = _Liste()
 # (lot DH, étape 4, P8 — reliquat 27, décision D4 a) les coefficients que la FORME lirait pour un rapport (« η… =
 # nombre ») : des EXCEPTIONS NOMMÉES — (genre, chapitre, symbole, formule de sa ligne, raison). La forme excuse la
-# valeur d'une ligne dont le symbole ET la formule sont ceux de l'exception, jamais une valeur seule.
+# valeur d'une ligne dont le symbole ET la formule sont ceux de l'exception, jamais une valeur seule — et, sur cette
+# ligne, la seule valeur DONNÉE à ce symbole : « (η1 = 0,7) · η2 = 0,74 » garde sa faute sur η2 (lot DH, étape 4,
+# Traitement — constat de relecture « gardes » 5 : la ligne entière était excusée). Le chapitre dit où vit l'exception ;
+# le juge ne le lit pas (une ligne lue ne porte pas son chapitre) : c'est le symbole et la formule qui la nomment.
 EXCEPTIONS_FORME = (
     ("assemblages", "Âme du poteau en traction (platine d'about sur poteau)", "η1",
      r"^η1 = \(\(n1 − 1\)·p1 − n1·d0/2\)/",
@@ -384,10 +387,14 @@ def symbole_de_colonne(L, r):
     seul) est une case, lu comme l'œil le lit : en remontant la colonne (les lignes qui recouvrent ``r`` en x), par-dessus
     les cases des rangées d'avant (des nombres) et les lignes de l'en-tête (sa formule, son unité), la ligne « <symbole> = »
     (« ρ = » au-dessus de « (bras + Δy)/(YH + Δy) » : la colonne ρ du tableau des sections de la cornière). Une ligne
-    plus large que trois cases (un titre, une phrase) arrête la remontée. None : pas d'en-tête."""
+    plus large que trois cases (un titre, une phrase) arrête la remontée ; un NOMBRE retrouvé au-dessus des lignes de
+    l'en-tête aussi (lot DH, étape 4, Traitement — constat de relecture « gardes » 6) : c'est la case d'un AUTRE tableau,
+    posé au-dessus — une colonne « η » (en-tête sans « = ») sous un tableau « ρ = » n'hérite pas de l'excuse de ρ. None :
+    pas d'en-tête."""
     large = 3.0 * max(r[2] - r[0], 1.0)
     au_dessus = sorted((x for x in L.lignes if x[1] < r[1] - 0.5 * r[3] and x[0] < r[2] and x[2] > r[0]),
                        key=lambda x: -x[1])
+    entete = False                         # (passé dans les lignes de l'en-tête : une case au-dessus est un autre tableau)
     for x in au_dessus[:10]:
         tx = normaliser(x[4]).strip()
         m = _TETE_COLONNE.match(tx)
@@ -395,6 +402,11 @@ def symbole_de_colonne(L, r):
             return m.group("sym")
         if x[2] - x[0] > large:
             return None
+        if _SEUL.match(tx):
+            if entete:
+                return None
+        else:
+            entete = True
     return None
 
 
@@ -488,11 +500,12 @@ def excuse(L, r, t, i, j, nommees=frozenset()):
     return None
 
 
-def _exception(genre, texte):
+def _exception(genre, texte, symbole):
     """L'exception NOMMÉE (``EXCEPTIONS_FORME``) du genre ``genre`` dont la formule est celle de ``texte`` (la ligne de la
-    formule d'une rangée, ou la ligne lue) : (genre, chapitre), ou None."""
-    for g, chapitre, _sym, rx, _raison in EXCEPTIONS_FORME:
-        if g == genre and re.search(rx, texte or ""):
+    formule d'une rangée, ou la ligne lue) ET le symbole celui de la valeur jugée (``symbole`` : « η1 » ; un autre
+    symbole de la même ligne, « η2 », n'est jamais excusé) : (genre, chapitre), ou None."""
+    for g, chapitre, sym, rx, _raison in EXCEPTIONS_FORME:
+        if g == genre and symbole == sym and re.search(rx, texte or ""):
             return g, chapitre
     return None
 
@@ -507,7 +520,7 @@ def par_forme(L, r, t, genre=None):
         if apres == "" or apres[:1] in "·;" or apres.startswith("résistant"):
             out.append((m.start("v"), m.end("v"), "fin d'une interaction"))
     for m in _ETA.finditer(t):
-        e = _exception(genre, t)
+        e = _exception(genre, t, t[m.start():m.start("v")].split("=")[0].strip())
         if e:
             EXCEPTEES[e] += 1
             continue
@@ -522,7 +535,7 @@ def par_forme(L, r, t, genre=None):
     if m and t[m.end():].strip() == "":
         x = tete_de_rangee(L, r)
         if x and (_ETA_SYMBOLE.fullmatch(x[0]) or _SOMME_SYMBOLE.fullmatch(x[0])):
-            e = _exception(genre, x[1])
+            e = _exception(genre, x[1], x[0])
             if e:
                 EXCEPTEES[e] += 1
             else:

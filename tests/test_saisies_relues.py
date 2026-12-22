@@ -232,6 +232,7 @@ def justifie(module: str, gabarit: str, mots: str, voisinage: str = ""):
     return None
 
 
+REFUSES = []                 # (les départs en plus refusés par le routeur : « module · nom : message »)
 # les départs EN PLUS de la note neuve et des cas de référence : un champ qui n'existe que dans une variante
 # (module → [(nom, cas de référence de départ, pas ajoutés)])
 DEPARTS_EN_PLUS = {
@@ -494,6 +495,7 @@ def differentiel(modules=None, progres=print):
                 departs.append((nom_d, etat))
             else:
                 comptes["départs en plus refusés"] += 1
+                REFUSES.append(f"{cle} · {nom_d} : {str((rep or {}).get('message') or (rep or {}).get('erreur') or '')[:120]}")
         # chaque champ (un gabarit) est sondé depuis le départ où sa valeur s'écrit le plus souvent (écran, infobulles,
         # messages) : là où ses échos sont les plus nombreux ; ET, s'il diffère, depuis le meilleur départ où sa valeur
         # n'est pas nulle (constat de relecture du 16/12/2026 : à 0, la cote d'un débord n'existe pas, un effort nul n'a
@@ -648,6 +650,10 @@ def main(argv) -> int:
           f"{sum(fautes.values())} lieux qui ne relisent pas la saisie, en {len(fautes)} fautes distinctes")
     print(f"     {len(SANS_ECHO)} champ(s) SANS ÉCHO depuis leur départ (aucun lieu ne répète la saisie) : non jugés"
           + "".join(f"\n        {x}" for x in SANS_ECHO))
+    # (lot DH, étape 4, Traitement — constat de relecture « gardes » 8 a) un départ EN PLUS que le routeur refuse ne relit
+    # plus ses champs : la garde se tairait sur eux — elle le dit, par son nom
+    chk(f"chaque départ EN PLUS (DEPARTS_EN_PLUS) est accepté par le routeur : ses champs sont relus — "
+        f"{len(REFUSES)} refusé(s)", not REFUSES, REFUSES[:8])
     dans = None if modules is None else (lambda k: k.split(" · ", 1)[0] in modules)
     RG.controler(chk, NOM, dict(fautes), lambda k: f"{k}   [{exemples.get(k, '')[:160]}]", perimetre=dans)
     print(f"\nDurée : {time.time() - t0:.1f} s")

@@ -105,7 +105,21 @@ def _t_req(res: Dict, p: Dict) -> Sub:
 LETTRES_FLECHE = {"montant": ("H/x", "H", "H"), "console": ("Lc/x", "Lc", "e"), "portee": ("L/x", "L", "L")}
 
 
-def _limites(v: Dict, meth: Dict, fy: float, longueur: str = "portee") -> Dict:
+def hauteur_console(res: Dict, v: Dict) -> tuple:
+    """(Lot DH, étape 4, Traitement — constat de relecture « écritures » 1, décision du bureau du 22/12/2026) La longueur
+    de la console d'un MONTANT, écrite par SES lettres : (gabarit, termes). « H » quand elle est la hauteur H du
+    garde-corps ; en fixation LATÉRALE, le montant descend en plus de d_h le long du nez de dalle (une console de H + d_h,
+    docs/acier/GARDE_CORPS.md) : « (H + d_h) », chacune avec la valeur qu'elle a partout ailleurs (« f_adm = (H + d_h)/x =
+    (1100 + 50)/100 = 11,5 mm », « M₁ = P₁·(H + d_h) ») — avant, « H/x = 1150/100 » et « P₁·H = 0,45 × 1150 » à côté de
+    « H = 1 100 » sur le même écran. La valeur (``v["H"]``, la longueur que le moteur vérifie) ne change pas."""
+    geo = res.get("geometrie") or {}
+    dh = float(geo.get("d_h") or 0.0) if geo.get("laterale") else 0.0
+    if dh > 0 and geo.get("H") is not None and abs(float(geo["H"]) + dh - v["H"]) <= 1e-9 * max(1.0, v["H"]):
+        return "(H + dh)", {"H": _s("H", float(geo["H"])), "dh": _s("d_h", dh)}
+    return "H", {"H": _s("H", v["H"])}
+
+
+def _limites(v: Dict, meth: Dict, fy: float, longueur: str = "portee", hauteur: tuple = None) -> Dict:
     """Les limites et les taux d'une vérification de section : ``s_lim``/``t_lim`` (Eurocode : f_y/γ_M0,
     f_y/(√3·γ_M0)), ``eta_s``, ``eta_t``, ``f_adm``, ``eta_f``, ``eta`` — chaque taux reprend le nombre
     imprimé de la grandeur qu'il compare. ``longueur`` : la longueur de la limite de flèche (``LETTRES_FLECHE``)."""
@@ -129,7 +143,11 @@ def _limites(v: Dict, meth: Dict, fy: float, longueur: str = "portee") -> Dict:
     else:
         fa = ("f_adm", _arr(v["fleche_lim"], 1))
         gabarit, var, lettre = LETTRES_FLECHE[longueur]
-        out["f_adm"] = Sub("f_adm", gabarit, {var: _s(lettre, v["L"]), "x": _s("x", float(meth.get("fleche_val") or ME.FLECHE_X_DEFAUT))},
+        termes = {var: _s(lettre, v["L"])}
+        if longueur == "montant" and hauteur and hauteur[0] != "H":
+            # (Traitement de l'étape 4) la console d'un montant en latéral : « (H + d_h)/x »
+            gabarit, termes = f"{hauteur[0]}/x", dict(hauteur[1])
+        out["f_adm"] = Sub("f_adm", gabarit, {**termes, "x": _s("x", float(meth.get("fleche_val") or ME.FLECHE_X_DEFAUT))},
                            v["fleche_lim"], "mm", 1)
     out["eta_f"] = Sub("η_f", "f/fa", {"f": ("f", _arr(v["fleche"], 2)), "fa": fa}, v["taux"]["fleche"], "", -1)
     # σ_eq ≥ σ avec la même limite : η_σ n'est jamais le pire, le taux retient η_τ, η_eq et η_f (et η_LT d'un plat de champ)
@@ -177,6 +195,7 @@ def montant(res: Dict) -> Dict:
     if v.get("forces1") is not None:
         return _montant_remplissage(res, m, v, s1, s2, coin)
     kR = v.get("kR")                       # sous une main courante continue : la réaction de la poutre continue (k_R·L)
+    hg, hv = hauteur_console(res, v)       # « H », ou « (H + d_h) » en fixation latérale (Traitement de l'étape 4)
     if v["P1"] > 0 or v["P2"] > 0:
         Qv = {"Q": _s("Q", (ch.get("Q") or 0.0))}
         if ch["mode"] == "P":
@@ -195,9 +214,9 @@ def montant(res: Dict) -> Dict:
                 charges.append(Sub("P₂", "", {}, v["P2"] / 1e3, "kN", 2))
             else:
                 charges.append(_effort("P₂", [q2, ("Q", Qv) if v["P2_Q"] > 0 else None], v["P2"] / 1e3))
-        sollic.append(Sub("M₁", "P*H/1000", {"P": ("P₁", v["P1"] / 1e3), "H": _s("H", v["H"])}, v["M1"] / 1e6, "kN·m", 3))
+        sollic.append(Sub("M₁", f"P*{hg}/1000", {"P": ("P₁", v["P1"] / 1e3), **hv}, v["M1"] / 1e6, "kN·m", 3))
         if v["P2"] > 0:
-            sollic.append(Sub("M₂", "P*H/1000", {"P": ("P₂", v["P2"] / 1e3), "H": _s("H", v["H"])}, v["M2"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("M₂", f"P*{hg}/1000", {"P": ("P₂", v["P2"] / 1e3), **hv}, v["M2"] / 1e6, "kN·m", 3))
             sollic.append(Sub("V₁", "", {}, v["V1"] / 1e3, "kN", 3))
             sollic.append(Sub("V₂", "", {}, v["V2"] / 1e3, "kN", 3))
         else:
@@ -229,11 +248,11 @@ def montant(res: Dict) -> Dict:
         else:
             tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V₁" if v["P2"] > 0 else "V", v["V1"] / 1e3), "Av": ("A_v" if v["P2"] <= 0 else "A_v,z", sec["Avz"] * 1e2)},
                       t1, "N/mm²", 2)
-        fleches.append(Sub("f₁" if v["P2"] > 0 else "f", "P*1000*H**3/(3*E*I)", {"P": ("P₁", v["P1"] / 1e3), "H": _s("H", v["H"]), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["f1"], "mm", 2))
+        fleches.append(Sub("f₁" if v["P2"] > 0 else "f", f"P*1000*{hg}**3/(3*E*I)", {"P": ("P₁", v["P1"] / 1e3), **hv, "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["f1"], "mm", 2))
         if v["P2"] > 0:
-            fleches.append(Sub("f₂", "P*1000*H**3/(3*E*I)", {"P": ("P₂", v["P2"] / 1e3), "H": _s("H", v["H"]), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["f2"], "mm", 2))
+            fleches.append(Sub("f₂", f"P*1000*{hg}**3/(3*E*I)", {"P": ("P₂", v["P2"] / 1e3), **hv, "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["f2"], "mm", 2))
             fleches.append(Sub("f_rés", "sqrt(f1**2 + f2**2)", {"f1": ("f₁", v["f1"]), "f2": ("f₂", v["f2"])}, v["fleche"], "mm", 2))
-    lim = _limites(v, meth, v["fy"], "montant")            # l'élément à l'acier de SON épaisseur
+    lim = _limites(v, meth, v["fy"], "montant", (hg, hv))   # l'élément à l'acier de SON épaisseur
     return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
 
 
@@ -245,7 +264,7 @@ def _montant_remplissage(res: Dict, m: Dict, v: Dict, s1: float, s2: float, coin
     sec, ch, meth = m["section"], res["charges"], res["methode"]
     E = float(meth.get("E") or ME.E_ACIER)
     gq, pref = _gq(v)
-    H = v["H"]
+    hg, hv = hauteur_console(res, v)       # « H », ou « (H + d_h) » en fixation latérale (Traitement de l'étape 4)
     f1 = v["forces1"]
     qr = float(ch.get("qr") or 0.0)
     charges, sollic, fleches = [], [], []
@@ -257,10 +276,10 @@ def _montant_remplissage(res: Dict, m: Dict, v: Dict, s1: float, s2: float, coin
         rk[f"R{k}"] = (f"R_{k}", F / 1e3)
         yk[f"y{k}"] = _s(f"y_{k}", y)
         termes_M.append(f"R{k}*y{k}")
-        termes_f.append(f"R{k}*1000*y{k}**2*(3*H - y{k})")
+        termes_f.append(f"R{k}*1000*y{k}**2*(3*{hg} - y{k})")
     sollic.append(Sub("M₁", "(" + " + ".join(termes_M) + ")/1000", {**rk, **yk}, v["M1"] / 1e6, "kN·m", 3))
     sollic.append(Sub("V₁" if coin else "V", " + ".join(rk), rk, v["V1"] / 1e3, "kN", 3))
-    fleches.append(Sub("f₁" if coin else "f", "(" + " + ".join(termes_f) + ")/(6*E*I)", {**rk, **yk, "H": _s("H", H), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)},
+    fleches.append(Sub("f₁" if coin else "f", "(" + " + ".join(termes_f) + ")/(6*E*I)", {**rk, **yk, **hv, "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)},
                        v["f1"], "mm", 2))
     termes, vals = [f"{pref}M1*1e6/Wy"], {**gq, "M1": ("M₁", v["M1"] / 1e6), "Wy": ("W_el,y", v["Wy"])}
     if v["P2"] > 0:
@@ -278,7 +297,7 @@ def _montant_remplissage(res: Dict, m: Dict, v: Dict, s1: float, s2: float, coin
     else:
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V₁" if v["P2"] > 0 else "V", v["V1"] / 1e3), "Av": ("A_v" if v["P2"] <= 0 else "A_v,z", sec["Avz"] * 1e2)},
                   t1, "N/mm²", 2)
-    lim = _limites(v, meth, v["fy"], "montant")
+    lim = _limites(v, meth, v["fy"], "montant", (hg, hv))
     return _bloc("4", v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
 
 

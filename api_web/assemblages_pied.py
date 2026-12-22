@@ -35,6 +35,7 @@ from acier.assemblages.pied_poteau.platine_beton import (benchmark as BCO, calcu
 from acier.assemblages.pied_poteau.platine_beton.manuel import (benchmark as BMA, conversion as CV, elements as EL,
                                                                schemas as SMA, synthese as YMA)
 from acier.bibliotheques import DB, PERSO, find
+from acier import ecriture as EC
 from acier.formats import F, pct, nb
 from acier.js import N, js_str
 
@@ -159,6 +160,15 @@ def _lig(lab, val, fort=False):
     return (lab, val, fort)
 
 
+def _pression(pmax: float, fjd: float) -> str:
+    """« p max = 21,9 MPa > fjd = 20,4 MPa » : la relation de ses nombres (``acier.ecriture.relation`` — « ≤ » quand
+    p max ≤ fjd, « > » sinon, aux décimales qui la disent), à la précision du message du moteur (une décimale) — lot DH,
+    étape 4, Traitement, constat de relecture « écritures » 2 : la ligne écrivait « p max = 21,91 MPa ≤ fjd = 20,4 MPa »,
+    « ≤ » en dur, quand le message du même écran disait « p max = 21,9 MPa > fjd = 20,4 MPa »."""
+    rel, a, b = EC.relation(pmax, fjd, 1)
+    return f"p max = {a} MPa {rel} fjd = {b} MPa"
+
+
 def platine_complet(R) -> dict:
     """ecran_resultats.bloc_platine : l'épaisseur requise (le plus grand des quatre critères), puis de chaque côté le
     moment pris, sa résistance et l'épaisseur qu'il demande, et la comparaison de Navier."""
@@ -174,8 +184,8 @@ def platine_complet(R) -> dict:
            "criteres": [(CRITERES_CO[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
                         for k in ("c", "N", "M", "T")]}
     out["comprime"] = ("Côté comprimé — console au nu de l'aile", [
-        _lig("Pression sous la platine (répartition élastique)",
-             "p max = " + F(P["p_max"], 1) + " MPa ≤ fjd = " + F(R.fjd, 1) + " MPa"),
+        # (lot DH, étape 4, Traitement — constat de relecture « écritures » 2) la relation de ses nombres, jamais « ≤ » en dur
+        _lig("Pression sous la platine (répartition élastique)", _pression(P["p_max"], R.fjd)),
         _lig("Console mobilisée", "bande c = tp·√(fy/(3·fjd·γM0)) = " + F(P["c"], 0) + " mm (EC3 §6.2.5) — débord "
              "géométrique " + F(P["L_geo"], 0) + " mm"),
         _lig("Moment pris (" + P["ligne"] + ")", "mEd = ∫p·s ds sur c = " + F(P["m_Ed"], 1) + " kNm/m", True),
@@ -283,7 +293,7 @@ def detail_main(R) -> dict:
     out["sections"] = ("Côté tendu — section au nu de chaque paroi", ent, lignes, cap)
     cs = R.console
     out["console"] = ("Côté comprimé — la bande la plus sollicitée", [
-        _lig("Pression sous la platine (répartition rigide)", "p max = " + F(R.pmax, 2) + " MPa ≤ fjd = " + F(R.fjd, 1) + " MPa"),
+        _lig("Pression sous la platine (répartition rigide)", _pression(R.pmax, R.fjd)),
         _lig("Aire d'appui", ("toute la platine" if R.plein else "bande c = tp·√(fy/(3·fjd·γM0)) = " + F(R.c, 0) + " mm autour des parois")),
         _lig("Bande", cs["nom"].replace("élément ", "É") + " : p au nu = " + F(cs["p0"], 2) + " MPa, console de " + F(cs["L"], 0) + " mm"),
         _lig("Moment pris", "mEd = ∫p·t dt = " + F(cs["m_Ed"], 2) + " kNm/m", True),

@@ -771,7 +771,35 @@ def _cote(v: Dict, cote: str, x: Optional[float] = None) -> str:
         return C.saisie(x, nd, 3)
     if saisi in ("valeur", "limite") and v.get(saisi) is not None:
         return C.ecart(x, v[saisi], nd, nd)
-    return _n(x, u)
+    # (lot DH, étape 4, Traitement — constat de relecture « calcul » 2, décision du bureau du 22/12/2026) sans saisie
+    # nommée, les DEUX côtés sont calculés : à la précision de leur unité, ou plus quand elle les écrirait égaux sous une
+    # relation stricte (« néc. 203 > posé 203 mm² » pour 203,4 > 203,2 : « 203,4 > 203,2 ») — les mêmes décimales des deux
+    # côtés, l'ordre écrit est celui des valeurs
+    if x is None:
+        return _n(x, u)
+    autre = v["limite"] if cote == "valeur" else v["valeur"]
+    d = decimales_relation(x, autre, nd)
+    return _n(x, u) if d == nd else C.fr(x, d).replace("-", "−")
+
+
+def decimales_relation(a: Optional[float], b: Optional[float], nd: int) -> int:
+    """Les décimales communes (``nd`` au moins) auxquelles deux valeurs CALCULÉES différentes ne s'écrivent pas égales
+    (« 203,4 > 203,2 », jamais « 203 > 203 ») : écrites aux mêmes décimales, leur ordre écrit est celui des valeurs, et
+    une relation stricte se lit. ``nd`` quand elles sont égales, ou l'une absente."""
+    if a is None or b is None or a == b:
+        return nd
+    d = nd
+    while d < C.ECART_DECIMALES_MAX and C.fr(a, d) == C.fr(b, d):
+        d += 1
+    return d
+
+
+def cellule(c: Dict) -> str:
+    """La CELLULE du classeur d'un contrôle de géométrie, telle que l'écran ET la note l'écrivent (une source) : « — »
+    quand le contrôle n'en a pas (un contrôle du site, hors classeur : « lit inférieur ≤ largeur entre les étriers »).
+    Avant, l'écran écrivait « None » (le None de Python) et la note une case vide (lot DH, étape 4, Traitement —
+    constat de relecture « écritures » 3)."""
+    return str(c.get("cellule") or "").strip() or "—"
 
 
 def _cote_u(v: Dict, cote: str) -> str:
@@ -793,7 +821,11 @@ def _comparaison(v: Dict, etat: bool = True) -> str:
     if maj:
         # (le pieu de la fiche BASE : l'état vient de la sollicitation MAJORÉE — « 63,8 × 1,05 = 67,0 > 66,0 T »)
         signe = "&lt;" if maj["valeur"] < v["limite"] else "≥"
-        s = (f"{a} {_n(v['valeur'], u)} × {C.fr(maj['facteur'], 2)} = {_cote(v, 'valeur', maj['valeur'])} {signe} "
+        # (la sollicitation majorée et la limite, toutes deux calculées : écrites aux décimales qui les départagent)
+        d = decimales_relation(maj["valeur"], v["limite"], DECIMALES.get(u, 2)) if not v.get("saisie") else None
+        maj_txt = _cote(v, 'valeur', maj['valeur']) if d is None else C.fr(maj["valeur"], d).replace("-", "−")
+        lim = lim if d is None or d == DECIMALES.get(u, 2) else f"{C.fr(v['limite'], d)}{C.NBSP}{u}".replace("-", "−")
+        s = (f"{a} {_n(v['valeur'], u)} × {C.fr(maj['facteur'], 2)} = {maj_txt} {signe} "
              f"{b} {lim}")
     else:
         signe = "≤" if v["valeur"] <= v["limite"] else "&gt;"
@@ -1198,7 +1230,7 @@ def _volets(r: Dict, nom: str) -> str:
         out += C.fenetre_calcul(f"s{i}", f"{nom} · {C.esc(b['nom'].lower())}", f"{base} · tout le calcul", hyps, lignes, tout, pied)
     n = len(r["blocs"])
     if r["controles"]:
-        lignes = [{"nom": C.esc(c["texte"]), "sous": "", "formule": C.esc(c["cellule"]), "valeur": f"{_g(c['valeur'])}{C.NBSP}{C.esc(c['unite'])}",
+        lignes = [{"nom": C.esc(c["texte"]), "sous": "", "formule": C.esc(cellule(c)), "valeur": f"{_g(c['valeur'])}{C.NBSP}{C.esc(c['unite'])}",
                    "limite": f"{_g(c['limite'])}{C.NBSP}{C.esc(c['unite'])}", "niveau": "p" if c["ok"] else "r",
                    "etat_txt": "OK" if c["ok"] else "Non respecté"} for c in r["controles"]]
         out += C.fenetre_calcul(f"s{n}", f"{nom} · contrôles de géométrie", "les conditions que le classeur vérifie sur les dimensions", hyps, lignes, "",

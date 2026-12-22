@@ -21,6 +21,7 @@ bord haut). La bascule de mode reprend la disposition (conversion.py).
 import streamlit as st
 
 from acier.js import N, js_str
+from acier import ecriture as EC
 from acier.formats import F, pct, nb
 from acier.assemblages import carte as kit
 from acier.assemblages.ui_commun import (bloc_statut_ligne, badge_nature, tableau_md, tableau_html, taux_html, Html,
@@ -579,7 +580,7 @@ def detail_main(R):
         st.caption("Aucune section : pas de boulon tendu devant une paroi.")
     st.markdown("**Côté comprimé — la bande la plus sollicitée**")
     cs = R.console
-    rows = [_lig("Pression sous la platine (répartition rigide)", "p max = " + F(R.pmax, 2) + " MPa ≤ fjd = " + F(R.fjd, 1) + " MPa"),
+    rows = [_lig("Pression sous la platine (répartition rigide)", "p max = {1} MPa {0} fjd = {2} MPa".format(*EC.relation(R.pmax, R.fjd, 1))),
             _lig("Aire d'appui", ("toute la platine" if R.plein else "bande c = tp·√(fy/(3·fjd·γM0)) = " + F(R.c, 0) + " mm autour des parois")),
             _lig("Bande", cs["nom"].replace("élément ", "É") + " : p au nu = " + F(cs["p0"], 2) + " MPa, console de " + F(cs["L"], 0) + " mm"),
             _lig("Moment pris", "mEd = ∫p·t dt = " + F(cs["m_Ed"], 2) + " kNm/m", True),

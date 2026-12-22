@@ -30,6 +30,7 @@ from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, S
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
+from acier import ecriture as EC
 from acier.assemblages import ed_saisi as ES
 from acier.profiles.designation import ecrite
 
@@ -99,10 +100,16 @@ def segments_hypotheses(R):
             seg.append(("gauge p3 " + F(R.p_3, 1) + " mm, aile A dans la partie droite de l'âme",
                         "gauge p3 " + F(R.p_3, 1) + " mm"))
         else:
-            seg.append(("gauge p3 " + F(R.p_3, 1) + " mm ≥ twP + 2·rP + dw = "
-                        + F(R.p3_congeP, 1) + " mm",
-                        "gauge p3 " + F(R.p_3, 1) + " ≥ " + F(R.p3_congeP, 1) + " mm",
-                        "gauge p3 " + F(R.p_3, 1) + " mm"))
+            # (lot DH, étape 4, Traitement — constat de relecture « calcul » 3) la relation que le moteur ÉTABLIT (l'alerte
+            # « p3_congeP » : p3 < twP + 2·rP + dw, l'écrou chevauche le congé) — avant, « ≥ » écrit sans la lire :
+            # « gauge p3 88,6 ≥ 102,0 mm » en page 1, « Impossible — … » en page 2 ; les nombres la disent
+            # (``acier.ecriture.decimales_ecart`` : jamais « 102,0 < 102,0 »)
+            rel = "<" if R.p_3 < R.p3_congeP - 1e-9 else "≥"
+            p3c = F(R.p3_congeP, 1)
+            p3 = F(R.p_3, EC.decimales_ecart(R.p_3, EC.lu(p3c), 1, F)) if rel == "<" else F(R.p_3, 1)
+            seg.append(("gauge p3 " + p3 + " mm " + rel + " twP + 2·rP + dw = " + p3c + " mm",
+                        "gauge p3 " + p3 + " " + rel + " " + p3c + " mm",
+                        "gauge p3 " + p3 + " mm"))
     if not R.bolt_P or not R.bolt_S:
         seg.append(("ailes " + ("A et B" if not (R.bolt_P or R.bolt_S) else
                                 ("A" if not R.bolt_P else "B"))

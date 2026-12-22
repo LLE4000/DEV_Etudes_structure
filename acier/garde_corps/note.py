@@ -297,7 +297,9 @@ class Calcul:
         suite = " — ou une valeur en mm" if methode else ""
         if self.res["geometrie"].get("sans_montant"):
             return FL.limite(x) + suite
-        tete = (FL.limite(x, lettre="e"), "consoles") if self.systeme() == "mur" else (FL.limite(x, lettre="H"), "montants")
+        # (Traitement de l'étape 4, constat « écritures » 1) en latéral, le montant est une console de H + d_h : « (H + d_h)/100 »
+        lettre = "($H$ + $d_h$)" if self.res["geometrie"].get("laterale") else "H"
+        tete = (FL.limite(x, lettre="e"), "consoles") if self.systeme() == "mur" else (FL.limite(x, lettre=lettre), "montants")
         if court:
             return f"{tete[0]} · {FL.limite(x)}"
         return f"{tete[0]} ({tete[1]}), {FL.limite(x)} (lisses, barreaux)" + suite
@@ -685,8 +687,10 @@ class Note:
             m = res["montant"]
             v = m["verif"]
             geo = res["geometrie"]
-            h_txt = (f"$H$ = {EC.saisie(v['H'])} mm ({EC.saisie(geo['H'])} au-dessus de la dalle + descente $d_h$ = {EC.saisie(geo['d_h'])})" if geo.get("laterale")
-                     else f"$H$ = {EC.saisie(v['H'])} mm")
+            # (lot DH, étape 4, Traitement — constat « écritures » 1) en latéral, la console du montant est H + d_h, écrite par
+            # ses lettres : « H » garde la hauteur du garde-corps (avant, « $H$ = 1 150 mm » ici, « H = 1 100 » ailleurs)
+            h_txt = (f"$H$ + $d_h$ = {EC.saisie(v['H'])} mm ($H$ = {EC.saisie(geo['H'])} au-dessus de la dalle, descente $d_h$ = {EC.saisie(geo['d_h'])})"
+                     if geo.get("laterale") else f"$H$ = {EC.saisie(v['H'])} mm")
             self.bloc(d, fr, f"{self.numero()}MONTANT {m['nom']} — {ecrite(m['section']['nom'])}", C.fo["montant"], C.taux_de("montant"),
                       f"{h_txt} · " + (f"$s_{{trib,1}}$ = {EC.saisie(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {EC.saisie(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
                                  if v["coin"] else f"$s_{{trib}}$ = {EC.saisie(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"

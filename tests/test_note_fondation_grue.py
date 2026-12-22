@@ -313,7 +313,9 @@ def fautes(e, octets) -> list:
         for c in r["controles"]:
             signe = "≥" if " ≥ " in c["texte"] else "≤"
             vu = signe if c["ok"] else ("<" if signe == "≥" else ">")
-            a(calc, f"{FG._g(c['valeur'])} {vu} {FG._g(c['limite'])} {c['unite']}{c.get('cellule') or ''}{'OK' if c['ok'] else 'NON'}", f"contrôle « {c['cle']} »")
+            # (lot DH, étape 4, Traitement — constat de relecture « écritures » 3 : la cellule d'un contrôle du site, hors
+            #  classeur, s'écrit « — » à l'écran ET dans la note, par ``FG.cellule`` — une source ; la suite suit)
+            a(calc, f"{FG._g(c['valeur'])} {vu} {FG._g(c['limite'])} {c['unite']}{FG.cellule(c)}{'OK' if c['ok'] else 'NON'}", f"contrôle « {c['cle']} »")
             mots = plat(c["texte"])
             if mots not in calc and not all(plat(x) in calc for x in c["texte"].split(" ")):
                 out.append(f"{nom} · contrôle « {c['cle']} » : son texte absent")

@@ -74,7 +74,8 @@ def _num(x: float):
 
 def _fr(x: float, nd: int = 1) -> str:
     s = f"{x:.{nd}f}".replace(".", ",")
-    return s[:-2] if nd == 1 and s.endswith(",0") else s
+    # (lot DH, étape 4, Traitement — T2, constat « écritures » 4) le signe « − » : « Niveau du dessus des poutres : −0,50 m »
+    return EC.signe(s[:-2] if nd == 1 and s.endswith(",0") else s)
 
 
 def _date_iso(texte: str):

@@ -194,6 +194,16 @@ def ed(v: Dict) -> str:
     return saisie(v["valeur"], 1) if v.get("ed_saisi") else r1(v["valeur"])
 
 
+def rd(v: Dict) -> str:
+    """Le Rd d'une ligne « Ed ≤ Rd » : au dixième (``r1``) — avec les décimales qui disent la relation du moteur quand l'Ed
+    est écrit tel que saisi (``ed``) : « N Ed 937,43 ≤ N b,z,Rd 937,44 kN », jamais « 937,43 ≤ 937,4 » pour N_b,z,Rd =
+    937,4403 (la règle de ``commun.ecart``, celle de ``acier.formats.f_ecart``). Lot DH, étape 4, Traitement — constat de
+    relecture « calcul » 1 (décision du bureau du 22/12/2026)."""
+    if v.get("ed_saisi") and v.get("valeur") is not None and v.get("limite") is not None:
+        return C.ecart(v["limite"], v["valeur"], 1, 1, 3)
+    return r1(v["limite"])
+
+
 def m(x: float) -> str:
     """Une abscisse ou une longueur en mètres : l'écriture UNIQUE du module (``commun.metres``, décision du 17/12/2026) —
     la saisie telle que l'état la garde quand la valeur tombe sur le millimètre (« 6,125 », « 6,00 »), deux décimales
@@ -336,4 +346,4 @@ def comparaison(v: Dict, court: bool = True) -> str:
         return f"{'η' if court else sub(g)} = {C.fr(v['valeur'], 3)} {signe} 1"
     if not v["unite"]:                  # (lot C, C4) une somme sans unité, écrite comme la norme : « η₂ + 0,8·η₁ = 0,513 ≤ 1,4 »
         return f"{sub(g)} = {C.fr(v['valeur'], 3)} {'≤' if v['valeur'] <= v['limite'] else '&gt;'} {n(v['limite'], 3)}"
-    return f"{sub(g)} {ed(v)} {signe} {sub(d)} {r1(v['limite'])}{NB}{C.esc(v['unite'])}"
+    return f"{sub(g)} {ed(v)} {signe} {sub(d)} {rd(v)}{NB}{C.esc(v['unite'])}"

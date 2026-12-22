@@ -406,7 +406,7 @@ def _ligne_tableau(v: Dict, gov: bool) -> Dict:
         valeur, limite = f"{M.sub(g)} = {C.fr(v['valeur'], 3)}", M.n(v["limite"], 3)
     else:
         valeur = f"{M.sub(g)} = {M.ed(v)}{N}{C.esc(v['unite'])}"                 # (R10) l'Ed saisi, tel que saisi
-        limite = f"{M.sub(d)} = {M.r1(v['limite'])}{N}{C.esc(v['unite'])}"
+        limite = f"{M.sub(d)} = {M.rd(v)}{N}{C.esc(v['unite'])}"                  # (le Rd qui dit la relation)
     ligne = {"nom": C.esc(v["titre"]), "sous": C.esc(v["reference"]), "formule": M.sub(crit), "valeur": valeur, "limite": limite,
              "taux": C.pct(v["taux"]) if v["taux"] is not None else None, "niveau": M.niveau(v), "gov": gov}
     if v["taux"] is None:

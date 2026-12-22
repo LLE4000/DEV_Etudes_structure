@@ -326,7 +326,9 @@ def _verif_armatures(R, which, num):
         items=[
             ("v", m_lab, m_sym, saisie(M, 1), "kNm"),
             ("f", du_label,
-             rf"d_{{u}} = {saisie_f(R['h'])} - {fn(geo['e_cdg'], 1)}"
+             # (lot DH, étape 4, Traitement — T2 : la soustraction s'écrit « \minus », le signe moins, jamais le trait d'union ;
+             #  le jeu d'essai figé plus bas, étalon de NOTE_DE_CALCUL.pdf, ne change pas)
+             rf"d_{{u}} = {saisie_f(R['h'])} \minus {fn(geo['e_cdg'], 1)}"
              rf" = \res{{{fn(d, 1)} \u{{cm}}}}"),
             # d ≤ 0 : la formule prend d = 0,1 cm (comme le moteur) — l'écrire, pour qu'elle se recalcule telle quelle
             # (audit du 28/11/2026, F1 : « 40·10⁶ / 333,3·0,9·-50 = 133333 »)
@@ -568,7 +570,9 @@ def _verif_armatures_dalle(R, dk, face, num):
             ("v", "Moment " + ("inférieur" if is_inf else "supérieur") + f" {dk.upper()}",
              m_sym, saisie(M, 1), "kNm"),
             ("f", "Hauteur utile",
-             rf"d_{{u}} = {saisie_f(R['h'])} - {fn(geo['e_cdg'], 1)}"
+             # (lot DH, étape 4, Traitement — T2 : la soustraction s'écrit « \minus », le signe moins, jamais le trait d'union ;
+             #  le jeu d'essai figé plus bas, étalon de NOTE_DE_CALCUL.pdf, ne change pas)
+             rf"d_{{u}} = {saisie_f(R['h'])} \minus {fn(geo['e_cdg'], 1)}"
              rf" = \res{{{fn(d_u, 1)} \u{{cm}}}}"),
             ("f", "Acier requis",
              rf"A_{{s,req}} = \frac{{{sci_saisie(M * 1e6)}}}"

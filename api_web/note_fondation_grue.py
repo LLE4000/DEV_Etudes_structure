@@ -609,7 +609,7 @@ class Note:
         for c in r["controles"]:
             signe = "≥" if " ≥ " in c["texte"] else "≤"
             vu = signe if c["ok"] else ("<" if signe == "≥" else ">")
-            lignes.append([c["texte"], f"{FG._g(c['valeur'])} {vu} {FG._g(c['limite'])} {c['unite']}", (_texte(c.get("cellule")), S.mut),
+            lignes.append([c["texte"], f"{FG._g(c['valeur'])} {vu} {FG._g(c['limite'])} {c['unite']}", (FG.cellule(c), S.mut),
                            ("OK" if c["ok"] else "NON", S.ok if c["ok"] else S.ko, True)])
         self.tableau(d, fr, cols, lignes)
 

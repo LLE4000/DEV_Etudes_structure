@@ -33,6 +33,7 @@ celui d'un débord, est libre. Pour M_cr (``pour_mcr``), les maintiens « négli
 """
 import functools
 import math
+from acier import ecriture as EC
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier import formats as FMT                 # (audit du 28/11/2026, BSF-07 : le refus d'un maintien hors de la barre le lit)
@@ -422,7 +423,7 @@ def troncons(barre: Dict, s: Dict, pour_mcr: bool = False) -> List[Dict]:
         if genre not in GENRES_MAINTIEN:
             raise Refus(f"maintien : genre parmi {', '.join(GENRES_MAINTIEN)} — reçu {genre!r}")
         if not 0.0 <= x <= L:
-            raise Refus(f"maintien à {FMT.nb(x)} m : hors de la barre (0 à {FMT.nb(L)} m)")
+            raise Refus(f"maintien à {EC.signe(FMT.nb(x))} m : hors de la barre (0 à {FMT.nb(L)} m)")   # (« − », T2)
         if genre == "complet":
             tenus.setdefault(round(x, 9), MC.FOURCHE)
         else:

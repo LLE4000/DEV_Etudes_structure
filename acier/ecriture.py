@@ -23,7 +23,7 @@ charge chaque module, le mettrait dans l'empreinte de TOUS les modules (site/web
 leurs pastilles « Vérifié » tomberaient sans qu'un calcul ait changé (la raison des copies nommées ``acier.formats.fixe``
 et ``nb``).
 """
-from acier.formats import nb as _nb
+from acier.formats import F as _F, nb as _nb
 
 FINE = "\u202f"                         # espace fine insécable : entre les milliers
 MOINS = "\u2212"                        # le signe moins (U+2212) : jamais le trait d'union d'``acier.formats``
@@ -67,3 +67,52 @@ def decimales(x, nd: int = 0, dec: int = 3) -> int:
     moins que ``nd``) — k = 100,125 : 3 ; γM2 = 1,375 à deux décimales au moins : 3 ; 1,35 : 2. Une valeur absente ou non
     finie : ``nd``."""
     return max(int(nd), len(saisie(x, nd, dec).partition(",")[2]))
+
+
+# ------------------------------------------------------------------ UNE RELATION ÉCRITE DIT CELLE DU MOTEUR
+# (lot DH, étape 4, Traitement — constats de relecture « calcul » 1 à 3 et « écritures » 2, décision du bureau du
+# 22/12/2026 ; la règle de ``acier.formats.f_ecart`` et de ``api_web/commun.ecart`` : jamais « a < a ») Une relation écrite
+# entre deux nombres (« Ed ≤ Rd », « p max ≤ fjd », « gauge p3 ≥ … ») est lue par ses NOMBRES : ils doivent la dire. Le
+# moteur écrit un Ed saisi tel que saisi (R10) et le Rd calculé à la précision de sa ligne : « N_Ed 937,43 ≤ N_b,z,Rd
+# 937,4 » se lisait faux pour N_b,z,Rd = 937,4403 (le moteur dit OK). Le côté CALCULÉ prend alors les décimales qui disent
+# la relation à l'autre côté tel qu'il est ÉCRIT.
+MAXI_ECART = 6                          # au-delà, les deux valeurs sont tenues pour égales (comme ``f_ecart``)
+
+
+def lu(s):
+    """La valeur d'un nombre ÉCRIT (« 1 234,5 », « −0,875 ») ; None s'il n'en est pas un."""
+    try:
+        return float(str(s).replace(MOINS, "-").replace(FINE, "").replace("\u00a0", "").replace(" ", "").replace(",", "."))
+    except ValueError:
+        return None
+
+
+def decimales_ecart(x, ref, nd: int, ecrire, maxi: int = MAXI_ECART) -> int:
+    """Les décimales (``nd`` au moins) auxquelles ``ecrire(x, d)`` — l'écrivain du côté CALCULÉ — dit la relation de ``x``
+    à ``ref``, la valeur ÉCRITE de l'autre côté (une saisie telle que saisie) : « 937,44 » pour 937,4403 à côté de
+    « 937,43 » (937,4 les aurait inversés). ``nd`` si l'un manque ou n'est pas fini ; ``maxi`` au plus."""
+    try:
+        x, ref = float(x), float(ref)
+    except (TypeError, ValueError):
+        return nd
+    if x != x or ref != ref or x in (float("inf"), float("-inf")) or ref in (float("inf"), float("-inf")):
+        return nd
+    vrai = (x > ref) - (x < ref)
+    for d in range(int(nd), int(maxi) + 1):
+        v = lu(ecrire(x, d))
+        if v is not None and ((v > ref) - (v < ref)) == vrai:
+            return d
+    return int(maxi)
+
+
+def relation(a, b, nd: int = 1):
+    """La RELATION de deux valeurs CALCULÉES et leurs écritures : (« ≤ » quand a ≤ b, « > » sinon ; a écrit ; b écrit),
+    les deux aux MÊMES décimales — ``nd``, ou plus quand ``nd`` les écrirait égales sous « > » (« p max = 20,45 MPa > fjd
+    = 20,40 MPa », jamais « 20,4 > 20,4 ») ; écrites aux mêmes décimales, leur ordre écrit est celui des valeurs. Le signe
+    « − » (``signe``). Lot DH, étape 4, Traitement — constat de relecture « écritures » 2 : « p max = 21,91 MPa ≤ fjd =
+    20,4 MPa » était écrit en dur, quels que soient ses nombres."""
+    rel = "≤" if a <= b else ">"
+    d = int(nd)
+    while rel == ">" and d < MAXI_ECART and _F(a, d) == _F(b, d):
+        d += 1
+    return rel, signe(_F(a, d)), signe(_F(b, d))

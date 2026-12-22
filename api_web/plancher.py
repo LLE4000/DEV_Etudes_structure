@@ -30,6 +30,7 @@ import json
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier.profiles.designation import ecrite
 from plancher.charges import bibliotheque as BIB
 from plancher.charges import diffusion as DF
 from plancher.charges import ecriture as EC
@@ -1124,10 +1125,17 @@ def _sec_dalle(cas: Dict) -> str:
     return s
 
 
+def nom_element(nom: str) -> str:
+    """Le nom d'un élément répartiteur tel que l'écran l'écrit (lot DH, étape 4, Traitement — constat de relecture
+    « gardes » 4, K4.7) : un profilé du catalogue par ``designation.ecrite`` (« IPE 750×134 » ; la CLÉ reste la valeur des
+    menus et de l'état), tout autre nom tel que saisi (``ecrite`` ne reçoit qu'un nom de profilé)."""
+    return ecrite(nom) if nom in BIB.profils() else nom
+
+
 def _options_repartiteur(etat: Dict, cas: Dict, ref: str) -> List[Tuple[str, str]]:
     dispo = ET.repartiteurs_disponibles(etat)
     opts = [("aucun", SANS)] + [(f"plateau:{n}", _court(n, 30).replace(" × ", "×")) for n, d in dispo.items() if d.get("type") == "plateau"]
-    opts += [(f"filiere:{f['id']}", f"{f['id']} · {f['nom']}") for f in cas.get("filieres", [])]
+    opts += [(f"filiere:{f['id']}", f"{f['id']} · {nom_element(f['nom'])}") for f in cas.get("filieres", [])]
     opts.append(("filiere:nouvelle", "+ filière HEB 140"))
     cur = _choix_repartiteur(cas, ref)
     if cur not in [k for k, _ in opts]:
@@ -1231,11 +1239,11 @@ def _sec_repartiteurs(etat: Dict, cas: Dict, calc: Dict) -> str:
     noms_fil = [n for n, d in dispo.items() if d.get("type") == "filiere"]
     cartes = ""
     for i, f in enumerate(cas.get("filieres", [])):
-        opts = [(n, n) for n in noms_fil] + ([] if f["nom"] in noms_fil else [(f["nom"], f["nom"])])
+        opts = [(n, nom_element(n)) for n in noms_fil] + ([] if f["nom"] in noms_fil else [(f["nom"], nom_element(f["nom"]))])
         portes = "".join(C.case(["filieres", i, "porte", k], (cas["repartiteurs"].get(r) or {}).get("id") == f["id"], C.esc(r))
                          for k, r in enumerate(refs))
         d = dispo.get(f["nom"], {})
-        cartes += (f'<div class="secard"><div class="sh2"><span class="indice">{C.esc(f["id"])}</span><span class="chp-tt">Filière · {C.esc(f["nom"])}</span>'
+        cartes += (f'<div class="secard"><div class="sh2"><span class="indice">{C.esc(f["id"])}</span><span class="chp-tt">Filière · {C.esc(nom_element(f["nom"]))}</span>'
                    f'<span class="chp-act">{_mini_bouton(["filieres", i, "-"], "x", "Retirer cette filière")}</span></div>'
                    + L("Élément", C.choix(["filieres", i, "nom"], f["nom"], opts), full=True)
                    + _trio(("x (centre)", _num(["filieres", i, "x"], f["x"], "m", dec=3)), ("y (centre)", _num(["filieres", i, "y"], f["y"], "m", dec=3)),
@@ -1276,7 +1284,10 @@ def _sec_bibliotheque(etat: Dict) -> str:
            + L("masse", _num(["note", "fiche_rep", "masse"], fr_["masse"], "kg" if plateau else "kg/m", mini=0), "")
            + (L("dimension A", _num(["note", "fiche_rep", "A"], fr_["A"], "mm"), "A") + L("dimension B", _num(["note", "fiche_rep", "B"], fr_["B"], "mm"), "B")
               + L("épaisseur", _num(["note", "fiche_rep", "t"], fr_["t"], "mm"), "t") if plateau else
-              L("Section", C.choix(["note", "fiche_rep", "profil"], fr_["profil"], [(OP.RECTANGLE, "Rectangle b × h sur champ")] + [(n, n) for n in BIB.profils()]), full=True)
+              L("Section", C.choix(["note", "fiche_rep", "profil"], fr_["profil"], [(OP.RECTANGLE, "Rectangle b × h sur champ")]
+                                     # (lot DH, étape 4, Traitement — constat de relecture « gardes » 4, K4.7) l'option écrit la
+                                     # désignation (« IPE 750×134 », ``designation.ecrite``), la valeur garde la CLÉ du catalogue
+                                     + [(n, ecrite(n)) for n in BIB.profils()]), full=True)
               + (L("largeur", _num(["note", "fiche_rep", "A"], fr_["A"], "mm"), "b") + L("hauteur sur champ", _num(["note", "fiche_rep", "B"], fr_["B"], "mm"), "h")
                  if fr_["profil"] == OP.RECTANGLE else ""))
            + L("Source", C.texte(["note", "fiche_rep", "source"], fr_["source"], "fiche, norme, date"), full=True)

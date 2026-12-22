@@ -354,6 +354,45 @@ def fautes_garde_corps(rep=None) -> list:
 LETTRE_DES = {"montants": "H", "consoles": "e", "lisses, barreaux": "L"}
 
 
+def fautes_laterale(rep=None) -> list:
+    """(Lot DH, étape 4, Traitement — constat de relecture « écritures » 1, décision du bureau du 22/12/2026) UNE LETTRE, UNE
+    VALEUR dans une même réponse : en fixation latérale, le montant est une console de H + d_h (il descend de d_h le long du
+    nez de dalle) — sa limite s'écrit « (H + d_h)/x = (1100 + 50)/100 », chaque lettre avec la valeur qu'elle a dans l'état
+    (H = 1 100, d_h = 50) ; « H/x = 1150/100 » (H valant ailleurs 1 100 sur le même écran) est une faute, comme toute
+    lettre H écrite avec une autre valeur que celle de l'état (« M₁ = P₁·H = 0,45 × 1150/10³ »)."""
+    out = []
+    if rep is None:
+        r0 = _req({"module": "garde_corps", "action": "nouveau"})
+        etat = r0.get("etat")
+        for ch, val in ((["methode", "mode"], "eurocode"), (["fixation", "type"], "laterale")):
+            r0 = _req({"module": "garde_corps", "action": "modifier", "etat": etat, "chemin": ch, "valeur": val})
+            etat = r0.get("etat", etat)
+        rep = r0
+    t = fragments({k: rep.get(k) for k in ("resultat", "volets")}).replace("d h ", "d_h ").replace("d h)", "d_h)")
+    etat = rep.get("etat") if isinstance(rep.get("etat"), dict) else {}
+    cas = (etat.get("cas") or [{}])[etat.get("actif", 0) or 0]
+    H = float((cas.get("geometrie") or {}).get("H") or 1100.0)
+    dh = float(((cas.get("fixation") or {}).get("platine") or {}).get("d_h") or 0.0)
+    x = float((cas.get("methode") or {}).get("fleche_val") or 100.0)
+
+    def nombre(s):
+        return float(s.replace(" ", "").replace("\u202f", "").replace(",", "."))
+    vus = 0
+    for m in re.finditer(r"f ?adm = \(H \+ d_h ?\) ?/ ?x = \((\d[\d \u202f,]*) \+ (\d[\d \u202f,]*)\)/(\d[\d ,]*) = ([\d \u202f,]+) mm", t):
+        vus += 1
+        a, b, xx, val = (nombre(m.group(k)) for k in range(1, 5))
+        if abs(a - H) > 1e-6 or abs(b - dh) > 1e-6 or abs(xx - x) > 1e-6 or abs(val - (a + b) / xx) > 0.05:
+            out.append(("garde-corps latéral · la limite du montant n'est pas (H + d_h)/x de l'état", f"{m.group(0)} ; H = {H:g}, d_h = {dh:g}"))
+    # chaque lettre H écrite avec sa valeur (« H = 1150 », « H/x = 1150/100 », « P₁·H = 0,45 × 1150 ») vaut celle de l'état
+    for m in re.finditer(r"(?<![\w(])H ?/ ?x = (\d[\d \u202f,]*)/|(?<![\w(])H = (\d[\d \u202f,]*) ?mm|·H = [\d,]+ × (\d[\d \u202f,]*)", t):
+        v = nombre(next(g for g in m.groups() if g))
+        if abs(v - H) > 1e-6:
+            out.append(("garde-corps latéral · la lettre H porte une autre valeur que la hauteur H de l'état", f"{m.group(0)} ; H = {H:g}"))
+    if dh <= 0 or not vus:
+        out.append(("garde-corps latéral · la limite « (H + d_h)/x » du montant n'est pas trouvée", f"d_h = {dh:g} ; {t[:160]}"))
+    return out
+
+
 def liaison_garde_corps() -> None:
     """K6.2 — LE TEST DE LIAISON : le montant par défaut (H = 1 100 mm, x = 100) écrit sa limite « H/x = 1100/100 = 11 mm »,
     et le contrôle du montant (``fautes_garde_corps``) rougit si le moteur rapporte la limite à une autre longueur — la
@@ -366,10 +405,10 @@ def liaison_garde_corps() -> None:
     from acier.garde_corps import formules as GFO
     vrai = GFO._limites
 
-    def deux_h(v, meth, fy, longueur="portee"):
+    def deux_h(v, meth, fy, longueur="portee", hauteur=None):
         if longueur == "montant":                   # la MUTATION : la limite du montant rapportée à 2 × H
             v = dict(v, L=2 * v["L"], fleche_lim=2 * v["fleche_lim"])
-        return vrai(v, meth, fy, longueur)
+        return vrai(v, meth, fy, longueur, hauteur)
     GFO._limites = deux_h
     try:
         vu = fautes_garde_corps(_req({"module": "garde_corps", "action": "nouveau"}))
@@ -387,6 +426,19 @@ def liaison_garde_corps() -> None:
     chk("K6.2 · mutation « L/100 pour tous » (l'écrivain sans la lettre de la longueur) → « L/100 (montants) » et « L/100 "
         "(consoles) » sont vus", {k.split(" s'écrit")[0] for k, _ in vu} >= {"garde-corps · la limite des montants",
                                                                              "garde-corps · la limite des consoles"}, vu)
+    # (Traitement de l'étape 4, constat « écritures » 1) la console d'un montant en fixation latérale : (H + d_h), chaque
+    # lettre avec SA valeur ; la MUTATION « H pour la console » (l'écriture d'avant : « H/x = 1150/100 ») est vue
+    vu = fautes_laterale()
+    chk("K6.2 · une lettre, une valeur : en fixation latérale, la limite du montant s'écrit « (H + d_h)/x = (1100 + 50)/100 », "
+        "et la lettre H ne porte nulle part une autre valeur que la hauteur H de l'état", not vu, vu[:4])
+    vraie_h = GFO.hauteur_console
+    GFO.hauteur_console = lambda res, v: ("H", {"H": GFO._s("H", v["H"])})       # la MUTATION : H vaut la console
+    try:
+        vu = fautes_laterale()
+    finally:
+        GFO.hauteur_console = vraie_h
+    chk("K6.2 · mutation « H = H + d_h » (la console du montant écrite H, 1 150 à côté de H = 1 100) → vue",
+        any("autre valeur" in k or "pas trouvée" in k for k, _ in vu), vu[:3])
 
 
 # ====================================================================== 3. le code

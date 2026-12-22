@@ -39,6 +39,7 @@ from acier.bibliotheques import DB, PERSO, find
 from acier.js import AttrDict, N
 from acier.formats import F, a_pct, pct
 from acier.resultats import Verification, Alerte, Pince
+from acier import ecriture as EC
 from acier.assemblages import ed_saisi as ES
 from .. import composants as CP
 from .. import equilibre as EQ
@@ -707,7 +708,8 @@ def compute(u0=None, materiau=None):
     if R.eq_ok and R.pmax > R.fjd + 1e-9:
         al("fjd_info", "La pression sous la platine dépasse fjd, hors du verdict de la platine — à vérifier : le "
            "béton d'appui relève de la vérification complète.", False, ["beton", "bc_u", "lc_u"],
-           f"p max = {F(R.pmax, 1)} MPa > fjd = {F(R.fjd, 1)} MPa", elems=["pedestal"])
+           # (Traitement de l'étape 4, constat « écritures » 2 : la relation de ses nombres, jamais « 20,4 > 20,4 »)
+           "p max = {1} MPa {0} fjd = {2} MPa".format(*EC.relation(R.pmax, R.fjd, 1)), elems=["pedestal"])
 
     # ------------------------------------------------------------ synthèse
     R.regulier = disposition_reguliere(u)

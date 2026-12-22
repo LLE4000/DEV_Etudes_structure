@@ -1086,7 +1086,9 @@ def fautes_controle(o_mod=O):
         out.append("contrôle : la mise en page ne dit pas d'où elle vient")
     regard = " | ".join(c["a_regarder"])
     for motif in ("le classeur vérifie 16 brins Ø12", "la règle de passage des brins aux cadres est à confirmer",
-                  "Niveau du dessus des poutres : -0,50 m, la valeur de Greenwood", "Niveau de recépage des pieux : -1,20 m, la valeur de Greenwood"):
+                  # (lot DH, étape 4, Traitement — T2 : le signe « − » de l'écrivain du moteur, jamais « -0,50 » ; la suite suit)
+                  "Niveau du dessus des poutres : \u22120,50 m, la valeur de Greenwood",
+                  "Niveau de recépage des pieux : \u22121,20 m, la valeur de Greenwood"):
         if motif not in regard:
             out.append(f"à regarder : « {motif} » absent")
     manque = " | ".join(c["manques"])

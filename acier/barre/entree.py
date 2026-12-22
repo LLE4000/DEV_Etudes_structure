@@ -60,6 +60,7 @@ import math
 from typing import Dict, List, Optional
 
 from acier import formats as FMT
+from acier import ecriture as EC
 from rdm import poutres as PO
 
 from . import combinaisons as CO
@@ -433,7 +434,7 @@ def normaliser(barre: Dict) -> Dict:
         if genre not in ST.GENRES_MAINTIEN:
             raise Refus(f"maintien : genre parmi {', '.join(ST.GENRES_MAINTIEN)}")
         if not 0.0 <= x <= Lt:
-            raise Refus(f"maintien à {FMT.nb(x)} m : hors de la barre (0 à {FMT.nb(Lt)} m)")
+            raise Refus(f"maintien à {EC.signe(FMT.nb(x))} m : hors de la barre (0 à {FMT.nb(Lt)} m)")   # (« − », T2)
         b["maintiens"].append({"x": x, "genre": genre, "neglige": _oui_non((m or {}).get("neglige", False), "maintien négligé dans M_cr")})
     b["maintiens"].sort(key=lambda m: m["x"])
     return b

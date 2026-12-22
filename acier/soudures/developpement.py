@@ -303,7 +303,15 @@ def ou_transport(R: Resultat) -> str:
         return "torseur saisi en G : aucun transport"
     Rp = t.get("R") or (0.0, 0.0, 0.0)
     return (f"F = ({' ; '.join(_nb(x) for x in F)}) kN appliquée en R = ({' ; '.join(_nb(float(x)) for x in Rp)}) mm, "
-            f"G = ({_nb(float(t['G'][0]))} ; {_nb(float(t['G'][1]))}) mm")
+            + texte_g(t["G"]))
+
+
+def texte_g(G) -> str:
+    """« G = (100 ; 0) mm » : le centre de gravité du joint écrit comme les termes de la page (``_nb``) — la ligne du
+    transport en G ET la légende du croquis quand G n'a pas de place libre sur le dessin (lot DH, étape 4, Traitement —
+    constat de relecture « écritures » 11 : la légende écrivait « G (100,00 ; 0,00) », deux décimales sans unité, sur la
+    page qui écrit « G = (100 ; 0) mm »)."""
+    return f"G = ({_nb(float(G[0]))} ; {_nb(float(G[1]))}) mm"
 
 
 # (NA4 7/7) COPIE NOMMÉE de la correspondance des efforts d'un PROFILÉ (ou d'un tube) saisis dans ses axes avec le repère

@@ -57,9 +57,22 @@ LIBELLES = {"nom": "le nom", "essence": "l'essence", "classe": "la classe de ré
 LIBELLES.update({k: v[3] for k, v in D.BORNES.items()})
 
 
+MOINS = "\u2212"                         # le signe moins (U+2212) : jamais le trait d'union de Python
+
+
+def signe(s: str) -> str:
+    """LE signe des nombres que le moteur écrit (lot DH, étape 4, Traitement — T2, constat de relecture « écritures » 4) :
+    le trait d'union de Python (« -20 ») devient le signe moins « − » ; un zéro n'a pas de signe. COPIE NOMMÉE
+    d'``acier.ecriture.signe`` (les sources du bois n'importent que la bibliothèque standard et le paquet :
+    tests/test_poutre_bois_moteur.py § 13), liée valeur par valeur par tests/test_api_web_ecritures.py § 1 ter."""
+    if not s.startswith("-"):
+        return s
+    return s[1:] if not s.strip("-0,") else MOINS + s[1:]
+
+
 def _txt(x: float) -> str:
-    """Un nombre dans un message : virgule décimale, sans zéros inutiles (0,5 ; 30 ; 1,35)."""
-    return f"{x:.6g}".replace(".", ",")
+    """Un nombre dans un message : virgule décimale, sans zéros inutiles (0,5 ; 30 ; 1,35), le signe « − » (« −20 »)."""
+    return signe(f"{x:.6g}".replace(".", ","))
 
 
 def _dire(x) -> str:
