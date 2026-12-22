@@ -331,16 +331,20 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
 # (réunion B de l'étape 4, 20/12/2026) les assemblages 4 440 → 4 428 : le bloc « À corriger » écrit ses solutions par
 # ``designation.ecrite`` (P8, WIP 16) ; le cliquet n'avait pas suivi dans ce commit — 4 428 mesurés sur P8 seule (45b4450)
 # comme sur la réunion
+# (lot DH, étape 4, P11, 22/12/2026) le catalogue 9 047 → 0, le flambement 2 465 → 0, le choix de profilé 640 → 0, la
+# bibliothèque acier 6 → 0, la bibliothèque autres 2 033 → 0 : chaque désignation affichée par ``designation.ecrite`` (écran,
+# notes, menus — l'option garde la clé —, lignes des sélecteurs par leur « libelle », boutons de taille de l'éditeur de
+# sections, PRS), la clé gardée pour l'état, ``data-choix``, la valeur des menus et le carnet des PRS
 DESIGNATIONS_X = {
     "assemblages": 4428,
-    "bibliothèque acier": 6,
-    "bibliothèque autres": 2033,
-    "catalogue": 9047,
+    "bibliothèque acier": 0,
+    "bibliothèque autres": 0,
+    "catalogue": 0,
     "corniere": 0,
-    "flambement": 2465,
+    "flambement": 0,
     "garde_corps": 125116,
     "plancher": 180,
-    "profil": 640,
+    "profil": 0,
 }
 
 # la règle des désignations sur des textes connus : (texte, « x » comptés)

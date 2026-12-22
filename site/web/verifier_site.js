@@ -4516,6 +4516,9 @@ const principal = async () => {
     ];
     // (lot C, C6) le PRS-B du brief (11.8), saisi dans une note neuve : sept champs, puis les bords, puis la bibliothèque
     const PRS_NOM = 'PRS 600x300x15x30x200x30';
+    // (lot DH, étape 4, P11, K4.7 — le harnais suit) le NOM AFFICHÉ du PRS : sa désignation écrite (« × », la virgule ;
+    // acier.profiles.designation.ecrite) ; la clé (data-choix, le carnet) reste PRS_NOM
+    const PRS_ECRIT = 'PRS 600×300×15×30×200×30';
     const GESTES_PRS = [
       ['la barre devient un PRS (les plats de l\'IPE 300)', 'ba', 'prs', 'prs', 'clic', 'prs'],
       ['semelle haute : b₁ = 300 mm', 'ba', 'prs/b1', '300', 'champ', ''],
@@ -4944,7 +4947,7 @@ const principal = async () => {
               case_: !!document.querySelector('#donnees [data-chemin="prs/soudee"]'), bouton: (document.querySelector('#donnees .pf-prof') || {}).textContent || '' }));
             plus = v.length === 2 && /^Méthode ELS/.test(v[0].methode) && /Bloqué/.test(v[0].texte) && !['p', 'f'].includes(v[0].niveau) && /Bords des semelles à saisir/.test(v[0].texte)
               && /^Eurocode 3/.test(v[1].methode) && v[1].taux > 0 && r.vals.join() === '300,30,540,15,200,30,6' && /h = t₁ \+ h_?w \+ t₂ = 600\s?mm/.test(r.aide) && /EN 10025-2/.test(r.aide)
-              && !r.case_ && r.bouton.includes(PRS_NOM) && /181,3\s?kg\/m/.test(r.bouton);
+              && !r.case_ && r.bouton.includes(PRS_ECRIT) && /181,3\s?kg\/m/.test(r.bouton);
             detail = JSON.stringify({ v: v.map((x) => [x.methode, x.niveau, x.texte.slice(0, 60)]), r });
             // la vue « Section » : le croquis coté du PRS, comme l'œil le voit — sa taille LUE, G et C écrits, rien hors du dessin
             // ni l'un sur l'autre
@@ -4988,7 +4991,7 @@ const principal = async () => {
           return { noms: rows.map((r) => r.dataset.choix), cur: rows.filter((r) => r.classList.contains('cur')).map((r) => r.dataset.choix), opt: rows.filter((r) => r.classList.contains('opt')).length,
             pastilles: rows.filter((r) => r.querySelector('.chip')).length, pied: ((document.querySelector('.flyout.on.picker .fl-foot') || {}).textContent || '').replace(/\s+/g, ' ') }; });
         verif('barres · PRS : la page RECHARGÉE rouvre le PRS ; son sélecteur est la BIBLIOTHÈQUE de ce navigateur — le PRS enregistré y est, retenu (✓), avec sa pastille, sans ★',
-          nomP === PRS_NOM && selP.noms.join() === PRS_NOM && selP.cur.join() === PRS_NOM && selP.opt === 0 && selP.pastilles === 1 && !/plus léger/.test(selP.pied), JSON.stringify({ nomP, selP }));
+          nomP === PRS_ECRIT && selP.noms.join() === PRS_NOM && selP.cur.join() === PRS_NOM && selP.opt === 0 && selP.pastilles === 1 && !/plus léger/.test(selP.pied), JSON.stringify({ nomP, selP }));
         await g.screenshot({ path: path.join(OUT, 'site_barres_prs_bibliotheque_pc.png') });
         await g.keyboard.press('Escape');
         await g.waitForTimeout(150);
@@ -9649,16 +9652,18 @@ const principal = async () => {
           vise && k.actif === vise && k.on === JSON.parse(vise).profil && (await apercu(g)).nom === k.on, JSON.stringify({ vise, k }));
       }
       // ---- un U, une cornière, un tube rectangulaire, un tube rond : leur dessin et leurs cotes
-      const FAMILLES_ESSAI = [['UPN 200', 'UPE,UPN', ['h=200', 'b=75', 'tw=8,5', 'tf=11,5', 'r1=12', 'r2=6', 'G', 'S']],
-        ['L 100x100x10', 'L', ['h=100', 'b=100', 't=10', 'r1=12', 'r2=6', 'u', 'v', 'G']],
-        ['RHS 200x100x8', 'RHS', ['h=200', 'b=100', 't=8', 'rext=12', 'rint=8']], ['CHS 168.3x6.3', 'CHS', ['Ø168,3', 't=6,3']]];
+      // (lot DH, étape 4, P11, K4.7 — le harnais suit) le 4e élément : le nom AFFICHÉ (la désignation écrite : « × », la
+      // virgule) ; le 1er reste la clé de l'adresse
+      const FAMILLES_ESSAI = [['UPN 200', 'UPE,UPN', ['h=200', 'b=75', 'tw=8,5', 'tf=11,5', 'r1=12', 'r2=6', 'G', 'S'], 'UPN 200'],
+        ['L 100x100x10', 'L', ['h=100', 'b=100', 't=10', 'r1=12', 'r2=6', 'u', 'v', 'G'], 'L 100×100×10'],
+        ['RHS 200x100x8', 'RHS', ['h=200', 'b=100', 't=8', 'rext=12', 'rint=8'], 'RHS 200×100×8'], ['CHS 168.3x6.3', 'CHS', ['Ø168,3', 't=6,3'], 'CHS 168,3×6,3']];
       const rates = [];
-      for (const [nom, fams, attendues] of FAMILLES_ESSAI) {
+      for (const [nom, fams, attendues, ecrit] of FAMILLES_ESSAI) {
         await g.goto(`${BASE}/bibliotheque-acier?rubrique=profils&familles=${encodeURIComponent(fams)}&profil=${encodeURIComponent(nom)}`);
         await attendreBib(g);
         let a = await apercu(g);
         if (tel) { await ouvrirFiche(g); a = await apercu(g, 'bib_sec', '#bib-pourquoi'); }
-        if (a.nom !== nom && !tel) rates.push([nom, 'nom', a.nom]);
+        if (a.nom !== ecrit && !tel) rates.push([nom, 'nom', a.nom]);
         const manque = attendues.filter((x) => !a.cotes.includes(x));
         if (manque.length || a.min < 9) rates.push([nom, manque, a.min]);
         await g.screenshot({ path: path.join(OUT, `site_bib_acier_${nom.split(' ')[0].toLowerCase()}_${nomF}.png`) });

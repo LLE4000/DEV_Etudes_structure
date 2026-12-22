@@ -47,6 +47,7 @@ from acier.note_a3.developpement import Texte, fmt
 from acier.note_a3.feuille import M as MARGE
 from acier.note_a3.page import Bloc, Groupe, Ligne, Page, Tableau
 from acier.note_a3.taux import pct_vu
+from acier.profiles.designation import ecrite
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
 
@@ -155,7 +156,7 @@ def _longueurs(r: Dict) -> str:
 def donnees(el: Dict, rv: Dict) -> List[str]:
     """Les lignes de données du bandeau : le profilé, son acier et le modèle ; les appuis, les maintiens et les longueurs
     de flambement (efforts imposés : les longueurs seules)."""
-    l1 = [f"Profilé {rv['profil']} {el['nuance']}, {F(rv['masse'], 1)} kg/m"]
+    l1 = [f"Profilé {ecrite(rv['profil'])} {el['nuance']}, {F(rv['masse'], 1)} kg/m"]
     if el["mode"] == "chargee":
         l1.append(_modele(el))
         ap = el.get("appuis") or {}
@@ -173,7 +174,7 @@ def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
     S = Encre()
     niv = niveau(rv)
     col = {"ok": S.ok, "att": S.att, "ko": S.ko}[COULEURS.get(niv, "att")]
-    titre_note = f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {rv['profil']}"
+    titre_note = f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}"
     methodes = " · ".join(M.METHODES[k] if k == "historique" else f"{M.METHODES[k]} ({rv['methodes'][k]['norme']})"
                           for k in rv["methodes"])
 
@@ -786,7 +787,7 @@ def conclusion(el: Dict, r: Dict, rv: Dict, sans: bool):
     if rv["ame"]["verifications"]:
         normes += ", âme selon NBN EN 1993-1-5"
     phrase = {"r": "BARRE NON CONFORME", "v": "BARRE À VÉRIFIER", "n": "BARRE SANS EFFORT À VÉRIFIER"}.get(niv, "BARRE CONFORME")
-    verdict = f"{phrase} — {rv['profil']} {el['nuance']} : {normes}."
+    verdict = f"{phrase} — {ecrite(rv['profil'])} {el['nuance']} : {normes}."
     res = reserves(el, r, rv, sans)
     etat = {"r": "ko", "v": "att", "n": "att"}.get(niv) or ("att" if res else "ok")
     return dessin_conclusion(Conclusion(verdict, etat, res))
@@ -809,7 +810,7 @@ def page(el: Dict, r: Dict, impression: str, doc_meta: Dict) -> Page:
     n_recap = CO.numeroter(ch, gr)
     CO.renvoyer(ch, gr)
     return Page(
-        titre=f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {rv['profil']}", bandeau=bandeau(el, rv, doc_meta, sans),
+        titre=f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}", bandeau=bandeau(el, rv, doc_meta, sans),
         conclusion=conclusion(el, r, rv, sans), vues=VU.vues(el, rv), dessinateur=VU.dessinateur(),
         hypotheses=[sans_pourcentage(SX.masquer(h, True)) if sans else h for h in hypotheses(el, rv)], chapitres=ch, groupes=gr,
         recap=recap(gr, R_, sans), recap_fin=recap_fin(el, rv, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,

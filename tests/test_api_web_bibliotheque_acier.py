@@ -53,6 +53,7 @@ from acier import resistances as RS  # noqa: E402
 from acier.flambement import normes as NO  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 from acier.profiles import consultation as CO  # noqa: E402
+from acier.profiles import designation as DSG  # noqa: E402
 from api_web import biblio_acier as B  # noqa: E402
 from api_web import biblio_beton as BB  # noqa: E402
 from api_web import catalogue as CW  # noqa: E402
@@ -196,7 +197,9 @@ for p in REGLAGES:
     noms_attendus = [q["nom"] for q in CO.liste(rech["familles"], rech["recherche"], rech["filtres"], rech["courants"], [], rech["tri"], rech["decroissant"])]
     n = min(rech["lignes"] or len(noms_attendus), len(noms_attendus))
     chk(f"profilés {p} : {len(lb)} lignes, les mêmes que le module « Catalogue des profilés » (noms, ordre, CHAQUE cellule)", lb and lb == lc, (lb[:2], lc[:2]))
-    chk(f"profilés {p} : l'ordre et le nombre de lignes sont ceux de la liste du catalogue (acier/profiles/consultation)", [x[0] for x in lb][:n] == noms_attendus[:n])
+    # (lot DH, étape 4, P11, K4.7 — le contrôle suit) la case du nom ÉCRIT la désignation (« CHS 33,7×3 ») ; la clé reste la liste
+    chk(f"profilés {p} : l'ordre et le nombre de lignes sont ceux de la liste du catalogue (acier/profiles/consultation), chaque nom "
+        f"écrit à la française", [x[0] for x in lb][:n] == [DSG.ecrite(x) for x in noms_attendus[:n]])
     # les en-têtes : les colonnes du catalogue (cochées et non vides), la colonne de tri en tête
     th = re.findall(r'data-sel="([^"]*)"', out["tableau"].split("<tbody>")[0])
     chk(f"profilés {p} : les en-têtes sont les colonnes du catalogue (tri en tête) et chacun porte son tri",
@@ -329,7 +332,7 @@ for s in rangs[:: max(1, len(rangs) // 40)]:
     d = sel(s)
     o2 = B.consulter("profils", {**out["params"], **d})
     allumee = re.findall(r'<tr class="on"[^>]*><th class="nm cur">(.*?)</th>', o2["tableau"])
-    if allumee != [html.escape(d["profil"])] or valeur(o2)[0] != d["profil"].replace(" ", ""):
+    if allumee != [html.escape(DSG.ecrite(d["profil"]))] or valeur(o2)[0] != DSG.ecrite(d["profil"]).replace(" ", ""):
         rates.append((d, allumee))
 chk(f"profilés : {len(rangs)} lignes cliquables ; ouvrir le profilé d'une ligne allume CETTE ligne et la bande le nomme (quarante essayées)", rangs and not rates, rates[:3])
 ths = re.findall(r'<th class="n(?: on)?"[^>]*data-sel="([^"]*)"', out["tableau"].split("<tbody>")[0])
@@ -386,7 +389,7 @@ chk("« hea 3 » trouve les HEA 3xx (casse et espaces ignorés, la règle du cat
     {x[0] for x in lignes_tableau(p3["tableau"])} == {n for n in FICHIER if n.startswith("HEA 3")})
 p4 = B.consulter("profils", {"lignes": "100", "profil": "RHS 300x200x10"})
 lb = lignes_tableau(p4["tableau"])
-chk("100 lignes, le profilé ouvert plus loin : « … n lignes … » puis sa ligne, allumée", len(lb) == 101 and lb[-1][0] == "RHS 300x200x10"
+chk("100 lignes, le profilé ouvert plus loin : « … n lignes … » puis sa ligne, allumée", len(lb) == 101 and lb[-1][0] == "RHS 300×200×10"
     and 'class="saut"' in p4["tableau"] and "Lignes · 100 sur" in p4["barre"])
 chk("les paramètres s'écrivent comme l'adresse les donne (chaînes) : même réponse qu'avec des nombres et des listes",
     B.consulter("profils", {"lignes": "500", "courants": "1", "min1": "1500", "f1": "Iy"})["tableau"]

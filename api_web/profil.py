@@ -35,6 +35,7 @@ from acier.barre import section as SE
 from acier.barre import statique as ST
 from acier.profiles import catalogue as CAT
 from acier.profiles import familles as FA
+from acier.profiles.designation import ecrite
 from rdm import poutres as PO
 
 from . import commun as C
@@ -1018,7 +1019,7 @@ def _entete(el: Dict, r: Dict, titre: str, legende: str) -> str:
         l2 = "Efforts imposés"
         Ls = r["longueurs"]
         l3 = f"Flambement : {M.m(Ls['y']['L'] * Ls['y']['u'])} m (axe fort) · {M.m(Ls['z']['L'] * Ls['z']['u'])} m (axe faible)"
-    return E.entete(titre.upper(), f"{C.esc(el['profil'])} · {C.esc(el['nuance'])}", [l2, l3], _bande(r), legende)
+    return E.entete(titre.upper(), f"{C.esc(ecrite(el['profil']))} · {C.esc(el['nuance'])}", [l2, l3], _bande(r), legende)
 
 
 def refus_prs(nom: str) -> str:
@@ -1080,7 +1081,7 @@ def _vues(el: Dict, r: Dict, ident: str) -> List[Dict]:
         vues.append({"cle": "barre", "titre": "Barre et efforts", "court": "Barre", "svg": DB.barre(f"{ident}_barre", el, r), "legende": leg,
                      "entete": _entete(el, r, "Barre et efforts", leg)})
     leg = "le profilé à l'échelle, ses dimensions et ses propriétés"
-    vues.append({"cle": "section", "titre": f"Section {el['profil']}", "court": "Section", "svg": vue_section(el), "legende": leg,
+    vues.append({"cle": "section", "titre": f"Section {ecrite(el['profil'])}", "court": "Section", "svg": vue_section(el), "legende": leg,
                  "entete": _entete(el, r, "Section", leg)})
     # (mise à jour 1, étape 2) les CONTRAINTES dans la section : les volets de la méthode affichée (« Les deux » : une rangée par
     # méthode), lus sur les grandeurs que chaque vérification rend de sa section ; sans volet à dessiner, pas de vue
@@ -1126,7 +1127,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     ou = "âme" if k == M.AME else M.minuscule(M.METHODES_COURT[k])
     quoi = f" · {g['titre'][:1].lower() + g['titre'][1:]} ({ou})" if g else ""
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
-            "gouvernant": f"{etat['elements'][i].get('nom') or 'Barre'} · {x['profil']}{quoi}"}
+            "gouvernant": f"{etat['elements'][i].get('nom') or 'Barre'} · {ecrite(x['profil'])}{quoi}"}
 
 
 def elements(etat: Dict, resultats: List[Dict]) -> str:
@@ -1167,7 +1168,7 @@ def _proprietes(nom: str, taux: Optional[float]) -> str:
     p = CAT.par_nom()[nom]
     dims = f"h × b = {M.n(p['h'])} × {M.n(p['b'])} mm" if p.get("h") and p.get("b") else (f"d = {M.n(p['d'])} mm" if p.get("d") else "")
     eta = f" · η = {C.fr(taux, 3)}" if taux is not None else ""
-    return (f"<b>{C.esc(nom)}</b> · {dims} · A = {M.n(p.get('A'), 2)} cm² · I<sub>y</sub> = {M.n(p.get('Iy'), 1)} cm⁴ · "
+    return (f"<b>{C.esc(ecrite(nom))}</b> · {dims} · A = {M.n(p.get('A'), 2)} cm² · I<sub>y</sub> = {M.n(p.get('Iy'), 1)} cm⁴ · "
             f"W<sub>pl,y</sub> = {M.n(p.get('Wpl_y'), 1)} cm³{eta}")
 
 
@@ -1197,8 +1198,8 @@ def _selecteur_prs(etat: Dict, el: Dict) -> str:
     for e in PP.lire_carnet(etat.get("carnet")):
         s, plats = PP.plats_entree(e, el["nuance"])
         t, statut = _candidat_prs(el, sig, plats, s["nuance"])
-        row = {"nom": s["nom"], "col": C.fr(s["masse"], 1), "taux": None, "niveau": "c", "cur": e == sien, "opt": False,
-               "prop": PP.ligne_selecteur(s, t), "masse": s["masse"]}
+        row = {"nom": s["nom"], "libelle": ecrite(s["nom"]), "col": C.fr(s["masse"], 1), "taux": None, "niveau": "c", "cur": e == sien,
+               "opt": False, "prop": PP.ligne_selecteur(s, t), "masse": s["masse"]}
         if statut in M.STATUTS_A_VERIFIER:
             row["etat"] = M.MOT_STATUT[statut].lower() if t is None else _etat_taux(t)
         elif t is not None:
@@ -1238,7 +1239,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     for nom in _noms(fams):
         t, statut = _candidat(el, sig, nom)
         tient = statut == RE.OK
-        row = {"nom": nom, "col": C.fr(CAT.par_nom()[nom]["masse"], 1), "taux": None, "niveau": "c", "cur": nom == el["profil"],
+        row = {"nom": nom, "libelle": ecrite(nom), "col": C.fr(CAT.par_nom()[nom]["masse"], 1), "taux": None, "niveau": "c", "cur": nom == el["profil"],
                "opt": tient and not vu_leger, "prop": _proprietes(nom, t)}
         vu_leger = vu_leger or tient
         if statut in M.STATUTS_A_VERIFIER:      # (bloqué, non couvert, hors domaine : sans couleur ni ★ ; le taux suivi de « ? »)

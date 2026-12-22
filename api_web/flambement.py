@@ -24,6 +24,7 @@ from acier.flambement import moteur as MO
 from acier.flambement import normes as NO
 from acier.flambement import section as SE
 from acier.profiles import familles as FA
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import dessin_flambement as DF
@@ -245,9 +246,10 @@ def _n3(x: float) -> str:
 
 
 def _nom(nom: str) -> str:
-    """Un nom de profilé À L'ÉCRAN : « L 180x180x13 » → « L 180×180×13 » (les capitales des en-têtes n'en font plus
-    « 180X180 ») ; le nom du catalogue reste la clé des requêtes."""
-    return re.sub(r"(?<=\d)x(?=\d)", "×", str(nom))
+    """Un nom de profilé À L'ÉCRAN, écrit par l'écriture UNIQUE des désignations (``acier.profiles.designation.ecrite`` :
+    « CHS 114.3x6.3 » → « CHS 114,3×6,3 », « L 180x180x13 » → « L 180×180×13 ») — avant, le seul « x » devenait « × » et
+    le point restait (lot DH, étape 4, P11, K4.7) ; le nom du catalogue reste la clé des requêtes."""
+    return ecrite(nom)
 
 
 BARRE = '<i class="fl-barre">λ</i>'
@@ -312,7 +314,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     fab = SE.FABRICATION[p["famille"]]
     L_ = C.ligne
     fams = [(f, _libelle_famille(f)) for f in SE.FAMILLES]
-    profs = [(n, f"{n} · {C.fr(SE.profil(n)['masse'], 1)} kg/m") for n in SE.noms([p["famille"]])]
+    profs = [(n, f"{_nom(n)} · {C.fr(SE.profil(n)['masse'], 1)} kg/m") for n in SE.noms([p["famille"]])]      # (la valeur : la clé)
     sec = (r or {}).get("section")
     if sec:
         t = sec["t"]
@@ -340,7 +342,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
                    + (f" : {C.esc(sec['source_fy'])}" if sec else "")
                    + " · ε de chaque paroi avec la f<sub>y</sub> de son épaisseur · courbes du Tableau 6.2 selon le profilé, l'axe et "
                    "l'épaisseur · classe 4 : aire efficace de l'EN 1993-1-5 §4.4."))
-    return (C.section(1, "Barre", f"{C.esc(b['profil'])} · {b['nuance']}", s1, True, "br")
+    return (C.section(1, "Barre", f"{C.esc(_nom(b['profil']))} · {b['nuance']}", s1, True, "br")
             + C.section(2, "Effort et longueur", f"N<sub>Ed</sub> {_nEd(b['N'])} kN · L {_m(b['L'])} m", s2, False, "ef")
             + secs_axes
             + C.section(5, "Hypothèses", f"γ<sub>M0</sub> {_g(b['gamma_M0'])} · γ<sub>M1</sub> {_g(b['gamma_M1'])} · ANB", s5, False, "me", secondaire=True))
@@ -753,7 +755,7 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
                 f"i<sub>{iz}</sub> = {C.fr(ax['z']['i'], 2)} cm · courbes {c['courbes']['y']} / {c['courbes']['z']}")
     # le taux ENTIER : la pastille commune (C.chip) écrit « > 999 % » au-delà de son plafond, la valeur exacte au survol
     # (audit du 28/11/2026, FC-16 : avant, min(taux, 9,99) faisait lire « 999 % » une barre à 12 594 %)
-    rows = [{"nom": c["nom"], "col": C.fr(c["masse"], 2), "taux": C.pct(c["taux"]), "niveau": C.niveau(c["taux"]),
+    rows = [{"nom": c["nom"], "libelle": _nom(c["nom"]), "col": C.fr(c["masse"], 2), "taux": C.pct(c["taux"]), "niveau": C.niveau(c["taux"]),
              "cur": c["nom"] == cur, "opt": best is not None and c["nom"] == best["nom"], "prop": prop(c)} for c in cands]
     filtres = "".join(f'<button type="button" class="fchip{" on" if k in puces else ""}" data-famille="{k}">{C.esc(t)}</button>' for k, t, _ in PUCES)
     filtres += f'<button type="button" class="fchip{" on" if froid else ""}" data-froid="1">Creux formés à froid</button>'

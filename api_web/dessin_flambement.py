@@ -19,6 +19,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from acier.flambement import entree as EN
 from acier.flambement import normes as NO
 from acier.profiles import familles as FA
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 
@@ -411,7 +412,7 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
     occupe((x0 + x1) / 2, y_eps)
     # le titre, au-dessus de tout
     y_titre = bornes[2] - 4 * u
-    g.append(_txt(0, y_titre, p["nom"].replace("x", "×"), 1.35 * fs, gras=True))
+    g.append(_txt(0, y_titre, ecrite(p["nom"]), 1.35 * fs, gras=True))
     # la fiche, à droite
     xf = bornes[1] + 12 * u
     yf = y_titre - 0.4 * fs
@@ -432,7 +433,7 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
     gy1 = max(y_eps + 6 * u, y + 2 * u, bornes[3] + 4 * u)
     vb = f"{_f(gx0)} {_f(gy0)} {_f(gx1 - gx0)} {_f(gy1 - gy0)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Section {escape(p["nom"])}">{"".join(g)}</svg>')
+            f'aria-label="Section {escape(ecrite(p["nom"]))}">{"".join(g)}</svg>')
 
 
 # ------------------------------------------------------------------ les courbes χ(λ̄)

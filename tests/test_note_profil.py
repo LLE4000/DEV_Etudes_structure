@@ -72,6 +72,7 @@ import note_cas_outils as O  # noqa: E402
 from acier.barre import developpement as DV  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
+from acier.profiles import designation as DSG  # noqa: E402
 from acier.note_a3 import developpement as D  # noqa: E402
 from acier.note_a3 import mise_en_page as MP  # noqa: E402
 from acier.note_a3 import recapitulatif as RC  # noqa: E402
@@ -275,8 +276,9 @@ def ecarts(etat, octets, pages, rendus, infos=INFOS, sans=False):
             out.append(f"barre {i + 1} : la note de « {rd.nom} » à la place de « {nom} »")
             continue
         txt = " ".join(pages[rd.debut - 1:rd.debut - 1 + rd.note.pages])
-        if rv["profil"] not in txt or rv["profil"] not in recap:
-            out.append(f"{nom} : le profilé {rv['profil']} absent")
+        # (lot DH, étape 4, P11, K4.7 — le contrôle suit) la note écrit la désignation (« RHS 300×100×8 », ``designation.ecrite``)
+        if DSG.ecrite(rv["profil"]) not in txt or DSG.ecrite(rv["profil"]) not in recap:
+            out.append(f"{nom} : le profilé {DSG.ecrite(rv['profil'])} absent")
         etat_mot = PG.mot_etat(rv).upper()
         if etat_mot not in txt or etat_mot not in recap:
             out.append(f"{nom} : l'état « {etat_mot} » absent")

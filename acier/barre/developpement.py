@@ -55,6 +55,7 @@ from acier.note_a3 import developpement as D
 from acier.note_a3 import sans_taux as SX
 from acier.note_a3.developpement import (Developpement, Fin, Interaction, Limite, Sub, SubFixe, SubRapport, SubReprise,
                                          SubSomme, Taux, Texte, renvoi)
+from acier.profiles.designation import ecrite
 from . import ecriture as W
 from . import formules as FO
 from . import parametres as PA
@@ -337,7 +338,7 @@ def limites(R: Resultat) -> List[Limite]:
     """Le chapitre 1 : σadm = fy/s de la méthode ELS (fy nominale) quand elle est imprimée ; fy/γM0 et fy/γM1 — fy
     selon l'épaisseur — quand l'Eurocode 3 est imprimé ou que l'âme a des vérifications."""
     r, el = R.r, R.el
-    piece = f"{r['profil']} {el['nuance']}"
+    piece = f"{ecrite(r['profil'])} {el['nuance']}"
     out = []
     h = r["methodes"].get("historique")
     if h and all(k in (h.get("grandeurs") or {}) for k in ("fy", "s", "sigma_adm")):   # (bloquée : aucune limite écrite)

@@ -14,6 +14,7 @@ from html import escape
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from acier.profiles import familles as FA
+from acier.profiles.designation import ecrite
 from rdm import placement as PL
 
 from . import commun as C
@@ -245,7 +246,7 @@ def section(ident: str, nom: str, sous_titre: str, famille: str, dims: Dict[str,
         g.append(_repere(xp, yp, xr, yt, t, u))
     # le nom au-dessus (au-dessus de l'axe z), les efforts dessous
     xc = (x0 + x1) / 2
-    g.append(_txt(xc, y0 - 19 * u, nom, 6.4 * u, gras=True))
+    g.append(_txt(xc, y0 - 19 * u, ecrite(nom), 6.4 * u, gras=True))
     g.append(_txt(xc, y0 - 12.6 * u, sous_titre, 3.9 * u, couleur=MUET))
     if efforts:
         g.append(_txt(xc, yb + 15.5 * u, efforts, 4.4 * u, couleur=EFFORT, gras=True))
@@ -264,7 +265,7 @@ def section(ident: str, nom: str, sous_titre: str, famille: str, dims: Dict[str,
         gauche, droite, bas = xh - 8 * u, xr + 30 * u, yf - 6 * u
     vb = f"{_f(gauche)} {_f(haut)} {_f(droite - gauche)} {_f(bas - haut)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Section {escape(nom)} à l\'échelle">{"".join(g)}</svg>')
+            f'aria-label="Section {escape(ecrite(nom))} à l\'échelle">{"".join(g)}</svg>')
 
 
 # ------------------------------------------------------------------ le croquis coté d'un PRS (brief v12 § 15.5, § 18.7)
@@ -367,7 +368,7 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None) 
                  f'<polyline points="{_f(xp)},{_f(yp)} {_f(xr - 0.8 * u)},{_f(yt)} {_f(xr)},{_f(yt)}" fill="none" stroke="{COTE}" stroke-width="{_f(0.18 * u)}"/>')
         texte(xr + 0.8 * u, yt + 0.36 * fs, t, fs, ancre="start")
     # le nom au-dessus ; sous le croquis, la légende des symboles, puis « mm » et la méthode
-    texte(0.0, yc1 - 14 * u, s["nom"], 6.4 * u, gras=True)
+    texte(0.0, yc1 - 14 * u, ecrite(s["nom"]), 6.4 * u, gras=True)
     texte(0.0, yc1 - 8 * u, "PRS monosymétrique" if s["monosymetrique"] else "PRS bisymétrique", 3.9 * u, couleur=MUET)
     yl = max(yc2 + 12 * u, yt + 6 * u)
     x0 = -bm / 2 - 8 * u
@@ -402,7 +403,7 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None) 
     vb = f"{_f(gauche)} {_f(haut)} {_f(droite - gauche)} {_f(bas - haut)}"
     larg = "100%" if largeur is None else _f(float(largeur))
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="{larg}" role="img" '
-            f'aria-label="Section {escape(s["nom"])} à l\'échelle, G et C repérés">{"".join(g)}</svg>')
+            f'aria-label="Section {escape(ecrite(s["nom"]))} à l\'échelle, G et C repérés">{"".join(g)}</svg>')
 
 
 # ------------------------------------------------------------------ les CONTRAINTES dans la section (mise à jour 1, étape 2)

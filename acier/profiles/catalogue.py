@@ -129,10 +129,12 @@ def filtrer(liste: Sequence[Dict], familles: Optional[Sequence[str]] = None, rec
             bornes: Optional[Dict[str, Tuple[Optional[float], Optional[float]]]] = None,
             courants_seulement: bool = False) -> List[Dict]:
     """Familles retenues (None = toutes), recherche texte insensible à la
-    casse et aux espaces (« ipe200 », « 100x100 »), bornes {clé: (min, max)}
+    casse et aux espaces (« ipe200 », « 100x100 », « 100×100 »), bornes {clé: (min, max)}
     (None = pas de borne ; un profilé sans la valeur est exclu quand une
     borne porte sur elle), séries courantes seulement."""
-    mots = [m for m in recherche.lower().replace(",", ".").split() if m]
+    # (lot DH, étape 4, P11, K4.7) un nom COPIÉ de l'écran, écrit à la française (« CHS 114,3×6,3 » : virgule et « × »,
+    # ``acier.profiles.designation.ecrite``), se cherche comme sa clé (« CHS 114.3x6.3 »)
+    mots = [m for m in recherche.lower().replace(",", ".").replace("×", "x").split() if m]
     out = []
     for p in liste:
         if familles is not None and p["famille"] not in familles:

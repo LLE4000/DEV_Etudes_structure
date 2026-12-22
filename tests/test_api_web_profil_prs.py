@@ -335,7 +335,7 @@ def controles():
     vues = {v_["cle"]: v_ for v_ in b.r["vues"]}
     c("5 · la vue « Section » de l'écran est le croquis du PRS (G, C, son tableau) ; ses textes ne se recouvrent pas",
       "section" in vues and repere(vues["section"]["svg"], "C") and "PROPRIÉTÉS" in vues["section"]["svg"] and not recouvrements(vues["section"]["svg"])
-      and vues["section"]["titre"] == "Section PRS 600x300x15x30x200x30", list(vues))
+      and vues["section"]["titre"] == "Section PRS 600×300×15×30×200×30", list(vues))       # (K4.7 : le nom écrit ; le contrôle suit)
 
     # ---------------------------------------------------------------- 6. le verdict, la masse, deux PRS
     n = ecran_prs()
@@ -419,7 +419,7 @@ MUTATIONS = [
     ("api_web.profil", "un refus écrit « pRS : … » (première lettre forcée en minuscule)", '        return f"Saisie refusée : {M.minuscule(str(e))}"\n    return mot',
      '        return f"Saisie refusée : {str(e)[:1].lower() + str(e)[1:]}"\n    return mot'),
     ("api_web.profil", "un PRS de la bibliothèque choisi sans ses plats", '    if entree is not None:\n        PP.prendre(el, entree)', '    if entree is not None:\n        el["profil"] = nom'),
-    ("api_web.profil", "le sélecteur d'un PRS marque une ★", '"opt": False,\n               "prop": PP.ligne_selecteur', '"opt": True,\n               "prop": PP.ligne_selecteur'),
+    ("api_web.profil", "le sélecteur d'un PRS marque une ★", '"opt": False, "prop": PP.ligne_selecteur', '"opt": True, "prop": PP.ligne_selecteur'),
     ("api_web.profil_saisie", "la rubrique sans le PRS (le seul bouton du catalogue)", "    return s + PP.rubrique(el, r, carnet)", "    return s + PP.bouton(el, r)"),
     # (intégration du lot C) un PRS reconnu par son nom seul dans la bibliothèque
     ("api_web.profil_prs", "la bibliothèque reconnaît un PRS à son nom seul (bouton « Retirer »)",

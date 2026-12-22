@@ -31,6 +31,7 @@ tests/test_api_web_biblio_sections_phrases.py vérifie que chaque caractère com
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from rdm.section_document import SYMETRIQUES
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 
@@ -175,7 +176,7 @@ def _designation(o: Dict, cotes: Dict[str, Dict], unite: str, par_id: Dict[int, 
         return [(("Trou tube" if trou else "Tube") + " ", None), _mot(L(f.get("b")), k("b"), cotes), (" × ", None),
                 _mot(L(f.get("h")), k("h"), cotes), (" × ", None), _mot(L(f.get("t")), k("t"), cotes)]
     if t == "profil":
-        nom = str(f.get("nom") or "Profilé")
+        nom = ecrite(f["nom"]) if f.get("nom") else "Profilé"       # (K4.7) la désignation écrite ; la forme garde la clé
         return ([("Trou ", None)] if trou else []) + [_mot(nom, k("profil"), cotes)]
     if t == "secteur":
         mots = [(("Trou secteur" if trou else "Secteur") + " R ", None), _mot(L(f.get("r_ext")), k("r_ext"), cotes)]
@@ -480,7 +481,7 @@ def nom_objet(o: Dict) -> str:
     """Le nom court d'un objet, avec son numéro : « Tube ① », « Entaille ② », « HEA 200 ① », « Trou ③ » — « Lequel ? »."""
     f, t = o["forme"], o["forme"].get("type")
     if t == "profil":
-        base = str(f.get("nom") or "Profilé")
+        base = ecrite(f["nom"]) if f.get("nom") else "Profilé"
     elif o["role"] == "trou" and t not in ("entaille",):
         base = "Trou"
     else:

@@ -17,6 +17,7 @@ from typing import Dict, List, Sequence, Tuple
 
 from acier.profiles import familles as F
 from acier.profiles import geometrie as G
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 
@@ -301,7 +302,7 @@ def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0) -> str:
     vy0, vy1 = Y(z1) - 62 * u, Y(z0) + 96 * u
     vb = f"{_f(vx0)} {_f(vy0)} {_f(vx1 - vx0)} {_f(vy1 - vy0)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Section {escape(p["nom"])}">{"".join(g)}</svg>')
+            f'aria-label="Section {escape(ecrite(p["nom"]))}">{"".join(g)}</svg>')
 
 
 def vignette(ident: str, p: Dict, taille: int = 58) -> str:
@@ -337,8 +338,8 @@ def comparaison(ident: str, profils: Sequence[Dict]) -> str:
         dx = x + (larg - (y1 - y0)) / 2 - y0
         g.append(_corps(f"{ident}", rings, lambda y, dx=dx: y + dx, lambda z, z0=z0: -(z - z0)))
         xm = x + larg / 2
-        g.append(pl.txt(xm, 30 * u, escape(p["nom"]), 17))
-        g.append(pl.txt(xm, 52 * u, f"{C.fr(p['masse'], 1)} kg/m", 14, couleur=COTE, gras=False))
+        g.append(pl.txt(xm, 30 * u, escape(ecrite(p["nom"])), 17))
+        g.append(pl.txt(xm, 52 * u, f"{p['masse']:.1f} kg/m".replace(".", ","), 14, couleur=COTE, gras=False))
         x += larg + ecart
     larg_tot = x - ecart
     g.append(pl.ligne(-20 * u, 0, larg_tot + 20 * u, 0, COTE, 0.8, "6 3"))

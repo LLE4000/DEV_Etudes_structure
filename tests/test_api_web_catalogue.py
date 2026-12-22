@@ -22,6 +22,7 @@ sys.path.insert(0, RACINE)
 from acier.barre import prs as PR  # noqa: E402
 from acier.profiles import catalogue as CAT  # noqa: E402
 from acier.profiles import consultation as CO  # noqa: E402
+from acier.profiles import designation as DSG  # noqa: E402
 from acier.profiles import familles as F  # noqa: E402
 from api_web import catalogue as M  # noqa: E402
 from api_web import commun as C  # noqa: E402
@@ -84,12 +85,14 @@ lst = CO.liste(r["familles"], "", r["filtres"], r["courants"], [], r["tri"], r["
 cols = CO.colonnes_visibles(lst, r["colonnes"])
 vt = vue(res, "tableau")
 lv = lignes_vues(vt["svg"])
-chk(f"le tableau montre les {M.LIGNES_DEFAUT} premières lignes de la liste de l'écran ({len(lst)})",
-    [x[0] for x in lv] == [p["nom"] for p in lst[:M.LIGNES_DEFAUT]], [x[0] for x in lv][:3])
+# (lot DH, étape 4, P11, K4.7 — le contrôle suit) la case du nom ÉCRIT la désignation (« IPE 750×134 », ``designation.ecrite``) ;
+# la clé du catalogue reste celle de la liste
+chk(f"le tableau montre les {M.LIGNES_DEFAUT} premières lignes de la liste de l'écran ({len(lst)}), chaque nom écrit à la française",
+    [x[0] for x in lv] == [DSG.ecrite(p["nom"]) for p in lst[:M.LIGNES_DEFAUT]], [x[0] for x in lv][:3])
 lt = CO.lignes_tableau(lst[:M.LIGNES_DEFAUT], cols)
 ecarts = []
 for ligne_vue, ligne in zip(lv, lt):
-    attendu = [ligne["Profilé"], ligne["Famille"]] + [M._valeur(ligne[CO.entete(c)], c) for c in cols]
+    attendu = [DSG.ecrite(ligne["Profilé"]), ligne["Famille"]] + [M._valeur(ligne[CO.entete(c)], c) for c in cols]
     if ligne_vue != attendu:
         ecarts.append((ligne_vue[:4], attendu[:4]))
 chk(f"chaque cellule ({len(lt) * (len(cols) + 2)}) = la valeur arrondie de l'écran, écrite à décimales fixes", not ecarts, ecarts[:2])
@@ -121,7 +124,8 @@ res = M.resultat(e)
 noms = [x[0] for x in lignes_vues(vue(res, "tableau")["svg"])]
 r = r0(e)
 chk("tri par masse décroissante : l'ordre de l'écran (CAT.trier) ; le profilé ouvert (le plus léger) ajouté sous les 200 lignes",
-    noms[:200] == [p["nom"] for p in CO.liste(r["familles"], "", r["filtres"], False, [], "masse", True)][:200] and noms[-1] == r["fiche"])
+    noms[:200] == [DSG.ecrite(p["nom"]) for p in CO.liste(r["familles"], "", r["filtres"], False, [], "masse", True)][:200]
+    and noms[-1] == DSG.ecrite(r["fiche"]))
 chk("la colonne triée vient juste après le nom, marquée ↓", re.search(r'<th class="fa">Famille</th><th class="n tri"[^>]*><span class="s">Masse<i>↓</i>', res["vues"][0]["svg"]) is not None)
 e2, msg = saisir(E0, (["tri"], "Wt"))
 res2 = M.resultat(e2)
@@ -161,7 +165,7 @@ chk("un nombre de lignes hors des choix : refusé", msg and e == E0)
 dernier = M._vue(r0(E0))["noms"][-1]
 e, _ = saisir(E0, (["fiche"], dernier))
 lv = lignes_vues(vue(M.resultat(e), "tableau")["svg"])
-chk("le profilé ouvert au-delà des 200 lignes reste visible (ligne « … » puis lui)", lv[-1][0] == dernier and lv[-2][0].startswith("…"), lv[-2:])
+chk("le profilé ouvert au-delà des 200 lignes reste visible (ligne « … » puis lui)", lv[-1][0] == DSG.ecrite(dernier) and lv[-2][0].startswith("…"), lv[-2:])
 e, msg = saisir(E0, (["fiche"], "IPE 9999"))
 chk("ouvrir un profilé hors du tableau : refusé", msg and e == E0)
 
@@ -295,7 +299,7 @@ for fam in CO.toutes_familles():
         tab = re.search(r'<div class="cat-fiche">(.*)</table>', t, re.S).group(1)
         vus = [(texte(a), texte(b), texte(c_)) for a, b, c_ in re.findall(r'<td class="s"[^>]*>(.*?)</td><td class="n">(.*?)</td><td class="u">(.*?)</td>', tab, re.S)]
         att = [(texte(M.symbole(c)), v, u) for _g, props in CO.fiche(q) for c, _l, v, u, _a in props]
-        if vus != att or f"<b>{q['nom']}</b>" not in t or (CO.methode_it(q) and M._methode_txt(CO.methode_it(q)) not in texte(t)):
+        if vus != att or f"<b>{DSG.ecrite(q['nom'])}</b>" not in t or (CO.methode_it(q) and M._methode_txt(CO.methode_it(q)) not in texte(t)):
             mauvaises.append((q["nom"], vus[:2], att[:2]))
         if f"{M._masse(q['masse'])} kg/m · A = {C.fr(q['A'], 2)} cm²" not in t:
             mauvaises.append((q["nom"], "en-tête"))

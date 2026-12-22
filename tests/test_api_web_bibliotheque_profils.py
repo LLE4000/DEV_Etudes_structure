@@ -35,6 +35,7 @@ sys.path.insert(0, RACINE)
 from acier.profiles import catalogue as CAT  # noqa: E402
 from acier.profiles import consultation as CO  # noqa: E402
 from acier.profiles import familles as F  # noqa: E402
+from acier.profiles import designation as DSG  # noqa: E402
 from api_web import biblio_acier as B  # noqa: E402
 from api_web import biblio_profils as BP  # noqa: E402
 from api_web import catalogue as CW  # noqa: E402
@@ -81,6 +82,8 @@ def cote(v: float) -> str:
 
 with open(os.path.join(RACINE, "acier", "donnees", "profiles.json"), encoding="utf-8") as f:
     FICHIER = {p["nom"]: p for p in json.load(f)["profils"]}
+# (lot DH, étape 4, P11, K4.7) le nom ÉCRIT d'une ligne (« IPE 750×134 ») → sa clé du catalogue
+DSG_CLE = {DSG.ecrite(n): n for n in FICHIER}
 
 
 def ouvrir(nom: str, **plus) -> dict:
@@ -163,7 +166,7 @@ chk(f"un résultat cohérent : {len(lst)} profilés, tous dans les bornes et les
     f"léger ({leger}) est pris dans la liste filtrée et porte ★", lst and bon_ordre and bornes and f'{html.escape(leger)}<i class="mk"' in o2["tableau"])
 o5 = B.consulter("profils", {"familles": "IPE,HEA,HEB", "courants": "1", "recherche": "IPE"})
 chk("les séries courantes : la recherche « IPE » n'y trouve ni IPE A, ni IPE O, ni IPE 750 peu courants — que les séries cochées",
-    all(FICHIER[n]["courant"] for n in re.findall(r'<th class="nm[^"]*">([^<]+)', o5["tableau"])))
+    all(FICHIER[DSG_CLE[n]]["courant"] for n in re.findall(r'<th class="nm[^"]*">([^<]+)', o5["tableau"])))
 o6 = B.consulter("profils", {"recherche": "HD 400"})
 chk("« HD 400 » dans les familles par défaut (HD non cochée) : le tableau vide le dit, et offre de chercher dans toutes les familles "
     "(data-sel, le nombre de profilés trouvés)",
@@ -196,7 +199,8 @@ def ecarts_apercu(nom: str) -> list:
     bande = out["bande"]
     ec = []
     m = re.search(r'<b class="bib-val">(.*?)<small>(.*?)</small></b>', bande, re.S)
-    if not m or compact(m.group(1)) != compact(nom) or compact(m.group(2)) != nombre_fr(p["masse"], 1) + "kg/m":
+    # (lot DH, étape 4, P11, K4.7 — le contrôle suit) le nom ÉCRIT (« L 100×100×10 », ``designation.ecrite``)
+    if not m or compact(m.group(1)) != compact(DSG.ecrite(nom)) or compact(m.group(2)) != nombre_fr(p["masse"], 1) + "kg/m":
         ec.append(("nom, masse", m.groups() if m else None))
     # sous le nom : la norme et la série — ni le libellé de la famille (le nom la dit), ni la ligne des dimensions (le dessin
     # coté et la fiche les donnent) : retour du propriétaire, 01/12/2026
@@ -355,21 +359,31 @@ EMPREINTE_ORDINAIRE = "837d463021ea2259b80b93b8949371eeb59fd6523dd2df6b9dc990985
 
 
 def empreinte_ordinaire() -> str:
+    """(lot DH, étape 4, P11, K4.7 — le contrôle suit) l'empreinte des dessins, la DÉSIGNATION écrite mise à part : le dessin
+    écrit désormais le nom par ``designation.ecrite`` (« CHS 114,3×6,3 ») — neutralisée ici, l'empreinte d'avant la
+    refonte se retrouve à l'octet (rien d'autre n'a bougé) ; le contrôle suivant dit que le nom est bien écrit."""
     h = hashlib.sha256()
-    for p in CAT.profils():
-        if p["nom"].startswith("IPE 750"):                  # (leurs données changent dans ce lot : hors empreinte)
-            continue
-        h.update(D.section("cat_section", p).encode())
-        h.update(D.vignette("cat_vig", p).encode())
-    for f in CO.formes_perso():
-        q = CO.calculer_perso(f, CO.dims_defaut(f))
-        h.update(D.section("cat_section", q).encode())
-        h.update(D.vignette("cat_vig", q).encode())
+    vraie, D.ecrite = D.ecrite, (lambda n: n)
+    try:
+        for p in CAT.profils():
+            if p["nom"].startswith("IPE 750"):              # (leurs données changent dans ce lot : hors empreinte)
+                continue
+            h.update(D.section("cat_section", p).encode())
+            h.update(D.vignette("cat_vig", p).encode())
+        for f in CO.formes_perso():
+            q = CO.calculer_perso(f, CO.dims_defaut(f))
+            h.update(D.section("cat_section", q).encode())
+            h.update(D.vignette("cat_vig", q).encode())
+    finally:
+        D.ecrite = vraie
     return h.hexdigest()
 
 
-chk("le dessin ORDINAIRE (module « Catalogue des profilés », masqué) est celui d'avant la refonte, à l'octet : 1 414 profilés du catalogue "
-    "et les cinq formes personnalisées, section et vignette", empreinte_ordinaire() == EMPREINTE_ORDINAIRE)
+chk("le dessin ORDINAIRE (module « Catalogue des profilés », masqué) est celui d'avant la refonte, à l'octet, la désignation écrite "
+    "mise à part : 1 414 profilés du catalogue et les cinq formes personnalisées, section et vignette", empreinte_ordinaire() == EMPREINTE_ORDINAIRE)
+_sec = D.section("cat_section", CAT.par_nom()["CHS 114.3x6.3"])
+chk("… et le dessin ÉCRIT la désignation à la française (« CHS 114,3×6,3 », son infobulle), jamais la clé « CHS 114.3x6.3 »",
+    _sec.count("CHS 114,3×6,3") >= 1 and "114.3x6.3" not in _sec, _sec.count("CHS 114,3×6,3"))
 CONTOUR = re.compile(r'<path d="([^"]+)" fill="#E4E9F0"')
 pc = [n for n in ("HEA 100", "IPN 200", "UPN 200", "UPE 200", "L 100x100x10", "RHS 200x100x8", "CHS 168.3x6.3")
       if CONTOUR.search(D.section("t", CAT.par_nom()[n])).group(1) != CONTOUR.search(D.section("t", CAT.par_nom()[n], complet=True, k=BP.K_APERCU)).group(1)
