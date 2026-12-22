@@ -646,8 +646,9 @@ class Note:
         self.titre(d, fr, "DESSINS — élévation, coupe A-A, plan (détails p. 2)")
         dispo = fr.room() - 6
         if not vues:
-            fr.down(20)
-            d.t(fr.x, fr.y + 6, (C.res.get("messages") or ["Calcul impossible"])[0][:90], S.f_b, self.s_txt, S.ko)
+            # (lot DH, étape 4, P9 — reliquat 42, D14 a) le message entier, replié à la colonne (avant : coupé à 90 caractères)
+            fr.down(4)
+            self.rp(d, fr, (C.res.get("messages") or ["Calcul impossible"])[0], col=S.ko, max_lignes=6)
             return
         # l'élévation et la coupe A-A côte à côte (comme sur une planche), la vue en plan dessous
         d0, dc = vues["elevation"], vues.get("coupe")
@@ -782,7 +783,10 @@ class Note:
             if e["cle"] == "ancrage" and len(lib) > 1:
                 lib[0] = "Ancrages"                                # le détail dit déjà « 2 × 2 chevilles M12 » ou « 2 × 2 boulons M12 8.8 »
             rows.append([("lab", RI.auto(" · ".join(lib[:2])), gouv), ("ref", _cas(cas_c).replace("cas ", "")), ("eta", _pct(e["taux"]), e["taux"] <= 1.0, gouv, e["taux"]),
-                         ("ref", RI.auto(crit[:24]))])
+                         ("ref", RI.auto(crit))])
+            # (reliquat 42, D14) le critère ENTIER, replié dans sa cellule par le tableau du kit — avant, coupé à 24 caractères :
+            # rien sur la grille, mais « pièce : √(σ² + 3τ²) ≤ fy/γM0 » (29 caractères, une soudure à pleine pénétration) se
+            # lisait « pièce : √(σ² + 3τ²) ≤ f » ; une assertion à la place y aurait fait échouer la note
         if not rows:
             return
         w = fr.w
@@ -914,14 +918,17 @@ class Methode:
             return
         gouv = (res.get("montant") or res.get("console") or {}).get("nom")
         rows = []
-        for v in liste[:16]:
+        # (reliquat 42, D14) TOUS les montants : la coupe « [:16] » ne coupait rien sur la grille (12 au plus), mais un garde-corps
+        # de 20 m en a 23 — une assertion à la place y aurait fait échouer la note ; le tableau grandit, la page de suite le
+        # reçoit s'il le faut
+        for v in liste:
             g = v["nom"] == gouv
             # (lot DH, étape 4, P9 — K4.4/K5.3b, reliquats 18 et 30) l'abscisse par la règle des mètres, la longueur tributaire
             # telle qu'elle se déduit des entraxes saisis, les efforts par l'écrivain de la vue des soudures
             rows.append([("lab", v["nom"] + (" · angle" if v["coin"] else ""), g), ("num", metres(v["x"] / 1000)), ("num", EC.saisie(v["trib1"] + v["trib2"])),
                          ("num", AF.effort(v["P1"] / 1e3, 2) + (" + " + AF.effort(v["P2"] / 1e3, 2) if v["P2"] > 0 else "")), ("num", AF.effort(v["N"] / 1e3, 2)),
                          ("ref", _cas(CH.CAS_LIBELLES.get(v.get("cas_charge"), "")).replace("cas ", "")), ("eta", _pct(v["taux_max"]), v["taux_max"] <= 1.0, g)])
-        note = f"+ {len(liste) - 16} non montrés" if len(liste) > 16 else None
+        note = None
         w = fr.w
         nom = "CONSOLE" if C.systeme() == "mur" else "MONTANT"
         cols = [(nom, w - 30 - 34 - 44 - 30 - 46 - 28, "left"), ("$x$ (m)", 30, "right"), ("$s_{trib}$ (mm)", 34, "right"), ("$P$ (kN)", 44, "right"), ("$N$ (kN)", 30, "right"),
