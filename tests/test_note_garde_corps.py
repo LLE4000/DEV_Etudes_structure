@@ -346,7 +346,7 @@ def ctl_h_vide_nulle() -> list:
     if "Hauteur non saisie : H = 1\u202f100 mm par défaut" not in html_:
         ecarts.append("message de l'écran absent")
     t = O.norm(" ".join(O.pages(O.note_et_tailles(G, G.normaliser(ev), INFOS)[1])))
-    if "1100 mm (champ vide : valeur par défaut)" not in t:
+    if "1 100 mm (champ vide : valeur par défaut)" not in t:
         ecarts.append("note : « (champ vide : valeur par défaut) » absent")
     e0 = G.nouvel_etat()
     if G.modifier(e0, ["geometrie", "H"], "0") is not None:

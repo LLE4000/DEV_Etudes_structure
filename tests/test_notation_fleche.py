@@ -65,6 +65,23 @@ JUSTIFIES = {
         "acier/garde_corps/membres.py n'est pas modifié (il compte dans 23 empreintes)",
     ("bois/poutre/moteur.py", "_aides", "« L/{…} »"): _LIMITE_BOIS,
     ("bois/poutre/entree.py", "normaliser", "« L/{…} »"): _LIMITE_BOIS,
+    # (lot DH, étape 4, P9 — K6.2, décision du bureau du 19/12/2026, D8 a) le garde-corps : la limite du montant s'écrit
+    # « H/x », celle d'une console « e/x », celle d'une lisse « L/x » — l'écran et la note par api_web/fleche.limite (la
+    # lettre, x tel que saisi) ; restent, JUSTIFIÉS :
+    ("acier/garde_corps/formules.py", "<module>", "« L/x » symbolique"):
+        "les GABARITS des formules du moteur (« H/x », « L/x », le gabarit d'une formule que le moteur évalue et dont la note "
+        "imprime les valeurs) : le moteur n'importe pas api_web",
+    ("acier/garde_corps/methode.py", "<module>", "« L/{…} »"):
+        "le texte de méthode du DÉFAUT (x = FLECHE_X_DEFAUT), écrit par le moteur ; la note y écrit la limite SAISIE par "
+        "api_web/fleche.limite (methode.sections(…, fleche=…))",
+    ("acier/garde_corps/etat.py", "controle_saisie", "« L/{…} »"):
+        "le REFUS de la saisie x (« x doit dépasser 1 »), écrit par le moteur, qui n'importe pas api_web : il nomme la saisie",
+    ("acier/garde_corps/note.py", "Calcul.fleche_adm", "« L/x » symbolique"):
+        "la CLÉ du mode de flèche (« L/x » ou « mm », membres.methode_defaut) comparée : une valeur de choix, pas un texte",
+    ("api_web/garde_corps.py", "_fleche_txt", "« L/x » symbolique"):
+        "la CLÉ du mode de flèche (« L/x » ou « mm ») comparée : une valeur de choix, pas un texte",
+    ("api_web/garde_corps.py", "formulaire", "« L/x » symbolique"):
+        "la CLÉ du segment du mode de flèche (« L/x », sa valeur dans l'état ; le libellé dit « longueur / x »)",
     ("bois/poutre/moteur.py", "<module>", "« L/x » symbolique"):
         "formule symbolique « w_inst = w_g + w_q ≤ L / n » (l'énoncé d'une vérification du moteur, EN 1995-1-1 § 7.2) : n "
         "n'y est pas un nombre, aucun rapport n'est écrit",
@@ -286,26 +303,90 @@ def fautes_rendues() -> list:
     return out + fautes_garde_corps()
 
 
-def fautes_garde_corps() -> list:
-    """Le montant d'un garde-corps (une console de hauteur H) : sa limite s'écrit « H/x » (« H/100 », décision Q4 a du
-    16/12/2026) et vaut H/100 ; la lisse garde « L/x »."""
+def fautes_garde_corps(rep=None) -> list:
+    """Le montant d'un garde-corps (une console de hauteur H) : sa limite s'écrit avec SA lettre, « H/x » ou « H/100 »
+    (décision Q4 a du 16/12/2026 ; lot DH, étape 4, P9 — K6.2 : la lettre ou le nombre sont lus, ``([LH]) ?/ ?(x|n)``) et
+    VAUT H/x — H et x ceux de l'ÉTAT (avant, H était lu dans un « elements » que l'état n'a pas : la comparaison ne jouait
+    jamais) ; la lisse garde « L/x »."""
     out = []
-    rep = _req({"module": "garde_corps", "action": "nouveau"})
+    rep = rep if rep is not None else _req({"module": "garde_corps", "action": "nouveau"})
     t = fragments({k: rep.get(k) for k in ("resultat", "volets")})
-    H = (rep.get("etat") or {}).get("elements", [{}])[0].get("H") if isinstance(rep.get("etat"), dict) else None
-    for m in re.finditer(r"f adm = ([LH]) ?/ ?x = (\d[\d ]*)/(\d+) = ([\d ,]+) mm", t):
+    etat = rep.get("etat") if isinstance(rep.get("etat"), dict) else {}
+    cas = (etat.get("cas") or [{}])[etat.get("actif", 0) or 0]
+    H_ = (cas.get("geometrie") or {}).get("H")
+    H = float(H_) if H_ not in (None, "") else 1100.0          # (champ vide : la hauteur par défaut du moteur)
+    x = float((cas.get("methode") or {}).get("fleche_val") or 100.0)
+
+    def nombre(s):
+        return float(s.replace(" ", "").replace("\u202f", "").replace(",", "."))
+    vus = 0
+    for m in re.finditer(r"f ?adm = ([LH]) ?/ ?(x|\d[\d ,]*) = (\d[\d \u202f]*)/(\d[\d ,]*) = ([\d \u202f,]+) mm", t):
         avant = t[max(0, m.start() - 160):m.start()]
-        montant = "H³" in avant.split("f adm")[-1] or "H 3" in avant.split("f adm")[-1]
+        montant = "H³" in re.split(r"f ?adm", avant)[-1] or "H 3" in re.split(r"f ?adm", avant)[-1]
         if not montant:
             continue
-        lettre, a, x, val = m.group(1), float(m.group(2).replace(" ", "")), float(m.group(3)), float(m.group(4).replace(" ", "").replace(",", "."))
+        vus += 1
+        lettre, a, xx, val = m.group(1), nombre(m.group(3)), nombre(m.group(4)), nombre(m.group(5))
         if lettre != "H":
             out.append(("garde-corps · montant : la limite s'écrit avec L (« L/x ») — décision Q4 a : « H/100 »", m.group(0)))
-        if abs(val - a / x) > 0.05 or (H and abs(a - float(H)) > 1e-6):
-            out.append(("garde-corps · montant : la limite n'est pas H/100", f"{m.group(0)} ; H = {H}"))
-    if not any("H³" in t[max(0, m.start() - 160):m.start()] for m in re.finditer(r"f adm", t)):
+        if abs(val - a / xx) > 0.05 or abs(a - H) > 1e-6 or abs(xx - x) > 1e-6:
+            out.append(("garde-corps · montant : la limite n'est pas H/x", f"{m.group(0)} ; H = {H:g}, x = {x:g}"))
+    if not vus:
         out.append(("garde-corps · le montant n'est pas trouvé dans les fenêtres de calcul", t[:200]))
+    # (lot DH, étape 4, P9 — K6.2, 22/12/2026) chaque limite NOMMÉE par ses éléments porte LEUR lettre, partout où l'écran
+    # l'écrit (hypothèses, résumé, cartouche) : « H/100 (montants) », « e/100 (consoles) », « L/100 (lisses, barreaux) » —
+    # sur le garde-corps par défaut ET au mur (une console : l'écrivain prend une autre branche)
+    murale = _req({"module": "garde_corps", "action": "modifier", "etat": rep.get("etat"), "chemin": ["type"], "valeur": "murale"})
+    tm = fragments({k: murale.get(k) for k in ("resultat", "volets")})
+    nommees = 0
+    for texte in (t, tm):
+        for m in re.finditer(r"(?<![\w/])(\w{1,2}) ?/ ?[\d \u202f,]+ \((montants|consoles|lisses, barreaux)\)", texte):
+            nommees += 1
+            if m.group(1) != LETTRE_DES[m.group(2)]:
+                out.append((f"garde-corps · la limite des {m.group(2)} s'écrit avec {m.group(1)} — « {LETTRE_DES[m.group(2)]}/x » "
+                            "(K6.2)", m.group(0)))
+    if not re.search(r"\((consoles)\)", tm) or not nommees:
+        out.append(("garde-corps · les limites nommées par leurs éléments ne sont pas trouvées (défaut et au mur)", tm[:200]))
     return out
+
+
+# K6.2 (décision du bureau du 19/12/2026) : la lettre de la longueur de chaque élément
+LETTRE_DES = {"montants": "H", "consoles": "e", "lisses, barreaux": "L"}
+
+
+def liaison_garde_corps() -> None:
+    """K6.2 — LE TEST DE LIAISON : le montant par défaut (H = 1 100 mm, x = 100) écrit sa limite « H/x = 1100/100 = 11 mm »,
+    et le contrôle du montant (``fautes_garde_corps``) rougit si le moteur rapporte la limite à une autre longueur — la
+    MUTATION « L = 2 × H » (la limite d'un montant calculée sur 2 × H : 22 mm) est vue."""
+    rep = _req({"module": "garde_corps", "action": "nouveau"})
+    t = fragments({k: rep.get(k) for k in ("resultat", "volets")})
+    chk("K6.2 · liaison : le montant par défaut écrit « H/x = 1100/100 = 11 mm » (H = 1 100, x = 100), et le contrôle du "
+        "montant n'y voit rien", bool(re.search(r"f ?adm = H ?/ ?x = 1100/100 = 11 mm", t)) and not fautes_garde_corps(rep),
+        re.findall(r"f ?adm = [^⏐]{0,40}", t)[:4])
+    from acier.garde_corps import formules as GFO
+    vrai = GFO._limites
+
+    def deux_h(v, meth, fy, longueur="portee"):
+        if longueur == "montant":                   # la MUTATION : la limite du montant rapportée à 2 × H
+            v = dict(v, L=2 * v["L"], fleche_lim=2 * v["fleche_lim"])
+        return vrai(v, meth, fy, longueur)
+    GFO._limites = deux_h
+    try:
+        vu = fautes_garde_corps(_req({"module": "garde_corps", "action": "nouveau"}))
+    finally:
+        GFO._limites = vrai
+    chk("K6.2 · mutation « L = 2 × H » (la limite du montant sur 2 × H, 22 mm) → le contrôle du montant rougit",
+        any("n'est pas H/x" in k for k, _ in vu), vu)
+    from api_web import fleche as AFL
+    vraie = AFL.limite
+    AFL.limite = lambda n, fl=None, travees=(), lettre="L": vraie(n, fl, travees)     # la MUTATION : « L » pour tous
+    try:
+        vu = fautes_garde_corps(_req({"module": "garde_corps", "action": "nouveau"}))
+    finally:
+        AFL.limite = vraie
+    chk("K6.2 · mutation « L/100 pour tous » (l'écrivain sans la lettre de la longueur) → « L/100 (montants) » et « L/100 "
+        "(consoles) » sont vus", {k.split(" s'écrit")[0] for k, _ in vu} >= {"garde-corps · la limite des montants",
+                                                                             "garde-corps · la limite des consoles"}, vu)
 
 
 # ====================================================================== 3. le code
@@ -458,6 +539,7 @@ def _regle():
 def main(argv) -> int:
     t0 = time.time()
     _regle()
+    liaison_garde_corps()
     trouve, details = collections.Counter(), {}
     for k, d in fautes_rendues() + fautes_convention():
         trouve[k] += 1

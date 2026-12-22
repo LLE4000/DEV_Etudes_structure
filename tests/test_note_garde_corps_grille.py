@@ -220,6 +220,27 @@ def empreinte(octets: bytes) -> dict:
 
 
 # ------------------------------------------------------------------ l'espion du contenu posé
+def dessin(scene) -> tuple:
+    """Ce qu'un dessin MONTRE : sa description et les mots de ses textes (triés, sans les « · »). (lot DH, étape 4, P9,
+    22/12/2026 — le harnais suit) l'espion le reconnaissait à son objet (``id``) : depuis K1.5, la note redessine la vue
+    en plan et la section à la taille IMPRIMÉE de leurs textes, pour la zone où elles se posent — un objet neuf par mise
+    en page, le même dessin ; ses textes peuvent changer de place (une rangée, la légende à gauche), pas de mots."""
+    mots = []
+
+    def visite(p):
+        if isinstance(p, dict):
+            if p.get("t") == "text" and p.get("txt"):
+                mots.extend(w for w in str(p["txt"]).split() if w != "·")
+            for v in p.values():
+                if isinstance(v, (list, dict)):
+                    visite(v)
+        elif isinstance(p, (list, tuple)):
+            for q in p:
+                visite(q)
+    visite([scene.corps, scene.cotes, scene.cartouche])
+    return scene.aria, tuple(sorted(mots))
+
+
 class Espion:
     """Relève le CONTENU que le générateur pose sur les pages d'un document ``cible`` (pas sur un brouillon) : un
     élément par appel des briques de contenu, sans ce qui dépend de la place (largeurs, positions)."""
@@ -251,7 +272,7 @@ class Espion:
         self._sur(RI, "paragraphe", lambda fr, s, *a, **k: (s,))
         self._sur(RI, "formule_calee", lambda fr, parts, res, *a, **k: (tuple(parts), res))
         self._sur(KIT, "table", lambda fr, cols, lignes, *a, **k: (tuple(c[0] for c in cols), repr(lignes), repr(k.get("note"))))
-        self._sur(NT, "peindre_scene", lambda scene, *a, **k: (id(scene),))
+        self._sur(NT, "peindre_scene", lambda scene, *a, **k: dessin(scene))
         return self
 
     def __exit__(self, *exc):
@@ -428,7 +449,10 @@ def main():
         # (lot DH, étape 3, 18/12/2026 — le harnais suit) 147 → 145 : LA règle des coupures replie autrement le texte
         # riche de presque toutes les notes (145 empreintes), et le bandeau « — gouverne » replié pousse le récapitulatif
         # de deux notes « murale · droite · cumul · … · eurocode » en page 3 (clé « regels »)
-        not ecarts_a and len(tenaient) == 145, ecarts_a[:4])
+        # (lot DH, étape 4, P9, 22/12/2026 — le harnais suit) 145 → 147 : le bandeau « — gouverne » COURT (reliquat 23)
+        # ramène ces deux notes dans leurs deux pages ; les désignations écrites « RHS 50×30×3 » (K4.7) changent les 147
+        # empreintes (clé « regels »)
+        not ecarts_a and len(tenaient) == 147, ecarts_a[:4])
     for s, n in sorted(suites.items(), key=lambda x: -x[1]):
         print(f"--   page de suite ({n} états) : {' ; '.join(s)}")
     chk(f"(b) les 240 états ont une note complète, sans refus : aucune colonne ne déborde ; les {n_b} qui débordaient ont une "

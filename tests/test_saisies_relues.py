@@ -282,6 +282,21 @@ DEPARTS_EN_PLUS["assemblages"] = [
     ("joint par éclisses, champs communs", "eclisses : neuf (le joint de la note du bureau, deux combinaisons)",
      _poser(g_M2="1,25")),
 ]
+# (lot DH, étape 4, P9 — K4.4/K5.3b, D4 a ; décision du bureau du 19/12/2026) LE GARDE-CORPS : deux angles morts mesurés par la
+# vérification du plan (constat C4). N_Rd et V_Rd d'une cheville n'étaient sondés que depuis l'ELS (la note neuve), où les
+# lignes de vérification écrivent N_Rd/γ_F (calculée) : leur relecture comme LIMITE d'une ligne en Eurocode (« Traction 4,95 ≤
+# 9,1 kN » pour 9,125 saisi) n'était jamais vue ; la flèche admissible SAISIE en mm (« Flèche 7,01 ≤ 10,3 mm » pour 10,25)
+# non plus — aucun départ n'est en mm. Deux départs EN PLUS, chacun avec des valeurs RONDES (un départ non rond ne voit pas une
+# écriture arrondie) : ils sondent les champs qu'ils posent
+DEPARTS_EN_PLUS["garde_corps"] = [
+    ("Eurocode, chevilles : N_Rd et V_Rd, limites des lignes de vérification", "note neuve",
+     [{"action": "modifier", "chemin": ["methode", "mode"], "valeur": "eurocode"},
+      {"action": "modifier", "chemin": ["fixation", "ancrage", "NRd"], "valeur": "9"},
+      {"action": "modifier", "chemin": ["fixation", "ancrage", "VRd"], "valeur": "12"}]),
+    ("flèche admissible saisie en mm (10 mm), limite des lignes « Flèche »", "note neuve",
+     [{"action": "modifier", "chemin": ["methode", "fleche_mode"], "valeur": "mm"},
+      {"action": "modifier", "chemin": ["methode", "fleche_val"], "valeur": "10"}]),
+]
 # (même constat, la cornière) l'entraxe des ancrages, « vide = automatique » : vide dans chaque départ, il n'était jamais
 # sondé — sa relecture (« s = … (saisi) », l'entraxe du dessin et de la note) jamais vue
 DEPARTS_EN_PLUS["corniere"] = [

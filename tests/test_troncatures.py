@@ -91,7 +91,8 @@ APPELS = {
 DECOUPES = {
     "acier/assemblages/poutre_poutre/doubles_cornieres/rapport.py": 1,
     "acier/corniere/note.py": 2,
-    "acier/garde_corps/note.py": 3,
+    "acier/garde_corps/note.py": 0,         # (P9, étape 4, reliquat 42 : 3 → 0 — le message replié, le critère et les montants
+                                            #  entiers ; D14)
     "acier/note_a3/mise_en_page.py": 1,
     "plancher/charges/note.py": 1,          # (P10, étape 4 : la grue et le SAF replient ou disent ce qu'ils retirent ;
 }                                           #  le plancher, sélection DITE — « + N élément(s) non montrés » —, justifié tel quel)

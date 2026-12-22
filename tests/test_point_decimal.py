@@ -331,6 +331,9 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
 # (réunion B de l'étape 4, 20/12/2026) les assemblages 4 440 → 4 428 : le bloc « À corriger » écrit ses solutions par
 # ``designation.ecrite`` (P8, WIP 16) ; le cliquet n'avait pas suivi dans ce commit — 4 428 mesurés sur P8 seule (45b4450)
 # comme sur la réunion
+# (P9, 22/12/2026) le garde-corps 125 116 → 0 (−125 116) : la désignation écrite au point d'écriture (etat.py, schemas.py, la
+# note, l'écran — menus, « plus léger qui tient », lignes du sélecteur par « libelle ») ; les clés restent brutes (passe restreinte
+# « garde_corps » : 101 987 textes lus, 0 « x » entre deux chiffres)
 DESIGNATIONS_X = {
     "assemblages": 4428,
     "bibliothèque acier": 6,
@@ -338,7 +341,7 @@ DESIGNATIONS_X = {
     "catalogue": 9047,
     "corniere": 0,
     "flambement": 2465,
-    "garde_corps": 125116,
+    "garde_corps": 0,
     "plancher": 180,
     "profil": 640,
 }

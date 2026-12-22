@@ -56,8 +56,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "02a94912f36d76d7c0d56daefe7330363929e4d7aac20471efa8a202468e047c",
-    "a13254ab9938d3f39edc9aea0132abd04b77ed44b3045041cb6abcc79dc301f3"
+    "2781a560fcdae395e2d5657dcb517c8c236d4821e757dc20d08923bbfe0588f3",
+    "d2194ecf23fbb5b66f898f932ed5bc3827433452f3d921a030b90e6b9f7b651f"
    ],
    "variante": null
   },
@@ -86,7 +86,7 @@
   "barreaudage · L · cumul · soudee · eurocode": {
    "debordements": [
     "page 1, colonne 320 : 24 pt",
-    "page 2, colonne 22 : 27 pt"
+    "page 2, colonne 22 : 26 pt"
    ],
    "pages": 2,
    "sha": [
@@ -99,8 +99,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "44c94680eb235209fa53dc8556cb5a7430e1d51ea3dc3dc163e7ee237dc6f17d",
-    "7af6a0935071cfdc08a85902308cab810ecc12a6f665f623e4d25953d35e65ed"
+    "5b1fb558f846e2e03cd279f4d41d4f24853dd4919f184cf4349c0379cf5f101f",
+    "4a663eaa33482e53544ef9f5cf4dcd2ad6b522c8d90efcc1af73b7c0d1b3da7f"
    ],
    "variante": null
   },
@@ -119,8 +119,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "23f139b0e1f7a3c8adec4ff28a79d0a53ee2cf4fe5a1b40cbbd5d0a3b7eab470",
-    "e867cd944907ee6c837ef77d4e4ec0369692e808300af2576b7f142f12641cf7"
+    "e9bc60dff16000676d9ea0194ba9c30f8d9a333574a99486cb8e76d2e3871ba3",
+    "d2cb526777223ce698f069e6f91e0a3db810242d0438be5d925d13a63ef81cd0"
    ],
    "variante": null
   },
@@ -139,8 +139,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "64c75054e5f52dde0b6f0327404d5b6570be39db8de86c46e12f7b2c7f155484",
-    "94ce062f9dcbd327bb5c76ef58a79325fe37a9279c8811a693aa128160df20e0"
+    "06b0019cbde4d6f443f459bf7a3df710db8eb31da512e3af29dd1bbc0fcce861",
+    "534aa90fa1157a66270481327c69bdfa8279e77fda87c561715b6c311fdda736"
    ],
    "variante": null
   },
@@ -148,8 +148,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "15e509b392d75a2a98695b41c2f5192953fc16e126e6157e62433d454871f8f1",
-    "713aa1750ad4e185147e7b77e9d2484136b1bc0384b7ad23aa081218a7d02d79"
+    "42765804ee76de1b9282bd1c42133e0801a8246b2747f1ead83f38a6ef2b2cff",
+    "52c63ee40ad14af70e020b09a5535fb7a0c70ad8d289a1712ec3db05d82018f8"
    ],
    "variante": null
   },
@@ -166,7 +166,7 @@
   },
   "barreaudage · L · séparées · soudee · eurocode": {
    "debordements": [
-    "page 2, colonne 22 : 9 pt"
+    "page 2, colonne 22 : 11 pt"
    ],
    "pages": 2,
    "sha": [
@@ -230,8 +230,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "b893eeddbf1268f521338c951d361010b804d756cb88e0ebe9e7b7f3d03674a0",
-    "ab95537089830da7d8a4f9165e0abd90ebe258c267c0c251477c7118af3df765"
+    "9f5180dc58b7c8874d2c7b63382b716dc8c38d6832c959066b13c27fdba2bed3",
+    "539d0e1c033334a82e1ac8edc1b522265b18dcb89acc5bb6628f6195477636dc"
    ],
    "variante": null
   },
@@ -260,7 +260,7 @@
   "barreaudage · U · cumul · soudee · eurocode": {
    "debordements": [
     "page 1, colonne 320 : 24 pt",
-    "page 2, colonne 22 : 89 pt"
+    "page 2, colonne 22 : 91 pt"
    ],
    "pages": 2,
    "sha": [
@@ -273,8 +273,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "b29a450e09aecbdf5d1bfe2fa65ea50bdd95519b20ffff1621820f52c37b960d",
-    "fc2f41f05f9fef4c4176d6abd2a7167b626c61bd2088c45fe3b8487bbdfd031b"
+    "2076741dd3b3a248553c282e22c5459a5230792131e3cd7ebf1d7747f4f8d539",
+    "2806801e76ea95ebf470194c6db5c96e373e300db19acd1efaacf6a30c4f24ba"
    ],
    "variante": null
   },
@@ -315,8 +315,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "edbf042165379d3d29a9ed9bfb63acd11212591c8f04a24b1cf5e37fe1c5b5b6",
-    "d5ec888114f4e584b8763a918e9a081d3b3c9b7892c614d5c11b452ae0c52e8d"
+    "040c594fd712f1233a02fd8e0e14c5b3c4c659ed197782873ab19a033f8db253",
+    "ad7089ce179b1cc8614a05d88d08b03626f2d0468068a5f67b9dfd0b8b889913"
    ],
    "variante": null
   },
@@ -324,14 +324,14 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "bdfad932c434ca8ce0b1e50023a4a6fa8b365a84f510e4a3432a2981ba17c84d",
-    "92236291b7b61201fbb48d912bec950a8c1f8e83104376bfa8b9c0cf33c49b51"
+    "c2935b11673e9bc4b68de204a675f9d3ff0ac2bfc8c313f483eee5f8b69999b4",
+    "bed3f996200c5fdc80a22aa11e695f7da486d90f68427ea09657207fb5cb4c99"
    ],
    "variante": null
   },
   "barreaudage · U · séparées · soudee · els": {
    "debordements": [
-    "page 2, colonne 22 : 42 pt"
+    "page 2, colonne 22 : 45 pt"
    ],
    "pages": 2,
    "sha": [
@@ -342,7 +342,7 @@
   },
   "barreaudage · U · séparées · soudee · eurocode": {
    "debordements": [
-    "page 2, colonne 22 : 42 pt"
+    "page 2, colonne 22 : 45 pt"
    ],
    "pages": 2,
    "sha": [
@@ -355,8 +355,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "61430812626528068351d56ea3ccae2d7d06556b42cf241faa2ead12fef6517c",
-    "57499d09c6e8614ef775e62ee510b27e2a30980ced181f6d8ccaf62ef907863c"
+    "c996b222fb72f8d6225446c5eeee561c8d99cfeb8e74412c29e5815ee2fd75b5",
+    "aa8f9d7e539bf9e600966ea303ec1179de0707121fda0f424c5ea6b0b87f3f3b"
    ],
    "variante": null
   },
@@ -398,8 +398,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "aeb9c2c31e45780c4da0e4ca1dbc49c44d08cd0e9907b12bc294364c2101e182",
-    "339860b40d35d7e069068a5a4a259b9fc344bbdcf72222bc057d11cc64b0a0bc"
+    "93e7596d583120c338b1d982cbd51f635bcb88d94fd81d4ef9671462f8c2c5f4",
+    "3cd283f8f27617bd76ed087be7b0ab5228b4b167c404d9ebc254680ca983721e"
    ],
    "variante": null
   },
@@ -407,8 +407,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "8c692f51b623f698f228ce6e6ced494563d156eb4b5770a23691a51a1cf1b2e2",
-    "538c338a6736c7467deaa4ff30f41fbc160dff0f5989421f8bb11906a3e099d7"
+    "420e41a9886d5a38108b99b71003f3103cae93cefda0ffd6b68283a71340ceac",
+    "0b27f49cb6b586acf55f3e87990e77ccdf20eb509ec5640e0ba7151caf6c438c"
    ],
    "variante": null
   },
@@ -416,8 +416,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "a5eef33ab6e9ad48035c9e578f10c0809b5338a123aae72f7921bcfde70a4d0a",
-    "6b85ea246046e23e2daa53a7b8c96f8fb30b9d2c19dcc318371f74ad17666af9"
+    "870af63b8b1a6cac755d1eb19995f4d4d2af72c04ffe09b75ce3c45fbdcaf436",
+    "99313476ad8a0c1e4ef6f16e1e733bbbcbf1fb3944a3929337d29f4686bc40c9"
    ],
    "variante": null
   },
@@ -425,8 +425,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "4b8c62020e6425f460f8ce6e265d7a5490415544acd23c7889c9f7ed0fbd50e7",
-    "fcc26d59b56779dcfafa9abbdac151e2a6cef2512ab2ab7065b2530ae3fca166"
+    "a87d99220e26893e680ca7e752ad789e9fc699c1de64fae8e21de416ba0cef00",
+    "709e4cbdab3d7a88e01a938c357b1d6f637848e67629fec5391029c59e1e270c"
    ],
    "variante": null
   },
@@ -434,8 +434,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "524760355e2b9243f2d364320d41cbb8c31889883ab585a7b059071097b36fbb",
-    "5243479876390e5fd7241625f36644199f1f2b415784f0f452e5ac11c78669f5"
+    "896542171659c0c392de60798afd57fb547c949d89531dc9f7a2950e41ee1f0e",
+    "da1e6034e9249ea3b0d9253bcfe371695af7b09bf3c393e993f66519130f35bb"
    ],
    "variante": null
   },
@@ -454,8 +454,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "d1a3a2020029ccb603818bb1fad44c24b373a6d46b5bf949a734bda1751398b2",
-    "8746432536f542984bc870fab2905050dc08e604e813f9921038f9add82c8a03"
+    "917aed88b7322e7b2a261974038e293d21a129ca0742c4ae7823a3088a03fec6",
+    "5874609c3514c822d270df168c8cd533dfb657a29a101ca6c0ae5f57c09d2368"
    ],
    "variante": null
   },
@@ -474,8 +474,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "f63f624b5849503b4d836184b336835344cc3ca8f5c08f09d47ce1f88a262deb",
-    "d80a565280d779ec3f3a98b06c4145eb3bc34f518f99cac809a9d1b55f84bb86"
+    "eda1bb68983b14836d29792df728f35ed57feb7989bb586f1846dfa6dc69aa8d",
+    "d04079854f804da459ef2cbc0ff1ace6bbca953a30a7204e4cab7729ed96c2e1"
    ],
    "variante": null
   },
@@ -483,8 +483,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "28c791cf280ae55a4cb2abbe8e0cf483a07af61e44ca9398c1e07ac063f14e8a",
-    "1fa5dafb0b70ee113daa9c66b37755500e6021d136d46cf14cfb3c448dbf93ce"
+    "78ace4ce83742087518617e3fa7844851ec9d0289eaa0fadfaade5257d7c66dc",
+    "949b0d11fe7e1d028160dd507b11f7f86175b6693332e200b57df060e329ae19"
    ],
    "variante": null
   },
@@ -492,8 +492,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "35f146d59f2331bb22cdd9faa6060b431a636af33ebc0de80d3356caeb762cb7",
-    "f7566c0e05fa0bb12dcd68b9c1428f0558779a1214eaa5ed558132b3bd23312a"
+    "55379c46fb4de09a5a1162ffd88cf01c8e70fcf24ae8d6b58da7555907229c08",
+    "16384d56d8b4339983657e837a833df6a66b8c3124dffe1eb51180b0ac62d1ed"
    ],
    "variante": null
   },
@@ -501,8 +501,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "17f156375f1bef170a0958061f0e36e211c3dc47d63faeada93138a8b66ba06a",
-    "4ec53cb77fb07edd519248bac26b87190e426a0487e95a31e609891ab3a2ef1c"
+    "c915a38b716ce2ce3bf72261d5e5fdfdc6956e6049268e06969bd7677d649460",
+    "c7eb96118f6425cd67c7d5799c76f168f32d83f1ae5827455d37d5dce0375c9a"
    ],
    "variante": null
   },
@@ -558,8 +558,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "d1a6952b8891e553909703e648c177a1f6706a1ffaa5ed57ccd4fbf5f61e3158",
-    "19254d75ce7299fb8f410bd950a67ba73819eed9af147a31765c46d6e3dc703d"
+    "2c8c7e01e790b992c76d815ab441db43ec73c7ba99954f4f1fba6c052aa12efa",
+    "f6c06d774cfb8406f0beb91c0d2775691f12fa53a1d9f2f0cc6b4e30f201c746"
    ],
    "variante": null
   },
@@ -588,7 +588,7 @@
   "lisses · L · cumul · soudee · eurocode": {
    "debordements": [
     "page 1, colonne 320 : 24 pt",
-    "page 2, colonne 22 : 27 pt"
+    "page 2, colonne 22 : 26 pt"
    ],
    "pages": 2,
    "sha": [
@@ -601,8 +601,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "a84cd0219c20da16dbef45f5338b41d34ee6c5a4d06b9ebb594b20b2d6fd102e",
-    "8584361321a7ceaae87676b63281f42bbd412af3c1486b91c85178b94bb3f689"
+    "76e15325279791210744f12b2784e71d718bbf23451aff88e5be7753e03d196d",
+    "893d982f59d6530a5d0e09d538b7e29ccd6399830c4e6f89def94ff47794273e"
    ],
    "variante": null
   },
@@ -610,8 +610,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "47ff1e99b4fb6e323fc1fee023a297f4d398a0e3000bf162a47360f39d03b0c2",
-    "8a55f37bed02ef0a40f17aae158aa4f9efdb58a78af5cbd623c1bc8ed22b7972"
+    "23bdf44ccc19cee155030dafad0641e89b1fc110b6e31dcf264d365332f5ca95",
+    "d2bc43e087d779be28710e0ed74b58ec04a6185b46f79154e2497ddccb4f3d61"
    ],
    "variante": null
   },
@@ -619,8 +619,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "2cfc24093cd3286ec593c0a49a8c834a2a7a7bbdaa2afb51520bef3fff7f4bc1",
-    "1c7fa4bdb4f26ad0034bda4377da5c4c9859143b5a0476e8edd47ec3fbb4de63"
+    "b82cbf6010dfea936b89e565f436f93d6e239cca02a79e82cbff3acb3c1fda7f",
+    "78a9b1daa96aef535fea1a5a669c4a4f247aa488dd0dc9f29e960427e137c674"
    ],
    "variante": null
   },
@@ -628,8 +628,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "51602ac2bdf72b887966a75d48392615bd5c08fe7dfca8ba70c44c846b084442",
-    "5533e735b1df6fccfcf4fd20687d9bcfd5e311ccdc59c1eba9910413c05f357c"
+    "50a307c17d504305c7e4cb6977ce84e00f9b37881c37cabc704325b497e01c20",
+    "7b40b0d600fa9b1a843b906a2993b194ee9ebf0741c9701e4953ffc347152b12"
    ],
    "variante": null
   },
@@ -637,8 +637,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "406580bfe5f75effa571db3d15d2522ad3e52ceac5ae3a12ed58ab870bc46235",
-    "57a0f132734152f457fc1438485fba17ba1e900c22486a499fe70eeab708f4e8"
+    "0c0320911a454d2f7e3d58d94f4b48ddaa0933e1f9b0c1d1dab14f9d84078a43",
+    "e48c49f5dd4159acf0b26dc87d78b3f047d07465a57d4a4110876cbe6dfb030c"
    ],
    "variante": null
   },
@@ -646,8 +646,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "81055bf927e15d85bd694b8e7702c4b3df294674bcf1da39052205dff1cfd7d5",
-    "e2ce565858c1657080d5acd8468b8c16dcb93e5e3662b74a1bd59bd2d6d24059"
+    "26933ed985bec4d7b9ad35ae8744942758078319d3fe171ffba8d6d12e694f92",
+    "c92f9eeeb18b16efeb74de703989d72df3eed5328b7f8485dd898223ffcc189e"
    ],
    "variante": null
   },
@@ -664,7 +664,7 @@
   },
   "lisses · L · séparées · soudee · eurocode": {
    "debordements": [
-    "page 2, colonne 22 : 9 pt"
+    "page 2, colonne 22 : 11 pt"
    ],
    "pages": 2,
    "sha": [
@@ -725,8 +725,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "d71f3f6a91dd6a00f59d2c506dfb4d905add444d8599d3af949fc23c1de7cb1f",
-    "3b82e1dbd85c0771d677055df3245b2b23fe228fdca7219d0445941c12b9f7dc"
+    "e114dccd426a59516c9c4d691ab43a238960525fc226ead41de69ca84ccf79cd",
+    "e4a068e21d0532ca1c58436f7a71e65de7543bf7a2a59ad4033d94f40ede0b3b"
    ],
    "variante": null
   },
@@ -755,7 +755,7 @@
   "lisses · U · cumul · soudee · eurocode": {
    "debordements": [
     "page 1, colonne 320 : 24 pt",
-    "page 2, colonne 22 : 89 pt"
+    "page 2, colonne 22 : 91 pt"
    ],
    "pages": 2,
    "sha": [
@@ -768,8 +768,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "40981b010c763aa0a0408955b8083d819a12835a6dec2d0b764c31e56d38bbda",
-    "6261ef4a58a141660eb08c1f85830bff946027e33600bd44edec2011420f1905"
+    "fb2fa87fad581f7184bcc492aae31a69ac9373456a00f0502f5786e0c8dd2585",
+    "e3ac46aa38376c09d1526df08522fc8a449a130b56a151abcdcb032020bdb273"
    ],
    "variante": null
   },
@@ -777,8 +777,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "25b05c5101bfbed2d761165bde2ba3c055143031d83c585246b54470f5c97412",
-    "b38dd03472bca189a7be9eefd1bddc855055dcb4339c33b1c1f2cd3fb3c20006"
+    "476cfb125389036096259cfa02ba051ff798a9c506aa6b570ac1bec4b78dd3e1",
+    "236c3c7e862485a90d7e3beacd301c6e21b046a274d9cb6bf7701854ae08675e"
    ],
    "variante": null
   },
@@ -786,8 +786,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "cd87b562fa2eb1839b35dc4250e063da568f79cde3b95d9b27a3d8b5b9ffe9b2",
-    "f703f25a8b35889775ca5e5cb8352ceddbec8a73987f41b7ef1f78ccfc64441c"
+    "5dca85b2605c1f34e435154ba5dd442db9f25743e361b13f265f9bfec756ad37",
+    "b66c8bbdab5fc535b0829d1f023038d2826ace4cbeb34f1583a773f99ccf08a0"
    ],
    "variante": null
   },
@@ -795,8 +795,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "eb47cd600606b02037f7ee404fa250dcf31172772f0f8acce543ccd94f036c98",
-    "ccfd6a110aae16f142b9bcfd82157eb2ea47355f1d6f7b5137e22b1ad979bd24"
+    "02c326e7e45c08531ea60a714f94088d6b76c152783594b89323965d443840ee",
+    "1f2e11830aee4499b1c95b801695cde52046682c1d083fcd7902618da2754d41"
    ],
    "variante": null
   },
@@ -804,8 +804,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "36eca18317fc015752f72310389e3f20e2a3d9bb5b74b2eba438b7f0e1bfe6e5",
-    "298e6734ce57e04e7dcaf5295bce7cbfe3df3b287a86b7bf11437de8fa360946"
+    "d85c8d3a26a87771f93f3808ff769636e981e6a12daf4b3a240e740979cb1bd8",
+    "7c4aceefe5d21b4ed55fb629aae4b9004c88db23804d30aa15d10623825d47c9"
    ],
    "variante": null
   },
@@ -813,14 +813,14 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "3d6b4a48ae7a00c205b68e7bba1389914570cc9c071f1e4d568a90bc70141049",
-    "036de82baaff261aae0467017d068ff4932d555e29592a42f026b67b66e250e0"
+    "7b86b8027f49d6ce4169ab3a8d48fd2d6487f023aa818876acf9f8ffc5650a90",
+    "2a7dd137880ff01c2d3418fab23cd8de680f755cef0a17e01d682e3ec967798a"
    ],
    "variante": null
   },
   "lisses · U · séparées · soudee · els": {
    "debordements": [
-    "page 2, colonne 22 : 42 pt"
+    "page 2, colonne 22 : 45 pt"
    ],
    "pages": 2,
    "sha": [
@@ -831,7 +831,7 @@
   },
   "lisses · U · séparées · soudee · eurocode": {
    "debordements": [
-    "page 2, colonne 22 : 42 pt"
+    "page 2, colonne 22 : 45 pt"
    ],
    "pages": 2,
    "sha": [
@@ -844,8 +844,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "3b13df554547bf1dd9dbff528a8dcdf6d5a8c200ef88d415c00ecdd79ba7b206",
-    "783f03302b978d7860c5936eaaf8d9d02c50986785833c90a439575bbb784b00"
+    "209939345db5f81590c1673fe2ef07fa762cf334778f67cec25ba12ae26edf8c",
+    "c27ca84acd7756dafca53d83550bb92f4bc98283f4d1fff3c1e1bfc2e4d03453"
    ],
    "variante": null
   },
@@ -864,8 +864,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "096e096f96d34f60bf746065e8b781242033d2ea740ad4fb89e14d3ad27924f2",
-    "f735681f6b5800be4d64620243981ed5512dfbcc9b3ad55bcecb9c5f04baefb7"
+    "3b39776a82f19c17a7dbc9f5f11e98fb502302c4d98e0e0f86d86f60c5221cc0",
+    "883ca7971675536fb7f635df3adacb06094a5ad39f1cac7cee12b3787b32c204"
    ],
    "variante": null
   },
@@ -873,8 +873,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "659e2f6c9b203853841419257698a354f3aecc3e9689640def096b59096a14e4",
-    "602e3aed977df70e1a05b9e50e304c3f285733f9f379eddd6ee5377e4f86be56"
+    "7bf790b168a238cdc4bd36ffbc146851134ea0b9e7e5dc7b169fa5fa28e4c94b",
+    "755dac1a0f5639cbf6302943d630fad85d60f074b1577a22f47a0606cf12af17"
    ],
    "variante": null
   },
@@ -882,8 +882,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "9347fe6ee700f0496132ee232feff356e280f255252d6f98ae77997e669b9ef0",
-    "755f0d280b7975cc411943e6add9485fa55f75ddeb5b87e2e4e1e7bad388df85"
+    "0ee0b625f19c8c2946c236cdf9a1fd0c9da8e870fdab1f7d7bf5e6a486a7a093",
+    "25e70fd2d81d9d39dfd6d388212db37d8d1ad259fba852a3a360409267b5ad2c"
    ],
    "variante": null
   },
@@ -891,8 +891,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "3369b833a78c19230f9015202d2432a9a7038160da43c57f5c94acf453a0f825",
-    "f630e95309e5bc1157dc9a3935646e7cc1078f54f421b1b5af9f354c3f20f267"
+    "c587067f3c17a93965014608a128f6517c11723280a6a4f2b3887034a1b15f5f",
+    "a48cf094abf614bdccbb7a61bb8edf7a1fd526c2b02fdcad52b955841b46b1ec"
    ],
    "variante": null
   },
@@ -900,8 +900,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "06c7f2d8d3e594b602dbbc4f3dbb39b7b7416f655c61c787f76c2fc0adcdb890",
-    "6f5b0c9b17f421432969dbcf5eb0c270b9e698b8b8c7b9151f066a1113e385e4"
+    "9e774e5198c919a6bc67aab9b498299000a3369919f3fa25acb3f0331cee2ef7",
+    "89caf13bd74cdf71af28526ff7ad5decca35afd46f73190326486f4af6412e7e"
    ],
    "variante": null
   },
@@ -909,8 +909,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "b861b49fb13633c0a70308d64c7740191fb5f3112181f71ed6ee0f0e917c2d5c",
-    "6675e561bc933d59b1e078e605f7d78a06c34acdee0fc427fcddf38aaeec0c52"
+    "c9fb65439fc03c87798c86e1290251b59343008fbdce042c5dc4114514da6262",
+    "a75ca6019659fa1f216361675c54bb849f9f80e50250e37e98504b47356d5bc8"
    ],
    "variante": null
   },
@@ -918,8 +918,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "a77e23d91b68a35a2d30bfd02bbec8e9047e1019418b7d820b09f484f49fb593",
-    "b3d70eff49f1e9918124e5e5f53f139a79e59b9ccb80f9c5fb833831f99748f6"
+    "89a1d005b45f04db9054210e880c5fc65b9eab04a8d61f1efbb93a40aad98b67",
+    "03363c8fddd0f33dda639aaf31e0382751fcd2fddbd26085efa667c0b1260989"
    ],
    "variante": null
   },
@@ -927,8 +927,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "863c9ccef70358bafd21b7ee39f1c4b03a77cb47701303191b027eb7421d84f7",
-    "219ffc79f6ee13b43a22cbf35d8731b01fc4673d0d3457e32b66b6077909bd19"
+    "83afb32791e55d81b0a9ecfed2cb3bb2fac3791714dad747d58d26ef7aa67eb4",
+    "5498730b745b084c6fa03f900ac3f96460e16f8cd2b1eb2dcef9dbcc319acc41"
    ],
    "variante": null
   },
@@ -936,8 +936,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "d159c2c1c833b50b23a29038f6834a36d68d53601ae0e2384895aa4868b851e8",
-    "99c4cbf49bc557ef318aa34f6df3626e6a735439b119da4d158bc69873d416ff"
+    "e9579d223e8928861cc0bc202c0e980857ab6975ebfa539b5bcdebb6aeb4e5c2",
+    "a1baeb043a09fc02ba855c23e19037797348a9512e2f3510ef026cfe6f61eae9"
    ],
    "variante": null
   },
@@ -945,8 +945,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "be93ca6bd6b8c5e2455ab4d947b9e975dc58464f2df780749a31d4648f286995",
-    "298498130cd18ab3b66ea63e0540ca35e14f54bbdb2401222af1b6ae0f96238d"
+    "83c447966d18e4817ea35929f243c5b3546c21dd4373e68a3890693a4669401a",
+    "93d8a7dac26e1d6c2b85882f159e9c77f183356791ac66173f4befa74dadfe62"
    ],
    "variante": null
   },
@@ -954,8 +954,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "235e19ea807e126d01922ac34e28e6a37e640091b5749abcd0e229d74d796246",
-    "a7715664b7de678a0dccdee204080eb109e59633e155400dd5676ad360ce2d87"
+    "a1c65a9af1c4d8c676a8014d670a859cd9303ebd66a0cc3e3be2aeedf3b8c70a",
+    "16138b94f95e5bcf2f2bd8165aa9a44dfa3be60b1453fa92722fd5e204efa5e5"
    ],
    "variante": null
   },
@@ -963,8 +963,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "f69df41c6bc7f3e38f4769a8db3613c4218064fb6aa1838081ea913f44601a3f",
-    "926e1289f16b45f731c817f811a1fd9d8a6241cc78632312db4f9813415a6b02"
+    "165c30a5adf4cd4309a5de9084096f6d18bd9454f9d7652a837c495f3f2a8ba2",
+    "079a908e24eb3fd8efb92fe2308ba1adc03c0b0cf4c78602ef8ed509090c5cc7"
    ],
    "variante": null
   },
@@ -972,8 +972,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "dd8e5814bfa4f960d2a4b8d81d98d7078c70750abcbe9b4d06dd7e2f13f77716",
-    "2d19f453a5058346dff76534bbc314d3c7d3805c4e699c879574bed28c6ec7dc"
+    "0439dace65b0136c33f1eb7ceea7f325a3bd4a389b1d14e14dd6336a3ef3e8bb",
+    "05f22109653d1916cd356343cb671cfa611a33635a03984aee93479bbce50c38"
    ],
    "variante": null
   },
@@ -981,8 +981,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "4d003f733a59294308176ecaa012cb62464e3fff531addb9beac321bbcaa6e34",
-    "e695606851fce3606cd399a253dde1394a39a3c000e3ba01eee01b87a9cdcc89"
+    "a99d28042243c3a06d73ce3fc5a137b946413d81fdb1c14b835e6b396ac99ba2",
+    "22ed5e50a26a70e80c75e4823dd094ed26e51025e4ef776df404d638daef60c5"
    ],
    "variante": null
   },
@@ -1038,8 +1038,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "47f0f6ba222a92c98771b6a0e6d4c492b608695739877a3f24c013580e18b08b",
-    "d67d5c13fb7bc0d77f060b6601af45a75eca0d6aa4e17a60860055c4cfc2aa21"
+    "21422a28acede65ab74a1105c114d7a2d9db7854625545fcbeec5eda8faa3ebf",
+    "941513d9b22d5afdd4d91e705b961feb74147d1f37e21a8ac73fdc45e5ec0ed6"
    ],
    "variante": null
   },
@@ -1047,8 +1047,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "b53dfcafca73d46c593b1ee406ee2c6e9ac42a5c54c8ba9d513f40a8339812ec",
-    "952f8d18c26a2569a8688374c38e95bcfb0cecc02cb857069c335c6d94192296"
+    "edfd6095ab8aea58bda7b6414c6d936417ba928a19ff9b79939354f7d2363e0a",
+    "a36a369039112f137f0ce51d7ac74aed3e2cf81399bde580700c7b45596a7338"
    ],
    "variante": null
   },
@@ -1066,7 +1066,7 @@
   "main_courante · L · cumul · soudee · eurocode": {
    "debordements": [
     "page 1, colonne 320 : 15 pt",
-    "page 2, colonne 22 : 27 pt"
+    "page 2, colonne 22 : 26 pt"
    ],
    "pages": 2,
    "sha": [
@@ -1079,8 +1079,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "8cf76a542e3295b07a1831aff36aef66b309f8999b7581aeb7f1f0650109f799",
-    "d2f6eccbc148f26407101574ce92356354648f306332ec6f588ade076bf53463"
+    "090e63c58c7585f2c437b0d3f599d3c4cb3b68eb08a287cfdd52ea2c7ab699c8",
+    "8123fc7cbb22a2bf6290ce473b94489c04e0a62282e310e0a73e268cdb699e56"
    ],
    "variante": null
   },
@@ -1088,8 +1088,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "3a7e56cb88042795c0275c6c3e53818758c04f91669c7170407eb8b763f4a621",
-    "68fa5ec32a8b6590ae694523b0c7f216e0065b15f9de67c600cfbfdfb8f4d560"
+    "eba21c58d01667247b628de221e17c145ab58d5f8b1a72a7f1488289a1b1485a",
+    "c3edbf540b82ff35234b057107c6b3ad20e6dfc62d2d4540a08c33bcd0948956"
    ],
    "variante": null
   },
@@ -1097,8 +1097,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "bd46f08e833521cae9eddeb498975c898b69bd85d7e9fd52027d10026340de15",
-    "2062b693fc0c33fc95846deb785d10c842f040931edaeed165e6830bc4aa9739"
+    "0becb5905447936afc775bd1a86f389c3c389942db8adb08a541044396ff03e1",
+    "9992960c70f85cd64bbc6147024ae517f3acbab81194e9f164bef4376738b468"
    ],
    "variante": null
   },
@@ -1106,8 +1106,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "10a1a06e6358961c8aab88d39776c8c24b48e0e509a41423586437e5c4ab233c",
-    "47a7e23c9c2803562c63777be6bc539d12ad650ae50cef552790b26609a6847a"
+    "4998062d2e560ba62f6ce283a4b61bc464cba5f5e9e41492d7acc137125e37c0",
+    "d93f89309faae3819dfd0b48eef297c047e3b11761fa27e16e579d810c1e7155"
    ],
    "variante": null
   },
@@ -1115,8 +1115,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "c8053dfddafc5fa2711fc11310e3bd296c692c53c77b8951b9c9c0142bfd48fe",
-    "23540ad34e10b6a86079d605c4471b7a53caadc0975098948eabace665824b51"
+    "29c7a08d37befba2cbe70e0f5647dd2a260570af6f7351ef94c59d9507d58304",
+    "1c7dd2f5cfbaf6b926789cc09bc297f53fd2dd6ce6d0eb0aae906a88b6569cfc"
    ],
    "variante": null
   },
@@ -1124,8 +1124,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "64ae30597eb9004052a46f033ed97fbeaedcf8a59224fc4ab3fff2b0b7ef5dd8",
-    "5b7cfa561dc9a341d8e09e3bacf43a280ac1cb02289d59a466c55f3a319590b8"
+    "79db52126fc73b9cf9d657a1be1e50fed55ecdd99a9da1f2e30c3dcc1b258735",
+    "bcba05c650d4577b78b98b3ea5001b66d0e065ecf6b904c786e7730b58b21bd8"
    ],
    "variante": null
   },
@@ -1142,7 +1142,7 @@
   },
   "main_courante · L · séparées · soudee · eurocode": {
    "debordements": [
-    "page 2, colonne 22 : 9 pt"
+    "page 2, colonne 22 : 11 pt"
    ],
    "pages": 2,
    "sha": [
@@ -1203,8 +1203,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "95e02483f8ec8837a4a47a0d9333956bfb47c3a8a57d12dd6a2c8a870f69b482",
-    "691421dae3a506345fd59db08c29b34a155e0d93768bbea574de2649e4a94b44"
+    "1e5e457825e73fa877763b4497f5a945fd388d8aa4f0515ce665d2e7e75e1748",
+    "6e5ff68a3a9ed7f110619ee850f44a328629d5dff2aecbac98c20e7858b4d6d3"
    ],
    "variante": null
   },
@@ -1212,8 +1212,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "0d1ed1d0e952fc94e34141e4e3a721071bd053a3ac575cfc0750d8d2f4001a4e",
-    "8c45b0755674bc99a0c20e5b156db6bd1750b435bb597a33b0cff32f0412c529"
+    "17027934c65e7c48bc74e0ae46bcbae79ac9841bdb019844068fc51739ef5821",
+    "3dcdf66c716741c3257515e1e5fcf290f5595c66de8f5a6620ffb3f4c607b8bd"
    ],
    "variante": null
   },
@@ -1231,7 +1231,7 @@
   "main_courante · U · cumul · soudee · eurocode": {
    "debordements": [
     "page 1, colonne 320 : 15 pt",
-    "page 2, colonne 22 : 89 pt"
+    "page 2, colonne 22 : 91 pt"
    ],
    "pages": 2,
    "sha": [
@@ -1244,8 +1244,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "da9785f73aaedb041c07987de3c3219a2ada6b57d92b99f39fc87067f8feba9e",
-    "feb32075f2117a5506dc1f9aa3623e4692e3970aa4e5414d714698db4826c813"
+    "f1dc3b28acabc0bd4f8b82ecec57c3b7aece93a359d690f700547d67246da9bb",
+    "724785b3a84151829a0387d6f33ccc45ae0ebb29af34356e6d147daa04348c99"
    ],
    "variante": null
   },
@@ -1253,8 +1253,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "12f96acbd04ff895c152a2637a3cf05b008fa73901102791867edacfc0c7be1d",
-    "162ddb26d79a5f4026e9048957129272b905a6493e8e9fc8110a06e468b015ec"
+    "249285f6446c90102c8b7935bb8a5ade454e22a18e46aad952f3ff8f40779dd7",
+    "a8ad7cff36fcc442ed0eb6a20b33f9a768bebe084c398fdea329a2f32eaf9f46"
    ],
    "variante": null
   },
@@ -1262,8 +1262,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "c5f9eee4bd105d70fa335e4d9173eac042dd3e53d334f60ce91752346eaacaf1",
-    "aa2d868154e0c223b4ca754d32bd5c8ef3de0b0ed138cc94fbcba7c724c95c84"
+    "5e854c12a520154b8d6c995edcae51a5f7ec6412339c17c3ee873193c24169c3",
+    "a359e43b17aab6f2d5f9670a30c82fb66895d52d8288e436d9bbba68118d4fa9"
    ],
    "variante": null
   },
@@ -1271,8 +1271,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "aa5d62c54e3b028c9dcd2a3915ff6e1e3537b0b640e25c71bc01c55671c758cf",
-    "093a59e99913779ad723b63bc883ea2409c595817c8f16380b826ee17e6dd396"
+    "e23f18ac7b472c59c6120f2030799bf4aec17c7f6770cc87496924fb8f5867dd",
+    "ea1683e5c852f3d23f489bad755d9c6d3f603c447e01ad85f6751691c9997539"
    ],
    "variante": null
   },
@@ -1280,8 +1280,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "59a91a5bf4973a2894e2143c24cfc669a48ed91db224a6d3ccb513adafffd4d8",
-    "b58a8bdd15dee7b2d129ea6f4089300cc86e8499f4f9e66f84b27b42513594f8"
+    "b839863f26d2cf609b6fae5d7b4ee5903cc08c672f2a3c5555e6cb35dff934f7",
+    "7128a4c5919b5b4639bd9d7447630dd39168398064a962c09deb0e1ea42a1d71"
    ],
    "variante": null
   },
@@ -1289,14 +1289,14 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "a078a18a23800b6e2d1c0be34c7517d3e295d6483866d14eae1ae0375e7b65b8",
-    "81a3435d3886649a52aa0ecddd7f7a01b8defa48bfdf2031c8d019ad5db81ea6"
+    "bba69e67691c6438183e2a6a984e0aaee8e6803182bcbd706ba79045fcb37e55",
+    "20c0148f9b030a5e7ebdc4ec23474a6b1f5e536e27e3d5082c6fe3a19364bc59"
    ],
    "variante": null
   },
   "main_courante · U · séparées · soudee · els": {
    "debordements": [
-    "page 2, colonne 22 : 42 pt"
+    "page 2, colonne 22 : 45 pt"
    ],
    "pages": 2,
    "sha": [
@@ -1307,7 +1307,7 @@
   },
   "main_courante · U · séparées · soudee · eurocode": {
    "debordements": [
-    "page 2, colonne 22 : 42 pt"
+    "page 2, colonne 22 : 45 pt"
    ],
    "pages": 2,
    "sha": [
@@ -1320,8 +1320,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "74317441bd5c43153a27b076591022b9968fa81527549d9b344be40e2a4dc04c",
-    "cc233bd617ddac3993a4357c70fa1eae6796aec2d73800082f4c262ab010df5f"
+    "4d8798ad0655366c03374b8696a8ada1d456505facbcc7a790d4d70b6db6af84",
+    "433a24613bfb5901408e31a6b38a808d5448a1807c17eb60095e78d16c97f7eb"
    ],
    "variante": null
   },
@@ -1329,8 +1329,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "5f9e4bbd763ee27e14271a14b977ceaeb81700b015c6025830bd67aa29f412b5",
-    "4b7c2602e2739836136dbeb9caf0ef655067dd499198768da75810efe9c1ebe1"
+    "32d0e1ae9cd0b94e1404a91e84a77da2b1eb485d10225708fad3c1d0f8f4d845",
+    "4f866cb77cb77361589add26f303265e67ab5e0831e76bc58f79b5b2a7accae9"
    ],
    "variante": null
   },
@@ -1338,8 +1338,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "574bca1e57db9c5038bf23266ac81aa2c8bbd667a1054a255f1af4b7e083c739",
-    "8e81c8e0f0f8092d9176de62f672acf00e29a21453a2e83f777a2989ead43c6f"
+    "e0d5f61c318060c4c67ed79edfb48d961d2d62ecf759074627720e50d045b35b",
+    "e0f087d691f2696bc6ca4d433fd88fd565e82b1d138d6cae7b166b7e3773ef12"
    ],
    "variante": null
   },
@@ -1347,8 +1347,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "8f516f9d22185bcf83ac9fa6e0384df13667176a9e278cacc6cc7f0a304b91fd",
-    "4d002aacacb47a7fd774c5060c0e052c88a3c819908e4a64608c655e516e4e20"
+    "a825db2fb0f334b08d6c3a1f77c7b9c7e46226e3c1d595c444064e9322cb9b52",
+    "88dced26b94fc1ee1b8297a53df76cbce97ab58412670df8e44cc37e0edbb2af"
    ],
    "variante": null
   },
@@ -1356,8 +1356,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "d217e0a2d59434cc9fd001b03a079ca1b165c9cddb27e5745116da85406af1f9",
-    "b89b02cfe44f8e74d34df378cf134068a844de8278de1e4a05cb49238c7a73a1"
+    "c2329bf1cd9a6199a8499354d3b99e32266c87c6407d3211e611ff9002fc7843",
+    "77bad88e7b490adcf5c89830450054786bae8910b1a99e83aaea4aefdaa1742f"
    ],
    "variante": null
   },
@@ -1365,8 +1365,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "98e739044a097e89e5dbd3980ef708cad1bfb744ff145898409452cc23a061d2",
-    "5e546abfdce1b8c864f5a962bec7e3624bfe203c7af0768aa118dbbc9d3ada94"
+    "9695c0bda2cdf2de3a0e7e82aea0e4e52ef61a89954cb7f5c7b79b9bb082341c",
+    "d76a624788f66487bf9a06119354a236810c8fcb1c5ea36d4c4aee7482144caa"
    ],
    "variante": null
   },
@@ -1374,8 +1374,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "83058901ac4f298f346f8ca59d19bc7b03a8e3b969fadfa16589d2dd7244751b",
-    "1e760a2498d4ae5484b0e4709c9ff20b7362fd2a64a313f9d8696b6fe8074369"
+    "fe0c325b447bea96a7af36756b5f116b45feac913e3dee58f034b23db3742932",
+    "e847d44bff61929d54e3cdeb66b78c6419d33c1448edd405df444dc647338461"
    ],
    "variante": null
   },
@@ -1383,8 +1383,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "a55bd0cd7808022be35e9c0fd58d6e3b4e52cdb6f147e318117a587e3548794b",
-    "72cd41df5ec0d017f9d35a140329a715b6cc3b2da5f17c9003122dd11e4d8690"
+    "bf8d90aa45a2ac7676e3f5c9fb5069987cf6f31ad74be5817d5df4f74e1e8e3f",
+    "971fddfcece904818e46c9bc2f85f3b0317ec7fe214dd4c187f2c8cf3d9f25a2"
    ],
    "variante": null
   },
@@ -1392,8 +1392,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "1821e2e5a171373890b33bce707d3dce697a2a8cd488c3228b3c475a35fa6cfb",
-    "c107cc80921f051ccf18ca9ad42a5917dd0b73c4d9a327da4e66039e190216d0"
+    "b478749631991e65c78bccd21812f3e76963f7458fa788ce767088c63811e30d",
+    "5d7964ed5c194fa8fda4cbcf193233d2924b7f335aff0677930483688469079c"
    ],
    "variante": null
   },
@@ -1401,8 +1401,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "60d075d65b8fff214faea8e38702aa5669237717144ae8348c0f853dc0a77106",
-    "a1de1c89c9bdbec3e1f5d95acf34ce35845904d4c68c16884e2ca18e5cab4eb4"
+    "030317151a52ecca037100e42e5aae44071881ead8e9fcb249df9cea2b4d7fea",
+    "3df9d4f7549dcf63a65fe472b4e7eea3190e30d82c6960e7c1746a101c2fa634"
    ],
    "variante": null
   },
@@ -1410,8 +1410,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "5456511ca7ae30457be3bfbcd6b10599547613657159201e4b10fb8adaa4cd17",
-    "87ad6c92d0d9dde79e974e152fd088394cdf30350782fbbf23dafdfe43c9db90"
+    "ea7d64e5450dd5b9a0832a2dc6a3c66fed71ebb56c1b4c5f425ec005963d1809",
+    "5b7c74055b7f6d17f222bd585f445dd5a8410188ef2e1849a3a71a6541bfaa0c"
    ],
    "variante": null
   },
@@ -1419,8 +1419,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "9b7ec37591dded3fbb13286980c65c2979143627fb13e24c9f4470548a0d06dc",
-    "a436228219f821d48581d9e345c6a3bceca2a12dd6cec03e4e87a0bf32389604"
+    "f4bb399ea0ed6d740ab537da35f50c758738a058d2b27f283f924caa89c967bc",
+    "5716203f2b1505ea394c396e447874970fa8fdd8f6d62bcf15a949aeb41689e0"
    ],
    "variante": null
   },
@@ -1428,8 +1428,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "e5bddd3f20ccc94a175dce9eede15004b69d8035345edf2b8e7e756d038bbc11",
-    "a1eb8d39196ac01499cef52d101f749d75630ec1b034583d2d44fccc0b24f4a1"
+    "e7acdb917fca64844615bddcbfeed12109851f69e3c554cc84d5c2b46d13ac90",
+    "4a9559c291d11edc0104162cd73ccf3c2d82e99c14704216547e0add2550b8f4"
    ],
    "variante": null
   },
@@ -1437,8 +1437,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "0e3964f3aa26c9e04b1e70ecc66193b08641496f8121231ebe642ebda6d6cd19",
-    "3ef016a02485c8831a862a5e8a64eb4cea37edc4fda53a4b471909c5a534f083"
+    "9ca8153df130c9d2f8a6a4404a80bd813b0f821ea8573ef76e8ad3a09ffbe157",
+    "47225f9af9ac663d64830e8a41a65e0d5c4e81c6436c4c7cc9f9b5df151e9444"
    ],
    "variante": null
   },
@@ -1446,8 +1446,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "b14529a339b46867bfbe9466b0d982d5caeb3204cc11a3f1a29fe8fe573b92b5",
-    "887903c7e717a6e62f0ed575a3d0fde5fb5d4212657bf35e12ed96c2880e2851"
+    "b0412fe6b2a63f2d8f3420699b04dc18d3e25e0116585291e4f395a50441dd46",
+    "5a9dd28e01b575ca7f101e6863fadd1d5e0edfe855a724369776d1d8e5279075"
    ],
    "variante": null
   },
@@ -1455,8 +1455,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "8a2e175f710658e47137c57fac67423200b09ab1d33a0890da4104da40036990",
-    "e19d792dd77f1d9ed4bb4fc9557889300f39fbbdb6614b77ed6b6e2169593f3e"
+    "98af72a2a62d70024dd8f2e63ad3190214c98601c493ae35354db8708865326f",
+    "c7c4807de02aa3bb21cd9043f6b7fbce09e5a8fe3e3207008db83ba252ecb89b"
    ],
    "variante": null
   },
@@ -1510,8 +1510,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "478f75aa56c2321d9db71304df83a47232087b159aa344fb4cb0100dba929efa",
-    "2609b318e7bc3f77f30d7b2facfdaeaca25e487736b60a6e143ea8f7f121e0f8"
+    "a282f0fd6610340d858cf742a2f2013ec13270e438aa70663e4a8fbc71e2f136",
+    "e384f955f026b9225e24755db591039529d370c128ba7b12b1c456b9f39a6f29"
    ],
    "variante": null
   },
@@ -1519,8 +1519,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "42008e6443e8dfb2dc4edd88829a012ed5dc1cfe6ad8a63584b46ec1087424d9",
-    "04c64abd7a2f4ffc7d42384110d67b51255dca85cfec45a642ad09335e6f25bf"
+    "5d58d3dd747dd32d94f8735a62d4d20843ebb4a957dd7937976367b2637532c8",
+    "6da485f0d36ea2699d763c9b010d678f2bb8542a5b2bc8ee3cb89d3be7982754"
    ],
    "variante": null
   },
@@ -1550,8 +1550,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "32781312d1463a151feec8236264b4a39ef127a775b4fd1aa6b6fe148890b754",
-    "b95cdfe6484e7df6f006418f2daba755d084734e7312fd91547a55d1e60eca6a"
+    "c043fa8b08f86a02c44492a3787c314a97d40e4c6f612c6b759a0555acdbb5eb",
+    "0e9784048aa3f453fefd21c421fa0db6da88be1df7a6b5375042d7b0321a8c32"
    ],
    "variante": null
   },
@@ -1559,8 +1559,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "9b0a82f1ea4d63c6f0feaa2cb94863ff2997231353f641ce4c757afec57579a9",
-    "3b290cbff6b321dfc63ee03097cb2cedcd96382b51bda9908697811848667e0a"
+    "96db20e99ee4169e694243cd968f2215813d4bf17c8d32cb97df19471834eab1",
+    "ea00185732ef421dce21b8af532addad25be206ed046b95f320270f5c6974a30"
    ],
    "variante": null
   },
@@ -1568,8 +1568,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "9bcd2f99ba44b7fe2f84a6e841441997069e26694d3486ac10af7e623c308c08",
-    "6c08b3de9562c536689fd0a84d933383f47d5751501825d6813a6e17c88d0432"
+    "5725bc3c5175c087e489513fd3dac5d1e65b9e2a660e356c2b1b98ac1be30581",
+    "b46aa7d5b7396fea06632629d2932c3292ac97ec17212ec9d09757a44f99b874"
    ],
    "variante": null
   },
@@ -1577,8 +1577,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "15621d85d30016a18e5af7df45a30906e5cf3e725f0f6ffbd16c128e58ebfa71",
-    "3262bba39dff659b637fabf0b5486c9c633dcdf0b0456faad9684da62edfd48e"
+    "1380ebc712636ab658ea3b0a92a78a833b469a697ede3b8a4987cdb65be77307",
+    "0fbd019b91ab860680c796439df18198eadba8885dd8211ccc7d9ca61fee69cb"
    ],
    "variante": null
   },
@@ -1586,8 +1586,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "3754bd3053a27bb468f30934a9074342613cbb2494e2eb7c42ac896ec18585ee",
-    "76f12771427eba9218e45548943a1999ce8ccbb30712877b13cdaedb5a83b1ba"
+    "f73aab8c86852757e57b9483f2f73c3cd97dff5ce303634562015750892dea66",
+    "a970ee2df14fa5d3ec7e01f15f2009db8b7b2dabdf033b6b21618ce52722672b"
    ],
    "variante": null
   },
@@ -1595,8 +1595,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "a4c0a76448e5ab9dbca98fc9f72cb9e6fc6b95e85949e4826b96ef3bae3ac614",
-    "07720e9efd7cad2fdc257ffaa8ed352fb7193ad437c96a824923787f17c30f9f"
+    "9d7f383e8d825dd242acf748f19f3efcb35cac7dbf7c564e0c3443d65efa8a9c",
+    "6cdad424424fff45952df7aa73ca6a985eb325320d2527ed77ebdbd62333f544"
    ],
    "variante": null
   },
@@ -1604,8 +1604,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "66fe4d5205c1531385c7bbada5f90b123ea0c55905c8e99a554cf55cc614ab82",
-    "d728dedf80105f16f6cf1db93713d1ebbf943fb300d91f0403a2f5b5cfe6fe51"
+    "b0ef09c27bbf46ffa0b111843bbf90a94b0541af82e309b3a7c58afdc7ac8218",
+    "3fb4ec28d357570f8fe8f107d76ba90edb1100c7dc4d157bd6c592b1ad08f70c"
    ],
    "variante": null
   },
@@ -1613,8 +1613,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "ff6ecd3752f6e2bbe06a4fdfea755107ddf5854be2957a4f9a7f0c026e40b8df",
-    "fad1a03405d6e22911621fe2a4d0a5f97a578cc5269fbcc5c8b65a45c20f6b1e"
+    "2366637444ea5e3c8544b0a5310ad5f46980a21243f04f04dbeea9c1a44b2feb",
+    "6c1d396322f91dceec5e6562d438c36bc10257cc32fdc94954bbf5e1fb54da6c"
    ],
    "variante": null
   },
@@ -1668,8 +1668,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "62009e672bbe70222a317a442b19aa40dc9a98498b20557ecc450a5b9259f0e0",
-    "2bbf89f7959895cf31fd2c92fd74548d0a837858660201a7a61f3fc71d1defb7"
+    "9d946816cd8aa46e21258bb2015308d48705e9d9d521c29d35c87bfbb245b5e6",
+    "bd2603f0de843ab2516c729a6ba3b3cc2c716f26c5dbb2d81f6879a4b934d069"
    ],
    "variante": null
   },
@@ -1677,8 +1677,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "1a3faf75ee1775a2d894d4be7f5e5027f3ae01bd91878f60e2cbc43e264c6968",
-    "278e704c8798432f7d3b4223f739299e220d73ae09f5fb5453d4a839db808fdd"
+    "2cc326b8c6a3179e4fbfed6ba38f0a9ffdc1af488892fe7910d9d25526b0c2ad",
+    "66a85b20bf9e361b052e9f3ae8aba023d3acf873058cc1e4a1376aeef149d6b0"
    ],
    "variante": null
   },
@@ -1708,8 +1708,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "31ef89feb6345f6b042e89432277611b5bb8473fb50f0b2b2f01aa3030d7f593",
-    "9316dbd59757043453adab82a3cebb6f57e0385c54a347c5891a9f456333e3bd"
+    "cd990862c4e3bc42044143d42aa9fc4f701f0b1d95ac0827eda1127621a71ee5",
+    "eb2d6baeec312acca3ede3b72251a01a72163ac21b4f4c5efc3cad616b01dbdc"
    ],
    "variante": null
   },
@@ -1717,8 +1717,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "44e6c2f65beef636e2bfc26df22c4148447bc57181ee3c30eaa61816fde4b227",
-    "e1c3ae94a6bb443b9696bf680058b0050722a90232358dc005e2298907353c85"
+    "f72a08757a30c74cdb1e26d7c9ac778646f8eef1421e508425c078d68c8e774e",
+    "d9725377ae0cafb047e9c063fe515c434e419d3ddfd91cedf0a290041cfd6fd7"
    ],
    "variante": null
   },
@@ -1726,8 +1726,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "7b017e3cc152f83020a2e39f9843746bbb5b1fd40b8dc61f2458c300dc1c780d",
-    "1894d14393e7495f2d4c6946601309310b972869ce60f324dc55234850a2aa63"
+    "e04df408fd5ed0b4ac88d4e59d13693e5a7d2dc1ec6a1c0bb0078e92e5137a4d",
+    "4dc97c7cd990c370acc0e461d53958a2a253f2a73e7af9541c746a3210d865c5"
    ],
    "variante": null
   },
@@ -1735,8 +1735,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "5cced9c769ebbd67dfd403c5ae6d618ff2ff058707fa6571589830f60c86945b",
-    "0524a1f244cf09640a76ab0ff57f1e56833bb0fe221f9921e0a792da61d9c76e"
+    "158b983e26867678915cda5b8a2e53af1d1a60474762b076b55c9490d289245d",
+    "efe01cfd682f918d0350130c68c7f3dd41e078731dd5108ae62202a091ecf3a2"
    ],
    "variante": null
   },
@@ -1744,8 +1744,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "35f6b7b0f57ff08a0f2fa700359b86d92c36fa7b63d362648198379484d903d2",
-    "dba7d935650179530fa2faf150b2f315361473b38a09be7bf511638ed7c704cf"
+    "920f949ab116bae050fb3fc15f565779f0a14a0ed54eee590037b669ba88e920",
+    "b291b521d553fc09e3f4f109d070c4306e69982383bb0790eaaff46bf205a560"
    ],
    "variante": null
   },
@@ -1753,8 +1753,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "904bef50a4879ed0193ef27b376a4ec12caf265397c78cb01d41c7c39e019977",
-    "451d26e7fb008c6df17efa8744d22b82a1b29d86d38e2470e173f6bda16199f7"
+    "a9d3ac6df6ba287b0fc3fada0df78fe4e1253843dd1adb6d48d3cd69a69a655a",
+    "8ebfd4ebdf538946124633e877ecc587381a096bf3517766cba979c5e7b998a2"
    ],
    "variante": null
   },
@@ -1784,19 +1784,17 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "e9a24f7e25b8330f195cf987fd0e2df23b6c55347c6b4710c5fbcdd7a302f283",
-    "7c70c038d8aff005ab34a49e493ac9f5275b686d89d4d4254bfcd76a6095c8ca"
+    "eef6d19b6327ea4803052cac770bf0984d348d4ad496963abe9146310663b1d8",
+    "b8097b3addefc40e7175fad99f506215394ca426cb13f0cc84fe396e681bc94d"
    ],
    "variante": null
   },
   "murale · droite · cumul · laterale · eurocode": {
-   "debordements": [
-    "page 1, colonne 320 : 6 pt"
-   ],
+   "debordements": [],
    "pages": 2,
    "sha": [
-    "bed4c62cf1fdaf638446028c0d5b60e3c0388159c8b4e8eed0df89c3309fb91f",
-    "4817e2a8222ae20a590c00f062cdec35a45e137f25eff7717f25128643465798"
+    "7e601023f006a74403e399432c846c7f1dca0a29665364b926c2903ac7baeadb",
+    "99b5b7c4c2b23cc17acd8900e346ef1d4f9a1b6a7282784c0cb55399990acacb"
    ],
    "variante": null
   },
@@ -1804,19 +1802,17 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "95bb442ee49552f8bd339778e65d8543e5b87506475c00c27eed586ca930d470",
-    "736a882000d4a017f08306cb87288c1c33a421907d8af949b7212c8c979675a9"
+    "54136b91107131e6b84f2786543a3629c507cac4bab44ce6f3cee3811ca5bded",
+    "9ceccd50c95a27fe2abc36e0dd4536ad5eac9f11778c13bc8f7874c4c3dd02ea"
    ],
    "variante": null
   },
   "murale · droite · cumul · platine · eurocode": {
-   "debordements": [
-    "page 1, colonne 320 : 6 pt"
-   ],
+   "debordements": [],
    "pages": 2,
    "sha": [
-    "55e78cb321d3e34551a5dffe0a3edf62266a3a33599fee6ce53401b18d083eb4",
-    "bba852b173e1316a73db89721aa759155bc5a783d9f8e5eb392c89d03bde678f"
+    "49e0a02959c3e7978345fbfeb51dbd62eeee737745ac1a6ac75fa0461a677f9e",
+    "fdd415c23ee93da107991381889a8dc14235cf6bfcee37604614a34ee4f42ea1"
    ],
    "variante": null
   },
@@ -1824,8 +1820,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "4e6c3740c3191f6140afb76d910bd3b1cdbfda3f3fdd52e35f6270e66585bc84",
-    "17436a5278ed438e712ed73c0a066191672fb50b35d733f0d6e27b452526f36e"
+    "226a2d827ebd765a402f987c947f5127d873a4c65059c6bacb0349e94d8f9b0c",
+    "e584859dd8a4d46aa460f8c81b522dc0e46d3fca011ae08b0633d7b0eab80364"
    ],
    "variante": null
   },
@@ -1833,8 +1829,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "c0c89bab025f3145b4bdf6005231699806d51ccf9591c9c4a38a0a4eddcfb874",
-    "fa7730d16aefef4475e355d3d6fec23146f6cd3abd69bd229d1f748669b441be"
+    "3d7dbf279b4f4ff91bf727e91ddd13e4b5957f57d8b0c3ff311fce9d73b64cc5",
+    "e5f9d8121ca84f5c4b42e5829aaa94c7f5929ec17fe86c2862e0aba11edaf376"
    ],
    "variante": null
   },
@@ -1842,8 +1838,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "2974ec7221b6925b1d1359600c974d9c9fa4d838b3919a0e677e731a5da3d4e1",
-    "f53f2a8325a56839c9be69864a5874d99be4ebea493d7a796dc37b29dee8987c"
+    "f9c51af79df88d9a1570192a692a1825e5a9c7dba37bf1592f9763d8d3ce53a3",
+    "421155139e41d2ecd3444774be3135523fbfb0549d8f858a5e5a445c63db475c"
    ],
    "variante": null
   },
@@ -1851,8 +1847,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "89badf8e0c2c26955de72629f3ba47b567077f58ac770c44e1ed7812bc2ff089",
-    "ddcace785ba498e1160e40aa7c74e3fc3514a36b0e4df958d31038a60206e53c"
+    "faa0acbe09cb83ba7218324c9afeb6dca9cc4f7b7933310bb45957fbdfa1d912",
+    "caf35e6aeb8829e52adb54cfde5eab1e2fc6e7774b42b0703ebfaa322f860585"
    ],
    "variante": null
   },
@@ -1860,8 +1856,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "5101e6b7933e6d382d5c8b0f4405dedb9c8cb5e99eecd14f6edf0cd7f25c8a57",
-    "912d01f976f5e017134c7580e47235486a5d96b87cdae9a5cde639077bc7d0e9"
+    "0865d56cb726c0090a4c13fd5c15017105806fd0204b167d00ccd896da73c4c1",
+    "e4fa105685ad711120237f6176abd9949df91f3d5931594a834496740d06bbd2"
    ],
    "variante": null
   },
@@ -1869,8 +1865,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "e3f1fa977d68706dd6589802628fcaf9f1792cf37e3a40065e2990760f2412ab",
-    "e393a14d22f35db759b15495b76e911a892aff4dca5f4ea9414ba48d72aa7c57"
+    "686c377fbf90b26cad72dd30eabea504411cfa9b7c845ec6eb83c1852e12132e",
+    "e9eb4e1b292d41560723a44eccdd0119746ec05606417a27016cf4f3deedba65"
    ],
    "variante": null
   },
@@ -1878,8 +1874,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "bdc9081599bf1827b7144df73c7087d2f38f78bfa845d3966e0e7727c5d0500d",
-    "8ed386817b5ad83e348592f2763961621b9813601cf07751a4d063e7087479d6"
+    "8d6a5b4d6432b5baf330d64aee5fae6d2b49c444d4d03d67a9e6893597b40c93",
+    "7932a188066f0a8a715bb42a6042c246a5691a6d29124460f9ebbd91c40464cd"
    ],
    "variante": null
   },
@@ -1887,8 +1883,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "27ab9a730824e4529126c603506a50e8361cb02bb082961f1aa64a4760ec9f7d",
-    "904ce8f4e231c6f0ed3fc723eb917cef6f87dd51df7fd73f5bc56a2c43b56746"
+    "7bbfc71deef7508710c7abfa209fe78e3e3dcba7b7ce881e80f86e9fbd8e58b5",
+    "7d6921977b53ea161063e82e7dbabc780faf438db1b04d359cce044d885f7bfd"
    ],
    "variante": null
   },
@@ -1896,8 +1892,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "cb9197ed60d49c12b1195deda8da06a919130f25435c019e471c32bbd2602454",
-    "d777da623adb35e0e96d56e133206bd8fa95916809f7eb509e5610bb0b1f5513"
+    "422c807290522c11eefef6887ec06131eec9e57997f9a2781a186649ab9bb27c",
+    "e1233f7ecd11a2fb517e9b25c3f77d56936d607bd6eca34d3301c7bd15385b6b"
    ],
    "variante": null
   },
@@ -1905,8 +1901,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "6ead6cd927383f302299157ba33b66b80d7040b0d255c2f7c7187dbf3e280c45",
-    "182fc43316cb238f2ffb88c4453ce5e04a7c4bab6f34594898af6f93b223840b"
+    "78cdf2b6523e4a7d063b62ced260b2d8876496ddf17ebe29e884941fab83f470",
+    "fac908b91126f961d2157a6603b418b23cfe3449b45ae3a54dad9c388d5e4b12"
    ],
    "variante": null
   },
@@ -1914,8 +1910,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "6b92e251a52e4f190c1b4b7eee0113288ae38506c6c67ff7287a0ea96090c150",
-    "c184aee5b2a42db66dc4e1a7bcc807e4ce1fa1a49c21f2c8abb50a5370b642a1"
+    "ecb7ca208cb9962aa41864fb05395c107ffe6ea1832fa62992592a7d1f2c25ee",
+    "c72a993509f0d8c20ade16a3a278dbabd4e94cb8349f590a89483fbd2df4506b"
    ],
    "variante": null
   },
@@ -1923,8 +1919,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "bd4d06257d2aab5051bef3ca374c808dc074d50ebbd847e4cec2a60f54c2cb42",
-    "7268161be18424604ae57b024986b59773c91a394d7920786a04d15c139bce65"
+    "197c41d71cae5565de6831b008cf261cab8be5f2620be54b3470f7b02dd42acf",
+    "757b264dc4d7588288eaf281623220bae02a26faad69b0dcfd29ae8d5c25aa51"
    ],
    "variante": null
   },
@@ -1980,8 +1976,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "dab6fab53900925690eccb692a232682eac31b80da7275092734de900ad704b3",
-    "dc64bfd1898e58fb3b42ef56ba29eee8b9202ff39b0ec9c334055287f0e85cf6"
+    "e84c5e4ecf45c9e417813f6a05b4e512df0da82cc39578aeb9685c9a9d728d6b",
+    "2beb451888fba40a9f20ece91b3f0b3208bc7be5f590c2f374fc9211c368b846"
    ],
    "variante": null
   },
@@ -1989,8 +1985,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "d89be8ba86a39f8c263bcad72d3ca942e4bfa68c06ac1be63a4dbc836b48117b",
-    "8efc86d0e3b1e7f25438ba0364c5e447b245e67baca0c5c0852f6d04b5733f67"
+    "ba156bb49dfcd7396353e93cbde923578650cd148538851069c700384af889f6",
+    "364a7a4cc89b61dcaacb371fa540bf5d3310eac9a86b363fa2369ccbc085bd76"
    ],
    "variante": null
   },
@@ -2008,7 +2004,7 @@
   "panneau · L · cumul · soudee · eurocode": {
    "debordements": [
     "page 1, colonne 320 : 15 pt",
-    "page 2, colonne 22 : 27 pt"
+    "page 2, colonne 22 : 26 pt"
    ],
    "pages": 2,
    "sha": [
@@ -2021,8 +2017,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "2cbe0eade526510dcbc7ffec1ea6ff87508d34fb27037b4829697b211e55bfe2",
-    "df45c7ed1216aff1d4a5ec5a9c4c548c448c98b813c2e472e698b1a793941853"
+    "93dbfac512598617feb729b90bbe5b6c7dcce4938bf33e61f009ef230673dddc",
+    "5018484b2b69a3c88a1446bf52e96b397be68bfb19434e5665655b69e84763c8"
    ],
    "variante": null
   },
@@ -2030,8 +2026,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "19cb016110859dcc0aa83ddb8bc4b1b55e48c00a4bc043b51f32ede6f549aaea",
-    "513aa80ea5b45bd64850ac421233b8a12453afb73b07b51f7a3c3555019b534e"
+    "0082f52178079fe002dfba5d313c61fe9aa8aedee6cdafbbb73667ca753b4b3b",
+    "e2dfe29e2910fa567107905b23f21dd5dc086e2c0aa3e09f9d725ab5fd6f9a13"
    ],
    "variante": null
   },
@@ -2039,8 +2035,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "5e1977dc84bdc87f25dcb00f8b6aa30269468e7a9d860a5b94d16e45f956adef",
-    "6b9f50fada1a208012fa43cbb9942e5a1936d5f3129ef5ab85082bf1c3328d3f"
+    "2fa6ae61ec7638b3d6d86b67839961aae733da9b86fe481a8f7bac344251e856",
+    "fa3d47d9de6859d98498e50f7b7828c81c55e4558663ea45c71fbf00e59d7030"
    ],
    "variante": null
   },
@@ -2048,8 +2044,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "ce74d439e7e76ec4455d2004520c42447332237a26d1fb8b11a0ce05cb1738d4",
-    "7ad9242167b2ad389573af00a65ca4929db9838596a8f0819f1f45fad121050e"
+    "2ff19db75c7a7406d89d46c30f7b94903a145583381bedb95c24feb76ee45c74",
+    "285de8f559ec5161e90add7571cece4d214e11ae58dce8f9c660088b32ddf292"
    ],
    "variante": null
   },
@@ -2057,8 +2053,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "76b5620dca2e2e463175f5dee11f56e11f14ff4f7dab275e353a2386c9a9be62",
-    "e340c17e866cbf49cb2e330931311fcb6db9b5b6cc3b7b78c4f2b9936af87e71"
+    "1742616de0db4a55cc3522b67254f9ffd3e2be7b3fe91bfc2c67348909852a85",
+    "97d34e5ecf2c4d5bec0eb071cce69bccda8b855a628a194cfa3d2b321d16ec9c"
    ],
    "variante": null
   },
@@ -2066,8 +2062,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "ecf3875b5e653a8a8b52ea1adf11c934db41dd81faf0d30cff6a50106f5a5f4a",
-    "bf264c25ef9cf97639ccb82e61446a404fe5cdcd0a10a662647f1d554c468abb"
+    "73d9dbcdc853eab3faf3f07af3e9cb489639e81b9d11221b16f7d6927618e56d",
+    "0de98a2ab233623bb4768500b92d8f7196f58fa0849e09ad6c09d675409a30ef"
    ],
    "variante": null
   },
@@ -2084,7 +2080,7 @@
   },
   "panneau · L · séparées · soudee · eurocode": {
    "debordements": [
-    "page 2, colonne 22 : 9 pt"
+    "page 2, colonne 22 : 11 pt"
    ],
    "pages": 2,
    "sha": [
@@ -2145,8 +2141,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "bae76c9545ec50043ff8771bd926f48e80a1b8b91b5586ed5c41264c20e6494d",
-    "7a88f371f47ce46f252413e15b66831ce5cb34e98a5cda636ed371f360a1b5e9"
+    "1596bf2d1b330b3394c651a90175ed32f6810b62c4ce875857cf64789bf6d220",
+    "9e08f1b91b13be56d1640c460ab25730233d043e8f630e442a4b47af2a944d9c"
    ],
    "variante": null
   },
@@ -2154,8 +2150,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "ae8827aefc02b06ac4bd40f06855fb7c839aaaea19e5ac6c55aba552005ce10d",
-    "c40004a4b42e9244431b1709cd624cc17d6f7ce674ead017656efc97c6093a1c"
+    "5c472e114d83c9bf4b422f33ec52dc7b82e5d96bcea29afc171af6aafc2510b3",
+    "07c24f685113b3e7d2425d90b8fb303b7223faa9b5331008a4863cb1eacd3c97"
    ],
    "variante": null
   },
@@ -2173,7 +2169,7 @@
   "panneau · U · cumul · soudee · eurocode": {
    "debordements": [
     "page 1, colonne 320 : 15 pt",
-    "page 2, colonne 22 : 89 pt"
+    "page 2, colonne 22 : 91 pt"
    ],
    "pages": 2,
    "sha": [
@@ -2186,8 +2182,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "1be480a8bcee974c049cec2234d229fd6f9bee894d0d689bca11145338afc85b",
-    "aabe0d55ad463aed7473d94f5475a602a1717659db5edd0c8d4d1345f1631d57"
+    "4ef59f255cdec5acde9cf9887b3fd513817fb9e5624f5a6e72d32a3ca217a80c",
+    "a7520c6fa8e998482af82da9cb167d7303f48a889000dfc24f53ed16b4815ee3"
    ],
    "variante": null
   },
@@ -2195,8 +2191,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "836ecd00133528a9d857bd785ccc48f4c7102723410319903cfa85e70c402a0f",
-    "98ee123a93389d8a5bfd58d4fbb272cd9f5faaba3f2c4a0b39ad31969f9db6c5"
+    "88ca91b7073aceec90e12764312cf9bfc78053b29b5fb315bb5bf08043e2e5c9",
+    "d62aa607527453d3c9533f097c3deee9b2c6ac214a6ad5f50e3e5fb29f3ef047"
    ],
    "variante": null
   },
@@ -2204,8 +2200,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "80f2d795843b40a1b83e551a57e8b344375ae31f4a9766c1a32774e7152b23cf",
-    "d460a8fd50efce769188ee1343d8d5421e4634877fed52a6948bbee94d7686a3"
+    "2c282640c712349bafa3295ffcc1f128156e27245a88d5be8d7ac6178474a51f",
+    "5c05ba1f336574db05e4f3a6d477d2c44beb689a330521f76a423716107165dd"
    ],
    "variante": null
   },
@@ -2213,8 +2209,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "287f904f9efde7c5d280dda7f47e10f38e4ea2e8b6473310bf0e14e8ceb22d44",
-    "3f20bc99f2abf7bc866c85e27c55e5a991798dc771d99eacceb5be55c28f5f13"
+    "3f3216f9c20098d94c47a4adb04de38ae64bbfa1a7408b5701490efdfb2d5148",
+    "1a9a8df03b862285e3bf50e3ae2b726d865627800635e6b089dbf4f9ac3efc0b"
    ],
    "variante": null
   },
@@ -2222,8 +2218,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "0bb9cbd1a58434c8777657a21f008028ec1294d754668898df55844072dc82a6",
-    "64096669bf9d5650dba8475d766a4fc8fafac06636265487801db242ae512724"
+    "297b3f1bc98149c27cba0611fe35cac4a3a34c752bc824b92dc4fa8925982264",
+    "3cb4562e5d4373a9046527cedd5feae0f604335eca90b63239a41994064a807e"
    ],
    "variante": null
   },
@@ -2231,14 +2227,14 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "baa5c18660ce0f4dfde32f5a30b0e5351367d0d7c40306946cc41db18827c2d8",
-    "1feb1bd0a32469b61b60ff739f55d46569352d44ad5e3483a12cb0179df3b548"
+    "7d71b40facb6a16c04dcf2ae96ffffc1279d3604a83adc78ca142eac301f2c49",
+    "1dc953516af1903f596e68f8e0f35cd311d5384943b8e382c8e05512f2952ac0"
    ],
    "variante": null
   },
   "panneau · U · séparées · soudee · els": {
    "debordements": [
-    "page 2, colonne 22 : 42 pt"
+    "page 2, colonne 22 : 45 pt"
    ],
    "pages": 2,
    "sha": [
@@ -2249,7 +2245,7 @@
   },
   "panneau · U · séparées · soudee · eurocode": {
    "debordements": [
-    "page 2, colonne 22 : 42 pt"
+    "page 2, colonne 22 : 45 pt"
    ],
    "pages": 2,
    "sha": [
@@ -2262,8 +2258,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "d95fcb1736e6e0c8db3a6315e1ea28c682de5265ebe123bac90738d8062ae245",
-    "b8b1e924bb9a1053176be28ae067e0c3e96a11ad12861ef11e49fff4fd841a53"
+    "7144918ce3e2333e5e94b1ceb62b16028ee2eb22f0de31d82ae711d39d9c6be6",
+    "65418b372fabfcb86ead0899336eb3e17d094e804031f63f1b97d9bdfe93aaf0"
    ],
    "variante": null
   },
@@ -2271,8 +2267,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "b65c7faf1c8fadcf74027055d06c5889829018b346eecca7894333ff831cd559",
-    "5d29e39710631252b3b130b4a70758b2e98c449071f220ff259c32fd0586f426"
+    "6ebcc4fb9d098fee6a2deef4ab8e25af11989423b43fb3817af86849064303c6",
+    "8786ee1f1c9e62e4615716bfcf22d1e82aaf90140984eb5be512f80dd2fad578"
    ],
    "variante": null
   },
@@ -2280,8 +2276,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "2238d1f553f8bfdf56e063063a87d91aea08594323ea64d8f777cdc043df5b36",
-    "718722896d343d38677fca81a5af15fc93f0a5c0393275c6d03684ee1bef9cb8"
+    "d12c96078dae6986752fbc2573ef99512b758437ac523e2c26189b47c2cb3a47",
+    "2a83d9987aa97e7cf3359af1be29e3da9a26795f5ec117972db1fcd378d94038"
    ],
    "variante": null
   },
@@ -2289,8 +2285,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "89a8c70a2323c8534051b8ac3ad1b1438f127d5f6641a1813158fa2d3a816dda",
-    "c2c99cef8fbf7e2ea69da19d39d001843ba0507884ca84d3d02a3f7dd15ea9e3"
+    "ec732ec3616d0487f0b4f013cd9dc457711848e9dff5768f6a7136c2cab31a96",
+    "0c034d403edc91bae4aa947b621922f22df5058ec7adfde9fab7e19c430a2a52"
    ],
    "variante": null
   },
@@ -2298,8 +2294,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "32c0a924db2e0b0c13dcec5cc8709123a550da25dd7114f99824a059e8ac8ea9",
-    "ecf5ca9bd1322a6e086e23e4f916e0269c3b619291965c8269b14a3578559e13"
+    "4946a45276bc04b9ab8f7658ac8bc7a843c7b06fc4ceb710029f680508659a2a",
+    "578385a45e27a7e0ab31fd18e65306cb116b7b7ba48274c09537a1f35efbb753"
    ],
    "variante": null
   },
@@ -2307,8 +2303,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "6eca7d8151aeb0c19a5f8bd2303d27afa8c03a2f9268545922b4b6bb29f17859",
-    "95361f10a04882c6d642cfb151c88c3779935004dcc6398af43606c3b4b8dfca"
+    "589dfd3075334b2f073c3009e8cb809a8b5af5e84ead659fefa8cb31e48b893e",
+    "a16a5e7f6bd27a7e537e6f6cc13853bfc8c198214e08c97983efa33c31250c40"
    ],
    "variante": null
   },
@@ -2316,8 +2312,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "15bcb5a8a9607c424d8ebbf1ab45d150a5d10527f558e7194daf1339b81f110c",
-    "d06c8043802345736ec9784e5afd2ae5fa80e8d2badccfae3b09918eddff4bf0"
+    "c799cadba59a00859df3b93a55ba1e32cd418eea6d27b810f3a04ad8cebea2dc",
+    "7bab1c66f9ed68707706445651381d654a967fdf7b87b3da13473ca33aa4e886"
    ],
    "variante": null
   },
@@ -2325,8 +2321,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "e486f2103b620a8d0ea48aeeef5858664ed74b6d99c0ec7f23680196fba25f32",
-    "877a3f4fd56142681140f982e8b7bc780b907ec2e5b07771def3b33c96724568"
+    "a8c58cab5c5e853210597203cb031634d4b9b3c95ff5f1c207cc4cee7c1f810f",
+    "f01b306c9622c3a8d9820f2617534869d192ed08526429a360ad90772346bda9"
    ],
    "variante": null
   },
@@ -2334,8 +2330,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "0a26ed8aa25780b3306848e5bb288859868a04cdde152b8edde17729f74eab36",
-    "d715851a1fa945c7a5367403d8f76e0b165d0c6436c810ea7eb214334a23d36d"
+    "cc2e0929becabdacbbaf8907af9904df5c294bb693026a09c7c6ae98b0114fdb",
+    "74c9f1830c74875f91b3bdb2492c7df366a2574733d0d892dd9df46c0ee19f4d"
    ],
    "variante": null
   },
@@ -2343,8 +2339,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "2d2f11089d63b33ad5f8c341e61e7cfb5527cd2901173d2f6158994e97262e18",
-    "ff7042d2649381ce1b620e183defc1831351f8409e2e55d6a2f5a458d9777011"
+    "32e1639872a2548b7c2c8a87e49d71d436825ef545b343b28b30007881c15cc9",
+    "72f8f87d23e5bff3dc02e98c9be9efb245890c8d21b2094f5d36478c1bca9b84"
    ],
    "variante": null
   },
@@ -2352,8 +2348,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "27a8cc8ff3b7c0d3c8952a260fc6971df0b38f25a957fca23a5835abb10b0695",
-    "d4bec9c8d5c8cf717680ce07d7b18c68faa463eae3a1887e8d57552f1b063ba0"
+    "545588d8e98ea744fbebc5889c7923ff15634e08ef5550b05cafd80237c34ccd",
+    "ba76d957676b03deb6de3f7cd367de6e54b8dc2e88c716f56e9613bef1c17b09"
    ],
    "variante": null
   },
@@ -2361,8 +2357,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "ddd57a86aeb7c5f998d2009ae7665da24c013a0c2515eca4402c320d3351238d",
-    "e82426b7bf578d10400e61b84f38de205ead15b3ff9a9d53b12fbdf667e638e7"
+    "8ed2867e989aa11db986f6936bfbd08311f196911f08c4d6c1c6d48a8f9291a2",
+    "d93976c43aad959ede8d5c8ed956c3b87815994b74834cf132cdfde5d9c34b3b"
    ],
    "variante": null
   },
@@ -2370,8 +2366,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "1e7c29f99c7d61d8d3027751fd3118f8c59c2c322127eb11884f3459e3128d4d",
-    "4c29fa9e01e9d8a1eeba33353623e255e9795ecf1fbfcaaef7f526b390f299fd"
+    "fb642d81521e124b274f6b4dc7295137572560f1e00cddac28240b438f5b27b2",
+    "3fc2fbd180282691d02b9b2161adc8ff13bb314178cf0b5b8c0792b9dc262591"
    ],
    "variante": null
   },
@@ -2379,8 +2375,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "28bef9c6aae2ba41a6e88f297f3141832a6be0c25ee075f582dba41794903e44",
-    "9288151614aa9801b6e32036daffe3c543968c8f32f187070147d3304bf75ab3"
+    "b5287f52f41fc5b110ae9ae29cddfad2747abc623dd0ae9a2312dd0358c97b50",
+    "d378a1c8e7d2bbd20cd364d1f1e8c0ea3385331da17fd8d3662575127e0853e3"
    ],
    "variante": null
   },
@@ -2388,8 +2384,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "4bbec8358ce8a0a64c1e586af2532522d2f86f9923ad4daf3d7688c2af9e1224",
-    "c93668084c8277f78e4cfb0ab0aab4871f8d466f01e1914a4f059196f425abd1"
+    "9a5ee846856b076e879619e7f1997c2d30c92cea402ce27504924376985cf41c",
+    "4b43a2d5e70aee19f6d3cdc52871baa0fd6a3d9772bda63c50e5b491b34ab7f7"
    ],
    "variante": null
   },
@@ -2397,8 +2393,8 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "9a0d2e8191c8e6db034b824e85df908ccde55cdd57022c8b65ebaa68e38d8a32",
-    "b82a2ae420ac37bbf554ad5bb14ab6bc356f2afa54c32069cb64617cfd9ecf74"
+    "c734c7dec2d1c0d564894b425e1cbfdb051815bdc79c3a0cee0fbef1ec53be61",
+    "32b52d8ca7c9eac0b8d9d62ce519865280d0088654ebd18bf0431326d77b3175"
    ],
    "variante": null
   }
@@ -2462,6 +2458,17 @@
    "empreintes_changees": 51,
    "raison": "lot DH, étape 3, P7 (18/12/2026) : la soudure du pied (moteur acier/soudures) écrit le nom du profilé à la française dans le titre de sa vue (K4.7 : « RHS 50x30x3 sur platine t 10 » → « RHS 50×30×3 sur platine t 10 ») et un effort qui tombe sur le millième tel qu'il est dans ses légendes (la saisie relue, affichage.effort : « 0,68 » → « 0,675 », « −0,49 » → « −0,495 », « 0,23 » → « 0,225 », « −0,42 » → « −0,425 ») ; vérifié mot à mot sur les 240 notes (mots comptés page par page, avant et après) : ce sont les seuls mots qui changent (108 notes), aucun taux ne change",
    "tenaient": 145,
+   "tenait → débordait": []
+  },
+  {
+   "date": "2026-12-22",
+   "débordait → tenait": [
+    "murale · droite · cumul · platine · eurocode",
+    "murale · droite · cumul · laterale · eurocode"
+   ],
+   "empreintes_changees": 147,
+   "raison": "lot DH, étape 4, P9 (22/12/2026) — les désignations écrites « RHS 50×30×3 » (K4.7), les saisies relues telles que saisies et les efforts par un seul écrivain (K4.4/K5.3b, reliquats 18 et 30), la limite de flèche « H/100 » du montant (K6.2), la méthode sans repère interne (K2.6), le bandeau « — gouverne » court (reliquat 23), la case « ÉCHELLE » (reliquat 22), les textes des vues en plan et de la section placés (K1.5) et la note qui ne coupe plus rien (reliquat 42)",
+   "tenaient": 147,
    "tenait → débordait": []
   }
  ]

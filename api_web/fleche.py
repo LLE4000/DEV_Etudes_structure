@@ -79,7 +79,13 @@ def rapport_fleche(fl: Dict, travees: Sequence = ()) -> str:
     return _avec_base(rapport(fl["rapport"]), fl, travees)
 
 
-def limite(n, fl: Optional[Dict] = None, travees: Sequence = ()) -> str:
+def limite(n, fl: Optional[Dict] = None, travees: Sequence = (), lettre: str = "L") -> str:
     """Une LIMITE de flèche : « L/300 » (une valeur de norme, EN 1995-1-1 tableau 7.2 pour le bois), ou un seuil
-    (« L/100 », hors des petites déformations) ; avec ``fl``, sa base (« L/100, L = 2 × 2,00 m »)."""
-    return _avec_base(f"L/{C.fr(n, 0)}", fl, travees)
+    (« L/100 », hors des petites déformations) ; avec ``fl``, sa base (« L/100, L = 2 × 2,00 m »).
+
+    (lot DH, étape 4, P9 — K6.2, décision du bureau du 19/12/2026 ; ajout ADDITIF) ``lettre`` : la longueur à laquelle la
+    limite se rapporte, « L » par défaut — « H » pour le montant d'un garde-corps (une console de hauteur H), « e » pour sa
+    console au mur ; n s'écrit TEL QUE SAISI (``commun.saisie`` : « H/100,125 » ; ``fr(n, 0)`` l'arrondissait à « 100 ») —
+    un entier s'écrit comme avant, à l'octet (tests/test_api_web_ecritures.py le prouve pour le bois, le profil et la
+    bibliothèque)."""
+    return _avec_base(f"{lettre}/{C.saisie(n, 0)}", fl, travees)
