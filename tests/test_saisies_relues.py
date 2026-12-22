@@ -164,6 +164,15 @@ JUSTIFIES = [
     # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) l'âge ÉQUIVALENT des éprouvettes : chaque saisie de l'âge
     # du béton s'écrit telle que saisie (la température, l'âge de l'essai et sa résistance, la marge, chaque objectif) ;
     # t_T, lui, est calculé
+    # (lot DH, étape 4, P11 — reliquat 48) un nombre SEUL dans son bloc de la note du bois : le NUMÉRO d'un chapitre
+    # (« 4 » avant « Compression à l'appui — §6.1.5 », « 2 » à la page 2), égal à la portée quand elle est entière ; la
+    # portée elle-même s'écrit « L = 4,005 m » (bandeau, dessin, panneau, substitutions), relue
+    ("bois", "L", r"^$", "le NUMÉRO d'un chapitre de la note, seul dans son bloc : égal à la portée L quand elle est "
+     "entière (4 m, 2 m), ce n'est pas L relue", r"^⟦⟧$"),
+    # … et la portée EN MILLIMÈTRES d'une substitution de flèche, avec ses milliers et son exposant (« 5 · q · 4 250⁴ / 384 ·
+    # E · I ») : la lecture du PDF colle l'exposant au dernier groupe (« 4 2504 ») et lit « 4 » seul — L y est écrite entière
+    ("bois", "L", r"^$", "la portée en mm d'une substitution de flèche (« 4 250⁴ ») : l'exposant collé au dernier groupe par la "
+     "lecture du PDF, le premier groupe lu seul — L y est écrite entière", r"· ⟦⟧ \d{4} / \d"),
     ("age", "essai/age", r"^t T$",
      "l'âge ÉQUIVALENT t_T des éprouvettes (Σ k(T)·Δt) : une valeur CALCULÉE, écrite au centième de jour comme tout âge "
      "équivalent de l'écran ; égale à l'âge réel de l'essai à 20 °C, où k = 1", r"t T = ⟦⟧ j"),
