@@ -1021,7 +1021,9 @@ class Methode:
                  ("MÉTHODE", meth, "flèche ≤ " + C.fleche_adm(court=True), 0.20),
                  ("ACIER", C.acier["nuance"], f"$f_y$ {EC.saisie(C.acier['fy'])} N/mm² · $f_u$ {EC.saisie(C.acier['fu'])}" if C.acier.get("fy") is not None else "—", 0.12),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.11),
-                 ("ÉCHELLE DE L'ÉLÉVATION", ech, "A4 paysage", 0.11)]
+                 # (lot DH, étape 4, P9 — reliquat 22, décision du bureau du 19/12/2026, D12 a) le libellé COURT dans sa case
+                 # (« ÉCHELLE DE L'ÉLÉVATION » en sortait de 5,2 pt), ce qu'il mesure dit dessous
+                 ("ÉCHELLE", ech + " (élévation)" if ech != "—" else ech, "A4 paysage", 0.11)]
         x = x0
         for i, (lab, l1, l2, part) in enumerate(cases):
             cw = w * part
