@@ -215,7 +215,10 @@ def _bandes_charges(ch: Dict, y_haut: float, x1: float, x2: float) -> Tuple[str,
         for i in range(n):
             xa = x1 + (x2 - x1) * i / (n - 1)
             out += _fleche(xa, y, y + hb, couleur, 1.1, min(7.0, hb * 0.55))
-        out += _txt(x2 + 14, y + hb / 2 + 5, f"{nom} = {_v(valeur, 2)} kN/m", 14.5, "start", couleur, True)
+        # (lot DH, étape 4, P11 — K5.3d/K4.9, D4 a) q en mode linéique EST la saisie Q : telle que gardée (« 1,125 ») ;
+        # g (poids propre compris) et q = q_s·e sont des résultats
+        txt = C.saisie(valeur, 2) if nom == "q" and ch["mode"] != "surfacique" else _v(valeur, 2)
+        out += _txt(x2 + 14, y + hb / 2 + 5, f"{nom} = {txt} kN/m", 14.5, "start", couleur, True)
         y += hb
     return out, y
 

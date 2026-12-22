@@ -237,7 +237,10 @@ def ecarts_parite(e, octets):
                 if f["cle"] in NON_IMPRIMEES or (f["cle"] == "q" and r["charges"]["mode"] != "surfacique") \
                         or (f["cle"] == "w_net_fin" and r["fleches"]["w_c"] == 0):
                     continue
-                x = NT._fmt(f["resultat"], f["unite"]) if f["gabarit"] is not None else NT._qte(f["resultat"], f["unite"])
+                # (lot DH, étape 4, P11 — reliquat 12, D4 a) un résultat que le moteur NOMME repris s'écrit à la précision de
+                # la substitution (« w_g = 2,85 + 0,138 = 2,988 mm »)
+                x = ((NT._val(f["resultat"]) if f.get("repris") else NT._fmt(f["resultat"], f["unite"])) if f["gabarit"] is not None
+                     else NT._qte(f["resultat"], f["unite"]))
                 if not O.present(x, pl):
                     out.append(f"« {nom} » : formule {cle}/{f['cle']} — résultat « {x} » absent")
                 if not any(l.startswith(plat_sym(f["symbole"]) + "=") for l in lignes):   # la formule elle-même, en tête de sa ligne
