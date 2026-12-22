@@ -161,6 +161,12 @@ JUSTIFIES = [
     ("age", "temperature/T", r"^(?:T moy|C min|C max|durcissement moyen)$",
      "la SYNTHÈSE de l'historique de température (moyenne, minimum, maximum, température moyenne de durcissement) : des "
      "valeurs CALCULÉES, égales à la saisie quand la température est constante"),
+    # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) l'âge ÉQUIVALENT des éprouvettes : chaque saisie de l'âge
+    # du béton s'écrit telle que saisie (la température, l'âge de l'essai et sa résistance, la marge, chaque objectif) ;
+    # t_T, lui, est calculé
+    ("age", "essai/age", r"^t T$",
+     "l'âge ÉQUIVALENT t_T des éprouvettes (Σ k(T)·Δt) : une valeur CALCULÉE, écrite au centième de jour comme tout âge "
+     "équivalent de l'écran ; égale à l'âge réel de l'essai à 20 °C, où k = 1", r"t T = ⟦⟧ j"),
     # (lot DH, K5.3c, 18/12/2026) les valeurs CALCULÉES du plancher égales à une saisie
     ("plancher", "charges/#/P", r"^objet s$",
      "le TOTAL de l'en-tête des vues (« 1 objet(s) · 30 kN d'engins et d'étançons ») : une SOMME calculée, écrite à "
