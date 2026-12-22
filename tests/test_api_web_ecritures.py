@@ -257,6 +257,11 @@ table("rapport_fleche : « L/n », sa base d'un tenant (insécables), séparée 
 table("limite : « L/300 » (une valeur de norme), « L/100, L = 2 × 2,00 m » (un seuil, avec sa base)", FL.limite, [
     ((300,), "L/300"), ((250,), "L/250"), ((100, CONSOLE, [2.0]), f"L/100, L{N}={N}2{N}×{N}2,00{N}m"),
     ((100, TRAVEE2, [8.0, 2.0]), f"L/100, L{N}={N}L2{N}={N}2,00{N}m")])
+# (lot DH, étape 4, P9 — K6.2) l'ajout ADDITIF du garde-corps : la lettre de la longueur (« H » d'un montant, « e » d'une console)
+# et n tel que saisi ; les entiers ci-dessus (le bois, le profil, la bibliothèque) s'écrivent comme avant, à l'octet
+table("limite (garde-corps) : « H/100 » d'un montant, « e/100 » d'une console, n tel que saisi (« L/100,125 », avant « L/100 »)",
+      lambda n, lettre="L": FL.limite(n, lettre=lettre), [((100, "H"), "H/100"), ((100, "e"), "e/100"), ((100.125,), "L/100,125"),
+                                                         ((1000, "H"), f"H/1{F}000")])
 from api_web import profil_mots as PM  # noqa: E402
 chk("le choix de profilé n'en garde que deux enveloppes : profil_mots.rapport_fleche et base_fleche écrivent les octets du formateur",
     PM.rapport_fleche(DEBORD, [6.0]) == FL.rapport_fleche(DEBORD, [6.0]) and PM.base_fleche(TRAVEE2, [8, 2]) == FL.base_fleche(TRAVEE2, [8, 2])

@@ -29,6 +29,7 @@ from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 �
 from acier.garde_corps import types as TY
 
 from . import commun as C
+from . import fleche as FL
 from . import etabli_compact as E
 from . import note_cas as NC
 
@@ -371,8 +372,10 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
     s6 = (L("Méthode", C.segments(["methode", "mode"], m.get("mode"), list(MODES.items())), full=True)
           + L("Nuance", C.choix(["methode", "nuance"], m.get("nuance"), [(k, k) for k in ET.nuances()]), full=True)
           + L("module d'élasticité", C.num(["methode", "E"], m.get("E"), "N/mm²"), "E")
-          + L("Flèche", C.segments(["methode", "fleche_mode"], m.get("fleche_mode"), [("L/x", "L / x"), ("mm", "en mm")]), full=True)
-          + L("x, ou la valeur en mm", C.num(["methode", "fleche_val"], m.get("fleche_val"), ""), "", "L/100 par défaut."))
+          + L("Flèche", C.segments(["methode", "fleche_mode"], m.get("fleche_mode"), [("L/x", "longueur / x"), ("mm", "en mm")]), full=True)
+          + L("x, ou la valeur en mm", C.num(["methode", "fleche_val"], m.get("fleche_val"), ""), "",
+              f"x = {C.nb(ME.FLECHE_X_DEFAUT)} par défaut : {FL.limite(ME.FLECHE_X_DEFAUT, lettre='H')} pour un montant, "
+              f"{FL.limite(ME.FLECHE_X_DEFAUT, lettre='e')} pour une console au mur, {FL.limite(ME.FLECHE_X_DEFAUT)} pour une lisse ou un barreau."))
     if m.get("mode") == ME.ELS:
         s6 += (L("σ<sub>adm</sub> = f<sub>y</sub> /", C.num(["methode", "gamma_adm"], m.get("gamma_adm"), ""), "γ<sub>adm</sub>",
                  "σ_adm = f_y/1,5 (156,7 N/mm² en S235), τ_adm = σ_adm/√3, σ_eq = √(σ² + 3τ²) ≤ σ_adm.")
@@ -394,14 +397,23 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
             + C.section(3, "Remplissage", resume3, s3, False, "rp")
             + C.section(4, "Charges", _resume_charges(ch), s4, False, "ch")
             + C.section(5, "Fixation", FIXATIONS_COURTES.get(typ, ""), s5, False, "fx")
-            + C.section(6, "Hypothèses", f"{MODES.get(m.get('mode'))} · {m.get('nuance')} · flèche {_fleche_txt(m)}", s6, False, "me",
+            + C.section(6, "Hypothèses", f"{MODES.get(m.get('mode'))} · {m.get('nuance')} · flèche {_fleche_txt(m, g.get('systeme', 'montants'), bool(geo.get('sans_montant')), court=True)}", s6, False, "me",
                         secondaire=True))
 
 
-def _fleche_txt(m: Dict) -> str:
-    """« L/100 » ou « 20 mm » selon le mode de la flèche admissible — UNE fonction pour le résumé de la rubrique et les
-    hypothèses (audit du 28/11/2026, GC-E15 : le résumé disait « L/20 » pour 20 mm admissibles)."""
-    return f"L/{C.nb(m.get('fleche_val'))}" if m.get("fleche_mode", "L/x") == "L/x" else f"{C.nb(m.get('fleche_val'))} mm"
+def _fleche_txt(m: Dict, systeme: str = "montants", sans_montant: bool = False, court: bool = False) -> str:
+    """La limite de flèche selon son mode — UNE fonction pour le résumé de la rubrique et les hypothèses (audit du
+    28/11/2026, GC-E15 : le résumé disait « L/20 » pour 20 mm admissibles). (lot DH, étape 4, P9 — K6.2, décision du bureau
+    du 19/12/2026, Q4 a) La lettre de la longueur de CHAQUE élément, x tel que saisi, par le formateur du site
+    (``fleche.limite``) : « H/100 (montants), L/100 (lisses, barreaux) », au mur « e/100 (consoles), … », sans montant
+    « L/100 » ; ``court`` (le résumé) : « H/100 · L/100 » ; en mm : « 20 mm »."""
+    if m.get("fleche_mode", "L/x") != "L/x":          # (la CLÉ du mode, « L/x » ou « mm » : membres.methode_defaut)
+        return f"{C.saisie(m.get('fleche_val'))} mm"
+    x = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
+    if sans_montant:
+        return FL.limite(x)
+    tete, quoi = (FL.limite(x, lettre="e"), "consoles") if systeme == "mur" else (FL.limite(x, lettre="H"), "montants")
+    return f"{tete} · {FL.limite(x)}" if court else f"{tete} ({quoi}), {FL.limite(x)} (lisses, barreaux)"
 
 
 def _resume_charges(ch: Dict) -> str:
@@ -507,7 +519,8 @@ def _detail(bloc: Dict) -> str:
 def _hypotheses(res: Dict) -> List[str]:
     m = res["methode"]
     fy = res["acier"]["fy"]
-    fl = _fleche_txt(m)
+    geo = res.get("geometrie") or {}
+    fl = _fleche_txt(m, geo.get("systeme", "montants"), bool(geo.get("sans_montant")))
     if m.get("mode") == ME.ELS:
         lim = ME.limites(m, fy)
         meth = (f"Méthode <b>ELS</b> · σ<sub>adm</sub> = f<sub>y</sub> / {C.nb(lim['coef'])} = {C.fr(lim['sigma'])} N/mm²"

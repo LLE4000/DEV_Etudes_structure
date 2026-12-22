@@ -97,10 +97,18 @@ def _t_req(res: Dict, p: Dict) -> Sub:
     return Sub("t_req", "sqrt(6*Mp*1e6/(b*lim))", {"Mp": ("M_p", p["Mp"] / 1e6), "b": ("b_eff", p["b_eff"]), "lim": (sym, lim_r)}, p["tp_req"], "mm", 1)
 
 
-def _limites(v: Dict, meth: Dict, fy: float) -> Dict:
+# (lot DH, étape 4, P9 — K6.2, décision du bureau du 19/12/2026, Q4 a) la limite de flèche se rapporte à la longueur de
+# l'élément, nommée par SA lettre : « H/x » pour un montant (une console de hauteur H : « f_adm = H/x = 1100/100 = 11 mm »),
+# « e/x » pour une console au mur (sa longueur e, la distance du mur à la main courante), « L/x » pour la main courante,
+# une lisse, un barreau (sa portée) — avant, « L/x » partout, L valant H pour le montant. La limite calculée ne change pas.
+# (gabarit, clé de la variable, lettre écrite : « Lc » s'écrit « e » — « e » serait la constante d'Euler du gabarit)
+LETTRES_FLECHE = {"montant": ("H/x", "H", "H"), "console": ("Lc/x", "Lc", "e"), "portee": ("L/x", "L", "L")}
+
+
+def _limites(v: Dict, meth: Dict, fy: float, longueur: str = "portee") -> Dict:
     """Les limites et les taux d'une vérification de section : ``s_lim``/``t_lim`` (Eurocode : f_y/γ_M0,
     f_y/(√3·γ_M0)), ``eta_s``, ``eta_t``, ``f_adm``, ``eta_f``, ``eta`` — chaque taux reprend le nombre
-    imprimé de la grandeur qu'il compare."""
+    imprimé de la grandeur qu'il compare. ``longueur`` : la longueur de la limite de flèche (``LETTRES_FLECHE``)."""
     ec = meth.get("mode") == ME.EUROCODE
     s_sym, t_sym = ("σ_lim", "τ_lim") if ec else ("σ_adm", "τ_adm")
     out = {"s_lim": None, "t_lim": None}
@@ -120,7 +128,9 @@ def _limites(v: Dict, meth: Dict, fy: float) -> Dict:
         out["f_adm"] = Sub("f_adm", "", {}, v["fleche_lim"], "mm", fa[2])
     else:
         fa = ("f_adm", _arr(v["fleche_lim"], 1))
-        out["f_adm"] = Sub("f_adm", "L/x", {"L": _s("L", v["L"]), "x": _s("x", float(meth.get("fleche_val") or ME.FLECHE_X_DEFAUT))}, v["fleche_lim"], "mm", 1)
+        gabarit, var, lettre = LETTRES_FLECHE[longueur]
+        out["f_adm"] = Sub("f_adm", gabarit, {var: _s(lettre, v["L"]), "x": _s("x", float(meth.get("fleche_val") or ME.FLECHE_X_DEFAUT))},
+                           v["fleche_lim"], "mm", 1)
     out["eta_f"] = Sub("η_f", "f/fa", {"f": ("f", _arr(v["fleche"], 2)), "fa": fa}, v["taux"]["fleche"], "", -1)
     # σ_eq ≥ σ avec la même limite : η_σ n'est jamais le pire, le taux retient η_τ, η_eq et η_f (et η_LT d'un plat de champ)
     vals = {"b": ("η_τ", v["taux"]["tau"]), "c": ("η_eq", v["taux"]["sigma_eq"]), "d": ("η_f", v["taux"]["fleche"])}
@@ -223,7 +233,7 @@ def montant(res: Dict) -> Dict:
         if v["P2"] > 0:
             fleches.append(Sub("f₂", "P*1000*H**3/(3*E*I)", {"P": ("P₂", v["P2"] / 1e3), "H": _s("H", v["H"]), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["f2"], "mm", 2))
             fleches.append(Sub("f_rés", "sqrt(f1**2 + f2**2)", {"f1": ("f₁", v["f1"]), "f2": ("f₂", v["f2"])}, v["fleche"], "mm", 2))
-    lim = _limites(v, meth, v["fy"])            # l'élément à l'acier de SON épaisseur
+    lim = _limites(v, meth, v["fy"], "montant")            # l'élément à l'acier de SON épaisseur
     return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
 
 
@@ -268,7 +278,7 @@ def _montant_remplissage(res: Dict, m: Dict, v: Dict, s1: float, s2: float, coin
     else:
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V₁" if v["P2"] > 0 else "V", v["V1"] / 1e3), "Av": ("A_v" if v["P2"] <= 0 else "A_v,z", sec["Avz"] * 1e2)},
                   t1, "N/mm²", 2)
-    lim = _limites(v, meth, v["fy"])
+    lim = _limites(v, meth, v["fy"], "montant")
     return _bloc("4", v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
 
 
@@ -426,7 +436,7 @@ def console(res: Dict) -> Dict:
             termes.append(f"{pref}M2*1e6/Wz")
             vals.update({"M2": ("M₂", v["M2"] / 1e6), "Wz": ("W_el,z", v["Wz"])})
     sigma = Sub("σ", " + ".join(termes), vals, v["sigma"], "N/mm²", 1)
-    lim = _limites(v, meth, v["fy"])            # l'élément à l'acier de SON épaisseur
+    lim = _limites(v, meth, v["fy"], "console")            # l'élément à l'acier de SON épaisseur
     return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
 
 

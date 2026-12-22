@@ -8,6 +8,12 @@ from acier import materiaux as MA
 
 from .membres import COEF_CONTINUE, FLECHE_X_DEFAUT, GAMMA_ADM, GAMMA_Q
 
+# (lot DH, étape 4, P9 — K6.2, décision du bureau du 19/12/2026, Q4 a) LA LIMITE DE FLÈCHE dit la longueur de CHAQUE élément :
+# H pour un montant (une console de hauteur H), L pour la main courante, les lisses et les barreaux (leur portée) — un
+# « L/100 » global était faux pour le montant, un « H/100 » global le serait pour la lisse. Ce texte est celui du DÉFAUT
+# (x = FLECHE_X_DEFAUT) : la note y écrit la valeur SAISIE (``sections(…, fleche=…)``, composée par api_web/fleche.limite)
+FLECHE_DEFAUT = f"H/{FLECHE_X_DEFAUT:g} (montants), L/{FLECHE_X_DEFAUT:g} (lisses, barreaux) — ou une valeur en mm"
+
 # l'exemple chiffré du texte (``exemple_els``) : la nuance du garde-corps à sa première bande d'épaisseur (S235 : 16 mm,
 # tableau 3.3 ANB) — chaque pièce, elle, prend la f_y de SON épaisseur
 
@@ -73,7 +79,7 @@ SECTIONS: List[Dict] = [
      "paragraphes": [
          f"Charges de service sans coefficient ; contraintes admissibles dérivées de la nuance et de l'épaisseur de chaque pièce "
          f"({reference_fy()}) : σ_adm = f_y/{GAMMA_ADM:g} ({exemple_els()} N/mm²). σ = M/W_el + N/A ≤ σ_adm, "
-         f"τ = V/A_v ≤ τ_adm, contrainte équivalente σ_eq = √(σ² + 3τ²) ≤ σ_adm, flèche ≤ L/{FLECHE_X_DEFAUT:g} (ou une valeur en mm). "
+         f"τ = V/A_v ≤ τ_adm, contrainte équivalente σ_eq = √(σ² + 3τ²) ≤ σ_adm, flèche ≤ {FLECHE_DEFAUT}. "
          "A_v du catalogue (EN 1993-1-1 §6.2.6), aire entière pour un plat ou un rond. Soudure : vérification à l'ELS (k = 100 kg/(mm·cm)) ; "
          "chevilles et boulons : résistance de calcul / γ_F = 1,5.".replace("f_y/1.5", "f_y/1,5"),
      ]},
@@ -110,11 +116,12 @@ SECTIONS: List[Dict] = [
 ]
 
 
-def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, nuance: str = "S235") -> List[Dict]:
+def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, nuance: str = "S235", fleche: str = "") -> List[Dict]:
     """Les sections de méthode d'un cas : la vérification choisie (ELS ou Eurocode), et l'ancrage qui
     correspond à la fixation — « Ancrage » (platine sur la dalle, montant soudé sur un plat, consoles au
     mur), « Ancrage latéral » (platine en nez de dalle), aucun sans montant ou pour un montant scellé.
-    La référence des f_y de la vérification à l'ELS est celle de ``nuance`` (``reference_fy``)."""
+    La référence des f_y de la vérification à l'ELS est celle de ``nuance`` (``reference_fy``) ; ``fleche`` (lot DH, étape 4,
+    P9 — K6.2) : la limite de flèche SAISIE, écrite par la note (sans : celle du défaut, ``FLECHE_DEFAUT``)."""
     els = mode == "els"
     out = []
     for s in SECTIONS:
@@ -128,7 +135,7 @@ def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, n
         if t.startswith("Vérification à l'ELS"):
             # la référence ET l'exemple chiffré suivent la nuance du garde-corps (lot B : S460 N/NL → 306,7 N/mm²)
             s = dict(s, paragraphes=[p.replace(reference_fy(), reference_fy(nuance)).replace(exemple_els(), exemple_els(nuance))
-                                     for p in s["paragraphes"]])
+                                     .replace(FLECHE_DEFAUT, fleche or FLECHE_DEFAUT) for p in s["paragraphes"]])
         out.append(s)
     return out
 

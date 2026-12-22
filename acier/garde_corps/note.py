@@ -267,9 +267,24 @@ class Calcul:
             return premiere
         return f"{GE.FORMES.get(geo.get('forme'), geo.get('forme') or '')} · {metres(geo['L_total'] / 1000.0)} m développés"
 
-    def fleche_adm(self) -> str:
+    def fleche_adm(self, court: bool = False, methode: bool = False) -> str:
+        """La limite de flèche (lot DH, étape 4, P9 — K6.2, décision du bureau du 19/12/2026, Q4 a) : la lettre de la longueur
+        de CHAQUE élément et x tel que saisi, écrits par le formateur du site (``api_web/fleche.limite``) — « H/100 (montants),
+        L/100 (lisses, barreaux) » ; au mur « e/100 (consoles), L/100 (lisses, barreaux) » ; sans montant « L/100 » ; ``court``
+        (le cartouche) : « H/100 · L/100 » ; en mm, la valeur saisie : « 20 mm ». ``methode`` (le texte de méthode) : la limite,
+        puis « — ou une valeur en mm » ou « (valeur saisie) ». Avant : « L/100 » pour tous, L valant H pour le montant."""
+        from api_web import fleche as FL        # (import différé, comme bois/poutre/note.py : la note écrit par le formateur)
         m = self.meth
-        return f"$L$/{_g(m.get('fleche_val', 100))}" if m.get("fleche_mode", "L/x") == "L/x" else f"{_g(m.get('fleche_val', 0))} mm"
+        if m.get("fleche_mode", "L/x") != "L/x":   # (la CLÉ du mode, « L/x » ou « mm » : membres.methode_defaut)
+            return f"{EC.saisie(float(m.get('fleche_val') or 0))} mm" + (" (valeur saisie)" if methode else "")
+        x = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
+        suite = " — ou une valeur en mm" if methode else ""
+        if self.res["geometrie"].get("sans_montant"):
+            return FL.limite(x) + suite
+        tete = (FL.limite(x, lettre="e"), "consoles") if self.systeme() == "mur" else (FL.limite(x, lettre="H"), "montants")
+        if court:
+            return f"{tete[0]} · {FL.limite(x)}"
+        return f"{tete[0]} ({tete[1]}), {FL.limite(x)} (lisses, barreaux)" + suite
 
     # --- les hypothèses, en lignes « libellé · valeur » (valeur en texte riche)
     def hypotheses(self) -> List[Tuple[str, str]]:
@@ -977,7 +992,7 @@ class Methode:
         cases = [("CAS", cas["nom"], ident or "—", 0.18),
                  ("GARDE-CORPS", C.type_libelle(), C.geometrie_courte(
                      lambda t: RI.largeur(t, S.f_b, 6.2, self.note1.ms(S.ink)) <= cw_gc), 0.28),
-                 ("MÉTHODE", meth, "flèche ≤ " + C.fleche_adm(), 0.20),
+                 ("MÉTHODE", meth, "flèche ≤ " + C.fleche_adm(court=True), 0.20),
                  ("ACIER", C.acier["nuance"], f"$f_y$ {EC.saisie(C.acier['fy'])} N/mm² · $f_u$ {EC.saisie(C.acier['fu'])}" if C.acier.get("fy") is not None else "—", 0.12),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.11),
                  ("ÉCHELLE DE L'ÉLÉVATION", ech, "A4 paysage", 0.11)]
@@ -1022,7 +1037,8 @@ class Methode:
     def methode(self, d, fr):
         """Les textes de MÉTHODE de la méthode choisie (``methode.py``), puis les références."""
         secs = MT.sections(self.C.meth["mode"], self.C.cas["fixation"].get("type", "platine"), bool(self.C.res["geometrie"].get("sans_montant")),
-                           self.C.res["acier"]["nuance"])     # la nuance retenue (etat.verifier) : la référence de ses f_y
+                           self.C.res["acier"]["nuance"],     # la nuance retenue (etat.verifier) : la référence de ses f_y
+                           self.C.fleche_adm(methode=True))    # (K6.2) la limite SAISIE, pas celle du défaut
         for sec in secs + [{"titre": "Références", "paragraphes": [" · ".join(MT.REFERENCES)]}]:
             self.section(d, fr, sec)
 
