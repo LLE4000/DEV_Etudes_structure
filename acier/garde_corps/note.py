@@ -179,6 +179,12 @@ def _imprimee(fn, res, dv, w: float, hauteur, marge: float = 3.0):
     return v, hauteur(v)
 
 
+def _capitales(txt: str) -> str:
+    """Un libellé en capitales, SANS ses lettres grecques (lot DH, étape 4, P9 — K2.6) : une lettre grecque est un SYMBOLE —
+    « θ » ne devient pas « Θ » (« SOUDURE — C6, Θ = 270,0° » se lisait comme un autre angle)."""
+    return "".join(c if "\u0370" <= c <= "\u03ff" else c.upper() for c in txt)
+
+
 def _ecrite(nom) -> str:
     """Une désignation de section écrite à la française (« RHS 50×30×3 »), « — » sans section."""
     return ecrite(nom) if nom else "—"
@@ -482,7 +488,7 @@ class Note:
         """Le libellé d'un groupe de formules, en petites capitales grises (tronqué à la colonne)."""
         fr.down(self.s_txt * 1.6)
         size = 4.9 * self.k
-        d.t(fr.x, fr.y, d.fit(txt.upper(), self.S.f_v, size, fr.w - 1.0 * len(txt)), self.S.f_v, size, self.S.mut, track=1.0)
+        d.t(fr.x, fr.y, d.fit(_capitales(txt), self.S.f_v, size, fr.w - 1.0 * len(txt)), self.S.f_v, size, self.S.mut, track=1.0)
 
     def ligne_hyp(self, d, fr, label, val, col=None):
         """« LIBELLÉ   valeur » : le libellé en petites capitales à gauche, la valeur composée à droite, repliée."""
@@ -752,7 +758,7 @@ class Note:
         if s.get("taux") is not None:
             fos = C.fo["soudure"]
             lib_s = (f"Soudure — deux cordons le long de la platine ({s['res']['config']}), détail p. 2" if typ == FX.LATERALE
-                     else f"Soudure — {s['res']['config']} du module Soudures, {s['position']}, détail p. 2")
+                     else f"Soudure — {s['res']['config']}, {s['position']}, détail p. 2")
             groupes = [(lib_s, (fos["point"][:1] if fos["point"] else []) + fos["critere"])]
         if pl and pl.get("taux_max") is not None:
             groupes += C.fo["platine"]["groupes"]
@@ -930,7 +936,7 @@ class Methode:
             return
         g = s["res"].get("gouvernant") or {}
         meth_s = FOS.methode_du_point(s["res"], g) if g else ""
-        lib_s = "vérification à l'ELS" if meth_s.startswith("els") else (FOS.TITRES[meth_s].split(" (")[0] if meth_s in FOS.TITRES else "module Soudures")
+        lib_s = "vérification à l'ELS" if meth_s.startswith("els") else (FOS.TITRES[meth_s].split(" (")[0] if meth_s in FOS.TITRES else "vérification des cordons")
         self.titre(d, fr, "SOUDURE SUR LA PLATINE — " + lib_s)
         if C.vues_soudure and s["res"].get("config") != "C8":          # les cordons libres (platine latérale, section libre) : la vue est en colonne 1
             _, _, dv = C.vues_soudure[0]

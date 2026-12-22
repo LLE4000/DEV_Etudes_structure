@@ -94,14 +94,14 @@ SECTIONS: List[Dict] = [
          "Platine rigide, deux rangées de n boulons à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction N_t : "
          "enveloppe avec M/e_x + N_t/2), F_t = Z/n, F_v = V/(2n). Platine en console du nu du montant à la rangée tendue : "
          "m = e_x/2 − h_p/2 − 0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), épaisseur requise. "
-         "Soudure du montant sur la platine : cas du module Soudures (C6 tube, C3 plat, C8 section libre ou plat d'angle). "
+         "Soudure du montant sur la platine : cas C6 (tube), C3 (plat) ou C8 (section libre ou plat d'angle). "
          "La fixation de CHAQUE montant (ou console) est vérifiée, le pire gouverne ; pinces ≥ 1,2·d₀ (EN 1993-1-8 Tab. 3.3), "
          "trous hors du cordon.",
      ]},
     {"titre": "Ancrage latéral",
      "paragraphes": [
-         "Platine verticale en applique sur le nez de dalle, le montant soudé le long d'elle par deux cordons longitudinaux (module "
-         "Soudures, C8) ; le montant est une console de H + d_h, le moment au centre de la platine vaut M = P·(H + d_h + b_p/2), P arrache "
+         "Platine verticale en applique sur le nez de dalle, le montant soudé le long d'elle par deux cordons longitudinaux (cas "
+         "C8) ; le montant est une console de H + d_h, le moment au centre de la platine vaut M = P·(H + d_h + b_p/2), P arrache "
          "la platine, N_v = q_v·s_trib la cisaille. Deux rangées horizontales de n ancrages à ±e_x/2, la haute tendue : z = e_x, "
          "Z = M/z + P/2, F_t = Z/n, F_v = V/(2n) (un montant d'angle ajoute la torsion M_z·r/Σr²). Platine en console du nu du montant à "
          "la colonne d'ancrages : m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), "
@@ -109,7 +109,7 @@ SECTIONS: List[Dict] = [
      ]},
     {"titre": "Hors périmètre",
      "paragraphes": [
-         "Béton sous la platine et ruines du béton d'ancrage (module Pied de poteau), lisse basse (non calculée), panneaux (fournisseur), "
+         "Béton sous la platine et ruines du béton d'ancrage (à vérifier par ailleurs : pied de poteau), lisse basse (non calculée), panneaux (fournisseur), "
          "chocs, fatigue, flambement et déversement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1 annexe B), "
          "exigences géométriques (hauteur, ouvertures) et vent sur un remplissage plein.",
      ]},
