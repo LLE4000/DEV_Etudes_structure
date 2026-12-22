@@ -29,6 +29,7 @@ import base64
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -176,6 +177,22 @@ chk("CHS, A3 : la forme fermée « anneau moins secteurs de couronne » redonne 
     "anneau moins secteurs de couronne" in " ".join(PAGES["chs"]) and "303,7438" in PAGES["chs"][1] and "450 971,49" in PAGES["chs"][1])
 chk("CHS, A1 : la somme des lignes redonne les totaux (écart relatif imprimé)", "Σ des lignes = totaux du calcul exact" in PAGES["chs"][1])
 chk("CHS, A2 : I_y = J_zz − A·z_G² écrit avec ses nombres et redonne 450 971,49 cm⁴", "= 450 971,49 cm⁴" in PAGES["chs"][1])
+
+
+# (lot DH, étape 4, P11, reliquat 2 — décision du bureau du 19/12/2026) A2 : chaque boucle sur sa LIGNE DE GROUPE
+# (« contour 1 », « trou 2 »), chaque arête par son seul numéro — « 1.1 … 4.4, 2.1 (trou) » se lisait comme un nombre décimal
+def a2(pages):
+    """Le texte de l'annexe A2 (de son titre à celui de A3)."""
+    p2 = " ".join(pages[1:])
+    return p2[p2.find("A2 · Frontière exacte"):p2.find("A3 · Contrôle indépendant")]
+
+
+POINT = re.compile(r"(?<![\d,.])\d+\.\d+(?![\d])")
+for nom in ("chs", "membrures", "plat89"):
+    t_ = a2(PAGES[nom])
+    chk(f"{nom}, A2 : la boucle en ligne de groupe (« contour 1 », puis l'arête « 1 »), aucun numéro d'arête au point (« 1.1 »)",
+        "contour 1 1 " in t_ and not POINT.findall(t_), POINT.findall(t_)[:5])
+chk("membrures, A2 : un trou en ligne de groupe, « trou 2 », puis son arête « 1 »", "trou 2 1 arc" in a2(PAGES["membrures"]))
 quatre = copy.deepcopy(CAS["chs"])
 quatre["objets"][1]["repeter"].update({"n": 4, "pas": 90.0})
 p1q = normal(" ".join(O.pages(NO.pdf(quatre, INFOS), brut=True)[:1]))
@@ -393,6 +410,11 @@ with muter(NO, "preparer", "    doc = dict(m.document, unite=\"mm\")", "    doc 
     p1m = page1_cm()
 chk("mutation « la note composée dans l'unité de la saisie » (cm) : « Ø 110 × 1,02 » côtoie « longueurs en mm », le contrôle rougit",
     "Ø 110 × 1,02" in p1m)
+with muter(NO, "_a2", "            rows.append([(\"lab\", f\"{k}\"), (\"lab\", \"arc\" if arc else \"segment\"),",
+           "            rows.append([(\"lab\", f\"{b}.{k}\"), (\"lab\", \"arc\" if arc else \"segment\"),"):
+    tm_ = a2([normal(p) for p in O.pages(NO.pdf(CAS["membrures"], INFOS), brut=True)])
+chk("mutation « l'arête rendue boucle.arête » (reliquat 2 : « 1.1 », « 2.1 ») : un numéro au point reparaît dans A2, le contrôle "
+    "rougit", bool(POINT.findall(tm_)), POINT.findall(tm_)[:3])
 chk("le générateur est rétabli après les mutations", "450 971,49 cm⁴ / 54,4894 cm = 8 276,31" in normal(" ".join(O.pages(NO.pdf(CAS["chs"], INFOS), brut=True)[:1])))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

@@ -1175,6 +1175,37 @@ with mute(M, "_c", lambda x: C.fr(x, 2)):
     chk("mutation « la cote saisie écrite en résultat » (api_web/sol._c) : l'en-tête dit « −0,88 »",
         "assise à la cote −0,875" not in texte(mod(mod(e0, ["cotes", "mode"], "cote")["etat"], ["cotes", "assise"], "-0,875")["resultat"]))
 
+
+# (lot DH, étape 4, P11 — D9 a ; vu au regel des photos) le tableau des TRANCHES de la fenêtre d'un sondage écrit le module
+# selon sa nature : saisi tel que saisi, au dixième au moins (« 22,0 », « 37,125 ») ; calculé au dixième, comme les autres
+# colonnes calculées (``nb`` l'écrivait à trois décimales, « 3,145 » pour un a × q_c)
+def _col_M(rep):
+    """La colonne « M [MPa] » des tableaux des tranches de la réponse (fenêtres des sondages)."""
+    out = []
+    for tab in re.findall(r'<table class="sol-tab sol-tr">.*?</table>', rep["volets"], re.S):
+        for ligne in re.findall(r"<tr>(.*?)</tr>", tab.split("<tbody>", 1)[-1], re.S):
+            cases = re.findall(r"<td[^>]*>(.*?)</td>", ligne, re.S)
+            if len(cases) == 7:
+                out.append(texte(cases[4]))
+    return out
+
+
+def _verse(colle):
+    """La note neuve, assise à 2 m, l'essai ``colle`` collé puis versé au tableau (des modules CALCULÉS, a × q_c)."""
+    return mod(mod(mod(e0, ["D"], "2")["etat"], ["sondages", 0, "colle"], colle)["etat"], ["sondages", 0, "import", "valider"], 1)
+
+
+# (l'essai de la section 11, chaque q_c relevé de 0,03 MPa : des modules a × q_c qui ne tombent pas sur le dixième, 3,345…)
+COLLE_QC_NR = "\n".join(f"{z:.2f};{q + (0.03 if q > 0.01 else 0.0):.2f}".replace(".", ",") for z, q in QCS)
+m_sai, m_cal = _col_M(r_m), _col_M(_verse(COLLE_QC_NR))
+chk("tableau des tranches : un module SAISI tel que saisi, au dixième au moins (« 37,125 », « 22,0 ») ; un module CALCULÉ (essai "
+    "versé, a × q_c hors du dixième) au dixième, jamais plus", "37,125" in m_sai and "22,0" in m_sai and bool(m_cal)
+    and all(re.fullmatch(r"\d+,\d", x) for x in m_cal), (m_sai[:8], m_cal[:8]))
+with mute(M, "_M_tranche", lambda M_, saisi: C.nb(M_)):
+    m_mut = _col_M(_verse(COLLE_QC_NR))
+chk("mutation « le module des tranches écrit par nb » (trois décimales pour un résultat) : un module calculé à plus d'une décimale "
+    "reparaît, le contrôle rougit", any(not re.fullmatch(r"\d+,\d", x) for x in m_mut), m_mut[:8])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

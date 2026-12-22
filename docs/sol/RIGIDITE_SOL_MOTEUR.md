@@ -627,7 +627,10 @@ plusieurs saisies avec les décimales d'un résultat (q, E, ν, B, α, les rappo
   « organique ») par la règle du dessin (`dessin_sol.module` : entier dès 10 MPa). Le moteur ne garde pas la nature : la
   fondation du site la porte (`modules` : {id du sondage : [saisi ?, …]}), et seulement quand elle diffère de ce que la
   couche dit d'elle-même (saisi sans trace d'un calcul : ni borne haute, ni Ic) — une note qui n'a rien changé reste
-  identique ; les dessins la reçoivent (coupe, sondages, bandes de la diffusion).
+  identique ; les dessins la reçoivent (coupe, sondages, bandes de la diffusion). Le tableau des TRANCHES de la fenêtre
+  d'un sondage suit la même règle (`sol._M_tranche`, la couche lue à la profondeur de la tranche) : saisi tel que saisi,
+  au dixième au moins (« 22,0 », « 37,125 ») ; calculé au dixième comme les autres colonnes calculées (« 3,1 » — un
+  premier essai par `commun.nb` l'écrivait « 3,145 », trois décimales pour un résultat : le regel des photos l'a montré).
 - **Les limites des couches d'un découpage** (aperçu d'un essai) s'écrivent par `commun.metres` (telles que saisies
   sur le millimètre) ; le tableau qu'il remplit reste au centimètre (sol/qc_seul.lignes_tableau) : une limite égale à
   l'assise arrondie au centimètre est un résultat (justifiée dans la garde), l'assise s'écrit telle que saisie sur

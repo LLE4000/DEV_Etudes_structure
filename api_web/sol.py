@@ -247,18 +247,35 @@ def _module_saisi(f: Dict, s: Dict, j: int) -> bool:
     return _natures(f, s)[j]
 
 
-def _natures_bandes(d: Dict, f: Dict, s: Dict, D: float) -> None:
-    """Les bandes de la diffusion (sol/rigidite.donnees_diffusion, sous l'assise : des morceaux des couches) reçoivent la
-    nature du module de LEUR couche — celle qui contient leur milieu, à la profondeur absolue z + D."""
+def _bornes_natures(f: Dict, s: Dict) -> List:
+    """(début, fin, saisi) de chaque couche épaisse de ``s``, en profondeur depuis le terrain du sondage."""
     nat, bornes, z = _natures(f, s), [], 0.0
     for j, c in enumerate(s["couches"]):
         h = R.lire_couche(c)["h"]
         if h > 0:
             bornes.append((z, z + h, nat[j]))
             z += h
+    return bornes
+
+
+def _saisi_a(bornes: List, z: float) -> bool:
+    """La nature du module de la couche qui contient la profondeur ``z`` (depuis le terrain) ; hors des couches : calculé."""
+    return next((saisi for z0, z1, saisi in bornes if z0 - 1e-9 <= z <= z1 + 1e-9), False)
+
+
+def _natures_bandes(d: Dict, f: Dict, s: Dict, D: float) -> None:
+    """Les bandes de la diffusion (sol/rigidite.donnees_diffusion, sous l'assise : des morceaux des couches) reçoivent la
+    nature du module de LEUR couche — celle qui contient leur milieu, à la profondeur absolue z + D."""
+    bornes = _bornes_natures(f, s)
     for b in d.get("bandes") or []:
-        zm = (b["z0"] + b["z1"]) / 2 + D
-        b["M_saisi"] = next((saisi for z0, z1, saisi in bornes if z0 - 1e-9 <= zm <= z1 + 1e-9), False)
+        b["M_saisi"] = _saisi_a(bornes, (b["z0"] + b["z1"]) / 2 + D)
+
+
+def _M_tranche(M: float, saisi: bool) -> str:
+    """Le module d'une tranche du tableau de la fenêtre, selon sa NATURE (D9 a ; lot DH, étape 4, P11) : SAISI tel que
+    saisi, au dixième au moins (« 22,0 », « 37,125 ») ; CALCULÉ (a × q_c) au dixième, comme les autres colonnes calculées
+    du tableau (« 3,1 » — ``nb`` l'écrivait « 3,145 », trois décimales pour un résultat)."""
+    return C.saisie(M, 1) if saisi else C.fr(M, 1)
 
 
 def _terrain(f: Dict, s: Dict, attente: bool = False) -> Optional[float]:
@@ -1633,8 +1650,10 @@ def _fenetre_sondage(f: Dict, r: Dict, p: Dict, ident: str) -> str:
     n = len(det.get("tranches") or [])
     pied = f'<div class="sol-note">Arrêt de l\'intégration : {_conv(r["convergence"])}.</div>'
     if tr:
+        bornes = _bornes_natures(f, f["sondages"][r["index"]])
         rows = [[C.fr(t["z_sous_assise"], 2), C.fr(t["delta_sigma"], 1), C.fr(t["sigma_v0_eff"], 1),
-                 "—" if not t["ratio"] else C.fr(t["ratio"], 2), C.nb(t["M"]), C.fr(t["dw_mm"], 3), C.esc(t["couche"] or "—")] for t in tr]
+                 "—" if not t["ratio"] else C.fr(t["ratio"], 2), _M_tranche(t["M"], _saisi_a(bornes, t["z_sous_assise"] + r["D"])),
+                 C.fr(t["dw_mm"], 3), C.esc(t["couche"] or "—")] for t in tr]
         pied += (f'<div class="ck-sub">Les tranches (centre, borne basse des modules)</div>'
                  + DS.tableau("sol-tr", "", ["z sous assise [m]", "Δσ [kPa]", "σ'<sub>v0</sub> [kPa]", "Δσ/σ'<sub>v0</sub>", "M [MPa]",
                                              "dw [mm]", "couche"], rows, f"Une ligne sur {pas} — {n} tranches au total.", "ddddddg"))
@@ -1959,7 +1978,8 @@ def _resultat_theories(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
     bloc = BLOC(0, "Théories comparées", "inc", f"{len(t['methodes'])} méthodes",
                   "sol homogène de 60 m · q = 150 kPa brute · assise au TN · critère 20 %", rows, theme=True)
     html = (verdict + f'<div class="et-blocs">{bloc}</div>'
-            + C.message(f"Sol homogène E = {C.nb(E)} MPa (soit M = {C.fr(M, 0)} MPa pour ν = {C.nb(nu)}), semelle {C.nb(B)}×{C.nb(L)} m, "
+            + C.message(f"Sol homogène E = {C.saisie(E, 0)} MPa (soit M = {C.fr(M, 0)} MPa pour ν = {C.saisie(nu, 2)}), "
+                        f"semelle {C.saisie(B, 1)}×{C.saisie(L, 1)} m, "
                         f"q = {C.fr(t['q'], 0)} kPa. La dernière ligne est la formule de la version 4 : elle donne exactement E/(2B), donc un "
                         "résultat piloté par la règle des 2B et non par le sol — d'où le facteur 2 à 2,5 d'écart."))
     a = 1 - nu * nu

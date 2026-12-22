@@ -208,8 +208,11 @@ def montre(cle, nom, chemin, valeur, pas=()):
 
 T1 = "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés"
 POTEAU = "poteau-poutre en efforts imposés (HEB 200, 5 m : service 300 kN et 20 kN·m, ELU 420 kN et 28 kN·m)"
+# (lot DH, étape 4, P11, reliquat 37 — décision du bureau du 19/12/2026 ; le contrôle SUIT) la portée du choix de profilé
+# tapée « 6,0049 » n'est plus gardée : une longueur en mètres se saisit au millimètre, au-delà elle est REFUSÉE avec son
+# message (api_web/profil._au_mm) — contrôlé plus bas ; l'écrivain du champ garde ses décimales (la table de num ci-dessus)
 ROUTEUR = [("profil", None, "appuis/ss", "200,5", (), "201"), ("profil", None, "appuis/c", "20,5", (), "21"),
-           ("profil", POTEAU, "historique/Cd", "1,125", (), "1,13"), ("profil", None, "travees/0", "6,0049", (), "6,005"),
+           ("profil", POTEAU, "historique/Cd", "1,125", (), "1,13"),
            ("fondation_grue", None, "conception/niveaux/dessus_m", "-0,375", (), "-0,38"),
            ("saf", None, "armatures/enrobage", "5,125", (), "5,12"),
            ("prix_grues", T1, "g/hsc_m", "38,96", (), "39"), ("prix_grues", T1, "g/voie_m", "12,25", (("g/chassis", "roulant"),), "12,3"),
@@ -221,6 +224,10 @@ for cle, nom, chemin, valeur, pas, avant in ROUTEUR:
         faux.append((cle, chemin, valeur, vu))
 chk(f"par le routeur, les {len(ROUTEUR)} champs du plan montrent la valeur tapée : " + " ; ".join(
     f"{c} {ch} « {a} » → « {v} »" for c, _n, ch, v, _p, a in ROUTEUR), not faux, faux)
+_refus37 = montre("profil", None, "travees/0", "6,0049")
+chk("par le routeur, une portée du choix de profilé tapée au-delà du millimètre (« 6,0049 ») est refusée avec son message "
+    "(reliquat 37)", str(_refus37).startswith("refus : Saisie refusée : portée : « 6,0049 » — une longueur se saisit au millimètre"),
+    _refus37)
 # une valeur CONVERTIE posée dans un champ (le Générateur SAF garde la limite en kg/cm² et la montre dans l'unité choisie,
 # arrondie À LA SOURCE à nd + 3 décimales, saf_saisie._limite) : le champ montre cette valeur — avant, ``dec`` la coupait à
 # trois décimales (kPa « 49,033 », MPa « 0,049 » ; une saisie de 1,2345 kg/cm² se relisait « 1,234 »)
