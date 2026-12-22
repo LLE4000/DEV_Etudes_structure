@@ -259,3 +259,31 @@ change.
   § 10.
 
 Constats incertains : aucun. Constats écartés : aucun.
+
+## 9. Les saisies relues telles que saisies (lot DH, étape 4 — décision du bureau du 19/12/2026)
+
+Une saisie s'écrit telle que saisie ; une longueur de flambement s'écrit comme les longueurs du choix de profilé.
+Avant, un seul formateur (`_m`, deux décimales) servait la longueur SAISIE et la longueur de flambement CALCULÉE, la
+bande de l'en-tête écrivait N_Ed à une décimale et le dessin à l'entier dès 100 kN.
+
+- **L** (saisie) : `api_web/flambement._L` = `commun.saisie(x, 2)` — tête des résultats, rubrique 2, liste des barres et
+  son infobulle, en-têtes des vues, fenêtre de calcul, ligne de la masse ; le dessin appelle le même écrivain.
+- **L_cr** : `api_web/flambement._lcr` = `commun.metres` — la saisie quand la valeur tombe sur le millimètre
+  (« 1,0 × 4,005 = 4,005 m », « 4,005 / (2 + 1) = 1,335 m »), deux décimales sinon (« 0,7 × 4,005 = 2,80 m »). Une L_cr
+  SAISIE au-delà du millimètre (« 3,1255 ») s'écrit donc « 3,13 m », la règle des longueurs du choix de profilé (qui,
+  lui, refuse une telle saisie).
+- **N_Ed** (saisie) : `_nEd` = `commun.saisie(x, 0)` (avant, une copie locale de la même écriture : sortie identique,
+  vérifiée sur 20 020 valeurs) ; la bande de l'en-tête reçoit un texte déjà écrit, `_nEd_bande` = `commun.saisie(x, 1)`
+  (« 500,0 », « 500,125 »), comme la bande des assemblages ; le dessin, `commun.saisie` (« N_Ed = 500,125 kN »), le style
+  d'avant gardé pour une saisie ronde (« 500 kN », « 50,0 kN »).
+- Le coefficient k reste écrit à trois décimales au plus, comme toute saisie écrite dans un texte du site.
+
+Avant → après (L = 4,005 m, N_Ed = 500,125 kN) : en-têtes « L = 4,00 m · y-y : Lcr 4,00 m » → « L = 4,005 m · y-y : Lcr
+4,005 m », bande « 500,1 » → « 500,125 », fenêtre « L_cr,y = k·L = 1,0 × 4,00 = 4,00 m » → « 1,0 × 4,005 = 4,005 m »,
+dessin « N_Ed = 500 kN » et « L_cr = 1,0 × 4,00 = 4,00 m » → « N_Ed = 500,125 kN » et « 1,0 × 4,005 = 4,005 m », liste
+« P1 · HEA 200 · 4,00 m » → « 4,005 m ». Une saisie ronde s'écrit comme avant : la photo de référence ne change pas.
+
+Garde : l'entrée JUSTIFIES « flambement · L · cr / k·L / Lcr » de `tests/test_saisies_relues.py` est sortie (elle
+excusait « 4,00 m » à côté de « L = 4,005 m ») ; un départ en plus (k saisi autour de y, L_cr saisie autour de z) sonde
+les deux champs qu'aucun départ ne posait. Les 8 entrées du flambement au registre ne se reproduisent plus (à retirer à
+la fusion). Contrôles : `tests/test_api_web_flambement.py` § 14 (dont quatre témoins de mutation : L_cr, L, la bande, N_Ed).

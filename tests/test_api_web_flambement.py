@@ -532,6 +532,81 @@ rx = req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], N=5000.0
 CMPX = [texte(x) for x in re.findall(r'<span class="cmp">(.*?)</span>', rx["resultat"])]
 chk("une vérification dépassée s'écrit « > », jamais « ≤ »", all(" > " in x and "≤" not in x for x in CMPX) and len(CMPX) == 3, CMPX)
 
+# ------------------------------------------------------------------ 14. la saisie relue telle que saisie (lot DH, étape 4, P11)
+# L et N_Ed sont des SAISIES : écrites telles que saisies (commun.saisie) ; L_cr est une longueur, écrite par
+# commun.metres (la saisie quand elle tombe sur le millimètre, deux décimales sinon — décision du bureau du 19/12/2026) ;
+# la bande de l'en-tête reçoit N_Ed DÉJÀ ÉCRIT (etabli_compact.entete). Avant : « L = 4,00 m », « Lcr 4,00 m »,
+# « 1,0 × 4,00 = 4,00 m », bande « 500,1 », dessin « N_Ed = 500 kN » pour L = 4,005 m et N_Ed = 500,125 kN.
+
+
+def plat(h):
+    """Le texte d'un fragment HTML ou SVG, espaces (insécables, fines, de largeur nulle) ramenées à une seule."""
+    return re.sub(r"\s+", " ", texte(h).replace("\u200b", "")).strip()
+
+
+def sonde_saisies():
+    e = req(action="nouveau")["etat"]
+    e = modif(e, ["N"], "500,125")["etat"]
+    return modif(e, ["L"], "4,005")
+
+
+def lus_saisies(r):
+    """Ce que l'écran écrit de L, L_cr et N_Ed pour la sonde (L = 4,005 m, N_Ed = 500,125 kN, bi-articulée)."""
+    ent = [plat(v["entete"]) for v in r["vues"]]
+    svg = plat(r["vues"][0]["svg"])
+    return {
+        "tête": "NEd = 500,125 kN · L = 4,005 m" in plat(r["resultat"]),
+        "lignes Lcr": plat(r["resultat"]).count("Lcr 4,005 m") == 2,
+        "masse": "kg/m × 4,005 m" in plat(r["resultat"]),
+        "liste": "· HEA 200 · 4,005 m" in plat(r["donnees"]),
+        "rubrique 2": "NEd 500,125 kN · L 4,005 m" in plat(r["donnees"]),
+        "rubriques des axes": plat(r["donnees"]).count("Articulée – articulée · Lcr 4,005 m") == 2,
+        "aide des axes": plat(r["donnees"]).count("k = 1,0 · Lcr = 4,005 m") == 2,
+        "fenêtre": plat(r["volets"]).count("k·L=1,0 × 4,005=4,005 m") == 2,
+        "en-têtes": all("L = 4,005 m" in x and "y-y : Lcr 4,005 m, courbe b · z-z : Lcr 4,005 m, courbe c" in x for x in ent),
+        "bande": all(v["entete"].count("<b>500,125</b>") == 1 for v in r["vues"]),
+        "dessin N": svg.count("NEd = 500,125 kN") == 2,
+        "dessin Lcr": svg.count("= 1,0 × 4,005 = 4,005 m") == 2,
+    }
+
+
+rs = sonde_saisies()
+LUS = lus_saisies(rs)
+chk("L = 4,005 m et N_Ed = 500,125 kN se relisent tels que saisis partout où l'écran les écrit (tête, lignes, masse, liste, "
+    "rubriques, aide, fenêtre de calcul, en-têtes, bande, dessin)", rs.get("ok") and all(LUS.values()),
+    [k for k, v in LUS.items() if not v])
+chk("… la fenêtre de calcul : « L_cr,y = k·L = 1,0 × 4,005 = 4,005 m » (deux décimales écrivaient « 4,00 »)",
+    "1,0 × 4,005" in plat(rs["volets"]) and "4,00 m" not in plat(rs["volets"]).replace("4,005 m", ""), plat(rs["volets"])[:300])
+chk("… et rien n'y reste à deux décimales : ni « 4,00 m », ni « 500,1 kN », ni « 500 kN » (écran, fenêtre, vues)",
+    not re.search(r"4,00(?!\d)|500,1(?!\d)|(?<![\d,])500 kN", " ".join([plat(rs["resultat"]), plat(rs["donnees"]), plat(rs["volets"])]
+                                                                   + [plat(v["entete"]) + plat(v.get("svg", "")) for v in rs["vues"]])))
+ek = modif(modif(modif(req(action="nouveau")["etat"], ["L"], "4,005")["etat"], ["axes", "y", "appuis"], "k")["etat"], ["axes", "y", "k"], "0,7")["etat"]
+rk = modif(ek, ["axes", "z", "maintiens"], "2")
+chk("une longueur de flambement CALCULÉE hors du millimètre s'écrit à deux décimales (0,7 × 4,005 = 2,80 m), sur le millimètre "
+    "telle quelle (4,005 / (2 + 1) = 1,335 m) — commun.metres",
+    "0,7 × 4,005=2,80 m" in plat(rk["volets"]).replace(" = ", "=") and "4,005 / (2 + 1)=1,335 m" in plat(rk["volets"]).replace(" = ", "=")
+    and "y-y : Lcr 2,80 m, courbe b · z-z : Lcr 1,335 m, courbe c" in plat(rk["vues"][0]["entete"]), plat(rk["volets"])[-900:])
+chk("une saisie ronde garde son écriture d'avant : « L = 4,00 m », bande « 500,0 », dessin « N_Ed = 500 kN »",
+    "L = 4,00 m" in plat(r0["vues"][0]["entete"]) and "<b>500,0</b>" in r0["vues"][0]["entete"]
+    and re.search(r"N ?Ed = 500 kN", plat(r0["vues"][0]["svg"])))
+chk("N_Ed est écrit par l'écrivain commun des saisies (commun.saisie), la bande à une décimale au moins",
+    F._nEd(12500) == f"12{C.FINE}500" and F._nEd(500.125) == "500,125" and F._nEd(500) == "500"
+    and all(F._nEd(x) == C.saisie(x, 0) and F._nEd_bande(x) == C.saisie(x, 1) for x in (0, 1, 99.5, 500, 500.125, 1234.5, 12500, 0.0005)))
+chk("L s'écrit par commun.saisie, L_cr par commun.metres (copies nommées : aucune)",
+    all(F._L(x) == C.saisie(x, 2) and F._lcr(x) == C.metres(x) for x in (4, 4.005, 4.0004, 2.8035, 1.335, 12.5)))
+# témoins de mutation : la garde voit chaque retour en arrière
+for nom, cible, faux in (("L_cr à deux décimales (C.fr)", "_lcr", lambda x: C.fr(x, 2)),
+                         ("L à deux décimales (C.fr)", "_L", lambda x: C.fr(x, 2)),
+                         ("la bande reçoit le nombre (C.fr à une décimale)", "_nEd_bande", lambda x: x),
+                         ("N_Ed arrondi à l'entier", "_nEd", lambda x: C.fr(x, 0))):
+    vrai = getattr(F, cible)
+    setattr(F, cible, faux)
+    try:
+        vu = lus_saisies(sonde_saisies())
+    finally:
+        setattr(F, cible, vrai)
+    chk(f"témoin de mutation — {nom} : la sonde le voit", not all(vu.values()), vu)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

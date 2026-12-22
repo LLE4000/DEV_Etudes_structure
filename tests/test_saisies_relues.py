@@ -141,9 +141,9 @@ RAISON_SUBSTITUTION = (
     "refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux précisions "
     "sur une ligne (décision du 17/12/2026, étendue à tous les modules le 18/12/2026)")
 JUSTIFIES = [
-    ("flambement", "L", r"(?:^|\s)(?:cr|k·L|Lcr)$",
-     "la longueur de flambement L cr = k·L : une longueur CALCULÉE, égale à L quand k = 1 (plan K5.2 : « longueurs de "
-     "flambement calculées »)"),
+    # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) l'entrée « flambement · L · cr / k·L / Lcr » est SORTIE :
+    # la longueur de flambement s'écrit par commun.metres, la saisie quand elle tombe sur le millimètre (« L cr = 1,0 ×
+    # 4,005 = 4,005 m ») ; elle excusait « 4,00 m » à côté de « L = 4,005 m ».
     # (décision du 17/12/2026, lot DH, étape 3 : « les substitutions de formule et les lignes Ed ≤ Rd sont justifiées »)
     *[(module, champs, r"", RAISON_SUBSTITUTION, SUBSTITUTION) for module, champs in EFFORTS_SUBSTITUES],
     # (lot DH, étape 4, R10 — décision du bureau du 18/12/2026) l'entrée « Ed ≤ Rd » du choix de profilé est SORTIE : l'Ed
@@ -264,6 +264,14 @@ DEPARTS_EN_PLUS = {
                  {"action": "modifier", "chemin": ["prs", "b1"], "valeur": "200"},
                  {"action": "modifier", "chemin": ["prs", "t1"], "valeur": "12"},
                  {"action": "modifier", "chemin": ["prs", "bords"], "valeur": "oxycoupes"}])],
+    # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) le flambement : le coefficient k SAISI et la longueur de
+    # flambement SAISIE n'existent qu'avec leurs appuis (« Coefficient k saisi », « Longueur L_cr saisie ») — aucun départ
+    # ne les posait, aucun de leurs lieux n'était relu
+    "flambement": [("k saisi autour de y (0,85), L_cr saisie autour de z (3,5 m)", "note neuve",
+                    [{"action": "modifier", "chemin": ["axes", "y", "appuis"], "valeur": "k"},
+                     {"action": "modifier", "chemin": ["axes", "y", "k"], "valeur": "0,85"},
+                     {"action": "modifier", "chemin": ["axes", "z", "appuis"], "valeur": "L"},
+                     {"action": "modifier", "chemin": ["axes", "z", "Lcr"], "valeur": "3,5"}])],
     "prix_grues": [("T1 sur châssis roulant, voie de 12 m (le champ « Voie » n'existe que là)",
                     "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés",
                     [{"action": "modifier", "chemin": ["g", "chassis"], "valeur": "roulant"},

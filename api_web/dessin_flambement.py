@@ -268,7 +268,9 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
     # l'unité des traits et des textes : le centième de la barre, ou de six largeurs de section pour une barre courte
     # et trapue (sans quoi une barre de 0,5 m en HE 300 porterait des textes illisibles à côté de sa section)
     u = max(L_mm, 6.0 * max(extents.values())) / 100.0
-    N_txt = f"N_Ed = {_nb(r['N'], 0 if r['N'] >= 100 else 1)} kN"
+    # N_Ed est une SAISIE : écrite telle que saisie (commun.saisie — « 500,125 » ; l'arrondi à l'entier dès 100 kN
+    # écrivait « 500 »), le style d'avant gardé pour une saisie ronde (« 500 », « 50,0 ») ; lot DH, étape 4, P11
+    N_txt = f"N_Ed = {C.saisie(r['N'], 0 if r['N'] >= 100 else 1)} kN"
     larg = {"y": max(extents["y"], 0.5 * u), "z": max(extents["z"], 0.5 * u)}
     pas = max(0.62 * L_mm, max(larg.values()) * 2.6 + 34 * u)
     parts = []
@@ -286,7 +288,10 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
         parts.append(_txt(cx, -26.2 * u, lib, 3.3 * u, couleur=MUET))
         yb = L_mm + 14 * u
         k = ax["k"]
-        parts.append(_txt(cx, yb, f"L_cr = {_k(k)} × {_nb(r['L'], 2)} = {_nb(ax['Lcr'], 2)} m", 3.5 * u, gras=True, couleur=COUL_AXE[cle]))
+        # L SAISIE telle que saisie (commun.saisie), L_cr par l'écriture des longueurs (commun.metres) : « 1,0 × 4,005 =
+        # 4,005 m » — deux décimales écrivaient « 1,0 × 4,00 = 4,00 m » (lot DH, étape 4, P11 ; l'écran : flambement._L, _lcr)
+        parts.append(_txt(cx, yb, f"L_cr = {_k(k)} × {C.saisie(r['L'], 2)} = {C.metres(ax['Lcr'])} m", 3.5 * u, gras=True,
+                          couleur=COUL_AXE[cle]))
         parts.append(_txt(cx, yb + 5.2 * u, f"courbe {ax['courbe']} · λ̄ = {_nb(ax['lambdabar'], 3)} · χ = {_nb(ax['chi'], 3)}", 3.3 * u))
         t = ax["taux"]
         parts.append(_txt(cx, yb + 10.6 * u, f"N_b,Rd = {_nb(ax['NbRd'], 1)} kN · η = {C.pc(C.pct(t))} %", 3.4 * u, gras=True,

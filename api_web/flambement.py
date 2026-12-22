@@ -217,18 +217,31 @@ def _kN(x: float) -> str:
 
 
 def _nEd(x: float) -> str:
-    """N_Ed écrit dans un RÉSULTAT : la valeur saisie telle quelle (C.nb, sans arrondi), ses milliers séparés par
-    l'espace fine comme les résistances qu'elle côtoie (C.fr) et comme le champ (C.num) — « 12 500 kN ≤ … 2 942,5 kN »
-    (audit du 28/11/2026, FC-14 : avant, « 12500 kN » à côté de « 2 942,5 kN » dans la même phrase)."""
-    s = C.nb(x)
-    ent, sep, dec = s.partition(",")
-    if not ent.lstrip("-").isdigit():
-        return s
-    return f"{int(ent):,}".replace(",", C.FINE) + sep + dec
+    """N_Ed SAISI écrit dans un texte (en-têtes, données, vérifications, liste) : tel que saisi, par l'écrivain commun
+    des saisies (``commun.saisie(x, 0)`` : « 500 », « 500,125 », les milliers séparés par l'espace fine comme les
+    résistances qu'il côtoie — « 12 500 kN ≤ … 2 942,5 kN », audit du 28/11/2026, FC-14). Avant (lot DH, étape 4, P11),
+    une copie locale de cette écriture (``C.nb`` puis les milliers à la main) : la même sortie, une source de plus."""
+    return C.saisie(x, 0)
 
 
-def _m(x: float) -> str:
-    return C.fr(x, 2)
+def _nEd_bande(x: float) -> str:
+    """N_Ed SAISI dans la bande de l'en-tête des vues, passé comme un texte déjà écrit (``etabli_compact.entete``) : une
+    décimale au moins, comme les efforts de la bande (« 500,0 »), plus si la saisie en a (« 500,125 » — la bande écrivait
+    « 500,1 », C.fr à une décimale ; lot DH, étape 4, P11, comme la bande des assemblages)."""
+    return C.saisie(x, 1)
+
+
+def _L(x: float) -> str:
+    """La longueur SAISIE de la barre, en mètres : telle que saisie (``commun.saisie(x, 2)`` : « 4,00 », « 4,005 » —
+    deux décimales écrivaient « 4,00 » pour 4,005 ; lot DH, étape 4, P11)."""
+    return C.saisie(x, 2)
+
+
+def _lcr(x: float) -> str:
+    """Une longueur de flambement L_cr (L/(n + 1), k·L, ou saisie), en mètres : l'écriture des longueurs du choix de
+    profilé (``commun.metres`` : la saisie quand la valeur tombe sur le millimètre, « 1,0 × 4,005 = 4,005 m » ; deux
+    décimales sinon, « 0,7 × 4,005 = 2,80 m » ; décision du bureau du 19/12/2026, doc du module § 9)."""
+    return C.metres(x)
 
 
 def _k(k: float) -> str:
@@ -301,7 +314,7 @@ def _axe_form(a: str, ax: Dict, r: Optional[Dict], nom_axe: str, fab: str, L: fl
         s += L_("longueur", C.num(["axes", a, "Lcr"], ax["Lcr"], "m", dec=4), "L<sub>cr</sub>", "Saisie directement, en mètres.")
     lcr = EN.longueur_flambement(ax, L)
     # k et L_cr rappelés sous le menu : sur une tablette en portrait, le libellé du menu est coupé avant « k = … »
-    s += C.aide(f"k = {_k(EN.coefficient(ax, L))} · L<sub>cr</sub> = {_m(lcr)} m"
+    s += C.aide(f"k = {_k(EN.coefficient(ax, L))} · L<sub>cr</sub> = {_lcr(lcr)} m"
                 + (f" · courbe <b>{r['axes'][a]['courbe']}</b>" if r and r.get("axes") else ""))
     return s
 
@@ -334,7 +347,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     for i, a in enumerate(("y", "z")):
         ax = b["axes"][a]
         lcr = EN.longueur_flambement(ax, b["L"])
-        resume = f"{C.esc(EN.LIB_APPUIS[ax['appuis']].split(' · ')[0])} · L<sub>cr</sub> {_m(lcr)} m"
+        resume = f"{C.esc(EN.LIB_APPUIS[ax['appuis']].split(' · ')[0])} · L<sub>cr</sub> {_lcr(lcr)} m"
         secs_axes += C.section(3 + i, f"Flambement autour de {noms_axes[i]}", resume, _axe_form(a, ax, r, noms_axes[i], fab, b["L"]), False, f"ax{a}")
     s5 = (C.ligne2(("γ<sub>M0</sub>", C.num(["gamma_M0"], b["gamma_M0"], ""), "Résistance de la section, §6.2.4 ; ANB belge : 1,0."),
                    ("γ<sub>M1</sub>", C.num(["gamma_M1"], b["gamma_M1"], ""), "Flambement, §6.3.1 ; ANB belge : 1,0."))
@@ -343,14 +356,14 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
                    + " · ε de chaque paroi avec la f<sub>y</sub> de son épaisseur · courbes du Tableau 6.2 selon le profilé, l'axe et "
                    "l'épaisseur · classe 4 : aire efficace de l'EN 1993-1-5 §4.4."))
     return (C.section(1, "Barre", f"{C.esc(_nom(b['profil']))} · {b['nuance']}", s1, True, "br")
-            + C.section(2, "Effort et longueur", f"N<sub>Ed</sub> {_nEd(b['N'])} kN · L {_m(b['L'])} m", s2, False, "ef")
+            + C.section(2, "Effort et longueur", f"N<sub>Ed</sub> {_nEd(b['N'])} kN · L {_L(b['L'])} m", s2, False, "ef")
             + secs_axes
             + C.section(5, "Hypothèses", f"γ<sub>M0</sub> {_g(b['gamma_M0'])} · γ<sub>M1</sub> {_g(b['gamma_M1'])} · ANB", s5, False, "me", secondaire=True))
 
 
 def _dims(b: Dict) -> str:
     """« · HEA 200 · 4,00 m » : ce qu'on lit d'une barre dans la liste de la note (HTML)."""
-    return f"· {C.esc(_nom(b['profil']))} · {_m(b['L'])}{C.NBSP}m"
+    return f"· {C.esc(_nom(b['profil']))} · {_L(b['L'])}{C.NBSP}m"
 
 
 def arbre(etat: Dict, r: Optional[Dict] = None) -> str:
@@ -494,11 +507,11 @@ def _axe_lignes(r: Dict, a: str) -> List[Dict]:
     ia = ax["nom"][0]                              # y, z, u, v : l'indice écrit
     out = []
     if ax["appuis"] == "AA" and ax["maintiens"]:
-        out.append(_li([f"L_cr,{ia}", "L / (n + 1)", f"{_m(r['L'])} / ({ax['maintiens']} + 1)"], f"{_m(ax['Lcr'])} m"))
+        out.append(_li([f"L_cr,{ia}", "L / (n + 1)", f"{_L(r['L'])} / ({ax['maintiens']} + 1)"], f"{_lcr(ax['Lcr'])} m"))
     elif ax["appuis"] == "L":
-        out.append(_li([f"L_cr,{ia}", "saisie"], f"{_m(ax['Lcr'])} m"))
+        out.append(_li([f"L_cr,{ia}", "saisie"], f"{_lcr(ax['Lcr'])} m"))
     else:
-        out.append(_li([f"L_cr,{ia}", "k·L", f"{_k(ax['k'])} × {_m(r['L'])}"], f"{_m(ax['Lcr'])} m"))
+        out.append(_li([f"L_cr,{ia}", "k·L", f"{_k(ax['k'])} × {_L(r['L'])}"], f"{_lcr(ax['Lcr'])} m"))
     sA = _symb_A(sec)
     out.append(_li([f"N_cr,{ia}", f"π²·E·I_{ia} / L_cr,{ia}²", f"π² × 210 000 × {C.fr(ax['I'], 1)}·10⁴ / {C.fr(ax['Lcr'] * 1000, 0)}²"],
                    f"{_kN(ax['Ncr'])} kN"))
@@ -549,7 +562,7 @@ def _hypotheses(r: Dict) -> List[str]:
     aire = (f"A<sub>eff</sub> = {C.fr(sec['A_eff'] / 100, 2)} cm²" if sec["classe"] == 4 else f"A = {C.fr(sec['A'] / 100, 2)} cm²")
     return [f"Acier <b>{r['nuance']}</b> · f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · E = 210 000 N/mm²",
             f"<b>{C.esc(_nom(r['profil']))}</b> · {aire} · {cl}",
-            f"N<sub>Ed</sub> = <b>{_nEd(r['N'])} kN</b> · L = {_m(r['L'])} m",
+            f"N<sub>Ed</sub> = <b>{_nEd(r['N'])} kN</b> · L = {_L(r['L'])} m",
             f"γ<sub>M0</sub> = {_g(r['gamma_M0'])} · γ<sub>M1</sub> = {_g(r['gamma_M1'])} (ANB)"]
 
 
@@ -583,9 +596,9 @@ def _vue_note(etat: Dict, resultats: List[Dict]) -> str:
             chip = C.chip(C.pct(t), C.niveau(t))
             nb = _kN(min(v["limite"] for v in r["verifications"]))
             gv = r["axes"][r["gouvernant"]]["nom"] if r["gouvernant"] in ("y", "z") else "section"
-            lcr = " / ".join(_m(r["axes"][a]["Lcr"]) for a in ("y", "z"))
+            lcr = " / ".join(_lcr(r["axes"][a]["Lcr"]) for a in ("y", "z"))
         lignes += (f'<tr class="{"on" if i == etat["actif"] else ""}"><td class="nm">{C.esc(b.get("nom") or f"Barre {i + 1}")}</td>'
-                   f'<td>{C.esc(_nom(b["profil"]))} · {b["nuance"]}</td><td class="n">{_nEd(b["N"])}</td><td class="n">{_m(b["L"])}</td>'
+                   f'<td>{C.esc(_nom(b["profil"]))} · {b["nuance"]}</td><td class="n">{_nEd(b["N"])}</td><td class="n">{_L(b["L"])}</td>'
                    f'<td class="n">{lcr}</td><td class="n">{nb}</td><td>{gv}</td><td class="n">{chip}</td></tr>')
     return (f'<div class="fl-vue"><table class="vtab"><thead><tr><th>Barre</th><th>Profilé · nuance</th><th class="n">N<sub>Ed</sub> kN</th>'
             f'<th class="n">L m</th><th class="n">L<sub>cr</sub> fort / faible m</th><th class="n">N<sub>Rd</sub> kN</th>'
@@ -622,10 +635,10 @@ def _classe_txt(sec: Dict) -> str:
 def _entete(titre: str, r: Dict, b: Dict, legende: str = "") -> str:
     """L'en-tête technique d'une vue : le profilé et sa nuance ; la longueur de la barre ; la longueur de flambement et la
     courbe de chaque axe ; à droite, l'effort de compression. Les lignes sont du TEXTE : « Lcr », sans indice."""
-    lignes = [f"L = {_m(b['L'])} m"]
+    lignes = [f"L = {_L(b['L'])} m"]
     if r.get("axes"):
-        lignes.append(" · ".join(f"{ax['nom']} : Lcr {_m(ax['Lcr'])} m, courbe {ax['courbe']}" for ax in (r["axes"]["y"], r["axes"]["z"])))
-    return E.entete(titre.upper(), f"{C.esc(_nom(r['profil']))} · {r['nuance']}", lignes, [("N", "Ed", b["N"], "kN")], legende)
+        lignes.append(" · ".join(f"{ax['nom']} : Lcr {_lcr(ax['Lcr'])} m, courbe {ax['courbe']}" for ax in (r["axes"]["y"], r["axes"]["z"])))
+    return E.entete(titre.upper(), f"{C.esc(_nom(r['profil']))} · {r['nuance']}", lignes, [("N", "Ed", _nEd_bande(b["N"]), "kN")], legende)
 
 
 def resultat(etat: Dict) -> Dict:
@@ -639,7 +652,7 @@ def resultat(etat: Dict) -> Dict:
     p = SE.profil(b["profil"])
     nom = b.get("nom") or "Barre"
     sous = f"{C.esc(_nom(r['profil']))} · {r['nuance']}"
-    tete = E.tete_resultats(C.esc(nom), f"{sous} · N<sub>Ed</sub> = {_nEd(b['N'])} kN · L = {_m(b['L'])} m")
+    tete = E.tete_resultats(C.esc(nom), f"{sous} · N<sub>Ed</sub> = {_nEd(b['N'])} kN · L = {_L(b['L'])} m")
     vues = []
     if r["statut"] == MO.IMPOSSIBLE:
         corps = (f'{tete}{_nouveau()}<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.esc(r["motif"])}</div></div>'
@@ -666,7 +679,7 @@ def resultat(etat: Dict) -> Dict:
                 ax = r["axes"][v["cle"]]
                 cmp_ = f"{n_ed} {signe} N<sub>b,{ax['nom'][0]},Rd</sub> {_kN(ax['NbRd'])} kN · courbe {ax['courbe']}"
                 rows += C.ligne_verif(f"Flambement {ax['nom']}", cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0",
-                                      piece=f"L<sub>cr</sub> {_m(ax['Lcr'])}{C.NBSP}m", gov=g == v["cle"])
+                                      piece=f"L<sub>cr</sub> {_lcr(ax['Lcr'])}{C.NBSP}m", gov=g == v["cle"])
             else:
                 cmp_ = f"{n_ed} {signe} N<sub>c,Rd</sub> {_kN(sec['NcRd'])} kN · {_classe_txt(sec)}"
                 rows += C.ligne_verif("Section", cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0", pk="profil", piece=C.esc(_nom(r["profil"])),
@@ -683,13 +696,13 @@ def resultat(etat: Dict) -> Dict:
         pied_ck = ('<div class="ck-autres">Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par '
                    'torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3).</div>')
         volets = C.fenetre_calcul("s0", f"{C.esc(nom)} · {C.esc(_nom(r['profil']))} · {r['nuance']}",
-                                  f"N<sub>Ed</sub> = {_nEd(r['N'])} kN · L = {_m(r['L'])} m · EN 1993-1-1 §6.3.1",
+                                  f"N<sub>Ed</sub> = {_nEd(r['N'])} kN · L = {_L(r['L'])} m · EN 1993-1-1 §6.3.1",
                                   _hypotheses(r), _tableau(r), detail, pied_ck)
         ay, az = r["axes"]["y"], r["axes"]["z"]
         regle = r["courbes"]["regle"]
         # (titre de l'en-tête, ce qu'on lit sur le dessin — en texte, sans indice : « tf », pas « t_f »)
         for cle, titre, court, svg, legende, ent, lu, echelle in (
-                ("barre", f"Barre {nom}", "Barre", DF.barre("fl_barre", r, _extents(p), nom), f"{_nom(r['profil'])} · L = {_m(r['L'])} m",
+                ("barre", f"Barre {nom}", "Barre", DF.barre("fl_barre", r, _extents(p), nom), f"{_nom(r['profil'])} · L = {_L(r['L'])} m",
                  "Barre", "le mode de flambement dans chaque plan, sa longueur de flambement et son taux", True),
                 ("section", f"Section {_nom(p['nom'])}", "Section", DF.section("fl_section", p, r, _fiche(p, r)),
                  f"{_classe_txt(sec)} · courbes {ay['courbe']} ({ay['nom']}) et {az['courbe']} ({az['nom']}) · {regle}",
@@ -707,7 +720,7 @@ def resultat(etat: Dict) -> Dict:
         vues.append({"cle": "note", "titre": "Toutes les barres", "court": "Toutes", "svg": _vue_note(etat, resultats), "legende": legende,
                      "entete": E.entete("TOUTES LES BARRES", f"{len(etat['barres'])} barres dans la note", [], None, "la ligne surlignée est ouverte")})
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de la barre ne se lit que là)
-    pied = C.infos((f'Masse de la barre · {C.fr(p["masse"], 1)} kg/m × {_m(b["L"])} m', f'{C.fr(p["masse"] * b["L"], 0)}{C.NBSP}kg'))
+    pied = C.infos((f'Masse de la barre · {C.fr(p["masse"], 1)} kg/m × {_L(b["L"])} m', f'{C.fr(p["masse"] * b["L"], 0)}{C.NBSP}kg'))
     # le statut de la NOTE (dès deux barres) : le moins bon de ses éléments ; seule, le verdict le dit déjà
     nivs = [_niv(_taux(x)) for x in resultats]
     statut = C.statut(next((n_ for n_ in ("x", "r", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
