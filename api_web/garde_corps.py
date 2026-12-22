@@ -14,6 +14,7 @@ L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des 
   chaque vérification tient en deux lignes : ce qu'elle compare, en clair, puis sa jauge ; elle ouvre son calcul.
 """
 import copy
+import math
 from typing import Dict, List, Optional, Sequence
 
 from acier.garde_corps import bibliotheque as BI
@@ -154,8 +155,26 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         m, H = cas["methode"], float(cas["geometrie"].get("H") or GE.H_DEFAUT)
         v = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
         if H > 0 and v > 0:
-            m["fleche_val"] = round(H / v, 1) if valeur == "mm" else round(H / v, 0)
+            m["fleche_val"] = fleche_derivee(H, v, valeur)
     return None
+
+
+def fleche_derivee(H: float, v: float, mode: str) -> float:
+    """La valeur de la flèche admissible dans l'autre mode, DU CÔTÉ SÛR (lot DH, étape 4, P9 — décision du bureau du
+    19/12/2026) : jamais une flèche admise plus grande qu'avant le changement. Vers « mm » : H/x arrondi VERS LE BAS au
+    dixième de mm (H = 1 100, x = 300 : 3,6 mm, et non 3,7 — l'arrondi au plus proche admettait 0,03 mm de trop) ; vers
+    « L/x » : H/f arrondi VERS LE HAUT à l'entier (f = 3,7 mm : x = 298, H/298 = 3,69 mm ≤ 3,7, et non 297 — 3,70 > 3,7).
+    La comparaison se fait sur les flottants écrits, après coup : l'arrondi ne peut pas repasser au-dessus."""
+    r = H / v
+    if mode == "mm":
+        f = math.floor(r * 10.0) / 10.0
+        while f > r:                                  # (un dixième de trop par l'arrondi binaire de r × 10)
+            f = (round(f * 10.0) - 1) / 10.0
+        return f
+    x = float(math.ceil(r))
+    while H / x > v:                                  # (H/x reste ≤ la flèche admise d'avant)
+        x += 1.0
+    return x
 
 
 def choisir_section(etat: Dict, role: str, nom: str) -> None:

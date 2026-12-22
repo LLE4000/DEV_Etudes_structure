@@ -303,6 +303,23 @@ chk("GC-E15 · passer en « mm » : la valeur 100 (L/100) restait, 100 mm admis 
     e15["cas"][0]["methode"]["fleche_val"] == 11.0, e15["cas"][0]["methode"]["fleche_val"])
 saisir((["methode", "fleche_val"], "20"), etat=e15)
 chk("GC-E15 · l'en-tête de la rubrique : « flèche L/20 » pour 20 mm → « flèche 20 mm »", "flèche 20 mm" in G.formulaire(e15) and "flèche L/20" not in G.formulaire(e15))
+# (lot DH, étape 4, P9 — NON CONSERVATIF, décision du bureau du 19/12/2026) la valeur dérivée au changement de mode s'arrondit
+# DU CÔTÉ SÛR : jamais une flèche admise plus grande qu'avant le changement (l'arrondi au plus proche admettait jusqu'à
+# 0,05 mm de trop)
+e15b = saisir((["methode", "fleche_val"], "300"), (["methode", "fleche_mode"], "mm"))
+f15b = e15b["cas"][0]["methode"]["fleche_val"]
+chk("NON CONSERVATIF · H = 1 100, x = 300, passer en « mm » : 3,7 mm admis (round(H/x, 1), plus que H/x = 3,667) → 3,6 mm "
+    "(arrondi vers le bas au dixième)", f15b == 3.6 and f15b <= 1100.0 / 300.0, f15b)
+e15c = saisir((["methode", "fleche_mode"], "mm"), (["methode", "fleche_val"], "3,7"), (["methode", "fleche_mode"], "L/x"))
+x15c = e15c["cas"][0]["methode"]["fleche_val"]
+chk("NON CONSERVATIF · H = 1 100, 3,7 mm, revenir en « L/x » : x = 297 (H/297 = 3,704 mm > 3,7) → x = 298 (H/298 = 3,691 mm, "
+    "arrondi vers le haut)", x15c == 298.0 and 1100.0 / x15c <= 3.7, x15c)
+derivees = [(H, v, G.fleche_derivee(H, v, "mm"), G.fleche_derivee(H, v, "L/x")) for H in (900.0, 1000.0, 1100.0, 1100.5, 1234.0)
+            for v in (7.0, 99.0, 100.0, 150.0, 200.0, 250.0, 300.0, 333.0, 3.3, 3.7, 10.25, 11.0)]
+chk("NON CONSERVATIF · 120 couples (H, valeur) : la flèche admise dérivée ne dépasse jamais l'ancienne, et à moins d'un "
+    "dixième de mm (mm) ou d'un pas de x (L/x)",
+    all(f <= H / v and H / v - f < 0.1 + 1e-9 and H / x <= v and x - H / v < 1.0 for H, v, f, x in derivees),
+    [d for d in derivees if not (d[2] <= d[0] / d[1] and d[0] / d[3] <= d[1])][:3])
 
 print("\n=== GC-E16 · h_bas = 0 : une seule lecture ===")
 c16 = cas(geometrie={"H": 1300.0}, remplissage={"h_bas": 0.0})
