@@ -102,8 +102,8 @@ NOTE_DIFFUSION = ("Δσ(z) = q<sub>net</sub>·I(z), avec I(z) = 4·I<sub>coin</s
                   "Newmark), sommé par tranches de 5 cm sous l'assise.")
 AIDE_IMPORT = ("Les valeurs sont lues, jamais estimées. Le plus simple : copier les colonnes dans le classeur du laboratoire et les "
                "coller ici (profondeur ; qc ; fs s'il existe) — le tableau belge « profondeur, cote, qc, effort total » est reconnu. "
-               "Fichiers : GEF (format d'échange belge/néerlandais), CSV, TXT. Un PDF à courbes vectorielles se relit dans "
-               "l'écran Streamlit ; un scan ou une photo ne contient aucune donnée lisible.")
+               "Fichiers : GEF (format d'échange belge/néerlandais), CSV, TXT. Un PDF ne se lit pas ici (un scan ou une photo ne "
+               "contient aucune donnée lisible) : en recopier les valeurs.")
 AIDE_COUCHES = ("Saisir tout le profil depuis la surface : le niveau d'assise est appliqué par le calcul, il ne faut pas retirer les "
                 "couches supérieures à la main. M est le module OEDOMÉTRIQUE (déformation latérale empêchée) : c'est lui qui entre "
                 "dans le tassement, pas le module de Young E — M = E(1 − ν) / ((1 + ν)(1 − 2ν)), soit ≈ 1,35·E pour ν = 0,30. "
@@ -1509,9 +1509,9 @@ def _section_options(n: int, f: Dict) -> str:
 
 def _section_reprise(n: int) -> str:
     """Reprendre le fichier « Enregistrer » de l'écran Streamlit : une rubrique secondaire (on n'y vient qu'une fois)."""
-    corps = (f'<div class="sol-reprise">{C.fichier(["streamlit"], "Reprendre un fichier de l’écran Streamlit", ".json")}'
-             f'<span class="hint">raideur_sol.json, le fichier « Enregistrer » de Streamlit : il remplace cette fondation.</span></div>')
-    return C.section(n, "Reprise de Streamlit", "raideur_sol.json", corps, False, "rs", secondaire=True)
+    corps = (f'<div class="sol-reprise">{C.fichier(["streamlit"], "Reprendre un ancien fichier", ".json")}'
+             f'<span class="hint">raideur_sol.json, le fichier « Enregistrer » de l’ancien écran : il remplace cette fondation.</span></div>')
+    return C.section(n, "Reprendre un ancien fichier (raideur_sol.json)", "", corps, False, "rs", secondaire=True)
 
 
 def _section_memo(n: int) -> str:
@@ -1779,8 +1779,7 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
         plaf = [r["nom"] for r in rs if "plafond" in r["convergence"]]
         if plaf:
             graves.append(C.message(f"Précision du site : pour {C.esc(', '.join(plaf))}, l'arrêt vient du plafond de calcul 6·B, pas de la fin "
-                                  "du profil saisi ; le message de l'écran Streamlit, repris ci-dessus, le dit mal (défaut écrit dans "
-                                  "docs/sol/RIGIDITE_SOL_MOTEUR.md)."))
+                                  "du profil saisi ; le message repris ci-dessus le dit mal."))
     for r in rs:
         h0 = r["detail"].get("h_sans_module", 0)
         if h0 > 0 and r["nom"] not in res["incalculables"]:
@@ -1918,7 +1917,7 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
                                     ["Sondage", "k bas [MN/m³]", "k haut [MN/m³]", "k bas [kN/m³]", "k haut [kN/m³]", "w [mm]"], lignes, pied_env),
                          DS.tableau("sol-zon", "Zonage de la dalle", ["Zone", "k bas [MN/m³]", "k haut [MN/m³]"], zon,
                                     "Le centre tasse plus que les bords, donc k y est plus faible.")),
-                     "legende": "les valeurs de l'écran Streamlit, arrondies comme lui"})
+                     "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w"})
     return vues
 
 
@@ -2030,7 +2029,7 @@ def _resultat_abaque(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                                                 "q pour w réf [kPa]"], rows_t,
                                                "k en MN/m³. Les tables de plaque surestiment k pour une fondation réelle : utiliser la colonne corrigée.",
                                                "ggddddd")),
-             "legende": "les colonnes de l'écran Streamlit"}]
+             "legende": "les catégories de sol, leur M et le k de plaque, corrigé pour la largeur B"}]
     return html, volet, vues, f"B = {C.nb(B)} m · w<sub>réf</sub> = {C.nb(w)} mm"
 
 

@@ -121,15 +121,15 @@ RECHERCHE_MAX, AUCUNE = BP.RECHERCHE_MAX, BP.AUCUNE
 REGLE_ANB = "NBN EN 1993-1-1 ANB:2018, 3.2.1(1) : option a ; tableaux 3.3 à 3.12 ANB"
 # la phrase des sources sur la borne de la rubrique ({t} : normes.T_MAX_TABLEAU) — elle ne parle que des modules qui
 # s'arrêtent là ; les autres lisent les tableaux de l'ANB jusqu'au bout
-PHRASE_BORNE = ("Au-delà de {t} mm, les tableaux de l'ANB continuent ; la rubrique s'arrête à {t} mm, la borne des modules "
-                "Flambement et Barres.")
+PHRASE_BORNE = ("Au-delà de {t} mm, les tableaux de l'ANB continuent ; la rubrique s'arrête à {t} mm, la borne du flambement "
+                "et du choix de profilé.")
 PRODUIT = "lamine"
 NUANCE_DEFAUT = "S355"          # la nuance ouverte par défaut ; ses paliers donnent les colonnes du tableau
 SOURCE_BQ = ("β_w (EN 1993-1-8 tableau 4.1) : acier/donnees/bibliotheques.json — la bibliothèque des moteurs d'assemblage, "
-             "de soudure et de garde-corps (extraite du corrigé de référence, acier/bibliotheques.py), qui ne garde de chaque acier "
+             "de soudure et de garde-corps (extraite du corrigé de référence), qui ne garde de chaque acier "
              "que son nom et β_w")
-SOURCE_NO = "E (EN 1993-1-1 §3.2.6) et ε = √(235 / f_y) (tableau 5.2) — acier/flambement/normes.py"
-SOURCE_SOUDURE = ("EN 1993-1-8 §4.5.3.3 — f_vw,d = f_u / (√3 · β_w · γ_M2), acier/resistances.py ; γ_M2 de acier/soudures/criteres.py ; "
+SOURCE_NO = "E (EN 1993-1-1 §3.2.6) et ε = √(235 / f_y) (tableau 5.2)"
+SOURCE_SOUDURE = ("EN 1993-1-8 §4.5.3.3 — f_vw,d = f_u / (√3 · β_w · γ_M2) ; γ_M2 des assemblages (ANB) ; "
                   "f_u de l'épaisseur retenue")
 
 
@@ -288,7 +288,7 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
            f'<th colspan="{len(fy_cols)}" title="{C.esc("R_eH minimale selon l’épaisseur nominale t — " + REGLE_ANB)}">f<sub>y</sub> · MPa · t (mm)</th>'
            f'<th colspan="{len(fu_cols)}" title="{C.esc("R_m minimale selon l’épaisseur nominale t — " + REGLE_ANB)}">f<sub>u</sub> · MPa · t (mm)</th>'
            + _th_haut("β_w", "", "facteur de corrélation des soudures d'angle (EN 1993-1-8 tableau 4.1) — bibliotheques.json")
-           + _th_haut("ε", court_ep, f"√(235 / f_y), f_y du palier retenu ({paliers[ep]} mm) — EN 1993-1-1 tableau 5.2, acier/flambement/normes.py")
+           + _th_haut("ε", court_ep, f"√(235 / f_y), f_y du palier retenu ({paliers[ep]} mm) — EN 1993-1-1 tableau 5.2")
            + "</tr>")
     # (la bande d'épaisseur de f_y s'allume par la case choisie — js/biblio.js, axes « lc » ; celle de f_u, qui a ses
     #  propres tranches, est allumée ici : c'est la tranche de la valeur retenue)
@@ -299,7 +299,7 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
         x = lus[n]
         on = ' class="on"' if n == rangee else ""
         if x is None:
-            vide = BB._td("—", {"nuance": n}, "vide", "nuance absente de la table du site (acier/materiaux.py)")
+            vide = BB._td("—", {"nuance": n}, "vide", "nuance absente de la table du site")
             corps += f'<tr{on}><th class="nm">{C.esc(n)}</th>{vide * (len(fy_cols) + len(fu_cols) + 2)}</tr>'
             continue
         lg = x["ligne"]
@@ -313,31 +313,31 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
     tableau = BB._tableau(th1 + th2, corps, "bib-nuances", axes="lc")
     avert = []
     if a is None:
-        avert.append(f"{C.esc(nuance)} : nuance absente de la table du site (acier/materiaux.py) — aucune valeur n'est inventée.")
+        avert.append(f"{C.esc(nuance)} : nuance absente de la table du site — aucune valeur n'est inventée.")
     elif _nom_contredit(nuance, a["ligne"]):
         lg = a["ligne"]
         avert.append(f"« {C.esc(nuance)} » : nom d'anciennes notes, lu sur la ligne {C.esc(rangee)} ({C.esc(lg['designation'])}, tableau "
                      f"{C.esc(lg['tableau'])}, {C.esc(lg['norme'])}) : f<sub>u</sub> = {C.fr(a['fu'], 0)}{NBSP}MPa pour {C.esc(a['fu_txt'])} — "
                      f"la valeur que porte ce nom n'est pas celle de la table du site.")
-    sources = [f"{REGLE_ANB} — f_y et f_u selon l'épaisseur nominale, acier/materiaux.py (la table du site), produits laminés : "
+    sources = [f"{REGLE_ANB} — f_y et f_u selon l'épaisseur nominale, la table du site, produits laminés : "
                f"{_lignes_anb(noms)}. " + PHRASE_BORNE.format(t=C.fr(NO.T_MAX_TABLEAU, 0)),
                SOURCE_BQ, SOURCE_NO, SOURCE_SOUDURE]
     if a is not None:
         lg = a["ligne"]
         fvw = RS.fvw_d(a["fu"], a["bw"], CR.GAMMA_M2)
         termes = [
-            {"symbole": "f_y", "nom": "LIMITE D'ÉLASTICITÉ", "valeur": a["fy"], "unite": "MPa", "regle": a["src_fy"] + " — acier/materiaux.py"},
-            {"symbole": "f_u", "nom": "résistance à la traction (épaisseur retenue)", "valeur": a["fu"], "unite": "MPa", "regle": a["src_fu"] + " — acier/materiaux.py"},
+            {"symbole": "f_y", "nom": "LIMITE D'ÉLASTICITÉ", "valeur": a["fy"], "unite": "MPa", "regle": a["src_fy"]},
+            {"symbole": "f_u", "nom": "résistance à la traction (épaisseur retenue)", "valeur": a["fu"], "unite": "MPa", "regle": a["src_fu"]},
         ]
         mince_txt, mince_v = a["fu_mince"]
         if a["fu_palier"] != 0:          # l'épaisseur retenue n'est pas dans le premier palier de f_u : il est dit à part
             termes.append({"symbole": "f_u", "nom": f"résistance à la traction ({mince_txt})", "valeur": mince_v, "unite": "MPa",
-                           "regle": a["src_fu_mince"] + " — acier/materiaux.py"})
+                           "regle": a["src_fu_mince"]})
         termes += [
             {"symbole": "β_w", "nom": "facteur de corrélation des soudures d'angle", "valeur": a["bw"], "unite": "", "regle": "EN 1993-1-8 tableau 4.1 — bibliotheques.json"},
-            {"symbole": "E", "nom": "module d'élasticité", "valeur": NO.E_ACIER, "unite": "MPa", "regle": "EN 1993-1-1 §3.2.6 — acier/flambement/normes.py"},
+            {"symbole": "E", "nom": "module d'élasticité", "valeur": NO.E_ACIER, "unite": "MPa", "regle": "EN 1993-1-1 §3.2.6"},
             {"symbole": "ε", "nom": "coefficient des classes de section", "valeur": NO.epsilon(a["fy"]), "unite": "", "regle": f"√(235 / f_y) = √(235 / {C.fr(a['fy'], 0)}) — tableau 5.2"},
-            {"symbole": "γ_M2", "nom": "coefficient partiel des assemblages", "valeur": CR.GAMMA_M2, "unite": "", "regle": "ANB — acier/soudures/criteres.py"},
+            {"symbole": "γ_M2", "nom": "coefficient partiel des assemblages", "valeur": CR.GAMMA_M2, "unite": "", "regle": "ANB"},
             {"symbole": "f_vw,d", "nom": "résistance de calcul au cisaillement d'un cordon", "valeur": fvw, "unite": "MPa",
              "regle": f"f_u / (√3 · β_w · γ_M2) = {C.fr(a['fu'], 0)} / (√3 · {C.nb(a['bw'], 2)} · {C.nb(CR.GAMMA_M2, 2)}) — EN 1993-1-8 §4.5.3.3"},
         ]

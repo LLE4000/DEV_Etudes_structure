@@ -59,7 +59,7 @@ def _lire(lecteur, nuance: str, t: float, produit: str, norme_produit: Optional[
     acier/flambement/normes.limite_elastique, mot pour mot (copie nommée, liée par tests/test_barre_nuances.py)."""
     k = cle(nuance, norme_produit)
     if t > NO.T_MAX_TABLEAU:
-        raise Refus(f"épaisseur {f_ecart(t, NO.T_MAX_TABLEAU)} mm > {f0(NO.T_MAX_TABLEAU)} mm : hors du domaine du module")
+        raise Refus(f"épaisseur {f_ecart(t, NO.T_MAX_TABLEAU)} mm > {f0(NO.T_MAX_TABLEAU)} mm : hors du domaine de calcul")
     try:
         return lecteur(k, t, produit)
     except MA.HorsTable as e:

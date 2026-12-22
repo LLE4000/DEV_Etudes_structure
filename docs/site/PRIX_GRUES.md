@@ -258,3 +258,6 @@ saisies avec les décimales d'un résultat (« 160,12 j » pour 160,125 jours sa
   télescopage, déplacement, prix du kWh) ou des montants au demi-centime. La garde `tests/test_saisies_relues.py` sonde
   désormais dix champs du module (trois départs de plus : mois saisis avec un télescopage et le prix du kWh du chantier,
   jours saisis, grue mobile grutier compris) : 0 faute.
+
+**Les mots de l'écran (K2.6, même décision).** « Présentation de l'outil » → « Présentation » (le bouton « ? » et sa
+fenêtre) ; le menu des pages s'annonce « Pages ». Garde : tests/test_reperes_ecrans.py.

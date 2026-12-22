@@ -1808,3 +1808,25 @@ F5 « le critère s'écrit N_Ed < N_cr » (écarté : c'est la condition exigée
 au verdict le plus fort taux jugé » (écarté : `resultat.synthese` fait gouverner la vérification refusée sans taux, règle
 écrite) ; F7 « L_c = 0 sans un mot » (écarté : les deux méthodes l'écrivent déjà dès que M_y > 0). Question ouverte de F6 :
 garder φ_ed en traction quand la section est entièrement tendue (σ_N ≥ σ_M) — à poser au bureau.
+
+## 12. Lot DH, étape 4 (P11) — les décisions du bureau du 19/12/2026
+
+- **Le PRS relu tel que saisi.** Aucun départ de la garde des saisies ne posait un PRS : un départ « PRS monosymétrique
+  non rond avec sa gorge » (tests/test_saisies_relues.py) en faisait paraître 23 fautes (38 lieux, écran et note).
+  Corrigées à leur source : le moteur NOMME les termes de ses formules qui sont une dimension saisie d'un PRS
+  (`moteur.nommer_dimensions_saisies`, `prs.dimensions_saisies`) et la fenêtre comme la note les écrivent avec les
+  décimales de la saisie (« A_v,z = 1,2 × 278,725 × 7,1 ») ; l'hypothèse de la gorge s'écrit « Gorge a = 5,25 mm,
+  s = a·√2 = 7,42 mm » ; le croquis coté et l'épaisseur qui donne f_y, au millième.
+- **La désignation affichée** (K4.7) : partout où l'utilisateur la lit, par `acier.profiles.designation.ecrite`
+  (« IPE 750×134 », « CHS 114,3×6,3 », « PRS 600×300×15×30×200×30 ») ; la CLÉ du catalogue reste celle de l'état, des
+  menus et du carnet des PRS.
+- **Le signe moins à la source** : `acier/barre/resultat.fr`, l'écrivain des phrases du moteur, pose « − »
+  (`acier.ecriture.signe`) ; l'écran et la note ne le rajoutent plus après coup (test_barre_ecriture § 1 bis le garde).
+- **« EN 1993-1-5, § 6.1(1) »** et « § 9.4(2) » (`ame.REF_MAINTIEN`, `REF_RAIDISSEUR_TENU`) : une référence sans son
+  marqueur se lisait un décimal.
+- **Une longueur au millimètre** (reliquat 37) : une longueur ou une abscisse en mètres (débords, portées, tronçons,
+  charges, maintiens, points vérifiés, longueur de flambement, L_c) saisie avec plus de trois décimales est REFUSÉE avec
+  un message, l'état inchangé (`api_web/profil._au_mm`). Avant, « 0,0005 » écrivait « débord 0,00 m » au dessin et
+  « L = 2 × 0,001 m » dans la base de la flèche.
+- **Les mots de l'écran** (K2.6) : le refus d'une paroi de plus de 80 mm dit « hors du domaine de calcul » (et non « du
+  module ») ; le catalogue et les bibliothèques nomment « le choix de profilé », jamais « le module Barres ».

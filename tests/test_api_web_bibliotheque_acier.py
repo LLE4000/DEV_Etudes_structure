@@ -241,19 +241,19 @@ def ecarts_avy() -> list:
         v = f"{main:.2f}".replace(".", ",")
         li = ligne_avy(B.consulter("profils", {"familles": q["famille"], "profil": nom}))
         fen = texte(CW.fenetre_fiche(CAT.par_nom()[nom]))
-        attendu = f"le module Barres (Eurocode 3) prend pour ce I ou H laminé Av,y = {v} cm²"
+        attendu = f"le choix de profilé (Eurocode 3) prend pour ce I ou H laminé Av,y = {v} cm²"
         if "valeur géométrique du catalogue" not in li or attendu not in li or attendu not in fen:
             out.append((nom, v, li[-160:]))
     for nom, fam in (("UPN 200", "UPN"), ("SHS 100x100x5", "SHS")):
         li = ligne_avy(B.consulter("profils", {"familles": fam, "profil": nom}))
-        if "module Barres" in li:
+        if "choix de profilé (Eurocode 3)" in li:          # (lot DH, étape 4, P11, K2.6 — suit : « le module Barres » → « le choix de profilé »)
             out.append((nom, li[-120:]))
     return out
 
 
 # (troisième passe) un HD ou HL que le module Barres REFUSE (paroi de plus de 80 mm) : la précision le dit, avec le motif
 # de son moteur, au lieu d'une valeur qu'il ne prend jamais ; un profilé personnalisé (PRS) ne vient pas du catalogue
-REFUS_HL = "le module Barres ne calcule pas ce profilé (épaisseur 89,9 mm > 80 mm : hors du domaine du module)"
+REFUS_HL = "le choix de profilé ne calcule pas ce profilé (épaisseur 89,9 mm > 80 mm : hors du domaine de calcul)"
 
 
 def ecarts_avy_hors() -> list:
@@ -493,7 +493,7 @@ chk("nuances : la bande dit quelle tranche a servi à chaque valeur — f_y : tr
 # deux anciennes tables (le tableau 3.1 de l'EN, le f_y et le f_u de bibliotheques.json)
 src = texte(n0["sources"])
 lignes_anb = {(MA.ligne(a["n"])["tableau"], MA.ligne(a["n"])["norme"], MA.ligne(a["n"])["designation"]) for a in BIBLIO["aciers"]}
-PHRASE_80 = "Au-delà de 80 mm, les tableaux de l'ANB continuent ; la rubrique s'arrête à 80 mm, la borne des modules Flambement et Barres."
+PHRASE_80 = "Au-delà de 80 mm, les tableaux de l'ANB continuent ; la rubrique s'arrête à 80 mm, la borne du flambement et du choix de profilé."
 chk("nuances : les sources citent la règle (« " + REGLE + " »), la ligne de l'ANB de chaque nuance (tableau, norme, désignation) et disent "
     "qu'au-delà de 80 mm les tableaux continuent et que la rubrique s'arrête à la borne des modules Flambement et Barres",
     REGLE in src and REGLE in texte(n0["pourquoi"]) and lignes_anb == {("3.3 ANB", "EN 10025-2:2004", "S235JR"), ("3.3 ANB", "EN 10025-2:2004", "S275JR"),
@@ -643,7 +643,7 @@ def rubrique_suit_la_table() -> list:
             fus = [li for li in o["fiche"]["lignes"] if li["symbole"] == "f_u"]
             if len(fus) != n_fu:
                 out.append(f"{nom} : {len(fus)} ligne(s) f_u dans la fiche au lieu de {n_fu}")
-            elif n_fu == 2 and fus[1]["regle"] != faux.source(nom, 1.5, "lamine", "fu") + " — acier/materiaux.py":
+            elif n_fu == 2 and fus[1]["regle"] != faux.source(nom, 1.5, "lamine", "fu"):
                 out.append(f"{nom} : référence de f_u sous 3 mm « {fus[1]['regle']} » — pas celle de MA.source")
         # (révision du 01/12/2026, le test SUIT : la colonne de f_y s'allume par la case choisie — js/biblio.js, axes
         #  « lc » — ; le moteur n'allume que la bande d'épaisseur de f_u, qui a ses propres tranches)

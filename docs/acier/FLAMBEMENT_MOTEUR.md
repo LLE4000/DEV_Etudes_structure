@@ -287,3 +287,6 @@ Garde : l'entrée JUSTIFIES « flambement · L · cr / k·L / Lcr » de `tests/t
 excusait « 4,00 m » à côté de « L = 4,005 m ») ; un départ en plus (k saisi autour de y, L_cr saisie autour de z) sonde
 les deux champs qu'aucun départ ne posait. Les 8 entrées du flambement au registre ne se reproduisent plus (à retirer à
 la fusion). Contrôles : `tests/test_api_web_flambement.py` § 14 (dont quatre témoins de mutation : L_cr, L, la bande, N_Ed).
+
+Même étape : la désignation affichée par `designation.ecrite` (en-têtes, menu Profilé — sa valeur garde la clé —,
+dessin, résumé : « CHS 114,3×6,3 ») ; le refus d'une paroi de plus de 80 mm dit « hors du domaine de calcul ».

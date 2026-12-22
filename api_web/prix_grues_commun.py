@@ -98,7 +98,7 @@ def onglets(page: str, badges: Optional[dict] = None) -> str:
         bd = f'<span class="pg-badge" title="{C.esc(n[1])}">{C.esc(n[0])}</span>' if n else ""
         out += (f'<button type="button" class="{"on" if k == page else ""}" data-chemin="page" data-sorte="choix" data-valeur="{k}"'
                 f'{" aria-current=\"page\"" if k == page else ""}>{C.esc(t)}{bd}</button>')
-    return f'<div class="pg-onglets seg full" role="tablist" aria-label="Pages du module">{out}</div>'
+    return f'<div class="pg-onglets seg full" role="tablist" aria-label="Pages">{out}</div>'
 
 
 ID_IMPORT = "pg-import-base"

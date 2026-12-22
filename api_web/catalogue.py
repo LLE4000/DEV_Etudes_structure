@@ -132,9 +132,9 @@ def _liste(r: Dict, cle: str) -> List:
 # monosymétrique (« b2 », « tf2 ») et la gorge (« a »). Le Catalogue ne calcule qu'un PRS à semelles égales : un PRS
 # monosymétrique est REFUSÉ (il serait relu bisymétrique, sous un autre nom) ; la gorge, qu'il n'emploie pas, est admise.
 DIMS_PRS_BARRES = ("b2", "tf2", "a")
-MSG_PRS_MONO = "PRS à semelles différentes : le Catalogue ne le calcule pas (module Barres)"
+MSG_PRS_MONO = "PRS à semelles différentes : le catalogue ne le calcule pas (le choix de profilé, oui)"
 # un fichier qui en porte un : cet enregistrement seul est écarté (gardé tel quel, « persos_ecartes »), les autres lus
-MSG_PRS_ECARTE = "{nom} écarté : semelles différentes, calculé par le module Barres seulement"
+MSG_PRS_ECARTE = "{nom} écarté : semelles différentes, calculé par le choix de profilé seulement"
 
 
 def _def_perso(d) -> Dict:
@@ -856,8 +856,8 @@ def avy_barres(p: Dict) -> Optional[float]:
 # (paroi de plus de 80 mm) : le dire, avec le motif de son moteur, plutôt qu'une valeur qu'il ne prend jamais
 AVY_GEOMETRIQUE = "valeur géométrique du catalogue"
 AVY_GEOMETRIQUE_PERSO = "valeur géométrique de ce profilé personnalisé"
-AVY_BARRES = "le module Barres (Eurocode 3) prend pour ce I ou H laminé A_v,y = {v} cm² (décision du bureau)"
-AVY_HORS_BARRES = "le module Barres ne calcule pas ce profilé ({motif})"
+AVY_BARRES = "le choix de profilé (Eurocode 3) prend pour ce I ou H laminé A_v,y = {v} cm²"
+AVY_HORS_BARRES = "le choix de profilé ne calcule pas ce profilé ({motif})"
 
 
 def _note_avy(p: Dict) -> str:
@@ -876,7 +876,7 @@ def _note_avy(p: Dict) -> str:
 # (acier/flambement/section.parois) — audit du 28/11/2026, FC-03 : avant, la fenêtre la rangeait sous « EN 1993-1-1
 # tab. 5.2 » sans un mot (SHS 350x350x10 formé à froid en S460 : 30,00 ≤ 42ε = 30,02, classe 3 ; avec b − 3t, 32,00, classe 4)
 NOTE_PAROI_FROID = ("largeur plate nominale (EN 10219-2) ; pour classer selon l'EC3, la paroi est {cote} − 3t (EN 1993-1-5 §4.4(2)) : "
-                    "({cote} − 3t)/t = {v}, comme les modules Flambement et Barres")
+                    "({cote} − 3t)/t = {v}, comme le flambement et le choix de profilé")
 
 
 def _notes_paroi_froid(p: Dict) -> tuple:
@@ -1014,7 +1014,7 @@ def fenetre_fiche(p: Dict) -> str:
 def fenetre_methode() -> str:
     m = CO.methode_et_sources()
     hyps = [f"Source <b>{C.esc(m['fichier'])}</b>", f"version {C.esc(m['version'])} · {C.esc(_date(m['date']))}",
-            f"<b>{C.fr(m['nombre'], 0)}</b> profilés", f"écran de référence : Streamlit, version {CO.VERSION}"]
+            f"<b>{C.fr(m['nombre'], 0)}</b> profilés"]
 
     def bloc(titre, corps):
         return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><div class="cat-txt">{corps}</div></div>'

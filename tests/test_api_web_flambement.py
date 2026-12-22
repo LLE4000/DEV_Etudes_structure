@@ -168,9 +168,9 @@ chk("… la section se dessine quand même, et le sélecteur reste ouvert pour e
     and 'data-pk="profil"' in r["resultat"])
 e = modif(modif(e0, ["famille"], "HL")["etat"], ["profil"], "HL 920x970")["etat"]
 r = req(action="calculer", etat=e)
-chk("HL 920x970 (semelle de 89,9 mm) : le motif à la française, « épaisseur 89,9 mm > 80 mm : hors du domaine du module » (troisième "
+chk("HL 920x970 (semelle de 89,9 mm) : le motif à la française, « épaisseur 89,9 mm > 80 mm : hors du domaine de calcul » (troisième "
     "passe du lot A : « 89.9 » avant ; sa mutation est dans tests/test_flambement_moteur.py)",
-    "épaisseur 89,9 mm > 80 mm : hors du domaine du module" in texte(r["resultat"]) and "89.9" not in texte(r["resultat"]),
+    "épaisseur 89,9 mm > 80 mm : hors du domaine de calcul" in texte(r["resultat"]) and "89.9" not in texte(r["resultat"]),
     re.findall(r"épaisseur [^:]*:", texte(r["resultat"]))[:1])
 e = modif(e0, ["famille"], "UPN")["etat"]
 r = req(action="calculer", etat=e)

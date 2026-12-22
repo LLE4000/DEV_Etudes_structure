@@ -498,7 +498,7 @@ def _sorties() -> str:
 def _a_faire(base: Dict, auj: dt.date) -> str:
     """« À faire (n) » (cahier § 1.4) : une liste courte, chaque ligne avec son bouton d'action ; et la présentation « ? »."""
     items = D.a_faire(base, auj)
-    aide = f'<button type="button" class="btn sm ghost pg-aide-b" data-calcul="pg-aide" title="Présentation de l\'outil">?</button>'
+    aide = f'<button type="button" class="btn sm ghost pg-aide-b" data-calcul="pg-aide" title="Présentation">?</button>'
     if not items:
         return f'<div class="pg-faire vide-0"><span>Rien à faire</span>{aide}</div>'
     li = "".join(f'<li>{C.esc(x["texte"])} <button type="button" class="pg-lien" data-agir="1" data-chemin="aller/{x["page"]}" '
@@ -520,7 +520,7 @@ def _presentation(base: Optional[Dict]) -> str:
     blocs = "".join(encadre(lg) for lg in ("T", "R", "MS", "MA"))
     leg = "".join(PC.ecusson(k) for k in (EC_.A_JOUR, EC_.A_VERIFIER, EC_.PAS_A_JOUR, EC_.MANQUANT, EC_.CORRIGE, EC_.DEMANDE))
     cyc = "".join(f'<div class="pg-cycle"><b>{C.esc(n)}</b>{" → ".join(C.esc(e) for e in etapes)}</div>' for n, etapes in TX.CYCLES)
-    return (f'<div class="flyout calcul pg-fl" id="ck-pg-aide"><div class="fl-h"><div><b>Prix des grues</b><span>Présentation de l\'outil</span></div>'
+    return (f'<div class="flyout calcul pg-fl" id="ck-pg-aide"><div class="fl-h"><div><b>Prix des grues</b><span>Présentation</span></div>'
             f'<button class="pcoll" data-fermer="1" title="Fermer">{C.icon("x")}</button></div>'
             f'<div class="ck-body pg-fl-b">{pres}<div class="pg-sous">Écussons</div><div class="pg-leg">{leg}</div>'
             f'<div class="pg-sous">Les deux cycles</div>{cyc}<div class="pg-sous">Ce qui est calculé</div><div class="pg-cqcs">{blocs}</div></div></div>')

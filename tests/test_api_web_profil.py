@@ -1119,8 +1119,8 @@ def refus_80():
     P._RESULTATS.clear()
     r_ = req(action="calculer", etat=note(barre(profil="HL 920x970")))
     t_ = " ".join(texte(r_[k]) for k in ("resultat", "volets"))
-    return [("HL 920x970 (semelle de 89,9 mm) : l'écran écrit « épaisseur 89,9 mm > 80 mm : hors du domaine du module », virgule décimale, "
-             "jamais « 89.9 »", "épaisseur 89,9 mm > 80 mm : hors du domaine du module" in t_ and "89.9" not in t_,
+    return [("HL 920x970 (semelle de 89,9 mm) : l'écran écrit « épaisseur 89,9 mm > 80 mm : hors du domaine de calcul », virgule décimale, "
+             "jamais « 89.9 »", "épaisseur 89,9 mm > 80 mm : hors du domaine de calcul" in t_ and "89.9" not in t_,
              re.findall(r"épaisseur [^:]*:", t_)[:2])]
 
 
@@ -1134,7 +1134,7 @@ vrai_ = NU._lire
 
 def _lire_point(lecteur, nuance, t, produit, norme_produit):
     if t > NO.T_MAX_TABLEAU:                             # l'ancien refus : le nombre écrit par Python (« 89.9 »)
-        raise NU.Refus(f"épaisseur {t:g} mm > {NO.T_MAX_TABLEAU:g} mm : hors du domaine du module")
+        raise NU.Refus(f"épaisseur {t:g} mm > {NO.T_MAX_TABLEAU:g} mm : hors du domaine de calcul")
     return vrai_(lecteur, nuance, t, produit, norme_produit)
 
 

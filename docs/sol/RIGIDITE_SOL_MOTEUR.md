@@ -634,3 +634,8 @@ plusieurs saisies avec les décimales d'un résultat (q, E, ν, B, α, les rappo
   son repère.
 - **La parité avec l'écran Streamlit** (`tests/test_sol_moteur.py`) compare la colonne M des tranches à l'arrondi de
   l'écran d'origine : le site écrit la saisie (« 7,15 »), l'écran l'écrivait au dixième (« 7,2 »).
+
+**Les mots de l'écran (K2.6, même décision).** La rubrique « Reprise de Streamlit » devient « Reprendre un ancien fichier
+(raideur_sol.json) » (la fonction reste) ; l'aide de l'import, le message du plafond de calcul et les légendes des deux
+tableaux ne nomment plus l'écran d'origine ni un fichier de la doc. Le « module OEDOMÉTRIQUE » et une couche « sans
+module » sont des grandeurs, nommées comme telles par la garde de l'écran (tests/test_reperes_ecrans.py).

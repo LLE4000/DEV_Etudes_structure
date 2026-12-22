@@ -56,7 +56,7 @@ DIAMETRES = T.DIAMETRES                 # 6 à 40 mm : le tableau des armatures 
 DIAMETRE_DEFAUT = 16
 GAMMA_S = EC.GAMMA_S                    # 1,15 — ELU
 GAMMA_S_BUREAU = K.GAMMA_S_BUREAU       # 1,5 — « coefficient acier ELS » de la méthode du bureau
-REGLE_BUREAU = ("règle du bureau pour les armatures (« coefficient acier ELS » des modules Poutre, Dalle et Prédalle) : "
+REGLE_BUREAU = ("règle du bureau pour les armatures (« coefficient acier ELS » de la poutre, de la dalle et de la prédalle) : "
                 "f_yk / 1,5, comparée à l'effort de service")
 # LE DOMAINE de cette règle pour un fer (03/12/2026, accord du propriétaire : la valeur ne change pas, sa limite s'écrit).
 # N_adm = A_s · f_yk / 1,5 et N_Rd = A_s · f_yk / γ_s : vérifier N_ser ≤ N_adm ne couvre l'ELU (N_Ed ≤ N_Rd) que si

@@ -62,13 +62,13 @@ AUTRES_PRECONTRAINTS = {
           "pinces et entraxes (tableau 3.3)"),
 }
 SOURCE_BQ = "d, d_0, A, A_s, d_m, d_w ; f_yb, f_ub, α_v : acier/donnees/bibliotheques.json, la bibliothèque des moteurs d'assemblage"
-SOURCE_RS = ("EN 1993-1-8:2005 tableau 3.4 : F_t,Rd, F_v,Rd par acier/resistances.py, les fonctions des moteurs d'assemblage ; "
-             "l'interaction par acier/boulonnerie.py ; γ_M2 de acier/soudures/criteres.py")
+SOURCE_RS = ("EN 1993-1-8:2005 tableau 3.4 : F_t,Rd, F_v,Rd par les fonctions des moteurs d'assemblage ; l'interaction "
+             "traction-cisaillement du tableau 3.4 ; γ_M2 des assemblages (ANB)")
 # (le nom du paquet s'écrit « bd-warehouse » à l'écran : « bd_warehouse » y deviendrait un indice — pip lit les deux)
 SOURCE_COTES = ("Cotes : la bibliothèque des assemblages, et ce que deux tables publiées donnent identique (bd-warehouse 0.4.0, BOSL2 ; "
-                "relevé du 01/12/2026) ; sinon « non renseignée » — acier/boulonnerie.py")
+                "relevé du 01/12/2026) ; sinon « non renseignée »")
 SOURCE_GLISSEMENT = ("EN 1993-1-8:2005 §3.9 (F_p,C, F_s,Rd, réduction 0,8 · F_t,Ed) ; γ_M3 = 1,25 et γ_M3,ser = 1,10, ceux des "
-                     "moteurs d'assemblage ; k_s = 1,0 pour un trou normal (tableau 3.6) — acier/boulonnerie.py")
+                     "moteurs d'assemblage ; k_s = 1,0 pour un trou normal (tableau 3.6)")
 
 
 # ================================================================================================ les nombres
@@ -558,9 +558,9 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
         {"symbole": "f_ub", "nom": f"résistance ultime, classe {classe}", "valeur": x["fub"], "unite": "MPa", "regle": "bibliotheques.json"},
         {"symbole": "α_v", "nom": f"coefficient du cisaillement, plan {dict(PLANS)[r['plan']]}", "valeur": x["alpha_v"], "unite": "",
          "regle": "classe (bibliotheques.json), tableau 3.4" if r["plan"] == "filet" else "0,6 pour toute classe, tableau 3.4"},
-        {"symbole": "γ_M2", "nom": "coefficient partiel des assemblages", "valeur": CR.GAMMA_M2, "unite": "", "regle": "ANB — acier/soudures/criteres.py"},
+        {"symbole": "γ_M2", "nom": "coefficient partiel des assemblages", "valeur": CR.GAMMA_M2, "unite": "", "regle": "ANB"},
         {"symbole": "F_t,Rd", "nom": "RÉSISTANCE À LA TRACTION", "valeur": x["Ft_Rd"], "unite": "kN",
-         "regle": f"0,9 · f_ub · A_s / γ_M2 = 0,9 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / {C.nb(CR.GAMMA_M2, 2)} — tableau 3.4, acier/resistances.Ft_Rd"},
+         "regle": f"0,9 · f_ub · A_s / γ_M2 = 0,9 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / {C.nb(CR.GAMMA_M2, 2)} — tableau 3.4"},
         {"symbole": "F_v,Rd", "nom": "RÉSISTANCE AU CISAILLEMENT PAR PLAN", "valeur": x["Fv_Rd"], "unite": "kN",
          "regle": f"α_v · f_ub · {x['aire_nom']} / γ_M2 = {C.nb(x['alpha_v'], 2)} × {C.fr(x['fub'], 0)} × {C.nb(x['aire'], 1)} / {C.nb(CR.GAMMA_M2, 2)} "
                   f"— tableau 3.4, acier/resistances.Fv_Rd"},

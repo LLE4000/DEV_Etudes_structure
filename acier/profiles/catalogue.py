@@ -48,7 +48,7 @@ AIDE_COLONNES = {
     "perimetre": "Surface extérieure par mètre (peinture), périmètre du contour extérieur.",
     "Avz": "Aire de cisaillement, effort parallèle à l'âme — EN 1993-1-1 §6.2.6(3), sans le plancher η·hw·tw.",
     "Avy": ("Aire de cisaillement, effort parallèle aux semelles — valeur géométrique du catalogue ; pour un I ou H laminé, le "
-            "module Barres (Eurocode 3) en prend une autre, que la fiche du profilé donne."),
+            "choix de profilé (Eurocode 3) en prend une autre, que la fiche du profilé donne."),
     "Wel_y": "Module élastique minimal (fibre la plus éloignée).",
     "Wel_z": "Module élastique minimal (fibre la plus éloignée : bout d'aile pour un U).",
     "It": "Constante de torsion : Saint-Venant sur le contour exact (laminés), EN 10210-2 annexe B (creux).",
@@ -61,7 +61,7 @@ AIDE_COLONNES = {
     #  favorable que la paroi b − 3t de l'EN 1993-1-5 §4.4(2) que classent les modules Flambement et Barres ; l'aide le dit)
     "cf_tf": ("Élancement de la semelle (I/H, U), de la grande aile (L), de la paroi b (creux) — EN 1993-1-1 Tab. 5.2. Creux formés "
               "à froid (EN 10219) : largeur plate nominale (b − 2·r_ext)/t ; pour classer selon l'EC3, prendre (b − 3t)/t "
-              "(EN 1993-1-5 §4.4(2)), comme les modules Flambement et Barres."),
+              "(EN 1993-1-5 §4.4(2)), comme le flambement et le choix de profilé."),
     "cw_tw": ("Élancement de l'âme (I/H, U), de la petite aile (L), de la paroi h (creux). Creux formés à froid (EN 10219) : "
               "largeur plate nominale (h − 2·r_ext)/t ; pour classer selon l'EC3, prendre (h − 3t)/t (EN 1993-1-5 §4.4(2))."),
 }

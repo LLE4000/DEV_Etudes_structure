@@ -139,9 +139,9 @@ def controles():
     # point, à l'écran et dans la note) — les 13 HD et HL de paroi > 80 mm du catalogue
     epais80 = [p for p in CAT.profils() if p["famille"] in SE.FABRICATION and SE.epaisseur(p) > NO.T_MAX_TABLEAU]
     motifs = {p["nom"]: MO.verifier(barre(profil=p["nom"]))["motif"] for p in epais80}
-    c("refus au-delà de 80 mm, à la française : « épaisseur 89,9 mm > 80 mm : hors du domaine du module » (HL 920x970), "
+    c("refus au-delà de 80 mm, à la française : « épaisseur 89,9 mm > 80 mm : hors du domaine de calcul » (HL 920x970), "
       "« 115,1 mm » (HL 920x1269), « 97 mm » (HD 400x818) — aucun point décimal sur les 13 HD et HL concernés",
-      len(motifs) == 13 and motifs.get("HL 920x970") == "épaisseur 89,9 mm > 80 mm : hors du domaine du module"
+      len(motifs) == 13 and motifs.get("HL 920x970") == "épaisseur 89,9 mm > 80 mm : hors du domaine de calcul"
       and motifs.get("HL 920x1269", "").startswith("épaisseur 115,1 mm > 80 mm") and motifs.get("HD 400x818.0", "").startswith("épaisseur 97 mm >")
       and not any(re.search(r"\d\.\d", m_ or "") for m_ in motifs.values()), {k: motifs[k] for k in list(motifs)[:2]})
     # lot B (brief v12 § 19.2) : entre 80 et 80,05 mm, f0 écrivait « 80 mm > 80 mm » — la décimale qui départage
@@ -149,7 +149,7 @@ def controles():
     m80, m405 = _message(lambda: NO.limite_elastique("S355", 80.04)), _message(lambda: NO.limite_elastique("S355", 40.5, froid=True))
     c("lot B · « épaisseur 80,04 mm > 80 mm » (et non « 80 mm > 80 mm ») ; creux formé à froid de 40,5 mm : « … de 40,5 mm : le "
       "tableau 3.10 ANB s'arrête à 40 mm » (et non « 40.5 mm »)",
-      m80 == "épaisseur 80,04 mm > 80 mm : hors du domaine du module"
+      m80 == "épaisseur 80,04 mm > 80 mm : hors du domaine de calcul"
       and m405 == "S355 creux formé à froid de 40,5 mm : le tableau 3.10 ANB s'arrête à 40 mm (f_y)", (m80, m405))
     r = MO.verifier(barre(profil="SHS 400x400x20", nuance="S355"))
     c("SHS 400×400×20 S355 (fini à chaud, t = 20 mm) : f_y = 345, lue au tableau 3.8 ANB (EN 10210-1:2006, S355J0H), 16 < t ≤ 40 mm",
@@ -458,7 +458,7 @@ def mutations():
 
     def fy_point(nuance, t, froid=False, produit=None):
         if t > NO.T_MAX_TABLEAU:                         # l'ancien refus : le nombre écrit par Python (« 89.9 »)
-            raise NO.HorsDomaine(f"épaisseur {t:g} mm > {NO.T_MAX_TABLEAU:g} mm : hors du domaine du module")
+            raise NO.HorsDomaine(f"épaisseur {t:g} mm > {NO.T_MAX_TABLEAU:g} mm : hors du domaine de calcul")
         return sauf["limite_elastique"](nuance, t, froid, produit)
 
     def fy_sans_16(nuance, t, froid=False, produit=None):

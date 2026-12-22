@@ -292,3 +292,19 @@ plancher, chacun avec l'écriture d'avant dans son intitulé :
   aucun groupe à l'espace ordinaire.
 
 Chaque contrôle a été vu rougir quand on retire sa correction (mutations jouées dans une copie détachée).
+
+## Les repères internes à l'écran : `tests/test_reperes_ecrans.py` (22/12/2026)
+
+La garde des notes (`tests/test_sans_taux_valeurs.py`) ne lit que les notes PDF. Celle-ci lit ce que l'œil lit à
+l'ÉCRAN — texte visible, infobulles, messages, options des menus — par le routeur, comme l'écran : chaque cas de
+référence du bois, du sol, de l'âge du béton, du flambement, du Prix des grues, du catalogue et du choix de profilé, et
+chaque rubrique de chaque bibliothèque telle qu'elle s'ouvre (environ 20 000 textes, une vingtaine de secondes) :
+
+    /usr/bin/python3.12 tests/test_reperes_ecrans.py
+
+- les motifs sont ceux du juge commun des notes (`tests/outils_notes/juge_sans_taux._REPERES`, importés, jamais
+  copiés) : une décision, un chemin `x/y.py`, un module nommé, « l'outil », « l'application », « Streamlit » ;
+- ce qui n'est PAS un repère se nomme PAR NATURE (`EXCLUSIONS` : le module OEDOMÉTRIQUE, une couche « sans module »,
+  le texte d'un lien « Ouvrir le module … ») ; une exclusion qui ne sert plus rougit ;
+- une rubrique d'une autre part se nomme à part (`HORS_PERIMETRE` : la bibliothèque Béton · hourdis, à P10) ;
+- deux témoins de mutation (un repère rendu au menu des pages du Prix des grues, à la fiche d'un profilé du catalogue).
