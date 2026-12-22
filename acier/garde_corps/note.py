@@ -688,9 +688,14 @@ class Note:
             v = m["verif"]
             geo = res["geometrie"]
             # (lot DH, étape 4, Traitement — constat « écritures » 1) en latéral, la console du montant est H + d_h, écrite par
-            # ses lettres : « H » garde la hauteur du garde-corps (avant, « $H$ = 1 150 mm » ici, « H = 1 100 » ailleurs)
-            h_txt = (f"$H$ + $d_h$ = {EC.saisie(v['H'])} mm ($H$ = {EC.saisie(geo['H'])} au-dessus de la dalle, descente $d_h$ = {EC.saisie(geo['d_h'])})"
-                     if geo.get("laterale") else f"$H$ = {EC.saisie(v['H'])} mm")
+            # ses lettres : « H » garde la hauteur du garde-corps (avant, « $H$ = 1 150 mm » ici, « H = 1 100 » ailleurs) ;
+            # COURTE, « H + d_h = 1 100 + 50 = 1 150 mm » : les hypothèses (HAUTEUR) disent déjà ce que sont H et d_h, et une
+            # ligne plus longue faisait passer deux notes de la grille en page 3 (tests/test_note_garde_corps_grille.py) ; la
+            # décision est celle des formules (``formules.hauteur_console`` : une source)
+            if FO.hauteur_console(res, v)[0] != "H":
+                h_txt = f"$H$ + $d_h$ = {EC.saisie(geo['H'])} + {EC.saisie(geo['d_h'])} = {EC.saisie(v['H'])} mm"
+            else:
+                h_txt = f"$H$ = {EC.saisie(v['H'])} mm"
             self.bloc(d, fr, f"{self.numero()}MONTANT {m['nom']} — {ecrite(m['section']['nom'])}", C.fo["montant"], C.taux_de("montant"),
                       f"{h_txt} · " + (f"$s_{{trib,1}}$ = {EC.saisie(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {EC.saisie(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
                                  if v["coin"] else f"$s_{{trib}}$ = {EC.saisie(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
