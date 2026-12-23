@@ -95,8 +95,8 @@ def ed(c, nd: int) -> str:
 def saisie(x, nd: int = 0) -> str:
     """Une SAISIE relue dans un texte du moteur des assemblages (le bandeau des efforts de la note, une hypothèse, un
     cartouche, un texte de dessin) : les décimales de la saisie (``acier.ecriture.decimales`` : ``nd`` au moins, trois au
-    plus — « VEd 200,125 kN », « hc 190,5 mm », « γM2 1,375 ») — sans milliers, comme tout nombre des notes et des
-    dessins (« NEd 1567,4 kN ») —, le signe moins « − » (``acier.ecriture.signe``). « — » si non finie. Lot DH, étape 4,
+    plus — « VEd 200,125 kN », « hc 190,5 mm », « γM2 1,375 »), les milliers à l'espace fine comme tout nombre des notes
+    (« NEd 1 567,4 kN » ; lot DH, étape 5, S3 point 10), le signe moins « − » (``acier.ecriture.signe``). « — » si non finie. Lot DH, étape 4,
     K5.3a : ``F(x, 1)`` écrivait « 200,1 », ``F(x, 0)`` « 191 » pour 190,5."""
     try:
         v = float(x)
@@ -104,7 +104,7 @@ def saisie(x, nd: int = 0) -> str:
         return "—"
     if not math.isfinite(v):
         return "—"
-    return EC.signe(F(v, EC.decimales(v, nd, 3)))
+    return EC.signe(EC.milliers(F(v, EC.decimales(v, nd, 3))))
 
 
 def nombre(x, nd: int) -> str:

@@ -846,7 +846,7 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
             v = b[cle]
             lignes.append([("lab", b["nom"], nom == "M+"), ("lab", nom), ("num", f"{_n(v, 1)} {unite}" if v is not None else "ne se lit pas"),
                            ("num", f"{_n(v / b['largeur'], 1)} {unite}/m" if v is not None else "—"), ("lab", _cas_k(b[cas]))])
-    verifs.append({"titre": "Tableau des bandes (T14 : le cas et le k de chaque valeur)", "items": [
+    verifs.append({"titre": "Tableau des bandes (le cas et le k de chaque valeur)", "items": [
         ("pr", "Valeurs calculées, hors des plots coulés en place (au nu du plot)."), ("tab", cols, lignes)], "verdicts": []})
     items = []
     for face in ("inf", "sup"):
@@ -858,7 +858,7 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
         items.append(("fig", svg, titre, 330.0))
     ex, ce = ef["extremes"], ef["cas_extremes"]
     ept = AR.echelle_carte(ef, fer.get("echelle"))
-    items.append(("pr", " · ".join(f"m{c[-1]} {'max' if c.startswith('inf') else 'min'} = {_n(ex[c] * ept[c], 1)} kN·m/m ({_cas_k(ce.get(c))})" for c in
+    items.append(("pr", " · ".join(f"m{c[-1]}{C.NBSP}{'max' if c.startswith('inf') else 'min'} = {_n(ex[c] * ept[c], 1)} kN·m/m ({_cas_k(ce.get(c))})" for c in
                                    ("inf_x", "inf_y", "sup_x", "sup_y")) + "." + (" (Valeurs calculées × le rapport SCIA, comme les cartes.)" if rapport else "")))
     verifs.append({"titre": "Moments au point : cartes enveloppes", "items": items, "verdicts": []})
     sec["verifs"] = verifs

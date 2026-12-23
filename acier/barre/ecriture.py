@@ -30,6 +30,7 @@ import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from .. import ecriture as EC
 from . import formules as FO
 from .resultat import fixe
 
@@ -67,7 +68,8 @@ def decimales_terme(t: Dict) -> Optional[int]:
 
 
 def nombre(v, nd: Optional[int] = None) -> str:
-    """Un nombre tel qu'il est imprimé : virgule décimale, sans zéro inutile, le vrai signe moins ; « — » s'il manque.
+    """Un nombre tel qu'il est imprimé : virgule décimale, sans zéro inutile, les milliers à l'espace fine insécable comme au
+    tableau (``acier.ecriture.milliers`` ; lot DH, étape 5, S3 point 10), le vrai signe moins ; « — » s'il manque.
     L'arrondi est celui du module (``resultat.fixe``) : la formule écrit le chiffre que le tableau écrit."""
     if v is None or isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         return "—"
@@ -76,12 +78,12 @@ def nombre(v, nd: Optional[int] = None) -> str:
         s = s.rstrip("0").rstrip(".")
     if s in ("-0", ""):
         s = "0"
-    return s.replace(".", ",").replace("-", MOINS)
+    return EC.milliers(s.replace(".", ",")).replace("-", MOINS)
 
 
 def _lu(texte: str) -> float:
     """La valeur d'un nombre imprimé."""
-    return float(texte.replace(MOINS, "-").replace(",", "."))
+    return float(texte.replace(MOINS, "-").replace(EC.FINE, "").replace(",", "."))
 
 
 def _puissance(m) -> str:

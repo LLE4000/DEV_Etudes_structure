@@ -106,6 +106,10 @@ _REPERES_NOTES = [
     # tests/motifs_chemins.py, la source que lit aussi la garde de l'écran — la filière du plancher écrivait
     # « acier/donnees/profiles.json » pour source, que seule la note de la Section quelconque cherchait
     *MCH.MOTIFS_ECRAN,
+    # (même étape, vu sur la page) le CODE d'un essai du cahier des charges, entre parenthèses et suivi de deux-points :
+    # « Tableau des bandes (T14 : le cas et le k de chaque valeur) », huit notes SAF ; mesuré au corpus complet (2 860
+    # documents) : aucun autre lieu. Une nuance d'acier n'en est pas un (« (S235 : 360 N/mm²) »)
+    ("repère interne : code d'un cahier des charges", re.compile(r"\((?!S\d{3}\b)[A-Z]{1,2}\d{1,3} ?:(?!\d)")),
 ]
 REPERES_NOTES = _REPERES + _REPERES_NOTES
 _NORMES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u00a0": " ", "\u202f": " ",
@@ -741,6 +745,9 @@ CAS_NOTES = [
     ("traction (EC3)", []),
     ("SOUDURE — DEUX CORDONS LE LONG DE LA PLATINE (C6)", []),
     ("h/tw,lim (P358, S355)", []),
+    ("Tableau des bandes (T14 : le cas et le k de chaque valeur)", ["repère interne : code d'un cahier des charges"]),
+    ("Tableau des bandes (le cas et le k de chaque valeur)", []),
+    ("Cordons (S235 : 360 N/mm²)", []),
     ("w,lim : c ≤ K·h/(h/tw)³ avec K = 110000 (S355)", []),
     ("la feuille du classeur du déversement prenait 157 N/mm² (S355).", []),
     ("écart lu dans le classeur (C119, C120) pour l'acier S355", ["repère interne : cellule de classeur dans la prose"]),

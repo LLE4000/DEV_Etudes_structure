@@ -22,6 +22,7 @@ from acier.bibliotheques import DB, PERSO, find
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
 from acier.js import AttrDict, N, dv, mn, js_round, js_str
+from acier import ecriture as EC
 from acier.formats import F, f0
 from acier.resultats import Alerte, Pince
 from acier.assemblages import ed_saisi as ES
@@ -246,7 +247,8 @@ def _geometrie(R, K):
                  m="Section des couvre-joints inférieure à celle de la semelle : la raideur du joint est plus faible que "
                    "celle de la poutre (le guide conseille des plats au moins semblables à la semelle).",
                  f=[cle("tpe"), cle("bpe"), cle("tpi"), cle("bpi")], d=[], e=["cje_" + g.X, "cji_" + g.X],
-                 w="Couvre-joints : " + F(A_cj, 0) + " mm² ; semelle b·tf = " + F(g.Af, 0) + " mm² (SCI P398 §4.1)."),
+                 w="Couvre-joints : " + EC.milliers(F(A_cj, 0)) + " mm² ; semelle b·tf = " + EC.milliers(F(g.Af, 0))
+                   + " mm² (SCI P398 §4.1)."),
         ]
     # ---- l'âme
     t_w = mn(K.tw, w.tp)

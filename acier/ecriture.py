@@ -51,6 +51,14 @@ def _grouper(ent: str) -> str:
     return moins + FINE.join([chiffres] + tranches)
 
 
+def milliers(s: str) -> str:
+    """Un nombre ÉCRIT (« 1437,9 », « -4300,0 »), ses milliers à l'espace fine insécable (« 1 437,9 ») ; tout autre texte
+    (« — ») tel quel. Lot DH, étape 5, S3 point 10 (décision du bureau du 23/12/2026) : les termes des formules se
+    lisaient « 1004 × … = 1 057,8 kN » à côté du tableau qui écrit « 1 004 »."""
+    ent, virgule, d = str(s).partition(",")
+    return _grouper(ent) + virgule + d if ent.lstrip("-").isdigit() else str(s)
+
+
 def saisie(x, nd: int = 0, dec: int = 3) -> str:
     """Une valeur SAISIE écrite « comme saisie » : au moins ``nd`` décimales, celles de la saisie jusqu'à ``dec`` (jamais
     moins que ``nd``), les milliers à l'espace fine insécable — ``saisie(125, 1)`` : « 125,0 » ; ``saisie(125.125, 1)`` :

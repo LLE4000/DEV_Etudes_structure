@@ -71,11 +71,11 @@ class SubFixe(Sub):
 class SubSaisie(Sub):
     """(lot DH, étape 4, R10) Une grandeur SAISIE, sans gabarit, écrite TELLE QUE SAISIE : avec les décimales de la saisie
     (l'écrivain « comme saisi » du moteur, ``acier.ecriture.decimales`` : au moins ``nd``, trois au plus), à la manière de
-    la note — zéros inutiles ôtés et sans milliers, comme tout nombre de la note et comme la résistance de sa ligne
-    (« 1835 ») : l'Ed d'une ligne « Ed ≤ Rd » que le moteur nomme saisi (« NEd = 420,125 kN », « 28,125 kNm », « 290 kN » ;
+    la note — zéros inutiles ôtés, les milliers à l'espace fine, comme tout nombre de la note et comme la résistance de sa
+    ligne (« 1 835 ») : l'Ed d'une ligne « Ed ≤ Rd » que le moteur nomme saisi (« NEd = 420,125 kN », « 28,125 kNm », « 290 kN » ;
     quatre chiffres significatifs écrivaient « 420,1 », « 28,13 » sous « N = 420,125 kN » de la page 2). La case Ed du
     récapitulatif la lit aussi (``resultat_a3``), et la ligne du taux qui la reprend l'écrit à l'identique (« η =
-    420,125/1835 » : un symbole s'imprime partout comme sur sa ligne, tests/note_a3_evaluateur.py)."""
+    420,125/1 835 » : un symbole s'imprime partout comme sur sa ligne, tests/note_a3_evaluateur.py)."""
 
 
 @dataclass
@@ -392,7 +392,7 @@ def resultat_a3(s):
         # décimales quand une seule cacherait le franchissement de 100 % — la donne : ``s.ecrire()``)
         return s.ecrire() if hasattr(s, "ecrire") else pct_vu(s.res, getattr(s, "ok", True))
     if isinstance(s, SubFixe) and s.nd is not None:
-        return _zero(F(s.res, s.nd)) + (" " + un if un else "")
+        return _zero(EC.milliers(F(s.res, s.nd))) + (" " + un if un else "")
     if isinstance(s, SubSaisie):
         # (R10) une saisie relue telle que saisie : les décimales de l'écrivain du moteur, l'écriture de la note
         return _zero(fmt(s.res, decimales_saisie(s))) + (" " + un if un else "")
@@ -449,7 +449,7 @@ def _numerique(s):
 
     def repere(m):
         k = str(_REPERE_DIX + int(m.group(1)))
-        ecrits[k] = dix(int(m.group(1)))
+        ecrits[EC.milliers(k)] = dix(int(m.group(1)))            # tel que le kit écrit une constante (« 7 350 005 »)
         return k
     texte = _numerique_termes(replace(s, template=_DIX.sub(repere, t)))
     for k, ecrit in ecrits.items():
@@ -459,14 +459,15 @@ def _numerique(s):
 
 def _numerique_termes(s):
     """La forme numérique (``substitution.numerique``) ; d'une ``SubFixe``, chaque terme à décimales données garde ses
-    zéros (« 1,00 ») : il est posé par un entier repère, puis remplacé par son écriture (``F``)."""
+    zéros (« 1,00 ») : il est posé par un entier repère, cherché tel que le kit l'écrit (``fmt`` : « 7 340 000 »), puis
+    remplacé par son écriture (``F``)."""
     if not isinstance(s, SubFixe):
         return numerique(s)
     vals, ecrits = {}, {}
     for i, (k, v) in enumerate(s.vals.items()):
         if len(v) > 2 and v[2] is not None:
             vals[k] = (v[0], _REPERE + i)
-            ecrits[str(_REPERE + i)] = F(v[1], v[2])
+            ecrits[fmt(_REPERE + i)] = EC.milliers(F(v[1], v[2]))
         else:
             vals[k] = v
     t = numerique(replace(s, vals=vals))

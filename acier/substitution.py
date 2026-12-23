@@ -52,14 +52,15 @@ def decimales(v):
 
 
 def fmt(v, nd=None):
-    """Un nombre tel qu'il est imprimé (virgule, sans zéros inutiles)."""
+    """Un nombre tel qu'il est imprimé : la virgule, sans zéros inutiles, les milliers à l'espace fine insécable comme dans
+    les tableaux (« 1 004 » ; lot DH, étape 5, S3 point 10)."""
     if v is None or not math.isfinite(v):
         return "—"
     nd = decimales(v) if nd is None else nd
     s = F(v, nd)
     if "," in s:
         s = s.rstrip("0").rstrip(",")
-    return s.replace("-", "−")
+    return EC.milliers(s).replace("-", "−")
 
 
 def imprime(v, nd):
@@ -77,7 +78,7 @@ def terme(v):
 
 def nombre(s):
     """La valeur d'un nombre imprimé."""
-    return float(s.replace("−", "-").replace(",", "."))
+    return float(s.replace("−", "-").replace(EC.FINE, "").replace(",", "."))
 
 
 _IDENT = re.compile(r"(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)(?![A-Za-z0-9_(])")
@@ -90,12 +91,13 @@ _FONCTIONS = {"sqrt", "min", "max", "abs", "pi"}
 _KILO = "\u2063\u2063"
 _PI = re.compile(r"(?<!\w)pi(?!\w)")                 # la constante seule : « H_pied » ne devient pas « H_πed »
 _MOINS_UNAIRE = re.compile(r"(^|[(,]\s*)-(?=\S)")    # un moins en tête, après « ( » ou « , » : le vrai signe moins
+_CONSTANTE = re.compile(r"(?<![\w.,])\d{4,}(?![\w.])")   # une constante du gabarit (« 22000*((fck + 8)/10)**0.3 »)
 
 
 def _habiller(expr, numerique):
     """Opérateurs et constantes en typographie : ** → exposant (², ³, ⁴, ^1,5 ; tout autre exposant « ^ » :
     « d^α », « (d/c1)^0,2 », que l'évaluateur des notes relit), sqrt → √, abs → | |, * → · (littéral) ou ×
-    (numérique), point décimal → virgule, facteurs d'unités → 10³ / 10⁶."""
+    (numérique), point décimal → virgule, facteurs d'unités → 10³ / 10⁶, milliers d'une constante à l'espace fine."""
     expr = expr.replace("**1.5", "^1,5").replace("**2", "²").replace("**3", "³").replace("**4", "⁴")
     expr = expr.replace("**", "^")
     expr = re.sub(r"sqrt\(3\)", "√3", expr)
@@ -104,6 +106,7 @@ def _habiller(expr, numerique):
     expr = _PI.sub("π", expr)
     expr = re.sub(r"(?<![A-Za-z])(\d+)\.(\d+)", r"\1,\2", expr)
     expr = expr.replace("1e6", "10⁶").replace(_KILO, "10³")
+    expr = _CONSTANTE.sub(lambda m: EC.milliers(m.group(0)), expr)
     expr = expr.replace("*", " × " if numerique else "·")
     expr = expr.replace(" - ", " − ")
     expr = _MOINS_UNAIRE.sub(lambda m: m.group(1) + "−", expr)

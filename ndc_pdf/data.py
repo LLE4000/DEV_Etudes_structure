@@ -32,9 +32,10 @@ from acier import formats as FMT
 # ============================================================
 def fn(x, nd=2):
     """Virgule décimale française, nd décimales (copie de export_pdf.fn), le signe moins « − » (lot DH, étape 5, S3 point 2 :
-    « d = −2,0 cm ≤ 0 », jamais « -2,0 » ; ``acier.ecriture.signe``)."""
+    « d = −2,0 cm ≤ 0 », jamais « -2,0 » ; ``acier.ecriture.signe``), les milliers à l'espace fine (S3 point 10 :
+    « A_s,max = 8 800 mm² » ; ``acier.ecriture.milliers``)."""
     try:
-        return EC.signe(f"{float(x):.{nd}f}".replace(".", ","))
+        return EC.signe(EC.milliers(f"{float(x):.{nd}f}".replace(".", ",")))
     except Exception:
         return str(x)
 
@@ -77,9 +78,10 @@ def saisie(x, nd=0):
 
 
 def saisie_f(x):
-    """Une SAISIE dans une FORMULE : telle que saisie, sans séparateur de milliers comme les autres valeurs de la formule
-    (``acier.formats.nb``, le signe « − » par ``acier.ecriture.signe``) — « 0,04 · 305 · 605 », « 60,5 − 6 »."""
-    return EC.signe(FMT.nb(x, 3))
+    """Une SAISIE dans une FORMULE : telle que saisie, les milliers à l'espace fine comme les autres valeurs de la formule
+    (``acier.formats.nb``, ``acier.ecriture.milliers``, le signe « − » par ``acier.ecriture.signe``) — « 0,04 · 305 · 605 »,
+    « 60,5 − 6 », « 0,0013 · 1 000 · 220 »."""
+    return EC.signe(EC.milliers(FMT.nb(x, 3)))
 
 
 def sci_saisie(value):
