@@ -938,6 +938,19 @@ if "corniere" in K.NOTE_PDF:
 else:
     print("--   paquet de la note : « corniere » n'est pas encore dans construire.NOTE_PDF — contrôle en attente de l'intégration")
 
+# ---------------------------------------------------------------- la bande 95–100 % sans les taux (étape 5, S3 point 11)
+def _note_a(r_kn):
+    """La cornière neuve sous R = ``r_kn`` : (son taux en %, sa note sans les taux)."""
+    e_ = COR.nouvel_etat()
+    err_ = COR.modifier(e_, ["R"], r_kn)
+    assert err_ is None, err_
+    return COR.resultat(e_)["resume"]["taux"], note(e_, dict(INFOS, sans_taux=True))[0]
+
+
+(t_bande, o_bande), (t_bas, o_bas) = _note_a("40,1"), _note_a("22,5")
+chk(f"S3 point 11 : sans les taux, une cornière à {t_bande} % se dit et se colore comme à {t_bas} % — ni « attention », ni une autre "
+    "couleur de la pastille", 95 <= t_bande <= 100 and t_bas < 95 and not O.ecarts_bande(o_bande, o_bas), O.ecarts_bande(o_bande, o_bas))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

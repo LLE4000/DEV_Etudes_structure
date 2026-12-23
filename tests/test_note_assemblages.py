@@ -862,6 +862,21 @@ finally:
     NA.sans_taux = _garde_st
 chk("… et sans les mutations, il reste vert", not fautes_sans_taux([CAS[0], CAS[12]])[0])
 
+
+# ---------------------------------------------------------------- la bande 95–100 % sans les taux (étape 5, S3 point 11)
+import note_cas_outils as OB  # noqa: E402
+
+
+def _note_a(v_kn):
+    """Les doubles cornières sous V_Ed = ``v_kn`` : (leur taux en %, leur note sans les taux)."""
+    el_ = asm("doubles_cornieres", "A1", (["v", "V_Ed"], v_kn))
+    return ecran(el_)["resume"]["taux"], note(el_, taux=False)[1]
+
+
+(t_bande, o_bande), (t_bas, o_bas) = _note_a(152), _note_a(86)
+chk(f"S3 point 11 : sans les taux, un assemblage à {t_bande} % se dit et se colore comme à {t_bas} % — ni « attention », ni une autre "
+    "couleur de la pastille", 95 <= t_bande <= 100 and t_bas < 95 and not OB.ecarts_bande(o_bande, o_bas), OB.ecarts_bande(o_bande, o_bas))
+
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

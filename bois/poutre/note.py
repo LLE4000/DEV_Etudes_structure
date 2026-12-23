@@ -138,9 +138,10 @@ def _item(f: Dict):
     termes = {t["symbole"]: t["valeur"] for t in f["termes"]}
     expr = _gabarit(f["gabarit"], lambda t: t)
     vals = _gabarit(f["gabarit"], lambda t: _val(termes[t]))
-    # (reliquat 12, D4 a) un résultat REPRIS dans la formule suivante (le moteur le nomme) : à la précision de la
-    # substitution, comme l'écran (api_web/bois._fx) — « w_g = 2,85 + 0,138 = 2,988 mm »
-    res = (_val(f["resultat"]) if f.get("repris") else _fmt(f["resultat"], f["unite"])) + (r" \u{" + f["unite"] + "}" if f["unite"] else "")
+    # (reliquat 12, D4 a ; étape 5, S3 point 8) un résultat REPRIS dans une formule suivante (le moteur le nomme) : à la
+    # précision de la substitution, comme l'écran (api_web/bois._fx) — « w_g = 2,85 + 0,138 = 2,988 mm » ; repris par le seul
+    # taux, que la note n'écrit pas : à celle de son verdict, la ligne qui le suit
+    res = (_val(f["resultat"]) if f.get("repris") == MO.REPRIS_FORMULE else _fmt(f["resultat"], f["unite"])) + (r" \u{" + f["unite"] + "}" if f["unite"] else "")
     return ("e", None, [sym, expr, vals], res)
 
 

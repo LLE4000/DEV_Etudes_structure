@@ -1024,8 +1024,10 @@ MUTATIONS = [
     ("les valeurs substituées arrondies à deux chiffres (la réévaluation ne retombe plus sur le résultat)",
      "        nd = _nd(x, 4, 4)\n        s = C.nb(round(x, nd), nd)", "        nd = _nd(x, 1, 1)\n        s = C.nb(round(x, nd), nd)", lambda m: controle_formules(m, e0, "neuve")[0]),
     ("le résultat d'une formule pris dans une autre unité (kN·m écrits en N·mm)",
-     'return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}',
-     'return {"parts": parts, "res": _nu(f["resultat"] * (1e6 if f["unite"] == "kN·m" else 1), f["unite"]), "niveau": ""}', lambda m: controle_formules(m, e0, "neuve")[0]),
+     # (étape 5, S3 point 8 — le harnais SUIT : M_d, repris dans σ_m,d, s'écrit à la précision de la substitution)
+     '"res": f"{_v(f[\'resultat\'])}{C.NBSP}{f[\'unite\']}"',
+     '"res": f"{_v(f[\'resultat\'] * (1e6 if f[\'unite\'] == \'kN·m\' else 1))}{C.NBSP}{f[\'unite\']}"',
+     lambda m: controle_formules(m, e0, "neuve")[0]),
     ("le tableau d'une fenêtre met en avant la combinaison qui ne gouverne pas",
      "lignes = _lignes_tableau(r, v, lambda vv, c: c == vv[\"combinaison\"])", "lignes = _lignes_tableau(r, v, lambda vv, c: c != vv[\"combinaison\"])",
      lambda m: fautes_tableaux(m, E_G, "G seule")),
@@ -1107,9 +1109,39 @@ chk("reliquat 12 : un résultat REPRIS (le moteur le nomme) s'écrit à la préc
     "« w q = 3,405 + 0,1649 = 3,57 mm »",
     re.search(r"= 0,138 mm", t_neuf) is not None and "2,85 + 0,138 = 2,988 mm" in t_neuf and "3,405 + 0,1649 = 3,57 mm" in t_neuf
     and "0,14 mm" not in t_neuf, t_neuf[:200])
-_repris = [f["cle"] for b in MO.verifier(B._poutre(e_neuf))["calcul"] for f in b["formules"] if f.get("repris")]
-chk("… le moteur nomme repris les six composantes des flèches (w_g,m, w_g,v, w_g, w_q,m, w_q,v, w_q), et elles seules",
-    sorted(set(_repris)) == sorted({"w_g_m", "w_g_v", "w_g", "w_q_m", "w_q_v", "w_q"}), _repris)
+
+
+# (lot DH, étape 5, S3 point 8 — décision du bureau du 23/12/2026) TOUTE valeur reprise, de g_pp aux flèches : le moteur les nomme
+# d'après ses propres formules (avant : une liste de six, tenue à la main — « g_pp = 0,250 kN/m » puis « g = 1 + 0,2505 »)
+def reprises_mal_ecrites(etat) -> list:
+    """Les valeurs du calcul écrites autrement sur leur ligne que dans une ligne qui les reprend : [(symbole, sur sa ligne, dans
+    la suivante)] — relu sur les fenêtres de calcul (``bois._fx``), depuis les formules du moteur, sans croire « repris »."""
+    formules = [f for b in MO.verifier(B._poutre(etat))["calcul"] for f in b["formules"]]
+    ecrits = {(f["symbole"], f["resultat"]): B._fx(f)["res"] for f in formules if f["gabarit"] is not None and f["cle"] != "taux"}
+    out = []
+    for f in formules:
+        for t in (f["termes"] if f["gabarit"] is not None else []):
+            vu = ecrits.get((t["symbole"], t["valeur"]))
+            if vu is not None and vu.split(C.NBSP)[0] != B._v(t["valeur"]):
+                out.append((t["symbole"], vu, B._v(t["valeur"])))
+    return out
+
+
+ETATS_REPRIS = {"la note neuve": e_neuf, "L = 4,005 m, Q = 1,125 kN/m": r_L["etat"], "en surfacique, q = 2,125 kN/m²": r_s["etat"],
+                "des entretoises (déversement)": saisir(saisir(e_neuf, "maintien/type", "entretoises")["etat"], "maintien/entraxe", "1,7")["etat"]}
+_mal = {n_: reprises_mal_ecrites(e_) for n_, e_ in ETATS_REPRIS.items()}
+_repris = {f["cle"] for e_ in ETATS_REPRIS.values() for b in MO.verifier(B._poutre(e_))["calcul"] for f in b["formules"] if f.get("repris")}
+chk(f"S3 point 8 : toute valeur reprise s'écrit de la même façon sur sa ligne et dans celle qui la reprend ({len(_repris)} grandeurs, "
+    "de g_pp à w_lim, sur quatre poutres) — « g_pp = 0,2505 kN/m » puis « g = 1 + 0,2505 »",
+    not any(_mal.values()) and {"g_pp", "g", "p_d", "V_d", "M_d", "w_inst", "w_fin", "lim_inst", "w_g_m"} <= _repris,
+    ({k_: v_[:4] for k_, v_ in _mal.items()}, sorted(_repris)))
+_vrai = MO._nommer_repris
+MO._nommer_repris = lambda blocs: blocs
+try:
+    _mal_mute = reprises_mal_ecrites(e_neuf)
+finally:
+    MO._nommer_repris = _vrai
+chk(f"mutation : le moteur ne nomme plus aucune valeur reprise → le contrôle rougit ({[x[0] for x in _mal_mute][:6]})", len(_mal_mute) >= 4, _mal_mute)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

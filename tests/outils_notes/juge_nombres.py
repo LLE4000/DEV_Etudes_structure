@@ -44,8 +44,7 @@ VOULUES = [
     ("fondation_grue", re.compile(r"[×=/|+]| − "), "un terme de formule des fondations de grue garde cinq chiffres significatifs"),
     ("saf", re.compile(r"0,26 × \d"), "f_ctm dans A_s,min = 0,26·f_ctm/f_yk·b·h : le terme garde cinq chiffres significatifs"),
     ("saf", "tableau des combinaisons", "les efforts des combinaisons (SAF) s'écrivent au millième de kN, comme dans le fichier"),
-    ("bois", re.compile(r"kN/m|kN\b|mm\b|^[−\d\u202f\u00a0 ]+,\d+$"), "une valeur que la ligne suivante reprend s'écrit à la "
-                                                                      "précision où elle est reprise (D4 a)"),
+    ("bois", re.compile(r"^\d+,\d{3}$"), "le tableau des combinaisons écrit p_d au millième de kN/m, comme l'écran"),
     ("profil", re.compile(r"facteur π·√"), "le facteur de la doc historique, écrit à côté de sa valeur publiée"),
     ("soudures", re.compile(r"^M[xyz],G [+−]"), "le moment au centre des gorges s'écrit au millième de kN·m sur le croquis, comme sur la "
                                               "carte de l'écran"),

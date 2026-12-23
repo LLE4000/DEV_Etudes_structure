@@ -694,8 +694,9 @@ def _fx(f: Dict) -> Dict:
     if f["cle"] == "taux":
         return {"parts": parts, "res": _pct(f["resultat"]), "niveau": C.niveau(f["resultat"])}
     if f.get("repris"):
-        # (reliquat 12, D4 a) un résultat REPRIS dans la formule suivante (le moteur le nomme) : à la précision de la
-        # substitution, la même valeur sur sa ligne et dans la suivante (« 0,138 », jamais « 0,14 » puis « 0,138 »)
+        # (reliquat 12, D4 a ; étape 5, S3 point 8) un résultat REPRIS dans une formule suivante ou dans le taux (le moteur le
+        # nomme) : à la précision de la substitution, la même valeur sur sa ligne et dans la suivante (« 0,138 », jamais
+        # « 0,14 » puis « 0,138 »)
         return {"parts": parts, "res": f"{_v(f['resultat'])}{C.NBSP}{f['unite']}" if f["unite"] else _v(f["resultat"]), "niveau": ""}
     return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}
 

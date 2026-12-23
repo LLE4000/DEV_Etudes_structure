@@ -42,6 +42,7 @@ import bisect
 import collections
 import re
 
+import motifs_chemins as MCH
 from outils_gardes import regle_point as RP
 
 TOLERANCE = 0.001
@@ -101,6 +102,10 @@ _REPERES_NOTES = [
     ("repère interne : cellule de classeur dans la prose",
      re.compile(r"(?<!\bOK )(?<!\bLIMITE )(?<!\bVERIFIER )(?<!\bVÉRIFIER )(?<!Ø\d )(?<!Ø\d\d )"
                 r"\((?:" + _CELLULE + r")(?:\s*[,;:]\s*(?:" + _CELLULE + r"|…))*\s*(?:,\s*…\s*)?\)")),
+    # (lot DH, étape 5, S3 point 12 — reliquat 64, décision du bureau du 23/12/2026) un CHEMIN DU DÉPÔT : les deux motifs de
+    # tests/motifs_chemins.py, la source que lit aussi la garde de l'écran — la filière du plancher écrivait
+    # « acier/donnees/profiles.json » pour source, que seule la note de la Section quelconque cherchait
+    *MCH.MOTIFS_ECRAN,
 ]
 REPERES_NOTES = _REPERES + _REPERES_NOTES
 _NORMES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u00a0": " ", "\u202f": " ",
@@ -739,6 +744,11 @@ CAS_NOTES = [
     ("w,lim : c ≤ K·h/(h/tw)³ avec K = 110000 (S355)", []),
     ("la feuille du classeur du déversement prenait 157 N/mm² (S355).", []),
     ("écart lu dans le classeur (C119, C120) pour l'acier S355", ["repère interne : cellule de classeur dans la prose"]),
+    ("Filière F1 : HEB 140 S235, source : acier/donnees/profiles.json",
+     ["repère interne : chemin d'un fichier du dépôt (toute extension)", "repère interne : chemin d'un module du dépôt"]),
+    ("Filière F1 : HEB 140 S235, source : catalogue des profilés du site", []),
+    ("https://www.exemple.be/acier/donnees.pdf", []),
+    ("NBN EN 1993-1-1/A1, I_T/I_p, N/mm²", []),
 ]
 
 

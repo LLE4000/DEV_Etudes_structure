@@ -327,8 +327,36 @@ NOMS = {"flexion": "Flexion", "cisaillement": "Cisaillement", "appui": "Compress
 
 
 # ------------------------------------------------------------------ le détail : les blocs de formules
+REPRIS_FORMULE, REPRIS_TAUX = "formule", "taux"
+
+
+def _nommer_repris(blocs: List[Dict]) -> List[Dict]:
+    """Chaque résultat REPRIS par une autre ligne du calcul, NOMMÉ (« repris ») : l'écran et la note l'écrivent alors à la
+    précision de la substitution, la même sur sa ligne et dans la suivante — « g_pp = 0,2596 kN/m » puis « g = 3 + 0,2596 »,
+    jamais « 0,260 » puis « 0,2596 » (lot DH, étape 4, reliquat 12, D4 a : les six composantes des flèches ; étape 5, S3
+    point 8, décision du bureau du 23/12/2026 : toute valeur reprise, de g_pp aux flèches). Lu sur les formules elles-mêmes —
+    même symbole, même valeur —, jamais une liste tenue à la main. ``REPRIS_FORMULE`` : une formule le reprend ;
+    ``REPRIS_TAUX`` : seul le taux (η = E / R) le reprend — la note n'écrit pas la formule du taux, et sa ligne suivante est le
+    verdict, à la précision d'un résultat : elle l'écrit alors comme lui."""
+    formules = [f for b in blocs for f in b["formules"]]
+    par_formule, par_taux = set(), set()
+    for f in formules:
+        if f["gabarit"] is not None:
+            (par_taux if f["cle"] == "taux" else par_formule).update((t["symbole"], t["valeur"]) for t in f["termes"])
+    for f in formules:
+        if f["gabarit"] is None or f["cle"] == "taux":
+            continue
+        cle = (f["symbole"], f["resultat"])
+        if cle in par_formule:
+            f["repris"] = REPRIS_FORMULE
+        elif cle in par_taux:
+            f["repris"] = REPRIS_TAUX
+    return blocs
+
+
 def _blocs(p: Dict, x: Dict) -> List[Dict]:
-    """Le détail du calcul, bloc par bloc : chaque formule avec son gabarit, ses termes et son résultat."""
+    """Le détail du calcul, bloc par bloc : chaque formule avec son gabarit, ses termes, son résultat, et s'il est repris
+    ailleurs (``_nommer_repris``)."""
     mat, typ = x["mat"], x["typ"]
     b, h, L, L_mm = x["b"], x["h"], x["L"], x["L_mm"]
     ch = p["charges"]
@@ -458,17 +486,15 @@ def _blocs(p: Dict, x: Dict) -> List[Dict]:
     gab_v = f"{_c(D.FORME_TRANCHANT)} × {{p}} × {{L}}² / (8 × {{G_mean}} × {{A}})"
 
     def composantes(nom, charge, w_m, w_v, w):
-        # (lot DH, étape 4, P11 — reliquat 12 ; décision du bureau du 19/12/2026, D4 a) w_m, w_v et w sont REPRIS dans la
-        # formule suivante : le moteur le NOMME (« repris »), l'écran et la note écrivent leur résultat à la précision de la
-        # substitution — « w_g = 2,85 + 0,138 = 2,988 mm », jamais « w_g,v = 0,14 mm » puis « + 0,138 »
+        # w_m, w_v et w sont repris dans la formule suivante : « w_g = 2,85 + 0,138 = 2,988 mm » (``_nommer_repris``)
         gm, gv = gab_m.replace("{p}", "{" + nom + "}"), gab_v.replace("{p}", "{" + nom + "}")
-        return [dict(f, repris=True) for f in (
+        return [
             _fx(f"w_{nom}_m", f"w_{nom},m", gm, [_t(nom, charge, "N/mm"), _t("L", L_mm, "mm"), _t("E_0,mean", mat["E0_mean"], "N/mm²"),
                                                 _t("I", x["I"], "mm⁴")], w_m, "mm"),
             _fx(f"w_{nom}_v", f"w_{nom},v", gv, [_t(nom, charge, "N/mm"), _t("L", L_mm, "mm"), _t("G_mean", mat["G_mean"], "N/mm²"),
                                                 _t("A", x["A"], "mm²")], w_v, "mm"),
             _fx(f"w_{nom}", f"w_{nom}", "{w_" + nom + ",m} + {w_" + nom + ",v}",
-                [_t(f"w_{nom},m", w_m, "mm"), _t(f"w_{nom},v", w_v, "mm")], w, "mm"))]
+                [_t(f"w_{nom},m", w_m, "mm"), _t(f"w_{nom},v", w_v, "mm")], w, "mm")]
 
     bloc("fleche_inst", "Flèche instantanée",
          composantes("g", x["g"], x["w_g_m"], x["w_g_v"], x["w_g"]) + composantes("q", x["q"], x["w_q_m"], x["w_q_v"], x["w_q"]) + [
@@ -492,7 +518,7 @@ def _blocs(p: Dict, x: Dict) -> List[Dict]:
         f.append(_lu("taux", "η", "w_net,fin < 0 : poutre cambrée, taux compté nul", x["taux_fin"],
                      termes=[_t("w_net,fin", x["w_net_fin"], "mm")]))
     bloc("fleche_fin", "Flèche finale nette", f)
-    return blocs
+    return _nommer_repris(blocs)
 
 
 # ------------------------------------------------------------------ les avertissements, les hypothèses

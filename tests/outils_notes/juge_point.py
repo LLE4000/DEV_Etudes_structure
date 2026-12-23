@@ -37,6 +37,7 @@ import re
 
 from outils_gardes import regle_point as RP
 from outils_gardes import regle_relation as RR
+from outils_gardes import regle_signe as RS
 from outils_notes import juge_nombres as JN
 
 MOTIF_NOMBRE = "nombre écrit au point décimal"
@@ -46,9 +47,13 @@ MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
 # entre 35 et 2) : une RELATION écrite que ses nombres contredisent (la règle unique des relations,
 # tests/outils_gardes/regle_relation.py, celle de l'écran — constats de relecture « calcul » 1 à 3 : « 937,43 ≤ 937,4 »,
 # « néc. 203 > posé 203 », « gauge p3 88,6 ≥ 102,0 ») ; une VALEUR NON ÉCRITE d'un langage (« None », « nan » —
-# constat « écritures » 3). Le SIGNE MOINS AU TRAIT D'UNION (T2) n'entre PAS : au corpus complet, il ne lit que l'étalon
-# du kit (ndc_pdf/data.py, « d u = 40 - 6,0 », référence d'identité de NOTE_DE_CALCUL.pdf, qu'on ne modifie pas) — et
-# 45 lieux à l'écran des assemblages et du sol ; mesures et définition aux reliquats de l'étape 5.
+# constat « écritures » 3).
+# (lot DH, étape 5, S3 point 2 — reliquat 57, décision du bureau du 23/12/2026) LE SIGNE MOINS AU TRAIT D'UNION : la règle
+# UNIQUE de tests/outils_gardes/regle_signe.py, celle de l'écran et du moteur, ses CAS rejoués par les deux gardes. Au
+# corpus complet, elle ne lit que l'ÉTALON du kit (« d u = 40 - 6,0 », ndc_pdf/data.py : la référence d'identité de
+# NOTE_DE_CALCUL.pdf, qu'on ne modifie pas, et la note d'aucun module) — exclu PAR SON NOM, jamais par une règle large.
+MOTIF_SIGNE = "signe moins écrit au trait d'union (« -2,5 »)"
+ETALON_DU_KIT = ("kit", "40 - 6,0")                   # (le genre de l'étalon, les nombres de sa ligne)
 MOTIF_RELATION = "relation écrite que ses nombres contredisent"
 MOTIF_NON_ECRITE = "valeur non écrite (« None », « nan »…)"
 # (lot DH, étape 5, S3 point 5 — reliquat 40) la notation « lettre_indice » d'un moteur imprimée telle quelle : « M_x »,
@@ -80,6 +85,15 @@ def _pas_encore(doc, t, zone):
     message de refus du garde-corps (« Refus : … e_x/2 − h_p/2 = 10 mm < … ») ?"""
     g = doc.meta.get("genre") or ""
     return g in PAS_ENCORE_INDICE and (zone == "dessin" or (g in ("garde_corps", "cas") and "e_x/2 − h_p/2" in t))
+
+
+def signes(doc, t):
+    """[(début, fin)] des traits d'union qui tiennent lieu de signe moins dans une ligne lue (``regle_signe.fautes``), hors de
+    l'étalon du kit (``ETALON_DU_KIT``, nommé)."""
+    if doc.meta.get("genre") == ETALON_DU_KIT[0] and ETALON_DU_KIT[1] in re.sub(r"[\u00a0\u202f]", " ", t):
+        return []
+    return RS.fautes(t)
+
 
 # les cas de la règle : ceux de la règle UNIQUE (les deux gardes les rejouent)
 CAS = RP.CAS
@@ -127,6 +141,7 @@ def fautes(doc):
             autres = [(i, j, MOTIF_RELATION) for i, j, _x in RR.fausses(t)]
             autres += [(i, j, MOTIF_NON_ECRITE) for i, j, _x in RR.non_ecrites(t)]
             autres += [(i, j, MOTIF_INDICE) for i, j, _x in indices(t)]        # (étape 5)
+            autres += [(i, j, MOTIF_SIGNE) for i, j in signes(doc, t)]
             autres += [x for x in calcules.get(id(ln), []) if not JN.pas_encore(doc, x[2])]
             for i, j, motif in autres:
                 tx = tx or TE.Textes(doc)
@@ -175,6 +190,8 @@ def correction(doc, motif, texte="", info=None):
         return "hors plan"
     if motif == MOTIF_INDICE:
         return "S3 point 5"
+    if motif == MOTIF_SIGNE:
+        return "S3 point 2"
     if motif in JN.MOTIFS:
         return "S3 point 7" if motif != JN.MOTIF_TROP else "S3 point 7 bis"
     if (info or {}).get("designation") or texte == RP.DESIGNATION:

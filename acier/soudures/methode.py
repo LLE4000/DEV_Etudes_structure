@@ -5,6 +5,7 @@ from typing import Dict, List
 
 from acier import materiaux as MA
 from acier.bibliotheques import DB, find
+from acier.formats import F
 
 from .affichage import nombre, saisie
 from .criteres import (G_KG, GAMMA_F_EQUIV, GAMMA_M2, K_BUREAU, PLAFOND_COMPRESSION, SOURCE_PLAFOND, k_equivalent_eurocode,
@@ -30,6 +31,11 @@ def marge_bureau(nuance: str, g: float = G_KG) -> float:
 def _fr(x: float, nd: int = 1) -> str:
     """Un nombre des textes de méthode, à la française (``affichage.nombre``)."""
     return nombre(x, nd)
+
+
+def _pour_cent(t: float) -> str:
+    """Un pour cent des textes de méthode, à l'entier (« 29 % ») : un taux, pas une petite valeur calculée."""
+    return f"{F(100.0 * t, 0)} %"
 
 
 EQ = {n: equivalent(n) for n in NUANCES_EQUIV}
@@ -93,7 +99,7 @@ SECTIONS: List[Dict] = [
          f"{_fr(EQ['S275']['tau_N_mm2'])} pour le S275, {_fr(EQ['S355']['tau_N_mm2'])} pour le S355 (f_u de 3 à 100 mm, tableau 3.3 ANB : "
          f"{', '.join(saisie(MA.fu(n, T_FU)) for n in NUANCES_EQUIV)} N/mm²) — et un bouton pour prendre cette valeur. Sur du S235, la "
          f"règle du bureau ({_fr(tau_adm_bureau(K_BUREAU, G_KG))} N/mm² à {_fr(G_KG, 2)} N/kg) est plus sûre de "
-         f"{_fr(marge_bureau('S235') * 100, 0)} % ; sur du S355, de {_fr(marge_bureau('S355') * 100, 0)} %.",
+         f"{_pour_cent(marge_bureau('S235'))} ; sur du S355, de {_pour_cent(marge_bureau('S355'))}.",
          "Les deux méthodes ne se comparent qu'à efforts égaux : la carte résultat donne le taux selon l'autre méthode avec "
          "les mêmes efforts, à titre indicatif ; le bureau décide de la nature des efforts qu'il saisit.",
      ]},

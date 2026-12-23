@@ -147,9 +147,11 @@ print("\n=== 3. Reliquat 30 · une grandeur, une écriture (les efforts calculé
 e = etat(("methode/mode", "eurocode"))
 ec, nt = ecran(e), note(e)
 chk("Eurocode : « V = 0,68 kN » (ligne d'efforts, coupe sur la fixation) à côté de « V_y = 0,675 kN » (vue de la soudure) → "
-    "« V = 0,675 kN » partout ; « M = 0,743 » → « M = 0,74 » (le moment de la vue, deux décimales)",
+    # (étape 5, S3 point 7 — le harnais SUIT : une petite valeur calculée garde trois chiffres utiles ; l'étape 4 écrivait
+    #  « M = 0,74 » partout, à deux décimales)
+    "« V = 0,675 kN » partout ; « M = 0,743 kN·m » (0,675 × 1,1) partout, à trois chiffres utiles",
     "V = 0,675 kN" in ec["vues"] and "V = 0,675 kN" in " ".join(nt) and "0,68 kN" not in " ".join(list(ec.values()) + nt)
-    and "M = 0,743" not in " ".join(list(ec.values()) + nt) and "M = 0,74 kN·m" in ec["vues"], re.findall(r"V = [\d,]+ kN", " ".join(nt))[:6])
+    and "M = 0,743 kN·m" in ec["vues"] and "0,74 kN·m" not in " ".join(list(ec.values()) + nt), re.findall(r"V = [\d,]+ kN", " ".join(nt))[:6])
 e = etat()
 nt = note(e)
 chk("le tableau des montants : « 0,23 » (P du montant d'extrémité, .2f au pair) → « 0,225 », la charge écrite comme dans la formule",

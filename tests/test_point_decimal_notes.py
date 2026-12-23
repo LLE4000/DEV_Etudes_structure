@@ -110,6 +110,7 @@ chk("l'identité d'une faute est celle de la règle unique : les mots autour du 
 # (« None », « nan »…) ; une page faite à la main les montre, et la même page écrite juste n'en donne aucun. (Le signe
 # moins au trait d'union n'entre pas : il ne lit, au corpus complet, que l'étalon du kit — reliquats de l'étape 5.)
 from outils_gardes import regle_relation as RR  # noqa: E402
+from outils_gardes import regle_signe as RS  # noqa: E402
 
 chk("le juge des notes lit la RÈGLE UNIQUE des relations (tests/outils_gardes/regle_relation.py), celle de l'écran",
     JP.RR is RR)
@@ -155,6 +156,17 @@ chk("un symbole que le kit compose (``riche.auto``) se lit sans tiret bas, le m�
     not [f for f in JP.fautes(_dr[0]) if f[0] == JP.MOTIF_INDICE] and
     len([f for f in JP.fautes(_dr[1]) if f[0] == JP.MOTIF_INDICE]) == 6,
     ([f[3]["nombre"] for f in JP.fautes(_dr[0])], [f[3]["nombre"] for f in JP.fautes(_dr[1])]))
+
+# (lot DH, étape 5, S3 point 2 — reliquat 57) le signe moins écrit au trait d'union : la règle unique de l'écran et des notes
+for t_, n_ in RS.CAS:
+    vu_ = JP.signes(G._DocEssai(_page_main(t_)), t_)
+    chk(f"le signe moins : « {t_} » → {n_ or 'aucune faute'}", len(vu_) == n_, vu_)
+_dk = G._DocEssai(_page_main("d u = 40 - 6,0 = 34,0 mm", "z = -2,64 MPa"))
+_vus = [f[3]["nombre"] for f in JP.fautes(_dk) if f[0] == JP.MOTIF_SIGNE]
+_dk.meta = dict(_dk.meta, genre="kit")
+_kit = [f[3]["ligne"] for f in JP.fautes(_dk) if f[0] == JP.MOTIF_SIGNE]
+chk("le signe moins est lu sur une page de note ; l'étalon du kit (« 40 - 6,0 », NOTE_DE_CALCUL.pdf) en est exclu par son nom, "
+    "et lui seul", len(_vus) == 2 and _kit == ["z = -2,64 MPa"], (_vus, _kit))
 
 # (lot DH, étape 5, S3 points 7 et 7 bis) les nombres CALCULÉS : ni un seul chiffre utile, ni les décimales d'une saisie
 for genre_, saisies_, lignes_, att_ in JN.CAS:

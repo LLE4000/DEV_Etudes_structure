@@ -138,6 +138,46 @@ def sonde(module: str, etats, infos, liste: str = "cas") -> dict:
 
 
 # ------------------------------------------------------------------ les contrôles communs aux trois modules
+# ------------------------------------------------------------------ la bande 95–100 % d'une note SANS les taux
+# (lot DH, étape 5, S3 point 11 — reliquat 63, décision du bureau du 23/12/2026) la bande 95 à 100 % (« Conforme, attention »,
+# le vert foncé) EST un taux : sans les taux, l'état se dit et se colore comme à 55 %. Un cas par module qui a une note sans les
+# taux (choix de profilé, cornières, soudures, assemblages), un état CONSTRUIT dans la bande — le corpus n'en avait aucun.
+_BANDE = re.compile(r"(?i)\battention\b|à la limite")
+MOTS_ETAT = ("CONFORME", "VÉRIFIÉ", "VÉRIFIÉE")
+
+
+def etat_ecrit(octets: bytes) -> dict:
+    """Ce que la note dit de son état : {"bande": [les mots de la bande lus], "pastilles": {(le mot, la couleur du fond)}} —
+    la pastille : le mot seul sur sa ligne et le plus petit fond plein qui le porte."""
+    import pymupdf
+    bande, pastilles = [], set()
+    with pymupdf.open(stream=octets, filetype="pdf") as d:
+        for pg in d:
+            fonds = [(g["rect"], g["fill"]) for g in pg.get_drawings() if g.get("fill")]
+            for b in pg.get_text("dict")["blocks"]:
+                for ln in b.get("lines", []):
+                    t = norm("".join(s["text"] for s in ln["spans"])).strip()
+                    bande += _BANDE.findall(t)
+                    if t.split(",")[0] not in MOTS_ETAT:
+                        continue
+                    x0, y0, x1, y1 = ln["bbox"]
+                    porte = [(r.width * r.height, f) for r, f in fonds if r.x0 <= x0 + 1 and x1 - 1 <= r.x1
+                             and r.y0 <= (y0 + y1) / 2 <= r.y1 and r.height < 40]
+                    f = min(porte)[1] if porte else None
+                    pastilles.add((t, None if f is None else "#" + "".join(f"{round(c * 255):02x}" for c in f)))
+    return {"bande": bande, "pastilles": pastilles}
+
+
+def ecarts_bande(dans_la_bande: bytes, a_55: bytes) -> list:
+    """Ce qu'une note sans les taux dit de la bande 95–100 % : ses mots, une pastille d'un autre mot ou d'une autre couleur
+    que celle du même élément vers 55 % ; vide quand elle ne dit que « conforme »."""
+    a, b = etat_ecrit(dans_la_bande), etat_ecrit(a_55)
+    out = [("mot de la bande", x) for x in a["bande"]]
+    if not a["pastilles"] or a["pastilles"] != b["pastilles"]:
+        out.append(("pastille", sorted(a["pastilles"], key=str), sorted(b["pastilles"], key=str)))
+    return out
+
+
 def norm(t: str) -> str:
     """Un texte comparable : espaces insécables et fines en espaces, blancs regroupés."""
     return re.sub(r"\s+", " ", t.replace(" ", " ").replace(" ", " ").replace(" ", " "))

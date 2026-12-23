@@ -1784,6 +1784,26 @@ finally:
 chk("mutation — quatre chiffres significatifs remis en fin de chapitre : « 28,13 kNm » et « 420,1 kN » reviennent, le contrôle "
     "R10 rougit", "28,13 kNm" in m14 and "420,1 kN" in m14)
 
+# ---------------------------------------------------------------- la bande 95–100 % sans les taux (étape 5, S3 point 11)
+def _note_a(q):
+    """La barre neuve, ses appuis saisis (s_s = 100 mm, c = 20 mm), sous Q = ``q`` : (son taux en %, sa note sans les taux)."""
+    e_ = note(("appuis/ss", "100"), ("appuis/c", "20"), ("cas/1/charges/0/v", q))
+    return P.resultat(e_)["resume"], faire(e_, dict(INFOS, sans_taux=True))[0]
+
+
+(r_bande, o_bande), (r_bas, o_bas) = _note_a("6"), _note_a("0,9")
+ec11 = O.ecarts_bande(o_bande, o_bas)
+chk(f"S3 point 11 : sans les taux, une barre à {r_bande['taux']} % (à l'écran : « {r_bande['statut']} ») se dit et se colore comme à "
+    f"{r_bas['taux']} % — ni « attention », ni une autre couleur de la pastille",
+    95 <= r_bande["taux"] <= 100 and r_bande["niveau"] == "f" and r_bas["niveau"] == "p" and not ec11, ec11)
+_vrai_niveau11 = PG.niveau
+PG.niveau = lambda rv, sans=False: P._niveau(rv)
+try:
+    ec11 = O.ecarts_bande(_note_a("6")[1], o_bas)
+finally:
+    PG.niveau = _vrai_niveau11
+chk(f"mutation « la bande dite aussi sans les taux » : le contrôle rougit ({ec11[:2]})", bool(ec11), ec11)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom_, info_ in KO:
     print(f"   - {nom_} | {str(info_)[:300]}")

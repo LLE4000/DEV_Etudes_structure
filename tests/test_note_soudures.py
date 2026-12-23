@@ -340,6 +340,19 @@ if manque is None:
 else:
     chk("paquet de la note (note.zip) : il porte les fichiers que la note des soudures déclare", not manque, manque)
 
+# ---------------------------------------------------------------- la bande 95–100 % sans les taux (étape 5, S3 point 11)
+def _note_a(v_kn):
+    """La console C3 sous V = ``v_kn`` : (son taux en %, sa note sans les taux, par le chemin du bouton)."""
+    e_ = faire((["config"], "C3"), (["efforts", "V"], v_kn))
+    return (S.resultat(e_)["resume"]["taux"],
+            base64.b64decode(S.telecharger(copy.deepcopy(e_), "note_pdf", dict(INFOS, sans_taux=True))["base64"]))
+
+
+(t_bande, o_bande), (t_bas, o_bas) = _note_a(95.3), _note_a(54.4)
+chk(f"S3 point 11 : sans les taux, des cordons à {t_bande} % se disent et se colorent comme à {t_bas} % — ni « attention », ni une "
+    "autre couleur de la pastille", 95 <= t_bande <= 100 and t_bas < 95 and not O.ecarts_bande(o_bande, o_bas),
+    O.ecarts_bande(o_bande, o_bas))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:200])
