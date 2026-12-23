@@ -779,7 +779,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
                     autre = "élastique" if P["eta1_ame"] == "plastique" else "plastique"
                     mots72 = [f"η₁ {autre} (classe {o['classe']}, variante) : {RE.fr(o['eta1_autre'], 3)}, taux {RE.fr(100.0 * o['inter_autre'], 1)} %."
                               if o["eta1_autre"] != o["eta1"] else f"η₁ élastique seul (classe {o['classe']} : pas de variante plastique).",
-                              f"Seuil de résistance locale à M_Ed = {RE.fr(o['M'], 2)} kN·m imposé : {RE.fr(o['seuil'][0], 1)} kN "
+                              f"Seuil de résistance locale à M_Ed = {RE.fr(o['M'], 1)} kN·m imposé : {RE.fr(o['seuil'][0], 1)} kN "
                               f"(η₁ plastique : {RE.fr(o['seuil'][1], 1)} kN) — ce n'est pas la capacité de la barre."]
                     k72, lim72 = AM.INTERACTION_72
                     # (lot DH, étape 3, K2.5) l'autre variante de η₁ DIT un rapport (sa valeur, son taux) : nommé, pour que la

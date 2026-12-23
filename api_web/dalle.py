@@ -1426,7 +1426,7 @@ def _avertissements(r: Dict, i: Optional[int] = None) -> str:
             out += C.message(ENROBAGE_NUL)
         elif a["code"] != "d_utile_negatif":      # (d ≤ 0 : la ligne de la face le dit, en rouge — PC.comparaison)
             # (« grave » : ceux du site que l'audit du 28/11/2026 a ajoutés — api_web/dalle_positions.avertissements_positions)
-            out += C.message(C.esc(a["message"]), grave=bool(a.get("grave")))
+            out += C.message(AP.message_html(a), grave=bool(a.get("grave")))
     if confondues:
         s = r["sections"][i]
         faces = " et ".join("inférieures" if a["face"] == "inf" else "supérieures" for a in confondues)

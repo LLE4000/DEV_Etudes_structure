@@ -594,3 +594,16 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
   profilé (« HEB 140 ») sous une charge, « E1 · Grue araignée (…) » sur « P2 · 40 kN » — ; à l'étape 5, avec les dessins.
   Les trois autres registres sont vides : les « (P-n) » ne restent que dans l'état d'une note ENREGISTRÉE avant l'étape 4
   (le texte du gabarit y est recopié), que l'étape 5 migre.
+
+## 13 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une longueur, une position** : deux décimales au moins, dans son champ (`nd=2`), les textes et la fenêtre (« L = 7,20 m », « x = 3,605 m »,
+  `api_web/plancher._m`) ; φ à deux décimales.
+- **Les phrases du moteur** (hypothèses, méthode d'une vérification, objet d'une ligne) se posent par `plancher._html` : l'écriture
+  française de la note, les symboles avec leur indice.
+- **Les états d'avant** (`plancher/charges/migration.py`, reliquats 51 et 62) : à l'ouverture, un texte égal MOT POUR MOT à un ancien
+  gabarit (les renvois « (P-n) » de la source d'un hourdis, l'ancien nom du catalogue des profilés) devient celui d'aujourd'hui ; un
+  texte retouché par l'utilisateur n'est jamais touché, aucun filtre à l'affichage. Une position enregistrée hors du millimètre est
+  nommée, « à ressaisir ». `tests/test_etats_anciens.py` : ouvert avant et après, même calcul au bit.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

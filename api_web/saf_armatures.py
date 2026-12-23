@@ -317,7 +317,7 @@ def aide_scia(el: Dict, m: Dict, ef: Optional[Dict], fer: Optional[Dict]) -> str
         mrd = (f"m<sub>x</sub> : {C.fr(r_['inf_x'], 1)} en bas, −{C.fr(r_['sup_x'], 1)} en haut ; m<sub>y</sub> : {C.fr(r_['inf_y'], 1)} en bas, "
                f"−{C.fr(r_['sup_y'], 1)} en haut (kN·m/m)")
     else:
-        mrd = "m_Rd du treillis"
+        mrd = "celui du treillis"
     etapes = ["Ouvrir le SAF, lancer le calcul.",
               f"Créer 4 bandes d'intégration de {lg}{N}m : {bandes}. L'option « arêtes internes » met leurs axes dans le modèle.",
               "Lire M+ le plus fort des bandes x et des bandes y.",

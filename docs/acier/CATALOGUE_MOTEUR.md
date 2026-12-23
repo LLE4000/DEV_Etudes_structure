@@ -335,3 +335,20 @@ Un contrôle de `tests/test_api_web_catalogue.py` comparait le résultat des for
   tableau garde l'écriture de sa colonne (`CAT.formater`, une décimale). Garde : tests/test_api_web_catalogue.py.
 - **Non corrigé, signalé** : `CAT.formater` et `consultation.lignes_tableau` arrondissent au pair (82 valeurs du
   catalogue), la parité avec l'écran d'origine l'exige (test_catalogue_moteur) — à trancher.
+
+## 12 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Le signe « − » de la fiche (FC-15, tranché)** : `CAT.formater` pose son signe et ses milliers par l'écrivain du moteur
+  (`acier.ecriture`) ; la fiche, la comparaison et la fenêtre de calcul écrivent « −40,2 » (y_s d'un UPN 200), l'écran d'origine
+  aussi, qui lit la même fonction : la parité tient. Les EXPORTS lisent les nombres (`consultation.lignes_tableau`) et gardent « - »,
+  qu'un tableur relit. `api_web/catalogue.moins` disparaît.
+- **Une dimension s'écrit comme sur le dessin**, sans zéro de fin : « h = 80 », « t_w = 3,8 » (la fiche écrivait « 80,0 » à côté du
+  dessin « 80 ») ; les colonnes du TABLEAU gardent une décimale : elles s'alignent.
+- **La vue « Section » n'a plus de légende** (« h 80 · b 46 · tw 3,8 · … mm ») : elle répétait le dessin coté et le groupe
+  « Dimensions » de la fiche — la règle du 01/12/2026 pour la fiche de la bibliothèque.
+- **« Méthode et sources »** dit le calcul et le contrôle croisé sans le chemin de leurs fichiers (`consultation._sans_chemin` : la
+  méta du fichier livré ne change pas) et les symboles avec leur indice (« h − 2·t_f − 2·r ») ; plus aucune mention de l'écran
+  d'origine (définitions, export, messages). Le point « à trancher » du § 11 (la méta nomme un module) est réglé ainsi.
+- **Les refus** (dimension hors bornes, filtre, profilé personnalisé illisible) répètent la saisie telle que tapée.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

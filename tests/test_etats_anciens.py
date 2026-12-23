@@ -93,7 +93,7 @@ chk("témoin de mutation — sans la table des anciens textes, « (P-1) » se re
 # ====================================================================== 2 · une longueur hors du millimètre
 print("\n=== 2. Une longueur enregistrée au-delà du millimètre ===")
 L0 = 6.0049
-CLE = "Longueur enregistrée au-delà du millimètre"
+CLE = "au-delà du millimètre : "
 
 
 def longueurs_ecrites(textes, motif) -> list:
@@ -108,8 +108,9 @@ for cas in barre["elements"][0]["cas"]:
 r = RJ.req("profil", {"action": "calculer", "etat": barre})
 ecran = lus(r)
 chk("profil : la note s'ouvre et garde 6,0049 m dans son état (rien n'est arrondi)", r.get("ok") and r["etat"]["elements"][0]["travees"] == [L0], r.get("erreur"))
-chk("… la longueur est NOMMÉE : « Longueur enregistrée au-delà du millimètre : portée, 6,0049 m — à ressaisir. »",
-    any(f"{CLE} : portée, 6,0049 m — à ressaisir." in t.replace("\u00a0", " ") for t in ecran), [t for t in ecran if CLE in t])
+chk("… la longueur est NOMMÉE : « Longueurs enregistrées au-delà du millimètre : portée, 6,0049 m ; abscisse d'une charge, 6,0049 m — à "
+    "ressaisir. »", any("enregistrées " + CLE + "portée, 6,0049 m ; abscisse d'une charge, 6,0049 m — à ressaisir." in t.replace("\u00a0", " ")
+                      for t in ecran), [t for t in ecran if CLE in t])
 arrondies = longueurs_ecrites(ecran, r"(?<![\d,])6,00\d?(?![\d])(?=\s*m\b)")
 chk("… et jamais écrite arrondie à l'écran (« 6,00 m », « 6,005 m »)", not arrondies and any("6,0049" in t for t in ecran), arrondies)
 from acier.barre import moteur as MO  # noqa: E402

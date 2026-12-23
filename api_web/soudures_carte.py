@@ -197,7 +197,7 @@ def _puissance(x: float) -> str:
 def _efforts(e: Dict) -> str:
     fs = [f"{k} {SP.nbs(e.get(k))} kN" for k in ("Vy", "Vx", "N") if float(e.get(k, 0) or 0)]
     ms = [f"{k} {SP.nbs(e.get(k))} kN·m" for k in ("Mz", "Mx", "My") if float(e.get(k, 0) or 0)]
-    return C.symb_math(C.indices(" · ".join(fs + ms)) or "aucune charge")
+    return C.phrase(" · ".join(fs + ms) or "aucune charge")
 
 
 def _doublons(res: Dict) -> str:
@@ -386,9 +386,9 @@ def referentiel(cas: Dict, res: Dict) -> str:
     rf = res.get("referentiel") or {}
     h = ""
     if rf:
-        h += _ligne("Norme", C.symb_math(C.indices(f"{rf.get('texte_edition', '')} · {rf.get('texte_annexe', '')}")))
+        h += _ligne("Norme", C.phrase(f"{rf.get('texte_edition', '')} · {rf.get('texte_annexe', '')}"))
         if rf.get("applicabilite"):
-            h += _ligne("", C.esc(rf["applicabilite"]))
+            h += _ligne("", C.phrase(rf["applicabilite"]))
         pc = rf.get("pieces") or {}
         for k, n in (("B", "pièce soudée"), ("A", "support")):
             p = pc.get(k) or {}
@@ -396,7 +396,7 @@ def referentiel(cas: Dict, res: Dict) -> str:
                 h += _ligne(n, C.symb_math(f"{p.get('nuance', '')}" + (f" · t {SP.nb(p['t'])} mm" if p.get("t") else "") + f" · f_u {SP.nb(p.get('fu'))} N/mm²"))
         h += _ligne("Cordon", f"f<sub>u</sub> {SP.nb(rf.get('fu'))} N/mm² · β<sub>w</sub> {SP.nb(rf.get('bw'), 2)} · γ<sub>M2</sub> {SP.nb(rf.get('gamma_M2'), 3)}")
         for a in rf.get("a_confirmer") or []:
-            h += _ligne("à confirmer", C.esc(a))
+            h += _ligne("à confirmer", C.phrase(a))
     o = res.get("origine") or cas.get("origine")
     if o and o.get("version") == 1:
         h += _ligne("Note d'avant", C.esc("recalculée selon la version 2 ; conventions de la version 1 : " + " ; ".join(str(x) for x in o.get("conventions") or [])))

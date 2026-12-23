@@ -457,3 +457,11 @@ repère interne (cellule du classeur, « le module ») n'entre dans une phrase q
 Contrôles : `tests/test_saisies_beton.py` (la comparaison, les formules, les écrivains, le repli des messages) et
 `tests/test_note_fondation_grue.py` § 2 bis (l'exemple FGE-05 : d « 832,3 », x « 0,955 », M max,éq « 943 », Ω
 « 3 777 », chacun écrit au moins deux fois et d'une seule façon). Chacun rougit quand on retire sa correction.
+
+## 12. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **σ'_b, σ'_v0** : un symbole avec une prime porte son indice (`commun.symb_math`) — « √(M_max/(μ·b·σ'_b)) » se lisait avec son tiret bas.
+- Plus de mention d'un module ni d'un fichier dans les textes (la colonne « classeur » et ses cellules restent : elles comparent au
+  classeur, par nature) ; les refus répètent la saisie telle que tapée.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

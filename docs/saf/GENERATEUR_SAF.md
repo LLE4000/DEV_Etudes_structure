@@ -519,3 +519,12 @@ Contrôles : `tests/test_saisies_beton.py` (la SAF, les milliers des notes) et l
 Ce qui reste au registre des textes de dessin (corpus complet du 23/12/2026) : 2 entrées, dans une note
 (« hors plan ») — « BX1 » et « BY2 » cachés sur le plan de la page 2 d'un contour à trois sommets ; à l'étape 5, avec les
 dessins.
+
+## 14. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- Les textes ne nomment plus ni module ni fichier ; les refus répètent la saisie telle que tapée.
+- **Justifiés par leur nom** (`tests/test_saisies_relues.py`) : sur les cartes de la note, « 10,00 » au rang d'une cote de L_y est la cote
+  de L_x, et « 2,00 » d'une étiquette de plot « 2,00 × 2,005 × 0,35 » est son côté a : la garde COMPTE maintenant les écritures exactes
+  d'une cote seule (`nommer_les_seuls`) au lieu de suivre son rang.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

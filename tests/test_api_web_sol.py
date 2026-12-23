@@ -1152,6 +1152,13 @@ chk("… et l'axe s'y lit en COTES (« Cote [m] », des niveaux ronds : 80, 78, 
 ra13 = mod(rc13["etat"], ["cotes", "assise"], "78")
 chk("la cote de l'assise change (78,00) : chaque profondeur suit (2,72 / 2,55 / 2,90 / 2,52 m)",
     ra13["message"] is None and M.calculer(ra13["etat"]["fondations"][0])["res"]["assises"] == [2.72, 2.55, 2.9, 2.52])
+# (lot DH, étape 5, point 10 bis) une profondeur qui se déduit de deux cotes saisies s'écrit comme elles : « 0,88 m » se lisait à côté
+# de « −0,875 » (la cote) et de « D = 0,875 m » (la semelle) — les données, le détail d'un sondage et la ligne à encoder
+rm13 = mod(rc13["etat"], ["cotes", "assise"], "78,125")
+_tm13 = texte(rm13["donnees"]) + " " + texte(rm13["resultat"])
+chk("une assise au MILLIMÈTRE (cote 78,125 sous 80,72 / 80,55 / 80,90 / 80,52) : la profondeur s'écrit comme les cotes, partout « 2,595 m » — ni « 2,60 », "
+    "ni « 2,59 »", rm13["message"] is None and "assise à 2,595 m sous ce terrain" in _tm13 and "· assise à 2,595 m" in texte(rm13["resultat"])
+    and not re.search(r"assise à 2,(?:59|60|6)(?!\d)", _tm13), re.findall(r"assise à [\d,]+ m", _tm13)[:8])
 rdc = mod(rc13["etat"], ["sondages", 1, "redecouper"], 1)
 chk("« Redécouper l'essai » en cote : l'aperçu coupe ce sondage à SA profondeur (2,05 m), pas à celle de la fondation",
     "assise de la fondation · 2,05 m" in texte(apercu_de(rdc)) and "· 2,22 m" not in texte(apercu_de(rdc)), texte(apercu_de(rdc))[:400])
@@ -1174,7 +1181,7 @@ chk("un terrain SOUS l'assise (CPT02 à 78,00 pour une assise à 78,50) : la sai
 chk("les refus : un mode inconnu, une cote qui n'est pas un nombre, une cote hors de ±10 000 m, un sondage qui n'existe pas — chacun avec sa raison, la note intacte",
     mod(rc13["etat"], ["cotes", "mode"], "x")["message"] == "Assise : « sous le terrain » ou « en cote »"
     and (mod(rc13["etat"], ["cotes", "assise"], "abc")["message"] or "").startswith("Saisie refusée")
-    and "entre −10000 et 10000 m" in (mod(rc13["etat"], ["cotes", "assise"], "20000")["message"] or "")
+    and "entre −10\u202f000 et 10\u202f000 m" in (mod(rc13["etat"], ["cotes", "assise"], "20000")["message"] or "")
     and mod(rc13["etat"], ["cotes", "terrains", "9"], "80")["message"] == "Sondage inconnu"
     and mod(rc13["etat"], ["cotes", "assise"], "abc")["etat"] == rc13["etat"], mod(rc13["etat"], ["cotes", "assise"], "20000")["message"])
 rcp = mod(rc13["etat"], ["sondages", 2, "copie"], 1)

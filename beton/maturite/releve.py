@@ -161,7 +161,8 @@ def ecrire(rel: dict) -> str:
 
 def synthese(rel: dict):
     """Ce que le relevé CONTIENT, tel qu'il est écrit : {"n_jours", "n_mes", "n_prev", "n_extra", "n_nan" (jours sans
-    donnée), "T_moy", "T_min", "T_max" (des jours qui portent une température)} ; None si aucun jour n'en porte.
+    donnée), "T_moy", "T_min", "T_max" (des jours qui portent une température), "T_min_saisi", "T_max_saisi" (l'extrême est-il
+    celui d'un jour MESURÉ, une saisie ? l'écran l'écrit alors telle que saisie)} ; None si aucun jour n'en porte.
     (Le calcul, lui, se fait sur le PROFIL que le moteur en tire : aligné sur le jour du bétonnage, prolongé.)"""
     temps = rel["temps"]
     prev = rel.get("prev", [False] * len(temps))
@@ -169,8 +170,9 @@ def synthese(rel: dict):
     valides = [t for t in temps if not math.isnan(t)]
     if not valides:
         return None
+    mesures = {t for t, p, x in zip(temps, prev, extra) if not (p or x)}
     n_extra = sum(1 for x in extra if x)
     n_prev = sum(1 for p, x in zip(prev, extra) if p and not x)
     return {"n_jours": len(temps), "n_mes": len(temps) - n_prev - n_extra, "n_prev": n_prev, "n_extra": n_extra,
             "n_nan": len(temps) - len(valides), "T_moy": sum(valides) / len(valides), "T_min": float(min(valides)),
-            "T_max": float(max(valides))}
+            "T_max": float(max(valides)), "T_min_saisi": min(valides) in mesures, "T_max_saisi": max(valides) in mesures}

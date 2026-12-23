@@ -1010,7 +1010,7 @@ def fenetre_methode() -> str:
         return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><div class="cat-txt">{corps}</div></div>'
 
     def dit(t):                                     # (étape 5) « h − 2·tf − 2·r » : t<sub>f</sub>, comme le tableau et la fiche
-        return C.symb_math(C.indices(t))
+        return C.phrase(t)
     detail = (bloc("Le catalogue", "Profilés laminés, creux et reconstitués — dimensions normalisées, propriétés calculées depuis "
                                    f"le contour exact · {C.fr(len(CAT.profils()), 0)} profilés")
               + bloc("Conventions", dit(m["conventions"]))
@@ -1156,8 +1156,10 @@ def resultat(etat: Dict) -> Dict:
     vues = [{"cle": "tableau", "titre": "Tableau des profilés", "court": "Tableau", "svg": tableau(r, v),
              "legende": CO.compteur(len(lst), r["familles"], v["n_persos"]).replace("**", "")}]
     if p is not None:
+        # (lot DH, étape 5 : plus de légende « h 80 · b 46 · tw 3,8 · … mm » — un doublon du dessin coté et du groupe « Dimensions »,
+        # la règle du 01/12/2026 pour la fiche de la bibliothèque ; ses symboles s'y lisaient sans indice)
         vues.append({"cle": "section", "titre": f"Section {_nom_titre(p['nom'])}", "court": "Section",
-                     "svg": _dessin(lambda: D.section("cat_section", p)), "legende": D.legende(p)})
+                     "svg": _dessin(lambda: D.section("cat_section", p))})
     if len(v["comp"]) >= 2:
         vues.append({"cle": "comparaison", "titre": "Comparaison", "court": f"Comparaison · {len(v['comp'])}", "svg": comparaison(v),
                      "legende": "sections à la même échelle · " + " · ".join(ecrite(q["nom"]) for q in v["comp"])})

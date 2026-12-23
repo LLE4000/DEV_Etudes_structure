@@ -178,3 +178,11 @@ Aucune correction dans ce module. Deux choix à trancher par le bureau touchent 
 ici, « ANB à confirmer », contre `feu.ALPHA_CC = 0,85` « de l'annexe belge » — C30/37 f_cd 20,0 ou 17,0 MPa) et
 **PBA-04** (f_ctk,0,05 = 0,7·f_ctm, la relation du tableau 3.1 du § 3, que les ancrages lisent : 23 cases sur 154 de la
 NIT 260 plus courtes, de 10 à 50 mm).
+
+## 12 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- Les textes de l'écran ne nomment plus ni fichier du dépôt, ni module : « Classe lue dans beton_classes.json » se dit « Classe : liste
+  du bureau », « les classes des modules Poutre, Dalle et Prédalle » se dit « celles des calculs de poutre, de dalle et de prédalle » ;
+  τ_adm vient « comme le calcul des poutres ». Les refus répètent la saisie telle que tapée.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

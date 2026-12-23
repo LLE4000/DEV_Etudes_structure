@@ -344,10 +344,10 @@ def esc(s) -> str:
 
 
 _GRECQUES = "Α-Ωα-ωϐϑϕϖϰϱϵ"
-_CAR_INDICE = rf"A-Za-z0-9éèàùêç{_GRECQUES}⊥∥"
+_CAR_INDICE = rf"A-Za-z0-9éèàùêç{_GRECQUES}Øø⊥∥"             # (« L_Ø », la longueur des barres d'un diamètre : lot DH, étape 5)
 # (le diamètre Ø porte son indice comme une lettre — Ø_Y, Ø_étr, Ø_l : la règle de position du 13/11/2026 écrit
 #  « c + Ø_Y + Ø/2 + jeu » ; avant, il restait « Ø_Y », le tiret bas à l'écran)
-_SYMBOLE = re.compile(rf"([A-Za-z{_GRECQUES}Øø][\u0300-\u036f]*)_([{_CAR_INDICE}]+(?:,[{_CAR_INDICE}]+)*)")
+_SYMBOLE = re.compile(rf"([A-Za-z{_GRECQUES}Øø][\u0300-\u036f]*['′]?)_([{_CAR_INDICE}]+(?:,[{_CAR_INDICE}]+)*)")
 
 
 def symb_math(s: str) -> str:
@@ -356,6 +356,13 @@ def symb_math(s: str) -> str:
     les lettres grecques, minuscules et majuscules (et leurs variantes ϕ ϑ ϵ), et le diamètre Ø portent un indice (texte
     échappé)."""
     return _SYMBOLE.sub(r"\1<sub>\2</sub>", html.escape(str(s), quote=False))
+
+
+def phrase(s: str, autres=()) -> str:
+    """Une PHRASE du moteur (une hypothèse, un avertissement, un sous-titre) posée dans la page : échappée, chaque symbole avec son
+    indice, qu'il y soit écrit « V_ELS » ou « VEd » (``indices`` puis ``symb_math``). Un texte TAPÉ par l'utilisateur ne passe pas
+    par ici : il s'échappe (``esc``)."""
+    return symb_math(indices(s, autres))
 
 
 # ------------------------------------------------------------------ un texte du MOTEUR, à l'écriture de l'écran
@@ -386,7 +393,7 @@ def _est_symbole(base: str, reste: str, autres=()) -> bool:
     mot = base + reste
     if mot in SYMBOLES or mot in autres:
         return True
-    if re.fullmatch(r"e\d{2,}", mot):
+    if re.fullmatch(r"e\d{2,}|d[A-Z]", mot):              # (« V = dM/dx » : une dérivée)
         return False
     tete = mot.split(",")[0]
     if mot in _UNITES_MOTS or _SIGLE.fullmatch(mot) or (tete != mot and re.fullmatch(r"[A-Z]{2,}", tete) and tete not in SYMBOLES):
@@ -403,7 +410,8 @@ def indices(s: str, autres=()) -> str:
     « γ_M2 », « f_ub », « t_p ») : la première lettre d'un symbole est sa base, le reste son indice (``_est_symbole``). Les
     mots français, les sigles, les nuances et les unités restent tels quels : la règle vaut pour une formule comme pour une
     phrase du moteur. ``autres`` : les symboles propres à un moteur que la forme ne dit pas (« MS », « MP » des platines)."""
-    s = re.sub(r"(?<![\w.,])([A-Z]),(Ed|Rd)(?!\w)", r"\1\2", s or "")      # « F,Ed » du moteur : F_Ed
+    s = re.sub(r"(σ['′])(v0)(?!\w)", r"\1_\2", s or "")                     # « σ'v0 » du sol : σ'_v0
+    s = re.sub(r"(?<![\w.,])([A-Z]),(Ed|Rd)(?!\w)", r"\1\2", s)            # « F,Ed » du moteur : F_Ed
     s = re.sub(r"(?<!\w)([A-Z])⁰([A-Za-z]+(?:,[A-Za-z0-9]+)*)(?!\w)", r"\1_\2⁰", s)       # « N⁰Rk,c » : N_Rk,c⁰
     # un exposant (« Fz² ») n'empêche pas l'indice : il est mis de côté le temps de la règle (² et ³ sont des \w)
     s = s.replace("²", "\x01").replace("³", "\x02").replace("⁰", "\x03")

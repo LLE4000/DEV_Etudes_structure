@@ -381,3 +381,12 @@ page montre le bon glyphe ; seul le calque de texte (copier-coller) le perd, un 
   et « Inf. Y : 10/10/100/100 ») ; à l'étape 5, avec les dessins.
 
 Contrôle : `tests/test_saisies_beton.py` (bandes de 20 à 100 cm, dalle coulée et prédalle).
+
+## 11 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Un avertissement** (« y_G imposé à 5 cm, hors de ses couches… d = h − y_G ») porte l'indice de ses symboles ; le titre de la
+  section, tapé, est échappé (`dalle_predalle.message_html`, une source pour la dalle et la prédalle).
+- **Les refus** (positions, pas, épaisseurs) répètent la saisie telle que tapée ; les textes ne nomment plus ni fichier, ni module.
+- La fenêtre des coefficients écrit « l_0 » et « α_6 » comme la note.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

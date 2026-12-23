@@ -761,7 +761,7 @@ def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
     famille : formule générale, valeurs introduites, « η = Ed / Rd = … ») → (la formule générale en clair, les
     lignes « symbole = valeur » et la ligne du taux)."""
     t = textes(R, c)
-    formule, vals, eta = (t[0] if t else ""), (t[1] if len(t) > 2 else ""), (t[-1] if t else "")
+    formule, vals, eta = (t[0] if t else ""), net(t[1] if len(t) > 2 else ""), (t[-1] if t else "")
     lignes = []
     for morceau in re.split(r"\s+;\s+|\s+→\s+", vals or ""):
         morceau = morceau.strip().rstrip(".")
@@ -769,12 +769,12 @@ def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
             continue
         if " = " in morceau:
             g, d = morceau.split(" = ", 1)
-            lignes.append({"parts": [indices(net(g.strip()))], "res": indices(net(d.strip())), "niveau": ""})
+            lignes.append({"parts": [indices(g.strip())], "res": indices(donnee(d.strip())), "niveau": ""})
         elif " : " in morceau:
             g, d = morceau.split(" : ", 1)
-            lignes.append({"parts": [indices(net(g.strip()))], "res": indices(net(d.strip())), "niveau": ""})
+            lignes.append({"parts": [indices(g.strip())], "res": indices(d.strip()), "niveau": ""})
         else:
-            lignes.append({"parts": [indices(net(morceau))], "res": "", "niveau": ""})
+            lignes.append({"parts": [indices(morceau)], "res": "", "niveau": ""})
     m = re.match(r"η = (.+?) = ([^=]+?)\s*(?:≤|>) 100 %$", eta or "")
     if m:
         lignes.append({"parts": ["η", net(m.group(1))], "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
@@ -882,6 +882,16 @@ def _aide(f: Dict, cfg: Optional[Config] = None, u: Optional[Dict] = None) -> st
     return t
 
 
+_CLE_DESIGNATION = re.compile(r"\dx\d")
+
+
+def libelle_option(o: str) -> str:
+    """Le libellé d'une option d'un menu : une désignation s'y ÉCRIT (« L 90×90×10 », « CHS 88,9×4 »), sa valeur reste la clé du
+    catalogue (« L 90x90x10 ») — lot DH, étape 5, point 10 : les menus étaient le dernier endroit de l'écran où elle se lisait. Une
+    classe de boulon (« 8.8 »), un diamètre (« M20 »), une nuance ne sont pas des désignations de profilé : tels quels."""
+    return ecrite(o) if _CLE_DESIGNATION.search(o) else o
+
+
 def champ(cfg: Config, u: Dict, k: str, plein: Optional[bool] = None, libelle=None) -> str:
     """Une ligne de saisie pour la clé ``k`` du moteur : symbole et libellé courts, aide = libellé long de l'écran
     Streamlit, le champ selon le type (nombre, choix, texte). ``libelle`` (symbole, libellé) : celui du mode (pied de
@@ -890,8 +900,7 @@ def champ(cfg: Config, u: Dict, k: str, plein: Optional[bool] = None, libelle=No
     sym, lab = libelle or cfg.libelles.get(k, ("", f["l"]))
     v = u.get(k)
     if f["t"] == "s":
-        aff = cfg.affichage.get(k, {})
-        opts = [(o, aff.get(o, o)) for o in f["o"]]
+        opts = _options(cfg, k)
         if list(f["o"]) == OUI_NON:
             return C.case(["v", k], v == "Oui", (sym + " " if sym else "") + lab)
         if k in cfg.segments:
@@ -906,7 +915,7 @@ def champ(cfg: Config, u: Dict, k: str, plein: Optional[bool] = None, libelle=No
 
 def _options(cfg: Config, k: str) -> List:
     aff = cfg.affichage.get(k, {})
-    return [(o, aff.get(o, o)) for o in cfg.E.CHAMPS[k]["o"]]
+    return [(o, aff.get(o) or libelle_option(o)) for o in cfg.E.CHAMPS[k]["o"]]
 
 
 def _cellule(cfg: Config, u: Dict, k: str):
@@ -1756,7 +1765,7 @@ def _detail_proposition(cfg: Config, s) -> str:
     reserve = "".join(f" · avis : {math_html(c.N.ligne_alerte(a, R)[0])}" for a in s.reserves[:2])
     # (N9) une solution dont le moteur dit « À VÉRIFIER » le dit ici, avec sa raison — elle est orange dans la liste
     a_verif = f" · <b>à vérifier</b> : {math_html(R.a_verifier)}" if (R.verified and R.get("a_verifier")) else ""
-    return C.esc(cfg.predim["detail"](s.u)) + quoi + cible + reserve + a_verif
+    return math_html(cfg.predim["detail"](s.u)) + quoi + cible + reserve + a_verif
 
 
 # les conseils quand RIEN ne passe : la pièce dont la vérification bloque (l'ordre de ``synthese.ELEMENTS``)

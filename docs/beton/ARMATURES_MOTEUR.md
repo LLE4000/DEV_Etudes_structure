@@ -221,3 +221,13 @@ comparées à ce que le site affiche (routeur, fragments HTML) : 77 contrôles, 
 - PBA-10 (espace ordinaire dans `section_txt`) : écarté — la ligne porte déjà l'espace fine insécable U+202F.
 - PBA-08 (« 1_0 » lu 10) touche aussi ce module par `commun.lire_nombre` : `modifier` refusait déjà un nombre non entier ;
   il refuse désormais « 1_2 » comme illisible.
+
+## 10 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **A_s,req** s'écrit telle que saisie (« 754,125 mm²/m ») : `commun.saisie` ; une écriture à la main l'arrondissait au pair (« 754,12 »,
+  reliquat 53 — l'entrée sort du registre des saisies relues à la fusion).
+- **La masse** d'une barre ou d'un cours a quatre chiffres au plus (« 6,313 kg/m », « 18,94 kg/m ») : trois décimales sur « 18,938 »
+  étaient celles d'une saisie.
+- **Les refus** répètent la saisie par `beton.refus.repete` (la copie nommée de `acier.ecriture.repete`) ; plus de mention de l'écran d'origine.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

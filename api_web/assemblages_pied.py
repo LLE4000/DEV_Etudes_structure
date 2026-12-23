@@ -372,7 +372,7 @@ def repartition(R) -> dict:
     out = {"intro": "La répartition élastique (platine rigide, lit sans traction, tiges tendues) donne l'effort de "
                     "chaque tige — c'est elle qui alimente les vérifications d'EN 1992-4. Le domaine (Mx, My) compare "
                     "le niveau 1 (verdict) et le niveau 2 (information).",
-           "titre_domaine": "Domaine résistant (Mx, My) à N = " + C.saisie(N(R.u.N_Ed)) + " kN"}
+           "titre_domaine": "Domaine résistant (M_x, M_y) à N = " + C.saisie(N(R.u.N_Ed)) + " kN"}
     lignes = []
     for nom, lab in (("x+", "Mx > 0 (comprime y > 0)"), ("x-", "Mx < 0"), ("y+", "My > 0 (comprime x > 0)"),
                      ("y-", "My < 0")):
@@ -591,7 +591,7 @@ def _vues(S, complet):
                ("coupe_aa", "Coupe A-A", "Coupe A-A", S.coupe_aa(R, opt), "coupe selon x : platine, mortier, tiges, massif"),
                ("coupe_bb", "Coupe B-B", "Coupe B-B", S.coupe_bb(R, opt), "coupe selon y")]
         if complet:
-            out.append(("domaine", "Domaine résistant (Mx, My)", "Domaine", S.domaine(R),
+            out.append(("domaine", "Domaine résistant, deux moments", "Domaine", S.domaine(R),
                         f"à N = {C.saisie(N(R.u.N_Ed))} kN · niveau 1 (verdict) et niveau 2 (information)"))
             out.append(("repartition", "Répartition", "Répartition", _Doc(vue_repartition(R)),
                         "efforts des tiges, tronçons en T, domaine par direction"))
@@ -704,7 +704,7 @@ def table_elements(u) -> str:
     """Les éléments soudés : une carte par élément (type, profilé, position, rotation, dimensions d'une section sans
     catalogue), « Ajouter un élément soudé »."""
     cartes = ""
-    profils = [(p, p) for p in [PERSO] + [x["n"] for x in DB["profils"]]]
+    profils = [(p, A.libelle_option(p)) for p in [PERSO] + [x["n"] for x in DB["profils"]]]
     for i, e in enumerate(u["elems"]):
         ch = ["v", "elems", i]
         perso = e["type"] != E.TYPE_I or e["prof"] == PERSO

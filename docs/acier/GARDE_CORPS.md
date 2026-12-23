@@ -605,3 +605,13 @@ ci-dessous).
     z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
+
+## 12 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une grandeur, une écriture** : une charge (q_h, q_v, Q_r, q_r, P, Q) s'écrit telle que saisie, deux décimales au moins —
+  `charges.DECIMALES` le dit une fois, pour le champ, le panneau, l'en-tête, le dessin et la note : « q_h 0,5 kN/m » se lisait à côté
+  de « q_h = 0,50 kN/m ». Les symboles des en-têtes gardent leur indice (« q_h », non « qh »).
+- **Justifié par son nom** (`tests/test_saisies_relues.py`) : dans la note, le « 100 % » d'une case η du tableau des profilés est un
+  TAUX — η = w·x/(H + d_h), proportionnel à la limite x saisie —, pas la saisie relue ; elle s'écrit « /100,125 ».
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

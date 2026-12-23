@@ -741,3 +741,16 @@ Décision du bureau du 19/12/2026 (reliquats 32, 40 et 47 du lot DH).
 La légende du croquis écrit G comme la page (Traitement de l'étape 4, 22/12/2026 — constat de relecture
 « écritures » 11) : « G = (100 ; 0) mm » (`developpement.texte_g`, la même écriture que la ligne du transport en G),
 et non plus « G (100,00 ; 0,00) », deux décimales sans unité.
+
+## 16 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Un effort au point de référence** s'écrit d'une façon dans le cadre Efforts et dans la fenêtre : tel que tapé quand il tombe sur
+  le millième (« 80 », « 80,125 »), à deux décimales quand il est tourné dans le repère du joint (`soudures._effort`).
+- **Une unité par écran** : « N/mm² » partout (la carte écrivait « MPa » à côté des « N/mm² » de la fenêtre) ; **un symbole, son
+  indice** : la charge de la phrase (« V_y −32,5 kN »), les moments (« M_x,G »), la règle de la main droite, les paramètres (« f_u »).
+- **Les milliers** d'une ligne du moteur sont groupés (« I_x = 1 857,4 cm⁴ »).
+- Restent VOULUES, et nommées dans la garde : la bulle au survol écrit ses contraintes à une décimale, la carte à deux (la
+  spécification de l'écran, dite dans `api_web/soudures_carte.py`) ; le moment au centre des gorges au millième de kN·m.
+- « Importer un ancien fichier (.json) » : le nom de l'écran d'origine ne se lit plus.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

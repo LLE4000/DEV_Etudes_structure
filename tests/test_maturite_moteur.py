@@ -1096,7 +1096,8 @@ chk("le tableau « Données météo » de l'écran Streamlit se colle tel quel (
 syn = RL.synthese(RL.lire(releve([10.0, None, 12.0, 11.0, 9.0, 9.0, 9.0], "mmmppxx")))
 chk("ce que le relevé contient, tel qu'il est écrit : 7 jours — 3 mesurés, 2 prévus, 2 prolongés, 1 sans donnée —, T moy 10,0 (des jours qui portent une "
     "température), de 9 à 12 °C ; None sans aucune température",
-    syn == {"n_jours": 7, "n_mes": 3, "n_prev": 2, "n_extra": 2, "n_nan": 1, "T_moy": 60.0 / 6.0, "T_min": 9.0, "T_max": 12.0}
+    syn == {"n_jours": 7, "n_mes": 3, "n_prev": 2, "n_extra": 2, "n_nan": 1, "T_moy": 60.0 / 6.0, "T_min": 9.0, "T_max": 12.0,
+            "T_min_saisi": False, "T_max_saisi": True}
     and RL.synthese(RL.lire("—\n—")) is None, syn)
 
 # ====================================================================== 11. la météo du lieu : le plan et la lecture

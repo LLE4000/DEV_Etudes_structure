@@ -530,8 +530,8 @@ if IMPORT_OK:
     orphelines = [l for l in brut_c.splitlines() if l.strip() in ("mm", "kN", "kNm", "kNm/m", "MPa")]
     chk("note de la vérification complète : aucune unité seule en tête de ligne (« tT = 8,6 / mm » avant la "
         "relecture du 01/11/2026)", not orphelines, str(orphelines))
-    chk("note de la vérification complète : la rangée tendue dite en clair (« rangée y− (y = -200 mm) »), plus la "
-        "clé du moteur", "rangée y− (y = -200 mm) : M = T·m" in tc and "y-:-200" not in tc,
+    chk("note de la vérification complète : la rangée tendue dite en clair (« rangée y− (y = −200 mm) »), plus la "
+        "clé du moteur", "rangée y− (y = −200 mm) : M = T·m" in tc and "y-:-200" not in tc,
         tc[tc.find("Tronçon en T"):][:120])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

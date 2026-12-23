@@ -413,8 +413,10 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
 # (fusion de l'étape 4, 22/12/2026) les deux parts réunies : chacune n'a baissé que ses modules
 # (Traitement de l'étape 4, 22/12/2026 — constat de relecture « gardes » 4) le plancher 180 → 0 : le menu « Section » de la
 # fiche d'un répartiteur écrit la désignation (``designation.ecrite``), sa valeur garde la clé
+# (lot DH, étape 5, E3, 23/12/2026) les assemblages 4 428 → 0 : leurs menus écrivent la désignation (« L90×90×10 »,
+# ``assemblages.libelle_option``), la valeur de l'option garde la clé du catalogue
 DESIGNATIONS_X = {
-    "assemblages": 4428,
+    "assemblages": 0,
     "bibliothèque acier": 0,
     "bibliothèque autres": 0,
     "catalogue": 0,

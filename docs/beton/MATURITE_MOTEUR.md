@@ -350,3 +350,14 @@ le dessin écrivait « 21,0 »). Les saisies rondes s'écrivent comme avant : la
 Garde : tests/test_saisies_relues.py — les 26 entrées de l'âge au registre ne se reproduisent plus (à retirer à la
 fusion) ; une entrée JUSTIFIES nommée : l'âge ÉQUIVALENT t_T des éprouvettes, calculé (Σ k(T)·Δt), égal à l'âge réel à
 20 °C. Contrôles : tests/test_api_web_age.py § 10 (10 sondes, la copie nommée, quatre témoins de mutation).
+
+## 11 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une température constante s'écrit une fois** : « T 20,125 °C constante » — la bande écrivait « T moy 20,1 °C · min 20,1 °C · max
+  20,1 °C » à côté. Pour un relevé, la moyenne est calculée (une décimale), le minimum et le maximum sont ceux d'un jour : le moteur
+  NOMME s'ils sont saisis (`T_min_saisi`, `T_max_saisi`, jamais une prévision), l'écran les écrit alors tels que saisis.
+- **Un résultat n'a plus les décimales d'une saisie** : « t = 12,19 j » (non « 12,192 j ») ; un résultat repris dans la formule suivante
+  garde ses chiffres sur les deux lignes (« 10,729 », décision D4 a).
+- L'avis d'une note d'avant dit « le calcul de la maturité a été refait » ; le pied dit « Non couvert » ; « % de f_ck » a son indice.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

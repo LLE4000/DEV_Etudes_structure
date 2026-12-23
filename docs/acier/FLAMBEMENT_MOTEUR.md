@@ -292,3 +292,15 @@ Même étape : la désignation affichée par `designation.ecrite` (en-têtes, me
 dessin, résumé : « CHS 114,3×6,3 ») ; le refus d'une paroi de plus de 80 mm dit « hors du domaine de calcul », comme
 celui d'un tube rond de classe 4 (« d/t = 52,6 > 90·ε² : EN 1993-1-6, hors du domaine de calcul » — il disait « hors du
 champ du module », d/t écrit « :.1f » au pair puis « . » → « , » après coup ; désormais acier.formats.F).
+
+## 10. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une grandeur, une écriture** : L et L_cr s'écrivent partout avec deux décimales au moins, dans leur champ aussi (« L 4,00 m » ;
+  le champ montrait « 4 ») ; γ_M0 et γ_M1 avec une (« 1,0 ») ; N_Ed telle que tapée jusque dans la bande de l'en-tête
+  (« 500 », « 500,125 » — la bande écrivait « 500,0 »), `_nEd_bande` disparaît ; les appuis disent « k = 1,0 », « k = 2,0 »,
+  comme la fenêtre de calcul. Le dessin suit (`dessin_flambement`, la part des dessins de l'écran).
+- **Les symboles** des en-têtes portent leur indice (« L_cr » abaissé ; ils se lisaient « Lcr »).
+- **Les refus tapés** (γ, L, k, L_cr, N_Ed hors bornes) s'écrivent par `acier.ecriture.exacte` et `repete` : la virgule, les
+  milliers à l'espace fine, la valeur tapée telle quelle (« nombre attendu, reçu « abc » »), jamais `repr`.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

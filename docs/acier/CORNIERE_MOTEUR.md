@@ -971,3 +971,16 @@ historique (classeur P8) » remise le fait rougir.
   rabattue » (42) ou sur « dy = 5 » et « r = 6 », les cotes « dx » et « dy » cachées ; à l'étape 5 : la taille finale donnée
   aux vues avant le placement, une légende sous la vue pour une étiquette sans place. Les trois autres registres sont
   vides.
+
+## Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **R et R_ELU** s'écrivent avec deux décimales au moins, dans leur champ, la bande, les blocs, la fenêtre et les en-têtes (« 35,00 »,
+  « 52,50 », « 35,125 ») — la même réaction se lisait « 35 », « 35,0 » et « 35,00 » (`api_web/corniere._effort`) ; ρ_ELU « 1,5 »,
+  jamais « 1,5000 » ; γ_M0 « 1,0 » dans l'hypothèse. Les quatre dessins et la note suivent (la part des dessins des notes).
+- **Les cellules du classeur** (mode historique) se lisent en TÊTE de chaque groupe de formules, comme dans la note, plus au milieu
+  d'une ligne (`_cellules`, copie nommée de `acier.corniere.formules.cellules`, liée par `tests/test_api_web_corniere.py`).
+- **Les textes du moteur** (hypothèses, avertissements, informations) sont posés par `commun.phrase` : « σ_adm = f_y/1,5 », « V_ELS/(d·e) »,
+  « y_c », « u_V » se lisaient avec leur tiret bas.
+- **Les refus** répètent la saisie par `acier.ecriture.repete` — une seule source : `entree._lu` disparaît.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -871,3 +871,11 @@ dans `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 8 avec son effet mesuré.
   « acier/resistances.Fv_Rd » (règle de F_v,Rd), « acier/donnees/profiles.json » (sources et fiche d'un profilé),
   « rdm/section_controle » (titre de l'annexe A3 de la note de la Section quelconque) ; la garde a désormais ses deux
   motifs propres (un chemin du dépôt de toute extension, un chemin d'un module du dépôt).
+
+## 9. Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **La règle et les sources d'une valeur** (« calculée · α_cc · f_ck / γ_c ») portent les indices de leurs symboles (`commun.phrase`) ; un
+  coefficient entier garde sa décimale (« α_1 = 1,0 ») ; plus de chemin de fichier, de module ni d'écran d'origine dans les aides.
+- **Les refus** des calculateurs (poutres, plaques, sections) répètent la saisie telle que tapée, avec la virgule et le signe « − ».
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -606,7 +606,7 @@ def compute(u0=None, materiau=None):
        "αb = min(p1/3d0 − 1/4 ; fub/fu ; 1) pour toutes les rangées"
        + (" ; k1 = min(2,8·e/d0 − 1,7 ; 1,4·p3/d0 − 1,7 ; 2,5) avec e = (bP − p3)/2" if R.aile
           else " ; k1 = min(1,4·p3/d0 − 1,7 ; 2,5) — aucun bord libre"),
-       "t = " + F(R.t_appui, 1) + " mm (" + cas_P + ") ; αb = " + F(R.ab_P, 3) + " ; k1 = " + F(R.k1_P, 2)
+       "t = " + F(R.t_appui, 1) + " mm (" + cas_P + ") ; αb = " + F(R.ab_P, 3) + " ; k1 = " + F(R.k1_P, 3)
        + " ; Fb,Rd = " + F(R.Fb_P, 1) + " kN par boulon ; ns = " + js_str(R.n_b), 1)
     ck("vlP", "Poteau porteur", "Âme du poteau – cisaillement local brut (un seul côté chargé)", V / 2,
        dv(R.Av_P * R.fy_P / S3, gM0) / 1000, "kN", P358_SUP, "COMP", R.ame,

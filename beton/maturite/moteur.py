@@ -35,7 +35,7 @@ SORTIE de ``calculer`` — JSON strict (ni NaN ni infini), nombres non arrondis 
                  "mesure" | "prevision" | "prolonge" | "constante" | "sans_donnee", "k", "k_prudent", "debut", "fin"
                  (âges réels), "t_T", "t_T_prudent" (cumulés en FIN de jour), "gel", "T_gel", "base_gel",
                  "T_min_h", "T_max_h" (détail horaire, sinon None)},
-     "synthese": {"T_moy", "T_min", "T_max", "n_jours" (connus), "n": {source: nombre}, "n_avant", "n_manquants",
+     "synthese": {"T_moy", "T_min", "T_max", "T_min_saisi", "T_max_saisi" (l'extrême est celui d'un jour saisi), "n_jours" (connus), "n": {source: nombre}, "n_avant", "n_manquants",
                   "fin_connus" (âge réel) , "date_fin_connus", "t_T_28", "t_T_28_prudent", "t_3" (âge réel où t_T = 3 j),
                   "prudent_distinct"},
      "objectifs": [{"nom", "mode", "pct", "mpa", "cible", "base", "atteignable", "t_T" (requis), "t", "instant",
@@ -672,7 +672,9 @@ def calculer(coulage: dict) -> dict:
     Ts = [c["T"] for c in p["connus"] if c["T"] is not None] or [p["T_fin"]]
     comptes = {k: sum(1 for c in p["connus"] if c["source"] == k) for k in SOURCES}
     prudent_distinct = e["marge"] > 0 and (p["k_fin_prudent"] != p["k_fin"] or p["ks_prudent"] != p["ks"])
-    synthese = {"T_moy": sum(Ts) / len(Ts), "T_min": min(Ts), "T_max": max(Ts), "n_jours": len(p["connus"]),
+    saisis = {c["T"] for c in p["connus"] if c["T"] is not None and t_saisi(c["source"])} if p["connus"] else {p["T_fin"]}
+    synthese = {"T_moy": sum(Ts) / len(Ts), "T_min": min(Ts), "T_max": max(Ts), "T_min_saisi": min(Ts) in saisis,
+                "T_max_saisi": max(Ts) in saisis, "n_jours": len(p["connus"]),
                 "n": {k: v for k, v in comptes.items() if v}, "n_avant": p["n_avant"], "n_manquants": p["n_manquants"],
                 "fin_connus": fin, "date_fin_connus": _date_du_jour(p["date0"], len(p["connus"]) - 1) if p["connus"] else None,
                 "t_T_28": _te(p, HORIZON_MIN_J), "t_T_28_prudent": _te(p, HORIZON_MIN_J, True),

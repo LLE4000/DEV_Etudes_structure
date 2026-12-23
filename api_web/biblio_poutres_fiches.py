@@ -198,9 +198,14 @@ def _ligne_exemple(q: Dict, variables: Dict[str, float], cle: str) -> Dict:
                    False, cle)
 
 
+def _donnee(k: str, v: float) -> str:
+    """Une donnée de l'exemple, une écriture partout : une charge entière (« P = 20 kN »), une longueur à deux décimales."""
+    return C.fr(v, 0) if k in ("P", "q") else r(v)
+
+
 def _donnees_txt(donnees: Dict[str, float], rig: Dict) -> str:
     unites = {"P": "kN", "q": "kN/m", "L": "m", "a": "m", "L_1": "m", "L_2": "m"}
-    d = " · ".join(f"{m(k)} = {r(v) if k != 'P' and k != 'q' else C.fr(v, 0)} {unites[k]}" for k, v in donnees.items())
+    d = " · ".join(f"{m(k)} = {_donnee(k, v)} {unites[k]}" for k, v in donnees.items())
     return (f'{d} · {C.esc(rig["profil"])}, flexion autour de y : E = {C.fr(rig["E"], 0)} MPa, I<sub>y</sub> = {r(rig["I"], 1)} cm⁴ '
             f'→ E·I = {r(rig["EI"], 1)} kN·m²')
 
@@ -311,7 +316,7 @@ def fiche_simple(fid: str, var: str) -> Tuple[str, Dict]:
     cle = next((q for q in ex["lignes"] if q["genre"] == "M" and q.get("ext") == "M_max"), None) or next(q for q in ex["lignes"] if q["genre"] in ("Me", "M"))
     unites = {"P": "kN", "q": "kN/m", "L": "m", "a": "m"}
     bande = {"valeur": r(cle["valeur"]), "unite": "kN·m", "sym": cle["sym"], "nom": f"{cle['nom']} — {cle['f']}",
-             "phrase": "exemple de la fiche : " + " · ".join(f"{k} = {r(v)} {unites[k]}" for k, v in ex["donnees"].items())}
+             "phrase": "exemple de la fiche : " + " · ".join(f"{k} = {_donnee(k, v)} {unites[k]}" for k, v in ex["donnees"].items())}
     hyp = [fi["appuis"] + " · " + (vs[var][0] if var else g["titre"]), "Poutre droite de rigidité E·I constante, élastique linéaire, petites déformations (Euler-Bernoulli).",
            "Conventions : x depuis A ; charge vers le bas positive ; M > 0 fibre inférieure tendue ; w > 0 vers le bas."]
     return _cadre(fid, var, corps, hyp), bande

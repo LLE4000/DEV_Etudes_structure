@@ -508,7 +508,7 @@ def _pourquoi(r: Dict, x: Dict, cotes: List[Dict], termes: List[Dict], controles
         u = f' <span class="u">{C.esc(x_.get("unite", ""))}</span>' if x_.get("unite") else ""
         maj = ' class="maj"' if x_["nom"].isupper() else ""
         t += (f'<tr{maj}><td class="s">{C.symb_math(x_["symbole"])}</td><td class="nm">{C.esc(x_["nom"].capitalize() if x_["nom"].isupper() else x_["nom"])}</td>'
-              f'<td class="n">{vt}{u}</td><td class="rg">{C.esc(x_["regle"])}</td></tr>')
+              f'<td class="n">{vt}{u}</td><td class="rg">{C.phrase(x_["regle"])}</td></tr>')
     src = BB._sources(*BA._symboles(sources))
     return (BA._tete_fiche(f"{C.esc(nom)} · classe {C.esc(classe)} — fiche complète", C.esc(_serie(r)))
             + f'<div class="bib-pq-b">{des}<h4 class="bbl-h">Toutes les cotes</h4>{_cotes_table(cotes)}'
