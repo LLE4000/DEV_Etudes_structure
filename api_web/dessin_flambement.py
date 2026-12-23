@@ -21,7 +21,10 @@ from acier.flambement import normes as NO
 from acier.profiles import familles as FA
 from acier.profiles.designation import ecrite
 
+from rdm import placement as PL
+
 from . import commun as C
+from . import dessin_formats as DF
 
 ENCRE, ACIER, HACH, COTE, AXE, EFFORT = "#15181F", "#DCE2E9", "#8794A3", "#5B6573", "#7A8290", "#9C3341"
 GRIS, GRILLE, MUET, ACCENT, SOL = "#A7B0BD", "#E7EAEF", "#6B7280", "#2B4BCF", "#C9CFD8"
@@ -224,9 +227,10 @@ def _tete(x, y, larg, u, appuis: str) -> str:
     return ""                                                       # libre
 
 
-def _panneau(cx: float, ax: Dict, L_mm: float, larg: float, u: float, N_txt: str, couleur: str, niv: str) -> Tuple[str, float]:
+def _panneau(cx: float, ax: Dict, L_mm: float, larg: float, u: float, N_txt: str, couleur: str, niv: str, k: float = 1.0, au_dessus: bool = False) -> Tuple[str, float]:
     """La barre dans un plan de flambement, centrée en x = cx, tête en y = 0 et pied en y = L ; rend (svg, demi-largeur
-    occupée à droite pour les cotes)."""
+    occupée à droite pour les cotes). ``k`` : l'agrandissement des textes ; ``au_dessus`` : N_Ed écrit au-dessus de sa flèche
+    (au téléphone), et non à sa droite."""
     g = []
     ap, n = ax["appuis"], ax.get("maintiens", 0)
     # la barre (largeur réelle dans ce plan), l'axe non déformé
@@ -248,7 +252,8 @@ def _panneau(cx: float, ax: Dict, L_mm: float, larg: float, u: float, N_txt: str
     # l'effort en tête (au-dessus des appuis)
     y_tete = -7.0 * u if ap == "EG" else -1.0 * u
     g.append(_fleche(cx, y_tete - 13 * u, cx, y_tete, EFFORT, 0.6 * u, 2.6 * u))
-    g.append(_txt(cx + 1.6 * u, y_tete - 9.5 * u, N_txt, 3.5 * u, ancre="start", couleur=EFFORT, gras=True))
+    x_n, y_n, ancre = (cx, y_tete - 14.4 * u, "middle") if au_dessus else (cx + 1.6 * u, y_tete - 9.5 * u, "start")
+    g.append(_txt(x_n, y_n, N_txt, 3.5 * k * u, ancre=ancre, couleur=EFFORT, gras=True))
     # la cote de L_cr, à droite, sur la part de la barre entre deux points d'inflexion
     dr = max(larg / 2, amp) + 7 * u
     tr = troncon_lcr(ap, n)
@@ -256,14 +261,15 @@ def _panneau(cx: float, ax: Dict, L_mm: float, larg: float, u: float, N_txt: str
         y0, y1 = L_mm * (1 - tr[1]), L_mm * (1 - tr[0])
         xc = cx + dr
         g.append(_attache(cx + larg / 2 + 0.8 * u, y0, xc + 1.2 * u, y0, u) + _attache(cx + larg / 2 + 0.8 * u, y1, xc + 1.2 * u, y1, u))
-        g.append(_cote_v(xc, y0, y1, f"L_cr = {_nb(ax['Lcr'] * 1000, 0)}", u, droite=True, couleur=couleur))
-    return "".join(g), dr + 6 * u
+        g.append(_cote_v(xc, y0, y1, f"L_cr = {_nb(ax['Lcr'] * 1000, 0)}", u, droite=True, couleur=couleur, fs=3.4 * k * u))
+    return "".join(g), dr + 2.4 * u + 3.8 * k * u
 
 
-def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
+def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1.0, etroit: bool = False) -> str:
     """Les deux plans de flambement côte à côte, à la même échelle : la barre (largeur réelle dans le plan), ses
     appuis, ses maintiens, N_Ed en tête, la déformée du mode (amplifiée) et la cote de L_cr ; sous chaque barre, le
-    résultat de l'axe. ``extents`` : la largeur de la section dans chaque plan (mm)."""
+    résultat de l'axe. ``extents`` : la largeur de la section dans chaque plan (mm). ``k`` : l'agrandissement des
+    textes ; ``etroit`` : la composition du téléphone (les résultats d'un axe sur cinq lignes courtes au lieu de trois)."""
     L_mm = r["L"] * 1000.0
     # l'unité des traits et des textes : le centième de la barre, ou de six largeurs de section pour une barre courte
     # et trapue (sans quoi une barre de 0,5 m en HE 300 porterait des textes illisibles à côté de sa section)
@@ -272,41 +278,82 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
     # écrivait « 500 »), le style d'avant gardé pour une saisie ronde (« 500 », « 50,0 ») ; lot DH, étape 4, P11
     N_txt = f"N_Ed = {C.saisie(r['N'], 0 if r['N'] >= 100 else 1)} kN"
     larg = {"y": max(extents["y"], 0.5 * u), "z": max(extents["z"], 0.5 * u)}
-    pas = max(0.62 * L_mm, max(larg.values()) * 2.6 + 34 * u)
-    parts = []
-    xs = {"y": 0.0, "z": pas}
-    for cle in ("y", "z"):
+    titre, moyen, petit = (4.2, 3.5, 3.4) if etroit else (4.2 * k, 3.5 * k, 3.3 * k)
+    if etroit:
+        k = 1.0
+
+    def lignes(cle: str) -> List[Tuple[str, float, bool, str]]:
+        """Les résultats de l'axe, sous sa barre : (texte, taille, gras, couleur)."""
         ax = r["axes"][cle]
-        niv = C.niveau(ax["taux"])                # le code couleur du bureau (seuils du moteur) : une seule source
-        g, _ = _panneau(xs[cle], ax, L_mm, larg[cle], u, N_txt, COUL_AXE[cle], niv)
-        parts.append(g)
-        cx = xs[cle]
-        parts.append(_txt(cx, -31 * u, f"Flambement autour de {ax['nom']}", 4.2 * u, gras=True))
-        lib = EN.LIB_APPUIS[ax["appuis"]]
-        if ax["appuis"] == "AA" and ax.get("maintiens"):
-            lib += f" · {ax['maintiens']} maintien{'s' if ax['maintiens'] > 1 else ''}"
-        parts.append(_txt(cx, -26.2 * u, lib, 3.3 * u, couleur=MUET))
-        yb = L_mm + 14 * u
-        k = ax["k"]
+        coul = NIVEAU.get(C.niveau(ax["taux"]), ENCRE)            # le code couleur du bureau (seuils du moteur) : une seule source
         # L SAISIE telle que saisie (commun.saisie), L_cr par l'écriture des longueurs (commun.metres) : « 1,0 × 4,005 =
         # 4,005 m » — deux décimales écrivaient « 1,0 × 4,00 = 4,00 m » (lot DH, étape 4, P11 ; l'écran : flambement._L, _lcr)
-        parts.append(_txt(cx, yb, f"L_cr = {_k(k)} × {C.saisie(r['L'], 2)} = {C.metres(ax['Lcr'])} m", 3.5 * u, gras=True,
-                          couleur=COUL_AXE[cle]))
-        parts.append(_txt(cx, yb + 5.2 * u, f"courbe {ax['courbe']} · λ̄ = {_nb(ax['lambdabar'], 3)} · χ = {_nb(ax['chi'], 3)}", 3.3 * u))
-        t = ax["taux"]
-        parts.append(_txt(cx, yb + 10.6 * u, f"N_b,Rd = {_nb(ax['NbRd'], 1)} kN · η = {C.pc(C.pct(t))} %", 3.4 * u, gras=True,
-                          couleur=NIVEAU.get(niv, ENCRE)))
+        out = [(f"L_cr = {_k(ax['k'])} × {C.saisie(r['L'], 2)} = {C.metres(ax['Lcr'])} m", moyen, True, COUL_AXE[cle])]
+        courbe, lb, chi = f"courbe {ax['courbe']}", f"λ̄ = {_nb(ax['lambdabar'], 3)}", f"χ = {_nb(ax['chi'], 3)}"
+        nb, eta = f"N_b,Rd = {_nb(ax['NbRd'], 1)} kN", f"η = {C.pc(C.pct(ax['taux']))} %"
+        if etroit:
+            return out + [(f"{courbe} · {lb}", petit, False, ENCRE), (chi, petit, False, ENCRE), (nb, petit, True, coul), (eta, petit, True, coul)]
+        return out + [(f"{courbe} · {lb} · {chi}", petit, False, ENCRE), (f"{nb} · {eta}", petit, True, coul)]
+
+    def tete(cle: str) -> List[Tuple[str, float, bool, str]]:
+        """Au-dessus de la barre : le plan, les appuis (leur nom sur deux lignes quand il est long), les maintiens."""
+        ax = r["axes"][cle]
+        lib = [EN.LIB_APPUIS[ax["appuis"]]]
+        if ax["appuis"] == "AA" and ax.get("maintiens"):
+            lib.append(f"{ax['maintiens']}{C.NBSP}maintien{'s' if ax['maintiens'] > 1 else ''}")
+        return ([(f"Flambement autour de {ax['nom']}", titre, True, ENCRE)]
+                + [(li, petit, False, MUET) for li in (lib if etroit else [" · ".join(lib)])])
+
+    textes = {cle: (tete(cle), lignes(cle)) for cle in ("y", "z")}
+    large = {cle: max(C.largeur_ecran(t.replace("_", ""), fs * u, gras) for t, fs, gras, _c in haut + bas) for cle, (haut, bas) in textes.items()}
+    w_n = C.largeur_ecran(N_txt.replace("_", ""), 3.5 * k * u, True) / (2 if etroit else 1)
+    amp = 0.085 * L_mm
+    pas = max(0.0 if etroit else 0.62 * L_mm, max(larg["y"] / 2, amp) + max(larg["z"] / 2, amp) + (13.4 + 3.8 * k) * u,
+              (large["y"] + large["z"]) / 2 + 3 * u, w_n + 6 * u)
+    parts = []
+    xs = {"y": 0.0, "z": pas}
+    n_haut = max(len(h) for h, _b in textes.values())
+    y_haut, y_bas = 0.0, 0.0
+    for cle in ("y", "z"):
+        ax = r["axes"][cle]
+        g, droite = _panneau(xs[cle], ax, L_mm, larg[cle], u, N_txt, COUL_AXE[cle], C.niveau(ax["taux"]), k, au_dessus=etroit)
+        parts.append(g)
+        cx = xs[cle]
+        haut, bas = textes[cle]
+        # les lignes de la tête, la dernière au-dessus de la flèche de N_Ed (l'encastrement glissant la monte de 6 u)
+        for i, (t, fs, gras, coul) in enumerate(haut):
+            y = -((26.0 if etroit else 22.4) + 1.55 * petit * (n_haut - 1 - i) + (0.5 * titre if i == 0 else 0.0)) * u
+            parts.append(_txt(cx, y, t, fs * u, gras=gras, couleur=coul))
+            y_haut = min(y_haut, y - fs * u)
+        y = L_mm + (9.4 + 1.2 * moyen) * u
+        for t, fs, gras, coul in bas:
+            parts.append(_txt(cx, y, t, fs * u, gras=gras, couleur=coul))
+            y_bas = max(y_bas, y)
+            y += 1.55 * petit * u
     # la longueur de la barre, cotée à gauche du premier plan
-    xg = -max(larg["y"] / 2, 0.085 * L_mm) - 12 * u
+    xg = -max(larg["y"] / 2, amp) - 12 * u
     parts.append(_attache(-larg["y"] / 2 - 0.8 * u, 0, xg - 1.2 * u, 0, u) + _attache(-larg["y"] / 2 - 0.8 * u, L_mm, xg - 1.2 * u, L_mm, u))
-    parts.append(_cote_v(xg, 0, L_mm, f"L = {_nb(L_mm, 0)}", u))
-    parts.append(_txt(pas / 2, L_mm + 33 * u, "déformées du mode de flambement amplifiées · barre à l'échelle (mm)", 2.9 * u, couleur=MUET))
-    x0 = xg - 8 * u
-    x1 = pas + max(larg["z"] / 2, 0.085 * L_mm) + 26 * u
-    y0, y1 = -36 * u, L_mm + 36 * u
+    parts.append(_cote_v(xg, 0, L_mm, f"L = {_nb(L_mm, 0)}", u, fs=3.4 * k * u))
+    x0 = min(xg - (2.4 + 3.4 * k) * u, -large["y"] / 2 - u)
+    x1 = pas + max(droite, large["z"] / 2 + u, w_n + 2.6 * u)
+    y = y_bas + 2.2 * petit * u
+    dit = ("déformées du mode de flambement amplifiées", "barre à l'échelle (mm)")
+    for t in (dit if etroit else (" · ".join(dit),)):
+        parts.append(_txt((x0 + x1) / 2, y, t, petit * u, couleur=MUET))
+        y += 1.45 * petit * u
+    y0, y1 = y_haut - 1.2 * u, y - 1.0 * petit * u
     vb = f"{_f(x0)} {_f(y0)} {_f(x1 - x0)} {_f(y1 - y0)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Barre {escape(nom)} : appuis et déformée de flambement par axe">{"".join(parts)}</svg>')
+            f'aria-label="{TITRE_BARRE.format(escape(nom))}">{"".join(parts)}</svg>')
+
+
+TITRE_BARRE = "Barre {} : appuis et déformée de flambement par axe"
+
+
+def barre_ecran(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
+    """(étape 5, E2b) La barre, ses deux compositions (``dessin_formats``)."""
+    return DF.deux(ident, TITRE_BARRE.format(nom), DF.assez_grand(lambda k: barre(f"{ident}_l", r, extents, nom, k), DF.LARGES),
+                   barre(f"{ident}_e", r, extents, nom, etroit=True))
 
 
 # ------------------------------------------------------------------ la section
@@ -338,10 +385,11 @@ def _brut(x: float) -> str:
     return f"{x:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> str:
+def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]], etroit: bool = False, k: float = 1.0) -> str:
     """La section à l'échelle (mm), centrée sur son centre de gravité : la matière hachurée, les deux axes de
     flambement avec leur courbe (u-u et v-v pour une cornière, y-y et z-z en léger), les cotes, les épaisseurs, la
-    fiche des grandeurs du calcul (``fiche`` : [(symbole, valeur, unité)])."""
+    fiche des grandeurs du calcul (``fiche`` : [(symbole, valeur, unité)]) — à droite de la section, ou dessous (``etroit`` :
+    la composition du téléphone, le nom d'un axe et sa courbe sur deux lignes). ``k`` : l'agrandissement des textes."""
     dims = p["dims"]
     yc, zc = float(p.get("yc") or 0.0), float(p.get("zc") or 0.0)
     anneaux = [[(float(q[0]) - yc, -(float(q[1]) - zc)) for q in ring] for ring in FA.contours(p["famille"], dims)]
@@ -356,12 +404,12 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
     g.append("".join(_ligne(a, b_, c, d_, HACH, 0.17 * u) for a, b_, c, d_ in _hachures(anneaux, 2.4 * u)))
     g.append(f'<path d="{dpath}" fill="none" stroke="{ENCRE}" stroke-width="{_f(0.55 * u)}" stroke-linejoin="round"/>')
     # les axes : ceux du flambement en couleur (le trait mixte des axes), avec leur courbe au bout
-    fs = 4.6 * u
+    fs = 4.6 * k * u
     tiret = f' stroke-dasharray="{_f(5 * u)} {_f(1.4 * u)} {_f(0.7 * u)} {_f(1.4 * u)}"'
     axes = r.get("axes") or {}
     courbes = r.get("courbes") or {}
     angle = math.radians(float(p.get("alpha_deg") or 0.0)) if p["famille"] in ("L", "LI") else 0.0
-    larg_lab = 0.56 * fs * 13                                   # « v · courbe a0 » : la largeur d'une étiquette d'axe
+    larg_lab = 0.56 * fs * (9 if etroit else 13)                # « v · courbe a0 » (« courbe a0 ») : la largeur d'une étiquette d'axe
     bornes = [x0, x1, y0, y1]                                   # ce que le dessin occupe (gauche, droite, haut, bas)
 
     def occupe(x, y, ancre="middle", w=0.0):
@@ -369,24 +417,32 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
         bornes[0], bornes[1] = min(bornes[0], xa), max(bornes[1], xa + w)
         bornes[2], bornes[3] = min(bornes[2], y - fs), max(bornes[3], y + 0.3 * fs)
 
-    def etiquette(cle):
+    def etiquette(x, y, cle, ancre):
+        """Le nom d'un axe et sa courbe, au bout de l'axe : sur une ligne, ou sur deux."""
         nom = (axes.get(cle) or {}).get("nom") or ("y-y" if cle == "y" else "z-z")
         cb = courbes.get(cle)
-        return f"{nom[0]} · courbe {cb}" if cb else nom[0]
+        lignes = [nom[0]] + ([f"courbe {cb}"] if cb else [])
+        if not etroit:
+            lignes = [" · ".join(lignes)]
+        y -= 1.15 * fs * (len(lignes) - 1)
+        for i, li in enumerate(lignes):
+            g.append(_txt(x, y + 1.15 * fs * i, li, fs, ancre=ancre, couleur=COUL_AXE[cle], gras=True))
+            occupe(x, y + 1.15 * fs * i, ancre, larg_lab)
     if not angle:
         ey, ez = 7 * u, 7 * u
         g.append(_ligne(x0 - ey, 0, x1 + ey, 0, COUL_AXE["y"], 0.3 * u, tiret))
         g.append(_ligne(0, y0 - ez, 0, y1 + ez, COUL_AXE["z"], 0.3 * u, tiret))
-        g.append(_txt(x1 + ey + 1.5 * u, 0.36 * fs, etiquette("y"), fs, ancre="start", couleur=COUL_AXE["y"], gras=True))
-        occupe(x1 + ey + 1.5 * u, 0.36 * fs, "start", larg_lab)
-        g.append(_txt(1.5 * u, y0 - ez - 1.2 * u, etiquette("z"), fs, ancre="start", couleur=COUL_AXE["z"], gras=True))
-        occupe(1.5 * u, y0 - ez - 1.2 * u, "start", larg_lab)
+        etiquette(x1 + ey + 1.5 * u, (0.94 if etroit else 0.36) * fs, "y", "start")
+        etiquette(1.5 * u, y0 - ez - 1.2 * u, "z", "start")
     else:
         # cornière : y-y et z-z en léger, u-u et v-v (axes principaux) en couleur
         g.append(_ligne(x0 - 5 * u, 0, x1 + 5 * u, 0, GRIS, 0.16 * u, tiret))
         g.append(_ligne(0, y0 - 5 * u, 0, y1 + 5 * u, GRIS, 0.16 * u, tiret))
         g.append(_txt(x1 + 6 * u, 0.36 * fs, "y", 0.9 * fs, ancre="start", couleur=GRIS, extra=' font-style="italic"'))
         g.append(_txt(1.4 * u, y0 - 6 * u, "z", 0.9 * fs, ancre="start", couleur=GRIS, extra=' font-style="italic"'))
+        # (le « z » compte dans ce que le dessin occupe : le nom du profilé se pose au-dessus de lui, pas dessus)
+        occupe(x1 + 6 * u, 0.36 * fs, "start", 0.6 * fs)
+        occupe(1.4 * u, y0 - 6 * u, "start", 0.6 * fs)
         R = max(math.hypot(x, y) for a in anneaux for x, y in a) + 6 * u
         for cle, phi in (("y", angle), ("z", angle + math.pi / 2)):
             dx, dy = math.cos(phi), -math.sin(phi)
@@ -394,8 +450,7 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
             g.append(_ligne(-R * dx, -R * dy, R * dx, R * dy, c, 0.3 * u, tiret))
             xt, yt = (R + 1.5 * u) * dx, (R + 1.5 * u) * dy + 0.36 * fs
             anc = "start" if dx > 0.3 else ("end" if dx < -0.3 else "middle")
-            g.append(_txt(xt, yt, etiquette(cle), fs, ancre=anc, couleur=c, gras=True))
-            occupe(xt, yt, anc, larg_lab)
+            etiquette(xt, yt, cle, anc)
             occupe(-R * dx, -R * dy)
     # le centre de gravité
     g.append(f'<circle cx="0" cy="0" r="{_f(0.9 * u)}" fill="#FFFFFF" stroke="{ENCRE}" stroke-width="{_f(0.3 * u)}"/>')
@@ -418,22 +473,24 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
     # le titre, au-dessus de tout
     y_titre = bornes[2] - 4 * u
     g.append(_txt(0, y_titre, ecrite(p["nom"]), 1.35 * fs, gras=True))
-    # la fiche, à droite
+    # la fiche, à droite — ou dessous, au milieu
     xf = bornes[1] + 12 * u
     yf = y_titre - 0.4 * fs
+    if etroit:
+        xf, yf = (bornes[0] + bornes[1]) / 2 - 6.75 * fs, y_eps + 3.2 * fs
     pas = 1.6 * fs
-    tab = [_txt(xf, yf, "LE CALCUL", 0.72 * fs, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"'),
+    tab = [_txt(xf, yf, "LE CALCUL", 0.9 * fs, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"'),
            _ligne(xf, yf + 0.4 * fs, xf + 13.5 * fs, yf + 0.4 * fs, GRILLE, 0.25 * u)]
     y = yf + 0.4 * fs + pas
     for sym, val, unite in fiche:
         tab.append(_txt(xf, y - 0.36 * fs, sym, fs, ancre="start", couleur=MUET))
         tab.append(_txt(xf + 9.4 * fs, y - 0.36 * fs, escape(val), fs, ancre="end", gras=True, brut=True))
-        tab.append(_txt(xf + 9.8 * fs, y - 0.36 * fs, unite, 0.82 * fs, ancre="start", couleur=MUET))
+        tab.append(_txt(xf + 9.8 * fs, y - 0.36 * fs, unite, 0.9 * fs, ancre="start", couleur=MUET))
         tab.append(_ligne(xf, y + 0.1 * fs, xf + 13.5 * fs, y + 0.1 * fs, GRILLE, 0.16 * u))
         y += pas
     g += tab
     gx0 = bornes[0] - 6 * u
-    gx1 = xf + 13.5 * fs + 4 * u
+    gx1 = xf + 13.5 * fs + 4 * u if not etroit else bornes[1] + 3 * u
     gy0 = y_titre - 1.4 * fs - 4 * u
     gy1 = max(y_eps + 6 * u, y + 2 * u, bornes[3] + 4 * u)
     vb = f"{_f(gx0)} {_f(gy0)} {_f(gx1 - gx0)} {_f(gy1 - gy0)}"
@@ -441,14 +498,21 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
             f'aria-label="Section {escape(ecrite(p["nom"]))}">{"".join(g)}</svg>')
 
 
+def section_ecran(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> str:
+    """(étape 5, E2b) La section, ses deux compositions (``dessin_formats``)."""
+    return DF.deux(ident, f"Section {ecrite(p['nom'])}", DF.assez_grand(lambda k: section(f"{ident}_l", p, r, fiche, k=k), DF.LARGES),
+                   DF.assez_grand(lambda k: section(f"{ident}_e", p, r, fiche, etroit=True, k=k), DF.ETROITES))
+
+
 # ------------------------------------------------------------------ les courbes χ(λ̄)
-def courbes(ident: str, r: Dict) -> str:
+def courbes(ident: str, r: Dict, etroit: bool = False) -> str:
     """Les cinq courbes de flambement (Tableau 6.1), celles des deux axes en couleur, l'hyperbole d'Euler 1/λ̄², et le
-    point (λ̄, χ) de chaque axe. Un graphique, pas un dessin à l'échelle."""
+    point (λ̄, χ) de chaque axe. Un graphique, pas un dessin à l'échelle. ``etroit`` : la composition du téléphone, la
+    légende sous le graphique."""
     axes = r["axes"]
     lmax = max(3.0, math.ceil((max(a["lambdabar"] for a in axes.values()) + 0.25) * 2) / 2)
-    W, H = 1000.0, 560.0
-    mg, md, mh, mb = 92.0, 250.0, 34.0, 70.0
+    W, H = (560.0, 470.0) if etroit else (1000.0, 560.0)
+    mg, md, mh, mb = (84.0, 16.0, 12.0, 70.0) if etroit else (92.0, 250.0, 14.0, 70.0)
     pw, ph = W - mg - md, H - mh - mb
 
     def X(lb):
@@ -476,41 +540,57 @@ def courbes(ident: str, r: Dict) -> str:
              f'stroke="{GRIS}" stroke-width="1.4" stroke-dasharray="6 5"/>')
     g.append(_txt(X(min(1.25, lmax)) + 8, Y(1 / 1.25 ** 2) - 8, "Euler 1/λ̄²", 16, ancre="start", couleur=MUET))
     utilisees = {a["courbe"]: cle for cle, a in axes.items()}
-    lab = []
+    lab, P = [], PL.Placeur(C.largeur_ecran)                      # (la règle de place libre : le nom d'un point hors des courbes)
+    DF.barrer(P, [(X(a), Y(b)) for a, b in pts])
     for nom, alpha in NO.ALPHA.items():
         pts = []
         for i in range(0, int(lmax / 0.02) + 1):
             lb = 0.02 * i
             pts.append((lb, NO.phi_chi(lb, alpha)[1]))
+        DF.barrer(P, [(X(a), Y(b)) for a, b in pts[::4]])
         cle = utilisees.get(nom)
         coul = COUL_AXE[cle] if cle else GRIS
         lw = 3.0 if cle else 1.3
         g.append(f'<path d="{" ".join(("M" if i == 0 else "L") + f"{_f(X(a))},{_f(Y(b))}" for i, (a, b) in enumerate(pts))}" fill="none" '
                  f'stroke="{coul}" stroke-width="{lw}" stroke-linejoin="round"/>')
         lab.append((nom, alpha, coul, cle))
-    # la légende des courbes, à droite
-    xl = mg + pw + 26
-    g.append(_txt(xl, mh + 12, "COURBES (TABLEAU 6.1)", 14, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"'))
+    # la légende des courbes, à droite — ou sous le graphique
+    xl, yl = (30.0, H + 24.0) if etroit else (mg + pw + 26, mh + 12)
+    g.append(_txt(xl, yl, "COURBES (TABLEAU 6.1)", 14.5, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"'))
     for i, (nom, alpha, coul, cle) in enumerate(lab):
-        y = mh + 44 + 30 * i
+        y = yl + 32 + (26 if etroit else 30) * i
         g.append(_ligne(xl, y - 5, xl + 30, y - 5, coul, 3.0 if cle else 1.5))
         g.append(_txt(xl + 40, y, f"{nom} · α = {_nb(alpha, 2)}", 17, ancre="start", couleur=ENCRE if cle else MUET, gras=bool(cle)))
     # les points des deux axes
-    yl = mh + 44 + 30 * len(lab) + 26
-    g.append(_txt(xl, yl, "LA BARRE", 14, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"'))
-    deja = []
+    bas = y + 12
+    xl, yl = (300.0, H + 24.0) if etroit else (xl, mh + 44 + 30 * len(lab) + 26)
+    g.append(_txt(xl, yl, "LA BARRE", 14.5, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"'))
+    points = [(X(a["lambdabar"]), Y(a["chi"])) for a in axes.values()]
+    for x, y in points:
+        P.occuper(PL.Boite(x - 9, y - 9, x + 9, y + 9))
+        DF.barrer(P, [(mg, y), (x, y), (x, mh + ph)])
+    DF.barrer(P, [(mg, mh), (mg + pw, mh), (mg + pw, mh + ph), (mg, mh + ph), (mg, mh)])
     for j, (cle, a) in enumerate(axes.items()):
         x, y = X(a["lambdabar"]), Y(a["chi"])
         coul = COUL_AXE[cle]
         g.append(_ligne(x, y, x, mh + ph, coul, 1.2, ' stroke-dasharray="3 4"'))
         g.append(_ligne(mg, y, x, y, coul, 1.2, ' stroke-dasharray="3 4"'))
         g.append(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="7" fill="{coul}" stroke="#FFFFFF" stroke-width="2.4"/>')
-        dy = -14 if not any(abs(y - q) < 26 and abs(x - p) < 160 for p, q in deja) else 26
-        g.append(_txt(x + 10, y + dy, a["nom"], 17, ancre="start", couleur=coul, gras=True))
-        deja.append((x, y))
-        yy = yl + 28 + 46 * j
+        q = P.placer(a["nom"], 17, [(x + dx, y + dy, "start") for dx, dy in ((10, -14), (-6, -14), (14, 26), (24, 6), (24, 30), (50, -14), (70, -14), (90, -14), (24, 60), (60, 90), (40, 120))]
+                     + [(x - 14, y + 26, "end"), (x - 14, y - 14, "end")], gras=True)
+        g.append(_txt(q.x if q else x + 10, q.y if q else y - 14, a["nom"], 17, ancre=q.ancre if q else "start", couleur=coul, gras=True,
+                      extra=' stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'))
+        yy = yl + (32 if etroit else 28) + (56 if etroit else 46) * j
         g.append(f'<circle cx="{_f(xl + 7)}" cy="{_f(yy - 5)}" r="6" fill="{coul}"/>')
         g.append(_txt(xl + 20, yy, f"{a['nom']} · courbe {a['courbe']}", 17, ancre="start", couleur=coul, gras=True))
         g.append(_txt(xl + 20, yy + 21, f"λ̄ = {_nb(a['lambdabar'], 3)} · χ = {_nb(a['chi'], 3)}", 16, ancre="start", couleur=ENCRE))
-    return (f'<svg id="{escape(ident)}" class="fl-graphe" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(W)} {_f(H)}" width="100%" '
-            f'role="img" aria-label="Courbes de flambement χ en fonction de λ̄">{"".join(g)}</svg>')
+    return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(W)} {_f(bas if etroit else H)}" width="100%" '
+            f'role="img" aria-label="{TITRE_COURBES}">{"".join(g)}</svg>')
+
+
+TITRE_COURBES = "Courbes de flambement χ en fonction de λ̄"
+
+
+def courbes_ecran(ident: str, r: Dict) -> str:
+    """(étape 5, E2b) Les courbes, leurs deux compositions (``dessin_formats``)."""
+    return DF.deux(ident, TITRE_COURBES, courbes(f"{ident}_l", r), courbes(f"{ident}_e", r, etroit=True), classe="fl-graphe")

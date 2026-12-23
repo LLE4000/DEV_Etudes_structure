@@ -659,7 +659,7 @@ def resultat(etat: Dict) -> Dict:
                  f'<div class="els">' + C.ligne_res("Section", C.esc(_nom(r["profil"])), None, "c", pk="profil") + '</div>'
                  + C.message("Choisissez un autre profilé dans le sélecteur, ou une autre nuance.", True))
         volets = ""
-        vues.append({"cle": "section", "titre": f"Section {_nom(p['nom'])}", "court": "Section", "svg": DF.section("fl_section", p, r, _fiche(p, r)),
+        vues.append({"cle": "section", "titre": f"Section {_nom(p['nom'])}", "court": "Section", "svg": DF.section_ecran("fl_section", p, r, _fiche(p, r)),
                      "legende": r["motif"], "entete": _entete("Section", r, b, r["motif"])})
     else:
         niv = C.niveau(r["taux_max"])
@@ -702,13 +702,13 @@ def resultat(etat: Dict) -> Dict:
         regle = r["courbes"]["regle"]
         # (titre de l'en-tête, ce qu'on lit sur le dessin — en texte, sans indice : « tf », pas « t_f »)
         for cle, titre, court, svg, legende, ent, lu, echelle in (
-                ("barre", f"Barre {nom}", "Barre", DF.barre("fl_barre", r, _extents(p), nom), f"{_nom(r['profil'])} · L = {_L(r['L'])} m",
+                ("barre", f"Barre {nom}", "Barre", DF.barre_ecran("fl_barre", r, _extents(p), nom), f"{_nom(r['profil'])} · L = {_L(r['L'])} m",
                  "Barre", "le mode de flambement dans chaque plan, sa longueur de flambement et son taux", True),
-                ("section", f"Section {_nom(p['nom'])}", "Section", DF.section("fl_section", p, r, _fiche(p, r)),
+                ("section", f"Section {_nom(p['nom'])}", "Section", DF.section_ecran("fl_section", p, r, _fiche(p, r)),
                  f"{_classe_txt(sec)} · courbes {ay['courbe']} ({ay['nom']}) et {az['courbe']} ({az['nom']}) · {regle}",
                  "Section", f"{_classe_txt(sec)} en compression · {regle.replace('_', '')}", True),
                 # un graphique : pas de « mm · à l'échelle » (site/web/js/etabli.js)
-                ("courbes", "Courbes de flambement", "Courbes χ", DF.courbes("fl_courbes", r),
+                ("courbes", "Courbes de flambement", "Courbes χ", DF.courbes_ecran("fl_courbes", r),
                  "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
                  "Courbes de flambement", "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe", False)):
             v = {"cle": cle, "titre": titre, "court": court, "svg": svg, "legende": legende, "entete": _entete(ent, r, b, lu)}
