@@ -117,7 +117,7 @@ def resistance_dalle(dalle: DalleBA) -> Dict:
         "M_adm_beton": m_b, "M_adm_acier": m_s, "M_adm": min(m_b, m_s),
         "gouverne_M": "béton" if m_b <= m_s else "acier",
         "tau_adm_I": tau1, "V_adm": v_adm_kN(tau1, b_cm, h_cm),
-        "methode": "contraintes admissibles (αb, μ, τadm,I), charges de service",
+        "methode": "contraintes admissibles (α_b, μ, τ_adm,I), charges de service",
     }
 
 
@@ -142,8 +142,8 @@ def resistance_hourdis(h: Hourdis, gamma_G: float = 1.35, gamma_Q: float = 1.5) 
     V_Rd = h.V_Rd_chape if V_chape else h.V_Rd
     if h.nature == RD:
         gG, gQ = gamma_G, gamma_Q
-        methode = (f"résistances de calcul du catalogue : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, γG = {nb(gamma_G)} sur les poids "
-                   f"propres, γQ = {nb(gamma_Q)} sur les charges de chantier (ELU)")
+        methode = (f"résistances de calcul du catalogue : M_Ed = γ_G·M_G + γ_Q·M_Q ≤ M_Rd, γ_G = {nb(gamma_G)} sur les poids "
+                   f"propres, γ_Q = {nb(gamma_Q)} sur les charges de chantier (ELU)")
     elif h.nature == SERVICE:
         gG, gQ = 1.0, 1.0
         methode = "charges admissibles de service du catalogue : M_G + M_Q ≤ M_adm, coefficients 1"

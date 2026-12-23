@@ -209,7 +209,7 @@ pt6, c6 = rp6["patches"][0], verif(rp6, "plateau")[0]["E"]
 p_Ed = 1.5 * 95e3 / (pt6["a"] * 1e3 * pt6["b"] * 1e3)
 chk("plateau : bande plastique calculée sous la pression ELU γQ·P (P-2)",
     not verif(rp6, "plateau")[0]["complet"] and pres(c6, 6.0 * math.sqrt(235.0 / (3 * p_Ed)), 1e-3)
-    and c6 < 6.0 * math.sqrt(235.0 / (3 * p_Ed / 1.5)) and "γQ" in verif(rp6, "plateau")[0]["methode"],
+    and c6 < 6.0 * math.sqrt(235.0 / (3 * p_Ed / 1.5)) and "γ_Q" in verif(rp6, "plateau")[0]["methode"],
     f"c = {c6}, a_eff = {pt6['a']}")
 Hc = M.Hourdis(**{**H.__dict__, "chape": M.Chape(0.05, 30.0, True, 20.0)})
 rc = V.verifier(Hc, [e], {"E": plat})
@@ -309,8 +309,9 @@ chk("P-11 : la fissuration compare le maximum du moment de SERVICE, à son zéro
     and abs(ex3["M_G_ser"] + ex3["M_Q_ser"] - fx3["E"]) <= 1e-12 * fx3["E"],
     (fx3["E"], _m_ser(x_s), ex3["x_ser"], x_s))
 chk("hypothèses : γG, γQ, poids propres et tranchant P-3 écrits en toutes lettres",
-    # (lot DH, K4.2 : composés à la virgule par le moteur — « γG = 1.35 » ne se rattrape plus après coup)
-    any("γG = 1,35" in t and "γQ = 1,5" in t for t in rg["hypotheses"]) and any("sans partage par les joints" in t for t in rg["hypotheses"])
+    # (lot DH, K4.2 : composés à la virgule par le moteur — « γG = 1.35 » ne se rattrape plus après coup ; étape 5, S3
+    #  point 5 : le symbole nommé avec son indice, « γ_G », que l'écran et la note composent)
+    any("γ_G = 1,35" in t and "γ_Q = 1,5" in t for t in rg["hypotheses"]) and any("sans partage par les joints" in t for t in rg["hypotheses"])
     and any("poids propres" in t for t in rg["hypotheses"]))
 
 # 6. pipeline dalle et prédalle
@@ -324,7 +325,7 @@ chk("dalle : résistances de resistance_dalle", pres(verif(rd, "flexion")[0]["R"
 chk("dalle : ligne P-4 (k non transcrit)", any("coefficient k de la largeur efficace en flexion non transcrit" in v["methode"]
                                               and "(P-" not in v["methode"] for v in verif(rd, "hypothese")))
 chk("dalle : §6.7 et §6.4 présents", len(verif(rd, "local")) == 3)
-chk("dalle : effets locaux à l'ELU, E = γQ·P (P-2, P-9)", pres(verif(rd, "local")[0]["E"], 1.5 * 40.0) and "γQ" in verif(rd, "local")[0]["methode"])
+chk("dalle : effets locaux à l'ELU, E = γQ·P (P-2, P-9)", pres(verif(rd, "local")[0]["E"], 1.5 * 40.0) and "γ_Q" in verif(rd, "local")[0]["methode"])
 # taux par bande : la bande chargée porte le taux global, une bande non chargée porte celui du poids
 # propre seul — jamais une valeur « concentrée » sur une largeur nulle (défaut du 02/11/2026, note PDF)
 bandes = {b["nom"]: b for b in rd["elements"]}

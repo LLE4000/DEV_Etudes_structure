@@ -58,6 +58,10 @@ fondations de grue) ; elles restent des fautes, « hors plan ». Mutations joué
 juge (une liste après « fig. ») → ROUGE ; une liste de cas à lui → ROUGE ; « 6.61 » retiré des numéros nommés → ROUGE
 ici et dans tests/test_point_decimal.py ; le motif d'une ligne non classé → ROUGE (« 6.1(1)) » devient un « nombre »).
 
+DES MOTIFS D'ÉCRITURE DE PLUS, un par classe trouvée, chacun mesuré au corpus avant d'entrer : une relation que ses
+nombres contredisent, une valeur non écrite (étape 4) ; un symbole à indice imprimé avec son tiret bas, « M_x », « k_mod »
+(lot DH, étape 5, S3 point 5).
+
     /usr/bin/python3.12 tests/test_point_decimal_notes.py   (suite lente : le corpus, généré une fois par état du code)
 """
 import os
@@ -127,7 +131,32 @@ chk("les deux motifs de plus sont lus sur une page de note : « 937,43 ≤ 937,4
 _fp = JP.fautes(G._DocEssai(_page_main("N Ed 937,43 ≤ N b,z,Rd 937,44 kN", "Cellule : —")))
 chk("… et la même page écrite juste n'en donne aucun", not _fp, _fp)
 
+# (lot DH, étape 5, S3 point 5 — reliquat 40) la notation « lettre_indice » d'un moteur, imprimée telle quelle
+CAS_INDICE = [
+    ("direction (1,00 ; 0,00), M_x = 1,00 kNm", ["M_x"]),
+    ("l = 500 mm, l_eff = 480 mm.", ["l_eff"]),
+    ("γQ·M_max ≤ W_el·fy/γM0 ; k_mod de l'action", ["M_max", "W_el", "k_mod"]),
+    ("Ant = 2·(b/2 − y − n_trous·d0)·tp", ["n_trous"]),
+    ("λ̄_LT = 0,2 ; σ_adm = f_y/1,5 ; v_Rd,c", ["λ̄_LT", "σ_adm", "f_y", "v_Rd,c"]),
+    ("Mz,G = +11,89 kNm · Leff = 480 mm · MRd", []),
+    ("combinaison 1.35·G + 1.5·Q", []),
+]
+for t_, att_ in CAS_INDICE:
+    vu_ = [x_[2].replace("\u0304", "̄") for x_ in JP.indices(t_)]
+    chk(f"la règle : « {t_} » → {att_ or 'aucun symbole brut'}", vu_ == att_, vu_)
+_fp = [f[3]["nombre"] for f in JP.fautes(G._DocEssai(_page_main("l_eff = 480 mm", "Leff = 480 mm")))]
+chk("un symbole à indice écrit brut est lu sur une page de note (« l_eff »), le même en ligne (« Leff ») non", _fp == ["l_eff"], _fp)
+# … et le relevé : un symbole COMPOSÉ par le kit (« $M_{Ed}$ », ``riche.auto``) n'a plus de tiret bas dans le PDF
+_dr = G.document_symbole("M_Ed = γ_G·M_G ≤ W_el·f_y/γ_M0")
+chk("un symbole que le kit compose (``riche.auto``) se lit sans tiret bas, le même texte posé brut le garde",
+    not [f for f in JP.fautes(_dr[0]) if f[0] == JP.MOTIF_INDICE] and
+    len([f for f in JP.fautes(_dr[1]) if f[0] == JP.MOTIF_INDICE]) == 6,
+    ([f[3]["nombre"] for f in JP.fautes(_dr[0])], [f[3]["nombre"] for f in JP.fautes(_dr[1])]))
+
+JP.TROUVES_PAS_ENCORE.clear()
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
+G.controler_cliquet(chk, "tests/outils_notes/juge_point.py", "PAS_ENCORE_INDICE", JP.PAS_ENCORE_INDICE, dict(JP.TROUVES_PAS_ENCORE),
+                    m.get("partiel"))
 G.controler_identite(chk, JP, None, m)
 chk(f"aucun point décimal hors du registre ({len(actuelles)} nombres fautifs, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])

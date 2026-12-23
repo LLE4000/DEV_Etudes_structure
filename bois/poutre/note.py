@@ -297,7 +297,8 @@ def _verifs(r: Dict) -> List[Dict]:
             ("$M_d$ (kN·m)", 0.17 * COL_W, "right"), ("$V_d$ (kN)", 0.16 * COL_W, "right")]
     lignes = [[("lab", c["nom"], c["cle"] == k_elu), ("num", _fixe(c["kmod"], 2)), ("num", _fmt(c["p_d"], "kN/m")), ("num", _fmt(c["M_d"], "kN·m")),
                ("num", _fmt(c["V_d"], "kN"))] for c in r["combinaisons"]]
-    items.append(("tab", cols, lignes, f"ELU, NBN EN 1990 (6.10) ; k_mod de l'action la plus courte (§3.1.3(2)) ; en gras, la combinaison qui gouverne l'ELU."))
+    items.append(("tab", cols, lignes, RI.auto("ELU, NBN EN 1990 (6.10) ; k_mod de l'action la plus courte (§3.1.3(2)) ; en gras, la combinaison qui "
+                                               "gouverne l'ELU.")))
     items += _items(r, [f"combinaison_{k_elu}"], sauf=("kmod",))
     verif("Charges et combinaisons", items)
     # 2 · la flexion, avec le déversement
@@ -333,7 +334,7 @@ def _verifs(r: Dict) -> List[Dict]:
     # pas couvert, les normes — des lignes grises ; les hypothèses générales du moteur (la poutre sur deux appuis, les deux
     # combinaisons, l'effort tranchant à l'axe, les flèches, l'essence écrite) sont dites par la planche elle-même
     items = [("pr", RI.auto(h)) for h in r["hypotheses"] if not h.startswith(HYPOTHESES_GENERALES)]
-    items.append(("pr", "Non couvert : " + " ; ".join(r["non_couvert"]) + "."))
+    items.append(("pr", RI.auto("Non couvert : " + " ; ".join(r["non_couvert"]) + ".")))
     items.append(("pr", RI.auto(r["reference"] + ".")))
     verif("Hypothèses", items)
     return out

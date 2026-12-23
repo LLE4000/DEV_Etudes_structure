@@ -197,6 +197,55 @@ def controler_identite(chk, juge, sans, m):
         lues == 0, dict(m.get("sortes") or {}))
 
 
+# ------------------------------------------------------------------ une liste qui ne fait que RÉTRÉCIR (lot DH, étape 5)
+def liste_au_plus_bas(rel, nom):
+    """Les clés de la liste ``nom`` (un dictionnaire LITTÉRAL) du fichier ``rel`` au PLUS BAS qu'elle a atteint : leur
+    intersection dans chaque version versée depuis le commit qui l'a créée (git). (clés, versions illisibles) ; clés None :
+    pas encore versée."""
+    import ast
+    import subprocess
+    from outils_gardes import registre as RGG
+    racine = os.path.dirname(os.path.dirname(ICI))
+    illisibles, bas = [], None
+    try:
+        p = subprocess.run(["git", "log", "--reverse", "--format=%H", "-S", nom + " = {", "--", rel], cwd=racine,
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None, illisibles
+    h = [x for x in p.stdout.split() if x.strip()]
+    if p.returncode != 0 or not h:
+        return None, illisibles
+    for texte in RGG.versions(rel, depuis=h[0]) or []:
+        try:
+            for n in ast.parse(texte).body:
+                if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == nom for t in n.targets):
+                    x = set(ast.literal_eval(n.value))
+                    bas = x if bas is None else bas & x
+        except (ValueError, SyntaxError) as e:
+            illisibles.append(f"{type(e).__name__} : {e}")
+    return bas, illisibles
+
+
+def controler_cliquet(chk, rel, nom, liste, trouves, partiel, dire=print):
+    """LE CLIQUET d'une liste d'attente d'un juge (``nom`` : {genre: raison}, dans ``rel``) : elle n'a pas grandi au-dessus
+    du plus bas versé, chaque genre dit sa raison et, au corpus COMPLET, chacun a encore de quoi attendre (``trouves`` :
+    {genre: nombre}) — un genre où le juge ne trouve plus rien sort de la liste."""
+    bas, illisibles = liste_au_plus_bas(rel, nom)
+    chk(f"{nom} : son histoire est lisible (chaque version versée est un dictionnaire littéral)", not illisibles, illisibles)
+    if bas is None:
+        dire(f"        ({nom} n'est pas encore versée : le cliquet attend son commit)")
+    else:
+        grandi = sorted(set(liste) - bas)
+        chk(f"LE CLIQUET : {nom} n'a pas grandi au-dessus du plus bas versé ({sorted(bas)} → {sorted(liste)})", not grandi, grandi)
+    chk(f"{nom} : chaque genre dit sa raison", all(str(v).strip() for v in liste.values()), liste)
+    if partiel:
+        dire(f"        ({nom} : le juge y trouve encore {dict(trouves)})")
+    else:
+        vides = sorted(g for g in liste if not trouves.get(g))
+        chk(f"LE CLIQUET : chaque genre de {nom} a encore ce qu'il attend ({dict(trouves)}) — un genre où le juge ne trouve "
+            "plus rien sort de la liste", not vides, vides)
+
+
 # ------------------------------------------------------------------ l'essai « texte en travers » (constat du 16/12/2026)
 def page_essai():
     """Un PDF d'une page fait ici (reportlab) : des textes COUCHÉS et EN TRAVERS (tournés de 90° et de −90°), tels que
@@ -267,6 +316,39 @@ def document_replie(largeur, sans=None):
                    lignes=[dict(x, zone=-1, toile=None) for x in r.lignes], replis=list(r.replis),
                    tronques=list(r.tronques))
     return _DocEssai(LP.lire(b.getvalue(), rel), sans=sans, releve=rel)
+
+
+def _un_texte(poser):
+    """Un document d'essai d'une page, relevé allumé : ``poser(d)`` y écrit (``d`` : le ``Doc`` du kit)."""
+    import io
+    from reportlab import rl_config
+    racine = os.path.dirname(os.path.dirname(ICI))
+    if racine not in sys.path:
+        sys.path.insert(0, racine)
+    from ndc_pdf import kit as K, releve_textes as RT
+    from outils_notes import lecture_pdf as LP
+    rl_config.invariant = 1
+    b = io.BytesIO()
+    with RT.allume() as r:
+        d = K.Doc(b, (440, 200))
+        d.new_page()
+        poser(d)
+        d.save()
+        rel = dict(zones=[], textes=[(t["page"], round(t["x"], 2), round(t["y"], 2), round(t["taille"], 3),
+                                      round(t["largeur"], 2), t["texte"], t["police"], -1, round(t["dx"], 3),
+                                      round(t["dy"], 3)) for t in r.textes],
+                   lignes=[dict(x, zone=-1, toile=None) for x in r.lignes], replis=list(r.replis), tronques=list(r.tronques))
+    return _DocEssai(LP.lire(b.getvalue(), rel), releve=rel)
+
+
+def document_symbole(texte):
+    """Deux documents d'essai (lot DH, étape 5) : ``texte`` COMPOSÉ par le kit (``riche.auto``), puis posé brut."""
+    from reportlab.lib.colors import HexColor
+
+    def compose(d):
+        from ndc_pdf import mathx as MX, riche as RI
+        RI.texte(d, 20, 100, RI.auto(texte), "Heros", 9, "#000000", MX.MathStyle(ink=HexColor("#000000")))
+    return _un_texte(compose), _un_texte(lambda d: d.t(20, 100, texte, "Heros", 9, "#000000"))
 
 
 def cles_deux_largeurs(juge, largeurs=(400, 230), sans=None, identite=None):

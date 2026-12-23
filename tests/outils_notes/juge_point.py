@@ -50,6 +50,35 @@ MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
 # 45 lieux à l'écran des assemblages et du sol ; mesures et définition aux reliquats de l'étape 5.
 MOTIF_RELATION = "relation écrite que ses nombres contredisent"
 MOTIF_NON_ECRITE = "valeur non écrite (« None », « nan »…)"
+# (lot DH, étape 5, S3 point 5 — reliquat 40) la notation « lettre_indice » d'un moteur imprimée telle quelle : « M_x »,
+# « k_mod », « W_el », « l_eff »… Une note écrit l'indice comme l'écran et les formules de la même note : composé (le kit
+# ``ndc_pdf`` : ``riche.auto``), ou en ligne dans les notes A3 (« Mz,G », « Leff »). Mesuré le 23/12/2026 au corpus de la
+# fin de l'étape 4 : 9 385 lieux (garde-corps 6 824 et 1 215 dans les notes à plusieurs cas, plancher 1 074, assemblages 152,
+# bois 96, SAF 16, soudures 8).
+MOTIF_INDICE = "symbole à indice écrit avec son tiret bas (« M_x »)"
+_INDICE = re.compile(r"[^\W\d_][\u0300-\u036f′']*_[^\W_]+(?:,[^\W_]+)*")
+# ce que les autres parts de l'étape 5 corrigent en même temps (E2 : les étiquettes de dessin du garde-corps et de la SAF, les
+# messages de refus de la note du garde-corps) : NOMMÉ par genre, compté (``TROUVES_PAS_ENCORE``), jamais inscrit à un
+# registre. LE CLIQUET : cette liste ne fait que RÉTRÉCIR (tests/test_point_decimal_notes.py la compare à sa création) ; la
+# fusion de l'étape la VIDE — un genre dont le corpus ne donne plus rien en sort.
+PAS_ENCORE_INDICE = {
+    "garde_corps": "les étiquettes de ses dessins et ses messages de refus (étape 5, part E2)",
+    "cas": "les mêmes, dans une note à plusieurs cas (étape 5, part E2)",
+    "saf": "la légende de la vue des efforts des bandes, « m_Rd × b » (étape 5, part E2)",
+}
+TROUVES_PAS_ENCORE = {}
+
+
+def indices(t):
+    """Les symboles à indice écrits bruts d'une ligne lue : [(début, fin, texte)]."""
+    return [(m.start(), m.end(), m.group(0)) for m in _INDICE.finditer(t)] if "_" in t else []
+
+
+def _pas_encore(doc, t, zone):
+    """Le symbole brut est-il de ceux que ``PAS_ENCORE_INDICE`` nomme : dans un DESSIN d'un genre de la liste, ou dans un
+    message de refus du garde-corps (« Refus : … e_x/2 − h_p/2 = 10 mm < … ») ?"""
+    g = doc.meta.get("genre") or ""
+    return g in PAS_ENCORE_INDICE and (zone == "dessin" or (g in ("garde_corps", "cas") and "e_x/2 − h_p/2" in t))
 
 # les cas de la règle : ceux de la règle UNIQUE (les deux gardes les rejouent)
 CAS = RP.CAS
@@ -89,8 +118,13 @@ def fautes(doc):
             # (Traitement de l'étape 4) les relations, les valeurs non écrites : chaque ligne lue
             autres = [(i, j, MOTIF_RELATION) for i, j, _x in RR.fausses(t)]
             autres += [(i, j, MOTIF_NON_ECRITE) for i, j, _x in RR.non_ecrites(t)]
+            autres += [(i, j, MOTIF_INDICE) for i, j, _x in indices(t)]        # (étape 5)
             for i, j, motif in autres:
                 tx = tx or TE.Textes(doc)
+                if motif == MOTIF_INDICE and _pas_encore(doc, t, tx.zone(p, ln, i)):
+                    g = doc.meta.get("genre")
+                    TROUVES_PAS_ENCORE[g] = TROUVES_PAS_ENCORE.get(g, 0) + 1
+                    continue
                 w, k, sorte = tx.entier(p, ln, i)
                 fin = min(len(w), k + (j - i))
                 ctx = RP.contexte(w, k, fin)
@@ -130,6 +164,8 @@ def correction(doc, motif, texte="", info=None):
     (le plan ne la prévoit pas)."""
     if motif in (MOTIF_REFERENCE, MOTIF_RELATION, MOTIF_NON_ECRITE):
         return "hors plan"
+    if motif == MOTIF_INDICE:
+        return "S3 point 5"
     if (info or {}).get("designation") or texte == RP.DESIGNATION:
         return "K4.7"
     from outils_notes import juge_dessins as JD

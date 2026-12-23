@@ -962,7 +962,8 @@ def page_scia(el: Dict, calc: Dict, sc: Optional[Dict], F: Dict, style: Planche,
         for li in sc["lignes"]:
             if li["cle"] not in sc["a_taper"]:
                 continue
-            lib = li["libelle"] + (" (x = y)" if sc["sym"] and li["cle"] in SCM.JUMELLES.values() else "")
+            # (étape 5, S3 point 5 : « m_x » du moteur composé, comme l'écran l'écrit — m<sub>x</sub>)
+            lib = _riche(C.esc(li["libelle"])) + (" (x = y)" if sc["sym"] and li["cle"] in SCM.JUMELLES.values() else "")
             mod = f"{_n(li['module'], 1)} {li['unite']}" if li["module"] is not None else "—"
             if li["scia"] is None:
                 lignes.append([("lab", lib), ("num", mod), ("num", "SCIA non saisi"), ("num", "—"), ("num", "—"), ("num", "r = 1")])

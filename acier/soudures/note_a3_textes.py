@@ -229,7 +229,7 @@ def chapitres(R: DV.Resultat, sans: bool) -> List[Bloc]:
     rows, _tot = NC.cordons(R.cas, R.res)
     if rows:
         t, ref = TITRES_CHAPITRES["cordons"]
-        notes = CO.lignes(SimpleNamespace(lignes=[Texte(n) for n in DV.notes_construction(R)]), sans)
+        notes = CO.lignes(SimpleNamespace(lignes=[Texte(NC.ecrire(n)) for n in DV.notes_construction(R)]), sans)
         out.append(Bloc(cle="cordons", titre=t, ref=ref, eta=None, ok=None, lignes=[tableau_cordons(R, sans)] + notes))
     groupe = DV.lignes_groupe(R) if (R.checks or NC.charge_posee(R.cas) is False) and DV.calcule(R.res) else []
     if groupe:
@@ -283,7 +283,7 @@ def recap_fin(R: DV.Resultat, sans: bool) -> List[tuple]:
     out = []
     for c in R.res.get("controles") or []:
         if au_recap(c):
-            t = NC.avec_ref(c)
+            t = NC.ecrire(NC.avec_ref(c))
             out.append((ST.masquer(t[:1].upper() + t[1:], sans), c["etat"] == CT.OK))
     if not R.checks:
         return out

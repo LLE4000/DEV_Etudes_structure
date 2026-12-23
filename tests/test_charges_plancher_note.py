@@ -70,6 +70,14 @@ def sans_espaces(t):
     return t.replace(" ", "").replace("\n", "")
 
 
+def hors_marges(doc):
+    """Les textes d'une note qui passent la marge de la page, à droite ou à gauche (étape 5 : le titre « VÉRIFICATIONS —
+    répartiteurs, effets locaux, joints, information », 275 pt dans une colonne de 258, finissait hors du cadre)."""
+    return [(i + 1, sp["text"], round(sp["bbox"][2], 1)) for i, pg in enumerate(doc)
+            for b in pg.get_text("dict")["blocks"] for l in b.get("lines", []) for sp in l["spans"]
+            if sp["text"].strip() and (sp["bbox"][0] < NT.M - 1.0 or sp["bbox"][2] > pg.rect.width - NT.M + 1.0)]
+
+
 def cas_base():
     """Un cas sur la FICHE GÉNÉRIQUE : ce harnais saisit ses propres résistances d'essai (un cas neuf démarre, lui, sur le
     SP 200 du catalogue Ergon depuis le 11/11/2026 — ET.TYPE_HOURDIS_DEFAUT)."""
@@ -114,6 +122,7 @@ for nom, (e, c) in (("complet", (e0, c0)), ("dalle", (e1, c1)), ("predalle", (e2
     chk(f"{nom} : deux pages A4 paysage", len(doc) == 2 and all(abs(pg.rect.width - 842) < 1 and abs(pg.rect.height - 595) < 1 for pg in doc),
         f"{len(doc)} pages")
     chk(f"{nom} : aucun débordement", not NT.derniers_avertissements, str(NT.derniers_avertissements))
+    chk(f"{nom} : aucun texte hors des marges de la page", not hors_marges(doc), str(hors_marges(doc)[:3]))
     chk(f"{nom} : générée en moins de 3 s", dt < 3.0, f"{dt:.2f} s")
 chk("cas complet : variante normale (pas de réduction de taille)", NT.generer_note(e0, c0, INFOS) and NT.derniere_variante == "normale",
     str(NT.derniere_variante))
@@ -129,10 +138,12 @@ chk("bandeau : bureau, titre, projet · partie · cas, date · indice",
 chk("statut NON CONFORME, η max, gouverne", "NONCONFORME" in p1n and "ηmax" in p1n and NT._pct(calc.res["taux_max"]).replace(" ", "") in p1n
     and f"gouverne:{g['famille']}·{g['objet']}" in p1n)
 chk("taux par famille (Flexion, Tranchant, Filières)", all(x in p1 for x in ("Flexion", "Tranchant", "Filières")))
+# (étape 5, S3 point 5 — le harnais SUIT : un symbole se compose, « M » puis « Rd » en indice, comme partout ailleurs dans les
+#  notes — avant, « M_Rd » brut. Le texte tiré du PDF le rend « M Rd » : il se compare sans les espaces.)
 chk("lignes de données : plancher (M_Rd, présentes) et charges (E1, T1, répartiteurs)",
-    "M_Rd 60,0 kN·m" in p1 and "présentes 1,00 kN/m²" in p1 and "E1 Télescopique rotatif" in p1 and "T1 étançon" in p1 and "E1.P2 : Tôle acier" in p1
+    "MRd60,0kN·m" in p1n and "présentes 1,00 kN/m²" in p1 and "E1 Télescopique rotatif" in p1 and "T1 étançon" in p1 and "E1.P2 : Tôle acier" in p1
     and "F1 = HEB 140" in p1)
-chk("tableau des ÉLÉMENTS : H1 … H8, M_Ed, M_Rd, η", "ÉLÉMENTS" in p1n and all(f"\nH{i}\n" in p1 for i in range(1, 9)) and "M_Ed" in p1 and "M_Rd" in p1)
+chk("tableau des ÉLÉMENTS : H1 … H8, M_Ed, M_Rd, η", "ÉLÉMENTS" in p1n and all(f"\nH{i}\n" in p1 for i in range(1, 9)) and "MEd" in p1n and "MRd" in p1n)
 h7 = next(x for x in calc.res["elements"] if x["nom"] == "H7")
 chk("H7 : M_Ed et η de la note = ceux du moteur", NT._fmt(h7["M_max"], 1) in p1 and NT._pct(h7["taux_M"]) in p1)
 chk("tableau des CHARGES : E1 et ses quatre appuis, T1, répartiteurs", "CHARGES" in p1n and all(f"\nP{i}\n" in p1 for i in range(1, 5))
@@ -152,7 +163,7 @@ pd1 = notes["dalle"][2][0]
 chk("dalle : bandes B1…, flexion et tranchant par mètre, stock de 32 empreintes = UNE ligne de pression localisée",
     "\nB1\n" in pd1 and "kN·m/m" in pd1 and pd1.count("pression localisée sous S1") == 1 and "local ×32" in pd1)
 pr1 = notes["refus"][2][0]
-chk("refus : DONNÉES MANQUANTES et le message du moteur", "DONNÉESMANQUANTES" in sans_espaces(pr1) and "M_Rd et V_Rd" in pr1)
+chk("refus : DONNÉES MANQUANTES et le message du moteur", "DONNÉESMANQUANTES" in sans_espaces(pr1) and "MRdetVRd" in sans_espaces(pr1))
 bd = NT.Calcul(e1, c1).res["elements"]
 chk("dalle : les taux par bande restent à l'échelle du taux global (plus de 10⁹ % sur une bande non chargée — défaut du 02/11/2026)",
     max(b["taux"] for b in bd) <= NT.Calcul(e1, c1).res["taux_max"] * 1.0001 and all(b["taux"] < 100 for b in bd), str([round(b["taux"], 2) for b in bd]))
@@ -173,7 +184,7 @@ chk("titre et références", "MÉTHODEETDÉTAIL" in p2n and "EN 1168" in p2 and 
 for sec in ME.SECTIONS:
     frag = sec["paragraphes"][0][:38]
     chk(f"section « {sec['titre']} » : titre et premier fragment (source unique methode.py)",
-        sans_espaces(sec["titre"].upper()) in p2n and sans_espaces(frag) in p2n, frag)
+        sans_espaces(sec["titre"].upper()) in p2n and sans_espaces(frag).replace("_", "") in p2n, frag)
 chk("bibliothèque : gabarit de l'engin et sa source, plateau, filière", "Engin Télescopique rotatif" in p2 and "Source :" in p2
     and "Plateau Tôle acier S235" in p2 and "Filière F1 : HEB 140" in p2)
 chk("balayage de position peint, avec sa phrase", "BALAYAGE" in p2n and ("Positions admissibles" in p2 or "Aucune position admissible" in p2)

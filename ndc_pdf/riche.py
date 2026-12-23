@@ -79,10 +79,20 @@ _RE_AUTO = re.compile(r"(?<![\w$])([^\W\d_]{1,3}_" + _RUN + r"(?:/[^\W\d_]{1,3}_
 
 def auto(s):
     """Compose, dans un texte ordinaire, les symboles indicés qu'il contient — un mot entier
-    (« q_h », « N_Rd », « F_t,Rd/γ_F ») ou la fin d'un mot (« M/W_el », « ±e_x/2 », « b_eff·t_p² »)."""
-    if not s or "_" not in s or "$" in s:
+    (« q_h », « N_Rd », « F_t,Rd/γ_F ») ou la fin d'un mot (« M/W_el », « ±e_x/2 », « b_eff·t_p² »).
+
+    Un texte qui porte DÉJÀ un segment composé (« … flèche ≤ (H + $d_h$)/100 ») garde ce segment et compose les autres
+    symboles autour (lot DH, étape 5, S3 point 5 : avant, un seul « $ » laissait tout le texte brut — la méthode du
+    garde-corps en fixation latérale imprimait « σ_adm = f_y/1,5 », « W_el », « A_v »)."""
+    if not s or "_" not in s:
         return s
-    return _RE_AUTO.sub(lambda m: "$" + tex(m.group(1)) + "$", s)
+    if "$" not in s:
+        return _composer(s)
+    return "".join("$" + t + "$" if comp else _composer(t) for comp, t in segments(s))
+
+
+def _composer(t):
+    return _RE_AUTO.sub(lambda m: "$" + tex(m.group(1)) + "$", t)
 
 
 # ------------------------------------------------------------------ texte riche
