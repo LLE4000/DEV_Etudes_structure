@@ -16,6 +16,7 @@ import math
 from functools import lru_cache
 from typing import Dict, List, Sequence, Tuple
 
+from acier.ecriture import repete  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
 from rdm import plaques as PL
 
 NU_TABLE = 0.3
@@ -126,7 +127,7 @@ def ligne(code: str, rapport: float, nu: float = NU_TABLE) -> Dict:
 def table(code: str, rapports: Sequence[float] = RAPPORTS, nu: float = NU_TABLE) -> List[Dict]:
     """La table des coefficients d'un préréglage, rapport par rapport (b/a, a selon x)."""
     if code not in PRESETS:
-        raise PL.ErreurDonnees(f"préréglage inconnu : {code!r}")
+        raise PL.ErreurDonnees(f"préréglage inconnu : {repete(code)}")
     return [ligne(code, float(r), nu) for r in rapports]
 
 

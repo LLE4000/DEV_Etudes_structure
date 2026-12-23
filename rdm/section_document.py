@@ -37,6 +37,8 @@ import copy
 import math
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 
+from acier.ecriture import exacte, repete  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 from . import geometrie_plane as GP
 from . import section_profils as PR
 from .section_formes import COTE_MAX
@@ -89,17 +91,17 @@ def lire(document: Dict) -> Tuple[Dict, List[Dict]]:
     if not isinstance(document, dict):
         raise ErreurDocument("document attendu (dictionnaire)")
     if document.get("version", VERSION) != VERSION:
-        raise ErreurDocument(f"version {document.get('version')!r} : ce moteur lit la version {VERSION}")
+        raise ErreurDocument(f"version {repete(document.get('version'))} : ce moteur lit la version {VERSION}")
     sig: List[Dict] = []
     doc = {"version": VERSION, "rho": RHO_DEFAUT, "g": G_DEFAUT, "unite": document.get("unite", "mm"), "objets": []}
     for cle, defaut in (("rho", RHO_DEFAUT), ("g", G_DEFAUT)):
         x = _nombre(document.get(cle), defaut)
         if x is None or x <= 0.0:
-            sig.append(_signal("donnee_invalide", f"{cle} : nombre positif attendu ; {defaut:g} retenu"))
+            sig.append(_signal("donnee_invalide", f"{cle} : nombre positif attendu ; {exacte(defaut)} retenu"))
             x = defaut
         doc[cle] = x
     if doc["unite"] not in UNITES:
-        sig.append(_signal("donnee_invalide", f"unité inconnue {doc['unite']!r} : mm retenu"))
+        sig.append(_signal("donnee_invalide", f"unité inconnue {repete(doc['unite'])} : mm retenu"))
         doc["unite"] = "mm"
     vus = set()
     for brut in document.get("objets") or []:
@@ -124,10 +126,10 @@ def _lire_objet(brut) -> Tuple[Optional[Dict], str]:
         return None, "objet attendu (dictionnaire)"
     o = copy.deepcopy(brut)
     if not isinstance(o.get("id"), int) or isinstance(o.get("id"), bool):
-        return None, f"identifiant entier attendu (reçu {o.get('id')!r})"
+        return None, f"identifiant entier attendu (reçu {repete(o.get('id'))})"
     o.setdefault("role", "plein")
     if o["role"] not in ROLES:
-        return None, f"rôle inconnu {o['role']!r} (plein, trou ou coupe)"
+        return None, f"rôle inconnu {repete(o['role'])} (plein, trou ou coupe)"
     if not isinstance(o.get("forme"), dict):
         return None, "forme absente"
     pos = _point(o.get("pos", (0.0, 0.0)))
@@ -206,13 +208,13 @@ def hote_entaille(objet: Dict, par_id: Dict[int, Dict]) -> Tuple[Optional[Dict],
     None et la raison."""
     h = _hote(objet["forme"], par_id)
     if h is None or h is objet:
-        return None, f"tube hôte {objet['forme'].get('hote')!r} absent"
+        return None, f"tube hôte {repete(objet['forme'].get('hote'))} absent"
     f = h["forme"]
     try:
         if f.get("type") == "profil" and PR.FORME_FAMILLE.get(PR.fiche(f.get("nom"))["famille"]) == "creux_rond":
             f = dict(PR.fiche(f.get("nom"))["dims"])
         elif f.get("type") != "tube":
-            return None, f"l'hôte {h['id']} n'est pas un tube (forme {f.get('type')!r})"
+            return None, f"l'hôte {h['id']} n'est pas un tube (forme {repete(f.get('type'))})"
         d, t = float(f["d"]), float(f["t"])
     except (KeyError, TypeError, ValueError):
         return None, f"le tube hôte {h['id']} n'a pas de d et t lisibles"
@@ -407,7 +409,7 @@ def _ref(ref: Reference) -> Tuple[int, int]:
     try:
         return int(ref[0]), int(ref[1])
     except (TypeError, ValueError, IndexError):
-        raise ErreurDocument(f"référence illisible : {ref!r} (identifiant, ou [identifiant, copie])") from None
+        raise ErreurDocument(f"référence illisible : {repete(ref)} (identifiant, ou [identifiant, copie])") from None
 
 
 def centre(document: Dict, ref: Reference) -> GP.Point:
@@ -439,7 +441,7 @@ def regler_entraxe(document: Dict, a: Reference, b: Reference, valeur: float, fi
     if not valeur > 0.0:
         raise ErreurDocument("un entraxe est positif")
     if fixe not in ("a", "b", "milieu"):
-        raise ErreurDocument(f"fixe : « a », « b » ou « milieu » (reçu {fixe!r})")
+        raise ErreurDocument(f"fixe : « a », « b » ou « milieu » (reçu {repete(fixe)})")
     (oa, ka), (ob, kb) = _ref(a), _ref(b)
     pa, pb = centre(document, a), centre(document, b)
     d = math.hypot(pb[0] - pa[0], pb[1] - pa[1])

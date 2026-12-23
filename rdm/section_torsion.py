@@ -26,6 +26,8 @@ Unités : I_t mm⁴, I_w mm⁶, A_v mm², centre (y ; z) mm. Chaque grandeur ren
 import math
 from typing import Dict, List, Optional, Sequence
 
+from acier.ecriture import exacte  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 from . import section_profils as PR
 
 PHRASE_TREILLIS = "la rigidité d'ensemble du treillis dépend des diagonales et des liaisons"
@@ -81,7 +83,7 @@ def _aires_suivant_axes(inst: Dict, av_z: float, av_y: float, methode: str) -> D
     """A_v,z (effort selon z) et A_v,y (selon y) d'une pièce, données dans son repère et tournées avec elle."""
     q = _angle_quart(inst)
     if q is None:
-        r = f"pièce tournée de {math.degrees(inst['placement'].angle) % 360.0:.6g}° : A_v se rapporte à l'âme et aux ailes"
+        r = f"pièce tournée de {exacte(round(math.degrees(inst['placement'].angle) % 360.0, 4))}° : A_v se rapporte à l'âme et aux ailes"
         return {"Av_z": _non(r), "Av_y": _non(r)}
     if q == 1:
         av_z, av_y = av_y, av_z
@@ -139,7 +141,7 @@ def piece_entiere(inst: Dict, A: float) -> Optional[Dict]:
     if t in ("plat", "rect"):
         b, h = float(f["b"]), float(f["h"])
         r = "non donnée : l'EN 1993-1-1 § 6.2.6(3) ne traite pas le plat plein"
-        return {"cas": "plat", "domaine": f"plat {b:g} × {h:g} entier (rectangle plein)",
+        return {"cas": "plat", "domaine": f"plat {exacte(b)} × {exacte(h)} entier (rectangle plein)",
                 "It": _ok(it_rectangle(b, h), "Saint-Venant, série exacte du rectangle (Timoshenko et Goodier, § 109)"),
                 "Iw": _ok(0.0, "paroi plane unique : I_w = 0 (théorie de Vlasov)"),
                 "centre_cisaillement": _ok(centre, "au centre (deux axes de symétrie)"), "Av_z": _non(r), "Av_y": _non(r)}
@@ -147,7 +149,7 @@ def piece_entiere(inst: Dict, A: float) -> Optional[Dict]:
         b, h, ep = float(f["b"]), float(f["h"]), float(f["t"])
         re = float(f.get("r_ext", 0.0) or 0.0)
         ri = float(f.get("r_int", max(re - ep, 0.0)))
-        out = {"cas": "creux_rect", "domaine": f"tube rectangulaire {b:g} × {h:g} × {ep:g} entier, épaisseur constante",
+        out = {"cas": "creux_rect", "domaine": f"tube rectangulaire {exacte(b)} × {exacte(h)} × {exacte(ep)} entier, épaisseur constante",
                "It": _ok(it_creux_rect(b, h, ep, re, ri), "Bredt, EN 10210-2 annexe B"),
                "Iw": _ok(0.0, "section creuse fermée bisymétrique : gauchissement négligé (comme le catalogue)"),
                "centre_cisaillement": _ok(centre, "au centre (deux axes de symétrie)")}

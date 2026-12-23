@@ -15,6 +15,10 @@ fondations de grue, ``beton/fondation_grue/ecriture.decimales_saisie``), et l'é
   (« -1,50 ») devient le signe moins « − » (U+2212) ; un zéro n'a pas de signe (« -0,00 » s'écrit « 0,00 »). ``saisie``
   le pose ; les soudures l'appellent (``acier/soudures/affichage.signe``) ; les autres textes du moteur l'appellent à
   leur tour (étape 4, chaque part dans ses modules). Jamais dans la VALEUR d'un champ, que le moteur relit (« - »).
+- ``exacte(x)`` et ``repete(x)`` (lot DH, étape 5 — K4.5, reliquats 52 et 10) : la valeur qu'un REFUS répète, sans
+  l'arrondir (« R = −20,5 kN », « t = 5,5 mm ≥ d/2 = 5 mm ») ; UNE source pour les moteurs de l'acier et de la section
+  quelconque ; ``beton/refus.repete`` en est la COPIE NOMMÉE (les moteurs béton ne chargent pas ``acier/``), liée valeur
+  par valeur par tests/test_saisies_beton.py.
 
 Sur ``acier.formats.nb`` (appelé, jamais modifié). Bibliothèque standard seule : le moteur tourne dans le navigateur.
 ``api_web/commun.saisie`` et ``commun._signe`` (l'écran) en sont les COPIES NOMMÉES, liées valeur par valeur par
@@ -23,6 +27,8 @@ charge chaque module, le mettrait dans l'empreinte de TOUS les modules (site/web
 leurs pastilles « Vérifié » tomberaient sans qu'un calcul ait changé (la raison des copies nommées ``acier.formats.fixe``
 et ``nb``).
 """
+import numbers
+
 from acier.formats import F as _F, nb as _nb
 
 FINE = "\u202f"                         # espace fine insécable : entre les milliers
@@ -60,6 +66,46 @@ def saisie(x, nd: int = 0, dec: int = 3) -> str:
     if nd > 0:
         virgule, d = ",", d.ljust(int(nd), "0")
     return signe(_grouper(ent) + virgule + d)
+
+
+# ------------------------------------------------------------------ LA VALEUR QU'UN REFUS RÉPÈTE (lot DH, étape 5)
+# Un refus répétait la saisie de trois façons : à la façon de Python (rdm/section_formes : « t = 5.5 mm ≥ d/2 = 5 mm », « reçu
+# -20 mm »), par la cornière (``acier/corniere/entree._lu``), par les moteurs béton (``beton/refus.repete``). Une seule.
+CHIFFRES_EXACTS = 12                    # les chiffres significatifs d'une valeur répétée : ceux qu'un double garde sûrement
+NON_FINIE = "une valeur non finie"
+
+
+def exacte(x) -> str:
+    """Un nombre répété par un refus, jamais arrondi à une valeur admise (« f_y = 355 : pas une nuance » pour
+    355,0000001 — audit du 28/11/2026, COR-E14) : douze chiffres significatifs, sans zéros inutiles, les milliers à l'espace
+    fine, le signe « − » — « 5,5 », « 5 000,5 », « −20 », « 355,0000001 » ; « » sans valeur, « — » si non finie."""
+    if x is None:
+        return ""
+    v = float(x)
+    if v != v or v in (float("inf"), float("-inf")):
+        return "—"
+    entiers = len(f"{abs(v):.0f}") if abs(v) >= 1.0 else 1
+    return saisie(v, 0, max(0, CHIFFRES_EXACTS - entiers))
+
+
+def repete(x, longueur: int = 60) -> str:
+    """La valeur REFUSÉE telle qu'un message la répète : un nombre (``exacte``) ; « une valeur non finie » ; un texte entre
+    « » (coupé à ``longueur`` caractères, la coupure dite) ; vrai ou faux ; « rien » ; une liste, un objet — jamais le
+    texte de Python (« 2.5 », « 'abc' », « nan », « None »)."""
+    if x is None:
+        return "rien"
+    if isinstance(x, bool):
+        return "vrai" if x else "faux"
+    if isinstance(x, numbers.Real):
+        t = exacte(x)
+        return NON_FINIE if t == "—" else t
+    if isinstance(x, str):
+        return f"« {x if len(x) <= longueur else x[:longueur] + '…'} »"
+    if isinstance(x, (list, tuple)):
+        return "une liste"
+    if isinstance(x, dict):
+        return "un objet"
+    return f"« {type(x).__name__} »"
 
 
 def decimales(x, nd: int = 0, dec: int = 3) -> int:
