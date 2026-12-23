@@ -1349,6 +1349,12 @@ def _sec_hypotheses(cas: Dict, calc: Dict) -> str:
     return s
 
 
+# ce que dit l'écran à la place des anciens champs « Identification » (09/11/2026) — écrit ici depuis le 23/12/2026 : le texte
+# de api_web/note_cas.py portait un repère de l'outil (« comme pour tous les modules : une seule source »), et ce fichier-là ne
+# se touche pas à cette étape
+AIDE_IDENTIFICATION = "Le nom, le chantier, l'indice et la date imprimés sont ceux de cette note du site."
+
+
 def _sec_affichage(etat: Dict, cas: Dict, calc: Dict) -> str:
     L = C.ligne
     o = cas["options"]
@@ -1361,7 +1367,7 @@ def _sec_affichage(etat: Dict, cas: Dict, calc: Dict) -> str:
     engins = [c["ref"] for c in cas["charges"] if c["type"] == "engin"]
     if engins:
         s += L("Engin balayé", C.choix(["site", "balaye"], _balaye(cas), [(r, r) for r in engins]), full=True)
-    s += (_grp("Identification de la note PDF", NC.AIDE_IDENTIFICATION)
+    s += (_grp("Identification de la note PDF", AIDE_IDENTIFICATION)
           + '<div class="grp">Fichier d\'une note précédente</div>'
           + C.fichier(["note", "ouvrir"], "Ouvrir un fichier JSON des charges sur plancher", ".json")
           + C.aide("Le fichier « Enregistrer » d'une note précédente (tous les cas et les fiches ajoutées) remplace cette note."))

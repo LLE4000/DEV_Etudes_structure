@@ -72,9 +72,9 @@ def feuille(groupes: Sequence) -> str:
             continue
         corps += f'<tr class="g"><th colspan="5"><b>{C.esc(titre)}</b>{(" <span>" + m(sous) + "</span>") if sous else ""}</th></tr>'
         for li in lignes:
-            calc = f'<span class="fo">{m(li["formule"])}</span>' if li["formule"] else ""
+            calc = f'<span class="fo">{C.terme_fx(li["formule"])}</span>' if li["formule"] else ""
             if li["valeurs"]:
-                calc += f'<span class="va">= {m(li["valeurs"])}</span>'
+                calc += f'<span class="va">= {C.terme_fx(li["valeurs"])}</span>'
             u = f'{NBSP}<span class="u">{m(li["unite"])}</span>' if li["unite"] else ""
             corps += (f'<tr data-terme="{C.esc(li["cle"])}"{" class=" + chr(34) + "on" + chr(34) if li["on"] else ""}>'
                       f'<th class="nm"><span class="s">{m(li["sym"])}</span></th><td class="nom">{m(li["nom"])}</td>'

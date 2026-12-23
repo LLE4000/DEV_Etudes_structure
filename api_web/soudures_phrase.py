@@ -529,7 +529,7 @@ def texte(cas: Dict, res: Optional[Dict], nom_cas: str = "", court: bool = False
         t = w["court"] if court and w["court"] else w["texte"] + (f" {w['sous']}" if w.get("sous") else "")
         av = w.get("avant") or ""
         out += (" · " if av == "·" else av) + t if out else t
-    return re.sub(r"\s+", " ", out).strip()
+    return re.sub(r"[ \t\n]+", " ", out).strip()             # (les insécables d'un nombre et de son unité restent)
 
 
 def phrase_html(cas: Dict, res: Optional[Dict], nom_cas: str) -> str:

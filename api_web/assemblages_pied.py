@@ -761,7 +761,7 @@ def _resume_efforts(u) -> str:
                        ("Vx_Ed", "V<sub>x</sub>", "kN"), ("Vy_Ed", "V<sub>y</sub>", "kN"), ("T_Ed", "T", "kN·m")):
         x = N(u.get(k))
         if x or k == "N_Ed":
-            morceaux.append(f"{sym} {C.nb(x or 0)}")
+            morceaux.append(f"{sym} {C.saisie(x or 0)}")
     return " · ".join(morceaux)
 
 
@@ -1018,7 +1018,7 @@ def hypotheses(R, u) -> list:
     manuel = CA.est_manuel_R(R)
     n = R.get("n_t") or len(R.get("tiges") or [])
     h = [f"{'Boulons' if manuel else 'Tiges'} <b>{n} × {C.esc(u.get('ancr'))} {C.esc(u.get('classe'))}</b> · d<sub>0</sub> = "
-         f"{C.nb(R.d0)} mm · A<sub>s</sub> = {C.nb(R.As)} mm² · f<sub>ub</sub> = {C.nb(R.f_ub)} N/mm²",
+         f"{C.nb(R.d0)} mm · A<sub>s</sub> = {C.nb(R.As)} mm² · f<sub>ub</sub> = {C.saisie(R.f_ub)} N/mm²",
          f"Béton {C.esc(u.get('beton'))} · f<sub>ck</sub> = {C.nb(R.fck)} · f<sub>cd</sub> = {C.fr(R.fcd, 1)} · f<sub>jd</sub> = "
          f"{C.fr(R.fjd, 1)} N/mm² · γ<sub>c</sub> = {C.nb(N(u.get('g_c')))}"]
     if manuel:

@@ -1204,7 +1204,7 @@ def _hypotheses(cfg: Config, R, u: Dict) -> List[str]:
         cl = u.get("classe") or ""
         d0 = R.get("d_0")
         h.append(f"Boulons <b>{C.esc(R.boulon)} {C.esc(cl)}</b>" + (f" · d<sub>0</sub> = {C.nb(d0)} mm" if d0 else "")
-                 + (f" · f<sub>ub</sub> = {C.nb(R.f_ub)} N/mm²" if R.get("f_ub") else ""))
+                 + (f" · f<sub>ub</sub> = {C.saisie(R.f_ub)} N/mm²" if R.get("f_ub") else ""))
     gs = [(k, v) for k, v in u.items() if k.startswith("g_M") and v is not None and cfg.E.champ_visible(u, k)]
     if gs:
         h.append(" · ".join(f"γ<sub>{C.esc(k[2:].replace('n', ',net').replace('s', ',ser'))}</sub> = {C.saisie(v, 2)}" for k, v in gs))         # (« 1,00 », « 1,25 », « 1,10 » : deux décimales, comme ses champs)

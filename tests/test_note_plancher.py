@@ -240,7 +240,7 @@ chk("le chantier, le nom, l'indice et la date de la note du site (l'identificati
     not ecarts, ecarts)
 donnees = PL.resultat(copy.deepcopy(e))["donnees"]
 chk("l'écran ne montre plus de champ d'identification (un seul composant, les trois formats) : il dit d'où vient celle "
-    "de la note PDF", 'data-chemin="identification/' not in donnees and f'title="{C.esc(NC.AIDE_IDENTIFICATION)}"' in donnees,      # (au survol de ⓘ)
+    "de la note PDF", 'data-chemin="identification/' not in donnees and f'title="{C.esc(PL.AIDE_IDENTIFICATION)}"' in donnees,      # (au survol de ⓘ)
     donnees.count("identification/"))
 
 # 4 bis. (lot DH, étape 4, reliquat 50 — décision du bureau du 19/12/2026) la donnée ABSENTE d'une fiche de la

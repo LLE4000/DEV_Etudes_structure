@@ -1009,7 +1009,7 @@ def _expression(f: Optional[Dict]) -> str:
     if not f:
         return ""
     p = _fx(f)["parts"]
-    return " = ".join(C.symb_math(x) for x in p[1:])
+    return " = ".join(C.terme_fx(x) for x in p[1:])
 
 
 def _entraxe(res: Dict) -> str:

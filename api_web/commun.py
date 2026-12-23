@@ -112,12 +112,12 @@ def pct(t: Optional[float], nd: int = 0):
 
 
 def pc(v) -> str:
-    """Un taux déjà arrondi (pct), écrit à la française : « 64 » ou « 63,7 » ; « — » s'il manque."""
+    """Un taux déjà arrondi (pct), écrit à la française : « 64 », « 63,7 », « 1 455,3 » ; « — » s'il manque."""
     if v is None:
         return "—"
     if isinstance(v, float) and math.isinf(v):
         return "∞" if v > 0 else "-∞"
-    return _fixe(v, 1).replace(".", ",") if isinstance(v, float) and v != int(v) else f"{int(v)}"
+    return fr(v, 0 if v == int(v) else 1)
 
 
 def fr(x: Optional[float], nd: int = 1) -> str:
@@ -214,12 +214,13 @@ def retenir_hors_mm(longueurs) -> list:
 
 def longueurs_a_ressaisir(noms) -> str:
     """Le message d'une note enregistrée avant la règle du millimètre : [(nom, longueur en m)] → « Longueur enregistrée au-delà du
-    millimètre : portée, 6,0049 m — à ressaisir. » ; vide s'il n'y en a pas."""
+    millimètre : portée, 6,0049 m — à ressaisir. » ; trois nommées au plus, « et 2 autres » ; vide s'il n'y en a pas."""
     dits = list(dict.fromkeys(f"{nom}, {saisie(x, 2, DECIMALES_CHAMP)}{NBSP}m" for nom, x in noms if x is not None and round(float(x), 9) in HORS_MM))
     if not dits:
         return ""
-    s = "s" if len(dits) > 1 else ""
-    return message(f"Longueur{s} enregistrée{s} au-delà du millimètre : {esc(' ; '.join(dits))} — à ressaisir.")
+    s, n = "s" if len(dits) > 1 else "", len(dits) - 3
+    suite = f" ; et {n} autre{'s' if n > 1 else ''}" if n > 0 else ""
+    return message(f"Longueur{s} enregistrée{s} au-delà du millimètre : {esc(' ; '.join(dits[:3]))}{suite} — à ressaisir.")
 
 
 def metres(x: Optional[float]) -> str:
@@ -288,7 +289,7 @@ def puissance(x: float, nd: int = 0, fois: str = "·") -> str:
     if not x:
         return "0"
     m, e = f"{float(x):.{nd}e}".split("e")
-    return f"{_signe(m.replace('.', ','))}{fois}10{str(int(e)).translate(_EXPOSANTS)}"
+    return f"{fr(float(m), nd)}{fois}10{str(int(e)).translate(_EXPOSANTS)}"
 
 
 def qte(x: Optional[float], unite: str, nd: int = 1) -> str:
@@ -362,7 +363,7 @@ def phrase(s: str, autres=()) -> str:
     """Une PHRASE du moteur (une hypothèse, un avertissement, un sous-titre) posée dans la page : échappée, chaque symbole avec son
     indice, qu'il y soit écrit « V_ELS » ou « VEd » (``indices`` puis ``symb_math``). Un texte TAPÉ par l'utilisateur ne passe pas
     par ici : il s'échappe (``esc``)."""
-    return symb_math(indices(s, autres))
+    return symb_math(indices(milliers(s), autres))
 
 
 # ------------------------------------------------------------------ un texte du MOTEUR, à l'écriture de l'écran
@@ -423,25 +424,30 @@ def indices(s: str, autres=()) -> str:
 
 # Les milliers : un moteur écrit ses formules et ses lignes sans séparateur (« J = 22300 mm² », « 11144,5 MPa »), l'écran écrit
 # les siens avec l'espace fine (« 22 300 ») : UNE règle les pose où l'écran écrit un texte du moteur. Ne sont pas des
-# nombres à grouper : un numéro de norme ou une désignation (« EN 1993-1-8:2005 », « ISO 7089 », « HEA 1000 »), une date
-# (« 10/11/2026 », « mai 2018 »).
-_GRAND = re.compile(r"(?<![\w.,:§\u202f])(\d{4,})(?![\w:.]|-\d|\u202f\d)")
-_SIGNE_AVANT, _SIGNE_APRES = re.compile(r"[=×·/+−(|√≤≥<>]\s*$"), re.compile(r"^(?:,\d+)?\s*(?:[=×·/+−)|≤≥<>²³]|k?N\b|mm|cm|MPa|GPa)")
+# nombres à grouper : un numéro de norme ou une désignation (« EN 1993-1-8:2005 », « ISO 7089 », « HEA 1000 »), une date ou une
+# édition (« 10/11/2026 », « (…, mai 2018) », « Ergon 2018 · M_Rd », « (Clapeyron, 1857) ») — un nombre de 1800 à 2099 ne se
+# groupe que si ce qui l'entoure dit que c'en est un : une égalité, une opération, une décimale, une unité —, les dimensions
+# collées d'un nom (« Panneau 1250×625×18 », comme « L100×100×10 »).
+_GRAND = re.compile(r"(?<![\w.,:§\u202f])(\d{4,})(?!(?![²³⁴])[\w:.]|-\d|\u202f\d)")              # (« 1100³ » : un nombre et sa puissance)
+_SIGNE_AVANT = re.compile(r"(?:[=×+−√≤≥<>]\s*|\S·|\S/|\s/\s)$")
+_SIGNE_APRES = re.compile(r"^(?:,\d|\s*[=×≤≥<>²³⁴]|·\S|/\S|\s/\s|\s(?:k?N|k?Nm|mm|cm|m|MPa|GPa|kPa|kg|%)(?![A-Za-z]))")
+_NOM_AVANT = re.compile(r"[A-Z]{2,}\s?(?:[\d-]+/)*$|(?<!\d)\d{1,2}/(?:\d{1,2}/)?$|\d×$")
+
+
+def _se_groupe(s: str, m) -> bool:
+    """Le nombre ``m`` de ``s`` (quatre chiffres au moins, sans séparateur) en est-il un — et non une norme, une désignation, une date ?"""
+    avant, apres = s[max(0, m.start() - 12):m.start()], s[m.end():m.end() + 8]
+    if _NOM_AVANT.search(avant) or re.match(r"×\d", apres):
+        return False
+    n = m.group(1)
+    return not (len(n) == 4 and n[:2] in ("18", "19", "20")) or bool(_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres))
 
 
 def milliers(s: str) -> str:
     """Les nombres d'au moins quatre chiffres d'un texte du moteur, leurs milliers séparés par l'espace fine insécable
     (« 22300 mm² » → « 22 300 mm² », « 1447,2 N/mm » → « 1 447,2 N/mm »)."""
     s = s or ""
-
-    def rep(m):
-        n, avant, apres = m.group(1), s[:m.start()], s[m.end():]
-        if re.search(r"[A-Z]{2,}\s?$", avant) or re.search(r"\d{1,2}/\d{1,2}/$", avant):
-            return n
-        if len(n) == 4 and n[:2] in ("19", "20") and not (_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres)):
-            return n
-        return _grouper(n)
-    return _GRAND.sub(rep, s)
+    return _GRAND.sub(lambda m: _grouper(m.group(1)) if _se_groupe(s, m) else m.group(1), s)
 
 
 def icon(nom: str) -> str:
@@ -579,13 +585,20 @@ def verdict_valeur(x: Optional[float], unite: str, titre: str, comparaison: str 
             f'<div class="gov"><b>{esc(titre)}</b>{comparaison}</div></div>')
 
 
+def terme_fx(s: str) -> str:
+    """Un morceau d'une ligne de calcul (la formule, ses valeurs, son résultat) : ses symboles avec leur indice, ses milliers
+    séparés comme ceux du résultat — « 0,04 × 1000 × 200 = 8 000 mm² » se lisait de deux façons sur la même ligne (lot DH,
+    étape 5)."""
+    return symb_math(milliers(s))
+
+
 def lignes_fx(lignes: List[Dict]) -> str:
     """Les lignes « symbole = formule = valeurs = résultat » d'un groupe (les taux en pastille de couleur)."""
     out = ""
     for li in lignes:
         parts = li["parts"]
-        h = f'<span class="s">{symb_math(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{symb_math(p)}</span>' for p in parts[1:])
-        res = f'<span class="chip {li["niveau"]}">{symb_math(li["res"])}</span>' if li.get("niveau") else f'<span class="r">{symb_math(li["res"])}</span>'
+        h = f'<span class="s">{symb_math(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{terme_fx(p)}</span>' for p in parts[1:])
+        res = f'<span class="chip {li["niveau"]}">{terme_fx(li["res"])}</span>' if li.get("niveau") else f'<span class="r">{terme_fx(li["res"])}</span>'
         out += f'<div class="fx">{h}<span class="eq">=</span>{res}</div>'
     return out
 

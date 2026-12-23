@@ -48,11 +48,13 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
+sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 from acier.bibliotheques import DB, PERSO  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 from api_web import assemblages_pied as PI  # noqa: E402
 from api_web import commun as C  # noqa: E402
+from outils_gardes import lu_ecran as LU  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = int(os.environ.get("TIRAGES", "40"))       # jeux tirés au hasard (partie 3)
@@ -326,6 +328,12 @@ def site_kv(lignes):
     return [[a, b] for a, b, _f in lignes]
 
 
+def dans(texte, textes):
+    """L'écran Streamlit dit-il ce texte du site ? (23/12/2026, le harnais SUIT : mêmes mots, mêmes valeurs, chacun dans son écriture —
+    « 1 190,51 kN·m/m » ici, « 1190,51 kNm/m » là : ``outils_gardes/lu_ecran.meme``)"""
+    return any(isinstance(t, str) and LU.meme(texte, t) for t in textes)
+
+
 logging.disable(logging.CRITICAL)
 ES, ER, EM = ecran("ecran_saisie"), ecran("ecran_resultats"), ecran("manuel.ecran")
 
@@ -405,7 +413,9 @@ print("\n=== 2. Les copies nommées de l'écran Streamlit ===")
 chk("options courtes = ecran_saisie.AFFICHAGE ; types d'élément = manuel/ecran.AFF_TYPES ; dimensions par type",
     PI.AFFICHAGE == ES.AFFICHAGE and PI.AFF_TYPES == EM.AFF_TYPES and PI.DIMS_ELEM == EM.DIMS_PAR_TYPE)
 chk("aides = ecran_saisie.AIDES (vérification complète) et AIDES_MANUEL (calcul manuel), entrée par entrée",
-    all(ES.AIDES[k] == v for k, v in PI.AIDES_CO.items()) and all(ES.AIDES_MANUEL[k] == v for k, v in PI.AIDES_MA.items()),
+    # (23/12/2026, le harnais SUIT : « calculé par l'outil » est un repère interne — le site écrit « calculé »)
+    all(ES.AIDES[k].replace(" par l'outil", "") == v for k, v in PI.AIDES_CO.items())
+    and all(ES.AIDES_MANUEL[k].replace(" par l'outil", "") == v for k, v in PI.AIDES_MA.items()),
     [k for k, v in PI.AIDES_MA.items() if ES.AIDES_MANUEL.get(k) != v])
 # (25/11/2026 : les « natures » des formules n'étaient dites que dans l'onglet Méthode de la toile, retiré avec lui)
 chk("périmètre, critères, vocabulaire, légendes du plan = les constantes de l'écran",
@@ -459,17 +469,17 @@ for nom, R, u, _e in COMPLETS:
         ER.bloc_platine(R)
     d = PI.platine_complet(R)
     if not d["actif"]:
-        if d["note"] not in fs.textes:
+        if not dans(d["note"], fs.textes):
             diff_pl.append((nom, "note"))
         continue
     etat_, titre, comp, elems = fs.statuts[0]
-    if (titre, comp) != (d["titre"], d["complement"]) or [(a, _x(b), c) for a, b, c in elems] != [(a, _x(b), c) for a, b, c in d["criteres"]]:
+    if not LU.meme((titre, comp), (d["titre"], d["complement"])) or not LU.meme([(a, _x(b), c) for a, b, c in elems], [(a, _x(b), c) for a, b, c in d["criteres"]]):
         diff_pl.append((nom, "état", titre, d["titre"]))
     tabs = [t[2] for t in fs.tables]
     for i, cle in enumerate(("comprime", "tendu")):
-        if cellules(tabs[i]) != site_kv(d[cle][1]) or "**" + d[cle][0] + "**" not in fs.textes:
+        if not LU.meme(cellules(tabs[i]), site_kv(d[cle][1])) or not dans("**" + d[cle][0] + "**", fs.textes):
             diff_pl.append((nom, cle, ecarts(cellules(tabs[i]), site_kv(d[cle][1]))[:2]))
-    if d["navier"] not in fs.textes:
+    if not dans(d["navier"], fs.textes):
         diff_pl.append((nom, "Navier"))
 chk(f"vérification complète : « l'épaisseur de la platine, le calcul à la main » = ecran_resultats.bloc_platine "
     f"({len(COMPLETS)} résultats)", len(COMPLETS) >= 8 and not diff_pl, diff_pl[:2])
@@ -481,28 +491,28 @@ for nom, R, u, _e in MANUELS:
             EM.detail_main(R)
     d = PI.platine_manuel(R)
     if not d["actif"]:
-        if actif or d["note"] not in fs.textes:
+        if actif or not dans(d["note"], fs.textes):
             diff_mn.append((nom, "note"))
         continue
     etat_, titre, comp, elems = fs.statuts[0]
-    if (titre, comp) != (d["titre"], d["complement"]) or [(a, _x(b), c) for a, b, c in elems] != [(a, _x(b), c) for a, b, c in d["criteres"]]:
+    if not LU.meme((titre, comp), (d["titre"], d["complement"])) or not LU.meme([(a, _x(b), c) for a, b, c in elems], [(a, _x(b), c) for a, b, c in d["criteres"]]):
         diff_mn.append((nom, "état", titre, d["titre"]))
     D = PI.detail_main(R)
     tabs = list(fs.tables)
     for cle in ("tendus", "sections"):
         titre_t, ent, lignes, cap = D[cle]
-        if "**" + titre_t + "**" not in fs.textes or cap not in fs.textes:
+        if not dans("**" + titre_t + "**", fs.textes) or not dans(cap, fs.textes):
             diff_mn.append((nom, cle, "titre ou légende"))
         if lignes:
             t = tabs.pop(0)
-            if t[1] != ent or cellules(t[2]) != lignes:
+            if not LU.meme(t[1], ent) or not LU.meme(cellules(t[2]), lignes):
                 diff_mn.append((nom, cle, t[1], ent, ecarts(cellules(t[2]), lignes)[:2]))
     for cle in ("console", "trous"):
         titre_t, lignes = D[cle]
         t = tabs.pop(0)
-        if "**" + titre_t + "**" not in fs.textes or cellules(t[2]) != site_kv(lignes):
+        if not dans("**" + titre_t + "**", fs.textes) or not LU.meme(cellules(t[2]), site_kv(lignes)):
             diff_mn.append((nom, cle, ecarts(cellules(t[2]), site_kv(lignes))[:2]))
-    if D["pied"] not in fs.textes:
+    if not dans(D["pied"], fs.textes):
         diff_mn.append((nom, "légende finale"))
 chk(f"calcul manuel : l'épaisseur requise et ses quatre critères = manuel/ecran.bloc_etat, le détail comme à la main "
     f"(boulon par boulon, face par face, bande comprimée, trous) = detail_main ({len(MANUELS)} résultats)",
@@ -515,7 +525,7 @@ for nom, R, u, _e in RESULTATS:
     with faux_st(M) as fs:
         M._parametres_retenus(R)
     site = (PI.parametres_manuel if M is EM else PI.parametres_complet)(R)
-    if fs.tables[0][2] != [[str(a), str(b)] for a, b in site]:
+    if not LU.meme(fs.tables[0][2], [[str(a), str(b)] for a, b in site]):
         diff_par.append((nom, ecarts(fs.tables[0][2], site)[:2]))
 chk(f"« Paramètres retenus » des deux modes = _parametres_retenus de l'écran ({len(RESULTATS)} résultats)",
     not diff_par, diff_par[:2])
@@ -525,10 +535,10 @@ for nom, R, u, _e in COMPLETS:
         ER.onglet_repartition(R)
     d = PI.repartition(R)
     t_dir, t_tig, t_ran = fs.tables[:3]
-    if (cellules(t_dir[2]) != d["directions"][1] or t_dir[1] != d["directions"][0] or cellules(t_tig[2]) != d["tiges"][2]
-            or t_tig[1] != d["tiges"][1] or cellules(t_ran[2]) != d["rangees"][2] or t_ran[1] != d["rangees"][1]):
+    if not (LU.meme(cellules(t_dir[2]), d["directions"][1]) and LU.meme(t_dir[1], d["directions"][0]) and LU.meme(cellules(t_tig[2]), d["tiges"][2])
+            and LU.meme(t_tig[1], d["tiges"][1]) and LU.meme(cellules(t_ran[2]), d["rangees"][2]) and LU.meme(t_ran[1], d["rangees"][1])):
         diff_rep.append((nom, ecarts(cellules(t_tig[2]), d["tiges"][2])[:2]))
-    if not all(x in fs.textes for x in (d["intro"], d["niveaux"], d["tiges"][3], "##### " + d["titre_domaine"])):
+    if not all(dans(x, fs.textes) for x in (d["intro"], d["niveaux"], d["tiges"][3], "##### " + d["titre_domaine"])):
         diff_rep.append((nom, "textes"))
 chk(f"la répartition (domaine par direction, tiges, rangées) = ecran_resultats.onglet_repartition ({len(COMPLETS)} résultats)",
     not diff_rep, diff_rep[:2])
@@ -538,9 +548,9 @@ for nom, R, u, _e in MANUELS:
         EM.onglet_efforts(R)
     d = PI.efforts_manuel(R)
     t_b, t_r = fs.tables[:2]
-    if cellules(t_b[2]) != d["boulons"][2] or t_b[1] != d["boulons"][1] or t_r[2] != [[a, b] for a, b in d["repartition"][1]]:
+    if not (LU.meme(cellules(t_b[2]), d["boulons"][2]) and LU.meme(t_b[1], d["boulons"][1]) and LU.meme(t_r[2], [[a, b] for a, b in d["repartition"][1]])):
         diff_eff.append((nom, ecarts(cellules(t_b[2]), d["boulons"][2])[:2]))
-    if d["intro"] not in fs.textes or d["boulons"][3] not in fs.textes:
+    if not dans(d["intro"], fs.textes) or not dans(d["boulons"][3], fs.textes):
         diff_eff.append((nom, "textes"))
 chk(f"les efforts des tiges (calcul manuel) = manuel/ecran.onglet_efforts ({len(MANUELS)} résultats)", not diff_eff, diff_eff[:2])
 
@@ -669,7 +679,7 @@ def fautes_perimetre(R, r):
     cfg = A.pour(CFG, R)
     titre = "Non vérifiés ici" if manuel else "Non revérifiés ici"
     limites = PI.NON_VERIFIES if manuel else PI.NON_REVERIFIES
-    pied = f"<b>{titre}</b> : " + C.esc(" ; ".join(limites)) + "."
+    pied = f"<b>{titre}</b> : " + A.math_html(" ; ".join(limites)) + "."
     n = r["volets"].count(pied)
     return [] if n == len(A._groupes(cfg, R)) >= 1 and len(limites) >= 3 else [(titre, n, len(A._groupes(cfg, R)))]
 
@@ -682,7 +692,7 @@ for nom, R, u, e in RESULTATS[:40]:
     groupes = A._groupes(cfg, R)
     noms = [g for g, *_ in groupes]
     trouves = [b for _g, c, b, _n, _t in lignes if c != "platine" or b == "Platine"]
-    if [b for b in trouves if b != "Géométrie"] != [html.escape(n, quote=True) for n in noms]:
+    if [LU.nu(b) for b in trouves if b != "Géométrie"] != noms:
         defauts.append((nom, "lignes", trouves, noms))
     for grp, _n, eta, ok, pire, on, info in groupes:
         ligne = [x for x in lignes if x[2] == grp]
@@ -716,9 +726,9 @@ for nom, R, u, e in RESULTATS[:40]:
             defauts.append((nom, "quatre critères", [(x[2], x[4]) for x in crit], att))
     for c in R.checks:
         if c.active:
-            ed, rd, un = cfg.S.ed_rd(c)
+            ed, rd, juste = LU.ed_rd(A, cfg, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
             fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
-            if f">{ed}{' ' + un if un else ''}<" not in fen or f">{rd}{' ' + un if un else ''}<" not in fen:
+            if not juste or f">{ed}<" not in fen or f">{rd}<" not in fen:
                 defauts.append((nom, "fenêtre", c.key, ed, rd))
             _aide, lf = cfg.formules(R, c)
             if not lf or lf[-1]["parts"][0] != "η" or C.lignes_fx(lf) not in fen:

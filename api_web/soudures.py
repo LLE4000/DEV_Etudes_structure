@@ -898,8 +898,7 @@ def _ligne_fx(s) -> Dict:
     parts, r = KF.morceaux(s)
     if s.nom.startswith("η") and s.nd == -1:
         return {"parts": parts, "res": taux_texte(s.res), "niveau": C.niveau(s.res)}
-    # (étape 5) les milliers d'une ligne du moteur, comme le reste de l'écran (« 1857,4 cm⁴ » : 1 857,4 ; l'aire et les inerties)
-    return {"parts": [C.milliers(p) for p in parts], "res": C.milliers(r), "niveau": ""}
+    return {"parts": parts, "res": r, "niveau": ""}                 # (ses milliers : ``commun.terme_fx``)
 
 
 def _maj(s: str) -> str:

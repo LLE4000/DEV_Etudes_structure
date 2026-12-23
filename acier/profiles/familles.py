@@ -53,7 +53,7 @@ FAMILLES: Dict[str, Dict] = {
               "description": "Série extra-légère des HE, hors norme de dimensions pour certains tonnages."},
     "HL":    {"libelle": "Poutrelles HL (très larges ailes)", "groupe": "I/H", "norme": "EN 10365:2017",
               "dims": ("h", "b", "tw", "tf", "r"), "forme": "I", "courant": False,
-              "description": "Poutrelles de grande hauteur à très larges ailes (920 à 1100 mm)."},
+              "description": "Poutrelles de grande hauteur à très larges ailes (920 à 1 100 mm)."},
     "HD":    {"libelle": "Poteaux HD (larges ailes)", "groupe": "I/H", "norme": "EN 10365:2017",
               "dims": ("h", "b", "tw", "tf", "r"), "forme": "I", "courant": False,
               "description": "Poteaux à larges ailes, séries lourdes jusqu'à 1 299 kg/m."},

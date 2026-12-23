@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """GARDE DE CLASSE « une grandeur, une écriture par écran » (lot DH, étape 5, S3 points 6 et 7 bis — décisions du bureau du
-23/12/2026 ; reliquat 61 c), et ses deux voisines.
+23/12/2026 ; reliquat 61 c), et ses trois voisines.
 
 Elle rejoue CHAQUE pas de CHAQUE cas de référence des vingt modules et chaque rubrique des bibliothèques (une réponse = un écran :
 les données, les résultats, les vues, les dessins, les fenêtres), et rougit quand
@@ -12,7 +12,9 @@ les données, les résultats, les vues, les dessins, les fenêtres), et rougit q
    lit ;
 3. un RÉSULTAT porte les décimales d'une saisie (trois au moins, et cinq chiffres significatifs au moins : « 12,192 j »,
    « 18,964 kg/m »). Un TERME d'une formule écrite avec ses valeurs garde les siens (il faut refaire le calcul à la main), et un
-   résultat REPRIS dans la formule suivante aussi (décision D4 a : la même valeur sur sa ligne et dans la suivante).
+   résultat REPRIS dans la formule suivante aussi (décision D4 a : la même valeur sur sa ligne et dans la suivante) ;
+4. un nombre d'au moins quatre chiffres s'y lit SANS son espace des milliers (« 0,04 × 1000 × 200 = 8 000 mm² ») : la règle de
+   l'écran, ``commun.milliers``, ne doit plus rien avoir à grouper — dessins compris.
 
 La lecture et les règles : tests/outils_gardes/regle_grandeur.py. Les exceptions sont NOMMÉES par nature (``EXCEPTIONS``), chacune
 sert ; ce qu'une autre part de l'étape corrige en même temps est nommé dans ``EN_ATTENTE`` — la fusion la VIDE.
@@ -45,7 +47,7 @@ def chk(nom, cond, info=""):
 
 
 # ====================================================================== les exceptions NOMMÉES
-# (nom, règle — 1 grandeur, 2 symbole, 3 résultat —, modules (vide : tous), motif cherché dans « chemin | symbole | contexte », raison)
+# (nom, règle — 1 grandeur, 2 symbole, 3 résultat, 4 milliers —, modules (vide : tous), motif cherché dans « chemin | symbole | contexte », raison)
 EXCEPTIONS = [
     ("le repère d'un objet", 1, (), re.compile(r"\| [A-Z]\d+ \|"),
      "« H5 », « P1 », « M2 » nomment un hourdis, une poutre, un montant : la case voisine n'est pas leur valeur"),
@@ -66,8 +68,10 @@ EXCEPTIONS = [
      "au millième de kN·m, comme sur le croquis et dans la note (la part des notes le nomme aussi)"),
     ("une colonne qui aligne ses décimales", 3, ("sol", "taux"), re.compile(r"\| [\d,\u202f ]+ \| [\d,\u202f ]+ \|"),
      "les tassements d'une tranche (mm, au millième), les longueurs du bordereau : une colonne garde les décimales de sa plus petite valeur"),
+    ("le nom d'une fiche", 4, ("plancher",), re.compile(r"(?:OSB/3|composite) · (?:1000 × )?1[02][05]0"),
+     "« Panneau OSB/3 · 1250 × 625 × 18 », « Plaque de grue composite · 1000 × 1000 » : le nom de la fiche, la clé qu'une note enregistrée retient"),
 ]
-# ce qu'une AUTRE part de l'étape 5 corrige en même temps : {(règle, module, symbole ou nombre) : la part et le fichier}. La fusion
+# ce qu'une AUTRE part de l'étape 5 corrige en même temps : {(règle, module, symbole, nombre ou endroit) : la part et le fichier}. La fusion
 # la VIDE ; une entrée qui ne sert plus se dit (elle est à ôter), elle ne rougit pas
 EN_ATTENTE = {
     # les dessins des notes, qui servent aussi à l'écran (part E2) : R et H à deux décimales au moins (« R = 35 kN » à côté de « 35,00 »)
@@ -81,6 +85,12 @@ EN_ATTENTE = {
     # les écritures des notes (part E3b)
     (1, "plancher", "γG"): "E3b — plancher/charges/methode.py : γ_G avec son indice",
     (1, "plancher", "γQ"): "E3b — plancher/charges/methode.py : γ_Q avec son indice",
+    # les milliers des dessins (parts E2, E2b) et ceux que l'écrivain du kit et des soudures pose (part E3b : ``acier.ecriture.milliers``)
+    (4, "garde_corps", "/vues"): "E2, E3b — les cotes du dessin par ``AF.saisie``, qui groupe chez E3b (« H = 1 100 »)",
+    (4, "assemblages", "/vues"): "E2 — platine_beton/schemas.py : « C = 2 000,0 kN », la bande « N_Ed = 1 770 »",
+    (4, "soudures", "/vues"): "E3b — acier/soudures/affichage.py : la carte des contraintes « 1 236 N/mm »",
+    (4, "plancher", "/vues"): "E2b — api_web/dessin_plancher.py : « M_Rd 44 à 1 006 kN·m » par C.saisie",
+    (4, "bib:beton", "/tableau"): "E2b — api_web/dessin_biblio_hourdis.py : la cote 1 196 de la coupe",
     (3, "garde_corps", "10,296"): "E3b — le kit des formules : une valeur reprise a la même écriture sur les deux lignes (« 10,296 », puis « 10,3/2 »)",
 }
 
@@ -114,12 +124,19 @@ def juger(module: str, rep: dict, connues: set, servies: set, attendues: set) ->
                 attendues.add((3, module, nb))
             elif not excuse(3, module, f"{ch} | {ctx}", servies):
                 out.append((3, (re.sub(r"\d", "#", ctx[-52:]),), f"{nb} — {ch} : …{ctx}…"))
+        for nb, ctx in RG.sans_milliers(h):
+            endroit = "/" + ch.split("/")[1]
+            if (4, module, endroit) in EN_ATTENTE:
+                attendues.add((4, module, endroit))
+            elif not excuse(4, module, f"{ch} | {ctx}", servies):
+                out.append((4, (endroit, re.sub(r"\d", "#", ctx[-40:])), f"{nb} — {ch} : …{ctx}…"))
     return out
 
 
 REGLES = {1: "une GRANDEUR s'écrit d'une seule façon sur son écran (mêmes décimales, même symbole, même unité)",
           2: "un SYMBOLE porte son indice partout où l'œil le lit, hors des dessins",
-          3: "un RÉSULTAT ne porte pas les décimales d'une saisie (hors terme d'une formule, hors résultat repris dans la suivante)"}
+          3: "un RÉSULTAT ne porte pas les décimales d'une saisie (hors terme d'une formule, hors résultat repris dans la suivante)",
+          4: "un nombre d'au moins quatre chiffres a l'espace de ses milliers partout où l'œil le lit, dessins compris"}
 
 
 def main(argv) -> int:
@@ -170,7 +187,7 @@ def main(argv) -> int:
 
 
 def temoins() -> None:
-    """La lecture et les trois règles, sur des écrans d'essai : ce qu'elles voient, ce qu'elles laissent."""
+    """La lecture et les quatre règles, sur des écrans d'essai : ce qu'elles voient, ce qu'elles laissent."""
     print("\n=== Les règles, sur des écrans d'essai ===")
 
     def d(h):
@@ -207,6 +224,10 @@ def temoins() -> None:
     chk("règle 3 voit « 12,192 j », « 95,0018 », « 32,291 kN·m » ; elle laisse une saisie, un terme, un résultat repris",
         tp["t = 0 + (10,729 − 0) / 0,88 = 12,192 j"] == ["12,192"] and tp["w = 95,0018 kN"] == ["95,0018"] and not tp["p = 12,345 m"]
         and not tp["η = 44,463 / 58,025 = 76,6 %"] and tp["M_w = 28,331 kN·m | M1 = 28,331 + 88 × 45/10³ = 32,291 kN·m"] == ["32,291"], tp)
+    ml = {t: [x[0] for x in RG.sans_milliers(t)] for t in ("A_s,max = 0,04 × 1000 × 200 = 8 000 mm²", "f = 0,45 × 10³ × 1100³/(3 × 210000 × 135622)", "H 1100 · Barreaudage",
+                                                           "EN 1993-1-8:2005 · DIN 1025/1026 · HEA 1000 · 10/11/2026 · (…, mai 2018) · Ergon 2018 · Panneau 1250×625×18")}
+    chk("règle 4 voit « 1000 » d'une formule, « 1100³ », « H 1100 » ; elle laisse une norme, une désignation, une date, une édition",
+        [len(v) for v in ml.values()] == [1, 3, 1, 0], ml)
     # les écrivains
     chk("un champ a SES décimales, et le texte les mêmes : « 0,50 » pour 0,5 tapé (nd = 2), « 0,905 » pour 0,905",
         'value="0,50"' in C.num(["q"], 0.5, "kN/m", nd=2) and C.saisie(0.5, 2) == "0,50" and 'value="0,905"' in C.num(["q"], 0.905, "kN/m", nd=2)
@@ -221,6 +242,13 @@ def temoins() -> None:
     A.effort_saisi = vraie
     f = [x for x in juger("assemblages", r, RG.saisies(r["etat"]), serv, set()) if x[0] == 1]
     chk("témoin de mutation — « V_Ed 125,0 kN » rendu à la bande de l'en-tête des assemblages : la règle 1 le voit", any("VEd" == x[1][0] for x in f), f[:3])
+    vraie, C.terme_fx = C.terme_fx, C.symb_math
+    from api_web import dalle as DA  # noqa: PLC0415,F401
+    r = RJ.req("dalle", {"action": "nouveau"})
+    r = RJ.req("dalle", {"action": "calculer", "etat": r["etat"]})
+    C.terme_fx = vraie
+    f = [x for x in juger("dalle", r, RG.saisies(r["etat"]), serv, set()) if x[0] == 4]
+    chk("témoin de mutation — « 0,04 × 1000 × 200 = 8 000 mm² » rendu aux lignes de calcul de la dalle : la règle 4 le voit", bool(f), f[:3])
     vraie, GC._charge = GC._charge, lambda x: C.nb(x)
     r = RJ.req("garde_corps", {"action": "nouveau"})
     r = RJ.req("garde_corps", {"action": "calculer", "etat": r["etat"]})

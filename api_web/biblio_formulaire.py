@@ -192,4 +192,4 @@ def remplacer(texte: str, valeurs: Dict[str, float], nd: int = 4) -> str:
             out += {"·": " × ", "×": " × ", "*": " × ", "/": " / ", "+": " + ", "−": " − ", "-": " − ", ";": " ; "}.get(t, t)
         else:
             out += t
-    return re.sub(r"\s+", " ", re.sub(r"\(\s+", "(", out)).strip()
+    return re.sub(r" +", " ", re.sub(r"\( +", "(", out)).strip()             # (l'espace fine d'un nombre reste insécable)

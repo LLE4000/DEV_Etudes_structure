@@ -146,7 +146,7 @@ def _longueur_appui(v, nom: str) -> Optional[float]:
         return None
     x = _nombre(v, nom)
     if not 0.0 <= x <= SS_MAX:
-        raise Refus(f"{nom} : de 0 à {FMT.nb(SS_MAX)} mm")
+        raise Refus(f"{nom} : de 0 à {EC.exacte(SS_MAX)} mm")
     return x
 
 

@@ -529,11 +529,11 @@ def _resume_filtres(filtres: Sequence[Dict]) -> str:
             continue
         s = symbole(f["cle"])
         if f["min"] is not None and f["max"] is not None:
-            out.append(f"{C.nb(f['min'], 6)} ≤ {s} ≤ {C.nb(f['max'], 6)}")
+            out.append(f"{C.saisie(f['min'])} ≤ {s} ≤ {C.saisie(f['max'])}")
         elif f["min"] is not None:
-            out.append(f"{s} ≥ {C.nb(f['min'], 6)}")
+            out.append(f"{s} ≥ {C.saisie(f['min'])}")
         else:
-            out.append(f"{s} ≤ {C.nb(f['max'], 6)}")
+            out.append(f"{s} ≤ {C.saisie(f['max'])}")
     return " · ".join(out)
 
 
