@@ -94,8 +94,23 @@
 
 /* ---------------------------------------------------------------- tablette et téléphone */
 @media (max-width: 760px) {
-  .secard .lit, .chp-tete { grid-template-columns: 30px 84px minmax(0, 1fr) var(--moins); }
+  /* (la charge garde 84 px — « 125,5 kN » en 16 px —, le répartiteur prend ce que le repère n'use pas : « Tôle 600×600×20 » se lit entier) */
+  .secard .lit, .chp-tete { grid-template-columns: 26px 84px minmax(0, 1fr) var(--moins); column-gap: 5px; }
   .chp-doc td.chp-src { min-width: 160px; }
+}
+/* la table des fiches (vue « Méthode ») : quatre colonnes de TEXTE ne tiennent pas de front au téléphone — le dessin et la fiche, puis
+   son contenu et sa source dessous, sur toute la largeur ; l'en-tête garde ses trois titres, dans cet ordre */
+@media (max-width: 700px) {
+  .chp-tab:has(.chp-src), .chp-tab:has(.chp-src) tbody { display: block; }
+  .chp-tab:has(.chp-src) thead tr { display: flex; gap: 14px; border-bottom: 1px solid #E5E8ED; }
+  .chp-tab:has(.chp-src) tbody tr { display: grid; grid-template-columns: 68px minmax(0, 1fr); align-items: center; padding: 6px 0; border-bottom: 1px solid #EEF1F5; }
+  .chp-tab:has(.chp-src) :is(th, td) { border-bottom: 0; }
+  .chp-tab:has(.chp-src) th:first-child { display: none; }
+  .chp-tab:has(.chp-src) td { padding: 3px 8px; }
+  .chp-tab:has(.chp-src) td:nth-child(n+3) { grid-column: 1 / -1; min-width: 0; }
+  .chp-tab:has(.chp-src) td.chp-pc:empty { display: none; }
+  .chp-tab:has(.chp-src) td.chp-pc:empty + td { grid-column: 1 / -1; }
+  .chp-doc td.chp-src { font-size: 12px; }
 }
 
 /* la fiche d'engin : deux lignes par appui (nom · dx · dy · retirer, puis a · b · P · φ). Sur la grille à quatre

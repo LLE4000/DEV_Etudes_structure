@@ -366,11 +366,12 @@ label.fichier { width: max-content; max-width: 100%; height: auto; min-height: 2
    taux) et laisse les modules à portée. Mesuré par verifier_site.js (« Reprendre » compacte). */
 /* (trois cartes par rangée, deux quand elles auraient moins de 270 px : à 1 280 px, le taux y recouvrait la date) */
 .accueil .resume { margin-bottom: 0; grid-template-columns: repeat(auto-fill, minmax(max(270px, 31%), 1fr)); gap: 10px; }
-.accueil .rcard { cursor: pointer; flex-direction: row; align-items: stretch; height: 70px; }
+.accueil .rcard { cursor: pointer; flex-direction: row; align-items: stretch; min-height: 70px; }
 .accueil .rcard:hover { border-color: var(--accent-line); box-shadow: var(--shadow-2); }
 .accueil .rcard .thumb { flex: none; width: 84px; height: auto; padding: 6px; border-bottom: 0; border-right: 1px solid var(--line); }
 .accueil .rcard .thumb svg { width: 100% !important; height: 100% !important; }
-.accueil .rcard .body { flex: 1; min-width: 0; padding: 8px 10px 8px 12px; gap: 2px; justify-content: center; }
+.accueil .rcard .body { flex: 1; min-width: 0; padding: 7px 10px 7px 12px; gap: 2px; justify-content: center; }
+.accueil .rcard .body > * { flex: none; }      /* (à 70 px figés, le nom perdait ses jambages et la pastille des initiales son haut : 23/12/2026) */
 .accueil .rcard .t { font-size: 13px; line-height: 1.3; }
 .accueil .rcard .m { font-size: 11.5px; line-height: 1.35; gap: 4px; }
 .accueil .rcard .ou { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -536,7 +537,12 @@ button.addrow { justify-content: flex-start; width: max-content; }
   background: linear-gradient(270deg, var(--ombre-suite), transparent); }
 :where([data-bords*="g"] > table, [data-bords*="g"] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2))) > :first-child:where(:not([colspan]))::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 14px; pointer-events: none;
   background: linear-gradient(90deg, var(--ombre-suite), transparent); }
-@media print { [data-bords] { -webkit-mask-image: none !important; mask-image: none !important; } }
+/* (sur le papier rien ne défile : ni estompe, ni ombre, ni colonne retenue) */
+@media print {
+  [data-bords] { -webkit-mask-image: none !important; mask-image: none !important; }
+  [data-bords] tr > :is(:first-child, :last-child) { position: static !important; }
+  [data-bords] tr > :is(:first-child, :last-child)::after { content: none !important; }
+}
 
 /* ---------------------------------------------------------------- la feuille : titre, légende, phrase, cartouche */
 /* la légende de CHAQUE vue se lit en entier (la charte la cachait sous 1 360 px, et la première vue la remplaçait par
@@ -846,7 +852,8 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .page.accueil { grid-template-columns: minmax(0, 1fr); }
   /* « Reprendre » : deux cartes l'une sous l'autre, les suivantes au glissé */
   .accueil .resume { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-columns: 86%; gap: 8px; }
-  .accueil .rcard { height: 62px; }
+  .accueil .rcard { min-height: 62px; }
+  .accueil .rcard .body { padding-top: 3px; padding-bottom: 3px; gap: 1px; }
   .accueil .rcard .thumb { width: 70px; padding: 5px; }
   .accueil .resume:has(.vide) { grid-template-rows: none; grid-auto-columns: 100%; }
   .accueil .hello .btn.big { width: 100%; height: 46px; padding: 0 16px; justify-content: center; font-size: 14.5px; }
