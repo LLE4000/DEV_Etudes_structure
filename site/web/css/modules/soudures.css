@@ -480,6 +480,8 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
   body[data-module="soudures"][data-disposition="phrase"] .sheet .draw { padding: 50px 0 0; }
   body[data-module="soudures"][data-disposition="phrase"] .sheet .draw > svg[data-sd-encart] { top: auto; bottom: 8px; right: 8px; width: 116px !important; height: 176px !important; }
   body[data-module="soudures"][data-disposition="phrase"] .sheet .draw > svg[data-sd-encart="coupe"] { width: 150px !important; height: 100px !important; top: 52px; bottom: auto; }
+  /* (vue Efforts : au-dessus de la légende, qui couvrait le bas de l'élévation — api_web/soudures_dessin.py, RESERVES) */
+  body[data-module="soudures"][data-disposition="phrase"] .view[data-vue="efforts"] .sheet .draw > svg[data-sd-encart="elevation"] { bottom: 66px; }
   /* (une seule rangée qui défile : deux rangées couvraient le haut du dessin en fenêtre basse) */
   body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages { top: 54px; left: 8px; max-width: calc(100% - 16px); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-reglages::-webkit-scrollbar { display: none; }

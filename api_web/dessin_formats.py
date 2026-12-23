@@ -38,13 +38,15 @@ SEUIL = 480              # (px) une feuille plus étroite montre la composition 
 _TAILLES = re.compile(r'<text\b[^>]*?\sfont-size="([\d.]+)"')
 _CADRE = re.compile(r'<svg\b[^>]*?\sviewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"')
 _OUVRE = re.compile(r"^\s*<svg\b[^>]*>", re.S)
+_CLASSE, _DONNEES = re.compile(r'\sclass="([^"]+)"'), re.compile(r'\s(data-[\w-]+)="([^"]*)"')
 
 # la feuille de style du dessin, écrite avec lui : la composition large par défaut ; l'étroite quand la feuille (le conteneur
 # « feuille » de css/site.css) est plus étroite que ``SEUIL``, à la hauteur que demande sa largeur (la page défile) — sauf en
 # plein écran, où le dessin tient dans l'écran
 STYLE = (".dx{display:block;aspect-ratio:var(--dx-l)}.dx>svg{width:100%;height:100%}.dx>.dx-e{display:none}"
          ".dx>.dx-m{display:none}@media screen and (min-width:701px) and (max-width:1199px) and (orientation:portrait)"      # (la mise
-         "{.dx3>.dx-l{display:none}.dx3>.dx-m{display:inline}}"             # en page de la tablette debout : css/site.css, .bench)
+         "{.dx3{aspect-ratio:var(--dx-m)}.dx3>.dx-l{display:none}.dx3>.dx-m{display:inline}}"     # en page de la tablette debout :
+                                                                            # css/site.css, .bench)
          f"@container feuille (max-width:{SEUIL}px){{.dx{{aspect-ratio:var(--dx-e)}}.dx>.dx-l,.dx>.dx-m{{display:none}}.dx>.dx-e{{display:inline}}"
          ".sheet .draw>svg.dx{height:auto!important;max-height:none}.bench.plein .sheet .draw>svg.dx{height:100%!important;max-height:100%}}")
 
@@ -90,12 +92,15 @@ def assez_grand(dessiner: Callable[[float], str], places: Sequence[Tuple[float, 
 
 
 def _dedans(svg: str, classe: str) -> Tuple[str, float]:
-    """(le dessin en ``<svg class=…>`` intérieur, ses proportions) : son ``viewBox`` seul, sans son nom ni son identifiant."""
+    """(le dessin en ``<svg class=…>`` intérieur, ses proportions) : son ``viewBox``, ses classes et ses ``data-…`` (le plan qui se
+    manipule y lit son échelle : js/plan.js), sans son nom ni son identifiant."""
     m, o = _CADRE.search(svg), _OUVRE.match(svg)
     if not m or not o:
         raise ValueError("composition sans <svg viewBox>")
-    vb = " ".join(m.groups())
-    return (f'<svg class="{classe}" viewBox="{vb}" preserveAspectRatio="xMidYMid meet">{svg[o.end():]}',
+    vb, tete = " ".join(m.groups()), o.group(0)
+    siennes = _CLASSE.search(tete)
+    garde = "".join(f' {nom}="{v}"' for nom, v in _DONNEES.findall(tete))
+    return (f'<svg class="{" ".join([classe] + ([siennes.group(1)] if siennes else []))}" viewBox="{vb}" preserveAspectRatio="xMidYMid meet"{garde}>{svg[o.end():]}',
             float(m.group(3)) / max(float(m.group(4)), 1e-9))
 
 
@@ -104,10 +109,20 @@ def deux(ident: str, titre: str, large: str, etroit: str, classe: str = "", attr
     au besoin ``moyen`` (``.dx-m`` : la tablette debout). Elles ont leurs PROPRES identifiants (motifs, dégradés) : une page
     les porte toutes. ``classe`` et ``attributs`` : ce que la page attend du dessin lui-même (une classe, un ``data-…``)."""
     (l, rl), (e, re_) = _dedans(large, "dx-l"), _dedans(etroit, "dx-e")
-    m = _dedans(moyen, "dx-m")[0] if moyen else ""
+    m, rm = _dedans(moyen, "dx-m") if moyen else ("", 0.0)
     classe = " ".join(x for x in ("dx", "dx3" if m else "", classe) if x)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{escape(ident)}" class="{classe}" width="100%" role="img" '
-            f'aria-label="{escape(titre)}" style="--dx-l:{rl:.4f};--dx-e:{re_:.4f}"{attributs}><style>{STYLE}</style>{l}{m}{e}</svg>')
+            f'aria-label="{escape(titre)}" style="--dx-l:{rl:.4f}{f";--dx-m:{rm:.4f}" if m else ""};--dx-e:{re_:.4f}"{attributs}><style>{STYLE}</style>{l}{m}{e}</svg>')
+
+
+FEUILLES = (PC, DEBOUT, ETROITES)                                 # les places des trois compositions, dans l'ordre de ``composer``
+
+
+def composer(ident: str, titre: str, dessiner: Callable[[str, float], str], feuilles=FEUILLES, k_max: float = 5.0, **mots) -> str:
+    """Les trois compositions (PC, tablette debout, téléphone) d'un même dessin dont seuls les textes grossissent :
+    ``dessiner(identifiant, k)``. Un dessin où tout se lit déjà partout reste seul."""
+    large, debout, etroit = (assez_grand(lambda k, n=n: dessiner(f"{ident}{n}", k), places, k_max=k_max) for n, places in zip("lme", feuilles))
+    return deux(ident, titre, large, etroit, moyen="" if debout.replace(f"{ident}m", "") == large.replace(f"{ident}l", "") else debout, **mots)
 
 
 def barrer(placeur: PL.Placeur, points: Sequence[Tuple[float, float]], ep: float = 1.5) -> None:

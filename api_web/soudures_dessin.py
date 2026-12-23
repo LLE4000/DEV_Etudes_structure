@@ -29,6 +29,9 @@ TELEPHONE = 701                  # px : sous cette largeur de toile, les marges 
 # (« data-sd-encart » ; au téléphone, le dessin commence sous les 50 px de la barre), liée par tests/test_dessins_ecran.py :
 # la scène n'y pose aucune étiquette (« 15,6 % » passait sous « Élévation · debout », tablette debout).
 ENCARTS = {"elevation": {False: (190, 290, 10, 10), True: (116, 176, 8, -8)}, "coupe": {False: (230, 150, 10, 10), True: (150, 100, 8, 2)}}
+# la vue Efforts : les réglages en haut du dessin, la légende en bas (deux lignes au téléphone), px pris par elles {au téléphone ?} —
+# au téléphone, l'élévation s'y pose au-dessus de la légende (même feuille de style)
+RESERVES = {False: (56, 34), True: (64, 58)}
 BARRE = 50                       # px : la barre du téléphone posée sur le haut de la toile (le dessin commence dessous)
 HALO = 3.0                       # px : le liseré blanc d'un texte écrit SUR le dessin (une ligne d'action, un bord y passent)
 
@@ -122,7 +125,7 @@ def _marges(sc: Dict, tel: bool, eff: bool) -> Dict:
             m["r"] += 200
     if eff:
         m["t"] += 52 if tel else 44
-        m["b"] += 30
+        m["b"] += 52 if tel else 30
     return m
 
 
@@ -196,8 +199,8 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
     pe = Peintre(k, miroir)
     # ce que l'écran pose et trace sur le dessin : l'encart, les flèches des flux — une étiquette les évite comme un cordon (lot
     # DH, étape 5, reliquat 66 (d) : au téléphone, une flèche traversait « Mz,G +11,885 kN·m »)
-    reserves = _encarts_mm(sc, cad, tel) + (SC.obstacles_flux(sc, k, -1.0 if v["piece"] == "plat" else 1.0) if eff else [])
-    haut, bas = ((64 if tel else 56), 34) if eff else (0, 0)
+    haut, bas = RESERVES[tel] if eff else (0, 0)
+    reserves = _encarts_mm(sc, cad, tel, bas) + (SC.obstacles_flux(sc, k, -1.0 if v["piece"] == "plat" else 1.0) if eff else [])
     labs = SC.etiquettes(sc, vue, k, [cad["x1"], cad["y1"], cad["x2"], cad["y2"]], textes, reserve_haut=haut, reserve_bas=bas, reserves=reserves)
     par = {lab["cle"]: lab for lab in labs}
     out: List[str] = []
@@ -240,15 +243,16 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
     return svg
 
 
-def _encarts_mm(sc: Dict, cad: Dict, tel: bool) -> List[Tuple[float, float, float, float]]:
-    """La place des encarts posés sur le dessin (``ENCARTS``), en mm de la scène : 4 px de jeu autour."""
+def _encarts_mm(sc: Dict, cad: Dict, tel: bool, bas: float = 0.0) -> List[Tuple[float, float, float, float]]:
+    """La place des encarts posés sur le dessin (``ENCARTS``), en mm de la scène : 4 px de jeu autour ; ``bas`` : la hauteur prise par
+    la légende au bas de la vue, sur laquelle un encart du bas se pose."""
     out = []
     for cle in sc["encarts"]:
         if cle not in ENCARTS:
             continue
         w, h, droite, haut = ENCARTS[cle][tel]
         x1, x2 = cad["W"] - droite - w - 4, cad["W"] - droite + 4
-        y1, y2 = (haut - 4, haut + h + 4) if haut >= 0 else (cad["H"] + haut - h - 4, cad["H"] + haut + 4)
+        y1, y2 = (haut - 4, haut + h + 4) if haut >= 0 else (cad["H"] + haut - bas - h - 4, cad["H"] + haut - bas + 4)
         gx = (cad["x2"] - x2 / cad["s"], cad["x2"] - x1 / cad["s"]) if cad.get("miroir") else (cad["x1"] + x1 / cad["s"], cad["x1"] + x2 / cad["s"])
         out.append((gx[0], cad["y2"] - y2 / cad["s"], gx[1], cad["y2"] - y1 / cad["s"]))
     return out
@@ -604,11 +608,14 @@ def _charge_tube(out: List[str], pe: Peintre, sc: Dict, cas: Dict, k: float, lab
                    f'{pe.cercle((0, 0), 18, "fill=" + chr(34) + "transparent" + chr(34))}{sym}{texte}</g>')
         return
     d = (F[0] / nF, F[1] / nF)
-    lg = 60
+    lg = 2 * SC.DEMI_FLECHE
     a, b = (-d[0] * lg / 2 * k, -d[1] * lg / 2 * k), (d[0] * lg / 2 * k, d[1] * lg / 2 * k)
     texte = ""
     if lab:
-        texte = pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{ROUGE}" font-weight="700" data-sd-echo="Fx" data-sd-modele="Fx {{}} kN"')
+        lignes = lab.get("lignes") or [lab["texte"]]
+        for i, t in enumerate(lignes):
+            y = lab["y"] + (SC.INTERLIGNE * lab["corps"] * k) * ((len(lignes) - 1) / 2 - i)
+            texte += pe.texte((lab["x"], y), C.esc(t), lab["corps"], f'fill="{ROUGE}" font-weight="700"' + (' data-sd-echo="Fx" data-sd-modele="Fx {} kN"' if i == 0 else ""), halo=True)
     out.append(f'<g data-sd-charge data-sd-mot="charge" data-sd-mots="charge" data-sd-nom="charge" role="button" tabindex="0" aria-label="La charge">'
                f'{pe.ligne(a, b, f"stroke={chr(34)}transparent{chr(34)} stroke-width={chr(34)}{_n(26 * k)}{chr(34)}")}'
                + pe.fleche(a, b, ROUGE, 11, epais=2.4, tirets="7 4") + texte + "</g>")

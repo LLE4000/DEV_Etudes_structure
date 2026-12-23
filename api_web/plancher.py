@@ -2229,7 +2229,7 @@ def _vues(etat: Dict, cas: Dict, calc: Dict) -> List[Dict]:
             if b:
                 bb = b["balayage"]
                 vues.append({"cle": "balayage", "titre": f"Balayage de {ref_b}", "court": "Balayage",
-                             "svg": DP.vue_balayage(bb, b["x_actuel"], b["L"], OP.legende_balayage(bb), DP.plan(ctx, f"chp{i}b"), f"chp{i}s"),
+                             "svg": DP.vue_balayage(bb, b["x_actuel"], b["L"], OP.legende_balayage(bb), DP.plan(ctx, f"chp{i}b", DP.SOUS_BANDEAU), f"chp{i}s"),
                              "legende": "taux du plancher entier selon la position x du centre de l'engin"})
     if res and res["statut"] != "refus" and res["verifications"]:
         vues.append({"cle": "detail", "titre": "Détail des vérifications", "court": "Détail", "svg": DP.vue_detail(res, calc["plancher"].type, getattr(calc["plancher"], "nature", "service")),

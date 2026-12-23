@@ -18,6 +18,7 @@ const ZOOM_MAX = 200;            // … à 200× l'échelle de la vue entière
 const PAS_GRILLE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];   // mm
 const GRILLE_MIN_PX = 14;        // un pas de grille fait au moins 14 px à l'écran
 const BORD_PX = 44;              // une cote recadrée reste à 44 px des bords
+const BORD_AXE = 14;             // le nom d'un axe, à 14 px au moins du bord de la vue
 
 export function creerVue({ zone, svg, pastilles, signal, surChangement = () => {} }) {
   let W = 1, H = 1;                       // la zone, en px
@@ -71,6 +72,22 @@ export function creerVue({ zone, svg, pastilles, signal, surChangement = () => {
         el.setAttribute("x", f.ax + f.dx * k);
         el.setAttribute("y", f.ay + f.dy * k);
       }
+    }
+  }
+  // le nom d'un axe (data-sq-glisse) reste dans la vue, le long de son axe, hors des pastilles (``boites``, px) : le moteur le pose pour le
+  // cadre qu'il connaît, et le panneau des résultats, un zoom, un déplacement changent celui de l'écran — « y » et « z » sortaient du
+  // dessin d'un caisson, « UPN 200 » mordait « y » au téléphone
+  function nommerAxes(boites) {
+    for (const el of svg.querySelectorAll("[data-sq-glisse]")) {
+      const f = el._sqFixe, x = el.dataset.sqGlisse === "x", k = 1 / s();
+      if (!f) continue;
+      const [ex, ey] = [(f.ax - vb.x) * s() + f.dx, (f.ay - vb.y) * s()];                       // le centre du nom, en px
+      const L = x ? W : H, borne = (v) => Math.min(Math.max(v, BORD_AXE), L - BORD_AXE);
+      const libre = (v) => { const [a, b] = x ? [v, ey] : [ex, v]; return !boites.some((q) => Math.abs(q.x - a) < q.w / 2 + 7 && Math.abs(q.y - b) < q.h / 2 + 9); };
+      const places = [borne(x ? ex : ey)];
+      for (let d = 12; d < L; d += 12) places.push(borne(places[0] + d), borne(places[0] - d));
+      const v = places.find(libre) ?? places[0];
+      if (x) el.setAttribute("x", vb.x + v * k); else el.setAttribute("y", vb.y + (v + f.dy) * k);
     }
   }
   // la grille de points pâle, en fond de zone, calée sur les multiples du pas (mm)
@@ -244,6 +261,7 @@ export function creerVue({ zone, svg, pastilles, signal, surChangement = () => {
       if (y !== p.y || x !== p.x) p.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
       boites.push({ x, y, w, h });
     }
+    nommerAxes(boites);
   }
 
   // ---------------------------------------------------------------- la taille de la zone suit

@@ -18,7 +18,7 @@ place d'un dessin ; leurs styles sont dans site/web/css/modules/plancher.css.
 """
 import html
 import re
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from plancher.charges import bibliotheque as BIB
 from plancher.charges import dessin as DS
@@ -26,6 +26,7 @@ from plancher.charges import methode as MET
 from plancher.charges import symboles as SY
 
 from . import commun as C
+from . import dessin_formats as DF
 
 ORANGE, ORANGE_F = DS.ORANGE, DS.ORANGE_F
 VERT_FONCE, VERT_PALE = "#15803d", "#dcfce7"          # --att et --ok-bg de la charte
@@ -33,6 +34,11 @@ SEUILS_SITE = (0.95, 1.0)                              # le code couleur du site
 _TITRE = re.compile(r"<title>.*?</title>", re.S)
 _INTERACTION = re.compile(r'\s(?:class="ed(?: [a-z]+)?"|data-(?:group|drag|drag2|dsym|dsym2|key|sym|action)="[^"]*")')
 _RACINE = re.compile(r"<svg ([^>]*?)>", re.S)
+# (lot DH, étape 5) chaque dessin a trois compositions (``dessin_formats``) : la taille de ses textes est DEMANDÉE au dessin partagé,
+# avant qu'il place ses étiquettes. Avant la fusion de l'étape 5, il ne la prend pas encore : une seule composition.
+COMPOSE = hasattr(DS, "facteur")
+# le plan SOUS le bandeau du balayage : la feuille, moins le bandeau et sa phrase (css/modules/plancher.css, .chp-bal-p)
+SOUS_BANDEAU = (((640.0, 490.0), (690.0, 370.0)), ((710.0, 360.0),), DF.ETROITES)
 
 
 def echapper(x):
@@ -63,12 +69,17 @@ def _habiller(svg: str, prefixe: str, ancien: str, titre: str) -> str:
     return _RACINE.sub(racine, s, count=1)
 
 
+def _ecran(prefixe: str, titre: str, dessiner: Callable[[str, float], str], feuilles=DF.FEUILLES) -> str:
+    """Un dessin, ses trois compositions : ``dessiner(préfixe, k)``, ``k`` ce dont ses textes grossissent."""
+    return DF.composer(prefixe, titre, dessiner, feuilles) if COMPOSE else dessiner(prefixe, 1.0)
+
+
 def _rayon_etiquette(ctx: Dict) -> None:
     """Le nom d'un engin s'écrit sous son symbole, à ``rayon_etiquette`` (mm écran) de son centre ; etat.contexte_dessin
     le place à |dy| + 900 mm, ce qui le faisait chevaucher les étiquettes « P1 · 45 kN » des appuis du bas (capture du
     07/11/2026). Le site le descend sous la plus basse de ces étiquettes, avec la taille de texte du plan (k)."""
     v = DS.Vue(ctx["L"], ctx["B"], ctx.get("sens", 1))
-    k = max(1.0, v.largeur_svg / DS.LARGEUR_REF)
+    k = DS.facteur(ctx, v) if COMPOSE else max(1.0, v.largeur_svg / DS.LARGEUR_REF)
     for en in ctx.get("engins", []):
         _, cy = v.s(en["x"], en["y"])
         bas = 0.0
@@ -79,15 +90,20 @@ def _rayon_etiquette(ctx: Dict) -> None:
         en["rayon_etiquette"] = max(en.get("rayon_etiquette", 1600), bas + 60 + DS.FS_S * k)
 
 
-def plan(ctx: Dict, prefixe: str) -> str:
+def plan(ctx: Dict, prefixe: str, feuilles=DF.FEUILLES) -> str:
     """Le plan du plancher à l'échelle (mm), statique : appuis, éléments teintés par leur taux, engins à l'échelle de
     leur fiche, semelles et charges par appui, plateaux et aires efficaces, filières, charges réparties, cotes."""
-    c = echapper(dict(ctx))
-    c["impression"] = True
-    c["seuils"] = SEUILS_SITE
-    _rayon_etiquette(c)
-    svg, _, _ = DS.plan(c)
-    return _habiller(_legende_plan(svg, c), prefixe, "chp_", "Plan du plancher")
+    base = DS.FS_S * max(1.0, DS.Vue(ctx["L"], ctx["B"], ctx.get("sens", 1)).largeur_svg / DS.LARGEUR_REF)
+
+    def dessiner(ident: str, k: float) -> str:
+        c = echapper(dict(ctx))
+        c["impression"] = True
+        c["seuils"] = SEUILS_SITE
+        c["texte"] = k * base                                     # (le plus petit corps voulu, en mm du dessin)
+        _rayon_etiquette(c)
+        svg, _, _ = DS.plan(c)
+        return _habiller(_legende_plan(svg, c), ident, "chp_", "Plan du plancher")
+    return _ecran(prefixe, "Plan du plancher", dessiner, feuilles)
 
 
 def _legende_plan(svg: str, ctx: Dict) -> str:
@@ -110,18 +126,27 @@ def _legende_plan(svg: str, ctx: Dict) -> str:
              (f'<rect x="{{x}}" y="{{y}}" width="{1.6 * s:.0f}" height="{s:.0f}" fill="{DS.ROUGE_F}" stroke="{DS.ROUGE}" stroke-width="1" {ns}/>',
               1.6 * s, "&gt; 100 %")]
     gap, esp = 90 * k, 330 * k
-    total = sum(w + gap + len(t.replace("&gt;", ">")) * fs * 0.56 + esp for _, w, t in items) - esp
-    sc = min(1.0, (v.largeur_svg - 600) / total)
-    x = max(300.0, DS.OX if DS.OX + total * sc <= v.largeur_svg - 300 else 300.0)
-    out = [f'<g transform="translate({x:.0f} {y:.0f}) scale({sc:.4f})">']
-    cx = 0.0
+    # (lot DH, étape 5) elle se REPLIE à la largeur du dessin, à la taille de ses textes : réduite pour tenir sur une ligne, elle ne se
+    # lisait plus sur un plan étroit
+    rangs, larges = [[]], [0.0]
     for forme, w, t in items:
-        h = s if "filière" not in t else 0.55 * s
-        out.append(forme.format(x=f"{cx:.0f}", y=f"{-0.36 * fs - h / 2:.0f}"))
-        cx += w + gap
-        out.append(f'<text x="{cx:.0f}" y="0" font-size="{fs:.0f}" fill="{DS.GRIS}">{t}</text>')
-        cx += len(t.replace("&gt;", ">")) * fs * 0.56 + esp
-    out.append("</g>")
+        l = w + gap + len(t.replace("&gt;", ">")) * fs * 0.56
+        if rangs[-1] and larges[-1] + esp + l > v.largeur_svg - 600:
+            rangs.append([])
+            larges.append(0.0)
+        cx = larges[-1] + (esp if rangs[-1] else 0.0)
+        rangs[-1].append((forme, w, t, cx))
+        larges[-1] = cx + l
+    x = max(300.0, DS.OX if DS.OX + max(larges) <= v.largeur_svg - 300 else 300.0)
+    out = []
+    for n, rang in enumerate(rangs):
+        y += 1.55 * fs if n else 0.0
+        out.append(f'<g transform="translate({x:.0f} {y:.0f})">')
+        for forme, w, t, cx in rang:
+            h = s if "filière" not in t else 0.55 * s
+            out.append(forme.format(x=f"{cx:.0f}", y=f"{-0.36 * fs - h / 2:.0f}"))
+            out.append(f'<text x="{cx + w + gap:.0f}" y="0" font-size="{fs:.0f}" fill="{DS.GRIS}">{t}</text>')
+        out.append("</g>")
     h_neuf = y + 260 * k
     svg = re.sub(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', lambda m: f'viewBox="0 0 {m.group(1)} {max(float(m.group(2)), h_neuf):.0f}"', svg, count=1)
     return svg.replace("</svg>", "".join(out) + "</svg>", 1)
@@ -130,12 +155,15 @@ def _legende_plan(svg: str, ctx: Dict) -> str:
 def coupe(ctx: Dict, prefixe: str) -> str:
     """La coupe transversale sous un appui : éléments voisins, couche de compression, plateau, semelle, charge,
     diffusion à 45° et aire efficace."""
-    return _habiller(DS.coupe(echapper(dict(ctx))), prefixe, "cpc_", "Coupe sous l'appui")
+    titre = "Coupe sous l'appui"
+    return _ecran(prefixe, titre, lambda ident, k: _habiller(DS.coupe(dict(echapper(dict(ctx)), k=k)), ident, "cpc_", titre))
 
 
 def bandeau(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float, prefixe: str) -> str:
     """Le bandeau du balayage : taux du plancher entier selon la position de l'engin, position actuelle, la pire."""
-    return _habiller(DS.balayage(points, pire, x_actuel, L), prefixe, "bal_", "Balayage de la position de l'engin")
+    titre = "Balayage de la position de l'engin"
+    large = tuple(tuple((l, 1e9) for l, _h in places) for places in DF.FEUILLES)   # (sa hauteur est libre)
+    return _ecran(prefixe, titre, lambda ident, k: _habiller(DS.balayage(points, pire, x_actuel, L, **({"k": k} if COMPOSE else {})), ident, "bal_", titre), large)
 
 
 def pictogramme(gabarit: Dict, w: int = 84, h: int = 54) -> str:

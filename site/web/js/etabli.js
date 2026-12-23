@@ -22,7 +22,7 @@ import * as N from "./notes.js";
 import { toast, retirerToast, esc, telecharger, garderGrec, texteTaux, lireManifeste, bandeauDemarrage, lectureSeule, TEXTE_DEMARRAGE, SUITE_LECTURE,
   SUITE_APERCU, ACTIONS_SANS_MOTEUR, texteEchecDemarrage, valeurSaisie, motRefus, segmentAEnvoyer, viderAuFocus } from "./commun.js";
 import * as GB from "./gabarit.js";
-import { cablerToile } from "./toile.js";
+import { cablerToile, vignetteDe } from "./toile.js";
 import { recupererMeteo } from "./meteo.js";
 import { SONDE, marquer, marquerUneFois } from "./sonde.js";
 import { cablerCompact } from "./compact.js";
@@ -354,7 +354,7 @@ export function ouvrirEtabli(hote, ctx) {
       note.resume = r.resume;
       if (note.module !== MODULE) note.module = MODULE;
       const v = (r.vues || []).find((x) => /^\s*<svg/.test(x.svg || ""));
-      note.vignette = v ? v.svg : "";
+      note.vignette = v ? vignetteDe(v.svg) : "";
       const etait = provisoire;
       provisoire = false;
       if (!N.ecrire(note, { date: etait || date })) {
@@ -468,7 +468,7 @@ export function ouvrirEtabli(hote, ctx) {
       if (note.module !== MODULE) note.module = MODULE;
       // la vignette de l'accueil : le premier DESSIN (une vue peut être un tableau, illisible en vignette)
       const v = (r.vues || []).find((x) => /^\s*<svg/.test(x.svg || ""));
-      note.vignette = v ? v.svg : "";
+      note.vignette = v ? vignetteDe(v.svg) : "";
       // une note provisoire ne s'écrit qu'à la première action qui la modifie ; une note écrite garde ses caches à jour, et
       // sa date n'avance qu'à une vraie modification
       if (provisoire ? MODIFIENT.has(action) : true) enregistrer({ date: provisoire || date });

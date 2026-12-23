@@ -9,7 +9,7 @@
 //                 trait, un encart, un bouton de la page posé sur le dessin ;
 //   « hors »      un texte dont l'encre sort du dessin (le SVG la coupe) ou de la fenêtre, sans défilement pour l'atteindre ;
 //   « petit »     un texte de moins de PETIT (9 px) à l'écran — la taille du corps du texte ; ses indices suivent.
-// Un DOUBLÉ (le même texte peint deux fois au même point : un halo puis le texte) est UN texte.
+// Un DOUBLÉ (le même texte peint deux fois au même point : un halo puis le texte ; un reflet, à moins de 10 % de sa taille) est UN texte.
 //
 // LA MÉTHODE, en deux temps. 1) Les BOÎTES des lettres (getExtentOfChar → l'écran, getScreenCTM) disent quels textes sont
 // VOISINS (à moins d'une demi-taille). 2) Les PIXELS décident : D, la scène telle quelle ; V, la même, tous ses textes teints
@@ -35,13 +35,15 @@ const VOISIN = 0.5;          // deux textes à moins de cette fraction de leur t
 // lettre), leurs voisins, et la photo (la « classe ») où chacun se photographie seul
 function relever({ racine = '', voisin = 0.5 } = {}) {
   const VIS = { visibilityProperty: true, opacityProperty: true };
+  // (``checkVisibility`` dit « visible » un <text> dont un <g> parent est « display: none » : l'explication qu'un éditeur garde cachée)
+  const affiche = (t) => { if (!t.checkVisibility(VIS)) return false; for (let e = t; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false; return true; };
   document.querySelectorAll('[data-jd]').forEach((e) => { e.removeAttribute('data-jd'); e.removeAttribute('data-jd-k'); });
   document.querySelectorAll('[data-jd-s]').forEach((e) => e.removeAttribute('data-jd-s'));
   const hote = racine ? document.querySelector(racine) : document;
   if (!hote) return [];
   const lisible = (t) => !!t.textContent.replace(/[\s\u200b\u200c\u200d\u2060]/g, '');
   const svgs = [...hote.querySelectorAll('svg')].filter((s) => !(s.parentElement && s.parentElement.closest('svg'))
-    && s.checkVisibility(VIS) && [...s.querySelectorAll('text')].some((t) => lisible(t) && t.checkVisibility(VIS)));
+    && s.checkVisibility(VIS) && [...s.querySelectorAll('text')].some((t) => lisible(t) && affiche(t)));
   const parScene = new Map();
   for (const s of svgs) {
     const f = s.closest('.draw') || s;
@@ -55,7 +57,7 @@ function relever({ racine = '', voisin = 0.5 } = {}) {
     const textes = [];
     for (const svg of liste) {
       for (const t of svg.querySelectorAll('text')) {
-        if (!lisible(t) || !t.checkVisibility(VIS)) continue;
+        if (!lisible(t) || !affiche(t)) continue;
         const cs = getComputedStyle(t);
         if (cs.fill === 'none' || cs.fill === 'transparent' || parseFloat(cs.fillOpacity) === 0) continue;
         const m = t.getScreenCTM();
@@ -82,10 +84,11 @@ function relever({ racine = '', voisin = 0.5 } = {}) {
       }
     }
     if (!textes.length) return;
-    // un DOUBLÉ : le même texte, au même point, à la même taille — UN texte (ses copies se photographient avec lui)
+    // un DOUBLÉ : le même texte, à la même taille, au même point — ou décalé d'un reflet (moins de 10 % de sa taille : les lettres en
+    // relief d'une tête de boulon) — UN texte (ses copies se photographient avec lui)
     const tete = new Map();
     textes.forEach((a, i) => {
-      const j = textes.findIndex((z, q) => q < i && z.t === a.t && Math.abs(z.em - a.em) < 0.1 && Math.abs(z.b[0] - a.b[0]) < 0.3 && Math.abs(z.b[1] - a.b[1]) < 0.3);
+      const j = textes.findIndex((z, q) => q < i && z.t === a.t && Math.abs(z.em - a.em) < 0.1 && Math.hypot(z.b[0] - a.b[0], z.b[1] - a.b[1]) < Math.max(0.3, 0.1 * a.em));
       if (j >= 0) tete.set(a.id, tete.has(textes[j].id) ? tete.get(textes[j].id) : textes[j].id);
     });
     const uns = textes.filter((x) => !tete.has(x.id));
@@ -146,7 +149,7 @@ function placer(ids) {
       const perdX = /hidden|clip/.test(cs.overflowX), perdY = /hidden|clip/.test(cs.overflowY);
       coupe = [perdX ? Math.max(coupe[0], r.left) : coupe[0], perdY ? Math.max(coupe[1], r.top) : coupe[1], perdX ? Math.min(coupe[2], r.right) : coupe[2], perdY ? Math.min(coupe[3], r.bottom) : coupe[3]];
     }
-    return { id, cases, b: [Math.min(...cases.map((c) => c[0])), Math.min(...cases.map((c) => c[1])), Math.max(...cases.map((c) => c[2])), Math.max(...cases.map((c) => c[3]))], vu, coupe };
+    return { id, cases, o: [m.e, m.f], b: [Math.min(...cases.map((c) => c[0])), Math.min(...cases.map((c) => c[1])), Math.max(...cases.map((c) => c[2])), Math.max(...cases.map((c) => c[3]))], vu, coupe };
   });
 }
 
@@ -161,13 +164,17 @@ const STYLES = {
   O: (k, s) => `${STYLES.S(k, s)} [data-jd-s="${s}"], [data-jd-s="${s}"] svg, svg[data-jd-s="${s}"], *:has([data-jd-s="${s}"]) { overflow: visible !important; }`,
 };
 
-async function photo(pg, clip, style) {
-  await pg.evaluate((css) => {
+// ``repere`` : [id, x, y] un texte et sa place quand la fenêtre a été choisie — une page qui a bougé depuis (une fiche dont la
+// hauteur change pendant qu'elle défile) est photographiée où elle est : les photos d'un tour se superposent au pixel
+async function photo(pg, clip, style, repere) {
+  const [dx, dy] = await pg.evaluate(([css, [id, x, y]]) => {
     let st = document.getElementById('jd-style');
     if (!st) { st = document.createElement('style'); st.id = 'jd-style'; document.head.appendChild(st); }
     st.textContent = `*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; } ${css}`;
-  }, style);
-  return (await pg.screenshot({ clip, omitBackground: true, animations: 'allow', caret: 'initial' })).toString('base64');
+    const t = document.querySelector(`[data-jd="${id}"]`), m = t && t.getScreenCTM();
+    return m ? [m.e - x, m.f - y] : [0, 0];
+  }, [style, repere]);
+  return (await pg.screenshot({ clip: { ...clip, x: clip.x + dx, y: clip.y + dy }, omitBackground: true, animations: 'allow', caret: 'initial' })).toString('base64');
 }
 const rendre = (pg) => pg.evaluate(() => { const st = document.getElementById('jd-style'); if (st) st.remove(); });
 
@@ -291,10 +298,11 @@ async function jugerPage(pg, juge, { racine = '', garder = null, details = false
       const clip = { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0 };
       const ks = [...new Set(tous.map((x) => par.get(x.id).k))].sort((a, b) => a - b);
       const ouverts = lisibles.filter(coupe).map((x) => x.id), kso = [...new Set(ouverts.map((i) => par.get(i).k))];
-      const photos = { D: await photo(pg, clip, STYLES.D()), V: await photo(pg, clip, STYLES.V()), S: {}, O: {} };
+      const repere = [tous[0].id, ...tous[0].o];
+      const photos = { D: await photo(pg, clip, STYLES.D(), repere), V: await photo(pg, clip, STYLES.V(), repere), S: {}, O: {} };
       if (!photoScene) photoScene = photos.D;
-      for (const k of ks) photos.S[k] = await photo(pg, clip, STYLES.S(k, sc.s));
-      for (const k of kso) photos.O[k] = await photo(pg, clip, STYLES.O(k, sc.s));
+      for (const k of ks) photos.S[k] = await photo(pg, clip, STYLES.S(k, sc.s), repere);
+      for (const k of kso) photos.O[k] = await photo(pg, clip, STYLES.O(k, sc.s), repere);
       await rendre(pg);
       const pa = sc.paires.filter(([a, z]) => tous.some((x) => x.id === a) && tous.some((x) => x.id === z) && pairesReste.has(`${a}-${z}`));
       const r = await juge.evaluate(compter, { photos, clip, dpr, COTE: COTE_A_COTE, DESSUS, ouvertes: ouverts, paires: pa,

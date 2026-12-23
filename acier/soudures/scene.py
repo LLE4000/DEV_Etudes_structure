@@ -450,6 +450,7 @@ class Placeur:
         # (y vers le haut ici, vers le bas dans la règle : la boîte se retourne, ses écarts ne changent pas)
         self.fixes = [(PL.Boite(x0, -y1, x1, -y0), float(taille), texte) for (x0, y0, x1, y1), taille, texte in fixes]
         self.pt = float(pt)
+        self.ecran = False                                    # (l'écran, pas le croquis de la note : ses places en plus)
 
     def libre(self, x: float, y: float, w: float, h: float, marge: float = 0.0, taille: float = 0.0) -> bool:
         """La boîte (x, y centre ; w × h) ne recouvre ni une place prise ni un obstacle, et — vue « note » — se tient à
@@ -472,9 +473,10 @@ class Placeur:
 
     def poser(self, cle: str, sorte: str, texte: str, essais: Sequence[Tuple[float, float]], dans=None, force: bool = True, **extra) -> Optional[Dict]:
         """``force`` faux (07/12/2026) : sans place libre, rien n'est posé (None) — pour une étiquette secondaire, qui se tait
-        plutôt que de couvrir une autre."""
+        plutôt que de couvrir une autre. ``lignes`` (l'écran) : le texte écrit sur ces lignes, l'une sous l'autre."""
         corps = CORPS.get(sorte, 12.0)
-        w, h = largeur_texte(texte, corps) * self.k, hauteur_texte(corps) * self.k
+        lignes = extra.get("lignes") or [texte]
+        w, h = max(largeur_texte(t, corps) for t in lignes) * self.k, (hauteur_texte(corps) + INTERLIGNE * corps * (len(lignes) - 1)) * self.k
         taille = corps * self.k
         choix = None
         for (x, y) in essais:
@@ -504,6 +506,15 @@ class Placeur:
                 break
             if not libre and not force:
                 return None
+            if not libre and self.ecran:
+                # (l'écran ; lot DH, étape 5) à défaut, sur une flèche ou un cordon plutôt que sur une autre étiquette
+                garde, self.obstacles = self.obstacles, []
+                places = [(x0 + i * w * 0.25, y0 + j * h * 0.6) for i in range(-8, 9) for j in range(-24, 25)]
+                places = sorted((dans(x, y, w, h) if dans else (x, y) for x, y in places), key=lambda q: math.hypot(q[0] - x0, q[1] - y0))
+                trouve = next((q for q in places if self.libre(q[0], q[1], w, h, taille=taille)), None)
+                self.obstacles = garde
+                if trouve:
+                    choix, libre = trouve, True
             if not libre:
                 POSES_FORCEES.append((cle, sorte))     # (posée sans place libre : le compte des tests)
         return self.retenir(dict({"cle": cle, "sorte": sorte, "texte": texte, "x": choix[0], "y": choix[1], "w": w, "h": h, "corps": corps}, **extra))
@@ -558,6 +569,23 @@ def obstacles_flux(sc: Dict, k: float, sens: float = 1.0) -> List[Tuple[float, f
     return out
 
 
+def obstacles_charge(sc: Dict, k: float) -> List[Tuple[float, float, float, float]]:
+    """Les flèches V_y et V_x de la charge d'une pièce plane, au point R (le peintre les trace de ``LONGUEUR_CHARGE`` px) : des
+    boîtes minces — l'étiquette d'une composante se pose contre elles, aucune ne se pose dessus (l'écran ; lot DH, étape 5, reliquat
+    66 (d) : au téléphone, la flèche de V_y traversait « Mz +11,885 kN·m »)."""
+    ch = sc.get("charge") or {}
+    if ch.get("vide") or not ch.get("R"):
+        return []
+    R, lg, e, out = ch["R"], LONGUEUR_CHARGE * k, 3.0 * k, []
+    for c in ch.get("composantes") or ():
+        s_ = 1.0 if c["valeur"] > 0 else -1.0
+        if c["cle"] == "Vy":
+            out.append((R[0] - e, min(R[1], R[1] + s_ * lg), R[0] + e, max(R[1], R[1] + s_ * lg)))
+        elif c["cle"] == "Vx":
+            out.append((min(R[0], R[0] + s_ * lg), R[1] - e, max(R[0], R[0] + s_ * lg), R[1] + e))
+    return out
+
+
 def texte_taux(v: Optional[float]) -> str:
     return taux_texte(v) if v is not None else "—"
 
@@ -576,6 +604,7 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     textes = textes or {}
     note = vue == "note"
     P = Placeur(k, obstacles_cordons(sc, k) + (obstacles_flux(sc, k) if note else []) + list(reserves), fixes if note else (), pt)
+    P.ecran = not note
 
     def dans(x, y, w, h):
         if not cadre:
@@ -615,6 +644,8 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         # (07/12/2026) les textes de la charge (Vy, Vx, N, Mz, « R ») : posés AVANT les autres, à leur place près de la
         # flèche — les points critiques, les cotes et les pastilles les évitent. Avant, dessinés à part, « Vy −32,5 kN
         # (plat avant) » passait sur l'étiquette « 23,6 % » au téléphone (deux plats, par plat)
+        if P.ecran:
+            P.obstacles += obstacles_charge(sc, k)
         out += _etiquettes_charge(P, sc, k, dans)
     # 2 · les points critiques (les plus importants : leur place d'abord). (07/12/2026, harnais) Dans la vue Efforts, les ex
     # æquo se placent APRÈS G, le bras et le moment en G, et seulement là où la place est libre : sur une petite toile
@@ -746,7 +777,7 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         essais = []
         for bout, sgn in ((a2, -1.0), (a1, 1.0)):
             for d in (40.0, 70.0, 100.0):
-                for off in (0.0, 14.0, -14.0):
+                for off in (0.0, 14.0, -14.0) if note else (14.0, -14.0, 0.0):     # (à l'écran, à côté de l'axe : il ne barre pas son nom)
                     essais.append((bout[0] + sgn * ux * d * k - uy * off * k, bout[1] + sgn * uy * d * k + ux * off * k))
         lab = P.poser("axe:neutre", "face", "axe neutre", essais, dans, force=eff)
         if lab:
@@ -787,7 +818,7 @@ def _fleche_tube(sc: Dict, k: float) -> List[Tuple[float, float, float, float]]:
     if nF < 1e-9:
         return [(-10 * k, -10 * k, 10 * k, 10 * k)] if abs(ch.get("hors") or 0.0) > 1e-9 else []
     d = (F[0] / nF, F[1] / nF)
-    return [(d[0] * u * k - 5 * k, d[1] * u * k - 5 * k, d[0] * u * k + 5 * k, d[1] * u * k + 5 * k) for u in range(-30, 31, 5)]
+    return [(d[0] * u * k - 5 * k, d[1] * u * k - 5 * k, d[0] * u * k + 5 * k, d[1] * u * k + 5 * k) for u in range(-int(DEMI_FLECHE), int(DEMI_FLECHE) + 1, 5)]
 
 
 def place_nom_g(sc: Dict, k: float) -> Dict:
@@ -825,6 +856,8 @@ def texte_charge_tube(sc: Dict) -> str:
     return " · ".join(f"{c['nom']} {_nbs(c['valeur'])} {c['unite']}" for c in sc["charge"]["composantes"] if c["unite"] == "kN")
 
 
+DEMI_FLECHE = 30.0                # px : la demi-flèche de la charge d'un montant, centrée sur l'axe (le peintre, ``_charge_tube``)
+INTERLIGNE = 1.25                 # (corps) d'une ligne d'étiquette à la suivante
 LONGUEUR_CHARGE = 62.0            # px : la flèche d'une charge dans le plan (le peintre la trace de cette longueur)
 
 
@@ -869,6 +902,8 @@ def _etiquettes_charge(P: "Placeur", sc: Dict, k: float, dans) -> List[Dict]:
                 essais = [(R[0] + (14 + w / 2) * k, R[1] + 22 * k), (R[0] - (14 + w / 2) * k, R[1] + 22 * k), (R[0] + (14 + w / 2) * k, R[1] - 22 * k)]
             else:                                   # Mz, Mx, My : à gauche du point, plus bas
                 essais = [(R[0] - (30 + w / 2) * k, R[1] + 28 * k), (R[0] - (30 + w / 2) * k, R[1] - 28 * k), (R[0] + (30 + w / 2) * k, R[1] + 28 * k)]
+                if P.ecran:
+                    essais += [(R[0] + sx * (8 + w / 2) * k, R[1] + sy * k) for sy in (48, 70, 92, -48, -70, -92, 114, -114) for sx in (1, -1)]
             out.append(P.poser(f"charge:{cle}", "charge", t, essais, dans))
         if not txt:
             w = largeur_texte("aucune charge", corps)
@@ -897,12 +932,17 @@ def _etiquette_charge_tube(P: "Placeur", sc: Dict, k: float, dans) -> Optional[D
         essais = [((22 + w / 2) * k, 0.0), (0.0, (14 + h / 2 + 4) * k), (0.0, -(14 + h / 2 + 4) * k), (-(22 + w / 2) * k, 0.0)]
         return P.poser("charge", "charge", txt, essais, dans)
     d = (F[0] / nF, F[1] / nF)
-    bout = 30.0 + 8.0 + abs(d[0]) * w / 2 + abs(d[1]) * h / 2            # px : la demi-flèche, un jeu, la demi-étiquette
+    bout = DEMI_FLECHE + 8.0 + abs(d[0]) * w / 2 + abs(d[1]) * h / 2            # px : la demi-flèche, un jeu, la demi-étiquette
     n = (-d[1], d[0])
     essais = [(d[0] * bout * k, d[1] * bout * k)]
     for s in (1.0, -1.0):
         essais.append((d[0] * 30 * k + n[0] * s * (h / 2 + 8) * k, d[1] * 30 * k + n[1] * s * (h / 2 + 8) * k))
     essais.append((-d[0] * bout * k, -d[1] * bout * k))
+    if P.ecran:
+        # (l'écran ; lot DH, étape 5) sans place pour sa longue ligne — trois forces, au téléphone —, l'étiquette s'écrit sur une ligne par
+        # force plutôt que sur le cordon : « Fx +125,375 kN · Fy −88,5 kN · Fz +42,25 kN »
+        lab = P.poser("charge", "charge", txt, essais, dans, force=False)
+        return lab or P.poser("charge", "charge", txt, essais, dans, lignes=txt.split(" · "))
     return P.poser("charge", "charge", txt, essais, dans)
 
 

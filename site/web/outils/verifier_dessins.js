@@ -49,7 +49,8 @@ function registre() {
 const poserTemoin = (pg, racine, quoi) => pg.evaluate(([racine, quoi, VIS]) => {
   document.querySelectorAll('[data-jd-temoin]').forEach((e) => { if (e.dataset.jdTemoin === 'ajout') e.remove(); else { e.setAttribute('style', e.dataset.jdStyle || ''); e.removeAttribute('data-jd-temoin'); } });
   if (!quoi) return '';
-  const t = [...document.querySelectorAll(`${racine} svg text`)].find((x) => x.textContent.trim().length > 2 && x.checkVisibility(VIS) && !x.getAttribute('transform')
+  const affiche = (x) => { for (let e = x; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false; return x.checkVisibility(VIS); };
+  const t = [...document.querySelectorAll(`${racine} svg text`)].find((x) => x.textContent.trim().length > 2 && affiche(x) && !x.getAttribute('transform')
     && x.getBoundingClientRect().width > 12);
   if (!t) return '';
   const em = parseFloat(getComputedStyle(t).fontSize), b = t.getBBox();

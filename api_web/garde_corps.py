@@ -30,6 +30,7 @@ from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 �
 from acier.garde_corps import types as TY
 
 from . import commun as C
+from . import dessin_kit as DK
 from . import fleche as FL
 from . import etabli_compact as E
 from . import note_cas as NC
@@ -737,7 +738,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         pied_ck = f'<div class="ck-autres">Autres cas : {C.symb_math(b["autres"])}</div>' if b.get("autres") else ""
         volets += C.fenetre_calcul(k, TITRES_CALCUL.get(k, k), sous, hyps, lignes, _detail(b), pied_ck)
     # la toile : une feuille par vue du moteur, sous son en-tête technique
-    vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": SC.svg(d, f"gc_{k}"), "entete": _entete(res, t)}
+    vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": DK.compositions(f"gc_{k}", t, d, SC.svg), "entete": _entete(res, t)}
                                         for k, t, d in SC.vues(res)]
     # le statut de la NOTE (dès deux garde-corps) : le moins bon de ses éléments ; seul, le verdict le dit déjà
     nivs = [C.niveau(t) if (t := _taux(r)) is not None else "x" for r in resultats]

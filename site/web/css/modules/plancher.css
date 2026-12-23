@@ -103,3 +103,11 @@
 .chp-ap > :nth-child(2), .chp-ap > :nth-child(3) { grid-column: span 4; }
 .chp-ap > :nth-child(4) { grid-column: span 1; justify-self: end; }
 .chp-ap > :nth-child(n+5) { grid-column: span 3; }
+
+/* (23/12/2026, docs/site/DESSINS_ECRAN.md) le plan sous le bandeau du balayage garde la place de se lire : à la tablette, la vue
+   défile ; au téléphone, il prend toute la largeur et la hauteur qu'il lui faut (il n'avait que 160 px) */
+@media (max-width: 1199px) { .chp-bal .chp-bal-p { min-height: 360px; } }
+@media (max-width: 700px) {
+  .chp-bal .chp-bal-p { min-height: 0; }
+  .sheet .draw .chp-bal .chp-bal-p > svg { position: static; height: auto !important; }
+}

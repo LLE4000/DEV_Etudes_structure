@@ -745,7 +745,8 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
             ym = (Y(0) + Y(D)) / 2 + 4
             out.append(etiquette(f"D = {nombre(D, SAISIE)}", 12.5, [(xk - 9, ym, "end"), (xk - 9, Y(D) + 14, "end"), (xk + 6, Y(D) + 17, "end"), (fx1 + jeu + 9, ym, "start"),
                                                                                 (xk + 6, Y(D) + 34, "end"), (xk + 6, Y(D) + 50, "end"), (xk, Y(0) - 8, "middle"),
-                                                                                (xk, Y(0) - 24, "middle"), (xg + 4, Y(0) - 9, "start"), (xg + 4, Y(0) - 25, "start")]))
+                                                                                (xk, Y(0) - 24, "middle"), (4.0, Y(0) - 12, "start"), (xg + 4, Y(0) - 9, "start"),
+                                                                                (xg + 4, Y(0) - 25, "start"), (4.0, Y(z_bas) + 20, "start")]))
         else:
             out.append(_cote_v(xk, Y(0), Y(D), f"D = {nombre(D, SAISIE)}", 12.5))
             P.occuper(PL.Boite(xk - 20, Y(0), xk + 5, Y(D)))

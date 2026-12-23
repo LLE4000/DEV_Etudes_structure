@@ -68,6 +68,7 @@ from acier.bibliotheques import DB, PERSO, find
 
 from . import commun as C
 from . import dessin_assemblages as DA
+from . import dessin_kit as DK
 from . import etabli_compact as E
 
 MODULE = "assemblages"
@@ -1566,7 +1567,8 @@ def vues(cfg: Config, R, el: Dict, donnees: str = "") -> List[Dict]:
     #  la combinaison CHOISIE — reçoit l'assemblage ; les autres gardent leurs trois arguments)
     dessins = cfg.vues(R, niveau, _hl(R), el) if getattr(cfg, "vues_avec_etat", False) else cfg.vues(R, niveau, _hl(R))
     return [{"cle": cle, "titre": titre, "court": court, "legende": legende,
-             "svg": DA.manipulable(dessin.svg(identifiant=f"asm_{cle}"), R.u, chemins, roles, unites, COMPTES_MAXI, SIGNEES)}
+             "svg": DA.manipulable(DK.compositions(f"asm_{cle}", titre, dessin, lambda d, ident: d.svg(identifiant=ident)),
+                                   R.u, chemins, roles, unites, COMPTES_MAXI, SIGNEES)}
             for cle, titre, court, dessin, legende in dessins]
 
 
