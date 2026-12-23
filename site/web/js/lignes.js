@@ -80,7 +80,13 @@ export function veillerLignes(racine) {
         const hors = s.position === "absolute" || s.position === "fixed" || s.cssFloat !== "none";
         if (saute(n)) { if (!hors) { f = f || []; f.push({ a: n }); } continue; }
         if (hors) { dedans.push(n); continue; }
-        if (d === "inline" || d === "contents") { enfants(n); continue; }
+        if (d === "inline" || d === "contents") {
+          const liste = n.tagName === "LI";       // (un point de liste posé en ligne est son propre texte : la feuille de style écrit ce qui les sépare)
+          if (liste) clore();
+          enfants(n);
+          if (liste) clore();
+          continue;
+        }
         dedans.push(n);
         if (d.startsWith("inline-")) { f = f || []; f.push({ a: n }); } else clore();
       }
@@ -114,7 +120,15 @@ export function veillerLignes(racine) {
     let m = null, blanc = null;
     const ouvrir = () => { if (!m) { m = { t: "", fr: [], blanc: null }; mots.push(m); blanc = null; } };
     for (const p of f) {
-      if (p.a) { ouvrir(); m.fr.push({ a: p.a, k: m.t.length }); m.t += (p.a.textContent || "").replace(/[ \t\n\r\f]+/g, " ").trim() || "\u25a3"; continue; }
+      if (p.a) {
+        const seul = saute(p.a);                  // (un dessin, un champ : un mot à lui seul ; une pastille tient au texte qui la touche)
+        if (seul) m = null;
+        ouvrir();
+        m.fr.push({ a: p.a, k: m.t.length });
+        m.t += (seul ? "" : (p.a.textContent || "").replace(/[ \t\n\r\f]+/g, " ").trim()) || "\u25a3";
+        if (seul) m = null;
+        continue;
+      }
       const d = p.n.data;
       for (let i = 0; i < d.length;) {
         let j = i;

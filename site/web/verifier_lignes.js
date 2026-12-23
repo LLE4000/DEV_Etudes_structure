@@ -23,6 +23,7 @@
 //     « montants », « § » ⏎ « 4.3.3.5.3 », « · » en tête de ligne…) — sauf le REPLI DE SECOURS de la règle, admis quand le
 //     groupe est vraiment plus large que sa boîte, et à la place que la règle choisit (devant « = » d'abord) ;
 //   - dans une ligne qui se replie par morceaux (boîte flexible : la ligne de formule), aucun « = » ni relation en fin ;
+//   - une ligne plus large que sa boîte, quand une espace pouvait la couper (le repli de secours oublié) ;
 //   - un MOT ou un NOMBRE coupé en deux (« 5, » ⏎ « 5 », « RÉSULT » ⏎ « AT »), sauf au trait d'union d'un mot composé
 //     (« garde- » ⏎ « corps » ; pas « y- » ⏎ « y ») et, dans une formule plus large que sa boîte, à un signe de produit ou de division (R3).
 'use strict';
@@ -96,6 +97,8 @@ const outilsDePage = () => {
       const mots = [];
       let m = null;
       for (const p of f) {
+        // (un dessin, un champ posé dans la ligne est un mot à lui seul ; une pastille tient au texte qui la touche)
+        if (p.a && (SAUTES.has(p.a.tagName) || SAUTES.has(p.a.localName))) { if (m) { m.libre = true; mots.push(m); m = null; } mots.push({ t: '\u25a3', fr: [{ a: p.a, k: 0 }], libre: true }); continue; }
         if (p.a) { m = m || { t: '', fr: [] }; m.fr.push({ a: p.a, k: m.t.length }); m.t += net(p.a.textContent) || '\u25a3'; continue; }
         const d = p.n.data;
         for (let i = 0; i < d.length;) {
@@ -143,9 +146,11 @@ const outilsDePage = () => {
       const W = anonyme ? Math.max(...R.map((r) => r.right)) - Math.min(...R.map((r) => r.left)) : e.clientWidth - s.pg - s.pd;
       if (W < 8) return;                       // (un texte pour lecteur d'écran, dans une boîte d'un pixel)
       const r1 = (v) => Math.round(v * 10) / 10;
-      sortie.push({ lieu: lieu(e), W: r1(W), mots: lus.map((x) => ({ t: x.t, l: r1(x.l), n1: x.n1, n2: x.n2, g: r1(x.g), d: r1(x.d), ...(x.colle ? { colle: true } : {}), ...(x.coupes.length ? { coupes: x.coupes } : {}), ...(x.hors ? { hors: true } : {}) })) });
+      const bord = anonyme ? Infinity : e.getBoundingClientRect().left + e.clientLeft + s.pg + W;
+      sortie.push({ lieu: lieu(e), W: r1(W), ...(bord < 1e6 ? { bord: r1(bord) } : {}), mots: lus.map((x) => ({ t: x.t, l: r1(x.l), n1: x.n1, n2: x.n2, g: r1(x.g), d: r1(x.d), ...(x.colle ? { colle: true } : {}), ...(x.coupes.length ? { coupes: x.coupes } : {}), ...(x.hors ? { hors: true } : {}) })) });
     };
 
+    const ecrit = (n, ou) => { const c = getComputedStyle(n, ou).content; return !!c && c !== 'none' && c !== 'normal' && c !== '""'; };
     const traiter = (e) => {
       const flexible = /flex|grid/.test(st(e).d), suite = [], aFaire = [], pieces = [];
       let f = null;
@@ -159,7 +164,8 @@ const outilsDePage = () => {
           if (s.d === 'none') continue;
           if (SAUTES.has(n.tagName) || SAUTES.has(n.localName)) { if (s.pos === 'absolute' || s.pos === 'fixed') continue; if (flexible && p === e) clore(); else { f = f || []; f.push({ a: n }); } continue; }
           if (s.pos === 'absolute' || s.pos === 'fixed' || s.fl !== 'none') { aFaire.push(n); continue; }
-          if (s.d === 'contents' || s.d === 'inline') { enfants(n); continue; }
+          // (un texte que la feuille de style écrit — « li + li::before { content: " · " } » — sépare ce qui l'entoure)
+          if (s.d === 'contents' || s.d === 'inline') { if (ecrit(n, '::before')) clore(); enfants(n); if (ecrit(n, '::after')) clore(); continue; }
           if (s.d.startsWith('inline-')) { f = f || []; f.push({ a: n }); aFaire.push(n); continue; }
           clore();
           aFaire.push(n);
@@ -501,6 +507,7 @@ const FAMILLES = [
   ['« = », « · », ponctuation ou signe en tête', /avant/],
   ['après une ouvrante', /ouvrante/],
   ['un mot ou un nombre coupé en deux', /coupé en deux/],
+  ['une ligne plus large que sa boîte', /plus large/],
 ];
 const familleDe = (motif) => (FAMILLES.find(([, r]) => r.test(motif)) || ['autre'])[0];
 
@@ -545,6 +552,12 @@ function jugerFlux(C, f) {
     const m = C.motif(ts, i, C.FIN);
     if (m === null || secoursAdmis(i)) continue;
     fautes.push({ motif: m, a: bout(i), b: tete(i + 1) });
+  }
+  // une ligne plus large que sa boîte, alors qu'une espace pouvait la couper (un groupe tenu qui n'a pas eu son repli de secours)
+  if (f.bord) {
+    const lignes = new Map();
+    for (const m of M) if (!m.hors && m.n1 === m.n2) lignes.set(m.n1, [...(lignes.get(m.n1) || []), m]);
+    for (const l of lignes.values()) if (l.length > 1 && l[l.length - 1].d > f.bord + 2.5) fautes.push({ motif: 'une ligne plus large que sa boîte', a: l.map((m) => m.t).join(' ').slice(-46), b: '' });
   }
   for (const m of M) {
     if (!m.coupes || m.hors) continue;
