@@ -5,6 +5,8 @@ version 1 le 04/11/2026). Page
 « Garde-corps » (tuile Autres), moteur `acier/garde_corps/`, étude de conception
 `docs/acier/GARDE_CORPS_ETUDE.md`.*
 
+*Proposition d'écran en attente de décision (23/12/2026) : `docs/acier/GARDE_CORPS_PROPOSITION.md`.*
+
 **Ce que la version 3 change.** Trois cas courants de plus, pour couvrir l'essentiel des
 garde-corps d'un bureau : la FIXATION LATÉRALE en nez de dalle (platine verticale en applique,
 couple d'ancrages, montant vérifié sur H + d_h, soudure par deux cordons longitudinaux), le

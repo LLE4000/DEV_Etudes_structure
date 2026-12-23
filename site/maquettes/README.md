@@ -71,3 +71,9 @@ node site/maquettes/parcours_apercu.js <apercu.html> <dossier_des_captures>
 
 La police est Inter quand elle est installée sur la machine ; le vrai site l'empaquettera
 (aucune ressource externe).
+
+## La proposition d'écran du garde-corps (23/12/2026)
+
+Le dossier `garde_corps/` est à part : il ne construit pas une page de maquette, il pose des fragments proposés dans la
+page du site en ligne et en tire les planches de `docs/acier/GARDE_CORPS_PROPOSITION.md`. Son mode d'emploi :
+`garde_corps/README.md`.

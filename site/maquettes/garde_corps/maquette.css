@@ -1,0 +1,76 @@
+/* Garde-corps : proposition — les composants AJOUTÉS à la charte du site (css/charte.css, css/etabli.css).
+   Cette feuille n'est chargée que par la maquette (captures.js la pose dans la vraie page) ; rien n'est repris par site/web. */
+
+/* ------------------------------------------------------------ la colonne des données */
+#donnees .gp-bloc{display:flex;flex-direction:column;gap:6px;margin:1px 0 3px}
+#donnees .gp-lbl{display:flex;align-items:baseline;justify-content:space-between;font:400 12.5px/1.3 var(--font);color:var(--ink-2)}
+#donnees .gp-lbl span{font-size:11px;color:var(--ink-3)}
+#donnees .gp-tuiles{display:grid;gap:6px}
+#donnees .gp-tuiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#donnees .gp-tuiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#donnees .gp-tuile{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:6px 4px 5px;border:1px solid var(--line-strong);
+  border-radius:8px;background:#fff;color:var(--ink-3);font:600 11px/1.25 var(--font);cursor:pointer}
+#donnees .gp-tuile svg{display:block;width:100%;height:40px}
+#donnees .gp-tuile.bas svg{height:30px}
+#donnees .gp-tuile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
+#donnees .gp-tuile.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#donnees .gp-tuile.on span{color:var(--ink)}
+#donnees .gp-note{font:400 11.5px/1.45 var(--font);color:var(--ink-3)}
+#donnees .gp-note b{font-weight:600;color:var(--ink-2)}
+#donnees .gp-man-t{font-weight:600;color:#92400E}
+
+/* l'usage : une pastille par catégorie, sa charge à côté */
+#donnees .gp-usages{display:flex;flex-wrap:wrap;gap:5px}
+#donnees .gp-us{display:inline-flex;align-items:baseline;gap:5px;height:28px;padding:0 10px;border:1px solid var(--line-strong);border-radius:14px;
+  background:#fff;color:var(--ink);font:650 12px/26px var(--font);cursor:pointer}
+#donnees .gp-us i{font:500 11.5px/26px var(--font);color:var(--ink-3)}
+#donnees .gp-us.on{border-color:var(--accent);background:var(--accent);color:#fff}
+#donnees .gp-us.on i{color:#DCE3FD}
+#donnees .gp-us.libre{border-style:dashed;font-weight:500;color:var(--ink-2)}
+
+/* une charge : son origine (norme, bureau, manuel) se lit entre son nom et son champ */
+#donnees .row.gp-rc{grid-template-columns:minmax(0,1fr) auto 94px;gap:7px}
+#donnees .gp-ors{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px}
+#donnees .gp-or{flex:none;height:20px;padding:0 7px;border-radius:5px;font:600 10.5px/20px var(--font);white-space:nowrap}
+#donnees .gp-or.n{background:var(--accent-soft);color:var(--accent)}
+#donnees .gp-or.b{background:#EEF0F3;color:var(--ink-2)}
+#donnees .gp-or.m{background:#FEF3C7;color:#92400E}
+#donnees .gp-ret{display:inline-flex;align-items:center;gap:3px;flex:none;height:20px;padding:0 6px 0 4px;border:1px solid #F2C94C;border-radius:5px;
+  background:#fff;color:#92400E;font:600 10.5px/18px var(--font);cursor:pointer}
+#donnees .gp-ret svg{width:11px;height:11px}
+#donnees .gp-plus{display:flex;align-items:baseline;gap:6px;padding-top:4px;font:400 12px/1.4 var(--font);color:var(--ink-2);cursor:pointer}
+#donnees .gp-plus svg{flex:none;align-self:center;width:13px;height:13px;color:var(--ink-3)}
+#donnees .gp-plus span{font-weight:600}
+#donnees .gp-plus i{font-style:normal;font-size:11.5px;color:var(--ink-3)}
+
+/* une section se choisit dans sa rubrique ; la plus légère qui tient se propose à côté */
+#donnees .gp-prof{padding:0 8px 0 9px;cursor:pointer}
+#donnees .gp-prof .gp-pv{flex:1;font:600 13px/1 var(--font);color:var(--ink);white-space:nowrap}
+#donnees .gp-prof svg{flex:none;width:15px;height:15px;color:var(--ink-3)}
+#donnees .gp-sug{display:flex;align-items:center;gap:7px;padding:6px 7px 6px 9px;border:1px solid var(--line);border-radius:8px;background:#FAFBFD;
+  font:400 12px/1.35 var(--font);color:var(--ink-2)}
+#donnees .gp-sug>svg{flex:none;width:14px;height:14px;color:#C99A12;fill:#F6D365}
+#donnees .gp-sug .t{flex:1;min-width:0}
+#donnees .gp-sug b{font-weight:650;color:var(--ink)}
+#donnees .gp-app{flex:none;height:24px;padding:0 9px;border:1px solid var(--accent-line);border-radius:6px;background:#fff;color:var(--accent);
+  font:600 11.5px/22px var(--font);cursor:pointer}
+#donnees .gp-sug.fort{border-color:var(--accent-line);background:var(--accent-soft)}
+#donnees .gp-sug.fort .gp-app{border-color:var(--accent);background:var(--accent);color:#fff}
+#donnees .gp-sug.ok{border-style:dashed;background:transparent;color:var(--ink-3)}
+#donnees .sechd .tt.gp-nok{color:var(--nok)}
+
+/* ------------------------------------------------------------ la colonne des résultats : la pièce choisie se déplie, critère par critère */
+#resultat .el.gp-sel{background:var(--accent-soft)}
+#resultat .gp-crits{display:flex;flex-direction:column;gap:5px;margin:6px 0 2px}
+#resultat .gp-crit{display:grid;grid-template-columns:80px minmax(0,1fr) 34px 38px;align-items:center;gap:7px;font:400 11.5px/1.3 var(--font);color:var(--ink-2)}
+#resultat .gp-crit .k{font-weight:500;color:var(--ink)}
+#resultat .gp-crit .v{white-space:nowrap}
+#resultat .gp-crit .bar{width:34px;margin:0}
+#resultat .gp-crit .t{text-align:right;font-weight:600;color:var(--ink)}
+#resultat .gp-crit .t.r{color:var(--nok)}
+#resultat .gp-crit.gov .k,#resultat .gp-crit.gov .t{font-weight:750}
+#resultat .gp-cas{margin-top:3px;font:400 11px/1.3 var(--font);color:var(--ink-3)}
+
+/* ------------------------------------------------------------ la toile : l'élévation + UN détail */
+#vues .gp-vl{display:inline-flex;align-items:center;padding:0 6px 0 8px;font:500 12px/26px var(--font);color:var(--ink-3);white-space:nowrap}
+.view.on .draw.dessin>svg{max-height:100%}
