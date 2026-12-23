@@ -20,7 +20,7 @@
 .vtab.asm-tab { font-size: 12px; margin: 2px 0 6px; }
 .vtab.asm-tab td, .vtab.asm-tab th { padding: 6px 8px; }
 .vtab.asm-tab td:first-child { color: var(--ink); }
-.vtab.asm-tab .chip { min-width: 0; height: 20px; font-size: 11px; padding: 0 6px; }
+.vtab.asm-tab .chip { min-width: 0; min-height: 20px; font-size: 11px; padding: 1px 6px; }
 .ck-cols .asm-large { grid-column: 1 / -1; }
 
 /* les en-têtes des tableaux du module portent des symboles et des unités (η, n1, h_p (mm), E_d / R_d) : sans

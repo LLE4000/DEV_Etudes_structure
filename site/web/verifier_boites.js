@@ -17,8 +17,8 @@
 // paramètres ; chaque rubrique de chaque bibliothèque, ses vues, ses menus, « Pourquoi ? ».
 //
 // Ce qu'il compte (une ligne du harnais par sorte ; docs/site/CHARTE_ERGONOMIE.md, « Rien ne sort de sa boîte ») :
-//   colonnes   une COLONNE de tableau hors de son cadre ou de la fenêtre — sauf un tableau qui défile, le MONTRE (un bord
-//              ombré) et garde sa première et sa dernière colonne à l'écran ;
+//   colonnes   une COLONNE de tableau hors de son cadre ou de la fenêtre — sauf un tableau qui défile parce qu'il le FAUT (ses
+//              colonnes de texte se sont repliées), le MONTRE (un bord ombré) et garde sa première et sa dernière colonne ;
 //   etiquettes une étiquette du site TRONQUÉE (« … » ou coupée net) ; seuls les noms TAPÉS (NOMS_TAPES) finissent par « … » ;
 //   champs     la VALEUR d'un champ (ou son texte indicatif) plus large que sa place ;
 //   boites     un texte plus large que sa boîte ou sa pastille, hors de la fenêtre, ou écrit sur un autre ;
@@ -238,6 +238,7 @@ const outilsDePage = (NOMS_TAPES) => {
         if (boite.width < 140 || enLigne(cs(c).display) || c.closest('button, .btn, .field, .seg, .chip, .tag, input')) continue;
         const fond = alpha(cs(c).backgroundColor) > 0.02;
         if (q !== r && q.left - boite.left < 4 && boite.right - q.right < 4) q = r;
+        if (def && c === def.e) fait.d = true;                          // (un cadre qui défile coupe la suite à son bord : ce n'est pas une marge)
         for (const [k, K, e] of [['g', 'Left', q.left - boite.left - (!cell || c === cell.cells[0] ? accent(c, 'g') : 0)], ['d', 'Right', boite.right - (cell ? 0 : accent(c, 'd')) - q.right]]) {
           if (fait[k] || !(fond || trait(c, K))) continue;
           fait[k] = true;
@@ -274,7 +275,13 @@ const outilsDePage = (NOMS_TAPES) => {
       let g = 0, d = W, def = null;
       for (const c of coupeurs(tb)) { if (c.x === 'visible') continue; if (!def && (c.x === 'auto' || c.x === 'scroll') && c.e.scrollWidth > c.e.clientWidth + 1) def = c.e; g = Math.max(g, c.g); d = Math.min(d, c.d); }
       const sort = (c) => Math.max(br(c).right - d, g - br(c).left), dehors = cel.filter((c) => sort(c) > 1);
-      if (def && montre(def) && sort(cel[0]) <= 1 && sort(cel[cel.length - 1]) <= 1) { defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), px: def.scrollWidth - def.clientWidth }); continue; }
+      if (def && montre(def) && sort(cel[0]) <= 1 && sort(cel[cel.length - 1]) <= 1) {
+        defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), px: def.scrollWidth - def.clientWidth });
+        // (admis s'il le FAUT : une colonne de texte qui tient sa phrase sur une ligne pouvait se replier d'abord)
+        const raide = [...tb.querySelectorAll('td, th')].find((c) => c.colSpan === 1 && net(c.textContent).length > 24 && /\p{L}{3,} .*\p{L}{3,}/u.test(net(c.textContent)) && cs(c).whiteSpace.includes('nowrap') && vu(c) && br(c).height < 40);
+        if (raide) F.colonnes.push({ t: bref(raide.textContent), ou: chemin(raide), px: def.scrollWidth - def.clientWidth, quoi: 'il défile, et cette colonne de texte ne se replie pas' });
+        continue;
+      }
       if (!dehors.length) continue;
       F.colonnes.push({ t: dehors.map((c) => `${bref(c.textContent, 26) || '(sans titre)'} (+${Math.round(sort(c))} px)`).join(', '), ou: chemin(tb), px: Math.round(Math.max(...dehors.map(sort))), quoi: `dernière colonne : ${bref(cel[cel.length - 1].textContent, 24)}` });
     }

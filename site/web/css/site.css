@@ -605,7 +605,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 .row2 > label .aide { display: inline-grid; flex: none; cursor: help; }
 .row2 > label svg.i { width: 13px; height: 13px; color: var(--ink-4); }
 .row2 > .field { min-width: min-content; }
-:is(.row, .row2, .row2 > .et-piece) > .field:not(.text) > input { min-width: calc(var(--n, 2) * 1ch); }
+:is(.row, .row2, .row2 > .et-piece, .et-l1 > .et-e) > .field:not(.text) > input { min-width: calc(var(--n, 2) * 1ch); }
 .row2 > .field.select, .row2 > .field.text, .row2 > .seg { min-width: 0; }
 .row2 > .dl-ro { justify-self: end; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* la bulle d'une aide ⓘ ouverte d'un appui (js/etabli.js) : au doigt, le survol qui montre « title » n'existe pas */

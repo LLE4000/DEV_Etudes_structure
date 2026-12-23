@@ -54,6 +54,7 @@
 /* le tableau des armatures : serré comme l'image (seize colonnes tiennent dans la toile du PC à 1 440 px), la masse au milieu */
 .db-arm { font-size: 11.5px; }
 .db-arm th, .db-arm td { padding: 0 3px; height: 30px; }
+.db-arm :is(th, td):last-child { padding-right: 7px; }
 /* PC et tablette : les chiffres prennent la taille que la largeur de la toile permet (10 à 12 px) — mesuré à 1 440 px :
    674 px de tableau pour 632 px de toile à 11,5 px ; ils tiennent à 11,2 px. Plus étroit, le tableau défile (Ø figés). */
 @media (min-width: 701px) {

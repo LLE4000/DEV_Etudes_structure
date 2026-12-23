@@ -925,7 +925,7 @@ def _carte_objectif(i: int, o: Dict, ro: Dict, seul: bool) -> str:
     ou % de f_ck, et sa valeur), la résistance à laquelle elle se compare, l'âge prévu (vide : non daté), « Retirer »."""
     ch = ["objectifs", i]
     tete = (f'<div class="et-l1"><button type="button" class="et-tag" data-deplier="1" title="Objectif {i + 1} : détail">{i + 1}</button>'
-            f'<div class="age-onom">{C.texte(ch + ["nom"], o["nom"], f"Objectif {i + 1}")}</div>'
+            f'<div class="age-onom">{C.texte_long(ch + ["nom"], o["nom"], f"Objectif {i + 1}")}</div>'
             f'<span class="et-txt age-ores">{_resume_objectif(o, ro)}</span>'
             f'<button type="button" class="et-dep" data-deplier="1" title="Cible, comparaison, âge prévu">{C.icon("chevron-down")}</button></div>')
     if o["mode"] == "pct":
