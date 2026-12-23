@@ -30,12 +30,14 @@ geste règle) :
 import base64
 import json
 import math
+import re
 import struct
 import zlib
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from rdm.placement import ASCENDANTE, DESCENDANTE, Boite, gene, largeur_prudente
 from saf.fondation_grue import geometrie as G
 from saf.fondation_grue import projet as PR
 
@@ -57,6 +59,7 @@ TURBO = ((0.0, (48, 18, 59)), (0.13, (65, 88, 206)), (0.27, (40, 160, 240)), (0.
          (0.66, (170, 250, 55)), (0.77, (240, 215, 50)), (0.87, (252, 150, 40)), (0.95, (225, 70, 15)), (1.0, (170, 20, 5)))
 LIMITE = "#000000"                            # le trait de la limite (légende) et la ligne σ = limite (plan)
 IMAGE_PIXELS = 220                            # la carte en image : son plus grand côté, après lissage
+PLACES_LIMITE = 40                            # les points de la ligne de la limite où son étiquette cherche sa place
 NIVEAUX_VECTEUR = 14                          # la carte en vecteurs (la note PDF) : des paliers de couleur
 
 
@@ -106,6 +109,112 @@ def _texte(x: float, y: float, txt: str, t: float, couleur: str = ENCRE, ancre: 
     return f'{fond}<text {commun} fill="{couleur}"{attrs}>{C.esc(txt)}</text>'
 
 
+# ------------------------------------------------------------------ les étiquettes du plan, rangées ensemble
+# Les étiquettes restées sans place libre (leur place d'origine leur est rendue) : tests/test_dessins_saf.py exige 0.
+REFUS: List[str] = []
+_TEXTE_SVG = re.compile(r'<text x="([-\d.]+)" y="([-\d.]+)" font-size="([\d.]+)"[^>]*? text-anchor="(\w+)"([^>]*)>([^<]*)</text>')
+_ROTATION = re.compile(r'rotate\(([-\d.]+)')
+
+
+def _boite_texte(x: float, y: float, txt: str, t: float, ancre: str, gras: bool, angle: float) -> Boite:
+    """La boîte (droite) d'un texte posé en (x, y), tourné de ``angle`` degrés autour de ce point."""
+    w = largeur_prudente(txt, t, gras)
+    x0 = {"start": 0.0, "middle": -w / 2.0, "end": -w}[ancre]
+    co, si = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    pts = [(x + dx * co - dy * si, y + dx * si + dy * co) for dx in (x0, x0 + w) for dy in (-ASCENDANTE * t, DESCENDANTE * t)]
+    return Boite(min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+
+
+def _coupe(b: Boite, p: Sequence[float], q: Sequence[float]) -> bool:
+    """Le segment p–q traverse-t-il la boîte ?"""
+    t0, t1 = 0.0, 1.0
+    for o, d, lo, hi in ((p[0], q[0] - p[0], b.x0, b.x1), (p[1], q[1] - p[1], b.y0, b.y1)):
+        if abs(d) < 1e-9:
+            if not lo <= o <= hi:
+                return False
+            continue
+        a, c = sorted(((lo - o) / d, (hi - o) / d))
+        t0, t1 = max(t0, a), min(t1, c)
+        if t0 > t1:
+            return False
+    return True
+
+
+class Etiquettes:
+    """Les étiquettes d'UN dessin de la fondation (le plan ; les diagrammes des bandes, ``dessin_efforts_saf``) — lot DH,
+    étape 5 : elles s'écrivent chacune à son rang dans le dessin (``poser`` rend un repère), et leur place se choisit à la
+    FIN, ensemble, à leur taille finale, par la règle de place libre des dessins (rdm/placement.py) : la première de ses
+    places qui ne touche ni un autre texte, ni une surface pleine (une plaque d'appui, une barre), ni un trait du dessin ; à
+    défaut, qui ne traverse qu'un trait léger (une bande, un axe) ; à défaut, qu'un trait. ``pt`` : la taille imprimée (en
+    points) d'une unité du dessin ; ``ecrit`` : l'écriture d'un texte (celle du plan, par défaut)."""
+
+    def __init__(self, pt: float, ecrit=None):
+        self.pt = pt
+        self.ecrit = ecrit or _texte
+        self.pleins: List[List[Tuple[float, float]]] = []
+        self.traits: List[Tuple[Sequence[float], Sequence[float]]] = []      # bords, plots, ligne de la limite
+        self.legers: List[Tuple[Sequence[float], Sequence[float]]] = []      # les bandes et les axes
+        self.pris: List[Tuple[Boite, float]] = []
+        self.attente: List[Tuple[int, int, str, float, Sequence, Dict]] = []
+
+    def contour(self, poly: Sequence, plein: bool = False, leger: bool = False) -> None:
+        """Un polygone du dessin : ses bords ; ``plein`` : rien ne s'écrit dessus."""
+        poly = [tuple(p) for p in poly]
+        if plein:
+            self.pleins.append(poly)
+        (self.legers if leger else self.traits).extend(zip(poly, poly[1:] + poly[:1]))
+
+    def ligne(self, pts: Sequence) -> None:
+        """Une ligne du dessin (une courbe) : une étiquette ne la traverse que sans autre place."""
+        self.traits.extend(zip(pts, pts[1:]))
+
+    def occuper(self, svg: str) -> str:
+        """Un morceau du dessin dont les textes ont leur place (une cote hors du plan, une légende, un axe) : ils comptent."""
+        for x, y, t, ancre, reste, txt in _TEXTE_SVG.findall(svg):
+            a = _ROTATION.search(reste)
+            self.pris.append((_boite_texte(float(x), float(y), txt, float(t), ancre, "font-weight" in reste, float(a.group(1)) if a else 0.0), float(t)))
+        return svg
+
+    def poser(self, txt: str, t: float, candidats: Sequence[Tuple[float, float, str, float]], rang: int = 5, **texte) -> str:
+        """Une étiquette et ses places, dans l'ordre de préférence [(x, y, ancre, angle)] ; ``rang`` : les plus tenues
+        d'abord ; ``traits`` : ce qui la relie à ce qu'elle nomme, une ligne par place. Rend le repère qui la remplace dans le
+        dessin (``ecrire``)."""
+        self.attente.append((rang, len(self.attente), txt, t, list(candidats), texte))
+        return f"\x00{len(self.attente) - 1}\x00"
+
+    def _gene(self, b: Boite, t: float) -> int:
+        """0 : libre ; 1 : traverse une bande ou un axe ; 2 : un trait ; 3 : touche un texte ou une surface d'appui."""
+        if any(gene(b, t, p, tp, self.pt) for p, tp in self.pris):
+            return 3
+        for poly in self.pleins:
+            if any(_coupe(b, p, q) for p, q in zip(poly, poly[1:] + poly[:1])) or G.dans_polygone((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, poly):
+                return 3
+        if any(_coupe(b, p, q) for p, q in self.traits):
+            return 2
+        return 1 if any(_coupe(b, p, q) for p, q in self.legers) else 0
+
+    def ecrire(self, svg: str) -> str:
+        """Le dessin, chaque étiquette à sa place."""
+        ecrits: Dict[int, str] = {}
+        for _rang, k, txt, t, candidats, texte in sorted(self.attente, key=lambda a: a[:2]):
+            gras, traits = texte.get("gras", False), texte.pop("traits", None)
+            meilleur = None
+            for i, (x, y, ancre, angle) in enumerate(candidats):
+                b = _boite_texte(x, y, txt, t, ancre, gras, angle)
+                g = self._gene(b, t)
+                if meilleur is None or g < meilleur[0]:
+                    meilleur = (g, i, b)
+                if g == 0:
+                    break
+            g, i, b = meilleur
+            if g == 3:
+                REFUS.append(txt)
+            self.pris.append((b, t))
+            x, y, ancre, angle = candidats[i]
+            ecrits[k] = (traits[i] if traits else "") + self.ecrit(x, y, txt, t, ancre=ancre, angle=angle, **texte)
+        return re.sub("\x00(\\d+)\x00", lambda m: ecrits[int(m.group(1))], svg)
+
+
 def _lisible(angle: float) -> float:
     """L'angle d'un texte le long d'une ligne, ramené dans [−90°, 90°[ : il se lit de gauche à droite, et de bas en haut
     le long d'une verticale."""
@@ -116,11 +225,13 @@ def _lisible(angle: float) -> float:
     return angle
 
 
-def _cote(v: _Vue, a, b, decal: float, txt: str, couleur: str = COTE, attrs: str = "", rappel: bool = True, au_bout: bool = True) -> str:
+def _cote(v: _Vue, a, b, decal: float, txt: str, couleur: str = COTE, attrs: str = "", rappel: bool = True, au_bout: bool = True,
+          et: Optional[Etiquettes] = None) -> str:
     """Une cote entre deux points du modèle. ``decal`` (unités du dessin) : la ligne de cote est décalée de ce côté de
     a→b — positif : à gauche du sens de marche (au-dessus d'une cote qui va de gauche à droite). Le texte est centré
     au-dessus de la ligne ; une cote trop courte pour lui l'écrit au bout (``au_bout`` faux : centré quand même — la
-    distance plaque–bord, dont le bout est la plaque et son repère « P… »)."""
+    distance plaque–bord, dont le bout est la plaque et son repère « P… »). ``et`` : les étiquettes du plan — le texte prend la
+    première place libre le long de la ligne, d'un côté ou de l'autre (une cote hors de la dalle s'en passe : la sienne)."""
     ax, ay, bx, by = v.X(a[0]), v.Y(a[1]), v.X(b[0]), v.Y(b[1])
     L = math.hypot(bx - ax, by - ay)
     if L < 0.5:
@@ -140,15 +251,25 @@ def _cote(v: _Vue, a, b, decal: float, txt: str, couleur: str = COTE, attrs: str
     ang = _lisible(math.degrees(math.atan2(uy, ux)))
     hx, hy = math.sin(math.radians(ang)), -math.cos(math.radians(ang))          # « au-dessus » du texte
     large = len(txt) * t * 0.56
-    if L >= large + t * 0.6 or not au_bout:
-        mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
-        out += _texte(mx + hx * t * 0.32, my + hy * t * 0.32, txt, t, couleur, "middle", angle=ang, attrs=attrs)
-    else:                                                        # au bout de la cote, du côté de b
-        dx, dy = (ux, uy) if (ux * math.cos(math.radians(ang)) + uy * math.sin(math.radians(ang))) >= 0 else (-ux, -uy)
-        bout = p2 if (dx, dy) == (ux, uy) else p1
-        out += _texte(bout[0] + dx * t * 0.5 + hx * t * 0.32, bout[1] + dy * t * 0.5 + hy * t * 0.32, txt, t, couleur, "start", angle=ang,
-                      attrs=attrs)
-    return out
+    mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
+    # au bout de la cote, du côté de b
+    dx, dy = (ux, uy) if (ux * math.cos(math.radians(ang)) + uy * math.sin(math.radians(ang))) >= 0 else (-ux, -uy)
+    bout, autre = (p2, p1) if (dx, dy) == (ux, uy) else (p1, p2)
+    centre = [(mx + hx * t * 0.32, my + hy * t * 0.32, "middle", ang)]
+    fin = [(bout[0] + dx * t * 0.5 + hx * t * 0.32, bout[1] + dy * t * 0.5 + hy * t * 0.32, "start", ang)]
+    places = centre + fin if L >= large + t * 0.6 or not au_bout else fin + centre
+    if et is None:
+        x, y, ancre, _ = places[0]
+        return out + _texte(x, y, txt, t, couleur, ancre, angle=ang, attrs=attrs)
+    # (sous la ligne ; un peu plus loin de la ligne, de chaque côté ; glissé le long, vers ``a`` d'abord — le bord de la dalle,
+    #  quand ``b`` est une plaque — ; à l'autre bout)
+    sous = -(0.32 + ASCENDANTE - 0.1)
+    vers_a = -1.0 if (dx, dy) == (ux, uy) else 1.0
+    glisse = [s_ * f for f in (0.0, 0.6, 1.2, 1.8, 2.4) for s_ in ((1.0,) if f == 0.0 else (vers_a, -vers_a))]
+    libres = [(mx + dx * g * t + hx * t * e, my + dy * g * t + hy * t * e, "middle", ang) for e in (0.32, sous, 0.9, sous - 0.6, 1.5, sous - 1.2) for g in glisse]
+    fin.append((autre[0] - dx * t * 0.5 + hx * t * 0.32, autre[1] - dy * t * 0.5 + hy * t * 0.32, "end", ang))
+    et.legers.append((p1, p2))
+    return out + et.poser(txt, t, places[:1] + (fin if au_bout else []) + libres, 2, couleur=couleur, attrs=attrs)
 
 
 # ------------------------------------------------------------------ la carte (contrainte de contact, tassement)
@@ -196,7 +317,7 @@ def iso_ligne(d, valeurs: np.ndarray, niveau: float) -> List[Tuple[Tuple[float, 
     return segs
 
 
-def _iso(v: "_Vue", champ: Dict, ident: str) -> str:
+def _iso(v: "_Vue", champ: Dict, ident: str, et: Etiquettes) -> str:
     """La LIGNE NOIRE de la limite sur le plan (σ = limite ; taux = 100 %), découpée au contour, avec son étiquette."""
     if not champ.get("limite"):
         return ""
@@ -205,12 +326,17 @@ def _iso(v: "_Vue", champ: Dict, ident: str) -> str:
         return ""
     t = v.t
     d_ = "".join(f"M{v.X(a[0]):.1f} {v.Y(a[1]):.1f}L{v.X(b[0]):.1f} {v.Y(b[1]):.1f}" for a, b in segs)
-    # l'étiquette au segment le plus haut puis le plus à droite (loin des pieds et de leurs repères, en général)
-    a, b = max(segs, key=lambda sg: (round(sg[0][1] + sg[1][1], 3), sg[0][0] + sg[1][0]))
-    xm, ym = v.X((a[0] + b[0]) / 2), v.Y((a[1] + b[1]) / 2)
+    # l'étiquette au segment le plus haut puis le plus à droite (loin des pieds et de leurs repères, en général), au-dessus ;
+    # prise, au-dessus, au-dessous ou à côté d'un autre segment, du plus haut au plus bas — jamais à travers la ligne
+    segs = sorted(segs, key=lambda sg: (round(sg[0][1] + sg[1][1], 3), sg[0][0] + sg[1][0]), reverse=True)
+    milieux = [(v.X((a[0] + b[0]) / 2), v.Y((a[1] + b[1]) / 2)) for a, b in segs]
+    et.traits += [((v.X(a[0]), v.Y(a[1])), (v.X(b[0]), v.Y(b[1]))) for a, b in segs]
+    places = [(xm + dx * t, ym + dy * t, ancre, 0.0) for xm, ym in milieux[:1] + milieux[1::max(1, len(milieux) // PLACES_LIMITE)]
+              for dx, dy, ancre in ((0.0, -0.35, "middle"), (0.0, 1.0, "middle"), (0.35, 0.3, "start"), (-0.35, 0.3, "end"),
+                                    (0.0, -0.8, "middle"), (0.0, 1.5, "middle"))]
     return (f'<g class="sf-iso" pointer-events="none"><path d="{d_}" fill="none" stroke="{LIMITE}" stroke-width="{t * 0.09:.2f}" '
             f'stroke-linecap="round" clip-path="url(#{ident}_dalle)"/>'
-            + _texte(xm, ym - t * 0.35, _limite(champ, float(champ["limite"])), t * 0.8, LIMITE, "middle", gras=True) + "</g>")
+            + et.poser(_limite(champ, float(champ["limite"])), t * 0.8, places, 6, couleur=LIMITE, gras=True) + "</g>")
 
 
 def _limite(champ: Dict, x: float, unite: bool = True) -> str:
@@ -444,6 +570,13 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
     rect = el["dalle"]["forme"] == "rectangle"
     cx, cy = m["centre"]
     bx, by = (v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2                # le centre de la boîte de la dalle
+    en = lambda poly: [(v.X(x), v.Y(y)) for x, y in poly]        # (du modèle au dessin)
+    et = Etiquettes(7.0 / (0.78 * t))     # (la note : le plus petit texte du plan y fait 7 pt)
+    et.contour(en(c))
+    for q in plots["polys"] if plots else ():
+        et.contour(en(q))
+    for pl in m["plaques"]:
+        et.contour(en(pl), plein=True)
     out: List[str] = []
     # ---- la dalle, la carte
     sec = ' data-plan-sec="dalle"' if interactif else ""
@@ -451,7 +584,7 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
     out.append(f'<polygon class="sf-dalle sf-forme" points="{v.pts(c)}" fill="{BETON}" stroke="none"{sec}/>')
     if champ is not None:
         out.append(f'<g class="sf-carte" pointer-events="none">{_carte_image(v, champ, ident) if carte == "image" else _carte_vecteur(v, champ)}</g>')
-        out.append(_iso(v, champ, ident))
+        out.append(_iso(v, champ, ident, et))
     if armatures is not None:
         from . import dessin_armatures as DA
         out.append(DA.couche(v, el, armatures["ef"], armatures["fer"], armatures["face"], ident, _texte, armatures.get("court", False)))
@@ -479,11 +612,14 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
         out.append(f'<line class="sf-bord-choisi" x1="{v.X(cb["a"][0]):.1f}" y1="{v.Y(cb["a"][1]):.1f}" x2="{v.X(cb["b"][0]):.1f}" y2="{v.Y(cb["b"][1]):.1f}" '
                    f'stroke="{COTE}" stroke-width="{t * 0.26:.2f}" stroke-linecap="round" pointer-events="none"/>')
     # ---- le repère : l'origine au coin bas-gauche de la boîte, les axes de la dalle
-    ox, oy = v.X(v.x0) - t * 1.9, v.Y(v.y0) + t * 1.9
+    # (hors de tout, à l'écart des deux cotes : « y » touchait la ligne de rappel de l'une, « x » celle de l'autre — vu sur les
+    #  notes, 23/12/2026)
+    ox, oy = v.X(min(v.gx0, v.x0)) - t * 2.2, v.Y(min(v.gy0, v.y0)) + t * 2.45
     out.append(f'<g pointer-events="none"><circle cx="{v.X(v.x0):.1f}" cy="{v.Y(v.y0):.1f}" r="{t * 0.2:.1f}" fill="{ENCRE}"/>'
                f'<path d="M{ox:.1f} {oy:.1f}h{t * 1.3:.1f}M{ox:.1f} {oy:.1f}v{-t * 1.3:.1f}" stroke="{ENCRE}" stroke-width="{t * 0.08:.2f}" fill="none"/>'
                f'<path d="M{ox + t * 1.3:.1f} {oy:.1f}l{-t * 0.42:.1f} {-t * 0.18:.1f}v{t * 0.36:.1f}zM{ox:.1f} {oy - t * 1.3:.1f}l{-t * 0.18:.1f} {t * 0.42:.1f}h{t * 0.36:.1f}z" fill="{ENCRE}"/>'
-               + _texte(ox + t * 1.45, oy + t * 0.28, "x", t * 0.78, ENCRE, "start", halo=False) + _texte(ox, oy - t * 1.45, "y", t * 0.78, ENCRE, "middle", halo=False)
+               + et.occuper(_texte(ox + t * 1.45, oy + t * 0.28, "x", t * 0.78, ENCRE, "start", halo=False)
+                            + _texte(ox, oy - t * 1.45, "y", t * 0.78, ENCRE, "middle", halo=False))
                + f'<line x1="{v.X(bx):.1f}" y1="{v.Y(v.y1) - t:.1f}" x2="{v.X(bx):.1f}" y2="{v.Y(v.y0) + t:.1f}" stroke="{SCHEMA}" stroke-width="{t * 0.045:.2f}" stroke-dasharray="{t * 0.9:.1f} {t * 0.3:.1f} {t * 0.12:.1f} {t * 0.3:.1f}"/>'
                f'<line x1="{v.X(v.x0) - t:.1f}" y1="{v.Y(by):.1f}" x2="{v.X(v.x1) + t:.1f}" y2="{v.Y(by):.1f}" stroke="{SCHEMA}" stroke-width="{t * 0.045:.2f}" stroke-dasharray="{t * 0.9:.1f} {t * 0.3:.1f} {t * 0.12:.1f} {t * 0.3:.1f}"/></g>')
     # ---- les bandes d'intégration : la largeur (voile), l'axe, le nom
@@ -496,6 +632,8 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
             continue
         nx, ny = -(y2 - y1) / L * b["largeur"] / 2, (x2 - x1) / L * b["largeur"] / 2
         quad = [(x1 + nx, y1 + ny), (x2 + nx, y2 + ny), (x2 - nx, y2 - ny), (x1 - nx, y1 - ny)]
+        et.contour(en(quad), leger=True)
+        et.legers.append(tuple(en([(x1, y1), (x2, y2)])))
         bandes.append(f'<polygon points="{v.pts(quad)}" fill="{BANDE}" fill-opacity="0.07" stroke="{BANDE}" stroke-width="{t * 0.05:.2f}" '
                       f'stroke-dasharray="{t * 0.35:.1f} {t * 0.25:.1f}" clip-path="url(#{ident}_dalle)"{sec}/>'
                       f'<line x1="{v.X(x1):.1f}" y1="{v.Y(y1):.1f}" x2="{v.X(x2):.1f}" y2="{v.Y(y2):.1f}" stroke="{BANDE}" stroke-width="{t * 0.07:.2f}" '
@@ -509,10 +647,11 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
             (x1, y1), (x2, y2) = (x2, y2), (x1, y1)
         ux, uy = (x2 - x1) / L, (y2 - y1) / L
         ang = _lisible(-math.degrees(math.atan2(uy, ux)))
-        px, py = v.X(x1) - ux * t * 0.45, v.Y(y1) + uy * t * 0.45
         vers_droite = (ux * math.cos(math.radians(ang)) - uy * math.sin(math.radians(ang))) > 0
-        bandes.append(_texte(px + math.sin(math.radians(ang)) * t * -0.3, py + math.cos(math.radians(ang)) * t * 0.3, b["nom"], t * 0.78, BANDE,
-                             "end" if vers_droite else "start", gras=True, angle=ang))
+        # (une surface d'appui à cheval sur le bord cachait le nom : il va au-delà d'elle, toujours sur l'axe de la bande)
+        bouts = [(v.X(x1) - ux * t * e, v.Y(y1) + uy * t * e) for e in (0.45, 0.9, 1.35, 1.8, 2.25, 2.7, 3.15, 3.6)]
+        bandes.append(et.poser(b["nom"], t * 0.78, [(px + math.sin(math.radians(ang)) * t * -0.3, py + math.cos(math.radians(ang)) * t * 0.3,
+                                                     "end" if vers_droite else "start", ang) for px, py in bouts], 1, couleur=BANDE, gras=True))
     out.append(f'<g class="sf-bandes">{"".join(bandes)}</g>')
     # ---- le châssis : tout ce qui le suit quand on le déplace (les plots, les axes d'appui, les surfaces, les repères)
     ch: List[str] = []
@@ -526,6 +665,7 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
         (x1, y1), (x2, y2) = pieds[i], pieds[(i + 1) % 4]
         L = math.hypot(x2 - x1, y2 - y1) or 1.0
         ex_, ey_ = (x2 - x1) / L * 0.45, (y2 - y1) / L * 0.45
+        et.legers.append(tuple(en([(x1 - ex_, y1 - ey_), (x2 + ex_, y2 + ey_)])))
         ch.append(f'<line x1="{v.X(x1 - ex_):.1f}" y1="{v.Y(y1 - ey_):.1f}" x2="{v.X(x2 + ex_):.1f}" y2="{v.Y(y2 + ey_):.1f}" stroke="{AXE}" '
                   f'stroke-width="{t * 0.06:.2f}" stroke-dasharray="{t * 0.9:.1f} {t * 0.22:.1f} {t * 0.13:.1f} {t * 0.22:.1f}"/>')
     for i, pl in enumerate(m["plaques"]):
@@ -539,7 +679,11 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
         # (1,8 t au-delà de la plaque : la cote plaque–bord s'écrit le long du bord de la plaque, son texte grossi dans la
         #  note recouvrait « P4 » à 1,0 t — revue du 15/11/2026)
         r = max(math.hypot(p[0] - ctr[0], p[1] - ctr[1]) for p in m["plaques"][i]) + 1.8 * t / ECH
-        ch.append(_texte(v.X(ctr[0] + dx / L * r), v.Y(ctr[1] + dy / L * r) + t * 0.33, f"P{i + 1}", t * 0.95, APPUI, "middle", gras=True))
+        # (prise — le bord d'un plot, celui de la dalle : un peu plus loin, puis en tournant autour de la plaque)
+        places = [(v.X(ctr[0] + (dx * math.cos(a) - dy * math.sin(a)) / L * (r + e * t / ECH)),
+                   v.Y(ctr[1] + (dx * math.sin(a) + dy * math.cos(a)) / L * (r + e * t / ECH)) + t * 0.33, "middle", 0.0)
+                  for a in (math.radians(d) for d in (0, 20, -20, 45, -45, 75, -75, 105, -105, 140, -140, 180)) for e in (0.0, 0.5, 1.0, 1.5, 2.2, -0.4)]
+        ch.append(et.poser(f"P{i + 1}", t * 0.95, places, 3, couleur=APPUI, gras=True))
     # le centre du châssis (une croix) et la poignée de rotation, sur son axe x
     ch.append(f'<path d="M{v.X(cx) - t * 0.5:.1f} {v.Y(cy):.1f}h{t:.1f}M{v.X(cx):.1f} {v.Y(cy) - t * 0.5:.1f}v{t:.1f}" stroke="{AXE}" stroke-width="{t * 0.09:.2f}" fill="none"/>')
     rb = math.radians(g["beta"])
@@ -566,23 +710,26 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
     dec_gauche = v.X(v.x0) - gauche + t * 2.6
     Lx, Ly = v.x1 - v.x0, v.y1 - v.y0
     # (un rectangle : ses côtés SAISIS, tels que saisis ; un contour : son encombrement, calculé)
-    cotes.append(_cote(v, (v.x0, v.y0), (v.x1, v.y0), dec_bas, _s(el["dalle"]["Lx"]) if rect else _n(Lx),
-                       attrs=clic("dalle/Lx", Lx) if rect else ""))
-    cotes.append(_cote(v, (v.x0, v.y0), (v.x0, v.y1), dec_gauche, _s(el["dalle"]["Ly"]) if rect else _n(Ly),
-                       attrs=clic("dalle/Ly", Ly) if rect else ""))
+    cotes.append(et.occuper(_cote(v, (v.x0, v.y0), (v.x1, v.y0), dec_bas, _s(el["dalle"]["Lx"]) if rect else _n(Lx),
+                                  attrs=clic("dalle/Lx", Lx) if rect else "")))
+    cotes.append(et.occuper(_cote(v, (v.x0, v.y0), (v.x0, v.y1), dec_gauche, _s(el["dalle"]["Ly"]) if rect else _n(Ly),
+                                  attrs=clic("dalle/Ly", Ly) if rect else "")))
     # la position du châssis : deux cotes entre son centre et le repère — les axes de la dalle, ou le bord choisi (la
     # distance au bord, et la position le long du bord depuis son début)
     if cb is not None:
-        cotes.append(_cote(v, cb["pied"], (cx, cy), 0.0, _s(abs(cb["perp"])), attrs=clic("grue/cote/perp", cb["perp"])))
-        cotes.append(_cote(v, cb["a"], cb["pied"], -t * 1.3, _s(abs(cb["long"])), attrs=clic("grue/cote/long", cb["long"])))
+        cotes.append(_cote(v, cb["pied"], (cx, cy), 0.0, _s(abs(cb["perp"])), attrs=clic("grue/cote/perp", cb["perp"]), et=et))
+        cotes.append(_cote(v, cb["a"], cb["pied"], -t * 1.3, _s(abs(cb["long"])), attrs=clic("grue/cote/long", cb["long"]), et=et))
     else:
         if abs(g["ex"]) > 5e-4:
-            cotes.append(_cote(v, (bx, cy), (cx, cy), 0.0, _s(abs(g["ex"])), attrs=clic("grue/ex", g["ex"])))
+            cotes.append(_cote(v, (bx, cy), (cx, cy), 0.0, _s(abs(g["ex"])), attrs=clic("grue/ex", g["ex"]), et=et))
         if abs(g["ey"]) > 5e-4:
-            cotes.append(_cote(v, (cx, by), (cx, cy), 0.0, _s(abs(g["ey"])), attrs=clic("grue/ey", g["ey"])))
+            cotes.append(_cote(v, (cx, by), (cx, cy), 0.0, _s(abs(g["ey"])), attrs=clic("grue/ey", g["ey"]), et=et))
     if abs(g["beta"] % 360.0) > 0.005:
-        cotes.append(_texte(v.X(hx_) + t * 0.9, v.Y(hy_) - t * 0.5, f"β = {C.saisie(g['beta'])}°", t * 0.85, AXE, "start",
-                            attrs=clic("grue/beta", g["beta"], "°")))
+        cotes.append(et.poser(f"β = {C.saisie(g['beta'])}°", t * 0.85, [
+            (v.X(hx_) + dx * t, v.Y(hy_) + dy * t, ancre, 0.0) for dx, dy, ancre in (
+                (0.9, -0.5, "start"), (0.9, 1.1, "start"), (-0.9, -0.5, "end"), (-0.9, 1.1, "end"), (0.0, -1.0, "middle"), (0.0, 1.8, "middle"),
+                (1.6, -1.6, "start"), (1.6, 2.2, "start"), (-1.6, -1.6, "end"), (-1.6, 2.2, "end"))],
+            4, couleur=AXE, attrs=clic("grue/beta", g["beta"], "°")))
     # (une carte de la note — contrainte, moments, principe — n'écrit pas les distances plaque–bord, ni les dimensions des
     #  plots sur le plan : la page Données les cote ; avec le texte grossi pour l'impression, elles recouvraient « P4 », les
     #  repères des renforts, la valeur pointée — revue du 15/11/2026. La valeur pointée et le plot vont dans la marge.)
@@ -597,15 +744,17 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
             continue
         # (calculée, comparée au minimum saisi : les décimales qui l'en départagent — 0,499 contre 0,50, jamais « 0,50 » en rouge)
         cotes.append(_cote(v, q, p, 0.0, C.ecart(dist, g["dmin"], 2, 2), ROUGE if dist < g["dmin"] - G.TOLERANCE else COTE,
-                           rappel=False, au_bout=False))
+                           rappel=False, au_bout=False, et=et))
     # les plots : leurs dimensions, écrites sous le plot de P4
     if plots and not interactif:                                 # (la note : dans la marge, à droite)
         marge += [("plot", PLOT, False), (f"{_s(plots['a'])} × {_s(plots['b'])} × {_s(plots['hauteur'])}", PLOT, False)]
     elif plots:
-        q = plots["polys"][3]
-        bas_plot = min(q, key=lambda p: (p[1], p[0]))
-        cotes.append(_texte(v.X(sum(p[0] for p in q) / 4), v.Y(bas_plot[1]) + t * 1.15,
-                            f"plot {_s(plots['a'])} × {_s(plots['b'])} × {_s(plots['hauteur'])}", t * 0.8, PLOT, "middle"))
+        places = []
+        for i in (3, 2, 0, 1):                                   # (sous le plot de P4 ; sinon au-dessus, puis un autre plot)
+            q = plots["polys"][i]
+            xm, haut_plot, bas_plot = v.X(sum(p[0] for p in q) / 4), v.Y(max(p[1] for p in q)), v.Y(min(p[1] for p in q))
+            places += [(xm, bas_plot + t * 1.15, "middle", 0.0), (xm, haut_plot - t * 0.45, "middle", 0.0)]
+        cotes.append(et.poser(f"plot {_s(plots['a'])} × {_s(plots['b'])} × {_s(plots['hauteur'])}", t * 0.8, places, 4, couleur=PLOT))
     out.append(f'<g class="sf-cotes">{"".join(cotes)}</g>')
     # ---- le contour : ses bords (un double-clic y ajoute un sommet) et ses sommets (ils se déplacent)
     if interactif and not rect:
@@ -626,13 +775,15 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
         out.append(f'<g class="sf-contour">{"".join(poignees)}</g>')
     if armatures is not None:
         from . import dessin_armatures as DA
-        out.append(DA.reperes(v, armatures["fer"], armatures["face"], _texte, armatures.get("court", False)))
+        out.append(et.occuper(DA.reperes(v, armatures["fer"], armatures["face"], _texte, armatures.get("court", False))))
     # ---- la valeur maximale pointée, l'échelle des couleurs
     droite = v.X(max(v.gx1, v.x1))
     bas_leg = v.Y(v.y1) + t * 1.2
     if champ is not None:
         px, py = v.X(champ["x"]), v.Y(champ["y"])
         sym_max = f"{champ.get('symbole') or ('σ' if champ['mode'] == 'sigma' else 'w')} {champ.get('mot', 'max')}"
+        r_max = t * 0.36
+        et.contour([(px - r_max, py - r_max), (px + r_max, py - r_max), (px + r_max, py + r_max), (px - r_max, py + r_max)], plein=True)
         if carte_note:
             # (la note : le point sur le plan, sa valeur dans la marge, sous l'échelle)
             out.append(f'<g class="sf-max" pointer-events="none"><circle cx="{px:.1f}" cy="{py:.1f}" r="{t * 0.3:.1f}" fill="#ffffff" stroke="{ENCRE}" '
@@ -640,22 +791,27 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
             marge = [(f"○ {sym_max}", ENCRE, True), (_valeur(champ, champ["maxi"]), ENCRE, True)] + marge
         else:
             sx, sy = (-1.0 if px > v.X(bx) else 1.0), (1.0 if py < v.Y(by) else -1.0)
-            qx, qy = px + sx * t * 1.5, py + sy * t * 1.5
-            out.append(f'<g class="sf-max" pointer-events="none"><line x1="{px:.1f}" y1="{py:.1f}" x2="{qx:.1f}" y2="{qy:.1f}" stroke="{ENCRE}" stroke-width="{t * 0.08:.2f}"/>'
-                       f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{t * 0.3:.1f}" fill="#ffffff" stroke="{ENCRE}" stroke-width="{t * 0.11:.2f}"/>'
-                       + _texte(qx + sx * t * 0.25, qy + (t * 0.85 if sy > 0 else -t * 0.2), f"{sym_max} {_valeur(champ, champ['maxi'])}", t * 0.9, ENCRE,
-                                "end" if sx < 0 else "start", gras=True) + "</g>")
+            # (vers le milieu de la dalle ; prise : de l'autre côté du point, puis plus loin, au bout de sa ligne)
+            places, lignes = [], []
+            for e in (1.5, 2.6, 3.7):
+                for ax, ay in ((sx, sy), (-sx, sy), (sx, -sy), (-sx, -sy)):
+                    qx, qy = px + ax * t * e, py + ay * t * e
+                    places.append((qx + ax * t * 0.25, qy + (t * 0.85 if ay > 0 else -t * 0.2), "end" if ax < 0 else "start", 0.0))
+                    lignes.append(f'<line x1="{px:.1f}" y1="{py:.1f}" x2="{qx:.1f}" y2="{qy:.1f}" stroke="{ENCRE}" stroke-width="{t * 0.08:.2f}"/>'
+                                  f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{t * 0.3:.1f}" fill="#ffffff" stroke="{ENCRE}" stroke-width="{t * 0.11:.2f}"/>')
+            out.append('<g class="sf-max" pointer-events="none">'
+                       + et.poser(f"{sym_max} {_valeur(champ, champ['maxi'])}", t * 0.9, places, 4, couleur=ENCRE, gras=True, traits=lignes) + "</g>")
         h_leg = min(v.Y(v.y0) - v.Y(v.y1) - t * 4.0, t * 16)
-        out.append(f'<g pointer-events="none">{_legende(v, champ, droite + t * 1.6, v.Y(v.y1) + t * 1.2, h_leg)}</g>')
+        out.append(f'<g pointer-events="none">{et.occuper(_legende(v, champ, droite + t * 1.6, v.Y(v.y1) + t * 1.2, h_leg))}</g>')
         bas_leg = v.Y(v.y1) + t * 1.2 + h_leg + t * 1.8
     elif armatures is not None:
         from . import dessin_armatures as DA
-        out.append(DA.legende(v, el, armatures["fer"], armatures["face"], droite + t * 1.6, v.Y(v.y1) + t * 1.2, _texte))
+        out.append(et.occuper(DA.legende(v, el, armatures["fer"], armatures["face"], droite + t * 1.6, v.Y(v.y1) + t * 1.2, _texte)))
         bas_leg = v.Y(v.y1) + t * 1.2 + t * 5.6
     marge_bas = bas_leg
     for k, (txt_, coul_, gras_) in enumerate(marge):
         yy = bas_leg + t * (1.0 + 1.15 * k)
-        out.append(_texte(droite + t * 1.6, yy, txt_, t * 0.82, coul_, "start", gras=gras_))
+        out.append(et.occuper(_texte(droite + t * 1.6, yy, txt_, t * 0.82, coul_, "start", gras=gras_)))
         marge_bas = yy + t * 0.4
     # ---- la feuille
     x_min = min(gauche, v.X(v.x0)) - t * 5.4
@@ -667,7 +823,7 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
     origine = {"x": round(v.X(v.x0), 2), "y": round(v.Y(v.y0), 2)}
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x_min:.1f} {y_min:.1f} {x_max - x_min:.1f} {y_max - y_min:.1f}" role="img" '
             f'aria-label="Plan de la fondation" class="sf-plan" data-plan="{_attr({"ech": ECH, "origine": origine})}">'
-            f'{fond}{"".join(out)}</svg>')
+            f'{fond}{et.ecrire("".join(out))}</svg>')
 
 
 def numerotation() -> str:

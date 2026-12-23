@@ -13,6 +13,7 @@ import numpy as np
 from saf.fondation_grue import efforts as EF
 
 from . import commun as C
+from .dessin_saf import Etiquettes
 
 POLICE = "Carlito, Calibri, sans-serif"
 ENCRE, GRIS, GRILLE = "#15181f", "#6e7480", "#dee0e7"
@@ -54,19 +55,33 @@ def _troncons(masque: np.ndarray) -> List[Tuple[int, int]]:
     return out
 
 
+def _t_lisere(x: float, y: float, txt: str, t: float, couleur: str = ENCRE, ancre: str = "start", gras: bool = False, angle: float = 0.0) -> str:
+    """Une étiquette du diagramme, sur un liseré blanc qui la détache des courbes."""
+    g = ' font-weight="600"' if gras else ""
+    return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{t:.1f}" font-family="{POLICE}"{g} text-anchor="{ancre}" '
+            f'fill="#ffffff" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round">{C.esc(txt)}</text>' + _t(x, y, txt, t, couleur, ancre, gras))
+
+
 class _Cadre:
-    """Le repère d'un diagramme : s (m) en abscisse, la grandeur en ordonnée (vers le haut)."""
+    """Le repère d'un diagramme : s (m) en abscisse, la grandeur en ordonnée (vers le haut) ; ``et`` : ses étiquettes, rangées
+    ensemble à la fin (``dessin_saf.Etiquettes`` ; le diagramme est dessiné en points : 1 pt par unité)."""
 
     def __init__(self, w: float, h: float, L: float, ymin: float, ymax: float, gauche: float = 40.0, haut: float = 16.0, bas: float = 22.0):
         self.w, self.h, self.L = w, h, L
         self.x0, self.x1, self.y0, self.y1 = gauche, w - 8.0, haut, h - bas
         self.ymin, self.ymax = ymin, ymax
+        self.et = Etiquettes(1.0, _t_lisere)
 
     def X(self, s: float) -> float:
         return self.x0 + (self.x1 - self.x0) * s / self.L
 
     def Y(self, v: float) -> float:
         return self.y1 - (self.y1 - self.y0) * (v - self.ymin) / (self.ymax - self.ymin)
+
+    def svg(self, out: Sequence[str]) -> str:
+        """Le diagramme, ses étiquettes à leur place."""
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w:.0f} {self.h:.0f}" width="{self.w:.0f}" height="{self.h:.0f}">'
+                f'{self.et.ecrire("".join(out))}</svg>')
 
 
 def _axes(c: _Cadre, unite: str) -> str:
@@ -90,11 +105,12 @@ def _axes(c: _Cadre, unite: str) -> str:
     y0 = c.Y(0.0)
     out.append(f'<line x1="{c.x0:.1f}" y1="{y0:.1f}" x2="{c.x1:.1f}" y2="{y0:.1f}" stroke="{ENCRE}" stroke-width="0.7"/>')
     out.append(_t(c.x0 - 3, c.y0 - 5, unite, TXT, GRIS, "end"))
-    return "".join(out)
+    return c.et.occuper("".join(out))
 
 
 def _courbe(c: _Cadre, s: np.ndarray, v: np.ndarray, couleur: str, plein: bool = True) -> str:
     pts = " ".join(f"{c.X(a):.1f},{c.Y(b):.1f}" for a, b in zip(s, v))
+    c.et.ligne([(c.X(a), c.Y(b)) for a, b in zip(s, v)])
     out = ""
     if plein:
         poly = f"{c.X(s[0]):.1f},{c.Y(0):.1f} {pts} {c.X(s[-1]):.1f},{c.Y(0):.1f}"
@@ -112,21 +128,32 @@ def _zones(c: _Cadre, b: Dict) -> str:
     for k, (s1, s2) in enumerate(b["charge"]):
         a, z = max(0.0, s1), min(b["L"], s2)
         out.append(f'<rect x="{c.X(a):.1f}" y="{c.y1 - 3:.1f}" width="{max(c.X(z) - c.X(a), 0.8):.1f}" height="3" fill="{M_MOINS}" fill-opacity="0.55"/>')
+        c.et.contour([(c.X(a), c.y1 - 3), (c.X(z), c.y1 - 3), (c.X(z), c.y1), (c.X(a), c.y1)], plein=True)
         if k < len(pieds):
-            out.append(_t(c.X((a + z) / 2), c.y0 - 5, f"P{pieds[k] + 1}", TXT, GRIS, "middle"))
+            out.append(c.et.occuper(_t(c.X((a + z) / 2), c.y0 - 5, f"P{pieds[k] + 1}", TXT, GRIS, "middle")))
     return "".join(out)
 
 
 def _etiquette(c: _Cadre, s: float, v: float, txt: str, couleur: str, dessus: bool) -> str:
-    """Une valeur écrite près de son point, dans le cadre."""
+    """Une valeur écrite près de son point, dans le cadre : vers le milieu du diagramme, hors de la courbe ; prise, de l'autre
+    côté du point, puis un peu plus loin de lui."""
     x, y = c.X(s), c.Y(v)
-    ancre = "start" if x < (c.x0 + c.x1) / 2 else "end"
-    dx = 4 if ancre == "start" else -4
-    yy = y - 4 if dessus else y + 9
-    yy = min(max(yy, c.y0 + 8), c.y1 - 3)
-    return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.8" fill="{couleur}"/>'
-            f'<text x="{x + dx:.1f}" y="{yy:.1f}" font-size="{TXT:.1f}" font-family="{POLICE}" font-weight="600" text-anchor="{ancre}" '
-            f'fill="#ffffff" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round">{C.esc(txt)}</text>' + _t(x + dx, yy, txt, TXT, couleur, ancre, True))
+    sens = (1, -1) if x < (c.x0 + c.x1) / 2 else (-1, 1)
+    places = [(x + 4 * d, min(max(yy, c.y0 + 8), c.y1 - 3), "start" if d > 0 else "end", 0.0)
+              for e in (0, 5, 10) for yy in ((y - 4 - e, y + 9 + e) if dessus else (y + 9 + e, y - 4 - e)) for d in sens]
+    return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.8" fill="{couleur}"/>' + c.et.poser(txt, TXT, places, 1, couleur=couleur, gras=True))
+
+
+def _nom_du_trait(c: _Cadre, v: float, txt: str, couleur: str, droite: bool = False) -> str:
+    """Le nom d'un trait interrompu (le treillis), sur le trait côté extérieur, à un bout du diagramme (``droite`` : ce bout-là
+    d'abord), à défaut ailleurs le long du trait ou de l'autre côté."""
+    y, w = c.Y(v), c.x1 - c.x0
+    cotes = (y - 2.5, y + 8.5) if v > 0 else (y + 8.5, y - 2.5)
+    bouts = [(c.x0 + 2, "start"), (c.x1 - 2, "end")]
+    places = [(x, yy, a, 0.0) for yy in cotes for x, a in (bouts[::-1] if droite else bouts)]
+    places += [(c.x0 + w * k / 20.0, yy, "middle", 0.0) for yy in cotes for k in (10, 9, 11, 8, 12, 7, 13, 6, 14, 5, 15, 4, 16, 3, 17)]
+    c.et.legers.append(((c.x0, y), (c.x1, y)))
+    return c.et.poser(txt, TXT, places, 2, couleur=couleur)
 
 
 def moments(b: Dict, mrd_inf: Optional[float], mrd_sup: Optional[float], ech_inf: float = 1.0, ech_sup: float = 1.0, w: float = 380.0,
@@ -152,13 +179,11 @@ def moments(b: Dict, mrd_inf: Optional[float], mrd_sup: Optional[float], ech_inf
         # (le texte du treillis du côté OPPOSÉ à la valeur écrite de sa face : à droite tous les deux, ils se recouvraient
         #  — revue du 15/11/2026)
         i_ = ip if v > 0 else im
-        gauche = i_ is not None and s[i_] > b["L"] / 2
-        out.append(_t(c.x0 + 2 if gauche else c.x1 - 2, y - 2.5 if v > 0 else y + 8.5, f"{mot} {C.fr(v, 1)}", TXT, TREILLIS,
-                      "start" if gauche else "end"))
+        out.append(_nom_du_trait(c, v, f"{mot} {C.fr(v, 1)}", TREILLIS, droite=i_ is None or s[i_] <= b["L"] / 2))
     if hors.any():
         out.append(_etiquette(c, s[ip], mp[ip], f"M+ {C.fr(mp[ip], 1)} ({C.fr(mp[ip] / lb, 1)}/m)", M_PLUS, True))
         out.append(_etiquette(c, s[im], mn[im], f"M− {C.fr(mn[im], 1)} ({C.fr(mn[im] / lb, 1)}/m)", M_MOINS, False))
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}">{"".join(out)}</svg>'
+    return c.svg(out)
 
 
 COUVERT = "#0f766e"             # ce que reprennent les armatures (le treillis, puis le treillis + le renfort)
@@ -205,15 +230,16 @@ def couverture(b: Dict, cov: Dict, ech_inf: float = 1.0, ech_sup: float = 1.0, w
         haut = face == "inf"
         mrd = cov[face]["mRd"] * lb * (1.0 if haut else -1.0)
         # (le treillis écrit au bord gauche, les renforts sur leur palier : rien ne se recouvre)
-        out.append(_t(c.x0 + 2, c.Y(mrd) - 2.5 if haut else c.Y(mrd) + 8.5, f"treillis {C.fr(mrd, 1)}", TXT, COUVERT, "start"))
+        c.et.ligne([(c.X(x), c.Y(v)) for x, v in lignes[face]])
+        out.append(_nom_du_trait(c, mrd, f"treillis {C.fr(mrd, 1)}", COUVERT))
         for r in cov[face]["renforts"]:
             T = r["mRd_pose"] * lb * (1.0 if haut else -1.0)
             x = c.X((r["s0"] + r["s1"]) / 2)
             mot = f"{r['rep']}" + (f" {barres[r['rep']]}" if barres and r["rep"] in barres else "") + f" : {C.fr(T, 1)}"
-            y = c.Y(T) - 2.5 if haut else c.Y(T) + 8.5
-            out.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{TXT:.1f}" font-family="{POLICE}" text-anchor="middle" fill="#ffffff" '
-                       f'stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round">{C.esc(mot)}</text>' + _t(x, y, mot, TXT, COUVERT, "middle"))
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}">{"".join(out)}</svg>'
+            loin = [c.Y(T) + (-2.5 - e if haut else 8.5 + e) for e in (0.0, 5.0, 10.0)] + [c.Y(T) + (8.5 if haut else -2.5)]
+            out.append(c.et.poser(mot, TXT, [(x + dx, y, a, 0.0) for y in loin for dx, a in ((0.0, "middle"), (-8.0, "start"), (8.0, "end"))], 1,
+                                  couleur=COUVERT))
+    return c.svg(out)
 
 
 def legende_couverture(w: float = 380.0, plot: bool = False) -> str:
@@ -252,14 +278,15 @@ def tranchant(b: Dict, w: float = 380.0, h: float = 130.0, d_v: Optional[float] 
             if 0 < i < len(s) - 1:
                 x = c.X(s[i])
                 out.append(f'<line x1="{x:.1f}" y1="{c.y0:.1f}" x2="{x:.1f}" y2="{c.y1:.1f}" stroke="{LECTURE}" stroke-width="0.8" stroke-dasharray="2 2"/>')
-                out.append(_t(x, c.y0 + 7.5, "d", TXT, LECTURE, "middle"))
+                c.et.legers.append(((x, c.y0), (x, c.y1)))
+                out.append(c.et.occuper(_t(x, c.y0 + 7.5, "d", TXT, LECTURE, "middle")))
     if b.get("V_d") is not None and ok.any():
         va = np.maximum(vp, -vn)
         iv = int(np.argmax(np.where(ok, va, -np.inf)))
         haut = vp[iv] >= -vn[iv]                          # (la courbe où la valeur est lue : V max, ou V min)
         out.append(_etiquette(c, s[iv], vp[iv] if haut else vn[iv], f"V à d {C.fr(va[iv], 1)} ({C.fr(va[iv] / b['largeur'], 1)}/m)",
                               LECTURE, haut))
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}">{"".join(out)}</svg>'
+    return c.svg(out)
 
 
 def legende(w: float = 380.0) -> str:
@@ -270,6 +297,8 @@ def legende(w: float = 380.0) -> str:
     for coul, mot, tirets in items:
         da = f' stroke-dasharray="{tirets}"' if tirets else ""
         out.append(f'<line x1="{x:.1f}" y1="8" x2="{x + 14:.1f}" y2="8" stroke="{coul}" stroke-width="1.4"{da}/>')
-        out.append(_t(x + 17, 10.6, mot, TXT, ENCRE))
+        # (« m_Rd » : son indice composé, comme dans les formules — un septième dixième du corps, un cinquième plus bas)
+        out.append(_t(x + 17, 10.6, mot, TXT, ENCRE).replace(
+            "m_Rd", f'm<tspan dy="{0.2 * TXT:.2f}" font-size="{0.7 * TXT:.2f}">Rd</tspan><tspan dy="{-0.2 * TXT:.2f}">\u200b</tspan>'))
         x += 22 + len(mot) * 3.6
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} 16" width="{w:.0f}" height="16">{"".join(out)}</svg>'
