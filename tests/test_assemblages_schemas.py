@@ -396,7 +396,12 @@ else:
     chk("l'oracle des dessins s'exécute", proc.returncode == 0, proc.stderr[:300])
     attendu = json.loads(proc.stdout) if proc.returncode == 0 else []
     n_vues = 0
-    div = []
+    div, touchees, restees = [], [], []
+    # (la parité est celle des SCHÉMAS : la passe qui dégage, à la peinture, deux étiquettes qui se touchent — lot DH, étape 5,
+    #  ``acier/etiquettes.degager`` — est mise à part ici, puis comptée : elle ne change que ces vues-là)
+    from acier import etiquettes as ETQ
+    from rdm.placement import largeur_prudente
+    degager = ETQ.degager
     for c, exp in zip(cas, attendu):
         R = moteur.compute(c["inputs"])
         hl = _hl(R, c["hl"])
@@ -408,14 +413,27 @@ else:
                                   locked=set(schemas.PILOTEES_PAR_PREDIM) if R.pred else None)
             for vue, fn in (("elev", schemas.elevation), ("plan", schemas.plan)):
                 n_vues += 1
+                d = fn(R, opt)
+                pt = schemas.TEXTE_ECRAN / d.fs
+                if ETQ.chevauchements(d, largeur_prudente, pt):
+                    touchees.append(f"{c['id']} {vue}")
+                    if ETQ.chevauchements(degager(d, largeur_prudente, pt), largeur_prudente, pt):
+                        restees.append(f"{c['id']} {vue}")
+                elif degager(d, largeur_prudente, pt) is not d:
+                    restees.append(f"{c['id']} {vue} : changée sans raison")
+                ETQ.degager = lambda d_, *_a: d_
                 try:
-                    ec = _compare(_norm(exp["vues"][str(l)][vue]), _norm(fn(R, opt).svg()))
+                    ec = _compare(_norm(exp["vues"][str(l)][vue]), _norm(d.svg()))
                 except Exception as e:  # noqa: BLE001
                     ec = [f"exception {type(e).__name__}: {e}"]
+                finally:
+                    ETQ.degager = degager
                 if ec:
                     div.append(f"{c['id']} niveau {l} {vue} : " + " | ".join(ec))
     chk(f"{n_vues} vues comparées ({len(cas)} cas × niveaux × 2 vues), {len(div)} divergente(s)",
         n_vues >= 200 and not div, " || ".join(div[:3]))
+    chk(f"la passe des étiquettes dégage les {len(touchees)} vues où deux étiquettes se touchaient, et ne change aucune autre",
+        touchees and not restees, (touchees[:3], restees[:3]))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -1617,11 +1617,11 @@ TEXTE_ECRAN = 7.0
 
 
 def vers_svg(d, palette=PALETTE, largeur="100%", identifiant="dc"):
-    """SVG autonome de la vue ``d`` (style embarqué), ses étiquettes rangées ENSEMBLE — la passe de la note
-    (``acier/etiquettes.py`` ; lot DH, étape 5) : celles qui n'en touchent aucune autre gardent leur place."""
-    from acier.etiquettes import ranger                  # (ici : la passe se sert des primitives de ce module)
+    """SVG autonome de la vue ``d`` (style embarqué) ; une étiquette qui en touche une autre va à une place libre — la passe
+    des notes, à l'écran (``acier/etiquettes.degager`` ; lot DH, étape 5)."""
+    from acier.etiquettes import degager                 # (ici : la passe se sert des primitives de ce module)
     if d.fs:
-        d = ranger(d, largeur_prudente, TEXTE_ECRAN / d.fs)
+        d = degager(d, largeur_prudente, TEXTE_ECRAN / d.fs)
     x1, y1, w, h = d.viewbox
     corps = "".join(_prim_svg(p, (), palette) for p in d.corps)
     cotes = "".join(_prim_svg(p, (), palette) for p in d.cotes)

@@ -80,9 +80,12 @@ class Etiquette:
 
 @dataclass
 class Bilan:
-    """Ce que la passe a fait : les étiquettes déplacées [(texte, déplacement en corps)], les refusées [texte]."""
+    """Ce que la passe a fait : les étiquettes déplacées [(texte, déplacement en corps)], les refusées [texte] ; ``places`` :
+    où sont allées les déplacées, par primitive ({id: (x, y)}) ; ``liens`` : les traits qui les relient à leur point."""
     deplacees: List[Tuple[str, float]] = field(default_factory=list)
     refus: List[str] = field(default_factory=list)
+    places: Dict[int, Tuple[float, float]] = field(default_factory=dict)
+    liens: List[Dict] = field(default_factory=list)
 
 
 def _decaler(b: "PL.Boite", x: float, y: float) -> "PL.Boite":
@@ -405,7 +408,8 @@ def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajust
     _lire(corps, largeur, (), (), 4, formes, etiquettes)
     obstacles = _obstacles(formes) + _obstacles(formes_cotes)
     vx, vy, vw, vh = dessin.viewbox
-    vue, bilan, attente, traits = _Vue(largeur, pt), Bilan(), [], []
+    vue, bilan, attente = _Vue(largeur, pt), Bilan(), []
+    traits = bilan.liens
     for e in sorted(etiquettes, key=lambda e: (e.rang, e.ordre)):
         couvre = _couvert(_union([b for b, _t, _s in e.boites(e.x, e.y)]), obstacles) if efforts and "scg" not in e.prim["cls"] else 0.0
         if vue.gene(e, e.x, e.y) is not None:
@@ -427,6 +431,7 @@ def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajust
         if (x, y) == (x0, y0):
             continue
         bilan.deplacees.append((e.texte, round(math.hypot(x - x0, y - y0) / e.corps, 2)))
+        bilan.places[id(e.prim)] = (x, y)
         if trait is not None:
             traits.append(_path(["ext"], [trait]))
     posees = {id(e) for e, _b, _h in vue.poses}
@@ -441,6 +446,29 @@ def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajust
 def ranger(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajuster: bool = False, efforts: bool = False):
     """Le dessin dont les étiquettes sont rangées ensemble (``disposer``, sans son bilan)."""
     return disposer(dessin, largeur, pt, taille_min, ajuster, efforts)[0]
+
+
+def degager(dessin, largeur: Largeur, pt: float):
+    """La même passe pour l'ÉCRAN, où un dessin se touche et se survole : le dessin tel quel quand aucune étiquette n'en
+    touche une autre ; sinon ``disposer``, mais chaque étiquette reste à son rang, dans son groupe (la cote et sa ligne se
+    survolent ensemble) — seule sa place change. Un refus : la légende, comme dans la note."""
+    if not chevauchements(dessin, largeur, pt):
+        return dessin
+    neuf, bilan = disposer(dessin, largeur, pt)
+    if bilan.refus:
+        return neuf
+    places: Dict[int, Tuple[float, float]] = bilan.places
+
+    def remettre(prims):
+        out = []
+        for p in prims:
+            if id(p) in places:
+                p = dict(p, x=places[id(p)][0], y=places[id(p)][1])
+            elif p.get("t") == "g":
+                p = dict(p, enfants=remettre(p["enfants"]))
+            out.append(p)
+        return out
+    return replace(dessin, corps=remettre(dessin.corps), cotes=remettre(dessin.cotes) + bilan.liens)
 
 
 # ====================================================================== la légende sous la vue

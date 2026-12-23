@@ -227,8 +227,8 @@ ET.fromstring(schemas.domaine(R0).svg(identifiant="d"))
 chk("SVG valides (3 vues × écran/fabrication + domaine)", True)
 sp = schemas.plan(R0, schemas.options_ecran(R0)).svg()
 chk("vue en plan écran : zone comprimée (ct), axe neutre (an), résultante (pt), aire efficace (ae), "
-    "effort de la tige tendue « T = 43 kN », « C = 343 kN »",
-    all(x in sp for x in ('class="ct"', 'class="an"', 'class="pt"', 'class="ae"', ">T = 43 kN<", ">C = 343 kN<")))
+    "effort de la tige tendue « T = 43,2 kN », « C = 343,2 kN »",
+    all(x in sp for x in ('class="ct"', 'class="an"', 'class="pt"', 'class="ae"', ">T = 43,2 kN<", ">C = 343,2 kN<")))
 chk("vue en plan écran : poignées des rangées et des files (data-action), pièces cliquables",
     all(x in sp for x in ('data-action="n_ay:+1"', 'data-action="n_ay:-1"', 'data-action="n_ax:+1"',
                           'data-group="col"', 'data-group="plate"', 'data-group="anchors"',

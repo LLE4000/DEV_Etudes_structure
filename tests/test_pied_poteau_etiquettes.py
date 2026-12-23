@@ -18,8 +18,9 @@ Garanties (chacune rougit si on retire la correction) :
      grilles serrées (4 à 6 files) ;
   2. une étiquette qui ne gêne rien reste où elle était : au cas par défaut, « C = », « T = » et l'étiquette des
      efforts gardent leur place ;
-  3. MUTATIONS : ``_place`` qui rend toujours son premier candidat (le placement d'avant) fait rougir BM2 et VAL-M2 ;
-     ``poser_efforts`` qui laisse l'étiquette des efforts à sa place fait rougir VAL-M1 et la rangée tendue.
+  3. MUTATIONS : ``_place`` qui rend toujours son premier candidat (le placement d'avant) fait rougir BM2 et VAL-M2,
+     ``poser_efforts`` qui laisse l'étiquette des efforts à sa place fait rougir VAL-M1 et la rangée tendue — sur la
+     scène d'avant la passe commune ; celle-ci (étape 5 du lot DH) les range toutes, même placées ainsi.
 
 Lancement : python3 tests/test_pied_poteau_etiquettes.py
 """
@@ -35,6 +36,8 @@ registre.module("assemblages")
 from api_web import assemblages as A  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton import moteur as MC, schemas as SC, note_a3 as NA3  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.manuel import schemas as SM  # noqa: E402
+from acier.etiquettes import ranger  # noqa: E402
+from rdm.placement import largeur_prudente  # noqa: E402
 
 OK, KO = [], []
 INFOS = {"nom_projet": "Essai", "partie": "A1", "indice": "A", "date": "12/12/2026"}
@@ -66,9 +69,15 @@ def cadres(corps, dx=0.0, dy=0.0):
     return eti, ron
 
 
+def peint(dessin):
+    """La vue telle que les peintres la posent, écran et note : ses étiquettes rangées ensemble (lot DH, étape 5 —
+    ``acier/etiquettes.py``, appelé par ``vers_svg`` et par les notes)."""
+    return ranger(dessin, largeur_prudente, 7.0 / dessin.fs)
+
+
 def fautes(dessin):
     """Ce que l'œil verrait : deux cadres d'étiquettes chiffrées qui se recouvrent, une rondelle sur un cadre."""
-    eti, ron = cadres(dessin.corps)
+    eti, ron = cadres(peint(dessin).corps)
     chiffrees = [(c, t) for c, t, ch in eti if ch]
     out = []
     for i, (a, ta) in enumerate(chiffrees):
@@ -144,9 +153,11 @@ pos = {p["enfants"][1]["txt"]: (p["x"], p["y"]) for p in d0.corps
        if p["t"] == "g" and "calc" in p["cls"] and p["enfants"][1].get("txt", "")[:4] in ("C = ", "T = ")}
 tg = [t for t in R0.tiges if t["T"] > 1e-6]
 rw = R0.d_w / 2
-attendu = {"C = 343 kN": (R0.xC, -R0.yC - 0.75 * fs0)}
-attendu.update({"T = " + SC.F(t["T"], 0) + " kN": (t["x"], -t["y"] + rw + 1.25 * fs0) for t in tg})
-chk("défaut complet : « C = 343 kN » au-dessus de la résultante, « T = 43 kN » sous sa tige — les places d'avant",
+# (étape 5 du lot DH — SUIT : C et T s'écrivent au dixième, comme les résultats de l'écran ; plus large, « C = 343,2 kN »
+#  toucherait la rondelle voisine au-dessus de la résultante : elle passe dessous, sa seconde place)
+attendu = {"C = 343,2 kN": (R0.xC, -R0.yC + 1.55 * fs0)}
+attendu.update({"T = " + SC.F(t["T"], 1) + " kN": (t["x"], -t["y"] + rw + 1.25 * fs0) for t in tg})
+chk("défaut complet : « C = 343,2 kN » sous la résultante, « T = 43,2 kN » sous sa tige — leur première place libre",
     set(pos) == set(attendu) and all(abs(pos[k][0] - attendu[k][0]) < 1e-9 and abs(pos[k][1] - attendu[k][1]) < 1e-9
                                      for k in attendu), f"{pos} ≠ {attendu}")
 places = []
@@ -160,21 +171,29 @@ chk("les deux défauts : l'étiquette des efforts de l'écran à sa place, au-de
 
 # ================================================================
 print("\n=== 3. Mutation : le placement d'avant (toujours le premier candidat) ===")
-place = SC._place
+place, passe = SC._place, peint
+CAS_1 = [(n, PAR_NOM[n]) for n in ("exemple BM2", "exemple VAL-M2")]
+CAS_2 = [(n, PAR_NOM[n]) for n in ("exemple VAL-M1", "grille 4 files × 2 à wx = 450, N = -300, Mx = 0")]
 try:
     SC._place = SM._place = lambda S, candidats, *a: candidats[0]
-    mut = balayer([(n, PAR_NOM[n]) for n in ("exemple BM2", "exemple VAL-M2")])
+    rangees = balayer(CAS_1)
+    peint = lambda d: d                                  # noqa: E731  (la scène d'avant la passe commune)
+    mut = balayer(CAS_1)
 finally:
     SC._place = SM._place = place
+    peint = passe
 chk("sans la correction, BM2 (4 « T = 166 kN » et « C = 1015 kN ») et VAL-M2 (« T = 25 kN ») rougissent",
     any(k.startswith("exemple BM2") for k in mut) and any(k.startswith("exemple VAL-M2") for k in mut)
-    and any("C = 1015 kN" in f for k, v in mut.items() for f in v), " ; ".join(mut)[:300])
+    and any(f.startswith("« C = 101") for k, v in mut.items() for f in v), [f for v in mut.values() for f in v if "C =" in f][:4])
+chk("les mêmes places, la passe commune en plus (ce que peignent l'écran et la note) : aucune ne se couvre", not rangees, " ; ".join(rangees)[:300])
 poser = SC.poser_efforts
 try:
     SC.poser_efforts = SM.poser_efforts = lambda S, u, fs, y, *a: SC.etiquette_efforts(S, u, fs, 0, y)
-    mut = balayer([(n, PAR_NOM[n]) for n in ("exemple VAL-M1", "grille 4 files × 2 à wx = 450, N = -300, Mx = 0")])
+    peint = lambda d: d                                  # noqa: E731
+    mut = balayer(CAS_2)
 finally:
     SC.poser_efforts = SM.poser_efforts = poser
+    peint = passe
 chk("sans la correction, l'étiquette des efforts de l'écran couvre les « T = » des tiges du haut (VAL-M1, rangée "
     "tendue de 4 files)", any(k.startswith("exemple VAL-M1 · écran") for k in mut)
     and any(k.startswith("grille 4 files") for k in mut), " ; ".join(mut)[:300])

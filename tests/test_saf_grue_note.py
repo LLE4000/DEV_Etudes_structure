@@ -490,16 +490,14 @@ MUTATIONS = [
     ("note_saf.py", '''            besoin = max(58.0, S.title_gap + S.s_tit + self.hauteur_premier(fr, v))''', '''            besoin = 0.0''',
      "un titre laissé seul en bas d'une colonne"),
     ("dessin_efforts_saf.py", '''    for v, mot in traits:''', '''    for v, mot in ():''', "les diagrammes sans le treillis"),
-    # (revue du 15/11/2026)
-    ("dessin_efforts_saf.py", '''font-weight="600" text-anchor="{ancre}" '
-            f'fill="#ffffff" stroke="#ffffff"''', '''text-anchor="{ancre}" '
-            f'fill="none" stroke="#ffffff"''', "le liseré des diagrammes peint en noir (une ombre décalée)"),
+    # (revue du 15/11/2026 ; deux de ses mutations ont suivi dans tests/test_dessins_saf.py à l'étape 5 du lot DH, avec ce
+    #  qu'elles gardaient : le liseré peint en noir — le peintre de la note l'imprime désormais dans sa couleur, quel que soit
+    #  son aplat — et « P4 » collé à la plaque — les étiquettes du plan cherchent leur place ensemble)
     ("dessin_armatures.py", '''        if r["sens"] == "x":
             cx, cy = min(xs) + 0.22 * (max(xs) - min(xs)), sum(ys) / 4''', '''        if True:
             cx, cy = sum(xs) / 4, sum(ys) / 4''', "les repères x et y d'un même pied l'un sur l'autre"),
     ("dessin_saf.py", '''    carte_note = not interactif and (champ is not None or armatures is not None)''', '''    carte_note = False''',
      "la valeur pointée, le plot et les cotes plaque–bord écrits sur les cartes de la note"),
-    ("dessin_saf.py", ''' + 1.8 * t / ECH''', ''' + 1.0 * t / ECH''', "« P4 » collé à la plaque, sous la cote 0,75"),
     ("note_saf.py", '''K_PAR_TABLEAU = 3 ''', '''K_PAR_TABLEAU = 9 ''', "cinq k dans un seul tableau (les en-têtes se chevauchent)"),
     ("note_saf.py", '''            if it[0] == "fig" and it[2] is None and any(''', '''            if False and it[0] == "fig" and it[2] is None and any(''',
      "un titre gardé avec la seule légende (son diagramme sur la page suivante)"),
