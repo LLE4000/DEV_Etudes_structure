@@ -90,16 +90,17 @@ chk("fenêtre : le tableau des trois vérifications, la gouvernante marquée", r
 # la f_y de calcul (la plus petite), l'ε de chaque paroi et la classe de chaque paroi avec SON ε (brief § 7.1)
 rh = req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], profil="HEB 300")]))
 vh = texte(rh["volets"])
-# (le texte des lignes « symbole = formule = valeurs = résultat » : chaque « = » sépare deux cases, sans blanc)
-for frag in ("fyf=semelle · S235 · t = 19 mm · tableau 3.3 ANB (EN 10025-2:2004, S235JR), 16 < t ≤ 40 mm=225 N/mm²",
-             "fyw=âme · S235 · t = 11 mm · tableau 3.3 ANB (EN 10025-2:2004, S235JR), t ≤ 16 mm=235 N/mm²",
-             "fy=min(fyf ; fyw), fy de calcul de la section=min(225 ; 235)=225 N/mm²", "εf=√(235 / fyf)=√(235 / 225)=1,022",
-             "εw=√(235 / fyw)=√(235 / 235)=1,000", "≤ 9·εf = 9,20 · classe 1", "≤ 33·εw = 33,00 · classe 1", "14 909 × 225 / 1,0"):
+# (le texte des lignes « symbole = formule = valeurs = résultat » : lot DH, étape 5 — le harnais SUIT le balisage de
+#  commun.ligne_fx, chaque « = » est entre deux espaces)
+for frag in ("fyf = semelle · S235 · t = 19 mm · tableau 3.3 ANB (EN 10025-2:2004, S235JR), 16 < t ≤ 40 mm = 225 N/mm²",
+             "fyw = âme · S235 · t = 11 mm · tableau 3.3 ANB (EN 10025-2:2004, S235JR), t ≤ 16 mm = 235 N/mm²",
+             "fy = min(fyf ; fyw), fy de calcul de la section = min(225 ; 235) = 225 N/mm²", "εf = √(235 / fyf) = √(235 / 225) = 1,022",
+             "εw = √(235 / fyw) = √(235 / 235) = 1,000", "≤ 9·εf = 9,20 · classe 1", "≤ 33·εw = 33,00 · classe 1", "14 909 × 225 / 1,0"):
     chk(f"HEB 300 S235, fenêtre de calcul paroi par paroi : « {frag} »", frag in vh, vh[vh.find("Matériau"):][:700])
 ri = req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], profil="IPE 600", nuance="S460")]))
 vi = texte(ri["volets"])
 chk("IPE 600 S460 classe 4 : λ̄_p de l'âme avec ε_w (t_w = 12 mm, f_y = 460), N_c,Rd avec la f_y de calcul 440",
-    "(c/t) / (28,4·εw·√kσ)=42,83 / (28,4 × 0,715 × √4)" in vi and "> 42·εw = 30,02 · classe 4" in vi and "× 440 / 1,0" in vi,
+    "(c/t) / (28,4·εw·√kσ) = 42,83 / (28,4 × 0,715 × √4)" in vi and "> 42·εw = 30,02 · classe 4" in vi and "× 440 / 1,0" in vi,
     vi[vi.find("Matériau"):][:900])
 
 # ------------------------------------------------------------------ 3. le cadre Données
@@ -562,7 +563,7 @@ def lus_saisies(r):
         "rubrique 2": "NEd 500,125 kN · L 4,005 m" in plat(r["donnees"]),
         "rubriques des axes": plat(r["donnees"]).count("Articulée – articulée · Lcr 4,005 m") == 2,
         "aide des axes": plat(r["donnees"]).count("k = 1,0 · Lcr = 4,005 m") == 2,
-        "fenêtre": plat(r["volets"]).count("k·L=1,0 × 4,005=4,005 m") == 2,
+        "fenêtre": plat(r["volets"]).count("k·L = 1,0 × 4,005 = 4,005 m") == 2,
         "en-têtes": all("L = 4,005 m" in x and "y-y : Lcr 4,005 m, courbe b · z-z : Lcr 4,005 m, courbe c" in x for x in ent),
         "bande": all(v["entete"].count("<b>500,125</b>") == 1 for v in r["vues"]),
         "dessin N": svg.count("NEd = 500,125 kN") == 2,

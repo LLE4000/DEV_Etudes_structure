@@ -1091,7 +1091,7 @@ MUTATIONS_ECRAN = [
     ("changer de schéma perd le chantier et la grue", 'for cle in ("projet", "grue", "beton", "acier", "conception"):', 'for cle in ("beton", "acier", "conception"):', fautes_elements),
     ("reprendre un classeur écrase le nom", '            f = MO.exemple(valeur)\n            f["nom"] = nom', "            f = MO.exemple(valeur)", fautes_elements),
     ("ajouter une fondation oublie le schéma de celle qui est ouverte", 'fs.append(MO.nouvelle_fondation(_fondation(etat)["type"], _nom_libre(fs)))', "fs.append(MO.nouvelle_fondation(S8, _nom_libre(fs)))", fautes_elements),
-    ("la cellule du classeur n'est plus écrite après une formule", '''    cel = f'<span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""''', '    cel = ""',
+    ("la cellule du classeur n'est plus écrite après une formule", '''    cel = f' <span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""''', '    cel = ""',
      lambda m: fautes_fenetres(m, G_, "GWW")),
     ("une fenêtre ne montre que la première formule de sa vérification", '            g = _groupe(v["nom"], v["formules"])', '            g = _groupe(v["nom"], v["formules"][:1])', lambda m: fautes_fenetres(m, G_, "GWW")),
     ("le tableau d'une fenêtre écrit la limite deux fois", "\"valeur\": f\"{a} = {_cote_u(v, 'valeur')}\"", "\"valeur\": f\"{a} = {_cote_u(v, 'limite')}\"", lambda m: fautes_fenetres(m, G_, "GWW")),

@@ -217,7 +217,7 @@ def controles():
     c("2. écarts — la feuille du module (copie NOMMÉE de profil_mots.FENETRE_ECARTS : « #ck-ecarts ») retire les quatre cases vides de cette "
       "fenêtre et laisse le texte passer à la ligne : la correction prend toute la largeur au téléphone",
       f"{ck} .vtab th:not(:first-child), {ck} .vtab td:not(:first-child) {{ display: none; }}" in css
-      and f"{ck} .vtab td.nm {{ white-space: normal; overflow-wrap: anywhere; }}" in css, ck)
+      and f"{ck} .vtab td.nm {{ white-space: normal; }}" in css, ck)
     rN = suite(("mode", "efforts"), ("efforts/service/N", "50"), ("efforts/elu/N", "75"), ("flambement/y/L", "3"), ("flambement/z/L", "3"))
     xN = mod("profil").calculer(rN["etat"]["elements"][0])["methodes"]["historique"]
     c("2. écarts — sans correction qui joue (un poteau, N seul), ni ligne ni fenêtre",
@@ -470,7 +470,7 @@ MUTATIONS = [
      '"niveau": "c", "etat_txt": ou_correction(c, titres)} for c in cs]'),
     (CSS_PROFIL, "la feuille garde les quatre cases vides de la fenêtre des écarts", "#ck-ecarts .vtab th:not(:first-child), #ck-ecarts .vtab td:not(:first-child) { display: none; }",
      ""),
-    (CSS_PROFIL, "le texte d'une correction sur une seule ligne (débordement)", "#ck-ecarts .vtab td.nm { white-space: normal; overflow-wrap: anywhere; }", ""),
+    (CSS_PROFIL, "le texte d'une correction sur une seule ligne (débordement)", "#ck-ecarts .vtab td.nm { white-space: normal; }", ""),
     (PRm, "le tableau avant/après jamais rendu", '    if L["decision"] != "raidisseur" or not s or not a:', "    if True:"),
     (PRm, "avant/après : N_b,Rd lu dans la colonne « sans »", '("N_b,Rd", rien, f"{M.r1(a[\'N_b_Rd\'])}', '("N_b,Rd", rien, f"{M.r1(s[\'F_Rd\'])}'),
     (PRm, "avant/après : le rappel sur τ oublié", 'rappel = f\'<span class="pf-rappel">{M.sub(L["rappel"])}</span>\' if L.get("rappel") else ""', 'rappel = ""'),

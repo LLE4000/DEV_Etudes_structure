@@ -912,7 +912,7 @@ def _verdict(r: Dict) -> str:
     t = _tete_du_verdict(r, v)
     bloc = next(b for b in r["blocs"] if b["cle"] == t["bloc"])
     suite = _a_regarder(r)
-    regard = f'<br><span class="fg-reg">À regarder : {C.esc(" ; ".join(suite))}</span>' if suite else ""
+    regard = f'<div class="fg-reg">{C.points("À regarder", suite)}</div>' if suite else ""
     taux = ""
     if t is not v:
         bv = next(b for b in r["blocs"] if b["cle"] == v["bloc"])
@@ -920,7 +920,7 @@ def _verdict(r: Dict) -> str:
                 f'{C.esc(texte_etat(v))}')
     return (f'<div class="verdict" data-calcul="{C.esc(t["cle"])}" title="Voir le calcul">{C.chip(C.pct(r["taux_max"]), _niv_res(r), xl=True)}'
             f'<div class="gov"><b>{C.esc(_nom_bloc(bloc))} · {C.esc(_court(t).lower())}</b>{_comparaison(t, etat=False)}<br>'
-            f'{C.esc(texte_etat(t))}{taux}{regard}</div></div>')
+            f'{C.esc(texte_etat(t))}{taux}</div>{regard}</div>')
 
 
 def _efforts(r: Dict, b: Dict) -> str:

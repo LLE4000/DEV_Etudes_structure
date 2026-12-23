@@ -252,15 +252,15 @@ chk(f"fenêtre de calcul : chaque formule du moteur, plus la formule « e » de 
     f"({n_formules} lignes)", len(fx) == n_formules == sum(len(v["formules"]) + 1 for v in ref["sections"][0]["verifications"]) + 5, len(fx))
 textes = [re.sub(r"<[^>]+>", "", x) for x in fx]
 chk("A_s,req = M·10⁶ / (f_yd·0,9·d) = 35 × 10⁶ / (333,3 × 0,9 × 141,4) = 825 mm² (valeurs substituées, comme à la main)",
-    "As,req=M·10⁶ / (fyd·0,9·d)=35 × 10⁶ / (333,3 × 0,9 × 141,4)=825 mm²" in textes,
+    "As,req = M·10⁶ / (fyd·0,9·d) = 35 × 10⁶ / (333,3 × 0,9 × 141,4) = 825 mm²" in textes,
     [t for t in textes if t.startswith("As,req")][:2])
 # (le harnais suit — audit du 28/11/2026, DE-11 : le résultat de y_G au 1/100 de cm, comme d et h_min qui le reprennent :
 #  5,86 et non 5,9 — tests/test_audit_dalle.py, DE-11)
 chk("y_G = Σ A_s·e / Σ A_s = (785 × 4,5 + 339 × 9) / (785 + 339) = 5,86 cm (les axes de CALCUL : jeu de pose compris)",
-    any(t.startswith("yG=Σ As·e / Σ As=(785 × 4,5 + 339 × 9) / (785 + 339)") and t.endswith("=5,86 cm") for t in textes),
+    any(t.startswith("yG = Σ As·e / Σ As = (785 × 4,5 + 339 × 9) / (785 + 339)") and t.endswith(" = 5,86 cm") for t in textes),
     [t for t in textes if t.startswith("yG")])
 chk("la formule « e » de chaque couche d'inf. Y : les fils du treillis 3 + 0,5 + 1 = 4,5 cm, le renfort saisi 8 + 1 = 9,0 cm",
-    "e1=c + Ø/2 + jeu=3 + 0,5 + 1=4,5 cm" in textes and "e2=posé + jeu=8 + 1=9,0 cm · position saisie" in textes,
+    "e1 = c + Ø/2 + jeu = 3 + 0,5 + 1 = 4,5 cm" in textes and "e2 = posé + jeu = 8 + 1 = 9,0 cm · position saisie" in textes,
     [t for t in textes if t.startswith("e")][:5])
 
 

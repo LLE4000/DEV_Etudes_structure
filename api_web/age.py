@@ -1284,7 +1284,7 @@ def _methode(r: Dict) -> str:
               C.aide(f"<b>Méthode</b> : la résistance au jeune âge de l'EN 1992-1-1 §3.1.2 en âge équivalent ; durcissement : "
                      f"{C.esc(m['durcissement']['libelle'])} — {C.esc(m['durcissement']['source'])} ; âge équivalent : "
                      f"{C.esc(m['loi']['source'])} ; gel avant 5 MPa : EN 13670 §8.5(12)."),
-              C.aide("<b>Non couvert</b> : " + C.symb_math(" ; ".join(r["non_couvert"])) + ".")]
+              C.aide(C.points("<b>Non couvert</b>", r["non_couvert"], C.symb_math))]
     return f'<div class="et-hyps">{"".join(lignes)}</div>'
 
 
@@ -1351,7 +1351,7 @@ def _ligne_tab(r: Dict, o: Dict, gov: bool) -> Dict:
 
 
 def _pied_fenetre(r: Dict) -> str:
-    return (f'<div class="ck-autres age-pied-ck"><b>Non couvert par ce module</b> : {C.symb_math(" ; ".join(r["non_couvert"]))}.</div>')
+    return f'<div class="ck-autres age-pied-ck">{C.points("<b>Non couvert par ce module</b>", r["non_couvert"], C.symb_math)}</div>'
 
 
 def _volets(r: Dict, nom: str) -> str:

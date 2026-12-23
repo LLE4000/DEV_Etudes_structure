@@ -361,9 +361,9 @@ fx11 = [N._texte(x) for x in re.findall(r'<div class="fx">(.*?)</div>', P.result
 yg11 = calcul(e11)["sections"][0]["grandeurs"]["yG_inf_y"]
 chk(f"DE-11 · prédalle 20 cm, M_y,inf = 40, renfort 3 Ø12 en inf. Y (y_G = {C.fr(yg11, 4)} cm) : AVANT « y_G = … = 5,6 cm » puis "
     f"« d = 20 − 5,56 » ; APRÈS « y_G = … = {P._cm(yg11)} cm », le même nombre que dans d",
-    any(t.startswith("yG=Σ") and t.endswith(f"={P._cm(yg11)} cm") for t in fx11)
-    and any(t.startswith(f"d=h − yG=20 − {P._cm(yg11)}=") for t in fx11) and P._cm(yg11) != C.fr(yg11, 1),
-    [t for t in fx11 if t.startswith(("yG", "d="))][:3])
+    any(t.startswith("yG = Σ") and t.endswith(f" = {P._cm(yg11)} cm") for t in fx11)
+    and any(t.startswith(f"d = h − yG = 20 − {P._cm(yg11)} = ") for t in fx11) and P._cm(yg11) != C.fr(yg11, 1),
+    [t for t in fx11 if t.startswith(("yG", "d = "))][:3])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

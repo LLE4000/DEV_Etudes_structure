@@ -27,8 +27,11 @@
 .fg-mot { font-weight: 700; white-space: nowrap; }
 .fg-mot.v { color: var(--vrf); }
 .fg-mot.r { color: var(--nok); }
-/* sous le verdict : ce qui n'est pas « OK » dans le classeur */
-.fg-reg { color: var(--vrf); font-weight: 600; }
+/* sous le verdict, sur toute la largeur : ce qui n'est pas « OK » dans le classeur, un point par ligne */
+body[data-module="fondation_grue"] .verdict { flex-wrap: wrap; row-gap: 8px; }
+body[data-module="fondation_grue"] .verdict > .gov { flex: 1 1 0; }
+.verdict > .fg-reg { flex: 1 0 100%; font-size: 12.5px; line-height: 1.4; font-weight: 600; color: var(--vrf); }
+.fg-reg .pts { font-weight: 500; }
 /* les valeurs que le classeur calcule sans les vérifier, au pied d'un bloc */
 .fg-infos { padding: 4px 12px 8px; border-top: 1px solid var(--line); }
 .fg-infos .hint { margin: 3px 0 0; }

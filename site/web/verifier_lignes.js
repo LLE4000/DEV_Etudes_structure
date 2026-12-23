@@ -4,6 +4,7 @@
 //
 //   node site/web/verifier_site.js http://127.0.0.1:8770 <captures> lignes:poutre
 //   LIGNES=tout …             chaque cas de référence du module (sinon les cas qui, ensemble, montrent presque tout)
+//   LIGNES_PART=0.7 …         un choix plus court des cas de référence (0,93 de ce qu'ils montrent par défaut)
 //   LIGNES_FORMATS=tel,pc …   ces formats seulement
 //   LIGNES_RELEVE=<dossier> … écrit <dossier>/lignes_<clé>.json : chaque faute, et le compte des écrans et des lignes lues
 //
@@ -186,6 +187,10 @@ const outilsDePage = () => {
   const vu = (e) => !!e && e.isConnected && e.checkVisibility(VIS);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const jusqua = async (f, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { const x = f(); if (x) return x; await new Promise((ok) => setTimeout(ok, 30)); } return null; };
+  // le même texte à la même largeur ne se relit pas d'un état à l'autre (une bulle d'aide, une rubrique, une fenêtre inchangée) :
+  // les écrans se succèdent dans la même page, qui garde ce qui a déjà été lu
+  const lus = new Set();
+  const dejaLu = (sorte, t) => { const k = `${sorte}|${innerWidth}|${t}`; if (lus.has(k)) return true; lus.add(k); return false; };
   const calme = () => jusqua(() => !document.querySelector('.calcule.on') && document.querySelector('#bib-corps[aria-busy="true"]') === null, 60000);
   const nom = (e) => net((e && e.textContent) || '').slice(0, 40);
 
@@ -197,6 +202,7 @@ const outilsDePage = () => {
         const d = $$('details:not([open])', r).find((x) => vu(x) && !x.dataset.lignesVu && x.querySelector(':scope > summary'));
         if (!d) return;
         d.dataset.lignesVu = '1';
+        if (dejaLu('repli', d.textContent)) continue;
         d.querySelector(':scope > summary').click();
         await image();
         if (vu(d)) lireA(`${ou} · repli « ${nom(d.querySelector(':scope > summary'))} »`, d);
@@ -211,7 +217,7 @@ const outilsDePage = () => {
     const secs = $$('#donnees .sec > .sechd');
     for (let i = 0; i < secs.length; i++) {
       const h = $$('#donnees .sec > .sechd')[i];
-      if (!h || !vu(h)) continue;
+      if (!h || !vu(h) || dejaLu('rubrique', h.parentElement.textContent)) continue;
       if (!h.parentElement.classList.contains('open')) { h.click(); await image(); }
       const s = $$('#donnees .sec')[i];
       lireA(`données · ${nom(h)}`, s);
@@ -220,6 +226,7 @@ const outilsDePage = () => {
     if (!secs.length) { lireA('données', document.querySelector('#donnees')); await deplier('données', document.querySelector('#donnees')); }
     // les aides ⓘ des données et du résultat : leur bulle
     for (const a of $$('#donnees .aide[title], #resultat .aide[title]').filter(vu).slice(0, 40)) {
+      if (dejaLu('aide', a.title)) continue;
       a.click();
       await image(2);
       const b = $$('.aide-bulle').find((x) => !x.hidden && vu(x));
@@ -272,9 +279,10 @@ const outilsDePage = () => {
     }
     await deplier('résultat', R());
     for (const b of $$('#resultat [data-menu], #donnees [data-menu], .panel.left .phead [data-menu], #menu-m').filter(vu)) {
+      const l = b.id === 'menu-m' ? document.querySelector('#mmenu') : b.parentElement.querySelector('.et-mn-l');
+      if (l && dejaLu('menu', l.textContent)) continue;
       b.click();
       await image(2);
-      const l = b.id === 'menu-m' ? document.querySelector('#mmenu') : b.parentElement.querySelector('.et-mn-l');
       if (vu(l)) lireA(`menu « ${nom(b) || b.title} »`, l);
       b.click();
       await image(1);
@@ -282,7 +290,8 @@ const outilsDePage = () => {
     const cles = [...new Set($$('#resultat [data-calcul], #stage [data-calcul], #donnees [data-calcul]').map((x) => x.dataset.calcul))];
     for (const k of cles) {
       const o = $$(`[data-calcul="${CSS.escape(k)}"]`).find(vu) || document.querySelector(`#resultat [data-calcul="${CSS.escape(k)}"]`);
-      if (!o) continue;
+      const f = document.getElementById(`ck-${k}`);
+      if (!o || (f && dejaLu('fenêtre', f.textContent))) continue;
       o.click();
       await image();
       const v = document.getElementById(`ck-${k}`);
@@ -292,7 +301,7 @@ const outilsDePage = () => {
     const pks = [...new Set($$('#resultat [data-pk], #donnees [data-pk]').filter((x) => !x.disabled).map((x) => x.dataset.pk))].slice(0, 6);
     for (const k of pks) {
       const o = $$(`[data-pk="${CSS.escape(k)}"]:not(.flyout)`).find((x) => !x.closest('.flyout'));
-      if (!o) continue;
+      if (!o || dejaLu('sélecteur', k.replace(/\d+/g, '#') + net(o.textContent))) continue;
       o.click();
       const v = await jusqua(() => { const x = document.getElementById(`pk-${k}`); return vu(x) ? x : null; }, 30000);
       await image();
@@ -446,7 +455,7 @@ function jugerFlux(C, f) {
 const lireJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 // Les cas de référence d'un module dont l'état s'ouvre ; ``tout`` faux : ceux qui, ensemble, montrent ``part`` de tout ce que
 // les cas montrent (les libellés du résultat et des fenêtres de calcul, les gestes offerts) — le plus riche d'abord.
-function etats(cle, tout, part = 0.93) {
+function etats(cle, tout, part = Number(process.env.LIGNES_PART) || 0.93) {
   const f = path.join(REFERENCES, `${cle}.json`);
   if (!fs.existsSync(f)) return { cas: [], messages: [], sur: 0 };
   const cas = lireJson(f).cas.filter((c) => c.photo && c.photo.etat && typeof c.photo.etat === 'object');
@@ -480,26 +489,35 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
   const voulus = (process.env.LIGNES_FORMATS || '').split(',').filter(Boolean);
   const formats = FORMATS.filter((f) => !voulus.length || voulus.includes(f.cle));
   const releve = {};
+  // UNE page pour tous les formats : le moteur met des dizaines de secondes à démarrer. On change la taille de la page, le doigt et
+  // le mode mobile, puis chaque écran est rouvert à ce format (les mêmes fautes qu'une page neuve par format : vérifié le 23/12/2026)
+  const ctx = await navigateur.newContext({ viewport: null });
+  await ctx.addInitScript(outilsDePage);
+  if (semerBasePrix) await semerBasePrix(ctx);
+  const pg = await ctx.newPage(), cdp = await ctx.newCDPSession(pg);
+  let erreurs = [];
+  pg.on('pageerror', (e) => erreurs.push(e.message));
+  pg.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const mettre = async (F) => {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: F.w, height: F.h, deviceScaleFactor: 1, mobile: F.tel });
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: F.doigt, maxTouchPoints: F.doigt ? 5 : 1 });
+  };
+  await mettre(formats[0]);
+  const accueil = async () => { await pg.goto(`${BASE}/`); await pretEcran(pg); };
+  await accueil();
+  const { MODULES, BIBLIOTHEQUES } = await pg.evaluate(async () => { const m = await import('./js/modules.js'); return { MODULES: m.MODULES, BIBLIOTHEQUES: m.BIBLIOTHEQUES }; });
+  const toutes = [...Object.keys(MODULES).filter((k) => !MODULES[k].vers), 'pages', ...Object.keys(BIBLIOTHEQUES).map((k) => `biblio_${k}`)];
+  const cles = cle ? [cle] : toutes;
+  // aller à une page du site PAR l'application (un clic : le moteur reste démarré), puis attendre l'écran prêt
+  const aller = async (href) => {
+    const m0 = await montage(pg);
+    await pg.evaluate((h) => { const a = document.createElement('a'); a.href = h; a.id = 'passage-lignes'; a.textContent = '.'; a.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647'; document.body.append(a); a.click(); a.remove(); }, href);
+    await pretEcran(pg, { apres: m0 });
+    return echecEcran(pg);
+  };
   for (const F of formats) {
-    const ctx = await navigateur.newContext({ viewport: { width: F.w, height: F.h }, deviceScaleFactor: 1, isMobile: F.tel, hasTouch: F.doigt });
-    await ctx.addInitScript(outilsDePage);
-    if (semerBasePrix) await semerBasePrix(ctx);
-    const pg = await ctx.newPage();
-    const erreurs = [];
-    pg.on('pageerror', (e) => erreurs.push(e.message));
-    pg.on('dialog', (d) => d.dismiss().catch(() => {}));
-    await pg.goto(`${BASE}/`);
-    await pretEcran(pg);
-    const { MODULES, BIBLIOTHEQUES } = await pg.evaluate(async () => { const m = await import('./js/modules.js'); return { MODULES: m.MODULES, BIBLIOTHEQUES: m.BIBLIOTHEQUES }; });
-    const toutes = [...Object.keys(MODULES).filter((k) => !MODULES[k].vers), 'pages', ...Object.keys(BIBLIOTHEQUES).map((k) => `biblio_${k}`)];
-    const cles = cle ? [cle] : toutes;
-    // aller à une page du site PAR l'application (un clic : le moteur reste démarré), puis attendre l'écran prêt
-    const aller = async (href) => {
-      const m0 = await montage(pg);
-      await pg.evaluate((h) => { const a = document.createElement('a'); a.href = h; a.id = 'passage-lignes'; a.textContent = '.'; a.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647'; document.body.append(a); a.click(); a.remove(); }, href);
-      await pretEcran(pg, { apres: m0 });
-      return echecEcran(pg);
-    };
+    erreurs = [];
+    await mettre(F);
     for (const k of cles) {
       const r = { ecrans: 0, flux: 0, lignes: 0, etats: 0, fautes: [] };
       const verser = (etat, x) => {
@@ -527,7 +545,7 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
           if (E.messages.length) verser('messages', await pg.evaluate((t) => window.__lignes.messages(t), E.messages));
           await pg.evaluate(() => localStorage.removeItem('stab.notes.v1'));
         }
-      } catch (e) { plantage = String((e && e.message) || e).split('\n')[0]; }
+      } catch (e) { plantage = String((e && e.message) || e).split('\n')[0]; await accueil().catch(() => {}); }
       const coupes = r.fautes.filter((x) => familleDe(x.motif) === 'un mot ou un nombre coupé en deux'), fins = r.fautes.filter((x) => !coupes.includes(x));
       const dire = (l) => l.slice(0, 4).map((x) => `[${x.etat.slice(0, 30)} · ${x.ou}] « ${x.a} » ⏎ « ${x.b} » (${x.motif}, ${x.lieu})`).join(' ; ');
       const lus = `${r.etats} état(s), ${r.ecrans} écrans, ${r.lignes} lignes lues`;
@@ -539,8 +557,8 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
       (releve[k] = releve[k] || {})[F.cle] = { ...r, plantage };
     }
     if (!F.mesure) verif(`lignes · ${cle || 'tout'} · ${F.nom} : aucune erreur JavaScript`, !erreurs.length, erreurs.join(' | ').slice(0, 300));
-    await ctx.close();
   }
+  await ctx.close();
   if (process.env.LIGNES_RELEVE) {
     fs.mkdirSync(process.env.LIGNES_RELEVE, { recursive: true });
     for (const [k, x] of Object.entries(releve)) fs.writeFileSync(path.join(process.env.LIGNES_RELEVE, `lignes_${k}.json`), JSON.stringify(x, null, 1));

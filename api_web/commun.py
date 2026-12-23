@@ -458,14 +458,15 @@ def ligne_fx(parts: Sequence[str], resultat: str, niveau: str = "", fin: str = "
     ``parts`` : le symbole (``classe`` « » : un nom en clair, « tassement max »), puis la formule, les valeurs… ; ``resultat`` :
     ce que vaut le dernier « = », en pastille de couleur si ``niveau`` ; ``fin`` : ce qui suit le résultat sans s'en séparer (la
     cellule du classeur). Tout est du HTML : l'appelant a échappé ses textes."""
-    r = f'<span class="{"chip " + niveau if niveau else "r"}">{resultat}</span>{fin}'
     nom = f'<span class="{classe}">{parts[0]}</span>' if classe else f"<span>{parts[0]}</span>"
-    return f'<div class="fx">{nom}' + "".join(f' <span class="eg"><span class="eq">=</span> {p}</span>' for p in (*parts[1:], r)) + "</div>"
+    res = f'<span class="{"chip " + niveau if niveau else "r"}">{resultat}</span>{fin}'
+    morceaux = [f"<span>{p}</span>" for p in parts[1:]] + [res]
+    return f'<div class="fx">{nom}' + "".join(f' <span class="eg"><span class="eq">=</span> {m}</span>' for m in morceaux) + "</div>"
 
 
 def lignes_fx(lignes: List[Dict]) -> str:
     """Les lignes « symbole = formule = valeurs = résultat » d'un groupe (les taux en pastille de couleur)."""
-    return "".join(ligne_fx([symb_math(p) for p in li["parts"]], esc(li["res"]), li.get("niveau") or "") for li in lignes)
+    return "".join(ligne_fx([symb_math(p) for p in li["parts"]], symb_math(li["res"]), li.get("niveau") or "") for li in lignes)
 
 
 def txt_arrondi(pas_cm) -> str:
@@ -765,6 +766,26 @@ def aide(texte_: str) -> str:
 
 def message(texte_: str, grave: bool = False) -> str:
     return f'<div class="msg{" grave" if grave else ""}">{texte_}</div>'
+
+
+def points(tete: str, textes: Sequence[str], ecrire=esc) -> str:
+    """« ``tete`` : » puis ses points, mêmes mots. UN point le suit sur sa ligne ; PLUSIEURS font une LISTE, un par ligne : un
+    avertissement à cinq points (« À regarder : … ; … ; … » d'une fondation de grue) se lisait au téléphone en douze lignes d'un
+    seul tenant (lot DH, étape 5, 23/12/2026). Ce que des points voisins répètent devant leur « : » (« contrôle de géométrie non
+    respecté ») se dit une fois, en tête des leurs. ``tete`` est du HTML ; ``ecrire`` écrit un point (``symb_math`` : un texte du
+    moteur)."""
+    rangs = []                                             # [ce qui se répète (ou « »), [les points]]
+    for t in textes:
+        dit, sep, suite = str(t).partition(" : ")
+        if sep and rangs and rangs[-1][0] == dit:
+            rangs[-1][1].append(suite)
+        else:
+            rangs.append([dit if sep else "", [suite if sep else dit]])
+    lignes = [ecrire(f"{dit} : {l[0]}" if dit else l[0]) if len(l) == 1
+              else f'{ecrire(dit)} :<ul class="pts">' + "".join(f"<li>{ecrire(x)}</li>" for x in l) + "</ul>" for dit, l in rangs]
+    if len(textes) < 2:
+        return f"{tete} : {''.join(lignes)}"
+    return f'{tete} :<ul class="pts">' + "".join(f"<li>{x}</li>" for x in lignes) + "</ul>"
 
 
 # ------------------------------------------------------------------ télécharger un fichier propre au module
