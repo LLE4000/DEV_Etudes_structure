@@ -435,5 +435,9 @@ Aucun constat de ce lot n'est incertain ni écarté.
   unité, et devant « · », garde « 5 mm » d'un tenant. Mêmes règles pour la dalle et la prédalle
   (`dessin_dalle.rappel_replie`).
 
+- **La hauteur utile** de la note, « d_u = h − e », s'écrit avec le signe moins (`\minus` dans `ndc_pdf/data.py`,
+  Traitement du 22/12/2026, T2 ; avant, le trait d'union) ; le jeu d'essai figé plus bas, étalon de
+  `NOTE_DE_CALCUL.pdf`, ne change pas.
+
 Contrôle : `tests/test_saisies_beton.py` (poutre de 8 à 60 cm, bandes de 20 à 100 cm, dalle et prédalle ; aucune ligne
 plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).

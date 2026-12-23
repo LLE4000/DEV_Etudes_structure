@@ -515,3 +515,7 @@ parité avec SCIA) : ils ne sont pas codés.
   au-delà de 60 caractères finit par « … ».
 
 Contrôles : `tests/test_saisies_beton.py` (la SAF, les milliers des notes) et les suites du module, qui suivent.
+
+Ce qui reste au registre des textes de dessin (corpus complet du 23/12/2026) : 2 entrées, dans une note
+(« hors plan ») — « BX1 » et « BY2 » cachés sur le plan de la page 2 d'un contour à trois sommets ; à l'étape 5, avec les
+dessins.

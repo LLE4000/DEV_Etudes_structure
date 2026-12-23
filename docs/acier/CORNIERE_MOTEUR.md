@@ -960,3 +960,14 @@ l'étape suivante). Le juge commun lit aussi « feuille
 P8 » (`tests/outils_notes/juge_sans_taux.py`, constat C21). Garde de l'écran :
 `tests/test_api_web_corniere.py` lit chaque réponse des cas de référence avec les motifs du juge ; la mutation « méthode
 historique (classeur P8) » remise le fait rougir.
+
+### Traitement de l'étape 4 (22/12/2026)
+
+- **Le signe « − »** (T2) : les refus de l'entrée écrivent une valeur négative avec le signe moins (« l'ancrage entre
+  dans le congé de l'aile verticale : Y − dy − d0/2 = −34 mm », jamais « -34 ») — `entree._g`, `_exact`, `_f` passent
+  par `acier.ecriture.signe`, importé seul (la pureté du moteur, `tests/test_corniere_moteur.py` § 13, l'admet).
+- **Ce qui reste au registre des textes de dessin** (corpus complet du 23/12/2026) : 148 entrées (K1.2),
+  cinquante cas, avec et sans les taux — le dessin des sections de la page 2 (142) et de la page 3 (6) : « R = 35 kN » sur « aile horizontale
+  rabattue » (42) ou sur « dy = 5 » et « r = 6 », les cotes « dx » et « dy » cachées ; à l'étape 5 : la taille finale donnée
+  aux vues avant le placement, une légende sous la vue pour une étiquette sans place. Les trois autres registres sont
+  vides.

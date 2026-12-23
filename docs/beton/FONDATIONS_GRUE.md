@@ -441,6 +441,19 @@ repère interne (cellule du classeur, « le module ») n'entre dans une phrase q
 - **Un refus répète la saisie** par l'écrivain de la saisie et du signe (`beton/refus.py`) : « (reçu −20) »,
   « 5 000,5 hors du domaine (0 à 5 000) », « une valeur non finie » — jamais « -20.0 » ni « nan ».
 
+- **Deux côtés calculés se lisent par leurs nombres** (Traitement du 22/12/2026, constat de relecture « calcul » 2 ; la
+  règle « jamais a < a ») : sans saisie nommée, une comparaison écrit ses deux côtés à la précision de leur unité, ou
+  plus quand elle les écrirait égaux sous une relation stricte — « néc. 203,4 > posé 203,2 mm² », jamais « néc. 203 >
+  posé 203 mm² » (`api_web/fondation_grue.decimales_relation`) ; la sollicitation majorée du pieu et sa limite de même.
+- **La colonne « Cellule » d'un contrôle du site** (hors classeur : « lit inférieur ≤ largeur entre les étriers »)
+  écrit « — » à l'écran et dans la note (`fondation_grue.cellule`, une source) ; l'écran écrivait « None », la note une
+  case vide (constat de relecture « écritures » 3).
+- **Les niveaux de l'ouvrage** s'écrivent avec le signe « − » (« Niveau du dessus des poutres : −0,50 m », T2).
+- **Le contrôle K4.3 de la note FGE-05** (P10) ne charge plus la règle du point des gardes : la note FGE-05 est un
+  document du corpus, que la garde des notes (`tests/test_point_decimal_notes.py`) juge par la règle commune, son
+  registre vidé de la grue au Traitement ; `tests/test_note_fondation_grue.py` garde les quatre écritures d'avant,
+  nommées (« 89.43 », « 700.5 », « 75.5 », « 18.4 »).
+
 Contrôles : `tests/test_saisies_beton.py` (la comparaison, les formules, les écrivains, le repli des messages) et
 `tests/test_note_fondation_grue.py` § 2 bis (l'exemple FGE-05 : d « 832,3 », x « 0,955 », M max,éq « 943 », Ω
 « 3 777 », chacun écrit au moins deux fois et d'une seule façon). Chacun rougit quand on retire sa correction.

@@ -1830,3 +1830,16 @@ garder φ_ed en traction quand la section est entièrement tendue (σ_N ≥ σ_M
   « L = 2 × 0,001 m » dans la base de la flèche.
 - **Les mots de l'écran** (K2.6) : le refus d'une paroi de plus de 80 mm dit « hors du domaine de calcul » (et non « du
   module ») ; le catalogue et les bibliothèques nomment « le choix de profilé », jamais « le module Barres ».
+
+### Traitement de l'étape 4 (22/12/2026)
+
+- **Le Rd d'une ligne dont l'Ed est saisi** (constat de relecture « calcul » 1 ; R10, décision du bureau du
+  19/12/2026) : `profil_mots.rd` l'écrit au dixième, avec les décimales qui disent la relation du moteur quand l'Ed est
+  écrit tel que saisi — « N Ed 937,43 ≤ N b,z,Rd 937,44 kN », jamais « 937,43 ≤ 937,4 » pour N_b,z,Rd = 937,4403 kN
+  (`commun.ecart`) ; la note de même (docs/acier/NOTES_A3.md, « Traitement de l'étape 4 »).
+- **Le signe « − »** (T2) : « maintien à −20 m : hors de la barre » (`acier/barre/entree.py`, `statique.py`).
+- **La note SANS les taux ne dit pas la bande « attention »** (trouvé au corpus complet du Traitement, la garde des
+  notes sans les taux) : une barre de la bande 95 à 100 % s'écrivait « CONFORME, ATTENTION » dans la note sans les
+  taux (les quatre notes des réserves R9) — la bande EST un taux. Sans les taux, l'état se dit et se colore
+  « Conforme » (`note_profil_page.niveau(rv, sans)`, au bandeau et au récapitulatif) ; avec les taux, « CONFORME,
+  ATTENTION », le mot de l'écran. Témoin : `tests/test_note_profil.py`.

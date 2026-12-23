@@ -145,3 +145,8 @@ que « Poutres BA » renvoie à ce module pour les détailler. **À décider** :
 chaque côté dans [0 ; L] et faire recouvrir les Ø qui changent sur l_0 (le test du § 7 et le lien « masse au mètre »
 changent) ; ou (B) garder la conversion et ajouter un avertissement par poutre reçue (« renforts et changements de Ø
 arrêtés au ras des sections : ancrages et recouvrements non comptés »), et corriger le renvoi de « Poutres BA ».
+
+## 9 · Le signe « − » d'un refus (Traitement de l'étape 4, 22/12/2026 — T2, décision du bureau du 19/12/2026)
+
+« barres n° 1 · lit : −20 hors du domaine (de 1 à 6) » : la valeur refusée par l'écrivain des refus du béton
+(`beton/refus.nombre`, le signe « − ») ; avant, « -20 ». Témoin : `tests/test_api_web_ecritures.py`.

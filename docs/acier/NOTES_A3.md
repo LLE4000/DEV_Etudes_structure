@@ -756,6 +756,39 @@ paires sont des désaccords voulus (la règle seule). Mesuré au corpus figé de
   deux `_vue` AVANT le placement (au lieu de `texte_minimal` après), et le test qui compte les refus et les
   chevauchements.
 
+## Traitement de l'étape 4 (lot DH, 22/12/2026) : une relation écrite dit celle du moteur
+
+Constats des relectures de l'étape (« calcul » 1 à 4, « écritures » 2 et 3). Ce qui s'applique : R10 (décision du bureau
+du 19/12/2026) et la règle « jamais a < a » d'`acier.formats.f_ecart`.
+
+- **Le Rd départagé** (« calcul » 1). R10 écrit l'Ed saisi tel que saisi ; le Rd, calculé, garde ses quatre chiffres
+  significatifs : « NEd = 937,43 kN / Nb,z,Rd = 937,4 kN » se lisait faux pour Nb,z,Rd = 937,4403 kN (le moteur dit
+  OK), comme « 468,01/468 » pour VRd,g = 468,0174 kN. Quand ses chiffres, lus à côté de l'Ed tel qu'il est ÉCRIT, ne
+  disent plus la relation du moteur, le Rd prend les décimales qui la disent (`acier.ecriture.decimales_ecart` :
+  « 937,44 », « 468,02 »), partout où il s'imprime : sa ligne de calcul, les cases des directions, la fin du chapitre,
+  le récapitulatif, le terme Rd de « η = Ed/Rd » (`developpement.departager`, appelé à la construction du
+  développement ; `SubEcart`). Un Rd écrit autrement qu'à quatre chiffres n'est pas touché. La même règle à l'écran :
+  `ES.ed_rd` des assemblages (« 468,01 kN · 468,02 kN »), `profil_mots.rd` du choix de profilé (« N Ed 937,43 ≤
+  N b,z,Rd 937,44 kN »).
+- **La sentinelle hors échelle** (« calcul » 4). Une capacité nulle sollicitée : le moteur pose 10⁹ par terme, et la
+  note écrivait « η = Σ/limite = 2000000000/1 > 999 % », « 2000000000 » au récapitulatif. Un sollicitant au-delà de
+  `developpement.HORS_ECHELLE` (10⁸ ; une source, que `developpement_tiges.GRAND` lit) s'écrit par son nom, « hors
+  échelle » (`SubHorsEchelle`), sans division ; le taux, « > 999 % ».
+- **Deux valeurs calculées comparées** (`acier.ecriture.relation`) : la relation de leurs nombres, « ≤ » ou « > »,
+  écrits aux mêmes décimales, et plus quand ils s'écriraient égaux sous « > » — « p max = 21,9 MPa > fjd = 20,4 MPa »
+  au pied de poteau (« écritures » 2 : « ≤ » était écrit en dur). La gauge p3 des doubles cornières écrit la relation
+  que le moteur établit (« calcul » 3 : « gauge p3 88,6 ≥ 102,0 mm » en page 1, « Impossible » en page 2).
+- **Les gardes.** La règle, écrite une fois : `tests/outils_gardes/regle_relation.py` — une relation entre deux nombres
+  écrits se lit sur eux ; une valeur d'un langage (« None », « nan », « undefined », « null ») n'est pas une écriture ;
+  exclusions nommées (« > 999 % », le taux d'un sollicitant hors échelle ; « inf » d'un indice, « dc,inf »).
+  L'ÉCRAN : `tests/test_relations_ecrites.py` (les cas de la règle, les écrivains, trois états provoqués — profil N et
+  My, plat d'âme sur poteau V_Ed = 468,01 kN — à l'écran et dans les notes avec et sans les taux, puis chaque pas des
+  348 cas de référence ; des témoins de mutation en mémoire). Les NOTES : le juge du point
+  (`tests/outils_notes/juge_point.py`) lit au corpus complet deux motifs de plus — la relation fausse, la valeur non
+  écrite —, MESURÉS au corpus complet avant d'entrer : 0 lieu pour chacun sur les 2 860
+  documents du 23/12/2026, une fois la règle corrigée — la première mesure lisait 36 fois « 35 mm < 2d » comme
+  « 35 < 2 » : un nombre collé à une lettre est un coefficient, pas un terme.
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).

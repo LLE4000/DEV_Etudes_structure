@@ -296,3 +296,16 @@ manuel (élastique) : `docs/assemblages/PLATINE_MANUELLE.md` § 6.
 Douze corrections (`ECARTS_ET_CORRECTIONS.md` §8.2) : aire de diffusion semblable à la platine (`fjd`), mortier de plus de 50 mm, toute alerte bloquante refuse le pied, tige dont le trou mord sur le profilé ou son cordon, crosse limitée à `fyb = 300 MPa`, libellé de `k1`, statut « À VÉRIFIER » pour la torsion (deux périmètres) et pour le fendage et l'éclatement latéral (périmètre complet), option « Appui direct » des cordons, bras `m` d'une tige entre les ailes (cordon et non congé), charnière droite `0,5·bp` du Tableau 6.6. **Le banc rejoue désormais cinq exemples publiés** (MSB Part 5 §6.5 ; SCI P358, pieds de poteau, exemples 1 à 3 ; SCI P398, annexe E, exemple E.1) : `docs/validation/exemples_publies.json`. Le périmètre par défaut reste « EN 1993-1-8 seule » (décision du lot B).
 
 P13 : `γMs,V` de l'EN 1992-4 (tiges au cisaillement) vaut 1,5 dès que `fuk > 800 MPa` ou `fyk/fuk > 0,8` (tiges 10.9) — avant : `max(1,25 ; fuk/fyk)` seul, soit `VRd,s` surestimé de 20 % en 10.9. La seconde branche du Tableau 4.1 est citée de mémoire (deux lectures concordantes) : à confirmer sur le texte ; elle est appliquée parce qu'elle ne peut que rendre le calcul plus prudent.
+
+---
+
+## Traitement de l'étape 4 (lot DH, 22/12/2026)
+
+La pression sous la platine s'écrit par la relation de ses nombres (`acier.ecriture.relation`, aux mêmes décimales) :
+« p max = 21,9 MPa > fjd = 20,4 MPa », jamais « p max = 21,91 MPa ≤ fjd = 20,4 MPa » (constat de relecture
+« écritures » 2 : « ≤ » était écrit en dur aux deux lignes de l'écran, élastique et rigide, dans les écrans Streamlit
+et dans le message du calcul manuel). La note du calcul manuel écrit les positions saisies des éléments et des tiges
+telles que saisies, avec le signe « − » (T2). Une résistance nulle sollicitée s'écrit « hors échelle »
+(`ASSEMBLAGES_MOTEUR.md`, « Traitement de l'étape 4 »). RESTE pour l'étape 5 : d'autres nombres signés de l'écran du
+pied de poteau écrivent encore le trait d'union (« -200 mm », « -2,64 MPa », la légende « à N = -100 kN ») ; le motif
+« signe moins au trait d'union » n'entre pas encore à la garde de l'écran.

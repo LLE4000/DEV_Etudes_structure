@@ -975,3 +975,20 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   aux deux notes, disait « βN : le cône ou l'arrachement ; βV : le bord ou le pry-out (taux de leurs chapitres) » —
   elle dit « (rapports Ed/Rd de leurs chapitres) » (`developpement_tiges.cv`) ; la note sans les taux n'écrit le mot
   nulle part (31 notes du corpus figé).
+
+### Traitement de l'étape 4 (lot DH, 22/12/2026)
+
+- **Une relation écrite dit celle du moteur** (constats de relecture « calcul » 1, 3, 4 et « écritures » 2 ; la règle
+  dans docs/acier/NOTES_A3.md, « Traitement de l'étape 4 ») : `ES.ed_rd` écrit le Rd d'un Ed saisi avec les décimales
+  qui disent la relation (« 468,01 kN · 468,02 kN », jamais « 468,0 ») ; la gauge p3 des doubles cornières écrit « < »
+  quand le moteur dit que l'écrou chevauche le congé ; la pression sous la platine du pied de poteau (répartitions
+  élastique et rigide, écrans Streamlit, message du calcul manuel) écrit la relation de ses nombres
+  (`acier.ecriture.relation`) ; une résistance nulle sollicitée s'écrit « hors échelle » (`developpement_tiges.GRAND`
+  est `developpement.HORS_ECHELLE`).
+- **Le signe « − »** (T2) : les positions saisies des éléments et des tiges du calcul manuel du pied de poteau, dans la
+  note (« HEA 200 (−60 ; 0) »), par `ES.saisie`.
+- **Ce qui reste aux registres des notes** (corpus complet du 23/12/2026) : 14 entrées de
+  `textes_dessins` (K1.4), trois cas, avec et sans les taux — « T = 25 kN » sur « m = 56 » au dessin des raidisseurs du pied de poteau
+  (calcul manuel), « AN » caché au dessin de l'équilibre d'un pied tendu, « 8×Ø22 » caché dans la vue des doubles
+  cornières à quatre rangées ; à l'étape 5 : la taille finale donnée aux vues avant le placement, une légende sous la vue
+  pour une étiquette sans place. Les trois autres registres sont vides.

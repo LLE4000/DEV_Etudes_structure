@@ -642,3 +642,13 @@ plusieurs saisies avec les décimales d'un résultat (q, E, ν, B, α, les rappo
 (raideur_sol.json) » (la fonction reste) ; l'aide de l'import, le message du plafond de calcul et les légendes des deux
 tableaux ne nomment plus l'écran d'origine ni un fichier de la doc. Le « module OEDOMÉTRIQUE » et une couche « sans
 module » sont des grandeurs, nommées comme telles par la garde de l'écran (tests/test_reperes_ecrans.py).
+
+**Au téléphone, une valeur se lit sous le titre de SA colonne** (Traitement de l'étape 4, 23/12/2026 — vu sur la capture du
+harnais). La charte cache au téléphone la colonne « formule » d'un tableau de calcul (« .vtab th.fo, .vtab td.fo ») ; les
+tableaux du sol posaient la classe sur les cases (« Formule », « Sondages », « Domaine », « Nature »), pas sur leur titre :
+chaque valeur se lisait sous le titre de sa voisine — « 15,71 » (des MN/m³) sous « k [kN/m³] » dans la fenêtre d'un sondage ;
+dans la table des essais de plaque, k pour B sous « k plaque » et q sous « k pour B ». L'en-tête porte désormais la classe de
+ses cases (`api_web/sol._vtab`, comme `commun.fenetre_calcul`) ; le PC et la tablette ne changent pas. Gardes : la règle
+`tests/outils_gardes/regle_tableau.py`, lue sur les tableaux de calcul de tous les modules par
+`tests/test_relations_ecrites.py` (avec son témoin), et la mesure à l'œil du harnais (`colonnes`, chaque fenêtre de calcul, aux
+cinq formats du harnais).

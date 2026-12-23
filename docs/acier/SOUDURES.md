@@ -737,3 +737,7 @@ Décision du bureau du 19/12/2026 (reliquats 32, 40 et 47 du lot DH).
   « My,R ») — `note_calcul.ecrire`, appelée par la conclusion. l_eff : à l'étape 5 (la famille).
 - **La chaîne d'égalités** (R11, `ndc_pdf/coupures.py`) : « … · My,R = » ⏎ « Mz = 0 kNm » ne se coupe plus après
   « My,R = » ; la chaîne se tient comme une valeur, la coupure se fait avant son premier membre.
+
+La légende du croquis écrit G comme la page (Traitement de l'étape 4, 22/12/2026 — constat de relecture
+« écritures » 11) : « G = (100 ; 0) mm » (`developpement.texte_g`, la même écriture que la ligne du transport en G),
+et non plus « G (100,00 ; 0,00) », deux décimales sans unité.

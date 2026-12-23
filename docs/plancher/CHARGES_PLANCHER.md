@@ -584,3 +584,13 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
   de `api_web.commun.metres`, liée par `tests/test_audit_plancher.py`) : telle que saisie sur le millimètre
   (« 2,005 m », sans répartiteur), deux décimales si un répartiteur la calcule. Une position saisie au-delà du
   millimètre est REFUSÉE avec son message, l'état inchangé (« Position : au millimètre près »).
+- **Les menus écrivent la désignation** (Traitement du 22/12/2026, constat de relecture « gardes » 4, K4.7) : le menu
+  « Section » de la fiche d'un répartiteur, les éléments d'une filière, le titre de sa carte et les options « F1 · … »
+  écrivent « IPE 750×134 » (`designation.ecrite`, `plancher.nom_element`) ; la valeur des menus et de l'état garde la
+  CLÉ du catalogue. Le cliquet des désignations brutes du plancher (`tests/test_point_decimal.py`,
+  `DESIGNATIONS_X["plancher"]`) passe de 180 à 0.
+- **Ce qui reste aux registres des notes** (corpus complet du 23/12/2026) : 8 entrées de `textes_dessins`,
+  dans cinq notes, sur la vue en plan de la page 1 (« hors plan ») — l'étiquette d'une filière (« F1 · 4,0 kN/m ») ou d'un
+  profilé (« HEB 140 ») sous une charge, « E1 · Grue araignée (…) » sur « P2 · 40 kN » — ; à l'étape 5, avec les dessins.
+  Les trois autres registres sont vides : les « (P-n) » ne restent que dans l'état d'une note ENREGISTRÉE avant l'étape 4
+  (le texte du gabarit y est recopié), que l'étape 5 migre.

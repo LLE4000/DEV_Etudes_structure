@@ -373,4 +373,11 @@ page montre le bon glyphe ; seul le calque de texte (copier-coller) le perd, un 
   `commun.largeur_ecran`) : sur une seule ligne, il sortait de la vue d'une bande de 20 cm (118 unités au-delà du bord).
   L'insécable entre un nombre et son unité, et devant « · », garde « 5 mm » d'un tenant.
 
+- **La hauteur utile** de la note, « d_u = h − e », s'écrit avec le signe moins (`\minus` dans `ndc_pdf/data.py`,
+  Traitement du 22/12/2026, T2 ; avant, le trait d'union) ; le jeu d'essai figé, étalon de `NOTE_DE_CALCUL.pdf`, ne
+  change pas.
+- **Ce qui reste au registre des textes de dessin** (corpus complet du 23/12/2026) : 7 entrées, dans quatre notes
+  (« hors plan ») — à la coupe de la page 2 (ou 4), les deux lignes d'une étiquette d'armatures se touchent (« 339 mm²/m »
+  et « Inf. Y : 10/10/100/100 ») ; à l'étape 5, avec les dessins.
+
 Contrôle : `tests/test_saisies_beton.py` (bandes de 20 à 100 cm, dalle coulée et prédalle).

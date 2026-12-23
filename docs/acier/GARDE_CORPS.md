@@ -588,4 +588,20 @@ ci-dessous).
    taille imprimée des textes d'une vue (``note._imprimee`` : un dessin, aucun effort publié). Les écritures avant →
    après : ``tests/test_garde_corps_ecritures.py`` ; les noms posés dans la vue et les textes qui ne se touchent pas :
    ``tests/test_garde_corps_schemas.py`` § 9 bis.
-
+10. **La console d'un montant en fixation latérale s'écrit par SES lettres** (Traitement du 22/12/2026, constat de
+    relecture « écritures » 1 ; E5 : la limite calculée ne change pas). En latéral, le montant descend de d_h le long
+    du nez de dalle : la console vaut H + d_h. L'écran et la note écrivaient « f_adm = H/x = 1150/100 » et « M₁ = P₁·H =
+    0,45 × 1150/10³ » à côté de « H = 1 100 » : une lettre, deux valeurs. Ils écrivent « (H + d_h) » —
+    « f_adm = (H + d_h)/x = (1100 + 50)/100 = 11,5 mm », « M₁ = P₁·(H + d_h) », « f = P₁·(H + d_h)³/(3·E·I_y) », le
+    remplissage de même (`formules.hauteur_console`, qui décide aussi de la ligne de la note) ; dans la note, une ligne
+    COURTE, « H + d_h = 1 100 + 50 = 1 150 mm » (les hypothèses disent ce que sont H et d_h ; une ligne plus longue
+    faisait passer deux notes latérales en page 3, ce que la grille a trouvé) ; la limite de la méthode « (H + d_h)/100
+    (montants) ». Gardes : `tests/test_notation_fleche.py` (`fautes_laterale` : une lettre, une valeur, dans chaque
+    réponse latérale ; la mutation « H » remise rougit) ; la grille regelée une seconde fois le 22/12/2026 (27 empreintes
+    de notes latérales, aucun état qui bascule : 147 tiennent en deux pages, 93 ont leur page de suite).
+    À TRANCHER (reliquats de l'étape 5) : si la limite « H/100 » vise la hauteur H du garde-corps et non la longueur de
+    sa console, la flèche admise en latéral serait 11,0 mm au lieu de 11,5 (4,5 % de moins).
+11. **Ce qui reste au registre des textes de dessin** (corpus complet du 23/12/2026) : 93 entrées, un seul lieu : l'indice
+    z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
+    ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
+    plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
