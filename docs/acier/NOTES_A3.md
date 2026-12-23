@@ -797,9 +797,10 @@ Décisions du bureau du 23/12/2026. Aucun calcul ne change ; chaque règle a son
   arrive plus avec son tiret bas. Le joint par éclisses écrit « ntrous » (72 notes : « n_trous ») et le nomme à ses
   notations ; les soudures, « Mx » et « Leff » (`note_calcul.ecrire`). Les autres notes composent (`ndc_pdf/riche.auto`, qui
   compose aussi autour d'un symbole déjà composé).
-- **Une petite valeur calculée garde trois chiffres utiles** (`acier.ecriture.decimales_utiles`) : les lignes de calcul A3
-  impriment quatre chiffres significatifs (inchangé) ; hors d'elles, la flèche de service (« 0,808 mm (L/3 714) »), les
-  efforts des soudures et du garde-corps.
+- **Une petite valeur calculée garde trois chiffres utiles** (`acier.ecriture.decimales_utiles`) : le résultat d'une ligne de
+  calcul (`acier.substitution.imprime` : au moins ses décimales, au moins trois chiffres utiles) et un terme trop petit pour
+  quatre décimales (`substitution.decimales` : « 0,00686 », jamais « 0,0069 ») ; hors des lignes, la flèche de service
+  (« 0,808 mm (L/3 714) »), les efforts des soudures et du garde-corps.
 - **Une valeur calculée n'a jamais les décimales d'une saisie** : « espacement 75,7 mm », plus « 75,664 ». Le moment au centre
   des gorges garde son millième sur le croquis, comme sur la carte de l'écran (nommé au juge).
 - **La bande 95–100 % est un taux** : sans les taux, un état dans la bande se dit et se colore « conforme » — le choix de

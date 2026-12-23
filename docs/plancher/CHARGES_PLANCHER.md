@@ -604,6 +604,8 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
   reste que les deux du cartouche (`tests/test_troncatures.py` : 9 → 2).
 - **Le titre « VÉRIFICATIONS — répartiteurs, effets locaux, joints »** tient dans sa colonne : l'ancien (« …, information »,
   275 pt dans 258) sortait du cadre. `tests/test_charges_plancher_note.py` contrôle qu'aucun texte ne passe les marges.
+- **Une source recopiée d'un gabarit** (« fy = 225 MPa …, f = fy/γM0 ») s'imprime avec ses indices (`note._src`) ; le texte du
+  gabarit et l'écran ne changent pas.
 - **La source d'une filière** s'écrit « catalogue des profilés du site » (`bibliotheque.SOURCE_PROFILS`), plus le chemin d'un
   fichier du dépôt. Le juge des notes lit désormais les deux motifs d'un chemin (`tests/motifs_chemins.py`).
 - **Un résultat** que ses décimales réduiraient à un seul chiffre utile en garde trois (`ecriture.resultat`).

@@ -294,7 +294,7 @@ def _verifs(r: Dict) -> List[Dict]:
 
     # 1 · les charges et les combinaisons : g (et g_pp), le tableau des combinaisons, les formules de celle qui gouverne l'ELU
     items = _items(r, ["charges"], sauf=("q",) if not r["charges"]["mode"] == "surfacique" else ())
-    cols = [("Combinaison", 0.36 * COL_W, "left"), ("$k_mod$", 0.14 * COL_W, "right"), ("$p_d$ (kN/m)", 0.17 * COL_W, "right"),
+    cols = [("Combinaison", 0.36 * COL_W, "left"), ("$k_{mod}$", 0.14 * COL_W, "right"), ("$p_d$ (kN/m)", 0.17 * COL_W, "right"),
             ("$M_d$ (kN·m)", 0.17 * COL_W, "right"), ("$V_d$ (kN)", 0.16 * COL_W, "right")]
     lignes = [[("lab", c["nom"], c["cle"] == k_elu), ("num", _fixe(c["kmod"], 2)), ("num", _fmt(c["p_d"], "kN/m")), ("num", _fmt(c["M_d"], "kN·m")),
                ("num", _fmt(c["V_d"], "kN"))] for c in r["combinaisons"]]
@@ -307,14 +307,14 @@ def _verifs(r: Dict) -> List[Dict]:
     k = v["combinaison"]
     items = _items(r, ["section"], sauf=("A", "I")) + _items(r, ["deversement"]) + _items(r, [f"flexion_{k}"])
     if k != k_elu:
-        items.insert(0, ("pr", f"Gouvernée par la combinaison {_comb(r, k)['nom']} ($k_mod$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
+        items.insert(0, ("pr", f"Gouvernée par la combinaison {_comb(r, k)['nom']} ($k_{{mod}}$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
     verif("Flexion et déversement — §6.1.6, §6.3.3", items, [_verdict(r, v)])
     # 3 · le cisaillement
     v = par_cle["cisaillement"]
     k = v["combinaison"]
     items = _items(r, [f"cisaillement_{k}"])
     if k != k_elu:
-        items.insert(0, ("pr", f"Gouverné par la combinaison {_comb(r, k)['nom']} ($k_mod$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
+        items.insert(0, ("pr", f"Gouverné par la combinaison {_comb(r, k)['nom']} ($k_{{mod}}$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
     verif("Cisaillement — §6.1.7", items, [_verdict(r, v)])
     # 4 · la compression à l'appui
     if "appui" in par_cle:
@@ -322,7 +322,7 @@ def _verifs(r: Dict) -> List[Dict]:
         k = v["combinaison"]
         items = _items(r, ["appui", f"appui_{k}"])
         if k != k_elu:
-            items.insert(0, ("pr", f"Gouvernée par la combinaison {_comb(r, k)['nom']} ($k_mod$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
+            items.insert(0, ("pr", f"Gouvernée par la combinaison {_comb(r, k)['nom']} ($k_{{mod}}$ = {_fixe(_comb(r, k)['kmod'], 2)})."))
         verif("Compression à l'appui — §6.1.5", items, [_verdict(r, v)])
     else:
         verif("Compression à l'appui — §6.1.5", [("pr", "Non vérifiée : retirée de la note (la réaction d'appui est à vérifier par ailleurs).")])

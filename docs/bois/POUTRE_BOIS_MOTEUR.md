@@ -308,6 +308,9 @@ k_c,90 d'un feuillu à 1,5, γ_M d'un feuillu à 1,25, une essence d'un autre ty
   verdicts gardent la précision d'un résultat (« p_d 11,900 kN/m » au tableau des combinaisons). Aucune valeur ne change.
   Contrôles : `tests/test_api_web_bois.py` et `tests/test_note_bois.py` relisent chaque valeur sur sa ligne et dans
   celle qui la reprend ; le moteur qui ne nomme plus rien les fait rougir.
+- **« k_mod » s'écrit avec tout son indice** (étape 5) : la colonne des combinaisons et les phrases « Gouvernée par… » de la
+  note l'imprimaient « kₘod » (un indice de plusieurs lettres veut ses accolades, « $k_{mod}$ »). Contrôle :
+  `tests/test_point_decimal_notes.py` lit les sources de toutes les notes.
 
 Le signe « − » d'un refus (Traitement de l'étape 4, 22/12/2026 — T2) : « Saisie refusée : la charge variable Q doit
 rester entre 0 et 200 kN/m (reçu : −3) », jamais « -3 » (`bois/poutre/entree.signe`, COPIE NOMMÉE

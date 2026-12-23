@@ -23,6 +23,7 @@ déborde (variante « serrée »), comme les notes d'assemblage.
 """
 import math
 import os
+import re
 import tempfile
 from datetime import datetime
 from typing import Dict, List, Optional
@@ -111,8 +112,11 @@ A_RENSEIGNER = _MANQUE[0]    # (lot DH, étape 4, reliquat 50) l'UNE écriture d
 
 def _src(s) -> str:
     """Une source citée dans une phrase, sans son point final (la phrase en met un : jamais « .. ») ; absente : « à
-    renseigner » (reliquat 50 : une seule écriture de la donnée absente, plus « — »)."""
-    return (str(s or "").strip().rstrip(".") or A_RENSEIGNER)
+    renseigner » (reliquat 50 : une seule écriture de la donnée absente, plus « — »). Les symboles plats du texte d'un gabarit
+    (« fy = 225 MPa …, γM0 = 1,00 : f = fy/γM0 ») s'y nomment avec leur indice, que la note compose comme les autres (étape 5,
+    S3 point 5) ; le gabarit lui-même et l'écran ne changent pas."""
+    t = str(s or "").strip().rstrip(".") or A_RENSEIGNER
+    return re.sub(r"\bfy\b", "f_y", t).replace("γM0", "γ_M0")
 
 
 def _valeur_unite(x, unite: str, ecrire) -> str:

@@ -37,14 +37,18 @@ class Sub:
 
 # --- formatage ----------------------------------------------------------
 def decimales(v):
-    """Décimales d'affichage : entier → 0 ; sinon quatre chiffres significatifs."""
+    """Décimales d'affichage : entier → 0 ; sinon quatre chiffres significatifs, quatre décimales au plus — davantage quand
+    elles laisseraient moins de trois chiffres utiles à une petite valeur (0,00686 : « 0,00686 », jamais « 0,0069 » ;
+    I_T/I_p = 0,00905 contre 0,00896, jamais « 0,009 » contre « 0,009 » : lot DH, étape 5, S3 point 7,
+    ``acier.ecriture.decimales_utiles``)."""
     if v is None or not math.isfinite(v):
         return 0
     if abs(v - round(v)) < 1e-9:
         return 0
     if v == 0:
         return 0
-    return max(0, min(4, 3 - int(math.floor(math.log10(abs(v))))))
+    nd = max(0, min(4, 3 - int(math.floor(math.log10(abs(v))))))
+    return EC.decimales_utiles(v, nd) if nd == 4 else nd
 
 
 def fmt(v, nd=None):
@@ -59,11 +63,11 @@ def fmt(v, nd=None):
 
 
 def imprime(v, nd):
-    """Un RÉSULTAT à ``nd`` décimales, tel que ``resultat`` l'imprime : une petite valeur que ``nd`` décimales réduiraient à
-    un seul chiffre utile en garde trois (lot DH, étape 5, S3 point 7 : la flèche d'une console, 0,00686 mm à trois
-    décimales, s'imprimait « 0,007 mm » ; τ = 0,703 N/mm² à une décimale, « 0,7 ») — l'écrivain partagé
-    ``acier.ecriture.decimales_utiles``. Un terme qui REPREND ce résultat dans la ligne suivante passe par la même fonction."""
-    return fmt(v, nd if nd is None or nd < 0 or v is None else EC.decimales_utiles(v, nd, 2))
+    """Un RÉSULTAT à ``nd`` décimales au moins, tel que ``resultat`` l'imprime, et à trois chiffres utiles au moins (lot DH,
+    étape 5, S3 point 7) : la flèche d'une console, 0,00686 mm à trois décimales, s'imprimait « 0,007 mm » ; M_h = 0,050625
+    kN·m, « 0,051 » sur sa ligne et « 0,0506 » dans σ = M_h/W, la ligne suivante — la ligne qui REPREND un résultat le porte à
+    quatre chiffres (``terme``) : la sienne en garde trois (``acier.ecriture.decimales_utiles``)."""
+    return fmt(v, nd if nd is None or nd < 0 or v is None else EC.decimales_utiles(v, nd))
 
 
 def terme(v):

@@ -157,6 +157,21 @@ chk("un symbole que le kit compose (``riche.auto``) se lit sans tiret bas, le m�
     len([f for f in JP.fautes(_dr[1]) if f[0] == JP.MOTIF_INDICE]) == 6,
     ([f[3]["nombre"] for f in JP.fautes(_dr[0])], [f[3]["nombre"] for f in JP.fautes(_dr[1])]))
 
+# … et un indice de plusieurs lettres garde ses accolades dans un segment composé (« $k_mod$ » s'imprimait « kₘod »)
+_nus = {}
+for dp_, dn_, fn_ in os.walk(RACINE):
+    dn_[:] = [x_ for x_ in dn_ if x_ not in ("tests", "docs", "modules", "node_modules", "__pycache__") and not x_.startswith(".")]
+    for f_ in fn_:
+        if f_.endswith(".py") and ("note" in f_ or "/ndc_pdf" in dp_ or "/note_a3" in dp_):
+            with open(os.path.join(dp_, f_), encoding="utf-8") as fh_:
+                v_ = JP.indices_sans_accolades(fh_.read())
+            if v_:
+                _nus[os.path.relpath(os.path.join(dp_, f_), RACINE)] = v_
+chk("aucun segment « $…$ » des notes n'écrit un indice de plusieurs lettres sans ses accolades (« $k_mod$ » se compose « kₘod »)",
+    not _nus, _nus)
+chk("mutation : « $k_mod$ » dans un source est vu, « $k_{mod}$ » et « $M_{Ed}$ » non",
+    JP.indices_sans_accolades('a = "($k_mod$ = 0,8) et $k_{mod}$, $M_{Ed}$"') == ["$k_mod$"])
+
 # (lot DH, étape 5, S3 point 2 — reliquat 57) le signe moins écrit au trait d'union : la règle unique de l'écran et des notes
 for t_, n_ in RS.CAS:
     vu_ = JP.signes(G._DocEssai(_page_main(t_)), t_)

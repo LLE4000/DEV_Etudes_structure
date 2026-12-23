@@ -608,8 +608,9 @@ ci-dessous).
 
 12. **Lot DH, étape 5 (décision du bureau du 23/12/2026) : les petites valeurs calculées.** Les efforts (ligne « Gouverne »,
     vues, tableau des montants) gardent trois chiffres utiles par l'écrivain des soudures (`affichage.effort`) : « M = 0,0675
-    kN·m », plus « 0,07 » ; « V = 0,514 kN » partout, plus « 0,51 » à côté de « 0,514 ». Un résultat de formule que ses
-    décimales réduiraient à un seul chiffre utile en garde trois (`acier.substitution.imprime`) : « f = 0,00686 mm », plus
-    « 0,007 » ; « τ∥ = 0,703 N/mm² », plus « 0,7 ». Le terme qui le reprend dans la ligne du taux suit (`formules._arr`). Aucun
+    kN·m », plus « 0,07 » ; « V = 0,514 kN » partout, plus « 0,51 » à côté de « 0,514 ». Un résultat de formule garde trois
+    chiffres utiles au moins (`acier.substitution.imprime`) : « f = 0,00686 mm », plus « 0,007 » ; « M_h = 0,0506 kN·m », la
+    valeur que la ligne suivante reprend, plus « 0,051 » ; « τ∥ = 0,703 N/mm² », plus « 0,7 ». Le terme qui le reprend dans la
+    ligne du taux suit (`formules._arr`). Aucun
     calcul ne change. La note composait mal un message qui portait déjà un symbole composé (« σ_adm = f_y/1,5 » brut en
     fixation latérale) : corrigé dans le kit (`ndc_pdf/riche.auto`).

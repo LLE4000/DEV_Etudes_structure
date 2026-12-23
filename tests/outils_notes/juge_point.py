@@ -80,6 +80,21 @@ def indices(t):
     return [(m.start(), m.end(), m.group(0)) for m in _INDICE.finditer(t)] if "_" in t else []
 
 
+_SEGMENT = re.compile(r"\$([^$\n]+)\$")
+_INDICE_NU = re.compile(r"_(?!\{)[A-Za-z]{2,}")
+
+
+def indices_sans_accolades(source):
+    """Les segments « $…$ » d'un source Python où un indice de plusieurs lettres n'a pas ses accolades : « $k_mod$ » se compose
+    « kₘod » (la première lettre seule passe en indice ; la note du bois, quatre lieux, 23/12/2026), « $k_{mod}$ » non."""
+    import ast
+    out = []
+    for n in ast.walk(ast.parse(source)):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and "$" in n.value:
+            out += [m.group(0) for m in _SEGMENT.finditer(n.value) if _INDICE_NU.search(m.group(1))]
+    return out
+
+
 def _pas_encore(doc, t, zone):
     """Le symbole brut est-il de ceux que ``PAS_ENCORE_INDICE`` nomme : dans un DESSIN d'un genre de la liste, ou dans un
     message de refus du garde-corps (« Refus : … e_x/2 − h_p/2 = 10 mm < … », que la note replie parfois au milieu) ?"""

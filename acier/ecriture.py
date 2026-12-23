@@ -78,8 +78,9 @@ def decimales(x, nd: int = 0, dec: int = 3) -> int:
 # valeur : 0,0675 kN·m à deux décimales s'écrivait « 0,07 », 3,7 % d'écart pour qui relit le calcul à la main ; une flèche de
 # 0,00686 mm, « 0,007 ». UNE règle : ``nd`` décimales au moins, et assez pour ``CHIFFRES`` chiffres significatifs quand
 # ``nd`` en laisserait moins de ``seuil`` — trois pour l'écrivain des efforts (``acier/soudures/affichage.nombre``,
-# ``effort``) ; deux pour les autres écrivains d'un résultat (le kit des substitutions, les barres, le plancher, la flèche du
-# choix de profilé), où seule une valeur réduite à UN chiffre utile (ou à « 0,0 ») était perdue — mesuré au corpus des notes.
+# ``effort``) et pour une FORMULE (le kit des substitutions : la ligne suivante reprend le résultat) ; deux pour un résultat
+# seul dans un tableau ou une phrase (le plancher, le béton, la flèche du choix de profilé), où seule une valeur réduite à UN
+# chiffre utile (ou à « 0,0 ») était perdue — mesuré au corpus des notes.
 CHIFFRES = 3                            # chiffres utiles d'une petite valeur calculée
 MAXI_UTILES = 6                         # au-delà de six décimales, la valeur est le bruit d'un calcul nul : « 0,00 »
 EXACTE = 1e-9                           # relatif : l'écriture EST la valeur (0,2 s'écrit « 0,20 », jamais « 0,200 »)
