@@ -80,6 +80,7 @@ INTERLIGNE_BANDEAU = 10.0      # (lot DH, étape 3) entre deux lignes de « — 
 INTERLIGNE_FORMULES = 1.35
 M, BAS, GAP = 22, 40, 12
 LARG = (286, 246)
+LARGEURS = LARG + (A4L[0] - 2 * M - sum(LARG) - 2 * GAP,)           # les trois colonnes de la page 1
 S_TAB_H = 5.6
 LEAD_TAB = 8.8
 LAB_W = 58
@@ -252,6 +253,13 @@ def _cas(lbl: Optional[str]) -> str:
 def _efforts(txt: str) -> str:
     """« N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (…) » avec ses symboles composés."""
     return re.sub(r"\b([NVMP]) = ", r"$\1$ = ", txt)
+
+
+def _trib(t: float) -> str:
+    """Une longueur tributaire (mm) : telle qu'elle se déduit des entraxes saisis ; au millimètre quand la division ne tombe
+    pas sur le millième (7 200 / 7 : « 1 029 », pas « 1 028,571 » — une valeur calculée n'a pas les décimales d'une saisie ;
+    lot DH, étape 5, S3, 7 bis)."""
+    return EC.saisie(t if AF.est_saisie(t) else round(t))
 
 
 def _sans_parentheses(txt: str) -> str:
@@ -482,6 +490,8 @@ class Note:
         self.s_tab = 6.2 * k
         self.lead = LEAD_TAB * k
         self.echelle = None
+        self.libres: Dict[int, float] = {}          # la place libre au bas des colonnes 2 et 3 (``colonnes_de_calcul``)
+        self.plan_ailleurs: Optional[Tuple[int, float]] = None     # (rang de la colonne, hauteur) : où va la vue en plan
         self._ms: Dict = {}
         self.n_bloc = 0
 
@@ -641,7 +651,11 @@ class Note:
         x = M + w + 8
         g = res.get("gouvernant")
         if res["statut"] == ET.REFUS or not g:
-            d.t(x, y, d.fit((res["messages"] or ["—"])[0], S.f_b, 8, W - M - x), S.f_b, 8, S.ink)
+            # (lot DH, étape 5) le motif du refus ENTIER, replié, ses symboles composés (avant : « e_x/2 − h_p/2 = … », coupé)
+            for i, l in enumerate(RI.envelopper(RI.auto((res["messages"] or ["—"])[0]), S.f_b, 8, self.ms(S.ink), W - M - x)):
+                if i:
+                    y -= INTERLIGNE_BANDEAU
+                RI.dessiner(d, x, y, l, S.f_b, 8, S.ink, self.ms(S.ink))
         else:
             t1 = "η max " + _pct(res["taux_max"])
             d.t(x, y, t1, "Carlito-Bold", 8.6, col)
@@ -712,13 +726,35 @@ class Note:
             return
         dispo = max(fr.room() - 6, HAUTEUR_DESSINS)
         dp, hp = C.vue("plan", fr.w, 0.8 * dispo)
-        dv, h = C.vue("elevation", fr.w, dispo - min(hp, PART_PLAN * dispo) - 5)
+        dv, h = C.vue("elevation", fr.w, dispo)
+        if h + hp + 5 > dispo:
+            # les deux ne tiennent pas à leur grandeur : la vue en plan va au bas de la colonne de calcul qui lui laisse sa place
+            # (l'élévation garde alors toute la sienne) ; aucune : elles se partagent la hauteur, l'élévation d'abord
+            h_ici = min(hp, PART_PLAN * dispo)
+            ici = C.vue("plan", fr.w, h_ici)[0]
+            essais = [(rang, *C.vue("plan", LARGEURS[rang], place)) for rang, place in self.libres.items() if place >= 60.0]
+            mieux = [(rang, hv) for rang, v, hv in essais if hv / v.viewbox[3] >= 0.98 * h_ici / ici.viewbox[3]]
+            if mieux:
+                self.plan_ailleurs = min(mieux, key=lambda e: self.libres[e[0]])       # la colonne où elle tient au plus juste
+            else:
+                dv, h = C.vue("elevation", fr.w, dispo - h_ici - 5)
         fr.down(h + 1)
         self.echelle = peindre_scene(d, dv, fr.x, fr.y, fr.w, h)
-        if hp > dispo - h - 5:
-            dp, hp = C.vue("plan", fr.w, dispo - h - 5)
-        fr.down(hp + 3)
-        peindre_scene(d, dp, fr.x, fr.y, fr.w, hp)
+        if self.plan_ailleurs is None:
+            if hp > dispo - h - 5:
+                dp, hp = C.vue("plan", fr.w, dispo - h - 5)
+            fr.down(hp + 3)
+            peindre_scene(d, dp, fr.x, fr.y, fr.w, hp)
+
+    def plan(self, d, fr, rang):
+        """La vue en plan au bas d'une colonne de calcul, quand la première ne la contient pas à côté de l'élévation."""
+        if self.plan_ailleurs is None or self.plan_ailleurs[0] != rang:
+            return
+        dv, h = self.C.vue("plan", fr.w, self.libres[rang])
+        fr.down(6)
+        d.line(fr.x, fr.y, fr.x1, fr.y, mix(self.S.rule, self.S.ink, 0.12), 0.5)
+        fr.down(h + 4)
+        peindre_scene(d, dv, fr.x, fr.y, fr.w, h)
 
     # --- colonnes 2 et 3 : les éléments un à un, avec leurs formules
     def element_principal(self, d, fr):
@@ -738,15 +774,15 @@ class Note:
             else:
                 h_txt = f"$H$ = {EC.saisie(v['H'])} mm"
             self.bloc(d, fr, f"{self.numero()}MONTANT {m['nom']} — {ecrite(m['section']['nom'])}", C.fo["montant"], C.taux_de("montant"),
-                      f"{h_txt} · " + (f"$s_{{trib,1}}$ = {EC.saisie(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {EC.saisie(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
-                                 if v["coin"] else f"$s_{{trib}}$ = {EC.saisie(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
+                      f"{h_txt} · " + (f"$s_{{trib,1}}$ = {_trib(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {_trib(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
+                                 if v["coin"] else f"$s_{{trib}}$ = {_trib(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
                                  + (f" (main courante continue : réaction $k_R$·$L$ = {_g(round(v['kR'], 3))} × {EC.saisie(v['L_cont'])} mm)" if v.get("kR") else ""))
                       + " · console encastrée en pied" + (" · montant d'angle : deux directions" if v["coin"] else ""))
         elif res.get("console"):
             c = res["console"]
             v = c["verif"]
             self.bloc(d, fr, f"{self.numero()}CONSOLE {c['nom']} — {ecrite(c['section']['nom'])}", C.fo["console"], C.taux_de("console"),
-                      f"$e$ = {EC.saisie(c['e'])} mm du mur · $s_{{trib}}$ = {EC.saisie(v['trib1'] + v['trib2'])} mm · encastrée dans le mur")
+                      f"$e$ = {EC.saisie(c['e'])} mm du mur · $s_{{trib}}$ = {_trib(v['trib1'] + v['trib2'])} mm · encastrée dans le mur")
 
     def main_courante(self, d, fr):
         C = self.C
@@ -865,7 +901,7 @@ class Note:
         col = {"ok": S.ok, "att": S.att, "ko": S.ko, "mut": S.mut}[cle]
         g = res.get("gouvernant")
         if res["statut"] == ET.REFUS or not g:
-            txt = (res["messages"] or ["Calcul impossible."])[0]
+            txt = RI.auto((res["messages"] or ["Calcul impossible."])[0])
         else:
             crit = ME.critere_texte(g["critere"]) if g["cle"] not in ("soudure", "ancrage", "platine") else g["critere"]
             cas_g = (next((e for e in res["elements"] if e["cle"] == g["cle"]), {}).get("detail") or {}).get("cas_charge")
@@ -907,13 +943,11 @@ class Note:
 
     def construire(self, d, calcul_seul: bool = False):
         """La page 1, dans ``d`` ; rend ses débordements. ``calcul_seul`` : sans la première colonne (hypothèses, charges,
-        dessins), la seule qui se tient à la place qu'on lui laisse — ``mise_en_page`` demande ainsi, sur un brouillon, si
-        les colonnes de calcul tiennent dans une taille, avant d'y composer les dessins."""
+        dessins), la seule qui se tient à la place qu'on lui laisse (``colonnes_de_calcul``)."""
         S = self.S
         W = d.W
         top = self.bandeau(d)
-        w1, w2 = LARG
-        w3 = W - 2 * M - w1 - w2 - 2 * GAP
+        w1, w2, w3 = LARGEURS
         x1, x2, x3 = M, M + w1 + GAP, M + w1 + GAP + w2 + GAP
         for x in (x2, x3):
             d.line(x - GAP / 2, top, x - GAP / 2, BAS, S.rule, 0.45)
@@ -921,9 +955,13 @@ class Note:
         if not calcul_seul:
             _colonne(self, d, f1, (1, 0))
         _colonne(self, d, f2, (1, 1))
+        self.plan(d, f2, 1)
         hc = self.conclusion(d, x3, w3)
         f3.bottom = BAS + hc + 6
         _colonne(self, d, f3, (1, 2))
+        self.plan(d, f3, 2)
+        if calcul_seul:
+            self.libres = {1: f2.room() - 14, 2: f3.room() - 14}
         legende = LEGENDE + (" · trait mixte : un angle du garde-corps." if any(m["coin"] for m in self.C.res["geometrie"].get("montants") or []) else ".")
         d.t(M, 20, d.fit(legende, S.f_b, 5.4, W - 2 * M), S.f_b, 5.4, S.mut)
         for rang, f in enumerate((f1, f2, f3)):
@@ -995,7 +1033,7 @@ class Methode:
             g = v["nom"] == gouv
             # (lot DH, étape 4, P9 — K4.4/K5.3b, reliquats 18 et 30) l'abscisse par la règle des mètres, la longueur tributaire
             # telle qu'elle se déduit des entraxes saisis, les efforts par l'écrivain de la vue des soudures
-            rows.append([("lab", v["nom"] + (" · angle" if v["coin"] else ""), g), ("num", metres(v["x"] / 1000)), ("num", EC.saisie(v["trib1"] + v["trib2"])),
+            rows.append([("lab", v["nom"] + (" · angle" if v["coin"] else ""), g), ("num", metres(v["x"] / 1000)), ("num", _trib(v["trib1"] + v["trib2"])),
                          ("num", AF.effort(v["P1"] / 1e3, 2) + (" + " + AF.effort(v["P2"] / 1e3, 2) if v["P2"] > 0 else "")), ("num", AF.effort(v["N"] / 1e3, 2)),
                          ("ref", _cas(CH.CAS_LIBELLES.get(v.get("cas_charge"), "")).replace("cas ", "")), ("eta", _pct(v["taux_max"]), v["taux_max"] <= 1.0, g)])
         note = None
@@ -1247,6 +1285,18 @@ class Suite:
         return self.warnings
 
 
+def colonnes_de_calcul(calc, doc_meta, k, reports=()) -> Tuple[List[str], Dict[int, float]]:
+    """(débordements, place libre au bas de chacune) des colonnes 2 et 3 de la page 1, posées sur un brouillon, une fois par
+    taille : une taille qui n'y tient pas se voit avant de composer les dessins, et la vue en plan y trouve sa place."""
+    cle = ("colonnes", k, tuple(sorted(reports)))
+    if cle not in calc._finies:
+        brouillon = Doc(io.BytesIO(), A4L)
+        brouillon.new_page(A4L)
+        n = Note(calc, doc_meta, k, Suite(calc, doc_meta, k, reports, *A4L) if reports else None)
+        calc._finies[cle] = (list(n.construire(brouillon, calcul_seul=True)), n.libres)
+    return calc._finies[cle]
+
+
 def poser(d, calc, doc_meta, k, reports=()) -> List[str]:
     """Les pages d'UN cas posées dans le document ``d`` (sans l'ouvrir ni l'enregistrer) : page 1, page 2, et la page
     de suite quand des blocs y partent (``reports``). Rend les débordements. Le site pose ainsi chaque garde-corps de
@@ -1254,6 +1304,8 @@ def poser(d, calc, doc_meta, k, reports=()) -> List[str]:
     suite = Suite(calc, doc_meta, k, reports, *A4L) if reports else None
     d.new_page(A4L)
     n1 = Note(calc, doc_meta, k, suite)
+    if ((1, 0), "dessins") not in reports:
+        n1.libres = colonnes_de_calcul(calc, doc_meta, k, reports)[1]
     w = list(n1.construire(d))
     d.new_page(A4L)
     n2 = Methode(calc, doc_meta, k, n1.echelle, suite)
@@ -1279,11 +1331,8 @@ def mise_en_page(calc, doc_meta, chemin) -> Tuple[float, str, Tuple, List[str]]:
     k, nom = VARIANTES[-1]
     warn: List[str] = []
     for i, (k, nom) in enumerate(VARIANTES):
-        if i + 1 < len(VARIANTES):              # (une taille qui ne tient pas se voit sur les colonnes de calcul seules)
-            brouillon = Doc(io.BytesIO(), A4L)
-            brouillon.new_page(A4L)
-            if Note(calc, doc_meta, k).construire(brouillon, calcul_seul=True):
-                continue
+        if i + 1 < len(VARIANTES) and colonnes_de_calcul(calc, doc_meta, k)[0]:
+            continue
         warn = _essai(calc, doc_meta, k, chemin)
         if not warn:
             return k, nom, (), warn

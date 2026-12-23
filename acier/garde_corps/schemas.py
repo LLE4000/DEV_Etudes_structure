@@ -48,6 +48,7 @@ from acier.soudures.schemas import (_arc_moment, _bb, _bloc_efforts, _etendre, _
                                     _trait_coupe, _tw)
 from acier import etiquettes as ETQ                   # (lot DH, étape 5, E2) les étiquettes rangées ensemble
 from rdm import placement as PL
+from rdm.placement import LARGEUR_PRUDENTE, largeur_prudente      # la mesure des dessins que l'écran et la note partagent
 
 from . import bibliotheque as BI
 from . import charges as CH
@@ -176,37 +177,8 @@ def _charge(x: float) -> str:
 # place LIBRE, par la règle commune (``rdm/placement.py``, importée telle quelle), à leur taille IMPRIMÉE.
 # - ``T_MIN_KIT`` : la plus petite taille qu'imprime le peintre des notes du kit (``rapport._peindre_prim`` :
 #   max(3,0 ; corps × échelle)) — COPIE NOMMÉE, tests/test_garde_corps_schemas.py les lie ;
-# - ``largeur_prudente`` : la largeur qu'un texte prend AU PLUS, que la règle attend de l'appelant — la table de l'écran
-#   (COPIE NOMMÉE de ``api_web.commun.LARGEUR_ECRAN`` : le moteur ne lit pas l'écran ; le même test les lie), plus large
-#   que Carlito, la police de la note ; le « _ » d'un symbole (« q_h ») que la note imprime tel quel y compte comme un signe.
+# - ``largeur_prudente`` (``rdm/placement.py``) : la largeur qu'un texte prend AU PLUS, que la règle attend de l'appelant.
 T_MIN_KIT = 3.0
-LARGEUR_PRUDENTE = {"nul": (0.0, 0.0), "etroit": (0.38, 0.41), "minuscule": (0.65, 0.69), "chiffre": (0.65, 0.68),
-                    "signe": (0.67, 0.68), "capitale": (0.78, 0.80), "large": (1.0, 1.04)}
-_NULS = frozenset("\u200b\u200c\u200d\u2060")
-_ETROITS = frozenset("fijlrtı .,:;'’·|()[]!\u00a0\u202f")
-_LARGES = frozenset("mwMWœŒ%ψφ")
-
-
-def _sorte(ch: str) -> str:
-    if ch in _NULS:
-        return "nul"
-    if ch in _ETROITS:
-        return "etroit"
-    if ch in _LARGES:
-        return "large"
-    if ch.isdigit():
-        return "chiffre"
-    if ch.islower():
-        return "minuscule"
-    return "capitale" if ch.isupper() else "signe"
-
-
-def largeur_prudente(texte: str, taille: float, gras: bool = False) -> float:
-    """La largeur qu'un texte des dessins prend au plus, à la taille ``taille`` (l'écran et la note)."""
-    g = 1 if gras else 0
-    return taille * sum(LARGEUR_PRUDENTE[_sorte(ch)][g] for ch in str(texte))
-
-
 def _placeur(t: float, papier: Optional[Papier] = None) -> "PL.Placeur":
     """La règle de place libre d'une vue dont les textes ont la taille ``t`` (unités du dessin). À l'écran, ``pt`` en déduit
     l'écart « l'un sur l'autre » (0,5 pt imprimé) en le supposant imprimé à ``T_MIN_KIT`` — le plus petit, donc l'écart le
@@ -278,6 +250,11 @@ class _Feuille(Feuille):
 
     def tw(self, t):
         return super().tw(t) if self.papier is None else self.papier.largeur(str(t), self.papier.t, True)
+
+    def label(self, x, y, rot, txt, d):
+        # (la note : la valeur un peu plus loin de sa ligne, que l'indice d'un symbole — « b_p » — ne la touche pas)
+        e = 0.0 if self.papier is None else 0.12 * self.papier.t
+        return super().label(x - (e if rot else 0.0), y - (0.0 if rot else e), rot, txt, d)
 
     def dim(self, d):
         if not d.get("calc") and d.get("ecrit") is None:
@@ -741,7 +718,7 @@ def elevation(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessi
         items.append(f"q_h = {_charge(ch['qh'])} kN/m ⊙ (vers soi)")
     if ch["qv"] > 0:
         for i, x in enumerate(xs_q):
-            _fleche(s, (x, y_mc - h_mc / 2 - 3.2 * fs), (x, y_mc - h_mc / 2 - 0.2 * fs), "q_v" if i == 0 else "", fs, cote=+1)
+            _fleche(s, (x, y_mc - h_mc / 2 - (3.2 if papier is None else 2.4) * fs), (x, y_mc - h_mc / 2 - 0.2 * fs), "q_v" if i == 0 else "", fs, cote=+1)
         items.append(f"q_v = {_charge(ch['qv'])} kN/m ↓")
     if ch.get("Q", 0) > 0:
         items.append(f"Q = {_charge(ch['Q'])} kN sur la main courante")

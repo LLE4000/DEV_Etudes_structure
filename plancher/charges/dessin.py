@@ -20,7 +20,10 @@ Grammaire des clés renvoyées par le composant (``valeurs`` / ``changes``) :
   ``fil:<id>.sx`` ``.sy``    glissement d'une filière
   ``<obj>:<ref>.<champ>``    champs des fenêtres (angle, P, type, element, …)
 """
+import math
 from typing import Dict, List, Optional, Tuple
+
+from rdm import placement as PL
 
 from . import ecriture as EC
 from . import symboles as SY
@@ -100,15 +103,114 @@ def _texte(x, y, t, fs=FS, fill=NOIR, anchor="start", w=400, extra=""):
     return f'<text x="{x:.0f}" y="{y:.0f}" font-size="{fs}" fill="{fill}" text-anchor="{anchor}" font-weight="{w}" {extra}>{t}</text>'
 
 
-def _etiquette(k, x, y, t, sel=False, w=1400):
+def _taille_etiquette(k, t) -> Tuple[float, float]:
+    """(largeur, hauteur) de la case d'une étiquette courte."""
+    return max(1400 * k, PL.largeur_prudente(t, FS_S * k, True) + 240 * k), 340 * k
+
+
+def _etiquette(k, x, y, t, sel=False):
     """Étiquette courte (« P2 · 95 kN »), bleue si sélectionnée ; (x, y) = coin haut-gauche ;
     ``k`` = facteur d'échelle des textes du plan."""
-    w, h = w * k, 340 * k
+    w, h = _taille_etiquette(k, t)
     if sel:
         return (f'<rect x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" rx="{45 * k:.0f}" fill="{BLEU}"/>'
                 + _texte(x + 120 * k, y + 240 * k, t, FS_S * k, "white", w=600))
     return (f'<rect x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" rx="{45 * k:.0f}" fill="white" stroke="{LIGNE}" {NS}/>'
             + _texte(x + 120 * k, y + 240 * k, t, FS_S * k, NOIR))
+
+
+class _Etiquettes:
+    """LES ÉTIQUETTES DU PLAN, rangées ENSEMBLE et peintes APRÈS toutes les formes (lot DH, étape 5, E2). Avant, chacune se
+    posait à sa place sans connaître les autres, et la case blanche d'un appui couvrait le nom d'un engin, d'un mur ou d'une
+    filière (« F1 · 4,0 kN/m », « E1 · Télescopique… », « HEB 140 »). Ici, chacune prend la première place LIBRE — la règle
+    commune, ``rdm/placement.py`` — parmi celles que son objet préfère, puis la plus proche du plan ; un trait la relie à son
+    objet quand elle s'en écarte. Ordre : les appuis (contre leur semelle), les charges, les filières, les engins."""
+    PT = 0.02                    # pt imprimés d'un mm du plan, au moins : l'écart « l'un sur l'autre » de la règle
+
+    def __init__(self, k: float, largeur: float, hauteur: float):
+        self.P = PL.Placeur(PL.largeur_prudente, self.PT)
+        self.k, self.vue = k, PL.Boite(60, 60, largeur - 60, hauteur - 60)
+        self.svg: List[str] = []
+        self.refus: List[str] = []
+
+    def forme(self, x0, y0, x1, y1):
+        """Une forme qu'aucune étiquette ne couvre (une semelle, un plateau, un appui)."""
+        self.P.occuper(PL.Boite(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
+
+    def fixe(self, x, y, t, fs, anchor="start", gras=False):
+        """Un texte posé à une place fixe, hors du plancher (une bande, un taux, une cote)."""
+        self.P.occuper(PL.boite(x, y, t, fs, anchor, PL.largeur_prudente, gras), fs, t)
+
+    def _place(self, t, fs, w, h, places):
+        """Le coin (x, y) de la case ``w`` × ``h`` : la première place libre de ``places``, puis la plus proche de la première
+        sur une grille de tout le plan ; None s'il n'y en a aucune (nommé dans ``refus``)."""
+        def libre(x, y):
+            b = PL.Boite(x, y, x + w, y + h)
+            v = self.vue
+            return b.x0 >= v.x0 and b.y0 >= v.y0 and b.x1 <= v.x1 and b.y1 <= v.y1 and self.P.libre(b, fs)
+        for x, y in places:
+            if libre(x, y):
+                return x, y
+        x0, y0 = places[0]
+        px, py = 0.35 * h, 0.35 * h
+        nx, ny = int((self.vue.x1 - self.vue.x0) / px), int((self.vue.y1 - self.vue.y0) / py)
+        grille = sorted((math.hypot(i * px, j * py), i, j) for i in range(-nx, nx + 1) for j in range(-ny, ny + 1) if math.hypot(i * px, j * py) < 14 * h)
+        for _d, i, j in grille:
+            if libre(x0 + i * px, y0 + j * py):
+                return x0 + i * px, y0 + j * py
+        self.refus.append(t)
+        return None
+
+    def _poser(self, t, fs, w, h, places, objet, contenu):
+        """Pose la case à sa place : elle est prise, et reliée à son ``objet`` (sa boîte) si elle s'en écarte."""
+        lieu = self._place(t, fs, w, h, places)
+        if lieu is None:
+            return None
+        x, y = lieu
+        b = PL.Boite(x, y, x + w, y + h)
+        self.P.occuper(b, fs, t)
+        ecart = math.hypot(max(0.0, objet[0] - b.x1, b.x0 - objet[2]), max(0.0, objet[1] - b.y1, b.y0 - objet[3]))
+        if ecart > 1.6 * h:
+            ox, oy = (objet[0] + objet[2]) / 2, (objet[1] + objet[3]) / 2
+            self.svg.append(f'<line x1="{ox:.0f}" y1="{oy:.0f}" x2="{min(max(ox, b.x0), b.x1):.0f}" y2="{min(max(oy, b.y0), b.y1):.0f}" stroke="{GRIS}" stroke-width="0.8" {NS}/>')
+        self.svg.append(contenu(x, y))
+        return b
+
+    def case(self, t, x, y, dx, dy, enveloppe=("", ""), sel=False):
+        """L'étiquette encadrée d'un appui ou d'une charge en (x, y), ``dx``, ``dy`` : sa demi-emprise — dessous, dessus, à
+        droite, à gauche, puis au plus près."""
+        k, fs = self.k, FS_S * self.k
+        w, h = _taille_etiquette(k, t)
+        # (le texte part à 120·k du bord gauche de la case : c'est lui qu'on centre sous l'objet)
+        x_, d = x - 700 * k, 120
+        places = [(x_, y + dy + d), (x_, y - dy - d - h), (x + dx + d, y - h / 2), (x - dx - d - w, y - h / 2)]
+        self._poser(t, fs, w, h, places, (x - dx, y - dy, x + dx, y + dy), lambda a, b: enveloppe[0] + _etiquette(k, a, b, t, sel) + enveloppe[1])
+
+    def texte(self, t, places, fs, fill, objet, w=400):
+        """Un texte sans case, à la première place libre de ``places`` [(x, y, ancre)] (ligne de base), puis au plus près."""
+        gras = w >= 600
+        larg, h = PL.largeur_prudente(t, fs, gras), (PL.ASCENDANTE + PL.DESCENDANTE) * fs
+        coin = [(x - (0 if a == "start" else larg / 2 if a == "middle" else larg), y - PL.ASCENDANTE * fs) for x, y, a in places]
+        ancres = dict(zip(coin, places))
+
+        def contenu(x, y):
+            px, py, a = ancres.get((x, y), (x + larg / 2, y + PL.ASCENDANTE * fs, "middle"))
+            return _texte(px, py, t, fs, fill, a, w)
+        self._poser(t, fs, larg, h, coin, objet, contenu)
+
+
+def _autour(x, y, w, h, k) -> List[Tuple[float, float, str]]:
+    """Les places du nom d'une pièce longue (une filière, un mur) centrée en (x, y) : à ses bouts, puis le long d'elle."""
+    b = 70 * k                                  # (la ligne de base au milieu de la pièce, à la hauteur d'une minuscule)
+    if h > w:                                   # verticale : sous son bout bas, sur son bout haut, puis à côté
+        return ([(x, y + h / 2 + 230 * k, "middle"), (x, y - h / 2 - 90 * k, "middle")]
+                + [(x + sg * (w / 2 + 100), y + f * h / 2 + b, "start" if sg > 0 else "end") for f in (0.0, 0.4, -0.4, 0.8, -0.8) for sg in (1, -1)])
+    return ([(x + w / 2 + 120, y + b, "start"), (x - w / 2 - 120, y + b, "end")]
+            + [(x + f * w / 2, y - h / 2 - 90 * k if sg < 0 else y + h / 2 + 230 * k, "middle") for f in (0.0, 0.4, -0.4, 0.8, -0.8) for sg in (-1, 1)])
+
+
+# les étiquettes d'un plan restées sans place libre (il n'y en a pas : tests/test_plancher_charges_dessin.py)
+REFUS: List[str] = []
 
 
 # ---------------------------------------------------------------- plan
@@ -136,6 +238,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {v.largeur_svg:.0f} {v.hauteur_svg:.0f}" width="100%" '
          f'style="max-width:{int(v.largeur_svg / 11)}px;min-width:{px_min}px;display:block;margin:0 auto">', STYLE, DEFS]
     a = s.append
+    E = _Etiquettes(k, v.largeur_svg, v.hauteur_svg)
     # bandes
     for e in ctx["elements"]:
         fill, col, w = _couleurs(e.get("taux"), att, nok)
@@ -144,8 +247,10 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         # nom de la bande, hors du plancher
         if v.sens == 1:
             a(_texte(OX - 120, y + ht / 2 + 55, e["nom"], fs_s, col, "end", w))
+            E.fixe(OX - 120, y + ht / 2 + 55, e["nom"], fs_s, "end", w > 400)
         else:
             a(_texte(x + wd / 2, OY - 90, e["nom"], fs_s, col, "middle", w))
+            E.fixe(x + wd / 2, OY - 90, e["nom"], fs_s, "middle", w > 400)
         # taux, hors du plancher
         if opt.get("taux", True) and e.get("taux") is not None:
             t = e["taux"]
@@ -159,12 +264,15 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
                 a(f'<rect x="{cx - (0 if v.sens == 1 else pw / 2):.0f}" y="{cy - 160:.0f}" width="{pw}" height="320" rx="160" '
                   f'fill="{col if t > nok else "white"}" stroke="{col}" stroke-width="1.2" {NS}/>')
                 a(_texte(cx + (pw / 2 if v.sens == 1 else 0), cy + 60, txt, fs, "white" if t > nok else col, "middle", 700))
+                E.forme(cx - (0 if v.sens == 1 else pw / 2), cy - 160, cx - (0 if v.sens == 1 else pw / 2) + pw, cy + 160)
             else:
-                a(_texte(cx + (0 if v.sens == 1 else 0), cy + 60, txt, fs, GRIS, "start" if v.sens == 1 else "middle"))
+                a(_texte(cx, cy + 60, txt, fs, GRIS, "start" if v.sens == 1 else "middle"))
+                E.fixe(cx, cy + 60, txt, fs, "start" if v.sens == 1 else "middle")
             if e.get("gouverne") and t >= att:
                 gx = cx + (pw + 120 if v.sens == 1 else 0)
                 gy = cy + 60 if v.sens == 1 else cy + 400
                 a(_texte(gx, gy, e["gouverne"], fs_s, GRIS, "start" if v.sens == 1 else "middle"))
+                E.fixe(gx, gy, e["gouverne"], fs_s, "start" if v.sens == 1 else "middle")
     # joints
     els = ctx["elements"]
     for i in range(1, len(els)):
@@ -187,6 +295,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         a(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="{LIGNE}" stroke-width="1.2" {NS}/>')
     for (x1, y1), (x2, y2) in appuis:
         a(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="{NOIR}" stroke-width="5" {NS}/>')
+        E.forme(x1 - 45, y1 - 45, x2 + 45, y2 + 45)
     delta = "+1" if v.sens == 1 else "-1"
     for (x1, y1), (x2, y2) in appuis:
         a(f'<circle cx="{(x1 + x2) / 2:.0f}" cy="{(y1 + y2) / 2:.0f}" r="75" fill="{NOIR}" stroke="{NOIR}" stroke-width="1.4" {NS}/>')
@@ -219,7 +328,8 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
                     a(f'<g class="ed" data-action="n_elements:{d}"><title>{"Un hourdis de plus" if d == "+1" else "Un hourdis de moins"}</title>'
                       f'<rect x="{xx:.0f}" y="{OY - 570}" width="300" height="300" rx="60" fill="white" stroke="{LIGNE}" {NS}/>'
                       + _texte(xx + 150, OY - 355, "+" if d == "+1" else "−", fs, NOIR, "middle", 700) + "</g>")
-    # charges surfaciques et linéaires
+    # charges surfaciques et linéaires (leurs noms attendent que tout soit peint : ``E``)
+    charges, filieres, engins = [], [], []
     for c in ctx.get("charges", []):
         if c["type"] == "surfacique":
             x, y = v.s(c["x0"], c["y0"])
@@ -228,14 +338,16 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
                 x, y = v.s(c["x0"], c["y0"])
             a(f'<g class="ed" data-group="charge:{c["ref"]}" data-drag="charge:{c["ref"]}.sx" data-drag2="charge:{c["ref"]}.sy" data-dsym="x" data-dsym2="y">'
               f'<rect x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" fill="url(#chp_hs)" stroke="{VIOLET}" stroke-width="1.2" {NS}/></g>')
-            a(_texte(x + 100, y + 230, f"{c['ref']} · {EC.saisie(c['q'], 1)} kN/m²", fs_s, "#5b21b6", w=600))
+            charges.append((f"{c['ref']} · {EC.saisie(c['q'], 1)} kN/m²", "#5b21b6", (x, y, x + w, y + h),
+                            [(x + 100, y + 230 * k, "start"), (x + 100, y + h - 90 * k, "start"), (x + w - 100, y + 230 * k, "end"), (x + w - 100, y + h - 90 * k, "end"),
+                             (x, y - 90 * k, "start"), (x, y + h + 230 * k, "start")]))
         elif c["type"] == "lineaire":
             x, y = v.s(c["x"], c["y"])
             lw, lh = (c["longueur"], c["largeur"]) if c["orientation"] == "x" else (c["largeur"], c["longueur"])
             w, h = v.dims(lw, lh)
             a(f'<g class="ed" data-group="charge:{c["ref"]}" data-drag="charge:{c["ref"]}.sx" data-drag2="charge:{c["ref"]}.sy" data-dsym="x" data-dsym2="y">'
               f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="#e5e7eb" stroke="{NOIR}" stroke-width="1.2" {NS}/></g>')
-            a(_texte(x + w / 2 + 100, y + 60, f"{c['ref']} · {EC.saisie(c['p'], 1)} kN/m", fs_s, NOIR, w=600))
+            charges.append((f"{c['ref']} · {EC.saisie(c['p'], 1)} kN/m", NOIR, (x - w / 2, y - h / 2, x + w / 2, y + h / 2), _autour(x, y, w, h, k)))
     # filières (sous les engins, au-dessus des bandes)
     for f in ctx.get("filieres", []):
         x, y = v.s(f["x"], f["y"])
@@ -247,10 +359,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         a(f'<g class="ed" data-group="fil:{f["id"]}" data-drag="fil:{f["id"]}.sx" data-drag2="fil:{f["id"]}.sy" data-dsym="x" data-dsym2="y">'
           f'<title>Filière {f["nom"]} : clic = réglages, glisser = déplacer</title>'
           f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="#cbd5e1" stroke="{BLEU if selc else NOIR}" stroke-width="1.6" {NS}/></g>')
-        if h > w:      # filière verticale à l'écran : étiquette sous son extrémité basse
-            a(_texte(x, y + h / 2 + 230, f["nom"], fs_s, BLEU, "middle", 600))
-        else:          # horizontale : étiquette au bout droit
-            a(_texte(x + w / 2 + 120, y + 60, f["nom"], fs_s, BLEU, "start", 600))
+        filieres.append((f["nom"], BLEU, (x - w / 2, y - h / 2, x + w / 2, y + h / 2), _autour(x, y, w, h, k)))
     # engins (symbole + semelles), charges ponctuelles
     for en in ctx.get("engins", []):
         x, y = v.s(en["x"], en["y"])
@@ -264,7 +373,10 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             a(f'<rect x="{x - r:.0f}" y="{y - r:.0f}" width="{2 * r:.0f}" height="{2 * r:.0f}" rx="120" fill="none" stroke="{BLEU}" stroke-width="1.6" stroke-dasharray="90 60" {NS}/>')
         a(f'<g class="ed" data-group="engin:{en["ref"]}" data-drag="engin:{en["ref"]}.sx" data-drag2="engin:{en["ref"]}.sy" data-dsym="x" data-dsym2="y">'
           f'<title>{en["ref"]} · {en["gabarit"]["nom"]} : clic = réglages, glisser = déplacer</title><g transform="{tr}">{corps}{pieds}</g></g>')
-        a(_texte(x, y + (en.get("rayon_etiquette", 1600)), ctx.get("libelles", {}).get(en["ref"], en["ref"]), fs_s, GRIS, "middle"))
+        r = en.get("rayon_etiquette", 1600)
+        engins.append((ctx.get("libelles", {}).get(en["ref"], en["ref"]), GRIS, (x - r / 2, y - r, x + r / 2, y + r - 0.9 * fs_s),
+                       [(x, y + r + j * 160 * k, "middle") for j in range(0, 9)] + [(x, y - r + 0.3 * fs_s - j * 160 * k, "middle") for j in range(0, 9)]))
+    cases = []
     for c in ctx.get("charges", []):
         if c["type"] == "ponctuel":
             x, y = v.s(c["x"], c["y"])
@@ -275,8 +387,11 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             a(f'<g class="ed" data-group="charge:{c["ref"]}" data-drag="charge:{c["ref"]}.sx" data-drag2="charge:{c["ref"]}.sy" data-dsym="x" data-dsym2="y">'
               f'<title>{c["ref"]} : clic = réglages (charge, semelle, répartiteur), glisser = déplacer</title><g transform="translate({x:.0f} {y:.0f})">{SY._ponctuel()}</g>'
               f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="{NOIR}"/></g>')
-            a(_etiquette(k, x - 700 * k, y + 260, f"{c['ref']} · {EC.saisie(c['P'])} kN", selc))
+            dx, dy = max(w / 2, 140.0), max(h / 2, 140.0)
+            E.forme(x - dx, y - dy, x + dx, y + dy)
+            cases.append((f"{c['ref']} · {EC.saisie(c['P'])} kN", x, y, dx, dy, ("", ""), selc))
     # plateaux (objets séparés : glissement propre), aires efficaces, étiquettes des appuis
+    plateaux = {}
     for p in ctx.get("plateaux", []):
         x, y = v.s(p["x"], p["y"])
         w, h = v.dims(p["A"] / 1e3, p["Bp"] / 1e3)
@@ -286,6 +401,8 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         a(f'<g class="ed" data-group="rep:{p["ref"]}" data-drag="rep:{p["ref"]}.sx" data-drag2="rep:{p["ref"]}.sy" data-dsym="x" data-dsym2="y">'
           f'<title>Plateau {p["nom"]} sous {p["ref"]} : clic = réglages, glisser = décaler</title>'
           f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="url(#chp_hc)" stroke="{NOIR}" stroke-width="1.3" {NS}/></g>')
+        E.forme(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+        plateaux[p["ref"]] = (x, y, w / 2, h / 2)
         if opt.get("aires", True) and p.get("a_eff"):
             # l'aire efficace est centrée sur la SEMELLE, pas sur un plateau décalé (audit du 28/11/2026, PL-E02)
             xe, ye = v.s(p.get("x_eff", p["x"]), p.get("y_eff", p["y"]))
@@ -299,17 +416,34 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             # semelle (répétée au-dessus du plateau) + étiquette : CLIQUABLES — la fenêtre « rep:<ref> »
             # règle le répartiteur de cet appui (aucun, plateau, filière, idem) ; la semelle suit
             # l'engin, elle ne se glisse pas (le plateau, lui, se décale)
-            a(f'<g class="ed" data-group="rep:{ap["ref"]}"><title>Appui {ap["ref"]} : clic = répartiteur (aucun, plateau, filière)</title>'
-              f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="{NOIR}"/>'
-              + _etiquette(k, x - 700 * k, y + max(h / 2, 300) + 120, f"{ap['nom']} · {EC.charge(ap['P'], ap.get('phi', 1.0))} kN", selc) + "</g>")
+            groupe = f'<g class="ed" data-group="rep:{ap["ref"]}"><title>Appui {ap["ref"]} : clic = répartiteur (aucun, plateau, filière)</title>'
+            a(f'{groupe}<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="{NOIR}"/></g>')
+            E.forme(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+            # (sous son plateau quand il en a un : son étiquette le touche, sans le couvrir)
+            xp, yp, dx, dy = plateaux.get(ap["ref"], (x, y, w / 2, h / 2))
+            cases.append((f"{ap['nom']} · {EC.charge(ap['P'], ap.get('phi', 1.0))} kN", x, y, max(abs(xp - x) + dx, w / 2, 300.0), max(abs(yp - y) + dy, h / 2, 300.0),
+                          (groupe, "</g>"), selc))
     # échelle graphique
     sx0, sy0 = OX, OY + v.H + (280 if v.sens == 1 else 1000)
     a(f'<rect x="{sx0}" y="{sy0}" width="1000" height="70" fill="{NOIR}"/><rect x="{sx0 + 1000}" y="{sy0}" width="1000" height="70" fill="white" stroke="{NOIR}" {NS}/>')
     for i, t in enumerate(("0", "1", "2 m")):
         a(_texte(sx0 + i * 1000, sy0 + 290, t, fs_s, GRIS, "middle"))
+        E.fixe(sx0 + i * 1000, sy0 + 290, t, fs_s, "middle")
+    E.forme(sx0, sy0, sx0 + 2000, sy0 + 70)
     # légende des appuis sur une DEUXIÈME ligne : sur la ligne de l'échelle elle recouvrait « 2 m »
     # (capture du 02/11/2026, après l'agrandissement des textes)
-    a(_texte(OX + v.W, sy0 + 290 + 330 * k, "● appui" if imp else "● appui  ○ bord libre : clic pour changer le sens porteur", fs_s, GRIS, "end"))
+    legende = "● appui" if imp else "● appui  ○ bord libre : clic pour changer le sens porteur"
+    a(_texte(OX + v.W, sy0 + 290 + 330 * k, legende, fs_s, GRIS, "end"))
+    E.fixe(OX + v.W, sy0 + 290 + 330 * k, legende, fs_s, "end")
+    # les étiquettes, rangées ensemble, par-dessus toutes les formes
+    for case in cases:
+        E.case(*case)
+    for t, col, objet, places in charges + filieres:
+        E.texte(t, places, fs_s, col, objet, 600)
+    for t, col, objet, places in engins:
+        E.texte(t, places, fs_s, col, objet)
+    REFUS.extend(E.refus)
+    s += E.svg
     a("</svg>")
     return "\n".join(s), ctx.get("valeurs", {}), ctx.get("groupes", {})
 

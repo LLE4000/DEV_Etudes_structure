@@ -43,7 +43,7 @@ LIGNE_LEGENDE = 1.22      # (corps) d'une ligne de légende à la suivante
 POIDS = {"fz": 4.0, "fzh": 5.0, "fzd": 2.5, "fc": 4.0, "fch": 5.0, "fcp": 5.0, "gv": 5.0, "gvd": 5.0, "pt": 5.0, "mkg": 2.0,
          "dln": 2.5, "sc": 1.5, "an": 1.5, "lv": 1.5, "bs": 2.0, "bsp": 3.0, "bo": 1.6, "bw": 0.8, "wst": 3.0, "wsy": 2.0,
          "ext": 0.5, "ax": 0.4, "tg": 0.6, "pp": 0.5, "ps": 0.6, "co": 0.8, "wb": 3.0, "env": 1.5, "ctr": 0.8, "mz": 0.0}
-FORT = 4.0                # une flèche d'effort, un repère de point : ce qu'une étiquette ne couvre pas (``efforts``)
+FORT = 2.5                # une étiquette qui couvre autant s'en écarte (``efforts``) : une flèche, un repère, un cordon, trois traits
 COUT_LIEN = 1.2           # un trait de renvoi se paie : une place qui touche l'ancienne vaut mieux
 COUT_CROISE = 3.0         # un trait de renvoi qui traverse une autre étiquette
 
@@ -392,7 +392,7 @@ def _envelopper(e: Etiquette) -> Dict:
 def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajuster: bool = False, efforts: bool = False):
     """(le dessin rangé, son ``Bilan``) : voir l'en-tête du module. ``ajuster`` : le halo de chaque étiquette refait à la
     mesure de son texte (la note, dont la largeur est celle de la police) ; à l'écran, le halo du kit est gardé. ``efforts`` :
-    une étiquette libre qui couvrirait une flèche d'effort ou un repère s'en écarte aussi, quand une place le permet."""
+    une étiquette libre qui couvrirait une flèche d'effort, un repère ou un cordon s'en écarte aussi, quand une place vaut mieux."""
     corps, cotes = list(dessin.corps), list(dessin.cotes)
     if ajuster:
         corps, cotes = grandir(corps, largeur, taille_min), grandir(cotes, largeur, taille_min)
@@ -406,12 +406,12 @@ def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajust
     obstacles = _obstacles(formes) + _obstacles(formes_cotes)
     vx, vy, vw, vh = dessin.viewbox
     vue, bilan, attente, traits = _Vue(largeur, pt), Bilan(), [], []
-    forts = [o for o in obstacles if o[0] >= FORT] if efforts else []
     for e in sorted(etiquettes, key=lambda e: (e.rang, e.ordre)):
+        couvre = _couvert(_union([b for b, _t, _s in e.boites(e.x, e.y)]), obstacles) if efforts and "scg" not in e.prim["cls"] else 0.0
         if vue.gene(e, e.x, e.y) is not None:
             attente.append((e, None))
-        elif forts and "scg" not in e.prim["cls"] and _couvert(_union([b for b, _t, _s in e.boites(e.x, e.y)]), forts):
-            attente.append((e, _couvert(_union([b for b, _t, _s in e.boites(e.x, e.y)]), obstacles)))
+        elif couvre >= FORT:
+            attente.append((e, couvre))
         else:
             vue.poser(e, e.x, e.y)
     for e, depart in attente:
