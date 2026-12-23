@@ -1,0 +1,358 @@
+# -*- coding: utf-8 -*-
+"""LES DESSINS DE L'ÉCRAN, sans navigateur (lot DH, étape 5, E2b ; docs/site/DESSINS_ECRAN.md). Le juge au pixel est au harnais
+(« dessins:<clé> », site/web/outils/verifier_dessins.js) ; ici, ce qui se lit dans le SVG que le moteur rend :
+
+1. LES COPIES NOMMÉES entre deux langages : les seuils du juge de l'écran et de celui des notes, la plus petite taille d'un texte,
+   la largeur qui choisit la composition, les encarts et les réserves des soudures, le corps des textes de la bibliothèque.
+2. LA TAILLE : aucun texte sous 9 px, au PC, à la tablette et au téléphone, sur chaque dessin des cas de référence et des cas
+   construits (tests/etats_dessins_ecran.py) ; les cas construits sont acceptés par le moteur.
+3. LES COMPOSITIONS d'un dessin : le même dessin (les mêmes pièces cliquables, les mêmes cotes), des identifiants à elles, chaque
+   motif trouvé dans la sienne ; la vignette n'en garde qu'une.
+4. LES CAS QUI ONT COÛTÉ : la poutre continue 8 + 2 m (« R_B » sur « R_C »), le gousset par défaut (le taux sur le nom de la charge),
+   le profilé soudé (« V_y » de la saisie et « V_y » du joint).
+5. LES MUTATIONS : chaque contrôle rougit quand on casse ce qu'il garde.
+
+    /usr/bin/python3.12 tests/test_dessins_ecran.py                 (deux à trois minutes)
+    /usr/bin/python3.12 tests/test_dessins_ecran.py bois sol        (la section 2 et la section 3 sur ces modules)
+
+Les dessins partagés avec une note (cornière, assemblages, garde-corps, plancher) tiennent leur taille par ``acier/etiquettes.py`` et
+``plancher/charges/dessin.py`` (part E2 de la même étape) : absents, ces modules sont dits et sautés à la section 2."""
+import json
+import os
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
+
+import etats_dessins_ecran as ETATS  # noqa: E402
+from acier.soudures import schemas as SCH  # noqa: E402
+from api_web import biblio_poutres_dessin as BPD  # noqa: E402
+from api_web import commun as C  # noqa: E402
+from api_web import dessin_biblio_enrobage as DBE  # noqa: E402
+from api_web import dessin_formats as DF  # noqa: E402
+from api_web import dessin_kit as DK  # noqa: E402
+from api_web import dessin_plancher as DP  # noqa: E402
+from api_web import soudures_dessin as SD  # noqa: E402
+from outils_notes import juge_dessins as JN  # noqa: E402
+from rdm import placement as PL  # noqa: E402
+
+OK, KO = [], []
+
+
+def chk(nom, cond, info=""):
+    (OK if cond else KO).append(nom)
+    print(("OK   " if cond else "KO   ") + nom + ("" if cond else f"\n        | {str(info)[:1500]}"), flush=True)
+
+
+def lire(*chemin):
+    with open(os.path.join(RACINE, *chemin), encoding="utf-8") as f:
+        return f.read()
+
+
+# ====================================================================== 1. les copies nommées
+def constante(js, nom):
+    m = re.search(rf"^const {nom} = ([^;]+);", js, re.M)
+    return eval(m.group(1), {}) if m else None  # noqa: S307 — « 1 / 6 », « 0.5 »
+
+
+def regle(css, selecteur, propriete):
+    """La valeur (px) de ``propriete`` dans la règle ``selecteur`` (la dernière qui la donne)."""
+    v = None
+    for m in re.finditer(re.escape(selecteur) + r"\s*\{([^}]*)\}", css):
+        p = re.search(rf"(?:^|;|\s){propriete}:\s*(-?[\d.]+)px", m.group(1))
+        v = float(p.group(1)) if p else v
+    return v
+
+
+def encarts_du_css(css):
+    """{encart: {au téléphone: (largeur, hauteur, à droite, en haut — ou, négatif, en bas)}} des règles « data-sd-encart »."""
+    tel = css.index("@media", css.index("LE TÉLÉPHONE")) if "LE TÉLÉPHONE" in css else css.rindex("@media", 0, css.index("top: auto; bottom: 8px"))
+    base = 'body[data-module="soudures"][data-disposition="phrase"] .sheet .draw > svg[data-sd-encart]'
+    out = {}
+    for nom in ("elevation", "coupe"):
+        out[nom] = {}
+        for etroit, morceau in ((False, css[:tel]), (True, css[tel:])):
+            tout, sien = base, base.replace("data-sd-encart]", f'data-sd-encart="{nom}"]')
+            lu = lambda p: next((v for v in (regle(morceau, s, p) for s in (sien, tout)) if v is not None), None)  # noqa: E731
+            haut = lu("top")
+            if etroit and nom == "elevation":
+                haut = None
+            out[nom][etroit] = (lu("width"), lu("height"), lu("right"), haut if haut is not None else -lu("bottom"))
+    return out
+
+
+JUGE = lire("site", "web", "outils", "juge_dessins.js")
+SOUD = lire("site", "web", "css", "modules", "soudures.css")
+AUTRES = lire("site", "web", "css", "bibliotheque-autres.css")
+
+
+def copies(juge=JUGE, soud=SOUD, autres=AUTRES, style=DF.STYLE):
+    """Les copies qui divergent : [« quoi : ici / là »]."""
+    ko = []
+    for nom in ("COTE_A_COTE", "DESSUS", "VISIBLE"):
+        if abs((constante(juge, nom) or 0) - getattr(JN, nom)) > 1e-12:
+            ko.append(f"{nom} : juge de l'écran {constante(juge, nom)}, juge des notes {getattr(JN, nom)}")
+    if constante(juge, "PETIT") != DF.PETIT or SCH.PX_TEXTE != DF.PETIT:
+        ko.append(f"PETIT : juge {constante(juge, 'PETIT')}, dessin_formats {DF.PETIT}, soudures/schemas {SCH.PX_TEXTE}")
+    if f"@container feuille (max-width:{DF.SEUIL}px)" not in style:
+        ko.append(f"SEUIL {DF.SEUIL} absent de la feuille de style du dessin")
+    lus = encarts_du_css(soud)
+    for nom, d in SD.ENCARTS.items():
+        for etroit, (l, h, droite, haut) in d.items():
+            x = lus[nom][etroit]
+            # (au téléphone, le dessin commence sous la barre : le haut de l'encart se compte depuis lui)
+            vu = (x[0], x[1], x[2], x[3] - SD.BARRE if etroit and x[3] > 0 else x[3])
+            if vu != (l, h, droite, haut):
+                ko.append(f"encart {nom}{' au téléphone' if etroit else ''} : css {vu}, dessin {(l, h, droite, haut)}")
+    tel = soud[soud.index("top: auto; bottom: 8px") - 400:]
+    if not re.search(rf"\.draw \{{ padding: {SD.BARRE}px 0 0; \}}", tel):
+        ko.append(f"BARRE {SD.BARRE} : la marge haute du dessin au téléphone")
+    bas = re.search(r'\.view\[data-vue="efforts"\][^{]*data-sd-encart="elevation"\] \{ bottom: (\d+)px; \}', soud)
+    if not bas or float(bas.group(1)) != SD.RESERVES[True][1] + 8:
+        ko.append(f"RESERVES : l'élévation de la vue Efforts au téléphone, bas {bas and bas.group(1)} px, réserve {SD.RESERVES[True][1]} + 8")
+    corps = re.search(r"\.rdm-svg text \{ font-size: ([\d.]+)px", autres)
+    if not corps or float(corps.group(1)) != BPD.CORPS:
+        ko.append(f"CORPS : css {corps and corps.group(1)}, biblio_poutres_dessin {BPD.CORPS}")
+    return ko
+
+
+# ====================================================================== 2. la taille des textes
+def compositions(svg):
+    """[(les places où elle se lit, son <svg>)] d'un dessin : ses compositions, sinon lui-même partout."""
+    if not re.match(r'\s*<svg\b[^>]*\sclass="dx[ "]', svg):
+        return [(DF.PC + DF.DEBOUT + DF.ETROITES, svg)]
+    morceaux = re.split(r'(?=<svg class="dx-[lme][ "])', svg)[1:]
+    trois = any(m.startswith('<svg class="dx-m') for m in morceaux)
+    places = {"l": DF.PC if trois else DF.PC + DF.DEBOUT, "m": DF.DEBOUT, "e": DF.ETROITES}
+    return [(places[m[len('<svg class="dx-')]], m) for m in morceaux]
+
+
+def _arbre(svg):
+    return ET.fromstring(re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", svg))
+
+
+def tailles(svg):
+    """[(px, texte)] de chaque texte de chaque composition, à sa place la plus serrée. Une taille donnée par la feuille de style de la
+    page (les bibliothèques) n'est pas lue ici."""
+    out = []
+    for places, morceau in compositions(svg):
+        l, h = DF.cadre(morceau)
+        k = min(min(pl / l, ph / h) for pl, ph in places)
+
+        def va(e, fs):
+            m = re.search(r"font-size:\s*([\d.]+)", e.get("style") or "") or re.match(r"([\d.]+)(?:px)?$", e.get("font-size") or "")
+            fs = float(m.group(1)) if m else fs
+            if e.tag.rsplit("}", 1)[-1] == "text":
+                t = "".join(e.itertext()).strip()
+                if t and fs:
+                    out.append((fs * k, t))
+                return
+            for c in e:
+                va(c, fs)
+        va(_arbre(_ferme(morceau)), None)
+    return out
+
+
+def _ferme(morceau):
+    """Le morceau d'une composition, jusqu'à la fermeture de SON <svg>."""
+    n = 0
+    for m in re.finditer(r"<svg\b|</svg>", morceau):
+        n += 1 if m.group(0) == "<svg" else -1
+        if n == 0:
+            return morceau[:m.end()]
+    return morceau
+
+
+def petits(svg, seuil=DF.PETIT - 0.05):
+    return sorted({(round(px, 1), t) for px, t in tailles(svg) if px < seuil})
+
+
+# ====================================================================== 3. les compositions
+def mal_composees(svg):
+    """Ce qui distingue deux compositions d'un dessin, ou ce qui manque à l'une : [« … »]."""
+    ko = []
+    ids = re.findall(r'\sid="([^"]+)"', svg)
+    double = sorted({i for i in ids if ids.count(i) > 1})
+    if double:
+        ko.append(f"identifiants répétés {double[:4]}")
+    morceaux = compositions(svg)
+    seles = []
+    for _places, m in morceaux:
+        m = _ferme(m)
+        siens = set(re.findall(r'\sid="([^"]+)"', m))
+        perdus = sorted({r for r in re.findall(r'url\(#([^)]+)\)|href="#([^"]+)"', m) for r in r if r and r not in siens})
+        if perdus:
+            ko.append(f"références hors de leur composition {perdus[:4]}")
+        seles.append({(a, v) for a, v in re.findall(r'\s(data-(?:sel|cote|plan-cote|plan-clic|key|sd-nom))="([^"]*)"', m)})
+    if any(s != seles[0] for s in seles):
+        ko.append(f"pièces ou cotes différentes d'une composition à l'autre {[sorted(s ^ seles[0])[:4] for s in seles if s != seles[0]]}")
+    return ko
+
+
+def vignettes(svgs):
+    """``vignetteDe`` (js/toile.js) jouée par node sur ces dessins."""
+    js = ("import { readFileSync } from 'fs'; const { vignetteDe } = await import(process.argv[1]);"
+          "process.stdout.write(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(vignetteDe)));")
+    r = subprocess.run(["node", "--input-type=module", "-e", js, "file://" + os.path.join(RACINE, "site", "web", "js", "toile.js")],
+                       input=json.dumps(svgs), capture_output=True, text=True, timeout=120)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-800:])
+    return json.loads(r.stdout)
+
+
+def main(modules):
+    print("— 1. les copies nommées")
+    chk("les seuils des deux juges, la taille mini, le seuil du téléphone, les encarts, la barre, la réserve et le corps se tiennent", not copies(), copies())
+
+    print("— 2. la taille des textes, 3. les compositions")
+    attendent = set() if DK.ET is not None else {"corniere", "assemblages", "garde_corps"}
+    attendent |= set() if DP.COMPOSE else {"plancher"}
+    etats, refus = ETATS.etats(modules or None)
+    chk("chaque cas construit est accepté par le moteur", not refus, refus[:6])
+    svgs = {}
+    for cle, liste in etats.items():
+        for x in liste:
+            _e, vues, _r = ETATS._jouer(cle, [{"action": "calculer", "etat": x["etat"]}])
+            for v in vues:
+                if re.match(r"\s*<svg", v.get("svg") or ""):
+                    svgs.setdefault(cle, []).append((f"{x['id']} {v['cle']}", v["svg"]))
+    for cle, l in svgs.items():
+        faux = [f"{n} : « {t} » {px} px" for n, s in l for px, t in petits(s)[:2]]
+        if cle in attendent:
+            print(f"..   {cle} : {len(l)} dessins, {len(faux)} textes sous 9 px — la composition attend la part E2 (acier/etiquettes.py, plancher/charges/dessin.py)")
+        else:
+            chk(f"{cle} : aucun texte sous 9 px, au PC, à la tablette, au téléphone ({len(l)} dessins)", not faux, faux[:10])
+        mal = [f"{n} : {'; '.join(m)}" for n, s in l for m in [mal_composees(s)] if m]
+        chk(f"{cle} : les compositions d'un dessin portent les mêmes pièces, des identifiants à elles", not mal, mal[:6])
+    if not svgs:
+        return
+    tous = [s for l in svgs.values() for _n, s in l]
+    vus = vignettes(tous)
+    mal = []
+    for s, v in zip(tous, vus):
+        try:
+            _arbre(v)
+        except ET.ParseError as e:
+            mal.append(f"{e} : {v[:90]}")
+            continue
+        if "dx-e" in v or "dx-m" in v or (s != v and len(v) >= len(s)):
+            mal.append(v[:120])
+    chk(f"la vignette d'une note garde une seule composition, un dessin entier ({len(tous)} dessins)", not mal, mal[:4])
+
+    if modules:
+        return
+    print("— 4. les cas qui ont coûté")
+    chk("bibliothèque, poutre continue 8 + 2 m : « R_B » et « R_C », « M_B » et « M_C » ne se touchent pas", not poutre_huit_deux(), poutre_huit_deux())
+    chk("soudures, gousset par défaut : le taux ne couvre pas le nom de la charge", not gousset(), gousset())
+    chk("soudures, profilé sur platine : la vue de face écrit les efforts sous le nom et la valeur de leur champ", not profile(), profile())
+
+    print("— 5. les mutations")
+    chk("mutation : un seuil du juge changé (VISIBLE 0,5) → rouge", bool(copies(juge=JUGE.replace("const VISIBLE = 0.85", "const VISIBLE = 0.5"))))
+    chk("mutation : un encart élargi dans la feuille de style → rouge", bool(copies(soud=SOUD.replace("width: 190px !important", "width: 230px !important"))))
+    chk("mutation : le seuil du téléphone déplacé dans la feuille de style du dessin → rouge", bool(copies(style=DF.STYLE.replace("480px", "400px"))))
+    s = next(x for x in tous if 'class="dx' in x[:200])
+    chk("mutation : les textes de la composition du téléphone à 80 % → rouge", bool(petits(rapetisser(s, 0.8))), "aucun texte sous 9 px")
+    chk("mutation : la composition du PC servie au téléphone (celle d'avant l'étape 5) → rouge", bool(petits(servir_large(tous))), "aucun texte sous 9 px")
+    chk("mutation : une cote cliquable retirée d'une composition → rouge", any(bool(mal_composees(sans_une_piece(x))) for x in tous if 'data-sel="' in x and 'class="dx' in x[:200]))
+    libre, SCH._libre = SCH._libre, lambda prims, txt, fs, candidats: candidats[0]
+    try:
+        chk("mutation : le taux du gousset à sa place fixe (celle d'avant l'étape 5) → rouge", bool(gousset()))
+    finally:
+        SCH._libre = libre
+    placer, PL.Placeur.libre = PL.Placeur.libre, lambda self, b, taille: True
+    try:
+        chk("mutation : la poutre 8 + 2 m sans la place libre → rouge", bool(poutre_huit_deux()))
+    finally:
+        PL.Placeur.libre = placer
+    chk("mutation : un identifiant commun à deux compositions → rouge", bool(mal_composees(s.replace('<svg class="dx-e"', '<svg id="commun" class="dx-e"').replace('<svg class="dx-l"', '<svg id="commun" class="dx-l"'))))
+
+
+def rapetisser(svg, k):
+    i = svg.index('<svg class="dx-e')
+    return svg[:i] + re.sub(r'font-size="([\d.]+)"', lambda m: f'font-size="{float(m.group(1)) * k:.3f}"', svg[i:])
+
+
+def servir_large(svgs):
+    """La composition large d'un dessin à trois compositions, seule : elle se lit alors partout."""
+    for s in svgs:
+        if 'class="dx' in s[:200]:
+            l = _ferme(compositions(s)[0][1]).replace('class="dx-l"', "", 1).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
+            if petits(l):
+                return l
+    return svgs[0]
+
+
+def sans_une_piece(svg):
+    i = svg.index('<svg class="dx-e')
+    m = re.search(r'\sdata-sel="([^"]*)"', svg[i:])
+    if not m:
+        return svg
+    return svg[:i] + svg[i:].replace(f' data-sel="{m.group(1)}"', "")
+
+
+# ---------------------------------------------------------------------- les cas qui ont coûté
+def boites(svg, taille=0.0):
+    """[(texte, (x0, y0, x1, y1))] de chaque texte droit d'un dessin, les translations de ses groupes comprises — à 0,5 em par signe,
+    0,7 em de haut : plus étroites que l'encre, deux boîtes qui se recouvrent sont deux textes qui se touchent."""
+    out = []
+
+    def va(e, dx, dy, fs):
+        t = e.get("transform") or ""
+        if "rotate" in t and not re.search(r"rotate\(0\b", t):
+            return
+        m = re.search(r"translate\((-?[\d.]+)[ ,]+(-?[\d.]+)\)", t)
+        if m:
+            dx, dy = dx + float(m.group(1)), dy + float(m.group(2))
+        fs = float(e.get("font-size")) if re.match(r"[\d.]+$", e.get("font-size") or "") else fs
+        if e.tag.rsplit("}", 1)[-1] == "text":
+            txt = "".join(e.itertext()).strip()
+            if txt:
+                l, x, y = 0.5 * fs * len(txt), dx + float(e.get("x") or 0), dy + float(e.get("y") or 0)
+                x0 = {"start": x, "end": x - l}.get(e.get("text-anchor") or "start", x - l / 2)
+                out.append((txt, (x0, y - 0.7 * fs, x0 + l, y)))
+            return
+        for c in e:
+            va(c, dx, dy, fs)
+    va(_arbre(svg), 0.0, 0.0, taille)
+    return out
+
+
+def se_touchent(svg, taille=0.0, garde=lambda t: True):
+    b = [(t, r) for t, r in boites(svg, taille) if garde(t)]
+    return [f"« {t} » / « {u} »" for i, (t, a) in enumerate(b) for u, c in b[i + 1:]
+            if t != u and min(a[2], c[2]) > max(a[0], c[0]) and min(a[3], c[3]) > max(a[1], c[1])]
+
+
+def poutre_huit_deux():
+    """Les textes qui se touchent sur la poutre continue 8 + 2 m chargée partout, à la taille de la feuille de style."""
+    from rdm import poutres as P
+    sol = P.resoudre("continue", [8.0, 2.0], [{"type": "q", "v": 10.0, "a": 0.0, "b": 10.0}])
+    return se_touchent(BPD.dessin(sol, sol.charges, ["q"], None, "mm", 1.0, 2, glisser=False), BPD.CORPS)
+
+
+def _soudure(config, *efforts):
+    _e, vues, refus = ETATS._jouer("soudures", [ETATS.NEUF] + ETATS._mods(("config", config), *efforts))
+    if refus:
+        raise RuntimeError(refus)
+    return next(v["svg"] for v in vues if v["cle"] == "assemblage")
+
+
+def gousset():
+    """La vue de face du gousset tel qu'il s'ouvre : « V » sous la flèche, le taux près du point gouvernant."""
+    return se_touchent(_soudure("C4"))
+
+
+def profile():
+    svg = _soudure("C5", ("efforts/N", "-250"), ("efforts/Vy", "35,5"), ("efforts/Mz", "7,125"), ("efforts/T", "1,5"))
+    textes = " · ".join(re.sub(r"<[^>]+>", "", t) for t in re.findall(r"<text\b[^>]*>(.*?)</text>", svg, re.S))
+    voulus = ("Vz = 60 kN", "Vy = 35,5 kN", "N = −250 kN", "My = 30 kN·m", "Mz = 7,125 kN·m", "T = 1,5 kN·m")
+    return [v for v in voulus if v not in textes.replace("_", "")] and [textes[:600]]
+
+
+if __name__ == "__main__":
+    main([a for a in sys.argv[1:] if not a.startswith("--")])
+    print(f"\n{len(OK)} OK, {len(KO)} KO")
+    sys.exit(1 if KO else 0)

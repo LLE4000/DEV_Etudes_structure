@@ -19,6 +19,7 @@ from typing import List
 
 from beton.enrobage import moteur as M
 
+from . import commun as C
 from .dessin_poutre import ACIER, BETON, COTE, EFFORT, ENCRE, POLICE
 
 TOLERANCE = "#2F6FDB"          # la bande Δc_dev (bleu de la charte, transparent)
@@ -29,8 +30,8 @@ def _f(x: float) -> str:
 
 
 def _mm(x) -> str:
-    """Une cote en mm à la française : 30, 18,5."""
-    return _f(float(x)).replace(".", ",")
+    """Une cote en mm comme un champ l'écrit : « 30 », « 18,5 », « 1 196 »."""
+    return C.saisie(round(float(x), 2), 0, 2)
 
 
 class Toile:

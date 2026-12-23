@@ -37,16 +37,18 @@ from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit 
     _section_I, _text, vers_svg)
 
 from acier.profiles.designation import ecrite
+from rdm import placement as PL
 
 from . import configurations as CF
 from . import trace as TR
-from .affichage import effort, gorge_soudure, saisie, taux_texte
+from .affichage import effort, est_saisie, gorge_soudure, saisie, taux_texte
 
 S2 = math.sqrt(2.0)
 # Le PAS du dessin d'un arc (degrés) : un arc de cordon, un pourtour de tube s'échantillonnent ICI, pour le trait seulement.
 # Le calcul intègre l'arc exact (``arc.py``) : ce pas ne touche aucun résultat (avant le 03/12/2026, le dessin joignait
 # les cordes du calcul — affiner le dessin aurait changé les taux).
 PAS_DESSIN_DEG = 3.0
+PX_TEXTE = 9.0                   # px : le plus petit texte d'un dessin de l'écran (api_web/dessin_formats.PETIT) — l'écart lisible s'y mesure
 
 
 def _lignes(res: Dict) -> List[Dict]:
@@ -101,13 +103,17 @@ def _fs(w: float, opt: Optional[Options] = None) -> float:
 # suit, le sens de la flèche donnant la direction. Avant, la valeur absolue : en C8, V_y = −50 kN s'imprimait
 # « V_y = 50,0 kN » sous la flèche, quand le tableau et l'en-tête de la note écrivaient « −50,0 ». (lot DH, étape 3, P7) Un
 # effort SAISI se relit tel que saisi (``affichage.effort`` : 80,125 kN s'écrivait « 80,1 kN ») ; le signe, par la seule
-# fonction du module qui le pose (``affichage.signe``, appelée par ``effort``).
+# fonction du module qui le pose (``affichage.signe``, appelée par ``effort``). (lot DH, étape 5) Comme son champ, sans zéro
+# ajouté : le même écran écrivait « 60 kN » dans la phrase et « 60,0 kN » sous le dessin ; un effort tourné dans le repère du
+# joint, lui, est un résultat (une ou deux décimales).
 def _kn(v: float) -> str:
-    return effort(v / 1e3, 2 if abs(v) < 10e3 else 1) + " kN"      # deux décimales sous 10 kN (0,45 kN, pas 0,5)
+    x = v / 1e3
+    return (saisie(x) if est_saisie(x) else effort(x, 2 if abs(v) < 10e3 else 1)) + " kN"      # (0,45 kN, pas 0,5)
 
 
 def _knm(v: float) -> str:
-    return effort(v / 1e6, 2) + " kN·m"
+    x = v / 1e6
+    return (saisie(x) if est_saisie(x) else effort(x, 2)) + " kN·m"
 
 
 def _tw(txt, fs) -> float:
@@ -155,6 +161,40 @@ def _extent(prims, fs) -> Optional[Tuple[float, float, float, float]]:
     if not xs:
         return None
     return min(xs), min(ys), max(xs), max(ys)
+
+
+# ce qu'une étiquette ne recouvre pas : les efforts, les marques, les symboles de soudure, les noms (une pièce, un cordon passent sous
+# son fond blanc)
+OCCUPENT = {"fz", "fzh", "fzl", "gv", "gvd", "mkg", "dl", "dm", "tx", "tx2", "txw", "fl2", "wsy", "wst"}
+
+
+def _placeur(prims, fs) -> PL.Placeur:
+    """Les places déjà prises d'une vue (``rdm.placement``), à l'échelle de ses étiquettes : le fond de chacune compte."""
+    pl = PL.Placeur(lambda t, taille, _gras: _tw(t, taille) + 0.6 * taille, pt=PX_TEXTE / fs)
+    for p in prims:
+        if not set(p.get("cls") or ()) & OCCUPENT:
+            continue
+        if p["t"] == "path":                                     # un trait oblique : par petits bouts, pas par sa boîte
+            for (x0, y0), (x1, y1) in ((q, r) for l in p["lignes"] for q, r in zip(l, l[1:])):
+                n = max(1, int(math.hypot(x1 - x0, y1 - y0) / (0.5 * fs)))
+                for k in range(n):
+                    xs, ys = [x0 + (x1 - x0) * (k + d) / n for d in (0, 1)], [y0 + (y1 - y0) * (k + d) / n for d in (0, 1)]
+                    pl.occuper(PL.Boite(min(xs), min(ys), max(xs), max(ys)))
+            continue
+        e = _extent([p], fs)
+        if e:
+            textes = [q for q in ([p] if p["t"] == "text" else p.get("enfants") or []) if q["t"] == "text"]
+            pl.occuper(PL.Boite(*e), fs if textes else 0.0, str(textes[0]["txt"]) if textes else "")
+    return pl
+
+
+def _libre(prims, txt, fs, candidats):
+    """(x, y) de l'étiquette ``txt`` : la première place libre de ``candidats`` ; aucune : la première qui ne couvre aucun autre
+    texte ; à défaut la première (lot DH, étape 5 : le taux du gousset par défaut cachait le nom de sa charge)."""
+    p = _placeur(prims, fs).placer(txt, fs, [(x, y, "middle") for x, y in candidats], haut=1.05, bas=0.37)
+    if p:
+        return p.x, p.y
+    return next(((x, y) for x, y, _a, _b, gene in p.essais if not gene), candidats[0])
 
 
 def _bb(bb0: Dict, prims, fs, marge=0.4) -> Dict:
@@ -267,8 +307,7 @@ def _gouvernant(s, res, X, Y, fs, loin=None):
     if not g or "point" not in g:
         return
     x, y = X(g["point"]), Y(g["point"])
-    s.append(_circle(["gv"], x, y, 0.5 * fs))
-    s.append(_circle(["gvd"], x, y, 0.2 * fs))
+    marque = [_circle(["gv"], x, y, 0.5 * fs), _circle(["gvd"], x, y, 0.2 * fs)]
     pr = res.get("proprietes") or {}
     gx, gy = loin if loin else ((X((pr["xG"], pr["yG"], 0.0)), Y((pr["xG"], pr["yG"], 0.0))) if "xG" in pr else (x - 1.0, y + 1.0))
     dx, dy = x - gx, y - gy
@@ -283,9 +322,12 @@ def _gouvernant(s, res, X, Y, fs, loin=None):
         if abs(dx) >= abs(dy):
             return x + dx * (0.6 * fs + w / 2 + 0.5 * fs), y + dy * 0.6 * fs + 0.34 * fs
         return x + dx * 0.4 * fs, y + dy * (1.3 * fs) + 0.34 * fs + (0.5 * fs if dy > 0 else 0.0)
-    lx, ly = pos(dx, dy)
-    if r_ref is not None and math.hypot(lx - r_ref[0], ly - r_ref[1]) < 4.5 * fs:     # trop près des flèches d'effort : de l'autre côté
-        lx, ly = pos(-dx, -dy)
+    p = pos(dx, dy)
+    ordre = [(-dx, -dy), (dx, dy)] if r_ref is not None and math.hypot(p[0] - r_ref[0], p[1] - r_ref[1]) < 4.5 * fs else [(dx, dy), (-dx, -dy)]
+    # (trop près des flèches d'effort : d'abord de l'autre côté ; puis tout autour)
+    lx, ly = _libre(s, txt, fs, [pos(*q) for q in ordre] + [pos(*q) for q in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))]
+                    + [(x + sx * (w / 2 + 0.8 * fs), y + sy * 2.4 * fs) for sx in (1, -1) for sy in (1, -1)])
+    s += marque
     _label(s, lx, ly, txt, fs)
 
 
@@ -298,6 +340,15 @@ def _trait_coupe(s, p, q, fs, nom="A"):
     for (x, y), sg in ((p, -1), (q, +1)):
         s.append(_path(["fl2"], [[(x + sg * ux * 0.1 * fs, y + sg * uy * 0.1 * fs), (x + sg * ux * 1.2 * fs, y + sg * uy * 1.2 * fs)]]))
         s.append(_text(["tx"], x + sg * ux * 1.9 * fs, y + sg * uy * 1.9 * fs + 0.34 * fs, nom, fs))
+
+
+def _trait_sous_efforts(s, e, X, y, x1, x2, fs, long):
+    """Le trait de coupe horizontal qui passe au point de référence : ses lettres au-delà de l'effort horizontal qui court sur lui
+    (lot DH, étape 5 : « A » s'écrivait sur la pointe de « H »)."""
+    rx, d = X(e.reference), long + 3.0 * fs
+    if e.Vx:
+        x1, x2 = (x1, max(x2, rx + d)) if e.Vx > 0 else (min(x1, rx - d), x2)
+    _trait_coupe(s, (x1, y), (x2, y), fs)
 
 
 def _hach(cls, pts, pas=None):
@@ -331,8 +382,6 @@ def _symbole(S, s, ax, ay, fs, jon: Dict, vers=(+1, +1)):
     """Symbole de soudure accroché en (ax, ay) : flèche, ligne de référence coudée du côté ``vers``,
     puis le symbole élémentaire — triangle (cordon d'angle, « a … »), demi-V (pénétration partielle,
     « s p »), V (pleine pénétration) — et sa désignation."""
-    sx, sy = vers
-    ex, ey = ax + sx * 1.7 * fs, ay + sy * 1.5 * fs
     typ = jon.get("type", "angle")
     if typ == "angle":
         txt = "a " + saisie(jon["a"])
@@ -341,6 +390,13 @@ def _symbole(S, s, ax, ay, fs, jon: Dict, vers=(+1, +1)):
     else:
         txt = "pleine pénétration"
     wt = _tw(txt, fs)
+    # du côté voulu, sinon à la première place libre : plus loin, puis de l'autre côté (le triangle et le texte, d'un bloc)
+    essais = [(sx, sy, k) for sx, sy in (vers, (vers[0], -vers[1]), (-vers[0], vers[1]), (-vers[0], -vers[1])) for k in (1.0, 2.0)]
+    pl = _placeur(s + S.g, fs)
+    bloc = lambda sx, sy, k: (ax + sx * (1.7 * k * fs + (wt + 2.5 * fs) / 2), ay + sy * 1.5 * k * fs - 0.55 * fs)           # noqa: E731
+    boite = lambda c: PL.Boite(c[0] - (wt + 2.5 * fs) / 2, c[1] - 1.05 * fs, c[0] + (wt + 2.5 * fs) / 2, c[1] + 0.37 * fs)   # noqa: E731
+    sx, sy, k = next((q for q in essais if pl.libre(boite(bloc(*q)), fs)), essais[0])
+    ex, ey = ax + sx * 1.7 * k * fs, ay + sy * 1.5 * k * fs
     if sx > 0:
         tx = ex + wt + 0.9 * fs
         fin = tx + 1.6 * fs
@@ -458,46 +514,65 @@ def _bandes(s, res, X, Y):
         s.append(_path(["wbx"], [[(X(c["p1"]), Y(c["p1"])), (X(c["p2"]), Y(c["p2"]))]]))
 
 
-def _efforts_joint(s, e, X, Y, fs, long) -> List[str]:
-    """Les six composantes au point de référence R dans la vue du plan de joint : flèches à
-    étiquette courte (le symbole), et la liste des valeurs pour le bloc sous le dessin."""
+# LES EFFORTS D'UN GABARIT, sous le nom et au signe de leur CHAMP (lot DH, étape 5) : composante du moteur, dans le repère du joint
+# → (le nom saisi, le signe de la saisie). Avant, la vue de face d'un profilé écrivait les noms du repère du joint : « Vz 60, Vy 35,5 »
+# dans la phrase, « V_y = 60 kN · V_x = 35,5 kN » sous le dessin — « V_y », deux efforts différents sur le même écran. Les cordons libres
+# (C8) se saisissent dans le repère du joint : leurs noms sont les siens. COPIE NOMMÉE des ``Efforts(…)`` de ``configurations``, liée
+# par tests/test_soudures_schemas.py (chaque effort saisi seul).
+_PROFILE = {"Vx": ("V_y", 1), "Vy": ("V_z", 1), "Mx": ("M_y", 1), "My": ("M_z", 1), "Mz": ("T", 1)}
+NOMS_SAISIS = {"C4": {"Vx": ("H", 1), "Vy": ("V", -1)}, "C5": _PROFILE, "C6": _PROFILE}
+
+
+def _efforts_joint(s, e, X, Y, fs, long, config: str = "") -> List[str]:
+    """Les six composantes au point de référence R dans la vue du plan de joint : flèches à étiquette courte (le symbole : celui du
+    champ de ``config``, ``NOMS_SAISIS``), et la liste des valeurs pour le bloc sous le dessin."""
+    noms = NOMS_SAISIS.get(config, {})
+    nom = lambda c: noms[c][0] if c in noms else (c[0] + "_" + c[1:] if len(c) > 1 else c)        # noqa: E731
+    dit = lambda c, ecrire: f"{nom(c)} = {ecrire(getattr(e, c) * (noms[c][1] if c in noms else 1))}"  # noqa: E731
     rx, ry = X(e.reference), Y(e.reference)
     s.append(_path(["mkg"], [[(rx - 0.6 * fs, ry), (rx + 0.6 * fs, ry)], [(rx, ry - 0.6 * fs), (rx, ry + 0.6 * fs)]]))
     items = []
     sx = (1 if e.Vx > 0 else -1) if abs(e.Vx) > 0 else 0
     sy = (-1 if e.Vy > 0 else 1) if abs(e.Vy) > 0 else 0          # y du moteur vers le haut, de la scène vers le bas
     if sx:
-        _fleche(s, (rx + sx * 0.3 * fs, ry), (rx + sx * long, ry), "V_x", fs, etiq=(rx + sx * (long + 1.6 * fs), ry + 0.34 * fs))
-        items.append("V_x = " + _kn(e.Vx))
+        _fleche(s, (rx + sx * 0.3 * fs, ry), (rx + sx * long, ry), nom("Vx"), fs, etiq=(rx + sx * (long + 1.6 * fs), ry + 0.34 * fs))
+        items.append(dit("Vx", _kn))
     if sy:
-        _fleche(s, (rx, ry + sy * 0.3 * fs), (rx, ry + sy * long), "V_y", fs, etiq=(rx, ry + sy * (long + 1.2 * fs) + 0.34 * fs))
-        items.append("V_y = " + _kn(e.Vy))
+        _fleche(s, (rx, ry + sy * 0.3 * fs), (rx, ry + sy * long), nom("Vy"), fs, etiq=(rx, ry + sy * (long + 1.2 * fs) + 0.34 * fs))
+        items.append(dit("Vy", _kn))
     if abs(e.N) > 0:
         _normal(s, (rx, ry), e.N > 0, "N", fs, etiq=(rx - 1.4 * fs, ry - 1.3 * fs))
         items.append("N = " + _kn(e.N) + (" ⊙ (arrachement)" if e.N > 0 else " ⊗ (compression)"))
     if abs(e.Mx) > 0:                                               # vecteur M_x à l'opposé de la flèche V_y
         y0 = ry - 2.2 * fs if sy > 0 else ry + 2.2 * fs
-        _vecteur_moment(s, (rx, y0), (1 if e.Mx > 0 else -1, 0), "M_x", fs, long * 0.7)
-        items.append("M_x = " + _knm(e.Mx))
+        _vecteur_moment(s, (rx, y0), (1 if e.Mx > 0 else -1, 0), nom("Mx"), fs, long * 0.7)
+        items.append(dit("Mx", _knm))
     if abs(e.My) > 0:                                               # vecteur M_y à l'opposé de la flèche V_x
         x0 = rx - 2.2 * fs if sx > 0 else rx + 2.2 * fs
-        _vecteur_moment(s, (x0, ry), (0, -1 if e.My > 0 else 1), "M_y", fs, long * 0.7)
-        items.append("M_y = " + _knm(e.My))
+        _vecteur_moment(s, (x0, ry), (0, -1 if e.My > 0 else 1), nom("My"), fs, long * 0.7)
+        items.append(dit("My", _knm))
     if abs(e.Mz) > 0:
         r = 1.5 * fs
-        _arc_moment(s, (rx, ry), r, 1 if e.Mz > 0 else -1, "M_z", fs, etiq=(rx - r - 1.4 * fs, ry + 0.34 * fs))
-        items.append("M_z = " + _knm(e.Mz))
+        _arc_moment(s, (rx, ry), r, 1 if e.Mz > 0 else -1, nom("Mz"), fs, etiq=(rx - r - 1.4 * fs, ry + 0.34 * fs))
+        items.append(dit("Mz", _knm))
     return items
 
 
+# les places du nom « G », autour de sa marque (en tailles de texte) : contre elle, puis au-delà de l'arc de M_z
+PLACES_G = ((1.05, -0.95), (-1.05, -0.95), (1.05, 1.15), (-1.05, 1.15), (2.3, -1.9), (2.3, 1.9), (-2.3, 1.9), (-2.3, -1.9), (0.0, 2.7), (0.0, -2.7))
+
+
 def _marque_G(s, res, X, Y, fs):
+    """La marque du centre des gorges et son nom, à la première place libre autour d'elle (lot DH, étape 5 : « G » s'écrivait sur la
+    pointe de l'arc de M_z, gris sur rouge)."""
     pr = res.get("proprietes") or {}
     if "xG" not in pr:
         return
     x, y = X((pr["xG"], pr["yG"], 0.0)), Y((pr["xG"], pr["yG"], 0.0))
+    lx, ly = _libre(s, "G", 0.9 * fs, [(x + dx * fs, y + (dy + 0.34) * fs) for dx, dy in PLACES_G])
     s.append(_circle(["mkg"], x, y, 0.45 * fs))
     s.append(_path(["mkg"], [[(x - 0.8 * fs, y), (x + 0.8 * fs, y)], [(x, y - 0.8 * fs), (x, y + 0.8 * fs)]]))
-    s.append(_text(["tx2"], x + 0.7 * fs, y - 0.6 * fs, "G", 0.9 * fs, "start"))
+    _label(s, lx, ly, "G", 0.9 * fs, cls=("dl",))
 
 
 def _proj_plan():
@@ -805,8 +880,8 @@ def c4_joint(res, opt):
                                 [(bx / 2 + pot["tw"] / 2, bb0["y1"] + 2), (bx / 2 + pot["tw"] / 2, bb0["y2"] - 2)]]))
     s.append(_poly(["ps"], [(X((x, y)), Y((x, y))) for x, y in Bp]))
     _bandes(s, res, X, Y)
-    _trait_coupe(s, (xs0 - 1.0 * fs, -by / 2), (max(xb1, xs0 + bp) + 1.0 * fs, -by / 2), fs)
-    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs)
+    _trait_sous_efforts(s, res["efforts"], X, -by / 2, xs0 - 1.0 * fs, max(xb1, xs0 + bp) + 1.0 * fs, fs, 4.0 * fs)
+    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
     _gouvernant(s, res, X, Y, fs)
     _marque_G(s, res, X, Y, fs)
     S = Feuille(_bb(bb0, s, fs), fs, opt)
@@ -864,8 +939,8 @@ def c5_face(res, opt):
     sec = [(x, y - h / 2) for x, y in _section_I(b, h, tw, tf, r)]       # section coupée, centrée
     s.append(_poly(["ps"], sec)); s.append(_hach(["ht"], sec))
     _bandes(s, res, X, Y)
-    _trait_coupe(s, (bb0["x1"] - 1.2 * fs, 0), (bb0["x2"] + 1.2 * fs, 0), fs)
-    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs)
+    _trait_sous_efforts(s, res["efforts"], X, 0, bb0["x1"] - 1.2 * fs, bb0["x2"] + 1.2 * fs, fs, 4.0 * fs)
+    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
     _gouvernant(s, res, X, Y, fs)
     _marque_G(s, res, X, Y, fs)
     S = Feuille(_bb(bb0, s, fs), fs, opt)
@@ -959,8 +1034,8 @@ def c6_face(res, opt):
         s.append(_poly(["pp"], inn))
         s.append(_path(["ht"], [l for l in _hachures(ext) if not _dans(inn, ((l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2))]))
     _bandes(s, res, X, Y)
-    _trait_coupe(s, (bb0["x1"] - 1.2 * fs, 0), (bb0["x2"] + 1.2 * fs, 0), fs)
-    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs)
+    _trait_sous_efforts(s, res["efforts"], X, 0, bb0["x1"] - 1.2 * fs, bb0["x2"] + 1.2 * fs, fs, 4.0 * fs)
+    items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
     _gouvernant(s, res, X, Y, fs)
     _marque_G(s, res, X, Y, fs)
     S = Feuille(_bb(bb0, s, fs), fs, opt)
@@ -1109,7 +1184,7 @@ def c8_joint(res, opt):
         txt = (c.get("chaine") or c["nom"]) + " · a " + saisie(gorge_soudure(c))
         d = c["a"] * S2 + 0.9 * fs
         s.append(_text(["txw"], mx_ + nx * d + nx * _tw(txt, 0.9 * fs) / 2, my_ + ny * d + ny * 0.5 * fs + 0.34 * fs, txt, 0.9 * fs))
-    items = _efforts_joint(s, e, X, Y, fs, 4.0 * fs)
+    items = _efforts_joint(s, e, X, Y, fs, 4.0 * fs, res.get("config") or "")
     _label(s, X(e.reference) - 1.3 * fs, Y(e.reference) + 1.6 * fs, "R", fs, cls=("dl",))
     _gouvernant(s, res, X, Y, fs)
     _marque_G(s, res, X, Y, fs)

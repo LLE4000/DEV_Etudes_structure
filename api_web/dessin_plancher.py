@@ -196,6 +196,10 @@ def _nombre(x, ecrire) -> str:
     return ecrire(x)
 
 
+# un texte du moteur posé dans la page (la source d'une fiche : « f_m,k », « M_Rd, V_Rd ») : ses symboles avec leur indice
+_dit = getattr(C, "phrase", C.symb_math)           # (``commun.phrase`` : part E3 de la même étape)
+
+
 def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hourdis: Dict[str, Dict]) -> str:
     """Les données de bibliothèque (engins, plateaux, hourdis, profilés de filière) et leurs SOURCES — le tableau de
     l'onglet Méthode de l'écran d'origine, avec la vignette de chaque engin."""
@@ -203,32 +207,31 @@ def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hou
     for nom, g in gabarits.items():
         app = ", ".join(f"{a['nom']} ({C.nb(a['dx'])} ; {C.nb(a['dy'])}) m {C.saisie(a['a'] * 1e3)} × {C.saisie(a['b'] * 1e3)}" for a in g["appuis"])
         typ = f"engin · {g.get('type_appuis', '')}" + (" · générique" if g.get("generique") else " · fiche du fichier")
-        lignes.append((f'<span class="chp-pic">{pictogramme(g, 60, 38)}</span>', nom, typ, app, g.get("source") or "—"))
+        lignes.append((f'<span class="chp-pic">{pictogramme(g, 60, 38)}</span>', nom, typ, app, _dit(g.get("source") or "—")))
     for nom, d in dispo.items():
         if d.get("type") == "plateau":
             # lot B (brief v12 § 19.2) : une donnée illisible d'une fiche (fichier modifié à la main : f = « abc ») est écrite
             # telle quelle, entre guillemets — la vue s'affiche (elle levait ValueError et l'écran entier tombait)
             f = f"f = {_nombre(d['f'], C.nb)} MPa" if d.get("f") else "f à renseigner"
             dims = " × ".join(_nombre(d.get(k, 0), C.saisie) for k in ("A", "Bp", "t"))
-            lignes.append(("", nom, f"plateau · {d.get('origine', '')}", f"{dims} mm · {f}", d.get("source") or "—"))
+            lignes.append(("", nom, f"plateau · {d.get('origine', '')}", f"{dims} mm · {f}", _dit(d.get("source") or "—")))
         elif d.get("origine") == "fiche":
             sec = d.get("section", {})
-            txt = sec.get("profil") or f"rectangle {C.nb(sec.get('b'))} × {C.nb(sec.get('h'))} mm sur champ"
-            lignes.append(("", nom, "filière · fiche du fichier", f"{txt} · {d.get('materiau', '')}", d.get("source") or "—"))
+            txt = sec.get("profil") or f"rectangle {C.saisie(sec.get('b'))} × {C.saisie(sec.get('h'))} mm sur champ"
+            lignes.append(("", nom, "filière · fiche du fichier", f"{txt} · {d.get('materiau', '')}", _dit(d.get("source") or "—")))
     for nom, d in hourdis.items():
         if d.get("catalogue"):                 # une variante d'un catalogue de fabricant : une ligne par catalogue, plus bas
             continue
         lignes.append(("", nom, "hourdis" + (" · générique" if d.get("generique", True) else " · fiche du fichier"),
-                       f"M_Rd {C.nb(d.get('M_Rd') or 0)} · V_Rd {C.nb(d.get('V_Rd') or 0)} ({d.get('nature', 'Rd')})", d.get("source") or "—"))
+                       f"M_Rd {C.saisie(d.get('M_Rd') or 0)} · V_Rd {C.saisie(d.get('V_Rd') or 0)} ({d.get('nature', 'Rd')})", _dit(d.get("source") or "—")))
     for k in BIB.resume_catalogues(hourdis):
         lignes.append(("", k["titre"], "hourdis · catalogue du fabricant",
                        f"{len(k['profils'])} profils ({k['profils'][0]} à {k['profils'][-1]}), {k['variantes']} variantes · M_Rd "
-                       f"{C.nb(k['M_min'])} à {C.nb(k['M_max'])} kN·m · V_Rd {C.nb(k['V_min'])} à {C.nb(k['V_max'])} kN par élément ({k['nature']})",
-                       f"{k['document']} — transcrit dans {k['fichier']}"))
-    lignes.append(("", "Profilés", "filières · catalogue", "IPE, HEA, HEB (I_y, W_el, masse)",
-                   "catalogue des profilés du site"))
+                       f"{C.saisie(k['M_min'])} à {C.saisie(k['M_max'])} kN·m · V_Rd {C.saisie(k['V_min'])} à {C.saisie(k['V_max'])} kN par élément ({k['nature']})",
+                       C.esc(f"{k['document']} — transcrit dans {k['fichier']}")))
+    lignes.append(("", "Profilés", "filières · catalogue", "IPE, HEA, HEB (I_y, W_el, masse)", "catalogue des profilés du site"))
     corps = "".join(f'<tr><td class="chp-pc">{pic}</td><td><b>{C.esc(nom)}</b><span>{C.esc(typ)}</span></td><td>{C.symb_math(contenu)}</td>'
-                    f'<td class="chp-src">{C.esc(src)}</td></tr>' for pic, nom, typ, contenu, src in lignes)
+                    f'<td class="chp-src">{src}</td></tr>' for pic, nom, typ, contenu, src in lignes)
     return (f'<p class="chp-meth">Les fiches livrées sont GÉNÉRIQUES et nommées comme telles : '
             f'chaque valeur porte sa source ; une charge par appui absente vaut 0 et bloque le calcul.</p>'
             f'<table class="vtab chp-tab"><thead><tr><th></th><th>Fiche</th><th>Contenu</th><th>Source</th></tr></thead><tbody>{corps}</tbody></table>')

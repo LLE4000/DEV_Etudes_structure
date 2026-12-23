@@ -65,8 +65,7 @@ def _f(x: float) -> str:
 
 def _mm(x: float) -> str:
     """Une cote en mm, à la française : « 1 000 », « 35 », « 32,5 »."""
-    s = f"{x:,.1f}".replace(",", " ").replace(".", ",")
-    return s[:-2] if s.endswith(",0") else s
+    return C.saisie(round(x, 1), 0, 1)
 
 
 def _txt(x, y, t, taille, ancre="middle", couleur=ENCRE, gras=True, extra="") -> str:

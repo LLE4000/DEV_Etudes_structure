@@ -8,12 +8,14 @@
 //   « caché »     un texte dont plus de 1 − VISIBLE (15 %) de l'encre est peinte PAR-DESSUS : le fond d'une autre étiquette, un
 //                 trait, un encart, un bouton de la page posé sur le dessin ;
 //   « hors »      un texte dont l'encre sort du dessin (le SVG la coupe) ou de la fenêtre, sans défilement pour l'atteindre ;
+//   « noyé »      un texte dont plus de NOYE (30 %) de l'encre est posée sur sa propre couleur, ou presque (un contraste sous
+//                 CONTRASTE) : un nom gris sur la pointe rouge d'une flèche — rien ne le cache, et il ne se lit pas ;
 //   « petit »     un texte de moins de PETIT (9 px) à l'écran — la taille du corps du texte ; ses indices suivent.
 // Un DOUBLÉ (le même texte peint deux fois au même point : un halo puis le texte ; un reflet, à moins de 10 % de sa taille) est UN texte.
 //
 // LA MÉTHODE, en deux temps. 1) Les BOÎTES des lettres (getExtentOfChar → l'écran, getScreenCTM) disent quels textes sont
 // VOISINS (à moins d'une demi-taille). 2) Les PIXELS décident : D, la scène telle quelle ; V, la même, tous ses textes teints
-// en vert (là où D et V diffèrent, le texte SE VOIT) ; S₀, S₁…, les textes SEULS (tout le reste caché, sans halo, fond
+// en vert (là où D et V diffèrent, le texte SE VOIT) ; F, la même encore, ses textes transparents (ce qu'il y a dessous) ; S₀, S₁…, les textes SEULS (tout le reste caché, sans halo, fond
 // transparent), les voisins jamais dans la même photo — l'encre réelle de chaque texte, telle que le navigateur la peint.
 // Une photo se fait là où le texte est à l'écran : un dessin plus grand que sa fenêtre est lu en plusieurs fois, et un texte
 // qu'une barre collante de la page couvre est relu au milieu de l'écran avant d'être dit caché.
@@ -21,7 +23,7 @@
 // Une SCÈNE : les SVG d'une même feuille (.draw) — un encart posé sur le dessin principal compte avec lui —, sinon le SVG
 // seul. Un SVG sans texte (une icône, un pictogramme) n'est pas une scène.
 //
-// Les constantes COTE_A_COTE, DESSUS et VISIBLE sont celles du juge des notes (copies NOMMÉES : tests/test_juge_dessins_ecran.py
+// Les constantes COTE_A_COTE, DESSUS et VISIBLE sont celles du juge des notes (copies NOMMÉES : tests/test_dessins_ecran.py
 // les lie). Un outil : jamais chargé par une page.
 
 const COTE_A_COTE = 1 / 6;   // (copie nommée : tests/outils_notes/juge_dessins.COTE_A_COTE)
@@ -29,6 +31,8 @@ const DESSUS = 0.5;          // px de l'écran (copie nommée : tests/outils_not
 const VISIBLE = 0.85;        // (copie nommée : tests/outils_notes/juge_dessins.VISIBLE)
 const PETIT = 9;             // px : la plus petite taille d'un texte de dessin à l'écran
 const VOISIN = 0.5;          // deux textes à moins de cette fraction de leur taille sont VOISINS (photographiés à part)
+const CONTRASTE = 2;         // (rapport de luminance, WCAG) : au-dessous, la lettre se perd dans ce qu'elle recouvre
+const NOYE = 0.3;            // la part de l'encre d'un texte qui peut se perdre ainsi (un trait fin qui passe dessous)
 
 // ------------------------------------------------------------------------------------------ dans la page : les boîtes
 // chaque scène de la page (ou de ``racine``, un sélecteur) : ses textes (repère, texte, taille à l'écran, la case de chaque
@@ -157,6 +161,7 @@ function placer(ids) {
 const STYLES = {
   D: () => '',
   V: () => '[data-jd], [data-jd] * { fill: #00ff00 !important; }',
+  F: () => '[data-jd], [data-jd] * { fill: transparent !important; }',
   S: (k, s) => `html, body, body * { visibility: hidden !important; background: transparent !important; box-shadow: none !important; }
     clipPath *, mask * { visibility: visible !important; }
     [data-jd-s="${s}"], [data-jd-s="${s}"] *, svg:has([data-jd-k]) { opacity: 1 !important; }
@@ -179,7 +184,7 @@ async function photo(pg, clip, style, repere) {
 const rendre = (pg) => pg.evaluate(() => { const st = document.getElementById('jd-style'); if (st) st.remove(); });
 
 // ------------------------------------------------------------------------------------------ dans la page du juge : les pixels
-async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, ouvertes }) {
+async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, CONTRASTE, ouvertes }) {
   const lire = async (b64) => {
     const bin = atob(b64), u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -188,7 +193,9 @@ async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, ouvert
     x.drawImage(im, 0, 0);
     return x.getImageData(0, 0, im.width, im.height);
   };
-  const D = await lire(photos.D), V = await lire(photos.V), S = {}, O = {};
+  const D = await lire(photos.D), V = await lire(photos.V), F = await lire(photos.F), S = {}, O = {};
+  const lin = (v) => { const u = v / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; };
+  const lum = (P, i) => 0.05 + 0.2126 * lin(P.data[i]) + 0.7152 * lin(P.data[i + 1]) + 0.0722 * lin(P.data[i + 2]);
   for (const k of Object.keys(photos.S)) S[k] = await lire(photos.S[k]);
   for (const k of Object.keys(photos.O || {})) O[k] = await lire(photos.O[k]);
   const L = D.width, H = D.height, ex = L / clip.width, ey = H / clip.height;
@@ -199,7 +206,7 @@ async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, ouvert
     const I = S[T.k];
     const lettres = [];
     const encre = new Map();           // indice de pixel → alpha (l'encre du texte, sans double compte entre deux lettres)
-    let coeur = 0, vu = 0;
+    let coeur = 0, vu = 0, perdu = 0;
     for (const c of T.cases) {
       const x0 = Math.max(0, Math.floor(px(c[0]) - 1.5 * ex)), x1 = Math.min(L - 1, Math.ceil(px(c[2]) + 1.5 * ex)), y0 = Math.max(0, Math.floor(py(c[1]) - 1)), y1 = Math.min(H - 1, Math.ceil(py(c[3]) + 1));
       let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1;
@@ -213,7 +220,11 @@ async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, ouvert
         encre.set(p, a);
         if (a >= 178) {                // (70 % : le cœur d'un trait de lettre)
           coeur += 1;
-          if (Math.max(Math.abs(D.data[i] - V.data[i]), Math.abs(D.data[i + 1] - V.data[i + 1]), Math.abs(D.data[i + 2] - V.data[i + 2])) >= 40) vu += 1;
+          if (Math.max(Math.abs(D.data[i] - V.data[i]), Math.abs(D.data[i + 1] - V.data[i + 1]), Math.abs(D.data[i + 2] - V.data[i + 2])) >= 40) {
+            vu += 1;
+            const d = lum(D, i), f = lum(F, i);
+            if (Math.max(d, f) / Math.min(d, f) < CONTRASTE) perdu += 1;
+          }
         }
       }
       if (bx1 >= 0) lettres.push([bx0 / ex, by0 / ey, (bx1 + 1) / ex, (by1 + 1) / ey]);
@@ -233,7 +244,7 @@ async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, ouvert
         }
       }
     }
-    out.textes.push({ id: T.id, coeur, cache: coeur ? 1 - vu / coeur : null, encre: encre.size, hors, depasse: Math.round(depasse * 10) / 10 });
+    out.textes.push({ id: T.id, coeur, cache: coeur ? 1 - vu / coeur : null, noye: vu ? perdu / vu : null, encre: encre.size, hors, depasse: Math.round(depasse * 10) / 10 });
   }
   for (const [a, z] of paires) {
     const A = lus.get(a), Z = lus.get(z);
@@ -299,13 +310,13 @@ async function jugerPage(pg, juge, { racine = '', garder = null, details = false
       const ks = [...new Set(tous.map((x) => par.get(x.id).k))].sort((a, b) => a - b);
       const ouverts = lisibles.filter(coupe).map((x) => x.id), kso = [...new Set(ouverts.map((i) => par.get(i).k))];
       const repere = [tous[0].id, ...tous[0].o];
-      const photos = { D: await photo(pg, clip, STYLES.D(), repere), V: await photo(pg, clip, STYLES.V(), repere), S: {}, O: {} };
+      const photos = { D: await photo(pg, clip, STYLES.D(), repere), V: await photo(pg, clip, STYLES.V(), repere), F: await photo(pg, clip, STYLES.F(), repere), S: {}, O: {} };
       if (!photoScene) photoScene = photos.D;
       for (const k of ks) photos.S[k] = await photo(pg, clip, STYLES.S(k, sc.s), repere);
       for (const k of kso) photos.O[k] = await photo(pg, clip, STYLES.O(k, sc.s), repere);
       await rendre(pg);
       const pa = sc.paires.filter(([a, z]) => tous.some((x) => x.id === a) && tous.some((x) => x.id === z) && pairesReste.has(`${a}-${z}`));
-      const r = await juge.evaluate(compter, { photos, clip, dpr, COTE: COTE_A_COTE, DESSUS, ouvertes: ouverts, paires: pa,
+      const r = await juge.evaluate(compter, { photos, clip, dpr, COTE: COTE_A_COTE, DESSUS, CONTRASTE, ouvertes: ouverts, paires: pa,
         textes: tous.map((x) => ({ id: x.id, em: par.get(x.id).em, k: par.get(x.id).k, cases: x.cases, coupe: x.coupe })) });
       for (const x of r.textes) {
         if (!ids.has(x.id)) continue;
@@ -317,6 +328,7 @@ async function jugerPage(pg, juge, { racine = '', garder = null, details = false
         reste = reste.filter((i) => i !== x.id);
         const T = par.get(x.id);
         if (y.cache !== null && y.cache > 1 - VISIBLE) fautes.push({ motif: 'caché', t: T.t, part: Math.round(y.cache * 100) });
+        else if (y.noye !== null && y.noye > NOYE) fautes.push({ motif: 'noyé', t: T.t, part: Math.round(y.noye * 100) });
         if (y.hors > 2) fautes.push({ motif: 'hors', t: T.t, depasse: y.depasse });
         if (!y.encre && !y.hors) fautes.push({ motif: 'hors', t: T.t, depasse: null });
       }
@@ -337,9 +349,10 @@ async function jugerPage(pg, juge, { racine = '', garder = null, details = false
 function dire(f) {
   if (f.motif === 'touchent') return `« ${f.t} » / « ${f.avec} » se touchent (${f.comment}${f.comment === 'encre commune' ? '' : ` : ${f.comment === 'côte à côte' ? f.cote : f.dessus} px`})`;
   if (f.motif === 'caché') return `« ${f.t} » caché à ${f.part} %`;
+  if (f.motif === 'noyé') return `« ${f.t} » noyé à ${f.part} % dans ce qu'il recouvre`;
   if (f.motif === 'hors') return `« ${f.t} » hors du dessin${f.depasse ? ` (${f.depasse} px)` : ''}`;
   if (f.motif === 'petit') return `« ${f.t} » à ${f.em} px`;
   return `« ${f.t} » non lu`;
 }
 
-module.exports = { relever, placer, jugerPage, dire, COTE_A_COTE, DESSUS, VISIBLE, PETIT, VOISIN };
+module.exports = { relever, placer, jugerPage, dire, COTE_A_COTE, DESSUS, VISIBLE, PETIT, VOISIN, CONTRASTE, NOYE };

@@ -207,8 +207,14 @@ DURS = {
         ("C1, plat de 600, retours", [NEUF] + _mods(("config", "C1"), ("params/b", "600"), ("params/L_rec", "900"), ("efforts/V", "-125,375"))),
         ("C2, plat sur plat", [NEUF] + _mods(("config", "C2"), ("params/l", "40"), ("efforts/M", "0,125"))),
         ("C3, console de 600, efforts de 1 234,5 kN", [NEUF] + _mods(("config", "C3"), ("params/h", "600"), ("efforts/V", "1234,5"))),
+        ("C4, gousset tel qu'il s'ouvre", [NEUF] + _mods(("config", "C4"))),
+        ("C4, gousset, tous les efforts", [NEUF] + _mods(("config", "C4"), ("efforts/H", "12,5"), ("efforts/N", "-8"))),
+        ("C5, profilé sur platine, tous les efforts, négatifs", [NEUF] + _mods(
+            ("config", "C5"), ("efforts/N", "12"), ("efforts/Vz", "-60"), ("efforts/Vy", "-35,5"), ("efforts/My", "-30"), ("efforts/Mz", "-7,125"), ("efforts/T", "-1,5"))),
+        ("C6, tube sur platine, tous les efforts", [NEUF] + _mods(
+            ("config", "C6"), ("efforts/N", "-250"), ("efforts/Vy", "35,5"), ("efforts/Mz", "7,125"), ("efforts/T", "1,5"))),
         ("C5, profilé sur platine, tous les efforts", [NEUF] + _mods(("config", "C5"), ("efforts/N", "-250"), ("efforts/Vy", "35,5"), ("efforts/Mz", "7,125"), ("efforts/T", "1,5"))),
-        ("C7, assemblage bout à bout", [NEUF] + _mods(("config", "C7"))),
+        ("C7, assemblage bout à bout", [NEUF] + _mods(("config", "C7"), ("efforts/V", "25"), ("efforts/M", "1,5"))),
         ("un cordon seul, tous les efforts", [NEUF] + _mods(("prereglage", "ligne"), *EFFORTS_SOUDURES)),
         ("deux cordons parallèles, tous les efforts", [NEUF] + _mods(("prereglage", "paralleles"), *EFFORTS_SOUDURES)),
         ("cordons en C à gauche, tous les efforts", [NEUF] + _mods(("prereglage", "c_gauche"), *EFFORTS_SOUDURES)),

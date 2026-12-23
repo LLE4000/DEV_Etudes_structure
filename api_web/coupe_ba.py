@@ -117,7 +117,7 @@ def _cote_v(pl: _Plume, x, y1, y2, texte, x_attache=None) -> str:
 
 
 def _nb(x: float, nd: int = 0) -> str:
-    return f"{x:.{nd}f}".replace(".", ",")
+    return C.fr(x, nd)
 
 
 # ------------------------------------------------------------------ les cadres
@@ -212,9 +212,9 @@ def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str =
     yb = h + 2.4 * pl.F
     cotes = ""
     if avec_cotes:
-        cotes += _cote_h(pl, 0, b, yb, f"b = {_nb(b)}", y_attache=h + 3 * pl.u)
-        cotes += _cote_v(pl, -3.2 * pl.F, 0, h, f"h = {_nb(h)}", x_attache=-3 * pl.u)
-        cotes += _txt(0, -0.8 * pl.F, f"c = {_nb(c)}", pl.f, "start", DOUX, 450)
+        cotes += _cote_h(pl, 0, b, yb, f"b = {C.saisie(b)}", y_attache=h + 3 * pl.u)
+        cotes += _cote_v(pl, -3.2 * pl.F, 0, h, f"h = {C.saisie(h)}", x_attache=-3 * pl.u)
+        cotes += _txt(0, -0.8 * pl.F, f"c = {C.saisie(c)}", pl.f, "start", DOUX, 450)
     out.append(f'<g class="pc beton" data-sel="{p}beton">{beton}{cotes}</g>')
 
     def y_lit(face, lit):
