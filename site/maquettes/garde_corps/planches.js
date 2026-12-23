@@ -79,7 +79,7 @@ function bloc(b) {
   if (b.pile) return `<div class="bl pile" style="${b.largeur ? `width:${b.largeur}px` : (b.pile.every(x => x.capture) ? 'flex:none' : 'flex:1')}">${b.pile.map(bloc).join('')}</div>`;
   if (b.legende) return `<div class="bl" style="${b.largeur ? `width:${b.largeur}px` : 'flex:1'}">${legende(b.legende, b.colonnes)}</div>`;
   if (b.etape) return `<div class="bl etape" style="${b.largeur ? `width:${b.largeur}px` : 'flex:1'}"><span class="num">${b.etape}</span><h2>${fr(b.titre)}</h2><p>${fr(b.texte)}</p></div>`;
-  if (b.texte) return `<div class="bl note" style="${b.largeur ? `width:${b.largeur}px` : 'flex:1'}">${b.titre ? `<h3>${fr(b.titre)}</h3>` : ''}<p>${fr(b.texte)}</p></div>`;
+  if (b.texte) return `<div class="bl note${b.tranche ? ' tranche' : ''}" style="${b.largeur ? `width:${b.largeur}px` : 'flex:1'}">${b.titre ? `<h3>${fr(b.titre)}</h3>` : ''}<p>${fr(b.texte)}</p></div>`;
   throw new Error('bloc inconnu');
 }
 
@@ -109,6 +109,8 @@ h1{margin:9px 0 7px;font:750 31px/1.15 "Inter";letter-spacing:-.015em}
 .leg b,.note b,.etape b{font-weight:700;color:#0D1525}
 .note h3{margin:0 0 6px;font:700 16.5px/1.3 "Inter"}
 .note p{margin:0;font:400 15.5px/1.47 "Inter";color:#2B3444}
+.note.tranche{padding:13px 16px 14px;border-left:3px solid #C2410C;border-radius:0 9px 9px 0;background:#FFF4EA}
+.note.tranche h3{font-size:15.5px;color:#9A3412}
 .etape .num{display:inline-block;height:26px;padding:0 11px;border-radius:13px;background:#0D1525;color:#fff;font:700 12.5px/26px "Inter";letter-spacing:.06em;text-transform:uppercase}
 .etape h2{margin:11px 0 7px;font:750 21px/1.2 "Inter";letter-spacing:-.01em}
 .etape p{margin:0;font:400 15.5px/1.5 "Inter";color:#2B3444}
@@ -180,10 +182,14 @@ const PLANCHES = [
         { n: 1, sur: 'usages', pos: 'se', dx: -12, dy: -12, cadre: true }, { n: 2, sur: 'ch-Qr', pos: 'ne', dx: -16, dy: -19 }] },
        { capture: 'charges_manuel_pc', zone: { de: 'rub-ch', colonne: 'gauche', bas: 4 }, z: 1.25, titre: 'Valeur saisie à la main', pins: [
         { n: 3, sur: 'ch-qh', pos: 'ne', dx: -16, dy: -19, cadre: true }] },
-       { legende: [
-        [1, 'L\'usage en pastilles,', `chacune avec sa charge ${qh}. Dessous, la source telle que le moteur l'écrit aujourd'hui dans l'infobulle : valeur recommandée de l'EN 1991-1-1, que l'annexe belge peut changer.`],
-        [2, 'Chaque charge dit d\'où vient sa valeur :', 'la norme, ou l\'usage du bureau.'],
-        [3, 'On tape sa propre valeur dans le champ :', 'elle passe en « manuel », et la flèche ramène la valeur de la norme. Aujourd\'hui, il faut d\'abord choisir « valeur libre » dans la liste.']] }],
+       { pile: [
+        { legende: [
+          [1, 'L\'usage en pastilles,', `chacune avec sa charge ${qh}. Dessous, la source telle que le moteur l'écrit aujourd'hui dans l'infobulle : valeur recommandée de l'EN 1991-1-1, que l'annexe belge peut changer.`],
+          [2, 'Chaque charge dit d\'où vient sa valeur :', 'la norme, ou l\'usage du bureau.'],
+          [3, 'On tape sa propre valeur dans le champ :', 'elle passe en « manuel », et la flèche ramène la valeur de la norme. Aujourd\'hui, il faut d\'abord choisir « valeur libre » dans la liste.']] },
+        // les valeurs de la fiche : docs/acier/GARDE_CORPS_PROPOSITION.md (« Les charges ») ; les taux : le moteur, q_h = 0,5 puis 1,0 kN/m
+        { tranche: true, titre: 'À trancher avant d\'écrire cette rubrique',
+          texte: 'Les pastilles portent les valeurs du module : celles que l\'Eurocode recommande. La fiche de Buildwise sur l\'annexe belge donne <b>1,0 kN/m en B et en C1</b>, <b>5,0 en C5</b>, et une charge ponctuelle en tête que le module laisse en option, à 0 kN. Avec 1,0 kN/m, le montant de ce garde-corps passe de 64 % à 127 %. La NBN B 03-004 n\'a pas été lue : à confirmer sur son texte.' }] }],
       [{ capture: 'charges_manuel_pc', zone: { de: 'detail', bas: 4 }, z: 1.5, titre: 'Le détail du dessin quand la rubrique Charges est ouverte', pins: [{ n: 4, sur: 'detail', pos: 'no', dx: 292, dy: 17 }] },
        { legende: [
         [4, 'Les quatre cas, chacun seul :', 'où la charge agit, la pièce la plus sollicitée et son taux. La charge saisie à la main est marquée.']] }],
