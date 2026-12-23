@@ -22,6 +22,7 @@ None, comme au rendu (``sources.sans_chemin``). Un fichier temporaire tiré au h
 
 Le relevé dit aussi, pour la garde du corpus, le CODE de fin de la suite (0, le code de son ``sys.exit``, ou l'exception
 qui l'a arrêtée) et les fichiers du dépôt qu'elle a CHARGÉS (``fichiers``)."""
+import copy
 import functools
 import hashlib
 import importlib
@@ -42,6 +43,8 @@ os.chdir(RACINE)
 from outils_notes import sources as CO  # noqa: E402
 
 ENTREES, ERREURS, _VUES, _PAR_ORIGINE, _APPELS = [], [], set(), {}, set()
+PERDUES = []                  # les notes que la source a faites et qu'aucune entrée ne porte : (genre, générateur, où, pourquoi)
+_PORTEES = [0]                # combien d'appels une entrée a portés (ajoutée, ou « doublon » d'une entrée déjà là)
 _LOCAL = threading.local()
 SOURCE = None                 # le fichier de la suite jouée (pour l'origine)
 
@@ -79,6 +82,7 @@ def relever(genre, cible, a3, args, kwargs, nom=None, ident=None, module_appelan
         base = f"{os.path.basename(SOURCE or '?')[:-3]}:{_origine()}"
         k = _PAR_ORIGINE.get(base, 0)
         _PAR_ORIGINE[base] = k + 1
+    _PORTEES[0] += 1
     if emp in _VUES or base is None:
         return "doublon"
     _VUES.add(emp)
@@ -98,6 +102,9 @@ def _envelopper(genre, module, attr, a3):
         porteur = getattr(porteur, p)
     vraie = getattr(porteur, parts[-1])
     cible = f"{module}:{attr}"
+    note = getattr(mod, CO.EQUIVALENTS[cible]) if cible in CO.EQUIVALENTS else None      # (la note que ce document fait)
+    if note is not None:
+        cible = f"{module}:{CO.EQUIVALENTS[cible]}"
 
     @functools.wraps(vraie)
     def enveloppe(*a, **k):
@@ -117,9 +124,14 @@ def _envelopper(genre, module, attr, a3):
         if pile:                                         # un appel du dedans : l'appel extérieur le porte
             return vraie(*a, **k)
         n0 = len(ENTREES)
-        etat = relever(genre, cible, a3 if a3 == CO.DOCUMENT else False, a, k, fn=vraie)
+        if note is not None:                             # (les mêmes entrées, sans le fichier où la suite l'écrit)
+            pris = inspect.signature(vraie).bind(*a, **k).arguments
+            etat = relever(genre, cible, False, tuple(pris[p] for p in inspect.signature(note).parameters if p in pris),
+                           {}, fn=inspect.unwrap(note))
+        else:
+            etat = relever(genre, cible, a3 if a3 == CO.DOCUMENT else False, a, k, fn=vraie)
         if etat is None:                                 # (entrées qui ne se copient pas : les appels du dedans)
-            return vraie(*a, **k)
+            return _suivre(vraie, a, k, genre, cible)
         cadre = {"a3": False}
         pile.append(cadre)
         try:
@@ -133,6 +145,25 @@ def _envelopper(genre, module, attr, a3):
                 _APPELS.discard(perdu["appel"])
 
     setattr(porteur, parts[-1], enveloppe)
+
+
+def _suivre(vraie, a, k, genre, cible):
+    """L'appel ``vraie(*a, **k)`` d'un générateur dont les entrées ne se copient pas : un appel du DEDANS porte la note
+    (le générateur du moteur qu'il appelle) ; à défaut, l'appel lui-même, le générateur reçu en argument donné par son NOM
+    (``sources.nom_de``) — sinon elle est PERDUE pour le corpus, et cela se dit (``PERDUES``) : une note qui échappe aux
+    gardes sans un mot les rendrait vertes pour rien."""
+    pourquoi, portees, perdues = ERREURS[-1][2], _PORTEES[0], len(PERDUES)
+    noms = [CO.nom_de(x) for x in a]
+    avant = copy.deepcopy(([n or x for n, x in zip(noms, a)], k)) if any(noms) else None
+    res = vraie(*a, **k)
+    if _PORTEES[0] != portees or len(PERDUES) != perdues:
+        return res
+    if avant and relever(genre, cible, False, tuple(avant[0]), avant[1], fn=vraie) is not None:
+        return res
+    source = os.path.basename(SOURCE or "?")[:-3]
+    if (source, cible) not in CO.PAS_DES_NOTES:
+        PERDUES.append((genre, cible, f"{source}:{_origine()}", pourquoi))
+    return res
 
 
 def poser():
@@ -205,13 +236,17 @@ def references(module):
         if not ok or etat is None:
             continue
         for quoi in ("note_pdf", "rapport_projet"):
-            n0 = len(ENTREES)
+            n0, portees, perdues = len(ENTREES), _PORTEES[0], len(PERDUES)
+            rep = ""
             try:
-                CE.traiter(json.dumps({"module": module, "action": "telecharger", "etat": etat, "quoi": quoi,
-                                       "infos": {"nom": "Essai", "chantier": "Chantier", "indice": "B",
-                                                 "date": "16/12/2026"}}))
+                rep = CE.traiter(json.dumps({"module": module, "action": "telecharger", "etat": etat, "quoi": quoi,
+                                             "infos": {"nom": "Essai", "chantier": "Chantier", "indice": "B",
+                                                       "date": "16/12/2026"}}))
             except Exception as err:  # noqa: BLE001
                 ERREURS.append((module, c["nom"], quoi, repr(err)[:200]))
+            if "application/pdf" in rep and _PORTEES[0] == portees and len(PERDUES) == perdues:
+                PERDUES.append((module, f"telecharger « {quoi} »", c["nom"], "un PDF qu'aucun générateur relevé n'a fait "
+                                "(sources.ENTREES)"))
             for k, e in enumerate(ENTREES[n0:]):
                 e["id"] = f"ref:{module}:{c['nom']}:{quoi}" + (f"#{k}" if k else "")
                 e["nom"] = c["nom"]
@@ -223,6 +258,7 @@ def main():
     poser()
     t0 = time.time()
     code = 0
+    modules = None
     if sorte == "--suite":
         SOURCE = os.path.join(RACINE, quoi)
         g = {"__name__": "__main__", "__file__": SOURCE, "__builtins__": __builtins__}
@@ -240,6 +276,7 @@ def main():
     else:
         SOURCE = os.path.join(RACINE, "tests", "reference_refonte", "cas.py")
         references(quoi)
+        modules = sorted(sys.modules["reference_refonte.cas"].CAS)
     fichiers = sorted({os.path.relpath(f, RACINE).replace(os.sep, "/") for f in
                        (getattr(m, "__file__", None) for m in list(sys.modules.values())) if f
                        and os.path.abspath(f).startswith(RACINE + os.sep)})
@@ -247,9 +284,9 @@ def main():
         code = str(code)
     with open(sortie, "wb") as fh:
         pickle.dump(dict(source=quoi, code=code or 0, duree=time.time() - t0, entrees=ENTREES, erreurs=ERREURS,
-                         fichiers=fichiers), fh, protocol=4)
-    print(f"SONDE {quoi} : code {code}, {time.time() - t0:.1f} s, {len(ENTREES)} entrées, {len(ERREURS)} erreurs",
-          file=sys.stderr)
+                         perdues=PERDUES, modules=modules, fichiers=fichiers), fh, protocol=4)
+    print(f"SONDE {quoi} : code {code}, {time.time() - t0:.1f} s, {len(ENTREES)} entrées, {len(ERREURS)} erreurs, "
+          f"{len(PERDUES)} notes perdues", file=sys.stderr)
     os._exit(0)
 
 

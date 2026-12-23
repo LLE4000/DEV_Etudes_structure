@@ -10,7 +10,8 @@ Chaque suite (``tests/test_<garde>.py``) :
 4. garde le CORPUS lui-même (``tests/donnees/registres/corpus_notes.json``, constat de relecture du 16/12/2026) : chaque
    document attendu est là (un document PERDU — une suite qui plante à mi-chemin, un crochet qui fait refuser une note —
    rougit), chaque refus est un refus attendu, chaque suite source a fini avec le code 0 sous la sonde, aucune suite
-   source n'a chargé un fichier hors de la clé du corpus ;
+   source n'a chargé un fichier hors de la clé du corpus, aucune note faite par une source n'échappe au corpus, les cas
+   de référence de TOUS les modules sont joués ;
 5. dit les comptes, par motif et par correction du plan."""
 import collections
 import os
@@ -111,6 +112,12 @@ def controler_corpus(m, chk, dire=print):
     hors = sorted(f for f in (m.get("fichiers_charges") or []) if CO.hors_cle(f) and not f.startswith("tests/outils_notes/"))
     chk("aucune suite source ne charge un fichier hors de la clé du corpus (une garde, un registre, l'oracle)", not hors,
         hors[:20])
+    perdues = m.get("notes_perdues")
+    chk("aucune note faite par une source n'échappe au corpus (sources.ENTREES, EQUIVALENTS ; les exceptions sont nommées : "
+        "PAS_DES_NOTES)", perdues == [], (perdues or ["le manifeste ne le dit pas"])[:10])
+    chk(f"les cas de référence de TOUS les modules sont joués ({len(CO.REFERENCES)} modules)",
+        sorted(CO.REFERENCES) == (m.get("modules_reference") or []),
+        sorted(set(CO.REFERENCES) ^ set(m.get("modules_reference") or [])))
 
 
 def jouer(nom, chk, dire=print):
@@ -137,7 +144,7 @@ def jouer(nom, chk, dire=print):
         vides = sources_vides(docs)
         chk(f"le corpus est fait par les suites : {len(docs)} documents, chaque source en donne "
             f"({len(CO.SUITES_A3)} suites A3, {len(CO.SUITES_AUTRES)} autres, les cas de référence de "
-            f"{', '.join(CO.REFERENCES)})", not vides and len(docs) > 1000, vides)
+            f"{len(CO.REFERENCES)} modules)", not vides and len(docs) > 1000, vides)
         controler_corpus(m, chk, dire)
     # le registre ENTIER contre celui du commit qui l'a créé — sur un corpus partiel aussi : une entrée ajoutée à la main
     # se voit quel que soit le corpus jugé
