@@ -564,7 +564,7 @@ def compute(u0=None, materiau=None):
            "EN 1993-1-8 §6.2.4 Tableau 6.2 (méthode 2) ; leff et m : " + MSB + " §4.3.1.1", "EC + COMP", R.bolt_P and NT_A > 0,
            ("NT = 2·nP·Ft,Ed ; " if cor else "")
            + "FT,1 = (8n − 2ew)·Mpl/[2mn − ew(m + n)] ; FT,2 = (2Mpl + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd",
-           "Σleff = " + F(R.leff_T, 0) + " mm ; m = " + F(R.m_T, 1) + " mm ; n = " + F(R.n_T, 1) + " mm ; Mpl = " + F(R.Mpl_T, 2) + " kNm ; FT,1 = " + F(R.FT_1, 0) + " ; FT,2 = " + F(R.FT_2, 0) + " ; FT,3 = " + F(R.FT_3, 0) + " kN")
+           "Σleff = " + F(R.leff_T, 0) + " mm ; m = " + F(R.m_T, 1) + " mm ; n = " + F(R.n_T, 1) + " mm ; Mpl = " + F(R.Mpl_T, 2) + " kNm ; FT,1 = " + F(R.FT_1, 0) + " kN ; FT,2 = " + F(R.FT_2, 0) + " kN ; FT,3 = " + F(R.FT_3, 0) + " kN")
     ck("tnB", "Cornières", "Ailes B – traction section nette", NEd, dv(2 * 0.9 * R.t_C * (R.L_C - R.n1_S * d0) * R.fu_C, gM2n) / 1000, "kN", "EN 1993-1-1 §6.2.3(2)", "EC",
        R.bolt_S and NEd > 0, "Nu,Rd = 0,9·Anet·fu/γM2", "")
     ck("tbB", "Cornières", "Ailes B – rupture de bloc en traction", NEd, mn(R.Vt1_B, R.Vt2_B), "kN", "EN 1993-1-8 §3.10.2(2) ; aires : " + MSB + " §4.3.1.4", "EC",

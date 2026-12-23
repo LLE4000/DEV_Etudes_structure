@@ -51,9 +51,17 @@ EXCEPTIONS = [
      "« H5 », « P1 », « M2 » nomment un hourdis, une poutre, un montant : la case voisine n'est pas leur valeur"),
     ("un dessin de l'écran", 2, (), re.compile(r"^/vues/\d+/svg \|"),
      "les symboles d'un DESSIN ont leur juge (le bloc « dessins » du harnais) ; cette règle lit les panneaux, les tableaux, les fenêtres"),
+    ("le bandeau d'un refus", 2, (), re.compile(r"^/message \| [^|]*_"),
+     "un refus s'écrit dans UNE notation (« t_w », « N_Ed ») et le bandeau de la page pose l'indice (js/commun.js, ``toast``)"),
+    ("le code d'un article de la base", 2, ("prix_grues",), re.compile(r"\| [A-Z]{2,}(?:_[A-Z]+)+ \|"),
+     "« CAM_LOC », « TW_PED_CH » : le code d'un article de la base des prix, tel qu'elle le nomme — pas un symbole"),
+    ("la bulle et la carte d'un point de cordon", 1, ("soudures",), re.compile(r"\| (?:τ∥|τ⊥|σ⊥|q) \| \S+ = 0,0(?!0)"),
+     "la bulle au survol écrit ses contraintes à UNE décimale, la carte à deux (la spécification de l'écran, api_web/soudures_carte.py) : à zéro "
+     "seulement, la même valeur s'y lit de deux façons (« 0,0 », « 0,00 »)"),
     ("un coefficient ou une cote publiés", 3, ("bib:acier", "bib:autres", "bib:beton"), re.compile(r"ISO 724|^/tableau \||^/pourquoi \|"),
      "les tableaux de coefficients des plaques, les diamètres de filetage de l'ISO 724, le tableau historique de h_u : les chiffres publiés"),
-    ("p_d du bois", 3, ("bois",), re.compile(r"p_d = "), "p_d au millième de kN/m, dans le dessin comme dans la fenêtre (décision 7 bis)"),
+    ("une charge linéique du bois", 3, ("bois",), re.compile(r"p_d = |= [\d,]+ kN/m \|"),
+     "g et p_d au millième de kN/m, dans le dessin comme dans la fenêtre (décision 7 bis : « p_d du bois ») ; la formule suivante les reprend"),
     ("le moment au centre des gorges", 3, ("soudures",), re.compile(r"[MF]_?[xyz],G|\)_[xyz] = "),
      "au millième de kN·m, comme sur le croquis et dans la note (la part des notes le nomme aussi)"),
     ("une colonne qui aligne ses décimales", 3, ("sol", "taux"), re.compile(r"\| [\d,\u202f ]+ \| [\d,\u202f ]+ \|"),
@@ -61,7 +69,20 @@ EXCEPTIONS = [
 ]
 # ce qu'une AUTRE part de l'étape 5 corrige en même temps : {(règle, module, symbole ou nombre) : la part et le fichier}. La fusion
 # la VIDE ; une entrée qui ne sert plus se dit (elle est à ôter), elle ne rougit pas
-EN_ATTENTE = {}
+EN_ATTENTE = {
+    # les dessins des notes, qui servent aussi à l'écran (part E2) : R et H à deux décimales au moins (« R = 35 kN » à côté de « 35,00 »)
+    (1, "corniere", "R"): "E2 — acier/corniere/schemas.py : R à deux décimales au moins (EC.saisie(R, 2))",
+    (1, "corniere", "H"): "E2 — acier/corniere/schemas.py : H, calculé, à deux décimales",
+    (1, "assemblages", "C"): "E2 — acier/assemblages/pied_poteau/platine_beton/schemas.py : la résultante C, calculée, à une décimale comme la fenêtre",
+    # les dessins de l'écran (part E2b)
+    (1, "flambement", "NEd"): "E2b — api_web/dessin_flambement.py : N_Ed telle que tapée (C.saisie(N))",
+    (1, "soudures", "Mx"): "E2b — le croquis du cas C5 : l'effort tel que tapé",
+    (1, "soudures", "Vy"): "E2b — le croquis du cas C5 : l'effort tel que tapé",
+    # les écritures des notes (part E3b)
+    (1, "plancher", "γG"): "E3b — plancher/charges/methode.py : γ_G avec son indice",
+    (1, "plancher", "γQ"): "E3b — plancher/charges/methode.py : γ_Q avec son indice",
+    (3, "garde_corps", "10,296"): "E3b — le kit des formules : une valeur reprise a la même écriture sur les deux lignes (« 10,296 », puis « 10,3/2 »)",
+}
 
 
 def excuse(regle: int, module: str, texte: str, servies: set):
@@ -83,13 +104,12 @@ def juger(module: str, rep: dict, connues: set, servies: set, attendues: set) ->
         elif not excuse(1, module, f"{txt} |", servies):
             out.append((1, (sym, ecrits), f"{ecrits}   ← " + "  ;  ".join(x[0][:110] for x in e.values())))
     for ch, h in RG.fragments(rep):
-        t = RG.aplatir(h)
-        for sym, ctx in RG.bruts(t) + RG.tirets(h):
+        for sym, ctx in RG.bruts(h) + RG.tirets(h):
             if (2, module, sym) in EN_ATTENTE:
                 attendues.add((2, module, sym))
             elif not excuse(2, module, f"{ch} | {sym} | {ctx}", servies):
                 out.append((2, (sym,), f"{sym} — {ch} : …{ctx}…"))
-        for nb, ctx in RG.trop_precises(t, connues):
+        for nb, ctx in RG.trop_precises(h, connues):
             if (3, module, nb) in EN_ATTENTE:
                 attendues.add((3, module, nb))
             elif not excuse(3, module, f"{ch} | {ctx}", servies):

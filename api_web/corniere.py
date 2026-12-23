@@ -529,7 +529,7 @@ def _groupe(titre: str, formules: List[Dict], sous: str = "", syms: Optional[Dic
         return ""
     sous = " · ".join(x for x in (sous, ", ".join(_cellules(formules))) if x)
     st = f'<span class="ck-comb">{C.esc(sous)}</span>' if sous else ""
-    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{C.lignes_fx([_fx(f, syms) for f in formules])}</div>'
+    return f'<div class="ck-g"><div class="ck-t">{C.phrase(titre)}{st}</div>{C.lignes_fx([_fx(f, syms) for f in formules])}</div>'
 
 
 def _bloc_calcul(res: Dict, cle: str) -> Optional[Dict]:
@@ -1194,7 +1194,7 @@ def _volets(res: Dict, nom: str) -> str:
                        "taux": None, "niveau": "r" if gd["depasse"] else "c", "etat_txt": "plus sévère" if gd["depasse"] else "du côté sûr"})
         texte = ('<div class="ck-autres">Dans chaque mode, le résultat montre en information le taux maximal de l\'autre mode (sur le cas de '
                  'contrôle du classeur : historique 88,86 %, équilibre P0 76,91 %). En mode historique, le moteur calcule aussi l\'équilibre P1 '
-                 '(pivot e/2, u_V = e/2) : s\'il donne un taux plus grand sur l\'aile verticale (ancrage bas), la méthode historique n\'est plus '
+                 '(pivot e/2, u<sub>V</sub> = e/2) : s\'il donne un taux plus grand sur l\'aile verticale (ancrage bas), la méthode historique n\'est plus '
                  'du côté sûr et un avertissement rouge le dit.</div>')
         out += C.fenetre_calcul("s2", f"{nom} · comparaison des modes", sous, hyps, lc, "", texte,
                                 colonnes=("Mode", "Ce qu'on compare", "Valeur", "Référence", "Taux"))

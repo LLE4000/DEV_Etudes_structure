@@ -962,7 +962,7 @@ def _rubrique_objectifs(c: Dict, r: Dict) -> str:
     if len(objs) >= EN.MAX_OBJECTIFS:
         return cartes + C.aide(f"{EN.MAX_OBJECTIFS} objectifs au plus par coulage.")
     modeles = "".join(E.action(f'data-chemin="objectifs/+" data-valeur="{C.esc(k)}" title="{C.esc(src)}"', "plus",
-                               f"{nom} · {C.nb(v)} MPa" if mode == "mpa" else nom)
+                               f"{C.phrase(nom)} · {C.nb(v)} MPa" if mode == "mpa" else C.phrase(nom))
                       for k, nom, mode, v, _b, src in M.MODELES_OBJECTIF)
     menu = E.menu(modeles, "Ajouter un objectif d'un modèle (sa source au survol)", f'{C.icon("plus")}<span>Modèles</span>', "age-modeles")
     aide = " · ".join(f"{nom} : {src}" for _k, nom, _m, _v, _b, src in M.MODELES_OBJECTIF)

@@ -711,8 +711,8 @@ def compute(u0=None, materiau=None):
            + (" ; " + MSB_TY if R.tying else ""), "EC + COMP", NT_P > 0,
            "NT = 2·nP·Ft,Ed ; FT,1 = (8n − 2ew)·Mpl/[2mn − ew(m + n)] ; FT,2 = (2Mpl + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd",
            "Σleff = " + F(R.leff_T, 0) + " mm ; m = " + F(R.m_T, 1) + " mm ; n = " + F(R.n_T, 1)
-           + " mm ; Mpl = " + F(R.Mpl_T, 2) + " kNm ; FT,1 = " + F(R.FT_1, 0) + " ; FT,2 = "
-           + F(R.FT_2, 0) + " ; FT,3 = " + F(R.FT_3, 0) + " kN", 1)
+           + " mm ; Mpl = " + F(R.Mpl_T, 2) + " kNm ; FT,1 = " + F(R.FT_1, 0) + " kN ; FT,2 = "
+           + F(R.FT_2, 0) + " kN ; FT,3 = " + F(R.FT_3, 0) + " kN", 1)
     else:
         # ailes A SOUDÉES en traction : l'aile fléchit du talon (encastré : les deux cornières se font face) au cordon
         # de bout d'aile, pris comme une ROTULE (un cordon d'un seul côté ne reprend pas ce moment) — une seule rotule
@@ -817,8 +817,8 @@ def compute(u0=None, materiau=None):
        "RAIDIE, toutes les rangées INTÉRIEURES (le poteau continue) ; FT,Rd = min(FT,1 ; FT,2 ; FT,3)",
        "m = " + F(R.m_P, 2) + " mm ; e = " + F(R.e_P_fl, 1) + " mm ; n = " + F(R.n_Pf, 3)
        + " mm ; Σleff,1 = " + F(R.leff1_P, 0) + " mm ; Σleff,2 = " + F(R.leff2_P, 0)
-       + " mm ; Mpl,1 = " + F(R.Mpl_P, 4) + " kNm ; FT,1 = " + F(R.FTP_1, 0) + " ; FT,2 = "
-       + F(R.FTP_2, 0) + " ; FT,3 = " + F(R.FTP_3, 0) + " kN", 1)
+       + " mm ; Mpl,1 = " + F(R.Mpl_P, 2) + " kNm ; FT,1 = " + F(R.FTP_1, 0) + " kN ; FT,2 = "
+       + F(R.FTP_2, 0) + " kN ; FT,3 = " + F(R.FTP_3, 0) + " kN", 1)
     ck("twtP", "Poteau porteur", "Âme du poteau en traction transversale" + ty, NT_P, R.Ft_wc, "kN",
        "EN 1993-1-8 §6.2.6.3 ; ω = 1 et beff = Σleff de l'aile : interprétation de la méthode",
        "EC + INT", R.aile and R.bolt_P and NT_P > 0,

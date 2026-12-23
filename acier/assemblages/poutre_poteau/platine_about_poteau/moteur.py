@@ -566,7 +566,7 @@ def compute(u0=None, materiau=None):
        "FT,2 = (2·Mpl,2 + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd ; Mpl = 0,25·Σleff·tp²·f/γ",
        "m = " + F(R.m_T, 1) + " mm ; n = " + F(R.nT, 1) + " mm ; ew = " + F(R.ew_T, 2) + " mm ; Σleff = "
        + F(R.leff_T, 0) + " mm" + ((" (plafonds e1A, p1A du guide : " + ES.selon(R.leff_sci, R.h_p, 0) + " mm)") if R.tying else "")
-       + " ; FT,1 = " + F(R.FT1, 1) + " ; FT,2 = " + F(R.FT2, 1) + " ; FT,3 = " + F(R.FT3, 1) + " kN", 1)
+       + " ; FT,1 = " + F(R.FT1, 1) + " kN ; FT,2 = " + F(R.FT2, 1) + " kN ; FT,3 = " + F(R.FT3, 1) + " kN", 1)
     ck("pp", "Platine d'about", "Poinçonnement sous la tête ou l'écrou (traction)" + ty, dv(NT, R.n_b),
        RS.Bp_Rd(R.d_m, mn(R.t_p * R.fu_L, R.t_appui * R.fu_P), gT), "kN", T34, "EC", NT > 0,
        "Bp,Rd = 0,6·π·dm·t·fu/γ (pièce la plus faible sous la tête ou l'écrou : platine ou poteau)",
@@ -624,8 +624,8 @@ def compute(u0=None, materiau=None):
        "(le poteau continue) : rangées isolées 2πm et 4m + 1,25e, en groupe 2p1 et p1 ; "
        "FT,Rd = min(FT,1 ; FT,2 ; FT,3)",
        "m = " + F(R.m_fP, 1) + " mm ; n = " + F(R.n_fP, 1) + " mm ; Σleff = " + F(R.leff_fP, 0)
-       + " mm ; Mpl,1 = " + F(R.Mpl1_fP / 1e6, 2) + " kNm ; FT,1 = " + F(R.FT1_P, 1) + " ; FT,2 = "
-       + F(R.FT2_P, 1) + " ; FT,3 = " + F(R.FT3_P, 1) + " kN", 1)
+       + " mm ; Mpl,1 = " + F(R.Mpl1_fP / 1e6, 2) + " kNm ; FT,1 = " + F(R.FT1_P, 1) + " kN ; FT,2 = "
+       + F(R.FT2_P, 1) + " kN ; FT,3 = " + F(R.FT3_P, 1) + " kN", 1)
     ck("twtP", "Poteau porteur", "Âme du poteau en traction transversale" + ty, NT, R.Ft_wc, "kN",
        "EN 1993-1-8 §6.2.6.3 ; ω = 1 et beff = Σleff de l'aile : interprétation de la méthode",
        "EC + INT", R.aile and NT > 0,

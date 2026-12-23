@@ -347,7 +347,7 @@ _GRECQUES = "Α-Ωα-ωϐϑϕϖϰϱϵ"
 _CAR_INDICE = rf"A-Za-z0-9éèàùêç{_GRECQUES}Øø⊥∥"             # (« L_Ø », la longueur des barres d'un diamètre : lot DH, étape 5)
 # (le diamètre Ø porte son indice comme une lettre — Ø_Y, Ø_étr, Ø_l : la règle de position du 13/11/2026 écrit
 #  « c + Ø_Y + Ø/2 + jeu » ; avant, il restait « Ø_Y », le tiret bas à l'écran)
-_SYMBOLE = re.compile(rf"([A-Za-z{_GRECQUES}Øø][\u0300-\u036f]*['′]?)_([{_CAR_INDICE}]+(?:,[{_CAR_INDICE}]+)*)")
+_SYMBOLE = re.compile(rf"([A-Za-z{_GRECQUES}Øøℓ][\u0300-\u036f]*['′]?)_([{_CAR_INDICE}]+(?:,[{_CAR_INDICE}]+)*)")
 
 
 def symb_math(s: str) -> str:
@@ -382,8 +382,10 @@ SYMBOLES = frozenset((
     "Lb Lc Lcr Leff Lf Lj Lmin Lp Lw Mb Mc Mel Mg Mj Mpl Mw Mx My Mz Nb Nc Nnet Npl Nt Nu Nw Sj Tmax Vb Vc Veff Vn Vpl Vw Vx Vy "
     "Vz Wel Wn Wnet Wpl").split())
 _UNITES_MOTS = frozenset(("kN", "kNm", "kNmm", "MPa", "GPa", "kPa", "daN", "MN", "MNm", "Nm", "Nmm", "kWh", "kVA", "kW"))
-_GREC = "σητγαμβφχψλτρεξκ"
-_JETON = re.compile(rf"(?<![^\W\d])(?<![.,²³⁰])(?<!\.\d)(?!ex(?:\.| æquo))([A-Za-z{_GREC}])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")
+_GREC = "σητγαμβφχψλτρεξκℓ"
+# les efforts et les résistances (« VEd », « MRd », « FEd ») : deux capitales puis une minuscule, la forme d'un sigle (« HEa »)
+_EFFORT = re.compile(r"[FNVMTHRQGPmnvqpsE](?:Ed|Rd|Rk|Ek)|FT(?=,)")
+_JETON = re.compile(rf"(?<![^\W\dΣΔ])(?<![.,²³⁰])(?<!\.\d)(?!ex(?:\.| æquo))([A-Za-z{_GREC}])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")
 _SIGLE = re.compile(r"[A-Z]{2,}\d*[A-Za-z]?|[A-Z]\d+[A-Za-z]?[A-Z0-9]*")   # EC3, COMP, HEA, ELU, GL24h, BE500S ; M20, S355J0H, C30, P358, A1
 
 
@@ -391,7 +393,7 @@ def _est_symbole(base: str, reste: str, autres=()) -> bool:
     """« Fv,Rd », « γM2 », « VEd », « d0 », « bP », « αb » : des symboles ; « HEA », « EC3 », « S355 », « M20 », « kNm », un
     espacement (« Ø12 e15 »), un mot français : non."""
     mot = base + reste
-    if mot in SYMBOLES or mot in autres:
+    if mot in SYMBOLES or mot in autres or _EFFORT.match(mot) and re.fullmatch(r"\w+(?:,\w+)*", mot) and len(mot.split(",")[0]) <= 3:
         return True
     if re.fullmatch(r"e\d{2,}|d[A-Z]", mot):              # (« V = dM/dx » : une dérivée)
         return False
@@ -540,7 +542,7 @@ def ligne_verif(nom: str, comparaison: str, taux, niv: str, calcul: str = "", pk
     ``taux`` (déjà arrondi, ``pct``) est un TAUX D'UTILISATION ; une vérification qui n'en a pas (une disposition
     constructive, une vérification non effectuée) passe ``taux`` None et dit son état en mots (``etat_txt``, dans la
     couleur ``niv``) — jamais un rapport fourni / minimum déguisé en pourcentage. ``comparaison`` et ``piece`` sont du
-    HTML du module ; ``nom``, ``etat_txt`` et ``leger`` du texte (échappés). ``leger`` : une disposition plus légère
+    HTML du module ; ``nom`` (ses symboles « N_Ed » indexés), ``etat_txt`` et ``leger`` du texte (échappés). ``leger`` : une disposition plus légère
     qui tient (l'étoile du sélecteur), dite par une étoile dans le bouton de la pièce et au survol ; sans lui, la sortie
     est la même, à l'octet près."""
     ouvre = f' data-calcul="{esc(calcul)}" title="Voir le détail"' if calcul else ""
@@ -555,7 +557,7 @@ def ligne_verif(nom: str, comparaison: str, taux, niv: str, calcul: str = "", pk
         droite = f'<span class="et-mot {niv}">{esc(etat_txt or "—")}</span>'
         jauge = ""
     cls = "el vc" + (" gov" if gov else "") + ("" if calcul else " fixe")
-    return (f'<div class="{cls}"{ouvre}><div class="l1"><b>{esc(nom)}</b>{p}{droite}</div>'
+    return (f'<div class="{cls}"{ouvre}><div class="l1"><b>{symb_math(nom)}</b>{p}{droite}</div>'
             f'<div class="l2"><span class="cmp">{comparaison}</span>{jauge}</div></div>')
 
 

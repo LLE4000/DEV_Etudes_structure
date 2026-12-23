@@ -557,9 +557,9 @@ def resultat(etat: Dict) -> Dict:
     phrase = (f"{C.esc(el['type'])} · {C.esc(el['classe_expo'])} / {el['classe_struct']} · Ø{el['diam_barre']} · étrier Ø{el['diam_etrier']}"
               f" · Δc<sub>dev</sub> {el['delta_dev']} mm" + (f" · {f['r']}" if f else ""))
     vues = [{"cle": "coupe", "titre": TITRES_VUE[el["type"]], "court": "Coupe", "svg": DE.coupe("en_coupe", res),
-             "legende": f"c_nom = {C.nb(res['c_nom'], 1)} mm"},
+             "legende": f"enrobage nominal {C.nb(res['c_nom'], 1)} mm"},
             {"cle": "tableaux", "titre": "Tableaux", "court": "Tableaux", "svg": vue_tableaux(res),
-             "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée"}]
+             "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée"}]
     return {"resultat": corps, "volets": _fenetres(res, nom), "vues": vues, "phrase": phrase, "statut_html": C.statut("i"),
             "resume": resume_note(etat, resultats), "donnees": formulaire(etat, res), "elements": elements(etat, resultats)}
 

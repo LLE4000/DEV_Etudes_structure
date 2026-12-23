@@ -375,7 +375,7 @@ def _cellule_aile(x):
     if x is None:
         return "—"
     c = x["c"]
-    un = f" {C.esc(A.UNITES.get(x['unit'], x['unit']))}" if x["unit"] else ""
+    un = f" {C.esc(A.unite(x['unit']))}" if x["unit"] else ""
     ed = C.saisie(c.Ed) if getattr(c, "ed_saisi", False) else A.net(x["Ed"])          # (un Ed saisi : comme dans son champ, A.ed_rd)
     return f'{C.esc(ed)} / {C.esc(A.net(x["Rd"]))}{un} {C.chip(A.taux_c(c, 1), A.niveau_c(c))}'
 

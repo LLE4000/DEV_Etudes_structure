@@ -80,7 +80,7 @@ SECONDAIRES = frozenset({"op"})
 VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
 NIVEAUX_COTATION = (("0", "Simple"), ("1", "Édition"), ("2", "Toutes"))   # « Vue simple », « Complète » : rognés à 1024 px
 MODE_VERIF = "VÉRIFICATION"                # le seul mode de calcul de l'écran du site (``sans_mode_predim``)
-UNITES = {"kNm": "kN·m", "MPa": "N/mm²", "-": ""}
+UNITES = {"kNm": "kN·m", "MNm": "MN·m", "MPa": "N/mm²", "-": ""}
 OUI_NON = ["Oui", "Non"]
 # les nombres qui comptent (rangées, files de tiges) : entiers ≥ 1 — Streamlit les arrondit en silence
 # (moteur : n1 = max(1, Math.round(n1))), le site refuse une saisie qui ne l'est pas
@@ -718,9 +718,14 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
 # Le moteur des assemblages écrit ses formules et ses lignes « Fv,Rd = 0,6·fub·A/γM2 », « 22300 mm² », « 21,4 kNm », « 345 MPa » ;
 # l'écran écrit « F<sub>v,Rd</sub> », « 22 300 mm² », « 21,4 kN·m », « 345 N/mm² » (les unités de ses champs : ``UNITES``). Tout texte
 # du moteur passe par ``net`` et par la règle commune des symboles (``commun.indices``) : une grandeur, une écriture par écran.
-_MOT_UNITE = re.compile(r"(?<![A-Za-z])(kNm|MPa)(?![A-Za-z])")
+_MOT_UNITE = re.compile(r"(?<![A-Za-z])(kNm|MNm|MPa)(?![A-Za-z])")
 _EFFORT_ROND = re.compile(r"(\b[VNHM]_?Ed\|? = [−-]?[\d\u202f]+(?:,\d*[1-9])?),?0*(?= kN)")
-_ROND = re.compile(r"^([−-]?[\d\u202f]+(?:,\d*[1-9])?),?0*(?= mm$|$)")
+_ROND = re.compile(r"^([−-]?[\d\u202f]+(?:,\d*[1-9])?),?0*(?= mm$)")
+
+
+def unite(un: str) -> str:
+    """L'unité d'un moteur dans l'écriture de l'écran, seule ou composée : « kNm/m » → « kN·m/m », « MNm/rad » → « MN·m/rad »."""
+    return "" if un == "-" else _MOT_UNITE.sub(lambda m: UNITES[m.group(1)], un or "")
 
 
 def net(s: str) -> str:
@@ -753,7 +758,7 @@ def ed_rd(cfg: "Config", c) -> tuple:
     # (étape 5, reliquat 61 c) un Ed SAISI s'écrit comme dans son champ (« 125 », « 200,125 » — « 125,0 » se lisait à côté) ; une
     # épaisseur limite est la cote posée
     ed = C.saisie(c.Ed) if getattr(c, "ed_saisi", False) else net(ed)
-    return ed, donnee(rd) if un == "mm" else net(rd), UNITES.get(un, un)
+    return ed, donnee(rd) if un == "mm" else net(rd), unite(un)
 
 
 def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
@@ -865,8 +870,7 @@ def _nd(k: str) -> int:
 
 
 def _unite(f: Dict) -> str:
-    un = f.get("un") or ""
-    return UNITES.get(un, un)
+    return unite(f.get("un") or "")
 
 
 def _aide(f: Dict, cfg: Optional[Config] = None, u: Optional[Dict] = None) -> str:

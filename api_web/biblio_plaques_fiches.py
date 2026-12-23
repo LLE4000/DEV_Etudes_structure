@@ -77,7 +77,7 @@ def _bords_txt(code: str) -> List[str]:
 
 def _table(code: str) -> str:
     cols = FPL.PRESETS[code]["colonnes"]
-    tete = "<tr><th>b/a</th>" + "".join(f'<th>{m(FPL.NOMS_COLONNES[k][0])}<span>{FPL.NOMS_COLONNES[k][1]}</span></th>' for k in cols) + "</tr>"
+    tete = "<tr><th>b/a</th>" + "".join(f'<th>{m(FPL.NOMS_COLONNES[k][0])}<span>{m(FPL.NOMS_COLONNES[k][1])}</span></th>' for k in cols) + "</tr>"
     corps = ""
     for li in FPL.table(code):
         cases = ""
