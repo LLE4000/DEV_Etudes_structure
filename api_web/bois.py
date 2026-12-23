@@ -833,7 +833,7 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
              f"w inst. {_n(fl['w_inst'], 'mm')} mm · w net,fin {_n(fl['w_net_fin'], 'mm')} mm · limites en tirets · flexion et effort tranchant"),
             ("section", "Section", DB.section, True,
              "section à l'échelle, cotes en mm · fil du bois · maintien latéral · contraintes de calcul et leurs limites")]
-    return [{"cle": cle, "titre": titre, "court": titre, "svg": fn(f"{ident}_{cle}", r), "entete": _entete(r, titre.upper(), legende),
+    return [{"cle": cle, "titre": titre, "court": titre, "svg": DB.ecran(fn, f"{ident}_{cle}", r), "entete": _entete(r, titre.upper(), legende),
              "legende": legende, "echelle": echelle} for cle, titre, fn, echelle, legende in vues]
 
 

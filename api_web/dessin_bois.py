@@ -12,20 +12,42 @@ diagrammes (V, M, w, σ, τ) ont leur propre échelle. La section est à l'éche
 Le style suit les dessins du garde-corps et de la poutre béton armé : traits noirs, cotes fines grises à traits
 obliques, charges variables en rouge et permanentes en ardoise, bois en teinte claire.
 """
+from dataclasses import dataclass
 from typing import Dict, List, Sequence, Tuple
 
 from bois.poutre import diagrammes as DG
 from bois.poutre import donnees as D
+from rdm import placement as PL
 
 from . import commun as C
+from . import dessin_formats as DF
 from . import fleche as FL
 
 ENCRE, COTE, ARDOISE, ROUGE = "#15181F", "#7F8C9A", "#33415C", "#9C3341"
 BOIS, VEINE, BOIS_CLAIR, PLATELAGE = "#EBDDBF", "#B08D57", "#F3E9D3", "#DCC9A0"
 TEINTE_G, TEINTE_Q, TEINTE_V, TEINTE_M = "#E7EBF1", "#F6E2E5", "#E2EAF5", "#F6E2E5"
 POLICE = "system-ui,Arial,sans-serif"
-X0, LARGEUR = 104.0, 520.0            # la portée occupe 520 unités à partir de x = 104, quelle que soit L
-LARGEUR_SVG = 760.0                  # la feuille : à peu près la proportion de la toile, texte lisible
+
+
+@dataclass(frozen=True)
+class Feuille:
+    """(étape 5, E2b) La feuille d'une COMPOSITION : la portée occupe ``portee`` unités à partir de ``x0``, quelle que soit L,
+    sur ``largeur`` ; les hauteurs des diagrammes ; ``etroite`` : celle du téléphone (les charges s'écrivent au-dessus de
+    leurs bandes, une valeur longue sur deux lignes, les deux diagrammes de contraintes serrés contre la section)."""
+    x0: float
+    portee: float
+    largeur: float
+    h_v: float = 50.0
+    h_m: float = 76.0
+    h_w: float = 300.0
+    h_section: float = 330.0
+    etroite: bool = False
+
+
+# la large : à peu près la proportion de la toile du PC ; ses hauteurs tiennent sur la tablette debout (13 unités de texte y font
+# 9 px au moins). L'étroite : 13 unités de texte font 9,3 px sur les 358 px d'un téléphone
+LARGE = Feuille(104.0, 520.0, 760.0)
+ETROITE = Feuille(66.0, 384.0, 500.0, etroite=True)
 HALO = ' stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'
 HB_MAX = 64.0          # la hauteur dessinée de la poutre au plus (une poutre haute sur une portée courte écraserait la feuille)
 APPUI_MAX = 0.16       # la longueur d'appui dessinée au plus, en part de la portée
@@ -183,9 +205,19 @@ def _signe(x: float, signe: str) -> str:
     return f"{signe}{_v(x)}" if x else "0"
 
 
-def _echelle(r: Dict) -> float:
-    """Unités de dessin par millimètre : la portée occupe toujours LARGEUR unités."""
-    return LARGEUR / r["geometrie"]["L_mm"]
+def _echelle(r: Dict, F: Feuille) -> float:
+    """Unités de dessin par millimètre : la portée occupe toujours celles de sa feuille."""
+    return F.portee / r["geometrie"]["L_mm"]
+
+
+def _lignes(x: float, y: float, texte: str, taille: float, couleur: str, F: Feuille, pas: float = 1.3, gras: bool = False) -> Tuple[str, float]:
+    """Un texte centré en ``x``, replié à la largeur de la feuille : (svg, l'ordonnée de sa dernière ligne)."""
+    large = 2 * min(x, F.largeur - x) - 10.0
+    out = ""
+    for n, ligne in enumerate(C.replier(texte, large, taille * 0.9, gras)):          # (0,9 : la table est prudente de 12 %)
+        y += taille * pas if n else 0.0
+        out += _txt(x, y, C.esc(ligne), taille, couleur=couleur, gras=gras)
+    return out, y
 
 
 def _lamelles(r: Dict) -> int:
@@ -195,18 +227,20 @@ def _lamelles(r: Dict) -> int:
     return max(2, round(r["geometrie"]["h"] / D.EPAISSEUR_LAMELLE))
 
 
-def _bandes_charges(ch: Dict, y_haut: float, x1: float, x2: float) -> Tuple[str, float]:
+def _bandes_charges(ch: Dict, y_haut: float, x1: float, x2: float, F: Feuille) -> Tuple[str, float]:
     """Les charges réparties : la bande q (variable) au-dessus de la bande g (permanente, poids propre compris),
-    hauteurs proportionnelles à leur valeur (au moins lisibles) ; rend (svg, y du bas des bandes)."""
+    hauteurs proportionnelles à leur valeur (au moins lisibles) ; leurs valeurs à droite de leur bande, ou côte à côte
+    au-dessus (la feuille étroite) ; rend (svg, y du bas des bandes)."""
     g, q = ch["g"], ch["q"]
     total = g + q
     if total <= 0:
         return _txt((x1 + x2) / 2, y_haut + 30, "aucune charge", 15, couleur=COTE), y_haut + 44
-    HT = 72.0
+    HT = 60.0
     hq = max(14.0, HT * q / total) if q > 0 else 0.0
     hg = max(14.0, HT * g / total) if g > 0 else 0.0
-    out, y = "", y_haut
-    n = 17
+    out, y = "", y_haut + (14.0 if F.etroite else 0.0)
+    y_nom, x_nom = y_haut + 4.0, x1
+    n = 17 if not F.etroite else 13
     for valeur, hb, teinte, couleur, nom in ((q, hq, TEINTE_Q, ROUGE, "q"), (g, hg, TEINTE_G, ARDOISE, "g")):
         if hb <= 0:
             continue
@@ -218,7 +252,11 @@ def _bandes_charges(ch: Dict, y_haut: float, x1: float, x2: float) -> Tuple[str,
         # (lot DH, étape 4, P11 — K5.3d/K4.9, D4 a) q en mode linéique EST la saisie Q : telle que gardée (« 1,125 ») ;
         # g (poids propre compris) et q = q_s·e sont des résultats
         txt = C.saisie(valeur, 2) if nom == "q" and ch["mode"] != "surfacique" else _v(valeur, 2)
-        out += _txt(x2 + 14, y + hb / 2 + 5, f"{nom} = {txt} kN/m", 14.5, "start", couleur, True)
+        if F.etroite:
+            out += _txt(x_nom, y_nom, f"{nom} = {txt} kN/m", 14.5, "start" if x_nom == x1 else "end", couleur, True)
+            x_nom = x2
+        else:
+            out += _txt(x2 + 14, y + hb / 2 + 5, f"{nom} = {txt} kN/m", 14.5, "start", couleur, True)
         y += hb
     return out, y
 
@@ -228,15 +266,16 @@ def _hachures(xs: List[float], y0: float, ys: List[float], couleur: str) -> str:
     return "".join(_ligne(x, y0, x, y, couleur, 0.6) for x, y in zip(xs, ys) if abs(y - y0) > 1.5)
 
 
-def poutre(ident: str, r: Dict) -> str:
+def poutre(ident: str, r: Dict, F: Feuille = LARGE) -> str:
     """La feuille de la poutre : en haut le schéma à l'échelle des longueurs (charges g et q réparties, poutre de
     hauteur h, appuis dessinés à leur longueur a — articulation en A, rouleaux en B —, débord, réactions) ; dessous,
     alignés sur la même portée, l'effort tranchant V(x) (positif au-dessus de l'axe) et le moment M(x) (positif sous
     l'axe, côté des fibres tendues) de la combinaison ELU qui gouverne, nommée ; la portée cotée."""
-    k = _echelle(r)
+    k = _echelle(r, F)
     geo, ch, ef, ap, co = r["geometrie"], r["charges"], r["efforts"], r["appui"], r["coefficients"]
     comb = next(c for c in r["combinaisons"] if c["cle"] == ef["combinaison"])
-    x1, x2 = X0, X0 + LARGEUR
+    LARGEUR = F.portee
+    x1, x2 = F.x0, F.x0 + LARGEUR
     xm = (x1 + x2) / 2
     # à l'échelle de la portée, sauf une poutre très haute, un appui très long ou un grand débord sur une portée courte :
     # réduits pour que la feuille reste lisible — et c'est écrit dessous
@@ -246,7 +285,7 @@ def poutre(ident: str, r: Dict) -> str:
     deb = min(d_vrai, DEBORD_MAX * LARGEUR)
     reduits = [t for t, oui in (("la hauteur de la poutre", hb_vrai > HB_MAX), ("la longueur d'appui", a_vrai > APPUI_MAX * LARGEUR),
                                 ("le débord", d_vrai > DEBORD_MAX * LARGEUR)) if oui]
-    out, y_b = _bandes_charges(ch, 24.0, x1, x2)
+    out, y_b = _bandes_charges(ch, 14.0, x1, x2, F)
     y_p = y_b + 2
     xa, xb = x1 - a / 2 - deb, x2 + a / 2 + deb
     out += _rect(xa, y_p, xb - xa, hb, BOIS, ENCRE, 2.0)
@@ -260,14 +299,14 @@ def poutre(ident: str, r: Dict) -> str:
     out += _txt(x1 - 22, y_a + 18, "A", 17, "end", gras=True) + _txt(x2 + 22, y_a + 18, "B", 17, "start", gras=True)
     out += _txt(x1 + max(a / 2, 16) + 8, y_a + 13, f"a = {C.nb(ap['a'])} mm" + (f" · débord {C.nb(ap['debord'])}" if ap["debord"] else ""),
                 13, "start", ARDOISE, True, halo=True)
-    y_r = y_a + 52
+    y_r = y_a + 48
     reac = _sub("R", "d", f" = {_v(ef['R'])} kN")
     out += _txt(x1, y_r, reac, 14.5, couleur=ROUGE, gras=True) + _txt(x2, y_r, reac, 14.5, couleur=ROUGE, gras=True)
     # V(x)
     cb = DG.courbes(r, 75)
     xs = [x1 + LARGEUR * x / geo["L"] for x in cb["x"]]
-    HV, HM = 58.0, 90.0
-    yv = y_r + 30 + HV
+    HV, HM = F.h_v, F.h_m
+    yv = y_r + 27 + HV
     vmax = max(abs(ef["V_d"]), 1e-12)
     yv_s = [yv - HV * v / vmax for v in cb["V"]]
     out += _hachures(xs, yv, yv_s, ARDOISE)
@@ -277,7 +316,7 @@ def poutre(ident: str, r: Dict) -> str:
     out += _txt(x1 + 8, yv - HV - 7, _signe(ef["V_d"], "+"), 15, "start", ARDOISE, True)
     out += _txt(x2 - 8, yv + HV + 19, _signe(ef["V_d"], "−"), 15, "end", ARDOISE, True)
     # M(x)
-    ym = yv + HV + 42
+    ym = yv + HV + 36
     mmax = max(abs(ef["M_d"]), 1e-12)
     ym_s = [ym + HM * m / mmax for m in cb["M"]]
     out += _hachures(xs, ym, ym_s, ROUGE)
@@ -287,7 +326,7 @@ def poutre(ident: str, r: Dict) -> str:
     out += _txt(xm, ym + HM + 23, _sub("M", "d", f" = {_v(ef['M_d'])} kN·m"), 15.5, couleur=ROUGE, gras=True)
     # la mi-portée, la portée
     out += _ligne(xm, yv - HV - 12, xm, ym + HM + 6, COTE, 0.8, "6 4") + _txt(xm + 6, yv - HV - 1, "L/2", 13, "start", COTE, halo=True)
-    yc = ym + HM + 62
+    yc = ym + HM + 56
     out += (_ligne(x1, y_a + 30, x1, yc + 6, COTE, 0.6, "4 3") + _ligne(x2, y_a + 30, x2, yc + 6, COTE, 0.6, "4 3")
             + _cote_h(x1, x2, yc, f"L = {C.fr(geo['L_mm'], 0)}", 16))
     # la combinaison qui gouverne, écrite avec ses termes (ceux du moteur)
@@ -295,12 +334,14 @@ def poutre(ident: str, r: Dict) -> str:
         pd = f" = {C.nb(co['gamma_G'])} × {_v(ch['g'], 3)} = {_v(comb['p_d'], 3)} kN/m"
     else:
         pd = f" = {C.nb(co['gamma_G'])} × {_v(ch['g'], 3)} + {C.nb(co['gamma_Q'])} × {_v(ch['q'], 3)} = {_v(comb['p_d'], 3)} kN/m"
-    out += _txt(xm, yc + 36, _sub("p", "d", pd), 15.5, couleur=ROUGE, gras=True)
-    out += _txt(xm, yc + 57, f"ELU · combinaison {C.esc(comb['nom'])} ({C.esc(comb['libelle_duree'])}) · V et M à leur propre échelle", 13, couleur=COTE)
+    xl = F.largeur / 2 if F.etroite else xm                          # (au téléphone, les lignes du bas au milieu de la feuille)
+    out += _txt(xl, yc + 27, _sub("p", "d", pd), 15.5, couleur=ROUGE, gras=True)
+    t, y = _lignes(xl, yc + 47, f"ELU · combinaison {comb['nom']} ({comb['libelle_duree']}) · V et M à leur propre échelle", 13, COTE, F)
+    out += t
     if reduits:
-        out += _txt(xm, yc + 76, f"dessin réduit pour la lisibilité : {', '.join(reduits)} (la portée reste à l'échelle)", 13, couleur=ROUGE)
-        yc += 19
-    return _svg(ident, LARGEUR_SVG, yc + 70, out, "Schéma de la poutre bois et diagrammes des efforts")
+        t, y = _lignes(xl, y + 18, f"dessin réduit pour la lisibilité : {', '.join(reduits)} (la portée reste à l'échelle)", 13, ROUGE, F)
+        out += t
+    return _svg(ident, F.largeur, y + 9, out, "Schéma de la poutre bois et diagrammes des efforts")
 
 
 # ------------------------------------------------------------------ 2. la déformée
@@ -310,51 +351,65 @@ def _rapport(x) -> str:
     return FL.rapport(x)
 
 
-def deformee(ident: str, r: Dict) -> str:
+def deformee(ident: str, r: Dict, F: Feuille = LARGE) -> str:
     """Les déformées instantanée et finale nette le long de la portée, leurs limites L/n en tirets sur le tiers
     central, les valeurs à mi-portée et leur « L/n » ; ordonnées amplifiées, le rapport écrit sur la vue."""
     fl, geo = r["fleches"], r["geometrie"]
     cb = DG.courbes(r, 49)
-    k = _echelle(r)
-    x1, x2 = X0, X0 + LARGEUR
+    k = _echelle(r, F)
+    LARGEUR = F.portee
+    x1, x2 = F.x0, F.x0 + LARGEUR
     xs = [x1 + LARGEUR * x / geo["L"] for x in cb["x"]]
-    HW = 330.0
+    HW = F.h_w
     bas = max(fl["w_inst"], fl["w_net_fin"], fl["lim_inst"], fl["lim_fin"], max(cb["w_net_fin"]))
     haut = max(0.0, -min(cb["w_net_fin"]))                        # une poutre qui reste cambrée monte au-dessus de l'axe
     f = HW / (bas + haut) if bas + haut > 0 else 0.0
-    y0 = 52.0 + haut * f
+    y0 = 20.0 + haut * f
     out = _rect(x1 - 4, y0 - 5, LARGEUR + 8, 10, BOIS, "none", 0, ' opacity=".5"')
     out += _ligne(x1 - 16, y0, x2 + 16, y0, COTE, 1.0, "10 4 2 4")
     out += _appui(x1, y0 + 5, False, 0.8) + _appui(x2, y0 + 5, True, 0.8)
     out += _txt(x1 - 20, y0 + 22, "A", 16, "end", gras=True) + _txt(x2 + 20, y0 + 22, "B", 16, "start", gras=True)
-    # les limites, sur le tiers central ; leurs textes ne se chevauchent pas
+    # les limites, sur le tiers central ; leur texte au bout du tireté — ou, quand une déformée passe là, contre le tireté, d'un
+    # côté ou de l'autre du milieu (la règle de place libre : rdm.placement)
+    xm = (x1 + x2) / 2
+    P = PL.Placeur(C.largeur_ecran)
+    for cle in ("w_inst", "w_net_fin"):
+        DF.barrer(P, list(zip(xs, [y0 + w * f for w in cb[cle]])), 4.0)
+    DF.barrer(P, [(xm, y0), (xm, y0 + bas * f)])
     xa, xb = x1 + LARGEUR / 3, x1 + 2 * LARGEUR / 3
     limites = sorted([(y0 + fl["lim_inst"] * f, f"{FL.limite(fl['n_inst'])} = {_v(fl['lim_inst'], 1)} mm", ARDOISE),
                       (y0 + fl["lim_fin"] * f, f"{FL.limite(fl['n_fin'])} = {_v(fl['lim_fin'], 1)} mm", ROUGE)], key=lambda t: t[0])
+    for y, _t, _c in limites:
+        DF.barrer(P, [(xa, y), (xb, y)])
     y_txt = -1e9
-    for y, t, couleur in limites:
+    for (y, t, couleur), dy in zip(limites, (-5.0, 15.0)):
         out += _ligne(xa, y, xb, y, couleur, 1.3, "7 4")
         y_txt = max(y + 5, y_txt + 17)
-        out += _txt(xb + 8, y_txt, t, 13, "start", couleur, True, halo=True)
+        q = P.placer(t, 13, [(xb + 8, y_txt, "start"), (xm + 7, y + dy, "start"), (xm - 7, y + dy, "end"), (xa - 8, y_txt, "end")], gras=True)
+        out += _txt(q.x if q else xb + 8, q.y if q else y_txt, t, 13, q.ancre if q else "start", couleur, True, halo=True)
     # les déformées
     for cle, couleur in (("w_inst", ARDOISE), ("w_net_fin", ROUGE)):
         out += _poly(list(zip(xs, [y0 + w * f for w in cb[cle]])), "none", couleur, 2.4, ferme=False)
-    xm = (x1 + x2) / 2
     out += _ligne(xm, y0 + 8, xm, y0 + bas * f + 12, COTE, 0.8, "6 4")
     for w, couleur in ((fl["w_inst"], ARDOISE), (fl["w_net_fin"], ROUGE)):
         out += f'<circle cx="{_f(xm)}" cy="{_f(y0 + w * f)}" r="3.4" fill="#FFFFFF" stroke="{couleur}" stroke-width="1.8"/>'
     # les valeurs, en légende : la flèche, son « L/n », sa limite, son taux
     vs = {v["cle"]: v for v in r["verifications"]}
-    yg = y0 + bas * f + 54
+    yg = y0 + bas * f + 44
     lignes = (("w_inst", fl["w_inst"], fl["rapport_inst"], fl["n_inst"], vs["fleche_inst"], ARDOISE, "inst"),
               ("w_net_fin", fl["w_net_fin"], fl["rapport_fin"], fl["n_fin"], vs["fleche_fin"], ROUGE, "net,fin"))
+    pas = 44 if F.etroite else 25
     for i, (_cle, w, rapport, n, v, couleur, nom) in enumerate(lignes):
-        yy = yg + 27 * i
+        yy = yg + pas * i
         out += _ligne(x1 - 30, yy - 5, x1, yy - 5, couleur, 2.6)
         rp = f" = {_rapport(rapport)}" if rapport else ""
         signe = "≤" if v["taux"] <= 1 else "&gt;"
-        val = _sub("w", nom, f" = {_v(w, 2)} mm{rp}  {signe}  {FL.limite(n)} = {_v(v['limite'], 1)} mm  ·  {C.pc(C.pct(v['taux']))} %")
-        out += _txt(x1 + 10, yy, val, 15, "start", couleur, True)
+        limite_ = f"{signe}  {FL.limite(n)} = {_v(v['limite'], 1)} mm  ·  {C.pc(C.pct(v['taux']))} %"
+        if F.etroite:                                             # (la flèche, puis sa limite dessous)
+            out += (_txt(x1 + 10, yy, _sub("w", nom, f" = {_v(w, 2)} mm{rp}"), 15, "start", couleur, True)
+                    + _txt(x1 + 10, yy + 19, limite_, 15, "start", couleur, True))
+        else:
+            out += _txt(x1 + 10, yy, _sub("w", nom, f" = {_v(w, 2)} mm{rp}  {limite_}"), 15, "start", couleur, True)
     rapport = f / k if k > 0 else 0.0
     if rapport >= 1:
         ech = f"déformée amplifiée × {C.fr(rapport, 0 if rapport >= 10 else 1)}"
@@ -362,12 +417,13 @@ def deformee(ident: str, r: Dict) -> str:
         ech = f"déformée réduite au 1/{C.fr(1 / rapport, 0)}"
     else:
         ech = "déformée nulle"
-    yc = yg + 62
-    out += _txt(xm, yc, f"{ech} par rapport à la portée · flexion et effort tranchant", 13, couleur=COTE)
+    xl = F.largeur / 2 if F.etroite else xm
+    t, yc = _lignes(xl, yg + pas * 2 + 4, f"{ech} par rapport à la portée · flexion et effort tranchant", 13, COTE, F)
+    out += t
     if fl["w_c"]:
-        yc += 18
-        out += _txt(xm, yc, f"contre-flèche de {_v(fl['w_c'], 1)} mm déduite de la flèche finale (prise parabolique le long de la portée)", 13, couleur=COTE)
-    return _svg(ident, LARGEUR_SVG, yc + 16, out, "Déformée de la poutre bois")
+        t, yc = _lignes(xl, yc + 18, f"contre-flèche de {_v(fl['w_c'], 1)} mm déduite de la flèche finale (prise parabolique le long de la portée)", 13, COTE, F)
+        out += t
+    return _svg(ident, F.largeur, yc + 9, out, "Déformée de la poutre bois")
 
 
 # ------------------------------------------------------------------ 3. la section
@@ -387,7 +443,7 @@ def _maintien(r: Dict, sx: float, sy: float, bs: float, hs: float) -> Tuple[str,
     return out, dep
 
 
-def section(ident: str, r: Dict) -> str:
+def section(ident: str, r: Dict, F: Feuille = LARGE) -> str:
     """La section b × h à l'échelle, cotée (cernes d'un bois massif, lamelles horizontales d'un lamellé-collé, le
     platelage fixé d'un maintien continu), et à côté les contraintes de calcul de la combinaison qui gouverne chacune :
     σ_m (linéaire, compression en haut) face à sa limite k_crit·f_m,d, τ (parabolique, maximale sur l'axe neutre) face
@@ -396,13 +452,17 @@ def section(ident: str, r: Dict) -> str:
     geo, mat, dv = r["geometrie"], r["materiau"], r["deversement"]
     vs = {v["cle"]: v for v in r["verifications"]}
     b, h = float(geo["b"]), float(geo["h"])
-    s = min(380.0 / h, 230.0 / b)
+    e = F.etroite
+    s = min(F.h_section / h, (132.0 if e else 230.0) / b)
     a_plat = h * s < HD_MIN
     if a_plat:
-        s = min(s, 160.0 / b)                                     # moins large : la feuille garde sa largeur (le téléphone la lit)
+        s = min(s, (132.0 if e else 160.0) / b)                   # moins large : la feuille garde sa largeur (le téléphone la lit)
     bs, hs = b * s, h * s
     hd = max(hs, HD_MIN)                                          # la hauteur des diagrammes
-    sx = 150.0 if a_plat else 138.0
+    dep = _maintien(r, 0.0, 0.0, bs, hs)[1]                       # (le platelage déborde de la section : sa cote part de son bord)
+    th = f"h = {C.nb(h)}"
+    couche = hs < _large(th, 16) + 14                             # (la cote h s'écrit alors à l'horizontale, à gauche : ``_cote_v``)
+    sx = dep + (max(46.0, 32.0 + C.largeur_ecran(th, 16)) if couche else 46.0) if e else (150.0 if a_plat else 138.0)
     haut = 74.0                                                   # le haut des diagrammes (et de la section, sauf à plat)
     yn = haut + hd / 2                                            # l'axe neutre
     sy = yn - hs / 2                                              # le haut de la section
@@ -441,23 +501,24 @@ def section(ident: str, r: Dict) -> str:
         l_ef = _symbole("l_ef", f" = {C.fr(dv['l_ef'], 0)} mm")
         mt = (f"maintien latéral aux appuis seulement · {l_ef}" if dv["type"] == "appuis"
               else f"entretoises tous les {C.fr(dv['entraxe'], 0)} mm · {l_ef}")
-    out += _txt(max(sx + bs / 2, 190.0), sy - 34, mt, 13, "middle", ARDOISE, True)
+    # (au-dessus des titres des diagrammes : une section à plat est plus basse qu'eux, et la phrase plus large qu'elle)
+    out += _txt(F.largeur / 2 if e else max(sx + bs / 2, 190.0), haut - 34, mt, 13, "middle", ARDOISE, True)
     # cotes
     out += (_ligne(sx, sy + hs + 6, sx, sy + hs + 44, COTE, 0.8, "4 3") + _ligne(sx + bs, sy + hs + 6, sx + bs, sy + hs + 44, COTE, 0.8, "4 3")
             + _cote_h(sx, sx + bs, sy + hs + 36, f"b = {C.nb(b)}", 16))
     # (la ligne de rappel du haut part du bord du platelage, quand il y en a un : elle ne le traverse pas)
     xh = sx - gauche - 16
     out += (_ligne(sx - gauche - 5, sy, xh - 10, sy, COTE, 0.8, "4 3") + _ligne(sx - 6, sy + hs, xh - 10, sy + hs, COTE, 0.8, "4 3")
-            + _cote_v(xh, sy, sy + hs, f"h = {C.nb(h)}", 16))
+            + _cote_v(xh, sy, sy + hs, th, 16))
     # σ_m : compression en haut (à gauche de l'axe), traction en bas (à droite)
     vm, vt = vs["flexion"], vs["cisaillement"]
-    SW = 78.0
-    xs_ = max(sx + bs + (40 if a_plat else 66) + SW, 330.0 + SW)
+    SW = 56.0 if e else 78.0
+    xs_ = max(sx + bs + dep + 14 + SW, 252.0 + SW) if e else max(sx + bs + (40 if a_plat else 66) + SW, 330.0 + SW)
     smax = max(vm["valeur"], vm["limite"], 1e-12)
     ws, wf = SW * vm["valeur"] / smax, SW * vm["limite"] / smax
-    TW = 66.0
-    xt = xs_ + SW + 96
-    out += _ligne(sx + bs + 6, yn, xt + TW + 96, yn, COTE, 0.9, "12 4 2 4")
+    TW = 46.0 if e else 66.0
+    xt = xs_ + SW + (44 if e else 96)
+    out += _ligne(sx + bs + 6, yn, xt + TW + (12 if e else 96), yn, COTE, 0.9, "12 4 2 4")
     out += _poly([(xs_, haut), (xs_ - ws, haut), (xs_, yn)], TEINTE_V, ARDOISE, 1.4)
     out += _poly([(xs_, yn), (xs_ + ws, bas), (xs_, bas)], TEINTE_M, ROUGE, 1.4)
     out += _ligne(xs_, haut - 8, xs_, bas + 8, ENCRE, 1.2)
@@ -474,7 +535,8 @@ def section(ident: str, r: Dict) -> str:
     out += _ligne(xt, haut - 8, xt, bas + 8, ENCRE, 1.2)
     out += _ligne(xt + wv, haut, xt + wv, bas, ENCRE, 0.9, "4 3")
     out += _txt(xt + TW / 2, haut - 14, "τ (N/mm²)", 14.5, gras=True)
-    out += _txt(xt + TW + 96, yn - 7, "axe neutre", 13, "end", COTE)
+    # (à l'étroit, « axe neutre » du côté libre de σ, au-dessus de l'axe)
+    out += _txt(xs_ + 7, yn - 7, "axe neutre", 13, "start", COTE) if e else _txt(xt + TW + 96, yn - 7, "axe neutre", 13, "end", COTE)
     # les valeurs sous chaque diagramme : la contrainte (trait plein) et sa limite (tirets), avec leurs symboles du moteur
     noms = {c["cle"]: c["nom"] for c in r["combinaisons"]}
     for x, v in ((xs_, vm), (xt + TW / 2, vt)):
@@ -482,16 +544,32 @@ def section(ident: str, r: Dict) -> str:
         out += _txt(x, bas + 54, _symbole(v["symbole_limite"], f" = {_v(v['limite'])}"), 13.5, couleur=COTE)
         out += _txt(x, bas + 73, C.esc(noms[v["combinaison"]]), 13, couleur=COTE)
     # la légende
-    yl = bas + 112
-    xc = max(xt + TW + 104, LARGEUR_SVG) / 2                      # la légende au milieu de la feuille
+    yl = bas + 104
+    largeur = F.largeur if e else max(xt + TW + 104, F.largeur)
+    xc = largeur / 2                                              # la légende au milieu de la feuille
     lam = " · lamelles horizontales" if n_lam else ""
     qualite = mat["classe"] + (f" {mat['essence_dite']}" if mat.get("essence_dite") else "")      # « C24 épicéa » : la qualité, dite une fois
     out += _txt(xc, yl, f"{C.esc(qualite)} · {C.esc(geo['designation'])} mm", 17, "middle", ENCRE, True)
-    out += _txt(xc, yl + 23, f"{C.esc(mat['libelle_type'])}{lam} · A = {C.fr(geo['A'] / 100, 1)} cm² · W = {C.fr(geo['W'] / 1e3, 1)} cm³ · "
-                f"I = {C.fr(geo['I'] / 1e4, 0)} cm⁴", 13.5, "middle", COTE)
-    out += _txt(xc, yl + 43, "contraintes de calcul à l'ELU, chacune dans la combinaison qui la gouverne ; limites en tirets", 13, "middle", COTE)
+    G = Feuille(F.x0, F.portee, largeur, etroite=e)
+    t, y = _lignes(xc, yl + 21, f"{mat['libelle_type']}{lam} · A{C.NBSP}={C.NBSP}{C.fr(geo['A'] / 100, 1)}{C.NBSP}cm² · W{C.NBSP}={C.NBSP}{C.fr(geo['W'] / 1e3, 1)}{C.NBSP}cm³ · "
+                   f"I{C.NBSP}={C.NBSP}{C.fr(geo['I'] / 1e4, 0)}{C.NBSP}cm⁴", 13.5, COTE, G)
+    out += t
+    t, y = _lignes(xc, y + 19, f"contraintes de calcul à l'ELU, chacune dans la combinaison qui la gouverne{C.NBSP}; limites en tirets", 13, COTE, G)
+    out += t
     if a_plat:
-        yl += 18
-        out += _txt(xc, yl + 43, "section à plat : diagrammes tracés sur une hauteur agrandie (la section est à l'échelle)", 13, "middle", COTE)
-    largeur = max(xt + TW + 104, LARGEUR_SVG)
-    return _svg(ident, largeur, yl + 58, out, "Section de la poutre bois et contraintes de calcul")
+        t, y = _lignes(xc, y + 18, "section à plat : diagrammes tracés sur une hauteur agrandie (la section est à l'échelle)", 13, COTE, G)
+        out += t
+    return _svg(ident, largeur, y + 9, out, "Section de la poutre bois et contraintes de calcul")
+
+
+# ------------------------------------------------------------------ les deux compositions de l'écran
+def ecran(dessin, ident: str, r: Dict) -> str:
+    """(étape 5, E2b) Une vue de l'écran — ``dessin`` : ``poutre``, ``deformee`` ou ``section`` — et ses deux compositions
+    (``dessin_formats``) : la large, et celle du téléphone."""
+    large, etroit = dessin(f"{ident}_l", r, LARGE), dessin(f"{ident}_e", r, ETROITE)
+    return DF.deux(ident, TITRES[dessin.__name__], large, etroit)
+
+
+TITRES = {"poutre": "Schéma de la poutre bois et diagrammes des efforts", "deformee": "Déformée de la poutre bois",
+          "section": "Section de la poutre bois et contraintes de calcul"}
+

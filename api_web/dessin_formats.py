@@ -20,6 +20,8 @@ import re
 from html import escape
 from typing import Callable, Sequence, Tuple
 
+from rdm import placement as PL
+
 PETIT = 9.0              # px à l'écran (copie NOMMÉE : site/web/outils/juge_dessins.js, PETIT ; tests/test_dessins_ecran.py les lie)
 # la place (largeur, hauteur en px) que l'écran laisse au dessin — mesurée au navigateur le 23/12/2026, l'établi compact, ses deux
 # cadres ouverts : le PC (1 440 × 900), la tablette debout (820 × 1 180), la tablette couchée (1 180 × 820)
@@ -92,3 +94,14 @@ def deux(ident: str, titre: str, large: str, etroit: str, classe: str = "", attr
     (l, rl), (e, re_) = _dedans(large, "dx-l"), _dedans(etroit, "dx-e")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{escape(ident)}" class="dx{" " + classe if classe else ""}" width="100%" role="img" '
             f'aria-label="{escape(titre)}" style="--dx-l:{rl:.4f};--dx-e:{re_:.4f}"{attributs}><style>{STYLE}</style>{l}{e}</svg>')
+
+
+def barrer(placeur: PL.Placeur, points: Sequence[Tuple[float, float]], ep: float = 1.5) -> None:
+    """Un TRAIT du dessin (une courbe, une cote, le bord d'une pièce) déclaré à la règle de place libre (``rdm.placement``) :
+    aucun texte ne se pose dessus. Un trait oblique s'y déclare par petits rectangles, le long de lui."""
+    for (xa, ya), (xb, yb) in zip(points, points[1:]):
+        n = max(1, int(min(abs(xb - xa), abs(yb - ya)) / 3.0) + 1)
+        for i in range(n):
+            x0, x1 = sorted((xa + (xb - xa) * i / n, xa + (xb - xa) * (i + 1) / n))
+            y0, y1 = sorted((ya + (yb - ya) * i / n, ya + (yb - ya) * (i + 1) / n))
+            placeur.occuper(PL.Boite(x0 - ep / 2, y0 - ep / 2, x1 + ep / 2, y1 + ep / 2))
