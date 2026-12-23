@@ -219,6 +219,27 @@ chk("mutation — un fr qui garde le trait d'union (« -10,1 ») : le contrôle 
     (C._grouper(C._fixe(-10.1, 1).partition(".")[0]) + ",1") != f"{M_}10,1")
 
 # ====================================================================== 1 bis. les abscisses et les longueurs en mètres
+print("\n=== 1 quater · un texte du MOTEUR posé dans la page (commun.milliers, indices, phrase, terme_fx ; lot DH, étape 5)")
+table("milliers(texte) : un nombre d'au moins quatre chiffres a son espace fine, une puissance comprise ; jamais une norme, une désignation, "
+      "une date, une édition", C.milliers, [
+          (("J = 22300 mm²",), f"J = 22{F}300 mm²"), (("0,04 × 1000 × 200",), f"0,04 × 1{F}000 × 200"), (("0,45 × 1100³/(3 × 210000)",), f"0,45 × 1{F}100³/(3 × 210{F}000)"),
+          (("η = 1557,4 %",), f"η = 1{F}557,4 %"), (("= 2000 mm",), f"= 2{F}000 mm"), (("R·2000",), f"R·2{F}000"), (("12 345 mm",), "12 345 mm"),
+          (("EN 1993-1-8:2005, DIN 1025/1026, ISO 7089",), "EN 1993-1-8:2005, DIN 1025/1026, ISO 7089"), (("HEA 1000, 1000 AA, Panneau 1250×625×18",), "HEA 1000, 1000 AA, Panneau 1250×625×18"),
+          (("New Steel Construction, mai 2018)",), "New Steel Construction, mai 2018)"), (("10/11/2026, 11/2026, Ergon 2018 · M_Rd, (Clapeyron, 1857)",), "10/11/2026, 11/2026, Ergon 2018 · M_Rd, (Clapeyron, 1857)"),
+      ])
+table("indices(texte) : le symbole des moteurs de l'acier prend son indice, un mot, un sigle, une nuance, une unité non", C.indices, [
+    (("VEd ≤ Fv,Rd = 0,6·fub·A/γM2",), "V_Ed ≤ F_v,Rd = 0,6·f_ub·A/γ_M2"), (("Mj,Rd non défini",), "M_j,Rd non défini"), (("Ft,1 et FT,2",), "F_t,1 et F_T,2"),
+    (("assemblage long, rive, droit, l'axe, trous",), "assemblage long, rive, droit, l'axe, trous"), (("EN 1993, HEA 300, S355, C30/37, M20, 12 kNm, 345 MPa",), "EN 1993, HEA 300, S355, C30/37, M20, 12 kNm, 345 MPa"),
+    (("Fz² ≤ N⁰Rk,c",), "F_z² ≤ N_Rk,c⁰"), (("σ'v0",), "σ'_v0"),
+])
+table("phrase(texte) : échappée, ses symboles indexés, ses milliers séparés", C.phrase, [
+    (("fub = 1000 N/mm² < fu & VEd",), f"f<sub>ub</sub> = 1{F}000 N/mm² &lt; f<sub>u</sub> &amp; V<sub>Ed</sub>"),
+    (("V_ELS à y_G",), "V<sub>ELS</sub> à y<sub>G</sub>")])
+chk("une ligne de calcul écrit ses termes comme son résultat (« 0,04 × 1 000 × 200 = 8 000 mm² »), un taux de quatre chiffres aussi (« 1 455,3 % »)",
+    f"<span>0,04 × 1{F}000 × 200</span>" in C.lignes_fx([{"parts": ["A_s,max", "0,04·b·h", "0,04 × 1000 × 200"], "res": f"8{F}000 mm²"}])
+    and [C.pc(v) for v in (64, 63.7, 1455.3, 2018)] == ["64", "63,7", f"1{F}455,3", f"2{F}018"],
+    (C.lignes_fx([{"parts": ["A_s,max", "0,04·b·h", "0,04 × 1000 × 200"], "res": "8000 mm²"}]), C.pc(1455.3), C.pc(2018)))
+
 print("\n=== 1 bis · les abscisses et les longueurs en mètres du choix de profilé (commun.metres, longueurs.metres)")
 from acier.barre import longueurs as LG  # noqa: E402
 table("metres : la saisie quand la valeur tombe sur le millimètre, deux décimales sinon", C.metres, [

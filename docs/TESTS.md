@@ -402,7 +402,7 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
 
 La garde des nombres (`tests/test_point_decimal.py`) lit un nombre à la fois ; celle-ci lit un ÉCRAN : tout ce que l'œil y
 lit — données, résultats, vues, dessins, tableaux, fenêtres de calcul, champs compris — à chaque pas des cas de référence des
-vingt modules et dans chaque rubrique des bibliothèques. Trois règles (`tests/outils_gardes/regle_grandeur.py`) :
+vingt modules et dans chaque rubrique des bibliothèques. Quatre règles (`tests/outils_gardes/regle_grandeur.py`) :
 
     /usr/bin/python3.12 tests/test_ecritures_ecran.py            # une dizaine de minutes
     /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   # une passe restreinte à des modules
@@ -413,10 +413,14 @@ vingt modules et dans chaque rubrique des bibliothèques. Trois règles (`tests/
    unité », une cellule qui suit celle de son symbole aussi, et laisse les expressions (« γ_c = 1 · 30 / 1,5 ») ;
 2. un SYMBOLE porte son indice : ni « VEd », ni le tiret bas de la notation interne (« h − y_G ») ;
 3. un RÉSULTAT n'a pas les décimales d'une saisie : trois au moins et cinq chiffres significatifs au moins, hors d'une
-   saisie de l'état, du terme d'une formule et d'un résultat repris dans la formule suivante.
+   saisie de l'état, du terme d'une formule et d'un résultat repris dans la formule suivante ;
+4. un nombre d'au moins quatre chiffres a l'espace de ses milliers partout, dessins compris : « 0,04 × 1000 × 200 = 8 000 mm² »
+   rougit. La règle est celle de l'écran (`commun.milliers`, appelée par `commun.terme_fx` dans toute ligne de calcul et par
+   `commun.phrase`) ; elle laisse une norme, une désignation, une date, une édition (« Ergon 2018 », « mai 2018 »).
+
 Les exceptions sont NOMMÉES par nature (`EXCEPTIONS`), chacune sert ou rougit ; ce qu'une autre part de l'étape corrige en même
-temps est dans `EN_ATTENTE`, que la fusion VIDE. Deux témoins de mutation dans la suite même (la bande des assemblages à une
-décimale fixe, la charge du garde-corps sans ses décimales). La mesure avant et après : `docs/site/mesures/2026-12-23_ecritures_ecran.md`.
+temps est dans `EN_ATTENTE`, que la fusion VIDE. Trois témoins de mutation dans la suite même (la bande des assemblages à une
+décimale fixe, la charge du garde-corps sans ses décimales, les lignes de calcul de la dalle sans leurs milliers). La mesure avant et après : `docs/site/mesures/2026-12-23_ecritures_ecran.md`.
 
 ## Les états anciens : `tests/test_etats_anciens.py` (étape 5, 23/12/2026)
 

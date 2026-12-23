@@ -188,7 +188,9 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   `C.indices(t)` (la notation des moteurs de l'acier, « fub/γM2 » → « f_ub/γ_M2 » ; un jeu FERMÉ de symboles, `C.SYMBOLES`,
   plus ceux que leur forme dit : aucun mot français, sigle, nuance ni unité n'y passe) puis de `C.symb_math(t)`. Un texte
   TAPÉ par l'utilisateur ne passe jamais par elle : `C.esc`. `C.milliers(t)` groupe les milliers d'un texte du moteur
-  (« 11144,5 MPa » → « 11 144,5 MPa »), jamais un numéro de norme ni une date.
+  (« 11144,5 MPa » → « 11 144,5 MPa »), jamais un numéro de norme, une désignation, une date ni une édition (« mai 2018 »,
+  « Ergon 2018 ») ; `C.terme_fx(t)` écrit ainsi chaque morceau d'une ligne de calcul (« 0,04 × 1 000 × 200 = 8 000 mm² » :
+  « 1000 » s'y lisait à côté de « 8 000 »).
 - **Un refus répète la saisie telle que tapée** : `acier.ecriture.repete(v)` (moteur) et `beton.refus.repete(v)` (sa copie
   nommée, liée par un test) — la virgule, le signe « − », les milliers, jamais `repr`.
 - **Un état enregistré hors du millimètre** : une longueur gardée 6,0049 m (avant la règle du millimètre) calcule comme avant ;

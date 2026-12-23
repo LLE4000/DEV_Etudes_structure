@@ -430,14 +430,14 @@ def indices(s: str, autres=()) -> str:
 # collées d'un nom (« Panneau 1250×625×18 », comme « L100×100×10 »).
 _GRAND = re.compile(r"(?<![\w.,:§\u202f])(\d{4,})(?!(?![²³⁴])[\w:.]|-\d|\u202f\d)")              # (« 1100³ » : un nombre et sa puissance)
 _SIGNE_AVANT = re.compile(r"(?:[=×+−√≤≥<>]\s*|\S·|\S/|\s/\s)$")
-_SIGNE_APRES = re.compile(r"^(?:,\d|\s*[=×≤≥<>²³⁴]|·\S|/\S|\s/\s|\s(?:k?N|k?Nm|mm|cm|m|MPa|GPa|kPa|kg|%)(?![A-Za-z]))")
+_SIGNE_APRES = re.compile(r"^(?:,\d|\s*[=×≤≥<>²³⁴]|\s[+−]\s|·\S|/\S|\s/\s|\s(?:k?N|k?Nm|mm|cm|m|MPa|GPa|kPa|kg|%)(?![A-Za-z]))")
 _NOM_AVANT = re.compile(r"[A-Z]{2,}\s?(?:[\d-]+/)*$|(?<!\d)\d{1,2}/(?:\d{1,2}/)?$|\d×$")
 
 
 def _se_groupe(s: str, m) -> bool:
     """Le nombre ``m`` de ``s`` (quatre chiffres au moins, sans séparateur) en est-il un — et non une norme, une désignation, une date ?"""
     avant, apres = s[max(0, m.start() - 12):m.start()], s[m.end():m.end() + 8]
-    if _NOM_AVANT.search(avant) or re.match(r"×\d", apres):
+    if _NOM_AVANT.search(avant) or re.match(r"×\d|\s(?:AA|[ABMR])(?!\w)", apres):          # (« 1000 AA », « 1100 M » : un HE du menu)
         return False
     n = m.group(1)
     return not (len(n) == 4 and n[:2] in ("18", "19", "20")) or bool(_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres))
