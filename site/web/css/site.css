@@ -14,6 +14,8 @@ a { color: inherit; text-decoration: none; }
 /* ---------------------------------------------------------------- l'établi : barre du haut */
 /* le fil d'Ariane cède la place (un chantier au nom long glissait le nom de la note sous « Brouillon ») */
 .top .crumbs { overflow: hidden; flex: 0 1 auto; }
+/* (le fil d'une bibliothèque : ses mots sont ceux du site, ils passent à la ligne au lieu d'être coupés net) */
+.top .crumbs > b, .top .crumbs > #bib-titre { white-space: normal; line-height: 1.25; }
 #fil-chantier { min-width: 0; max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }
 .crumbs .nomnote { flex: 0 1 260px; width: auto; min-width: 110px; text-overflow: ellipsis; }   /* coupé : « … », pas au milieu d'une lettre */
 /* le fil de la note (chantier › dossier) ne s'efface pas devant le champ du nom, là où la barre a la place (1 400 px et
@@ -356,7 +358,8 @@ label.fichier { width: max-content; }
 /* « Reprendre » : des cartes basses, la vignette à gauche. Les grandes cartes de la maquette (vignette de 150 px au-dessus
    du nom) prenaient la moitié de l'écran pour six notes ; une ligne de 70 px dit la même chose (nom, module, lieu, date,
    taux) et laisse les modules à portée. Mesuré par verifier_site.js (« Reprendre » compacte). */
-.accueil .resume { margin-bottom: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* (trois cartes par rangée, deux quand elles auraient moins de 270 px : à 1 280 px, le taux y recouvrait la date) */
+.accueil .resume { margin-bottom: 0; grid-template-columns: repeat(auto-fill, minmax(max(270px, 31%), 1fr)); gap: 10px; }
 .accueil .rcard { cursor: pointer; flex-direction: row; align-items: stretch; height: 70px; }
 .accueil .rcard:hover { border-color: var(--accent-line); box-shadow: var(--shadow-2); }
 .accueil .rcard .thumb { flex: none; width: 84px; height: auto; padding: 6px; border-bottom: 0; border-right: 1px solid var(--line); }
@@ -508,24 +511,23 @@ button.addrow { justify-content: flex-start; width: max-content; }
 /* ---------------------------------------------------------------- partout : un cadre qui défile de côté le montre */
 /* « data-bords » (js/commun.js, veillerBoites) dit de quel côté est la suite : « d », « g », « gd ». Une bande (onglets, pastilles)
    s'estompe de ce côté. Un TABLEAU garde sa première et sa dernière colonne à l'écran — le nom et le taux —, leur bord intérieur
-   ombré ; sauf un tableau à en-têtes sur deux rangs (rowspan), que sa feuille règle. ``--fond-tableau`` : le fond de ses cases
-   (la feuille du dessin est blanche dans les deux thèmes). */
+   ombré ; dans un en-tête sur deux rangs, la case du second rang n'est la dernière que si le premier ne l'a pas prise (rowspan).
+   ``--fond-tableau`` : le fond de ses cases (la feuille du dessin est blanche dans les deux thèmes). */
 :root { --ombre-suite: rgba(13, 21, 37, .16); }
 [data-theme="dark"] { --ombre-suite: rgba(0, 0, 0, .55); }
 .sheet { --fond-tableau: #fff; --ombre-suite: rgba(13, 21, 37, .16); }
 [data-bords="d"]:not(:has(table)) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
 [data-bords="g"]:not(:has(table)) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); }
 [data-bords="gd"]:not(:has(table)) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-:where([data-bords] > table, [data-bords] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :is(:first-child, :last-child):where(:not([colspan])) {
-  position: sticky; z-index: 1; background: var(--fond-tableau, var(--panel)); }
-:where([data-bords] > table, [data-bords] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > thead > tr > :is(:first-child, :last-child):where(:not([colspan])) { z-index: 3; }
-:where([data-bords] > table, [data-bords] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :first-child:where(:not([colspan])) { left: 0; }
-:where([data-bords] > table, [data-bords] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :last-child:where(:not([colspan])) { right: 0; }
-:where([data-bords*="d"] > table, [data-bords*="d"] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :last-child:where(:not([colspan]))::after,
-:where([data-bords*="g"] > table, [data-bords*="g"] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :first-child:where(:not([colspan]))::after {
-  content: ""; position: absolute; top: 0; bottom: 0; width: 14px; pointer-events: none; }
-:where([data-bords*="d"] > table, [data-bords*="d"] > :not([data-bords]) > table) > * > tr > :last-child::after { right: 100%; background: linear-gradient(270deg, var(--ombre-suite), transparent); }
-:where([data-bords*="g"] > table, [data-bords*="g"] > :not([data-bords]) > table) > * > tr > :first-child::after { left: 100%; background: linear-gradient(90deg, var(--ombre-suite), transparent); }
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2))) > :first-child:where(:not([colspan])),
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2)), thead:not(:has(> tr:first-child > :last-child[rowspan])) > :nth-child(2)) > :last-child:where(:not([colspan])) { position: sticky; z-index: 1; background: var(--fond-tableau, var(--panel)); }
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > thead > tr > :is(:first-child, :last-child) { z-index: 3 !important; }
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2))) > :first-child:where(:not([colspan])) { left: calc(-1 * var(--marge-g, 0px)); }
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2)), thead:not(:has(> tr:first-child > :last-child[rowspan])) > :nth-child(2)) > :last-child:where(:not([colspan])) { right: calc(-1 * var(--marge-d, 0px)); }
+:where([data-bords*="d"] > table, [data-bords*="d"] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2)), thead:not(:has(> tr:first-child > :last-child[rowspan])) > :nth-child(2)) > :last-child:where(:not([colspan]))::after { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 14px; pointer-events: none;
+  background: linear-gradient(270deg, var(--ombre-suite), transparent); }
+:where([data-bords*="g"] > table, [data-bords*="g"] > :not([data-bords]) > table) > * > tr:where(:not(thead > :nth-child(n + 2))) > :first-child:where(:not([colspan]))::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 14px; pointer-events: none;
+  background: linear-gradient(90deg, var(--ombre-suite), transparent); }
 @media print { [data-bords] { -webkit-mask-image: none !important; mask-image: none !important; } }
 
 /* ---------------------------------------------------------------- la feuille : titre, légende, phrase, cartouche */
@@ -603,7 +605,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 .row2 > label .aide { display: inline-grid; flex: none; cursor: help; }
 .row2 > label svg.i { width: 13px; height: 13px; color: var(--ink-4); }
 .row2 > .field { min-width: min-content; }
-.row2 > .field > input, .row2 > .et-piece > .field > input { min-width: calc(var(--n, 2) * 1ch); }
+:is(.row, .row2, .row2 > .et-piece) > .field:not(.text) > input { min-width: calc(var(--n, 2) * 1ch); }
 .row2 > .field.select, .row2 > .field.text, .row2 > .seg { min-width: 0; }
 .row2 > .dl-ro { justify-self: end; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* la bulle d'une aide ⓘ ouverte d'un appui (js/etabli.js) : au doigt, le survol qui montre « title » n'existe pas */

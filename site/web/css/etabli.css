@@ -272,6 +272,8 @@
 .et-piece.et-cible:not(.et-replie) .et-det { display: flex; }
 .et-piece .et-det .row { min-height: 30px; }
 .et-piece .et-det .row > .field { height: 30px; }
+/* (dans une pièce, étroite, un segment a la largeur de son mot : « Supérieur » sortait du sien, 23/12/2026) */
+.et-piece .et-det .seg.full button { flex: 1 1 auto; }
 /* la pastille d'une ligne repliée qui porte un défaut (le détail dit lequel) */
 .et-pt-e { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-4); }
 .et-pt-e.r { background: var(--nok); } .et-pt-e.v { background: var(--vrf); } .et-pt-e.p { background: #3BA55C; } .et-pt-e.j { background: #2C8A8A; }

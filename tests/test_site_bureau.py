@@ -694,13 +694,13 @@ chk("l'ACCUEIL porte les projets (le champ qui en crée un, la liste, « Tout vo
     "chaque repère une seule fois ; la pastille de la personne mène à l'équipe",
     not une_fois(ACC, ACC_IDS) and re.search(r'<a class="btn ghost sm" href="projets">Tout voir', ACC) is not None
     and re.search(r'<a class="btn ghost sm" href="equipe">Équipe', ACC) is not None and '<a class="bu-moi" id="moi" href="equipe"' in ACC
-    and 'placeholder="Nouveau projet : le nom du chantier"' in ACC, une_fois(ACC, ACC_IDS))
+    and 'placeholder="Nouveau projet : nom du chantier"' in ACC, une_fois(ACC, ACC_IDS))
 PRJ_IDS = ["pj-fil", "importer", "ouvrir-nouvelle", "pj", "pj-arbre", "pj-champ-form", "pj-champ", "pj-champ-creer", "pj-noeuds", "pj-liste", "pj-volet",
            "nouvelle", "nn-chantier", "nn-dossier", "nn-nom", "nn-creer", "icones", "toast"]
-chk("la page PROJETS : l'arbre et son champ « Chercher ou créer un projet », la liste, le volet, « Nouvelle note », l'import — chaque repère une fois ; "
+chk("la page PROJETS : l'arbre et son champ « Chercher ou créer », la liste, le volet, « Nouvelle note », l'import — chaque repère une fois ; "
     "UNE barre pour les trois formats (.top.bu-top, pas d'en-tête .mhead à part) : le fil, l'import et « Nouvelle note » restent au téléphone",
     not une_fois(PRJ, PRJ_IDS) and '<header class="top bu-top">' in PRJ and 'class="mhead"' not in PRJ
-    and '<div class="proj bu-proj" id="pj" data-vue="arbre">' in PRJ and 'placeholder="Chercher ou créer un projet"' in PRJ
+    and '<div class="proj bu-proj" id="pj" data-vue="arbre">' in PRJ and 'placeholder="Chercher ou créer"' in PRJ
     and PRJ.count("data-theme-toggle") == 2, (une_fois(PRJ, PRJ_IDS), PRJ.count("data-theme-toggle")))
 EQU_IDS = ["eq-nb", "eq-moi", "eq-titre", "eq-membres", "eq-form", "eq-nom", "eq-ini", "eq-email", "eq-erreur", "eq-filtre", "eq-journal", "icones", "toast"]
 chk("la page ÉQUIPE : moi, les membres, le formulaire d'ajout (nom, initiales, e-mail), le journal — chaque repère une fois ; l'e-mail est un champ "
@@ -773,7 +773,7 @@ chk("l'accueil a sa RECHERCHE (modules, projets, notes) : un vrai champ dans un 
     "départ, le raccourci Ctrl K annoncé ; « Reprendre » mène à toutes les notes (« Tout voir »)",
     not une_fois(ACC, ["ac-recherche-form", "ac-recherche", "ac-resultats"]) and _cherche is not None
     and re.search(r'<form class="bigsearch" id="ac-recherche-form" role="search" autocomplete="off">', _cherche.group(0)) is not None
-    and re.search(r'<input id="ac-recherche" type="search" maxlength="80" placeholder="Rechercher un module, un projet, une note…"[^>]*aria-controls="ac-resultats"', _cherche.group(0)) is not None
+    and re.search(r'<input id="ac-recherche" type="search" maxlength="80" placeholder="Rechercher…"[^>]*aria-controls="ac-resultats"', _cherche.group(0)) is not None
     and re.search(r'<div class="bu-resultats" id="ac-resultats" role="listbox"[^>]* hidden></div>', _cherche.group(0)) is not None and '<span class="kbd" aria-hidden="true">Ctrl K</span>' in _cherche.group(0)
     and re.search(r'<span class="h2">Reprendre</span><span class="muted" id="nb-notes"></span><a class="btn ghost sm" href="projets">Tout voir', ACC) is not None
     and len(re.findall(r'<a class="btn ghost sm" href="projets">Tout voir', ACC)) == 2, une_fois(ACC, ["ac-recherche-form", "ac-recherche", "ac-resultats"]))

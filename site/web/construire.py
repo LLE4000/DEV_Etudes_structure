@@ -571,7 +571,7 @@ def page_accueil() -> str:
              f'<div><h1 class="h1" id="bonjour">Bonjour</h1><p class="muted" id="date"></p></div><span class="spacer"></span>'
              # la RECHERCHE (maquette validée) : un module, un projet, une note — Ctrl K y mène, Entrée ouvre le premier
              f'<div class="bu-cherche"><form class="bigsearch" id="ac-recherche-form" role="search" autocomplete="off">{MQ.icon("search")}'
-             f'<input id="ac-recherche" type="search" maxlength="80" placeholder="Rechercher un module, un projet, une note…" '
+             f'<input id="ac-recherche" type="search" maxlength="80" placeholder="Rechercher…" '
              f'aria-label="Rechercher un module, un projet, une note" aria-controls="ac-resultats" aria-expanded="false" enterkeyhint="search">'
              f'<span class="kbd" aria-hidden="true">Ctrl K</span></form>'
              f'<div class="bu-resultats" id="ac-resultats" role="listbox" aria-label="Résultats de la recherche" hidden></div></div>'
@@ -587,7 +587,7 @@ def page_accueil() -> str:
              # les PROJETS (c'était « Chantiers » : la liste seule) : en créer un d'ici — son nom, Entrée —, les ouvrir
              f'<div class="card bu-projets"><div class="sechead"><span class="h3">Projets</span>'
              f'<a class="btn ghost sm" href="{ADRESSES_BUREAU["projets"]}">Tout voir{MQ.icon("chevron-right")}</a></div>'
-             f'{champ_creer("ac-projet", "Nouveau projet : le nom du chantier", "plus")}<div id="chantiers"></div></div>'
+             f'{champ_creer("ac-projet", "Nouveau projet : nom du chantier", "plus")}<div id="chantiers"></div></div>'
              # l'ACTIVITÉ : qui a fait quoi (le journal) ; tant que personne ne s'est présenté sur ce poste, on le demande ici
              f'<div class="card bu-activite"><div class="sechead"><span class="h3">Activité</span>'
              f'<a class="btn ghost sm" href="{ADRESSES_BUREAU["equipe"]}">Équipe{MQ.icon("chevron-right")}</a></div>'
@@ -654,7 +654,7 @@ def page_projets() -> str:
              f'<button type="button" class="btn primary" id="ouvrir-nouvelle" title="Nouvelle note">{MQ.icon("plus")}<span class="lbl">Nouvelle note</span></button>'
              f'<button type="button" class="btn icon ghost bu-tel" data-theme-toggle="1" title="Thème clair ou sombre">{MQ.icon("sun-moon")}</button></header>'
              f'<div class="proj bu-proj" id="pj" data-vue="arbre">'
-             f'<aside class="tree" id="pj-arbre">{champ_creer("pj-champ", "Chercher ou créer un projet", "search")}'
+             f'<aside class="tree" id="pj-arbre">{champ_creer("pj-champ", "Chercher ou créer", "search")}'
              f'<nav id="pj-noeuds" aria-label="Les projets et leurs sous-projets"></nav></aside>'
              f'<section class="list" id="pj-liste" aria-live="polite"></section>'
              f'<aside class="drawer" id="pj-volet"></aside></div>{mnav("projets")}</main></div>{fenetre_nouvelle_note()}'
@@ -676,7 +676,7 @@ def page_equipe() -> str:
              f'<form class="invrow bu-ajout" id="eq-form" autocomplete="off">'
              f'<div class="field text">{MQ.icon("user-plus")}<input id="eq-nom" maxlength="80" placeholder="Prénom et nom" aria-label="Prénom et nom du nouveau membre"></div>'
              f'<div class="field text bu-ini"><input id="eq-ini" maxlength="5" placeholder="Initiales" aria-label="Initiales (1 à 5)" autocapitalize="characters"></div>'
-             f'<div class="field text">{MQ.icon("mail")}<input id="eq-email" type="email" maxlength="120" placeholder="adresse e-mail (facultatif)" aria-label="Adresse e-mail"></div>'
+             f'<div class="field text">{MQ.icon("mail")}<input id="eq-email" type="email" maxlength="120" placeholder="e-mail (facultatif)" aria-label="Adresse e-mail"></div>'
              f'<button type="submit" class="btn primary">{MQ.icon("plus")}Ajouter</button></form>'
              f'<p class="hint bu-erreur" id="eq-erreur" role="alert" hidden></p></div>'
              # la VÉRIFICATION DES MODULES (cahier des charges § 4, la maquette) : un administrateur déclare un module vérifié

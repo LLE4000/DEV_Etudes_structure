@@ -129,7 +129,8 @@
 .rdm-svg .mq-w circle, .rdm-svg .mq-w text { fill: var(--autres); }
 .rdm-svg .mq-m circle, .rdm-svg .mq-m text { fill: var(--beton); }
 .rdm-svg .centre { stroke: var(--ink-3); stroke-width: 1.2; fill: none; }
-.rdm-bords { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+/* (deux colonnes si chaque bord y écrit son choix entier ; sinon une par ligne : à 1 024 px, « Appui simple » s'y lisait « A… ») */
+.rdm-bords { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)); gap: 8px 12px; }
 .rdm-bords .rdm-c { justify-content: space-between; }
 .rdm-bords .rdm-cl small { color: var(--ink-3); font-size: 10.5px; }
 .rdm-res td.nm br + * { font-size: 10.5px; }
@@ -363,6 +364,7 @@
   .rdm-res td.v { white-space: normal; }
   .rdm-res td.p { white-space: normal; min-width: 66px; }            /* (se coupe aux espaces, jamais au milieu d'un nombre) */
   .rdm-res th, .rdm-res td { padding-left: 5px; padding-right: 5px; }
+  .rdm-res tr[data-sel] th { padding-left: 9px; }
 }
 
 /* ---------------------------------------------------------------- tablette en portrait et téléphone : une colonne
@@ -429,6 +431,7 @@
   .rdm-res td.p { white-space: normal; min-width: 66px; }
   .rdm-res td.v { white-space: normal; }
   .rdm-res th, .rdm-res td { padding-left: 6px; padding-right: 6px; }
+  .rdm-res tr[data-sel] th { padding-left: 9px; }
   .rdm-bords { grid-template-columns: minmax(0, 1fr); }
   .rdm-el-t { min-height: 44px; }
   /* une pièce choisie sur le dessin : la page défile jusqu'à son panneau (js/biblio.js, data-voir) — pas sous la barre du bas */
@@ -589,6 +592,7 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
 .sq-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 62px; height: 56px; flex: none;
   border-radius: var(--r); font-size: 11px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; color: var(--ink-2); cursor: pointer; }
 .sq-b .sq-i { width: 21px; height: 21px; }
+.sq-b span { white-space: normal; line-height: 1.1; text-align: center; }
 .sq-b:hover { background: var(--bg); color: var(--ink); }
 .sq-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-hover); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .sq-b[aria-disabled="true"] { opacity: .38; cursor: default; background: none; }
@@ -889,11 +893,10 @@ body:not([data-sq-plein]) [data-sq-editeur] { min-height: 560px; }
   .sq-titre { display: block; }
   .sq-hb-pdf { padding: 0 12px; }
   .sq-menu { right: 6px; }
-  .sq-barre { flex-direction: row; justify-content: space-between; gap: 0; padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); border-right: 0;
+  .sq-barre { flex-direction: row; justify-content: space-between; gap: 0; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); border-right: 0;
     border-top: 1px solid var(--line); }
   .sq-b { flex: 1 1 0; width: auto; min-width: 0; height: 56px; font-size: 9.5px; letter-spacing: -.03em; }
   /* (« Vue entière » passe sur deux lignes plutôt que d'être coupé : vu au téléphone le 07/12/2026, « Vue entièr », « Rétabli ») */
-  .sq-b span { white-space: normal; line-height: 1.05; text-align: center; }
   .sq-sep { width: 1px; height: 36px; margin: 0 1px; }
   /* la bande : deux lignes de 44 px (A, kg/m, Iy, Iz ; puis les quatre W, le minimum cerné) ; un toucher sur la poignée, ou un
      glisser vers le haut, ouvre la feuille des résultats (85 % de la hauteur) */

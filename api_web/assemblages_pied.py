@@ -479,8 +479,7 @@ def _entete(h: str) -> str:
 
 def _table(entetes, lignes, droite=()) -> str:
     """Un tableau du module, qui défile de côté plutôt que de déborder."""
-    return ('<div class="asm-defile">' + A.tableau([_entete(h) for h in entetes], [[_cellule(x) for x in li] for li in lignes],
-                                                  droite=droite, classe="asm-tab") + "</div>")
+    return A.tableau([_entete(h) for h in entetes], [[_cellule(x) for x in li] for li in lignes], droite=droite, classe="asm-tab")
 
 
 def _table_kv(lignes) -> str:

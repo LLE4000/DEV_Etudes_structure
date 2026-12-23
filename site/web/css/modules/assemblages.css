@@ -26,11 +26,9 @@
 /* les en-têtes des tableaux du module portent des symboles et des unités (η, n1, h_p (mm), E_d / R_d) : sans
    majuscules forcées (« η » deviendrait « Η », lu « H » ; « mm » deviendrait « MM ») */
 .vtab.asm-tab th { text-transform: none; letter-spacing: 0; font-size: 11px; }
-.vtab.asm-tab td.n, .vtab.asm-tab th.n { white-space: nowrap; }
 .vtab.asm-tab .nw { white-space: nowrap; }
-/* la matrice aile A · aile B : les cellules « E_d / R_d · η » ne se coupent pas */
-.vtab.asm-mat td { white-space: nowrap; }
-.vtab.asm-mat td:last-child { white-space: normal; color: var(--ink-3); font-size: 11.5px; }
+/* la matrice aile A · aile B : les cellules « E_d / R_d · η » ne se coupent que dans une fenêtre étroite (la charte, .ck-body) */
+.vtab.asm-mat td:last-child { color: var(--ink-3); font-size: 11.5px; }
 /* un sous-titre d'une vue document : en clair, pas en capitales (VEd, kN gardent leur casse) */
 .asm-doc h5 { margin: 16px 0 2px; font-size: 13px; font-weight: 650; color: var(--ink); line-height: 1.4; }
 
