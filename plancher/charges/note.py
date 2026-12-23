@@ -41,7 +41,7 @@ from . import etat as ET
 from . import methode as ME
 from . import resistances as RS
 from . import verification as V
-from .peintre import peindre_svg
+from .peintre import a_la_taille, boite_svg, peindre_svg
 
 A4L = landscape(A4)
 M, BAS, GAP = 22, 40, 12
@@ -147,15 +147,13 @@ class Calcul:
         self.avis = ET.avis_materiau(etat, cas)      # fiches d'acier au f enregistré au-dessus de la table : à vérifier
         self.ctx = ET.contexte_dessin(etat, cas, self.res, self.plancher, self.index)
         self.ctx["impression"] = True             # sans poignées ni invites de clic, sans halo de sélection
-        self.svg_plan = DS.plan(self.ctx)[0]
-        self.svg_coupe = DS.coupe(ET.contexte_coupe(etat, cas, self.res, self.plancher, self.index)) if self.index["empreintes"] else ""
-        self.svg_balayage = ""
+        self.ctx_coupe = ET.contexte_coupe(etat, cas, self.res, self.plancher, self.index) if self.index["empreintes"] else None
+        self.balayage = None
         engins = [c["ref"] for c in cas["charges"] if c["type"] == "engin"]
         if engins and self.res["statut"] != "refus":
             b = V.balayer(self.plancher, self.charges, self.reps, engins[0], self.params)
             x_act = next(c["x"] for c in cas["charges"] if c["ref"] == engins[0])
-            self.svg_balayage = DS.balayage(b["points"], b["pire"], x_act, self.plancher.L)
-            self.balayage = b
+            self.balayage, self.x_balayage = b, x_act
         self.taux_familles = {}
         for fam, _ in FAMILLES:
             ts = [v["taux"] for v in self.res.get("verifications", []) if v["famille"] == fam and v["taux"] is not None
@@ -419,16 +417,16 @@ class Note:
         for h in textes:
             lignes.extend(d.wrap("• " + ME.a_la_francaise(h), S.f_b, self.s_hyp, fr.w))
         h_hyp = 13 + len(lignes) * self.s_hyp * 1.3 + 4
-        h_coupe = 78 if C.svg_coupe else 0
-        dispo = fr.room() - h_hyp - 13 - (13 if C.svg_coupe else 0) - 6
+        h_coupe = 78 if C.ctx_coupe else 0
+        dispo = fr.room() - h_hyp - 13 - (13 if C.ctx_coupe else 0) - 6
         hp = max(80.0, dispo - h_coupe)
         self.titre(d, fr, "PLAN — appuis A et B, taux par élément")
         fr.down(hp)
-        self.echelle_plan = peindre_svg(d.c, C.svg_plan, fr.x, fr.y, fr.w, hp - 2)
-        if C.svg_coupe:
+        self.echelle_plan = peindre_svg(d.c, a_la_taille(lambda t: DS.plan({**C.ctx, "texte": t})[0], fr.w, hp - 2), fr.x, fr.y, fr.w, hp - 2)
+        if C.ctx_coupe:
             self.titre(d, fr, "COUPE SOUS L'APPUI SÉLECTIONNÉ")
             fr.down(h_coupe)
-            peindre_svg(d.c, C.svg_coupe, fr.x, fr.y, fr.w, h_coupe - 2)
+            peindre_svg(d.c, a_la_taille(lambda t: DS.coupe({**C.ctx_coupe, "k": t / 15.0}), fr.w, h_coupe - 2), fr.x, fr.y, fr.w, h_coupe - 2)
         self.titre(d, fr, "HYPOTHÈSES")
         fr.down(3)
         for l in lignes:
@@ -655,13 +653,14 @@ class Methode:
 
     def balayage(self, d, fr):
         C = self.C
-        if not C.svg_balayage:
+        if not C.balayage:
             return
         self.titre(d, fr, "BALAYAGE DE POSITION DE L'ENGIN")
-        h = fr.w * 150.0 / 900.0 + 4
-        fr.down(h)
-        peindre_svg(d.c, C.svg_balayage, fr.x, fr.y, fr.w, h - 2)
         b = C.balayage
+        svg = a_la_taille(lambda t: DS.balayage(b["points"], b["pire"], C.x_balayage, C.plancher.L, k=t / 10.0), fr.w, 1e6)
+        h = 4 + 4 + (fr.w - 4) * boite_svg(svg)[3] / boite_svg(svg)[2]
+        fr.down(h)
+        peindre_svg(d.c, svg, fr.x, fr.y, fr.w, h - 2)
         xa = b["x_admissibles"]
         txt = (f"Positions admissibles du centre de l'engin : de {_fmt(min(xa))} à {_fmt(max(xa))} m ({len(xa)} sur {len(b['points'])}, pas 0,10 m)."
                if xa else "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.")

@@ -131,7 +131,9 @@ class _Etiquettes:
         self.P = PL.Placeur(PL.largeur_prudente, self.PT)
         self.k, self.vue = k, PL.Boite(60, 60, largeur - 60, hauteur - 60)
         self.svg: List[str] = []
+        self.liens: List[str] = []             # les traits de renvoi, peints AVANT les étiquettes
         self.refus: List[str] = []
+        self.renvois: List[Tuple[str, str]] = []            # les textes sans place près de leur objet : en légende, sous le plan
 
     def forme(self, x0, y0, x1, y1):
         """Une forme qu'aucune étiquette ne couvre (une semelle, un plateau, un appui)."""
@@ -141,40 +143,39 @@ class _Etiquettes:
         """Un texte posé à une place fixe, hors du plancher (une bande, un taux, une cote)."""
         self.P.occuper(PL.boite(x, y, t, fs, anchor, PL.largeur_prudente, gras), fs, t)
 
-    def _place(self, t, fs, w, h, places):
-        """Le coin (x, y) de la case ``w`` × ``h`` : la première place libre de ``places``, puis la plus proche de la première
-        sur une grille de tout le plan ; None s'il n'y en a aucune (nommé dans ``refus``)."""
+    def _place(self, fs, w, h, places, rayon):
+        """Le coin (x, y) de la case ``w`` × ``h`` : la première place libre de ``places``, puis la plus proche de la première,
+        à ``rayon`` hauteurs de case au plus ; None s'il n'y en a aucune."""
+        v = self.vue
+
         def libre(x, y):
-            b = PL.Boite(x, y, x + w, y + h)
-            v = self.vue
-            return b.x0 >= v.x0 and b.y0 >= v.y0 and b.x1 <= v.x1 and b.y1 <= v.y1 and self.P.libre(b, fs)
+            return (x >= v.x0 and y >= v.y0 and x + w <= v.x1 and y + h <= v.y1 and self.P.libre(PL.Boite(x, y, x + w, y + h), fs))
         for x, y in places:
             if libre(x, y):
                 return x, y
         x0, y0 = places[0]
-        px, py = 0.35 * h, 0.35 * h
-        nx, ny = int((self.vue.x1 - self.vue.x0) / px), int((self.vue.y1 - self.vue.y0) / py)
-        grille = sorted((math.hypot(i * px, j * py), i, j) for i in range(-nx, nx + 1) for j in range(-ny, ny + 1) if math.hypot(i * px, j * py) < 14 * h)
-        for _d, i, j in grille:
-            if libre(x0 + i * px, y0 + j * py):
-                return x0 + i * px, y0 + j * py
-        self.refus.append(t)
+        p = 0.35 * h
+        n = int(rayon * h / p)
+        for _d, i, j in sorted((math.hypot(i, j), i, j) for i in range(-n, n + 1) for j in range(-n, n + 1) if math.hypot(i, j) <= n):
+            if libre(x0 + i * p, y0 + j * p):
+                return x0 + i * p, y0 + j * p
         return None
 
-    def _poser(self, t, fs, w, h, places, objet, contenu):
+    def _poser(self, t, fs, w, h, places, objet, contenu, rayon=14.0) -> bool:
         """Pose la case à sa place : elle est prise, et reliée à son ``objet`` (sa boîte) si elle s'en écarte."""
-        lieu = self._place(t, fs, w, h, places)
+        lieu = self._place(fs, w, h, places, rayon)
         if lieu is None:
-            return None
+            return False
         x, y = lieu
         b = PL.Boite(x, y, x + w, y + h)
         self.P.occuper(b, fs, t)
         ecart = math.hypot(max(0.0, objet[0] - b.x1, b.x0 - objet[2]), max(0.0, objet[1] - b.y1, b.y0 - objet[3]))
-        if ecart > 1.6 * h:
-            ox, oy = (objet[0] + objet[2]) / 2, (objet[1] + objet[3]) / 2
-            self.svg.append(f'<line x1="{ox:.0f}" y1="{oy:.0f}" x2="{min(max(ox, b.x0), b.x1):.0f}" y2="{min(max(oy, b.y0), b.y1):.0f}" stroke="{GRIS}" stroke-width="0.8" {NS}/>')
+        if ecart > 1.6 * h:                    # (du bord de l'objet le plus proche au bord de l'étiquette)
+            cx, cy = (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2
+            ox, oy = min(max(cx, objet[0]), objet[2]), min(max(cy, objet[1]), objet[3])
+            self.liens.append(f'<line x1="{ox:.0f}" y1="{oy:.0f}" x2="{min(max(ox, b.x0), b.x1):.0f}" y2="{min(max(oy, b.y0), b.y1):.0f}" stroke="{GRIS}" stroke-width="0.8" {NS}/>')
         self.svg.append(contenu(x, y))
-        return b
+        return True
 
     def case(self, t, x, y, dx, dy, enveloppe=("", ""), sel=False):
         """L'étiquette encadrée d'un appui ou d'une charge en (x, y), ``dx``, ``dy`` : sa demi-emprise — dessous, dessus, à
@@ -183,20 +184,40 @@ class _Etiquettes:
         w, h = _taille_etiquette(k, t)
         # (le texte part à 120·k du bord gauche de la case : c'est lui qu'on centre sous l'objet)
         x_, d = x - 700 * k, 120
-        places = [(x_, y + dy + d), (x_, y - dy - d - h), (x + dx + d, y - h / 2), (x - dx - d - w, y - h / 2)]
-        self._poser(t, fs, w, h, places, (x - dx, y - dy, x + dx, y + dy), lambda a, b: enveloppe[0] + _etiquette(k, a, b, t, sel) + enveloppe[1])
+        places = [(x_ + g * w, yy) for yy in (y + dy + d, y - dy - d - h) for g in (0.0, -0.12, 0.12, -0.25, 0.25)] + [(x + dx + d, y - h / 2), (x - dx - d - w, y - h / 2)]
+        if not self._poser(t, fs, w, h, places, (x - dx, y - dy, x + dx, y + dy), lambda a, b: enveloppe[0] + _etiquette(k, a, b, t, sel) + enveloppe[1]):
+            self.refus.append(t)
 
-    def texte(self, t, places, fs, fill, objet, w=400):
-        """Un texte sans case, à la première place libre de ``places`` [(x, y, ancre)] (ligne de base), puis au plus près."""
+    def texte(self, t, places, fs, fill, objet, w=400, court=None):
+        """Un texte sans case, à la première place libre de ``places`` [(x, y, ancre)] (ligne de base), puis au plus près ;
+        ``court`` : ce qu'on écrit à sa place quand il n'en trouve pas près de son objet — le texte sur deux lignes, puis
+        son repère seul (« E1 »), le texte entier allant en légende (``renvois``)."""
         gras = w >= 600
-        larg, h = PL.largeur_prudente(t, fs, gras), (PL.ASCENDANTE + PL.DESCENDANTE) * fs
-        coin = [(x - (0 if a == "start" else larg / 2 if a == "middle" else larg), y - PL.ASCENDANTE * fs) for x, y, a in places]
-        ancres = dict(zip(coin, places))
 
-        def contenu(x, y):
-            px, py, a = ancres.get((x, y), (x + larg / 2, y + PL.ASCENDANTE * fs, "middle"))
-            return _texte(px, py, t, fs, fill, a, w)
-        self._poser(t, fs, larg, h, coin, objet, contenu)
+        def poser(lignes, rayon):
+            larg, h = max(PL.largeur_prudente(l, fs, gras) for l in lignes), (PL.ASCENDANTE + PL.DESCENDANTE + 1.15 * (len(lignes) - 1)) * fs
+            coin = [(x - (0 if a == "start" else larg / 2 if a == "middle" else larg), y - PL.ASCENDANTE * fs) for x, y, a in places]
+            ancres = dict(zip(coin, places))
+
+            def contenu(x, y):
+                px, py, a = ancres.get((x, y), (x + larg / 2, y + PL.ASCENDANTE * fs, "middle"))
+                # (un fond clair : le nom se lit par-dessus un trait du symbole ou une limite de bande)
+                fond = f'<rect x="{x:.0f}" y="{y:.0f}" width="{larg:.0f}" height="{h:.0f}" fill="white" fill-opacity="0.7"/>'
+                return fond + "".join(_texte(px, py + 1.15 * i * fs, l, fs, fill, a, w) for i, l in enumerate(lignes))
+            return self._poser(t, fs, larg, h, coin, objet, contenu, rayon)
+        if court is None:
+            if not poser([t], 14.0):
+                self.refus.append(t)
+            return
+        if poser([t], 4.0):
+            return
+        mots = t.split(" ")
+        coupes = [(" ".join(mots[:i]), " ".join(mots[i:])) for i in range(2, len(mots))]
+        if coupes and poser(min(coupes, key=lambda c: max(PL.largeur_prudente(x, fs, gras) for x in c)), 3.0):
+            return
+        self.renvois.append((t, fill))
+        if not poser([court], 14.0):
+            self.refus.append(court)
 
 
 def _autour(x, y, w, h, k) -> List[Tuple[float, float, str]]:
@@ -223,7 +244,9 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
       x_eff, y_eff : centre de l'aire efficace, sous la semelle),
       filieres [{id, nom, x, y, longueur, orientation, b, refs}],
       selection (clé), options {cotes, aires, taux}, seuils (att, nok), libelles {engin ref: texte},
-      groupes (définitions des fenêtres), valeurs (dict des clés)."""
+      groupes (définitions des fenêtres), valeurs (dict des clés) ;
+      texte (facultatif) : la taille (mm du plan) sous laquelle aucun texte ne descend — la note, qui sait à quelle échelle
+      elle l'imprime (lot DH, étape 5 : 6 pt au moins sur le papier)."""
     v = Vue(ctx["L"], ctx["B"], ctx.get("sens", 1))
     att, nok = ctx.get("seuils", (0.85, 1.0))
     opt = ctx.get("options", {})
@@ -232,13 +255,16 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
     # Textes : constants À L'ÉCRAN quelle que soit la taille du plan. k grossit les textes des grands
     # plans ; la largeur minimale (px) garde une échelle lisible sur téléphone — le conteneur du
     # composant défile alors horizontalement (#fig : overflow-x auto).
-    k = max(1.0, v.largeur_svg / LARGEUR_REF)
+    k = max(1.0, v.largeur_svg / LARGEUR_REF, ctx.get("texte", 0.0) / FS_S)
     fs, fs_s, fs_l = FS * k, FS_S * k, FS_L * k
     px_min = int(min(440, v.largeur_svg * 0.04))      # 440 px tient dans la colonne d'une tablette (1024)
-    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {v.largeur_svg:.0f} {v.hauteur_svg:.0f}" width="100%" '
+    hauteur = hauteur_0 = v.hauteur_svg + max(0.0, 330 * k + 0.3 * fs_s - 430)  # la légende du bas, à sa taille
+    # la cote de gauche : au-delà des noms des bandes, à leur taille (à dix bandes, « B10 » la touchait)
+    x_cote = OX - max(520.0, 200 + max((PL.largeur_prudente(e["nom"], fs_s) for e in ctx["elements"]), default=0.0) if v.sens == 1 else 0.0)
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {v.largeur_svg:.0f} {hauteur:.0f}" width="100%" '
          f'style="max-width:{int(v.largeur_svg / 11)}px;min-width:{px_min}px;display:block;margin:0 auto">', STYLE, DEFS]
     a = s.append
-    E = _Etiquettes(k, v.largeur_svg, v.hauteur_svg)
+    E = _Etiquettes(k, v.largeur_svg, hauteur)
     # bandes
     for e in ctx["elements"]:
         fill, col, w = _couleurs(e.get("taux"), att, nok)
@@ -260,17 +286,17 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             else:
                 cx, cy = x + wd / 2, OY + v.H + 420
             if t >= att:
-                pw = 900
-                a(f'<rect x="{cx - (0 if v.sens == 1 else pw / 2):.0f}" y="{cy - 160:.0f}" width="{pw}" height="320" rx="160" '
+                pw, ph = (900 * k if v.sens == 1 else min(900 * k, 0.96 * wd)), 320 * k
+                a(f'<rect x="{cx - (0 if v.sens == 1 else pw / 2):.0f}" y="{cy - ph / 2:.0f}" width="{pw:.0f}" height="{ph:.0f}" rx="{ph / 2:.0f}" '
                   f'fill="{col if t > nok else "white"}" stroke="{col}" stroke-width="1.2" {NS}/>')
-                a(_texte(cx + (pw / 2 if v.sens == 1 else 0), cy + 60, txt, fs, "white" if t > nok else col, "middle", 700))
-                E.forme(cx - (0 if v.sens == 1 else pw / 2), cy - 160, cx - (0 if v.sens == 1 else pw / 2) + pw, cy + 160)
+                a(_texte(cx + (pw / 2 if v.sens == 1 else 0), cy + 60 * k, txt, fs, "white" if t > nok else col, "middle", 700))
+                E.forme(cx - (0 if v.sens == 1 else pw / 2), cy - ph / 2, cx - (0 if v.sens == 1 else pw / 2) + pw, cy + ph / 2)
             else:
-                a(_texte(cx, cy + 60, txt, fs, GRIS, "start" if v.sens == 1 else "middle"))
-                E.fixe(cx, cy + 60, txt, fs, "start" if v.sens == 1 else "middle")
+                a(_texte(cx, cy + 60 * k, txt, fs, GRIS, "start" if v.sens == 1 else "middle"))
+                E.fixe(cx, cy + 60 * k, txt, fs, "start" if v.sens == 1 else "middle")
             if e.get("gouverne") and t >= att:
                 gx = cx + (pw + 120 if v.sens == 1 else 0)
-                gy = cy + 60 if v.sens == 1 else cy + 400
+                gy = cy + 60 * k if v.sens == 1 else cy + 400 * k
                 a(_texte(gx, gy, e["gouverne"], fs_s, GRIS, "start" if v.sens == 1 else "middle"))
                 E.fixe(gx, gy, e["gouverne"], fs_s, "start" if v.sens == 1 else "middle")
     # joints
@@ -302,15 +328,25 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
     for (x1, y1), (x2, y2) in ([] if imp else libres):
         a(f'<g class="ed" data-action="sens:{delta}"><title>Bord libre : clic = appui (change le sens porteur)</title>'
           f'<circle cx="{(x1 + x2) / 2:.0f}" cy="{(y1 + y2) / 2:.0f}" r="75" fill="white" stroke="{NOIR}" stroke-width="1.4" {NS}/></g>')
+    for xa, ya in ([(OX, OY - 150), (OX + v.W, OY - 150)] if v.sens == 1 else [(OX - 150 - 0.35 * fs, OY + 60), (OX - 150 - 0.35 * fs, OY + v.H + 60)]):
+        E.fixe(xa, ya, "A", fs, "middle", True)
     # cotes
     if opt.get("cotes", True):
+        # (leurs textes : celui du haut, puis celui de gauche, qui se lit de bas en haut)
+        portee = f"L = {EC.saisie(v.L, 2)} m"
+        haut, cote = (portee, ctx["cote_largeur"]) if v.sens == 1 else (ctx["cote_largeur"], portee)
+        E.fixe(OX + v.W / 2, OY - 470, haut, fs, "middle")
+        E.forme(OX, OY - 440, OX + v.W, OY - 400)
+        lg = PL.largeur_prudente(cote, fs)
+        E.forme(x_cote - 80 - fs, OY + v.H / 2 - lg / 2, x_cote - 80 + 0.25 * fs, OY + v.H / 2 + lg / 2)
+        E.forme(x_cote - 20, OY, x_cote + 20, OY + v.H)
         if v.sens == 1:
             a(f'<line x1="{OX}" y1="{OY - 420}" x2="{OX + v.W:.0f}" y2="{OY - 420}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(f'<g class="ed" data-key="L" data-sym="L"><title>Portée : clic pour saisir (mm)</title>'
               f'<rect x="{OX + v.W / 2 - 700:.0f}" y="{OY - 680}" width="1400" height="300" fill="white" opacity="0"/>'
               + _texte(OX + v.W / 2, OY - 470, f"L = {EC.saisie(v.L, 2)} m", fs, "#374151", "middle") + '</g>')
-            a(f'<line x1="{OX - 520}" y1="{OY}" x2="{OX - 520}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
-            a(f'<text transform="translate({OX - 600} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">{ctx["cote_largeur"]}</text>')
+            a(f'<line x1="{x_cote:.0f}" y1="{OY}" x2="{x_cote:.0f}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
+            a(f'<text transform="translate({x_cote - 80:.0f} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">{ctx["cote_largeur"]}</text>')
             if ctx["type"] == "hourdis" and not imp:
                 for d, xx in (("-1", OX - 1000), ("+1", OX - 620)):
                     yy = OY + v.H + 120
@@ -318,9 +354,9 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
                       f'<rect x="{xx}" y="{yy:.0f}" width="300" height="300" rx="60" fill="white" stroke="{LIGNE}" {NS}/>'
                       + _texte(xx + 150, yy + 215, "+" if d == "+1" else "−", fs, NOIR, "middle", 700) + "</g>")
         else:
-            a(f'<line x1="{OX - 520}" y1="{OY}" x2="{OX - 520}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
+            a(f'<line x1="{x_cote:.0f}" y1="{OY}" x2="{x_cote:.0f}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(f'<g class="ed" data-key="L" data-sym="L"><title>Portée : clic pour saisir (mm)</title>'
-              f'<text transform="translate({OX - 600} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">L = {EC.saisie(v.L, 2)} m</text></g>')
+              f'<text transform="translate({x_cote - 80:.0f} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">L = {EC.saisie(v.L, 2)} m</text></g>')
             a(f'<line x1="{OX}" y1="{OY - 420}" x2="{OX + v.W:.0f}" y2="{OY - 420}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(_texte(OX + v.W / 2, OY - 470, ctx["cote_largeur"], fs, "#374151", "middle"))
             if ctx["type"] == "hourdis" and not imp:
@@ -347,6 +383,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             w, h = v.dims(lw, lh)
             a(f'<g class="ed" data-group="charge:{c["ref"]}" data-drag="charge:{c["ref"]}.sx" data-drag2="charge:{c["ref"]}.sy" data-dsym="x" data-dsym2="y">'
               f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="#e5e7eb" stroke="{NOIR}" stroke-width="1.2" {NS}/></g>')
+            E.forme(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
             charges.append((f"{c['ref']} · {EC.saisie(c['p'], 1)} kN/m", NOIR, (x - w / 2, y - h / 2, x + w / 2, y + h / 2), _autour(x, y, w, h, k)))
     # filières (sous les engins, au-dessus des bandes)
     for f in ctx.get("filieres", []):
@@ -359,6 +396,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         a(f'<g class="ed" data-group="fil:{f["id"]}" data-drag="fil:{f["id"]}.sx" data-drag2="fil:{f["id"]}.sy" data-dsym="x" data-dsym2="y">'
           f'<title>Filière {f["nom"]} : clic = réglages, glisser = déplacer</title>'
           f'<rect x="{x - w / 2:.0f}" y="{y - h / 2:.0f}" width="{w:.0f}" height="{h:.0f}" fill="#cbd5e1" stroke="{BLEU if selc else NOIR}" stroke-width="1.6" {NS}/></g>')
+        E.forme(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
         filieres.append((f["nom"], BLEU, (x - w / 2, y - h / 2, x + w / 2, y + h / 2), _autour(x, y, w, h, k)))
     # engins (symbole + semelles), charges ponctuelles
     for en in ctx.get("engins", []):
@@ -375,7 +413,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
           f'<title>{en["ref"]} · {en["gabarit"]["nom"]} : clic = réglages, glisser = déplacer</title><g transform="{tr}">{corps}{pieds}</g></g>')
         r = en.get("rayon_etiquette", 1600)
         engins.append((ctx.get("libelles", {}).get(en["ref"], en["ref"]), GRIS, (x - r / 2, y - r, x + r / 2, y + r - 0.9 * fs_s),
-                       [(x, y + r + j * 160 * k, "middle") for j in range(0, 9)] + [(x, y - r + 0.3 * fs_s - j * 160 * k, "middle") for j in range(0, 9)]))
+                       [(x, y + r + j * 160 * k, "middle") for j in range(0, 5)] + [(x, y - r + 0.3 * fs_s - j * 160 * k, "middle") for j in range(0, 5)], en["ref"]))
     cases = []
     for c in ctx.get("charges", []):
         if c["type"] == "ponctuel":
@@ -440,10 +478,20 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         E.case(*case)
     for t, col, objet, places in charges + filieres:
         E.texte(t, places, fs_s, col, objet, 600)
-    for t, col, objet, places in engins:
-        E.texte(t, places, fs_s, col, objet)
+    for t, col, objet, places, ref in engins:
+        E.texte(t, places, fs_s, col, objet, court=ref)
+    # la légende des noms sans place près de leur symbole, sous le plan : une ligne chacun, à gauche de celle des appuis
+    y_leg = sy0 + 290 + 330 * k
+    x_max = OX + v.W - PL.largeur_prudente(legende, fs_s) - 200
+    for i, (t, col) in enumerate(E.renvois):
+        if i == 0 and OX + PL.largeur_prudente(t, fs_s) > x_max:
+            y_leg += 1.3 * fs_s
+        a(_texte(OX, y_leg + i * 1.3 * fs_s, t, fs_s, col))
+    if E.renvois:
+        hauteur = max(hauteur, y_leg + (len(E.renvois) - 1) * 1.3 * fs_s + 0.4 * fs_s)
+        s[0] = s[0].replace(f'viewBox="0 0 {v.largeur_svg:.0f} {hauteur_0:.0f}"', f'viewBox="0 0 {v.largeur_svg:.0f} {hauteur:.0f}"')
     REFUS.extend(E.refus)
-    s += E.svg
+    s += E.liens + E.svg
     a("</svg>")
     return "\n".join(s), ctx.get("valeurs", {}), ctx.get("groupes", {})
 
@@ -453,12 +501,13 @@ def coupe(ctx: Dict) -> str:
     """Coupe transversale sous l'appui sélectionné (ou gouvernant). ``ctx`` :
       type, h (m), chape (m ou 0), b_element (m), nom_element, voisins (noms),
       plateau {A, t} ou None, semelle (a, m), P (kN), a_eff (m), diffusion (bool),
-      joint (bool, prédalle : joint au bord), titre."""
+      joint (bool, prédalle : joint au bord), titre ; k (facultatif) : ses textes grandis d'autant (la note, 6 pt au moins)."""
     sc = 0.22
+    f = max(1.0, ctx.get("k", 1.0))
     h = ctx["h"] * 1e3 * sc
     tc = ctx.get("chape", 0.0) * 1e3 * sc
     bu = ctx.get("b_element", 1.2) * 1e3 * sc
-    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 {int(190 + h + tc)}" width="100%" style="display:block">', DEFS.replace("chp_", "cpc_")]
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {900 + 30 * (f - 1):.0f} {int(190 + h + tc + 12 * (f - 1))}" width="100%" style="display:block">', DEFS.replace("chp_", "cpc_")]
     a = s.append
     a('<pattern id="cpc_hb" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#9ca3af" stroke-width="0.6"/></pattern>')
     yt = 120
@@ -468,7 +517,7 @@ def coupe(ctx: Dict) -> str:
     xs = [x3 - bu - 4, x3, x3 + bu + 4]
     if tc > 0:
         a(f'<rect x="{xs[0]:.0f}" y="{yt - tc:.0f}" width="{3 * bu + 8:.0f}" height="{tc:.0f}" fill="url(#cpc_hb)" stroke="{NOIR}" stroke-width="1"/>')
-        a(f'<text x="{xs[0] + 4:.0f}" y="{yt - tc - 6:.0f}" font-size="15" fill="{GRIS}">couche de compression {EC.saisie(ctx["chape"] * 1e3)}</text>')
+        a(f'<text x="{xs[0] + 4:.0f}" y="{yt - tc - 6:.0f}" font-size="{15 * f:.4g}" fill="{GRIS}">couche de compression {EC.saisie(ctx["chape"] * 1e3)}</text>')
     for k, (x0, nom) in enumerate(zip(xs, noms)):
         fill = ROUGE_F if k == 1 and ctx.get("taux", 0) > 1 else (ORANGE_F if k == 1 and ctx.get("taux", 0) >= 0.85 else "white")
         if ctx["type"] == "hourdis":
@@ -480,7 +529,7 @@ def coupe(ctx: Dict) -> str:
             for i in range(6):
                 a(f'<circle cx="{x0 + bu * (i + 0.5) / 6:.0f}" cy="{yt + h - 10:.0f}" r="2.2" fill="{NOIR}"/>')
         if nom:
-            a(f'<text x="{x0 + bu / 2:.0f}" y="{yt + h + 16:.0f}" font-size="16" fill="{ROUGE if k == 1 else GRIS}" font-weight="{600 if k == 1 else 400}" text-anchor="middle">{nom}</text>')
+            a(f'<text x="{x0 + bu / 2:.0f}" y="{yt + h + 2 + 14 * f:.0f}" font-size="{16 * f:.4g}" fill="{ROUGE if k == 1 else GRIS}" font-weight="{600 if k == 1 else 400}" text-anchor="middle">{nom}</text>')
     if ctx.get("joints_predalle"):
         for xj in (x3, x3 + bu + 4):
             a(f'<line x1="{xj - 2:.0f}" y1="{yt - tc:.0f}" x2="{xj - 2:.0f}" y2="{yt + h:.0f}" stroke="{NOIR}" stroke-width="2"/>')
@@ -488,35 +537,44 @@ def coupe(ctx: Dict) -> str:
     if ctx.get("plateau"):
         A, t = ctx["plateau"]["A"] * sc, max(ctx["plateau"]["t"] * sc, 4)
         a(f'<rect x="{xc - A / 2:.0f}" y="{top - t:.0f}" width="{A:.0f}" height="{t:.0f}" fill="url(#cpc_hc)" stroke="{NOIR}" stroke-width="1"/>')
-        a(f'<text x="{xc + A / 2 + 10:.0f}" y="{top - 4:.0f}" font-size="15" fill="{GRIS}">plateau {EC.saisie(ctx["plateau"]["A"])} × {EC.saisie(ctx["plateau"]["t"])}</text>')
+        a(f'<text x="{xc + A / 2 + 10:.0f}" y="{top - 4:.0f}" font-size="{15 * f:.4g}" fill="{GRIS}">plateau {EC.saisie(ctx["plateau"]["A"])} × {EC.saisie(ctx["plateau"]["t"])}</text>')
         top -= t
     sa = ctx["semelle"] * 1e3 * sc
     a(f'<rect x="{xc - sa / 2:.0f}" y="{top - 14:.0f}" width="{sa:.0f}" height="14" fill="{NOIR}"/>')
     a(f'<line x1="{xc}" y1="{top - 86:.0f}" x2="{xc}" y2="{top - 26:.0f}" stroke="{NOIR}" stroke-width="2" marker-end="url(#cpc_tk)"/>')
-    a(f'<text x="{xc + 10:.0f}" y="{top - 58:.0f}" font-size="17" font-weight="600" fill="{NOIR}">{EC.charge(ctx["P_saisi"], ctx["phi"])} kN</text>')
+    a(f'<text x="{xc + 10:.0f}" y="{top - 58:.0f}" font-size="{17 * f:.4g}" font-weight="600" fill="{NOIR}">{EC.charge(ctx["P_saisi"], ctx["phi"])} kN</text>')
     if ctx.get("a_eff"):
         e = ctx["a_eff"] * 1e3 * sc / 2
         for sg in (-1, 1):
             a(f'<line x1="{xc + sg * e:.0f}" y1="{yt - tc:.0f}" x2="{xc + sg * (e + tc + h / 2):.0f}" y2="{yt + h / 2:.0f}" stroke="{BLEU}" stroke-width="1" stroke-dasharray="4 3"/>')
-        a(f'<line x1="{xc - e:.0f}" y1="{yt + h + 30:.0f}" x2="{xc + e:.0f}" y2="{yt + h + 30:.0f}" stroke="{BLEU}" stroke-width="1" marker-start="url(#cpc_tk)" marker-end="url(#cpc_tk)"/>')
-        a(f'<text x="{xc}" y="{yt + h + 48:.0f}" font-size="16" fill="{BLEU}" text-anchor="middle">aire efficace {ctx["a_eff"] * 1e3:.0f} mm · diffusion à 45° jusqu\'au plan moyen</text>')
+        ya = yt + h + 16 + 14 * f
+        a(f'<line x1="{xc - e:.0f}" y1="{ya:.0f}" x2="{xc + e:.0f}" y2="{ya:.0f}" stroke="{BLEU}" stroke-width="1" marker-start="url(#cpc_tk)" marker-end="url(#cpc_tk)"/>')
+        a(f'<text x="{xc}" y="{ya + 3 + 15 * f:.0f}" font-size="{16 * f:.4g}" fill="{BLEU}" text-anchor="middle">aire efficace {ctx["a_eff"] * 1e3:.0f} mm · diffusion à 45° jusqu\'au plan moyen</text>')
     xr = xs[2] + bu + 14
     a(f'<line x1="{xr:.0f}" y1="{yt}" x2="{xr:.0f}" y2="{yt + h:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#cpc_tk)" marker-end="url(#cpc_tk)"/>')
-    a(f'<text x="{xr + 8:.0f}" y="{yt + h / 2 + 4:.0f}" font-size="15" fill="#374151">{EC.saisie(ctx["h"] * 1e3)}</text>')
+    a(f'<text x="{xr + 8:.0f}" y="{yt + h / 2 + 4:.0f}" font-size="{15 * f:.4g}" fill="#374151">{EC.saisie(ctx["h"] * 1e3)}</text>')
     if tc > 0:
         a(f'<line x1="{xr:.0f}" y1="{yt - tc:.0f}" x2="{xr:.0f}" y2="{yt}" stroke="#374151" stroke-width="1" marker-start="url(#cpc_tk)" marker-end="url(#cpc_tk)"/>')
-        a(f'<text x="{xr + 8:.0f}" y="{yt - tc / 2 + 4:.0f}" font-size="15" fill="#374151">{EC.saisie(ctx["chape"] * 1e3)}</text>')
+        a(f'<text x="{xr + 8:.0f}" y="{yt - tc / 2 + 4:.0f}" font-size="{15 * f:.4g}" fill="#374151">{EC.saisie(ctx["chape"] * 1e3)}</text>')
     a("</svg>")
     return "\n".join(s)
 
 
 # ---------------------------------------------------------------- balayage
-def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float, seuil: float = 1.0) -> str:
-    """Bandeau : taux du système selon la position de l'engin (vert ≤ seuil, rouge au-delà), position actuelle, pire."""
-    W, H = 900, 150
-    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" style="display:block">']
+def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float, seuil: float = 1.0, k: float = 1.0) -> str:
+    """Bandeau : taux du système selon la position de l'engin (vert ≤ seuil, rouge au-delà), position actuelle, pire.
+    ``k`` : ses textes grandis d'autant (la note : 6 pt au moins sur le papier) — ses lignes s'écartent avec eux, et son
+    titre se plie en deux quand il ne tient plus sur une."""
+    f = max(1.0, k)
+    titre = ["Taux du système selon la position x de l\'engin (m) — vert ≤ 100 %, rouge au-delà"]
+    if PL.largeur_prudente(titre[0], 11 * f) > 860:
+        titre = titre[0].split(" — ")
+    y0 = 12 + 18 * f + 14 * f * (len(titre) - 1)
+    y1 = y0 + 70
+    W, H = 900, y1 + 50 * f
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H:.4g}" width="100%" style="display:block">']
     a = s.append
-    x0, x1, y0, y1 = 60, W - 40, 30, 100
+    x0, x1 = 60, W - 40
     def X(x): return x0 + (x1 - x0) * x / L
     tmax = max([p["taux"] for p in points if p["taux"] is not None] + [1.2])
     def Y(t): return y1 - (y1 - y0) * min(t, tmax) / tmax
@@ -529,13 +587,14 @@ def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float
     if pts:
         a(f'<polyline points="{pts}" fill="none" stroke="{NOIR}" stroke-width="1.5"/>')
     a(f'<line x1="{x0}" y1="{Y(seuil):.1f}" x2="{x1}" y2="{Y(seuil):.1f}" stroke="{ROUGE}" stroke-width="1" stroke-dasharray="5 4"/>')
-    a(f'<line x1="{X(x_actuel):.1f}" y1="{y0 - 8}" x2="{X(x_actuel):.1f}" y2="{y1 + 6}" stroke="{BLEU}" stroke-width="2"/>')
-    a(f'<line x1="{x0}" y1="{y1}" x2="{x1}" y2="{y1}" stroke="#374151" stroke-width="1"/>')
+    a(f'<line x1="{X(x_actuel):.1f}" y1="{y0 - 8:.4g}" x2="{X(x_actuel):.1f}" y2="{y1 + 6:.4g}" stroke="{BLEU}" stroke-width="2"/>')
+    a(f'<line x1="{x0}" y1="{y1:.4g}" x2="{x1}" y2="{y1:.4g}" stroke="#374151" stroke-width="1"/>')
     for xm in range(0, int(L) + 1):
-        a(f'<text x="{X(xm):.1f}" y="{y1 + 16}" font-size="10" fill="{GRIS}" text-anchor="middle">{xm}</text>')
-    a(f'<text x="{x0}" y="{y0 - 12}" font-size="11" fill="#374151">Taux du système selon la position x de l\'engin (m) — vert ≤ 100 %, rouge au-delà</text>')
+        a(f'<text x="{X(xm):.1f}" y="{y1 + 6 + 10 * f:.4g}" font-size="{10 * f:.4g}" fill="{GRIS}" text-anchor="middle">{xm}</text>')
+    for i, t in enumerate(titre):
+        a(f'<text x="{x0}" y="{y0 - 12 - 14 * f * (len(titre) - 1 - i):.4g}" font-size="{11 * f:.4g}" fill="#374151">{t}</text>')
     if pire:
-        a(f'<text x="{x1}" y="{y1 + 34}" font-size="11" fill="{ROUGE}" font-weight="700" text-anchor="end">pire : x = {_fmt(pire["x"])} m · {pire["taux"] * 100:.0f} %</text>')
-    a(f'<text x="{x0}" y="{y1 + 34}" font-size="11" fill="{BLEU}" font-weight="700">position actuelle x = {EC.saisie(x_actuel, 2)} m</text>')
+        a(f'<text x="{x1}" y="{y1 + 10 + 24 * f:.4g}" font-size="{11 * f:.4g}" fill="{ROUGE}" font-weight="700" text-anchor="end">pire : x = {_fmt(pire["x"])} m · {pire["taux"] * 100:.0f} %</text>')
+    a(f'<text x="{x0}" y="{y1 + 10 + 24 * f:.4g}" font-size="{11 * f:.4g}" fill="{BLEU}" font-weight="700">position actuelle x = {EC.saisie(x_actuel, 2)} m</text>')
     a("</svg>")
     return "\n".join(s)

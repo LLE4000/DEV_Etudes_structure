@@ -486,14 +486,18 @@ class Style:
                         S.f_v, S.s_kv, S.ink, S.mut, S.rule, mode="flat",
                         sym_col=S.sym_col_v, lead=1.45)
             elif it[0] == "t":
-                place(S.s_kv * 1.5)
-                fr.down(S.s_kv * 1.5)
-                # réduit pour tenir dans la colonne (« On prend … » longs)
+                # « On prend … » : un peu réduit pour tenir sur sa ligne (jusqu'à 7 pt) ; plus long, REPLIÉ dans la colonne à
+                # cette taille (lot DH, étape 5, E2 : réduit à 6 pt, « On prend Treillis 10/10/100/100 + 3 Ø12 + … » en sortait et
+                # s'écrivait sur la colonne voisine)
                 tsz = S.s_kv
                 wt = d.w(it[1], S.f_v, tsz)
                 if wt > fr.w > 0:
-                    tsz = max(6.0, tsz * fr.w / wt)
-                d.t(fr.x, fr.y, it[1], S.f_v, tsz, S.ink)
+                    tsz = max(7.0, tsz * fr.w / wt)
+                lignes = d.wrap(it[1], S.f_v, tsz, fr.w)
+                place(S.s_kv * 1.5 + (len(lignes) - 1) * tsz * 1.3)
+                for i, ligne in enumerate(lignes):
+                    fr.down(tsz * 1.3 if i else S.s_kv * 1.5)
+                    d.t(fr.x, fr.y, ligne, S.f_v, tsz, S.ink)
             elif it[0] == "s":
                 place(S.s_kv * 3.2)
                 fr.down(S.s_kv * 1.75)
