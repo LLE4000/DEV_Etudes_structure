@@ -1062,7 +1062,7 @@ def section_options(cfg: Config, u: Dict, el: Dict, coefficients: Sequence = (),
               ("aide", AIDE_NOTE_TAUX),
               ("grp", "Cartouche"), "id_red"]
     if avec_visserie:
-        items.append(("html", C.ligne(libelle_visserie, C.texte(["visserie"], el.get("visserie"), cfg.visserie_defaut), "",
+        items.append(("html", C.ligne(libelle_visserie, C.texte_long(["visserie"], el.get("visserie"), cfg.visserie_defaut), "",
                                       aide_visserie or "Rondelles et écrous par boulon, portés au cartouche du plan. Ex. : "
                                       "« 1 rondelle + 2 écrous (contre-écrou) ».", full=True)))
     items += ["id_projet", "id_date", ("grp", "Dessins")]

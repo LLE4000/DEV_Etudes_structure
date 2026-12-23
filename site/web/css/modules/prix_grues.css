@@ -57,6 +57,9 @@
 .pg-tab th, .pg-tab td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .pg-tab thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); font-size: 11px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
 .pg-tab thead th small { display: block; font-weight: 500; color: var(--ink-4); }
+/* la base des prix : l'intitulé d'une colonne de prix se replie sur la largeur de ses champs (« Châssis standard (fixe lesté) » imposait
+   la sienne) */
+.pg-base thead th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
 .pg-tab .n { text-align: right; }
 .pg-gh th { background: var(--bg-sunken); font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
 .pg-l .po .nm { font-weight: 600; color: var(--ink); }
@@ -78,6 +81,7 @@
   font: inherit; font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
 .pg-in.q { width: 52px; }
 .pg-in.t { width: 100%; min-width: 120px; text-align: left; }
+.field > .pg-in { min-width: 0; padding: 0; }      /* (dans un champ de la charte, le cadre et la marge sont les siens) */
 .pg-in:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
 .pg-in::placeholder { color: var(--ink-4); }
 .pg-in.force { border-color: #e67e22; background: color-mix(in srgb, #e67e22 14%, var(--panel)); font-weight: 700; }
@@ -159,14 +163,30 @@
 #ck-pg-aide p { font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
 
 /* ------------------------------------------------------------------ la base des prix */
-.pg-base .pg-gn { min-width: 250px; position: sticky; left: 0; background: var(--panel); z-index: 1; }
-.pg-base .pg-gn > span { white-space: nowrap; }
+.pg-base .pg-gn { min-width: 220px; position: sticky; left: 0; background: var(--panel); z-index: 1; }
+/* le nom d'une grue : son écusson à gauche, « retirer » à droite, le nom puis son code entre les deux (l'écusson restait seul au-dessus
+   d'un nom long, « retirer » tombait une ligne plus bas : 82 px de haut pour une ligne de texte, 23/12/2026) */
+.pg-base .pg-gn > span:not(.pg-pt) { display: block; margin-left: 0; line-height: 1.25; }
+.pg-base .pg-gn > small { margin-left: 0; }
+.pg-base .pg-gn:has(> .pg-pt) { padding: 6px 32px 6px 30px; }
+.pg-base .pg-gn > .pg-pt { position: absolute; left: 6px; top: 6px; margin: 0; }
+.pg-base .pg-gn > .pg-x { position: absolute; right: 5px; top: 50%; float: none; margin: -11px 0 0; }
+/* entre le nom et la dernière colonne, qui restent visibles, il faut la place de la plus large des colonnes de prix : le nom se replie ;
+   au téléphone, l'écusson d'un prix passe au-dessus de son champ */
+@container pgdetail (max-width: 420px) {
+  .pg-base .pg-gn { min-width: 108px; }
+  .pg-base .pg-c .pg-cw { flex-direction: column; align-items: flex-end; }
+  .pg-base .pg-gn:has(> .pg-pt) { padding: 26px 4px 6px 6px; }
+  .pg-base .pg-gn > .pg-x { top: 4px; margin: 0; }
+}
 .pg-gn { display: table-cell; }
 .pg-gn > span { font-weight: 600; margin-left: 4px; }
 .pg-gn > small { display: block; font-size: 10.5px; color: var(--ink-4); font-weight: 500; margin-left: 22px; }
 .pg-gn .pg-x { float: right; width: 22px; height: 22px; margin-top: -2px; }
 .pg-c .pg-cw { display: flex; align-items: center; gap: 3px; justify-content: flex-end; }
-.pg-c .pg-in { width: 78px; }
+/* (« non disponible » se lit entier : la place de son texte, --n, posée par commun._place) */
+.pg-c .pg-in { width: max(78px, calc(var(--n, 2) * 1ch + 14px)); }
+@supports (field-sizing: content) { .pg-c .pg-in { field-sizing: content; width: auto; min-width: 78px; } }
 .pg-c.manq .pg-in { background: color-mix(in srgb, #f1c40f 18%, var(--panel)); }
 .pg-c.corr .pg-in { border-color: #2563c9; color: #2563c9; font-weight: 700; }
 .pg-c.int .pg-in { background: var(--bg-sunken); }
@@ -187,7 +207,13 @@ tr.ret { opacity: .55; }
 .pg-hist td { font-size: 11.5px; }
 
 /* ------------------------------------------------------------------ la grille des fondations */
-.pg-grille .pg-gn { min-width: 210px; }
+/* (sans défiler : le nom prend la place qui reste et se replie ; à 210 px, il cachait « Dalle sur sol » et « Poutres » au téléphone) */
+.pg-grille .pg-gn > span { display: block; margin-left: 0; line-height: 1.3; }
+@container pgdetail (max-width: 420px) {
+  .pg-grille .pg-fc > button { min-width: 0; padding: 6px 2px; }
+  .pg-grille .pg-fc > button b { font-size: 14px; }
+  .pg-grille .pg-fc > button small { flex-wrap: wrap; justify-content: flex-end; text-align: right; }
+}
 .pg-fc { padding: 3px !important; }
 .pg-fc > button { display: grid; justify-items: end; gap: 2px; width: 100%; min-width: 120px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px;
   text-align: right; background: transparent; color: var(--ink); }

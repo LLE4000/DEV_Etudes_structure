@@ -164,6 +164,29 @@ chk("un texte libre long a son champ de plusieurs lignes (texte_long) ; la place
 chk("ces trois champs ont leur règle dans css/site.css",
     any("[data-lu]" in s and "::before" in s for s, _, _ in _site) and any(".field.long" in s for s, _, _ in _site) and any("var(--n" in d for _, d, _ in _site))
 
+_partout = [(nom, s, d, m) for nom in ("charte.css", "site.css", "etabli.css") for s, d, m in regles(CSS[nom])]
+
+
+def fige_la_colonne(regles_):
+    """Les règles communes qui donnent à la colonne des champs d'une ligne (.row) une largeur en px : le texte d'un champ n'y tient plus."""
+    return [(n, s, m) for n, s, d, m in regles_ if s == ".row" and re.search(r"grid-template-columns:[^;]*(?<![\w(])\d+px\s*(;|$)", d)]
+
+
+chk("la colonne des champs s'élargit pour le texte de son champ, aux trois formats (.row, --ch) : aucune règle commune ne la fige",
+    any(s == ".row" and "minmax(var(--ch), min-content)" in d and "--ch: 132px" in d for _n, s, d, m in _partout if not m)
+    and len([1 for _n, s, d, m in _partout if s == ".row" and m and "--ch:" in d]) == 2 and not fige_la_colonne(_partout), fige_la_colonne(_partout))
+chk("mutation · la colonne des champs figée à 118 px, comme avant : le contrôle rougit",
+    fige_la_colonne(_partout + [("charte.css", ".row", " grid-template-columns: minmax(0, 1fr) 118px; ", "@media (max-width: 1360px)")]) != [])
+chk("des segments ne descendent jamais sous leur mot le plus long : à côté du libellé s'ils tiennent, sinon sur leur propre ligne",
+    any(s == ".row:has(> .seg.full)" and "flex-wrap: wrap" in d for _n, s, d, _m in _partout)
+    and not [(n, s, d) for n, s, d, _m in _partout if s.endswith(".seg.full button") and "#donnees" in s and re.search(r"min-width:\s*(0|\d+px)", d)],
+    [(n, s, d) for n, s, d, _m in _partout if s.endswith(".seg.full button") and "#donnees" in s and "min-width" in d])
+chk("« Sans projet », un mot du site dans une place faite pour un nom tapé, ne se coupe pas (#fil-chantier[data-vide], js/etabli.js)",
+    any(s == "#fil-chantier[data-vide]" and "flex: none" in d for _n, s, d, _m in _partout) and 'toggleAttribute("data-vide", !fil)' in JS["etabli.js"])
+_retirer = [(n, s, d.strip()[:120]) for n in CSS for s, d, _m in regles(CSS[n]) if re.search(r"grid-template-columns:[^;]*\b24px\s*(;|$)", d)]
+chk("la colonne du bouton « retirer » a sa largeur (--moins : 24 px, 44 px au doigt) : aucune grille ne la fige à 24 px",
+    len([1 for _n, s, d, _m in _partout if s == ":root" and "--moins:" in d]) == 3 and not _retirer, _retirer)
+
 # ================================================================ 6. le bloc du harnais
 BOITES, VERIF = lire(WEB, "verifier_boites.js"), lire(WEB, "verifier_site.js")
 chk("verifier_site.js joue le bloc « boites » (tout, ou un écran : « boites:<clé> »), et le site publié ne l'emporte pas",

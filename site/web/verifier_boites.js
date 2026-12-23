@@ -276,7 +276,11 @@ const outilsDePage = (NOMS_TAPES) => {
       for (const c of coupeurs(tb)) { if (c.x === 'visible') continue; if (!def && (c.x === 'auto' || c.x === 'scroll') && c.e.scrollWidth > c.e.clientWidth + 1) def = c.e; g = Math.max(g, c.g); d = Math.min(d, c.d); }
       const sort = (c) => Math.max(br(c).right - d, g - br(c).left), dehors = cel.filter((c) => sort(c) > 1);
       if (def && montre(def) && sort(cel[0]) <= 1 && sort(cel[cel.length - 1]) <= 1) {
-        defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), px: def.scrollWidth - def.clientWidth });
+        // (entre la première et la dernière colonne, qui restent en place, la plus large des autres doit tenir : sinon le défilement
+        //  ne la montre jamais entière — la grille des fondations de grue y perdait « Dalle sur sol » au téléphone)
+        const mil = cel.slice(1, -1).sort((a, b) => br(b).width - br(a).width)[0], fen = d - g - br(cel[0]).width - br(cel[cel.length - 1]).width;
+        defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), px: def.scrollWidth - def.clientWidth, fen: Math.round(fen), mil: mil ? Math.round(br(mil).width) : 0 });
+        if (mil && fen < br(mil).width - 1) F.colonnes.push({ t: bref(mil.textContent), ou: chemin(tb), px: Math.round(br(mil).width - fen), quoi: `il défile, mais cette colonne (${Math.round(br(mil).width)} px) ne tient pas entre les deux qui restent (${Math.round(fen)} px)` });
         // (admis s'il le FAUT : une colonne de texte qui tient sa phrase sur une ligne pouvait se replier d'abord)
         const raide = [...tb.querySelectorAll('td, th')].find((c) => c.colSpan === 1 && net(c.textContent).length > 24 && /\p{L}{3,} .*\p{L}{3,}/u.test(net(c.textContent)) && cs(c).whiteSpace.includes('nowrap') && vu(c) && br(c).height < 40);
         if (raide) F.colonnes.push({ t: bref(raide.textContent), ou: chemin(raide), px: def.scrollWidth - def.clientWidth, quoi: 'il défile, et cette colonne de texte ne se replie pas' });
@@ -647,7 +651,9 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
           const suite = [null, ...(F.cas || TOUT ? E.cas : [])];
           for (const c of suite) {
             if (c) await pg.evaluate(({ k, nom, chantier, dossier, etat }) => { const t = Date.now(); localStorage.setItem('stab.notes.v1', JSON.stringify({ boites: { id: 'boites', module: k, nom, chantier, dossier, indice: 'A', cree: t, modifie: t, etat, resume: null, vignette: '' } })); }, { k, nom, chantier: CHANTIER, dossier: DOSSIER, etat: c.photo.etat });
-            await aller(`${BASE}/${page}?${c ? 'note=boites' : new URLSearchParams({ nom, chantier: CHANTIER })}`);
+            // (la note neuve s'ouvre comme depuis sa carte : ni nom ni projet — « Sans projet », le nom du module ; les cas portent
+            //  les noms longs. Le paramètre inconnu ne sert qu'à changer d'adresse d'un format à l'autre)
+            await aller(`${BASE}/${page}?${c ? 'note=boites' : `boites=${F.nom}`}`);
             verser(c ? c.nom : 'note neuve', await pg.evaluate((o) => window.__boites.module_(o), { ...o, photo: o.photo && !c, tapes: [...o.tapes, nom] }));
           }
           if (E.messages.length) verser('messages', await pg.evaluate(([o, t]) => window.__boites.messages(o, t), [{ ...o, photo: false }, E.messages]));

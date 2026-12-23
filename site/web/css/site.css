@@ -17,12 +17,19 @@ a { color: inherit; text-decoration: none; }
 /* (le fil d'une bibliothèque : ses mots sont ceux du site, ils passent à la ligne au lieu d'être coupés net) */
 .top .crumbs > b, .top .crumbs > #bib-titre { white-space: normal; line-height: 1.25; }
 #fil-chantier { min-width: 0; max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }
+#fil-chantier[data-vide] { flex: none; }      /* « Sans projet », un mot du site : il s'y lisait « Sans … » sous 1 400 px (23/12/2026) */
 .crumbs .nomnote { flex: 0 1 260px; width: auto; min-width: 110px; text-overflow: ellipsis; }   /* coupé : « … », pas au milieu d'une lettre */
 /* le fil de la note (chantier › dossier) ne s'efface pas devant le champ du nom, là où la barre a la place (1 400 px et
    plus) : c'est le nom qui cède d'abord, jusqu'à 110 px (sa part du manque est 9 999 fois plus grande) ; le fil ne se coupe
    qu'ensuite — l'un et l'autre par « … ». (23/12/2026 : le fil, incompressible, laissait la barre couper le champ NET :
    « Poutre en béton armé » s'y lisait « Poutr ».) Plus étroit, ils se partagent le manque. */
 @media (min-width: 1400px) { .crumbs .nomnote { flex-shrink: 9999; } }
+/* Plus étroit, la barre ne prend que la place des textes, et l'indicateur d'enregistrement cède le premier : il passe sur deux lignes */
+@media (min-width: 701px) and (max-width: 1399px) {
+  .crumbs .nomnote { flex-basis: auto; max-width: 260px; field-sizing: content; }
+  .top .et-enr { flex: 0 9999 auto; min-width: min-content; }
+  .top .et-enr .et-enr-txt { white-space: normal; }
+}
 .crumbs a { display: grid; place-items: center; color: var(--ink-3); }
 .crumbs a:hover { color: var(--ink); }
 .nomnote { border: 1px solid transparent; border-radius: 6px; background: transparent; font-weight: 650; color: var(--ink); padding: 2px 6px;
@@ -91,10 +98,9 @@ a { color: inherit; text-decoration: none; }
    survol, comme les autres boutons sous 1 100 px), et l'étiquette « Non enregistrée » d'une note provisoire ne redit pas
    l'indicateur qui la suit (« Pas encore enregistré ») — comme au téléphone ; l'indice d'une note écrite reste.
    (verifier_site.js, filtre « ouverture » : le nom mesuré à la tablette, chaque module.) */
-@media (min-width: 701px) and (max-width: 1199px) {
-  .top .et-ranger .lbl { display: none; }
-  .top .et-ind[data-provisoire="1"] { display: none; }
-}
+@media (min-width: 701px) and (max-width: 1199px) { .top .et-ranger .lbl { display: none; } }
+/* (sous 1 400 px aussi au PC : « Sans projet » et le nom n'y avaient plus leur place — 0 px et 110 px à 1 280 px, 23/12/2026) */
+@media (min-width: 701px) and (max-width: 1399px) { .top .et-ind[data-provisoire="1"] { display: none; } }
 .et-rangement { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(13, 21, 37, .32); }
 .et-rangement[hidden] { display: none !important; }
 .et-rg-carte { width: min(420px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-2);
@@ -482,9 +488,11 @@ td .valid.ok[data-niveau="or"] { color: var(--or); background: var(--or-soft); }
 .secard .sh2 .indice { min-width: 22px; height: 22px; padding: 0 5px; }
 .secard .sh2 .pct { margin-left: auto; }
 .secard .sh2 .moins { margin-left: 4px; }
-.lit { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 24px; }
+/* (--moins : la largeur du bouton « retirer », 44 px au doigt ; sa colonne la prend — à 24 px, il sortait de 8 px du panneau) */
+:root { --moins: 24px; }
+.lit { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) var(--moins); }
 .lit .field { height: 32px; }
-.moins { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--ink-3); }
+.moins { width: var(--moins); height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--ink-3); }
 .moins:hover { background: var(--bg-sunken); color: var(--nok); }
 .moins svg.i { width: 13px; height: 13px; }
 button.addrow { justify-content: flex-start; width: max-content; }
@@ -591,7 +599,11 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 /* une ligne de segments : à côté du libellé s'ils tiennent, sinon sur leur propre ligne, sur toute la largeur
    (« Platine · Latérale · Soudé · Scellé », « Directionnelle · Simplifiée » ne tenaient pas dans les 178 px du cadre
    de 304 px, sous 1 360 px) */
-.row.full:has(> .seg.full) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.row:has(> .seg.full) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+/* (dans la colonne des champs quand ils y tiennent : le libellé prend toute la place libre — « Standard · Pied d'ancrage · Roulant ·
+   Hors standard » se superposaient dans 118 px, 23/12/2026) */
+.row:has(> .seg.full) > label { flex: 999 1 0; min-width: min-content; }
+.row:has(> .seg.full) > .seg.full { flex: 1 1 var(--ch); min-width: min-content; }
 .row.full:has(> .seg.full) > label { flex: 0 0 84px; }
 .row.full:has(> .seg.full) > .seg.full { flex: 1 1 auto; min-width: 0; }
 /* (un libellé long passe à la ligne plutôt que d'être coupé : la charte, « .row > label ») */
@@ -713,7 +725,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
      « assemblages » l'a mesurée dans la fenêtre des solutions ; 46 px au téléphone, plus bas) */
   .pk-row { height: 44px; }
   .btn.meteo, .btn.meteo.sm, .addrow, .moins, .fchip { min-height: 44px; }
-  .moins { min-width: 44px; }
+  :root { --moins: 44px; }
 
   /* l'accueil : la colonne des chantiers passe sous les modules */
   .page.accueil { grid-template-columns: minmax(0, 1fr); }
@@ -818,7 +830,8 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .case { min-height: 40px; }
   .case input { width: 20px; height: 20px; }
   .addrow { min-height: 44px; }
-  .moins { width: 44px; height: 44px; }
+  :root { --moins: 44px; }
+  .moins { height: 44px; }
   .prof { height: 44px; }
   .pk-row { height: 46px; }
   .fchip { height: 44px; padding: 0 13px; font-size: 13px; }
