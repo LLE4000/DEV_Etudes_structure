@@ -168,6 +168,19 @@ const outilsDePage = (NOMS_TAPES) => {
       textes.push({ n, p, rs, t: net(d), etat: '' });
     }
 
+    // ---- ce qui a le droit de défiler de côté : un tableau, une bande (tous ses enfants sur UNE rangée). Un texte, une pastille qui ne se
+    //  replie pas fait défiler son panneau tout entier : c'est lui, la faute
+    const _bande = new Map();
+    const estBande = (e) => {
+      if (_bande.has(e)) return _bande.get(e);
+      let x = e; while (x.children.length === 1) x = x.firstElementChild;
+      const q = [...x.children].filter((y) => vu(y) && br(y).height > 1).map(br);
+      const b = q.length > 1 && q.every((y) => Math.min(y.bottom, q[0].bottom) - Math.max(y.top, q[0].top) > 0.5 * Math.min(y.height, q[0].height));
+      _bande.set(e, b);
+      return b;
+    };
+    const peutDefiler = (e, cadre) => { const tb = e.closest('table'); return (tb && cadre !== tb && cadre.contains(tb)) || estBande(cadre); };
+
     // ---- 1. chaque ligne de texte contre les boîtes qui la coupent ou la font défiler, puis contre la fenêtre
     const defilants = new Set(), restes = [];
     for (const t of textes) {
@@ -178,7 +191,13 @@ const outilsDePage = (NOMS_TAPES) => {
           const dx = Math.max(r.right - c.d, c.g - r.left);
           if (dx > 1) {
             if (c.x === 'hidden' || c.x === 'clip') { coupee(c, t, Math.round(dx), false); t.etat = 'coupe'; break; }
-            if (c.x === 'auto' || c.x === 'scroll') { defilants.add(c.e); if (!montre(c.e)) ajouter(F.muets, c.e, { t: bref(t.t), ou: chemin(c.e), px: Math.round(dx) }); t.etat = 'defile'; break; }
+            if (c.x === 'auto' || c.x === 'scroll') {
+              defilants.add(c.e);
+              if (!montre(c.e)) ajouter(F.muets, c.e, { t: bref(t.t), ou: chemin(c.e), px: Math.round(dx) });
+              if (!peutDefiler(t.p, c.e)) ajouter(F.boites, t.p, { t: bref(t.t), ou: chemin(t.p), px: Math.round(dx), quoi: `fait défiler de côté tout ${nom1(c.e)}` });
+              t.etat = 'defile';
+              break;
+            }
           }
           if (!defileY && (c.y === 'hidden' || c.y === 'clip') && (r.bottom > c.b + haut || r.top < c.h - haut)) { coupee(c, t, Math.round(Math.max(r.bottom - c.b, c.h - r.top)), true); t.etat = 'coupe'; break; }
           if (c.y === 'auto' || c.y === 'scroll') defileY = true;
@@ -296,7 +315,7 @@ const outilsDePage = (NOMS_TAPES) => {
         // (entre la première et la dernière colonne, qui restent en place, la plus large des autres doit tenir : sinon le défilement
         //  ne la montre jamais entière — la grille des fondations de grue y perdait « Dalle sur sol » au téléphone)
         const mil = cel.slice(1, -1).sort((a, b) => br(b).width - br(a).width)[0], fen = d - g - br(cel[0]).width - br(cel[cel.length - 1]).width;
-        defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), px: def.scrollWidth - def.clientWidth, fen: Math.round(fen), mil: mil ? Math.round(br(mil).width) : 0 });
+        defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), cadre: nom1(def), px: def.scrollWidth - def.clientWidth, fen: Math.round(fen), mil: mil ? Math.round(br(mil).width) : 0 });
         if (mil && fen < br(mil).width - 1) F.colonnes.push({ t: bref(mil.textContent), ou: chemin(tb), px: Math.round(br(mil).width - fen), quoi: `il défile, mais cette colonne (${Math.round(br(mil).width)} px) ne tient pas entre les deux qui restent (${Math.round(fen)} px)` });
         // (admis s'il le FAUT : une colonne de texte qui tient sa phrase sur une ligne pouvait se replier d'abord)
         const raide = [...tb.querySelectorAll('td, th')].find((c) => c.colSpan === 1 && net(c.textContent).length > 24 && /\p{L}{3,} .*\p{L}{3,}/u.test(net(c.textContent)) && cs(c).whiteSpace.includes('nowrap') && vu(c) && br(c).height < 40);
