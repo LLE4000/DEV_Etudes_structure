@@ -494,7 +494,7 @@ chk("chaque vue porte son en-tête technique : le titre et ce qu'elle dessine, l
     "pas de bande d'efforts (k n'est pas un effort)",
     all('class="et-ent"' in v["entete"] and "et-eff" not in v["entete"] for v in r0["vues"])
     and all("Sondage CPT · semelle 2 × 2 m à D = 1 m · q = 150 kPa" in t_ and f"k = {texte(C.fr(x['k_bas'], 2))} MN/m³ ({pos0.lower()})" in t_ for t_ in ENT)
-    and ENT[0].startswith("DIFFUSION ·") and ENT[3].startswith("À ENCODER DANS SCIA · " + pos0), ENT)
+    and ENT[0].startswith("Diffusion ·") and ENT[3].startswith("À encoder dans SCIA · " + pos0), ENT)
 chk("plus de cadre « Dans cette note » ; une fondation seule : pas de statut de note", r0["elements"] == "" and r0["statut_html"] == "")
 deux_f = req(module="sol", action="ajouter", etat=e0)
 chk("deux fondations : la note dit son statut", deux_f["statut_html"] != "" and deux_f["etat"]["actif"] == 1, deux_f["statut_html"])

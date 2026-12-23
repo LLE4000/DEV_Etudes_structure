@@ -723,7 +723,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .flyout .fl-h .pcoll { width: 44px; height: 44px; }
   /* une LIGNE de sélecteur se touche elle aussi (25/11/2026 : elle était restée à 34 px à la tablette — le harnais
      « assemblages » l'a mesurée dans la fenêtre des solutions ; 46 px au téléphone, plus bas) */
-  .pk-row { height: 44px; }
+  .pk-row { min-height: 44px; }
   .btn.meteo, .btn.meteo.sm, .addrow, .moins, .fchip { min-height: 44px; }
   :root { --moins: 44px; }
 
@@ -759,16 +759,21 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
      « À compléter » de 93 px : le texte entier passait SOUS la pastille — elle reste dans le message, le title et le
      menu ⋯ (.et-mi-enr). Et l'indicateur ne sort jamais de sa colonne : au pire (une pastille plus large encore, un
      écran plus étroit), son texte se termine par « … », jamais sous la pastille (verifier_site.js, « enregistrement »). */
-  .mtop .et-l2 { display: flex; align-items: center; gap: 5px; min-width: 0; height: 16px; }
-  .mtop .et-l2 .et-enr { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 4px; font-size: 12px; }
+  /* (deux mots du site qui n'y tiennent pas ensemble — « Pas encore enregistré », « Sans projet », à côté de « Données incomplètes » —
+     passent à la ligne : 26 + 2 × 14 px, la hauteur de l'en-tête) */
+  .mtop .et-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; min-width: 0; min-height: 16px; line-height: 14px; }
+  .mtop .et-l2 .et-enr { flex: 0 1 auto; min-width: 0; max-width: 100%; gap: 4px; font-size: 12px; line-height: 14px; }
   .mtop .et-l2 .et-enr-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .mtop .et-enr-raison { display: none; }
   .et-enr-mot:not(:empty) { display: none; }
   .mtop .et-l2 .et-enr-ic svg.i { width: 13px; height: 13px; }
   .mtop .et-l2 .et-enr[data-enr="echec"] { padding: 0 4px 0 3px; border-radius: 4px; }
   .mtop #fil-m { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtop #fil-m[data-vide] { flex: 0 0 auto; }
   .mtop .calcule { margin: 0; flex: none; }
-  .mtop .mchip { flex: none; height: 44px; min-width: 50px; padding: 0 9px; border: 0; font-size: 13px; font-family: inherit; cursor: pointer; }
+  /* (un état en mots se replie : « Données incomplètes » prenait 142 px au nom de la note) */
+  .mtop .mchip { flex: none; height: 44px; min-width: 50px; max-width: 104px; padding: 0 9px; border: 0; font-size: 13px; line-height: 1.2;
+    white-space: normal; font-family: inherit; cursor: pointer; }
   .mmenu { position: fixed; top: 52px; right: 8px; z-index: 30; display: flex; flex-direction: column; width: min(300px, calc(100vw - 16px));
     padding: 6px; background: var(--panel); border: 1px solid var(--frame); border-radius: 14px; box-shadow: var(--shadow-pop); }
   .mmenu .mi { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border-radius: 10px;
@@ -833,7 +838,7 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   :root { --moins: 44px; }
   .moins { height: 44px; }
   .prof { height: 44px; }
-  .pk-row { height: 46px; }
+  .pk-row { min-height: 46px; }
   .fchip { height: 44px; padding: 0 13px; font-size: 13px; }
   .flyout .fl-h .pcoll { width: 44px; height: 44px; }
 

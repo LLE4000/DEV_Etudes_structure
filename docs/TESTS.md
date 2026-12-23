@@ -401,8 +401,9 @@ La règle : `docs/site/CHARTE_ERGONOMIE.md`, § 4. Deux gardes : l'une MESURE l'
 
 **Le bloc « boites »** (`site/web/verifier_boites.js`, joué par `verifier_site.js`) lit l'écran par lui-même, comme l'œil
 (`Range.getClientRects`, `scrollWidth`, `getComputedStyle`, `checkVisibility`), et compte sept sortes de défaut : une colonne de
-tableau hors de la fenêtre ; une étiquette du site tronquée ; la valeur d'un champ plus large que sa place ; un texte hors de sa boîte ;
-un texte au bord de l'écran ou de sa carte ; une unité en capitales ; un défilement de côté que rien ne montre.
+tableau hors de la fenêtre (ou qu'on ne voit jamais entière entre les deux colonnes qui restent) ; une étiquette du site tronquée (ou le
+choix allumé hors de sa bande) ; la valeur d'un champ plus large que sa place ; un texte hors de sa boîte ; un texte au bord de l'écran ou
+de sa carte ; une unité en capitales ; un défilement de côté que rien ne montre.
 
 - Où : chaque module (la note neuve, puis des cas de `tests/reference_refonte`), l'accueil, les projets, l'équipe, les paramètres, les
   trois bibliothèques. Dans chacun : chaque rubrique, chaque vue, le résultat déplié, chaque fenêtre de calcul, chaque sélecteur, chaque
@@ -413,5 +414,6 @@ un texte au bord de l'écran ou de sa carte ; une unité en capitales ; un défi
   capture de chaque écran lu ; `BOITES_FORMATS=390` ne joue que cette largeur ; `BOITES=tout` joue tous les cas de référence.
 
 **`tests/test_feuilles_boites.py`** (sans navigateur, une seconde) tient les sources : la liste FERMÉE des règles qui écourtent un
-nom tapé par « … » ; le Python qui n'écourte aucun texte du site ; les tableaux de calcul (`.vtab`) sans largeur figée ; l'observateur
-unique (`veillerBoites`) ; les menus et les champs longs. Une étiquette qu'on coupe de nouveau y rougit avant le navigateur.
+nom tapé par « … » ; le Python qui n'écourte aucun texte du site ; les tableaux de calcul (`.vtab`) et la colonne des champs (`--ch`)
+sans largeur figée ; l'observateur unique (`veillerBoites`) ; les menus et les champs longs ; les segments. Une étiquette qu'on coupe de
+nouveau y rougit avant le navigateur.

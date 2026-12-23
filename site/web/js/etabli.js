@@ -19,7 +19,7 @@
 //     d'un calcul neuf (moteur/apercus/<clé>.json) ou le dernier enregistrement d'une note rouverte, montré neutre ;
 //     body[data-ecran] dit l'état : demarrage, apercu, pret, erreur.
 import * as N from "./notes.js";
-import { toast, retirerToast, esc, telecharger, texteTaux, lireManifeste, bandeauDemarrage, lectureSeule, TEXTE_DEMARRAGE, SUITE_LECTURE,
+import { toast, retirerToast, montrerChoisi, esc, telecharger, texteTaux, lireManifeste, bandeauDemarrage, lectureSeule, TEXTE_DEMARRAGE, SUITE_LECTURE,
   SUITE_APERCU, ACTIONS_SANS_MOTEUR, texteEchecDemarrage, valeurSaisie, motRefus, segmentAEnvoyer, viderAuFocus } from "./commun.js";
 import * as GB from "./gabarit.js";
 import { cablerToile } from "./toile.js";
@@ -174,7 +174,7 @@ export function ouvrirEtabli(hote, ctx) {
       ctx.titre(`${note.nom || N.MODULES[MODULE].nom} · Stab Méthodes`);
       const fil = [note.chantier, note.dossier].filter(Boolean).join(" › ");
       $("#fil-chantier").textContent = fil || "Sans projet";
-      $("#fil-chantier").toggleAttribute("data-vide", !fil);      // (un mot du site : jamais coupé — css/site.css)
+      document.querySelectorAll("#fil-chantier, #fil-m").forEach((e) => e.toggleAttribute("data-vide", !fil));      // (un mot du site : jamais coupé — css/site.css)
       $("#fil-m").textContent = [provisoire ? "" : identite(), fil || "Sans projet"].filter(Boolean).join(" · ");      // (comme au PC : seul un nom tapé y finit par « … »)
       const ind = $("#et-ind");
       ind.textContent = identite();
@@ -692,6 +692,7 @@ export function ouvrirEtabli(hote, ctx) {
       if (!bench.querySelector(`#vues [data-vue="${CSS.escape(k)}"]`)) return;
       vueCourante = k;
       bench.querySelectorAll("[data-vue]").forEach((e) => e.classList.toggle("on", e.dataset.vue === vueCourante));
+      montrerChoisi($("#vues"));
       toile.vue(vueCourante);
     }
     $("#vues").addEventListener("click", (ev) => {
@@ -712,7 +713,7 @@ export function ouvrirEtabli(hote, ctx) {
         b.setAttribute("aria-pressed", b.dataset.onglet === t ? "true" : "false");
       });
       fermerVolets();
-      if (t === "dessin") image(() => toile.vue(vueCourante));
+      if (t === "dessin") image(() => { montrerChoisi($("#vues")); toile.vue(vueCourante); });
     }
     function onglet(t) {
       montrerOnglet(t);
@@ -965,8 +966,9 @@ export function ouvrirEtabli(hote, ctx) {
       }
       const l = f.querySelector(".pk-list");
       if (l) {
-        const r = l.querySelector(".pk-row");
-        l.scrollTop = (r ? r.offsetHeight : 34) * (+f.dataset.debut || 0);
+        // (la rangée du début, à sa place : un nom sur deux lignes en fait de hauteurs différentes)
+        const r = l.querySelectorAll(".pk-row")[+f.dataset.debut || 0];
+        l.scrollTop = r ? r.offsetTop - l.offsetTop : 0;
       }
     }
 

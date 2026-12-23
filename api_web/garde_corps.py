@@ -650,7 +650,7 @@ def _entete(res: Dict, titre: str) -> str:
     m = res["methode"]
     sous = f"{C.esc(res.get('type_libelle', ''))} · {C.esc(res['acier']['nuance'])} · {MODES.get(m.get('mode'), '')}"
     charges = " · ".join(f"{c['symbole'].replace('_', '')} = {C.nb(c['valeur'])} {c['unite']}" for c in _charges_du_calcul(res))
-    return E.entete(titre.upper(), sous, [(res.get("geometrie") or {}).get("phrase", ""), charges], None)
+    return E.entete(titre, sous, [(res.get("geometrie") or {}).get("phrase", ""), charges], None)
 
 
 def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> str:

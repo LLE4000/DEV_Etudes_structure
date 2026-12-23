@@ -189,6 +189,22 @@ const outilsDePage = (NOMS_TAPES) => {
       }
     }
     compte.defilants = defilants.size;
+    // (dans une bande qui défile, le choix allumé se voit entier : sinon elle ne dit plus où l'on est)
+    for (const e of defilants) {
+      const on = [...e.children].find((x) => x.matches('.on, [aria-pressed="true"], [aria-selected="true"]') && vu(x));
+      if (!on) continue;
+      const b = br(e), o = br(on), px = Math.max(o.right - b.right, b.left - o.left);
+      if (px > 2) ajouter(F.etiquettes, e, { t: bref(on.textContent), ou: chemin(e), px: Math.round(px), quoi: 'le choix allumé est hors de sa bande' });
+    }
+
+    // ---- 1 bis. un cadre DESSINÉ (un menu, une carte, une fenêtre) qui sort de la fenêtre : son bord ne se voit plus, même si ses textes y
+    //  sont encore. Il n'est à personne d'autre : aucun ancêtre ne le coupe ni ne le fait défiler
+    for (const e of R0.querySelectorAll('*')) {
+      const r = br(e), px = Math.max(r.right - W, -r.left);
+      if (px <= 1 || r.width < 24 || r.height < 12 || !vu(e) || e.closest('svg') || !dessinee(e) || r.left >= W || r.right <= 0) continue;
+      if (coupeurs(e).some((c) => c.e !== e && (c.d <= W + 1 || c.x === 'auto' || c.x === 'scroll') && c.g >= -1)) continue;
+      ajouter(F.boites, e, { t: bref(e.textContent, 40) || nom1(e), ou: chemin(e), px: px1(px), quoi: 'son cadre sort de la fenêtre' });
+    }
 
     // ---- 2. chaque ligne contre sa boîte : la boîte dessinée la plus proche, puis son bloc (une faute s'il touche un autre texte)
     const couche = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const s = cs(x); if (s.position === 'fixed' || s.position === 'sticky' || s.position === 'absolute' || /auto|scroll/.test(s.overflowY + s.overflowX)) return x; } return document.body; };

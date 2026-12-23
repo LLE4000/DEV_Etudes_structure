@@ -812,7 +812,7 @@ chk(f"le diagramme de l'effort tranchant (et celui du moment) RETOMBE À ZÉRO a
     {k: v for k, v in _fermes.items() if not v})
 bande = texte(REPONSES["la note neuve"]["vues"][0]["entete"])
 chk("l'en-tête d'une vue : le profilé et l'acier, la barre en une ligne, ses maintiens, et les plus grands efforts de calcul",
-    "BARRE ET EFFORTS · IPE 300 · S235" in bande and "Deux appuis · 6,00 m · 2 cas de charge, 2 charges" in bande and "Maintiens : complet à 3,00 m" in bande
+    "Barre et efforts · IPE 300 · S235" in bande and "Deux appuis · 6,00 m · 2 cas de charge, 2 charges" in bande and "Maintiens : complet à 3,00 m" in bande
     and "66,7 kN·m" in bande and "44,5 kN" in bande, bande)
 tx = next(v["svg"] for v in REPONSES["une barre nue que la méthode historique refuse (IPE 300, 6 m sans maintien)"]["vues"] if v["cle"] == "taux")
 chk("la vue « Taux » : une barre par vérification, la méthode en titre, le taux écrit ; un taux qui dépasse est rouge",

@@ -60,6 +60,9 @@ def nom_point(cas: Dict, res: Dict, c: Dict) -> Dict:
     return {"cordon": cordon, "ou": ou}
 
 
+EX_AEQUO = " · ex æquo : "
+
+
 def texte_point(cas: Dict, res: Dict) -> str:
     """Le point gouvernant et ses ex æquo, composés : « haut et bas · bouts libres (270 ; ±100) », « pourtour · ±X »,
     « uniforme »…"""
@@ -84,8 +87,15 @@ def texte_point(cas: Dict, res: Dict) -> str:
             return f"{a} et {'son opposé' if b == a + ' opposé' else b} · ±{n0['ou'][1]}"
     t = f"{ns[0]['cordon']}, {ns[0]['ou']} {_pt(crit[0]['point'])}"
     for n, c in zip(ns[1:], crit[1:]):
-        t += f" · ex æquo : {n['cordon']}, {n['ou']} {_pt(c['point'])}"
+        t += f"{EX_AEQUO}{n['cordon']}, {n['ou']} {_pt(c['point'])}"
     return t
+
+
+def _point_html(point: str) -> str:
+    """Le point critique de la tête de la carte ; ses ex æquo à part (``.sdr-ex``) : repliée au téléphone, la carte montre le premier (72 px
+    de haut — trois ex æquo poussaient la pastille du taux hors du bord), ouverte, tous."""
+    premier, *autres = point.split(EX_AEQUO)
+    return C.esc(premier) + "".join(f'<span class="sdr-ex">{EX_AEQUO}{C.esc(a)}</span>' for a in autres)
 
 
 def ligne_g(cas: Dict, res: Dict) -> str:
@@ -151,7 +161,7 @@ def carte(etat: Dict, cas: Dict, res: Optional[Dict], fragments: Optional[Dict] 
          '<button type="button" class="sdr-poignee" data-sd-carte="basculer" aria-label="Ouvrir le détail" aria-expanded="false"></button>'
          f'<div class="sdr-tete"><span class="sdr-taux" data-bande="{_bande(res, st)}"{survol}>{C.esc(txt)}</span>'
          f'<span class="sdr-statut">{STATUTS[st]}{C.esc(par)}</span><span class="sdr-portee">{C.esc(methode)} · {portee}</span>'
-         f'<span class="sdr-point">{C.esc(point)}</span></div>')
+         f'<span class="sdr-point">{_point_html(point)}</span></div>')
     if calcule:
         h += ligne_g(cas, res)
         h += f.get("profil", "")             # (un gabarit à profilé : sa ligne ouvre le sélecteur du profilé, ★ le plus léger qui tient)

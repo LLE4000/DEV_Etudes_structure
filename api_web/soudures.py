@@ -1595,9 +1595,9 @@ def _tableau_cordons(res: Dict) -> str:
     if res.get("cordons_exclus"):
         noms = sorted({c["chaine"] for c in res["cordons_exclus"]})
         exclus = C.aide("Ne comptent pas (gorge &lt; 3 mm ou l − 2a &lt; max(30 mm ; 6a)) : " + C.esc(", ".join(noms)))
-    return (f'<div class="sdr-vue">{props}<table class="vtab sdr-tab"><thead><tr><th>Cordon · longueur efficace</th><th class="n">a mm</th>'
+    return (f'<div class="sdr-vue">{props}<div class="sdr-defile"><table class="vtab sdr-tab"><thead><tr><th>Cordon · longueur efficace</th><th class="n">a mm</th>'
             f'<th class="n">l mm</th><th class="n">l<sub>eff</sub> mm</th><th class="n">|f|<sub>max</sub> N/mm</th><th class="n">η</th></tr></thead>'
-            f'<tbody>{rows}</tbody></table>{exclus}</div>')
+            f'<tbody>{rows}</tbody></table></div>{exclus}</div>')
 
 
 def _tableau_points(res: Dict) -> str:
@@ -1620,10 +1620,10 @@ def _tableau_points(res: Dict) -> str:
         f'<td class="n">{_fr(p["tau_par"], 1)}</td><td class="n">{_fr(p["sigma_c"], 1)}</td><td class="n">{chip(p["taux_directionnelle"])}</td>'
         f'<td class="n">{chip(p["taux_simplifiee"])}</td><td class="n">{chip(p["taux_bureau"])}</td><td class="n">{chip(p["taux"])}</td></tr>'
         for p in res.get("points", []))
-    return (f'<div class="sdr-vue"><p class="sdr-note">{lim}</p><table class="vtab sdr-tab sdr-pts"><thead><tr><th>Cordon · point</th>'
+    return (f'<div class="sdr-vue"><p class="sdr-note">{lim}</p><div class="sdr-defile"><table class="vtab sdr-tab sdr-pts"><thead><tr><th>Cordon · point</th>'
             f'<th class="n">|f| N/mm</th><th class="n">σ<sub>⊥</sub></th><th class="n">τ<sub>⊥</sub></th><th class="n">τ<sub>∥</sub></th>'
             f'<th class="n">σ<sub>c</sub></th><th class="n">η dir.</th><th class="n">η simpl.</th><th class="n">η ELS</th><th class="n">η choisie</th></tr></thead>'
-            f'<tbody>{rows}</tbody></table></div>')
+            f'<tbody>{rows}</tbody></table></div></div>')
 
 
 def _vue_methode() -> str:
@@ -1747,7 +1747,7 @@ def _entete(cas: Dict, res: Dict, v: Dict) -> str:
     lib = f"{cfg} · {CF.CONFIGS[cfg]['libelle']}"
     meth, coef = _ligne_methode(res)
     bande = [(sym.partition("_")[0], sym.partition("_")[2], x, u) for sym, x, u in _efforts_saisis(cas)]
-    return E.entete(v["titre"].upper(), C.esc(lib), [f"{_texte(meth)} · {_texte(coef)}"], bande or None,
+    return E.entete(v["titre"], C.esc(lib), [f"{_texte(meth)} · {_texte(coef)}"], bande or None,
                     "" if v.get("legende") == lib else v.get("legende", ""))
 
 

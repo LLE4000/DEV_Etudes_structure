@@ -636,13 +636,14 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
 .fchip.on { background: var(--ink); border-color: var(--ink); color: var(--panel); }
 [data-theme="dark"] .fchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .pk-list { flex: 0 1 auto; min-height: 0; max-height: calc(12 * 34px + 8px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 0; scroll-snap-type: y proximity; }
-.pk-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 42px 52px; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 12px; text-align: left; scroll-snap-align: start; }
+/* (les deux colonnes de droite prennent la place de leur texte, jamais moins de 42 et 52 px ; un nom sur trois lignes ne touche pas le suivant) */
+.pk-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) minmax(42px, max-content) minmax(52px, max-content); align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 3px 12px; text-align: left; scroll-snap-align: start; }
 .pk-row:hover { background: var(--bg); }
 .pk-row .mk { display: grid; place-items: center; color: transparent; }
 .pk-row .mk svg.i { width: 14px; height: 14px; }
 .pk-row .nm { font-weight: 600; font-size: 12.5px; line-height: 1.2; }
 .pk-row .kg { text-align: right; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
-.pk-row .chip { min-width: 0; width: 52px; height: 22px; font-size: 11.5px; padding: 0 4px; }
+.pk-row .chip { min-width: 52px; height: 22px; font-size: 11.5px; padding: 0 4px; }
 .pk-row.opt .mk { color: #E0A100; }
 .pk-row.cur { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .pk-row.cur .mk { color: var(--accent); }

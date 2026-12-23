@@ -1266,7 +1266,7 @@ def _entete(r: Dict, titre: str, legende: str, cle: str) -> str:
 
 def _vues(r: Dict, ident: str) -> List[Dict]:
     """La vue en plan puis, pour chaque poutre et chaque semelle, son schéma et ses diagrammes M et V."""
-    return [{"cle": cle, "titre": titre, "court": court, "svg": SC.svg(scene, f"{ident}_{cle}", titre), "entete": _entete(r, titre.upper(), legende, cle),
+    return [{"cle": cle, "titre": titre, "court": court, "svg": SC.svg(scene, f"{ident}_{cle}", titre), "entete": _entete(r, titre, legende, cle),
              "legende": legende, "echelle": echelle} for cle, titre, court, echelle, scene, legende in SC.vues(r)]
 
 

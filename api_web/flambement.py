@@ -638,7 +638,7 @@ def _entete(titre: str, r: Dict, b: Dict, legende: str = "") -> str:
     lignes = [f"L = {_L(b['L'])} m"]
     if r.get("axes"):
         lignes.append(" · ".join(f"{ax['nom']} : Lcr {_lcr(ax['Lcr'])} m, courbe {ax['courbe']}" for ax in (r["axes"]["y"], r["axes"]["z"])))
-    return E.entete(titre.upper(), f"{C.esc(_nom(r['profil']))} · {r['nuance']}", lignes, [("N", "Ed", _nEd_bande(b["N"]), "kN")], legende)
+    return E.entete(titre, f"{C.esc(_nom(r['profil']))} · {r['nuance']}", lignes, [("N", "Ed", _nEd_bande(b["N"]), "kN")], legende)
 
 
 def resultat(etat: Dict) -> Dict:

@@ -1268,7 +1268,7 @@ def _entete(res: Dict, titre: str, legende: str) -> str:
 def _vues(res: Dict, ident: str) -> List[Dict]:
     out = []
     for v in DC.vues(res, ident):
-        v["entete"] = _entete(res, v["titre"].split(" · ")[0].upper(), v["legende"])
+        v["entete"] = _entete(res, v["titre"].split(" · ")[0], v["legende"])
         out.append(v)
     return out
 

@@ -340,6 +340,17 @@ function suivreCadres(racine) {
   }
 }
 
+// Le choix allumé d'une bande qui défile de côté (les vues d'un dessin, le menu d'une bibliothèque, une rangée d'options) s'y voit
+// ENTIER, hors du bord estompé : « Section » allumé au bout d'une bande restée au début ne disait plus quelle vue on regarde.
+const ESTOMPE = 28;                  // (la largeur du bord estompé : css/site.css, [data-bords] — tests/test_feuilles_boites.py)
+export function montrerChoisi(bande) {
+  const on = bande && bande.querySelector(".on");
+  if (!on || bande.scrollWidth <= bande.clientWidth + 1) return;
+  const b = bande.getBoundingClientRect(), o = on.getBoundingClientRect(), marge = ESTOMPE + 4;
+  if (o.left < b.left + marge) bande.scrollLeft -= b.left + marge - o.left;
+  else if (o.right > b.right - marge) bande.scrollLeft += o.right - b.right + marge;
+}
+
 // un texte long prend la hauteur de son texte (commun.texte_long ; css/site.css, « field-sizing ») : ce que fait ceci dans un
 // navigateur qui ne connaît pas cette propriété
 const hauteurs = typeof ResizeObserver === "function" && !CSS.supports("field-sizing", "content")
