@@ -351,4 +351,5 @@ Un contrôle de `tests/test_api_web_catalogue.py` comparait le résultat des for
   d'origine (définitions, export, messages). Le point « à trancher » du § 11 (la méta nomme un module) est réglé ainsi.
 - **Les refus** (dimension hors bornes, filtre, profilé personnalisé illisible) répètent la saisie telle que tapée.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

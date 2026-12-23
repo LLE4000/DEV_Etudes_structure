@@ -464,4 +464,5 @@ Contrôles : `tests/test_saisies_beton.py` (la comparaison, les formules, les é
 - Plus de mention d'un module ni d'un fichier dans les textes (la colonne « classeur » et ses cellules restent : elles comparent au
   classeur, par nature) ; les refus répètent la saisie telle que tapée.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

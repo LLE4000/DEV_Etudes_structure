@@ -311,4 +311,5 @@ d'`acier.ecriture.signe` : les sources du bois n'importent que la bibliothèque 
   les deux décimales des résultats ; G et Q calculés comme sur leur ligne (« 0,35 kN/m »).
 - « Non couvert » remplace « Non couvert par ce module » ; l'avis d'une note d'avant dit « le calcul des poutres bois a été refait ».
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

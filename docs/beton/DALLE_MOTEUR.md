@@ -389,4 +389,5 @@ Contrôle : `tests/test_saisies_beton.py` (bandes de 20 à 100 cm, dalle coulée
 - **Les refus** (positions, pas, épaisseurs) répètent la saisie telle que tapée ; les textes ne nomment plus ni fichier, ni module.
 - La fenêtre des coefficients écrit « l_0 » et « α_6 » comme la note.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

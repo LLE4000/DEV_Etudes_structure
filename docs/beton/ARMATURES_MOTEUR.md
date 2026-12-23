@@ -230,4 +230,5 @@ comparées à ce que le site affiche (routeur, fragments HTML) : 77 contrôles, 
   étaient celles d'une saisie.
 - **Les refus** répètent la saisie par `beton.refus.repete` (la copie nommée de `acier.ecriture.repete`) ; plus de mention de l'écran d'origine.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

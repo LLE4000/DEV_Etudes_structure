@@ -303,4 +303,5 @@ champ du module », d/t écrit « :.1f » au pair puis « . » → « , » aprè
 - **Les refus tapés** (γ, L, k, L_cr, N_Ed hors bornes) s'écrivent par `acier.ecriture.exacte` et `repete` : la virgule, les
   milliers à l'espace fine, la valeur tapée telle quelle (« nombre attendu, reçu « abc » »), jamais `repr`.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
