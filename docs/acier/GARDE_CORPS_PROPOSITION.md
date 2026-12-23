@@ -130,6 +130,9 @@ haute de la plage.
   (articles de 2016 et 2018).
 - Un dimensionnement par essais majore les charges de 10 % ; les deux états limites se vérifient ; les chocs (corps
   mou, corps dur) ne se vérifient que par essais (article de 2018).
+- La norme fixe aussi les combinaisons de charges et les coefficients partiels de sécurité, qui dépendent de
+  l'élément vérifié : ancrages, montants, vitrages porteurs, éléments de remplissage (article de 2018). Leurs
+  valeurs ne sont pas dans les articles ; la méthode à l'ELS du module n'est pas remise en cause ici.
 - Domaine : tout ouvrage définitif, parkings et toitures accessibles au public compris ; ni les escaliers de
   secours, ni les ouvrages d'art, ni les installations industrielles (article de 2025).
 
