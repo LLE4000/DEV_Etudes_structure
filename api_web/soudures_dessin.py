@@ -24,6 +24,13 @@ ROUGE, BLEU, TEAL, VIOLET = "#B4293A", "#2B4BCF", "#1D7A70", "#6B4FB3"
 ENCRE, GRIS = "#33415C", "#93A6B5"
 TOILE_DEFAUT = {"largeur": 900, "hauteur": 640}
 TELEPHONE = 701                  # px : sous cette largeur de toile, les marges et les flèches du téléphone
+# (lot DH, étape 5) les ENCARTS que la page pose sur le dessin, en px de l'écran : largeur, hauteur, distance au bord droit,
+# distance au bord haut du dessin (négative : au bord bas) ; {au téléphone ?: …}. Copie NOMMÉE de css/modules/soudures.css
+# (« data-sd-encart » ; au téléphone, le dessin commence sous les 50 px de la barre), liée par tests/test_dessins_ecran.py :
+# la scène n'y pose aucune étiquette (« 15,6 % » passait sous « Élévation · debout », tablette debout).
+ENCARTS = {"elevation": {False: (190, 290, 10, 10), True: (116, 176, 8, -8)}, "coupe": {False: (230, 150, 10, 10), True: (150, 100, 8, 2)}}
+BARRE = 50                       # px : la barre du téléphone posée sur le haut de la toile (le dessin commence dessous)
+HALO = 3.0                       # px : le liseré blanc d'un texte écrit SUR le dessin (une ligne d'action, un bord y passent)
 
 
 def _n(v: float) -> str:
@@ -62,9 +69,11 @@ class Peintre:
     def cercle_mm(self, p, r: float, a: str = "") -> str:
         return f'<circle cx="{_n(self.X(p[0]))}" cy="{_n(-p[1])}" r="{_n(r)}" {a}/>'
 
-    def texte(self, p, t: str, px: float, a: str = "", ancre: str = "middle") -> str:
+    def texte(self, p, t: str, px: float, a: str = "", ancre: str = "middle", halo: bool = False) -> str:
         if self.m < 0 and ancre in ("start", "end"):
             ancre = "end" if ancre == "start" else "start"
+        if halo:
+            a = f'{a} paint-order="stroke" stroke="#fff" stroke-opacity=".85" stroke-width="{_n(HALO * self.k)}" stroke-linejoin="round"'.strip()
         return (f'<text x="{_n(self.X(p[0]))}" y="{_n(-p[1])}" font-size="{_n(px * self.k)}" text-anchor="{ancre}" dominant-baseline="central" '
                 f'{a}>{t}</text>')
 
@@ -126,7 +135,7 @@ def vues(cas: Dict, res: Optional[Dict], sc: Optional[Dict], toile: Optional[Dic
     if sc is None:
         cad = {"x1": -100, "x2": 100, "y1": -60, "y2": 60, "s": 1.0}
         return [{"cle": "assemblage", "court": "Assemblage", "titre": "Assemblage", "entete": "<span></span>", "svg": _svg(cad, "assemblage", "")}]
-    H2 = H - (50 if tel else 0)
+    H2 = H - (BARRE if tel else 0)
     out = [{"cle": "assemblage", "court": "Assemblage", "titre": "Assemblage", "entete": "<span></span>",
             "svg": peindre(cas, res, sc, W, H2, "assemblage", tel, textes)}]
     if res and res.get("stations") and not SP.charge_absente(cas):
@@ -185,12 +194,16 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
     miroir = eff and v["observateur"] == "-z"
     cad["miroir"] = miroir
     pe = Peintre(k, miroir)
-    labs = SC.etiquettes(sc, vue, k, [cad["x1"], cad["y1"], cad["x2"], cad["y2"]], textes,
-                         reserve_haut=(64 if tel else 56) if eff else 0, reserve_bas=34 if eff else 0)
+    # ce que l'écran pose et trace sur le dessin : l'encart, les flèches des flux — une étiquette les évite comme un cordon (lot
+    # DH, étape 5, reliquat 66 (d) : au téléphone, une flèche traversait « Mz,G +11,885 kN·m »)
+    reserves = _encarts_mm(sc, cad, tel) + (SC.obstacles_flux(sc, k, -1.0 if v["piece"] == "plat" else 1.0) if eff else [])
+    haut, bas = ((64 if tel else 56), 34) if eff else (0, 0)
+    labs = SC.etiquettes(sc, vue, k, [cad["x1"], cad["y1"], cad["x2"], cad["y2"]], textes, reserve_haut=haut, reserve_bas=bas, reserves=reserves)
     par = {lab["cle"]: lab for lab in labs}
     out: List[str] = []
     s = sc["sorte"]
-    _pieces(out, pe, sc, cad, eff, par)
+    libre = dict(cad, y1=cad["y1"] + bas * k, y2=cad["y2"] - haut * k)      # (le dessin moins les réglages et la légende posés dessus)
+    _pieces(out, pe, sc, cad, eff, par, libre, reserves)
     _cordons(out, pe, sc, cas, eff, k)
     if not eff:
         _pastilles(out, pe, sc, par)
@@ -210,7 +223,7 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
     if ok and eff:
         _efforts(out, pe, sc, cas, par, k, v, tel, cad)
     if ok:
-        out.append(_marque_g(pe, sc["G"], eff, par.get("g")))
+        out.append(_marque_g(pe, sc, eff, par.get("g")))
         _critiques(out, pe, sc, par, res)
     if s in ("plat", "libre", "gabarit"):
         _charge(out, pe, sc, cas, eff, k, par)
@@ -221,28 +234,49 @@ def peindre(cas: Dict, res: Optional[Dict], sc: Dict, W: float, H: float, vue: s
     svg = _svg(cad, vue, "".join(out))
     enc = sc["encarts"]
     if "elevation" in enc:
-        svg += encart_elevation(enc["elevation"], sc, eff)
+        svg += encart_elevation(enc["elevation"], sc, eff, tel)
     if "coupe" in enc:
-        svg += encart_coupe(enc["coupe"])
+        svg += encart_coupe(enc["coupe"], tel)
     return svg
 
 
+def _encarts_mm(sc: Dict, cad: Dict, tel: bool) -> List[Tuple[float, float, float, float]]:
+    """La place des encarts posés sur le dessin (``ENCARTS``), en mm de la scène : 4 px de jeu autour."""
+    out = []
+    for cle in sc["encarts"]:
+        if cle not in ENCARTS:
+            continue
+        w, h, droite, haut = ENCARTS[cle][tel]
+        x1, x2 = cad["W"] - droite - w - 4, cad["W"] - droite + 4
+        y1, y2 = (haut - 4, haut + h + 4) if haut >= 0 else (cad["H"] + haut - h - 4, cad["H"] + haut + 4)
+        gx = (cad["x2"] - x2 / cad["s"], cad["x2"] - x1 / cad["s"]) if cad.get("miroir") else (cad["x1"] + x1 / cad["s"], cad["x1"] + x2 / cad["s"])
+        out.append((gx[0], cad["y2"] - y2 / cad["s"], gx[1], cad["y2"] - y1 / cad["s"]))
+    return out
+
+
 # ------------------------------------------------------------------ les pièces
-def _nom_au_coin(pe: "Peintre", nom: str, haut, bas, par: Optional[Dict]) -> str:
-    """Le nom d'une pièce de fond (« âme », « platine », « paroi ») dans un coin de sa partie vue : en haut à gauche, sinon
-    en bas à gauche, sinon rien — jamais sous une étiquette placée par la scène (07/12/2026 : « platine » passait sous le
-    taux d'un arc au téléphone, vu par le harnais qui compte désormais tous les textes)."""
+def _nom_au_coin(pe: "Peintre", nom: str, x1: float, y1: float, x2: float, y2: float, par: Optional[Dict], occupe: Sequence = ()) -> str:
+    """Le nom d'une pièce de fond (« âme », « platine », « paroi ») dans un coin de sa partie LIBRE (x1, y1, x2, y2) : en haut à
+    gauche, sinon en bas à gauche, à droite, sinon rien — jamais sous une étiquette placée par la scène (07/12/2026 :
+    « platine » passait sous le taux d'un arc au téléphone, vu par le harnais qui compte désormais tous les textes), ni sous ce
+    que la page pose sur le dessin (étape 5 : les réglages de la vue Efforts le couvraient en entier)."""
     k = pe.k
     w, h = SC.largeur_texte(nom, 11.5) * k, SC.hauteur_texte(11.5) * k
-    for (x, y) in (haut, bas):
-        if all(not (x < q["x"] + q["w"] / 2 and x + w > q["x"] - q["w"] / 2 and abs(y - q["y"]) < (h + q["h"]) / 2) for q in (par or {}).values()
-               if q.get("w")):
-            return pe.texte((x, y), C.esc(nom), 11.5, 'fill="#8B95A7" font-weight="600"', "start")
+    pris = [(q["x"] - q["w"] / 2, q["y"] - q["h"] / 2, q["x"] + q["w"] / 2, q["y"] + q["h"] / 2) for q in (par or {}).values() if q.get("w")]
+    for xa, y in ((x1 + 10 * k, y2 - 14 * k), (x1 + 10 * k, y1 + 14 * k), (x2 - 10 * k - w, y2 - 14 * k), (x2 - 10 * k - w, y1 + 14 * k)):
+        if x2 - x1 < w + 20 * k or y2 - y1 < h + 10 * k:
+            break
+        if all(xa >= b[2] or xa + w <= b[0] or y - h / 2 >= b[3] or y + h / 2 <= b[1] for b in pris + list(occupe)):
+            return pe.texte((xa if pe.m > 0 else xa + w, y), C.esc(nom), 11.5, 'fill="#8B95A7" font-weight="600"', "start" if pe.m > 0 else "end")
     return ""
 
 
-def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool, par: Optional[Dict] = None) -> None:
+def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool, par: Optional[Dict] = None, libre: Optional[Dict] = None,
+            reserves: Sequence = ()) -> None:
     k = pe.k
+    libre = libre or cad
+    occupe = list(reserves) + SC.obstacles_cordons(sc, k)
+    vu = lambda x1, y1, x2, y2: (max(x1, libre["x1"]), max(y1, libre["y1"]), min(x2, libre["x2"]), min(y2, libre["y2"]))  # noqa: E731
     for pc in sc["pieces"]:
         if pc["sorte"] == "fond":
             plat = next((x for x in sc["pieces"] if x["cle"] == "plat"), None)
@@ -252,7 +286,7 @@ def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool, par: Op
             x1, x2 = max(bx[0] - 60 * k, cad["x1"] + 4 * k), min(bx[2] + 70 * k, cad["x2"] - 4 * k)
             y1, y2 = max(bx[1] - 70 * k, cad["y1"] + 4 * k), min(bx[3] + 70 * k, cad["y2"] - 4 * k)
             out.append(f'<rect x="{_n(min(pe.X(x1), pe.X(x2)))}" y="{_n(-y2)}" width="{_n(x2 - x1)}" height="{_n(y2 - y1)}" rx="{_n(10 * k)}" fill="#E9EEF2"/>')
-            out.append(_nom_au_coin(pe, pc["nom"], (x1 + 12 * k, y2 - 14 * k), (x1 + 12 * k, y1 + 14 * k), par))
+            out.append(_nom_au_coin(pe, pc["nom"], *vu(x1, y1, x2, y2), par, occupe))
         elif pc["sorte"] == "carre":
             # (la platine, la paroi : plus grande que le cadre quand le dessin serre le tube — on en dessine la partie vue,
             #  et son nom dans le coin VISIBLE, pas hors de la toile)
@@ -260,7 +294,7 @@ def _pieces(out: List[str], pe: Peintre, sc: Dict, cad: Dict, eff: bool, par: Op
             x1, x2 = max(x1, cad["x1"] + 4 * k), min(x2, cad["x2"] - 4 * k)
             y1, y2 = max(y1, cad["y1"] + 4 * k), min(y2, cad["y2"] - 4 * k)
             out.append(f'<rect x="{_n(min(pe.X(x1), pe.X(x2)))}" y="{_n(-y2)}" width="{_n(x2 - x1)}" height="{_n(y2 - y1)}" rx="{_n(4 * k)}" fill="#E9EEF2"/>')
-            out.append(_nom_au_coin(pe, pc["nom"], (x1 + 10 * k, y2 - 14 * k), (x1 + 10 * k, y1 + 14 * k), par))
+            out.append(_nom_au_coin(pe, pc["nom"], *vu(x1, y1, x2, y2), par, occupe))
         elif pc["sorte"] == "polygone" and pc["points"]:
             out.append(pe.poly(pc["points"], f'fill="{"#E1E7EC" if eff else "#D2DAE2"}" stroke="{"#8B95A7" if eff else "#15181F"}" stroke-width="1.3" '
                                              'vector-effect="non-scaling-stroke"'))
@@ -450,12 +484,15 @@ def _doublon(out: List[str], pe: Peintre, d: Dict, k: float, lab: Optional[Dict]
     out.append(h + "</g>")
 
 
-def _marque_g(pe: Peintre, G, eff: bool, lab: Optional[Dict]) -> str:
-    k = pe.k
+def _marque_g(pe: Peintre, sc: Dict, eff: bool, lab: Optional[Dict]) -> str:
+    k, G = pe.k, sc["G"]
     r = 8 * k
     st = f'stroke="{ENCRE}" stroke-width="1.3" vector-effect="non-scaling-stroke"'
-    t = (pe.etiquette(lab, fond="#F3F0FA", bord="#C9BEE6", encre=VIOLET) if (eff and lab) else
-         pe.texte((G[0] - 13 * k, G[1] + 14 * k), "G", 12, f'fill="{VIOLET}" font-weight="700"', "end"))
+    if eff and lab:
+        t = pe.etiquette(lab, fond="#F3F0FA", bord="#C9BEE6", encre=VIOLET)
+    else:
+        q = SC.place_nom_g(sc, k)
+        t = pe.texte((q["x"], q["y"]), "G", 12, f'fill="{VIOLET}" font-weight="700"', halo=True)
     return (f'<g data-sd-g data-sd-fiche="g" data-sd-nom="G" role="button" tabindex="0" aria-label="G, le centre des gorges">'
             f'{pe.cercle(G, 14, "fill=" + chr(34) + "transparent" + chr(34))}{pe.cercle(G, 8, "fill=" + chr(34) + "#fff" + chr(34) + " " + st)}'
             f'{pe.ligne((G[0] - r * 1.6, G[1]), (G[0] + r * 1.6, G[1]), st)}{pe.ligne((G[0], G[1] - r * 1.6), (G[0], G[1] + r * 1.6), st)}{t}</g>')
@@ -498,7 +535,7 @@ def _charge(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: floa
     def ecrit(cle, encre=ROUGE, gras="700", attrs=""):
         lab = par.get(cle)
         if lab:
-            h.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{encre}" font-weight="{gras}" {attrs}'.rstrip()))
+            h.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{encre}" font-weight="{gras}" {attrs}'.rstrip(), halo=True))
     if ch["vide"]:
         h.append(pe.cercle(R, 9, f'fill="#fff" stroke="{ROUGE}" stroke-width="1.6" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"'))
         ecrit("charge:vide")
@@ -628,7 +665,7 @@ def _efforts(out: List[str], pe: Peintre, sc: Dict, cas: Dict, par: Dict, k: flo
                    f'{pe.pl(pts[:-2], f"stroke={chr(34)}{ROUGE}{chr(34)} stroke-width={chr(34)}2.2{chr(34)} vector-effect={chr(34)}non-scaling-stroke{chr(34)}")}'
                    f'{pe.fleche(av, fin, ROUGE, 11, epais=2.2)}'
                    f'<rect x="{_n(pe.X(lm["x"]) - lm["w"] / 2)}" y="{_n(-lm["y"] - lm["h"] / 2)}" width="{_n(lm["w"])}" height="{_n(lm["h"])}" fill="transparent"/>'
-                   f'{pe.texte((lm["x"], lm["y"]), C.esc(lm["texte"]), lm["corps"], f"fill={chr(34)}{ROUGE}{chr(34)} font-weight={chr(34)}750{chr(34)}")}</g>')
+                   f'{pe.texte((lm["x"], lm["y"]), C.esc(lm["texte"]), lm["corps"], f"fill={chr(34)}{ROUGE}{chr(34)} font-weight={chr(34)}750{chr(34)}", halo=True)}</g>')
     # les flux aux stations du moteur (jamais une flèche inventée) : la résultante ; sur demande, q direct et q moment
     sg = -1.0 if v["piece"] == "plat" else 1.0
     lq = sc.get("longueur_q") or 0.0
@@ -666,12 +703,12 @@ def _efforts(out: List[str], pe: Peintre, sc: Dict, cas: Dict, par: Dict, k: flo
         out.append(pe.ligne(p1, p2, 'stroke="#5B4A8A" stroke-width="1.2" stroke-dasharray="10 4 2 4" vector-effect="non-scaling-stroke"'))
         lab = par.get("axe:neutre")                    # (placé par la scène, comme les noms des faces)
         if lab:
-            out.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), 11.5, 'fill="#5B4A8A" font-weight="650"'))
+            out.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), 11.5, 'fill="#5B4A8A" font-weight="650"', halo=True))
         # les noms des faces : placés par la scène (``scene.etiquettes``, dans la toile, sans recouvrir une autre étiquette)
         for cle, col in (("face:tendue", ROUGE), ("face:comprimee", TEAL)):
             lab = par.get(cle)
             if lab:
-                out.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{col}" font-weight="700"'))
+                out.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), lab["corps"], f'fill="{col}" font-weight="700"', halo=True))
 
 
 # ------------------------------------------------------------------ les encarts
@@ -682,36 +719,50 @@ CORPS_COUPE = 10.5
 LARGEUR_BAS_COUPE = 84.0
 
 
-def lignes_bas_coupe(texte: str) -> List[str]:
-    """Le texte du bas de la coupe en lignes qui tiennent dans LARGEUR_BAS_COUPE (la largeur estimée de la scène, sans le
-    fond d'étiquette) ; un mot plus long que la colonne reste seul sur sa ligne."""
+def lignes_bas_coupe(texte: str, largeur: Optional[float] = None, corps: float = CORPS_COUPE) -> List[str]:
+    """Le texte du bas de la coupe en lignes qui tiennent dans ``largeur`` (LARGEUR_BAS_COUPE au PC ; la largeur estimée de la
+    scène, sans le fond d'étiquette) ; un mot plus long que la colonne reste seul sur sa ligne."""
+    largeur = LARGEUR_BAS_COUPE if largeur is None else largeur
     out: List[str] = []
     for m in texte.split():
-        if out and SC.largeur_texte(f"{out[-1]} {m}", CORPS_COUPE) - 12.0 <= LARGEUR_BAS_COUPE:
+        if out and SC.largeur_texte(f"{out[-1]} {m}", corps) - 12.0 <= largeur:
             out[-1] = f"{out[-1]} {m}"
         else:
             out.append(m)
     return out
 
 
-def encart_coupe(d: Dict) -> str:
+def _encart(cle: str, titre: str, tel: bool, corps: str) -> str:
+    """Le cadre d'un encart : sa boîte de vue a la taille qu'il prend à l'écran (``ENCARTS``) — ses textes sont en px, 10 au
+    moins à tous les formats (lot DH, étape 5 : la même image réduite au téléphone les écrivait à 6 ou 7 px)."""
+    w, h = ENCARTS[cle][tel][:2]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" data-sd-encart="{cle}" viewBox="0 0 {w} {h}" role="img" aria-label="{C.esc(titre)}">{corps}</svg>')
+
+
+def encart_coupe(d: Dict, tel: bool = False) -> str:
     """La coupe des deux plats, vue de dessus : l'âme, les deux plats, le point de charge, « ½ chacun » ou le refus."""
-    t = lambda x, y, s, a="": f'<text x="{x}" y="{y}" font-size="{CORPS_COUPE}" {a}>{s}</text>'  # noqa: E731
+    fs = 10.0 if tel else CORPS_COUPE
+    t = lambda x, y, s, a="": f'<text x="{x}" y="{y}" font-size="{_n(fs)}" {a}>{s}</text>'  # noqa: E731
     refus = d.get("refus_court")
     texte, coul = ((f"{refus} : partage ✕", "#DC2626") if refus else
                    ("½ chacun" if d.get("mode") == "symetrie" else "efforts de chaque plat", ROUGE))
-    lignes = lignes_bas_coupe(texte)
-    bas = "".join(t(10, round(145 - 12.5 * (len(lignes) - 1 - i), 1), C.esc(s), f'fill="{coul}" font-weight="700"')
-                  for i, s in enumerate(lignes))
-    return ('<svg xmlns="http://www.w3.org/2000/svg" data-sd-encart="coupe" viewBox="0 0 230 150" role="img" aria-label="Coupe des deux plats">'
-            + t(10, 16, "Coupe · vue de dessus", 'fill="#8B95A7" font-weight="650"')
-            + '<rect x="108" y="30" width="14" height="100" fill="#C3CED7"/><rect x="96" y="40" width="10" height="80" fill="#B7BFCB"/>'
-            '<rect x="124" y="40" width="10" height="80" fill="#B7BFCB"/>'
-            + t(48, 84, "arrière", 'fill="#4A5568"') + t(140, 84, "avant", 'fill="#4A5568"')
-            + f'<circle cx="115" cy="137" r="4" fill="#fff" stroke="{ROUGE}" stroke-width="1.6"/>' + bas + "</svg>")
+    # au téléphone (150 × 100 px) la coupe se range à droite, le texte à gauche ; ailleurs, elle est au milieu
+    xa, h1, h2, x0, col, pas = (106, 22, 78, 8, 84.0, 11.5) if tel else (115, 30, 130, 10, None, 12.5)
+    bas_y = 95 if tel else 145
+    lignes = lignes_bas_coupe(texte, col, fs)
+    bas = "".join(t(x0, round(bas_y - pas * (len(lignes) - 1 - i), 1), C.esc(s), f'fill="{coul}" font-weight="700"') for i, s in enumerate(lignes))
+    e, p = (4, 6) if tel else (7, 10)                             # la demi-âme, l'épaisseur d'un plat
+    r = lambda x, y1, y2, w, c: f'<rect x="{x}" y="{y1}" width="{w}" height="{y2 - y1}" fill="{c}"/>'  # noqa: E731
+    yp1, yp2, ym = (h1 + 6, h2 - 6, (h1 + h2) / 2 + 3) if tel else (40, 120, 84)
+    return _encart("coupe", "Coupe des deux plats", tel,
+                   t(x0, 13 if tel else 16, "Coupe · vue de dessus", 'fill="#8B95A7" font-weight="650"')
+                   + r(xa - e, h1, h2, 2 * e, "#C3CED7") + r(xa - e - 2 - p, yp1, yp2, p, "#B7BFCB") + r(xa + e + 2, yp1, yp2, p, "#B7BFCB")
+                   + (t(xa - e - p - 7, _n(ym), "arrière", 'fill="#4A5568" text-anchor="end"') if tel else t(48, 84, "arrière", 'fill="#4A5568"'))
+                   + (t(xa + e + p + 6, _n(ym), "avant", 'fill="#4A5568"') if tel else t(140, 84, "avant", 'fill="#4A5568"'))
+                   + f'<circle cx="{xa}" cy="{88 if tel else 137}" r="4" fill="#fff" stroke="{ROUGE}" stroke-width="1.6"/>' + bas)
 
 
-def encart_elevation(d: Dict, sc: Dict, eff: bool) -> str:
+def encart_elevation(d: Dict, sc: Dict, eff: bool, tel: bool = False) -> str:
     """L'élévation du montant : la pose, la hauteur cotée (elle se touche : le mot position), la charge globale."""
     F = d.get("F") or [0.0, 0.0, 0.0]
     fx = F[0] or F[1]
@@ -719,26 +770,48 @@ def encart_elevation(d: Dict, sc: Dict, eff: bool) -> str:
     pose = d.get("pose", "debout")
     titre = {"debout": "Élévation · debout", "paroi": "Élévation · contre paroi", "sous_face": "Élévation · sous la platine"}.get(pose, "Élévation")
     zt = SP.nb(d.get("z", 0))
-    cote = (f'<g data-sd-cote="z" data-sd-mot="position" data-sd-champ="z" data-sd-mots="position" data-sd-nom="cote hauteur" role="button" tabindex="0" '
-            f'aria-label="hauteur {C.esc(zt)} mm"><rect x="14" y="112" width="86" height="58" fill="transparent"/>'
-            f'<rect x="30" y="130" width="54" height="22" rx="6" fill="#FFF7D6" stroke="#C9B95A"/>'
-            f'<text x="57" y="141" font-size="11.5" text-anchor="middle" dominant-baseline="central" fill="#6B5A00" font-weight="700" data-sd-echo="z">{C.esc(zt)}</text></g>')
-    fl = ("" if not fx else f'<line x1="100" y1="62" x2="150" y2="62" stroke="{ROUGE}" stroke-width="2.2"/><polygon points="{"150,62 140,57 140,67" if fx > 0 else "100,62 110,57 110,67"}" '
-          f'fill="{ROUGE}"/><text x="104" y="50" font-size="11" fill="{ROUGE}" font-weight="700">{C.esc(nom)} {C.esc(SP.nbs(fx / 1e3))} kN</text>')
-    tube = ('<rect x="92" y="62" width="16" height="204" fill="#D2DAE2" stroke="#15181F"/>'
-            '<polygon points="86,266 92,266 92,260" fill="#D98A00"/><polygon points="108,266 114,266 108,260" fill="#D98A00"/>'
-            '<line x1="20" y1="268" x2="170" y2="268" stroke="#8B95A7" stroke-width="3"/>')
-    if pose == "sous_face":
-        tube = ('<rect x="92" y="26" width="16" height="204" fill="#D2DAE2" stroke="#15181F"/>'
-                '<polygon points="86,26 92,26 92,32" fill="#D98A00"/><polygon points="108,26 114,26 108,32" fill="#D98A00"/>'
-                '<line x1="20" y1="24" x2="170" y2="24" stroke="#8B95A7" stroke-width="3"/>')
-    elif pose == "paroi":
-        tube = ('<rect x="26" y="140" width="150" height="16" fill="#D2DAE2" stroke="#15181F"/>'
-                '<polygon points="26,134 26,140 32,140" fill="#D98A00"/><polygon points="26,162 26,156 32,156" fill="#D98A00"/>'
-                '<line x1="22" y1="40" x2="22" y2="270" stroke="#8B95A7" stroke-width="3"/>')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" data-sd-encart="elevation" viewBox="0 0 190 290" role="img" aria-label="{C.esc(titre)}">'
-            f'<text x="10" y="18" font-size="11" fill="#8B95A7" font-weight="650">{C.esc(titre)}</text>{tube}'
-            + ("" if pose != "debout" else '<line x1="78" y1="62" x2="78" y2="266" stroke="#33415C" stroke-width=".8"/>')
-            + (fl if pose == "debout" else "") + cote
-            + '<text x="16" y="282" font-size="10" fill="#6E7480" font-weight="700">X →</text><text x="14" y="40" font-size="10" fill="#6E7480" font-weight="700">Z ↑</text>'
-            + "</svg>")
+    # la même figure, deux compositions : 190 × 290 px, et 116 × 176 px au téléphone (mêmes textes, à 10 px au moins)
+    W, H = ENCARTS["elevation"][tel][:2]
+    fs, fz = (10.0, 10.5) if tel else (11.0, 11.5)
+    t = lambda x, y, s, a: f'<text x="{_n(x)}" y="{_n(y)}" font-size="{_n(fs)}" font-weight="{a[1]}" fill="{a[0]}"{a[2] if len(a) > 2 else ""}>{C.esc(s)}</text>'  # noqa: E731
+    lignes = titre.split(" · ") if tel else [titre]
+    out = [t(8 if tel else 10, (13 if tel else 18) + 12 * i, li, ("#8B95A7", 650)) for i, li in enumerate(lignes)]
+    xm, ep, ht, hb, xs1, xs2 = (61.0, 5.0, 46.0, 156.0, 12.0, 106.0) if tel else (100.0, 8.0, 62.0, 266.0, 20.0, 170.0)      # l'axe, la demi-largeur du tube, ses bouts, le sol
+    c = 4.0 if tel else 6.0                                       # le cordon
+    poly = lambda pts, col: f'<polygon points="{" ".join(f"{_n(x)},{_n(y)}" for x, y in pts)}" fill="{col}"/>'  # noqa: E731
+    trait = lambda x1, y1, x2, y2, col, w: f'<line x1="{_n(x1)}" y1="{_n(y1)}" x2="{_n(x2)}" y2="{_n(y2)}" stroke="{col}" stroke-width="{w}"/>'  # noqa: E731
+    tube = lambda x, y, w, h: f'<rect x="{_n(x)}" y="{_n(y)}" width="{_n(w)}" height="{_n(h)}" fill="#D2DAE2" stroke="#15181F"/>'  # noqa: E731
+    xz, yz = (34.0, 101.0) if tel else (57.0, 141.0)              # la cote de la hauteur : à gauche du montant
+    if pose == "paroi":                                           # un montant couché, contre une paroi : sa cote dessous
+        xp, ya = (16.0, 92.0) if tel else (22.0, 148.0)
+        x2 = W - 14.0
+        out.append(tube(xp + 4, ya - ep, x2 - xp - 4, 2 * ep) + poly([(xp + 4, ya - ep - c), (xp + 4, ya - ep), (xp + 4 + c, ya - ep)], "#D98A00")
+                   + poly([(xp + 4, ya + ep + c), (xp + 4, ya + ep), (xp + 4 + c, ya + ep)], "#D98A00") + trait(xp, ht, xp, hb + 2, "#8B95A7", 3))
+        yc = ya + ep + 22
+        out.append(trait(xp + 4, yc, x2, yc, "#33415C", ".8"))
+        xz, yz = (xp + 4 + x2) / 2, yc
+    elif pose == "sous_face":
+        y0 = 48.0 if tel else 26.0
+        out.append(tube(xm - ep, y0, 2 * ep, hb - ht) + poly([(xm - ep - c, y0), (xm - ep, y0), (xm - ep, y0 + c)], "#D98A00")
+                   + poly([(xm + ep + c, y0), (xm + ep, y0), (xm + ep, y0 + c)], "#D98A00") + trait(xs1, y0 - 2, xs2, y0 - 2, "#8B95A7", 3))
+        yz = y0 + (hb - ht) / 2
+    else:
+        out.append(tube(xm - ep, ht, 2 * ep, hb - ht) + poly([(xm - ep - c, hb), (xm - ep, hb), (xm - ep, hb - c)], "#D98A00")
+                   + poly([(xm + ep + c, hb), (xm + ep, hb), (xm + ep, hb - c)], "#D98A00") + trait(xs1, hb + 2, xs2, hb + 2, "#8B95A7", 3))
+        xc = 46.0 if tel else 78.0
+        out.append(trait(xc, ht, xc, hb, "#33415C", ".8"))
+        if fx:
+            xf = xm + (34.0 if tel else 50.0)
+            a, b = (xm, xf) if fx > 0 else (xf, xm)
+            s_ = 1.0 if fx > 0 else -1.0
+            effort = f"{nom} {SP.nbs(fx / 1e3)} kN"
+            out.append(trait(a, ht, b - 6 * s_, ht, ROUGE, "2.2") + poly([(b, ht), (b - 9 * s_, ht - 4.5), (b - 9 * s_, ht + 4.5)], ROUGE)
+                       + (t(W - 5, ht - 8, effort, (ROUGE, 700, ' text-anchor="end"')) if tel else t(104, 50, effort, (ROUGE, 700))))
+    wz, hz = max(SC.largeur_texte(zt, fz), 38.0 if tel else 54.0), (18.0 if tel else 22.0)
+    out.append(f'<g data-sd-cote="z" data-sd-mot="position" data-sd-champ="z" data-sd-mots="position" data-sd-nom="cote hauteur" role="button" tabindex="0" '
+               f'aria-label="hauteur {C.esc(zt)} mm"><rect x="{_n(xz - 43)}" y="{_n(yz - 29)}" width="86" height="58" fill="transparent"/>'
+               f'<rect x="{_n(xz - wz / 2)}" y="{_n(yz - hz / 2)}" width="{_n(wz)}" height="{_n(hz)}" rx="{_n(hz * 0.27)}" fill="#FFF7D6" stroke="#C9B95A"/>'
+               f'<text x="{_n(xz)}" y="{_n(yz)}" font-size="{_n(fz)}" text-anchor="middle" dominant-baseline="central" fill="#6B5A00" font-weight="700" data-sd-echo="z">{C.esc(zt)}</text></g>')
+    ya_ = 13 + 12 * len(lignes) + 2 if tel else 40                # les axes du chantier : Z sous le titre, X au bas
+    out.append(t(8 if tel else 16, H - 5 if tel else 282, "X →", ("#6E7480", 700)) + t(8 if tel else 14, ya_, "Z ↑", ("#6E7480", 700)))
+    return _encart("elevation", titre, tel, "".join(out))

@@ -13,8 +13,9 @@ Ce fichier ne calcule rien : il PLACE ce que le moteur ``beton/maturite`` rend (
   sans donnée en creux), les jours de gel marqués, la température de la variante prudente, et l'âge équivalent cumulé
   sur l'axe de droite.
 
-Les graphiques ont 580 unités de large sur la feuille du PC et de la tablette, 460 sur celle du téléphone (étape 5, E2b :
-``dessin_formats``) : leurs textes de 12 à 16 unités y font 9 px au moins. Ils sont posés sur le papier blanc de la feuille, en clair comme
+Les graphiques ont 580 unités de large sur la feuille du PC et de la tablette couchée, 880 sur celle de la tablette debout
+(basse et large), 460 sur celle du téléphone (étape 5, E2b : ``dessin_formats``) : leurs textes de 12 à 16 unités y font
+9 px au moins. Ils sont posés sur le papier blanc de la feuille, en clair comme
 en sombre : leurs couleurs sont fixes. La légende est AU-DESSUS du tracé. Tout texte venu de l'état (le nom d'un
 objectif) est échappé ici.
 """
@@ -35,7 +36,7 @@ SOURCES = {"mesure": ("#2e6fb0", "mesuré"), "prevision": ("#d97706", "prévisio
 # les tailles de texte (unités du dessin) : graduations, noms au bout des courbes, titres des axes, légende, étiquettes
 T_GRAD, T_NOM, T_TITRE, T_LEG, T_BOITE, T_DATE = 15.0, 14.5, 15.5, 14.0, 13.5, 12.5
 CAR = 0.56                     # largeur moyenne d'un caractère, en fraction de la taille (system-ui, Arial)
-LARGEUR, LARGEUR_ETROITE = 580.0, 460.0          # la feuille large, celle du téléphone
+LARGEUR, LARGEUR_DEBOUT, LARGEUR_ETROITE = 580.0, 880.0, 460.0   # la feuille du PC, celle de la tablette debout, celle du téléphone
 H_COURBE, H_TEMP = 400.0, 380.0
 NOM_MAX = 22                   # un nom d'objectif plus long est coupé dans son étiquette (« … »)
 
@@ -251,26 +252,48 @@ def _libre(b: Boite, obstacles: List[Boite], marge: float = 3.0) -> bool:
     return not any(o[0] < b[2] + marge and o[2] > b[0] - marge and o[1] < b[3] + marge and o[3] > b[1] - marge for o in obstacles)
 
 
-def poser_etiquette(rp: Repere, x: float, y: float, w: float, h: float, obstacles: List[Boite]) -> Boite:
-    """La boîte d'une étiquette de ``w`` × ``h`` près du point (x, y) : la première place — sous la courbe à droite,
-    au-dessus à gauche, puis de plus en plus loin, de part et d'autre — qui tient dans le tracé sans toucher un
-    obstacle (une autre étiquette, un point). À défaut, la place la moins mauvaise, ramenée dans le tracé."""
-    places = []
-    for n in range(0, 9):
-        dy = n * (h + 4)
-        places += [(x + 9, y + 7 + dy), (x - 9 - w, y - h - 7 - dy), (x + 9, y - h - 7 - dy), (x - 9 - w, y + 7 + dy)]
-    for bx, by in places:
+H_LIGNE = T_BOITE + 3.5                                       # une ligne d'étiquette
+
+
+def _taille(lignes: Sequence[str]) -> Tuple[float, float]:
+    """La boîte d'une étiquette (largeur, hauteur) écrite sur ces lignes."""
+    return max(_largeur(t, T_BOITE, True) for t in lignes) + 12, H_LIGNE * len(lignes) + 5.5
+
+
+def _premiere(rp: Repere, places, obstacles: List[Boite]) -> Optional[Tuple[Boite, Sequence[str]]]:
+    """La première de ces ``places`` (lignes, gauche, haut) qui tient dans le tracé sans toucher un obstacle."""
+    for lignes, bx, by in places:
+        w, h = _taille(lignes)
         b = (bx, by, bx + w, by + h)
         if bx >= rp.x0 + 2 and bx + w <= rp.x1 - 2 and by >= rp.y0 + 2 and by + h <= rp.y1 - 2 and _libre(b, obstacles):
-            return b
-    bx = min(max(x + 9, rp.x0 + 2), rp.x1 - 2 - w)
-    by = min(max(y + 7, rp.y0 + 2), rp.y1 - 2 - h)
-    return (bx, by, bx + w, by + h)
+            return b, lignes
+    return None
 
 
-def _etiquette(b: Boite, texte: str, couleur: str, ancre_pt: Optional[Tuple[float, float]] = None) -> str:
-    """Une étiquette encadrée (fond blanc) ; ``ancre_pt`` : le point qu'elle nomme — un filet l'y relie quand elle en
-    est éloignée."""
+def _defaut(rp: Repere, x: float, y: float, lignes: Sequence[str]) -> Tuple[Boite, Sequence[str]]:
+    """À défaut de place libre : la moins mauvaise, ramenée dans le tracé."""
+    w, h = _taille(lignes)
+    bx, by = min(max(x, rp.x0 + 2), rp.x1 - 2 - w), min(max(y, rp.y0 + 2), rp.y1 - 2 - h)
+    return (bx, by, bx + w, by + h), lignes
+
+
+def poser_etiquette(rp: Repere, x: float, y: float, variantes: Sequence[Sequence[str]], obstacles: List[Boite]) -> Tuple[Boite, Sequence[str]]:
+    """La boîte d'une étiquette près du point (x, y), et les lignes où elle s'écrit : la première place — sous la courbe à
+    droite, au-dessus à gauche, puis de plus en plus loin, de part et d'autre — qui tient dans le tracé sans toucher un
+    obstacle (une autre étiquette, un point) ; à chaque distance, chaque écriture de ``variantes`` (une ligne, puis deux :
+    au téléphone, deux objectifs atteints au même instant n'avaient pas la place de deux longues étiquettes)."""
+    places = []
+    for n in range(0, 14):
+        for lignes in variantes:
+            w, h = _taille(lignes)
+            dy = n * (H_LIGNE + 9.5)
+            places += [(lignes, x + 9, y + 7 + dy), (lignes, x - 9 - w, y - h - 7 - dy), (lignes, x + 9, y - h - 7 - dy), (lignes, x - 9 - w, y + 7 + dy)]
+    return _premiere(rp, places, obstacles) or _defaut(rp, x + 9, y + 7, variantes[-1])
+
+
+def _etiquette(b: Boite, lignes: Sequence[str], couleur: str, ancre_pt: Optional[Tuple[float, float]] = None) -> str:
+    """Une étiquette encadrée (fond blanc), sur ses lignes ; ``ancre_pt`` : le point qu'elle nomme — un filet l'y relie quand
+    elle en est éloignée."""
     x0, y0, x1, y1 = b
     g = ""
     if ancre_pt is not None:
@@ -279,7 +302,8 @@ def _etiquette(b: Boite, texte: str, couleur: str, ancre_pt: Optional[Tuple[floa
         if math.hypot(cx - px, cy - py) > 14:
             g += f'<line x1="{_f(px)}" y1="{_f(py)}" x2="{_f(cx)}" y2="{_f(cy)}" stroke="{couleur}" stroke-width="1" stroke-opacity=".7"/>'
     return (g + f'<rect x="{_f(x0)}" y="{_f(y0)}" width="{_f(x1 - x0)}" height="{_f(y1 - y0)}" rx="5" fill="#FFFFFF" fill-opacity=".94" '
-            f'stroke="{couleur}" stroke-width="1"/>' + _txt((x0 + x1) / 2, y1 - 5.5, escape(texte), T_BOITE, "middle", ENCRE, True))
+            f'stroke="{couleur}" stroke-width="1"/>'
+            + "".join(_txt((x0 + x1) / 2, y1 - 5.5 - H_LIGNE * (len(lignes) - 1 - i), escape(t), T_BOITE, "middle", ENCRE, True) for i, t in enumerate(lignes)))
 
 
 def _marge(etiquettes: Sequence[str], au_moins: float) -> float:
@@ -303,11 +327,16 @@ def _nom_court(nom: str) -> str:
     return nom if len(nom) <= NOM_MAX else nom[:NOM_MAX - 1].rstrip() + "…"
 
 
+def _nom_et_quand(o: Dict) -> Tuple[str, str]:
+    """Les deux lignes de l'étiquette d'un objectif : son nom ; sa cible et son échéance."""
+    quand = f"J+{fr(haut(o['t']), 1)}" if o["t"] is not None else ("non atteignable" if o["etat"] in ("non_atteignable",) or o.get("non_atteignable") else "jamais")
+    return _nom_court(o['nom']), f"{cible_objectif(o)} MPa · {quand}"
+
+
 def etiquette_objectif(o: Dict) -> str:
     """Le texte de l'étiquette d'un objectif : « Décoffrage 21 MPa · J+10,8 » (ou « · non atteignable », « · jamais ») —
     l'échéance au dixième de jour SUPÉRIEUR (``haut``), comme l'écran."""
-    quand = f"J+{fr(haut(o['t']), 1)}" if o["t"] is not None else ("non atteignable" if o["etat"] in ("non_atteignable",) or o.get("non_atteignable") else "jamais")
-    return f"{_nom_court(o['nom'])} {cible_objectif(o)} MPa · {quand}"
+    return " ".join(_nom_et_quand(o))
 
 
 # ------------------------------------------------------------------ la courbe des résistances
@@ -411,15 +440,14 @@ def courbe(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
         marques.append(_marque("croix", xe, ye, COL_ESSAI, 7))
         obstacles.append((xe - 8, ye - 8, xe + 8, ye + 8))
         txt = f"essai {resistance_essai(r['essai'])} MPa"
-        b = poser_etiquette(rp, xe, ye, _largeur(txt, T_BOITE, True) + 12, T_BOITE + 9, obstacles)
+        b, lignes = poser_etiquette(rp, xe, ye, [[txt]], obstacles)
         obstacles.append(b)
-        etiquettes.append(_etiquette(b, txt, COL_ESSAI, (xe, ye)))
+        etiquettes.append(_etiquette(b, lignes, COL_ESSAI, (xe, ye)))
     # ---- les étiquettes des objectifs, posées une à une sans chevauchement (les plus précoces d'abord)
     for o, x, y in sorted(points, key=lambda p: (p[1], p[2])):
-        txt = etiquette_objectif(o)
-        b = poser_etiquette(rp, x, y, _largeur(txt, T_BOITE, True) + 12, T_BOITE + 9, obstacles)
+        b, lignes = poser_etiquette(rp, x, y, [[etiquette_objectif(o)], _nom_et_quand(o)], obstacles)
         obstacles.append(b)
-        etiquettes.append(_etiquette(b, txt, COL_OBJ, (x, y)))
+        etiquettes.append(_etiquette(b, lignes, COL_OBJ, (x, y)))
     g += marques + etiquettes
     # ---- les titres des axes
     g.append(_titre_x(xm_, hauteur - 9, titre_x, largeur))
@@ -433,8 +461,9 @@ TITRE_COURBE = "Résistance du béton au jeune âge : moyenne et caractéristiqu
 
 
 def courbe_ecran(ident: str, r: Dict) -> str:
-    """(étape 5, E2b) La courbe, ses deux compositions (``dessin_formats``)."""
-    return DF.deux(ident, TITRE_COURBE, courbe(f"{ident}_l", r), courbe(f"{ident}_e", r, LARGEUR_ETROITE), classe="age-graphe")
+    """(étape 5, E2b) La courbe, ses compositions (``dessin_formats``)."""
+    return DF.deux(ident, TITRE_COURBE, courbe(f"{ident}_l", r), courbe(f"{ident}_e", r, LARGEUR_ETROITE), classe="age-graphe",
+                   moyen=courbe(f"{ident}_m", r, LARGEUR_DEBOUT))
 
 
 # ------------------------------------------------------------------ les températures jour par jour
@@ -530,14 +559,16 @@ def temperatures(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
         jr = next(j for j in jours if o["t"] <= j["fin"] + 1e-12)
         x = rp.X(jr["jour"]) - pas / 2 + pas * (o["t"] - jr["debut"]) / max(jr["fin"] - jr["debut"], 1e-9)
         g.append(f'<line x1="{_f(x)}" y1="{_f(rp.y0)}" x2="{_f(x)}" y2="{_f(rp.y1)}" stroke="{COL_OBJ}" stroke-width="1.1" stroke-dasharray="4 3"/>')
-        txt = f"{_nom_court(o['nom'])} · J+{fr(haut(o['t']), 1)}"   # (au dixième SUPÉRIEUR, comme la courbe : jamais plus tôt)
-        wb, hb = _largeur(txt, T_BOITE, True) + 12, T_BOITE + 9
-        places = [(bx, rp.y0 + 20 + k * (hb + 4)) for k in range(0, 10) for bx in (x + 5, x - 5 - wb)]
-        bx, byy = next(((bx, by_) for bx, by_ in places if bx >= rp.x0 + 2 and bx + wb <= rp.x1 - 2 and _libre((bx, by_, bx + wb, by_ + hb), obstacles)),
-                       (min(max(x + 5, rp.x0 + 2), rp.x1 - 2 - wb), rp.y0 + 20))
-        b = (bx, byy, bx + wb, byy + hb)
+        nom, quand = _nom_court(o["nom"]), f"J+{fr(haut(o['t']), 1)}"   # (au dixième SUPÉRIEUR, comme la courbe : jamais plus tôt)
+        places = []
+        for k in range(0, 14):
+            for lignes in ([f"{nom} · {quand}"], [nom, quand]):   # (sur une ligne, puis sur deux ; à côté de son trait, puis dessus)
+                wb, _hb = _taille(lignes)
+                places += [(lignes, bx, rp.y0 + 20 + k * (H_LIGNE + 9.5))
+                           for bx in (x + 5, x - 5 - wb, min(max(x - wb / 2, rp.x0 + 2), rp.x1 - 2 - wb))]
+        b, lignes = _premiere(rp, places, obstacles) or _defaut(rp, x + 5, rp.y0 + 20, [nom, quand])
         obstacles.append(b)
-        g.append(_etiquette(b, txt, COL_OBJ))
+        g.append(_etiquette(b, lignes, COL_OBJ))
     # ---- les titres des axes
     g.append(_titre_x((gauche + droite) / 2, hauteur - 9, titre_x, largeur))
     yt = (rp.y0 + rp.y1) / 2
@@ -551,8 +582,9 @@ TITRE_TEMPERATURES = "Températures jour par jour et âge équivalent cumulé"
 
 
 def temperatures_ecran(ident: str, r: Dict) -> str:
-    """(étape 5, E2b) Les températures, leurs deux compositions (``dessin_formats``)."""
-    return DF.deux(ident, TITRE_TEMPERATURES, temperatures(f"{ident}_l", r), temperatures(f"{ident}_e", r, LARGEUR_ETROITE), classe="age-graphe")
+    """(étape 5, E2b) Les températures, leurs compositions (``dessin_formats``)."""
+    return DF.deux(ident, TITRE_TEMPERATURES, temperatures(f"{ident}_l", r), temperatures(f"{ident}_e", r, LARGEUR_ETROITE), classe="age-graphe",
+                   moyen=temperatures(f"{ident}_m", r, LARGEUR_DEBOUT))
 
 
 __all__ = ["courbe", "courbe_ecran", "temperatures", "temperatures_ecran", "graduations", "pas_jours", "poser_etiquette", "etiquette_objectif", "fr"]

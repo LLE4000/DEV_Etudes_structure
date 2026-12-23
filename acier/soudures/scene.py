@@ -540,11 +540,11 @@ def obstacles_cordons(sc: Dict, k: float) -> List[Tuple[float, float, float, flo
     return out
 
 
-def obstacles_flux(sc: Dict, k: float) -> List[Tuple[float, float, float, float]]:
+def obstacles_flux(sc: Dict, k: float, sens: float = 1.0) -> List[Tuple[float, float, float, float]]:
     """Les flèches de flux q (le croquis de la note les dessine avec l'assemblage) : des boîtes le long de chaque flèche, par
-    morceaux courts — une étiquette ne les couvre pas."""
+    morceaux courts — une étiquette ne les couvre pas. ``sens`` : −1 quand l'écran montre le flux sur l'autre pièce."""
     out = []
-    lq = sc.get("longueur_q") or 0.0
+    lq = (sc.get("longueur_q") or 0.0) * sens
     for st in sc["stations"]:
         P, q = st["point"], st["q"]
         x2, y2 = P[0] + q[0] * lq, P[1] + q[1] * lq
@@ -563,16 +563,19 @@ def texte_taux(v: Optional[float]) -> str:
 
 
 def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = None, textes: Optional[Dict] = None,
-               reserve_haut: float = 0.0, reserve_bas: float = 0.0, fixes: Sequence = (), pt: float = 1.0) -> List[Dict]:
+               reserve_haut: float = 0.0, reserve_bas: float = 0.0, fixes: Sequence = (), pt: float = 1.0,
+               reserves: Sequence[Tuple[float, float, float, float]] = ()) -> List[Dict]:
     """Les étiquettes de la vue ``vue`` (« assemblage », « efforts » ou « note », le croquis de la note PDF), placées pour ``k`` mm par pixel : chacune
     {"cle", "sorte", "texte", "x", "y" (centre, mm), "w", "h" (mm), "corps"} et ce qui la relie à son objet. ``cadre`` :
     [x1, y1, x2, y2] du dessin (mm) — une étiquette n'en sort pas (moins ``reserve_haut`` et ``reserve_bas`` px, les
     réglages et la légende posés sur le dessin). ``textes`` : les textes que l'écran compose (charge, G, bras, moment en
     G), sinon ceux d'ici. ``fixes`` et ``pt`` (la vue « note », lot DH, K1.3) : ce que le croquis pose à une place fixe
-    et la taille imprimée d'un mm (``Placeur``) — inscrits AVANT toute étiquette."""
+    et la taille imprimée d'un mm (``Placeur``) — inscrits AVANT toute étiquette. ``reserves`` (l'écran ; lot DH, étape 5) : ce
+    que l'écran pose ou trace sur le dessin, [(x1, y1, x2, y2) mm] — l'encart de l'élévation, la flèche d'un flux —, qu'une
+    étiquette évite comme un cordon."""
     textes = textes or {}
     note = vue == "note"
-    P = Placeur(k, obstacles_cordons(sc, k) + (obstacles_flux(sc, k) if note else []), fixes if note else (), pt)
+    P = Placeur(k, obstacles_cordons(sc, k) + (obstacles_flux(sc, k) if note else []) + list(reserves), fixes if note else (), pt)
 
     def dans(x, y, w, h):
         if not cadre:
@@ -589,11 +592,9 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
     if G is not None:
         P.retenir({"cle": "g:marque", "sorte": "marque", "texte": "", "x": G[0], "y": G[1], "w": 30 * k, "h": 30 * k, "corps": 0})
         if not (eff or note):
-            # (07/12/2026, harnais) le nom « G » que le peintre écrit à gauche sous la marque : une pastille ne s'y pose pas
-            # (la verticale seule : « a 10 » couvrait « G », tablette portrait)
-            wg = largeur_texte("G", 12.0) * k
-            P.retenir({"cle": "g:nom", "sorte": "marque", "texte": "", "x": G[0] - 13 * k - wg / 2, "y": G[1] + 14 * k, "w": wg,
-                       "h": hauteur_texte(12.0) * k, "corps": 0})
+            # (07/12/2026, harnais) le nom « G » que le peintre écrit contre la marque : une pastille ne s'y pose pas (la
+            # verticale seule : « a 10 » couvrait « G », tablette portrait)
+            P.retenir(place_nom_g(sc, k))
     # (07/12/2026, harnais) le repère dessiné (x →, y ↑, z ⊙) : au point de charge pour une pièce plane, au coin du dessin
     # sinon (le peintre, ``_axes``) — les étiquettes l'évitent (« + » couvrait « x » en 390 × 500)
     if not eff and not note:
@@ -773,6 +774,32 @@ def etiquettes(sc: Dict, vue: str, k: float, cadre: Optional[Sequence[float]] = 
         if lab:
             out.append(lab)
     return out
+
+
+def _fleche_tube(sc: Dict, k: float) -> List[Tuple[float, float, float, float]]:
+    """La flèche de la charge d'un montant, vue de dessus (60 px, centrée sur l'axe : le peintre, ``_charge_tube``), en boîtes
+    courtes ; une force le long de l'axe : son symbole ⊙/⊗, au centre."""
+    ch = sc.get("charge") or {}
+    if sc["sorte"] not in ("tube", "profil") or ch.get("vide"):
+        return []
+    F = ch.get("plan") or [0.0, 0.0]
+    nF = math.hypot(F[0], F[1])
+    if nF < 1e-9:
+        return [(-10 * k, -10 * k, 10 * k, 10 * k)] if abs(ch.get("hors") or 0.0) > 1e-9 else []
+    d = (F[0] / nF, F[1] / nF)
+    return [(d[0] * u * k - 5 * k, d[1] * u * k - 5 * k, d[0] * u * k + 5 * k, d[1] * u * k + 5 * k) for u in range(-30, 31, 5)]
+
+
+def place_nom_g(sc: Dict, k: float) -> Dict:
+    """La place du nom « G » contre sa marque (vue « Assemblage ») : à gauche au-dessus, sinon dans un autre quart — jamais
+    sous la flèche d'un montant, qui passe par G (lot DH, étape 5 : elle barrait la lettre)."""
+    G = sc["G"]
+    w, h = largeur_texte("G", 12.0) * k, hauteur_texte(12.0) * k
+    fleche = _fleche_tube(sc, k)
+    places = [(G[0] + sx * (13 * k + w / 2), G[1] + sy * 14 * k) for sx, sy in ((-1, 1), (1, 1), (-1, -1), (1, -1))]
+    x, y = next(((x, y) for x, y in places
+                 if not any(x + w / 2 > b[0] and x - w / 2 < b[2] and y + h / 2 > b[1] and y - h / 2 < b[3] for b in fleche)), places[0])
+    return {"cle": "g:nom", "sorte": "marque", "texte": "", "x": x, "y": y, "w": w, "h": h, "corps": 0}
 
 
 def texte_g(sc: Dict, textes: Optional[Dict] = None) -> str:

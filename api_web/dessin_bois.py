@@ -68,7 +68,7 @@ def _txt(x, y, t, taille=15.0, ancre="middle", couleur=ENCRE, gras=False, extra=
 
 def _sub(base: str, indice: str, reste: str = "") -> str:
     """« M<sub>d</sub> = … » en SVG : l'indice plus petit et plus bas, puis la ligne reprend sa hauteur."""
-    return f"{base}<tspan font-size='72%' dy='4'>{indice}</tspan><tspan dy='-4'>{reste}</tspan>"
+    return f"{base}<tspan font-size='72%' dy='.3em'>{indice}</tspan><tspan dy='-.216em'>{reste}</tspan>"
 
 
 def _symbole(symbole: str, reste: str = "") -> str:

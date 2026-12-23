@@ -33,6 +33,7 @@ des traits suivent la taille de la section : une poutre 20 × 40 et une poutre 8
 autant de colonnes qu'il en faut pour qu'elles se lisent (une seule au téléphone).
 """
 import math
+import re
 from html import escape
 from typing import Callable, Dict, List
 
@@ -71,6 +72,11 @@ class _Plume:
         self.f = 11.5 * self.u * k      # texte secondaire
         self.trait = 0.85 * self.u      # cotes
         self.contour = 1.6 * self.u     # béton
+
+
+def _indices(t: str) -> str:
+    """« M_inf 120 kN·m » (échappé) : l'indice abaissé, en SVG."""
+    return re.sub(r"\b([A-Z])_(inf|sup)\b", lambda m: f'{m[1]}<tspan font-size="72%" dy=".25em">{m[2]}</tspan><tspan dy="-.18em">\u200b</tspan>', t)
 
 
 def _txt(x, y, t, taille, ancre="start", couleur=ENCRE, poids=500, extra="", classe="") -> str:
@@ -310,7 +316,7 @@ def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str =
         xt = (x_debut + x_fin) / 2
         for texte, taille, gras, coul, poids in ((sous_titre, pl.f, False, DOUX, 500), (titre, pl.F * 1.1, True, ENCRE, 700)):
             for ligne in reversed(C.replier(texte, x_fin - x_debut, taille * 0.92, gras) if texte else []):
-                out.append(_txt(xt, y_top - 0.1 * pl.F, _esc(ligne), taille, "middle", coul, poids))
+                out.append(_txt(xt, y_top - 0.1 * pl.F, _esc(ligne) if gras else _indices(_esc(ligne)), taille, "middle", coul, poids))
                 y_top -= 1.25 * taille
     y_fin = (yb + 0.9 * pl.F) if avec_cotes else (h + pl.F)
     rappel = C.rappel_jeu(geo.get("jeu_pose"), geo.get("arrondi"), "Lits dessinés") if avec_cotes else ""

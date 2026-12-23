@@ -76,7 +76,7 @@ def assez_grand(dessiner: Callable[[float], str], places: Sequence[Tuple[float, 
     (dix cas de charge) garde alors ses textes plus petits à la tablette, où il s'agrandit."""
     svg = dessiner(k)
     avant = None                                                  # (k, taille) de l'essai d'avant : la pente (un texte plus gros élargit
-    for _ in range(6):                                            # aussi le dessin : deux fois plus gros, il ne se lit pas deux fois mieux)
+    for _ in range(10):                                           # aussi le dessin : deux fois plus gros, il ne se lit pas deux fois mieux)
         t = taille(svg, places)
         if t >= PETIT or k >= k_max:
             break

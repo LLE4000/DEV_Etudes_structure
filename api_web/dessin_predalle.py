@@ -41,7 +41,8 @@ from typing import Dict, List, Optional, Tuple
 
 from . import commun as C
 from . import dalle_nappes as NAP
-from .dessin_dalle import _cote_v, dispositions_toutes, ecran, en_tete_section, entrees_plan, legende_nappes, piece, poser_blocs, rappel_replie
+from .dessin_dalle import (_cote_v, cotes_de_cote, dispositions_toutes, ecran, en_tete_section, entrees_plan, legende_nappes, marges, piece,
+                           poser_blocs, rappel_replie)
 
 ENCRE, BETON, COTE, EFFORT = "#15181F", "#E6EAEF", "#7F8C9A", "#9C3341"
 PEAU, HACHURE = "#D3DAE3", "#8C97A6"                          # la prédalle préfabriquée : un gris plus soutenu, hachuré
@@ -178,9 +179,10 @@ def _pose_txt(c: Dict, principale: str = "", fil: bool = False) -> str:
 
 # ------------------------------------------------------------------ la coupe
 def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, hp_mm: float, u: float, y0: float,
-           i: Optional[int] = None) -> Tuple[str, float]:
+           i: Optional[int] = None) -> Tuple[str, float, float, float]:
     """Une coupe de la bande perpendiculaire à la direction ``dk`` (ses barres en points, celles de l'autre direction en
-    traits), posée à l'ordonnée ``y0`` : (svg, hauteur occupée) — un groupe ``data-coupe="<dk>"``. La clé des deux bétons
+    traits), posée à l'ordonnée ``y0`` : (svg, hauteur occupée, place des cotes à gauche, à droite) — un groupe
+    ``data-coupe="<dk>"``. La clé des deux bétons
     et la légende des nappes sont COMMUNES aux deux coupes, sous elles (``_cle_betons``, dessin_dalle.legende_nappes)."""
     autre = "x" if dk == "y" else "y"
     x0, W = fenetre(b_mm)
@@ -237,43 +239,40 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, hp_mm: f
                      f'rx="{_f(0.15 * u)}" fill="#FFFFFF" fill-opacity="0.88"/>')
             g.append(_txt(W - 0.5 * u - lt / 2, yy + 0.26 * u, texte, 0.72 * u, couleur="#4A5563"))
     # les cotes : à gauche h, et sa décomposition prédalle + coulé en place ; la largeur vue dessous
-    xg1, xg2 = -1.3 * u, -3.4 * u
-    g.append(_attache(-0.3 * u, yc, xg2 - 0.3 * u, yc, u) + _attache(-0.3 * u, yc + h_mm, xg2 - 0.3 * u, yc + h_mm, u)
-             + _attache(-0.3 * u, yp, xg1 - 0.3 * u, yp, u))
-    g.append(_cote_v(xg1, yp, yc + h_mm, _mm(hp_mm), u, taille=0.74))
-    g.append(_cote_v(xg1, yc, yp, _mm(h_mm - hp_mm), u, taille=0.74))
-    g.append(_cote_v(xg2, yc, yc + h_mm, f"h = {_mm(h_mm)}", u))
+    cotes_g, gauche, xs = cotes_de_cote(0.0, [[(yp, yc + h_mm, _mm(hp_mm), 0.74), (yc, yp, _mm(h_mm - hp_mm), 0.74)],
+                                              [(yc, yc + h_mm, f"h = {_mm(h_mm)}", 0.8)]], u, False)
+    g.append(_attache(-0.3 * u, yc, xs[1] - 0.3 * u, yc, u) + _attache(-0.3 * u, yc + h_mm, xs[1] - 0.3 * u, yc + h_mm, u)
+             + _attache(-0.3 * u, yp, xs[0] - 0.3 * u, yp, u) + cotes_g)
     y_cote = yc + y_bas + 1.4 * u
     g.append(_cote_h(0, W, y_cote, _texte_vue(b_mm, W), u))
     # à droite : l'axe des bases de la direction coupée, puis sa hauteur utile
-    xd = W + 1.3 * u
+    lits = []
     for cote in ("inf", "sup"):
         c = s["faces"][f"{cote}_{dk}"]["couches"][0]
         y = (h_mm - c["e_reel"] * 10.0) if cote == "inf" else c["e_reel"] * 10.0
         y_face = h_mm if cote == "inf" else 0.0
-        g.append(_attache(W + 0.2 * u, yc + y, xd + 0.4 * u, yc + y, u)
-                 + _cote_v(xd, yc + min(y, y_face), yc + max(y, y_face), _mm(c["e_reel"] * 10.0), u, droite=True))
+        g.append(_attache(W + 0.2 * u, yc + y, W + 1.7 * u, yc + y, u))
+        lits.append((yc + min(y, y_face), yc + max(y, y_face), _mm(c["e_reel"] * 10.0), 0.8))
     # la hauteur utile de la face TENDUE de la direction coupée (sup. si son moment l'emporte, comme la coupe des dalles) :
     # du parement comprimé au centre de gravité des couches tendues — y_G du calcul
     tendue = "sup" if s[f"M{dk}_sup"] > s[f"M{dk}_inf"] else "inf"
     yG = s["faces"][f"{tendue}_{dk}"]["yG"] * 10.0
-    xd2 = W + 3.3 * u
     if tendue == "inf":
         y1, y2 = yc, yc + h_mm - yG          # du dessus du béton au centre de gravité des couches inférieures
     else:
         y1, y2 = yc + yG, yc + h_mm          # du centre de gravité des couches supérieures au dessous du béton
-    g.append(_attache(W + 0.2 * u, y1, xd2 + 0.4 * u, y1, u) + _attache(W + 0.2 * u, y2, xd2 + 0.4 * u, y2, u)
-             + _cote_v(xd2, y1, y2, f"d = {_mm(h_mm - yG)}", u, droite=True))
-    return f'<g data-coupe="{dk}">{"".join(g)}</g>', y_cote + 0.6 * u - y0
+    cotes_d, droite, xs = cotes_de_cote(W, [lits, [(y1, y2, f"d = {_mm(h_mm - yG)}", 0.8)]], u, True)
+    g.append(_attache(W + 0.2 * u, y1, xs[1] + 0.4 * u, y1, u) + _attache(W + 0.2 * u, y2, xs[1] + 0.4 * u, y2, u) + cotes_d)
+    return f'<g data-coupe="{dk}">{"".join(g)}</g>', y_cote + 0.6 * u - y0, gauche, droite
 
 
 def _coupe_joint(s: Dict, principale: str, h_mm: float, hp_mm: float, W: float, u: float, y0: float,
-                 i: Optional[int] = None) -> Tuple[str, float]:
+                 i: Optional[int] = None) -> Tuple[str, float, float, float]:
     """Le JOINT de deux prédalles (lot 5), coupé selon la direction SECONDAIRE, posé à l'ordonnée ``y0`` : les deux
     peaux (hachurées), le jour du joint rempli de béton coulé en place ; la base secondaire, dans la peau, qui s'arrête à
     l'enrobage de chaque bord ; les barres principales de la peau en points ; les renforts et la nappe supérieure ; les
     BARRES DE COUTURE à leur position réelle (``s["joint"]``), centrées sur le joint, leurs deux longueurs cotées. Tout est
-    dessiné à une même échelle ``k`` (la vue tient dans la largeur ``W`` des coupes). (svg, hauteur occupée) — un groupe
+    dessiné à une même échelle ``k`` (la vue tient dans la largeur ``W`` des coupes). (svg, hauteur occupée, marges) — un groupe
     ``data-joint="<direction>"``, la couture une pièce ``s<i>.joint-0``."""
     j = s["joint"]
     sec, c0, lg = j["direction"], j["couture"], j["longueur"]
@@ -327,11 +326,12 @@ def _coupe_joint(s: Dict, principale: str, h_mm: float, hp_mm: float, W: float, 
     g.append(_cote_h(X(xj - cote_mm), X(xj), yq, _mm(cote_mm), u) + _cote_h(X(xj), X(xj + cote_mm), yq, _mm(cote_mm), u))
     # à droite : la position réelle de la couture, depuis le dessous
     xd = X(L) + 1.3 * u
-    g.append(_attache(X(L) + 0.2 * u, yb, xd + 0.4 * u, yb, u) + _cote_v(xd, yb, yc + H, _mm(c0["e_reel"] * 10.0), u, droite=True))
+    cote_c, droite, _xs = cotes_de_cote(X(L), [[(yb, yc + H, _mm(c0["e_reel"] * 10.0), 0.8)]], u, True)
+    g.append(_attache(X(L) + 0.2 * u, yb, xd + 0.4 * u, yb, u) + cote_c)
     lib = f"barres de couture {c0['libelle']} · 2 × {_mm(cote_mm)} mm (l₀ = {_mm(round(lg['l0']))} mm)"
     g.append(f'<rect x="0" y="{_f(yq + 1.0 * u)}" width="{_f(1.3 * u)}" height="{_f(0.22 * u)}" fill="{COUTURE}"/>')
     g.append(_txt(1.7 * u, yq + 1.35 * u, escape(lib), 0.74 * u, ancre="start", gras=False))
-    return f'<g data-joint="{sec}">{"".join(g)}</g>', yq + 1.9 * u - y0
+    return f'<g data-joint="{sec}">{"".join(g)}</g>', yq + 1.9 * u - y0, 0.4 * u, X(L) - W + droite
 
 
 def _cle_betons(large: float, u: float, y: float, h_mm: float, hp_mm: float) -> Tuple[str, float]:
@@ -357,11 +357,11 @@ def _efforts(s: Dict) -> str:
         for cote in ("inf", "sup"):
             m = s[f"M{dk}_{cote}"]
             if m:
-                parts.append(f"M<tspan font-size='70%' dy='4'>{dk},{cote}</tspan><tspan dy='-4'> = {_mm(m)}</tspan>")
+                parts.append(f"M<tspan font-size='70%' dy='.3em'>{dk},{cote}</tspan><tspan dy='-.21em'> = {C.saisie(m)}</tspan>")
     txt = " · ".join(parts)
     txt = (txt + " kN·m") if parts else "aucun moment"
     if s["V"]:
-        txt += f" · V = {_mm(s['V'])} kN"
+        txt += f" · V = {C.saisie(s['V'])} kN"
     return txt
 
 
@@ -382,23 +382,25 @@ def svg_coupe(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None, k: f
     vues_ = [_coupe(s, dk, p, b_mm, h_mm, hp_mm, u, 0.0, i) for dk in (p, "x" if p == "y" else "y")]
     if s.get("joint"):                              # (le joint des prédalles et ses barres de couture, lot 5)
         vues_.append(_coupe_joint(s, p, h_mm, hp_mm, W, u, 0.0, i))
-    pas = W + 10.4 * u                              # (de front : la seconde coupe à droite des cotes de la première)
+    # (de front : la seconde coupe à droite des cotes de la première, et des siennes)
+    pas = W + max(10.4 * u, vues_[0][3] + vues_[1][2] + 1.2 * u)
+    mg, md = marges(vues_, u, 5.0 * u, 5.2 * u)
     for r in range(0, len(vues_), colonnes):
         rang = vues_[r:r + colonnes]
-        g += [f'<g transform="translate({_f(n * pas)} {_f(y)})">{svg}</g>' for n, (svg, _hh) in enumerate(rang)]
-        y += max(hh for _svg_, hh in rang) + 0.8 * u
-    largeur = pas + W + 10.2 * u if colonnes == 2 else max(W + 10.2 * u, 28.0 * u)
-    cle, hk = _cle_betons(largeur - 5.6 * u, u, y, h_mm, hp_mm)
+        g += [f'<g transform="translate({_f(n * pas)} {_f(y)})">{v[0]}</g>' for n, v in enumerate(rang)]
+        y += max(v[1] for v in rang) + 0.8 * u
+    largeur = mg + pas + W + md if colonnes == 2 else max(mg + W + md, 28.0 * u)
+    cle, hk = _cle_betons(largeur - mg - 0.6 * u, u, y, h_mm, hp_mm)
     y0 = y + hk + 0.4 * u
-    legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: _pose_txt(c, p, fil), large=largeur - 5.6 * u)
+    legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: _pose_txt(c, p, fil), large=largeur - mg - 0.6 * u)
     g.append(cle + legende)
     # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement — replié au bord droit de la vue, K1.6)
-    note, hn = rappel_replie(predalle, y0 + hl + 0.5 * u, largeur - 5.0 * u, u)
+    note, hn = rappel_replie(predalle, y0 + hl + 0.5 * u, largeur - mg, u)
     g.append(note)
     hl += hn
     y = y0 + hl + 0.6 * u                           # (le bas du cadre : 0,6 u sous la dernière ligne, ses jambages compris)
     haut = -1.2 * u if i is None else -0.3 * u
-    vb = f"{_f(-5.0 * u)} {_f(haut)} {_f(largeur)} {_f(y + 0.6 * u - haut - 1.2 * u)}"
+    vb = f"{_f(-mg)} {_f(haut)} {_f(largeur)} {_f(y + 0.6 * u - haut - 1.2 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
             f'aria-label="Coupes de la prédalle, section {escape(s["nom"])}">{"".join(g)}</svg>')
 
@@ -518,18 +520,19 @@ def svg_toutes(ident: str, sections: List[Dict], predalle: Dict, k: float = 1.0,
     b_mm, h_mm, hp_mm = predalle["b"] * 10.0, predalle["h"] * 10.0, predalle["h_pre"] * 10.0
     _, W = fenetre(b_mm)
     u = k * max(W, 420.0) / 34.0
-    largeur = max(W + 10.2 * u, (38.0 if colonnes < 0 else 28.0) * u)     # (38 : la légende d'une section sur deux colonnes)
+    mg, md = marges([_coupe(s, s["principale"], s["principale"], b_mm, h_mm, hp_mm, u, 0.0, i) for i, s in enumerate(sections)], u, 5.0 * u, 5.2 * u)
+    largeur = max(mg + W + md, (38.0 if colonnes < 0 else 28.0) * u)      # (38 : la légende d'une section sur deux colonnes)
     blocs = []
     for i, s in enumerate(sections):
         p = s["principale"]
-        tete, y = en_tete_section(s, i, 0.0, largeur - 6.0 * u, u, _efforts(s))
-        morceau, hh = _coupe(s, p, p, b_mm, h_mm, hp_mm, u, y, i)
+        tete, y = en_tete_section(s, i, 0.0, largeur - mg - 1.0 * u, u, _efforts(s))
+        morceau, hh, _g, _d = _coupe(s, p, p, b_mm, h_mm, hp_mm, u, y, i)
         y += hh + 0.8 * u
-        legende, hl = legende_nappes(s, p, W, u, y, lambda c, fil=False, p=p: _pose_txt(c, p, fil), large=largeur - 5.6 * u)
+        legende, hl = legende_nappes(s, p, W, u, y, lambda c, fil=False, p=p: _pose_txt(c, p, fil), large=largeur - mg - 0.6 * u)
         blocs.append((tete + morceau + legende, y + hl))
     corps, l, h = poser_blocs(blocs, largeur, abs(colonnes), u)
-    cle, hk = _cle_betons(l - 5.6 * u, u, h + 0.4 * u, h_mm, hp_mm)
-    vb = f"{_f(-5.0 * u)} {_f(-1.4 * u)} {_f(l)} {_f(h + 0.4 * u + hk + 1.4 * u)}"
+    cle, hk = _cle_betons(l - mg - 0.6 * u, u, h + 0.4 * u, h_mm, hp_mm)
+    vb = f"{_f(-mg)} {_f(-1.4 * u)} {_f(l)} {_f(h + 0.4 * u + hk + 1.4 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
             f'aria-label="{TITRE_TOUTES}">{corps}{cle}</svg>')
 

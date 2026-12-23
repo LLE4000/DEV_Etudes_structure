@@ -80,6 +80,9 @@
 
 /* téléphone : le tableau prend sa hauteur, défile en largeur (Ø figés) */
 @media (max-width: 700px) {
+  /* (23/12/2026, docs/site/DESSINS_ECRAN.md) la feuille donne au dessin toute sa largeur, comme celle des établis compacts : ses
+     textes s'y lisent à 9 px au moins */
+  .sheet .draw:has(> svg) { padding: 6px 3px 10px; }
   .sheet:has(.arm-vue), .sheet .draw:has(> .arm-vue) { min-width: 0; }
   .arm-vue { position: static; padding: 2px 10px 10px; }
   .arm-defile { max-height: 72vh; max-width: calc(100vw - 42px); }

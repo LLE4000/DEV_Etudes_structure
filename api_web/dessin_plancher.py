@@ -152,8 +152,8 @@ def vue_methode(gabarits: Optional[Dict[str, Dict]] = None, dispo: Optional[Dict
     out = '<div class="chp-doc chp-large"><p class="chp-chap">Ce que le calcul vérifie, et la référence de chaque règle.</p>'
     for sec in MET.SECTIONS:
         out += f'<h4>{C.esc(sec["titre"])}</h4>' + "".join(f"<p>{C.symb_math(_fr_txt(p))}</p>" for p in sec["paragraphes"])
-    out += f'<h4>Références</h4><p>{C.esc(" · ".join(MET.REFERENCES))}</p>'
-    out += '<h4>À transcrire avant un usage en production</h4><ul>' + "".join(f"<li>{C.esc(_fr_txt(x))}</li>" for x in MET.A_TRANSCRIRE) + "</ul>"
+    out += f'<h4>Références</h4><p>{C.symb_math(" · ".join(MET.REFERENCES))}</p>'
+    out += '<h4>À transcrire avant un usage en production</h4><ul>' + "".join(f"<li>{C.symb_math(_fr_txt(x))}</li>" for x in MET.A_TRANSCRIRE) + "</ul>"
     if gabarits is not None:
         out += "<h4>Bibliothèque et sources</h4>" + _tableau_bibliotheque(gabarits, dispo or {}, hourdis or {})
     return out + "</div>"

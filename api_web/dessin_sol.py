@@ -642,9 +642,11 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
     place = LW - xd - 18
     noms = [_nom_replie(x["nom"], place, 12, 2 if yb - ya >= 46 else 1) for x, ya, yb, _M in vues]
     souhaits = [((ya + yb) / 2, 15.0 + 14.0 * len(n) if yb - ya >= 32 or e else 15.0) for (_x, ya, yb, _M), n in zip(vues, noms)]
-    if sum(h for _y, h in souhaits) > Y(z_bas) - Y(0) + 24:       # (trop de couches : une ligne chacune)
+    if sum(h for _y, h in souhaits) > Y(z_bas) - Y(0) + 24 and not e:   # (trop de couches : une ligne chacune)
         souhaits = [(y, 15.0) for y, _h in souhaits]
-    ys = _etage([(y - h / 2, h) for y, h in souhaits], Y(0) - 6, Y(z_bas) + 6)
+    # (au téléphone, la feuille est aussi haute qu'il faut : les noms descendent sous un profil bas, avec leur module)
+    ys = _etage([(y - h / 2, h) for y, h in souhaits], Y(0) - 6, max(Y(z_bas) + 6, Y(0) - 6 + sum(h for _y, h in souhaits) if e else 0.0))
+    ys_noms = ys
     for (x, ya, yb, M), nom, (_y, h), y in zip(vues, noms, souhaits, ys):
         mtxt = (f"M = {_module(x, M)}" + (f" – {_module(x, x['M_haut'])}" if x.get("M_haut") and x["M_haut"] > M else "") + " MPa") if M else "M manquant"
         ym = y + h / 2
@@ -709,7 +711,8 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
         if y is not None:
             DF.barrer(P, [(xg, y), (xd, y)], 3.0)
 
-    bas = [HW]                                                    # (ce que le dessin occupe vers le bas : une étiquette sous le profil)
+    # (ce que le dessin occupe vers le bas : une étiquette, un nom de couche sous le profil)
+    bas = [HW] + [y + h + 4 for y, (_y, h) in zip(ys_noms, souhaits)]
 
     def etiquette(texte: str, taille: float, places, couleur=ENCRE, brut: str = "") -> str:
         q = P.placer(texte, taille, places, gras=True)
@@ -742,7 +745,7 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
             ym = (Y(0) + Y(D)) / 2 + 4
             out.append(etiquette(f"D = {nombre(D, SAISIE)}", 12.5, [(xk - 9, ym, "end"), (xk - 9, Y(D) + 14, "end"), (xk + 6, Y(D) + 17, "end"), (fx1 + jeu + 9, ym, "start"),
                                                                                 (xk + 6, Y(D) + 34, "end"), (xk + 6, Y(D) + 50, "end"), (xk, Y(0) - 8, "middle"),
-                                                                                (xk, Y(0) - 24, "middle")]))
+                                                                                (xk, Y(0) - 24, "middle"), (xg + 4, Y(0) - 9, "start"), (xg + 4, Y(0) - 25, "start")]))
         else:
             out.append(_cote_v(xk, Y(0), Y(D), f"D = {nombre(D, SAISIE)}", 12.5))
             P.occuper(PL.Boite(xk - 20, Y(0), xk + 5, Y(D)))
@@ -972,7 +975,7 @@ def abaque(ident: str, a: Dict, F: Feuille = LARGE) -> str:
     leg = [(_ech_aire("#DDD6FE", 1), "k de plaque 0,30 m (tables)"), (_ech_aire(VIOLET, 1), f"k pour B = {nombre(a['B'], SAISIE)} m")]
     y0 = y + 28
     hl = 32.0 if e else min(23.0, (F.h - y0 - 74) / max(n, 1))
-    cad = Cadre(14, y0, 370, n * hl, lo, hi, 0, n, x_log=True) if e else Cadre(232, y0, 444, n * hl, lo, hi, 0, n, x_log=True)
+    cad = Cadre(20, y0, 360, n * hl, lo, hi, 0, n, x_log=True) if e else Cadre(232, y0, 444, n * hl, lo, hi, 0, n, x_log=True)
     gx = [10 ** x for x in range(int(round(math.log10(lo))), int(round(math.log10(hi))) + 1)]
     out.append(cad.axes(gx, None, "k [MN/m³]", "", nd_x=3))
     ep = 8.0 if e else hl - 8                                     # l'épaisseur de la barre claire ; la foncée en son milieu

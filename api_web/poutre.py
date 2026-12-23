@@ -1098,9 +1098,10 @@ def _efforts_txt(s: Dict) -> str:
 
 
 def _efforts_plat(s: Dict) -> str:
-    """Les efforts en texte simple (le titre d'une coupe de la vue « Toutes »)."""
-    return " · ".join(x for x in (f"Minf {C.saisie(s['M_inf'], 1)} kN·m" if s["M_inf"] else "",
-                                  f"Msup {C.saisie(s['M_sup'], 1)} kN·m" if s["M_sup"] else "", f"V {C.saisie(s['V'], 1)} kN") if x)
+    """Les efforts en texte simple (le titre d'une coupe de la vue « Toutes » : le dessin abaisse « _inf »), tels que saisis —
+    l'écriture des champs et de l'en-tête (lot DH, étape 5)."""
+    return " · ".join(x for x in (f"M_inf {C.saisie(s['M_inf'])} kN·m" if s["M_inf"] else "",
+                                  f"M_sup {C.saisie(s['M_sup'])} kN·m" if s["M_sup"] else "", f"V {C.saisie(s['V'])} kN") if x)
 
 
 def _resume_etriers(geo: Dict) -> str:

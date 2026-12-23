@@ -29,6 +29,7 @@ Rien n'est recalculé ici : géométrie, cordons, efforts, point gouvernant et
 taux viennent de ``etat.verifier``. Pureté : aucun Streamlit, aucun moteur.
 """
 import math
+from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
@@ -82,10 +83,18 @@ def options_schemas(lvl: int = 2) -> Options:
     return Options(lvl=lvl, interactive=False, cartouche=False, realiste=True)
 
 
+@dataclass
+class OptionsTexte(Options):
+    """(l'écran ; lot DH, étape 5) Les options des schémas et ``texte``, le facteur de la taille de leurs textes : une petite
+    toile (le téléphone, la tablette debout) les veut plus gros par rapport à la pièce. La note garde 1."""
+    texte: float = 1.0
+
+
 # ====================================================================== briques
-def _fs(w: float) -> float:
-    """Taille de police de la scène, comme le kit : lisible quelle que soit l'étendue du dessin."""
-    return max((w + 260.0) / 34.0, 9.0)
+def _fs(w: float, opt: Optional[Options] = None) -> float:
+    """Taille de police de la scène, comme le kit : lisible quelle que soit l'étendue du dessin. ``opt.texte``
+    (``OptionsTexte``, l'écran) la multiplie : la vue se construit autour — cotes, marges, symboles."""
+    return max((w + 260.0) / 34.0, 9.0) * getattr(opt, "texte", 1.0)
 
 
 # Les légendes des efforts sont SIGNÉES (constat du cahier, 03/12/2026) : la valeur dans la convention du symbole qu'elle
@@ -551,7 +560,7 @@ def c1_joint(res, opt):
     X, Y = _proj_plan()
     xa0, xb1 = -0.6 * L, 1.6 * L
     bb0 = dict(x1=xa0, x2=xb1, y1=-0.75 * b, y2=0.75 * b)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(xa0, -0.75 * b, L - xa0, 1.5 * b, {"L"}, 0.55 * fs)))      # plat A, continue à gauche
     s.append(_path(["hd"], [[(L, -b / 2), (L, b / 2)]]))                                            # son bout, caché sous B
@@ -584,7 +593,7 @@ def c1_coupe(res, opt):
     pc = res["pieces"]
     b, tA, tB, a = pc["b"], pc["tA"], pc["tB"], pc["a"]
     bb0 = dict(x1=-0.75 * b, x2=0.75 * b, y1=-tB, y2=tA)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     A = [(-0.75 * b, 0), (0.75 * b, 0), (0.75 * b, tA), (-0.75 * b, tA)]
     B = [(-b / 2, -tB), (b / 2, -tB), (b / 2, 0), (-b / 2, 0)]
@@ -612,7 +621,7 @@ def c2_coupe(res, opt):
     jon = _jon(pc)
     w = max(60.0, 3.0 * tB, 2.5 * (jon["a"] * S2 if jon["type"] == "angle" else jon["p"]) + tB) + 20
     bb0 = dict(x1=-w, x2=w, y1=-hB, y2=tA)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     A = _rect_rompu(-w, 0, 2 * w, tA, {"L", "R"}, 0.55 * fs)
     s.append(_poly(["pp"], A)); s.append(_hach(["ht"], A))
@@ -642,7 +651,7 @@ def c2_joint(res, opt):
     m = max(40.0, 0.25 * l)
     wy = max(50.0, 3 * tB, 0.3 * l)
     bb0 = dict(x1=-m, x2=l + m, y1=-wy, y2=wy)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(-m, -wy, l + 2 * m, 2 * wy, {"L", "R"}, 0.55 * fs)))
     s.append(_rect(["ps"], 0, -tB / 2, l, tB))
@@ -683,7 +692,7 @@ def c3_elevation(res, opt):
     prof = pot["h"] if pot else 15.0
     marge = max(40.0, 0.35 * h)
     bb0 = dict(x1=-prof, x2=Lc, y1=-h / 2 - marge, y2=h / 2 + marge)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     _support_cote(s, fs, pot, bb0["y1"], bb0["y2"])
     s.append(_poly(["ps"], _rect_rompu(0, -h / 2, Lc, h, {"R"}, 0.55 * fs)))                  # le plat, continue à droite
@@ -734,7 +743,7 @@ def c3_plan(res, opt):
         bp, hp = max(120.0, 4 * t + 60), 15.0
         sec = _rect_rompu(-bp / 2, 0, bp, hp, {"L", "R"}, 4.0)
     bb0 = dict(x1=-bp / 2, x2=bp / 2, y1=-Lv, y2=hp)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], sec)); s.append(_hach(["ht"], sec))
     B = _rect_rompu(-t / 2, -Lv, t, Lv, {"T"}, 0.45 * fs)
@@ -760,7 +769,7 @@ def c3_face(res, opt):
     bp = pot["b"] if pot else max(120.0, 4 * t + 60)
     marge = max(40.0, 0.3 * h)
     bb0 = dict(x1=-bp / 2, x2=bp / 2, y1=-h / 2 - marge, y2=h / 2 + marge)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 120)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 120, opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(-bp / 2, bb0["y1"], bp, bb0["y2"] - bb0["y1"], {"T", "B"}, 0.55 * fs)))
     if pot:
@@ -788,7 +797,7 @@ def c4_joint(res, opt):
     marge = max(40.0, 0.25 * by)
     xs0 = bx / 2 - bp / 2
     bb0 = dict(x1=min(xs0, -25.0), x2=max(xb1, bx + 25), y1=-by - marge, y2=marge)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(xs0, bb0["y1"], bp, bb0["y2"] - bb0["y1"], {"T", "B"}, 0.55 * fs)))    # l'aile (ou l'appui)
     if pot:
@@ -822,7 +831,7 @@ def c4_coupe(res, opt):
     prof = pot["h"] if pot else 15.0
     marge = max(40.0, 0.3 * by)
     bb0 = dict(x1=-prof, x2=t + 30, y1=-by - marge, y2=marge)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 200)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 200, opt)
     s = []
     _support_cote(s, fs, pot, bb0["y1"], bb0["y2"])
     B = [(0, -by), (t, -by), (t, 0), (0, 0)]
@@ -849,7 +858,7 @@ def c5_face(res, opt):
     X, Y = _proj_plan()
     pl = pc["platine"]
     bb0 = dict(x1=min(x for x, _ in pl), x2=max(x for x, _ in pl), y1=-max(y for _, y in pl), y2=-min(y for _, y in pl))
-    fs = _fs(bb0["x2"] - bb0["x1"] + 100)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 100, opt)
     s = []
     s.append(_rect(["pp"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     sec = [(x, y - h / 2) for x, y in _section_I(b, h, tw, tf, r)]       # section coupée, centrée
@@ -882,7 +891,7 @@ def c5_elevation(res, opt):
     Lv = max(1.2 * h, 160.0)
     pl_h = max(y for _, y in pc["platine"]) - min(y for _, y in pc["platine"])
     bb0 = dict(x1=-tp, x2=Lv, y1=-pl_h / 2, y2=pl_h / 2)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 60)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 60, opt)
     s = []
     P = [(-tp, -pl_h / 2), (0, -pl_h / 2), (0, pl_h / 2), (-tp, pl_h / 2)]
     s.append(_poly(["pp"], P)); s.append(_hach(["ht"], P))
@@ -939,7 +948,7 @@ def c6_face(res, opt):
     X, Y = _proj_plan()
     pl = pc["platine"]
     bb0 = dict(x1=min(x for x, _ in pl), x2=max(x for x, _ in pl), y1=-max(y for _, y in pl), y2=-min(y for _, y in pl))
-    fs = _fs(bb0["x2"] - bb0["x1"] + 100)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 100, opt)
     s = []
     s.append(_rect(["pp"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     t = float(rec.get("t", 0) or 0)
@@ -980,7 +989,7 @@ def c6_elevation(res, opt):
     Lv = max(1.2 * w, 140.0)
     pl_h = max(y for _, y in pc["platine"]) - min(y for _, y in pc["platine"])
     bb0 = dict(x1=-tp, x2=Lv, y1=-pl_h / 2, y2=pl_h / 2)
-    fs = _fs(bb0["x2"] - bb0["x1"] + 60)
+    fs = _fs(bb0["x2"] - bb0["x1"] + 60, opt)
     s = []
     P = [(-tp, -pl_h / 2), (0, -pl_h / 2), (0, pl_h / 2), (-tp, pl_h / 2)]
     s.append(_poly(["pp"], P)); s.append(_hach(["ht"], P))
@@ -1014,7 +1023,7 @@ def c7_joint(res, opt):
     X, Y = _proj_plan()
     L = max(1.2 * b, 120.0)
     bb0 = dict(x1=-L, x2=L, y1=-b / 2, y2=b / 2)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_poly(["pp"], _rect_rompu(-L, -b / 2, L, b, {"L"}, 0.55 * fs)))
     s.append(_poly(["ps"], _rect_rompu(0, -b / 2, L, b, {"R"}, 0.55 * fs)))
@@ -1089,7 +1098,7 @@ def c8_joint(res, opt):
         xs, ys = [0.0, 100.0], [0.0, 60.0]
     m = max(40.0, 0.25 * max(max(xs) - min(xs), max(ys) - min(ys), 1.0))
     bb0 = dict(x1=min(xs) - m, x2=max(xs) + m, y1=min(ys) - m, y2=max(ys) + m)
-    fs = _fs(bb0["x2"] - bb0["x1"])
+    fs = _fs(bb0["x2"] - bb0["x1"], opt)
     s = []
     s.append(_rect(["bg"], bb0["x1"], bb0["y1"], bb0["x2"] - bb0["x1"], bb0["y2"] - bb0["y1"]))
     _bandes(s, res, X, Y)
@@ -1128,6 +1137,16 @@ def vues(res: Dict, opt: Optional[Options] = None) -> List[Tuple[str, str, Dessi
         return []
     opt = opt or options_schemas()
     return [(cle, titre, fn(res, opt)) for cle, titre, fn in VUES[res["config"]]]
+
+
+def vue_principale(res: Dict, texte: float = 1.0) -> Optional[Tuple[str, str, Dessin]]:
+    """La vue principale d'un résultat (l'écran : la vue « Assemblage » d'un gabarit), ses textes multipliés par ``texte`` ;
+    None pour un refus."""
+    if "efforts" not in res or "pieces" not in res:
+        return None
+    o = options_schemas()
+    cle, titre, fn = VUES[res["config"]][0]
+    return cle, titre, fn(res, OptionsTexte(lvl=o.lvl, interactive=o.interactive, cartouche=o.cartouche, realiste=o.realiste, texte=texte))
 
 
 def svg(dessin: Dessin, identifiant: str = "sdr") -> str:

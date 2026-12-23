@@ -51,6 +51,11 @@ def _k(k: float) -> str:
     return (s + "0" if s.endswith(".") else s).replace(".", ",")
 
 
+def _courbe(nom: str) -> str:
+    """Le nom d'une courbe de flambement, son indice compris : « a0 » → « a_0 » (``_sym`` l'abaisse), « b » tel quel."""
+    return nom[0] + "_" + nom[1:] if len(nom) > 1 and nom[1:].isdigit() else nom
+
+
 def _sym(s: str, fs: float) -> str:
     """Un texte « N_Ed = 500 kN » écrit avec ses indices (tspan décalé) et λ̄ surligné ; le texte est échappé."""
     out, i, s = "", 0, str(s)
@@ -274,9 +279,9 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1
     # l'unité des traits et des textes : le centième de la barre, ou de six largeurs de section pour une barre courte
     # et trapue (sans quoi une barre de 0,5 m en HE 300 porterait des textes illisibles à côté de sa section)
     u = max(L_mm, 6.0 * max(extents.values())) / 100.0
-    # N_Ed est une SAISIE : écrite telle que saisie (commun.saisie — « 500,125 » ; l'arrondi à l'entier dès 100 kN
-    # écrivait « 500 »), le style d'avant gardé pour une saisie ronde (« 500 », « 50,0 ») ; lot DH, étape 4, P11
-    N_txt = f"N_Ed = {C.saisie(r['N'], 0 if r['N'] >= 100 else 1)} kN"
+    # N_Ed est une SAISIE : écrite telle que saisie (commun.saisie : « 500 », « 50 », « 500,125 »), comme son champ, la bande et
+    # la phrase du haut — une grandeur, une écriture par écran (lot DH, étape 5)
+    N_txt = f"N_Ed = {C.saisie(r['N'])} kN"
     larg = {"y": max(extents["y"], 0.5 * u), "z": max(extents["z"], 0.5 * u)}
     titre, moyen, petit = (4.2, 3.5, 3.4) if etroit else (4.2 * k, 3.5 * k, 3.3 * k)
     if etroit:
@@ -289,7 +294,7 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str, k: float = 1
         # L SAISIE telle que saisie (commun.saisie), L_cr par l'écriture des longueurs (commun.metres) : « 1,0 × 4,005 =
         # 4,005 m » — deux décimales écrivaient « 1,0 × 4,00 = 4,00 m » (lot DH, étape 4, P11 ; l'écran : flambement._L, _lcr)
         out = [(f"L_cr = {_k(ax['k'])} × {C.saisie(r['L'], 2)} = {C.metres(ax['Lcr'])} m", moyen, True, COUL_AXE[cle])]
-        courbe, lb, chi = f"courbe {ax['courbe']}", f"λ̄ = {_nb(ax['lambdabar'], 3)}", f"χ = {_nb(ax['chi'], 3)}"
+        courbe, lb, chi = f"courbe {_courbe(ax['courbe'])}", f"λ̄ = {_nb(ax['lambdabar'], 3)}", f"χ = {_nb(ax['chi'], 3)}"
         nb, eta = f"N_b,Rd = {_nb(ax['NbRd'], 1)} kN", f"η = {C.pc(C.pct(ax['taux']))} %"
         if etroit:
             return out + [(f"{courbe} · {lb}", petit, False, ENCRE), (chi, petit, False, ENCRE), (nb, petit, True, coul), (eta, petit, True, coul)]
@@ -421,7 +426,7 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]], etr
         """Le nom d'un axe et sa courbe, au bout de l'axe : sur une ligne, ou sur deux."""
         nom = (axes.get(cle) or {}).get("nom") or ("y-y" if cle == "y" else "z-z")
         cb = courbes.get(cle)
-        lignes = [nom[0]] + ([f"courbe {cb}"] if cb else [])
+        lignes = [nom[0]] + ([f"courbe {_courbe(cb)}"] if cb else [])
         if not etroit:
             lignes = [" · ".join(lignes)]
         y -= 1.15 * fs * (len(lignes) - 1)
@@ -560,7 +565,7 @@ def courbes(ident: str, r: Dict, etroit: bool = False) -> str:
     for i, (nom, alpha, coul, cle) in enumerate(lab):
         y = yl + 32 + (26 if etroit else 30) * i
         g.append(_ligne(xl, y - 5, xl + 30, y - 5, coul, 3.0 if cle else 1.5))
-        g.append(_txt(xl + 40, y, f"{nom} · α = {_nb(alpha, 2)}", 17, ancre="start", couleur=ENCRE if cle else MUET, gras=bool(cle)))
+        g.append(_txt(xl + 40, y, f"{_courbe(nom)} · α = {_nb(alpha, 2)}", 17, ancre="start", couleur=ENCRE if cle else MUET, gras=bool(cle)))
     # les points des deux axes
     bas = y + 12
     xl, yl = (300.0, H + 24.0) if etroit else (xl, mh + 44 + 30 * len(lab) + 26)
@@ -582,7 +587,7 @@ def courbes(ident: str, r: Dict, etroit: bool = False) -> str:
                       extra=' stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'))
         yy = yl + (32 if etroit else 28) + (56 if etroit else 46) * j
         g.append(f'<circle cx="{_f(xl + 7)}" cy="{_f(yy - 5)}" r="6" fill="{coul}"/>')
-        g.append(_txt(xl + 20, yy, f"{a['nom']} · courbe {a['courbe']}", 17, ancre="start", couleur=coul, gras=True))
+        g.append(_txt(xl + 20, yy, f"{a['nom']} · courbe {_courbe(a['courbe'])}", 17, ancre="start", couleur=coul, gras=True))
         g.append(_txt(xl + 20, yy + 21, f"λ̄ = {_nb(a['lambdabar'], 3)} · χ = {_nb(a['chi'], 3)}", 16, ancre="start", couleur=ENCRE))
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(W)} {_f(bas if etroit else H)}" width="100%" '
             f'role="img" aria-label="{TITRE_COURBES}">{"".join(g)}</svg>')

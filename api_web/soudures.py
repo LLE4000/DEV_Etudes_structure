@@ -1889,6 +1889,7 @@ from acier.soudures import scene as SCN  # noqa: E402
 from acier.soudures import topologie as TP  # noqa: E402
 
 from . import soudures_carte as SCT  # noqa: E402
+from . import dessin_formats as DF  # noqa: E402
 from . import soudures_dessin as SD  # noqa: E402
 from . import soudures_phrase as SP  # noqa: E402
 
@@ -2749,16 +2750,20 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
     return "".join(h)
 
 
-def _vues_gabarit(res: Dict, vs: List[Dict]) -> List[Dict]:
-    """Un gabarit (C1 … C7) garde le dessin du kit pour la vue « Assemblage » (spécification § 8.4)."""
+def _vues_gabarit(res: Dict, vs: List[Dict], toile: Optional[Dict]) -> List[Dict]:
+    """Un gabarit (C1 … C7) garde le dessin du kit pour la vue « Assemblage » (spécification § 8.4), construit pour la TOILE de
+    l'écran : ses textes grandissent jusqu'à 9 px au moins (``dessin_formats.assez_grand`` ; lot DH, étape 5)."""
+    T = toile or SD.TOILE_DEFAUT
+
+    def dessiner(k: float) -> str:
+        cle, _titre, d = SC.vue_principale(res, k)
+        return indices_svg(SC.svg(d, f"sdr_{cle}"))
     try:
-        dessins = SC.vues(res)
+        if "efforts" in res and "pieces" in res:
+            svg = DF.assez_grand(dessiner, [(T["largeur"], T["hauteur"] - (SD.BARRE if T["largeur"] < SD.TELEPHONE else 0))])
+            vs[0] = dict(vs[0], svg=svg.replace("<svg ", '<svg data-sd-vue="assemblage" ', 1))
     except (ValueError, KeyError, IndexError, TypeError, ZeroDivisionError):     # pragma: no cover — un dessin impossible n'arrête pas le calcul
-        dessins = []
-    if dessins:
-        k, titre, d = dessins[0]
-        svg = indices_svg(SC.svg(d, f"sdr_{k}")).replace("<svg ", '<svg data-sd-vue="assemblage" ', 1)
-        vs[0] = dict(vs[0], svg=svg)
+        pass
     return vs
 
 
@@ -2784,6 +2789,6 @@ def resultat(etat: Dict) -> Dict:
             sc = None
     vs = SD.vues(cas, res, sc, toile)
     if s == "gabarit" and res is not None:
-        vs = _vues_gabarit(res, vs)
+        vs = _vues_gabarit(res, vs, toile)
     return {"resultat": carte, "volets": "", "vues": vs, "phrase": "", "statut_html": "", "resume": _resume_phrase(etat, resultats),
             "donnees": donnees, "elements": ""}
