@@ -441,3 +441,12 @@ Aucun constat de ce lot n'est incertain ni écarté.
 
 Contrôle : `tests/test_saisies_beton.py` (poutre de 8 à 60 cm, bandes de 20 à 100 cm, dalle et prédalle ; aucune ligne
 plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).
+
+## 10 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Les efforts saisis** s'écrivent tels que tapés dans la bande de l'en-tête (« M_inf 120 kN·m », non « 120,0 ») ; le pas des étriers
+  « 30 » comme dans leur résumé (non « 30,0 ») ; s_max comme les autres longueurs saisies ou rondes.
+- **Les symboles** des dispositions constructives portent leur indice (« ρ_w », « s_l,max »).
+- **Les refus** répètent la saisie telle que tapée ; les textes ne nomment plus de module (« n'est pas une nuance proposée »).
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

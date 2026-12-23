@@ -633,6 +633,20 @@ def fleche_rapportee(sol, EI: Optional[float]) -> Optional[Dict]:
             "facteur": facteur, "portee": not console and len({t.L for t in sol.travees}) == 1, "f_mm": f_mm, "x": x, "meme": meme}
 
 
+def _groupe_rapport(sol, fz: Dict) -> Tuple:
+    """Le CALCUL du rapport que la ligne « f_max » et la bande publient (lot DH, étape 5 ; reliquat 6 — la feuille écrivait la flèche
+    de la travée qui gouverne, pas le rapport) : « L₂/|f₂| = 2 000 / 2,62 = L/763 » ; une console compte deux fois sa portée.
+    |f| garde les deux décimales de sa ligne, et n'en prend plus que s'il en faut pour retrouver le rapport publié."""
+    multi, i, f = len(sol.travees) > 1, fz["travee"], abs(fz["f_mm"])
+    txt = FL.rapport(fz["rapport"])
+    nd = next((d for d in range(2, 7) if round(f, d) and FL.rapport(fz["L_ref"] * 1000.0 / round(f, d)) == txt), 6)
+    k = fz["facteur"] != 1
+    sym = f"{C.nb(fz['facteur']) + '·' if k else ''}{f'L_{i}/|f_{i}|' if multi else 'L/|f_max|'}"
+    nom = f"rapport de flèche de la travée L_{i}, le plus défavorable" if multi else "rapport de flèche"
+    return ("Rapport de flèche", "", [A.ligne("L/f", nom, sym, f"{C.nb(fz['facteur']) + ' × ' if k else ''}{C.fr(fz['longueur'] * 1000.0, 0)} / {C.fr(f, nd)}",
+                                              txt, "", "", False, "rapport")])
+
+
 def rapport_txt(fz: Dict, sol) -> str:
     """Le rapport écrit après la plus grande flèche (la ligne « f_max », la bande) : « L/763, L = L2 = 2,00 m »
     (``fleche.rapport_fleche``) ; suivi, quand la travée qui gouverne n'est pas celle de la plus grande flèche, de SA
@@ -790,6 +804,8 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
             if fz and not fz["meme"]:          # (K6.1) la flèche de la travée qui gouverne le rapport, que la ligne f_max cite
                 groupes.append(_groupe_section(sol, o, noms, fz["x"], f"Flèche de la travée L{fz['travee']}, qui gouverne le rapport · x = {r(fz['x'])} m "
                                                                       "(rotation nulle)", ("f",), None, "_fz"))
+        if info["fleche"]:
+            groupes.append(_groupe_rapport(sol, info["fleche"]))
         groupes.append(_groupe_section(sol, o, noms, x, f"Section lue · x = {r(x)} m", ("V", "M", "f"), None, "_x"))
     if o["W"] and sol.charges:
         groupes.append(("Contrainte de flexion", "indication élastique, sans coefficient",

@@ -28,10 +28,13 @@ _U = "|".join(re.escape(u) for u in UNITES)
 _GR = "Α-Ωα-ωϕϵ"
 SYMBOLE = rf"(?<![\w{_GR}′'/·^_.])((?:[A-Za-z{_GR}ØøΔ]|[Δδ][A-Za-z])[′']?(?:[A-Z][A-Za-z0-9]{{0,3}}|[A-Za-z0-9]{{1,2}})?(?:_[\w{_GR},.;′'⊥∥/+\-−]+)?)"
 VALEUR = r"([−\-]?\d{1,3}(?:[\u202f ]\d{3})+(?:,\d+)?|[−\-]?\d+(?:,\d+)?)"
-_FIN = rf"(?![\d,.]*\d)[\u202f ]*({_U})?(?![\w²³⁴·/])"
+# ce qui suit la valeur : ni le reste d'une expression (« γ_c = 1 · 30 / 1,5 »), ni une condition (« k = 1 si h_p ≥ … »), ni l'expression
+# d'une formule avant son résultat (« k = 1 (T ≥ 20 °C) = 1,000 »)
+_SUITE = r"(?! ?[·×/+−^] ?[\d(√πA-Za-zα-ω|]| si\b| ?\([^()|]*\) =| =)"
+_FIN = rf"(?![\d,.]*\d)[\u202f ]*({_U})?(?![\w²³⁴·/]){_SUITE}"
 _EGAL = re.compile(SYMBOLE + r"\s*(?:=|\|)\s*" + VALEUR + _FIN)
-_SUIVI = re.compile(SYMBOLE + r" " + VALEUR + rf"(?![\d,.]*\d)[\u202f ]*({_U})(?![\w²³⁴·/])")          # « R 35 kN », la bande d'un en-tête
-_OPERE = re.compile(r"[/×+√(]\s*$|[−-] $")
+_SUIVI = re.compile(SYMBOLE + r" " + VALEUR + rf"(?![\d,.]*\d)[\u202f ]*({_U})(?![\w²³⁴·/]){_SUITE}")          # « R 35 kN », la bande d'un en-tête
+_OPERE = re.compile(r"[/×+√(]\s*(?:\| )?$|[−-] $")
 _DEVANT = re.compile(r"([^\s|·]+) ?· ?$")
 
 
@@ -46,8 +49,11 @@ def _expression(avant: str) -> bool:
 
 
 
-def _symbole(mot: str) -> bool:
-    """Un mot français de deux ou trois lettres (« de 0,60 m ») n'est pas un symbole ; « tp », « fub » en sont (``C.SYMBOLES``)."""
+def _symbole(mot: str, avant: str) -> bool:
+    """Un mot français de deux ou trois lettres (« de 0,60 m »), l'unité du nombre d'avant (« 1,00 m | 1,00 ») ne sont pas des
+    symboles ; « tp », « fub » en sont (``C.SYMBOLES``)."""
+    if mot in UNITES and re.search(r"\d[\u202f ]?$", avant):
+        return False
     return not (len(mot) > 1 and re.fullmatch(r"[a-z]+", mot)) or mot in C.SYMBOLES
 
 
@@ -78,8 +84,13 @@ def _nombre(v: str) -> float:
 
 def lectures(h: str) -> list:
     t = aplatir(h)
-    return [(m.group(1), m.group(2), m.group(3) or "", t[max(0, m.start() - 30):m.end() + 20])
-            for r in (_EGAL, _SUIVI) for m in r.finditer(t) if _symbole(m.group(1)) and not _expression(t[max(0, m.start() - 24):m.start()])]
+    out = []
+    for r in (_EGAL, _SUIVI):
+        for m in r.finditer(t):
+            avant = t[max(0, m.start() - 24):m.start()]
+            if _symbole(m.group(1), avant) and not _expression(avant):
+                out.append((m.group(1), m.group(2), m.group(3) or "", t[max(0, m.start() - 30):m.end() + 20]))
+    return out
 
 
 def _cle(sym: str, unite: str) -> tuple:
@@ -87,14 +98,20 @@ def _cle(sym: str, unite: str) -> tuple:
     return re.sub(r"[_,.;\s]", "", sym), unite.replace("·", "").replace("MPa", "N/mm²")
 
 
+# ce qu'une réponse porte et que l'œil ne lit pas : l'état, le fichier rendu, le journal, le résumé (sa pastille est dite ailleurs), la
+# clé d'une vue, les réglages d'une rubrique, la fiche « à joindre à la note », le document de l'éditeur
+NON_LUS = frozenset(("etat", "fichier", "carnet", "trace", "resume", "cle", "params", "fiche", "editeur"))
+
+
 def fragments(rep) -> list:
-    """[(chemin, html)] de tout ce que l'écran compose d'une réponse."""
+    """[(chemin, html)] de tout ce que l'écran compose d'une réponse. Une vue qui a son en-tête (« entete ») n'écrit ni son titre ni sa
+    légende (js/etabli.js : ``titreVue``) : ils ne sont que l'infobulle de l'en-tête."""
     out = []
 
     def visite(v, ch):
         if isinstance(v, dict):
             for k, x in v.items():
-                if k not in ("etat", "fichier", "carnet", "trace", "resume"):
+                if k not in NON_LUS and not (k in ("titre", "legende") and v.get("entete") and "svg" in v):
                     visite(x, f"{ch}/{k}")
         elif isinstance(v, list):
             for i, x in enumerate(v):
@@ -111,7 +128,8 @@ def ecritures(rep) -> dict:
     for ch, h in fragments(rep):
         for sym, val, uni, ctx in lectures(h):
             s, u = _cle(sym, uni)
-            out.setdefault((s, u, _nombre(val)), {}).setdefault((sym, val, uni), []).append(f"{ch} : …{ctx}…")
+            # (l'espace fine et l'espace insécable d'un millier se lisent pareil : « 7 860 »)
+            out.setdefault((s, u, _nombre(val)), {}).setdefault((sym, val.replace(" ", "\u202f"), uni), []).append(f"{ch} : …{ctx}…")
     return out
 
 
@@ -125,6 +143,18 @@ def bruts(t: str) -> list:
     ``commun.indices`` — ce qu'elle changerait encore est brut."""
     exp = t.replace("²", "\x01").replace("³", "\x02").replace("⁰", "\x03")
     return [(m.group(0), t[max(0, m.start() - 40):m.end() + 24]) for m in C._JETON.finditer(exp) if C._est_symbole(m.group(1), m.group(2))]
+
+
+_TIRET = re.compile(r"(?<![\w/.\-])([^\W\d_]{1,3}[\u0300-\u036f]*['′]?_[\w,;⊥∥]*[\w⊥∥])")
+
+
+def tirets(h: str) -> list:
+    """[(symbole, contexte)] des tirets bas VISIBLES (« d = h − y_G ») : un symbole de la notation interne posé dans la page sans être
+    composé (``commun.symb_math`` : y<sub>G</sub>). Les attributs (une infobulle, un chemin) ne sont pas lus ici."""
+    if "_" not in (h or ""):
+        return []
+    t = _html.unescape(re.sub(r"<[^>]+>", " ", _ENLEVER.sub(" ", h)))
+    return [(m.group(1), _BLANCS.sub(" ", t[max(0, m.start() - 60):m.end() + 30])) for m in _TIRET.finditer(t)]
 
 
 # ====================================================================== une valeur CALCULÉE aux décimales d'une saisie
@@ -164,11 +194,14 @@ def terme(t: str, i: int, j: int) -> bool:
 
 def trop_precises(t: str, connues: set) -> list:
     """[(nombre, contexte)] des RÉSULTATS d'un texte aplati écrits avec trois décimales au moins ET cinq chiffres significatifs au
-    moins, qui ne sont ni une saisie (« 95,0018 », « 1 028,571 ») ni le terme d'une formule (``terme``) : un résultat ne porte
-    jamais les décimales d'une saisie."""
+    moins, qui ne sont ni une saisie (« 95,0018 », « 1 028,571 »), ni le terme d'une formule (``terme``), ni REPRIS tels quels comme
+    terme d'une autre : un résultat ne porte jamais les décimales d'une saisie."""
+    lus = [(m, bool(terme(t, m.start(), m.end()))) for m in _TROP.finditer(t)]
+    termes = {m.group(0) for m, est_terme in lus if est_terme}
     out = []
-    for m in _TROP.finditer(t):
+    for m, est_terme in lus:
         ent, dec = re.sub(r"\D", "", m.group(1)), m.group(2)
-        if len((ent + dec).lstrip("0")) >= 5 and f"{float(ent + '.' + dec):.7g}" not in connues and not terme(t, m.start(), m.end()):
+        if (not est_terme and m.group(0) not in termes and len((ent + dec).lstrip("0")) >= 5
+                and f"{float(ent + '.' + dec):.7g}" not in connues):
             out.append((m.group(0), t[max(0, m.start() - 40):m.end() + 24]))
     return out

@@ -67,6 +67,13 @@ def pose_couche(c: Dict, geo_c: Dict) -> str:
         txt = f"position saisie · l'automatique serait {C.nb(geo_c['reel_auto'])} cm, {POSES_TXT[pose]}"
     return f'<div class="pd-pose" title="{C.esc(POSES_AIDE[pose])}">{_picto_pose(pose)}<span>{txt}</span></div>'
 
+def message_html(a: Dict) -> str:
+    """Un avertissement posé dans la page : le titre de la section est un texte TAPÉ (échappé), la suite est une phrase du site, ses
+    symboles indexés (« y<sub>G</sub> imposé à 5 cm… d = h − y<sub>G</sub> » — lot DH, étape 5 : le tiret bas s'y lisait)."""
+    titre, sep, suite = a["message"].partition(" · ")
+    return C.esc(titre) + sep + C.symb_math(suite) if sep else C.symb_math(titre)
+
+
 def avertissements(r: Dict, i: Optional[int] = None) -> str:
     """Les avertissements PROPRES à la prédalle (base hors de la peau, couches croisées sur la prédalle) : ceux de la
     section ``i`` (posés dans son bloc), ou, sans ``i``, ceux de la prédalle entière. Les bases X et Y confondues sont
@@ -79,7 +86,7 @@ def avertissements(r: Dict, i: Optional[int] = None) -> str:
         if a["code"] == "enrobage_nul":
             out += C.message(ENROBAGE_NUL)
         elif a["code"] not in ("d_utile_negatif", "joint_d_utile_negatif"):   # (d ≤ 0 : la ligne le dit, en rouge)
-            out += C.message(C.esc(a["message"]),
+            out += C.message(message_html(a),
                              grave=a["code"] in ("base_hors_predalle", "secondaire_hors_predalle") or bool(a.get("grave")))
     return out
 

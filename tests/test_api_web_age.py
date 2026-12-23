@@ -824,6 +824,10 @@ def sondes10():
         "T constante : résumé, en-têtes, fenêtre, tableau jour par jour":
             "8,125 °C constante" in t_T and "Jour 0 constante 8,125 °C · constante" in t_T and "La température constante 8,125 °C" in t_T
             and " 0 8,125 constante " in t_T and not re.search(r"(?<![\d,])8,1(?![\d])", t_T.replace("T moy 8,1", "").replace("min 8,1", "").replace("max 8,1", "")),
+        "la bande d'une température CONSTANTE : la saisie, une fois — ni moyenne, ni minimum, ni maximum (lot DH, étape 5, point 10 bis)":
+            "T 8,125 °C constante · loi" in t_T and not re.search(r"T moy|(?<!\w)(?:min|max) 8,1", t_T),
+        "la bande d'un RELEVÉ : le minimum et le maximum mesurés tels que saisis, la moyenne calculée à une décimale":
+            bool(re.search(r"T moy \d+,\d °C · min [\d,]+ °C · max [\d,]+ °C", t_rel)) and "7,125 °C" in (re.search(r"T moy .*? loi", t_rel) or [""])[0],
         "le T d'un jour MESURÉ tel que saisi, d'une PRÉVISION à une décimale":
             "05/11/2026 7,125 mesuré" in t_rel and "7,125 °C · mesuré" in t_rel and "06/11/2026 7,1 prévision" in t_rel
             and "7,1 °C · prévision" in t_rel,

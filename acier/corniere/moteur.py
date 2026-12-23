@@ -789,7 +789,7 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
              "EC3 aux états limites."]
     else:
         h = [f"ELU, critère élastique de l'EN 1993-1-1 § 6.2.1(5) : σ_éq = √(σ² + 3τ²) ≤ f_y/γ_M0 = {E._f(ctx['sigma_adm'])} N/mm² et "
-             f"τ ≤ f_y/(√3·γ_M0) = {E._f(ctx['tau_adm'])} N/mm², γ_M0 = {E._g(GAMMA_M0)} (NBN EN 1993-1-1 ANB), sur la réaction R saisie à l'ELU "
+             f"τ ≤ f_y/(√3·γ_M0) = {E._f(ctx['tau_adm'])} N/mm², γ_M0 = {EC.saisie(GAMMA_M0, 1)} (NBN EN 1993-1-1 ANB), sur la réaction R saisie à l'ELU "
              "— le coefficient 1,5 de l'ELS ne s'applique pas."]
     h += [f"Configuration {ctx['cfg']} : {E.LIBELLES_CONFIGURATION[ctx['cfg']]} ; {E.LIBELLES_MODE[ctx['mode']]}.",
           "Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction."]

@@ -581,7 +581,7 @@ def rendre(params: Dict, hote: str) -> Dict:
                          [BB._texte_brut(s) for s in sources], texte="—")
         return {"titre": "Profilés", "barre": barre, "tableau": tableau, "bande": _apercu_vide(r), "pourquoi": pourquoi,
                 "sources": BB._sources(*sources), "fiche": fiche, "params": L.out, "message": L.message()}
-    phrase = f"{C.esc(D.legende(p))} — " + " · ".join(
+    phrase = f"{C.phrase(D.legende(p))} — " + " · ".join(
         f"{CW.symbole(c)} = {CAT.formater(p[c], c)}{NBSP}{C.esc(CAT.UNITE.get(c, ''))}" for c in ("A", "Iy", "Wpl_y", "Iz") if p.get(c) is not None)
     termes = [{"symbole": BB._texte_brut(CW.symbole(c)), "nom": CO.entete(c), "valeur": p[c], "unite": u, "regle": "catalogue du bureau"}
               for _g, props in CO.fiche(p) for c, _lib, _val, u, _a in props]

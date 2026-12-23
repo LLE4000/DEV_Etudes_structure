@@ -311,3 +311,9 @@ Un refus répète un entier tapé avec le signe moins : « (… ; reçu −20) �
 bibliothèque standard, et les MÊMES modules sous Python 3.12 et 3.13 (`tests/test_enrobage_moteur.py` § 9 :
 `acier.ecriture` et `beton.refus` chargent `decimal`, qui tire `collections` sous 3.12 seulement) ; elle est liée
 valeur par valeur par `tests/test_api_web_ecritures.py` § 1 ter.
+
+## 14 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- Plus de mention de l'écran d'origine ni de module dans les aides ; les refus répètent la saisie telle que tapée.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

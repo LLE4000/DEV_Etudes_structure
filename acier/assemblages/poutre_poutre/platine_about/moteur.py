@@ -553,7 +553,7 @@ def compute(u0=None, materiau=None):
     ck("pdP", "Poutre principale", "Pression diamétrale – âme de la poutre principale", V, R.n_b * R.Fbi_P, "kN",
        T34 + " ; " + SCI_GRP + " (élément porteur)", "EC", True,
        "VRd = ns·Fb,Rd ; Fb,Rd = k1·αb·fu·d·tw/γM2 (pas de bord libre : boulons intérieurs)",
-       "αb = " + F(R.abi_P, 3) + " ; k1 = " + F(R.k1_P, 2) + " ; Fb,Rd = " + F(R.Fbi_P, 1) + " kN", 1)
+       "αb = " + F(R.abi_P, 3) + " ; k1 = " + F(R.k1_P, 3) + " ; Fb,Rd = " + F(R.Fbi_P, 1) + " kN", 1)
     ck("vlP", "Poutre principale", "Cisaillement local de l'âme porteuse – section brute", V / 2,
        dv(R.Av_P * R.fy_P / S3, gM0) / 1000, "kN",
        SCI_SUP + " (âme chargée d'un seul côté)", "COMP", True,

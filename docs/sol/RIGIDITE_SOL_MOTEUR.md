@@ -652,3 +652,15 @@ ses cases (`api_web/sol._vtab`, comme `commun.fenetre_calcul`) ; le PC et la tab
 `tests/outils_gardes/regle_tableau.py`, lue sur les tableaux de calcul de tous les modules par
 `tests/test_relations_ecrites.py` (avec son témoin), et la mesure à l'œil du harnais (`colonnes`, chaque fenêtre de calcul, aux
 cinq formats du harnais).
+
+## 13 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Les bornes d'un champ** (B, L, D, q, ν, couches, imports, méthodes) se disent AVANT le moteur, dans l'écriture du site : « Largeur B :
+  au moins 0,2 (saisi : −20,5) » — `sol/rigidite.py` ne change pas ; l'écran relit SES bornes et SES noms (`R.BORNES`, `R.NOMS_CHAMPS`), et
+  `tests/test_api_web_sol.py` lie les deux refus champ par champ.
+- **Une profondeur déduite de deux cotes, une limite de couche** s'écrivent comme les saisies dont elles se déduisent (`sol._prof`) :
+  « assise à 0,875 m sous ce terrain » — « 0,88 m » se lisait à côté de « −0,875 » et de « D = 0,875 m ». La profondeur d'influence et le
+  profil sans module, intégrés tranche par tranche, gardent deux décimales.
+- **σ'_v0** porte son indice dans les phrases du calcul ; ν = 0,3 partout (« 0,30 » se lisait dans les aides).
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -566,14 +566,14 @@ def _prs_perso_ecrit(e0):
                (["perso", "dims", "PRS", "tf"], "12,125"), (["perso", "+"], 1))[0]
     res = M.resultat(e)
     sec = vue(res, "section")
-    return {"fiche": texte(res["resultat"]), "tableau": texte(vue(res, "tableau")["svg"]), "dessin": texte(sec["svg"]),
-            "légende": sec.get("legende") or ""}
+    # (lot DH, étape 5 : la vue n'a plus de légende — un doublon du dessin coté, règle du 01/12/2026)
+    return {"fiche": texte(res["resultat"]), "tableau": texte(vue(res, "tableau")["svg"]), "dessin": texte(sec["svg"])}
 
 
 _ecrits = _prs_perso_ecrit(E0)
 _vus = {s: [x for x in ("400,5", "8,125", "12,125") if x not in t] for s, t in _ecrits.items()}
 _arrondis = {s: re.findall(r"(?<![\d,])(?:8,1[23]?|12,1[23]?|400,[0-46-9]|401)(?![\d,])", t) for s, t in _ecrits.items()}
-chk("PRS personnalisé h 400,5 × t_w 8,125 × t_f 12,125 : la fiche, sa ligne du tableau, le dessin et sa légende écrivent "
+chk("PRS personnalisé h 400,5 × t_w 8,125 × t_f 12,125 : la fiche, sa ligne du tableau et le dessin écrivent "
     "chaque dimension telle que saisie, aucune arrondie", not any(_vus.values()) and not any(_arrondis.values()), (_vus, _arrondis))
 _n0 = D._n
 D._n = lambda x: f"{float(x):.2f}".rstrip("0").rstrip(".").replace(".", ",")

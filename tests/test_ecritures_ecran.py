@@ -1,0 +1,213 @@
+# -*- coding: utf-8 -*-
+"""GARDE DE CLASSE « une grandeur, une écriture par écran » (lot DH, étape 5, S3 points 6 et 7 bis — décisions du bureau du
+23/12/2026 ; reliquat 61 c), et ses deux voisines.
+
+Elle rejoue CHAQUE pas de CHAQUE cas de référence des vingt modules et chaque rubrique des bibliothèques (une réponse = un écran :
+les données, les résultats, les vues, les dessins, les fenêtres), et rougit quand
+1. la même GRANDEUR — même symbole, même unité, même valeur — s'y lit de DEUX façons : « V_Ed 125 » et « 125,0 », « L = 7,2 m » et
+   « 7,20 m », « N/mm² » et « MPa », « kNm » et « kN·m ». Une saisie s'écrit partout avec les décimales de SON champ, plus celles
+   qu'on a tapées (``commun.num(…, nd=)``, ``commun.saisie(x, nd)``) ;
+2. un SYMBOLE s'y lit sans son indice (« VEd », « fub/γM2 » à côté de V_Ed) ou avec le TIRET BAS de la notation interne (« d = h −
+   y_G ») : les règles de l'écran, ``commun.indices`` et ``commun.symb_math``, ne doivent plus rien avoir à changer dans ce que l'œil
+   lit ;
+3. un RÉSULTAT porte les décimales d'une saisie (trois au moins, et cinq chiffres significatifs au moins : « 12,192 j »,
+   « 18,964 kg/m »). Un TERME d'une formule écrite avec ses valeurs garde les siens (il faut refaire le calcul à la main), et un
+   résultat REPRIS dans la formule suivante aussi (décision D4 a : la même valeur sur sa ligne et dans la suivante).
+
+La lecture et les règles : tests/outils_gardes/regle_grandeur.py. Les exceptions sont NOMMÉES par nature (``EXCEPTIONS``), chacune
+sert ; ce qu'une autre part de l'étape corrige en même temps est nommé dans ``EN_ATTENTE`` — la fusion la VIDE.
+
+    /usr/bin/python3.12 tests/test_ecritures_ecran.py            (quelques minutes : voir « Durée »)
+    /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   (une passe RESTREINTE à des modules)"""
+import collections
+import importlib
+import os
+import re
+import sys
+import time
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
+
+from outils_gardes import regle_grandeur as RG  # noqa: E402
+from outils_gardes import rejeu as RJ  # noqa: E402
+from api_web import commun as C  # noqa: E402
+from api_web import routeur as RO  # noqa: E402
+
+OK, KO = [], []
+T0 = time.time()
+
+
+def chk(nom, cond, info=""):
+    (OK if cond else KO).append(nom)
+    print(("OK   " if cond else "KO   ") + nom + ("" if cond else "\n        | " + "\n        | ".join(str(x)[:420] for x in (info if isinstance(info, list) else [info]))),
+          flush=True)
+
+
+# ====================================================================== les exceptions NOMMÉES
+# (nom, règle — 1 grandeur, 2 symbole, 3 résultat —, modules (vide : tous), motif cherché dans « chemin | symbole | contexte », raison)
+EXCEPTIONS = [
+    ("le repère d'un objet", 1, (), re.compile(r"\| [A-Z]\d+ \|"),
+     "« H5 », « P1 », « M2 » nomment un hourdis, une poutre, un montant : la case voisine n'est pas leur valeur"),
+    ("un dessin de l'écran", 2, (), re.compile(r"^/vues/\d+/svg \|"),
+     "les symboles d'un DESSIN ont leur juge (le bloc « dessins » du harnais) ; cette règle lit les panneaux, les tableaux, les fenêtres"),
+    ("un coefficient ou une cote publiés", 3, ("bib:acier", "bib:autres", "bib:beton"), re.compile(r"ISO 724|^/tableau \||^/pourquoi \|"),
+     "les tableaux de coefficients des plaques, les diamètres de filetage de l'ISO 724, le tableau historique de h_u : les chiffres publiés"),
+    ("p_d du bois", 3, ("bois",), re.compile(r"p_d = "), "p_d au millième de kN/m, dans le dessin comme dans la fenêtre (décision 7 bis)"),
+    ("le moment au centre des gorges", 3, ("soudures",), re.compile(r"[MF]_?[xyz],G|\)_[xyz] = "),
+     "au millième de kN·m, comme sur le croquis et dans la note (la part des notes le nomme aussi)"),
+    ("une colonne qui aligne ses décimales", 3, ("sol", "taux"), re.compile(r"\| [\d,\u202f ]+ \| [\d,\u202f ]+ \|"),
+     "les tassements d'une tranche (mm, au millième), les longueurs du bordereau : une colonne garde les décimales de sa plus petite valeur"),
+]
+# ce qu'une AUTRE part de l'étape 5 corrige en même temps : {(règle, module, symbole ou nombre) : la part et le fichier}. La fusion
+# la VIDE ; une entrée qui ne sert plus se dit (elle est à ôter), elle ne rougit pas
+EN_ATTENTE = {}
+
+
+def excuse(regle: int, module: str, texte: str, servies: set):
+    for nom, r, modules, motif, _raison in EXCEPTIONS:
+        if r == regle and (not modules or module in modules) and motif.search(texte):
+            servies.add(nom)
+            return nom
+    return None
+
+
+def juger(module: str, rep: dict, connues: set, servies: set, attendues: set) -> list:
+    """[(règle, clé, texte)] des fautes d'un écran, exceptions ôtées."""
+    out = []
+    for (sym, uni, val), e in RG.doubles(rep).items():
+        ecrits = " / ".join(sorted(f"{a} = {b} {u}".strip() for a, b, u in e))
+        txt = f"{' '.join(x[0] for x in e.values())} | {sym} | {ecrits}"
+        if (1, module, sym) in EN_ATTENTE:
+            attendues.add((1, module, sym))
+        elif not excuse(1, module, f"{txt} |", servies):
+            out.append((1, (sym, ecrits), f"{ecrits}   ← " + "  ;  ".join(x[0][:110] for x in e.values())))
+    for ch, h in RG.fragments(rep):
+        t = RG.aplatir(h)
+        for sym, ctx in RG.bruts(t) + RG.tirets(h):
+            if (2, module, sym) in EN_ATTENTE:
+                attendues.add((2, module, sym))
+            elif not excuse(2, module, f"{ch} | {sym} | {ctx}", servies):
+                out.append((2, (sym,), f"{sym} — {ch} : …{ctx}…"))
+        for nb, ctx in RG.trop_precises(t, connues):
+            if (3, module, nb) in EN_ATTENTE:
+                attendues.add((3, module, nb))
+            elif not excuse(3, module, f"{ch} | {ctx}", servies):
+                out.append((3, (re.sub(r"\d", "#", ctx[-52:]),), f"{nb} — {ch} : …{ctx}…"))
+    return out
+
+
+REGLES = {1: "une GRANDEUR s'écrit d'une seule façon sur son écran (mêmes décimales, même symbole, même unité)",
+          2: "un SYMBOLE porte son indice partout où l'œil le lit, hors des dessins",
+          3: "un RÉSULTAT ne porte pas les décimales d'une saisie (hors terme d'une formule, hors résultat repris dans la suivante)"}
+
+
+def main(argv) -> int:
+    choisis = [a for a in argv if not a.startswith("-")]
+    M = RJ.cas_reference()
+    modules = [m for m in sorted(M.CAS) if not choisis or m in choisis]
+    fautes = collections.defaultdict(dict)                   # {règle: {(module, clé): (nombre, premier contexte)}}
+    servies, attendues, ecrans, lectures = set(), set(), 0, 0
+    print(f"=== {len(modules)} modules, chaque pas de chaque cas de référence" + ("" if choisis else ", chaque rubrique des bibliothèques") + " ===")
+    ecrans_joues = [(m, cas["nom"], i, r) for m in modules for cas in M.CAS[m] for i, r in enumerate(RJ.rejouer(m, cas["pas"])[2] or [])] if choisis else None
+
+    def reponses():
+        if ecrans_joues is not None:
+            yield from ecrans_joues
+            return
+        for m in modules:
+            for cas in M.CAS[m]:
+                for i, r in enumerate(RJ.rejouer(m, cas["pas"])[2] or []):
+                    yield m, cas["nom"], i, r
+        for bib, mm in RO.BIBLIOTHEQUES.items():
+            for rub in importlib.import_module(mm).CLES:
+                yield f"bib:{bib}", rub, 0, RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub})
+    for module, nom, i, rep in reponses():
+        if not isinstance(rep, dict) or not rep.get("ok"):
+            continue
+        ecrans += 1
+        lectures += sum(len(v) for v in RG.ecritures(rep).values())
+        for regle, cle, texte in juger(module, rep, RG.saisies(rep.get("etat")), servies, attendues):
+            n, premier = fautes[regle].get((module, cle), (0, f"{module} · {nom[:50]} · pas {i} : {texte}"))
+            fautes[regle][(module, cle)] = (n + 1, premier)
+    print(f"   {ecrans} écrans, {lectures} grandeurs lues (« symbole = valeur unité »)")
+    chk("la lecture voit les écrans (au moins une grandeur par écran en moyenne)", ecrans > 0 and lectures > ecrans)
+    for regle, titre in REGLES.items():
+        f = sorted(fautes[regle].items(), key=lambda x: -x[1][0])
+        chk(titre, not f, [f"{len(f)} faute(s), {sum(n for n, _ in (v for _, v in f))} lieu(x)"] + [f"{n} × {t}" for _, (n, t) in f[:40]])
+    if not choisis:
+        chk("chaque exception NOMMÉE sert encore (une exception qui ne sert plus sort)", servies >= {e[0] for e in EXCEPTIONS},
+            sorted({e[0] for e in EXCEPTIONS} - servies))
+        inutiles = sorted(set(EN_ATTENTE) - attendues)
+        if EN_ATTENTE:
+            print(f"   en attente d'une autre part (la fusion la vide) : {len(EN_ATTENTE)} entrée(s)" + (f", dont {len(inutiles)} ne sert plus : {inutiles}" if inutiles else ""))
+    temoins()
+    print(f"\nDurée : {time.time() - T0:.1f} s")
+    print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+    for k in KO:
+        print("   -", k)
+    return 1 if KO else 0
+
+
+def temoins() -> None:
+    """La lecture et les trois règles, sur des écrans d'essai : ce qu'elles voient, ce qu'elles laissent."""
+    print("\n=== Les règles, sur des écrans d'essai ===")
+
+    def d(h):
+        return sorted(k[0] for k in RG.doubles({"ok": True, "resultat": h}))
+    champ = '<div class="row"><label><span class="sym">V<sub>Ed</sub></span></label><div class="field"><input data-chemin="v/V" value="125"><span class="u">kN</span></div></div>'
+    vus = {
+        "« 125 » dans le champ, « 125,0 » dans l'en-tête": champ + "<div>V<sub>Ed</sub><b>125,0</b><small>kN</small></div>",
+        "« V_Ed » et « VEd »": "<p>V<sub>Ed</sub> = 125 kN</p><p>VEd = 125 kN</p>",
+        "« kNm » et « kN·m »": "<p>M<sub>x</sub> = 50 kNm</p><p>M<sub>x</sub> = 50 kN·m</p>",
+        "« MPa » et « N/mm² »": "<p>f<sub>u</sub> = 360 MPa</p><p>f<sub>u</sub> 360 N/mm²</p>",
+        "un tableau et un dessin": "<td>h</td><td>80,0 mm</td>" + "<svg><text>h<tspan font-size='70%' dy='4'></tspan> = 80 mm</text></svg>",
+        "« 7860 » et « 7 860 »": "<p>ρ = 7860 kg/m³</p><p>ρ = 7\u202f860 kg/m³</p>",
+    }
+    for nom, h in vus.items():
+        chk(f"règle 1 voit {nom}", bool(d(h)), d(h))
+    laisses = {
+        "la fin d'une expression (« α_cc · f_ck / γ_c = 1 · 30 / 1,5 »)": "<p>α<sub>cc</sub> · f<sub>ck</sub> / γ<sub>c</sub> = 1 · 30 / 1,5</p><p>γ<sub>c</sub> = 1,0</p>",
+        "deux grandeurs séparées par un point médian": "<p>q<sub>h</sub> = 0,50 kN/m · q<sub>v</sub> = 0,50 kN/m</p>",
+        "deux arrondis de deux valeurs": "<p>M = 2,98 kN·m</p><p>M = 2,975 kN·m</p>",
+        "un mot (« de 1,20 m », « de 1,2 m »)": "<p>de 1,20 m à 2 m</p><p>de 1,2 m à 2 m</p>",
+        "une règle (« k = 1 si h_p ≥ … »)": "<p>k = 1 si h<sub>p</sub> ≥ 190 mm</p><p>k = 1,0</p>",
+        "l'expression d'une formule avant son résultat": "<p>k = 1 (T ≥ 20 °C) = 1,000</p><p>k = 1,000</p>",
+    }
+    for nom, h in laisses.items():
+        chk(f"règle 1 laisse {nom}", not d(h), d(h))
+    b = {t: [x[0] for x in RG.bruts(t)] for t in ("σ_c ≤ fu/(βw·γM2)", "N_Ed ≤ N_b,Rd", "HEA 300 · S355 · C30/37 · M20 · EC3", "vérifiées, arrêts, ex. une dalle",
+                                                  "Ø12 e15", "Lcr = 4,00 m", "VEd,1")}
+    chk("règle 2 voit « fu », « βw », « γM2 », « Lcr », « VEd,1 » ; elle laisse un symbole indexé, une nuance, un mot, un espacement",
+        b["σ_c ≤ fu/(βw·γM2)"] == ["fu", "βw", "γM2"] and b["Lcr = 4,00 m"] == ["Lcr"] and b["VEd,1"] == ["VEd,1"]
+        and not (b["N_Ed ≤ N_b,Rd"] or b["HEA 300 · S355 · C30/37 · M20 · EC3"] or b["vérifiées, arrêts, ex. une dalle"] or b["Ø12 e15"]), b)
+    con = RG.saisies({"L": 7.2, "p": "12,345"})
+    tp = {t: [x[0] for x in RG.trop_precises(t, con)] for t in ("t = 0 + (10,729 − 0) / 0,88 = 12,192 j", "w = 95,0018 kN", "p = 12,345 m", "η = 44,463 / 58,025 = 76,6 %",
+                                                                "M_w = 28,331 kN·m | M1 = 28,331 + 88 × 45/10³ = 32,291 kN·m")}
+    chk("règle 3 voit « 12,192 j », « 95,0018 », « 32,291 kN·m » ; elle laisse une saisie, un terme, un résultat repris",
+        tp["t = 0 + (10,729 − 0) / 0,88 = 12,192 j"] == ["12,192"] and tp["w = 95,0018 kN"] == ["95,0018"] and not tp["p = 12,345 m"]
+        and not tp["η = 44,463 / 58,025 = 76,6 %"] and tp["M_w = 28,331 kN·m | M1 = 28,331 + 88 × 45/10³ = 32,291 kN·m"] == ["32,291"], tp)
+    # les écrivains
+    chk("un champ a SES décimales, et le texte les mêmes : « 0,50 » pour 0,5 tapé (nd = 2), « 0,905 » pour 0,905",
+        'value="0,50"' in C.num(["q"], 0.5, "kN/m", nd=2) and C.saisie(0.5, 2) == "0,50" and 'value="0,905"' in C.num(["q"], 0.905, "kN/m", nd=2)
+        and 'value="0,5"' in C.num(["q"], 0.5, "kN/m"))
+    # témoins de mutation : la bande des assemblages, le champ du garde-corps
+    from api_web import assemblages as A  # noqa: PLC0415
+    from api_web import garde_corps as GC  # noqa: PLC0415
+    serv = set()
+    vraie, A.effort_saisi = A.effort_saisi, lambda v: C.saisie(float(v or 0), 1)
+    r = RJ.req("assemblages", {"action": "nouveau"})
+    r = RJ.req("assemblages", {"action": "calculer", "etat": r["etat"]})
+    A.effort_saisi = vraie
+    f = [x for x in juger("assemblages", r, RG.saisies(r["etat"]), serv, set()) if x[0] == 1]
+    chk("témoin de mutation — « V_Ed 125,0 kN » rendu à la bande de l'en-tête des assemblages : la règle 1 le voit", any("VEd" == x[1][0] for x in f), f[:3])
+    vraie, GC._charge = GC._charge, lambda x: C.nb(x)
+    r = RJ.req("garde_corps", {"action": "nouveau"})
+    r = RJ.req("garde_corps", {"action": "calculer", "etat": r["etat"]})
+    GC._charge = vraie
+    f = [x for x in juger("garde_corps", r, RG.saisies(r["etat"]), serv, set()) if x[0] == 1]
+    chk("témoin de mutation — « q_h 0,5 kN/m » rendu au panneau du garde-corps : la règle 1 le voit", any("qh" == x[1][0] for x in f), f[:3])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

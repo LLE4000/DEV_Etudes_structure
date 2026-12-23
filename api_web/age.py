@@ -838,8 +838,8 @@ def _synthese_releve(etiquette: str, r: Dict) -> str:
         badge += f" · {rel['n_prev']} j de prévision"
     if rel["n_extra"]:
         badge += f" · {rel['n_extra']} j prolongé{'s' if rel['n_extra'] > 1 else ''}"
-    mini = (f'<div class="age-mini"><div><span>T min</span><b>{_deg(rel["T_min"])}</b></div>'
-            f'<div><span>T moy</span><b>{_deg(rel["T_moy"])}</b></div><div><span>T max</span><b>{_deg(rel["T_max"])}</b></div>'
+    mini = (f'<div class="age-mini"><div><span>T min</span><b>{_deg_nomme(rel["T_min"], rel["T_min_saisi"])}</b></div>'
+            f'<div><span>T moy</span><b>{_deg(rel["T_moy"])}</b></div><div><span>T max</span><b>{_deg_nomme(rel["T_max"], rel["T_max_saisi"])}</b></div>'
             f'<div><span>t<sub>T</sub>(28{NB}j)</span><b>{_jours(sy["t_T_28"])}</b></div></div>')
     return C.aide(badge) + mini
 
@@ -1216,7 +1216,10 @@ def _bloc_temperatures(r: Dict) -> str:
     sy, tp, gel = r["synthese"], r["temperature"], r["gel"]
     n = sy["n"]
     jours = " · ".join(f"{v}{NB}{'j ' if i == 0 else ''}{MOTS_JOURS[k][v > 1]}" for i, (k, v) in enumerate(n.items())) or "température constante"
-    efforts = (f"T moy {_deg(sy['T_moy'])} · min {_deg(sy['T_min'])} · max {_deg(sy['T_max'])} · loi {C.esc(r['materiau']['loi']['libelle'])}")
+    # (lot DH, étape 5, point 10 bis) une température CONSTANTE n'a ni moyenne, ni minimum, ni maximum : la valeur saisie, une fois
+    # (« T moy 20,1 °C · min 20,1 °C · max 20,1 °C » se lisait à côté de « 20,125 °C constante ») ; un extrême mesuré, tel que saisi
+    efforts = ((f"T moy {_deg(sy['T_moy'])} · min {_deg_nomme(sy['T_min'], sy['T_min_saisi'])} · max {_deg_nomme(sy['T_max'], sy['T_max_saisi'])}"
+                if tp["source"] == "releve" else f"T {_deg_saisi(tp['T'])} constante") + f" · loi {C.esc(r['materiau']['loi']['libelle'])}")
     rows = C.ligne_verif("Jours", jours, None, "c", calcul="s1", etat_txt=f"{sy['n_jours']} j connus" if sy["n_jours"] else _deg_saisi(tp["T"]))
     if tp["source"] == "releve":
         # ce que le calcul suppose APRÈS le dernier jour connu : une hypothèse qui date les objectifs lointains — elle se lit

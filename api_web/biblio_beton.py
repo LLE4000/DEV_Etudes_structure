@@ -241,16 +241,18 @@ def _pourquoi(titre: str, sous: str, termes: Sequence[Dict], sources: Sequence[s
         u = f' <span class="u">{C.esc(t.get("unite", ""))}</span>' if t.get("unite") else ""
         maj = ' class="maj"' if t["nom"].isupper() else ""
         lignes += (f'<tr{maj}><td class="s">{C.symb_math(t["symbole"])}</td><td class="nm">{C.esc(t["nom"].capitalize() if t["nom"].isupper() else t["nom"])}</td>'
-                   f'<td class="n">{vt}{u}</td><td class="rg">{C.esc(t["regle"])}</td></tr>')
+                   f'<td class="n">{vt}{u}</td><td class="rg">{C.phrase(t["regle"])}</td></tr>')
     av = "".join(f'<div class="bib-av">{C.icon("triangle-alert")}<span>{a}</span></div>' for a in avert)
-    src = "".join(f'<div class="bib-src">{C.icon("file-text")}<span>{s}</span></div>' for s in sources)
+    src = _sources(*sources)
     return (f'<div class="bib-pq-h"><div><b>{titre}</b><span>{sous}</span></div>'
             f'<button type="button" class="btn icon ghost" data-fermer-pourquoi="1" aria-label="Fermer">{C.icon("x")}</button></div>'
             f'<div class="bib-pq-b"><table class="bib-pq-t"><tbody>{lignes}</tbody></table>{av}<div class="bib-pq-s">{src}</div></div>')
 
 
 def _sources(*textes: str) -> str:
-    return "".join(f'<div class="bib-src">{C.icon("file-text")}<span>{t}</span></div>' for t in textes if t)
+    """Les sources d'une valeur : une ligne déjà composée (du HTML) se pose telle quelle ; un texte du moteur (« f_cd = α_cc · f_ck /
+    γ_c ») reçoit les indices de ses symboles (``commun.phrase``)."""
+    return "".join(f'<div class="bib-src">{C.icon("file-text")}<span>{t if "<" in t or "&" in t else C.phrase(t)}</span></div>' for t in textes if t)
 
 
 def _fiche(titre: str, symbole: str, valeur, unite: str, params: Dict, termes: Sequence[Dict], sources: Sequence[str],

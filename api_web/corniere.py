@@ -471,7 +471,7 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
         parts = [s, "√(σ² + 3·τ²)", f"√({v('σ')}² + 3 × {v('τ')}²)"]
     elif k == "taux":
         parts = [s, f"{noms[0]} / {noms[1]}", f"{v(noms[0])} / {v(noms[1])}"]
-        parts[:2] = [_renommer(p, syms) for p in parts[:2]]
+        parts[:2] = [C.indices(_renommer(p, syms)) for p in parts[:2]]          # (« d0 = d + 2 » : d_0)
         return {"parts": parts, "res": _pct(f["resultat"]), "niveau": C.niveau(f["resultat"])}
     elif k == "N_ELS_hist":
         parts = [s, "Mmax·1000 / ((Y − jeu)·n)", f"{v('Mmax')} × 1000 / (({v('Y')} − {v('jeu')}) × {v('n')})"]
@@ -504,7 +504,7 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
         parts = [s, "C·10³ / L", f"{v('C')} × 10³ / {v('L')}"]
     else:                                                        # pragma: no cover — une formule nouvelle du moteur
         parts = [s, " · ".join(f"{n} = {v(n)}" for n in noms)]
-    parts[:2] = [_renommer(p, syms) for p in parts[:2]]
+    parts[:2] = [C.indices(_renommer(p, syms)) for p in parts[:2]]          # (« d0 = d + 2 » : d_0)
     if k == "rapport_ELU":                                       # (« 1,5 », jamais « 1,5000 » ; « 1,6113 » : comme le bloc Ancrages)
         return {"parts": parts, "res": C.nb(f["resultat"], 4), "niveau": ""}
     return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}
@@ -944,7 +944,7 @@ def elements(etat: Dict, resultats: List[Dict]) -> str:
 def _avertissement(a: Dict) -> str:
     """Un avertissement du moteur, son titre en gras (« Chevilles non vérifiées : … »), tout le texte échappé ; un
     message qui commence par son titre (à la capitale près) ne le répète pas."""
-    msg, titre = C.esc(a["message"]), C.esc(TITRES_AVERTISSEMENTS.get(a["code"], ""))
+    msg, titre = C.phrase(a["message"]), C.phrase(TITRES_AVERTISSEMENTS.get(a["code"], ""))
     if titre and msg[:len(titre)].lower() == titre.lower():
         return f"<b>{titre}</b>{msg[len(titre):]}"
     return f"<b>{titre}</b> — {msg}" if titre else msg
@@ -979,7 +979,7 @@ def _bloc_sections(res: Dict) -> Tuple[str, str]:
     if res["corniere"]["a"] is not None:
         # la largeur d'appui : L_eff en information (du côté sûr, l'aile horizontale ne travaille que sur L_eff)
         inf = next(x for x in res["informations"] if x["cle"] == "L_eff")
-        rows += C.ligne_verif(INFOS["L_eff"], f"L<sub>eff</sub> = {C.esc(inf['texte'])} · {_comb(inf['combinaison'])}", None, "c", calcul="geometrie",
+        rows += C.ligne_verif(INFOS["L_eff"], f"L<sub>eff</sub> = {C.phrase(inf['texte'])} · {_comb(inf['combinaison'])}", None, "c", calcul="geometrie",
                               piece=f"a = {C.nb(res['corniere']['a'])}{C.NBSP}mm", etat_txt=f"{C.nb(g['L_eff'], 1)} mm")
     gov = res["gouvernant"]["cle"]
     for v in res["verifications"]:
@@ -1057,7 +1057,7 @@ def _bloc_ancrages(res: Dict) -> str:
         if inf["cle"] in ("autre_mode", "L_eff"):
             continue
         val = f"{_n(inf['valeur'], inf['unite'])} {inf['unite']}".strip()
-        texte = C.esc(inf["texte"]) + (f" · {_comb(inf['combinaison'])}" if inf["combinaison"] else "")
+        texte = C.phrase(inf["texte"]) + (f" · {_comb(inf['combinaison'])}" if inf["combinaison"] else "")
         rows += C.ligne_verif(INFOS.get(inf["cle"], inf["nom"]), texte, None, "c", calcul="s1", piece="hors verdict", etat_txt=val)
     efforts = (f"H = {_n(anc['H'], 'kN')} kN ({comb}) · R = {_effort(c['R'])} kN ({_etat_limite(res)}) · {C.esc(EN.LIBELLES_MODE[anc['methode']])} · "
                f"{C.esc(EN.LIBELLES_TYPE_ANCRAGE[c['type_ancrage']])} · {C.esc(EN.LIBELLES_SUPPORT[c['support']])}")
@@ -1090,7 +1090,7 @@ def _bloc_comparaison(res: Dict) -> str:
 
 
 def _hypotheses_html(res: Dict) -> str:
-    return '<div class="et-hyps">' + "".join(C.aide(C.esc(h)) for h in res["hypotheses"]) + "</div>"
+    return '<div class="et-hyps">' + "".join(C.aide(C.phrase(h)) for h in res["hypotheses"]) + "</div>"
 
 
 def _messages(res: Dict, sans: Sequence[str] = ()) -> str:
@@ -1157,7 +1157,7 @@ def _volets(res: Dict, nom: str) -> str:
                "limite": "—", "taux": None, "niveau": "c"},
               {"nom": "V<sub>ELS</sub>", "sous": "cisaillement par ancrage", "formule": "R / n", "valeur": f"{_n(anc['V_ELS'], 'kN')} kN", "limite": "—",
                "taux": None, "niveau": "c"},
-              {"nom": "N<sub>ELU</sub>", "sous": C.esc(f"R_ELU = {_effort(anc['R_ELU'])} kN{' (auto)' if anc['R_ELU_auto'] else ''}"), "formule": "N<sub>ELS</sub> · R<sub>ELU</sub>/R",
+              {"nom": "N<sub>ELU</sub>", "sous": C.phrase(f"R_ELU = {_effort(anc['R_ELU'])} kN{' (auto)' if anc['R_ELU_auto'] else ''}"), "formule": "N<sub>ELS</sub> · R<sub>ELU</sub>/R",
                "valeur": f"{_n(anc['N_ELU'], 'kN')} kN", "limite": "—", "taux": None, "niveau": "c"},
               {"nom": "V<sub>ELU</sub>", "sous": "", "formule": "V<sub>ELS</sub> · R<sub>ELU</sub>/R", "valeur": f"{_n(anc['V_ELU'], 'kN')} kN", "limite": "—",
                "taux": None, "niveau": "c"}]
@@ -1175,7 +1175,7 @@ def _volets(res: Dict, nom: str) -> str:
     for inf in res["informations"]:
         if inf["cle"] in ("autre_mode",):
             continue
-        la.append({"nom": C.esc(INFOS.get(inf["cle"], inf["nom"])), "sous": C.esc(inf["texte"]), "formule": "information, hors verdict",
+        la.append({"nom": C.esc(INFOS.get(inf["cle"], inf["nom"])), "sous": C.phrase(inf["texte"]), "formule": "information, hors verdict",
                    "valeur": f"{_n(inf['valeur'], inf['unite'])} {inf['unite']}".strip(), "limite": "—", "taux": None, "niveau": "c"})
     ba = _bloc_calcul(res, "ancrages")
     out += C.fenetre_calcul("s1", f"{nom} · ancrages", sous, hyps, la, _groupe("Efforts par ancrage", ba["formules"], comb), pied_a,
@@ -1189,7 +1189,7 @@ def _volets(res: Dict, nom: str) -> str:
                        "formule": "le même calcul dans l'autre mode", "valeur": f"taux max {_pct(cp['taux_max'])}", "limite": "information",
                        "taux": None, "niveau": "c"})
         if gd is not None:
-            lc.append({"nom": "Garde · équilibre P1", "sous": C.esc(f"y_c = {C.nb(gd['yc'])}, u_V = {C.nb(gd['uV'])} mm, aile verticale"),
+            lc.append({"nom": "Garde · équilibre P1", "sous": C.phrase(f"y_c = {C.nb(gd['yc'])}, u_V = {C.nb(gd['uV'])} mm, aile verticale"),
                        "formule": "taux P1 ≤ taux historique", "valeur": f"{_pct(gd['taux_equilibre_P1'])}", "limite": f"{_pct(gd['taux_historique'])}",
                        "taux": None, "niveau": "r" if gd["depasse"] else "c", "etat_txt": "plus sévère" if gd["depasse"] else "du côté sûr"})
         texte = ('<div class="ck-autres">Dans chaque mode, le résultat montre en information le taux maximal de l\'autre mode (sur le cas de '

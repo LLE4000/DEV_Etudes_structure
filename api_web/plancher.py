@@ -60,7 +60,7 @@ BIB.aciers()
 BIB.profils()
 
 TYPES_COURTS = {"hourdis": "Hourdis", "dalle": "Dalle BA", "predalle": "Prédalle"}
-NATURES = [("Rd", "Rd (calcul)"), ("service", "Service")]
+NATURES = [("Rd", "R_d (calcul)"), ("service", "Service")]
 SENS = [(1, "Gauche / droite"), (2, "Haut / bas")]
 ANGLES = [(0, "0°"), (90, "90°"), (180, "180°"), (270, "270°")]
 ORIENT_CHARGE = [("y", "En travers"), ("x", "Sens porteur")]
@@ -1345,7 +1345,7 @@ def _sec_hypotheses(cas: Dict, calc: Dict) -> str:
                     f"{_pc100(p.part_tranchant_element)} de la réaction d'une charge concentrée sur l'élément chargé · "
                     + ("k Heft 240 transcrit" if p.k_flexion_heft240 is not None else "b<sub>m</sub> = t<sub>y</sub> (k à transcrire)"))
     for h in (calc.get("res") or {}).get("hypotheses", []):
-        s += C.aide("• " + C.symb_math(_txt(h)))
+        s += C.aide("• " + _html(h))
     return s
 
 
@@ -1577,7 +1577,7 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
 def _ligne_tab(v: Dict, nature: str, gQ: float, gov: bool = False, nom: str = "") -> Dict:
     f, val, lim = _comparaison(v, nature, gQ)
     t = _texte_taux(v)
-    return {"nom": C.esc(nom or LIB_FAM.get(v["famille"], v["famille"])), "sous": C.esc(_txt(v["objet"])), "formule": f, "valeur": val,
+    return {"nom": C.esc(nom or LIB_FAM.get(v["famille"], v["famille"])), "sous": _html(v["objet"]), "formule": f, "valeur": val,
             "limite": lim, "taux": 0 if t else C.pct(v["taux"]), "niveau": "c" if t else _niv(v), "gov": gov, "_texte": t}
 
 
@@ -1732,7 +1732,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
              _fx("v_Ed", "V_Ed / b", f"{_r(e['V_max'])} / {_d(b)}", _r(e["V_max"] / b, "kN/m")),
              _fx(f"v_{rd}", f"V_{rd} / b", f"{_s(e['V_adm'])} / {_d(b)}", _r(e["V_adm"] / b, "kN/m"))]
     detail = (_groupe("Charges réparties", charges, '<div class="ck-t chp-sous">Charges concentrées portées par l\'élément</div>' + tab)
-              + _groupe(f"Flexion · section x = {_d(x, 3)} m", flex)
+              + _groupe(f"Flexion · section x = {_m(x)} m", flex)
               + _groupe("Tranchant aux appuis A et B", tranch, f'<div class="hint">{_texte_p3(p.part_tranchant_element, partage)}</div>')
               + _groupe(f"Par mètre de largeur (b = {_d(b)} m)", par_m,
                         '<div class="hint">Les valeurs du fabricant et le calcul ci-dessus sont par élément ; divisées par la '
@@ -1740,7 +1740,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     fis = next((v for v in vs if v["famille"] == "fissuration"), None)
     if fis:
         # (lot DH, 16/12/2026 : le moment de service a SON maximum, à SA section — pas celle du maximum de calcul)
-        detail += _groupe(f"Fissuration (information) · section x = {_d(e['x_ser'], 3)} m", [
+        detail += _groupe(f"Fissuration (information) · section x = {_m(e['x_ser'])} m", [
             _fx("M_ser", "M_G + M_Q", f"{_r(e['M_G_ser'])} + {_r(e['M_Q_ser'])}", _r(fis["E"], "kN·m")),
             _fx("η_cr", "M_ser / M_cr", f"{_r(fis['E'])} / {_s(fis['R'])}", f"{C.pc(C.pct(fis['taux']))} %", "c")])
     hyps = _hyps_communes(cas, calc) + [f"élément {C.esc(e['nom'])} : y de {_d(e['y0'], 3)} à {_d(e['y1'], 3)} m"]
@@ -1806,7 +1806,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
     if fl:
         x = fl.get("x", L / 2)
         Mw = DF.moment_uniforme(w, x, L)
-        detail += _groupe(f"Flexion · section x = {_d(x, 3)} m, {C.esc(_txt(fl['objet']))}", [
+        detail += _groupe(f"Flexion · section x = {_m(x)} m, {_html(fl['objet'])}", [
             _fx("M_w", "w·x·(L − x)/2", f"{_r(w)} × {_d(x, 3)} × ({_d(L)} − {_d(x, 3)}) / 2", _r(Mw, "kN·m/m")),
             _fx("M_P", "max_y Σ M_P,i / b_m,i", "", _r(fl["E"] - Mw, "kN·m/m")),
             _fx("M", "M_w + M_P", f"{_r(Mw)} + {_r(fl['E'] - Mw)}", _r(fl["E"], "kN·m/m")),
@@ -1814,7 +1814,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
     tr = next((v for v in vs if v["famille"] == "tranchant"), None)
     if tr:
         Vw = DF.tranchant_uniforme(w, L)
-        detail += _groupe(f"Tranchant · {C.esc(_txt(tr['objet']))}", [
+        detail += _groupe(f"Tranchant · {_html(tr['objet'])}", [
             _fx("V_w", "w·L/2", f"{_r(w)} × {_d(L)} / 2", _r(Vw, "kN/m")),
             _fx("v_P", "max_y Σ R_i / b_v,i", "", _r(tr["E"] - Vw, "kN/m")),
             _fx("V", "V_w + v_P", f"{_r(Vw)} + {_r(tr['E'] - Vw)}", _r(tr["E"], "kN/m")),
@@ -2000,6 +2000,12 @@ def _txt(s: str) -> str:
     return MET.a_la_francaise(s)
 
 
+def _html(s: str) -> str:
+    """``_txt`` posé dans la page, ses symboles indexés (« γG = 1,35 » : γ<sub>G</sub>) — étape 5 du lot DH : le même symbole ne
+    se lit pas de deux façons sur l'écran."""
+    return C.phrase(_txt(s))
+
+
 def _piece_famille(vs: List[Dict]) -> str:
     """La « pièce » d'une ligne de famille : l'objet gouvernant, et le nombre d'autres lignes."""
     g = vs[0]
@@ -2009,7 +2015,7 @@ def _piece_famille(vs: List[Dict]) -> str:
         o = "sous " + o.split(" sous ", 1)[1]
     elif g["famille"] == "filiere":
         o = o.replace(" · ", " ")
-    return C.esc(_court(o, 20)) + (f" +{autres}" if autres else "")
+    return _html(_court(o, 20)) + (f" +{autres}" if autres else "")
 
 
 def _cle_famille(v: Dict):
@@ -2117,7 +2123,7 @@ def _verdict(calc: Dict) -> str:
     v = next(x for x in res["verifications"] if x["famille"] == g["famille"] and x["objet"] == g["objet"] and x["taux"] == g["taux"])
     _, val, lim = _comparaison(v, nature, p.gamma_Q)
     return (f'<div class="verdict">{C.chip(C.pct(t), niv, xl=True)}<div class="gov"><b>{LIB_FAM.get(g["famille"], g["famille"])} · '
-            f'{C.esc(_txt(g["objet"]))}</b>{val} {"≤" if t <= 1 else "&gt;"} {lim}</div></div>')
+            f'{_html(g["objet"])}</b>{val} {"≤" if t <= 1 else "&gt;"} {lim}</div></div>')
 
 
 OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — les messages parlent des étapes de l'écran d'origine
@@ -2159,8 +2165,8 @@ def _alertes(etat: Dict, cas: Dict, calc: Dict) -> str:
     res = calc.get("res")
     if not res or res["statut"] == "refus":
         return ""
-    avis = "".join(C.message(C.symb_math(_txt(a)) + _ou_completer(a), grave=True) for a in calc.get("avis", []))
-    return avis + _alerte_nature(etat, cas, calc) + "".join(C.message(C.symb_math(_txt(v["methode"])), grave=True) for v in res["verifications"]
+    avis = "".join(C.message(_html(a) + _ou_completer(a), grave=True) for a in calc.get("avis", []))
+    return avis + _alerte_nature(etat, cas, calc) + "".join(C.message(_html(v["methode"]), grave=True) for v in res["verifications"]
                                                  if v["famille"] == "hypothese" and v["statut"] == "attention")
 
 
@@ -2174,8 +2180,8 @@ def _alerte_nature(etat: Dict, cas: Dict, calc: Dict) -> str:
     if not fiche or fiche.get("generique") or fiche.get("nature") in (None, pl.nature) or not fiche.get("catalogue"):
         return ""
     return C.message(f"<b>Nature des valeurs</b> : le type « {C.esc(fiche['nom'])} » du catalogue publie des valeurs "
-                     f"{'de CALCUL (Rd)' if fiche['nature'] == 'Rd' else 'ADMISSIBLES de service'} ; la nature « "
-                     f"{'service' if pl.nature == 'service' else 'Rd'} » choisie (section 2) n'est pas la sienne.", grave=True)
+                     f"{'de CALCUL (R<sub>d</sub>)' if fiche['nature'] == 'Rd' else 'ADMISSIBLES de service'} ; la nature « "
+                     f"{'service' if pl.nature == 'service' else 'R<sub>d</sub>'} » choisie (section 2) n'est pas la sienne.", grave=True)
 
 
 def _messages(cas: Dict, calc: Dict) -> str:
@@ -2190,7 +2196,7 @@ def _messages(cas: Dict, calc: Dict) -> str:
         out += C.message(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail.")
     for v in res["verifications"]:
         if v["famille"] == "hypothese" and v["statut"] != "attention":
-            out += C.message(C.symb_math(_txt(v["methode"])))
+            out += C.message(_html(v["methode"]))
     if res["statut"] == "nok":
         out += C.message("Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut"
                          + (" ; vue « Balayage » : les positions admissibles de l'engin." if any(c["type"] == "engin" for c in cas["charges"]) else "."))
@@ -2457,7 +2463,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
             textes.append("refusé" if r.get("statut") == "refus" else "—")
         g = r.get("gouverne") or {}
         prop2 = prop + (f" · charge {C.esc(', '.join(els))}" if els else "") + (
-            f" · plancher entier {C.pc(C.pct(r['taux_max']))} % ({C.esc(g.get('famille', ''))} · {C.esc(_txt(g.get('objet', '')))})" if ok and g else
+            f" · plancher entier {C.pc(C.pct(r['taux_max']))} % ({C.esc(g.get('famille', ''))} · {_html(g.get('objet', ''))})" if ok and g else
             (f" · {C.esc(r.get('message', ''))}" if r.get("statut") == "refus" else ""))
         lignes.append({"nom": nom, "col": C.fr(masse, 1), "taux": C.pct(min(t, 9.99)) if ok else 0, "niveau": niv, "cur": val == cur,
                        "opt": False, "prop": prop2, "_tient": ok and not nok and t <= 1.0})

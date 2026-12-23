@@ -541,3 +541,14 @@ console, vues aux quatre formats, rouges sur « L/1 364 » et « 2L/315 ».
   décimal (reliquat 2).
 - **La désignation affichée** (K4.7) : les boutons de taille de la Section quelconque écrivent `ecrite(nom)` sans la
   famille (« 114,3×6,3 » ; la clé reste dans data-sq-profil), la phrase et le nom d'objet aussi.
+
+## 12 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **La feuille de calcul des poutres écrit le calcul du RAPPORT de flèche** qu'elle publie (reliquat 6) : « L₂/|f₂| = 2 000 / 2,62 = L/763 »,
+  « 2·L/|f_max| = 2 × 6 000 / 771,43 = L/16 » pour une console. |f| garde les deux décimales de sa ligne, et n'en prend une de plus que
+  s'il la faut pour retrouver le rapport publié (`biblio_poutres._groupe_rapport`).
+- **L'exemple d'une fiche** écrit ses données d'une façon : une charge entière (« P = 20 kN »), une longueur à deux décimales.
+- **Les refus de la Section quelconque** (tube trop épais, rayons, secteur, perçage…) répètent la saisie avec la virgule et le signe
+  « − » (`acier.ecriture`) — « t = 5.5 mm », « r_int = 12.5 mm » se lisaient ; `tests/test_point_decimal.py` les provoque.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

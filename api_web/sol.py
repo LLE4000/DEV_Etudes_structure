@@ -132,6 +132,14 @@ def _cotes_neuves() -> Dict:
     return {"actif": False, "assise": None, "terrains": {}, "attente": {}}
 
 
+def _prof(d: float) -> str:
+    """Une profondeur qui se déduit de SAISIES sans calcul : l'assise donnée en cote (la différence de deux cotes), la limite d'une
+    couche (la somme d'épaisseurs) — écrite comme elles, deux décimales, trois quand l'une a un millimètre
+    (« assise à 0,875 m sous ce terrain » se lisait « 0,88 » à côté de « −0,875 » et de « D = 0,875 m » : lot DH, étape 5, point
+    10 bis). La profondeur d'influence et le profil sans module sont intégrés tranche par tranche : deux décimales."""
+    return C.saisie(d, 2)
+
+
 def _saisi(v: float) -> str:
     """La valeur tapée qu'un refus répète : telle que tapée (« −20,5 », « 1 234 567,5 »), jamais « 1e+308 »."""
     return C.saisie(v, 0, C.DECIMALES_CHAMP) if abs(float(v)) < 1e12 else "un nombre démesuré"
@@ -902,8 +910,8 @@ def _texte_fr(t: str) -> str:
 
 
 def _conv(t: str) -> str:
-    """_texte_fr, échappé : pour le HTML posé tel quel."""
-    return C.esc(_texte_fr(t))
+    """_texte_fr en HTML, ses symboles indexés (« Δσ ≤ 20 % · σ'v0 ») : pour le HTML posé tel quel."""
+    return C.phrase(_texte_fr(t))
 
 
 def _v(x: float, nd: int = DS.SAISIE) -> str:
@@ -1163,7 +1171,7 @@ def _champs_assise(f: Dict) -> str:
     for s in f["sondages"]:
         t = k["terrains"][str(s["id"])]
         d = CO.profondeur(t, k["assise"])
-        suite = (f'<span class="hint sol-cote">assise à {C.fr(d, 2)} m sous ce terrain</span>' if d is not None
+        suite = (f'<span class="hint sol-cote">assise à {_prof(d)} m sous ce terrain</span>' if d is not None
                  else f'<span class="hint sol-cote att">{C.icon("triangle-alert")}terrain sous l\'assise</span>')
         out += (L(f"terrain · {C.esc(s['nom'] or 'sondage')}", C.num(["cotes", "terrains", str(s["id"])], t, "m", mini=-COTE_MAX, maxi=COTE_MAX))
                 + suite)
@@ -1182,7 +1190,7 @@ def _carte_sondage(f: Dict, i: int, s: Dict, r: Optional[Dict]) -> str:
     trace = ' <span class="sol-trace" title="Sondage dessiné">dessiné</span>' if i == f["trace"] and len(f["sondages"]) > 1 else ""
     return (f'<div class="secard sol-carte{" on" if i == f["trace"] else ""}"><div class="sh2"><span class="indice">{i + 1}</span>'
             f'<span class="nm">{C.esc(s["nom"] or f"Sondage {i + 1}")}</span>{trace}<span class="pct {etat_}">{txt}</span></div>'
-            f'<div class="hint">{len(s["couches"])} couche{"s" if len(s["couches"]) > 1 else ""} · {C.fr(H, 2)} m depuis le TN'
+            f'<div class="hint">{len(s["couches"])} couche{"s" if len(s["couches"]) > 1 else ""} · {_prof(H)} m depuis le TN'
             + (f" · {len(s['points'])} mesures CPT" if s["points"] else "") + (" · essai en attente" if s["import"] else "") + "</div></div>")
 
 
@@ -1282,7 +1290,7 @@ def _resume_couche(c: Dict) -> str:
 def _rang_couche(i: int, j: int, c: Dict, z0: float) -> str:
     """Une couche REPLIÉE : une ligne (profondeurs, sol, qc, M) ; un clic la déplie pour la modifier."""
     return (f'<button type="button" class="sol-rang" data-chemin="ouverte" data-valeur="{i}/{j}" title="Modifier cette couche">'
-            f'<span class="indice">{j + 1}</span><span class="sol-z">{C.fr(z0, 2)} → {C.fr(z0 + c["h"], 2)} m</span>{C.icon("chevron-down")}'
+            f'<span class="indice">{j + 1}</span><span class="sol-z">{_prof(z0)} → {_prof(z0 + c["h"])} m</span>{C.icon("chevron-down")}'
             f'<span class="sol-rs">{_resume_couche(c)}</span></button>')
 
 
@@ -1299,7 +1307,7 @@ def _couche(i: int, j: int, c: Dict, z0: float, n: int, avec_rf: bool = True) ->
     rf = (f'<label><span>frottement R<sub>f</sub></span>{_n(base + ["rf"], c["rf"], "%", "couche.rf")}</label>' if avec_rf
           else '<label class="sol-vide"></label>')
     return (f'<div class="secard sol-couche on"><div class="sh2"><span class="indice">{j + 1}</span>'
-            f'<span class="sol-z">{C.fr(z0, 2)} → {C.fr(z0 + c["h"], 2)} m</span>{aide}{retirer}{replier}</div>'
+            f'<span class="sol-z">{_prof(z0)} → {_prof(z0 + c["h"])} m</span>{aide}{retirer}{replier}</div>'
             f'{C.choix(base + ["type"], c["type"], [(t, t) for t in R.TYPES])}'
             f'<div class="trio"><label><span>épaisseur h</span>{_n(base + ["h"], c["h"], "m", "couche.h")}</label>'
             f'<label><span>pointe q<sub>c</sub></span>{_n(base + ["qc"], c["qc"], "MPa", "couche.qc")}</label>'
@@ -1402,7 +1410,7 @@ def _avis_organique(lignes: List[Dict]) -> str:
             rapports += [x["M"] / x["qc"], (x["M_haut"] or x["M"]) / x["qc"]]
     if not zones:
         return ""
-    ou = " et ".join(f"de {C.fr(a, 2)} à {C.fr(b, 2)} m" for a, b in zones)
+    ou = " et ".join(f"de {_prof(a)} à {_prof(b)} m" for a, b in zones)
     return C.message(f"Sol organique d'après Robertson (I<sub>c</sub> ≥ {C.nb(FR.IC_ORGANIQUE, 1)}) {ou} : la corrélation y donne M = "
                      f"{C.nb(min(rapports), 1)} à {C.nb(max(rapports), 1)} × q<sub>c</sub>, quand les rapports de sondage prennent "
                      f"{_A_ORGANIQUE} × q<sub>c</sub> pour l'argile organique et la tourbe. Corriger le module de ces couches si le sol "
@@ -1483,7 +1491,7 @@ def _bloc_import(f: Dict, i: int, s: Dict) -> str:
     # (la source d'un tableau collé dit déjà « — 87 points » : le compte ne s'écrit qu'une fois)
     source = re.sub(rf"\s*—\s*{len(pts)} points?$", "", imp["source"])
     out += (f'<div class="secard sol-attente"><div class="sh2">{C.icon("file-text")}<span><b>{C.esc(imp["nom"])}</b> — {C.esc(source)} · '
-            f'{len(pts)} points de {C.fr(pts[0][0], 2)} à {C.fr(pts[-1][0], 2)} m</span></div>')
+            f'{len(pts)} points de {_prof(pts[0][0])} à {_prof(pts[-1][0])} m</span></div>')
     out += "".join(C.message(C.esc(a)) for a in imp["avertissements"])
     b = base + ["import"]
     corps, ap = (_apercu_sans_fs if sans_fs else _apercu_avec_fs)(f, imp, b)
@@ -1514,7 +1522,7 @@ def _section_sondage(n: int, f: Dict, i: int, s: Dict, r: Optional[Dict]) -> str
     if f["cotes"]["actif"]:
         # en cote : où est ce sondage, et à quelle profondeur l'assise y tombe (les cotes se saisissent dans « Fondation »)
         t_s = _terrain(f, s)
-        corps += C.aide(f"Terrain à la cote {_c(t_s)} · assise à {C.fr(D_s, 2)} m sous ce terrain" if CO.profondeur(t_s, f["cotes"]["assise"]) is not None
+        corps += C.aide(f"Terrain à la cote {_c(t_s)} · assise à {_prof(D_s)} m sous ce terrain" if CO.profondeur(t_s, f["cotes"]["assise"]) is not None
                         else f"Terrain à la cote {_c(t_s)}, SOUS l'assise ({_c(f['cotes']['assise'])}) : vérifier les cotes")
     corps += _bloc_import(f, i, s)
     corps += _grp("Couches, depuis le terrain naturel", AIDE_COUCHES)
@@ -1775,7 +1783,7 @@ def _lecture_tassement(res: Dict, pos: str) -> str:
     parts = Q.parts_tassement(r["zones"][pos]["detail"].get("tranches") or [], [c["h"] for c in r["bas"]])
     if len(parts) < 2:
         return ""
-    dits = [f"{C.fr(100 * x['part'], 0)} % dans la couche de {C.fr(x['z0'], 2)} à {C.fr(x['z1'], 2)} m" for x in parts[:2] if x["part"] >= 0.10]
+    dits = [f"{C.fr(100 * x['part'], 0)} % dans la couche de {_prof(x['z0'])} à {_prof(x['z1'])} m" for x in parts[:2] if x["part"] >= 0.10]
     if not dits:
         return ""
     return C.message(f"<b>Où se fait le tassement</b> ({C.esc(r['nom'])}, {C.esc(ST.POSITIONS[pos].lower())}) : {', '.join(dits)} sous le "
@@ -1786,7 +1794,7 @@ def _detail_w(f: Dict, x: Dict, r: Dict) -> str:
     """Le détail d'une ligne « À encoder dans SCIA » (l'écran, et la page que reprend le Générateur SAF) : le tassement ;
     en COTE, aussi la profondeur d'assise de CE sondage — elle change de l'un à l'autre, et son k avec elle."""
     w = f"w = {_plage(x['w_bas'], x['w_haut'], 1)} mm"
-    return w + (f" · assise à {C.fr(r['D'], 2)} m" if f["cotes"]["actif"] else "")
+    return w + (f" · assise à {_prof(r['D'])} m" if f["cotes"]["actif"] else "")
 
 
 def _resultat_profil(f: Dict, c: Dict) -> Dict:
@@ -1839,7 +1847,7 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
     if res["courts"]:
         co = res["courts"]
         graves.append(C.message(f"Profil trop court — k surestimé. Pour {C.esc(', '.join(co['noms']))}, l'intégration s'est arrêtée à "
-                              f"{C.fr(co['manque'], 2)} m sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la "
+                              f"{_prof(co['manque'])} m sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la "
                               "contrainte était devenue négligeable. Le tassement est donc tronqué et le k affiché est trop élevé — c'est "
                               "un écart du mauvais côté pour les moments de la dalle. Prolonger le profil : sous une fondation de "
                               f"{C.fr(co['B'], 1)} m, il faut typiquement descendre à {C.fr(co['profondeur_conseillee'], 0)} m.", True))

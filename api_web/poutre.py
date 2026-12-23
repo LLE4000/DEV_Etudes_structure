@@ -1284,7 +1284,7 @@ def _piece_obs(i: int, it: Dict) -> str:
 
 def _symboles(texte: str) -> str:
     """Un texte du moteur, ses symboles avec leur indice (« ρw » : ρ<sub>w</sub>) — la règle commune, ``commun.indices``."""
-    return C.symb_math(C.indices(texte))
+    return C.phrase(texte)
 
 
 def _observation(i: int, it: Dict, regle: str) -> str:

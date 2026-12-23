@@ -361,7 +361,7 @@ def _piece_dc(R, u, grp):
         g = [f"S {js_str(R.n1_S)}×{js_str(R.n2_S)}" if R.bolt_S else "", f"P {js_str(R.n1_P)}×{js_str(R.n2_P)}" if R.bolt_P else ""]
         return C.esc(f"{R.boulon} {u.get('classe')} · " + " · ".join(x for x in g if x)), "boulon"
     if grp == "Cornières":
-        return C.esc(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
+        return A.math_html(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
     if grp == "Poutre secondaire":
         return piece_profil(u, "S")
     if grp == "Poutre principale":

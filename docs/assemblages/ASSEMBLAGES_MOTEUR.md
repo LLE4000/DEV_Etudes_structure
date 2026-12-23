@@ -992,3 +992,19 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   (calcul manuel), « AN » caché au dessin de l'équilibre d'un pied tendu, « 8×Ø22 » caché dans la vue des doubles
   cornières à quatre rangées ; à l'étape 5 : la taille finale donnée aux vues avant le placement, une légende sous la vue
   pour une étiquette sans place. Les trois autres registres sont vides.
+
+## Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Un effort saisi** s'écrit tel que tapé partout (« V_Ed 125 kN », « 125,125 ») : la bande des en-têtes écrivait « 125,0 » à côté du
+  champ « 125 ». Chaque effort a SON unité : la ligne du prédimensionnement écrivait « V 350 · M 10 kN » (`resume_efforts`).
+- **Les symboles** : la règle « deux à cinq lettres = un symbole » prenait des mots français (« assemblage l_ong », « r_ive ») et ne
+  pouvait pas passer sur une phrase, qui gardait « Mj,Rd », « fjd » bruts. `commun.indices` la remplace : un jeu FERMÉ de symboles
+  (`SYMBOLES`) et ceux que leur forme dit (une virgule d'indice, une capitale ou un chiffre dans l'indice, une base grecque) — 14 062
+  symboles sans indice sur les écrans de référence, aucun ensuite. Elle sert à tout le site.
+- **Une unité** : « kN·m » partout (les moteurs écrivent « kNm » ; l'écran le compose), « N/mm² » avec « N/mm² », les **milliers** groupés
+  (« 11 144,5 MPa », « 22 300 mm² », « y = −200 mm » : `commun.milliers`, le signe « − » par `net`).
+- **Une rangée** : k_1 s'écrit à trois décimales pour la platine et pour l'élément porteur (« 2,500 »).
+- **Les menus écrivent la désignation** (« L90×90×10 »), leur valeur garde la clé (`libelle_option`) : le cliquet des désignations est à 0.
+- « Domaine résistant (Mx, My) » devient « Domaine résistant, deux moments » : un titre se met en capitales, un symbole non.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

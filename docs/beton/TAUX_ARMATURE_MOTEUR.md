@@ -150,3 +150,12 @@ arrêtés au ras des sections : ancrages et recouvrements non comptés »), et c
 
 « barres n° 1 · lit : −20 hors du domaine (de 1 à 6) » : la valeur refusée par l'écrivain des refus du béton
 (`beton/refus.nombre`, le signe « − ») ; avant, « -20 ». Témoin : `tests/test_api_web_ecritures.py`.
+
+## 10 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **Une longueur** s'écrit avec deux décimales, trois s'il le faut (« L = 7,20 m », « l = 6,245 m »), dans son champ aussi ; **une masse**
+  avec quatre chiffres au plus (« 15,45 kg/m ») ; l'enrobage tel que saisi (« c = 3 cm »).
+- « L_Ø » (la longueur des barres d'un diamètre) porte son indice ; l'avis d'une ancienne note ne nomme plus de module ; les refus
+  répètent la saisie telle que tapée.
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

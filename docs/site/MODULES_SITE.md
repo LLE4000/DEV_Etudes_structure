@@ -173,6 +173,27 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   `libelle`, le texte MONTRÉ (`data-choix` garde la clé `nom`) ; la bande d'`api_web/etabli_compact.py` (`entete`)
   accepte une valeur déjà écrite (un texte, échappé tel quel ; un nombre s'écrit toujours `C.fr(v, nd)`) ; le kit de
   dessin des doubles cornières (`schemas.Feuille.valeur`) écrit `d["ecrit"]` dans `dim` et `tag` quand il est donné.
+- **Une grandeur, UNE écriture par écran** (lot DH, étape 5 ; décision du bureau du 23/12/2026). La même grandeur — même
+  symbole, même unité, même valeur — s'écrit d'une seule façon dans les données, les résultats, les vues, les dessins et les
+  fenêtres d'un écran. Une SAISIE s'écrit partout avec les décimales de SON champ, plus celles qu'on a tapées : le champ les
+  reçoit par `C.num(…, nd=2)`, le texte par `C.saisie(x, 2)` — le même `nd` (« q_h 0,50 kN/m », « L = 4,00 m », « R = 52,50 kN »,
+  un effort en kN ou en kN·m sans décimale ajoutée, γ_M à deux décimales dans les assemblages, à une dans le flambement). Un
+  symbole garde son indice, une unité son écriture (« kN·m », « N/mm² »). Une valeur CALCULÉE n'a jamais les décimales d'une
+  saisie : un résultat s'écrit avec celles de son unité (`C.dec_resultat(x, nd)` en ôte une quand la valeur est grande :
+  « 18,96 kg/m », non « 18,964 ») ; le terme d'une formule garde celles qu'il faut pour refaire le calcul.
+  `tests/test_ecritures_ecran.py` relit chaque pas des cas de référence et les bibliothèques, et rougit ; ses exceptions sont
+  NOMMÉES (docs/TESTS.md).
+- **Les symboles d'un texte** : `C.phrase(t)` pose dans la page une PHRASE du moteur (une hypothèse, un avertissement, la règle
+  d'une valeur), échappée, chaque symbole avec son indice — qu'il y soit écrit « V_ELS » ou « VEd ». Elle est faite de
+  `C.indices(t)` (la notation des moteurs de l'acier, « fub/γM2 » → « f_ub/γ_M2 » ; un jeu FERMÉ de symboles, `C.SYMBOLES`,
+  plus ceux que leur forme dit : aucun mot français, sigle, nuance ni unité n'y passe) puis de `C.symb_math(t)`. Un texte
+  TAPÉ par l'utilisateur ne passe jamais par elle : `C.esc`. `C.milliers(t)` groupe les milliers d'un texte du moteur
+  (« 11144,5 MPa » → « 11 144,5 MPa »), jamais un numéro de norme ni une date.
+- **Un refus répète la saisie telle que tapée** : `acier.ecriture.repete(v)` (moteur) et `beton.refus.repete(v)` (sa copie
+  nommée, liée par un test) — la virgule, le signe « − », les milliers, jamais `repr`.
+- **Un état enregistré hors du millimètre** : une longueur gardée 6,0049 m (avant la règle du millimètre) calcule comme avant ;
+  à l'ouverture, l'écran la NOMME (« Longueur enregistrée au-delà du millimètre : portée, 6,0049 m — à ressaisir. ») et
+  l'écrit avec ses décimales, jamais arrondie (`C.retenir_hors_mm`, `C.longueurs_a_ressaisir`).
 - Ce qu'elle garantit est figé à l'octet par `tests/test_api_web_ecritures.py` — dont les champs relus par le routeur :
   s_s « 201 » → « 200,5 », c « 21 » → « 20,5 », C_d « 1,13 » → « 1,125 », une travée « 6,005 » → « 6,0049 » (choix de
   profilé) ; un niveau « -0,38 » → « -0,375 » (fondations de grue) ; l'enrobage « 5,12 » → « 5,125 » (SAF) ; HSC « 39 » →
@@ -190,6 +211,8 @@ C.saisie(6.005, 2, 3)    # « 6,005 » (deux décimales écrivaient « 6,00 » :
 C.saisie(6.0004, 2, 3)   # « 6,00 »
 C.saisie(1234.5, 1, 3)   # « 1 234,5 » (espace fine insécable, comme C.fr)
 C.saisie(-0.375, 1, 3)   # « −0,375 » ; le champ de la même valeur : C.num(…, -0.375, …) montre « -0,375 »
+C.num(["q_h"], 0.5, "kN/m", nd=2)   # le champ montre « 0,50 », le texte écrit C.saisie(0.5, 2) : « 0,50 »
+C.phrase("V_ELS/(d·e), fub ≤ 800 N/mm²")   # « V<sub>ELS</sub>/(d·e), f<sub>ub</sub> ≤ 800 N/mm² »
 C.selecteur(role, titre, sous, "", [{"nom": "CHS 88.9x4", "libelle": "CHS 88,9×4", …}], debut, "kg/m")  # montré / clé
 C.num(["appuis", "ss"], 200.5, "mm", dec=0)   # le champ montre « 200,5 » (avant : « 201 »)
 C.metres(6.125)          # « 6,125 » (une saisie, un appui : « x = 6,13 m » s'écrivait à côté de « L = 6,125 m »)

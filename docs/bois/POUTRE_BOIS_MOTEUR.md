@@ -304,3 +304,11 @@ Le signe « − » d'un refus (Traitement de l'étape 4, 22/12/2026 — T2) : «
 rester entre 0 et 200 kN/m (reçu : −3) », jamais « -3 » (`bois/poutre/entree.signe`, COPIE NOMMÉE
 d'`acier.ecriture.signe` : les sources du bois n'importent que la bibliothèque standard et le paquet,
 `tests/test_poutre_bois_moteur.py` § 13 ; liée valeur par valeur par `tests/test_api_web_ecritures.py` § 1 ter).
+
+## 13 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
+
+- **La portée** a deux décimales au moins partout, dans son champ aussi (« L 4,00 m ») ; la bande de l'en-tête écrit M_d, V_d et R avec
+  les deux décimales des résultats ; G et Q calculés comme sur leur ligne (« 0,35 kN/m »).
+- « Non couvert » remplace « Non couvert par ce module » ; l'avis d'une note d'avant dit « le calcul des poutres bois a été refait ».
+
+La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
