@@ -37,6 +37,8 @@ CATEGORIES: List[Tuple[str, str, Optional[float], str]] = [
 # horizontaux en tête de main courante — valeur à confirmer sur l'édition en vigueur ; sa flèche admissible se saisit en mm)
 SOURCES_CAT = {"ind": "EN ISO 14122-3, 0,3 kN/m à confirmer sur l'édition en vigueur"}
 CATEGORIE_DEFAUT = "A"
+DECIMALES = 2          # une charge (kN, kN/m, kN/m²) s'écrit telle que saisie, deux décimales au moins : dans son champ, l'en-tête,
+#                        le dessin (``schemas._charge``) et la note (« q_h = 0,50 kN/m ») — une grandeur, une écriture par écran
 QV_DEFAUT = 0.5        # kN/m
 QR_DEFAUT = 0.5        # kN/m²
 QR_PONCT_DEFAUT = 0.5  # kN (NBN B 03-004, Q_kh,2)

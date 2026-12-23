@@ -147,9 +147,9 @@ def resume_poutres(u):
 
 
 def resume_efforts(u, cles=("V_Ed", "N_Ed", "M_Ed", "H_Ed")):
-    noms = {"V_Ed": "V", "N_Ed": "N", "M_Ed": "M", "H_Ed": "H"}
-    out = [f"{noms[k]} {C.nb(N(u.get(k)))}" for k in cles if k in u and (k == "V_Ed" or N(u.get(k)))]
-    return " · ".join(out) + " kN"
+    # (lot DH, étape 5) chaque effort avec SON unité : « V 350 · M 10 kN » donnait au moment l'unité de l'effort
+    noms = {"V_Ed": ("V", "kN"), "N_Ed": ("N", "kN"), "H_Ed": ("H", "kN"), "M_Ed": ("M", "kN·m")}
+    return " · ".join(f"{noms[k][0]} {C.saisie(N(u.get(k)))}{C.NBSP}{noms[k][1]}" for k in cles if k in u and (k == "V_Ed" or N(u.get(k))))
 
 
 def boulons_items(u):
@@ -375,8 +375,9 @@ def _cellule_aile(x):
     if x is None:
         return "—"
     c = x["c"]
-    un = f" {C.esc(x['unit'])}" if x["unit"] else ""
-    return f'{C.esc(A.milliers(x["Ed"]))} / {C.esc(A.milliers(x["Rd"]))}{un} {C.chip(A.taux_c(c, 1), A.niveau_c(c))}'
+    un = f" {C.esc(A.UNITES.get(x['unit'], x['unit']))}" if x["unit"] else ""
+    ed = C.saisie(c.Ed) if getattr(c, "ed_saisi", False) else A.net(x["Ed"])          # (un Ed saisi : comme dans son champ, A.ed_rd)
+    return f'{C.esc(ed)} / {C.esc(A.net(x["Rd"]))}{un} {C.chip(A.taux_c(c, 1), A.niveau_c(c))}'
 
 
 def matrice_cornieres(R, Y):

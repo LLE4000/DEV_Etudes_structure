@@ -31,6 +31,8 @@ def metres(x) -> str:
     if x is None or isinstance(x, bool) or not isinstance(x, numbers.Real) or not math.isfinite(x):
         return "—"
     v = float(x)
+    if EC.hors_mm(v):                                  # (enregistrée avant la règle du millimètre : jamais arrondie)
+        return EC.saisie(v, 2, 6)
     if abs(1000.0 * v - round(1000.0 * v)) <= SUR_LE_MM:
         ent, _, dec = FMT.nb(v, 3).partition(",")
         signe, chiffres = ("-", ent[1:]) if ent.startswith("-") else ("", ent)

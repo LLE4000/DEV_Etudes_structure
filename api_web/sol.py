@@ -60,7 +60,7 @@ MEMO = ("<b>Winkler</b> : q = k·w, donc k = q / w ; q en kPa, w en m, k en kN/m
         "grand radier : il se calcule POUR une fondation donnée — c'est pourquoi la géométrie est demandée.<br>"
         "<b>Méthode</b> : Δσ(z) = q<sub>net</sub>·I(z) (Boussinesq/Newmark), puis w = Σ Δσ<sub>i</sub>·h<sub>i</sub> / M<sub>i</sub>, "
         "puis k = q<sub>net</sub> / w.<br>"
-        "<b>M est le module OEDOMÉTRIQUE</b>, pas le module de Young : M = E(1 − ν) / [(1 + ν)(1 − 2ν)] ≈ 1,35·E pour ν = 0,30.<br>"
+        "<b>M est le module OEDOMÉTRIQUE</b>, pas le module de Young : M = E(1 − ν) / [(1 + ν)(1 − 2ν)] ≈ 1,35·E pour ν = 0,3.<br>"
         "<b>Profondeur d'influence</b> : elle se calcule (Δσ ≤ 20 %·σ'<sub>v0</sub>), elle ne se décrète pas à 2B. Sous un radier de "
         "20 m, 2B = 40 m n'a aucun sens.<br>"
         "<b>Les deux bornes se calculent</b> : un k faible étale la charge, augmente les tassements et, sous une charge "
@@ -106,7 +106,7 @@ AIDE_IMPORT = ("Les valeurs sont lues, jamais estimées. Le plus simple : copier
                "contient aucune donnée lisible) : en recopier les valeurs.")
 AIDE_COUCHES = ("Saisir tout le profil depuis la surface : le niveau d'assise est appliqué par le calcul, il ne faut pas retirer les "
                 "couches supérieures à la main. M est le module OEDOMÉTRIQUE (déformation latérale empêchée) : c'est lui qui entre "
-                "dans le tassement, pas le module de Young E — M = E(1 − ν) / ((1 + ν)(1 − 2ν)), soit ≈ 1,35·E pour ν = 0,30. "
+                "dans le tassement, pas le module de Young E — M = E(1 − ν) / ((1 + ν)(1 − 2ν)), soit ≈ 1,35·E pour ν = 0,3. "
                 "γ sert au poids des terres σ'v0, donc à la profondeur d'influence.")
 AIDE_SONDAGES = "Plusieurs sondages sous une même fondation : le résultat les enveloppe et zone la dalle."
 WINKLER_RIVE = ("Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les "
@@ -917,6 +917,9 @@ def _v(x: float, nd: int = DS.SAISIE) -> str:
 _BALISES = re.compile(r"<[^>]+>")
 
 
+_INDICE = re.compile(r"<sub>(.*?)</sub>")
+
+
 def _sans_balises(h: str) -> str:
     """Le texte d'un fragment HTML du module (des indices <sub>, jamais une saisie) : pour une aide au survol, une ligne
     de l'en-tête d'une vue."""
@@ -1649,7 +1652,7 @@ def _groupes_tassement(det: Dict, titre: str, p: Dict) -> str:
     lignes = []
     t = det["tranches"][-1]
     if det["convergence"].startswith("Δσ"):
-        lignes.append(_fx(["z_infl", f"première profondeur au-delà de B où Δσ ≤ {_v(crit, 2)}·σ'v0",
+        lignes.append(_fx(["z_infl", f"première profondeur au-delà de B où Δσ ≤ {_v(crit, 2)}·σ'_v0",
                            f"Δσ = {C.fr(t['delta_sigma'], 2)} ≤ {_v(crit, 2)} × {C.fr(t['sigma_v0_eff'], 2)} = "
                            f"{C.fr(crit * t['sigma_v0_eff'], 2)} kPa"], f"{C.fr(det['z_influence'], 2)} m"))
     else:
@@ -1705,7 +1708,7 @@ def _fenetre_sondage(f: Dict, r: Dict, p: Dict, ident: str) -> str:
                  C.fr(t["dw_mm"], 3), C.esc(t["couche"] or "—")] for t in tr]
         pied += (f'<div class="ck-sub">Les tranches (centre, borne basse des modules)</div>'
                  + DS.tableau("sol-tr", "", ["z sous assise [m]", "Δσ [kPa]", "σ'<sub>v0</sub> [kPa]", "Δσ/σ'<sub>v0</sub>", "M [MPa]",
-                                             "dw [mm]", "couche"], rows, f"Une ligne sur {pas} — {n} tranches au total.", "ddddddg"))
+                                             "Δw [mm]", "couche"], rows, f"Une ligne sur {pas} — {n} tranches au total.", "ddddddg"))
     if det.get("h_sans_module", 0) > 0:
         pied += C.message(f"{C.fr(det['h_sans_module'], 2)} m de profil sans module M n'ont pas été comptés : compléter ces couches.", True)
     sous = f"k au centre = {_plage(r['k_bas'], r['k_haut'])} MN/m³ · Boussinesq/Newmark, module oedométrique"
@@ -2027,7 +2030,7 @@ def _resultat_theories(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
     bloc = BLOC(0, "Théories comparées", "inc", f"{len(t['methodes'])} méthodes",
                   "sol homogène de 60 m · q = 150 kPa brute · assise au TN · critère 20 %", rows, theme=True)
     html = (verdict + f'<div class="et-blocs">{bloc}</div>'
-            + C.message(f"Sol homogène E = {C.saisie(E, 0)} MPa (soit M = {C.fr(M, 0)} MPa pour ν = {C.saisie(nu, 2)}), "
+            + C.message(f"Sol homogène E = {C.saisie(E, 0)} MPa (soit M = {C.fr(M, 0)} MPa pour ν = {C.nb(nu)}), "
                         f"semelle {C.saisie(B, 1)}×{C.saisie(L, 1)} m, "
                         f"q = {C.fr(t['q'], 0)} kPa. La dernière ligne est la formule de la version 4 : elle donne exactement E/(2B), donc un "
                         "résultat piloté par la règle des 2B et non par le sol — d'où le facteur 2 à 2,5 d'écart."))
@@ -2143,7 +2146,7 @@ def _entete(f: Dict, c: Dict, v: Dict, phrase: str) -> str:
     """L'en-tête technique d'une vue : son titre et ce qu'elle dessine (le sondage, le sol ; sinon la fondation) ; la
     méthode et les données de la fondation ; k quand il est calculé ; ce qu'on lit sur le dessin."""
     titre, _, quoi = v["titre"].partition(" · ")
-    lignes = [f"{COURTS[f['mode']]} · {_sans_balises(phrase)}"]
+    lignes = [f"{COURTS[f['mode']]} · {_sans_balises(_INDICE.sub(r'_\1', phrase))}"]       # (« E_c » : l'en-tête abaisse l'indice)
     if c["k"]:
         kb, kh = c["k"]
         pos = f" ({ST.POSITIONS[f['position']].lower()})" if c["mode"] in ("cpt", "profil") else ""

@@ -427,7 +427,7 @@ def _termes_beton(x: Dict, b: Optional[Dict], alpha_cc: float, gamma_c: float) -
         t("eps_cu2", "ε_cu2", "déformation ultime, parabole-rectangle", "‰", "3,5 jusqu'à C50/60 ; 2,6 + 35 · ((90 − f_ck)/100)^4 au-delà — tableau 3.1"),
         t("n", "n", "exposant du diagramme parabole-rectangle", "", "2,0 jusqu'à C50/60 ; 1,4 + 23,4 · ((90 − f_ck)/100)^4 au-delà — tableau 3.1"),
         t("fcd", "f_cd", "RÉSISTANCE DE CALCUL EN COMPRESSION", "MPa",
-          f"α_cc · f_ck / γ_c = {C.nb(alpha_cc, 2)} · {C.fr(x['fck'], 0)} / {C.nb(gamma_c, 2)} — §3.1.6(1)P, éq. (3.15)"),
+          f"α_cc · f_ck / γ_c = {C.saisie(alpha_cc, 1, 2)} · {C.fr(x['fck'], 0)} / {C.nb(gamma_c, 2)} — §3.1.6(1)P, éq. (3.15)"),
         t("fctd", "f_ctd", "traction de calcul", "MPa", f"α_ct · f_ctk,0,05 / γ_c = 1,0 · f_ctk,0,05 / {C.nb(gamma_c, 2)} — §3.1.6(2)P, éq. (3.16)"),
     ]
     if b:
@@ -500,7 +500,7 @@ def _r_betons(params: Dict, hote: str) -> Dict:
         sources.append(K.SOURCE_BUREAU)
     base = BASES_BETON[grandeur]
     if ec2:
-        phrase = f"{classe} · α<sub>cc</sub> = {C.nb(alpha_cc, 2)} · γ<sub>c</sub> = {C.nb(gamma_c, 2)}"
+        phrase = f"{classe} · α<sub>cc</sub> = {C.saisie(alpha_cc, 1, 2)} · γ<sub>c</sub> = {C.nb(gamma_c, 2)}"
         cles = [c for c in (("f_ck", C.fr(x["fck"], 0), "MPa", "tabulée") if grandeur != "fck" else None,
                             ("f_cd", C.fr(x["fcd"], 1), "MPa", "calculée") if grandeur != "fcd" else None,
                             ("f_ctd", C.fr(x["fctd"], 2), "MPa", f"calculée · f<sub>ctk,0,05</sub> / γ<sub>c</sub>")) if c]

@@ -714,88 +714,46 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
     sel["choisir"](cfg, u, nom)
 
 
-# ===================================================================== le texte : symboles et formules
-# UN JEU FERMÉ (lot DH, étape 5) : avant, tout mot de deux à cinq lettres hors d'une liste de mots français était un symbole —
-# « assemblage l_ong (L_j > 15d) », « r_ive », « d_roit », « l'a_xe », « l'âme s_eule, t_rous déduits », « q_ui l_ui » se lisaient
-# dans les fenêtres du joint par éclisses et de la platine, et un texte (une alerte, un paramètre retenu) ne pouvait pas passer
-# par la règle : il gardait « Mj,Rd », « fjd » bruts à côté de « M<sub>j,Rd</sub> ». Un jeton est un symbole s'il est NOMMÉ ici,
-# ou si sa forme le dit (``_est_symbole`` : une virgule d'indice, une capitale ou un chiffre dans l'indice, une base grecque).
-SYMBOLES = frozenset((
-    "fu fy fub fyb fuk fyk fck fcd fjd fbd fvw "                                   # résistances
-    "tp tf tw tc tb tg te ts hp hc hw hb ht hef bp bc bf bs bw beff lp lc lw lf ln lx ly leff "          # dimensions
-    "dc dn dw dm dh db dv ep es ex ey ew ec eb rc rp rb rs zc zp zeff zb yb yc wx wy wc wmax xmax ymax pmax qx qy qz aw "
-    "nc np ns nf nr nt nv ntrous kc kb ks kr kw kt kcr kucr krot kser gh gv gp "                            # nombres, facteurs
-    "Ac Aeff Af Ah Anet Ant Anv Ap As Av Avn Aw Cf Ecm Ed Rd Fb Fc Ff Fp Ft Fv Fw Fx Fy Fz Inet Ip It Iw Ix Iy Iz "
-    "Lb Lc Lcr Leff Lf Lj Lmin Lp Lw Mb Mc Mel Mg Mj Mpl Mw Mx My Mz Nb Nc Nnet Npl Nt Nu Nw Sj Tmax Vb Vc Veff Vn Vpl Vw Vx Vy "
-    "Vz Wel Wn Wnet Wpl MS MP").split())
-UNITES = frozenset(("kN", "kNm", "kNmm", "MPa", "GPa", "kPa", "daN", "MN", "MNm", "Nm", "Nmm"))
-_GREC = "σητγαμβφχψλτρεξκ"
-_JETON = re.compile(rf"(?<![A-Za-z_.,{_GREC}²³⁰])([A-Za-z{_GREC}])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")
-_SIGLE = re.compile(r"[A-Z]{2,}\d*|[A-Z]\d+[A-Za-z]*")     # EC3, COMP, HEA, ELU ; M20, S355, C30, P358, L100, A1
+# ===================================================================== le texte du moteur : symboles, milliers, unités
+# Le moteur des assemblages écrit ses formules et ses lignes « Fv,Rd = 0,6·fub·A/γM2 », « 22300 mm² », « 21,4 kNm », « 345 MPa » ;
+# l'écran écrit « F<sub>v,Rd</sub> », « 22 300 mm² », « 21,4 kN·m », « 345 N/mm² » (les unités de ses champs : ``UNITES``). Tout texte
+# du moteur passe par ``net`` et par la règle commune des symboles (``commun.indices``) : une grandeur, une écriture par écran.
+_MOT_UNITE = re.compile(r"(?<![A-Za-z])(kNm|MPa)(?![A-Za-z])")
+_EFFORT_ROND = re.compile(r"(\b[VNHM]_?Ed\|? = [−-]?[\d\u202f]+(?:,\d*[1-9])?),?0*(?= kN)")
+_ROND = re.compile(r"^([−-]?[\d\u202f]+(?:,\d*[1-9])?),?0*(?= mm$|$)")
 
 
-def _est_symbole(base: str, reste: str) -> bool:
-    """« Fv,Rd », « γM2 », « VEd », « d0 », « bP », « αb » : des symboles ; « HEA », « EC3 », « S355 », « M20 », « kNm », un mot
-    français : non."""
-    mot = base + reste
-    if mot in SYMBOLES:
-        return True
-    tete = mot.split(",")[0]
-    if mot in UNITES or _SIGLE.fullmatch(mot) or (tete != mot and re.fullmatch(r"[A-Z]{2,}", tete) and tete not in SYMBOLES):
-        return False
-    if "," in reste or re.search(r"[A-Z0-9]", reste):
-        return True
-    return base in _GREC and len(reste) <= 5
+def net(s: str) -> str:
+    """Un texte du moteur, ses milliers séparés et ses unités dans l'écriture de l'écran (« 11144,5 MPa » → « 11 144,5 N/mm² ») ;
+    un effort saisi qu'il répète, sans zéro de fin, comme dans son champ (« NEd = 275,0 kN » → « NEd = 275 kN »)."""
+    return _EFFORT_ROND.sub(r"\1", _MOT_UNITE.sub(lambda m: UNITES[m.group(1)], C.milliers(s)))
+
+
+def donnee(texte: str) -> str:
+    """Une DONNÉE que le moteur répète dans une fenêtre (« a = 5,0 mm », « t_w = 15,0 mm » : une saisie, une cote du profilé), ou
+    l'épaisseur posée qui est la limite d'une ligne (« ≤ t_p = 25,0 mm ») : sans zéro de fin, comme dans son champ (« 5 mm »)."""
+    return _ROND.sub(r"\1", net(texte))
 
 
 def indices(s: str) -> str:
-    """La notation des assemblages (« Fv,Rd », « γM2 », « fub », « tp ») écrite pour C.symb_math (« F_v,Rd »,
-    « γ_M2 », « f_ub », « t_p ») : la première lettre d'un symbole est sa base, le reste son indice (``_est_symbole``). Les
-    mots français, les sigles, les nuances et les unités restent tels quels : la règle vaut pour une formule comme pour une
-    phrase du moteur."""
-    s = re.sub(r"(?<![\w.,])([A-Z]),(Ed|Rd)(?!\w)", r"\1\2", s or "")      # « F,Ed » du moteur : F_Ed
-    s = re.sub(r"(?<!\w)([A-Z])⁰([A-Za-z]+(?:,[A-Za-z0-9]+)*)(?!\w)", r"\1_\2⁰", s)       # « N⁰Rk,c » : N_Rk,c⁰
-    # un exposant (« Fz² ») n'empêche pas l'indice : il est mis de côté le temps de la règle (² et ³ sont des \w)
-    s = s.replace("²", "\x01").replace("³", "\x02").replace("⁰", "\x03")
-    s = _JETON.sub(lambda m: f"{m.group(1)}_{m.group(2)}" if _est_symbole(m.group(1), m.group(2)) else m.group(0), s)
-    return s.replace("\x01", "²").replace("\x02", "³").replace("\x03", "⁰")
-
-
-# ------------------------------------------------------------------ les milliers d'un texte du moteur (lot DH, étape 5)
-# Le moteur des assemblages écrit ses formules et ses lignes sans séparateur (« J = 22300 mm² », « 11144,5 MPa »), l'écran
-# écrit les siens avec l'espace fine (« 22 300 ») : UNE règle les pose où l'écran écrit un texte du moteur. Ne sont pas des
-# nombres à grouper : un numéro de norme ou une désignation (« EN 1993-1-8:2005 », « ISO 7089 », « HEA 1000 »), une date
-# (« 10/11/2026 », « mai 2018 »).
-_GRAND = re.compile(r"(?<![\w.,:§\u202f])(\d{4,})(?![\w:.]|-\d|\u202f\d)")
-_SIGNE_AVANT, _SIGNE_APRES = re.compile(r"[=×·/+−(|√≤≥<>]\s*$"), re.compile(r"^(?:,\d+)?\s*(?:[=×·/+−)|≤≥<>²³]|k?N\b|mm|cm|MPa|GPa)")
-
-
-def milliers(s: str) -> str:
-    """Les nombres d'au moins quatre chiffres d'un texte du moteur, leurs milliers séparés par l'espace fine insécable
-    (« 22300 mm² » → « 22 300 mm² », « 1447,2 N/mm » → « 1 447,2 N/mm »)."""
-    s = s or ""
-
-    def rep(m):
-        n, avant, apres = m.group(1), s[:m.start()], s[m.end():]
-        if re.search(r"[A-Z]{2,}\s?$", avant) or re.search(r"\d{1,2}/\d{1,2}/$", avant):
-            return n
-        if len(n) == 4 and n[:2] in ("19", "20") and not (_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres)):
-            return n
-        return C._grouper(n)
-    return _GRAND.sub(rep, s)
+    """La règle commune des symboles (``commun.indices``), et les deux moments des platines (« MS = VEd·z »)."""
+    return C.indices(s, ("MS", "MP"))
 
 
 def math_html(s: str) -> str:
     """Un texte du moteur — un symbole, une expression, une phrase —, écrit en HTML avec ses indices et ses milliers (texte
     échappé)."""
-    return C.symb_math(indices(milliers(s)))
+    return C.symb_math(indices(net(s)))
 
 
 def ed_rd(cfg: "Config", c) -> tuple:
     """« Ed », « Rd », « unité » d'une vérification, tels que le moteur les donne (``acier.assemblages.ed_saisi.ed_rd``), les
     milliers séparés comme à l'écran."""
     ed, rd, un = cfg.S.ed_rd(c)
-    return milliers(ed), milliers(rd), un
+    # (étape 5, reliquat 61 c) un Ed SAISI s'écrit comme dans son champ (« 125 », « 200,125 » — « 125,0 » se lisait à côté) ; une
+    # épaisseur limite est la cote posée
+    ed = C.saisie(c.Ed) if getattr(c, "ed_saisi", False) else net(ed)
+    return ed, donnee(rd) if un == "mm" else net(rd), UNITES.get(un, un)
 
 
 def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
@@ -811,15 +769,15 @@ def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
             continue
         if " = " in morceau:
             g, d = morceau.split(" = ", 1)
-            lignes.append({"parts": [indices(milliers(g.strip()))], "res": milliers(d.strip()), "niveau": ""})
+            lignes.append({"parts": [indices(net(g.strip()))], "res": indices(net(d.strip())), "niveau": ""})
         elif " : " in morceau:
             g, d = morceau.split(" : ", 1)
-            lignes.append({"parts": [indices(milliers(g.strip()))], "res": milliers(d.strip()), "niveau": ""})
+            lignes.append({"parts": [indices(net(g.strip()))], "res": indices(net(d.strip())), "niveau": ""})
         else:
-            lignes.append({"parts": [indices(milliers(morceau))], "res": "", "niveau": ""})
+            lignes.append({"parts": [indices(net(morceau))], "res": "", "niveau": ""})
     m = re.match(r"η = (.+?) = ([^=]+?)\s*(?:≤|>) 100 %$", eta or "")
     if m:
-        lignes.append({"parts": ["η", milliers(m.group(1))], "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
+        lignes.append({"parts": ["η", net(m.group(1))], "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
     else:
         lignes.append({"parts": ["η"], "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
     return formule, [li for li in lignes if li["res"] != "" or len(li["parts"]) > 1]
@@ -835,7 +793,7 @@ def lignes_sub(R, c, F) -> (str, List[Dict]):
     for ligne in L:
         for s in ligne:
             parts, res = F.morceaux(s)
-            parts, res = [indices(milliers(p)) for p in parts], milliers(res)
+            parts, res = [indices(net(p)) for p in parts], donnee(res) if len(parts) == 1 else net(res)
             if s.nom == "η":
                 out.append({"parts": parts, "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
             else:
@@ -901,6 +859,11 @@ def tableau(entetes: Sequence[str], lignes: Sequence[Sequence[str]], droite: Seq
 
 
 # ===================================================================== le cadre Données
+def _nd(k: str) -> int:
+    """Les décimales du champ ``k`` : deux pour un coefficient partiel (« γ_M2 1,25 », « γ_M0 1,00 »), aucune pour le reste (tel que tapé)."""
+    return 2 if k.startswith("g_M") else 0
+
+
 def _unite(f: Dict) -> str:
     un = f.get("un") or ""
     return UNITES.get(un, un)
@@ -938,7 +901,7 @@ def champ(cfg: Config, u: Dict, k: str, plein: Optional[bool] = None, libelle=No
     if f["t"] == "x":
         return C.ligne(lab, C.texte(["v", k], v, ""), sym, _aide(f, cfg, u), full=True)
     entier = k in COMPTES or k in cfg.entiers
-    return C.ligne(lab, C.num(["v", k], v, _unite(f), dec=3, entier=entier, mini=1 if entier else None), sym, _aide(f, cfg, u))
+    return C.ligne(lab, C.num(["v", k], v, _unite(f), dec=3, entier=entier, mini=1 if entier else None, nd=_nd(k)), sym, _aide(f, cfg, u))
 
 
 def _options(cfg: Config, k: str) -> List:
@@ -961,7 +924,7 @@ def _cellule(cfg: Config, u: Dict, k: str):
         ctl = C.texte(["v", k], v, "")
     else:
         entier = k in COMPTES or k in cfg.entiers
-        ctl = C.num(["v", k], v, _unite(f), dec=3, entier=entier, mini=1 if entier else None)
+        ctl = C.num(["v", k], v, _unite(f), dec=3, entier=entier, mini=1 if entier else None, nd=_nd(k))
     return (sym or lab), ctl, _aide(f, cfg, u)
 
 
@@ -1231,7 +1194,7 @@ def _hypotheses(cfg: Config, R, u: Dict) -> List[str]:
                  + (f" · f<sub>ub</sub> = {C.nb(R.f_ub)} N/mm²" if R.get("f_ub") else ""))
     gs = [(k, v) for k, v in u.items() if k.startswith("g_M") and v is not None and cfg.E.champ_visible(u, k)]
     if gs:
-        h.append(" · ".join(f"γ<sub>{C.esc(k[2:].replace('n', ',net').replace('s', ',ser'))}</sub> = {C.nb(v)}" for k, v in gs))
+        h.append(" · ".join(f"γ<sub>{C.esc(k[2:].replace('n', ',net').replace('s', ',ser'))}</sub> = {C.saisie(v, 2)}" for k, v in gs))         # (« 1,00 », « 1,25 », « 1,10 » : deux décimales, comme ses champs)
     if cfg.hypotheses:                            # pied de poteau : les tiges et le béton
         h += cfg.hypotheses(R, u)
     return h
@@ -1543,10 +1506,10 @@ def bande_efforts(u: Dict) -> List:
 
 
 def effort_saisi(v) -> str:
-    """Un effort SAISI dans la bande de l'en-tête des vues (les huit types) : écrit tel que saisi, une décimale au moins
-    (``commun.saisie`` : « 125,0 », « 200,125 » — une décimale écrivait « 200,1 » ; lot DH, étape 4, K5.3a), passé à la
+    """Un effort SAISI dans la bande de l'en-tête des vues (les huit types) : écrit tel que saisi, comme son champ
+    (``commun.saisie`` : « 125 », « 200,125 » — « 125,0 » se lisait à côté de « V_Ed 125 » ; lot DH, étapes 4 et 5), passé à la
     bande comme un texte déjà écrit (``etabli_compact.entete``)."""
-    return C.saisie(_nombre(v), 1)
+    return C.saisie(_nombre(v))
 
 
 def _nombre(v) -> float:
@@ -1578,7 +1541,7 @@ def phrase(cfg: Config, u: Dict) -> str:
     """La phrase sous le titre du premier dessin : la configuration, les pièces et les efforts (acier/projet.description,
     la ligne de la liste du projet Streamlit)."""
     d = PJ.description(u)
-    return C.esc(cfg.court + (" · " + d if d else ""))
+    return math_html(cfg.court + (" · " + d if d else ""))         # (« Mx = 50 kNm » : M<sub>x</sub> = 50 kN·m, comme ses champs)
 
 
 # ===================================================================== les vues de la toile

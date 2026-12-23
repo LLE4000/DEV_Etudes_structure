@@ -286,14 +286,15 @@ def _feuille(res: Dict, o: Dict) -> List:
     Mg = max([("M_x,max", res["Mx_max"]["valeur"], res["Mx_max"]["beta"]), ("M_y,max", res["My_max"]["valeur"], res["My_max"]["beta"])]
              + [(f"M_{e['composante'][1]} (bord {NOM_COTE[e['cote']]})", e["valeur"], e["beta"]) for e in res["encastrements"]]
              + [(f"M_{e['composante'][1]} (bord libre {NOM_COTE[e['cote']]})", e["M"], e["beta"]) for e in res["libres"]], key=lambda x: abs(x[1]))
+    D_ecrit = C.nb(D, C.dec_resultat(D, 4))                # (la même écriture sur sa ligne et dans la flèche : « 19,23 kN·m »)
     donnees = [A.ligne("D", "rigidité de flexion de la plaque", "E·t³/(12·(1 − ν²))", f"{n(res['E'], 0)} × {n(t)}³ / (12 × (1 − {n(res['nu'])}²)) / 1000000",
-                       r(D, 3), "kN·m", "Kirchhoff", False, "D"),
+                       D_ecrit, "kN·m", "Kirchhoff", False, "D"),
                A.ligne("L", "petit côté", "min(a ; b)", f"min({n(res['a'])} ; {n(res['b'])})", r(L), "m", "", False, "L")]
     fle = [A.ligne("α", f"coefficient de flèche ({nom_m})", "", "", r(wm["alpha"], 5), "", ref_m, False, "alpha"),
-           A.ligne("w_max", f"flèche maximale · x = {r(wm['x'])} m, y = {r(wm['y'])} m", "α·q·L⁴/D", f"{n(wm['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {n(D, 4)} × 1000",
+           A.ligne("w_max", f"flèche maximale · x = {r(wm['x'])} m, y = {r(wm['y'])} m", "α·q·L⁴/D", f"{n(wm['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {D_ecrit} × 1000",
                    r(wm["valeur"] * 1000), "mm", "", g == "w", "w_max")]
     for e in res["libres"]:
-        fle.append(A.ligne("w", f"flèche du bord libre {NOM_COTE[e['cote']]}", "α·q·L⁴/D", f"{n(e['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {n(D, 4)} × 1000",
+        fle.append(A.ligne("w", f"flèche du bord libre {NOM_COTE[e['cote']]}", "α·q·L⁴/D", f"{n(e['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {D_ecrit} × 1000",
                            r(e["w"] * 1000), "mm", "", False, f"w_{e['cote']}"))
     mom = [A.ligne("M_x", "moment au centre, sens x", "β_x·q·L²", f"{n(ce['beta_x'], 5)} × {n(q)} × {n(L)}²", r(ce["Mx"]), "kN·m/m", ref_m, False, "Mx"),
            A.ligne("M_y", "moment au centre, sens y", "β_y·q·L²", f"{n(ce['beta_y'], 5)} × {n(q)} × {n(L)}²", r(ce["My"]), "kN·m/m", ref_m, False, "My")]
@@ -321,7 +322,7 @@ def _hypotheses(o: Dict, res: Optional[Dict]) -> List[str]:
     h = [f"Plaque {r(o['a'])} × {r(o['b'])} m, épaisseur {r(o['t'], 1)} mm, charge uniforme q = {r(o['q'])} kN/m².",
          "Bords : " + ", ".join(f"{NOM_COTE[c]} {NOM_BORD[bd[c]]}" for c in ("x0", "xa", "y0", "yb")) + "."]
     nom = {"acier": "Acier", "beton": f"Béton {o.get('classe', '')}", "alu": "Aluminium", "autre": "Matériau saisi"}[o["mat"]]
-    h.append(f"{nom} : E = {r(o['E'], 0)} MPa, ν = {r(o['nu'], 2)} ({m(o['ref'])}).")
+    h.append(f"{nom} : E = {r(o['E'], 0)} MPa, ν = {C.nb(o['nu'])} ({m(o['ref'])}).")
     h.append("Plaque mince élastique isotrope (Kirchhoff-Love), petites flèches, coins maintenus.")
     if res:
         h.append(f"Méthode : {METHODES[res['methode']][0]} ({METHODES[res['methode']][1]}).")

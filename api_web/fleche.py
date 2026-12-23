@@ -24,6 +24,7 @@ La longueur de la base est une SAISIE : elle s'écrit par la règle de saisie (`
 tests/test_api_web_ecritures.py fige les sorties ; tests/test_notation_fleche.py (la garde de classe) refuse un « L/{…} »,
 un « 2L » ou un rapport rendu hors de ces fonctions.
 """
+import re
 from typing import Dict, Optional, Sequence
 
 from . import commun as C
@@ -64,6 +65,11 @@ def base_fleche(fl: Dict, travees: Sequence = ()) -> str:
     if fl["origine"] == "cote":
         return f"L = {fl['cote']} = {lg}{NB}m"
     return f"L = {C.nb(fl['facteur'])} × {lg}{NB}m"
+
+
+def html(texte: str) -> str:
+    """Le même texte à l'écran (HTML, échappé) : l'indice d'une travée abaissé — « L = L<sub>2</sub> = 6,00 m », comme son dessin."""
+    return re.sub(r"\bL(\d)(?= =)", r"L<sub>\1</sub>", C.esc(texte))
 
 
 def _avec_base(texte: str, fl: Optional[Dict], travees: Sequence) -> str:

@@ -227,10 +227,10 @@ def legacy(familles: Optional[Sequence[str]] = None) -> Dict[str, Dict]:
 # ------------------------------------------------------------------ formatage
 def formater(v, cle: str, decimales: Optional[int] = None) -> str:
     """Nombre en français (virgule, espace fine des milliers), décimales de
-    la colonne ou imposées ; « — » si absent. Une DIMENSION (colonnes « Dimensions ») s'écrit telle qu'elle est donnée :
-    au moins les décimales de sa colonne, celles de la valeur jusqu'au millième — un PRS personnalisé saisi
-    « t_f = 12,125 » s'écrivait « 12,1 » (lot DH, étape 4, P11 — constat C15 ; les dimensions du catalogue ont une
-    décimale au plus : leur écriture ne change pas). Le signe « − » et les milliers : l'écrivain du moteur (``acier.ecriture`` ;
+    la colonne ou imposées ; « — » si absent. Une DIMENSION (colonnes « Dimensions ») s'écrit telle qu'elle est donnée,
+    jusqu'au millième, comme sur le dessin — « h = 80 », « t_w = 3,8 », un PRS personnalisé saisi « t_f = 12,125 » (lot DH,
+    étape 4, P11 — constat C15) ; la fiche écrivait « 80,0 » à côté du dessin « h = 80 » (étape 5, reliquat 61 c ; les
+    colonnes du TABLEAU, elles, s'alignent : ``api_web.catalogue._valeur``). Le signe « − » et les milliers : l'écrivain du moteur (``acier.ecriture`` ;
     étape 5 : la position du centre de cisaillement d'un U s'écrivait « -37,1 mm »)."""
     if v is None:
         return "—"
@@ -240,7 +240,7 @@ def formater(v, cle: str, decimales: Optional[int] = None) -> str:
     if cle == "Iw" and v >= 1e5:
         return _ecrit(v / 1e3, 1) + " ×10³"
     if decimales is None and GROUPE_DE.get(cle) == "Dimensions":
-        n = max(n, decimales_dimension(v))
+        n = decimales_dimension(v)
     return _ecrit(v, n)
 
 

@@ -96,7 +96,7 @@ def ligne_g(cas: Dict, res: Dict) -> str:
     if not pr or not t:
         return ""
     ax = res.get("noms_axes") or ["x", "y", "z"]
-    mg = [f'<b class="sdr-mg">M{ax[i].lower()},G {SP.frs(v / 1e6, 3)}</b> kN·m' for i, v in enumerate(t["M_G"]) if abs(v) > 1.0]
+    mg = [f'<b class="sdr-mg">M<sub>{ax[i].lower()},G</sub> {SP.frs(v / 1e6, 3)}</b> kN·m' for i, v in enumerate(t["M_G"]) if abs(v) > 1.0]
     s = SP.sorte(cas)
     fin = ""
     if not t.get("en_G"):
@@ -197,7 +197,7 @@ def _puissance(x: float) -> str:
 def _efforts(e: Dict) -> str:
     fs = [f"{k} {SP.nbs(e.get(k))} kN" for k in ("Vy", "Vx", "N") if float(e.get(k, 0) or 0)]
     ms = [f"{k} {SP.nbs(e.get(k))} kN·m" for k in ("Mz", "Mx", "My") if float(e.get(k, 0) or 0)]
-    return C.esc(" · ".join(fs + ms) or "aucune charge")
+    return C.symb_math(C.indices(" · ".join(fs + ms)) or "aucune charge")
 
 
 def _doublons(res: Dict) -> str:
@@ -324,7 +324,7 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
         h += _ligne("Au point", f"{_pt(crit['point'], 1)} : q direct {_q(crit['q_direct'], 2)} + q moment {_q(crit['q_moment'], 2)} = "
                                 f"<b>q {_q(crit['q'], 2)} N/mm</b> · |q| {SP.fr(crit['q_n'], 2)}")
         h += _ligne("Gorge", f"σ<sub>⊥</sub> {SP.frs(crit['sigma_perp'], 2)} · τ<sub>⊥</sub> {SP.frs(crit['tau_perp'], 2)} · "
-                             f"τ<sub>∥</sub> {SP.frs(crit['tau_par'], 2)} MPa")
+                             f"τ<sub>∥</sub> {SP.frs(crit['tau_par'], 2)} N/mm²")
     if f.get("critere"):
         h += _ligne("Critère", f["critere"])
     b = res.get("bilans")
@@ -333,7 +333,7 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
     if t and any(abs(v) > 1.0 for v in t.get("M_G") or []):
         # (07/12/2026, cahier § 3) la règle de la main droite, repliée : le sens d'un moment se lit sans calcul
         h += (f'<details class="sdr-detail" data-sd-pli="main_droite"><summary>sens d\'un moment : la main droite</summary>'
-              f'<p class="sdr-note">{C.esc(main_droite(res))}</p></details>')
+              f'<p class="sdr-note">{main_droite(res)}</p></details>')
     if f.get("detail") and SP.sorte(cas) in ("gabarit", "libre"):
         # (07/12/2026, relecture) un préréglage (plat, tube, profilé) n'a plus ce repli : il redisait les lignes du dessus,
         # autrement arrondies (365,7 contre 365,68) et avec l'ancien vocabulaire (|f|) — la note PDF écrit le calcul à la
@@ -346,8 +346,8 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
 def main_droite(res: Dict) -> str:
     """La règle de la main droite, dite avec les axes du cas (``noms_axes`` du moteur) : une phrase, pas de cours."""
     ax = res.get("noms_axes") or ["x", "y", "z"]
-    return (f"Pouce selon +{ax[2]} (vers vous) : les doigts repliés tournent dans le sens d'un M{ax[2].lower()} positif, "
-            f"antihoraire vu depuis +{ax[2]}. Même règle pour M{ax[0].lower()} (pouce selon +{ax[0]}) et M{ax[1].lower()} "
+    return (f"Pouce selon +{ax[2]} (vers vous) : les doigts repliés tournent dans le sens d'un M<sub>{ax[2].lower()}</sub> positif, "
+            f"antihoraire vu depuis +{ax[2]}. Même règle pour M<sub>{ax[0].lower()}</sub> (pouce selon +{ax[0]}) et M<sub>{ax[1].lower()}</sub> "
             f"(pouce selon +{ax[1]}). Vu depuis −{ax[2]}, le sens apparent s'inverse, pas le signe.")
 
 
@@ -386,15 +386,15 @@ def referentiel(cas: Dict, res: Dict) -> str:
     rf = res.get("referentiel") or {}
     h = ""
     if rf:
-        h += _ligne("Norme", C.esc(f"{rf.get('texte_edition', '')} · {rf.get('texte_annexe', '')}"))
+        h += _ligne("Norme", C.symb_math(C.indices(f"{rf.get('texte_edition', '')} · {rf.get('texte_annexe', '')}")))
         if rf.get("applicabilite"):
             h += _ligne("", C.esc(rf["applicabilite"]))
         pc = rf.get("pieces") or {}
         for k, n in (("B", "pièce soudée"), ("A", "support")):
             p = pc.get(k) or {}
             if p:
-                h += _ligne(n, C.esc(f"{p.get('nuance', '')}" + (f" · t {SP.nb(p['t'])} mm" if p.get("t") else "") + f" · fu {SP.nb(p.get('fu'))} MPa"))
-        h += _ligne("Cordon", f"f<sub>u</sub> {SP.nb(rf.get('fu'))} MPa · β<sub>w</sub> {SP.nb(rf.get('bw'), 2)} · γ<sub>M2</sub> {SP.nb(rf.get('gamma_M2'), 3)}")
+                h += _ligne(n, C.symb_math(f"{p.get('nuance', '')}" + (f" · t {SP.nb(p['t'])} mm" if p.get("t") else "") + f" · f_u {SP.nb(p.get('fu'))} N/mm²"))
+        h += _ligne("Cordon", f"f<sub>u</sub> {SP.nb(rf.get('fu'))} N/mm² · β<sub>w</sub> {SP.nb(rf.get('bw'), 2)} · γ<sub>M2</sub> {SP.nb(rf.get('gamma_M2'), 3)}")
         for a in rf.get("a_confirmer") or []:
             h += _ligne("à confirmer", C.esc(a))
     o = res.get("origine") or cas.get("origine")
@@ -490,7 +490,7 @@ def _fiche_point(cle: str, titre: str, taux: Optional[float], p: Dict, sg: float
           f"<span>= q</span><b>{_q(q(p['q']))} N/mm</b><span>|q|</span><b>{SP.fr(p.get('q_n', 0), 1)}</b>")
     if p.get("sigma_perp") is not None:
         kv += (f"<span>gorge</span><b>σ<sub>⊥</sub> {SP.frs(p['sigma_perp'], 1)} · τ<sub>⊥</sub> {SP.frs(p['tau_perp'], 1)} · "
-               f"τ<sub>∥</sub> {SP.frs(p['tau_par'], 1)} MPa</b>")
+               f"τ<sub>∥</sub> {SP.frs(p['tau_par'], 1)} N/mm²</b>")
     return f'<template data-sd-fiche="{C.esc(cle)}"><div class="sdr-fiche-t">{C.esc(titre)}{tt}</div><div class="sdr-kv">{kv}</div></template>'
 
 

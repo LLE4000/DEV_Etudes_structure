@@ -24,6 +24,7 @@ from acier.formats import F, mm_fr, nb
 
 from . import bibliotheque as BIB
 from . import ecriture as EC
+from . import migration
 from . import modele as M
 from . import repartiteurs as RP
 from .parametres import Parametres
@@ -831,6 +832,7 @@ def charger(data: Dict) -> Dict:
             cas["plancher"]["hourdis"].setdefault(k, v)
         for k, v in ref["params"].items():
             cas["params"].setdefault(k, v)
+    migration.migrer(base)                                   # (les textes de gabarit d'avant le 19/12/2026, mot pour mot)
     return base
 
 

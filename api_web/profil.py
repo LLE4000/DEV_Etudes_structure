@@ -335,7 +335,27 @@ def normaliser(etat: Dict) -> Dict:
     a = etat.get("actif", 0)
     a = a if isinstance(a, int) and not isinstance(a, bool) else 0
     out["actif"] = min(max(0, a), len(out["elements"]) - 1)
+    # (lot DH, étape 5, reliquat 62) une note d'avant la règle du millimètre : ses longueurs hors du millimètre, nommées, jamais arrondies
+    toutes = [x for el in out["elements"] for _nom, x in _longueurs(el)]
+    C.retenir_hors_mm(toutes)
+    ECR.retenir_hors_mm(toutes)
     return out
+
+
+def _longueurs(el: Dict) -> List[Tuple[str, float]]:
+    """[(nom, longueur en m)] de chaque longueur et abscisse SAISIE d'une barre — celles que l'écran lit au millimètre (``_lire_m``,
+    ``_au_mm``) ; un champ vide n'y est pas."""
+    n = len(el.get("travees") or [])
+    out = [(f"portée {i + 1}" if n > 1 else "portée", x) for i, x in enumerate(el.get("travees") or [])]
+    out += [("débord", x) for x in el.get("debords") or []] + [("abscisse du point vérifié", x) for x in el.get("points") or []]
+    for cas in el.get("cas") or []:
+        for ch in cas.get("charges") or []:
+            out += [("abscisse d'une charge", ch.get(k)) for k in ("a", "b")]
+        out += [("fin d'un tronçon", t.get("x2")) for t in cas.get("N_troncons") or [] if isinstance(t, dict)]
+    out += [("abscisse d'un maintien", m.get("x")) for m in el.get("maintiens") or []]
+    out += [(f"longueur de flambement L_{a}", (el.get("flambement") or {}).get(a, {}).get("L")) for a in ("y", "z")]
+    out.append(("longueur L_c", el.get("Lc")))
+    return [(nom, x) for nom, x in out if isinstance(x, (int, float)) and not isinstance(x, bool)]
 
 
 def _el(etat: Dict) -> Dict:
@@ -1169,7 +1189,7 @@ def resultat(etat: Dict) -> Dict:
     resultats = [r if i == etat["actif"] else vue(_sans_echec(e), aff) for i, e in enumerate(etat["elements"])]
     nom = C.esc(el.get("nom") or "Barre")
     corps = (f'<div class="pbody">{E.tete_resultats(nom, R.dims(el))}'
-             f'<div class="et-blocs">{R.blocs(el, r)}</div>{R.pied(r)}</div>')
+             f'{C.longueurs_a_ressaisir(_longueurs(el))}<div class="et-blocs">{R.blocs(el, r)}</div>{R.pied(r)}</div>')
     resume = resume_note(etat, resultats)
     statut = C.statut(resume["niveau"]) if len(resultats) > 1 else ""
     return {"resultat": corps, "volets": R.volets(el, r, nom), "vues": _vues(el, r, f"pf{etat['actif']}"), "phrase": "", "statut_html": statut,

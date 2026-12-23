@@ -164,3 +164,28 @@ def relation(a, b, nd: int = 1):
     while rel == ">" and d < MAXI_ECART and _F(a, d) == _F(b, d):
         d += 1
     return rel, signe(_F(a, d)), signe(_F(b, d))
+
+
+SUR_LE_MM = 1e-6          # |1000·x − round(1000·x)| au plus : la valeur tombe sur le millimètre (api_web.commun.SUR_LE_MM)
+
+
+# ---- les longueurs ENREGISTRÉES hors du millimètre (lot DH, étape 5, reliquat 62)
+# Depuis le 19/12/2026 une longueur ou une position du choix de profilé et du plancher se SAISIT au millimètre (au-delà, elle est
+# refusée). Une note enregistrée avant en garde une à 6,0049 m : elle s'ouvre, elle se calcule sur cette valeur (rien ne la change),
+# elle est NOMMÉE à l'écran (« … — à ressaisir ») et jamais écrite arrondie (« 6,00 m »). La note ouverte les dit ici
+# (``retenir_hors_mm``, à chaque relecture) ; ``metres`` les reconnaît. COPIE NOMMÉE pour l'écran
+# (``api_web/commun.py``, qui n'importe pas le moteur) : tests/test_etats_anciens.py les lie.
+HORS_MM = set()
+
+
+def retenir_hors_mm(longueurs) -> list:
+    """Retient les longueurs (m) hors du millimètre parmi ``longueurs`` — à la place de celles d'avant — et les rend."""
+    HORS_MM.clear()
+    HORS_MM.update(round(float(x), 9) for x in longueurs if isinstance(x, (int, float)) and not isinstance(x, bool)
+                   and x == x and abs(x) != float("inf") and abs(1000.0 * x - round(1000.0 * x)) > SUR_LE_MM)
+    return sorted(HORS_MM)
+
+
+def hors_mm(x: float) -> bool:
+    """La valeur est-elle une longueur ENREGISTRÉE hors du millimètre de la note ouverte ?"""
+    return round(float(x), 9) in HORS_MM

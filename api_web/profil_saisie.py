@@ -108,17 +108,17 @@ def _rubrique_barre(el: Dict, r: Dict, carnet: Optional[List[Dict]] = None) -> s
             for i, L in enumerate(el["travees"]):
                 retirer = _retirer(["travees", i, "-"], "Retirer cette travée") if len(el["travees"]) > 2 else ""
                 s += (f'<div class="row pf-trav"><label><span class="sym">L<sub>{i + 1}</sub></span><span>travée {i + 1}</span></label>'
-                      f'{C.num(["travees", i], L, "m", dec=3, mini=EN.L_MIN, maxi=EN.L_MAX)}{retirer}</div>')
+                      f'{C.num(["travees", i], L, "m", dec=3, mini=EN.L_MIN, maxi=EN.L_MAX, nd=2)}{retirer}</div>')
             if len(el["travees"]) < PO.TRAVEES_MAX:
                 s += f'<div class="et-pied">{E.plus(["travees", "+"], "1", "Travée")}</div>'
         else:
-            s += C.ligne("portée" if el["modele"] != "console" else "longueur", C.num(["travees", 0], el["travees"][0], "m", dec=3, mini=EN.L_MIN, maxi=EN.L_MAX), "L")
+            s += C.ligne("portée" if el["modele"] != "console" else "longueur", C.num(["travees", 0], el["travees"][0], "m", dec=3, mini=EN.L_MIN, maxi=EN.L_MAX, nd=2), "L")
         if el["modele"] in PO.MODELES_DEBORDS:              # (lot C, C7) les porte-à-faux : deux appuis et continue seulement
             db = el["debords"]
-            s += C.ligne2(("débord ←", C.num(["debords", 0], db[0], "m", dec=3, mini=0, maxi=EN.L_MAX), M.AIDE_DEBORDS),
-                          ("→", C.num(["debords", 1], db[1], "m", dec=3, mini=0, maxi=EN.L_MAX), ""))
+            s += C.ligne2(("débord ←", C.num(["debords", 0], db[0], "m", dec=3, mini=0, maxi=EN.L_MAX, nd=2), M.AIDE_DEBORDS),
+                          ("→", C.num(["debords", 1], db[1], "m", dec=3, mini=0, maxi=EN.L_MAX, nd=2), ""))
         for k, x in enumerate(el["points"]):                # (lot C) les sections vérifiées en plus (brief § 10)
-            s += (f'<div class="row pf-trav"><label><span>point vérifié</span></label>{C.num(["points", k], x, "m", dec=3, mini=0)}'
+            s += (f'<div class="row pf-trav"><label><span>point vérifié</span></label>{C.num(["points", k], x, "m", dec=3, mini=0, nd=2)}'
                   f'{_retirer(["points", k, "-"], "Retirer ce point")}</div>')
         if len(el["points"]) < EN.POINTS_MAX:
             s += f'<div class="et-pied">{E.plus(["points", "+"], "1", "Point vérifié")}</div>'
@@ -176,17 +176,17 @@ def _charge(i: int, j: int, ch: Dict, el: Dict, contacts: List[float]) -> str:
     plus = ""
     if t in ("q", "tri"):
         sens = C.choix(base + ["sens"], ch.get("sens", "croissante"), M.SENS) if t == "tri" else ""
-        l2 = (f'<div class="pf-ch-2{" tri" if t == "tri" else ""}"><span>de</span>{C.num(base + ["a"], ch["a"], "m", dec=3, mini=0)}'
-              f'<span>à</span>{C.num(base + ["b"], ch["b"], "m", dec=3, mini=0)}{sens}</div>')
+        l2 = (f'<div class="pf-ch-2{" tri" if t == "tri" else ""}"><span>de</span>{C.num(base + ["a"], ch["a"], "m", dec=3, mini=0, nd=2)}'
+              f'<span>à</span>{C.num(base + ["b"], ch["b"], "m", dec=3, mini=0, nd=2)}{sens}</div>')
     elif appuie:
-        l2 = (f'<div class="pf-ch-2 ss"><span>à</span>{C.num(base + ["a"], ch["a"], "m", dec=3, mini=0)}'
+        l2 = (f'<div class="pf-ch-2 ss"><span>à</span>{C.num(base + ["a"], ch["a"], "m", dec=3, mini=0, nd=2)}'
               f'<span title="{C.esc(M.AIDE_SS)}">sur</span>{C.num(base + ["ss"], ch.get("ss"), "mm", dec=0, mini=0, maxi=EN.SS_MAX, auto=M.SS_VIDE)}</div>')
         plus = C.ligne("entrée dans l'âme", C.segments(base + ["introduction"], ch.get("introduction", "auto"), M.INTRODUCTIONS), full=True)
         if _proche(ch["a"], contacts):
             plus += C.ligne("contact", C.choix(base + ["contact"], ch.get("contact", "inconnu"), M.CONTACTS), "", M.AIDE_CONTACT)
     else:
         depuis = "du bout gauche" if el["debords"][0] else "de l'appui gauche"
-        l2 = f'<div class="pf-ch-2 un"><span>à</span>{C.num(base + ["a"], ch["a"], "m", dec=3, mini=0)}<span>{depuis}</span></div>'
+        l2 = f'<div class="pf-ch-2 un"><span>à</span>{C.num(base + ["a"], ch["a"], "m", dec=3, mini=0, nd=2)}<span>{depuis}</span></div>'
     return f'<div class="pf-ch" data-charge="{j}">{l1}{l2}{plus}</div>'
 
 
@@ -202,7 +202,7 @@ def _normal(i: int, c: Dict, el: Dict) -> str:
         return s
     for k, t in enumerate(nt):
         b = base + ["N_troncons", k]
-        fin = (C.num(b + ["x2"], t["x2"], "m", dec=3, mini=0) if k < len(nt) - 1 else '<span class="pf-bout">au bout</span>')
+        fin = (C.num(b + ["x2"], t["x2"], "m", dec=3, mini=0, nd=2) if k < len(nt) - 1 else '<span class="pf-bout">au bout</span>')
         retirer = _retirer(b + ["-"], "Retirer ce tronçon") if len(nt) > 1 else ""
         s += f'<div class="pf-nt"><span>jusqu\'à</span>{fin}{C.num(b + ["N"], t["N"], "kN", dec=3)}{retirer}</div>'
     return s + f'<div class="et-pied">{E.plus(base + ["N_troncons", "+"], "1", "Tronçon")}</div>'
@@ -286,7 +286,7 @@ def _flambement(el: Dict, r: Dict, auto: bool) -> str:
     s = ""
     for a, nom in (("y", "Longueur de flambement autour de l'axe fort y-y."), ("z", "Longueur de flambement autour de l'axe faible z-z.")):
         f = el["flambement"][a]
-        champ = C.num(["flambement", a, "L"], f["L"], "m", dec=3, mini=0, auto=_auto(r, a) if auto else "")
+        champ = C.num(["flambement", a, "L"], f["L"], "m", dec=3, mini=0, auto=_auto(r, a) if auto else "", nd=2)
         if auto:                                             # (lot C, C1) l'origine de la longueur proposée
             origine = M.ORIGINES.get(((r.get("longueurs") or {}).get(a) or {}).get("origine"))
             aide = nom + (f" Vide : {origine}." if origine else " Vide : automatique.")
@@ -310,7 +310,7 @@ def _rubrique_maintiens(el: Dict, r: Dict) -> str:
     s = ""
     if el["mode"] == "chargee":
         for j, mt in enumerate(el["maintiens"]):
-            s += (f'<div class="pf-mt" data-maintien="{j}"><span>à</span>{C.num(["maintiens", j, "x"], mt["x"], "m", dec=3, mini=0)}'
+            s += (f'<div class="pf-mt" data-maintien="{j}"><span>à</span>{C.num(["maintiens", j, "x"], mt["x"], "m", dec=3, mini=0, nd=2)}'
                   f'{C.choix(["maintiens", j, "genre"], mt["genre"], [(k, t) for k, t, _ in M.GENRES])}'
                   f'<span class="pf-neg" title="{C.esc(M.AIDE_NEGLIGE)}">{C.case(["maintiens", j, "neglige"], mt.get("neglige", False), "négligé")}</span>'
                   f'{_retirer(["maintiens", j, "-"], "Retirer ce maintien")}</div>')
@@ -321,7 +321,7 @@ def _rubrique_maintiens(el: Dict, r: Dict) -> str:
     else:
         s += _titre("Longueurs de flambement") + _flambement(el, r, False) + _courbes(el, r)
         s += _titre("Déversement")
-        s += C.ligne("entre sections tenues", C.num(["Lc"], el["Lc"], "m", dec=3, mini=0, auto=_auto(r, "z")), "L<sub>c</sub>",
+        s += C.ligne("entre sections tenues", C.num(["Lc"], el["Lc"], "m", dec=3, mini=0, auto=_auto(r, "z"), nd=2), "L<sub>c</sub>",
                      "Distance entre deux sections tenues latéralement et en torsion. Vide : la longueur de l'axe faible. 0 : pas de déversement.")
         s += _niveau_barre(el)
     return s

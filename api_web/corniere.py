@@ -317,6 +317,12 @@ def _n(x: Optional[float], unite: str = "") -> str:
     return C.fr(x, _nd(x, nd) if nd else 0)
 
 
+def _effort(x: Optional[float]) -> str:
+    """Un effort SAISI (R, R_ELU ; ou 1,5·R) : tel que saisi, au moins les deux décimales de son champ et des efforts de l'écran
+    (« 35,00 kN », « 52,50 kN », « 35,125 kN ») — la même grandeur se lisait « 35 », « 35,0 » et « 35,00 » (reliquat 61 c)."""
+    return C.saisie(x, DECIMALES["kN"], 3)
+
+
 def _nu(x: Optional[float], unite: str) -> str:
     """Un résultat suivi de son unité (insécable)."""
     return C.qte(x, unite, _nd(x, DECIMALES.get(unite, 2)) if x is not None and DECIMALES.get(unite, 2) else 0) if unite else _n(x, unite)
@@ -499,6 +505,8 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
     else:                                                        # pragma: no cover — une formule nouvelle du moteur
         parts = [s, " · ".join(f"{n} = {v(n)}" for n in noms)]
     parts[:2] = [_renommer(p, syms) for p in parts[:2]]
+    if k == "rapport_ELU":                                       # (« 1,5 », jamais « 1,5000 » ; « 1,6113 » : comme le bloc Ancrages)
+        return {"parts": parts, "res": C.nb(f["resultat"], 4), "niveau": ""}
     return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}
 
 
@@ -600,12 +608,12 @@ def _comb(cb: Optional[Dict]) -> str:
 
 def _lieu(v: Dict) -> str:
     """Où est la coupe : « aile verticale · pied du congé · s = 28 · t = 15 mm » (s depuis le dos de l'autre aile)."""
-    return f"{AILES[v['aile']]} · {LIEUX.get(v['cle'], '')} · s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm"
+    return f"{AILES[v['aile']]} · {LIEUX.get(v['cle'], '')} · s = {C.fr(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm"
 
 
 def _coupe_txt(v: Dict) -> str:
     """« pied du congé · s = 28 · t = 15 mm » : le lieu de la coupe sans son aile (la ligne 1 la nomme déjà)."""
-    return f"{LIEUX.get(v['cle'], '')} · s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm"
+    return f"{LIEUX.get(v['cle'], '')} · s = {C.fr(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm"
 
 
 def _comparaison_coupe(v: Dict, sym: str, lieu: bool = True) -> str:
@@ -734,7 +742,7 @@ def _rubrique_charge(c: Dict, res: Dict) -> str:
               "La réaction d'appui à l'ELU (la combinaison 1,35·G + 1,5·Q déjà faite) posée sur l'aile horizontale, sur la longueur reprise L ; "
               "les n ancrages se partagent R en cisaillement (V_ELU = R/n). Le coefficient 1,5 de l'ELS ne s'applique pas : la limite est "
               "f_y/γ_M0. L'état limite se choisit dans la rubrique Hypothèses.")
-    s = (_duo(("R", f"R ({_etat_limite(res)})", C.num(["R"], c["R"], "kN"), aide_R),
+    s = (_duo(("R", f"R ({_etat_limite(res)})", C.num(["R"], c["R"], "kN", nd=2), aide_R),
               ("L", "L reprise", C.num(["L"], c["L"], "mm"), "La longueur de cornière qui reprend R : la largeur de toutes les sections "
                "vérifiées, et la longueur sur laquelle les n ancrages se répartissent (entraxe s, vide = L/n, centrés sur L). Tranche "
                "COURTE seulement : quand chaque ancrage reprend plus que la largeur de diffusion autour de lui (max(s ; 2·e₁) au-delà "
@@ -750,7 +758,7 @@ def _rubrique_charge(c: Dict, res: Dict) -> str:
          f"pied du congé, section 1) et σ y est majorée de L/L_eff. Aujourd'hui L_eff = {C.nb(g['L_eff'], 1)} mm.")
     if els:
         # R_ELU n'a de sens qu'en ELS (les efforts d'ancrage ELU pour Hilti) ; à l'ELU, R est déjà la réaction ELU : masqué, sans effet
-        return s + _duo(a, (None, "R<sub>ELU</sub>", C.num(["R_ELU"], c["R_ELU"], "kN", auto=f"auto · 1,5·R = {C.nb(anc['R_ELU'], 3)}"),
+        return s + _duo(a, (None, "R<sub>ELU</sub>", C.num(["R_ELU"], c["R_ELU"], "kN", auto=f"auto · 1,5·R = {_effort(anc['R_ELU'])}", nd=2),
                             "La réaction ELU, pour les efforts d'ancrage à donner à Hilti PROFIS (N_ELU, V_ELU = N_ELS, V_ELS × R_ELU/R) ; vide : "
                             "1,5·R, affiché « auto » — à remplacer par la combinaison réelle 1,35·G + 1,5·Q."))
     return s + _duo(a)
@@ -966,7 +974,7 @@ def _bloc_sections(res: Dict) -> Tuple[str, str]:
     ef_txt = f"M<sub>max</sub> = {_n(ef['Mmax'], 'kN·m')} kN·m · H = {_n(ef['H'], 'kN')} kN ({_comb(ef['combinaison_H'])})"
     if ef["M_angle"] is not None:
         ef_txt += f" · M<sub>angle</sub> = {_n(ef['M_angle'], 'kN·m')} kN·m"
-    rows += C.ligne_verif("Efforts", ef_txt, None, "c", calcul="efforts", piece=f"R = {C.nb(res['corniere']['R'])}{C.NBSP}kN",
+    rows += C.ligne_verif("Efforts", ef_txt, None, "c", calcul="efforts", piece=f"R = {_effort(res['corniere']['R'])}{C.NBSP}kN",
                           etat_txt="enveloppe")
     if res["corniere"]["a"] is not None:
         # la largeur d'appui : L_eff en information (du côté sûr, l'aile horizontale ne travaille que sur L_eff)
@@ -980,7 +988,7 @@ def _bloc_sections(res: Dict) -> Tuple[str, str]:
             rows += C.ligne_verif(nom, _comparaison_coupe(v, sym), C.pct(v["taux"]), _niv(v), calcul="s0", piece=piece, gov=v["cle"] == gov)
         else:
             # information, hors verdict (le classeur n'a pas les maxima du congé) : le taux dans la phrase, pas dans une pastille
-            cmp_ = (f"s = {C.nb(v['s'], 2)} · t = {C.nb(v['t'], 2)} mm · σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} N/mm², soit "
+            cmp_ = (f"s = {C.fr(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm · σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} N/mm², soit "
                     f"{_pct(v['taux'])} de {sym} ({'+' if v['ecart'] >= 0 else ''}{C.pc(C.pct(v['ecart'], 1))} % sur {v['reference']}, "
                     f"{C.nb(v['recul'], 2)} mm avant le pied du congé) · {_comb(v['combinaison'])}")
             rows += C.ligne_verif(nom, cmp_, None, "c", calcul="s0", piece=piece, etat_txt="hors verdict")
@@ -1030,10 +1038,10 @@ def _bloc_ancrages(res: Dict) -> str:
     if els:
         rows = C.ligne_verif("Traction N · ELS", f"{_expression(_formule_ancrage(res, 'N_ELS_hist' if hist else 'N_ELS_eq'))} · {comb}", None, "c",
                              calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['N_ELS'], 'kN')} kN")
-        rows += C.ligne_verif("Cisaillement V · ELS", f"{_expression(_formule_ancrage(res, 'V_ELS'))} · R = {C.nb(c['R'])} kN sur {c['n']} ancrage(s)",
+        rows += C.ligne_verif("Cisaillement V · ELS", f"{_expression(_formule_ancrage(res, 'V_ELS'))} · R = {_effort(c['R'])} kN sur {c['n']} ancrage(s)",
                               None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['V_ELS'], 'kN')} kN")
-        elu = (f"R<sub>ELU</sub> = {C.nb(anc['R_ELU'], 3)} kN{' (auto · 1,5·R)' if anc['R_ELU_auto'] else ' (saisie)'}"
-               + (f" · ρ<sub>ELU</sub> = {_n(anc['rapport_ELU'], '')}" if anc["rapport_ELU"] is not None else ""))
+        elu = (f"R<sub>ELU</sub> = {_effort(anc['R_ELU'])} kN{' (auto · 1,5·R)' if anc['R_ELU_auto'] else ' (saisie)'}"
+               + (f" · ρ<sub>ELU</sub> = {C.nb(anc['rapport_ELU'], 4)}" if anc["rapport_ELU"] is not None else ""))
         rows += C.ligne_verif("Traction N · ELU", f"{_expression(_formule_ancrage(res, 'ELU', 'N_ELU'))} · {elu} · pour Hilti PROFIS", None, "c",
                               calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['N_ELU'], 'kN')} kN")
         rows += C.ligne_verif("Cisaillement V · ELU", f"{_expression(_formule_ancrage(res, 'ELU', 'V_ELU'))} · pour Hilti PROFIS", None, "c",
@@ -1041,7 +1049,7 @@ def _bloc_ancrages(res: Dict) -> str:
     else:
         rows = C.ligne_verif("Traction N · ELU", f"{_expression(_formule_ancrage(res, 'N_ELU_direct'))} · {comb} · R saisie à l'ELU · pour Hilti PROFIS",
                              None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['N_ELU'], 'kN')} kN")
-        rows += C.ligne_verif("Cisaillement V · ELU", f"{_expression(_formule_ancrage(res, 'V_ELU_direct'))} · R = {C.nb(c['R'])} kN (ELU) sur {c['n']} "
+        rows += C.ligne_verif("Cisaillement V · ELU", f"{_expression(_formule_ancrage(res, 'V_ELU_direct'))} · R = {_effort(c['R'])} kN (ELU) sur {c['n']} "
                               "ancrage(s) · pour Hilti PROFIS", None, "c", calcul="s1", piece="par ancrage", etat_txt=f"{_n(anc['V_ELU'], 'kN')} kN")
     rows += C.ligne_verif("Positions", f"{_positions_txt(res)} · trou Ø{C.nb(anc['d0'])} · bras de la traction {C.nb(anc['bras'], 2)} mm",
                           None, "c", calcul="s1", piece=f"{c['n']} × Ø{C.nb(c['d'])}", etat_txt=f"entraxe {_entraxe(res)}")
@@ -1051,7 +1059,7 @@ def _bloc_ancrages(res: Dict) -> str:
         val = f"{_n(inf['valeur'], inf['unite'])} {inf['unite']}".strip()
         texte = C.esc(inf["texte"]) + (f" · {_comb(inf['combinaison'])}" if inf["combinaison"] else "")
         rows += C.ligne_verif(INFOS.get(inf["cle"], inf["nom"]), texte, None, "c", calcul="s1", piece="hors verdict", etat_txt=val)
-    efforts = (f"H = {_n(anc['H'], 'kN')} kN ({comb}) · R = {C.nb(c['R'])} kN ({_etat_limite(res)}) · {C.esc(EN.LIBELLES_MODE[anc['methode']])} · "
+    efforts = (f"H = {_n(anc['H'], 'kN')} kN ({comb}) · R = {_effort(c['R'])} kN ({_etat_limite(res)}) · {C.esc(EN.LIBELLES_MODE[anc['methode']])} · "
                f"{C.esc(EN.LIBELLES_TYPE_ANCRAGE[c['type_ancrage']])} · {C.esc(EN.LIBELLES_SUPPORT[c['support']])}")
     # l'état de l'en-tête est COURT : « efforts par ancrage · chevilles non vérifiées » (254 px) réduisait le titre
     # « Ancrages » à 6 px au PC, 0 à la tablette, 21 au téléphone — le bloc n'avait plus de nom (mesuré le 10/11/2026)
@@ -1116,7 +1124,7 @@ def _hyps(res: Dict) -> List[str]:
             f"aile horizontale {C.nb(res['geometrie']['larg'])}, verticale {C.nb(res['geometrie']['haut'])} mm",
             f"{C.esc(_cfg_txt(res))} · <b>{C.esc(_mode_txt(res))}</b>",
             lim,
-            f"R = {C.nb(c['R'])} kN ({m['etat_limite']}) sur L = {C.nb(c['L'])} mm · X = {C.nb(c['X'])} ± {C.nb(c['dx'])} · Y = {C.nb(c['Y'])} ± {C.nb(c['dy'])} mm · "
+            f"R = {_effort(c['R'])} kN ({m['etat_limite']}) sur L = {C.nb(c['L'])} mm · X = {C.nb(c['X'])} ± {C.nb(c['dx'])} · Y = {C.nb(c['Y'])} ± {C.nb(c['dy'])} mm · "
             f"{c['n']} Ø{C.nb(c['d'])} à s = {_entraxe(res)} · {C.esc(EN.LIBELLES_SUPPORT[c['support']])} · "
             f"{len(res['combinaisons'])} combinaison(s)"]
 
@@ -1149,7 +1157,7 @@ def _volets(res: Dict, nom: str) -> str:
                "limite": "—", "taux": None, "niveau": "c"},
               {"nom": "V<sub>ELS</sub>", "sous": "cisaillement par ancrage", "formule": "R / n", "valeur": f"{_n(anc['V_ELS'], 'kN')} kN", "limite": "—",
                "taux": None, "niveau": "c"},
-              {"nom": "N<sub>ELU</sub>", "sous": C.esc(f"R_ELU = {C.nb(anc['R_ELU'], 3)} kN{' (auto)' if anc['R_ELU_auto'] else ''}"), "formule": "N<sub>ELS</sub> · R<sub>ELU</sub>/R",
+              {"nom": "N<sub>ELU</sub>", "sous": C.esc(f"R_ELU = {_effort(anc['R_ELU'])} kN{' (auto)' if anc['R_ELU_auto'] else ''}"), "formule": "N<sub>ELS</sub> · R<sub>ELU</sub>/R",
                "valeur": f"{_n(anc['N_ELU'], 'kN')} kN", "limite": "—", "taux": None, "niveau": "c"},
               {"nom": "V<sub>ELU</sub>", "sous": "", "formule": "V<sub>ELS</sub> · R<sub>ELU</sub>/R", "valeur": f"{_n(anc['V_ELU'], 'kN')} kN", "limite": "—",
                "taux": None, "niveau": "c"}]
@@ -1200,7 +1208,7 @@ def _volets(res: Dict, nom: str) -> str:
           {"nom": "Congé", "sous": "r₁ · bloc d'angle sous s = e, congé de e à e + r", "formule": "r", "valeur": f"{C.nb(g['r'])} mm", "limite": src, "taux": None, "niveau": "c"}]
     for s_ in g["sections"]:
         lg.append({"nom": C.esc(COURTS.get(s_["cle"], s_["nom"])), "sous": C.esc(AILES[s_["aile"]]), "formule": "s depuis le dos de l'autre aile · t",
-                   "valeur": f"s = {C.nb(s_['s'])} · t = {C.nb(s_['t'])} mm", "limite": "repère", "taux": None, "niveau": "c"})
+                   "valeur": f"s = {C.fr(s_['s'], 1)} · t = {C.nb(s_['t'])} mm", "limite": "repère", "taux": None, "niveau": "c"})
     if res["corniere"]["a"] is not None:
         lg.append({"nom": "Largeur efficace", "sous": C.esc(f"a = {C.nb(res['corniere']['a'])} mm · {g['combinaison_L_eff']['libelle']}"), "formule": "min(L ; a + 2·Xe′)",
                    "valeur": f"L<sub>eff</sub> = {C.nb(g['L_eff'], 1)} mm", "limite": f"σ × {C.nb(g['facteur_L_eff'], 3)}", "taux": None, "niveau": "c"})
@@ -1216,10 +1224,10 @@ def _volets(res: Dict, nom: str) -> str:
                             colonnes=("Grandeur", "Définition", "Valeur", "Source", "Taux"))
     # 5 · les efforts : les moments de chaque coupe et la traction d'ancrage, enveloppe
     ef = res["efforts"]
-    le = [{"nom": "R", "sous": f"réaction {_etat_limite(res)}", "formule": "saisie", "valeur": f"{C.nb(ef['R'])} kN", "limite": "—", "taux": None, "niveau": "c"}]
+    le = [{"nom": "R", "sous": f"réaction {_etat_limite(res)}", "formule": "saisie", "valeur": f"{_effort(ef['R'])} kN", "limite": "—", "taux": None, "niveau": "c"}]
     if els:
         le.append({"nom": "R<sub>ELU</sub>", "sous": "auto · 1,5·R" if ef["R_ELU_auto"] else "saisie", "formule": "1,5·R" if ef["R_ELU_auto"] else "saisie",
-                   "valeur": f"{C.nb(ef['R_ELU'], 3)} kN", "limite": "—", "taux": None, "niveau": "c"})
+                   "valeur": f"{_effort(ef['R_ELU'])} kN", "limite": "—", "taux": None, "niveau": "c"})
     le += [{"nom": "M<sub>max</sub>", "sous": "au nu du mur, enveloppe", "formule": "R·(X + dx)", "valeur": f"{_n(ef['Mmax'], 'kN·m')} kN·m", "limite": "—", "taux": None, "niveau": "c"},
           {"nom": "H", "sous": C.esc(f"traction totale des ancrages = compression du mur · {ef['combinaison_H']['libelle']}"), "formule": "enveloppe",
            "valeur": f"{_n(ef['H'], 'kN')} kN", "limite": f"bras {C.nb(ef['bras_H'], 2)} mm", "taux": None, "niveau": "c"}]
@@ -1263,9 +1271,9 @@ def _entete(res: Dict, titre: str, legende: str) -> str:
     # décimale, 0,032 kN·m s'écrivait « 0,0 » et 2,975 « 3,0 » (audit du 28/11/2026, COR-E09)
     # (lot DH, étape 4, K5.3a) R est une SAISIE : écrite telle que saisie dans la bande (un texte déjà écrit, T3 b ; « R 35,1 kN »
     # suivait « R 35,125 kN » sur la même ligne)
-    bande = [("R", "", C.saisie(ef["R"], 1), "kN"), ("M", "max", ef["Mmax"], "kN·m", _nd(ef["Mmax"], DECIMALES["kN·m"])),
-             ("H", "", ef["H"], "kN")]
-    lignes = [f"{POSES_COURTES[res['configuration']]} · {MODES_COURTS[res['mode']]} · R {C.nb(c['R'])} kN · L {C.nb(c['L'])} mm"]
+    bande = [("R", "", _effort(ef["R"]), "kN"), ("M", "max", ef["Mmax"], "kN·m", _nd(ef["Mmax"], DECIMALES["kN·m"])),
+             ("H", "", ef["H"], "kN", DECIMALES["kN"])]
+    lignes = [f"{POSES_COURTES[res['configuration']]} · {MODES_COURTS[res['mode']]} · R {_effort(c['R'])} kN · L {C.nb(c['L'])} mm"]
     # le sous-titre (HTML) porte l'état limite et sa limite avec le symbole que le moteur nomme (σ_adm en ELS, f_y/γ_M0 en ELU)
     sous = f"{C.esc(res['section']['designation'])} · {C.esc(m['nuance'] or '')} · {m['etat_limite']} · {_sym_sigma(res)} = {_n(m['sigma_adm'], 'N/mm²')} N/mm²"
     return E.entete(titre, sous, lignes, bande, legende)
