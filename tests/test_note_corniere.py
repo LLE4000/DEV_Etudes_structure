@@ -240,6 +240,9 @@ def ecarts_parite(e, octets, rendus):
             attendu = STATUT_HV if not v["verdict"] else ("OK" if v["ok"] else "NON OK")
             ligne_t = " ".join([rg.etiquette] + list(rg.cellules) + ([rg.taux] if rg.taux else [])
                                + [ST.verdict(rg.ok, rg.verdict, rg.mot)])
+            # (étape 5, E3b, S3 point 10 — le harnais SUIT : une cellule groupe ses milliers à l'espace fine, « 1 250 » ;
+            #  la ligne attendue se lit comme les lignes du PDF, toute espace pour une)
+            ligne_t = re.sub(r"\s+", " ", ligne_t)
             debut_ = re.compile(rf"^\d+ {re.escape(TX.titre(v))}( |$)")
             vus = [statut(x) for x in lignes_calc if x == ligne_t] + [statut(x) for x in lignes_calc if debut_.match(x)]
             if vus != [attendu, attendu]:
