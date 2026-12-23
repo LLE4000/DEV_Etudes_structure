@@ -1,6 +1,6 @@
 // La page ÉQUIPE (docs/site/PROJETS_EQUIPE.md § 4.3) : qui je suis sur ce poste (mon nom, mon e-mail, mes initiales dans
 // leur pastille), les membres du bureau, le journal d'activité entier. Se présenter prend une ligne : le prénom et le
-// nom — les initiales sont proposées (LLE pour Louis Lejeune) et se corrigent, de 1 à 5 lettres.
+// nom — les initiales sont proposées (LLE pour Luc Lemoine) et se corrigent, de 1 à 5 lettres.
 //
 // Un ÉCRAN MONTABLE (comme js/accueil.js) : aucun effet au chargement ; js/app.js appelle ouvrirEquipe(hote, ctx). Il
 // n'attend pas le moteur et n'écrit jamais l'historique.

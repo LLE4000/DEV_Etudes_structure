@@ -517,12 +517,12 @@ sub { font-size: .72em; vertical-align: -.25em; line-height: 0; }
 .notelist { padding: 10px 8px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 1px; }
 .notelist .nl-h { display: flex; align-items: center; padding: 0 8px 6px; }
 .notelist .nl-h .kicker { margin-right: auto; }
-.ni { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 8px; border-radius: 9px; cursor: pointer; }
+.ni { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 3px 8px; border-radius: 9px; cursor: pointer; }
 .ni:hover { background: var(--bg); }
 .ni.on { background: var(--accent-soft); }
 .ni .modic { width: 22px; height: 22px; border-radius: 6px; }
 .ni .modic svg { width: 14px; height: 14px; }
-.ni .t { flex: 1; min-width: 0; font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ni .t { flex: 1; min-width: 0; font-weight: 600; font-size: 12.5px; line-height: 1.25; }
 .ni .t span { font-weight: 500; color: var(--ink-3); }
 .pct { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
 .pct.f { color: var(--att); } .pct.r { color: var(--nok); }
@@ -536,13 +536,15 @@ sub { font-size: .72em; vertical-align: -.25em; line-height: 0; }
 .sechd .n { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--ink-2); background: var(--bg-sunken); flex: none; }
 .sec.open .sechd .n { background: var(--accent); color: var(--on-accent); }
 .sechd .tt { font-weight: 650; font-size: 13px; }
-.sechd .sum { color: var(--ink-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; text-align: right; }
+/* le résumé d'une rubrique fermée se lit entier : il passe à la ligne (une étiquette du site ne se coupe pas ; seul un nom TAPÉ finit
+   par « … » — tests/test_feuilles_boites.py en tient la liste) */
+.sechd .sum { color: var(--ink-3); font-size: 12px; line-height: 1.3; min-width: 0; flex: 1; text-align: right; }
 .sechd svg.i { color: var(--ink-3); width: 15px; height: 15px; }
 .rows { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 8px; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 132px; align-items: center; gap: 10px; }
 .row.full { grid-template-columns: 84px minmax(0, 1fr); }
-.row > label { color: var(--ink-2); font-size: 12.5px; display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
-.row > label > span:not(.sym) { overflow: hidden; text-overflow: ellipsis; }
+.row > label { color: var(--ink-2); font-size: 12.5px; line-height: 1.3; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.row > label > span:not(.sym) { min-width: 0; }
 .rows .grp { font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 6px 0 0; }
 .row > label .sym { color: var(--ink); font-weight: 600; }
 .row > label svg.i { width: 13px; height: 13px; color: var(--ink-4); }
@@ -606,9 +608,9 @@ sub { font-size: .72em; vertical-align: -.25em; line-height: 0; }
 .el .l2 .bar { flex: 1; height: 6px; }
 .el .l2 .pct { flex: none; min-width: 40px; text-align: right; font-size: 13px; color: var(--ink); }
 .el .l2 .pct.f { color: var(--att); } .el .l2 .pct.r { color: var(--nok); }
-.prof { display: inline-flex; align-items: center; gap: 3px; min-width: 0; height: 22px; padding: 0 6px; margin-left: auto; margin-right: -6px; border-radius: 6px;
-  color: var(--ink-3); font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; }
-.prof span { overflow: hidden; text-overflow: ellipsis; }
+.prof { display: inline-flex; align-items: center; gap: 3px; min-width: 0; min-height: 22px; padding: 2px 6px; margin-left: auto; margin-right: -6px; border-radius: 6px;
+  color: var(--ink-3); font-size: 12px; font-weight: 500; line-height: 1.25; text-align: right; }
+.prof span { min-width: 0; }
 .prof svg.i { width: 13px; height: 13px; flex: none; }
 .prof .leger { color: #E0A100; display: inline-flex; flex: none; overflow: visible; }
 button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong); }
@@ -623,48 +625,57 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
 .flyout { position: absolute; z-index: 6; top: 60px; right: calc(var(--pr) + 2 * var(--g)); width: 316px; display: none; flex-direction: column;
   background: var(--panel); border: 1px solid var(--frame); border-radius: 14px; box-shadow: var(--shadow-pop); overflow: hidden; }
 .flyout.on { display: flex; }
-.fl-h { display: flex; align-items: flex-start; gap: 8px; padding: 12px 8px 10px 14px; border-bottom: 1px solid var(--line); }
+.fl-h { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 12px 8px 10px 14px; border-bottom: 1px solid var(--line); }
 .fl-h > div { min-width: 0; margin-right: auto; }
 .fl-h b { display: block; font-size: 13px; }
 .fl-h span { display: block; font-size: 11.5px; color: var(--ink-3); }
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.filters { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .fchip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: var(--panel); cursor: pointer; }
 .fchip svg.i { width: 13px; height: 13px; }
 .fchip.on { background: var(--ink); border-color: var(--ink); color: var(--panel); }
 [data-theme="dark"] .fchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.pk-list { max-height: calc(12 * 34px + 8px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 0; scroll-snap-type: y proximity; }
-.pk-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 42px 52px; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 12px; text-align: left; scroll-snap-align: start; }
+.pk-list { flex: 0 1 auto; min-height: 0; max-height: calc(12 * 34px + 8px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 0; scroll-snap-type: y proximity; }
+.pk-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 42px 52px; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 12px; text-align: left; scroll-snap-align: start; }
 .pk-row:hover { background: var(--bg); }
 .pk-row .mk { display: grid; place-items: center; color: transparent; }
 .pk-row .mk svg.i { width: 14px; height: 14px; }
-.pk-row .nm { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-row .nm { font-weight: 600; font-size: 12.5px; line-height: 1.2; }
 .pk-row .kg { text-align: right; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .pk-row .chip { min-width: 0; width: 52px; height: 22px; font-size: 11.5px; padding: 0 4px; }
 .pk-row.opt .mk { color: #E0A100; }
 .pk-row.cur { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .pk-row.cur .mk { color: var(--accent); }
-.pk-prop { padding: 8px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--ink-2); line-height: 1.45; min-height: 34px; }
-.fl-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-3); }
+.pk-prop { flex: none; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--ink-2); line-height: 1.45; min-height: 34px; }
+.fl-foot { flex: none; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-3); }
 .fl-foot span { display: inline-flex; align-items: center; gap: 4px; }
 .fl-foot svg.i { width: 12px; height: 12px; }
 .flyout.calcul { width: min(1060px, calc(100% - var(--pr) - 4 * var(--g))); top: var(--g); max-height: calc(100% - 2 * var(--g)); }
 .ck-hyp { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .ck-hyp span { font-size: 11.5px; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--ink-2); }
 .ck-hyp b { color: var(--ink); font-weight: 650; }
+/* un tableau de calcul tient dans sa fenêtre, à tous les formats : il se replie par ses colonnes de TEXTE — la vérification et
+   son sous-titre (.nm), la formule (.fo), une case longue (.tx : commun.case_valeur). Une valeur courte reste d'un tenant ; dans une
+   fenêtre étroite (.ck-body, 640 px au plus : le téléphone, la tablette couchée), elle ne se replie que devant son « = », jamais
+   entre un nombre et son unité (commun.case_valeur pose les insécables). S'il reste plus large, il défile et le montre
+   (js/commun.js, veillerBoites). */
 .vtab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.vtab th { text-align: left; font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding: 10px 10px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.vtab th { text-align: left; font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding: 10px 10px 6px; border-bottom: 1px solid var(--line); vertical-align: bottom; }
 .vtab td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
-.vtab th.n, .vtab td.n { text-align: right; white-space: nowrap; }
-.vtab td.v { font-weight: 650; white-space: nowrap; }
+.vtab th.n, .vtab td.n { text-align: right; }
+.vtab td.n, .vtab td.v { white-space: nowrap; }
+.vtab td.v { font-weight: 650; }
+.vtab td.tx { white-space: normal; min-width: 112px; }
 .vtab td.fo { color: var(--ink-2); font-style: italic; }
-.vtab td.nm { font-weight: 650; white-space: nowrap; }
+.vtab td.nm { font-weight: 650; min-width: 150px; }
 .vtab td.nm span { display: block; font-weight: 500; font-size: 11.5px; color: var(--ink-3); }
 .vtab tr.gov td { background: var(--accent-soft); }
 .vtab tr.gov td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.vtab .chip { min-width: 58px; }
+/* (la pastille d'une ligne sans taux dit un état en mots — « limite du classeur » : elle se replie dans sa case) */
+.vtab .chip { min-width: 58px; height: auto; min-height: 22px; padding-top: 2px; padding-bottom: 2px; white-space: normal; text-align: center; line-height: 1.25; }
 .ck-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
 .ck-sub { font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 14px 0 2px; }
-.ck-body { overflow: auto; max-height: calc(100vh - var(--top-h) - 150px); padding: 4px 16px 14px; }
+.ck-body { overflow: auto; max-height: calc(100vh - var(--top-h) - 150px); padding: 4px 16px 14px; container: calcul / inline-size; }
+@container calcul (max-width: 640px) { .vtab td.n, .vtab td.v { white-space: normal; } }
 .ck-g { padding: 10px 0 6px; border-top: 1px solid var(--line); }
 .ck-g:first-child { border-top: 0; }
 .ck-t { font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
@@ -745,11 +756,12 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
      colonne de droite) ne laisserait au téléphone qu'une colonne de quelques pixels */
   .flyout.calcul { width: auto; max-height: none; }
   .vtab th.fo, .vtab td.fo { display: none; }
-  .vtab th, .vtab td { padding-left: 4px; padding-right: 4px; }
-  .vtab { font-size: 12px; table-layout: fixed; }
-  .vtab th:nth-child(1) { width: 34%; } .vtab th:nth-child(5) { width: 54px; }
-  .vtab td.nm, .vtab td.n, .vtab td.v, .vtab th.n { white-space: normal; overflow-wrap: anywhere; }
-  .vtab .chip { min-width: 0; width: 50px; padding: 0 2px; font-size: 11px; }
+  .vtab { font-size: 12px; }
+  .vtab th, .vtab td { padding-left: 5px; padding-right: 5px; }
+  .vtab th:first-child, .vtab td:first-child { padding-left: 10px; }
+  .vtab th:last-child, .vtab td:last-child { padding-right: 8px; }
+  .vtab td.nm, .vtab td.tx { min-width: 84px; }
+  .vtab .chip { min-width: 50px; padding: 2px 4px; font-size: 11px; }
   .ck-cols { grid-template-columns: minmax(0, 1fr); }
   .pcoll[data-coll] { display: none; }
   /* les paramètres : une colonne ; les onglets deviennent une bande qui défile */

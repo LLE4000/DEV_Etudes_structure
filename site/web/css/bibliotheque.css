@@ -13,7 +13,7 @@
   min-height: 56px; padding: 6px 10px; border-radius: 10px; text-align: left; color: var(--ink-2); cursor: pointer; }
 .bib-m svg.i { grid-row: 1 / span 2; width: 20px; height: 20px; color: var(--ink-3); }
 .bib-m .bib-mt { font-weight: 650; font-size: 13.5px; color: var(--ink); line-height: 1.2; }
-.bib-m .bib-ms { font-size: 11.5px; color: var(--ink-3); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bib-m .bib-ms { min-width: 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.25; }
 .bib-m:hover { background: var(--bg); }
 .bib-m.on { background: var(--accent-soft); }
 .bib-m.on svg.i, .bib-m.on .bib-mt { color: var(--accent-hover); }
@@ -281,11 +281,11 @@
 .et-bib[hidden] { display: none; }
 .et-bib-c { position: relative; width: min(1240px, 100vw - 32px); height: min(92vh, 100vh - 32px); display: flex; flex-direction: column;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-2); overflow: hidden; }
-.et-bib-h { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); flex: none; }
+.et-bib-h { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--line); flex: none; }
 .et-bib-h .tag { flex: none; }
 .et-bib-h b { flex: none; font-size: 14px; }
 .et-bib-h .sep { color: var(--ink-4); }
-.et-bib-h #bib-titre { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.et-bib-h #bib-titre { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.25; color: var(--ink-2); }
 .et-bib .bib { height: auto; min-height: 0; flex: 1 1 auto; }
 .et-bib .bib-corps { padding: 10px 16px 12px; }
 .et-bib .bib-pq { position: absolute; }                              /* « Pourquoi ? » se range dans le panneau, pas sur la note */

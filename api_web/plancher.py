@@ -1088,7 +1088,7 @@ def _sec_hourdis(etat: Dict, cas: Dict) -> str:
               full=True, aide="Figure C.1 de l'EN 1168 transcrite par le bureau : « 0 » l'élément chargé, « 1 » chaque premier voisin… ; "
                               "vide : l'élément chargé porte tout.")
           + (C.aide(etat_parts) if etat_parts else "")
-          + L("Source", C.texte(["plancher", "hourdis", "source"], h["source"], "fiche, date, page"), full=True)
+          + L("Source", C.texte_long(["plancher", "hourdis", "source"], h["source"], "fiche, date, page"), full=True)
           + '<div class="grp">Garder comme fiche</div>'
           + L("Nom", C.texte(["note", "nom_fiche_hourdis"], etat["site"]["nom_fiche_hourdis"], "ex. SP 200 · fiche 2026"), full=True)
           + _bouton(["note", "fiche_hourdis", "enregistrer"], "Garder ces valeurs comme fiche du catalogue", "file-plus-2"))
@@ -1263,7 +1263,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
         src = (g.get("source") or "").strip()
         lignes += (f'<div class="chp-eng"><span class="chp-pic">{DP.pictogramme(g)}</span><span class="chp-eng-t"><b>{C.esc(nom.split(" · ")[0])}</b>'
                    f'<span>{C.esc(" · ".join(nom.split(" · ")[1:]) or g.get("type_appuis", ""))}</span>'
-                   f'<small>{C.esc(src[:140] + ("…" if len(src) > 140 else ""))}</small></span>'
+                   f'<small>{C.esc(src)}</small></span>'
                    f'{_bouton(["charges", "+engin"], "Poser", valeur=nom)}</div>')
     fe = etat["site"]["fiche_engin"]
     tete = '<div class="chp-ap chp-ap-h"><span>appui</span><span>dx (m)</span><span>dy (m)</span><span></span><span>a (m)</span><span>b (m)</span><span>P (kN)</span><span>φ</span></div>'
@@ -1276,7 +1276,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
     fr_ = etat["site"]["fiche_rep"]
     plateau = fr_["type"] == "plateau"
     rep = (L("Type", C.segments(["note", "fiche_rep", "type"], fr_["type"], [("plateau", "Plateau sous un appui"), ("filiere", "Filière")]), full=True)
-           + L("Nom", C.texte(["note", "fiche_rep", "nom"], fr_["nom"], "ex. Plateau azobé 800 × 800 × 80"), full=True)
+           + L("Nom", C.texte(["note", "fiche_rep", "nom"], fr_["nom"], "ex. azobé 800 × 800 × 80"), full=True)
            + L("Matériau", C.choix(["note", "fiche_rep", "materiau"], fr_["materiau"], [(m, m) for m in OP.MATERIAUX]), full=True)
            + L("résistance", _num(["note", "fiche_rep", "f"], fr_["f"], "MPa", mini=0), "f",
                "f_y/γ_M0 (acier) ou f_m,d (bois, OSB) ; 0 : f_y de la nuance (S235, S355) à l'épaisseur de l'élément (tableau 3.3 ANB), sinon à renseigner — sans elle, l'élément ne se calcule pas.")
@@ -1290,7 +1290,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
                                      + [(n, ecrite(n)) for n in BIB.profils()]), full=True)
               + (L("largeur", _num(["note", "fiche_rep", "A"], fr_["A"], "mm"), "b") + L("hauteur sur champ", _num(["note", "fiche_rep", "B"], fr_["B"], "mm"), "h")
                  if fr_["profil"] == OP.RECTANGLE else ""))
-           + L("Source", C.texte(["note", "fiche_rep", "source"], fr_["source"], "fiche, norme, date"), full=True)
+           + L("Source", C.texte_long(["note", "fiche_rep", "source"], fr_["source"], "fiche, norme, date"), full=True)
            + _bouton(["note", "fiche_rep", "enregistrer"], "Enregistrer l'élément", "file-plus-2"))
     return (f'<div class="chp-lib">{lignes}</div>'
             + '<div class="grp">Nouvelle fiche d\'engin</div>'
@@ -1303,7 +1303,7 @@ def _sec_bibliotheque(etat: Dict) -> str:
                     ("flèche (projection)", _num(["note", "fiche_engin", "fleche"], fe["fleche"], "m")))
             + C.aide("Appuis : position depuis le centre (x vers l'avant, y vers la gauche), empreinte, charge maximale, φ.")
             + tete + rangs + _bouton(["note", "fiche_engin", "appuis", "+"], "Ajouter un appui")
-            + L("Source", C.texte(["note", "fiche_engin", "source"], fe["source"], "document, date, page"), full=True)
+            + L("Source", C.texte_long(["note", "fiche_engin", "source"], fe["source"], "document, date, page"), full=True)
             + _bouton(["note", "fiche_engin", "enregistrer"], "Enregistrer la fiche", "file-plus-2")
             + '<div class="grp">Nouvel élément de répartition</div>' + rep
             + C.aide("Les fiches ajoutées voyagent avec la note (fichier .stab)."))

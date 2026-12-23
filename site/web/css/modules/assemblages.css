@@ -66,9 +66,6 @@
 .secard .sh2 .asm-fin { margin-left: auto; }
 .secard .sh2 .muted { color: var(--ink-3); font-weight: 500; white-space: nowrap; }
 .secard .row { margin: 0; }
-/* les noms de vérification longs (pied de poteau : « Tendue — tronçon en T du boulon le plus sollicité ») se replient
-   au lieu de pousser le tableau hors de sa fenêtre */
-.flyout.calcul .vtab td.nm { white-space: normal; min-width: 170px; }
 button.addrow { text-align: left; }
 /* les paramètres retenus (fenêtre Géométrie) : une valeur longue se replie au lieu de pousser le tableau */
 .vtab.asm-tab.asm-param td.n { white-space: normal; text-align: left; }

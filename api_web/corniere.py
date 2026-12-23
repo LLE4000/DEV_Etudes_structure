@@ -613,7 +613,10 @@ def _comparaison_coupe(v: Dict, sym: str, lieu: bool = True) -> str:
 def _duo(*cellules: Tuple[Optional[str], str, str, str]) -> str:
     """Deux champs sur une ligne (les données condensées, commun.ligne2), chacun une PIÈCE à part entière : ``(cible,
     libellé HTML, champ, aide texte)`` — la cible est la clé de sa pièce sur le dessin (data-cible = data-sel), None
-    pour un champ que le dessin ne montre pas."""
+    pour un champ que le dessin ne montre pas. Un champ « vide = automatique » écrit sa valeur en toutes lettres (« auto · 1,5·R =
+    52,5 ») : sa paire se met alors sur deux lignes (23/12/2026 — il s'y lisait « auto · 1,5· », aux trois formats)."""
+    if len(cellules) > 1 and any('data-vide="auto"' in x[2] for x in cellules):
+        return "".join(_duo(x) for x in cellules)
     out = ""
     for cible, label, champ, aide in cellules:
         a = f'<span class="aide" title="{C.esc(aide)}">{C.icon("info")}</span>' if aide else ""

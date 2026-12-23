@@ -285,7 +285,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-verif th:nth-child(2) { width: 132px; }
 .bu-verif th:nth-child(4) { width: 124px; }
 .bu-verif .mod { min-width: 0; }
-.bu-verif .mod b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+.bu-verif .mod b { font-weight: 650; white-space: normal; line-height: 1.25; }
 .bu-vqui { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; white-space: normal; line-height: 1.3; }
 .valid.non.change { color: var(--ink); border-style: solid; border-color: var(--ink-3); }
 .bu-verif .btn svg.i { width: 14px; height: 14px; }

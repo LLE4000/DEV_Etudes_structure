@@ -17,7 +17,7 @@
 .sf-pied .btn.sm svg.i { width: 13px; height: 13px; }
 .sf-repris { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 4px 5px 9px; border-radius: 8px; background: var(--accent-soft);
   font-size: 12px; color: var(--ink-2); }
-.sf-repris > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-repris > span { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
 .sf-jeu { display: grid; grid-template-columns: 18px minmax(0, 1fr) 26px; align-items: center; gap: 5px 6px; padding: 6px 0 2px; border-top: 1px solid var(--line); }
 .sf-jeu:first-child, .sf-jeu-h + .sf-jeu { border-top: 0; padding-top: 0; }
 .sf-jeu-h { padding: 0; }
@@ -32,9 +32,9 @@
 .sf-p > .field .u { font-size: 10.5px; }
 
 /* la grue : le châssis choisi, ce que la bibliothèque dit, les grues enregistrées */
-.sf-chassis-b { width: 100%; justify-content: space-between; height: 32px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 8px;
+.sf-chassis-b { width: 100%; justify-content: space-between; min-height: 32px; padding: 3px 9px; text-align: left; border: 1px solid var(--line-strong); border-radius: 8px;
   background: var(--panel); font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
-.sf-chassis-b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-chassis-b > span { min-width: 0; }
 .sf-chassis-b svg.i { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
 .sf-chassis-b:hover { border-color: var(--accent); }
 .sf-note { font-size: 11.5px; color: var(--ink-3); line-height: 1.4; margin: -2px 0 4px; }
@@ -68,7 +68,7 @@
 .sf-tr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .sf-tr > .field.select { flex: none; width: 78px; min-width: 0; height: 30px; }
 /* (lot 5, § 4 : « Dimensions L_x · L_y · h », « a · b · h » d'un plot, « e_x · e_y · β » : trois champs sur UNE ligne) */
-#donnees .row2.n3 { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); }
+#donnees .row2.n3 { grid-template-columns: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto minmax(min-content, 1fr); }
 .sf-tr .case { margin: 0; white-space: nowrap; }
 .sf-cases { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sf-cases .case { margin: 0; }
@@ -119,7 +119,10 @@
 .et-ent.sf-barre.serre > .field.select { flex: 1 1 auto; max-width: none; }   /* (à leur largeur : ils passent à la ligne) */
 /* la carte « Sol » : le tableau par k, dépliable dans la carte */
 .sf-tkd { margin: 4px 0 2px; border-top: 1px solid var(--line); }
-.sf-tkd > summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; padding: 7px 2px; font-size: 12.5px; }
+/* (les marges des lignes de contrôle, au-dessus : « Tableau par k » touchait le bord de la carte, 23/12/2026) */
+.sf-tkd > summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; padding: 7px 12px; font-size: 12.5px; }
+.sf-tkd > .sf-tk :is(th, td):first-child { padding-left: 12px; }
+.sf-tkd > .sf-tk :is(th, td):last-child { padding-right: 12px; }
 .sf-tkd > summary::-webkit-details-marker { display: none; }
 .sf-tkd > summary span { color: var(--ink-3); font-size: 11.5px; margin-left: auto; }
 .sf-tkd > summary svg.i { width: 14px; height: 14px; color: var(--ink-3); transition: transform .15s; }
@@ -219,7 +222,7 @@
   .sf-grue-b { height: 44px; }
   .sf-jeu { grid-template-columns: 18px minmax(0, 1fr) 44px; }
   .sf-som > .field, .sf-p > .field, .sf-jeu > .field.text { height: 44px; }
-  .sf-chassis-b, .sf-grue-b { height: 44px; }
+  .sf-chassis-b { min-height: 44px; }
   .sf-vue .seg button, .sf-vue .field.select { height: 44px; }
   .sf-barre .seg button, .sf-barre > .field.select { height: 44px; }
   .sf-barre .seg button { padding: 0 10px; }
@@ -247,10 +250,6 @@
   .sf-vue { margin-left: 0; width: 100%; }
   .sf-vue .field.select { max-width: none; flex: 1 1 140px; }
 }
-
-/* les formules des cartes de résultats (lot 4, § 2.2 : « σ max = 1,12 kg/cm² > 0,50 kg/cm² · cas 3.a · k = 10 ») se lisent
-   ENTIÈRES : elles passent à la ligne au lieu d'être coupées par « … » */
-#resultat .et-bloc .el .l2 .cmp { white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* le calcul des bandes (lot 6) : dans la fenêtre « bd-x » / « bd-y », l'en-tête de la section et son diagramme de
    couverture prennent toute la largeur ; le diagramme suit la largeur de la fenêtre (téléphone compris) */
