@@ -14,6 +14,8 @@ Unités : mm, mm², mm⁴, mm³.
 import math
 from typing import Dict, Optional, Sequence, Tuple
 
+from acier.ecriture import exacte  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 from . import section_document as SD
 from . import section_profils as PR
 
@@ -182,7 +184,7 @@ def _tube_entaille(doc: Dict) -> Optional[Dict]:
             best = max(math.cos(b - phi) * R for a0, th in intervalles for b in (a0, a0 + th))
         ext.append((C[0] if uy else C[1]) + sg * best)
     out = _resultat(tot, [ext[1], ext[0], ext[3], ext[2]])
-    out.update({"cas": "tube_entaille", "description": f"anneau R = {R:g}, r = {r:g} mm moins {len(intervalles)} secteur(s) de couronne "
+    out.update({"cas": "tube_entaille", "description": f"anneau R = {exacte(R)}, r = {exacte(r)} mm moins {len(intervalles)} secteur(s) de couronne "
                                                        "(intégrales polaires)"})
     return out
 

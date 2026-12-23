@@ -39,6 +39,8 @@ sa flèche de service, le δ de C_mi,0, ses enveloppes), une COMBINAISON de solu
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier.ecriture import exacte, repete  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 # LA FLÈCHE RAPPORTÉE À SA LONGUEUR (décision du propriétaire du 14/12/2026 : « chaque zone est rapportée à sa longueur : la
 # travée à sa portée, la console et le débord à 2 × leur longueur ») : la SOURCE UNIQUE de la convention (lot DH, K6.0) —
 # le moteur des barres et la bibliothèque l'importent
@@ -305,7 +307,7 @@ def normaliser(modele: str, travees: Sequence[float], charges: Sequence[Dict],
     depuis le bout gauche de la BARRE, débord gauche compris (de 0 à g + Σ portées + d) ; sans débord, c'est le
     premier appui."""
     if modele not in MODELES:
-        raise ErreurDonnees(f"modèle inconnu : {modele!r}")
+        raise ErreurDonnees(f"modèle inconnu : {repete(modele)}")
     Ls = [_nombre(x, "portée") for x in travees]
     if not Ls or any(x <= 0 for x in Ls):
         raise ErreurDonnees("chaque portée doit être strictement positive")
@@ -322,24 +324,24 @@ def normaliser(modele: str, travees: Sequence[float], charges: Sequence[Dict],
     for i, c in enumerate(charges):
         ou = f"charge {i + 1}"
         if not isinstance(c, dict) or c.get("type") not in TYPES_CHARGE:
-            raise ErreurDonnees(f"{ou} : type attendu parmi {TYPES_CHARGE}")
+            raise ErreurDonnees(f"{ou} : type attendu parmi {', '.join(TYPES_CHARGE)}")
         t = c["type"]
         v = _nombre(c.get("v"), f"{ou}, valeur")
         a = ramener(_nombre(c.get("a", 0.0), f"{ou}, abscisse a"), Lt)
         if t in ("P", "C"):
             if not 0.0 <= a <= Lt:
-                raise ErreurDonnees(f"{ou} : l'abscisse a doit être sur la poutre (0 à {Lt:g} m)")
+                raise ErreurDonnees(f"{ou} : l'abscisse a doit être sur la poutre (0 à {exacte(Lt)} m)")
             out.append({"type": t, "v": v, "a": a})
             continue
         b = ramener(_nombre(c.get("b", Lt), f"{ou}, abscisse b"), Lt)
         if not (0.0 <= a < b <= Lt):
-            raise ErreurDonnees(f"{ou} : il faut 0 ≤ a < b ≤ {Lt:g} m")
+            raise ErreurDonnees(f"{ou} : il faut 0 ≤ a < b ≤ {exacte(Lt)} m")
         if t == "q":
             out.append({"type": "q", "v": v, "a": a, "b": b, "q1": v, "q2": v})
         else:
             sens = c.get("sens", "croissante")
             if sens not in SENS:
-                raise ErreurDonnees(f"{ou} : sens attendu parmi {SENS}")
+                raise ErreurDonnees(f"{ou} : sens attendu parmi {', '.join(SENS)}")
             out.append({"type": "tri", "v": v, "a": a, "b": b, "sens": sens,
                         "q1": 0.0 if sens == "croissante" else v, "q2": v if sens == "croissante" else 0.0})
     return Ls, out
@@ -715,7 +717,7 @@ def _controler(sol: Solution) -> None:
     sol.controles = [{"nom": n, "ecart": e, "echelle": s, "ok": abs(e) <= 1e-7 * s} for n, e, s in c]
     faux = [k for k in sol.controles if not k["ok"]]
     if faux:
-        raise ErreurControle("contrôle interne en défaut : " + " ; ".join(f"{k['nom']} (écart {k['ecart']:.3g})" for k in faux))
+        raise ErreurControle("contrôle interne en défaut : " + " ; ".join(f"{k['nom']} (écart {exacte(k['ecart'])})" for k in faux))
 
 
 def resoudre(modele: str, travees: Sequence[float], charges: Sequence[Dict], EI: Optional[float] = None,
@@ -901,5 +903,5 @@ def cas_ecole(sol: Solution) -> Optional[Dict]:
            "E": abs(v) * (L ** 4 if t in ("q", "tri") else L ** 3), "x": L}
     faux = [k for k in val if abs(val[k] - gen[k]) > 1e-6 * max(ech[k[0]], 1e-300)]
     if faux:
-        raise ErreurControle("formule de formulaire ≠ résolution générale : " + ", ".join(f"{k} ({val[k]:.6g} ≠ {gen[k]:.6g})" for k in faux))
+        raise ErreurControle("formule de formulaire ≠ résolution générale : " + ", ".join(f"{k} ({exacte(val[k])} ≠ {exacte(gen[k])})" for k in faux))
     return {"cle": cle, "valeurs": val, "general": gen}

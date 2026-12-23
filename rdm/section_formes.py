@@ -25,6 +25,9 @@ marquer sur le dessin.
 import math
 from typing import Dict, List, Optional, Sequence
 
+from acier.ecriture import exacte, repete
+from acier.formats import f_ecart
+
 from . import geometrie_plane as GP
 from . import section_profils as PR
 from .geometrie_frontiere import TOLERANCE_RELATIVE
@@ -54,23 +57,32 @@ class ErreurForme(ValueError):
         self.zone = list(zone) if zone is not None else None
 
 
+# (lot DH, étape 5, K4.5 — reliquat 52) chaque nombre d'un refus s'écrit par l'écrivain du moteur (``acier.ecriture``) : une
+# donnée du dessin telle que saisie (``exacte`` : « t = 5,5 mm ≥ d/2 = 5 mm »), une valeur d'une autre sorte par ``repete`` ;
+# avant, à la façon de Python (« t = 5.5 mm », « reçu -20 mm »), lu tel quel à l'écran de l'éditeur
+def _calcule(x: float, ref: float) -> str:
+    """Une longueur CALCULÉE qu'un refus compare à ``ref`` : au dixième de millimètre, plus s'il faut pour l'en départager
+    (``acier.formats.f_ecart``) — jamais « fente de 1000 mm plus large que … 1000 mm »."""
+    return f_ecart(x, ref)
+
+
 def _nombre(f: Dict, cle: str, defaut: Optional[float] = None) -> float:
     v = f.get(cle, defaut)
     try:
         x = float(v)
     except (TypeError, ValueError):
-        raise ErreurForme(f"{cle} : nombre attendu (reçu {v!r})") from None
+        raise ErreurForme(f"{cle} : nombre attendu (reçu {repete(v)})") from None
     if not math.isfinite(x):
         raise ErreurForme(f"{cle} : nombre fini attendu")
     if abs(x) > COTE_MAX:
-        raise ErreurForme(f"{cle} : {x:g} hors d'échelle (au plus {COTE_MAX:g} en valeur absolue)")
+        raise ErreurForme(f"{cle} = {exacte(x)} hors d'échelle (au plus {exacte(COTE_MAX)} en valeur absolue)")
     return x
 
 
 def _positif(f: Dict, cle: str, defaut: Optional[float] = None) -> float:
     x = _nombre(f, cle, defaut)
     if x <= 0.0:
-        raise ErreurForme(f"{cle} doit être positif (reçu {x:g} mm)")
+        raise ErreurForme(f"{cle} doit être positif (reçu {exacte(x)} mm)")
     return x
 
 
@@ -80,9 +92,9 @@ def _point(v, cle: str) -> GP.Point:
     try:
         p = (float(v[0]), float(v[1]))
     except (TypeError, ValueError, IndexError):
-        raise ErreurForme(f"{cle} : point [y, z] attendu (reçu {v!r})") from None
+        raise ErreurForme(f"{cle} : point [y, z] attendu (reçu {repete(v)})") from None
     if not all(math.isfinite(x) and abs(x) <= COTE_MAX for x in p):
-        raise ErreurForme(f"{cle} : point [y, z] de nombres finis attendu, au plus {COTE_MAX:g} mm (reçu {v!r})")
+        raise ErreurForme(f"{cle} : point [y, z] de nombres finis attendu, au plus {exacte(COTE_MAX)} mm (reçu {repete(p[0])} ; {repete(p[1])})")
     return p
 
 
@@ -91,13 +103,13 @@ def _bulges(bulges, n: int) -> List[float]:
     if bulges is None:
         return [0.0] * n
     if not isinstance(bulges, (list, tuple)):
-        raise ErreurForme(f"bulges : liste de nombres attendue (reçu {bulges!r})")
+        raise ErreurForme(f"bulges : liste de nombres attendue (reçu {repete(bulges)})")
     bs = []
     for i, b in enumerate(bulges):
         try:
             x = float(b)
         except (TypeError, ValueError):
-            raise ErreurForme(f"bulge de l'arête {i + 1} : nombre attendu (reçu {b!r})") from None
+            raise ErreurForme(f"bulge de l'arête {i + 1} : nombre attendu (reçu {repete(b)})") from None
         if not math.isfinite(x):
             raise ErreurForme(f"bulge de l'arête {i + 1} : nombre fini attendu")
         bs.append(x)
@@ -145,9 +157,9 @@ def entaille(f: Dict, R: float, r: float) -> Dict:
     flancs = f.get("flancs", "radiaux")
     rayon = f.get("rayon", "ext")
     if mesure not in MESURES:
-        raise ErreurForme(f"mesure inconnue : {mesure!r} (arc ou corde)")
+        raise ErreurForme(f"mesure inconnue : {repete(mesure)} (arc ou corde)")
     if flancs not in FLANCS:
-        raise ErreurForme(f"flancs inconnus : {flancs!r} (radiaux ou paralleles)")
+        raise ErreurForme(f"flancs inconnus : {repete(flancs)} (radiaux ou paralleles)")
     rho = {"ext": R, "moy": (R + r) / 2.0, "int": r}.get(rayon) if rayon in RAYONS else _positif({"rayon": rayon}, "rayon")
     zone = (R * math.cos(a), R * math.sin(a))
     if flancs == "radiaux":
@@ -155,7 +167,7 @@ def entaille(f: Dict, R: float, r: float) -> Dict:
             theta = largeur / rho
         else:
             if largeur >= 2.0 * rho:
-                raise ErreurForme(f"corde de {largeur:g} mm plus longue que le diamètre au rayon {rho:g} mm", zone)
+                raise ErreurForme(f"corde de {exacte(largeur)} mm plus longue que le diamètre au rayon {exacte(rho)} mm", zone)
             theta = 2.0 * math.asin(largeur / (2.0 * rho))
         if theta >= GP.DEUX_PI:
             raise ErreurForme("entaille plus large que le tube (tour complet)", zone)
@@ -166,10 +178,10 @@ def entaille(f: Dict, R: float, r: float) -> Dict:
             w = largeur
         else:
             if largeur / (2.0 * rho) > math.pi / 2.0:
-                raise ErreurForme(f"arc de {largeur:g} mm plus long que le demi-cercle au rayon {rho:g} mm", zone)
+                raise ErreurForme(f"arc de {exacte(largeur)} mm plus long que le demi-cercle au rayon {exacte(rho)} mm", zone)
             w = 2.0 * rho * math.sin(largeur / (2.0 * rho))
         if w >= 2.0 * r:
-            raise ErreurForme(f"fente de {w:.4g} mm plus large que le diamètre intérieur ({2 * r:g} mm)", zone)
+            raise ErreurForme(f"fente de {_calcule(w, 2 * r)} mm plus large que le diamètre intérieur ({exacte(2 * r)} mm)", zone)
         xi, xo = math.sqrt(r * r - w * w / 4.0), math.sqrt(R * R - w * w / 4.0)
         ao, ai = math.asin(w / (2.0 * R)), math.asin(w / (2.0 * r))
         rot = GP.Placement(0.0, 0.0, a)
@@ -218,7 +230,7 @@ def contour_bulges(sommets: Sequence, bulges: Optional[Sequence] = None) -> List
     « bulge » de 10⁻¹² (flèche 5·10⁻¹¹ mm) était coupé faux (A à 1,5·10⁻⁶ près ; 2·10⁻³ à 10⁻¹⁴), signalé « recouvert
     par lui-même », ou refusé « le contour se recoupe » (bulge −10⁻⁹, 10⁻¹⁶) ; relevé par la relecture adverse, 04/12/2026."""
     if not isinstance(sommets, (list, tuple)):
-        raise ErreurForme(f"sommets : liste de points [y, z] attendue (reçu {sommets!r})")
+        raise ErreurForme(f"sommets : liste de points [y, z] attendue (reçu {repete(sommets)})")
     pts = [_point(p, "sommet") for p in sommets]
     bs = _bulges(bulges, len(pts))
     taille = max((max(p[k] for p in pts) - min(p[k] for p in pts) for k in (0, 1)), default=0.0) if pts else 0.0
@@ -237,7 +249,7 @@ def contour_bulges(sommets: Sequence, bulges: Optional[Sequence] = None) -> List
             aretes.extend(arc_tres_plat(a, b, bs[i], TOLERANCE_RELATIVE * max(taille, corde)))
             continue
         if not rayon <= COTE_MAX:                           # un arc MAJEUR presque fermé, de rayon démesuré
-            raise ErreurForme(f"arête {i + 1} : arc de rayon hors d'échelle (bulge {bs[i]:g})", a)
+            raise ErreurForme(f"arête {i + 1} : arc de rayon hors d'échelle (bulge {exacte(bs[i])})", a)
         aretes.append(GP.arc_par_bulge(a, b, bs[i]))
     if not aretes or (len(aretes) < 3 and not any(e.est_arc for e in aretes)):
         raise ErreurForme("un contour a au moins trois sommets (ou des arcs)")
@@ -271,14 +283,14 @@ def contours_forme(forme: Dict, hote: Optional[Dict] = None) -> Dict:
     if t == "tube":
         d, ep = _positif(forme, "d"), _positif(forme, "t")
         if ep >= d / 2.0:
-            raise ErreurForme(f"épaisseur impossible : t = {ep:g} mm ≥ d/2 = {d / 2:g} mm", (d / 2.0, 0.0))
+            raise ErreurForme(f"épaisseur impossible : t = {exacte(ep)} mm ≥ d/2 = {exacte(d / 2)} mm", (d / 2.0, 0.0))
         return _sortie([GP.cercle((0.0, 0.0), d / 2.0, 1), GP.cercle((0.0, 0.0), d / 2.0 - ep, -1)], {"R": d / 2.0, "r": d / 2.0 - ep})
     if t == "tube_rect":
         b, h, ep = _positif(forme, "b"), _positif(forme, "h"), _positif(forme, "t")
         re = _nombre(forme, "r_ext", 0.0)
         ri = _nombre(forme, "r_int", max(re - ep, 0.0))
         if 2.0 * ep >= min(b, h):
-            raise ErreurForme(f"épaisseur impossible : 2·t = {2 * ep:g} mm ≥ {min(b, h):g} mm", (b / 2.0, 0.0))
+            raise ErreurForme(f"épaisseur impossible : 2·t = {exacte(2 * ep)} mm ≥ {exacte(min(b, h))} mm", (b / 2.0, 0.0))
         if not 0.0 <= re <= min(b, h) / 2.0 or not 0.0 <= ri <= min(b, h) / 2.0 - ep:
             raise ErreurForme("rayon de coin impossible", (b / 2.0, h / 2.0))
         return _sortie([PR._rectangle(b, h, re), PR._retourner(PR._rectangle(b - 2 * ep, h - 2 * ep, ri))])
@@ -286,8 +298,10 @@ def contours_forme(forme: Dict, hote: Optional[Dict] = None) -> Dict:
         c = _point(forme.get("centre", (0.0, 0.0)), "centre")
         re, ri = _positif(forme, "r_ext"), _nombre(forme, "r_int", 0.0)
         o = _positif(forme, "ouverture")
-        if not 0.0 <= ri < re:
-            raise ErreurForme(f"rayons impossibles : r_int = {ri:g} mm, r_ext = {re:g} mm", c)
+        if ri < 0.0:
+            raise ErreurForme(f"rayon intérieur négatif ({exacte(ri)} mm)", c)
+        if ri >= re:
+            raise ErreurForme(f"rayons impossibles : intérieur {exacte(ri)} mm ≥ extérieur {exacte(re)} mm", c)
         return _sortie(secteur_couronne(c, ri, re, math.radians(_nombre(forme, "angle", 90.0)), math.radians(min(o, 360.0))))
     if t == "entaille":
         if not hote:
@@ -300,7 +314,7 @@ def contours_forme(forme: Dict, hote: Optional[Dict] = None) -> Dict:
         a = math.radians(_nombre(forme, "angle", 0.0))
         enleve = forme.get("enleve", "gauche")
         if enleve not in COTES_ENLEVES:
-            raise ErreurForme(f"côté enlevé inconnu : {enleve!r} (gauche ou droite)")
+            raise ErreurForme(f"côté enlevé inconnu : {repete(enleve)} (gauche ou droite)")
         sg = 1.0 if enleve == "gauche" else -1.0
         return _sortie([], {"enleve": enleve}, (q, (sg * math.cos(a), sg * math.sin(a))))
     if t == "profil":
@@ -312,4 +326,4 @@ def contours_forme(forme: Dict, hote: Optional[Dict] = None) -> Dict:
         if forme.get("famille") not in (None, p["famille"]):
             raise ErreurForme(f"« {nom} » n'est pas de la famille {forme.get('famille')}")
         return _sortie(cs, {"fiche": p})
-    raise ErreurForme(f"forme inconnue : {t!r}")
+    raise ErreurForme(f"forme inconnue : {repete(t)}")

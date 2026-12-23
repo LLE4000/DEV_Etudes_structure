@@ -25,6 +25,8 @@ un évidement qui sort de la matière sont DÉTECTÉS (``recouvrements``).
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier.ecriture import repete  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 Point = Tuple[float, float]
 Anneau = List[Point]
 N_CERCLE = 180
@@ -121,7 +123,7 @@ def profil(nom: str) -> Tuple[List[Anneau], Dict]:
     from acier.profiles import familles as FA
     p = KA.par_nom().get(nom)
     if p is None:
-        raise ErreurDonnees(f"profilé inconnu : {nom!r}")
+        raise ErreurDonnees(f"profilé inconnu : {repete(nom)}")
     rings = [[(float(q[0]), float(q[1])) for q in r] for r in FA.contours(p["famille"], p["dims"])]
     y0, y1, z0, z1 = boite(rings)
     cy, cz = (y0 + y1) / 2, (z0 + z1) / 2
@@ -186,7 +188,7 @@ def couper_demi_plan(ring: Anneau, axe: int, c: float, garder_sup: bool) -> Anne
 def couper(rings: Sequence[Anneau], cote: str, c: float) -> List[Anneau]:
     """On GARDE le côté nommé : « haut » (z ≥ c), « bas » (z ≤ c), « droite » (y ≥ c), « gauche » (y ≤ c)."""
     if cote not in COTES_COUPE:
-        raise ErreurDonnees(f"côté de coupe inconnu : {cote!r}")
+        raise ErreurDonnees(f"côté de coupe inconnu : {repete(cote)}")
     axe = 1 if cote in ("haut", "bas") else 0
     sup = cote in ("haut", "droite")
     return [r for r in (couper_demi_plan(x, axe, c, sup) for x in rings) if r]

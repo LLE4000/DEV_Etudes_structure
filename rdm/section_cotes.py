@@ -54,6 +54,8 @@ import copy
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier.ecriture import exacte, repete  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 from . import geometrie_plane as GP
 from . import section_document as SD
 from . import section_formes as SF
@@ -618,16 +620,16 @@ def _cle(cle: str) -> Tuple[int, str]:
         i, nom = str(cle).split(":", 1)
         return int(i), nom
     except ValueError:
-        raise SD.ErreurDocument(f"clé de cote illisible : {cle!r} (« <id>:<nom> »)") from None
+        raise SD.ErreurDocument(f"clé de cote illisible : {repete(cle)} (« <id>:<nom> »)") from None
 
 
 def _nombre(v) -> float:
     try:
         x = float(str(v).replace(",", ".").replace("−", "-").replace(" ", "").replace(" ", "").replace(" ", ""))
     except ValueError:
-        raise SD.ErreurDocument(f"nombre attendu (reçu {v!r})") from None
+        raise SD.ErreurDocument(f"nombre attendu (reçu {repete(v)})") from None
     if not math.isfinite(x) or abs(x) > SF.COTE_MAX:
-        raise SD.ErreurDocument(f"nombre fini attendu, au plus {SF.COTE_MAX:g} (reçu {v!r})")
+        raise SD.ErreurDocument(f"nombre fini attendu, au plus {exacte(SF.COTE_MAX)} (reçu {repete(v)})")
     return x
 
 
@@ -666,7 +668,7 @@ def regler(document: Dict, cle: str, valeur) -> Dict:
     elif nom in COUPES or (nom == "angle" and f.get("type") == "demi_plan"):
         _regler_coupe(document, o, nom, v)
     else:
-        raise SD.ErreurDocument(f"cote inconnue : {cle!r}")
+        raise SD.ErreurDocument(f"cote inconnue : {repete(cle)}")
     return SD.appliquer_liens(doc)
 
 
@@ -688,7 +690,10 @@ def _regler_contour(o: Dict, quoi: str, j: int, v: float) -> None:
         if v == 0.0:
             B[j] = 0.0
         elif v < c / 2.0 * (1.0 - 1e-12):
-            raise SD.ErreurDocument(f"R ≥ {c / 2.0:g} mm (la demi-corde), ou 0 : un segment")
+            # (lot DH, étape 5) la borne dite est ADMISE quand on la tape : arrondie au millième vers le HAUT (à six chiffres,
+            #  « R ≥ 35.3553 mm » était refusé à son tour, la demi-corde valant 35,35533906)
+            mini = math.ceil(c / 2.0 * 1000.0 - 1e-6) / 1000.0
+            raise SD.ErreurDocument(f"R ≥ {exacte(mini)} mm (la demi-corde), ou 0 : un segment")
         else:
             signe = (B[j] > 0.0) - (B[j] < 0.0)
             if not signe:                                  # un segment : l'arc vers l'extérieur du contour
@@ -830,10 +835,10 @@ def choisir(document: Dict, cle: str, groupe: str, valeur) -> Dict:
     f = o["forme"]
     permis = {"mesure": SF.MESURES, "rayon": SF.RAYONS, "flancs": SF.FLANCS}
     if f.get("type") != "entaille" or nom != "largeur" or groupe not in permis:
-        raise SD.ErreurDocument(f"choix inconnu : {cle!r} · {groupe!r}")
+        raise SD.ErreurDocument(f"choix inconnu : {repete(cle)} · {repete(groupe)}")
     if valeur not in permis[groupe]:
         if groupe != "rayon":
-            raise SD.ErreurDocument(f"{groupe} : {', '.join(permis[groupe])} (reçu {valeur!r})")
+            raise SD.ErreurDocument(f"{groupe} : {', '.join(permis[groupe])} (reçu {repete(valeur)})")
         valeur = _nombre(valeur)
         if not valeur > 0.0:
             raise SD.ErreurDocument("un rayon de mesure est positif")

@@ -1,0 +1,49 @@
+# -*- coding: utf-8 -*-
+"""LA MIGRATION des textes de GABARIT qu'une note des charges sur plancher a gardés (lot DH, étape 5, reliquat 51 ;
+décision du 22/12/2026).
+
+Choisir un type de hourdis COPIE les valeurs de sa fiche dans le cas (``etat.appliquer_type_hourdis``), son texte
+« source » compris ; une fiche ajoutée depuis le cas le recopie encore (``etat.ajouter_fiche_hourdis``). Le texte du
+gabarit livré a perdu ses repères internes le 19/12/2026 (« depuis la fiche du fabricant (P-1) … ») : une note enregistrée
+avant garde l'ancien, à l'écran et dans sa note PDF.
+
+La règle, à l'OUVERTURE d'une note (``api_web/plancher.normaliser`` et le fichier de l'écran d'origine, ``etat.charger``) :
+un texte ÉGAL MOT POUR MOT à un ancien gabarit est remplacé par celui d'aujourd'hui, lu dans la fiche livrée — jamais un
+texte que l'utilisateur a retouché, ne serait-ce que d'une espace ; jamais un filtre à l'affichage. Aucune valeur ne
+change : le calcul d'une note migrée est le même, au bit près (tests/test_etats_anciens.py)."""
+from typing import Dict
+
+from . import bibliotheque as BIB
+
+# {l'ANCIEN texte, mot pour mot : le nom de la fiche livrée qui porte celui d'aujourd'hui} — un gabarit dont le texte change
+# de nouveau y ajoute une ligne, l'ancienne reste (une note peut dater de l'une ou de l'autre)
+ANCIENS = {
+    # plancher/donnees/hourdis.json, du 02/11/2026 au 19/12/2026
+    "GABARIT : aucune valeur de catalogue n'est livrée. Renseigner M_Rd, V_Rd (par élément) et leur nature depuis la fiche du "
+    "fabricant (P-1), I (m⁴), la pression locale admissible sur la membrure (P-5), le moment de fissuration s'il est publié "
+    "(P-11), les valeurs avec dalle de compression et la classe exigée (P-17).": "Hourdis générique 200 · à renseigner",
+}
+
+
+def _aujourdhui(ancien: str) -> str:
+    """Le texte d'aujourd'hui de la fiche livrée qui portait ``ancien`` (une source : la fiche)."""
+    return next(d["source"] for d in BIB._lire("hourdis.json") if d["nom"] == ANCIENS[ancien])
+
+
+def source_hourdis(texte):
+    """La « source » d'un hourdis gardée par une note : celle d'aujourd'hui si elle est, mot pour mot, un ancien texte de
+    gabarit ; rendue telle quelle sinon (retouchée, saisie, vide, ou d'un catalogue)."""
+    return _aujourdhui(texte) if isinstance(texte, str) and texte in ANCIENS else texte
+
+
+def migrer(etat: Dict) -> int:
+    """Remplace, dans l'état ``etat`` (relu, modifié sur place), chaque texte de gabarit ancien : le hourdis de chaque cas,
+    les fiches de hourdis du fichier. Rend le nombre de textes remplacés (0 : la note n'en portait pas)."""
+    n = 0
+    porteurs = [((c.get("plancher") or {}).get("hourdis")) for c in etat.get("cas") or [] if isinstance(c, dict)]
+    porteurs += list((etat.get("fiches") or {}).get("hourdis") or [])
+    for h in porteurs:
+        if isinstance(h, dict) and h.get("source") in ANCIENS:
+            h["source"] = source_hourdis(h["source"])
+            n += 1
+    return n

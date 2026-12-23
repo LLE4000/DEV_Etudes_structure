@@ -23,6 +23,7 @@ import math
 from fractions import Fraction
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier.ecriture import exacte  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
 from rdm import formules as F
 from rdm import poutres as P
 
@@ -345,11 +346,11 @@ def verifier(fid: str, donnees: Dict[str, float], EI: float, var: Optional[str] 
         for k in range(points):
             x = x0 + (x1 - x0) * (k + 0.5) / points
             for genre in ("V", "M", "θ", "w"):
-                comparer(f"{genre}(x) tronçon {t['nom']}, x = {x:.4g}", t[genre], genre, "", x)
+                comparer(f"{genre}(x) tronçon {t['nom']}, x = {exacte(x)}", t[genre], genre, "", x)
     faux = [c for c in out if not c["ok"]]
     if faux:
         raise ErreurControle(f"fiche {fid} : formule ≠ résolution générale — "
-                             + " ; ".join(f"{c['nom']} : {c['valeur']:.6g} ≠ {c['generale']:.6g}" for c in faux[:4]))
+                             + " ; ".join(f"{c['nom']} : {exacte(c['valeur'])} ≠ {exacte(c['generale'])}" for c in faux[:4]))
     return out
 
 
@@ -476,6 +477,6 @@ def exemple_generale(EI: float) -> Dict:
         v[g["sym"]] = val
         gen = app[g["sym"][2:]]["M" if g["genre"] == "Me" else "R"]
         if abs(val - gen) > TOL * abs(q) * (L1 + L2) * (L1 + L2 if g["genre"] == "Me" else 1.0):
-            raise ErreurControle(f"méthode générale : {g['sym']} = {val:.6g} ≠ {gen:.6g}")
+            raise ErreurControle(f"méthode générale : {g['sym']} = {exacte(val)} ≠ {exacte(gen)}")
         lignes.append(dict(g, valeur=val, x_val=None))
     return {"donnees": d, "variables": v, "sol": sol, "lignes": lignes, "equation": sol.equations[0]}

@@ -26,6 +26,8 @@ Les fonctions de base de Y_m sont des exponentielles DÉCROISSANTES depuis chaqu
 import math
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from acier.ecriture import exacte  # (lot DH, étape 5, K4.5 : la valeur qu'un refus répète)
+
 BORDS = ("A", "E", "L")
 NOMS_BORD = {"A": "appui simple", "E": "encastrement", "L": "bord libre"}
 COTES = ("x0", "xa", "y0", "yb")
@@ -451,7 +453,7 @@ def calculer(a: float, b: float, bords: Dict[str, str], q: float, E: float, nu: 
     (convergence, Navier pour la plaque appuyée)."""
     for nom, v, lo, hi in (("a", a, 0.01, 1000.0), ("b", b, 0.01, 1000.0), ("t", t, 0.01, 5000.0), ("E", E, 1.0, 1e7)):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
-            raise ErreurDonnees(f"{nom} hors du domaine ({lo:g} à {hi:g})")
+            raise ErreurDonnees(f"{nom} hors du domaine ({exacte(lo)} à {exacte(hi)})")
     if isinstance(q, bool) or not isinstance(q, (int, float)) or not math.isfinite(q):
         raise ErreurDonnees("q : nombre attendu")
     if isinstance(nu, bool) or not isinstance(nu, (int, float)) or not 0.0 <= nu < 0.5:
