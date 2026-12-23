@@ -18,6 +18,7 @@ sys.path.insert(0, RACINE)
 from acier.flambement import entree as EN  # noqa: E402
 from acier.flambement import moteur as MO  # noqa: E402
 from acier.flambement import section as SE  # noqa: E402
+import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import dessin_flambement as DF  # noqa: E402
 from api_web import flambement as F  # noqa: E402
@@ -239,7 +240,8 @@ chk("noms suivants : P2 puis P3", [x["nom"] for x in r["etat"]["barres"]] == ["P
 # ------------------------------------------------------------------ 8. les dessins
 v = {x["cle"]: x for x in r0["vues"]}
 chk("trois vues : la barre, la section, les courbes χ (une quatrième « Toutes » à partir de deux barres)", list(v) == ["barre", "section", "courbes"])
-sv = v["barre"]["svg"]
+# (lot DH, étape 5, la suite SUIT : un dessin porte ses compositions — ses traits se comptent sur celle du PC, tests/compositions_dessin.py)
+sv = CD.pc(v["barre"]["svg"])
 chk("la barre : deux plans, N_Ed en tête, L = 4 000 coté, L_cr de chaque axe, η de chaque axe dans sa bande",
     "Flambement autour de y-y" in sv and "Flambement autour de z-z" in sv and sv.count("500 kN") == 2 and "L = 4\u202f000" in sv
     and sv.count("L<tspan") >= 2 and "η = 45 %" in sv and "η = 63 %" in sv)
@@ -255,7 +257,7 @@ chk("mode encastré–encastré et console : 1 − cos 2πξ, 1 − cos πξ/2",
 sv = v["section"]["svg"]
 chk("la section : contour, hachures, axes y et z avec leur courbe, cotes h et b, fiche du calcul", "y · courbe b" in sv and "z · courbe c" in sv
     and "h = 190" in sv and "b = 200" in sv and "LE CALCUL" in sv and sv.count("<line") > 40)
-sv = v["courbes"]["svg"]
+sv = CD.pc(v["courbes"]["svg"])
 chk("les courbes χ : cinq courbes, Euler, le point de chaque axe", sv.count("α = ") == 5 and "Euler" in sv and sv.count('r="7"') == 2
     and "0,878" in sv and "0,628" in sv)
 chk("les courbes χ ne se disent pas « à l'échelle » (« echelle »: false, lu par site/web/js/etabli.js) ; la barre et la section si",
@@ -465,7 +467,7 @@ for L, prof in ((0.01, "HEB 300"), (100.0, "IPE 80"), (0.3, "HEM 1000")):
 e = modif(e0, ["famille"], "L")["etat"]
 e["barres"][0]["profil"] = "L 100x100x10"
 r = req(action="calculer", etat=e)
-larg = [float(x) for x in re.findall(r'<rect x="[^"]+" y="0" width="([0-9.]+)" height="4000" fill="' + DF.ACIER, r["vues"][0]["svg"])]
+larg = [float(x) for x in re.findall(r'<rect x="[^"]+" y="0" width="([0-9.]+)" height="4000" fill="' + DF.ACIER, CD.pc(r["vues"][0]["svg"]))]
 chk("cornière L 100×100×10 : autour de u-u la barre a sa largeur selon v (≈ √2·h = 141 mm), autour de v-v selon u (≈ 71 mm + t)",
     len(larg) == 2 and 135 < larg[0] < 142 and 70 < larg[1] < 80, larg)
 TETE = re.search(r'<div class="et-rp">.*?</div>', r0["resultat"]).group(0)
@@ -553,7 +555,7 @@ def sonde_saisies():
 def lus_saisies(r):
     """Ce que l'écran écrit de L, L_cr et N_Ed pour la sonde (L = 4,005 m, N_Ed = 500,125 kN, bi-articulée)."""
     ent = [plat(v["entete"]) for v in r["vues"]]
-    svg = plat(r["vues"][0]["svg"])
+    svg = plat(CD.pc(r["vues"][0]["svg"]))
     return {
         "tête": "NEd = 500,125 kN · L = 4,005 m" in plat(r["resultat"]),
         "lignes Lcr": plat(r["resultat"]).count("Lcr 4,005 m") == 2,

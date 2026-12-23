@@ -337,6 +337,14 @@ const principal = async () => {
   // sur le disque et enregistre « download » (mesuré : « Contrôle - « essai ».json » → « download ») — les postes du bureau
   // sont en UTF-8
   const b = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8' } });
+  // (lot DH, étape 5) un dessin porte jusqu'à trois COMPOSITIONS, le PC, la tablette debout, le téléphone (docs/site/DESSINS_ECRAN.md) :
+  // ``vuDessin(sel)``, dans chaque page du harnais, rend les éléments de celle qui se VOIT
+  const neuf = b.newContext.bind(b);
+  b.newContext = async (o) => {
+    const c = await neuf(o);
+    await c.addInitScript(() => { window.vuDessin = (sel) => [...document.querySelectorAll(sel)].filter((e) => { const s = e.closest('svg'); return !s || s.checkVisibility(); }); });
+    return c;
+  };
   let ko = 0;
   const verif = (nom, cond, info = '') => { console.log(`${cond ? 'OK' : 'KO'}  ${nom}${info ? '  ' + info : ''}`); if (!cond) ko++; };
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
@@ -3436,7 +3444,7 @@ const principal = async () => {
       // le dessin : un clic sur le béton ouvre « Caractéristiques » (lot 4 : le titre des dalles) ; un GLISSER ne choisit rien ;
       // un clic sur un lit l'ouvre dans « Armatures »
       await g.keyboard.press('Escape');
-      const centre = async (sel) => g.$eval(`#stage .view.on ${sel}`, (x) => { const q = x.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+      const centre = async (sel) => g.evaluate((s) => { const q = vuDessin(`#stage .view.on ${s}`)[0].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, sel);
       const pt0 = await centre('[data-sel="s0.beton"] rect');
       await g.mouse.click(pt0.x, pt0.y);
       await g.waitForTimeout(150);
@@ -3482,8 +3490,8 @@ const principal = async () => {
       await g.waitForTimeout(100);
       e = await lireEtat();
       verif('pilote : choisir le cadre C1 dans les données l\'éclaire sur le dessin, et montre ses poignées (cachées sinon)', e.surlignees.join() === 's0.cadre-0' && e.cibles.join() === 's0.cadre-0'
-        && await g.evaluate(() => [...document.querySelectorAll('#stage .view.on .pc.cadre .poignee')].every((x) => x.checkVisibility({ visibilityProperty: true }) === !!x.closest('.et-sel'))
-          && !!document.querySelector('#stage .view.on .pc.cadre.et-sel .poignee')), JSON.stringify(e));
+        && await g.evaluate(() => vuDessin('#stage .view.on .pc.cadre .poignee').every((x) => x.checkVisibility({ visibilityProperty: true }) === !!x.closest('.et-sel'))
+          && vuDessin('#stage .view.on .pc.cadre.et-sel .poignee').length > 0), JSON.stringify(e));
       // la première saisie écrit la note ; la sélection survit au calcul
       await g.fill('#donnees input[data-chemin="sections/0/inf/0/n"]', '3');
       await g.press('#donnees input[data-chemin="sections/0/inf/0/n"]', 'Enter');
@@ -3581,11 +3589,11 @@ const principal = async () => {
       await g.waitForTimeout(200);
       const etriers = () => g.evaluate(() => { const id = new URLSearchParams(location.search).get('note'); return JSON.parse(localStorage.getItem('stab.notes.v1'))[id].etat.poutres[0].sections[0].etriers; });
       verif('pilote : « + Cadre » pose un 2ᵉ cadre à l\'intérieur du premier (barres 2 à 3 sur 4)', JSON.stringify((await etriers())[1]) === '{"type":"etrier","d":10,"de":2,"a":3}', JSON.stringify(await etriers()));
-      const lab = await g.evaluate(() => { const t = [...document.querySelectorAll('#stage .view.on .pc.cadre text.an')].find((x) => x.textContent === 'C2'); const q = t.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+      const lab = await g.evaluate(() => { const t = vuDessin('#stage .view.on .pc.cadre text.an').find((x) => x.textContent === 'C2'); const q = t.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
       await g.mouse.click(lab.x, lab.y);
       await g.waitForTimeout(200);
-      const hA = await g.$eval('#stage .view.on .pc.cadre.et-sel .poignee[data-bout="a"] .o', (x) => { const q = x.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
-      const b4 = await g.evaluate(() => { const c = [...document.querySelectorAll('#stage .view.on .pc.lit[data-sel="s0.lit-inf-0"] > circle')].pop(); const q = c.getBoundingClientRect(); return { x: q.left + q.width / 2 }; });
+      const hA = await g.evaluate(() => { const q = vuDessin('#stage .view.on .pc.cadre.et-sel .poignee[data-bout="a"] .o')[0].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+      const b4 = await g.evaluate(() => { const c = vuDessin('#stage .view.on .pc.lit[data-sel="s0.lit-inf-0"] > circle').pop(); const q = c.getBoundingClientRect(); return { x: q.left + q.width / 2 }; });
       await g.mouse.move(hA.x, hA.y);
       await g.mouse.down();
       await g.mouse.move(hA.x + (b4.x - hA.x) / 2, hA.y, { steps: 4 });
@@ -3960,13 +3968,13 @@ const principal = async () => {
       await g.waitForTimeout(300);
       const etriers = () => g.evaluate(() => { const id = new URLSearchParams(location.search).get('note'); const n = JSON.parse(localStorage.getItem('stab.notes.v1') || '{}')[id]; return n ? n.etat.poutres[0].sections[0].etriers : null; });
       // choisir le cadre d'un appui sur son trait, puis glisser la poignée « a » (sur la 4e barre) jusqu'à la 3e
-      const tr = await g.$eval('#stage .view.on .pc.cadre[data-cadre="0"] path', (x) => { const q = x.getBoundingClientRect(); return { x: q.left + 2, y: q.top + q.height / 2 }; });
+      const tr = await g.evaluate(() => { const q = vuDessin('#stage .view.on .pc.cadre[data-cadre="0"] path')[0].getBoundingClientRect(); return { x: q.left + 2, y: q.top + q.height / 2 }; });
       await touche('touchStart', tr.x, tr.y);
       await g.waitForTimeout(60);
       await touche('touchEnd');
       await g.waitForTimeout(250);
-      const h = await g.$eval('#stage .view.on .pc.cadre.et-sel .poignee[data-bout="a"] .o', (x) => { const q = x.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
-      const b3 = await g.evaluate(() => { const cs = [...document.querySelectorAll('#stage .view.on .pc.lit[data-sel$=".lit-inf-0"] > circle')]; cs.sort((u, v) => +u.getAttribute('cx') - +v.getAttribute('cx')); const q = cs[2].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+      const h = await g.evaluate(() => { const q = vuDessin('#stage .view.on .pc.cadre.et-sel .poignee[data-bout="a"] .o')[0].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+      const b3 = await g.evaluate(() => { const cs = vuDessin('#stage .view.on .pc.lit[data-sel$=".lit-inf-0"] > circle'); cs.sort((u, v) => +u.getAttribute('cx') - +v.getAttribute('cx')); const q = cs[2].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
       await g.evaluate(() => { window.__annule = 0; window.addEventListener('pointercancel', () => { window.__annule += 1; }, true); });
       await touche('touchStart', h.x, h.y);
       for (let i = 1; i <= 10; i++) { await touche('touchMove', h.x + (b3.x - h.x) * i / 10, h.y); await g.waitForTimeout(30); }
@@ -4060,7 +4068,7 @@ const principal = async () => {
     const blocsVus = () => g.$$eval('#resultat .et-bloc[data-theme]', (bs) => bs.filter((x) => !x.hidden && x.checkVisibility()).map((x) => x.querySelector('.et-bloc-h .n').textContent));
     // la position à l'écran d'une pièce de la coupe (le centre et la taille de sa boîte), null si elle n'y est pas
     const piece = (sel) => g.evaluate((sel) => {
-      const e = document.querySelector(`.view.on .draw svg .pc[data-sel="${sel}"]`);
+      const e = vuDessin(`.view.on .draw svg .pc[data-sel="${sel}"]`)[0];
       if (!e) return null;
       const r = e.getBoundingClientRect();
       return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height) };
@@ -4651,7 +4659,7 @@ const principal = async () => {
       const svg = d && d.querySelector(':scope > svg');
       if (!svg || !svg.checkVisibility(VIS)) return null;
       const r = svg.getBoundingClientRect();
-      const textes = [...svg.querySelectorAll('text')].map((t) => ({ t: t.textContent.trim(), r: t.getBoundingClientRect() }));
+      const textes = [...svg.querySelectorAll('text')].filter((t) => t.closest('svg').checkVisibility()).map((t) => ({ t: t.textContent.trim(), r: t.getBoundingClientRect() }));
       const hors = textes.filter((x) => !(x.r.width > 0 && x.r.height > 0 && x.r.left >= r.left - 1 && x.r.right <= r.right + 1 && x.r.top >= r.top - 1 && x.r.bottom <= r.bottom + 1)).map((x) => x.t.slice(0, 30));
       const hs = textes.map((x) => x.r.height).filter((h) => h > 0).sort((a, b) => a - b);
       const dessus = [];
@@ -5688,7 +5696,7 @@ const principal = async () => {
         // ---- (26/11/2026) le DESSIN SE MANIPULE — « avant, je cliquais sur le dessin et je pouvais tout choisir […] réactive ça »
         //      Un vrai toucher à la tablette et au téléphone, un clic à la souris au PC ; on lit ce que l'œil voit.
         const pointA = (sel) => pg.evaluate((sel) => {
-          const el = document.querySelector(`#stage .view.on ${sel}`);
+          const el = vuDessin(`#stage .view.on ${sel}`)[0];
           if (!el) return null;
           for (const f of [...el.querySelectorAll('path, rect, polygon, circle, text')]) {
             const r = f.getBoundingClientRect();
@@ -5738,7 +5746,7 @@ const principal = async () => {
         await pg.keyboard.press('Enter');
         await calmeA();
         const d2 = await pg.evaluate(() => ({ champ: (document.querySelector('#donnees [data-chemin="v/p1_u"]') || {}).value, saisie: !!document.querySelector('.sf-saisie'),
-          dessin: [...document.querySelectorAll('#stage .view.on [data-key="p1_u"] text')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()) }));
+          dessin: vuDessin('#stage .view.on [data-key="p1_u"] text').map((t) => t.textContent.replace(/\s+/g, ' ').trim()) }));
         verif(`assemblages · dessin · ${fmt} : « 65 » tapé sur la cote, Entrée — le champ p1 des Données vaut 65, le dessin refait écrit « p1 65 », le champ posé sur la cote s'est refermé`,
           d2.champ === '65' && d2.dessin.length >= 1 && d2.dessin.every((t) => /\b65$/.test(t)) && !d2.saisie, JSON.stringify(d2));
         // les PIÈCES : la poutre → le sélecteur de son profilé ; un boulon → celui des boulons, et la ligne choisie est retenue
@@ -5791,7 +5799,7 @@ const principal = async () => {
           g0.zoom > 140 && g1.zoom === g0.zoom && g1.pose !== g0.pose && !g1.volets && !g1.saisie, JSON.stringify({ g0, g1 }));
         if (doigtA) {
           const pres = await pg.evaluate(() => {
-            const cs = [...document.querySelectorAll('#stage .view.on [data-plan-cote], #stage .view.on [data-plan-clic]')];
+            const cs = vuDessin('#stage .view.on [data-plan-cote], #stage .view.on [data-plan-clic]');
             const dist = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
             const draw = document.querySelector('#stage .view.on .draw').getBoundingClientRect();
             for (const c of cs.filter((e) => e.hasAttribute('data-plan-cote'))) {
@@ -5821,7 +5829,7 @@ const principal = async () => {
           await pg.waitForTimeout(400);
           const d7 = await dessinA();
           await fermerA();
-          await pg.focus('#stage .view.on [data-key="e1_u"]');
+          await pg.evaluate(() => vuDessin('#stage .view.on [data-key="e1_u"]')[0].focus());
           await pg.keyboard.press('Enter');
           await pg.waitForTimeout(250);
           const d8 = await dessinA();
@@ -5910,7 +5918,7 @@ const principal = async () => {
         await pg.keyboard.press('Enter');
         await calmeA();
         const ji = await pg.evaluate(() => ({ champ: (document.querySelector('#donnees [data-chemin="v/p1_s"]') || {}).value, saisie: !!document.querySelector('.sf-saisie'),
-          dessin: [...document.querySelectorAll('#stage .view.on [data-key="p1_s"] text')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()) }));
+          dessin: vuDessin('#stage .view.on [data-key="p1_s"] text').map((t) => t.textContent.replace(/\s+/g, ' ').trim()) }));
         verif(`assemblages · éclisses · ${fmt} : un appui sur la cote « p1 60 » des boulons de semelle ouvre un champ posé sur elle (60, le curseur dedans, dans l'écran${doigtA ? ' ; au doigt, 44 px de haut et 16 px de corps' : ''}) ; « 70 » tapé, Entrée — le champ p1 des Données vaut 70 et le dessin refait écrit « p1 70 »`,
           !!jh.saisie && jh.saisie.v === '60' && jh.saisie.dedans && jh.saisie.actif && (!doigtA || (jh.saisie.h >= 44 && jh.saisie.corps >= 16)) && !jh.volets
           && ji.champ === '70' && ji.dessin.length >= 1 && ji.dessin.every((t) => /\b70$/.test(t)) && !ji.saisie, JSON.stringify({ jh, ji }));
@@ -6101,10 +6109,11 @@ const principal = async () => {
       const r = svg.getBoundingClientRect(), z = d.getBoundingClientRect();
       const boite = (e) => { const b = e.getBoundingClientRect(); return { g: b.left, h: b.top, d: b.right, b: b.bottom, l: b.width, t: b.height }; };
       const dans = (b, c, tol = 1.5) => b.g >= c.g - tol && b.d <= c.d + tol && b.h >= c.h - tol && b.b <= c.b + tol;
-      const dalle = svg.querySelector('.sf-dalle');
+      const vus = (s) => [...svg.querySelectorAll(s)].filter((e) => e.closest('svg').checkVisibility());      // (la composition qui se voit)
+      const dalle = vus('.sf-dalle')[0];
       const bd = dalle && dalle.checkVisibility(VIS) ? boite(dalle) : null;
       const appuis = [...svg.querySelectorAll('.sf-chassis .sf-appui')].filter((e) => e.checkVisibility(VIS)).map(boite);
-      const img = svg.querySelector('.sf-carte image');
+      const img = vus('.sf-carte image')[0];
       const bi = img && img.checkVisibility(VIS) ? boite(img) : null;
       // (chaque texte est écrit deux fois au même endroit : son liseré blanc, puis lui — un seul texte pour l'œil)
       const textes = [...svg.querySelectorAll('text:not(.sf-etiq)')].filter((t) => t.checkVisibility(VIS) && t.getAttribute('fill') !== 'none')
@@ -6115,7 +6124,7 @@ const principal = async () => {
         if (Math.min(a.r.right, q.r.right) - Math.max(a.r.left, q.r.left) > 1 && Math.min(a.r.bottom, q.r.bottom) - Math.max(a.r.top, q.r.top) > 1) dessus.push(`${a.t.slice(0, 24)} / ${q.t.slice(0, 24)}`);
       }));
       const hs = textes.map((x) => x.r.height).filter((h) => h > 0).sort((a, b) => a - b);
-      const poignee = svg.querySelector('.sf-poignee');
+      const poignee = vus('.sf-poignee')[0];
       return { l: Math.round(r.width), h: Math.round(r.height), zone: [Math.round(z.width), Math.round(z.height)],
         dedans: z.left >= -0.5 && z.right <= innerWidth + 0.5 && z.top >= -0.5 && r.left >= z.left - 1 && r.right <= z.right + 1 && r.top >= z.top - 1 && r.bottom <= z.bottom + 1,
         dalle: bd, appuis, appuisDedans: !!bd && appuis.every((a) => dans(a, bd)), carte: bi, carteSurDalle: !!bd && !!bi && Math.abs(bi.g - bd.g) < 3 && Math.abs(bi.d - bd.d) < 3
@@ -6125,7 +6134,7 @@ const principal = async () => {
     }, VIS);
     // la carte est une IMAGE qui se décode (un PNG écrit par le moteur) : sa taille en pixels
     const imageS = (pg) => pg.evaluate(async () => {
-      const img = document.querySelector('#stage .view.on .draw svg .sf-carte image');
+      const img = vuDessin('#stage .view.on .draw svg .sf-carte image')[0];
       if (!img) return null;
       const i = new Image();
       i.src = img.getAttribute('href');
@@ -6470,7 +6479,7 @@ const principal = async () => {
         pas.push(['modifier', 'vue/carte', 'armatures']);
         const pA = await parite();
         const arm = (pg) => pg.evaluate((VIS) => { const svg = document.querySelector('#stage .view.on .draw svg');
-          return { renforts: svg ? [...svg.querySelectorAll('.sf-renfort')].filter((e) => e.checkVisibility(VIS)).length : 0, reperes: svg ? [...svg.querySelectorAll('.sf-reperes text')].filter((t) => t.getAttribute('fill') !== 'none').map((t) => t.textContent) : [],
+          return { renforts: svg ? [...svg.querySelectorAll('.sf-renfort')].filter((e) => e.checkVisibility(VIS)).length : 0, reperes: svg ? vuDessin('#stage .view.on .sf-reperes text').filter((t) => t.getAttribute('fill') !== 'none').map((t) => t.textContent) : [],
             faces: [...document.querySelectorAll('#stage .et-ent button[data-chemin="vue/face"]')].map((b) => `${b.textContent.trim()}${b.classList.contains('on') ? '+' : ''}`).join(' '),
             listes: document.querySelectorAll('#stage .et-ent select[data-chemin="vue/cas"], #stage .et-ent select[data-chemin="vue/k"]').length }; }, VIS);
         const aBas = await arm(g);
@@ -8056,7 +8065,7 @@ const principal = async () => {
         // le dessin du joint, MESURÉ à l'écran : la barre (son tracé) rapportée à la peau dessinée, son milieu, un point
         // au quart de la barre (au milieu passe l'axe du joint) — dans la vue et sous le doigt
         const lireDessin = (p) => p.evaluate(() => {
-          const j = document.querySelector('#stage .view.on g[data-joint="x"]');
+          const j = vuDessin('#stage .view.on g[data-joint="x"]')[0];
           const l = j && j.querySelector('[data-sel="s0.joint-0"] line'), bt = j && j.querySelector('.pc.beton rect');
           if (!l || !bt) return { j: !!j, l: !!l, b: !!bt };
           const rl = l.getBoundingClientRect(), rb = bt.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect();
@@ -8170,7 +8179,7 @@ const principal = async () => {
           await rubrique('so');
           await onglet('dessin');
           if (await f.$('#vues [data-vue="c0"]') && await f.isVisible('#vues [data-vue="c0"]')) { await f.tap('#vues [data-vue="c0"]'); await f.waitForTimeout(300); }
-          await f.$eval('#stage .view.on g[data-joint="x"]', (x) => x.scrollIntoView({ block: 'center' })).catch(() => {});
+          await f.evaluate(() => vuDessin('#stage .view.on g[data-joint="x"]')[0].scrollIntoView({ block: 'center' })).catch(() => {});
           await f.waitForTimeout(250);
           const df = await lireDessin(f);
           if (df.x !== undefined) await f.touchscreen.tap(df.x, df.y);
@@ -8405,10 +8414,10 @@ const principal = async () => {
         // le DESSIN → les données : un clic sur la couche de base de la nappe inférieure Y
         await g.keyboard.press('Escape');
         const k0 = 's0.inf_y-0';
-        const pt = await g.$eval(`#stage .view.on [data-sel="${k0}"]`, (x) => {
-          const q = (x.querySelector('circle, line, path, rect') || x).getBoundingClientRect();
+        const pt = await g.evaluate((k) => {
+          const x = vuDessin(`#stage .view.on [data-sel="${k}"]`)[0], q = (x.querySelector('circle, line, path, rect') || x).getBoundingClientRect();
           return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
-        });
+        }, k0);
         await g.mouse.click(pt.x, pt.y);
         await g.waitForTimeout(300);
         const vu = await g.evaluate((k) => {
@@ -8435,7 +8444,7 @@ const principal = async () => {
         // pas qui la ferait entrer dans l'enrobage est refusé, le message le dit et rien ne bouge. Ce que l'œil voit : les
         // flèches et la barre visibles, à leur taille ; les points de la couche montés de 5 mm sur la coupe
         const lireAxe = () => g.evaluate((a) => { const e = document.querySelector(`#donnees input[data-chemin="${a}"]`); return { v: e && e.value, ph: e && e.placeholder }; }, axe);
-        const cyBase = () => g.evaluate(() => { const c = document.querySelector('#stage .view.on [data-sel="s0.inf_y-0"] circle'); return c ? +c.getAttribute('cy') : null; });
+        const cyBase = () => g.evaluate(() => { const c = vuDessin('#stage .view.on [data-sel="s0.inf_y-0"] circle')[0]; return c ? +c.getAttribute('cy') : null; });
         const fl = await g.evaluate(() => [...document.querySelectorAll('#donnees [data-cible="s0.inf_y-0"] .et-fl button')].map((x) => {
           const q = x.getBoundingClientRect(); return { vu: x.checkVisibility({ visibilityProperty: true, opacityProperty: true }), l: Math.round(q.width), h: Math.round(q.height), t: x.title }; }));
         const cy0 = await cyBase();
@@ -8543,7 +8552,7 @@ const principal = async () => {
         await t.waitForTimeout(300);
         await t.tap('#vues [data-vue="c0"]').catch(() => {});
         await t.waitForTimeout(300);
-        const ptT = await t.$eval('#stage .view.on [data-sel="s0.inf_y-0"] circle', (x) => { const q = x.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+        const ptT = await t.evaluate(() => { const q = vuDessin('#stage .view.on [data-sel="s0.inf_y-0"] circle')[0].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
         await t.touchscreen.tap(ptT.x, ptT.y);
         await t.waitForTimeout(400);
         const bT = await t.evaluate(() => { const e = document.querySelector('.et-bp'); const bs = e ? [...e.querySelectorAll('button')].map((x) => { const q = x.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; }) : [];
@@ -8627,12 +8636,12 @@ const principal = async () => {
       await g.click('#vues [data-vue="c0"]');
       await g.waitForTimeout(250);
       const geo = await g.evaluate(() => {
-        const v = document.querySelector('#stage .view.on');
         const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-        const cy = (sel, tag) => { const e = v.querySelector(`[data-sel="${sel}"] ${tag}`); if (!vis(e)) return null; const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
-        const leg = [...v.querySelectorAll('text')].find((t) => /X · 3 Ø12 · axe à 46 · sur la base Y/.test(t.textContent));
+        const cy = (sel, tag) => { const e = vuDessin(`#stage .view.on [data-sel="${sel}"] ${tag}`)[0]; if (!vis(e)) return null; const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+        // (lot DH, étape 5, le harnais suit : une légende se replie à la largeur de sa colonne — les textes vus, relus d'un trait)
+        const leg = /X · 3 Ø12 · axe à 46 · sur la base Y/.test(vuDessin('#stage .view.on text').filter(vis).map((t) => t.textContent.trim()).join(' '));
         const ph = document.querySelector('#donnees input[data-chemin="sections/0/faces/inf_x/couches/1/dist"]');
-        return { y: cy('s0.inf_y-0', 'circle'), baseX: cy('s0.inf_x-0', 'line'), renfort: cy('s0.inf_x-1', 'line'), legende: vis(leg), place: ph && ph.placeholder };
+        return { y: cy('s0.inf_y-0', 'circle'), baseX: cy('s0.inf_x-0', 'line'), renfort: cy('s0.inf_x-1', 'line'), legende: leg, place: ph && ph.placeholder };
       });
       const rapport = geo.y && geo.baseX && geo.renfort ? (geo.y - geo.renfort) / (geo.y - geo.baseX) : 0;
       // (lot 3, la règle de position : le dessin montre les positions RÉELLES — le renfort Ø12 posé sur les fils Y, 4,0 + 0,6 = 46 mm,
@@ -8653,9 +8662,8 @@ const principal = async () => {
       await t.tap('#vues [data-vue="c0"]').catch(() => {});
       await t.waitForTimeout(300);
       const geoT = await t.evaluate(() => {
-        const v = document.querySelector('#stage .view.on');
         const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-        const cy = (sel, tag) => { const e = v && v.querySelector(`[data-sel="${sel}"] ${tag}`); if (!vis(e)) return null; const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+        const cy = (sel, tag) => { const e = vuDessin(`#stage .view.on [data-sel="${sel}"] ${tag}`)[0]; if (!vis(e)) return null; const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
         return { y: cy('s0.inf_y-0', 'circle'), baseX: cy('s0.inf_x-0', 'line'), renfort: cy('s0.inf_x-1', 'line') };
       });
       const rapportT = geoT.y && geoT.baseX && geoT.renfort ? (geoT.y - geoT.renfort) / (geoT.y - geoT.baseX) : 0;
@@ -8720,20 +8728,21 @@ const principal = async () => {
       // points et le haut des traits, lus à l'écran (matrice de l'écran du dessin), visibles ; le bout de la plus longue ligne de la
       // nappe inférieure et le début de la colonne de la supérieure, à l'écran.
       const mesureS5 = () => {
-        const v = document.querySelector('#stage .view.on');
         const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-        const pts = v ? [...v.querySelectorAll('[data-sel="s0.inf_y-1"] circle')].filter(vis) : [];
-        const trait = v && v.querySelector('[data-sel="s0.inf_x-0"] line');
-        const renfX = v && v.querySelector('[data-sel="s0.inf_x-1"] line');
+        const pts = vuDessin('#stage .view.on [data-sel="s0.inf_y-1"] circle').filter(vis);
+        const trait = vuDessin('#stage .view.on [data-sel="s0.inf_x-0"] line')[0];
+        const renfX = vuDessin('#stage .view.on [data-sel="s0.inf_x-1"] line')[0];
         if (!pts.length || !vis(trait) || !vis(renfX)) return { vu: false, pts: pts.length };
         const haut = (l) => { const m = l.getScreenCTM(); return m.d * (l.y1.baseVal.value - parseFloat(l.getAttribute('stroke-width')) / 2) + m.f; };
         const m = trait.getScreenCTM();
         const bas = Math.max(...pts.map((c) => { const mc = c.getScreenCTM(); return mc.d * (c.cy.baseVal.value + c.r.baseVal.value) + mc.f; }));
         // (DAL5 : la légende COMMUNE des deux coupes — chaque armature une fois, le treillis en une entrée et ses deux axes ensemble)
-        const leg = [...v.querySelectorAll('text')].filter((t) => (/^R\d [XY] · .* · axe à \d+ · sur .+$/.test(t.textContent) || /^axes : Y à \d+ · X à \d+$/.test(t.textContent)) && vis(t)).map((t) => t.textContent);
+        // (lot DH, étape 5, le harnais suit : une légende se replie à la largeur de sa colonne — ses lignes se relisent d'un trait)
+        const mots = vuDessin('#stage .view.on text').filter(vis).map((t) => t.textContent.trim()).join(' ');
+        const leg = [...mots.matchAll(/R\d [XY] · [^·]+ · axe à \d+ · sur (?:renfort|la base) [XY]|axes : Y à \d+ · X à \d+/g)].map((m) => m[0]);
         const champ = document.querySelector('#donnees input[data-chemin="sections/0/faces/inf_y/couches/1/dist"]');
         // les deux colonnes de chaque légende : le début des supérieures, le bout de la plus longue ligne des inférieures (px)
-        const textes = [...v.querySelectorAll('text')].filter(vis);
+        const textes = vuDessin('#stage .view.on text').filter(vis);
         // (DAL9, 13/11/2026 : « Armature supérieure », plus « Nappe supérieure » — le harnais suit le libellé)
         const supG = Math.min(...textes.filter((t) => t.textContent === 'Armature supérieure').map((t) => t.getBoundingClientRect().left));
         const infD = Math.max(...textes.filter((t) => /^(Treillis |R\d |[XY] · |axes : )/.test(t.textContent) && t.getBoundingClientRect().left < supG - 1).map((t) => t.getBoundingClientRect().right));

@@ -394,3 +394,22 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
   (`sources.PAS_DES_NOTES`) ;
 - mutations jouées dans la suite même : `document` retiré des générateurs (le corpus d'avant), les générateurs d'un module
   retirés, un module de référence oublié, un manifeste muet — chacune rougit.
+
+## Les dessins de l'écran : le bloc « dessins » du harnais et sa suite (lot DH, étape 5, 23/12/2026)
+
+La règle, la méthode et les décisions : `docs/site/DESSINS_ECRAN.md` ; la mesure avant et après :
+`docs/site/mesures/2026-12-23_dessins_ecran.md`.
+
+- **Au navigateur**, `node site/web/verifier_site.js <adresse> <dossier> dessins[:<clé>]` (`site/web/outils/verifier_dessins.js`, le juge
+  `juge_dessins.js`) : chaque vue SVG de chaque module et de chaque bibliothèque, au PC, à la tablette et au téléphone, jugée sur ses
+  PIXELS — un texte qui en touche un autre, qu'un fond ou un trait cache, noyé dans ce qu'il recouvre, hors du dessin, sous 9 px. Les
+  états : `tests/etats_dessins_ecran.py` (les cas de référence dont le dessin diffère, et des cas construits) ; les cas construits se
+  rejouent avec une police de secours. À chaque module, cinq TÉMOINS prouvent que le juge voit (un texte cloné et décalé de 0,3 em, un
+  fond peint après un texte…). Découpé par module (`outils/parcours_parallele.py`), quatre à dix minutes chacun.
+- **Sans navigateur**, `tests/test_dessins_ecran.py` : la taille de chaque texte de chaque composition, les mêmes pièces d'une composition
+  à l'autre, la vignette, les copies nommées entre Python, CSS et JavaScript, les cas qui ont coûté ; ses mutations dans la suite même.
+- **Une suite qui lit un dessin** passe par `tests/compositions_dessin.py` : un dessin porte jusqu'à trois compositions, un trait s'y
+  compte sur UNE (`pc`), une phrase repliée s'y relit d'un trait (`phrases`).
+
+    /usr/bin/python3.12 tests/test_dessins_ecran.py             # deux à trois minutes ; « … bois sol » : ces modules
+    /usr/bin/python3.12 tests/etats_dessins_ecran.py --liste    # les états que le harnais ouvre

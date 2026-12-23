@@ -41,6 +41,7 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import dalle as P  # noqa: E402
 from api_web import dalle_positions as POS  # noqa: E402
@@ -535,7 +536,8 @@ chk(f"coupe : chaque barre coupée est un cercle de son Ø ({n_points} dans les 
     or svg.count('stroke="#FFFFFF"') == n_points, (svg.count("<circle"), n_points))
 chk("coupe : le renfort 3 Ø12 posé à 8 cm est un point de rayon 6 mm à 80 mm du dessous (y = 2,4u + 200 − 80)",
     re.search(r'<circle cx="[\d.]+" cy="([\d.]+)" r="6" fill="#1F5FA8"', svg) is not None)
-chk("coupe : les cotes h = 200, b = 1 000 et d = 141,4 (y_G = 5,86 cm, le calcul)", all(t in svg for t in ("h = 200", "b = 1 000", "d = 141,4")))
+# (lot DH, étape 5, la suite SUIT : un dessin porte ses compositions, une légende se replie — tests/compositions_dessin.py ; les milliers à l'espace fine)
+chk("coupe : les cotes h = 200, b = 1 000 et d = 141,4 (y_G = 5,86 cm, le calcul)", all(t in svg for t in ("h = 200", "b = 1\u202f000", "d = 141,4")))
 chk("« n barres » : n barres également réparties dans la bande (une demi-maille aux bords)",
     DD.positions({"type": "n_barres", "n": 4, "d": 12, "esp": 150}, 1000.0, 1) == [125.0, 375.0, 625.0, 875.0])
 chk("barres et treillis : b / e barres, centrées ; un renfort de même pas s'intercale d'une demi-maille",
@@ -543,8 +545,8 @@ chk("barres et treillis : b / e barres, centrées ; un renfort de même pas s'in
     and DD.positions({"type": "barres", "d": 12, "esp": 150}, 1000.0, 1) == [125.0 + 150 * k for k in range(6)])
 large = MO.verifier(dict(EN.nouvelle_dalle(), b=500))
 chk("une bande de 5 m se dessine en partie (1,20 m) et la cote le dit",
-    "1 200 vus sur b = 5 000" in DD.svg_coupe("t", large["sections"][0], large["dalle"])
-    and "1 200 vus sur b = 5 000" in DD.svg_plan("t", large["sections"][0], large["dalle"]))
+    "1\u202f200 vus sur b = 5\u202f000" in DD.svg_coupe("t", large["sections"][0], large["dalle"])
+    and "1\u202f200 vus sur b = 5\u202f000" in DD.svg_plan("t", large["sections"][0], large["dalle"]))
 plan = DD.svg_plan("t", s0, ref["dalle"])
 chk("plan : les deux nappes, leurs espacements cotés et le repère (principale Y)",
     all(t in plan for t in ("Armature inférieure", "Armature supérieure", ">100<", "direction principale : Y")), plan[:200])
@@ -641,8 +643,8 @@ chk("coupe ⊥ X (M_x,inf seul) : d = 145 de la face inférieure X — les fils 
 chk("la légende des couches dit la position en toutes lettres, la RÉELLE (« axe à 36 » ; un treillis unique, ses deux fils : « axes : "
     "Y à 35 · X à 45 » ; posée sur la base : « axe à 47 · sur la base Y ») — jamais « e = » ni « axe saisi » d'une couche que le site a "
     "posée ; l'espacement s'écrit Ø/e : « Ø12/150 »",
-    "Y · Ø12/150 · axe à 36" in ca and "axes : Y à 35 · X à 45" in ca and "axe à 47 · sur la base Y" in ca and "e = 35" not in ca
-    and "axe saisi" not in ca, re.findall(r"axes? [^<]+", ca))
+    "Y · Ø12/150 · axe à 36" in ca and "axes : Y à 35 · X à 45" in ca and "axe à 47 · sur la base Y" in CD.phrases(ca) and "e = 35" not in ca
+    and "axe saisi" not in CD.phrases(ca), re.findall(r"axes? [^<]+", ca))
 fo = saisir(ap, "nom", "Dalle 1")["donnees"]
 chk("une couche de treillis dit ses fils porteurs (Ø10 tous les 100 mm), sa position est nommée « Position » et vide = automatique "
     "(la position réelle : « auto · 3,6 » pour le Ø12 sup. Y)",
@@ -965,7 +967,7 @@ chk("le sélecteur de la base secondaire d'une prédalle (couture automatique) c
 # le DESSIN du joint (sous les deux coupes) : MESURÉ — la barre de couture centrée sur le joint, 2 × 550 mm à l'échelle de la
 # vue (k = min(1 ; W / L), L = 2 × 550 + 2 × 200 mm de marge, W = 1 000 mm), à sa position réelle (6,5 cm du dessous) ;
 # une pièce qui ouvre la couture ; une dalle coulée n'en a pas
-svg_j = rj["vues"][0]["svg"]
+svg_j = CD.pc(rj["vues"][0]["svg"])
 mj = re.search(r'<g class="pc couche" data-sel="s0\.joint-0"><line x1="([\d.-]+)" y1="([\d.-]+)" x2="([\d.-]+)" y2="([\d.-]+)"', svg_j)
 k_j = min(1.0, 1000.0 / (2 * 550 + 2 * 200))
 bloc_j = svg_j[svg_j.index('<g data-joint="x">'):] if '<g data-joint="x">' in svg_j else ""
@@ -1005,6 +1007,7 @@ def visibles(x):
     if isinstance(x, list):
         return [t for v in x for t in visibles(v)]
     if isinstance(x, str):
+        x = re.sub(r"<style>.*?</style>", "", x, flags=re.S)                  # (la feuille de style d'un dessin ne se lit pas)
         return [html.unescape(t) for t in ATTR_VISIBLES.findall(x)] + [html.unescape(re.sub(r"<[^>]+>", " ", x))]
     return []
 

@@ -41,8 +41,10 @@ import types
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import bois as B  # noqa: E402
 from api_web import commun as C  # noqa: E402
+from api_web import dessin_formats as DF  # noqa: E402
 from api_web import routeur as R  # noqa: E402
 from bois.poutre import donnees as D  # noqa: E402
 from bois.poutre import moteur as MO  # noqa: E402
@@ -669,15 +671,17 @@ class Balises(HTMLParser):
 
 
 def fautes_balises(h):
+    # (lot DH, étape 5, la suite SUIT) la feuille de style des compositions d'un dessin, mot pour mot, est la seule permise
     b = Balises()
-    b.feed(h)
+    b.feed(h.replace(f"<style>{DF.STYLE}</style>", ""))
     b.close()
     return b.fautes
 
 
 dangers = {k: fautes_balises(h) for k, h in dict(fragments, neuve="".join((r0["resultat"], r0["volets"], r0["donnees"]))).items()}
 chk("aucun fragment ne porte de script, de gestionnaire « on…= », de lien ni de ressource externe (les balises lues une à une, le nom piégé compris)",
-    not any(dangers.values()) and fautes_balises('<p onclick="x">') and fautes_balises('<a href="https://exemple.be">x</a>') and fautes_balises("<script>1</script>"),
+    not any(dangers.values()) and fautes_balises('<p onclick="x">') and fautes_balises('<a href="https://exemple.be">x</a>') and fautes_balises("<script>1</script>")
+    and fautes_balises("<style>@import url(//exemple.be/x.css)</style>") and not re.search(r"@import|url\(", DF.STYLE),
     {k: v[:3] for k, v in dangers.items() if v})
 
 
@@ -895,12 +899,13 @@ chk("les dessins écrivent les nombres du moteur : L, a, g, q, R_d, ±V_d, M_d e
     "k_crit·f_m,d, τ_d, f_v,d ; le platelage du seul maintien continu, les lamelles du seul lamellé-collé", not fdz, fdz[:3])
 svg_gl = resultat_module(B, ETATS["lamellé-collé GL24h 120 × 400 sur 8 m"])["vues"][2]["svg"]
 chk("la section d'un lamellé-collé 120 × 400 montre ses 10 lamelles horizontales (9 plans de collage), pas les cernes d'un bois massif",
-    len(re.findall(rf'<line [^>]*stroke="{B.DB.VEINE}" stroke-width="0.9"', svg_gl)) == 9 and "<circle" not in svg_gl and "<circle" in vues[2]["svg"])
+    # (lot DH, étape 5, la suite SUIT, ici et aux deux contrôles suivants : un dessin porte ses compositions, tests/compositions_dessin.py)
+    len(re.findall(rf'<line [^>]*stroke="{B.DB.VEINE}" stroke-width="0.9"', CD.pc(svg_gl))) == 9 and "<circle" not in svg_gl and "<circle" in vues[2]["svg"])
 grand = resultat_module(B, etat_avec(standard=False, b=400.0, h=2500.0, L=3.0, appui__a=600.0, appui__debord=500.0))["vues"][0]["svg"]
 chk("une poutre très haute sur une portée courte (400 × 2 500 sur 3 m, a = 600, débord 500) : le schéma est réduit et le DIT ; la note neuve ne dit rien",
-    "dessin réduit pour la lisibilité" in grand and "la hauteur de la poutre" in grand and "la longueur d'appui" in grand and "le débord" in grand
+    all(m in CD.phrases(grand) for m in ("dessin réduit pour la lisibilité", "la hauteur de la poutre", "la longueur d'appui", "le débord"))
     and "dessin réduit" not in vues[0]["svg"])
-ids = [re.search(r'<svg id="([^"]+)"', v["svg"]).group(1) for v in vues]
+ids = [CD.identifiant(v["svg"]) for v in vues]
 chk("chaque dessin a son identifiant, propre à la poutre ouverte (deux dessins d'une page ne se mêlent pas)", ids == ["bo0_schema", "bo0_deformee", "bo0_section"], ids)
 
 # ====================================================================== 9 bis. l'écran n'écrit aucune valeur de norme

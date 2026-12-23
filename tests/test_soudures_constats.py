@@ -435,13 +435,14 @@ r_sig = ET.verifier(c8([segment("bas", -50, -100, 50, -100), segment("verticale"
 svg_sig = " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig))
 r_sig2 = ET.verifier(c8([segment("v", 0, -100, 0, 100)], Vy=-50, Mz=-5))
 svg_sig2 = " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig2))
-chk("C5 · légendes SIGNÉES (signe « − ») : C8 V_y −50, M_z +5 → « V_y = −50,0 kN », « M_z = 5,00 kN·m » ; M_z −5 → « M_z = −5,00 kN·m » — "
+# (lot DH, étape 5, le test SUIT : un effort saisi s'écrit comme son champ, « −50 », plus « −50,0 »)
+chk("C5 · légendes SIGNÉES (signe « − ») : C8 V_y −50, M_z +5 → « V_y = −50 kN », « M_z = 5 kN·m » ; M_z −5 → « M_z = −5 kN·m » — "
     "avant : « V_y = 50,0 kN » et « M_z = 5,00 kN·m » (valeurs absolues)",
-    "V_y = −50,0 kN" in svg_sig and "M_z = 5,00 kN·m" in svg_sig and "M_z = −5,00 kN·m" in svg_sig2 and "V_y = 50,0 kN" not in svg_sig,
+    "V_y = −50 kN" in svg_sig and "M_z = 5 kN·m" in svg_sig and "M_z = −5 kN·m" in svg_sig2 and "V_y = 50 kN" not in svg_sig,
     re.findall(r"[VM]_[xyz] = [^<·]*", svg_sig + svg_sig2)[:6])
 svg_c3 = " ".join(SC.svg(d, "t") for _, _, d in SC.vues(ET.verifier(ET.nouveau_cas("C3"))))
-chk("C5 · la console C3 (V saisi +60, vers le bas = −V_y du joint) : l'élévation écrit la valeur SAISIE, « V = 60,0 kN » (jamais « −60,0 »)",
-    "V = 60,0 kN" in svg_c3 and "V = −60,0 kN" not in svg_c3, re.findall(r"V = [^<]*", svg_c3)[:3])
+chk("C5 · la console C3 (V saisi +60, vers le bas = −V_y du joint) : l'élévation écrit la valeur SAISIE, « V = 60 kN » (jamais « −60 »)",
+    "V = 60 kN" in svg_c3 and "V = −60 kN" not in svg_c3, re.findall(r"V = [^<]*", svg_c3)[:3])
 
 
 def kn_avant(v):
@@ -452,7 +453,7 @@ def kn_avant(v):
 svg_m = mutation(SC, "_kn", kn_avant, lambda: " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sig)))
 svg_m2 = mutation(SC, "taux_texte", lambda t, nbsp=False: f"{t * 100:.0f} %", lambda: " ".join(SC.svg(d, "t") for _, _, d in SC.vues(r_sur)))
 chk("C5 · MUTATIONS « valeur absolue » et « entier au pair » (les anciennes écritures) : « V_y = 50,0 kN » et « ◉ 100 % » reviennent — "
-    "les contrôles des légendes et du marqueur rougissent", "V_y = 50,0 kN" in svg_m and "V_y = −50,0 kN" not in svg_m
+    "les contrôles des légendes et du marqueur rougissent", "V_y = 50,0 kN" in svg_m and "V_y = −50 kN" not in svg_m
     and "◉ 100 %" in svg_m2 and "◉ 100,04 %" not in svg_m2)
 chk("C5 · UN jeu de seuils de couleur (celui du site, 0,95 / 1,0) : affichage.bande ≡ api_web.commun.niveau sur un balayage ; l'encart "
     "(dessin.couleur_taux) et la carte des taux le suivent — avant : 0,85 au moteur et au PDF, 0,95 à l'écran, 0,70 dans l'encart",

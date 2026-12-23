@@ -33,6 +33,7 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import poutre as P  # noqa: E402
 from api_web import routeur as R  # noqa: E402
@@ -477,7 +478,8 @@ chk("… le moteur pose chaque cadre autour de SES barres, dans l'enrobage (jama
     all(c0 - 1e-9 <= k["x0"] < k["x1"] <= b0 - c0 + 1e-9 for k in cds) and cds[0]["x0"] < xs0[0] - 1.0 and cds[0]["x1"] > xs0[2] + 1.0
     and xs0[0] < cds[1]["x0"] < xs0[1] - 1.0 and cds[1]["x1"] > xs0[3] + 1.0 and xs0[2] < cds[0]["x1"] < xs0[3], (cds, xs0))
 out = req(module="poutre", action="calculer", etat=e)
-g_cadres = re.findall(r'<g class="pc cadre" data-sel="s0\.cadre-(\d)" data-cadre="\d" data-type="(\w+)" data-brins="\d" data-de="(\d+)" data-a="(\d+)">', out["vues"][0]["svg"])
+g_cadres = re.findall(r'<g class="pc cadre" data-sel="s0\.cadre-(\d)" data-cadre="\d" data-type="(\w+)" data-brins="\d" data-de="(\d+)" data-a="(\d+)">',
+                      CD.pc(out["vues"][0]["svg"]))       # (lot DH, étape 5, la suite SUIT : un dessin porte ses compositions)
 chk("… et le dessin dit, pour chaque cadre, les barres que le moteur lui a données", g_cadres == [("0", "etrier", "1", "3"), ("1", "etrier", "2", "4")], g_cadres)
 pick = re.findall(r'<div class="et-barres" data-plage="sections/0/etriers/(\d)/plage" data-type="(\w+)" data-de="(\d)" data-a="(\d)" data-n="(\d)">(.*?)</div>', out["donnees"])
 chk("… et les données : le choix des barres de chaque cadre, ses bouts éclairés, aucune barre de trop",

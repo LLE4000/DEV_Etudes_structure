@@ -1,18 +1,22 @@
 // LE BLOC « DESSINS » DU HARNAIS (lot DH, étape 5, E2b) : chaque vue SVG de chaque module, chaque dessin des bibliothèques, au
 // PC, à la tablette et au téléphone, jugé sur ses PIXELS (juge_dessins.js) : aucun texte qui en touche un autre, qu'un fond ou un
-// trait cache, qui sort du dessin, ni de moins de 9 px à l'écran. La règle, la méthode et les décisions : docs/site/DESSINS_ECRAN.md.
+// trait cache, qui se noie dans ce qu'il recouvre, qui sort du dessin, ni de moins de 9 px à l'écran. La règle, la méthode et les
+// décisions : docs/site/DESSINS_ECRAN.md.
 //
 //   node site/web/verifier_site.js <base> <captures> dessins                    tous les modules, puis les bibliothèques
 //   … dessins:<module>            un module (« dessins:sol »), ou une bibliothèque (« dessins:bibliotheque-acier »)
+//   DESSINS_ETATS='-dur-|-ref-00$'   (variable d'environnement) ces états-là seulement : une passe courte, pour comparer deux sites
+//
+// Les comptes vont dans le dossier des captures : compte_dessins.jsonl (par module et par format), dessins_etats.jsonl (par état).
 //
 // LES ÉTATS joués : ceux de tests/etats_dessins_ecran.py — les cas de référence dont le dessin diffère, et des cas CONSTRUITS
 // (noms longs, douze montants, huit sondages, cotes très petites, très grandes, négatives) —, semés dans la mémoire du navigateur
 // et calculés par le vrai moteur (Pyodide). La police : Inter, celle du site ; puis une police de SECOURS plus large (DejaVu Sans),
-// au PC et au téléphone : là, un texte ne touche pas son voisin et ne sort pas non plus.
+// au PC et au téléphone, sur les cas construits (les plus serrés) : là, un texte ne touche pas son voisin et ne sort pas non plus.
 //
 // LE JUGE FAIT SES PREUVES à chaque module, sur sa première vue : un texte cloné et décalé de 0,3 em, un fond peint après un texte,
-// un texte poussé hors du dessin, un texte de 6 px — les quatre fautes doivent être VUES, ou le bloc rougit (un juge aveugle dit
-// toujours vert).
+// une tache de sa couleur sous un texte, un texte poussé hors du dessin, un texte de 6 px — les cinq fautes doivent être VUES, ou le
+// bloc rougit (un juge aveugle dit toujours vert).
 //
 // Un outil : jamais chargé par une page. Il est appelé par verifier_site.js, qui lui passe son navigateur et ses aides.
 const fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -44,7 +48,7 @@ function registre() {
   return JSON.parse(src.match(/MODULES = (\{.*?\});/s)[1]);
 }
 
-// ---------------------------------------------------------------- les quatre témoins du juge, posés sur la vue ouverte
+// ---------------------------------------------------------------- les cinq témoins du juge, posés sur la vue ouverte
 // ``quoi`` : la faute à faire sur le premier texte lisible (au moins trois lettres) de la scène ; rend ce texte, ou ''
 const poserTemoin = (pg, racine, quoi) => pg.evaluate(([racine, quoi, VIS]) => {
   document.querySelectorAll('[data-jd-temoin]').forEach((e) => { if (e.dataset.jdTemoin === 'ajout') e.remove(); else { e.setAttribute('style', e.dataset.jdStyle || ''); e.removeAttribute('data-jd-temoin'); } });
@@ -58,10 +62,11 @@ const poserTemoin = (pg, racine, quoi) => pg.evaluate(([racine, quoi, VIS]) => {
     const c = t.cloneNode(true);
     c.setAttribute('transform', `translate(${0.3 * em} 0)`); c.setAttribute('data-jd-temoin', 'ajout'); c.removeAttribute('id');
     t.after(c);
-  } else if (quoi === 'caché') {
+  } else if (quoi === 'caché' || quoi === 'noyé') {
+    // (la moitié du texte sous un fond blanc peint après lui ; ou posée sur une tache de sa propre couleur)
     const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    for (const [k, v] of Object.entries({ x: b.x, y: b.y, width: b.width / 2, height: b.height, fill: '#ffffff', 'data-jd-temoin': 'ajout' })) r.setAttribute(k, v);
-    t.after(r);
+    for (const [k, v] of Object.entries({ x: b.x, y: b.y, width: b.width / 2, height: b.height, fill: quoi === 'caché' ? '#ffffff' : getComputedStyle(t).fill, 'data-jd-temoin': 'ajout' })) r.setAttribute(k, v);
+    if (quoi === 'caché') t.after(r); else { r.style.stroke = 'none'; t.before(r); t.dataset.jdStyle = t.getAttribute('style') || ''; t.dataset.jdTemoin = 'style'; t.style.stroke = 'none'; }
   } else {
     t.dataset.jdStyle = t.getAttribute('style') || ''; t.dataset.jdTemoin = 'style';
     if (quoi === 'petit') t.style.fontSize = `${(6 * em) / (t.getScreenCTM().a * em)}px`;
@@ -72,18 +77,18 @@ const poserTemoin = (pg, racine, quoi) => pg.evaluate(([racine, quoi, VIS]) => {
 
 async function preuvesDuJuge({ pg, juge, racine, verif, dit }) {
   const vues = [];
-  for (const quoi of ['touchent', 'caché', 'hors', 'petit']) {
+  for (const quoi of ['touchent', 'caché', 'noyé', 'hors', 'petit']) {
     const t = await poserTemoin(pg, racine, quoi);
     const r = t ? await JD.jugerPage(pg, juge, { racine }) : [];
     vues.push(`${quoi} ${t && r.some((s) => s.fautes.some((f) => f.motif === quoi)) ? 'vu' : `PAS VU${t ? ` (« ${t} »)` : ' (aucun texte)'}`}`);
   }
   await poserTemoin(pg, racine, '');
-  verif(`${dit} · le juge fait ses preuves : un texte cloné et décalé de 0,3 em, un fond peint après un texte, un texte hors du dessin, un texte de 6 px — chacun est vu`,
+  verif(`${dit} · le juge fait ses preuves : un texte cloné et décalé de 0,3 em, un fond peint après un texte, une tache de sa couleur dessous, un texte hors du dessin, un texte de 6 px — chacun est vu`,
     vues.every((x) => x.endsWith(' vu')), vues.join(' ; '));
 }
 
 // ---------------------------------------------------------------- juger ce qui est à l'écran ; tenir le compte
-const VIDE = () => ({ scenes: 0, textes: 0, touchent: 0, 'caché': 0, hors: 0, petit: 0, 'non lu': 0 });
+const VIDE = () => ({ scenes: 0, textes: 0, touchent: 0, 'caché': 0, 'noyé': 0, hors: 0, petit: 0, 'non lu': 0 });
 function ajouter(compte, cle, res) {
   const t = compte[cle] = compte[cle] || VIDE();
   for (const r of res) { t.scenes += 1; t.textes += r.textes; for (const f of r.fautes) t[f.motif] += 1; }
@@ -108,7 +113,7 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
   pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 200)));
   let premier = true;
   for (const x of etats) {
-    const fautes = [];
+    const fautes = [], sien = {};
     let n = { vues: 0, textes: 0 }, panne = '';
     try {
       const m0 = await ouvrir(pg, `${BASE}/${page}?note=${encodeURIComponent(x.id)}`);
@@ -124,12 +129,14 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
         const res = await JD.jugerPage(pg, juge, { racine: '#stage',
           garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${x.id}_${v || 'vue'}_${format}${police ? '_secours' : ''}.png`), Buffer.from(png, 'base64')) });
         ajouter(compte, `${module}|${format}${police ? '|secours' : ''}`, res);
+        ajouter(sien, 'x', res);
         n.vues += res.length; n.textes += res.reduce((s, r) => s + r.textes, 0);
         const f = direFautes(res, !!police);
         if (f.length) fautes.push(`${v || 'vue'} : ${f.slice(0, 6).join(' ; ')}${f.length > 6 ? ` … (${f.length})` : ''}`);
         if (premier && !police && res.some((r) => r.textes > 2)) { premier = false; await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
       }
     } catch (e) { panne = String(e.message || e).slice(0, 300); }
+    fs.appendFileSync(path.join(OUT, 'dessins_etats.jsonl'), JSON.stringify({ module, format, police: police || '', etat: x.id, panne, ...(sien.x || VIDE()) }) + '\n');
     verif(`${dit} · ${x.nom} : aucun texte n'en touche un autre, n'est caché, ne sort du dessin${police ? '' : ', ne fait moins de 9 px'}`,
       !panne && !fautes.length && n.vues > 0, panne || (fautes.length ? fautes.join(' | ') : `${n.vues} vues, ${n.textes} textes`).slice(0, 1500));
   }
@@ -187,6 +194,14 @@ async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, police, co
       if (!ok) continue;
       await calme(); await juger(`${r} ${param}=${val}`); await parcourir(`${r} ${param}=${val}`);
     }
+    // les sections d'exemple de l'éditeur (« Section quelconque ») : la première scène porte ses cotes et le nom de ses axes
+    const exemples = await pg.$$eval('#bib-corps [data-sq-exemple]', (bs) => [...new Set(bs.map((x) => x.dataset.sqExemple))]);
+    for (const e of exemples) {
+      await ouvrirRubrique(r);
+      if (!await pg.evaluate((e) => { const z = document.querySelector(`#bib-corps [data-sq-exemple="${CSS.escape(e)}"]`); if (z) z.click(); return !!z; }, e)) continue;
+      await pg.waitForSelector('[data-sq-matiere]', { state: 'attached', timeout: 60000 }).catch(() => {});
+      await calme(); await pg.waitForTimeout(250); await juger(`${r} exemple ${e}`);
+    }
     if (scenes || fautes.length) {
       verif(`${dit} · ${r} : aucun texte n'en touche un autre, n'est caché, ne sort du dessin${police ? '' : ', ne fait moins de 9 px'}`, !fautes.length,
         (fautes.length ? fautes.join(' | ') : `${scenes} dessins, ${textes} textes`).slice(0, 1800));
@@ -207,12 +222,14 @@ async function jouer({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, cl
   process.env.PASSAGE = '1';
   try {
     for (const module of modules) {
-      const { etats, refus } = etatsDe(module);
+      const { etats: tous, refus } = etatsDe(module);
+      const etats = process.env.DESSINS_ETATS ? tous.filter((x) => new RegExp(process.env.DESSINS_ETATS).test(x.id)) : tous;
       if (refus.length) verif(`dessins · ${module} : chaque état construit est accepté par le moteur`, false, refus.join(' | ').slice(0, 900));
-      if (!etats.length) { console.log(`..  dessins · ${module} : aucun dessin à l'écran (tests/etats_dessins_ecran.py, SANS_ETAT)`); continue; }
+      if (!etats.length) { verif(`dessins · ${module} : des états à ouvrir (tests/etats_dessins_ecran.py)`, false); continue; }
       const commun = { b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page: MODS[module].page, etats, compte };
       for (const format of Object.keys(FORMATS)) await jouerModule({ ...commun, format });
-      for (const format of SECOURS.formats) await jouerModule({ ...commun, format, police: SECOURS.police });
+      const serres = etats.filter((x) => x.id.includes('-dur-'));
+      for (const format of SECOURS.formats) await jouerModule({ ...commun, etats: serres.length ? serres : etats.slice(0, 1), format, police: SECOURS.police });
     }
   } finally { if (passage === undefined) delete process.env.PASSAGE; else process.env.PASSAGE = passage; }
   for (const page of pages) {
@@ -220,7 +237,7 @@ async function jouer({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, cl
     for (const format of SECOURS.formats) await jouerBibliotheque({ b, BASE, OUT, verif, page, format, police: SECOURS.police, compte });
   }
   // le compte, une ligne par module et par format : le tableau de la mesure datée (docs/site/mesures/)
-  for (const [k, t] of Object.entries(compte)) console.log(`..  compte dessins ${k.replace(/\|/g, ' · ')} : ${t.scenes} dessins, ${t.textes} textes — touchent ${t.touchent}, cachés ${t['caché']}, hors ${t.hors}, moins de 9 px ${t.petit}, non lus ${t['non lu']}`);
+  for (const [k, t] of Object.entries(compte)) console.log(`..  compte dessins ${k.replace(/\|/g, ' · ')} : ${t.scenes} dessins, ${t.textes} textes — touchent ${t.touchent}, cachés ${t['caché']}, noyés ${t['noyé']}, hors ${t.hors}, moins de 9 px ${t.petit}, non lus ${t['non lu']}`);
   fs.appendFileSync(path.join(OUT, 'compte_dessins.jsonl'), Object.entries(compte).map(([k, t]) => JSON.stringify({ k, ...t })).join('\n') + '\n');
 }
 

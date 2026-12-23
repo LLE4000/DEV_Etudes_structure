@@ -27,6 +27,7 @@ import xml.etree.ElementTree as ET
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
+import compositions_dessin as CD  # noqa: E402
 import etats_dessins_ecran as ETATS  # noqa: E402
 from acier.soudures import schemas as SCH  # noqa: E402
 from api_web import biblio_poutres_dessin as BPD  # noqa: E402
@@ -122,12 +123,11 @@ def copies(juge=JUGE, soud=SOUD, autres=AUTRES, style=DF.STYLE):
 # ====================================================================== 2. la taille des textes
 def compositions(svg):
     """[(les places où elle se lit, son <svg>)] d'un dessin : ses compositions, sinon lui-même partout."""
-    if not re.match(r'\s*<svg\b[^>]*\sclass="dx[ "]', svg):
+    c = CD.compositions(svg)
+    if len(c) == 1:
         return [(DF.PC + DF.DEBOUT + DF.ETROITES, svg)]
-    morceaux = re.split(r'(?=<svg class="dx-[lme][ "])', svg)[1:]
-    trois = any(m.startswith('<svg class="dx-m') for m in morceaux)
-    places = {"l": DF.PC if trois else DF.PC + DF.DEBOUT, "m": DF.DEBOUT, "e": DF.ETROITES}
-    return [(places[m[len('<svg class="dx-')]], m) for m in morceaux]
+    places = {"l": DF.PC if "m" in c else DF.PC + DF.DEBOUT, "m": DF.DEBOUT, "e": DF.ETROITES}
+    return [(places[n], m) for n, m in c.items()]
 
 
 def _arbre(svg):
@@ -152,18 +152,8 @@ def tailles(svg):
                 return
             for c in e:
                 va(c, fs)
-        va(_arbre(_ferme(morceau)), None)
+        va(_arbre(morceau), None)
     return out
-
-
-def _ferme(morceau):
-    """Le morceau d'une composition, jusqu'à la fermeture de SON <svg>."""
-    n = 0
-    for m in re.finditer(r"<svg\b|</svg>", morceau):
-        n += 1 if m.group(0) == "<svg" else -1
-        if n == 0:
-            return morceau[:m.end()]
-    return morceau
 
 
 def petits(svg, seuil=DF.PETIT - 0.05):
@@ -181,7 +171,6 @@ def mal_composees(svg):
     morceaux = compositions(svg)
     seles = []
     for _places, m in morceaux:
-        m = _ferme(m)
         siens = set(re.findall(r'\sid="([^"]+)"', m))
         perdus = sorted({r for r in re.findall(r'url\(#([^)]+)\)|href="#([^"]+)"', m) for r in r if r and r not in siens})
         if perdus:
@@ -279,7 +268,7 @@ def servir_large(svgs):
     """La composition large d'un dessin à trois compositions, seule : elle se lit alors partout."""
     for s in svgs:
         if 'class="dx' in s[:200]:
-            l = _ferme(compositions(s)[0][1]).replace('class="dx-l"', "", 1).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
+            l = compositions(s)[0][1].replace('class="dx-l"', "", 1).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
             if petits(l):
                 return l
     return svgs[0]

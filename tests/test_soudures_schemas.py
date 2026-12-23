@@ -24,6 +24,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+from acier.soudures import configurations as CF  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import schemas as SC  # noqa: E402
 
@@ -74,35 +75,60 @@ t1 = " ".join(textes(SVGS["C1"][1][0])) + " | " + " ".join(textes(SVGS["C1"][1][
 chk("C1 : L_rec = 120, b = 100, symbole « a 5 », plats nommés avec leur épaisseur, coupe A-A cotée t_A / t_B",
     "L_rec = 120" in t1 and "b = 100" in t1 and "a 5" in t1 and "Plat A · t 10" in t1 and "Plat B · t 10" in t1 and "t_A 10" in t1 and "t_B 10" in t1, t1)
 t2 = " ".join(textes(SVGS["C2"][1][0]))
-chk("C2 coupe : t_B 10, t_A 12, N = 40,0 kN et M = 1,00 kN·m dans le sens saisi, symbole a 5",
-    "t_B 10" in t2 and "t_A 12" in t2 and "N = 40,0 kN" in t2 and "M = 1,00 kN·m" in t2 and "a 5" in t2, t2)
+# (lot DH, étape 5, le test SUIT, ici et plus bas : un effort saisi s'écrit comme son champ, « 40 » et non « 40,0 »)
+chk("C2 coupe : t_B 10, t_A 12, N = 40 kN et M = 1 kN·m dans le sens saisi, symbole a 5",
+    "t_B 10" in t2 and "t_A 12" in t2 and "N = 40 kN" in t2 and "M = 1 kN·m" in t2 and "a 5" in t2, t2)
 t3 = " ".join(textes(SVGS["C3"][1][0]))
-chk("C3 élévation : HEB 200 du catalogue nommé et coté (h_p = 200), plat 200 × 10, e = 150, h = 200, V = 60,0 kN (la valeur saisie, signée), "
+chk("C3 élévation : HEB 200 du catalogue nommé et coté (h_p = 200), plat 200 × 10, e = 150, h = 200, V = 60 kN (la valeur saisie, signée), "
     "◉ 60,7 % (l'écriture unique du taux, 03/12/2026 ; avant : ◉ 61 %)",
     "HEB 200" in t3 and "h_p = 200" in t3 and "Console · plat 200 × 10" in t3 and "e = 150" in t3 and "h = 200" in t3
-    and "V = 60,0 kN" in t3 and "◉ 60,7 %" in t3, t3)
+    and "V = 60 kN" in t3 and "◉ 60,7 %" in t3, t3)
 t3b = " ".join(textes(SVGS["C3"][1][1]))
 chk("C3 coupe horizontale : t 10, b_p = 200, symbole a 5 ; section en I réelle (congés : polygone de plus de 20 sommets)",
     "t 10" in t3b and "b_p = 200" in t3b and "a 5" in t3b
     and max(len(p.get("points").split()) for p in XT.fromstring(SVGS["C3"][1][1]).iter("{http://www.w3.org/2000/svg}polygon")) > 20, t3b)
 t4 = " ".join(textes(SVGS["C4"][1][0]))
-# (03/12/2026, constat 5) les légendes sont SIGNÉES : V = 40 kN saisi vers le bas est V_y = −40 kN dans le repère du joint (avant : « 40,0 »)
-chk("C4 : b_x = 200, b_y = 150, x_V = 250, y_V 75, bloc des efforts « V_y = −40,0 kN » (signé ; avant : « 40,0 »), trait de coupe A-A",
-    "b_x = 200" in t4 and "b_y = 150" in t4 and "x_V = 250" in t4 and "y_V 75" in t4 and "V_y = −40,0 kN" in t4 and t4.count("A") >= 2, t4)
+# (lot DH, étape 5, le test SUIT : un effort s'écrit sous le nom, au signe et avec les décimales de son CHAMP — « V 40 » saisi vers le bas se
+# lisait « V_y = −40,0 kN », le nom et le signe du repère du joint ; constat 5 du 03/12/2026 : la valeur reste signée)
+chk("C4 : b_x = 200, b_y = 150, x_V = 250, y_V 75, bloc des efforts « V = 40 kN » (la saisie ; avant : « V_y = −40,0 kN »), trait de coupe A-A",
+    "b_x = 200" in t4 and "b_y = 150" in t4 and "x_V = 250" in t4 and "y_V 75" in t4 and "V = 40 kN" in t4 and "V_y =" not in t4 and t4.count("A") >= 2, t4)
 t5 = " ".join(textes(SVGS["C5"][1][0])) + " | " + " ".join(textes(SVGS["C5"][1][1]))
-chk("C5 : IPE 200 sur platine t 15, h = 200, b = 100, symboles a 5 (semelles) et a 4 (âme), M_y = 30,00 kN·m et V_z = 60,0 kN en élévation",
+chk("C5 : IPE 200 sur platine t 15, h = 200, b = 100, symboles a 5 (semelles) et a 4 (âme), « V_z = 60 kN » et « M_y = 30 kN·m » dans les DEUX vues",
     "IPE 200 sur platine t 15" in t5 and "h = 200" in t5 and "b = 100" in t5 and "a 5" in t5 and "a 4" in t5
-    and "M_y = 30,00 kN·m" in t5 and "V_z = 60,0 kN" in t5 and "t_p 15" in t5, t5)
+    and t5.count("M_y = 30 kN·m") == 2 and t5.count("V_z = 60 kN") == 2 and "M_x" not in t5 and "t_p 15" in t5, t5)
 t6 = " ".join(textes(SVGS["C6"][1][0]))
 # (lot DH, K4.7, le test SUIT : le nom du profilé s'écrit à la française, « SHS 100x100x5 » → « SHS 100×100×5 »)
-chk("C6 : SHS 100×100×5 nommé (écrit à la française), b = 100 et h = 100, bloc « N = 50,0 kN ⊙ (arrachement) », symbole a 4",
-    "SHS 100×100×5" in t6 and "SHS 100x100x5" not in t6 and "b = 100" in t6 and "h = 100" in t6 and "N = 50,0 kN ⊙ (arrachement)" in t6 and "a 4" in t6, t6)
+chk("C6 : SHS 100×100×5 nommé (écrit à la française), b = 100 et h = 100, bloc « N = 50 kN ⊙ (arrachement) », symbole a 4",
+    "SHS 100×100×5" in t6 and "SHS 100x100x5" not in t6 and "b = 100" in t6 and "h = 100" in t6 and "N = 50 kN ⊙ (arrachement)" in t6 and "a 4" in t6, t6)
 t7 = " ".join(textes(SVGS["C7"][1][0])) + " | " + " ".join(textes(SVGS["C7"][1][1]))
-chk("C7 pleine : b = 150, N = 200,0 kN, symbole « pleine pénétration », coupe « chanfrein en X » cotée t 12",
-    "b = 150" in t7 and "N = 200,0 kN" in t7 and "pleine pénétration" in t7 and "chanfrein en X" in t7 and "t 12" in t7, t7)
+chk("C7 pleine : b = 150, N = 200 kN, symbole « pleine pénétration », coupe « chanfrein en X » cotée t 12",
+    "b = 150" in t7 and "N = 200 kN" in t7 and "pleine pénétration" in t7 and "chanfrein en X" in t7 and "t 12" in t7, t7)
 t8 = " ".join(textes(SVGS["C8"][1][0]))
-chk("C8 : les chaînes nommées avec leur gorge (cordon 1 · a 5), R et G, bloc V_y = −60,0 kN (signé ; avant : « 60,0 ») · M_x = 9,00 kN·m",
-    "cordon 1 · a 5" in t8 and "cordon 2 · a 5" in t8 and "R" in t8 and "G" in t8 and "V_y = −60,0 kN" in t8 and "M_x = 9,00 kN·m" in t8, t8)
+chk("C8 : les chaînes nommées avec leur gorge (cordon 1 · a 5), R et G, bloc V_y = −60 kN (signé) · M_x = 9 kN·m — saisis dans le repère du joint",
+    "cordon 1 · a 5" in t8 and "cordon 2 · a 5" in t8 and "R" in t8 and "G" in t8 and "V_y = −60 kN" in t8 and "M_x = 9 kN·m" in t8, t8)
+
+# ---- NOMS_SAISIS (schemas), copie nommée des ``Efforts(…)`` de configurations : chaque effort d'un gabarit, saisi SEUL
+ATTENDU = {"V_z": "Vz", "V_y": "Vy", "M_y": "My", "M_z": "Mz"}
+
+
+def mal_nommes():
+    """Les efforts saisis seuls que la vue de face écrit sous un autre nom ou une autre valeur : [« … »]."""
+    ko = []
+    for config in ("C4", "C5", "C6"):
+        for cle, _lib, unite, _aide in CF.EFFORTS[config]:
+            for val in (12.5, -7.25):
+                c = verif(config, None, {k: (val if k == cle else 0.0) for k, *_r in CF.EFFORTS[config]})
+                t = " ".join(textes(SC.svg(SC.vues(c)[0][2])))
+                nom = next((n for n, k in ATTENDU.items() if k == cle), cle)
+                if f"{nom} = {str(val).replace('.', ',').replace('-', '−')} {unite}" not in t:
+                    ko.append(f"{config} {cle} = {val} : « {nom} » absent de « {t[-160:]} »")
+    return ko
+
+
+chk("C4, C5, C6 : chaque effort saisi seul se lit sur la vue de face sous le nom, au signe et à la valeur de son champ", not mal_nommes(), mal_nommes()[:4])
+_noms, SC.NOMS_SAISIS = SC.NOMS_SAISIS, {}
+chk("mutation : les noms du repère du joint (avant l'étape 5 : V_z saisi se lisait « V_y ») → rouge", len(mal_nommes()) >= 8, mal_nommes()[:2])
+SC.NOMS_SAISIS = _noms
 
 print("\n=== 3. Jonctions, tronçons, exclus, variantes ===")
 r = verif("C2", {"jonction": "pleine", "tB": 30, "tA": 30}, {"N": 400})
@@ -142,13 +168,13 @@ r = verif("C7", {"penetration": "partielle"}, {"M": 2.0, "V": 20.0})
 v = SC.vues(r)
 t7p = " ".join(textes(SC.svg(v[0][2]))) + " | " + " ".join(textes(SC.svg(v[1][2])))
 chk("C7 partielle p = 5 : symbole « s 5 », coupe « pénétration partielle p des deux faces » cotée p 5, V et M dessinés",
-    "s 5" in t7p and "pénétration partielle p des deux faces" in t7p and "p 5" in t7p and "V = 20,0 kN" in t7p and "M = 2,00 kN·m" in t7p, t7p)
+    "s 5" in t7p and "pénétration partielle p des deux faces" in t7p and "p 5" in t7p and "V = 20 kN" in t7p and "M = 2 kN·m" in t7p, t7p)
 r = verif("C8", {"elements": [{"type": "arc", "xc": 0, "yc": 0, "r": 60, "ang1": 0, "ang2": 360, "a": 4, "cote": 1, "troncons": {"n": 3, "l": 50}},
                               {"type": "segment", "x1": -100, "y1": -90, "x2": 100, "y2": -90, "a": 5, "cote": 1}]}, {"N": 50, "Mz": 3})
 v = SC.vues(r)
 s = SC.svg(v[0][2])
 chk("C8 cercle par tronçons + segment : trois arcs nommés « arc 1 · tronçon k · a 4 », M_z en arc, N en ⊙, tout dans la boîte",
-    all(f"arc 1 · tronçon {k} · a 4" in " ".join(textes(s)) for k in (1, 2, 3)) and "M_z = 3,00 kN·m" in " ".join(textes(s))
+    all(f"arc 1 · tronçon {k} · a 4" in " ".join(textes(s)) for k in (1, 2, 3)) and "M_z = 3 kN·m" in " ".join(textes(s))
     and "⊙" in " ".join(textes(s)) and dans_la_boite(v[0][2])[0], dans_la_boite(v[0][2])[1])
 SEG8 = {"type": "segment", "x1": 0, "y1": -100, "x2": 0, "y2": 100, "a": 6, "cote": 1}
 r = verif("C8", {"elements": [dict(SEG8, soudure="partielle", t=10)]}, {"Vy": -60})
@@ -162,8 +188,8 @@ chk("C8 pleine pénétration t = 10 : l'étiquette dit « cordon 1 · a 10 » (l
     "cordon 1 · a 10" in t8p and [(c["nom"], c["a"]) for c in r["chaines"]] == [("cordon 1", 10.0)], (t8p, r["chaines"]))
 r = verif("C1", {}, {"N": -80})
 s = SC.svg(SC.vues(r)[0][2])
-chk("C1 en compression (N < 0) : la flèche vient sur le bout du plat (pointe au bout), étiquette SIGNÉE N = −80,0 kN (avant : « 80,0 »)",
-    "N = −80,0 kN" in " ".join(textes(s)) and 'class="fzh"' in s)
+chk("C1 en compression (N < 0) : la flèche vient sur le bout du plat (pointe au bout), étiquette SIGNÉE N = −80 kN (avant : « 80,0 »)",
+    "N = −80 kN" in " ".join(textes(s)) and 'class="fzh"' in s)
 chk("refus avant construction (profilé inconnu) : aucune vue", SC.vues(verif("C5", {"profil": "IPE 999"})) == [])
 
 print("\n=== 4. Le peintre du kit (PDF) et la pureté ===")
