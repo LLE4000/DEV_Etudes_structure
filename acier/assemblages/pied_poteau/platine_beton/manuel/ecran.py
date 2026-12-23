@@ -21,6 +21,7 @@ bord haut). La bascule de mode reprend la disposition (conversion.py).
 import streamlit as st
 
 from acier.js import N, js_str
+from acier import ecriture as EC
 from acier.formats import F, pct, nb
 from acier.assemblages import carte as kit
 from acier.assemblages.ui_commun import (bloc_statut_ligne, badge_nature, tableau_md, tableau_html, taux_html, Html,
@@ -38,6 +39,7 @@ from . import elements as EL
 from .methode import METHODE
 from .moteur import GROUPES_VERIF
 from .conversion import disposition_reguliere
+from acier.assemblages import ed_saisi as ES
 
 __all__ = ["changer_mode", "carte", "bandeau", "dessins", "onglets"]
 
@@ -319,7 +321,7 @@ def complement_bandeau(R):
     inf = P["t_req"] == float("inf")
     req = "∞" if inf else F(P["t_req"], 1)
     tient = (not inf) and P["t_req"] <= tp + 1e-9
-    comp = ("— épaisseur requise " + req + (" ≤ " if tient else " > ") + "tp " + F(tp, 0) + " mm · "
+    comp = ("— épaisseur requise " + req + (" ≤ " if tient else " > ") + "tp " + ES.saisie(tp, 0) + " mm · "
             + pct(R.eta_max, 1) + (" · " + CRITERES_NOMS[P["pire"]] if R.ck["tpq"].active else ""))
     if not R.geo_ok:
         comp += " · géométrie non valide"
@@ -508,7 +510,7 @@ def bloc_etat(R):
         return False
     req = "∞ (aucune épaisseur ne suffit)" if c.Ed == float("inf") else F(c.Ed, 1) + " mm"
     bloc_statut_ligne("ok" if c.ok else "nok",
-                      "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + F(u.tp_u, 0) + " mm",
+                      "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + ES.saisie(u.tp_u, 0) + " mm",
                       "— " + pct(c.eta, 1) + " · critère : " + CRITERES_NOMS[P["pire"]] + " · " + P["critere"]
                       + " · fy = " + F(R.fy_p, 0) + " MPa",
                       [(CRITERES_NOMS[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
@@ -578,7 +580,7 @@ def detail_main(R):
         st.caption("Aucune section : pas de boulon tendu devant une paroi.")
     st.markdown("**Côté comprimé — la bande la plus sollicitée**")
     cs = R.console
-    rows = [_lig("Pression sous la platine (répartition rigide)", "p max = " + F(R.pmax, 2) + " MPa ≤ fjd = " + F(R.fjd, 1) + " MPa"),
+    rows = [_lig("Pression sous la platine (répartition rigide)", "p max = {1} MPa {0} fjd = {2} MPa".format(*EC.relation(R.pmax, R.fjd, 1))),
             _lig("Aire d'appui", ("toute la platine" if R.plein else "bande c = tp·√(fy/(3·fjd·γM0)) = " + F(R.c, 0) + " mm autour des parois")),
             _lig("Bande", cs["nom"].replace("élément ", "É") + " : p au nu = " + F(cs["p0"], 2) + " MPa, console de " + F(cs["L"], 0) + " mm"),
             _lig("Moment pris", "mEd = ∫p·t dt = " + F(cs["m_Ed"], 2) + " kNm/m", True),
@@ -605,14 +607,14 @@ def _parametres_retenus(R):
     g = [["Mode", "Calcul manuel — critère " + R.plaque["critere"] + " ; appui : " + ("toute la platine" if R.plein else "bande c")],
          ["Platine", nb(N(u.bp_u)) + " × " + nb(N(u.lp_u)) + " × " + nb(N(u.tp_u)) + " mm " + str(u.nu_pl)
           + " – fy = " + F(R.fy_p, 0) + " MPa (épaisseur), fu = " + F(R.fu_p, 0)],
-         ["Éléments soudés", " + ".join(f"{EL.nom(e)} en ({F(e['x'], 0)} ; {F(e['y'], 0)})" + (" tourné 90°" if e["rot"] else "") for e in R.elems) or "—"],
-         ["Raidisseurs", ", ".join(f"({F(r['x'], 0)} ; {F(r['y'], 0)}) {r['dir']} L {F(r['L'], 0)} t {F(r['t'], 0)}" for r in R.raid) or "—"],
+         ["Éléments soudés", " + ".join(f"{EL.nom(e)} en ({ES.saisie(e['x'])} ; {ES.saisie(e['y'])})" + (" tourné 90°" if e["rot"] else "") for e in R.elems) or "—"],
+         ["Raidisseurs", ", ".join(f"({ES.saisie(r['x'])} ; {ES.saisie(r['y'])}) {r['dir']} L {ES.saisie(r['L'])} t {ES.saisie(r['t'])}" for r in R.raid) or "—"],
          ["Boulons", js_str(R.n_t) + " × " + str(u.ancr) + " " + str(u.classe) + " – d0 = " + F(R.d0, 0) + " mm, As = " + F(R.As, 0)
-          + " mm² – " + ", ".join(f"({F(t['x'], 0)} ; {F(t['y'], 0)})" for t in R.tiges)],
+          + " mm² – " + ", ".join(f"({ES.saisie(t['x'])} ; {ES.saisie(t['y'])})" for t in R.tiges)],
          ["Béton", "fck = " + F(R.fck, 0) + " MPa, fcd = " + F(R.fcd, 1) + " MPa, fjd = βj·fcd·√(Ac1/Ac0) = " + F(R.fjd, 1) + " MPa"],
          ["Bras : cordon déduit", "0,8·a·√2 = " + F(R.cord, 1) + " mm"],
          ["Raideurs de la répartition", "kc = " + F(R.k_c, 1) + " N/mm³ ; kb = " + F(R.k_b / 1e3, 0) + " kN/mm (" + ("avec" if R.levier else "sans") + " effet de levier)"],
-         ["Efforts au point (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")", "Mx = " + F(R.Mx_o, 1) + " kNm, My = " + F(R.My_o, 1) + " kNm à l'axe de la platine"],
+         ["Efforts au point (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")", "Mx = " + ES.selon(R.Mx_o, R.u.Mx_Ed, 1) + " kNm, My = " + ES.selon(R.My_o, R.u.My_Ed, 1) + " kNm à l'axe de la platine"],
          ["Longueur d'allongement Lb = 8d + tg + tp + 0,6d", F(R.Lb, 0) + " mm"],
          ["Résistance d'un boulon (acier)", "Ft,Rd = " + F(R.Ft_EC3 / 1e3, 1) + " kN ; NRd,s = " + F(R.N_Rd_s / 1e3, 1) + " kN ; F2,vb,Rd = " + F(R.F2vb / 1e3, 1) + " kN"]]
     with st.expander("Paramètres retenus"):
@@ -682,7 +684,7 @@ def onglet_efforts(R):
         lignes = []
         for t in R.tiges:
             tendu = t["T"] > 1e-6
-            lignes.append([js_str(t["i"] + 1), F(t["x"], 0) + " ; " + F(t["y"], 0), F(t["T"], 1) if tendu else "0",
+            lignes.append([js_str(t["i"] + 1), ES.saisie(t["x"]) + " ; " + ES.saisie(t["y"]), F(t["T"], 1) if tendu else "0",
                            taux_html(t["T"] / (R.Ft_anc / 1e3), t["T"] <= R.Ft_anc / 1e3 + 1e-9) if tendu else "—",
                            F(t["V_ec3"], 1) + " / " + F(t["V_en"], 1),
                            t["appui"]["face"].replace("élément ", "É") if tendu else "—", F(t["m"], 0) if tendu else "—"])
@@ -697,7 +699,7 @@ def onglet_efforts(R):
              ["Zone comprimée", F(R.A_c / 100, 0) + " cm² sur " + F(R.A_eff / 100, 0) + " cm² d'appui"],
              ["Traction totale ΣT", F(R.T_tot, 1) + " kN (T max = " + F(R.T_max, 1) + " kN)"],
              ["Raideurs", "kc = " + F(R.k_c, 1) + " N/mm³ ; kb = " + F(R.k_b / 1e3, 0) + " kN/mm"],
-             ["Torsion autour du centre du groupe", F(R.T_G, 2) + " kNm (centre en " + F(R.gx, 0) + " ; " + F(R.gy, 0) + ")"]]
+             ["Torsion autour du centre du groupe", ES.selon(R.T_G, R.u.T_Ed, 2) + " kNm (centre en " + F(R.gx, 0) + " ; " + F(R.gy, 0) + ")"]]
         st.markdown(tableau_md(["Grandeur", "Valeur"], g))
 
 

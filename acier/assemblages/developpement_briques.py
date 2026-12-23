@@ -24,6 +24,8 @@ Le jour où l'empreinte de calcul peut bouger, elles se versent dans ``R`` :
   la note (« Limites »)."""
 import math
 
+from acier import ecriture as EC
+from acier.assemblages import ed_saisi as ES
 from acier.note_a3.developpement import (Directions, Limite, Sub, SubFixe, SubLit, Texte, colonnes, fmt, renvoi,
                                          valeur)
 from acier.bibliotheques import PERSO
@@ -38,9 +40,15 @@ def gamma_net(u):
 
 
 # --- limites ------------------------------------------------------------------------------------------------------
-# la forme des notes du bureau : « fy/γM0 = 355/1,00 = 355,0 » — le coefficient partiel à deux décimales, la limite à
-# une (``SubFixe`` : les zéros restent)
-_G = 2
+# la forme des notes du bureau : « fy/γM0 = 355/1,00 = 355,0 » — le coefficient partiel à deux décimales au moins, la
+# limite à une (``SubFixe`` : les zéros restent) ; un coefficient SAISI avec plus de décimales les garde (``coef``)
+def coef(sym, v):
+    """``(symbole, valeur, décimales)`` d'un coefficient SAISI dans une ``SubFixe`` (γM0, γM2, γM2,net, βw, αcc…) : deux
+    décimales au moins — la forme des notes du bureau, « 1,00 » —, celles de la saisie jusqu'à trois, par l'écrivain
+    « comme saisi » du moteur (``acier.ecriture.decimales``) : « γM2 = 1,375 », jamais « 1,38 » (deux décimales FIXES
+    l'écrivaient ; lot DH, étape 4, reliquat 48 — décision du bureau du 19/12/2026)."""
+    return (sym, v, EC.decimales(v, 2, 3))
+
 
 
 def designation(objet, profil, nuance, fy, fu):
@@ -53,8 +61,8 @@ def designation(objet, profil, nuance, fy, fu):
 def limites_acier(piece, fy, fu, u):
     """Les trois limites d'une pièce d'acier : fy/γM0 (flexion, traction brute), fy/(√3·γM0) (cisaillement),
     fu/γM2 (section nette, bloc)."""
-    g0 = ("γM0", u.g_M0, _G)
-    gn = gamma_net(u) + (_G,)
+    g0 = coef("γM0", u.g_M0)
+    gn = coef(*gamma_net(u))
     return [Limite(piece, "flexion, traction", SubFixe("fy/γM0", "fy/gM0", dict(fy=("fy", fy), gM0=g0), fy / u.g_M0,
                                                        "N/mm²", 1)),
             Limite(piece, "cisaillement", SubFixe("fy/(√3·γM0)", "fy/(sqrt(3)*gM0)", dict(fy=("fy", fy), gM0=g0),
@@ -66,7 +74,7 @@ def limites_acier(piece, fy, fu, u):
 def limite_boulons(R, piece, traction=False):
     """Les boulons : αv·fub/γM2 (cisaillement, par plan) et, s'ils sont tendus, 0,9·fub/γM2."""
     u = R.u
-    g2 = ("γM2", u.g_M2, _G)
+    g2 = coef("γM2", u.g_M2)
     out = [Limite(piece, "cisaillement, par plan", SubFixe("αv·fub/γM2", "av*fub/gM2",
                                                             dict(av=("αv", R.a_v), fub=("fub", R.f_ub), gM2=g2),
                                                             R.a_v * R.f_ub / u.g_M2, "N/mm²", 1))]
@@ -79,7 +87,7 @@ def limite_boulons(R, piece, traction=False):
 def limite_cordons(piece, fu, bw, g, fvw):
     """La résistance des cordons d'angle (méthode simplifiée) : fvw,d = fu/(√3·βw·γM2) — ``fvw`` : celle du moteur."""
     return Limite(piece, "cordons d'angle", SubFixe("fvw,d", "fu/(sqrt(3)*bw*gM2)",
-                                                    dict(fu=("fu", fu), bw=("βw", bw, _G), gM2=("γM2", g, _G)),
+                                                    dict(fu=("fu", fu), bw=coef("βw", bw), gM2=coef("γM2", g)),
                                                     fvw, "N/mm²", 1))
 
 
@@ -275,12 +283,15 @@ def module_te(R):
             Sub("Wel,N", "I/max(zb, hT - zb)", dict(I=("I", R.I_N), zb=("zb", R.zb_T), hT=("hT", R.h_T)), R.W_N, "mm³", 0)]
 
 
-def reduction(V, vpl_sym, vpl, rho, nom="ρ"):
+def reduction(V, vpl_sym, vpl, rho, nom="ρ", saisie=None):
     """La réduction du moment résistant par le cisaillement (MSB P5 §4.2.4) : 1 si VEd ≤ 0,5·Vpl — joint à la
-    condition qui le donne, « VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1 » (NA4) —, sinon 1 − (2·VEd/Vpl − 1)² (borné à 0)."""
+    condition qui le donne, « VEd = 125 kN ≤ 0,5·Vpl,N,Rd : ρ = 1 » (NA4) —, sinon 1 − (2·VEd/Vpl − 1)² (borné à 0).
+    ``saisie`` : le VEd saisi — quand V le VAUT, il s'écrit tel que saisi (« VEd = 200,125 kN », lot DH, étape 4,
+    K5.3a ; quatre chiffres significatifs écrivaient « 200,1 »)."""
     if V <= 0.5 * vpl:
+        v = fmt(V, EC.decimales(V, 0, 3)) if ES.egal(V, saisie) else fmt(V)
         return [Sub("0,5·" + vpl_sym, "0.5*Vpl", dict(Vpl=(vpl_sym, vpl)), 0.5 * vpl, "kN"),
-                Texte("VEd = " + fmt(V) + " kN ≤ 0,5·" + vpl_sym + " : " + nom + " = " + fmt(rho))]
+                Texte("VEd = " + v + " kN ≤ 0,5·" + vpl_sym + " : " + nom + " = " + fmt(rho))]
     return [Sub(nom, "max(0, 1 - (2*V/Vpl - 1)**2)", dict(V=("VEd", V), Vpl=(vpl_sym, vpl)), rho, "", 4)]
 
 

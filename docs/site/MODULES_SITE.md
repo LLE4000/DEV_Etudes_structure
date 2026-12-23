@@ -112,7 +112,7 @@ Jamais de « -0 ». Un nombre de numpy (`numpy.int64`, `numpy.float32`) s'écrit
 
 ```python
 C.fr(490.5, 0)        # « 491 »  (l'ancien arrondi au pair écrivait « 490 » à côté de « 491 » dans la formule)
-C.fr(-490.5, 0)       # « -491 » (vers l'extérieur, pas vers +∞)
+C.fr(-490.5, 0)       # « −491 » (vers l'extérieur, pas vers +∞ ; le signe est « − », ci-dessous)
 C.fr(2.675, 2)        # « 2,67 » : 2,675 vaut 2,67499… en binaire — le moteur écrit la même chose
 C.fr(1234567.891, 2)  # « 1 234 567,89 » (espace fine insécable entre les milliers)
 C.fr(-0.04, 1)        # « 0,0 », jamais « -0,0 » ; C.fr(None) = C.fr(nan) = « — »
@@ -146,9 +146,33 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   décimales (« 49,0333 kPa », pas « 49,03 ») — c'est la valeur que le module garde et que la règle de saisie montre ;
   l'arrondir à deux décimales changerait la donnée de l'utilisateur (49,03 kPa relu donne 0,49997 kg/cm², non plus 0,5) et
   casserait l'aller-retour des unités.
-- Le moteur n'a pas de copie de `C.saisie` : un message du moteur écrit une saisie avec `acier.formats.nb` (« 6 »), la
-  copie nommée de `C.nb` (tests/test_api_web_assemblages.py § 14) ; sa seule copie est celle des mètres du choix de
-  profilé (`acier/barre/longueurs.metres`, ci-dessus).
+- **L'écrivain « comme saisi » vit dans le MOTEUR** (lot DH, étape 4, T1 ; décision du bureau du 19/12/2026) :
+  `acier/ecriture.py` — `saisie(x, nd=0, dec=3)` (au moins `nd` décimales, plus si la saisie en a, `dec` au plus, milliers
+  fins, signe « − »), `decimales(x, nd=0, dec=3)` (combien `saisie` en écrit), `signe(s)`, `MOINS`, `FINE`. Les soudures
+  (`acier/soudures/affichage.decimales_saisie`) et les fondations de grue (`beton/fondation_grue/ecriture.decimales_saisie`)
+  l'APPELLENT (sortie identique à l'octet, 18 027 valeurs × 6 nd). `C.saisie` et `C._signe` en sont des COPIES NOMMÉES :
+  `commun.py` est hors version, et importer un fichier du moteur le ferait entrer dans l'empreinte de TOUS les modules ;
+  `tests/test_api_web_ecritures.py` § 1 ter les lie valeur par valeur (environ 7 000 valeurs × nd 0 à 4 × dec 0, 1, 2, 3,
+  6) et prouve que les deux appelants appellent. Un message du moteur qui écrit un nombre sans règle de saisie garde
+  `acier.formats.nb` (appelé, jamais modifié), la copie nommée de `C._nb` (sans le signe « − », tests/test_api_web_assemblages.py
+  § 14) ; la copie des mètres du choix de profilé (`acier/barre/longueurs.metres`, ci-dessus) pose son signe par
+  `acier.ecriture.signe`.
+- **Le signe moins s'écrit « − »** (U+2212 ; lot DH, étape 4, T2 ; décision du bureau du 19/12/2026), jamais le trait
+  d'union, jamais « −0 » : `C.fr`, `C.nb`, `C.saisie`, `C.metres` (et, dans le moteur, `acier.ecriture.saisie`,
+  `longueurs.metres`, `affichage.signe` des soudures, qui appelle `acier.ecriture.signe`). Un CHAMP n'en reçoit jamais :
+  `C.num` et sa valeur (`C._nb`, `C._saisie_seule`), les attributs `value`, `data-*` et les coordonnées sont lus par des
+  machines et gardent « - » (1 316 réponses du routeur sondées : aucun « − » dans un attribut). Chaque LECTEUR lit les
+  deux, un cas de test chacun : `C.lire_nombre` et `C.lire_auto` (tests/test_api_web_ecritures.py), `valeurSaisie` de
+  `js/commun.js` (tests/test_site_js.py), le refus des pas de la dalle (`api_web/dalle.saisi`, qui plantait sur « −20 »),
+  `lireNombre` de l'éditeur de sections, `soudures.js` et `pave.js` (qui le lisaient déjà). Seuls des négatifs changent
+  d'écriture, aucun calcul ne change ; les photos de référence des assemblages, du plancher, du SAF, du sol, de la poutre
+  et de la dalle sont regelées (le harnais suit). Le motif « signe moins au trait d'union » n'entre aux juges (notes,
+  garde du point de l'écran) qu'au Traitement, quand chaque module écrit « − ».
+- **Trois champs ADDITIFS** (lot DH, étape 4, T3), chacun sans effet tant qu'on ne le remplit pas (sortie identique à
+  l'octet, empreintes figées à cd0250f dans `tests/test_champs_additifs.py`) : une ligne de `C.selecteur` peut porter
+  `libelle`, le texte MONTRÉ (`data-choix` garde la clé `nom`) ; la bande d'`api_web/etabli_compact.py` (`entete`)
+  accepte une valeur déjà écrite (un texte, échappé tel quel ; un nombre s'écrit toujours `C.fr(v, nd)`) ; le kit de
+  dessin des doubles cornières (`schemas.Feuille.valeur`) écrit `d["ecrit"]` dans `dim` et `tag` quand il est donné.
 - Ce qu'elle garantit est figé à l'octet par `tests/test_api_web_ecritures.py` — dont les champs relus par le routeur :
   s_s « 201 » → « 200,5 », c « 21 » → « 20,5 », C_d « 1,13 » → « 1,125 », une travée « 6,005 » → « 6,0049 » (choix de
   profilé) ; un niveau « -0,38 » → « -0,375 » (fondations de grue) ; l'enrobage « 5,12 » → « 5,125 » (SAF) ; HSC « 39 » →
@@ -165,6 +189,8 @@ C.saisie(0.125, 2, 3)    # « 0,125 »
 C.saisie(6.005, 2, 3)    # « 6,005 » (deux décimales écrivaient « 6,00 » : la valeur avait l'air ronde)
 C.saisie(6.0004, 2, 3)   # « 6,00 »
 C.saisie(1234.5, 1, 3)   # « 1 234,5 » (espace fine insécable, comme C.fr)
+C.saisie(-0.375, 1, 3)   # « −0,375 » ; le champ de la même valeur : C.num(…, -0.375, …) montre « -0,375 »
+C.selecteur(role, titre, sous, "", [{"nom": "CHS 88.9x4", "libelle": "CHS 88,9×4", …}], debut, "kg/m")  # montré / clé
 C.num(["appuis", "ss"], 200.5, "mm", dec=0)   # le champ montre « 200,5 » (avant : « 201 »)
 C.metres(6.125)          # « 6,125 » (une saisie, un appui : « x = 6,13 m » s'écrivait à côté de « L = 6,125 m »)
 C.metres(40 / 18)        # « 2,22 » (une position calculée : l'extrême de la console de 4 m)

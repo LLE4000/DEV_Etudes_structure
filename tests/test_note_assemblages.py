@@ -754,6 +754,10 @@ def _plat(t):
     return re.sub(r"\s+", " ", t)
 
 
+# (lot DH, étape 4, K2.5) la dernière ligne d'une interaction dans la note A3 sans les taux : « Σ ≤ 1 : OK »
+_FIN_INTERACTION = re.compile(r"(?<![\w,])(?:Σ\w*|β\w+) [≤>] 1 : (NON OK|OK)\b")
+
+
 def fautes_sans_taux(liste):
     """Pour chaque (nom, assemblage) : la note AVEC ses taux (par défaut) et SANS — ce qui cloche dans la seconde."""
     fautes, n = [], 0
@@ -790,8 +794,11 @@ def fautes_sans_taux(liste):
         d_mots = len(re.findall(r"\bOK\b", ts)) - len(re.findall(r"\bOK\b", ta))           # (« NON OK » compris)
         d_non = len(re.findall(r"\bNON OK\b", ts)) - len(re.findall(r"\bNON OK\b", ta))
         if a3:                                   # la note A3 écrit OK / NON OK à droite de CHAQUE titre, avec ou sans les taux
-            if d_mots != 0 or d_non != 0 or not re.search(r"\bOK\b", ts):
-                fautes.append((nom, "verdicts A3", d_mots, d_non, va[:1]))
+            # (lot DH, étape 4, K2.5 — le contrôle SUIT) sans les taux, une INTERACTION finit par « Σ ≤ 1 : OK » (« Σ > 1 :
+            # NON OK ») : un verdict de plus par interaction, à la place de sa valeur
+            fins_ = _FIN_INTERACTION.findall(ts)
+            if d_mots != len(fins_) or d_non != fins_.count("NON OK") or not re.search(r"\bOK\b", ts):
+                fautes.append((nom, "verdicts A3", d_mots, d_non, len(fins_), va[:1]))
         elif d_mots < 4 or (va and va[0] == "NON VÉRIFIÉ" and d_non < 1) or (va and va[0] == "VÉRIFIÉ" and d_non != 0):
             fautes.append((nom, "colonne des verdicts", d_mots, d_non, va[:1]))
         if PR.nombre_de_pages(sans) != PR.nombre_de_pages(avec):

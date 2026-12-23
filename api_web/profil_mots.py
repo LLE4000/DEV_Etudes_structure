@@ -176,18 +176,32 @@ def n(x: Optional[float], dec: int = 3) -> str:
     chiffre d'un profilé (HEB 180 : I_y = 3 831,25 cm⁴ → « 3 831,3 », que l'arrondi de Python écrivait « 3 831,2 »)."""
     if x is None:
         return "—"
-    s = C.nb(float(x), dec)
-    if s == "—":
-        return s
-    ent, _, d = s.partition(",")
-    signe = MOINS if ent.startswith("-") else ""
-    ent = f"{int(ent.lstrip('-')):,}".replace(",", FINE)
-    return signe + ent + ("," + d if d else "")
+    # (lot DH, étape 4, T2) l'écriture d'une saisie de l'écran (``commun.saisie`` : ``nb``, les milliers à l'espace fine, le
+    # signe « − ») — la même, appelée : relire la sortie de ``nb`` ne lisait que le trait d'union, et « −5 » l'arrêtait
+    return C.saisie(float(x), 0, dec)
 
 
 def r1(x: Optional[float]) -> str:
     """Un effort ou une résistance calculés : au dixième."""
-    return C.fr(x, 1).replace("-", MOINS) if x is not None else "—"
+    return C.fr(x, 1) if x is not None else "—"
+
+
+def ed(v: Dict) -> str:
+    """L'Ed d'une ligne « Ed ≤ Rd » (la ligne d'une vérification, la table de sa fenêtre) : TEL QUE SAISI quand le moteur
+    le nomme saisi (``ed_saisi`` : une décimale au moins, trois au plus, milliers fins — « M z,Ed 6,125 ≤ M c,z,Rd 71,9 »,
+    « N Ed = 420,125 kN » ; avant : « 6,1 », « 420,1 ») ; au dixième sinon (``r1`` : un effort calculé). Lot DH, étape 4,
+    R10 (décision du bureau du 18/12/2026)."""
+    return saisie(v["valeur"], 1) if v.get("ed_saisi") else r1(v["valeur"])
+
+
+def rd(v: Dict) -> str:
+    """Le Rd d'une ligne « Ed ≤ Rd » : au dixième (``r1``) — avec les décimales qui disent la relation du moteur quand l'Ed
+    est écrit tel que saisi (``ed``) : « N Ed 937,43 ≤ N b,z,Rd 937,44 kN », jamais « 937,43 ≤ 937,4 » pour N_b,z,Rd =
+    937,4403 (la règle de ``commun.ecart``, celle de ``acier.formats.f_ecart``). Lot DH, étape 4, Traitement — constat de
+    relecture « calcul » 1 (R10, décision du bureau du 19/12/2026)."""
+    if v.get("ed_saisi") and v.get("valeur") is not None and v.get("limite") is not None:
+        return C.ecart(v["limite"], v["valeur"], 1, 1, 3)
+    return r1(v["limite"])
 
 
 def m(x: float) -> str:
@@ -201,10 +215,11 @@ def saisie(x: Optional[float], nd: int = 0) -> str:
     """Une valeur SAISIE (un effort, une charge, s_s, c, un coefficient) écrite dans un texte de l'écran ou du dessin :
     la règle de saisie (``commun.saisie(x, nd, 3)`` : au moins ``nd`` décimales, celles de la saisie jusqu'à trois), le
     signe « − » du module ; « — » sans valeur. ``nd`` : les décimales qu'écrivait le formateur d'avant pour une saisie
-    ronde (« 420 », « 2,5 »), pour qu'elle garde ses octets."""
+    ronde (« 420 », « 2,5 »), pour qu'elle garde ses octets. ``commun.saisie`` pose le signe « − » (lot DH, étape 4,
+    P11 : le remplacement du trait d'union qui le reposait ici est ôté)."""
     if x is None:
         return "—"
-    return C.saisie(float(x), nd, 3).replace("-", MOINS)
+    return C.saisie(float(x), nd, 3)
 
 
 # ------------------------------------------------------------------ la flèche de service : « L/… » et sa base
@@ -331,4 +346,4 @@ def comparaison(v: Dict, court: bool = True) -> str:
         return f"{'η' if court else sub(g)} = {C.fr(v['valeur'], 3)} {signe} 1"
     if not v["unite"]:                  # (lot C, C4) une somme sans unité, écrite comme la norme : « η₂ + 0,8·η₁ = 0,513 ≤ 1,4 »
         return f"{sub(g)} = {C.fr(v['valeur'], 3)} {'≤' if v['valeur'] <= v['limite'] else '&gt;'} {n(v['limite'], 3)}"
-    return f"{sub(g)} {r1(v['valeur'])} {signe} {sub(d)} {r1(v['limite'])}{NB}{C.esc(v['unite'])}"
+    return f"{sub(g)} {ed(v)} {signe} {sub(d)} {rd(v)}{NB}{C.esc(v['unite'])}"

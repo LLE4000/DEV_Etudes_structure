@@ -241,8 +241,11 @@ chk("GC-10 · murale C5 : « Gouverne : cas 1 … N = 0,00 kN, V = 0,45 kN » (l
 print("\n=== GC-11 · entraxes imposés : une virgule décimale n'invente plus une travée de 5 mm ===")
 e11 = G.nouvel_etat()
 m11 = G.modifier(e11, ["geometrie", "troncons", "0", "entraxes"], "1200,5 900")
-chk("GC-11 · « 1200,5 900 » : [1200, 5, 900] sans message → refusé (une travée de 5 mm), l'état intact",
-    m11 and "5 mm" in m11 and e11["cas"][0]["geometrie"]["troncons"][0]["entraxes"] == [], m11)
+# (lot DH, étape 4, P9, 22/12/2026 — le harnais suit, D11) le champ s'écrit à la française : « , » est la virgule DÉCIMALE
+# quand un chiffre la suit (« 1200,5 » n'est jamais lu 1200 et 5) ; avant D11, la virgule séparait et la travée de 5 mm
+# était refusée — aujourd'hui elle n'existe plus : [1200,5 ; 900]
+chk("GC-11 · « 1200,5 900 » : [1200, 5, 900] sans message → refusé (une travée de 5 mm) ; depuis D11 → [1200,5 ; 900], sans message",
+    m11 is None and e11["cas"][0]["geometrie"]["troncons"][0]["entraxes"] == [1200.5, 900.0], (m11, e11["cas"][0]["geometrie"]["troncons"][0]["entraxes"]))
 e11b = G.nouvel_etat()
 chk("GC-11 · « 1200, 900 » reste [1200, 900] ; « 1,2 1,5 » (des mètres) est refusé",
     G.modifier(e11b, ["geometrie", "troncons", "0", "entraxes"], "1200, 900") is None and e11b["cas"][0]["geometrie"]["troncons"][0]["entraxes"] == [1200.0, 900.0]
@@ -303,6 +306,23 @@ chk("GC-E15 · passer en « mm » : la valeur 100 (L/100) restait, 100 mm admis 
     e15["cas"][0]["methode"]["fleche_val"] == 11.0, e15["cas"][0]["methode"]["fleche_val"])
 saisir((["methode", "fleche_val"], "20"), etat=e15)
 chk("GC-E15 · l'en-tête de la rubrique : « flèche L/20 » pour 20 mm → « flèche 20 mm »", "flèche 20 mm" in G.formulaire(e15) and "flèche L/20" not in G.formulaire(e15))
+# (lot DH, étape 4, P9 — NON CONSERVATIF, décision du bureau du 19/12/2026) la valeur dérivée au changement de mode s'arrondit
+# DU CÔTÉ SÛR : jamais une flèche admise plus grande qu'avant le changement (l'arrondi au plus proche admettait jusqu'à
+# 0,05 mm de trop)
+e15b = saisir((["methode", "fleche_val"], "300"), (["methode", "fleche_mode"], "mm"))
+f15b = e15b["cas"][0]["methode"]["fleche_val"]
+chk("NON CONSERVATIF · H = 1 100, x = 300, passer en « mm » : 3,7 mm admis (round(H/x, 1), plus que H/x = 3,667) → 3,6 mm "
+    "(arrondi vers le bas au dixième)", f15b == 3.6 and f15b <= 1100.0 / 300.0, f15b)
+e15c = saisir((["methode", "fleche_mode"], "mm"), (["methode", "fleche_val"], "3,7"), (["methode", "fleche_mode"], "L/x"))
+x15c = e15c["cas"][0]["methode"]["fleche_val"]
+chk("NON CONSERVATIF · H = 1 100, 3,7 mm, revenir en « L/x » : x = 297 (H/297 = 3,704 mm > 3,7) → x = 298 (H/298 = 3,691 mm, "
+    "arrondi vers le haut)", x15c == 298.0 and 1100.0 / x15c <= 3.7, x15c)
+derivees = [(H, v, G.fleche_derivee(H, v, "mm"), G.fleche_derivee(H, v, "L/x")) for H in (900.0, 1000.0, 1100.0, 1100.5, 1234.0)
+            for v in (7.0, 99.0, 100.0, 150.0, 200.0, 250.0, 300.0, 333.0, 3.3, 3.7, 10.25, 11.0)]
+chk("NON CONSERVATIF · 60 couples (H, valeur), dans les deux sens : la flèche admise dérivée ne dépasse jamais l'ancienne, et à moins d'un "
+    "dixième de mm (mm) ou d'un pas de x (L/x)",
+    all(f <= H / v and H / v - f < 0.1 + 1e-9 and H / x <= v and x - H / v < 1.0 for H, v, f, x in derivees),
+    [d for d in derivees if not (d[2] <= d[0] / d[1] and d[0] / d[3] <= d[1])][:3])
 
 print("\n=== GC-E16 · h_bas = 0 : une seule lecture ===")
 c16 = cas(geometrie={"H": 1300.0}, remplissage={"h_bas": 0.0})

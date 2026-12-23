@@ -272,3 +272,102 @@ modules 153 s). Premier passage du lanceur (09/11/2026, 02:08 UTC, quatre agents
 suites en 757 s sur 4 processus, 8411 OK ; 20 suites non suivies (node, pdftotext, python -I), toujours rejouées ; le
 premier passage a trouvé un défaut du suivi lui-même (il se comptait parmi les modules du dépôt : corrigé, il s'efface
 de `sys.modules` au premier événement). La mesure d'un passage « rien n'a bougé » sera notée au prochain lot.
+
+## La saisie relue et les nombres du béton : `tests/test_saisies_beton.py` (19/12/2026)
+
+Les cas FIGÉS du lot DH, étape 4, pour les fondations de grues, la SAF, le taux d'armature, la poutre, la dalle et le
+plancher, chacun avec l'écriture d'avant dans son intitulé :
+
+    /usr/bin/python3.12 tests/test_saisies_beton.py              # tout (quelques minutes)
+    /usr/bin/python3.12 tests/test_saisies_beton.py --sans-ecran  # sans le relevé des repères à l'écran
+
+- le côté calculé d'une comparaison à une saisie (`commun.ecart`) ; les formules et les écrivains de la grue
+  (`beton/fondation_grue/nombres.py`, la copie nommée `metres` liée valeur par valeur à `commun.metres`) ;
+- les repères internes à l'écran (« (P-n) », « le module », une cellule, un chemin `.py`) relevés par le juge commun
+  (`tests/outils_notes/juge_sans_taux.py`, importé, jamais copié), avec ses exclusions NOMMÉES ;
+- la SAF, le taux, la poutre et la dalle relus tels que saisis ; les refus (`beton/refus.py`) ;
+- le rappel du jeu de pose replié à la largeur de son dessin (`commun.largeur_ecran`, liée à
+  `dessin_profil.largeur_ecran` en lisant son source, sans charger numpy) ;
+- les milliers des notes de la SAF, du plancher et de la grue, lus avec leurs vrais caractères (`ndc_pdf/releve_textes`) :
+  aucun groupe à l'espace ordinaire.
+
+Chaque contrôle a été vu rougir quand on retire sa correction (mutations jouées dans une copie détachée).
+
+## Les repères internes à l'écran : `tests/test_reperes_ecrans.py` (22/12/2026)
+
+La garde des notes (`tests/test_sans_taux_valeurs.py`) ne lit que les notes PDF. Celle-ci lit ce que l'œil lit à
+l'ÉCRAN — texte visible, infobulles, messages, options des menus — par le routeur, comme l'écran : chaque cas de
+référence du bois, du sol, de l'âge du béton, du flambement, du Prix des grues, du catalogue et du choix de profilé, et
+chaque rubrique de chaque bibliothèque telle qu'elle s'ouvre (environ 20 000 textes, une vingtaine de secondes) :
+
+    /usr/bin/python3.12 tests/test_reperes_ecrans.py
+
+- les motifs sont ceux du juge commun des notes (`tests/outils_notes/juge_sans_taux._REPERES`, importés, jamais
+  copiés) : une décision, un chemin `x/y.py`, un module nommé, « l'outil », « l'application », « Streamlit » ;
+- ce qui n'est PAS un repère se nomme PAR NATURE (`EXCLUSIONS` : le module OEDOMÉTRIQUE, une couche « sans module »,
+  le texte d'un lien « Ouvrir le module … ») ; une exclusion qui ne sert plus rougit ;
+- deux motifs PROPRES à l'écran s'ajoutent, nommés (`MOTIFS_ECRAN`) : un chemin du dépôt de toute extension, un chemin
+  d'un module du dépôt sans extension — le juge ne voit qu'un `x/y.py`, et le regard sur les captures a trouvé
+  « acier/donnees/profiles.json », « acier/resistances.Fv_Rd »… (jamais dans une adresse « https://… ») ;
+- une rubrique d'une autre part se nomme à part (`HORS_PERIMETRE` : la bibliothèque Béton · hourdis, à P10), et un
+  repère CONNU qui n'est pas à la part aussi (`A_TRANCHER` : la provenance du catalogue livré, sa méta) ; une entrée
+  qui ne sert plus rougit ;
+- trois témoins de mutation (un repère rendu au menu des pages du Prix des grues, à la fiche d'un profilé du catalogue,
+  un chemin du dépôt rendu à la source des cotes d'un boulon) ;
+- les deux motifs propres lisent aussi la note de la Section quelconque (`tests/test_api_web_biblio_sections_note.py`,
+  importés de cette garde) : le titre de son annexe A3 portait « rdm/section_controle », qu'aucun motif des notes ne
+  lisait. Étendre ces deux motifs au juge commun des notes, donc à toutes les notes, est une décision du Traitement.
+
+## Une relation écrite dit celle du moteur : `tests/test_relations_ecrites.py` (22/12/2026)
+
+La règle, écrite une fois : `tests/outils_gardes/regle_relation.py`. Une relation entre deux nombres écrits (« ≤ », « < »,
+« ≥ », « > ») se lit sur ses nombres ÉCRITS : ils doivent la dire — jamais « 937,43 ≤ 937,4 » ni « 203 > 203 » ; une
+valeur d'un langage (« None », « nan », « undefined », « null ») n'est pas une écriture. Ses cas sont rejoués par ses
+deux lecteurs :
+
+    /usr/bin/python3.12 tests/test_relations_ecrites.py          # deux à trois minutes
+
+- l'ÉCRAN : les écrivains (`acier.ecriture.decimales_ecart` et `relation`, les côtés et la cellule de la grue, la gauge
+  p3, la sentinelle hors échelle), trois états provoqués (profil N = 937,43 kN et My = 151,003 kN·m ; plat d'âme sur
+  poteau V_Ed = 468,01 kN) à l'écran et dans les notes avec et sans les taux, puis CHAQUE PAS des 348 cas de référence
+  de tous les modules : aucune relation fausse, aucune valeur non écrite ; des témoins de mutation en mémoire (la
+  relation en dur, le Rd sans départage, la cellule « None »…) ;
+- au même balayage, chaque TABLEAU de calcul de l'écran : au téléphone, une case se lit sous le titre de SA colonne (la
+  règle, `tests/outils_gardes/regle_tableau.py` : la charte y cache la colonne « formule », titre ET cases) — trouvé dans la
+  Rigidité du sol sur une capture du harnais ; le harnais le mesure aussi à l'œil, dans chaque fenêtre de calcul, à chaque
+  format (`colonnes`, `site/web/verifier_site.js`) ;
+- les NOTES : le juge du point (`tests/outils_notes/juge_point.py`, joué par `tests/test_point_decimal_notes.py` au
+  corpus) lit la règle des relations sur chaque ligne lue. Un nombre COLLÉ à une lettre n'est pas un terme lu (« 35 mm < 2d » :
+  le coefficient de d) — la mesure au corpus complet l'avait lu 36 fois. Le signe moins écrit au trait d'union n'entre
+  pas (il ne lit, aux notes, que l'étalon du kit ; à l'écran, 45 lieux des assemblages et du sol) : reliquat de
+  l'étape 5.
+
+## Les repères que les NOTES seules lisent (Traitement de l'étape 4, 22/12/2026)
+
+Le juge des notes sans les taux (`tests/outils_notes/juge_sans_taux.py`, `REPERES_NOTES` = `_REPERES` +
+`_REPERES_NOTES`) lit deux repères internes de plus, dans les notes seulement (`tests/test_reperes_ecrans.py` importe
+`_REPERES` seul) — MESURÉS au corpus complet avant d'entrer, ils n'y trouvent rien :
+- « module » AU SENS DE L'OUTIL, quelle que soit la casse, précédé d'un déterminant (« du module », « ce module ») ;
+  par nature, n'en sont pas : une grandeur (module d'élasticité, de Young, de déformation…, modules efficaces), « les
+  modules déduits d'un CPT », le texte d'un lien « Ouvrir le module … » ;
+- une CELLULE de classeur dans la prose, entre parenthèses (« (C119, C120) », « Zone 3 (C187) ») ; les colonnes du
+  classeur de la grue restent (« OK (G147) »…), et ce qui n'est pas une cellule par nature : le repère d'une barre de la
+  SAF (« 2 Ø16 (R12) »), une nuance (« (S355) »), une publication du SCI (« (P358, S355) ») — la première mesure en
+  avait lu 988.
+Leurs cas (`CAS_NOTES`) sont rejoués par `tests/test_sans_taux_valeurs.py` ; la mutation (un texte fautif remis dans la
+note de la grue) rougit la garde.
+
+## Une suite source du corpus ne charge rien hors de sa clé (Traitement de l'étape 4, 22/12/2026)
+
+La garde du corpus (`tests/outils_notes/gardes.controler_corpus`, jouée par les quatre gardes des notes) rougit quand
+une suite qui fait des notes du corpus charge un fichier hors de la clé du corpus — une garde, un registre : changer ce
+fichier ne referait pas le corpus. Au corpus complet du Traitement, elle a trouvé `tests/test_note_fondation_grue.py`
+(la règle du point importée pour un contrôle K4.3, qui passe à la garde des notes) et
+`tests/test_api_web_biblio_sections_note.py` (la garde de l'écran importée pour ses deux motifs de chemins, qui vivent
+désormais dans `tests/motifs_chemins.py`, une source lue par les deux). Seul le corpus COMPLET le voit : un corpus
+partiel ne joue pas la sonde.
+
+Resserrées au même Traitement (constats de relecture « gardes » 5 à 8) : une EXCEPTION NOMMÉE du juge des notes sans les
+taux n'excuse que la valeur de SON symbole (`juge_sans_taux._exception`), jamais la ligne entière ; la remontée vers
+l'en-tête d'une colonne s'arrête au tableau d'au-dessus ; la garde des saisies relues rougit quand le routeur refuse un
+départ de `DEPARTS_EN_PLUS` ; celle des notes sans les taux, quand une version versée de son cliquet n'est plus lisible.

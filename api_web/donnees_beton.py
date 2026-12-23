@@ -39,6 +39,7 @@ from beton.poutre import moteur as PM
 
 from . import commun as C
 from . import dessin_enrobage as DEN
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 MODULE = "donnees_beton"
 PAGE = "donnees-beton"
@@ -158,7 +159,7 @@ def _normaliser_consultation(c, i: int) -> Dict:
         out["nom"] = c["nom"]
     if c.get("rubrique") is not None:
         if not isinstance(c["rubrique"], str) or c["rubrique"] not in NOMS:
-            raise ValueError(f"{ou} : rubrique inconnue {c['rubrique']!r}"[:240])
+            raise ValueError(f"{ou} : rubrique inconnue {RF.repete(c['rubrique'])}"[:240])
         out["rubrique"] = c["rubrique"]
     for rub, champs in _permis().items():
         lu = c.get(rub)
@@ -172,7 +173,7 @@ def _normaliser_consultation(c, i: int) -> Dict:
                 continue
             v = _lire_choix(lu[k], permis)
             if v is None:
-                raise ValueError(f"{ou}, {rub}/{k} : {lu[k]!r} n'est pas proposé ({' · '.join(map(str, permis))})"[:240])
+                raise ValueError(f"{ou}, {rub}/{k} : {RF.repete(lu[k])} n'est pas proposé ({' · '.join(map(str, permis))})"[:240])
             out[rub][k] = v
     an = c.get("ancrages")
     if an is not None:
@@ -184,9 +185,9 @@ def _normaliser_consultation(c, i: int) -> Dict:
         # n'est pas un texte, une ligne qui n'est pas un entier ≥ 0, sont une note ABÎMÉE
         t, li = an.get("tableau"), an.get("ligne")
         if t is not None and not isinstance(t, str):
-            raise ValueError(f"{ou}, ancrages/tableau : la clé d'un tableau (un texte) est attendue (reçu {t!r})"[:240])
+            raise ValueError(f"{ou}, ancrages/tableau : la clé d'un tableau (un texte) est attendue (reçu {RF.repete(t)})"[:240])
         if li is not None and (isinstance(li, bool) or not isinstance(li, int) or li < 0):
-            raise ValueError(f"{ou}, ancrages/ligne : un numéro de ligne (entier ≥ 0) est attendu (reçu {li!r})"[:240])
+            raise ValueError(f"{ou}, ancrages/ligne : un numéro de ligne (entier ≥ 0) est attendu (reçu {RF.repete(li)})"[:240])
         out["ancrages"]["tableau"] = t or None
         out["ancrages"]["ligne"] = li or 0
     return out
@@ -324,7 +325,7 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
     rows = _rangs(c)[3]
     n = next((r for r in rows if r["nom"] == nom), None)
     if n is None:
-        raise ValueError(f"ligne inconnue : {nom!r}")
+        raise ValueError(f"ligne inconnue : {RF.repete(nom)}")
     cle, val = n["cible"]
     a, b = cle.split("/")
     c[a][b] = val

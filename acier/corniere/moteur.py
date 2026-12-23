@@ -755,7 +755,27 @@ def _calcul(ctx: Dict, verifs: List[Dict], anc: Dict, geo: Dict) -> List[Dict]:
     if anc["pression_support"] is not None:
         fa.append(_f("pression_support", "p_support", [("C", st["H"], "kN"), ("L", c["L"], "mm")], anc["pression_support"], "N/mm"))
     blocs.append(_bloc("ancrages", "Ancrages · efforts par ancrage", anc["combinaison_N"], fa))
+    _nommer_saisies(blocs, c, anc)
     return blocs
+
+
+# (lot DH, étape 4, P8 — K5.3a, décision D7 a de la vérification du plan ; décision du bureau du 19/12/2026) Le moteur NOMME
+# les termes d'une formule qui SONT une saisie (``termes[i]["saisi"]``) : l'écran les écrit tels que saisis (« R / n =
+# 35,125 / 3 » ; ``round()`` de Python écrivait « 35,12 » — l'arrondi au pair —, quand le dessin et la note écrivaient
+# « 35,13 » : une substitution montrait un effort PLUS PETIT que la saisie), un nombre calculé par l'arrondi du moteur. Un
+# terme est une saisie par son symbole — la réaction, les positions et leurs jeux, la longueur, l'ancrage, le coefficient,
+# les dimensions de la section (du catalogue ou saisies) — ; R_ELU et u_V seulement quand ils sont saisis (vides : 1,5·R
+# et e/2, calculés).
+TERMES_SAISIS = frozenset(("R", "X", "Y", "L", "d", "n", "coef", "jeu", "a", "Δx", "Δy", "Xj", "Yj", "e", "r", "haut",
+                           "y_c", "c"))
+
+
+def _nommer_saisies(blocs: List[Dict], c: Dict, anc: Dict) -> None:
+    saisis = TERMES_SAISIS | ({"R_ELU"} if not anc["R_ELU_auto"] else set()) | ({"u_V"} if c.get("uV") is not None else set())
+    for b in blocs:
+        for f in b["formules"]:
+            for t in f["termes"]:
+                t["saisi"] = t["symbole"] in saisis
 
 
 # ------------------------------------------------------------------ hypothèses, avertissements
@@ -772,7 +792,7 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
     h += [f"Configuration {ctx['cfg']} : {E.LIBELLES_CONFIGURATION[ctx['cfg']]} ; {E.LIBELLES_MODE[ctx['mode']]}.",
           "Tranche courte : la longueur reprise L est la largeur de toutes les sections ; les n ancrages se partagent R et la traction."]
     if ctx["mode"] == HISTORIQUE:
-        h.append(f"Formules de la feuille P8 : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction "
+        h.append(f"Formules de la méthode historique : sections avec le pivot e/2 (YH = Y − e/2) et τ = R/(L·t) dans les deux ailes ; traction "
                  f"d'ancrage sur le bras Y − jeu = {E._g(c['Y'] - c['jeu_ancrage'])} mm (C76 = {E._g(c['jeu_ancrage'])} mm).")
     elif ctx["cfg"] == "A":
         h.append(f"Un seul corps libre, frottement nul au mur : compression du mur à y_c = {E._g(ctx['yc'])} mm du dessous, cisaillement "
@@ -795,7 +815,10 @@ def _hypotheses(ctx: Dict, anc: Dict, geo: Dict) -> List[str]:
     if ctx["etat"] == ELS:
         h.append("R_ELU = 1,5·R (auto)." if anc["R_ELU_auto"] else f"R_ELU = {E._g(anc['R_ELU'])} kN (saisie).")
     h.append(f"Ancrages : {c['n']} × {E.LIBELLES_TYPE_ANCRAGE[c['type_ancrage']]} Ø{E._g(c['d'])}, profondeur {E._g(c['profondeur'])} mm, "
-             f"entraxe {E._f(anc['entraxe'])} mm{' (L/n)' if c['entraxe'] is None else ''}, e₁ = {E._f(anc['distance_bout'])} mm au bout, "
+             # (lot DH, étape 4, K5.3a) l'entraxe SAISI tel que saisi (``_g``, l'écrivain des saisies du module : « 100,125 » ;
+             # « _f » écrivait « 100,1 ») ; L/n, calculé, au dixième
+             f"entraxe {E._f(anc['entraxe']) if c['entraxe'] is None else E._g(anc['entraxe'])} mm{' (L/n)' if c['entraxe'] is None else ''}, "
+             f"e₁ = {E._f(anc['distance_bout'])} mm au bout, "
              f"{E.LIBELLES_RONDELLES[c['rondelles']]} ; support : {E.LIBELLES_SUPPORT[c['support']]}"
              + (f" ({E._g(c['support_haut'])} mm au-dessus et {E._g(c['support_bas'])} mm au-dessous de la face extérieure de l'aile horizontale)."
                 if c["support"] == POUTRE else "."))
@@ -823,7 +846,7 @@ def _avertissements(ctx: Dict, anc: Dict, garde: Optional[Dict]) -> List[Dict]:
     if ctx["cfg"] == "B":
         av.append({"code": "pression_support", "niveau": ATTENTION,
                    "message": f"Pression du bout libre sur le support à vérifier : C = {E._f(anc['H'], 2)} kN, soit {E._f(anc['pression_support'])} N/mm "
-                              "de cornière (le support n'est pas connu du module)."})
+                              "de cornière (support non connu : à vérifier par ailleurs)."})
         if c["mode"] == HISTORIQUE:
             av.append({"code": "mode_impose_B", "niveau": INFO,
                        "message": "En configuration B, les formules du classeur ne s'appliquent pas (elles donneraient −18 % sur M3) : "
@@ -945,10 +968,10 @@ def _informations(ctx: Dict, anc: Dict, geo: Dict, comparaison: Optional[Dict]) 
     c = ctx["c"]
     et = ctx["etat"]
     inf = [{"cle": "pression_diametrale", "nom": f"Pression diamétrale ({et})", "valeur": anc["pression_diametrale"], "unite": "N/mm²",
-            "combinaison": None, "texte": f"V_{et}/(d·e), sans limite (C88 du classeur)"}]
+            "combinaison": None, "texte": f"V_{et}/(d·e), sans limite"}]
     if anc["arrachement"] is not None:
         inf.append({"cle": "arrachement", "nom": f"Arrachement vers le bord ({et})", "valeur": anc["arrachement"], "unite": "N/mm²",
-                    "combinaison": None, "texte": f"V_{et}/(2·(haut − Y)·e) avec Y = {E._g(anc['Y_bord'])} mm, sans limite (C90 du classeur)"})
+                    "combinaison": None, "texte": f"V_{et}/(2·(haut − Y)·e) avec Y = {E._g(anc['Y_bord'])} mm, sans limite"})
     if geo["bords_poutre"] is not None:
         inf.append({"cle": "bord_poutre_haut", "nom": "Ancrage : distance au bord supérieur de la poutre", "valeur": geo["bords_poutre"]["haut"],
                     "unite": "mm", "combinaison": None, "texte": "axe de l'ancrage le plus haut (Y ± dy), pour Hilti PROFIS"})

@@ -180,7 +180,7 @@ garde-corps, q_v verticale, les longueurs tributaires suivent la pente.
 | σ | M/W_el + N/A ≤ σ_adm = f_y/γ_adm, γ_adm = 1,5, f_y de la nuance et de l'épaisseur de chaque pièce (156,7 N/mm² pour le S235 jusqu'à 16 mm) | ≤ f_y/γ_M0 (élastique, W_el) |
 | τ | V/A_v ≤ τ_adm = σ_adm/√3 (90,5 N/mm²) | ≤ f_y/(√3·γ_M0) |
 | σ_eq | √(σ² + 3τ²) ≤ σ_adm | ≤ f_y/γ_M0 (EN 1993-1-1 §6.2.1(5)) |
-| Flèche | ≤ L/100 (ou mm) | ≤ L/100 (ou mm) |
+| Flèche | ≤ H/100 (montants), L/100 (lisses, barreaux), e/100 (consoles) — ou mm | idem |
 | Soudure | vérification à l'ELS, |f| ≤ k·a avec k = 100 kg/(mm·cm) | directionnelle EN 1993-1-8, γ_M2 = 1,25 |
 | Boulons, chevilles | résistances de calcul / γ_F = 1,5 | résistances de calcul |
 
@@ -538,3 +538,70 @@ Et les hypothèses que les corrections ont dû prendre, du côté sûr, à confi
 À confirmer (incertain) : **GC-E23** — le temps de la note de dix garde-corps (≈ 7 à 10 s en CPython) et du premier
 optimal (≈ 1 s, catalogue à froid) : à mesurer dans le navigateur avant de conclure.
 Écartés : aucun.
+
+## 11 · Lot DH, étape 4 — les écritures du garde-corps (décision du bureau du 19/12/2026)
+
+Ce que la note et l'écran ÉCRIVENT ; aucun calcul ne change, sauf la flèche admise à la bascule de mode (non conservatif,
+ci-dessous).
+
+1. **La flèche admise à la bascule « L/x » → « mm » (non conservatif).** La valeur dérivée H/x s'arrondit VERS LE BAS au
+   dixième de mm (H = 1 100, x = 300 : 3,6 mm, et non 3,7 — 3,67 arrondi au plus proche donnait une flèche admise PLUS
+   GRANDE que H/x) ; dans l'autre sens, x s'arrondit vers le haut (``api_web/garde_corps.fleche_derivee`` ;
+   tests/test_audit_garde_corps.py : 60 couples (H, valeur), dans les deux sens, jamais au-dessus).
+2. **Une saisie se relit telle que saisie** (K4.4/K5.3b, D1–D4 a) : « 10,5 », « 30,5° », « 110,125 », « 4,125 » partout —
+   écran, dessins, note ; une LIMITE saisie dans une ligne de vérification (N_Rd, V_Rd en Eurocode, f_adm en mm) aussi ;
+   les substitutions des formules sans milliers (« 1100/100 »), la prose et les tableaux avec (« 1 100 mm »). Les efforts
+   CALCULÉS par l'écrivain de la vue des soudures (``acier/soudures/affichage.effort``, reliquat 30) : « V = 0,675 kN »
+   partout sur la page. Les longueurs en m tirées d'une saisie en mm par la règle des mètres (reliquat 18) :
+   « 3,62 m en 4 travées de 0,905 m ».
+3. **Les désignations s'écrivent à la française** (K4.7) : « RHS 50×30×3 », « CHS 48,3×3,2 » (``designation.ecrite``) ;
+   les clés restent brutes (l'état, la valeur des menus et des lignes du sélecteur).
+4. **La limite de flèche nomme SA longueur** (K6.2, Q4 a, D8, D8b, D8c) : « f_adm = H/x » pour un montant (une console de
+   hauteur H), « e/x » pour une console au mur, « L/x » pour la main courante, les lisses et les barreaux. La lettre de
+   la console est **e** : la note au mur nomme déjà ainsi sa longueur (« consoles à e = 100 mm du mur », « M = R_v·e »,
+   « Console C2 · Plat 50×10 · e = 100 mm ») et, dans une note ou un écran où la console paraît, « e » ne nomme rien
+   d'autre. Une autre lettre dans la seule ligne « f_adm » aurait contredit ce nom. RESTE à trancher : les libellés des
+   barreaux et des lisses intermédiaires écrivent encore leur entraxe « e = 110 mm » (« e_b », « e_l » dans les
+   hypothèses et les dessins) — jamais dans un document avec des consoles, mais l'aide du champ de la flèche, commune à
+   tous les types, dit « e/100 pour une console au mur » ; proposé : écrire ces entraxes e_b et e_l à la source (les
+   conclusions des notes à barreaux et à lisses changent : un écart nommé de la grille).
+   Les textes globaux : « flèche ≤ H/100 (montants), L/100 (lisses, barreaux) — ou une valeur en mm », avec la valeur
+   SAISIE (la page de méthode écrivait le défaut). L'écran et la note écrivent par ``api_web/fleche.limite`` (la lettre,
+   x tel que saisi : ajout additif). La limite calculée ne change pas.
+5. **Aucun repère interne** (K2.6, D9 a) : « (à vérifier par ailleurs : pied de poteau) », « cas C6 (tube), C3 (plat) ou C8
+   (section libre ou plat d'angle) », « Soudure — C6, … » ; un libellé en capitales garde ses lettres grecques (θ).
+6. **Les textes des dessins sur une place libre** (K1.5, D6 a) : les noms des montants posés CONTRE leur montant par la
+   règle commune (``rdm/placement.py``) — ceux du 2e tronçon étaient posés hors de la vue ; « y » et « t » de la section
+   aussi. La note n'imprimant aucun texte sous 3 pt, elle redessine la vue en plan et la section à la taille IMPRIMÉE de
+   leurs textes (``note._imprimee``) ; peinte petite, la vue en plan range son titre et son bloc de charges à gauche.
+7. **Le champ « Entraxes imposés »** (D11) s'écrit « 1200,5 ; 900 » et se lit dans les deux écritures ; seule l'écriture
+   ambiguë (sans « ; », une virgule suivie de trois chiffres : « 1200,900 ») est refusée, avec la règle.
+8. **La note** : le bandeau « — gouverne » court (reliquat 23, D13 a), la case « ÉCHELLE » (reliquat 22, D12 a), plus
+   aucune découpe (reliquat 42, D14 : le critère et les montants entiers — une assertion aurait fait échouer la note d'une
+   soudure à pleine pénétration et d'un garde-corps de plus de 16 montants).
+9. **Les contrôles** : la grille de la note (``tests/test_note_garde_corps_grille.py``) regelée UNE fois le 22/12/2026,
+   147 états tiennent en deux pages (145 avant : le bandeau court ramène deux notes « murale · droite · cumul · … ·
+   eurocode »), 93 ont leur page de suite ; son espion reconnaît un dessin à ce qu'il MONTRE (sa description et ses
+   mots), la note redessinant la vue en plan et la section pour leur zone. La garde de la notation des flèches
+   (``tests/test_notation_fleche.py``) lit la lettre de chaque limite nommée — « H/100 (montants) », « e/100 (consoles) »,
+   « L/100 (lisses, barreaux) » — au défaut et au mur. La garde des grilles dit, dans ses JUSTIFIES, le choix de la
+   taille imprimée des textes d'une vue (``note._imprimee`` : un dessin, aucun effort publié). Les écritures avant →
+   après : ``tests/test_garde_corps_ecritures.py`` ; les noms posés dans la vue et les textes qui ne se touchent pas :
+   ``tests/test_garde_corps_schemas.py`` § 9 bis.
+10. **La console d'un montant en fixation latérale s'écrit par SES lettres** (Traitement du 22/12/2026, constat de
+    relecture « écritures » 1 ; E5 : la limite calculée ne change pas). En latéral, le montant descend de d_h le long
+    du nez de dalle : la console vaut H + d_h. L'écran et la note écrivaient « f_adm = H/x = 1150/100 » et « M₁ = P₁·H =
+    0,45 × 1150/10³ » à côté de « H = 1 100 » : une lettre, deux valeurs. Ils écrivent « (H + d_h) » —
+    « f_adm = (H + d_h)/x = (1100 + 50)/100 = 11,5 mm », « M₁ = P₁·(H + d_h) », « f = P₁·(H + d_h)³/(3·E·I_y) », le
+    remplissage de même (`formules.hauteur_console`, qui décide aussi de la ligne de la note) ; dans la note, une ligne
+    COURTE, « H + d_h = 1 100 + 50 = 1 150 mm » (les hypothèses disent ce que sont H et d_h ; une ligne plus longue
+    faisait passer deux notes latérales en page 3, ce que la grille a trouvé) ; la limite de la méthode « (H + d_h)/100
+    (montants) ». Gardes : `tests/test_notation_fleche.py` (`fautes_laterale` : une lettre, une valeur, dans chaque
+    réponse latérale ; la mutation « H » remise rougit) ; la grille regelée une seconde fois le 22/12/2026 (27 empreintes
+    de notes latérales, aucun état qui bascule : 147 tiennent en deux pages, 93 ont leur page de suite).
+    À TRANCHER (reliquats de l'étape 5) : si la limite « H/100 » vise la hauteur H du garde-corps et non la longueur de
+    sa console, la flèche admise en latéral serait 11,0 mm au lieu de 11,5 (4,5 % de moins).
+11. **Ce qui reste au registre des textes de dessin** (corpus complet du 23/12/2026) : 93 entrées, un seul lieu : l'indice
+    z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
+    ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
+    plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.

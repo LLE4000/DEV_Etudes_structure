@@ -13,6 +13,7 @@ servent aussi le calcul manuel (manuel/ecran.py)."""
 import streamlit as st
 
 from acier.js import N, js_str
+from acier import ecriture as EC
 from acier.formats import F, pct, nb
 from acier.assemblages import carte as kit, ui_commun
 from acier.assemblages.ui_commun import (bloc_statut_ligne, badge_nature,
@@ -26,6 +27,7 @@ from .benchmark import SRC, NOCOVER
 from .methode import METHODE
 from .ecran_saisie import (D, PREFIXE, K, LIBELLE, AIDES, COTES_ORDRE, description)
 from .manuel.schemas import CLE_PAR_COTE as CLE_PAR_COTE_MANUEL
+from acier.assemblages import ed_saisi as ES
 
 ONGLETS = ("Vérifications", "Répartition", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -88,7 +90,7 @@ def bloc_platine(R):
     pire = max(("c", "N", "M", "T"), key=lambda k: P["t_" + k])
     req = "∞ (aucune épaisseur ne suffit : agrandir la platine ou les tiges)" if c.Ed == float("inf") else F(c.Ed, 1) + " mm"
     bloc_statut_ligne("ok" if c.ok else "nok",
-                      "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + F(u.tp_u, 0) + " mm",
+                      "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + ES.saisie(u.tp_u, 0) + " mm",
                       "— " + pct(c.eta, 1) + " · critère : " + crit[pire] + " · fy = " + F(R.fy_p, 0) + " MPa (épaisseur retenue)",
                       [(crit[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
                        for k in ("c", "N", "M", "T")])
@@ -98,7 +100,7 @@ def bloc_platine(R):
     with g1:
         st.markdown("**Côté comprimé — console au nu de l'aile**")
         rows = [_lig("Pression sous la platine (répartition élastique)",
-                     "p max = " + F(P["p_max"], 1) + " MPa ≤ fjd = " + F(R.fjd, 1) + " MPa"),
+                     "p max = {1} MPa {0} fjd = {2} MPa".format(*EC.relation(P["p_max"], R.fjd, 1))),
                 _lig("Console mobilisée", "bande c = tp·√(fy/(3·fjd·γM0)) = " + F(P["c"], 0) + " mm (EC3 §6.2.5) — débord "
                      "géométrique " + F(P["L_geo"], 0) + " mm"),
                 _lig("Moment pris (" + P["ligne"] + ")", "mEd = ∫p·s ds sur c = " + F(P["m_Ed"], 1) + " kNm/m", True),
@@ -291,7 +293,7 @@ def _tableau_33(R):
         if not R.dist:
             st.caption("Sans objet.")
             return
-        lignes = [[x.lab, F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
+        lignes = [[x.lab, ES.nombre(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
                   for x in R.dist]
         st.markdown(tableau_html(["Distance", "Valeur", "Min", "Max", ""], lignes, droite=(1, 2, 3),
                                  largeurs=[None, "10%", "10%", "10%", "10%"]), unsafe_allow_html=True)
@@ -372,7 +374,7 @@ def onglet_repartition(R):
         lignes = []
         for t in R.tiges:
             tendue = t["T"] > 1e-6
-            lignes.append([F(t["x"], 0) + " ; " + F(t["y"], 0), t["classe"], rangee_lisible(t.get("rangee", "—")),
+            lignes.append([ES.saisie(t["x"], 0) + " ; " + ES.saisie(t["y"], 0), t["classe"], rangee_lisible(t.get("rangee", "—")),
                            F(t["T"], 1) if tendue else "0", F(t["FT_Rd"] / 1e3, 1),
                            taux_html(t["T"] / (t["FT_Rd"] / 1e3), t["T"] <= t["FT_Rd"] / 1e3 + 1e-9) if tendue and t["FT_Rd"] > 0 else "—",
                            F(t["V_ec3"], 1) + " / " + F(t["V_en"], 1)])

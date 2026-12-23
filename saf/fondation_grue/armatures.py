@@ -41,6 +41,7 @@ from beton.poutre.entree import DEFAUTS_DETAIL
 from . import geometrie as G
 from . import projet as PR
 from . import scia as SC
+from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 CLES = ("inf_x", "inf_y", "sup_x", "sup_y")
 # les listes du module Dalles (le sélecteur de sa nappe de base) : Ø (mm) et espacements (mm) des treillis
@@ -52,7 +53,7 @@ ACIER = 7850.0                         # kg/m³ : le poids des renforts, pour ch
 H_MAX_MOTEUR = DE.H_MAX                # cm : l'épaisseur la plus forte que le moteur Dalles accepte
 PLOT_A_PREVOIR = "Ferraillage du plot : à prévoir (non dimensionné)"      # § 7.5, un plot coulé en place
 GRANULAT = float(DEFAUTS_DETAIL["dg"])  # mm : le plus gros granulat du moteur Poutres, pour l'espacement libre minimal
-ALERTE_SCIA = f"Écart module / SCIA hors de {1 - SC.ECART:.2f} à {1 + SC.ECART:.2f} : armatures à vérifier avant de conclure".replace(".", ",")
+ALERTE_SCIA = f"Écart calcul / SCIA hors de {1 - SC.ECART:.2f} à {1 + SC.ECART:.2f} : armatures à vérifier avant de conclure".replace(".", ",")
 
 
 # ------------------------------------------------------------------ le moteur du module Dalles
@@ -589,12 +590,12 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
 
 
 def _fr2(x: float) -> str:
-    return f"{x:.2f}".replace(".", ",")
+    return _signe(f"{x:.2f}".replace(".", ","))
 
 
 def _fr_cm(mm: float) -> str:
-    return f"{mm / 10:g}".replace(".", ",")
+    return _signe(f"{mm / 10:g}".replace(".", ","))
 
 
 def _fr_m(x: float) -> str:
-    return f"{x:.1f}".replace(".", ",")
+    return _signe(f"{x:.1f}".replace(".", ","))

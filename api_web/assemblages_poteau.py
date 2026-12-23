@@ -38,6 +38,7 @@ from acier.js import N, js_str
 from . import assemblages as A
 from . import assemblages_poutre as PP
 from . import commun as C
+from acier.profiles.designation import ecrite
 
 # ------------------------------------------------------------------ copies nommées de l'écran Streamlit
 # (ecran_resultats.PERIMETRE_AILE du plat d'âme et des cornières ; le test les relit dans le module d'écran)
@@ -154,7 +155,7 @@ def _parametres_pa(R):
     u = R.u
     g = [["Cas d'appui", str(R.appui) + (" — attache dans le plan de l'âme du poteau" if R.aile
                                          else " — attache perpendiculaire à l'âme du poteau")],
-         ["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
+         ["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm"],
          ["Plat", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(u.nu_pl)],
          ["Excentricité z : face d'appui du poteau → centre du groupe", F(R.zeff, 1) + " mm"],
          ["Moment d'excentricité MS = VEd·z + |MEd|", F(R.M_S, 2) + " kNm"],
@@ -165,15 +166,15 @@ def _parametres_pa(R):
          ["Pince e2 du plat (bord libre)", F(R.e2_p, 1) + " mm"],
          ["Pince e1,b dans l'âme de la poutre portée", F(R.e1b_S, 1) + " mm"],
          ["Pince basse du plat", F(R.e1bot, 1) + " mm"],
-         ["Gorge de pleine résistance recommandée", F(R.a_plein, 1) + " mm (a = " + F(R.a_w, 0) + " mm)"],
+         ["Gorge de pleine résistance recommandée", F(R.a_plein, 1) + " mm (a = " + C.saisie(R.a_w) + " mm)"],
          ["Moment apporté au POTEAU VEd·e_col (information, hors verdict)",
           F(R.M_col, 2) + " kNm avec e_col = " + F(R.e_col, 1) + " mm"]]
     if R.ame:
         g += [["Largeur droite de l'âme entre congés hP − 2·tfP − 2·rP", F(R.libre_droit, 0) + " mm"],
               ["Passage de la semelle entre ailes hP − 2·tfP − 2·j", F(R.libre_ailes, 0) + " mm (bS = "
-               + F(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
+               + C.saisie(R.b_S) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
               ["Recoupe minimale des semelles (bP − twP)/2 + j − gh", F(R.rec_min, 1) + " mm (recoupe "
-               + F(N(u.rec_S), 0) + " mm)"],
+               + C.saisie(N(u.rec_S)) + " mm)"],
               ["Variante du cas (b)", "b1 : about au-delà des bouts d'aile (gh ≥ " + F(R.gh_b1, 1) + " mm)"
                if R.b1 else ("b0 : la poutre passe sans recoupe" if R.passe_S and N(u.rec_S) == 0
                              else "b2 : semelles recoupées")]]
@@ -223,7 +224,7 @@ def _sections_dc(u, R, el):
     secs = [
         ("as", "Assemblage", resume_assemblage(cfg, u), items_assemblage(FIXATION, "fix_P", "fix_S"), True),
         ("pt", "Poteau et poutre", resume_pieces(u), items_pieces("g_h"), True),
-        ("cn", "Cornières", f"2 {C.esc(u.get('corn_u'))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
+        ("cn", "Cornières", f"2 {C.esc(ecrite(u.get('corn_u') or ''))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
          [("profil", "Cornière", "corn_u", "nu_C"), "orient", ("duo", "k1_u", "k2_u"), ("duo", "kt_u", "kr_u"), ("duo", "LC_u", "z_C")], False),
     ]
     if bolt_S or bolt_P:
@@ -244,10 +245,10 @@ def _parametres_dc(R):
     u = R.u
     g = [["Cas d'appui", str(R.appui) + (" — attache dans le plan de l'âme du poteau" if R.aile
                                          else " — attache perpendiculaire à l'âme du poteau")],
-         ["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm"],
-         ["Cornières", R.corn_txt + " – aile A " + F(R.b_A, 0) + ", aile B " + F(R.b_B, 0)
-          + ", tc " + F(R.t_C, 0) + ", rc " + F(R.r_C, 0) + " mm"],
-         ["Hauteur des cornières hc", F(R.L_C, 0) + " mm"
+         ["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm"],
+         ["Cornières", ecrite(R.corn_txt) + " – aile A " + C.saisie(R.b_A) + ", aile B " + C.saisie(R.b_B)
+          + ", tc " + C.saisie(R.t_C) + ", rc " + C.saisie(R.r_C) + " mm"],
+         ["Hauteur des cornières hc", C.saisie(R.L_C) + " mm"
           + ("" if R.rec_L else " (hc < 0,6·h : recommandation MSB Part 5 §4.1 non respectée)")],
          ["Excentricité z : face d'appui du poteau → centre du groupe S "
           + ("" if R.bolt_S else "(cordons)"), F(R.zeff, 1) + " mm"],
@@ -258,7 +259,7 @@ def _parametres_dc(R):
          ["Gauge p3 = tw,S + 2·gA (entraxe des deux files sur le poteau)", F(R.p_3, 1) + " mm"],
          ["Pince e1,b dans l'âme de la poutre portée", F(R.e1b_S, 1) + " mm"],
          ["Pinces e2 : aile B / aile A", F(R.e2a_S, 1) + " / " + F(R.e2a_P, 1) + " mm"],
-         ["Pinces basses e1' : groupe S / groupe P", F(R.e1bot_S, 1) + " / " + F(R.e1bot_P, 1) + " mm"],
+         ["Pinces basses e1' : groupe S / groupe P", C.fr(R.e1bot_S, 1) + " / " + C.fr(R.e1bot_P, 1) + " mm"],
          ["Trusquinage gA minimal (congé de la cornière) tc + rc + d0/2", F(R.gA_min, 1) + " mm"],
          ["Moment apporté au POTEAU VEd·e_col (information, hors verdict)",
           F(R.M_col, 2) + " kNm avec e_col = " + F(R.e_col, 1) + " mm"]]
@@ -266,12 +267,12 @@ def _parametres_dc(R):
         g += [["Largeur droite de l'âme entre congés hP − 2·tfP − 2·rP", F(R.libre_droit, 0) + " mm"],
               ["Demi-largeur droite (hP − 2·tfP)/2 − rP", F(R.demi_droit, 1) + " mm"],
               ["Longueur d'aile A maximale (demi-largeur − tw,S/2)", F(R.bA_max, 1)
-               + " mm (aile A " + F(R.b_A, 0) + " mm)"],
+               + " mm (aile A " + C.saisie(R.b_A) + " mm)"],
               ["Gauge p3 maximal (l'écrou dégage le congé)", F(R.p3_max_ame, 1) + " mm"],
               ["Passage de la semelle entre ailes hP − 2·tfP − 2·j", F(R.libre_ailes, 0) + " mm (bS = "
-               + F(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
+               + C.saisie(R.b_S) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
               ["Recoupe minimale des semelles (bP − twP)/2 + j − gh", F(R.rec_min, 1) + " mm (recoupe "
-               + F(N(u.rec_S), 0) + " mm)"]]
+               + C.saisie(N(u.rec_S)) + " mm)"]]
     else:
         g += [["Gauge p3 minimal sur l'aile (twP + 2·rP + dw)", F(R.p3_congeP, 1)
                + " mm — gauges usuels 90 / 100 / 120 / 140 mm"],
@@ -286,7 +287,7 @@ def _piece_dc(R, u, grp):
         g = [f"S {js_str(R.n1_S)}×{js_str(R.n2_S)}" if R.bolt_S else "", f"P {js_str(R.n1_P)}×{js_str(R.n2_P)}" if R.bolt_P else ""]
         return C.esc(f"{R.boulon} {u.get('classe')} · " + " · ".join(x for x in g if x)), "boulon"
     if grp == "Cornières":
-        return C.esc(f"2 {R.corn_txt} · hc {nb(R.L_C)}"), "corniere"
+        return C.esc(f"2 {ecrite(R.corn_txt)} · hc {nb(R.L_C)}"), "corniere"
     if grp == "Poutre portée":
         return PP.piece_profil(u, "S")
     if grp == "Poteau porteur":
@@ -364,19 +365,19 @@ def _parametres_pb(R):
     u = R.u
     g = [["Cas d'appui", str(R.appui) + (" — les deux files sont symétriques par rapport à l'âme du poteau"
                                          if R.aile else " — la platine porte sur l'âme, entre les ailes")],
-         ["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
+         ["Boulon retenu", R.boulon + " – d0 = " + C.saisie(R.d_0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
          ["Platine", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(u.nu_pl)],
          ["Modèle", R.mod],
          ["Groupe de boulons : branche retenue", R.branche_g + " = " + F(R.FRd_g, 1) + " kN"],
          ["Effort par boulon Fv,Ed = VEd/n", F(R.Fv_Ed, 2) + " kN"],
          ["Pince latérale e2 = (bp − p3)/2", F(R.e_2, 1) + " mm"],
          ["Pinces verticales e1 (haut) / e1' (bas)", F(R.e_1, 1) + " / " + F(R.e1bot, 1) + " mm"],
-         ["Entraxe minimal des files (rondelle hors cordon)", F(R.p3_min, 1) + " mm (p3 = " + F(R.p_3, 0) + " mm)"],
+         ["Entraxe minimal des files (rondelle hors cordon)", F(R.p3_min, 1) + " mm (p3 = " + C.saisie(R.p_3) + " mm)"],
          ["hp ≥ 1,36·p3 (flexion de la platine négligeable)",
           ("oui" if R.hp_136 else "non") + " → k bloc = " + F(R.k_bloc, 1)],
-         ["Ductilité : tp,max = 0,36·d·√(fub/fy)", F(R.tp_max, 1) + " mm (tp = " + F(R.t_p, 0) + " mm)"],
+         ["Ductilité : tp,max = 0,36·d·√(fub/fy)", F(R.tp_max, 1) + " mm (tp = " + C.saisie(R.t_p) + " mm)"],
          ["Gorge de pleine résistance recommandée",
-          F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + F(R.a_w, 1) + " mm)"],
+          F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + C.saisie(R.a_w, 1) + " mm)"],
          ["Pression diamétrale du poteau : t / αb / k1",
           F(R.t_appui, 1) + " mm (" + ("aile" if R.aile else "âme") + ") / " + F(R.ab_P, 3) + " / "
           + F(R.k1_P, 2) + " → Fb,Rd = " + F(R.Fb_P, 1) + " kN par boulon"],
@@ -384,7 +385,7 @@ def _parametres_pb(R):
           F(R.M_col, 2) + " kNm avec e_col = " + F(R.e_col, 1) + " mm"]]
     if R.aile:
         g += [["Gauge minimal du poteau (l'écrou dégage le congé) twP + 2·rP + dw",
-               F(R.p3_congeP, 1) + " mm (p3 = " + F(R.p_3, 0) + " mm)"],
+               F(R.p3_congeP, 1) + " mm (p3 = " + C.saisie(R.p_3) + " mm)"],
               ["Pince au bout d'aile e = (bP − p3)/2", F(R.e_P, 1) + " mm"]]
     else:
         g += [["Largeur droite de l'âme entre congés hP − 2·tfP − 2·rP", F(R.libre_droit, 0) + " mm"],
@@ -394,9 +395,9 @@ def _parametres_pb(R):
                F(R.p_3 / 2 + R.d_w / 2, 1) + " ≤ " + F(R.demi_droit, 1) + " mm (p3 maximal "
                + F(R.p3_maxP, 0) + " mm)"],
               ["Passage de la semelle entre ailes hP − 2·tfP − 2·j", F(R.libre_ailes, 0) + " mm (bS = "
-               + F(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
+               + C.saisie(R.b_S) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
               ["Recoupe minimale des semelles (bP − twP)/2 + j − tp", F(R.rec_min, 1) + " mm (recoupe "
-               + F(N(u.rec_S), 0) + " mm)"]]
+               + C.saisie(N(u.rec_S)) + " mm)"]]
     if N(u.N_Ed) > 0:
         g += [["Tronçon en T de la PLATINE : m / n / ew",
                F(R.m_T, 1) + " / " + F(R.nT, 1) + " / " + F(R.ew_T, 2) + " mm — Σleff = "

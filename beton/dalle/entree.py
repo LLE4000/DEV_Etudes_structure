@@ -21,6 +21,7 @@ from string import ascii_uppercase
 
 from beton import position as P
 from beton import treillis as TR
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 CHEMIN_CLASSES = os.path.join(os.path.dirname(__file__), "..", "..", "beton_classes.json")
 
@@ -146,47 +147,47 @@ def _val(d: dict, cle: str, defaut):
 
 def _nombre(x, chemin: str, minimum: float = 0.0, strict: bool = False, maximum=None) -> float:
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{chemin} : nombre attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : nombre attendu (reçu {RF.repete(x)})")
     v = float(x)
     if not math.isfinite(v):
-        raise ValueError(f"{chemin} : nombre fini attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : nombre fini attendu (reçu {RF.repete(x)})")
     if (v <= minimum) if strict else (v < minimum):
-        raise ValueError(f"{chemin} : nombre {'>' if strict else '≥'} {minimum:g} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : nombre {'>' if strict else '≥'} {RF.repete(minimum)} attendu (reçu {RF.repete(x)})")
     if maximum is not None and v > maximum:
-        raise ValueError(f"{chemin} : nombre ≤ {maximum:g} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : nombre ≤ {RF.repete(maximum)} attendu (reçu {RF.repete(x)})")
     return v
 
 
 def _entier(x, chemin: str, permis=None, minimum=None, maximum=None) -> int:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, float) and not x.is_integer()):
-        raise ValueError(f"{chemin} : entier attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : entier attendu (reçu {RF.repete(x)})")
     v = int(x)
     if permis is not None and v not in permis:
         raise ValueError(f"{chemin} : {v} n'est pas proposé par l'écran ({' '.join(map(str, permis))})")
     if minimum is not None and v < minimum:
-        raise ValueError(f"{chemin} : entier ≥ {minimum} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : entier ≥ {minimum} attendu (reçu {RF.repete(x)})")
     if maximum is not None and v > maximum:
-        raise ValueError(f"{chemin} : entier ≤ {maximum} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : entier ≤ {maximum} attendu (reçu {RF.repete(x)})")
     return v
 
 
 def _texte(x, chemin: str) -> str:
     if not isinstance(x, str):
-        raise ValueError(f"{chemin} : texte attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : texte attendu (reçu {RF.repete(x)})")
     return x
 
 
 def _couche(c, chemin: str, base: bool) -> dict:
     if not isinstance(c, dict):
-        raise ValueError(f"{chemin} : {{\"type\": …}} attendu (reçu {c!r})")
+        raise ValueError(f"{chemin} : {{\"type\": …}} attendu (reçu {RF.repete(c)})")
     _cles(c, CLES_COUCHE, chemin)
     defaut = COUCHE_BASE if base else COUCHE_RENFORT
     t = _val(c, "type", defaut["type"])
     if not isinstance(t, str) or t.strip().lower() not in _TYPES_LUS:
-        raise ValueError(f"{chemin}.type : « treillis », « barres » ou « n_barres » attendu (reçu {t!r})")
+        raise ValueError(f"{chemin}.type : « treillis », « barres » ou « n_barres » attendu (reçu {RF.repete(t)})")
     des = _texte(_val(c, "treillis", defaut["treillis"]), f"{chemin}.treillis")
     if not TR.est_canonique(des):
-        raise ValueError(f"{chemin}.treillis : désignation « Øl/Øt/el/et » en entiers attendue (reçu {des!r})")
+        raise ValueError(f"{chemin}.treillis : désignation « Øl/Øt/el/et » en entiers attendue (reçu {RF.repete(des)})")
     out = {"type": _TYPES_LUS[t.strip().lower()], "treillis": des,
            "d": _entier(_val(c, "d", defaut["d"]), f"{chemin}.d", permis=DIAMETRES),
            "esp": _entier(_val(c, "esp", defaut["esp"]), f"{chemin}.esp", minimum=ESP_MIN, maximum=ESP_MAX),
@@ -199,13 +200,13 @@ def _face(f, chemin: str) -> dict:
     if f is None:
         return nouvelle_face()
     if not isinstance(f, dict):
-        raise ValueError(f"{chemin} : {{\"couches\": […], \"yG\": …}} attendu (reçu {f!r})")
+        raise ValueError(f"{chemin} : {{\"couches\": […], \"yG\": …}} attendu (reçu {RF.repete(f)})")
     _cles(f, CLES_FACE, chemin)
     couches = f.get("couches")
     if couches is None:
         couches = [nouvelle_couche()]
     if not isinstance(couches, (list, tuple)) or not 1 <= len(couches) <= MAX_COUCHES:
-        raise ValueError(f"{chemin}.couches : liste de 1 à {MAX_COUCHES} couche(s) attendue (reçu {couches!r})")
+        raise ValueError(f"{chemin}.couches : liste de 1 à {MAX_COUCHES} couche(s) attendue (reçu {RF.repete(couches)})")
     return {"couches": [_couche(c, f"{chemin}.couches[{i}]", i == 0) for i, c in enumerate(couches)],
             "yG": None if f.get("yG") is None else _nombre(f["yG"], f"{chemin}.yG", strict=True)}
 
@@ -213,7 +214,7 @@ def _face(f, chemin: str) -> dict:
 def _section(s, i: int, nom_defaut: str) -> dict:
     c = f"sections[{i}]"
     if not isinstance(s, dict):
-        raise ValueError(f"{c} : dict attendu (reçu {s!r})")
+        raise ValueError(f"{c} : dict attendu (reçu {RF.repete(s)})")
     _cles(s, CLES_SECTION, c)
     out = {"nom": _texte(_val(s, "nom", nom_defaut), f"{c}.nom")}
     for k in MOMENTS + ("V",):
@@ -222,7 +223,7 @@ def _section(s, i: int, nom_defaut: str) -> dict:
     if faces is None:
         faces = {}
     if not isinstance(faces, dict):
-        raise ValueError(f"{c}.faces : {{\"inf_x\": …, \"sup_x\": …, \"inf_y\": …, \"sup_y\": …}} attendu (reçu {faces!r})")
+        raise ValueError(f"{c}.faces : {{\"inf_x\": …, \"sup_x\": …, \"inf_y\": …, \"sup_y\": …}} attendu (reçu {RF.repete(faces)})")
     _cles(faces, frozenset(FACES), f"{c}.faces")
     out["faces"] = {f: _face(faces.get(f), f"{c}.faces.{f}") for f in FACES}
     return out
@@ -232,7 +233,7 @@ def normaliser(dalle: dict) -> dict:
     """Une copie COMPLÈTE et CONTRÔLÉE de la dalle : défauts de l'écran pour les clés absentes, ``ValueError`` (avec le
     chemin du champ) pour toute valeur hors du domaine de l'écran. ``normaliser(normaliser(d)) == normaliser(d)``."""
     if not isinstance(dalle, dict):
-        raise ValueError(f"dalle : dict attendu (reçu {dalle!r})")
+        raise ValueError(f"dalle : dict attendu (reçu {RF.repete(dalle)})")
     _cles(dalle, CLES_DALLE, "dalle")
     D = DEFAUTS_DALLE
     d = {"nom": _texte(_val(dalle, "nom", D["nom"]), "nom"),
@@ -240,13 +241,13 @@ def normaliser(dalle: dict) -> dict:
          "h": _entier(_val(dalle, "h", D["h"]), "h", minimum=H_MIN, maximum=H_MAX)}
     beton = _val(dalle, "beton", D["beton"])
     if beton not in _classes_lues():
-        raise ValueError(f"beton : classe {beton!r} inconnue ({' '.join(_classes_lues())})")
+        raise ValueError(f"beton : classe {RF.repete(beton)} inconnue ({' '.join(_classes_lues())})")
     d["beton"] = beton
     d["fyk"] = _entier(_val(dalle, "fyk", D["fyk"]), "fyk", permis=NUANCES)
     d["enrobage"] = _nombre(_val(dalle, "enrobage", D["enrobage"]), "enrobage", maximum=ENROBAGE_MAX)
     dp = _val(dalle, "dir_principale", D["dir_principale"])
     if not isinstance(dp, str) or dp.strip().upper() not in ("X", "Y"):
-        raise ValueError(f"dir_principale : « X » ou « Y » attendu (reçu {dp!r})")
+        raise ValueError(f"dir_principale : « X » ou « Y » attendu (reçu {RF.repete(dp)})")
     d["dir_principale"] = dp.strip().upper()
     d["gamma_s"] = _nombre(_val(dalle, "gamma_s", D["gamma_s"]), "gamma_s", minimum=GAMMA_S_MIN, maximum=GAMMA_S_MAX)
     d["jeu_premier_lit"] = _nombre(_val(dalle, "jeu_premier_lit", D["jeu_premier_lit"]), "jeu_premier_lit")
@@ -256,7 +257,7 @@ def normaliser(dalle: dict) -> dict:
         d["sections"] = [nouvelle_section("A")]
         return d
     if not isinstance(sections, (list, tuple)) or not sections:
-        raise ValueError(f"sections : liste d'au moins une section attendue (reçu {sections!r})")
+        raise ValueError(f"sections : liste d'au moins une section attendue (reçu {RF.repete(sections)})")
     # une section sans nom prend la première lettre libre, comme une section ajoutée à l'écran
     noms = [s.get("nom") if isinstance(s, dict) else None for s in sections]
     pris = {"sections": [{"nom": n} for n in noms if isinstance(n, str)]}

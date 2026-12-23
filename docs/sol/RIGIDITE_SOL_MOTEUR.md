@@ -606,3 +606,49 @@ Et `tests/test_sol_cotes.py` § 4, sur 60 cm de limon mou au-dessus d'un sable :
   serait elle aussi à une cote : à faire si le bureau le demande (elle ne joue que sur σ'v0 — la profondeur d'influence).
 - **Un terrain sous l'assise** est calculé avec D = 0 et signalé ; l'écarter du résultat serait plus net.
 
+
+## 12 · L'écriture des saisies à l'écran et dans les dessins (lot DH, étape 4 — décision du bureau du 19/12/2026)
+
+Une saisie se relit telle qu'elle est gardée ; un résultat garde sa règle. Le dessin du sol (`api_web/dessin_sol.py`)
+avait ses propres formateurs, qui arrondissaient AU PAIR (« f"{x:,.{nd}f}" » : une semelle de 2,005 m s'écrivait « 2 »,
+37,5 MPa « 38 ») ; l'écran écrivait les cotes « toujours au centimètre » (« assise à la cote 50,41 » pour 50,405) et
+plusieurs saisies avec les décimales d'un résultat (q, E, ν, B, α, les rapports M / qc). La garde
+`tests/test_saisies_relues.py` en comptait 34 lieux, tous corrigés à leur source.
+
+- **L'arrondi commun.** `dessin_sol.nombre(x, nd)` est l'écrivain de l'écran (`commun.saisie(x, 0, nd)` : demi vers
+  l'extérieur, sans zéros inutiles, milliers à l'espace fine, le signe « − ») ; chaque appel est classé : une SAISIE
+  `nombre(x, SAISIE)` (trois décimales au plus : B, L, D, q, E, ν, α, w, t_g…), un RÉSULTAT `nombre(x, nd)` (z
+  d'influence, k, q_net, graduations).
+- **Une COTE saisie** (l'assise, le terrain d'un sondage) s'écrit au moins au centimètre et telle que saisie au-delà :
+  `commun.saisie(x, 2, 3)` (« 78,50 », « 50,405 », « −0,875 ») — à l'écran (`sol._c`) comme dans le dessin
+  (`dessin_sol._cote`) ; une cote CALCULÉE garde deux décimales. La case garde « - » (`commun.num`).
+- **Le MODULE d'une couche selon sa nature (D9 a).** SAISI (tapé dans sa case) il s'écrit tel que gardé
+  (« M = 37,125 MPa ») ; CALCULÉ (M = a × qc d'un essai versé au tableau, Robertson, les gestes « prudent » et
+  « organique ») par la règle du dessin (`dessin_sol.module` : entier dès 10 MPa). Le moteur ne garde pas la nature : la
+  fondation du site la porte (`modules` : {id du sondage : [saisi ?, …]}), et seulement quand elle diffère de ce que la
+  couche dit d'elle-même (saisi sans trace d'un calcul : ni borne haute, ni Ic) — une note qui n'a rien changé reste
+  identique ; les dessins la reçoivent (coupe, sondages, bandes de la diffusion). Le tableau des TRANCHES de la fenêtre
+  d'un sondage suit la même règle (`sol._M_tranche`, la couche lue à la profondeur de la tranche) : saisi tel que saisi,
+  au dixième au moins (« 22,0 », « 37,125 ») ; calculé au dixième comme les autres colonnes calculées (« 3,1 » — un
+  premier essai par `commun.nb` l'écrivait « 3,145 », trois décimales pour un résultat : le regel des photos l'a montré).
+- **Les limites des couches d'un découpage** (aperçu d'un essai) s'écrivent par `commun.metres` (telles que saisies
+  sur le millimètre) ; le tableau qu'il remplit reste au centimètre (sol/qc_seul.lignes_tableau) : une limite égale à
+  l'assise arrondie au centimètre est un résultat (justifiée dans la garde), l'assise s'écrit telle que saisie sur
+  son repère.
+- **La parité avec l'écran Streamlit** (`tests/test_sol_moteur.py`) compare la colonne M des tranches à l'arrondi de
+  l'écran d'origine : le site écrit la saisie (« 7,15 »), l'écran l'écrivait au dixième (« 7,2 »).
+
+**Les mots de l'écran (K2.6, même décision).** La rubrique « Reprise de Streamlit » devient « Reprendre un ancien fichier
+(raideur_sol.json) » (la fonction reste) ; l'aide de l'import, le message du plafond de calcul et les légendes des deux
+tableaux ne nomment plus l'écran d'origine ni un fichier de la doc. Le « module OEDOMÉTRIQUE » et une couche « sans
+module » sont des grandeurs, nommées comme telles par la garde de l'écran (tests/test_reperes_ecrans.py).
+
+**Au téléphone, une valeur se lit sous le titre de SA colonne** (Traitement de l'étape 4, 23/12/2026 — vu sur la capture du
+harnais). La charte cache au téléphone la colonne « formule » d'un tableau de calcul (« .vtab th.fo, .vtab td.fo ») ; les
+tableaux du sol posaient la classe sur les cases (« Formule », « Sondages », « Domaine », « Nature »), pas sur leur titre :
+chaque valeur se lisait sous le titre de sa voisine — « 15,71 » (des MN/m³) sous « k [kN/m³] » dans la fenêtre d'un sondage ;
+dans la table des essais de plaque, k pour B sous « k plaque » et q sous « k pour B ». L'en-tête porte désormais la classe de
+ses cases (`api_web/sol._vtab`, comme `commun.fenetre_calcul`) ; le PC et la tablette ne changent pas. Gardes : la règle
+`tests/outils_gardes/regle_tableau.py`, lue sur les tableaux de calcul de tous les modules par
+`tests/test_relations_ecrites.py` (avec son témoin), et la mesure à l'œil du harnais (`colonnes`, chaque fenêtre de calcul, aux
+cinq formats du harnais).

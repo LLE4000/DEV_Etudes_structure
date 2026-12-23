@@ -686,7 +686,10 @@ chk("lot 4 · « y_G imposé » caché pour un lit seul (comme une couche seule 
     "il est imposé", y_un == [] and y_deux == ["yG_inf"] and y_imp == ["yG_sup"], (y_un, y_deux, y_imp))
 chk("lot 4 · rubrique 4 : la ligne « Méthode » des dalles (« Méthode du bureau · ELS · z = 0,9 d », la référence au survol), et son "
     "résumé « γs · jeu de pose · arrondi »",
-    E.ligne_methode(MO.REFERENCE) in rub["op"] and C.esc(MO.REFERENCE) + " · ELS" not in rub["op"]
+    # (lot DH, étape 4, K2.6 — le harnais SUIT : la référence au survol ne cite plus le chemin interne du moteur ;
+    #  avant « modules/poutre.py v2.40 (APP_VERSION 1.2.41) » → après P.REFERENCE_ECRAN)
+    E.ligne_methode(P.REFERENCE_ECRAN) in rub["op"] and C.esc(P.REFERENCE_ECRAN) + " · ELS" not in rub["op"]
+    and "modules/poutre.py" not in rub["op"]
     and re.search(r'data-sec="op".*?γ<sub>s</sub> 1,5 · jeu de pose 1 cm · arrondi 0,5 cm', don4, re.S) is not None, rub["op"][:300])
 # le CADENAS : comme une dalle — la poutre verrouillée se lit, rien ne s'y écrit ; le verrou vit à côté des poutres
 e7 = copy.deepcopy(e4)

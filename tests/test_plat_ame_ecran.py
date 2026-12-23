@@ -208,7 +208,7 @@ chk("page 1 : bandeau, en-tête compact 3 lignes, hypothèses, tableaux, conclus
     "VÉRIFIÉ" in s1 and "Plat 190×100×10 S355" in t1 and "Soudure double a 6" in t1
     and "VEd 125,0 kN" in t1 and "rotule à la face de l'âme porteuse" in t1
     and "PLAT D'ÂME" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in t1)
-chk("page 1 : γM1 ANB écrit dans les hypothèses", "γM1 1,10 (ANB)" in t1)
+chk("page 1 : γM1 ANB écrit dans les hypothèses (lot DH, étape 4, P8 : avec son « = », le contrôle SUIT)", "γM1 = 1,10 (ANB)" in t1)
 chk("HYPOTHÈSES : ≤ 3 lignes de ≤ 110 caractères (note_kit.empaqueter)",
     1 <= len(note.lignes_hypotheses(R)) <= 3 and all(len(l) <= 110 for l in note.lignes_hypotheses(R)))
 t2 = doc[1].get_text(); s2 = t2.replace(" ", "").replace("\n", "")

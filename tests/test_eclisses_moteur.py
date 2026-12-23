@@ -457,6 +457,18 @@ def controles():
       t7 is not None and (t7.u["bpi_s"], t7.u["tpi_s"]) == (110, 20) and 2 * 110 * 20 >= 280 * 13 and t7.R.verified, t7 and (t7.u["bpi_s"], t7.u["tpi_s"]))
     X8 = PR.chercher(d0, budget=3)
     c("21 · budget de calculs épuisé : la recherche s'arrête et le dit (« complet » faux)", not X8.complet and X8.essais <= 4, (X8.complet, X8.essais))
+
+    # ============================================================== 22. un Mj,Rd nul ou négatif (lot DH, étape 4, reliquat 14)
+    # des couvre-joints de 60 mm sous des boulons à 120 d'entraxe : la pression diamétrale du plat n'existe pas
+    Rn = M.compute(dict(E.defaults(), bpe_s=60, bpe_i=60))
+    cl = Rn.classe
+    from acier.assemblages.poutre_poutre.eclisses import note as NO_, texte as TX_
+    ph, tx = NO_.phrase_resistance(Rn), "\n".join(TX_.construire_texte(Rn))
+    c("22 · Mj,Rd négatif : le moteur NOMME le cas (« Mj,Rd non défini : … ») et ne classe pas le joint ; la note et le texte "
+      "écrivent ce nom, jamais « Mj,Rd = −… kNm » ni « résistance partielle »",
+      cl.Mj < 0 and not cl.defini and cl.nom == "non classé" and cl.non_defini.startswith("Mj,Rd non défini : ")
+      and cl.non_defini in ph and "partielle" not in ph and "Mj,Rd = -" not in ph + tx
+      and "Mj,Rd = −" not in ph + tx, (cl.Mj, cl.nom, ph))
     return out
 
 

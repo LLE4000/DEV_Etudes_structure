@@ -299,6 +299,9 @@ SAISIES = [
     (("entier", "1", "6", "7"), (False, "entre 1 et 6")),
     (("nombre", "0.05", "60.0", "60"), (True, None)), (("nombre", "0.05", "60.0", "0,05"), (True, None)), (("nombre", "0.05", "60.0", "6,5"), (True, None)),
     (("nombre", None, None, "1\u202f250,5"), (True, None)), (("entier", "1", "6", "3"), (True, None)), (("texte", None, None, "Poutre 80"), (True, None)),
+    # (lot DH, étape 4, T2) le signe moins « − » que le site écrit dans ses textes, collé dans un champ, se lit comme « - »
+    (("nombre", "0", None, "\u22121"), (False, "0 au moins")), (("nombre", None, None, "\u22120,875"), (True, None)),
+    (("nombre", "-5", "5", "\u22122,5"), (True, None)),
 ]
 essai = ("const m = await import(" + json.dumps("file://" + os.path.join(WEB, "js", "commun.js")) + ");"
          "const champ = ([sorte, min, max, valeur]) => { const dataset = { sorte }; if (min !== null) dataset.min = min; if (max !== null) dataset.max = max;"

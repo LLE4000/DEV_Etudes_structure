@@ -91,6 +91,14 @@ def ligne_hauteur(h: Dict) -> str:
     return f"d<sub>min</sub>{N}={N}{C.fr(h['hu_min'], 1)} {signe} d{N}={N}{C.fr(h['d'], 1)}{N}cm"
 
 
+def effort(x, saisi: bool = False) -> str:
+    """Un effort d'une bande (M, V à d), la même écriture partout où la fenêtre le pose : la ligne de l'effort tranchant,
+    l'en-tête de la bande et ses formules (``saf_bandes``, ``dalle._formule``) — une grandeur, une écriture (lot DH,
+    étape 4). CALCULÉ par le générateur : au dixième. SAISI (``saisi`` : V à d lu dans SCIA, la valeur tapée va telle
+    quelle au moteur) : tel que saisi, K5.3c (« 84,125 », jamais « 84,1 »)."""
+    return C.saisie(x, 1) if saisi else C.fr(x, 1)
+
+
 def ligne_tranchant(t: Dict) -> Tuple[str, Optional[float], str, str]:
     """(la comparaison, le taux ou None, le niveau, l'état en mots) de l'effort tranchant d'une bande."""
     if t["etat"] == "non_verifie":
@@ -98,7 +106,7 @@ def ligne_tranchant(t: Dict) -> Tuple[str, Optional[float], str, str]:
     signe = "≤" if t["etat"] == "ok" else "&gt;"
     src = " (SCIA)" if t.get("scia") else ""
     txt = (f"τ{N}={N}{C.fr(t['tau'], 2)} {signe} τ<sub>adm,I</sub>{N}={N}{C.fr(t['tau_adm'], 2)}{N}N/mm² · "
-           f"V{N}à{N}d{N}={N}{C.fr(t['V'], 1)}{N}kN{src}")
+           f"V{N}à{N}d{N}={N}{effort(t['V'], bool(t.get('scia')))}{N}kN{src}")
     return txt, t["taux"], C.niveau(t["taux"]), ""
 
 
@@ -199,16 +207,16 @@ def ligne_scia(sc: Dict) -> str:
     """La ligne « Écart module / SCIA » de la carte (§ 8.2) : les rapports r saisis ; une pastille orange hors de 0,85 à
     1,15 ; « à saisir » tant que le tableau est vide (étape 4)."""
     if sc.get("perime"):
-        return C.ligne_verif("Écart module / SCIA", "valeurs SCIA d'un autre modèle : non utilisées", None, "v", etat_txt="à ressaisir")
+        return C.ligne_verif("Écart calcul / SCIA", "valeurs SCIA d'un autre modèle : non utilisées", None, "v", etat_txt="à ressaisir")
     if not sc["saisi"]:
-        return C.ligne_verif("Écart module / SCIA", "valeurs SCIA à saisir (bloc 3)", None, "c", etat_txt="à saisir")
+        return C.ligne_verif("Écart calcul / SCIA", "valeurs SCIA à saisir (bloc 3)", None, "c", etat_txt="à saisir")
     vus = [li for li in sc["lignes"] if li["r"] is not None and li["cle"] in sc["a_taper"]]
     sig = [x for x in sc["sigma"] if x["r"] is not None]
     txt = " · ".join([f"{_court(li['cle'], sc['sym'])} r{N}={N}{C.fr(li['r'], 2)}" for li in vus]
                      + [f"σ k{N}{C.nb(x['k'])} r{N}={N}{C.fr(x['r'], 2)}" for x in sig])
     pire = max([li["ecart"] for li in vus] + [x["ecart"] for x in sig], default=0.0)
     alerte = any(li["alerte"] for li in vus) or any(x["alerte"] for x in sig) or any(li["oppose"] for li in sc["lignes"])
-    return C.ligne_verif("Écart module / SCIA", txt, None, "v" if alerte else "p", etat_txt=f"{C.fr(pire * 100, 1)}{N}%" if alerte else "concordent")
+    return C.ligne_verif("Écart calcul / SCIA", txt, None, "v" if alerte else "p", etat_txt=f"{C.fr(pire * 100, 1)}{N}%" if alerte else "concordent")
 
 
 def _court(cle: str, sym: bool) -> str:
@@ -231,7 +239,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
                        "valeur": m_txt(res["mRd"][cle]), "limite": "m<sub>Rd</sub>", "taux": None, "niveau": "c", "etat_txt": "moteur Dalles"})
     for r in fer["renforts"]:
         lignes.append({"nom": r["rep"], "sous": f"{'bande ' + r['bande'] if r['type'] == 'bande' else 'zone rouge'} · {'bas' if r['face'] == 'inf' else 'haut'} {r['sens']}",
-                       "formule": f"{ligne_acier(r)} · {C.fr(r['longueur'], 2)} × {C.fr(r['largeur'], 2)}{N}m",
+                       "formule": f"{ligne_acier(r)} · {C.fr(r['longueur'], 2)}{N}×{N}{C.fr(r['largeur'], 2)}{N}m",
                        "valeur": m_txt(r["m_dim"]), "limite": barres(r), "taux": None, "niveau": "v" if r["serre"] else "c",
                        "etat_txt": "serré" if r["serre"] else "posé"})
     for nom, t in fer["tranchant"].items():
@@ -239,7 +247,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
         lignes.append({"nom": f"V {nom}", "formule": txt, "valeur": f"{C.fr(t['v'], 1)}{N}kN/m" if t["v"] is not None else "—",
                        "limite": "", "taux": C.pct(taux) if taux is not None else None, "niveau": niv if t["etat"] != "nok" else "r",
                        "etat_txt": mot})
-    hyps = [f"Moteur du module Dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
+    hyps = [f"Moteur des dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
             f"Lits : x contre l'enrobage ({C.nb(el['armatures']['enrobage'] * 100)}{N}cm), y posé dessus · jeu de pose {C.nb(res['jeu'])}{N}cm, arrondi {C.nb(res['arrondi'])}{N}cm",
             f"Renfort = A<sub>s</sub>(m<sub>dim</sub>) − A<sub>s</sub> treillis · n = ⌈renfort × largeur ÷ aire d'une barre⌉ · ancrage {C.nb(el['armatures']['ancrage'])}{N}Ø",
             "Pas de torsion, pas d'armatures d'effort tranchant · principe d'armatures, pas un plan d'exécution"]
@@ -286,10 +294,13 @@ def tableau_scia(el: Dict, sc: Optional[Dict], ef: Optional[Dict], unite_sol) ->
 
 def aide_scia(el: Dict, m: Dict, ef: Optional[Dict], fer: Optional[Dict]) -> str:
     """L'aide repliée « Dans SCIA » (§ 8.3), en lignes courtes, avec les valeurs du projet."""
+    # (un bout de bande sur le bord de la dalle est la saisie L x ou L y, un axe par les centres des appuis s'en déduit :
+    #  la règle des mètres — telle que saisie sur le millimètre, deux décimales sinon ; la largeur des bandes est une saisie —
+    #  lot DH, étape 4, K5.3c : « (10,005 ; 8,125) », jamais « (10,00 ; 8,13) » pour une dalle de 10,005 m)
     def pt(p):
-        return f"({C.fr(p[0], 2)}{N};{N}{C.fr(p[1], 2)})"
+        return f"({C.metres(p[0])}{N};{N}{C.metres(p[1])})"
     bandes = " · ".join(f"{b['nom']} {pt(b['debut'])} → {pt(b['fin'])}" for b in m["bandes"])
-    lg = C.fr(el["bandes"]["largeur"], 2)
+    lg = C.saisie(el["bandes"]["largeur"], 2)
     pos = ""
     if ef is not None and ef["bandes"]:
         b = ef["bandes"][0]

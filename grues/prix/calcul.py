@@ -18,6 +18,9 @@ import datetime as dt
 import math
 from typing import Dict, List, Optional, Tuple
 
+from acier import ecriture as EC
+from acier import formats as AF
+
 from . import base as B
 from . import ecussons as E
 from . import fondations as F
@@ -105,14 +108,57 @@ def _num(v, defaut=None) -> Optional[float]:
     return defaut
 
 
+# (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) L'ÉCRITURE DES NOMBRES du Prix des grues :
+# l'arrondi DÉLÉGUÉ à l'écrivain du moteur (``acier.ecriture.saisie`` : ``acier.formats.nb``, demi vers l'extérieur — le
+# formateur privé arrondissait AU PAIR : « 12,2 m » pour une voie de 12,25 m, « 8,12 h » pour 8,125), la mise en forme
+# GARDÉE (sans décimales inutiles, les milliers séparés). Chaque appel est CLASSÉ :
+# - une SAISIE, ou une valeur qui la retient (min(h ; heures normales), max(h ; minimum), une donnée de la base ou un
+#   réglage) : ``_fr(x, SAISIE)``, telle que gardée (« voie 12,25 m », « 8,125 h/j ») ;
+# - une DURÉE ou une QUANTITÉ, saisie dans un mode et calculée dans un autre (les mois saisis ou comptés entre deux dates,
+#   la quantité facturée d'une ligne) : ``quantite(x, nd)`` ;
+# - un RÉSULTAT (un montant, une assiette, une constante du loueur) : ``_fr(x, nd)``.
+SAISIE = 3                  # les décimales d'une saisie relue : la règle du site (``acier.ecriture.saisie``), trois au plus
+KWH = 4                     # celles du prix du kWh, saisi au dix-millième d'euro (son champ : api_web/prix_grues_calcul.py)
+SUR_LE_MILLIEME = 1e-6      # l'écart de 1000·x à l'entier le plus proche, au plus : la valeur tombe sur le millième
+
+
 def _fr(x, nd: int = 2) -> str:
-    """Un nombre à la française, sans décimales inutiles (« 1 234 », « 0,48 », « 8,0 » pour des mois)."""
-    if x is None:
-        return "—"
-    s = f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
-    if nd and "," in s:
-        s = s.rstrip("0").rstrip(",")
-    return s
+    """Un nombre à la française, sans décimales inutiles (« 1 234 », « 0,48 », « 8 »), arrondi demi vers l'extérieur à ``nd``
+    décimales au plus : ``acier.ecriture.saisie(x, 0, nd)`` (``acier.formats.nb``, les milliers à l'espace fine, le signe
+    « − ») ; « — » s'il manque. COPIE NOMMÉE de ``api_web/prix_grues_commun.nombre`` (l'écran), liée valeur par valeur par
+    tests/test_audit_prix_grues.py (section « K5.3d ») ; aucune autre écriture des nombres dans le module."""
+    return "—" if x is None else EC.saisie(x, 0, nd)
+
+
+def decimales_quantite(x, nd: int) -> int:
+    """Les décimales d'une DURÉE ou d'une QUANTITÉ du prix (mois, jours, heures, la quantité et la quantité facturée d'une
+    ligne) : celles de la SAISIE (``SAISIE``) quand la valeur tombe sur le millième — la saisie, ou ce qui s'en déduit
+    exactement (une somme, une différence, un produit par un entier, un minimum : 160,125 j facturés en mode « Jours »,
+    0,125 h sup. pour 8,125 h/j) —, ``nd`` sinon (un RÉSULTAT : une fraction de mois comptée entre deux dates, un
+    quotient). La règle de ``commun.metres`` pour les longueurs du choix de profilé (décision du 17/12/2026), au
+    millième. Le moteur la NOMME ; l'écran (``prix_grues_commun.quantite``) et le moteur (``quantite``) l'écrivent."""
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return nd
+    if not math.isfinite(v):
+        return nd
+    return SAISIE if abs(1000.0 * v - math.floor(1000.0 * v + 0.5)) <= SUR_LE_MILLIEME else nd
+
+
+def quantite(x, nd: int = 2) -> str:
+    """Une DURÉE ou une QUANTITÉ écrite par le moteur (``decimales_quantite``) : « 160,125 j » saisis, « 8 mois » comptés
+    du 01/09 au 01/05, « 1,5 mois » pour 1,4839 mois comptés entre deux dates."""
+    return _fr(x, decimales_quantite(x, nd))
+
+
+def _hsc(h: float, limite: float) -> str:
+    """La HSC SAISIE dans la phrase de sa variante (« HSC 38,996 m ≤ 39 m ») : telle que saisie ; si cette écriture se lit
+    comme la limite (une saisie au-delà du millième : 38,9996), la décimale qui les DÉPARTAGE (``acier.formats.f_ecart``) —
+    jamais « HSC 39 m ≤ 39 m »."""
+    if h != limite and float(AF.nb(h, SAISIE).replace(",", ".")) == float(limite):
+        return AF.f_ecart(h, limite)
+    return _fr(h, SAISIE)
 
 
 # ------------------------------------------------------------------ le contexte d'un calcul
@@ -232,7 +278,7 @@ def _lignes_grue(c: _Ctx) -> List[Dict]:
     elif lg == "MA":
         hf, minimum = heures_facturees(c)
         out.append(_ligne("LOC", "Location, grutier compris", "location", "€/h", pg("location_heure_grutier_compris"), hf, c.jours, "j",
-                          quantite_unite="h/j", detail=f"{_fr(hf)} h/j" + (f" (minimum {_fr(minimum)} h)" if minimum and minimum > c.h else "")))
+                          quantite_unite="h/j", detail=f"{_fr(hf, SAISIE)} h/j" + (f" (minimum {_fr(minimum, SAISIE)} h)" if minimum and minimum > c.h else "")))
         out.append(_ligne("DEPL", "Déplacement de la grue", "loueur", "€/h", pg("deplacement_grue_heure"), c.q("DEPL", 0.0), 1, "",
                           quantite_editable=True, quantite_unite="h"))
         out.append(_ligne("BAL", "Transport du ballast", "loueur", "FF", pg("transport_ballast_ff"), 1, 1, ""))
@@ -263,7 +309,7 @@ def _ligne_elec(c: _Ctx) -> Dict:
         kwh = V.montant(o.get("valeur"))
         an = f" ({o.get('annee')})" if o.get("annee") else ""
         return _ligne("ELEC", "Électricité", "energie", "€/kWh", o, conso, mois, "mois", quantite_unite="kWh/mois",
-                      detail=f"{_fr(conso, 0)} kWh/mois × {_fr(kwh, 3) if kwh is not None else '—'} €/kWh{an} × {_fr(mois, 1)} mois")
+                      detail=f"{_fr(conso, SAISIE)} kWh/mois × {_fr(kwh, KWH) if kwh is not None else '—'} €/kWh{an} × {quantite(mois, 1)} mois")
     o = B.prix_grue(c.g, "electricite_jour")
     return _ligne("ELEC", "Électricité (forfait)", "energie", "€/J", o, 1, c.jours, "j", detail="forfait par jour × jours facturés")
 
@@ -305,7 +351,7 @@ def _lignes_postes(c: _Ctx) -> List[Dict]:
             hs = min(c.h, c.hn)
             f = c.jg if code == "GRUTIER" else c.nb_tel * c.jours_tel
             out.append(_ligne(code, lib, "mo", u, o, hs, f, "j", quantite_unite="h/j",
-                              detail=f"{_fr(hs)} h/j × {_fr(f, 1)} j" + (" (calendrier réel)" if code == "GRUTIER" and c.per.get("grutier_reel") else "")))
+                              detail=f"{_fr(hs, SAISIE)} h/j × {quantite(f, 1)} j" + (" (calendrier réel)" if code == "GRUTIER" and c.per.get("grutier_reel") else "")))
             continue
         if code in ("HS", "TELESC_HS", "SUP_HS"):
             hs = max(0.0, c.h - c.hn)
@@ -319,7 +365,7 @@ def _lignes_postes(c: _Ctx) -> List[Dict]:
             hp = _num((c.ma.get("heures_personnel") or {}).get(code), c.h) or 0.0
             f = max(hp, c.hn) * c.jours
             out.append(_ligne(code, lib, grp, u, o, c.q(code, 0.0), f, "h", quantite_editable=True, quantite_unite="pers.",
-                              detail=f"max({_fr(hp)} ; {_fr(c.hn)}) h × {_fr(c.jours, 1)} j"))
+                              detail=f"max({_fr(hp, SAISIE)} ; {_fr(c.hn, SAISIE)}) h × {quantite(c.jours, 1)} j"))
             continue
         if code == "DEPL_GRUTIER":
             out.append(_ligne(code, lib, grp, u, o, c.q(code, 1.0), c.jours, "j", quantite_editable=True, quantite_unite="trajet/j"))
@@ -339,12 +385,12 @@ def _lignes_postes(c: _Ctx) -> List[Dict]:
         if code in ("RAIL_POSE", "RAIL_DEPOSE"):
             n = math.ceil(c.voie / PAS_POSE_RAILS_M) if c.voie else 0
             out.append(_ligne(code, lib, grp, u, o, c.q(code, n), 1, "", quantite_editable=True, quantite_unite="j",
-                              detail=f"{_fr(c.voie, 1)} m / {_fr(PAS_POSE_RAILS_M, 0)} m par jour, arrondi au-dessus"))
+                              detail=f"{_fr(c.voie, SAISIE)} m / {_fr(PAS_POSE_RAILS_M, 0)} m par jour, arrondi au-dessus"))
             continue
         if code in ("RAIL_TRANSPORT", "RAIL_EVAC"):
             n = math.ceil(c.voie / PAS_TRANSPORT_RAILS_M) if c.voie else 0
             out.append(_ligne(code, lib, grp, u, o, c.q(code, n), 1, "", quantite_editable=True, quantite_unite="transport(s)",
-                              detail=f"{_fr(c.voie, 1)} m / {_fr(PAS_TRANSPORT_RAILS_M, 0)} m par transport, arrondi au-dessus"))
+                              detail=f"{_fr(c.voie, SAISIE)} m / {_fr(PAS_TRANSPORT_RAILS_M, 0)} m par transport, arrondi au-dessus"))
             continue
         f, fu = _selon_unite(u, c)
         defaut = QUANTITE_DEFAUT.get(code, 0.0 if c.lg == "MA" else 1.0)
@@ -405,7 +451,7 @@ def _auto(code: str, ln: Dict, c: _Ctx, retenus: Dict[str, bool]) -> Tuple[bool,
     if code == "GRUTIER":
         return (not c.operateur), ("grutier compris dans la location avec opérateur" if c.operateur else "grutier")
     if code in ("HS", "SUP_HS"):
-        return c.h > c.hn, f"plus de {_fr(c.hn)} h par jour" if c.h > c.hn else f"{_fr(c.h)} h par jour"
+        return c.h > c.hn, f"plus de {_fr(c.hn, SAISIE)} h par jour" if c.h > c.hn else f"{_fr(c.h, SAISIE)} h par jour"
     if code == "GB80" and c.inf32:
         return True, "raccordement inférieur à 32 A"
     if code == "DEPL":
@@ -506,7 +552,7 @@ def calculer(base: Dict, saisie: Dict, aujourdhui: Optional[dt.date] = None) -> 
             base_bal = bal["prix"] if bal and bal["prix"] is not None else None
             ln["facturee"] = base_bal or 0.0
             ln["facturee_unite"] = "€"
-            ln["detail"] = f"× transport du ballast ({_fr(base_bal)} €)" if base_bal is not None else "transport du ballast inconnu"
+            ln["detail"] = f"× transport du ballast ({_fr(base_bal, SAISIE)} €)" if base_bal is not None else "transport du ballast inconnu"
             ln["montant"] = None if ln["prix"] is None or base_bal is None else ln["prix"] * base_bal
             if ln["retenu"] and base_bal is None and not ln["manquant"]:
                 ln["manquant"], ln["manquant_raison"], ln["ecusson"] = True, "transport du ballast inconnu", E.MANQUANT
@@ -517,7 +563,7 @@ def calculer(base: Dict, saisie: Dict, aujourdhui: Optional[dt.date] = None) -> 
                            and not x["code"].startswith("LIBRE") and x["unite"] != "%")
             ln["facturee"] = assiette
             ln["facturee_unite"] = "€"
-            ln["detail"] = f"{_fr(ln['prix'])} % × {_fr(assiette)} € (lignes du loueur, sans la fondation)" if ln["prix"] is not None else ""
+            ln["detail"] = f"{_fr(ln['prix'], SAISIE)} % × {_fr(assiette, 2)} € (lignes du loueur, sans la fondation)" if ln["prix"] is not None else ""
             ln["montant"] = None if ln["prix"] is None else ln["prix"] / 100.0 * assiette
             ln["quantite"] = 1
             ln["total"] = ln["montant"] if ln["retenu"] and ln["montant"] is not None else (None if ln["manquant"] else 0.0)
@@ -574,11 +620,11 @@ def hypotheses(c: _Ctx, r: Dict) -> List[Tuple[str, str]]:
     out = []
     if c.lg == "MA":
         hf, _ = heures_facturees(c)
-        out += [("Jours", _fr(p.get("jours"), 1)), ("Heures par jour", f"{_fr(c.h)} h (facturées : {_fr(hf)} h)")]
+        out += [("Jours", quantite(p.get("jours"), 1)), ("Heures par jour", f"{_fr(c.h, SAISIE)} h (facturées : {_fr(hf, SAISIE)} h)")]
     else:
-        out += [("Mois", _fr(p.get("mois"), 1)), ("Jours facturés", f"{_fr(p.get('jours'), 1)} (mois × {_fr(p.get('jours_par_mois'))})"),
-                ("Jours du grutier", _fr(p.get("jours_grutier"), 1) + (" (calendrier réel)" if p.get("grutier_reel") else "")),
-                ("Heures par jour", f"{_fr(c.h)} h")]
+        out += [("Mois", quantite(p.get("mois"), 1)), ("Jours facturés", f"{quantite(p.get('jours'), 1)} (mois × {_fr(p.get('jours_par_mois'), SAISIE)})"),
+                ("Jours du grutier", quantite(p.get("jours_grutier"), 1) + (" (calendrier réel)" if p.get("grutier_reel") else "")),
+                ("Heures par jour", f"{_fr(c.h, SAISIE)} h")]
     if c.lg == "T":
         out.append(("Châssis", NOMS_CHASSIS[c.chassis]))
     if c.lg in ("T", "R"):
@@ -590,7 +636,7 @@ def hypotheses(c: _Ctx, r: Dict) -> List[Tuple[str, str]]:
     el = next((ln for ln in r["lignes"] if ln["code"] == "ELEC"), None)
     if el and el["unite"] == "€/kWh":
         o = el["origine"] or {}
-        out.append(("Prix du kWh", f"{_fr(V.montant(o.get('valeur')), 3)} €/kWh" + (f" ({o.get('annee')})" if o.get("annee") else "")))
+        out.append(("Prix du kWh", f"{_fr(V.montant(o.get('valeur')), KWH)} €/kWh" + (f" ({o.get('annee')})" if o.get("annee") else "")))
     if c.lg == "MS":
         out.append(("Opérateur", "avec opérateur" if c.operateur else "sans opérateur (grutier à part)"))
     return out
@@ -610,10 +656,12 @@ def variante_hsc(base: Dict, g: Dict, hsc) -> Optional[Dict]:
     autres = [x for x in B.grues_du(base, g.get("cas")) if x.get("id") != g.get("id")]
     if vmin is not None and h <= vmin:
         autre = next((x for x in autres if _num(x.get("hsc_variante_max_m")) is not None and h <= _num(x.get("hsc_variante_max_m"))), None)
-        return {"texte": f"HSC {_fr(h)} m ≤ {_fr(vmin)} m : la variante max. {_fr(vmin)} m suffit", "autre": autre.get("id") if autre else None}
+        return {"texte": f"HSC {_hsc(h, vmin)} m ≤ {_fr(vmin, SAISIE)} m : la variante max. {_fr(vmin, SAISIE)} m suffit",
+                "autre": autre.get("id") if autre else None}
     if vmax is not None and h > vmax:
         autre = next((x for x in autres if _num(x.get("hsc_variante_min_m")) is not None and h > _num(x.get("hsc_variante_min_m"))), None)
-        return {"texte": f"HSC {_fr(h)} m > {_fr(vmax)} m : prendre la variante > {_fr(vmax)} m", "autre": autre.get("id") if autre else None}
+        return {"texte": f"HSC {_hsc(h, vmax)} m > {_fr(vmax, SAISIE)} m : prendre la variante > {_fr(vmax, SAISIE)} m",
+                "autre": autre.get("id") if autre else None}
     return None
 
 

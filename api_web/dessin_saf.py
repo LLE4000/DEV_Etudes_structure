@@ -23,8 +23,9 @@ geste règle) :
     plan(el, m, champ=None, interactif=True, carte="image") -> le SVG
     champ : None | {"mode": "sigma" | "w" | "m" | "taux", "dalle" (la dalle maillée), "valeurs" (aux nœuds), "decolle"
             (nœuds décollés, booléens), "maxi" (la valeur pointée), "x", "y" (où), "limite" (la valeur du trait noir — kPa
-            pour σ, 1 pour un taux de travail — ou None), "unite" ((symbole, diviseur, décimales) de l'affichage : σ en
-            kPa ÷ diviseur ; lot 4, § 2.4), "symbole" (σ, w, m…), "titre"}
+            pour σ, 1 pour un taux de travail — ou None), "limite_saisie" (vrai quand cette limite est une SAISIE : elle
+            s'écrit telle que saisie), "unite" ((symbole, diviseur, décimales) de l'affichage : σ en kPa ÷ diviseur ; lot 4,
+            § 2.4), "symbole" (σ, w, m…), "titre", "signe" (−1 : les valeurs de la carte s'écrivent négatives)}
 """
 import base64
 import json
@@ -62,6 +63,12 @@ NIVEAUX_VECTEUR = 14                          # la carte en vecteurs (la note PD
 def _n(x: float, nd: int = 2) -> str:
     """Un nombre du plan : « 8,00 », « 0,75 »."""
     return C.fr(x, nd)
+
+
+def _s(x: float, nd: int = 2) -> str:
+    """Une SAISIE du plan (une dimension de la dalle, d'un plot, la position du châssis) écrite telle que saisie, au moins
+    à ``nd`` décimales : « 8,125 », jamais « 8,13 » (lot DH, étape 4, K5.3c)."""
+    return C.saisie(x, nd)
 
 
 def _attr(d: Dict) -> str:
@@ -203,7 +210,20 @@ def _iso(v: "_Vue", champ: Dict, ident: str) -> str:
     xm, ym = v.X((a[0] + b[0]) / 2), v.Y((a[1] + b[1]) / 2)
     return (f'<g class="sf-iso" pointer-events="none"><path d="{d_}" fill="none" stroke="{LIMITE}" stroke-width="{t * 0.09:.2f}" '
             f'stroke-linecap="round" clip-path="url(#{ident}_dalle)"/>'
-            + _texte(xm, ym - t * 0.35, _valeur(champ, float(champ["limite"])), t * 0.8, LIMITE, "middle", gras=True) + "</g>")
+            + _texte(xm, ym - t * 0.35, _limite(champ, float(champ["limite"])), t * 0.8, LIMITE, "middle", gras=True) + "</g>")
+
+
+def _limite(champ: Dict, x: float, unite: bool = True) -> str:
+    """La LIMITE du trait noir, dans l'unité de l'affichage. Celle de la CONTRAINTE est une saisie (gardée en kg/cm²), que
+    son champ NOMME (« limite_saisie », ``saf_resultat.champ``) : telle que saisie, comme son champ la montre (nd + 3
+    décimales) — « 0,625 kg/cm² », jamais « 0,63 » (lot DH, étape 4, K5.3c). Toute autre limite est CALCULÉE et s'écrit
+    comme une valeur de la carte : m_Rd des cartes de moments (« 95,0 kN·m/m » en bas, « −95,0 » en haut, avec le signe de
+    ses valeurs), un taux à 100 %. (Étape 5 : l'étape 4 écrivait « 95,0018 limite » dans la note, sans le « − » en haut.)"""
+    if not champ.get("limite_saisie"):
+        return _valeur(champ, x, unite)
+    sym, div, nd = champ.get("unite") or ("kPa", 1.0, 1)
+    t = C.saisie(round(x / div, nd + 3), nd, nd + 3)
+    return f"{t} {sym}" if unite else t
 
 
 def _valeur(champ: Dict, x: float, unite: bool = True) -> str:
@@ -336,7 +356,7 @@ def _legende(v: _Vue, champ: Dict, x: float, y: float, hauteur: float) -> str:
         # (la valeur du haut s'efface quand la limite la touche : deux textes l'un sur l'autre ne se lisent pas)
         if abs(1.0 - r_l) * hauteur < t * 0.9:
             reperes = reperes[:1]
-        reperes.append((r_l, (_valeur(champ, float(lim), False) if champ["mode"] != "taux" else _valeur(champ, float(lim))) + " limite", True))
+        reperes.append((r_l, _limite(champ, float(lim), champ["mode"] == "taux") + " limite", True))
     for r, txt, noir in reperes:
         yy = y + hauteur - r * hauteur
         if noir:
@@ -545,20 +565,23 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
     dec_bas = -(bas - v.Y(v.y0) + t * 2.6)
     dec_gauche = v.X(v.x0) - gauche + t * 2.6
     Lx, Ly = v.x1 - v.x0, v.y1 - v.y0
-    cotes.append(_cote(v, (v.x0, v.y0), (v.x1, v.y0), dec_bas, _n(Lx), attrs=clic("dalle/Lx", Lx) if rect else ""))
-    cotes.append(_cote(v, (v.x0, v.y0), (v.x0, v.y1), dec_gauche, _n(Ly), attrs=clic("dalle/Ly", Ly) if rect else ""))
+    # (un rectangle : ses côtés SAISIS, tels que saisis ; un contour : son encombrement, calculé)
+    cotes.append(_cote(v, (v.x0, v.y0), (v.x1, v.y0), dec_bas, _s(el["dalle"]["Lx"]) if rect else _n(Lx),
+                       attrs=clic("dalle/Lx", Lx) if rect else ""))
+    cotes.append(_cote(v, (v.x0, v.y0), (v.x0, v.y1), dec_gauche, _s(el["dalle"]["Ly"]) if rect else _n(Ly),
+                       attrs=clic("dalle/Ly", Ly) if rect else ""))
     # la position du châssis : deux cotes entre son centre et le repère — les axes de la dalle, ou le bord choisi (la
     # distance au bord, et la position le long du bord depuis son début)
     if cb is not None:
-        cotes.append(_cote(v, cb["pied"], (cx, cy), 0.0, _n(abs(cb["perp"])), attrs=clic("grue/cote/perp", cb["perp"])))
-        cotes.append(_cote(v, cb["a"], cb["pied"], -t * 1.3, _n(abs(cb["long"])), attrs=clic("grue/cote/long", cb["long"])))
+        cotes.append(_cote(v, cb["pied"], (cx, cy), 0.0, _s(abs(cb["perp"])), attrs=clic("grue/cote/perp", cb["perp"])))
+        cotes.append(_cote(v, cb["a"], cb["pied"], -t * 1.3, _s(abs(cb["long"])), attrs=clic("grue/cote/long", cb["long"])))
     else:
         if abs(g["ex"]) > 5e-4:
-            cotes.append(_cote(v, (bx, cy), (cx, cy), 0.0, _n(abs(g["ex"])), attrs=clic("grue/ex", g["ex"])))
+            cotes.append(_cote(v, (bx, cy), (cx, cy), 0.0, _s(abs(g["ex"])), attrs=clic("grue/ex", g["ex"])))
         if abs(g["ey"]) > 5e-4:
-            cotes.append(_cote(v, (cx, by), (cx, cy), 0.0, _n(abs(g["ey"])), attrs=clic("grue/ey", g["ey"])))
+            cotes.append(_cote(v, (cx, by), (cx, cy), 0.0, _s(abs(g["ey"])), attrs=clic("grue/ey", g["ey"])))
     if abs(g["beta"] % 360.0) > 0.005:
-        cotes.append(_texte(v.X(hx_) + t * 0.9, v.Y(hy_) - t * 0.5, f"β = {C.nb(round(g['beta'], 2), 2)}°", t * 0.85, AXE, "start",
+        cotes.append(_texte(v.X(hx_) + t * 0.9, v.Y(hy_) - t * 0.5, f"β = {C.saisie(g['beta'])}°", t * 0.85, AXE, "start",
                             attrs=clic("grue/beta", g["beta"], "°")))
     # (une carte de la note — contrainte, moments, principe — n'écrit pas les distances plaque–bord, ni les dimensions des
     #  plots sur le plan : la page Données les cote ; avec le texte grossi pour l'impression, elles recouvraient « P4 », les
@@ -572,15 +595,17 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
         p, q, dist = _plus_proche_bord(c, pl)
         if dist < 1e-3:
             continue
-        cotes.append(_cote(v, q, p, 0.0, _n(dist), ROUGE if dist < g["dmin"] - G.TOLERANCE else COTE, rappel=False, au_bout=False))
+        # (calculée, comparée au minimum saisi : les décimales qui l'en départagent — 0,499 contre 0,50, jamais « 0,50 » en rouge)
+        cotes.append(_cote(v, q, p, 0.0, C.ecart(dist, g["dmin"], 2, 2), ROUGE if dist < g["dmin"] - G.TOLERANCE else COTE,
+                           rappel=False, au_bout=False))
     # les plots : leurs dimensions, écrites sous le plot de P4
     if plots and not interactif:                                 # (la note : dans la marge, à droite)
-        marge += [("plot", PLOT, False), (f"{_n(plots['a'])} × {_n(plots['b'])} × {_n(plots['hauteur'])}", PLOT, False)]
+        marge += [("plot", PLOT, False), (f"{_s(plots['a'])} × {_s(plots['b'])} × {_s(plots['hauteur'])}", PLOT, False)]
     elif plots:
         q = plots["polys"][3]
         bas_plot = min(q, key=lambda p: (p[1], p[0]))
         cotes.append(_texte(v.X(sum(p[0] for p in q) / 4), v.Y(bas_plot[1]) + t * 1.15,
-                            f"plot {_n(plots['a'])} × {_n(plots['b'])} × {_n(plots['hauteur'])}", t * 0.8, PLOT, "middle"))
+                            f"plot {_s(plots['a'])} × {_s(plots['b'])} × {_s(plots['hauteur'])}", t * 0.8, PLOT, "middle"))
     out.append(f'<g class="sf-cotes">{"".join(cotes)}</g>')
     # ---- le contour : ses bords (un double-clic y ajoute un sommet) et ses sommets (ils se déplacent)
     if interactif and not rect:

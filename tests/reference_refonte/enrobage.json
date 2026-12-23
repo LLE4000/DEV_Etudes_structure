@@ -11,6 +11,11 @@
    "date": "2026-11-28",
    "raison": "audit du 28/11/2026, lot petits béton B : la fenêtre « feu » n'écrit plus de taux sur la distance à l'axe a (PBB-18 : « 38 % », « 113 % » ne sont pas une part de c_nom) ; la coupe d'une dalle ou d'un voile ne dessine plus de barre extérieure et ne la compte plus dans a, comme le calcul (PBB-14, D6)",
    "ecarts": ["poutre XD3/XS3, feu R120 : valeurs qui ne se voient plus [\"38\"]"]
+  },
+  {
+   "date": "2026-12-22",
+   "raison": "Traitement de l'étape 4 (22/12/2026), T2 (décision du bureau du 19/12/2026) : un refus de l'enrobage répète la valeur avec le signe « − » (« reçu −2 » ; avant « -2 ») ; aucun calcul ne change",
+   "ecarts": ["étrier négatif refusé (PARCOURS) : messages changé"]
   }
  ],
  "cas": [
@@ -864,7 +869,7 @@
    },
    "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["diam_etrier"], "valeur": "-2"}],
    "photo": {
-    "messages": [null, "Ø de l'étrier ou du cadre : au moins 0 mm (le minimum du champ de l'écran ; reçu -2)"],
+    "messages": [null, "Ø de l'étrier ou du cadre : au moins 0 mm (le minimum du champ de l'écran ; reçu −2)"],
     "resume": {
      "taux": null,
      "niveau": "i",

@@ -55,6 +55,11 @@ def mots_legende(sc: Dict, symboles, s: Optional[float]) -> List[str]:
         mots.append("⊙ sort · ⊗ entre")
     if "axe" in symboles:                       # (lot DH, K1.3 : son nom sans place libre sur le dessin)
         mots.append(MOT_AXE)
+    if "g" in symboles:                         # (lot DH, étape 4, reliquat 32 : G et le bras sans place libre)
+        from . import developpement as DV        # (Traitement de l'étape 4 : G écrit comme la page, « G = (100 ; 0) mm »)
+        mots.append(DV.texte_g(sc["G"]) if sc.get("G") is not None else SCN.texte_g(sc))
+    if "bras" in symboles:
+        mots.append(SCN.texte_bras(sc))
     if "cotes" in symboles:
         mots.append("cotes en mm")
     return mots

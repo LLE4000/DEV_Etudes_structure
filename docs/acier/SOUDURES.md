@@ -632,9 +632,14 @@ la note, elle, les imprimait tels quels. Il les écrit désormais au moment où 
   Au-delà des six décimales de `f_ecart`, `ecart` en ajoute jusqu'à dix (`DECIMALES_ECART` ; constat de relecture du
   18/12/2026 : une gorge tapée 2,9999999 mm s'écrivait « 3,000000 mm » contre 3 mm, et « a = 3 » dans le message du
   cordon qui ne compte pas, qui passe aussi par `ecart`) ; le refus d'une gorge sous 1 mm ne nomme plus l'écran
-  Streamlit ;
+  Streamlit. Depuis le lot DH, étape 4 (reliquat 49), la VALEUR écrite est comparée à celle de la limite au MÊME nombre
+  de décimales (`_valeur_ecrite`) : 2,999999 contre 3 s'écrit « 2,999999 » (l'ancienne condition en ajoutait un zéro,
+  « 2,9999990 »), −1e-7 contre 0 « −0,0000001 » (jamais « −0,000000 », égal à sa limite), 2,9999995 contre 3
+  « 2,999999 » ; trois cas et deux mutations dans `tests/test_soudures_francais.py` ;
 - `signee(x)` : une composante qui porte toujours son signe (« N = +5,5 kN ») ;
-- `signe(s)` : la SEULE fonction qui pose « − » (jamais « −0 ») ; aucun site ne remplace lui-même le trait d'union.
+- `signe(s)` : la SEULE fonction du module qui pose « − » (jamais « −0 ») ; aucun site ne remplace lui-même le trait
+  d'union. Depuis le lot DH, étape 4 (T2), elle APPELLE l'écrivain du signe de tout le moteur, `acier.ecriture.signe`
+  (`docs/site/MODULES_SITE.md` § 4 bis).
 Les limites de l'espacement (min(200 ; 12 t), min(200 ; 16 t)) sont une seule règle, `controles.limites_espacement`, que le
 contrôle et le message lisent ; elles s'écrivent exactes (« 12 t = 128,4 », avant « 128 »). Les refus d'une note abîmée
 (`api_web.soudures.controler_cas`) répètent la valeur lue à la française (« g = 9,8 N/kg », « tronçons n = 1,5 ; l = 37,5 »,
@@ -660,7 +665,9 @@ sans nature ; `tests/test_soudures_note.py` vérifie la note v1 avec et sans les
 100,125 dans « τadm = k·g/10 = 100 × 9,81/10 » : la formule ne redonnait plus son résultat ; « γM2 = 1,38 » pour 1,375 ;
 « V x = 80,13 kN » pour 80,125 ; la cote « 101 » d'un plat de 100,5). La règle est UNE, dans `affichage.py` :
 `est_saisie(x)` (la valeur tombe sur le millième : une saisie, ou ce qui s'en déduit exactement), `decimales_saisie(x, nd)`
-(au moins `nd` décimales, plus si la saisie en a), `effort(x, nd)` (un effort tel que saisi, ou un résultat à `nd`
+(au moins `nd` décimales, plus si la saisie en a — depuis le lot DH, étape 4, T1, elle APPELLE l'écrivain « comme saisi »
+du moteur, `acier/ecriture.decimales`, que les fondations de grue appellent aussi : sortie identique à l'octet),
+`effort(x, nd)` (un effort tel que saisi, ou un résultat à `nd`
 décimales s'il est tourné dans le repère du joint). La note (`developpement.py`, `schemas.py` — les légendes des efforts,
 les cotes et les noms des pièces des dessins), l'écran (`api_web/soudures._relu`, la carte `soudures_phrase.relu`) la
 lisent. Un effort saisi écrit DANS une substitution garde l'écriture de ses termes (quatre chiffres significatifs) : c'est
@@ -696,10 +703,17 @@ jamais un message ni un boulon (« M20 8.8 » s'écrit au point). Les sites des 
 (`schemas._nom_profil`, le titre des vues — la note du garde-corps les lit aussi), l'écran (les menus « Profilé » et
 « Poteau » : libellé écrit, valeur = la clé ; le bouton de la carte ; les résumés des rubriques C3, C5, C6) et la phrase d'un
 C3 sur un poteau du catalogue (« plat 200 × 10 sur HD 260×54,1 »). Le sélecteur d'un profilé (la liste ouverte par le bouton
-de la carte, `api_web/commun.selecteur`, commun à tous les modules) écrit encore la clé : il passe avec le catalogue
-(étape 4). `tests/test_designation.py` lie les copies nommées (`nom_profil`, `corniere.entree.designation`) sur les 1 419
-noms du catalogue et vérifie qu'aucun appelant ne passe autre chose qu'un nom de profilé ; la garde du point
-(`tests/test_point_decimal.py`) provoque un C6 en CHS 88.9x4, un C5 en HD 260x54.1 et un C3 sur un poteau HD 260x54.1.
+de la carte, `api_web/commun.selecteur`, commun à tous les modules) écrit encore la clé : depuis le lot DH, étape 4 (T3),
+chaque ligne peut porter un `libelle` (le texte montré, `data-choix` garde la clé) — les parts le remplissent par
+`ecrite`. `tests/test_designation.py` lie les copies nommées (`nom_profil`, `corniere.entree.designation`) sur les 1 419
+noms du catalogue et vérifie qu'aucun appelant ne passe autre chose qu'un nom de profilé ; depuis l'étape 4 (T4), il
+trouve SEUL les importeurs d'`ecrite` (arbre syntaxique : import direct, différé ou relatif — `importeurs()`), un module
+neuf qui l'importe est espionné sans qu'on l'inscrive. La garde du point (`tests/test_point_decimal.py`) provoque un C6
+en CHS 88.9x4, un C5 en HD 260x54.1 et un C3 sur un poteau HD 260x54.1 ; depuis l'étape 4 (T4), elle lit aussi le motif
+« x entre deux chiffres » (une désignation écrite brute, « IPE 750x134 ») à l'écran, dans les notes, les options des
+menus et les lignes des sélecteurs, avec des états provoqués décimaux (flambement et profil en CHS 114.3x6.3, un PRS
+non rond, la fiche CHS du catalogue) et un CLIQUET PAR MODULE (`DESIGNATIONS_X`, compté à cd0250f : il ne fait que
+descendre, et se baisse dans le commit qui corrige).
 
 **La vue « Méthode et sources » sans repère interne** (décision du bureau du 17/12/2026 : on retire les repères, pas le
 sens ; correction K2.6, à l'écran). « l'outil vérifie la pièce élastiquement » → « la pièce est vérifiée élastiquement » ;
@@ -707,3 +721,23 @@ sens ; correction K2.6, à l'écran). « l'outil vérifie la pièce élastiqueme
 « à vérifier par ailleurs » (`methode.SECTIONS`). Les mentions de l'écran Streamlit (l'import d'un fichier JSON) restent :
 elles disent d'où vient un fichier. `tests/test_api_web_soudures.py` (H) lit la vue avec les motifs du juge commun des notes
 (`tests/outils_notes/juge_sans_taux.regle`, importé) et rougit si « l'outil » revient.
+
+## 15 · Le lot DH, étape 4 (19/12/2026, P8) : G et le bras jamais posés de force, les moments en ligne, la chaîne d'égalités
+
+Décision du bureau du 19/12/2026 (reliquats 32, 40 et 47 du lot DH).
+
+- **G et le bras du croquis** (`scene.etiquettes`) : comme Mz,G et les noms des faces, ils ne se posent qu'à une place
+  LIBRE (`force=False`). Posés de force (le repli du placeur), ils couvraient un taux ou un cordon : 16 poses de G dans
+  8 notes et 8 du bras dans 4, au corpus figé de l'étape 3. Sans place, rien n'est posé sur le dessin : la légende du
+  croquis de la note les nomme (`croquis.legende` : « g », « bras » ; leurs textes, `scene.texte_g`, `scene.texte_bras`,
+  une seule écriture pour l'étiquette et la légende), l'écran les dit dans sa carte. `scene.POSES_FORCEES` compte les
+  étiquettes posées sans place libre : `tests/test_soudures_scene.py` exige 0 pour G et le bras.
+- **Les moments du moteur dans la note** (reliquat 40) : le moteur écrit « M_x », « M_y », « M_z » ; l'écran les écrit
+  Mₓ (`api_web/soudures._texte_indices`) ; la note les écrit en ligne, « Mx = −0,20 kNm », comme ses symboles (« Mz,G »,
+  « My,R ») — `note_calcul.ecrire`, appelée par la conclusion. l_eff : à l'étape 5 (la famille).
+- **La chaîne d'égalités** (R11, `ndc_pdf/coupures.py`) : « … · My,R = » ⏎ « Mz = 0 kNm » ne se coupe plus après
+  « My,R = » ; la chaîne se tient comme une valeur, la coupure se fait avant son premier membre.
+
+La légende du croquis écrit G comme la page (Traitement de l'étape 4, 22/12/2026 — constat de relecture
+« écritures » 11) : « G = (100 ; 0) mm » (`developpement.texte_g`, la même écriture que la ligne du transport en G),
+et non plus « G (100,00 ; 0,00) », deux décimales sans unité.

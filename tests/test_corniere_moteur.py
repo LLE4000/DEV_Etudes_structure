@@ -271,9 +271,12 @@ chk("les cellules du classeur sont nommées dans les formules du mode historique
      "C88", "C90", "H31", "H34", "C32", "G31", "G34", "G37", "I31", "I34"} <= cellules, sorted(cellules))
 chk("une seule combinaison (dx = dy = 0) : « charge à X, ancrage à Y », nominale", len(R0["combinaisons"]) == 1
     and R0["combinaisons"][0]["libelle"] == "charge à X, ancrage à Y" and R0["combinaisons"][0]["position_ancrage"] == "nominal")
-chk("mode historique, configuration A, S355, coef 1,5 ; hypothèses dites (contraintes admissibles, P8, sans jeu)",
+# (lot DH, étape 4, P8 — K2.6, le contrôle suit) les hypothèses nomment la méthode historique, plus la feuille « P8 » du
+# classeur (un repère interne)
+chk("mode historique, configuration A, S355, coef 1,5 ; hypothèses dites (contraintes admissibles, méthode historique, sans jeu)",
     R0["mode"] == "historique" and R0["configuration"] == "A" and R0["materiau"]["nuance"] == "S355"
-    and any("contraintes admissibles" in h for h in R0["hypotheses"]) and any("P8" in h for h in R0["hypotheses"]) and any("Sans jeu" in h for h in R0["hypotheses"]))
+    and any("contraintes admissibles" in h for h in R0["hypotheses"]) and any("méthode historique" in h for h in R0["hypotheses"])
+    and not any("P8" in h for h in R0["hypotheses"]) and any("Sans jeu" in h for h in R0["hypotheses"]))
 
 
 # ------------------------------------------------------------------ 2. P8 sur des saisies au sort
@@ -1255,9 +1258,11 @@ for f in sorted(os.listdir(os.path.join(RACINE, "acier", "corniere"))):
         for n in ast.walk(arbre):
             noms = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module] if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module else []
             non_std += [f"{f}: {x}" for x in noms if x.split(".")[0] not in sys.stdlib_module_names
-                        and not x.startswith(("acier.profiles", "acier.flambement")) and x != "acier.materiaux"]
-chk("acier/corniere n'importe que la bibliothèque standard, le catalogue acier.profiles, les nuances acier.flambement.normes et la table des "
-    "aciers acier.materiaux (lecture des sources)", not non_std, non_std)
+                        and not x.startswith(("acier.profiles", "acier.flambement")) and x not in ("acier.materiaux", "acier.ecriture")]
+# (lot DH, étape 4, Traitement — T2 : le signe « − » d'un nombre que le moteur écrit vient de l'écrivain UNIQUE du moteur,
+#  acier/ecriture.py, bibliothèque standard sur acier/formats.py — une source, aucune copie)
+chk("acier/corniere n'importe que la bibliothèque standard, le catalogue acier.profiles, les nuances acier.flambement.normes, la table des "
+    "aciers acier.materiaux et l'écrivain du moteur acier.ecriture (lecture des sources)", not non_std, non_std)
 SOUS_PROCESSUS = r'''
 import json, sys
 avant = set(sys.modules)

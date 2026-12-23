@@ -286,3 +286,21 @@ Preuves : `tests/test_poutre_bois_moteur.py` (les tables D et GL30, les relation
 essences et leur type, les qualités, les refus, les deux exemples à la main, les mutations — k_h d'un feuillu lourd,
 k_c,90 d'un feuillu à 1,5, γ_M d'un feuillu à 1,25, une essence d'un autre type admise) ; `tests/test_api_web_bois.py`
 (les menus, le changement d'essence et de classe dans les deux sens, l'en-tête, les refus).
+
+## 12 · Les saisies relues, les résultats repris (lot DH, étape 4 — décision du bureau du 19/12/2026)
+
+- **Une saisie se relit telle qu'elle est gardée** (D4 a) : la portée L (« L 4,005 m », elle s'écrivait « 4,00 » — tête
+  des résultats, titres des sept fenêtres, en-têtes des trois vues, note : bandeau, dessin, panneau), la longueur d'appui
+  a (« 100,5 mm », jamais « 101 »), les entraxes (« entretoises tous les 1,255 m », e), G et Q, g_s et q_s ; la charge
+  q en mode LINÉIQUE est la saisie Q (« q 1,125 kN/m » à l'en-tête et sur le dessin). Restent des RÉSULTATS : g = G +
+  poids propre, et q = q_s·e en mode surfacique. L'écran écrit par `commun.saisie`, la note par l'écrivain « comme saisi »
+  du moteur (`acier.ecriture.saisie`).
+- **Un résultat repris s'écrit à la précision de la substitution** (reliquat 12) : les six composantes des flèches (w_g,m,
+  w_g,v, w_g, w_q,m, w_q,v, w_q) sont reprises dans la formule suivante ; le moteur le NOMME (« repris » dans la formule),
+  l'écran et la note écrivent leur résultat comme la substitution qui les reprend — « w_g,v = … = 0,138 mm », puis
+  « w_g = 2,85 + 0,138 = 2,988 mm » (avant : « 0,14 mm » sur la ligne, « + 0,138 » à la suivante).
+
+Le signe « − » d'un refus (Traitement de l'étape 4, 22/12/2026 — T2) : « Saisie refusée : la charge variable Q doit
+rester entre 0 et 200 kN/m (reçu : −3) », jamais « -3 » (`bois/poutre/entree.signe`, COPIE NOMMÉE
+d'`acier.ecriture.signe` : les sources du bois n'importent que la bibliothèque standard et le paquet,
+`tests/test_poutre_bois_moteur.py` § 13 ; liée valeur par valeur par `tests/test_api_web_ecritures.py` § 1 ter).

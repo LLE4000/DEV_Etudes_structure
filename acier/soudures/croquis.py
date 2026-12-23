@@ -361,7 +361,8 @@ def _sur_support(sc: Dict, lab: Dict) -> bool:
 def legende(sc: Dict, calc: bool, labs: Optional[Sequence[Dict]] = None) -> set:
     """Les symboles que ce croquis dessine : la légende ne nomme qu'eux (pas de texte inutile). ``labs`` : les étiquettes
     placées (``mise_en_place``) — (lot DH, K1.3) l'axe neutre dessiné dont le nom n'a pas trouvé de place libre sur le
-    dessin est nommé par la légende (« axe ») ; sans ``labs`` (la hauteur prévue d'une vue), son nom est supposé posé."""
+    dessin est nommé par la légende (« axe ») ; (étape 4, reliquat 32) de même G et le bras (« g », « bras ») ; sans
+    ``labs`` (la hauteur prévue d'une vue), leurs noms sont supposés posés."""
     out = set()
     if sc["cordons"]:
         out.add("efficace")
@@ -383,6 +384,12 @@ def legende(sc: Dict, calc: bool, labs: Optional[Sequence[Dict]] = None) -> set:
     hp = sc.get("hors_plan") or {}
     if calc and hp.get("axe_neutre") and labs is not None and not any(lab["cle"] == "axe:neutre" for lab in labs):
         out.add("axe")
+    # (lot DH, étape 4, P8 — reliquat 32) G et le bras sans place libre sur le dessin : la légende les nomme
+    if calc and labs is not None:
+        if sc.get("G") is not None and not any(lab["cle"] == "g" for lab in labs):
+            out.add("g")
+        if sc.get("bras") and not any(lab["cle"] == "bras" for lab in labs):
+            out.add("bras")
     if sc["cotes"]:
         out.add("cotes")
     if sc["doublons"]:

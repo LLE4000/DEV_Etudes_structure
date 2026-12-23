@@ -48,7 +48,7 @@ AIDE_COLONNES = {
     "perimetre": "Surface extérieure par mètre (peinture), périmètre du contour extérieur.",
     "Avz": "Aire de cisaillement, effort parallèle à l'âme — EN 1993-1-1 §6.2.6(3), sans le plancher η·hw·tw.",
     "Avy": ("Aire de cisaillement, effort parallèle aux semelles — valeur géométrique du catalogue ; pour un I ou H laminé, le "
-            "module Barres (Eurocode 3) en prend une autre, que la fiche du profilé donne."),
+            "choix de profilé (Eurocode 3) en prend une autre, que la fiche du profilé donne."),
     "Wel_y": "Module élastique minimal (fibre la plus éloignée).",
     "Wel_z": "Module élastique minimal (fibre la plus éloignée : bout d'aile pour un U).",
     "It": "Constante de torsion : Saint-Venant sur le contour exact (laminés), EN 10210-2 annexe B (creux).",
@@ -61,7 +61,7 @@ AIDE_COLONNES = {
     #  favorable que la paroi b − 3t de l'EN 1993-1-5 §4.4(2) que classent les modules Flambement et Barres ; l'aide le dit)
     "cf_tf": ("Élancement de la semelle (I/H, U), de la grande aile (L), de la paroi b (creux) — EN 1993-1-1 Tab. 5.2. Creux formés "
               "à froid (EN 10219) : largeur plate nominale (b − 2·r_ext)/t ; pour classer selon l'EC3, prendre (b − 3t)/t "
-              "(EN 1993-1-5 §4.4(2)), comme les modules Flambement et Barres."),
+              "(EN 1993-1-5 §4.4(2)), comme le flambement et le choix de profilé."),
     "cw_tw": ("Élancement de l'âme (I/H, U), de la petite aile (L), de la paroi h (creux). Creux formés à froid (EN 10219) : "
               "largeur plate nominale (h − 2·r_ext)/t ; pour classer selon l'EC3, prendre (h − 3t)/t (EN 1993-1-5 §4.4(2))."),
 }
@@ -129,10 +129,12 @@ def filtrer(liste: Sequence[Dict], familles: Optional[Sequence[str]] = None, rec
             bornes: Optional[Dict[str, Tuple[Optional[float], Optional[float]]]] = None,
             courants_seulement: bool = False) -> List[Dict]:
     """Familles retenues (None = toutes), recherche texte insensible à la
-    casse et aux espaces (« ipe200 », « 100x100 »), bornes {clé: (min, max)}
+    casse et aux espaces (« ipe200 », « 100x100 », « 100×100 »), bornes {clé: (min, max)}
     (None = pas de borne ; un profilé sans la valeur est exclu quand une
     borne porte sur elle), séries courantes seulement."""
-    mots = [m for m in recherche.lower().replace(",", ".").split() if m]
+    # (lot DH, étape 4, P11, K4.7) un nom COPIÉ de l'écran, écrit à la française (« CHS 114,3×6,3 » : virgule et « × »,
+    # ``acier.profiles.designation.ecrite``), se cherche comme sa clé (« CHS 114.3x6.3 »)
+    mots = [m for m in recherche.lower().replace(",", ".").replace("×", "x").split() if m]
     out = []
     for p in liste:
         if familles is not None and p["famille"] not in familles:
@@ -223,7 +225,10 @@ def legacy(familles: Optional[Sequence[str]] = None) -> Dict[str, Dict]:
 # ------------------------------------------------------------------ formatage
 def formater(v, cle: str, decimales: Optional[int] = None) -> str:
     """Nombre en français (virgule, espace fine des milliers), décimales de
-    la colonne ou imposées ; « — » si absent."""
+    la colonne ou imposées ; « — » si absent. Une DIMENSION (colonnes « Dimensions ») s'écrit telle qu'elle est donnée :
+    au moins les décimales de sa colonne, celles de la valeur jusqu'au millième — un PRS personnalisé saisi
+    « t_f = 12,125 » s'écrivait « 12,1 » (lot DH, étape 4, P11 — constat C15 ; les dimensions du catalogue ont une
+    décimale au plus : leur écriture ne change pas)."""
     if v is None:
         return "—"
     n = DECIMALES.get(cle, 2) if decimales is None else decimales
@@ -231,5 +236,13 @@ def formater(v, cle: str, decimales: Optional[int] = None) -> str:
         v = 0.0                                   # jamais « -0,0 »
     if cle == "Iw" and v >= 1e5:
         return f"{v / 1e3:,.1f}".replace(",", " ").replace(".", ",") + " ×10³"
+    if decimales is None and GROUPE_DE.get(cle) == "Dimensions":
+        n = max(n, decimales_dimension(v))
     s = f"{v:,.{n}f}".replace(",", " ").replace(".", ",")
     return s
+
+
+def decimales_dimension(v: float) -> int:
+    """Les décimales d'une dimension telle qu'elle est donnée : celles de la valeur, au millième au plus (un PRS
+    personnalisé saisi « 12,125 » : 3 ; une dimension du catalogue : 1 au plus)."""
+    return next((k for k in range(4) if abs(float(v) - round(float(v), k)) < 1e-9), 3)

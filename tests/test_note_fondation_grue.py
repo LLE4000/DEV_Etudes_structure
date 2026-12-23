@@ -313,7 +313,9 @@ def fautes(e, octets) -> list:
         for c in r["controles"]:
             signe = "≥" if " ≥ " in c["texte"] else "≤"
             vu = signe if c["ok"] else ("<" if signe == "≥" else ">")
-            a(calc, f"{FG._g(c['valeur'])} {vu} {FG._g(c['limite'])} {c['unite']}{c.get('cellule') or ''}{'OK' if c['ok'] else 'NON'}", f"contrôle « {c['cle']} »")
+            # (lot DH, étape 4, Traitement — constat de relecture « écritures » 3 : la cellule d'un contrôle du site, hors
+            #  classeur, s'écrit « — » à l'écran ET dans la note, par ``FG.cellule`` — une source ; la suite suit)
+            a(calc, f"{FG._g(c['valeur'])} {vu} {FG._g(c['limite'])} {c['unite']}{FG.cellule(c)}{'OK' if c['ok'] else 'NON'}", f"contrôle « {c['cle']} »")
             mots = plat(c["texte"])
             if mots not in calc and not all(plat(x) in calc for x in c["texte"].split(" ")):
                 out.append(f"{nom} · contrôle « {c['cle']} » : son texte absent")
@@ -325,8 +327,10 @@ def fautes(e, octets) -> list:
             if plat(mot) + plat(f"{x['code']} · {x['titre']}") not in calc and plat(f"{x['code']} · {x['titre']}") not in calc:
                 out.append(f"{nom} · écart {x['code']} : son titre absent")
             u = f" {x.get('unite') or ''}".rstrip()
-            if x.get("cellule"):
-                a(calc, f"cellule {x['cellule']}", f"écart {x['code']} (cellule)")
+            # (lot DH, étape 4, K2.6 — décision « cellules de la grue », (ii) : la cellule du classeur SORT de la ligne de
+            #  l'écart, les colonnes du classeur restent ; le harnais SUIT — avant « cellule C222 » exigée → après absente)
+            if x.get("cellule") and plat(f"cellule {x['cellule']}") in calc:
+                out.append(f"{nom} · écart {x['code']} : « cellule {x['cellule']} » encore écrite")
             if x.get("classeur") is not None:
                 a(calc, f"classeur {val_ecart(x['classeur'])}{u}", f"écart {x['code']} (valeur du classeur)")
             if x.get("redemontre") is not None:
@@ -441,11 +445,11 @@ REF_ = "classeurs du bureau « Fondation grue tour sur pieux » (BASE, GWW, vari
 PIED_ = {"S8": (f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le "
                 "moment maximal, publié exact, et ce qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur."),
          "variantes": f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne porte la cellule de la fiche dont elle reproduit la valeur."}
-ECARTS_ = {"S8": ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
+ECARTS_ = {"S8": ("Le calcul est celui du classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
                   "autres écarts ne sont pas corrigés. « Classeur » est la valeur que donne la règle du classeur ; « redémontré », celle "
                   "que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis) — pour le moment maximal, la "
                   "valeur publiée."),
-           "variantes": ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
+           "variantes": ("Le calcul est celui du classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
                          "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).")}
 fx_ = {}
 for cas_, quoi_ in (("classeur Greenwood", "S8"), ("variante 4 pieux", "variantes"), ("variante 8 pieux", "variantes")):
@@ -465,15 +469,20 @@ chk("la garde est en A4 portrait, les pages de chaque fondation en A4 paysage",
     len(dims) == 6 and float(dims[0][0]) < float(dims[0][1]) and all(float(w) > float(h) for w, h in dims[1:]), dims)
 tg = pages_de(NOTES["classeur Greenwood"])
 p1 = O.norm(tg[1])
-chk("Greenwood, à la lettre : « Lc = 600 cm C34 », « a = 25 cm C35 », « capacité = 75 T C31 », « CAS 1 en service 369 1004 369 0 C48:C51 », "
+# (lot DH, étape 4, K4.3 — le harnais SUIT : une saisie s'écrit par l'écrivain de la saisie, ses milliers à l'espace fine ;
+#  avant « 369 1004 369 0 » → après « 369 1 004 369 0 »)
+chk("Greenwood, à la lettre : « Lc = 600 cm C34 », « a = 25 cm C35 », « capacité = 75 T C31 », « CAS 1 en service 369 1 004 369 0 C48:C51 », "
     "« Hs = 51 kN C60 · Hhs = 129 kN G60 · Ms = 430 kN·m C61 »",
-    all(x in p1 for x in ("Lc = 600 cm C34", "a = 25 cm C35", "capacité = 75 T C31", "CAS 1 en service 369 1004 369 0 C48:C51",
+    all(x in p1 for x in ("Lc = 600 cm C34", "a = 25 cm C35", "capacité = 75 T C31", "CAS 1 en service 369 1 004 369 0 C48:C51",
                           "Hs = 51 kN C60 · Hhs = 129 kN G60 · Ms = 430 kN·m C61")), p1[600:1500])
 # (lot DH, 16/12/2026, le test SUIT la décision du bureau : le moment publié est le maximum EXACT, écrit au sommet où
 #  l'effort tranchant s'annule — x = 1,1596 m au lieu du point de grille 1,15 m — et sans la cellule C94 du classeur)
-chk("Greenwood, à la lettre : « = 1032,4 × 1,1596 − 24,5 × 1,15962 /2 − 1004 × 1,1596 − 0,45 = 468,3 kN·m » (le moment de la poutre "
+# (lot DH, étape 4, K4.3 — le harnais SUIT : l'abscisse x du moment maximal a UNE écriture, la règle des mètres
+#  (beton/fondation_grue/nombres.metres : deux décimales hors du millimètre), dans le terme comme dans l'étiquette ; avant
+#  « × 1,1596 » (quatre chiffres significatifs du terme) → après « × 1,16 » ; le résultat ne change pas)
+chk("Greenwood, à la lettre : « = 1032,4 × 1,16 − 24,5 × 1,162 /2 − 1004 × 1,16 − 0,45 = 468,3 kN·m » (le moment de la poutre "
     "support au sommet exact, refait à la main, sans cellule) et « néc. 2 458 ≤ posé 2 513 mm² 97,8 % · OK (G165) »",
-    "= 1032,4 × 1,1596 − 24,5 × 1,15962 /2 − 1004 × 1,1596 − 0,45 = 468,3 kN·m" in p1 and "468,3 kN·m C94" not in p1
+    "= 1032,4 × 1,16 − 24,5 × 1,162 /2 − 1004 × 1,16 − 0,45 = 468,3 kN·m" in p1 and "468,3 kN·m C94" not in p1
     and "néc. 2 458 ≤ posé 2 513 mm² 97,8 % · OK (G165)" in p1, p1[p1.find("M max — "):][:400])
 tv = " ".join(O.norm(t) for t in pages_de(NOTES["variante 4 pieux"]))
 chk("variante 4 pieux : l'écart E16 se lit — le classeur retient 72,6 kN·m, l'enveloppe donne 76,3 kN·m (tableau des positions, dessin, bloc Écarts)",
@@ -489,6 +498,75 @@ tr_ = pages_de(NOTES["la note riche du relevé (trois fondations)"])
 g = O.norm(tr_[0])
 chk("la note riche : le sommaire donne la page de chaque fondation (2, puis la suite des pages de la précédente) et son statut",
     all(x in g for x in ("F1", "F2", "F3", "À VÉRIFIER", "NON CONFORME", "CONFORME", "page 2")) and len(tr_) == 14, g[:600])
+
+# ================================================================== 2 bis. une grandeur, une écriture (FGE-05)
+# (lot DH, étape 4, K4.3 — décision du bureau du 19/12/2026) dans une même note, la hauteur utile d, l'abscisse x du
+# moment maximal, M max,éq et Ω inf de la poutre support s'écrivaient de deux ou trois façons : « d = 832.3 mm »,
+# « = 832 mm », « (hauteur utile : 832 mm) » et « × 832,3 » ; « = 943 kN·m » et « 943,0 kN·m » ; « = 3777 mm2 » et
+# « 3 777 » ; « x = 0,96 m » et « × 0,955 ». Le cas FGE-05 (classeur GWW, a = 75,5 cm, h = 89,43 cm, 12Ø20) les porte
+# toutes : CHAQUE nombre de la note qui vaut l'une d'elles, à sa propre précision, doit être l'écriture de SON écrivain
+# (``beton/fondation_grue/nombres.py``), et cette écriture doit y être.
+print("\n=== 2 bis. Une grandeur, une écriture : le cas FGE-05 ===")
+from beton.fondation_grue import nombres as NB  # noqa: E402
+
+# (pdftotext rend l'espace fine des milliers par une espace : « 3 777 » se lit avec l'une ou l'autre)
+_NOMBRE_NOTE = re.compile(r"(?<![\d,.])\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:,\d+)?(?![\d])|(?<![\d,.])\d+(?:[,.]\d+)?(?![\d])")
+
+
+def ecritures(texte, valeur):
+    """Les écritures, dans ``texte``, des nombres qui VALENT ``valeur`` à leur propre précision (un entier ne compte que
+    pour une valeur d'au moins 10 : « 1 » ne vaut pas 0,955)."""
+    out = collections.Counter()
+    for m in _NOMBRE_NOTE.finditer(texte):
+        t = m.group(0)
+        brut = t.replace("\u202f", "").replace("\u00a0", "").replace(" ", "")
+        dec = len(re.split(r"[,.]", brut)[1]) if re.search(r"[,.]", brut) else 0
+        v = float(brut.replace(",", "."))
+        if (dec > 0 or abs(valeur) >= 10) and abs(v - valeur) <= 0.5 * 10 ** -dec + 1e-9:
+            out[t] += 1
+    return out
+
+
+def une_ecriture(e):
+    """{grandeur: (l'écriture attendue, {écriture lue: nombre de fois})} pour la poutre support d'une note."""
+    f = NF.fondations_de(e)[0]
+    v = MO.verifier(f)["valeurs"]
+    tx = "\n".join(pages_de(generer(e)))
+    x = MO.K.semelles8(EN.normaliser(f)).exact_support["M_max"]["x"]
+    # (l'abscisse x est celle du moment maximal de la poutre support : sa ligne, de « M max — » à « M hor,éq » ; ailleurs,
+    #  une autre abscisse — la semelle, les graduations d'un diagramme — peut tomber sur la même valeur)
+    a = tx.index("Mmax — ")
+    ligne_x = tx[a:tx.index("Mhor,éq", a)]
+    out = {}
+    for nom, valeur, attendu, ou in (("d", v["section.support.d"], NB.exacte(v["section.support.d"]), tx),
+                                     ("x", x, NB.metres(x), ligne_x),
+                                     ("M max,éq", v["support.dim.M_max_eq"], NB.resultat(v["support.dim.M_max_eq"], NB.ND_MOMENT), tx),
+                                     ("Ω inf", v["section.support.omega_inf"],
+                                      NB.resultat(v["section.support.omega_inf"], NB.ND_SECTION), tx)):
+        out[nom] = (attendu.replace("\u202f", " "), ecritures(ou, valeur))
+    return out
+
+
+E_FGE05 = etat((("dist_a", "75,5"), ("support/h", "89,43"), ("support/inf/0/n", "12")), exemple="GWW")
+U_ = une_ecriture(E_FGE05)
+chk("FGE-05 : la hauteur utile d, l'abscisse x de M max, M max,éq et Ω inf de la poutre support ont chacune UNE écriture dans "
+    "toute la note — étiquette, formule (résultat et terme), comparaison, tableau, écart : « 832,3 » (d exact), « 0,955 » (la "
+    "règle des mètres), « 943 » et « 3 777 » (l'écrivain des résultats)",
+    all(set(lus) == {att} for att, lus in U_.values()) and U_["d"][0] == "832,3" and U_["x"][0] == "0,955"
+    and U_["M max,éq"][0] == "943" and U_["Ω inf"][0] == "3 777" and all(sum(l.values()) >= 2 for _, l in U_.values()),
+    {k: (a, dict(l)) for k, (a, l) in U_.items()})
+# (lot DH, étape 4, K4.3) TOUTE la note FGE-05 — les cotes NUES de la géométrie (« 89.43 », « 700.5 »), les rentrées des
+# pieux (« e = 18.4 cm »), les schémas, les noms : aucun nombre à point. La RÈGLE du point (tests/outils_gardes/
+# regle_point.py) n'est plus importée ici (Traitement de l'étape 4, 22/12/2026) : une suite qui fait des notes du corpus ne
+# charge aucun fichier hors de la clé du corpus (la garde du corpus, tests/outils_notes/gardes.py, le refusait au corpus
+# complet). Cette note EST un document du corpus (relevé à la ligne de ``U_`` plus haut) : la garde des notes
+# (tests/test_point_decimal_notes.py) la juge par la règle commune, son registre vidé de la grue au Traitement — elle
+# rougit si l'écriture « {x:g} » revient. Ici, les quatre écritures d'avant, nommées.
+TX_FGE05 = "\n".join(pages_de(generer(E_FGE05)))
+AVANT_FGE05 = [x for x in ("89.43", "700.5", "75.5", "18.4") if x in TX_FGE05]
+chk("K4.3 · la note FGE-05 (a = 75,5 cm, h = 89,43 cm) écrit ses cotes à la virgule — cotes nues, rentrées des pieux, schémas "
+    "(avant : « 140 × 89.43 cm, portée 700.5 cm », « a = 75.5 », « e = 18.4 cm »)", "89,43" in TX_FGE05 and not AVANT_FGE05,
+    AVANT_FGE05)
 
 # ================================================================== 3. les dessins
 print("\n=== 3. Les dessins : le peintre, l'échelle du plan ===")

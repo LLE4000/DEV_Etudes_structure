@@ -102,7 +102,8 @@ chk("ref_courte : EN 1993-1-8 implicite, Tab., MSB, P358, ECCS",
     rc("EN 1993-1-8 Tableau 3.4 ; groupe excentré : MSB Part 5 §4.2.1.1") == "Tab. 3.4 · MSB P5 §4.2.1.1"
     and rc("MSB Part 5 §4.2.2 (d'après ECCS n°126)") == "MSB P5 §4.2.2 · ECCS"
     and rc("SCI P358 Check 10 (un seul côté chargé)") == "P358 Ch. 10"
-    and rc("EN 1993-1-1 §6.2.5 ; bras de levier : hypothèse de l'outil") == "EC3-1-1 §6.2.5 · hyp. outil",
+    # (lot DH, étape 4, P8 — K2.6, le contrôle SUIT : « l'outil » est un repère interne, la méthode garde le sens)
+    and rc("EN 1993-1-1 §6.2.5 ; bras de levier : hypothèse de la méthode") == "EC3-1-1 §6.2.5 · hyp. méthode",
     rc("EN 1993-1-8 Tableau 3.4 ; groupe excentré : MSB Part 5 §4.2.1.1"))
 longues = [rc(c.ref) for c in R0.checks if len(rc(c.ref)) > 33 or "EN 1993-1-8" in rc(c.ref)]
 chk("références courtes ≤ 33 caractères, sans « EN 1993-1-8 »", not longues, str(longues))

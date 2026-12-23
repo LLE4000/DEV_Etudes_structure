@@ -1028,7 +1028,7 @@ MUTATIONS = [
     ("mcr", "domaine −0,9 ≤ ψ_f ≤ 0,9 retiré", "    if abs(psi_f) > PSI_F_MAX:", "    if False:"),
     ("prs", "cote du plan moyen de la semelle basse = face basse", '"semelle_bas": p["t2"] / 2.0 - zc,', '"semelle_bas": -zc,'),
     ("prs", "e_N d'un PRS bisymétrique : le bruit d'arrondi gardé", 'if trous and s.get("monosymetrique") else 0.0', "if trous else 0.0"),
-    ("prs", "une dimension écrite sans ses décimales", "    return fr(x, n)\n", "    return fr(x)\n"),
+    ("prs", "une dimension écrite sans ses décimales", "    return fr(x, decimales(x))\n", "    return fr(x)\n"),
     ("prs", "une dimension au centième arrondie au dixième (30,25 → 30,3)", "DECIMALES_MM = 3 ", "DECIMALES_MM = 1 "),
     ("prs", "contrat : la fabrication « soude_oxycoupe » refusée comme bords", "    bords = {v: k for k, v in BORDS.items()}.get(bords, bords)", "    pass"),
     ("prs", "η du contrat : celui des laminés", '    eta = PA.valeur("eta_soude")', '    eta = PA.valeur("eta")'),

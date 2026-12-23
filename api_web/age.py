@@ -638,15 +638,54 @@ def _jours(x: Optional[float], nd: int = 1) -> str:
     return "—" if x is None else f"{_fr(x, nd)}{NB}j"
 
 
+# ---- les saisies relues (lot DH, étape 4, P11 — décision du bureau du 19/12/2026, docs/beton/MATURITE_MOTEUR.md § 10) :
+# une SAISIE s'écrit telle que saisie (commun.saisie : « 8,125 °C », « J + 3,125 », « 70,125 % », « 5,125 MPa ») ; le T
+# d'un JOUR selon sa source (la constante et le relevé : une saisie ; la prévision et le prolongement : un résultat).
+def _t_jour(T: Optional[float], source: str) -> str:
+    """Le T d'un jour (sans l'unité) selon sa source : « constante » et « mesuré » (le relevé) tels que saisis, une
+    décimale au moins (« 8,0 », « 8,125 ») ; « prévision » et « prolongé » (une moyenne calculée) à une décimale. La liste
+    des sources saisies est celle du moteur (``beton.maturite.moteur.SOURCES_SAISIES``)."""
+    if T is None:
+        return "—"
+    return C.saisie(T, 1) if M.t_saisi(source) else _fr(T)
+
+
+def _deg_jour(T: Optional[float], source: str) -> str:
+    return "—" if T is None else f"{_t_jour(T, source)}{NB}°C"
+
+
+def _deg_saisi(T: Optional[float]) -> str:
+    """La température CONSTANTE saisie (°C) : telle que saisie (« 20,0 °C », « 8,125 °C »)."""
+    return _deg_jour(T, "constante")
+
+
+def _deg_nomme(T: Optional[float], saisi: bool) -> str:
+    """Un T que le moteur NOMME saisi ou non (« T_saisi » : le jour du gel, du temps froid) : tel que saisi, ou à une
+    décimale."""
+    return _deg_jour(T, "constante" if saisi else "prevision")
+
+
+def _cible_o(o: Dict) -> str:
+    """La cible d'un objectif du moteur, en MPa (HTML d'un seul tenant) : saisie en MPa, calculée en % de f_ck
+    (``dessin_age.cible_objectif``, la règle une fois pour l'écran et le dessin)."""
+    return f"{DA.cible_objectif(o)}{NB}MPa"
+
+
+def _pct_saisi(p: float) -> str:
+    """Le pourcentage de f_ck SAISI d'un objectif : tel que saisi (« 70 », « 70,125 »)."""
+    return C.saisie(p, 0)
+
+
 _haut = DA.haut          # une échéance calculée au dixième de jour SUPÉRIEUR (la règle est dans dessin_age, une fois)
 
 
 def _jplus(t: Optional[float], prevu: bool = False) -> str:
     """Un âge réel depuis la fin du bétonnage : une échéance calculée, « J + 10,8 » (au dixième supérieur, ``_haut``) ;
-    ``prevu`` : l'âge SAISI d'une opération, écrit tel quel (« J + 3 », « J + 2,5 »)."""
+    ``prevu`` : l'âge SAISI d'une opération ou d'un essai, écrit tel que saisi (« J + 3 », « J + 2,5 », « J + 3,125 » —
+    ``C.nb(t, 1)`` écrivait « J + 3,1 » ; lot DH, étape 4, P11)."""
     if t is None:
         return "—"
-    return _lie(f"J + {C.nb(t, 1) if prevu else C.fr(_haut(t), 1)}")
+    return _lie(f"J + {C.saisie(t, 0) if prevu else C.fr(_haut(t), 1)}")
 
 
 def _taux_mots(t: Optional[float]) -> str:
@@ -655,11 +694,6 @@ def _taux_mots(t: Optional[float]) -> str:
         return "—"
     x = C.pct(t)
     return f">{NB}{C.PLAFOND_TAUX}{NB}%" if x > C.PLAFOND_TAUX else f"{C.pc(x)}{NB}%"
-
-
-def _cible_txt(x: float) -> str:
-    """Une cible en MPa : entière si elle l'est (« 21 MPa »), sinon au dixième (« 10,5 MPa »)."""
-    return f"{C.nb(x, 1)}{NB}MPa"
 
 
 def _date_fr(iso: Optional[str], annee: bool = True) -> str:
@@ -850,7 +884,7 @@ def _section_meteo(c: Dict, r: Dict, coulage: int) -> str:
               + _zone_releve(c, "Une ligne par jour : 2026-11-03;8,0;mesuré"))
     else:
         s += C.aide(f"Renseignez le lieu et les dates — passées (chantier en cours) ou à venir (prévisions jusqu'à + {MT.HORIZON_PREVISION_J} j) — "
-                    f"puis récupérez la météo. En attendant : {_deg(t['T'])} constante.")
+                    f"puis récupérez la météo. En attendant : {_deg_saisi(t['T'])} constante.")
     return s + C.aide(AIDE_METEO)
 
 
@@ -879,9 +913,9 @@ def _rubrique_temperatures(c: Dict, r: Dict, coulage: int) -> str:
 def _resume_objectif(o: Dict, ro: Dict) -> str:
     """La ligne courte d'une carte d'objectif : « 70 % f_ck · 21 MPa » ou « 5 MPa · moyenne », et « J + 3 » s'il est daté."""
     if o["mode"] == "pct":
-        txt = f"{C.nb(o['pct'], 1)}{NB}% f<sub>ck</sub>"
+        txt = f"{_pct_saisi(o['pct'])}{NB}% f<sub>ck</sub>"
     else:
-        txt = f"{_cible_txt(o['mpa'])} {'f<sub>cm</sub>' if o['base'] == 'fcm' else 'f<sub>ck</sub>'}"
+        txt = f"{DA.cible(o['mpa'], True)}{NB}MPa {'f<sub>cm</sub>' if o['base'] == 'fcm' else 'f<sub>ck</sub>'}"
     if o["age"] is not None:
         txt += f" · {_jplus(o['age'], True)}"
     return txt
@@ -908,7 +942,7 @@ def _carte_objectif(i: int, o: Dict, ro: Dict, seul: bool) -> str:
                        "Moyenne f_cm(t) : la base des seuils de chantier (des cubes conservés sur chantier). Caractéristique f_ck(t) = f_cm(t) − 8 : "
                        "le côté sûr, par défaut pour une cible saisie à la main.", full=True)
     else:
-        det += C.aide(f"Comparée à la résistance caractéristique f<sub>ck</sub>(t) : {_cible_txt(ro['cible'])} pour le {C.esc(ro['classe'])}.")
+        det += C.aide(f"Comparée à la résistance caractéristique f<sub>ck</sub>(t) : {_cible_o(ro)} pour le {C.esc(ro['classe'])}.")
     det += C.ligne("âge prévu", C.num(ch + ["age"], o["age"], "j", auto="non daté", mini=EN.AGE_MIN, maxi=EN.AGE_MAX), "",
                    f"L'âge réel de l'opération (décoffrage, mise en charge), en jours depuis la fin du bétonnage ({C.nb(EN.AGE_MIN)} à "
                    f"{C.nb(EN.AGE_MAX)} j) : le résultat dit alors son taux. Vide : non daté, le résultat dit quand la cible est atteinte.")
@@ -1002,7 +1036,7 @@ def _temperatures_txt(r: Dict) -> str:
         if tp["mode"] == "meteo" and tp["meteo"]:
             return f"météo de {tp['meteo']['nom']} · {n} j"
         return f"relevé de {n} j"
-    T = _deg(tp["T"]).replace(NB, " ")
+    T = _deg_saisi(tp["T"]).replace(NB, " ")
     if tp["mode"] == "releve":
         return f"relevé à saisir · {T}"
     if tp["mode"] == "meteo":
@@ -1115,12 +1149,12 @@ def _verdict(r: Dict) -> str:
     de l'opération et quand la cible est atteinte. Non daté : l'âge où il est atteint, en grand, sa date et sa variante
     prudente."""
     o = r["objectifs"][0]
-    titre = f"{o['nom']} · {C.nb(o['cible'], 1)} MPa"
+    titre = f"{o['nom']} · {DA.cible_objectif(o)} MPa"
     pr = _prudent_txt(r, o)
     if o["age_prevu"] is not None:
         quand = f"{_instant(o['instant_prevu'], 'à')} : " if o["instant_prevu"] else ""
-        cmp_ = (f"{quand}{_base_txt(o['base'])} = {_mpa(o['f_prevu'])} pour {_cible_txt(o['cible'])}"
-                f"<br>prudent {_mpa(o['f_prevu_prudent'])} · {_cible_txt(o['cible'])} atteints {_quand_atteint(o)}")
+        cmp_ = (f"{quand}{_base_txt(o['base'])} = {_mpa(o['f_prevu'])} pour {_cible_o(o)}"
+                f"<br>prudent {_mpa(o['f_prevu_prudent'])} · {_cible_o(o)} atteints {_quand_atteint(o)}")
         return (f'<div class="verdict" data-calcul="o0" title="Voir le calcul">{C.chip(_taux_vu(o), _niv(o), xl=True)}<div class="gov">'
                 f'<b>{C.esc(o["nom"])} · {_jplus(o["age_prevu"], True)}</b>{cmp_}</div></div>')
     if o["t"] is None:
@@ -1135,7 +1169,7 @@ def _verdict(r: Dict) -> str:
 def _ligne_objectif(r: Dict, i: int, o: Dict, gov: bool) -> str:
     """Une ligne du bloc « Objectifs » (deux lignes) : le nom, la cible (la classe pour le premier : elle ouvre le
     sélecteur), le taux s'il est daté, sinon l'âge atteint ; puis ce qu'on compare, en clair."""
-    cible = f"{_cible_txt(o['cible'])} · {'f<sub>ck</sub>' if o['base'] == 'fck' else 'f<sub>cm</sub>'}"
+    cible = f"{_cible_o(o)} · {'f<sub>ck</sub>' if o['base'] == 'fck' else 'f<sub>cm</sub>'}"
     if o["age_prevu"] is not None:
         cmp_ = (f"{_base_txt(o['base'], _jplus(o['age_prevu'], True))} = {_mpa(o['f_prevu'])} · "
                 f"atteint {_jplus(o['t']) if o['t'] is not None else 'jamais'}")
@@ -1178,7 +1212,7 @@ def _bloc_temperatures(r: Dict) -> str:
     n = sy["n"]
     jours = " · ".join(f"{v}{NB}{'j ' if i == 0 else ''}{MOTS_JOURS[k][v > 1]}" for i, (k, v) in enumerate(n.items())) or "température constante"
     efforts = (f"T moy {_deg(sy['T_moy'])} · min {_deg(sy['T_min'])} · max {_deg(sy['T_max'])} · loi {C.esc(r['materiau']['loi']['libelle'])}")
-    rows = C.ligne_verif("Jours", jours, None, "c", calcul="s1", etat_txt=f"{sy['n_jours']} j connus" if sy["n_jours"] else _deg(tp["T"]))
+    rows = C.ligne_verif("Jours", jours, None, "c", calcul="s1", etat_txt=f"{sy['n_jours']} j connus" if sy["n_jours"] else _deg_saisi(tp["T"]))
     if tp["source"] == "releve":
         # ce que le calcul suppose APRÈS le dernier jour connu : une hypothèse qui date les objectifs lointains — elle se lit
         rows += C.ligne_verif("Jours suivants", f"la moyenne des {L.JOURS_PROLONGATION} derniers jours connus · k{NB}={NB}{C.fr(tp['k_fin'], 2)}",
@@ -1187,7 +1221,7 @@ def _bloc_temperatures(r: Dict) -> str:
                           None, "c", calcul="s1", etat_txt=_jours(sy["t_T_28"]))
     if gel["alerte"]:
         quand = f"le {_date_fr(gel['date'])}" if gel["date"] else f"au jour {gel['premier_jour']}"
-        cmp_ = f"gel {quand} ({_deg(gel['T'])}) avant 5{NB}MPa ({_jplus(gel['t_5MPa'])})"
+        cmp_ = f"gel {quand} ({_deg_nomme(gel['T'], gel['T_saisi'])}) avant 5{NB}MPa ({_jplus(gel['t_5MPa'])})"
         g_txt, g_niv = "protéger", "r"
     else:
         # UNE ligne, jamais coupée (55 caractères au plus) : quand viennent les 5 MPa, quand vient le premier gel, et SUR
@@ -1214,8 +1248,8 @@ def _bloc_essai(r: Dict) -> str:
         return ""
     ec = x["ecart"]
     # (une ligne qui ne se replie pas : la résistance du cube sans répéter l'unité ; « face à f_cm(t) » est dit dans la fenêtre)
-    cube = f" (cube {C.fr(x['mpa'], 1)} × {C.nb(x['rapport_cube'], 3)})" if x["eprouvette"] == "cube" else ""
-    cmp_ = f"mesuré {_mpa(x['f_cyl'])}{cube} pour {_mpa(x['f_prevu'])} prévus"
+    cube = f" (cube {C.saisie(x['mpa'], 1)} × {C.nb(x['rapport_cube'], 3)})" if x["eprouvette"] == "cube" else ""
+    cmp_ = f"mesuré {DA.resistance_essai(x)}{NB}MPa{cube} pour {_mpa(x['f_prevu'])} prévus"
     niv = "c" if ec is None else ("f" if ec < 0 else "p")
     row = C.ligne_verif(f"Essai à {_jplus(x['age'], True).replace(NB, ' ')}", cmp_, None, niv, calcul="s2",
                         etat_txt="—" if ec is None else f"{'+' if ec >= 0 else '−'}{C.fr(abs(ec), 0)} %")
@@ -1303,10 +1337,10 @@ COLONNES_OBJ = ("Objectif", "Comparée à", "Âge équivalent requis", "Atteint"
 
 def _ligne_tab(r: Dict, o: Dict, gov: bool) -> Dict:
     pr = _prudent_txt(r, o)
-    sous = f"cible {_cible_txt(o['cible'])}" + (f" · {C.nb(o['pct'], 1)}{NB}% de f<sub>ck</sub>" if o["mode"] == "pct" else "")
+    sous = f"cible {_cible_o(o)}" + (f" · {_pct_saisi(o['pct'])}{NB}% de f<sub>ck</sub>" if o["mode"] == "pct" else "")
     if o["age_prevu"] is not None:
         sous += f" · prévu à {_jplus(o['age_prevu'], True)}"
-    li = {"nom": C.esc(o["nom"]), "sous": sous, "formule": f"{_base_txt(o['base'])} ≥ {_cible_txt(o['cible'])}",
+    li = {"nom": C.esc(o["nom"]), "sous": sous, "formule": f"{_base_txt(o['base'])} ≥ {_cible_o(o)}",
           "valeur": f"t<sub>T,req</sub> = {_jours(o['t_T'], 2)}" if o["t_T"] is not None else "non atteignable",
           "limite": _quand_atteint(o) + (f"<br><small>{pr}</small>" if pr else ""), "gov": gov}
     if o["age_prevu"] is not None:
@@ -1339,11 +1373,11 @@ def _volets(r: Dict, nom: str) -> str:
     # les températures : k au-delà des jours connus, et chaque jour connu dans le tableau
     tp, sy = r["temperature"], r["synthese"]
     lignes_t = [{"nom": f"Jour {j['jour']}", "sous": _date_fr(j["date"]) or MOTS_SOURCE[j["source"]],
-                 "formule": f"{_deg(j['T'])} · {MOTS_SOURCE[j['source']]}", "valeur": f"k = {C.fr(j['k'], 3)}",
+                 "formule": f"{_deg_jour(j['T'], j['source'])} · {MOTS_SOURCE[j['source']]}", "valeur": f"k = {C.fr(j['k'], 3)}",
                  "limite": f"t<sub>T</sub> = {_jours(j['t_T'], 2)}", "etat_txt": f"{C.fr(j['fin'], 2)}{NB}j", "niveau": "c"}
                 for j in r["profil"][:sy["n_jours"] or 3]]
     detail = _groupe("Au-delà des jours connus" if tp["source"] == "releve" else "La température constante", [tp["formule_k"]],
-                     f"{_deg(tp['T_fin'])} · {C.esc(m['loi']['libelle'])}")
+                     f"{_deg_jour(tp['T_fin'], tp['source_fin'])} · {C.esc(m['loi']['libelle'])}")
     out += C.fenetre_calcul("s1", f"{nom} · températures", f"{base} · âge équivalent t<sub>T</sub> = Σ Δt·k(T)", hyps, lignes_t, detail, pied,
                             ("Jour", "Température", "k(T)", "t<sub>T</sub> en fin de jour", "Âge réel"))
     gel = r["gel"]
@@ -1358,7 +1392,7 @@ def _volets(r: Dict, nom: str) -> str:
     x = r["essai"]
     if x:
         lig = [{"nom": f"Essai à {_jplus(x['age'], True)}", "sous": "cube de 150 mm" if x["eprouvette"] == "cube" else "cylindre",
-                "formule": "f<sub>mes</sub> face à f<sub>cm</sub>(t)", "valeur": f"{_mpa(x['f_cyl'])} pour {_mpa(x['f_prevu'])}",
+                "formule": "f<sub>mes</sub> face à f<sub>cm</sub>(t)", "valeur": f"{DA.resistance_essai(x)}{NB}MPa pour {_mpa(x['f_prevu'])}",
                 "limite": f"t<sub>T</sub> = {_jours(x['t_T'], 2)}",
                 "etat_txt": "—" if x["ecart"] is None else f"{'+' if x['ecart'] >= 0 else '−'}{C.fr(abs(x['ecart']), 1)} %", "niveau": "c"}]
         detail = _groupe("L'essai face à la prévision", x["formules"],
@@ -1389,7 +1423,7 @@ def _vue_tableau(r: Dict) -> str:
         tr += f'<th>{li["jour"]}</th>'
         if date:
             tr += f'<td class="d">{_date_fr(li["date"])}</td>'
-        tr += f'<td>{_fr(li["T"]) if li["T"] is not None else "—"}</td><td class="s {li["source"]}">{MOTS_SOURCE[li["source"]]}</td>'
+        tr += f'<td>{_t_jour(li["T"], li["source"])}</td><td class="s {li["source"]}">{MOTS_SOURCE[li["source"]]}</td>'
         if hor:
             tr += f'<td>{_fr(li["T_min_h"])}</td><td>{_fr(li["T_max_h"])}</td>'
         tr += (f'<td>{C.fr(li["k"], 3)}</td><td>{C.fr(li["t_T"], 2)}</td><td>{C.fr(li["beta"], 3)}</td>'
@@ -1414,7 +1448,7 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
     objectifs en bref."""
     m, tm = r["materiau"], r["temps"]
     fin = f"fin du bétonnage le {_date_fr(tm['date'])} à {tm['heure']} h" if tm["date"] else f"fin du bétonnage à {tm['heure']} h (sans date)"
-    objs = " ; ".join(f"{o['nom']} {C.nb(o['cible'], 1)} MPa : " + (f"J + {C.fr(_haut(o['t']), 1)}" if o["t"] is not None else "—") for o in r["objectifs"])
+    objs = " ; ".join(f"{o['nom']} {DA.cible_objectif(o)} MPa : " + (f"J + {C.fr(_haut(o['t']), 1)}" if o["t"] is not None else "—") for o in r["objectifs"])
     sous = f"{C.esc(m['classe'])} · {C.esc(m['durcissement']['libelle'])} · s{NB}={NB}{C.nb(m['s'], 3)}"
     return E.entete(titre, sous, [f"{fin} · {_temperatures_txt(r)} · loi {m['loi']['libelle']}", objs], None, legende)
 
@@ -1485,7 +1519,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
 
     def prop(x):
         quand = f"atteint à {_jplus(x['t'])}" if x["t"] is not None else ("non atteignable" if not x["atteignable"] else "jamais atteint")
-        s = f"{C.esc(x['classe'])} · f<sub>ck</sub> = {_mpa(x['fck'], 0)} · cible {_cible_txt(x['cible'])} · {quand}"
+        s = f"{C.esc(x['classe'])} · f<sub>ck</sub> = {_mpa(x['fck'], 0)} · cible {DA.cible(x['cible'], o['mode'] == 'mpa')}{NB}MPa · {quand}"
         if date:
             s += f" · f({_jplus(x['age_prevu'], True)}) = {_mpa(x['f_prevu'])}" + ("" if x["ok"] else " · <b>ne tient pas</b>")
         return s

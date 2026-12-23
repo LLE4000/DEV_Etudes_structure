@@ -511,8 +511,12 @@ ATTENDUES = (
     # (lot DH, 16/12/2026, le test SUIT la décision du bureau : le moment maximal publié est EXACT — la ligne s'écrit au
     #  sommet où l'effort tranchant s'annule, x = 1,1596 m au lieu du point de grille 1,15 m, et ne porte plus les cellules
     #  C94 et C128 du classeur : elle se cherche par son nom, « nom:… »)
-    ("GWW", "nom:M_max —", "= R_A·x − pp·x²/2 − P_1·(x − a') = 1032,4 × 1,1596 − 24,5 × 1,1596²/2 − 1004 × (1,1596 − 0,45) = 468,3 kN·m"),
-    ("GWW", "nom:Ω_inf", "Ω_inf = M_max,éq/(σ_adm·0,9·d) = 470,5 × 10⁶/(333,33 × 0,9 × 638) = 2458 mm²"),
+    # (lot DH, étape 4, K4.3 — décision du bureau du 19/12/2026, le test SUIT : une grandeur a UNE écriture. L'abscisse x du
+    #  moment maximal s'écrit par la règle des mètres (nombres.metres : deux décimales hors du millimètre), dans le terme comme
+    #  dans l'étiquette — avant « × 1,1596 » → après « × 1,16 » ; Ω inf par l'écrivain des résultats, ses milliers à l'espace
+    #  fine — avant « = 2458 mm² » → après « = 2 458 mm² » (U+202F))
+    ("GWW", "nom:M_max —", "= R_A·x − pp·x²/2 − P_1·(x − a') = 1032,4 × 1,16 − 24,5 × 1,16²/2 − 1004 × (1,16 − 0,45) = 468,3 kN·m"),
+    ("GWW", "nom:Ω_inf", "Ω_inf = M_max,éq/(σ_adm·0,9·d) = 470,5 × 10⁶/(333,33 × 0,9 × 638) = 2\u202f458 mm²"),
     ("BASE", "C224", "h_calc,A = √(M_A/(μ·D·σ'_b)) = √(36,883 × 10⁶/(0,1708 × 410 × 12,96)) = 202 mm"),
 )
 _SYMBOLE_SEUL = re.compile(r"/\(([^()\s·×+−/*-]+)\)")

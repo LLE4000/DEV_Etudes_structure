@@ -32,6 +32,7 @@ from acier.bibliotheques import DB, PERSO, find
 from acier.js import AttrDict, N, dv
 from acier.formats import F, a_pct
 from acier.resultats import Verification, Alerte, Pince
+from acier.assemblages import ed_saisi as ES
 from . import composants as CP
 from . import equilibre as EQ
 from . import geometrie as GE
@@ -125,6 +126,13 @@ def _epaisseurs_requises(infaisable, tp_u, criteres, tps=None):
     return out
 
 
+# (lot DH, étape 4, P8 — R10 ; décision du bureau du 19/12/2026) les vérifications dont l'Ed EST un effort SAISI : le
+# moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
+# (le cisaillement du massif — bord, pry-out — est la RÉSULTANTE de Vx et Vy : une saisie quand une seule composante
+#  est non nulle, ``ES.seule``)
+ED_SAISIS = {"ncp": "N_Ed", **{k: (lambda R, c: ES.seule(R.u.Vx_Ed, R.u.Vy_Ed)) for k in ("edge", "pry")}}
+
+
 def compute(u0=None, materiau=None):
     """Calcul complet pour les saisies ``u0`` (clés absentes → défauts).
     ``materiau`` : la fonction (nom, t) → acier qui remplace la table du site
@@ -203,11 +211,11 @@ def compute(u0=None, materiau=None):
         al("mortier", "Mortier de scellement hors conditions de βj = 2/3 (épaisseur ≤ 0,2·min(bp, lp), "
            "résistance ≥ 0,2·fck et, au-delà de 50 mm d'épaisseur, résistance ≥ fck) — EN 1993-1-8 §6.2.5(7).",
            True, ["t_g", "f_g"],
-           f"tg = {F(u.t_g, 0)} mm, fg = {F(u.f_g, 0)} MPa ; limites {F(0.2 * min(u.bp_u, u.lp_u), 0)} mm et "
+           f"tg = {ES.saisie(u.t_g, 0)} mm, fg = {ES.saisie(u.f_g, 0)} MPa ; limites {F(0.2 * min(u.bp_u, u.lp_u), 0)} mm et "
            f"{F(R.fck if u.t_g > CP.MORTIER_EPAIS else 0.2 * R.fck, 1)} MPa", dims=["tg"], elems=["grout"])
     if u.bp_u > u.bc_u or u.lp_u > u.lc_u:
         al("massif", "La platine déborde du massif.", True, ["bp_u", "lp_u", "bc_u", "lc_u"],
-           f"platine {F(u.bp_u, 0)} × {F(u.lp_u, 0)} mm, massif {F(u.bc_u, 0)} × {F(u.lc_u, 0)} mm",
+           f"platine {ES.saisie(u.bp_u, 0)} × {ES.saisie(u.lp_u, 0)} mm, massif {ES.saisie(u.bc_u, 0)} × {ES.saisie(u.lc_u, 0)} mm",
            dims=["bp", "lp", "bc", "lc"], elems=["plate", "pedestal"])
         geo_ok = False
 
@@ -262,7 +270,7 @@ def compute(u0=None, materiau=None):
         R.Ft_anc = min(R.Ft_anc, R.Ft_bond)
         al("eta_info", "Tige post-installée : τRk, k1, NRk,s et VRk,s sont ceux de l'ETA saisis — à reporter du "
            "document ; effet de groupe ψg,Np pris à 1 (conservatif) ; valeurs k9 et k8 des tiges coulées en place.",
-           False, ["eta_tau", "eta_k1"], f"τRk = {F(u.eta_tau, 1)} MPa, k1 = {F(u.eta_k1, 1)}", elems=["anchors"])
+           False, ["eta_tau", "eta_k1"], f"τRk = {ES.saisie(u.eta_tau, 1)} MPa, k1 = {ES.saisie(u.eta_k1, 1)}", elems=["anchors"])
     else:
         R.Ft_bond = None
 
@@ -284,7 +292,7 @@ def compute(u0=None, materiau=None):
     classes = {t["classe"] for t in R.tiges}
     if "dedans" in classes:
         al("dedans", "Une tige tombe dans le vide du profil creux.", True, ["w_x", "w_y"],
-           f"wx = {F(u.w_x, 0)}, wy = {F(u.w_y, 0)} mm ; profil {F(dims['b'], 0)} × {F(dims['h'], 0)} mm",
+           f"wx = {ES.saisie(u.w_x, 0)}, wy = {ES.saisie(u.w_y, 0)} mm ; profil {F(dims['b'], 0)} × {F(dims['h'], 0)} mm",
            dims=["wx", "wy"], elems=["anchors", "col"])
         geo_ok = False
     # R13 (lot de clôture) : le TROU d'une tige ne peut mordre ni sur le profilé ni sur son cordon (refus) ; une
@@ -389,7 +397,7 @@ def compute(u0=None, materiau=None):
     if geo_ok and not R.eq_ok:
         al("eq", "Équilibre élastique introuvable (soulèvement sans tiges suffisantes ou données incohérentes).",
            True, ["N_Ed", "Mx_Ed", "My_Ed"],
-           f"N = {F(u.N_Ed, 0)} kN, Mx = {F(u.Mx_Ed, 1)}, My = {F(u.My_Ed, 1)} kNm", elems=["efforts", "anchors"])
+           f"N = {ES.saisie(u.N_Ed, 0)} kN, Mx = {ES.saisie(u.Mx_Ed, 1)}, My = {ES.saisie(u.My_Ed, 1)} kNm", elems=["efforts", "anchors"])
     R.contact, R.A_c = el["contact"], el["A_c"]
     R.C, R.xC, R.yC, R.pmax = el["C"] / 1e3, el["xC"], el["yC"], el["pmax"]
     R.axe = (el["a"], el["bx"], el["by"])
@@ -401,7 +409,7 @@ def compute(u0=None, materiau=None):
     R.T_max = max(el["T"]) / 1e3 if el["T"] else 0.0
     R.soulevement = T_tot > 1e-6
     if R.soulevement:
-        al("soul", "Côté tendu : " + ", ".join(f"tige ({F(t['x'], 0)} ; {F(t['y'], 0)}) {F(t['T'], 1)} kN"
+        al("soul", "Côté tendu : " + ", ".join(f"tige ({ES.saisie(t['x'], 0)} ; {ES.saisie(t['y'], 0)}) {F(t['T'], 1)} kN"
                                                for t in R.tiges if t["T"] > 1e-6) + ".", False, [],
            f"{sum(1 for t in R.tiges if t['T'] > 1e-6)} tige(s) tendue(s), T max = {F(R.T_max, 1)} kN, "
            f"ΣT = {F(R.T_tot, 1)} kN", elems=["anchors"])
@@ -450,7 +458,7 @@ def compute(u0=None, materiau=None):
     if geo_ok and R.FC_Rd and N_ > 2 * min(R.FC_Rd.values()) and M_res > 1e-6:
         al("comp_dom", "Compression supérieure à 2·FC,Rd d'une paroi : le modèle de la Table 6.7 (niveau 1) "
            "ne s'applique plus, le niveau 2 renseigne.", False, ["N_Ed"],
-           f"N = {F(u.N_Ed, 0)} kN > 2·FC,Rd = {F(2 * min(R.FC_Rd.values()) / 1e3, 0)} kN", elems=["efforts"])
+           f"N = {ES.saisie(u.N_Ed, 0)} kN > 2·FC,Rd = {F(2 * min(R.FC_Rd.values()) / 1e3, 0)} kN", elems=["efforts"])
     R.eta1, R.eta2 = eta1, eta2
 
     # --------------------------------------------------------- vérifications
@@ -506,7 +514,7 @@ def compute(u0=None, materiau=None):
     ck("pc", "Platine", "Platine comprimée — flexion élastique du débord sous la répartition", m_Ed / 1e3, m_el / 1e3,
        "kNm/m", REF_65 + " (la bande c est élastique par construction)", "EC + INT", R.eq_ok,
        "mEd = ∫p·s dA / l ≤ tp²·fy/(6·γM0) sur le débord au-delà de la paroi comprimée",
-       f"ligne {ligne_m} ; tp = {F(u.tp_u, 0)} mm ; fy = {F(R.fy_p, 0)} MPa")
+       f"ligne {ligne_m} ; tp = {ES.saisie(u.tp_u, 0)} mm ; fy = {F(R.fy_p, 0)} MPa")
     L_min = min((u.lp_u - dims["h"]) / 2, (u.bp_u - dims["b"]) / 2)
     if geo_ok and R.c > L_min + 1e-9:
         al("c_ecret", "Bande efficace c plus large que le débord : la platine l'écrête, la résultante comprimée du "
@@ -603,7 +611,7 @@ def compute(u0=None, materiau=None):
        + (" ; NRd,p = π·d·hef·τRk/γMc" if R.eta else ""),
        f"Ft,Rd = {F(R.Ft_EC3 / 1e3, 1)} kN ; NRd,s = {F(R.N_Rd_s / 1e3, 1)} kN (γMs,N = {F(R.g_Ms_N, 2)})"
        + (f" ; Ft,bond,Rd = {F(R.Ft_bond / 1e3, 1)} kN (fbd = {F(R.fbd, 2)} MPa)" if R.fbd is not None else "")
-       + (f" ; NRd,p = {F(R.Ft_bond / 1e3, 1)} kN (τRk = {F(u.eta_tau, 1)} MPa)" if R.eta else ""), 1)
+       + (f" ; NRd,p = {F(R.Ft_bond / 1e3, 1)} kN (τRk = {ES.saisie(u.eta_tau, 1)} MPa)" if R.eta else ""), 1)
     R.F2vb, R.alpha_b = CP.tige_cisaillement_EC3(R.f_yb, R.f_ub, R.As, gM2)
     v_en = CP.tige_cisaillement_EN1992_4(R.As, R.f_ub, R.f_yb, R.d_a, u.t_g, u.f_g, R.T_max * 1e3, R.N_Rd_s)
     R.VRd_s, R.VRd_s0, R.VRd_sM, R.levier_v, R.g_Ms_V = v_en
@@ -648,7 +656,7 @@ def compute(u0=None, materiau=None):
        "NRk,c = N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N·ψre,N·ψec,N·ψM,N ; N⁰Rk,c = k1·√fck·hef^1,5 ; NRd,c = NRk,c/γMc",
        (f"k1 = {F(cone['k1'], 1)} ({'fissuré' if R.fiss else 'non fissuré'}"
         + (" ; valeur de l'ETA" if k1_eta else " ; valeur des fixations post-installées, prudente pour une tige "
-           "coulée en place") + f") ; hef = {F(u.hef, 0)} mm ; "
+           "coulée en place") + f") ; hef = {ES.saisie(u.hef, 0)} mm ; "
         f"Ac,N/A⁰c,N = {F(cone['Ac'] / cone['Ac0'], 2)} ; ψs = {F(cone['psi_s'], 2)} ; ψre = {F(cone['psi_re'], 2)} ; "
         f"ψec = {F(cone['psi_ec'], 2)} ; ψM = 1 (conservatif) ; NRk,c = {F(cone['NRk'] / 1e3, 1)} kN") if cone["actif"] else "", 1)
     if u.typ_a == TYPE_CROSSE:
@@ -663,7 +671,7 @@ def compute(u0=None, materiau=None):
         ck("pull", "Ancrages", "Arrachement combiné du groupe tendu (tige scellée, ETA)", R.T_tot,
            ad["NRd"] / 1e3 if ad["actif"] else None, "kN", REF_924 + " §7.2.1.6", "EC", bool(tend),
            "NRk,p = π·d·hef·τRk·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np ; scr,Np = 7,3·d·√τRk ≤ 3·hef ; NRd,p = NRk,p/γMc",
-           (f"τRk = {F(u.eta_tau, 1)} MPa ; N⁰Rk,p = {F(ad['N0'] / 1e3, 1)} kN ; scr,Np = {F(ad['scr'], 0)} mm ; "
+           (f"τRk = {ES.saisie(u.eta_tau, 1)} MPa ; N⁰Rk,p = {F(ad['N0'] / 1e3, 1)} kN ; scr,Np = {F(ad['scr'], 0)} mm ; "
             f"Ap,N/A⁰p,N = {F(ad['Ap'] / ad['Ap0'], 2)} ; ψs = {F(ad['psi_s'], 2)} ; ψre = {F(ad['psi_re'], 2)} ; "
             f"ψec = {F(ad['psi_ec'], 2)} ; ψg = 1 ; NRk,p = {F(ad['NRk'] / 1e3, 1)} kN") if ad["actif"] else "")
     else:
@@ -728,7 +736,7 @@ def compute(u0=None, materiau=None):
         al("tors_beton", "Torsion : la rupture du bord et le pry-out du béton (EN 1992-4 §7.2.2.4 et §7.2.2.5) ne "
            "comptent que la résultante Vx, Vy — le cisaillement que la torsion donne à chaque tige n'y entre pas. À "
            "justifier à part (répartition rive par rive).", False, ["T_Ed"],
-           f"T = {F(u.T_Ed, 1)} kNm → jusqu'à {F(max(t['V_en'] for t in R.tiges), 1)} kN par tige ; "
+           f"T = {ES.saisie(u.T_Ed, 1)} kNm → jusqu'à {F(max(t['V_en'] for t in R.tiges), 1)} kN par tige ; "
            f"résultante V = {F(V_res / 1e3, 1)} kN", elems=["efforts", "pedestal"])
     c_min = min(cone["cmin"] if cone["actif"] else cone_all["cmin"], cone_all["cmin"])
     R.c_min = c_min
@@ -783,7 +791,7 @@ def compute(u0=None, materiau=None):
        + ("appui direct : σn = max(0 ; M·r/I − N/A), la compression passe par le contact" if R.appui_direct
           else "N, Mx, My par σn = N/A + M·r/I")
        + ", Vx, Vy par τ∥, torsion par T·r/Ip) ; σ⊥ = τ⊥ = σn/√2",
-       f"a = {F(u.a_w, 1)} mm ; L = {F(w['L'], 0)} mm ; point : {w['point']} ; σn = {F(w['sig_n'], 1)} MPa ; "
+       f"a = {ES.saisie(u.a_w, 1)} mm ; L = {F(w['L'], 0)} mm ; point : {w['point']} ; σn = {F(w['sig_n'], 1)} MPa ; "
        f"τ∥ = {F(w['tau_par'], 1)} MPa ; fu/(βw·γM2) = {F(w['f_eq'], 0)} MPa", 1)
     if R.appui_direct:
         al("appui_direct", "Appui direct : la compression du poteau passe par le contact avec la platine — about "
@@ -809,6 +817,7 @@ def compute(u0=None, materiau=None):
 
     # ------------------------------------------------------------ synthèse
     R.geo_ok = bool(geo_ok and R.eq_ok)
+    ES.nommer(R, ED_SAISIS)
     act = [c for c in R.checks if c.active]
     gov = None
     for c in act:

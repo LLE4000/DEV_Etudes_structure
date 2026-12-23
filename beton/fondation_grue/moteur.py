@@ -25,6 +25,8 @@ SORTIE (JSON-sérialisable, nombres non arrondis) :
 États : « ok » (OK du classeur), « warn » (LIMITE, A VERIFIER, zone 3 de cisaillement), « nok » (PAS OK, au-delà de
 la zone 3), « info » (ligne sans verdict dans le classeur).
 """
+from acier import ecriture as EC
+
 from . import classeur as K
 from . import donnees as D
 from . import ecarts as X
@@ -47,7 +49,8 @@ def non_verifies(f: dict, r: K.Releve) -> list:
     côté b reçoit R_B,max de chaque poutre support, et le classeur ne donne que cette réaction (étude § 9). L'écran et la
     conclusion de la note le mettent dans « À regarder », le contrôle avant export aussi."""
     if f["type"] == E.SEMELLES8 and f["cote_b"] == E.COTE_PAROI:
-        return [f"paroi de pieux sécants non vérifiée (elle reçoit RB max = {X._n(r['support.dim.RB_max'])} kN par "
+        # (lot DH, étape 4, reliquat 21 : le symbole et son indice d'un tenant, la constante d'ecarts.py)
+        return [f"paroi de pieux sécants non vérifiée (elle reçoit {X.RB_MAX} = {X._n(r['support.dim.RB_max'])} kN par "
                 f"poutre support)"]
     return []
 
@@ -55,7 +58,7 @@ def non_verifies(f: dict, r: K.Releve) -> list:
 def non_couvert(f: dict, r: K.Releve) -> list:
     """Ce que la note ne calcule pas, en phrases : ce que CETTE fondation charge sans le vérifier (``non_verifies``),
     puis la liste commune (``NON_COUVERT``)."""
-    paroi = [f"la paroi de pieux sécants du côté b (elle reçoit RB max = {X._n(r['support.dim.RB_max'])} kN par poutre "
+    paroi = [f"la paroi de pieux sécants du côté b (elle reçoit {X.RB_MAX} = {X._n(r['support.dim.RB_max'])} kN par poutre "
              f"support)"] if non_verifies(f, r) else []
     return paroi + list(NON_COUVERT)
 
@@ -96,7 +99,7 @@ def _extremes_enveloppe(env: dict) -> dict:
 
 def _elements_un_pied(cle: str, nom: str, L: float, e: float, P: float, pp: float) -> dict:
     p = S.poutre_un_pied(L, e, P, pp)
-    cm = f"{e * 100:g} cm"
+    cm = f"{EC.saisie(e * 100)} cm"
     charges = [{"nom": "pied de la grue", "x": 0.0, "P": P}]
     return _element(cle, nom, [
         _position("A", "CAS A", f"pieu A rentré de e = {cm} : le pied de la grue est en porte-à-faux", p["A"], charges),
@@ -107,7 +110,7 @@ def _elements_un_pied(cle: str, nom: str, L: float, e: float, P: float, pp: floa
 def _elements_deux_pieux(cle: str, nom: str, Lp: float, s: float, e: float, P: float, pp: float, c: float,
                          nom_charge: str) -> dict:
     p = S.poutre_deux_pieux(Lp, s, e, P, pp, c)
-    cm = f"{e * 100 / 2:g} cm"
+    cm = f"{EC.saisie(e * 100 / 2)} cm"
 
     def charges(x):
         return [{"nom": nom_charge, "x": x, "P": P, "c": c}]

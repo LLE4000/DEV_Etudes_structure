@@ -28,6 +28,7 @@ from acier.js import (AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp,
                       js_str)
 from acier.formats import F, f0, nb
 from acier.resultats import Verification, Alerte, Pince, EffortBoulon
+from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import sci as SCI
 from acier.assemblages import materiau as MT
@@ -50,6 +51,13 @@ def _first_ge(liste, v):
 # =========================================================================
 #  compute
 # =========================================================================
+# (lot DH, étape 4, P8 — R10 ; décision du bureau du 19/12/2026) les vérifications dont l'Ed EST un effort SAISI : le
+# moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
+ED_SAISIS = {**{k: "V_Ed" for k in ("cgB", "cnB", "cbB", "cgA", "cnA", "cbA", "vgS", "vnS", "vbS")},
+             **{k: "N_Ed" for k in ("tnB", "tbB", "tnS", "tbS")},
+             "stN": "l_n", "stD": lambda R, c: max(R.u.d_nt, R.u.d_nb)}
+
+
 def compute(u0=None, materiau=None):
     """Calcul complet pour les saisies ``u0`` (clés absentes → défauts).
 
@@ -180,7 +188,7 @@ def compute(u0=None, materiau=None):
     if not R.bolt_P:
         R.mod_P = "Soudé – cisaillement centré" if R.M_P == 0 else "Soudé – groupe de cordons avec moment"
     elif R.M_P == 0:
-        R.mod_P = "Distribution uniforme (cisaillement centré, facteur " + F(u.k_rot, 2) + " sur Fv,Rd)"
+        R.mod_P = "Distribution uniforme (cisaillement centré, facteur " + ES.saisie(u.k_rot, 2) + " sur Fv,Rd)"
     else:
         R.mod_P = "Groupe de boulons avec moment (répartition élastique – inertie polaire)"
 
@@ -270,7 +278,7 @@ def compute(u0=None, materiau=None):
              f=["l_n", "g_h"] + prP, d=["ln", "gh"], e=["notchT", "flPt"],
              w="ln = " + f0(u.l_n) + " mm est inférieur à (b − tw)/2 − gh = (" + f0(R.b_P) + " − " + f0(R.tw_P) + ")/2 − " + f0(u.g_h) + " = " + f0((R.b_P - R.tw_P) / 2 - u.g_h) + " mm : la demi-semelle de la poutre principale n'est pas dégagée."),
         dict(id="gap_neg", c=gap < 0, b=1,
-             m="La poutre secondaire descend sous la poutre principale : configuration hors domaine de l'outil.",
+             m="La poutre secondaire descend sous la poutre principale : configuration hors domaine de la méthode.",
              f=prP + prS + ["d_top"], d=["dtop"], e=["beamS", "flPb"],
              w="h principale − décalage − h secondaire = " + f0(R.h_P) + " − " + f0(u.d_top) + " − " + f0(R.h_S) + " = " + f0(gap) + " mm, valeur négative."),
         dict(id="dnb_min", c=gap >= 0 and gap < tfrP and u.d_nb < tfrP - gap, b=1,
@@ -295,10 +303,10 @@ def compute(u0=None, materiau=None):
         dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0, b=1,
              m="Trou surdimensionné : saisir le diamètre d0.", f=["trou", "d0_u"], d=[], e=[], w=""),
         dict(id="MEd", c=Mabs != 0, b=0,
-             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de l'outil.",
+             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
         dict(id="NEd", c=NEd > 0, b=0,
-             m="NEd de traction : la flexion hors plan de l'âme de la poutre principale n'est PAS vérifiée par l'outil (à justifier séparément).",
+             m="NEd de traction : la flexion hors plan de l'âme de la poutre principale n'est PAS vérifiée par la méthode (à justifier séparément).",
              f=["N_Ed"], d=[], e=[], w=""),
         dict(id="HEd", c=H > 0.1 * V and H > 0, b=0,
              m="HEd > 10 % de VEd : la flexion hors plan des cornières sous HEd n'est pas couverte par le modèle – étude spécifique à prévoir.",
@@ -333,9 +341,9 @@ def compute(u0=None, materiau=None):
         if x.ok or cov.get(x.id):
             continue
         if x.val < x.min - 0.001:
-            why = "Valeur actuelle " + F(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm (d0 = " + f0(d0) + " mm)."
+            why = "Valeur actuelle " + ES.nombre(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm (d0 = " + f0(d0) + " mm)."
         else:
-            why = "Valeur actuelle " + F(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
+            why = "Valeur actuelle " + ES.nombre(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
         R.alerts.append(Alerte(id="dist_" + x.id,
                                msg="Pince ou entraxe non conforme à EN 1993-1-8 Tableau 3.3 : " + x.lab + ".",
                                block=True, fields=list(x.fields), dims=list(x.dims), elems=[], covers=[], why=why))
@@ -497,7 +505,7 @@ def compute(u0=None, materiau=None):
        "Fv,Rd = αv·fub·A/γM2 (× 2 plans) ; F,Ed = √(Fz² + Fx²) avec Fz = VEd/n + MS·xmax/Ip et Fx = |NEd|/n + MS·ymax/Ip",
        "z = " + F(R.z_S, 1) + " mm ; MS = " + F(R.M_S, 2) + " kNm ; Ip = " + F(R.Ip_S, 0) + " mm² ; Fz = " + F(R.Fz_S, 2) + " kN ; Fx = " + F(R.Fx_S, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN/plan ; βLf = " + F(R.bLf_S, 3), 1)
     ck("bv_P", "Boulons", "Cisaillement des boulons – groupe P (1 plan)", R.F_P, u.k_rot * R.Fv_Rd * R.bLf_P, "kN",
-       T34 + " ; facteur " + F(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
+       T34 + " ; facteur " + ES.saisie(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
        "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·Fv,Rd (traction parasite due à la rotation)",
        "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = " + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN", 1)
     ck("bt_P", "Boulons", "Traction des boulons – groupe P", R.Ft_P, mn(R.Ft_Rd, R.Bp_Rd), "kN", T34, "EC", R.bolt_P and R.Ft_P > 0,
@@ -518,7 +526,7 @@ def compute(u0=None, materiau=None):
     VgC = dv(2 * R.L_C * R.t_C * R.fy_C, 1.27 * S3 * gM0) / 1000
     WC = dv(R.t_C * R.L_C * R.L_C / 6 * R.fy_C, gM0) / 1e6
     ck("cgB", "Cornières", "Ailes B – cisaillement section brute", V, VgC, "kN", shr, "COMP", True, "VRd,g = 2·Lc·tc·fy/(1,27·√3·γM0)",
-       "Lc = " + F(R.L_C, 0) + " mm ; tc = " + nb(R.t_C) + " mm ; fy = " + F(R.fy_C, 0) + " MPa", 1)
+       "Lc = " + ES.saisie(R.L_C, 0) + " mm ; tc = " + nb(R.t_C) + " mm ; fy = " + F(R.fy_C, 0) + " MPa", 1)
     ck("cnB", "Cornières", "Ailes B – cisaillement section nette", V, dv(2 * R.t_C * (R.L_C - R.n1_S * d0) * R.fu_C, S3 * gM2n) / 1000, "kN", shr, "COMP", R.bolt_S,
        "VRd,n = 2·Av,net·fu/(√3·γM2) ; Av,net = tc·(Lc − n1·d0)", "Av,net = " + F(R.t_C * (R.L_C - R.n1_S * d0), 0) + " mm² par cornière", 1)
     ck("cbB", "Cornières", "Ailes B – rupture de bloc", V, 2 * (dv(0.5 * R.fu_C * R.Ant_B, gM2n) + dv(R.fy_C * R.Anv_B / S3, gM0)) / 1000, "kN",
@@ -533,7 +541,7 @@ def compute(u0=None, materiau=None):
        "EN 1993-1-8 §3.10.2(3) ; aires : " + MSB + " §4.2.2.2", "EC", R.bolt_P, "Veff,2,Rd = 0,5·fu·Ant/γM2 + fy·Anv/(√3·γM0) (× 2 cornières)",
        "Ant = " + F(R.Ant_A, 0) + " mm² ; Anv = " + F(R.Anv_A, 0) + " mm²")
     ck("flA", "Cornières", "Ailes A – flexion dans leur plan entre talon et file de boulons (ou cordon)", V / 2 * ((R.g_A if R.bolt_P else R.b_A) - R.t_C / 2) / 1000, WC, "kNm",
-       "EN 1993-1-1 §6.2.5 ; bras de levier : hypothèse de l'outil", "INT", True, "MEd = (VEd/2)·(gA − tc/2) ; MRd = Wel·fy/γM0", "")
+       "EN 1993-1-1 §6.2.5 ; bras de levier : hypothèse de la méthode", "INT", True, "MEd = (VEd/2)·(gA − tc/2) ; MRd = Wel·fy/γM0", "")
     # C4 — le tronçon en T reçoit la traction que portent RÉELLEMENT les boulons P : NEd, mais aussi MEd et HEd·z
     # (``Ft_P``), ramenés à l'effort uniforme équivalent 2·nP·Ft,Ed (= NEd quand MEd = HEd = 0)
     NT_A = 2 * R.n_P * R.Ft_P if (cor and R.bolt_P) else NEd
@@ -548,7 +556,7 @@ def compute(u0=None, materiau=None):
         R.NT_wA = 2 * R.qn_P * R.Lw_P / 1000
         ck("tsA", "Cornières", "Ailes A soudées – flexion sous traction (rotule plastique au talon)", R.NT_wA,
            dv(2 * R.Mpl_wA * 1000, R.m_wA), "kN",
-           "EN 1993-1-1 §6.2.5 ; modèle : cordon de bout d'aile = rotule (hypothèse de l'outil)", "INT", R.NT_wA > 0,
+           "EN 1993-1-1 §6.2.5 ; modèle : cordon de bout d'aile = rotule (hypothèse de la méthode)", "INT", R.NT_wA > 0,
            "NT = 2·qn·ΣL ; NRd = 2·Mpl/m ; Mpl = 0,25·hc·tc²·fy/γM0 ; m = bA − tc − 0,8·rc",
            "m = " + F(R.m_wA, 1) + " mm ; Mpl = " + F(R.Mpl_wA, 2) + " kNm ; qn = " + F(R.qn_P, 1) + " N/mm")
     else:
@@ -599,11 +607,12 @@ def compute(u0=None, materiau=None):
     for X, lab, act in (("S", "ailes B / âme poutre secondaire", not R.bolt_S), ("P", "ailes A / âme poutre principale", not R.bolt_P)):
         ck("w" + X, "Soudures", "Cordons " + lab + " – effort par unité de longueur au point critique", R["qw_" + X], R["Fw_" + X], "N/mm", W, "EC + COMP", act,
            "Fw,Ed = √(qz² + qx² + qn²) ≤ Fw,Rd = fvw,d·a ; fvw,d = fu/(√3·βw·γM2)",
-           "a = " + F(u["a_" + X], 0) + " mm ; ΣL = " + F(R["Lw_" + X], 0) + " mm ; Ip = " + F(R["Iw_" + X], 0) + " mm³ ; qz = " + F(R["qz_" + X], 0) + " ; qx = " + F(R["qx_" + X], 0) + " ; qn = " + F(R["qn_" + X], 0) + " N/mm ; fvw,d = " + F(R["fvw_" + X], 1) + " MPa", 1)
+           "a = " + ES.saisie(u["a_" + X], 0) + " mm ; ΣL = " + F(R["Lw_" + X], 0) + " mm ; Ip = " + F(R["Iw_" + X], 0) + " mm³ ; qz = " + F(R["qz_" + X], 0) + " ; qx = " + F(R["qx_" + X], 0) + " ; qn = " + F(R["qn_" + X], 0) + " N/mm ; fvw,d = " + F(R["fvw_" + X], 1) + " MPa", 1)
         ck("wa" + X, "Soudures", "Cordons " + lab + " – gorge minimale", 3, u["a_" + X], "mm", "EN 1993-1-8 §4.5.2(2)", "EC", act, "a ≥ 3 mm", "")
         ck("wl" + X, "Soudures", "Cordons " + lab + " – longueur minimale", mx(30, 6 * u["a_" + X]), R.L_C, "mm", "EN 1993-1-8 §4.5.1(2)", "EC", act, "L ≥ max(30 mm ; 6a)", "")
 
     # ---- synthèse
+    ES.nommer(R, ED_SAISIS)
     act = [c for c in R.checks if c.active]
     gov = None
     for c in act:

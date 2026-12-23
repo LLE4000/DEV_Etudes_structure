@@ -14,6 +14,8 @@ L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des 
   chaque vérification tient en deux lignes : ce qu'elle compare, en clair, puis sa jauge ; elle ouvre son calcul.
 """
 import copy
+import math
+import re
 from typing import Dict, List, Optional, Sequence
 
 from acier.garde_corps import bibliotheque as BI
@@ -24,9 +26,11 @@ from acier.garde_corps import formules as FO
 from acier.garde_corps import geometrie as GE
 from acier.garde_corps import membres as ME
 from acier.garde_corps import schemas as SC
+from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites ; les clés restent brutes
 from acier.garde_corps import types as TY
 
 from . import commun as C
+from . import fleche as FL
 from . import etabli_compact as E
 from . import note_cas as NC
 
@@ -94,6 +98,46 @@ VIDE_ADMIS = {("geometrie", "H")}
 H_VIDE = f"{GE.H_DEFAUT:,.0f} par défaut".replace(",", C.FINE)
 
 
+# (lot DH, étape 4, P9 — décision du bureau du 19/12/2026, D11) LE CHAMP « Entraxes imposés » s'écrit à la française,
+# comme le champ « Parts C.1 » du plancher : « ; » entre deux entraxes, « , » virgule décimale (« 905 ; 905,5 ») — avant,
+# « 905 905.5 », au point. Il se LIT dans les deux écritures, l'ancienne comprise (des espaces entre les entraxes, la
+# virgule suivie d'une espace, le point décimal) ; une virgule entre deux chiffres est décimale (« 1200,5 » : 1 200,5 mm,
+# jamais 1 200 et 5). La seule écriture ambiguë — sans « ; », une virgule suivie de trois chiffres ou plus (« 1200,900 » :
+# 1 200,9 mm, ou 1 200 et 900 comme l'ancien écran la lisait) — est REFUSÉE, avec la règle : jamais lue en silence. Un état
+# enregistré garde ses entraxes en nombres : il s'ouvre et calcule à l'identique (tests/test_garde_corps_ecritures.py).
+_VIRGULE_AMBIGUE = re.compile(r"\d,\d{3}")
+
+
+def lire_entraxes(valeur) -> List[float]:
+    """Les entraxes saisis (mm), lus dans les deux écritures (ci-dessus) ; ValueError avec le message du refus."""
+    s = str(valeur or "").strip()
+    if ";" in s:
+        mots = [m for morceau in s.split(";") for m in morceau.split()]
+    else:
+        if _VIRGULE_AMBIGUE.search(s):
+            raise ValueError(f"Entraxes ambigus : « {valeur} » — séparez les entraxes par « ; » (« 1200 ; 900 ») ; la virgule est "
+                             "la virgule décimale (« 1200,5 »)")
+        mots = re.sub(r",(?=\s|$)", " ", s).split()      # (l'ancienne écriture : « 1200, 900 »)
+    vals = []
+    for mot in mots:
+        x = C.lire_nombre(mot)
+        if x is None or x <= 0:
+            raise ValueError(f"Entraxes illisibles : « {valeur} »")
+        if x < ENTRAXE_MIN:
+            # (audit du 28/11/2026, GC-11) « 1,2 ; 1,5 » (des mètres) donnait des travées de 1 mm, sans un mot — et des
+            # longueurs tributaires fausses
+            raise ValueError(f"Entraxes illisibles : « {valeur} » — une travée de {C.saisie(x)} mm, moins de {C.fr(ENTRAXE_MIN, 0)} mm : "
+                             "les entraxes se saisissent en mm, séparés par « ; »")
+        vals.append(x)
+    return vals
+
+
+def texte_entraxes(entraxes) -> str:
+    """Le texte du champ : « 905 ; 905,5 » — chaque entraxe tel que l'état le garde (``commun.nb`` : sans milliers, jusqu'à
+    six décimales, jamais moins que la valeur gardée)."""
+    return " ; ".join(C.nb(e, 6) for e in (entraxes or []))
+
+
 def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     """Écrit une saisie dans le cas actif, avec les mêmes effets de bord que l'écran Streamlit. Rend un message si la
     saisie est refusée (nombre illisible), None sinon. ``chemin`` : la liste des clés (« geometrie », « H »)."""
@@ -107,17 +151,10 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         return None
     if chemin[-1] == "entraxes":
         d, k = _aller(cas, chemin)
-        vals = []
-        for mot in str(valeur or "").replace(";", " ").replace(",", " ").split():
-            x = C.lire_nombre(mot)
-            if x is None or x <= 0:
-                return f"Entraxes illisibles : « {valeur} »"
-            if x < ENTRAXE_MIN:
-                # (audit du 28/11/2026, GC-11) la virgule SÉPARE les entraxes (« 1200, 900 ») : « 1200,5 900 » ou « 1,2 1,5 » (des
-                # mètres) donnaient des travées de 5 mm ou de 1 mm, sans un mot — et des longueurs tributaires fausses
-                return (f"Entraxes illisibles : « {valeur} » — une travée de {C.fr(x, 0)} mm, moins de {C.fr(ENTRAXE_MIN, 0)} mm : "
-                        "les entraxes se saisissent en mm, séparés par des espaces")
-            vals.append(x)
+        try:
+            vals = lire_entraxes(valeur)
+        except ValueError as e:
+            return str(e)
         d[k] = vals
         return None
     d, k = _aller(cas, chemin)
@@ -154,8 +191,26 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         m, H = cas["methode"], float(cas["geometrie"].get("H") or GE.H_DEFAUT)
         v = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
         if H > 0 and v > 0:
-            m["fleche_val"] = round(H / v, 1) if valeur == "mm" else round(H / v, 0)
+            m["fleche_val"] = fleche_derivee(H, v, valeur)
     return None
+
+
+def fleche_derivee(H: float, v: float, mode: str) -> float:
+    """La valeur de la flèche admissible dans l'autre mode, DU CÔTÉ SÛR (lot DH, étape 4, P9 — décision du bureau du
+    19/12/2026) : jamais une flèche admise plus grande qu'avant le changement. Vers « mm » : H/x arrondi VERS LE BAS au
+    dixième de mm (H = 1 100, x = 300 : 3,6 mm, et non 3,7 — l'arrondi au plus proche admettait 0,03 mm de trop) ; vers
+    « L/x » : H/f arrondi VERS LE HAUT à l'entier (f = 3,7 mm : x = 298, H/298 = 3,69 mm ≤ 3,7, et non 297 — 3,70 > 3,7).
+    La comparaison se fait sur les flottants écrits, après coup : l'arrondi ne peut pas repasser au-dessus."""
+    r = H / v
+    if mode == "mm":
+        f = math.floor(r * 10.0) / 10.0
+        while f > r:                                  # (un dixième de trop par l'arrondi binaire de r × 10)
+            f = (round(f * 10.0) - 1) / 10.0
+        return f
+    x = float(math.ceil(r))
+    while H / x > v:                                  # (H/x reste ≤ la flèche admise d'avant)
+        x += 1.0
+    return x
 
 
 def choisir_section(etat: Dict, role: str, nom: str) -> None:
@@ -253,7 +308,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
                + L("longueur", C.num(["geometrie", "troncons", i, "L"], tr.get("L"), "mm"), "L")
                + L("entraxe maxi", C.num(["geometrie", "troncons", i, "s_max"], tr.get("s_max"), "mm"), "s",
                    "La longueur est répartie en travées égales ne dépassant pas cet entraxe, sauf si des entraxes sont saisis.")
-               + L("Entraxes imposés", C.texte(["geometrie", "troncons", i, "entraxes"], " ".join(f"{e:g}" for e in tr.get("entraxes") or []),
+               + L("Entraxes imposés", C.texte(["geometrie", "troncons", i, "entraxes"], texte_entraxes(tr.get("entraxes")),
                                                 "réguliers"), full=True))
     s2 += (L("Début", C.choix(["geometrie", "debut"], g.get("debut"), list(GE.EXTREMITES.items())), full=True)
            + L("Fin", C.choix(["geometrie", "fin"], g.get("fin"), list(GE.EXTREMITES.items())), full=True)
@@ -270,10 +325,10 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
         cur = (rp.get("section_basse") or {}).get("nom")
         s3 = (L("entraxe des barreaux", C.num(["remplissage", "entraxe"], rp.get("entraxe"), "mm"), "e<sub>b</sub>")
               + L("lisse basse", C.num(["remplissage", "h_bas"], rp.get("h_bas"), "mm"), "h<sub>bas</sub>", "Axe de la lisse basse au-dessus de la platine.")
-              + L("Lisse basse", C.choix(["remplissage", "section_basse", "nom"], cur, [(x, x) for x in ([cur] if cur not in basses else []) + basses]),
+              + L("Lisse basse", C.choix(["remplissage", "section_basse", "nom"], cur, [(x, ecrite(x)) for x in ([cur] if cur not in basses else []) + basses]),
                   full=True, aide="Elle fixe la portée des barreaux ; elle n'est pas vérifiée. La section des barreaux se choisit dans le résultat."))
         r = res.get("remplissage") or {}
-        resume3 = f"barreaux · e {C.nb(rp.get('entraxe'))} mm" + (f" · portée {C.fr(r['L'], 0)} mm" if r.get("L") else "")
+        resume3 = f"barreaux · e {C.nb(rp.get('entraxe'))} mm" + (f" · portée {C.saisie(r['L'])} mm" if r.get("L") else "")
     elif rpt == "lisses":
         s3 = (L("nombre de lisses", C.num(["remplissage", "n_lisses"], rp.get("n_lisses"), "", entier=True, mini=1), "n")
               + L("entraxe des lisses", C.num(["remplissage", "entraxe_lisses"], rp.get("entraxe_lisses"), "mm"), "e<sub>l</sub>"))
@@ -286,7 +341,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
         s3 = C.aide("Main courante seule, sans remplissage (rampe, lisse de protection).")
         resume3 = "aucun"
     # 4 · les charges
-    cats = [(c[0], c[1] + (f" — {c[2]:g} kN/m".replace(".", ",") if c[2] is not None else "")) for c in CH.CATEGORIES]
+    cats = [(c[0], c[1] + (f" — {C.nb(c[2])} kN/m" if c[2] is not None else "")) for c in CH.CATEGORIES]
     s4 = (L("Catégorie", C.choix(["charges", "categorie"], ch.get("categorie"), cats), full=True)
           + '<div class="grp">Sur la main courante</div>'
           + L("horizontale", C.num(["charges", "qh"], ch.get("qh"), "kN/m", desactive=ch.get("categorie") != "perso"), "q<sub>h</sub>", CH.SOURCE_QH)
@@ -351,8 +406,10 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
     s6 = (L("Méthode", C.segments(["methode", "mode"], m.get("mode"), list(MODES.items())), full=True)
           + L("Nuance", C.choix(["methode", "nuance"], m.get("nuance"), [(k, k) for k in ET.nuances()]), full=True)
           + L("module d'élasticité", C.num(["methode", "E"], m.get("E"), "N/mm²"), "E")
-          + L("Flèche", C.segments(["methode", "fleche_mode"], m.get("fleche_mode"), [("L/x", "L / x"), ("mm", "en mm")]), full=True)
-          + L("x, ou la valeur en mm", C.num(["methode", "fleche_val"], m.get("fleche_val"), ""), "", "L/100 par défaut."))
+          + L("Flèche", C.segments(["methode", "fleche_mode"], m.get("fleche_mode"), [("L/x", "longueur / x"), ("mm", "en mm")]), full=True)
+          + L("x, ou la valeur en mm", C.num(["methode", "fleche_val"], m.get("fleche_val"), ""), "",
+              f"x = {C.nb(ME.FLECHE_X_DEFAUT)} par défaut : {FL.limite(ME.FLECHE_X_DEFAUT, lettre='H')} pour un montant, "
+              f"{FL.limite(ME.FLECHE_X_DEFAUT, lettre='e')} pour une console au mur, {FL.limite(ME.FLECHE_X_DEFAUT)} pour une lisse ou un barreau."))
     if m.get("mode") == ME.ELS:
         s6 += (L("σ<sub>adm</sub> = f<sub>y</sub> /", C.num(["methode", "gamma_adm"], m.get("gamma_adm"), ""), "γ<sub>adm</sub>",
                  "σ_adm = f_y/1,5 (156,7 N/mm² en S235), τ_adm = σ_adm/√3, σ_eq = √(σ² + 3τ²) ≤ σ_adm.")
@@ -365,7 +422,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
                + L("Critère des cordons", C.choix(["methode", "ec"], m.get("ec"), [("directionnelle", "directionnelle"), ("simplifiee", "simplifiée")]),
                    full=True))
     trs = GE.longueurs_troncons(g)
-    resume2 = f"{C.fr(sum(trs) / 1000, 2)} m · {geo.get('phrase', '')}" if trs else ""
+    # (lot DH, étape 4, P9 — reliquat 18) les longueurs saisies en mm, écrites en m par LA règle des mètres (``commun.metres``)
+    resume2 = f"{C.metres(sum(trs) / 1000)} m · {geo.get('phrase', '')}" if trs else ""
     # H en tête du résumé (intégration du lot B) : la colonne du PC (340 px) coupe le résumé par des points de suspension ;
     # « H 1100 (défaut) » doit se lire entier, le type se relit dans la rubrique ouverte
     return (C.section(1, "Garde-corps", f"H {_h_tete(g.get('H'))} · {TY.libelle(cas)}", s1, True, "gc")
@@ -373,14 +431,26 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
             + C.section(3, "Remplissage", resume3, s3, False, "rp")
             + C.section(4, "Charges", _resume_charges(ch), s4, False, "ch")
             + C.section(5, "Fixation", FIXATIONS_COURTES.get(typ, ""), s5, False, "fx")
-            + C.section(6, "Hypothèses", f"{MODES.get(m.get('mode'))} · {m.get('nuance')} · flèche {_fleche_txt(m)}", s6, False, "me",
+            + C.section(6, "Hypothèses", f"{MODES.get(m.get('mode'))} · {m.get('nuance')} · flèche {_fleche_txt(m, g.get('systeme', 'montants'), bool(geo.get('sans_montant')), court=True, laterale=bool(geo.get('laterale')))}", s6, False, "me",
                         secondaire=True))
 
 
-def _fleche_txt(m: Dict) -> str:
-    """« L/100 » ou « 20 mm » selon le mode de la flèche admissible — UNE fonction pour le résumé de la rubrique et les
-    hypothèses (audit du 28/11/2026, GC-E15 : le résumé disait « L/20 » pour 20 mm admissibles)."""
-    return f"L/{C.nb(m.get('fleche_val'))}" if m.get("fleche_mode", "L/x") == "L/x" else f"{C.nb(m.get('fleche_val'))} mm"
+def _fleche_txt(m: Dict, systeme: str = "montants", sans_montant: bool = False, court: bool = False, laterale: bool = False) -> str:
+    """La limite de flèche selon son mode — UNE fonction pour le résumé de la rubrique et les hypothèses (audit du
+    28/11/2026, GC-E15 : le résumé disait « L/20 » pour 20 mm admissibles). (lot DH, étape 4, P9 — K6.2, décision du bureau
+    du 19/12/2026, Q4 a) La lettre de la longueur de CHAQUE élément, x tel que saisi, par le formateur du site
+    (``fleche.limite``) : « H/100 (montants), L/100 (lisses, barreaux) », au mur « e/100 (consoles), … », sans montant
+    « L/100 » ; ``court`` (le résumé) : « H/100 · L/100 » ; en mm : « 20 mm »."""
+    if m.get("fleche_mode", "L/x") != "L/x":          # (la CLÉ du mode, « L/x » ou « mm » : membres.methode_defaut)
+        return f"{C.saisie(m.get('fleche_val'))} mm"
+    x = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
+    if sans_montant:
+        return FL.limite(x)
+    # (lot DH, étape 4, Traitement — constat de relecture « écritures » 1) en fixation latérale, le montant est une console de
+    # H + d_h (il descend le long du nez de dalle) : « (H + d_h)/100 », H gardant la hauteur du garde-corps
+    lettre = "(H + d<sub>h</sub>)" if laterale else "H"
+    tete, quoi = (FL.limite(x, lettre="e"), "consoles") if systeme == "mur" else (FL.limite(x, lettre=lettre), "montants")
+    return f"{tete} · {FL.limite(x)}" if court else f"{tete} ({quoi}), {FL.limite(x)} (lisses, barreaux)"
 
 
 def _resume_charges(ch: Dict) -> str:
@@ -404,7 +474,7 @@ def _aide_H(cas: Dict) -> str:
 def _dims(cas: Dict, res: Dict) -> str:
     """« · Barreaudage vertical · 3,60 m » : ce qu'on lit d'un garde-corps dans la liste de la note (HTML)."""
     lg = (res.get("geometrie") or {}).get("L_total")
-    return f"· {C.esc(TY.libelle(cas))}" + (f" · {C.fr(lg / 1000, 2)}{C.NBSP}m" if lg else "")
+    return f"· {C.esc(TY.libelle(cas))}" + (f" · {C.metres(lg / 1000)}{C.NBSP}m" if lg else "")
 
 
 def arbre(etat: Dict, res: Optional[Dict] = None, resultats: Optional[List[Dict]] = None) -> str:
@@ -445,15 +515,22 @@ def _tableau(cle: str, bloc: Dict) -> List[Dict]:
         vals = list(s.vals.values())
         if len(vals) < 2:
             continue
-        (sv, vv), (sl, vl) = vals[:2]
+        (sv, vv), terme_l = vals[0][:2], vals[1]
+        sl, vl = terme_l[:2]
         d = defs.get(sv)
         u = (d.unit if d is not None and d.unit else UNITES.get(sv[0], ""))
         simple = re.fullmatch(r"\w+/\w+", s.template or "") is not None
         if simple:
             formule = FO.morceaux(d)[0][1] if d is not None and len(FO.morceaux(d)[0]) > 1 else ""
             f_html = f"{C.symb_math(sv)} = {C.symb_math(formule)}" if formule else C.symb_math(sv)
-            valeur = f"{C.fr(vv, 2 if abs(vv) < 10 else 1)} {u}".strip()
-            limite = f"{C.symb_math(sl)} = {C.fr(vl, 1)} {u}".strip()
+            # (lot DH, étape 4, P9 — K4.4/K5.3b, D4 a ; décision du bureau du 19/12/2026) une LIMITE que le moteur écrit
+            # telle que tapée (une saisie : son terme porte ses décimales — N_Rd, V_Rd d'une cheville en Eurocode, la flèche
+            # admissible en mm) s'écrit comme saisie : « ≤ 9,125 kN », « ≤ 10,25 mm » (avant « 9,1 », « 10,3 » : une limite
+            # plus favorable que la saisie) ; la valeur, au dixième ou au centième, prend les décimales qui la départagent
+            # de la limite écrite (``commun.ecart`` : jamais « 9,00 > 9,0 »)
+            lim_saisie = len(terme_l) > 2
+            valeur = f"{C.ecart(vv, vl, 2 if abs(vv) < 10 else 1, 1, 3 if lim_saisie else 1)} {u}".strip()
+            limite = f"{C.symb_math(sl)} = {C.saisie(vl, 1, 3) if lim_saisie else C.fr(vl, 1)} {u}".strip()
         else:
             f_html = f"{C.symb_math(s.nom)} = {C.symb_math(FO.morceaux(s)[0][1])}"
             valeur, limite = C.fr(s.res, 2), "1,00"
@@ -479,7 +556,8 @@ def _detail(bloc: Dict) -> str:
 def _hypotheses(res: Dict) -> List[str]:
     m = res["methode"]
     fy = res["acier"]["fy"]
-    fl = _fleche_txt(m)
+    geo = res.get("geometrie") or {}
+    fl = _fleche_txt(m, geo.get("systeme", "montants"), bool(geo.get("sans_montant")), laterale=bool(geo.get("laterale")))
     if m.get("mode") == ME.ELS:
         lim = ME.limites(m, fy)
         meth = (f"Méthode <b>ELS</b> · σ<sub>adm</sub> = f<sub>y</sub> / {C.nb(lim['coef'])} = {C.fr(lim['sigma'])} N/mm²"
@@ -623,7 +701,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     for e in res.get("elements", []):
         nom, piece = _nom_et_piece(e)
         o = opt.get(e["cle"])
-        leger = f"Plus léger qui tient : {o['nom']} · {o['taux']} %" if o and not o["retenu"] else ""
+        leger = f"Plus léger qui tient : {ecrite(o['nom'])} · {o['taux']} %" if o and not o["retenu"] else ""
         cal = CALCULS.get(e["cle"], "")
         if cal and not (blocs.get(cal) or {}).get("groupes"):
             cal = ""
@@ -706,7 +784,7 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
         vals = [f"A = {C.fr(sec['A'], 2)} cm²"] + ([f"I<sub>y</sub> = {C.fr(sec['Iy'], 2)} cm⁴"] if sec.get("Iy") else []) \
             + ([f"W<sub>el,y</sub> = {C.fr(sec['Wel_y'], 2)} cm³"] if sec.get("Wel_y") else [])
         return " · ".join([norme] + vals)
-    rows = [{"nom": c["section"]["nom"], "col": C.fr(c["masse"], 2), "taux": C.pct(min(c["taux"], 9.99)), "niveau": C.niveau(c["taux"]),
+    rows = [{"nom": c["section"]["nom"], "libelle": ecrite(c["section"]["nom"]), "col": C.fr(c["masse"], 2), "taux": C.pct(min(c["taux"], 9.99)), "niveau": C.niveau(c["taux"]),
              "cur": c["section"]["nom"] == cur, "opt": best is not None and c["section"]["nom"] == best["section"]["nom"], "prop": prop(c["section"])}
             for c in cands]
     filtres = "".join(f'<button type="button" class="fchip{" on" if f in fams else ""}" data-famille="{f}">{LIB_FAMILLES[f]}</button>' for f in FAMILLES.get(role, ()))

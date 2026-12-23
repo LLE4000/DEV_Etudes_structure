@@ -49,7 +49,8 @@ n_tot = 0
 diffs = []
 for cas in REF["cas"]:
     R = moteur.compute(cas["inputs"], CORRIGE)
-    n, ecarts = parite.comparer(cas["attendu"], parite.instantane(R), chemin=cas["id"])
+    # (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) le corrigé lu avec les écarts NOMMÉS du vocabulaire
+    n, ecarts = parite.comparer(parite.lu_par_le_site(cas["attendu"]), parite.instantane(R), chemin=cas["id"])
     n_tot += n
     diffs.extend(ecarts)
     # le corrigé garde les mêmes vérifications, dans le même ordre
@@ -64,7 +65,8 @@ for ident, versions in REF["exports_texte"].items():
     for nom, complet in (("essentiel", False), ("complet", True)):
         if nom in versions:
             t = texte.construire_texte(R, complet)
-            if t.strip() != versions[nom].strip():
+            # (K2.6, K4.7 : le texte écrit du site, « la méthode », « L100×100×10 » — le contrôle SUIT)
+            if t.strip() != parite.lu_par_le_site(versions[nom], ecrit=True).strip():
                 diffs.append(f"export {ident} {nom} : texte différent")
 chk("les exports texte du corrigé sont reproduits", not any(d.startswith("export") for d in diffs))
 

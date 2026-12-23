@@ -99,7 +99,7 @@ _RAISONS = {
     "h": "deux tables divergent (2,5 et 2,7 mm pour le M12)",
     "en14399": "aucune table des ensembles EN 14399 dans le site",
 }
-SOURCE_SITE = "acier/donnees/bibliotheques.json — la bibliothèque des moteurs d'assemblage"
+SOURCE_SITE = "la bibliothèque des moteurs d'assemblage du site"
 # (« bd-warehouse » : le nom du paquet tel que pip le lit aussi ; un tiret bas deviendrait un indice à l'écran)
 SOURCE_DEUX = "deux tables publiées concordantes (relevé du 01/12/2026 : bd-warehouse 0.4.0 et BOSL2)"
 

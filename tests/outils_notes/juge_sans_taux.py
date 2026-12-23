@@ -65,8 +65,12 @@ _REPERES = [
     ("repère interne « l'outil »", re.compile(r"\bl['’]outil\b", re.I)),
     ("repère interne « l'application »", re.compile(r"\bl['’]application\b", re.I)),
     ("repère interne : chemin de fichier", re.compile(r"(?<![\w/])[\w-]+(?:/[\w-]+)+\.py\b")),
+    # (lot DH, étape 4, P8 — constat C21) « feuille P8 » nomme la feuille du classeur comme « classeur P8 » ; ni le papier
+    # (« feuille A3 »), ni la feuille d'une nuance (« la feuille S355 du classeur du déversement » : ses mots dans la note
+    # du choix de profilé, décision du 17/12/2026, K2.4) — la batterie de P8 a trouvé le motif trop large
     ("repère interne : cellule de classeur",
-     re.compile(r"\bclasseur(?:\s+[A-Z]{1,3}\d{1,5})+\b|\bcellules?\s+[A-Z]{1,3}\d{1,5}\b")),
+     re.compile(r"\bclasseur(?:\s+[A-Z]{1,3}\d{1,5})+\b|\bcellules?\s+[A-Z]{1,3}\d{1,5}\b"
+                r"|\bfeuilles?\s+(?!A\d\b|S\d{3}\b)[A-Z]{1,3}\d{1,5}\b")),
     # (constat de relecture du 18/12/2026 : le choix de profilé écrivait « (DÉCISION BUREAU n° 4 : § 6.3.2.3 décide) »,
     #  « Pour information (décision du bureau n° 3, non retenue) » ; un refus des soudures, « l'écran Streamlit » — la
     #  décision s'écrit dans la doc du module, jamais à l'écran ni dans une note)
@@ -74,6 +78,31 @@ _REPERES = [
     ("repère interne « brief »", re.compile(r"\bbrief\b", re.I)),
     ("repère interne « l'écran Streamlit »", re.compile(r"\bStreamlit\b", re.I)),
 ]
+# (lot DH, étape 4, Traitement du 22/12/2026 — E5 et E6 K2.6, décisions du 19/12/2026) des repères que les NOTES seules
+# lisent, MESURÉS au corpus complet avant d'entrer (ils n'y trouvent rien : docs/site/mesures/2026-12-23_*) — la garde de
+# l'écran (tests/test_reperes_ecrans.py) importe ``_REPERES`` seul : l'écran du bois et de l'âge écrit encore « Non couvert
+# par ce module », le sol ses modules de déformation (reliquats 58 et 59, étape 5) :
+# - « module » AU SENS DE L'OUTIL, quelle que soit la casse : précédé d'un déterminant (« du module », « ce module »,
+#   « les modules ») ; ce qui n'en est pas, par NATURE : une grandeur (module d'élasticité, de Young, de déformation, de
+#   cisaillement, de réaction, de section, modules efficaces ou plastiques…), « les modules déduits d'un CPT » (la SAF),
+#   le texte d'un lien « Ouvrir le module … » ;
+# - une CELLULE de classeur dans la prose, entre parenthèses : « (C119, … ) », « Zone 3 (C187) » ; les COLONNES du classeur
+#   de la grue restent (l'état du classeur après son verdict : « OK (G147) », « PAS OK (G147) », « LIMITE (G147) »,
+#   « A VERIFIER (G147) »), et ce qui n'est pas une cellule par nature : le repère d'une barre de la SAF après son
+#   diamètre (« 2 Ø16 (R12) »), une NUANCE d'acier (« (S355) ») et une PUBLICATION du SCI (« (P358, S355) », « h/tw,lim »
+#   des doubles cornières) — la mesure au corpus complet les avait lues, 988 lieux : aucun n'était une cellule
+_CELLULE = r"(?!S(?:235|275|355|420|450|460)\b|P3\d\d\b)[A-Z]{1,2}\d{2,4}"
+_REPERES_NOTES = [
+    ("repère interne « module » au sens de l'outil",
+     re.compile(r"(?i)(?<!ouvrir )\b(?:du|le|les|ce|ces|cet|au|aux|un|des|chaque|son|ses|notre|nos|votre|vos|tous\s+les)"
+                r"\s+modules?\b(?!\s+(?:d['’]\s*élasticité|de\s+young|d['’]\s*young|de\s+déformation|de\s+réaction|"
+                r"de\s+cisaillement|de\s+flexion|d['’]\s*inertie|élastiques?|plastiques?|efficaces?|pressiométriques?|"
+                r"œdométriques?|oedométriques?|sécants?|tangents?|de\s+résistance|de\s+section|déduits\s+d['’]un\s+CPT)\b)")),
+    ("repère interne : cellule de classeur dans la prose",
+     re.compile(r"(?<!\bOK )(?<!\bLIMITE )(?<!\bVERIFIER )(?<!\bVÉRIFIER )(?<!Ø\d )(?<!Ø\d\d )"
+                r"\((?:" + _CELLULE + r")(?:\s*[,;:]\s*(?:" + _CELLULE + r"|…))*\s*(?:,\s*…\s*)?\)")),
+]
+REPERES_NOTES = _REPERES + _REPERES_NOTES
 _NORMES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u00a0": " ", "\u202f": " ",
                          "\u2009": " ", "\u2007": " "})
 
@@ -168,7 +197,7 @@ def reperes_coupes(rel):
         car = any(x in au_cartouche for x in rp["lignes"])
         for i, (a, b) in enumerate(zip(ls, ls[1:])):
             colle = a + " " + b
-            for motif, rx in _REPERES:
+            for motif, rx in REPERES_NOTES:
                 for m in rx.finditer(colle):
                     if not (m.start() < len(a) < m.end()):    # le repère enjambe la fin de ligne…
                         continue
@@ -187,16 +216,21 @@ MOTIF_FORME = "rapport écrit par sa valeur (lu par sa forme)"
 MOTIF_DE_LE = "« de le » / « à le » devant un nom"
 
 
-def valeurs(t, sans, etas):
+def valeurs(t, sans, etas, precedent=""):
     """Les VALEURS fautives d'une ligne lue (normalisée) : [(motif, début, fin)] — chaque « % », chaque mot, chaque taux
-    écrit en décimal, chaque « de le », chaque repère (une ligne qui en porte deux en donne deux)."""
+    écrit en décimal, chaque « de le », chaque repère (une ligne qui en porte deux en donne deux). ``precedent`` (lot DH,
+    étape 4, P8 — la LIGNE LOGIQUE, décision D5 a) : la ligne d'avant du même texte quand elle finit par un signe
+    binaire (« p1/(3·d0) − » ⏎ « 0,25 ») — la forme d'un nombre se lit avec elle ; « Σ = » ⏎ « 0,7412 » (un « = »
+    n'est pas un signe binaire) reste lu seul, en faute."""
     out = []
     if sans:
         for motif, rx in _MOTS_SANS:
             out += [(motif, m.start(), m.end()) for m in rx.finditer(t)]
         if etas:
+            k0 = len(precedent) + 1 if precedent else 0
+            logique = (precedent + " " + t) if precedent else t
             for m in _DECIMAL.finditer(t):
-                if facteur(t, m.start(), m.end()):
+                if facteur(logique, k0 + m.start(), k0 + m.end()):
                     continue
                 x = float(m.group(1).replace(",", "."))
                 if x >= PLANCHER and any(abs(x - e) <= TOLERANCE for e in etas):
@@ -204,7 +238,7 @@ def valeurs(t, sans, etas):
     for m in _DE_LE.finditer(t):
         if not _INFINITIF.search(m.group(2).lower()):
             out.append((MOTIF_DE_LE, m.start(), m.end()))
-    for motif, rx in _REPERES:
+    for motif, rx in REPERES_NOTES:
         out += [(motif, m.start(), m.end()) for m in rx.finditer(t)]
     return out
 
@@ -232,11 +266,11 @@ def valeurs(t, sans, etas):
 # Mesuré le 18/12/2026 sur les 1 192 notes sans les taux du corpus figé de P0 (profil, assemblages, cornière, soudures) :
 # la forme trouve 235 valeurs de plus dans le choix de profilé (corrigées par la note sans les taux de ses interactions),
 # 27 dans les assemblages, aucune dans la cornière ni dans les soudures (leurs notes n'écrivent aucune interaction).
-PAS_ENCORE_PAR_LA_FORME = {
-    "assemblages": "la somme d'une interaction (Σ, βN, βV, ΣEN…) s'écrit encore par sa valeur, à la fin, au "
-                   "récapitulatif et sur sa ligne ; « (η1 = 0,7) », le coefficient d'adhérence de la crosse, y serait lu "
-                   "pour un rapport",
-}
+# Le 19/12/2026 (lot DH, étape 4, P8 — K2.5 des assemblages) : « assemblages » en sort — la note sans les taux de leurs
+# interactions est faite (la somme « ≤ 1 », la fin « Σ ≤ 1 : OK », au récapitulatif « Σ » et « 1 », un rapport repris en
+# quotient : ``acier/assemblages/note_a3_textes.interaction_sans``) ; ses coefficients que la forme lirait pour un
+# rapport sont des EXCEPTIONS NOMMÉES (``EXCEPTIONS_FORME``).
+PAS_ENCORE_PAR_LA_FORME = {}
 
 
 # ce que la forme TROUVERAIT dans les notes sans les taux des genres de la liste (``fautes`` le compte, sans en faire des
@@ -267,9 +301,44 @@ _ETA_SYMBOLE = re.compile(r"η[\w,′]+")
 _LIMITE = re.compile(r"^1(?:,0+)?$|^1,40*$")
 _VERDICT = re.compile(r"^(?:OK|NON OK|bloqué|non couvert|hors domaine|hors verdict)$")
 # les COEFFICIENTS NOMMÉS (constat C7 : les coïncidences du choix de profilé — « Cyy = 1,003 », « γM1 = 1,00 »,
-# « β = 1,00 », « λ̄LT,0 = 0,20 »…) : un nombre qui leur est DONNÉ n'est pas un taux, quelle que soit sa valeur
-COEFFICIENT = re.compile(r"(?:γM\w*|β|λ̄[\w,]*|χ[\w,]*|Φ[\w,]*|φ[\w,]*|A′[\w,]*|B′[\w,]*|C[\w,]*|k[\w,]*|μ[\w,]*|a|"
-                         r"w[\w,]*)")
+# « β = 1,00 », « λ̄LT,0 = 0,20 »…) : un nombre qui leur est DONNÉ n'est pas un taux, quelle que soit sa valeur.
+# (Lot DH, étape 4, P8 — reliquats 28 et 45, décision D3 a) une liste FERMÉE de symboles, jamais une initiale : « C… »
+# et « k… » excusaient « Cu = 0,7400 » ou « kη = 0,7400 », qui sont des fautes. Les symboles RELEVÉS : ceux que l'excuse
+# par l'initiale excusait au corpus figé de l'étape 3 (mesuré le 19/12/2026 sur les notes sans les taux rendues à
+# cd0250f : 18 valeurs, 11 symboles, toutes du choix de profilé — B′z, Cyy, a, ΦLT, β, γM1, λ̄0,lim, λ̄F, φd, φy, φz),
+# leurs symboles jumeaux dans la même formule (Czy, B′y, γM0, γM2, λ̄LT,0), et ceux de la décision D3 (αb, αb,ver,
+# αb,b, ψs,N,g, ρ). Un symbole nouveau s'ajoute ici, nommé — le Traitement mesure la liste au corpus complet.
+COEFFICIENTS = frozenset((
+    "a", "β", "γM0", "γM1", "γM2", "Cyy", "Czy", "B′y", "B′z", "ΦLT", "φd", "φy", "φz", "λ̄F", "λ̄0,lim", "λ̄LT,0",
+    "αb", "αb,ver", "αb,b", "ψs,N,g", "ρ",
+))
+
+
+class _Liste:
+    """``COEFFICIENT.fullmatch(s)`` : le symbole ``s`` est-il dans la liste fermée (la forme d'appel d'avant, gardée)."""
+
+    @staticmethod
+    def fullmatch(s):
+        return s in COEFFICIENTS
+
+
+COEFFICIENT = _Liste()
+# (lot DH, étape 4, P8 — reliquat 27, décision D4 a) les coefficients que la FORME lirait pour un rapport (« η… =
+# nombre ») : des EXCEPTIONS NOMMÉES — (genre, chapitre, symbole, formule de sa ligne, raison). La forme excuse la
+# valeur d'une ligne dont le symbole ET la formule sont ceux de l'exception, jamais une valeur seule — et, sur cette
+# ligne, la seule valeur DONNÉE à ce symbole : « (η1 = 0,7) · η2 = 0,74 » garde sa faute sur η2 (lot DH, étape 4,
+# Traitement — constat de relecture « gardes » 5 : la ligne entière était excusée). Le chapitre dit où vit l'exception ;
+# le juge ne le lit pas (une ligne lue ne porte pas son chapitre) : c'est le symbole et la formule qui la nomment.
+EXCEPTIONS_FORME = (
+    ("assemblages", "Âme du poteau en traction (platine d'about sur poteau)", "η1",
+     r"^η1 = \(\(n1 − 1\)·p1 − n1·d0/2\)/",
+     "coefficient géométrique de la ligne de rupture de l'âme (SCI P358), pas un rapport : il peut être négatif"),
+    ("assemblages", "Âme du poteau (plat d'âme sur poteau)", "η1", r"^η1 = hp/dc\b",
+     "coefficient géométrique hp/dc (SCI P358), pas un rapport"),
+    ("assemblages", "Limites — adhérence de la crosse (pied de poteau)", "η1", r"\(η1 = 0,7\)",
+     "coefficient d'adhérence de la crosse (EN 1992-1-1 §8.4.2), pas un rapport"),
+)
+EXCEPTEES = collections.Counter()      # (genre, chapitre) → les valeurs que la forme y a excusées (la mesure)
 # les composantes d'un VECTEUR UNITAIRE écrit entre parenthèses (« n = (0,7071 ; 0 ; 0,7071) » des soudures) ; « max(… ;
 # …) » n'en est pas un (une fonction : une lettre devant la parenthèse)
 _VECTEUR = re.compile(r"(?<![\w)])\(\s*(" + _NOMBRE + r")\s*;\s*(" + _NOMBRE + r")(?:\s*;\s*(" + _NOMBRE + r"))?\s*\)")
@@ -305,8 +374,14 @@ class Lignes:
 
 
 def symbole_de_rangee(L, r):
-    """Le symbole de la formule de la RANGÉE de calcul dont ``r`` (une ligne lue : un résultat posé seul, « = 1,003 »)
-    est le résultat, lu comme l'œil le lit : en remontant la rangée depuis la ligne de base du résultat, la ligne à sa
+    """Le symbole de la formule de la RANGÉE de calcul dont ``r`` est le résultat (``tete_de_rangee``), ou None."""
+    x = tete_de_rangee(L, r)
+    return x[0] if x else None
+
+
+def tete_de_rangee(L, r):
+    """(symbole, texte de sa ligne) de la formule de la RANGÉE de calcul dont ``r`` (une ligne lue : un résultat posé
+    seul, « = 1,003 ») est le résultat, lu comme l'œil le lit : en remontant la rangée depuis la ligne de base du résultat, la ligne à sa
     gauche qui commence par « <symbole> = » (la colonne « formule » : la première ligne de son repli). La rangée s'arrête
     à la ligne de base qui porte, au-dessus, quelque chose dans la colonne du résultat (le résultat de la rangée d'avant,
     une fin, un titre). La colonne de calcul d'une note A3 tient dans le tiers de sa page. None : pas de rangée."""
@@ -321,11 +396,42 @@ def symbole_de_rangee(L, r):
         for x in sorted((x for x in ici if x is not r and x[2] <= r[0] + 0.5 and x[0] >= bord), key=lambda x: x[0]):
             m = _TETE_SOMME.match(normaliser(x[4])) or _TETE.match(normaliser(x[4]))
             if m:
-                return m.group("sym")
+                return m.group("sym"), normaliser(x[4])
         haut = [x[1] for x in L.entre(y - pas, y - tol - 1e-9) if x[2] <= r[0] + 0.5 and x[0] >= bord]
         if not haut:
             return None
         y = max(haut)
+    return None
+
+
+_TETE_COLONNE = re.compile(r"^(?P<sym>[^\s=]{1,30}) =$")
+
+
+def symbole_de_colonne(L, r):
+    """(Lot DH, étape 4, P8 — reliquat 28) Le symbole de l'EN-TÊTE de la colonne d'un tableau dont ``r`` (un nombre posé
+    seul) est une case, lu comme l'œil le lit : en remontant la colonne (les lignes qui recouvrent ``r`` en x), par-dessus
+    les cases des rangées d'avant (des nombres) et les lignes de l'en-tête (sa formule, son unité), la ligne « <symbole> = »
+    (« ρ = » au-dessus de « (bras + Δy)/(YH + Δy) » : la colonne ρ du tableau des sections de la cornière). Une ligne
+    plus large que trois cases (un titre, une phrase) arrête la remontée ; un NOMBRE retrouvé au-dessus des lignes de
+    l'en-tête aussi (lot DH, étape 4, Traitement — constat de relecture « gardes » 6) : c'est la case d'un AUTRE tableau,
+    posé au-dessus — une colonne « η » (en-tête sans « = ») sous un tableau « ρ = » n'hérite pas de l'excuse de ρ. None :
+    pas d'en-tête."""
+    large = 3.0 * max(r[2] - r[0], 1.0)
+    au_dessus = sorted((x for x in L.lignes if x[1] < r[1] - 0.5 * r[3] and x[0] < r[2] and x[2] > r[0]),
+                       key=lambda x: -x[1])
+    entete = False                         # (passé dans les lignes de l'en-tête : une case au-dessus est un autre tableau)
+    for x in au_dessus[:10]:
+        tx = normaliser(x[4]).strip()
+        m = _TETE_COLONNE.match(tx)
+        if m:
+            return m.group("sym")
+        if x[2] - x[0] > large:
+            return None
+        if _SEUL.match(tx):
+            if entete:
+                return None
+        else:
+            entete = True
     return None
 
 
@@ -405,6 +511,10 @@ def excuse(L, r, t, i, j, nommees=frozenset()):
         return "composante d'un vecteur unitaire"
     if _SEUL.match(t) and L.dessin(r):
         return "valeur d'un dessin"
+    if _SEUL.match(t):
+        c = symbole_de_colonne(L, r)
+        if c and COEFFICIENT.fullmatch(c):
+            return "coefficient nommé (en-tête de sa colonne)"
     s = symbole_de_valeur(L, r, t, i)
     if s:
         return "coefficient nommé" if COEFFICIENT.fullmatch(s) else None
@@ -415,8 +525,19 @@ def excuse(L, r, t, i, j, nommees=frozenset()):
     return None
 
 
-def par_forme(L, r, t):
-    """Les valeurs d'une ligne lue que la FORME dit écrites à la place d'un rapport : [(début, fin, sorte)]."""
+def _exception(genre, texte, symbole):
+    """L'exception NOMMÉE (``EXCEPTIONS_FORME``) du genre ``genre`` dont la formule est celle de ``texte`` (la ligne de la
+    formule d'une rangée, ou la ligne lue) ET le symbole celui de la valeur jugée (``symbole`` : « η1 » ; un autre
+    symbole de la même ligne, « η2 », n'est jamais excusé) : (genre, chapitre), ou None."""
+    for g, chapitre, sym, rx, _raison in EXCEPTIONS_FORME:
+        if g == genre and symbole == sym and re.search(rx, texte or ""):
+            return g, chapitre
+    return None
+
+
+def par_forme(L, r, t, genre=None):
+    """Les valeurs d'une ligne lue que la FORME dit écrites à la place d'un rapport : [(début, fin, sorte)] — sauf le
+    coefficient d'une EXCEPTION NOMMÉE (``EXCEPTIONS_FORME`` : compté dans ``EXCEPTEES``)."""
     out = []
     m = _FIN.search(t)
     if m:
@@ -424,6 +545,10 @@ def par_forme(L, r, t):
         if apres == "" or apres[:1] in "·;" or apres.startswith("résistant"):
             out.append((m.start("v"), m.end("v"), "fin d'une interaction"))
     for m in _ETA.finditer(t):
+        e = _exception(genre, t, t[m.start():m.start("v")].split("=")[0].strip())
+        if e:
+            EXCEPTEES[e] += 1
+            continue
         out.append((m.start("v"), m.end("v"), "η… = nombre"))
     m = _SEUL.match(t)
     if m:
@@ -433,13 +558,34 @@ def par_forme(L, r, t):
             out.append((m.start("v"), m.end("v"), "case Ed d'une interaction"))
     m = _RESULTAT.match(t)
     if m and t[m.end():].strip() == "":
-        s = symbole_de_rangee(L, r)
-        if s and (_ETA_SYMBOLE.fullmatch(s) or _SOMME_SYMBOLE.fullmatch(s)):
-            out.append((m.start("v"), m.end("v"), "η… = nombre"))
+        x = tete_de_rangee(L, r)
+        if x and (_ETA_SYMBOLE.fullmatch(x[0]) or _SOMME_SYMBOLE.fullmatch(x[0])):
+            e = _exception(genre, x[1], x[0])
+            if e:
+                EXCEPTEES[e] += 1
+            else:
+                out.append((m.start("v"), m.end("v"), "η… = nombre"))
     return out
 
 
-def valeurs_page(page, sans, etas, forme=False, excuses=True, nommees=frozenset()):
+_SIGNES_BINAIRES = ("−", "+", "-", "×", "·", "/", "*", "÷")
+_DEBUT_DECIMAL = re.compile(r"^\(*\d{1,3},\d")
+
+
+def precedent_logique(L, r, t):
+    """(Lot DH, étape 4, P8 — la LIGNE LOGIQUE) La ligne d'avant du même texte quand la ligne lue ``r`` (texte ``t``)
+    commence par un nombre et qu'elle finit par un signe binaire (« p1/(3·d0) − » ⏎ « 0,25 », « … × » ⏎ « 0,3997 ») :
+    son texte ; "" sinon."""
+    if not _DEBUT_DECIMAL.match(t):
+        return ""
+    h = _ligne_au_dessus(L, r)
+    if h is None:
+        return ""
+    th = normaliser(h[4]).rstrip()
+    return th if th.endswith(_SIGNES_BINAIRES) else ""
+
+
+def valeurs_page(page, sans, etas, forme=False, excuses=True, nommees=frozenset(), genre=None):
     """Les valeurs fautives de chaque ligne lue d'une page : [(ligne, motif, début, fin)] — ``valeurs`` de chaque ligne,
     sauf un taux écrit en décimal que la forme EXCUSE (``excuse`` ; ``nommees`` : ``valeurs_nommees`` de la note) ; plus,
     quand ``forme`` (une note sans les taux d'un genre que la forme juge : ``par_la_forme``), les valeurs que la FORME dit
@@ -449,15 +595,19 @@ def valeurs_page(page, sans, etas, forme=False, excuses=True, nommees=frozenset(
     L = None
     for ln in page["lignes"]:
         t = normaliser(ln[4])
-        vs = valeurs(t, sans, etas)
         horiz = tuple(ln[6]) == (1.0, 0.0)
+        prec = ""
+        if sans and etas and horiz and _DEBUT_DECIMAL.match(t):
+            L = L or Lignes(page)
+            prec = precedent_logique(L, ln, t)
+        vs = valeurs(t, sans, etas, prec)
         if excuses and horiz and any(mo == MOTIF_TAUX for mo, _a, _b in vs):
             L = L or Lignes(page)
             vs = [(mo, a, b) for mo, a, b in vs if mo != MOTIF_TAUX or excuse(L, ln, t, a, b, nommees) is None]
         if forme and sans and horiz:
             L = L or Lignes(page)
             vus = {a for mo, a, b in vs if mo == MOTIF_TAUX}
-            vs += [(MOTIF_FORME, a, b) for a, b, _s in par_forme(L, ln, t) if a not in vus]
+            vs += [(MOTIF_FORME, a, b) for a, b, _s in par_forme(L, ln, t, genre) if a not in vus]
         out += [(ln, mo, a, b) for mo, a, b in vs]
     return out
 
@@ -516,8 +666,9 @@ def fautes(doc, avec=None):
     for pg in doc.lecture:
         if pas_encore:
             TROUVEES_PAS_ENCORE[doc.meta["genre"]] += sum(
-                1 for _l, mo, _a, _b in valeurs_page(pg, sans, etas, True, nommees=nommees) if mo == MOTIF_FORME)
-        for ln, motif, a, b in valeurs_page(pg, sans, etas, forme, nommees=nommees):
+                1 for _l, mo, _a, _b in valeurs_page(pg, sans, etas, True, nommees=nommees, genre=doc.meta.get("genre"))
+                if mo == MOTIF_FORME)
+        for ln, motif, a, b in valeurs_page(pg, sans, etas, forme, nommees=nommees, genre=doc.meta.get("genre")):
             t = normaliser(ln[4])
             tx = tx or TE.Textes(doc)
             w, k, sorte = tx.entier(pg, ln, a)
@@ -533,6 +684,10 @@ CAS = [
     ("calculé par le module « soudures »", ["repère interne « module » + nom de module"]),
     ("lu dans la cellule C19 du classeur", ["repère interne : cellule de classeur"]),
     ("lu dans le classeur C19", ["repère interne : cellule de classeur"]),
+    ("méthode historique (feuille P8 du classeur)", ["repère interne : cellule de classeur"]),
+    ("la feuille de calcul jointe", []),
+    ("la feuille S355 du classeur du déversement prenait 157 N/mm²", []),
+    ("imprimée sur une feuille A3", []),
     # (constat de relecture du 18/12/2026) les repères du choix de profilé et des soudures
     ("Pour information (décision du bureau n° 3, non retenue)", ["repère interne « décision du bureau »"]),
     ("selon les décisions bureau du 12/11", ["repère interne « décision du bureau »"]),
@@ -551,6 +706,38 @@ def regle(t):
     if any(not _INFINITIF.search(m.group(2).lower()) for m in _DE_LE.finditer(t)):
         out.append("« de le » / « à le » devant un nom")
     return out
+
+
+def regle_notes(t):
+    """La règle des NOTES (ses cas) : ``regle`` et les repères que seules les notes lisent (``_REPERES_NOTES``)."""
+    return regle(t) + [m for m, rx in _REPERES_NOTES if rx.search(normaliser(t))]
+
+
+# (Traitement de l'étape 4) les cas des repères que seules les notes lisent — (texte, motifs attendus)
+CAS_NOTES = [
+    ("Le module est celui du classeur", ["repère interne « module » au sens de l'outil"]),
+    ("calculé par ce module", ["repère interne « module » au sens de l'outil"]),
+    ("hors du domaine du module", ["repère interne « module » au sens de l'outil"]),
+    ("le module d'élasticité E = 210 000 N/mm²", []),
+    ("le module de Young du bois", []),
+    ("Les modules déduits d'un CPT sont des corrélations", []),
+    ("aire et modules efficaces (EN 1993-1-5)", []),
+    ("Ouvrir le module Poutres béton armé", ["repère interne « module » + nom de module"]),
+    ("Module", []),
+    ("écart lu dans le classeur (C119, C120)", ["repère interne : cellule de classeur dans la prose"]),
+    ("Zone 3 (C187)", ["repère interne : cellule de classeur dans la prose"]),
+    ("valeurs (C119, …)", ["repère interne : cellule de classeur dans la prose"]),
+    ("néc. 203,4 > posé 203,2 mm² · PAS OK (G147)", []),
+    ("100,3 % · OK (G147)", []),
+    ("LIMITE (G147)", []),
+    ("bas Ø12/15 + 2 Ø16 (R12)", []),
+    ("traction (EC3)", []),
+    ("SOUDURE — DEUX CORDONS LE LONG DE LA PLATINE (C6)", []),
+    ("h/tw,lim (P358, S355)", []),
+    ("w,lim : c ≤ K·h/(h/tw)³ avec K = 110000 (S355)", []),
+    ("la feuille du classeur du déversement prenait 157 N/mm² (S355).", []),
+    ("écart lu dans le classeur (C119, C120) pour l'acier S355", ["repère interne : cellule de classeur dans la prose"]),
+]
 
 
 def correction(doc, motif):

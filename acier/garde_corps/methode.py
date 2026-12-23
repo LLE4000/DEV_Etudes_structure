@@ -4,9 +4,17 @@ et la page 2 de la note les lisent ici. Les hypothèses chiffrées (charges, lim
 sont imprimées par la note elle-même, en tête : ici, seulement les règles."""
 from typing import Dict, List
 
+from acier import ecriture as EC
 from acier import materiaux as MA
 
 from .membres import COEF_CONTINUE, FLECHE_X_DEFAUT, GAMMA_ADM, GAMMA_Q
+
+# (lot DH, étape 4, P9 — K6.2, décision du bureau du 19/12/2026, Q4 a) LA LIMITE DE FLÈCHE dit la longueur de CHAQUE élément :
+# H pour un montant (une console de hauteur H), L pour la main courante, les lisses et les barreaux (leur portée) — un
+# « L/100 » global était faux pour le montant, un « H/100 » global le serait pour la lisse. Ce texte est celui du DÉFAUT
+# (x = FLECHE_X_DEFAUT, écrit comme saisi par ``acier.ecriture`` — les chiffres de api_web/fleche.limite) : la note y écrit
+# la valeur SAISIE (``sections(…, fleche=…)``, composée par api_web/fleche.limite)
+FLECHE_DEFAUT = f"H/{EC.saisie(FLECHE_X_DEFAUT)} (montants), L/{EC.saisie(FLECHE_X_DEFAUT)} (lisses, barreaux) — ou une valeur en mm"
 
 # l'exemple chiffré du texte (``exemple_els``) : la nuance du garde-corps à sa première bande d'épaisseur (S235 : 16 mm,
 # tableau 3.3 ANB) — chaque pièce, elle, prend la f_y de SON épaisseur
@@ -73,7 +81,7 @@ SECTIONS: List[Dict] = [
      "paragraphes": [
          f"Charges de service sans coefficient ; contraintes admissibles dérivées de la nuance et de l'épaisseur de chaque pièce "
          f"({reference_fy()}) : σ_adm = f_y/{GAMMA_ADM:g} ({exemple_els()} N/mm²). σ = M/W_el + N/A ≤ σ_adm, "
-         f"τ = V/A_v ≤ τ_adm, contrainte équivalente σ_eq = √(σ² + 3τ²) ≤ σ_adm, flèche ≤ L/{FLECHE_X_DEFAUT:g} (ou une valeur en mm). "
+         f"τ = V/A_v ≤ τ_adm, contrainte équivalente σ_eq = √(σ² + 3τ²) ≤ σ_adm, flèche ≤ {FLECHE_DEFAUT}. "
          "A_v du catalogue (EN 1993-1-1 §6.2.6), aire entière pour un plat ou un rond. Soudure : vérification à l'ELS (k = 100 kg/(mm·cm)) ; "
          "chevilles et boulons : résistance de calcul / γ_F = 1,5.".replace("f_y/1.5", "f_y/1,5"),
      ]},
@@ -88,14 +96,14 @@ SECTIONS: List[Dict] = [
          "Platine rigide, deux rangées de n boulons à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction N_t : "
          "enveloppe avec M/e_x + N_t/2), F_t = Z/n, F_v = V/(2n). Platine en console du nu du montant à la rangée tendue : "
          "m = e_x/2 − h_p/2 − 0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), épaisseur requise. "
-         "Soudure du montant sur la platine : cas du module Soudures (C6 tube, C3 plat, C8 section libre ou plat d'angle). "
+         "Soudure du montant sur la platine : cas C6 (tube), C3 (plat) ou C8 (section libre ou plat d'angle). "
          "La fixation de CHAQUE montant (ou console) est vérifiée, le pire gouverne ; pinces ≥ 1,2·d₀ (EN 1993-1-8 Tab. 3.3), "
          "trous hors du cordon.",
      ]},
     {"titre": "Ancrage latéral",
      "paragraphes": [
-         "Platine verticale en applique sur le nez de dalle, le montant soudé le long d'elle par deux cordons longitudinaux (module "
-         "Soudures, C8) ; le montant est une console de H + d_h, le moment au centre de la platine vaut M = P·(H + d_h + b_p/2), P arrache "
+         "Platine verticale en applique sur le nez de dalle, le montant soudé le long d'elle par deux cordons longitudinaux (cas "
+         "C8) ; le montant est une console de H + d_h, le moment au centre de la platine vaut M = P·(H + d_h + b_p/2), P arrache "
          "la platine, N_v = q_v·s_trib la cisaille. Deux rangées horizontales de n ancrages à ±e_x/2, la haute tendue : z = e_x, "
          "Z = M/z + P/2, F_t = Z/n, F_v = V/(2n) (un montant d'angle ajoute la torsion M_z·r/Σr²). Platine en console du nu du montant à "
          "la colonne d'ancrages : m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), "
@@ -103,18 +111,19 @@ SECTIONS: List[Dict] = [
      ]},
     {"titre": "Hors périmètre",
      "paragraphes": [
-         "Béton sous la platine et ruines du béton d'ancrage (module Pied de poteau), lisse basse (non calculée), panneaux (fournisseur), "
+         "Béton sous la platine et ruines du béton d'ancrage (à vérifier par ailleurs : pied de poteau), lisse basse (non calculée), panneaux (fournisseur), "
          "chocs, fatigue, flambement et déversement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1 annexe B), "
          "exigences géométriques (hauteur, ouvertures) et vent sur un remplissage plein.",
      ]},
 ]
 
 
-def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, nuance: str = "S235") -> List[Dict]:
+def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, nuance: str = "S235", fleche: str = "") -> List[Dict]:
     """Les sections de méthode d'un cas : la vérification choisie (ELS ou Eurocode), et l'ancrage qui
     correspond à la fixation — « Ancrage » (platine sur la dalle, montant soudé sur un plat, consoles au
     mur), « Ancrage latéral » (platine en nez de dalle), aucun sans montant ou pour un montant scellé.
-    La référence des f_y de la vérification à l'ELS est celle de ``nuance`` (``reference_fy``)."""
+    La référence des f_y de la vérification à l'ELS est celle de ``nuance`` (``reference_fy``) ; ``fleche`` (lot DH, étape 4,
+    P9 — K6.2) : la limite de flèche SAISIE, écrite par la note (sans : celle du défaut, ``FLECHE_DEFAUT``)."""
     els = mode == "els"
     out = []
     for s in SECTIONS:
@@ -128,7 +137,7 @@ def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, n
         if t.startswith("Vérification à l'ELS"):
             # la référence ET l'exemple chiffré suivent la nuance du garde-corps (lot B : S460 N/NL → 306,7 N/mm²)
             s = dict(s, paragraphes=[p.replace(reference_fy(), reference_fy(nuance)).replace(exemple_els(), exemple_els(nuance))
-                                     for p in s["paragraphes"]])
+                                     .replace(FLECHE_DEFAUT, fleche or FLECHE_DEFAUT) for p in s["paragraphes"]])
         out.append(s)
     return out
 

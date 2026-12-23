@@ -14,6 +14,7 @@ Unités de saisie : mm, kN, kNm, MPa. Voir docs/assemblages/PIED_POTEAU.md.
 """
 from acier.bibliotheques import DB, PERSO, noms
 from acier.assemblages import materiau as MT
+from acier.assemblages import ed_saisi as ES
 
 FORME_I = "Profilé en I ou H"
 FORME_RHS = "Profil creux rectangulaire ou carré (RHS / SHS)"
@@ -190,7 +191,8 @@ def ancrage_txt(u, court=False):
     if t == TYPE_ETA:
         return "scellée (ETA)" if court else "scellée, valeurs ETA"
     try:
-        return ("tête Ø" if court else "tête dh = ") + str(int(float(u.get("d_h") or 0)))
+        # (lot DH, étape 4, K5.3a) la saisie telle que saisie : int() tronquait 40,5 en « 40 »
+        return ("tête Ø" if court else "tête dh = ") + ES.saisie(float(u.get("d_h") or 0))
     except (TypeError, ValueError):
         return "tête"
 

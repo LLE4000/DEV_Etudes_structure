@@ -128,23 +128,27 @@ for nom, c in CAS:
 print("\n=== 2. Page 1 : les hypothèses d'abord ===")
 p1 = norm(texte(PDF["défaut"], 0))
 s1 = serre(texte(PDF["défaut"], 0))
-# (le harnais suit, GC-13) les barreaux plats déversent : le Plat 30x8 gouverne à 78 % (avant : le montant M2, 64 %, flèche)
-chk("bandeau : CONFORME, η max 78 %, gouverne Barreaux · Plat 30x8 · déversement · cas 3 · Qr seule, « Vérification à l'ELS » (jamais « du bureau »)",
-    "CONFORME" in s1 and "ηmax78%" in s1 and "gouverne : Barreaux · Plat 30x8" in p1 and "déversement · cas 3 · Qr seule" in p1 and "Montant principal M2" in p1
-    and "RHS 50x30x3" in p1 and "Vérification à l'ELS" in p1
+# (le harnais suit, GC-13) les barreaux plats déversent : le Plat 30×8 gouverne à 78 % (avant : le montant M2, 64 %, flèche)
+# (lot DH, étape 4, P9, 22/12/2026 — le harnais suit) les désignations écrites « Plat 30×8 », « RHS 50×25×2,5 » (K4.7 ;
+# avant « Plat 30x8 », « RHS 50x25x2.5 ») ; le bandeau court « gouverne : Barreaux Plat 30×8 · … » (reliquat 23 ; avant
+# « Barreaux · Plat 30x8 ») ; la limite de flèche de SA longueur « flèche ≤ H/100 (montants), L/100 (lisses, barreaux) » et
+# « fadm = H/x » au montant (K6.2 ; avant « flèche ≤ L/100 », « fadm = L/x »)
+chk("bandeau : CONFORME, η max 78 %, gouverne Barreaux Plat 30×8 · déversement · cas 3 · Qr seule, « Vérification à l'ELS » (jamais « du bureau »)",
+    "CONFORME" in s1 and "ηmax78%" in s1 and "gouverne : Barreaux Plat 30×8" in p1 and "déversement · cas 3 · Qr seule" in p1 and "Montant principal M2" in p1
+    and "RHS 50×30×3" in p1 and "Vérification à l'ELS" in p1
     and "du bureau" not in p1.replace("usage du bureau", ""))
 chk("titre : « Garde-corps — barreaudage vertical sur montants »", "barreaudage vertical sur montants" in p1)
 chk("HYPOTHÈSES en tête de la première colonne, avant les charges et les dessins", "HYPOTHÈSES" in s1 and "CHARGES—" in s1 and "DESSINS—" in s1
     and s1.index("HYPOTHÈSES") < s1.index("CHARGES—") < s1.index("DESSINS—"))
-chk("hypothèses en lignes « libellé · valeur » : GARDE-CORPS (droit, 3,60 m en 4 travées de 0,90 m, 5 montants), HAUTEUR H = 1100 mm, MONTANTS RHS 50x30x3",
-    "GARDE-CORPSBarreaudagevertical·droit:3,60men4travéesde0,90m·5montants" in s1 and "HAUTEURH=1100mmau-dessusdelaplatine" in s1 and "MONTANTSRHS50x30x3" in s1)
-chk("… MAIN COURANTE (portée 900 mm, sur deux appuis), BARREAUX (Plat 30x8, eb = 110 mm, portée 950 mm déduite de H, hbas), LISSE BASSE non calculée",
-    "MAINCOURANTERHS50x30x3·portée900mm,surdeuxappuis(unetravée)" in s1 and "BARREAUXPlat30x8·eb=110mm·portée950mm,déduitedeH,hbas=100mmetdessections" in s1
-    and "LISSEBASSERHS50x25x2.5(froid)(noncalculée)" in s1)
+chk("hypothèses en lignes « libellé · valeur » : GARDE-CORPS (droit, 3,60 m en 4 travées de 0,90 m, 5 montants), HAUTEUR H = 1100 mm, MONTANTS RHS 50×30×3",
+    "GARDE-CORPSBarreaudagevertical·droit:3,60men4travéesde0,90m·5montants" in s1 and "HAUTEURH=1100mmau-dessusdelaplatine" in s1 and "MONTANTSRHS50×30×3" in s1)
+chk("… MAIN COURANTE (portée 900 mm, sur deux appuis), BARREAUX (Plat 30×8, eb = 110 mm, portée 950 mm déduite de H, hbas), LISSE BASSE non calculée",
+    "MAINCOURANTERHS50×30×3·portée900mm,surdeuxappuis(unetravée)" in s1 and "BARREAUXPlat30×8·eb=110mm·portée950mm,déduitedeH,hbas=100mmetdessections" in s1
+    and "LISSEBASSERHS50×25×2,5(froid)(noncalculée)" in s1)
 chk("… ACIER (S235, fy = 235, fu = 360, E = 210 000), VÉRIFICATION (à l'ELS, charges de service sans coefficient, σ ≤ σadm = fy/1,5 = 156,7, τ ≤ τadm = σadm/√3 = 90,5, "
-    "σeq = √(σ² + 3τ²) ≤ σadm, flèche ≤ L/100, k = 100, γF = 1,5) — pas de ligne « méthode », plus de 160 ni de 90",
+    "σeq = √(σ² + 3τ²) ≤ σadm, flèche ≤ H/100 (montants), L/100 (lisses, barreaux), k = 100, γF = 1,5) — pas de ligne « méthode », plus de 160 ni de 90",
     "ACIERS235·fy=235N/mm²·fu=360N/mm²·E=210000N/mm²" in s1 and "MÉTHODE" not in s1
-    and "VÉRIFICATIONàl'ELS,chargesdeservicesanscoefficient:σ≤σadm=fy/1,5=156,7N/mm²·τ≤τadm=σadm/3=90,5N/mm²·σeq=σ2+3τ2≤σadm·flèche≤L/100·soudurek=100kg/(mm·cm)·ancrages:résistancesdecalcul/γF=1,5" in s1
+    and "VÉRIFICATIONàl'ELS,chargesdeservicesanscoefficient:σ≤σadm=fy/1,5=156,7N/mm²·τ≤τadm=σadm/3=90,5N/mm²·σeq=σ2+3τ2≤σadm·flèche≤H/100(montants),L/100(lisses,barreaux)·soudurek=100kg/(mm·cm)·ancrages:résistancesdecalcul/γF=1,5" in s1
     and "=160N/mm²" not in s1 and "=90N/mm²" not in s1)
 chk("… FIXATION : platine boulonnée, cordon a = 4 mm, platine 150 × 150 × 10, 2 × 2 chevilles M12, ex = 100, ey = 100",
     "FIXATIONplatineboulonnée·soudurecordond'anglea=4mm·platine150×150×10mm·2×2chevillesM12(NRd9kN,VRd12kN),rangéesàex=100mm,ey=100mm" in s1)
@@ -175,8 +179,8 @@ chk("les indices sont posés en vrai : « P1 = qh·strib », « σ = M1/Wel,y »
 
 # ================================================================
 print("\n=== 4. Page 1 : le calcul élément par élément, dans l'ordre de lecture ===")
-chk("1 · MONTANT M2 — RHS 50x30x3, pastille η 64 %, « Gouverne : cas 1 · qh seule · autres cas : cas 2 · qv seule (1 %) », données H et strib",
-    "η64%1·MONTANTM2—RHS50x30x3" in s1 and "Gouverne : cas 1 · qh seule · autres cas : cas 2 · qv seule (1 %)" in p1 and "H = 1100 mm · strib = 900 mm · console encastrée en pied" in p1)
+chk("1 · MONTANT M2 — RHS 50×30×3, pastille η 64 %, « Gouverne : cas 1 · qh seule · autres cas : cas 2 · qv seule (1 %) », données H et strib",
+    "η64%1·MONTANTM2—RHS50×30×3" in s1 and "Gouverne : cas 1 · qh seule · autres cas : cas 2 · qv seule (1 %)" in p1 and "H = 1 100 mm · strib = 900 mm · console encastrée en pied" in p1)
 i_m = s1.index("1·MONTANTM2")
 i_l = s1.index("2·MAINCOURANTE")
 bloc_m = s1[i_m:i_l]
@@ -189,7 +193,7 @@ chk("… formules développées : P1 = qh·strib = 0,5 × 900/10³ = 0,45 kN, M1
 chk("… chaque taux SOUS sa contrainte : σ, τ, ητ = τ/τadm = 1,66/90,5, σeq = √(σ² + 3τ²) = 91,3, ηeq = σeq/σadm = 91,3/156,7 = 58,3 % (pas de ησ : σeq ≥ σ, même limite), "
     "puis f, fadm, ηf, puis η",
     bloc_m.index("σ=M1/Wel,y") < bloc_m.index("τ=V/Av") < bloc_m.index("ητ=τ/τadm=1,66/90,5=1,8%") < bloc_m.index("σeq=σ2+3·τ2=91,22+3×1,662=91,3N/mm²")
-    < bloc_m.index("ηeq=σeq/σadm=91,3/156,7=58,3%") < bloc_m.index("f=P1·H3") < bloc_m.index("fadm=L/x=1100/100=11mm") < bloc_m.index("ηf=f/fadm=7,01/11=63,7%")
+    < bloc_m.index("ηeq=σeq/σadm=91,3/156,7=58,3%") < bloc_m.index("f=P1·H3") < bloc_m.index("fadm=H/x=1100/100=11mm") < bloc_m.index("ηf=f/fadm=7,01/11=63,7%")
     < bloc_m.index("η=maxητ,ηeq,ηf") and "ησ=" not in bloc_m and "/160" not in s1)
 w1 = mots(PDF["défaut"], 0)
 y_p1 = next((w[1] for w in w1 if w[4] == "P1"), None)
@@ -198,19 +202,19 @@ y_eta = next((w[1] for w in w1 if w[4] == "ηeq"), None)
 x_eta = max((w[2] for w in w1 if y_eta is not None and abs(w[1] - y_eta) < 2.5 and w[4] == "%"), default=0.0)
 chk("… la valeur « = 0,45 kN » suit le calcul sur la ligne (x < 480 pt) ; seul le taux « = 58,3 % » est calé à droite de la colonne 2 (x ≥ 555 pt)",
     y_p1 is not None and 0 < x_res < 480.0 and y_eta is not None and x_eta >= 555.0, f"x1 valeur = {x_res:.0f}, x1 taux = {x_eta:.0f}")
-chk("2 · MAIN COURANTE — RHS 50x30x3, η 8 %, L = 900 mm sur deux appuis, Mh = qh·L²/8, σ = Mh/Wel,z, f = 5·qh·L⁴/(384·E·Iz)",
-    "η8%2·MAINCOURANTE—RHS50x30x3" in s1 and "L = 900 mm (l'entraxe le plus grand) · sur deux appuis (une travée)" in p1 and "Mh = qh·L2/8 = 0,5 × 9002/8/106 = 0,051 kN·m" in p1
+chk("2 · MAIN COURANTE — RHS 50×30×3, η 8 %, L = 900 mm sur deux appuis, Mh = qh·L²/8, σ = Mh/Wel,z, f = 5·qh·L⁴/(384·E·Iz)",
+    "η8%2·MAINCOURANTE—RHS50×30×3" in s1 and "L = 900 mm (l'entraxe le plus grand) · sur deux appuis (une travée)" in p1 and "Mh = qh·L2/8 = 0,5 × 9002/8/106 = 0,051 kN·m" in p1
     and "σ = Mh/Wel,z" in p1 and "L4/ 384·E·Iz" in p1)
-chk("3 · BARREAUX — Plat 30x8, η 78 % (déversement, GC-13 : 99/(0,811 × 156,7) ; 63 % avant, σ_eq seule), L = 950 mm, eb = 110 mm, M = Qr·L/4, Mcr, λLT, f = Qr·L³/(48·E·I)",
-    "η78%3·BARREAUX—Plat30x8" in s1 and "L = 950 mm · eb = 110 mm · sur deux appuis" in p1 and "Mcr = C1·π/L·" in p1 and "= 1,358 kN·m" in p1
+chk("3 · BARREAUX — Plat 30×8, η 78 % (déversement, GC-13 : 99/(0,811 × 156,7) ; 63 % avant, σ_eq seule), L = 950 mm, eb = 110 mm, M = Qr·L/4, Mcr, λLT, f = Qr·L³/(48·E·I)",
+    "η78%3·BARREAUX—Plat30×8" in s1 and "L = 950 mm · eb = 110 mm · sur deux appuis" in p1 and "Mcr = C1·π/L·" in p1 and "= 1,358 kN·m" in p1
     and "ηLT = σ/ χLT·σadm = 99/ 0,811 × 156,7 = 77,9 %" in p1
     and "M = Qr·L/4 = 0,5 × 950/4/103 = 0,1187 kN·m" in p1 and "L3/ 48·E·I" in p1)
 # (03/12/2026, constat 3 du cahier — le harnais suit : les coins du tube soudé sont EXACTS, quatre quarts de cercle au lieu
 # de seize cordes : 233,2/392,4 = 59,4 % → 232,5/392,4 = 59,3 %)
-chk("4 · ANCRAGE — platine boulonnée, η 59 %, le cas et les efforts en pied (virgules françaises), SOUDURE — C6 du module Soudures, η = |f|/Fadm = 59,3 %",
+chk("4 · ANCRAGE — platine boulonnée, η 59 %, le cas et les efforts en pied (virgules françaises), SOUDURE — C6, θ = 270,0°, DÉTAIL P. 2 (K2.6 : avant « C6 DU MODULE SOUDURES, Θ »), η = |f|/Fadm = 59,3 %",
     "η59%4·ANCRAGE—platineboulonnée" in s1 and "Gouverne : cas 1 · qh seule · en pied du montant M2 : N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (efforts de service)" in p1
     # (le harnais suit, GC-01 / GC-10) la fixation est vérifiée sur chaque montant : la ligne nomme celui qui gouverne (M2)
-    and "SOUDURE—C6DUMODULESOUDURES" in s1 and "η = |f|/Fadm = 232,5/392,4 = 59,3 %" in p1)
+    and "SOUDURE—C6,θ=270,0°,DÉTAILP.2" in s1 and "MODULE" not in s1 and "η = |f|/Fadm = 232,5/392,4 = 59,3 %" in p1)
 i_a = s1.index("4·ANCRAGE")
 bloc_a = s1[i_a:]
 chk("… puis ANCRAGES — EFFORTS (z, Z, Ft = Z/n, Fv), ANCRAGES — RÉSISTANCES ET TAUX (NRd/γF, ηinter, ηt), PLATINE EN FLEXION (m, beff, Mp, σp, treq, ηp), dans cet ordre",
@@ -218,7 +222,7 @@ chk("… puis ANCRAGES — EFFORTS (z, Z, Ft = Z/n, Fv), ANCRAGES — RÉSISTANC
     and all(k in p1 for k in ("z = ex/2 + hp/2 = 100/2 + 50/2 = 75 mm", "Ft = Z/n = 6,6/2 = 3,3 kN", "NRd/γF = 6 kN", "σp = 6·Mp/ beff·t2p = 6 × 0,1351 × 106/ 150 × 102 = 54,1 N/mm²", "treq = 6·Mp/ beff·σadm", "ηp = σp/σadm = 54,1/156,7")) and "σlim" not in p1)
 chk("l'ordre 1, 2, 3, 4 est celui de la lecture", s1.index("1·MONTANT") < s1.index("2·MAINCOURANTE") < s1.index("3·BARREAUX") < s1.index("4·ANCRAGE"))
 chk("RÉCAPITULATIF : montant, main courante, barreaux, soudure, chevilles (sans la parenthèse des résistances), platine, chacun avec son cas", "RÉCAPITULATIF" in s1
-    and all(k in p1 for k in ("Main courante · RHS 50x30x3", "Barreaux · Plat 30x8", "Soudure · cordon d'angle a = 4 mm", "Ancrages · 2 × 2 chevilles M12", "Platine 150 × 150 × 10 · flexion"))
+    and all(k in p1 for k in ("Main courante · RHS 50×30×3", "Barreaux · Plat 30×8", "Soudure · cordon d'angle a = 4 mm", "Ancrages · 2 × 2 chevilles M12", "Platine 150 × 150 × 10 · flexion"))
     and "Chevilles / boulons" not in p1 and p1.count("qh seule") >= 7 and "3 · Qr seule" in p1)
 chk("CONCLUSION : taux maximal 78 % (GC-13 : les barreaux au déversement), le cas gouvernant, porte les charges, masse indicative", "CONCLUSION" in s1 and "Taux maximal 78 %" in p1
     and "(déversement, cas 3 · Qr seule)" in p1
@@ -232,8 +236,8 @@ print("\n=== 5. Dessins peints ===")
 chk("page 1 : élévation (M1, L = 3600, H = 1100), coupe A-A, vue en plan (L₁)", all(k in p1 for k in ("M1", "L = 3600", "H = 1100", "Coupe A-A", "Vue en plan")) and "L₁" in p1)
 chk("page 2 : platine en plan (e_x = 100, l_p = 150, b_p = 150) et coupe sur la fixation (a 4, t_p 10, h_p 50)",
     all(k in p2 for k in ("e_x = 100", "l_p = 150", "b_p = 150", "a 4", "t_p 10", "h_p 50")))
-chk("le cartouche porte l'échelle de l'élévation (1:n), la date, l'indice, le type, la méthode et ses limites composées (σadm = fy/1,5 = 156,7 · τadm 90,5, fy 235)",
-    "1:" in p2 and "indice B" in p2 and "Barreaudage vertical" in p2 and "ÉCHELLEDEL'ÉLÉVATION" in s2 and "σadm = fy/1,5 = 156,7 · τadm 90,5" in p2 and "fy 235 N/mm² · fu 360" in p2)
+chk("le cartouche porte l'échelle « 1:n (élévation) » (reliquat 22 : avant « ÉCHELLE DE L'ÉLÉVATION », hors de sa case), la date, l'indice, le type, la méthode et ses limites composées (σadm = fy/1,5 = 156,7 · τadm 90,5, fy 235)",
+    "1:" in p2 and "indice B" in p2 and "Barreaudage vertical" in p2 and "ÉCHELLE" in s2 and "(élévation)" in p2 and "ÉCHELLEDEL'ÉLÉVATION" not in s2 and "σadm = fy/1,5 = 156,7 · τadm 90,5" in p2 and "fy 235 N/mm² · fu 360" in p2)
 
 # ================================================================
 print("\n=== 6. Page 2 : détails et méthode ===")
@@ -241,9 +245,9 @@ chk("titre DÉTAILS ET MÉTHODE, les références en section de la colonne Méth
     "DÉTAILSETMÉTHODE" in s2 and "RÉFÉRENCES" in s2 and "EN 1991-1-1 §6.4, Tab. 6.12" in p2 and "Références :" not in p2 and "…" not in p2.split("MODÈLE")[0][-200:])
 chk("MONTANTS UN À UN : M1 à M5, strib 450 / 900, P 0,23 / 0,45, cas 1 · qh seule, η 32 % / 64 %", "MONTANTSUNÀUN" in s2 and "M5" in p2 and "450" in p2 and "0,45" in p2
     and "32 %" in p2 and "64 %" in p2 and "1 · qh seule" in p2)
-chk("SECTION ET BIBLIOTHÈQUE : le plus léger qui tient (CHS 48.3x2.5), la section retenue, kg/m", "BIBLIOTHÈQUE" in s2 and "CHS 48.3x2.5" in p2 and "le plus léger qui tient" in p2
-    and "RHS 50x30x3" in p2 and "kg/m" in p2)
-chk("la soudure : vue peinte (« RHS 50x30x3 sur platine ») et formules du module Soudures par groupe (GROUPE DE CORDONS, POINT GOUVERNANT, CRITÈRE : Aw, |f|, τadm = k·g/10)",
+chk("SECTION ET BIBLIOTHÈQUE : le plus léger qui tient (CHS 48,3×2,5), la section retenue, kg/m", "BIBLIOTHÈQUE" in s2 and "CHS 48,3×2,5" in p2 and "le plus léger qui tient" in p2
+    and "RHS 50×30×3" in p2 and "kg/m" in p2)
+chk("la soudure : vue peinte (« RHS 50×30×3 sur platine ») et formules du module Soudures par groupe (GROUPE DE CORDONS, POINT GOUVERNANT, CRITÈRE : Aw, |f|, τadm = k·g/10)",
     "SOUDURESURLAPLATINE" in s2 and "sur platine" in p2 and s2.index("GROUPEDECORDONS") < s2.index("POINTGOUVERNANT") < s2.index("CRITÈRE")
     and "Aw = 2·a·leff" in p2 and "|f|" in p2 and "τadm = k·g/10" in p2)
 els = MT.sections("els", "platine", False)
@@ -284,13 +288,16 @@ pP = norm(texte(PDF["cumul P"], 0))
 chk("cumul en mode P : P = 1,20 kN (saisie directe), cas 1 + 2 · qh et qv cumulées, σ = M1/Wel,y + N/A", "1,20 kN" in pP and "saisie directe" in pP
     and "cas 1 + 2 · qh et qv cumulées" in pP and "σ = M1/Wel,y + N/A" in pP)
 pLib = norm(texte(PDF["section libre"], 0)) + norm(texte(PDF["section libre"], 1))
-chk("section libre : « Caisson 60x40x3 », soudure C8", "Caisson 60x40x3" in pLib and "C8" in pLib)
+chk("section libre : « Caisson 60×40×3 », soudure C8", "Caisson 60×40×3" in pLib and "C8" in pLib)
 pLat, sLat = norm(texte(PDF["latéral"], 0)), serre(texte(PDF["latéral"], 0))
 chk("platine latérale : hypothèses (H au-dessus de la dalle, descente dh = 50, console de 1150 ; platine latérale 150 × 150 × 10, soudure le long de la platine, "
-    "rangées à ex vertical, colonnes à ey), montant sur H = 1150, « 4 · ANCRAGE — platine latérale en nez de dalle », arrachement P, z = ex = 100 mm, Z = M/z + P/2, "
+    "rangées à ex vertical, colonnes à ey), montant sur H + dh = 1100 + 50 = 1150, « 4 · ANCRAGE — platine latérale en nez de dalle », arrachement P, z = ex = 100 mm, Z = M/z + P/2, "
     "m = ey/2 − b/2 − …, tp = 10 mm, « Platine latérale 150 × 150 × 10 » au récapitulatif",
-    "descente dh = 50 mm" in pLat and "console de 1150 mm" in pLat and "platine latérale 150 × 150 × 10 mm" in pLat and "le long de la platine" in pLat
-    and "(vertical), colonnes à ey = 100 mm" in pLat and "H = 1150 mm (1100 au-dessus de la dalle + descente dh = 50)" in pLat
+    "descente dh = 50 mm" in pLat and "console de 1 150 mm" in pLat and "platine latérale 150 × 150 × 10 mm" in pLat and "le long de la platine" in pLat
+    # (lot DH, étape 4, Traitement — constat de relecture « écritures » 1, le harnais SUIT) la console du montant écrite par
+    # ses lettres, H gardant la hauteur du garde-corps, courte : les hypothèses disent ce que sont H et dh (avant
+    # « H = 1 150 mm (1 100 au-dessus de la dalle + … ) »)
+    and "(vertical), colonnes à ey = 100 mm" in pLat and "H + dh = 1 100 + 50 = 1 150 mm" in pLat
     and "4·ANCRAGE—platinelatéraleennezdedalle" in sLat and "P = 0,45 kN (arrachement)" in pLat and "z = ex = 100 mm" in pLat and "Z = M/z + P/2" in pLat
     and "m=ey/2−b/2−0,8·a·2" in sLat and "tp = 10 mm" in pLat and "Platine latérale 150 × 150 × 10 · flexion" in pLat
     and "Ancrages · 2 × 2 chevilles M12" in pLat)
@@ -304,9 +311,9 @@ chk("… page 2 : « DÉTAIL DE L'ANCRAGE — platine latérale : vue de face, c
 pSM, sSM = norm(texte(PDF["sans montant"], 0)), serre(texte(PDF["sans montant"], 0))
 chk("sans montant : « aucun : la main courante porte de mur à mur », 1 · MAIN COURANTE porteuse sur L = 2500, 2 · BARREAUX, 3 · ANCRAGE — main courante ancrée dans les murs "
     "avec les réactions H et V de chaque mur, conclusion « ancrages aux murs à justifier »",
-    "aucun : la main courante porte de mur à mur" in pSM and "1·MAINCOURANTE—RHS50x30x3" in sSM and "L = 2500 mm de mur à mur" in pSM and "2·BARREAUX" in sSM
-    and "3·ANCRAGE—maincouranteancréedanslesmurs" in sSM and "mur de début : H = 0,62 kN" in pSM and "mur de fin : H = 0,62 kN" in pSM
-    and "V = 0,62 kN (vertical" in pSM and "ancrages aux murs à justifier" in pSM and "1·MONTANT" not in sSM)
+    "aucun : la main courante porte de mur à mur" in pSM and "1·MAINCOURANTE—RHS50×30×3" in sSM and "L = 2 500 mm de mur à mur" in pSM and "2·BARREAUX" in sSM
+    and "3·ANCRAGE—maincouranteancréedanslesmurs" in sSM and "mur de début : H = 0,625 kN" in pSM and "mur de fin : H = 0,625 kN" in pSM
+    and "V = 0,625 kN (vertical" in pSM and "ancrages aux murs à justifier" in pSM and "1·MONTANT" not in sSM)
 pSM2 = norm(texte(PDF["sans montant"], 1))
 chk("sans montant : titre « barreaudage vertical de mur à mur » (pas « sur montants »), pas de ligne NOTE qui répète les réactions des murs, "
     "page 2 sans section « Ancrage » (rien n'est fixé)",

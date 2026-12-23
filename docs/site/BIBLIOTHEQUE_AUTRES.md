@@ -533,3 +533,11 @@ dense ; aucun « 2L », aucune base manquante, aucun « L/{…} » écrit hors d
 (les sorties figées à l'octet, les textes ci-dessus par le routeur) ; `tests/test_audit_petits_beton_a.py` (PBA-02, le
 contrôle suit) ; le harnais, filtre `bibliotheque_autres` : la ligne « f_max » et la bande de la continue 8 + 2 m et de la
 console, vues aux quatre formats, rouges sur « L/1 364 » et « 2L/315 ».
+
+## 11 · Lot DH, étape 4 (P11) — les décisions du bureau du 19/12/2026
+
+- **L'annexe A2 de la note de la Section quelconque** (« Frontière exacte ») : chaque boucle en ligne de groupe
+  (« contour 1 », « trou 2 »), chaque arête par son seul numéro — « 1.1 … 4.4, 2.1 (trou) » se lisait comme un nombre
+  décimal (reliquat 2).
+- **La désignation affichée** (K4.7) : les boutons de taille de la Section quelconque écrivent `ecrite(nom)` sans la
+  famille (« 114,3×6,3 » ; la clé reste dans data-sq-profil), la phrase et le nom d'objet aussi.

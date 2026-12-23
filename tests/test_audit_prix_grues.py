@@ -534,8 +534,8 @@ def pg17():
     print("== PG-17 · deux décimales quand il y en a ; la quantité et son unité tiennent dans leur colonne")
     v = [PC.euros(3753.6, 2), PC.euros(633.6, 2), PC.euros(382.08, 2), PC.euros(12.0, 2), PC.euros(-0.5, 2)]
     chk("euros(3 753,6), (633,6), (382,08), (12), (−0,5) à 2 décimales : ancien « 3 753,6 € », « 633,6 € » à côté de « 382,08 € » ; "
-        "nouveau « 3 753,60 € », « 633,60 € », « 382,08 € », « 12 € », « -0,50 € »",
-        v == [f"3{FINE}753,60{NBSP}€", f"633,60{NBSP}€", f"382,08{NBSP}€", f"12{NBSP}€", f"-0,50{NBSP}€"], v)
+        "nouveau « 3 753,60 € », « 633,60 € », « 382,08 € », « 12 € », « −0,50 € » (le signe « − » de l'écran : lot DH, T2)",
+        v == [f"3{FINE}753,60{NBSP}€", f"633,60{NBSP}€", f"382,08{NBSP}€", f"12{NBSP}€", f"−0,50{NBSP}€"], v)
     from ndc_pdf.kit import Doc
     d = Doc(os.path.join(tempfile.gettempdir(), "pg17_mesure.pdf"), RP.A4)
     base = charger()
@@ -664,9 +664,73 @@ def pg27():
     chk("le fichier rempli de test se lit toujours (9 changements)", lu["resume"]["changements"] == 9, lu["resume"])
 
 
+# ------------------------------------------------------------------ K5.3d · l'écriture des nombres (lot DH, étape 4, P11)
+# un arrondi PROPRE au module, lu dans l'ARBRE du code (ni un commentaire ni une docstring) : une f-string « :.Nf » ou « :g »,
+# un appel de round(), un « %.Nf » ; une coordonnée ou une largeur de DESSIN (un attribut SVG, une largeur de style) n'est
+# pas un nombre lu : elle est nommée et exclue par sa nature
+_DESSIN = re.compile(r"<svg|<circle|<path|style=\"width:")
+
+
+def _arrondis_propres(chemin: str) -> list:
+    import ast
+    texte = open(chemin, encoding="utf-8").read()
+    lignes = texte.splitlines()
+    vus = []
+    for n in ast.walk(ast.parse(texte)):
+        propre = ((isinstance(n, ast.FormattedValue) and n.format_spec is not None
+                   and re.search(r"[fg]'?\)?$", ast.unparse(n.format_spec).rstrip("'\"")))
+                  or (isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "round")
+                  or (isinstance(n, ast.BinOp) and isinstance(n.op, ast.Mod) and isinstance(n.left, ast.Constant)
+                      and isinstance(n.left.value, str) and re.search(r"%[\d.]*[fg]", n.left.value)))
+        if propre and not _DESSIN.search(lignes[n.lineno - 1]):
+            vus.append(f"{os.path.relpath(chemin, RACINE_MOTEUR)}:{n.lineno} {lignes[n.lineno - 1].strip()[:80]}")
+    return vus
+
+
+def k53d():
+    print("== K5.3d · l'arrondi délégué, la mise en forme gardée ; chaque appel classé saisie, quantité ou résultat (lot DH)")
+    from api_web import commun as C
+    cas = [(0.125, 2), (2.675, 2), (12.005, 2), (12.005, 3), (12.25, 1), (8.125, 2), (1234.5, 2), (1234567.891, 3), (-0.875, 3),
+           (0.0004, 3), (None, 2), (160.125, 1)]
+    ecran = [PC.nombre(x, n) for x, n in cas]
+    moteur = [K._fr(x, n) for x, n in cas]
+    site = ["—" if x is None else C.saisie(x, 0, n) for x, n in cas]
+    chk("les copies NOMMÉES prix_grues_commun.nombre (écran) et calcul._fr (moteur) écrivent pareil, par l'écrivain du site "
+        "(commun.saisie : demi vers l'extérieur, milliers à l'espace fine, « − ») : ancien « 0,12 » pour 0,125 et « 12,2 » pour "
+        "12,25 (au pair), « 1 234,5 » à l'espace ordinaire au moteur ; nouveau « 0,13 », « 12,3 », « 1 234,5 »",
+        ecran == moteur == site and ecran[0] == "0,13" and ecran[4] == "12,3" and ecran[6] == f"1{FINE}234,5", list(zip(ecran, moteur)))
+    fichiers = sorted([os.path.join(RACINE_MOTEUR, "api_web", f) for f in os.listdir(os.path.join(RACINE_MOTEUR, "api_web"))
+                       if f.startswith("prix_grues") and f.endswith(".py")]
+                      + [os.path.join(RACINE_MOTEUR, "grues", "prix", f) for f in os.listdir(os.path.join(RACINE_MOTEUR, "grues", "prix"))
+                         if f.endswith(".py")])
+    vus = [v for f in fichiers for v in _arrondis_propres(f)]
+    chk(f"aucun arrondi PROPRE au module dans {len(fichiers)} fichiers (api_web/prix_grues*.py, grues/prix/*.py ; les coordonnées "
+        "de dessin exclues) : ancien 7 (nombre, euros ×2, _fr, le 3e formateur « {v:g} », pct_a_jour, ecart_pct) ; nouveau 0",
+        len(fichiers) > 15 and not vus, vus)
+    t = [TX._nombre(x, 20) for x in (21.5, 8.125, 1234.5, 20, None, -3)]
+    chk("le 3e formateur (prix_grues_textes._nombre, un RÉGLAGE) écrit par nombre(x, SAISIE) : ancien « 1234,5 » (« {v:g} », sans "
+        "les milliers) ; nouveau « 21,5 », « 8,125 », « 1 234,5 », « 20 », et le défaut pour un réglage vide ou négatif",
+        t == ["21,5", "8,125", f"1{FINE}234,5", "20", "20", "20"], t)
+    q = [K.quantite(x, n) for x, n in ((160.125, 1), (8 + 15 / 31, 1), (160.125 / 20 * 20, 1), (32.025, 2), (8.0, 1), (12.5 / 3, 2))]
+    chk("une DURÉE ou une QUANTITÉ : telle que saisie sur le millième (160,125 j ; 160,125/20×20), un résultat à nd sinon "
+        "(8 + 15/31 mois → « 8,5 » ; 12,5/3 → « 4,17 ») : ancien « 160,1 », « 160,12 » ; nouveau « 160,125 »",
+        q == ["160,125", "8,5", "160,125", "32,025", "8", "4,17"] and [PC.quantite(x, n) for x, n in ((160.125, 1), (8 + 15 / 31, 1))] == q[:2], q)
+    base = charger()
+    v = [(K.variante_hsc(base, B.grue(base, g), h) or {}).get("texte") for g, h in (("G004", 38.996), ("G004", 38.9996), ("G003", 39.0004),
+                                                                                    ("G004", 25))]
+    chk("la HSC SAISIE dans la phrase de sa variante, telle que saisie, départagée de la limite si besoin (f_ecart) : ancien « HSC 39 m "
+        "≤ 39 m » pour 38,996 et 38,9996 ; nouveau « HSC 38,996 m ≤ 39 m », « HSC 38,9996 m ≤ 39 m », « HSC 39,0004 m > 39 m »",
+        v == ["HSC 38,996 m ≤ 39 m : la variante max. 39 m suffit", "HSC 38,9996 m ≤ 39 m : la variante max. 39 m suffit",
+              "HSC 39,0004 m > 39 m : prendre la variante > 39 m", "HSC 25 m ≤ 39 m : la variante max. 39 m suffit"], v)
+    e = [PC.euros(521.625, 2), PC.euros(30263.625, 2), PC.euros(12.5), PC.prix_unitaire(12.345), PC.prix_unitaire(0.125)]
+    chk("un MONTANT au centime, demi vers l'extérieur ; un prix SAISI tel que gardé : ancien « 521,62 € », « 30 263,62 € » (round, au "
+        "pair), « 12,35 € » pour un prix saisi 12,345 ; nouveau « 521,63 € », « 30 263,63 € », « 13 € », « 12,345 € », « 0,125 € »",
+        e == [f"521,63{NBSP}€", f"30{FINE}263,63{NBSP}€", f"13{NBSP}€", f"12,345{NBSP}€", f"0,125{NBSP}€"], e)
+
+
 SECTIONS = {"PG-02": pg02, "PG-03": pg03, "PG-04": pg04, "PG-05": pg05, "PG-06": pg06, "PG-07": pg07, "PG-08": pg08,
             "PG-09": pg09, "PG-10": pg10, "PG-11": pg11, "PG-12": pg12, "PG-13": pg13, "PG-14": pg14, "PG-15": pg15,
-            "PG-16": pg16, "PG-17": pg17, "PG-18": pg18, "PG-19": pg19, "PG-20": pg20, "PG-24": pg24, "PG-27": pg27}
+            "PG-16": pg16, "PG-17": pg17, "PG-18": pg18, "PG-19": pg19, "PG-20": pg20, "PG-24": pg24, "PG-27": pg27, "K5.3d": k53d}
 
 # chaque correction retirée sur une copie du code : (identifiant, fichier, texte corrigé, texte d'avant)
 MUTATIONS = [
@@ -709,9 +773,7 @@ MUTATIONS = [
     ("PG-16", "api_web/prix_grues_rapport.py", '    n = sum(1 for r in calculs if r["pret"])', "    n = len(calculs)"),
     ("PG-16", "api_web/prix_grues_rapport.py", '("Période", 140, "left")', '("Période", 120, "left")'),
     ("PG-16", "api_web/prix_grues_rapport.py", "ECART_ECUSSON = 8.0", "ECART_ECUSSON = 0.0"),
-    ("PG-17", "api_web/prix_grues_commun.py", '    if nd:\n        v = round(x, nd)\n        if v != int(v):\n'
-     '            ent, _, dec = f"{abs(v):.{nd}f}".partition(".")\n            return f"{\'-\' if v < 0 else \'\'}{_grouper(ent)},{dec}{C.NBSP}€"\n'
-     '        return f"{nombre(v, 0)}{C.NBSP}€"\n    v = int(', "    v = round(x, nd) if nd else int("),
+    ("PG-17", "api_web/prix_grues_commun.py", '    if nd and "," in t:\n        t = C.saisie(x, nd, nd)\n', ""),
     ("PG-17", "api_web/prix_grues_rapport.py", '("Poste", 158, "left"), ("Qté", 60, "right")', '("Poste", 178, "left"), ("Qté", 40, "right")'),
     ("PG-18", "api_web/prix_grues.py", '    return str(t).replace("&", "&amp;").replace("<", "&lt;")', "    return C.esc(t)"),
     ("PG-19", "api_web/prix_grues.py", "    if auto:\n        x = C.lire_auto(v)", "    if True:\n        x = C.lire_auto(v)"),
@@ -724,6 +786,19 @@ MUTATIONS = [
     ("PG-20", "grues/prix/base.py", "        if v is not None and not V.est_nombre(v):", "        if False:"),
     ("PG-24", "api_web/prix_grues_echange.py", 'FL.annee_par_defaut(auj, B.reglages(base).get("mois_rappel") if base else 11)', "FL.annee_par_defaut(auj)"),
     ("PG-27", "grues/prix/xlsx.py", "    if len(infos) > PARTIES_MAX or sum(i.file_size for i in infos) > DECOMPRESSE_MAX:", "    if False:"),
+    # (lot DH, étape 4, P11 — K5.3d/K4.9) chaque correction de l'écriture des nombres retirée
+    ("K5.3d", "api_web/prix_grues_commun.py", 'return "—" if x is None else C.saisie(x, 0, nd_max)',
+     'return "—" if x is None else f"{x:.{nd_max}f}".rstrip("0").rstrip(".").replace(".", ",")'),
+    ("K5.3d", "grues/prix/calcul.py", 'return "—" if x is None else EC.saisie(x, 0, nd)',
+     'return "—" if x is None else f"{x:,.{nd}f}".replace(",", " ").replace(".", ",").rstrip("0").rstrip(",")'),
+    ("K5.3d", "grues/prix/calcul.py", "    return SAISIE if abs(1000.0 * v - math.floor(1000.0 * v + 0.5)) <= SUR_LE_MILLIEME else nd\n",
+     "    return nd\n"),
+    ("K5.3d", "grues/prix/calcul.py", "        return AF.f_ecart(h, limite)\n", "        return _fr(h, SAISIE)\n"),
+    ("K5.3d", "grues/prix/calcul.py", '"texte": f"HSC {_hsc(h, vmin)} m', '"texte": f"HSC {_fr(h)} m'),
+    ("K5.3d", "api_web/prix_grues_textes.py", "    return PC.nombre(v, PC.SAISIE)\n", '    return f"{v:g}".replace(".", ",")\n'),
+    ("K5.3d", "api_web/prix_grues_commun.py", '    return f"{nombre(x, SAISIE)}{C.NBSP}€"', '    return f"{nombre(x, 3 if abs(x) < 1 else 2)}{C.NBSP}€"'),
+    ("K5.3d", "grues/prix/dossiers.py", "int(AF.fixe(100.0 * cpt[E.A_JOUR] / connus, 0))", "round(100.0 * cpt[E.A_JOUR] / connus)"),
+    ("K5.3d", "grues/prix/lecture_loueur.py", "float(AF.fixe(100 * (apres - avant) / avant, 1))", "round(100 * (apres - avant) / avant, 1)"),
 ]
 
 

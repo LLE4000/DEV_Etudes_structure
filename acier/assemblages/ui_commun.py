@@ -17,7 +17,7 @@ C_ENCRE = "#33415C"          # titres de bloc, badges, filet d'en-tête des tabl
 
 # Les trois natures de vérification (badges des tables, légende d'une ligne)
 NATURES = {"EC": "formule de l'Eurocode", "COMP": "modèle complémentaire reconnu",
-           "INT": "interprétation de l'outil"}
+           "INT": "interprétation de la méthode"}
 
 
 def _esc(s):

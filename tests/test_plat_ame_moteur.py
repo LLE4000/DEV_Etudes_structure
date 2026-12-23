@@ -342,12 +342,14 @@ def ctl_refus_virgule():
 
 chk("plat de 260,5 mm : « plat : S355 laminé de 260,5 mm, au-delà du tableau 3.3 ANB (250 mm) » (et non 260.5)",
     ctl_refus_virgule(), refus(dict(tp_u=260.5)))
-_avant = MT_.mm_fr
-MT_.mm_fr = str
+# (lot DH, étape 4, P8 — reliquat 33, la mutation SUIT) l'épaisseur du refus est écrite à sa source par l'écrivain
+# des nombres (``nb``) ; la mutation retire les DEUX écritures à la virgule (l'écrivain et la reprise ``mm_fr``)
+_avant, _avant_nb = MT_.mm_fr, MT_.nb
+MT_.mm_fr, MT_.nb = str, (lambda x: f"{x:g}")
 try:
     chk("mutation « refus écrit avec le point (260.5 mm) » : le contrôle rougit", not ctl_refus_virgule())
 finally:
-    MT_.mm_fr = _avant
+    MT_.mm_fr, MT_.nb = _avant, _avant_nb
 
 # ================================================================
 print("\n=== 9. Lot B : ductilité de l'attache, SCI P358 §5.3 (3) (brief v12 § 19.1 point 3) ===")

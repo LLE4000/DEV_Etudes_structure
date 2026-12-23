@@ -349,7 +349,7 @@ chk("page 1 : le cas d'appui est dans l'en-tête ET dans les hypothèses",
     "appui : aile du poteau" in n1 and "Appui sur l'aile" in n1)
 chk("page 1 : le moment apporté au POTEAU est imprimé (il ne vit nulle part ailleurs)",
     "Au poteau VEd·e = 40,0 kNm" in n1)
-chk("page 1 : γM1 ANB écrit dans les hypothèses", "γM1 1,10 (ANB)" in n1)
+chk("page 1 : γM1 ANB écrit dans les hypothèses (lot DH, étape 4, P8 : avec son « = », le contrôle SUIT)", "γM1 = 1,10 (ANB)" in n1)
 chk("page 1 : la table « Poteau porteur » n'est PAS imprimée en cas (a)",
     "POTEAUPORTEUR" not in t1.replace(" ", "").upper())
 # la ligne « Notations » du pied : elle doit TENIR sur la largeur de la note (celle du calcul
@@ -473,8 +473,9 @@ chk("export texte, cas (b) : la largeur droite entre congés et le passage de la
     "largeur droite entre congés" in texte_fpc.construire_texte(Rb))
 at.session_state["fpc_ui_onglet"] = "Méthode"; run(at)
 tm = md(at)
-chk("onglet Méthode : ce que l'outil vérifie, les deux cas d'appui, l'ANB, les limites, les notations",
-    all(x in tm for x in ("Ce que l'outil vérifie", "Les deux cas d'appui", "Annexe nationale belge",
+# (lot DH, étape 4, P8 — K2.6, le contrôle SUIT : « l'outil » est un repère interne, la méthode garde le sens)
+chk("onglet Méthode : ce que la méthode vérifie, les deux cas d'appui, l'ANB, les limites, les notations",
+    all(x in tm for x in ("Ce que la méthode vérifie", "Les deux cas d'appui", "Annexe nationale belge",
                           "Données de bibliothèque", "Limites du modèle", "Notations")))
 chk("onglet Méthode : les NEUF limites du §8.4 et les points tranchés P-2, P-3, P-4, P-6, P-9",
     all(l.split(" ")[0] in tm for l in methode.limites(True))

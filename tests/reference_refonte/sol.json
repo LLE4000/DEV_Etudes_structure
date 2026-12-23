@@ -26,6 +26,16 @@
    "date": "2026-12-03",
    "raison": "03/12/2026 · l'assise saisie en COTE (sol/cotes.py, docs/sol/RIGIDITE_SOL_MOTEUR.md § 11) : la note de chaque fondation gagne la clé « cotes » (éteinte par défaut : l'assise reste une profondeur) et le cadre Données le choix « Assise : sous le terrain | en cote » (champ et menu cotes/mode). Vérifié avant ce regel, cas par cas : dans les 28 cas existants, ces ajouts mis à part, RIEN ne change — aucun k, aucun résultat, aucun avis, aucune vue. Six cas s'ajoutent (l'assise en cote).",
    "ecarts": ["note neuve : etat changé", "essai collé (PARCOURS) : etat changé", "méthodes rapide, théories, abaque, plat : etat changé", "plaque (mode plat) : etat changé", "nappe active à 1,5 m, angle : etat changé", "semelle de 0,2 m (borne basse admise) : etat changé", "semelle de 0,1 m refusée (PARCOURS) : etat changé", "essai illisible collé (PARCOURS) : etat changé", "largeur négative refusée : etat changé", "fichier GEF illisible (PARCOURS) : etat changé", "couche retirée, sondage ajouté : etat changé", "fondation ajoutée : etat changé", "une couche ouverte : ses champs et le bouton du module prudent : etat changé", "essai sans frottement collé : l'aperçu des couches (PARCOURS) : etat changé", "essai sans frottement versé au tableau : k entre deux bornes : etat changé", "essai sans frottement, une couche ouverte : M = a × qc et sa borne haute : etat changé", "assise déplacée après le découpage : les couches ne résument plus l'essai (PARCOURS) : etat changé", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS) : etat changé", "charge plus légère que les terres enlevées : la pression nette est nulle : etat changé", "… puis la pression brute : etat changé", "rapport a hors du domaine refusé (PARCOURS) : etat changé", "essai à frottement collé : ses couches vérifiées sous le nom de leur sol, l'assise marquée (PARCOURS) : etat changé", "essai à frottement versé au tableau : le module vient de Robertson : etat changé", "essai à frottement, une couche ouverte : Ic, classe, rapport M / qc : etat changé", "essai à frottement découpé pour un radier, puis une semelle de 1 m : les couches ne résument plus l'essai (PARCOURS) : etat changé", "essai à frottement préforé, assise au-dessus de la première mesure : k non calculable (PARCOURS) : etat changé", "essai à frottement, tourbe : la couche organique ouverte et son geste (PARCOURS) : etat changé", "… le geste fait : M = 0,5 à 0,7 × qc (PARCOURS) : etat changé"]
+  },
+  {
+   "date": "2026-12-19",
+   "raison": "lot DH, étape 4, tête, T2 (décision du bureau du 19/12/2026) : le signe moins d'un nombre écrit à l'écran est « − » (U+2212), jamais le trait d'union — seuls des négatifs changent d'écriture, aucun calcul ne change ; le harnais suit",
+   "ecarts": ["assise en cote sur la note neuve : la même fondation, dite en cote (PARCOURS) : valeurs qui ne se voient plus [\"-1,00\"]"]
+  },
+  {
+   "date": "2026-12-22",
+   "raison": "Lot DH, étape 4, P11 (décision du bureau du 19/12/2026) : le signe « − » posé par l'écrivain commun (T2) ; le dessin sur l'arrondi commun (C10 : « 107,3 », « 0,13 ») ; la nature des modules portée par la fondation (D9 a, clé « modules ») ; les repères internes ôtés (K2.6, D10 a : légende du tableau SCIA, précision du plafond 6·B)",
+   "ecarts": ["semelle de 0,2 m (borne basse admise) : avis changés", "essai sans frottement versé au tableau : k entre deux bornes : etat changé", "essai sans frottement, une couche ouverte : M = a × qc et sa borne haute : etat changé", "assise déplacée après le découpage : les couches ne résument plus l'essai (PARCOURS) : etat changé", "… puis « Redécouper l'essai » : l'aperçu revient (PARCOURS) : etat changé", "charge plus légère que les terres enlevées : la pression nette est nulle : etat changé", "… puis la pression brute : etat changé", "essai à frottement préforé, assise au-dessus de la première mesure : k non calculable (PARCOURS) : etat changé", "tableau du laboratoire versé, puis l'assise en cote : elle part de 50,40 : etat changé", "… la cote de l'assise descend à 50,00 : la profondeur suit (PARCOURS) : etat changé", "deux sondages à des cotes différentes : chacun à sa profondeur, la vue calée sur les cotes : etat changé", "un terrain sous l'assise : à compléter (PARCOURS) : etat changé", "cote hors domaine refusée (PARCOURS) : etat changé"]
   }
  ],
  "cas": [
@@ -140,7 +150,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -160,7 +170,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -298,7 +308,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -318,7 +328,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -602,7 +612,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 37 37 4 4,4 5 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 37 37 4 4,4 5 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -622,7 +632,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Angle",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15,19 15,19 26,00 26,00 26,00 26,00 3 3 42 955 42 955 42,95 42,95 42,95 42,95 42,95 C1z) CPT01"
      }
     ],
@@ -657,7 +667,7 @@
      ["il faut typiquement descendre à", "1 m."],
      ["Précision du site : ces", "1 m"],
      ["(2,5·B) se comptent sous l'assise ; le profil, saisi depuis le terrain naturel, doit donc descendre à au moins D + 2,5·B =", "1,5 m"],
-     ["sous le TN. Précision du site : pour CPT01, l'arrêt vient du plafond de calcul 6·B, pas de la fin du profil saisi ; le message de l'écran Streamlit, repris ci-dessus, le dit mal (défaut écrit dans docs/sol/RIGIDITE_SOL_MOTEUR.md). À encoder dans SCIA Centre k = q net / w · paramètre de sol C1z CPT01", "60,48 MN/m³"],
+     ["sous le TN. Précision du site : pour CPT01, l'arrêt vient du plafond de calcul 6·B, pas de la fin du profil saisi ; le message repris ci-dessus le dit mal. À encoder dans SCIA Centre k = q net / w · paramètre de sol C1z CPT01", "60,48 MN/m³"],
      ["w =", "2,2 mm"],
      ["Zonage de la dalle", "4"],
      ["zones par position : le plus petit k bas et le plus grand k haut des sondages Centre", "60,48 MN/m³", "60 479 kN/m³"],
@@ -713,7 +723,7 @@
      ["Angle CPT01", "159,08", "159,08"],
      ["Le détail du calcul Zonage k zone = [min des k bas ; max des k haut] sur les sondages calculés = par position Pourquoi zoner centre = tasse plus que les bords = k plus faible au centre Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul."]
     ],
-    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 97 % dans la couche de 0,00 à 2,00 m sous le terrain naturel.", "⚠ Profil trop court — k surestimé. Pour CPT01, l'intégration s'est arrêtée à 1,20 m sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la contrainte était devenue négligeable. Le tassement est donc tronqué et le k affiché est trop élevé — c'est un écart du mauvais côté pour les moments de la dalle. Prolonger le profil : sous une fondation de 0,2 m, il faut typiquement descendre à 1 m.", "Précision du site : ces 1 m (2,5·B) se comptent sous l'assise ; le profil, saisi depuis le terrain naturel, doit donc descendre à au moins D + 2,5·B = 1,5 m sous le TN.", "Précision du site : pour CPT01, l'arrêt vient du plafond de calcul 6·B, pas de la fin du profil saisi ; le message de l'écran Streamlit, repris ci-dessus, le dit mal (défaut écrit dans docs/sol/RIGIDITE_SOL_MOTEUR.md).", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
+    "avis": ["Valeur unique : les modules ont été saisis directement, il n'y a donc pas d'incertitude de corrélation à reporter. Un module issu d'un CPT serait encadré : les corrélations divergent d'un facteur 2 à 4. Faire varier M à la main pour mesurer la sensibilité de la dalle.", "Où se fait le tassement (CPT01, centre) : 97 % dans la couche de 0,00 à 2,00 m sous le terrain naturel.", "⚠ Profil trop court — k surestimé. Pour CPT01, l'intégration s'est arrêtée à 1,20 m sous l'assise parce que les couches saisies s'arrêtent là, et non parce que la contrainte était devenue négligeable. Le tassement est donc tronqué et le k affiché est trop élevé — c'est un écart du mauvais côté pour les moments de la dalle. Prolonger le profil : sous une fondation de 0,2 m, il faut typiquement descendre à 1 m.", "Précision du site : ces 1 m (2,5·B) se comptent sous l'assise ; le profil, saisi depuis le terrain naturel, doit donc descendre à au moins D + 2,5·B = 1,5 m sous le TN.", "Précision du site : pour CPT01, l'arrêt vient du plafond de calcul 6·B, pas de la fin du profil saisi ; le message repris ci-dessus le dit mal.", "Le centre tasse plus que les bords, donc k y est plus faible. Encoder un k unique concentre artificiellement les réactions en rive : c'est le défaut connu du modèle de Winkler, pas de ce calcul.", "Valeurs de pré-dimensionnement. Les modules déduits d'un CPT sont des corrélations : elles divergent d'un facteur 2 à 4 selon les auteurs, d'où l'encadrement systématique. Se référer au rapport géotechnique et à l'EN 1997 pour le dimensionnement final."],
     "champs": {
      "B": "0,2",
      "D": "1",
@@ -744,7 +754,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-0,5 -1 0 0 0,5 1 1,2 1,5 100 150 20 22 37 50 CPT01 v0 v0"
+      "nombres": "0 0 0,5 1 1,2 1,5 100 150 20 22 37 50 CPT01 v0 v0 −0,5 −1"
      },
      {
       "cle": "coupe",
@@ -764,7 +774,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "119,88 119,88 159,08 159,08 2 2 60 479 60 479 60,48 60,48 60,48 60,48 60,48 79,54 79,54 C1z) CPT01"
      }
     ],
@@ -884,7 +894,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -904,7 +914,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -1022,7 +1032,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -1042,7 +1052,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -1162,7 +1172,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -1182,7 +1192,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -1302,7 +1312,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -1322,7 +1332,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -1482,7 +1492,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -1509,7 +1519,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15 706 15 706 15,71 15,71 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 8 8 C1z) CPT01 CPT02"
      }
     ],
@@ -1628,7 +1638,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 37 37 4 4,2 5 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 37 37 4 4,2 5 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -1648,7 +1658,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "10 10 13 714 13 714 13,71 13,71 13,71 13,71 13,71 22,96 22,96 25,54 25,54 42,61 42,61 C1z) CPT01"
      }
     ],
@@ -1832,7 +1842,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -1852,7 +1862,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -1985,7 +1995,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 1 100 125 2 20 25 3 3,15 37 37 4 50 75 CPT01 v0 v0"
+      "nombres": "0 0 1 100 125 2 20 25 3 3,15 37 37 4 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -2005,7 +2015,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "22 168 22 168 22,17 22,17 22,17 22,17 22,17 38,68 38,68 38,68 38,68 5 5 68,79 68,79 C1z) CPT01"
      }
     ],
@@ -2150,7 +2160,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -2177,11 +2187,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "1 118 1 677 1,12 1,12 1,12 1,68 1,68 1,68 1,81 1,81 100 2,72 2,72 3,04 4,55 67 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -2329,7 +2339,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -2356,11 +2366,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "1 118 1 677 1,12 1,12 1,12 1,68 1,68 1,68 1,81 1,81 100 2,72 2,72 3,04 4,55 67 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": [0, 2], "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": [0, 2], "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -2501,7 +2511,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 -3 -4 -5 -6 -7 0 0 0,6 0,6 0,9 1 100 12 125 20 25 50 7,83 75 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,6 0,9 1 100 12 125 20 25 50 7,83 75 CPT01 v0 v0 −1 −2 −3 −4 −5 −6 −7"
      },
      {
       "cle": "coupe",
@@ -2528,11 +2538,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "10 893 10,89 10,89 10,89 14,06 14,06 2 2 21,09 21,09 26,93 40,39 7 262 7,26 7,26 7,26 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 0.6, "L": 0.6, "D": 7.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 0.6, "L": 0.6, "D": 7.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -2690,7 +2700,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 -3 -4 -5 -6 -7 0 0 0,6 0,6 0,9 1 100 12 125 20 25 50 7,83 75 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,6 0,9 1 100 12 125 20 25 50 7,83 75 CPT01 v0 v0 −1 −2 −3 −4 −5 −6 −7"
      },
      {
       "cle": "coupe",
@@ -2717,11 +2727,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "10 893 10,89 10,89 10,89 14,06 14,06 2 2 21,09 21,09 26,93 40,39 7 262 7,26 7,26 7,26 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 0.6, "L": 0.6, "D": 7.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": {"nom": "CPT01", "source": "Tableau collé — 70 points", "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "avertissements": [], "nappe": 3.0, "seuil": 0.25, "h_min": 0.4, "origine": "fichier"}, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 0.6, "L": 0.6, "D": 7.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": {"nom": "CPT01", "source": "Tableau collé — 70 points", "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "avertissements": [], "nappe": 3.0, "seuil": 0.25, "h_min": 0.4, "origine": "fichier"}, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -2808,7 +2818,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-0,5 -1 -1,5 -2 0 0 0 0,2 0,4 0,5 0,6 0,8 1 1 2,1 20 3,1 CPT01 v0 v0"
+      "nombres": "0 0 0 0,2 0,4 0,5 0,6 0,8 1 1 2,1 20 3,1 CPT01 v0 v0 −0,5 −1 −1,5 −2"
      },
      {
       "cle": "coupe",
@@ -2835,11 +2845,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "0 0 0 0 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 10.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 10.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -2978,7 +2988,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 0,6 0,9 1 2 2 2,1 20 20 3,1 40 60 80 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,9 1 2 2 2,1 20 20 3,1 40 60 80 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -3005,11 +3015,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "1 875 1,87 1,87 1,87 2 812 2,81 2,81 2,81 3,22 3,22 4 4,82 4,82 5 5,34 8,02 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 10.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": false, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 10.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": false, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -3138,7 +3148,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 1 100 125 2 20 25 3 3,15 37 37 4 50 75 CPT01 v0 v0"
+      "nombres": "0 0 1 100 125 2 20 25 3 3,15 37 37 4 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -3158,7 +3168,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "22 168 22 168 22,17 22,17 22,17 22,17 22,17 38,68 38,68 38,68 38,68 5 5 68,79 68,79 C1z) CPT01"
      }
     ],
@@ -3296,7 +3306,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -3316,7 +3326,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -3462,7 +3472,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 12 150 19 2 20 3 4 4 5 50 7,9 9,5 CPT01 v0 v0"
+      "nombres": "0 0 1 100 12 150 19 2 20 3 4 4 5 50 7,9 9,5 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -3489,7 +3499,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 15,03 15,03 15,12 25 25,20 5 272 5,27 5,27 5,27 8 786 8,79 8,79 8,79 9,02 9,02 C1z) CPT01"
      }
     ],
@@ -3643,7 +3653,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 12 150 19 2 20 3 4 4 5 50 7,9 9,5 CPT01 v0 v0"
+      "nombres": "0 0 1 100 12 150 19 2 20 3 4 4 5 50 7,9 9,5 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -3670,7 +3680,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 15,03 15,03 15,12 25 25,20 5 272 5,27 5,27 5,27 8 786 8,79 8,79 8,79 9,02 9,02 C1z) CPT01"
      }
     ],
@@ -3812,14 +3822,14 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 1 1,9 100 125 13 2 20 25 50 75 CPT01 v0 v0"
+      "nombres": "0 0 1 1,9 100 125 13 2 20 25 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
       "titre": "Coupe · CPT01",
       "court": "Coupe",
       "legende": "à l'échelle · profondeurs sous le terrain naturel",
-      "nombres": "0 1 1 1 1,9 10 107,2 12 13 150 2,25 2,25 21 6,7 CPT01"
+      "nombres": "0 1 1 1 1,9 10 107,3 12 13 150 2,25 2,25 21 6,7 CPT01"
      },
      {
       "cle": "kb",
@@ -3839,7 +3849,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "14 283 14,28 14,28 14,28 23 805 23,81 23,81 23,81 24,24 24,24 40,39 40,39 41,27 5 68,78 8 C1z) CPT01"
      }
     ],
@@ -3974,11 +3984,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "0 0 0 0 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 0.8, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 50 points", "nappe": 3.0, "points": [[1.2, 2.0, 60.0], [1.4, 2.0, 60.0], [1.6, 2.0, 60.0], [1.8, 2.0, 60.0], [2.0, 2.0, 60.0], [2.2, 2.0, 60.0], [2.4, 2.0, 60.0], [2.6, 2.0, 60.0], [2.8, 2.0, 60.0], [3.0, 2.0, 60.0], [3.2, 9.0, 63.0], [3.4, 9.0, 63.0], [3.6, 9.0, 63.0], [3.8, 9.0, 63.0], [4.0, 9.0, 63.0], [4.2, 9.0, 63.0], [4.4, 9.0, 63.0], [4.6, 9.0, 63.0], [4.8, 9.0, 63.0], [5.0, 9.0, 63.0], [5.2, 9.0, 63.0], [5.4, 9.0, 63.0], [5.6, 9.0, 63.0], [5.8, 9.0, 63.0], [6.0, 9.0, 63.0], [6.2, 9.0, 63.0], [6.4, 9.0, 63.0], [6.6, 9.0, 63.0], [6.8, 9.0, 63.0], [7.0, 9.0, 63.0], [7.2, 9.0, 63.0], [7.4, 9.0, 63.0], [7.6, 9.0, 63.0], [7.8, 9.0, 63.0], [8.0, 9.0, 63.0], [8.2, 9.0, 63.0], [8.4, 9.0, 63.0], [8.6, 9.0, 63.0], [8.8, 9.0, 63.0], [9.0, 9.0, 63.0], [9.2, 9.0, 63.0], [9.4, 9.0, 63.0], [9.6, 9.0, 63.0], [9.8, 9.0, 63.0], [10.0, 9.0, 63.0], [10.2, 9.0, 63.0], [10.4, 9.0, 63.0], [10.6, 9.0, 63.0], [10.8, 9.0, 63.0], [11.0, 9.0, 63.0]], "couches": [{"type": "—", "h": 1.0, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 2.0, "qc": 2.0, "rf": 3.0, "M": 16.464, "gamma": 19.5, "M_haut": 27.441, "Ic": 2.594063454242232, "sbt": "Sable limoneux à limon sableux"}, {"type": "—", "h": 8.0, "qc": 9.0, "rf": 0.7, "M": 30.288, "gamma": 20.0, "M_haut": 82.803, "Ic": 1.8490581701017874, "sbt": "Sable propre à sable limoneux"}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 0.8, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 50 points", "nappe": 3.0, "points": [[1.2, 2.0, 60.0], [1.4, 2.0, 60.0], [1.6, 2.0, 60.0], [1.8, 2.0, 60.0], [2.0, 2.0, 60.0], [2.2, 2.0, 60.0], [2.4, 2.0, 60.0], [2.6, 2.0, 60.0], [2.8, 2.0, 60.0], [3.0, 2.0, 60.0], [3.2, 9.0, 63.0], [3.4, 9.0, 63.0], [3.6, 9.0, 63.0], [3.8, 9.0, 63.0], [4.0, 9.0, 63.0], [4.2, 9.0, 63.0], [4.4, 9.0, 63.0], [4.6, 9.0, 63.0], [4.8, 9.0, 63.0], [5.0, 9.0, 63.0], [5.2, 9.0, 63.0], [5.4, 9.0, 63.0], [5.6, 9.0, 63.0], [5.8, 9.0, 63.0], [6.0, 9.0, 63.0], [6.2, 9.0, 63.0], [6.4, 9.0, 63.0], [6.6, 9.0, 63.0], [6.8, 9.0, 63.0], [7.0, 9.0, 63.0], [7.2, 9.0, 63.0], [7.4, 9.0, 63.0], [7.6, 9.0, 63.0], [7.8, 9.0, 63.0], [8.0, 9.0, 63.0], [8.2, 9.0, 63.0], [8.4, 9.0, 63.0], [8.6, 9.0, 63.0], [8.8, 9.0, 63.0], [9.0, 9.0, 63.0], [9.2, 9.0, 63.0], [9.4, 9.0, 63.0], [9.6, 9.0, 63.0], [9.8, 9.0, 63.0], [10.0, 9.0, 63.0], [10.2, 9.0, 63.0], [10.4, 9.0, 63.0], [10.6, 9.0, 63.0], [10.8, 9.0, 63.0], [11.0, 9.0, 63.0]], "couches": [{"type": "—", "h": 1.0, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 2.0, "qc": 2.0, "rf": 3.0, "M": 16.464, "gamma": 19.5, "M_haut": 27.441, "Ic": 2.594063454242232, "sbt": "Sable limoneux à limon sableux"}, {"type": "—", "h": 8.0, "qc": 9.0, "rf": 0.7, "M": 30.288, "gamma": 20.0, "M_haut": 82.803, "Ic": 1.8490581701017874, "sbt": "Sable propre à sable limoneux"}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": false, "assise": null, "terrains": {}, "attente": {}}, "modules": {"1": [false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -4128,7 +4138,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 0,36 0,41 1 100 150 2 20 21 27 3 4 4,05 5 50 CPT01 v0 v0"
+      "nombres": "0 0 0,36 0,41 1 100 150 2 20 21 27 3 4 4,05 5 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -4155,7 +4165,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "0,62 0,62 0,62 0,95 0,95 1 196 1,20 1,20 1,20 1,41 1,82 1,82 109 2,68 210 620 C1z) CPT01"
      }
     ],
@@ -4309,14 +4319,14 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 0,12 0,36 1 100 150 2 20 21 27 3 4 4,05 5 50 CPT01 v0 v0"
+      "nombres": "0 0 0,13 0,36 1 100 150 2 20 21 27 3 4 4,05 5 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
       "titre": "Coupe · CPT01",
       "court": "Coupe",
       "legende": "à l'échelle · profondeurs sous le terrain naturel",
-      "nombres": "0 0,12 0,17 0,36 0,61 1 1 10 130,5 150 2 2 2 2 2,8 21 21 27 3,4 35 35 4,05 74 CPT01"
+      "nombres": "0 0,13 0,17 0,36 0,61 1 1 10 130,5 150 2 2 2 2 2,8 21 21 27 3,4 35 35 4,05 74 CPT01"
      },
      {
       "cle": "kb",
@@ -4336,7 +4346,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "0,25 0,25 0,25 0,36 0,36 0,36 0,40 0,40 0,57 0,57 0,61 0,88 252 361 362 519 C1z) CPT01"
      }
     ],
@@ -4362,7 +4372,7 @@
     "phrase": "",
     "resultat": [
      ["F1 Sondage CPT · semelle", "2", "×", "2 m"],
-     ["assise à la cote", "-1,00", "·"],
+     ["assise à la cote", "−1,00", "·"],
      ["q =", "150 kPa"],
      ["k", "15,71 MN/m³"],
      ["Enveloppe tous sondages · centre k =", "15,71 MN/m³", "=", "15 706 kN/m³", "·"],
@@ -4390,7 +4400,7 @@
      ["Boussinesq/Newmark, module oedométrique Semelle", "2", "×", "2 m", "·"],
      ["assise D =", "1 m"],
      ["(terrain", "0,00,"],
-     ["assise", "-1,00 q)", "=", "150 kPa", "·"],
+     ["assise", "−1,00 q)", "=", "150 kPa", "·"],
      ["pression nette Sans nappe Arrêt : Δσ ≤", "20 %", "·"],
      ["σ' v0 , au-delà de B, plafond 6·B Position Formule w k [kN/m³] k [MN/m³] Centre k = q net / w", "8,4 mm", "15 706", "15,71"],
      ["Milieu du grand côté k = q net / w", "4,8 mm", "27 400", "27,40"],
@@ -4459,7 +4469,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0"
+      "nombres": "0 0 1 100 150 2 20 22 3 3,65 37 4 50 CPT01 v0 v0 −1"
      },
      {
       "cle": "coupe",
@@ -4479,7 +4489,7 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "15 706 15 706 15,71 15,71 15,71 15,71 15,71 27,40 27,40 27,40 27,40 47,31 47,31 8 8 C1z) CPT01"
      }
     ],
@@ -4627,7 +4637,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -4654,11 +4664,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "1 118 1 677 1,12 1,12 1,12 1,68 1,68 1,68 1,81 1,81 100 2,72 2,72 3,04 4,55 67 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.4, "terrains": {"1": 52.4}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.4, "terrains": {"1": 52.4}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -4802,7 +4812,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,3 4 50 75 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,3 4 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -4829,11 +4839,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "0,98 0,98 0,98 1 476 1,48 1,48 1,48 1,61 1,61 106 2,42 2,42 2,80 4,20 71 984 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.0, "terrains": {"1": 52.4}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.0, "terrains": {"1": 52.4}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -5035,7 +5045,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -5069,11 +5079,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "0,91 0,91 0,91 1 118 1 370 1 677 1,12 1,37 1,51 1,51 1,68 1,68 1,68 100 110 2,71 2,72 2,72 4,55 67 73 913 C1z) CPT01 CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}, {"id": 2, "nom": "CPT01 (copie)", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.4, "terrains": {"1": 52.4, "2": 53.0}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}, {"id": 2, "nom": "CPT01 (copie)", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.4, "terrains": {"1": 52.4, "2": 53.0}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -5208,11 +5218,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "0 0 0 0 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.4, "terrains": {"1": 49.0}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.4, "terrains": {"1": 49.0}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   },
   {
@@ -5356,7 +5366,7 @@
       "titre": "Diffusion · CPT01",
       "court": "Diffusion",
       "legende": "Δσ décroît avec la profondeur ; le calcul s'arrête où Δσ croise le critère",
-      "nombres": "-1 -2 0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0"
+      "nombres": "0 0 0,6 0,9 1 100 125 2 2,1 20 25 3 3,1 3,5 4 50 75 CPT01 v0 v0 −1 −2"
      },
      {
       "cle": "coupe",
@@ -5383,11 +5393,11 @@
       "cle": "scia",
       "titre": "À encoder dans SCIA · Centre",
       "court": "Tableau",
-      "legende": "les valeurs de l'écran Streamlit, arrondies comme lui",
+      "legende": "k bas et k haut de chaque sondage, en MN/m³ et en kN/m³, et le tassement w",
       "nombres": "1 118 1 677 1,12 1,12 1,12 1,68 1,68 1,68 1,81 1,81 100 2,72 2,72 3,04 4,55 67 C1z) CPT01"
      }
     ],
-    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.4, "terrains": {"1": 52.4}, "attente": {}}}], "actif": 0}
+    "etat": {"version": 1, "fondations": [{"nom": "F1", "mode": "cpt", "B": 2.0, "L": 2.0, "D": 2.0, "q": 150.0, "nappe": 3.0, "nu": 0.3, "nappe_active": true, "q_net": true, "critere": 20, "position": "centre", "sondages": [{"id": 1, "nom": "CPT01", "source": "Tableau collé — 70 points", "nappe": 3.0, "points": [[1.21, 0.01, null], [1.41, 2.1, null], [1.61, 2.2, null], [1.81, 2.0, null], [2.01, 2.1, null], [2.21, 2.2, null], [2.41, 2.0, null], [2.61, 2.1, null], [2.81, 2.2, null], [3.01, 2.0, null], [3.21, 2.1, null], [3.41, 2.2, null], [3.61, 2.0, null], [3.81, 0.6, null], [4.01, 0.6, null], [4.21, 0.6, null], [4.41, 0.6, null], [4.61, 0.6, null], [4.81, 0.6, null], [5.01, 0.6, null], [5.21, 0.6, null], [5.41, 0.6, null], [5.61, 0.6, null], [5.81, 0.6, null], [6.01, 0.6, null], [6.21, 0.6, null], [6.41, 0.6, null], [6.61, 0.6, null], [6.81, 0.6, null], [7.01, 0.6, null], [7.21, 6.0, null], [7.41, 6.18, null], [7.61, 6.37, null], [7.81, 6.56, null], [8.01, 6.75, null], [8.21, 6.96, null], [8.41, 7.16, null], [8.61, 7.38, null], [8.81, 7.6, null], [9.01, 7.83, null], [9.21, 8.06, null], [9.41, 8.31, null], [9.61, 8.55, null], [9.81, 8.81, null], [10.01, 9.08, null], [10.21, 9.35, null], [10.41, 9.63, null], [10.61, 9.92, null], [10.81, 10.21, null], [11.01, 10.52, null], [11.21, 10.84, null], [11.41, 11.16, null], [11.61, 11.5, null], [11.81, 11.84, null], [12.01, 12.2, null], [12.21, 12.56, null], [12.41, 12.94, null], [12.61, 13.33, null], [12.81, 13.73, null], [13.01, 14.14, null], [13.21, 14.56, null], [13.41, 15.0, null], [13.61, 15.45, null], [13.81, 15.91, null], [14.01, 16.39, null], [14.21, 16.88, null], [14.41, 17.39, null], [14.61, 17.91, null], [14.81, 18.45, null], [15.01, 19.0, null]], "couches": [{"type": "—", "h": 1.31, "qc": 0.0, "rf": 0.0, "M": 0.0, "gamma": 19.0, "M_haut": null, "Ic": null, "sbt": null}, {"type": "—", "h": 0.69, "qc": 2.097, "rf": 0.0, "M": 3.146, "gamma": 19.0, "M_haut": 4.719, "Ic": null, "sbt": null}, {"type": "—", "h": 1.71, "qc": 2.097, "rf": 0.0, "M": 3.145, "gamma": 19.0, "M_haut": 4.717, "Ic": null, "sbt": null}, {"type": "—", "h": 3.4, "qc": 0.6, "rf": 0.0, "M": 0.9, "gamma": 19.0, "M_haut": 1.35, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 7.831, "rf": 0.0, "M": 11.747, "gamma": 19.0, "M_haut": 17.621, "Ic": null, "sbt": null}, {"type": "—", "h": 4.0, "qc": 14.144, "rf": 0.0, "M": 21.215, "gamma": 19.0, "M_haut": 31.823, "Ic": null, "sbt": null}], "import": null, "colle": ""}], "rapide": {"q": 150.0, "w": 20.0}, "theories": {"E": 25.0, "B": 2.0, "L": 2.0, "nu": 0.3}, "abaque": {"B": 2.0, "w_ref": 20.0}, "plat": {"B": 200.0, "L": 200.0, "alpha": 0.5, "E": 30.0, "mortier": false, "tg": 20.0, "Eg": 20.0}, "trace": 0, "qc_seul": {"a_bas": 1.5, "a_haut": 2.25}, "ouverte": null, "cotes": {"actif": true, "assise": 50.4, "terrains": {"1": 52.4}, "attente": {}}, "modules": {"1": [false, false, false, false, false, false]}}], "actif": 0}
    }
   }
  ]

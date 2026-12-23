@@ -600,11 +600,11 @@ chk(f"chaque fenêtre annoncée existe ; chaque formule du moteur y est à la le
 # d'avant) ; le verdict et la ligne du tableau quand l'état publié n'est pas celui du classeur (FGE-05)
 REF_ = "classeurs du bureau « Fondation grue tour sur pieux » (BASE, GWW, variantes 4 et 8 pieux) relus le 11/11/2026"
 PHRASES = {
-    "ecarts S8": ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
+    "ecarts S8": ("Le calcul est celui du classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses tableaux) : les "
                   "autres écarts ne sont pas corrigés. « Classeur » est la valeur que donne la règle du classeur ; « redémontré », celle "
                   "que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis) — pour le moment maximal, la "
                   "valeur publiée."),
-    "ecarts variantes": ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
+    "ecarts variantes": ("Le calcul est celui du classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
                          "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis)."),
     "pied S8": (f"Formules, unités et arrondis : ceux des {REF_}. Chaque ligne qui reproduit une valeur de la fiche porte sa cellule ; le "
                 "moment maximal, publié exact, et ce qui en découle n'en portent pas — l'écart E8 donne la valeur du classeur ; les écarts "
@@ -782,8 +782,11 @@ def fautes_vues(mod, etat, cas, sc=SC):
         if dim.get("M_min") is not None:
             attendus.append(f"classeur : M min = {fr(dim['M_min'])}")
         attendus.append(f"classeur : V max = {fr(dim['V_max'])}")   # la valeur du classeur, une grandeur : jamais de signe
+        # (lot DH, étape 4, K4.3 — le harnais SUIT : les valeurs des diagrammes s'écrivent par l'écrivain des résultats, les
+        #  milliers à l'espace fine — avant « 1101,4 kN » → après « 1 101,4 kN » ; la valeur se compare sans ses milliers)
+        sans_milliers = {re.sub(r"(?<=\d)[ \u202f\u00a0](?=\d{3}(?!\d))", "", t) for t in textes}
         for a in attendus:
-            if a not in textes:
+            if a not in sans_milliers:
                 fautes.append((cas, v["cle"], "texte attendu absent", a))
         if sum(1 for t in textes if t in [p["titre"].replace("CAS ", "") for p in el["positions"]]) != len(el["positions"]):
             fautes.append((cas, v["cle"], "une rangée par position de tolérance"))
@@ -1058,7 +1061,7 @@ def fautes_fichiers(m):
 G_ = ETATS["classeur Greenwood"]
 MUTATIONS_ECRAN = [
     ("le verdict montre la première vérification, pas celle qui gouverne", 'v = next(x for x in r["verifications"] if x["cle"] == g["cle"])', 'v = r["verifications"][0]', tous_resultats),
-    ("la comparaison écrit la limite à la place de la valeur", "s = f\"{a} {_n(v['valeur'], v['unite'])} {signe}", "s = f\"{a} {_n(v['limite'], v['unite'])} {signe}", tous_resultats),
+    ("la comparaison écrit la limite à la place de la valeur", "s = f\"{a} {_cote(v, 'valeur')} {signe}", "s = f\"{a} {_cote(v, 'limite')} {signe}", tous_resultats),
     ("le signe de la comparaison est inversé", 'signe = "≤" if v["valeur"] <= v["limite"] else "&gt;"', 'signe = "≤" if v["valeur"] >= v["limite"] else "&gt;"', tous_resultats),
     ("l'état « LIMITE » du classeur n'est plus écrit sur la ligne", 'if etat and v["etat_classeur"] != K.OK:', "if False:", tous_resultats),
     ("une vérification « LIMITE » ou « PAS OK » garde la couleur de son taux", 'if v["etat"] != MO.OK:\n        return NIVEAUX_ETAT[v["etat"]]', "if False:\n        return 'p'", tous_resultats),
@@ -1068,8 +1071,12 @@ MUTATIONS_ECRAN = [
      'etat_txt = MOTS_BLOC[b["etat"]] + (f" · {_pct(taux[0])}" if taux else "")', tous_resultats),
     ("le cisaillement τ n'est plus montré", '            if "formule" in info:\n                rows += C.ligne_verif(info["nom"]', '            if False:\n                rows += C.ligne_verif(info["nom"]', tous_resultats),
     ("la zone de cisaillement est toujours verte", 'None, NIVEAUX_ETAT[info["etat"]],\n', 'None, "p",\n', tous_resultats),
-    ("les deux valeurs d'un écart sont interverties", "cmp_ = f\"classeur {_val_ecart(e['classeur'])}{u} · redémontré {_val_ecart(e['redemontre'])}{u}\"",
-     "cmp_ = f\"classeur {_val_ecart(e['redemontre'])}{u} · redémontré {_val_ecart(e['classeur'])}{u}\"", tous_resultats),
+    # (lot DH, étape 4, K5.3c : la ligne nomme la valeur saisie — le harnais suit l'écriture en deux lignes)
+    ("les deux valeurs d'un écart sont interverties",
+     "cmp_ = (f\"classeur {_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u} · \"\n"
+     "                        f\"redémontré {_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}\")",
+     "cmp_ = (f\"classeur {_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u} · \"\n"
+     "                        f\"redémontré {_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}\")", tous_resultats),
     ("le dernier écart n'est pas montré", '        rows = ""\n        for e in r["ecarts"]:\n            niv = "r" if e["change_verdict"]',
      '        rows = ""\n        for e in r["ecarts"][:-1]:\n            niv = "r" if e["change_verdict"]', tous_resultats),
     ("un contrôle de géométrie non respecté est dit « OK »", 'None, "p" if c["ok"] else "r", etat_txt="OK" if c["ok"] else "Non respecté")', 'None, "p", etat_txt="OK")', tous_resultats),
@@ -1087,7 +1094,7 @@ MUTATIONS_ECRAN = [
     ("la cellule du classeur n'est plus écrite après une formule", '''    cel = f'<span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""''', '    cel = ""',
      lambda m: fautes_fenetres(m, G_, "GWW")),
     ("une fenêtre ne montre que la première formule de sa vérification", '            g = _groupe(v["nom"], v["formules"])', '            g = _groupe(v["nom"], v["formules"][:1])', lambda m: fautes_fenetres(m, G_, "GWW")),
-    ("le tableau d'une fenêtre écrit la limite deux fois", "\"valeur\": f\"{a} = {_nu(v['valeur'], v['unite'])}\"", "\"valeur\": f\"{a} = {_nu(v['limite'], v['unite'])}\"", lambda m: fautes_fenetres(m, G_, "GWW")),
+    ("le tableau d'une fenêtre écrit la limite deux fois", "\"valeur\": f\"{a} = {_cote_u(v, 'valeur')}\"", "\"valeur\": f\"{a} = {_cote_u(v, 'limite')}\"", lambda m: fautes_fenetres(m, G_, "GWW")),
     ("la fenêtre des cas de la grue écrit le maximum de la première position partout", "g, mx = t[\"geometrie\"], t[\"max\"]", "g, mx = t[\"geometrie\"], r[\"tableau_cas\"][0][\"max\"]",
      lambda m: fautes_fenetres(m, G_, "GWW")),
     ("le message d'un écart n'est plus dans sa fenêtre", '<div class="fg-msg">{C.symb_math(e["message"])}</div>', '<div class="fg-msg"></div>', lambda m: fautes_fenetres(m, G_, "GWW")),
@@ -1114,7 +1121,8 @@ MUTATIONS_EXPORT = [
     ("le tableau des armatures oublie les étriers", '        elif a["genre"] == "etriers":\n            lignes.append(', '        elif a["genre"] == "etriers":\n            (lambda *_: None)('),
 ]
 MUTATIONS_DESSINS = [
-    ("le moment coté est celui du classeur, pas l'extremum de l'enveloppe", '            texte = f"{_fr(val)} {unite} à x = {_fr(x, 2)} m"', '            texte = f"{_fr(reperes[0][1] or val)} {unite} à x = {_fr(x, 2)} m"'),
+    # (lot DH, étape 4, K4.3 : la cible SUIT la source — l'abscisse s'écrit par la règle des mètres, N.metres)
+    ("le moment coté est celui du classeur, pas l'extremum de l'enveloppe", '            texte = f"{_fr(val)} {unite} à x = {N.metres(x)} m"', '            texte = f"{_fr(reperes[0][1] or val)} {unite} à x = {N.metres(x)} m"'),
     ("les valeurs du classeur ne sont plus repérées sur les diagrammes", '            texte = f"classeur : {nom} = {_fr(ecrit)}"', '            continue'),
     ("le tranchant du classeur est écrit avec le signe du côté où il est tracé (« V max = −820,8 », trouvé le 11/11/2026)",
      '            texte = f"classeur : {nom} = {_fr(ecrit)}"', '            texte = f"classeur : {nom} = {_fr(val)}"'),

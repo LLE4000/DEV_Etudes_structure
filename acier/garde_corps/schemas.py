@@ -37,11 +37,15 @@ Rien n'est recalculé : tout vient de ``etat.verifier``. Pureté : aucun Streaml
 import math
 from typing import Dict, List, Optional, Tuple
 
+from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
     Dessin, Feuille, Options, PALETTE, _circle, _group, _hachures, _path, _poly, _rect, _rect_pts, _rect_rompu, _text, vers_svg)
 from acier.formats import F, f0
+from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
+from acier.soudures import affichage as AF
 from acier.soudures.schemas import (_arc_moment, _bb, _bloc_efforts, _etendre, _fleche, _fs, _label, _nom, _normal,   # briques partagées
                                     _trait_coupe, _tw)
+from rdm import placement as PL
 
 from . import bibliotheque as BI
 from . import charges as CH
@@ -101,8 +105,153 @@ def _pas(x0: float, x1: float, pas: float) -> List[float]:
     return out
 
 
+# (lot DH, étape 4, P9 — K4.4/K5.3b et reliquat 30, décision du bureau du 19/12/2026) LES NOMBRES DES DESSINS. Une COTE est une
+# saisie (H, h_bas, e_b, b_p, e_x, t_p, a…), ou ce qui s'en déduit exactement (une longueur de tronçon, une pince) : elle
+# s'écrit telle que tapée (« e_b 110,125 », « a 4,125 » ; avant, le kit l'arrondissait au dixième : « 110,1 », « 4,1 » à côté
+# de « a 4,125 » de la vue des soudures) ; une valeur CALCULÉE (un bras m, z ; une division qui ne tombe pas sur le
+# millième) garde l'écriture des moteurs (``f0``). Le kit partagé reçoit le texte déjà écrit (``Feuille.valeur``, T3 c) :
+# ``_Feuille`` le lui passe pour chaque cote qui n'est pas calculée. Une CHARGE saisie s'écrit telle que tapée, deux
+# décimales au moins (« q_h = 0,50 kN/m », « 0,905 ») ; un EFFORT calculé par l'écrivain de la vue des soudures
+# (``affichage.effort`` : « V = 0,675 kN », comme sa vue sur la même page).
+def _cote(v: float) -> str:
+    """Une cote : telle que tapée sur le millième de mm (une saisie, une somme ou une moitié de saisies), sinon ``f0``."""
+    v = round(float(v), 6)                     # (le bruit d'une somme de positions : 900,125 reste 900,125)
+    return AF.saisie(v) if AF.est_saisie(v) else f0(v)
+
+
+def _charge(x: float) -> str:
+    """Une charge SAISIE (q_h, q_v, Q, Q_r, q_r, P) telle que tapée, deux décimales au moins : « 0,50 », « 0,905 »."""
+    return EC.saisie(float(x), 2)
+
+
+# (lot DH, étape 4, P9 — K1.5, décision du bureau du 19/12/2026) LES TEXTES DES VUES EN PLAN ET EN SECTION se posent sur une
+# place LIBRE, par la règle commune (``rdm/placement.py``, importée telle quelle), à leur taille IMPRIMÉE.
+# - ``T_MIN_KIT`` : la plus petite taille qu'imprime le peintre des notes du kit (``rapport._peindre_prim`` :
+#   max(3,0 ; corps × échelle)) — COPIE NOMMÉE, tests/test_garde_corps_schemas.py les lie ;
+# - ``largeur_prudente`` : la largeur qu'un texte prend AU PLUS, que la règle attend de l'appelant — la table de l'écran
+#   (COPIE NOMMÉE de ``api_web.commun.LARGEUR_ECRAN`` : le moteur ne lit pas l'écran ; le même test les lie), plus large
+#   que Carlito, la police de la note ; le « _ » d'un symbole (« q_h ») que la note imprime tel quel y compte comme un signe.
+T_MIN_KIT = 3.0
+LARGEUR_PRUDENTE = {"nul": (0.0, 0.0), "etroit": (0.38, 0.41), "minuscule": (0.65, 0.69), "chiffre": (0.65, 0.68),
+                    "signe": (0.67, 0.68), "capitale": (0.78, 0.80), "large": (1.0, 1.04)}
+_NULS = frozenset("\u200b\u200c\u200d\u2060")
+_ETROITS = frozenset("fijlrtı .,:;'’·|()[]!\u00a0\u202f")
+_LARGES = frozenset("mwMWœŒ%ψφ")
+
+
+def _sorte(ch: str) -> str:
+    if ch in _NULS:
+        return "nul"
+    if ch in _ETROITS:
+        return "etroit"
+    if ch in _LARGES:
+        return "large"
+    if ch.isdigit():
+        return "chiffre"
+    if ch.islower():
+        return "minuscule"
+    return "capitale" if ch.isupper() else "signe"
+
+
+def largeur_prudente(texte: str, taille: float, gras: bool = False) -> float:
+    """La largeur qu'un texte des dessins prend au plus, à la taille ``taille`` (l'écran et la note)."""
+    g = 1 if gras else 0
+    return taille * sum(LARGEUR_PRUDENTE[_sorte(ch)][g] for ch in str(texte))
+
+
+def _placeur(t: float) -> "PL.Placeur":
+    """La règle de place libre d'une vue dont les textes s'impriment à ``t`` (unités du dessin) : ``pt`` en déduit l'écart
+    « l'un sur l'autre » (0,5 pt imprimé) en le supposant imprimé à ``T_MIN_KIT`` — le plus petit, donc l'écart le plus grand."""
+    return PL.Placeur(largeur_prudente, T_MIN_KIT / t)
+
+
+def _boites(p: Dict, t: float, ox: float = 0.0, oy: float = 0.0) -> List[Tuple["PL.Boite", float, str]]:
+    """Les places que prend une primitive : un trait, une pièce, un fond (taille 0) ; un texte, sa boîte à sa taille
+    IMPRIMÉE (``t`` au moins) ; un groupe transformé (une étiquette à halo), son fond et son texte."""
+    k = p["t"]
+    if k == "text":
+        if not str(p.get("txt") or "").strip():
+            return []
+        x = ox + (p["x"] if p.get("x") is not None else 0.0)
+        y = oy + (p["y"] if p.get("y") is not None else 0.0)
+        taille = max(float(p["size"]), t)
+        ancre = p.get("anchor") if p.get("anchor") in PL.ANCRES and p.get("x") is not None else "middle"
+        return [(PL.boite(x, y, p["txt"], taille, ancre, largeur_prudente, True), taille, p["txt"])]
+    if k == "g":
+        if "x" in p and p.get("x") is not None:
+            ox, oy = ox + p["x"], oy + p["y"]
+        return [b for e in p["enfants"] for b in _boites(e, t, ox, oy)]
+    if k == "rect":
+        return [(PL.Boite(ox + p["x"], oy + p["y"], ox + p["x"] + p["w"], oy + p["y"] + p["h"]), 0.0, "")]
+    if k == "circle":
+        return [(PL.Boite(ox + p["cx"] - p["r"], oy + p["cy"] - p["r"], ox + p["cx"] + p["r"], oy + p["cy"] + p["r"]), 0.0, "")]
+    lignes = [p["pts"]] if k == "poly" else p.get("lignes", [])
+    out = []
+    for l in lignes:
+        if l:
+            xs, ys = [q[0] for q in l], [q[1] for q in l]
+            out.append((PL.Boite(ox + min(xs), oy + min(ys), ox + max(xs), oy + max(ys)), 0.0, ""))
+    return out
+
+
+def _occuper(P: "PL.Placeur", prims: List[Dict], t: float) -> None:
+    """Tout ce que la vue a déjà peint compte pour les textes qui se posent ensuite."""
+    for p in prims:
+        for b, taille, texte in _boites(p, t):
+            P.occuper(b, taille, texte)
+
+
+def _etendre_boites(bb: Dict, boites, marge: float) -> Dict:
+    """La boîte de vue élargie aux textes posés (leur boîte à la taille imprimée, plus ``marge``)."""
+    bb = dict(bb)
+    for b in boites:
+        bb["x1"], bb["y1"] = min(bb["x1"], b.x0 - marge), min(bb["y1"], b.y0 - marge)
+        bb["x2"], bb["y2"] = max(bb["x2"], b.x1 + marge), max(bb["y2"], b.y1 + marge)
+    return bb
+
+
+class _Feuille(Feuille):
+    """La feuille de cotation du kit, chaque cote non CALCULÉE (``calc``) et chaque étiquette écrites par ``_cote``.
+
+    (lot DH, étape 4, P9 — K1.5) ``t`` : la taille IMPRIMÉE de ses textes, en unités du dessin — celle de l'écran (``fs``),
+    ou plus : le peintre de la note n'imprime aucun texte sous ``T_MIN_KIT`` pt, et une vue peinte petite (la vue en plan,
+    1,1 à 2,3 pt par corps ``fs``) voyait ses textes grandir APRÈS avoir été rangés — ses rangées (cotes, bloc des charges,
+    titre) se touchaient. Les rangées s'espacent alors à la taille imprimée, et la vue les contient."""
+
+    def __init__(self, bb, fs, opt, t: float = 0.0):
+        super().__init__(bb, fs, opt)
+        self.t = max(fs, t or 0.0)
+        if self.t > fs:
+            T = self.t
+            self.gap = 2.35 * T
+            self.o = {"T": bb["y1"] - 1.5 * T, "B": bb["y2"] + 2.0 * T, "L": bb["x1"] - 1.4 * T, "R": bb["x2"] + 2.0 * T}
+
+    def finish(self, body, lines, aria):
+        if self.t > self.fs:
+            n, T, fs = self.rows, self.t, self.fs
+            if n["T"]:
+                self.ex["y1"] = min(self.ex["y1"], self.pos("T", len(n["T"]) - 1) - 0.42 * fs - 1.1 * T)
+            if n["L"]:
+                self.ex["x1"] = min(self.ex["x1"], self.pos("L", len(n["L"]) - 1) - 0.42 * fs - 1.1 * T)
+            if n["B"]:
+                self.ex["y2"] = max(self.ex["y2"], self.pos("B", len(n["B"]) - 1) + 0.3 * fs + 0.45 * T)
+            if n["R"]:
+                self.ex["x2"] = max(self.ex["x2"], self.pos("R", len(n["R"]) - 1) + 0.45 * T)
+        return super().finish(body, lines, aria)
+
+    def dim(self, d):
+        if not d.get("calc") and d.get("ecrit") is None:
+            d = dict(d, ecrit=_cote(d["val"]))
+        return super().dim(d)
+
+    def tag(self, x, y, d):
+        if d.get("ecrit") is None:
+            d = dict(d, ecrit=_cote(d["val"]))
+        return super().tag(x, y, d)
+
+
 def _kn(v_N: float) -> str:
-    return F(abs(v_N) / 1e3, 2) + " kN"
+    return AF.effort(abs(v_N) / 1e3, 2) + " kN"
 
 
 def _dim_sec(sec: Optional[Dict]) -> Tuple[float, float]:
@@ -135,7 +284,7 @@ def _chaine(S, side: str, vals: List[float], o: float, lvl: int = 1):
         dln = _path(["dln"], [[(p, vals[0]), (p, vals[-1])]] + [[(p - t, v + t), (p + t, v - t)] for v in vals], hint="V")
     labs = []
     for v0, v1 in zip(vals[:-1], vals[1:]):
-        txt = f0(v1 - v0)
+        txt = _cote(v1 - v0)
         court = v1 - v0 < S.tw(txt) + 0.9 * fs
         c = (v0 + v1) / 2
         d = dict(id=f"ch{len(labs)}", sym="", lvl=lvl)
@@ -282,7 +431,7 @@ def _chaine_prims(s, xs: List[float], y: float, fs: float):
     s.append(_path(["ext"], [[(x, y - 1.0 * fs), (x, y + 0.45 * fs)] for x in xs], hint="V"))
     s.append(_path(["dln"], [[(xs[0], y), (xs[-1], y)]] + [[(x - t, y + t), (x + t, y - t)] for x in xs], hint="H"))
     for x0, x1 in zip(xs[:-1], xs[1:]):
-        s.append(_text(["tx2"], (x0 + x1) / 2, y - 0.42 * fs, f0(x1 - x0), fs))
+        s.append(_text(["tx2"], (x0 + x1) / 2, y - 0.42 * fs, _cote(x1 - x0), fs))
 
 
 def _efforts_fixation(res: Dict) -> Tuple[str, float, float, float]:
@@ -331,7 +480,7 @@ def _efforts_fixation(res: Dict) -> Tuple[str, float, float, float]:
 
 def _texte_efforts(cas: str, V: float, N: float, M: float) -> str:
     return ((cas + " : ") if cas else "") + "V = " + _kn(V) + " · N = " + _kn(N) + (" (compression)" if N > 0 else " (traction)" if N < 0 else "") \
-        + " · M = " + F(M / 1e6, 3) + " kN·m"
+        + " · M = " + AF.effort(M / 1e6, 2) + " kN·m"
 
 
 # ====================================================================== élévation
@@ -483,24 +632,24 @@ def elevation(res: Dict, opt: Options) -> Dessin:
     if ch["mode"] == "P":
         for i, m in enumerate(montants):
             _normal(s, (m["x"], y_mc), True, "P" if i == 0 else "", fs)
-        items.append(f"P = {F(ch['P'], 2)} kN par montant ⊙ (vers soi)")
+        items.append(f"P = {_charge(ch['P'])} kN par montant ⊙ (vers soi)")
     else:
         for i, x in enumerate(xs_q):
             _normal(s, (x, y_mc), True, "q_h" if i == 0 else "", fs)
-        items.append(f"q_h = {F(ch['qh'], 2)} kN/m ⊙ (vers soi)")
+        items.append(f"q_h = {_charge(ch['qh'])} kN/m ⊙ (vers soi)")
     if ch["qv"] > 0:
         for i, x in enumerate(xs_q):
             _fleche(s, (x, y_mc - h_mc / 2 - 3.2 * fs), (x, y_mc - h_mc / 2 - 0.2 * fs), "q_v" if i == 0 else "", fs, cote=+1)
-        items.append(f"q_v = {F(ch['qv'], 2)} kN/m ↓")
+        items.append(f"q_v = {_charge(ch['qv'])} kN/m ↓")
     if ch.get("Q", 0) > 0:
-        items.append(f"Q = {F(ch['Q'], 2)} kN sur la main courante")
+        items.append(f"Q = {_charge(ch['Q'])} kN sur la main courante")
     if typ in ("barreaux", "lisses", "panneau") and y_bas - y_haut > 2 * fs:
         mg = _montant_gouvernant(res) or {"x": -1.0}
         t = next((t for t in travees if abs(t["x0"] - mg["x"]) < 1e-6), None) or next((t for t in travees if abs(t["x0"] + t["L"] - mg["x"]) < 1e-6), travees[0])
         xq, yq = t["x0"] + t["L"] / 2, (y_haut + y_bas) / 2
         _normal(s, (xq, yq), True, "Q_r", fs, etiq=(xq + 0.55 * fs + _tw("Q_r", fs) / 2 + 0.7 * fs, yq + 0.34 * fs))
-        items.append(f"Q_r = {F(ch['Qr'], 2)} kN ⊙")
-        items.append(f"q_r = {F(ch['qr'], 2)} kN/m²")
+        items.append(f"Q_r = {_charge(ch['Qr'])} kN ⊙")
+        items.append(f"q_r = {_charge(ch['qr'])} kN/m²")
     # le repère de la coupe A-A, dans la travée à côté du montant gouvernant
     xc = _x_coupe(res)
     if any(abs(xc - xq) < 1.2 * fs for xq in xs_q):
@@ -516,7 +665,7 @@ def elevation(res: Dict, opt: Options) -> Dessin:
     def X(x):
         return x * ca
     # la feuille : chaîne des entraxes sur une rangée, L, H, h_bas, e_b ou e_l, noms, gouvernant, charges
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     if not pente:
         _chaine(S, "B", [0.0] + [t["x0"] + t["L"] for t in travees], y_sol + ep)
         if len(travees) > 1:
@@ -541,7 +690,7 @@ def elevation(res: Dict, opt: Options) -> Dessin:
         if i and ent:
             _nom(S, "T", X(sum(sum(e) for e in geo["entraxes"][:i])), "angle")
     _bloc_efforts(S, items, X(Lt) / 2, "B", 4)
-    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau")) + (f" · rampant, pente {F(pente, 0)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
+    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau")) + (f" · rampant, pente {AF.saisie(pente)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
     _etendre(S, s, fs)
     n_tr = sum(1 for e in geo["entraxes"] if e)
     _nom(S, "T", X(Lt) / 2, ("Élévation développée" if n_tr > 1 else "Élévation") + (" · rampant" if pente else "") + (" · sans montant" if not montants else ""))
@@ -629,25 +778,25 @@ def coupe(res: Dict, opt: Options) -> Dessin:
     x_l = -b_mc / 2 - 0.3 * fs
     if ch["mode"] == "P":
         _fleche(s, (x_l - 4.3 * fs, y_mc), (x_l, y_mc), "P", fs, cote=+1)
-        items.append(f"P = {F(ch['P'], 2)} kN par montant")
+        items.append(f"P = {_charge(ch['P'])} kN par montant")
     else:
         _fleche(s, (x_l - 4.3 * fs, y_mc), (x_l, y_mc), "q_h", fs, cote=+1)
-        items.append(f"q_h = {F(ch['qh'], 2)} kN/m")
+        items.append(f"q_h = {_charge(ch['qh'])} kN/m")
     if ch["qv"] > 0:
         _fleche(s, (0.0, y_mc - h_mc / 2 - 4.3 * fs), (0.0, y_mc - h_mc / 2 - 0.3 * fs), "q_v", fs, cote=+1)
-        items.append(f"q_v = {F(ch['qv'], 2)} kN/m")
+        items.append(f"q_v = {_charge(ch['qv'])} kN/m")
     if typ in ("barreaux", "lisses", "panneau"):
         y_r = (y_haut + (y_lb if y_lb is not None else y_pl)) / 2
         _fleche(s, (-hp / 2 - 4.6 * fs, y_r), (-hp / 2 - 0.3 * fs, y_r), "Q_r", fs, cote=+1)
-        items.append(f"Q_r = {F(ch['Qr'], 2)} kN")
-        items.append(f"q_r = {F(ch['qr'], 2)} kN/m²")
+        items.append(f"Q_r = {_charge(ch['Qr'])} kN")
+        items.append(f"q_r = {_charge(ch['qr'])} kN/m²")
     # les noms des pièces, du côté du vide
-    s.append(_text(["tx"], b_mc / 2 + 0.5 * fs, y_mc + 0.34 * fs, sec_l["nom"] + " · main courante", fs, "start"))
+    s.append(_text(["tx"], b_mc / 2 + 0.5 * fs, y_mc + 0.34 * fs, ecrite(sec_l["nom"]) + " · main courante", fs, "start"))
     if not sans_montant:
-        s.append(_text(["tx"], hp / 2 + 0.5 * fs, y_pl - 0.28 * H + 0.34 * fs, sec_p["nom"] + " · montant", fs, "start"))
+        s.append(_text(["tx"], hp / 2 + 0.5 * fs, y_pl - 0.28 * H + 0.34 * fs, ecrite(sec_p["nom"]) + " · montant", fs, "start"))
     if y_lb is not None:
-        s.append(_text(["tx"], _dim_sec(rp["section_basse"])[1] / 2 + 0.5 * fs, y_lb + 0.34 * fs, rp["section_basse"]["nom"] + " · lisse basse", fs, "start"))
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+        s.append(_text(["tx"], _dim_sec(rp["section_basse"])[1] / 2 + 0.5 * fs, y_lb + 0.34 * fs, ecrite(rp["section_basse"]["nom"]) + " · lisse basse", fs, "start"))
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="H", side="L", a=y_mc, b=y_pl, o1=x_l - 4.6 * fs, o2=-bp / 2, sym="H", val=H, lvl=1))
     if y_lb is not None:
         S.dim(dict(id="hb", side="L", a=y_lb, b=y_pl, o1=-_dim_sec(rp["section_basse"])[1] / 2, o2=-bp / 2, sym="h_bas", val=h_bas, lvl=2))
@@ -710,16 +859,16 @@ def _coupe_mur(res: Dict, opt: Options) -> Dessin:
     _coupe_section(s, sec_l, e, y_mc, max(2.5, 0.12 * fs))
     items = []
     _fleche(s, (e, y_mc - h_mc / 2 - 4.3 * fs), (e, y_mc - h_mc / 2 - 0.3 * fs), "q_v", fs, cote=+1)
-    items.append(f"q_v = {F(ch['qv'], 2)} kN/m")
+    items.append(f"q_v = {_charge(ch['qv'])} kN/m")
     if ch["mode"] == "P":
         _fleche(s, (e + b_mc / 2 + 0.3 * fs, y_mc), (e + b_mc / 2 + 4.3 * fs, y_mc), "P", fs, cote=+1)
-        items.append(f"P = {F(ch['P'], 2)} kN par console (tire la console hors du mur)")
+        items.append(f"P = {_charge(ch['P'])} kN par console (tire la console hors du mur)")
     else:
         _fleche(s, (e + b_mc / 2 + 0.3 * fs, y_mc), (e + b_mc / 2 + 4.3 * fs, y_mc), "q_h", fs, cote=+1)
-        items.append(f"q_h = {F(ch['qh'], 2)} kN/m (tire la console hors du mur)")
-    s.append(_text(["tx"], x0 + 0.4 * fs, y_c + h_c / 2 + 1.15 * fs, sec_c["nom"] + " · console", fs, "start"))
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
-    _nom(S, "T", e, sec_l["nom"] + " · main courante")
+        items.append(f"q_h = {_charge(ch['qh'])} kN/m (tire la console hors du mur)")
+    s.append(_text(["tx"], x0 + 0.4 * fs, y_c + h_c / 2 + 1.15 * fs, ecrite(sec_c["nom"]) + " · console", fs, "start"))
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
+    _nom(S, "T", e, ecrite(sec_l["nom"]) + " · main courante")
     S.dim(dict(id="e", side="B", a=0.0, b=e, o1=y_c + bp / 2 if typ_fix != "scellee" else y_c + h_c / 2, o2=y_c + h_c / 2, sym="e", val=e, lvl=1))
     if typ_fix in ("platine", "soudee"):
         S.dim(dict(id="bp", side="L", a=y_c - bp / 2, b=y_c + bp / 2, o1=0.0, o2=0.0, sym="b_p", val=bp, lvl=1))
@@ -770,7 +919,80 @@ def _sur_ligne(segs, x: float):
     return p1, _repere(p0, p1)
 
 
-def plan(res: Dict, opt: Options) -> Dessin:
+def _legende_gauche(S: "_Feuille", items: List[Tuple[str, str]], T: float) -> None:
+    """Des lignes de texte À GAUCHE du dessin, l'une sous l'autre, calées à droite contre lui et centrées sur sa hauteur
+    (lot DH, étape 4, P9 — K1.5) : leurs largeurs à la taille imprimée ``T`` (``largeur_prudente``), 1,35 T d'une ligne à
+    l'autre ; ``items`` : [(texte, classe)], la classe « fzl » étant une ligne d'efforts (rouge, à halo) comme ``_nom``."""
+    fs = S.fs
+    ws = [largeur_prudente(txt, T, True) for txt, _c in items]
+    xd = S.ex["x1"] - 1.5 * T
+    cy = (S.bb["y1"] + S.bb["y2"]) / 2
+    n = len(items)
+    for i, ((txt, cls), w) in enumerate(zip(items, ws)):
+        yb = cy + (i - (n - 1) / 2) * 1.35 * T + 0.3 * T
+        if cls == "fzl":
+            hit = _rect(["hit"], -w - 0.3 * fs, -1.05 * fs, w + 0.6 * fs, 1.42 * fs)
+            hit["rx"] = 0.2 * fs
+            S.g.append(_group(["fzl"], [hit, _text([], 0.0, 0.0, txt, fs, "end")], x=xd, y=yb, rot=0))
+        else:
+            S.g.append(_text([cls], xd, yb, txt, fs, "end"))
+    S.ex["x1"] = min(S.ex["x1"], xd - max(ws) - 0.3 * fs)
+    S.ex["y1"] = min(S.ex["y1"], cy - (n - 1) / 2 * 1.35 * T - 0.6 * T)
+    S.ex["y2"] = max(S.ex["y2"], cy + (n - 1) / 2 * 1.35 * T + 0.6 * T)
+
+
+def _candidats_fleche(a: Tuple[float, float], b: Tuple[float, float], txt: str, fs: float, T: float) -> List[Tuple[float, float, str]]:
+    """Les places de l'étiquette d'une flèche d'effort de ``a`` vers ``b``, dans l'ordre : celle de ``_fleche`` (à côté du
+    fût, ou au-dessus d'un fût horizontal), l'autre côté, puis de plus en plus loin le long du fût et au-delà de sa queue."""
+    (x0, y0), (x1, y1) = a, b
+    L = math.hypot(x1 - x0, y1 - y0) or 1.0
+    ux, uy = (x1 - x0) / L, (y1 - y0) / L
+    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    w = max(_tw(txt, fs), largeur_prudente(txt, T, True))
+    out = []
+    if abs(ux) > 0.7:                       # un fût horizontal : au-dessus, au-dessous, puis plus loin
+        out.append((xm, ym - 0.75 * fs, "middle"))
+        for k in range(0, 6):
+            out += [(xm, ym - 0.75 * fs - k * 0.6 * T, "middle"), (xm, ym + 0.95 * fs + 0.34 * fs + k * 0.6 * T, "middle")]
+    else:                                   # un fût vertical : à droite, à gauche, puis le long du fût, puis au-delà
+        d = _tw(txt, fs) / 2 + 0.7 * fs
+        out.append((xm + d, ym + 0.34 * fs, "middle"))
+        dd = w / 2 + 0.7 * fs
+        for k in range(0, 6):
+            for sg in (1, -1):
+                out += [(xm + sg * dd, ym + 0.34 * fs - uy * k * 0.6 * T, "middle")]
+        for k in range(1, 6):
+            out.append((x0 - ux * k * 0.9 * T, y0 - uy * k * 0.9 * T + 0.3 * T, "middle"))
+    return out
+
+
+def _candidats_nom(pt: Tuple[float, float], u: Tuple[float, float], n: Tuple[float, float], demi: float, T: float,
+                   cotes=(1, -1)) -> List[Tuple[float, float, str]]:
+    """Les places du nom d'un montant (d'une console), dans l'ordre : contre lui, du côté extérieur (le vide : les noms d'un
+    tronçon s'y alignent comme une rangée), puis intérieur (le sol, où sont les charges) — au mur, l'inverse (``cotes`` :
+    le mur est à l'extérieur) —, décalées le long du tronçon, puis de plus en plus loin. ``demi`` : la demi-épaisseur du
+    montant en travers de la ligne ; ``T`` : la taille imprimée du nom (unités du dessin)."""
+    ordre = [(sg, k) for k in (0.35, 0.9, 1.6, 2.5, 3.6, 5.0) for sg in cotes]        # +1 : extérieur (+n), −1 : intérieur
+    out = []
+    for (sg, k), dec in ((o, dec) for o in ordre for dec in (0.0, 0.8, -0.8, 1.6, -1.6)):
+        d = demi + k * T
+        cx, cy = pt[0] + sg * n[0] * d + u[0] * dec * T, pt[1] + sg * n[1] * d + u[1] * dec * T
+        if abs(n[1]) > 0.5:                 # tronçon horizontal : le nom dessus ou dessous, centré sur le montant
+            out.append((cx, cy + 0.85 * T if sg * n[1] > 0 else cy - 0.25 * T, "middle"))
+        else:                               # tronçon vertical : le nom à droite ou à gauche, à hauteur du montant
+            out.append((cx, cy + 0.3 * T, "start" if sg * n[0] > 0 else "end"))
+    return out
+
+
+# (lot DH, étape 4, P9 — K1.5) les noms de la vue en plan SANS place libre parmi leurs candidats : rangés à la ligne du bas
+# (jamais sur une place prise) et comptés ici — tests/test_garde_corps_schemas.py exige qu'il n'y en ait aucun
+REFUS_PLAN: List[str] = []
+
+
+def plan(res: Dict, opt: Options, t: Optional[float] = None) -> Dessin:
+    """La vue en plan. ``t`` (lot DH, étape 4, P9 — K1.5) : la taille IMPRIMÉE de ses textes, en unités du dessin, quand elle
+    dépasse le corps ``fs`` (la note, qui peint cette vue petite et n'imprime aucun texte sous ``T_MIN_KIT`` pt) ; sans,
+    celle de l'écran."""
     geo = res["geometrie"]
     systeme = geo.get("systeme", "montants")
     segs = _points_plan(geo)
@@ -842,22 +1064,57 @@ def plan(res: Dict, opt: Options) -> Dessin:
     # les charges : perpendiculaires à chaque tronçon, du sol vers le vide (au mur : elles tirent la main courante hors du mur)
     ch = res["charges"]
     nom_q = "P" if ch["mode"] == "P" else "q_h"
-    premier = True
+    premier = None
     for (p0, p1) in segs:
         (ux, uy), (nx, ny) = _repere(p0, p1)
         L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
         for k in _pas(0.18 * L, 0.84 * L, max(L / 4.0, 2.5 * fs)):
             c = (p0[0] + ux * k, p0[1] + uy * k)
             if systeme == "mur":
-                _fleche(s, (c[0] - nx * 0.9 * fs, c[1] - ny * 0.9 * fs), (c[0] - nx * 3.6 * fs, c[1] - ny * 3.6 * fs), nom_q if premier else "", fs)
+                a, b = (c[0] - nx * 0.9 * fs, c[1] - ny * 0.9 * fs), (c[0] - nx * 3.6 * fs, c[1] - ny * 3.6 * fs)
             else:
-                _fleche(s, (c[0] - nx * 3.4 * fs, c[1] - ny * 3.4 * fs), (c[0] - nx * 0.9 * fs, c[1] - ny * 0.9 * fs), nom_q if premier else "", fs)
-            premier = False
+                a, b = (c[0] - nx * 3.4 * fs, c[1] - ny * 3.4 * fs), (c[0] - nx * 0.9 * fs, c[1] - ny * 0.9 * fs)
+            _fleche(s, a, b, "", fs)
+            premier = premier or (a, b)
     # le repère de la coupe A-A, au même endroit que sur l'élévation
     pt, ((ux, uy), (nx, ny)) = _sur_ligne(segs, _x_coupe(res))
     d_c = 2.0 * fs + (e_c if systeme == "mur" else 0.0)
     _trait_coupe(s, (pt[0] - nx * 2.0 * fs, pt[1] - ny * 2.0 * fs), (pt[0] + nx * d_c, pt[1] + ny * d_c), fs, "A")
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    # (lot DH, étape 4, P9 — K1.5, décision du bureau du 19/12/2026) LES TEXTES DE LA VUE sur une place LIBRE (la règle
+    # commune, ``rdm/placement.py``), à leur taille IMPRIMÉE ``T`` : l'étiquette de la première charge, puis le nom de chaque
+    # montant CONTRE lui. Avant, les noms se rangeaient en lignes au-dessus et au-dessous du dessin (``Feuille.name``) :
+    # ceux du 2e tronçon (le côté droit) y étaient posés HORS de la vue — le kit ne range que les côtés haut et bas et y
+    # prenait (c, p) pour (x, y) —, invisibles à l'écran et posés sur la légende de la note ; ceux du 3e tronçon touchaient
+    # la cote L₃, ceux du 1er le bloc des charges ; « q_h » touchait le « A » de la coupe.
+    T = max(fs, t or 0.0)
+    P = _placeur(T)
+    _occuper(P, s, T)
+    # les lignes d'attache des cotes L₁, L₂, L₃ (que la feuille pose ENSUITE, par-dessus : un nom posé dessous y était caché),
+    # du bout de chaque tronçon vers l'extérieur, où la cote se range
+    for (p0, p1) in segs:
+        _u, (nx, ny) = _repere(p0, p1)
+        for q in (p0, p1):
+            P.occuper(PL.Boite(min(q[0], q[0] + nx * 60 * T), min(q[1], q[1] + ny * 60 * T), max(q[0], q[0] + nx * 60 * T),
+                               max(q[1], q[1] + ny * 60 * T)))
+    poses = []
+    if premier is not None:
+        pl = P.placer(nom_q, T, _candidats_fleche(premier[0], premier[1], nom_q, fs, T), gras=True)
+        if pl:
+            _label(s, pl.x, pl.y, nom_q, fs)
+            poses.append(pl.boite)
+    sans_place = []
+    for m, pt in pos:
+        nom = m["nom"] if systeme == "montants" else m["nom"].replace("M", "C")
+        u, n = _repere(*segs[min(m["troncon"], len(segs) - 1)])
+        pl = P.placer(nom, T, _candidats_nom(pt, u, n, max(dp, bm) / 2 if systeme != "mur" else bm / 2, T,
+                                                  (-1, 1) if systeme == "mur" else (1, -1)), gras=True)
+        if pl:
+            s.append(_text(["tx"], pl.x, pl.y, nom, fs, pl.ancre))
+            poses.append(pl.boite)
+        else:
+            sans_place.append(nom)
+            REFUS_PLAN.append(nom)
+    S = _Feuille(_etendre_boites(_bb(bb0, s, fs), poses, 0.3 * T), fs, opt, T)
     for i, ((p0, p1), ent) in enumerate(zip(segs, geo["entraxes"])):
         L = sum(ent)
         if i == 0:
@@ -867,18 +1124,20 @@ def plan(res: Dict, opt: Options) -> Dessin:
         else:
             S.dim(dict(id="L3", side="T", a=min(p0[0], p1[0]), b=max(p0[0], p1[0]), o1=p0[1], o2=p1[1], sym="L₃", val=L, lvl=1))
     cote_0 = "B" if len(segs) == 3 else "T"
-    for m, pt in pos:
-        nom = m["nom"] if systeme == "montants" else m["nom"].replace("M", "C")
-        if m["troncon"] == 0 and not m["coin"]:
-            S.name(cote_0, pt[0], nom)
-        elif m["troncon"] <= 1:
-            S.name("R", pt[1], nom)
-        else:
-            S.name("T", pt[0], nom)
+    if sans_place:                          # (aucun dans les formes du module : le contrôle le tient)
+        _nom(S, cote_0, (bb0["x1"] + bb0["x2"]) / 2, " · ".join(sans_place))
     forme = "en L" if len(segs) == 2 else "en U" if len(segs) == 3 else "droit"
-    _bloc_efforts(S, [nom_q + " perpendiculaire à chaque tronçon · " + forme], (bb0["x1"] + bb0["x2"]) / 2, cote_0, 1)
-    _etendre(S, s, fs)
-    _nom(S, cote_0, (bb0["x1"] + bb0["x2"]) / 2, "Vue en plan")
+    cx = (bb0["x1"] + bb0["x2"]) / 2
+    bloc = nom_q + " perpendiculaire à chaque tronçon · " + forme
+    if T > fs:
+        # (K1.5) une vue peinte petite (la note : sa zone est large et basse) : le titre et le bloc des charges À GAUCHE du
+        # dessin, l'un sous l'autre — deux rangées de plus, imprimées à 3 pt, lui prenaient la moitié de sa hauteur
+        _etendre(S, s, fs)
+        _legende_gauche(S, [("Vue en plan", "tx"), (bloc, "fzl")], T)
+    else:
+        _bloc_efforts(S, [bloc], cx, cote_0, 1)
+        _etendre(S, s, fs)
+        _nom(S, cote_0, cx, "Vue en plan")
     return S.finish(s, [], "Vue en plan du garde-corps : la ligne, la main courante, les montants, les charges, le repère de coupe")
 
 
@@ -926,7 +1185,7 @@ def platine(res: Dict, opt: Options) -> Dessin:
         _fleche(s, (W / 2 + 1.4 * fs, -1.8 * fs), (W / 2 + 1.4 * fs, 1.8 * fs), "q_v", fs, cote=+1)
     else:
         _fleche(s, (-1.8 * fs, -Hh / 2 - 1.3 * fs), (1.8 * fs, -Hh / 2 - 1.3 * fs), "q_h", fs, cote=+1)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     if mur:
         _chaine(S, "R", [-bp / 2, -ex / 2, ex / 2, bp / 2], W / 2, lvl=2)
         S.dim(dict(id="ex", side="R", a=-ex / 2, b=ex / 2, o1=W / 2, o2=W / 2, sym="e_x", val=ex, lvl=1))
@@ -944,7 +1203,7 @@ def platine(res: Dict, opt: Options) -> Dessin:
             S.dim(dict(id="ey", side="R", a=vs[0], b=vs[1], o1=W / 2, o2=W / 2, sym="e_y", val=ey, lvl=1))
         S.dim(dict(id="lp", side="R", a=-lp / 2, b=lp / 2, o1=W / 2, o2=W / 2, sym="l_p", val=lp, lvl=1))
     _etendre(S, s, fs)
-    _nom(S, "T", 0.0, f"Platine {bp:g} × {lp:g} × {tp:g} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'}" + (" · au mur" if mur else ""))
+    _nom(S, "T", 0.0, f"Platine {AF.saisie(bp)} × {AF.saisie(lp)} × {AF.saisie(tp)} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'}" + (" · au mur" if mur else ""))
     return S.finish(s, [], "Platine en plan : section du montant, bande du cordon, trous des chevilles, e_x, e_y, b_p, l_p")
 
 
@@ -979,7 +1238,7 @@ def _platine_laterale(res: Dict, opt: Options) -> Dessin:
             r = d0 / 2 + 0.45 * fs
             s.append(_path(["ax"], [[(x - r, y), (x + r, y)], [(x, y - r), (x, y + r)]]))
     _normal(s, (0.0, -bp / 2 - 1.1 * fs), True, "P", fs, etiq=(wb / 2 + 1.6 * fs, -bp / 2 - 0.8 * fs))
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     _chaine(S, "T", [-lp / 2] + vs + [lp / 2], -bp / 2, lvl=2)
     if n > 1:
         S.dim(dict(id="ey", side="T", a=vs[-2], b=vs[-1], o1=-bp / 2, o2=-bp / 2, sym="e_y", val=ey, lvl=1))
@@ -993,7 +1252,7 @@ def _platine_laterale(res: Dict, opt: Options) -> Dessin:
         S.dim(dict(id="m", side="B", a=wb / 2 + 0.8 * z, b=vs[-1], o1=-ex / 2, o2=-ex / 2, sym="m", val=pl["m"], lvl=2, calc=True))
     S.tag(wb / 2 + z + 0.4 * fs, bp / 2 - 0.4 * fs, dict(id="a", sym="a", val=a, lvl=1))
     _etendre(S, s, fs)
-    _nom(S, "T", 0.0, f"Platine latérale {lp:g} × {bp:g} × {tp:g} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'} · vue de face")
+    _nom(S, "T", 0.0, f"Platine latérale {AF.saisie(lp)} × {AF.saisie(bp)} × {AF.saisie(tp)} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'} · vue de face")
     return S.finish(s, [], "Platine latérale vue de face : montant, cordons longitudinaux, trous des chevilles, e_x, e_y, b_p, l_p, z, m")
 
 
@@ -1054,7 +1313,7 @@ def pied(res: Dict, opt: Options) -> Dessin:
         _fleche(s, (0.0, -Lv - 0.4 * fs), (0.0, -Lv - 3.4 * fs), "N", fs, cote=+1)
     if M > 0:
         _arc_moment(s, (hp / 2 + 2.4 * fs, -Lv + 1.2 * fs), 1.4 * fs, -1, "M", fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="hp", side="T", a=-hp / 2, b=hp / 2, o1=-Lv, o2=-Lv, sym="h_p", val=hp, lvl=1))
     if typ == "platine":
         S.dim(dict(id="bp", side="B", a=-bp / 2, b=bp / 2, o1=tp + ep, o2=tp + ep, sym="b_p", val=bp, lvl=1))
@@ -1067,7 +1326,7 @@ def pied(res: Dict, opt: Options) -> Dessin:
     S.tag(hp / 2 + z + 0.5 * fs, -z - 0.2 * fs, dict(id="a", sym="a" if jon == "angle" else "s", val=a if jon == "angle" else z, lvl=1))
     _bloc_efforts(S, [_texte_efforts(cas, V, N, M)], 0.0, "B", 1)
     _etendre(S, s, fs)
-    _nom(S, "T", 0.0, "Coupe sur la fixation · " + sec["nom"] + (" sur platine" if typ == "platine" else " soudé sur plat"))
+    _nom(S, "T", 0.0, "Coupe sur la fixation · " + ecrite(sec["nom"]) + (" sur platine" if typ == "platine" else " soudé sur plat"))
     return S.finish(s, [], "Coupe sur la fixation : montant coupé, cordons, platine, chevilles, bras de levier, efforts")
 
 
@@ -1123,7 +1382,7 @@ def _pied_console(res: Dict, opt: Options) -> Dessin:
         _fleche(s, (tp + Lv + 3.4 * fs, 0.0), (tp + Lv + 0.4 * fs, 0.0), "N", fs, cote=+1)
     if M > 0:
         _arc_moment(s, (tp + Lv - 1.2 * fs, h_c / 2 + 2.4 * fs), 1.4 * fs, +1, "M", fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="bp", side="L", a=-bp / 2, b=bp / 2, o1=0.0, o2=0.0, sym="b_p", val=bp, lvl=1))
     if typ == "platine":
         S.dim(dict(id="ex", side="L", a=-ex / 2, b=ex / 2, o1=0.0, o2=0.0, sym="e_x", val=ex, lvl=2))
@@ -1136,7 +1395,7 @@ def _pied_console(res: Dict, opt: Options) -> Dessin:
     S.tag(tp + z + 0.5 * fs, -h_c / 2 - z - 0.2 * fs, dict(id="a", sym="a" if jon == "angle" else "s", val=a if jon == "angle" else z, lvl=1))
     _bloc_efforts(S, [_texte_efforts(cas, V, N, M)], (tp + Lv) / 2, "B", 1)
     _etendre(S, s, fs)
-    _nom(S, "T", (tp + Lv) / 2, "Coupe sur la fixation · console " + sec["nom"] + " au mur")
+    _nom(S, "T", (tp + Lv) / 2, "Coupe sur la fixation · console " + ecrite(sec["nom"]) + " au mur")
     return S.finish(s, [], "Coupe sur la fixation au mur : mur, platine, chevilles, console coupée, cordons, bras de levier, efforts")
 
 
@@ -1181,7 +1440,7 @@ def _pied_lateral(res: Dict, opt: Options) -> Dessin:
         _normal(s, (tp + hp / 2, -b / 2 - 2.2 * fs), False, "V", fs, etiq=(tp + hp / 2 + 1.5 * fs, -b / 2 - 2.0 * fs))
     if M > 0:
         _arc_moment(s, (xe + 1.0 * fs, b / 2 + 2.6 * fs), 1.4 * fs, +1, "M", fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    S = _Feuille(_bb(bb0, s, fs), fs, opt)
     S.dim(dict(id="lp", side="L", a=-lp / 2, b=lp / 2, o1=0.0, o2=0.0, sym="l_p", val=lp, lvl=1))
     if n > 1:
         S.dim(dict(id="ey", side="L", a=xs[-2], b=xs[-1], o1=0.0, o2=0.0, sym="e_y", val=ey, lvl=2))
@@ -1193,14 +1452,28 @@ def _pied_lateral(res: Dict, opt: Options) -> Dessin:
     S.tag(tp + z + 0.5 * fs, -b / 2 - z - 0.2 * fs, dict(id="a", sym="a", val=a, lvl=1))
     _bloc_efforts(S, [_texte_efforts(cas, V, N, M).replace("(traction)", "(arrachement P)")], (tp + hp) / 2, "B", 1)
     _etendre(S, s, fs)
-    _nom(S, "T", (tp + hp) / 2, "Coupe horizontale sur la fixation · " + sec["nom"] + " sur platine latérale")
+    _nom(S, "T", (tp + hp) / 2, "Coupe horizontale sur la fixation · " + ecrite(sec["nom"]) + " sur platine latérale")
     return S.finish(s, [], "Coupe horizontale sur la fixation latérale : dalle, platine, section du montant, cordons coupés, chevilles, bras m, efforts")
 
 
 # ====================================================================== section
-def section(res: Dict, opt: Options) -> Dessin:
+def _poser(P: "PL.Placeur", candidats, boite_de, taille: float, texte: str):
+    """Le premier candidat dont la boîte (``boite_de(candidat)``) est LIBRE, pris ; None sans place libre."""
+    for c in candidats:
+        b = boite_de(c)
+        if P.libre(b, taille):
+            P.occuper(b, taille, texte)
+            return c, b
+    return None
+
+
+def _union(a: "PL.Boite", b: "PL.Boite") -> "PL.Boite":
+    return PL.Boite(min(a.x0, b.x0), min(a.y0, b.y0), max(a.x1, b.x1), max(a.y1, b.y1))
+
+
+def section(res: Dict, opt: Options, t: Optional[float] = None) -> Dessin:
     """La section de l'élément principal, à l'échelle : contour du catalogue, hachures de la
-    matière, axes y-y et z-z, la direction de la charge horizontale (selon h), les cotes."""
+    matière, axes y-y et z-z, la direction de la charge horizontale (selon h), les cotes. ``t`` : comme pour ``plan``."""
     sec = res.get("section_montant") or {}
     if not sec:
         return Dessin((0, 0, 100, 60), [], [], [], "section", 6.0)
@@ -1218,22 +1491,56 @@ def section(res: Dict, opt: Options) -> Dessin:
     s.append(_path(["ht"], _hachures_anneaux(polys, 0.45 * fs)))
     xa0, xa1 = min(xs) - 0.3 * w, max(xs) + 0.3 * w
     ya0, ya1 = -max(ys) - 0.3 * h, -min(ys) + 0.3 * h
-    s.append(_path(["ax"], [[(xa0, 0), (xa1, 0)], [(0, ya0), (0, ya1)]]))
-    s.append(_text(["tx2"], xa1 + 0.55 * fs, 0.34 * fs, "y", fs))
-    s.append(_text(["tx2"], 0.0, ya0 - 0.35 * fs, "z", fs))
+    axes = _path(["ax"], [[(xa0, 0), (xa1, 0)], [(0, ya0), (0, ya1)]])
+    s.append(axes)
     mur = res["geometrie"].get("systeme") == "mur"
     _fleche(s, (0.0, ya1 + 2.6 * fs), (0.0, ya1 + 0.3 * fs), "q_v" if mur else ("q_h" if res["geometrie"].get("sans_montant") else "P₁"), fs, cote=+1)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    # (lot DH, étape 4, P9 — K1.5, décision du bureau du 19/12/2026) le nom des axes et l'étiquette de l'épaisseur sur une
+    # place LIBRE (``rdm/placement.py``), à leur taille IMPRIMÉE ``T`` : « z » au bout de son axe, l'étiquette « t » contre
+    # la paroi, puis « y » au bout du sien — au-dessous, sinon au-dessus. Avant, « y » se posait toujours sous le bout de son
+    # axe, collé à « t 3 » et caché par son fond (555 fautes dans les notes).
+    T = max(fs, t or 0.0)
+    P = _placeur(T)
+    _occuper(P, [p for p in s if p is not axes], T)       # (le nom d'un axe se pose au bout de son trait)
+    poses = []
+    for txt, cands in (("z", [(0.0, ya0 - 0.35 * fs, "middle"), (0.6 * fs, ya0 + 0.6 * T, "start"), (-0.6 * fs, ya0 + 0.6 * T, "end")]),):
+        pl = P.placer(txt, T, cands, gras=True) or PL.Place(txt, T, *cands[0], PL.boite(*cands[0][:2], txt, T, cands[0][2], largeur_prudente, True))
+        s.append(_text(["tx2"], pl.x, pl.y, txt, fs, pl.ancre))
+        poses.append(pl.boite)
     d = sec["dims"]
+    tag = None
+    if "t" in d:
+        txt_t = "t " + _cote(d["t"])
+        tw_t = len(txt_t) * fs * 0.56                      # (la largeur de l'étiquette du kit, ``Feuille.tw``)
+
+        def boite_tag(c):
+            x0, yb = c
+            xc = x0 + tw_t / 2 + 0.3 * fs
+            return _union(PL.Boite(x0, yb - 1.05 * fs, x0 + tw_t + 0.6 * fs, yb + 0.37 * fs),
+                          PL.boite(xc, yb, txt_t, T, "middle", largeur_prudente, True))
+        y_bas, y_haut = -min(ys), -max(ys)
+        hauteurs = [y_bas * 0.5] + [y_bas * 0.5 + k * 0.5 * T for k in range(1, 12) if y_bas * 0.5 + k * 0.5 * T <= y_bas + 0.6 * T]
+        hauteurs += [y_haut * 0.5 - k * 0.5 * T for k in range(0, 12) if y_haut * 0.5 - k * 0.5 * T >= y_haut - 0.6 * T]
+        cands_t = [(max(xs) + 0.3 * fs + k * 0.8 * T, yb) for k in range(0, 4) for yb in hauteurs]
+        tag = _poser(P, cands_t, boite_tag, T, txt_t)
+        if tag is None:                                    # (jamais dans le catalogue : la première place, plus loin)
+            tag = ((max(xs) + 0.3 * fs + 4 * T, y_bas * 0.5), boite_tag((max(xs) + 0.3 * fs + 4 * T, y_bas * 0.5)))
+        poses.append(tag[1])
+    cands_y = ([(xa1 + 0.55 * fs, 0.34 * fs, "middle"), (xa1 + 0.55 * fs, -0.45 * T, "middle")]
+               + [(xa1 + 0.55 * fs + k * 0.6 * T, yb, "middle") for k in range(1, 6) for yb in (0.34 * fs + 0.1 * T, -0.45 * T)])
+    pl = P.placer("y", T, cands_y, gras=True) or PL.Place("y", T, *cands_y[-1], PL.boite(*cands_y[-1][:2], "y", T, "middle", largeur_prudente, True))
+    s.append(_text(["tx2"], pl.x, pl.y, "y", fs, pl.ancre))
+    poses.append(pl.boite)
+    S = _Feuille(_etendre_boites(_bb(bb0, s, fs), poses, 0.3 * T), fs, opt, T)
     if sec["forme"] in ("creux_rond", "plein_rond"):
         S.dim(dict(id="d", side="T", a=min(xs), b=max(xs), o1=-max(ys), o2=-max(ys), sym="Ø", val=d["d"], lvl=1))
     else:
         S.dim(dict(id="b", side="T", a=min(xs), b=max(xs), o1=-max(ys), o2=-max(ys), sym="b", val=d["b"], lvl=1))
         S.dim(dict(id="h", side="L", a=-max(ys), b=-min(ys), o1=min(xs), o2=min(xs), sym="h", val=d["h"], lvl=1))
-    if "t" in d:
-        S.tag(max(xs) + 0.3 * fs, -min(ys) * 0.5, dict(id="t", sym="t", val=d["t"], lvl=1))
+    if tag is not None:
+        S.tag(tag[0][0], tag[0][1], dict(id="t", sym="t", val=d["t"], lvl=1))
     _etendre(S, s, fs)
-    _nom(S, "B", 0.0, sec["nom"] + " · " + F(sec["masse"], 2) + " kg/m")
+    _nom(S, "B", 0.0, ecrite(sec["nom"]) + " · " + F(sec["masse"], 2) + " kg/m")
     return S.finish(s, [], "Section de l'élément principal : contour, axes y-y et z-z, direction de la charge")
 
 

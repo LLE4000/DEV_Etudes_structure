@@ -14,7 +14,7 @@ Modèles et sources, distingués vérification par vérification (champ ``nat``)
              détail de l'articulation (§5.3) — ``acier/assemblages/sci.py`` ;
              « Steel Buildings in Europe, Part 5: Joint Design » §3 pour ce
              que les deux guides écrivent de la même façon ; ECCS n°126 ;
-- ``INT``  : interprétation de l'outil, nommée comme telle.
+- ``INT``  : interprétation de la méthode, nommée comme telle.
 
 Coefficients partiels par défaut : ANB belge pour l'EN 1993-1-1 (γM1 = 1,10
 au lieu de 1,00 recommandé — il ne sert qu'au déversement du plat long) ;
@@ -32,6 +32,7 @@ from acier.assemblages import sci as SCI
 from acier.js import AttrDict, INF, N, dv, mn, mx, js_round, ceil5, hyp, js_str
 from acier.formats import F, f0, nb
 from acier.resultats import Verification, Alerte, Pince, EffortBoulon
+from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from .entrees import defaults, NUM, MODE_PREDIM
 
@@ -68,6 +69,13 @@ def pb_bs5950(lam, py):
 # =========================================================================
 #  compute
 # =========================================================================
+# (lot DH, étape 4, P8 — R10 ; décision du bureau du 19/12/2026) les vérifications dont l'Ed EST un effort SAISI : le
+# moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
+ED_SAISIS = {**{k: "V_Ed" for k in ("pcg", "pcn", "pcb", "vgS", "vnS", "vbS")},
+             **{k: "N_Ed" for k in ("ptn", "tnS")},
+             "stN": "l_n", "stD": lambda R, c: max(R.u.d_nt, R.u.d_nb)}
+
+
 def compute(u0=None, materiau=None):
     """Calcul complet pour les saisies ``u0`` (clés absentes → défauts).
     ``materiau`` : la fonction (nom, t) → acier qui remplace la table du site
@@ -243,7 +251,7 @@ def compute(u0=None, materiau=None):
              f=["l_n", "g_h"] + prP, d=["ln", "gh"], e=["notchT", "flPt"],
              w="ln = " + f0(u.l_n) + " mm est inférieur à (b − tw)/2 − gh = " + f0((R.b_P - R.tw_P) / 2 - u.g_h) + " mm."),
         dict(id="gap_neg", c=gap < 0, b=1,
-             m="La poutre secondaire descend sous la poutre principale : configuration hors domaine de l'outil.",
+             m="La poutre secondaire descend sous la poutre principale : configuration hors domaine de la méthode.",
              f=prP + prS + ["d_top"], d=["dtop"], e=["beamS", "flPb"],
              w="h principale − décalage − h secondaire = " + f0(gap) + " mm, valeur négative."),
         dict(id="dnb_min", c=gap >= 0 and gap < tfrP and u.d_nb < tfrP - gap, b=1,
@@ -271,7 +279,7 @@ def compute(u0=None, materiau=None):
         dict(id="hp_rec", c=not R.rec_hp, b=0,
              m="hp < 0,6·h de la poutre portée : recommandation des guides (maintien en torsion de la poutre à l'appui) non respectée.",
              f=["hp_u"] + prS, d=["hp"], e=["plate"],
-             w="hp = " + f0(R.h_p) + " mm < 0,6·h = " + F(0.6 * R.h_S, 0) + " mm."),
+             w="hp = " + ES.saisie(R.h_p) + " mm < 0,6·h = " + F(0.6 * R.h_S, 0) + " mm."),
         dict(id="long_nr", c=R.long_p and u.lt_ok != "Oui", b=0,
              m="Plat LONG (zp > tp/0,15) et poutre non maintenue au déversement : le guide n'admet pas ce détail sans justification par essais (SCI P358 Check 3) — à justifier.",
              f=["lt_ok", "tp_u", "e2b_u", "g_h"], d=["z"], e=["plate"],
@@ -281,7 +289,7 @@ def compute(u0=None, materiau=None):
              f=["a_w", "tp_u"], d=["aw"], e=["weld"],
              w="Détail éprouvé : a ≥ tp·fy·βw·γM2/(√2·fu·γM0) = " + F(R.a_plein, 1) + " mm (SCI P358 Check 8 et §5.3 (6) ; dérivation EN 1993-1-8 §4.5.3.3) ; actuel : a = " + f0(R.a_w) + " mm."),
         dict(id="MEd", c=Mabs != 0, b=0,
-             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de l'outil.",
+             m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
         dict(id="NEd", c=NEd > 0, b=0,
              m="NEd de traction : repris en cisaillement horizontal des boulons et pressions diamétrales ; la flexion hors plan de l'âme porteuse sous NEd n'est PAS vérifiée (à justifier séparément).",
@@ -311,9 +319,9 @@ def compute(u0=None, materiau=None):
         if x.ok or cov.get(x.id):
             continue
         if x.val < x.min - 0.001:
-            why = "Valeur actuelle " + F(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm (d0 = " + f0(d0) + " mm)."
+            why = "Valeur actuelle " + ES.nombre(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm (d0 = " + f0(d0) + " mm)."
         else:
-            why = "Valeur actuelle " + F(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
+            why = "Valeur actuelle " + ES.nombre(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
         R.alerts.append(Alerte(id="dist_" + x.id,
                                msg="Pince ou entraxe non conforme à EN 1993-1-8 Tableau 3.3 : " + x.lab + ".",
                                block=True, fields=list(x.fields), dims=list(x.dims), elems=[], covers=[], why=why))
@@ -467,7 +475,7 @@ def compute(u0=None, materiau=None):
        "Fb,Rd = k1·αb·fu·d·tp/γM2 ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²]", bvals("L"), 1)
     ck("pcg", "Plat d'âme", "Cisaillement section brute", V, dv(R.h_p * R.t_p * R.fy_L, 1.27 * S3 * gM0) / 1000, "kN",
        MSB3 + " (d'après ECCS n°126)", "COMP", True, "VRd,g = hp·tp·fy/(1,27·√3·γM0) — 1,27 : interaction flexion",
-       "hp = " + F(R.h_p, 0) + " mm ; tp = " + F(R.t_p, 0) + " mm ; fy = " + F(R.fy_L, 0) + " MPa", 1)
+       "hp = " + ES.saisie(R.h_p, 0) + " mm ; tp = " + ES.saisie(R.t_p, 0) + " mm ; fy = " + F(R.fy_L, 0) + " MPa", 1)
     ck("pcn", "Plat d'âme", "Cisaillement section nette", V, dv(R.Avn_p * R.fu_L, S3 * gM2n) / 1000, "kN",
        MSB3, "COMP", True, "VRd,n = Av,net·fu/(√3·γM2) ; Av,net = tp·(hp − n1·d0)",
        "Av,net = " + F(R.Avn_p, 0) + " mm²", 1)
@@ -478,15 +486,15 @@ def compute(u0=None, materiau=None):
     ck("pfl", "Plat d'âme", "Flexion dans son plan", R.M_S, dv(R.Wel_p * R.fy_L, gM0) / 1e6, "kNm",
        "MSB Part 5 §3.2.3 ; EN 1993-1-1 §6.2.5", "COMP", (not R.court) or Mabs > 0,
        "Sans objet si hp ≥ 2,73·z ET MEd = 0 ; sinon VEd·z + |MEd| ≤ Wel·fy/γM0 avec Wel = tp·hp²/6",
-       "hp = " + F(R.h_p, 0) + (" ≥" if R.court else " <") + " 2,73·z = " + F(2.73 * R.z_p, 1) + " mm"
-       + (" ; |MEd| = " + F(Mabs, 2) + " kNm" if Mabs > 0 else "") + " ; Wel = " + F(R.Wel_p, 0) + " mm³", 1)
+       "hp = " + ES.saisie(R.h_p, 0) + (" ≥" if R.court else " <") + " 2,73·z = " + F(2.73 * R.z_p, 1) + " mm"
+       + (" ; |MEd| = " + ES.saisie(Mabs, 2) + " kNm" if Mabs > 0 else "") + " ; Wel = " + F(R.Wel_p, 0) + " mm³", 1)
     ck("plt", "Plat d'âme", "Déversement du plat LONG (zp > tp/0,15)", R.M_S, R.Mb_p, "kNm",
        "SCI P358 Check 3 ; χLT : EN 1993-1-1 §6.3.2.3 (6.56), αLT = 0,76 ; γM1 ANB",
        "COMP", R.long_p,
        "VEd·z ≤ min(Wel·χLT·fy/(0,6·γM1) ; Wel·fy/γM0) ; λ̄LT = 2,8·√(zp·hp/(1,5·tp²))/(π·√(E/fy)) ; 0,6 : diagramme "
        "triangulaire du moment (1 si MEd ≠ 0)",
        "zp = " + F(R.g_B, 1) + " mm ; λ̄LT = " + F(R.lamb_LT, 3) + " ; χLT = " + F(R.chi_LT, 3) + " ; Wel = " + F(R.Wel_p, 0)
-       + " mm³ ; γM1 = " + F(gM1, 2) + " ; coefficient du diagramme = " + F(R.k_tri, 1), 1)
+       + " mm³ ; γM1 = " + ES.saisie(gM1, 2) + " ; coefficient du diagramme = " + F(R.k_tri, 1), 1)
     ck("ptn", "Plat d'âme", "Traction section nette (NEd > 0)", NEd, dv(0.9 * R.Avn_p * R.fu_L, gM2n) / 1000, "kN",
        "EN 1993-1-1 §6.2.3(2)", "EC", NEd > 0, "Nu,Rd = 0,9·Anet·fu/γM2", "")
     ck("pdS", "Poutre secondaire", "Pression diamétrale – âme de la poutre secondaire", R.F_b,
@@ -525,7 +533,7 @@ def compute(u0=None, materiau=None):
        "dn ≤ h/2 (1 semelle grugée) ; dn ≤ h/5 (2 semelles)", "")
     ck("tnS", "Poutre secondaire", "Âme – traction section nette (NEd > 0)", NEd,
        dv(0.9 * R.tw_S * (R.h_p - R.n_1 * d0) * R.fu_S, gM2n) / 1000, "kN",
-       "EN 1993-1-1 §6.2.3(2) ; hauteur participante = hp : hypothèse de l'outil", "INT", NEd > 0,
+       "EN 1993-1-1 §6.2.3(2) ; hauteur participante = hp : hypothèse de la méthode", "INT", NEd > 0,
        "Nu,Rd = 0,9·Anet·fu/γM2", "")
     ck("abS", "Poutre secondaire", "Âme – section ABCD au droit d'un plat LONG", R.abcd.MEd + Mabs, R.abcd.MRd, "kNm",
        "SCI P358 Check 4", "COMP", R.long_p and R.n_1 > 1,
@@ -542,14 +550,15 @@ def compute(u0=None, materiau=None):
        "MS + |NEd|·hp/6 ≤ tw·fu·hp²/(6·γM2) — le plat plastifie avant que l'âme porteuse ne poinçonne ; forme "
        "prudente : tp ≤ tw·fu/(fy,p·γM2)",
        "tw = " + F(R.tw_P, 1) + " mm ; fu = " + F(R.fu_P, 0) + " MPa ; hp = " + F(R.h_p, 0) + " mm ; forme prudente : tp ≤ "
-       + F(R.tp_poi, 1) + " mm (tp = " + F(R.t_p, 0) + " mm)", 1)
+       + F(R.tp_poi, 1) + " mm (tp = " + ES.saisie(R.t_p, 0) + " mm)", 1)
     ck("w", "Soudure", "Cordons plat / âme porteuse – effort par unité de longueur au point critique", R.qw, R.Fw, "N/mm",
        W445, "EC", True,
        "Fw,Ed = √(qz² + qx²) ≤ Fw,Rd = fvw,d·a ; qz = VEd/(2ℓ) ; qx = 3·MS/ℓ² + |NEd|/(2ℓ) ; ℓ = hp − 2a (§4.5.1(1)) ; fvw,d = fu/(√3·βw·γM2)",
-       "a = " + F(R.a_w, 0) + " mm ; ℓ = " + F(R.Lw1, 0) + " mm ; qz = " + F(R.qz_w, 0) + " ; qx = " + F(R.qx_w, 0) + " N/mm ; fvw,d = " + F(R.fvw, 1) + " MPa", 1)
+       "a = " + ES.saisie(R.a_w, 0) + " mm ; ℓ = " + F(R.Lw1, 0) + " mm ; qz = " + F(R.qz_w, 0) + " ; qx = " + F(R.qx_w, 0) + " N/mm ; fvw,d = " + F(R.fvw, 1) + " MPa", 1)
     ck("wa", "Soudure", "Gorge minimale", 3, R.a_w, "mm", "EN 1993-1-8 §4.5.2(2)", "EC", True, "a ≥ 3 mm", "")
 
     # ---- synthèse
+    ES.nommer(R, ED_SAISIS)
     act = [c for c in R.checks if c.active]
     gov = None
     for c in act:

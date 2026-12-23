@@ -81,7 +81,9 @@ e17 = ecarts(r, "E17")
 chk("FG-04 · GWW, poutre support 4Ø20 + 4Ø20 (le plan : 2ᵉ lit) : avant, aucun écart, d = 638 mm, Ω néc 2 458 ≤ 2 513, OK ; "
     "après, E17 : d au centre de gravité des lits 615,5 mm, Ω néc 2 548 mm² > 2 513, OK → LIMITE, « change le verdict »",
     len(e17) == 1 and e17[0]["bloc"] == "support" and proche(e17[0]["classeur"], 638.0) and proche(e17[0]["redemontre"], 615.5)
-    and "Ω inf = 2548 mm²" in e17[0]["message"] and "armatures inf. OK → LIMITE" in e17[0]["message"] and e17[0]["change_verdict"]
+    # (lot DH, étape 4, K4.3 et reliquat 21 — le harnais SUIT : Ω inf d'un tenant, le résultat à l'espace fine des milliers ;
+    #  avant « Ω inf = 2548 mm² » → après « Ω\u00a0inf = 2\u202f548 mm² »)
+    and "Ω\u00a0inf = 2\u202f548 mm²" in e17[0]["message"] and "armatures inf. OK → LIMITE" in e17[0]["message"] and e17[0]["change_verdict"]
     and r["valeurs"]["etat.support.inf"] == "OK", e17)
 r = calcul("GWW", support__inf=[{"n": 5, "d": 20}, {"n": 4, "d": 16}])
 e17 = ecarts(r, "E17")
@@ -102,7 +104,9 @@ e18 = ecarts(r, "E18")
 chk("FG-06 · VAR4 : avant, rien de signalé ; après, E18 : classeur P = V max 484,87 kN, réaction R max 516,53 kN (C43), "
     "Ω étriers 1 455 → 1 550 mm² (posé 1 810 : pas de changement)",
     len(e18) == 1 and proche(e18[0]["classeur"], 484.8659274193548) and proche(e18[0]["redemontre"], 516.5301724137931)
-    and "Ω étriers = 1550 mm²" in e18[0]["message"] and not e18[0]["change_verdict"], e18)
+    # (lot DH, étape 4 — le harnais SUIT : avant « Ω étriers = 1550 mm² » → après « Ω\u00a0étriers = 1\u202f550 mm² » ; la
+    #  cellule « (C43) » du titre de ce contrôle n'est plus dans la prose de l'écart, décision « cellules de la grue »)
+    and "Ω\u00a0étriers = 1\u202f550 mm²" in e18[0]["message"] and not e18[0]["change_verdict"], e18)
 r = calcul("VAR4", renfort={"brins": 13, "d": 12})
 e18 = ecarts(r, "E18")
 chk("FG-06 · VAR4, renfort 13Ø12 (1 470 mm²) : avant, étriers OK à 98,9 %, rien de signalé ; après, E18 « change le verdict » "
@@ -233,7 +237,8 @@ chk("FGE-01 · le filet : une AUTRE fondation qui divise par zéro ne fait plus 
 print("\n=== FG-02 · la paroi de pieux sécants dite non vérifiée ===")
 e = note(("cote_b", "paroi"))
 r = MO.verifier(e["fondations"][0])
-phrase = "paroi de pieux sécants non vérifiée (elle reçoit RB max = 1101,4 kN par poutre support)"
+# (lot DH, étape 4, reliquat 21 et K4.3 — le harnais SUIT : avant « RB max = 1101,4 » → après « RB\u00a0max = 1\u202f101,4 »)
+phrase = "paroi de pieux sécants non vérifiée (elle reçoit RB\u00a0max = 1\u202f101,4 kN par poutre support)"
 verdict = FG.resultat(copy.deepcopy(e))["resultat"]
 pdf = texte_pdf(NF.pdf(copy.deepcopy(e), {}))
 chk("FG-02 · GWW contre une paroi de pieux sécants (RB max 1 101,4 kN) : avant, nulle part dans « ce qui n'est pas couvert » "
@@ -317,7 +322,7 @@ chk("FGE-03 · VAR4 h = 10 cm : avant, ZeroDivisionError (Ω sup divise par h �
     and r["valeurs"]["section.poutre.omega_sup"] > 0)
 e = note(exemple="VAR4")
 chk("FGE-03 · VAR4, charge par pied 1e30 kN : avant, saisie acceptée puis l'écran tombe (InvalidOperation) ; après, refusée "
-    "(« doit être ≤ 100000 »)", "doit être ≤ 100000" in (FG.modifier(e, ["charges", "P"], "1e30") or ""))
+    "(« doit être ≤ 100 000 »)", "doit être ≤ 100\u202f000" in (FG.modifier(e, ["charges", "P"], "1e30") or ""))
 
 print("\n=== FGE-04 · les cas de la grue désignés par leur nom ; leurs cellules ===")
 e = note(("charges/cas/0/-", "1"), ("charges/cas/0/nom", "Vent service"))

@@ -220,18 +220,18 @@ def _cellules(ln: Dict) -> List[str]:
     o = ln["origine"] or {}
     n = V.nature(o.get("valeur"))
     if ln["force"]:
-        prix = PC.nombre(ln["force"]["prix"], 3)
+        prix = PC.nombre(ln["force"]["prix"], PC.SAISIE)
     elif n == V.COMPRIS:
         prix = "compris"
     else:
-        prix = PC.nombre(ln["prix"], 3) if ln["prix"] is not None else "—"
-    q = PC.nombre(ln["quantite"], 2) + (f" {ln['quantite_unite']}" if ln["quantite_unite"] else "")
+        prix = PC.nombre(ln["prix"], PC.SAISIE) if ln["prix"] is not None else "—"
+    q = PC.quantite(ln["quantite"], 2) + (f" {ln['quantite_unite']}" if ln["quantite_unite"] else "")
     if ln["unite"] in ("%", "coef"):
         fac = PC.euros(ln["facturee"], 2)
     elif ln["facturee_unite"] == "" and ln["facturee"] == 1:
         fac = ""
     else:
-        fac = f"{PC.nombre(ln['facturee'], 2)} {ln['facturee_unite']}".strip()
+        fac = f"{PC.quantite(ln['facturee'], 2)} {ln['facturee_unite']}".strip()
     tot = "manquant" if ln["manquant"] else PC.euros(ln["total"], 2)
     return [_txt(ln["libelle"]), _txt(q), _txt(ln["unite"]), _txt(prix), _txt(fac), _txt(tot)]
 
@@ -312,10 +312,10 @@ def _liste(pg: Page, titre: str, items: List[str], couleur: str = INK):
 def _periode_txt(r: Dict) -> str:
     p = r["periode"]
     if r["logique"] == "MA":
-        return f"{PC.nombre(p.get('jours'), 1)} j"
+        return f"{PC.quantite(p.get('jours'), 1)} j"
     if p.get("debut") and p.get("fin"):
-        return f"{_jj(p['debut'])} → {_jj(p['fin'])} · {PC.nombre(p.get('mois'), 1)} mois"
-    return f"{PC.nombre(p.get('mois'), 2)} mois"
+        return f"{_jj(p['debut'])} → {_jj(p['fin'])} · {PC.quantite(p.get('mois'), 1)} mois"
+    return f"{PC.quantite(p.get('mois'), 2)} mois"
 
 
 def _jj(iso: str) -> str:
@@ -333,7 +333,7 @@ def page_grue(d: Doc, base: Dict, g: Dict, r: Dict, projet: str, date_impr: str)
     p = B.poste(base, "CONTRIB_ENV")
     if p and r.get("catalogue"):
         x = V.montant((p.get("prix_par_cas") or {}).get(r["catalogue"]))
-        contrib = f"{PC.nombre(x, 2)} %" if x is not None else None
+        contrib = f"{PC.nombre(x, PC.SAISIE)} %" if x is not None else None
     _encadre(pg, f"Ce qui est calculé · {TX.NOMS.get(r['logique'], '')}",
              TX.ce_qui_est_calcule(r["logique"], contrib, r["periode"].get("jours_par_mois"), B.reglages(base).get("heures_normales")))
     _titre_bloc(pg, "Hypothèses")

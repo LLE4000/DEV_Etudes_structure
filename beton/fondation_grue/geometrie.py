@@ -16,6 +16,8 @@ dessinée d'une poutre au-delà de ses appuis, le côté du pied de la grue, l'�
 """
 import math
 
+from acier import ecriture as EC
+
 from . import entree as E
 
 COTE_PIED = 40.0          # cm : côté de la platine d'un pied sur le plan de principe (non donné par les classeurs)
@@ -55,8 +57,8 @@ def _cadre4(f):
         pieces.append({"cle": "poutre", "nom": f"Poutre {i + 1}", "b": po["b"], "longueur": L,
                        "contour": _rect_oriente(cx, cy, L, po["b"], ux, uy),
                        "axe": [(cx - ux * h, cy - uy * h), (cx + ux * h, cy + uy * h)]})
-    cotes = [{"a": (-h, h), "b": (h, h), "texte": f"châssis {L:g}", "decalage": po["b"] / 2 + D / 2 + 45},
-             {"a": (h, -h), "b": (h, h), "texte": f"{L:g}", "decalage": -(po["b"] / 2 + D / 2 + 45)}]
+    cotes = [{"a": (-h, h), "b": (h, h), "texte": f"châssis {EC.saisie(L)}", "decalage": po["b"] / 2 + D / 2 + 45},
+             {"a": (h, -h), "b": (h, h), "texte": f"{EC.saisie(L)}", "decalage": -(po["b"] / 2 + D / 2 + 45)}]
     return {"pieds": _pieds(L), "pieux": pieux, "pieces": pieces, "paroi": None, "cotes": cotes,
             "conventions": ["les poutres sont dessinées d'axe de pieu à axe de pieu (longueur = largeur du châssis)"]}
 
@@ -81,8 +83,8 @@ def _diagonales8(f):
         for k in (-1, 1):
             n += 1
             pieux.append({"nom": f"P{n}", "x": p["x"] + k * ux * s / 2, "y": p["y"] + k * uy * s / 2, "D": D})
-    cotes = [{"a": (-h, h), "b": (h, h), "texte": f"châssis {L:g}", "decalage": pr["L"] / 2 * r2 + pr["b"] + 40},
-             {"a": (pieux[2]["x"], pieux[2]["y"]), "b": (pieux[3]["x"], pieux[3]["y"]), "texte": f"{s:g}",
+    cotes = [{"a": (-h, h), "b": (h, h), "texte": f"châssis {EC.saisie(L)}", "decalage": pr["L"] / 2 * r2 + pr["b"] + 40},
+             {"a": (pieux[2]["x"], pieux[2]["y"]), "b": (pieux[3]["x"], pieux[3]["y"]), "texte": f"{EC.saisie(s)}",
               "decalage": pr["b"] / 2 + 45}]
     return {"pieds": _pieds(L), "pieux": pieux, "pieces": pieces, "paroi": None, "cotes": cotes,
             "conventions": ["les poutres primaires sont à 45°, centrées sous les angles du châssis",
@@ -111,14 +113,14 @@ def _semelles8(f):
                 n += 1
                 pieux.append({"nom": f"P{n}", "x": x, "y": y + sg * s / 2, "D": D})
     ybas = -h - sm["L"] / 2 - 60
-    cotes = [{"a": (xa, ybas), "b": (-h, ybas), "texte": f"a = {a:g}", "decalage": 0},
-             {"a": (-h, ybas), "b": (h, ybas), "texte": f"châssis {Lc:g}", "decalage": 0},
-             {"a": (h, ybas), "b": (xb, ybas), "texte": f"b = {b:g}", "decalage": 0},
-             {"a": (xa, ybas - 55), "b": (xb, ybas - 55), "texte": f"portée {xb - xa:g}", "decalage": 0},
-             {"a": (xa - sm["b"] / 2 - 60, h - s / 2), "b": (xa - sm["b"] / 2 - 60, h + s / 2), "texte": f"{s:g}", "decalage": 0},
+    cotes = [{"a": (xa, ybas), "b": (-h, ybas), "texte": f"a = {EC.saisie(a)}", "decalage": 0},
+             {"a": (-h, ybas), "b": (h, ybas), "texte": f"châssis {EC.saisie(Lc)}", "decalage": 0},
+             {"a": (h, ybas), "b": (xb, ybas), "texte": f"b = {EC.saisie(b)}", "decalage": 0},
+             {"a": (xa, ybas - 55), "b": (xb, ybas - 55), "texte": f"portée {EC.saisie(xb - xa)}", "decalage": 0},
+             {"a": (xa - sm["b"] / 2 - 60, h - s / 2), "b": (xa - sm["b"] / 2 - 60, h + s / 2), "texte": f"{EC.saisie(s)}", "decalage": 0},
              {"a": (xa - sm["b"] / 2 - 115, h - sm["L"] / 2), "b": (xa - sm["b"] / 2 - 115, h + sm["L"] / 2),
-              "texte": f"{sm['L']:g}", "decalage": 0},
-             {"a": (xa - sm["b"] / 2 - 60, -h), "b": (xa - sm["b"] / 2 - 60, h), "texte": f"{Lc:g}", "decalage": 0}]
+              "texte": f"{EC.saisie(sm['L'])}", "decalage": 0},
+             {"a": (xa - sm["b"] / 2 - 60, -h), "b": (xa - sm["b"] / 2 - 60, h), "texte": f"{EC.saisie(Lc)}", "decalage": 0}]
     conv = ["les poutres support sont dessinées jusqu'à la face extérieure des semelles (le calcul s'arrête aux axes)"]
     if paroi:
         conv.append("la paroi de pieux sécants est figurée sur 1,50 m de part et d'autre des poutres : seule sa position "

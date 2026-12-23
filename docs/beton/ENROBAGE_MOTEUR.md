@@ -303,3 +303,11 @@ Streamlit). Chacun avec son effet mesuré et la décision à prendre.
 Incertain : **PBB-08** · coulé contre le sol, k1 = 40 / k2 = 75 mm comparés à c_nom — à confirmer : si
 l'EN 1992-1-1 §4.4.1.3(4) et l'ANB bornent c_min (et non c_nom), il faut c_nom ≥ k + Δc_dev (dalle XC2 contre le sol,
 Ø 20 : 85 mm au lieu de 75). Rien n'est changé avant relecture du texte. Aucun constat écarté.
+
+## 13 · Le signe « − » d'un refus (Traitement de l'étape 4, 22/12/2026 — T2, décision du bureau du 19/12/2026)
+
+Un refus répète un entier tapé avec le signe moins : « (… ; reçu −20) », jamais « -20 » (`beton/enrobage/entree.py`,
+`entier_ecrit`). C'est une COPIE NOMMÉE d'`acier.ecriture.signe` pour un entier : ce moteur ne charge que la
+bibliothèque standard, et les MÊMES modules sous Python 3.12 et 3.13 (`tests/test_enrobage_moteur.py` § 9 :
+`acier.ecriture` et `beton.refus` chargent `decimal`, qui tire `collections` sous 3.12 seulement) ; elle est liée
+valeur par valeur par `tests/test_api_web_ecritures.py` § 1 ter.

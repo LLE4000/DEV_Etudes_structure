@@ -19,6 +19,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from acier.flambement import entree as EN
 from acier.flambement import normes as NO
 from acier.profiles import familles as FA
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 
@@ -267,7 +268,9 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
     # l'unité des traits et des textes : le centième de la barre, ou de six largeurs de section pour une barre courte
     # et trapue (sans quoi une barre de 0,5 m en HE 300 porterait des textes illisibles à côté de sa section)
     u = max(L_mm, 6.0 * max(extents.values())) / 100.0
-    N_txt = f"N_Ed = {_nb(r['N'], 0 if r['N'] >= 100 else 1)} kN"
+    # N_Ed est une SAISIE : écrite telle que saisie (commun.saisie — « 500,125 » ; l'arrondi à l'entier dès 100 kN
+    # écrivait « 500 »), le style d'avant gardé pour une saisie ronde (« 500 », « 50,0 ») ; lot DH, étape 4, P11
+    N_txt = f"N_Ed = {C.saisie(r['N'], 0 if r['N'] >= 100 else 1)} kN"
     larg = {"y": max(extents["y"], 0.5 * u), "z": max(extents["z"], 0.5 * u)}
     pas = max(0.62 * L_mm, max(larg.values()) * 2.6 + 34 * u)
     parts = []
@@ -285,7 +288,10 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
         parts.append(_txt(cx, -26.2 * u, lib, 3.3 * u, couleur=MUET))
         yb = L_mm + 14 * u
         k = ax["k"]
-        parts.append(_txt(cx, yb, f"L_cr = {_k(k)} × {_nb(r['L'], 2)} = {_nb(ax['Lcr'], 2)} m", 3.5 * u, gras=True, couleur=COUL_AXE[cle]))
+        # L SAISIE telle que saisie (commun.saisie), L_cr par l'écriture des longueurs (commun.metres) : « 1,0 × 4,005 =
+        # 4,005 m » — deux décimales écrivaient « 1,0 × 4,00 = 4,00 m » (lot DH, étape 4, P11 ; l'écran : flambement._L, _lcr)
+        parts.append(_txt(cx, yb, f"L_cr = {_k(k)} × {C.saisie(r['L'], 2)} = {C.metres(ax['Lcr'])} m", 3.5 * u, gras=True,
+                          couleur=COUL_AXE[cle]))
         parts.append(_txt(cx, yb + 5.2 * u, f"courbe {ax['courbe']} · λ̄ = {_nb(ax['lambdabar'], 3)} · χ = {_nb(ax['chi'], 3)}", 3.3 * u))
         t = ax["taux"]
         parts.append(_txt(cx, yb + 10.6 * u, f"N_b,Rd = {_nb(ax['NbRd'], 1)} kN · η = {C.pc(C.pct(t))} %", 3.4 * u, gras=True,
@@ -411,7 +417,7 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
     occupe((x0 + x1) / 2, y_eps)
     # le titre, au-dessus de tout
     y_titre = bornes[2] - 4 * u
-    g.append(_txt(0, y_titre, p["nom"].replace("x", "×"), 1.35 * fs, gras=True))
+    g.append(_txt(0, y_titre, ecrite(p["nom"]), 1.35 * fs, gras=True))
     # la fiche, à droite
     xf = bornes[1] + 12 * u
     yf = y_titre - 0.4 * fs
@@ -432,7 +438,7 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
     gy1 = max(y_eps + 6 * u, y + 2 * u, bornes[3] + 4 * u)
     vb = f"{_f(gx0)} {_f(gy0)} {_f(gx1 - gx0)} {_f(gy1 - gy0)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Section {escape(p["nom"])}">{"".join(g)}</svg>')
+            f'aria-label="Section {escape(ecrite(p["nom"]))}">{"".join(g)}</svg>')
 
 
 # ------------------------------------------------------------------ les courbes χ(λ̄)

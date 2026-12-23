@@ -693,6 +693,10 @@ def _fx(f: Dict) -> Dict:
         parts.append(_ACCOLADES.sub(lambda m: _v(termes[m.group(1)]), f["gabarit"]))
     if f["cle"] == "taux":
         return {"parts": parts, "res": _pct(f["resultat"]), "niveau": C.niveau(f["resultat"])}
+    if f.get("repris"):
+        # (reliquat 12, D4 a) un résultat REPRIS dans la formule suivante (le moteur le nomme) : à la précision de la
+        # substitution, la même valeur sur sa ligne et dans la suivante (« 0,138 », jamais « 0,14 » puis « 0,138 »)
+        return {"parts": parts, "res": f"{_v(f['resultat'])}{C.NBSP}{f['unite']}" if f["unite"] else _v(f["resultat"]), "niveau": ""}
     return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}
 
 
@@ -761,13 +765,26 @@ def _blocs_de(r: Dict, v: Dict) -> List[str]:
     return out
 
 
+# (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026, D4 a) les SAISIES relues telles que gardées : la
+#  portée L (« L 4,005 m », elle s'écrivait « 4,00 » ; tête, sept fenêtres, en-têtes des trois vues), la charge q en mode
+#  LINÉIQUE (q = Q, la saisie) ; g = G + poids propre et q = q_s·e en mode surfacique sont des RÉSULTATS
+def _L(geo: Dict) -> str:
+    """La portée SAISIE et son unité, liées : « 4,00 m », « 4,005 m »."""
+    return f"{C.saisie(geo['L'], 2)}{C.NBSP}m"
+
+
+def _q(ch: Dict) -> str:
+    """La charge variable q : la SAISIE Q en mode linéique (« 1,125 »), un RÉSULTAT q_s·e en mode surfacique (« 0,84 »)."""
+    return C.fr(ch["q"], 2) if ch["mode"] == "surfacique" else C.saisie(ch["q"], 2)
+
+
 def _volets(r: Dict, nom: str) -> str:
     """Les fenêtres de calcul : une par vérification (son tableau, puis le détail qui y mène, combinaison par
     combinaison), et « tout le calcul » de chaque bloc (s0 : ELU ; s1 : ELS)."""
     geo = r["geometrie"]
     hyps = _hyps(r)
     par_cle = {b["cle"]: b for b in r["calcul"]}
-    base = f"{_section_txt(geo)} mm · {_classe_txt(r)} · L = {C.qte(geo['L'], 'm', 2)}"
+    base = f"{_section_txt(geo)} mm · {_classe_txt(r)} · L = {_L(geo)}"
     pied = _pied(r)
     out = ""
     for v in r["verifications"]:
@@ -800,10 +817,10 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
     pp = "" if ch["poids_propre_compte"] else " · poids propre non compté"
     # court, pour tenir sur SA ligne à côté de la bande des efforts (au PC comme au téléphone) ; chaque quantité d'un seul
     # tenant (« g 0,67 » ne se coupe pas en fin de ligne) ; le sous-titre est celui de la tête des résultats
-    g_txt, q_txt = _lie(f"g {C.fr(ch['g'], 2)}"), _lie(f"q {C.fr(ch['q'], 2)} kN/m")
+    g_txt, q_txt = _lie(f"g {C.fr(ch['g'], 2)}"), _lie(f"q {_q(ch)} kN/m")
     service = _lie(f"service {co['service']}")
     lignes = [f"{g_txt} · {q_txt}{pp} · {co['libelle_nature']} · {service}"]
-    sous = f"{_lie(_section_txt(geo))} · {_classe_txt(r)} · {_lie('L ' + C.qte(geo['L'], 'm', 2))}"
+    sous = f"{_lie(_section_txt(geo))} · {_classe_txt(r)} · {_lie('L ' + _L(geo))}"
     return E.entete(titre, sous, lignes, bande, legende)
 
 
@@ -832,7 +849,7 @@ def resultat(etat: Dict) -> Dict:
     resultats = [r if i == etat["actif"] else _calculer(x) for i, x in enumerate(etat["poutres"])]
     geo, mat, ch = r["geometrie"], r["materiau"], r["charges"]
     nom = C.esc(p.get("nom") or "Poutre")
-    tete = E.tete_resultats(nom, f"{_section_txt(geo)} · {_classe_txt(r)} · L {C.qte(geo['L'], 'm', 2)}")
+    tete = E.tete_resultats(nom, f"{_section_txt(geo)} · {_classe_txt(r)} · L {_L(geo)}")
     # la plus légère qui tient (l'étoile de la ligne « Flexion », qui ouvre le sélecteur)
     opt = MO.optimal(p)
     leger = (f"La plus légère qui tient : {opt['designation']} ({C.pc(C.pct(opt['taux']))} %)"

@@ -30,6 +30,9 @@ from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, S
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
+from acier import ecriture as EC
+from acier.assemblages import ed_saisi as ES
+from acier.profiles.designation import ecrite
 
 A4L = landscape(A4)
 
@@ -45,16 +48,16 @@ def lignes_entete(R):
     l1 = ("Poteau " + _prof(R, "P") + " " + u.nu_P + " · appui : " + str(R.appui).lower()
           + "    |    Poutre portée " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
-          + "    |    Cornières 2 × " + R.corn_txt + " " + u.nu_C + " · hc " + nb(R.L_C))
-    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + F(R.d_0, 0)
+          + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C + " · hc " + nb(R.L_C))
+    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
           + (" surdim." if u.trou != "Normal" else "")
           + "    |    Groupe S " + js_str(R.n1_S) + " × " + js_str(R.n2_S) + " (2 plans) · "
           + str(u.fix_S).lower()
           + "    |    Groupe P " + js_str(R.n1_P) + " × " + js_str(R.n2_P) + " par cornière · "
           + str(u.fix_P).lower() + " · p3 " + F(R.p_3, 1))
-    l3 = ("VEd " + F(u.V_Ed, 1) + " kN    |    NEd " + F(u.N_Ed, 1) + " kN"
+    l3 = ("VEd " + ES.saisie(u.V_Ed, 1) + " kN    |    NEd " + ES.saisie(u.N_Ed, 1) + " kN"
           + ((" (" + str(u.nat_N) + ")") if u.N_Ed > 0 else "")
-          + "    |    HEd " + F(u.H_Ed, 1) + " kN    |    MEd " + F(u.M_Ed, 2) + " kNm")
+          + "    |    HEd " + ES.saisie(u.H_Ed, 1) + " kN    |    MEd " + ES.saisie(u.M_Ed, 2) + " kNm")
     return l1, l2, l3
 
 
@@ -90,17 +93,23 @@ def segments_hypotheses(R):
                 + ("le groupe S reprend" if R.bolt_S else "les cordons B reprennent")
                 + " VEd·z + |MEd|", "z = " + F(R.zeff, 1) + " mm"))
     if R.bolt_P:
-        seg.append(("groupe P centré, k " + F(N(u.k_rot), 2) + " sur Fv,Rd (" + MSB + "§4.2.1.2)",
-                    "groupe P centré, k " + F(N(u.k_rot), 2) + " sur Fv,Rd",
-                    "groupe P centré (k " + F(N(u.k_rot), 2) + ")"))
+        seg.append(("groupe P centré, k " + ES.saisie(N(u.k_rot), 2) + " sur Fv,Rd (" + MSB + "§4.2.1.2)",
+                    "groupe P centré, k " + ES.saisie(N(u.k_rot), 2) + " sur Fv,Rd",
+                    "groupe P centré (k " + ES.saisie(N(u.k_rot), 2) + ")"))
         if R.ame:
             seg.append(("gauge p3 " + F(R.p_3, 1) + " mm, aile A dans la partie droite de l'âme",
                         "gauge p3 " + F(R.p_3, 1) + " mm"))
         else:
-            seg.append(("gauge p3 " + F(R.p_3, 1) + " mm ≥ twP + 2·rP + dw = "
-                        + F(R.p3_congeP, 1) + " mm",
-                        "gauge p3 " + F(R.p_3, 1) + " ≥ " + F(R.p3_congeP, 1) + " mm",
-                        "gauge p3 " + F(R.p_3, 1) + " mm"))
+            # (lot DH, étape 4, Traitement — constat de relecture « calcul » 3) la relation que le moteur ÉTABLIT (l'alerte
+            # « p3_congeP » : p3 < twP + 2·rP + dw, l'écrou chevauche le congé) — avant, « ≥ » écrit sans la lire :
+            # « gauge p3 88,6 ≥ 102,0 mm » en page 1, « Impossible — … » en page 2 ; les nombres la disent
+            # (``acier.ecriture.decimales_ecart`` : jamais « 102,0 < 102,0 »)
+            rel = "<" if R.p_3 < R.p3_congeP - 1e-9 else "≥"
+            p3c = F(R.p3_congeP, 1)
+            p3 = F(R.p_3, EC.decimales_ecart(R.p_3, EC.lu(p3c), 1, F)) if rel == "<" else F(R.p_3, 1)
+            seg.append(("gauge p3 " + p3 + " mm " + rel + " twP + 2·rP + dw = " + p3c + " mm",
+                        "gauge p3 " + p3 + " " + rel + " " + p3c + " mm",
+                        "gauge p3 " + p3 + " mm"))
     if not R.bolt_P or not R.bolt_S:
         seg.append(("ailes " + ("A et B" if not (R.bolt_P or R.bolt_S) else
                                 ("A" if not R.bolt_P else "B"))
@@ -113,12 +122,12 @@ def segments_hypotheses(R):
     if R.tying:
         seg.append(("tying : force de chaînage seule, fu/γMu (" + MSB + "§2.3)",
                     "tying : NEd seul, fu/γMu (" + MSB + "§2.3)",
-                    "tying : NEd seul, γMu " + F(N(u.g_Mu), 2)))
+                    "tying : NEd seul, γMu " + ES.saisie(N(u.g_Mu), 2)))
     seg.append(("au poteau : VEd·e = " + F(R.M_col, 1) + " kNm à reporter au calcul d'élément",
                 "au poteau VEd·e = " + F(R.M_col, 1) + " kNm",
                 "au poteau VEd·e " + F(R.M_col, 1) + " kNm"))
-    suffixe = " · γM3 " + F(N(u.g_M3), 2) if u.cat != "A" else ""
-    g = "γM0 " + F(N(u.g_M0), 2) + " (ANB) · γM2 " + F(N(u.g_M2), 2)
+    suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
+    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2)
     seg.append(tuple(f + suffixe for f in coefficients(g, N(u.g_M2), N(u.g_M2n))))
     return seg
 
@@ -181,15 +190,15 @@ class PlanPrincipePP(PlanPrincipe):
         u = R.u
         fix = []
         if R.bolt_S or R.bolt_P:
-            fix.append("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + F(R.d_0, 0))
+            fix.append("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0))
         if R.bolt_S:
             fix.append("S : " + js_str(R.n1_S) + " × " + js_str(R.n2_S))
         else:
-            fix.append("S soudé a " + F(N(u.a_S), 0))
+            fix.append("S soudé a " + ES.saisie(N(u.a_S), 0))
         if R.bolt_P:
             fix.append("P : 2 × (" + js_str(R.n1_P) + " × " + js_str(R.n2_P) + ")")
         else:
-            fix.append("P soudé a " + F(N(u.a_P), 0))
+            fix.append("P soudé a " + ES.saisie(N(u.a_P), 0))
         vis = (("par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT))
                if (R.bolt_S or R.bolt_P) else "cornières soudées des deux côtés")
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
@@ -197,9 +206,9 @@ class PlanPrincipePP(PlanPrincipe):
                   "appui : " + str(R.appui).lower() + (" · " + ident if ident else ""), 0.225),
                  ("POTEAU · POUTRE", "P : " + _prof(R, "P") + " " + u.nu_P,
                   "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
-                 ("CORNIÈRES", "2 × " + R.corn_txt + " " + u.nu_C,
-                  "hc " + F(R.L_C, 0) + " · zc " + F(N(u.z_C), 0) + " mm"
-                  + (" · recoupe " + F(N(u.rec_S), 0) if R.ame and N(u.rec_S) > 0 else ""), 0.155),
+                 ("CORNIÈRES", "2 × " + ecrite(R.corn_txt) + " " + u.nu_C,
+                  "hc " + ES.saisie(R.L_C, 0) + " · zc " + ES.saisie(N(u.z_C), 0) + " mm"
+                  + (" · recoupe " + ES.saisie(N(u.rec_S), 0) if R.ame and N(u.rec_S) > 0 else ""), 0.155),
                  ("FIXATIONS", " – ".join(fix), vis, 0.245),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.095),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]

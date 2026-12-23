@@ -13,7 +13,9 @@ import re
 
 from acier.js import N, js_str
 from acier.formats import F, pct
+from acier.assemblages import ed_saisi as ES
 from acier.bibliotheques import PERSO
+from acier.profiles.designation import ecrite
 
 
 def lignes_donnees(R):
@@ -24,24 +26,24 @@ def lignes_donnees(R):
     for lab, val in (("Projet", u.id_projet), ("Repère", u.id_rep), ("Rédacteur", u.id_red), ("Date", u.id_date)):
         if val:
             L.append((lab, str(val)))
-    L.append(("Poutre principale", ("h " + F(R.h_P, 0) + " b " + F(R.b_P, 0) + " tw " + F(R.tw_P, 1) + " tf " + F(R.tf_P, 1)
+    L.append(("Poutre principale", ("h " + ES.saisie(R.h_P, 0) + " b " + ES.saisie(R.b_P, 0) + " tw " + ES.saisie(R.tw_P, 1) + " tf " + ES.saisie(R.tf_P, 1)
                                     if u.prof_P == PERSO else u.prof_P) + " – " + u.nu_P))
-    L.append(("Poutre secondaire", ("h " + F(R.h_S, 0) + " b " + F(R.b_S, 0) + " tw " + F(R.tw_S, 1) + " tf " + F(R.tf_S, 1)
+    L.append(("Poutre secondaire", ("h " + ES.saisie(R.h_S, 0) + " b " + ES.saisie(R.b_S, 0) + " tw " + ES.saisie(R.tw_S, 1) + " tf " + ES.saisie(R.tf_S, 1)
                                     if u.prof_S == PERSO else u.prof_S) + " – " + u.nu_S
               + ((" – grugeage " + ("sup. " + F(nt, 0) if nt else "") + (" / " if nt and nb else "")
-                  + ("inf. " + F(nb, 0) if nb else "") + " × " + F(N(u.l_n), 0) + " mm") if (nt or nb) else " – non grugée")))
-    L.append(("Cornières", "2 × " + R.corn_txt + " – " + u.nu_C + " – Lc = " + F(R.L_C, 0) + " mm"))
+                  + ("inf. " + F(nb, 0) if nb else "") + " × " + ES.saisie(N(u.l_n), 0) + " mm") if (nt or nb) else " – non grugée")))
+    L.append(("Cornières", "2 × " + ecrite(R.corn_txt) + " – " + u.nu_C + " – Lc = " + ES.saisie(R.L_C, 0) + " mm"))
     if R.bolt_S or R.bolt_P:
         L.append(("Boulons", R.boulon + " classe " + u.classe + ", catégorie " + u.cat + " – "
                   + ("âme secondaire : " + js_str(R.n_S) + " (" + js_str(R.n1_S) + " × " + js_str(R.n2_S) + ", 2 plans)" if R.bolt_S else "")
                   + (" ; " if R.bolt_S and R.bolt_P else "")
                   + ("âme principale : 2 × " + js_str(R.n_P) + " (1 plan)" if R.bolt_P else "")))
     if not R.bolt_S:
-        L.append(("Soudures ailes B / âme secondaire", "a = " + F(N(u.a_S), 0) + " mm, cordon vertical Lc + retours " + F(N(u.lh_S), 0) + " mm"))
+        L.append(("Soudures ailes B / âme secondaire", "a = " + ES.saisie(N(u.a_S), 0) + " mm, cordon vertical Lc + retours " + ES.saisie(N(u.lh_S), 0) + " mm"))
     if not R.bolt_P:
-        L.append(("Soudures ailes A / âme principale", "a = " + F(N(u.a_P), 0) + " mm, cordon vertical Lc + retours " + F(N(u.lh_P), 0) + " mm"))
-    L.append(("Efforts ELU", "VEd = " + F(abs(N(u.V_Ed)), 1) + " kN ; NEd = " + F(N(u.N_Ed), 1) + " kN ; HEd = " + F(N(u.H_Ed), 1)
-              + " kN ; MEd = " + F(N(u.M_Ed), 2) + " kNm"))
+        L.append(("Soudures ailes A / âme principale", "a = " + ES.saisie(N(u.a_P), 0) + " mm, cordon vertical Lc + retours " + ES.saisie(N(u.lh_P), 0) + " mm"))
+    L.append(("Efforts ELU", "VEd = " + ES.saisie(abs(N(u.V_Ed)), 1) + " kN ; NEd = " + ES.saisie(N(u.N_Ed), 1) + " kN ; HEd = " + ES.saisie(N(u.H_Ed), 1)
+              + " kN ; MEd = " + ES.saisie(N(u.M_Ed), 2) + " kNm"))
     return L
 
 
@@ -55,11 +57,11 @@ def lignes_hypotheses(R):
         ("Cordons P : VEd/2 arrive au talon, à " + F(R.ew_P, 1) + " mm du groupe de cordons — excentricité reprise par chaque cornière ; MP = " + F(R.M_P, 2) + " kNm."
          if (R.M_P > 0 and not R.bolt_P and R.get("corrections")) else
          "Groupe P : excentricité eP reprise par chaque cornière (option conservatrice) ; MP = " + F(R.M_P, 2) + " kNm."
-         if R.M_P > 0 else "Groupe P : cisaillement centré" + (", facteur " + F(N(u.k_rot), 2) + " sur Fv,Rd pour la traction parasite due à la rotation." if R.bolt_P else ".")),
+         if R.M_P > 0 else "Groupe P : cisaillement centré" + (", facteur " + ES.saisie(N(u.k_rot), 2) + " sur Fv,Rd pour la traction parasite due à la rotation." if R.bolt_P else ".")),
         ("Poutre grugée : flexion de la section réduite sous MEd = VEd·(gh + ln) = " + F(R.ck["mN"].Ed, 2) + " kNm."
          if R.cas_g > 0 else "Poutre secondaire non grugée."),
         "Pression diamétrale : interaction quadratique des composantes verticale et horizontale.",
-        "Coefficients partiels : γM0 = " + F(N(u.g_M0), 2) + " ; γM2 = " + F(N(u.g_M2), 2) + " (sections nettes : " + F(N(u.g_M2n), 2) + ").",
+        "Coefficients partiels : γM0 = " + ES.saisie(N(u.g_M0), 2) + " ; γM2 = " + ES.saisie(N(u.g_M2), 2) + " (sections nettes : " + ES.saisie(N(u.g_M2n), 2) + ").",
     ]
 
 
@@ -84,7 +86,7 @@ def construire_texte(R, complet=False):
         T.append("   " + c.formula)
         if c.vals:
             T.append("   " + c.vals)
-        T.append("   Ed = " + F(c.Ed, nd) + " ; Rd = " + F(c.Rd, nd) + ("" if c.unit == "-" else " " + c.unit)
+        T.append("   Ed = " + ES.ed(c, nd) + " ; Rd = " + F(c.Rd, nd) + ("" if c.unit == "-" else " " + c.unit)
                  + " ; η = " + pct(c.eta, 1) + " → " + ("OK" if c.ok else "NON OK"))
         T.append("   Réf. : " + c.ref + " [" + c.nat + "]")
         T.append("")

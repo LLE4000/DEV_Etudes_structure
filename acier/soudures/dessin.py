@@ -11,6 +11,7 @@ canevas SVG en pixels (hachures, flèches, textes à halo) pour l'encart.
 Palette : pièces #F1F5F9 / #E2E8F0, trait #111827, hachures #6B7280, cordon
 #D98A00, efforts #9C3341, taux vert / vert foncé / rouge (les seuils du site : affichage.bande).
 """
+import textwrap
 import itertools
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -395,7 +396,8 @@ def encart_gorge(res: Dict, W: int = 320, H: int = 330) -> str:
               (f"σ_c = √(σ⊥² + 3(τ⊥² + τ∥²)) = {_fmt(g['sigma_c'])} N/mm²", 9.5, ENCRE)]
     crit = g.get("critere", "")
     if crit:
-        lignes.append((crit[:72], 9.0, ENCRE))
+        # (lot DH, étape 4, reliquat 42) le critère entier, renvoyé à la ligne au-delà de 72 caractères (il était coupé)
+        lignes += [(t, 9.0, ENCRE) for t in textwrap.wrap(crit, 72)]
     a_droite = coplanaire or (bout and not pleine)                    # pas d'étiquettes à droite du dessin : une ligne de plus
     if a_droite:
         lignes.append((f"{nom_ch} · {g['position']} · η = {taux_texte(g['taux'])}", 10, couleur_taux(g["taux"])))

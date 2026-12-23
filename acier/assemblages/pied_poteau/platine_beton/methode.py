@@ -6,7 +6,7 @@ il ouvre l'onglet Méthode des DEUX modes."""
 from .notation import NOTATIONS
 
 CE_QUE_L_OUTIL_VERIFIE = """
-#### Ce que l'outil vérifie
+#### Ce que la méthode vérifie
 
 Deux modes. **Calcul manuel de la platine** (défaut) : boulons posés librement,
 éléments soudés, raidisseurs ; efforts des tiges par la platine rigide,

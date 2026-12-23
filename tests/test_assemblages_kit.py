@@ -276,7 +276,7 @@ if IMPORT_OK:
                    "Plat court (zp ≤ tp/0,15 : sans déversement) ; grugeage : flexion de la section réduite "
                    "(MSB P5 §4.2.4).",
                    # (lot de clôture du 27/11/2026, L19 : le harnais suit — cordons hp − 2a, poutre grugée maintenue au déversement)
-                   "Cordons hp − 2a (§4.5.1) ; γM0 1,00 · γM1 1,10 (ANB) · γM2 1,25 ; maintenue au déversement (saisie)."],
+                   "Cordons hp − 2a (§4.5.1) ; γM0 1,00 · γM1 = 1,10 (ANB) · γM2 1,25 ; maintenue au déversement (saisie)."],
         str(lignes))
     with open("tests/ref_plat_ame.json", encoding="utf-8") as fh:
         REF = json.load(fh)

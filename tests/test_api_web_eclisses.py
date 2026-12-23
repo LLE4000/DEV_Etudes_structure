@@ -221,7 +221,7 @@ def controles():
       all(x in res for x in ("16 M20 8.8", "1 × 280 × 15 ext.", "HEA 280", "12 M20 8.8", "2 × 290 × 190 × 8 mm")), res[:500])
     c("4 · une ligne par combinaison, avec ses efforts, la vérification qu'elle charge le plus et son taux (50 % et 21 %)",
       "ELU 1 · gravitaire" in res and "N 0 · V 88 · M 22,88 — pression diamétrale – âme" in res and "ELU 2 · soulèvement" in res
-      and "N 0 · V -35 · M -12" in res and [C.pct(x.eta) for x in R.cas] == [50, 21], res[600:1000])
+      and "N 0 · V −35 · M −12" in res and [C.pct(x.eta) for x in R.cas] == [50, 21], res[600:1000])
     c("4 · la résistance du joint : « Mj,Rd = 96,7 kN·m · 37 % de Mpl,Rd », partielle (EN 1993-1-8 §5.2.3)",
       "Résistance du joint" in res and "= 96,7 kN·m · 37 % de M" in res and "partielle" in res and abs(R.classe.Mj - 96.7) < 0.05 and not R.classe.pleine)
     c("4 · la géométrie : « Tab. 3.3 · 13 pinces et entraxes », conformes", "Tab. 3.3 · 13 pinces et entraxes" in res and len(R.dist) == 13 and R.dist_ok)
@@ -317,11 +317,11 @@ def controles():
     e = neuf(**{"cas_vu": "1"})
     ef = {v["cle"]: v for v in A.resultat(e)["vues"]}["efforts"]
     c("5 · … et suit la combinaison choisie : « ELU 2 · soulèvement », semelle supérieure tendue, 14,6 kN au boulon le plus chargé",
-      ef["legende"].startswith("ELU 2 · soulèvement") and "ELU 2 · soulèvement · M = -12,00 kN·m" in ef["svg"] and "traction 46,7 kN" in ef["svg"]
+      ef["legende"].startswith("ELU 2 · soulèvement") and "ELU 2 · soulèvement · M = −12,00 kN·m" in ef["svg"] and "traction 46,7 kN" in ef["svg"]
       and "14,6 kN" in ef["svg"], ef["legende"])
     sous, lig, bande = A.entete_vue(CFG, u_de(etat), R)
     c("5 · l'en-tête des vues : « Éclisses », les poutres et leur acier, les boulons ; la bande porte V et M de la combinaison la plus chargée",
-      sous == "Éclisses" and lig == ["Poutres HEA 280 · S235", "Boulons M20 8.8 · catégorie A"] and bande == [("V", "Ed", 88.0, "kN"), ("M", "Ed", 22.88, "kN·m")], (sous, lig, bande))
+      sous == "Éclisses" and lig == ["Poutres HEA 280 · S235", "Boulons M20 8.8 · catégorie A"] and bande == [("V", "Ed", "88,0", "kN"), ("M", "Ed", "22,88", "kN·m")], (sous, lig, bande))
 
     # ============================================================== 6. le prédimensionnement à l'écran
     c("6 · vérifié : le bloc « Prédimensionnement » suit les vérifications, il dit ce qu'une solution garde (« efforts, profilé et aciers gardés »)",

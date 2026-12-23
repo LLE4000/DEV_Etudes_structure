@@ -928,3 +928,46 @@ tableaux, une ligne par coupe, les cases du moteur, la carte aux mailles et coul
 tableaux, la ligne de vérité ; (NA5 4/4) un tableau par signature, chaque ligne de chaîne lue par une formule, une
 donnée une fois par chapitre, deux tableaux par aile au plus, la vue de l'écran sans crochet ; chacun avec sa version
 cassée exprès), `tests/test_note_a3.py` § 10, `tests/test_note_a3_relecture.py` § 14.
+
+## Lot du 19/12/2026 (lot DH, étape 4, P8) : la saisie telle que saisie, à l'écran et dans la note
+
+Décision du bureau du 19/12/2026 (K5.3a, D7 a). Le moteur NOMME les termes saisis de ses formules (`moteur._nommer_saisies`,
+`TERMES_SAISIS` : `t["saisi"]`) ; l'écran les écrit tels que saisis dans ses substitutions (`api_web/corniere._v` : « 35,125 ×
+(75 + 10) ») et un nombre calculé par l'arrondi des moteurs (demi vers l'extérieur), jamais par `round()` de Python qui
+arrondit au pair (35,125 → « 35,12 » : la substitution montrait un effort PLUS PETIT que la saisie). La bande de
+l'en-tête, le cartouche du plan (Y, s saisi, L, Ø d, trous), les limites (coef), les données R des tableaux, l'entraxe
+saisi (écran, dessin, hypothèse, note) et les dessins (cotes X, Y, L ; dx, dy, d, r, hef) écrivent la saisie telle que
+saisie ; les substitutions de la note gardent la règle des formules (la garde des saisies : R et R_ELU dans
+EFFORTS_SUBSTITUES). La désignation s'écrit par l'écrivain commun (`acier.profiles.designation.ecrite`, K4.7) ; le
+sélecteur garde la clé du catalogue et écrit la désignation. Le moteur ne charge que la bibliothèque standard, le
+catalogue et les nuances (l'entraxe saisi de l'hypothèse par `_g`, l'écrivain des saisies du module).
+
+### Les repères internes (lot DH, étape 4, P8 — K2.6, décision du bureau du 19/12/2026)
+
+Décision Q3 (a) : on retire les repères internes, pas le sens. « méthode historique (classeur P8) » devient « méthode
+historique du bureau » (`entree.LIBELLES_MODE`, lu par l'écran, les infobulles, les messages et les notes) ; le mode court
+de l'écran « historique (P8) » devient « historique », le sélecteur « Historique » (un mot, comme « Équilibre » :
+« Historique · méthode du bureau » se repliait sur deux lignes au téléphone et à la tablette — vu sur les captures du
+harnais ; le nom entier est dans l'aide et dans les résultats) ; « Formules de la
+feuille P8 » (hypothèse) devient « Formules de la méthode historique » ; les références de la note et de la vue Méthode
+nomment « la méthode historique du bureau » ; « (C88 du classeur) », « (C90 du classeur) » sortent des messages des
+ancrages ; l'aide du sélecteur dit « les formules de la méthode historique du bureau ». La note n'écrit plus les
+cellules du classeur dans sa prose (« … · classeur C19 C35 … » de la ligne « où » d'une section et de celle des
+ancrages, « (classeur C19 …) » de la ligne sous un tableau des sections). Reste, à l'écran : la cellule du classeur
+entre parenthèses derrière une formule du mode historique (la comparaison avec le classeur), dans l'hypothèse du bras
+d'ancrage (« C76 = … ») et dans le libellé du champ « jeu C76 » (et son aide) — elles iront dans une colonne dédiée (à
+l'étape suivante). Le juge commun lit aussi « feuille
+P8 » (`tests/outils_notes/juge_sans_taux.py`, constat C21). Garde de l'écran :
+`tests/test_api_web_corniere.py` lit chaque réponse des cas de référence avec les motifs du juge ; la mutation « méthode
+historique (classeur P8) » remise le fait rougir.
+
+### Traitement de l'étape 4 (22/12/2026)
+
+- **Le signe « − »** (T2) : les refus de l'entrée écrivent une valeur négative avec le signe moins (« l'ancrage entre
+  dans le congé de l'aile verticale : Y − dy − d0/2 = −34 mm », jamais « -34 ») — `entree._g`, `_exact`, `_f` passent
+  par `acier.ecriture.signe`, importé seul (la pureté du moteur, `tests/test_corniere_moteur.py` § 13, l'admet).
+- **Ce qui reste au registre des textes de dessin** (corpus complet du 23/12/2026) : 148 entrées (K1.2),
+  cinquante cas, avec et sans les taux — le dessin des sections de la page 2 (142) et de la page 3 (6) : « R = 35 kN » sur « aile horizontale
+  rabattue » (42) ou sur « dy = 5 » et « r = 6 », les cotes « dx » et « dy » cachées ; à l'étape 5 : la taille finale donnée
+  aux vues avant le placement, une légende sous la vue pour une étiquette sans place. Les trois autres registres sont
+  vides.

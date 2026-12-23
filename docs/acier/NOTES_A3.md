@@ -678,6 +678,117 @@ une copie détachée : le juge sans `est_calcul` (3 cas rouges), une entrée ret
 aucune faute nouvelle, aucun renommage ; le registre des coupures est vide —
 `docs/site/mesures/2026-12-18_registres_notes_corpus_complet.md`.
 
+## Lot du 19/12/2026 (lot DH, étape 4, P8) : la saisie telle que saisie, l'Ed saisi nommé par le moteur
+
+Décision du bureau du 19/12/2026 (R10, K5.3a, reliquat 48) : une SAISIE relue s'écrit TELLE QUE SAISIE dans les notes
+des assemblages et de la cornière, comme à l'écran — bandeaux des efforts, cartouches du plan, textes des
+vérifications, dessins, coefficients saisis (« γM2 = 1,375 », « facteur 0,925 », jamais « 1,38 », « 0,93 »).
+L'écrivain : `acier/assemblages/ed_saisi.saisie` (les décimales de `acier.ecriture`, sans milliers, le signe « − ») ;
+le kit des substitutions reçoit les décimales de la saisie en troisième élément d'un terme (`developpement_briques.coef`).
+
+- **L'Ed saisi** : chaque moteur d'assemblage NOMME les vérifications dont l'Ed est un effort saisi (`ED_SAISIS`,
+  `ed_saisi.nommer` ; sans entrée dans la table, l'Ed qui VAUT un effort saisi de son unité). La note écrit cet Ed tel
+  que saisi dans la fin du chapitre, la ligne η, la ligne qui le calcule (« NT = 2·nP·Ft,Ed = 2 × 4 × 37,52 =
+  300,125 kN » : `note_a3_textes.ed_saisi_ecrit`, une `SubSaisie` qui garde sa formule) et la case Ed du récapitulatif.
+  Un Ed CALCULÉ garde sa règle (quatre chiffres significatifs).
+- **Les substitutions** gardent la règle des formules (quatre chiffres significatifs) ; la garde des saisies relues
+  les excuse par une règle resserrée (`tests/test_saisies_relues.py`, `SUBSTITUTION` : un nombre lié par un opérateur
+  à un autre nombre, et un « = » avant lui ou un nombre de chaque côté), la cornière comprise (R et R_ELU).
+- **Une grandeur calculée qui VAUT la saisie** (le moment ramené à l'axe de la platine, la torsion au centre d'un
+  groupe centré, la force de chaînage) s'écrit comme elle (`ed_saisi.selon`).
+- **Mj,Rd non défini** (joint par éclisses, reliquat 14) : une résistance nulle ou négative n'est pas un moment
+  résistant ; le moteur nomme le cas (« Mj,Rd non défini : … ») et ne classe pas le joint ; la note, le texte et
+  l'écran écrivent ce nom.
+
+### La note sans les taux des INTERACTIONS des assemblages (K2.5, décision du bureau du 16/12/2026)
+
+« Somme sans sa valeur » : efforts et résistances écrits, sans calculer le rapport. Les assemblages adoptent le contrat
+du gabarit (`SubRapport`, `SubSomme`, `Interaction`, ci-dessus « La note sans les taux d'une interaction »), par UNE
+règle, `acier/assemblages/note_a3_textes.interaction_sans` — la source unique du développement que la note imprime
+(`note_a3_textes.developpement`, que relisent tests/test_note_a3.py et tests/test_note_a3_substitutions.py) :
+
+- une INTERACTION est une vérification dont la dernière ligne compare une somme sans unité à sa limite
+  (`D.fin(c, quoi, "Σ", "limite")` : platine d'about, doubles cornières, éclisses, pied de poteau et son calcul
+  manuel) ;
+- sa somme s'écrit « Σ = Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) | = 13,33/94,08 + 10/(1,4 × 141,1) | ≤ 1 » ; la dernière
+  ligne « Σ ≤ 1 : OK » ; au récapitulatif « Σ » et « 1 ». La relation et le mot sont ceux du MOTEUR (`c.ok`) ;
+- les rapports que la somme reprend (ΣEC3, ΣEN, βN, βV) s'écrivent sans leur valeur, et un max de rapports s'écrit max
+  des QUOTIENTS : « βN = max(ηcône ; ηarr.) | = max(49,65/146,1 ; 49,65/120,6) » (les taux de leurs chapitres, tels que
+  leur propre dernière ligne les écrit : `developpement_tiges._quotient`) ; la somme, ses termes en quotient (« Σ =
+  max(ΣEC3 ; ΣEN) | = max(0,625/56,03 + 166,3/(1,4 × 203,3) ; (166,3/188,3)² + (9,375/3,996)²) | > 1 ») ;
+- le joint par éclisses écrit sa somme par son seul taux (« η = |VEd|/Veff,Rd ») : sans les taux, la ligne de la
+  somme est écrite (`SubSomme.seulement_sans`) — « Σ = |VEd|/Veff,Rd | = 88/361,6 | ≤ 1 » ;
+- une résistance nulle sollicitée (la sentinelle du moteur, Σ = 10⁹ + 10⁹) : la ligne « … : Σ hors échelle » reste, la
+  fin dit « Σ > 1 : NON OK » ; aucun nombre n'est plus écrit à la place de la somme.
+La note AVEC les taux ne change pas d'un caractère. L'évaluateur des tests prouve chaque quotient écrit.
+Le juge des notes sans les taux lit désormais la FORME des assemblages (`PAS_ENCORE_PAR_LA_FORME` vidée) ; ses
+coefficients que la forme lirait pour un rapport sont des exceptions NOMMÉES (η1 géométrique de l'âme du poteau ×12,
+« (η1 = 0,7) » de la crosse : `tests/outils_notes/juge_sans_taux.EXCEPTIONS_FORME`) ; l'excuse « coefficient » est une
+liste FERMÉE (plus d'initiale : « Cu = 0,7400 », « kη = 0,7400 » sont des fautes), elle lit l'en-tête de colonne d'un
+tableau (« ρ = » de la cornière) ; une ligne qui finit par un signe binaire se lit avec la suivante (« p1/(3·d0) − » ⏎
+« 0,25 »), jamais après « = ».
+
+### R11 — une chaîne d'égalités qui finit par une valeur se tient comme une valeur (décision du 19/12/2026)
+
+LA règle des coupures (`ndc_pdf/coupures.py`, `MOTIF_CHAINE`) : après « = », « symbole = valeur » se tient comme la
+valeur elle-même — « … · My,R = » ⏎ « Mz = 0 kNm » (la note des soudures, la forme du défaut (3) du propriétaire) ne se
+coupe plus ; la coupure se fait avant le premier membre de la chaîne. Un symbole porte une lettre et aucun opérateur :
+une formule après « = » (« Fv,Ed/Fv,Rd ») reste une coupure permise. `tests/test_coupures.py` : trois paires, la
+mutation « sans la chaîne » rougit ; le juge de la garde des notes lit « = » devant un symbole comme une formule, les
+paires sont des désaccords voulus (la règle seule). Mesuré au corpus figé de l'étape 3, tous genres (P8, rapport du
+19/12/2026) : les seuls replis qui changent sont des chaînes d'égalités coupées.
+
+### Les repères internes des notes (K2.6) et la légende du croquis des soudures (décision du bureau du 19/12/2026)
+
+- **Repères internes** (décision Q3 a : on retire les identifiants, pas le sens). Assemblages : « l'outil » devient « la
+  méthode » dans les références des vérifications, les alertes et les textes de méthode ; la référence courte d'une
+  vérification écrit « hyp. méthode » — et la table des références courtes garde l'ancienne formule du moteur, pour
+  qu'un résultat calculé avant (gelé) s'écrive comme un résultat d'aujourd'hui (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`).
+  Cornière : « méthode historique du bureau » au lieu de « méthode historique (classeur P8) » ; la prose de la note
+  n'écrit plus les cellules du classeur (`docs/acier/CORNIERE_MOTEUR.md`). « γM1 = 1,10 (ANB) » s'écrit avec son « = »
+  (plat d'âme, plat d'âme sur poteau, éclisses) : un coefficient nommé, que le juge excuse.
+- **La légende du croquis des soudures** (reliquat 32) : le centre de gravité G et le bras, sans place libre sur le
+  dessin, ne sont plus posés de force par-dessus un autre texte ; la légende du croquis les nomme (« G (100,00 ; 0,00) »,
+  `acier/soudures/croquis.legende`, `note_a3_vues.mots_legende`). `acier/soudures/scene.POSES_FORCEES` compte toute
+  étiquette posée sans place libre : 0 au corpus figé (`docs/acier/SOUDURES.md` § 15).
+- **Reste pour la suite** (K1.2, K1.4, non faits dans cette part) : la même mécanique de légende pour les étiquettes que
+  `rdm/placement.py` refuse dans les dessins de la cornière et des assemblages, la taille finale des textes donnée aux
+  deux `_vue` AVANT le placement (au lieu de `texte_minimal` après), et le test qui compte les refus et les
+  chevauchements.
+
+## Traitement de l'étape 4 (lot DH, 22/12/2026) : une relation écrite dit celle du moteur
+
+Constats des relectures de l'étape (« calcul » 1 à 4, « écritures » 2 et 3). Ce qui s'applique : R10 (décision du bureau
+du 19/12/2026) et la règle « jamais a < a » d'`acier.formats.f_ecart`.
+
+- **Le Rd départagé** (« calcul » 1). R10 écrit l'Ed saisi tel que saisi ; le Rd, calculé, garde ses quatre chiffres
+  significatifs : « NEd = 937,43 kN / Nb,z,Rd = 937,4 kN » se lisait faux pour Nb,z,Rd = 937,4403 kN (le moteur dit
+  OK), comme « 468,01/468 » pour VRd,g = 468,0174 kN. Quand ses chiffres, lus à côté de l'Ed tel qu'il est ÉCRIT, ne
+  disent plus la relation du moteur, le Rd prend les décimales qui la disent (`acier.ecriture.decimales_ecart` :
+  « 937,44 », « 468,02 »), partout où il s'imprime : sa ligne de calcul, les cases des directions, la fin du chapitre,
+  le récapitulatif, le terme Rd de « η = Ed/Rd » (`developpement.departager`, appelé à la construction du
+  développement ; `SubEcart`). Un Rd écrit autrement qu'à quatre chiffres n'est pas touché. La même règle à l'écran :
+  `ES.ed_rd` des assemblages (« 468,01 kN · 468,02 kN »), `profil_mots.rd` du choix de profilé (« N Ed 937,43 ≤
+  N b,z,Rd 937,44 kN »).
+- **La sentinelle hors échelle** (« calcul » 4). Une capacité nulle sollicitée : le moteur pose 10⁹ par terme, et la
+  note écrivait « η = Σ/limite = 2000000000/1 > 999 % », « 2000000000 » au récapitulatif. Un sollicitant au-delà de
+  `developpement.HORS_ECHELLE` (10⁸ ; une source, que `developpement_tiges.GRAND` lit) s'écrit par son nom, « hors
+  échelle » (`SubHorsEchelle`), sans division ; le taux, « > 999 % ».
+- **Deux valeurs calculées comparées** (`acier.ecriture.relation`) : la relation de leurs nombres, « ≤ » ou « > »,
+  écrits aux mêmes décimales, et plus quand ils s'écriraient égaux sous « > » — « p max = 21,9 MPa > fjd = 20,4 MPa »
+  au pied de poteau (« écritures » 2 : « ≤ » était écrit en dur). La gauge p3 des doubles cornières écrit la relation
+  que le moteur établit (« calcul » 3 : « gauge p3 88,6 ≥ 102,0 mm » en page 1, « Impossible » en page 2).
+- **Les gardes.** La règle, écrite une fois : `tests/outils_gardes/regle_relation.py` — une relation entre deux nombres
+  écrits se lit sur eux ; une valeur d'un langage (« None », « nan », « undefined », « null ») n'est pas une écriture ;
+  exclusions nommées (« > 999 % », le taux d'un sollicitant hors échelle ; « inf » d'un indice, « dc,inf »).
+  L'ÉCRAN : `tests/test_relations_ecrites.py` (les cas de la règle, les écrivains, trois états provoqués — profil N et
+  My, plat d'âme sur poteau V_Ed = 468,01 kN — à l'écran et dans les notes avec et sans les taux, puis chaque pas des
+  348 cas de référence ; des témoins de mutation en mémoire). Les NOTES : le juge du point
+  (`tests/outils_notes/juge_point.py`) lit au corpus complet deux motifs de plus — la relation fausse, la valeur non
+  écrite —, MESURÉS au corpus complet avant d'entrer : 0 lieu pour chacun sur les 2 860
+  documents du 23/12/2026, une fois la règle corrigée — la première mesure lisait 36 fois « 35 mm < 2d » comme
+  « 35 < 2 » : un nombre collé à une lettre est un coefficient, pas un terme.
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).

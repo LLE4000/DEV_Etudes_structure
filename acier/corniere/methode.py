@@ -18,7 +18,7 @@ from .entree import ELS, HISTORIQUE, LIBELLES_CONFIGURATION
 
 # les références de la note, courtes : la note les pose sur une ligne, séparées par « · »
 REFERENCES = (
-    "Classeur de calcul du bureau, feuille P8 (cornière d'appui, cas de contrôle L 120×120×15 S355)",
+    "Méthode historique du bureau (cornière d'appui, cas de contrôle L 120×120×15 S355)",
     "Décisions du module refondu, 10/11/2026 (configurations A et B, modes, jeux par l'enveloppe, état limite)",
     "EN 10056-1 (cornières) · NBN EN 1993-1-1 ANB:2018 3.2.1(1), tableaux 3.3 ANB et 3.4 ANB (f_y selon l'épaisseur) · "
     "EN 1993-1-1 § 6.2.1(5) (critère élastique ELU, γ_M0 = 1,0 ANB)",
@@ -54,7 +54,7 @@ def resume(res: Dict) -> List[str]:
               f"H = R·(X′ − u_V)/(y_a − c) avec u_V = {f0(g['uV'])} mm ; aile verticale comprimée (N = −R), moment constant "
               f"R·(X′ − e/2) de l'ancrage à l'angle, section nette au trou ; la méthode du classeur ne s'applique pas.")
     elif mode == HISTORIQUE:
-        l2 = (f"{conf}, méthode historique (feuille P8 du classeur) : sections S1 à S4 avec le pivot e/2 (YH = Y − e/2 = "
+        l2 = (f"{conf}, méthode historique du bureau : sections S1 à S4 avec le pivot e/2 (YH = Y − e/2 = "
               f"{f0(c['Y'] - g['e'] / 2)} mm), τ = R/(L·t) dans les deux ailes, traction d'ancrage sur le bras Y − jeu = "
               f"{f0(c['Y'] - g['jeu_ancrage'])} mm (C76 = {f0(g['jeu_ancrage'])}) ; le maximum du congé en information ; "
               f"la garde calcule l'équilibre P1 à côté.")

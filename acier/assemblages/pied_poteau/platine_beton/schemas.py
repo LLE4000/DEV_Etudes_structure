@@ -28,6 +28,7 @@ from ...poutre_poutre.doubles_cornieres.schemas import (            # kit partag
     Options, Feuille, Dessin,
     _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu, _section_I)
 from .entrees import TYPE_CROSSE, TYPE_ETA
+from acier.assemblages import ed_saisi as ES
 
 # Cote du dessin → clé d'entrée (édition directe sur le dessin)
 CLE_PAR_COTE = {"bp": "bp_u", "lp": "lp_u", "tp": "tp_u", "wx": "w_x", "wy": "w_y",
@@ -183,7 +184,7 @@ def texte_efforts(u):
     pas nuls — l'ancien « · V » final se lisait comme un texte coupé
     (consolidation du 01/11/2026, point 23)."""
     autres = any(N(u[k]) != 0 for k in ("Vx_Ed", "Vy_Ed", "T_Ed"))
-    return "NEd " + f0(N(u.N_Ed)) + " · Mx " + f0(N(u.Mx_Ed)) + " · My " + f0(N(u.My_Ed)) + (" +" if autres else "")
+    return "NEd " + ES.saisie(N(u.N_Ed)) + " · Mx " + ES.saisie(N(u.Mx_Ed)) + " · My " + ES.saisie(N(u.My_Ed)) + (" +" if autres else "")
 
 
 def englober_efforts(bb, u, fs, opt):
@@ -436,7 +437,7 @@ def _coupe(R, opt, axe):
             # du poteau, triangle du cordon d'angle, désignation « a … »
             ax_, ay = Wcol / 2 + z, -tp - z / 2
             ex, ey = ax_ + 2.2 * fs, -tp - z - 2.6 * fs
-            wt = S.tw("a " + f0(N(u.a_w)))
+            wt = S.tw("a " + ES.saisie(N(u.a_w)))
             tx = ex + wt + 0.9 * fs
             wl.append(_path(["wsy"], [[(ax_, ay), (ex, ey), (tx + 1.6 * fs, ey)],
                                       [(ax_ + 0.55 * fs, ay - 0.1 * fs), (ax_, ay), (ax_ + 0.1 * fs, ay - 0.55 * fs)]]))

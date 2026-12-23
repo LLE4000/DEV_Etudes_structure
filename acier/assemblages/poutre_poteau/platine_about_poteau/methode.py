@@ -37,7 +37,7 @@ def _liste(items):
 
 
 METHODE = """
-#### Ce que l'outil vérifie
+#### Ce que la méthode vérifie
 
 Vérification ELU selon EN 1993-1-8 et EN 1993-1-1 (γM0 : ANB belge) ; modèles
 MSB Part 5 §2 (platine d'about partielle, **tying** §2.3), SCI P358,
@@ -76,7 +76,7 @@ d'âme et des cornières. La rotation de l'articulation vient de la
   nette (SCI P358, le modèle même de l'âme porteuse des modules
   poutre–poutre). Mais la traction des boulons sollicite l'âme **hors de son
   plan** : l'EN 1993-1-8 ne couvre pas ce composant pour une âme NON raidie,
-  et l'outil le **déclare** au lieu de transposer un modèle qui ne tient pas —
+  et la méthode le **déclare** au lieu de transposer un modèle qui ne tient pas —
   le tronçon en T de l'aile et l'âme en traction transversale sont alors sans
   objet. Géométrie du cas (b) : la platine tient entre les congés
   (`bp ≤ hP − 2·tfP − 2·rP − 2·j`), l'écrou dégage le congé
@@ -148,13 +148,13 @@ des gauges minimaux par série, non consultés — point P-7).
 Le moment que l'attache apporte au poteau, `VEd·e_col` (`e_col = hP/2 + tp` en
 cas (a), `twP/2 + tp` en cas (b) : de l'AXE du poteau), est **affiché** en information dans « Paramètres
 retenus », dans l'export texte et au bloc HYPOTHÈSES de la note : il
-appartient au calcul d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), l'outil ne
+appartient au calcul d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), la méthode ne
 le vérifie pas.
 
 #### Traction NEd : deux natures
 
 Une **compression** (NEd < 0) est transmise par contact de la platine sur le
-poteau, sans effet sur les boulons ni sur la platine : l'outil n'en tient pas
+poteau, sans effet sur les boulons ni sur la platine : la méthode n'en tient pas
 compte et la nature de NEd n'apparaît que pour une traction.
 
 - **ELU fondamental** : combinée avec VEd. Boulons : interaction

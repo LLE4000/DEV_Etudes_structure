@@ -59,7 +59,8 @@
 //
 // Le texte du champ
 //   « - » (le trait d'union) en tête au plus, des chiffres, une virgule au plus : ce que lisent commun.valeurSaisie et
-//   commun.lire_nombre du moteur (le « − » typographique, lui, ne se lit pas). Jamais « −0 » : un signe devant un zéro
+//   commun.lire_nombre du moteur (qui lisent aussi le « − » typographique que le site écrit dans ses textes, collé dans un
+//   champ : la valeur qu'un champ écrit, elle, garde « - »). Jamais « −0 » : un signe devant un zéro
 //   seul attend son chiffre (« - »). « ± » change le signe du NOMBRE, où que soit le curseur. Un « . » tapé au clavier
 //   physique devient « , », un « - » change le signe ; le reste du clavier physique tape normalement. À « OK » et
 //   « Suivant › », le texte est conclu (finir) : « 12, » → « 12 », « -0,0 » → « 0,0 », « - » → « ».

@@ -34,6 +34,7 @@ rattrapé après coup. Quatre écritures, sur ``acier.formats`` (appelé, jamais
 import math
 from typing import Dict, Optional
 
+from acier import ecriture as EC
 from acier.formats import F, f_ecart, nb
 from acier.garde_corps import membres as ME
 
@@ -54,10 +55,10 @@ def bande(t: Optional[float]) -> str:
 
 def signe(s: str) -> str:
     """LE signe des nombres que le moteur des soudures écrit : le trait d'union d'``acier.formats`` (« -1,50 ») devient le
-    signe moins « − » ; un zéro n'a pas de signe (« -0,00 » s'écrit « 0,00 »). Le seul endroit qui le pose."""
-    if not s.startswith("-"):
-        return s
-    return s[1:] if not s.strip("-0,") else "−" + s[1:]
+    signe moins « − » ; un zéro n'a pas de signe (« -0,00 » s'écrit « 0,00 »). Le seul endroit des soudures qui le pose :
+    il appelle l'écrivain du signe du moteur (``acier.ecriture.signe``, lot DH, étape 4 — une source pour tous les
+    modules)."""
+    return EC.signe(s)
 
 
 def nombre(x: float, nd: int) -> str:
@@ -84,12 +85,22 @@ def ecart(x: float, limite: float) -> str:
     if x is None or limite is None or x == limite or s != saisie(limite):
         return s
     e = signe(f_ecart(x, limite))
-    if e.replace("−", "-") != F(limite, 6) and e.replace("−", "-") != F(x, 6):
+    # (lot DH, étape 4, reliquat 49) la VALEUR écrite comparée à celle de la limite au MÊME nombre de décimales : quand
+    # elles diffèrent, « e » départage déjà (« 2,999999 » contre 3, six décimales qui suffisent — la condition d'avant,
+    # e ≠ F(x, 6), en ajoutait une : « 2,9999990 ») ; quand elles sont égales (« 3,000000 » pour 2,9999999, « −0,000000 »
+    # pour −1e-7 contre 0), les décimales qui départagent, au-delà de six
+    d = len(e.partition(",")[2])
+    if _valeur_ecrite(e) != _valeur_ecrite(F(limite, d)):
         return e
-    for n in range(7, DECIMALES_ECART + 1):
+    for n in range(d + 1, DECIMALES_ECART + 1):
         if F(x, n) != F(limite, n):
             return signe(F(x, n))
     return e
+
+
+def _valeur_ecrite(t: str) -> float:
+    """La valeur qu'un nombre écrit donne à lire (« −0,000000 » se lit 0)."""
+    return float(t.replace("−", "-").replace(",", "."))
 
 
 def signee(x: float, dec: int = 2) -> str:
@@ -112,8 +123,10 @@ def est_saisie(x) -> bool:
 def decimales_saisie(x: float, nd: int = 0) -> int:
     """Les décimales qui écrivent une SAISIE telle que tapée dans une ligne de calcul : au moins ``nd`` (le style de la
     ligne), plus si la saisie en a, trois au plus — k = 100,125 kg/(mm·cm) s'écrit « 100,125 » dans τadm = k·g/10 (à zéro
-    décimale, « 100 » : la formule ne redonnait plus son résultat), γM2 = 1,375 « 1,375 » (« 1,38 »)."""
-    return max(int(nd), len(nb(x, 3).partition(",")[2]))
+    décimale, « 100 » : la formule ne redonnait plus son résultat), γM2 = 1,375 « 1,375 » (« 1,38 »). L'écrivain « comme
+    saisi » du moteur, appelé (``acier.ecriture.decimales`` : une source pour les soudures, les fondations de grue et
+    l'écran — lot DH, étape 4)."""
+    return EC.decimales(x, nd)
 
 
 def effort(x: float, nd: int) -> str:

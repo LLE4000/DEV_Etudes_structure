@@ -324,6 +324,20 @@ r = verif("C2", {"deux_cordons": False}, {"N": 40, "Va": 0, "Vp": 0, "M": 0})
 chk("SDR-14 · C2 d'une seule face, N 40, M 0 — avant : « … pas d'inertie pour M_x (flexion autour de son propre axe) » ; après : le moment "
     "dit (M_x = −0,20 kN·m, l'effort à t/2), §4.12, « souder les deux faces »",
     any("M_x = −0,20 kN·m" in m and "t/2" in m and "§4.12" in m and "souder les deux faces" in m for m in r["messages"]), r["messages"])
+# (lot DH, étape 4, P8 — reliquat 40) la NOTE écrit ce moment en ligne, « Mx = −0,20 kNm », comme ses symboles (« Mz,G »)
+# — l'écran l'écrit Mₓ (``api_web/soudures._texte_indices``) ; jamais « M_x » ; mutation : ``note_calcul.ecrire`` neutre → rouge
+from acier.soudures import note_calcul as _NC40  # noqa: E402
+_c40 = cas("C2", {"deux_cordons": False}, {"N": 40, "Va": 0, "Vp": 0, "M": 0})
+_t40 = " ".join(texte_pdf(note_de(_c40), 1).split())
+_ecrire40 = _NC40.ecrire
+_NC40.ecrire = lambda texte: texte
+try:
+    _m40 = " ".join(texte_pdf(note_de(_c40), 1).split())
+finally:
+    _NC40.ecrire = _ecrire40
+chk("reliquat 40 · la note de C2 d'une seule face écrit « Mx = −0,20 kNm » (en ligne, comme « Mz,G »), jamais « M_x » ; "
+    "mutation (l'écriture neutre) → « M_x » revient",
+    "Mx = −0,20 kNm" in _t40 and "M_x" not in _t40 and "M_x = −0,20" in _m40, _t40[:200])
 r = verif("C1", {"L_rec": 1000, "frontaux": 0})
 fp = FO.point(r, r["gouvernant"])
 chk("SDR-14 · C1 L_rec 1 000 (βLw = 0,933) — avant : « |f| = √(43,29² + 0² + 0²) » sans βLw (a·N/A_w = 40,40) ; après : « |f|₁ = √(40,4² …) = 40,4 », "

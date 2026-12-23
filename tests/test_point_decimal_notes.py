@@ -97,6 +97,36 @@ chk("l'identité d'une faute est celle de la règle unique : les mots autour du 
     sorted(["% et e = ⟦#.#⟧ m", "cote ⟦#.#⟧ mm", "% et f = ⟦#.#⟧ m"]),
     sorted(f[1] for f in JP.fautes(G._DocEssai(_lec))))
 
+# (lot DH, étape 4, Traitement du 22/12/2026) les deux motifs de plus du juge, lus sur chaque ligne de chaque note : une
+# RELATION que ses nombres contredisent — la règle UNIQUE des relations (tests/outils_gardes/regle_relation.py), celle de
+# la garde de l'écran (tests/test_relations_ecrites.py), ses cas rejoués ici aussi —, une VALEUR NON ÉCRITE d'un langage
+# (« None », « nan »…) ; une page faite à la main les montre, et la même page écrite juste n'en donne aucun. (Le signe
+# moins au trait d'union n'entre pas : il ne lit, au corpus complet, que l'étalon du kit — reliquats de l'étape 5.)
+from outils_gardes import regle_relation as RR  # noqa: E402
+
+chk("le juge des notes lit la RÈGLE UNIQUE des relations (tests/outils_gardes/regle_relation.py), celle de l'écran",
+    JP.RR is RR)
+_ec = [(t_, [x_[2] for x_ in RR.fausses(t_)], a_) for t_, a_ in RR.CAS if [x_[2] for x_ in RR.fausses(t_)] != a_]
+chk(f"la règle des relations lit ses {len(RR.CAS)} cas comme écrit (relation fausse ou non, forme exclue)", not _ec, _ec)
+_ec = [(t_, [x_[2] for x_ in RR.non_ecrites(t_)], a_) for t_, a_ in RR.CAS_NON_ECRITES
+       if [x_[2] for x_ in RR.non_ecrites(t_)] != a_]
+chk(f"… et ses {len(RR.CAS_NON_ECRITES)} cas de valeur non écrite", not _ec, _ec)
+
+
+def _page_main(*textes):
+    """Une page lue faite à la main (A3 paysage) : une ligne couchée par texte, à 7,6 pt."""
+    return [{"n": 1, "w": 1190.55, "h": 841.89, "etiquettes": [],
+             "lignes": [(31, 100 + 20 * k, 400, 7.6, t, [], (1.0, 0.0)) for k, t in enumerate(textes)]}]
+
+
+_fp = sorted((f[0], f[3]["nombre"].strip()) for f in JP.fautes(G._DocEssai(_page_main(
+    "N Ed 937,43 ≤ N b,z,Rd 937,4 kN", "Cellule : None", "articulation à justifier : e1 du plat = 35 mm < 2d = 40 mm"))))
+chk("les deux motifs de plus sont lus sur une page de note : « 937,43 ≤ 937,4 », « None » — pas « 35 mm < 2d » (le "
+    "coefficient de d, pas un nombre)",
+    _fp == sorted([(JP.MOTIF_RELATION, "937,43 ≤ N b,z,Rd 937,4 kN"), (JP.MOTIF_NON_ECRITE, "None")]), _fp)
+_fp = JP.fautes(G._DocEssai(_page_main("N Ed 937,43 ≤ N b,z,Rd 937,44 kN", "Cellule : —")))
+chk("… et la même page écrite juste n'en donne aucun", not _fp, _fp)
+
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 G.controler_identite(chk, JP, None, m)
 chk(f"aucun point décimal hors du registre ({len(actuelles)} nombres fautifs, {len(registre)} entrées au registre)",

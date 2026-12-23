@@ -57,6 +57,7 @@ import re
 from typing import Callable, Dict, List, Optional, Sequence
 
 from acier import projet as PJ
+from acier.profiles.designation import ecrite
 from acier import registre as RG
 from acier.assemblages import propositions as PR
 # le TAUX d'un assemblage (son η max, porté au rapport d'une pince non conforme) : une source pour l'écran, le
@@ -555,8 +556,8 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
         return None, f"Nombre illisible : « {valeur} »"
     if k in COMPTES or k in cfg.entiers:
         if x < 1 or abs(x - round(x)) > 1e-9:
-            return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {valeur} » ; l'écran Streamlit "
-                          f"l'arrondirait en silence)")
+            return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {valeur} » ; un arrondi "
+                          f"en silence le changerait)")
         if x > COMPTES_MAXI.get(k, x):
             return None, f"{_nom_champ(cfg, k)} : {COMPTES_MAXI[k]} au plus (« {valeur} »)"
         return float(round(x)), None
@@ -1410,7 +1411,7 @@ def resultat(etat: Dict) -> Dict:
         if b["refus"]:
             if not corps:
                 corps = ('<div class="verdict"><div class="gov"><b>À corriger</b>Des données relues de la note ne sont pas '
-                         'admises (l\'écran Streamlit les calculerait en silence, V<sub>Ed</sub> vide pris égal à 0, '
+                         'admises (un calcul les prendrait en silence, V<sub>Ed</sub> vide pris égal à 0, '
                          'γ nul…). Vérification suspendue jusqu\'à leur correction dans le cadre Données.</div></div>')
             corps += "".join(C.message(C.esc(msg), grave=True) for _k, msg in b["refus"])
         html_res, vol = f'<div class="pbody">{tete}{corps}</div>{pied}', ""
@@ -1488,12 +1489,20 @@ def piece_txt(u: Dict, X: str) -> str:
 
 
 def bande_efforts(u: Dict) -> List:
-    """La bande des efforts de l'en-tête d'une vue : V_Ed toujours, N_Ed, H_Ed et M_Ed quand ils sont saisis non nuls."""
+    """La bande des efforts de l'en-tête d'une vue : V_Ed toujours, N_Ed, H_Ed et M_Ed quand ils sont saisis non nuls —
+    chacun écrit TEL QUE SAISI (``effort_saisi``)."""
     out = []
     for cle, s, un in EFFORTS_BANDE:
         if cle in u and (cle == "V_Ed" or _nombre(u.get(cle))):
-            out.append((s, "Ed", _nombre(u.get(cle)), un))
+            out.append((s, "Ed", effort_saisi(u.get(cle)), un))
     return out
+
+
+def effort_saisi(v) -> str:
+    """Un effort SAISI dans la bande de l'en-tête des vues (les huit types) : écrit tel que saisi, une décimale au moins
+    (``commun.saisie`` : « 125,0 », « 200,125 » — une décimale écrivait « 200,1 » ; lot DH, étape 4, K5.3a), passé à la
+    bande comme un texte déjà écrit (``etabli_compact.entete``)."""
+    return C.saisie(_nombre(v), 1)
 
 
 def _nombre(v) -> float:
@@ -1803,7 +1812,10 @@ def sel_solution(cfg: Config, u: Dict, familles=None) -> str:
     X = propositions(cfg, u)
     rows = []
     for k, s in enumerate(X.solutions):
-        rows.append({"nom": cfg.predim["nom"](s.u), "col": C.nb(s.boulons), "taux": C.pct(min(eta_R(s.R), 9.99)),
+        # (lot DH, étape 4, K4.7 — T3 a) la ligne ÉCRIT la proposition à la française (« 3 M20 · L100×100×8 ») ;
+        # data-choix garde son nom de clé
+        nom = cfg.predim["nom"](s.u)
+        rows.append({"nom": nom, "libelle": ecrite(nom), "col": C.nb(s.boulons), "taux": C.pct(min(eta_R(s.R), 9.99)),
                      "niveau": niveau_R(s.R), "cur": not changements(cfg, u, s.u), "opt": k == 0,
                      "prop": _detail_proposition(cfg, s)})
     tete = "" if rows else f'<div class="asm-aucune">{aucune_solution(cfg, X)}</div>'

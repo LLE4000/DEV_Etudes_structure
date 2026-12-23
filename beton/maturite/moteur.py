@@ -59,6 +59,7 @@ SORTIE de ``calculer`` — JSON strict (ni NaN ni infini), nombres non arrondis 
   résultat se retrouve à partir de ses seuls termes (tests/test_maturite_moteur.py le prouve, clé par clé).
 """
 import datetime as _dt
+import decimal
 import math
 
 from . import entree as EN
@@ -78,6 +79,10 @@ HEURES_FROID = 72.0         # … au bétonnage ou dans les 72 heures
 GRAVE, ATTENTION, INFO = "grave", "attention", "info"
 SOURCES = ("mesure", "prevision", "prolonge", "constante", "sans_donnee")
 NON_MESURES = ("prevision", "prolonge", "constante")       # les jours que la variante prudente abaisse de la marge
+# (lot DH, étape 4 — décision du bureau du 19/12/2026) le T d'un jour SAISI : la constante et le relevé (collé, lu dans un
+# fichier, ou l'archive de la météo, modifiable) s'écrivent tels que saisis ; la prévision et le prolongement (une moyenne
+# calculée) en résultat, à une décimale. L'écran lit cette liste (api_web/age.py).
+SOURCES_SAISIES = ("mesure", "constante")
 
 # Les MODÈLES d'objectif (un clic les ajoute) : (clé, nom, mode, valeur, base, source). Les seuils en MPa sont des seuils
 # de chantier, comparés à la résistance MOYENNE — ce que mesurent des cubes conservés sur chantier ; les pourcentages de
@@ -174,6 +179,52 @@ def _fr(x: float, nd: int = 1) -> str:
     return s.replace("-", "−").replace(".", ",")
 
 
+def t_saisi(source: str) -> bool:
+    """Le T d'un jour de cette source est-il une SAISIE (``SOURCES_SAISIES``) ?"""
+    return source in SOURCES_SAISIES
+
+
+def _saisie(x: float, nd: int = 0, dec: int = 3) -> str:
+    """Une valeur SAISIE écrite dans un message telle que l'état la garde : au moins ``nd`` décimales, celles de la saisie
+    jusqu'à ``dec`` (demi vers l'extérieur sur la valeur binaire exacte au-delà), les milliers à l'espace fine insécable,
+    le vrai signe moins, jamais « −0 » — « 8,0 », « 8,125 », « −19,875 », « 3 ». COPIE NOMMÉE de
+    ``acier.ecriture.saisie`` (le moteur de l'âge ne charge que la bibliothèque standard : tests/test_maturite_moteur.py),
+    liée valeur par valeur par tests/test_api_web_age.py."""
+    if x is None:
+        return ""
+    x = float(x)
+    if not math.isfinite(x):
+        return "—"
+    dec = max(int(dec), int(nd))
+    with decimal.localcontext() as ctx:                 # la valeur binaire EXACTE, demi vers l'extérieur (acier.js.to_fixed)
+        ctx.prec = 420
+        q = decimal.Decimal(1).scaleb(-dec)
+        t = format(decimal.Decimal(x if x != 0 else 0.0).quantize(q, rounding=decimal.ROUND_HALF_UP), "f")
+    if "." in t:
+        t = t.rstrip("0").rstrip(".")
+    ent, _, d = t.partition(".")
+    if nd > 0:
+        d = d.ljust(int(nd), "0")
+    neg, chiffres = ent.startswith("-"), ent.lstrip("-")
+    tranches = []
+    while len(chiffres) > 3:
+        chiffres, tranches = chiffres[:-3], [chiffres[-3:]] + tranches
+    corps = "\u202f".join([chiffres] + tranches) + ("," + d if d else "")
+    return ("\u2212" if neg and corps.strip("0,\u202f") else "") + corps
+
+
+def _saisie_ou_fr(x: float, saisi: bool) -> str:
+    """Une valeur d'un message : SAISIE, telle que saisie (``_saisie``, une décimale au moins : « −19,875 », « 8,0 ») ;
+    CALCULÉE, à une décimale (``_fr``) — un T (une minimale horaire de la météo, une moyenne, un jour abaissé de la
+    marge), une résistance ramenée au cylindre."""
+    return _saisie(x, 1) if saisi else _fr(x)
+
+
+def _t_txt(T: float, saisi: bool) -> str:
+    """Le T d'un jour dans un message : selon sa source (``SOURCES_SAISIES``, nommée par ``T_saisi``)."""
+    return _saisie_ou_fr(T, saisi)
+
+
 def _jj(iso) -> str:
     """« 2026-11-02 » → « 02/11/2026 »."""
     return _dt.date.fromisoformat(iso).strftime("%d/%m/%Y")
@@ -244,7 +295,7 @@ def _profil(e: dict, avert: list) -> dict:
         syn = RL.synthese(rel) if rel["temps"] else None
         if syn is None:
             # pas de relevé exploitable : le calcul se fait à la température CONSTANTE saisie, et c'est dit
-            T = f"{_fr(t['T'])} °C"
+            T = f"{_saisie(t['T'], 1)} °C"
             if t["mode"] == "meteo" and not rel["temps"] and t["meteo"]:
                 avert.append({"code": "meteo_effacee", "niveau": ATTENTION, "message":
                               f"Températures de la météo effacées : le calcul se fait à la température constante ({T}). « Récupérer à "
@@ -400,7 +451,7 @@ def _gel(p: dict, fck: float, s: float) -> dict:
         t5 = _t(p, tT5, prudent)
         tg = None if j is None else _debut_jour(p, j)
         return {"premier_jour": j, "date": None if j is None else _date_du_jour(p["date0"], j), "T": T, "t": tg, "t_5MPa": t5,
-                "alerte": j is not None and (t5 is None or tg < t5)}, base
+                "alerte": j is not None and (t5 is None or tg < t5), "T_saisi": _T_saisi(p, j, base, prudent)}, base
     nominal, base = variante(False)
     prudent, _ = variante(True)
     fx = [_f("beta_req_fcm", "β_5", [("f_gel", SEUIL_GEL_MPA, "MPa"), ("f_cm", fck + L.DELTA_FCM, "MPa")], L.beta_requis(SEUIL_GEL_MPA, "fcm", fck)),
@@ -412,15 +463,25 @@ def _gel(p: dict, fck: float, s: float) -> dict:
     return dict(nominal, seuil=SEUIL_GEL_MPA, base=base, prudent=prudent, formules=fx)
 
 
+def _T_saisi(p: dict, j, base: str, prudent: bool = False) -> bool:
+    """Le T du jour j que juge le gel ou le temps froid est-il une SAISIE ? La moyenne du jour d'une source saisie
+    (``SOURCES_SAISIES``), que la variante prudente n'abaisse pas ; jamais une minimale horaire (la météo)."""
+    if j is None or base != "moyenne":
+        return False
+    src = _jour(p, j)["source"]
+    return t_saisi(src) and not (prudent and src in NON_MESURES)
+
+
 def _temps_froid(p: dict) -> dict:
     """Le rappel « bétonnage par temps froid » (Buildwise, NIT 285 §9.4) : une température sous 5 °C au bétonnage ou
     dans les 72 premières heures (la minimale horaire quand elle est connue, sinon la moyenne du jour)."""
-    out = {"seuil": SEUIL_FROID_C, "heures": HEURES_FROID, "rappel": False, "jour": None, "date": None, "T": None, "base": None}
+    out = {"seuil": SEUIL_FROID_C, "heures": HEURES_FROID, "rappel": False, "jour": None, "date": None, "T": None, "base": None,
+           "T_saisi": False}
     j = 0
     while _debut_jour(p, j) < HEURES_FROID / L.HEURES_PAR_JOUR - 1e-12:
         T, base = _T_gel(p, j)
         if T is not None and T < SEUIL_FROID_C:
-            return dict(out, rappel=True, jour=j, date=_date_du_jour(p["date0"], j), T=T, base=base)
+            return dict(out, rappel=True, jour=j, date=_date_du_jour(p["date0"], j), T=T, base=base, T_saisi=_T_saisi(p, j, base))
         j += 1
     return out
 
@@ -620,8 +681,9 @@ def calculer(coulage: dict) -> dict:
         if o["etat"] == "non_atteignable" or (o["age_prevu"] is not None and not o["atteignable"]):
             quoi = "la résistance caractéristique f_ck" if o["base"] == "fck" else "la résistance moyenne f_cm"
             lim = fck if o["base"] == "fck" else fcm
+            cible = _saisie_ou_fr(o["cible"], o["mode"] == "mpa")     # saisie en MPa ; calculée en % de f_ck
             avert.append({"code": "non_atteignable", "niveau": GRAVE, "message":
-                          f"« {o['nom']} » : la cible ({_fr(o['cible'])} MPa) dépasse {quoi} = {_fr(lim, 0)} MPa du {e['classe']} — non "
+                          f"« {o['nom']} » : la cible ({cible} MPa) dépasse {quoi} = {_fr(lim, 0)} MPa du {e['classe']} — non "
                           "atteignable avec cette classe."})
         elif o["etat"] == "jamais":
             avert.append({"code": "jamais", "niveau": GRAVE, "message":
@@ -635,16 +697,17 @@ def calculer(coulage: dict) -> dict:
         quand = f"le {_jj(gel['date'])}" if gel["date"] else f"au jour {gel['premier_jour']}"
         t5 = f"atteints à J + {_fr(gel['t_5MPa'])}" if gel["t_5MPa"] is not None else "jamais atteints à cette température"
         avert.append({"code": "gel", "niveau": GRAVE, "message":
-                      f"Gel {quand} ({'minimale horaire' if gel['base'] == 'minimale' else 'moyenne du jour'} {_fr(gel['T'])} °C), avant que le "
+                      f"Gel {quand} ({'minimale horaire' if gel['base'] == 'minimale' else 'moyenne du jour'} "
+                      f"{_t_txt(gel['T'], gel['T_saisi'])} °C), avant que le "
                       f"béton ait {_fr(SEUIL_GEL_MPA, 0)} MPa ({t5}) : PROTÉGER DU GEL (EN 13670 §8.5)."})
     elif gel["prudent"]["alerte"]:
         avert.append({"code": "gel_prudent", "niveau": ATTENTION, "message":
-                      f"Gel possible avant {_fr(SEUIL_GEL_MPA, 0)} MPa si les températures prévues baissent de {_fr(e['marge'], 0)} °C "
+                      f"Gel possible avant {_fr(SEUIL_GEL_MPA, 0)} MPa si les températures prévues baissent de {_saisie(e['marge'])} °C "
                       "(variante prudente) : prévoir la protection."})
     if froid["rappel"]:
         avert.append({"code": "temps_froid", "niveau": ATTENTION, "message":
                       f"Température sous {_fr(SEUIL_FROID_C, 0)} °C dans les {_fr(HEURES_FROID, 0)} premières heures "
-                      f"({'minimale horaire' if froid['base'] == 'minimale' else 'moyenne du jour'} {_fr(froid['T'])} °C"
+                      f"({'minimale horaire' if froid['base'] == 'minimale' else 'moyenne du jour'} {_t_txt(froid['T'], froid['T_saisi'])} °C"
                       + (f", le {_jj(froid['date'])}" if froid["date"] else "") + ") : mesures de bétonnage par temps froid (Buildwise, NIT 285 §9.4)."})
     au_dela = [o["nom"] for o in objectifs if o["au_dela"]]
     if au_dela:
@@ -663,7 +726,8 @@ def calculer(coulage: dict) -> dict:
                           f"Calage sur l'essai refusé — {essai['calage_refuse']}. La courbe garde s = {_fr(dur['s'], 3)}."})
         if essai["ecart"] is not None and essai["ecart"] < 0 and not essai["cale"]:
             avert.append({"code": "essai_sous", "niveau": ATTENTION, "message":
-                          f"Essai : {_fr(essai['f_cyl'])} MPa mesurés pour {_fr(essai['f_prevu'])} MPa prévus ({_fr(essai['ecart'], 0)} %) — le "
+                          f"Essai : {_saisie_ou_fr(essai['f_cyl'], essai['eprouvette'] != 'cube')} MPa mesurés pour "
+                          f"{_fr(essai['f_prevu'])} MPa prévus ({_fr(essai['ecart'], 0)} %) — le "
                           "béton durcit moins vite que la loi : caler la courbe sur l'essai, ou revoir le durcissement."})
     # ---- la courbe, le tableau, le résumé
     out = {"entree": e, "materiau": materiau,
@@ -715,7 +779,7 @@ def _courbes(p: dict, e: dict, fck: float, s: float, horizon: float, objectifs: 
     te = [_te(p, t) for t in ts]
     c = {"horizon": horizon, "t": ts, "fcm": [L.fcm_t(x, fck, s) for x in te], "fck": [L.fck_t(x, fck, s) for x in te],
          "fcm_prudent": None, "fck_prudent": None, "t_3": synthese["t_3"], "t_28": synthese["t_28"], "date": p["date0"], "heure": e["heure"],
-         "objectifs": [{"nom": o["nom"], "cible": o["cible"], "base": o["base"], "t": o["t"], "t_prudent": o["prudent"]["t"],
+         "objectifs": [{"nom": o["nom"], "mode": o["mode"], "cible": o["cible"], "base": o["base"], "t": o["t"], "t_prudent": o["prudent"]["t"],
                         "age_prevu": o["age_prevu"], "f_prevu": o["f_prevu"], "etat": o["etat"]} for o in objectifs],
          "essai": {"t": essai["age"], "f": essai["f_cyl"]} if essai else None}
     if synthese["prudent_distinct"]:

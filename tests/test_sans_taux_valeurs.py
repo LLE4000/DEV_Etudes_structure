@@ -74,6 +74,17 @@ from outils_notes import juge_sans_taux as JS  # noqa: E402
 for t_, att_ in JS.CAS:
     vu_ = JS.regle(t_)
     chk(f"la règle : « {t_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+# (lot DH, étape 4, Traitement du 22/12/2026) les repères que SEULES les notes lisent (« module » au sens de l'outil, une
+# cellule de classeur dans la prose) : leurs cas, et ils n'entrent pas dans la règle que la garde de l'écran importe
+for t_, att_ in JS.CAS_NOTES:
+    vu_ = JS.regle_notes(t_)
+    chk(f"la règle des notes : « {t_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+chk("les repères des notes seules ne sont pas dans la règle de l'écran (``_REPERES``, que tests/test_reperes_ecrans.py "
+    "importe) ; le juge des notes lit les deux", not set(m_ for m_, _r in JS._REPERES_NOTES) & set(m_ for m_, _r in JS._REPERES)
+    and JS.REPERES_NOTES == JS._REPERES + JS._REPERES_NOTES)
+_lus = [x_[0] for x_ in JS.valeurs("le calcul est celui du module · écart (C119, C120)", False, [])]
+chk("le juge des notes les lit sur une ligne (« du module », « (C119, C120) »)",
+    _lus == ["repère interne « module » au sens de l'outil", "repère interne : cellule de classeur dans la prose"], _lus)
 chk("la règle : un repère que la fin de ligne coupe (« tranché par le ⏎ bureau le ») est lu sur le repli recollé",
     [m_ for m_, *_r in JS.reperes_coupes({"replis": [{"lignes": ["voir tranché par le", "bureau le 04/11/2026."]}]})]
     == ["repère interne « tranché par le bureau le »"])
@@ -94,13 +105,14 @@ def _page(*lignes):
             "lignes": [(x0, y, x1, 7.6, t, [], (1.0, 0.0)) for x0, y, x1, t in lignes]}
 
 
-def _jugees(etas, *lignes, forme=True):
-    """[(motif court, valeur)] que le juge relève sur la page faite de ``lignes`` (une note sans les taux)."""
+def _jugees(etas, *lignes, forme=True, genre=None):
+    """[(motif court, valeur)] que le juge relève sur la page faite de ``lignes`` (une note sans les taux du genre
+    ``genre``)."""
     p = _page(*lignes)
     nommees = JS.valeurs_nommees([p], etas)
     court = {JS.MOTIF_TAUX: "valeur", JS.MOTIF_FORME: "forme"}
     return [(court.get(mo, mo), JS.normaliser(ln[4])[a:b])
-            for ln, mo, a, b in JS.valeurs_page(p, True, etas, forme, nommees=nommees)]
+            for ln, mo, a, b in JS.valeurs_page(p, True, etas, forme, nommees=nommees, genre=genre)]
 
 
 _FIN_74 = (184, 100, 252, "sollicitant : Σ = 0,74"), (324, 100, 386, "résistant : limite = 1")
@@ -158,8 +170,10 @@ CAS_FORME = [
      ([0.1499], *_ROW_BZ), []),
     ("EXCUSE — les composantes d'un vecteur unitaire « n = (0,7071 ; 0 ; 0,7071) », et leur reprise en facteur",
      ([0.7071], _VECTEUR, *_PROJ), []),
-    ("… sans le vecteur dans la note, « 247,9 × ⏎ 0,7071)/6 » reste une faute (la ligne lue commence par la valeur)",
-     ([0.7071], *_PROJ), [("valeur", "0,7071")]),
+    # (lot DH, étape 4, P8 — la LIGNE LOGIQUE, décision D5 a : le contrôle SUIT) la ligne lue commence par la valeur, mais
+    # la ligne d'avant finit par « × » : lue avec elle, la valeur est un FACTEUR — avant D5, une faute
+    ("… sans le vecteur dans la note, « 247,9 × ⏎ 0,7071)/6 » : un facteur, lu avec la ligne d'avant (D5)",
+     ([0.7071], *_PROJ), []),
     ("« max(0,7071 ; 0,3) » n'est pas un vecteur (une fonction)",
      ([0.7071], (31, 100, 200, "β = max(0,7071 ; 0,3)")), [("valeur", "0,7071")]),
     ("un RAPPORT n'est jamais excusé : « n = … = 0,218 » et sa reprise « 151 × (1 − 0,218) »",
@@ -169,9 +183,53 @@ CAS_FORME = [
      ([1.003], (418, 128, 480, "Cyy = 1,003 · kyy = 1,211"), (184, 100, 262, "sollicitant : Σ = 1,003"),
       (324, 100, 386, "résistant : limite = 1")), [("valeur", "1,003")]),
 ]
+# (lot DH, étape 4, P8 — décisions D3 a, D4 a, D5 a) la liste FERMÉE des coefficients (plus d'initiale), l'EN-TÊTE de
+# colonne d'un tableau, la LIGNE LOGIQUE, les EXCEPTIONS NOMMÉES de la forme (le genre compte)
+_COL_RHO = ((517, 400.6, 524.8, "ρ ="), (469.4, 408.7, 524.6, "(bras + Δy)/(YH + Δy)"), (504.9, 429.0, 524.6, "0,7515"))
+_ETA1_SCI = ((31, 600, 165, "η1 = ((n1 − 1)·p1 − n1·d0/2)/ℓ"), (184, 600, 300, "= ((3 − 1) × 70 − 3 × 22/2)/108"),
+             (327, 600, 353, "= 0,6729"))
+CAS_FORME += [
+    ("(D3) EXCUSE — la case « 0,7515 » de la colonne « ρ = » d'un tableau (son EN-TÊTE la nomme)", ([0.7515], *_COL_RHO), []),
+    ("(D3) … la même case sous l'en-tête « Σ = » reste une faute", ([0.7515], (517, 400.6, 524.8, "Σ ="),
+                                                                 *_COL_RHO[1:]), [("valeur", "0,7515")]),
+    ("(D3) « Cu = 0,7400 » : une initiale n'excuse plus", ([0.74], (418, 128, 480, "Cu = 0,7400")), [("valeur", "0,7400")]),
+    ("(D3) « kη = 0,7400 » : une initiale n'excuse plus", ([0.74], (418, 128, 480, "kη = 0,7400")), [("valeur", "0,7400")]),
+    ("(D3) EXCUSE — « αb,ver = 0,5303 » (la liste fermée)", ([0.5303], (418, 128, 480, "αb,ver = 0,5303")), []),
+    ("(D5) EXCUSE — « p1/(3·d0) − » ⏎ « 0,25 » : la constante d'une formule, lue avec la ligne d'avant",
+     ([0.25], (184, 100, 260, "= min(1 ; 70/(3 × 22) −"), (184, 109.4, 200, "0,25 ; 800/360 ; 1)")), []),
+    ("(D5) « Σ = » ⏎ « 0,7412 » reste une faute (« = » n'est pas un signe binaire)",
+     ([0.7412], (184, 100, 200, "Σ ="), (184, 109.4, 210, "0,7412")), [("valeur", "0,7412")]),
+]
+CAS_GENRE = [
+    ("(D4) EXCEPTION NOMMÉE — η1 géométrique de l'âme du poteau (SCI) dans les assemblages", "assemblages", ([], *_ETA1_SCI),
+     []),
+    ("(D4) … le même η1 hors des assemblages : la forme le lit", "profil", ([], *_ETA1_SCI), [("forme", "0,6729")]),
+    ("(D4) EXCEPTION NOMMÉE — « (η1 = 0,7) », l'adhérence de la crosse, dans les assemblages", "assemblages",
+     ([], (31, 128, 300, "Tiges : adhérence de la crosse (η1 = 0,7)")), []),
+    ("(D4) … « (η1 = 0,7) » hors des assemblages : la forme le lit", "cornière",
+     ([], (31, 128, 300, "Tiges : adhérence de la crosse (η1 = 0,7)")), [("forme", "0,7")]),
+    ("(D4) une autre ligne η des assemblages n'est pas excusée : « η2 = FEd/FRd = … = 0,3712 »", "assemblages",
+     ([], *_ROW_ETA2), [("forme", "0,3712")]),
+    # (lot DH, étape 4, Traitement — constat de relecture « gardes » 5) l'exception excuse la valeur de SON symbole, jamais
+    # la ligne entière : un vrai rapport sur la ligne de l'exception reste une faute
+    ("(Traitement) « (η1 = 0,7) · η2 = 0,74 » sur une ligne des assemblages : η1 excusé, η2 en faute", "assemblages",
+     ([], (31, 128, 400, "Tiges : adhérence de la crosse (η1 = 0,7) · η2 = 0,74")), [("forme", "0,74")]),
+    ("(Traitement) « η1 = hp/dc = 0,47 ; η2 = 0,74 » : η1 excusé, η2 en faute", "assemblages",
+     ([], (31, 600, 400, "η1 = hp/dc = 0,47 ; η2 = 0,74")), [("forme", "0,74")]),
+    # (constat « gardes » 6) la remontée vers l'en-tête d'une colonne s'arrête au tableau d'au-dessus : une colonne « η »
+    # (en-tête sans « = ») posée sous un tableau « ρ = » n'hérite pas de l'excuse de ρ
+    ("(Traitement) une colonne « η » sous un tableau « ρ = » (même x) : sa case égale à un taux reste une faute", "corniere",
+     ([0.74], (517, 400.6, 524.8, "ρ ="), (504.9, 409.0, 524.6, "0,6012"), (504.9, 418.0, 524.6, "0,7515"),
+      (512, 440.0, 518, "η"), (504.9, 450.0, 524.6, "0,7400")), [("valeur", "0,7400")]),
+]
 for nom_, (etas_, *lignes_), att_ in CAS_FORME:
     vu_ = _jugees(etas_, *lignes_)
     chk(f"la règle : {nom_} → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+for nom_, genre_, (etas_, *lignes_), att_ in CAS_GENRE:
+    vu_ = _jugees(etas_, *lignes_, genre=genre_)
+    chk(f"la règle : {nom_} → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+chk("chaque EXCEPTION NOMMÉE de la forme dit son genre, son chapitre, son symbole, sa formule et sa raison",
+    all(len(x) == 5 and all(str(v).strip() for v in x) for x in JS.EXCEPTIONS_FORME), JS.EXCEPTIONS_FORME)
 _pd = {"n": 1, "w": 1190.55, "h": 841.89, "etiquettes": [{"zone": "dessin"}, {"zone": "calcul"}],
        "lignes": [(811, 164, 829, 8.0, "1,306", [0], (1.0, 0.0)), (811, 300, 829, 8.0, "1,306", [1], (1.0, 0.0))]}
 _vd = [(ln[4], ln[5]) for ln, _mo, _a, _b in JS.valeurs_page(_pd, True, [1.306], True)]
@@ -183,16 +241,26 @@ def _doc(genre, sans):
     return type("D", (), {"meta": {"genre": genre, "sans": sans}})()
 
 
-chk("la forme ne juge que les notes sans les taux des genres hors de la liste : les assemblages non, le profil oui",
-    JS.par_la_forme(_doc("assemblages", True)) is False and JS.par_la_forme(_doc("profil", True)) is True
-    and JS.par_la_forme(_doc("profil", False)) is False)
+# (lot DH, étape 4, P8 — le contrôle SUIT : « assemblages » est sorti de la liste, K2.5) un genre de la liste n'est pas jugé
+# par la forme — la règle jouée sur une liste d'essai, la liste versée remise ensuite
+_liste_versee = dict(JS.PAS_ENCORE_PAR_LA_FORME)
+JS.PAS_ENCORE_PAR_LA_FORME.clear()
+JS.PAS_ENCORE_PAR_LA_FORME.update({"essai": "un genre d'essai"})
+chk("la forme ne juge que les notes sans les taux des genres hors de la liste : un genre de la liste non, le profil et "
+    "les assemblages oui (sortis le 19/12/2026)",
+    JS.par_la_forme(_doc("essai", True)) is False and JS.par_la_forme(_doc("profil", True)) is True
+    and JS.par_la_forme(_doc("assemblages", True)) is True and JS.par_la_forme(_doc("profil", False)) is False)
+JS.PAS_ENCORE_PAR_LA_FORME.clear()
+JS.PAS_ENCORE_PAR_LA_FORME.update(_liste_versee)
 
 
 def _liste_au_plus_bas():
     """Les genres de ``PAS_ENCORE_PAR_LA_FORME`` au PLUS BAS qu'elle a atteint (git) : l'INTERSECTION de la liste dans
     chaque version versée de ``juge_sans_taux.py`` depuis le commit qui l'a créée — un genre sorti n'y rentre plus
     (constat de relecture du 18/12/2026 : comparée à sa seule création, la liste laissait remettre un genre sorti) ; None :
-    pas encore versée."""
+    pas encore versée. (Lot DH, étape 4, Traitement — constat de relecture « gardes » 8 b) Une version versée ILLISIBLE
+    (la liste réécrite « dict(…) », un fichier qui ne se lit plus) n'est jamais « pas encore versée » : ``ILLISIBLE`` le
+    dit, et le cliquet rougit — avant, il se taisait (il n'imprimait que « pas versée »)."""
     import ast
     import subprocess
     from outils_gardes import registre as RGG
@@ -211,11 +279,30 @@ def _liste_au_plus_bas():
                     x = set(ast.literal_eval(n.value))
                     bas = x if bas is None else bas & x
         return bas
-    except (OSError, ValueError, SyntaxError, subprocess.SubprocessError):
+    except (ValueError, SyntaxError) as e:
+        ILLISIBLE.append(f"{type(e).__name__} : {e}")
+        return None
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
+ILLISIBLE = []
 _orig = _liste_au_plus_bas()
+chk("l'histoire du cliquet est LISIBLE : chaque version versée de la liste est un dictionnaire littéral (une version "
+    "illisible ne fait pas taire le cliquet)", not ILLISIBLE, ILLISIBLE)
+# témoin : une version versée ILLISIBLE (« dict(…) ») est vue — l'histoire remplacée le temps du contrôle
+from outils_gardes import registre as _RGG  # noqa: E402
+_vraies_versions = _RGG.versions
+_RGG.versions = lambda rel, depuis=None: ["PAS_ENCORE_PAR_LA_FORME = dict(soudures='une raison')\n"]
+_n_ill = len(ILLISIBLE)
+try:
+    _liste_au_plus_bas()
+finally:
+    _RGG.versions = _vraies_versions
+_temoin_ill = ILLISIBLE[_n_ill:]
+del ILLISIBLE[_n_ill:]
+chk("… et une version illisible (« PAS_ENCORE_PAR_LA_FORME = dict(…) ») est VUE (témoin : l'histoire remplacée)",
+    bool(_temoin_ill), _temoin_ill)
 if _orig is None:
     print("        (la liste des genres que la forme ne juge pas encore n'est pas versée : le cliquet attend son commit)")
 else:

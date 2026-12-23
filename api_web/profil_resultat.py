@@ -17,8 +17,10 @@ Ce fichier MET EN FORME ce que le moteur a calculé et nommé : il ne calcule ri
 """
 from typing import Dict, List, Optional, Tuple
 
+from acier.barre import ec3_interaction as EI
 from acier.barre import ecriture as W
 from acier.barre import resultat as RE
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import etabli_compact as E
@@ -123,7 +125,7 @@ def etat_methode(x: Dict) -> str:
 # ------------------------------------------------------------------ la tête et le verdict
 def dims(el: Dict) -> str:
     """« IPE 300 · S235 · 6,00 m » : ce qu'on lit d'une barre sous son nom (HTML)."""
-    s = f"{C.esc(el['profil'])} · {C.esc(el['nuance'])}"
+    s = f"{C.esc(ecrite(el['profil']))} · {C.esc(el['nuance'])}"
     if el["mode"] == "chargee":
         s += f" · {' + '.join(M.m(x) for x in el['travees'])}{N}m"
     return s
@@ -161,7 +163,7 @@ def _ligne_profil(r: Dict) -> str:
     neuf ; trouvé par tests/test_moteur_partage.py, P1, le 14/11/2026). (lot C, C4) Ni la masse (le bouton du profilé, à
     gauche, la dit), ni le taux de la barre (les verdicts le disent) : une information à un endroit."""
     return (f'<div class="el vc fixe"><div class="l1"><b>Profilé</b><button class="prof" data-pk="{ROLE}" title="Choisir une disposition">'
-            f'<span>{C.esc(r["profil"])}</span>{C.icon("chevron-down")}</button></div></div>')
+            f'<span>{C.esc(ecrite(r["profil"]))}</span>{C.icon("chevron-down")}</button></div></div>')
 
 
 def _ligne(k: str, v: Dict, gov: bool) -> str:
@@ -403,8 +405,8 @@ def _ligne_tableau(v: Dict, gov: bool) -> Dict:
     elif not v["unite"]:                       # (lot C, C4) une somme sans unité à sa limite : « η₂ + 0,8·η₁ = 0,513 », « 1,4 »
         valeur, limite = f"{M.sub(g)} = {C.fr(v['valeur'], 3)}", M.n(v["limite"], 3)
     else:
-        valeur = f"{M.sub(g)} = {M.r1(v['valeur'])}{N}{C.esc(v['unite'])}"
-        limite = f"{M.sub(d)} = {M.r1(v['limite'])}{N}{C.esc(v['unite'])}"
+        valeur = f"{M.sub(g)} = {M.ed(v)}{N}{C.esc(v['unite'])}"                 # (R10) l'Ed saisi, tel que saisi
+        limite = f"{M.sub(d)} = {M.rd(v)}{N}{C.esc(v['unite'])}"                  # (le Rd qui dit la relation)
     ligne = {"nom": C.esc(v["titre"]), "sous": C.esc(v["reference"]), "formule": M.sub(crit), "valeur": valeur, "limite": limite,
              "taux": C.pct(v["taux"]) if v["taux"] is not None else None, "niveau": M.niveau(v), "gov": gov}
     if v["taux"] is None:
@@ -414,7 +416,7 @@ def _ligne_tableau(v: Dict, gov: bool) -> Dict:
 
 def _hyps(el: Dict, r: Dict, x: Dict) -> List[str]:
     """Les hypothèses d'une méthode, en pastilles : celles que le moteur écrit."""
-    return [f"<b>{C.esc(r['profil'])}</b> · {C.esc(el['nuance'])}"] + [M.sub(h) for h in x["hypotheses"]]
+    return [f"<b>{C.esc(ecrite(r['profil']))}</b> · {C.esc(el['nuance'])}"] + [M.sub(h) for h in x["hypotheses"]]
 
 
 def _combinaisons(x: Dict) -> str:
@@ -502,7 +504,10 @@ def pour_information(x: Dict) -> List[str]:
                    f"taux {C.pc(C.pct(var['taux']))}{N}%.")
     vg = (g.get("annexe_A") or {}).get("variante_gamma_M0")
     if vg:
-        out.append(f"n_pl avec l'autre γ_M (à confirmer) : n_pl = {C.fr(vg['n_pl'], 3)} ; (6.61) {C.fr(vg['t61'], 3)} ; (6.62) {C.fr(vg['t62'], 3)}.")
+        # (lot DH, étape 4, T6) chaque variante avec les décimales qui la départagent de 1 — l'écriture du moteur, appelée
+        # (``ec3_interaction.departage`` : 1,00031 s'écrit « 1,0003 », jamais « 1,000 » comme sa limite)
+        out.append(f"n_pl avec l'autre γ_M (à confirmer) : n_pl = {C.fr(vg['n_pl'], 3)} ; (6.61) {EI.departage(vg['t61'])} ; "
+                   f"(6.62) {EI.departage(vg['t62'])}.")
     return out
 
 

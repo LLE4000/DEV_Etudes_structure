@@ -12,6 +12,7 @@ tait), tels que le moteur les pose (``R.cas``), après les pinces. Chaque vérif
 gouverne."""
 from acier.formats import F
 from acier.assemblages import note_a3 as A3
+from acier.assemblages import ed_saisi as ES
 from acier.assemblages import note_a3_mots as MOTS
 from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre
 from acier.note_a3.composer import signe
@@ -31,7 +32,10 @@ def combinaisons(R, sans):
     if len(R.cas) < 2:
         return []
     ent = ["Combinaison", "NEd", "VEd", "MEd", "F sup.", "F inf."] + ([] if sans else ["taux"])
-    lignes = [[c.nom] + [signe(F(v, nd)) for v, nd in ((c.N, 1), (c.V, 1), (c.M, 2), (c.F_s, 1), (c.F_i, 1))]
+    # (lot DH, étape 4, K5.3a) N, V, M d'une combinaison sont des SAISIES : écrites telles que saisies (« 300,125 ») ;
+    # les efforts des semelles, calculés, gardent leur règle
+    lignes = [[c.nom] + [ES.saisie(v, nd) for v, nd in ((c.N, 1), (c.V, 1), (c.M, 2))]
+              + [signe(F(v, nd)) for v, nd in ((c.F_s, 1), (c.F_i, 1))]
               + ([] if sans else [pct_vu(c.eta, c.eta <= 1 + 1e-9, DECIMALES)]) for c in R.cas]
     larg = [0.34, 0.11, 0.11, 0.11, 0.11, 0.11] + ([] if sans else [0.11])
     tab = Tableau(ent, lignes, droite=tuple(range(1, len(ent))), largeurs=[x / sum(larg) for x in larg])

@@ -38,6 +38,7 @@ from acier.barre import moteur as MO
 from acier.barre import parametres as PA
 from acier.barre import resultat as RE
 from acier.barre import statique as ST
+from acier import ecriture as EC
 from acier.formats import F
 from acier.note_a3 import composer as CO
 from acier.note_a3 import sans_taux as SX
@@ -46,6 +47,7 @@ from acier.note_a3.developpement import Texte, fmt
 from acier.note_a3.feuille import M as MARGE
 from acier.note_a3.page import Bloc, Groupe, Ligne, Page, Tableau
 from acier.note_a3.taux import pct_vu
+from acier.profiles.designation import ecrite
 from ndc_pdf.kit import chip, mix
 from ndc_pdf.styles import Encre
 
@@ -75,13 +77,16 @@ def notation(t: str) -> str:
 
 
 # ------------------------------------------------------------------ l'état de la barre
-def niveau(rv: Dict) -> str:
-    """Le niveau de la barre (``profil._niveau``, la règle de l'écran et de la note)."""
-    return P._niveau(rv)
+def niveau(rv: Dict, sans: bool = False) -> str:
+    """Le niveau de la barre (``profil._niveau``, la règle de l'écran et de la note). SANS les taux, la bande « f » (95 à
+    100 %, « Conforme, attention ») se dit et se colore « Conforme » : la bande EST un taux (Traitement de l'étape 4,
+    22/12/2026 — la garde des notes sans les taux a lu « CONFORME, ATTENTION » dans les notes des réserves R9)."""
+    niv = P._niveau(rv)
+    return "p" if sans and niv == "f" else niv
 
 
-def mot_etat(rv: Dict) -> str:
-    return R.mot_niveau(niveau(rv))
+def mot_etat(rv: Dict, sans: bool = False) -> str:
+    return R.mot_niveau(niveau(rv, sans))
 
 
 def dimensionnante(rv: Dict):
@@ -154,7 +159,7 @@ def _longueurs(r: Dict) -> str:
 def donnees(el: Dict, rv: Dict) -> List[str]:
     """Les lignes de données du bandeau : le profilé, son acier et le modèle ; les appuis, les maintiens et les longueurs
     de flambement (efforts imposés : les longueurs seules)."""
-    l1 = [f"Profilé {rv['profil']} {el['nuance']}, {F(rv['masse'], 1)} kg/m"]
+    l1 = [f"Profilé {ecrite(rv['profil'])} {el['nuance']}, {F(rv['masse'], 1)} kg/m"]
     if el["mode"] == "chargee":
         l1.append(_modele(el))
         ap = el.get("appuis") or {}
@@ -170,9 +175,9 @@ def donnees(el: Dict, rv: Dict) -> List[str]:
 def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
     """Le bandeau de la page 1 (le contrat de ``page.Page.bandeau`` : ``(d) → y``)."""
     S = Encre()
-    niv = niveau(rv)
+    niv = niveau(rv, sans)
     col = {"ok": S.ok, "att": S.att, "ko": S.ko}[COULEURS.get(niv, "att")]
-    titre_note = f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {rv['profil']}"
+    titre_note = f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}"
     methodes = " · ".join(M.METHODES[k] if k == "historique" else f"{M.METHODES[k]} ({rv['methodes'][k]['norme']})"
                           for k in rv["methodes"])
 
@@ -189,7 +194,7 @@ def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
         y -= 8
         d.line(MARGE, y, W - MARGE, y, S.ink, 1.0)
         y -= 15
-        x = MARGE + chip(d, MARGE, y - 3.2, mot_etat(rv).upper(), S.f_v, 6.6, "#FFFFFF", col) + 8
+        x = MARGE + chip(d, MARGE, y - 3.2, mot_etat(rv, sans).upper(), S.f_v, 6.6, "#FFFFFF", col) + 8
         t = taux_barre(rv)
         if t and not sans:
             t1 = "η max " + t
@@ -230,23 +235,23 @@ def _ailleurs(h: str) -> bool:
 SOURCES_MOTEUR, SOURCES_NOTE = ("γ_G,sup ou γ_G,inf par source permanente (À VÉRIFIER)",
                                 "γ_G,sup ou γ_G,inf par cas permanent, chacun une source (côté sûr)")
 # les mots du code et les renvois internes que la note n'imprime pas (NA4 7/7) : « (lot 8) », « (décision n° 12) »,
-# « ; décision n° 11 », « — sans objet » (une condition satisfaite s'écrit sans ce mot) ; le moins d'un nombre « − »
+# « ; décision n° 11 », « — sans objet » (une condition satisfaite s'écrit sans ce mot). Le moins d'un nombre « − » est
+# posé À LA SOURCE (acier/barre/resultat.fr, par acier.ecriture.signe ; lot DH, étape 4, P11) : la note ne le repose plus
 _LOT = re.compile(r"\s*\(lot \d+\)")
 _DECISION = re.compile(r"\s*\(décision n° \d+\)|\s*;\s*décision n° \d+")
 _SANS_OBJET = re.compile(r"\s*[—–-]\s*sans objet")
-_MOINS = re.compile(r"(?<![\w)])-(?=\d)")
 # un article cité sans sa norme (« (§ 8) ») se lirait comme un renvoi à un chapitre de la note : sa norme devant
 _ARTICLE = re.compile(r"(?<![\d)] )§ ?(?=\d)")
 NORMES = {"ec3": "EN 1993-1-1", DV.AME: "EN 1993-1-5"}
 
 
 def propre(h: str, norme: str = "") -> str:
-    """Une hypothèse ou un message du moteur tel que la note l'imprime : sans mot du code ni renvoi interne, le moins
-    « − », un article précédé de sa norme (``norme``)."""
+    """Une hypothèse ou un message du moteur tel que la note l'imprime : sans mot du code ni renvoi interne, un article
+    précédé de sa norme (``norme``) ; le moins « − », le moteur l'écrit (``acier/barre/resultat.fr``)."""
     h = _SANS_OBJET.sub("", _DECISION.sub("", _LOT.sub("", h)))
     if norme:
         h = _ARTICLE.sub(norme + " § ", h)
-    return _MOINS.sub("−", h)
+    return h
 
 
 # la source de Mcr, selon ce que le moteur a RETENU (audit du 28/11/2026, BSF-02 des formules de stabilité) ; le
@@ -261,7 +266,7 @@ def propres_ec3(el: Dict, x: Dict) -> List[str]:
     G = x.get("grandeurs") or {}
     out = []
     if G.get("fy_source"):
-        out.append(f"fy selon l'épaisseur (t = {F(G['t'], 1)} mm) : {G['fy_source']}." if G.get("t") else f"fy : {G['fy_source']}.")
+        out.append(f"fy selon l'épaisseur (t = {EC.saisie(G['t'], 1)} mm) : {G['fy_source']}." if G.get("t") else f"fy : {G['fy_source']}.")
     D_ = G.get("deversement") or {}
     if D_.get("cas") == "calcule":
         if (D_.get("mcr") or {}).get("retenu") == "annexe_E":
@@ -703,9 +708,17 @@ def recap_fin(el: Dict, rv: Dict, sans: bool) -> List[tuple]:
 
 # (lot DH, étape 3, K2.5 — décision du bureau du 16/12/2026) une alerte du moteur qui DIT un rapport (le moteur la nomme :
 # ``rapport``, ses grandeurs), dans la note SANS les taux : une information se tait ; une réserve reste, composée ici sans
-# ses valeurs, depuis le code et les grandeurs que le moteur nomme (aucune expression régulière ne gratte son message)
+# ses valeurs, depuis le code et les grandeurs que le moteur nomme (aucune expression régulière ne gratte son message).
+# (lot DH, étape 4, R9 — décision du bureau du 18/12/2026) la réserve garde la RELATION de chaque variante, sans valeur :
+# « (6.61) ≤ 1 ; (6.62) > 1 » — une variante qui fait passer 1 est une information de verdict, la taire ferait croire que
+# confirmer γM0 ne change rien. La relation est celle du MOTEUR (``resultat.tient`` sur t61, t62), jamais relue sur une
+# valeur arrondie (1,00031 s'écrit « 1,000 » à trois décimales : sa relation reste « > 1 »).
+def _relation(t: float) -> str:
+    return "≤" if RE.tient(t) else ">"
+
+
 RESERVES_SANS_VALEURS = {
-    "npl_gamma_M0": lambda r: f"n_pl avec {r['gamma']} : (6.61) et (6.62) — à confirmer.",
+    "npl_gamma_M0": lambda r: f"n_pl avec {r['gamma']} : (6.61) {_relation(r['t61'])} 1 ; (6.62) {_relation(r['t62'])} 1 — à confirmer.",
 }
 
 
@@ -777,7 +790,7 @@ def conclusion(el: Dict, r: Dict, rv: Dict, sans: bool):
     if rv["ame"]["verifications"]:
         normes += ", âme selon NBN EN 1993-1-5"
     phrase = {"r": "BARRE NON CONFORME", "v": "BARRE À VÉRIFIER", "n": "BARRE SANS EFFORT À VÉRIFIER"}.get(niv, "BARRE CONFORME")
-    verdict = f"{phrase} — {rv['profil']} {el['nuance']} : {normes}."
+    verdict = f"{phrase} — {ecrite(rv['profil'])} {el['nuance']} : {normes}."
     res = reserves(el, r, rv, sans)
     etat = {"r": "ko", "v": "att", "n": "att"}.get(niv) or ("att" if res else "ok")
     return dessin_conclusion(Conclusion(verdict, etat, res))
@@ -800,7 +813,7 @@ def page(el: Dict, r: Dict, impression: str, doc_meta: Dict) -> Page:
     n_recap = CO.numeroter(ch, gr)
     CO.renvoyer(ch, gr)
     return Page(
-        titre=f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {rv['profil']}", bandeau=bandeau(el, rv, doc_meta, sans),
+        titre=f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}", bandeau=bandeau(el, rv, doc_meta, sans),
         conclusion=conclusion(el, r, rv, sans), vues=VU.vues(el, rv), dessinateur=VU.dessinateur(),
         hypotheses=[sans_pourcentage(SX.masquer(h, True)) if sans else h for h in hypotheses(el, rv)], chapitres=ch, groupes=gr,
         recap=recap(gr, R_, sans), recap_fin=recap_fin(el, rv, sans), pied=[REFERENCES, NOTATIONS], num_recap=n_recap,

@@ -743,10 +743,13 @@ def _a2(an: Annexes, prep: Dict) -> None:
         aretes = _aretes(boucle["aretes"])
         toutes += aretes
         contrib = SCA.contributions(aretes, (0.0, 0.0))
+        # (lot DH, étape 4, P11, reliquat 2 — décision du bureau du 19/12/2026) la boucle en LIGNE DE GROUPE (« contour 1 »,
+        # « trou 2 »), chaque arête par son seul numéro : « 1.1 … 4.4 » se lisait comme un nombre décimal
+        rows.append([("lab", f"{'trou' if boucle['sens'] == 'trou' else 'contour'} {b}", True), ("lab", "")] + [("num", "")] * 9)
         for k, (e, c) in enumerate(zip(boucle["aretes"], contrib), 1):
             pt = lambda q: f"{PH.nombre(q[0], 3)} ; {PH.nombre(q[1], 3)}"        # noqa: E731
             arc = e["type"] == "arc"
-            rows.append([("lab", f"{b}.{k}" + (" (trou)" if boucle["sens"] == "trou" and k == 1 else "")), ("lab", "arc" if arc else "segment"),
+            rows.append([("lab", f"{k}"), ("lab", "arc" if arc else "segment"),
                          ("num", pt(e["de"])), ("num", pt(e["a"])),
                          ("num", f"{pt(e['centre'])} ; {PH.nombre(e['rayon'], 3)}" if arc else ""),
                          ("num", f"{PH.nombre(e['debut'] % 360.0, 3)}° ; {PH.nombre(e['balayage'], 3)}°" if arc else ""),
@@ -773,7 +776,7 @@ def _a3(an: Annexes, prep: Dict) -> None:
     """A3 · le contrôle indépendant en entier : chaque finesse du polygone, chaque grandeur, Richardson, la forme fermée."""
     r = prep["resultat"]
     c = r["controle"]
-    an.titre("A3 · Contrôle indépendant (rdm/section_controle : polygone inscrit, bandes horizontales, Simpson ; forme fermée)")
+    an.titre("A3 · Contrôle indépendant (polygone inscrit, bandes horizontales, Simpson ; forme fermée)")
     W = an.fr.w
     gr = [("A", "A (cm²)", PH.aire, 4), ("yG", "$y_G$ (mm)", PH.nombre, 3), ("zG", "$z_G$ (mm)", PH.nombre, 3),
           ("Iy", "$I_y$ (cm⁴)", PH.inertie, 2), ("Iz", "$I_z$ (cm⁴)", PH.inertie, 2), ("Iyz", "$I_{yz}$ (cm⁴)", PH.inertie, 2),

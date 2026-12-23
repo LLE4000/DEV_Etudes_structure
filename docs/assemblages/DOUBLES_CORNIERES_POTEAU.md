@@ -258,3 +258,13 @@ l'exemple publié avec les coefficients de sa source.
 ## Lot de clôture du 27/11/2026
 
 Grugeage court à deux files (`xN < 2·d` — MSB P5 §4.2.4.2) ; statut « À VÉRIFIER (raison) » pour les cas que le calcul ne couvre pas (cornières soudées des deux côtés, `HEd`, poutre grugée non maintenue, effort tranchant inversé, appui dans l'âme sous traction) ; bloc HYPOTHÈSES de la note sur quatre lignes quand il le faut (défaut D1 : 6 notes sur 108 étaient refusées). Les cordons des cornières gardent leur longueur nominale (point à décider, `ECARTS_ET_CORRECTIONS.md` §8.4).
+
+---
+
+## Traitement de l'étape 4 (lot DH, 22/12/2026)
+
+Le bandeau de la gauge p3 écrit la relation que le moteur établit — l'alerte `p3_congeP` : p3 < twP + 2·rP + dw,
+l'écrou chevauche le congé du poteau — : « gauge p3 88,6 < 102,0 mm », et non plus « ≥ » écrit sans la lire (constat
+de relecture « calcul » 3 : la page 1 disait « 88,6 ≥ 102,0 » quand la page 2 disait « Impossible »). Les décimales de
+p3 disent la relation (`acier.ecriture.decimales_ecart` : jamais « 102,0 < 102,0 »). Témoin :
+`tests/test_relations_ecrites.py`.

@@ -454,8 +454,9 @@ chk("écran, plastique : boulon 1 — FT,Rd 149 (mode 2) puis η 26,1 % = T/FT,R
     and esp[5:7] == ["Mpl (kNm)", "η"] and lsp[5:7] == [_F(psp["Mpl"], 2), _pct(psp["eta"], 1)] and _pct(psp["eta"], 1) == "30,8 %"
     and "Critère élastique retenu" not in md(at), str([ebp, lbp, esp, lsp]))
 at.segmented_control(key="ppb_crit").set_value(CRIT_ELAS); run(at)
-chk("onglet Méthode : « Ce que l'outil vérifie » (le texte de l'ancien ❔) en tête", EM.METHODE.lstrip().startswith(
-    "#### Ce que l'outil vérifie"))
+# (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) « Ce que l'outil vérifie » → « Ce que la méthode vérifie »
+chk("onglet Méthode : « Ce que la méthode vérifie » (le texte de l'ancien ❔) en tête", EM.METHODE.lstrip().startswith(
+    "#### Ce que la méthode vérifie"))
 
 # --- note et export : rédacteur, hypothèses, conclusion
 Rr = compute(dict(u0, id_red="J. Dupont"))

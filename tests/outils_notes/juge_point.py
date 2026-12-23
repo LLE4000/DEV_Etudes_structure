@@ -36,9 +36,20 @@ deux colonnes posées sur la même ligne.
 import re
 
 from outils_gardes import regle_point as RP
+from outils_gardes import regle_relation as RR
 
 MOTIF_NOMBRE = "nombre écrit au point décimal"
 MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
+# (lot DH, étape 4, Traitement du 22/12/2026 — les constats de relecture) deux motifs de plus, MESURÉS au corpus complet
+# avant d'entrer (ils n'y trouvent rien, une fois la règle des relations corrigée : « 35 mm < 2d » n'est pas une relation
+# entre 35 et 2) : une RELATION écrite que ses nombres contredisent (la règle unique des relations,
+# tests/outils_gardes/regle_relation.py, celle de l'écran — constats de relecture « calcul » 1 à 3 : « 937,43 ≤ 937,4 »,
+# « néc. 203 > posé 203 », « gauge p3 88,6 ≥ 102,0 ») ; une VALEUR NON ÉCRITE d'un langage (« None », « nan » —
+# constat « écritures » 3). Le SIGNE MOINS AU TRAIT D'UNION (T2) n'entre PAS : au corpus complet, il ne lit que l'étalon
+# du kit (ndc_pdf/data.py, « d u = 40 - 6,0 », référence d'identité de NOTE_DE_CALCUL.pdf, qu'on ne modifie pas) — et
+# 45 lieux à l'écran des assemblages et du sol ; mesures et définition aux reliquats de l'étape 5.
+MOTIF_RELATION = "relation écrite que ses nombres contredisent"
+MOTIF_NON_ECRITE = "valeur non écrite (« None », « nan »…)"
 
 # les cas de la règle : ceux de la règle UNIQUE (les deux gardes les rejouent)
 CAS = RP.CAS
@@ -75,6 +86,19 @@ def fautes(doc):
     for p in doc.lecture:
         for ln in p["lignes"]:
             t = ln[4]
+            # (Traitement de l'étape 4) les relations, les valeurs non écrites : chaque ligne lue
+            autres = [(i, j, MOTIF_RELATION) for i, j, _x in RR.fausses(t)]
+            autres += [(i, j, MOTIF_NON_ECRITE) for i, j, _x in RR.non_ecrites(t)]
+            for i, j, motif in autres:
+                tx = tx or TE.Textes(doc)
+                w, k, sorte = tx.entier(p, ln, i)
+                fin = min(len(w), k + (j - i))
+                ctx = RP.contexte(w, k, fin)
+                ident = RP.mots_autour(ctx)
+                info = {"nombre": t[i:j], "lu": ctx, "designation": False, "sorte": sorte, "ligne": t}
+                if tx.cartouche(p, ln, i):
+                    ident = info["lu"] = info["ligne"] = masque(ident)
+                out.append((motif, ident, p["n"], info))
             if "." not in t:
                 continue
             nb = nombres(t)
@@ -104,7 +128,7 @@ def correction(doc, motif, texte="", info=None):
     """La correction du plan : un nombre pris dans une DÉSIGNATION de profilé écrite au point → K4.7 (la règle unique le
     dit : ``regle_point.identite``) ; sinon selon le module de la note ; une référence sans son marqueur : « hors plan »
     (le plan ne la prévoit pas)."""
-    if motif == MOTIF_REFERENCE:
+    if motif in (MOTIF_REFERENCE, MOTIF_RELATION, MOTIF_NON_ECRITE):
         return "hors plan"
     if (info or {}).get("designation") or texte == RP.DESIGNATION:
         return "K4.7"

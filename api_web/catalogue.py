@@ -21,6 +21,7 @@ from acier.barre import prs as PR
 from acier.profiles import catalogue as CAT
 from acier.profiles import consultation as CO
 from acier.profiles import familles as F
+from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import dessin_catalogue as D
@@ -56,10 +57,15 @@ def symbole_txt(lib: str) -> str:
 
 
 def _valeur(v: Optional[float], c: str) -> str:
-    """Une cellule du tableau : la valeur ARRONDIE de l'écran, écrite à décimales fixes (les colonnes s'alignent)."""
+    """Une cellule du tableau : la valeur ARRONDIE de l'écran, écrite à décimales fixes (les colonnes s'alignent). Une
+    DIMENSION (colonnes « Dimensions ») s'écrit telle qu'elle est donnée (``commun.saisie`` : au moins les décimales de sa
+    colonne, celles de la valeur jusqu'au millième) — un PRS personnalisé saisi « t_f = 12,125 » s'écrivait « 12,1 » (lot
+    DH, étape 4, P11 — constat C15 ; les dimensions du catalogue ont une décimale au plus : leurs cases ne changent pas)."""
     if v is None:
         return "—"
     n = CAT.DECIMALES.get(c, 2)
+    if CAT.GROUPE_DE.get(c) == "Dimensions":
+        return C.saisie(v, n, 3)
     return C.fr(0.0 if abs(v) < 0.5 * 10 ** (-n) else v, n)
 
 
@@ -71,12 +77,12 @@ def _petite_unite(c: str) -> str:
 
 def _nom_titre(nom: str) -> str:
     """Un nom de profilé pour un TITRE de la toile, que l'établi écrit en capitales : « L 100x100x10 » deviendrait
-    « L 100X100X10 » ; le « x » entre deux chiffres s'y écrit « × » (la police l'affiche ainsi partout ailleurs)."""
-    return re.sub(r"(?<=\d)x(?=\d)", "×", nom)
+    « L 100X100X10 » — l'écriture UNIQUE des désignations (``designation.ecrite`` : « × » et la virgule, « CHS 114,3×6,3 » ;
+    avant, le seul « x » : « CHS 114.3×6.3 » ; lot DH, étape 4, P11, K4.7)."""
+    return ecrite(nom)
 
 
-def _masse(m: float) -> str:
-    return C.fr(m, 1 if abs(m) < 1000 else 0)
+_masse = D.masse                                   # l'écriture d'une masse linéique : une source, celle du dessin
 
 
 def _u(c: str) -> str:
@@ -125,9 +131,9 @@ def _liste(r: Dict, cle: str) -> List:
 # monosymétrique (« b2 », « tf2 ») et la gorge (« a »). Le Catalogue ne calcule qu'un PRS à semelles égales : un PRS
 # monosymétrique est REFUSÉ (il serait relu bisymétrique, sous un autre nom) ; la gorge, qu'il n'emploie pas, est admise.
 DIMS_PRS_BARRES = ("b2", "tf2", "a")
-MSG_PRS_MONO = "PRS à semelles différentes : le Catalogue ne le calcule pas (module Barres)"
+MSG_PRS_MONO = "PRS à semelles différentes : le catalogue ne le calcule pas (le choix de profilé, oui)"
 # un fichier qui en porte un : cet enregistrement seul est écarté (gardé tel quel, « persos_ecartes »), les autres lus
-MSG_PRS_ECARTE = "{nom} écarté : semelles différentes, calculé par le module Barres seulement"
+MSG_PRS_ECARTE = "{nom} écarté : semelles différentes, calculé par le choix de profilé seulement"
 
 
 def _def_perso(d) -> Dict:
@@ -537,11 +543,11 @@ def formulaire(etat: Dict, v: Dict) -> str:
     cles = CO.cles_colonnes()
     # 1 · recherche et tri
     s1 = (L("Nom", C.texte(["nom"], r["nom"], "ex. Poutres R+1"), full=True)
-          + L("Rechercher", C.texte(["recherche"], r["recherche"], "IPE 200 · 100x100 · HEB…"), full=True)
+          + L("Rechercher", C.texte(["recherche"], r["recherche"], "IPE 200 · 100×100 · HEB…"), full=True)
           + L("Trier par", C.choix(["tri"], r["tri"], [("", "ordre du catalogue")] + [(c, CO.entete(c)) for c in cles]), full=True)
           + L("Ordre", C.segments(["ordre"], "decroissant" if r["decroissant"] else "croissant",
                                   [("croissant", "Croissant"), ("decroissant", "Décroissant")]), full=True)
-          + C.aide("La recherche ignore la casse et les espaces : « ipe200 », « 100x100 », « HEB 3 »."))
+          + C.aide("La recherche ignore la casse et les espaces : « ipe200 », « 100×100 », « HEB 3 »."))
     resume1 = " · ".join(x for x in (f"« {C.esc(r['recherche'])} »" if r["recherche"].strip() else "",
                                      f"trié par {symbole(r['tri'])}{' ↓' if r['decroissant'] else ' ↑'}" if r["tri"] else "ordre du catalogue") if x)
     # 2 · familles
@@ -574,9 +580,9 @@ def formulaire(etat: Dict, v: Dict) -> str:
     leger = _plus_leger(v["liste"]) if _bornes_actives(r) else None
     if leger is not None:
         ouvert = v["p"] is not None and v["p"]["nom"] == leger["nom"]
-        s3 += (f'<div class="cat-leger">{C.icon("star")}<span>Le plus léger qui satisfait les filtres : <b>{C.esc(leger["nom"])}</b> · '
+        s3 += (f'<div class="cat-leger">{C.icon("star")}<span>Le plus léger qui satisfait les filtres : <b>{C.esc(ecrite(leger["nom"]))}</b> · '
                f'{_masse(leger["masse"])}{C.NBSP}kg/m</span></div>'
-               + ("" if ouvert else _bouton(["fiche"], f"Ouvrir la fiche de {C.esc(leger['nom'])}", "star", valeur=leger["nom"])))
+               + ("" if ouvert else _bouton(["fiche"], f"Ouvrir la fiche de {C.esc(ecrite(leger['nom']))}", "star", valeur=leger["nom"])))
     resume3 = _resume_filtres(r["filtres"]) or "aucun"
     # 4 · colonnes et lignes du tableau
     s4 = ""
@@ -594,11 +600,11 @@ def formulaire(etat: Dict, v: Dict) -> str:
     # 5 · comparaison
     s5 = ""
     for i, n in enumerate(r["compare"]):
-        s5 += (f'<div class="cat-cmp"><span class="cat-fn">{i + 1}</span><span class="nm">{C.esc(n)}</span>'
+        s5 += (f'<div class="cat-cmp"><span class="cat-fn">{i + 1}</span><span class="nm">{C.esc(ecrite(n))}</span>'
                f'{_moins(["compare", i, "-"], "Retirer de la comparaison")}</div>')
     fiche = r["fiche"]
     if fiche and fiche not in r["compare"] and len(r["compare"]) < CO.MAX_COMPARES:
-        s5 += _bouton(["compare", "+"], f"Comparer {C.esc(fiche)}")
+        s5 += _bouton(["compare", "+"], f"Comparer {C.esc(ecrite(fiche))}")
     if r["compare"]:
         s5 += f'<div class="cat-actions">{_bouton(["compare", "effacer"], "Vider la comparaison", "x")}</div>'
     s5 += C.aide((C.esc(CO.AIDE_COMPARER) + " " if len(r["compare"]) < 2 else "")
@@ -622,7 +628,7 @@ def formulaire(etat: Dict, v: Dict) -> str:
             nom = CO.nom_perso(d["famille"], d["dims"])
             on = nom == fiche
             s6 += (f'<div class="cat-cmp"><button type="button" class="cat-ouvrir{" on" if on else ""}" data-chemin="fiche" data-sorte="choix" '
-                   f'data-valeur="{C.esc(nom)}" title="Ouvrir la fiche">{C.esc(nom)}</button>{_moins(["persos", i, "-"], "Retirer du tableau")}</div>')
+                   f'data-valeur="{C.esc(nom)}" title="Ouvrir la fiche">{C.esc(ecrite(nom))}</button>{_moins(["persos", i, "-"], "Retirer du tableau")}</div>')
     for d in r.get("persos_ecartes") or []:
         nom = d.get("nom") if isinstance(d.get("nom"), str) else PR.FAMILLE
         s6 += f'<div class="cat-alerte">{C.icon("info")}<span>{C.esc(MSG_PRS_ECARTE.format(nom=nom))}.</span></div>'
@@ -639,7 +645,7 @@ def formulaire(etat: Dict, v: Dict) -> str:
     s7 += C.case(["export", "fiche"], ex["fiche"], "La fiche du profilé ouvert (JSON)")
     if ex["fiche"] and v["p"] is not None:
         s7 += (C.zone_texte(["export", "texte_fiche"], CO.fiche_json(v["p"]), 8)
-               + C.aide(f"L'enregistrement complet de {C.esc(v['p']['nom'])}, celui du fichier « {C.esc(CO.nom_fichier_fiche(v['p']))} » "
+               + C.aide(f"L'enregistrement complet de {C.esc(ecrite(v['p']['nom']))}, celui du fichier « {C.esc(CO.nom_fichier_fiche(v['p']))} » "
                         "de Streamlit."))
     s7 += C.aide("Le téléchargement direct d'un fichier .csv ou .json n'est pas encore offert par le site : copier le texte. "
                  "Retoucher le texte ici ne change rien au catalogue.")
@@ -670,7 +676,7 @@ def _ligne_tab(p: Dict, ligne: Dict, cols: Sequence[str], tri: str, fiche: Optio
     tag = '<span class="cat-tag">perso</span>' if p.get("perso") else ""
     mk = f'<span class="cat-k">{compares.index(p["nom"]) + 1}</span>' if p["nom"] in compares else ""
     tds = "".join(f'<td{" class=" + chr(34) + "tri" + chr(34) if c == tri else ""}>{_valeur(ligne[CO.entete(c)], c)}</td>' for c in cols)
-    return (f'<tr{" class=" + chr(34) + cls + chr(34) if cls else ""}><td class="nm">{C.esc(p["nom"])}{tag}{mk}</td>'
+    return (f'<tr{" class=" + chr(34) + cls + chr(34) if cls else ""}><td class="nm">{C.esc(ecrite(p["nom"]))}{tag}{mk}</td>'
             f'<td class="fa">{C.esc(p["famille"])}</td>{tds}</tr>')
 
 
@@ -694,7 +700,7 @@ def tableau(r: Dict, v: Dict) -> str:
         corps += (f'<tr class="saut"><td colspan="{len(cols) + 2}">… {i_f - len(montres)} ligne{"s" if i_f - len(montres) > 1 else ""} …</td></tr>'
                   + _ligne_tab(lst[i_f], lignes[i_f], cols, r["tri"], fiche, r["compare"]))
     if len(montres) < n:
-        pied = (f"Lignes 1 à {len(montres)} sur {n}" + (f" (et {C.esc(fiche)}, ouvert)" if i_f >= len(montres) else "")
+        pied = (f"Lignes 1 à {len(montres)} sur {n}" + (f" (et {C.esc(ecrite(fiche))}, ouvert)" if i_f >= len(montres) else "")
                 + " — les autres : affiner la recherche, ou « Lignes : toutes » (Données, section 4)")
     else:
         pied = f"{n} ligne{'s' if n > 1 else ''}"
@@ -735,7 +741,7 @@ def comparaison(v: Dict) -> str:
     """La vue « Comparaison » : les sections à la même échelle, puis le tableau de comparaison de l'écran."""
     comp = v["comp"]
     lignes = CO.comparaison(comp, CO.colonnes_comparaison(v["cols"]))
-    th = "".join(f'<th class="n">{C.esc(p["nom"])}</th>' for p in comp)
+    th = "".join(f'<th class="n">{C.esc(ecrite(p["nom"]))}</th>' for p in comp)
     corps = "".join(f'<tr><td class="nm" title="{C.esc(CAT.AIDE_COLONNES.get(c, ""))}">{symbole(c)}<span class="u">{C.esc(CAT.UNITE.get(c, ""))}</span></td>'
                     + "".join(f"<td>{C.esc(x)}</td>" for x in vals) + "</tr>" for c, _, vals in lignes)
     return (f'<div class="cat-comp"><div class="cat-cdes">{_dessin(lambda: D.comparaison("cat_comp", comp), "")}</div>'
@@ -849,8 +855,8 @@ def avy_barres(p: Dict) -> Optional[float]:
 # (paroi de plus de 80 mm) : le dire, avec le motif de son moteur, plutôt qu'une valeur qu'il ne prend jamais
 AVY_GEOMETRIQUE = "valeur géométrique du catalogue"
 AVY_GEOMETRIQUE_PERSO = "valeur géométrique de ce profilé personnalisé"
-AVY_BARRES = "le module Barres (Eurocode 3) prend pour ce I ou H laminé A_v,y = {v} cm² (décision du bureau)"
-AVY_HORS_BARRES = "le module Barres ne calcule pas ce profilé ({motif})"
+AVY_BARRES = "le choix de profilé (Eurocode 3) prend pour ce I ou H laminé A_v,y = {v} cm²"
+AVY_HORS_BARRES = "le choix de profilé ne calcule pas ce profilé ({motif})"
 
 
 def _note_avy(p: Dict) -> str:
@@ -869,7 +875,7 @@ def _note_avy(p: Dict) -> str:
 # (acier/flambement/section.parois) — audit du 28/11/2026, FC-03 : avant, la fenêtre la rangeait sous « EN 1993-1-1
 # tab. 5.2 » sans un mot (SHS 350x350x10 formé à froid en S460 : 30,00 ≤ 42ε = 30,02, classe 3 ; avec b − 3t, 32,00, classe 4)
 NOTE_PAROI_FROID = ("largeur plate nominale (EN 10219-2) ; pour classer selon l'EC3, la paroi est {cote} − 3t (EN 1993-1-5 §4.4(2)) : "
-                    "({cote} − 3t)/t = {v}, comme les modules Flambement et Barres")
+                    "({cote} − 3t)/t = {v}, comme le flambement et le choix de profilé")
 
 
 def _notes_paroi_froid(p: Dict) -> tuple:
@@ -993,21 +999,21 @@ def _fenetre_sans_tableau(html: str, sous: str = "") -> str:
 
 def fenetre_fiche(p: Dict) -> str:
     f = F.FAMILLES[p["famille"]]
-    hyps = [f"<b>{C.esc(p['nom'])}</b> · {C.esc(f['libelle'])}", C.esc(f["norme"]), "ρ = 7 850 kg/m³ (EN 1991-1-1 tab. A.4)",
+    hyps = [f"<b>{C.esc(ecrite(p['nom']))}</b> · {C.esc(f['libelle'])}", C.esc(f["norme"]), "ρ = 7 850 kg/m³ (EN 1991-1-1 tab. A.4)",
             "contour exact · congés à 36 segments", "y-y : axe fort · z-z : axe faible (EN 1993-1-1 §1.7)"]
     detail = "".join(f'<div class="ck-g"><div class="ck-t">{C.esc(t)}</div>{C.lignes_fx(lignes)}'
                      + "".join(f'<div class="cat-txt">{C.symb_math(li["parts"][0])} : {C.symb_math(li["note"])}</div>' for li in lignes if li.get("note"))
                      + "</div>" for t, lignes in formules(p))
-    pied = '<div class="ck-autres">Les valeurs viennent du catalogue (acier/donnees/profiles.json) ou, pour un profilé personnalisé, du même moteur de sections.</div>'
-    return _fenetre_sans_tableau(C.fenetre_calcul("fiche", f"{C.esc(p['nom'])} · d'où viennent les propriétés",
+    pied = '<div class="ck-autres">Les valeurs viennent du catalogue du bureau ou, pour un profilé personnalisé, du même moteur de sections.</div>'
+    return _fenetre_sans_tableau(C.fenetre_calcul("fiche", f"{C.esc(ecrite(p['nom']))} · d'où viennent les propriétés",
                                                   "les formules du moteur de sections, avec les valeurs du profilé", hyps, [], detail, pied),
                                  "Les propriétés, formule par formule")
 
 
 def fenetre_methode() -> str:
     m = CO.methode_et_sources()
-    hyps = [f"Source <b>{C.esc(m['fichier'])}</b>", f"version {C.esc(m['version'])} · {C.esc(_date(m['date']))}",
-            f"<b>{C.fr(m['nombre'], 0)}</b> profilés", f"écran de référence : Streamlit, version {CO.VERSION}"]
+    hyps = ["<b>Catalogue du bureau</b>", f"version {C.esc(m['version'])} · {C.esc(_date(m['date']))}",
+            f"<b>{C.fr(m['nombre'], 0)}</b> profilés"]
 
     def bloc(titre, corps):
         return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><div class="cat-txt">{corps}</div></div>'
@@ -1066,7 +1072,7 @@ def _verdict(p: Optional[Dict]) -> str:
     f = F.FAMILLES[p["famille"]]
     tags = ('<span class="tag perso">personnalisé</span>' if p.get("perso") else
             '<span class="tag courant">série courante</span>' if p.get("courant") else '<span class="tag">série peu courante</span>')
-    return (f'<div class="verdict cat-v"><span class="cat-vig">{_dessin(lambda: D.vignette("cat_vig", p), "")}</span><div class="gov"><b>{C.esc(p["nom"])}</b>'
+    return (f'<div class="verdict cat-v"><span class="cat-vig">{_dessin(lambda: D.vignette("cat_vig", p), "")}</span><div class="gov"><b>{C.esc(ecrite(p["nom"]))}</b>'
             f'{C.esc(f["libelle"])}<span class="cat-n">{_masse(p["masse"])} kg/m · A = {C.fr(p["A"], 2)} cm²</span>'
             f'<span class="cat-tags">{tags}<span class="tag">{C.esc(f["norme"])}</span></span></div></div>')
 
@@ -1106,7 +1112,7 @@ def elements(etat: Dict) -> str:
         txt = f"{_masse(m)}{C.NBSP}kg/m" if m is not None else "—"
         sup = f'<button class="x" data-supprimer="{i}" title="Supprimer">{C.icon("x")}</button>' if len(rs) > 1 else ""
         items += (f'<div class="ni{" on" if i == etat["actif"] else ""}" data-activer="{i}"><span class="t">{C.esc(r.get("nom") or f"Recherche {i + 1}")} '
-                  f'<span>· {C.esc(r["fiche"] or "aucun profilé")}</span></span><span class="pct c">{txt}</span>{sup}</div>')
+                  f'<span>· {C.esc(ecrite(r["fiche"]) if r["fiche"] else "aucun profilé")}</span></span><span class="pct c">{txt}</span>{sup}</div>')
     return (f'<div class="elements"><div class="nl-h"><span class="kicker">Dans cette note · {len(rs)}</span>'
             f'<button class="nl-add" data-dupliquer="1" title="Copier la recherche ouverte">{C.icon("copy")}Copier</button></div>{items}'
             f'<div class="nl-add" data-ajouter="1">{C.icon("plus")}Ajouter une recherche</div></div>')
@@ -1123,8 +1129,8 @@ def resultat(etat: Dict) -> Dict:
     autre = leger is not None and p is not None and leger["nom"] != p["nom"]
     rows = ""
     if p is not None:
-        msg_leger = f"Le plus léger qui satisfait les filtres : {leger['nom']} · {_masse(leger['masse'])} kg/m" if autre else ""
-        rows += _ligne("Profilé", C.esc(p["nom"]), calcul="fiche", pk="fiche", gov=True, leger=msg_leger)
+        msg_leger = f"Le plus léger qui satisfait les filtres : {ecrite(leger['nom'])} · {_masse(leger['masse'])} kg/m" if autre else ""
+        rows += _ligne("Profilé", C.esc(ecrite(p["nom"])), calcul="fiche", pk="fiche", gov=True, leger=msg_leger)
         nc = len(v["comp"])
         rows += _ligne("Comparer", f"{nc} profilé{'s' if nc > 1 else ''}" if nc else "choisir", pk="compare")
     rows += _ligne("Méthode et sources", f"{C.fr(len(CAT.profils()), 0)} profilés", calcul="methode")
@@ -1133,7 +1139,7 @@ def resultat(etat: Dict) -> Dict:
         messages += C.message(f"I<sub>t</sub> : {C.esc(_methode_txt(CO.methode_it(p)))}.")
     if p is not None and p.get("perso"):
         for av in CO.avertissements_perso(p["famille"], p["dims"]):
-            messages += C.message(f"{C.esc(p['nom'])} : {C.symb_math(av)}.", grave=True)
+            messages += C.message(f"{C.esc(ecrite(p['nom']))} : {C.symb_math(av)}.", grave=True)
     for reserve in (CO.reserve_torsion, CO.reserve_cisaillement):
         if p is not None and reserve(p) and not _prs_barres(p):
             messages += C.message(C.symb_math(reserve(p)) + ".")
@@ -1142,7 +1148,7 @@ def resultat(etat: Dict) -> Dict:
                               f'<b>{C.esc(leger["nom"])}</b>{C.NBSP}·{C.NBSP}{_masse(leger["masse"])}{C.NBSP}kg/m — le choisir dans la ligne « Profilé » '
                               f'ou par le bouton de la section 3 des Données.')
     elif leger is not None:
-        messages += C.message(f'<span class="cat-etoile">{C.icon("star")}</span>{C.esc(p["nom"])} est le plus léger qui satisfait les filtres.')
+        messages += C.message(f'<span class="cat-etoile">{C.icon("star")}</span>{C.esc(ecrite(p["nom"]))} est le plus léger qui satisfait les filtres.')
     if not lst:
         messages += C.message(C.esc(CO.MESSAGE_VIDE + " " + _raisons_vide(r)))
     corps = _verdict(p) + f'<div class="els">{rows}</div>' + messages + (_table_fiche(p, r["filtres"]) if p is not None else "")
@@ -1160,7 +1166,7 @@ def resultat(etat: Dict) -> Dict:
                      "svg": _dessin(lambda: D.section("cat_section", p)), "legende": D.legende(p)})
     if len(v["comp"]) >= 2:
         vues.append({"cle": "comparaison", "titre": "Comparaison", "court": f"Comparaison · {len(v['comp'])}", "svg": comparaison(v),
-                     "legende": "sections à la même échelle · " + " · ".join(q["nom"] for q in v["comp"])})
+                     "legende": "sections à la même échelle · " + " · ".join(ecrite(q["nom"]) for q in v["comp"])})
     return {"resultat": f'<div class="pbody">{corps}</div>{pied}', "volets": volets, "vues": vues, "phrase": phrase,
             "statut_html": C.statut("i"), "resume": resume_note(etat), "donnees": formulaire(etat, v), "elements": elements(etat)}
 
@@ -1194,7 +1200,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     else:
         cur = {v["p"]["nom"]} if v["p"] else set()
         titre, sous = "Profilé · fiche", "dans l'ordre du tableau · un clic ouvre la fiche"
-    rows = [{"nom": p["nom"], "col": _masse(p["masse"]), "taux": 0, "niveau": "c", "cur": p["nom"] in cur,
+    rows = [{"nom": p["nom"], "libelle": ecrite(p["nom"]), "col": _masse(p["masse"]), "taux": 0, "niveau": "c", "cur": p["nom"] in cur,
              "opt": leger is not None and p["nom"] == leger["nom"], "prop": _prop(p)} for p in lst]
     puces = "".join(f'<button class="fchip{" on" if f in gardees else ""}" data-famille="{C.esc(f)}">{C.esc(f)}</button>'
                     for f in presentes) if len(presentes) > 1 else ""

@@ -409,7 +409,7 @@ def _mN(R, c):
     V = u.V_Ed
     deja = {"hT", "AT"} if actif(R, "vgS") else set()       # écrits par le cisaillement de la section grugée
     lignes = [x for x in B.module_te(R) if not (isinstance(x, Sub) and x.nom in deja)]
-    lignes += [*B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N),
+    lignes += [*B.reduction(V, "Vpl,N,Rd", R.VRd_gS, R.rho_N, saisie=R.u.V_Ed),
                Sub("Mv,N,Rd", "Wel*fy/gM0/1e6*rho", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0),
                                                          rho=("ρ", R.rho_N)), c.Rd, "kNm"),
                Sub("MEd", "V*(tp + cn)/1000", dict(V=("VEd", V), tp=("tp", R.t_p), cn=("c", u.l_n)), c.Ed, "kNm")]

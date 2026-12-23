@@ -134,7 +134,7 @@ def normaliser(etat: Dict) -> Dict:
         raise ValueError("note abîmée : « fondations » doit être une liste")
     version = etat.get("version", VERSION)
     if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-        raise ValueError(f"note enregistrée par une version plus récente du module (version {version}) : elle ne se relit pas ici")
+        raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
     out = {"version": VERSION, "fondations": []}
     for i, f in enumerate(fondations):
         if not isinstance(f, dict):
@@ -347,18 +347,22 @@ def _nu(x: Optional[float], unite: str) -> str:
 
 
 def _g(x: float) -> str:
-    """Une donnée saisie, écrite sans zéros inutiles (« 140 », « 62,5 »)."""
-    return C.nb(x, 3)
+    """Une donnée saisie, écrite sans zéros inutiles (« 140 », « 62,5 »), les milliers à l'espace fine (« 1 296 ») —
+    l'écrivain de la saisie (``C.saisie``, copie nommée de celui du moteur : lot DH, étape 4, K4.3 et reliquat 16)."""
+    return C.saisie(x, 0, 3)
 
 
 NOMS_VARIANTE = {"diagonale": "en diagonale", "cote": "par côté"}
 
 
-def _val_ecart(x) -> str:
+def _val_ecart(x, saisi: bool = False) -> str:
     """Une valeur d'un écart (« classeur », « redémontré ») : un nombre, ou plusieurs nommés (« en diagonale 27,05 ·
-    par côté 33,56 ») quand la grandeur se redémontre de deux façons ; « — » sans valeur."""
+    par côté 33,56 ») quand la grandeur se redémontre de deux façons ; « — » sans valeur. ``saisi`` : la valeur que le
+    moteur nomme saisie (``ecart["saisie"]``) s'écrit telle que saisie (« 50,125 », jamais « 50,12 »)."""
     if x is None:
         return "—"
+    if saisi and not isinstance(x, dict):
+        return C.saisie(x)
     if isinstance(x, dict):
         return " · ".join(f"{C.esc(NOMS_VARIANTE.get(k, k))} {_g(round(v, 2)).replace('-', '−')}" for k, v in x.items())
     return _g(round(x, 2)).replace("-", "−")
@@ -429,7 +433,7 @@ def _rubrique_fondation(f: Dict) -> str:
                       ("Châssis", _texte(f, "dimensions_chassis"), "Les dimensions du châssis, telles que la fiche de la grue les donne (texte)."))
     s += C.ligne("Reprendre", C.choix(["exemple"], "", [("", "— un classeur validé —")] + [(k, EN.LIBELLES_EXEMPLE[k]) for k in EN.EXEMPLES]), "",
                  "Reprend TOUTES les valeurs d'un des quatre classeurs validés par le bureau (le nom de la fondation est gardé) : pour "
-                 "comparer le module au classeur, ligne par ligne.", full=True)
+                 "comparer le calcul au classeur, ligne par ligne.", full=True)
     return s
 
 
@@ -476,8 +480,8 @@ def _rubrique_geometrie(f: Dict) -> str:
     return s
 
 
-AIDE_TOLERANCE = ("Tolérance d'exécution : le pieu (ou le châssis) peut être décalé de e. Le module calcule la poutre sur deux appuis dans "
-                  "chaque position décalée et retient l'enveloppe.")
+AIDE_TOLERANCE = ("Tolérance d'exécution : le pieu (ou le châssis) peut être décalé de e. La poutre est calculée sur deux appuis dans "
+                  "chaque position décalée, et l'enveloppe est retenue.")
 
 
 def _rubrique_tolerances(f: Dict) -> str:
@@ -514,7 +518,7 @@ def _rubrique_charges(f: Dict) -> str:
     s = ""
     if f["type"] == S8:
         s += C.aide("Réactions de la grue, par pied (A, B, C, D en tournant), en kN — telles que la fiche de la grue les donne, cas par cas. "
-                    "Le module essaie chaque cas dans les huit orientations de la grue.")
+                    "Chaque cas est essayé dans les huit orientations de la grue.")
         s += _cas(f)
     else:
         s += C.ligne("par pied", _num(f, "charges/P", "kN"), "P", "Réaction verticale maximale d'un pied de la grue.")
@@ -755,20 +759,77 @@ def _libelles(v: Dict) -> Tuple[str, str]:
     return COMPARE.get(fin, COMPARE_DEFAUT)
 
 
+def _cote(v: Dict, cote: str, x: Optional[float] = None) -> str:
+    """Un côté d'une comparaison (« valeur » ou « limite » ; ``x`` : la valeur écrite à sa place — la sollicitation
+    majorée du pieu). Le côté que le moteur NOMME saisi (``v["saisie"]`` : le pas choisi des étriers, la capacité d'un
+    pieu, la hauteur utile d — déduite exactement des saisies) s'écrit tel que saisi, au moins à la précision de son
+    unité (``C.saisie``) ; l'autre côté, calculé, avec les décimales qui l'en départagent (``C.ecart`` : jamais
+    « pas 150,2 ≤ pas max 150 mm ») ; sans saisie nommée, chacun à la précision de son unité (lot DH, étape 4, K5.3c)."""
+    u, x = v["unite"], v[cote] if x is None else x
+    nd, saisi = DECIMALES.get(u, 2), v.get("saisie")
+    if saisi == cote:
+        return C.saisie(x, nd, 3)
+    if saisi in ("valeur", "limite") and v.get(saisi) is not None:
+        return C.ecart(x, v[saisi], nd, nd)
+    # (lot DH, étape 4, Traitement — constat de relecture « calcul » 2 ; la règle « jamais a < a ») sans saisie
+    # nommée, les DEUX côtés sont calculés : à la précision de leur unité, ou plus quand elle les écrirait égaux sous une
+    # relation stricte (« néc. 203 > posé 203 mm² » pour 203,4 > 203,2 : « 203,4 > 203,2 ») — les mêmes décimales des deux
+    # côtés, l'ordre écrit est celui des valeurs
+    if x is None:
+        return _n(x, u)
+    autre = v["limite"] if cote == "valeur" else v["valeur"]
+    d = decimales_relation(x, autre, nd)
+    return _n(x, u) if d == nd else C.fr(x, d).replace("-", "−")
+
+
+def decimales_relation(a: Optional[float], b: Optional[float], nd: int) -> int:
+    """Les décimales communes (``nd`` au moins) auxquelles deux valeurs CALCULÉES différentes ne s'écrivent pas égales
+    (« 203,4 > 203,2 », jamais « 203 > 203 ») : écrites aux mêmes décimales, leur ordre écrit est celui des valeurs, et
+    une relation stricte se lit. ``nd`` quand elles sont égales, ou l'une absente."""
+    if a is None or b is None or a == b:
+        return nd
+    d = nd
+    while d < C.ECART_DECIMALES_MAX and C.fr(a, d) == C.fr(b, d):
+        d += 1
+    return d
+
+
+def cellule(c: Dict) -> str:
+    """La CELLULE du classeur d'un contrôle de géométrie, telle que l'écran ET la note l'écrivent (une source) : « — »
+    quand le contrôle n'en a pas (un contrôle du site, hors classeur : « lit inférieur ≤ largeur entre les étriers »).
+    Avant, l'écran écrivait « None » (le None de Python) et la note une case vide (lot DH, étape 4, Traitement —
+    constat de relecture « écritures » 3)."""
+    return str(c.get("cellule") or "").strip() or "—"
+
+
+def _cote_u(v: Dict, cote: str) -> str:
+    """Un côté d'une comparaison suivi de son unité (insécable) : la case « Valeur » ou « Limite » d'une fenêtre."""
+    if v[cote] is None:
+        return "—"
+    u = v["unite"]
+    return _cote(v, cote) + (f"{C.NBSP}{u}" if u else "")
+
+
 def _comparaison(v: Dict, etat: bool = True) -> str:
     """« néc. 2 458 ≤ posé 2 513 mm² » ; ``etat`` : suivi de l'état que le classeur donne quand ce n'est pas « OK »."""
     if v["valeur"] is None or v["limite"] is None:
         return C.esc(v.get("texte") or "—")
     a, b = _libelles(v)
+    u = v["unite"]
+    lim = _cote_u(v, "limite")
     maj = v.get("majoration")
     if maj:
         # (le pieu de la fiche BASE : l'état vient de la sollicitation MAJORÉE — « 63,8 × 1,05 = 67,0 > 66,0 T »)
         signe = "&lt;" if maj["valeur"] < v["limite"] else "≥"
-        s = (f"{a} {_n(v['valeur'], v['unite'])} × {C.fr(maj['facteur'], 2)} = {_n(maj['valeur'], v['unite'])} {signe} "
-             f"{b} {_nu(v['limite'], v['unite'])}")
+        # (la sollicitation majorée et la limite, toutes deux calculées : écrites aux décimales qui les départagent)
+        d = decimales_relation(maj["valeur"], v["limite"], DECIMALES.get(u, 2)) if not v.get("saisie") else None
+        maj_txt = _cote(v, 'valeur', maj['valeur']) if d is None else C.fr(maj["valeur"], d).replace("-", "−")
+        lim = lim if d is None or d == DECIMALES.get(u, 2) else f"{C.fr(v['limite'], d)}{C.NBSP}{u}".replace("-", "−")
+        s = (f"{a} {_n(v['valeur'], u)} × {C.fr(maj['facteur'], 2)} = {maj_txt} {signe} "
+             f"{b} {lim}")
     else:
         signe = "≤" if v["valeur"] <= v["limite"] else "&gt;"
-        s = f"{a} {_n(v['valeur'], v['unite'])} {signe} {b} {_nu(v['limite'], v['unite'])}"
+        s = f"{a} {_cote(v, 'valeur')} {signe} {b} {lim}"
     if etat and v["etat_classeur"] != K.OK:
         s += f' · <b class="fg-mot {_niv(v)}">{C.esc(v["etat_classeur"])}</b>'
     return s
@@ -834,10 +895,10 @@ def texte_ecarts(r: Dict) -> str:
     tiennent « Classeur » et « redémontré » dans leurs guillemets, « : » et « ; » à leur mot (la note coupe ses lignes aux
     espaces ordinaires)."""
     if r["fondation"]["type"] != S8:              # (les variantes 4 et 8 pieux : aucun moment n'y est lu sur un tableau)
-        return ("Le module calcule comme le classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
+        return ("Le calcul est celui du classeur : aucun de ces écarts n'est corrigé. « Classeur » est la valeur de la fiche ; "
                 "« redémontré », celle que donne la même vérification refaite à partir de la statique (la poutre sur deux appuis).")
     nb = C.NBSP
-    return ("Le module calcule comme le classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses "
+    return ("Le calcul est celui du classeur, sauf le moment maximal, publié exact (le classeur le lit sur ses "
             f"tableaux){nb}: les autres écarts ne sont pas corrigés. «{nb}Classeur{nb}» est la valeur que donne la règle du "
             f"classeur{nb}; «{nb}redémontré{nb}», celle que donne la même vérification refaite à partir de la statique (la "
             "poutre sur deux appuis) — pour le moment maximal, la valeur publiée.")
@@ -927,16 +988,17 @@ def _blocs(r: Dict) -> str:
             niv = "r" if e["change_verdict"] else NIVEAUX_GRAVITE.get(e["gravite"], "c")
             u = f"{C.NBSP}{C.esc(e.get('unite') or '')}"
             if e.get("classeur") is not None and e.get("redemontre") is not None:
-                cmp_ = f"classeur {_val_ecart(e['classeur'])}{u} · redémontré {_val_ecart(e['redemontre'])}{u}"
+                cmp_ = (f"classeur {_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u} · "
+                        f"redémontré {_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}")
             elif e.get("classeur") is not None:
-                cmp_ = f"classeur {_val_ecart(e['classeur'])}{u}"
+                cmp_ = f"classeur {_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}"
             else:
                 cmp_ = C.esc(EC.LIBELLES_GRAVITE.get(e["gravite"], ""))
             bloc = next((_nom_bloc(b) for b in r["blocs"] if b["cle"] == e["bloc"]), "")
             rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{C.esc(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
                                   etat_txt="change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart"))
         out += E.bloc(n, "Écarts relevés dans le classeur", "inc", f"{len(r['ecarts'])} à connaître",
-                      "le module reproduit le classeur" + (", sauf le moment maximal, publié exact" if r["fondation"]["type"] == S8
+                      "le calcul reproduit le classeur" + (", sauf le moment maximal, publié exact" if r["fondation"]["type"] == S8
                                                            else " tel qu'il est")
                       + " : ces points sont signalés, jamais corrigés en silence", rows, theme=True)
     return out
@@ -1020,7 +1082,7 @@ def _ligne_tableau(v: Dict, gov: bool) -> Dict:
     formule = C.symb_math(W.litteral(v["formules"][0])) if v["formules"] and v["formules"][0]["gabarit"] else ""
     etat, autre, cellule = etat_publie(v)
     return {"nom": C.esc(_court(v)), "sous": f"{C.esc(v['piece'])} · classeur : {C.esc(autre or etat)} ({C.esc(cellule)})",
-            "formule": formule, "valeur": f"{a} = {_nu(v['valeur'], v['unite'])}", "limite": f"{b} = {_nu(v['limite'], v['unite'])}",
+            "formule": formule, "valeur": f"{a} = {_cote_u(v, 'valeur')}", "limite": f"{b} = {_cote_u(v, 'limite')}",
             "taux": C.pct(v["taux"]) if v["taux"] is not None else None, "niveau": _niv(v), "gov": gov}
 
 
@@ -1053,8 +1115,8 @@ def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
         bloc = next((b["nom"] for b in r["blocs"] if b["cle"] == e["bloc"]), "")
         u = f"{C.NBSP}{C.esc(e.get('unite') or '')}"
         lignes.append({"nom": f"{C.esc(e['code'])} · {C.esc(e['titre'])}", "sous": C.esc(bloc), "formule": C.esc(e.get("cellule") or ""),
-                       "valeur": f"{_val_ecart(e['classeur'])}{u}" if e.get("classeur") is not None else "—",
-                       "limite": f"{_val_ecart(e['redemontre'])}{u}" if e.get("redemontre") is not None else "—",
+                       "valeur": f"{_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}" if e.get("classeur") is not None else "—",
+                       "limite": f"{_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}" if e.get("redemontre") is not None else "—",
                        "niveau": niv, "etat_txt": "change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart")})
         detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {C.esc(e["titre"])}</div><div class="fg-msg">{C.symb_math(e["message"])}</div></div>'
     pied = f'<div class="ck-autres fg-pied">{C.esc(texte_ecarts(r))}</div>'
@@ -1168,7 +1230,7 @@ def _volets(r: Dict, nom: str) -> str:
         out += C.fenetre_calcul(f"s{i}", f"{nom} · {C.esc(b['nom'].lower())}", f"{base} · tout le calcul", hyps, lignes, tout, pied)
     n = len(r["blocs"])
     if r["controles"]:
-        lignes = [{"nom": C.esc(c["texte"]), "sous": "", "formule": C.esc(c["cellule"]), "valeur": f"{_g(c['valeur'])}{C.NBSP}{C.esc(c['unite'])}",
+        lignes = [{"nom": C.esc(c["texte"]), "sous": "", "formule": C.esc(cellule(c)), "valeur": f"{_g(c['valeur'])}{C.NBSP}{C.esc(c['unite'])}",
                    "limite": f"{_g(c['limite'])}{C.NBSP}{C.esc(c['unite'])}", "niveau": "p" if c["ok"] else "r",
                    "etat_txt": "OK" if c["ok"] else "Non respecté"} for c in r["controles"]]
         out += C.fenetre_calcul(f"s{n}", f"{nom} · contrôles de géométrie", "les conditions que le classeur vérifie sur les dimensions", hyps, lignes, "",

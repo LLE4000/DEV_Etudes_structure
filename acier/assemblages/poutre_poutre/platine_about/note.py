@@ -29,6 +29,7 @@ from .entrees import VISSERIE_DEFAUT
 from .notation import LEGENDE_REFERENCES, ligne_alerte, ref_courte, NOTATIONS as NOTATIONS_COURTES
 from ..plat_ame import note as _np
 from ..doubles_cornieres.note import PlanPrincipe, TEXTE_MM
+from acier.assemblages import ed_saisi as ES
 
 A4L = landscape(A4)
 
@@ -39,7 +40,8 @@ VARIANTES = _np.VARIANTES
 def _prof(R, X):
     u = R.u
     if u["prof_" + X] == PERSO:
-        return "h " + F(R["h_" + X], 0) + " b " + F(R["b_" + X], 0) + " tw " + F(R["tw_" + X], 1) + " tf " + F(R["tf_" + X], 1)
+        return ("h " + ES.saisie(R["h_" + X], 0) + " b " + ES.saisie(R["b_" + X], 0) + " tw " + ES.saisie(R["tw_" + X], 1)
+                + " tf " + ES.saisie(R["tf_" + X], 1))
     return u["prof_" + X]
 
 
@@ -51,11 +53,11 @@ def lignes_entete(R):
     l1 = ("Principale " + _prof(R, "P") + " " + u.nu_P
           + "    |    Secondaire " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
           + "    |    Platine " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
-    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + F(R.d_0, 0)
+    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
           + (" surdim." if u.trou != "Normal" else "")
-          + "    |    Groupe " + js_str(R.n_1) + " × 2 (p3 " + F(R.p_3, 0) + ", 1 plan)"
-          + "    |    Soudure double a " + F(R.a_w, 1).replace(",0", ""))
-    l3 = ("VEd " + F(u.V_Ed, 1) + " kN    |    NEd " + F(u.N_Ed, 1) + " kN"
+          + "    |    Groupe " + js_str(R.n_1) + " × 2 (p3 " + ES.saisie(R.p_3, 0) + ", 1 plan)"
+          + "    |    Soudure double a " + ES.saisie(R.a_w, 1).replace(",0", ""))
+    l3 = ("VEd " + ES.saisie(u.V_Ed, 1) + " kN    |    NEd " + ES.saisie(u.N_Ed, 1) + " kN"
           + ((" (" + str(u.nat_N) + ")") if N(u.N_Ed) > 0 else ""))
     return l1, l2, l3
 
@@ -85,10 +87,10 @@ def segments_hypotheses(R):
     seg.append(("cordons sur hp − 2a (§4.5.1, §4.5.3.3), pleine résistance " + plein,
                 "cordons hp − 2a, pleine résistance " + plein,
                 "cordons hp − 2a, pleine résistance " + F(R.a_plein, 1) + " mm"))
-    suffixe = (" · γM3 " + F(N(u.g_M3), 2) if u.cat != "A" else "") + (" · γMu " + F(N(u.g_Mu), 2) if tying else "")
-    g = " · γM2 " + F(N(u.g_M2), 2)
-    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + F(N(u.g_M0), 2) + " (ANB)" + g, N(u.g_M2), N(u.g_M2n),
-                                                       tete_net="γM0 " + F(N(u.g_M0), 2) + g)))
+    suffixe = (" · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else "") + (" · γMu " + ES.saisie(N(u.g_Mu), 2) if tying else "")
+    g = " · γM2 " + ES.saisie(N(u.g_M2), 2)
+    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + ES.saisie(N(u.g_M0), 2) + " (ANB)" + g, N(u.g_M2), N(u.g_M2n),
+                                                       tete_net="γM0 " + ES.saisie(N(u.g_M0), 2) + g)))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
     if s_:
@@ -152,9 +154,9 @@ class PlanPrincipePA(PlanPrincipe):
         from ..doubles_cornieres.note import _fmt_echelle
         R, doc = self.R, self.doc
         u = R.u
-        fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + F(R.d_0, 0)
-               + " – " + js_str(R.n_1) + " × 2 (p3 " + F(R.p_3, 0) + ") · soudure double a "
-               + F(R.a_w, 1).replace(",0", ""))
+        fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
+               + " – " + js_str(R.n_1) + " × 2 (p3 " + ES.saisie(R.p_3, 0) + ") · soudure double a "
+               + ES.saisie(R.a_w, 1).replace(",0", ""))
         vis = "par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
         # Le rédacteur saisi (id_red) est porté au cartouche — un champ saisi et jamais lu était
         # un défaut (charte du 31/10/2026, §6 et amendement 3) ; un champ vide n'est pas imprimé.
@@ -162,7 +164,7 @@ class PlanPrincipePA(PlanPrincipe):
         cases = [("ASSEMBLAGE", "Poutre–poutre – platine d'about", ident or "—", 0.185),
                  ("POUTRES", "P : " + _prof(R, "P") + " " + u.nu_P, "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
                  ("PLATINE", nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl,
-                  "zp " + F(N(u.z_C), 0) + " mm · zt " + F(R.zt_pl, 0) + " mm", 0.165),
+                  "zp " + ES.saisie(N(u.z_C), 0) + " mm · zt " + F(R.zt_pl, 0) + " mm", 0.165),
                  ("FIXATIONS", fix, vis, 0.27),
                  ("DATE · INDICE", str(doc.get("date", "")), "indice " + str(doc.get("indice", "")), 0.10),
                  ("ÉCHELLE", _fmt_echelle(dnm), self.papier, 0.115)]

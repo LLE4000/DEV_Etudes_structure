@@ -24,6 +24,7 @@ from typing import Dict, List, Optional
 from grues.chassis import acces as BIB
 
 from . import geometrie as G
+from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 SAISIE = "saisie"                # la clé d'un châssis saisi (sans bibliothèque)
 RECT_DEFAUT = (0.50, 0.50)       # appuis « Rectangle » : a × b par défaut (m)
@@ -41,13 +42,13 @@ def existe(ident) -> bool:
 
 
 def _nombre(x: float, dec: int = 3) -> str:
-    return f"{x:.{dec}f}".rstrip("0").rstrip(".").replace(".", ",") if dec else f"{x:.0f}"
+    return _signe(f"{x:.{dec}f}".rstrip("0").rstrip(".").replace(".", ",") if dec else f"{x:.0f}")
 
 
 def _m(x: float) -> str:
     """Une dimension en mètres, à deux décimales au moins : 0,58 ; 0,443."""
     s = f"{x:.3f}"
-    return (s[:-1] if s.endswith("0") else s).replace(".", ",")
+    return _signe((s[:-1] if s.endswith("0") else s).replace(".", ","))
 
 
 def _platine(ap: Optional[Dict]) -> Optional[Dict]:
@@ -98,7 +99,9 @@ def lire(grue: Dict, rond: str = "carre") -> Dict:
         copie = BIB.avec_appui(ch, {"forme": "rectangle", "a": ra * 1000.0, "b": rb * 1000.0, "rotation_deg": angle,
                                     "excentrement_radial": exc})
         emprises = BIB.emprises(copie)
-        forme, dims, saisie = "rectangle", f"{_m(ra)} × {_m(rb)} m" + (" à 45°" if angle == 45 else ""), True
+        # (lot DH, étape 4, reliquat 15 — décision du bureau du 19/12/2026) une dimension d'un tenant : les insécables autour
+        #  de « × » et devant l'unité (« 0,58 × 0,40 m » ne se coupe plus au « × »)
+        forme, dims, saisie = "rectangle", f"{_m(ra)}\u00a0×\u00a0{_m(rb)}\u00a0m" + (" à 45°" if angle == 45 else ""), True
         surfaces = [[(x / 1000.0, y / 1000.0) for x, y in e["sommets"]] for e in emprises]
         centres = [(e["centre"][0] / 1000.0, e["centre"][1] / 1000.0) for e in emprises]
     else:
@@ -113,7 +116,7 @@ def lire(grue: Dict, rond: str = "carre") -> Dict:
             surfaces = [[(x / 1000.0, y / 1000.0) for x, y in e["sommets"]] for e in emprises]
             forme = platine["forme"]
             if forme == "rectangle":
-                dims = f"{_m(platine['a'])} × {_m(platine['b'])} m" + (" à 45°" if angle == 45 else "")
+                dims = f"{_m(platine['a'])}\u00a0×\u00a0{_m(platine['b'])}\u00a0m" + (" à 45°" if angle == 45 else "")
             elif forme == "cercle":
                 dims = f"Ø {_m(platine['diametre'])} m (48 côtés)"
             else:

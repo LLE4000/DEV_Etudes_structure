@@ -855,3 +855,19 @@ dans `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 8 avec son effet mesuré.
 - Incertains : aucun.
 - PBA-10 (espace ordinaire comme séparateur des milliers dans `section_txt`) : écarté — la ligne porte déjà l'espace
   fine insécable U+202F (octets 342 200 257), comme le reste de l'écran.
+
+## 8. Lot DH, étape 4 (P11) — les décisions du bureau du 19/12/2026
+
+- **La désignation affichée** (K4.7) : Acier · Profils (tableau, aperçu, fiche, « le plus léger ») par
+  `designation.ecrite`.
+- **Les mots de l'écran** (K2.6) : les chemins de fichiers sortent des sources des rubriques (« — acier/materiaux.py »,
+  « acier/soudures/criteres.py », « acier/resistances.py », « acier/flambement/normes.py », « acier/bibliotheques.py »,
+  « acier/boulonnerie.py ») ; « la borne des modules Flambement et Barres » → « la borne du flambement et du choix de
+  profilé » ; « modules Garde-corps et Cornière » → « le garde-corps et la cornière » ; « modules Poutre, Dalle,
+  Prédalle » → « poutre, dalle, prédalle » ; « (module Assemblages) » ôté. Garde : tests/test_reperes_ecrans.py, qui lit
+  chaque rubrique telle qu'elle s'ouvre ; la rubrique Béton · hourdis est à P10 (hors de son périmètre, nommée). Le
+  regard sur les captures a trouvé ce que le motif du juge commun (« x/y.py ») ne voit pas, ôté de même : « acier/donnees/
+  bibliotheques.json » (sources des nuances et des boulons, cotes d'un boulon), « — bibliotheques.json » (règle de β_w),
+  « acier/resistances.Fv_Rd » (règle de F_v,Rd), « acier/donnees/profiles.json » (sources et fiche d'un profilé),
+  « rdm/section_controle » (titre de l'annexe A3 de la note de la Section quelconque) ; la garde a désormais ses deux
+  motifs propres (un chemin du dépôt de toute extension, un chemin d'un module du dépôt).

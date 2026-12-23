@@ -233,6 +233,21 @@ def rappel_jeu(dalle: Dict) -> str:
     return C.rappel_jeu(dalle.get("jeu_premier_lit"), dalle.get("arrondi"), "Barres dessinées")
 
 
+def rappel_replie(dalle: Dict, y: float, largeur: float, u: float) -> Tuple[str, float]:
+    """Le rappel du jeu de pose (``rappel_jeu``) posé à x = 0 sous la légende, REPLIÉ à ``largeur`` (de x = 0 au bord
+    droit de la vue) par l'estimation de l'écran (``C.replier``) : (son SVG, la hauteur qu'il prend). (Lot DH, étape 4,
+    K1.6 — décision du bureau du 19/12/2026 : sur une seule ligne, il sortait de la vue d'une bande étroite — 118 unités
+    au-delà du bord pour une bande de 20 cm ; tests/test_saisies_beton.py le mesure, dalle et prédalle.)"""
+    note = rappel_jeu(dalle)
+    if not note:
+        return "", 0.0
+    fs = 0.66 * u
+    lignes = C.replier(note, largeur, fs)
+    svg = "".join(_txt(0.0, y + k * 1.25 * fs, escape(ligne), fs, ancre="start", couleur=COTE, gras=False)
+                  for k, ligne in enumerate(lignes))
+    return svg, 1.0 * u + (len(lignes) - 1) * 1.25 * fs
+
+
 def legende_nappes(s: Dict, principale: str, W: float, u: float, y0: float, pose: Callable[..., str],
                    taille: float = 0.78) -> Tuple[str, float]:
     """La légende COMMUNE des coupes d'une section, posée à l'ordonnée ``y0`` : (svg, hauteur occupée). La nappe
@@ -380,12 +395,12 @@ def svg_coupe(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> str:
     y0 = y + 0.4 * u
     legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: pose_dalle(c, p, fil))
     g.append(legende)
-    note = rappel_jeu(dalle)
-    if note:                                        # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement)
-        g.append(_txt(0.0, y0 + hl + 0.5 * u, escape(note), 0.66 * u, ancre="start", couleur=COTE, gras=False))
-        hl += 1.0 * u
-    y = y0 + hl + 0.6 * u                           # (le bas du cadre : 0,6 u sous la dernière ligne, ses jambages compris)
     largeur = max(W + 8.4 * u, 31.0 * u)            # une bande étroite garde la place des titres et de la légende
+    # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement — replié au bord droit de la vue, K1.6)
+    note, hn = rappel_replie(dalle, y0 + hl + 0.5 * u, largeur - 3.2 * u, u)
+    g.append(note)
+    hl += hn
+    y = y0 + hl + 0.6 * u                           # (le bas du cadre : 0,6 u sous la dernière ligne, ses jambages compris)
     haut = -1.2 * u if i is None else -0.3 * u
     vb = f"{_f(-3.2 * u)} {_f(haut)} {_f(largeur)} {_f(y + 0.6 * u - haut - 1.2 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '

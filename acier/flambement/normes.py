@@ -40,7 +40,7 @@ def limite_elastique(nuance: str, t: float, froid: bool = False, produit: Option
         # le nombre écrit à la française par le formateur des moteurs (acier/formats.f0 : virgule, une décimale seulement si
         # elle compte) — l'écran et la note l'impriment tel quel (« épaisseur 89,9 mm », HL 920x970) ; lot B (brief v12
         # § 19.2) : entre 80 et 80,05 mm, la décimale qui départage (« 80,04 mm > 80 mm », f_ecart)
-        raise HorsDomaine(f"épaisseur {f_ecart(t, T_MAX_TABLEAU)} mm > {f0(T_MAX_TABLEAU)} mm : hors du domaine du module")
+        raise HorsDomaine(f"épaisseur {f_ecart(t, T_MAX_TABLEAU)} mm > {f0(T_MAX_TABLEAU)} mm : hors du domaine de calcul")
     try:
         return MA.fy(nuance, t, produit or ("creux_froid" if froid else "lamine"))
     except MA.HorsTable as e:

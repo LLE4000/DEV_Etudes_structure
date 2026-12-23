@@ -27,6 +27,7 @@ from beton.bibliotheque import ancrages as AN
 from beton.bibliotheque import enrobage as EN
 from beton.donnees import consultation as K
 from beton.donnees import ec2 as EC
+from beton import refus as RF  # (lot DH, étape 4, K4.5 : la valeur refusée, répétée)
 
 BIBLIOTHEQUE = "beton"
 TITRE = "Bibliothèque Béton armé"
@@ -77,7 +78,7 @@ class Lecture:
                         return p
                 except ValueError:
                     pass
-        self._dit(cle, f"ignoré : « {str(v)[:40]} » n'est pas proposé")
+        self._dit(cle, f"ignoré : {RF.repete(v, 40)} n'est pas proposé")
         self.out[cle] = defaut
         return defaut
 
@@ -95,7 +96,7 @@ class Lecture:
             if not math.isfinite(x):
                 raise ValueError
         except (ValueError, TypeError):
-            self._dit(cle, f"ignoré : « {str(v)[:40]} » n'est pas un nombre")
+            self._dit(cle, f"ignoré : {RF.repete(v, 40)} n'est pas un nombre")
             self.out[cle] = defaut if defaut is not None else vide
             return self.out[cle]
         if x < mini or x > maxi:
@@ -403,7 +404,7 @@ def _grandeur_vue(L: Lecture, cle: str, vues: Dict, vue: str, defauts: Dict) -> 
         L.out[cle] = v
         return v
     if v not in (None, "") and not any(v in [c[0] for c in cs] for cs in vues.values()):
-        L._dit(cle, f"ignoré : « {str(v)[:40]} » n'est pas proposé")
+        L._dit(cle, f"ignoré : {RF.repete(v, 40)} n'est pas proposé")
     L.out[cle] = defauts[vue]
     return defauts[vue]
 
@@ -712,7 +713,7 @@ def _espacement(L: Lecture) -> Tuple[str, float]:
         if not math.isfinite(e):
             raise ValueError
     except (ValueError, TypeError):
-        L._dit("espacement", f"ignoré : « {str(v)[:40]} » n'est ni une colonne du tableau ni un espacement en cm")
+        L._dit("espacement", f"ignoré : {RF.repete(v, 40)} n'est ni une colonne du tableau ni un espacement en cm")
         L.out["espacement"] = "e15"
         return "e15", cols["e15"]
     if not 0 < e <= AM.E_LIBRE_MAX:

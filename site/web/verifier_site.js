@@ -582,10 +582,14 @@ const principal = async () => {
     await capture('garde_corps_profils');
     const opt = await p.$('.flyout.on .pk-row.opt');
     if (opt) {
+      // (lot DH, étape 4, P9 — K4.7, le harnais SUIT) la ligne garde la CLÉ (« RHS 50x30x3 », data-choix) et ÉCRIT la désignation
+      // (« RHS 50×30×3 ») : le résultat retient la section et l'écrit comme la ligne
       const nomOpt = await opt.getAttribute('data-choix');
+      const libOpt = (await opt.$eval('.nm', (e) => e.textContent)).trim();
       await opt.click();
       await calme();
-      verif(`choisir l'optimal (${nomOpt}) le retient`, (await p.textContent('#resultat .prof[data-pk="montant"] span')).trim() === nomOpt);
+      verif(`choisir l'optimal (${nomOpt}) le retient, écrit « ${libOpt} »`, (await p.textContent('#resultat .prof[data-pk="montant"] span')).trim() === libOpt
+        && !/\dx\d/.test(libOpt));
     }
     // le type change les éléments
     await p.selectOption('select[data-chemin="type"]', 'lisses');
@@ -1087,6 +1091,34 @@ const principal = async () => {
       if (vuesVues) await pg.click('#vues [data-vue]');
       return { a, z, r, pct, ok: z >= a * 1.4 && Math.abs(r - a) < 0.5 };
     };
+    // (lot DH, étape 4, Traitement, 23/12/2026) une case VUE est sous le titre VU de SA colonne, dans CHAQUE fenêtre de
+    // calcul du résultat (ouvertes une à une, le temps de la mesure) : au téléphone, la charte cache la colonne « formule » —
+    // la Rigidité du sol cachait ses cases mais pas leur titre, et chaque valeur se lisait sous le titre de sa voisine (k en
+    // MN/m³ sous « k [kN/m³] »). Les boîtes à l'écran, jamais les classes (la règle du HTML : tests/outils_gardes/regle_tableau.py)
+    const colonnes = (pg) => pg.evaluate((VIS) => {
+      const out = { fenetres: 0, tableaux: 0, lignes: 0, fautes: [] };
+      for (const f of document.querySelectorAll('.flyout.calcul')) {
+        const ouverte = f.classList.contains('on');
+        f.classList.add('on');
+        out.fenetres++;
+        for (const t of f.querySelectorAll('table.vtab')) {
+          if (!t.tHead || !t.checkVisibility(VIS)) continue;
+          const boites = (tr) => [...tr.cells].filter((c) => c.checkVisibility(VIS)).map((c) => ({ c, r: c.getBoundingClientRect() }));
+          const titres = boites(t.tHead.rows[t.tHead.rows.length - 1]);
+          out.tableaux++;
+          for (const corps of t.tBodies) for (const tr of corps.rows) {
+            if (!tr.checkVisibility(VIS) || [...tr.cells].some((c) => c.colSpan > 1 || c.rowSpan > 1)) continue;
+            out.lignes++;
+            const cases = boites(tr);
+            const mot = (x) => x.c.textContent.replace(/\s+/g, ' ').trim().slice(0, 24);
+            const k = cases.findIndex((x, i) => !titres[i] || Math.abs(x.r.left - titres[i].r.left) > 1.5 || Math.abs(x.r.right - titres[i].r.right) > 1.5);
+            if (k >= 0 || cases.length !== titres.length) out.fautes.push(`${f.id} : titres « ${titres.map(mot).join(' | ')} », cases « ${cases.map(mot).join(' | ')} »`);
+          }
+        }
+        if (!ouverte) f.classList.remove('on');
+      }
+      return out;
+    }, { visibilityProperty: true });
     // la fenêtre de calcul et le sélecteur s'ouvrent et tiennent dans l'écran
     const volets = async (pg, cle, fmt) => {
       const c = await pg.$('#resultat [data-calcul]');
@@ -1100,6 +1132,9 @@ const principal = async () => {
         verif(`${cle} · ${fmt} : la fenêtre de calcul s'ouvre et tient dans l'écran`, dansEcran(r) && r.l > 280 && r.t > 200, JSON.stringify(r));
         const m = await mesurer(pg);
         verif(`${cle} · ${fmt} : la fenêtre de calcul ne déborde pas`, !m.deborde, JSON.stringify(m));
+        const col = await colonnes(pg);
+        verif(`${cle} · ${fmt} : dans chaque fenêtre de calcul, chaque case est sous le titre de sa colonne (${col.tableaux} tableaux, ${col.lignes} lignes)`,
+          !col.fautes.length && (cle !== 'sol' || col.lignes > 3), JSON.stringify({ ...col, fautes: col.fautes.slice(0, 3) }));
         if (fmt === 'téléphone') await pg.screenshot({ path: path.join(OUT, `site_${cle}_tel_calcul.png`) });
         await pg.click('.flyout.on [data-fermer]');
         await pg.waitForTimeout(150);
@@ -4516,6 +4551,9 @@ const principal = async () => {
     ];
     // (lot C, C6) le PRS-B du brief (11.8), saisi dans une note neuve : sept champs, puis les bords, puis la bibliothèque
     const PRS_NOM = 'PRS 600x300x15x30x200x30';
+    // (lot DH, étape 4, P11, K4.7 — le harnais suit) le NOM AFFICHÉ du PRS : sa désignation écrite (« × », la virgule ;
+    // acier.profiles.designation.ecrite) ; la clé (data-choix, le carnet) reste PRS_NOM
+    const PRS_ECRIT = 'PRS 600×300×15×30×200×30';
     const GESTES_PRS = [
       ['la barre devient un PRS (les plats de l\'IPE 300)', 'ba', 'prs', 'prs', 'clic', 'prs'],
       ['semelle haute : b₁ = 300 mm', 'ba', 'prs/b1', '300', 'champ', ''],
@@ -4574,7 +4612,8 @@ const principal = async () => {
     // saisir », plus « et c ») et pour la semelle chargée sans maintien (intégration du lot B, point 29 d : le fait, la
     // clause ; le remède suit quand le reste passe, « — 87 % si elle est tenue ; ajouter un maintien (À VÉRIFIER) »).
     const AME_NEUVE_MANQUE = 's[_\\s]?s à saisir';
-    const AME_SANS_MAINTIEN = 'semelle haute sans maintien \\(EN 1993-1-5, 6\\.1\\(1\\)\\)';
+    // (lot DH, étape 4, P11, C19 — le harnais SUIT) la référence s'écrit avec son § à la source : « (EN 1993-1-5, § 6.1(1)) »
+    const AME_SANS_MAINTIEN = 'semelle haute sans maintien \\(EN 1993-1-5, § 6\\.1\\(1\\)\\)';
     const AME_NEUVE = new RegExp(`décision impossible : ${AME_NEUVE_MANQUE}`);
     // ce que la page montre, comme le témoin le dit : le texte des résultats, les textes du dessin de la barre, les vues
     // (la marque « Module à vérifier », au pied des résultats, est posée par la page — js/marques.js — et non par le moteur)
@@ -4905,7 +4944,7 @@ const principal = async () => {
             appui_100: 'les appuis passent à « Sans raidisseur · 22 % » (F_Rd = 199,8 kN ; c non saisi, pris à 0 : « c = 0 : borne prudente » sur chaque ligne), plus de ligne « Âme »',
             raidisseur: 'l\'appui A demande 2 plats 70 × 10 mm (sa ligne les nomme, ils sont DESSINÉS sur la barre avec leur légende) ; à la charge (0,50 m : ni s s saisie, ni maintien de la semelle haute à son droit) la décision est IMPOSSIBLE (122 % à la borne), sa ligne le dit ; « Bloqué · 89 % » au bloc ; le champ de la longueur d\'appui de la charge',
             console: 'L z vide, « auto · 6,30 » (la console : 2,1·L — même après les efforts imposés et le retour) ; la carte de l\'Eurocode 3 n\'est PAS verte (N + M en console : non couvert), sa ligne de la flexion composée le dit',
-            sans_raidisseur: 's s de la charge saisie : il ne manque plus que le maintien de la semelle haute (« semelle haute sans maintien (EN 1993-1-5, 6.1(1)) ; ajouter un maintien (À VÉRIFIER) », 87 % si elle est tenue) ; l\'appui A garde ses plats, dessinés ; « À vérifier · 89 % » au bloc', par_ame: 'les lignes des appuis disparaissent du bloc (il reste la charge), la rubrique n\'offre plus la longueur d\'appui',
+            sans_raidisseur: 's s de la charge saisie : il ne manque plus que le maintien de la semelle haute (« semelle haute sans maintien (EN 1993-1-5, § 6.1(1)) ; ajouter un maintien (À VÉRIFIER) », 87 % si elle est tenue) ; l\'appui A garde ses plats, dessinés ; « À vérifier · 89 % » au bloc', par_ame: 'les lignes des appuis disparaissent du bloc (il reste la charge), la rubrique n\'offre plus la longueur d\'appui',
             historique: 'la méthode affichée est l\'ELS (le segment le dit) : l\'écran ne montre que la carte ELS et celle de l\'âme',
             ec3: 'la méthode affichée est l\'Eurocode 3 (le segment le dit) : l\'écran ne montre que la carte de l\'Eurocode 3 et celle de l\'âme',
             selecteur: 'le sélecteur montre la famille triée par masse, ✓ sur l\'IPE 300, une seule ★, une pastille par ligne ; l\'IPE 330 retenu, le taux baisse — et la page, sélecteur ouvert, rend ce que rend le témoin, qui ne l\'a pas ouvert',
@@ -4944,7 +4983,7 @@ const principal = async () => {
               case_: !!document.querySelector('#donnees [data-chemin="prs/soudee"]'), bouton: (document.querySelector('#donnees .pf-prof') || {}).textContent || '' }));
             plus = v.length === 2 && /^Méthode ELS/.test(v[0].methode) && /Bloqué/.test(v[0].texte) && !['p', 'f'].includes(v[0].niveau) && /Bords des semelles à saisir/.test(v[0].texte)
               && /^Eurocode 3/.test(v[1].methode) && v[1].taux > 0 && r.vals.join() === '300,30,540,15,200,30,6' && /h = t₁ \+ h_?w \+ t₂ = 600\s?mm/.test(r.aide) && /EN 10025-2/.test(r.aide)
-              && !r.case_ && r.bouton.includes(PRS_NOM) && /181,3\s?kg\/m/.test(r.bouton);
+              && !r.case_ && r.bouton.includes(PRS_ECRIT) && /181,3\s?kg\/m/.test(r.bouton);
             detail = JSON.stringify({ v: v.map((x) => [x.methode, x.niveau, x.texte.slice(0, 60)]), r });
             // la vue « Section » : le croquis coté du PRS, comme l'œil le voit — sa taille LUE, G et C écrits, rien hors du dessin
             // ni l'un sur l'autre
@@ -4988,7 +5027,7 @@ const principal = async () => {
           return { noms: rows.map((r) => r.dataset.choix), cur: rows.filter((r) => r.classList.contains('cur')).map((r) => r.dataset.choix), opt: rows.filter((r) => r.classList.contains('opt')).length,
             pastilles: rows.filter((r) => r.querySelector('.chip')).length, pied: ((document.querySelector('.flyout.on.picker .fl-foot') || {}).textContent || '').replace(/\s+/g, ' ') }; });
         verif('barres · PRS : la page RECHARGÉE rouvre le PRS ; son sélecteur est la BIBLIOTHÈQUE de ce navigateur — le PRS enregistré y est, retenu (✓), avec sa pastille, sans ★',
-          nomP === PRS_NOM && selP.noms.join() === PRS_NOM && selP.cur.join() === PRS_NOM && selP.opt === 0 && selP.pastilles === 1 && !/plus léger/.test(selP.pied), JSON.stringify({ nomP, selP }));
+          nomP === PRS_ECRIT && selP.noms.join() === PRS_NOM && selP.cur.join() === PRS_NOM && selP.opt === 0 && selP.pastilles === 1 && !/plus léger/.test(selP.pied), JSON.stringify({ nomP, selP }));
         await g.screenshot({ path: path.join(OUT, 'site_barres_prs_bibliotheque_pc.png') });
         await g.keyboard.press('Escape');
         await g.waitForTimeout(150);
@@ -5272,7 +5311,7 @@ const principal = async () => {
             saisie_ss: null,
             bienc8: [new RegExp(`^Charge à 4,21 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
             // (DH2, K7.3) le cas du saut : la charge au bout du débord, ses deux semelles sans maintien
-            saut: [/^Charge à 6,30 m.*semelles haute et basse sans maintien \(EN 1993-1-5, 6\.1\(1\)\) ; ajouter un maintien \(À VÉRIFIER\)/],
+            saut: [/^Charge à 6,30 m.*semelles haute et basse sans maintien \(EN 1993-1-5, § 6\.1\(1\)\) ; ajouter un maintien \(À VÉRIFIER\)/],
           }[cfg];
           const a = await pg.evaluate((VIS) => { const bande = document.querySelector('#resultat .pf-vame'); const raid = document.querySelector('#resultat .pf-raid');
             const bl = [...document.querySelectorAll('#resultat .et-bloc[data-theme]')].find((x) => /Âme et raidisseurs/.test((x.querySelector('.et-bloc-t .n') || {}).textContent || ''));
@@ -5493,18 +5532,21 @@ const principal = async () => {
         //  que c'est pas bon : que ça me propose une solution bonne » ; le sélecteur s'ouvre par « Autres solutions », et il liste
         //  désormais TOUS les diamètres qui conviennent — le M12 aussi, hors de l'ancienne plage M16–M30)
         const k5 = a5.corriger || { sols: [], defauts: [] };
-        verif(`assemblages · doubles cornières · ${fmt} : à V_Ed = 200 kN l'assemblage saisi est « Non conforme » (128 %), sans gros taux en tête ; le résultat s'ouvre sur « À corriger · résistance insuffisante », AVANT les vérifications : la solution conseillée ★ « 4×2 M16 · L150x90x10 » (89 %) puis « avec vos M20 » « 3×2 M20 · L150x150x12 » (100 %), chacune avec « Appliquer »${tel || fmt === 'tab1024' ? ' (44 px au doigt)' : ''}, dans la colonne ; « Autres solutions (1) »`,
+        verif(`assemblages · doubles cornières · ${fmt} : à V_Ed = 200 kN l'assemblage saisi est « Non conforme » (128 %), sans gros taux en tête ; le résultat s'ouvre sur « À corriger · résistance insuffisante », AVANT les vérifications : la solution conseillée ★ « 4×2 M16 · L150×90×10 » (89 %) puis « avec vos M20 » « 3×2 M20 · L150×150×12 » (100 %), chacune avec « Appliquer » (qui garde le nom de clé)${tel || fmt === 'tab1024' ? ' (44 px au doigt)' : ''}, dans la colonne ; « Autres solutions (1) »`,
           !a5.gros && !!a5.bloc && a5.bloc.rouge && /^Non conforme · 128\s?%$/.test(a5.bloc.etat) && !!a5.corriger && k5.avant && k5.etat === 'résistance insuffisante' && !k5.defauts.length && !a5.predim
-          && k5.sols.length === 2 && k5.sols[0].mot === 'conseillée' && k5.sols[0].etoile && k5.sols[0].nom === '4×2 M16 · L150x90x10' && /^89\s?%$/.test(k5.sols[0].taux)
-          && k5.sols[1].mot === 'avec vos M20' && !k5.sols[1].etoile && k5.sols[1].nom === '3×2 M20 · L150x150x12' && /^100\s?%$/.test(k5.sols[1].taux)
-          && k5.sols.every((x) => x.appliquer.t === 'Appliquer' && x.appliquer.chemin === 'solution' && x.appliquer.valeur === x.nom && x.appliquer.dedans && (!(tel || fmt === 'tab1024') || x.appliquer.h >= 44))
+          // (lot DH, étape 4, P8 — K4.7, le harnais SUIT) le nom s'écrit « L150×90×10 » ; « Appliquer » garde le nom de clé
+          && k5.sols.length === 2 && k5.sols[0].mot === 'conseillée' && k5.sols[0].etoile && k5.sols[0].nom === '4×2 M16 · L150×90×10' && /^89\s?%$/.test(k5.sols[0].taux)
+          && k5.sols[1].mot === 'avec vos M20' && !k5.sols[1].etoile && k5.sols[1].nom === '3×2 M20 · L150×150×12' && /^100\s?%$/.test(k5.sols[1].taux)
+          && k5.sols[0].appliquer.valeur === '4×2 M16 · L150x90x10' && k5.sols[1].appliquer.valeur === '3×2 M20 · L150x150x12'
+          && k5.sols.every((x) => x.appliquer.t === 'Appliquer' && x.appliquer.chemin === 'solution' && x.appliquer.dedans && (!(tel || fmt === 'tab1024') || x.appliquer.h >= 44))
           && k5.autres === 'Autres solutions (1)', JSON.stringify({ bloc: a5.bloc, corriger: a5.corriger }).slice(0, 900));
-        verif(`assemblages · doubles cornières · ${fmt} : « Autres solutions » ouvre les « Solutions vérifiées » — une par diamètre qui convient, sans plage : « 4×2 M16 · L150x90x10 » (16 boulons, 89 %, conseillée ★), « 4×2 M12 · L100x100x8 » (24 boulons, 76 %) et « 3×2 M20 · L150x150x12 » (12 boulons, 100 %)`,
+        // (lot DH, étape 4, P8 — K4.7, le harnais SUIT) les désignations écrites « L150×90×10 »
+        verif(`assemblages · doubles cornières · ${fmt} : « Autres solutions » ouvre les « Solutions vérifiées » — une par diamètre qui convient, sans plage : « 4×2 M16 · L150×90×10 » (16 boulons, 89 %, conseillée ★), « 4×2 M12 · L100×100×8 » (24 boulons, 76 %) et « 3×2 M20 · L150×150×12 » (12 boulons, 100 %)`,
           s1.titre === 'Solutions vérifiées' && /efforts, profilés et niveaux gardés$/.test(s1.sous) && s1.rows.length === 3
-          && s1.rows[0].nom === '4×2 M16 · L150x90x10' && s1.rows[0].boulons === '16' && /^89\s?%$/.test(s1.rows[0].taux) && s1.rows[0].niveau === 'p' && s1.rows[0].etoile
-          && s1.rows[1].nom === '4×2 M12 · L100x100x8' && s1.rows[1].boulons === '24' && /^76\s?%$/.test(s1.rows[1].taux) && !s1.rows[1].etoile
-          && s1.rows[2].nom === '3×2 M20 · L150x150x12' && s1.rows[2].boulons === '12' && /^100\s?%$/.test(s1.rows[2].taux) && !s1.rows[2].etoile && !s1.aucune
-          && /au-dessus du taux cible$/.test(s1.rows[2].detail) && /^groupe S 4 × 2 · groupe P 4 × 1 par cornière · M16 8\.8 · 2 L150x90x10/.test(s1.rows[0].detail),
+          && s1.rows[0].nom === '4×2 M16 · L150×90×10' && s1.rows[0].boulons === '16' && /^89\s?%$/.test(s1.rows[0].taux) && s1.rows[0].niveau === 'p' && s1.rows[0].etoile
+          && s1.rows[1].nom === '4×2 M12 · L100×100×8' && s1.rows[1].boulons === '24' && /^76\s?%$/.test(s1.rows[1].taux) && !s1.rows[1].etoile
+          && s1.rows[2].nom === '3×2 M20 · L150×150×12' && s1.rows[2].boulons === '12' && /^100\s?%$/.test(s1.rows[2].taux) && !s1.rows[2].etoile && !s1.aucune
+          && /au-dessus du taux cible$/.test(s1.rows[2].detail) && /^groupe S 4 × 2 · groupe P 4 × 1 par cornière · M16 8\.8 · 2 L150×90×10/.test(s1.rows[0].detail),
           JSON.stringify({ s1 }).slice(0, 900));
         verif(`assemblages · doubles cornières · ${fmt} : la fenêtre des solutions est dans l'écran, chaque nom se lit en entier sur UNE ligne, chaque ligne est dans la fenêtre${tel || fmt === 'tab1024' ? ', haute de 40 px au moins au doigt' : ''}`,
           s1.boite && s1.rows.every((x) => x.entier && x.dedans && (!s1.doigt || x.h >= 40)) && s1.doigt === (tel || fmt === 'tab1024'), JSON.stringify(s1).slice(0, 700));
@@ -5517,8 +5559,8 @@ const principal = async () => {
         const apres = await pg.evaluate(() => { const v = (k) => { const e = document.querySelector(`#donnees [data-chemin="v/${k}"]`); return e ? e.value : null; };
           const seg = (k) => { const e = document.querySelector(`#donnees button.on[data-chemin="v/${k}"]`); return e ? e.dataset.valeur : null; };
           return { V: v('V_Ed'), n1S: v('n1S_u'), n2S: seg('n2S_u'), n2P: seg('n2P_u'), d_nt: v('d_nt'), z_C: v('z_C'), ouvert: !!document.querySelector('.flyout.on.picker') }; });
-        verif(`assemblages · doubles cornières · ${fmt} : « Appliquer » recopie la solution conseillée — « Conforme », 89 %, le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu sous les vérifications ; quatre rangées sur deux files (groupe S), des M16 et des L150x90x10 ; l'effort (200 kN), le grugeage et le niveau n'ont pas bougé`,
-          !!a6.bloc && /^Conforme · 89\s?%$/.test(a6.bloc.etat) && a6.bloc.vert && !a6.corriger && a6.predim && !a6.gros && /M16/.test(a6.texte) && /L150x90x10/.test(a6.texte)
+        verif(`assemblages · doubles cornières · ${fmt} : « Appliquer » recopie la solution conseillée — « Conforme », 89 %, le bloc « À corriger » a disparu, le « Prédimensionnement » est revenu sous les vérifications ; quatre rangées sur deux files (groupe S), des M16 et des L150×90×10 ; l'effort (200 kN), le grugeage et le niveau n'ont pas bougé`,
+          !!a6.bloc && /^Conforme · 89\s?%$/.test(a6.bloc.etat) && a6.bloc.vert && !a6.corriger && a6.predim && !a6.gros && /M16/.test(a6.texte) && /L150×90×10/.test(a6.texte)
           && apres.V === '200' && apres.n1S === '4' && apres.n2S === '2' && apres.n2P === '1' && apres.d_nt === '50' && apres.z_C === '50' && !apres.ouvert, JSON.stringify({ bloc: a6.bloc, apres }));
         await onglet('resultat');
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_solution_recopiee_${fmt}.png`) });
@@ -5855,8 +5897,9 @@ const principal = async () => {
         verif(`assemblages · éclisses · ${fmt} : la vue « Efforts » dessine la combinaison la plus chargée — « ELU 1 · gravitaire · M = 22,88 kN·m · V = 88,0 kN · N = 0,0 kN », chaque semelle (compression et traction de 89,0 kN, 22,3 kN par boulon), le boulon d'âme le plus chargé (35,2 kN) ; entière dans la toile, sans cible (un résultat, pas une saisie)`,
           jf.dedans && /ELU 1 · gravitaire · M = 22,88 kN·m · V = 88,0 kN · N = 0,0 kN/.test(jf.texte) && /compression 89,0 kN · 22,3 kN par boulon/.test(jf.texte)
           && /traction 89,0 kN · 22,3 kN par boulon/.test(jf.texte) && /35,2 kN/.test(jf.texte) && jf.cotes + jf.clics === 0 && !jf.pk && !jf.champs, JSON.stringify(jf).slice(0, 700));
-        verif(`assemblages · éclisses · ${fmt} : « Efforts dessinés » sur « ELU 2 · soulèvement » : la vue reste « Efforts » et suit — « M = -12,00 kN·m · V = -35,0 kN », les semelles à 46,7 kN (11,7 kN par boulon), le boulon d'âme le plus chargé à 14,6 kN`,
-          jg.dedans && /ELU 2 · soulèvement · M = -12,00 kN·m · V = -35,0 kN · N = 0,0 kN/.test(jg.texte) && /traction 46,7 kN · 11,7 kN par boulon/.test(jg.texte)
+        // (lot DH, étape 4, P8 — T2, le harnais SUIT) le signe moins « − » des efforts négatifs
+        verif(`assemblages · éclisses · ${fmt} : « Efforts dessinés » sur « ELU 2 · soulèvement » : la vue reste « Efforts » et suit — « M = −12,00 kN·m · V = −35,0 kN », les semelles à 46,7 kN (11,7 kN par boulon), le boulon d'âme le plus chargé à 14,6 kN`,
+          jg.dedans && /ELU 2 · soulèvement · M = −12,00 kN·m · V = −35,0 kN · N = 0,0 kN/.test(jg.texte) && /traction 46,7 kN · 11,7 kN par boulon/.test(jg.texte)
           && /compression 46,7 kN · 11,7 kN par boulon/.test(jg.texte) && /14,6 kN/.test(jg.texte) && !/ELU 1 · gravitaire/.test(jg.texte), JSON.stringify(jg).slice(0, 700));
         // le dessin se manipule : une cote se tape, « + » ajoute une rangée de semelle, le couvre-joint mène à son champ
         await pg.click('#vues [data-vue="elevation"]');
@@ -9645,16 +9688,18 @@ const principal = async () => {
           vise && k.actif === vise && k.on === JSON.parse(vise).profil && (await apercu(g)).nom === k.on, JSON.stringify({ vise, k }));
       }
       // ---- un U, une cornière, un tube rectangulaire, un tube rond : leur dessin et leurs cotes
-      const FAMILLES_ESSAI = [['UPN 200', 'UPE,UPN', ['h=200', 'b=75', 'tw=8,5', 'tf=11,5', 'r1=12', 'r2=6', 'G', 'S']],
-        ['L 100x100x10', 'L', ['h=100', 'b=100', 't=10', 'r1=12', 'r2=6', 'u', 'v', 'G']],
-        ['RHS 200x100x8', 'RHS', ['h=200', 'b=100', 't=8', 'rext=12', 'rint=8']], ['CHS 168.3x6.3', 'CHS', ['Ø168,3', 't=6,3']]];
+      // (lot DH, étape 4, P11, K4.7 — le harnais suit) le 4e élément : le nom AFFICHÉ (la désignation écrite : « × », la
+      // virgule) ; le 1er reste la clé de l'adresse
+      const FAMILLES_ESSAI = [['UPN 200', 'UPE,UPN', ['h=200', 'b=75', 'tw=8,5', 'tf=11,5', 'r1=12', 'r2=6', 'G', 'S'], 'UPN 200'],
+        ['L 100x100x10', 'L', ['h=100', 'b=100', 't=10', 'r1=12', 'r2=6', 'u', 'v', 'G'], 'L 100×100×10'],
+        ['RHS 200x100x8', 'RHS', ['h=200', 'b=100', 't=8', 'rext=12', 'rint=8'], 'RHS 200×100×8'], ['CHS 168.3x6.3', 'CHS', ['Ø168,3', 't=6,3'], 'CHS 168,3×6,3']];
       const rates = [];
-      for (const [nom, fams, attendues] of FAMILLES_ESSAI) {
+      for (const [nom, fams, attendues, ecrit] of FAMILLES_ESSAI) {
         await g.goto(`${BASE}/bibliotheque-acier?rubrique=profils&familles=${encodeURIComponent(fams)}&profil=${encodeURIComponent(nom)}`);
         await attendreBib(g);
         let a = await apercu(g);
         if (tel) { await ouvrirFiche(g); a = await apercu(g, 'bib_sec', '#bib-pourquoi'); }
-        if (a.nom !== nom && !tel) rates.push([nom, 'nom', a.nom]);
+        if (a.nom !== ecrit && !tel) rates.push([nom, 'nom', a.nom]);
         const manque = attendues.filter((x) => !a.cotes.includes(x));
         if (manque.length || a.min < 9) rates.push([nom, manque, a.min]);
         await g.screenshot({ path: path.join(OUT, `site_bib_acier_${nom.split(' ')[0].toLowerCase()}_${nomF}.png`) });

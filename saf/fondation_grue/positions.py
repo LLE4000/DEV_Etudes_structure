@@ -12,6 +12,7 @@ Les cas sont nommés « j.x » (jeu j, lettre x dans l'ordre rotations puis miro
 lettre par lettre, puis jeu par jeu — 1.a, 2.a, 3.a, 1.b, 2.b, 3.b, … LC2 est le premier, LC3 le deuxième…
 """
 from typing import Dict, List, Optional, Sequence, Tuple
+from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 LETTRES = "abcdefgh"
 
@@ -33,7 +34,7 @@ def positions(R: Sequence[float], chassis_carre: bool = True) -> List[Tuple[floa
 def _nombre(x: float) -> str:
     """Une réaction dans une description : sans zéro inutile, la virgule décimale (350 ; 135,5)."""
     s = f"{x:.3f}".rstrip("0").rstrip(".")
-    return (s or "0").replace(".", ",")
+    return _signe((s or "0").replace(".", ","))
 
 
 def cas_de_charge(jeux: Sequence[Sequence[float]], chassis_carre: bool = True, numeros: Optional[Sequence[int]] = None) -> List[Dict]:

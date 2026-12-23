@@ -5,7 +5,7 @@ from .notation import NOTATIONS
 from acier.assemblages import materiau as MT
 
 METHODE = """
-#### Ce que l'outil vérifie
+#### Ce que la méthode vérifie
 
 Vérification ELU selon EN 1993-1-8 et EN 1993-1-1 (γM1 : ANB belge) ; modèles
 MSB Part 5 §3 (fin plate), SCI P358, ECCS n°126. Benchmark : Worked Example

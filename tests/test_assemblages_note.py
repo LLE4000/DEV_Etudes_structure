@@ -123,7 +123,8 @@ chk("conclusion", "ASSEMBLAGE VÉRIFIÉ à l'ELU" in t)
 # --- en-tête compact (finalisation du 21/09/2026)
 chk("en-tête ligne 1 : Principale | Secondaire · grugée | Cornières",
     "Principale HEA 400 S355" in t and "Secondaire HEA 300 S355 · grugée" in t
-    and "Cornières 2 × L100x100x10 S355" in t)
+    # (lot DH, étape 4, K4.7 — le contrôle SUIT) la désignation écrite : « L100×100×10 » (``designation.ecrite``)
+    and "Cornières 2 × L100×100×10 S355" in t)
 chk("en-tête ligne 2 : Boulons | Groupe S | Groupe P",
     "Boulons M20 8.8 cat. A · trous Ø22" in t and "Groupe S 3 × 1" in t and "Groupe P 2 × (3 × 1)" in t)
 chk("en-tête ligne 3 : les efforts seuls",

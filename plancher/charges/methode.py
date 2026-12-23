@@ -36,7 +36,7 @@ SECTIONS: List[Dict] = [
     {"titre": "Charges et combinaisons",
      "paragraphes": [
          "Les charges sont saisies en valeurs de service : charge par appui d'un engin, relue sur le tableau de "
-         "stabilité du constructeur pour l'opération prévue (P-13), avec son coefficient dynamique φ par appui "
+         "stabilité du constructeur pour l'opération prévue, avec son coefficient dynamique φ par appui "
          "(EN 1991-1-1 §6.3.2.3 pour les roues) ; charge d'un étançon ; charge linéaire d'une file d'étais ; "
          "charge surfacique d'un stock ; charges déjà présentes sur le plancher (EN 1991-1-6 §4.11).",
          "Les efforts sollicitants comptent les poids propres. G = poids propres de l'élément et de la couche de "
@@ -47,7 +47,7 @@ SECTIONS: List[Dict] = [
          f"Quand la résistance est une valeur de CALCUL (M_Rd, V_Rd d'un catalogue, EN 1992-1-1 pour les effets "
          f"locaux, EN 1993 pour une filière ou un plateau) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, avec γG = {FMT.nb(DEFAUT.gamma_G)} "
          f"et γQ = {FMT.nb(DEFAUT.gamma_Q)}. Quand elle est une valeur "
-         "ADMISSIBLE de service (catalogue en service, méthode aux contraintes admissibles de l'application "
+         "ADMISSIBLE de service (catalogue en service, méthode aux contraintes admissibles αb, μ, τadm,I "
          "pour les dalles) : coefficients 1 sur G et Q.",
      ]},
     {"titre": "Répartiteurs : plateaux et filières",
@@ -69,7 +69,7 @@ SECTIONS: List[Dict] = [
          "avec les voisins selon la figure C.1 de l'EN 1168 seulement si le bureau a transcrit les parts et si "
          "les joints sont clavetés ou le plancher chapé ; sinon l'élément chargé porte tout.",
          f"Effort tranchant : {FMT.F(DEFAUT.part_tranchant_element * 100, 0)}\u00a0% de la réaction d'appui de chaque charge "
-         "concentrée reste sur l'élément chargé, sans partage par les joints (P-3) ; une part plus petite, si le "
+         "concentrée reste sur l'élément chargé, sans partage par les joints ; une part plus petite, si le "
          "bureau la retient, ne quitte l'élément chargé que vers des voisins qui reçoivent une part de l'annexe C — "
          "sans eux, la réaction reste entière. L'annexe C répartit la "
          "flexion à mi-portée, où les joints ont toute la portée pour transmettre ; près de l'appui, le joint "
@@ -77,33 +77,33 @@ SECTIONS: List[Dict] = [
          "sur l'élément chargé est prudent.",
          "M est cherché aux abscisses des charges, à mi-portée et sur une grille au pas L/60 — son maximum "
          "tombe entre la charge et la mi-portée ; V aux deux appuis. Les résistances sont celles "
-         "du catalogue, dans leur nature (calcul ou service, P-1) ; les valeurs « avec couche de compression » "
+         "du catalogue, dans leur nature (calcul ou service) ; les valeurs « avec couche de compression » "
          "ne sont admises que si la chape est collaborante et a atteint la classe et l'épaisseur exigées par le "
-         "fabricant (P-17) — M et V séparément, une valeur non publiée restant nue —, sinon la chape ne compte "
+         "fabricant — M et V séparément, une valeur non publiée restant nue —, sinon la chape ne compte "
          "que comme poids. La pression sur la membrure supérieure, diffusée à "
          "45° dans la chape, est comparée à la pression locale admissible du fabricant ; sans cette donnée, un "
-         "répartiteur efficace est exigé (P-5). L'effort transmis par un joint longitudinal est vérifié quand "
-         "sa résistance est transcrite de l'EN 1168 (P-15). Le moment de fissuration, s'il est renseigné, donne "
-         "une ligne d'information en service (P-11).",
+         "répartiteur efficace est exigé. L'effort transmis par un joint longitudinal est vérifié quand "
+         "sa résistance est transcrite de l'EN 1168. Le moment de fissuration, s'il est renseigné, donne "
+         "une ligne d'information en service.",
      ]},
     {"titre": "Dalle coulée en place et prédalle",
      "paragraphes": [
          "Largeurs efficaces du Heft 240 : t_y = b + 2·h1 + h ≤ 0,8·l ; en tranchant b_v = t_y + 0,5·a ; en "
-         "flexion b_m = t_y tant que le coefficient k n'est pas transcrit (P-4, très conservatif sous charge "
+         "flexion b_m = t_y tant que le coefficient k n'est pas transcrit (très conservatif sous charge "
          "concentrée), b_m = t_y + k·x·(1 − x/l) ensuite ; sans armature transversale ≥ 20 % de la principale "
          "(EN 1992-1-1 §9.3.1.1), pas de largeur au-delà de t_y. Les charges voisines se superposent en "
          "créneaux et le maximum est pris sur la largeur.",
-         "Résistances par mètre : les formules de l'application (module Poutre) inversées, "
+         "Résistances par mètre : les formules du béton armé aux contraintes admissibles, inversées, "
          "M_adm = min(αb·μ·b·d² ; As·fyd·0,9·d) et V_adm = τadm,I·0,75·b·h, sur la classe de béton saisie ou sur "
          "la classe arrondie vers le bas que fck(t) autorise ; flexion et tranchant par mètre en charges de "
          "service, coefficients 1. Effets locaux à l'ELU avec γQ sur la charge : pression localisée "
          "EN 1992-1-1 §6.7 (6.63), poinçonnement §6.4 sur le contour u1 à 2d avec v_Rd,c (6.47) et v_min.",
          "Prédalle : largeur efficace plafonnée à la prédalle quand les joints ne sont pas armés ou qu'une charge "
-         "est à cheval sur un joint (P-16) ; étais en place = portée réduite avec avertissement, le report sur "
-         "l'étage inférieur n'étant pas modélisé (P-8) ; avant durcissement de la chape, seules les charges "
-         "surfaciques de bétonnage sont admises (P-7).",
+         "est à cheval sur un joint ; étais en place = portée réduite avec avertissement, le report sur "
+         "l'étage inférieur n'étant pas modélisé ; avant durcissement de la chape, seules les charges "
+         "surfaciques de bétonnage sont admises.",
      ]},
-    {"titre": "Ce que l'outil ne fait pas (V1)",
+    {"titre": "Ce que le calcul ne couvre pas",
      "paragraphes": [
          "Deux appuis seulement, sans continuité ni porte-à-faux ; filières à 0° ou 90° ; éléments supposés "
          "indépendants sous une filière (conservatif pour le plus chargé) ; pas de chaîne d'étaiement entre "
@@ -125,7 +125,7 @@ A_TRANSCRIRE = [
 REFERENCES = [
     "EN 1168 (annexe C, joints)", "Heft 240 du DAfStb (largeurs efficaces)", "EN 1993-1-8 §6.2.5 (bande plastique)",
     "EN 1992-1-1 §6.4, §6.7, §9.3.1.1", "EN 1991-1-6 §4.11", "EN 1991-1-1 §6.3.2.3",
-    "formules BA de l'application (module Poutre)",
+    "béton armé aux contraintes admissibles (αb, μ, τadm,I)",
 ]
 
 

@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """Onglet « Méthode » : le texte de l'outil de référence, repris intégralement,
-précédé de « Ce que l'outil vérifie » (le texte de l'ancien bouton ❔ de
+précédé de « Ce que la méthode vérifie » (le texte de l'ancien bouton ❔ de
 l'en-tête, charte du 31/10/2026 §8) ; « Données de bibliothèque » reçoit les
 aides retirées des champs Nuance et Cornière (§3)."""
 from acier.assemblages import materiau as MT
 from .notation import NOTATIONS
 
 METHODE = """
-## Ce que l'outil vérifie
+## Ce que la méthode vérifie
 
-Vérification ELU selon EN 1993-1-8 et EN 1993-1-1 ; modèles complémentaires MSB Part 5, ECCS n°126, SCI P358. Parité prouvée avec l'outil de référence.
+Vérification ELU selon EN 1993-1-8 et EN 1993-1-1 ; modèles complémentaires MSB Part 5, ECCS n°126, SCI P358. Parité prouvée avec le calcul de référence.
 
 ## Modèle mécanique
 
@@ -31,9 +31,9 @@ L'assemblage est nominalement articulé : il transmet l'effort tranchant VEd, et
 
 - **EC** — formule donnée directement par l'Eurocode (Tableaux 3.3 et 3.4, §3.9, §3.10.2, §4.5.3.3, §6.2.4 de l'EN 1993-1-8 ; §6.2.3, §6.2.5, §6.2.6 de l'EN 1993-1-1).
 - **COMP** — modèle complémentaire reconnu : répartition élastique du groupe excentré, facteur 0,8, coefficient 1,27 sur le cisaillement brut des cornières, section nette en cisaillement, poutre grugée, cisaillement local de l'âme porteuse (MSB Part 5, ECCS n°126, SCI P358).
-- **INT** — interprétation propre à l'outil, signalée comme telle : bras de levier de la flexion des ailes A, limites S275 appliquées à S235 pour la stabilité du grugeage.
+- **INT** — interprétation propre à la méthode, signalée comme telle : bras de levier de la flexion des ailes A, limites S275 appliquées à S235 pour la stabilité du grugeage.
 
-### Ce que l'outil ne vérifie pas
+### Ce que la méthode ne vérifie pas
 
 - Cisaillement global, flexion, déversement et torsion de la poutre principale ; cumul du cisaillement local avec le cisaillement global.
 - Flexion hors plan de l'âme porteuse sous NEd de traction ; flexion hors plan des cornières sous HEd.

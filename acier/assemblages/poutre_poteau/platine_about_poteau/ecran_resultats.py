@@ -31,6 +31,7 @@ from .benchmark import SRC, NOCOVER
 from .methode import METHODE
 from .ecran_saisie import D, PREFIXE, K, LIBELLE, AIDES
 from .schemas import CLE_PAR_COTE
+from acier.assemblages import ed_saisi as ES
 
 ONGLETS = ("Vérifications", "Prédim", "Note", "Benchmark", "Méthode")
 NIVEAUX_ECRAN = ("Vue simple", "Édition", "Cotations complètes")
@@ -208,7 +209,7 @@ def _tableau_33(R):
         if not R.dist:
             st.caption("Sans objet.")
             return
-        lignes = [[x.lab, F(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
+        lignes = [[x.lab, ES.nombre(x.val, 1), F(x.min, 1), "—" if x.max is None else F(x.max, 0), verdict_html(x.ok)]
                   for x in R.dist]
         st.markdown(tableau_html(["Distance", "Valeur", "Min", "Max", ""], lignes, droite=(1, 2, 3),
                                  largeurs=[None, "10%", "10%", "10%", "10%"]), unsafe_allow_html=True)
@@ -228,19 +229,19 @@ def _parametres_retenus(R):
     u = R.u
     g = [["Cas d'appui", str(R.appui) + (" — les deux files sont symétriques par rapport à l'âme du poteau"
                                          if R.aile else " — la platine porte sur l'âme, entre les ailes")],
-         ["Boulon retenu", R.boulon + " – d0 = " + F(R.d_0, 0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
+         ["Boulon retenu", R.boulon + " – d0 = " + ES.saisie(R.d_0, 0) + " mm – " + js_str(R.n_1) + " rangées × 2 files"],
          ["Platine", nb(R.h_p) + " × " + nb(R.b_p) + " × " + nb(R.t_p) + " mm – " + str(u.nu_pl)],
          ["Modèle", R.mod],
          ["Groupe de boulons : branche retenue", R.branche_g + " = " + F(R.FRd_g, 1) + " kN"],
          ["Effort par boulon Fv,Ed = VEd/n", F(R.Fv_Ed, 2) + " kN"],
          ["Pince latérale e2 = (bp − p3)/2", F(R.e_2, 1) + " mm"],
          ["Pinces verticales e1 (haut) / e1' (bas)", F(R.e_1, 1) + " / " + F(R.e1bot, 1) + " mm"],
-         ["Entraxe minimal des files (rondelle hors cordon)", F(R.p3_min, 1) + " mm (p3 = " + F(R.p_3, 0) + " mm)"],
+         ["Entraxe minimal des files (rondelle hors cordon)", F(R.p3_min, 1) + " mm (p3 = " + ES.saisie(R.p_3, 0) + " mm)"],
          ["hp ≥ 1,36·p3 (flexion de la platine négligeable)",
           ("oui" if R.hp_136 else "non") + " → k bloc = " + F(R.k_bloc, 1)],
-         ["Ductilité : tp,max = 0,36·d·√(fub/fy)", F(R.tp_max, 1) + " mm (tp = " + F(R.t_p, 0) + " mm)"],
+         ["Ductilité : tp,max = 0,36·d·√(fub/fy)", F(R.tp_max, 1) + " mm (tp = " + ES.saisie(R.t_p, 0) + " mm)"],
          ["Gorge de pleine résistance recommandée",
-          F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + F(R.a_w, 1) + " mm)"],
+          F(R.k_plein, 3) + "·tw = " + F(R.a_plein, 1) + " mm (a = " + ES.saisie(R.a_w, 1) + " mm)"],
          ["Pression diamétrale du poteau : t / αb / k1",
           F(R.t_appui, 1) + " mm (" + ("aile" if R.aile else "âme") + ") / " + F(R.ab_P, 3) + " / "
           + F(R.k1_P, 2) + " → Fb,Rd = " + F(R.Fb_P, 1) + " kN par boulon"],
@@ -248,7 +249,7 @@ def _parametres_retenus(R):
           F(R.M_col, 2) + " kNm avec e_col = " + F(R.e_col, 1) + " mm"]]
     if R.aile:
         g += [["Gauge minimal du poteau (l'écrou dégage le congé) twP + 2·rP + dw",
-               F(R.p3_congeP, 1) + " mm (p3 = " + F(R.p_3, 0) + " mm)"],
+               F(R.p3_congeP, 1) + " mm (p3 = " + ES.saisie(R.p_3, 0) + " mm)"],
               ["Pince au bout d'aile e = (bP − p3)/2", F(R.e_P, 1) + " mm"]]
     else:
         g += [["Largeur droite de l'âme entre congés hP − 2·tfP − 2·rP", F(R.libre_droit, 0) + " mm"],
@@ -258,9 +259,9 @@ def _parametres_retenus(R):
                F(R.p_3 / 2 + R.d_w / 2, 1) + " ≤ " + F(R.demi_droit, 1) + " mm (p3 maximal "
                + F(R.p3_maxP, 0) + " mm)"],
               ["Passage de la semelle entre ailes hP − 2·tfP − 2·j", F(R.libre_ailes, 0) + " mm (bS = "
-               + F(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
+               + ES.saisie(R.b_S, 0) + " mm → " + ("passe" if R.passe_S else "NE PASSE PAS") + ")"],
               ["Recoupe minimale des semelles (bP − twP)/2 + j − tp", F(R.rec_min, 1) + " mm (recoupe "
-               + F(N(u.rec_S), 0) + " mm)"]]
+               + ES.saisie(N(u.rec_S), 0) + " mm)"]]
     if N(u.N_Ed) > 0:
         g += [["Tronçon en T de la PLATINE : m / n / ew",
                F(R.m_T, 1) + " / " + F(R.nT, 1) + " / " + F(R.ew_T, 2) + " mm — Σleff = "

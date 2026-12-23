@@ -230,3 +230,34 @@ Ces constats ne se codent pas : ils demandent une règle du bureau. Effets mesur
   l'onglet, la note ne gardant que son nom, son empreinte, les cases cochées et les saisies.
 
 Constats incertains : aucun. Constats écartés : aucun.
+
+## 10. L'écriture des nombres (lot DH, étape 4 — décision du bureau du 19/12/2026)
+
+Une saisie se relit telle qu'elle est gardée ; un résultat garde sa règle. Le module avait trois formateurs PRIVÉS
+(`prix_grues_commun.nombre`, `calcul._fr`, `prix_grues_textes._nombre`) et trois `round()` : ils arrondissaient AU PAIR
+(« 12,2 m » pour une voie de 12,25 m, « 8,12 h » pour 8,125 h/j, « 521,62 € » pour 521,625 €) et écrivaient des
+saisies avec les décimales d'un résultat (« 160,12 j » pour 160,125 jours saisis).
+
+- **L'arrondi est délégué, la mise en forme gardée.** `prix_grues_commun.nombre(x, nd)` (l'écran) est
+  `commun.saisie(x, 0, nd)` ; `calcul._fr(x, nd)` (le moteur) est `acier.ecriture.saisie(x, 0, nd)` : demi vers
+  l'extérieur, sans décimales inutiles, les milliers à l'espace fine, le signe « − ». Ce sont deux copies NOMMÉES, liées
+  valeur par valeur par `tests/test_audit_prix_grues.py` (section « K5.3d »), qui refuse aussi tout arrondi propre au
+  module (une f-string « :.Nf » ou « :g », un `round()`, lus dans l'arbre du code ; les coordonnées des dessins exclues).
+- **Chaque appel est classé.** Une SAISIE, ou une valeur qui la retient (min(h ; heures normales), max(h ; minimum), une
+  donnée de la base, un réglage, un prix saisi) : `nombre(x, SAISIE)` / `_fr(x, SAISIE)`, trois décimales au plus (le
+  prix du kWh : quatre, comme son champ). Une DURÉE ou une QUANTITÉ — saisie dans un mode, calculée dans un autre : les
+  mois saisis ou comptés entre deux dates, la quantité facturée d'une ligne — : `quantite(x, nd)`, telle que saisie
+  quand elle tombe sur le millième (la saisie, ou ce qui s'en déduit exactement), à `nd` décimales sinon ; le moteur
+  NOMME la règle (`calcul.decimales_quantite`), comme `commun.metres` pour les longueurs du choix de profilé. Un
+  RÉSULTAT (un montant, une assiette, une constante du loueur) : `nombre(x, nd)`. La VALEUR d'une case de saisie du
+  tableau : la valeur gardée (`commun.DECIMALES_CHAMP`), comme `commun.num`.
+- **La HSC** s'écrit telle que saisie dans la phrase de sa variante (« HSC 38,996 m ≤ 39 m ») ; si cette écriture se
+  lisait comme la limite (38,9996), la décimale qui les départage (`acier.formats.f_ecart`) : jamais « 39 m ≤ 39 m ».
+- **Mesuré** sur les cas de référence et dix variantes (écran, note, rapport du projet) : les cas de référence ne
+  changent pas ; 98 lignes sur 9 986 changent, toutes des saisies relues (voie, heures, mois et jours saisis,
+  télescopage, déplacement, prix du kWh) ou des montants au demi-centime. La garde `tests/test_saisies_relues.py` sonde
+  désormais dix champs du module (trois départs de plus : mois saisis avec un télescopage et le prix du kWh du chantier,
+  jours saisis, grue mobile grutier compris) : 0 faute.
+
+**Les mots de l'écran (K2.6, même décision).** « Présentation de l'outil » → « Présentation » (le bouton « ? » et sa
+fenêtre) ; le menu des pages s'annonce « Pages ». Garde : tests/test_reperes_ecrans.py.

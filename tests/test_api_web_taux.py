@@ -512,7 +512,8 @@ MUTATIONS = [
      'etat_txt=C.qte(b["masse"], "m³", 3).replace(C.NBSP, " "))', lambda m: controle_resultat(m, E_TYPE)),
     ("le contour du cadre écrit 3 × au lieu de 2 × dans les valeurs", "f\"2 × [({v('b', 100.0)}", "f\"3 × [({v('b', 100.0)}",
      lambda m: controle_formules(m, E_TYPE)[0]),
-    ("la masse linéique écrit Ø²/2 au lieu de Ø²/4", "² / 4 × {v('ρ_s')}", "² / 2 × {v('ρ_s')}", lambda m: controle_formules(m, E_TYPE)[0]),
+    # (lot DH, étape 4, K5.3c : ρ_s, une saisie, écrite telle que saisie — le harnais suit le texte visé)
+    ("la masse linéique écrit Ø²/2 au lieu de Ø²/4", "² / 4 × {C.nb(t['ρ_s'], 3)}", "² / 2 × {C.nb(t['ρ_s'], 3)}", lambda m: controle_formules(m, E_TYPE)[0]),
     ("le quotient d'une zone oublie le passage en m du pas", "{v('l_z')} / {v('s', 100.0)}", "{v('l_z')} / {v('s')}",
      lambda m: controle_formules(m, E_TYPE)[0]),
     ("la provenance n'est plus dite dans l'en-tête des vues", "    if o:\n        lignes.append(", "    if False:\n        lignes.append(",

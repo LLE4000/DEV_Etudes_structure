@@ -7,6 +7,10 @@ comprises) — une retouche du formateur qui change un octet rougit, et ce fichi
    avec un minimum, les milliers séparés comme ``fr`` les sépare (décision du 17/12/2026 : « 1 234,5 », jamais « -0 ») ; le
    CHAMP (``num``) ne montre jamais moins de décimales que la valeur gardée, jusqu'à six, et garde ses milliers. Par le
    routeur, comme l'écran : les champs du plan (s_s 200,5 « 201 » → « 200,5 »…).
+1 ter. L'ÉCRIVAIN « COMME SAISI » DU MOTEUR (``acier/ecriture.saisie``, lot DH, étape 4) : UNE fonction, que les
+   substitutions des soudures et des fondations de grue appellent (un témoin le prouve) ; ``commun.saisie`` en est la
+   COPIE NOMMÉE (l'écran ne charge pas le fichier du moteur : il entrerait dans l'empreinte de tous les modules), liée ici
+   valeur par valeur — une copie qui perdrait ses milliers rougit.
 1 bis. LES ABSCISSES ET LES LONGUEURS EN MÈTRES du choix de profilé (``commun.metres``, décision du 17/12/2026) : l'écriture
    de la saisie quand la valeur tombe sur le millimètre, deux décimales sinon ; sa COPIE NOMMÉE du moteur
    (``acier/barre/longueurs.metres`` : le moteur n'importe pas l'écran) écrit les mêmes octets, valeur par valeur.
@@ -64,9 +68,10 @@ table("saisie(x, nd, dec) : au moins nd décimales, plus si la saisie en a, jusq
     # (ce que la règle NA8 écrivait autrement : « 6,000 », « 2,100 » — la règle de saisie gagne)
     ((6.0004, 2, 3), "6,00"), ((2.1004, 2, 3), "2,10"),
     # (décision du 17/12/2026 : les milliers séparés comme ceux d'un résultat, « 1 234,5 » — avant : « 1234,50 », « 210000 »)
-    ((1234.5, 2, 3), f"1{F}234,50"), ((1234.5, 1, 3), f"1{F}234,5"), ((-1234.5, 0, 3), f"-1{F}234,5"),
+    # (lot DH, étape 4, T2 : le signe moins « − » d'un nombre écrit — avant : « -1 234,5 », « -0,375 » ; le champ garde « - »)
+    ((1234.5, 2, 3), f"1{F}234,50"), ((1234.5, 1, 3), f"1{F}234,5"), ((-1234.5, 0, 3), f"−1{F}234,5"),
     ((420.125, 1, 3), "420,125"), ((1000.25, 1, 3), f"1{F}000,25"), ((999.9996, 0, 3), f"1{F}000"),
-    ((125, 1, 3), "125,0"), ((125.125, 1, 3), "125,125"), ((-0.375, 0, 6), "-0,375"), ((-0.0001, 2, 3), "0,00"),
+    ((125, 1, 3), "125,0"), ((125.125, 1, 3), "125,125"), ((-0.375, 0, 6), "−0,375"), ((-0.0001, 2, 3), "0,00"),
     ((200.5, 0, 3), "200,5"), ((210000, 0, 3), f"210{F}000"), ((None, 2, 3), ""), ((float("inf"), 2, 3), "—"), ((1.5, 3, 1), "1,500"),
 ])
 # l'écriture d'une saisie et celle d'un résultat posent les mêmes milliers : un effort saisi de 1 000 kN ou plus s'écrit
@@ -89,6 +94,127 @@ table("num : le CHAMP montre la valeur gardée (jusqu'à six décimales ; dec n'
     #  C.num) : 999,9999996 s'écrit « 1000 » sans espace, comme avant (une écriture de texte en mettrait une : « 1 000 »)
     ((999.9999996,), "1000"), ((210000,), f"210{F}000"), ((-1234.5,), f"-1{F}234,5"),
 ])
+
+# ====================================================================== 1 ter. l'écrivain « comme saisi » du moteur
+# (lot DH, étape 4, tête — T1) UNE fonction du moteur, acier/ecriture.saisie (et ses décimales, ``decimales``), que les
+# substitutions des soudures (affichage.decimales_saisie) et des fondations de grue (ecriture.decimales_saisie)
+# APPELLENT ; l'écran en garde la COPIE NOMMÉE (commun.saisie : l'importer ajouterait acier/ecriture.py à l'empreinte de
+# tous les modules), liée ici valeur par valeur.
+print("\n=== 1 ter · l'écrivain « comme saisi » du moteur (acier/ecriture.saisie) et sa copie nommée (commun.saisie)")
+from acier import ecriture as EC  # noqa: E402
+from acier.soudures import affichage as AFF  # noqa: E402
+from beton.fondation_grue import ecriture as WG  # noqa: E402
+
+table("acier/ecriture.saisie(x, nd, dec) : au moins nd décimales, celles de la saisie jusqu'à dec, milliers fins", EC.saisie, [
+    ((125, 1), "125,0"), ((125.125, 1), "125,125"), ((420.125, 1), "420,125"), ((28.125, 1), "28,125"), ((6.125, 1), "6,125"),
+    ((1234.5, 2), f"1{F}234,50"), ((6.0004, 2), "6,00"), ((6.0049, 2), "6,005"), ((1.375, 2), "1,375"), ((0.925, 2), "0,925"),
+    ((210000, 0), f"210{F}000"), ((None, 2), ""), ((float("nan"), 1), "—"), ((1.5, 3, 1), "1,500"), ((-0.0001, 2), "0,00")])
+_GRILLE_S = ([k / 1000 for k in range(-3000, 3001, 7)] + [k / 8 for k in range(-400, 400)] + [k * 1.0009 for k in range(-2000, 2000, 3)]
+             + [1234.5, -1234.5, 12345678.125, 999.9996, 999.9999996, 0.0005, 1e-7, -1e-7, 2.9999995, 0.0, -0.0, 7, -7, 10 ** 6]
+             + [None, float("nan"), float("inf"), -float("inf")])
+_ecarts_s = [(x, nd, dec, C.saisie(x, nd, dec), EC.saisie(x, nd, dec)) for x in _GRILLE_S for nd in range(0, 5) for dec in (0, 1, 2, 3, 6)
+             if C.saisie(x, nd, dec) != EC.saisie(x, nd, dec)]
+chk(f"la COPIE NOMMÉE de l'écran (commun.saisie) écrit les mêmes octets que acier/ecriture.saisie sur {len(_GRILLE_S)} valeurs × "
+    "5 minimums × 5 maximums (signes, milliers, zéros, absentes, non finies)", not _ecarts_s, _ecarts_s[:10])
+chk("l'espace des milliers est la même des deux côtés (commun.FINE = ecriture.FINE, U+202F)", C.FINE == EC.FINE == F)
+_ecarts_d = [(x, nd) for x in _GRILLE_S for nd in range(0, 5)
+             if EC.decimales(x, nd) != max(nd, len(EC.saisie(x, nd).partition(",")[2]))]
+chk("ecriture.decimales dit les décimales que ecriture.saisie écrit (au moins nd ; nd pour une valeur absente)", not _ecarts_d, _ecarts_d[:5])
+_vraie_d = EC.decimales
+EC.decimales = lambda x, nd=0, dec=3: 17
+try:
+    _lies = (AFF.decimales_saisie(1.375, 2), WG.decimales_saisie(889.125))
+finally:
+    EC.decimales = _vraie_d
+chk("UNE source : les décimales d'une saisie des soudures (affichage.decimales_saisie) et des fondations de grue "
+    "(ecriture.decimales_saisie) sont celles de acier/ecriture (l'écrivain remplacé par un témoin : les deux le rendent)",
+    _lies == (17, 17), _lies)
+chk("… et elles écrivent ce qu'elles écrivaient : γM2 1,375 → 3 décimales, k 100,125 → 3, 1,35 à deux au moins → 2, "
+    "889,125 → 3, 20 → 0", (AFF.decimales_saisie(1.375, 2), AFF.decimales_saisie(100.125), AFF.decimales_saisie(1.35, 2),
+                             WG.decimales_saisie(889.125), WG.decimales_saisie(20)) == (3, 3, 2, 3, 0))
+# mutation : une copie de l'écran qui perd ses milliers → la liaison rougit
+_mute = [x for x in _GRILLE_S if C._saisie_seule(x, 1, 3) != EC.saisie(x, 1, 3)]
+chk(f"mutation — une copie de l'écran sans ses milliers (commun._saisie_seule) : la liaison rougit ({len(_mute)} valeurs diffèrent)",
+    len(_mute) > 0)
+
+# ---- (T2, reliquat 38) LE SIGNE « − » : l'écrivain du moteur (acier/ecriture.signe), que les soudures appellent, et sa
+# copie nommée de l'écran (commun._signe), que fr, nb et saisie appellent ; la VALEUR d'un champ garde « - » ; les
+# lecteurs d'un nombre affiché (commun.lire_nombre ; js/commun.valeurSaisie, tests/test_site_js.py) lisent les deux
+print("\n=== 1 ter (suite) · le signe « − » (acier/ecriture.signe, commun._signe) ; le champ garde « - » ; les lecteurs lisent les deux")
+M_ = "\u2212"
+table("ecriture.signe : le trait d'union d'un nombre écrit devient « − » ; un zéro perd son signe ; le reste tel quel", EC.signe, [
+    (("-1,50",), f"{M_}1,50"), (("-0,00",), "0,00"), (("-0",), "0"), (("1,50",), "1,50"), (("—",), "—"), (("",), ""),
+    ((f"-1{F}234,5",), f"{M_}1{F}234,5"), ((f"{M_}3",), f"{M_}3"), (("-",), "")])
+_chaines = (["-1,50", "-0,00", "-0", "-0,000001", "1,50", "—", "", f"-1{F}234,5", f"{M_}3", "-", "-,5", "--2", "x-2", "-12 345"]
+            + [C._nb(x, d) for x in _GRILLE_S for d in (0, 1, 3)] + [C._fixe(x, 2) for x in _GRILLE_S if x is not None and x == x
+                                                                      and abs(x) != float("inf")])
+_ecarts_sg = [t for t in _chaines if C._signe(t) != EC.signe(t)]
+chk(f"la COPIE NOMMÉE de l'écran (commun._signe) écrit le signe comme acier/ecriture.signe sur {len(_chaines)} textes", not _ecarts_sg,
+    _ecarts_sg[:10])
+# (lot DH, étape 4, Traitement — T2, constat « écritures » 4) la COPIE NOMMÉE du moteur des poutres bois (ses sources
+# n'importent que la bibliothèque standard), liée valeur par valeur ; et ses messages l'écrivent (« (reçu : −20) »)
+from bois.poutre import entree as BE  # noqa: E402
+_ecarts_bois = [t for t in _chaines if BE.signe(t) != EC.signe(t)]
+chk(f"la COPIE NOMMÉE du bois (bois/poutre/entree.signe) écrit le signe comme acier/ecriture.signe sur {len(_chaines)} textes",
+    not _ecarts_bois, _ecarts_bois[:10])
+try:
+    BE.normaliser(dict(BE.nouvelle_poutre(), L=-20))
+    _msg_bois = ""
+except ValueError as e:
+    _msg_bois = str(e)
+chk("… et un refus du bois répète la valeur avec « − » (« (reçu : −20) », jamais « -20 »)", f"(reçu : {M_}20)" in _msg_bois, _msg_bois)
+# (même Traitement) la COPIE NOMMÉE du moteur de l'enrobage pour un entier refusé (ce moteur ne charge que la bibliothèque
+# standard, les mêmes modules sous Python 3.12 et 3.13), liée valeur par valeur ; et son refus l'écrit (« reçu −20 »)
+from beton.enrobage import entree as ENR  # noqa: E402
+_ecarts_enr = [n for n in (-20, -1, 0, 1, 6, 1234, -987654) if ENR.entier_ecrit(n) != EC.signe(str(n))]
+chk("la COPIE NOMMÉE de l'enrobage (beton/enrobage/entree.entier_ecrit) écrit un entier comme acier/ecriture.signe",
+    not _ecarts_enr, _ecarts_enr)
+try:
+    ENR._entier(-20, "Ø max des armatures principales", 6, 50)
+    _msg_enr = ""
+except ValueError as e:
+    _msg_enr = str(e)
+chk("… et un refus de l'enrobage répète la valeur avec « − » (« reçu −20 », jamais « -20 »)", f"reçu {M_}20)" in _msg_enr, _msg_enr)
+# (même Traitement, constat « écritures » 4) les autres écrivains du moteur que le signe touchait : la cornière (ses textes et
+# ses refus : « Y − dy − d0/2 = −34 mm »), le taux d'armature (« lit : −20 hors du domaine »), un maintien hors de la barre
+from acier.corniere import entree as CNE  # noqa: E402
+from beton.taux import entree as TXE  # noqa: E402
+from acier.barre import entree as BRE, statique as BST  # noqa: E402
+chk("la cornière écrit un négatif avec « − » (``_g``, ``_exact``, ``_f`` : « −34 », « −20 », « −11,5 »)",
+    (CNE._g(-34.0), CNE._exact(-20.0), CNE._f(-11.5, 1)) == (f"{M_}34", f"{M_}20", f"{M_}11,5"),
+    (CNE._g(-34.0), CNE._exact(-20.0), CNE._f(-11.5, 1)))
+try:
+    TXE._entier(-20, "barres n° 1 · lit", "lit")
+    _msg_tx = ""
+except ValueError as e:
+    _msg_tx = str(e)
+_b = BRE.nouvelle_barre("B1")
+_b["maintiens"] = [{"x": -20, "genre": BST.GENRES_MAINTIEN[0]}]
+try:
+    BRE.normaliser(_b)
+    _msg_br = ""
+except Exception as e:  # noqa: BLE001
+    _msg_br = str(e)
+chk("… le taux d'armature (« lit : −20 hors du domaine ») et le maintien d'une barre (« maintien à −20 m ») aussi",
+    f"lit : {M_}20 hors du domaine" in _msg_tx and f"maintien à {M_}20 m" in _msg_br, (_msg_tx, _msg_br))
+chk("UNE source dans le moteur : le signe des soudures (affichage.signe) est celui de acier/ecriture",
+    AFF.signe("-1,50") == EC.signe("-1,50") == f"{M_}1,50" and AFF.signe("-0,00") == "0,00"
+    and AFF.signe.__code__.co_names.count("signe") == 1 and "EC" in AFF.signe.__code__.co_names)
+table("commun.fr, nb, saisie, metres, qte : un négatif écrit « − » (avant : « -10,1 », « -2,35 », « -0,875 »)",
+      lambda f, *a: f(*a), [
+          ((C.fr, -10.1, 1), f"{M_}10,1"), ((C.fr, -1234.5, 1), f"{M_}1{F}234,5"), ((C.fr, -0.04, 1), "0,0"), ((C.nb, -2.35), f"{M_}2,35"),
+          ((C.nb, -0.0004), "0"), ((C.saisie, -0.875, 2, 3), f"{M_}0,875"), ((C.metres, -0.875), f"{M_}0,875"),
+          ((C.metres, -2.2222), f"{M_}2,22"), ((C.fr, 10.1, 1), "10,1"), ((C.nb, 2.35), "2,35")])
+chk("… et la VALEUR d'un champ garde le trait d'union (« -0,375 », « -1 234,5 », un entier « -5 ») : le moteur la relit",
+    (champ(-0.375, 2), champ(-1234.5), champ(-5, 0, True)) == ("-0,375", f"-1{F}234,5", "-5"),
+    (champ(-0.375, 2), champ(-1234.5), champ(-5, 0, True)))
+table("commun.lire_nombre lit le signe « − » que l'écran écrit (un nombre copié d'un texte et collé dans un champ) — avant : None",
+      C.lire_nombre, [((f"{M_}0,875",), -0.875), (("-0,875",), -0.875), ((f"{M_}1{F}234,5",), -1234.5), ((f"{M_}20",), -20.0),
+                      (("0,5",), 0.5), ((f"{M_}",), None), (("abc",), None)])
+chk("lire_auto (un champ « vide = automatique ») le lit aussi", C.lire_auto(f"{M_}3,5") == -3.5, C.lire_auto(f"{M_}3,5"))
+# mutation : une écriture de l'écran qui garde le trait d'union → la liaison du signe rougit
+chk("mutation — un fr qui garde le trait d'union (« -10,1 ») : le contrôle du signe de l'écran rougit",
+    (C._grouper(C._fixe(-10.1, 1).partition(".")[0]) + ",1") != f"{M_}10,1")
 
 # ====================================================================== 1 bis. les abscisses et les longueurs en mètres
 print("\n=== 1 bis · les abscisses et les longueurs en mètres du choix de profilé (commun.metres, longueurs.metres)")
@@ -128,8 +254,11 @@ def montre(cle, nom, chemin, valeur, pas=()):
 
 T1 = "T1 du cahier : grue tour 125 EC-B (> 39 m HSC), 8 mois, montage et démontage forcés"
 POTEAU = "poteau-poutre en efforts imposés (HEB 200, 5 m : service 300 kN et 20 kN·m, ELU 420 kN et 28 kN·m)"
+# (lot DH, étape 4, P11, reliquat 37 — décision du bureau du 19/12/2026 ; le contrôle SUIT) la portée du choix de profilé
+# tapée « 6,0049 » n'est plus gardée : une longueur en mètres se saisit au millimètre, au-delà elle est REFUSÉE avec son
+# message (api_web/profil._au_mm) — contrôlé plus bas ; l'écrivain du champ garde ses décimales (la table de num ci-dessus)
 ROUTEUR = [("profil", None, "appuis/ss", "200,5", (), "201"), ("profil", None, "appuis/c", "20,5", (), "21"),
-           ("profil", POTEAU, "historique/Cd", "1,125", (), "1,13"), ("profil", None, "travees/0", "6,0049", (), "6,005"),
+           ("profil", POTEAU, "historique/Cd", "1,125", (), "1,13"),
            ("fondation_grue", None, "conception/niveaux/dessus_m", "-0,375", (), "-0,38"),
            ("saf", None, "armatures/enrobage", "5,125", (), "5,12"),
            ("prix_grues", T1, "g/hsc_m", "38,96", (), "39"), ("prix_grues", T1, "g/voie_m", "12,25", (("g/chassis", "roulant"),), "12,3"),
@@ -141,6 +270,10 @@ for cle, nom, chemin, valeur, pas, avant in ROUTEUR:
         faux.append((cle, chemin, valeur, vu))
 chk(f"par le routeur, les {len(ROUTEUR)} champs du plan montrent la valeur tapée : " + " ; ".join(
     f"{c} {ch} « {a} » → « {v} »" for c, _n, ch, v, _p, a in ROUTEUR), not faux, faux)
+_refus37 = montre("profil", None, "travees/0", "6,0049")
+chk("par le routeur, une portée du choix de profilé tapée au-delà du millimètre (« 6,0049 ») est refusée avec son message "
+    "(reliquat 37)", str(_refus37).startswith("refus : Saisie refusée : portée : « 6,0049 » — une longueur se saisit au millimètre"),
+    _refus37)
 # une valeur CONVERTIE posée dans un champ (le Générateur SAF garde la limite en kg/cm² et la montre dans l'unité choisie,
 # arrondie À LA SOURCE à nd + 3 décimales, saf_saisie._limite) : le champ montre cette valeur — avant, ``dec`` la coupait à
 # trois décimales (kPa « 49,033 », MPa « 0,049 » ; une saisie de 1,2345 kg/cm² se relisait « 1,234 »)
@@ -177,6 +310,11 @@ table("rapport_fleche : « L/n », sa base d'un tenant (insécables), séparée 
 table("limite : « L/300 » (une valeur de norme), « L/100, L = 2 × 2,00 m » (un seuil, avec sa base)", FL.limite, [
     ((300,), "L/300"), ((250,), "L/250"), ((100, CONSOLE, [2.0]), f"L/100, L{N}={N}2{N}×{N}2,00{N}m"),
     ((100, TRAVEE2, [8.0, 2.0]), f"L/100, L{N}={N}L2{N}={N}2,00{N}m")])
+# (lot DH, étape 4, P9 — K6.2) l'ajout ADDITIF du garde-corps : la lettre de la longueur (« H » d'un montant, « e » d'une console)
+# et n tel que saisi ; les entiers ci-dessus (le bois, le profil, la bibliothèque) s'écrivent comme avant, à l'octet
+table("limite (garde-corps) : « H/100 » d'un montant, « e/100 » d'une console, n tel que saisi (« L/100,125 », avant « L/100 »)",
+      lambda n, lettre="L": FL.limite(n, lettre=lettre), [((100, "H"), "H/100"), ((100, "e"), "e/100"), ((100.125,), "L/100,125"),
+                                                         ((1000, "H"), f"H/1{F}000")])
 from api_web import profil_mots as PM  # noqa: E402
 chk("le choix de profilé n'en garde que deux enveloppes : profil_mots.rapport_fleche et base_fleche écrivent les octets du formateur",
     PM.rapport_fleche(DEBORD, [6.0]) == FL.rapport_fleche(DEBORD, [6.0]) and PM.base_fleche(TRAVEE2, [8, 2]) == FL.base_fleche(TRAVEE2, [8, 2])

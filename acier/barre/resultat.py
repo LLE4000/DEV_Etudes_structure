@@ -14,6 +14,7 @@ import decimal
 import math
 from typing import Dict, List, Optional
 
+from .. import ecriture as EC
 from .. import js as JS
 
 OK, NOK, NON_COUVERT = "ok", "nok", "non_couvert"
@@ -72,13 +73,14 @@ def fixe(x, nd: int) -> str:
 
 
 def fr(x: float, nd: int = 0) -> str:
-    """Un nombre dans une phrase (hypothèse, alerte) : virgule, espace fine insécable des milliers ; « — » s'il n'est
-    pas fini."""
+    """Un nombre dans une phrase (hypothèse, alerte) : virgule, espace fine insécable des milliers, le signe moins « − »
+    (``acier.ecriture.signe``, posé ICI, à la source : la note du choix de profilé le posait après coup sur la phrase
+    entière, l'écran gardait « - » — « ψ_f = −0,7705 » ; lot DH, étape 4, P11) ; « — » s'il n'est pas fini."""
     if not math.isfinite(x):
         return "—"
     ent, _, dec = fixe(x, nd).partition(".")
     signe, chiffres = ("-", ent[1:]) if ent.startswith("-") else ("", ent)
-    return signe + f"{int(chiffres):,}".replace(",", "\u202f") + ("," + dec if dec else "")
+    return EC.signe(signe + f"{int(chiffres):,}".replace(",", "\u202f") + ("," + dec if dec else ""))
 
 
 def tient(taux: float) -> bool:

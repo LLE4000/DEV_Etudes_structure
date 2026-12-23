@@ -66,7 +66,8 @@ def _fleche(x: float, y1: float, y2: float, couleur: str, lw: float = 1.2) -> st
 
 
 def _nb(x: float, nd: int = 1) -> str:
-    return C.fr(x, nd).replace("-", M.MOINS)
+    """Un nombre du dessin : ``commun.fr``, qui pose le signe « − » (lot DH, étape 4, P11 : plus de « .replace »)."""
+    return C.fr(x, nd)
 
 
 class Cadre:

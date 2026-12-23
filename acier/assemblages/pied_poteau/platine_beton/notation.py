@@ -6,6 +6,7 @@ normes (EN 1993-1-8, EN 1992-1-1, EN 1992-4)."""
 import re
 
 from acier.formats import F
+from acier.assemblages import ed_saisi as ES
 
 # La ligne « Notations » du pied de la note (vérification complète) ET le paragraphe « Notations » de l'onglet
 # Méthode : une source (consolidation du 01/11/2026, point 4 — les cotes ne portent plus que leur symbole : bp,
@@ -137,7 +138,7 @@ def ligne_alerte(a, R):
     if a.id == "dist_e":
         for x in R.dist:
             if x.alert == a.id:
-                return titre_alerte(a), F(x.val, 1) + " mm < " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm"
+                return titre_alerte(a), ES.nombre(x.val, 1) + " mm < " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1) + " mm"
     if a.id in ("soul", "rig"):
         return titre_alerte(a), _premiere_phrase(a.msg)
     return titre_alerte(a), ""

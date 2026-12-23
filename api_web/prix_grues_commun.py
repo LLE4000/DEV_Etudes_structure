@@ -6,6 +6,7 @@ point d'écusson d'une case de tableau, les montants (« 12 345 € », « 0,79 
 Ce fichier ne calcule rien : les écussons viennent du moteur (grues/prix/ecussons.py)."""
 from typing import Optional
 
+from grues.prix import calcul as K
 from grues.prix import ecussons as E
 
 from . import commun as C
@@ -45,48 +46,47 @@ def point(cle: Optional[str], raison: str = "") -> str:
     return f'<span class="pg-pt pg-ec-{cle}" title="{C.esc(t)}" role="img" aria-label="{C.esc(mot)}">{_svg(cle)}</span>'
 
 
-def _grouper(ent: str) -> str:
-    signe, ch = ("-", ent[1:]) if ent.startswith("-") else ("", ent)
-    tr = []
-    while len(ch) > 3:
-        ch, tr = ch[:-3], [ch[-3:]] + tr
-    return signe + C.FINE.join([ch] + tr)
+# (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) l'arrondi DÉLÉGUÉ, la mise en forme GARDÉE : le
+# formateur privé arrondissait AU PAIR (« 12,01 m » pour une voie de 12,005 m, « 8,12 » pour 8,125 h/j) ; chaque appel est
+# CLASSÉ comme au moteur (grues/prix/calcul.py) — une SAISIE ``nombre(x, SAISIE)``, une DURÉE ou une QUANTITÉ
+# ``quantite(x, nd)``, un RÉSULTAT ``nombre(x, nd)``, la VALEUR d'une case de saisie ``nombre(x, C.DECIMALES_CHAMP)``
+# (la valeur gardée, comme ``commun.num``)
+SAISIE = K.SAISIE           # les décimales d'une saisie relue (nommées une fois, au moteur)
+KWH = K.KWH                 # celles du prix du kWh
 
 
 def nombre(x: Optional[float], nd_max: int = 2) -> str:
-    """Un nombre sans décimales inutiles (« 1 300 », « 0,79 », « 8,5 ») ; « — » s'il manque."""
-    if x is None:
-        return "—"
-    s = f"{x:.{nd_max}f}"
-    if "." in s:
-        s = s.rstrip("0").rstrip(".")
-    ent, _, dec = s.partition(".")
-    if ent in ("-0", ""):
-        ent = "0"
-    return _grouper(ent) + ("," + dec if dec else "")
+    """Un nombre sans décimales inutiles (« 1 300 », « 0,79 », « 8,5 »), arrondi demi vers l'extérieur à ``nd_max``
+    décimales au plus : ``commun.saisie(x, 0, nd_max)`` ; « — » s'il manque. COPIE NOMMÉE de ``grues/prix/calcul._fr``
+    (le moteur), liée valeur par valeur par tests/test_audit_prix_grues.py (section « K5.3d »)."""
+    return "—" if x is None else C.saisie(x, 0, nd_max)
+
+
+def quantite(x: Optional[float], nd: int = 2) -> str:
+    """Une DURÉE ou une QUANTITÉ (mois, jours, la quantité et la quantité facturée d'une ligne) : telle que saisie quand
+    elle tombe sur le millième, à ``nd`` décimales sinon — la règle que le moteur NOMME (``calcul.decimales_quantite``),
+    écrite par l'écrivain de l'écran."""
+    return nombre(x, K.decimales_quantite(x, nd))
 
 
 def euros(x: Optional[float], nd: int = 0) -> str:
     """Un montant : « 12 345 € » ; avec ``nd`` décimales, un montant qui a des centimes les écrit TOUTES (« 3 753,60 € »,
     pas « 3 753,6 € » à côté de « 382,08 € » ; audit du 28/11/2026, PG-17), un montant rond reste sans décimales
-    (« 12 € ») ; « — » s'il manque."""
+    (« 12 € ») ; « — » s'il manque. L'arrondi est celui de ``nombre`` (demi vers l'extérieur)."""
     if x is None:
         return "—"
-    if nd:
-        v = round(x, nd)
-        if v != int(v):
-            ent, _, dec = f"{abs(v):.{nd}f}".partition(".")
-            return f"{'-' if v < 0 else ''}{_grouper(ent)},{dec}{C.NBSP}€"
-        return f"{nombre(v, 0)}{C.NBSP}€"
-    v = int((x + 0.5) // 1) if x >= 0 else -int((-x + 0.5) // 1)
-    return f"{nombre(v, nd)}{C.NBSP}€"
+    t = nombre(x, nd)
+    if nd and "," in t:
+        t = C.saisie(x, nd, nd)
+    return f"{t}{C.NBSP}€"
 
 
 def prix_unitaire(x: Optional[float]) -> str:
-    """Un prix unitaire : deux décimales au plus, trois sous 1 € (« 0,125 € »)."""
+    """Un prix unitaire SAISI (celui de la base, du loueur ou forcé) : tel que gardé, trois décimales au plus (« 0,125 € »,
+    « 12,345 € » ; deux décimales écrivaient « 12,35 € » à côté de la case du tableau, « 12,345 »)."""
     if x is None:
         return "—"
-    return f"{nombre(x, 3 if abs(x) < 1 else 2)}{C.NBSP}€"
+    return f"{nombre(x, SAISIE)}{C.NBSP}€"
 
 
 def onglets(page: str, badges: Optional[dict] = None) -> str:
@@ -98,7 +98,7 @@ def onglets(page: str, badges: Optional[dict] = None) -> str:
         bd = f'<span class="pg-badge" title="{C.esc(n[1])}">{C.esc(n[0])}</span>' if n else ""
         out += (f'<button type="button" class="{"on" if k == page else ""}" data-chemin="page" data-sorte="choix" data-valeur="{k}"'
                 f'{" aria-current=\"page\"" if k == page else ""}>{C.esc(t)}{bd}</button>')
-    return f'<div class="pg-onglets seg full" role="tablist" aria-label="Pages du module">{out}</div>'
+    return f'<div class="pg-onglets seg full" role="tablist" aria-label="Pages">{out}</div>'
 
 
 ID_IMPORT = "pg-import-base"

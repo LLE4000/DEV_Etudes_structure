@@ -552,7 +552,7 @@ comparer ton dessin au PDF barre pour barre (une exception : le repère 5, § 6)
   "a_regarder": [],
   "ecarts": [
    "E3 — Pieu vérifié sur l'effort tranchant, pas sur sa réaction",
-   "E18 — Renfort au pieu calculé sur V max, pas sur la réaction du pieu",
+   "E18 — Renfort au pieu calculé sur V max, pas sur la réaction du pieu",
    "E7 — Bras de levier des étriers",
    "E7 — Bras de levier des étriers",
    "E9 — Hauteur calculée sans le moment horizontal"

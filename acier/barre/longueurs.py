@@ -11,11 +11,13 @@ de « L = 6,125 m ») ; 6 → « 6,00 » ; 2,2222 → « 2,22 ».
 
 COPIE NOMMÉE de ``api_web.commun.metres`` (l'écran, la note et le dessin écrivent par elle) : le moteur n'importe pas
 l'écran. tests/test_api_web_ecritures.py les lie, valeur par valeur ; ``acier.formats.nb`` (la valeur saisie, copie
-nommée de ``api_web.commun.nb``) et ``resultat.fr`` (un résultat) font le reste.
+nommée de ``api_web.commun.nb``) et ``resultat.fr`` (un résultat) font le reste, et l'écrivain du signe du moteur
+(``acier.ecriture.signe``) pose le signe moins « − » d'une valeur négative, comme l'écran (lot DH, étape 4, T2).
 """
 import math
 import numbers
 
+from acier import ecriture as EC
 from acier import formats as FMT
 
 from .resultat import fr
@@ -32,5 +34,5 @@ def metres(x) -> str:
     if abs(1000.0 * v - round(1000.0 * v)) <= SUR_LE_MM:
         ent, _, dec = FMT.nb(v, 3).partition(",")
         signe, chiffres = ("-", ent[1:]) if ent.startswith("-") else ("", ent)
-        return signe + f"{int(chiffres):,}".replace(",", FINE) + "," + dec.ljust(2, "0")
-    return fr(v, 2)
+        return EC.signe(signe + f"{int(chiffres):,}".replace(",", FINE) + "," + dec.ljust(2, "0"))
+    return EC.signe(fr(v, 2))

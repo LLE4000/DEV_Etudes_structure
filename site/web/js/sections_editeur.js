@@ -57,6 +57,9 @@ export function encoder(doc) {
 // un texte tapé, lu comme un nombre (la virgule est la décimale) : pour comparer aux bornes que le moteur donne
 const lireNombre = (t) => { const v = parseFloat(String(t).replace(/\s| /g, "").replace(",", ".").replace("−", "-")); return Number.isFinite(v) ? v : null; };
 const copie = (o) => JSON.parse(JSON.stringify(o));
+// (lot DH, étape 4, P11, K4.7) le libellé d'un bouton de taille : sa famille et la taille qu'il ÉCRIT (« CHS 114,3×6,3 », la
+// désignation écrite par le serveur, ``designation.ecrite``) — jamais la clé du catalogue (« CHS 114.3x6.3 », data-sq-profil)
+const libelleProfil = (b) => `${b.closest("[data-sq-tailles]")?.dataset.sqTailles || ""} ${b.textContent.trim()}`.trim();
 const fr = (v, nd = 1) => (Math.round(v * 10 ** nd) / 10 ** nd).toString().replace(".", ",").replace("-", "−");
 
 export function monterEditeur({ coque, demander, toast = () => {}, signal = null, telecharger = null, reponse = null, plein = true }) {
@@ -727,7 +730,7 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
     const type = ev.detail === 0 ? "clavier" : E.type;
     if (ev.target.closest('[data-sq-act="exemples"]')) { ouvrirMenu(true); return; }
     if (fam) { montrerFamilles(true, fam.dataset.sqFamille); if (E.saisie) { E.saisie.c.titre = `${fam.dataset.sqFamille} · taille`; const t = feuille.querySelector(".sq-s-titre"); if (t) t.textContent = E.saisie.c.titre; } return; }
-    if (pr) { if (E.saisie) fermerSaisie(false); nouvellePiece({ type: "profil", famille: E.dernieres.famille, nom: pr.dataset.sqProfil }, pr.dataset.sqProfil); return; }
+    if (pr) { if (E.saisie) fermerSaisie(false); nouvellePiece({ type: "profil", famille: E.dernieres.famille, nom: pr.dataset.sqProfil }, libelleProfil(pr)); return; }
     if (!f) return;
     const k = f.dataset.sqForme;
     if (k === "profil") {
@@ -780,13 +783,16 @@ export function monterEditeur({ coque, demander, toast = () => {}, signal = null
   function choisirProfil(texte) {
     const fam = E.dernieres.famille;
     const liste = [...formes.querySelectorAll(`[data-sq-tailles="${CSS.escape(fam)}"] [data-sq-profil]`)];
-    const exact = liste.find((b) => b.textContent.trim() === texte.trim());
-    if (exact) { nouvellePiece({ type: "profil", famille: fam, nom: exact.dataset.sqProfil }, exact.dataset.sqProfil); return; }
+    // (lot DH, étape 4, P11, K4.7) le bouton écrit la taille à la française (« 114,3×6,3 ») : une taille tapée au clavier
+    // (« 114.3x6.3 », « 114,3x6,3 ») s'y retrouve — « × » et « x », la virgule et le point entre deux chiffres se valent
+    const taille = (t) => String(t).trim().toLowerCase().replace(/×/g, "x").replace(/(\d),(?=\d)/g, "$1.");
+    const exact = liste.find((b) => taille(b.textContent) === taille(texte));
+    if (exact) { nouvellePiece({ type: "profil", famille: fam, nom: exact.dataset.sqProfil }, libelleProfil(exact)); return; }
     // un nom inconnu est refusé : la taille la plus proche est proposée (montrée dans la liste)
     const v = lireNombre(texte);
     let mieux = null;
     for (const b of liste) { const x = lireNombre(b.textContent); if (x !== null && v !== null && (!mieux || Math.abs(x - v) < Math.abs(lireNombre(mieux.textContent) - v))) mieux = b; }
-    toast(mieux ? `« ${fam} ${texte} » n'existe pas : ${mieux.dataset.sqProfil} ?` : `« ${fam} ${texte} » n'existe pas`, true);
+    toast(mieux ? `« ${fam} ${texte} » n'existe pas : ${libelleProfil(mieux)} ?` : `« ${fam} ${texte} » n'existe pas`, true);
     if (mieux) { mieux.focus({ preventScroll: true }); mieux.scrollIntoView({ block: "nearest", inline: "center" }); }
   }
   function abandonnerForme() { montrerFamilles(false); if (E.outil === "ajouter" && E.doc.objets.length) armer("aucun"); }

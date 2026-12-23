@@ -18,6 +18,7 @@ from .note import Note, PlanPrincipePB, TITRE, segments_hypotheses
 from .notation import ref_courte, LEGENDE_REFERENCES, NOTATIONS, NOTATIONS_MANUEL
 from .manuel import developpement as developpement_manuel
 from .manuel import note as note_manuel, schemas as schemas_manuel, synthese as synthese_manuel
+from acier.assemblages import ed_saisi as ES
 
 VUES = (("Vue en plan", "plan"), ("Coupe A-A", "coupe_aa"))
 
@@ -53,7 +54,7 @@ def verdict_manuel(R):
     a_verif = bool(R.verified and R.get("a_verifier"))
     tete = ("PLATINE À VÉRIFIER — " + R.a_verifier + " — " if a_verif
             else ("PLATINE VÉRIFIÉE" if R.verified else "PLATINE NON VÉRIFIÉE") + " (calcul manuel) : ")
-    return (tete + "épaisseur requise " + req + " mm" + (" ≤ " if R.verified else " > ") + "tp = " + F(R.u.tp_u, 0)
+    return (tete + "épaisseur requise " + req + " mm" + (" ≤ " if R.verified else " > ") + "tp = " + ES.saisie(R.u.tp_u, 0)
             + " mm, selon " + selon + " et Tableau 3.4.",
             [("Tiges (acier) et appui : en information.", False),
              ("Béton d'ancrage non vérifié ici, à justifier à part.", False)])

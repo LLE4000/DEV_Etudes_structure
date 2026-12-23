@@ -77,14 +77,15 @@ print("\n=== nb")
 chk("nb(210000, 0) garde ses zéros (ils étaient ôtés : « 21 », puis le contrôle interne levait)", lambda: C.nb(210000, 0) == "210000",
     lambda: C.nb(210000, 0))
 chk("nb(100, 0) = « 100 » ; nb(1000.0, 0) = « 1000 »", lambda: C.nb(100, 0) == "100" and C.nb(1000.0, 0) == "1000")
-chk("nb(0.5, 0) ne plante plus et arrondit demi vers l'extérieur : « 1 » ; nb(-0.5, 0) = « -1 »",
-    lambda: C.nb(0.5, 0) == "1" and C.nb(-0.5, 0) == "-1", lambda: (C.nb(0.5, 0), C.nb(-0.5, 0)))
+# (lot DH, étape 4, T2 : un nombre écrit porte le signe moins « − » — avant : « -1 », « -1234,5 », « -491 », « -3,0 »)
+chk("nb(0.5, 0) ne plante plus et arrondit demi vers l'extérieur : « 1 » ; nb(-0.5, 0) = « −1 »",
+    lambda: C.nb(0.5, 0) == "1" and C.nb(-0.5, 0) == "\u22121", lambda: (C.nb(0.5, 0), C.nb(-0.5, 0)))
 chk("nb(0.4, 0) = « 0 » (pas « -0 », pas « » )", lambda: C.nb(0.4, 0) == "0" and C.nb(-0.4, 0) == "0", lambda: (C.nb(0.4, 0), C.nb(-0.4, 0)))
 chk("jamais « -0 » : nb(-0.0001) = nb(-0.0) = « 0 »", lambda: C.nb(-0.0001) == "0" and C.nb(-0.0) == "0", lambda: (C.nb(-0.0001), C.nb(-0.0)))
 chk("les zéros ne s'ôtent qu'APRÈS la virgule : nb(12.30) = « 12,3 », nb(120.0) = « 120 », nb(1.0) = « 1 »",
     lambda: (C.nb(12.30), C.nb(120.0), C.nb(1.0)) == ("12,3", "120", "1"), lambda: (C.nb(12.30), C.nb(120.0), C.nb(1.0)))
-chk("une valeur saisie reste exacte : nb(1.25) = « 1,25 », nb(0.001) = « 0,001 », nb(-1234.5) = « -1234,5 »",
-    lambda: (C.nb(1.25), C.nb(0.001), C.nb(-1234.5)) == ("1,25", "0,001", "-1234,5"))
+chk("une valeur saisie reste exacte : nb(1.25) = « 1,25 », nb(0.001) = « 0,001 », nb(-1234.5) = « −1234,5 »",
+    lambda: (C.nb(1.25), C.nb(0.001), C.nb(-1234.5)) == ("1,25", "0,001", "\u22121234,5"))
 chk("nb arrondit au-delà de dec, demi vers l'extérieur (0,0625 → « 0,063 » ; 2,675 vaut 2,67499… → « 2,67 »)",
     lambda: C.nb(0.0625) == "0,063" and C.nb(2.675, 2) == "2,67", lambda: (C.nb(0.0625), C.nb(2.675, 2)))
 chk("nb d'un très grand nombre ne lève pas : nb(1e20) = « 100000000000000000000 »", lambda: C.nb(1e20) == "1" + "0" * 20, lambda: C.nb(1e20))
@@ -93,13 +94,13 @@ chk("nb(None) = « » ; nb(nan) = « — » (au lieu de lever)", lambda: C.nb(No
 # ------------------------------------------------------------------ 2. fr et pct : demi vers l'extérieur
 print("\n=== fr, pct")
 chk("fr(490.5, 0) = « 491 » (l'arrondi au pair écrivait « 490 » à côté de « 491 » dans la formule)", C.fr(490.5, 0) == "491", C.fr(490.5, 0))
-chk("fr(-490.5, 0) = « -491 » (demi vers l'EXTÉRIEUR, pas vers +∞)", C.fr(-490.5, 0) == "-491", C.fr(-490.5, 0))
+chk("fr(-490.5, 0) = « −491 » (demi vers l'EXTÉRIEUR, pas vers +∞)", C.fr(-490.5, 0) == "\u2212491", C.fr(-490.5, 0))
 chk("fr(1.25, 1) = « 1,3 » ; fr(0.125, 2) = « 0,13 » ; fr(2.5, 0) = « 3 » (valeurs exactes en binaire)",
     (C.fr(1.25, 1), C.fr(0.125, 2), C.fr(2.5, 0)) == ("1,3", "0,13", "3"), (C.fr(1.25, 1), C.fr(0.125, 2), C.fr(2.5, 0)))
 chk("fr(2.675, 2) = « 2,67 » : 2,675 vaut 2,67499… en binaire, comme le moteur (pas d'arrondi décimal naïf)",
     C.fr(2.675, 2) == "2,67" and C.fr(1.005, 2) == "1,00", (C.fr(2.675, 2), C.fr(1.005, 2)))
 chk("fr : milliers séparés par l'espace fine insécable, virgule décimale : 1 234 567,89",
-    C.fr(1234567.891, 2) == f"1{FN}234{FN}567,89" and C.fr(-1234.5, 1) == f"-1{FN}234,5", C.fr(1234567.891, 2))
+    C.fr(1234567.891, 2) == f"1{FN}234{FN}567,89" and C.fr(-1234.5, 1) == f"\u22121{FN}234,5", C.fr(1234567.891, 2))
 chk("fr : jamais « -0 » : fr(-0.04, 1) = « 0,0 », fr(-0.4, 0) = « 0 »", C.fr(-0.04, 1) == "0,0" and C.fr(-0.4, 0) == "0",
     (C.fr(-0.04, 1), C.fr(-0.4, 0)))
 chk("fr : « — » pour None, nan, ±inf (« nan » s'écrivait)", all(C.fr(x) == "—" for x in (None, float("nan"), math.inf, -math.inf)))
@@ -114,13 +115,15 @@ if np is not None:
     lus_np = (C.fr(np.int64(5), 0), C.fr(np.float32(2.5), 1), C.fr(np.float64(490.5), 0), C.qte(np.int64(1380), "kg", 0), C.fr(np.int32(-3), 1),
               C.verdict_valeur(np.float32(452.0), "mm²", "x", nd=0).count(">452<"))
     chk("fr et qte écrivent les nombres de numpy (numpy.int64, numpy.float32 s'écrivaient « — » ; to_fixed tronquait un float32)",
-        lus_np == ("5", "2,5", "491", f"1{FN}380{NB}kg", "-3,0", 1), lus_np)
+        lus_np == ("5", "2,5", "491", f"1{FN}380{NB}kg", "\u22123,0", 1), lus_np)
 
 
 def _f_moteur(x, n):
-    """F du moteur, signe du zéro ôté (le site n'écrit jamais « -0 »)."""
-    s = FMT.F(x, n)
-    return s[1:] if s.startswith("-") and not s.strip("-0,") else s
+    """F du moteur, signe du zéro ôté (le site n'écrit jamais « -0 »), le signe moins par l'écrivain du signe du moteur
+    (``acier.ecriture.signe`` ; lot DH, étape 4, T2 : l'écran écrit « − », ``acier.formats`` — jamais modifié — le trait
+    d'union)."""
+    from acier import ecriture as EC_
+    return EC_.signe(FMT.F(x, n))
 
 
 valeurs = [k / 8 for k in range(-4000, 4001)] + [k / 1000 for k in range(-3000, 3001, 7)] + [490.5, 2.675, 1.005, 0.285, 12345.675, 1e-7]

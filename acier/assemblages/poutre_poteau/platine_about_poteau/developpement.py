@@ -93,7 +93,7 @@ def _twtP(R, c):
     lignes = [Sub("Ft,wc,Rd", "w*beff*tw*f/g/1000", dict(w=("ω", R.omega_P), beff=("beff,t,wc", R.beff_P),
                                                          tw=("tw,P", R.tw_P), f=f, g=g), c.Rd, "kN")]
     ou = ("Âme du poteau sous les boulons tendus : beff,t,wc = Σleff,1 de l'aile ; ω = 1, sans moment d'étage "
-          "(interprétation de l'outil)")
+          "(interprétation de la méthode)")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Âme du poteau", "NEd", "Ft,wc,Rd"))
 
 

@@ -27,8 +27,10 @@ from functools import lru_cache
 from typing import Dict, List, Optional, Tuple
 
 import acier.materiaux as MA
+from acier.ecriture import signe as _signe   # (le signe « − » du moteur, T2 : une source, acier/ecriture.py)
 from acier.flambement import normes as NO
 from acier.profiles import catalogue as CAT
+from acier.profiles.designation import ecrite
 
 REFERENCE = "classeur de l'ingénieur, feuille P8 (docs/acier/corniere_excel) — décisions du 10/11/2026"
 
@@ -47,7 +49,7 @@ RONDELLES_ADMISES = (0, 1, 2)
 FAMILLES = ("L", "LI")                           # cornières à ailes égales, à ailes inégales (EN 10056-1)
 LIBELLES_FAMILLE = {"L": "Ailes égales", "LI": "Ailes inégales"}
 LIBELLES_CONFIGURATION = {"A": "aile horizontale en bas", "B": "aile horizontale en haut"}
-LIBELLES_MODE = {HISTORIQUE: "méthode historique (classeur P8)", EQUILIBRE: "équilibre"}
+LIBELLES_MODE = {HISTORIQUE: "méthode historique du bureau", EQUILIBRE: "équilibre"}   # (K2.6 : sans « classeur P8 »)
 LIBELLES_ETAT_LIMITE = {ELS: "ELS — contraintes admissibles (f_y/coef)", ELU: "ELU — critère de von Mises (f_y/γ_M0, γ_M0 = 1,0)"}
 LIBELLES_SUPPORT = {VOILE: "voile en béton", POUTRE: "poutre en béton"}
 LIBELLES_TYPE_ANCRAGE = {"mecanique": "cheville mécanique", "chimique": "cheville chimique (tige scellée)",
@@ -173,8 +175,9 @@ def section_catalogue(nom: str) -> Dict:
 
 def designation(nom: str) -> str:
     """« L 120x120x15 » → « L 120×120×15 », « L 45x45x4.5 » → « L 45×45×4,5 » (le signe de multiplication et la
-    virgule du bureau)."""
-    return nom.replace("x", "×").replace(".", ",")
+    virgule du bureau) : l'écrivain COMMUN des désignations (``acier.profiles.designation.ecrite``, lot DH, étape 4,
+    K4.7), appelé — la clé du catalogue, elle, ne change jamais."""
+    return ecrite(nom)
 
 
 def nom_catalogue(texte: str) -> Optional[str]:
@@ -209,19 +212,30 @@ def nouvelle_corniere(nom: str = "Cornière 1") -> Dict:
 
 # ------------------------------------------------------------------ la section (dimensions selon l'aile horizontale)
 def _g(x: float) -> str:
-    return f"{x:g}".replace(".", ",")
+    # (lot DH, étape 4, Traitement — T2, constat « écritures » 4) le signe « − » (``acier.ecriture.signe``) : « Y − dy − d0/2
+    # = −34 mm », jamais « -34 »
+    return _signe(f"{x:g}".replace(".", ","))
 
 
 def _exact(x: float) -> str:
     """Un nombre SAISI écrit sans l'arrondir (douze chiffres significatifs, à la virgule) : un refus qui le cite ne doit pas
     montrer une valeur admise (« f_y = 355 : pas une nuance » pour 355,0000001 — audit du 28/11/2026, COR-E14)."""
-    return f"{x:.12g}".replace(".", ",")
+    return _signe(f"{x:.12g}".replace(".", ","))           # (« R = −20 kN », T2)
+
+
+def _lu(x) -> str:
+    """(lot DH, étape 4, reliquats 33 et K4.5) Une valeur REFUSÉE, telle qu'un refus la répète : un nombre écrit à la
+    française sans l'arrondir (``_exact`` : « 2,5 », jamais la repr Python « 2.5 ») ; un autre texte entre guillemets
+    français (« abc »)."""
+    if isinstance(x, (int, float)) and not isinstance(x, bool):
+        return _exact(x)
+    return f"« {x} »"
 
 
 def _f(x: float, nd: int = 1) -> str:
     """Un nombre à ``nd`` décimales FIXES, à la virgule (« 236,7 ») : les textes du moteur (hypothèses, avertissements,
     informations) s'affichent tels quels à l'écran — jamais le point décimal (relecture de la mécanique)."""
-    return f"{x:.{nd}f}".replace(".", ",")
+    return _signe(f"{x:.{nd}f}".replace(".", ","))         # (le signe « − », T2)
 
 
 def section(c: Dict) -> Dict:
@@ -299,7 +313,7 @@ def depuis_v1(c: Dict) -> Dict:
 def _nombre(cle: str, x) -> float:
     libelle = CHAMPS[cle][2]
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{libelle} : un nombre est attendu, pas {x!r}")
+        raise ValueError(f"{libelle} : un nombre est attendu, pas {_lu(x)}")
     x = float(x)
     if not math.isfinite(x):
         raise ValueError(f"{libelle} : nombre infini ou indéterminé")
@@ -350,7 +364,7 @@ def normaliser(c: Dict) -> Dict:
             _exiger(v in CHOIX[k][1], f"{k} : « {v} » n'est pas un choix admis ({' ou '.join(CHOIX[k][1])})")
         elif k in ENTIERS:
             _exiger(not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v) and float(v).is_integer(),
-                    f"{CHAMPS[k][2]} : un entier est attendu, pas {v!r}")
+                    f"{CHAMPS[k][2]} : un entier est attendu, pas {_lu(v)}")
             v = int(v)
         else:
             v = _nombre(k, v)

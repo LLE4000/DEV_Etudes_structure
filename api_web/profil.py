@@ -35,6 +35,7 @@ from acier.barre import section as SE
 from acier.barre import statique as ST
 from acier.profiles import catalogue as CAT
 from acier.profiles import familles as FA
+from acier.profiles.designation import ecrite
 from rdm import poutres as PO
 
 from . import commun as C
@@ -474,6 +475,24 @@ def _lire(valeur, quoi: str) -> float:
     return x
 
 
+def _au_mm(x: Optional[float], quoi: str, valeur) -> Optional[float]:
+    """Une LONGUEUR ou une ABSCISSE du choix de profilé, en mètres, se saisit au MILLIMÈTRE : plus de trois décimales sont
+    REFUSÉES avec un message, l'état inchangé (lot DH, étape 4, P11, reliquat 37 — décision du bureau du 19/12/2026 ; un
+    débord de 0,0005 m s'écrivait « débord 0,00 m » au dessin, « L = 2 × 0,001 m » dans la base de la flèche et « 0,0005 »
+    dans le champ). La tolérance est celle de l'écriture des longueurs (``commun.SUR_LE_MM``). None (un champ vidé, la
+    valeur automatique) passe."""
+    if x is not None and abs(1000.0 * x - round(1000.0 * x)) > C.SUR_LE_MM:
+        t = str(valeur).strip()
+        raise ValueError(f"{quoi} : « {t if len(t) <= 20 else t[:19] + '…'} » — une longueur se saisit au millimètre "
+                         "(trois décimales en mètres au plus)")
+    return x
+
+
+def _lire_m(valeur, quoi: str) -> float:
+    """Une longueur ou une abscisse en mètres (``_lire``), au millimètre (``_au_mm``)."""
+    return _au_mm(_lire(valeur, quoi), quoi, valeur)
+
+
 def _lire_vide(valeur, quoi: str) -> Optional[float]:
     """Un champ qui peut se VIDER (s_s, c : « non saisi ») : vidé, None ; sinon un nombre, comme ``_lire``."""
     if valeur is None or (isinstance(valeur, str) and not valeur.strip()):
@@ -682,13 +701,13 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         elif len(cles) == 3 and cles[2] == "-":
             del pts[_rang(cles[1], pts, "point vérifié")]
         elif len(cles) == 2:
-            pts[_rang(cles[1], pts, "point vérifié")] = _lire(valeur, "abscisse du point vérifié")
+            pts[_rang(cles[1], pts, "point vérifié")] = _lire_m(valeur, "abscisse du point vérifié")
         else:
             raise KeyError(cle)
     elif k == "debords" and len(cles) == 2 and cles[1] in ("0", "1"):
         if el["modele"] not in PO.MODELES_DEBORDS:
             raise ValueError("débords : seulement pour une barre sur deux appuis ou continue")
-        x = C.lire_auto(valeur)
+        x = _au_mm(C.lire_auto(valeur), "débord", valeur)
         x = 0.0 if x is None else x
         if cles[1] == "0":                       # un débord gauche : les abscisses glissent avec la barre
             _decaler(el, x - el["debords"][0])
@@ -720,7 +739,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
             del el["travees"][i]
         elif len(cles) == 2:
             i = _rang(cles[1], el["travees"], "travée")
-            el["travees"][i] = _lire(valeur, "portée")
+            el["travees"][i] = _lire_m(valeur, "portée")
             if not EN.L_MIN <= el["travees"][i] <= EN.L_MAX:
                 raise ValueError(f"chaque portée doit être entre {M.n(EN.L_MIN)} et {M.n(EN.L_MAX)} m")
         else:
@@ -785,7 +804,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
                 elif cles[4] == "N":
                     nt[j]["N"] = _lire(valeur, "N du tronçon")
                 elif cles[4] == "x2" and j < len(nt) - 1:
-                    nt[j]["x2"] = _lire(valeur, "fin du tronçon")
+                    nt[j]["x2"] = _lire_m(valeur, "fin du tronçon")
                 else:
                     raise KeyError(cle)
             else:
@@ -810,8 +829,10 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
                     chs[j] = _charge_neuve(valeur, L, chs[j])
                 elif champ == "sens" and chs[j]["type"] == "tri":
                     chs[j]["sens"] = str(valeur)
-                elif champ in ("v", "a") or (champ == "b" and "b" in chs[j]):
-                    chs[j][champ] = _lire(valeur, {"v": "valeur de la charge", "a": "abscisse", "b": "abscisse"}[champ])
+                elif champ == "v":
+                    chs[j][champ] = _lire(valeur, "valeur de la charge")
+                elif champ == "a" or (champ == "b" and "b" in chs[j]):
+                    chs[j][champ] = _lire_m(valeur, "abscisse")
                 elif champ == "ss" and chs[j]["type"] == "P":
                     chs[j]["ss"] = _lire_vide(valeur, "longueur d'appui")
                 elif champ == "niveau" and chs[j]["type"] != "C":       # (lot C) le niveau de CETTE charge ; celui de la barre : None
@@ -845,7 +866,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
             if cles[2] == "-":
                 del mts[j]
             elif cles[2] == "x":
-                mts[j]["x"] = _lire(valeur, "abscisse du maintien")
+                mts[j]["x"] = _lire_m(valeur, "abscisse du maintien")
             elif cles[2] == "genre":
                 mts[j]["genre"] = str(valeur)
             elif cles[2] == "neglige":              # (lot C) négligé dans M_cr (7.7)
@@ -886,13 +907,15 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
             if not el[COPIEES]:
                 del el[COPIEES]
         if cles[2] == "L" and el["mode"] == "chargee":
-            el["flambement"][cles[1]]["L"] = C.lire_auto(valeur)
+            el["flambement"][cles[1]]["L"] = _au_mm(C.lire_auto(valeur), "longueur de flambement", valeur)
+        elif cles[2] == "L":
+            el["flambement"][cles[1]]["L"] = _lire_m(valeur, "longueur de flambement")
         else:
-            el["flambement"][cles[1]][cles[2]] = _lire(valeur, "longueur de flambement" if cles[2] == "L" else "coefficient u")
+            el["flambement"][cles[1]][cles[2]] = _lire(valeur, "coefficient u")
     elif k == "flambement" and len(cles) == 3 and cles[1] in ("y", "z") and cles[2] == "courbe":      # (lot C) « » : celle de la norme
         el["flambement"][cles[1]]["courbe"] = str(valeur) if valeur else None
     elif cle == "Lc":
-        el["Lc"] = C.lire_auto(valeur)
+        el["Lc"] = _au_mm(C.lire_auto(valeur), "longueur L_c", valeur)
     elif k == "efforts" and len(cles) == 3 and cles[1] in ("service", "elu") and cles[2] in EN.EFFORTS:
         el["efforts"][cles[1]][cles[2]] = _lire(valeur, EN.SYMBOLES_EFFORTS[cles[2]])     # (audit du 28/11/2026, F11 : « M_y », pas « my »)
     elif k == "diagramme" and len(cles) == 3 and cles[1] in ("y", "z") and cles[2] in ("forme", "psi"):
@@ -1018,7 +1041,7 @@ def _entete(el: Dict, r: Dict, titre: str, legende: str) -> str:
         l2 = "Efforts imposés"
         Ls = r["longueurs"]
         l3 = f"Flambement : {M.m(Ls['y']['L'] * Ls['y']['u'])} m (axe fort) · {M.m(Ls['z']['L'] * Ls['z']['u'])} m (axe faible)"
-    return E.entete(titre.upper(), f"{C.esc(el['profil'])} · {C.esc(el['nuance'])}", [l2, l3], _bande(r), legende)
+    return E.entete(titre.upper(), f"{C.esc(ecrite(el['profil']))} · {C.esc(el['nuance'])}", [l2, l3], _bande(r), legende)
 
 
 def refus_prs(nom: str) -> str:
@@ -1080,7 +1103,7 @@ def _vues(el: Dict, r: Dict, ident: str) -> List[Dict]:
         vues.append({"cle": "barre", "titre": "Barre et efforts", "court": "Barre", "svg": DB.barre(f"{ident}_barre", el, r), "legende": leg,
                      "entete": _entete(el, r, "Barre et efforts", leg)})
     leg = "le profilé à l'échelle, ses dimensions et ses propriétés"
-    vues.append({"cle": "section", "titre": f"Section {el['profil']}", "court": "Section", "svg": vue_section(el), "legende": leg,
+    vues.append({"cle": "section", "titre": f"Section {ecrite(el['profil'])}", "court": "Section", "svg": vue_section(el), "legende": leg,
                  "entete": _entete(el, r, "Section", leg)})
     # (mise à jour 1, étape 2) les CONTRAINTES dans la section : les volets de la méthode affichée (« Les deux » : une rangée par
     # méthode), lus sur les grandeurs que chaque vérification rend de sa section ; sans volet à dessiner, pas de vue
@@ -1126,7 +1149,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     ou = "âme" if k == M.AME else M.minuscule(M.METHODES_COURT[k])
     quoi = f" · {g['titre'][:1].lower() + g['titre'][1:]} ({ou})" if g else ""
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
-            "gouvernant": f"{etat['elements'][i].get('nom') or 'Barre'} · {x['profil']}{quoi}"}
+            "gouvernant": f"{etat['elements'][i].get('nom') or 'Barre'} · {ecrite(x['profil'])}{quoi}"}
 
 
 def elements(etat: Dict, resultats: List[Dict]) -> str:
@@ -1167,7 +1190,7 @@ def _proprietes(nom: str, taux: Optional[float]) -> str:
     p = CAT.par_nom()[nom]
     dims = f"h × b = {M.n(p['h'])} × {M.n(p['b'])} mm" if p.get("h") and p.get("b") else (f"d = {M.n(p['d'])} mm" if p.get("d") else "")
     eta = f" · η = {C.fr(taux, 3)}" if taux is not None else ""
-    return (f"<b>{C.esc(nom)}</b> · {dims} · A = {M.n(p.get('A'), 2)} cm² · I<sub>y</sub> = {M.n(p.get('Iy'), 1)} cm⁴ · "
+    return (f"<b>{C.esc(ecrite(nom))}</b> · {dims} · A = {M.n(p.get('A'), 2)} cm² · I<sub>y</sub> = {M.n(p.get('Iy'), 1)} cm⁴ · "
             f"W<sub>pl,y</sub> = {M.n(p.get('Wpl_y'), 1)} cm³{eta}")
 
 
@@ -1197,8 +1220,8 @@ def _selecteur_prs(etat: Dict, el: Dict) -> str:
     for e in PP.lire_carnet(etat.get("carnet")):
         s, plats = PP.plats_entree(e, el["nuance"])
         t, statut = _candidat_prs(el, sig, plats, s["nuance"])
-        row = {"nom": s["nom"], "col": C.fr(s["masse"], 1), "taux": None, "niveau": "c", "cur": e == sien, "opt": False,
-               "prop": PP.ligne_selecteur(s, t), "masse": s["masse"]}
+        row = {"nom": s["nom"], "libelle": ecrite(s["nom"]), "col": C.fr(s["masse"], 1), "taux": None, "niveau": "c", "cur": e == sien,
+               "opt": False, "prop": PP.ligne_selecteur(s, t), "masse": s["masse"]}
         if statut in M.STATUTS_A_VERIFIER:
             row["etat"] = M.MOT_STATUT[statut].lower() if t is None else _etat_taux(t)
         elif t is not None:
@@ -1238,7 +1261,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     for nom in _noms(fams):
         t, statut = _candidat(el, sig, nom)
         tient = statut == RE.OK
-        row = {"nom": nom, "col": C.fr(CAT.par_nom()[nom]["masse"], 1), "taux": None, "niveau": "c", "cur": nom == el["profil"],
+        row = {"nom": nom, "libelle": ecrite(nom), "col": C.fr(CAT.par_nom()[nom]["masse"], 1), "taux": None, "niveau": "c", "cur": nom == el["profil"],
                "opt": tient and not vu_leger, "prop": _proprietes(nom, t)}
         vu_leger = vu_leger or tient
         if statut in M.STATUTS_A_VERIFIER:      # (bloqué, non couvert, hors domaine : sans couleur ni ★ ; le taux suivi de « ? »)

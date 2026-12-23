@@ -10,6 +10,8 @@ from typing import Dict, List, Optional
 from grues.prix import base as B
 from grues.prix.periode import JOURS_PAR_MOIS
 
+from . import prix_grues_commun as PC
+
 HEURES_NORMALES = B.reglages({})["heures_normales"]      # (la valeur par défaut du réglage, lue dans le moteur)
 
 # (la logique MA se compte en JOURS : la ligne des mois ne la concerne pas)
@@ -63,14 +65,16 @@ CYCLES = [("Loueurs", ["fichier envoyé au loueur", "rempli par le loueur", "imp
 
 
 def _nombre(x, defaut: float) -> str:
-    """« 20 », « 21,5 » : un réglage écrit à la française."""
+    """« 20 », « 21,5 » : un RÉGLAGE (une saisie de la Base des prix) écrit tel que gardé, par l'écrivain du module
+    (``prix_grues_commun.nombre`` : « {v:g} » puis « . » → « , » en écrivait un troisième, sans les milliers ; lot DH,
+    étape 4, P11 — K5.3d/K4.9)."""
     try:
         v = float(x)
     except (TypeError, ValueError):
         v = float(defaut)
     if v != v or v <= 0:
         v = float(defaut)
-    return f"{v:g}".replace(".", ",")
+    return PC.nombre(v, PC.SAISIE)
 
 
 def ce_qui_est_calcule(logique: str, contribution: Optional[str] = None, jours_par_mois=None, heures_normales=None) -> List[str]:

@@ -24,7 +24,9 @@ class Verification:
                      résultats intermédiaires ;
     - ``ess``      : vérification « essentielle » (export texte court, note) ;
     - ``eta``      : Ed/Rd (1e9 si Rd = 0 et Ed > 0) ; None si inactive ;
-    - ``ok``       : eta ≤ 1 + 1e-9 ; None si inactive."""
+    - ``ok``       : eta ≤ 1 + 1e-9 ; None si inactive ;
+    - ``ed_saisi`` : (lot DH, étape 4, R10) l'Ed EST un effort tel que saisi — le moteur le NOMME
+                     (``acier/assemblages/ed_saisi.py``) ; l'écran et la note l'écrivent alors tel que saisi."""
     key: str
     grp: str
     label: str
@@ -39,6 +41,7 @@ class Verification:
     ess: bool = False
     eta: Optional[float] = None
     ok: Optional[bool] = None
+    ed_saisi: bool = False
 
     def to_dict(self):
         return asdict(self)

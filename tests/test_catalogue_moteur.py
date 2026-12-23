@@ -47,6 +47,7 @@ sys.path.insert(0, RACINE)
 from acier.profiles import catalogue as CAT  # noqa: E402
 from acier.profiles import consultation as CO  # noqa: E402
 from acier.profiles import familles as F  # noqa: E402
+from acier.profiles.designation import ecrite  # noqa: E402
 
 OK, KO = [], []
 
@@ -737,7 +738,9 @@ def ecarts_site(o) -> tuple:
         cols = [(_html.unescape(t.group(1)).split(" — ")[0] if (t := re.search(r'title="([^"]*)"', a)) else _txt(x).strip()) for a, x in th]
         corps = re.search(r"<tbody>(.*?)</tbody>", vt["svg"], re.S).group(1)
         rows = [[_txt(td) for td in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)] for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", corps, re.S)]
-        noms = [x["Profilé"] for x in o["df"]]
+        # (lot DH, étape 4, P11, K4.7 — le harnais SUIT : la liste du site ÉCRIT la désignation, designation.ecrite ; la
+        #  parité porte sur la clé, que l'écriture rend une à une — « L 70x70x9 » s'écrit « L 70×70×9 »)
+        noms = [ecrite(x["Profilé"]) for x in o["df"]]
         vus = [r_[0] if r_[0] in noms else re.sub(r"(perso)?\d?$", "", r_[0]) for r_ in rows]
         if vus != noms:
             out.append(("liste", noms[:4], vus[:4]))
@@ -773,7 +776,7 @@ def ecarts_site(o) -> tuple:
         if [(x.replace(" ", ""), y, z_) for x, y, z_ in a] != [(x.replace(" ", ""), y, z_) for x, y, z_ in b]:
             out.append(("fiche", a[:2], b[:2]))
         h3 = re.search(r"<h3>(.*?)</h3>", next(x for x in o["md"] if "<div class='prf-fiche'>" in x)).group(1)
-        if f"<b>{_html.escape(h3)}</b>" not in res["resultat"]:
+        if f"<b>{_html.escape(ecrite(h3))}</b>" not in res["resultat"]:          # (K4.7 — suit : le nom ÉCRIT)
             out.append(("nom de la fiche", h3))
         it = [c for c in o["captions"] if c.startswith("It : ")]
         if it and it[0][5:-1].replace(".", ",") not in _txt(res["resultat"]).replace(".", ","):

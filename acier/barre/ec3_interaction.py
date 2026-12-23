@@ -51,6 +51,20 @@ from . import ec3_deversement as DV
 from . import prs as PR
 from .resultat import NOK, NON_COUVERT, Journal, Refus, fr as _fr, terme as _t
 
+
+def departage(x: float, nd: int = 3, limite: float = 1.0) -> str:
+    """Une variante de l'interaction écrite à ``nd`` décimales (``resultat.fr``), sauf quand cette écriture tombe sur celle
+    de sa ``limite`` alors qu'elle ne l'est pas : alors avec les décimales qui les DÉPARTAGENT (la règle de
+    ``acier.formats.f_ecart``, six de plus au plus) — 1,00031 s'écrit « 1,0003 », jamais « 1,000 » à côté de sa limite 1,
+    qu'il dépasse (lot DH, étape 4, T6 : la classe « a < a » que l'étape 3 a corrigée pour les soudures)."""
+    s = _fr(x, nd)
+    if x == limite or s != _fr(limite, nd):
+        return s
+    for n in range(nd + 1, nd + 7):
+        if _fr(x, n) != _fr(limite, n):
+            return _fr(x, n)
+    return _fr(x, nd + 6)
+
 REF = "EN 1993-1-1 § 6.3.3, annexe D ANB"
 W_MAX = 1.5                      # w_y, w_z ≤ 1,5
 
@@ -312,7 +326,8 @@ def ajouter(J: Journal, d: Dict) -> None:
         nom_v = "γ_M0" if g_npl == gM1 else "γ_M1"
         # (lot DH, étape 3, K2.5) une réserve qui DIT deux rapports : nommée avec ses grandeurs (« gamma » : le γ de la
         # variante) — la note sans les taux la garde, sans ses valeurs
-        J.alerte("npl_gamma_M0", "attention", f"n_pl avec {nom_v} : (6.61) {_fr(variante['t61'], 3)} ; (6.62) {_fr(variante['t62'], 3)} — à confirmer.",
+        J.alerte("npl_gamma_M0", "attention",
+                 f"n_pl avec {nom_v} : (6.61) {departage(variante['t61'])} ; (6.62) {departage(variante['t62'])} — à confirmer.",
                  rapport={"gamma": nom_v, "t61": variante["t61"], "t62": variante["t62"]})
     gab_LT = "e_66_" if susceptible else "e_66a_"
     for id_, eq, chi, a, ky, kz in (("E-661", "6.61", chiy, "y", kyy, kyz), ("E-662", "6.62", chiz, "z", kzy, kzz)):

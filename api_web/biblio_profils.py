@@ -32,6 +32,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from acier.profiles import catalogue as CAT
 from acier.profiles import consultation as CO
 from acier.profiles import familles as F
+from acier.profiles.designation import ecrite
 
 from . import biblio_beton as BB
 from . import catalogue as CW
@@ -324,7 +325,7 @@ def _barre_profils(r: Dict, n: int, montres: int) -> str:
     """La barre compacte : la recherche, les séries courantes, « Filtres » et « Affichage », ce qui est posé, le nombre
     de profilés ; puis les familles."""
     corps_f, bornes = _filtres(r)
-    l1 = (f'<span class="bib-p bib-p-rech">{_texte("recherche", r["recherche"], "HEA 100 · IPE 750 · 100x100 · L 50…")}</span>'
+    l1 = (f'<span class="bib-p bib-p-rech">{_texte("recherche", r["recherche"], "HEA 100 · IPE 750 · 100×100 · L 50…")}</span>'
           + BB._champ("courants", "", BB._case("courants", r["courants"], "Séries courantes", CO.AIDE_COURANTS))
           + f'<span class="bib-p bib-p-menu">{_menu("filtres", "filter", "Filtres", corps_f, str(bornes) if bornes else "")}</span>'
           + f'<span class="bib-p bib-p-menu">{_menu("affichage", "layout-grid", "Affichage", _affichage(r, n, montres))}</span>'
@@ -356,7 +357,7 @@ def _ligne(p: Dict, ligne: Dict, cols: Sequence[str], tri: str, ouvert: Optional
     fa = f'<td class="fa">{C.esc(p["famille"])}</td>' if famille else ""
     tds = "".join(f'<td{" class=" + chr(34) + "tri" + chr(34) if c == tri else ""}>{CW._valeur(ligne[CO.entete(c)], c)}</td>' for c in cols)
     return (f'<tr{" class=" + chr(34) + "on" + chr(34) if on else ""}{BB._sel({"profil": p["nom"]})}>'
-            f'<th class="nm{" cur" if on else ""}">{C.esc(p["nom"])}{mk}</th>{fa}{tds}</tr>')
+            f'<th class="nm{" cur" if on else ""}">{C.esc(ecrite(p["nom"]))}{mk}</th>{fa}{tds}</tr>')
 
 
 def _ailleurs(r: Dict) -> List[Dict]:
@@ -447,16 +448,16 @@ def _apercu(p: Dict, r: Dict, lst: Sequence[Dict]) -> str:
     if CW._bornes_actives(r):
         leger = CW._plus_leger(lst)
         if leger["nom"] == p["nom"]:
-            leger_html = f'<div class="bib-leger"><i class="mk">★</i><span>{C.esc(p["nom"])} est le plus léger qui satisfait les filtres.</span></div>'
+            leger_html = f'<div class="bib-leger"><i class="mk">★</i><span>{C.esc(ecrite(p["nom"]))} est le plus léger qui satisfait les filtres.</span></div>'
         else:
-            leger_html = (f'<div class="bib-leger"><i class="mk">★</i><span>Le plus léger qui satisfait les filtres : <b>{C.esc(leger["nom"])}</b>'
+            leger_html = (f'<div class="bib-leger"><i class="mk">★</i><span>Le plus léger qui satisfait les filtres : <b>{C.esc(ecrite(leger["nom"]))}</b>'
                           f'{NBSP}·{NBSP}{CW._masse(leger["masse"])}{NBSP}kg/m</span>'
-                          f'<button type="button" class="btn sm"{BB._sel({"profil": leger["nom"]})}>Ouvrir {C.esc(leger["nom"])}</button></div>')
+                          f'<button type="button" class="btn sm"{BB._sel({"profil": leger["nom"]})}>Ouvrir {C.esc(ecrite(leger["nom"]))}</button></div>')
     dessin = CW._dessin(lambda: D.section("bib_apr", p, complet=True, k=K_APERCU), "")
     return (f'<div class="bib-pf" data-forme="{C.esc(F.FAMILLES[p["famille"]]["forme"])}">'
-            f'<div class="bib-pf-h">{vig}<div class="bib-pf-n"><b class="bib-val">{C.esc(p["nom"])}<small>{CW._masse(p["masse"])}{NBSP}kg/m</small></b>'
+            f'<div class="bib-pf-h">{vig}<div class="bib-pf-n"><b class="bib-val">{C.esc(ecrite(p["nom"]))}<small>{CW._masse(p["masse"])}{NBSP}kg/m</small></b>'
             f'<span class="bib-pf-f">{_norme_txt(p)}</span></div>{_bouton_agrandir()}</div>'
-            f'<div class="bib-pf-des" role="img" aria-label="Section {C.esc(p["nom"])} cotée">{dessin}</div>'
+            f'<div class="bib-pf-des" role="img" aria-label="Section {C.esc(ecrite(p["nom"]))} cotée">{dessin}</div>'
             f'<div class="bib-pf-p">{_axes(p)}</div>{leger_html}</div>')
 
 
@@ -506,7 +507,7 @@ def _sources_profils(p: Optional[Dict], complet: bool = False) -> List[str]:
     """Les sources : sous le tableau, une ligne (le fichier, sa version, la norme des dimensions du profilé ouvert) ;
     dans la fiche (``complet``), le calcul des propriétés et leur contrôle croisé en plus (méta du catalogue)."""
     m = CO.methode_et_sources()
-    tete = (f"Catalogue du bureau : {C.esc(m['fichier'])}, version {C.esc(str(m['version']))} du {C.esc(CW._date(m['date']))}, "
+    tete = (f"Catalogue du bureau, version {C.esc(str(m['version']))} du {C.esc(CW._date(m['date']))}, "
             f"{C.fr(m['nombre'], 0)} profilés")
     if p is not None:
         tete += f" · dimensions {C.esc(p['famille'])} : {C.esc(F.FAMILLES[p['famille']]['norme'])}"
@@ -550,10 +551,10 @@ def _fiche_profil(p: Dict, r: Dict) -> str:
     if CO.methode_it(p):
         notes += f'<div class="bib-src">{C.icon("info")}<span>I<sub>t</sub> : {C.esc(CW._methode_txt(CO.methode_it(p)))}.</span></div>'
     if p.get("note"):
-        notes += f'<div class="bib-av bib-pf-note">{C.icon("info")}<span>{C.esc(p["nom"])} : {C.symb_math(p["note"])}.</span></div>'
+        notes += f'<div class="bib-av bib-pf-note">{C.icon("info")}<span>{C.esc(ecrite(p["nom"]))} : {C.symb_math(p["note"])}.</span></div>'
     sources = _sources_profils(p, complet=True)
     dessin = CW._dessin(lambda: D.section("bib_sec", p, complet=True), "")
-    return (_acier()._tete_fiche(f'{C.esc(p["nom"])} · {CW._masse(p["masse"])}{NBSP}kg/m', _norme_txt(p))
+    return (_acier()._tete_fiche(f'{C.esc(ecrite(p["nom"]))} · {CW._masse(p["masse"])}{NBSP}kg/m', _norme_txt(p))
             + f'<div class="bib-pq-b bib-pfx"><div class="bib-pfx-g"><div class="bib-pq-des">{dessin}</div>'
             f'<div class="bib-pf-p">{_axes(p)}</div>{notes}</div>'
             f'<div class="bib-pfx-d"><table class="bib-pq-t bib-fiche"><tbody>{lignes}</tbody></table>'
@@ -582,9 +583,9 @@ def rendre(params: Dict, hote: str) -> Dict:
                 "sources": BB._sources(*sources), "fiche": fiche, "params": L.out, "message": L.message()}
     phrase = f"{C.esc(D.legende(p))} — " + " · ".join(
         f"{CW.symbole(c)} = {CAT.formater(p[c], c)}{NBSP}{C.esc(CAT.UNITE.get(c, ''))}" for c in ("A", "Iy", "Wpl_y", "Iz") if p.get(c) is not None)
-    termes = [{"symbole": BB._texte_brut(CW.symbole(c)), "nom": CO.entete(c), "valeur": p[c], "unite": u, "regle": "catalogue du bureau (acier/donnees/profiles.json)"}
+    termes = [{"symbole": BB._texte_brut(CW.symbole(c)), "nom": CO.entete(c), "valeur": p[c], "unite": u, "regle": "catalogue du bureau"}
               for _g, props in CO.fiche(p) for c, _lib, _val, u, _a in props]
-    fiche = A._fiche(f"Profilé {p['nom']}", "m", p["masse"], "kg/m", L.out, termes, [BB._texte_brut(s) for s in sources],
+    fiche = A._fiche(f"Profilé {ecrite(p['nom'])}", "m", p["masse"], "kg/m", L.out, termes, [BB._texte_brut(s) for s in sources],
                      texte=CW._masse(p["masse"]), phrase=phrase)
     return {"titre": "Profilés", "barre": barre, "tableau": tableau, "bande": _apercu(p, r, lst), "pourquoi": _fiche_profil(p, r),
             "sources": BB._sources(*sources), "fiche": fiche, "params": L.out, "message": L.message()}

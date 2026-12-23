@@ -215,7 +215,7 @@ tc = textes(c)
 chk("q_h, q_v, Q_r étiquetés ; H = 1100 ; b_p et e_x (niveau 2) ; h_p 50 ; les trois pièces nommées ; titre « Coupe A-A »",
     all(any(t == n for t in tc) for n in ("q_h", "q_v", "Q_r")) and any("H = 1100" in t for t in tc) and any("b_p" in t and "150" in t for t in tc)
     and any("e_x" in t and "100" in t for t in tc) and any("h_p" in t and "50" in t for t in tc)
-    and any("RHS 50x30x3 · main courante" in t for t in tc) and any("RHS 50x30x3 · montant" in t for t in tc) and any("lisse basse" in t for t in tc)
+    and any("RHS 50×30×3 · main courante" in t for t in tc) and any("RHS 50×30×3 · montant" in t for t in tc) and any("lisse basse" in t for t in tc)
     and any(t == "Coupe A-A" for t in tc))
 chk("niveau 1 : pas de e_x dans la coupe", not any("e_x" in t for t in textes(vue(res, "coupe", 1))))
 cLi = vue(rLi, "coupe")
@@ -310,7 +310,7 @@ print("\n=== 7. Section ===")
 s = vue(res, "section")
 chk("RHS 50x30x3 : contour extérieur, trou, axes y et z, cotes b = 30, h = 50, t 3, nom et masse",
     len([q for q in prims(s, "poly", "pp") if len(q["pts"]) > 100]) == 1 and len([q for q in prims(s, "poly", "bo") if len(q["pts"]) > 100]) == 1
-    and all(any(t == n for t in textes(s)) for n in ("y", "z", "b 30", "h = 50", "t 3")) and any("RHS 50x30x3 · 3,41 kg/m" in t for t in textes(s)))
+    and all(any(t == n for t in textes(s)) for n in ("y", "z", "b 30", "h = 50", "t 3")) and any("RHS 50×30×3 · 3,41 kg/m" in t for t in textes(s)))
 trou = [(float(x), -float(y)) for x, y in BI.contours(res["section_montant"])[1]]
 hach = [l for q in prims(s, "path", "ht") for l in q["lignes"]]
 chk("aucune hachure ne traverse le trou : le milieu de chaque segment est dans la paroi, et il y en a au moins 12",
@@ -363,7 +363,7 @@ cSM = vue(rSM, "coupe")
 chk("sans montant : la coupe A-A n'a ni montant ni platine ni cheville, la main courante et la lisse basse coupées restent",
     not prims(cSM, "rect", "pp") and not prims(cSM, "path", "hd") and len([q for q in prims(cSM, "poly", "pp") if len(q["pts"]) > 50]) == 2
     and any("sans montant" in t for t in textes(cSM)))
-chk("sans montant : la section est celle de la main courante, chargée par q_h", any(t == "q_h" for t in textes(vue(rSM, "section"))) and "RHS 50x30x3" in " ".join(textes(vue(rSM, "section"))))
+chk("sans montant : la section est celle de la main courante, chargée par q_h", any(t == "q_h" for t in textes(vue(rSM, "section"))) and "RHS 50×30×3" in " ".join(textes(vue(rSM, "section"))))
 rRp = ET.verifier(cas(geometrie={"pente": 32.0}))
 eRp = vue(rRp, "elevation")
 mc = [q for q in prims(eRp, "poly", "ps") if len(q["pts"]) == 4 and max(x for x, _ in q["pts"]) - min(x for x, _ in q["pts"]) > 2000]
@@ -392,6 +392,96 @@ for nom, r in (("défaut", res), ("L mur", rL), ("au mur", rM), ("U", rU), ("lis
             ("M1" in texte or "C1" in texte) and "Coupe A-A" in texte and "Platine" in texte)
     except Exception as ex:  # noqa: BLE001
         chk(f"{nom} : toutes les vues se peignent", False, f"{type(ex).__name__}: {ex}"[:200])
+
+# ================================================================
+print("\n=== 9 bis. Textes de la vue en plan et de la section (lot DH, étape 4, P9 — K1.5) ===")
+
+
+def boites_textes(d, T):
+    """Chaque texte d'une vue avec sa boîte à sa taille IMPRIMÉE ``T`` au moins (la règle de place libre, ``rdm.placement`` :
+    sa hauteur, la largeur prudente du module) : [(texte, Boite, taille)] — les étiquettes à halo, leur texte seul."""
+    out = []
+
+    def rec(lst, ox=0.0, oy=0.0, rot=False):
+        for p in lst:
+            if p["t"] == "text" and str(p.get("txt") or "").strip():
+                x = p["x"] if p.get("x") is not None else 0.0
+                y = p["y"] if p.get("y") is not None else 0.0
+                taille = max(p["size"], T)
+                ancre = p.get("anchor") if p.get("anchor") in SC.PL.ANCRES and p.get("x") is not None else "middle"
+                b = SC.PL.boite(x, y, p["txt"], taille, ancre, SC.largeur_prudente, True)
+                if rot:                    # (une étiquette tournée d'un quart de tour : une cote verticale)
+                    b = SC.PL.Boite(b.y0, -b.x1, b.y1, -b.x0)
+                out.append((p["txt"], SC.PL.Boite(ox + b.x0, oy + b.y0, ox + b.x1, oy + b.y1), taille))
+            elif p["t"] == "g":
+                if p.get("x") is not None:
+                    rec(p["enfants"], ox + p["x"], oy + p["y"], bool(p.get("rot")))
+                else:
+                    rec(p["enfants"], ox, oy, rot)
+    rec(d.corps)
+    rec(d.cotes)
+    return out
+
+
+def dans_vue(d, b):
+    x, y, w, h = d.viewbox
+    return b.x0 >= x - 1e-6 and b.y0 >= y - 1e-6 and b.x1 <= x + w + 1e-6 and b.y1 <= y + h + 1e-6
+
+
+def se_touchent(d, T):
+    """Les paires de textes de la vue qui se touchent à leur taille imprimée (la règle ``rdm.placement.gene``, à
+    l'écart d'un texte imprimé à ``SC.T_MIN_KIT`` pt) — hors des étiquettes de cote du kit, que K1.5 ne place pas."""
+    bt = [(t, b, s) for t, b, s in boites_textes(d, T)]
+    pt = SC.T_MIN_KIT / T
+    return [(a[0], b[0]) for i, a in enumerate(bt) for b in bt[i + 1:] if SC.PL.gene(a[1], a[2], b[1], b[2], pt)]
+
+
+rD = ET.verifier(cas())
+formes = (("droite", rD), ("en L", rL), ("en U", rU), ("au mur", rM), ("en U au mur", ET.verifier(cas("murale", geometrie={"forme": "U"}))))
+avant = len(SC.REFUS_PLAN)
+for nom, r in formes:
+    for T in (None, 2.0, 3.0):           # l'écran, puis la note qui imprime les textes à 2 et 3 fois le corps
+        d0 = vue(r, "plan", lvl=1)
+        d = SC.plan(r, SC.options_schemas(lvl=1), t=T * d0.fs if T else None)
+        noms = [(t, b) for t, b, _s in boites_textes(d, d.fs if not T else T * d0.fs) if re.fullmatch(r"[MC]\d+", t)]
+        n_attendus = len(r["geometrie"]["montants"])
+        hors = [t for t, b in noms if not dans_vue(d, b)]
+        lab = "l'écran" if not T else f"imprimés à {T:g} fois le corps"
+        chk(f"plan {nom} ({lab}) : chaque nom de montant est DANS la vue ({len(noms)} sur {n_attendus}) — avant, ceux du 2e tronçon "
+            "étaient posés hors du viewBox, invisibles", len(noms) == n_attendus and not hors, (len(noms), n_attendus, hors))
+        touche = se_touchent(d, d.fs if not T else T * d0.fs)
+        chk(f"plan {nom} ({lab}) : aucun texte n'en touche un autre (noms, charge, « A », titre, bloc des charges, cotes)", not touche, touche[:6])
+chk("plan : aucun nom de montant sans place libre (aucun ne se range à la ligne de secours)", len(SC.REFUS_PLAN) == avant, SC.REFUS_PLAN[avant:])
+for nom, r in (("RHS 50x30x3", res), ("CHS 48,3×3,2", rC), ("main courante seule", rSM)):
+    for T in (None, 1.5):
+        d0 = vue(r, "section", lvl=1)
+        d = SC.section(r, SC.options_schemas(lvl=1), t=T * d0.fs if T else None)
+        tt = boites_textes(d, d.fs if not T else T * d0.fs)
+        y = [b for t, b, _s in tt if t == "y"]
+        tag = [b for t, b, _s in tt if t.startswith("t ")]
+        lab = "l'écran" if not T else f"imprimés à {T:g} fois le corps"
+        touche = se_touchent(d, d.fs if not T else T * d0.fs)
+        chk(f"section {nom} ({lab}) : « y » est posé, dans la vue, et aucun texte n'en touche un autre (avant : « y » collé sur « t 3 »"
+            " et caché par son fond)", len(y) == 1 and dans_vue(d, y[0]) and not touche and all(dans_vue(d, b) for b in tag), (touche[:4], tag))
+
+# les deux COPIES NOMMÉES de schemas.py et ce qu'elles copient
+from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402
+from api_web import commun as CW  # noqa: E402
+vu = []
+_dt = RP.draw_text
+RP.draw_text = lambda c, x, y, txt, police, taille, *a, **k: vu.append(taille)
+try:
+    RP._peindre_prim(None, {"t": "text", "cls": ["tx"], "x": 0.0, "y": 0.0, "txt": "M1", "size": 10.0, "anchor": "middle"}, (), 0.01,
+                     lambda v: v, lambda v: v, SC.PALETTE)
+finally:
+    RP.draw_text = _dt
+chk(f"T_MIN_KIT = {SC.T_MIN_KIT:g} pt est la plus petite taille qu'imprime le peintre du kit (un texte de corps 10 peint à 0,01 : {vu})",
+    vu == [SC.T_MIN_KIT])
+ecarts = [ch for ch in [chr(c) for c in range(32, 0x2200)] if ch != "_"
+          for g in (False, True) if SC.largeur_prudente(ch, 10.0, g) != CW.largeur_ecran(ch, 10.0, g)]
+chk("largeur_prudente est la table de l'écran (api_web.commun.largeur_ecran), caractère par caractère, « _ » excepté (la note "
+    "l'imprime : il compte comme un signe)", SC.LARGEUR_PRUDENTE == CW.LARGEUR_ECRAN and not ecarts
+    and SC.largeur_prudente("_", 10.0) > CW.largeur_ecran("_", 10.0), ecarts[:6])
 
 # ================================================================
 print("\n=== 10. Pureté ===")

@@ -616,8 +616,9 @@ chk("une âme qui VOILE alors que l'Eurocode 3 passe (IPE 750x134 S355, V_z = 1 
     and "Âme et raidisseurs Non conforme · 107 %" in tv and voile["resume"]["niveau"] == "r" and "Eurocode 3 Conforme NBN" in tv, tv[:400])
 chk("… le taux de la barre est alors celui de l'ÂME, qui ne passe pas (107 %, et non les 94 % de l'Eurocode) : le résumé de la note, la ligne "
     "« Profilé » ; une âme qui PASSE ne compte pas — un raidisseur à 98 % ne change pas le taux d'une barre à 74 %",
-    voile["resume"]["taux"] == 107 and voile["resume"]["gouvernant"] == "B1 · IPE 750x134 · voilement de l'âme par cisaillement (âme)"
-    and re.search(r"Profilé IPE 750x134 (ELS|Eurocode 3) ", tv) is not None and PR.pire(moteur(voile["etat"]["elements"][0]))[0] == "ame"      # (C4 : la ligne sans taux)
+    # (lot DH, étape 4, P11, K4.7 — le harnais SUIT : la désignation affichée est celle d'ecrite(), « IPE 750×134 »)
+    voile["resume"]["taux"] == 107 and voile["resume"]["gouvernant"] == "B1 · IPE 750×134 · voilement de l'âme par cisaillement (âme)"
+    and re.search(r"Profilé IPE 750×134 (ELS|Eurocode 3) ", tv) is not None and PR.pire(moteur(voile["etat"]["elements"][0]))[0] == "ame"      # (C4 : la ligne sans taux)
     and PR.taux_barre(moteur(rep["etat"]["elements"][0])) == max(x["taux_max"] for x in moteur(rep["etat"]["elements"][0])["methodes"].values())
     and neuf["resume"]["taux"] == 88 and PR.pire(r0)[0] == "historique", (voile["resume"], tv[:300]))
 
@@ -1118,8 +1119,8 @@ def refus_80():
     P._RESULTATS.clear()
     r_ = req(action="calculer", etat=note(barre(profil="HL 920x970")))
     t_ = " ".join(texte(r_[k]) for k in ("resultat", "volets"))
-    return [("HL 920x970 (semelle de 89,9 mm) : l'écran écrit « épaisseur 89,9 mm > 80 mm : hors du domaine du module », virgule décimale, "
-             "jamais « 89.9 »", "épaisseur 89,9 mm > 80 mm : hors du domaine du module" in t_ and "89.9" not in t_,
+    return [("HL 920x970 (semelle de 89,9 mm) : l'écran écrit « épaisseur 89,9 mm > 80 mm : hors du domaine de calcul », virgule décimale, "
+             "jamais « 89.9 »", "épaisseur 89,9 mm > 80 mm : hors du domaine de calcul" in t_ and "89.9" not in t_,
              re.findall(r"épaisseur [^:]*:", t_)[:2])]
 
 
@@ -1133,7 +1134,7 @@ vrai_ = NU._lire
 
 def _lire_point(lecteur, nuance, t, produit, norme_produit):
     if t > NO.T_MAX_TABLEAU:                             # l'ancien refus : le nombre écrit par Python (« 89.9 »)
-        raise NU.Refus(f"épaisseur {t:g} mm > {NO.T_MAX_TABLEAU:g} mm : hors du domaine du module")
+        raise NU.Refus(f"épaisseur {t:g} mm > {NO.T_MAX_TABLEAU:g} mm : hors du domaine de calcul")
     return vrai_(lecteur, nuance, t, produit, norme_produit)
 
 
@@ -1481,7 +1482,7 @@ def maintien_ecran():
                cas=[{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "P", "v": 20.0, "a": 3.0, "ss": 100.0}]}])
     r_ = req(action="calculer", etat=note(b_))
     tr_, tv_ = texte(r_.get("resultat", "")), texte(r_.get("volets", ""))
-    fait = "semelle haute sans maintien (EN 1993-1-5, 6.1(1))"
+    fait = "semelle haute sans maintien (EN 1993-1-5, § 6.1(1))"
     b2_ = barre(maintiens=[], appuis={"mode": "ame", "ss": None, "c": None},
                 cas=[{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "P", "v": 250.0, "a": 0.5, "ss": None}]}])
     tr2_ = texte(req(action="calculer", etat=note(b2_)).get("resultat", ""))
@@ -1631,9 +1632,10 @@ MUTATIONS_C0 = (
      lambda vrai: _source_mutee(vrai, "        niv = niveau_methode(x)", '        niv = C.niveau(x.get("taux_max")) if x.get("taux_max") is not None else "n"')),
     # (lot C, C4 — le harnais suit : la ligne « Profilé » n'a plus de taux ni de couleur ; la mutation qui la peignait au taux seul
     #  devient : la ligne « Profilé » redit le taux de la barre, en vert)
+    # (lot DH, étape 4, P11, K4.7 — le harnais SUIT : la ligne écrit la désignation par ecrite())
     ("la ligne « Profilé » redit le taux de la barre, en vert", P, "R",
-     lambda vrai: _source_mutee(vrai, '<span>{C.esc(r["profil"])}</span>{C.icon("chevron-down")}</button></div></div>\')',
-                                '<span>{C.esc(r["profil"])}</span>{C.icon("chevron-down")}</button><span class="pct p">{M.taux_txt(taux_barre(r))}</span></div></div>\')')),
+     lambda vrai: _source_mutee(vrai, '<span>{C.esc(ecrite(r["profil"]))}</span>{C.icon("chevron-down")}</button></div></div>\')',
+                                '<span>{C.esc(ecrite(r["profil"]))}</span>{C.icon("chevron-down")}</button><span class="pct p">{M.taux_txt(taux_barre(r))}</span></div></div>\')')),
     ("la case de la comparaison peinte au taux seul (niveau_taux)", P, "R",
      lambda vrai: _source_mutee(vrai, 'return M.couleur_taux(case["statut"], case["taux"]) if case else "c"',
                                 'return C.niveau(case["taux"]) if case and case["taux"] is not None else "c"')),
@@ -2197,7 +2199,7 @@ FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combina
     #  saisie, ``C.metres`` : « à 6,13 m » à côté de « L = 2 × 0,125 m » → « à 6,125 m »)
     "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),), "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
     "un débord de 0,05 m": ((("debords/1", "0.05"),), "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
-    "un débord de 0,1234 m (jamais plus de trois décimales)": ((("debords/1", "0.1234"),), "0,7 mm · L/374, L = 2 × 0,123 m", "G + Q, à 6,12 m"),
+    # (lot DH, étape 4, P11, reliquat 37 — le harnais SUIT : un débord de 0,1234 m est REFUSÉ, l'état inchangé ; voir plus bas)
     # (relecture NA8) l'extrême de la règle acceptée le 15/12/2026 : un débord de 1 mm gouverne encore (L/f ≈ 2/θ) ; la valeur
     # s'arrondit à 0,0 mm ; x, au bout du débord, s'écrit au millimètre (« 6,001 m » — lot DH, K5.2 ; avant, au centimètre, il tombait
     # sur l'appui, « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
@@ -2228,7 +2230,7 @@ def fleche_ecran():
         (f"le pied de {len(FLECHE24)} barres : la zone la plus défavorable et la base de son L — la barre neuve « 10,0 mm · L/599 » (une "
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
          "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 2,6 mm · L/1 134, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
-         "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m », « L = 2 × 0,123 m » (0,1234 saisi) ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
+         "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m » ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
          "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m »)", not faux_, faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
         ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
@@ -2242,6 +2244,40 @@ def fleche_ecran():
 
 for nom_, ok_, info_ in fleche_ecran():
     chk(nom_, ok_, info_)
+
+
+# (lot DH, étape 4, P11, reliquat 37 — décision du bureau du 19/12/2026) une LONGUEUR ou une ABSCISSE du choix de profilé, en
+# mètres, se saisit au millimètre : au-delà, REFUSÉE avec un message, l'état inchangé (« 0,0005 » s'écrivait « débord 0,00 m »
+# au dessin, « L = 2 × 0,001 m » dans la base de la flèche, « 0,0005 » dans le champ). Chaque champ de longueur, sondé
+AU_DELA_MM = (("debords/1", "0,0005"), ("debords/0", "0.1234"), ("travees/0", "6,0005"), ("cas/0/charges/0/a", "1,2345"),
+              ("Lc", "4,0001"), ("flambement/z/L", "3,0005"), ("points/0", "2,0005"))
+
+
+def au_dela_mm():
+    e_ = enchainer(e0, ("points/+", ""), ("cas/0/charges/0/type", "P"))["etat"]
+    out = {}
+    for ch_, v_ in AU_DELA_MM:
+        r_ = req(action="modifier", etat=copy.deepcopy(e_), chemin=ch_.split("/"), valeur=v_)
+        out[ch_] = (r_["ok"] and r_["etat"] == e_ and "au millimètre" in (r_.get("message") or ""), r_.get("message"))
+    r_ = req(action="modifier", etat=copy.deepcopy(e_), chemin=["debords", "1"], valeur="0,125")
+    out["0,125 (sur le millimètre) accepté"] = (r_["ok"] and r_.get("message") is None and r_["etat"]["elements"][0]["debords"][1] == 0.125, "")
+    return out
+
+
+VUS_MM = au_dela_mm()
+chk(f"une longueur saisie au-delà du millimètre est REFUSÉE, avec son message, l'état inchangé ({len(AU_DELA_MM)} champs : débords, "
+    "portée, abscisse d'une charge, L_c, longueur de flambement, point vérifié) ; « 0,125 » passe",
+    all(ok_ for ok_, _m in VUS_MM.values()), {k_: m_ for k_, (ok_, m_) in VUS_MM.items() if not ok_})
+chk("… le message nomme le champ et la règle : « débord : « 0,0005 » — une longueur se saisit au millimètre (trois décimales en "
+    "mètres au plus) »", VUS_MM["debords/1"][1] == "Saisie refusée : débord : « 0,0005 » — une longueur se saisit au millimètre (trois "
+                                                     "décimales en mètres au plus)", VUS_MM["debords/1"][1])
+_vrai_mm = P._au_mm
+P._au_mm = lambda x, quoi, valeur: x
+try:
+    VUS_MM_MUTE = au_dela_mm()
+finally:
+    P._au_mm = _vrai_mm
+chk("témoin de mutation — la règle du millimètre retirée : la sonde le voit", not all(ok_ for ok_, _m in VUS_MM_MUTE.values()))
 # (lot DH, K6.1, le test SUIT : le formateur du rapport est api_web/fleche.py, une écriture pour tout le site ; profil_mots n'en
 #  garde que deux enveloppes — les mutations portent sur le formateur lui-même)
 MUTATIONS24 = (
@@ -2251,8 +2287,9 @@ MUTATIONS24 = (
     ("la travée sans son numéro (« L = 3,00 m »)", FL, "base_fleche",
      lambda vrai: _source_mutee(FL, "nom = f\"L{fl['travee']} = \" if len(travees) > 1 else \"\"", 'nom = ""').base_fleche),
     ("(C7) la longueur toujours à deux décimales (0,125 → « 0,13 »)", FL, "longueur_base", lambda vrai: (lambda x: C.fr(x, 2))),
-    ("(C7) jamais plus oublié (quatre décimales : « 0,1234 »)", FL, "longueur_base",
-     lambda vrai: _source_mutee(FL, "    return C.saisie(x, 2, 3)", "    return C.saisie(x, 2, 4)").longueur_base),
+    # (lot DH, étape 4, P11, reliquat 37 — le harnais SUIT) « (C7) jamais plus oublié (quatre décimales : « 0,1234 ») » est
+    # retirée : le choix de profilé REFUSE désormais un débord de 0,1234 m (la saisie au-delà du millimètre ne passe plus,
+    # son témoin de mutation est plus haut) ; la règle de api_web/fleche.longueur_base reste celle du bois et des bibliothèques
     ("le survol redit « la plus grande »", PR, "pied",
      lambda vrai: _source_mutee(PR, "Flèche de service la plus défavorable (", "Flèche de service la plus grande (").pied),
     ("(C2) la portée sans regarder les débords (la base perdue d'une travée à débord, D1q)", MO, "_zones",

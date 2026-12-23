@@ -24,6 +24,7 @@ from acier.assemblages import sci as SCI
 from acier.js import AttrDict, N, dv, mn, js_round, js_str
 from acier.formats import F, f0
 from acier.resultats import Alerte, Pince
+from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from . import modele as MO
 from . import verifs as VE
@@ -88,6 +89,16 @@ def _groupe_ame(u, R, perso, materiau):
 # =========================================================================
 #  compute
 # =========================================================================
+# (lot DH, étape 4, P8 — R10 ; décision du bureau du 19/12/2026) les vérifications dont l'Ed EST un effort SAISI : le
+# moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
+# (le joint par éclisses : l'effort tranchant |V| de la combinaison qui gouverne la vérification — âme, éclisses d'âme)
+def _v_du_cas(R, c):
+    return next((x.V for x in R.cas if x.nom == R.cas_de.get(c.key)), None)
+
+
+ED_SAISIS = {k: _v_du_cas for k in ("ecg", "ecn", "avn")}
+
+
 def compute(u0=None, materiau=None):
     """Calcul complet pour les saisies ``u0`` (clés absentes → défauts). ``materiau`` : la fonction (nom, t) → acier
     qui remplace la table du site (le matériau d'un exemple publié) ; None : f_y et f_u selon l'épaisseur de chaque
@@ -160,6 +171,7 @@ def compute(u0=None, materiau=None):
     # ---- résistance du joint en flexion simple et classement (EN 1993-1-8 §5.2.3)
     _classement(R, K)
     # ---- synthèse
+    ES.nommer(R, ED_SAISIS)
     act = [c for c in R.checks if c.active]
     R.gov = max(act, key=lambda c: c.eta) if act else None
     R.eta_max = R.gov.eta if R.gov else 0
@@ -286,10 +298,10 @@ def _geometrie(R, K):
         if x.ok or cov.get(x.id):
             continue
         if x.val < x.min - 0.001:
-            why = ("Valeur actuelle " + F(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1)
+            why = ("Valeur actuelle " + ES.nombre(x.val, 1) + " mm, inférieure au minimum " + F(x.kmin, 1) + "·d0 = " + F(x.min, 1)
                    + " mm (d0 = " + f0(d0) + " mm).")
         else:
-            why = "Valeur actuelle " + F(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
+            why = "Valeur actuelle " + ES.nombre(x.val, 1) + " mm, supérieure au maximum " + F(x.max, 1) + " mm."
         R.alerts.append(Alerte(id="dist_" + x.id, msg="Pince ou entraxe non conforme à " + T33 + " : " + x.lab + ".",
                                block=True, fields=list(x.fields), dims=list(x.dims), elems=[], covers=[], why=why))
     R.geo_ok = not any(a.block for a in R.alerts)
@@ -311,8 +323,16 @@ def _classement(R, K):
         out[sens] = AttrDict(M=F_ * bras, F=F_, limite=lim, semelle=dict(SEMELLES)[ou])
     out.Mj = mn(out.pos.M, out.neg.M)
     out.rapport = dv(out.Mj, out.Mpl)
-    out.pleine = bool(out.rapport >= 1 - 1e-9)
-    out.nom = "à pleine résistance" if out.pleine else "à résistance partielle"
+    # (lot DH, étape 4, reliquat 14 — décision D14 a) une résistance nulle ou NÉGATIVE (une section nette ou un bloc qui
+    # n'existe pas : des trous trop grands pour la pièce) n'est pas un moment résistant : le moteur NOMME le cas
+    # (``non_defini``) et ne classe pas le joint — « Mj,Rd = −34,8 kNm < Mpl,Rd … à résistance partielle » écrivait une
+    # résistance négative comme un résultat, et un classement faux
+    pire = out.pos if out.pos.M <= out.neg.M else out.neg
+    out.defini = bool(out.Mj > 0)
+    out.non_defini = "" if out.defini else ("Mj,Rd non défini : " + pire.limite + " (semelle " + pire.semelle
+                                            + ") nulle ou négative")
+    out.pleine = bool(out.defini and out.rapport >= 1 - 1e-9)
+    out.nom = ("à pleine résistance" if out.pleine else "à résistance partielle") if out.defini else "non classé"
     R.classe = out
     if out.rapport < PART_MINI:
         R.alerts.append(Alerte(
@@ -321,5 +341,5 @@ def _classement(R, K):
             # et couperait celle-ci en deux — le seuil se dit « au quart », la mesure se compare à 0,25·Mpl,Rd
             msg="Résistance du joint inférieure au quart de celle de la poutre : sous la résistance minimale conseillée "
                 "(continuité de raideur).",
-            why="Mj,Rd = " + F(out.Mj, 1) + " kNm < " + F(PART_MINI, 2) + "·Mpl,Rd = " + F(PART_MINI * out.Mpl, 1)
-                + " kNm (SCI P398 §4.3 étape 6)."))
+            why=(("Mj,Rd = " + F(out.Mj, 1) + " kNm < " + F(PART_MINI, 2) + "·Mpl,Rd = " + F(PART_MINI * out.Mpl, 1)
+                  + " kNm") if out.defini else out.non_defini) + " (SCI P398 §4.3 étape 6)."))

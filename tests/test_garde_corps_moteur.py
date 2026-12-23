@@ -416,7 +416,7 @@ rSM = ET.verifier(cSM)
 chk("sans montant (loggia 2,50 m de mur à mur) : la main courante est principale sur L = 2500, pas de montant, éléments lisse et barreaux, aucune fixation, réactions aux murs en messages",
     rSM["statut"] == "ok" and rSM["lisse"]["role"] == "principal" and pres(rSM["lisse"]["L"], 2500.0) and rSM["montant"] is None and not rSM["montants"]
     and [e["cle"] for e in rSM["elements"]] == ["lisse", "barreau"] and rSM["fixation"]["soudure"] is None and rSM["geometrie"]["sans_montant"]
-    and sum(1 for m in rSM["messages"] if "il reprend H = 0,62 kN et V = 0,62 kN" in m) == 2 and rSM["section_montant"]["nom"] == "RHS 50x30x3")
+    and sum(1 for m in rSM["messages"] if "il reprend H = 0,625 kN et V = 0,625 kN" in m) == 2 and rSM["section_montant"]["nom"] == "RHS 50x30x3")
 chk("sans montant : les rôles de la bibliothèque sont la main courante et les barreaux, et les candidats de la main courante se calculent",
     ET.roles_du_cas(cSM) == ["lisse", "barreau"] and len(ET.candidats(cSM, "lisse", ["creux"], 15.0)) > 20 and ET.candidats(cSM, "montant") == [])
 cRp = cas(geometrie={"pente": 32.0})

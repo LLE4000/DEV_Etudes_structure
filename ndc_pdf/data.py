@@ -23,6 +23,9 @@ l'export d'origine. Les libellés sont ceux de la note.
 """
 import math
 
+from acier import ecriture as EC
+from acier import formats as FMT
+
 
 # ============================================================
 #  FORMAT NOMBRES — mêmes conventions que l'export d'origine
@@ -45,6 +48,36 @@ def sci(value):
     n = 6 if exp >= 6 else (3 if exp >= 3 else 0)
     mant = v / (10 ** n)
     ms = f"{round(mant):d}" if abs(mant - round(mant)) < 1e-9 else f"{mant:.1f}".replace(".", ",")
+    if n == 0:
+        return ms
+    return rf"{ms} \cdot 10^{{{n}}}"
+
+
+# (lot DH, étape 4, K5.3c — réponse du propriétaire du 19/12/2026 : « Les saisies s'y écrivent telles que tapées ; le
+#  reste du générateur validé ne bouge pas ») les lignes qui ÉCRIVENT une saisie — b, h, d_g, h_pre, les efforts M et V —
+#  passent par l'écrivain « comme saisi » du moteur (acier/ecriture.py, T1 ; rien n'est recopié) : 60,5 cm s'écrit
+#  « 60,5 », jamais « 60 » ; M = 120,125 kN·m « 120,125 », jamais « 120,1 ». Le reste ne change pas (``fn``).
+def saisie(x, nd=0):
+    """Une SAISIE dans un tableau ou une phrase : au moins ``nd`` décimales, celles de la saisie jusqu'à trois, les
+    milliers à l'espace fine (``acier.ecriture.saisie``)."""
+    return EC.saisie(x, nd)
+
+
+def saisie_f(x):
+    """Une SAISIE dans une FORMULE : telle que saisie, sans séparateur de milliers comme les autres valeurs de la formule
+    (``acier.formats.nb``, le signe « − » par ``acier.ecriture.signe``) — « 0,04 · 305 · 605 », « 60,5 − 6 »."""
+    return EC.signe(FMT.nb(x, 3))
+
+
+def sci_saisie(value):
+    r"""``sci`` d'un effort SAISI (M·10⁶, V·10³) : mêmes paliers, la mantisse telle que saisie (``saisie_f``) —
+    « 120,125 \cdot 10^6 », jamais « 120,1 »."""
+    v = float(value)
+    if v == 0:
+        return "0"
+    exp = int(math.floor(math.log10(abs(v))))
+    n = 6 if exp >= 6 else (3 if exp >= 3 else 0)
+    ms = saisie_f(v / (10 ** n))
     if n == 0:
         return ms
     return rf"{ms} \cdot 10^{{{n}}}"
@@ -195,7 +228,7 @@ def _coupe_depuis_R(R, stirrups, pas, peau=None, cadres_geo=None):
         lits_inf=lits_inf, lits_sup=lits_sup,
         labs_inf=labs_inf, labs_sup=labs_sup,
         cadres=cadres,
-        b_label=f"b = {fn(R['b'], 0)} cm", h_label=f"h = {fn(R['h'], 0)} cm",
+        b_label=f"b = {saisie(R['b'])} cm", h_label=f"h = {saisie(R['h'])} cm",
         c_label=f"c = {fn(R['enrob_beton'], 1)} cm",
         d_label=f"d = {fn(R['di'], 1)} cm",
         # d₁ de la face inférieure (h = d + d₁), cohérent avec la cote d
@@ -218,8 +251,8 @@ def _coupe_depuis_R(R, stirrups, pas, peau=None, cadres_geo=None):
 
 def _blocs_depuis_R(R, ta_global=None):
     """DIMENSIONS / MATÉRIAUX / SOLLICITATIONS — libellés de la note."""
-    dims = [("Largeur", "b", fn(R["b"], 0), "cm"),
-            ("Hauteur", "h", fn(R["h"], 0), "cm"),
+    dims = [("Largeur", "b", saisie(R["b"]), "cm"),
+            ("Hauteur", "h", saisie(R["h"]), "cm"),
             # « c » : même symbole que la cote de la coupe (c = enrobage)
             ("Enrobage béton", "c", fn(R["enrob_beton"], 1), "cm")]
     mats = [("Béton", None, R["beton"], ""),
@@ -227,10 +260,10 @@ def _blocs_depuis_R(R, ta_global=None):
             ("Acier", None, f"B{int(R['fyk'])}", ""),
             ("Coefficient acier ELS", None, fn(R["gamma_s"], 2), ""),
             ("Contrainte de calcul acier", "f_{yd}", fn(R["fyd"], 0), "N/mm²")]
-    soll = [(None, "M_{inf}", fn(R["M_inf"], 1), "kNm")]
+    soll = [(None, "M_{inf}", saisie(R["M_inf"], 1), "kNm")]
     if R.get("has_Msup"):
-        soll.append((None, "M_{sup}", fn(R["M_sup"], 1), "kNm"))
-    soll.append((None, "V", fn(R["V"], 1), "kN"))
+        soll.append((None, "M_{sup}", saisie(R["M_sup"], 1), "kNm"))
+    soll.append((None, "V", saisie(R["V"], 1), "kN"))
     blocs = [("DIMENSIONS", dims), ("MATÉRIAUX", mats), ("SOLLICITATIONS", soll)]
     if ta_global is not None:
         # T.A. global de la poutre — uniquement si l'option PDF est activée
@@ -241,15 +274,15 @@ def _blocs_depuis_R(R, ta_global=None):
 
 def _verif_hauteur(R):
     ok = R["etat_h"] == "ok"
-    txt = (f"Hauteur de la poutre : {fn(R['h'], 0)} cm "
+    txt = (f"Hauteur de la poutre : {saisie(R['h'])} cm "
            f"{'≥' if ok else '<'} hauteur minimale de la poutre : "
            f"{fn(R['h_min_poutre'], 1)} cm")
     return dict(
         num=1, titre="Vérification de la hauteur",
         items=[
             ("f", "Hauteur utile minimale",
-             rf"h_{{u,min}} = \sqrt{{\frac{{{sci(R['M_max'] * 1e6)}}}"
-             rf"{{{fn(R['alpha_b'], 2)} \cdot {fn(R['b'] * 10, 0)} \cdot {fn(R['mu'], 4)}}}}}"
+             rf"h_{{u,min}} = \sqrt{{\frac{{{sci_saisie(R['M_max'] * 1e6)}}}"
+             rf"{{{fn(R['alpha_b'], 2)} \cdot {saisie_f(R['b'] * 10)} \cdot {fn(R['mu'], 4)}}}}}"
              rf" = \res{{{fn(R['hmin'], 1)} \u{{cm}}}}"),
             # d₁ = distance du parement au c.d.g. des aciers de la face
             # dimensionnante (enrobage mécanique : h = d + d₁)
@@ -258,7 +291,7 @@ def _verif_hauteur(R):
             ("f", "Hauteur minimale de la poutre",
              rf"h_{{u,min}} + d_{{1}} = {fn(R['hmin'], 1)} + {cm_calcule(R['e_cdg_gov'])}"
              rf" = \res{{{fn(R['h_min_poutre'], 1)} \u{{cm}}}} {r'\le' if ok else '>'} h"
-             rf" = {fn(R['h'], 0)} \u{{cm}}"),
+             rf" = {saisie_f(R['h'])} \u{{cm}}"),
             ("k", 0),
         ],
         verdicts=[dict(etat="ok" if ok else "ko", texte=_unites_insecables(txt))],
@@ -291,24 +324,26 @@ def _verif_armatures(R, which, num):
     return dict(
         num=num, titre=titre,
         items=[
-            ("v", m_lab, m_sym, fn(M, 1), "kNm"),
+            ("v", m_lab, m_sym, saisie(M, 1), "kNm"),
             ("f", du_label,
-             rf"d_{{u}} = {fn(R['h'], 0)} - {fn(geo['e_cdg'], 1)}"
+             # (lot DH, étape 4, Traitement — T2 : la soustraction s'écrit « \minus », le signe moins, jamais le trait d'union ;
+             #  le jeu d'essai figé plus bas, étalon de NOTE_DE_CALCUL.pdf, ne change pas)
+             rf"d_{{u}} = {saisie_f(R['h'])} \minus {fn(geo['e_cdg'], 1)}"
              rf" = \res{{{fn(d, 1)} \u{{cm}}}}"),
             # d ≤ 0 : la formule prend d = 0,1 cm (comme le moteur) — l'écrire, pour qu'elle se recalcule telle quelle
             # (audit du 28/11/2026, F1 : « 40·10⁶ / 333,3·0,9·-50 = 133333 »)
             ("f", "Acier requis",
-             rf"A_{{s,req}} = \frac{{{sci(M * 1e6)}}}"
+             rf"A_{{s,req}} = \frac{{{sci_saisie(M * 1e6)}}}"
              rf"{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(max(d, 0.1) * 10, 0)}}}"
              rf" = \res{{{fn(Ar, 0)} \u{{mm}}^{{2}}}}"),
             ("f", "Section d'acier min",
              rf"A_{{s,min}} = \max{{\frac{{0,26 \cdot {fn(R['fctm'], 1)}}}{{{int(R['fyk'])}}}"
-             rf" \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)} = {fn(R['As_min_ec'], 0)} ; "
-             rf"0,0013 \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)} = {fn(R['As_min_plancher'], 0)} ; "
+             rf" \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)} = {fn(R['As_min_ec'], 0)} ; "
+             rf"0,0013 \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)} = {fn(R['As_min_plancher'], 0)} ; "
              rf"0,25 \cdot A_{{s,req,{face_opp}}} = 0,25 \cdot {fn(as_req_opp, 0)}"
              rf" = {fn(quart, 0)}}} = \res{{{fn(As_min, 0)} \u{{mm}}^{{2}}}}"),
             ("f", "Section d'acier max",
-             rf"A_{{s,max}} = 0,04 \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)}"
+             rf"A_{{s,max}} = 0,04 \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)}"
              rf" = \res{{{fn(R['As_max'], 0)} \u{{mm}}^{{2}}}}"),
             # Aₛ,req et Aₛ,min sont déjà en gras dans les formules
             # ci-dessus : aucune ligne clé-valeur (audit I-4)
@@ -347,7 +382,7 @@ def _verif_tranchant(Sh, R, num):
         # d imprimé en CENTIMÈTRES : le résultat est en cm, la formule
         # imprimée doit se recalculer telle quelle (audit I-2).
         f_sth = (rf"s_{{th}} = \frac{{{fn(Sh['Ast'], 1)} \cdot {fn(R['fyd'], 1)}"
-                 rf" \cdot {fn(R['dsh'], 1)}}}{{{sci(Sh['V'] * 1e3)}}}"
+                 rf" \cdot {fn(R['dsh'], 1)}}}{{{sci_saisie(Sh['V'] * 1e3)}}}"
                  rf" = \res{{{fnt(Sh['pas_th'])} \u{{cm}}}}")
     else:
         f_sth = r"s_{th} = —"
@@ -356,8 +391,8 @@ def _verif_tranchant(Sh, R, num):
         num=num, titre="Effort tranchant — étriers",
         items=[
             ("f", "Contrainte tangentielle",
-             rf"\tau = \frac{{{sci(Sh['V'] * 1e3)}}}"
-             rf"{{0,75 \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)}}}"
+             rf"\tau = \frac{{{sci_saisie(Sh['V'] * 1e3)}}}"
+             rf"{{0,75 \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)}}}"
              rf" = \res{{{fn(Sh['tau'], 2)} \u{{N/mm}}^{{2}}}}"),
             ("v", "Contrainte admissible", sym_adm, fn(Sh["tau_lim"], 2), "N/mm²"),
             ("k", 0),
@@ -397,7 +432,7 @@ def _verif_dispositions(dispo, num):
     def nombre(it, x):
         """Un nombre d'un contrôle : en ‰ au centième (ρw), sinon en mm entiers."""
         return fn(x, 2) if it.get("unite") == "‰" else fn(x, 0)
-    items = [("f", f"Espacement libre minimal — EC2 8.2(2), pour Ø20 et un granulat de {fn(dispo['dg'], 0)} mm",
+    items = [("f", f"Espacement libre minimal — EC2 8.2(2), pour Ø20 et un granulat de {saisie(dispo['dg'])} mm",
               rf"s_{{min}} = max(Ø ; d_g + 5 ; 20) = \res{{{fn(dispo['s_min_ref'], 0)} \u{{mm}}}}")]
     conformes, verdicts = [], []
     for it in dispo["items"]:
@@ -482,20 +517,20 @@ def _verif_hauteur_dalle(R):
     """Version COMPACTE (v2.1) : les deux formules et la conclusion —
     pas de lignes clé-valeur redondantes."""
     ok = R["etat_h"] == "ok"
-    txt = (f"Épaisseur de la dalle : {fn(R['h'], 0)} cm "
+    txt = (f"Épaisseur de la dalle : {saisie(R['h'])} cm "
            f"{'≥' if ok else '<'} hauteur minimale de la dalle : "
            f"{fn(R['h_min_dalle'], 1)} cm")
     # (audit du 28/11/2026, DF-10 : « / 10 » — la racine donne des mm, b étant en mm ; le résultat est écrit en cm, comme
     #  l'écran « √(M·10⁶ / (α_b·b·μ)) / 10 »)
     items = [
         ("f", "Hauteur utile minimale",
-         rf"h_{{u,min}} = \sqrt{{\frac{{{sci(R['M_max'] * 1e6)}}}"
-         rf"{{{fn(R['alpha_b'], 2)} \cdot {fn(R['b'] * 10, 0)} \cdot {fn(R['mu'], 4)}}}}} / 10"
+         rf"h_{{u,min}} = \sqrt{{\frac{{{sci_saisie(R['M_max'] * 1e6)}}}"
+         rf"{{{fn(R['alpha_b'], 2)} \cdot {saisie_f(R['b'] * 10)} \cdot {fn(R['mu'], 4)}}}}} / 10"
          rf" = \res{{{fn(R['hmin'], 1)} \u{{cm}}}}"),
         ("f", "Hauteur minimale de la dalle",
          rf"h_{{u,min}} + d_{{1}} = {fn(R['hmin'], 1)} + {fn(R['e_cdg_gov'], 1)}"
          rf" = \res{{{fn(R['h_min_dalle'], 1)} \u{{cm}}}} {r'\le' if ok else '>'} h"
-         rf" = {fn(R['h'], 0)} \u{{cm}}"),
+         rf" = {saisie_f(R['h'])} \u{{cm}}"),
         ("k", 0),
     ]
     return dict(num=1, titre="Vérification de la hauteur", items=items,
@@ -533,22 +568,24 @@ def _verif_armatures_dalle(R, dk, face, num):
         num=num, titre=titre,
         items=[
             ("v", "Moment " + ("inférieur" if is_inf else "supérieur") + f" {dk.upper()}",
-             m_sym, fn(M, 1), "kNm"),
+             m_sym, saisie(M, 1), "kNm"),
             ("f", "Hauteur utile",
-             rf"d_{{u}} = {fn(R['h'], 0)} - {fn(geo['e_cdg'], 1)}"
+             # (lot DH, étape 4, Traitement — T2 : la soustraction s'écrit « \minus », le signe moins, jamais le trait d'union ;
+             #  le jeu d'essai figé plus bas, étalon de NOTE_DE_CALCUL.pdf, ne change pas)
+             rf"d_{{u}} = {saisie_f(R['h'])} \minus {fn(geo['e_cdg'], 1)}"
              rf" = \res{{{fn(d_u, 1)} \u{{cm}}}}"),
             ("f", "Acier requis",
-             rf"A_{{s,req}} = \frac{{{sci(M * 1e6)}}}"
+             rf"A_{{s,req}} = \frac{{{sci_saisie(M * 1e6)}}}"
              rf"{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(d_u * 10, 0)}}}"
              rf" = \res{{{fn(Ar, 0)} \u{{mm}}^{{2}}}}"),
             ("f", "Section d'acier min",
              rf"A_{{s,min}} = \max{{\frac{{0,26 \cdot {fn(R['fctm'], 1)}}}{{{int(R['fyk'])}}}"
-             rf" \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)} = {fn(R['As_min_ec'], 0)} ; "
-             rf"0,0013 \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)} = {fn(R['As_min_plancher'], 0)} ; "
+             rf" \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)} = {fn(R['As_min_ec'], 0)} ; "
+             rf"0,0013 \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)} = {fn(R['As_min_plancher'], 0)} ; "
              rf"0,25 \cdot A_{{s,req,{face_opp}}} = 0,25 \cdot {fn(as_req_opp, 0)}"
              rf" = {fn(quart, 0)}}} = \res{{{fn(As_min, 0)} \u{{mm}}^{{2}}}}"),
             ("f", "Section d'acier max",
-             rf"A_{{s,max}} = 0,04 \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)}"
+             rf"A_{{s,max}} = 0,04 \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)}"
              rf" = \res{{{fn(R['As_max'], 0)} \u{{mm}}^{{2}}}}"),
             # v2.1 compact : pas de lignes clé-valeur redondantes — les
             # valeurs sont déjà en gras dans les formules
@@ -655,11 +692,12 @@ def _coupe_dalle_depuis_R(R):
         # prédalle : hauteur de la peau préfabriquée (mm, 0 = dalle
         # homogène) — trait de clivage et teinte sur la coupe
         h_pre=h_pre * 10.0,
-        h_pre_zone_label=f"prédalle : {fn(h_pre, 0)} cm" if h_pre > 0 else "",
-        h_pre_label=(f"prédalle préf. : {fn(h_pre, 0)} cm · "
-                     f"coulé en place : {fn(R['h'] - h_pre, 0)} cm") if h_pre > 0 else "",
-        b_label=f"bande = {fn(R['b'] / 100.0, 2)} m",
-        h_label=f"h = {fn(R['h'], 0)} cm",
+        # (la peau SAISIE et le coulé en place h − h_pre, qui s'en déduit exactement : « 6,5 · 15,5 », jamais « 6 · 16 »)
+        h_pre_zone_label=f"prédalle : {saisie(h_pre)} cm" if h_pre > 0 else "",
+        h_pre_label=(f"prédalle préf. : {saisie(h_pre)} cm · "
+                     f"coulé en place : {saisie(R['h'] - h_pre)} cm") if h_pre > 0 else "",
+        b_label=f"bande = {saisie(R['b'] / 100.0, 2)} m",
+        h_label=f"h = {saisie(R['h'])} cm",
         c_label=f"c = {fn(R['enrob_beton'], 1)} cm",
         schemas=schemas,
     )
@@ -677,8 +715,8 @@ def _verif_tranchant_dalle(Sh, R, num):
         num=num, titre="Vérification de l'effort tranchant",
         items=[
             ("f", "Contrainte tangentielle",
-             rf"\tau = \frac{{{sci(Sh['V'] * 1e3)}}}"
-             rf"{{0,75 \cdot {fn(b_mm, 0)} \cdot {fn(h_mm, 0)}}}"
+             rf"\tau = \frac{{{sci_saisie(Sh['V'] * 1e3)}}}"
+             rf"{{0,75 \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)}}}"
              rf" = \res{{{fn(Sh['tau'], 2)} \u{{N/mm}}^{{2}}}}"),
             ("v", "Contrainte admissible", r"\tau_{adm,I}",
              fn(Sh["tau_adm"], 2), "N/mm²"),
@@ -701,21 +739,21 @@ def construire_sections_dalle(resultats):
         p = R["principale"]
         s = "y" if p == "x" else "x"
 
-        soll = [(None, "M_{x,inf}", fn(R["dirs"]["x"]["M_inf"], 1), "kNm"),
-                (None, "M_{x,sup}", fn(R["dirs"]["x"]["M_sup"], 1), "kNm"),
-                (None, "M_{y,inf}", fn(R["dirs"]["y"]["M_inf"], 1), "kNm"),
-                (None, "M_{y,sup}", fn(R["dirs"]["y"]["M_sup"], 1), "kNm"),
-                (None, "V_{max}", fn(R["V"], 1), "kN")]
-        dims = [("Larg. de bande", "b", fn(R["b"], 0), "cm"),
-                ("Épaisseur", "h", fn(R["h"], 0), "cm"),
+        soll = [(None, "M_{x,inf}", saisie(R["dirs"]["x"]["M_inf"], 1), "kNm"),
+                (None, "M_{x,sup}", saisie(R["dirs"]["x"]["M_sup"], 1), "kNm"),
+                (None, "M_{y,inf}", saisie(R["dirs"]["y"]["M_inf"], 1), "kNm"),
+                (None, "M_{y,sup}", saisie(R["dirs"]["y"]["M_sup"], 1), "kNm"),
+                (None, "V_{max}", saisie(R["V"], 1), "kN")]
+        dims = [("Larg. de bande", "b", saisie(R["b"]), "cm"),
+                ("Épaisseur", "h", saisie(R["h"]), "cm"),
                 ("Enrobage béton", "c", fn(R["enrob_beton"], 1), "cm"),
                 ("Direction principale", None, p.upper(), "")]
         h_pre = float(R.get("h_pre") or 0.0)
         if h_pre > 0:
             # prédalle : la peau préfabriquée et le coulé en place
             # (= h − h_pre, calculé) s'insèrent sous l'épaisseur totale
-            dims[2:2] = [("dont prédalle préf.", None, fn(h_pre, 0), "cm"),
-                         ("dont coulé en place", None, fn(R["h"] - h_pre, 0), "cm")]
+            dims[2:2] = [("dont prédalle préf.", None, saisie(h_pre), "cm"),
+                         ("dont coulé en place", None, saisie(R["h"] - h_pre), "cm")]
         mats = [("Béton", None, R["beton"], ""),
                 (None, "f_{ck}", fn(R["fck"], 0), "N/mm²"),
                 ("Acier", None, f"B{int(R['fyk'])}", ""),

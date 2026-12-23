@@ -203,13 +203,23 @@ def arbre_compact(genre: Genre, elements: Sequence[Tuple[str, str, bool]], actif
 LIGNES_ENTETE_MAX = 2       # sous la ligne du titre : TROIS lignes au plus en tout (le propriétaire, 24/11/2026)
 
 
+def _valeur_bande(v, nd) -> str:
+    """La valeur d'un effort de la bande : un texte DÉJÀ ÉCRIT par le module (une saisie relue : « 125,125 ») tel quel,
+    échappé ; un nombre par ``commun.fr`` à ``nd`` décimales (une par défaut) — sans texte, la sortie d'avant, à l'octet."""
+    if isinstance(v, str):
+        return C.esc(v)
+    return C.fr(v, nd[0] if nd else 1)
+
+
 def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[Sequence[Tuple[str, str, float, str]]],
            legende: str = "") -> str:
     """L'en-tête technique d'une vue : TROIS lignes au plus — ``titre`` en capitales et ``sous_titre`` (du HTML du
     module : la section et sa qualité, « 75 × 225 mm · C24 épicéa »), puis ``lignes`` (deux au plus, du texte) — et, à
     droite, la bande compacte des efforts, une fois, sans couleur d'alerte. ``bande`` : ``(symbole, indice, valeur,
     unité)`` par effort, à une décimale — ou ``(symbole, indice, valeur, unité, décimales)`` quand le module en veut d'autres
-    (la cornière, ses moments au millième : audit du 28/11/2026, COR-E09) ; None : pas de bande. ``legende`` (texte, ce
+    (la cornière, ses moments au millième : audit du 28/11/2026, COR-E09) — ou une ``valeur`` déjà ÉCRITE (un texte : un
+    effort saisi écrit tel que saisi, « 125,125 », par ``commun.saisie`` ; lot DH, étape 4), posée telle quelle (échappée) ;
+    None : pas de bande. ``legende`` (texte, ce
     qu'on lit sur le dessin) n'est plus une ligne : elle est au survol de l'en-tête (le propriétaire, 24/11/2026 : « au-dessus du dessin, le nom de la section, la qualité,
     c'est tout — trois lignes maximum » ; la poutre béton armé est le modèle). Plus de deux lignes : refusé — c'est le
     module qui a trop à dire, et son test le voit."""
@@ -222,7 +232,7 @@ def entete(titre: str, sous_titre: str, lignes: Sequence[str], bande: Optional[S
     eff = ""
     if bande is not None:
         eff = ('<div class="et-eff">'
-               + "".join(f'<span><i>{s}</i>{f"<sub>{x}</sub>" if x else ""}<b>{C.fr(v, nd[0] if nd else 1)}</b><small>{u}</small></span>'
+               + "".join(f'<span><i>{s}</i>{f"<sub>{x}</sub>" if x else ""}<b>{_valeur_bande(v, nd)}</b><small>{u}</small></span>'
                          for s, x, v, u, *nd in bande)
                + '</div>')
     return f'<div class="et-ent"><div class="et-ent-t"{survol}>{l1}{corps}</div>{eff}</div>'

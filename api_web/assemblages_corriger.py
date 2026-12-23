@@ -27,6 +27,7 @@ from typing import Dict, List, Optional, Tuple
 
 from acier.assemblages import corrections as CO
 from acier.bibliotheques import DB, find
+from acier.profiles.designation import ecrite
 
 from . import assemblages as A
 from . import commun as C
@@ -135,7 +136,9 @@ def _solution(cfg, s, conseillee: bool, gardee: bool) -> str:
     nom = cfg.predim["nom"](s.u)
     etoile = f'<span class="leger" title="la solution conseillée">{C.icon("star")}</span>' if conseillee else ""
     mot = f"avec vos {C.esc(s.boulon)}" if gardee else "conseillée"
-    return (f'<div class="asm-sol"><div class="t"><span class="m">{mot}</span>{etoile}<b>{C.esc(nom)}</b>'
+    # (lot DH, étape 4, P8 — K4.7, T3 a) le nom s'ÉCRIT à la française (« 4×2 M16 · L150×90×10 »), comme la même
+    # solution dans le sélecteur « Solutions vérifiées » ; « Appliquer » garde le nom de clé (``data-valeur``)
+    return (f'<div class="asm-sol"><div class="t"><span class="m">{mot}</span>{etoile}<b>{C.esc(ecrite(nom))}</b>'
             f'<span class="pct {A.niveau_R(s.R)}">{C.pc(A.taux(A.eta_R(s.R)))}{C.NBSP}%</span></div>'
             f'<div class="d">{A._detail_proposition(cfg, s)}</div>'
             f'<button type="button" class="btn sm primary" data-agir data-chemin="solution" data-valeur="{C.esc(nom)}">{APPLIQUER}</button></div>')

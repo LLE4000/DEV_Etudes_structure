@@ -21,6 +21,16 @@ INDICATIF des champs, les infobulles (title) et le <title> des dessins, les mess
    recouvrement de 37,5 mm, deux plats symétriques avec N = 5,5 kN, une passe d'un trait de 500,5 mm, la pleine
    pénétration en service, une note abîmée (γM2 = 0,95 ; des tronçons n = 1,5) ; plancher (plan K4.2) — le champ
    « Parts C.1 » tapé à la française (« 0:0,5 ; 1:0,25 ») : un REFUS est une faute de la classe.
+6. LA GARDE DES DÉSIGNATIONS (lot DH, étape 4, tête — T4, K4.7 ; décision du bureau du 19/12/2026) : une désignation de
+   profilé s'écrit « CHS 114,3×6,3 » (``acier.profiles.designation.ecrite``) ; « x » entre deux chiffres (« IPE 750x134 »)
+   est une désignation écrite BRUTE, que la règle du point ne voit pas quand le nom n'a pas de décimale. Le motif est
+   compté dans tout ce que la garde lit — écran, champs, infobulles, messages, notes — et dans le TEXTE DES OPTIONS des
+   menus (``rejeu.options`` : la valeur d'une option garde la clé) et les lignes des sélecteurs, plus des états PROVOQUÉS
+   au nom décimal (``PROVOQUES_DESIGNATIONS`` : le flambement et le choix de profilé en CHS 114.3x6.3, un PRS non rond, la
+   fiche CHS 114.3x6.3 du catalogue ; ils ne nourrissent que ce compte : leurs nombres au point sont ceux des mêmes
+   désignations, que le même écrivain corrige). UN CLIQUET PAR MODULE (``DESIGNATIONS_X`` : les comptes mesurés à la tête
+   de l'étape 4) : un compte qui monte rougit ; un compte qui descend fait descendre le cliquet dans le même commit ; le
+   cliquet ne remonte jamais au-dessus du plus bas versé (git).
 LE JUGE : la règle du point de tests/outils_gardes/regle_point.py — ses marqueurs (§, tableau, fig., expression, classe
 de boulon, produit nommé) écrits UNE fois ; tout autre « chiffres.chiffres » est une faute. Les fautes de 38a8e33 sont au
 registre (tests/donnees/registres/point_decimal.json) : chacune y porte la correction du plan qui la retirera.
@@ -64,22 +74,40 @@ def cle_faute(module: str, surface: str, ctx: str) -> str:
     return f"{module} · {surface} · {RP.identite(ctx)}"
 
 
+# (T4, K4.7) une désignation écrite brute : la lettre « x » entre deux chiffres (« 750x134 », « 114.3x6.3 ») — l'écriture
+# du site est « × » (acier.profiles.designation.ecrite)
+X_ENTRE_CHIFFRES = re.compile(r"(?<=\d)x(?=\d)")
+
+
 class Releve:
     def __init__(self):
         self.fautes = collections.Counter()
         self.exemples = {}                            # clé → le premier cas où la faute se lit
         self.contextes = {}                           # clé → le premier contexte lu, tel quel
         self.lus = 0
+        self.x = collections.Counter()                # module → les « x » entre deux chiffres lus (K4.7)
+        self.x_ex = {}                                # module → le premier lieu où il se lit
 
-    def lire(self, module: str, ou: str, items):
-        """``items`` : [(chemin, surface, texte)]."""
+    def lire(self, module: str, ou: str, items, point: bool = True):
+        """``items`` : [(chemin, surface, texte)] ; ``point`` faux : le compte des désignations seul (K4.7)."""
         for _ch, surface, t in items:
             self.lus += 1
+            for m in X_ENTRE_CHIFFRES.finditer(t or ""):
+                self.x[module] += 1
+                self.x_ex.setdefault(module, f"{ou} · {surface} · « …{t[max(0, m.start() - 25):m.end() + 15]}… »")
+            if not point:
+                continue
             for _n, ctx in RP.fautes(t):
                 k = cle_faute(module, surface, ctx)
                 self.fautes[k] += 1
                 self.exemples.setdefault(k, ou)
                 self.contextes.setdefault(k, ctx)
+
+    def lire_reponse(self, module: str, ou: str, rep, prefixe: str, point: bool = True):
+        """Une réponse du routeur : ce que l'œil lit (``rejeu.lus``), et le texte des options de ses menus pour le compte des
+        désignations seul (K4.7 : la règle du point ne les juge pas)."""
+        self.lire(module, ou, RJ.lus(rep, prefixe), point)
+        self.lire(module, ou, RJ.options(rep, prefixe), point=False)
 
 
 def _decimale(champ) -> str:
@@ -151,6 +179,38 @@ def soudures_provoquees() -> list:
     return [(q, _copy.deepcopy(e)) for q, e in out]
 
 
+# (T4, K4.7) les états PROVOQUÉS au nom DÉCIMAL, que les cas n'atteignent pas (vérification du plan de l'étape 4 : le
+# flambement et l'écran du choix de profilé n'avaient aucune désignation décimale ; un PRS non rond ; la fiche CHS du
+# catalogue) : (module, ce qui est provoqué, les pas — des requêtes de tests/reference_refonte/cas.py). Ils ne nourrissent
+# que le compte des désignations (``Releve.x``) : leurs nombres au point sont ceux des mêmes désignations.
+PROVOQUES_DESIGNATIONS = [
+    ("flambement", "une barre en CHS 114.3x6.3", lambda M: [M.neuf(), M.mod("profil", "CHS 114.3x6.3")]),
+    ("profil", "une barre en CHS 114.3x6.3", lambda M: [M.neuf(), M.act("choisir", role="profil", nom="CHS 114.3x6.3")]),
+    ("profil", "un PRS non rond (t1 = 12,5 mm)", lambda M: [M.neuf(), M.mod("prs", "prs"), M.mod("prs/t1", "12,5")]),
+    ("catalogue", "la fiche CHS 114.3x6.3", lambda M: [M.neuf(), M.act("choisir", role="fiche", nom="CHS 114.3x6.3")]),
+]
+
+
+def releve_designations(R: Releve, modules=None) -> None:
+    """Les états PROVOQUÉS des désignations (``PROVOQUES_DESIGNATIONS``) : l'écran, ses menus, chaque sélecteur annoncé
+    et la note — lus pour le compte des désignations seul."""
+    import html as _h
+    M = RJ.cas_reference()
+    notes = RJ.notes_pdf()
+    for cle, quoi, pas in PROVOQUES_DESIGNATIONS:
+        if modules is not None and cle not in modules:
+            continue
+        ou = f"{cle} · {quoi}"
+        etat, rep, _reps = RJ.rejouer(cle, pas(M))
+        assert rep is not None and rep.get("ok") and not rep.get("message"), (ou, rep and (rep.get("message") or rep.get("erreur")))
+        R.lire_reponse(cle, ou, rep, "provoque", point=False)
+        for role in list(dict.fromkeys(re.findall(r'data-pk="([^"]+)"', str(rep.get("resultat") or "") + str(rep.get("donnees") or ""))))[:30]:
+            s = RJ.req(cle, {"action": "selecteur", "etat": copy.deepcopy(etat), "role": _h.unescape(role)})
+            R.lire_reponse(cle, ou, {"html": s.get("html"), "erreur": s.get("erreur")}, f"sel:{role}", point=False)
+        if cle in notes:
+            R.lire(cle, ou, [(c, "note", t) for c, t in RJ.note(cle, etat)], point=False)
+
+
 def releve_complet(R: Releve, modules=None, progres=print) -> None:
     from api_web import registre as REG
     M = RJ.cas_reference()
@@ -165,19 +225,19 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
                 R.lire(cle, nom, RJ.lus({k: r.get(k) for k in ("message", "erreur")}, f"pas{i}"))
             if rep is None:
                 continue
-            R.lire(cle, nom, RJ.lus(rep, "fin"))
+            R.lire_reponse(cle, nom, rep, "fin")
             if not rep.get("ok") or etat is None:
                 continue
             tout = "".join(str(rep.get(k) or "") for k in ("donnees", "elements", "resultat", "volets"))
             for k in range(min(tout.count("data-activer="), ACTIVATIONS_MAX)):
                 a = RJ.req(cle, {"action": "activer", "etat": copy.deepcopy(etat), "index": k})
-                R.lire(cle, nom, RJ.lus(a, f"activer{k}"))
+                R.lire_reponse(cle, nom, a, f"activer{k}")
             if case.get("selecteurs"):
                 roles = list(dict.fromkeys(re.findall(r'data-pk="([^"]+)"', str(rep.get("resultat") or "") + str(rep.get("donnees") or ""))))
                 for role in roles[:30]:
                     import html as _h
                     s = RJ.req(cle, {"action": "selecteur", "etat": copy.deepcopy(etat), "role": _h.unescape(role)})
-                    R.lire(cle, nom, RJ.lus({"html": s.get("html"), "erreur": s.get("erreur")}, f"sel:{role}"))
+                    R.lire_reponse(cle, nom, {"html": s.get("html"), "erreur": s.get("erreur")}, f"sel:{role}")
             if case["sorte"] == M.REF:
                 departs.append((case["nom"], etat))
                 if cle in notes:
@@ -198,7 +258,7 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
                 for valeur, quoi in essais:
                     r = RJ.req(cle, {"action": "modifier", "etat": copy.deepcopy(etat0), "chemin": chemin.split("/"), "valeur": valeur})
                     ou = f"{cle} · saisie {chemin} = « {valeur} » ({quoi}, depuis « {nom_d} »)"
-                    R.lire(cle, ou, RJ.lus(r, "saisie"))
+                    R.lire_reponse(cle, ou, r, "saisie")
                     if quoi == "décimale" and cle in notes and r.get("ok") and not r.get("message"):
                         R.lire(cle, ou, [(c, "note", t) for c, t in RJ.note(cle, r["etat"])])
         progres(f"     {cle} : {time.time() - t00:.0f} s")
@@ -217,7 +277,7 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
                 break
             etat = r.get("etat", etat)
         ou = f"{cle} · {depart or 'note neuve'} + {quoi}"
-        R.lire(cle, ou, RJ.lus(r, "provoque"))
+        R.lire_reponse(cle, ou, r, "provoque")
         if not r.get("ok") or r.get("message"):
             k = f"{cle} · saisie · {quoi} : REFUSÉE"
             R.fautes[k] += 1
@@ -230,13 +290,15 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
         abimee = copy.deepcopy(etat)
         abimee["cas"][0]["methode"]["g"] = 9.8
         r = RJ.req("soudures", {"action": "calculer", "etat": abimee})
-        R.lire("soudures", "soudures · note abîmée (g = 9,8 N/kg)", RJ.lus(r, "abimee"))
+        R.lire_reponse("soudures", "soudures · note abîmée (g = 9,8 N/kg)", r, "abimee")
         # (lot DH, étape 3, P7) les états que les cas n'atteignent pas : écran, et la note quand le calcul passe
         for quoi, etat in soudures_provoquees():
             r = RJ.req("soudures", {"action": "calculer", "etat": etat})
-            R.lire("soudures", f"soudures · {quoi}", RJ.lus(r, "provoque"))
+            R.lire_reponse("soudures", f"soudures · {quoi}", r, "provoque")
             if r.get("ok") and not r.get("message"):
                 R.lire("soudures", f"soudures · {quoi}", [(c, "note", t) for c, t in RJ.note("soudures", r["etat"])])
+    # ---- (T4, K4.7) les états provoqués des désignations : le compte des « x » entre deux chiffres seul
+    releve_designations(R, modules)
     # ---- les bibliothèques : chaque rubrique (ses défauts), et les cas de la notation de la flèche
     if modules is not None and "bibliotheques" not in modules:
         progres(f"     états provoqués : {time.time() - t00:.0f} s")
@@ -246,18 +308,98 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
     for bib, mod in RO.BIBLIOTHEQUES.items():
         for rub in importlib.import_module(mod).CLES:
             r = RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub})
-            R.lire(f"bibliothèque {bib}", f"bibliothèque {bib} · {rub}", RJ.lus(r, rub))
+            R.lire_reponse(f"bibliothèque {bib}", f"bibliothèque {bib} · {rub}", r, rub)
     with open(os.path.join(RACINE, "tests", "donnees", "barre_extremes_exacts.json"), encoding="utf-8") as f:
         ex = json.load(f)["cas"]
     for k, c in ex.items():
         if k.startswith("bibliotheque/"):
             r = RJ.req(None, {"action": "consulter", "bibliotheque": "autres", "rubrique": "poutres", "params": c["params"]})
-            R.lire("bibliothèque autres", f"bibliothèque autres · {k}", RJ.lus(r, k))
+            R.lire_reponse("bibliothèque autres", f"bibliothèque autres · {k}", r, k)
     for prm in ({"a": 4, "b": 1, "t": 200, "bx0": "A", "bxa": "A", "by0": "L", "byb": "L", "g": "w"},
                 {"a": 3, "b": 2, "g": "w"}, {"a": 4, "b": 1.5, "t": 10.5, "q": 2.5, "g": "M"}):
         r = RJ.req(None, {"action": "consulter", "bibliotheque": "autres", "rubrique": "plaques", "params": prm})
-        R.lire("bibliothèque autres", f"bibliothèque autres · plaques {prm}", RJ.lus(r, "plaques"))
+        R.lire_reponse("bibliothèque autres", f"bibliothèque autres · plaques {prm}", r, "plaques")
     progres(f"     états provoqués et bibliothèques : {time.time() - t00:.0f} s")
+
+
+# (T4, K4.7) LE CLIQUET DES DÉSIGNATIONS : le nombre de « x » entre deux chiffres lus, module par module — mesuré à la tête de
+# l'étape 4 sur cd0250f (une passe complète, 359 s, 782 951 textes lus : 19/12/2026) ; il ne fait que descendre (chaque part
+# vide les siens : P8 assemblages et cornière, P9 garde-corps, P10 plancher, P11 catalogue, flambement, profil, bibliothèques)
+# (P8, 19/12/2026) la cornière 560 → 0, les assemblages 5 564 → 4 440 : la désignation écrite à l'écriture (R.corn_txt, le
+# bandeau « Cornières 2 L… », les propositions, les volets de la cornière), les sélecteurs écrivant leur libellé ; restent les
+# menus des profilés et des cornières des assemblages (``commun.choix_groupes`` : chaque option a sa clé pour libellé)
+# (réunion B de l'étape 4, 20/12/2026) les assemblages 4 440 → 4 428 : le bloc « À corriger » écrit ses solutions par
+# ``designation.ecrite`` (P8, WIP 16) ; le cliquet n'avait pas suivi dans ce commit — 4 428 mesurés sur P8 seule (45b4450)
+# comme sur la réunion
+# (P9, 22/12/2026) le garde-corps 125 116 → 0 (−125 116) : la désignation écrite au point d'écriture (etat.py, schemas.py, la
+# note, l'écran — menus, « plus léger qui tient », lignes du sélecteur par « libelle ») ; les clés restent brutes (passe restreinte
+# « garde_corps » : 101 987 textes lus, 0 « x » entre deux chiffres)
+# (lot DH, étape 4, P11, 22/12/2026) le catalogue 9 047 → 0, le flambement 2 465 → 0, le choix de profilé 640 → 0, la
+# bibliothèque acier 6 → 0, la bibliothèque autres 2 033 → 0 : chaque désignation affichée par ``designation.ecrite`` (écran,
+# notes, menus — l'option garde la clé —, lignes des sélecteurs par leur « libelle », boutons de taille de l'éditeur de
+# sections, PRS), la clé gardée pour l'état, ``data-choix``, la valeur des menus et le carnet des PRS
+# (fusion de l'étape 4, 22/12/2026) les deux parts réunies : chacune n'a baissé que ses modules
+# (Traitement de l'étape 4, 22/12/2026 — constat de relecture « gardes » 4) le plancher 180 → 0 : le menu « Section » de la
+# fiche d'un répartiteur écrit la désignation (``designation.ecrite``), sa valeur garde la clé
+DESIGNATIONS_X = {
+    "assemblages": 4428,
+    "bibliothèque acier": 0,
+    "bibliothèque autres": 0,
+    "catalogue": 0,
+    "corniere": 0,
+    "flambement": 0,
+    "garde_corps": 0,
+    "plancher": 0,
+    "profil": 0,
+}
+
+# la règle des désignations sur des textes connus : (texte, « x » comptés)
+CAS_X = [("IPE 750x134", 1), ("CHS 114.3x6.3", 1), ("PRS 425x200x8x12.5", 3), ("RHS 50x25x2.5 (froid)", 2), ("CHS 114,3×6,3", 0),
+         ("IPE 750×134", 0), ("8×Ø22 · M20 8.8", 0), ("SP 200-4X du catalogue", 0), ("boîte x 3", 0), ("2 x 3", 0), ("L90x90x10", 2)]
+
+
+def _perimetre_x(modules):
+    return (lambda m: True) if modules is None else (lambda m: m.replace("bibliothèque ", "bibliotheques ").split(" ")[0] in modules)
+
+
+def au_plus_bas_x():
+    """``DESIGNATIONS_X`` ramené, module par module, au PLUS BAS qu'il a atteint dans les versions versées de ce fichier
+    depuis qu'il le porte (git ; un module absent d'une version y compte 0) ; None : pas encore versé."""
+    import ast
+    vs = RG.versions(os.path.relpath(os.path.abspath(__file__), RACINE).replace(os.sep, "/"))
+    bas = None
+    for texte in vs or []:
+        try:
+            arbre = ast.parse(texte)
+        except SyntaxError:
+            continue
+        for n in arbre.body:
+            if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "DESIGNATIONS_X" for t in n.targets):
+                x = ast.literal_eval(n.value)
+                if x:
+                    bas = dict(x) if bas is None else {m: min(c, x.get(m, 0)) for m, c in bas.items()}
+    return bas
+
+
+def controler_designations(R: Releve, modules=None) -> None:
+    """Le cliquet des désignations, sur les modules de la passe : un compte qui monte rougit (une désignation écrite brute
+    de plus) ; un compte qui descend demande que le cliquet descende dans le même commit ; le cliquet ne remonte jamais
+    au-dessus du plus bas versé (git)."""
+    dans = _perimetre_x(modules)
+    juges = sorted({m for m in R.x if dans(m)} | {m for m in DESIGNATIONS_X if dans(m)})
+    print(f"     désignations écrites brutes (« x » entre deux chiffres), par module : "
+          + json.dumps({m: R.x.get(m, 0) for m in juges}, ensure_ascii=False, sort_keys=True))
+    montes = [(m, R.x.get(m, 0), DESIGNATIONS_X.get(m, 0), R.x_ex.get(m, "")) for m in juges if R.x.get(m, 0) > DESIGNATIONS_X.get(m, 0)]
+    chk(f"K4.7 — LE CLIQUET DES DÉSIGNATIONS : aucun module de la passe n'écrit plus de désignations brutes (« x » entre deux "
+        f"chiffres, écran, notes, menus, sélecteurs) que son cliquet ({sum(R.x.get(m, 0) for m in juges)} lues)", not montes, montes)
+    descendus = [(m, R.x.get(m, 0), DESIGNATIONS_X.get(m, 0)) for m in juges if R.x.get(m, 0) < DESIGNATIONS_X.get(m, 0)]
+    chk("K4.7 — un compte qui descend fait descendre son cliquet dans le même commit (DESIGNATIONS_X)", not descendus, descendus)
+    bas = au_plus_bas_x()
+    if bas is None:
+        print("        (le cliquet des désignations n'est pas encore versé : le contrôle « il ne remonte pas » attend son commit)")
+    else:
+        grandi = sorted((m, c, bas.get(m, 0)) for m, c in DESIGNATIONS_X.items() if c > bas.get(m, 0))
+        chk(f"K4.7 — le cliquet des désignations n'a pas grandi au-dessus du plus bas versé (git : {sum(bas.values())})", not grandi, grandi)
 
 
 def main(argv) -> int:
@@ -265,6 +407,20 @@ def main(argv) -> int:
     for t, att in RP.CAS:
         vu = [n for n, _ in RP.fautes(t)]
         chk(f"la règle du point : « {t} » → {att or 'aucune faute'}", vu == att, vu)
+    faux_x = [(t, n, len(X_ENTRE_CHIFFRES.findall(t))) for t, n in CAS_X if len(X_ENTRE_CHIFFRES.findall(t)) != n]
+    chk(f"la règle des désignations (K4.7) : {len(CAS_X)} textes, chacun compté comme attendu (« IPE 750x134 » 1, « PRS "
+        "425x200x8x12.5 » 3, « CHS 114,3×6,3 » 0, « M20 8.8 » 0, « 2 x 3 » 0)", not faux_x, faux_x)
+    _r = Releve()
+    _r.lire_reponse("essai", "essai", {"html": '<p>IPE 750x134</p><select><option value="CHS 114.3x6.3">CHS 114.3x6.3</option>'
+                                               '<option value="IPE 300">IPE 300</option></select>'}, "essai")
+    chk("… et elle lit le texte visible ET les options d'un menu (2 désignations brutes ; la valeur d'une option, une clé, "
+        "n'est pas lue ; la règle du point ne juge pas les options)", _r.x["essai"] == 2 and not _r.fautes, (_r.x, _r.fautes))
+    # mutation : un site rendu brut de plus (« IPE 750x134 ») dans un module à son cliquet → le cliquet rougit
+    _m = Releve()
+    _m.x.update({"catalogue": DESIGNATIONS_X.get("catalogue", 0)})
+    _m.lire("catalogue", "mutation", [("x", "écran", "Fiche IPE 750x134")])
+    chk("mutation — un site du catalogue rendu brut (« IPE 750x134 ») de plus : le cliquet des désignations rougit",
+        _m.x["catalogue"] > DESIGNATIONS_X.get("catalogue", 0))
     R = Releve()
     modules = [a for a in argv if not a.startswith("-")] or None
     releve_complet(R, modules)
@@ -272,6 +428,7 @@ def main(argv) -> int:
     # (une passe restreinte — « tests/test_point_decimal.py profil bibliotheques » — ne juge que ses modules)
     dans = None if modules is None else (lambda k: k.split(" · ", 1)[0].replace("bibliothèque ", "bibliotheques ").split(" ")[0] in modules)
     RG.controler(chk, NOM, dict(R.fautes), lambda k: f"{k}   [{R.exemples.get(k, '')[:120]}]", perimetre=dans)
+    controler_designations(R, modules)
     print(f"\nDurée : {time.time() - t0:.1f} s")
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:

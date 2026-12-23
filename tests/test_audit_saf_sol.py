@@ -261,7 +261,7 @@ def safsol_04():
     ]
     plat = mod(SOL.nouvel_etat(), ["mode"], "plat", module="sol")["etat"]
     cas.append(("« Reprendre » une note en mode plat (k = 300 000 MN/m³)", msg(T, ["sol", "reprise"], {"nom": "Plat", "etat": plat}),
-                "K doit être entre 0 et 500", "La note « Plat » donne k = 300 000 MN/m³ : hors de la plage du module (au plus 500 MN/m³)"))
+                "K doit être entre 0 et 500", "La note « Plat » donne k = 300 000 MN/m³ : hors de la plage admise (au plus 500 MN/m³)"))
     for nom, lu, avant, apres in cas:
         chk(f"SAFSOL-04 / SAF-E08 / SAF-E09 {nom} : « {avant} » AVANT → « {apres} » APRÈS", lu == apres, lu)
     # une saisie DANS les bornes de l'unité choisie passe toujours
@@ -309,7 +309,10 @@ def saf_e04():
     rc = mod(T, ["reactions", "coller", 0, 0], "1\t2\t3\t4\n5\t6\t7\t8")
     chk("SAF-E04 « Enregistrer », « retirer » une grue, coller 2 jeux : rendus en « message » (un refus, toast d'erreur) AVANT → en "
         "« info » APRÈS (« Grue « Châssis 6,00 × 6,00 m » enregistrée », « … retirée des grues enregistrées », « 2 jeux collés »)",
-        rg["message"] is None and rg.get("info") == "Grue « Châssis 6,00 × 6,00 m » enregistrée"
+        # (lot DH, étape 4, reliquat 15 — le harnais SUIT : la dimension du nom est d'un tenant, l'insécable autour de « × »
+        #  et devant l'unité ; avant « Châssis 6,00 × 6,00 m » à l'espace ordinaire)
+        rg["message"] is None and rg.get("info") == "Grue « Châssis 6,00\u00a0×\u00a06,00\u00a0m » enregistrée"
+        #  (le nom d'une grue ENREGISTRÉE est celui du carnet, dont les blancs sont normalisés : « retirée » le relit tel quel)
         and rr["message"] is None and rr.get("info") == "Grue « Châssis 6,00 × 6,00 m » retirée des grues enregistrées"
         and rc["message"] is None and rc.get("info") == "2 jeux collés", (rg["message"], rg.get("info"), rc["message"], rc.get("info")))
 

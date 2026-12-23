@@ -411,3 +411,49 @@ colonne « Colonne » porte désormais le nom ; ajouter une colonne change le fo
 largeur du châssis (FGE-03 relève 12,5 cm accepté : la valeur à exiger est un choix) ; le moteur embarqué du site
 (`site/web/moteur/moteur.zip`) est à reconstruire, avec le nouveau fichier `beton/fondation_grue/lits.py`.
 
+
+## 11. Les nombres, les phrases et les repères (décision du bureau du 19/12/2026)
+
+Une saisie se relit telle qu'elle a été saisie ; une grandeur a UNE écriture, la même à l'écran et dans la note ; aucun
+repère interne (cellule du classeur, « le module ») n'entre dans une phrase que l'utilisateur lit.
+
+- **La saisie relue telle que saisie.** Les efforts saisis des formules (P1, P2, P, Hh, Hs, M : `formules.SAISIS`)
+  s'écrivent tels que saisis (« 65,125 T », jamais « 65 T » ni « 65.125 T »). Le moteur NOMME le côté d'une comparaison
+  qui est une saisie (`formules._verif(…, saisie=…)` : le pas des étriers, la capacité du pieu) ; l'écran et la note
+  écrivent le côté CALCULÉ avec les décimales qui l'en départagent (`api_web/commun.ecart`) : « pas 150,2 ≤ pas max
+  150,4 mm », jamais « pas 150 ≤ pas max 150 mm ».
+- **Une grandeur, une écriture** (`beton/fondation_grue/nombres.py`). `exacte` pour ce qui se déduit exactement d'une
+  saisie (d = h − enrobage : « 832,3 mm » partout, dans la formule de Ω comme dans l'écart E7) ; `metres`, la copie
+  NOMMÉE de `commun.metres`, pour une abscisse (le maximum du moment, « x = 0,955 m ») ; `resultat` pour un résultat
+  (M max,éq « 943 kN·m », Ω « 3 777 mm² », les milliers à l'espace fine). Une formule nomme l'écrivain de ses grandeurs
+  (`fx["ecritures"]`, `formules.ECRITURES`) : la substitution les écrit par lui. Les « {x:g} » du moteur — les cotes
+  nues de la géométrie, les schémas, l'export, l'ouvrage, « pieu rentré de e = 18,4 cm » — passent par
+  `acier.ecriture.saisie` (la virgule, les milliers, le signe « − »). La hauteur utile au centre de gravité de DEUX lits
+  (l'écart E17) est une moyenne pondérée, CALCULÉE : un résultat au dixième de mm (`resultat(dG, ND_HAUTEUR)`,
+  « 632,1 mm »), jamais l'écriture d'une valeur exacte (« 632,069 mm »).
+- **Le symbole et son indice d'un tenant** : R max, RA max, RB max, M max, M max éq, V max, Ω inf, Ω étriers sont des
+  constantes de `ecarts.py`, l'indice attaché par une espace insécable ; un message replié ne les sépare plus.
+- **Aucun repère interne dans une phrase.** La cellule du classeur reste dans la colonne de la comparaison qui nomme la
+  source (« classeur C119 ») ; elle sort de la prose des écarts. « Le module » devient « le calcul » (« Le calcul est
+  celui du classeur… ») ; une note d'une autre version se dit « enregistrée par une version plus récente du site ».
+- **Rien de coupé en silence** : le pied et la légende du plan de la note se replient en entier (ils étaient tronqués à
+  deux et trois lignes ; mesuré : deux lignes au plus).
+- **Un refus répète la saisie** par l'écrivain de la saisie et du signe (`beton/refus.py`) : « (reçu −20) »,
+  « 5 000,5 hors du domaine (0 à 5 000) », « une valeur non finie » — jamais « -20.0 » ni « nan ».
+
+- **Deux côtés calculés se lisent par leurs nombres** (Traitement du 22/12/2026, constat de relecture « calcul » 2 ; la
+  règle « jamais a < a ») : sans saisie nommée, une comparaison écrit ses deux côtés à la précision de leur unité, ou
+  plus quand elle les écrirait égaux sous une relation stricte — « néc. 203,4 > posé 203,2 mm² », jamais « néc. 203 >
+  posé 203 mm² » (`api_web/fondation_grue.decimales_relation`) ; la sollicitation majorée du pieu et sa limite de même.
+- **La colonne « Cellule » d'un contrôle du site** (hors classeur : « lit inférieur ≤ largeur entre les étriers »)
+  écrit « — » à l'écran et dans la note (`fondation_grue.cellule`, une source) ; l'écran écrivait « None », la note une
+  case vide (constat de relecture « écritures » 3).
+- **Les niveaux de l'ouvrage** s'écrivent avec le signe « − » (« Niveau du dessus des poutres : −0,50 m », T2).
+- **Le contrôle K4.3 de la note FGE-05** (P10) ne charge plus la règle du point des gardes : la note FGE-05 est un
+  document du corpus, que la garde des notes (`tests/test_point_decimal_notes.py`) juge par la règle commune, son
+  registre vidé de la grue au Traitement ; `tests/test_note_fondation_grue.py` garde les quatre écritures d'avant,
+  nommées (« 89.43 », « 700.5 », « 75.5 », « 18.4 »).
+
+Contrôles : `tests/test_saisies_beton.py` (la comparaison, les formules, les écrivains, le repli des messages) et
+`tests/test_note_fondation_grue.py` § 2 bis (l'exemple FGE-05 : d « 832,3 », x « 0,955 », M max,éq « 943 », Ω
+« 3 777 », chacun écrit au moins deux fois et d'une seule façon). Chacun rougit quand on retire sa correction.

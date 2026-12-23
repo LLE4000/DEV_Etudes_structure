@@ -15,6 +15,8 @@ import re
 from html import escape
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from . import commun as C
+
 ENCRE, GRILLE, AXE, DOUX = "#15181F", "#E8EBF0", "#7F8C9A", "#5B6576"
 ROUGE, ARDOISE, VERT, AMBRE, BLEU, VIOLET, BLEU_QC, SARCELLE = ("#b91c1c", "#334155", "#059669", "#b45309", "#2563eb", "#7c3aed",
                                                                  "#1d4ed8", "#0f766e")
@@ -27,19 +29,31 @@ def _f(x: float) -> str:
     return f"{x:.2f}".rstrip("0").rstrip(".")
 
 
+# (lot DH, étape 4, P11 — K5.3d/K4.9 ; décision du bureau du 19/12/2026) l'arrondi COMMUN : ce fichier arrondissait AU
+# PAIR (« f"{x:,.{nd}f}" » : 2,005 m s'écrivait « 2 », 37,5 MPa « 38 ») et écrivait ses saisies avec les décimales d'un
+# résultat. ``nombre`` est l'écrivain de l'écran (``commun.saisie(x, 0, nd)`` : demi vers l'extérieur, sans zéros
+# inutiles, milliers à l'espace fine, le signe « − ») ; chaque appel est CLASSÉ — une SAISIE ``nombre(x, SAISIE)`` (ce
+# que l'état garde), une COTE saisie ``_cote``, un RÉSULTAT ``nombre(x, nd)``, un MODULE selon sa nature ``_module``
+SAISIE = 3                  # les décimales d'une saisie relue (la règle du site : commun.saisie, trois au plus)
+
+
 def nombre(x: float, nd: int = 2) -> str:
     """Un nombre à la française pour une graduation ou une étiquette : virgule, espace fine des milliers, zéros inutiles
-    retirés."""
-    s = f"{x:,.{nd}f}"
-    if "." in s:
-        s = s.rstrip("0").rstrip(".")
-    return s.replace(",", "\u202f").replace(".", ",")
+    retirés, arrondi demi vers l'extérieur à ``nd`` décimales au plus (``commun.saisie(x, 0, nd)``)."""
+    return C.saisie(x, 0, nd)
 
 
 def module(M: float) -> str:
-    """Un module M dans un dessin : entier à partir de 10 MPa, au dixième de 1 à 10, au centième en dessous — « M = 1 MPa »
-    se lisait pareil pour 0,5 et pour 1,4 MPa (premier essai sans frottement, 03/12/2026)."""
+    """Un module M CALCULÉ dans un dessin (M = a × qc, Robertson, sa borne haute) : entier à partir de 10 MPa, au dixième
+    de 1 à 10, au centième en dessous — « M = 1 MPa » se lisait pareil pour 0,5 et pour 1,4 MPa (premier essai sans
+    frottement, 03/12/2026)."""
     return nombre(M, 0 if M >= 10 else (1 if M >= 1 else 2))
+
+
+def _module(x: Dict, M: float) -> str:
+    """Le module d'une couche selon sa NATURE (décision du bureau du 19/12/2026, D9 a) : SAISI (la couche le porte :
+    ``M_saisi``) tel que gardé, « M = 37,125 MPa » ; CALCULÉ par la règle du dessin (``module``)."""
+    return nombre(M, SAISIE) if x.get("M_saisi") else module(M)
 
 
 def _m(t: str) -> str:
@@ -274,7 +288,7 @@ def diffusion(ident: str, d: Dict, titre: str, note: str = "") -> str:
                 elif yn - prof.Y(za) >= 49:
                     ym = yn - 33
             encre = _encre_sur(b["couleur"])
-            m = f"M = {module(b['M'])} MPa" if b["M"] else "⚠ M manquant"
+            m = f"M = {_module(b, b['M'])} MPa" if b["M"] else "⚠ M manquant"
             out.append(_txt(prof.x0 + prof.l / 2, ym - 3, escape(_coupe_nom(b["nom"], 21)), 11.5, couleur=encre, gras=True))
             out.append(_txt(prof.x0 + prof.l / 2, ym + 12, m, 11, couleur=encre if b["M"] else AMBRE))
     out.append(_ligne(prof.x0, prof.Y(0), prof.x0 + prof.l, prof.Y(0), "#111", 2.6))
@@ -342,7 +356,7 @@ def k_largeur(ident: str, d: Dict, k_projet: Optional[Tuple[float, float]] = Non
     xb = cad.X(d["B_projet"])
     corps.append(_ligne(xb, cad.y0, xb, cad.y0 + cad.h, "#94a3b8", 1.3, "6 4"))
     out.append(f'<g clip-path="url(#{clip})">{"".join(corps)}</g>')
-    out.append(_txt(xb + 6, cad.y0 + 18, f"B = {nombre(d['B_projet'], 2)} m (projet)", 12, "start", DOUX))
+    out.append(_txt(xb + 6, cad.y0 + 18, f"B = {nombre(d['B_projet'], SAISIE)} m (projet)", 12, "start", DOUX))
     for b, k in zip(Bs, kb):
         out.append(f'<circle cx="{_f(cad.X(b))}" cy="{_f(cad.Y(k))}" r="2.6" fill="{VIOLET}"/>')
     if k_projet:
@@ -492,12 +506,12 @@ def coupe(ident: str, c: Dict) -> str:
         ym = (Y(z0) + y1) / 2
         if y1 - Y(z0) >= 15:
             deux = y1 - Y(z0) >= 32
-            mtxt = (f"M = {module(M)}" + (f" – {module(x['M_haut'])}" if x.get("M_haut") and x["M_haut"] > M else "") + " MPa") if M else "M manquant"
+            mtxt = (f"M = {_module(x, M)}" + (f" – {_module(x, x['M_haut'])}" if x.get("M_haut") and x["M_haut"] > M else "") + " MPa") if M else "M manquant"
             out.append(_txt(xd + 12, ym - (3 if deux else -4), escape(_coupe_nom(x["nom"], 29)), 12, "start", gras=True))
             if deux:
                 out.append(_txt(xd + 12, ym + 12, mtxt, 11.5, "start", ENCRE if M else AMBRE))
         if z1 <= z_bas + 1e-9:
-            out.append(_txt(xg - 7, Y(z1) + 4, nombre(z1, 2), 11, "end", DOUX))
+            out.append(_txt(xg - 7, Y(z1) + 4, nombre(z1, SAISIE), 11, "end", DOUX))
     out.append(_txt(xg - 7, Y(0) + 4, "0", 11, "end", DOUX))
     if coupe_profil:
         yb_ = Y(z_bas)
@@ -505,7 +519,7 @@ def coupe(ident: str, c: Dict) -> str:
         zig = " ".join(f"{_f(xg + k * pas)},{_f(yb_ + (4 if k % 2 else -4))}" for k in range(25))
         out.append(f'<rect x="{_f(xg - 1)}" y="{_f(yb_ - 4)}" width="{_f(xd - xg + 2)}" height="12" fill="#fff"/>'
                    f'<polyline points="{zig}" fill="none" stroke="{ENCRE}" stroke-width="1.2"/>'
-                   + _txt((xg + xd) / 2, yb_ + 22, f"profil saisi jusqu'à {nombre(H_prof, 2)} m sous le TN (coupé ici)", 11.5, couleur=DOUX))
+                   + _txt((xg + xd) / 2, yb_ + 22, f"profil saisi jusqu'à {nombre(H_prof, SAISIE)} m sous le TN (coupé ici)", 11.5, couleur=DOUX))
     # le terrain naturel, la fouille et la semelle
     ep = min(max(0.25 * B, 0.3), 0.8)
     fx0, fx1 = X(-B / 2), X(B / 2)
@@ -531,7 +545,7 @@ def coupe(ident: str, c: Dict) -> str:
         x = fx0 + (fx1 - fx0) * (k + .5) / 7
         out.append(_ligne(x, ya - 28, x, ya - 4, ROUGE, 1.6) + f'<path d="M{_f(x - 4)} {_f(ya - 10)} L{_f(x + 4)} {_f(ya - 10)} L{_f(x)} {_f(ya - 2)} Z" fill="{ROUGE}"/>')
     out.append(_ligne(fx0, ya - 28, fx1, ya - 28, ROUGE, 1.6))
-    qt = _m(f"q = {nombre(c['q'], 0)} kPa" + (f" · q_net = {nombre(c['q_net'], 1)} kPa" if c.get("q_net") is not None else ""))
+    qt = _m(f"q = {nombre(c['q'], SAISIE)} kPa" + (f" · q_net = {nombre(c['q_net'], 1)} kPa" if c.get("q_net") is not None else ""))
     out.append(_txt((fx0 + fx1) / 2, ya - 36, qt, 12.5, couleur=ROUGE, gras=True))
     if c.get("nappe") is not None and c["nappe"] <= z_bas:
         yn = Y(c["nappe"])
@@ -548,18 +562,19 @@ def coupe(ident: str, c: Dict) -> str:
     yb = Y(D) + 24
     out.append(_ligne(fx0, Y(D) + 4, fx0, yb + 6, AXE, .8, "4 3") + _ligne(fx1, Y(D) + 4, fx1, yb + 6, AXE, .8, "4 3")
                + f'<rect x="{_f((fx0 + fx1) / 2 - 50)}" y="{_f(yb - 22)}" width="100" height="18" fill="#fff" fill-opacity=".85" rx="3"/>'
-               + _cote_h(fx0, fx1, yb, f"B = {nombre(B, 2)} m"))
+               + _cote_h(fx0, fx1, yb, f"B = {nombre(B, SAISIE)} m"))
     if D > 0:
-        out.append(_cote_v(fx0 - jeu - 18, Y(0), Y(D), f"D = {nombre(D, 2)}", 12.5))
-    out.append(_txt(LW / 2, 26, escape(f"Coupe · {c.get('nom', '')}") + f" · semelle {nombre(B, 2)} × {nombre(c['L'], 2)} m", 13.5, gras=True))
+        out.append(_cote_v(fx0 - jeu - 18, Y(0), Y(D), f"D = {nombre(D, SAISIE)}", 12.5))
+    out.append(_txt(LW / 2, 26, escape(f"Coupe · {c.get('nom', '')}") + f" · semelle {nombre(B, SAISIE)} × {nombre(c['L'], SAISIE)} m", 13.5, gras=True))
     out.append(_txt(LW / 2, 44, "profondeurs en m sous le terrain naturel · même échelle dans les deux sens", 11, couleur=DOUX))
     return _svg(ident, LW, HW, "".join(out), "Coupe de la semelle sur le profil", _hachures(ident))
 
 
 # ------------------------------------------------------------------ 5 · les sondages côte à côte
 def _cote(x: float) -> str:
-    """Une COTE, toujours au centimètre (« 78,50 ») : un niveau se lit avec ses deux décimales."""
-    return f"{x:.2f}".replace(".", ",").replace("-", "−")
+    """Une COTE SAISIE (l'assise, le terrain d'un sondage) : au moins au centimètre, un niveau se lit avec ses deux
+    décimales (« 78,50 »), et telle que saisie au-delà (« 50,405 », « −0,875 ») — ``commun.saisie(x, 2, 3)``."""
+    return C.saisie(x, 2, SAISIE)
 
 
 def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float], cote: Optional[float] = None) -> str:
@@ -589,7 +604,7 @@ def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float], cot
         # l'axe se lit en COTES : des niveaux ronds, du terrain le plus haut (en tête) vers le bas
         for v in [v for v in graduations(haut - Hmax, haut, 8) if haut - Hmax - 1e-9 <= v <= haut + 1e-9]:
             out.append(_ligne(58, Y(haut - v), LW - 14, Y(haut - v), GRILLE, 1)
-                       + _txt(52, Y(haut - v) + 4, nombre(v, 1).replace("-", "−"), 11, "end", DOUX))
+                       + _txt(52, Y(haut - v) + 4, nombre(v, 1), 11, "end", DOUX))
     else:
         for v in [v for v in graduations(0.0, Hmax, 8) if v <= Hmax + 1e-9]:
             out.append(_ligne(58, Y(v), LW - 14, Y(v), GRILLE, 1) + _txt(52, Y(v) + 4, nombre(v, 1), 11, "end", DOUX))
@@ -600,7 +615,7 @@ def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float], cot
     proches = nappe is not None and not cale and abs(Y(nappe) - Y(D)) < 18
     y_ass = Y(z_ass) + 15 if proches and nappe <= D else Y(z_ass) - 6
     out.append(_ligne(58, Y(z_ass), LW - 14, Y(z_ass), "#111", 1.8, "10 4")
-               + _txt(LW - 16, y_ass, f"assise à la cote {_cote(cote)}" if cale else f"assise D = {nombre(D, 2)} m", 11.5, "end", gras=True))
+               + _txt(LW - 16, y_ass, f"assise à la cote {_cote(cote)}" if cale else f"assise D = {nombre(D, SAISIE)} m", 11.5, "end", gras=True))
     if nappe is not None and nappe <= Hmax and not cale:
         out.append(_ligne(58, Y(nappe), LW - 14, Y(nappe), BLEU, 1.4, "7 4") + _nappe(LW - 66, Y(nappe)))
     for i, c in enumerate(cols):
@@ -620,7 +635,7 @@ def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float], cot
             if Y(z1) - Y(z0) >= 28:
                 encre = _encre_sur(coul)
                 out.append(_txt(xm, (Y(z0) + Y(z1)) / 2 - 2, escape(_coupe_nom(x["nom"], max(8, int(lc / 6.6)))), 10.5, couleur=encre, gras=True)
-                           + _txt(xm, (Y(z0) + Y(z1)) / 2 + 11, f"M = {module(M)} MPa" if M else "M manquant", 10.5,
+                           + _txt(xm, (Y(z0) + Y(z1)) / 2 + 11, f"M = {_module(x, M)} MPa" if M else "M manquant", 10.5,
                                   couleur=encre if M else AMBRE))
         out.append(_txt(xm, y0 - 12, escape(_coupe_nom(c["nom"], 18)), 12.5, gras=True))
         if cale:
@@ -661,7 +676,7 @@ def droite_qw(ident: str, x: Dict) -> str:
     out.append(f'<g clip-path="url(#{clip})">{"".join(corps)}</g>')
     out.append(_ligne(cad.X(w), cad.Y(0), cad.X(w), cad.Y(q), DOUX, 1, "5 4") + _ligne(cad.X(0), cad.Y(q), cad.X(w), cad.Y(q), DOUX, 1, "5 4"))
     out.append(f'<circle cx="{_f(cad.X(w))}" cy="{_f(cad.Y(q))}" r="6" fill="#fff" stroke="{ROUGE}" stroke-width="2.4"/>')
-    out.append(_txt(cad.X(w) + 12, cad.Y(q) + 20, f"w = {nombre(w, 2)} mm ; q = {nombre(q, 1)} kPa", 12.5, "start", ROUGE, True))
+    out.append(_txt(cad.X(w) + 12, cad.Y(q) + 20, f"w = {nombre(w, SAISIE)} mm ; q = {nombre(q, SAISIE)} kPa", 12.5, "start", ROUGE, True))
     out.append(_boite(cad.x0 + cad.l - 10, cad.y0 + 30, f"k = {nombre(k / 1000.0, 2)} MN/m³", VIOLET, "#f5f3ff", 13))
     return _svg(ident, LW, HW, "".join(out), "Loi de Winkler q = k·w", cad.clip(clip))
 
@@ -675,7 +690,7 @@ def theories(ident: str, t: Dict) -> str:
     gx = graduations(0.0, kmax * 1.15, 5)
     cad = Cadre(250, 70, 420, 340, 0.0, gx[-1], 0, len(meth))
     out = [_txt(LW / 2, 26, "Cinq façons d'estimer k pour le même sol", 13.5, gras=True),
-           _txt(LW / 2, 44, f"sol homogène E = {nombre(t['E'], 1)} MPa · semelle {nombre(t['B'], 2)} × {nombre(t['L'], 2)} m · ν = {nombre(t['nu'], 2)}",
+           _txt(LW / 2, 44, f"sol homogène E = {nombre(t['E'], SAISIE)} MPa · semelle {nombre(t['B'], SAISIE)} × {nombre(t['L'], SAISIE)} m · ν = {nombre(t['nu'], SAISIE)}",
                 11.5, couleur=DOUX),
            cad.axes(gx, None, "k [MN/m³]", "")]
     hb = cad.h / len(meth)
@@ -708,7 +723,7 @@ def abaque(ident: str, a: Dict) -> str:
     hi = 10 ** math.ceil(math.log10(max(vals))) if vals else 1000.0
     cad = Cadre(232, 60, 444, n * hl, lo, hi, 0, n, x_log=True)
     gx = [10 ** e for e in range(int(round(math.log10(lo))), int(round(math.log10(hi))) + 1)]
-    out = [_txt(LW / 2, 24, f"k de plaque 0,30 m et k corrigé pour B = {nombre(a['B'], 2)} m (Terzaghi)", 13.5, gras=True),
+    out = [_txt(LW / 2, 24, f"k de plaque 0,30 m et k corrigé pour B = {nombre(a['B'], SAISIE)} m (Terzaghi)", 13.5, gras=True),
            _txt(LW / 2, 42, "échelle logarithmique · k en MN/m³", 11, couleur=DOUX), cad.axes(gx, None, "k [MN/m³]", "", nd_x=3)]
     cat = None
     for i, x in enumerate(lignes):
@@ -722,7 +737,7 @@ def abaque(ident: str, a: Dict) -> str:
                    f'height="{_f(hl - 8)}" rx="3" fill="#DDD6FE"/>')
         out.append(f'<rect x="{_f(cad.X(x["k_bas"]))}" y="{_f(y + 7.5)}" width="{_f(max(cad.X(x["k_haut"]) - cad.X(x["k_bas"]), 2))}" '
                    f'height="{_f(hl - 15)}" rx="2" fill="{VIOLET}"/>')
-    leg = [(_ech_aire("#DDD6FE", 1), "k de plaque 0,30 m (tables)"), (_ech_aire(VIOLET, 1), f"k pour B = {nombre(a['B'], 2)} m")]
+    leg = [(_ech_aire("#DDD6FE", 1), "k de plaque 0,30 m (tables)"), (_ech_aire(VIOLET, 1), f"k pour B = {nombre(a['B'], SAISIE)} m")]
     out.append(_legende(cad.x0 + cad.l, cad.y0 + cad.h + 44, leg, 212, 11.5))
     return _svg(ident, LW, HW, "".join(out), "Abaque des sols")
 
@@ -758,21 +773,21 @@ def plat(ident: str, p: Dict) -> str:
         x = X(-B / 2 + B * (k + .5) / 7)
         out.append(_ligne(x, Y(0) - 32, x, Y(0) - 6, ROUGE, 1.6) + f'<path d="M{_f(x - 4)} {_f(Y(0) - 12)} L{_f(x + 4)} {_f(Y(0) - 12)} '
                                                                     f'L{_f(x)} {_f(Y(0) - 3)} Z" fill="{ROUGE}"/>')
-    out.append(_cote_h(X(-B / 2), X(B / 2), Y(0) - 44, f"B = {nombre(B, 0)}"))
+    out.append(_cote_h(X(-B / 2), X(B / 2), Y(0) - 44, f"B = {nombre(B, SAISIE)}"))
     out.append(_cote_v(X(B / 2) + 26, Y(zb), Y(zb + min(hc, haut - zb)), _m(f"h_c = {nombre(hc, 1)}"), 12.5, gauche=False))
     if tg > 0:
-        out.append(_txt(X(-B / 2) - 8, Y(tp + tg / 2) + 4, f"mortier {nombre(tg, 0)}", 12, "end", ENCRE, True))
+        out.append(_txt(X(-B / 2) - 8, Y(tp + tg / 2) + 4, f"mortier {nombre(tg, SAISIE)}", 12, "end", ENCRE, True))
     out.append(_txt(X(-B / 2) - 8, Y(tp / 2) + 4, "plat", 12, "end", ENCRE, True))
-    out.append(_txt(X(0), Y(haut) + 22, _m(f"béton E_c = {nombre(p['E'], 1)} GPa · h_c = α·min(B ; L) = {nombre(p['alpha'], 2)} × "
-                                            f"{nombre(min(B, L), 0)} mm"), 12, couleur=ENCRE))
+    out.append(_txt(X(0), Y(haut) + 22, _m(f"béton E_c = {nombre(p['E'], SAISIE)} GPa · h_c = α·min(B ; L) = {nombre(p['alpha'], SAISIE)} × "
+                                            f"{nombre(min(B, L), SAISIE)} mm"), 12, couleur=ENCRE))
     if tg > 0:
-        out.append(_txt(X(0), Y(haut) + 40, _m(f"mortier E_g = {nombre(p['Eg'], 1)} GPa · t_g = {nombre(tg, 0)} mm"), 12, couleur=ENCRE))
+        out.append(_txt(X(0), Y(haut) + 40, _m(f"mortier E_g = {nombre(p['Eg'], SAISIE)} GPa · t_g = {nombre(tg, SAISIE)} mm"), 12, couleur=ENCRE))
     pl = 170.0
     e2 = pl / max(B, L)
     px, py = 500 + (pl - B * e2) / 2, 150 + (pl - L * e2) / 2
     out.append(_txt(500 + pl / 2, 120, "Vue en plan", 12.5, gras=True))
     out.append(f'<rect x="{_f(px)}" y="{_f(py)}" width="{_f(B * e2)}" height="{_f(L * e2)}" fill="{PLAT}" stroke="{ENCRE}" stroke-width="1.8"/>')
-    out.append(_cote_h(px, px + B * e2, py + L * e2 + 24, f"B = {nombre(B, 0)}") + _cote_v(px - 20, py, py + L * e2, f"L = {nombre(L, 0)}"))
+    out.append(_cote_h(px, px + B * e2, py + L * e2 + 24, f"B = {nombre(B, SAISIE)}") + _cote_v(px - 20, py, py + L * e2, f"L = {nombre(L, SAISIE)}"))
     return _svg(ident, LW, HW, "".join(out), "Plat en béton", _hachures(ident))
 
 
