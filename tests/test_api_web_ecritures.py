@@ -180,9 +180,11 @@ chk("… et un refus de l'enrobage répète la valeur avec « − » (« reçu �
 from acier.corniere import entree as CNE  # noqa: E402
 from beton.taux import entree as TXE  # noqa: E402
 from acier.barre import entree as BRE, statique as BST  # noqa: E402
-chk("la cornière écrit un négatif avec « − » (``_g``, ``_exact``, ``_f`` : « −34 », « −20 », « −11,5 »)",
-    (CNE._g(-34.0), CNE._exact(-20.0), CNE._f(-11.5, 1)) == (f"{M_}34", f"{M_}20", f"{M_}11,5"),
-    (CNE._g(-34.0), CNE._exact(-20.0), CNE._f(-11.5, 1)))
+# (lot DH, étape 5) la valeur qu'un refus répète a UNE source, ``acier.ecriture.exacte`` : ``entree._exact`` en était une autre
+from acier import ecriture as ECR_  # noqa: E402
+chk("la cornière écrit un négatif avec « − » (``_g``, ``ecriture.exacte``, ``_f`` : « −34 », « −20 », « −11,5 »)",
+    (CNE._g(-34.0), ECR_.exacte(-20.0), CNE._f(-11.5, 1)) == (f"{M_}34", f"{M_}20", f"{M_}11,5") and not hasattr(CNE, "_exact"),
+    (CNE._g(-34.0), ECR_.exacte(-20.0), CNE._f(-11.5, 1)))
 try:
     TXE._entier(-20, "barres n° 1 · lit", "lit")
     _msg_tx = ""

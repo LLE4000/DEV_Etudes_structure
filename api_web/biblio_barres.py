@@ -276,7 +276,7 @@ def _termes_html(termes: Sequence[Dict]) -> str:
         maj = " maj" if t.get("maj") or t["nom"].isupper() else ""
         nom = t["nom"].capitalize() if t["nom"].isupper() else t["nom"]
         corps += (f'<div class="brs-t{maj}"><div class="brs-t1"><span class="s">{C.symb_math(t["symbole"])}</span><span class="nm">{C.esc(nom)}</span>'
-                  f'<span class="n">{vt}{u}</span></div><div class="brs-t2">{C.symb_math(t["regle"])}</div></div>')
+                  f'<span class="n">{vt}{u}</span></div><div class="brs-t2">{C.terme_fx(t["regle"])}</div></div>')
     return f'<div class="brs-termes">{corps}</div>'
 
 

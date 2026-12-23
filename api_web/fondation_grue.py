@@ -1054,7 +1054,7 @@ def _fx(fx: Dict) -> str:
     valeur. Le gabarit et ses termes viennent du moteur ; ``ecriture`` les écrit, comme dans la note PDF (le test relit
     la chaîne imprimée)."""
     parts, res = W.morceaux(fx)
-    h = f'<span class="s">{C.symb_math(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{C.symb_math(p)}</span>' for p in parts[1:])
+    h = f'<span class="s">{C.symb_math(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{C.terme_fx(p)}</span>' for p in parts[1:])
     cel = f'<span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""
     return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(res)}</span>{cel}</div>'
 

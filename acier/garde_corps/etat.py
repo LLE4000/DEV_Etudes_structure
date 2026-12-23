@@ -25,6 +25,7 @@ import json
 import math
 from typing import Dict, List, Optional, Tuple
 
+from acier import ecriture as EC
 from acier import materiaux as MA
 from acier.barre.longueurs import metres
 from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
@@ -661,8 +662,8 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     if H <= 0:
         # (lot A, 3e passe, E6) une hauteur négative n'est pas une géométrie : le moteur rendait M = P·H < 0 et une flèche
         # admissible H/100 < 0 (« > 999 % ») — un résultat hors du domaine ; refus nommé, comme une géométrie sans travée.
-        # Lot B (brief v12 § 19.1 point 8 et § 19.2) : 0 mm est refusé de même ; le nombre s'écrit à la française (f_ecart : « −0,04 », jamais « −0 »)
-        out["messages"].append(f"Refus : hauteur {'nulle' if H == 0 else 'négative'} (H = {f_ecart(H, 0)} mm)")
+        # Lot B (brief v12 § 19.1 point 8 et § 19.2) : 0 mm est refusé de même ; le nombre s'écrit comme dans son champ (« −1 100 », « −0,04 »)
+        out["messages"].append(f"Refus : hauteur {'nulle' if H == 0 else 'négative'} (H = {EC.exacte(H)} mm)")
     elif H_vide:
         out["messages"].append(MSG_H_DEFAUT)
     if ana["messages"] or H <= 0:

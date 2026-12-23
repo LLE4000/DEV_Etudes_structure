@@ -57,6 +57,7 @@ from api_web import assemblages as A  # noqa: E402
 from api_web import assemblages_poutre as PP  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from acier import projet as PJ_  # noqa: E402
+from outils_gardes import lu_ecran as LU  # noqa: E402
 
 OK, KO = [], []
 TIRAGES = int(os.environ.get("TIRAGES", "70"))       # jeux tirés au hasard par configuration (partie 3)
@@ -416,8 +417,9 @@ for cle in POUTRE_POUTRE:
             continue
         with faux_st(ER) as fs:
             ER._parametres_retenus(R)
-        ecran_ = [t for t in fs.tables if t[1] == ("Paramètre", "Valeur")][0][2]
-        site = [[str(a), str(b)] for a, b in cfg.parametres(R)]
+        # (23/12/2026, le harnais SUIT : les milliers et les unités du site — « 6 050 mm² » —, le reste au caractère près)
+        ecran_ = [[A.net(x) for x in li] for t in fs.tables if t[1] == ("Paramètre", "Valeur") for li in t[2]]
+        site = [[A.net(str(a)), A.net(str(b))] for a, b in cfg.parametres(R)]
         n_par += 1
         if ecran_ != site:
             ecarts_par.append((cle, nom, ecarts(ecran_, site)[:2]))
@@ -556,7 +558,7 @@ for cle in POUTRE_POUTRE:
         attendu = [(nom_g, f"{C.pc(A.taux(eta))}{C.NBSP}%") for nom_g, eta, _ok, _p in cfg.S.taux_par_element(R)]
         trouve = [(b, t) for _g, _c, b, _n, t in lignes][:len(attendu)]
         noms = [g for g, *_ in A._groupes(cfg, R)]
-        if [t for _, t in trouve] != [t for _, t in attendu] or [b for b, _ in trouve] != [b.replace("'", "&#x27;") for b in noms]:
+        if [t for _, t in trouve] != [t for _, t in attendu] or [LU.nu(b) for b, _ in trouve] != noms:
             defauts.append((nom, "lignes", trouve, attendu))
         # (26/11/2026, le harnais SUIT : plus de gros taux en tête — « dans le module en béton, ça on avait supprimé » ;
         #  le taux de l'assemblage se lit dans l'en-tête du bloc « Vérifications », après son état)
@@ -566,14 +568,14 @@ for cle in POUTRE_POUTRE:
             defauts.append((nom, "taux de tête"))
         gov = [x for x in lignes if x[0]]
         att_gov = "Géométrie" if geometrie_gouverne(R) else (R.gov.grp if R.gov is not None else None)
-        if att_gov is not None and (len(gov) != 1 or gov[0][2] != C.esc(att_gov)):
+        if att_gov is not None and (len(gov) != 1 or LU.nu(gov[0][2]) != att_gov):
             defauts.append((nom, "ligne gouvernante", gov))
         # chaque vérification active : sa ligne (E_d, R_d) dans la fenêtre de sa pièce
         for c in R.checks:
             if c.active:
-                ed, rd, un = cfg.S.ed_rd(c)
+                ed, rd, juste = LU.ed_rd(A, cfg, c)          # (la VALEUR du moteur, dans l'écriture de l'écran)
                 fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
-                if f">{ed}{' ' + un if un else ''}<" not in fen or f">{rd}{' ' + un if un else ''}<" not in fen:
+                if not juste or f">{ed}<" not in fen or f">{rd}<" not in fen:
                     defauts.append((nom, "fenêtre", c.key, ed, rd))
         # les alertes du moteur, une par message — sauf celles que le bloc « À corriger » dit déjà, avec leurs retouches
         # (26/11/2026, le harnais SUIT : un assemblage non vérifié s'ouvre sur ses défauts de géométrie)
@@ -616,7 +618,7 @@ for cle in POUTRE_POUTRE:
     nr = cfg.non_reverifies
     chk(f"{cle} : ce que la vérification ne couvre PAS (les {len(nr)} « non revérifiés » de l'écran Streamlit) reste écrit, au pied "
         "de chaque fenêtre de calcul — l'onglet Méthode qui les portait est retiré",
-        len(nr) >= 4 and r["volets"].count("<b>Non revérifiés ici</b> : " + C.esc(" ; ".join(nr)) + ".") == len(A._groupes(cfg, R)),
+        len(nr) >= 4 and r["volets"].count("<b>Non revérifiés ici</b> : " + A.math_html(" ; ".join(nr)) + ".") == len(A._groupes(cfg, R)),
         r["volets"].count("Non revérifiés ici"))
     niveaux = []
     for n in (0, 1, 2):
@@ -645,7 +647,8 @@ R = r_de(etat_de("doubles_cornieres"))
 vol = A.resultat(etat_de("doubles_cornieres"))["volets"]
 mat = PP.YDC.matrice_cornieres(R)
 chk("doubles cornières : la fenêtre Cornières porte la matrice aile A · aile B (E_d / R_d de synthese.matrice_cornieres)",
-    "Cornières — aile A / aile B" in vol and all(f"{x['A']['Ed']} / {x['A']['Rd']}" in vol for x in mat if x["A"]))
+    "Cornières — aile A / aile B" in vol and all(PP._cellule_aile(x["A"]) in vol and LU.meme_valeur(PP._cellule_aile(x["A"]), x["A"]["Ed"])
+                                                  and f" / {A.net(x['A']['Rd'])}" in PP._cellule_aile(x["A"]) for x in mat if x["A"]))
 e = etat_de("platine_beton")
 A.modifier(e, ["v", "mode"], A.CONFIGS["platine_beton"].E.CHAMPS["mode"]["o"][1])        # la vérification complète
 Rp = r_de(e)
@@ -664,7 +667,7 @@ chk("pied de poteau (périmètre EN 1993-1-8) : le béton d'ancrage EN 1992-4 es
     and "hors périmètre" in res.split("Ancrages")[1][:200]
     # (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête — l'en-tête du bloc dit « À vérifier »,
     #  et le message « À vérifier — … » la nomme, une seule fois)
-    and "<b>À vérifier</b> — béton d&#x27;ancrage à 107,7 %" in res.replace("\u202f", " ").replace("\xa0", " ")
+    and "<b>À vérifier</b> — béton d'ancrage à 107,7 %" in LU.nu(res).replace("\u202f", " ").replace("\xa0", " ")
     and len(re.findall(r"107,7", res)) == 1
     and "en information, hors verdict" not in res
     and re.search(r'<span class="n">Vérifications</span><span class="e">À vérifier · ', res) is not None, anc)
@@ -1182,7 +1185,8 @@ chk("compact : chaque vue porte son en-tête technique — le titre et la config
     all('class="et-ent"' in v.get("entete", "") and f"<span>· {C.esc(cfg0.court)}</span>" in v["entete"] for v in r["vues"])
     and f'<div class="l2">Principale {_u0["prof_P"]} · {_u0["nu_P"]}</div>' in _ent0
     and f'<div class="l3">Secondaire {_u0["prof_S"]} · {_u0["nu_S"]}</div>' in _ent0
-    and 'class="et-eff"' in _ent0 and "125,0" in _txt(_ent0) and "kN" in _txt(_ent0)
+    # (23/12/2026, le harnais SUIT : V_Ed s'y écrit comme dans son champ, « 125 », plus « 125,0 »)
+    and 'class="et-eff"' in _ent0 and re.search(r"125\s*kN", _txt(_ent0)) and "125,0" not in _txt(_ent0)
     and "N<sub>Ed</sub>" not in _ent0 and A.entete_vue(cfg0, _u0, R0)[1] == [f"Principale {A.piece_txt(_u0, 'P')}",
                                                                       f"Secondaire {A.piece_txt(_u0, 'S')}"], _ent0)
 _up = dict(_u0, prof_P=PERSO, nu_S=PERSO)
@@ -1405,7 +1409,7 @@ CAS_VIRGULE = [
     ("platine_about_poteau", None, {"tp_u": "10,5"}, ["290 × 220 × 10,5", "290×220×10,5"]),
     ("doubles_cornieres_poteau", None, {"LC_u": "290,5"}, ["hc 290,5", "hc = 290,5 mm"]),
     ("doubles_cornieres_poteau", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
-    ("doubles_cornieres", None, {"LC_u": "190,5", "M_Ed": "1,5"}, ["hc 190,5", "M = 1,5 kNm"]),
+    ("doubles_cornieres", None, {"LC_u": "190,5", "M_Ed": "1,5"}, ["hc 190,5", "M = 1,5 kN·m"]),
     # (intégration du lot B, point 24 : « tc = 11 » pour 10,5 mm — l'arrondi à l'entier d'une épaisseur saisie ; « tc = 10,5 mm »)
     ("doubles_cornieres", None, {"corn_u": PERSO, "k1_u": "100,5", "kt_u": "10,5"}, ["L100,5×100×10,5", "tc = 10,5 mm"]),
 ]

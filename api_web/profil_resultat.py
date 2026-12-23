@@ -343,7 +343,7 @@ def pied(r: Dict) -> str:
 def _fx(bloc: Dict, symboles=None) -> str:
     """Une formule : « symbole = formule = valeurs = résultat » (acier/barre/ecriture)."""
     parts, res = W.morceaux(bloc, symboles)
-    h = f'<span class="s">{M.sub(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{M.sub(p)}</span>' for p in parts[1:])
+    h = f'<span class="s">{M.sub(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{M.sub(C.milliers(p))}</span>' for p in parts[1:])
     return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(res)}</span></div>'
 
 

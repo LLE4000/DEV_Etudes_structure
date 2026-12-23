@@ -176,6 +176,15 @@ def tirets(h: str) -> list:
     return [(m.group(1), _BLANCS.sub(" ", t[max(0, m.start() - 60):m.end() + 30])) for m in _TIRET.finditer(t)]
 
 
+@_une_fois
+def sans_milliers(h: str) -> list:
+    """[(nombre, contexte)] des nombres d'au moins quatre chiffres écrits SANS séparateur de milliers (« 0,04 × 1000 × 200 = 8 000 mm² »
+    se lisait de deux façons sur la même ligne) : la règle de l'écran elle-même, ``commun.milliers`` — ce qu'elle grouperait encore. Elle
+    laisse une norme, une désignation, une date."""
+    t = aplatir(h)
+    return [(m.group(1), t[max(0, m.start() - 40):m.end() + 24]) for m in C._GRAND.finditer(t) if C._se_groupe(t, m)]
+
+
 # ====================================================================== une valeur CALCULÉE aux décimales d'une saisie
 _TROP = re.compile(r"(?<![\d,.\w])(\d{1,3}(?:[\u202f ]\d{3})+|\d+),(\d{3,})(?!\d|,\d)")
 _FACTEURS = (1, 10, 100, 1000, 1e4, 1e6, .1, .01, .001, 1e-4, 1e-6, .5, 2)

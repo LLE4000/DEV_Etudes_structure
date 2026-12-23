@@ -278,9 +278,9 @@ def _noms_sections(groupes: Sequence[str]) -> List[str]:
 
 
 def _h_tete(h) -> str:
-    """H dans l'en-tête de la rubrique : la valeur saisie (« 1300 »), ou, champ vidé, la valeur par défaut que le moteur
-    prend, dite comme telle (« 1100 (défaut) ») — jamais « H » sans valeur."""
-    return C.nb(h) if h is not None else f"{C.nb(GE.H_DEFAUT)} (défaut)"
+    """H dans l'en-tête de la rubrique : la valeur saisie, écrite comme dans son champ (« 1 300 »), ou, champ vidé, la valeur par
+    défaut que le moteur prend, dite comme telle (« 1 100 (défaut) ») — jamais « H » sans valeur."""
+    return C.saisie(h) if h is not None else f"{C.saisie(GE.H_DEFAUT)} (défaut)"
 
 
 def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
