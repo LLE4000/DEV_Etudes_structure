@@ -12,10 +12,14 @@ Tout texte qui vient de la note (nom de sondage, type de sol) est échappé ici.
 """
 import math
 import re
-from html import escape
-from typing import Dict, List, Optional, Sequence, Tuple
+from dataclasses import dataclass
+from html import escape, unescape
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+from rdm import placement as PL
 
 from . import commun as C
+from . import dessin_formats as DF
 
 ENCRE, GRILLE, AXE, DOUX = "#15181F", "#E8EBF0", "#7F8C9A", "#5B6576"
 ROUGE, ARDOISE, VERT, AMBRE, BLEU, VIOLET, BLEU_QC, SARCELLE = ("#b91c1c", "#334155", "#059669", "#b45309", "#2563eb", "#7c3aed",
@@ -69,23 +73,6 @@ def _m(t: str) -> str:
         else:
             out += m
     return out + "</tspan>" * ouverts
-
-
-def _paragraphe(x, y, texte: str, car: int = 100, taille: float = 11.5, couleur=None, ancre="start") -> Tuple[str, int]:
-    """Une légende de plusieurs lignes (le texte coupé aux mots, ``car`` caractères au plus par ligne) ; rend le SVG et le
-    nombre de lignes. Le texte est échappé ici."""
-    lignes, cur = [], ""
-    for mot in texte.split():
-        if cur and len(cur) + 1 + len(mot) > car:
-            lignes.append(cur)
-            cur = mot
-        else:
-            cur = f"{cur} {mot}" if cur else mot
-    if cur:
-        lignes.append(cur)
-    pas = taille + 5
-    svg = "".join(_txt(x, y + k * pas, escape(li), taille, ancre, couleur or DOUX) for k, li in enumerate(lignes))
-    return svg, len(lignes)
 
 
 def _txt(x, y, t, taille=13.0, ancre="middle", couleur=ENCRE, gras=False, extra="") -> str:
@@ -160,8 +147,10 @@ class Cadre:
                 f'</clipPath>')
 
     def axes(self, gx: Optional[List[float]], gy: Optional[List[float]], titre_x="", titre_y="", nd_x=None, nd_y=None,
-             etiquettes_y=True, taille=12.0) -> str:
-        """Le quadrillage, le cadre, les graduations chiffrées, les titres des axes."""
+             etiquettes_y=True, taille=12.0, ecart_y=48.0, bords=False) -> str:
+        """Le quadrillage, le cadre, les graduations chiffrées, les titres des axes (``ecart_y`` : celui de l'axe vertical, à
+        gauche du cadre) ; ``bords`` : la première et la dernière graduation s'écrivent en dedans du cadre (des panneaux
+        serrés : le « 20 » de l'un ne touche pas le « 0 » du suivant)."""
         out = [f'<rect x="{_f(self.x0)}" y="{_f(self.y0)}" width="{_f(self.l)}" height="{_f(self.h)}" fill="#fff"/>']
         if gx:
             ndx = nd_x if nd_x is not None else _nd(gx[1] - gx[0] if len(gx) > 1 else 1)
@@ -170,7 +159,8 @@ class Cadre:
                 if self.x0 - .5 <= x <= self.x0 + self.l + .5:
                     out.append(_ligne(x, self.y0, x, self.y0 + self.h, GRILLE, 1))
                     out.append(_ligne(x, self.y0 + self.h, x, self.y0 + self.h + 5, AXE, 1))
-                    out.append(_txt(x, self.y0 + self.h + 19, nombre(v, ndx), taille, couleur=DOUX))
+                    ancre = "middle" if not bords else ("start" if x < self.x0 + 3 else ("end" if x > self.x0 + self.l - 3 else "middle"))
+                    out.append(_txt(x, self.y0 + self.h + 19, nombre(v, ndx), taille, ancre, DOUX))
         if gy:
             ndy = nd_y if nd_y is not None else _nd(gy[1] - gy[0] if len(gy) > 1 else 1)
             for v in gy:
@@ -185,7 +175,7 @@ class Cadre:
         if titre_x:
             out.append(_txt(self.x0 + self.l / 2, self.y0 + self.h + 40, titre_x, taille + 0.5, couleur=ENCRE))
         if titre_y:
-            xt, yt = self.x0 - 48, self.y0 + self.h / 2
+            xt, yt = self.x0 - ecart_y, self.y0 + self.h / 2
             out.append(_txt(xt, yt, titre_y, taille + 0.5, couleur=ENCRE, extra=f' transform="rotate(-90 {_f(xt)} {_f(yt)})"'))
         return "".join(out)
 
@@ -229,12 +219,14 @@ def _svg(ident: str, l: float, h: float, corps: str, label: str, defs: str = "")
             f'width="100%" role="img" aria-label="{escape(label)}">{d}{corps}</svg>')
 
 
-def _boite(x, y, texte, couleur, fond, taille=12.0, ancre="end") -> str:
-    """Une étiquette encadrée (le texte posé sur un fond clair), comme les annotations de l'écran Streamlit."""
-    larg = len(texte) * taille * 0.54 + 12
+def _boite(x, y, lignes: Sequence[str], couleur, fond, taille=12.0, ancre="end") -> str:
+    """Une étiquette encadrée (un texte d'une ou deux lignes posé sur un fond clair), comme les annotations de l'écran
+    Streamlit ; ``y`` : le bas du cadre."""
+    larg = max(C.largeur_ecran(t, taille, True) for t in lignes) + 12
     x0 = x - larg if ancre == "end" else (x - larg / 2 if ancre == "middle" else x)
-    return (f'<rect x="{_f(x0)}" y="{_f(y - taille - 5)}" width="{_f(larg)}" height="{_f(taille + 8)}" rx="4" fill="{fond}" '
-            f'stroke="{couleur}" stroke-width=".8"/>' + _txt(x0 + larg / 2, y - 1, escape(texte), taille, couleur=couleur, gras=True))
+    h = taille + 8 + (taille + 4) * (len(lignes) - 1)
+    return (f'<rect x="{_f(x0)}" y="{_f(y - taille - 5)}" width="{_f(larg)}" height="{_f(h)}" rx="4" fill="{fond}" stroke="{couleur}" stroke-width=".8"/>'
+            + "".join(_txt(x0 + larg / 2, y - 1 + (taille + 4) * i, escape(t), taille, couleur=couleur, gras=True) for i, t in enumerate(lignes)))
 
 
 def _coupe_nom(nom: str, n: int = 24) -> str:
@@ -249,6 +241,49 @@ def _nappe(x, y, couleur=BLEU, taille=11.0) -> str:
             + _txt(x + 10, y - 2, "nappe", taille, "start", couleur))
 
 
+# ------------------------------------------------------------------ les deux compositions
+@dataclass(frozen=True)
+class Feuille:
+    """(étape 5, E2b) La feuille d'une COMPOSITION : sa largeur, sa hauteur (celle qu'une vue vise) ; ``etroite`` : le
+    téléphone — la légende sous le graphique en une colonne, un titre ou une valeur longue sur deux lignes, la hauteur
+    libre. Le plus petit texte d'une vue (11 unités sur la large, 10,5 sur l'étroite) fait 9 px au moins à l'écran."""
+    l: float
+    h: float
+    etroite: bool = False
+
+
+LARGE, ETROITE = Feuille(700.0, 510.0), Feuille(400.0, 640.0, True)
+
+
+def ecran(dessin: Callable, ident: str, *args, **mots) -> str:
+    """Une vue de l'écran et ses deux compositions (``dessin_formats``) : ``dessin`` (``diffusion``, ``coupe``…) sur la
+    feuille large, et sur l'étroite."""
+    large, etroit = dessin(f"{ident}_l", *args, F=LARGE, **mots), dessin(f"{ident}_e", *args, F=ETROITE, **mots)
+    m = re.search(r'aria-label="([^"]*)"', large)
+    return DF.deux(ident, unescape(m.group(1)) if m else "", large, etroit, classe="sol-graphe")
+
+
+def _titre(F: Feuille, y: float, texte: str, taille: float = 13.5) -> Tuple[str, float]:
+    """Le titre du dessin (texte brut, échappé ici) au milieu de la feuille, replié à sa largeur : (svg, y de sa dernière ligne)."""
+    out = ""
+    for i, li in enumerate(C.replier(texte, F.l - 12, taille * 0.92, True)):
+        y += taille * 1.25 if i else 0.0
+        out += _txt(F.l / 2, y, escape(li), taille, gras=True)
+    return out, y
+
+
+def _placeur() -> PL.Placeur:
+    """La règle de place libre (``rdm.placement``) à la métrique de l'écran."""
+    return PL.Placeur(C.largeur_ecran)
+
+
+def _pose(P: PL.Placeur, texte: str, taille: float, candidats, couleur=ENCRE, gras=False, brut: str = "") -> str:
+    """Un texte à la première place libre (à défaut : à la première demandée) ; ``brut`` : son écriture SVG (indices)."""
+    q = P.placer(texte, taille, candidats, gras=gras)
+    x, y, ancre = (q.x, q.y, q.ancre) if q else candidats[0]
+    return _txt(x, y, brut or escape(texte), taille, ancre, couleur, gras)
+
+
 # ------------------------------------------------------------------ 1 · la diffusion de la contrainte (modes 1 et 2)
 def _encre_sur(couleur: str) -> str:
     """L'encre lisible sur un fond : blanche sur une teinte sombre (le bas de la palette YlOrBr), noire sinon."""
@@ -256,47 +291,100 @@ def _encre_sur(couleur: str) -> str:
     return "#fff" if 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.45 else ENCRE
 
 
-def diffusion(ident: str, d: Dict, titre: str, note: str = "") -> str:
+def _nom_replie(nom: str, large: float, taille: float, n: int) -> List[str]:
+    """Le nom d'une couche ou d'un sondage sur ``n`` lignes au plus, chacune dans ``large`` ; ce qui n'y tient pas : « … »."""
+    lignes = C.replier(nom or "—", large, taille * 0.94, True)
+    if len(lignes) > n:
+        lignes = lignes[:n - 1] + [" ".join(lignes[n - 1:])]
+    out = []
+    for li in lignes:
+        while len(li) > 2 and C.largeur_ecran(li, taille * 0.94, True) > large:
+            li = li.rstrip("…")[:-1].rstrip() + "…"
+        out.append(li)
+    return out
+
+
+def _nom_de_couche(x: float, ya: float, yb: float, nom: str, valeur: str, encre: str, couleur_valeur: str, large: float, occupe: Sequence[Tuple[float, float]],
+                   taille: float = 11.5) -> str:
+    """Le nom d'une couche et son module, au milieu de la plus haute part LIBRE de sa bande [ya ; yb] — ce qu'aucun trait ni
+    aucune étiquette (``occupe`` : des intervalles de hauteur) ne traverse : sur deux lignes si elle les porte, sur une
+    sinon (le nom, et le module s'il tient dans ``large``), rien dans une bande trop mince."""
+    libres, haut = [], ya
+    for a, b in sorted((max(a, ya), min(b, yb)) for a, b in occupe if b > ya and a < yb):
+        libres.append((haut, a))
+        haut = max(haut, b)
+    libres.append((haut, yb))
+    a, b = max(libres, key=lambda i: i[1] - i[0])
+    ym, h = (a + b) / 2, b - a
+    if h >= 2.5 * taille:
+        pas = 1.15 * taille
+        noms = _nom_replie(nom, large - 6, taille, max(1, int((h - 4) / pas) - 1))[:3]
+        y = ym - 3 - pas * (len(noms) - 1) / 2
+        return ("".join(_txt(x, y + pas * i, escape(li), taille, couleur=encre, gras=True) for i, li in enumerate(noms))
+                + _txt(x, y + pas * (len(noms) - 1) + 0.95 * taille + 4, valeur, taille - 0.5, couleur=couleur_valeur))
+    if h >= 1.25 * taille:
+        une = f"{nom} · {valeur}"
+        if C.largeur_ecran(une, taille - 0.5, True) <= large - 6:
+            return _txt(x, ym + 0.35 * taille, escape(une), taille - 0.5, couleur=encre, gras=True)
+        return _txt(x, ym + 0.35 * taille, escape(_nom_replie(nom, large - 6, taille - 0.5, 1)[0]), taille - 0.5, couleur=encre, gras=True)
+    return ""
+
+
+def diffusion(ident: str, d: Dict, titre: str, F: Feuille = LARGE) -> str:
     """Le graphique de l'écran : à gauche le profil (couches sous l'assise, teinte selon log M), à droite Δσ, σ'v0,
-    le critère d'arrêt et la profondeur d'influence ; ``d`` = rigidite.donnees_diffusion. ``note`` : la légende de
-    l'écran Streamlit sous le graphique (texte, échappé ici)."""
-    L, H = 700.0, 680.0
-    y0, hh = 50.0, 512.0
+    le critère d'arrêt et la profondeur d'influence ; ``d`` = rigidite.donnees_diffusion."""
+    e, L = F.etroite, F.l
+    crit = _m(f"critère d'arrêt : {nombre(d['critere'] * 100, 0)} % · σ'v0")
+    leg = [(_ech_aire(ROUGE, .16), "Δσ mobilisée (comprime le sol)"), (_ech_trait(ROUGE, 2.4), "Δσ apportée par la fondation"),
+           (_ech_trait(ARDOISE, 1.5, "8 5"), _m("σ'v0 en place")), (_ech_trait(VERT, 1.7, "2 4"), crit)]
+    if d["nappe"] is not None:
+        leg.append((_ech_trait(BLEU, 1.3, "7 4"), "nappe"))
+    colonnes = 1 if e else 3
+    rangs = (len(leg) + colonnes - 1) // colonnes
+    y0 = 50.0 if e else 32.0
+    hh = 430.0 if e else F.h - y0 - 56.0 - 18.5 * rangs
     ytop, ybot = d["z_haut"], d["z_max"]
     gy = [v for v in graduations(ytop if ytop < 0 else 0.0, ybot, 8) if ytop - 1e-9 <= v <= ybot + 1e-9]
-    prof = Cadre(62, y0, 150, hh, 0, 1, ytop, ybot, y_bas=True)
+    prof = Cadre(58, y0, 116, hh, 0, 1, ytop, ybot, y_bas=True) if e else Cadre(62, y0, 150, hh, 0, 1, ytop, ybot, y_bas=True)
     xs = [0.0] + d["delta_sigma"] + d["sigma_v0"] + d["critere_sigma"]
-    gx = graduations(0.0, max(xs) * 1.04 if max(xs) > 0 else 1.0, 5)
-    cad = Cadre(232, y0, 446, hh, 0.0, gx[-1], ytop, ybot, y_bas=True)
-    out = [_txt(prof.x0 + prof.l / 2, 32, "Profil", 13.5, gras=True), _txt(cad.x0 + cad.l / 2, 32, escape(titre), 13.5, gras=True)]
-    out.append(prof.axes(None, gy, "", "Profondeur sous l'assise [m]"))
+    gx = graduations(0.0, max(xs) * 1.04 if max(xs) > 0 else 1.0, 3 if e else 5)
+    cad = Cadre(186, y0, 200, hh, 0.0, gx[-1], ytop, ybot, y_bas=True) if e else Cadre(232, y0, 446, hh, 0.0, gx[-1], ytop, ybot, y_bas=True)
+    if e:
+        out = [_titre(F, 18, titre)[0], _txt(prof.x0 + prof.l / 2, y0 - 10, "Profil", 12.5, gras=True)]
+    else:
+        out = [_txt(prof.x0 + prof.l / 2, y0 - 12, "Profil", 13.5, gras=True), _txt(cad.x0 + cad.l / 2, y0 - 12, escape(titre), 13.5, gras=True)]
+    out.append(prof.axes(None, gy, "", "Profondeur sous l'assise [m]", ecart_y=44 if e else 48))
+    xp = prof.x0 + prof.l / 2
     yn = prof.Y(d["nappe"]) if d["nappe"] is not None else None
+    y_ass = prof.Y(0)
+    # ce qui passe sur les bandes, en hauteur : le trait de l'assise et son nom, la nappe et la sienne, la fouille — le nom d'une
+    # couche se pose hors d'eux (« qc 0,6 MPa » était barré par l'assise, son module caché par la couche du dessous)
+    occupe = [(y_ass - 17, y_ass + 3)] + ([(yn - 17, yn + 7)] if yn is not None else [])
+    fouille = d["D"] > 0 and y_ass - prof.Y(-d["D"]) > 22
+    if fouille:
+        P = _placeur()
+        if yn is not None:
+            P.occuper(PL.Boite(prof.x0, yn - 17, prof.x0 + prof.l, yn + 7))
+        P.occuper(PL.Boite(prof.x0, y_ass - 17, prof.x0 + prof.l, y_ass + 3))
+        ym = (prof.Y(-d["D"]) + y_ass) / 2
+        fouille = P.placer("fouille", 11.5, [(xp, ym + 4 + dy, "middle") for dy in (0, -22, 22, -44, 44) if prof.Y(-d["D"]) + 9 <= ym + 4 + dy <= y_ass - 4])
+        if fouille:
+            occupe.append((fouille.y - 14, fouille.y + 6))
+    noms = []
     for b in d["bandes"]:
         ya, yb = prof.Y(b["z0"]), prof.Y(b["z1"])
         out.append(f'<rect x="{_f(prof.x0)}" y="{_f(ya)}" width="{_f(prof.l)}" height="{_f(yb - ya)}" fill="{b["couleur"]}" '
                    f'stroke="#000" stroke-width=".7"/>')
         if b["etiquette"]:
-            # l'étiquette au milieu de la part SOUS l'assise (la ligne d'assise ne la barre pas)
-            za = max(b["z0"], 0.0) if b["z1"] > 0 else b["z0"]
-            ym = (prof.Y(za) + yb) / 2
-            # l'étiquette de la NAPPE (à gauche, posée sur sa ligne) ne passe pas sur celle de la couche : celle-ci descend
-            # sous la ligne si la bande a la place, sinon monte au-dessus de l'étiquette (vu sur le premier essai réel,
-            # 03/12/2026 : « nappe » sur « qc 1,64 MPa »)
-            if yn is not None and yn - 31 < ym < yn + 15:
-                if yb - yn >= 34:
-                    ym = yn + 17
-                elif yn - prof.Y(za) >= 49:
-                    ym = yn - 33
             encre = _encre_sur(b["couleur"])
             m = f"M = {_module(b, b['M'])} MPa" if b["M"] else "⚠ M manquant"
-            out.append(_txt(prof.x0 + prof.l / 2, ym - 3, escape(_coupe_nom(b["nom"], 21)), 11.5, couleur=encre, gras=True))
-            out.append(_txt(prof.x0 + prof.l / 2, ym + 12, m, 11, couleur=encre if b["M"] else AMBRE))
-    out.append(_ligne(prof.x0, prof.Y(0), prof.x0 + prof.l, prof.Y(0), "#111", 2.6))
-    if d["D"] > 0 and prof.Y(0) - prof.Y(-d["D"]) > 22:
-        ya = (prof.Y(-d["D"]) + prof.Y(0)) / 2
-        out.append(f'<rect x="{_f(prof.x0 + prof.l / 2 - 26)}" y="{_f(ya - 10)}" width="52" height="18" rx="3" fill="#fff" fill-opacity=".85"/>'
-                   + _txt(prof.x0 + prof.l / 2, ya + 4, "fouille", 11.5, couleur=DOUX))
-    out.append(_txt(prof.x0 + prof.l - 4, prof.Y(0) - 5, "assise", 11.5, "end", gras=True))
+            noms.append(_nom_de_couche(xp, ya, yb, b["nom"], m, encre, encre if b["M"] else AMBRE, prof.l, occupe))
+    out.append(_ligne(prof.x0, y_ass, prof.x0 + prof.l, y_ass, "#111", 2.6))
+    out += noms
+    if fouille:
+        out.append(f'<rect x="{_f(xp - 26)}" y="{_f(fouille.y - 14)}" width="52" height="18" rx="3" fill="#fff" fill-opacity=".85"/>'
+                   + _txt(xp, fouille.y, "fouille", 11.5, couleur=DOUX))
+    out.append(_txt(prof.x0 + prof.l - 4, y_ass - 5, "assise", 11.5, "end", gras=True))
     out.append(cad.axes(gx, gy, "Contrainte [kPa]", "", etiquettes_y=False))
     clip = f"{ident}_clip"
     corps = []
@@ -317,38 +405,31 @@ def diffusion(ident: str, d: Dict, titre: str, note: str = "") -> str:
         out.append(_ligne(prof.x0, yn, prof.x0 + prof.l, yn, BLEU, 1.6, "7 4") + _ligne(cad.x0, yn, cad.x0 + cad.l, yn, BLEU, 1.2, "7 4"))
         out.append(f'<rect x="{_f(prof.x0 + 4)}" y="{_f(yn - 16)}" width="58" height="15" rx="3" fill="#fff" fill-opacity=".85"/>'
                    + _nappe(prof.x0 + 14, yn - 2))
-    lib = (f"profil interrompu à {nombre(zi, 2)} m — k surestimé" if tronque else f"profondeur d'influence  {nombre(zi, 2)} m")
-    yl = cad.Y(zi) - 7
+    lib = [f"profil interrompu à {nombre(zi, 2)} m", "k surestimé"] if tronque else ["profondeur d'influence", f"{nombre(zi, 2)} m"]
+    if not e:
+        lib = [" — ".join(lib) if tronque else "  ".join(lib)]
+    yl = cad.Y(zi) - 7 - 16 * (len(lib) - 1)
     if yl < cad.y0 + 24:
         yl = cad.Y(zi) + 25
     out.append(_boite(cad.x0 + cad.l - 8, yl, lib, coul, fond, 12))
-    crit = _m(f"critère d'arrêt : {nombre(d['critere'] * 100, 0)} % · σ'v0")
-    leg = [(_ech_aire(ROUGE, .16), "Δσ mobilisée (comprime le sol)"), (_ech_trait(ROUGE, 2.4), "Δσ apportée par la fondation"),
-           (_ech_trait(ARDOISE, 1.5, "8 5"), _m("σ'v0 en place")), (_ech_trait(VERT, 1.7, "2 4"), crit)]
-    if d["nappe"] is not None:
-        leg.append((_ech_trait(BLEU, 1.3, "7 4"), "nappe"))
-    y_leg = cad.y0 + cad.h + 66
-    out.append(_legende_plate(prof.x0 + 10, y_leg, leg, 2, 312, 11.5))
-    if note:
-        y_note = y_leg + ((len(leg) + 1) // 2) * 18.5 + 14
-        texte, n = _paragraphe(prof.x0 - 40, y_note, note, 108, 11.5)
-        out.append(texte)
-        H = max(H, y_note + (n - 1) * 16.5 + 16)
-    return _svg(ident, L, H, "".join(out), f"Diffusion de la contrainte · {titre}", cad.clip(clip))
+    y_leg = cad.y0 + cad.h + (62 if e else 58)
+    out.append(_legende_plate(30 if e else prof.x0 - 30, y_leg, leg, colonnes, 222, 11.5))
+    return _svg(ident, L, y_leg + 18.5 * (rangs - 1) + 10, "".join(out), f"Diffusion de la contrainte · {titre}", cad.clip(clip))
 
 
 # ------------------------------------------------------------------ 2 · k selon la largeur de la fondation
-def k_largeur(ident: str, d: Dict, k_projet: Optional[Tuple[float, float]] = None, note: str = "") -> str:
+def k_largeur(ident: str, d: Dict, k_projet: Optional[Tuple[float, float]] = None, F: Feuille = LARGE) -> str:
     """_fig_k_vs_B : k au centre pour 18 largeurs (bornes basse et haute, l'encadrement entre les deux), la largeur du
     projet en tirets ; ``d`` = rigidite.k_fonction_B."""
-    L, H = 700.0, 540.0
+    e = F.etroite
     Bs, kb, kh = d["B"], d["k_bas"], d["k_haut"]
     ymax = max(kb + kh + [1e-6])
-    gx = graduations(0.0, max(Bs) * 1.02, 7)
+    gx = graduations(0.0, max(Bs) * 1.02, 4 if e else 7)
     gy = graduations(0.0, ymax * 1.08, 6)
-    cad = Cadre(76, 50, 598, 410, gx[0], gx[-1], 0.0, gy[-1])
-    out = [_txt(cad.x0 + cad.l / 2, 28, "k n'est pas une propriété du sol : il dépend de la fondation", 13.5, gras=True),
-           cad.axes(gx, gy, "Largeur de fondation B [m]", "k [MN/m³]")]
+    t, yt = _titre(F, 18, "k n'est pas une propriété du sol : il dépend de la fondation")
+    y0 = yt + 14
+    cad = Cadre(66, y0, 322, 300, gx[0], gx[-1], 0.0, gy[-1]) if e else Cadre(76, y0, 598, F.h - y0 - 50, gx[0], gx[-1], 0.0, gy[-1])
+    out = [t, cad.axes(gx, gy, "Largeur de fondation B [m]", "k [MN/m³]")]
     clip = f"{ident}_clip"
     haut = [(cad.X(b), cad.Y(k)) for b, k in zip(Bs, kh)]
     bas = [(cad.X(b), cad.Y(k)) for b, k in zip(Bs, kb)]
@@ -356,52 +437,71 @@ def k_largeur(ident: str, d: Dict, k_projet: Optional[Tuple[float, float]] = Non
     xb = cad.X(d["B_projet"])
     corps.append(_ligne(xb, cad.y0, xb, cad.y0 + cad.h, "#94a3b8", 1.3, "6 4"))
     out.append(f'<g clip-path="url(#{clip})">{"".join(corps)}</g>')
-    out.append(_txt(xb + 6, cad.y0 + 18, f"B = {nombre(d['B_projet'], SAISIE)} m (projet)", 12, "start", DOUX))
+    leg = [(_ech_aire(VIOLET, .16), "encadrement"), (_ech_trait(VIOLET, 2.0), "borne basse des modules"),
+           (_ech_trait(VIOLET, 2.0, "8 5"), "borne haute des modules")]
+    # la largeur du projet, contre son tireté : à droite, à gauche, plus bas quand les courbes ou la légende passent là
+    P = _placeur()
+    for pts in (haut, bas):
+        DF.barrer(P, pts, 6.0)
+    if not e:
+        P.occuper(PL.Boite(cad.x0 + cad.l - 222, cad.y0 + 10, cad.x0 + cad.l - 10, cad.y0 + 76))
+    DF.barrer(P, [(cad.x0, cad.y0), (cad.x0 + cad.l, cad.y0), (cad.x0 + cad.l, cad.y0 + cad.h), (cad.x0, cad.y0 + cad.h), (cad.x0, cad.y0)])
+    tb = f"B = {nombre(d['B_projet'], SAISIE)} m (projet)"
+    hauteurs = [cad.y0 + 18 + 24 * i for i in range(int((cad.h - 24) / 24))]
+    out.append(_pose(P, tb, 12, [(xb + 6, y, "start") for y in hauteurs] + [(xb - 6, y, "end") for y in hauteurs], DOUX))
     for b, k in zip(Bs, kb):
         out.append(f'<circle cx="{_f(cad.X(b))}" cy="{_f(cad.Y(k))}" r="2.6" fill="{VIOLET}"/>')
     if k_projet:
         for k in k_projet:
             out.append(f'<circle cx="{_f(xb)}" cy="{_f(cad.Y(k))}" r="5" fill="#fff" stroke="{VIOLET}" stroke-width="2"/>')
-    leg = [(_ech_aire(VIOLET, .16), "encadrement"), (_ech_trait(VIOLET, 2.0), "borne basse des modules"),
-           (_ech_trait(VIOLET, 2.0, "8 5"), "borne haute des modules")]
-    out.append(_legende(cad.x0 + cad.l - 10, cad.y0 + 10, leg, 212, 11.5))
-    if note:
-        texte, n = _paragraphe(cad.x0 - 50, cad.y0 + cad.h + 68, note, 106, 11.5)
-        out.append(texte)
-        H = max(H, cad.y0 + cad.h + 68 + (n - 1) * 16.5 + 16)
-    return _svg(ident, L, H, "".join(out), "k en fonction de la largeur de fondation", cad.clip(clip))
+    H = F.h
+    if e:
+        y_leg = cad.y0 + cad.h + 64
+        out.append(_legende_plate(66, y_leg, leg, 1, 300, 11.5))
+        H = y_leg + 18.5 * 2 + 10
+    else:
+        out.append(_legende(cad.x0 + cad.l - 10, cad.y0 + 10, leg, 212, 11.5))
+    return _svg(ident, F.l, H, "".join(out), "k en fonction de la largeur de fondation", cad.clip(clip))
 
 
 # ------------------------------------------------------------------ 3 · les courbes CPT et la classification
-def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = None) -> str:
+def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = None, F: Feuille = LARGE) -> str:
     """_fig_cpt : qc, fs (s'il y en a) et Ic par couche en fonction de la profondeur, les bornes des zones de Robertson
     en pointillé, la nappe ; ``d`` = rigidite.donnees_cpt. ``decoupage`` (aperçu d'un import) : les limites des couches
     découpées, tracées en traits fins sur les trois panneaux."""
     a_fs = bool(d["fs"])
-    n = 3 if a_fs else 2
-    L, H = 700.0, 700.0
+    n, e = 3 if a_fs else 2, F.etroite
     zmax = max(d["z_max"], 0.5)
     gy = [v for v in graduations(0.0, zmax, 8) if v <= zmax + 1e-9]
-    x0, larg_tot, ecart = 64.0, 620.0, 22.0
+    x0, larg_tot, ecart = (54.0, 338.0, 14.0) if e else (64.0, 620.0, 22.0)
     lp = (larg_tot - ecart * (n - 1)) / n
-    y0, hh = 48.0, 562.0
     out, defs = [], []
+    yt = 6.0
     if titre:
-        out.append(_txt(L / 2, 24, escape(titre), 13.5, gras=True))
+        t, yt = _titre(F, 18, titre)
+        out.append(t)
+    y0 = yt + 12
+    zones = ("zones de Robertson (Ic) : 7 sable graveleux · 6 sable · 5 sable limoneux · 4 limon argileux · 3 argile · 2 sol organique"
+             + (" · tirets gris : limites des couches découpées" if decoupage else ""))
+    pied = C.replier(zones, F.l - 16, 11 * 0.92)
+    hh = 470.0 if e else F.h - y0 - 46 - 15.5 * len(pied) - 4
     panneaux = []
+    ng = 3 if e and a_fs else 4
     qmax = max(d["qc"] + [1e-6])
-    gq = graduations(0.0, qmax * 1.02, 4)
+    gq = graduations(0.0, qmax * 1.02, ng)
     panneaux.append(("qc [MPa]", Cadre(x0, y0, lp, hh, 0.0, gq[-1], 0.0, zmax, y_bas=True), gq, [(d["qc"], d["z"], BLEU_QC)]))
     if a_fs:
         fmax = max(d["fs"] + [1e-6])
-        gf = graduations(0.0, fmax * 1.02, 4)
+        gf = graduations(0.0, fmax * 1.02, ng)
         panneaux.append(("fs [kPa]", Cadre(x0 + lp + ecart, y0, lp, hh, 0.0, gf[-1], 0.0, zmax, y_bas=True), gf, [(d["fs"], d["z_fs"], AMBRE)]))
     ci = Cadre(x0 + (n - 1) * (lp + ecart), y0, lp, hh, 1.0, 4.0, 0.0, zmax, y_bas=True)
     panneaux.append(("Ic (Robertson)", ci, [1.0, 2.0, 3.0, 4.0], []))
     for k, (titre_x, cad, gx, series) in enumerate(panneaux):
         clip = f"{ident}_c{k}"
         defs.append(cad.clip(clip))
-        out.append(cad.axes(gx, gy, titre_x, "Profondeur [m]" if k == 0 else "", etiquettes_y=(k == 0), taille=11.5))
+        # (les graduations du bord : le « 0 » d'un panneau ne touche pas le « 20 » de son voisin)
+        out.append(cad.axes(gx, gy, titre_x, "Profondeur [m]" if k == 0 else "", etiquettes_y=(k == 0), taille=11.0, ecart_y=38 if e else 48,
+                            bords=ecart < 20))
         corps = []
         for c in decoupage or []:
             corps.append(_ligne(cad.x0, cad.Y(c["z1"]), cad.x0 + cad.l, cad.Y(c["z1"]), "#64748b", .9, "3 3"))
@@ -413,7 +513,7 @@ def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = 
             bornes = [1.0] + [b for b, _ in d["bornes_sbt"]] + [4.0]
             for j in range(len(bornes) - 1):
                 xm = (cad.X(bornes[j]) + cad.X(min(bornes[j + 1], 4.0))) / 2
-                corps.append(_txt(xm, cad.y0 + 14, str(7 - j), 10.5, couleur="#94a3b8", gras=True))
+                corps.append(_txt(xm, cad.y0 + 14, str(7 - j), 11, couleur="#64748b", gras=True))
             for ic, z0, z1 in d["ic"]:
                 corps.append(_ligne(cad.X(ic), cad.Y(z0), cad.X(ic), cad.Y(z1), SARCELLE, 4.4, extra=' stroke-linecap="butt"'))
         if d["nappe"] is not None and d["nappe"] <= zmax:
@@ -424,13 +524,15 @@ def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = 
         yn = panneaux[0][1].Y(d["nappe"])
         out.append(f'<rect x="{_f(x0 + 3)}" y="{_f(yn - 16)}" width="58" height="15" rx="3" fill="#fff" fill-opacity=".85"/>'
                    + _nappe(x0 + 12, yn - 2))
-    out.append(_txt(L / 2, H - 30, "zones de Robertson (Ic) : 7 sable graveleux · 6 sable · 5 sable limoneux · 4 limon argileux", 11, couleur=DOUX))
-    out.append(_txt(L / 2, H - 14, "3 argile · 2 sol organique" + (" · tirets gris : limites des couches découpées" if decoupage else ""),
-                    11, couleur=DOUX))
+    y = y0 + hh + 58
+    for li in pied:
+        out.append(_txt(F.l / 2, y, li, 11, couleur=DOUX))
+        y += 15.5
     if d.get("erreur"):
-        out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2, "Ic non tracé :", 12, couleur=AMBRE, gras=True)
-                   + _txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2 + 16, "découpage impossible", 12, couleur=AMBRE))
-    return _svg(ident, L, H, "".join(out), "Courbes CPT et classification", "".join(defs))
+        out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2, "Ic non tracé :", 12, couleur=AMBRE, gras=True))
+        for i, li in enumerate(C.replier("découpage impossible", ci.l - 4, 12 * 0.92)):
+            out.append(_txt(ci.x0 + ci.l / 2, ci.y0 + ci.h / 2 + 16 * (i + 1), li, 12, couleur=AMBRE))
+    return _svg(ident, F.l, y - 15.5 + 8, "".join(out), "Courbes CPT et classification", "".join(defs))
 
 
 # ------------------------------------------------------------------ 4 · la coupe : la semelle sur son profil, à l'échelle
@@ -442,11 +544,15 @@ def _hachures(ident: str) -> str:
             f'<rect width="10" height="10" fill="{BETON}"/><line x1="0" y1="0" x2="0" y2="10" stroke="#9AA6B5" stroke-width="1"/></pattern>')
 
 
-def _cote_v(x, y1, y2, texte, taille=12.5, gauche=True) -> str:
+def _cote_v(x, y1, y2, texte, taille=12.5, gauche=True, brut: str = "") -> str:
+    """Une cote verticale : le texte tourné le long de la ligne — ou à l'horizontale, à côté, quand elle est trop courte pour
+    le porter. ``brut`` : son écriture SVG (indices)."""
     t = 5.0
+    out = (_ligne(x, y1, x, y2, AXE, 1) + _ligne(x - t, y1 + t, x + t, y1 - t, ENCRE, 1.2) + _ligne(x - t, y2 + t, x + t, y2 - t, ENCRE, 1.2))
+    if y2 - y1 < C.largeur_ecran(texte, taille, True) + 4:
+        return out + _txt(x - 9 if gauche else x + 9, (y1 + y2) / 2 + 0.35 * taille, brut or texte, taille, "end" if gauche else "start", gras=True)
     xt = x - 8 if gauche else x + 15
-    return (_ligne(x, y1, x, y2, AXE, 1) + _ligne(x - t, y1 + t, x + t, y1 - t, ENCRE, 1.2) + _ligne(x - t, y2 + t, x + t, y2 - t, ENCRE, 1.2)
-            + _txt(xt, (y1 + y2) / 2, texte, taille, gras=True, extra=f' transform="rotate(-90 {_f(xt)} {_f((y1 + y2) / 2)})"'))
+    return out + _txt(xt, (y1 + y2) / 2, brut or texte, taille, gras=True, extra=f' transform="rotate(-90 {_f(xt)} {_f((y1 + y2) / 2)})"')
 
 
 def _cote_h(x1, x2, y, texte, taille=12.5) -> str:
@@ -466,11 +572,27 @@ def _teinte(M: float, lo: float, hi: float) -> str:
     return "#" + "".join(f"{round(int(a[k:k + 2], 16) * (1 - u) + int(b[k:k + 2], 16) * u):02x}" for k in (1, 3, 5))
 
 
-def coupe(ident: str, c: Dict) -> str:
+def _etage(souhaits: Sequence[Tuple[float, float]], y_min: float, y_max: float) -> List[float]:
+    """Les ordonnées de textes empilés : ``souhaits`` [(ordonnée voulue, hauteur)] de haut en bas ; chacun au plus près de
+    la sienne, sans que deux se touchent (les couches minces d'un profil : leurs noms se serrent dans la marge)."""
+    ys: List[float] = []
+    for y, h in souhaits:
+        ys.append(max(y, ys[-1] + h if ys else y_min))
+    trop = (ys[-1] - y_max) if ys else 0.0
+    for i in range(len(ys) - 1, -1, -1):
+        if trop <= 0:
+            break
+        borne = y_max if i == len(ys) - 1 else ys[i + 1] - souhaits[i + 1][1]
+        ys[i] = min(ys[i], borne)
+    return ys
+
+
+def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
     """La semelle (largeur B, assise D) posée sur le profil du sondage, À L'ÉCHELLE (une même échelle dans les deux
     sens) : les couches depuis le terrain naturel avec leur module, la nappe, la profondeur d'influence sous l'assise
     et la pression q. ``c`` : B, L, D, q, q_net, nappe (ou None), couches [{h, nom, M, M_haut}], z_infl (ou None),
     tronque, nom."""
+    e = F.etroite
     B, D = c["B"], c["D"]
     H_prof = sum(x["h"] for x in c["couches"]) or 1.0
     zi = c.get("z_infl")
@@ -479,19 +601,29 @@ def coupe(ident: str, c: Dict) -> str:
     z_bas = min(H_prof, utile) if H_prof > 0 else utile
     z_bas = max(z_bas, D + (zi or 0.0) * 1.1, D + 0.5)
     coupe_profil = H_prof > z_bas + 1e-9
-    larg_m = max(3.0 * B, 0.75 * z_bas, 4.0)
-    LW, HW = 700.0, 700.0
-    marge_g, marge_h, marge_b = 64.0, 112.0, 30.0
-    zone_l, zone_h = 400.0, HW - marge_h - marge_b
+    # (trois fois B ; un radier : B et ce qu'il faut de sol de chaque côté — à trois fois 40 m, la coupe n'était qu'un trait)
+    larg_m = max(min(3.0 * B, B + 1.5 * z_bas), 0.75 * z_bas, 4.0)
+    out = []
+    t, yt = _titre(F, 18, f"Coupe · {c.get('nom', '')} · semelle {nombre(B, SAISIE)} × {nombre(c['L'], SAISIE)} m")
+    out.append(t)
+    for li in C.replier("profondeurs en m sous le terrain naturel · même échelle dans les deux sens", F.l - 12, 11 * 0.92):
+        yt += 16
+        out.append(_txt(F.l / 2, yt, li, 11, couleur=DOUX))
+    LW = F.l
+    marge_g, marge_h, marge_b = (52.0 if e else 64.0), yt + 76.0, (32.0 if coupe_profil else 14.0)
+    HW = marge_h + 440.0 + marge_b if e else F.h
+    P = _placeur()                                                # (la règle de place libre : tout ce qui s'écrit s'y déclare)
+    zone_l, zone_h = (204.0 if e else 400.0), HW - marge_h - marge_b
     ech = min(zone_l / larg_m, zone_h / z_bas)
+    if e:                                                         # (au téléphone, la feuille s'arrête au bas du profil)
+        HW = marge_h + z_bas * ech + marge_b
     xc = marge_g + zone_l / 2
     X = lambda x: xc + x * ech  # noqa: E731 — l'axe de la semelle en x = 0
     Y = lambda z: marge_h + z * ech  # noqa: E731
     xg, xd = X(-zone_l / ech / 2), X(zone_l / ech / 2)
-    out = []
     Ms = [x["M"] for x in c["couches"] if x.get("M")]
     lo, hi = (min(Ms), max(Ms)) if Ms else (1.0, 100.0)
-    cum = 0.0
+    cum, vues, niveaux = 0.0, [], [0.0]
     for x in c["couches"]:
         if x["h"] <= 0:
             continue
@@ -503,23 +635,45 @@ def coupe(ident: str, c: Dict) -> str:
         M = x.get("M") or 0.0
         out.append(f'<rect x="{_f(xg)}" y="{_f(Y(z0))}" width="{_f(xd - xg)}" height="{_f(y1 - Y(z0))}" fill="{_teinte(M, lo, hi)}" '
                    f'stroke="#000" stroke-width=".6"/>')
-        ym = (Y(z0) + y1) / 2
-        if y1 - Y(z0) >= 15:
-            deux = y1 - Y(z0) >= 32
-            mtxt = (f"M = {_module(x, M)}" + (f" – {_module(x, x['M_haut'])}" if x.get("M_haut") and x["M_haut"] > M else "") + " MPa") if M else "M manquant"
-            out.append(_txt(xd + 12, ym - (3 if deux else -4), escape(_coupe_nom(x["nom"], 29)), 12, "start", gras=True))
-            if deux:
-                out.append(_txt(xd + 12, ym + 12, mtxt, 11.5, "start", ENCRE if M else AMBRE))
+        vues.append((x, Y(z0), y1, M))
         if z1 <= z_bas + 1e-9:
-            out.append(_txt(xg - 7, Y(z1) + 4, nombre(z1, SAISIE), 11, "end", DOUX))
-    out.append(_txt(xg - 7, Y(0) + 4, "0", 11, "end", DOUX))
+            niveaux.append(z1)
+    # le nom de chaque couche et son module, à droite, face à sa bande ; sur une ligne quand la bande est mince — une couche
+    # plus mince encore renvoie à son nom par un trait
+    place = LW - xd - 18
+    noms = [_nom_replie(x["nom"], place, 12, 2 if yb - ya >= 46 else 1) for x, ya, yb, _M in vues]
+    souhaits = [((ya + yb) / 2, 15.0 + 14.0 * len(n) if yb - ya >= 32 or e else 15.0) for (_x, ya, yb, _M), n in zip(vues, noms)]
+    if sum(h for _y, h in souhaits) > Y(z_bas) - Y(0) + 24:       # (trop de couches : une ligne chacune)
+        souhaits = [(y, 15.0) for y, _h in souhaits]
+    ys = _etage([(y - h / 2, h) for y, h in souhaits], Y(0) - 6, Y(z_bas) + 6)
+    for (x, ya, yb, M), nom, (_y, h), y in zip(vues, noms, souhaits, ys):
+        mtxt = (f"M = {_module(x, M)}" + (f" – {_module(x, x['M_haut'])}" if x.get("M_haut") and x["M_haut"] > M else "") + " MPa") if M else "M manquant"
+        ym = y + h / 2
+        if h > 20:
+            for i, li in enumerate(nom):
+                out.append(_txt(xd + 12, y + 12 + 14 * i, escape(li), 12, "start", gras=True))
+            out.append(_txt(xd + 12, y + 12 + 14 * len(nom), mtxt, 11.5, "start", ENCRE if M else AMBRE))
+        else:
+            une = f"{x['nom'] or '—'} · {mtxt}"
+            une = une if C.largeur_ecran(une, 11.5, True) <= place else _nom_replie(x["nom"], place, 11.5, 1)[0]
+            out.append(_txt(xd + 12, ym + 4, escape(une), 11.5, "start", gras=True))
+        P.occuper(PL.Boite(xd + 9, y, LW, y + h))
+        if abs(ym - (ya + yb) / 2) > 3 or yb - ya < 12:
+            out.append(_ligne(xd, (ya + yb) / 2, xd + 9, ym, AXE, .8))
+    # les profondeurs des limites, à gauche : serrées, elles se décalent, un trait les rend à leur niveau
+    ys = _etage([(Y(z) - 5.5, 12.5) for z in niveaux], Y(0) - 12, Y(z_bas) + 12)
+    for z, y in zip(niveaux, ys):
+        yy = y + 5.5
+        loin = abs(yy - Y(z)) > 1.5
+        out.append((_ligne(xg - 2, Y(z), xg - 9, yy, AXE, .8) if loin else "") + _txt(xg - (12 if loin else 7), yy + 4, nombre(z, SAISIE), 11, "end", DOUX))
+        P.occuper(PL.Boite(0, yy - 7, xg, yy + 7))
     if coupe_profil:
         yb_ = Y(z_bas)
         pas = (xd - xg) / 24
         zig = " ".join(f"{_f(xg + k * pas)},{_f(yb_ + (4 if k % 2 else -4))}" for k in range(25))
         out.append(f'<rect x="{_f(xg - 1)}" y="{_f(yb_ - 4)}" width="{_f(xd - xg + 2)}" height="12" fill="#fff"/>'
                    f'<polyline points="{zig}" fill="none" stroke="{ENCRE}" stroke-width="1.2"/>'
-                   + _txt((xg + xd) / 2, yb_ + 22, f"profil saisi jusqu'à {nombre(H_prof, SAISIE)} m sous le TN (coupé ici)", 11.5, couleur=DOUX))
+                   + _txt(LW / 2 if e else (xg + xd) / 2, yb_ + 24, f"profil saisi jusqu'à {nombre(H_prof, SAISIE)} m sous le TN (coupé ici)", 11, couleur=DOUX))
     # le terrain naturel, la fouille et la semelle
     ep = min(max(0.25 * B, 0.3), 0.8)
     fx0, fx1 = X(-B / 2), X(B / 2)
@@ -538,36 +692,75 @@ def coupe(ident: str, c: Dict) -> str:
     out.append(_ligne(xg, Y(0), fx0 - (jeu if D > 0 else 0), Y(0), ENCRE, 2.2) + _ligne(fx1 + (jeu if D > 0 else 0), Y(0), xd, Y(0), ENCRE, 2.2))
     if D > 0:
         out.append(_ligne(fx0 - jeu, Y(0), fx0 - jeu, Y(D), ENCRE, 1.2, "4 3") + _ligne(fx1 + jeu, Y(0), fx1 + jeu, Y(D), ENCRE, 1.2, "4 3"))
-    out.append(_txt(xg + 4, Y(0) - 7, "TN", 12, "start", gras=True))
-    # la pression
+    # la pression, son texte au milieu des couches (il est plus large qu'une petite semelle)
     ya = (Y(0) - 10 if D > 0 and D - ep > 0 else ytop) - 6
     for k in range(7):
         x = fx0 + (fx1 - fx0) * (k + .5) / 7
         out.append(_ligne(x, ya - 28, x, ya - 4, ROUGE, 1.6) + f'<path d="M{_f(x - 4)} {_f(ya - 10)} L{_f(x + 4)} {_f(ya - 10)} L{_f(x)} {_f(ya - 2)} Z" fill="{ROUGE}"/>')
     out.append(_ligne(fx0, ya - 28, fx1, ya - 28, ROUGE, 1.6))
-    qt = _m(f"q = {nombre(c['q'], SAISIE)} kPa" + (f" · q_net = {nombre(c['q_net'], 1)} kPa" if c.get("q_net") is not None else ""))
-    out.append(_txt((fx0 + fx1) / 2, ya - 36, qt, 12.5, couleur=ROUGE, gras=True))
-    if c.get("nappe") is not None and c["nappe"] <= z_bas:
-        yn = Y(c["nappe"])
-        out.append(_ligne(xg, yn, xd, yn, BLEU, 1.5, "8 4") + f'<rect x="{_f(xg + 3)}" y="{_f(yn - 16)}" width="58" height="15" rx="3" fill="#fff" '
-                   f'fill-opacity=".85"/>' + _nappe(xg + 12, yn - 2))
-    if zi is not None and zi > 0:
-        yi = Y(D + zi)
-        coul = AMBRE if c.get("tronque") else VERT
-        out.append(_ligne(xg, yi, xd, yi, coul, 1.8, "9 5"))
-        lib = "profil interrompu — k surestimé" if c.get("tronque") else "profondeur d'influence"
-        out.append(f'<rect x="{_f(xg + 4)}" y="{_f(yi - 20)}" width="{_f(len(lib) * 6.4 + 8)}" height="16" rx="3" fill="#fff" '
-                   f'fill-opacity=".85"/>' + _txt(xg + 8, yi - 7, lib, 12, "start", coul, gras=True))
-        out.append(_cote_v(fx1 + 22, Y(D), yi, f"z = {nombre(zi, 2)} m", 12.5, gauche=False))
+    qt = f"q = {nombre(c['q'], SAISIE)} kPa" + (f" · q_net = {nombre(c['q_net'], 1)} kPa" if c.get("q_net") is not None else "")
+    lq = C.largeur_ecran(qt, 12.5, True) / 2
+    out.append(_txt(min(max((fx0 + fx1) / 2, lq + 6), LW - lq - 6), ya - 36, _m(qt), 12.5, couleur=ROUGE, gras=True))
+    # les cotes et les noms des niveaux, sur les couches : chacun à une place libre (rdm.placement), sur un fond clair
+    P.occuper(PL.Boite(fx0 - jeu, Y(0) - 60, fx1 + jeu, Y(D) + 2))
+    DF.barrer(P, [(xg, Y(0)), (xd, Y(0))])
+    yn = Y(c["nappe"]) if c.get("nappe") is not None and c["nappe"] <= z_bas else None
+    yi = Y(D + zi) if zi is not None and zi > 0 else None
+    for y in (yn, yi):
+        if y is not None:
+            DF.barrer(P, [(xg, y), (xd, y)], 3.0)
+
+    bas = [HW]                                                    # (ce que le dessin occupe vers le bas : une étiquette sous le profil)
+
+    def etiquette(texte: str, taille: float, places, couleur=ENCRE, brut: str = "") -> str:
+        q = P.placer(texte, taille, places, gras=True)
+        x, y, ancre = (q.x, q.y, q.ancre) if q else places[0]
+        bas.append(y + 0.5 * taille)
+        w = C.largeur_ecran(texte, taille, True)
+        x0 = x if ancre == "start" else (x - w if ancre == "end" else x - w / 2)
+        return (f'<rect x="{_f(x0 - 3)}" y="{_f(y - taille)}" width="{_f(w + 6)}" height="{_f(taille * 1.35)}" rx="3" fill="#fff" fill-opacity=".85"/>'
+                + _txt(x, y, brut or texte, taille, ancre, couleur, gras=True))
+
+    if yi is not None:
+        out.append(_ligne(xg, yi, xd, yi, AMBRE if c.get("tronque") else VERT, 1.8, "9 5"))
+    if yn is not None:
+        out.append(_ligne(xg, yn, xd, yn, BLEU, 1.5, "8 4"))
+        # le symbole de la nappe : sur son trait, au bord gauche — au bord droit quand la fouille y passe
+        xn = xg + 12 if xg + 66 < fx0 - jeu or c["nappe"] >= D else xd - 58
+        P.occuper(PL.Boite(xn - 9, yn - 16, xn + 49, yn + 7))
+        out.append(f'<rect x="{_f(xn - 9)}" y="{_f(yn - 16)}" width="58" height="15" rx="3" fill="#fff" fill-opacity=".85"/>' + _nappe(xn, yn - 2))
+    # la largeur B sous la semelle ; la profondeur D à sa gauche ; la profondeur d'influence z, à droite, le long de sa hauteur
     yb = Y(D) + 24
-    out.append(_ligne(fx0, Y(D) + 4, fx0, yb + 6, AXE, .8, "4 3") + _ligne(fx1, Y(D) + 4, fx1, yb + 6, AXE, .8, "4 3")
-               + f'<rect x="{_f((fx0 + fx1) / 2 - 50)}" y="{_f(yb - 22)}" width="100" height="18" fill="#fff" fill-opacity=".85" rx="3"/>'
-               + _cote_h(fx0, fx1, yb, f"B = {nombre(B, SAISIE)} m"))
+    out.append(_ligne(fx0, Y(D) + 4, fx0, yb + 6, AXE, .8, "4 3") + _ligne(fx1, Y(D) + 4, fx1, yb + 6, AXE, .8, "4 3") + _cote_h(fx0, fx1, yb, "", 12.5))
+    DF.barrer(P, [(fx0, yb), (fx1, yb)])
+    xb = (fx0 + fx1) / 2
+    out.append(etiquette(f"B = {nombre(B, SAISIE)} m", 12.5, [(xb, yb - 7, "middle"), (xb, yb + 17, "middle"), (xb, yb + 33, "middle"), (fx0 - 10, yb + 5, "end"),
+                                                                    (xb, yb + 49, "middle")]))
     if D > 0:
-        out.append(_cote_v(fx0 - jeu - 18, Y(0), Y(D), f"D = {nombre(D, SAISIE)}", 12.5))
-    out.append(_txt(LW / 2, 26, escape(f"Coupe · {c.get('nom', '')}") + f" · semelle {nombre(B, SAISIE)} × {nombre(c['L'], SAISIE)} m", 13.5, gras=True))
-    out.append(_txt(LW / 2, 44, "profondeurs en m sous le terrain naturel · même échelle dans les deux sens", 11, couleur=DOUX))
-    return _svg(ident, LW, HW, "".join(out), "Coupe de la semelle sur le profil", _hachures(ident))
+        xk = fx0 - jeu - 18
+        if xk - 24 < xg - 40 or Y(D) - Y(0) < C.largeur_ecran(f"D = {nombre(D, SAISIE)}", 12.5, True) + 4:
+            out.append(_cote_v(xk, Y(0), Y(D), "", 12.5))
+            ym = (Y(0) + Y(D)) / 2 + 4
+            out.append(etiquette(f"D = {nombre(D, SAISIE)}", 12.5, [(xk - 9, ym, "end"), (xk - 9, Y(D) + 14, "end"), (xk + 6, Y(D) + 17, "end"), (fx1 + jeu + 9, ym, "start"),
+                                                                                (xk + 6, Y(D) + 34, "end"), (xk + 6, Y(D) + 50, "end"), (xk, Y(0) - 8, "middle"),
+                                                                                (xk, Y(0) - 24, "middle")]))
+        else:
+            out.append(_cote_v(xk, Y(0), Y(D), f"D = {nombre(D, SAISIE)}", 12.5))
+            P.occuper(PL.Boite(xk - 20, Y(0), xk + 5, Y(D)))
+    if yi is not None:
+        xz = fx1 + 22
+        tz = f"z = {nombre(zi, 2)} m"
+        out.append(_cote_v(xz, Y(D), yi, "", 12.5))
+        DF.barrer(P, [(xz, Y(D)), (xz, yi)], 9.0)
+        ym = (Y(D) + yi) / 2 + 4
+        out.append(etiquette(tz, 12.5, [(xz + 9, ym, "start"), (xz + 9, yi + 17, "start"), (xz + 9, yi - 7, "start"), (xz - 9, yi + 17, "end"),
+                                                (xd, yi + 17, "end"), (xd, yi + 33, "end"), (xz - 9, ym, "end")]))
+        coul = AMBRE if c.get("tronque") else VERT
+        lib = "profil interrompu — k surestimé" if c.get("tronque") else "profondeur d'influence"
+        out.append(etiquette(lib, 11.5 if e else 12, [(xg + 8, yi - 7, "start"), (xg + 8, yi + 17, "start"), (xd - 8, yi - 7, "end"), (xd - 8, yi + 17, "end"),
+                                                      (xg + 8, yi + 33, "start"), (xg + 8, yi - 23, "start")], coul))
+    out.append(etiquette("TN", 12, [(xg + 6, Y(0) - 7, "start"), (xd - 6, Y(0) - 7, "end")]))
+    return _svg(ident, LW, max(bas), "".join(out), "Coupe de la semelle sur le profil", _hachures(ident))
 
 
 # ------------------------------------------------------------------ 5 · les sondages côte à côte
@@ -577,7 +770,7 @@ def _cote(x: float) -> str:
     return C.saisie(x, 2, SAISIE)
 
 
-def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float], cote: Optional[float] = None) -> str:
+def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float], cote: Optional[float] = None, F: Feuille = LARGE) -> str:
     """Les sondages de la fondation côte à côte, à la même échelle des profondeurs : les couches (teinte selon log M,
     commune à tous), l'assise, la nappe, et sous chaque colonne son k au centre. ``cols`` : nom, couches [{h, nom, M}],
     k (couple bas/haut) ou None (écarté), z_infl.
@@ -585,90 +778,132 @@ def sondages(ident: str, cols: List[Dict], D: float, nappe: Optional[float], cot
     ``cote`` (l'assise saisie en COTE, 03/12/2026) : chaque colonne porte alors ``terrain`` (la cote de son terrain) et
     ``D`` (sa profondeur d'assise) ; les colonnes sont CALÉES sur leur cote — le terrain le plus haut en tête, les autres
     descendus d'autant —, l'axe se lit en COTES, l'assise est UN trait, à sa cote, et la nappe (une profondeur sous chaque
-    terrain) se repère sur chaque colonne."""
-    n = max(len(cols), 1)
+    terrain) se repère sur chaque colonne.
+
+    Au téléphone (la feuille étroite), trois colonnes au plus par rang ; sur la large, huit."""
+    e = F.etroite
+    par_rang = 3 if e else 8
     cale = cote is not None
     haut = max((c["terrain"] for c in cols), default=0.0) if cale else 0.0
     dec = [(haut - c["terrain"]) if cale else 0.0 for c in cols]          # ce dont chaque colonne descend sous la plus haute
     z_ass = (haut - cote) if cale else D
     Hmax = max([d + sum(x["h"] for x in c["couches"]) for c, d in zip(cols, dec)] + [z_ass + 1.0])
-    LW, HW = 700.0, 660.0
-    y0, hh = 70.0, 500.0
-    Y = lambda z: y0 + z / Hmax * hh  # noqa: E731
-    ecart = 512.0 / n                        # les colonnes de 66 à 578 ; à droite, la marge des repères (assise, nappe)
-    lc = min(140.0, ecart * 0.62)
     Ms = [x["M"] for c in cols for x in c["couches"] if x.get("M")]
     lo, hi = (min(Ms), max(Ms)) if Ms else (1.0, 100.0)
-    out = [_txt(LW / 2, 26, "Les sondages de la fondation · " + ("calés sur leur cote" if cale else "même échelle des profondeurs"), 13.5, gras=True)]
-    if cale:
-        # l'axe se lit en COTES : des niveaux ronds, du terrain le plus haut (en tête) vers le bas
-        for v in [v for v in graduations(haut - Hmax, haut, 8) if haut - Hmax - 1e-9 <= v <= haut + 1e-9]:
-            out.append(_ligne(58, Y(haut - v), LW - 14, Y(haut - v), GRILLE, 1)
-                       + _txt(52, Y(haut - v) + 4, nombre(v, 1), 11, "end", DOUX))
-    else:
-        for v in [v for v in graduations(0.0, Hmax, 8) if v <= Hmax + 1e-9]:
-            out.append(_ligne(58, Y(v), LW - 14, Y(v), GRILLE, 1) + _txt(52, Y(v) + 4, nombre(v, 1), 11, "end", DOUX))
-    out.append(_txt(18, y0 + hh / 2, "Cote [m]" if cale else "Profondeur sous le TN [m]", 12,
-                    extra=f' transform="rotate(-90 18 {_f(y0 + hh / 2)})"'))
-    # les repères dans la marge de droite : l'assise au-dessus de son trait ; la nappe au-dessus du sien, ou dessous quand
-    # les deux traits sont trop proches pour deux étiquettes
-    proches = nappe is not None and not cale and abs(Y(nappe) - Y(D)) < 18
-    y_ass = Y(z_ass) + 15 if proches and nappe <= D else Y(z_ass) - 6
-    out.append(_ligne(58, Y(z_ass), LW - 14, Y(z_ass), "#111", 1.8, "10 4")
-               + _txt(LW - 16, y_ass, f"assise à la cote {_cote(cote)}" if cale else f"assise D = {nombre(D, SAISIE)} m", 11.5, "end", gras=True))
-    if nappe is not None and nappe <= Hmax and not cale:
-        out.append(_ligne(58, Y(nappe), LW - 14, Y(nappe), BLEU, 1.4, "7 4") + _nappe(LW - 66, Y(nappe)))
-    for i, c in enumerate(cols):
-        xm = 66 + ecart * (i + .5)
-        x0 = xm - lc / 2
-        cum = dec[i]
-        D_i = c.get("D", D) if cale else D
-        for x in c["couches"]:
-            if x["h"] <= 0:
-                continue
-            z0, z1 = cum, cum + x["h"]
-            cum = z1
-            M = x.get("M") or 0.0
-            coul = _teinte(M, lo, hi)
-            out.append(f'<rect x="{_f(x0)}" y="{_f(Y(z0))}" width="{_f(lc)}" height="{_f(Y(z1) - Y(z0))}" fill="{coul}" stroke="#000" '
-                       f'stroke-width=".6"/>')
-            if Y(z1) - Y(z0) >= 28:
+    LW = F.l
+    t, yt = _titre(F, 18, "Les sondages de la fondation · " + ("calés sur leur cote" if cale else "même échelle des profondeurs"))
+    out = [t]
+    pied = ("tirets verts : profondeur d'influence sous l'assise (centre, borne basse des modules)"
+            + (" · tirets bleus : la nappe, sous chaque terrain" if cale and nappe is not None else ""))
+    pied = C.replier(pied, LW - 16, 11 * 0.92)
+    rangs = [list(range(i, min(i + par_rang, len(cols)))) for i in range(0, max(len(cols), 1), par_rang)]
+    # la marge des repères (assise, nappe), à droite : le texte le plus large d'entre eux
+    t_ass = f"assise {_cote(cote)}" if cale else f"assise {nombre(D, SAISIE)} m"
+    x_g, marge = (46.0, 0.0) if e else (58.0, C.largeur_ecran(t_ass, 11.5, True) + 18)
+    x_d = LW - marge - (8 if e else 0)
+    ecart0 = (x_d - x_g - 8) / min(max(len(cols), 1), par_rang)
+    t_nom = 12 if e or len(cols) > 5 else 12.5
+    noms_col = [_nom_replie(c["nom"], ecart0 - 6, t_nom, 2) for c in cols]
+    n_nom = max((len(n) for n in noms_col), default=1)
+    y0 = yt + 22 + 14 * n_nom + (15 if e and cale else 0)
+    pas_rang = 62 + 14 * n_nom + (15 if e and cale else 0)       # (d'un rang au suivant : les k, puis les noms)
+    hh = 330.0 if e else F.h - y0 - 44 - 15.5 * len(pied) - 12
+    for rang in rangs:
+        Y = lambda z, y0=y0: y0 + z / Hmax * hh  # noqa: E731
+        n = max(len(rang), 1)
+        ecart = (x_d - x_g - 8) / n
+        lc = min(140.0, ecart * (0.72 if e else 0.62))
+        niveaux = ([v for v in graduations(haut - Hmax, haut, 8) if haut - Hmax - 1e-9 <= v <= haut + 1e-9] if cale
+                   else [v for v in graduations(0.0, Hmax, 8) if v <= Hmax + 1e-9])
+        for v in niveaux:                                         # (calé : l'axe se lit en COTES, des niveaux ronds)
+            y = Y(haut - v if cale else v)
+            out.append(_ligne(x_g, y, LW - 8, y, GRILLE, 1) + _txt(x_g - 6, y + 4, nombre(v, 1), 11, "end", DOUX))
+        out.append(_txt(14, y0 + hh / 2, "Cote [m]" if cale else "Profondeur sous le TN [m]", 12, extra=f' transform="rotate(-90 14 {_f(y0 + hh / 2)})"'))
+        # les repères : l'assise et la nappe — dans la marge de droite, ou au-dessus des colonnes du téléphone, en légende
+        P = _placeur()
+        out.append(_ligne(x_g, Y(z_ass), LW - 8, Y(z_ass), "#111", 1.8, "10 4"))
+        a_nappe = nappe is not None and nappe <= Hmax and not cale
+        if a_nappe:
+            out.append(_ligne(x_g, Y(nappe), LW - 8, Y(nappe), BLEU, 1.4, "7 4"))
+        if not e:
+            DF.barrer(P, [(x_d, Y(z_ass)), (LW, Y(z_ass))], 2.0)
+            if a_nappe:
+                DF.barrer(P, [(x_d, Y(nappe)), (LW, Y(nappe))], 2.0)
+            out.append(_pose(P, t_ass, 11.5, [(LW - 10, Y(z_ass) - 6, "end"), (LW - 10, Y(z_ass) + 15, "end"), (LW - 10, Y(z_ass) + 30, "end")], gras=True))
+            if a_nappe:
+                q = P.placer("▽ nappe", 11, [(LW - 60, Y(nappe) - 2, "start"), (LW - 60, Y(nappe) + 17, "start"), (LW - 60, Y(nappe) - 20, "start")])
+                out.append(_nappe(LW - 52, q.y if q else Y(nappe)))
+        for i, j in enumerate(rang):
+            c = cols[j]
+            xm = x_g + 8 + ecart * (i + .5)
+            x0 = xm - lc / 2
+            cum = dec[j]
+            D_i = c.get("D", D) if cale else D
+            # ce qui traverse la colonne : l'assise, la nappe, la profondeur d'influence — les noms des couches se posent entre eux
+            traits = [Y(dec[j] + D_i), Y(z_ass)] + ([Y(dec[j] + nappe)] if nappe is not None else [])
+            yi = Y(dec[j] + D_i + c["z_infl"]) if c.get("k") and c.get("z_infl") else None
+            if yi is not None:
+                traits.append(yi)
+            occupe = [(y - 2, y + 2) for y in traits]
+            noms = []
+            for x in c["couches"]:
+                if x["h"] <= 0:
+                    continue
+                z0, z1 = cum, cum + x["h"]
+                cum = z1
+                M = x.get("M") or 0.0
+                coul = _teinte(M, lo, hi)
+                out.append(f'<rect x="{_f(x0)}" y="{_f(Y(z0))}" width="{_f(lc)}" height="{_f(Y(z1) - Y(z0))}" fill="{coul}" stroke="#000" '
+                           f'stroke-width=".6"/>')
                 encre = _encre_sur(coul)
-                out.append(_txt(xm, (Y(z0) + Y(z1)) / 2 - 2, escape(_coupe_nom(x["nom"], max(8, int(lc / 6.6)))), 10.5, couleur=encre, gras=True)
-                           + _txt(xm, (Y(z0) + Y(z1)) / 2 + 11, f"M = {_module(x, M)} MPa" if M else "M manquant", 10.5,
-                                  couleur=encre if M else AMBRE))
-        out.append(_txt(xm, y0 - 12, escape(_coupe_nom(c["nom"], 18)), 12.5, gras=True))
-        if cale:
-            # la cote du terrain de ce sondage, sur son trait de surface ; sa nappe, à sa profondeur sous CE terrain
-            out.append(_txt(x0 + lc + 4, Y(dec[i]) + 4, _cote(c["terrain"]), 10.5, "start", DOUX))
-            if nappe is not None and dec[i] + nappe <= Hmax:
-                out.append(_ligne(x0 - 7, Y(dec[i] + nappe), x0 + lc + 7, Y(dec[i] + nappe), BLEU, 1.4, "7 4"))
-        if c.get("k"):
-            kb, kh = c["k"]
-            kt = f"{nombre(kb, 2)}" + (f" à {nombre(kh, 2)}" if abs(kh - kb) > 1e-9 else "")
-            out.append(_txt(xm, y0 + hh + 24, f"k = {kt}", 12.5, gras=True, couleur=VIOLET) + _txt(xm, y0 + hh + 40, "MN/m³ (centre)", 11, couleur=DOUX))
-            if c.get("z_infl"):
-                yi = Y(dec[i] + D_i + c["z_infl"])
-                if yi <= y0 + hh:
+                valeur = f"M = {_module(x, M)} MPa" if M else "M manquant"
+                if C.largeur_ecran(valeur, 10.5) > lc - 4:        # (une colonne étroite : l'unité est celle de M partout)
+                    valeur = f"M {_module(x, M)}" if M else "—"
+                noms.append(_nom_de_couche(xm, Y(z0), Y(z1), x["nom"], valeur, encre, encre if M else AMBRE, lc, occupe))
+            out += noms
+            for q_, li in enumerate(reversed(noms_col[j])):
+                out.append(_txt(xm, y0 - (25 if e and cale else 10) - 14 * q_, escape(li), t_nom, gras=True))
+            if cale:
+                # la cote du terrain de ce sondage, sur son trait de surface ; sa nappe, à sa profondeur sous CE terrain
+                out.append(_txt(xm, y0 - 12, f"terrain {_cote(c['terrain'])}", 11, couleur=DOUX) if e
+                           else _txt(x0 + lc + 4, Y(dec[j]) + 4, _cote(c["terrain"]), 11, "start", DOUX))
+                if nappe is not None and dec[j] + nappe <= Hmax:
+                    out.append(_ligne(x0 - 7, Y(dec[j] + nappe), x0 + lc + 7, Y(dec[j] + nappe), BLEU, 1.4, "7 4"))
+            if c.get("k"):
+                kb, kh = c["k"]
+                kt = f"k = {nombre(kb, 2)}" + (f" à {nombre(kh, 2)}" if abs(kh - kb) > 1e-9 else "")
+                deux = C.largeur_ecran(kt, 12, True) > ecart - 6 and " à " in kt
+                for q_, li in enumerate(kt.replace(" à ", "\nà ").split("\n") if deux else [kt]):
+                    out.append(_txt(xm, y0 + hh + 20 + 15 * q_, li, 12, gras=True, couleur=VIOLET))
+                if yi is not None and yi <= y0 + hh:
                     out.append(_ligne(x0 - 8, yi, x0 + lc + 8, yi, VERT, 1.8, "6 4"))
-        else:
-            out.append(_txt(xm, y0 + hh + 24, "écarté : aucun M", 12, couleur=AMBRE, gras=True))
-        # l'assise et la nappe repérées sur le bord de la colonne
-        out.append(_ligne(x0 - 7, Y(dec[i] + D_i), x0, Y(dec[i] + D_i), "#111", 2.2) + _ligne(x0 + lc, Y(dec[i] + D_i), x0 + lc + 7, Y(dec[i] + D_i), "#111", 2.2))
-    pied = "tirets verts : profondeur d'influence sous l'assise (centre, borne basse des modules)"
-    out.append(_txt(LW / 2, HW - 12, pied + (" · tirets bleus : la nappe, sous chaque terrain" if cale and nappe is not None else ""), 11, couleur=DOUX))
-    return _svg(ident, LW, HW, "".join(out), "Sondages côte à côte")
+            else:
+                for q_, li in enumerate(C.replier("écarté : aucun M", ecart - 4, 12 * 0.92, True)):
+                    out.append(_txt(xm, y0 + hh + 20 + 15 * q_, li, 12, couleur=AMBRE, gras=True))
+            # l'assise repérée sur le bord de la colonne
+            ya = Y(dec[j] + D_i)
+            out.append(_ligne(x0 - 7, ya, x0, ya, "#111", 2.2) + _ligne(x0 + lc, ya, x0 + lc + 7, ya, "#111", 2.2))
+        y0 += hh + pas_rang
+    y = y0 - pas_rang + 54
+    leg = C.replier("k au centre, en MN/m³ · " + " ".join(pied), LW - 16, 11 * 0.92)
+    if e:
+        leg = C.replier(f"trait noir : {t_ass}" + (" · trait bleu : la nappe" if a_nappe else ""), LW - 16, 11 * 0.92) + leg
+    for li in leg:
+        out.append(_txt(LW / 2, y, li, 11, couleur=DOUX))
+        y += 15.5
+    return _svg(ident, LW, y - 15.5 + 8, "".join(out), "Sondages côte à côte")
 
 
 # ------------------------------------------------------------------ 6 · mode 3 : k = q / w
-def droite_qw(ident: str, x: Dict) -> str:
+def droite_qw(ident: str, x: Dict, F: Feuille = LARGE) -> str:
     """La loi de Winkler q = k·w : la droite par l'origine et le couple (w, q) saisi."""
-    LW, HW = 700.0, 540.0
+    e = F.etroite
+    LW, HW = F.l, 430.0 if e else F.h
     w, q, k = x["w"], x["q"], x["k_kNm3"]
-    gx = graduations(0.0, w * 1.6 if w > 0 else 1.0, 6)
+    gx = graduations(0.0, w * 1.6 if w > 0 else 1.0, 4 if e else 6)
     gy = graduations(0.0, max(q * 1.6, 1.0), 6)
-    cad = Cadre(80, 50, 592, 410, 0.0, gx[-1], 0.0, gy[-1])
-    out = [_txt(cad.x0 + cad.l / 2, 28, "Loi de Winkler : q = k · w", 13.5, gras=True), cad.axes(gx, gy, "Tassement w [mm]", "Pression q [kPa]")]
+    cad = Cadre(66, 36, 318, 336, 0.0, gx[-1], 0.0, gy[-1]) if e else Cadre(80, 36, 592, HW - 86, 0.0, gx[-1], 0.0, gy[-1])
+    out = [_txt(LW / 2, 20, "Loi de Winkler : q = k · w", 13.5, gras=True), cad.axes(gx, gy, "Tassement w [mm]", "Pression q [kPa]")]
     clip = f"{ident}_clip"
     corps = []
     if k > 0:
@@ -676,55 +911,72 @@ def droite_qw(ident: str, x: Dict) -> str:
     out.append(f'<g clip-path="url(#{clip})">{"".join(corps)}</g>')
     out.append(_ligne(cad.X(w), cad.Y(0), cad.X(w), cad.Y(q), DOUX, 1, "5 4") + _ligne(cad.X(0), cad.Y(q), cad.X(w), cad.Y(q), DOUX, 1, "5 4"))
     out.append(f'<circle cx="{_f(cad.X(w))}" cy="{_f(cad.Y(q))}" r="6" fill="#fff" stroke="{ROUGE}" stroke-width="2.4"/>')
-    out.append(_txt(cad.X(w) + 12, cad.Y(q) + 20, f"w = {nombre(w, SAISIE)} mm ; q = {nombre(q, SAISIE)} kPa", 12.5, "start", ROUGE, True))
-    out.append(_boite(cad.x0 + cad.l - 10, cad.y0 + 30, f"k = {nombre(k / 1000.0, 2)} MN/m³", VIOLET, "#f5f3ff", 13))
+    # le couple saisi, sous le point, à droite de son tireté : la droite passe au-dessus
+    for i, t in enumerate((f"w = {nombre(w, SAISIE)} mm", f"q = {nombre(q, SAISIE)} kPa")):
+        out.append(_txt(cad.X(w) + 10, cad.Y(q) + 24 + 17 * i, t, 12.5, "start", ROUGE, True))
+    # la valeur de k, dans le coin que la droite laisse libre (en haut, à gauche)
+    out.append(_boite(cad.x0 + 10, cad.y0 + 30, [f"k = {nombre(k / 1000.0, 2)} MN/m³"], VIOLET, "#f5f3ff", 13, "start"))
     return _svg(ident, LW, HW, "".join(out), "Loi de Winkler q = k·w", cad.clip(clip))
 
 
 # ------------------------------------------------------------------ 7 · mode 4 : les théories comparées
-def theories(ident: str, t: Dict) -> str:
-    """Les cinq valeurs de k du mode 4 en barres horizontales, la valeur retenue (tassement calculé) mise en avant."""
-    LW, HW = 700.0, 500.0
+def theories(ident: str, t: Dict, F: Feuille = LARGE) -> str:
+    """Les cinq valeurs de k du mode 4 en barres horizontales, la valeur retenue (tassement calculé) mise en avant ; au
+    téléphone, le nom de la méthode au-dessus de sa barre."""
+    e, LW = F.etroite, F.l
     meth = t["methodes"]
     kmax = max([m["k"] for m in meth] + [1e-6])
-    gx = graduations(0.0, kmax * 1.15, 5)
-    cad = Cadre(250, 70, 420, 340, 0.0, gx[-1], 0, len(meth))
-    out = [_txt(LW / 2, 26, "Cinq façons d'estimer k pour le même sol", 13.5, gras=True),
-           _txt(LW / 2, 44, f"sol homogène E = {nombre(t['E'], SAISIE)} MPa · semelle {nombre(t['B'], SAISIE)} × {nombre(t['L'], SAISIE)} m · ν = {nombre(t['nu'], SAISIE)}",
-                11.5, couleur=DOUX),
-           cad.axes(gx, None, "k [MN/m³]", "")]
-    hb = cad.h / len(meth)
+    gx = graduations(0.0, kmax * (1.3 if e else 1.15), 4 if e else 5)
+    ti, y = _titre(F, 18, "Cinq façons d'estimer k pour le même sol")
+    out = [ti]
+    dit = f"sol homogène E = {nombre(t['E'], SAISIE)} MPa · semelle {nombre(t['B'], SAISIE)} × {nombre(t['L'], SAISIE)} m · ν = {nombre(t['nu'], SAISIE)}"
+    for li in C.replier(dit, LW - 12, 11.5 * 0.92):
+        y += 17
+        out.append(_txt(LW / 2, y, li, 11.5, couleur=DOUX))
+    y0 = y + 16
+    hb = 66.0 if e else (F.h - y0 - 46 - 26) / len(meth)
+    cad = Cadre(16, y0, 366, hb * len(meth), 0.0, gx[-1], 0, len(meth)) if e else Cadre(250, y0, 420, hb * len(meth), 0.0, gx[-1], 0, len(meth))
+    out.append(cad.axes(gx, None, "k [MN/m³]", ""))
     for i, m in enumerate(meth):
-        y = cad.y0 + i * hb + hb * 0.22
         ret = m["cle"] == "tassement"
         biais = m["cle"] == "ancienne"
         coul = VIOLET if ret else ("#FCD34D" if biais else "#A5B4C8")
-        out.append(f'<rect x="{_f(cad.X(0))}" y="{_f(y)}" width="{_f(max(cad.X(m["k"]) - cad.X(0), 1))}" height="{_f(hb * 0.56)}" rx="3" '
-                   f'fill="{coul}"/>')
-        out.append(_txt(cad.X(m["k"]) + 7, y + hb * 0.28 + 5, nombre(m["k"], 2), 12.5, "start", VIOLET if ret else ENCRE, True))
-        out.append(_txt(cad.x0 - 10, y + hb * 0.28 - 2, escape(m["nom"]), 12, "end", ENCRE, ret))
-        out.append(_txt(cad.x0 - 10, y + hb * 0.28 + 13, escape(m["domaine"]), 10.5, "end", AMBRE if biais else DOUX))
-    out.append(_txt(LW / 2, HW - 14, f"retenue : tassement calculé · w = {nombre(t['tassement']['w_mm'], 1)} mm · profondeur d'influence "
-                                     f"{nombre(t['tassement']['z_influence'], 2)} m", 11.5, couleur=DOUX))
-    return _svg(ident, LW, HW, "".join(out), "Comparaison des théories")
+        ym, h = (cad.y0 + i * hb + 38, 20.0) if e else (cad.y0 + i * hb + hb * 0.22, hb * 0.56)
+        out.append(f'<rect x="{_f(cad.X(0))}" y="{_f(ym)}" width="{_f(max(cad.X(m["k"]) - cad.X(0), 1))}" height="{_f(h)}" rx="3" fill="{coul}"/>')
+        if e:
+            out.append(f'<rect x="{_f(cad.x0 + 1)}" y="{_f(ym - 33)}" width="{_f(cad.l - 2)}" height="30" fill="#fff"/>')
+            out.append(_txt(cad.x0 + 6, ym - 20, escape(m["nom"]), 12, "start", ENCRE, ret) + _txt(cad.x0 + 6, ym - 6, escape(m["domaine"]), 11, "start", AMBRE if biais else DOUX))
+        else:
+            out.append(_txt(cad.x0 - 10, ym + h / 2 - 2, escape(m["nom"]), 12, "end", ENCRE, ret))
+            out.append(_txt(cad.x0 - 10, ym + h / 2 + 13, escape(m["domaine"]), 11, "end", AMBRE if biais else DOUX))
+        out.append(_txt(cad.X(m["k"]) + 7, ym + h / 2 + 5, nombre(m["k"], 2), 12.5, "start", VIOLET if ret else ENCRE, True))
+    y = cad.y0 + cad.h + 62
+    dit = f"retenue : tassement calculé · w = {nombre(t['tassement']['w_mm'], 1)} mm · profondeur d'influence {nombre(t['tassement']['z_influence'], 2)} m"
+    for li in C.replier(dit, LW - 12, 11.5 * 0.92):
+        out.append(_txt(LW / 2, y, li, 11.5, couleur=DOUX))
+        y += 16
+    return _svg(ident, LW, y - 16 + 9, "".join(out), "Comparaison des théories")
 
 
 # ------------------------------------------------------------------ 8 · mode 5 : l'abaque des sols
-def abaque(ident: str, a: Dict) -> str:
+def abaque(ident: str, a: Dict, F: Feuille = LARGE) -> str:
     """Les sols de la base : k de plaque 0,30 m (clair) et k corrigé pour la largeur B (foncé), en barres de plage sur
-    une échelle logarithmique."""
+    une échelle logarithmique ; au téléphone, le nom du sol au-dessus de sa barre."""
+    e, LW = F.etroite, F.l
     lignes = a["lignes"]
     n = len(lignes)
-    LW = 700.0
-    hl = 23.0
-    HW = 84 + n * hl + 92
     vals = [v for x in lignes for v in (x["k_bas"], x["kp_max"]) if v > 0]
     lo = 10 ** math.floor(math.log10(min(vals))) if vals else 0.1
     hi = 10 ** math.ceil(math.log10(max(vals))) if vals else 1000.0
-    cad = Cadre(232, 60, 444, n * hl, lo, hi, 0, n, x_log=True)
-    gx = [10 ** e for e in range(int(round(math.log10(lo))), int(round(math.log10(hi))) + 1)]
-    out = [_txt(LW / 2, 24, f"k de plaque 0,30 m et k corrigé pour B = {nombre(a['B'], SAISIE)} m (Terzaghi)", 13.5, gras=True),
-           _txt(LW / 2, 42, "échelle logarithmique · k en MN/m³", 11, couleur=DOUX), cad.axes(gx, None, "k [MN/m³]", "", nd_x=3)]
+    t, y = _titre(F, 18, f"k de plaque 0,30 m et k corrigé pour B = {nombre(a['B'], SAISIE)} m (Terzaghi)")
+    out = [t, _txt(LW / 2, y + 17, "échelle logarithmique · k en MN/m³", 11, couleur=DOUX)]
+    leg = [(_ech_aire("#DDD6FE", 1), "k de plaque 0,30 m (tables)"), (_ech_aire(VIOLET, 1), f"k pour B = {nombre(a['B'], SAISIE)} m")]
+    y0 = y + 28
+    hl = 32.0 if e else min(23.0, (F.h - y0 - 74) / max(n, 1))
+    cad = Cadre(14, y0, 370, n * hl, lo, hi, 0, n, x_log=True) if e else Cadre(232, y0, 444, n * hl, lo, hi, 0, n, x_log=True)
+    gx = [10 ** x for x in range(int(round(math.log10(lo))), int(round(math.log10(hi))) + 1)]
+    out.append(cad.axes(gx, None, "k [MN/m³]", "", nd_x=3))
+    ep = 8.0 if e else hl - 8                                     # l'épaisseur de la barre claire ; la foncée en son milieu
     cat = None
     for i, x in enumerate(lignes):
         y = cad.y0 + i * hl
@@ -732,33 +984,40 @@ def abaque(ident: str, a: Dict) -> str:
             cat = x["categorie"]
             if i:
                 out.append(_ligne(8, y, cad.x0 + cad.l, y, "#CBD2DC", 1))
-        out.append(_txt(cad.x0 - 9, y + hl * 0.68, escape(_coupe_nom(x["type"], 33)), 11.5, "end"))
-        out.append(f'<rect x="{_f(cad.X(x["kp_min"]))}" y="{_f(y + 4)}" width="{_f(max(cad.X(x["kp_max"]) - cad.X(x["kp_min"]), 2))}" '
-                   f'height="{_f(hl - 8)}" rx="3" fill="#DDD6FE"/>')
-        out.append(f'<rect x="{_f(cad.X(x["k_bas"]))}" y="{_f(y + 7.5)}" width="{_f(max(cad.X(x["k_haut"]) - cad.X(x["k_bas"]), 2))}" '
-                   f'height="{_f(hl - 15)}" rx="2" fill="{VIOLET}"/>')
-    leg = [(_ech_aire("#DDD6FE", 1), "k de plaque 0,30 m (tables)"), (_ech_aire(VIOLET, 1), f"k pour B = {nombre(a['B'], SAISIE)} m")]
-    out.append(_legende(cad.x0 + cad.l, cad.y0 + cad.h + 44, leg, 212, 11.5))
-    return _svg(ident, LW, HW, "".join(out), "Abaque des sols")
+        yb = y + (20 if e else 4)
+        if e:
+            nom = escape(_coupe_nom(x["type"], 46))
+            w = C.largeur_ecran(nom, 11.5) * 0.95
+            out.append(f'<rect x="{_f(cad.x0 + 3)}" y="{_f(y + 4)}" width="{_f(w)}" height="14" fill="#fff"/>' + _txt(cad.x0 + 5, y + 15, nom, 11.5, "start"))
+        else:
+            out.append(_txt(cad.x0 - 9, y + hl / 2 + 4, escape(_coupe_nom(x["type"], 33)), 11.5 if hl >= 16 else 11, "end"))
+        out.append(f'<rect x="{_f(cad.X(x["kp_min"]))}" y="{_f(yb)}" width="{_f(max(cad.X(x["kp_max"]) - cad.X(x["kp_min"]), 2))}" '
+                   f'height="{_f(ep)}" rx="3" fill="#DDD6FE"/>')
+        out.append(f'<rect x="{_f(cad.X(x["k_bas"]))}" y="{_f(yb + ep * 0.24)}" width="{_f(max(cad.X(x["k_haut"]) - cad.X(x["k_bas"]), 2))}" '
+                   f'height="{_f(ep * 0.52)}" rx="2" fill="{VIOLET}"/>')
+    y = cad.y0 + cad.h + 60
+    out.append(_legende_plate(24 if e else 180, y, leg, 1 if e else 2, 250, 11.5))
+    return _svg(ident, LW, y + (18.5 if e else 0) + 9, "".join(out), "Abaque des sols")
 
 
 # ------------------------------------------------------------------ 9 · mode 6 : le plat en béton, à l'échelle
-def plat(ident: str, p: Dict) -> str:
+def plat(ident: str, p: Dict, F: Feuille = LARGE) -> str:
     """La coupe du contact d'un plat sur le béton, à l'échelle (mm) : le plat B, le lit de mortier t_g s'il y en a, la
-    hauteur de béton mobilisée h_c = α·min(B, L) hachurée ; à droite la vue en plan B × L."""
+    hauteur de béton mobilisée h_c = α·min(B, L) hachurée ; à droite la vue en plan B × L (dessous, au téléphone)."""
+    e, LW = F.etroite, F.l
     B, L, hc = p["B"], p["L"], p["hc_m"] * 1000.0
     tg = p["tg"] if p["mortier"] else 0.0
     tp = max(min(B, L) * 0.08, 8.0)
     larg = max(B * 1.5, 120.0)
     haut = tp + tg + max(hc * 1.3, 0.4 * B, 40.0)
-    LW, HW = 700.0, 600.0
-    ech = min(380.0 / larg, 380.0 / haut)
-    x0 = 60 + (380 - larg * ech) / 2
-    y0 = 130.0 + (380 - haut * ech) / 3
+    t, yt = _titre(F, 18, "Raideur du contact : compression d'une hauteur de béton h_c")
+    out = [t.replace("h_c", _m("h_c")), _txt(LW / 2, yt + 17, "coupe et vue en plan à l'échelle · cotes en mm", 11, couleur=DOUX)]
+    zone_l, zone_h = (250.0, 250.0) if e else (340.0, F.h - yt - 17 - 78 - (56 if tg > 0 else 38))
+    ech = min(zone_l / larg, zone_h / haut)
+    x0 = (78.0 if e else 96.0) + (zone_l - larg * ech) / 2
+    y0 = yt + 17 + 78
     X = lambda x: x0 + (x + larg / 2) * ech  # noqa: E731
     Y = lambda z: y0 + z * ech  # noqa: E731
-    out = [_txt(LW / 2, 26, _m("Raideur du contact : compression d'une hauteur de béton h_c"), 13.5, gras=True),
-           _txt(LW / 2, 44, "coupe et vue en plan à l'échelle · cotes en mm", 11, couleur=DOUX)]
     zb = tp + tg
     out.append(f'<rect x="{_f(X(-larg / 2))}" y="{_f(Y(zb))}" width="{_f(larg * ech)}" height="{_f((haut - zb) * ech)}" fill="{BETON}" '
                f'stroke="{ENCRE}" stroke-width="1.6"/>')
@@ -774,21 +1033,39 @@ def plat(ident: str, p: Dict) -> str:
         out.append(_ligne(x, Y(0) - 32, x, Y(0) - 6, ROUGE, 1.6) + f'<path d="M{_f(x - 4)} {_f(Y(0) - 12)} L{_f(x + 4)} {_f(Y(0) - 12)} '
                                                                     f'L{_f(x)} {_f(Y(0) - 3)} Z" fill="{ROUGE}"/>')
     out.append(_cote_h(X(-B / 2), X(B / 2), Y(0) - 44, f"B = {nombre(B, SAISIE)}"))
-    out.append(_cote_v(X(B / 2) + 26, Y(zb), Y(zb + min(hc, haut - zb)), _m(f"h_c = {nombre(hc, 1)}"), 12.5, gauche=False))
+    thc = f"h_c = {nombre(hc, 1)}"
+    out.append(_cote_v(X(B / 2) + 26, Y(zb), Y(zb + min(hc, haut - zb)), thc.replace("_", ""), 12.5, gauche=False, brut=_m(thc)))
+    # « plat » et « mortier », à gauche, face à leur lit — écartés quand les deux lits sont minces
+    noms = [(Y(tp / 2) + 4, "plat")] + ([(Y(tp + tg / 2) + 4, f"mortier {nombre(tg, SAISIE)}")] if tg > 0 else [])
+    if len(noms) == 2 and noms[1][0] - noms[0][0] < 15:
+        noms = [(noms[1][0] - 15, "plat"), noms[1]]
+    if len(noms) == 2 and noms[1][0] > Y(zb) - 2:                 # (« mortier … » reste au-dessus du béton)
+        d = noms[1][0] - (Y(zb) - 4)
+        noms = [(y - d, t_) for y, t_ in noms]
+    for y, t_ in noms:
+        out.append(_txt(X(-B / 2) - 8, y, t_, 12, "end", ENCRE, True))
+    xl = LW / 2 if e else max(X(0), 170.0)
+    y = Y(haut) + 22
+    out.append(_txt(xl, y, _m(f"béton E_c = {nombre(p['E'], SAISIE)} GPa"), 12, couleur=ENCRE))
+    y += 17
+    out.append(_txt(xl, y, _m(f"h_c = α·min(B ; L) = {nombre(p['alpha'], SAISIE)} × {nombre(min(B, L), SAISIE)} mm"), 12, couleur=ENCRE))
     if tg > 0:
-        out.append(_txt(X(-B / 2) - 8, Y(tp + tg / 2) + 4, f"mortier {nombre(tg, SAISIE)}", 12, "end", ENCRE, True))
-    out.append(_txt(X(-B / 2) - 8, Y(tp / 2) + 4, "plat", 12, "end", ENCRE, True))
-    out.append(_txt(X(0), Y(haut) + 22, _m(f"béton E_c = {nombre(p['E'], SAISIE)} GPa · h_c = α·min(B ; L) = {nombre(p['alpha'], SAISIE)} × "
-                                            f"{nombre(min(B, L), SAISIE)} mm"), 12, couleur=ENCRE))
-    if tg > 0:
-        out.append(_txt(X(0), Y(haut) + 40, _m(f"mortier E_g = {nombre(p['Eg'], SAISIE)} GPa · t_g = {nombre(tg, SAISIE)} mm"), 12, couleur=ENCRE))
-    pl = 170.0
+        y += 17
+        out.append(_txt(xl, y, _m(f"mortier E_g = {nombre(p['Eg'], SAISIE)} GPa · t_g = {nombre(tg, SAISIE)} mm"), 12, couleur=ENCRE))
+    # la vue en plan
+    pl = 150.0 if e else 170.0
     e2 = pl / max(B, L)
-    px, py = 500 + (pl - B * e2) / 2, 150 + (pl - L * e2) / 2
-    out.append(_txt(500 + pl / 2, 120, "Vue en plan", 12.5, gras=True))
+    gx, gy = (LW / 2 - pl / 2 + 10, y + 54) if e else (500.0, yt + 17 + 58)
+    px, py = gx + (pl - B * e2) / 2, gy + (pl - L * e2) / 2
+    out.append(_txt(gx + pl / 2, (gy if e else py) - 24, "Vue en plan", 12.5, gras=True))
     out.append(f'<rect x="{_f(px)}" y="{_f(py)}" width="{_f(B * e2)}" height="{_f(L * e2)}" fill="{PLAT}" stroke="{ENCRE}" stroke-width="1.8"/>')
-    out.append(_cote_h(px, px + B * e2, py + L * e2 + 24, f"B = {nombre(B, SAISIE)}") + _cote_v(px - 20, py, py + L * e2, f"L = {nombre(L, SAISIE)}"))
-    return _svg(ident, LW, HW, "".join(out), "Plat en béton", _hachures(ident))
+    tb = f"B = {nombre(B, SAISIE)}"
+    yb = py + L * e2 + 26
+    out.append(_cote_h(px, px + B * e2, yb, "" if B * e2 < C.largeur_ecran(tb, 12.5, True) else tb)
+               + (_txt(px + B * e2 / 2, yb + 18, tb, 12.5, gras=True) if B * e2 < C.largeur_ecran(tb, 12.5, True) else "")
+               + _cote_v(px - 20, py, py + L * e2, f"L = {nombre(L, SAISIE)}"))
+    H = max(yb + 28, y + 12) if e else max(y + 12, yb + 28)
+    return _svg(ident, LW, H, "".join(out), "Plat en béton", _hachures(ident))
 
 
 # ------------------------------------------------------------------ les tableaux posés dans la toile

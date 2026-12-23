@@ -7,6 +7,9 @@ cotes fines à traits obliques, acier plein) — celui de api_web/dessin_poutre.
 - ``diametres`` : les douze diamètres du tableau, à la même échelle, avec leur section et leur masse linéique ; le
   Ø retenu et celui de la disposition la plus économique marqués.
 
+Les deux dessins se lisent au téléphone comme au PC : leur plus petit texte fait 9 px au moins sur les 358 px d'un téléphone
+(étape 5, E2b : docs/site/DESSINS_ECRAN.md) — ``PETIT_NAPPE`` unités sur 1 180, ``PETIT_DIAM`` sur 520.
+
 Bibliothèque standard seule ; les textes venus de l'état (rien ici) seraient échappés.
 """
 import math
@@ -17,6 +20,7 @@ from . import tableau as T
 
 ENCRE, ACIER, COTE, BANDE, BANDE2, ACCENT, OR = "#15181F", "#33415C", "#7F8C9A", "#E9EEF6", "#F4F6FA", "#2B4BCF", "#C98F00"
 POLICE = "system-ui,Arial,sans-serif"
+PETIT_NAPPE, PETIT_DIAM = 30.0, 13.2
 
 
 def _f(x: float) -> str:
@@ -88,7 +92,7 @@ def nappe(ident: str, d: int, e_cm: float, titre: str, pied: str) -> str:
     g = []
     # ---- la vue en plan : les barres, filantes, entre deux lignes de rupture
     yp0, yp1 = 150.0, 500.0
-    g.append(_txt(-60, 116, "VUE EN PLAN", 26, ancre="start", couleur=COTE))
+    g.append(_txt(-60, 116, "VUE EN PLAN", PETIT_NAPPE, ancre="start", couleur=COTE))
     g.append(bandes(yp0, yp1 - yp0))
     for x in xs:
         g.append(f'<rect x="{_f(x - r)}" y="{_f(yp0)}" width="{_f(d)}" height="{_f(yp1 - yp0)}" fill="{ENCRE}"/>')
@@ -100,13 +104,13 @@ def nappe(ident: str, d: int, e_cm: float, titre: str, pied: str) -> str:
     for xa, ancre in ((-50, "end"), (L + 50, "start")):
         g.append(_ligne(xa, ya, xa + (22 if ancre == "end" else -22), ya, ENCRE, 4.0)
                  + f'<polygon points="{_f(xa - 6)},{_f(ya + 6)} {_f(xa + 6)},{_f(ya + 6)} {_f(xa)},{_f(ya + 24)}" fill="{ENCRE}"/>'
-                 + _txt(xa + (-12 if ancre == "end" else 12), ya - 10, "A", 26, ancre=ancre))
+                 + _txt(xa + (-12 if ancre == "end" else 12), ya - 10, "A", PETIT_NAPPE, ancre=ancre))
     # ---- la coupe A-A : les barres en section, les cotes
     yc = 670.0
     h_b = 100.0
     # le titre de la coupe AU-DESSUS de l'axe de la première barre (x = 0, qui monte jusqu'à yc − h_b/2 − 24) : à
     # yc − 70, il était barré par ce trait mixte
-    g.append(_txt(-60, yc - h_b / 2 - 36, "COUPE A-A", 26, ancre="start", couleur=COTE))
+    g.append(_txt(-60, yc - h_b / 2 - 36, "COUPE A-A", PETIT_NAPPE, ancre="start", couleur=COTE))
     g.append(bandes(yc - h_b / 2, h_b))
     g.append(_ligne(0, yc - h_b / 2 - 24, 0, yc + h_b / 2 + 24, ENCRE, 1.6, mixte)
              + _ligne(L, yc - h_b / 2 - 24, L, yc + h_b / 2 + 24, ENCRE, 1.6, mixte)
@@ -123,13 +127,13 @@ def nappe(ident: str, d: int, e_cm: float, titre: str, pied: str) -> str:
             g.append(_ligne(xs[1], yc + r + 6, xs[1], y1 + 12, COTE, 1.0, ' stroke-dasharray="6 5"'))
             g.append(_cote_h(xs[0], xs[1], y1, f"e = {e_txt}", tc))
         if e / 2 >= 60:
-            g.append(_cote_h(0, xs[0], y1, _fr(e / 2, 0 if e / 2 == int(e / 2) else 1), tc * 0.85))
+            g.append(_cote_h(0, xs[0], y1, _fr(e / 2, 0 if e / 2 == int(e / 2) else 1), PETIT_NAPPE))
     y2 = y1 + 76
     g.append(_ligne(L, yc + h_b / 2 + 24, L, y2 + 12, COTE, 1.0) + _ligne(0, y1 + 12, 0, y2 + 12, COTE, 1.0))
     g.append(_cote_h(0, L, y2, "1 000 mm", tc))
     # le titre et le pied (le contenu de la bande : barres par mètre, section, masse)
     haut = _txt(L / 2, 44, escape(titre), 38)
-    note = _txt(L / 2, 84, f"chaque barre arme une bande de largeur e = {e_txt} mm", 26, couleur=COTE, gras=False)
+    note = _txt(L / 2, 84, f"chaque barre arme une bande de largeur e = {e_txt} mm", PETIT_NAPPE, couleur=COTE, gras=False)
     bas = _txt(L / 2, y2 + 78, escape(pied), 32, gras=False)
     vb = f"-90 0 {_f(L + 180)} {_f(y2 + 108)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
@@ -159,13 +163,13 @@ def diametres(ident: str, retenu: Optional[int] = None, optimal: Optional[int] =
         g.append(_txt(cx, y0 + 122, f"Ø{d}", 17, couleur=couleur))
         if d == optimal:
             g.append(_etoile(cx + 27, y0 + 116, 7))
-        g.append(_txt(cx, y0 + 140, f"{_fr(T.arrondi(T.aire(d)))} mm²", 12, gras=False))
-        g.append(_txt(cx, y0 + 155, f"{T.masse_txt(T.masse_lineique(d))} kg/m", 12, couleur=COTE, gras=False))
+        g.append(_txt(cx, y0 + 141, f"{_fr(T.arrondi(T.aire(d)))} mm²", PETIT_DIAM, gras=False))
+        g.append(_txt(cx, y0 + 157, f"{T.masse_txt(T.masse_lineique(d))} kg/m", PETIT_DIAM, couleur=COTE, gras=False))
     h = haut_c * math.ceil(len(T.DIAMETRES) / col)
     # l'échelle : un trait de 20 mm (40 unités)
     xe = larg_c * col - 20
     ech = (_ligne(xe - k * 20, h + 16, xe, h + 16, ENCRE, 1.6) + _ligne(xe - k * 20, h + 11, xe - k * 20, h + 21, ENCRE, 1.4)
-           + _ligne(xe, h + 11, xe, h + 21, ENCRE, 1.4) + _txt(xe - k * 20 - 8, h + 20, "20 mm · tous à la même échelle", 12, ancre="end", gras=False))
-    note = _txt(12, h + 20, f"ρ = {_fr(T.MASSE_VOLUMIQUE)} kg/m³ (le tableau du bureau)", 12, ancre="start", couleur=COTE, gras=False)
-    return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(larg_c * col)} {_f(h + 34)}" width="100%" '
+           + _ligne(xe, h + 11, xe, h + 21, ENCRE, 1.4) + _txt(xe - k * 20 - 8, h + 20, "20 mm · tous à la même échelle", PETIT_DIAM, ancre="end", gras=False))
+    note = _txt(xe, h + 40, f"ρ = {_fr(T.MASSE_VOLUMIQUE)} kg/m³ (le tableau du bureau)", PETIT_DIAM, ancre="end", couleur=COTE, gras=False)
+    return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(larg_c * col)} {_f(h + 50)}" width="100%" '
             f'role="img" aria-label="Les diamètres du tableau, à l\'échelle">{"".join(g)}{ech}{note}</svg>')

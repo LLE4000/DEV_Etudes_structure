@@ -27,12 +27,17 @@ ses montants (``.poignee[data-bout="de"|"a"]``, cachées sinon) : on les fait gl
 1 inférieur (``data-barres`` de la coupe, mm) — impossible de poser un cadre ailleurs que sur une barre ; le groupe du
 cadre dit ses barres entourées (``data-de``, ``data-a``, numérotées depuis 1) et son type. Les tailles des textes et
 des traits suivent la taille de la section : une poutre 20 × 40 et une poutre 80 × 120 se lisent de la même façon.
+
+(étape 5, E2b) L'écran reçoit DEUX compositions (``ecran`` ; ``dessin_formats``) : les mêmes pièces, les textes agrandis de
+``k`` pour qu'aucun ne descende sous 9 px au PC, à la tablette et au téléphone ; la vue « Toutes » range ses coupes sur
+autant de colonnes qu'il en faut pour qu'elles se lisent (une seule au téléphone).
 """
 import math
 from html import escape
-from typing import Dict, List
+from typing import Callable, Dict, List
 
 from . import commun as C
+from . import dessin_formats as DF
 
 ENCRE = "#1B2230"
 BETON = "#F6F7F9"
@@ -57,12 +62,13 @@ def _esc(t) -> str:
 
 
 class _Plume:
-    """Les tailles du dessin, proportionnelles à la section (unité u : 1 pour une section de 400 mm)."""
+    """Les tailles du dessin, proportionnelles à la section (unité u : 1 pour une section de 400 mm) ; ``k`` : l'agrandissement
+    des textes (et des marges, qui les portent)."""
 
-    def __init__(self, b: float, h: float):
+    def __init__(self, b: float, h: float, k: float = 1.0):
         self.u = max(b, h, 250.0) / 400.0
-        self.F = 14.0 * self.u          # texte courant
-        self.f = 11.5 * self.u          # texte secondaire
+        self.F = 14.0 * self.u * k      # texte courant
+        self.f = 11.5 * self.u * k      # texte secondaire
         self.trait = 0.85 * self.u      # cotes
         self.contour = 1.6 * self.u     # béton
 
@@ -182,12 +188,13 @@ def _empiler(cibles: List[float], ecart: float, sens: int) -> List[float]:
     return out
 
 
-def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str = "", sous_titre: str = "") -> Dict:
+def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str = "", sous_titre: str = "", k: float = 1.0) -> Dict:
     """Le dessin d'UNE section : {"svg" (un groupe <g class="coupe"> en mm, origine au coin haut gauche du béton), "x0",
     "x1", "y0", "y1" (son emprise, annotations comprises), "u"}. ``i`` : l'indice de la section (préfixe des pièces,
-    « s<i>. ») ; ``titre`` / ``sous_titre`` : la vue « Toutes » nomme chaque coupe (le nom, les efforts en clair)."""
+    « s<i>. ») ; ``titre`` / ``sous_titre`` : la vue « Toutes » nomme chaque coupe (le nom, les efforts en clair) ; ``k`` :
+    l'agrandissement des textes."""
     b, h = geo["b"] * 10.0, geo["h"] * 10.0
-    pl = _Plume(b, h)
+    pl = _Plume(b, h, k)
     c = geo["enrobage_calcul"] * 10.0
     p = f"s{i}."
     out = []
@@ -201,7 +208,7 @@ def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str =
     if avec_cotes:
         cotes += _cote_h(pl, 0, b, yb, f"b = {_nb(b)}", y_attache=h + 3 * pl.u)
         cotes += _cote_v(pl, -3.2 * pl.F, 0, h, f"h = {_nb(h)}", x_attache=-3 * pl.u)
-        cotes += _txt(0, -0.8 * pl.F, f"c = {_nb(c)}", pl.f * 0.92, "start", DOUX, 450)
+        cotes += _txt(0, -0.8 * pl.F, f"c = {_nb(c)}", pl.f, "start", DOUX, 450)
     out.append(f'<g class="pc beton" data-sel="{p}beton">{beton}{cotes}</g>')
 
     def y_lit(face, lit):
@@ -273,7 +280,7 @@ def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str =
             ys_txt[k] = ys_ord[pos]
         for (j, y, xr, lit), yt in zip(items, ys_txt):
             libelle = f"L{j + 1} : {lit['n']}Ø{lit['d']}"
-            largeur_txt = max(largeur_txt, len(libelle) * 0.58 * pl.F)
+            largeur_txt = max(largeur_txt, C.largeur_ecran(libelle, pl.F, True))
             coude = droite + 0.9 * pl.F
             ligne = (f'<polyline points="{_f(xr + 1.5 * pl.u)},{_f(y)} {_f(coude)},{_f(y)} {_f(x_txt - 0.5 * pl.F)},{_f(yt - 0.35 * pl.F)}"'
                      f' fill="none" stroke="{COTE}" stroke-width="{_f(pl.trait * 0.75)}"/>'
@@ -297,27 +304,28 @@ def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str =
                        f'{_ligne(xm, yc - 1.5 * pl.u, xe, y_et + 0.35 * pl.F, COTE, pl.trait * 0.7)}'
                        f'{_txt(xe, y_et, f"C{k + 1}", pl.f, "middle", CADRE_BORD, 650, classe="an")}</g>')
         y_top = y_et - pl.F
-    if titre:
-        if sous_titre:
-            out.append(_txt(b / 2, y_top - 0.1 * pl.F, _esc(sous_titre), pl.f, "middle", DOUX, 500))
-            y_top -= 1.3 * pl.F
-        out.append(_txt(b / 2, y_top - 0.1 * pl.F, _esc(titre), pl.F * 1.1, "middle", ENCRE, 700))
-        y_top -= 1.4 * pl.F
     x_debut = (-3.2 * pl.F - 1.6 * pl.F) if avec_cotes else -pl.F
+    if titre:
+        # (le nom et les efforts, repliés à la largeur de LEUR coupe : un nom long débordait sur celle d'à côté)
+        xt = (x_debut + x_fin) / 2
+        for texte, taille, gras, coul, poids in ((sous_titre, pl.f, False, DOUX, 500), (titre, pl.F * 1.1, True, ENCRE, 700)):
+            for ligne in reversed(C.replier(texte, x_fin - x_debut, taille * 0.92, gras) if texte else []):
+                out.append(_txt(xt, y_top - 0.1 * pl.F, _esc(ligne), taille, "middle", coul, poids))
+                y_top -= 1.25 * taille
     y_fin = (yb + 0.9 * pl.F) if avec_cotes else (h + pl.F)
     rappel = C.rappel_jeu(geo.get("jeu_pose"), geo.get("arrondi"), "Lits dessinés") if avec_cotes else ""
     if rappel:                                 # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement)
         # (lot DH, étape 4, K1.6 — décision du bureau du 19/12/2026) le rappel se REPLIE à la largeur du dessin
         #  [x_debut, x_fin], par l'estimation de l'écran (C.largeur_ecran) : sur une seule ligne, il débordait du dessin
         #  d'une poutre étroite (tests/test_saisies_beton.py : aucune ligne plus large que le dessin)
-        fs_r, y0 = pl.f * 0.8, y_fin + 0.5 * pl.F
+        fs_r, y0 = pl.f * 0.92, y_fin + 0.5 * pl.F
         lignes_r = C.replier(rappel, x_fin - x_debut, fs_r)
         for k, ligne in enumerate(lignes_r):
             out.append(_txt(x_debut, y0 + k * 1.25 * fs_r, _esc(ligne), fs_r, "start", DOUX, 450))
         y_fin += 1.3 * pl.F + (len(lignes_r) - 1) * 1.25 * fs_r
     barres = ",".join(_f(x) for x in xs_inf1)
     corps = f'<g class="coupe" data-section="{i}" data-barres="{barres}" data-b="{_f(b)}">{"".join(out)}</g>'
-    return {"svg": corps, "x0": x_debut, "x1": x_fin, "y0": y_top - 0.4 * pl.F, "y1": y_fin, "u": pl.u}
+    return {"svg": corps, "x0": x_debut, "x1": x_fin, "y0": y_top - 0.4 * pl.F, "y1": y_fin, "u": pl.u, "jeu": 2.0 * pl.F}
 
 
 def _motif(ident: str, u: float) -> str:
@@ -336,17 +344,33 @@ def _motif(ident: str, u: float) -> str:
             f'<g fill="{GRANULAT}" fill-opacity=".55">{corps}</g></pattern>')
 
 
-def svg(ident: str, coupes: List[Dict]) -> str:
-    """Une ou plusieurs coupes côte à côte (même échelle), dans un <svg> en mm. ``coupes`` : les dicts de ``coupe``."""
-    morceaux, x = [], 0.0
-    y0 = min(cp["y0"] for cp in coupes)
-    y1 = max(cp["y1"] for cp in coupes)
+def svg(ident: str, coupes: List[Dict], colonnes: int = 0) -> str:
+    """Une ou plusieurs coupes (même échelle) dans un <svg> en mm, côte à côte sur ``colonnes`` colonnes (0 : toutes sur une
+    rangée). ``coupes`` : les dicts de ``coupe``."""
+    colonnes = colonnes or len(coupes)
+    rangs = [coupes[i:i + colonnes] for i in range(0, len(coupes), colonnes)]
+    jeu = max(cp["jeu"] for cp in coupes)
+    larges = [max(cp["x1"] - cp["x0"] for cp in coupes[j::colonnes]) for j in range(min(colonnes, len(coupes)))]
     motif = f"bet-{ident}"
-    u = max(cp["u"] for cp in coupes)
-    for cp in coupes:
-        dx = x - cp["x0"]
-        morceaux.append(f'<g transform="translate({_f(dx)} 0)">{cp["svg"].replace(MOTIF, motif)}</g>')
-        x = dx + cp["x1"] + 3.0 * 14.0 * cp["u"]
-    largeur = x - 3.0 * 14.0 * coupes[-1]["u"]
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{_esc(ident)}" class="coupe-ba" viewBox="{_f(0)} {_f(y0)} {_f(largeur)} {_f(y1 - y0)}"'
-            f' preserveAspectRatio="xMidYMid meet" font-family="{POLICE}"><defs>{_motif(motif, u)}</defs>{"".join(morceaux)}</svg>')
+    morceaux, y = [], 0.0
+    for rang in rangs:
+        haut = max(-cp["y0"] for cp in rang)
+        x = 0.0
+        for cp, w in zip(rang, larges):
+            morceaux.append(f'<g transform="translate({_f(x - cp["x0"])} {_f(y + haut)})">{cp["svg"].replace(MOTIF, motif)}</g>')
+            x += w + jeu
+        y += haut + max(cp["y1"] for cp in rang) + jeu
+    largeur, hauteur = sum(larges) + jeu * (len(larges) - 1), y - jeu
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{_esc(ident)}" class="coupe-ba" viewBox="0 0 {_f(largeur)} {_f(hauteur)}"'
+            f' preserveAspectRatio="xMidYMid meet" font-family="{POLICE}"><defs>{_motif(motif, max(cp["u"] for cp in coupes))}</defs>{"".join(morceaux)}</svg>')
+
+
+def ecran(ident: str, titre: str, dessiner: Callable[[float], List[Dict]]) -> str:
+    """(étape 5, E2b) La vue de l'écran, ses deux compositions : ``dessiner(k)`` rend les coupes, leurs textes agrandis de
+    ``k`` ; sur la feuille large, le nombre de colonnes qui les montre le plus grandes ; au téléphone, l'une sous l'autre."""
+    n = len(dessiner(1.0))
+
+    def large(k: float) -> str:
+        return max((svg(f"{ident}_l", dessiner(k), c) for c in range(1, n + 1)), key=lambda s: DF.taille(s, DF.LARGES))
+    return DF.deux(ident, titre, DF.assez_grand(large, DF.LARGES, k_max=3.5),
+                   DF.assez_grand(lambda k: svg(f"{ident}_e", dessiner(k), 1), DF.ETROITES, k_max=3.0), classe="coupe-ba")

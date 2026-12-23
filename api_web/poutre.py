@@ -1128,13 +1128,15 @@ def _entete(p: Dict, titre: str, lignes: List[str], efforts: Optional[Dict]) -> 
     return E.entete(titre, f'{C.nb(p["b"])} × {C.nb(p["h"])} cm · {C.esc(p["beton"])} · B{p["fyk"]}', lignes, bande)
 
 
-def _coupe(s: Dict, i: int, titre: str = "", sous_titre: str = "") -> Dict:
-    """La coupe cotée d'une section (api_web/coupe_ba.py), ses pièces cliquables préfixées « s<i>. »."""
+def _coupe(s: Dict, i: int, titre: str = "", sous_titre: str = "", k: float = 1.0) -> Dict:
+    """La coupe cotée d'une section (api_web/coupe_ba.py), ses pièces cliquables préfixées « s<i>. » ; ``k`` : l'agrandissement
+    de ses textes. Titrée (la vue « Toutes »), elle ne porte pas de cotes : b et h sont ceux de la poutre, dits en tête, et
+    chaque section a sa vue cotée — à trois coupes de front, les cotes tombaient à 5 px (étape 5, E2b)."""
     geo = dict(s["geometrie"])
     tendu = "sup" if s["M_sup"] > s["M_inf"] else "inf"
     geo["tendu"] = tendu
     d = s["grandeurs"][f"d_{tendu}"]
-    return CB.coupe(geo, i, d, True, titre, sous_titre)
+    return CB.coupe(geo, i, d, not titre, titre, sous_titre, k)
 
 
 def _vues(p: Dict, r: Dict) -> List[Dict]:
@@ -1144,11 +1146,12 @@ def _vues(p: Dict, r: Dict) -> List[Dict]:
         # l'en-tête, comme celui des dalles (DAL5a ; lot 4, E15) : le titre et la bande des efforts — plus la ligne des
         # lits, que le dessin nomme (« L1 : 2Ø16 ») ; la ligne des étriers reste : le dessin ne dit ni leur Ø ni leur pas
         lignes = [_resume_etriers(geo)]
-        vues.append({"cle": f"s{i}", "titre": f"Section {s['nom']}", "court": s["nom"], "svg": CB.svg(f"pba_{i}", [_coupe(s, i)]),
+        vues.append({"cle": f"s{i}", "titre": f"Section {s['nom']}", "court": s["nom"], "svg": CB.ecran(f"pba_{i}", f"Coupe de la section {s['nom']}", lambda k, s=s, i=i: [_coupe(s, i, k=k)]),
                      "entete": _entete(p, f"SECTION {s['nom']}", lignes, s), "legende": ""})
     if len(r["sections"]) > 1:
         vues.append({"cle": "toutes", "titre": "Toutes les sections", "court": "Toutes",
-                     "svg": CB.svg("pba_toutes", [_coupe(s, i, s["nom"], _efforts_plat(s)) for i, s in enumerate(r["sections"])]),
+                     "svg": CB.ecran("pba_toutes", "Coupes de toutes les sections",
+                                     lambda k: [_coupe(s, i, s["nom"], _efforts_plat(s), k) for i, s in enumerate(r["sections"])]),
                      "entete": _entete(p, "TOUTES LES SECTIONS", [f"{len(r['sections'])} sections · même échelle"], None), "legende": ""})
     return vues
 

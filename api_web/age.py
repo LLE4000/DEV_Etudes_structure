@@ -1466,8 +1466,8 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
     t_leg += " · barres : la température du jour, par source · courbe : l'âge équivalent cumulé"
     c_leg = ("résistances en âge réel, depuis la fin du bétonnage · chaque objectif à son point · variante prudente en tirets · "
              f"avant {C.nb(L.SEUIL_INDICATIF_J, 0)} j équivalents : valeurs indicatives (grisé)")
-    vues = [("courbe", "Courbe des résistances", "Courbe", DA.courbe, c_leg),
-            ("temperatures", t_titre, "Températures", DA.temperatures, t_leg),
+    vues = [("courbe", "Courbe des résistances", "Courbe", DA.courbe_ecran, c_leg),
+            ("temperatures", t_titre, "Températures", DA.temperatures_ecran, t_leg),
             ("tableau", "Valeurs jour par jour", "Tableau", None, "jour, température, k, âge équivalent, résistances")]
     out = []
     for cle, titre, court, fn, leg in vues:

@@ -131,6 +131,10 @@ DURS = {
         ("trois sondages aux noms longs", [NEUF] + _mods(("sondages/0/nom", "CPT-M 01 angle nord-est"), ("sondages/+", "1"), ("sondages/1/nom", "CPT-M 02 angle sud-est"),
                                                          ("sondages/+", "1"), ("sondages/2/nom", "CPT-M 03 cage d'escalier"))),
         ("nappe au ras de l'assise, en cote", [NEUF] + _mods(("cotes/mode", "cote"), ("nappe_active", True), ("nappe", "1,05"))),
+        ("loi de Winkler, un petit tassement", [NEUF] + _mods(("mode", "rapide"), ("rapide/w", "12,345"), ("rapide/q", "123,456"))),
+        ("abaque des sols", [NEUF] + _mods(("mode", "abaque"))),
+        ("huit sondages", [NEUF] + _mods(*[("sondages/+", "1")] * 7, ("sondages/7/nom", "CPT-M 08 angle nord-est"), ("nappe_active", True), ("nappe", "2,5"))),
+        ("plat de 60 × 600 mm sur un mortier de 10 mm", [NEUF] + _mods(("mode", "plat"), ("plat/B", "60"), ("plat/L", "600"), ("plat/mortier", True), ("plat/tg", "10"))),
     ],
     "age": [
         ("cinq objectifs aux noms longs, serrés", [NEUF] + _mods(

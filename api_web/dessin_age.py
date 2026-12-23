@@ -13,8 +13,8 @@ Ce fichier ne calcule rien : il PLACE ce que le moteur ``beton/maturite`` rend (
   sans donnée en creux), les jours de gel marqués, la température de la variante prudente, et l'âge équivalent cumulé
   sur l'axe de droite.
 
-Les graphiques ont 580 unités de large : la feuille les met à l'échelle de l'écran (≈ 1 sur PC, ≈ 0,6 sur téléphone),
-et les textes de 14 à 16 unités y restent lisibles. Ils sont posés sur le papier blanc de la feuille, en clair comme
+Les graphiques ont 580 unités de large sur la feuille du PC et de la tablette, 460 sur celle du téléphone (étape 5, E2b :
+``dessin_formats``) : leurs textes de 12 à 16 unités y font 9 px au moins. Ils sont posés sur le papier blanc de la feuille, en clair comme
 en sombre : leurs couleurs sont fixes. La légende est AU-DESSUS du tracé. Tout texte venu de l'état (le nom d'un
 objectif) est échappé ici.
 """
@@ -24,6 +24,7 @@ from html import escape
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import commun as C
+from . import dessin_formats as DF
 
 ENCRE, GRIS, GRIS_CLAIR, GRILLE, AXE = "#15181F", "#6B7686", "#98A2B3", "#E8EBF0", "#B8C0CC"
 FOND_DOMAINE = "#F1F2F5"
@@ -34,7 +35,7 @@ SOURCES = {"mesure": ("#2e6fb0", "mesuré"), "prevision": ("#d97706", "prévisio
 # les tailles de texte (unités du dessin) : graduations, noms au bout des courbes, titres des axes, légende, étiquettes
 T_GRAD, T_NOM, T_TITRE, T_LEG, T_BOITE, T_DATE = 15.0, 14.5, 15.5, 14.0, 13.5, 12.5
 CAR = 0.56                     # largeur moyenne d'un caractère, en fraction de la taille (system-ui, Arial)
-LARGEUR = 580.0
+LARGEUR, LARGEUR_ETROITE = 580.0, 460.0          # la feuille large, celle du téléphone
 H_COURBE, H_TEMP = 400.0, 380.0
 NOM_MAX = 22                   # un nom d'objectif plus long est coupé dans son étiquette (« … »)
 
@@ -281,6 +282,23 @@ def _etiquette(b: Boite, texte: str, couleur: str, ancre_pt: Optional[Tuple[floa
             f'stroke="{couleur}" stroke-width="1"/>' + _txt((x0 + x1) / 2, y1 - 5.5, escape(texte), T_BOITE, "middle", ENCRE, True))
 
 
+def _marge(etiquettes: Sequence[str], au_moins: float) -> float:
+    """La marge d'un axe vertical : ses graduations (les plus larges) entre le tracé et le titre tourné de l'axe — « 10,0 »
+    s'écrivait sur « t_T cumulé (j) »."""
+    return max(au_moins, 8.0 + max((_largeur(t, T_GRAD) for t in etiquettes), default=0.0) + 8.0 + 1.5 * T_TITRE)
+
+
+def _titre_x(x: float, y: float, texte: str, largeur: float) -> str:
+    """Le titre de l'axe horizontal, sur deux lignes quand la feuille est étroite ; ``y`` : sa dernière ligne."""
+    lignes = C.replier(texte, 2 * min(x, largeur - x) - 8, T_TITRE * 0.92, True)
+    return "".join(_txt(x, y - 19 * (len(lignes) - 1 - i), li, T_TITRE, "middle", ENCRE, True) for i, li in enumerate(lignes))
+
+
+def _pied(texte: str, x: float, largeur: float, date: bool) -> float:
+    """La hauteur sous le tracé : les graduations, les dates s'il y en a, le titre de l'axe sur ses lignes."""
+    return (66.0 if date else 50.0) + 19 * (len(C.replier(texte, 2 * min(x, largeur - x) - 8, T_TITRE * 0.92, True)) - 1)
+
+
 def _nom_court(nom: str) -> str:
     return nom if len(nom) <= NOM_MAX else nom[:NOM_MAX - 1].rstrip() + "…"
 
@@ -293,11 +311,11 @@ def etiquette_objectif(o: Dict) -> str:
 
 
 # ------------------------------------------------------------------ la courbe des résistances
-def courbe(ident: str, r: Dict) -> str:
+def courbe(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
     """La figure f_cm(t), f_ck(t) d'un coulage, depuis la sortie de ``beton.maturite.moteur.calculer``."""
     c, m = r["courbes"], r["materiau"]
     t, H = c["t"], c["horizon"]
-    pas_x = pas_jours(H)
+    pas_x = pas_jours(H, 8 if largeur >= LARGEUR else 6)
     ymax = max(m["fcm"], max((o["cible"] for o in c["objectifs"]), default=0.0), c["essai"]["f"] if c["essai"] else 0.0)
     _, by, py = graduations(0.0, ymax * 1.04, 7)
     # ---- la légende d'abord : sa hauteur fixe le haut du tracé
@@ -313,11 +331,13 @@ def courbe(ident: str, r: Dict) -> str:
         leg.append(("losange", COL_OBJ, "âge prévu", "âge prévu"))
     if c["essai"]:
         leg.append(("croix", COL_ESSAI, "essai sur éprouvettes", "essai sur éprouvettes"))
-    svg_leg, h_leg = _legende(leg, 26.0, LARGEUR - 8, 16.0)
+    svg_leg, h_leg = _legende(leg, 26.0, largeur - 8, 16.0)
     y0 = 16.0 + h_leg + 6.0
-    bas = 66.0 if c["date"] else 50.0
-    hauteur = y0 + H_COURBE + bas
-    rp = Repere(52.0, LARGEUR - 46.0, y0, y0 + H_COURBE, 0.0, H, 0.0, by)
+    gauche = _marge([_etiquette_pas(v, py) for v in _ticks(0.0, by, py)], 52.0)
+    titre_x = "Âge réel depuis la fin du bétonnage (jours)" + (" · dates" if c["date"] else "")
+    xm_ = (gauche + largeur - 46.0) / 2
+    hauteur = y0 + H_COURBE + _pied(titre_x, xm_, largeur, bool(c["date"]))
+    rp = Repere(gauche, largeur - 46.0, y0, y0 + H_COURBE, 0.0, H, 0.0, by)
     g = [svg_leg, f'<rect x="{_f(rp.x0)}" y="{_f(rp.y0)}" width="{_f(rp.x1 - rp.x0)}" height="{_f(rp.y1 - rp.y0)}" fill="#FBFCFE"/>']
     # ---- le domaine t_T ≤ 3 j (valeurs indicatives, EN 1992-1-1 §3.1.2(5)), sous la grille
     t3 = c["t_3"]
@@ -402,15 +422,23 @@ def courbe(ident: str, r: Dict) -> str:
         etiquettes.append(_etiquette(b, txt, COL_OBJ, (x, y)))
     g += marques + etiquettes
     # ---- les titres des axes
-    g.append(_txt((rp.x0 + rp.x1) / 2, hauteur - 9, "Âge réel depuis la fin du bétonnage (jours)" + (" · dates" if c["date"] else ""), T_TITRE, "middle", ENCRE, True))
+    g.append(_titre_x(xm_, hauteur - 9, titre_x, largeur))
     yt = (rp.y0 + rp.y1) / 2
     g.append(_txt(15, yt, "Résistance (MPa)", T_TITRE, "middle", ENCRE, True, extra=f' transform="rotate(-90 15 {_f(yt)})"'))
-    return (f'<svg id="{escape(ident)}" class="age-graphe" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(LARGEUR)} {_f(hauteur)}" '
-            f'width="100%" role="img" aria-label="Résistance du béton au jeune âge : moyenne et caractéristique">{"".join(g)}</svg>')
+    return (f'<svg id="{escape(ident)}" class="age-graphe" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(largeur)} {_f(hauteur)}" '
+            f'width="100%" role="img" aria-label="{TITRE_COURBE}">{"".join(g)}</svg>')
+
+
+TITRE_COURBE = "Résistance du béton au jeune âge : moyenne et caractéristique"
+
+
+def courbe_ecran(ident: str, r: Dict) -> str:
+    """(étape 5, E2b) La courbe, ses deux compositions (``dessin_formats``)."""
+    return DF.deux(ident, TITRE_COURBE, courbe(f"{ident}_l", r), courbe(f"{ident}_e", r, LARGEUR_ETROITE), classe="age-graphe")
 
 
 # ------------------------------------------------------------------ les températures jour par jour
-def temperatures(ident: str, r: Dict) -> str:
+def temperatures(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
     """Le profil jour par jour : une barre par jour civil (la couleur de sa source), les jours de gel, la température de
     la variante prudente, l'âge équivalent cumulé (échelle de droite), et le jour où chaque objectif est atteint."""
     jours = r["profil"]
@@ -434,11 +462,14 @@ def temperatures(ident: str, r: Dict) -> str:
     if any(j["gel"] for j in jours):
         items.append(("gel", COL_GEL, "jour de gel"))
     leg = [(k, col, escape(t), t) for k, col, t in items] + [("ligne", COL_TE, _sub("t", "T", " cumulé"), "tT cumulé")]
-    svg_leg, h_leg = _legende(leg, 26.0, LARGEUR - 8, 16.0)
+    svg_leg, h_leg = _legende(leg, 26.0, largeur - 8, 16.0)
     y0 = 16.0 + h_leg + 8.0
     date = jours[0]["date"]
-    hauteur = y0 + H_TEMP + (66.0 if date else 50.0)
-    rp = Repere(52.0, LARGEUR - 56.0, y0, y0 + H_TEMP, -0.5, n - 0.5, a_t, b_t)
+    gauche = _marge([_etiquette_pas(v, p_t) for v in _ticks(a_t, b_t, p_t)], 52.0)
+    droite = largeur - _marge([_etiquette_pas(v, p_e) for v in _ticks(0.0, b_e, p_e)], 56.0)
+    titre_x = "Jour depuis le bétonnage (0 : le jour du bétonnage)" + (" · dates" if date else "")
+    hauteur = y0 + H_TEMP + _pied(titre_x, (gauche + droite) / 2, largeur, bool(date))
+    rp = Repere(gauche, droite, y0, y0 + H_TEMP, -0.5, n - 0.5, a_t, b_t)
     re_ = Repere(rp.x0, rp.x1, rp.y0, rp.y1, -0.5, n - 0.5, 0.0, b_e)
     g = [svg_leg, f'<rect x="{_f(rp.x0)}" y="{_f(rp.y0)}" width="{_f(rp.x1 - rp.x0)}" height="{_f(rp.y1 - rp.y0)}" fill="#FBFCFE"/>']
     w = min(30.0, (rp.x1 - rp.x0) / n * 0.74)
@@ -455,7 +486,7 @@ def temperatures(ident: str, r: Dict) -> str:
     for v in _ticks(0.0, b_e, p_e):
         g.append(_txt(rp.x1 + 8, re_.Y(v) + 5, _etiquette_pas(v, p_e), T_GRAD, "start", COL_TE))
     # ---- l'axe des jours : le rang du jour (0 : le bétonnage) et sa date
-    pas_j = pas_jours(n, 9)
+    pas_j = pas_jours(n, 9 if largeur >= LARGEUR else 7)
     l_date, x_date = _largeur("00/00", T_DATE) + 8, float("-inf")
     for k in range(0, n, int(pas_j)):
         x = rp.X(k)
@@ -473,8 +504,8 @@ def temperatures(ident: str, r: Dict) -> str:
                      f'stroke="{col}" stroke-width="1.2" stroke-dasharray="3 3" stroke-opacity=".7"/>')
             continue
         y = rp.Y(j["T"])
-        haut, bas = min(y, y0b), max(y, y0b)
-        g.append(f'<rect x="{_f(x - w / 2)}" y="{_f(haut)}" width="{_f(w)}" height="{_f(max(bas - haut, 1.5))}" fill="{col}" fill-opacity=".78"/>')
+        y_h, y_b = min(y, y0b), max(y, y0b)
+        g.append(f'<rect x="{_f(x - w / 2)}" y="{_f(y_h)}" width="{_f(w)}" height="{_f(max(y_b - y_h, 1.5))}" fill="{col}" fill-opacity=".78"/>')
         if prudent and j["T_prudent"] is not None and abs(j["T_prudent"] - j["T"]) > 1e-9:
             yp = rp.Y(j["T_prudent"])
             g.append(f'<line x1="{_f(x - w / 2 - 1.5)}" y1="{_f(yp)}" x2="{_f(x + w / 2 + 1.5)}" y2="{_f(yp)}" stroke="{COL_PRUDENT}" stroke-width="2"/>')
@@ -499,7 +530,7 @@ def temperatures(ident: str, r: Dict) -> str:
         jr = next(j for j in jours if o["t"] <= j["fin"] + 1e-12)
         x = rp.X(jr["jour"]) - pas / 2 + pas * (o["t"] - jr["debut"]) / max(jr["fin"] - jr["debut"], 1e-9)
         g.append(f'<line x1="{_f(x)}" y1="{_f(rp.y0)}" x2="{_f(x)}" y2="{_f(rp.y1)}" stroke="{COL_OBJ}" stroke-width="1.1" stroke-dasharray="4 3"/>')
-        txt = f"{_nom_court(o['nom'])} · J+{fr(o['t'], 1)}"
+        txt = f"{_nom_court(o['nom'])} · J+{fr(haut(o['t']), 1)}"   # (au dixième SUPÉRIEUR, comme la courbe : jamais plus tôt)
         wb, hb = _largeur(txt, T_BOITE, True) + 12, T_BOITE + 9
         places = [(bx, rp.y0 + 20 + k * (hb + 4)) for k in range(0, 10) for bx in (x + 5, x - 5 - wb)]
         bx, byy = next(((bx, by_) for bx, by_ in places if bx >= rp.x0 + 2 and bx + wb <= rp.x1 - 2 and _libre((bx, by_, bx + wb, by_ + hb), obstacles)),
@@ -508,12 +539,20 @@ def temperatures(ident: str, r: Dict) -> str:
         obstacles.append(b)
         g.append(_etiquette(b, txt, COL_OBJ))
     # ---- les titres des axes
-    g.append(_txt((rp.x0 + rp.x1) / 2, hauteur - 9, "Jour depuis le bétonnage (0 : le jour du bétonnage)" + (" · dates" if date else ""), T_TITRE, "middle", ENCRE, True))
+    g.append(_titre_x((gauche + droite) / 2, hauteur - 9, titre_x, largeur))
     yt = (rp.y0 + rp.y1) / 2
     g.append(_txt(15, yt, "Température du jour (°C)", T_TITRE, "middle", ENCRE, True, extra=f' transform="rotate(-90 15 {_f(yt)})"'))
-    g.append(_txt(LARGEUR - 16, yt, _sub("t", "T", " cumulé (j)"), T_TITRE, "middle", COL_TE, True, extra=f' transform="rotate(90 {_f(LARGEUR - 16)} {_f(yt)})"'))
-    return (f'<svg id="{escape(ident)}" class="age-graphe" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(LARGEUR)} {_f(hauteur)}" '
-            f'width="100%" role="img" aria-label="Températures jour par jour et âge équivalent cumulé">{"".join(g)}</svg>')
+    g.append(_txt(largeur - 16, yt, _sub("t", "T", " cumulé (j)"), T_TITRE, "middle", COL_TE, True, extra=f' transform="rotate(90 {_f(largeur - 16)} {_f(yt)})"'))
+    return (f'<svg id="{escape(ident)}" class="age-graphe" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(largeur)} {_f(hauteur)}" '
+            f'width="100%" role="img" aria-label="{TITRE_TEMPERATURES}">{"".join(g)}</svg>')
 
 
-__all__ = ["courbe", "temperatures", "graduations", "pas_jours", "poser_etiquette", "etiquette_objectif", "fr"]
+TITRE_TEMPERATURES = "Températures jour par jour et âge équivalent cumulé"
+
+
+def temperatures_ecran(ident: str, r: Dict) -> str:
+    """(étape 5, E2b) Les températures, leurs deux compositions (``dessin_formats``)."""
+    return DF.deux(ident, TITRE_TEMPERATURES, temperatures(f"{ident}_l", r), temperatures(f"{ident}_e", r, LARGEUR_ETROITE), classe="age-graphe")
+
+
+__all__ = ["courbe", "courbe_ecran", "temperatures", "temperatures_ecran", "graduations", "pas_jours", "poser_etiquette", "etiquette_objectif", "fr"]

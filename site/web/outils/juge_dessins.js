@@ -155,6 +155,7 @@ const STYLES = {
   D: () => '',
   V: () => '[data-jd], [data-jd] * { fill: #00ff00 !important; }',
   S: (k, s) => `html, body, body * { visibility: hidden !important; background: transparent !important; box-shadow: none !important; }
+    clipPath *, mask * { visibility: visible !important; }
     [data-jd-s="${s}"], [data-jd-s="${s}"] *, svg:has([data-jd-k]) { opacity: 1 !important; }
     [data-jd-k="${k}"], [data-jd-k="${k}"] * { visibility: visible !important; stroke: none !important; fill: #000 !important; fill-opacity: 1 !important; }`,
   O: (k, s) => `${STYLES.S(k, s)} [data-jd-s="${s}"], [data-jd-s="${s}"] svg, svg[data-jd-s="${s}"], *:has([data-jd-s="${s}"]) { overflow: visible !important; }`,
