@@ -605,3 +605,11 @@ ci-dessous).
     z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
+
+12. **Lot DH, étape 5 (décision du bureau du 23/12/2026) : les petites valeurs calculées.** Les efforts (ligne « Gouverne »,
+    vues, tableau des montants) gardent trois chiffres utiles par l'écrivain des soudures (`affichage.effort`) : « M = 0,0675
+    kN·m », plus « 0,07 » ; « V = 0,514 kN » partout, plus « 0,51 » à côté de « 0,514 ». Un résultat de formule que ses
+    décimales réduiraient à un seul chiffre utile en garde trois (`acier.substitution.imprime`) : « f = 0,00686 mm », plus
+    « 0,007 » ; « τ∥ = 0,703 N/mm² », plus « 0,7 ». Le terme qui le reprend dans la ligne du taux suit (`formules._arr`). Aucun
+    calcul ne change. La note composait mal un message qui portait déjà un symbole composé (« σ_adm = f_y/1,5 » brut en
+    fixation latérale) : corrigé dans le kit (`ndc_pdf/riche.auto`).

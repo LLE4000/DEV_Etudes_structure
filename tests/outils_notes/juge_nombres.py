@@ -6,8 +6,8 @@ SAISIES de la note (les arguments de l'entrée du corpus) : une valeur saisie s'
 TROIS MOTIFS, mesurés au corpus complet de la fin de l'étape 4 (2 860 documents) avant d'entrer :
 - ``MOTIF_PETITE`` : une valeur CALCULÉE réduite à UN chiffre utile devant son unité (« M = 0,07 kN·m » pour 0,0675 : 3,7 %
   d'écart pour qui relit le calcul à la main ; « 0,8 mm (L/3 714) ») ou écrite nulle quand elle ne l'est pas (« 0,0 mm
-  (L/> 100 000) »). L'écrivain du site en garde trois (``acier.ecriture.calculee``). Dans une note A3, le résultat d'une ligne de
-  calcul (« = 0,8 kNm ») porte quatre chiffres significatifs, ses zéros ôtés : il est exact, il n'est pas jugé ;
+  (L/> 100 000) »). L'écrivain du site en garde trois (``acier.ecriture.calculee``). Dans une note A3 ou du bois, le résultat d'une
+  ligne de calcul (« = 0,8 kNm ») porte quatre chiffres significatifs, ses zéros ôtés : il est exact, il n'est pas jugé ;
 - ``MOTIF_DEUX_PRECISIONS`` : la même grandeur, avec la même unité, écrite deux fois dans un document, dont une à moins de
   trois chiffres utiles qui n'est que l'arrondi de l'autre, à plus de 0,5 % (« V = 0,51 kN » et « V = 0,514 kN ») ;
 - ``MOTIF_TROP`` : une valeur CALCULÉE écrite avec les décimales d'une SAISIE — trois décimales au moins et cinq chiffres
@@ -26,8 +26,9 @@ MOTIF_DEUX_PRECISIONS = "même grandeur à deux précisions, dont une à moins d
 MOTIF_TROP = "valeur calculée écrite avec les décimales d'une saisie"
 MOTIFS = (MOTIF_PETITE, MOTIF_DEUX_PRECISIONS, MOTIF_TROP)
 
-# les genres des notes A3 de l'acier : une ligne de calcul y imprime quatre chiffres significatifs (acier/note_a3)
-A3 = ("assemblages", "corniere", "profil", "soudures")
+# les genres dont une ligne de calcul imprime quatre chiffres significatifs, zéros ôtés : les notes A3 de l'acier
+# (acier/note_a3) et la note du bois (bois/poutre/note._val) — « = 0,8 kNm », « = 0,9 kN/m » y sont exacts
+A3 = ("assemblages", "corniere", "profil", "soudures", "bois")
 UNITE = r"(?:kN[·.]m/m|kNm/m|kN[·.]m|kNm|kN/m²|kN/m|kN|N/mm²|N/mm|MPa|mm²|mm³|mm⁴|mm|cm²|cm³|cm⁴|cm|m)(?![\w²³⁴/·])"
 _ESP = "[\u202f\u00a0 ]"
 _ENTIER = rf"(?:\d{{1,3}}(?:{_ESP}\d{{3}})+|\d+)"
@@ -219,6 +220,8 @@ CAS = [
     ("profil", [], ["Flèche de service, en information : 0,808 mm (L/3 714) sous G"], []),
     ("profil", [], ["Flèche de service, en information : 0,0 mm (L/> 100 000) sous G"], [("0,0", MOTIF_PETITE)]),
     ("corniere", [], ["= 0,8 kNm"], []),                                                 # une ligne de calcul A3 : exacte
+    ("bois", [1.5], ["G = gs · e = 1,5 · 0,6 = 0,9 kN/m"], []),
+    ("dalle", [], ["Contrainte tangentielle : 0,07 N/mm² ≤"], [("0,07", MOTIF_PETITE)]),
     ("saf", [], ["95,0018 limite"], [("95,0018", MOTIF_TROP)]),
     ("saf", [], ["95,00 limite"], []),
     ("saf", [], ["COMBINAISONS", "1 513,579"], []),                                      # le tableau des combinaisons

@@ -741,3 +741,21 @@ Décision du bureau du 19/12/2026 (reliquats 32, 40 et 47 du lot DH).
 La légende du croquis écrit G comme la page (Traitement de l'étape 4, 22/12/2026 — constat de relecture
 « écritures » 11) : « G = (100 ; 0) mm » (`developpement.texte_g`, la même écriture que la ligne du transport en G),
 et non plus « G (100,00 ; 0,00) », deux décimales sans unité.
+
+## 16 · Le lot DH, étape 5 (23/12/2026) : trois chiffres utiles, jamais les décimales d'une saisie
+
+Décisions du bureau du 23/12/2026 ; aucun calcul ne change, seule l'écriture.
+
+- **Une petite valeur calculée garde trois chiffres utiles** : `affichage.nombre` et `affichage.effort` (l'écrivain que le
+  garde-corps appelle aussi) écrivent au moins `nd` décimales ET au moins trois chiffres significatifs — « M_x = 0,0675
+  kN·m », plus « 0,07 » (3,7 % d'écart pour qui relit le calcul) ; « 0,825 » ; « 12,35 » pour 12,345. L'écriture s'arrête
+  quand elle est exacte (« 0,20 ») ; le bruit d'un calcul nul reste « 0,00 ». La règle : `acier.ecriture.decimales_utiles`,
+  une source pour le moteur. Un taux garde SA règle (une décimale, deux au seuil : `taux_texte`), un pour cent de la
+  méthode son entier (« plus sûre de 29 % »). Une saisie se relit telle que saisie (inchangé).
+- **Une valeur CALCULÉE comparée à une limite s'écrit au dixième** (`affichage.ecart`) : « espacement 75,7 mm », plus
+  « 75,664 mm », les trois décimales d'une saisie ; plus de décimales seulement pour dire sa relation (« 127,96 ≤ 128 »).
+- **Les longueurs dans la note** (reliquat 40) : « L = 500 mm, Leff = 480 mm », comme les formules de la même note — plus
+  « l_eff » avec son tiret bas ; les moments du moteur restent « Mx », « My », « Mz » (`note_calcul.ecrire`, appliquée aussi
+  au récapitulatif et aux notes de construction).
+- Preuves : `tests/test_soudures_francais.py` (les cas de l'écriture), le juge des notes (`tests/outils_notes/
+  juge_nombres.py`, `juge_point.py`).

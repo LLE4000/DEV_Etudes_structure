@@ -445,13 +445,13 @@ vd = sec["verifs"][1]["verdicts"][0]
 # (les fils Y saisis à 21 cm sur h = 20 : leur axe de calcul ⌈21 + 1⌉ = 22,0 ; d = 20 − 22 = −2,0 cm — avant la règle du 13/11/2026 :
 #  21 + 0, d = −1,0)
 chk("d utile ≤ 0 : le verdict dit d = −2,0 cm ≤ 0 (position des couches incompatible), en rouge",
-    vd["etat"] == "ko" and "d = -2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " "), vd)
+    vd["etat"] == "ko" and "d = −2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " "), vd)
 # (13/11/2026) au-delà de 100 % aussi : la raison est dans le verdict de la face — l'observation qui la répétait est
 # retirée (l'écran la dit dans la ligne rouge, api_web/plaque_compact.comparaison)
 sec, pl = planche("CSP · d utile ≤ 0 au-delà de 100 % (moment sur la face)")
 vd = sec["verifs"][1]["verdicts"][0]
 chk("d utile ≤ 0 AU-DELÀ de 100 % (un moment sur la face) : le verdict dit encore d = −2,0 cm ≤ 0, et aucune observation ne le répète",
-    vd["etat"] == "ko" and "d = -2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " ")
+    vd["etat"] == "ko" and "d = −2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " ")
     and not any("d utile ≤ 0" in o for o in N.observations_de(sec)), (vd, N.observations_de(sec)))
 
 sec, pl = planche("CSP neuve (sans effort)")

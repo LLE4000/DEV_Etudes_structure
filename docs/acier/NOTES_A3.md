@@ -789,6 +789,26 @@ du 19/12/2026) et la règle « jamais a < a » d'`acier.formats.f_ecart`.
   documents du 23/12/2026, une fois la règle corrigée — la première mesure lisait 36 fois « 35 mm < 2d » comme
   « 35 < 2 » : un nombre collé à une lettre est un coefficient, pas un terme.
 
+## Lot du 23/12/2026 (lot DH, étape 5) : l'indice d'un symbole, les nombres calculés, la bande sans les taux
+
+Décisions du bureau du 23/12/2026. Aucun calcul ne change ; chaque règle a son contrôle au juge des notes.
+
+- **L'indice d'un symbole** : une note A3 écrit ses symboles en ligne (« Fv,Ed », « γM2 », « Leff ») ; aucun texte du moteur n'y
+  arrive plus avec son tiret bas. Le joint par éclisses écrit « ntrous » (72 notes : « n_trous ») et le nomme à ses
+  notations ; les soudures, « Mx » et « Leff » (`note_calcul.ecrire`). Les autres notes composent (`ndc_pdf/riche.auto`, qui
+  compose aussi autour d'un symbole déjà composé).
+- **Une petite valeur calculée garde trois chiffres utiles** (`acier.ecriture.decimales_utiles`) : les lignes de calcul A3
+  impriment quatre chiffres significatifs (inchangé) ; hors d'elles, la flèche de service (« 0,808 mm (L/3 714) »), les
+  efforts des soudures et du garde-corps.
+- **Une valeur calculée n'a jamais les décimales d'une saisie** : « espacement 75,7 mm », plus « 75,664 ». Le moment au centre
+  des gorges garde son millième sur le croquis, comme sur la carte de l'écran (nommé au juge).
+- **La bande 95–100 % est un taux** : sans les taux, un état dans la bande se dit et se colore « conforme » — le choix de
+  profilé depuis le Traitement de l'étape 4 ; les trois autres modules ne l'ont jamais dite. Un cas CONSTRUIT dans la bande
+  par module (cornière 96 %, soudures 96,4 %, assemblages 97 %, profilé 97 %), comparé au même élément vers 55 % : aucun
+  mot de la bande, la même pastille (`tests/note_cas_outils.ecarts_bande`).
+- **Le signe moins** : la règle unique de l'écran (`tests/outils_gardes/regle_signe.py`) lit aussi les notes ; l'étalon du
+  kit en est exclu par son nom.
+
 ## Points propres au lot suivant
 
 Toutes les notes acier sont au gabarit (le flambement n'a pas de note).

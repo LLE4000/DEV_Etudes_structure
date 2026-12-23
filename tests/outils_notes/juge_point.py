@@ -82,9 +82,9 @@ def indices(t):
 
 def _pas_encore(doc, t, zone):
     """Le symbole brut est-il de ceux que ``PAS_ENCORE_INDICE`` nomme : dans un DESSIN d'un genre de la liste, ou dans un
-    message de refus du garde-corps (« Refus : … e_x/2 − h_p/2 = 10 mm < … ») ?"""
+    message de refus du garde-corps (« Refus : … e_x/2 − h_p/2 = 10 mm < … », que la note replie parfois au milieu) ?"""
     g = doc.meta.get("genre") or ""
-    return g in PAS_ENCORE_INDICE and (zone == "dessin" or (g in ("garde_corps", "cas") and "e_x/2 − h_p/2" in t))
+    return g in PAS_ENCORE_INDICE and (zone == "dessin" or (g in ("garde_corps", "cas") and bool(re.search(r"\b(?:e_x|h_p)/2\b", t))))
 
 
 def signes(doc, t):

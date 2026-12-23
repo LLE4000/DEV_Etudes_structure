@@ -31,11 +31,24 @@ from acier import formats as FMT
 #  FORMAT NOMBRES — mêmes conventions que l'export d'origine
 # ============================================================
 def fn(x, nd=2):
-    """Virgule décimale française, nd décimales (copie de export_pdf.fn)."""
+    """Virgule décimale française, nd décimales (copie de export_pdf.fn), le signe moins « − » (lot DH, étape 5, S3 point 2 :
+    « d = −2,0 cm ≤ 0 », jamais « -2,0 » ; ``acier.ecriture.signe``)."""
     try:
-        return f"{float(x):.{nd}f}".replace(".", ",")
+        return EC.signe(f"{float(x):.{nd}f}".replace(".", ","))
     except Exception:
         return str(x)
+
+
+def petite(x, nd=2):
+    """Un RÉSULTAT à ``nd`` décimales (``fn``) ; une petite valeur qu'elles réduiraient à un seul chiffre utile en garde trois
+    (lot DH, étape 5, S3 point 7 : τ = 0,0716 N/mm², jamais « 0,07 » — ``acier.ecriture.decimales_utiles``)."""
+    return fn(x, EC.decimales_utiles(x, nd, 2))
+
+
+def _facteur(x, nd=0):
+    """Un facteur d'un produit : un nombre négatif entre parenthèses (« 0,9 · (−20) »)."""
+    t = fn(x, nd)
+    return f"({t})" if t.startswith(EC.MOINS) else t
 
 
 def sci(value):
@@ -367,7 +380,7 @@ def _verif_tranchant(Sh, R, num):
     # bande IV, la planche disait « À surveiller » sans dire que la méthode demande des barres inclinées
     bande = str(Sh.get("nom_lim") or "").replace("tau_adm,", "")
     sym_adm = rf"\tau_{{adm,{bande}}}" if bande else r"\tau_{adm}"
-    txt_tau = (f"Contrainte tangentielle : {fn(Sh['tau'], 2)} N/mm² "
+    txt_tau = (f"Contrainte tangentielle : {petite(Sh['tau'], 2)} N/mm² "
                f"{'≤' if okt else '>'} contrainte tangentielle admissible{f' τadm,{bande}' if bande else ''} : "
                f"{fn(Sh['tau_lim'], 2)} N/mm²" + (f" — {Sh['besoin_site']}" if Sh.get("besoin_site") else ""))
     # les pas AFFICHÉS sont tronqués vers le bas (fnt) : recopiables sans
@@ -393,7 +406,7 @@ def _verif_tranchant(Sh, R, num):
             ("f", "Contrainte tangentielle",
              rf"\tau = \frac{{{sci_saisie(Sh['V'] * 1e3)}}}"
              rf"{{0,75 \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)}}}"
-             rf" = \res{{{fn(Sh['tau'], 2)} \u{{N/mm}}^{{2}}}}"),
+             rf" = \res{{{petite(Sh['tau'], 2)} \u{{N/mm}}^{{2}}}}"),
             ("v", "Contrainte admissible", sym_adm, fn(Sh["tau_lim"], 2), "N/mm²"),
             ("k", 0),
             ("s", "Étriers"),
@@ -431,7 +444,7 @@ def _verif_dispositions(dispo, num):
 
     def nombre(it, x):
         """Un nombre d'un contrôle : en ‰ au centième (ρw), sinon en mm entiers."""
-        return fn(x, 2) if it.get("unite") == "‰" else fn(x, 0)
+        return petite(x, 2) if it.get("unite") == "‰" else fn(x, 0)
     items = [("f", f"Espacement libre minimal — EC2 8.2(2), pour Ø20 et un granulat de {saisie(dispo['dg'])} mm",
               rf"s_{{min}} = max(Ø ; d_g + 5 ; 20) = \res{{{fn(dispo['s_min_ref'], 0)} \u{{mm}}}}")]
     conformes, verdicts = [], []
@@ -576,7 +589,7 @@ def _verif_armatures_dalle(R, dk, face, num):
              rf" = \res{{{fn(d_u, 1)} \u{{cm}}}}"),
             ("f", "Acier requis",
              rf"A_{{s,req}} = \frac{{{sci_saisie(M * 1e6)}}}"
-             rf"{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(d_u * 10, 0)}}}"
+             rf"{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {_facteur(d_u * 10, 0)}}}"
              rf" = \res{{{fn(Ar, 0)} \u{{mm}}^{{2}}}}"),
             ("f", "Section d'acier min",
              rf"A_{{s,min}} = \max{{\frac{{0,26 \cdot {fn(R['fctm'], 1)}}}{{{int(R['fyk'])}}}"
@@ -708,7 +721,7 @@ def _verif_tranchant_dalle(Sh, R, num):
     contrainte tangentielle seule, contre τ_adm,I (seuil existant)."""
     b_mm, h_mm = R["b"] * 10.0, R["h"] * 10.0
     ok = Sh["etat_tau"] == "ok"
-    txt = (f"Contrainte tangentielle : {fn(Sh['tau'], 2)} N/mm² "
+    txt = (f"Contrainte tangentielle : {petite(Sh['tau'], 2)} N/mm² "
            f"{'≤' if ok else '>'} contrainte tangentielle admissible : "
            f"{fn(Sh['tau_adm'], 2)} N/mm²")
     return dict(
@@ -717,7 +730,7 @@ def _verif_tranchant_dalle(Sh, R, num):
             ("f", "Contrainte tangentielle",
              rf"\tau = \frac{{{sci_saisie(Sh['V'] * 1e3)}}}"
              rf"{{0,75 \cdot {saisie_f(b_mm)} \cdot {saisie_f(h_mm)}}}"
-             rf" = \res{{{fn(Sh['tau'], 2)} \u{{N/mm}}^{{2}}}}"),
+             rf" = \res{{{petite(Sh['tau'], 2)} \u{{N/mm}}^{{2}}}}"),
             ("v", "Contrainte admissible", r"\tau_{adm,I}",
              fn(Sh["tau_adm"], 2), "N/mm²"),
             ("k", 0),

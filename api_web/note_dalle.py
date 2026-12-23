@@ -381,10 +381,28 @@ class _Blocs(list):
         self.manque = 0.0
 
 
+def compose(t: str) -> Optional[str]:
+    """Une observation dont un symbole porte un indice (« y_G imposé à 4,2 cm »), en texte riche du kit ; None quand elle n'en
+    a pas : elle se replie comme avant (lot DH, étape 5, S3 point 5 : aucun tiret bas dans une note)."""
+    from ndc_pdf import riche as RI
+    r = RI.auto(t)
+    return r if r != t else None
+
+
+def item_observation(t: str) -> tuple:
+    """L'élément de planche d'une observation : un paragraphe, riche quand un symbole s'y compose (son texte gardé en 3e)."""
+    r = compose(t)
+    return ("p", t) if r is None else ("pr", r, t)
+
+
 def _hauteur_observations(d, S, textes: List[str], largeur: float) -> float:
     """La hauteur (pt) des observations repliées dans ``largeur`` : le titre, puis chaque texte."""
-    return TETE_OBSERVATIONS + sum(len(d.wrap(t, S.f_b, S.s_lab, largeur)) * S.s_lab * INTERLIGNE + ECART_OBSERVATIONS
-                                   for t in textes)
+    from ndc_pdf import riche as RI
+
+    def lignes(t):
+        r = compose(t)
+        return d.wrap(t, S.f_b, S.s_lab, largeur) if r is None else RI.envelopper(r, S.f_b, S.s_lab, S._ms_col(S.ink), largeur)
+    return TETE_OBSERVATIONS + sum(len(lignes(t)) * S.s_lab * INTERLIGNE + ECART_OBSERVATIONS for t in textes)
 
 
 def _ecrire_observations(d, S, x: float, haut: float, w: float, textes: List[str]) -> None:
@@ -396,9 +414,14 @@ def _ecrire_observations(d, S, x: float, haut: float, w: float, textes: List[str
     d.t(fr.x, fr.y, TITRE_OBSERVATIONS.upper(), S.f_v, 6.3, S.acc, track=1.15)
     fr.down(3)
     d.line(fr.x, fr.y, fr.x1, fr.y, mix(S.rule, S.ink, 0.12), 0.5)
+    from ndc_pdf import riche as RI
     for t in textes:
         fr.down(ECART_OBSERVATIONS)
-        d.para(fr, t, S.f_b, S.s_lab, S.ink, lead=INTERLIGNE)
+        r = compose(t)
+        if r is None:
+            d.para(fr, t, S.f_b, S.s_lab, S.ink, lead=INTERLIGNE)
+        else:
+            RI.paragraphe(d, fr, r, S.f_b, S.s_lab, S.ink, S._ms_col(S.ink), INTERLIGNE)
 
 
 def _style():
@@ -460,7 +483,7 @@ def _observations_en_colonnes(sec: Dict) -> None:
     sec["blocs"].observations = []
     sec.pop("coupe_h", None)
     sec["verifs"].append(dict(num=len(sec["verifs"]) + 1, titre=TITRE_OBSERVATIONS,
-                              items=[("p", t) for t in textes], verdicts=[]))
+                              items=[item_observation(t) for t in textes], verdicts=[]))
 
 
 def sections(etat: Dict) -> List[Dict]:
@@ -496,7 +519,7 @@ def observations_de(sec: Dict) -> List[str]:
     textes = list(getattr(sec.get("blocs"), "observations", []) or [])
     for v in sec.get("verifs", []):
         if v.get("titre") == TITRE_OBSERVATIONS:
-            textes += [it[1] for it in v["items"] if it[0] == "p"]
+            textes += [it[-1] for it in v["items"] if it[0] in ("p", "pr")]
     return textes
 
 

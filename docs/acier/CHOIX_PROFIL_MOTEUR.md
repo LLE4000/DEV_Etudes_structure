@@ -278,6 +278,16 @@ Corrigé (contrôles dans `tests/test_audit_flambement_catalogue.py`, chacun rou
   mutations de la campagne qui visaient l'ancien texte (`EPAISSEUR_LIMITE`, `FY_EPAIS`) visent le nouveau (le harnais
   suit).
 
+### Lot DH, étape 5 (décision du bureau du 23/12/2026) — les petites valeurs calculées
+
+- **La flèche de service** : une décimale ; une petite flèche garde trois chiffres utiles — « 0,808 mm (L/3 714) »,
+  « 0,0213 mm (L/> 100 000) », plus « 0,8 mm » ni « 0,0 mm ». UNE écriture pour l'écran et la note :
+  `api_web/profil_mots.fleche_mm` (avant : une décimale recopiée dans la note).
+- **Un résultat de formule** que ses décimales réduiraient à un seul chiffre utile en garde trois
+  (`acier/barre/ecriture.decimales_resultat`) : « τ = 0,406 N/mm² », plus « 0,4 ».
+- **La torsion du raidisseur** : cinq décimales — « I_T/I_p = 0,00905 ≥ 5,3·f_y,p/E = 0,00896 » ; à quatre, le critère se
+  lisait « 0,009 » contre « 0,009 ».
+
 ### Audit du 28/11/2026 — choix à trancher par le bureau
 
 Aucun pour ce moteur.

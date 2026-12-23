@@ -394,3 +394,28 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
   (`sources.PAS_DES_NOTES`) ;
 - mutations jouées dans la suite même : `document` retiré des générateurs (le corpus d'avant), les générateurs d'un module
   retirés, un module de référence oublié, un manifeste muet — chacune rougit.
+
+## Les écritures des notes que les gardes lisent (lot DH, étape 5, 23/12/2026)
+
+Décisions du bureau du 23/12/2026. Chaque classe a son motif au juge des notes, mesuré au corpus complet avant d'entrer
+(2 860 documents), ses cas rejoués sans corpus, et sa mutation.
+
+- **`tests/test_point_decimal_notes.py`** juge aussi, dans le PDF rendu :
+  - un **symbole à indice** imprimé avec son tiret bas (« M_x », « k_mod ») — 9 385 lieux mesurés ;
+  - le **signe moins au trait d'union** : la règle unique de l'écran et des notes, `tests/outils_gardes/regle_signe.py`
+    (`regle_signe.CAS` rejoués par les deux) ; l'étalon du kit exclu par son nom ;
+  - les **nombres calculés** (`tests/outils_notes/juge_nombres.py`), qui relit les SAISIES de l'entrée pour ne jamais juger
+    une saisie : une petite valeur réduite à un chiffre utile (« M = 0,07 kN·m », « 0,0 mm (L/> 100 000) »), la même grandeur à
+    deux précisions (« V = 0,51 » et « 0,514 »), une valeur calculée aux décimales d'une saisie (« 95,0018 limite »,
+    « 1 028,571 »). Les écritures voulues à autant de chiffres sont nommées avec leur raison (`VOULUES`).
+- **`tests/test_sans_taux_valeurs.py`** lit aussi les deux motifs d'un **chemin du dépôt** (`tests/motifs_chemins.py`).
+- **Les listes d'attente** (`PAS_ENCORE_INDICE`, `PAS_ENCORE_NOMBRES`) nomment ce qu'une autre part de l'étape corrige en
+  même temps ; un cliquet (`gardes.controler_cliquet`) les fait rétrécir : au-dessus du plus bas versé, ou un genre où le
+  juge ne trouve plus rien au corpus complet, la garde rougit. La fusion de l'étape les vide.
+- **La bande 95–100 % sans les taux** : un état construit dans la bande par module (`test_note_corniere`,
+  `test_note_soudures`, `test_note_assemblages`, `test_note_profil`), dit et coloré comme le même élément vers 55 %
+  (`note_cas_outils.ecarts_bande`). Un calcul qui sortirait l'état de la bande fait rougir le cas : on retrouve une charge.
+- **Une valeur reprise du bois** : `test_api_web_bois` et `test_note_bois` relisent chaque valeur sur sa ligne et dans
+  celle qui la reprend, depuis les formules du moteur.
+- **`tests/test_saisies_relues.py`** : une substitution au milieu d'une formule (forme b) demande un « = » avant le nombre dans
+  son TEXTE ENTIER, sans deux-points entre les deux ; « NEd / VEd / MEd : 300 / ⟦⟧ / 5 kN » n'est plus excusé.
