@@ -178,7 +178,7 @@ chk("« tout le calcul » d'un bloc a sa fenêtre (s0, s1) : toutes les vérific
     [(f[0], f[1].count("<tr")) for f in fen])
 chk("chaque vue du dessin porte son en-tête technique : le type, l'acier, la méthode ; la géométrie ; les charges",
     all(v["entete"].startswith('<div class="et-ent">') and C.esc(ref["type_libelle"]) in v["entete"] and C.esc(ref["geometrie"]["phrase"]) in v["entete"]
-        and "qh = 0,5 kN/m" in v["entete"] and v["titre"].upper() in v["entete"] for v in r["vues"]), r["vues"][0]["entete"][:300])
+        and "qh = 0,5 kN/m" in v["entete"] and f"<b>{C.esc(v["titre"])}</b>" in v["entete"] for v in r["vues"]), r["vues"][0]["entete"][:300])
 e = G.nouvel_etat()
 G.modifier(e, ["fixation", "type"], "scellee")
 rs = req(module="garde_corps", action="calculer", etat=e)

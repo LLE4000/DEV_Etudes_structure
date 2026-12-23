@@ -1471,7 +1471,7 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
     out = []
     for cle, titre, court, fn, leg in vues:
         svg = fn(f"{ident}_{cle}", r) if fn else _vue_tableau(r)
-        out.append({"cle": cle, "titre": titre, "court": court, "svg": svg, "entete": _entete(r, titre.upper(), leg), "legende": leg,
+        out.append({"cle": cle, "titre": titre, "court": court, "svg": svg, "entete": _entete(r, titre, leg), "legende": leg,
                     "echelle": False})
     return out
 

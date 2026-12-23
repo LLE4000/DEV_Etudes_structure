@@ -509,8 +509,8 @@ chk("la longueur de flambement de chaque axe est sur sa ligne ; la ligne gouvern
 chk("le verdict ouvre la même fenêtre ; il n'y a qu'UNE fenêtre de calcul", '<div class="verdict" data-calcul="s0"' in res and r0["volets"].count('id="ck-') == 1)
 chk("chaque vue porte son en-tête technique : le titre, le profilé et la nuance, L, la longueur de flambement et la courbe de chaque axe ; "
     "à droite l'effort N_Ed (une fois, dans la bande)",
-    all('class="et-ent"' in x.get("entete", "") for x in r0["vues"]) and "<b>BARRE</b><span>· HEA 200 · S235</span>" in r0["vues"][0]["entete"]
-    and "COURBES DE FLAMBEMENT" in r0["vues"][2]["entete"]
+    all('class="et-ent"' in x.get("entete", "") for x in r0["vues"]) and "<b>Barre</b><span>· HEA 200 · S235</span>" in r0["vues"][0]["entete"]
+    and "Courbes de flambement" in r0["vues"][2]["entete"]
     and all("L = 4,00 m" in texte(x["entete"]) and "y-y : Lcr 4,00 m, courbe b · z-z : Lcr 4,00 m, courbe c" in texte(x["entete"])
             and x["entete"].count('<div class="et-eff"><span><i>N</i><sub>Ed</sub><b>500,0</b><small>kN</small></span></div>') == 1 for x in r0["vues"]),
     r0["vues"][0].get("entete"))

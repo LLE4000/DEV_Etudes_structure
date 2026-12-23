@@ -117,6 +117,13 @@ chk(f"le Python n'écourte par « … » que ce qui est tapé ({len(COURTS)} fic
 chk("mutation · une désignation du catalogue coupée à 24 caractères : le contrôle rougit",
     "api_web/plancher.py" in ecourtes(dict(PY, **{"api_web/plancher.py": PY["api_web/plancher.py"] + '\nx = lambda s: s[:23].rstrip() + "…"\n'})))
 
+# (une unité, un symbole garde sa casse : c'est la feuille qui met un titre en capitales, js/commun.js y garde le k ; en Python, il l'a perdu)
+EN_CAPITALES = re.compile(r"entete\((?:\w+, )?[^,\n]*\.upper\(\)")
+_cap = {nom for nom, s in PY.items() if EN_CAPITALES.search(s)}
+chk("aucun titre de vue n'est mis en capitales par le Python (« K SELON LA LARGEUR DE FONDATION », pour k)", not _cap, sorted(_cap))
+chk("mutation · le titre des vues du sol remis en capitales en Python : le contrôle rougit",
+    EN_CAPITALES.search(PY["api_web/sol.py"].replace("E.entete(titre, ", "E.entete(titre.upper(), ")) is not None)
+
 # ================================================================ 3. les tableaux de calcul
 VTAB = [(sel, d, m) for sel, d, m in regles(CSS["charte.css"]) if ".vtab" in sel]
 
@@ -154,6 +161,11 @@ chk("css/site.css donne sa suite à « data-bords » : une bande s'estompe ; un 
     and any("data-bords" in s and "::after" in s and "linear-gradient" in d for s, d, _ in _site)
     and any(".casse" == s and "text-transform: none" in d for s, d, _ in _site) and "dataset.bords" in COMMUN)
 
+_estompe = re.search(r"const ESTOMPE = (\d+);", COMMUN)
+chk("le choix allumé d'une bande qui défile s'y voit entier, hors du bord estompé (montrerChoisi : vues, menus, options ; la même largeur dans "
+    "la feuille)", bool(_estompe) and all(f"#000 {_estompe.group(1)}px" in d or f"100% - {_estompe.group(1)}px" in d for s, d, _ in _site if s.startswith("[data-bords") and "mask-image" in d and "none" not in d)
+    and JS["etabli.js"].count('montrerChoisi($("#vues"))') == 2 and JS["biblio.js"].count("montrerChoisi") == 3)
+
 # ================================================================ 5. les champs
 _long = "8 pieux — 2 poutres support sur 4 semelles de 2 pieux"
 chk("un choix au libellé long s'écrit entier par-dessus son menu (data-lu) ; un choix court reste un menu simple",
@@ -182,7 +194,7 @@ chk("des segments ne descendent jamais sous leur mot le plus long : à côté du
     and not [(n, s, d) for n, s, d, _m in _partout if s.endswith(".seg.full button") and "#donnees" in s and re.search(r"min-width:\s*(0|\d+px)", d)],
     [(n, s, d) for n, s, d, _m in _partout if s.endswith(".seg.full button") and "#donnees" in s and "min-width" in d])
 chk("« Sans projet », un mot du site dans une place faite pour un nom tapé, ne se coupe pas (#fil-chantier[data-vide], js/etabli.js)",
-    any(s == "#fil-chantier[data-vide]" and "flex: none" in d for _n, s, d, _m in _partout) and 'toggleAttribute("data-vide", !fil)' in JS["etabli.js"])
+    any(s == "#fil-chantier[data-vide]" and "flex: none" in d for _n, s, d, _m in _partout) and any(s == ".mtop #fil-m[data-vide]" and "flex: 0 0 auto" in d for _n, s, d, _m in _partout) and 'toggleAttribute("data-vide", !fil)' in JS["etabli.js"])
 _retirer = [(n, s, d.strip()[:120]) for n in CSS for s, d, _m in regles(CSS[n]) if re.search(r"grid-template-columns:[^;]*\b24px\s*(;|$)", d)]
 chk("la colonne du bouton « retirer » a sa largeur (--moins : 24 px, 44 px au doigt) : aucune grille ne la fige à 24 px",
     len([1 for _n, s, d, _m in _partout if s == ":root" and "--moins:" in d]) == 3 and not _retirer, _retirer)

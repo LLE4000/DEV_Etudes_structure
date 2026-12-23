@@ -261,3 +261,17 @@ saisies avec les décimales d'un résultat (« 160,12 j » pour 160,125 jours sa
 
 **Les mots de l'écran (K2.6, même décision).** « Présentation de l'outil » → « Présentation » (le bouton « ? » et sa
 fenêtre) ; le menu des pages s'annonce « Pages ». Garde : tests/test_reperes_ecrans.py.
+
+## 11. Rien ne sort de sa boîte (lot DH, étape 5, 23/12/2026)
+
+La règle est celle de tout le site (`docs/site/CHARTE_ERGONOMIE.md`, § 4). Ce qu'elle change ici :
+
+- **La base des prix** : le nom d'une grue se replie (220 px, 108 px au téléphone), son écusson à gauche, « retirer » à droite ;
+  il prenait 294 px, et un nom long laissait son écusson seul au-dessus de lui. L'intitulé d'une colonne de prix se replie sur la
+  largeur de ses champs ; « non disponible » se lit entier dans sa case. Au téléphone, l'écusson d'un prix passe au-dessus de son
+  champ : entre le nom et la dernière colonne, qui restent en place pendant qu'on défile, la plus large des colonnes tient entière.
+- **La grille des fondations** ne défile plus : le nom prend la place qui reste (à 210 px, « Dalle sur sol » et « Poutres » ne se
+  voyaient pas au téléphone).
+- **Les segments** (« Standard · Pied d'ancrage · Roulant · Hors standard », « Auto · Cabine · Télécom. ») passent sur leur propre
+  ligne quand ils ne tiennent pas à côté de leur libellé : ils se superposaient dans 118 px, sous 1 360 px de large.
+- **« À faire »** et le bouton « ? » sont sur une seule ligne ; le prix et ses lignes ont la marge des autres modules (14 px).

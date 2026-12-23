@@ -1041,7 +1041,7 @@ def _entete(el: Dict, r: Dict, titre: str, legende: str) -> str:
         l2 = "Efforts imposés"
         Ls = r["longueurs"]
         l3 = f"Flambement : {M.m(Ls['y']['L'] * Ls['y']['u'])} m (axe fort) · {M.m(Ls['z']['L'] * Ls['z']['u'])} m (axe faible)"
-    return E.entete(titre.upper(), f"{C.esc(ecrite(el['profil']))} · {C.esc(el['nuance'])}", [l2, l3], _bande(r), legende)
+    return E.entete(titre, f"{C.esc(ecrite(el['profil']))} · {C.esc(el['nuance'])}", [l2, l3], _bande(r), legende)
 
 
 def refus_prs(nom: str) -> str:

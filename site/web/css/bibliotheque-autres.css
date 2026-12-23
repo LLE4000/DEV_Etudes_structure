@@ -194,7 +194,7 @@
 .rdm-hyp li { margin: 1px 0; }
 .rdm-hyp sub { font-size: 8.5px; }
 .bib-fc.rdm-fc { border-top: 1px solid var(--line); }
-.bib-fc.rdm-fc col.c-s { width: 92px; } .bib-fc.rdm-fc col.c-n { width: 19%; } .bib-fc.rdm-fc col.c-v { width: 128px; } .bib-fc.rdm-fc col.c-r { width: 128px; }
+.bib-fc.rdm-fc col.c-s { width: 96px; } .bib-fc.rdm-fc col.c-n { width: 19%; } .bib-fc.rdm-fc col.c-v { width: 128px; } .bib-fc.rdm-fc col.c-r { width: 128px; }
 .bib-fc.rdm-fc td.fc .fo { display: block; margin: 0 0 1px; color: var(--ink); font-size: 12px; }
 .bib-fc.rdm-fc td.fc .va { display: block; color: var(--ink-3); font-size: 11.5px; overflow-wrap: anywhere; }
 .bib-fc.rdm-fc td.v .u, .bib-fc.rdm-fc td.cur .u { font-size: 11px; color: var(--ink-3); font-weight: 500; }

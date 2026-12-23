@@ -33,7 +33,9 @@
 .sdr-vue .sdr-pts { font-size: 12px; }
 .sdr-vue .sdr-pts td, .sdr-vue .sdr-pts th { padding: 5px 5px; }
 .sdr-vue .sdr-pts .chip { min-width: 44px; min-height: 20px; font-size: 11px; padding: 1px 4px; }
-.sdr-vue .sdr-tab td:not(.n) { white-space: nowrap; }
+/* le cordon se replie ; ce qui reste trop large défile dans SON cadre, et le montre (css/site.css, « data-bords ») : dans la colonne du
+   résultat, ces tableaux poussaient tout le panneau de côté (23/12/2026) */
+.sdr-defile { overflow-x: auto; min-width: 0; }
 .sdr-texte { max-width: 900px; justify-self: center; color: #26303F; }
 .sdr-texte h4 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6B7588; font-weight: 700; margin: 16px 0 6px; }
 .sdr-texte h4:first-child { margin-top: 4px; }
@@ -382,6 +384,10 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-l > b 
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c table { width: 100%; border-collapse: collapse; font-size: 12px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th, body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c td { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th:first-child, body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c td:first-child { text-align: left; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-defile { margin-left: -18px; }      /* (sous le chevron du volet : la place d'une ligne de texte de moins) */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-tab :is(th, td) { padding-left: 4px; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-tab :is(th, td):first-child { min-width: 86px; padding-left: 8px; white-space: normal; }
+body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c .sdr-tab th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-volet-c th { color: var(--ink-3); font-weight: 650; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-vise { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); border-radius: 4px; transition: background .4s; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: none; }
@@ -497,7 +503,8 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-voile { display: no
   body[data-module="soudures"][data-disposition="phrase"] .bench[data-sd-ouvert]:not([data-sd-ouvert=""]) > .panel.right { display: none !important; }
   body[data-module="soudures"][data-disposition="phrase"] .sdr-carte { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); gap: 8px; }
   /* repliée, la carte ne montre que sa tête : la pastille, le statut, le point */
-  body[data-module="soudures"][data-disposition="phrase"] .bench:not([data-sd-carte="ouverte"]) .sdr-carte > :not(.sdr-tete):not(.sdr-poignee) { display: none; }
+  body[data-module="soudures"][data-disposition="phrase"] .bench:not([data-sd-carte="ouverte"]) .sdr-carte > :not(.sdr-tete):not(.sdr-poignee),
+  body[data-module="soudures"][data-disposition="phrase"] .bench:not([data-sd-carte="ouverte"]) .sdr-ex { display: none; }
   /* la poignée : une bande de 44 px sur toute la largeur du haut de la carte (le trait se voit, la bande se touche) */
   body[data-module="soudures"][data-disposition="phrase"] .sdr-poignee {
     display: block; position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer;

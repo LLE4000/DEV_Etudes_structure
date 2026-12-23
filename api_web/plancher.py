@@ -2287,7 +2287,7 @@ def resultat(etat: Dict) -> Dict:
     vues = _vues(etat, cas, calc)
     charges_txt = f"{len(cas['charges'])} objet(s) · {OP.fmt(tot, 0)} kN d'engins et d'étançons (charges de service)"
     for v in vues:
-        v["entete"] = E.entete(v["titre"].upper(), C.esc(OP.resume_plancher(cas)), [charges_txt], None, v.get("legende", ""))
+        v["entete"] = E.entete(v["titre"], C.esc(OP.resume_plancher(cas)), [charges_txt], None, v.get("legende", ""))
     corps = f'<div class="et-blocs">{blocs}</div>' if blocs else ""
     return {"resultat": f'<div class="pbody">{tete}{_verdict(calc)}{_alertes(etat, cas, calc)}{corps}{_messages(cas, calc)}</div>{pied}',
             "volets": _fenetres(cas, calc), "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),

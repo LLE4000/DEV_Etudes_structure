@@ -581,8 +581,9 @@ def selecteur(etat: Dict, role: str, familles: Optional[Sequence[str]] = None, f
         prop = (f"{C.esc(c['constructeur'])} · entraxes {SS.dimension((ch['a'], ch['b']))} · appuis : "
                 + (f"{C.esc(ch['dims'])} ({C.esc(ch['forme'])}), {C.fr(ch['aire'], 4)}{C.NBSP}m²" if not ch["impose"] else "platine non indiquée")
                 + (f" · {C.esc(ch['note_fondation'])}" if ch["note_fondation"] else ""))
-        rows.append({"nom": _libelle_chassis(c), "col": SS.dimension((ch['a'], ch['b'])), "taux": None, "niveau": "c",
-                     "cur": cur == c["id"], "opt": False, "prop": prop, "etat": "sans platine" if ch["impose"] else ""})
+        # (« sans platine » sous les entraxes : dans une pastille à côté d'eux, il les recouvrait)
+        rows.append({"nom": _libelle_chassis(c), "col": SS.dimension((ch['a'], ch['b'])) + ("<small>sans platine</small>" if ch["impose"] else ""),
+                     "taux": None, "niveau": "c", "cur": cur == c["id"], "opt": False, "prop": prop})
     filtres = ('<input type="search" class="pk-cherche" data-cherche="1" placeholder="Chercher un châssis" aria-label="Chercher un châssis" spellcheck="false">'
                + "".join(f'<button type="button" class="fchip{" on" if k in retenus else ""}" data-famille="{C.esc(k)}">{C.esc(k)}</button>'
                          for k in constructeurs))

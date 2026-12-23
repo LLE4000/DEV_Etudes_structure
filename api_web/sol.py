@@ -2107,7 +2107,7 @@ def _entete(f: Dict, c: Dict, v: Dict, phrase: str) -> str:
         kb, kh = c["k"]
         pos = f" ({ST.POSITIONS[f['position']].lower()})" if c["mode"] in ("cpt", "profil") else ""
         lignes.append(f"k = {_plage(kb, kh, 0 if c['mode'] == 'plat' else 2)} MN/m³{pos}")
-    return E.entete(titre.upper(), C.esc(quoi or f.get("nom") or "Fondation"), lignes, None, v.get("legende", ""))
+    return E.entete(titre, C.esc(quoi or f.get("nom") or "Fondation"), lignes, None, v.get("legende", ""))
 
 
 def _phrase(f: Dict, p: Dict) -> str:

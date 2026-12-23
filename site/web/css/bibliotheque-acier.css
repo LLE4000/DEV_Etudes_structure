@@ -28,7 +28,7 @@
 .bib-puces .fchip { height: 24px; padding: 0 6px; font-size: 12px; }
 .bib-puces .bib-grp-t { font-size: 10px; letter-spacing: .02em; margin-right: 0; }
 /* les deux menus : posés sous la barre, à sa gauche (css/bibliotheque.css, .bib-plus-c) */
-.bib-p-menu .bib-plus-c { width: min(660px, 100%); }
+@media (min-width: 701px) { .bib-p-menu .bib-plus-c { width: min(660px, 100%); } }      /* (au téléphone, il va d'un bord à l'autre : css/bibliotheque.css) */
 .bib-plus-c .bib-filtre { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 0 0 8px; border-left: 0; }
 .bib-plus-c .bib-filtre + .bib-filtre { border-left: 0; padding-left: 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .bib-plus-c .bib-p .field.select select { max-width: 300px; }

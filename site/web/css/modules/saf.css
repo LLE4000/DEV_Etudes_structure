@@ -32,7 +32,7 @@
 .sf-p > .field .u { font-size: 10.5px; }
 
 /* la grue : le châssis choisi, ce que la bibliothèque dit, les grues enregistrées */
-.sf-chassis-b { width: 100%; justify-content: space-between; min-height: 32px; padding: 3px 9px; text-align: left; border: 1px solid var(--line-strong); border-radius: 8px;
+.sf-chassis-b { margin: 0; width: 100%; justify-content: space-between; min-height: 32px; padding: 3px 9px; text-align: left; border: 1px solid var(--line-strong); border-radius: 8px;
   background: var(--panel); font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
 .sf-chassis-b > span { min-width: 0; }
 .sf-chassis-b svg.i { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
@@ -89,6 +89,8 @@
   background: var(--panel); color: var(--ink); }
 .pk-cherche:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .picker .pk-row[hidden] { display: none; }
+#pk-chassis .pk-row { grid-template-columns: 16px minmax(0, 1fr) max-content; }
+#pk-chassis .pk-row .kg small { display: block; font-size: 11px; }
 
 /* ------------------------------------------------------------------ le centre : la barre sur UNE ligne (lot 5, § 5.1)
    la carte (Contrainte, Tassement, Armatures, Sans carte), le cas, le k — ou, sur la carte Armatures, « Bas · Haut » —

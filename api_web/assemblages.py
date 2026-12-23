@@ -1470,7 +1470,7 @@ def resultat(etat: Dict) -> Dict:
     vs = vues(cfg, R, el, donnees)
     sous, lignes, bande = entete_vue(cfg, u, R)
     for v in vs:
-        v["entete"] = E.entete(v["titre"].upper(), sous, lignes, bande, v.get("legende", ""))
+        v["entete"] = E.entete(v["titre"], sous, lignes, bande, v.get("legende", ""))
     return {"resultat": html_res, "volets": vol, "vues": vs, "phrase": "", "statut_html": _statut_note(bilans, niv),
             "resume": resume_note(etat, bilans), "donnees": donnees, "elements": elements(etat, bilans)}
 
