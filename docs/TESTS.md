@@ -394,3 +394,27 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
   (`sources.PAS_DES_NOTES`) ;
 - mutations jouées dans la suite même : `document` retiré des générateurs (le corpus d'avant), les générateurs d'un module
   retirés, un module de référence oublié, un manifeste muet — chacune rougit.
+
+## Les textes des dessins des notes : une place, une taille, une case (lot DH, étape 5, 23/12/2026)
+
+La garde `tests/test_textes_dessins.py` lit l'encre de chaque texte sur le PDF de chaque note du corpus. Deux règles y entrent
+(`tests/outils_notes/juge_dessins.py`), et trois contrôles rapides gardent les dessins à leur source :
+
+- **« texte hors de sa case »** : chaque case d'un cartouche est une zone déclarée au point d'écriture
+  (`ndc_pdf/releve_textes.py` : cartouche du kit A3, garde-corps, plancher, fondation de grue) ; un texte dont l'encre en
+  sort de plus de 0,5 pt est une faute (« ÉCHELLE DE L'ÉLÉVATION » en sortait de 5,2 pt).
+- **Le plus petit texte de dessin de chaque GENRE de note** (`plus_petit`, `PLUS_PETIT`) : un plancher en points, qui ne fait que
+  monter. Un indice se lit avec son symbole : il est mis à part. La garde imprime la taille mesurée de chaque genre, et rougit
+  si l'une descend sous son plancher ou si un genre nouveau n'en a pas.
+- `tests/test_etiquettes.py` : la passe commune des dessins du kit (`acier/etiquettes.py`) — les règles sur des scènes d'essai, puis
+  la FAMILLE des vues de la cornière, du garde-corps, des soudures et des assemblages, à l'écran et à l'échelle de la note : 0
+  refus, 0 chevauchement ; les copies de la notation d'un indice liées à `ndc_pdf/mathx.py`.
+- `tests/test_plancher_charges_dessin.py` et `tests/test_dessins_saf.py` : les plans du plancher et de la SAF (états du parcours et
+  états durs), et le liseré d'un texte, imprimé dans sa couleur.
+
+Chacun joue ses mutations en mémoire (la règle de place éteinte, la recherche de place qui échoue, les surfaces d'appui oubliées,
+le liseré peint en noir…).
+
+    /usr/bin/python3.12 tests/test_etiquettes.py
+    /usr/bin/python3.12 tests/test_plancher_charges_dessin.py
+    /usr/bin/python3.12 tests/test_dessins_saf.py

@@ -206,3 +206,19 @@ python3.12 site/web/construire.py --dossier /tmp/site_plancher --modules planche
 python3.12 site/web/outils/serveur_local.py 8813 --dossier /tmp/site_plancher &
 node site/web/verifier_site.js http://127.0.0.1:8813 /tmp/captures_plancher module:plancher
 ```
+
+## 8. Les dessins, lisibles à toute taille (lot DH, étape 5, 23/12/2026)
+
+Décision du bureau du 23/12/2026 : « Textes lisibles à l'impression, placés sans chevauchement ». `plancher/charges/dessin.py`
+sert l'écran et la note.
+
+- **Le plan** range ses étiquettes ENSEMBLE, après toutes ses formes (`_Etiquettes`, la règle commune `rdm/placement.py`) :
+  les appuis contre leur semelle, puis les charges, les filières, les engins ; un trait relie une étiquette à son objet quand
+  elle s'en écarte ; un nom d'engin sans place s'écrit sur deux lignes, puis par son repère, le nom entier en légende. Avant,
+  « F1 · 4,0 kN/m » passait sous un plateau, « HEB 140 » sous « P2 · 50 kN ».
+- **La taille.** Le plan se compose à la taille demandée (`ctx["texte"]`, en mm du plan), la coupe et le balayage par un facteur
+  (`k`) : la note demande 6,1 pt imprimés (`peintre.a_la_taille`) — le balayage en imprimait à 2,7.
+- **Un grand plan** : la feuille monte et s'élargit avec ses textes (cotes, lettres des appuis, « flexion » à droite des taux) ;
+  en sens 2, un taux plus large que sa bande va une rangée plus bas que son voisin ; les taux se peignent après les engins.
+- **Le contrôle** : `tests/test_plancher_charges_dessin.py` (seize états, écran et note : aucune étiquette sans place, sur une
+  autre ou hors de la feuille ; mutation : la règle de place éteinte).

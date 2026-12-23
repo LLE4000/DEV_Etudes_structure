@@ -341,8 +341,9 @@ en lignes « libellé · valeur » (garde-corps, hauteur — avec la descente d_
 H + d_h en latéral —, montants — « aucun : la main courante porte de mur à mur » sans
 montant —, main courante, barreaux, lisse basse, acier, VÉRIFICATION et ses limites, fixation) ;
 les QUATRE CHARGES, une à une — le symbole et la valeur sur la première ligne, le nom dessous,
-l'origine en gris — et la règle des cas distincts ; les dessins (élévation et coupe A-A côte à
-côte, vue en plan). Puis 1 · MONTANT, 2 · MAIN COURANTE, le RÉCAPITULATIF (barres de taux),
+l'origine en gris — et la règle des cas distincts ; les dessins (depuis le 23/12/2026, § 12 :
+l'élévation sur toute la largeur de la colonne, la vue en plan dessous ou au bas d'une autre
+colonne ; la coupe A-A est en page 2). Puis 1 · MONTANT, 2 · MAIN COURANTE, le RÉCAPITULATIF (barres de taux),
 3 · BARREAUX, 4 · ANCRAGE, la CONCLUSION : chaque élément porte sa pastille η, son cas
 gouvernant et les autres cas avec leur taux, une ligne de données (H, s_trib, L, appuis), puis
 ses formules développées par GROUPE dans l'ordre de lecture — charges → sollicitations →
@@ -352,8 +353,8 @@ et taux, platine en flexion (σ_p, puis t_p face à t_req). En latéral : « ANC
 latérale en nez de dalle », P (arrachement), z = e_x, Z = M/z + P/2, m = e_y/2 − b/2 − 0,8·a·√2.
 Sans montant : « 1 · MAIN COURANTE » porteuse sur L de mur à mur, puis « ANCRAGE — main
 courante ancrée dans les murs » avec H et V de chaque mur.
-Page 2 · DÉTAILS ET MÉTHODE : platine en plan et coupe sur la fixation (ou vue de face et coupe
-horizontale), les montants un à un avec leur cas, la section et la bibliothèque, la soudure
+Page 2 · DÉTAILS ET MÉTHODE : la coupe A-A, la platine en plan et la coupe sur la fixation (ou
+vue de face et coupe horizontale), les montants un à un avec leur cas, la section et la bibliothèque, la soudure
 (vue et formules par groupe ; les deux cordons C8 par leurs formules), la méthode choisie —
 avec la section « Ancrage latéral » quand la fixation l'est —, les références, le cartouche avec
 l'échelle de l'élévation.
@@ -605,3 +606,30 @@ ci-dessous).
     z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
+
+## 12 · Lot DH, étape 5 — les dessins de la note, lisibles à l'impression (décision du bureau du 23/12/2026)
+
+« Textes lisibles à l'impression, placés sans chevauchement. » Aucun calcul, aucun taux ne change : la place et la taille des
+dessins, et l'écriture de leurs symboles.
+
+1. **Ce qui n'allait pas.** Les textes de l'élévation s'imprimaient à 3 pt (« q_h » de 1 mm de haut) sur les 304 notes du
+   corpus, les vues étant réduites de l'écran à une demi-colonne ; les symboles s'y lisaient « q_h », « b_p » avec leur tiret
+   bas ; et dans les blocs de calcul, l'indice z de f_z passait sous la barre du radical de la ligne suivante (93 notes).
+2. **Chaque vue se compose À SA TAILLE IMPRIMÉE** (`note._a_l_echelle`, `schemas.Papier`) : la vue reçoit le corps de ses
+   textes — celui qui s'imprime à 6,1 pt dans la place qu'elle a —, range ses cotes à cette taille, abrège une chaîne
+   d'entraxes égaux (« 8 × 900 »), et la passe commune (`acier/etiquettes.py`) range ensemble ce qui reste. Aucun texte de
+   dessin sous 6 pt ; un indice, comme dans les formules, à 0,70 de son symbole.
+3. **La place.** L'élévation prend toute la largeur de la colonne 1 ; la vue en plan va dessous, ou au bas de la colonne 2 ou
+   3 quand il y reste de la place (`Note.plan`) ; la coupe A-A est en page 2, à côté de la soudure ; la section, à gauche de
+   son tableau. Le nombre de pages ne change pour aucun des 240 états de la grille.
+4. **Les symboles** des dessins s'écrivent comme dans les formules de la même page (q abaissé h), et la légende des charges
+   sous l'élévation les relit.
+5. **L'interligne des formules** suit l'encre de ses lignes (`ndc_pdf/riche.descendre`) : la barre d'un radical ne touche plus
+   l'indice de la ligne du dessus. Les 93 entrées du registre des textes de dessin sortent.
+6. **Un refus** (« e_x/2 − h_p/2 = 10 mm < d₀/2 + a·√2 ») s'écrit composé et replié, au bandeau, à la place des dessins et à la
+   conclusion ; la longueur tributaire CALCULÉE d'un montant, au millimètre (« 1 029 », avant « 1 028,571 »).
+7. **À l'écran**, les vues gardent leur dessin ; deux étiquettes qui s'y touchaient (« b 30 » sur « P » en fixation latérale, une
+   chaîne d'entraxes sur « L = 12300 ») se dégagent par la même passe.
+8. **Les contrôles** : `tests/test_garde_corps_schemas.py` § 9 bis (chaque vue sur son papier : la taille, aucun
+   chevauchement), `tests/test_garde_corps_note.py` (6 pt au moins, lus sur le PDF), la grille regelée une fois (son en-tête dit
+   la raison et la date), `tests/test_etiquettes.py`.

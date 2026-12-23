@@ -41,12 +41,12 @@ ligne le 15/12/2026 à 11:54 (2c45099) ; NA8 en ligne le 15/12/2026 à 19:53 (a3
 | `page.py` | la description d'une page : `Page`, `Bloc` (un chapitre ; `verdict` faux : une vérification que le moteur donne en information, son taux en gris et « hors verdict » à la place de OK / NON OK — ou `mot`, le mot de l'écran : « bloqué », « non couvert », « hors domaine »), `Ligne`, `Sens`, `Tableau`, `Limites`, `Groupe`, `Vue` ; (NA5) `TableauCalcul` (`Colonne`, `Rangee`) et `Figure` (la carte des cornières, les contraintes dans la section du choix de profilé ; NA5 4/4 : `flottante`, un dessin qui peut suivre son chapitre) |
 | `tableau_calcul.py` | (NA5) le TABLEAU DE CALCUL : une ligne par coupe, une colonne par grandeur, la FORMULE dans l'en-tête (trois bandes alignées : symbole, formule repliée aux seules espaces que LA règle des coupures permet si le tableau ne tiendrait pas, `ndc_pdf/coupures.py`, unité), les cases alignées à droite, le taux et le verdict de chaque ligne ; relevé `tableaux_imprimes` |
 | `mise_en_page.py` | `ranger` / `NoteA3` : range et dessine une `Page` (pages de suite, resserrement, relevés pour les tests) ; une unité plus large que sa colonne (« kg/(mm·cm) », « N·mm/mm ») pousse le résultat à gauche, rien ne sort de la colonne (`_x_resultats`, NA4 4/7) ; (NA5) une `Figure` dans une colonne de calcul, à sa largeur, son texte à 7 pt (`dessins.tailler`), relevé `figures_posees` ; (NA5 4/4) un chapitre qui ne tient pas avec son dessin `flottante` mais tiendrait sans lui est posé entier sans le dessin, qui ouvre la colonne suivante sous sa légende « <titre> (§ n) » (`_sans_dessin`, `_figure_suite`) ; (NA7) le resserrement juste de ce qu'il faut : le plus grand air de `AIRS` (0,9 … 0,2, au dixième : `PAS_AIR`) qui retire la page légère, par dichotomie (`_resserrer`) ; une ligne de fin du récapitulatif ne coupe pas un groupe insécable (`INSECABLE`), sauf s'il est plus large qu'elle — depuis le lot DH (étape 3), par LA règle des coupures du kit (`ndc_pdf/coupures.py`, `Doc.wrap`), qui remplace `_replier_fin` |
-| `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` |
+| `dessins.py` | la colonne du dessin (taille des vues, texte à 7 pt ; une vue qui n'atteint pas 7 pt garde son plus grand dessin lisible à `T_LISIBLE` = 6,2 pt) et le contrat `Dessinateur` (`ranger` : les étiquettes rangées à l'échelle imprimée, `acier/etiquettes.py` ; étape 5) |
 | `composer.py` | lignes, limites, tableaux, numérotation, renvois, récapitulatif, casse d'un symbole, signe moins |
 | `developpement.py` | le CONTRAT que remplit le moteur du client : `Developpement`, `Fin`, `Limite`, `SubFixe`, `SubLit`, `Taux`, `Texte`, `Directions`, `renvoi`, `colonnes` (un facteur d'unités « /1e5 », « *1e3 » d'un gabarit quitte la forme littérale et s'écrit « 10⁵ », « 10³ » dans les valeurs ; « pi**2 » s'écrit « π² »), `unite` et `unites` (LA règle des unités de l'A3, `UNITES_A3` : N/mm², et depuis le 13/12/2026 les moments en « kNm ») ; un `Taux` qui porte `ecrire()` s'écrit par la règle de SON écran (les soudures : `affichage.taux_texte`, deux décimales près de 100 %) |
 | `conclusion.py` | la conclusion : `Conclusion(verdict, etat, reserves)` et son dessin |
 | `taux.py`, `sans_taux.py` | le taux écrit (une décimale, règle de l'écran ; seuils : copie nommée liée par test) ; la note sans les taux |
-| `cartouche.py`, `document.py` | le cartouche des planches et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire`, la garde d'un document A3 (`garde`, sans légende) |
+| `cartouche.py`, `document.py` | le cartouche des planches (chaque case déclarée au relevé des gardes, étape 5) et l'en-tête des pages de suite ; le papier, `doc_meta`, `ecrire`, la garde d'un document A3 (`garde`, sans légende) |
 | `recapitulatif.py` | le récapitulatif d'un document (NA4 7/7) : une ligne par élément (ses colonnes, son taux, la pastille de son état), le détail et « dimensionnant : » dessous ; une source pour les quatre modules ; (NA5 2/4) la règle `pages` : aucun récapitulatif sous `MIN_ELEMENTS` = 2 éléments |
 
 Le moteur des substitutions est `acier/substitution.py` (`Sub` : grandeur = formule = valeurs = résultat). La règle
@@ -788,6 +788,39 @@ du 19/12/2026) et la règle « jamais a < a » d'`acier.formats.f_ecart`.
   écrite —, MESURÉS au corpus complet avant d'entrer : 0 lieu pour chacun sur les 2 860
   documents du 23/12/2026, une fois la règle corrigée — la première mesure lisait 36 fois « 35 mm < 2d » comme
   « 35 < 2 » : un nombre collé à une lettre est un coefficient, pas un terme.
+
+## Lot du 23/12/2026 (lot DH, étape 5, E2) : les étiquettes d'un dessin, rangées ensemble à leur taille finale
+
+Décision du bureau du 23/12/2026 pour les dessins des notes : « Textes lisibles à l'impression, placés sans chevauchement ».
+
+- **Le défaut.** Chaque schéma posait ses étiquettes une à une, à leur place d'écran, sans les connaître toutes ; la note
+  grandissait les plus petites APRÈS les avoir posées (jamais sous 6 pt), et une pièce peinte après une étiquette la
+  couvrait : « R = 35 kN » sur « aile horizontale rabattue », « r = 6 » qui cachait la moitié de « dy = 2 », « T = 25 kN »
+  sur « m = 56 », « 8×Ø22 » sous la platine. 162 fautes au registre à la fin de l'étape 4 (148 cornière, 14 assemblages).
+- **La passe** (`acier/etiquettes.py`, une seule mécanique pour la cornière, les assemblages, les soudures et le
+  garde-corps ; moteur, bibliothèque standard). Sur le dessin FINI, quand son échelle d'impression est connue
+  (`Dessinateur.ranger(dessin, echelle)`, appelé par `dessins.tailler`, et le plan de principe) : la taille finale
+  d'abord ; les formes, puis les textes ; les étiquettes rangées ensemble par la règle commune (`rdm/placement.py`) —
+  celles qui ont leur place la gardent, une cote glisse le long de sa ligne, les autres vont à la place libre la moins
+  chère, reliées à leur point d'un trait fin quand elles s'en écartent.
+- **La légende d'une vue.** Une étiquette sans place n'est jamais posée sur une autre ni perdue : elle s'écrit sous la vue,
+  à la taille du dessin, dans sa boîte (`legender`) — la vue grandit d'autant. Sur le corpus : aucun refus.
+- **La taille minimale.** Aucun texte d'un dessin de note sous 6 pt imprimés (`TEXTE_MIN_PT`) ; un indice se lit avec son
+  symbole (0,70 de son corps, 5,2 pt au moins, comme les formules).
+- **Les symboles à indice** (« h_ef », « b_p », « σ_éq ») se notent « _ » dans un schéma ; ses deux peintres (`vers_svg`,
+  `rapport.peindre`) les composent. La note des cornières, dont les formules écrivent l'indice en ligne (« σéq »,
+  « fy/γM0 »), écrit ses dessins de même (`note_a3_plan.en_ligne`).
+- **L'écran** peint par la même passe (`vers_svg` → `etiquettes.degager`) : un dessin dont rien ne se touche est rendu tel
+  quel ; sinon l'étiquette se déplace sur place, dans son groupe (la cote et sa valeur se survolent ensemble).
+- **Une grandeur, une écriture** (S3, 6) : la cornière écrit R et H à deux décimales au moins dans ses dessins (« R = 35,00
+  kN », comme son champ et ses résultats) ; le pied de poteau, C et T au dixième, comme ses résultats ; le cartouche de la
+  cornière, e1 comme la page 2 (« 37,5 »).
+- **Les cases du cartouche.** Le kit déclare chaque case (une zone « cartouche » par case, `ndc_pdf/releve_textes.py`) ; le
+  juge des textes de dessin signale un texte qui sort de la sienne de plus de 0,5 pt (« ÉCHELLE DE L'ÉLÉVATION » en
+  sortait de 5,2 pt).
+- **Les contrôles** : `tests/test_etiquettes.py` (la passe, la légende, la famille des vues des quatre modules : 0 refus, 0
+  chevauchement, à l'écran et à l'échelle de la note) ; `tests/test_textes_dessins.py` (l'encre lue sur le PDF de chaque
+  note du corpus, les cases, la plus petite taille de texte de dessin par genre de note).
 
 ## Points propres au lot suivant
 
