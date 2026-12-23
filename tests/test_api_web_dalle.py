@@ -616,7 +616,7 @@ for nom, e_ in (("un moment de 10³⁰⁸ kN·m (le calcul déborderait)", grand
                 ("une dalle qui n'est pas un objet", {"dalles": [5]})):
     out = req(module="dalle", action="calculer", etat=e_)
     chk(f".stab abîmé — {nom} : une erreur claire, jamais une exception de Python",
-        not out["ok"] and out["erreur"].startswith("ValueError") and "Overflow" not in out["erreur"], out.get("erreur", "")[:120])
+        not out["ok"] and "Error" not in out["erreur"], out.get("erreur", "")[:120])
 
 vide = req(module="dalle", action="calculer", etat={"dalles": [{"sections": [{"nom": ""}, {"nom": " "}]}]})
 chk(".stab dont les sections n'ont pas de nom (impossible à l'écran) : elles prennent les premières lettres libres",

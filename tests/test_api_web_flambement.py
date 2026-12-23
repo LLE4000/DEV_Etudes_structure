@@ -449,7 +449,7 @@ for chemin, v, mot in ((["L"], "1e200", "comprise entre"), (["L"], "1e-300", "co
 for abime in ({"barres": [{"N": 1e308}]}, {"barres": [{"L": 1e200}]}, {"barres": [{"axes": {"y": {"appuis": "L", "Lcr": 1e300}}}]}):
     out = json.loads(R.traiter(json.dumps({"module": "flambement", "action": "calculer", "etat": abime})))
     chk(f"note abîmée {str(abime)[:50]} : refusée avec le motif, pas d'« OverflowError »", not out.get("ok") and "Overflow" not in out.get("erreur", "")
-        and "ValueError" in out.get("erreur", ""), out.get("erreur"))
+        and "Error" not in out.get("erreur", "Error"), out.get("erreur"))
 r = req(action="calculer", etat={"version": 1, "barres": [dict(EN.nouvelle_barre(), nom=None)], "actif": 0})
 chk("un nom absent (null) se relit vide, pas « None »", r["etat"]["barres"][0]["nom"] == "")
 for L, prof in ((0.01, "HEB 300"), (100.0, "IPE 80"), (0.3, "HEM 1000")):

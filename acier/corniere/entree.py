@@ -27,7 +27,7 @@ from functools import lru_cache
 from typing import Dict, List, Optional, Tuple
 
 import acier.materiaux as MA
-from acier.ecriture import signe as _signe   # (le signe « − » du moteur, T2 : une source, acier/ecriture.py)
+from acier.ecriture import exacte as _exacte, repete as _repete, saisie as _saisie, signe as _signe   # (une source : T2, K4.5)
 from acier.flambement import normes as NO
 from acier.profiles import catalogue as CAT
 from acier.profiles.designation import ecrite
@@ -212,24 +212,15 @@ def nouvelle_corniere(nom: str = "Cornière 1") -> Dict:
 
 # ------------------------------------------------------------------ la section (dimensions selon l'aile horizontale)
 def _g(x: float) -> str:
-    # (lot DH, étape 4, Traitement — T2, constat « écritures » 4) le signe « − » (``acier.ecriture.signe``) : « Y − dy − d0/2
-    # = −34 mm », jamais « -34 »
-    return _signe(f"{x:g}".replace(".", ","))
+    # (lot DH, étape 4, Traitement — T2, constat « écritures » 4) le signe « − » (« Y − dy − d0/2 = −34 mm », jamais « -34 ») ;
+    # étape 5 : l'écrivain de la saisie (au millième, les milliers groupés) — à six chiffres, 1 234 567 kN s'écrivait
+    # « 1,23457e+06 »
+    return _saisie(x)
 
 
-def _exact(x: float) -> str:
-    """Un nombre SAISI écrit sans l'arrondir (douze chiffres significatifs, à la virgule) : un refus qui le cite ne doit pas
-    montrer une valeur admise (« f_y = 355 : pas une nuance » pour 355,0000001 — audit du 28/11/2026, COR-E14)."""
-    return _signe(f"{x:.12g}".replace(".", ","))           # (« R = −20 kN », T2)
-
-
-def _lu(x) -> str:
-    """(lot DH, étape 4, reliquats 33 et K4.5) Une valeur REFUSÉE, telle qu'un refus la répète : un nombre écrit à la
-    française sans l'arrondir (``_exact`` : « 2,5 », jamais la repr Python « 2.5 ») ; un autre texte entre guillemets
-    français (« abc »)."""
-    if isinstance(x, (int, float)) and not isinstance(x, bool):
-        return _exact(x)
-    return f"« {x} »"
+# (lot DH, étape 5 — une seule source) la valeur qu'un refus répète : ``acier.ecriture.repete`` et ``exacte`` (douze chiffres
+# significatifs : « f_y = 355,0000001 : pas une nuance », jamais « 355 » — audit du 28/11/2026, COR-E14) ; la cornière avait
+# les siennes (``_lu``, ``_exact``), sans les milliers groupés
 
 
 def _f(x: float, nd: int = 1) -> str:
@@ -313,7 +304,7 @@ def depuis_v1(c: Dict) -> Dict:
 def _nombre(cle: str, x) -> float:
     libelle = CHAMPS[cle][2]
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{libelle} : un nombre est attendu, pas {_lu(x)}")
+        raise ValueError(f"{libelle} : un nombre est attendu, pas {_repete(x)}")
     x = float(x)
     if not math.isfinite(x):
         raise ValueError(f"{libelle} : nombre infini ou indéterminé")
@@ -364,7 +355,7 @@ def normaliser(c: Dict) -> Dict:
             _exiger(v in CHOIX[k][1], f"{k} : « {v} » n'est pas un choix admis ({' ou '.join(CHOIX[k][1])})")
         elif k in ENTIERS:
             _exiger(not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v) and float(v).is_integer(),
-                    f"{CHAMPS[k][2]} : un entier est attendu, pas {_lu(v)}")
+                    f"{CHAMPS[k][2]} : un entier est attendu, pas {_repete(v)}")
             v = int(v)
         else:
             v = _nombre(k, v)
@@ -381,7 +372,7 @@ def normaliser(c: Dict) -> Dict:
     sec = section(out)
     e, r, larg, haut = sec["e"], sec["r"], sec["larg"], sec["haut"]
     # --- matériau
-    _exiger(out["fy"] in FY_ADMIS, f"f_y = {_exact(out['fy'])} N/mm² : pas une nuance du site "
+    _exiger(out["fy"] in FY_ADMIS, f"f_y = {_exacte(out['fy'])} N/mm² : pas une nuance du site "
                                    f"({', '.join(_g(x) for x in FY_ADMIS)})")
     try:
         limite_elastique(out)

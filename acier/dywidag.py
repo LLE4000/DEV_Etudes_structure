@@ -33,6 +33,8 @@ Bibliothèque standard seule.
 import math
 from typing import Dict, List, Optional
 
+from acier import ecriture as ECR
+
 DOCUMENT = "DYWIDAG, brochure « DYWIDAG Form Ties » (anglais, PDF du 27/05/2026, téléchargement du 26/05/2026)"
 SITE = "concrete.dywidag.com"
 # les documents publics (vérifiés le 02/12/2026 : ils répondent) — la brochure et la page du produit
@@ -107,7 +109,7 @@ def barre(reference: str) -> Dict:
             return {"reference": ref, "gamme": gamme, "nom": g["nom"], "type": g["type"], "soudure": g["soudure"],
                     "d_nom": dn, "d_filet": df, "nuance": nuance, "F_max": fmax, "F_service": fser, "masse": masse,
                     "remarque": rem, "page": PAGE_GAMME, "galvanisee": f"{ref}/V"}
-    raise ValueError(f"référence DYWIDAG inconnue : {reference!r} ({', '.join(REFERENCES)})")
+    raise ValueError(f"référence DYWIDAG inconnue : {ECR.repete(reference)} ({', '.join(REFERENCES)})")
 
 
 def recalcul(reference: str) -> Dict:

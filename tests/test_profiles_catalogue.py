@@ -136,8 +136,8 @@ chk("forme ancienne : clés de profiles_test.json, type = famille, hi = h − 2t
     and "HEB 200" not in leg)
 chk("colonnes : chaque colonne a libellé, unité, groupe, décimales ; les défauts existent",
     all(c in CAT.LIBELLE and c in CAT.GROUPE_DE for c in CAT.DEFAUT_COLONNES) and set(CAT.GROUPE_DE.values()) == set(CAT.GROUPES_COLONNES))
-chk("formatage français : 1 943,4 ; Iw grand en ×10³ ; absent → —",
-    CAT.formater(1943.41, "Iy") == "1 943,4" and "×10³" in CAT.formater(125000.0, "Iw") and CAT.formater(None, "Iy") == "—")
+chk("formatage français : 1 943,4 (espace fine insécable) ; « − » ; Iw grand en ×10³ ; absent → —",
+    CAT.formater(1943.41, "Iy") == "1\u202f943,4" and CAT.formater(-40.21, "y_s") == "−40,2" and "×10³" in CAT.formater(125000.0, "Iw") and CAT.formater(None, "Iy") == "—")
 # préférences : fichier temporaire pour ne pas toucher au fichier livré
 orig = CAT.CHEMIN_PREFS
 try:

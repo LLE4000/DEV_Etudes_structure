@@ -71,7 +71,7 @@ def repartition(position: str, angle: Optional[float] = None) -> Tuple[float, fl
             raise Refus("barre inclinée : l'angle α sur l'horizontale est à saisir (0 à 90°)")
         a = math.radians(angle)
         return math.sin(a), math.cos(a)
-    raise Refus(f"position de la barre : horizontale, verticale ou inclinée — reçu {position!r}")
+    raise Refus(f"position de la barre : horizontale, verticale ou inclinée — reçu {EC.repete(position)}")
 
 
 def longueur(barre: Dict) -> float:
@@ -421,7 +421,7 @@ def troncons(barre: Dict, s: Dict, pour_mcr: bool = False) -> List[Dict]:
             continue
         x, genre = PO.ramener(float(m["x"]), L), m.get("genre", "complet")
         if genre not in GENRES_MAINTIEN:
-            raise Refus(f"maintien : genre parmi {', '.join(GENRES_MAINTIEN)} — reçu {genre!r}")
+            raise Refus(f"maintien : genre parmi {', '.join(GENRES_MAINTIEN)} — reçu {EC.repete(genre)}")
         if not 0.0 <= x <= L:
             raise Refus(f"maintien à {EC.signe(FMT.nb(x))} m : hors de la barre (0 à {FMT.nb(L)} m)")   # (« − », T2)
         if genre == "complet":

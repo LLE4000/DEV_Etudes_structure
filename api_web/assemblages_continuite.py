@@ -16,12 +16,15 @@ from acier.assemblages.poutre_poutre.eclisses import (benchmark as BEC, entrees 
                                                       notation as NEC, predim as PEC, schemas as SEC, synthese as YEC,
                                                       texte as TEC, verifs as VEC)
 from acier.bibliotheques import DB, PERSO, find
-from acier.formats import F, nb
 from acier.js import N, js_str
 
 from . import assemblages as A
 from . import assemblages_poutre as AP
 from . import commun as C
+
+# (lot DH, étape 5) les nombres des textes de l'écran : ceux de ``commun`` — un résultat (``fr``), une saisie (``saisie``) —, le
+# signe « − » et les milliers à l'espace fine ; ``acier.formats.F`` et ``nb`` écrivaient « -2,64 MPa », « 22300 mm² »
+F, nb = C.fr, C.saisie
 
 CLE = "eclisses"
 NON_REVERIFIES = ("résistance et stabilité des poutres elles-mêmes (flexion, déversement, cisaillement de la section brute)",
@@ -256,12 +259,12 @@ def _lignes_resultat(R, u):
     out = ""
     if len(R.cas) > 1:
         for i, c in enumerate(R.cas):
-            quoi = (f"N {C.nb(c.N)} · V {C.nb(c.V)} · M {C.nb(c.M)} — {C.esc(A._minuscule(YEC.COURT.get(c.cle, c.cle)))}")
+            quoi = (f"N {C.saisie(c.N)} · V {C.saisie(c.V)} · M {C.saisie(c.M)} — {A.math_html(A._minuscule(YEC.COURT.get(c.cle, c.cle)))}")
             out += C.ligne_verif(c.nom, quoi, A.taux(A.eta_vu(c.eta, c.eta <= 1 + 1e-9)), _niveau(c.eta), gov=i == R.cas_gouv)
     cl = R.classe
     if not cl.get("defini", True):
         # (reliquat 14) le cas que le moteur nomme (« Mj,Rd non défini : … »), sans classement ni pourcentage
-        out += C.ligne_verif("Résistance du joint", C.esc(cl.non_defini), None, "c", calcul="geometrie", etat_txt="non classé")
+        out += C.ligne_verif("Résistance du joint", A.math_html(cl.non_defini), None, "c", calcul="geometrie", etat_txt="non classé")
         return out
     out += C.ligne_verif("Résistance du joint", f"M<sub>j,Rd</sub> = {C.fr(cl.Mj, 1)} kN·m · {C.pc(A.taux(cl.rapport))}{C.NBSP}% de "
                          f"M<sub>pl,Rd</sub>", None, "c", calcul="geometrie", etat_txt="pleine" if cl.pleine else "partielle")
@@ -384,13 +387,13 @@ def _aucune_solution(cfg, X, court: bool = False) -> str:
         a = next((x for x in R.alerts if x.block), None)
         titre, det = NEC.ligne_alerte(a, R) if a is not None else ("géométrie non valide", "")
         return (f"<b>Aucune solution : la géométrie n'est pas valide.</b> Quelle que soit la disposition des boulons — "
-                f"{C.esc(titre)}" + (f" ({C.esc(det)})" if det else "") + ". À corriger d'abord.")
+                f"{A.math_html(titre)}" + (f" ({A.math_html(det)})" if det else "") + ". À corriger d'abord.")
     if b is None or b.gov is None:
         return ("<b>Aucune solution avec ce profilé.</b> Aucun boulon (M12 à M36) ne loge dans la semelle avec ces "
                 "couvre-joints : la rondelle porterait sur le congé, ou la pince de rive manque. Changer la disposition des "
                 "couvre-joints, ou prendre un profilé à semelle plus large.")
     g = b.gov
-    reste = (f"<b>{C.esc(g.grp)} · {C.esc(A._minuscule(A._court(cfg, g)))}</b> reste à "
+    reste = (f"<b>{C.esc(g.grp)} · {A.math_html(A._minuscule(A._court(cfg, g)))}</b> reste à "
              f"{C.pc(A.taux(min(b.R.eta_max, 9.99)))}{C.NBSP}% ({A._comparaison(cfg, g)}). ")
     if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith(("els_se", "els_am")):
         return ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else "Tous les diamètres ont été essayés : au mieux, ")

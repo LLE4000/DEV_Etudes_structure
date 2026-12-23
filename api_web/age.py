@@ -52,7 +52,7 @@ BROUILLON = "saisie_refusee"    # le site : un relevé refusé, gardé à l'écr
 # L'AVIS dit UNE fois à l'ouverture : ``normaliser`` (une note d'avant) le pose sous CLE_AVIS ; ``resultat`` le montre
 # en tête du résultat et le RETIRE de l'état.
 CLE_AVIS = "avis_ouverture"
-AVIS_V1 = ("Note d'avant le 10/11/2026 : le module « Maturité du béton » a été refait sur la norme (objectifs datés, heure du "
+AVIS_V1 = ("Note d'avant le 10/11/2026 : le calcul de la maturité a été refait sur la norme (objectifs datés, heure du "
            "bétonnage, loi de température belge) ; les données sont à ressaisir (les noms des coulages sont gardés).")
 
 SOURCES_T = (("constante", "Constante"), ("releve", "Relevé"), ("meteo", "Météo du lieu"))
@@ -254,7 +254,7 @@ def normaliser(etat: Dict) -> Dict:
     version = etat.get("version")
     actif = _indice(etat.get("actif", 0))
     if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-        raise ValueError(f"note enregistrée par une version plus récente du module (version {version}) : elle ne se relit pas ici")
+        raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
     if version != VERSION or any(EN.est_ancien(c) for c in coulages):
         out = {"version": VERSION, "coulages": [EN.depuis_ancien(c, f"Coulage {i + 1}") for i, c in enumerate(coulages)]}
         out["actif"] = min(max(0, actif), len(out["coulages"]) - 1)
@@ -975,7 +975,7 @@ def _aide_loi() -> str:
     k0, T_nul, T_norme = C.nb(L.k_nbn(0.0), 2), _moins(C.nb(L.T_NUL_NBN, 0)), _moins(C.nb(L.K_NBN_NORME[0][0], 0))
     return ("k(T), ce que vaut un jour à T par rapport à un jour à 20 °C — " + " ; ".join(lignes) + ". La NBN B 15-400 (complément belge "
             "à l'EN 13670, « âge fictif ») est la loi par défaut : c'est la norme belge, plus prudente que (B.10) par temps froid. Sous "
-            f"0 °C elle compte encore un peu ({k0} à 0 °C ; le tableau de la norme s'arrête à {T_norme} °C, le module le prolonge jusqu'à 0 à "
+            f"0 °C elle compte encore un peu ({k0} à 0 °C ; le tableau de la norme s'arrête à {T_norme} °C, prolongé ici jusqu'à 0 à "
             f"{T_nul} °C) et rien de plus au-dessus de 20 °C. (B.10) est écrite pour la cure thermique, et compte 0 sous 0 °C. E_a saisie : "
             f"l'énergie d'activation donnée par la centrale ({C.nb(L.EA_MIN, 0)} à {C.nb(L.EA_MAX, 0)} kJ/mol) — plus elle est haute (ciments "
             "au laitier), plus le béton durcit lentement au froid : le tableau belge peut alors être optimiste.")
@@ -1351,7 +1351,7 @@ def _ligne_tab(r: Dict, o: Dict, gov: bool) -> Dict:
 
 
 def _pied_fenetre(r: Dict) -> str:
-    return (f'<div class="ck-autres age-pied-ck"><b>Non couvert par ce module</b> : {C.symb_math(" ; ".join(r["non_couvert"]))}.</div>')
+    return (f'<div class="ck-autres age-pied-ck"><b>Non couvert</b> : {C.symb_math(" ; ".join(r["non_couvert"]))}.</div>')
 
 
 def _volets(r: Dict, nom: str) -> str:

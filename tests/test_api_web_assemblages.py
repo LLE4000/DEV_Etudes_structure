@@ -1373,7 +1373,7 @@ v9 = html.unescape(v9.group(1)) if v9 else ""
 chk("plat d'âme tp = 300 mm : « Calcul impossible — plat : S355 laminé de 300 mm, au-delà du tableau 3.3 ANB (250 mm) », "
     "sans « HorsTable » ni « Données incomplètes »", v9 == "plat : S355 laminé de 300 mm, au-delà du tableau 3.3 ANB (250 mm)", v9)
 chk("… un autre calcul impossible garde « Données incomplètes » et son motif",
-    A.motif_impossible("ValueError : x") == "Données incomplètes : ValueError : x")
+    A.motif_impossible("ValueError : x") == "Données incomplètes : x" and A.motif_impossible("TypeError : x") == "Données incomplètes : TypeError : x")
 _mi0 = A.motif_impossible
 A.motif_impossible = lambda err: "Données incomplètes : " + err          # l'affichage d'avant : le message brut
 try:

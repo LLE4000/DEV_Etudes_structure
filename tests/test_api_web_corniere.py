@@ -282,8 +282,12 @@ def controle_resultat(mod, etat, nom_cas):
     attendus_ck = {"s0", "s1", "geometrie", "efforts"} | ({"s2"} if m["configuration"] == "A" else set())
     if calculs != attendus_ck or any(f'id="ck-{k}"' not in rep["volets"] for k in calculs):
         f.append(f"fenêtres {calculs} ≠ {attendus_ck}")
-    if (m["mode"] == EN.HISTORIQUE) != ("(C57)" in rep["volets"] and "(I37)" in rep["volets"]):
-        f.append("la cellule du classeur n'est pas là où elle doit être")
+    # (lot DH, étape 5 — E9 : une place dédiée) les cellules du classeur en tête de chaque groupe, plus dans les formules
+    tetes = " ".join(re.findall(r'class="ck-comb">([^<]*)<', rep["volets"]))
+    if (m["mode"] == EN.HISTORIQUE) != ("C57" in tetes and "I37" in tetes):
+        f.append("les cellules du classeur ne sont pas en tête de leur groupe")
+    if re.search(r"\([A-Z]{1,2}\d{2,4}\)", rep["volets"]):
+        f.append("une cellule du classeur entre parenthèses dans une formule")
     # le résumé et les vues
     if rep["resume"]["taux"] != C.pct(m["taux_max"]) or rep["resume"]["niveau"] != niv_att:
         f.append(f"résumé {rep['resume']}")
@@ -407,8 +411,9 @@ chk("ELU : le bloc Ancrages n'a que N_ELU = H/n et V_ELU = R/n (R saisie à l'EL
     and K._n(mU["ancrages"]["N_ELU"], "kN") in rU["resultat"], None)
 chk("ELU : les fenêtres écrivent les limites f_y/γ_M0 et le taux σ_éq/(f_y/γ_M0) ; le titre du moteur « limites ELU » ; pas de cellule H31 (σ_adm du classeur)",
     "f<sub>y</sub> / γ<sub>M0</sub>" in rU["volets"] and "σ<sub>éq</sub> / (f<sub>y</sub>/γ<sub>M0</sub>)" in rU["volets"]
-    and "σ/(f<sub>y</sub>/γ<sub>M0</sub>) (I31)" in rU["volets"] and "τ/(f<sub>y</sub>/(√3·γ<sub>M0</sub>)) (I34)" in rU["volets"]
-    and "limites ELU" in rU["volets"] and "(H31)" not in rU["volets"] and "σ<sub>adm</sub>" not in rU["volets"], None)
+    and "σ/(f<sub>y</sub>/γ<sub>M0</sub>)</span>" in rU["volets"] and "τ/(f<sub>y</sub>/(√3·γ<sub>M0</sub>))</span>" in rU["volets"]
+    and re.search(r'class="ck-comb">[^<]*I31, I34', rU["volets"])
+    and "limites ELU" in rU["volets"] and "H31" not in rU["volets"] and "σ<sub>adm</sub>" not in rU["volets"], None)
 chk("ELU : l'en-tête des vues dit l'état limite et sa limite (f_y/γ_M0 = 355, γ_M0 = 1), pas le coef ; en ELS, σ_adm = 236,7 et le coef",
     all("ELU" in v["entete"] and "f<sub>y</sub>/γ<sub>M0</sub> = 355" in v["entete"] and "γ<sub>M0</sub> = 1" not in v["entete"] and "coef" not in v["entete"]
         and "σ<sub>adm</sub>" not in v["entete"] for v in rU["vues"])
@@ -693,9 +698,16 @@ for nom_cas, etat in ETATS.items():
     chk(f"fenêtres : chaque ligne « expression = valeurs = résultat » réévaluée ({n}) — {nom_cas}", not fautes and n >= 60, fautes[:3])
 print(f"     ({total} lignes de formules réévaluées)")
 vol = rep_h["volets"]
-chk("cinq fenêtres (sections, ancrages, comparaison, géométrie, efforts) ; les cellules du classeur entre parenthèses en historique (C19, C35, C57, I37, C82…)",
-    all(f'id="ck-{k}"' in vol for k in ("s0", "s1", "s2", "geometrie", "efforts")) and all(f"({c})" in vol for c in ("C19", "C35", "C57", "I37", "C82", "H31")), None)
-chk("en équilibre et en B, aucune cellule du classeur", "(C57)" not in rep_e["volets"] and "(C57)" not in rB["volets"] and "(I37)" not in rB["volets"], None)
+chk("cinq fenêtres (sections, ancrages, comparaison, géométrie, efforts) ; les cellules du classeur en tête de chaque groupe en historique (C19, C35, C57, I37, C82…), jamais dans une formule",
+    all(f'id="ck-{k}"' in vol for k in ("s0", "s1", "s2", "geometrie", "efforts"))
+    and all(re.search(r'class="ck-comb">[^<]*\b' + c + r"\b", vol) for c in ("C19", "C35", "C57", "I37", "C82", "H31"))
+    and not re.search(r"\([A-Z]{1,2}\d{2,4}\)", vol), None)
+chk("en équilibre et en B, aucune cellule du classeur", "C57" not in rep_e["volets"] and "C57" not in rB["volets"] and "I37" not in rB["volets"], None)
+from acier.corniere import formules as _FOC  # noqa: E402 — la note
+_bl = [b for e_ in (ETATS.values()) for b in MO.verifier(e_["cornieres"][0])["calcul"]]
+chk(f"les cellules d'un groupe : la copie nommée de l'écran est celle de la note ({len(_bl)} blocs)",
+    len(_bl) > 20 and all(K._cellules(b["formules"]) == _FOC.cellules(b) for b in _bl)
+    and any(K._cellules(b["formules"]) for b in _bl), None)
 chk("la fenêtre des sections dit la combinaison de chaque coupe ; celle de la géométrie liste les 9 combinaisons (jeux par défaut 10 et 5, § 9.4)",
     vol.count('class="ck-comb"') >= 6 and "charge à X + 10, ancrage à Y + 5" in vol and vol.count("<li>charge à X") == 9, vol.count("<li>charge à X"))
 re_a = saisir(v1_ := req(action="calculer", etat=K.NOTE_V1)["etat"], "entraxe", "80")
@@ -887,8 +899,8 @@ chk("témoin : le module tel quel passe les mêmes contrôles", not controle_res
 # (lot DH, étape 4, P8 — K2.6 de la cornière, décision Q3 a) Les REPÈRES INTERNES de l'écran : chaque réponse des cas de
 # référence (texte, infobulles, messages) lue par les motifs du JUGE COMMUN des notes (tests/outils_notes/
 # juge_sans_taux.regle, IMPORTÉ). Avant : « méthode historique (classeur P8) » ×485 (écran 149, infobulles 192, messages
-# 144). La cellule du classeur entre parenthèses, écrite derrière une formule du mode historique pour la comparaison avec
-# le classeur, n'est pas un motif du juge : elle reste (une colonne dédiée : à l'étape suivante).
+# 144). Lot DH, étape 5 : la cellule du classeur entre parenthèses, écrite derrière chaque formule du mode historique, se lit
+# en tête de son groupe (comme dans la note) — le juge des notes (REPERES_NOTES) lit la forme entre parenthèses.
 def reperes_corniere():
     sys.path.insert(0, os.path.join(RACINE, "tests"))
     from outils_gardes import rejeu as RJ

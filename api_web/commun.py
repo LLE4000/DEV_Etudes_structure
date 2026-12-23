@@ -244,6 +244,17 @@ def ecart(x: Optional[float], ref: Optional[float], nd: int = 1, nd_ref: int = 0
 ARRONDIS_TXT = tuple((a, "aucun" if not a else f"{nb(a)} cm") for a in POSITION.ARRONDIS)
 
 
+_EXPOSANTS = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def puissance(x: float, nd: int = 0, fois: str = "·") -> str:
+    """Un nombre écrit en puissance de dix, ``nd`` décimales : « 6·10⁻¹⁷ », « 3,7·10⁻⁶ », « −1,00 × 10³⁰⁰ » ; zéro : « 0 »."""
+    if not x:
+        return "0"
+    m, e = f"{float(x):.{nd}e}".split("e")
+    return f"{_signe(m.replace('.', ','))}{fois}10{str(int(e)).translate(_EXPOSANTS)}"
+
+
 def qte(x: Optional[float], unite: str, nd: int = 1) -> str:
     """Une QUANTITÉ : la valeur (``fr``) et son unité liées par une espace insécable — « 1 380,5 kg/m³ » ne se coupe
     jamais entre le nombre et l'unité, ni dans l'unité (« t / m³ » : ses espaces deviennent insécables). ``unite`` est
@@ -800,7 +811,7 @@ def refus_fichier(f) -> Optional[str]:
     caractère de contrôle ou invisible ; un type parmi TYPES_FICHIER ; un texte de 5 Mo au plus (UTF-8). Un fichier
     BINAIRE (TYPES_BINAIRES : la note PDF) porte « base64 » à la place de « texte » : du base 64 valide, 15 Mo au plus."""
     if not isinstance(f, dict):
-        return "le module n'a pas rendu de fichier"
+        return "aucun fichier n'a été préparé"
     nom, typ, texte_ = f.get("nom"), f.get("type"), f.get("texte")
     if not isinstance(nom, str) or not nom.strip(" ."):
         return "le nom du fichier est vide"

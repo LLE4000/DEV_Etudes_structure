@@ -37,6 +37,7 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+from acier import ecriture as ECR
 from acier import materiaux as MA
 
 from .affichage import ecart, nombre, saisie
@@ -454,9 +455,9 @@ def _vec(v, quoi: str) -> Vec3:
     try:
         x = (float(v[0]), float(v[1]), float(v[2]))
     except (TypeError, ValueError, IndexError, KeyError):
-        raise ValueError(f"base du joint : {quoi} illisible ({v!r}), trois composantes attendues") from None
+        raise ValueError(f"base du joint : {quoi} illisible ({ECR.repete(v)}), trois composantes attendues") from None
     if not all(math.isfinite(c) for c in x):
-        raise ValueError(f"base du joint : {quoi} illisible ({v!r})")
+        raise ValueError(f"base du joint : {quoi} illisible ({ECR.repete(v)})")
     return x
 
 
@@ -662,7 +663,7 @@ def epaisseurs(config: Optional[str], p: Dict) -> Dict:
         try:
             x = float(t)
         except (TypeError, ValueError):
-            raise MA.HorsTable(f"épaisseur invalide : {t!r}") from None
+            raise MA.HorsTable(f"épaisseur invalide : {ECR.repete(t)}") from None
         if not x > 0.0:
             raise MA.HorsTable(f"épaisseur invalide : {saisie(x)} mm")
         return (x, "lamine")

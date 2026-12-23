@@ -257,7 +257,8 @@ def _ancrages() -> Dict:
         d = AN.lire()
         d["erreur"] = None
     except (OSError, ValueError) as e:
-        d = {"titre": "Ancrages et recouvrements", "etat": "Tableaux du bureau à venir", "aide": "", "tableaux": [], "erreur": str(e)}
+        d = {"titre": "Ancrages et recouvrements", "etat": "Tableaux du bureau à venir", "aide": "", "tableaux": [],
+             "erreur": str(e).replace(f"{AN.FICHIER}, ", "").replace(AN.FICHIER, "le fichier des tableaux")}
     return d
 
 
@@ -442,10 +443,10 @@ def _r_classes(c: Dict) -> Dict:
         leg = (f"<b>{C.esc(EC.SOURCE_BETON)}</b> : les formules du tableau, arrondies comme lui (f<sub>ctm</sub> au 0,1 MPa, "
                "E<sub>cm</sub> au GPa) ; la valeur exacte est dans la fiche.")
     else:
-        leg = (f"<b>Méthode du bureau</b> : α<sub>b</sub> et μ lus dans {C.esc(K.FICHIER_CLASSES)} ; "
-               f"τ<sub>adm</sub> = k·f<sub>ck,cube</sub> / {C.nb(PM.GAMMA_TAU)}, k = {taus}, calculés comme le module Poutre.")
+        leg = (f"<b>Méthode du bureau</b> : α<sub>b</sub> et μ, valeurs du bureau ; "
+               f"τ<sub>adm</sub> = k·f<sub>ck,cube</sub> / {C.nb(PM.GAMMA_TAU)}, k = {taus}, comme le calcul des poutres.")
     tab = f'<table class="db-tab"><thead><tr>{th}</tr></thead><tbody>{corps}</tbody></table>'
-    pied = (f"{len(lignes)} classes · {C.esc(K.FICHIER_CLASSES)} (les classes des modules Poutre, Dalle et Prédalle) · "
+    pied = (f"{len(lignes)} classes, celles des calculs de poutre, de dalle et de prédalle · "
             "la classe choisie est surlignée ; « Colonnes » (Données) passe de l'EN 1992-1-1 à la méthode du bureau.")
     # la fiche
     def v(k, nd):
@@ -464,9 +465,9 @@ def _r_classes(c: Dict) -> Dict:
                                classe="db-verdict")
     messages = ""
     if x.get("tau_lim_fichier") is not None:
-        messages += C.message(f"« tau_lim » de {C.esc(K.FICHIER_CLASSES)} ({C.qte(x['tau_lim_fichier'], 'N/mm²', 2)} pour "
-                              f"{C.esc(x['nom'])}) n'est lu par aucun module de calcul : les τ<sub>adm</sub> des modules Poutre, Dalle et "
-                              "Prédalle sont calculés depuis f<sub>ck,cube</sub> (fiche, méthode du bureau).")
+        messages += C.message(f"τ<sub>lim</sub> = {C.qte(x['tau_lim_fichier'], 'N/mm²', 2)}, donné avec {C.esc(x['nom'])} dans la liste "
+                              "du bureau, n'entre dans aucun calcul : τ<sub>adm</sub> est calculé depuis f<sub>ck,cube</sub> (fiche, "
+                              "méthode du bureau).")
     # la fenêtre : les formules avec les valeurs de la classe
     fck = x["fck"]
     if fck <= EC.FCK_LIMITE_FCTM:
@@ -477,22 +478,21 @@ def _r_classes(c: Dict) -> Dict:
            _fx(["f_ctk,0,05", "0,7·f_ctm", f"0,7 × {C.fr(x['fctm'], 3)}"], f"{C.fr(x['fctk_005'], 3)} MPa"),
            _fx(["f_ctk,0,95", "1,3·f_ctm", f"1,3 × {C.fr(x['fctm'], 3)}"], f"{C.fr(x['fctk_095'], 3)} MPa"),
            _fx(["E_cm", "22·(f_cm/10)^0,3", f"22 × ({C.nb(x['fcm'])}/10)^0,3"], f"{C.fr(x['Ecm'], 2)} GPa")]
-    # (le nom du fichier n'entre pas dans une formule : « beton_classes » y deviendrait un indice ; il est en tête)
-    bureau = [_fx([sym, "valeur du fichier des classes"], C.nb(x[k], 4)) for k, sym in (("alpha_b", "α_b"), ("mu_a500", "μ_B500"), ("mu_a400", "μ_B400"))]
+    bureau = [_fx([sym, "valeur du bureau"], C.nb(x[k], 4)) for k, sym in (("alpha_b", "α_b"), ("mu_a500", "μ_B500"), ("mu_a400", "μ_B400"))]
     bureau += [_fx([f"τ_adm,{b}", f"k_{b}·f_ck,cube / {C.nb(PM.GAMMA_TAU)}", f"{C.nb(k)} × {C.nb(x['fck_cube'])} / {C.nb(PM.GAMMA_TAU)}"],
                    f"{C.fr(x[cle], 3)} N/mm²") for b, k, cle in _k_tau()]
-    fen = _fenetre(f"Béton {C.esc(x['nom'])} · d'où viennent les valeurs", "chaque valeur avec sa formule ou son fichier",
-                   [f"Classe lue dans <b>{C.esc(K.FICHIER_CLASSES)}</b>", C.esc(EC.SOURCE_BETON),
-                    "τ<sub>adm</sub> : le calcul du module Poutre"],
+    fen = _fenetre(f"Béton {C.esc(x['nom'])} · d'où viennent les valeurs", "chaque valeur avec sa formule ou son origine",
+                   ["Classe : <b>liste du bureau</b>", C.esc(EC.SOURCE_BETON),
+                    "τ<sub>adm</sub> : comme le calcul des poutres"],
                    _texte_fx([("EN 1992-1-1 · tableau 3.1", ec2), ("Méthode du bureau", bureau)]),
                    '<div class="ck-autres">Les formules du tableau 3.1 sont confrontées au tableau publié, de C12/15 à '
                    'C90/105, à chaque contrôle du site.</div>')
     return {"ligne": x["nom"], "titre_ligne": "Classe", "table": _vue(tab, leg, pied), "legende": f"{len(lignes)} classes · {dict(K.GROUPES_CLASSES)[groupe]}",
             "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen, "vues_plus": [],
             "phrase": f"<b>Béton {C.esc(x['nom'])}</b> · f<sub>ck</sub> = {C.qte(x['fck'], 'MPa', 0)} · f<sub>ck,cube</sub> = {C.qte(x['fck_cube'], 'MPa', 0)}",
-            "sources": [f"Classes : <b>{C.esc(K.FICHIER_CLASSES)}</b>, le fichier des classes des modules Poutre, Dalle et Prédalle",
+            "sources": ["Classes : la liste du bureau, celle des calculs de poutre, de dalle et de prédalle",
                         f"f<sub>cm</sub>, f<sub>ctm</sub>, f<sub>ctk</sub>, E<sub>cm</sub> : les formules de l'{C.esc(EC.SOURCE_BETON)}",
-                        "α<sub>b</sub>, μ, τ<sub>adm</sub> : la méthode du bureau, comme le calcul du module Poutre"]}
+                        "α<sub>b</sub>, μ, τ<sub>adm</sub> : la méthode du bureau, comme le calcul des poutres"]}
 
 
 # ================================================================== rubrique 2 · aciers d'armature
@@ -510,12 +510,12 @@ def _r_aciers(c: Dict) -> Dict:
         on = ' class="on"' if li["nuance"] == x["nuance"] else ""
         corps += f'<tr{on}><th class="nm">{C.esc(li["nom"])}</th>' + "".join(f'<td>{C.fr(li[k], nd)}</td>' for k, _, _, _, nd, _ in cols) + "</tr>"
     tab = f'<table class="db-tab db-deux"><thead><tr class="r1">{h1}</tr><tr class="r2">{h2}</tr></thead><tbody>{corps}</tbody></table>'
-    leg = (f"<b>f<sub>yd</sub> = f<sub>yk</sub> / γ<sub>s</sub></b>, comme le module Poutre : γ<sub>s</sub> = {gb}, le "
-           f"« coefficient acier ELS » des modules béton (méthode du bureau) ; γ<sub>s</sub> = {ge}, {C.esc(EC.SOURCE_GAMMA_S)}.")
-    pied = (f"Nuances des modules Poutre, Dalle et Prédalle · E<sub>s</sub> : {C.esc(EC.SOURCE_E_S)} · "
+    leg = (f"<b>f<sub>yd</sub> = f<sub>yk</sub> / γ<sub>s</sub></b>, comme le calcul des poutres : γ<sub>s</sub> = {gb}, le "
+           f"« coefficient acier ELS » des calculs béton (méthode du bureau) ; γ<sub>s</sub> = {ge}, {C.esc(EC.SOURCE_GAMMA_S)}.")
+    pied = (f"Nuances des calculs de poutre, de dalle et de prédalle · E<sub>s</sub> : {C.esc(EC.SOURCE_E_S)} · "
             "ε<sub>yd</sub> = f<sub>yd</sub> / E<sub>s</sub>.")
     fiche = _fiche([("Nuance", [("f<sub>yk</sub>", C.fr(x["fyk"], 0), "MPa", "limite d'élasticité caractéristique")]),
-                    ("Méthode du bureau", [("γ<sub>s</sub>", C.nb(x["gamma_bureau"]), "", "coefficient acier ELS des modules béton"),
+                    ("Méthode du bureau", [("γ<sub>s</sub>", C.nb(x["gamma_bureau"]), "", "coefficient acier ELS des calculs béton"),
                                            ("f<sub>yd</sub>", C.fr(x["fyd_bureau"], 1), "MPa", "f_yk / γ_s")]),
                     ("EN 1992-1-1", [("γ<sub>s</sub>", C.nb(x["gamma_ec2"]), "", EC.SOURCE_GAMMA_S),
                                      ("f<sub>yd</sub>", C.fr(x["fyd_ec2"], 1), "MPa", "f_yk / γ_s"),
@@ -529,7 +529,7 @@ def _r_aciers(c: Dict) -> Dict:
                                f"bureau{C.NBSP}: f<sub>yd</sub> = {C.qte(x['fyd_bureau'], 'MPa', 0)}<br>"
                                f"EN 1992-1-1{C.NBSP}: f<sub>yd</sub> = {C.qte(x['fyd_ec2'], 'MPa', 0)}",
                                nd=0, symbole="f<sub>yk</sub>", calcul="source", classe="db-verdict")
-    messages = C.message(f"γ<sub>s</sub> = {gb} est le « coefficient acier ELS » des modules Poutre, Dalle et Prédalle (méthode "
+    messages = C.message(f"γ<sub>s</sub> = {gb} est le « coefficient acier ELS » des calculs de poutre, de dalle et de prédalle (méthode "
                          f"ancienne du bureau, réglable de {C.nb(DE_.GAMMA_S_MIN)} à {C.nb(DE_.GAMMA_S_MAX)}) ; γ<sub>s</sub> = {ge} "
                          "est la valeur recommandée de l'EN 1992-1-1 à l'ELU — l'annexe nationale belge est à confirmer par le bureau.")
     messages += C.message(f"ρ = {C.qte(x['masse_volumique'], 'kg/m³', 0)} : la masse volumique du tableau des armatures du bureau "
@@ -538,15 +538,15 @@ def _r_aciers(c: Dict) -> Dict:
     fx = [_fx(["f_yd", "f_yk / γ_s", f"{n} / {gb}"], f"{C.fr(x['fyd_bureau'], 1)} MPa")]
     fx2 = [_fx(["f_yd", "f_yk / γ_s", f"{n} / {ge}"], f"{C.fr(x['fyd_ec2'], 1)} MPa"),
            _fx(["ε_yd", "f_yd / E_s", f"{C.fr(x['fyd_ec2'], 1)} / {C.fr(x['Es'] * 1000, 0)}"], f"{C.fr(x['eps_yd'], 3)} ‰")]
-    fen = _fenetre(f"Acier {C.esc(x['nom'])} · d'où viennent les valeurs", "f<sub>yd</sub> comme le module Poutre, E<sub>s</sub> de l'EN 1992-1-1",
+    fen = _fenetre(f"Acier {C.esc(x['nom'])} · d'où viennent les valeurs", "f<sub>yd</sub> comme le calcul des poutres, E<sub>s</sub> de l'EN 1992-1-1",
                    [f"f<sub>yk</sub> = <b>{n} MPa</b>", f"bureau : γ<sub>s</sub> = <b>{gb}</b>", f"EN 1992-1-1 : γ<sub>s</sub> = <b>{ge}</b>",
                     f"E<sub>s</sub> = <b>{C.fr(x['Es'], 0)} GPa</b>"],
                    _texte_fx([("Méthode du bureau", fx), ("EN 1992-1-1", fx2)]))
     return {"ligne": x["nom"], "titre_ligne": "Nuance", "table": _vue(tab, leg, pied), "legende": "B400 et B500 · bureau et EN 1992-1-1",
             "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen, "vues_plus": [],
             "phrase": f"<b>Acier {C.esc(x['nom'])}</b> · f<sub>yk</sub> = {C.qte(x['fyk'], 'MPa', 0)}",
-            "sources": ["Nuances : le champ « Qualité acier (B) » des modules Poutre, Dalle et Prédalle",
-                        f"γ<sub>s</sub> du bureau : le « coefficient acier ELS » de ces modules (défaut {gb}) ; f<sub>yd</sub> : leur calcul",
+            "sources": ["Nuances : celles des calculs de poutre, de dalle et de prédalle",
+                        f"γ<sub>s</sub> du bureau : le « coefficient acier ELS » de ces calculs (défaut {gb}), dont vient f<sub>yd</sub>",
                         f"E<sub>s</sub> : {C.esc(EC.SOURCE_E_S)} ; γ<sub>s</sub> = {ge} : {C.esc(EC.SOURCE_GAMMA_S)}"]}
 
 
@@ -576,7 +576,7 @@ def _r_armatures(c: Dict) -> Dict:
     leg = ("<b>Barres</b> : la section de n barres, en mm²." if lecture == "barres"
            else "<b>Par mètre</b> : n barres par mètre (e = 100/n cm) et les espacements fixes, en mm²/m.")
     leg += " La masse est celle d'une barre, en kg/m."
-    pied = (f"<b>{C.esc(T.LEGENDE_IMAGE)}.</b> Le tableau du bureau (« {C.esc(T.IMAGE)} »), recalculé comme le module Tableau des armatures : "
+    pied = (f"<b>{C.esc(T.LEGENDE_IMAGE)}.</b> Le tableau du bureau, recalculé : "
             f"a = π·Ø²/4, arrondi au mm² ; masse ρ·a avec ρ = {C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³.")
     unite = "mm²" if lecture == "barres" else "mm²/m"
     grp_n = [(f"{n} barre{'s' if n > 1 else ''}" if lecture == "barres" else f"{n} /m · e {e} cm", C.fr(v, 0), unite, "")
@@ -601,7 +601,7 @@ def _r_armatures(c: Dict) -> Dict:
     return {"ligne": f"Ø{d}", "titre_ligne": "Diamètre", "table": _vue(html, leg, pied), "legende": T.LEGENDE_IMAGE,
             "verdict": verdict, "fiche": fiche, "messages": "", "fenetre": fen, "vues_plus": vues,
             "phrase": f"<b>Ø{d}</b> · a = {C.qte(li['aire'], 'mm²', 1)} · m = {li['masse_txt']}{C.NBSP}kg/m",
-            "sources": [f"Le tableau du bureau « {C.esc(T.IMAGE)} », recalculé comme le module Tableau des armatures et relu au chiffre près"]}
+            "sources": ["Le tableau des armatures du bureau, recalculé et relu au chiffre près"]}
 
 
 # ================================================================== rubrique 4 · enrobages
@@ -643,16 +643,16 @@ def _r_durabilite(c: Dict) -> Dict:
         corps += f'<tr{" class=" + chr(34) + "on" + chr(34) if s == struct else ""}><th class="nm">{s}</th>{cells}</tr>'
     tab = f'<table class="db-tab db-enr"><thead><tr>{th}</tr></thead><tbody>{corps}</tbody></table>'
     leg = ("<b>c<sub>min,dur</sub> (mm)</b> selon la classe structurale (lignes) et la classe d'exposition (colonnes) — "
-           "EN 1992-1-1 tab. 4.4N, valeurs de l'écran Enrobage ; <i class=\"mk\">●</i> la classe proposée par l'écran.")
-    pied = ("Les tableaux de l'écran Enrobage (enrobage minimal, classe proposée) · colonnes X0 et XC1 : 5 mm de plus que le "
-            "tableau 4.4N de S4 à S6 (et S3 en XC1), côté sûr — écart D4 relevé à l'extraction de l'écran Enrobage.")
+           "EN 1992-1-1 tab. 4.4N ; <i class=\"mk\">●</i> la classe proposée.")
+    pied = ("Enrobage minimal et classe proposée : valeurs du bureau · colonnes X0 et XC1 : 5 mm de plus que le "
+            "tableau 4.4N de S4 à S6 (et S3 en XC1), côté sûr.")
     # la fiche : les termes du moteur (durabilité), dans l'ordre de l'écran
     termes = [t for t in res["termes"] if t["cle"] in ("c_min_b", "c_min_dur", "plancher", "delta_dur", "c_min", "delta_dev", "c_nom_dur")]
     info = ED.EXPOSITION_INFO[expo]
     fiche = (f'<div class="db-expo"><p><b>{C.esc(expo)} · {C.esc(info[0])}</b></p><p>{C.esc(info[1])}</p>'
              f'<p><span>Exemples</span>{C.esc(info[2])}</p><p><span>La choisir</span>{C.esc(info[3])}</p></div>')
     fiche += _fiche([("Durabilité · dalle, sans étrier", [(C.symb_math(t["symbole"]), C.fr(t["valeur"], 0), t["unite"], t["regle"]) for t in termes]),
-                    ("Classe structurale", [("proposée", C.esc(dur["classe_structurale_proposee"]), "", "classe proposée par l'écran Enrobage"),
+                    ("Classe structurale", [("proposée", C.esc(dur["classe_structurale_proposee"]), "", "pour cette exposition"),
                                             ("retenue", C.esc(struct), "", ED.AIDE_CLASSE_STRUCT)])])
     verdict = C.verdict_valeur(res["c_nom_dur"], "mm", f"{expo} · {struct} · Ø{e['diam_barre']}",
                                f"c<sub>min</sub> = {C.qte(dur['c_min'], 'mm', 0)} · Δc<sub>dev</sub> = {C.qte(dur['delta_dev'], 'mm', 0)}<br>"
@@ -664,7 +664,7 @@ def _r_durabilite(c: Dict) -> Dict:
     fx = [_fx(["c_min", "max(c_min,b ; c_min,dur ; 10 mm)", f"max({dur['c_min_b']} ; {dur['c_min_dur']} ; {dur['plancher']})"],
               f"{C.fr(dur['c_min'], 0)} mm"),
           _fx(["c_nom", "c_min + Δc_dev", f"{dur['c_min']} + {dur['delta_dev']}"], f"{C.fr(res['c_nom_dur'], 0)} mm")]
-    fen = _fenetre(f"Enrobage {C.esc(expo)} · {C.esc(struct)} · d'où viennent les valeurs", "le calcul de l'écran Enrobage, pour une dalle sans étrier",
+    fen = _fenetre(f"Enrobage {C.esc(expo)} · {C.esc(struct)} · d'où viennent les valeurs", "dalle sans étrier",
                    [f"Exposition <b>{C.esc(expo)}</b>", f"Classe structurale <b>{C.esc(struct)}</b>", f"Ø = <b>{e['diam_barre']} mm</b>",
                     f"Δc<sub>dev</sub> = <b>{e['delta_dev']} mm</b>"],
                    _texte_fx([("EN 1992-1-1 §4.4.1", fx)])
@@ -674,8 +674,8 @@ def _r_durabilite(c: Dict) -> Dict:
     return {"ligne": expo, "titre_ligne": "Exposition", "table": _vue(tab, leg, pied), "legende": "enrobage minimal de durabilité (mm) · EN 1992-1-1 tab. 4.4N",
             "bandeau": C.message(BANDEAU_ENROBAGES), "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen, "vues_plus": vues,
             "phrase": f"<b>{C.esc(expo)} · {C.esc(struct)}</b> · c<sub>min,dur</sub> = {C.qte(dur['c_min_dur'], 'mm', 0)} · c<sub>nom</sub> = {C.qte(res['c_nom_dur'], 'mm', 0)} (Ø{e['diam_barre']}, Δc<sub>dev</sub> {e['delta_dev']} mm)",
-            "sources": ["c<sub>min,dur</sub>, classe proposée, tolérances : les tableaux de l'écran Enrobage",
-                        "c<sub>nom</sub> : le calcul de l'écran Enrobage, pour une dalle sans étrier"]}
+            "sources": ["c<sub>min,dur</sub>, classe proposée, tolérances : les valeurs du bureau",
+                        "c<sub>nom</sub> : EN 1992-1-1 §4.4.1, pour une dalle sans étrier"]}
 
 
 FEU_ELEMENTS = (("Dalle", "dalle"), ("Voile", "voile"), ("Poutre", "poutre"), ("Poteau", "poteau"))
@@ -741,8 +741,8 @@ def _r_feu(c: Dict) -> Dict:
     leg = ("<b>Distance à l'axe a (mm)</b> des armatures principales, méthode tabulée de l'EN 1992-1-2 ; poutre et poteau : "
            "la largeur minimale b<sub>min</sub> (mm) en petit ; ** au moins 8 barres. <i class=\"mk r\">!</i> non couvert par le "
            "tableau (rouge).")
-    pied = ("Dalle (tab. 5.8, une direction) et poutre (tab. 5.5, appuis simples) : les tableaux de l'écran Enrobage · voile (tab. 5.4, une face) "
-            f"et poteau (tab. 5.2a, exposé sur plus d'un côté) : la norme, à μ<sub>fi</sub> = 0,7, lue par la bibliothèque · {C.symb_math(ED.CAPTION_FEU)}")
+    pied = ("Dalle (tab. 5.8, une direction) et poutre (tab. 5.5, appuis simples) : valeurs du bureau · voile (tab. 5.4, une face) "
+            f"et poteau (tab. 5.2a, exposé sur plus d'un côté) : la norme, à μ<sub>fi</sub> = 0,7 · {C.symb_math(ED.CAPTION_FEU)}")
     al = _alertes_feu(r)
 
     def titre(typ, tab):
@@ -774,7 +774,7 @@ def _r_feu(c: Dict) -> Dict:
             if a["code"] not in vus:
                 vus.add(a["code"])
                 messages += C.message(C.symb_math(a["message"]), a["grave"])
-    messages += C.message("a est mesurée à l'axe de la barre principale : l'écran Enrobage en tire c<sub>feu,min</sub> = a − Ø/2 − "
+    messages += C.message("a est mesurée à l'axe de la barre principale : c<sub>feu,min</sub> = a − Ø/2 − "
                           "Ø<sub>étrier</sub> (rien à retirer pour une dalle ou un voile), puis c<sub>nom</sub> = max(durabilité ; feu).")
     fen = _fenetre(f"Feu {C.esc(r)} · d'où viennent les valeurs", "les tableaux de la méthode tabulée de l'EN 1992-1-2",
                    ["Dalle : tab. 5.8", "Voile : tab. 5.4", "Poutre : tab. 5.5", "Poteau : tab. 5.2a"],
@@ -782,14 +782,13 @@ def _r_feu(c: Dict) -> Dict:
                                                f'({C.esc(EM.SECTIONS_FEU[t])})</div>' for t, _ in FEU_ELEMENTS)),
                     ("Hypothèse", f'<div class="db-regle">{C.symb_math(ED.CAPTION_FEU)}</div>'),
                     ("Sources", "".join(f'<div class="db-regle"><b>{C.esc(t)}</b> {C.symb_math(ED.SOURCES_FEU[t])}</div>' for t in ("Voile", "Poteau")))],
-                   '<div class="ck-autres">Poteaux (tab. 5.2a) et voiles (tab. 5.4) : valeurs de la norme à μ<sub>fi</sub> = 0,7, lues par la '
-                   "bibliothèque depuis le 10/11/2026 — les écarts D1 et D2 de l'écran Streamlit ne sont plus reproduits. Un poteau R240 "
-                   "n'a pas de valeur dans le tableau : non couvert.</div>")
+                   '<div class="ck-autres">Poteaux (tab. 5.2a) et voiles (tab. 5.4) : valeurs de la norme à μ<sub>fi</sub> = 0,7. '
+                   "Un poteau R240 n'a pas de valeur dans le tableau : non couvert.</div>")
     return {"ligne": r, "titre_ligne": "Durée", "table": _vue(tab, leg, pied), "legende": "distance à l'axe a (mm) · EN 1992-1-2",
             "bandeau": C.message(BANDEAU_ENROBAGES), "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen, "vues_plus": [],
             "phrase": f"<b>Feu {C.esc(r)}</b> · dalle {a_eg(ED.FEU_DALLE[r])} · voile {a_eg(ED.FEU_VOILE[r])}",
-            "sources": ["Distances à l'axe — dalle et poutre : les tableaux feu de l'écran Enrobage ; voile et poteau : la norme, par la bibliothèque",
-                        "Poteau R240 : non couvert par le tableau (l'avertissement de l'écran Enrobage) ; ** : au moins 8 barres"]}
+            "sources": ["Distances à l'axe — dalle et poutre : valeurs du bureau ; voile et poteau : la norme",
+                        "Poteau R240 : non couvert par le tableau ; ** : au moins 8 barres"]}
 
 
 def _r_enrobages(c: Dict) -> Dict:
@@ -800,43 +799,41 @@ def _r_enrobages(c: Dict) -> Dict:
 def _r_ancrages(c: Dict) -> Dict:
     d = _ancrages()
     t = _tableau_ancrage(c, d)
-    fichier = C.esc(AN.FICHIER)
     if t is None and d.get("erreur"):
         # le fichier ne se relit pas : le DIRE partout où l'on regarde (relecture adverse du 07/11/2026 : la toile et le
         # cadre Données disaient « à venir… aucune valeur proposée en attendant », comme si rien n'avait été versé)
         err = C.esc(d["erreur"])
         corps = (f'<div class="db-vide db-illisible">{C.icon("file-text")}<b>{C.esc(ILLISIBLE)}</b>'
-                 f"<span>Le fichier {fichier} a été rempli, mais il ne se relit pas :</span><span class=\"db-err\">{err}</span>"
-                 "<span>Aucun tableau n'est montré tant qu'il n'est pas corrigé (format : documentation du module, DONNEES_BETON.md § 6).</span></div>")
+                 f"<span>Les tableaux du bureau ont été fournis, mais ils ne se relisent pas :</span><span class=\"db-err\">{err}</span>"
+                 "<span>Aucun n'est montré tant que l'erreur n'est pas corrigée.</span></div>")
         verdict = (f'<div class="verdict db-v"><span class="db-vig db-r">{C.icon("file-text")}</span><div class="gov"><b>{C.esc(ILLISIBLE)}</b>'
-                   "Le fichier à corriger est nommé ci-dessous.</div></div>")
-        fen = _fenetre("Ancrages et recouvrements · le fichier illisible", "aucune valeur tant qu'il n'est pas corrigé",
-                       [f"<b>{fichier}</b>"], [("L'erreur", f'<div class="db-regle">{err}</div>')])
+                   "L'erreur est nommée ci-dessous.</div></div>")
+        fen = _fenetre("Ancrages et recouvrements · tableaux illisibles", "aucune valeur tant que l'erreur n'est pas corrigée",
+                       [], [("L'erreur", f'<div class="db-regle">{err}</div>')])
         return {"ligne": None, "titre_ligne": "Tableau", "table": f'<div class="db-vue db-attente">{corps}</div>',
-                "legende": f"{AN.FICHIER} · illisible", "verdict": verdict, "fiche": "", "messages": C.message(err, True), "fenetre": fen,
-                "vues_plus": [], "phrase": f"<b>{C.esc(ILLISIBLE)}</b>", "sources": [f"{fichier} (illisible : à corriger)"]}
+                "legende": "tableaux du bureau · illisibles", "verdict": verdict, "fiche": "", "messages": C.message(err, True), "fenetre": fen,
+                "vues_plus": [], "phrase": f"<b>{C.esc(ILLISIBLE)}</b>", "sources": ["Tableaux du bureau : illisibles, à corriger"]}
     if t is None:
         etat = C.esc(d["etat"])
         corps = (f'<div class="db-vide">{C.icon("file-text")}<b>{etat}</b>'
                  f"<span>Les longueurs d'ancrage et de recouvrement viendront des tableaux du bureau, fournis par l'ingénieur.</span>"
-                 f"<span>Ils seront versés dans {fichier} et s'afficheront ici tels quels, sans autre changement.</span>"
+                 f"<span>Ils s'afficheront ici tels quels.</span>"
                  f"<span>Aucune valeur n'est proposée en attendant.</span></div>")
         verdict = (f'<div class="verdict db-v"><span class="db-vig">{C.icon("file-text")}</span><div class="gov"><b>{etat}</b>'
                    f"Les tableaux de l'ingénieur s'afficheront ici.</div></div>")
-        fiche = (f'<div class="db-expo"><p>Le fichier <b>{fichier}</b> attend les tableaux : un tableau par grandeur (ancrage droit, '
-                 "recouvrement…), une ligne par cas (classe de béton, adhérence…), une colonne par diamètre.</p>"
-                 "<p><span>Format</span>la documentation du module, DONNEES_BETON.md § 6.</p></div>")
+        fiche = (f'<div class="db-expo"><p>Tableaux attendus : un par grandeur (ancrage droit, '
+                 "recouvrement…), une ligne par cas (classe de béton, adhérence…), une colonne par diamètre.</p></div>")
         messages = ""
-        fen = _fenetre("Ancrages et recouvrements · le fichier à remplir", "aucune valeur tant que le bureau n'a pas fourni ses tableaux",
-                       [f"<b>{fichier}</b>", f"« {etat} »"],
+        fen = _fenetre("Ancrages et recouvrements · tableaux attendus", "aucune valeur tant que le bureau n'a pas fourni ses tableaux",
+                       [f"« {etat} »"],
                        [("Ce que contiendra un tableau", "".join(f'<div class="db-regle">{x}</div>' for x in (
                            "<b>titre</b> · <b>grandeur</b> (l<sub>bd</sub>, l<sub>0</sub>…) · <b>unité</b> (mm, cm, m ou Ø)",
                            "<b>source</b> : d'où vient le tableau (obligatoire)",
                            "<b>conditions</b> : béton, acier, adhérence, forme des barres…",
                            "<b>colonnes</b> : les diamètres ; <b>lignes</b> : un libellé et une valeur par colonne (null : case vide)")))])
         return {"ligne": None, "titre_ligne": "Tableau", "table": f'<div class="db-vue db-attente">{corps}</div>',
-                "legende": AN.FICHIER, "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen,
-                "vues_plus": [], "phrase": f"<b>{etat}</b>", "sources": [f"{fichier} (vide : à remplir par le bureau)"]}
+                "legende": d["etat"], "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen,
+                "vues_plus": [], "phrase": f"<b>{etat}</b>", "sources": ["Tableaux du bureau, fournis par l'ingénieur : à venir"]}
     i = _ligne_ancrage(c, t)
     li = t["lignes"][i]
     u = t["unite"]
@@ -854,7 +851,7 @@ def _r_ancrages(c: Dict) -> Dict:
     tab = f'<table class="db-tab db-anc"><thead><tr>{th}</tr></thead><tbody>{corps}</tbody></table>'
     cond = " · ".join(C.esc(x) for x in t["conditions"])
     leg = f"<b>{C.symb_math(t['grandeur'])}</b> en {C.esc(u)}" + (f" · {cond}" if cond else "")
-    pied = f"Source : {C.esc(t['source'])} · {fichier}" + "".join(f" · {C.esc(n)}" for n in t["notes"])
+    pied = f"Source : {C.esc(t['source'])}" + "".join(f" · {C.esc(n)}" for n in t["notes"])
     fiche = _fiche([(t["titre"], [(f"{ent(v)} {C.esc(col['unite'])}".strip(), val(x), u, "") for v, x in zip(col["valeurs"], li["valeurs"])])])
     if t["conditions"]:
         fiche += '<div class="db-expo">' + "".join(f"<p>{C.esc(x)}</p>" for x in t["conditions"]) + "</div>"
@@ -862,13 +859,13 @@ def _r_ancrages(c: Dict) -> Dict:
                f'<div class="gov"><b>{C.esc(t["titre"])}</b>{C.esc(li["libelle"])} · en {C.esc(u)}</div></div>')
     messages = "".join(C.message(C.esc(n)) for n in t["notes"])
     fen = _fenetre(f"{C.esc(t['titre'])} · la source", "le tableau du bureau, tel que fourni",
-                   [f"<b>{C.esc(t['source'])}</b>", f"{fichier}"] + [C.esc(x) for x in t["conditions"]],
+                   [f"<b>{C.esc(t['source'])}</b>"] + [C.esc(x) for x in t["conditions"]],
                    [("Le tableau", f'<div class="db-regle">{len(t["lignes"])} ligne(s) × {len(col["valeurs"])} colonne(s), '
                                    f"en {C.esc(u)} ; aucune valeur n'est calculée par le site.</div>")])
     return {"ligne": li["libelle"], "titre_ligne": "Ligne", "table": _vue(tab, leg, pied), "legende": f"{t['titre']} · {u}",
             "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen, "vues_plus": [],
             "phrase": f"<b>{C.esc(t['titre'])}</b> · {len(d['tableaux'])} tableau{'x' if len(d['tableaux']) > 1 else ''} du bureau",
-            "sources": [f"{fichier} : {C.esc(t['source'])}"]}
+            "sources": [f"Tableau du bureau : {C.esc(t['source'])}"]}
 
 
 RENDUS = {"classes": _r_classes, "aciers": _r_aciers, "armatures": _r_armatures, "enrobages": _r_enrobages, "ancrages": _r_ancrages}
@@ -888,7 +885,7 @@ def _rangs(c: Dict):
         rows = [{"nom": x["nom"], "col": C.fr(x["fyk"], 0), "cur": x["nuance"] == c["aciers"]["nuance"], "cible": ("aciers/nuance", x["nuance"]),
                  "prop": f"f<sub>yd</sub> = {C.qte(x['fyd_bureau'], 'MPa', 0)} (bureau) · {C.qte(x['fyd_ec2'], 'MPa', 0)} (EN 1992-1-1)"}
                 for x in K.aciers()]
-        return "aciers", "Nuance d'acier", "les nuances des modules béton", rows, "f<sub>yk</sub> MPa"
+        return "aciers", "Nuance d'acier", "les nuances des calculs béton", rows, "f<sub>yk</sub> MPa"
     if rub == "armatures":
         rows = [{"nom": f"Ø{x['d']}", "col": C.fr(x["aire"], 1), "cur": x["d"] == c["armatures"]["d"], "cible": ("armatures/d", x["d"]),
                  "prop": f"a = {C.qte(x['aire'], 'mm²', 1)} · m = {x['masse_txt']}{C.NBSP}kg/m"} for x in T.tableau()["lignes"]]
@@ -974,11 +971,11 @@ def formulaire(etat: Dict, rendu: Dict) -> str:
         d = _ancrages()
         t = _tableau_ancrage(c, d)
         if t is None and d.get("erreur"):
-            s2 = C.message(f"<b>{C.esc(ILLISIBLE)}</b> : {C.esc(AN.FICHIER)} ne se relit pas — {C.esc(d['erreur'])}", True)
+            s2 = C.message(f"<b>{C.esc(ILLISIBLE)}</b> : les tableaux du bureau ne se relisent pas — {C.esc(d['erreur'])}", True)
             resume2 = C.esc(ILLISIBLE)
         elif t is None:
-            s2 = C.aide(f"<b>{C.esc(d['etat'])}</b> : l'ingénieur fournira les tableaux du bureau ; ils seront versés dans "
-                        f"{C.esc(AN.FICHIER)} et s'afficheront ici. Aucune valeur n'est proposée en attendant.")
+            s2 = C.aide(f"<b>{C.esc(d['etat'])}</b> : l'ingénieur fournira les tableaux du bureau, qui s'afficheront ici. "
+                        "Aucune valeur n'est proposée en attendant.")
             resume2 = C.esc(d["etat"])
         else:
             s2 = (L("Tableau", C.choix(["ancrages", "tableau"], t["cle"], [(x["cle"], x["titre"]) for x in d["tableaux"]]), full=True)

@@ -58,7 +58,7 @@ AIDE_DEBORD = "Débord : la distance du bout de la barre au bord de l'appui de r
 # le champ s_s ou c vide (non saisi) : il se vide comme il se remplit (api_web/commun.num, auto), et dit le sens du vide — le calcul à
 # la borne 0, comme l'aide (« à saisir » n'est dit que par une décision impossible : la borne suffit souvent)
 SS_VIDE = "borne 0"
-MODES = (("chargee", "Barre chargée", "Appuis, charges, maintiens : le module fait la statique et les combinaisons."),
+MODES = (("chargee", "Barre chargée", "Appuis, charges, maintiens : la statique et les combinaisons sont calculées."),
          ("efforts", "Efforts imposés", f"Les efforts sont donnés : ceux de service pour la {minuscule(METHODES['historique'])}, ceux de calcul pour l'Eurocode."))
 MODELES = (("appuis", "Deux appuis"), ("console", "Console"), ("enc_app", "Encastrée – appuyée"), ("bi_enc", "Bi-encastrée"),
            ("continue", "Continue"))
@@ -92,7 +92,7 @@ MCR_RETENU = (("annexe_E", "Formule", "M_cr par la formule de l'annexe E ANB, tr
 EXPRESSIONS = (("6.10", "6.10"), ("6.10ab", "6.10a/b", "(6.10a) et (6.10b) : l'enveloppe des deux."))
 VARIANTES_DEV = (("classeurs", "Classeurs", "Les classeurs « Déversement » du bureau (NBN B 51-002, tableaux 11 et 12)."),
                  ("fascicule", "Fascicule p. 19", "La semelle comprimée du fascicule (doc p. 19) : variante."))
-INTRODUCTIONS = (("auto", "auto", "Le type que le module déduit de la géométrie."),
+INTRODUCTIONS = (("auto", "auto", "Le type déduit de la géométrie."),
                  ("a", "a", "(a) Sur une semelle, reprise par le cisaillement de l'âme."),
                  ("b", "b", "(b) Transmise d'une semelle à l'autre."),
                  ("c", "c", "(c) Près d'une extrémité non raidie."))

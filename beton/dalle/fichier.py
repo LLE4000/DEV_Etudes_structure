@@ -15,6 +15,7 @@ illisibles lus « automatique », type ou Ø inconnus ramenés au défaut…) ; 
 """
 import math
 
+from beton import refus as RF
 from beton import treillis as TR
 
 from . import entree as E
@@ -107,10 +108,10 @@ def lire(payload: dict) -> dict:
             x = _nombre(vals[k])
             if x is not None:
                 if x < 0:
-                    remarques.append(f"{k[:-4]} : {vals[k]!r} lu 0 (l'écran ramène un négatif à 0)")
+                    remarques.append(f"{k[:-4]} : {RF.repete(vals[k])} lu 0 (l'écran ramène un négatif à 0)")
                 vals[k[:-4]] = max(0.0, x)
     if jeu is None or jeu < 0:
-        raise ValueError(f"jeu_enrobage_cm : nombre ≥ 0 attendu (reçu {vals.get('jeu_enrobage_cm')!r})")
+        raise ValueError(f"jeu_enrobage_cm : nombre ≥ 0 attendu (reçu {RF.repete(vals.get('jeu_enrobage_cm'))})")
     out = []
     for d in dalles:
         out.append(_dalle(vals, d, gs, jeu, remarques))
@@ -133,14 +134,14 @@ def _dalle(vals: dict, d: dict, gs: float, jeu: float, remarques: list) -> dict:
     nom = str(vals.get(f"meta_dalle_nom_{did}", d["nom"]))
     beton = vals.get(kd("beton"), E.BETON_DEFAUT)
     if beton not in E._classes_lues():
-        remarques.append(f"{kd('beton')} : {beton!r} inconnue, lue {E.BETON_DEFAUT} (comme l'écran)")
+        remarques.append(f"{kd('beton')} : {RF.repete(beton)} inconnue, lue {E.BETON_DEFAUT} (comme l'écran)")
         beton = E.BETON_DEFAUT
     try:
         fyk = int(float(vals.get(kd("fyk"), 500)))
     except Exception:
         fyk = 500
     if fyk not in E.NUANCES:
-        remarques.append(f"{kd('fyk')} : {vals.get(kd('fyk'))!r} lue 500 (comme l'écran)")
+        remarques.append(f"{kd('fyk')} : {RF.repete(vals.get(kd('fyk')))} lue 500 (comme l'écran)")
         fyk = 500
     dp = str(vals.get(kd("dir_principale"), "Y")).upper()
     dalle = {"nom": nom, "b": vals.get(kd("b"), E.DEFAUTS_DALLE["b"]), "h": vals.get(kd("h"), E.DEFAUTS_DALLE["h"]),
@@ -160,7 +161,7 @@ def _dalle(vals: dict, d: dict, gs: float, jeu: float, remarques: list) -> dict:
             x = _nombre(vals.get(ks(k), 0.0) or 0.0)
             if x is None or x < 0:
                 # au premier rendu, le champ texte écrit la valeur, et le run suivant la relit bornée à 0
-                remarques.append(f"{ks(k)} : {vals.get(ks(k))!r} lu 0 (comme l'écran)")
+                remarques.append(f"{ks(k)} : {RF.repete(vals.get(ks(k)))} lu 0 (comme l'écran)")
                 x = 0.0
             sec[k] = x
         sec["faces"] = {}
@@ -170,7 +171,7 @@ def _dalle(vals: dict, d: dict, gs: float, jeu: float, remarques: list) -> dict:
             for i in range(1, nc + 1):
                 t = vals.get(ks(f"arm_type_{which}_c{i}"), "Treillis" if i == 1 else "n barres")
                 if t not in TYPES_ECRAN:
-                    remarques.append(f"{ks(f'arm_type_{which}_c{i}')} : {t!r} lu « {'Treillis' if i == 1 else 'n barres'} »")
+                    remarques.append(f"{ks(f'arm_type_{which}_c{i}')} : {RF.repete(t)} lu « {'Treillis' if i == 1 else 'n barres'} »")
                     t = "Treillis" if i == 1 else "n barres"
                 try:
                     dd = int(float(vals.get(ks(f"ø_barres_{which}_c{i}"), 12)))
@@ -225,6 +226,6 @@ def _champ_auto(vals: dict, cle: str, cle_auto: str, cle_dernier: str, auto: flo
         return None
     x = _nombre(brut)
     if x is None or x <= 0:
-        remarques.append(f"{cle} : {brut!r} illisible ou nul, lu automatique ({auto_txt} cm, comme l'écran)")
+        remarques.append(f"{cle} : {RF.repete(brut)} illisible ou nul, lu automatique ({auto_txt} cm, comme l'écran)")
         return None
     return x

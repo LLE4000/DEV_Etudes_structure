@@ -36,6 +36,7 @@ from acier.assemblages import ed_saisi as ES
 from . import composants as CP
 from . import equilibre as EQ
 from . import geometrie as GE
+from . import notation as NO
 from acier.assemblages import materiau as MT
 from .entrees import (defaults, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI, PERIM_TOUT, fck_de,
                       acier_epaisseur)
@@ -534,7 +535,7 @@ def compute(u0=None, materiau=None):
        REF_T62 + (" ; tiges de coin / latérales : longueur plafonnée (modèle d'ingénieur)" if nat_pt == "INT" else ""),
        nat_pt, R.soulevement and rg is not None,
        "FT,Rd = min(mode 1 ; mode 2 ; mode 3)/n par tige ; mode 1 sans effet de levier si Lb > Lb*",
-       (f"rangée {rg['cle']} ({rg['classe']}) : m = {F(rg['m'], 1)} mm, Σleff,1 = {F(rg['leff1'], 0)} mm, "
+       (f"rangée {NO.rangee_lisible(rg['cle'])} · {rg['classe']} : m = {F(rg['m'], 1)} mm, Σleff,1 = {F(rg['leff1'], 0)} mm, "
         f"Σleff,2 = {F(rg['leff2'], 0)} mm, Lb = {F(rg['Lb'], 0)} / Lb* = {F(min(rg['Lb_star'], 9999), 0)} mm, "
         f"mode {rg['mode']} ; FT1 = {F(rg['FT1'] / 1e3, 0)}, FT2 = "
         f"{('∞' if rg['FT2'] == CP.INF else F(rg['FT2'] / 1e3, 0))}, FT3 = {F(rg['FT3'] / 1e3, 0)} kN") if rg else "", 1)

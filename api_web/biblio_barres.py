@@ -637,7 +637,7 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
              f"À comparer à {EFFORT_ELU} de traction · A<sub>s</sub> · f<sub>yk</sub> / γ<sub>s</sub>, f<sub>yk</sub> = "
              f"{C.fr(t['fyk'], 0)}{NBSP}MPa, γ<sub>s</sub> = {C.nb(FE.GAMMA_S, 2)}"]
     if r["nuance"] == "B400":
-        conds.append(f"B400 : la nuance des modules béton du site ; sa désignation belge n'est pas sourcée — {A_CONFIRMER}")
+        conds.append(f"B400 : la nuance des calculs en béton armé du site ; sa désignation belge n'est pas sourcée — {A_CONFIRMER}")
     croquis = _croquis(DB.vue_fer("brs_vue", r["phi"]), "Schéma de principe : Ø nominal (les verrous ne sont pas cotés) ; traction")
     avert = ([] if (t["dans_gamme_riva"] or r["nuance"] != "BE500S") else
              [f"Ø {r['phi']} : hors de la gamme BE 500 S publiée par Riva (édition 04/2021 : "
@@ -665,7 +665,7 @@ def _r_fer(L: BB.Lecture, r: Dict) -> Dict:
          "regle": f"A_s · f_yk / {gb} = {C.nb(t['As'], 2)} × {C.fr(t['fyk'], 0)} / {gb} / 1000 — à comparer à un effort de service"},
         {"symbole": "", "nom": "masse", "valeur": FE.masse(r["phi"]), "unite": "kg/m", "regle": "tableau des armatures du Bureau (ρ = 7 860 kg/m³)"},
     ]
-    hypotheses = [f"{RESERVE_ANCRAGE} de part et d'autre de la section : la longueur d'ancrage se vérifie dans l'outil « Ancrages » de la "
+    hypotheses = [f"{RESERVE_ANCRAGE} de part et d'autre de la section : la longueur d'ancrage se vérifie dans « Ancrages », "
                   "Bibliothèque Béton armé.",
                   "La barre seule : ni joint de reprise, ni effet de goujon (vérifications du béton armé).",
                   "Section nominale π · Ø² / 4 (la NBN A 24-302 détermine R<sub>e</sub> sur la section réelle, Riva p. 3 ; le calcul prend "

@@ -14,6 +14,7 @@ import copy
 import re
 from typing import Dict, List, Optional, Sequence
 
+from beton import refus as RF
 from beton.armatures import dessins as DS
 from beton.armatures import moteur as MO
 from beton.armatures import tableau as T
@@ -134,7 +135,7 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
     else:
         m = _NAPPE.match(nom or "")
         if not m:
-            raise ValueError(f"disposition illisible : {nom!r}")
+            raise ValueError(f"disposition illisible : {RF.repete(nom)}")
         d, lib = int(m.group(1)), m.group(2)
         cle = next((x["cle"] for x in MO.ESPACEMENTS if x["libelle"] == lib), None)
         r.update(mode="nappe", d=d)
@@ -259,7 +260,7 @@ def formulaire(etat: Dict, res: Dict) -> str:
     s3 += C.aide("La <b>plus économique</b> : la plus petite section qui suffit, parmi les cases du tableau dans ces "
                  "critères ; à section égale, le moins de barres, puis le plus petit Ø.")
     # 4 · le tableau du bureau (rien à saisir : sa source et ses formules)
-    s4 = C.aide(f"Les valeurs sont celles du tableau du bureau (« {C.esc(T.IMAGE)} », l'écran Streamlit), relues au "
+    s4 = C.aide(f"Les valeurs sont celles du tableau des armatures du bureau, relues au "
                 "chiffre près : a = π·Ø²/4 ; n barres : n·a (mm²), ou n barres par mètre, e = 100/n cm (mm²/m) ; "
                 "espacement fixe e : a·100/e (mm²/m) ; arrondi au mm².")
     s4 += C.aide(f"Masse linéique : ρ·a avec <b>ρ = {C.fr(T.MASSE_VOLUMIQUE, 0)} kg/m³</b>, la valeur du tableau "

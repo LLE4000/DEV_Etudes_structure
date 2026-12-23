@@ -163,7 +163,7 @@ def _entier(x, chemin: str, permis=None, minimum=None, maximum=None) -> int:
         raise ValueError(f"{chemin} : entier attendu (reçu {RF.repete(x)})")
     v = int(x)
     if permis is not None and v not in permis:
-        raise ValueError(f"{chemin} : {v} n'est pas proposé par l'écran ({' '.join(map(str, permis))})")
+        raise ValueError(f"{chemin} : {v} n'est pas proposé ({' '.join(map(str, permis))})")
     if minimum is not None and v < minimum:
         raise ValueError(f"{chemin} : entier ≥ {minimum} attendu (reçu {RF.repete(x)})")
     if maximum is not None and v > maximum:

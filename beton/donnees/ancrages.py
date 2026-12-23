@@ -37,6 +37,8 @@ import math
 import os
 import re
 
+from beton import refus as RF
+
 CHEMIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ancrages_recouvrements.json")
 FICHIER = "beton/donnees/ancrages_recouvrements.json"
 VERSION = 1
@@ -48,7 +50,7 @@ _CLE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 def _texte(x, ou: str, vide: bool = False) -> str:
     if not isinstance(x, str) or (not vide and not x.strip()):
-        raise ValueError(f"{ou} : un texte{'' if vide else ' non vide'} est attendu (reçu {x!r})"[:200])
+        raise ValueError(f"{ou} : un texte{'' if vide else ' non vide'} est attendu (reçu {RF.repete(x)})"[:200])
     return x.strip()
 
 
@@ -65,7 +67,7 @@ def _nombre(x, ou: str):
     if x is None:
         return None
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
-        raise ValueError(f"{ou} : un nombre (ou null pour une case vide) est attendu (reçu {x!r})"[:200])
+        raise ValueError(f"{ou} : un nombre (ou null pour une case vide) est attendu (reçu {RF.repete(x)})"[:200])
     return x
 
 
@@ -78,11 +80,11 @@ def _tableau(t, i: int) -> dict:
         raise ValueError(f"{ou} : clé(s) inconnue(s) {', '.join(inconnues)} — clés admises : {', '.join(CLES_TABLEAU)}")
     cle = _texte(t.get("cle"), f"{ou}, cle")
     if not _CLE.match(cle):
-        raise ValueError(f"{ou}, cle : lettres, chiffres, « _ » ou « - » seulement, 40 au plus (reçu {cle!r})")
+        raise ValueError(f"{ou}, cle : lettres, chiffres, « _ » ou « - » seulement, 40 au plus (reçu {RF.repete(cle)})")
     ou = f"tableau « {cle} »"
     unite = t.get("unite")
     if unite not in UNITES:
-        raise ValueError(f"{ou}, unite : {unite!r} n'est pas permise ({' · '.join(UNITES)})")
+        raise ValueError(f"{ou}, unite : {RF.repete(unite)} n'est pas permise ({' · '.join(UNITES)})")
     col = t.get("colonnes")
     if not isinstance(col, dict) or not isinstance(col.get("valeurs"), list) or not col["valeurs"]:
         raise ValueError(f"{ou}, colonnes : {{\"titre\", \"unite\", \"valeurs\": [...]}} attendu, une valeur au moins")
@@ -111,7 +113,7 @@ def _tableau(t, i: int) -> dict:
         # l'écran désigne une ligne par son libellé (le sélecteur) : deux libellés égaux, la seconde ligne ne se
         # choisirait jamais
         if any(x["libelle"] == libelle for x in out_l):
-            raise ValueError(f"{oul} : deux lignes ont le même libellé ({libelle!r}) — chaque ligne doit se distinguer"[:200])
+            raise ValueError(f"{oul} : deux lignes ont le même libellé ({RF.repete(libelle)}) — chaque ligne doit se distinguer"[:200])
         out_l.append({"libelle": libelle, "valeurs": [_nombre(v, f"{oul}, colonne n° {j + 1}") for j, v in enumerate(vals)]})
     return {"cle": cle, "titre": _texte(t.get("titre"), f"{ou}, titre"), "grandeur": _texte(t.get("grandeur"), f"{ou}, grandeur"),
             "unite": unite, "source": _texte(t.get("source"), f"{ou}, source"),
@@ -129,7 +131,7 @@ def valider(donnees) -> dict:
     if inconnues:
         raise ValueError(f"{FICHIER} : clé(s) inconnue(s) {', '.join(inconnues)}")
     if donnees.get("version") != VERSION:
-        raise ValueError(f"{FICHIER} : version {donnees.get('version')!r} inconnue (attendue : {VERSION})")
+        raise ValueError(f"{FICHIER} : version {RF.repete(donnees.get('version'))} inconnue (attendue : {VERSION})")
     tabs = donnees.get("tableaux")
     if not isinstance(tabs, list):
         raise ValueError(f"{FICHIER} : « tableaux » doit être une liste (vide tant que le bureau n'a rien fourni)")

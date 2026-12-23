@@ -21,6 +21,7 @@ classe ``n fyb fub av`` ; cornière ``n a1 a2 t r`` ; ailes ``[aile, rayon]`` ;
 import json
 import os
 
+from acier import ecriture as ECR
 from acier import materiaux as MA
 
 PERSO = "Personnalisé"
@@ -48,7 +49,7 @@ def find(liste, n):
     for x in liste:
         if x["n"] == n:
             return x
-    raise ValueError(f"Enregistrement inconnu : {n!r}")
+    raise ValueError(f"Enregistrement inconnu : {ECR.repete(n)}")
 
 
 def acier(nom, t, produit="lamine"):

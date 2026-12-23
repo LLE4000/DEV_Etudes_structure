@@ -32,6 +32,7 @@ imprime.
 import math
 from typing import Dict
 
+from acier import ecriture as ECR
 from acier.flambement import normes as NO
 
 from . import ec3_deversement as DV
@@ -50,7 +51,7 @@ DIAGRAMMES_E = ("constant", "reparti", "ponctuel", "quarts")
 
 def _nombre(v, nom: str) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-        raise Refus(f"« {nom} » doit être un nombre : {v!r}")
+        raise Refus(f"« {nom} » doit être un nombre : {ECR.repete(v)}")
     return float(v)
 
 
@@ -67,7 +68,7 @@ def lire(barre: Dict) -> Dict:
             raise Refus(f"axe {a} : la longueur L doit être positive ou nulle et le coefficient u positif")
         courbe = ax.get("courbe")
         if courbe is not None and courbe not in NO.ALPHA:
-            raise Refus(f"axe {a} : une courbe parmi a0, a, b, c, d — reçu {courbe!r}")
+            raise Refus(f"axe {a} : une courbe parmi a0, a, b, c, d — reçu {ECR.repete(courbe)}")
         d["axes"][a] = {"L": L, "u": u, "Lcr": u * L, "courbe": courbe}
     t = dict(barre.get("torsion") or {})
     LT, uT = _nombre(t.get("L", d["axes"]["z"]["L"]), "torsion.L"), _nombre(t.get("u", d["axes"]["z"]["u"]), "torsion.u")
@@ -80,10 +81,10 @@ def lire(barre: Dict) -> Dict:
         f = dict(flexion.get(a) or {})
         diag = f.get("diagramme", DV.CONSTANT)
         if diag not in DV.DIAGRAMMES:
-            raise Refus(f"flexion.{a} : diagramme parmi {', '.join(DV.DIAGRAMMES)} — reçu {diag!r}")
+            raise Refus(f"flexion.{a} : diagramme parmi {', '.join(DV.DIAGRAMMES)} — reçu {ECR.repete(diag)}")
         psi = _nombre(f.get("psi", 1.0), f"flexion.{a}.psi")
         if not -1.0 <= psi <= 1.0:
-            raise Refus(f"flexion.{a} : ψ = M₂/M₁ doit être entre −1 et 1 (|M₂| ≤ |M₁|) : {psi!r}")
+            raise Refus(f"flexion.{a} : ψ = M₂/M₁ doit être entre −1 et 1 (|M₂| ≤ |M₁|) : {ECR.repete(psi)}")
         delta, Lf = f.get("delta"), f.get("L")
         d["flexion"][a] = {"diagramme": diag, "psi": psi, "delta": None if delta is None else _nombre(delta, f"flexion.{a}.delta"),
                            "L": None if Lf is None else _nombre(Lf, f"flexion.{a}.L")}
@@ -94,7 +95,7 @@ def lire(barre: Dict) -> Dict:
         raise Refus("la distance L_c entre sections tenues doit être positive ou nulle")
     niveau = dv.get("niveau", "centre")
     if niveau not in NIVEAUX:
-        raise Refus(f"deversement.niveau : centre, haut ou bas — reçu {niveau!r}")
+        raise Refus(f"deversement.niveau : centre, haut ou bas — reçu {ECR.repete(niveau)}")
     zg = dv.get("zg")
     if zg is None:                               # un PRS monosymétrique : depuis SON centre de cisaillement (section.cote)
         zg = SE.cote(s, niveau) if s.get("prs") else NIVEAUX[niveau] * (s.get("h") or 0.0) / 2.0
@@ -115,18 +116,18 @@ def lire(barre: Dict) -> Dict:
         Lc = tr["L"]
     diag = dv.get("diagramme")                   # le diagramme d'un tronçon décrit, quand il est un cas des tableaux (annexe E ANB)
     if diag is not None and diag not in DIAGRAMMES_E:
-        raise Refus(f"deversement.diagramme : {', '.join(DIAGRAMMES_E)} — reçu {diag!r}")
+        raise Refus(f"deversement.diagramme : {', '.join(DIAGRAMMES_E)} — reçu {ECR.repete(diag)}")
     couple = dv.get("couple", "defaut")
     if couple not in DV.COUPLES:
-        raise Refus(f"deversement.couple : {' ou '.join(DV.COUPLES)} — reçu {couple!r}")
+        raise Refus(f"deversement.couple : {' ou '.join(DV.COUPLES)} — reçu {ECR.repete(couple)}")
     negliges = dv.get("maintiens_negliges", 0)
     if isinstance(negliges, bool) or not isinstance(negliges, int) or negliges < 0:
-        raise Refus(f"deversement.maintiens_negliges : un nombre entier positif ou nul — reçu {negliges!r}")
+        raise Refus(f"deversement.maintiens_negliges : un nombre entier positif ou nul — reçu {ECR.repete(negliges)}")
     d["deversement"] = {"actif": bool(dv.get("actif", True)), "Lc": Lc, "niveau": niveau, "zg": zg, "Mcr": Mcr, "kc": kc, "troncon": tr,
                         "diagramme": diag, "couple": couple, "maintiens_negliges": negliges}
     d["ouvrage"] = barre.get("ouvrage", "batiment")
     if d["ouvrage"] not in DV.OUVRAGES:
-        raise Refus(f"ouvrage : {' ou '.join(DV.OUVRAGES)} — reçu {d['ouvrage']!r}")
+        raise Refus(f"ouvrage : {' ou '.join(DV.OUVRAGES)} — reçu {ECR.repete(d['ouvrage'])}")
     d["console"] = bool(barre.get("console", False))
     return d
 

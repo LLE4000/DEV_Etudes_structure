@@ -57,7 +57,7 @@ def appliquer(mod, etat: Dict, gabarit) -> List[str]:
                 refus.append(f"{msg} — gabarit du bureau : la valeur d'usine est gardée")
     inconnues = sorted(str(k) for k in gabarit if k not in mod.GABARIT)
     if inconnues:
-        refus.append(f"Gabarit du bureau : option(s) inconnue(s) de ce module ({', '.join(inconnues)}), ignorée(s)")
+        refus.append(f"Gabarit du bureau : option(s) inconnue(s) ({', '.join(inconnues)}), ignorée(s)")
     return refus
 
 
@@ -72,7 +72,7 @@ def page(mod, q: Dict) -> Dict:
     pour ce gabarit, ses valeurs, celles d'usine, les écarts (ce que la page enregistre), le message d'une saisie
     refusée et les refus du gabarit reçu. Une saisie hors des options du gabarit est refusée."""
     if not a_un_gabarit(mod):
-        return {"ok": False, "erreur": "Ce module n'a pas de gabarit du bureau."}
+        return {"ok": False, "erreur": "Aucun gabarit du bureau ici."}
     etat = mod.nouvel_etat()
     usine = mod.lire_gabarit(etat)
     refus = appliquer(mod, etat, q.get("gabarit"))

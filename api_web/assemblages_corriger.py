@@ -114,7 +114,7 @@ def dire_defaut(cfg, R, d) -> Tuple[str, str]:
 def _defaut(cfg, R, x) -> str:
     titre, det = dire_defaut(cfg, R, x.defaut)
     boutons = "".join(bouton_retouche(cfg, r) for r in x.retouches)
-    return (f'<div class="asm-def" data-defaut="{C.esc(x.defaut.id)}"><p><b>{C.esc(titre)}</b>' + (f' <span>{C.esc(det)}</span>' if det else "")
+    return (f'<div class="asm-def" data-defaut="{C.esc(x.defaut.id)}"><p><b>{A.math_html(titre)}</b>' + (f' <span>{A.math_html(det)}</span>' if det else "")
             + '</p>' + (f'<div class="asm-rets">{boutons}</div>' if boutons else "") + '</div>')
 
 
@@ -197,13 +197,13 @@ def _pourquoi(cfg, X) -> str:
     b = X.blocage
     if b is not None and b.gov is not None:
         c = A.pour(cfg, b.R)
-        return (f"{C.esc(b.gov.grp)} · {C.esc(A._minuscule(A._court(c, b.gov)))} reste à "
+        return (f"{C.esc(b.gov.grp)} · {A.math_html(A._minuscule(A._court(c, b.gov)))} reste à "
                 f"{C.pc(A.taux(min(b.R.eta_max, 9.99)))}{C.NBSP}%.")
     if X.get("geometrie") is not None:
         Rg = X.geometrie
         a = next((x for x in Rg.alerts if x.block), None)
         if a is not None:
-            return C.esc(A.pour(cfg, Rg).N.ligne_alerte(a, Rg)[0]) + "."
+            return A.math_html(A.pour(cfg, Rg).N.ligne_alerte(a, Rg)[0]) + "."
     return "aucune disposition de boulons ne tient dans la hauteur disponible."
 
 

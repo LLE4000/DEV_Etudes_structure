@@ -377,9 +377,59 @@ e_r = mod(e0, ["mode"], "rapide")["etat"]
 rr = mod(e_r, ["rapide", "q"], "1e308")
 chk("k = q / w : q = 1e308 refusé avec un message (l'écran Streamlit affichait « inf », le site levait une OverflowError)",
     rr["ok"] and "vraisemblance" in (rr["message"] or ""), rr.get("message") or rr.get("erreur"))
+# (lot DH, étape 5, reliquat 57) les bornes se disent AVANT le moteur, dans l'écriture du site : pour CHAQUE clé bornée du moteur, le
+# refus de l'écran est le sien, au signe « − » et à la virgule près — une borne ajoutée au moteur et oubliée ici rougit
+from sol import qc_seul as QS  # noqa: E402
+
+
+def _refus_de(fonction, *a):
+    try:
+        fonction(*a)
+    except ValueError as e:
+        return str(e)
+    return ""
+
+
+def _fondation_avec(cle, v):
+    """La fondation dont la valeur ``cle`` du moteur (« B », « couche.h », « import.seuil », « plat.E ») vaut ``v``."""
+    f = copy.deepcopy(e0["fondations"][0])
+    bloc, _, k = cle.rpartition(".")
+    if bloc == "couche":
+        f["sondages"][0]["couches"][0][k] = v
+    elif bloc == "import":
+        f["sondages"][0]["import"] = {"nom": "x", "points": [[1.0, 1.0, 10.0]], k: v}
+    elif bloc:
+        f[bloc] = dict(f.get(bloc) or {}, **{k: v})
+    else:
+        f[k] = v
+    return f
+
+
+ecarts, dits = [], 0
+for cle, (lo, hi) in R.BORNES.items():
+    essais = ([lo - 0.125, lo - 20.5] if lo is not None else []) + ([hi + 0.125, hi + 20.5] if hi is not None else [])
+    for v in essais:
+        m, e = _refus_de(R.lire_nombre, v, cle), _refus_de(M._refuser_hors_bornes, _fondation_avec(cle, v))
+        dits += 1
+        if not m or e != m.replace("saisi : -", "saisi : −"):
+            ecarts.append((cle, v, m, e))
+    for v in (2.0e6, -2.0e6):
+        m, e = _refus_de(R.lire_nombre, v, cle), _refus_de(M._refuser_hors_bornes, _fondation_avec(cle, v))
+        if m.split("(saisi")[0] != e.split("(saisi")[0].replace("\u202f", " ") or "saisi : " + ("−" if v < 0 else "") + "2\u202f000\u202f000)" not in e:
+            ecarts.append((cle, v, m, e))
+for (k, nom), v in ((p, v) for p in M.RAPPORTS_QC for v in (0.125, 20.5)):
+    m, e = _refus_de(QS.lire_a, v, nom), _refus_de(M._refuser_hors_bornes, {"qc_seul": {k: v}})
+    dits += 1
+    if not m or m != e:
+        ecarts.append((k, v, m, e))
+chk(f"les refus de bornes ({dits} valeurs, {len(R.BORNES)} champs) : l'écran les dit avant le moteur, mot pour mot, au signe « − »",
+    dits > 50 and not ecarts, ecarts[:3])
+rr = mod(e0, ["B"], "-20,5")
+chk("« −20,5 » tapé dans la largeur : le refus répète « saisi : −20,5 » (avant : « saisi : -20,5 »)",
+    rr["ok"] and "(saisi : −20,5)" in (rr["message"] or "") and rr["etat"] == e0, rr.get("message") or rr.get("erreur"))
 rr = req(module="sol", action="calculer", etat={"version": 1, "fondations": [{"q": 1e308, "B": 1e308, "L": 1e308}]})
 chk("une note .stab aux nombres démesurés : erreur lisible (ValueError nommant le champ), plus de ZeroDivisionError",
-    rr["ok"] is False and rr["erreur"].startswith("ValueError") and "vraisemblance" in rr["erreur"], rr.get("erreur"))
+    rr["ok"] is False and "Error" not in rr["erreur"] and "vraisemblance" in rr["erreur"], rr.get("erreur"))
 rr = req(module="sol", action="calculer", etat={"version": 1, "fondations": [{"sondages": [{"couches": [{"h": 1}], "points": [[1, 1e300, 2]]}]}]})
 chk("des mesures CPT démesurées dans une note : refusées (« mesure illisible »)", rr["ok"] is False and "mesure illisible" in rr["erreur"],
     rr.get("erreur"))

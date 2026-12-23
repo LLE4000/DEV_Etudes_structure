@@ -127,7 +127,7 @@ def nouvelle_barre(nom: str = "B1") -> Dict:
 
 def _nombre(v, nom: str) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-        raise Refus(f"{nom} : nombre attendu, reçu {v!r}")
+        raise Refus(f"{nom} : nombre attendu, reçu {EC.repete(v)}")
     return float(v)
 
 
@@ -153,13 +153,13 @@ def _longueur_appui(v, nom: str) -> Optional[float]:
 def _oui_non(v, nom: str) -> bool:
     """Une case : True ou False — rien d'autre (un texte « non » serait vrai)."""
     if not isinstance(v, bool):
-        raise Refus(f"{nom} : oui ou non (true / false) attendu, reçu {v!r}")
+        raise Refus(f"{nom} : oui ou non (true / false) attendu, reçu {EC.repete(v)}")
     return v
 
 
 def _parmi(v, valeurs, nom: str):
     if v not in valeurs:
-        raise Refus(f"{nom} : {' ; '.join('vide' if x is None else f'« {x} »' for x in valeurs)} — reçu {v!r}")
+        raise Refus(f"{nom} : {' ; '.join('vide' if x is None else f'« {x} »' for x in valeurs)} — reçu {EC.repete(v)}")
     return v
 
 
@@ -267,7 +267,7 @@ def _prs(src: Dict, b: Dict):
             raise Refus("« bibliotheque » : une liste de profilés personnalisés")
         s = PR.chercher(src["bibliotheque"], b["profil"], b["nuance"])
         if s is None:
-            raise Refus(f"profilé inconnu du catalogue et de la bibliothèque : {b['profil']!r}")
+            raise Refus(f"profilé inconnu du catalogue et de la bibliothèque : {EC.repete(b['profil'])}")
         b["nuance"] = s["nuance"]
         q = s["prs"]
         p = {"b1": q["b1"], "t1": q["t1"], "hw": q["hw"], "tw": q["tw"], "b2": q["b2"], "t2": q["t2"], "a": q["a"], "bords": s["bords"],
@@ -294,19 +294,19 @@ def normaliser(barre: Dict) -> Dict:
         if k in src:
             b[k] = src[k]
     if b["mode"] not in MODES:
-        raise Refus(f"mode inconnu : {b['mode']!r}")
+        raise Refus(f"mode inconnu : {EC.repete(b['mode'])}")
     if b["nuance"] not in NU.NUANCES:                           # (lot C, C1b) la liste du SEUL module Barres : S420 compris
-        raise Refus(f"nuance inconnue : {b['nuance']!r}")
+        raise Refus(f"nuance inconnue : {EC.repete(b['nuance'])}")
     prs = _prs(src, b)
     b["prs"] = prs                                               # (None : un profilé du catalogue — l'écran la garde, lot C)
     if prs is not None:
         b["profil"] = PR.section_prs(**_plats(prs), nuance=b["nuance"])["nom"]
     elif not isinstance(b["profil"], str) or SE.CAT.par_nom().get(b["profil"]) is None:
-        raise Refus(f"profilé inconnu du catalogue : {b['profil']!r}")
+        raise Refus(f"profilé inconnu du catalogue : {EC.repete(b['profil'])}")
     elif b["mode"] == "chargee" and SE.FAMILLES.get(SE.CAT.par_nom()[b["profil"]]["famille"], (None,))[0] in FORMES_EFFORTS_SEULS:
         raise Refus(MSG_EFFORTS_SEULS)
     if b["niveau"] not in NIVEAUX:
-        raise Refus(f"niveau des charges : {', '.join(NIVEAUX)} — reçu {b['niveau']!r}")
+        raise Refus(f"niveau des charges : {', '.join(NIVEAUX)} — reçu {EC.repete(b['niveau'])}")
     b["poids_propre"] = bool(b["poids_propre"])
     _contrat_commun(src, b)
     if b["Lc"] is not None and not _nombre(b["Lc"], "L_c") >= 0:
@@ -369,7 +369,7 @@ def normaliser(barre: Dict) -> Dict:
         return b
     # ---- barre chargée
     if b["modele"] not in PO.MODELES:
-        raise Refus(f"modèle inconnu : {b['modele']!r}")
+        raise Refus(f"modèle inconnu : {EC.repete(b['modele'])}")
     tr = src.get("travees", b["travees"])
     if not isinstance(tr, (list, tuple)) or not tr:
         raise Refus("la barre a au moins une travée")
@@ -395,7 +395,7 @@ def normaliser(barre: Dict) -> Dict:
             raise Refus(f"deux cas de charge portent le nom « {nom} »")
         noms.add(nom)
         if c.get("nature") not in CO.NATURES:
-            raise Refus(f"cas « {nom} » : nature inconnue ({c.get('nature')!r})")
+            raise Refus(f"cas « {nom} » : nature inconnue ({EC.repete(c.get('nature'))})")
         try:
             _, charges = PO.normaliser(b["modele"], b["travees"], c.get("charges") or [], tuple(b["debords"]))
         except PO.ErreurDonnees as e:

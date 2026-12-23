@@ -16,6 +16,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
+from acier import ecriture as ECR
 from . import geometrie as G
 
 # pas de la grille de Saint-Venant : épaisseur minimale / 20 — erreur +0,12 % sur le rectangle 100 × 10 contre la série
@@ -141,7 +142,7 @@ def contours(famille: str, dims: Dict[str, float]) -> List[np.ndarray]:
         return [G.contour_rectangle(d["b"], d["h"])]
     if forme == "plein_rond":
         return [G.cercle(d["d"] / 2)]
-    raise ValueError(f"forme inconnue : {forme!r}")
+    raise ValueError(f"forme inconnue : {ECR.repete(forme)}")
 
 
 def rayons(famille: str, t: float):

@@ -27,6 +27,7 @@ leurs paramètres (prouvé par l'AppTest dans ``tests/test_enrobage_moteur.py``)
 import copy
 import math
 
+from beton import refus as RF
 from . import donnees as D
 
 CLES = ("nom", "type", "position", "diam_barre", "diam_etrier", "delta_dev", "classe_expo", "classe_struct", "feu", "r",
@@ -80,9 +81,9 @@ def _entier(x, champ: str, minimum: int, maximum: int) -> int:
     """Un Ø de l'écran : un ENTIER (number_input à valeur entière) au moins égal au minimum du champ, et au plus égal
     au garde-fou du site (donnees.DIAM_*_MAX : au-delà, une saisie absurde)."""
     if isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, float) and not (math.isfinite(x) and x.is_integer())):
-        raise ValueError(f"{champ} : un nombre entier de millimètres est attendu (reçu {x!r})")
+        raise ValueError(f"{champ} : un nombre entier de millimètres est attendu (reçu {RF.repete(x)})")
     if x < minimum:
-        raise ValueError(f"{champ} : au moins {minimum} mm (le minimum du champ de l'écran ; reçu {entier_ecrit(x)})")   # (« −20 », T2)
+        raise ValueError(f"{champ} : au moins {minimum} mm (reçu {entier_ecrit(x)})")   # (« −20 », T2)
     if x > maximum:
         recu = f"{int(x)} mm" if x < 1e12 else "un nombre démesuré"   # 10⁴⁰⁰ ne s'écrit pas en flottant
         raise ValueError(f"{champ} : au plus {maximum} mm (au-delà, la valeur n'a pas de sens pour une armature ; reçu {recu})")
@@ -92,7 +93,7 @@ def _entier(x, champ: str, minimum: int, maximum: int) -> int:
 def normaliser(el: dict) -> dict:
     """Une copie COMPLÈTE et CONTRÔLÉE de l'élément ; ``normaliser(normaliser(e)) == normaliser(e)``."""
     if not isinstance(el, dict):
-        raise ValueError(f"élément : dict attendu (reçu {el!r})")
+        raise ValueError(f"élément : dict attendu (reçu {RF.repete(el)})")
     inconnues = sorted(str(k) for k in el if k not in CLES)
     if inconnues:
         raise ValueError(f"élément : clé(s) inconnue(s) {', '.join(inconnues)} — clés admises : {', '.join(CLES)}")
@@ -103,7 +104,7 @@ def normaliser(el: dict) -> dict:
 
     nom = val("nom")
     if not isinstance(nom, str):
-        raise ValueError(f"nom : texte attendu (reçu {nom!r})")
+        raise ValueError(f"nom : texte attendu (reçu {RF.repete(nom)})")
     out = {"nom": nom,
            "type": _parmi(val("type"), D.TYPES, "type"),
            "position": _parmi(val("position"), D.POSITIONS, "position"),
@@ -117,14 +118,14 @@ def normaliser(el: dict) -> dict:
         out["classe_struct"] = D.CLASSE_STRUCTURALE_DEFAULT[out["classe_expo"]]
     feu = val("feu")
     if not isinstance(feu, bool):
-        raise ValueError(f"feu : vrai ou faux attendu (reçu {feu!r})")
+        raise ValueError(f"feu : vrai ou faux attendu (reçu {RF.repete(feu)})")
     out["feu"] = feu
     out["r"] = _parmi(val("r"), D.R_LEVELS, "r")
     vs = variantes(out["type"], out["r"])
     b = el.get("b_min")
     if not vs:
         if b is not None:
-            raise ValueError(f"b_min : sans objet pour un(e) {out['type'].lower()} (reçu {b!r}) — null attendu")
+            raise ValueError(f"b_min : sans objet pour un(e) {out['type'].lower()} (reçu {RF.repete(b)}) — null attendu")
         out["b_min"] = None
     elif b is None:
         out["b_min"] = vs[0][0]
@@ -138,7 +139,7 @@ def appliquer(el: dict, cle: str, valeur) -> dict:
     """L'élément après la saisie ``cle = valeur`` (une copie normalisée), avec les effets de bord de l'écran (voir la
     docstring du module). ``ValueError`` si la valeur est hors du domaine : l'élément reçu n'est pas touché."""
     if cle not in CLES:
-        raise ValueError(f"champ inconnu : {cle!r}")
+        raise ValueError(f"champ inconnu : {RF.repete(cle)}")
     avant = normaliser(el)
     e = copy.deepcopy(avant)
     e[cle] = valeur

@@ -49,6 +49,7 @@ SORTIE de verifier — celle du moteur des dalles (même format, mêmes clés), 
 """
 import copy
 
+from beton import refus as RF
 from beton import position as P
 from beton import treillis as TR
 from beton.dalle import moteur as MD
@@ -255,10 +256,10 @@ def candidats_base(predalle: dict, i_section: int, face: str, familles=None) -> 
     (le Ø le déplace), un axe saisi est gardé, les renforts et le y_G saisi restent. Triées par section au mètre de la
     couche ; « optimal » marque la plus petite « ok », « retenue » la nappe actuelle."""
     if face not in E.FACES:
-        raise ValueError(f"face : {' '.join(E.FACES)} attendu (reçu {face!r})")
+        raise ValueError(f"face : {' '.join(E.FACES)} attendu (reçu {RF.repete(face)})")
     p = normaliser(predalle)
     if not isinstance(i_section, int) or isinstance(i_section, bool) or not 0 <= i_section < len(p["sections"]):
-        raise ValueError(f"section n° {i_section!r} introuvable ({len(p['sections'])} section(s))")
+        raise ValueError(f"section n° {RF.repete(i_section)} introuvable ({len(p['sections'])} section(s))")
     fams = tuple(f for f in (familles or FAMILLES) if f in FAMILLES) or FAMILLES
     seule = dict(p, sections=[p["sections"][i_section]])
     base = p["sections"][i_section]["faces"][face]["couches"][0]

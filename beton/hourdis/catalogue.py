@@ -23,6 +23,7 @@ import re
 from functools import lru_cache
 from typing import Dict, List, Optional, Tuple
 
+from beton import refus as RF
 from beton.donnees import ec2 as EC
 
 DOSSIER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "donnees", "hourdis")
@@ -49,7 +50,7 @@ def catalogue(c: str) -> Dict:
     for k, d in catalogues():
         if k == c:
             return d
-    raise KeyError(f"catalogue de hourdis inconnu : {c!r}")
+    raise KeyError(f"catalogue de hourdis inconnu : {RF.repete(c)}")
 
 
 def titre(cat: Dict) -> str:
@@ -61,7 +62,7 @@ def profil(cat: Dict, nom: str) -> Dict:
     for p in cat["profils"]:
         if p["nom"] == nom:
             return p
-    raise KeyError(f"profil inconnu dans {titre(cat)} : {nom!r}")
+    raise KeyError(f"profil inconnu dans {titre(cat)} : {RF.repete(nom)}")
 
 
 def variante(cat: Dict, nom: str) -> Tuple[Dict, Dict]:
@@ -70,7 +71,7 @@ def variante(cat: Dict, nom: str) -> Tuple[Dict, Dict]:
         for v in p["variantes"]:
             if v["nom"] == nom:
                 return p, v
-    raise KeyError(f"variante inconnue dans {titre(cat)} : {nom!r}")
+    raise KeyError(f"variante inconnue dans {titre(cat)} : {RF.repete(nom)}")
 
 
 # ------------------------------------------------------------------ grandeurs tirées, nommées
@@ -81,12 +82,12 @@ def torons(cat: Dict, nom: str) -> List[Tuple[int, float]]:
     p, _ = variante(cat, nom)
     reste = nom[len(p["nom"]):]
     if not reste.startswith("-"):
-        raise ValueError(f"désignation illisible : {nom!r}")
+        raise ValueError(f"désignation illisible : {RF.repete(nom)}")
     out = []
     for morceau in reste[1:].split("-"):
         m = re.fullmatch(r"(\d+)([A-Za-z]?)", morceau)
         if not m or m.group(2).upper() not in notation:
-            raise ValueError(f"désignation illisible : {nom!r}")
+            raise ValueError(f"désignation illisible : {RF.repete(nom)}")
         out.append((int(m.group(1)), notation[m.group(2).upper()]))
     return out
 

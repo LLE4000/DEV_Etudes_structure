@@ -715,43 +715,87 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
 
 
 # ===================================================================== le texte : symboles et formules
-_STOP = {"max", "min", "avec", "et", "si", "sinon", "ou", "sur", "sous", "par", "pour", "les", "des", "une", "un", "le",
-         "la", "du", "de", "en", "au", "aux", "dans", "net", "brut", "Oui", "Non", "mm", "cm", "kN", "kNm", "MPa", "kg",
-         "sqrt", "abs", "cos", "sin", "tan", "ln", "exp", "lim", "file", "files", "plat", "flexion", "limite",
-         "domaine", "Valide", "valeur", "selon", "entre", "via", "tout", "tous", "deux", "soit", "est", "sans", "non",
-         "cas", "pas", "and", "EN", "Tab", "MSB", "SCI", "ECCS", "ANB", "ELU", "ELS", "base", "bord", "haut", "bas",
-         "trou", "rangs", "rang", "vers", "face", "aile", "ailes", "kN·m", "pb", "py",
-         # des mots français des formules poutre–poteau et pied de poteau que la règle prenait pour des symboles
-         # (« aucun bord libre » s'écrivait a_ucun bord l_ibre)
-         "aucun", "aucune", "libre", "paroi", "mode", "plan", "plans", "bande", "zone", "pince", "ligne", "due", "son",
-         "ne", "qu", "exact", "effet", "plus", "gauge", "tige", "tiges", "seul", "coin", "pry", "out", "objet", "bout",
-         "se", "sa", "raidie", "donc",
-         # pied de poteau : les profilés nommés (HEA 300 s'écrivait H_EA 300) et « au nu de la paroi »
-         "HEA", "HEB", "HEM", "HEAA", "IPE", "RHS", "SHS", "CHS", "UPN", "UPE", "nu", "plat", "rond"}
-_JETON = re.compile(r"(?<![\w.,])([A-Za-zσητγαμ])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")
+# UN JEU FERMÉ (lot DH, étape 5) : avant, tout mot de deux à cinq lettres hors d'une liste de mots français était un symbole —
+# « assemblage l_ong (L_j > 15d) », « r_ive », « d_roit », « l'a_xe », « l'âme s_eule, t_rous déduits », « q_ui l_ui » se lisaient
+# dans les fenêtres du joint par éclisses et de la platine, et un texte (une alerte, un paramètre retenu) ne pouvait pas passer
+# par la règle : il gardait « Mj,Rd », « fjd » bruts à côté de « M<sub>j,Rd</sub> ». Un jeton est un symbole s'il est NOMMÉ ici,
+# ou si sa forme le dit (``_est_symbole`` : une virgule d'indice, une capitale ou un chiffre dans l'indice, une base grecque).
+SYMBOLES = frozenset((
+    "fu fy fub fyb fuk fyk fck fcd fjd fbd fvw "                                   # résistances
+    "tp tf tw tc tb tg te ts hp hc hw hb ht hef bp bc bf bs bw beff lp lc lw lf ln lx ly leff "          # dimensions
+    "dc dn dw dm dh db dv ep es ex ey ew ec eb rc rp rb rs zc zp zeff zb yb yc wx wy wc wmax xmax ymax pmax qx qy qz aw "
+    "nc np ns nf nr nt nv ntrous kc kb ks kr kw kt kcr kucr krot kser gh gv gp "                            # nombres, facteurs
+    "Ac Aeff Af Ah Anet Ant Anv Ap As Av Avn Aw Cf Ecm Ed Rd Fb Fc Ff Fp Ft Fv Fw Fx Fy Fz Inet Ip It Iw Ix Iy Iz "
+    "Lb Lc Lcr Leff Lf Lj Lmin Lp Lw Mb Mc Mel Mg Mj Mpl Mw Mx My Mz Nb Nc Nnet Npl Nt Nu Nw Sj Tmax Vb Vc Veff Vn Vpl Vw Vx Vy "
+    "Vz Wel Wn Wnet Wpl MS MP").split())
+UNITES = frozenset(("kN", "kNm", "kNmm", "MPa", "GPa", "kPa", "daN", "MN", "MNm", "Nm", "Nmm"))
+_GREC = "σητγαμβφχψλτρεξκ"
+_JETON = re.compile(rf"(?<![A-Za-z_.,{_GREC}²³⁰])([A-Za-z{_GREC}])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")
+_SIGLE = re.compile(r"[A-Z]{2,}\d*|[A-Z]\d+[A-Za-z]*")     # EC3, COMP, HEA, ELU ; M20, S355, C30, P358, L100, A1
+
+
+def _est_symbole(base: str, reste: str) -> bool:
+    """« Fv,Rd », « γM2 », « VEd », « d0 », « bP », « αb » : des symboles ; « HEA », « EC3 », « S355 », « M20 », « kNm », un mot
+    français : non."""
+    mot = base + reste
+    if mot in SYMBOLES:
+        return True
+    tete = mot.split(",")[0]
+    if mot in UNITES or _SIGLE.fullmatch(mot) or (tete != mot and re.fullmatch(r"[A-Z]{2,}", tete) and tete not in SYMBOLES):
+        return False
+    if "," in reste or re.search(r"[A-Z0-9]", reste):
+        return True
+    return base in _GREC and len(reste) <= 5
 
 
 def indices(s: str) -> str:
     """La notation des assemblages (« Fv,Rd », « γM2 », « fub », « tp ») écrite pour C.symb_math (« F_v,Rd »,
-    « γ_M2 », « f_ub », « t_p ») : la première lettre d'un symbole est sa base, le reste son indice. Les mots
-    français, les unités et les fonctions restent tels quels."""
-    def rep(m):
-        base, reste = m.group(1), m.group(2)
-        mot = base + reste
-        if mot in _STOP or mot.lower() in _STOP:
-            return mot
-        if len(reste) > 4 and not re.search(r"[,0-9A-Z]", reste):
-            return mot
-        return base + "_" + reste
+    « γ_M2 », « f_ub », « t_p ») : la première lettre d'un symbole est sa base, le reste son indice (``_est_symbole``). Les
+    mots français, les sigles, les nuances et les unités restent tels quels : la règle vaut pour une formule comme pour une
+    phrase du moteur."""
     s = re.sub(r"(?<![\w.,])([A-Z]),(Ed|Rd)(?!\w)", r"\1\2", s or "")      # « F,Ed » du moteur : F_Ed
+    s = re.sub(r"(?<!\w)([A-Z])⁰([A-Za-z]+(?:,[A-Za-z0-9]+)*)(?!\w)", r"\1_\2⁰", s)       # « N⁰Rk,c » : N_Rk,c⁰
     # un exposant (« Fz² ») n'empêche pas l'indice : il est mis de côté le temps de la règle (² et ³ sont des \w)
-    s = s.replace("²", "\x01").replace("³", "\x02")
-    return _JETON.sub(rep, s).replace("\x01", "²").replace("\x02", "³")
+    s = s.replace("²", "\x01").replace("³", "\x02").replace("⁰", "\x03")
+    s = _JETON.sub(lambda m: f"{m.group(1)}_{m.group(2)}" if _est_symbole(m.group(1), m.group(2)) else m.group(0), s)
+    return s.replace("\x01", "²").replace("\x02", "³").replace("\x03", "⁰")
+
+
+# ------------------------------------------------------------------ les milliers d'un texte du moteur (lot DH, étape 5)
+# Le moteur des assemblages écrit ses formules et ses lignes sans séparateur (« J = 22300 mm² », « 11144,5 MPa »), l'écran
+# écrit les siens avec l'espace fine (« 22 300 ») : UNE règle les pose où l'écran écrit un texte du moteur. Ne sont pas des
+# nombres à grouper : un numéro de norme ou une désignation (« EN 1993-1-8:2005 », « ISO 7089 », « HEA 1000 »), une date
+# (« 10/11/2026 », « mai 2018 »).
+_GRAND = re.compile(r"(?<![\w.,:§\u202f])(\d{4,})(?![\w:.]|-\d|\u202f\d)")
+_SIGNE_AVANT, _SIGNE_APRES = re.compile(r"[=×·/+−(|√≤≥<>]\s*$"), re.compile(r"^(?:,\d+)?\s*(?:[=×·/+−)|≤≥<>²³]|k?N\b|mm|cm|MPa|GPa)")
+
+
+def milliers(s: str) -> str:
+    """Les nombres d'au moins quatre chiffres d'un texte du moteur, leurs milliers séparés par l'espace fine insécable
+    (« 22300 mm² » → « 22 300 mm² », « 1447,2 N/mm » → « 1 447,2 N/mm »)."""
+    s = s or ""
+
+    def rep(m):
+        n, avant, apres = m.group(1), s[:m.start()], s[m.end():]
+        if re.search(r"[A-Z]{2,}\s?$", avant) or re.search(r"\d{1,2}/\d{1,2}/$", avant):
+            return n
+        if len(n) == 4 and n[:2] in ("19", "20") and not (_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres)):
+            return n
+        return C._grouper(n)
+    return _GRAND.sub(rep, s)
 
 
 def math_html(s: str) -> str:
-    """Un symbole ou une expression du moteur, écrit en HTML avec ses indices (texte échappé)."""
-    return C.symb_math(indices(s))
+    """Un texte du moteur — un symbole, une expression, une phrase —, écrit en HTML avec ses indices et ses milliers (texte
+    échappé)."""
+    return C.symb_math(indices(milliers(s)))
+
+
+def ed_rd(cfg: "Config", c) -> tuple:
+    """« Ed », « Rd », « unité » d'une vérification, tels que le moteur les donne (``acier.assemblages.ed_saisi.ed_rd``), les
+    milliers séparés comme à l'écran."""
+    ed, rd, un = cfg.S.ed_rd(c)
+    return milliers(ed), milliers(rd), un
 
 
 def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
@@ -767,15 +811,15 @@ def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
             continue
         if " = " in morceau:
             g, d = morceau.split(" = ", 1)
-            lignes.append({"parts": [indices(g.strip())], "res": d.strip(), "niveau": ""})
+            lignes.append({"parts": [indices(milliers(g.strip()))], "res": milliers(d.strip()), "niveau": ""})
         elif " : " in morceau:
             g, d = morceau.split(" : ", 1)
-            lignes.append({"parts": [g.strip()], "res": d.strip(), "niveau": ""})
+            lignes.append({"parts": [indices(milliers(g.strip()))], "res": milliers(d.strip()), "niveau": ""})
         else:
-            lignes.append({"parts": [indices(morceau)], "res": "", "niveau": ""})
+            lignes.append({"parts": [indices(milliers(morceau))], "res": "", "niveau": ""})
     m = re.match(r"η = (.+?) = ([^=]+?)\s*(?:≤|>) 100 %$", eta or "")
     if m:
-        lignes.append({"parts": ["η", m.group(1)], "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
+        lignes.append({"parts": ["η", milliers(m.group(1))], "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
     else:
         lignes.append({"parts": ["η"], "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
     return formule, [li for li in lignes if li["res"] != "" or len(li["parts"]) > 1]
@@ -791,7 +835,7 @@ def lignes_sub(R, c, F) -> (str, List[Dict]):
     for ligne in L:
         for s in ligne:
             parts, res = F.morceaux(s)
-            parts = [indices(p) for p in parts]
+            parts, res = [indices(milliers(p)) for p in parts], milliers(res)
             if s.nom == "η":
                 out.append({"parts": parts, "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
             else:
@@ -823,13 +867,13 @@ def _cause_geometrie(R):
     # la met en forme)
     p = pince_gouverne(R)
     if p is not None:
-        regle = f" ({C.esc(p.rule)})" if getattr(p, "rule", "") else ""
+        regle = f" ({math_html(p.rule)})" if getattr(p, "rule", "") else ""
         cmp_ = f"{C.fr(p.val, 1)} mm &lt; {C.fr(p.min, 1)} mm" if p.min and p.val < p.min else \
             (f"{C.fr(p.val, 1)} mm &gt; {C.fr(p.max, 1)} mm" if p.max else "")
         return f"Géométrie · {_minuscule(p.lab)}", f"{cmp_}{regle}"
     a = alerte_gouverne(R)
     if a is not None:
-        return "Géométrie non valide", C.esc(a.msg) + (f" · {C.esc(a.why)}" if getattr(a, "why", "") else "")
+        return "Géométrie non valide", math_html(a.msg) + (f" · {math_html(a.why)}" if getattr(a, "why", "") else "")
     return None
 
 
@@ -1134,7 +1178,7 @@ def _court(cfg: Config, c) -> str:
 
 
 def _comparaison(cfg: Config, c) -> str:
-    ed, rd, un = cfg.S.ed_rd(c)
+    ed, rd, un = ed_rd(cfg, c)
     u = f" {un}" if un else ""
     return f"{ed}{u} {'≤' if c.ok else '&gt;'} {rd}{u}"
 
@@ -1152,14 +1196,14 @@ def premiere_formule(f) -> str:
 
 
 def _ligne_vtab(cfg: Config, c, gov: bool, R=None) -> Dict:
-    ed, rd, un = cfg.S.ed_rd(c)
+    ed, rd, un = ed_rd(cfg, c)
     u = f" {un}" if un else ""
     form = premiere_formule(c.formula)
-    sous = C.esc(c.nat) + " · " + C.esc(cfg.N.ref_courte(c.ref))
+    sous = C.esc(c.nat) + " · " + math_html(cfg.N.ref_courte(c.ref))
     info = R is not None and information(cfg, R, c)
     if info:
         sous += " · information, hors verdict"
-    return {"nom": C.esc(_court(cfg, c)), "sous": sous, "formule": math_html(form), "valeur": f"{ed}{u}", "limite": f"{rd}{u}",
+    return {"nom": math_html(_court(cfg, c)), "sous": sous, "formule": math_html(form), "valeur": f"{ed}{u}", "limite": f"{rd}{u}",
             "taux": taux(c.eta, 1) if info else taux_c(c, 1), "niveau": "c" if info else niveau_c(c), "gov": gov}
 
 
@@ -1204,9 +1248,9 @@ def perimetre(cfg: Config, R) -> str:
     nr = non_reverifies(cfg, R)
     out = ""
     if nr:
-        out += f"<br><b>{C.esc(cfg.titre_non_verifies or 'Non revérifiés ici')}</b> : {C.esc(' ; '.join(nr))}."
+        out += f"<br><b>{C.esc(cfg.titre_non_verifies or 'Non revérifiés ici')}</b> : {math_html(' ; '.join(nr))}."
     if sans:
-        out += f"<br>Sans objet dans cette configuration : {C.esc(' ; '.join(sans))}."
+        out += f"<br>Sans objet dans cette configuration : {math_html(' ; '.join(sans))}."
     return out
 
 
@@ -1221,7 +1265,7 @@ def volets(cfg: Config, R, u: Dict, el: Dict) -> str:
         detail = (cfg.blocs_tete(R, grp) or "") if cfg.blocs_tete else ""
         for c in on:
             aide, lf = cfg.formules(R, c)
-            detail += (f'<div class="ck-g"><div class="ck-t">{C.esc(_court(cfg, c))} · {C.esc(c.nat)}</div>'
+            detail += (f'<div class="ck-g"><div class="ck-t">{math_html(_court(cfg, c))} · {C.esc(c.nat)}</div>'
                        + (C.aide(math_html(aide)) if aide else "") + C.lignes_fx(lf) + "</div>")
         for titre, tab in (cfg.tableaux_boulons(R) if cfg.tableaux_boulons and grp == "Boulons" else []):
             if tab:
@@ -1231,8 +1275,8 @@ def volets(cfg: Config, R, u: Dict, el: Dict) -> str:
                                       for b in tab], droite=(1, 2, 3, 4, 5), classe="asm-tab") + "</div>")
         if cfg.blocs:
             detail += cfg.blocs(R, grp) or ""
-        pied = f'<div class="ck-autres">{C.esc(cfg.N.LEGENDE_REFERENCES)}{limites}</div>'
-        sous = f"{C.esc(cfg.court)} · {C.esc(_court(cfg, pire))} · {C.esc(cfg.normes.get(grp, 'EN 1993-1-8'))}"
+        pied = f'<div class="ck-autres">{math_html(cfg.N.LEGENDE_REFERENCES)}{limites}</div>'
+        sous = f"{C.esc(cfg.court)} · {math_html(_court(cfg, pire))} · {C.esc(cfg.normes.get(grp, 'EN 1993-1-8'))}"
         out += C.fenetre_calcul(_slug(grp), C.esc(nom), sous, hyps, lignes, detail, pied)
     out += _volet_geometrie(cfg, R, hyps)
     return out
@@ -1246,13 +1290,13 @@ def _volet_geometrie(cfg: Config, R, hyps) -> str:
         niv = "r" if not x.ok else C.niveau(t)
         lim = f"min {C.fr(x.min, 1)}" + (f" · max {C.fr(x.max, 0)}" if x.max is not None else "")
         regle = (x.rule or "").split(";")[0].strip()
-        lignes.append({"nom": C.esc(x.lab), "sous": C.esc(x.rule), "formule": math_html(regle) if regle else "",
+        lignes.append({"nom": math_html(x.lab), "sous": math_html(x.rule), "formule": math_html(regle) if regle else "",
                        "valeur": f"{C.fr(x.val, 1)} mm", "limite": f"{lim} mm", "taux": C.pct(t, 1), "niveau": niv, "gov": not x.ok})
     params = cfg.parametres(R) if cfg.parametres else []
     detail = ""
     if params:
         detail = ('<div class="ck-g asm-large"><div class="ck-t">Paramètres retenus</div>'
-                  + tableau(["Paramètre", "Valeur"], [[C.esc(a), f"<b>{C.esc(b)}</b>"] for a, b in params], droite=(1,), classe="asm-tab asm-param")
+                  + tableau(["Paramètre", "Valeur"], [[math_html(a), f"<b>{math_html(b)}</b>"] for a, b in params], droite=(1,), classe="asm-tab asm-param")
                   + "</div>")
     regle = getattr(cfg, "regle_33", None) or ("e ≥ 1,2·d<sub>0</sub> ; p<sub>1</sub> ≥ 2,2·d<sub>0</sub> ; "
                                                  "p<sub>2</sub> ≥ 2,4·d<sub>0</sub>")
@@ -1277,8 +1321,8 @@ def phrase_hors_table(err: str) -> Optional[str]:
 def motif_impossible(err: str) -> str:
     """Ce que le verdict écrit sous « Calcul impossible » (``err`` : l'erreur de ``calculer``, « Classe : message »).
     Une pièce au-delà du tableau de l'ANB (``HorsTable``) se dit par sa phrase (``phrase_hors_table``) ; un autre
-    calcul impossible garde « Données incomplètes » et son motif (comme l'écran Streamlit)."""
-    return phrase_hors_table(err) or "Données incomplètes : " + err
+    calcul impossible garde « Données incomplètes » et son motif, sans « ValueError : » (un refus déjà dit en français)."""
+    return phrase_hors_table(err) or "Données incomplètes : " + re.sub(r"^ValueError : (?=\S)", "", err)
 
 
 def _bilan(cfg: Config, el: Dict) -> Dict:
@@ -1326,16 +1370,16 @@ def _messages(cfg: Config, R, dites: frozenset = frozenset()) -> str:
     # phrase d'information la redirait (une seule fois à l'écran : brief v12, « pas de blabla »)
     note = None if (R.verified and R.get("a_verifier")) else getattr(cfg, "note_information", None)
     if note and note(R):
-        out += C.message(C.esc(note(R)))
+        out += C.message(math_html(note(R)))
     # « À vérifier » (un contrôle hors périmètre au-delà de 100 % — pied de poteau) : la raison que le moteur nomme, dite
     # ici depuis que la tête ne porte plus de verdict
     if R.verified and R.get("a_verifier"):
-        out += C.message(f"<b>À vérifier</b> — {C.esc(R.a_verifier)}")
+        out += C.message(f"<b>À vérifier</b> — {math_html(R.a_verifier)}")
     for a in R.alerts:
         if a.id in dites:                         # (déjà dite, avec ses retouches, dans le bloc « À corriger »)
             continue
         titre, det = cfg.N.ligne_alerte(a, R)
-        out += C.message(f"<b>{C.esc(titre)}</b>" + (f" — {C.esc(det)}" if det else ""), grave=a.block)
+        out += C.message(f"<b>{math_html(titre)}</b>" + (f" — {math_html(det)}" if det else ""), grave=a.block)
     # « Vérifié sous réserve » ne s'écrit que d'un assemblage VÉRIFIÉ : sous « Non conforme » (une tige hors des
     # pinces), la phrase contredisait le verdict ; « À vérifier » (un contrôle hors périmètre au-delà de 100 %) : sa
     # raison est dans le verdict, elle ne se répète pas ici
@@ -1368,7 +1412,7 @@ def _rangee_geometrie(R, gov: bool = False) -> str:
     if p is not None:
         cmp_ = (f"{C.fr(p.val, 1)} mm &lt; {C.fr(p.min, 1)} mm" if p.min is not None and p.val < p.min
                 else f"{C.fr(p.val, 1)} mm &gt; {C.fr(p.max, 1)} mm")
-        quoi = f"{C.esc(p.lab)} : {cmp_}"       # (le nom tel que le moteur l'écrit : « S – e2 cornière » est le groupe S)
+        quoi = f"{math_html(p.lab)} : {cmp_}"       # (le nom tel que le moteur l'écrit : « S – e2 cornière » est le groupe S)
     else:
         quoi = f"Tab. 3.3 · {txt}"
     return C.ligne_verif("Géométrie", quoi, C.pct(t), niv, calcul="geometrie", gov=gov)
@@ -1398,7 +1442,7 @@ def resultat(etat: Dict) -> Dict:
     tete = E.tete_resultats(C.esc(_repere(el, etat["actif"])), phrase(cfg, u))
     pied = ""                                     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos``)
     if R is None:
-        verdict = (f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.esc(motif_impossible(b["erreur"]))}</div></div>')
+        verdict = (f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{math_html(motif_impossible(b["erreur"]))}</div></div>')
         return {"resultat": f'<div class="pbody">{tete}{verdict}</div>{pied}', "volets": "", "vues": [], "phrase": "",
                 "statut_html": _statut_note(bilans, "x"), "resume": resume_note(etat, bilans), "donnees": arbre(etat, None),
                 "elements": elements(etat, bilans)}
@@ -1413,7 +1457,7 @@ def resultat(etat: Dict) -> Dict:
                 corps = ('<div class="verdict"><div class="gov"><b>À corriger</b>Des données relues de la note ne sont pas '
                          'admises (un calcul les prendrait en silence, V<sub>Ed</sub> vide pris égal à 0, '
                          'γ nul…). Vérification suspendue jusqu\'à leur correction dans le cadre Données.</div></div>')
-            corps += "".join(C.message(C.esc(msg), grave=True) for _k, msg in b["refus"])
+            corps += "".join(C.message(math_html(msg), grave=True) for _k, msg in b["refus"])
         html_res, vol = f'<div class="pbody">{tete}{corps}</div>{pied}', ""
         niv = "c"
     else:
@@ -1432,14 +1476,14 @@ def resultat(etat: Dict) -> Dict:
             texte, pk = cfg.piece(R, u, grp)
             if info:
                 mot = cfg.mot_information(R, grp) if cfg.mot_information else "information"
-                texte = (texte + " · " if texte else "") + C.esc(mot)
+                texte = (texte + " · " if texte else "") + math_html(mot)
             # une ligne d'INFORMATION ne porte pas de taux à la place des taux qui décident (petits chantiers,
             # 10/11/2026) : « hors verdict », en gris, sans jauge — un « 454 % » gris sous « Conforme » se lisait comme
             # un dépassement ignoré ; pour la même raison elle ne dit pas non plus ce qu'elle compare. Son taux se lit
             # dans sa fenêtre de calcul, et la phrase d'information (``note_information``) dit le plus sollicité.
             vu = eta if info else eta_vu(eta, ok)
             # ce que la pièce compare : sa vérification la plus chargée, nommée, puis valeur et limite
-            quoi = "" if info else f"{C.esc(_minuscule(_court(cfg, pire)))} : {_comparaison(cfg, pire)}"
+            quoi = "" if info else f"{math_html(_minuscule(_court(cfg, pire)))} : {_comparaison(cfg, pire)}"
             rows += C.ligne_verif(nom, quoi, None if info else taux(vu), "c" if info else ("r" if not ok else C.niveau(vu)),
                                   calcul=_slug(grp), pk=pk or "", piece=texte, gov=bool(gouv is not None and gouv in on and not info),
                                   etat_txt=SANS_TAUX_INFORMATION if info else "")
@@ -1744,11 +1788,11 @@ def _detail_proposition(cfg: Config, s) -> str:
     """La ligne d'une proposition sous la liste (HTML) : sa géométrie, ce qui la gouverne et son taux, ses réserves."""
     R, g = s.R, s.R.get("gov")
     c = pour(cfg, R)
-    quoi = f" · {C.esc(g.grp)} : {C.esc(_minuscule(_court(c, g)))} {C.pc(taux_c(g, 0))}{C.NBSP}%" if g is not None else ""
+    quoi = f" · {C.esc(g.grp)} : {math_html(_minuscule(_court(c, g)))} {C.pc(taux_c(g, 0))}{C.NBSP}%" if g is not None else ""
     cible = "" if s.cible else " · au-dessus du taux cible"
-    reserve = "".join(f" · avis : {C.esc(c.N.ligne_alerte(a, R)[0])}" for a in s.reserves[:2])
+    reserve = "".join(f" · avis : {math_html(c.N.ligne_alerte(a, R)[0])}" for a in s.reserves[:2])
     # (N9) une solution dont le moteur dit « À VÉRIFIER » le dit ici, avec sa raison — elle est orange dans la liste
-    a_verif = f" · <b>à vérifier</b> : {C.esc(R.a_verifier)}" if (R.verified and R.get("a_verifier")) else ""
+    a_verif = f" · <b>à vérifier</b> : {math_html(R.a_verifier)}" if (R.verified and R.get("a_verifier")) else ""
     return C.esc(cfg.predim["detail"](s.u)) + quoi + cible + reserve + a_verif
 
 
@@ -1783,7 +1827,7 @@ def aucune_solution(cfg: Config, X, court: bool = False) -> str:
         a = next(x for x in R.alerts if x.block)
         titre, det = pour(cfg, R).N.ligne_alerte(a, R)
         return (f"<b>Aucune solution : la géométrie n'est pas valide.</b> Quelle que soit la disposition des boulons — "
-                f"{C.esc(titre)}" + (f" {C.esc(det)}" if det else "") + " À corriger d'abord (rubrique des poutres).")
+                f"{math_html(titre)}" + (f" {math_html(det)}" if det else "") + " À corriger d'abord (rubrique des poutres).")
     if b is None or b.gov is None:
         return (f'{tete}Aucune disposition de boulons (M12 à M36, deux rangées au moins) ne tient dans la hauteur disponible '
                 f'de l\'âme portée ({hav}{C.NBSP}mm). Une poutre plus haute, un grugeage plus court ou une attache placée plus haut.')
@@ -1793,7 +1837,7 @@ def aucune_solution(cfg: Config, X, court: bool = False) -> str:
     # (``court`` — le bloc « À corriger » du résultat : sans la phrase qui dit ce qui a été essayé, que le sélecteur garde)
     essayees = ("Au mieux" if court else
                 "Toutes les dispositions ont été essayées (M12 à M36, 2 à 8 rangées, une ou deux files, pièce plus épaisse) : au mieux")
-    reste = (f"{essayees}, <b>{C.esc(g.grp)} · {C.esc(_minuscule(_court(c, g)))}</b> reste à "
+    reste = (f"{essayees}, <b>{C.esc(g.grp)} · {math_html(_minuscule(_court(c, g)))}</b> reste à "
              f"{C.pc(taux(min(b.R.eta_max, 9.99)))}{C.NBSP}% ({_comparaison(c, g)}). ")
     if g.grp == portee:
         conseil = CONSEIL_PORTEE.format(piece=C.esc(_de_la(portee)),

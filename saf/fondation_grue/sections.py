@@ -32,6 +32,7 @@ principe (``armatures.as_min``) — la section le dit (``plafond``) et le compte
 from typing import Dict, List
 
 from beton import position as POS
+from beton import refus as RF
 from beton.dalle import entree as DE
 
 from . import armatures as AR
@@ -105,7 +106,7 @@ def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> Dict:
     largeur = bd["largeur"]
     b_cm = int(round(largeur * 100))
     if abs(b_cm - largeur * 100) > 1e-6 or not DE.B_MIN <= b_cm <= DE.B_MAX:
-        return {"bande": nom, "hors": f"largeur de bande {largeur:g} m hors du moteur Dalles".replace(".", ",")}
+        return {"bande": nom, "hors": f"largeur de bande {RF.nombre(largeur)} m hors du moteur Dalles"}
     ax = AR.axe_bande(bd)
     faces = {}
     for face in FACES:

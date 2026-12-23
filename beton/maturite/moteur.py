@@ -62,6 +62,7 @@ import datetime as _dt
 import decimal
 import math
 
+from beton import refus as RF
 from . import entree as EN
 from . import lois as L
 from . import meteo as MT
@@ -114,7 +115,7 @@ def modele_objectif(cle: str, fck: float) -> dict:
             o = EN.nouvel_objectif(nom, fck)
             o.update(mode=mode, base=base, **{mode: valeur})
             return o
-    raise ValueError(f"modèle d'objectif inconnu : {str(cle)[:40]!r}")
+    raise ValueError(f"modèle d'objectif inconnu : {RF.repete(str(cle)[:40])}")
 
 
 # ------------------------------------------------------------------ petits outils

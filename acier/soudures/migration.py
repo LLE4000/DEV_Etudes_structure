@@ -16,6 +16,7 @@ Bibliothèque standard seule.
 import math
 from typing import Dict, List
 
+from acier import ecriture as ECR
 from . import configurations as CF
 from . import doublons as DB
 from . import libres as LB
@@ -139,7 +140,7 @@ def version_de(d: Dict) -> int:
     """La version d'une note (1 si elle ne le dit pas) ; illisible : refus."""
     v = d.get("version", 1)
     if isinstance(v, bool) or not isinstance(v, int) or v < 1:
-        raise ValueError(f"version de la note illisible : {v!r}")
+        raise ValueError(f"version de la note illisible : {ECR.repete(v)}")
     if v > VERSION:
         raise ValueError(f"note de soudures de version {v}, plus récente que ce moteur (version {VERSION}) : ouvrir la note avec "
                          "la version du site qui l'a écrite")

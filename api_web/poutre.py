@@ -1399,7 +1399,7 @@ def _ta_detail_section(sec: Dict) -> str:
 
 def _ta_pied() -> str:
     return (f'<div class="ck-crit"><span><b>Ce qui n\'est pas compté</b> {C.esc(NON_COMPTE_TA)}</span>'
-            f'<span><b>Référence</b> option « Taux d\'armature » de l\'écran des poutres — {REFERENCE_ECRAN}</span></div>')
+            f'<span><b>Référence</b> {REFERENCE_ECRAN}</span></div>')
 
 
 def _ta_section(i: int, sec: Dict, nom_p: str) -> tuple:
@@ -1587,7 +1587,7 @@ def bibliotheque_cibles(etat: Dict, rubrique: str, fiche: Dict) -> List[Dict]:
             return []
         ok = fyk in EN.NUANCES
         return [{"chemin": ["fyk"], "valeur": fyk, "libelle": f"« Acier » de {nom}", "texte": f"B{fyk}", "actuel": f"B{p['fyk']}", "possible": ok,
-                 "raison": "" if ok else f"B{fyk} n'est pas une nuance du module ({', '.join(f'B{n}' for n in EN.NUANCES)})"}]
+                 "raison": "" if ok else f"B{fyk} n'est pas une nuance proposée ({', '.join(f'B{n}' for n in EN.NUANCES)})"}]
     return []
 
 

@@ -24,14 +24,14 @@ NOTATIONS_MANUEL = ("Notations : bp, lp, tp : platine ; (x ; y) : repère au cen
 
 def rangee_lisible(cle):
     """La clé de rangée que le moteur NOMME (« y-:-200 » : axe, côté, coordonnée)
-    dite en clair : « y− (y = -200 mm) » — écran (Vérifications, Répartition)
-    et note. L'écran et la note affichaient la clé brute (« y-:-200 (coin) »,
+    dite en clair : « y− (y = −200 mm) » — écran (Vérifications, Répartition)
+    et note ; la coordonnée, une saisie, telle que saisie (« −190,5 mm »), au signe « − » (lot DH, étape 5). L'écran et la note affichaient la clé brute (« y-:-200 (coin) »,
     relecture des captures et des notes du 01/11/2026)."""
     try:
         axe, cote, coord = cle[0], cle[1], float(cle.split(":", 1)[1])
     except (IndexError, TypeError, ValueError):
         return cle
-    return f"{axe}{'+' if cote == '+' else '−'} ({axe} = {F(coord, 0)} mm)"
+    return f"{axe}{'+' if cote == '+' else '−'} ({axe} = {ES.saisie(coord)} mm)"
 
 
 LEGENDE_REFERENCES = ("Références : EC3 = EN 1993-1-8 sauf indication (§, Tab.) ; EC2 = EN 1992-1-1 ; "

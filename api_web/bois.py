@@ -50,7 +50,7 @@ NOM_DEFAUT = "P1"               # « P1 », « P2 »… : court, comme « V1 » 
 # L'AVIS dit UNE fois à l'ouverture : ``normaliser`` (une note d'avant) ou ``modifier`` (un changement de type de bois)
 # le posent sous CLE_AVIS ; ``resultat`` le montre en tête du résultat et le RETIRE de l'état.
 CLE_AVIS = "avis_ouverture"
-AVIS_V1 = ("Note d'avant le 10/11/2026 : le module « Poutres bois » a été refait sur l'Eurocode 5, les données sont à ressaisir "
+AVIS_V1 = ("Note d'avant le 10/11/2026 : le calcul des poutres bois a été refait sur l'Eurocode 5, les données sont à ressaisir "
            "(les noms des poutres sont gardés).")
 AVIS_NOM = f" Un nom de plus de {D.NOM_MAX} caractères a été coupé."
 CLES_AVIS = ("v1", "v1_nom", "section")
@@ -162,7 +162,7 @@ def normaliser(etat: Dict) -> Dict:
     version = etat.get("version")
     if version != VERSION:
         if isinstance(version, (int, float)) and not isinstance(version, bool) and version > VERSION:
-            raise ValueError(f"note enregistrée par une version plus récente du module (version {version}) : elle ne se relit pas ici")
+            raise ValueError(f"note enregistrée par une version plus récente du site (version {version}) : elle ne se relit pas ici")
         return _depuis_ancienne(etat, poutres)
     out = {"version": VERSION, "poutres": []}
     for i, p in enumerate(poutres):
@@ -677,9 +677,9 @@ def _avis(cle: Optional[str], r: Dict) -> List[str]:
 
 
 def _hypotheses_html(r: Dict) -> str:
-    """Sous les blocs : les hypothèses du moteur, puis ce que le module ne couvre pas — des lignes discrètes."""
+    """Sous les blocs : les hypothèses du moteur, puis ce qui n'est pas couvert — des lignes discrètes."""
     lignes = "".join(C.aide(_symb(h)) for h in r["hypotheses"])
-    non = C.aide("<b>Non couvert par ce module</b> : " + _symb(" ; ".join(r["non_couvert"])) + ".")
+    non = C.aide("<b>Non couvert</b> : " + _symb(" ; ".join(r["non_couvert"])) + ".")
     return f'<div class="et-hyps">{lignes}{non}</div>'
 
 
@@ -748,7 +748,7 @@ def _pied(r: Dict) -> str:
     """Le pied d'une fenêtre : les hypothèses du moteur, ce qui n'est pas couvert."""
     hyp = "".join(f"<li>{_symb(h)}</li>" for h in r["hypotheses"])
     return (f'<div class="ck-autres bo-pied"><b>Hypothèses</b><ul>{hyp}</ul>'
-            f'<b>Non couvert par ce module</b> : {_symb(" ; ".join(r["non_couvert"]))}.</div>')
+            f'<b>Non couvert</b> : {_symb(" ; ".join(r["non_couvert"]))}.</div>')
 
 
 def _blocs_de(r: Dict, v: Dict) -> List[str]:

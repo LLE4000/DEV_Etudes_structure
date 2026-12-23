@@ -189,15 +189,9 @@ def carte(etat: Dict, cas: Dict, res: Optional[Dict], fragments: Optional[Dict] 
     return h + "</article></div>"
 
 
-_EXPOSANTS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
-
-
 def _puissance(x: float) -> str:
-    """Un résidu écrit « 6·10⁻¹⁷ » (zéro : « 0 ») — une écriture, pas un calcul."""
-    if not x:
-        return "0"
-    m, e = f"{abs(x):.0e}".split("e")
-    return f"{m}·10{str(int(e)).translate(_EXPOSANTS)}"
+    """Un résidu écrit « 6·10⁻¹⁷ » (zéro : « 0 ») — une écriture, pas un calcul (``commun.puissance``)."""
+    return C.puissance(abs(x) if x else 0.0)
 
 
 def _efforts(e: Dict) -> str:

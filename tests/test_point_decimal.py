@@ -13,7 +13,9 @@ INDICATIF des champs, les infobulles (title) et le <title> des dessins, les mess
 3. une saisie décimale tapée EN FRANÇAIS (« b + 0,5 ») dans CHAQUE champ numérique de chaque module (depuis la note neuve
    et la fin de chaque cas de référence ; un champ répété ne compte qu'une fois), l'écran relu — et la note PDF pour la
    première saisie de chaque champ ; le Prix des grues avec son carnet (sans lui, aucun champ) ;
-4. les REFUS provoqués : « −20 » dans chaque champ numérique, « 2,5 » dans chaque champ entier ;
+4. les REFUS provoqués : « −20,5 » et « 1234567,5 » dans chaque champ numérique, « 2,5 », « −3 » et « 1234567 » dans
+   chaque champ entier (lot DH, étape 5 : « −20 » n'avait pas de décimale, un refus qui répète la saisie au point se
+   lisait juste ; une valeur au-delà d'un maximum n'était jamais tapée) ;
 5. les états PROVOQUÉS (``PROVOQUES``) : soudures (plan K4.1) — « ELS bureau k = … » (« C1 en ELS », bouton « k Eurocode » :
    la ligne des lectures comparées), une gorge de 2,5 mm, des tronçons de 37,5 mm, une pénétration de 6,125 mm (écran et
    note), une note abîmée (g = 9,8 N/kg) ; et (vérification du plan de l'étape 3, constat C1) les états que les cas
@@ -31,6 +33,12 @@ INDICATIF des champs, les infobulles (title) et le <title> des dessins, les mess
    désignations, que le même écrivain corrige). UN CLIQUET PAR MODULE (``DESIGNATIONS_X`` : les comptes mesurés à la tête
    de l'étape 4) : un compte qui monte rougit ; un compte qui descend fait descendre le cliquet dans le même commit ; le
    cliquet ne remonte jamais au-dessus du plus bas versé (git).
+7. LA SECTION QUELCONQUE (lot DH, étape 5, reliquat 52) : ses refus et ses signalements, provoqués par des cotes tapées dans
+   l'éditeur (``SECTIONS_PROVOQUEES``) — « épaisseur impossible : t = 5.5 mm ≥ d/2 = 5 mm », « reçu -20 mm » se lisaient à
+   la façon de Python.
+LE SIGNE MOINS (lot DH, étape 5, reliquat 57) : dans tout ce que la garde lit de l'écran — texte visible, infobulles,
+messages, options des menus ; jamais la VALEUR d'un champ, que le clavier écrit « - » —, un nombre négatif porte le signe
+« − » : la règle de tests/outils_gardes/regle_signe.py (la même que celle des notes), sans registre : aucune faute.
 LE JUGE : la règle du point de tests/outils_gardes/regle_point.py — ses marqueurs (§, tableau, fig., expression, classe
 de boulon, produit nommé) écrits UNE fois ; tout autre « chiffres.chiffres » est une faute. Les fautes de 38a8e33 sont au
 registre (tests/donnees/registres/point_decimal.json) : chacune y porte la correction du plan qui la retirera.
@@ -52,6 +60,7 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 
 from outils_gardes import registre as RG  # noqa: E402
 from outils_gardes import regle_point as RP  # noqa: E402
+from outils_gardes import regle_signe as RS  # noqa: E402
 from outils_gardes import rejeu as RJ  # noqa: E402
 
 NOM = "point_decimal"
@@ -87,9 +96,23 @@ class Releve:
         self.lus = 0
         self.x = collections.Counter()                # module → les « x » entre deux chiffres lus (K4.7)
         self.x_ex = {}                                # module → le premier lieu où il se lit
+        self.sections = []                            # la Section quelconque : (provoqué, attendu, lu ?, texte)
+        self.signes = {}                              # (module, surface, contexte en mots) → le premier lieu (trait d'union)
+
+    def signer(self, module: str, ou: str, items):
+        """Le signe moins des textes de l'écran (``regle_signe``) : ni la valeur d'un champ, ni la note (son juge la lit)."""
+        for _ch, surface, t in items:
+            if surface in ("champ", "note"):
+                continue
+            for i, j in RS.fautes(t):
+                ctx = t[max(0, i - 40):j + 20]
+                self.signes.setdefault((module, surface, re.sub(r"\d+", "#", ctx)), f"{ou} · « …{ctx}… »")
 
     def lire(self, module: str, ou: str, items, point: bool = True):
-        """``items`` : [(chemin, surface, texte)] ; ``point`` faux : le compte des désignations seul (K4.7)."""
+        """``items`` : [(chemin, surface, texte)] ; ``point`` faux : le compte des désignations seul (K4.7). Le signe moins se
+        lit toujours."""
+        items = list(items)
+        self.signer(module, ou, items)
         for _ch, surface, t in items:
             self.lus += 1
             for m in X_ENTRE_CHIFFRES.finditer(t or ""):
@@ -191,6 +214,48 @@ PROVOQUES_DESIGNATIONS = [
 ]
 
 
+# (lot DH, étape 5, reliquat 52) la SECTION QUELCONQUE : (ce qui est provoqué, le document de l'éditeur, le geste ou None,
+# ce que l'écran doit dire). Un geste est celui de l'éditeur (« agir ») ; sans geste, le document s'ouvre tel quel (une
+# adresse enregistrée). Chaque refus répète la saisie par l'écrivain du moteur (acier.ecriture.exacte)
+def _doc_section(*objets) -> dict:
+    from rdm.section_document import VERSION
+    return {"version": VERSION, "objets": [{"id": i + 1, "role": o.pop("role", "plein"), "forme": o.pop("forme"), **o} for i, o in enumerate(objets)]}
+
+
+def _cote(cle, valeur):
+    return {"type": "cote", "cle": cle, "valeur": valeur}
+
+
+SECTIONS_PROVOQUEES = [
+    ("un tube dont l'épaisseur dépasse le rayon", lambda: _doc_section({"forme": {"type": "tube", "d": 10.0, "t": 2.0}}), _cote("1:t", "5,5"),
+     "t = 5,5 mm ≥ d/2 = 5 mm"),
+    ("un tube enregistré d'épaisseur impossible", lambda: _doc_section({"forme": {"type": "tube", "d": 20.5, "t": 10.25}}), None,
+     "t = 10,25 mm ≥ d/2 = 10,25 mm"),
+    ("un tube carré trop épais", lambda: _doc_section({"forme": {"type": "tube_rect", "b": 100.5, "h": 50.25, "t": 4.0}}), _cote("1:t", "25,2"),
+     "2·t = 50,4 mm ≥ 50,25 mm"),
+    ("un secteur dont le rayon intérieur dépasse l'extérieur",
+     lambda: _doc_section({"forme": {"type": "secteur", "r_int": 50.5, "r_ext": 20.25, "ouverture": 90.0}}), None,
+     "intérieur 50,5 mm ≥ extérieur 20,25 mm"),
+    ("un plat de largeur négative", lambda: _doc_section({"forme": {"type": "plat", "b": -20.5, "h": 10.0}}), None, "reçu −20,5 mm"),
+    ("une cote hors d'échelle", lambda: _doc_section({"forme": {"type": "plat", "b": 20.0, "h": 10.0}}), _cote("1:b", "12345678901,5"),
+     "au plus 1\u202f000\u202f000\u202f000 (reçu 12\u202f345\u202f678\u202f901,5)"),
+    ("une cote qui n'est pas un nombre", lambda: _doc_section({"forme": {"type": "plat", "b": 20.0, "h": 10.0}}), _cote("1:b", "deux"),
+     "« deux » n'est pas un nombre"),
+]
+
+
+def sections_provoquees() -> list:
+    """[(ce qui est provoqué, ce que l'écran doit dire, la réponse)] : l'éditeur de la Section quelconque, par le routeur."""
+    from api_web import biblio_sections as BS
+    out = []
+    for quoi, doc, geste, attendu in SECTIONS_PROVOQUEES:
+        prm = {"vue": "calculer", "d": BS.encoder(doc()), "suite": 1}
+        if geste is not None:
+            prm["agir"] = geste
+        out.append((quoi, attendu, RJ.req(None, {"action": "consulter", "bibliotheque": "autres", "rubrique": "sections", "params": prm})))
+    return out
+
+
 def releve_designations(R: Releve, modules=None) -> None:
     """Les états PROVOQUÉS des désignations (``PROVOQUES_DESIGNATIONS``) : l'écran, ses menus, chaque sélecteur annoncé
     et la note — lus pour le compte des désignations seul."""
@@ -254,7 +319,8 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
                 if ch["verrou"] or g in vus:
                     continue
                 vus.add(g)
-                essais = [("2,5", "entier refusé")] if ch["sorte"] == "entier" else [(_decimale(ch), "décimale"), ("-20", "négatif")]
+                essais = ([("2,5", "entier refusé"), ("-3", "entier négatif"), ("1234567", "entier démesuré")] if ch["sorte"] == "entier"
+                          else [(_decimale(ch), "décimale"), ("-20,5", "négatif"), ("1234567,5", "démesuré")])
                 for valeur, quoi in essais:
                     r = RJ.req(cle, {"action": "modifier", "etat": copy.deepcopy(etat0), "chemin": chemin.split("/"), "valeur": valeur})
                     ou = f"{cle} · saisie {chemin} = « {valeur} » ({quoi}, depuis « {nom_d} »)"
@@ -299,6 +365,12 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
                 R.lire("soudures", f"soudures · {quoi}", [(c, "note", t) for c, t in RJ.note("soudures", r["etat"])])
     # ---- (T4, K4.7) les états provoqués des désignations : le compte des « x » entre deux chiffres seul
     releve_designations(R, modules)
+    # ---- (étape 5, reliquat 52) la Section quelconque : ses refus, ses signalements
+    if modules is None or "bibliotheques" in modules:
+        for quoi, attendu, r in sections_provoquees():
+            R.lire_reponse("bibliothèque autres", f"bibliothèque autres · section quelconque · {quoi}", r, "section")
+            t = " ".join(x for _c, _s, x in RJ.lus(r))
+            R.sections.append((quoi, attendu, attendu in t, next((x for x in t.split(" ¤ ") if "mpossible" in x or "efus" in x), t)[:300]))
     # ---- les bibliothèques : chaque rubrique (ses défauts), et les cas de la notation de la flèche
     if modules is not None and "bibliotheques" not in modules:
         progres(f"     états provoqués : {time.time() - t00:.0f} s")
@@ -407,6 +479,8 @@ def main(argv) -> int:
     for t, att in RP.CAS:
         vu = [n for n, _ in RP.fautes(t)]
         chk(f"la règle du point : « {t} » → {att or 'aucune faute'}", vu == att, vu)
+    for t, att in RS.CAS:
+        chk(f"la règle du signe moins : « {t} » → {att}", len(RS.fautes(t)) == att, RS.fautes(t))
     faux_x = [(t, n, len(X_ENTRE_CHIFFRES.findall(t))) for t, n in CAS_X if len(X_ENTRE_CHIFFRES.findall(t)) != n]
     chk(f"la règle des désignations (K4.7) : {len(CAS_X)} textes, chacun compté comme attendu (« IPE 750x134 » 1, « PRS "
         "425x200x8x12.5 » 3, « CHS 114,3×6,3 » 0, « M20 8.8 » 0, « 2 x 3 » 0)", not faux_x, faux_x)
@@ -421,6 +495,11 @@ def main(argv) -> int:
     _m.lire("catalogue", "mutation", [("x", "écran", "Fiche IPE 750x134")])
     chk("mutation — un site du catalogue rendu brut (« IPE 750x134 ») de plus : le cliquet des désignations rougit",
         _m.x["catalogue"] > DESIGNATIONS_X.get("catalogue", 0))
+    # témoins : le signe — le trait d'union d'un message rougit, la valeur d'un champ et la note n'y entrent pas
+    _s = Releve()
+    _s.lire("sol", "essai", [("m", "message", "Largeur B : au moins 0,2 (saisi : -20,5)"), ("c", "champ", "-20,5"), ("n", "note", "x = -3")])
+    chk("témoin — un refus qui répète « -20,5 » au trait d'union est vu ; la valeur d'un champ et la note ne sont pas lues ici",
+        len(_s.signes) == 1 and next(iter(_s.signes))[1] == "message", _s.signes)
     R = Releve()
     modules = [a for a in argv if not a.startswith("-")] or None
     releve_complet(R, modules)
@@ -429,6 +508,13 @@ def main(argv) -> int:
     dans = None if modules is None else (lambda k: k.split(" · ", 1)[0].replace("bibliothèque ", "bibliotheques ").split(" ")[0] in modules)
     RG.controler(chk, NOM, dict(R.fautes), lambda k: f"{k}   [{R.exemples.get(k, '')[:120]}]", perimetre=dans)
     controler_designations(R, modules)
+    chk("LE SIGNE MOINS (reliquat 57) : aucun trait d'union devant un nombre négatif dans un texte de l'écran — texte visible, "
+        "infobulles, messages, options —, refus provoqués compris (la règle des notes, tests/outils_gardes/regle_signe.py)",
+        not R.signes, "\n".join(f"{k[0]} · {k[1]} · {v}" for k, v in list(R.signes.items())[:40]))
+    if modules is None or "bibliotheques" in modules:
+        faux = [(q, a, x) for q, a, ok, x in R.sections if not ok]
+        chk(f"la Section quelconque (reliquat 52) : ses {len(R.sections)} refus provoqués disent la saisie à la française "
+            "(« t = 5,5 mm ≥ d/2 = 5 mm », « reçu −20,5 mm »)", len(R.sections) == len(SECTIONS_PROVOQUEES) and not faux, faux)
     print(f"\nDurée : {time.time() - t0:.1f} s")
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
