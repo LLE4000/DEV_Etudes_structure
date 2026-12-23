@@ -333,9 +333,9 @@ def _nd(x: float, nd: int, sig: int = 2) -> int:
 
 
 def _n(x: Optional[float], unite: str = "") -> str:
-    """Un RÉSULTAT à la précision d'usage : contraintes et efforts au centième, charges au millième, flèches au
-    centième de millimètre (les longueurs en mm entières), sections entières, coefficients à trois décimales — et
-    toujours deux chiffres significatifs."""
+    """Un RÉSULTAT à la précision d'usage : contraintes et efforts au centième, charges au centième, au millième s'il le faut
+    (« q = 0,80 kN/m » comme sur le dessin, « p_d = 2,105 kN/m » : lot DH, étape 5), flèches au centième de millimètre (les
+    longueurs en mm entières), sections entières, coefficients à trois décimales — et toujours deux chiffres significatifs."""
     if x is None:
         return "—"
     if unite == "mm":
@@ -343,6 +343,8 @@ def _n(x: Optional[float], unite: str = "") -> str:
     if unite == "":
         return C.nb(round(x, _nd(x, 3)), _nd(x, 3))
     nd = DECIMALES.get(unite, 2)
+    if unite == "kN/m":
+        return C.saisie(x, _nd(x, 2), _nd(x, nd))
     return C.fr(x, _nd(x, nd) if nd else 0)
 
 
@@ -482,12 +484,12 @@ def _rubrique_charges(p: Dict, r: Dict) -> str:
     ch, rc, co = p["charges"], r["charges"], r["coefficients"]
     s = C.ligne("Saisie en", C.segments(["charges", "mode"], ch["mode"], SEGMENTS_MODE), "", A["charges/mode"], full=True)
     if ch["mode"] == "surfacique":
-        s += C.ligne2(("g<sub>s</sub>", C.num(["charges", "g"], ch["g"], "kN/m²"), A["charges/g"]),
-                      ("q<sub>s</sub>", C.num(["charges", "q"], ch["q"], "kN/m²"), A["charges/q"]))
+        s += C.ligne2(("g<sub>s</sub>", C.num(["charges", "g"], ch["g"], "kN/m²", nd=2), A["charges/g"]),
+                      ("q<sub>s</sub>", C.num(["charges", "q"], ch["q"], "kN/m²", nd=2), A["charges/q"]))
         s += C.ligne("entraxe", C.num(["charges", "entraxe"], ch["entraxe"], "m"), "e", A["charges/entraxe"])
-        s += C.aide(f"G = {C.nb(rc['G'])}{C.NBSP}kN/m · Q = {C.nb(rc['Q'])}{C.NBSP}kN/m")
+        s += C.aide(f"G = {_nu(rc['G'], 'kN/m')} · Q = {_nu(rc['Q'], 'kN/m')}")
     else:
-        s += C.ligne2(("G", C.num(["charges", "G"], ch["G"], "kN/m"), A["charges/G"]), ("Q", C.num(["charges", "Q"], ch["Q"], "kN/m"), A["charges/Q"]))
+        s += C.ligne2(("G", C.num(["charges", "G"], ch["G"], "kN/m", nd=2), A["charges/G"]), ("Q", C.num(["charges", "Q"], ch["Q"], "kN/m", nd=2), A["charges/Q"]))
     s += C.ligne("Nature Q", C.choix(["charges", "nature"], ch["nature"], [(k, D.LIBELLES_NATURE[k]) for k in D.CLES_NATURE]), "",
                  A["charges/nature"] + " Elles se saisissent alors dans les Hypothèses.", full=True)
     libre = " · à saisir dans les Hypothèses" if co["nature_libre"] else ""
@@ -537,7 +539,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     r = r or MO.verifier(p)
     geo, rc, ap = r["geometrie"], r["charges"], p["appui"]
     r1 = f"{_classe_txt(r)} · {_section_txt(geo)} · L {_L(geo)}"
-    r2 = f"G {C.nb(round(rc['G'], 3))} · Q {C.nb(round(rc['Q'], 3))} kN/m"
+    r2 = f"G {_n(rc['G'], 'kN/m')} · Q {_n(rc['Q'], 'kN/m')} kN/m"
     r3 = f"a {C.nb(ap['a'])} mm · {dict(SEGMENTS_MAINTIEN)[p['maintien']['type']].lower()}"
     r4 = f"service {p['service']} · {FL.limite(p['lim_inst'])} · {FL.limite(p['lim_fin'])}"
     return (C.section(1, "Poutre", r1, _rubrique_poutre(p, r), True, "po")

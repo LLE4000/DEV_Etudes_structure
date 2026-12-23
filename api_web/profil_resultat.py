@@ -15,6 +15,7 @@ comparaison (« cmp ») et les paramètres à confirmer (« ac »). Chaque formu
 
 Ce fichier MET EN FORME ce que le moteur a calculé et nommé : il ne calcule rien.
 """
+import re
 from typing import Dict, List, Optional, Tuple
 
 from acier.barre import ec3_interaction as EI
@@ -340,11 +341,16 @@ def pied(r: Dict) -> str:
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
+_ENTIER = re.compile(r"^([−\d\u202f]+)(?=[ \u00a0](?:kN|kN·m|N/mm²)$)")
+
+
 def _fx(bloc: Dict, symboles=None) -> str:
     """Une formule : « symbole = formule = valeurs = résultat » (acier/barre/ecriture)."""
     parts, res = W.morceaux(bloc, symboles)
+    # un effort, un moment, une contrainte au dixième, comme au tableau de la fenêtre (« F_Rd = 58,0 kN » : le détail écrivait « 58 kN »)
+    res = _ENTIER.sub(r"\1,0", C.milliers(res))
     h = f'<span class="s">{M.sub(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{M.sub(C.milliers(p))}</span>' for p in parts[1:])
-    return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(C.milliers(res))}</span></div>'
+    return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(res)}</span></div>'
 
 
 GABARITS_P = ("P_cr", "PE")            # les formules de la méthode ELS qui ne parlent que de l'effort normal P
