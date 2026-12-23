@@ -23,8 +23,9 @@ geste règle) :
     plan(el, m, champ=None, interactif=True, carte="image") -> le SVG
     champ : None | {"mode": "sigma" | "w" | "m" | "taux", "dalle" (la dalle maillée), "valeurs" (aux nœuds), "decolle"
             (nœuds décollés, booléens), "maxi" (la valeur pointée), "x", "y" (où), "limite" (la valeur du trait noir — kPa
-            pour σ, 1 pour un taux de travail — ou None), "unite" ((symbole, diviseur, décimales) de l'affichage : σ en
-            kPa ÷ diviseur ; lot 4, § 2.4), "symbole" (σ, w, m…), "titre"}
+            pour σ, 1 pour un taux de travail — ou None), "limite_saisie" (vrai quand cette limite est une SAISIE : elle
+            s'écrit telle que saisie), "unite" ((symbole, diviseur, décimales) de l'affichage : σ en kPa ÷ diviseur ; lot 4,
+            § 2.4), "symbole" (σ, w, m…), "titre", "signe" (−1 : les valeurs de la carte s'écrivent négatives)}
 """
 import base64
 import json
@@ -213,9 +214,12 @@ def _iso(v: "_Vue", champ: Dict, ident: str) -> str:
 
 
 def _limite(champ: Dict, x: float, unite: bool = True) -> str:
-    """La LIMITE de la contrainte (une SAISIE, gardée en kg/cm²) dans l'unité de l'affichage, telle que saisie — comme son
-    champ la montre (nd + 3 décimales) : « 0,625 kg/cm² », jamais « 0,63 » (lot DH, étape 4, K5.3c). Un taux : 100 %."""
-    if champ["mode"] == "taux":
+    """La LIMITE du trait noir, dans l'unité de l'affichage. Celle de la CONTRAINTE est une saisie (gardée en kg/cm²), que
+    son champ NOMME (« limite_saisie », ``saf_resultat.champ``) : telle que saisie, comme son champ la montre (nd + 3
+    décimales) — « 0,625 kg/cm² », jamais « 0,63 » (lot DH, étape 4, K5.3c). Toute autre limite est CALCULÉE et s'écrit
+    comme une valeur de la carte : m_Rd des cartes de moments (« 95,0 kN·m/m » en bas, « −95,0 » en haut, avec le signe de
+    ses valeurs), un taux à 100 %. (Étape 5 : l'étape 4 écrivait « 95,0018 limite » dans la note, sans le « − » en haut.)"""
+    if not champ.get("limite_saisie"):
         return _valeur(champ, x, unite)
     sym, div, nd = champ.get("unite") or ("kPa", 1.0, 1)
     t = C.saisie(round(x / div, nd + 3), nd, nd + 3)
@@ -352,7 +356,7 @@ def _legende(v: _Vue, champ: Dict, x: float, y: float, hauteur: float) -> str:
         # (la valeur du haut s'efface quand la limite la touche : deux textes l'un sur l'autre ne se lisent pas)
         if abs(1.0 - r_l) * hauteur < t * 0.9:
             reperes = reperes[:1]
-        reperes.append((r_l, (_limite(champ, float(lim), False) if champ["mode"] != "taux" else _valeur(champ, float(lim))) + " limite", True))
+        reperes.append((r_l, _limite(champ, float(lim), champ["mode"] == "taux") + " limite", True))
     for r, txt, noir in reperes:
         yy = y + hauteur - r * hauteur
         if noir:

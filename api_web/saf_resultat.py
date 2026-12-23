@@ -127,7 +127,8 @@ def champ(el: Dict, calc: Dict, s: Dict) -> Optional[Dict]:
     if mode == "sigma":
         n = V.premier_argmax(np.where(d.on0, sigma, -np.inf))
         return {"mode": "sigma", "dalle": d, "valeurs": sigma, "decolle": decolle, "maxi": float(sigma[n]),
-                "x": d.x0 + (n % d.nnx) * d.a, "y": d.y0 + (n // d.nnx) * d.b, "limite": s["limite"], "unite": SS.unite(el), "symbole": "σ"}
+                "x": d.x0 + (n % d.nnx) * d.a, "y": d.y0 + (n // d.nnx) * d.b, "limite": s["limite"], "limite_saisie": True, "unite": SS.unite(el),
+                "symbole": "σ"}
     n = V.premier_argmax(np.where(d.on0, w, -np.inf))
     return {"mode": "w", "dalle": d, "valeurs": np.maximum(w, 0.0), "decolle": decolle, "maxi": float(w[n]),
             "x": d.x0 + (n % d.nnx) * d.a, "y": d.y0 + (n // d.nnx) * d.b, "limite": None, "unite": ("mm", 0.001, 2), "symbole": "w"}
