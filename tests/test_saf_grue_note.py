@@ -278,6 +278,13 @@ def rapides():
         and "treillis bas 48,6" in t and "treillis haut −48,6" in t and "treillis bas 47,5" in t and all(x in t for x in t14)
         and "EN BAS : LE PLUS GRAND DE mx ET my · LIGNE NOIRE : mRd = 95,0 kN·m/m" in t and "EN HAUT : LE PLUS NÉGATIF DE mx ET my" in t
         and "m haut min −140,8 kN·m/m" in t, [x for x in t14 if x not in t][:3])
+    # (lot DH, étape 5) m_Rd est CALCULÉE : la ligne noire et la légende des deux cartes l'écrivent comme les valeurs de la carte,
+    # avec leur signe — l'étape 4 la prenait pour une saisie (« 95,0018 limite », sans le « − » de la carte du haut)
+    lim_ = re.findall(r"(−?)(\d+,\d+) (limite|kN·m/m)(?= |$)", t)
+    noires = {(s_ + v_, q_) for s_, v_, q_ in lim_ if v_.startswith("95,")}
+    chk("NC6 la limite m_Rd des cartes des moments : « 95,0 » sur la carte du bas, « −95,0 » sur celle du haut, sur la ligne noire et "
+        "dans la légende, jamais « 95,0018 » (une valeur calculée n'a pas les décimales d'une saisie)",
+        {("95,0", "limite"), ("−95,0", "limite"), ("−95,0", "kN·m/m")} <= noires and {v_ for v_, _q in noires} == {"95,0", "−95,0"}, sorted(noires))
     petits = [(nm, round(tt, 2)) for nm, tt in n.figures if tt < 7.0 - 1e-6]
     chk(f"§ 10.3 les dessins se lisent imprimés : les {len(n.figures)} dessins de la note (plan coté, carte de contrainte, 8 diagrammes, 2 cartes "
         "des moments, 2 plans du principe ; lot 6 : la légende et les 2 diagrammes de couverture du calcul des bandes) ont un texte de 7 pt "
@@ -520,6 +527,8 @@ MUTATIONS = [
      "la couverture sans la rampe de l'ancrage"),
     ("note_saf.py", '''            if fer.get("sections"):
                 chapitres.append(page_bandes(el, calc, ef, fer, F, style))''', '''            pass''', "le chapitre « Calcul des bandes » oublié"),
+    # (lot DH, étape 5 : la régression de l'étape 4)
+    ("dessin_saf.py", '''    if not champ.get("limite_saisie"):''', '''    if champ["mode"] == "taux":''', "m_Rd écrite comme une saisie, sans son signe"),
 ]
 MUTATIONS = [m_ for m_ in MUTATIONS if m_[3] is not None]
 TEMOIN = ("note_saf.py", 'TITRE = "Fondation de grue"', 'TITRE = "Fondation de grue"')
