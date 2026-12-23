@@ -172,7 +172,7 @@ const outilsDePage = (NOMS_TAPES) => {
     const defilants = new Set(), restes = [];
     for (const t of textes) {
       for (const r of t.rs) {
-        const haut = Math.max(3, r.height * 0.28);
+        const haut = Math.max(2, r.height * 0.17);      // (le jambage d'un « g », la barre d'un « É » : plus haut, la coupe se voit)
         let defileY = false;
         for (const c of coupeurs(t.p)) {
           const dx = Math.max(r.right - c.d, c.g - r.left);
@@ -263,13 +263,14 @@ const outilsDePage = (NOMS_TAPES) => {
       }
     }
     // ---- 4 bis. un bouton, un champ, une pastille coupé par le cadre qui le contient (son bord n'est plus à l'écran)
-    for (const e of R0.querySelectorAll('button, .btn, input, select, .field, .chip, .tag, .seg')) {
+    for (const e of R0.querySelectorAll('button, .btn, input, select, .field, .chip, .tag, .seg, .avatar')) {
       if (e.type === 'hidden' || !vu(e) || e.closest('svg') || !e.getClientRects().length) continue;
       const r = br(e);
       if (r.width < 6 || r.height < 6) continue;
       for (const c of coupeurs(e)) {
         if (c.e === e) continue;
         if (c.x === 'auto' || c.x === 'scroll') break;
+        if ((c.y === 'hidden' || c.y === 'clip') && r.height < 60 && (r.bottom > c.b + 1.5 || r.top < c.h - 1.5) && r.top < c.b && r.bottom > c.h) { ajouter(F.etiquettes, c.e, { t: bref(e.value || e.textContent || e.title, 90), ou: `${chemin(c.e)} ⟩ ${nom1(e)}`, px: Math.round(Math.max(r.bottom - c.b, c.h - r.top)), quoi: 'coupé en hauteur' }); break; }
         if ((c.x === 'hidden' || c.x === 'clip') && (r.right > c.d + 1.5 || r.left < c.g - 1.5)) { ajouter(F.etiquettes, c.e, { t: bref(e.value || e.textContent || e.title, 90), ou: `${chemin(c.e)} ⟩ ${nom1(e)}`, px: Math.round(Math.max(r.right - c.d, c.g - r.left)) }); break; }
       }
     }
@@ -335,6 +336,14 @@ const outilsDePage = (NOMS_TAPES) => {
       if (trop <= 0.6) continue;
       if (e.tagName === 'INPUT' && quoi === 'valeur' && estNom(txt)) { if (s.textOverflow !== 'ellipsis') faute(txt, 'nom coupé net', trop); continue; }
       faute(txt, quoi, trop);
+    }
+    // ---- 6 bis. une pastille, une icône avalée par les points de suspension d'un nom : dès que la ligne déborde, elle disparaît ENTIÈRE, même
+    //  si elle-même tenait dans la boîte (« Louis Lejeune … » cachait « vous » et l'écusson de l'administrateur)
+    for (const e of R0.querySelectorAll('*')) {
+      if (e.scrollWidth <= e.clientWidth || e.closest('svg') || cs(e).textOverflow !== 'ellipsis' || cs(e).overflowX === 'visible' || /flex|grid/.test(cs(e).display) || !vu(e)) continue;
+      const fin = br(e).left + e.clientLeft + e.clientWidth - large('…', cs(e));
+      const x = [...e.querySelectorAll('*')].find((x) => (x.tagName === 'svg' || /^inline-/.test(cs(x).display)) && !x.parentElement.closest('svg') && vu(x) && br(x).width > 1 && br(x).right > fin + 0.5 && !estNom(x.textContent));
+      if (x) ajouter(F.etiquettes, e, { t: bref(e.textContent, 90), ou: chemin(e), px: Math.round(br(x).right - fin), quoi: `« ${bref(x.textContent, 24) || nom1(x)} » sous les points` });
     }
     sonde.remove();
 

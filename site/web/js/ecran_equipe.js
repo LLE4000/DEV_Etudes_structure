@@ -60,8 +60,10 @@ export function ouvrirEquipe(hote, ctx) {
           + (admin ? `<select class="field-in bu-role-in" name="role" aria-label="Rôle">${Object.entries(E.ROLES).map(([k, nom]) => `<option value="${k}"${m.role === k ? " selected" : ""}>${esc(nom)}</option>`).join("")}</select>` : "")
           + `<button type="submit" class="btn sm primary">${V.icone("check")}Enregistrer</button><button type="button" class="btn sm" data-annuler="1">Annuler</button></form></td></tr>`;
       }
-      return `<tr data-membre="${esc(m.id)}"><td><div class="who2">${E.pastille(m)}<div><b>${esc(m.nom)}${moi ? ' <span class="tag pub">vous</span>' : ""}`
-        + `${m.role === "admin" ? `<span class="bu-role-m" title="${esc(E.ROLES.admin)}">${V.icone("shield-check")}</span>` : ""}</b>`
+      // (« vous » et l'écusson suivent le nom ENSEMBLE : la ligne d'après au téléphone, jamais sous les points d'un nom trop long)
+      const marques = (moi ? '<span class="tag pub">vous</span>' : "")
+        + (m.role === "admin" ? `<span class="bu-role-m" title="${esc(E.ROLES.admin)}">${V.icone("shield-check")}</span>` : "");
+      return `<tr data-membre="${esc(m.id)}"><td><div class="who2">${E.pastille(m)}<div><b>${esc(m.nom)}${marques && ` <span class="bu-marques">${marques}</span>`}</b>`
         + `<span>${m.email ? esc(m.email) : "pas d'adresse e-mail"}</span></div></div></td><td class="bu-mr">${role(m)}</td>`
         + `<td class="bu-mi"><span class="bu-ini-l">${esc(m.initiales)}</span></td>`
         + `<td class="n"><span class="bu-actions">`

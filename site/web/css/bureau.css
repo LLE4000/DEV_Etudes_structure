@@ -265,7 +265,8 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-membres:has(.who2 > .avatar:is(.n4, .n5)) .who2 { display: grid; grid-template-columns: 46px minmax(0, 1fr); justify-items: start; }
 .bu-membres .who2 > div { min-width: 0; }
 .bu-membres .who2 > div b, .bu-membres .who2 > div > span { overflow: hidden; text-overflow: ellipsis; }
-.bu-membres .who2 b .tag { display: inline-flex; vertical-align: 1px; margin-left: 6px; height: 18px; padding: 0 7px; font-size: 10.5px; }
+.bu-membres .who2 .bu-marques { display: inline-flex; align-items: center; gap: 6px; vertical-align: 1px; margin-left: 6px; }
+.bu-membres .who2 b .tag { display: inline-flex; height: 18px; padding: 0 7px; font-size: 10.5px; }
 .bu-ini-l { font-weight: 700; letter-spacing: .06em; color: var(--ink-2); }
 .bu-actions { display: inline-flex; gap: 2px; }
 .bu-actions .btn.on { background: var(--accent-soft); color: var(--accent-hover); }
@@ -279,7 +280,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 /* le rôle : une colonne au PC ; au téléphone, un écusson après le nom */
 .bu-membres .role svg.i, .bu-role-m svg.i { width: 13px; height: 13px; }
 /* (la charte écrit « .who2 > div span { display: block } » : il faut être plus précis qu'elle) */
-.bu-membres .who2 .bu-role-m { display: none; vertical-align: -2px; margin-left: 6px; color: var(--accent); }
+.bu-membres .who2 .bu-role-m { display: none; color: var(--accent); }
 .bu-ligne-f .bu-role-in { flex: 0 0 150px; }
 /* la vérification des modules */
 .bu-verif td { height: 52px; }
@@ -397,6 +398,8 @@ button.node.bu-creer-n svg.i { color: currentColor; }
      l'écusson après le nom, les initiales sont dans la pastille) */
   .bu-membres th:nth-child(2), .bu-membres .bu-mr, .bu-membres th:nth-child(3), .bu-membres .bu-mi { display: none; }
   .bu-membres .who2 .bu-role-m { display: inline-grid; }
+  .bu-membres .who2 > div b { white-space: normal; }
+  .bu-membres .who2 .bu-marques { margin-left: 0; }
   .bu-membres th:nth-child(4) { width: 148px; }
   .bu-ligne-f .bu-role-in { flex: 1 1 100%; }
   /* la vérification des modules : le module et son état sur une ligne, qui et le geste dessous */
