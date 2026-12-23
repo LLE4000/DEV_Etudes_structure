@@ -6,18 +6,19 @@
 .secard .sh2 .chp-tt { min-width: 0; line-height: 1.25; }
 .secard .sh2 .chp-act { margin-left: auto; display: flex; gap: 2px; flex: none; }
 .secard .sh2 .indice { flex: none; }
-.chp-tete { display: grid; grid-template-columns: 30px 76px minmax(0, 1fr) var(--moins); gap: 6px; font-size: 10px; font-weight: 650;
+.chp-tete { display: grid; grid-template-columns: 26px 76px minmax(0, 1fr) var(--moins); gap: 6px 5px; font-size: 10px; font-weight: 650;
   letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding-top: 2px; }
-.secard .lit { grid-template-columns: 30px 76px minmax(0, 1fr) var(--moins); }
+/* (le repère « P10 » : 26 px ; la place gagnée va au répartiteur, « Tôle 600×600×20 » s'y lit entier) */
+.secard .lit { grid-template-columns: 26px 76px minmax(0, 1fr) var(--moins); column-gap: 5px; }
 .secard .lit > span:first-child { min-width: 0; font-weight: 650; color: var(--ink-2); font-size: 12px; }
 .secard .lit .field { height: 30px; padding: 0 7px; }
 .secard .lit .field input, .secard .lit .field select { font-size: 12px; }
 .secard .lit .field.select { padding-right: 22px; }
 .secard .lit .field.select svg.i { right: 5px; width: 13px; height: 13px; }
 .secard .sh2 .chp-tot { font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
-.secard .lit.chp-dec { grid-template-columns: 20px minmax(0, 1fr) 20px minmax(0, 1fr); margin-left: 36px; }
+.secard .lit.chp-dec { grid-template-columns: 20px minmax(0, 1fr) 20px minmax(0, 1fr); margin-left: 31px; }
 .secard .lit.chp-dec > span { font-weight: 600; color: var(--ink-3); font-size: 11px; text-align: right; }
-.secard .chp-dyn { padding: 0 0 0 36px; }
+.secard .chp-dyn { padding: 0 0 0 31px; }
 .verdict .chip.xl { flex: none; }
 .msg .chp-ou { display: block; margin-top: 6px; color: var(--ink-2); font-weight: 400; }
 .msg .chp-ou b { font-weight: 650; color: var(--ink); }
@@ -94,8 +95,7 @@
 
 /* ---------------------------------------------------------------- tablette et téléphone */
 @media (max-width: 760px) {
-  /* (la charge garde 84 px — « 125,5 kN » en 16 px —, le répartiteur prend ce que le repère n'use pas : « Tôle 600×600×20 » se lit entier) */
-  .secard .lit, .chp-tete { grid-template-columns: 26px 84px minmax(0, 1fr) var(--moins); column-gap: 5px; }
+  .secard .lit, .chp-tete { grid-template-columns: 26px 84px minmax(0, 1fr) var(--moins); }     /* (« 125,5 kN » en 16 px) */
   .chp-doc td.chp-src { min-width: 160px; }
 }
 /* la table des fiches (vue « Méthode ») : quatre colonnes de TEXTE ne tiennent pas de front au téléphone — le dessin et la fiche, puis
