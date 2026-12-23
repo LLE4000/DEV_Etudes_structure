@@ -705,7 +705,7 @@ chk("la page PROJETS : l'arbre et son champ « Chercher ou créer », la liste, 
 EQU_IDS = ["eq-nb", "eq-moi", "eq-titre", "eq-membres", "eq-form", "eq-nom", "eq-ini", "eq-email", "eq-erreur", "eq-filtre", "eq-journal", "icones", "toast"]
 chk("la page ÉQUIPE : moi, les membres, le formulaire d'ajout (nom, initiales, e-mail), le journal — chaque repère une fois ; l'e-mail est un champ "
     "d'adresse, facultatif ; la page dit où l'équipe est enregistrée (ce navigateur)",
-    not une_fois(EQU, EQU_IDS) and re.search(r'<input id="eq-email" type="email"[^>]*placeholder="adresse e-mail \(facultatif\)"', EQU) is not None
+    not une_fois(EQU, EQU_IDS) and re.search(r'<input id="eq-email" type="email"[^>]*placeholder="e-mail \(facultatif\)"', EQU) is not None
     and "enregistrés <b>dans ce navigateur</b>" in EQU, une_fois(EQU, EQU_IDS))
 chk("« Nouvelle note » (accueil et projets, la même fenêtre) : Projet, Sous-projet, Nom de la note — les projets et sous-projets connus sont proposés",
     all(re.search(r'<label><span>Projet</span><input id="nn-chantier" list="nn-chantiers"', h) and re.search(r'<label><span>Sous-projet</span><input id="nn-dossier" list="nn-dossiers"', h)

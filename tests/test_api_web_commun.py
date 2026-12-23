@@ -258,6 +258,25 @@ chk("case(desactive=True) et zone_texte(desactive=True) : disabled",
     'data-sorte="case" checked disabled>' in C.case(["c"], True, "x", desactive=True)
     and 'spellcheck="false" disabled>' in C.zone_texte(["z"], "a", desactive=True) and "field area locked" in C.zone_texte(["z"], "a", desactive=True))
 
+# ------------------------------------------------------------------ 7 bis. ce qui tient dans sa boîte (lot DH, étape 5)
+CASES = [      # (la case du tableau, son HTML attendu, elle se replie ?) — « ~ » : une espace insécable
+    ("A<sub>s</sub>~=~402 mm²", "A<sub>s</sub> =~402~mm²", False), ("21,4 kNm", "21,4~kNm", False), ("≤ 1,0", "≤~1,0", False),
+    ("η &lt; 12,5 %", "η &lt;~12,5~%", False), ("A0 · plan 1/25 · détails 1/10", "A0 · plan 1/25 · détails 1/10", True),
+    ("mer. 25/11 vers 4 h", "mer. 25/11 vers 4~h", False), ('<span title="a = 1 b">3 travées</span>', '<span title="a = 1 b">3~travées</span>', False), ("min 48,4 · max 119 mm", "min 48,4 · max 119~mm", True),
+]
+_t = lambda x: x.replace("~", C.NBSP)
+_lu = [(C.case_valeur(_t(a)), ("tx" if long_ else "", _t(b))) for a, b, long_ in CASES]
+chk("case_valeur : un nombre reste avec son unité et avec le signe qui l'annonce ; elle se replie DEVANT ce signe ; les attributs intacts",
+    all(a == b for a, b in _lu), [x for x in _lu if x[0] != x[1]])
+chk("colonne_texte : une formule (le détail la redonne) ou une information, qui reste au téléphone avec son titre",
+    [C.colonne_texte(x) for x in ("Formule", "", "l<sub>z</sub>/e")] == ['class="fo"', 'class="fo"', 'class="fo inf" data-titre="lz/e"']
+    and 'class="fo inf" data-titre="Cellule">Cellule<' in C.fenetre_calcul("x", "t", "s", [], [], "", colonnes=("Élément", "Cellule", "Valeur", "Limite", "État")))
+_g = C.choix_groupes(["p"], "L 200×200×20 du catalogue", [(None, ["L 200×200×20 du catalogue", "court"])])
+chk("menu : le cadre d'un choix simple et d'un choix groupé est le même ; un long libellé s'y écrit entier (data-lu), un court non",
+    'data-lu="L 200×200×20 du catalogue"' in _g and _g.startswith('<div class="field select" data-lu=') and C.choix(["p"], "a", [("a", "court")]).startswith('<div class="field select"><select'))
+chk("texte_long : la même donnée (chemin, sorte texte) qu'un champ d'une ligne, sur la hauteur de son texte",
+    all(x in C.texte_long(["s"], "a" * 60) for x in ('data-chemin="s" data-sorte="texte"', 'rows="3"', "field text long")) and "&lt;b&gt;" in C.texte_long(["s"], "<b>"))
+
 # ------------------------------------------------------------------ 8. la rétro-compatibilité : sorties par défaut
 print("\n=== sorties par défaut (version précédente, au caractère près)")
 REFERENCES = [
@@ -268,8 +287,8 @@ REFERENCES = [
     ('ligne_res', ('Montant', 'RHS <b>', 63.7, 'p', 'm', 'montant', True, 'plus léger'), '<div class="el gov" data-calcul="m" title="Voir le calcul"><div class="l1"><b>Montant</b><button class="prof" data-pk="montant" title="Choisir"><span class="leger" title="plus léger">{star}</span><span>RHS <b></span>{chevron-down}</button></div><div class="l2"><div class="bar"><b class="p" style="width:63.7%"></b></div><span class="pct p">63,7\xa0%</span></div></div>'),
     ('ligne_res', ('Lisse', '—', None, 'c'), '<div class="el"><div class="l1"><b>Lisse</b><span class="prof"><span>—</span></span></div><div class="l2"><div class="bar"><b class="c" style="width:0%"></b></div><span class="pct c">à compléter</span></div></div>'),
     ('ligne_res', ('Lisse', '—', 140, 'r'), '<div class="el"><div class="l1"><b>Lisse</b><span class="prof"><span>—</span></span></div><div class="l2"><div class="bar"><b class="r" style="width:100%"></b></div><span class="pct r">140\xa0%</span></div></div>'),
-    ('num', (['geometrie', 'H'], 1100.0, 'mm'), '<div class="field"><input data-chemin="geometrie/H" data-sorte="nombre" inputmode="decimal" value="1\u202f100"><span class="u">mm</span></div>'),
-    ('num', (['a'], 12.5, '', 3, False, True, 0, 10), '<div class="field locked">{lock}<input data-chemin="a" data-sorte="nombre" inputmode="decimal" value="12,5" data-min="0" data-max="10" disabled></div>'),
+    ('num', (['geometrie', 'H'], 1100.0, 'mm'), '<div class="field" style="--n:5"><input data-chemin="geometrie/H" data-sorte="nombre" inputmode="decimal" value="1\u202f100"><span class="u">mm</span></div>'),
+    ('num', (['a'], 12.5, '', 3, False, True, 0, 10), '<div class="field locked" style="--n:4">{lock}<input data-chemin="a" data-sorte="nombre" inputmode="decimal" value="12,5" data-min="0" data-max="10" disabled></div>'),
     ('num', (['n'], 4, 'barres', 3, True), '<div class="field"><input data-chemin="n" data-sorte="entier" inputmode="decimal" value="4"><span class="u">barres</span></div>'),
     ('num', (['x'], None, 'cm'), '<div class="field"><input data-chemin="x" data-sorte="nombre" inputmode="decimal" value=""><span class="u">cm</span></div>'),
     ('texte', (['nom'], 'G1 <Terrasse>', 'ex. G1'), '<div class="field text"><input data-chemin="nom" data-sorte="texte" value="G1 &lt;Terrasse&gt;" placeholder="ex. G1"></div>'),

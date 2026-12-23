@@ -481,6 +481,7 @@ sub { font-size: .72em; vertical-align: -.25em; line-height: 0; }
 .secard .sh2 .muted { font-weight: 500; }
 .secard .sh2 .pct { margin-left: auto; }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.trio > label:nth-child(2):last-child:has(> .field.select) { grid-column: span 2; }     /* (deux cellules : le menu prend la place vide) */
 .trio label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--ink-3); font-weight: 600; }
 .trio .field { height: 30px; padding: 0 7px; }
 .trio .field input { font-size: 12.5px; }
@@ -761,13 +762,26 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
   /* la grande fenêtre de calcul devient, elle aussi, une feuille pleine largeur : sa largeur de PC (la toile moins la
      colonne de droite) ne laisserait au téléphone qu'une colonne de quelques pixels */
   .flyout.calcul { width: auto; max-height: none; }
-  /* (une formule, que le détail redonne dessous ; une information — .inf, commun.classe_colonne — reste) */
-  .vtab :is(th, td).fo:not(.inf) { display: none; }
+  /* une formule, que le détail redonne dessous, se retire ; une INFORMATION (.inf, commun.colonne_texte) passe sous sa ligne, avec son
+     titre : cinq colonnes de front poussaient le TAUX dehors */
+  .vtab .fo:not(.inf) { display: none; }
+  @supports (grid-template-columns: subgrid) {
+    .vtab:has(td.inf) { display: grid; grid-template-columns: minmax(84px, 1fr) repeat(3, auto); }
+    .vtab:has(td.inf) :is(thead, tbody) { display: contents; }
+    .vtab:has(td.inf) tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--line); }
+    .vtab:has(td.inf) tr.gov { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+    .vtab:has(td.inf) thead tr { align-items: end; }
+    .vtab:has(td.inf) :is(th, td) { min-width: auto; border-bottom: 0; }     /* (une colonne ne descend pas sous son mot le plus long) */
+    .vtab th.inf { display: none; }
+    .vtab td.inf { grid-column: 1 / -1; grid-row: 2; padding: 0 10px 9px; font-size: 12px; }
+    .vtab td.inf:empty { display: none; }
+    .vtab td.inf::before { content: attr(data-titre) " : "; color: var(--ink-3); }
+  }
   .vtab { font-size: 12px; }
   .vtab th, .vtab td { padding-left: 5px; padding-right: 5px; }
   .vtab th:first-child, .vtab td:first-child { padding-left: 10px; }
   .vtab th:last-child, .vtab td:last-child { padding-right: 8px; }
-  .vtab :is(td.nm, td.tx, td.inf) { min-width: 84px; }
+  .vtab td.nm, .vtab td.tx { min-width: 84px; }
   .vtab .chip { min-width: 50px; padding: 2px 4px; font-size: 11px; }
   .ck-cols { grid-template-columns: minmax(0, 1fr); }
   .pcoll[data-coll] { display: none; }

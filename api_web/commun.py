@@ -552,7 +552,8 @@ def _case_taux(li: Dict) -> str:
 
 # au plus, dans une colonne de valeurs, une valeur avec son symbole et son unité (« σéq = 177,8 N/mm² ») : elle reste d'un tenant
 CASE_COURTE = 20
-_SUITE_NOMBRE = re.compile(r"[^\W_]|[%‰°µ]")          # le mot qui suit un nombre lui est lié : son unité, la chose comptée (ndc_pdf/coupures.py, 4)
+# un NOMBRE (« 1,35 », « Ø16 » ; pas « 25/11 », une date) et le mot qui le suit, son unité ou la chose comptée (ndc_pdf/coupures.py, 4)
+_NOMBRE_FIN, _SUITE_NOMBRE = re.compile(r"(?:^|Ø|[^\w/.,])\d[\d.,\u202f]*$"), re.compile(r"[^\W_]|[%‰°µ]")
 _RELATIONS_CASE = tuple("=≤≥<>≈±") + ("&lt;", "&gt;")
 
 
@@ -565,7 +566,7 @@ def case_valeur(h) -> Tuple[str, str]:
     lu = "".join(morceaux[::2])
     lie = list(lu)
     for i, ch in enumerate(lu):
-        if ch == " " and i and (lu[:i].endswith(_RELATIONS_CASE) or (lu[i - 1].isdigit() and _SUITE_NOMBRE.match(lu, i + 1))):
+        if ch == " " and i and (lu[:i].endswith(_RELATIONS_CASE) or (_SUITE_NOMBRE.match(lu, i + 1) and _NOMBRE_FIN.search(lu[:i]))):
             lie[i] = NBSP
         elif ch == NBSP and i and lu.startswith(_RELATIONS_CASE, i + 1):
             lie[i] = " "
@@ -581,11 +582,11 @@ def _case_td(classe: str, h) -> str:
     return f'<td class="{classe}{" " + longue if longue else ""}">{lie}</td>'
 
 
-def classe_colonne(titre: str) -> str:
-    """La classe de la 2e colonne d'un tableau de calcul. ``fo`` : une FORMULE, que le détail du calcul redonne ligne par ligne — le
-    téléphone ne la montre pas deux fois. ``fo inf`` : une INFORMATION que rien d'autre ne redonne (« Cellule », « Position », « D'où
-    elle vient ») — elle se lit aux trois formats."""
-    return "fo" if titre in ("Formule", "Calcul", "") else "fo inf"
+def colonne_texte(titre: str) -> str:
+    """Les attributs d'une case de la 2e colonne d'un tableau de calcul. ``fo`` : une FORMULE, que le détail du calcul redonne ligne
+    par ligne — le téléphone ne la montre pas deux fois. ``fo inf`` : une INFORMATION que rien d'autre ne redonne (« Cellule »,
+    « Position », « D'où elle vient ») — elle se lit aux trois formats ; au téléphone, sous sa ligne, avec son titre (charte.css)."""
+    return 'class="fo"' if titre in ("Formule", "Calcul", "") else f'class="fo inf" data-titre="{esc(re.sub(r"<[^>]+>", "", titre))}"'
 
 
 def fenetre_calcul(ident: str, titre: str, sous_titre: str, hyps: Sequence[str], lignes: List[Dict], detail: str, pied: str = "",
@@ -596,13 +597,13 @@ def fenetre_calcul(ident: str, titre: str, sous_titre: str, hyps: Sequence[str],
     du module. Une ligne sans taux (``taux`` None) porte « — »."""
     if len(colonnes) != 5:
         raise ValueError(f"fenetre_calcul : cinq titres de colonnes attendus, pas {len(colonnes)}")
-    c, fo = list(colonnes), classe_colonne(colonnes[1])
+    c, fo = list(colonnes), colonne_texte(colonnes[1])
     hyp = "".join(f"<span>{h}</span>" for h in hyps)
     rows = "".join(
         f'<tr class="{"gov" if li.get("gov") else ""}"><td class="nm">{li["nom"]}{("<span>" + li["sous"] + "</span>") if li.get("sous") else ""}</td>'
-        f'<td class="{fo}">{li["formule"]}</td>{_case_td("n v", li["valeur"])}{_case_td("n", li["limite"])}'
+        f'<td {fo}>{li["formule"]}</td>{_case_td("n v", li["valeur"])}{_case_td("n", li["limite"])}'
         f'<td class="n">{_case_taux(li)}</td></tr>' for li in lignes)
-    table = (f'<table class="vtab"><thead><tr><th>{c[0]}</th><th class="{fo}">{c[1]}</th><th class="n">{c[2]}</th><th class="n">{c[3]}</th>'
+    table = (f'<table class="vtab"><thead><tr><th>{c[0]}</th><th {fo}>{c[1]}</th><th class="n">{c[2]}</th><th class="n">{c[3]}</th>'
              f'<th class="n">{c[4]}</th></tr></thead><tbody>{rows}</tbody></table>')
     return (f'<div class="flyout calcul" id="ck-{esc(ident)}"><div class="fl-h"><div><b>{titre}</b><span>{sous_titre}</span></div>'
             f'<button class="pcoll" data-fermer="1" title="Fermer">{icon("x")}</button></div><div class="ck-hyp">{hyp}</div>'
@@ -748,7 +749,7 @@ def fichier(chemin: Sequence, libelle: str, accept: str = ".csv,.txt") -> str:
             f' accept="{esc(accept)}" hidden></label>')
 
 
-CHOIX_COURT = 18     # le libellé d'un choix qui tient toujours sur la ligne d'un menu, à tous les formats
+CHOIX_COURT = 12     # le libellé d'un choix qui tient toujours sur la ligne d'un menu, à tous les formats
 
 
 def menu(chemin: Sequence, opts: str, lu: str, desactive: bool = False) -> str:

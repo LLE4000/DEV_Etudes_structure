@@ -335,6 +335,13 @@ function suivreCadres(racine) {
   }
 }
 
+// un texte long prend la hauteur de son texte (commun.texte_long ; css/site.css, « field-sizing ») : ce que fait ceci dans un
+// navigateur qui ne connaît pas cette propriété
+const hauteurs = typeof ResizeObserver === "function" && !CSS.supports("field-sizing", "content")
+  ? new ResizeObserver((l) => l.forEach(({ target: t }) => { if (t.scrollHeight) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; } })) : null;
+const LONGS = ".field.long > textarea";
+function suivreLongs(racine) { if (hauteurs) racine.querySelectorAll(LONGS).forEach((t) => hauteurs.observe(t)); }
+
 // UN observateur, posé une fois sur le corps de la page (js/app.js) : établis, bibliothèques, paramètres, bureau, éditeurs. Il passe
 // avant que l'écran ne se peigne ; ses propres écritures ne le relancent pas.
 let veille = null;
@@ -346,7 +353,7 @@ export function veillerBoites(racine) {
       if (m.type === "characterData") neufs.add(m.target.parentElement);
       else for (const x of m.addedNodes) neufs.add(x.nodeType === 1 ? x : m.target);
     }
-    for (const e of neufs) if (e && e.nodeType === 1 && e.isConnected && !e.closest("svg")) { garderCasse(e); suivreCadres(e); }
+    for (const e of neufs) if (e && e.nodeType === 1 && e.isConnected && !e.closest("svg")) { garderCasse(e); suivreCadres(e); suivreLongs(e); }
     veille.takeRecords();
   });
   veille.observe(racine, { childList: true, subtree: true, characterData: true });
@@ -356,8 +363,10 @@ export function veillerBoites(racine) {
     const f = ev.target.matches && ev.target.matches("select") && ev.target.closest(".field.select[data-lu]");
     if (f && ev.target.selectedOptions[0]) f.dataset.lu = ev.target.selectedOptions[0].textContent;
   }, { capture: true });
+  if (hauteurs) document.addEventListener("input", (ev) => { const t = ev.target; if (t.matches && t.matches(LONGS)) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; } });
   garderCasse(racine);
   suivreCadres(racine);
+  suivreLongs(racine);
 }
 
 // ------------------------------------------------------------------ le manifeste du moteur (moteur/manifeste.json)

@@ -910,12 +910,15 @@ def _fenetre(ident: str, titre: str, sous: str, hyps: List[str], table: str, det
 
 def _vtab(entetes: List[Tuple[str, bool]], lignes: List[List[str]], gov: int = -1) -> str:
     # (lot DH, étape 4, Traitement — vu sur la capture du téléphone) l'en-tête d'une colonne de TEXTE (« Formule », « Nature »…)
-    # porte la classe de ses cases, comme la fenêtre commune (``commun.classe_colonne``) : au téléphone, la charte cache une
+    # porte la classe de ses cases, comme la fenêtre commune (``commun.colonne_texte``) : au téléphone, la charte cache une
     # FORMULE (« .vtab .fo:not(.inf) ») — sans elle, les cases disparaissaient sous un en-tête resté et chaque valeur se lisait
     # sous le titre de sa voisine (« 15,71 », des MN/m³, sous « k [kN/m³] »)
-    th = "".join(f'<th class="{"n" if n else ("" if k == 0 else C.classe_colonne(t))}">{t}</th>' for k, (t, n) in enumerate(entetes))
+    def attributs(k, valeur=False, derniere=False):
+        t, n = entetes[k]
+        return (f'class="{"n v" if derniere else "n"}"' if n else f'class="{"nm" if valeur else ""}"' if k == 0 else C.colonne_texte(t))
+    th = "".join(f"<th {attributs(k)}>{t}</th>" for k, (t, _n) in enumerate(entetes))
     tr = "".join(f'<tr class="{"gov" if r == gov else ""}">' + "".join(
-        f'<td class="{("n v" if k == len(li) - 1 else "n") if entetes[k][1] else ("nm" if k == 0 else C.classe_colonne(entetes[k][0]))}">{c}</td>'
+        f"<td {attributs(k, True, k == len(li) - 1)}>{c}</td>"
         for k, c in enumerate(li)) + "</tr>" for r, li in enumerate(lignes))
     return f'<table class="vtab sol-vtab"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table>'
 

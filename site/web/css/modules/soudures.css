@@ -32,7 +32,7 @@
 .sdr-vue .sdr-tab td, .sdr-vue .sdr-tab th { padding-left: 6px; padding-right: 6px; }
 .sdr-vue .sdr-pts { font-size: 12px; }
 .sdr-vue .sdr-pts td, .sdr-vue .sdr-pts th { padding: 5px 5px; }
-.sdr-vue .sdr-pts .chip { min-width: 44px; height: 20px; font-size: 11px; padding: 0 4px; }
+.sdr-vue .sdr-pts .chip { min-width: 44px; min-height: 20px; font-size: 11px; padding: 1px 4px; }
 .sdr-vue .sdr-tab td:not(.n) { white-space: nowrap; }
 .sdr-texte { max-width: 900px; justify-self: center; color: #26303F; }
 .sdr-texte h4 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6B7588; font-weight: 700; margin: 16px 0 6px; }
