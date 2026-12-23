@@ -118,11 +118,9 @@ def f0(x):
 
 
 def kn(x):
-    """Un effort comme le dessin l'écrit : deux décimales sans zéro inutile, « kN »."""
-    t = fr(x, 2)
-    if "," in t:
-        t = t.rstrip("0").rstrip(",")
-    return t + " kN"
+    """Un effort comme le dessin l'écrit : deux décimales, « kN » (lot DH, étape 5 — SUIT : S3, 6, une grandeur, une écriture ;
+    avant, sans zéro inutile : « R = 35 kN » à côté de « 35,00 kN »)."""
+    return fr(x, 2) + " kN"
 
 
 # ------------------------------------------------------------------ les cas
@@ -233,7 +231,8 @@ def tailles_px(svg):
     """La plus petite et la plus grande taille de texte du SVG, en pixels dans la toile de l'établi."""
     vb = svg.split('viewBox="', 1)[1].split('"', 1)[0].split()
     k = min(TOILE[0] / float(vb[2]), TOILE[1] / float(vb[3]))
-    fs = [float(x) for x in re.findall(r'font-size="([0-9.]+)"', svg)]
+    # (les textes ; un indice abaissé — un ``tspan`` — se lit avec son symbole : étape 5 du lot DH, « h_ef », « σ_éq »)
+    fs = [float(x) for x in re.findall(r'<text\b[^>]* font-size="([0-9.]+)"', svg)]
     return min(fs) * k, max(fs) * k
 
 
@@ -882,7 +881,7 @@ chk("les titres courts sont Coupe, Moments, Contraintes, Élévation ; les titre
 chk("la légende de la coupe nomme les bras du classeur en historique, X − uV et Y − yc en équilibre, ya − c en B, l'état limite et R",
     "Xe, Xe+r, Ye, Ye+r, YH" in SC.legende(r0, "coupe") and "X − uV et Y − yc" in SC.legende(RES["A équilibre"], "coupe")
     and "ya − c" in SC.legende(RES["B Y = 85"], "coupe") and "ELS : R = 42,76 kN" in SC.legende(r0, "coupe")
-    and "ELU : R = 60 kN" in SC.legende(RES["ELU R = 60"], "coupe") and "cheville mécanique Ø16, profondeur 100" in SC.legende(r0, "coupe")
+    and "ELU : R = 60,00 kN" in SC.legende(RES["ELU R = 60"], "coupe") and "cheville mécanique Ø16, profondeur 100" in SC.legende(r0, "coupe")
     and "boulon traversant" in SC.legende(RES["traversant, 2 rondelles"], "coupe") and "poutre en béton" in SC.legende(RES["A sur poutre"], "coupe"))
 chk("la légende des contraintes donne la limite (σadm 236,7 en ELS ; fy/γM0 355 en ELU) et dit « pas un calcul par éléments finis » ; "
     "celle des moments dit le côté et le signe (B : M < 0, M angle) ; celle de l'élévation l'entraxe, e₁, L eff et les coupures",

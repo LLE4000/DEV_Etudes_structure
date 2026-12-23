@@ -38,6 +38,7 @@ from acier.bibliotheques import PERSO
 from .entrees import PILOTEES_PAR_PREDIM
 from acier.assemblages import ed_saisi as ES
 from acier.profiles.designation import ecrite
+from rdm.placement import largeur_prudente
 
 NIVEAUX = ("Vue simple", "Cotations principales", "Cotations complètes")
 INF_MM = 1e9
@@ -1611,8 +1612,16 @@ def _prim_svg(p, ctx=(), palette=None):
     raise ValueError(t)
 
 
+# le plus petit corps d'un texte de dessin à l'écran (px, au téléphone) : l'écart d'une étiquette à l'autre se juge là
+TEXTE_ECRAN = 7.0
+
+
 def vers_svg(d, palette=PALETTE, largeur="100%", identifiant="dc"):
-    """SVG autonome de la vue ``d`` (style embarqué)."""
+    """SVG autonome de la vue ``d`` (style embarqué), ses étiquettes rangées ENSEMBLE — la passe de la note
+    (``acier/etiquettes.py`` ; lot DH, étape 5) : celles qui n'en touchent aucune autre gardent leur place."""
+    from acier.etiquettes import ranger                  # (ici : la passe se sert des primitives de ce module)
+    if d.fs:
+        d = ranger(d, largeur_prudente, TEXTE_ECRAN / d.fs)
     x1, y1, w, h = d.viewbox
     corps = "".join(_prim_svg(p, (), palette) for p in d.corps)
     cotes = "".join(_prim_svg(p, (), palette) for p in d.cotes)

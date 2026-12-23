@@ -295,7 +295,7 @@ def plan(R, opt):
     poses = []
     if R.eq_ok and compression_etiquetee(R):
         s.append(_circle(["pt"], R.xC, -R.yC, 0.3 * fs))
-        txtC = "C = " + F(R.C, 0) + " kN"
+        txtC = "C = " + F(R.C, 1) + " kN"              # (au dixième, comme les résultats de l'écran — étape 5, S3, 6)
         wC = S.tw(txtC) / 2 + 0.6 * fs
         x, y = _place(S, [(R.xC, -R.yC - 0.75 * fs), (R.xC, -R.yC + 1.55 * fs), (R.xC + wC, -R.yC + 0.35 * fs),
                           (R.xC - wC, -R.yC + 0.35 * fs)], txtC, fs, [(t["x"], -t["y"], rw) for t in R.tiges], [],
@@ -316,7 +316,7 @@ def plan(R, opt):
         if t["T"] > 1e-6:
             X, Y = t["x"], -t["y"]
             yl = Y - rw - 0.5 * fs if t["y"] >= 0 else Y + rw + 1.25 * fs
-            txtT = "T = " + F(t["T"], 0) + " kN"
+            txtT = "T = " + F(t["T"], 1) + " kN"
             # deux tiges proches (4 files à 150 mm, BM2) : l'étiquette suivante ne couvre pas la précédente — elle
             # s'écarte d'un cran de la rangée (un cran : la hauteur de son cadre, 1,42·fs, et un jeu), puis de deux,
             # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était
