@@ -658,10 +658,9 @@ def _decisions(el: Dict, rv: Dict, sans: bool) -> List[str]:
 # valeur, L/…, combinaison, x, et la zone — décisions des 14/12 et 15/12/2026 : chaque zone à sa longueur, console et
 # débord à 2 × leur longueur, le plus petit L/…) ; ni limite ni verdict, la même sans les taux ; rien sans flèche du
 # moteur (efforts imposés, flèche nulle). « L/… » et sa base sont le texte de l'ÉCRAN (``profil_mots.rapport_fleche``) ;
-# la valeur s'écrit comme à l'écran (``profil_resultat.pied`` : ``commun.fr``) — sa décimale est une copie NOMMÉE, que
-# tests/test_note_profil.py § 9 lie à l'écran ; l'abscisse, ``profil_mots.m``.
+# la valeur aussi (``profil_mots.fleche_mm``, la source unique depuis l'étape 5 du lot DH — avant, une décimale recopiée
+# ici) ; l'abscisse, ``profil_mots.m``.
 FLECHE = "Flèche de service, en information : "
-DECIMALES_FLECHE = {"valeur": 1}                     # mm (profil_resultat.pied) ; « L/…, base » : profil_mots.rapport_fleche
 
 
 def fleche(rv: Dict) -> Optional[str]:
@@ -676,7 +675,7 @@ def fleche(rv: Dict) -> Optional[str]:
     # (relecture NA7, 15/12/2026) l'abscisse d'un tenant, comme le nom de la combinaison : « x = 3,00 m » ne se coupe plus
     # en « x = » / « 3,00 m » ni en « x » / « = 3,00 m » ; la ligne ne peut plus se replier qu'après la virgule
     x = f", x{C.NBSP}={C.NBSP}{M.m(fl['x'])}{C.NBSP}m" if fl.get("x") is not None else ""
-    return (f"{FLECHE}{C.fr(abs(fl['valeur']), DECIMALES_FLECHE['valeur'])}{C.NBSP}mm{rapport} sous "
+    return (f"{FLECHE}{M.fleche_mm(fl)}{C.NBSP}mm{rapport} sous "
             f"{tenant(fl['combinaison'])}{x}")
 
 

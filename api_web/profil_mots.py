@@ -8,6 +8,7 @@ Rien n'est calculé ici ; les titres des vérifications, leurs critères et leur
 import re
 from typing import Dict, Optional
 
+from acier import ecriture as EC
 from acier.barre import ame as AMEB
 from acier.barre import combinaisons as CO
 from acier.barre import ec3_deversement as DV
@@ -235,6 +236,15 @@ def base_fleche(fl: Dict, travees) -> str:
 def rapport_fleche(fl: Dict, travees) -> str:
     """« L/599 » ; « L/383, L = 2 × 2,00 m » ; vide sans rapport (``fleche.rapport_fleche``)."""
     return FL.rapport_fleche(fl, travees)
+
+
+def fleche_mm(fl: Dict) -> str:
+    """La valeur de la flèche (mm, sans signe), le même texte à l'écran (``profil_resultat.pied``) et dans la note
+    (``note_profil_page.fleche``) : une décimale (« 10,5 ») ; une petite flèche garde trois chiffres utiles (« 0,808 mm
+    (L/3 714) », « 0,0213 mm (L/> 100 000) » — à une décimale, « 0,8 » et « 0,0 » ; lot DH, étape 5, décision du bureau du
+    23/12/2026 : ``acier.ecriture.decimales_utiles``)."""
+    v = abs(fl["valeur"])
+    return C.fr(v, EC.decimales_utiles(v, 1, 2))
 
 
 def taux_txt(t: Optional[float]) -> str:

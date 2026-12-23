@@ -16,6 +16,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
+from acier import ecriture as EC
 from acier.formats import F, pct
 
 INF = 1e8
@@ -31,7 +32,7 @@ class Sub:
     vals: dict = field(default_factory=dict)
     res: float = 0.0
     unit: str = ""
-    nd: int = None          # décimales du résultat (None : automatique ; -1 : pourcentage)
+    nd: int = None          # décimales du résultat, au moins (None : automatique ; -1 : pourcentage) — ``imprime``
 
 
 # --- formatage ----------------------------------------------------------
@@ -55,6 +56,14 @@ def fmt(v, nd=None):
     if "," in s:
         s = s.rstrip("0").rstrip(",")
     return s.replace("-", "−")
+
+
+def imprime(v, nd):
+    """Un RÉSULTAT à ``nd`` décimales, tel que ``resultat`` l'imprime : une petite valeur que ``nd`` décimales réduiraient à
+    un seul chiffre utile en garde trois (lot DH, étape 5, S3 point 7 : la flèche d'une console, 0,00686 mm à trois
+    décimales, s'imprimait « 0,007 mm » ; τ = 0,703 N/mm² à une décimale, « 0,7 ») — l'écrivain partagé
+    ``acier.ecriture.decimales_utiles``. Un terme qui REPREND ce résultat dans la ligne suivante passe par la même fonction."""
+    return fmt(v, nd if nd is None or nd < 0 or v is None else EC.decimales_utiles(v, nd, 2))
 
 
 def terme(v):
@@ -148,7 +157,7 @@ def numerique(s):
 def resultat(s):
     if s.nd == -1:
         return pct(s.res, 1)
-    return fmt(s.res, s.nd) + (" " + s.unit if s.unit else "")
+    return imprime(s.res, s.nd) + (" " + s.unit if s.unit else "")
 
 
 def morceaux(s):
@@ -161,7 +170,7 @@ def morceaux(s):
     parts = [s.nom]
     if lit != s.nom:
         parts.append(lit)
-    if num != lit and num != fmt(s.res, s.nd):
+    if num != lit and num != imprime(s.res, s.nd):
         parts.append(num)
     return parts, resultat(s)
 

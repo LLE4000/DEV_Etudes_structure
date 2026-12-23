@@ -15,6 +15,8 @@ fondations de grue, ``beton/fondation_grue/ecriture.decimales_saisie``), et l'é
   (« -1,50 ») devient le signe moins « − » (U+2212) ; un zéro n'a pas de signe (« -0,00 » s'écrit « 0,00 »). ``saisie``
   le pose ; les soudures l'appellent (``acier/soudures/affichage.signe``) ; les autres textes du moteur l'appellent à
   leur tour (étape 4, chaque part dans ses modules). Jamais dans la VALEUR d'un champ, que le moteur relit (« - »).
+- ``calculee(x, nd, seuil=3)`` et ``decimales_utiles`` : une valeur CALCULÉE — ``nd`` décimales au moins, et trois chiffres
+  utiles (étape 5, décision du bureau du 23/12/2026 : « M = 0,0675 kN·m », plus « 0,07 »).
 
 Sur ``acier.formats.nb`` (appelé, jamais modifié). Bibliothèque standard seule : le moteur tourne dans le navigateur.
 ``api_web/commun.saisie`` et ``commun._signe`` (l'écran) en sont les COPIES NOMMÉES, liées valeur par valeur par
@@ -23,6 +25,8 @@ charge chaque module, le mettrait dans l'empreinte de TOUS les modules (site/web
 leurs pastilles « Vérifié » tomberaient sans qu'un calcul ait changé (la raison des copies nommées ``acier.formats.fixe``
 et ``nb``).
 """
+import math
+
 from acier.formats import F as _F, nb as _nb
 
 FINE = "\u202f"                         # espace fine insécable : entre les milliers
@@ -67,6 +71,49 @@ def decimales(x, nd: int = 0, dec: int = 3) -> int:
     moins que ``nd``) — k = 100,125 : 3 ; γM2 = 1,375 à deux décimales au moins : 3 ; 1,35 : 2. Une valeur absente ou non
     finie : ``nd``."""
     return max(int(nd), len(saisie(x, nd, dec).partition(",")[2]))
+
+
+# ------------------------------------------------------------------ UNE PETITE VALEUR CALCULÉE GARDE TROIS CHIFFRES UTILES
+# (lot DH, étape 5, S3 point 7 — décision du bureau du 23/12/2026, reliquat 61 e) Un nombre fixe de décimales perd une petite
+# valeur : 0,0675 kN·m à deux décimales s'écrivait « 0,07 », 3,7 % d'écart pour qui relit le calcul à la main ; une flèche de
+# 0,00686 mm, « 0,007 ». UNE règle : ``nd`` décimales au moins, et assez pour ``CHIFFRES`` chiffres significatifs quand
+# ``nd`` en laisserait moins de ``seuil`` — trois pour l'écrivain des efforts (``acier/soudures/affichage.nombre``,
+# ``effort``) ; deux pour les autres écrivains d'un résultat (le kit des substitutions, les barres, le plancher, la flèche du
+# choix de profilé), où seule une valeur réduite à UN chiffre utile (ou à « 0,0 ») était perdue — mesuré au corpus des notes.
+CHIFFRES = 3                            # chiffres utiles d'une petite valeur calculée
+MAXI_UTILES = 6                         # au-delà de six décimales, la valeur est le bruit d'un calcul nul : « 0,00 »
+EXACTE = 1e-9                           # relatif : l'écriture EST la valeur (0,2 s'écrit « 0,20 », jamais « 0,200 »)
+
+
+def chiffres_utiles(s) -> int:
+    """Les chiffres significatifs d'un nombre ÉCRIT : « 0,0675 » en a 3, « 0,07 » un, « 0,00 » aucun, « 12,30 » quatre."""
+    return len("".join(c for c in str(s) if c.isdigit()).lstrip("0"))
+
+
+def decimales_utiles(x, nd: int, seuil: int = CHIFFRES) -> int:
+    """Les décimales qui écrivent la valeur CALCULÉE ``x`` : ``nd``, ou plus quand ``nd`` ne lui laisserait pas ``seuil``
+    chiffres significatifs — alors ``CHIFFRES`` : 0,0675 → 4 ; 0,825 → 3 ; 12,345 → 2 (``nd`` = 2). On s'arrête à la première
+    écriture exacte (0,2 → 2). ``nd`` pour une valeur nulle, absente, non finie, ou qui demanderait plus de
+    ``MAXI_UTILES`` décimales (le bruit d'un calcul nul : 1e-13 s'écrit « 0,00 »)."""
+    nd = int(nd)
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return nd
+    if not math.isfinite(v):
+        return nd
+    for d in range(nd, MAXI_UTILES + 1):
+        s = _F(v, d)
+        if chiffres_utiles(s) >= (seuil if d == nd else CHIFFRES) or abs(lu(s) - v) <= EXACTE * max(1.0, abs(v)):
+            return d
+    return nd
+
+
+def calculee(x, nd: int, seuil: int = CHIFFRES) -> str:
+    """Une valeur CALCULÉE écrite : ``decimales_utiles`` décimales, la virgule, le signe « − » — ``calculee(0.0675, 2)`` :
+    « 0,0675 » ; ``calculee(-0.825, 2)`` : « −0,825 » ; ``calculee(12.345, 2)`` : « 12,35 » ; ``calculee(0.2, 2)`` : « 0,20 » ;
+    ``calculee(0.808, 1, 2)`` : « 0,808 » ; ``calculee(2.84, 1, 2)`` : « 2,8 ». « — » si elle manque ou n'est pas finie."""
+    return signe(_F(x, decimales_utiles(x, nd, seuil)))
 
 
 # ------------------------------------------------------------------ UNE RELATION ÉCRITE DIT CELLE DU MOTEUR

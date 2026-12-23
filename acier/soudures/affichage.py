@@ -23,12 +23,15 @@ LES NOMBRES DES TEXTES DU MOTEUR (lot DH, étape 3, P7 — décision du bureau d
 ses nombres à la française AU MOMENT où il compose un message, un contrôle, un refus ou une note — jamais au point,
 rattrapé après coup. Quatre écritures, sur ``acier.formats`` (appelé, jamais modifié), et UNE fonction qui pose le signe
 « − » (``signe``) — aucun site ne le remplace lui-même :
-- ``nombre(x, nd)`` : un RÉSULTAT à ``nd`` décimales (``F``) — « M_x = −1,50 kN·m », « direction (1,00 ; 0,00) » ;
+- ``nombre(x, nd)`` : un RÉSULTAT à ``nd`` décimales au moins, et à trois chiffres utiles au moins (la règle partagée
+  ``acier.ecriture.decimales_utiles`` : étape 5, décision du bureau du 23/12/2026) — « M_x = −1,50 kN·m », « M_x = 0,0675 kN·m » (à
+  deux décimales, « 0,07 » : 3,7 % d'écart pour qui relit le calcul), « direction (1,00 ; 0,00) » ;
 - ``saisie(x)`` : une SAISIE (une longueur, une gorge, un coefficient) telle que tapée (``nb``, trois décimales au plus) —
   « tronçons de 37,5 mm », « a = 2,5 » ;
-- ``ecart(x, limite)`` : une valeur COMPARÉE à une limite : écrite comme une saisie, sauf quand cette écriture tombe sur
-  celle de la limite — alors avec les décimales qui les départagent (``f_ecart``) : « l − 2a = 29,996 mm < 30 mm »,
-  jamais « 30 mm < 30 mm » ;
+- ``ecart(x, limite)`` : une valeur COMPARÉE à une limite : écrite comme une saisie quand elle en est une, au dixième
+  quand elle est CALCULÉE (étape 5, décision du bureau du 23/12/2026 : l'espacement des tronçons d'un arc s'écrit
+  « 75,7 mm », plus « 75,664 mm »), et toujours avec les décimales qui la départagent de la limite (``f_ecart``) :
+  « l − 2a = 29,996 mm < 30 mm », jamais « 30 mm < 30 mm » ;
 - ``signee(x)`` : une composante qui porte toujours son signe (« N = +5,5 kN »).
 """
 import math
@@ -62,8 +65,9 @@ def signe(s: str) -> str:
 
 
 def nombre(x: float, nd: int) -> str:
-    """Un RÉSULTAT à ``nd`` décimales : virgule, signe « − » (« −1,50 ») ; « — » s'il n'est pas fini."""
-    return signe(F(x, nd))
+    """Un RÉSULTAT à ``nd`` décimales au moins et trois chiffres utiles au moins : virgule, signe « − » (« −1,50 »,
+    « 0,0675 », « 0,825 ») ; « — » s'il n'est pas fini (les décimales : ``acier.ecriture.decimales_utiles``)."""
+    return signe(F(x, EC.decimales_utiles(x, nd)))
 
 
 def saisie(x: float, dec: int = 3) -> str:
@@ -80,7 +84,11 @@ def ecart(x: float, limite: float) -> str:
     la limite alors que la valeur ne l'est pas — alors avec les décimales qui les départagent (``acier.formats.f_ecart``) :
     « 29,996 » contre 30, jamais « 30 » ; « 27,5 » contre 30. Quand six décimales ne les départagent pas encore (une gorge
     tapée 2,9999999 mm contre 3 mm : ``f_ecart`` écrivait « 3,000000 mm < 3 mm »), les décimales qui les départagent,
-    jusqu'à ``DECIMALES_ECART`` (constat de relecture du 18/12/2026 : jamais « a < a »)."""
+    jusqu'à ``DECIMALES_ECART`` (constat de relecture du 18/12/2026 : jamais « a < a »). Une valeur CALCULÉE (qui ne tombe
+    pas sur le millième : ``est_saisie``) : au dixième, plus de décimales seulement pour dire sa relation à la limite
+    (étape 5, S3 point 7 bis : jamais les décimales d'une saisie)."""
+    if x is not None and limite is not None and x != limite and math.isfinite(x) and not est_saisie(x):
+        return signe(F(x, EC.decimales_ecart(x, EC.lu(saisie(limite)), 1, F, DECIMALES_ECART)))
     s = saisie(x)
     if x is None or limite is None or x == limite or s != saisie(limite):
         return s
@@ -104,8 +112,9 @@ def _valeur_ecrite(t: str) -> float:
 
 
 def signee(x: float, dec: int = 2) -> str:
-    """Une composante qui porte toujours son signe : « +5,5 », « −3,25 », « +0 » (``saisie`` à ``dec`` décimales)."""
-    s = saisie(x, dec)
+    """Une composante qui porte toujours son signe : « +5,5 », « −3,25 », « +0 » (``saisie`` à ``dec`` décimales au plus ;
+    plus quand elles ne lui laisseraient pas trois chiffres utiles : « +0,0675 »)."""
+    s = saisie(x, EC.decimales_utiles(x, dec))
     return s if s.startswith("−") else "+" + s
 
 
@@ -131,15 +140,17 @@ def decimales_saisie(x: float, nd: int = 0) -> int:
 
 def effort(x: float, nd: int) -> str:
     """Un effort RELU (kN, kN·m) : tel que saisi quand il tombe sur le millième (au moins ``nd`` décimales : « 80,125 »,
-    « 80,0 ») ; à ``nd`` décimales sinon (un effort tourné dans le repère du joint : « 70,71 »). Signe « − »."""
+    « 80,0 ») ; un résultat sinon (``nombre`` : un effort tourné dans le repère du joint, « 70,71 » ; un petit moment,
+    « 0,0675 »). Signe « − »."""
     if est_saisie(x):
         return signe(F(x, decimales_saisie(x, nd)))
     return nombre(x, nd)
 
 
 def _texte(x: float, nd: int) -> str:
-    """``x`` (en %) à ``nd`` décimales, virgule, signe « − » (jamais « −0 »)."""
-    return nombre(x, nd)
+    """``x`` (en %) à ``nd`` décimales EXACTEMENT, virgule, signe « − » (jamais « −0 ») : un taux a sa règle (une décimale,
+    deux au seuil), pas celle des petites valeurs (``nombre``)."""
+    return signe(F(x, nd))
 
 
 def taux_nombre(t: Optional[float]) -> Optional[float]:

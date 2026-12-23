@@ -76,10 +76,13 @@ def dimension(valeurs, unite: str = "", nd: int = 0) -> str:
 
 def resultat(x, nd: int = 2) -> str:
     """Un RÉSULTAT à ``nd`` décimales : la virgule, les milliers à l'espace fine (« 1 234,50 » — reliquat 16 : l'espace
-    ordinaire laissait la ligne se couper dans un nombre), le signe « − » (reliquat 38) ; « — » sans valeur."""
+    ordinaire laissait la ligne se couper dans un nombre), le signe « − » (reliquat 38) ; « — » sans valeur. Une petite
+    valeur que ``nd`` décimales réduiraient à un seul chiffre utile en garde trois (étape 5, S3 point 7 : 0,0432 kN à une
+    décimale s'écrivait « 0,0 » — ``acier.ecriture.decimales_utiles``)."""
     if x is None or isinstance(x, bool) or not isinstance(x, numbers.Real) or not math.isfinite(x):
         return "—"
-    return EW.saisie(float(x), int(nd), int(nd))
+    nd = EW.decimales_utiles(float(x), int(nd), 2)
+    return EW.saisie(float(x), nd, nd)
 
 
 def charge(P, phi=1.0) -> str:

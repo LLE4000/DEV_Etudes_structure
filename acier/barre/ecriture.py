@@ -30,6 +30,7 @@ import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from .. import ecriture as EC
 from . import formules as FO
 from .resultat import fixe
 
@@ -77,6 +78,15 @@ def nombre(v, nd: Optional[int] = None) -> str:
     if s in ("-0", ""):
         s = "0"
     return s.replace(".", ",").replace("-", MOINS)
+
+
+def decimales_resultat(v, nd: Optional[int]) -> Optional[int]:
+    """Les décimales du RÉSULTAT d'un gabarit à ``nd`` décimales : une petite valeur que ``nd`` réduirait à un seul chiffre
+    utile en garde trois (lot DH, étape 5, S3 point 7 : τ = 0,4058 N/mm² s'écrivait « 0,4 ») — l'écrivain partagé
+    ``acier.ecriture.decimales_utiles``."""
+    if nd is None or nd < 0 or v is None or isinstance(v, bool) or not isinstance(v, (int, float)):
+        return nd
+    return EC.decimales_utiles(v, nd, 2)
 
 
 def _lu(texte: str) -> float:
@@ -153,7 +163,7 @@ def ecrire(bloc: Dict, symboles: Optional[Sequence[str]] = None) -> Dict[str, st
     if nd == -1:
         res = nombre(bloc["resultat"] * 100.0, 1) + " %"
     else:
-        res = nombre(bloc["resultat"], nd) + (" " + bloc["unite"] if bloc["unite"] else "")
+        res = nombre(bloc["resultat"], decimales_resultat(bloc["resultat"], nd)) + (" " + bloc["unite"] if bloc["unite"] else "")
     return {"symbole": bloc["symbole"], "litteral": litteral, "numerique": numerique, "resultat": res}
 
 

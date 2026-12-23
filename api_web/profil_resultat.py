@@ -333,7 +333,7 @@ def pied(r: Dict) -> str:
         return ""
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` : la ligne se lit à la fin du corps)
     rapport = f" · {C.esc(M.rapport_fleche(fl, r['barre']['travees']))}" if fl.get("rapport") else ""
-    return C.infos(("Flèche de service", f'{C.fr(abs(fl["valeur"]), 1)}{N}mm{rapport}',
+    return C.infos(("Flèche de service", f'{M.fleche_mm(fl)}{N}mm{rapport}',
                     f'Flèche de service la plus défavorable ({fl["combinaison"]}, à {M.m(fl["x"])} m) : une information, elle n\'est pas vérifiée'),
                    classe="pf-fleche")
 

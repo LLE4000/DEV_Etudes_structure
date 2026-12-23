@@ -17,8 +17,11 @@ la forme numérique.
 from typing import Dict, List
 
 from acier import ecriture as EC
-from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, fmt, morceaux, nombre, rendre, verifier  # noqa: F401 (ré-exportés)
+from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, morceaux, nombre, rendre, verifier  # noqa: F401 (ré-exportés)
 from acier.soudures import formules as FOS
+# (lot DH, étape 5, S3 point 7) un RÉSULTAT s'imprime par ``imprime`` — la note l'appelle ``FO.fmt(res, nd)`` —, jamais par le
+# ``fmt`` nu du kit : la flèche d'une console de 100 mm s'écrivait « 0,007 mm » pour 0,00686
+from acier.substitution import imprime as fmt
 
 from . import charges as CH
 from . import fixation as FX
@@ -74,7 +77,8 @@ def _rd(sym: str, p: Dict, cle: str) -> tuple:
 
 def _arr(v: float, nd: int) -> float:
     """La valeur telle qu'elle est IMPRIMÉE à ``nd`` décimales (pour qu'un taux reprenne le nombre
-    de la ligne précédente), sauf si l'arrondi la dénature (valeur minuscule)."""
+    de la ligne précédente : ``acier.substitution.imprime``, une petite valeur y garde trois chiffres utiles), sauf si
+    l'arrondi la dénature (valeur minuscule)."""
     r = nombre(fmt(v, nd))
     return r if r != 0 and abs(r - v) <= 0.01 * abs(v) else v
 

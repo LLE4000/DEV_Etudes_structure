@@ -294,9 +294,10 @@ chk("C6 CHS par 4 tronçons de 60, a = 4 : 4 chaînes de l_eff = 52, N seul → 
 peri = r["pieces"]["perimetre"]
 esp = [m for m in r["messages"] if "espacement" in m][0]
 # (lot DH, étape 3, P7) l'espacement s'écrit à la française et n'est plus arrondi à l'entier : comparé à sa limite, il ne
-# s'écrit jamais égal à elle (« 29,771 mm », avant « 30 mm » ; ``affichage.ecart``)
-chk("C6 : espacement = périmètre/4 − 60 écrit dans le message",
-    f"espacement {f'{peri / 4 - 60:.3f}'.rstrip('0').rstrip('.').replace('.', ',')} mm" in esp, esp)
+# s'écrit jamais égal à elle (avant « 30 mm » ; ``affichage.ecart``) ; (étape 5, S3 point 7 bis) une valeur CALCULÉE, au
+# dixième : « 29,8 mm », plus « 29,771 mm », les trois décimales d'une saisie
+chk("C6 : espacement = périmètre/4 − 60 écrit dans le message, au dixième (une valeur calculée)",
+    f"espacement {f'{peri / 4 - 60:.1f}'.replace('.', ',')} mm" in esp, esp)
 rs = verif("C6", {"profil": "SHS 100x100x5", "a": 4, "troncons": {"n": 4, "l": 50}}, {"N": 0, "Vz": 30, "Vy": 0, "My": 0, "Mz": 0, "T": 0})
 cent = [np.round((np.array(c["p1"][:2]) + np.array(c["p2"][:2])) / 2, 3) for c in rs["cordons"]]
 chk("C6 SHS par 4 tronçons de 50 : un tronçon droit centré sur chaque côté (centre du premier en (0 ; 50))",

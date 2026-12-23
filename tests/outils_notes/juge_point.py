@@ -37,6 +37,7 @@ import re
 
 from outils_gardes import regle_point as RP
 from outils_gardes import regle_relation as RR
+from outils_notes import juge_nombres as JN
 
 MOTIF_NOMBRE = "nombre écrit au point décimal"
 MOTIF_REFERENCE = "référence écrite au point sans son marqueur"
@@ -112,6 +113,13 @@ def fautes(doc):
     from outils_notes.registre import masque
     out = []
     tx = None
+
+    def zone(p, ln, i):
+        nonlocal tx
+        tx = tx or TE.Textes(doc)
+        return tx.zone(p, ln, i)
+
+    calcules = JN.lieux(doc, zone)                                             # (étape 5) les nombres calculés
     for p in doc.lecture:
         for ln in p["lignes"]:
             t = ln[4]
@@ -119,6 +127,7 @@ def fautes(doc):
             autres = [(i, j, MOTIF_RELATION) for i, j, _x in RR.fausses(t)]
             autres += [(i, j, MOTIF_NON_ECRITE) for i, j, _x in RR.non_ecrites(t)]
             autres += [(i, j, MOTIF_INDICE) for i, j, _x in indices(t)]        # (étape 5)
+            autres += [x for x in calcules.get(id(ln), []) if not JN.pas_encore(doc, x[2])]
             for i, j, motif in autres:
                 tx = tx or TE.Textes(doc)
                 if motif == MOTIF_INDICE and _pas_encore(doc, t, tx.zone(p, ln, i)):
@@ -166,6 +175,8 @@ def correction(doc, motif, texte="", info=None):
         return "hors plan"
     if motif == MOTIF_INDICE:
         return "S3 point 5"
+    if motif in JN.MOTIFS:
+        return "S3 point 7" if motif != JN.MOTIF_TROP else "S3 point 7 bis"
     if (info or {}).get("designation") or texte == RP.DESIGNATION:
         return "K4.7"
     from outils_notes import juge_dessins as JD

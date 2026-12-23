@@ -60,11 +60,13 @@ ici et dans tests/test_point_decimal.py ; le motif d'une ligne non classé → R
 
 DES MOTIFS D'ÉCRITURE DE PLUS, un par classe trouvée, chacun mesuré au corpus avant d'entrer : une relation que ses
 nombres contredisent, une valeur non écrite (étape 4) ; un symbole à indice imprimé avec son tiret bas, « M_x », « k_mod »
-(lot DH, étape 5, S3 point 5).
+(lot DH, étape 5, S3 point 5) ; les NOMBRES CALCULÉS à trop peu ou trop de chiffres (étape 5, S3 points 7 et 7 bis :
+``tests/outils_notes/juge_nombres.py`` — « M = 0,07 kN·m » pour 0,0675 ; « 95,0018 limite »).
 
     /usr/bin/python3.12 tests/test_point_decimal_notes.py   (suite lente : le corpus, généré une fois par état du code)
 """
 import os
+import re
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -84,6 +86,7 @@ def chk(nom, cond, info=""):
 
 # la règle elle-même (ses cas) et la lecture EN TRAVERS (une cote, une étiquette tournée : constat du 16/12/2026)
 from outils_gardes import regle_point as RP  # noqa: E402
+from outils_notes import juge_nombres as JN  # noqa: E402
 from outils_notes import juge_point as JP  # noqa: E402
 
 chk("le juge des notes lit la RÈGLE UNIQUE du point (tests/outils_gardes/regle_point.py) et ses cas, pas une liste à lui",
@@ -153,10 +156,24 @@ chk("un symbole que le kit compose (``riche.auto``) se lit sans tiret bas, le m�
     len([f for f in JP.fautes(_dr[1]) if f[0] == JP.MOTIF_INDICE]) == 6,
     ([f[3]["nombre"] for f in JP.fautes(_dr[0])], [f[3]["nombre"] for f in JP.fautes(_dr[1])]))
 
+# (lot DH, étape 5, S3 points 7 et 7 bis) les nombres CALCULÉS : ni un seul chiffre utile, ni les décimales d'une saisie
+for genre_, saisies_, lignes_, att_ in JN.CAS:
+    d_ = G._DocEssai(_page_main(*lignes_))
+    d_.meta, d_.saisies = dict(d_.meta, genre=genre_), JN.cles(saisies_)
+    lx_ = JN.lieux(d_)
+    vu_ = [(ln_[4][i_:j_], m_) for p_ in d_.lecture for ln_ in p_["lignes"] for i_, j_, m_ in lx_.get(id(ln_), [])]
+    vu_ = [(re.sub(r"[\u202f\u00a0]", " ", n_), m_) for n_, m_ in vu_]
+    chk(f"les nombres calculés, {genre_} : {' / '.join(lignes_)[:80]} → {[n_ for n_, _m in att_] or 'aucune faute'}", vu_ == att_, vu_)
+chk("les nombres calculés : chaque attente (PAS_ENCORE_NOMBRES) nomme un motif du juge, chaque écriture voulue dit sa raison",
+    all(k_.split(" · ")[1] in JN.MOTIFS for k_ in JN.PAS_ENCORE_NOMBRES) and all(v_[2].strip() for v_ in JN.VOULUES))
+
 JP.TROUVES_PAS_ENCORE.clear()
+JN.TROUVES_PAS_ENCORE.clear()
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 G.controler_cliquet(chk, "tests/outils_notes/juge_point.py", "PAS_ENCORE_INDICE", JP.PAS_ENCORE_INDICE, dict(JP.TROUVES_PAS_ENCORE),
                     m.get("partiel"))
+G.controler_cliquet(chk, "tests/outils_notes/juge_nombres.py", "PAS_ENCORE_NOMBRES", JN.PAS_ENCORE_NOMBRES,
+                    dict(JN.TROUVES_PAS_ENCORE), m.get("partiel"))
 G.controler_identite(chk, JP, None, m)
 chk(f"aucun point décimal hors du registre ({len(actuelles)} nombres fautifs, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])

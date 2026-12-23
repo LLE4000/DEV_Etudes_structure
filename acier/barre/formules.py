@@ -216,8 +216,10 @@ GABARITS_EC3_AME: Dict[str, Tuple[Tuple[str, ...], str, int]] = {
     "r_I_st": (("ts", "bs", "tw", "lw"), "(ts*(2*bs + tw)**3 + (lw - ts)*tw**3)/12/1e4", 1),
     "r_N_cr": (("E", "I", "hw"), "pi**2*E*I/(0.75*hw)**2*1e1", 0),
     "r_elancement": (("bs", "ts"), "bs/ts", 2),
-    "r_torsion": (("bs", "ts"), "(bs*ts**3/3)/(bs**3*ts/3 + bs*ts**3/12)", 4),
-    "r_torsion_lim": (("fy", "E"), "5.3*fy/E", 4),
+    # (lot DH, étape 5, S3 point 7 : cinq décimales, trois chiffres utiles — à quatre, le critère I_T/I_p ≥ 5,3·f_y,p/E se lisait
+    #  « 0,009 » contre « 0,009 » : 0,00905 et 0,00896)
+    "r_torsion": (("bs", "ts"), "(bs*ts**3/3)/(bs**3*ts/3 + bs*ts**3/12)", 5),
+    "r_torsion_lim": (("fy", "E"), "5.3*fy/E", 5),
     "r_I_min": (("hw", "tw"), "0.75*hw*tw**3/1e4", 1),
     "r_N_st": (("V", "hw", "tw", "fy", "lw", "gM1"), "V - hw*tw*fy/(sqrt(3)*lw**2*gM1)/1e3", 1),
     "r_N_Ed": (("F", "Nst"), "F + Nst", 1),
