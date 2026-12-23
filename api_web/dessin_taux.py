@@ -16,11 +16,11 @@ et les repères sont les siens.
 - ``bordereau`` : le bordereau de la poutre (un bloc HTML : un tableau), un repère par ligne, la synthèse par
   diamètre, le total, la majoration, le total majoré.
 
-Chaque dessin existe en DEUX variantes dans un même ``<svg class="tx-dessin">`` : ``.tx-large`` (PC, tablette) et
-``.tx-etroit`` (une feuille étroite : le téléphone), cette dernière cachée par un style en ligne que la feuille du
-module lève sous 520 px de feuille (css/modules/taux.css, une requête de conteneur). Le téléphone ne reçoit donc pas
-une élévation de 6 m réduite à 120 px de haut : il a la sienne, plus haute, aux textes plus gros, les coupes l'une sous
-l'autre. Les deux variantes portent les mêmes pièces.
+Chaque dessin existe en DEUX compositions dans un même ``<svg>`` (``dessin_formats.deux`` : la mécanique est née ici, le
+07/11/2026 ; elle sert tous les modules depuis l'étape 5) : la large (PC, tablette) et l'étroite (le téléphone). Le
+téléphone ne reçoit donc pas une élévation de 6 m réduite à 120 px de haut : il a la sienne, plus haute, aux textes plus
+gros, les coupes l'une sous l'autre. Les deux portent les mêmes pièces, et leurs textes grandissent jusqu'à 9 px au moins
+(``dessin_formats.assez_grand``).
 
 Le CONTRAT DE SÉLECTION (js/compact.js) : chaque pièce est un groupe ``<g class="pc …" data-sel="…">`` — « beton »,
 « b<i> » (la ligne de barres i), « z<i> » (la zone d'étriers i), « t<i> » (le type d'étriers i) — et les données
@@ -36,6 +36,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import commun as C
 from . import coupe_ba as CB
+from . import dessin_formats as DF
 
 ENCRE, BETON, BETON_BORD, ACIER, CADRE_BORD, COTE, DOUX = CB.ENCRE, CB.BETON, CB.BETON_BORD, CB.ACIER, CB.CADRE_BORD, CB.COTE, CB.DOUX
 ALERTE = "#B42318"
@@ -131,7 +132,7 @@ def _bulle(ext: Optional[_Etendue], x, y, numero, taille) -> str:
     r = 0.68 * taille
     if ext is not None:
         ext.boite(x - r, y - r, x + r, y + r)
-    t = taille * (0.86 if numero < 10 else 0.7)
+    t = taille * (0.86 if numero < 10 else 0.8)
     return (f'<circle class="bul" cx="{_f(x)}" cy="{_f(y)}" r="{_f(r)}" fill="#fff" stroke="{ENCRE}" stroke-width="{_f(0.075 * taille)}"/>'
             f'<text class="bul" x="{_f(x)}" y="{_f(y + 0.31 * t)}" text-anchor="middle" font-size="{_f(t)}" fill="{ENCRE}" font-weight="700">{numero}</text>')
 
@@ -475,7 +476,7 @@ def _une_coupe(res: Dict, q: Dict, motif: str, grossi: float = 1.0) -> Dict:
         cotes += _cote_h(ext, xd, b_tot, yb, _cm(sec["bd"]), f, attache=h + 3 * u)
         cotes += _cote_v(ext, b_tot + 1.9 * F, Y(sec["hd"]), h, _cm(sec["hd"]), f, attache=b_tot + 3 * u)
     cotes += _cote_v(ext, -(3.0 * F if sec["bg"] else 1.6 * F), 0, h, f"h = {_cm(sec['h'])}", f, attache=-3 * u)
-    cotes += _txt(ext, xg, -0.75 * F, f"c = {_cm(sec['c'])}", 0.92 * f, "start", DOUX, 450)
+    cotes += _txt(ext, xg, -0.75 * F, f"c = {_cm(sec['c'])}", f, "start", DOUX, 450)
     out.append(f'<g class="pc beton" data-sel="beton">{beton}{cotes}</g>')
 
     # ---- les aciers transversaux du type : à leur place, sous les barres
@@ -563,18 +564,11 @@ def _une_coupe(res: Dict, q: Dict, motif: str, grossi: float = 1.0) -> Dict:
             "u": u, "u0": u0}
 
 
-# la toile où se rangent les coupes : sa largeur vaut tant de fois sa hauteur — la vue du PC (1 440 px) mesure 660 × 600 px
-# environ, celle de la tablette en paysage 1,3 fois plus large que haute (mesuré le 10/11/2026 : à 1,5, deux coupes à
-# deux talons restaient côte à côte, leurs cotes à 4,7 px, la moitié basse de la vue vide)
-TOILE = 1.15
-GROSSI = 1.5        # trois ou quatre coupes : leurs textes grossis d'autant (les sections y perdent, les repères se lisent)
-
-
-def _coupes(res: Dict, motif: str, en_colonne: bool) -> Tuple[str, List[float]]:
-    """Les coupes de la poutre, à la même échelle : l'une sous l'autre (feuille étroite), ou côte à côte — sur une
-    rangée, sur deux ou en colonne, selon ce qui les montre le plus grandes sur une toile de proportion ``TOILE``."""
+def _coupes(res: Dict, motif: str, en_colonne: bool, grossi: float = 1.0, colonnes: int = 0) -> Tuple[str, List[float]]:
+    """Les coupes de la poutre, à la même échelle : l'une sous l'autre (feuille étroite), ou sur ``colonnes`` colonnes (0 :
+    toutes sur une rangée) ; ``grossi`` : le facteur de leurs textes."""
     n = len(res["coupes"])
-    cps = [_une_coupe(res, q, motif, 1.0 if (en_colonne or n <= 2) else GROSSI) for q in res["coupes"]]
+    cps = [_une_coupe(res, q, motif, grossi) for q in res["coupes"]]
     u = max(cp["u"] for cp in cps)
     lc, hc = max(cp["x1"] - cp["x0"] for cp in cps), max(cp["y1"] - cp["y0"] for cp in cps)
     jx, jy = 24.0 * u, 16.0 * u
@@ -583,11 +577,7 @@ def _coupes(res: Dict, motif: str, en_colonne: bool) -> Tuple[str, List[float]]:
         rangs = -(-n // colonnes)
         return colonnes * lc + (colonnes - 1) * jx, rangs * hc + (rangs - 1) * jy
 
-    if en_colonne:
-        colonnes = 1
-    else:
-        # la disposition qui donne la plus grande échelle sur la toile : min(TOILE / largeur, 1 / hauteur)
-        colonnes = max((k for k in {n, 2, 1} if k <= n), key=lambda k: (min(TOILE / emprise(k)[0], 1.0 / emprise(k)[1]), k))
+    colonnes = 1 if en_colonne else (colonnes or n)
     largeur, hauteur = emprise(colonnes)
     morceaux = []
     for j, cp in enumerate(cps):
@@ -601,30 +591,30 @@ def _coupes(res: Dict, motif: str, en_colonne: bool) -> Tuple[str, List[float]]:
     return f'<defs>{CB._motif(motif, max(cp["u0"] for cp in cps))}</defs>{"".join(morceaux)}', [0.0, 0.0, largeur, hauteur]
 
 
-# ============================================================ les deux variantes d'un dessin, dans un seul <svg>
-def _deux(ident: str, titre: str, large: Tuple[str, List[float]], etroit: Tuple[str, List[float]]) -> str:
-    """Le dessin et ses deux variantes : ``.tx-large`` et ``.tx-etroit`` (cachée ici, montrée par la feuille du module
-    sur une feuille étroite). ``--tx-l`` et ``--tx-e`` : leurs proportions (largeur / hauteur), que la feuille donne au
-    dessin là où sa hauteur est libre (le téléphone)."""
-    def vb(v):
-        return " ".join(_f(x) for x in v)
-    (cl, vl), (ce, ve) = large, etroit
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{_esc(ident)}" class="tx-dessin" role="img" aria-label="{_esc(titre)}" '
-            f'font-family="{POLICE}" style="--tx-l:{vl[2] / vl[3]:.4f};--tx-e:{ve[2] / ve[3]:.4f}">'
-            f'<svg class="tx-large" viewBox="{vb(vl)}" preserveAspectRatio="xMidYMid meet">{cl}</svg>'
-            f'<svg class="tx-etroit" viewBox="{vb(ve)}" preserveAspectRatio="xMidYMid meet" style="display:none">{ce}</svg></svg>')
+# ============================================================ les deux compositions d'un dessin
+def _svg(corps: Tuple[str, List[float]]) -> str:
+    """Une composition : son corps dans son cadre de vue."""
+    dessin, vue = corps
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{" ".join(_f(x) for x in vue)}" font-family="{POLICE}"><g font-family="{POLICE}">{dessin}</g></svg>'
 
 
 def elevation(ident: str, res: Dict) -> str:
-    """L'élévation de la poutre calculée ``res`` (ses deux variantes)."""
-    return _deux(ident, "Élévation de la poutre : barres, étriers par zones, barres développées",
-                 _elevation(res, DIVISEUR, ELANCEMENT), _elevation(res, DIVISEUR_ETROIT, ELANCEMENT_ETROIT))
+    """L'élévation de la poutre calculée ``res`` (ses deux compositions ; ``k`` : les textes plus gros, la longueur de la
+    poutre en vaut d'autant moins de fois la taille)."""
+    return DF.deux(ident, "Élévation de la poutre : barres, étriers par zones, barres développées",
+                   DF.assez_grand(lambda k: _svg(_elevation(res, DIVISEUR / k, ELANCEMENT)), DF.LARGES),
+                   DF.assez_grand(lambda k: _svg(_elevation(res, DIVISEUR_ETROIT / k, ELANCEMENT_ETROIT)), DF.ETROITES))
 
 
 def coupe(ident: str, res: Dict) -> str:
-    """Les coupes de la poutre calculée ``res`` : une par composition (ses deux variantes)."""
-    return _deux(ident, "Coupes de la poutre : béton, étriers, barres repérées",
-                 _coupes(res, f"bet-{ident}-l", False), _coupes(res, f"bet-{ident}-e", True))
+    """Les coupes de la poutre calculée ``res`` : une par composition de la poutre. Sur la feuille large, le nombre de
+    colonnes qui les montre le plus grandes ; au téléphone, l'une sous l'autre."""
+    n = len(res["coupes"])
+
+    def large(k: float) -> str:
+        return max((_svg(_coupes(res, f"bet-{ident}-l", False, k, c)) for c in range(1, n + 1)), key=lambda s: DF.taille(s, DF.LARGES))
+    return DF.deux(ident, "Coupes de la poutre : béton, étriers, barres repérées", DF.assez_grand(large, DF.LARGES, k_max=3.0),
+                   DF.assez_grand(lambda k: _svg(_coupes(res, f"bet-{ident}-e", True, k)), DF.ETROITES, k_max=3.0))
 
 
 # ============================================================ le bordereau (un tableau)

@@ -573,17 +573,16 @@ def _teinte(M: float, lo: float, hi: float) -> str:
 
 
 def _etage(souhaits: Sequence[Tuple[float, float]], y_min: float, y_max: float) -> List[float]:
-    """Les ordonnées de textes empilés : ``souhaits`` [(ordonnée voulue, hauteur)] de haut en bas ; chacun au plus près de
-    la sienne, sans que deux se touchent (les couches minces d'un profil : leurs noms se serrent dans la marge)."""
+    """Le HAUT de textes empilés : ``souhaits`` [(haut voulu, hauteur)] de haut en bas ; chacun au plus près de sa place,
+    sans que deux se touchent (les couches minces d'un profil : leurs noms se serrent dans la marge), entre ``y_min`` et
+    ``y_max`` s'ils y tiennent."""
     ys: List[float] = []
-    for y, h in souhaits:
-        ys.append(max(y, ys[-1] + h if ys else y_min))
-    trop = (ys[-1] - y_max) if ys else 0.0
-    for i in range(len(ys) - 1, -1, -1):
-        if trop <= 0:
-            break
-        borne = y_max if i == len(ys) - 1 else ys[i + 1] - souhaits[i + 1][1]
-        ys[i] = min(ys[i], borne)
+    for i, (y, _h) in enumerate(souhaits):
+        ys.append(max(y, ys[-1] + souhaits[i - 1][1]) if ys else max(y, y_min))
+    bas = y_max
+    for i in range(len(ys) - 1, -1, -1):                          # (trop bas : on remonte, du dernier au premier)
+        ys[i] = min(ys[i], bas - souhaits[i][1])
+        bas = ys[i]
     return ys
 
 
@@ -661,9 +660,9 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
         if abs(ym - (ya + yb) / 2) > 3 or yb - ya < 12:
             out.append(_ligne(xd, (ya + yb) / 2, xd + 9, ym, AXE, .8))
     # les profondeurs des limites, à gauche : serrées, elles se décalent, un trait les rend à leur niveau
-    ys = _etage([(Y(z) - 5.5, 12.5) for z in niveaux], Y(0) - 12, Y(z_bas) + 12)
+    ys = _etage([(Y(z) - 6.25, 12.5) for z in niveaux], Y(0) - 12, Y(z_bas) + 12)
     for z, y in zip(niveaux, ys):
-        yy = y + 5.5
+        yy = y + 6.25
         loin = abs(yy - Y(z)) > 1.5
         out.append((_ligne(xg - 2, Y(z), xg - 9, yy, AXE, .8) if loin else "") + _txt(xg - (12 if loin else 7), yy + 4, nombre(z, SAISIE), 11, "end", DOUX))
         P.occuper(PL.Boite(0, yy - 7, xg, yy + 7))

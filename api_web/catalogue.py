@@ -744,7 +744,7 @@ def comparaison(v: Dict) -> str:
     th = "".join(f'<th class="n">{C.esc(ecrite(p["nom"]))}</th>' for p in comp)
     corps = "".join(f'<tr><td class="nm" title="{C.esc(CAT.AIDE_COLONNES.get(c, ""))}">{symbole(c)}<span class="u">{C.esc(CAT.UNITE.get(c, ""))}</span></td>'
                     + "".join(f"<td>{C.esc(x)}</td>" for x in vals) + "</tr>" for c, _, vals in lignes)
-    return (f'<div class="cat-comp"><div class="cat-cdes">{_dessin(lambda: D.comparaison("cat_comp", comp), "")}</div>'
+    return (f'<div class="cat-comp"><div class="cat-cdes">{_dessin(lambda: D.comparaison_ecran("cat_comp", comp), "")}</div>'
             f'<div class="cat-defile"><table class="cat-t cat-c"><thead><tr><th class="nm">Propriété</th>{th}</tr></thead>'
             f'<tbody>{corps}</tbody></table></div></div>')
 
@@ -1163,7 +1163,7 @@ def resultat(etat: Dict) -> Dict:
              "legende": CO.compteur(len(lst), r["familles"], v["n_persos"]).replace("**", "")}]
     if p is not None:
         vues.append({"cle": "section", "titre": f"Section {_nom_titre(p['nom'])}", "court": "Section",
-                     "svg": _dessin(lambda: D.section("cat_section", p)), "legende": D.legende(p)})
+                     "svg": _dessin(lambda: D.section_ecran("cat_section", p)), "legende": D.legende(p)})
     if len(v["comp"]) >= 2:
         vues.append({"cle": "comparaison", "titre": "Comparaison", "court": f"Comparaison · {len(v['comp'])}", "svg": comparaison(v),
                      "legende": "sections à la même échelle · " + " · ".join(ecrite(q["nom"]) for q in v["comp"])})

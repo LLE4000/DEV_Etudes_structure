@@ -16,6 +16,7 @@ La mécanique vient du taux d'armature (dessin_taux, 07/11/2026), qui la portait
 fois, sa feuille de style avec elle (``STYLE`` : un dessin se pose aussi dans une vignette, une bibliothèque, un aperçu).
 
 Bibliothèque standard seule ; rien n'est calculé ici."""
+import math
 import re
 from html import escape
 from typing import Callable, Sequence, Tuple
@@ -68,11 +69,16 @@ def assez_grand(dessiner: Callable[[float], str], places: Sequence[Tuple[float, 
     où son plus petit texte fait ``PETIT`` px sur chaque place ; ``k_max`` borne la recherche : le dessin d'un cas extrême
     (dix cas de charge) garde alors ses textes plus petits à la tablette, où il s'agrandit."""
     svg = dessiner(k)
-    for _ in range(5):
+    avant = None                                                  # (k, taille) de l'essai d'avant : la pente (un texte plus gros élargit
+    for _ in range(6):                                            # aussi le dessin : deux fois plus gros, il ne se lit pas deux fois mieux)
         t = taille(svg, places)
         if t >= PETIT or k >= k_max:
             break
-        k = min(k_max, k * max(1.03, 1.01 * PETIT / t))
+        pente = 1.0
+        if avant is not None and t > avant[1]:
+            pente = min(1.0, max(0.2, math.log(t / avant[1]) / math.log(k / avant[0])))
+        avant = (k, t)
+        k = min(k_max, k * max(1.03, (1.01 * PETIT / t) ** (1.0 / pente)))
         svg = dessiner(k)
     return svg
 

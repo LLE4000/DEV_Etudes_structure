@@ -20,6 +20,7 @@ from acier.profiles import geometrie as G
 from acier.profiles.designation import ecrite
 
 from . import commun as C
+from . import dessin_formats as DF
 
 ENCRE, ACIER, HACHURE, COTE, AXE, REPERE = "#15181F", "#E4E9F0", "#7C8AA0", "#7F8C9A", "#5B6B82", "#9C3341"
 POLICE = "system-ui,Arial,sans-serif"
@@ -313,6 +314,13 @@ def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0) -> str:
             f'aria-label="Section {escape(ecrite(p["nom"]))}">{"".join(g)}</svg>')
 
 
+def section_ecran(ident: str, p: Dict) -> str:
+    """(étape 5, E2b) La section, ses deux compositions (``dessin_formats``) : au téléphone, les textes et les cotes plus grands
+    (``k``), jusqu'à 9 px au moins."""
+    return DF.deux(ident, f"Section {ecrite(p['nom'])}", DF.assez_grand(lambda k: section(f"{ident}_l", p, k=k), DF.LARGES),
+                   DF.assez_grand(lambda k: section(f"{ident}_e", p, k=k), DF.ETROITES))
+
+
 def vignette(ident: str, p: Dict, taille: int = 58) -> str:
     """La section en petit (le cadre Résultat) : le contour seul, plein."""
     rings = F.contours(p["famille"], _dims(p))
@@ -325,32 +333,50 @@ def vignette(ident: str, p: Dict, taille: int = 58) -> str:
             f'aria-hidden="true"><path d="{d}" fill="{ACIER}" fill-rule="evenodd" stroke="{ENCRE}" stroke-width="1.6"{NS}/></svg>')
 
 
-def comparaison(ident: str, profils: Sequence[Dict]) -> str:
-    """Les sections côte à côte, à la MÊME échelle, posées sur une même ligne, le nom et la masse dessous."""
+def comparaison(ident: str, profils: Sequence[Dict], k: float = 1.0, par_rang: int = 0) -> str:
+    """Les sections côte à côte, à la MÊME échelle, posées sur une même ligne, le nom et la masse dessous ; ``par_rang`` : au
+    plus tant de sections par rangée (0 : toutes sur une) ; ``k`` : l'agrandissement des textes. Chaque section a la largeur
+    de son nom, s'il est plus large qu'elle : deux noms voisins ne se touchent pas."""
     morceaux: List[Tuple[Dict, list, Tuple[float, float, float, float]]] = []
     for p in profils:
         rings = F.contours(p["famille"], _dims(p))
         morceaux.append((p, rings, _boite(rings)))
+    par_rang = par_rang or len(morceaux)
+    rangs = [morceaux[i:i + par_rang] for i in range(0, len(morceaux), par_rang)]
     S = max(max(b[1] - b[0], b[3] - b[2]) for _, _, b in morceaux)
-    hmax = max(b[3] - b[2] for _, _, b in morceaux)
-    # l'unité de taille suit la plus grande section ET la largeur de la rangée : quatre ou cinq sections côte à côte
-    # sont posées sur ~700 px d'écran, et les noms dessous doivent rester lisibles (≈ 15 px), pas tomber à 9 px
-    largeur = sum(b[1] - b[0] for _, _, b in morceaux) + 0.45 * S * (len(morceaux) - 1)
-    u = max(S / 230.0, largeur / 700.0)
+    # l'unité de taille suit la plus grande section ET la largeur de la rangée
+    largeur = max(sum(b[1] - b[0] for _, _, b in rang) + 0.45 * S * (len(rang) - 1) for rang in rangs)
+    u = k * max(S / 230.0, largeur / 700.0)
     pl = _Plume(u)
-    ecart = max(0.45 * S, 70 * u)
     g = [_hachure(ident, 6 * u)]
-    x = 0.0
-    for k, (p, rings, (y0, y1, z0, z1)) in enumerate(morceaux):
-        larg = max(y1 - y0, 60 * u)
-        dx = x + (larg - (y1 - y0)) / 2 - y0
-        g.append(_corps(f"{ident}", rings, lambda y, dx=dx: y + dx, lambda z, z0=z0: -(z - z0)))
-        xm = x + larg / 2
-        g.append(pl.txt(xm, 30 * u, escape(ecrite(p["nom"])), 17))
-        g.append(pl.txt(xm, 52 * u, f"{masse(p['masse'])} kg/m", 14, couleur=COTE, gras=False))
-        x += larg + ecart
-    larg_tot = x - ecart
-    g.append(pl.ligne(-20 * u, 0, larg_tot + 20 * u, 0, COTE, 0.8, "6 3"))
-    vb = f"{_f(-30 * u)} {_f(-hmax - 20 * u)} {_f(larg_tot + 60 * u)} {_f(hmax + 84 * u)}"
+    y, droite = 0.0, 0.0
+    for rang in rangs:
+        y += max(b[3] - b[2] for _, _, b in rang) + 14 * u
+        x = 0.0
+        for p, rings, (y0, y1, z0, _z1) in rang:
+            nom, poids = ecrite(p["nom"]), f"{masse(p['masse'])} kg/m"
+            larg = max(y1 - y0, C.largeur_ecran(nom, 15.5 * u, True), C.largeur_ecran(poids, 13 * u))
+            dx = x + (larg - (y1 - y0)) / 2 - y0
+            g.append(_corps(f"{ident}", rings, lambda q, dx=dx: q + dx, lambda z, z0=z0, y=y: y - (z - z0)))
+            g.append(pl.txt(x + larg / 2, y + 28 * u, escape(nom), 17) + pl.txt(x + larg / 2, y + 48 * u, poids, 14, couleur=COTE, gras=False))
+            x += larg + max(16 * u, 0.12 * S)
+        fin = x - max(16 * u, 0.12 * S)
+        g.append(pl.ligne(-12 * u, y, fin + 12 * u, y, COTE, 0.8, "6 3"))
+        droite = max(droite, fin)
+        y += 58 * u
+    vb = f"{_f(-16 * u)} 0 {_f(droite + 32 * u)} {_f(y)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Comparaison des sections">{"".join(g)}</svg>')
+            f'aria-label="{TITRE_COMPARAISON}">{"".join(g)}</svg>')
+
+
+TITRE_COMPARAISON = "Comparaison des sections"
+# la place du dessin, au-dessus du tableau de la vue « Comparaison » (css/modules/catalogue.css, .cat-cdes : 46 % de la toile, 220 px au
+# téléphone) : le PC, la tablette debout ; le téléphone
+PLACES_COMPARAISON = ((640.0, 300.0), (706.0, 180.0))
+PLACE_COMPARAISON_ETROITE = ((346.0, 220.0),)
+
+
+def comparaison_ecran(ident: str, profils: Sequence[Dict]) -> str:
+    """(étape 5, E2b) La comparaison, ses deux compositions : sur une rangée ; sur deux au téléphone, dès quatre sections."""
+    return DF.deux(ident, TITRE_COMPARAISON, DF.assez_grand(lambda k: comparaison(f"{ident}_l", profils, k), PLACES_COMPARAISON),
+                   DF.assez_grand(lambda k: comparaison(f"{ident}_e", profils, k, 3 if len(profils) > 3 else 0), PLACE_COMPARAISON_ETROITE))

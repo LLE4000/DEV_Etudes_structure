@@ -10,7 +10,9 @@ Chaque dessin est une SCÈNE : une liste de primitives (traits, polygones, cercl
                               tolérance), puis M et V — une courbe fine par position, l'enveloppe en trait fort, les
                               extremums cotés. Hors échelle.
 
-    vues(res)  ->  [(clé, titre, titre court, à l'échelle, scène, légende)]
+    vues(res)  ->  [(clé, titre, titre court, à l'échelle, scène, légende)]          (la note)
+    liste(res) ->  [(clé, titre, titre court, à l'échelle, légende)] ; ``plan(res, k)`` et ``diagrammes(res, clé, feuille)``
+                   redessinent chaque scène à la taille d'une feuille (l'écran : ``FEUILLE_LARGE``, ``FEUILLE_ETROITE``)
     svg(scene, ident, titre) -> str
 
 Conventions des diagrammes : M positif (fibre inférieure tendue) dessiné VERS LE BAS, du côté de la fibre tendue ;
@@ -42,9 +44,10 @@ def _fr(x: float, nd: int = 1) -> str:
 class Scene:
     """Une scène : un cadre (x, y, largeur, hauteur) et des primitives, dans l'ordre où elles se peignent."""
 
-    def __init__(self):
+    def __init__(self, halo: bool = False):
         self.items = []
         self.cadre = (0.0, 0.0, 100.0, 100.0)
+        self.halo = halo                                        # (l'écran : un texte détouré de blanc, lisible sur un trait)
 
     def ligne(self, x1, y1, x2, y2, trait=ENCRE, ep=1.0, tirets=None):
         self.items.append(("ligne", x1, y1, x2, y2, trait, ep, tirets))
@@ -85,6 +88,7 @@ def svg(scene: Scene, ident: str, titre: str) -> str:
             _, tx, ty, s, taille, ancre, couleur, gras, angle = it
             r = f' transform="rotate({angle:.1f} {tx:.2f} {ty:.2f})"' if angle else ""
             g = ' font-weight="650"' if gras else ""
+            g += f' stroke="#FFFFFF" stroke-width="{taille * 0.28:.2f}" stroke-linejoin="round" paint-order="stroke"' if scene.halo else ""
             out.append(f'<text x="{tx:.2f}" y="{ty:.2f}" font-size="{taille:.2f}" text-anchor="{ancre}" fill="{couleur}"{g}{r}>'
                        f'{html.escape(s)}</text>')
     out.append("</svg>")
@@ -111,8 +115,10 @@ def _cote(sc: Scene, a, b, texte, fs, ep):
                  texte, fs, "middle", ENCRE, angle=ang)
 
 
-def plan(res: dict) -> Scene:
-    """La vue en plan : la géométrie de ``geometrie.plan`` (cm) dessinée en mm, y vers le haut."""
+def plan(res: dict, k: float = 1.0, ecran: bool = False) -> Scene:
+    """La vue en plan : la géométrie de ``geometrie.plan`` (cm) dessinée en mm, y vers le haut ; ``k`` : l'agrandissement des
+    textes ; ``ecran`` : la feuille de l'écran — les textes détourés, le nom d'une semelle dit dans les lignes du bas quand
+    ses pieux et ses bords lui prendraient sa place (deux semelles l'une contre l'autre)."""
     f, v = res["fondation"], res["valeurs"]
     g = G.plan(f)
     K = 10.0                                                    # cm → mm
@@ -122,8 +128,8 @@ def plan(res: dict) -> Scene:
 
     x0, y0, x1, y1 = g["etendue"]
     larg = max(x1 - x0, y1 - y0) * K
-    fs, ep = larg / 52, larg / 900
-    sc = Scene()
+    fs, ep = k * larg / 52, larg / 900
+    sc = Scene(halo=ecran)
     for p in g["pieces"]:                                       # les semelles sous les poutres : dessinées d'abord
         if p["cle"] in ("semelle", "primaire"):
             sc.poly([P(*q) for q in p["contour"]], ENCRE, ep * 1.6, BETON)
@@ -164,10 +170,15 @@ def plan(res: dict) -> Scene:
         su, sm = f["support"], f["semelle"]
         xa = -h - f["dist_a"]
         sc.texte(0, P(0, h)[1] - su["b"] / 2 * K - fs * 0.5, f"poutre support {EC.saisie(su['b'])} × {EC.saisie(su['h'])}", fs, "middle", ENCRE, True)
-        sc.texte(P(xa, 0)[0], P(0, 0)[1], f"semelle {EC.saisie(sm['L'])} × {EC.saisie(sm['b'])} × {EC.saisie(sm['h'])}", fs, "middle", ENCRE, True, angle=-90.0)
+        nom_semelle = f"semelle {EC.saisie(sm['L'])} × {EC.saisie(sm['b'])} × {EC.saisie(sm['h'])}"
+        entre = (2 * h - sm["L"]) * K                           # (le vide entre les deux semelles d'un côté)
+        en_bas = ecran and entre < len(nom_semelle) * fs * 0.58
+        if not en_bas:
+            sc.texte(P(xa, 0)[0], P(0, 0)[1], nom_semelle, fs, "middle", ENCRE, True, angle=-90.0)
         lignes = [f"{X.RA_MAX} = {_fr(v['support.dim.RA_max'], 0)} kN sur une semelle · {X.RB_MAX} = {_fr(v['support.dim.RB_max'], 0)} kN du côté b",
                   f"pieu Ø{EC.saisie(f['pieux']['D'])} : {_fr(v['pieux.sollicitation_T'])} T pour {EC.saisie(f['pieux']['capacite'])} T · "
                   f"tolérances e = {EC.saisie(f['e_support'])} cm (poutre), {EC.saisie(f['e_semelle'])} cm (semelle)"]
+        lignes = ([nom_semelle] if en_bas else []) + lignes
     elif f["type"] == E.CADRE4:
         po = f["poutre"]
         sc.texte(0, P(0, h)[1] - po["b"] / 2 * K - fs * 0.5, f"poutre {EC.saisie(po['b'])} × {EC.saisie(po['h'])}", fs, "middle", ENCRE, True)
@@ -206,6 +217,20 @@ RANGEE, H_M, H_V, ECART = 27.0, 160.0, 124.0, 42.0
 FS = 13.0
 
 
+class Feuille:
+    """La feuille des diagrammes : sa largeur, le corps du texte, et la hauteur qu'elle vise (None : celle qu'il faut) — les
+    deux diagrammes se tassent alors, le schéma et la légende gardent la leur. ``FEUILLE_NOTE`` : celle de la note, les
+    constantes ci-dessus ; les deux autres : celles de l'écran (étape 5, E2b : le plus petit texte, FS − 1,5, y fait 9 px)."""
+
+    def __init__(self, largeur: float, fs: float, hauteur: float = None):
+        self.largeur, self.fs, self.hauteur = largeur, fs, hauteur
+
+
+FEUILLE_NOTE = Feuille(LARGEUR, FS)
+FEUILLE_LARGE = Feuille(LARGEUR, 14.0, 546.0)
+FEUILLE_ETROITE = Feuille(440.0, 13.0)
+
+
 def _releve_repli(lignes: list, n: int) -> None:
     """Le relevé des gardes des notes (``ndc_pdf.releve_textes``, éteint hors des gardes) : la légende repliée. Le
     module n'est pas importé d'ici (le moteur ne charge pas le paquet de la note) : s'il n'est pas chargé, rien n'est
@@ -241,19 +266,37 @@ def _pas_abscisses(etendue: float) -> float:
     return 0.5 if etendue <= 3.2 else 1.0 if etendue <= 9.0 else 2.0
 
 
-def diagrammes(res: dict, cle: str) -> Scene:
+def diagrammes(res: dict, cle: str, feuille: Feuille = FEUILLE_NOTE) -> Scene:
     """Le schéma et les diagrammes M et V d'un élément de ``res["elements"]``.
 
     Le schéma : UNE RANGÉE PAR POSITION de tolérance — la poutre, ses deux appuis là où cette position les met, ses
     charges ; un trait fin vertical marque la position NOMINALE des appuis, pour que le décalage se voie. Les
     diagrammes : une courbe fine par position, l'ENVELOPPE en trait fort (le plus grand moment positif et le plus grand
-    moment négatif à chaque abscisse), ses extremums cotés ; un tireté repère les valeurs que le classeur retient."""
+    moment négatif à chaque abscisse), ses extremums cotés ; un tireté repère les valeurs que le classeur retient. ``feuille`` :
+    celle de la note par défaut ; l'écran passe les siennes."""
+    LARGEUR, FS = feuille.largeur, feuille.fs
     el = next(e for e in res["elements"] if e["cle"] == cle)
     # (le tireté repère ce que le CLASSEUR retient, au pas de ses tableaux — « classeur » ; le module publie le maximum
     #  exact de la poutre support, décision du bureau du 16/12/2026 : c'est l'extremum coté de l'enveloppe)
     pos, env, dim = el["positions"], el["enveloppe"], el.get("classeur") or el.get("dimensionnant", {})
     xmin, xmax = min(p["x0"] for p in pos), max(p["x1"] for p in pos)
     kx = (LARGEUR - MG - MD) / (xmax - xmin)
+    par_ligne = int((LARGEUR - MG - 40) / ((FS - 1.5) * 0.5))
+    legendes = []                                               # la légende : une entrée par position, puis l'enveloppe
+    for p in pos:
+        lignes = _couper(f"{p['titre']} — {p['texte']}", par_ligne)
+        if p.get("colonne"):                                    # la colonne du classeur qui gouverne : si elle tient sur la ligne
+            suite = "gouverne : " + p["colonne"].strip("()")
+            if len(lignes[-1]) + 3 + len(suite) <= par_ligne:
+                lignes[-1] += " · " + suite
+        legendes.append(lignes)
+    pas_l = 1.35 * (FS - 1.5) if feuille.hauteur else 15.5
+    h_m, h_v = H_M, H_V
+    if feuille.hauteur:                                         # ce que le schéma, l'axe et la légende laissent aux deux diagrammes
+        reste = (feuille.hauteur - (40.0 + (len(pos) - 1) * RANGEE + 25 + 32) - ECART - 10 - 40
+                 - sum(len(li) * pas_l + 2.5 for li in legendes) - 12)
+        h_m = min(H_M, max(96.0, reste * H_M / (H_M + H_V)))
+        h_v = min(H_V, max(76.0, reste * H_V / (H_M + H_V)))
 
     def X(x):
         return MG + (x - xmin) * kx
@@ -338,24 +381,26 @@ def diagrammes(res: dict, cle: str) -> Scene:
                 return all(x1 < a - 6 or x0 > b + 6 or abs(yt - y) > FS + 1 for a, b, y in pris)
 
             a_droite = libre(X(xmax) - 4 - larg, X(xmax) - 4) or not libre(X(xmin) + 4, X(xmin) + 4 + larg)
+            if feuille is not FEUILLE_NOTE and not (libre(X(xmax) - 4 - larg, X(xmax) - 4) or libre(X(xmin) + 4, X(xmin) + 4 + larg)):
+                yt += (FS + 3) * (1 if yt > Y(val) else -1)     # (l'extremum tient la ligne au téléphone : une ligne plus loin)
             sc.ligne(X(xmin), Y(val), X(xmax), Y(val), GRIS, 0.9, "5 4")
             sc.texte(X(xmax) - 4 if a_droite else X(xmin) + 4, yt, texte, FS - 1.5, "end" if a_droite else "start", GRIS)
 
     ym = y_app + 32
     donnees = [_series(p) for p in pos]
-    diagramme(ym, H_M, "M (kN·m) — tracé du côté de la fibre tendue", "kN·m", [(xs, m) for xs, m, _ in donnees],
+    diagramme(ym, h_m, "M (kN·m) — tracé du côté de la fibre tendue", "kN·m", [(xs, m) for xs, m, _ in donnees],
               env["M_max"], env["M_min"], True,
               [("M max", dim.get("M_max"), dim.get("M_max")), ("M min", dim.get("M_min"), dim.get("M_min"))])
-    yv = ym + H_M + ECART
+    yv = ym + h_m + ECART
     # le classeur donne V max en GRANDEUR : le tireté va du côté où l'enveloppe est la plus forte (en haut quand les
     # deux côtés se valent — une poutre symétrique), et son étiquette porte la valeur du classeur, sans signe
     v_dim = v_trace = dim.get("V_max")
     if v_dim is not None and -min(env["V_min"]) > max(env["V_max"]) * (1 + 1e-9):
         v_trace = -v_dim
-    diagramme(yv, H_V, "V (kN)", "kN", [(xs, v) for xs, _, v in donnees], env["V_max"], env["V_min"], False,
+    diagramme(yv, h_v, "V (kN)", "kN", [(xs, v) for xs, _, v in donnees], env["V_max"], env["V_min"], False,
               [("V max", v_trace, v_dim)])
     # --- l'axe des abscisses
-    ya = yv + H_V + 10
+    ya = yv + h_v + 10
     sc.ligne(X(xmin), ya, X(xmax), ya, GRIS, 0.8)
     titre_axe = "x (m)"
     bord_titre = LARGEUR - 2 - len(titre_axe) * (FS - 1.5) * 0.56
@@ -365,20 +410,14 @@ def diagrammes(res: dict, cle: str) -> Scene:
         if X(g) + len(nombre) * (FS - 1.5) * 0.28 + 5 < bord_titre:   # sinon l'étiquette toucherait le titre de l'axe
             sc.texte(X(g), ya + 4 + FS - 1.5, nombre, FS - 1.5, "middle", GRIS)
     sc.texte(LARGEUR - 2, ya + 4 + FS - 1.5, titre_axe, FS - 1.5, "end", GRIS)
-    # --- la légende : une entrée par position, puis l'enveloppe
+    # --- la légende
     y = ya + 40
-    par_ligne = int((LARGEUR - MG - 40) / ((FS - 1.5) * 0.5))
-    for p in pos:
+    for p, lignes in zip(pos, legendes):
         sc.ligne(MG - 30, y - 4, MG - 6, y - 4, COULEURS.get(p["cle"], GRIS), 2.0)
-        lignes = _couper(f"{p['titre']} — {p['texte']}", par_ligne)
-        if p.get("colonne"):                                    # la colonne du classeur qui gouverne : si elle tient sur la ligne
-            suite = "gouverne : " + p["colonne"].strip("()")
-            if len(lignes[-1]) + 3 + len(suite) <= par_ligne:
-                lignes[-1] += " · " + suite
         _releve_repli(lignes, par_ligne)
         for ligne in lignes:
             sc.texte(MG, y, ligne, FS - 1.5, "start", ENCRE)
-            y += 15.5
+            y += pas_l
         y += 2.5
     sc.ligne(MG - 30, y - 4, MG - 6, y - 4, ENCRE, 2.6)
     sc.texte(MG, y, "enveloppe de toutes les positions" + (" et de tous les cas de la grue" if "enveloppe" in pos[0] else ""),
@@ -406,13 +445,22 @@ def legende_mv(elements: list) -> str:
     return f"{LEGENDE_MV}. Abscisses en m : " + " ; ".join(f"{el['nom'].lower()}, {o}" for el, o in zip(elements, origines)) + "."
 
 
-def vues(res: dict) -> list:
-    """Les vues d'une fondation : le plan, puis les diagrammes de chaque poutre ou semelle."""
-    f = res["fondation"]
-    conventions = G.plan(f)["conventions"]
-    out = [("plan", "Vue en plan", "Plan", True, plan(res),
+def liste(res: dict) -> list:
+    """Les vues d'une fondation, sans leur scène : (clé, titre, titre court, à l'échelle, légende) — le plan, puis les diagrammes
+    de chaque poutre ou semelle (« mv_<clé> »)."""
+    conventions = G.plan(res["fondation"])["conventions"]
+    out = [("plan", "Vue en plan", "Plan", True,
             "Plan de principe, cotes en cm : ni plan de coffrage, ni plan d'armatures. " + " ; ".join(c[:1].upper() + c[1:] for c in conventions) + ".")]
     for el in res["elements"]:
-        out.append((f"mv_{el['cle']}", f"{el['nom']} · M et V", el["nom"].replace("Poutre ", "P. ").replace(" sur pieux", ""), False,
-                    diagrammes(res, el["cle"]), legende_mv([el])))
+        out.append((f"mv_{el['cle']}", f"{el['nom']} · M et V", el["nom"].replace("Poutre ", "P. ").replace(" sur pieux", ""), False, legende_mv([el])))
     return out
+
+
+def scene(res: dict, cle: str, feuille: Feuille = FEUILLE_NOTE) -> Scene:
+    """La scène d'une vue (``liste``) ; ``feuille`` : pour ses diagrammes."""
+    return plan(res) if cle == "plan" else diagrammes(res, cle[len("mv_"):], feuille)
+
+
+def vues(res: dict) -> list:
+    """Les vues d'une fondation, leur scène (la note) : (clé, titre, titre court, à l'échelle, scène, légende)."""
+    return [(cle, titre, court, echelle, scene(res, cle), legende) for cle, titre, court, echelle, legende in liste(res)]

@@ -42,14 +42,20 @@ sollicitations en rouge. Les textes venus de l'état (noms) sont échappés ici.
 Les PIÈCES (l'établi compact, js/compact.js) : avec le rang ``i`` de la section, chaque couche est un groupe
 ``<g class="pc couche" data-sel="s<i>.<face>-<j>">`` (ses points dans une coupe, ses traits dans l'autre et dans le
 plan), le béton ``s<i>.beton`` et les sollicitations ``s<i>.efforts`` — les mêmes clés que les lignes des données
-(``data-cible``, api_web/plaque_compact.py) : un clic sur l'une montre l'autre. Sans ``i``, le dessin est le même qu'avant,
-à l'octet près.
+(``data-cible``, api_web/plaque_compact.py) : un clic sur l'une montre l'autre.
+
+(étape 5, E2b) L'ÉCRAN reçoit chaque dessin en deux compositions (``coupe_ecran``, ``plan_ecran``, ``toutes_ecran`` ;
+``dessin_formats``) : la même bande, les textes agrandis de ``k`` jusqu'à 9 px au moins ; sur la feuille large, les deux
+coupes l'une sous l'autre ou de front, selon ce qui les montre le plus grandes (une dalle épaisse : de front) ; au
+téléphone, tout l'un sous l'autre.
 """
+import re
 from html import escape
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import commun as C
 from . import dalle_nappes as NAP
+from . import dessin_formats as DF
 
 ENCRE, BETON, COTE, EFFORT = "#15181F", "#E6EAEF", "#7F8C9A", "#9C3341"
 PAPIER_PLAN = "#F1F3F6"
@@ -241,7 +247,7 @@ def rappel_replie(dalle: Dict, y: float, largeur: float, u: float) -> Tuple[str,
     note = rappel_jeu(dalle)
     if not note:
         return "", 0.0
-    fs = 0.66 * u
+    fs = 0.72 * u
     lignes = C.replier(note, largeur, fs)
     svg = "".join(_txt(0.0, y + k * 1.25 * fs, escape(ligne), fs, ancre="start", couleur=COTE, gras=False)
                   for k, ligne in enumerate(lignes))
@@ -249,16 +255,18 @@ def rappel_replie(dalle: Dict, y: float, largeur: float, u: float) -> Tuple[str,
 
 
 def legende_nappes(s: Dict, principale: str, W: float, u: float, y0: float, pose: Callable[..., str],
-                   taille: float = 0.78) -> Tuple[str, float]:
+                   taille: float = 0.78, large: float = 0.0) -> Tuple[str, float]:
     """La légende COMMUNE des coupes d'une section, posée à l'ordonnée ``y0`` : (svg, hauteur occupée). La nappe
     inférieure à gauche, la supérieure à droite — l'une sous l'autre quand la bande est étroite, comme l'ancienne
     légende ; chaque entrée (``entrees_nappe``) précédée de sa pastille : un point de la couleur de la couche, un trait
-    de sa teinte."""
+    de sa teinte. ``large`` : la largeur de la légende (0 : W + 4,6 u) ; une entrée plus longue que sa colonne se replie."""
     g = []
-    deux_colonnes = W + 4.6 * u >= 32 * u          # sinon (bande étroite) la supérieure sous l'inférieure
+    large = large or W + 4.6 * u
+    deux_colonnes = large >= 32 * u                 # sinon (bande étroite) la supérieure sous l'inférieure
+    place = (large / 2 if deux_colonnes else large) - 2.0 * u
     y, bas = y0, y0
     for k, cote in enumerate(("inf", "sup")):
-        xl = k * (W + 4.6 * u) / 2 if deux_colonnes else 0.0
+        xl = k * large / 2 if deux_colonnes else 0.0
         if k == 1:
             y = y0 if deux_colonnes else bas + 0.9 * u
         g.append(_txt(xl, y, NAP.TITRES[cote], taille * u, ancre="start", couleur=COTE))   # « Armature inférieure »
@@ -266,10 +274,12 @@ def legende_nappes(s: Dict, principale: str, W: float, u: float, y0: float, pose
             y += 1.3 * u
             g.append(f'<circle cx="{_f(xl + 0.3 * u)}" cy="{_f(y - 0.3 * u)}" r="{_f(0.26 * u)}" fill="{_couleur(j)}"/>'
                      + _ligne(xl + 0.65 * u, y - 0.3 * u, xl + 1.3 * u, y - 0.3 * u, _teinte(j), 0.24 * u))
-            g.append(_txt(xl + 1.6 * u, y, escape(texte), taille * u, ancre="start", gras=False))
-            if second:
+            for n, ligne in enumerate(C.replier(texte, place, 0.92 * taille * u)):      # (0,92 : la table de l'écran est prudente)
+                y += 1.1 * u if n else 0.0
+                g.append(_txt(xl + 1.6 * u, y, escape(ligne), taille * u, ancre="start", gras=False))
+            for ligne in C.replier(second, place, 0.86 * taille * u) if second else []:
                 y += 1.1 * u
-                g.append(_txt(xl + 1.6 * u, y, escape(second), 0.92 * taille * u, ancre="start", couleur=COTE, gras=False))
+                g.append(_txt(xl + 1.6 * u, y, escape(ligne), 0.93 * taille * u, ancre="start", couleur=COTE, gras=False))
         bas = max(bas, y)
     return "".join(g), bas + 0.6 * u - y0
 
@@ -376,26 +386,35 @@ def _efforts(s: Dict) -> str:
     return txt
 
 
-def svg_coupe(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> str:
+def svg_coupe(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None, k: float = 1.0, colonnes: int = 1) -> str:
     """Les deux coupes d'une section (la direction principale d'abord), à la même échelle, puis leur légende COMMUNE
-    (``legende_nappes``) ; ``i`` : le rang de la section, pour ses pièces cliquables."""
+    (``legende_nappes``) ; ``i`` : le rang de la section, pour ses pièces cliquables ; ``k`` : l'agrandissement des textes ;
+    ``colonnes`` : 2 pour les deux coupes de front."""
     b_mm, h_mm = dalle["b"] * 10.0, dalle["h"] * 10.0
     _, W = fenetre(b_mm)
-    u = max(W, 420.0) / 34.0
+    u = k * max(W, 420.0) / 34.0
     p = s["principale"]
     g, y = [], 0.0
     if i is None:
         g.append(_txt(max(W, 27.8 * u) / 2, 0.2 * u, _efforts(s), 0.9 * u, couleur=EFFORT))
     # (l'établi compact, rang i : les efforts sont écrits UNE fois, dans la bande de l'en-tête de la vue, sans rouge)
     y = 0.9 * u if i is None else 0.0
-    for dk in (p, "x" if p == "y" else "y"):
-        morceau, hh = _coupe(s, dk, p, b_mm, h_mm, u, y, i)
-        g.append(morceau)
-        y += hh + 0.8 * u
+    pas = W + 8.8 * u                               # (de front : la seconde coupe à droite des cotes de la première)
+    coupes = [_coupe(s, dk, p, b_mm, h_mm, u, y, i) for dk in (p, "x" if p == "y" else "y")]
+    if colonnes == 2:
+        g.append(coupes[0][0] + f'<g transform="translate({_f(pas)} 0)">{coupes[1][0]}</g>')
+        y += max(hh for _, hh in coupes) + 0.8 * u
+    else:
+        haut = 0.0
+        for morceau, hh in coupes:
+            g.append(f'<g transform="translate(0 {_f(haut)})">{morceau}</g>' if haut else morceau)
+            haut += hh + 0.8 * u
+        y += haut
     y0 = y + 0.4 * u
-    legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: pose_dalle(c, p, fil))
+    # (une bande étroite garde la place des titres et de la légende)
+    largeur = pas + W + 8.4 * u if colonnes == 2 else max(W + 8.4 * u, 28.0 * u)
+    legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: pose_dalle(c, p, fil), large=largeur - 3.8 * u)
     g.append(legende)
-    largeur = max(W + 8.4 * u, 31.0 * u)            # une bande étroite garde la place des titres et de la légende
     # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement — replié au bord droit de la vue, K1.6)
     note, hn = rappel_replie(dalle, y0 + hl + 0.5 * u, largeur - 3.2 * u, u)
     g.append(note)
@@ -407,11 +426,27 @@ def svg_coupe(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> str:
             f'aria-label="Coupes de la dalle, section {escape(s["nom"])}">{"".join(g)}</svg>')
 
 
+def ecran(ident: str, titre: str, dessiner: Callable[[str, float, int], str], colonnes: Sequence[int]) -> str:
+    """(étape 5, E2b) Une vue de l'écran, ses deux compositions : ``dessiner(ident, k, colonnes)``. Sur la feuille large, celle
+    des dispositions ``colonnes`` qui montre le dessin le plus grand ; au téléphone, une seule colonne. La dalle et la
+    prédalle."""
+    def large(k: float) -> str:
+        return max((dessiner(f"{ident}_l", k, n) for n in colonnes), key=lambda svg: DF.taille(svg, DF.LARGES))
+    return DF.deux(ident, titre, DF.assez_grand(large, DF.LARGES, k_max=4.0),
+                   DF.assez_grand(lambda k: dessiner(f"{ident}_e", k, 1), DF.ETROITES, k_max=4.0))
+
+
+def coupe_ecran(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> str:
+    return ecran(ident, f"Coupes de la dalle, section {s['nom']}", lambda n, k, c: svg_coupe(n, s, dalle, i, k, c), (1, 2))
+
+
 # ------------------------------------------------------------------ le plan des nappes
-def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float, i: Optional[int] = None) -> Tuple[str, float]:
-    """La nappe ``cote`` vue de dessus, dans un carré de la largeur vue : barres X horizontales, Y verticales."""
+def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float, i: Optional[int] = None, large: float = 0.0,
+          dy: float = 0.0) -> Tuple[str, float]:
+    """La nappe ``cote`` vue de dessus, dans un carré de la largeur vue : barres X horizontales, Y verticales ; ``large`` : la
+    largeur de sa légende (une entrée plus longue se replie)."""
     x0, W = fenetre(b_mm)
-    g = [f'<g transform="translate({_f(dx)} 0)">']
+    g = [f'<g transform="translate({_f(dx)} {_f(dy)})">']
     g.append(_txt(W / 2, -2.6 * u, NAP.TITRES[cote], 1.0 * u))   # « Armature inférieure » (plus « Nappe », 13/11/2026)
     # la limite de la vue (la nappe continue au-delà) : un trait mixte fin
     g.append(f'<rect x="0" y="0" width="{_f(W)}" height="{_f(W)}" fill="{PAPIER_PLAN}" stroke="{COTE}" stroke-width="{_f(0.05 * u)}" '
@@ -457,8 +492,9 @@ def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float,
     for j, texte, gras in entrees_plan(s, cote, principale):
         yy = y_leg + n * 1.35 * u
         g.append(_ligne(0, yy - 0.3 * u, 0.8 * u, yy - 0.3 * u, _couleur(j), 0.22 * u))
-        g.append(_txt(1.1 * u, yy, escape(texte), 0.8 * u, ancre="start", gras=gras))
-        n += 1
+        for ligne in C.replier(texte, (large or W + 3.0 * u) - 1.1 * u, 0.74 * u, gras):
+            g.append(_txt(1.1 * u, y_leg + n * 1.35 * u, escape(ligne), 0.8 * u, ancre="start", gras=gras))
+            n += 1
     g.append("</g>")
     return "".join(g), y_leg + n * 1.35 * u
 
@@ -475,46 +511,84 @@ def _repere(x, y, u, principale: str) -> str:
     return out
 
 
-def svg_plan(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> str:
-    """Les nappes inférieure et supérieure d'une section, côte à côte, à la même échelle, avec le repère des directions ;
-    ``i`` : le rang de la section, pour ses pièces cliquables."""
+def svg_plan(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None, k: float = 1.0, colonnes: int = 2) -> str:
+    """Les nappes inférieure et supérieure d'une section, côte à côte (l'une sous l'autre : ``colonnes`` = 1), à la même échelle,
+    avec le repère des directions ; ``i`` : le rang de la section, pour ses pièces cliquables ; ``k`` : l'agrandissement des
+    textes."""
     b_mm = dalle["b"] * 10.0
     _, W = fenetre(b_mm)
-    u = max(W, 420.0) / 16.0
+    u = k * max(W, 420.0) / 16.0
     p = s["principale"]
     gap = 4.2 * u
-    g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i)
-    g2, h2 = _plan(s, "sup", p, b_mm, u, W + gap, i)
-    y_rep = h1 + 2.8 * u                            # le repère, sous la légende de la nappe inférieure
+    large = max(W + 3.0 * u, 19.0 * u)              # (la place d'une nappe et de sa légende, seule sur sa colonne)
+    if colonnes == 2:
+        g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, W + gap - 0.6 * u)
+        g2, h2 = _plan(s, "sup", p, b_mm, u, W + gap, i, W + 2.0 * u)
+        largeur, bas = 2 * W + gap + 3.4 * u, h2
+        y_rep = h1 + 2.8 * u                        # le repère, sous la légende de la nappe inférieure
+    else:
+        g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, large)
+        g2, h2 = _plan(s, "sup", p, b_mm, u, 0.0, i, large, h1 + 4.4 * u)
+        largeur, bas = large + 0.8 * u, h1 + 4.4 * u + h2
+        y_rep = bas + 2.8 * u
     rep = _repere(0.3 * u, y_rep, u, p)
-    haut = max(y_rep + 0.8 * u, h2)
-    vb = f"{_f(-0.8 * u)} {_f(-3.8 * u)} {_f(2 * W + gap + 3.4 * u)} {_f(haut + 4.0 * u)}"
+    haut = max(y_rep + 0.8 * u, bas)
+    vb = f"{_f(-0.8 * u)} {_f(-3.8 * u)} {_f(largeur)} {_f(haut + 4.0 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
             f'aria-label="Plan des armatures, section {escape(s["nom"])}">{g1}{g2}{rep}</svg>')
 
 
+def plan_ecran(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> str:
+    return ecran(ident, f"Plan des armatures, section {s['nom']}", lambda n, k, c: svg_plan(n, s, dalle, i, k, c), (2,))
+
+
 # ------------------------------------------------------------------ toutes les sections (l'établi compact, vue « Toutes »)
-def svg_toutes(ident: str, sections: List[Dict], dalle: Dict) -> str:
-    """Toutes les sections l'une sous l'autre, à la même échelle : pour chacune, son nom et ses sollicitations, puis sa
-    coupe perpendiculaire à sa direction principale (les barres principales en points), avec ses pièces cliquables, et
-    la légende de ses nappes."""
+def en_tete_section(s: Dict, i: int, y: float, large: float, u: float, efforts: str) -> Tuple[str, float]:
+    """(vue « Toutes ») Le nom d'une section et ses sollicitations : sur une ligne, l'un à gauche, les autres à droite — sur
+    deux quand un nom long les ferait se toucher. (svg, hauteur occupée)."""
+    nom, brut = s["titre"], re.sub(r"<[^>]+>", "", efforts)
+    lignes = C.replier(nom, large, 0.98 * u, True)
+    seul = len(lignes) == 1 and C.largeur_ecran(nom, 0.98 * u, True) + C.largeur_ecran(brut, 0.8 * u) + u <= large
+    g = "".join(_txt(0, y + 0.3 * u + 1.3 * u * n, escape(li), 1.05 * u, ancre="start") for n, li in enumerate(lignes))
+    ye = y + 0.3 * u + (0.0 if seul else 1.3 * u * len(lignes))
+    return (g + piece(i, "efforts", _txt(large if seul else 0, ye, efforts, 0.85 * u, ancre="end" if seul else "start", couleur=COTE, gras=False),
+                      "efforts"), ye - y + 0.7 * u)
+
+
+def poser_blocs(blocs: List[Tuple[str, float]], largeur: float, colonnes: int, u: float) -> Tuple[str, float, float]:
+    """Des blocs (svg, hauteur) d'une même ``largeur`` rangés sur ``colonnes`` colonnes : (svg, largeur, hauteur)."""
+    g, y = [], 0.0
+    for r in range(0, len(blocs), colonnes):
+        rang = blocs[r:r + colonnes]
+        g += [f'<g transform="translate({_f(n * largeur)} {_f(y)})">{svg}</g>' for n, (svg, _h) in enumerate(rang)]
+        y += max(h for _s, h in rang) + 1.4 * u
+    return "".join(g), largeur * min(colonnes, len(blocs)), y - 1.4 * u
+
+
+def svg_toutes(ident: str, sections: List[Dict], dalle: Dict, k: float = 1.0, colonnes: int = 1) -> str:
+    """Toutes les sections l'une sous l'autre (ou sur ``colonnes`` colonnes), à la même échelle : pour chacune, son nom et ses
+    sollicitations, puis sa coupe perpendiculaire à sa direction principale (les barres principales en points), avec ses
+    pièces cliquables, et la légende de ses nappes ; ``k`` : l'agrandissement des textes."""
     b_mm, h_mm = dalle["b"] * 10.0, dalle["h"] * 10.0
     _, W = fenetre(b_mm)
-    u = max(W, 420.0) / 34.0
-    large = max(W, 27.8 * u)
-    g, y = [], 0.0
+    u = k * max(W, 420.0) / 34.0
+    largeur = max(W + 8.4 * u, 28.0 * u)
+    blocs = []
     for i, s in enumerate(sections):
         p = s["principale"]
-        g.append(_txt(0, y + 0.3 * u, escape(s["titre"]), 1.05 * u, ancre="start"))
-        g.append(piece(i, "efforts", _txt(large, y + 0.3 * u, _efforts(s), 0.85 * u, ancre="end", couleur=COTE, gras=False), "efforts"))
-        y += 1.0 * u
+        tete, y = en_tete_section(s, i, 0.0, largeur - 5.0 * u, u, _efforts(s))
         morceau, hh = _coupe(s, p, p, b_mm, h_mm, u, y, i)
-        g.append(morceau)
-        y += hh + 0.4 * u
-        legende, hl = legende_nappes(s, p, W, u, y + 0.4 * u, lambda c, fil=False, p=p: pose_dalle(c, p, fil))
-        g.append(legende)
-        y += hl + 1.8 * u
-    largeur = max(W + 8.4 * u, 31.0 * u)
-    vb = f"{_f(-3.2 * u)} {_f(-1.4 * u)} {_f(largeur)} {_f(y)}"
+        y += hh + 0.8 * u
+        legende, hl = legende_nappes(s, p, W, u, y, lambda c, fil=False, p=p: pose_dalle(c, p, fil), large=largeur - 3.8 * u)
+        blocs.append((tete + morceau + legende, y + hl))
+    corps, l, h = poser_blocs(blocs, largeur, colonnes, u)
+    vb = f"{_f(-3.2 * u)} {_f(-1.4 * u)} {_f(l)} {_f(h + 1.6 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Toutes les sections de la dalle">{"".join(g)}</svg>')
+            f'aria-label="{TITRE_TOUTES}">{corps}</svg>')
+
+
+TITRE_TOUTES = "Toutes les sections de la dalle"
+
+
+def toutes_ecran(ident: str, sections: List[Dict], dalle: Dict) -> str:
+    return ecran(ident, TITRE_TOUTES, lambda n, k, c: svg_toutes(n, sections, dalle, k, c), range(1, min(3, len(sections)) + 1))

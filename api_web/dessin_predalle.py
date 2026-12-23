@@ -39,8 +39,9 @@ import math
 from html import escape
 from typing import Dict, List, Optional, Tuple
 
+from . import commun as C
 from . import dalle_nappes as NAP
-from .dessin_dalle import entrees_plan, legende_nappes, piece, rappel_replie
+from .dessin_dalle import ecran, en_tete_section, entrees_plan, legende_nappes, piece, poser_blocs, rappel_replie
 
 ENCRE, BETON, COTE, EFFORT = "#15181F", "#E6EAEF", "#7F8C9A", "#9C3341"
 PEAU, HACHURE = "#D3DAE3", "#8C97A6"                          # la prédalle préfabriquée : un gris plus soutenu, hachuré
@@ -239,12 +240,12 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, hp_mm: f
         if a < z1:
             libres.append((a, z1))
         a, b = max(libres, key=lambda x: x[1] - x[0], default=(0.0, 0.0))
-        if b - a >= 0.95 * u:
+        lt = C.largeur_ecran(texte, 0.68 * u, True) + 0.5 * u
+        if b - a >= 1.05 * u and lt < 0.7 * W:
             yy = yc + (a + b) / 2
-            lt = 0.36 * u * len(texte) + 0.6 * u
-            g.append(f'<rect x="{_f(W - lt - 0.5 * u)}" y="{_f(yy - 0.38 * u)}" width="{_f(lt)}" height="{_f(0.76 * u)}" '
+            g.append(f'<rect x="{_f(W - lt - 0.5 * u)}" y="{_f(yy - 0.47 * u)}" width="{_f(lt)}" height="{_f(0.94 * u)}" '
                      f'rx="{_f(0.15 * u)}" fill="#FFFFFF" fill-opacity="0.88"/>')
-            g.append(_txt(W - 0.5 * u - lt / 2, yy + 0.2 * u, texte, 0.54 * u, couleur="#4A5563"))
+            g.append(_txt(W - 0.5 * u - lt / 2, yy + 0.26 * u, texte, 0.72 * u, couleur="#4A5563"))
     # les cotes : à gauche h, et sa décomposition prédalle + coulé en place ; la largeur vue dessous
     xg1, xg2 = -1.3 * u, -2.9 * u
     g.append(_attache(-0.3 * u, yc, xg2 - 0.3 * u, yc, u) + _attache(-0.3 * u, yc + h_mm, xg2 - 0.3 * u, yc + h_mm, u)
@@ -331,7 +332,7 @@ def _coupe_joint(s: Dict, principale: str, h_mm: float, hp_mm: float, W: float, 
     g.append(piece(i, "joint-0", _ligne(X(xj - cote_mm), yb, X(xj + cote_mm), yb, COUTURE, max(c0["d"] * k, 0.06 * u)), "couche"))
     # le joint : son axe, en tirets, et son nom ; les deux longueurs de la couture, cotées sous la vue
     g.append(_ligne(X(xj), yc - 0.4 * u, X(xj), yc + H + 0.4 * u, COTE, 0.04 * u, ' stroke-dasharray="4 3"'))
-    g.append(_txt(X(xj), yc - 0.6 * u, "joint", 0.7 * u, couleur="#4A5563"))
+    g.append(_txt(X(xj), yc - 0.6 * u, "joint", 0.72 * u, couleur="#4A5563"))
     yq = yc + H + 1.4 * u
     g.append(_cote_h(X(xj - cote_mm), X(xj), yq, _mm(cote_mm), u) + _cote_h(X(xj), X(xj + cote_mm), yq, _mm(cote_mm), u))
     # à droite : la position réelle de la couture, depuis le dessous
@@ -343,18 +344,21 @@ def _coupe_joint(s: Dict, principale: str, h_mm: float, hp_mm: float, W: float, 
     return f'<g data-joint="{sec}">{"".join(g)}</g>', yq + 1.9 * u - y0
 
 
-def _cle_betons(W: float, u: float, y: float, h_mm: float, hp_mm: float) -> Tuple[str, float]:
+def _cle_betons(large: float, u: float, y: float, h_mm: float, hp_mm: float) -> Tuple[str, float]:
     """La clé des deux bétons, une fois sous les coupes (DAL5 : elle se répétait sous chacune) : la prédalle préfabriquée
-    (hachurée) et le béton coulé en place, avec leurs épaisseurs. (svg, hauteur occupée)."""
+    (hachurée) et le béton coulé en place, avec leurs épaisseurs — l'un sous l'autre quand la légende (``large``) est étroite.
+    (svg, hauteur occupée)."""
     yk = y + 0.6 * u
     g = [f'<rect x="0" y="{_f(yk - 0.62 * u)}" width="{_f(1.3 * u)}" height="{_f(0.75 * u)}" fill="{PEAU}" stroke="{ENCRE}" '
          f'stroke-width="{_f(0.03 * u)}"/>' + _hachures(0, yk - 0.62 * u, 1.3 * u, 0.75 * u, 0.3 * u, 0.03 * u),
          _txt(1.7 * u, yk, f"prédalle préfabriquée · {_mm(hp_mm)} mm", 0.74 * u, ancre="start", gras=False)]
-    xk = max(14.5 * u, (W + 4.6 * u) / 2)
+    xk, h = large / 2, 1.6 * u
+    if xk < 14.5 * u:
+        xk, yk, h = 0.0, yk + 1.3 * u, 2.9 * u
     g.append(f'<rect x="{_f(xk)}" y="{_f(yk - 0.62 * u)}" width="{_f(1.3 * u)}" height="{_f(0.75 * u)}" fill="{BETON}" stroke="{ENCRE}" '
              f'stroke-width="{_f(0.03 * u)}"/>')
     g.append(_txt(xk + 1.7 * u, yk, f"béton coulé en place · {_mm(h_mm - hp_mm)} mm", 0.74 * u, ancre="start", gras=False))
-    return "".join(g), 1.6 * u
+    return "".join(g), h
 
 
 def _efforts(s: Dict) -> str:
@@ -371,32 +375,33 @@ def _efforts(s: Dict) -> str:
     return txt
 
 
-def svg_coupe(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> str:
+def svg_coupe(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None, k: float = 1.0, colonnes: int = 1) -> str:
     """Les deux coupes d'une section (la direction principale d'abord), à la même échelle, puis, une fois, la clé des
     deux bétons et la légende COMMUNE des nappes (dessin_dalle.legende_nappes, la pose de la prédalle dite) ; ``i`` : le
-    rang de la section, pour ses pièces cliquables."""
+    rang de la section, pour ses pièces cliquables ; ``k`` : l'agrandissement des textes ; ``colonnes`` : 2 pour les coupes de
+    front (le joint sous la première)."""
     b_mm, h_mm, hp_mm = predalle["b"] * 10.0, predalle["h"] * 10.0, predalle["h_pre"] * 10.0
     _, W = fenetre(b_mm)
-    u = max(W, 420.0) / 34.0
+    u = k * max(W, 420.0) / 34.0
     p = s["principale"]
     g, y = [], 0.0
     if i is None:
         g.append(_txt(max(W, 27.8 * u) / 2, 0.2 * u, _efforts(s), 0.9 * u, couleur=EFFORT))
     # (l'établi compact, rang i : les efforts sont écrits UNE fois, dans la bande de l'en-tête de la vue, sans rouge)
     y = 0.9 * u if i is None else 0.0
-    for dk in (p, "x" if p == "y" else "y"):
-        morceau, hh = _coupe(s, dk, p, b_mm, h_mm, hp_mm, u, y, i)
-        g.append(morceau)
-        y += hh + 0.8 * u
+    vues_ = [_coupe(s, dk, p, b_mm, h_mm, hp_mm, u, 0.0, i) for dk in (p, "x" if p == "y" else "y")]
     if s.get("joint"):                              # (le joint des prédalles et ses barres de couture, lot 5)
-        morceau, hh = _coupe_joint(s, p, h_mm, hp_mm, W, u, y, i)
-        g.append(morceau)
-        y += hh + 0.8 * u
-    cle, hk = _cle_betons(W, u, y, h_mm, hp_mm)
+        vues_.append(_coupe_joint(s, p, h_mm, hp_mm, W, u, 0.0, i))
+    pas = W + 10.4 * u                              # (de front : la seconde coupe à droite des cotes de la première)
+    for r in range(0, len(vues_), colonnes):
+        rang = vues_[r:r + colonnes]
+        g += [f'<g transform="translate({_f(n * pas)} {_f(y)})">{svg}</g>' for n, (svg, _hh) in enumerate(rang)]
+        y += max(hh for _svg_, hh in rang) + 0.8 * u
+    largeur = pas + W + 10.2 * u if colonnes == 2 else max(W + 10.2 * u, 28.0 * u)
+    cle, hk = _cle_betons(largeur - 5.6 * u, u, y, h_mm, hp_mm)
     y0 = y + hk + 0.4 * u
-    legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: _pose_txt(c, p, fil), taille=0.74)
+    legende, hl = legende_nappes(s, p, W, u, y0, lambda c, fil=False: _pose_txt(c, p, fil), large=largeur - 5.6 * u)
     g.append(cle + legende)
-    largeur = max(W + 10.2 * u, 32.8 * u)
     # (le jeu et l'arrondi : dans le calcul seulement, dit discrètement — replié au bord droit de la vue, K1.6)
     note, hn = rappel_replie(predalle, y0 + hl + 0.5 * u, largeur - 5.0 * u, u)
     g.append(note)
@@ -408,11 +413,18 @@ def svg_coupe(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> s
             f'aria-label="Coupes de la prédalle, section {escape(s["nom"])}">{"".join(g)}</svg>')
 
 
+def coupe_ecran(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> str:
+    """(étape 5, E2b) Les coupes, leurs deux compositions (``dessin_dalle.ecran``)."""
+    return ecran(ident, f"Coupes de la prédalle, section {s['nom']}", lambda n, k, c: svg_coupe(n, s, predalle, i, k, c), (1, 2))
+
+
 # ------------------------------------------------------------------ le plan des nappes
-def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float, i: Optional[int] = None) -> Tuple[str, float]:
-    """La nappe ``cote`` vue de dessus, dans un carré de la largeur vue : barres X horizontales, Y verticales."""
+def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float, i: Optional[int] = None, large: float = 0.0,
+          dy: float = 0.0) -> Tuple[str, float]:
+    """La nappe ``cote`` vue de dessus, dans un carré de la largeur vue : barres X horizontales, Y verticales ; ``large`` : la
+    largeur de sa légende (une entrée plus longue se replie)."""
     x0, W = fenetre(b_mm)
-    g = [f'<g transform="translate({_f(dx)} 0)">']
+    g = [f'<g transform="translate({_f(dx)} {_f(dy)})">']
     g.append(_txt(W / 2, -2.6 * u, NAP.TITRES[cote], 1.0 * u))   # « Armature inférieure » (plus « Nappe », 13/11/2026)
     fond = PEAU if cote == "inf" else PAPIER_PLAN
     g.append(f'<rect x="0" y="0" width="{_f(W)}" height="{_f(W)}" fill="{fond}" stroke="{COTE}" stroke-width="{_f(0.05 * u)}" '
@@ -456,67 +468,85 @@ def _plan(s: Dict, cote: str, principale: str, b_mm: float, u: float, dx: float,
     for j, texte, gras in entrees_plan(s, cote, principale, lambda c: _pose_txt(c, principale)):
         yy = y_leg + n * 1.35 * u
         g.append(_ligne(0, yy - 0.3 * u, 0.8 * u, yy - 0.3 * u, _couleur(j), 0.22 * u))
-        g.append(_txt(1.1 * u, yy, escape(texte), 0.7 * u, ancre="start", gras=gras))
-        n += 1
+        for ligne in C.replier(texte, (large or W + 3.0 * u) - 1.1 * u, 0.74 * u, gras):
+            g.append(_txt(1.1 * u, y_leg + n * 1.35 * u, escape(ligne), 0.8 * u, ancre="start", gras=gras))
+            n += 1
     g.append("</g>")
     return "".join(g), y_leg + n * 1.35 * u
 
 
-def _repere(x, y, u, principale: str) -> str:
-    """Le repère des directions : X vers la droite, Y vers le haut ; la principale en trait fort, nommée à côté."""
+def _repere(x, y, u, principale: str, large: float) -> str:
+    """Le repère des directions : X vers la droite, Y vers le haut ; la principale en trait fort, nommée à côté (``large`` : la
+    place de la phrase, qui s'y replie)."""
     L = 2.2 * u
     out = _fleche(x, y, x + L, y, u, ep=(0.12 if principale == "x" else 0.06) * u)
     out += _fleche(x, y, x, y - L, u, ep=(0.12 if principale == "y" else 0.06) * u)
     out += _txt(x + L + 0.25 * u, y + 0.3 * u, "X", 0.9 * u, ancre="start", gras=principale == "x")
     out += _txt(x, y - L - 0.3 * u, "Y", 0.9 * u, gras=principale == "y")
-    out += _txt(x + L + 1.5 * u, y + 0.3 * u, f"barres X horizontales, Y verticales · direction principale : {principale.upper()} · fond grisé : la prédalle", 0.74 * u,
-                ancre="start", couleur=COTE, gras=False)
+    dit = C.replier(f"barres X horizontales, Y verticales · direction principale : {principale.upper()} · fond grisé : la prédalle", large - L - 2.2 * u, 0.74 * u)
+    for n, ligne in enumerate(dit):
+        out += _txt(x + L + 1.5 * u, y + 0.3 * u - 1.1 * u * (len(dit) - 1 - n), ligne, 0.78 * u, ancre="start", couleur=COTE, gras=False)
     return out
 
 
-def svg_plan(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> str:
-    """Les nappes inférieure et supérieure d'une section, côte à côte, à la même échelle, avec le repère des directions ;
-    ``i`` : le rang de la section, pour ses pièces cliquables."""
+def svg_plan(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None, k: float = 1.0, colonnes: int = 2) -> str:
+    """Les nappes inférieure et supérieure d'une section, côte à côte (l'une sous l'autre : ``colonnes`` = 1), à la même échelle,
+    avec le repère des directions ; ``i`` : le rang de la section, pour ses pièces cliquables ; ``k`` : l'agrandissement des
+    textes."""
     b_mm = predalle["b"] * 10.0
     _, W = fenetre(b_mm)
-    u = max(W, 420.0) / 16.0
+    u = k * max(W, 420.0) / 16.0
     p = s["principale"]
     gap = 5.2 * u
-    g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i)
-    g2, h2 = _plan(s, "sup", p, b_mm, u, W + gap, i)
-    y_rep = max(h1, h2) + 2.8 * u
-    rep = _repere(0.3 * u, y_rep, u, p)
+    large = max(W + 3.0 * u, 19.0 * u)              # (la place d'une nappe et de sa légende, seule sur sa colonne)
+    if colonnes == 2:
+        g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, W + gap - 0.6 * u)
+        g2, h2 = _plan(s, "sup", p, b_mm, u, W + gap, i, W + 2.0 * u)
+        largeur, bas = 2 * W + gap + 3.4 * u, max(h1, h2)
+    else:
+        g1, h1 = _plan(s, "inf", p, b_mm, u, 0.0, i, large)
+        g2, h2 = _plan(s, "sup", p, b_mm, u, 0.0, i, large, h1 + 4.4 * u)
+        largeur, bas = large + 0.8 * u, h1 + 4.4 * u + h2
+    y_rep = bas + 2.8 * u
+    rep = _repere(0.3 * u, y_rep, u, p, largeur - 1.4 * u)
     haut = y_rep + 0.8 * u
-    vb = f"{_f(-0.8 * u)} {_f(-3.8 * u)} {_f(2 * W + gap + 3.4 * u)} {_f(haut + 4.0 * u)}"
+    vb = f"{_f(-0.8 * u)} {_f(-3.8 * u)} {_f(largeur)} {_f(haut + 4.0 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
             f'aria-label="Plan des armatures, section {escape(s["nom"])}">{g1}{g2}{rep}</svg>')
 
 
+def plan_ecran(ident: str, s: Dict, predalle: Dict, i: Optional[int] = None) -> str:
+    """(étape 5, E2b) Le plan, ses deux compositions (``dessin_dalle.ecran``)."""
+    return ecran(ident, f"Plan des armatures, section {s['nom']}", lambda n, k, c: svg_plan(n, s, predalle, i, k, c), (2,))
+
+
 # ------------------------------------------------------------------ toutes les sections (l'établi compact, vue « Toutes »)
-def svg_toutes(ident: str, sections: List[Dict], predalle: Dict) -> str:
-    """Toutes les sections l'une sous l'autre, à la même échelle : pour chacune, son nom et ses sollicitations, puis sa
-    coupe perpendiculaire à sa direction principale (la prédalle hachurée), avec ses pièces cliquables, et la légende de
-    ses nappes ; la clé des deux bétons une fois, à la fin (la même pour toutes)."""
+def svg_toutes(ident: str, sections: List[Dict], predalle: Dict, k: float = 1.0, colonnes: int = 1) -> str:
+    """Toutes les sections l'une sous l'autre (ou sur ``colonnes`` colonnes), à la même échelle : pour chacune, son nom et ses
+    sollicitations, puis sa coupe perpendiculaire à sa direction principale (la prédalle hachurée), avec ses pièces
+    cliquables, et la légende de ses nappes ; la clé des deux bétons une fois, à la fin (la même pour toutes)."""
     b_mm, h_mm, hp_mm = predalle["b"] * 10.0, predalle["h"] * 10.0, predalle["h_pre"] * 10.0
     _, W = fenetre(b_mm)
-    u = max(W, 420.0) / 34.0
-    large = max(W, 27.8 * u)
-    g, y = [], 0.0
+    u = k * max(W, 420.0) / 34.0
+    largeur = max(W + 10.2 * u, 28.0 * u)
+    blocs = []
     for i, s in enumerate(sections):
         p = s["principale"]
-        g.append(_txt(0, y + 0.3 * u, escape(s["titre"]), 1.05 * u, ancre="start"))
-        g.append(piece(i, "efforts", _txt(large, y + 0.3 * u, _efforts(s), 0.85 * u, ancre="end", couleur=COTE, gras=False), "efforts"))
-        y += 1.0 * u
+        tete, y = en_tete_section(s, i, 0.0, largeur - 6.0 * u, u, _efforts(s))
         morceau, hh = _coupe(s, p, p, b_mm, h_mm, hp_mm, u, y, i)
-        g.append(morceau)
-        y += hh + 0.4 * u
-        legende, hl = legende_nappes(s, p, W, u, y + 0.4 * u, lambda c, fil=False, p=p: _pose_txt(c, p, fil), taille=0.74)
-        g.append(legende)
-        y += hl + 1.8 * u
-    cle, hk = _cle_betons(W, u, y - 1.4 * u, h_mm, hp_mm)
-    g.append(cle)
-    y += hk
-    largeur = max(W + 10.2 * u, 32.8 * u)
-    vb = f"{_f(-5.0 * u)} {_f(-1.4 * u)} {_f(largeur)} {_f(y)}"
+        y += hh + 0.8 * u
+        legende, hl = legende_nappes(s, p, W, u, y, lambda c, fil=False, p=p: _pose_txt(c, p, fil), large=largeur - 5.6 * u)
+        blocs.append((tete + morceau + legende, y + hl))
+    corps, l, h = poser_blocs(blocs, largeur, colonnes, u)
+    cle, hk = _cle_betons(l - 5.6 * u, u, h + 0.4 * u, h_mm, hp_mm)
+    vb = f"{_f(-5.0 * u)} {_f(-1.4 * u)} {_f(l)} {_f(h + 0.4 * u + hk + 1.4 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
-            f'aria-label="Toutes les sections de la prédalle">{"".join(g)}</svg>')
+            f'aria-label="{TITRE_TOUTES}">{corps}{cle}</svg>')
+
+
+TITRE_TOUTES = "Toutes les sections de la prédalle"
+
+
+def toutes_ecran(ident: str, sections: List[Dict], predalle: Dict) -> str:
+    """(étape 5, E2b) Toutes les sections, leurs deux compositions (``dessin_dalle.ecran``)."""
+    return ecran(ident, TITRE_TOUTES, lambda n, k, c: svg_toutes(n, sections, predalle, k, c), range(1, min(3, len(sections)) + 1))

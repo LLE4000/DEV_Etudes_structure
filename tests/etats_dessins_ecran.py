@@ -122,6 +122,10 @@ DURS = {
         ("dalle de 10 cm", [NEUF] + _mods(("h", "10"), ("enrobage", "2"))),
         ("prédalle de 5 cm, dalle de 40", [NEUF] + _mods(("type", "predalle"), ("h", "40"), ("h_pre", "5"))),
         ("bande de 30 cm, barres", [NEUF] + _mods(("b", "30"), ("sections/0/nappes/inf/mode", "barres"), ("sections/0/nappes/sup/mode", "barres"))),
+        ("trois sections, un nom long, des moments partout", [NEUF] + _mods(
+            ("sections/+", "1"), ("sections/+", "1"), ("sections/0/nom", "Radier au droit du noyau central"), ("sections/0/Mx_inf", "1234,5"), ("sections/0/My_inf", "987,65"),
+            ("sections/0/Mx_sup", "1111,1"), ("sections/0/My_sup", "222,2"), ("sections/0/V", "333,3"))),
+        ("prédalle, deux sections", [NEUF] + _mods(("type", "predalle"), ("sections/+", "1"))),
     ],
     "sol": [
         ("semelle de 0,2 × 12 m, assise à 4,875 m, pression de 1 234,5 kPa", [NEUF] + _mods(("L", "12"), ("B", "0,2"), ("D", "4,875"), ("q", "1234,5"))),
@@ -160,6 +164,7 @@ DURS = {
         ("fiche cornière à ailes inégales", [NEUF, choisir("fiche", "L 200x100x10")]),
         ("fiche UPN 80", [NEUF, choisir("fiche", "UPN 80")]),
         ("fiche RHS", [NEUF, choisir("fiche", "RHS 200x100x5")]),
+        ("comparaison de cinq profilés, du HL 1100 à l'IPE 80", [NEUF] + [choisir("compare", x) for x in ("HL 1100 R", "IPE 80", "HEB 300", "UPN 80", "CHS 114.3x6.3")]),
     ],
     "taux": [
         ("poutre de 2,4 m, des renforts, de la peau", [NEUF] + _mods(("barres/1/-", "1"), ("zones/2/-", "1"), ("zones/1/-", "1"), ("L", "2,4"), ("barres/+", "renfort"), ("barres/+", "renfort"), ("barres/+", "peau"))),

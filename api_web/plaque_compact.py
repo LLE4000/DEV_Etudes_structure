@@ -206,13 +206,13 @@ def vues(sections: Sequence[Dict], element: Dict, dessin, prefixe: str, sous_tit
     out = []
     for i, s in enumerate(sections):
         nom = s["nom"] if not s["nom"].lower().startswith("section") else s["titre"]
-        for cle, titre, court, svg in (("c", "Coupes", "Coupe", dessin.svg_coupe), ("p", "Plan des armatures", "Plan", dessin.svg_plan)):
+        for cle, titre, court, svg in (("c", "Coupes", "Coupe", dessin.coupe_ecran), ("p", "Plan des armatures", "Plan", dessin.plan_ecran)):
             ent = E.entete(s["titre"], f"{sous_titre} · principale {s['principale'].upper()}", [], bande(s))
             out.append({"cle": f"{cle}{i}", "titre": f"{titre} · {s['titre']}", "court": f"{court} {nom}"[:24],
                         "svg": svg(f"{prefixe}_{cle}{i}", s, element, i), "entete": ent, "legende": legendes[cle]})
     if len(sections) > 1:
         out.append({"cle": "toutes", "titre": "Toutes les sections", "court": "Toutes",
-                    "svg": dessin.svg_toutes(f"{prefixe}_toutes", sections, element),
+                    "svg": dessin.toutes_ecran(f"{prefixe}_toutes", sections, element),
                     "entete": E.entete("Toutes les sections", f"{sous_titre} · {len(sections)} sections à la même échelle",
                                        [], None),
                     "legende": legendes["c"]})
