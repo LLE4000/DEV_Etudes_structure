@@ -174,6 +174,7 @@ export function ouvrirEtabli(hote, ctx) {
       ctx.titre(`${note.nom || N.MODULES[MODULE].nom} · Stab Méthodes`);
       const fil = [note.chantier, note.dossier].filter(Boolean).join(" › ");
       $("#fil-chantier").textContent = fil || "Sans projet";
+      $("#fil-chantier").toggleAttribute("data-vide", !fil);      // (un mot du site : jamais coupé — css/site.css)
       $("#fil-m").textContent = [provisoire ? "" : identite(), fil || "Sans projet"].filter(Boolean).join(" · ");      // (comme au PC : seul un nom tapé y finit par « … »)
       const ind = $("#et-ind");
       ind.textContent = identite();

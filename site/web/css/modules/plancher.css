@@ -6,9 +6,9 @@
 .secard .sh2 .chp-tt { min-width: 0; line-height: 1.25; }
 .secard .sh2 .chp-act { margin-left: auto; display: flex; gap: 2px; flex: none; }
 .secard .sh2 .indice { flex: none; }
-.chp-tete { display: grid; grid-template-columns: 30px 76px minmax(0, 1fr) 24px; gap: 6px; font-size: 10px; font-weight: 650;
+.chp-tete { display: grid; grid-template-columns: 30px 76px minmax(0, 1fr) var(--moins); gap: 6px; font-size: 10px; font-weight: 650;
   letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding-top: 2px; }
-.secard .lit { grid-template-columns: 30px 76px minmax(0, 1fr) 24px; }
+.secard .lit { grid-template-columns: 30px 76px minmax(0, 1fr) var(--moins); }
 .secard .lit > span:first-child { min-width: 0; font-weight: 650; color: var(--ink-2); font-size: 12px; }
 .secard .lit .field { height: 30px; padding: 0 7px; }
 .secard .lit .field input, .secard .lit .field select { font-size: 12px; }
@@ -94,7 +94,7 @@
 
 /* ---------------------------------------------------------------- tablette et téléphone */
 @media (max-width: 760px) {
-  .secard .lit, .chp-tete { grid-template-columns: 30px 84px minmax(0, 1fr) 24px; }
+  .secard .lit, .chp-tete { grid-template-columns: 30px 84px minmax(0, 1fr) var(--moins); }
   .chp-doc td.chp-src { min-width: 160px; }
 }
 
