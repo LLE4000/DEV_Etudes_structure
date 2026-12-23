@@ -100,3 +100,25 @@ Confirmés tels quels le 13/11/2026 (« c'est bon comme tu as fait ; dans le pir
 3. Glisser une couche à la souris : plus tard, au PC seulement, comme raccourci (aimanté à 0,5 cm) — la donnée reste
    l'axe de la couche, que l'on lit en chiffres ; au téléphone, une barre de 1 cm dans un dessin qu'on déplace et zoome
    ne s'attrape pas proprement.
+
+## 4. Rien ne sort de sa boîte (23/12/2026, lot DH, étape 5)
+
+*Demande du propriétaire (15/12/2026) : « Corrige les trucs de manière juste ». Mesuré sur tout le site par le bloc « boites » du
+harnais (`docs/TESTS.md`) ; les nombres d'avant et d'après : `docs/site/mesures/2026-12-23_boites_de_l_ecran.md`.*
+
+1. **Un tableau large se replie par sa colonne de TEXTE** (la vérification, la description, le cas) — jamais un nombre sans son
+   unité, et la colonne TAUX reste à l'écran. À la source : `.vtab` (`site/maquettes/charte.css`), et `commun.case_valeur`, qui dit si
+   une valeur est un nombre ou une phrase. Dans une fenêtre étroite, une valeur trop large se replie elle aussi. Aucune colonne n'a de
+   largeur figée.
+2. **S'il doit quand même défiler, l'écran le montre** : sa première et sa dernière colonne restent en place, leur bord intérieur
+   ombré ; une bande (onglets, pastilles) s'estompe du côté où elle continue. Un seul code le pose, pour toutes les pages
+   (`js/commun.js`, `veillerBoites` ; `css/site.css`, « data-bords »).
+3. **Un texte écrit par le site se lit en entier** aux trois formats : il passe à la ligne. « … » ne finit que les noms TAPÉS
+   (la note, le chantier, le dossier, un élément, un membre, un fichier) — la liste fermée est dans `tests/test_feuilles_boites.py`. Le
+   Python n'écourte rien non plus.
+4. **La valeur d'un champ tient dans son champ** : sa place suit son nombre de chiffres (`commun._place`) ; un choix au long
+   libellé s'écrit entier, sur plusieurs lignes (`commun.choix`) ; un texte libre a plusieurs lignes (`commun.texte_long`).
+5. **Une marge** : 8 px au moins entre un texte et le bord de l'écran, 4 px au moins entre un texte et le bord de sa carte.
+6. **Une unité, un symbole garde sa casse** dans un titre en capitales : « s = 28 · t = 15 mm », « k [kN/m³] ». Un code le fait pour
+   toutes les pages (`js/commun.js`, `horsDesMots`) : ce qui n'est pas un mot n'est pas mis en capitales.
+7. Rien ne rapetisse pour tenir : 12 px au moins au téléphone, 11 px ailleurs, pour un texte neuf ou déplacé.

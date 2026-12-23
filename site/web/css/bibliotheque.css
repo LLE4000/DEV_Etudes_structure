@@ -262,6 +262,12 @@
   .bib-bande-b { margin-left: 0; width: 100%; }
   .bib-bande-b .btn { flex: 1; height: 42px; justify-content: center; }
   .bib-pq-c { width: 100vw; }
+  /* une justification tient sa règle SOUS son nom : quatre colonnes de front cachaient la valeur (« 2,03 » sous la règle) */
+  .bib-pq-t:not(.bib-fiche), .bib-pq-t:not(.bib-fiche) > tbody { display: block; }
+  .bib-pq-t:not(.bib-fiche) tr { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px; border-bottom: 1px solid var(--line); }
+  .bib-pq-t:not(.bib-fiche) tr > td { width: auto; padding: 0; border-bottom: 0; }
+  .bib-pq-t:not(.bib-fiche) td.s { white-space: normal; }
+  .bib-pq-t:not(.bib-fiche) td.rg { grid-column: 2 / -1; }
   /* l'acier au doigt : les familles sur UNE ligne qui défile, les pastilles et le menu « Colonnes » à 40 px, la
      recherche sur toute la ligne, le tableau des profilés dans un cadre qui défile (comme les autres) */
   .bib-p:has(> .bib-puces) { width: 100%; }
@@ -338,7 +344,7 @@
 .bib-notes details.bib-cond > summary { color: var(--vrf-encre, #8A5A00); font-weight: 650; }
 .bib-calc-f { min-width: 0; }
 .bib-fc { font-size: 12.5px; table-layout: fixed; }
-.bib-fc col.c-s { width: 78px; } .bib-fc col.c-n { width: 28%; } .bib-fc col.c-v { width: 104px; } .bib-fc col.c-r { width: 150px; }
+.bib-fc col.c-s { width: 90px; } .bib-fc col.c-n { width: 28%; } .bib-fc col.c-v { width: 104px; } .bib-fc col.c-r { width: 150px; }
 .bib-fc th, .bib-fc td { height: auto; padding: 3px 10px; white-space: normal; vertical-align: top; text-align: left; border-bottom: 1px solid var(--line); }
 .bib-fc td + td { border-left: 0; }
 .bib-fc tbody tr:nth-child(even) td, .bib-fc tbody tr:nth-child(even) th.nm { background: transparent; }

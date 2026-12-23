@@ -55,6 +55,7 @@
   .en-vue { position: static; inset: auto; padding: 4px 8px 10px; }
   .en-tab { font-size: 11.5px; }
   .en-tab th, .en-tab td { padding: 0 4px; }
+  .en-tab thead th { height: auto; padding-block: 5px; white-space: normal; line-height: 1.2; }     /* « XD3/ » ⏎ « XS3 » */
 }
 
 /* les quatre types d'élément tiennent dans la ligne (le segment de la charte prévoit deux ou trois mots courts) ; sur

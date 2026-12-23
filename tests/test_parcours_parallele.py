@@ -169,9 +169,9 @@ chk("chaque module de la table est un module du registre (api_web/registre.py)",
 chk("chaque morceau du passage complet est une section de la table (les morceaux et la table parlent des mêmes sections)",
     set(PP.MORCEAUX) <= set(PP.SECTIONS), sorted(set(PP.MORCEAUX) - set(PP.SECTIONS)))
 DALLE = PP.morceaux_du_module("dalle", SOURCE)
-chk("la dalle : module:dalle, formats:dalle, ceux de la prédalle (module absorbé), note_pdf:dalle — et ni « plaques » ni « nappes », "
-    "que module:dalle joue déjà",
-    DALLE == ["module:dalle", "formats:dalle", "module:predalle", "formats:predalle", "note_pdf:dalle"], DALLE)
+chk("la dalle : module:dalle, formats:dalle, ceux de la prédalle (module absorbé), note_pdf:dalle, boites:dalle — et ni « plaques » "
+    "ni « nappes », que module:dalle joue déjà",
+    DALLE == ["module:dalle", "formats:dalle", "module:predalle", "formats:predalle", "note_pdf:dalle", "boites:dalle"], DALLE)
 GC = PP.morceaux_du_module("garde_corps", SOURCE)
 chk("le garde-corps : sa section « garde », que module:garde_corps ne joue pas ; l'âge du béton : « meteo » ; les fondations de "
     "grue : « exporter » ; un module sans note PDF n'a pas de note_pdf:<clé>",
@@ -181,7 +181,7 @@ chk("les cornières, les barres, les assemblages : leur section est jouée par m
     "corniere" not in PP.morceaux_du_module("corniere", SOURCE) and "barres" not in PP.morceaux_du_module("profil", SOURCE)
     and "assemblages" not in PP.morceaux_du_module("assemblages", SOURCE))
 chk("verifier_site.js connaît le filtre « note_pdf:<clé> » (la note d'un seul module) et chaque famille par module",
-    any("note_pdf:" in g[2] for g in G) and any("module:" in g[2] for g in G) and any("formats:" in g[2] for g in G))
+    all(any(f in g[2] for g in G) for f in PP.FAMILLES_PAR_MODULE), PP.FAMILLES_PAR_MODULE)
 filtres_reels = {n for _, noms, _ in G for n in noms} | {"demarrage"}
 _tous = [m for k in sorted(CLES) for m in PP.morceaux_du_module(k, SOURCE)]
 chk("chaque morceau d'un module est un vrai filtre du parcours (une section, ou une famille par module)",
@@ -210,6 +210,30 @@ def morceaux_joues(argv):
 _code_m, _joues_m = morceaux_joues(["--module", "dalle", "-j", "2"])
 chk("« --module dalle » à la ligne de commande joue exactement les morceaux du harnais de la dalle, et rien d'autre",
     _code_m == 0 and _joues_m == sorted(DALLE), _joues_m)
+
+# « boites » (lot DH, étape 5) : joué ÉCLATÉ, un morceau par écran — l'union des morceaux est ce que le filtre « boites » joue seul
+# (site/web/verifier_boites.js : les modules servis, les pages communes, les bibliothèques de js/modules.js)
+_mjs = open(os.path.join(RACINE, "site", "web", "js", "modules.js"), encoding="utf-8").read()
+_bibs = sorted(re.findall(r'"([a-z_]+)"\s*:\s*\{[^{}]*?"page"\s*:\s*"bibliotheque-', _mjs))
+
+
+def eclats_attendus(m):
+    return sorted([f"{m}:{k}" for k in CLES if k not in PP._L.modules_absorbes(RACINE)] + [f"{m}:pages"] + [f"{m}:biblio_{k}" for k in _bibs])
+
+
+_eclates = PP.eclater(PP.MORCEAUX)
+for _m in PP.ECLATES:
+    chk(f"« {_m} » se joue éclaté : chaque module servi, les pages communes, chaque bibliothèque ({len(eclats_attendus(_m))} morceaux)",
+        len(_bibs) == 3 and sorted(x for x in _eclates if x.split(":")[0] == _m) == eclats_attendus(_m), (_bibs, _eclates))
+chk("les autres morceaux restent tels quels", [x for x in _eclates if x.split(":")[0] not in PP.ECLATES] == [x for x in PP.MORCEAUX if x not in PP.ECLATES])
+_vrais = PP.ECLATES
+PP.ECLATES = {m: tuple(k for k in l if k != "biblio_acier") for m, l in _vrais.items()}
+try:
+    _amoindri = PP.eclater(PP.MORCEAUX)
+finally:
+    PP.ECLATES = _vrais
+chk("mutation · une bibliothèque oubliée des morceaux éclatés : le contrôle rougit",
+    all(sorted(x for x in _amoindri if x.split(":")[0] == m) != eclats_attendus(m) for m in PP.ECLATES))
 
 # la référence d'un module, sur des journaux factices : la table, et non le début des noms
 with tempfile.TemporaryDirectory() as tmp:

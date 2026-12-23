@@ -23,11 +23,12 @@
 .arm-tab th, .arm-tab td { padding: 0 2px; height: 30px; white-space: nowrap; border-bottom: 1px solid #EEF0F3; }
 .arm-tab td + td { border-left: 1px solid #F0F2F5; }
 .arm-tab td:last-child { padding-right: 4px; }
+.arm-tab th.d { padding: 0 8px; }
 /* au PC, le tableau remplit la feuille : les rangées se partagent sa hauteur (12 rangées sous un en-tête de 68 px) et
    les chiffres prennent la taille que sa largeur permet (de 10 à 12 px) — rien n'est coupé de 1 280 à 1 920 px */
 @media (min-width: 701px) {
   .arm-defile { container-type: size; }
-  .arm-tab { font-size: clamp(10px, calc((100cqw - 222px) / 32.5), 12px); }
+  .arm-tab { font-size: clamp(10px, calc((100cqw - 234px) / 32.5), 12px); }
   .arm-tab tbody td, .arm-tab tbody th { height: max(28px, calc((100cqh - 70px) / 12)); }
 }
 .arm-tab td { text-align: right; position: relative; color: #0D1525; }

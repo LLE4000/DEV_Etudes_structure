@@ -60,7 +60,8 @@
 a.site { color: inherit; margin: 0 -8px; padding: 9px 8px; border-radius: var(--r-sm); min-width: 0; }
 a.site:hover { background: var(--panel-2); }
 a.site > div { flex: 1; min-width: 0; }
-a.site b, a.site > div > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+a.site b, a.site > div > span { display: block; }
+a.site b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 a.site .nb { margin-left: 0; flex: none; white-space: nowrap; }
 a.site.sans .ic { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-3); }
 a.site.sans b { color: var(--ink-2); }
@@ -85,8 +86,8 @@ a.site.sans b { color: var(--ink-2); }
 .bu-res .modic, .bu-res .ic { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; }
 .bu-res .ic { background: var(--bg); color: var(--ink-2); }
 .bu-res-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
-.bu-res-t b { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bu-res-t span { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bu-res-t b { font-size: 13px; font-weight: 650; }
+.bu-res-t span { font-size: 11.5px; color: var(--ink-3); }
 .bu-res .ok { flex: none; display: grid; color: var(--accent); }
 .bu-res .ok svg.i { width: 16px; height: 16px; }
 .bu-resultats .bu-vide { padding: 10px 9px; }
@@ -186,13 +187,13 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-table th:nth-child(4) { width: 112px; }
 .bu-table th:nth-child(5) { width: 52px; }
 .bu-table th:nth-child(6) { width: 132px; }
-.bu-table td { height: 50px; overflow: hidden; text-overflow: ellipsis; }
+.bu-table td { height: 50px; }
 .bu-table tbody tr:last-child td { border-bottom: 0; }
 .bu-table tbody tr:hover td { background: var(--panel-2); }
 .bu-table .bu-n a { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bu-table .bu-n a > span:last-child { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .bu-table .bu-n b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
-.bu-table .bu-n .muted { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+.bu-table .bu-n .muted { font-size: 11.5px; }
 .bu-table .bu-p .avatar { display: inline-grid; vertical-align: middle; }
 .bu-ranger { width: 100%; max-width: 118px; height: 28px; padding: 0 4px 0 7px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
   background: var(--panel); color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
