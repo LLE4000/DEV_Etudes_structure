@@ -34,6 +34,8 @@ class SectionStyle:
         self.show_hatch = show_hatch
         self.show_d = show_d
         self.label_size, self.dim_size = label_size, dim_size
+        # le second texte d'un libellé, l'échelle : un peu plus petits, jamais sous 6 pt (lot DH, étape 5 : « éch. 1:4 » à 5,6)
+        self.petit_libelle, self.petit = max(6.0, label_size - 0.6), max(6.0, dim_size - 0.4)
         self.rule_w = rule_w
         self.title = title
         self.leader_side = leader_side
@@ -268,7 +270,7 @@ ECART_LIBELLES = 0.55           # pt entre deux libellés, l'un sous l'autre
 
 def _hauteurs_libelle(st, deux_lignes):
     """(au-dessus, au-dessous) de l'ordonnée de rappel d'un libellé : sa première ligne, puis sa valeur en petit dessous."""
-    return 1.6 + 0.78 * st.label_size, (st.label_size - 0.4 + 0.25 * (st.label_size - 0.6)) if deux_lignes else (0.25 * st.label_size - 1.6)
+    return 1.6 + 0.78 * st.label_size, (st.label_size - 0.4 + 0.25 * st.petit_libelle) if deux_lignes else (0.25 * st.label_size - 1.6)
 
 
 def _ranger_libelles(libelles, bas, haut):
@@ -333,7 +335,7 @@ def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
                   st.font_bold, st.label_size + 0.4, st.accent)
         if sch.get("note"):
             draw_text(c, x + w - 4, y_cur + 3, sch["note"], st.font,
-                      st.dim_size - 0.4, st.muted, "right")
+                      st.petit, st.muted, "right")
         y_cur -= zone
         exag_glob |= _bande_dalle(c, x + pad_l, y_cur, core_w, zone, sec, sch,
                                   st, lab, sc, dernier=(k == n - 1))
@@ -344,11 +346,11 @@ def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
     if sec.get("h_pre_label"):
         pied += " · " + str(sec["h_pre_label"])
     draw_text(c, x + pad_l - 30, y + 4, pied, st.font,
-              st.dim_size - 0.4, st.muted)
+              st.petit, st.muted)
     ech = f"éch. horiz. 1:{n_ech}"
     if exag_glob:
         ech += " · épaisseur exagérée"
-    draw_text(c, x + w - 2, y + 4, ech, st.font, st.dim_size - 0.4, st.muted, "right")
+    draw_text(c, x + w - 2, y + 4, ech, st.font, st.petit, st.muted, "right")
     return h
 
 
@@ -508,7 +510,7 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
             draw_text(c, tx, yy + 1.6, txt, police, st.label_size, st.ink)
             if sub:
                 draw_text(c, tx, yy - st.label_size + 0.4, sub, st.font,
-                          st.label_size - 0.6, st.muted)
+                          st.petit_libelle, st.muted)
 
         # chaque couche, puis la prédalle : (ce qu'elle nomme, l'ordonnée souhaitée, ses deux lignes), rangées ensemble
         libs = []
@@ -529,7 +531,7 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
 def _etiquettes_droite(sec, st):
     """Les étiquettes que draw_section écrit à droite de la coupe, chacune (texte, police, corps) : les lits (un libellé
     par lit dès que les lits sont listés), le ou les cadres, l'armature de peau. Sert à réserver leur place."""
-    gras, fin = (st.font_bold, st.label_size), (st.font, st.label_size - 0.6)
+    gras, fin = (st.font_bold, st.label_size), (st.font, st.petit_libelle)
     if sec.get("lits_inf") or sec.get("lits_sup"):
         lits = ((sec.get("labs_sup") or [(sec.get("lab_sup"), sec.get("lab_sup2"))])
                 + (sec.get("labs_inf") or [(sec.get("lab_inf"), sec.get("lab_inf2"))]))
@@ -919,7 +921,7 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
             _leader(c, xsl[-1], yl, lx - 14, yy, lx, st, st.ink)
             _etiq(yy + 1.6, txt, st.font_bold, st.label_size, st.ink)
             if sub:
-                _etiq(yy - st.label_size + 0.4, sub, st.font, st.label_size - 0.6, st.muted)
+                _etiq(yy - st.label_size + 0.4, sub, st.font, st.petit_libelle, st.muted)
 
         # chaque lit, le ou les cadres, l'armature de peau : leur place souhaitée, puis tous rangés ENSEMBLE, de haut en bas
         # dans l'ordre de ce qu'ils nomment
@@ -955,7 +957,7 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
         if not labs_c:
             labs_c = [(sec["lab_cadre"], st.font_bold, st.label_size, st.accent)]
             if sec.get("lab_cadre2"):
-                labs_c.append((sec["lab_cadre2"], st.font, st.label_size - 0.6, st.muted))
+                labs_c.append((sec["lab_cadre2"], st.font, st.petit_libelle, st.muted))
         pas_c = st.label_size + (2.2 if sec.get("labs_cadre") else 1.2)
 
         def _cadres(yy):
@@ -979,5 +981,5 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
     if st.title:
         draw_text(c, x + 2, y + h - 9, st.title, st.font_bold, st.label_size + 0.6, st.ink)
     ech = f"éch. 1:{max(1, round(72.0 / (s * 25.4))):d}"
-    draw_text(c, x + w - 2, y + 3, ech, st.font, st.dim_size - 0.4, st.muted, "right")
+    draw_text(c, x + w - 2, y + 3, ech, st.font, st.petit, st.muted, "right")
     return h

@@ -30,12 +30,13 @@ def peindre_cartouche(d, S, cases, x0, y0, w, h, libres=LIBRES):
         cw = w * part
         if i:
             d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-        d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
-        gras = S.f_h if lab == "ÉCHELLE" else "Carlito-Bold"
-        d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12, libre=(i, 1) in libres),
-            gras, 7.2 if lab == "ÉCHELLE" else 6.6, S.ink)
-        if l2:
-            d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=(i, 2) in libres), S.f_b, 6.2, S.ink)
+        with RT.zone("cartouche", d.c, x, y0, cw, h):          # (chaque CASE est déclarée : son texte n'en sort pas)
+            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
+            gras = S.f_h if lab == "ÉCHELLE" else "Carlito-Bold"
+            d.t(x + 6, y0 + h - 21, d.fit(str(l1), gras, 7.2 if lab == "ÉCHELLE" else 6.6, cw - 12, libre=(i, 1) in libres),
+                gras, 7.2 if lab == "ÉCHELLE" else 6.6, S.ink)
+            if l2:
+                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=(i, 2) in libres), S.f_b, 6.2, S.ink)
         x += cw
 
 

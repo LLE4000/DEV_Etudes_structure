@@ -694,12 +694,13 @@ class Methode:
             cw = w * part
             if i:
                 d.line(x, y0 + 2, x, y0 + h - 2, S.rule, 0.6)
-            d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
             # (le nom du cas et « projet · partie » : les champs LIBRES, déclarés — l'exception du cartouche ne vaut que
-            #  pour eux ; une autre case doit tenir)
-            d.t(x + 6, y0 + h - 21, d.fit(str(l1), "Carlito-Bold", 6.6, cw - 12, libre=i == 0), "Carlito-Bold", 6.6, S.ink)
-            if l2:
-                d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=i == 0), S.f_b, 6.2, S.ink)
+            #  pour eux ; une autre case doit tenir ; chaque CASE est déclarée au relevé)
+            with RT.zone("cartouche", d.c, x, y0, cw, h):
+                d.t(x + 6, y0 + h - 10, lab, S.f_v, 5.4, S.mut, track=1.2)
+                d.t(x + 6, y0 + h - 21, d.fit(str(l1), "Carlito-Bold", 6.6, cw - 12, libre=i == 0), "Carlito-Bold", 6.6, S.ink)
+                if l2:
+                    d.t(x + 6, y0 + h - 32, d.fit(str(l2), S.f_b, 6.2, cw - 12, libre=i == 0), S.f_b, 6.2, S.ink)
             x += cw
 
     def construire(self, d):

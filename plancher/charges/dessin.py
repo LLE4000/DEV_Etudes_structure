@@ -344,6 +344,8 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             if e.get("gouverne") and t >= att:
                 gx = cx + (pw + 120 if v.sens == 1 else 0)
                 gy = cy + 60 * k if v.sens == 1 else cy + 400 * k
+                lg = PL.largeur_prudente(e["gouverne"], fs_s)
+                taux.append(f'<rect x="{gx - (0 if v.sens == 1 else lg / 2):.0f}" y="{gy - 0.8 * fs_s:.0f}" width="{lg:.0f}" height="{fs_s:.0f}" fill="white" fill-opacity="0.8"/>')
                 taux.append(_texte(gx, gy, e["gouverne"], fs_s, GRIS, "start" if v.sens == 1 else "middle"))
                 E.fixe(gx, gy, e["gouverne"], fs_s, "start" if v.sens == 1 else "middle")
     # joints

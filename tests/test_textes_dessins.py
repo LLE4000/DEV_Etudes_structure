@@ -80,6 +80,19 @@ _f = JD.fautes(_Doc([dict(_etiquette("Équilibre : frottement nul", 50, 50, 0.66
 chk("un texte de CALCUL caché par un fond peint après lui est une faute (constat du 16/12/2026)",
     [m_ for m_, _t, _p, _o in _f] == ["texte caché à plus de 15 % (hors dessin)"], _f)
 
+# « texte hors de sa case » (lot DH, étape 5) : chaque case d'un cartouche est une zone déclarée
+_case = dict(_etiquette("ÉCHELLE DE L'ÉLÉVATION", 700, 560, 0.0), zone="cartouche", zone_k=3, boite=(700, 555, 790, 560))
+_d = _Doc([_case, dict(_etiquette("1:20", 700, 575, 0.0), zone="cartouche", zone_k=3, boite=(700, 570, 720, 575))])
+_d.lecture[0]["zones"] = [(1, "cartouche", (40, 548, 800, 592)), (3, "cartouche", (694, 548, 785, 592))]
+_f = JD.fautes(_d)
+chk("un texte du cartouche qui sort de sa case de plus de 0,5 pt est une faute ; celui qui y tient, non",
+    [m_ for m_, _t, _p, _o in _f] == ["texte hors de sa case"], _f)
+# le plus petit texte d'un dessin : un indice se lit avec son symbole, un petit texte seul se compte
+_e = [dict(_etiquette("b", 50, 50, 0.0), boite=(50, 45, 53.5, 50)), dict(_etiquette("p", 53.6, 51.4, 0.0), taille=4.9, boite=(53.6, 48, 56, 52)),
+      dict(_etiquette("150", 60, 50, 0.0), taille=6.2)]
+chk("le plus petit texte d'un dessin : « b_p 150 » compte « 150 » (6,2 pt), pas l'indice ; le même « p » seul compte (4,9 pt)",
+    JD.plus_petit(_Doc(_e))[:2] == (6.2, "150") and JD.plus_petit(_Doc(_e[1:]))[:2] == (4.9, "p"), (JD.plus_petit(_Doc(_e)), JD.plus_petit(_Doc(_e[1:]))))
+
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 chk(f"aucun texte qui se touche, se cache ou se coupe hors du registre ({len(actuelles)} fautes, {len(registre)} entrées "
     "au registre)", not nouvelles, nouvelles[:15])
@@ -90,13 +103,26 @@ G.bilan(NOM, actuelles, registre)
 # les textes dont l'occultation n'a pu être mesurée : dits, jamais tus
 from outils_notes import corpus as CO  # noqa: E402
 
-_nm, _tous = [], 0
+_nm, _tous, _petits = [], 0, {}
 for _d in CO.documents(m):
+    _p = JD.plus_petit(_d)
+    if _p is not None:
+        _g = JD.genre(_d)
+        _petits.setdefault(_g, []).append(_p + (_d.id,))
     _tous += sum(len(p_["etiquettes"]) for p_ in _d.lecture)
     _nm += [(_d.id,) + x for x in JD.non_mesurees(_d)]
     _d._rel = _d._lec = None
 print(f"     occultation : {_tous} textes lus ; {len(_nm)} NON MESURABLES (ni pixels, ni fond peint après eux)"
       + "".join(f"\n        {d_} p. {p_} [{z_}] {t_}" for d_, p_, t_, z_ in _nm[:12]))
+
+# la taille : le plus petit texte de dessin de chaque genre de note, jamais sous son plancher (``juge_dessins.PLUS_PETIT``)
+for _g, _l in sorted(_petits.items()):
+    _t = min(_l)
+    print(f"     taille des textes de dessin · {_g} : {_t[0]:.2f} pt au moins ({len(_l)} notes ; « {_t[1][:30]} », {_t[3][:60]} p. {_t[2]}) ; "
+          f"plancher {JD.PLUS_PETIT.get(_g, '—')}")
+_bas = [(g_, round(min(l_)[0], 2), JD.PLUS_PETIT.get(g_), min(l_)[1:]) for g_, l_ in sorted(_petits.items())
+        if g_ not in JD.PLUS_PETIT or min(l_)[0] < JD.PLUS_PETIT[g_] - 0.02]
+chk(f"le plus petit texte de dessin de chaque genre de note ({len(_petits)} genres) ne descend pas sous son plancher", not _bas, _bas[:4])
 
 # le relevé est INERTE : relevé allumé ou éteint, les mêmes octets — une note par générateur du corpus
 import pickle  # noqa: E402

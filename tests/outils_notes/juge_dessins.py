@@ -17,7 +17,10 @@ LES FAUTES :
   tout autre texte, de calcul ou de cartouche ; mesurable seulement pour un texte qui ne partage son encre avec aucun
   autre : sinon l'encre de l'autre est dans sa boîte (« r = 18 », lisible, posé sur « R = 35 kN » qu'il cache, se
   lirait caché à 22 %), et la faute est déjà celle de la paire ;
-- un texte d'une autre zone POSÉ SUR LE CARTOUCHE (son encre entre dans le cadre du cartouche de plus de 0,5 pt).
+- un texte d'une autre zone POSÉ SUR LE CARTOUCHE (son encre entre dans le cadre du cartouche de plus de 0,5 pt) ;
+- un texte du cartouche HORS DE SA CASE (lot DH, étape 5 ; reliquats 22 et 60 : « ÉCHELLE DE L'ÉLÉVATION » sortait de la
+  sienne de 5,2 pt) : le kit déclare chaque case (une zone « cartouche » par case), et l'encre n'en sort pas de plus de
+  0,5 pt.
 Un DOUBLÉ (le même texte peint deux fois au même point : les plans des notes SAF) est jugé UNE fois, sur l'union de ses
 copies : la plus visible l'emporte (constat de relecture du 16/12/2026 : une copie peinte sous un fond comptait caché
 alors que la seconde, peinte par-dessus, se lit). Les textes dont l'occultation n'a pu être mesurée sont COMPTÉS et
@@ -121,12 +124,55 @@ def fautes(doc):
                 motif = ("étiquette de dessin cachée à plus de 15 %" if e["zone"] == "dessin"
                          else "texte caché à plus de 15 % (hors dessin)")
                 out.append((motif, t, p["n"], e["boite"]))
+            case = next((r for k, _nom, r in p["zones"] if k == e.get("zone_k")), None) if e["zone"] == "cartouche" else None
+            if case is not None and e["boite"]:
+                (x0, y0, x1, y1), (cx0, cy0, cx1, cy1) = e["boite"], case
+                if max(cx0 - x0, x1 - cx1, cy0 - y0, y1 - cy1) > DANS_CARTOUCHE:
+                    out.append(("texte hors de sa case", t, p["n"], e["boite"]))
             if e["zone"] != "cartouche" and e["boite"]:
                 x0, y0, x1, y1 = e["boite"]
                 for (cx0, cy0, cx1, cy1) in cartouches:
                     if min(x1, cx1) - max(x0, cx0) > DANS_CARTOUCHE and min(y1, cy1) - max(y0, cy0) > DANS_CARTOUCHE:
                         out.append(("texte posé sur le cartouche", f"« {_texte(e)} »", p["n"], e["boite"]))
                         break
+    return out
+
+
+# LA TAILLE des textes de dessin (lot DH, étape 5) : ce qu'imprime une note se lit sur papier. Le plus petit texte de dessin de
+# chaque GENRE ne descend pas sous ce plancher (pt, mesuré le 23/12/2026) : il ne fait que monter. Le garde-corps et le
+# plancher, à 6 pt (décision du 23/12/2026 : « Textes lisibles à l'impression ») ; un genre sous 6 pt est dit dans la mesure
+# datée (docs/site/mesures/). Un INDICE se lit avec son symbole (0,70 de son corps, comme dans les formules) : à part.
+PLUS_PETIT = {}
+INDICE = (0.55, 0.80)                 # la taille d'un indice, en part de celle du symbole qu'il suit
+
+
+def _est_indice(e, E):
+    """``e`` suit-il, plus petit et abaissé, un autre texte du dessin (« b_p ») ?"""
+    x0, y0 = e["origine"]
+    ux, uy = e.get("sens") or (1.0, 0.0)
+    for b in E:
+        if b is e or b["zone"] != "dessin" or not b["boite"] or not INDICE[0] * b["taille"] <= e["taille"] <= INDICE[1] * b["taille"]:
+            continue
+        # (le long de la ligne d'écriture : l'indice part au bout de l'encre du symbole ; en travers : un peu plus bas)
+        dx, dy = x0 - b["origine"][0], y0 - b["origine"][1]
+        long_, bas = dx * ux + dy * uy, dy * ux - dx * uy
+        etendue = max((b["boite"][2] - b["boite"][0]) * abs(ux), (b["boite"][3] - b["boite"][1]) * abs(uy))
+        if -0.1 * b["taille"] <= long_ - etendue <= 0.35 * b["taille"] and 0.05 * b["taille"] < abs(bas) < 0.45 * b["taille"]:
+            return True
+    return False
+
+
+def plus_petit(doc):
+    """(taille, texte, page) du plus petit texte des dessins d'un document, ses indices mis à part ; None sans dessin."""
+    out = None
+    for p in doc.lecture:
+        E = [e for e in p["etiquettes"] if e["zone"] == "dessin" and e["texte"].strip() and e["boite"]]
+        for e in sorted(E, key=lambda e: e["taille"]):
+            if out is not None and e["taille"] >= out[0]:
+                break
+            if not _est_indice(e, E):
+                out = (e["taille"], e["texte"].strip(), p["n"])
+                break
     return out
 
 
