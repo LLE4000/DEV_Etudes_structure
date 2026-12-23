@@ -46,12 +46,6 @@ def petite(x, nd=2):
     return fn(x, EC.decimales_utiles(x, nd, 2))
 
 
-def _facteur(x, nd=0):
-    """Un facteur d'un produit : un nombre négatif entre parenthèses (« 0,9 · (−20) »)."""
-    t = fn(x, nd)
-    return f"({t})" if t.startswith(EC.MOINS) else t
-
-
 def sci(value):
     r"""Notation a·10^n en mini-LaTeX — mêmes paliers que sci_tokens :
     n = 6 dès 10^6, n = 3 dès 10^3, sinon pas de puissance."""
@@ -589,9 +583,12 @@ def _verif_armatures_dalle(R, dk, face, num):
              #  le jeu d'essai figé plus bas, étalon de NOTE_DE_CALCUL.pdf, ne change pas)
              rf"d_{{u}} = {saisie_f(R['h'])} \minus {fn(geo['e_cdg'], 1)}"
              rf" = \res{{{fn(d_u, 1)} \u{{cm}}}}"),
+            # (lot DH, étape 5) d ≤ 0 : la formule prend d = 0,1 cm, comme le moteur (beton/dalle/moteur.D_CALCUL_MIN) et comme
+            # la note de la poutre depuis l'audit F1 — elle écrivait « 10·10⁶ / (333,3·0,9·-20) = 33333 mm² », qui ne se
+            # recalcule pas ; le verdict de la face dit « d = −2,0 cm ≤ 0 »
             ("f", "Acier requis",
              rf"A_{{s,req}} = \frac{{{sci_saisie(M * 1e6)}}}"
-             rf"{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {_facteur(d_u * 10, 0)}}}"
+             rf"{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(max(d_u, 0.1) * 10, 0)}}}"
              rf" = \res{{{fn(Ar, 0)} \u{{mm}}^{{2}}}}"),
             ("f", "Section d'acier min",
              rf"A_{{s,min}} = \max{{\frac{{0,26 \cdot {fn(R['fctm'], 1)}}}{{{int(R['fyk'])}}}"

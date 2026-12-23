@@ -385,7 +385,10 @@ Contrôle : `tests/test_saisies_beton.py` (bandes de 20 à 100 cm, dalle coulée
 ## 11 · La note : le signe, les petites contraintes, les symboles, les milliers (lot DH, étape 5, décision du bureau du 23/12/2026)
 
 - **Le signe « − »** d'une valeur négative (« d = −2,0 cm ≤ 0 », « espacement entre barres : −19 mm ») : `ndc_pdf/data.fn`, par
-  l'écrivain du signe (`acier.ecriture.signe`) ; un facteur négatif prend ses parenthèses (« 0,9 · (−20) »).
+  l'écrivain du signe (`acier.ecriture.signe`).
+- **Une hauteur utile négative ou nulle** : la formule de l'acier requis prend d = 0,1 cm, comme le moteur et comme la note de la
+  poutre — « 10·10⁶ / (333,3 · 0,9 · 1) = 33 333 mm² » ; elle écrivait « … · -20 », qui ne se recalcule pas. Le verdict dit
+  « d = −2,0 cm ≤ 0 ».
 - **Une petite contrainte garde trois chiffres utiles** : « τ = 0,0716 N/mm² », jamais « 0,07 » (`data.petite`).
 - **Les symboles des observations se composent** comme dans les formules (« y_G », « A_s,req », « τ_adm,I ») : la planche
   recopiait le texte de l'écran, sans ses indices (`note_dalle.compose`).

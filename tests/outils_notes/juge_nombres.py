@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Le JUGE des NOMBRES d'une note (lot DH, étape 5, S3 points 7, 7 bis et 10 — décisions du bureau du 23/12/2026) : une valeur
-calculée n'a ni trop peu de chiffres, ni ceux d'une saisie ; une valeur d'au moins quatre chiffres se lit avec ses milliers. Il lit le PDF rendu, comme le juge du point (``juge_point.fautes`` l'appelle), et les
-SAISIES de la note (les arguments de l'entrée du corpus) : une valeur saisie s'écrit telle que tapée, elle n'est jamais jugée ici.
+calculée n'a ni trop peu de chiffres, ni ceux d'une saisie ; une valeur d'au moins quatre chiffres se lit avec ses milliers. Il
+lit le PDF rendu, comme le juge du point (``juge_point.fautes`` l'appelle), et les SAISIES de la note (les arguments de l'entrée
+du corpus) : une valeur saisie s'écrit telle que tapée, ses décimales ne sont jamais jugées ici.
 
 QUATRE MOTIFS, mesurés au corpus complet de la fin de l'étape 4 (2 860 documents) avant d'entrer :
 - ``MOTIF_PETITE`` : une valeur CALCULÉE réduite à UN chiffre utile devant son unité (« M = 0,07 kN·m » pour 0,0675 : 3,7 %
@@ -15,7 +16,7 @@ QUATRE MOTIFS, mesurés au corpus complet de la fin de l'étape 4 (2 860 documen
   « espacement 75,664 mm »). Les écritures VOULUES à autant de chiffres sont NOMMÉES (``VOULUES``), par genre et par contexte,
   chacune avec sa raison ;
 - ``MOTIF_MILLIERS`` : une valeur d'au moins quatre chiffres devant son unité, sans l'espace de ses milliers (« = 1057,8 kN »,
-  « 2065718 mm³ ») — plus de 9 000 lieux dans dix genres de notes, à côté de tableaux qui écrivent « 1 057,8 » ; le kit la pose
+  « 2065718 mm³ ») — 20 512 lieux dans huit genres de notes, à côté de tableaux qui écrivent « 1 057,8 » ; le kit la pose
   (``acier.ecriture.milliers``). Le jeu d'essai FIGÉ du kit, qui n'est la note d'aucun module, en est exclu par son genre
   (« kit » : strictement celui de l'export d'origine, ndc_pdf/data.py).
 

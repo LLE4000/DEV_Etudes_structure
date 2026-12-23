@@ -804,7 +804,7 @@ Décisions du bureau du 23/12/2026. Aucun calcul ne change ; chaque règle a son
   (« 0,808 mm (L/3 714) »), les efforts des soudures et du garde-corps.
 - **Les milliers à l'espace fine, dans les formules aussi** (S3 point 10) : « = 1 457 kN », « 2 065 718 mm³ », « 0,5 × 1 029/10³ »,
   « 22 000·((fck + 8)/10)^0,3 » — un nombre se lit de la même façon dans le tableau, la phrase et la formule d'une page (à la fin de
-  l'étape 4 : plus de 9 000 lieux collés). UNE source, `acier.ecriture.milliers`, appelée par les écrivains : le kit
+  l'étape 4 : 20 512 valeurs collées, dont 16 921 dans les notes d'assemblage). UNE source, `acier.ecriture.milliers`, appelée par les écrivains : le kit
   (`substitution.fmt`, qui groupe aussi une constante du gabarit), les barres (`barre/ecriture.nombre`), les saisies des
   assemblages (`ed_saisi.saisie`), les soudures et le garde-corps (`affichage`), le béton (`ndc_pdf/data.fn`). Les lecteurs d'un
   nombre imprimé la relisent (`substitution.nombre`, `barre/ecriture._lu`, l'évaluateur `tests/note_a3_evaluateur.py`). Aucune

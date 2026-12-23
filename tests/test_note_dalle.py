@@ -455,6 +455,12 @@ vd = sec["verifs"][1]["verdicts"][0]
 chk("d utile ≤ 0 AU-DELÀ de 100 % (un moment sur la face) : le verdict dit encore d = −2,0 cm ≤ 0, et aucune observation ne le répète",
     vd["etat"] == "ko" and "d = −2,0 cm ≤ 0" in vd["texte"].replace(C.NBSP, " ")
     and not any("d utile ≤ 0" in o for o in N.observations_de(sec)), (vd, N.observations_de(sec)))
+# (lot DH, étape 5 — vu en relisant les notes ; la poutre l'a depuis l'audit F1) la formule prend d = 0,1 cm comme le moteur : elle se
+# recalcule. Avant : « 10·10⁶ / (333,3 · 0,9 · -20) = 33333 mm² »
+_as = next(it[2] for it in sec["verifs"][1]["items"] if it[0] == "f" and it[1] == "Acier requis")
+_n = [float(x.replace("\u202f", "").replace(",", ".")) for x in re.findall(r"\d[\d\u202f]*(?:,\d+)?", _as)]
+chk("d utile ≤ 0 : « A_s,req = 10·10⁶ / (333,3 · 0,9 · 1) = 33 333 mm² » — la formule écrite redonne son résultat",
+    r"0,9 \cdot 1}" in _as and "−" not in _as and abs(_n[0] * 10 ** _n[2] / (_n[3] * _n[4] * _n[5]) - _n[6]) < 1e-3 * _n[6], (_as, _n))
 
 sec, pl = planche("CSP neuve (sans effort)")
 chk("une section sans aucun effort n'est jamais « Vérifié » : « Données incomplètes » (l'écran aussi)",
