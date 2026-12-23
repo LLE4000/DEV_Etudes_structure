@@ -9,7 +9,7 @@ Celle-ci reste non suivie (node), et courte.
 - js/plans.js : l'attente d'un plan se dit et a une fin ; un échec dit l'étape, les Mo reçus, l'appareil ; l'écran gardé
   allumé ;
 - js/commun.js : un nom de fichier venu du moteur nettoyé ; le taux écrit comme la pastille du moteur ; une saisie refusée
-  qui dit pourquoi ;
+  qui dit pourquoi ; la casse d'une unité, d'un symbole dans un titre en capitales ;
 - js/notes.js : la mémoire des notes abîmée n'est jamais écrasée en silence ;
 - js/meteo.js (fetch simulé) : ce qui part vers Open-Meteo, ce qui revient, chaque panne en message ;
 - verifier_site.js : les fonctions pures de la décision du passage complet (sous-filtres du démarrage, bilan, code de sortie).
@@ -567,6 +567,32 @@ chk("verifier_site.js : sans filtre, le passage joue TOUS les sous-filtres de de
 chk("verifier_site.js : un « non mesurable » seul rend le passage NON CONCLUANT (code 3, nommé) — jamais un succès ; un vrai KO, ou un passage "
     "qui a planté, l'emporte (code 1)", _passage.get("bilans") == [0, 3, 1, 1, 1, 1] and _passage.get("codes") == [0, 1, 3, 1, 1]
     and len(_passage.get("nonMesures") or []) == 1 and "temps : non mesurable" in _passage["nonMesures"][0], _passage)
+
+# 12. (lot DH, étape 5) dans un titre en capitales, une unité, un symbole garde sa casse (js/commun.js, horsDesMots) : « s = 28 · t = 15 mm »
+# ne se lit pas « S = 28 · T = 15 MM ». Attendu écrit à la main : ce qui, dans chaque titre, n'est PAS un mot
+CASSE = [
+    ("Section 1 · aile horizontale · pied du congé · s = 28 · t = 15 mm", False, ["s", "t", "mm"]), ("k [kN/m³]", False, ["k", "[kN/m³]"]),
+    ("Flambement autour de y-y", False, ["y-y"]), ("Élancements c/t", False, ["c/t"]), ("dx (m)", False, ["dx", "m"]),
+    ("Le détail du calcul de l'aile d'acier", False, []), ("Par mètre de largeur (b = 1,2 m)", False, ["b", "m"]), ("Porte-à-faux", False, []),
+    ("f", True, ["f"]), ("pied", True, ["pied"]), ("hef = 100", False, ["hef"]), ("2e travée", False, ["2e"]), ("Masse linéique kg/m", False, ["kg/m"]),
+    ("Déversement (fourches, courbe d)", False, ["d"]), ("η max", False, ["η"]), ("Position · Portée", False, []), ("Module E en MPa", False, ["MPa"]),
+    ("jusqu'à x", False, ["x"]), ("n° de l'élément", False, ["n°"]), ("rotation en mrad", False, ["mrad"]), ("Vérification", False, []),
+]
+essai = ("const m = await import(" + json.dumps("file://" + os.path.join(WEB, "js", "commun.js")) + ");"
+         "const cas = " + json.dumps([[t, s] for t, s, _ in CASSE]) + ";"
+         "console.log(JSON.stringify(cas.map(([t, s]) => m.horsDesMots(t, s).map(([a, b]) => t.slice(a, b)))));")
+try:
+    r = subprocess.run(["node", "--input-type=module", "-e", essai], capture_output=True, text=True, timeout=60)
+    _casse = json.loads(r.stdout.strip().split("\n")[-1])
+except Exception as e:  # noqa: BLE001
+    _casse = [str(e)] * len(CASSE)
+_nus = lambda l: [x.strip("[]()") for x in l]
+_faux = [(t, lu, att) for (t, _s, att), lu in zip(CASSE, _casse) if not isinstance(lu, list) or _nus(lu) != _nus(att)]
+chk(f"js/commun.js : dans un titre en capitales, les unités et les symboles gardent leur casse, les mots non ({len(CASSE)} titres, attendus à la main)",
+    not _faux, _faux[:4])
+_grec = [[x for x in re.findall(r"[α-ω]", t)] for t, _s, _a in CASSE]      # (avant l'étape 5 : les seules lettres grecques)
+chk("mutation · ne garder que les lettres grecques, comme avant : le contrôle rougit",
+    any(_nus(g) != _nus(att) for (_t, _s, att), g in zip(CASSE, _grec)))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

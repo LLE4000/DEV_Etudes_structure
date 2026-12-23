@@ -111,7 +111,7 @@
    pendant qu'un autre est coupé ; un choix qui ne tient pas prend son libellé court (js/plan.js, data-courts) ; si même
    le court ne tient pas (une toile très étroite), la barre passe — exceptionnellement — sur deux lignes (.serre) */
 .sf-barre > .field.select { height: 30px; min-width: 0; flex: 1 1 0; }
-.sf-barre > .field.select select { font-size: 12.5px; min-width: 0; text-overflow: ellipsis; }
+.sf-barre > .field.select select { font-size: 12.5px; min-width: 0; }
 .sf-barre > .sf-m-carte { max-width: 132px; }
 .sf-barre > .sf-m-cas { max-width: 150px; }
 .sf-barre > .sf-m-k { max-width: 112px; }

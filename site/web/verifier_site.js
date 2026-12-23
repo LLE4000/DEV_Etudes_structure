@@ -4,7 +4,7 @@
 // aucun nom coupé (mesure exacte du texte), le dessin visible et à sa taille.
 //
 //   python3 site/web/outils/serveur_local.py 8770 &      (le site avec les en-têtes de _headers, comme Cloudflare)
-//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|sol|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
+//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|sol|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|boites|boites:<clé>|demarrage[:sous-filtre,…]]
 //
 // « demarrage[:sous-filtre,…] » délègue à verifier_demarrage.js (le lot S4 : un moteur, pas de rechargement, aperçu,
 // fermeture…). SANS filtre — le passage complet —, verifier_demarrage.js est joué AUSSI, à la fin, avec tous ses
@@ -12222,6 +12222,18 @@ const principal = async () => {
         JSON.stringify({ gab2, dalle: pa.dalle, gestes, erreurs: g.erreurs.slice(0, 3) }));
       await c.close();
     }
+  }
+
+  // ---------------------------------------------- les BOÎTES (lot DH, étape 5, E1b) : rien ne sort de sa boîte ni de la fenêtre
+  // Aucune colonne de tableau hors de la fenêtre, aucune étiquette du site tronquée, aucune valeur coupée dans son champ, aucun texte
+  // hors de sa pastille, collé au bord de l'écran ou de sa carte, aucune unité en capitales — lu dans les boîtes, sur tout le site,
+  // à six largeurs (1 440, 1 280, 1 180, 1 024, 820, 390 px ; 320 px mesuré). Le bloc est dans verifier_boites.js ; il a son propre
+  // navigateur, comme les formats. Filtres : « boites » (tout), « boites:<clé du module> », « boites:pages » (accueil, projets,
+  // équipe, paramètres), « boites:biblio_<k> ».
+  if (!FILTRE || FILTRE === 'boites' || FILTRE.startsWith('boites:')) {
+    await require('./verifier_boites.js').jouer({ navigateur: b, BASE, verif, cle: FILTRE.startsWith('boites:') ? FILTRE.slice(7) : null,
+      pretEcran, echecEcran, montage, semerBasePrix });
+    if (FILTRE) { await b.close(); process.exit(codeSortie(ko)); }      // (joué seul : aucune note dans ce navigateur-ci, rien à reprendre)
   }
 
   // ---------------------------------------------------------------- retour à l'accueil

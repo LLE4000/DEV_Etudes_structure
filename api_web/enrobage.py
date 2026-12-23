@@ -491,7 +491,7 @@ def vue_tableaux(res: Dict) -> str:
     """Les tableaux de l'écran, la case retenue marquée : c_min,dur (classe structurale × exposition) et, pour le type
     de l'élément, les distances à l'axe au feu (durée × largeur)."""
     d, el = res["durabilite"], res["element"]
-    tete = "".join(f"<th>{C.esc(x)}</th>" for x in D.EXPO_CLASSES)
+    tete = "".join(f"<th>{C.esc(x).replace('/', '/<wbr>')}</th>" for x in D.EXPO_CLASSES)     # « XD3/ » ⏎ « XS3 » quand la place manque
     corps = ""
     for s in D.CLASSES_STRUCTURALES:
         cel = ""
