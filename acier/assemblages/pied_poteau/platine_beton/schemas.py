@@ -77,6 +77,12 @@ def _etiquette(S, x, y, txt, cls=("dl", "calc"), size=None):
     return _group(list(cls), [hit, _text([], None, None, txt, fs)], x=x, y=y, rot=0)
 
 
+def kn(x) -> str:
+    """Un effort CALCULÉ du dessin (C, T) : au dixième, les milliers séparés, comme les résultats de l'écran et la note (lot
+    DH, étape 5 : « T = 50 kN » à côté de « T = 49,6 kN »)."""
+    return EC.saisie(x, 1, 1) + " kN"
+
+
 def compression_etiquetee(R):
     """La résultante comprimée a-t-elle son étiquette « C = … kN » ? Non quand elle s'écrit « 0 kN » : sous un
     soulèvement, la platine ne s'appuie pas — l'étiquette couvrait le numéro d'une tige (relecture NA3 du 13/12/2026).
@@ -296,7 +302,7 @@ def plan(R, opt):
     poses = []
     if R.eq_ok and compression_etiquetee(R):
         s.append(_circle(["pt"], R.xC, -R.yC, 0.3 * fs))
-        txtC = "C = " + EC.saisie(R.C, 1, 1) + " kN"   # (au dixième, les milliers séparés, comme les résultats de l'écran — étape 5, S3, 6)
+        txtC = "C = " + kn(R.C)
         wC = S.tw(txtC) / 2 + 0.6 * fs
         x, y = _place(S, [(R.xC, -R.yC - 0.75 * fs), (R.xC, -R.yC + 1.55 * fs), (R.xC + wC, -R.yC + 0.35 * fs),
                           (R.xC - wC, -R.yC + 0.35 * fs)], txtC, fs, [(t["x"], -t["y"], rw) for t in R.tiges], [],
@@ -317,7 +323,7 @@ def plan(R, opt):
         if t["T"] > 1e-6:
             X, Y = t["x"], -t["y"]
             yl = Y - rw - 0.5 * fs if t["y"] >= 0 else Y + rw + 1.25 * fs
-            txtT = "T = " + EC.saisie(t["T"], 1, 1) + " kN"
+            txtT = "T = " + kn(t["T"])
             # deux tiges proches (4 files à 150 mm, BM2) : l'étiquette suivante ne couvre pas la précédente — elle
             # s'écarte d'un cran de la rangée (un cran : la hauteur de son cadre, 1,42·fs, et un jeu), puis de deux,
             # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était

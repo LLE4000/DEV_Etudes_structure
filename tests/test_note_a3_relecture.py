@@ -345,16 +345,21 @@ R_SOUL = R_de(asm("platine_beton", None, {"N_Ed": -400}))
 d_soul, _r = note("platine_beton", R_SOUL)
 ch_soul = chevauchements(d_soul[0]) + chevauchements(d_soul[-1])
 chk("pied de poteau à la main sous un soulèvement (NEd = −400 kN) : aucun chevauchement en page 1 ni sur le plan, et "
-    "pas d'étiquette « C = 0 kN »", not ch_soul and "C = 0 kN" not in d_soul[0].get_text(), ch_soul[:3])
+    "pas d'étiquette « C = 0,0 kN »", not ch_soul and "C = 0,0 kN" not in d_soul[0].get_text(), ch_soul[:3])
 SCH_PB = importlib.import_module("acier.assemblages.pied_poteau.platine_beton.manuel.schemas")
 SCH_SC = importlib.import_module("acier.assemblages.pied_poteau.platine_beton.schemas")
 numero0 = SCH_PB._numero
-with Muter(SCH_SC, "compression_etiquetee", lambda R: R.C > 1e-6,
-           SCH_PB, "_numero", lambda t, rw, fs: (1e9, 1e9, numero0(t, rw, fs)[2])):
+AVANT = (SCH_SC, "compression_etiquetee", lambda R: R.C > 1e-6, SCH_PB, "_numero", lambda t, rw, fs: (1e9, 1e9, numero0(t, rw, fs)[2]))
+with Muter(*AVANT):                                     # (lot DH, étape 5 : la note range ses étiquettes ensemble)
+    d_r, _r = note("platine_beton", R_SOUL)
+    ch_r = chevauchements(d_r[0])
+with Muter(*AVANT, PL, "ranger", lambda dessin, *_a, **_k: dessin):
     d_m, _r = note("platine_beton", R_SOUL)
     ch_m = chevauchements(d_m[0])
-chk("mutation — les étiquettes d'avant (« C = 0 kN » posée, le numéro d'une tige qui n'est pas un obstacle) : « C = 0 "
-    "kN » couvre le numéro « 4 », le contrôle rougit", bool(ch_m) and "C = 0 kN" in d_m[0].get_text(), ch_m[:2])
+chk("les étiquettes d'avant (« C = 0,0 kN » posée, le numéro d'une tige qui n'est pas un obstacle) : la passe commune les "
+    "écarte — « C = 0,0 kN » ne couvre rien", not ch_r and "C = 0,0 kN" in d_r[0].get_text(), ch_r[:2])
+chk("mutation — les mêmes, sans la passe commune : « C = 0,0 kN » couvre le numéro « 4 », le contrôle rougit",
+    bool(ch_m) and "C = 0,0 kN" in d_m[0].get_text(), ch_m[:2])
 # des tirages à graine fixe, géométries que le moteur accepte (une géométrie refusée — « Configuration impossible » —
 # se dessine telle quelle, NON VÉRIFIÉE : ses pièces sortent de la poutre)
 TIRES = {"doubles_cornieres": dict(V_Ed=(40, 400), p1S_u=(55, 90)), "plat_ame": dict(V_Ed=(40, 400), p1_u=(55, 90)),

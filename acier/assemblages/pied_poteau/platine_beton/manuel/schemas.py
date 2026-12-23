@@ -212,7 +212,7 @@ def plan(R, opt):
     poses = []
     if not opt.fabrication and R.eq_ok and SC.compression_etiquetee(R):
         s.append(_circle(["pt"], R.xC, -R.yC, 0.3 * fs))
-        txtC = "C = " + F(R.C, 0) + " kN"
+        txtC = "C = " + SC.kn(R.C)
         wC = S.tw(txtC) / 2 + 0.6 * fs
         x, y = _place(S, [(R.xC, -R.yC - 0.75 * fs), (R.xC, -R.yC + 1.55 * fs), (R.xC + wC, -R.yC + 0.35 * fs),
                           (R.xC - wC, -R.yC + 0.35 * fs)], txtC, fs, obstacles, segments, poses)
@@ -243,7 +243,7 @@ def plan(R, opt):
                        "start" if sx > 0 else "end"))
         if not opt.fabrication and t.get("T", 0) > T_MIN_ETIQ:
             yl = Y - rw - 0.6 * fs if t["y"] >= 0 else Y + rw + 1.3 * fs
-            txtT = "T = " + (F(t["T"], 1) if t["T"] < 10 else F(t["T"], 0)) + " kN"
+            txtT = "T = " + SC.kn(t["T"])
             # l'étiquette part du boulon vers l'intérieur de la platine : centrée, elle couvrait le numéro du
             # boulon, posé du côté extérieur (relecture du 01/11/2026). Deux boulons proches (une rangée serrée, ou le
             # texte de 7 pt de la note A3) : la seconde étiquette ne couvre pas la première — elle s'écarte d'un cran

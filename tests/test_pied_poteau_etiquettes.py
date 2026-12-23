@@ -182,9 +182,9 @@ try:
 finally:
     SC._place = SM._place = place
     peint = passe
-chk("sans la correction, BM2 (4 « T = 166 kN » et « C = 1015 kN ») et VAL-M2 (« T = 25 kN ») rougissent",
+chk("sans la correction, BM2 (4 « T = 166 kN » et « C = 1\u202f015,1 kN ») et VAL-M2 (« T = 25 kN ») rougissent",
     any(k.startswith("exemple BM2") for k in mut) and any(k.startswith("exemple VAL-M2") for k in mut)
-    and any(f.startswith("« C = 101") for k, v in mut.items() for f in v), [f for v in mut.values() for f in v if "C =" in f][:4])
+    and any(f.startswith("« C = 1\u202f015,1 kN »") for k, v in mut.items() for f in v), [f for v in mut.values() for f in v if "C =" in f][:4])
 chk("les mêmes places, la passe commune en plus (ce que peignent l'écran et la note) : aucune ne se couvre", not rangees, " ; ".join(rangees)[:300])
 poser = SC.poser_efforts
 try:

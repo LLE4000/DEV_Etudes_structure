@@ -139,10 +139,12 @@ def fautes(doc):
 
 
 # LA TAILLE des textes de dessin (lot DH, étape 5) : ce qu'imprime une note se lit sur papier. Le plus petit texte de dessin de
-# chaque GENRE ne descend pas sous ce plancher (pt, mesuré le 23/12/2026) : il ne fait que monter. Le garde-corps et le
-# plancher, à 6 pt (décision du 23/12/2026 : « Textes lisibles à l'impression ») ; un genre sous 6 pt est dit dans la mesure
-# datée (docs/site/mesures/). Un INDICE se lit avec son symbole (0,70 de son corps, comme dans les formules) : à part.
-PLUS_PETIT = {}
+# chaque GENRE ne descend pas sous ce plancher (pt) : il ne fait que monter. SIX points partout (décision du 23/12/2026 :
+# « Textes lisibles à l'impression ») — ou ce que le genre imprimait déjà de mieux. UN genre reste dessous, dit dans la mesure
+# datée (docs/site/mesures/2026-12-23_dessins_des_notes.md) : les fondations de grue, dont la note imprime les schémas de
+# l'écran à l'échelle de leur place. Un INDICE se lit avec son symbole (0,70 de son corps, comme dans les formules) : à part.
+PLUS_PETIT = {"assemblages": 6.0, "bois": 6.0, "corniere": 6.0, "dalle": 6.0, "fondation_grue": 4.5, "garde_corps": 6.0,
+              "kit": 6.0, "plancher": 6.0, "poutre": 6.0, "profil": 7.0, "saf": 7.0, "sections": 6.0, "soudures": 6.9}
 INDICE = (0.55, 0.80)                 # la taille d'un indice, en part de celle du symbole qu'il suit
 
 
