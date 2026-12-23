@@ -310,7 +310,10 @@ function direBords(c) {
   const reste = c.scrollWidth - c.clientWidth;
   const bords = reste > 1 ? (c.scrollLeft > 1 ? "g" : "") + (c.scrollLeft < reste - 1 ? "d" : "") : "";
   if (bords === (c.dataset.bords || "")) return;
-  if (bords) c.dataset.bords = bords; else delete c.dataset.bords;
+  if (!bords) { delete c.dataset.bords; return; }
+  // (les colonnes gardées à l'écran se posent au bord du cadre, par-dessus sa marge : sans elle, la suite se voyait à côté d'elles)
+  if (!c.dataset.bords) { const s = getComputedStyle(c); c.style.setProperty("--marge-g", s.paddingLeft); c.style.setProperty("--marge-d", s.paddingRight); }
+  c.dataset.bords = bords;
 }
 const tailles = typeof ResizeObserver === "function" ? new ResizeObserver((l) => {
   const vus = new Set();

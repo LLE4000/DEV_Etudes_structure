@@ -93,6 +93,7 @@
 .bib-enr thead th, .bib-anc thead th { text-align: center; }
 .bib-sections { font-size: 12.5px; }
 .bib-sections th, .bib-sections td { padding: 0 6px; height: 34px; }
+.bib-sections th.nm { padding-left: 10px; }
 .bib-sections td { text-align: center; }
 /* un tableau qui n'existe pas (le feu des poteaux et des voiles) : la bibliothèque le dit */
 .bib-vide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; min-height: 220px;
@@ -126,6 +127,7 @@
 .bib-pq-c { width: min(760px, 100vw); height: 100%; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: var(--shadow-pop); }
 .bib-pq-h { display: flex; align-items: flex-start; gap: 8px; padding: 14px 10px 12px 18px; border-bottom: 1px solid var(--line); }
 .bib-pq-h > div { margin-right: auto; min-width: 0; }
+.bib-pq-h > :not(div) { flex: none; }
 .bib-pq-h b { display: block; font-size: 14px; }
 .bib-pq-h span { display: block; font-size: 12px; color: var(--ink-3); }
 .bib-pq-b { overflow: auto; padding: 6px 18px 18px; }
@@ -137,6 +139,7 @@
 .bib-pq-t td.n { text-align: right; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bib-pq-t td.n .u { color: var(--ink-3); font-weight: 500; font-size: 11.5px; }
 .bib-pq-t td.rg { color: var(--ink-3); font-size: 11.5px; padding-left: 10px; }
+.bib-pq-t td:first-child { padding-left: 8px; }
 .bib-pq-t tr.maj td { background: var(--accent-soft); color: var(--ink); }
 .bib-pq-t tr.maj td.nm { color: var(--accent-hover); font-weight: 650; }
 .bib-pq-b .bib-av { margin-top: 10px; }

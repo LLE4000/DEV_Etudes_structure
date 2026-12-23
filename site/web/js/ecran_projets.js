@@ -70,7 +70,7 @@ export function ouvrirProjets(hote, ctx) {
     const actifs = md.projets.filter((p) => !p.archive);
     const t = tete("Le bureau", '<h1 class="h1">Projets</h1>', `${V.compter(actifs.length, "projet")} · ${V.compter(md.nbNotes, "note")}`);
     if (!md.projets.length) {
-      return `${t}<div class="vide bu-depart"><b>Aucun projet pour l'instant</b>Écrivez le nom d'un chantier dans le champ « Chercher ou créer un projet », puis Entrée.`
+      return `${t}<div class="vide bu-depart"><b>Aucun projet pour l'instant</b>Écrivez le nom d'un chantier dans le champ « Chercher ou créer », puis Entrée.`
         + `<span>Un projet peut avoir des sous-projets ; les notes de calcul s'y rangent.</span></div>`;
     }
     const carte = (p) => `<a class="card bu-carte${p.archive ? " archive" : ""}" href="${esc(adresseDe(p.nom))}"><div class="bu-carte-h"><span class="ic">${V.icone("folder")}</span><b title="${esc(p.nom)}">${esc(p.nom)}</b></div>`
@@ -112,7 +112,7 @@ export function ouvrirProjets(hote, ctx) {
     if (!sel.s) {
       if (!p.nb && !p.sous.length) h += '<p class="muted bu-vide">Ce projet est vide : « + Note » y crée une note de calcul ; un sous-projet (ci-dessous) les regroupe.</p>';
       h += `<form class="bu-creer bu-creer-sous" data-creer-sous="1" autocomplete="off"><div class="field text">${V.icone("plus")}`
-        + `<input name="nom" maxlength="${P.NOM_MAX}" placeholder="Nouveau sous-projet : son nom, puis Entrée" aria-label="Nom du nouveau sous-projet" enterkeyhint="done"></div>`
+        + `<input name="nom" maxlength="${P.NOM_MAX}" placeholder="Nouveau sous-projet : son nom" aria-label="Nom du nouveau sous-projet" enterkeyhint="done"></div>`
         + `<button type="submit" class="btn sm primary">Créer</button></form>`;
     }
     return h;
