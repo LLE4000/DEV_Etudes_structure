@@ -98,8 +98,9 @@ export function veillerLignes(racine) {
     return r;
   };
   const rectsDe = (p) => (p.a ? [p.a.getBoundingClientRect()].filter((r) => r.width) : rects(p.n, 0, p.n.data.length));
-  // une nouvelle ligne : le morceau suivant repart à GAUCHE de la fin du précédent, et plus bas (un indice, un exposant suit)
-  const nouvelle = (p, r) => r.left < p.right - 1 && r.top + r.bottom > p.top + p.bottom + 4;
+  // une nouvelle ligne : le morceau suivant repart à GAUCHE de la fin du précédent, et plus bas (un indice, un exposant suit) ; ou
+  // il est tout entier dessous (un « = » seul sur la ligne, la suite en retrait)
+  const nouvelle = (p, r) => (r.left < p.right - 1 && r.top + r.bottom > p.top + p.bottom + 4) || r.top > p.bottom - 3;
   function uneLigne(f) {
     let prec = null;
     for (const p of f) for (const r of rectsDe(p)) { if (prec && nouvelle(prec, r)) return false; prec = r; }
@@ -138,8 +139,10 @@ export function veillerLignes(racine) {
         for (let k = 0; k < rs.length; k++) {
           const r = rs[k];
           if (prec && nouvelle(prec, r)) { ligne++; if (w.l1 >= 0) w.coupes.push(k ? fr.k + rangCoupe(fr, k) : fr.k); }
+          // (la largeur d'un mot va du bord de son premier signe à celui du dernier : la marge d'un gras, d'un indice en est)
+          w.l += w.l2 === ligne ? Math.max(0, r.right - w.d) : r.width;
           if (w.l1 < 0) { w.l1 = ligne; w.g = r.left; }
-          w.l2 = ligne; w.d = r.right; w.l += r.width;
+          w.l2 = ligne; w.d = r.right;
           prec = r;
         }
       }
@@ -180,23 +183,34 @@ export function veillerLignes(racine) {
   const auSigne = (t, k) => (C.PRODUITS + C.DIVISION).includes(t[t[k - 1] === CESURE ? k - 2 : k - 1] || " ");
   const atomes = (mots, i, j) => mots.slice(i, j).map((m, q) => ({ t: m.t, l: m.l, m: i + q, de: 0, a: m.t.length }));
   const tenir = (W, esp) => (as) => { let s = 0; as.forEach((a, k) => { s += a.l + (k < as.length - 1 && !a.colle ? esp : 0); }); return s <= W; };
+  const parMots = (mots) => ({
+    texte: (a) => a.t, espace: (a) => !a.colle, insecables: (a) => C.positionsInsecables(a.t), signes: (a) => C.positionsSignes(a.t),
+    scinder: (a, k) => [morceau(mots, a, a.de, a.de + k), morceau(mots, a, a.de + k + 1, a.a)],
+    couper: (a, k) => [Object.assign(morceau(mots, a, a.de, a.de + k + 1), { colle: true }), morceau(mots, a, a.de + k + 1, a.a)],
+  });
+  // les mots tels que la règle les LIT, coupés aussi à leurs insécables : « = 177,8 » tenu d'un bloc reste « = » puis un nombre
+  function lus(mots) {
+    const P = [];
+    mots.forEach((m, i) => { let de = 0; for (const t of m.t.split(NBSP)) { if (t) P.push({ t: t.replace(SANS_LARGEUR, ""), m: i, de, a: de + t.length }); de += t.length + 1; } });
+    return P;
+  }
   // le nombre de lignes qui finissent mal (la coupure de secours d'un groupe plus large que sa boîte n'en est pas une)
   function fautes(mots, W) {
-    const ts = mots.map((m) => m.t);
-    let n = 0, esp = 0;
-    for (let i = 0; i < mots.length; i++) {
-      for (const k of mots[i].coupes) if (!compose(ts[i], k) && !(mots[i].l > W - 1 && auSigne(ts[i], k))) n++;
-      if (i + 1 >= mots.length || mots[i + 1].l1 === mots[i].l2 || C.motif(ts, i) === null) continue;
-      esp = esp || espaceDe(mots);
-      let d = i, e = i + 1;
-      while (d > 0 && C.motif(ts, d - 1) !== null) d--;
-      while (e + 1 < ts.length && C.motif(ts, e) !== null) e++;
-      const g = atomes(mots, d, e + 1);
-      if (tenir(W - 1, esp)(g) || ![-1, 0, 1].some((t) => {
-        let k = d;
-        return C.secours(g, tenir(W + t, esp), { texte: (a) => a.t }).some((m) => (k += m.length) === i + 1);
-      })) n++;
-    }
+    let n = 0, P = null, ts, esp, dernier = 0;
+    mots.forEach((m, i) => {
+      for (const k of m.coupes) if (!compose(m.t, k) && !(m.l > W - 1 && auSigne(m.t, k))) n++;
+      if (i + 1 >= mots.length || mots[i + 1].l1 === m.l2) return;
+      if (!P) { P = lus(mots); ts = P.map((x) => x.t); esp = espaceDe(mots); }
+      while (dernier + 1 < P.length && P[dernier + 1].m <= i) dernier++;
+      if (C.motif(ts, dernier) === null) return;
+      let d = dernier, e = dernier + 1;
+      while (d > 0 && (P[d - 1].m === P[d].m || C.motif(ts, d - 1) !== null)) d--;
+      while (e + 1 < P.length && (P[e + 1].m === P[e].m || C.motif(ts, e) !== null)) e++;
+      const g = P.slice(d, e + 1).map((x) => Object.assign(morceau(mots, x, x.de, x.a), { t: x.t }));
+      const finit = (l) => { const x = l[l.length - 1]; return x.m === i && x.a >= P[dernier].a; };
+      if (tenir(W - 1, esp)(g) || ![-1, 0, 1].some((t) => C.secours(g, tenir(W + t, esp), { texte: (x) => x.t }).some(finit)
+        || C.secours(atomes(mots, P[d].m, P[e].m + 1), tenir(W + t, esp), parMots(mots)).some(finit))) n++;
+    });
     return n;
   }
 
@@ -218,23 +232,24 @@ export function veillerLignes(racine) {
 
   // Le repli d'un flux fautif à la largeur W : ses lignes voulues (sans leurs blancs), les caractères écrits pour les obtenir
   function replier(b, mots, W) {
-    const lignes = C.replier(atomes(mots, 0, mots.length), tenir(W, espaceDe(mots)), {
-      texte: (a) => a.t, espace: (a) => !a.colle, insecables: (a) => C.positionsInsecables(a.t), signes: (a) => C.positionsSignes(a.t),
-      scinder: (a, k) => [morceau(mots, a, a.de, a.de + k), morceau(mots, a, a.de + k + 1, a.a)],
-      couper: (a, k) => [Object.assign(morceau(mots, a, a.de, a.de + k + 1), { colle: true }), morceau(mots, a, a.de + k + 1, a.a)],
-    });
+    const lignes = C.replier(atomes(mots, 0, mots.length), tenir(W, espaceDe(mots)), parMots(mots));
     const fins = new Set(), dans = [], ts = mots.map((m) => m.t), gestes = [];
     for (const l of lignes.slice(0, -1)) {
       const a = l[l.length - 1];
       if (a.a === ts[a.m].length) fins.add(a.m); else dans.push([a.colle ? "signe" : "insecable", a.m, a.a]);
     }
-    // (ce que la règle interdit est lié dans TOUT le texte : le navigateur remplit ses lignes comme la règle)
-    for (let i = 0; i + 1 < mots.length; i++) if (mots[i].blanc && !fins.has(i) && C.motif(ts, i) !== null) gestes.push(["lier", i, ts[i].length + 1]);
+    // Ce que la règle interdit est lié dans TOUT le texte : le navigateur remplit ses lignes comme la règle. Pas à côté d'un
+    // élément posé en ligne (une pastille) : le navigateur coupe là quoi qu'on écrive, l'insécable ne ferait qu'un retrait
+    const P = lus(mots), tp = P.map((x) => x.t), pose = (i, k) => mots[i].fr[k < 0 ? mots[i].fr.length - 1 : k].a;
+    for (let j = 0; j + 1 < P.length; j++) {
+      const i = P[j].m;
+      if (P[j + 1].m !== i && mots[i].blanc && !fins.has(i) && !pose(i, -1) && !pose(i + 1, 0) && C.motif(tp, j) !== null) gestes.push(["lier", i, ts[i].length + 1]);
+    }
     gestes.push(...dans);
+    // (un trait dans un mot : le navigateur peut couper après lui, aussi dans un mot qu'il n'avait pas encore coupé)
     mots.forEach((m, i) => {
-      if (m.coupes.every((k) => compose(m.t, k))) return;
       const ks = new Set(m.coupes);
-      for (let k = 1; k < m.t.length; k++) if ("-\u2010–—/".includes(m.t[k - 1])) ks.add(k);
+      for (let k = 1; k < m.t.length; k++) if (/[-\u2010–—]/.test(m.t[k - 1]) || (m.t[k - 1] === "/" && !/[\w(]/.test(m.t[k]))) ks.add(k);
       for (const k of ks) if (!compose(m.t, k) && !dans.some((x) => x[1] === i && x[2] === k)) gestes.push(["coller", i, k]);
     });
     gestes.sort((x, y) => y[1] - x[1] || y[2] - x[2]);          // (de la fin vers le début : une écriture ne déplace pas les suivantes)
@@ -250,15 +265,30 @@ export function veillerLignes(racine) {
   // un morceau d'un mot que le repli de secours a scindé : son texte et sa largeur mesurée
   function morceau(mots, a, de, fin) {
     const m = mots[a.m];
-    let l = 0;
+    let l = 0, prec = null;
+    const compter = (r) => { l += prec && !nouvelle(prec, r) ? Math.max(0, r.right - prec.right) : r.width; prec = r; };
     for (const fr of m.fr) {
-      if (fr.a) { if (fr.k >= de && fr.k < fin) l += fr.a.getBoundingClientRect().width; continue; }
+      if (fr.a) { if (fr.k >= de && fr.k < fin) compter(fr.a.getBoundingClientRect()); continue; }
       const i = Math.max(de, fr.k), j = Math.min(fin, fr.k + fr.j - fr.i);
-      if (i < j) for (const r of rects(fr.n, fr.i + i - fr.k, fr.i + j - fr.k)) l += r.width;
+      if (i < j) rects(fr.n, fr.i + i - fr.k, fr.i + j - fr.k).forEach(compter);
     }
     return { t: m.t.slice(de, fin), l, m: a.m, de, a: fin };
   }
   const nu = (t) => t.replace(SANS_LARGEUR, "").replace(/[ \t\n\r\f\u00a0\u202f]/g, "");
+  // les coupures d'un mot vues après l'écriture (là où il n'en avait pas) : rendues à ses mots d'origine, elles seront collées
+  function retenir(mots, vus) {
+    const places = [];
+    mots.forEach((m, i) => { for (let k = 0; k < m.t.length; k++) if (nu(m.t[k])) places.push([i, k]); });
+    let n = 0;
+    for (const v of vus) {
+      const long = nu(v.t).length;
+      for (const k of v.coupes) {
+        const q = places[n + nu(v.t.slice(0, k)).length];
+        if (q && q[1] > 0 && !mots[q[0]].coupes.includes(q[1])) mots[q[0]].coupes.push(q[1]);
+      }
+      n += long;
+    }
+  }
   function lignesVues(mots) {
     const l = [];
     for (const m of mots) {
@@ -313,6 +343,7 @@ export function veillerLignes(racine) {
         const n = fautes(mots, x.W);
         if (!n) continue;
         if (essai === ESSAIS - 1) { if (n < x.avant) continue; compte.abandons++; }
+        retenir(x.mots, mots);
         encore.push(x);
       }
       for (const x of encore) { const autres = x.b.ops.filter((o) => !x.ops.includes(o)); x.b.ops = x.ops; rendre(x.b); x.b.ops = autres; }

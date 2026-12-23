@@ -217,8 +217,8 @@ chk("« --module dalle » à la ligne de commande joue exactement les morceaux d
 _lignes = PP.eclater(PP.MORCEAUX)
 _mjs = open(os.path.join(RACINE, "site", "web", "js", "modules.js"), encoding="utf-8").read()
 _bibs = sorted(re.findall(r'"([a-z_]+)"\s*:\s*\{[^{}]*?"page"\s*:\s*"bibliotheque-', _mjs))
-_attendus = sorted([f"lignes:{k}" for k in CLES if k not in PP._L.modules_absorbes(RACINE)] + ["lignes:pages"] + [f"lignes:biblio_{k}" for k in _bibs])
-chk(f"« lignes » se joue éclaté : chaque module servi, les pages communes, chaque bibliothèque ({len(_attendus)} morceaux), les autres morceaux intacts",
+_attendus = sorted([f"lignes:{k}" for k in CLES if k not in PP._L.modules_absorbes(RACINE)] + ["lignes:pages", "lignes:observateur"] + [f"lignes:biblio_{k}" for k in _bibs])
+chk(f"« lignes » se joue éclaté : chaque module servi, l'observateur seul, les pages communes, chaque bibliothèque ({len(_attendus)} morceaux), les autres morceaux intacts",
     len(_bibs) == 3 and sorted(m for m in _lignes if m.startswith("lignes")) == _attendus
     and [m for m in _lignes if not m.startswith("lignes")] == [m for m in PP.MORCEAUX if m != "lignes"], (_bibs, _lignes))
 _vraies = PP.LIGNES_COMMUNES

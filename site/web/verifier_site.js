@@ -12229,7 +12229,7 @@ const principal = async () => {
   // coupé en deux — lu dans les boîtes, à chaque écran que les cas de référence savent ouvrir, au PC, aux deux tablettes et au
   // téléphone (320 px mesuré). Le bloc est dans verifier_lignes.js (la lecture dans la page, le jugement par la règle des
   // notes) ; il a ses propres navigateurs, comme les formats. Filtres : « lignes » (tout), « lignes:<clé du module> »,
-  // « lignes:pages » (accueil, projets, équipe, paramètres), « lignes:biblio_<k> ».
+  // « lignes:pages » (accueil, projets, équipe, paramètres), « lignes:biblio_<k> », « lignes:observateur » (js/lignes.js seul, sans moteur).
   if (!FILTRE || FILTRE === 'lignes' || FILTRE.startsWith('lignes:')) {
     await require('./verifier_lignes.js').jouer({ navigateur: b, BASE, verif, cle: FILTRE.startsWith('lignes:') ? FILTRE.slice(7) : null,
       pretEcran, echecEcran, montage, semerBasePrix });

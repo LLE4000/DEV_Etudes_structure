@@ -1,6 +1,7 @@
 // LES LIGNES DE L'ÉCRAN, comme l'œil les lit (lot DH, étape 5, E1 — le défaut (3) du bureau, « une valeur coupée de son
 // “ = ” en fin de ligne », à l'écran). Bloc « lignes » du harnais : verifier_site.js le joue, seul (« lignes »), par module
-// (« lignes:<clé> » ; les pages communes : « lignes:pages » ; les bibliothèques : « lignes:biblio_<k> »).
+// (« lignes:<clé> » ; les pages communes : « lignes:pages » ; les bibliothèques : « lignes:biblio_<k> » ; l'observateur
+// éprouvé sur des phrases et des largeurs choisies, sans moteur : « lignes:observateur »).
 //
 //   node site/web/verifier_site.js http://127.0.0.1:8770 <captures> lignes:poutre
 //   LIGNES=tout …             chaque cas de référence du module (sinon les cas qui, ensemble, montrent presque tout)
@@ -47,8 +48,9 @@ const outilsDePage = () => {
   const SAUTES = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'TEXTAREA', 'SELECT', 'OPTION', 'DATALIST', 'INPUT', 'IFRAME', 'CANVAS', 'OBJECT', 'VIDEO', 'IMG', 'svg']);
   const BLANC = /[ \t\n\r\f]/;
   // une nouvelle ligne : le morceau suivant REPART à gauche de la fin du précédent, et plus bas (un indice ou un exposant
-  // de la même ligne descend ou monte, mais il suit)
-  const nouvelle = (p, r) => r.left < p.right - 1 && r.top + r.bottom > p.top + p.bottom + 4;
+  // de la même ligne descend ou monte, mais il suit) ; ou il est tout entier dessous (un « = » seul au bout d'un retrait :
+  // la ligne de suite, en retrait, commence plus à droite que lui)
+  const nouvelle = (p, r) => (r.left < p.right - 1 && r.top + r.bottom > p.top + p.bottom + 4) || r.top > p.bottom - 3;
   const net = (t) => t.replace(/[ \t\n\r\f]+/g, ' ').trim();
   const lieu = (e) => {
     const r = [];
@@ -96,9 +98,10 @@ const outilsDePage = () => {
         if (p.a) { m = m || { t: '', fr: [] }; m.fr.push({ a: p.a, k: m.t.length }); m.t += net(p.a.textContent) || '\u25a3'; continue; }
         const d = p.n.data;
         for (let i = 0; i < d.length;) {
-          if (BLANC.test(d[i])) { if (m) { mots.push(m); m = null; } i++; continue; }
+          // (un mot s'arrête aussi à une insécable : « = 177,8 » tenu d'un bloc se juge « = » puis « 177,8 »)
+          if (BLANC.test(d[i]) || d[i] === '\u00a0') { if (m) { mots.push(m); m = null; } if (mots.length) mots[mots.length - 1].libre = mots[mots.length - 1].libre || d[i] !== '\u00a0'; i++; continue; }
           let j = i;
-          while (j < d.length && !BLANC.test(d[j])) j++;
+          while (j < d.length && !BLANC.test(d[j]) && d[j] !== '\u00a0') j++;
           m = m || { t: '', fr: [] };
           m.fr.push({ n: p.n, i, j, k: m.t.length });
           m.t += d.slice(i, j);
@@ -133,12 +136,13 @@ const outilsDePage = () => {
             if (c && (r.bottom > c.b + 1 || r.top < c.h - 1)) x.hors = true;
           });
         }
+        x.colle = !w.libre;
         if (x.n1 >= 0) lus.push(x);
       }
       const W = anonyme ? Math.max(...R.map((r) => r.right)) - Math.min(...R.map((r) => r.left)) : e.clientWidth - s.pg - s.pd;
       if (W < 8) return;                       // (un texte pour lecteur d'écran, dans une boîte d'un pixel)
       const r1 = (v) => Math.round(v * 10) / 10;
-      sortie.push({ lieu: lieu(e), W: r1(W), mots: lus.map((x) => ({ t: x.t, l: r1(x.l), n1: x.n1, n2: x.n2, g: r1(x.g), d: r1(x.d), ...(x.coupes.length ? { coupes: x.coupes } : {}), ...(x.hors ? { hors: true } : {}) })) });
+      sortie.push({ lieu: lieu(e), W: r1(W), mots: lus.map((x) => ({ t: x.t, l: r1(x.l), n1: x.n1, n2: x.n2, g: r1(x.g), d: r1(x.d), ...(x.colle ? { colle: true } : {}), ...(x.coupes.length ? { coupes: x.coupes } : {}), ...(x.hors ? { hors: true } : {}) })) });
     };
 
     const traiter = (e) => {
@@ -388,8 +392,98 @@ const outilsDePage = () => {
     }
     return { compte, fautes };
   }
-  window.__lignes = { lire, etabli, messages, bibliotheque, page, image };
+
+  // L'OBSERVATEUR ÉPROUVÉ (js/lignes.js), sur des textes écrits ICI, sans moteur : chacun dans des boîtes de toutes les largeurs.
+  // Rend ce que l'œil lit (jugé dehors) et ce que l'observateur ne doit pas faire.
+  async function observateur(textes, largeurs) {
+    const compte = { flux: 0, lignes: 0, ecrans: 0 }, main = document.querySelector('main') || document.body, attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const L = await import(new URL('js/lignes.js', document.baseURI).href).catch(() => null), passes = () => (L && L.bilan() ? L.bilan().passes : -1);
+    const plat = (t) => t.replace(/[\u2060\u200b]/g, '').replace(/[ \u00a0]+/g, ' ').trim();
+    const hote = document.createElement('div');
+    hote.style.cssText = 'position:absolute;left:0;top:0;width:900px;background:#fff;font-size:13px;line-height:1.45;color:#111';
+    const boites = [];
+    for (const [i, t] of textes.entries()) for (const w of largeurs) {
+      const e = document.createElement(i % 2 ? 'p' : 'div');
+      e.id = `ol-${i}-${w}`;
+      e.style.cssText = `margin:0 0 6px;width:${w}px`;
+      e.innerHTML = t;
+      boites.push({ e, w, ecrit: e.textContent, elements: e.getElementsByTagName('*').length });
+      hote.append(e);
+    }
+    const cache = document.createElement('div');           // un onglet, une fenêtre : caché, puis montré
+    cache.hidden = true;
+    cache.innerHTML = `<p style="margin:0;width:118px">${textes[0]}</p>`;
+    hote.append(cache);
+    main.append(hote);
+    await image(4);
+    const etat = (b) => ({ id: b.e.id, w: b.w, change: b.e.textContent !== b.ecrit, texte: plat(b.e.textContent) === plat(b.ecrit), large: b.e.offsetWidth === b.w, seule: b.e.offsetHeight < 28, elements: b.e.getElementsByTagName('*').length === b.elements });
+    const r = { flux: lire(hote, compte), boites: boites.map(etat), compte };
+    const corrigee = boites.filter((b) => b.e.textContent !== b.ecrit);
+    r.corrigees = corrigee.length;
+    // --- au repos : aucune passe ne se relance (ni sur ses propres écritures, ni sur une largeur qui oscille)
+    const p0 = passes();
+    await attendre(900);
+    r.repos = passes() - p0;
+    // --- caché puis montré
+    cache.hidden = false;
+    await image(4);
+    r.montre = { flux: lire(cache, compte), change: cache.textContent !== `${boites[0].ecrit}` };
+    if (!corrigee.length) { hote.remove(); return r; }
+    const [a, b, c, d] = [0, 1, 2, 3].map((k) => corrigee[Math.floor((k + 0.5) * corrigee.length / 4)]);
+    // --- élargie : le texte revient à l'octet près ; rendue à sa largeur : corrigée comme avant
+    const corrige = a.e.textContent;
+    a.e.style.width = '890px';
+    await attendre(160); await image(3);
+    r.elargie = a.e.textContent === a.ecrit;
+    a.e.style.width = `${a.w}px`;
+    await attendre(160); await image(3);
+    r.resserree = a.e.textContent === corrige;
+    // --- sous une sélection, rien ne bouge ; à la copie, le texte est celui qui a été écrit ; lâchée, la boîte est reprise
+    const sel = document.getSelection(), avant = b.e.textContent;
+    sel.selectAllChildren(b.e);
+    b.e.style.width = '890px';
+    await attendre(160); await image(3);
+    r.sousSelection = b.e.textContent === avant && sel.toString().length > 10;
+    let copie = null;
+    const ecouter = () => { copie = document.getSelection().toString(); };
+    window.addEventListener('copy', ecouter);
+    document.execCommand('copy');
+    window.removeEventListener('copy', ecouter);
+    r.copie = copie !== null && plat(copie) === plat(b.ecrit) && !/[\u2060\u200b]/.test(copie) && (copie.match(/\u00a0/g) || []).length === (b.ecrit.match(/\u00a0/g) || []).length;
+    sel.removeAllRanges();
+    await attendre(60); await image(3);
+    r.lachee = b.e.textContent === b.ecrit;                 // (large : ses lignes finissent bien)
+    // --- un texte que l'écran réécrit : le sien, jamais l'ancien
+    c.e.textContent = 'Moment repris M = 12,34 kN·m et V = 56,78 kN sur 4 appuis';
+    await image(4);
+    r.reecrit = plat(c.e.textContent) === 'Moment repris M = 12,34 kN·m et V = 56,78 kN sur 4 appuis';
+    r.reecritFlux = lire(c.e, compte);
+    c.e.style.width = '890px';
+    await attendre(160); await image(3);
+    r.reecritLarge = c.e.textContent === 'Moment repris M = 12,34 kN·m et V = 56,78 kN sur 4 appuis';
+    // --- retirée de la page puis remise
+    d.e.remove(); await image(2); hote.append(d.e); await image(3);
+    r.remise = plat(d.e.textContent) === plat(d.ecrit);
+    hote.remove();
+    await image(2);
+    r.bilan = L ? L.bilan() : null;
+    return r;
+  }
+  window.__lignes = { lire, etabli, messages, bibliotheque, page, observateur, image };
 };
+
+// Les textes de l'épreuve de l'observateur : une phrase par famille de la règle, avec ses gras, ses indices, sa pastille
+const EPREUVE = [
+  'La poutre tient : M<sub>Ed</sub> = 40,85 kN·m, soit 74 % de M<sub>Rd</sub> = 55,20 kN·m (EN 1993-1-1, § 6.2.5).',
+  '<b>Choix du bureau</b> : 5 montants de 1\u202f100 mm, 7 combinaisons, tableau 3.3 et annexe A de l\'EN 1991-1-1 § 4.3.3.5.3.',
+  'h<sub>min</sub> = 0,0 + 5,5 = 5,5 cm ≤ h = 20 cm ; A<sub>s,néc</sub> = 120 mm² ≤ A<sub>s</sub> = 785 mm²',
+  'V⁰<sub>Rk,c</sub> = k<sub>9</sub> · d<sup>α</sup> · l<sub>f</sub><sup>β</sup> · √f<sub>ck</sub> · c₁<sup>1,5</sup> = 2,4 × 16<sup>0,1</sup> × 80<sup>0,07</sup> × √30 × 60<sup>1,5</sup> = 8\u202f210 N',
+  'Rupture du cône : N<sub>Rk,c</sub> = N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N·ψre,N·ψec,N·ψM,N / γ<sub>Mc</sub> = 41,30 kN',
+  'EN 1993-1-8:2005, § 6.2.4.1(6), tableau 6.2, figure 6.11 : boulons de classe 10.9, 2 rangées de 4 boulons M20.',
+  'état du classeur : « PAS OK » (le classeur dirait « OK ») · Ø12 e 150 mm · garde-corps de 3,60 m en 4 travées de 0,90 m',
+  'Contrainte <b>σ<sub>éq</sub> = 177,8 N/mm²</b> ≤ 235 N/mm², de 40,85 / 55,20 &lt; 1 : l\'assemblage tient <span class="chip p">74 %</span>',
+];
+const LARGEURS = [...Array.from({ length: 30 }, (_, i) => 62 + 13 * i), 890];          // de 62 à 439 px, puis une ligne
 
 // ================================================================ hors de la page : juger
 // Les fautes d'un flux lu (la règle : C, js/coupures.js du dépôt). Rend [{ sorte, motif, a, b }] — a, b : ce que l'œil lit
@@ -417,18 +511,27 @@ function jugerFlux(C, f) {
   ecarts.sort((a, b) => a - b);
   const esp = ecarts.length ? ecarts[Math.floor(ecarts.length / 2)] : 3.5;
   const at = (i, j) => M.slice(i, j).map((m, k) => ({ t: m.t, l: m.l, k: i + k }));
+  // les mêmes, tenus par leurs insécables (« 177,8 N/mm² » d'un bloc), comme la règle des notes les reçoit : { t, l, de, a }
+  const blocs = (i, j) => {
+    const out = [];
+    const bloc = (de, a) => { let l = 0; for (let k = de; k < a; k++) l += M[k].l + (k + 1 < a ? esp : 0); return { t: ts.slice(de, a).join('\u00a0'), l, de, a }; };
+    for (let de = i, k = i; k < j; k++) if (!M[k].colle || k === j - 1) { out.push(bloc(de, k + 1)); de = k + 1; }
+    return { out, scinder: (x, p) => { const n = x.t.slice(0, p).split('\u00a0').length; return [bloc(x.de, x.de + n), bloc(x.de + n, x.a)]; } };
+  };
   const tient = (W) => (as) => as.reduce((s, a) => s + a.l, 0) + esp * (as.length - 1) <= W;
   // le groupe (aucune coupure permise dedans) qui contient la coupure i | i + 1, et ses coupures de secours à la largeur W
   const secoursAdmis = (i) => {
     let d = i, e = i + 1;
-    while (d > 0 && C.motif(ts, d - 1, C.FIN) !== null) d--;
-    while (e + 1 < M.length && C.motif(ts, e, C.FIN) !== null) e++;
+    while (d > 0 && (M[d - 1].colle || C.motif(ts, d - 1, C.FIN) !== null)) d--;
+    while (e + 1 < M.length && (M[e].colle || C.motif(ts, e, C.FIN) !== null)) e++;
     const g = at(d, e + 1);
     if (tient(f.W - TOLERANCE)(g)) return false;           // le groupe tient dans sa boîte : rien à couper
     return [-TOLERANCE, 0, TOLERANCE].some((t) => {
       let k = d;
       for (const m of C.secours(g, tient(f.W + t), { convention: C.FIN, texte: (a) => a.t })) { k += m.length; if (k === i + 1) return true; }
-      return false;
+      const b = blocs(d, e + 1);
+      return C.secours(b.out, tient(f.W + t), { convention: C.FIN, texte: (a) => a.t, insecables: (a) => C.positionsInsecables(a.t), scinder: b.scinder })
+        .some((l) => l[l.length - 1].a === i + 1);
     });
   };
   const bout = (i) => ts.slice(Math.max(0, i - 3), i + 1).join(' ').slice(-46), tete = (i) => ts.slice(i, i + 4).join(' ').slice(0, 46);
@@ -506,7 +609,7 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
   const accueil = async () => { await pg.goto(`${BASE}/`); await pretEcran(pg); };
   await accueil();
   const { MODULES, BIBLIOTHEQUES } = await pg.evaluate(async () => { const m = await import('./js/modules.js'); return { MODULES: m.MODULES, BIBLIOTHEQUES: m.BIBLIOTHEQUES }; });
-  const toutes = [...Object.keys(MODULES).filter((k) => !MODULES[k].vers), 'pages', ...Object.keys(BIBLIOTHEQUES).map((k) => `biblio_${k}`)];
+  const toutes = [...Object.keys(MODULES).filter((k) => !MODULES[k].vers), 'pages', ...Object.keys(BIBLIOTHEQUES).map((k) => `biblio_${k}`), 'observateur'];
   const cles = cle ? [cle] : toutes;
   // aller à une page du site PAR l'application (un clic : le moteur reste démarré), puis attendre l'écran prêt
   const aller = async (href) => {
@@ -527,6 +630,24 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
       };
       let plantage = '';
       try {
+        if (k === 'observateur') {
+          if (F !== formats[0]) continue;                   // (des boîtes de largeur donnée : le format n'y change rien)
+          const o = await pg.evaluate(([t, l]) => window.__lignes.observateur(t, l), [EPREUVE, LARGEURS]);
+          const juger = (l) => l.flatMap((f) => jugerFlux(C, f).map((q) => ({ ...q, lieu: f.lieu })));
+          const mal = juger(o.flux), n = EPREUVE.length * LARGEURS.length, autres = (c) => o.boites.filter((b) => !b[c]).map((b) => b.id);
+          verif(`lignes · observateur : ${n} boîtes (${EPREUVE.length} phrases, une par famille de la règle, de ${LARGEURS[0]} à ${LARGEURS[LARGEURS.length - 2]} px) : aucune ligne ne finit mal, aucun nombre coupé ; ${o.corrigees} corrigées`,
+            !mal.length && o.corrigees > n / 4, `${mal.length} faute(s) · ${mal.slice(0, 5).map((x) => `[${x.lieu}] « ${x.a} » ⏎ « ${x.b} » (${x.motif})`).join(' ; ')}`);
+          verif('lignes · observateur : chaque boîte garde ses mots, ses éléments et sa largeur ; une phrase qui tient sur une ligne garde son texte à l\'octet près',
+            !autres('texte').length && !autres('elements').length && !autres('large').length && o.boites.some((b) => b.seule) && !o.boites.some((b) => b.seule && b.change),
+            JSON.stringify({ seules: o.boites.filter((b) => b.seule).length, texte: autres('texte').slice(0, 4), elements: autres('elements').slice(0, 4), large: autres('large').slice(0, 4) }));
+          verif('lignes · observateur : élargie, une boîte retrouve son texte à l\'octet près ; resserrée, la même correction ; un texte caché se corrige quand il paraît',
+            o.elargie === true && o.resserree === true && o.montre.change && !juger(o.montre.flux).length, JSON.stringify({ elargie: o.elargie, resserree: o.resserree, montre: o.montre.change }));
+          verif('lignes · observateur : au repos, aucune passe (pas de boucle) ; une sélection en cours ne bouge pas ; la copie rend le texte écrit par le site ; lâchée, la boîte est reprise',
+            o.repos === 0 && o.sousSelection && o.copie && o.lachee, JSON.stringify({ repos: o.repos, sousSelection: o.sousSelection, copie: o.copie, lachee: o.lachee }));
+          verif('lignes · observateur : un texte que l\'écran réécrit reste le sien (corrigé à son tour), une boîte retirée puis remise aussi',
+            o.reecrit && o.reecritLarge && o.remise && !juger(o.reecritFlux || []).length, JSON.stringify({ reecrit: o.reecrit, reecritLarge: o.reecritLarge, remise: o.remise, bilan: o.bilan }));
+          continue;
+        }
         if (k === 'pages') {
           for (const p of ['', 'projets', 'equipe', 'parametres']) { const e = await aller(`${BASE}/${p}`); if (e) throw new Error(`${p || 'accueil'} : ${e}`); await pg.waitForTimeout(p === 'parametres' ? 1500 : 200); verser(p || 'accueil', await pg.evaluate(() => window.__lignes.page())); }
         } else if (k.startsWith('biblio_')) {

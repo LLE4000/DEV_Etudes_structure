@@ -102,9 +102,9 @@ SECTIONS = {
 # les familles de filtres PAR MODULE de verifier_site.js : « module:dalle », « formats:dalle », « note_pdf:dalle »
 FAMILLES_PAR_MODULE = ("module:", "formats:", "note_pdf:", "lignes:")
 # « lignes » se joue ÉCLATÉ, un morceau par écran (« lignes:<clé> ») : tout d'un trait, il serait le plus long du passage. Ses
-# morceaux hors des modules : les pages communes et les bibliothèques (js/modules.js, BIBLIOTHEQUES : tests/
-# test_parcours_parallele.py les lie)
-LIGNES_COMMUNES = ("pages", "biblio_beton", "biblio_acier", "biblio_autres")
+# morceaux hors des modules : l'observateur éprouvé seul (quelques secondes, sans moteur), les pages communes et les
+# bibliothèques (js/modules.js, BIBLIOTHEQUES : tests/test_parcours_parallele.py les lie)
+LIGNES_COMMUNES = ("observateur", "pages", "biblio_beton", "biblio_acier", "biblio_autres")
 
 
 def _charger(chemin: str, nom: str):
