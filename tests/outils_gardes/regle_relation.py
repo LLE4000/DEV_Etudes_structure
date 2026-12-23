@@ -20,7 +20,9 @@ CE QUI EST LU : « A [unité] REL [symbole [=]] B [unité] » dans une même lig
 lues :
 - un A TERME d'une formule : un opérateur juste avant lui (« 2·a ≤ … », « x − 2 ≤ 3 », « 0,9 × 355 ≤ … ») — le « · »
   entouré d'espaces est un SÉPARATEUR (« 12,5 mm · 83 % »), pas un produit ;
-- un B terme d'une formule : un opérateur juste après lui (« ≤ 0,9 × 355 », « ≥ 1,2·d0 ») ;
+- un B terme d'une formule : un opérateur juste après lui (« ≤ 0,9 × 355 », « ≥ 1,2·d0 ») ; ou un B COLLÉ à une lettre
+  (« < 2d = 40 mm », « ≥ 1,2d0 ») : le coefficient d'un symbole, pas un nombre (Traitement de l'étape 4, 22/12/2026 — la
+  règle lisait « 35 mm < 2 » dans les notes des plats d'âme, 36 lieux mesurés au corpus complet) ;
 - deux unités écrites DIFFÉRENTES (« 3 m ≤ 25 mm » n'est pas une relation entre ces deux nombres).
 
 LA VALEUR NON ÉCRITE (constat « écritures » 3 : la colonne « Cellule » des contrôles de la grue écrivait « None ») : le
@@ -35,7 +37,7 @@ UNITE = (r"(?:kN·m/m|kN·m|kNm/m|kNm|kN/m²|kN/m|kN|N/mm²|N/mm|daN|N|MPa|kPa|P
 # le symbole entre la relation et B : sans chiffre ni signe de calcul (« fjd = », « N b,z,Rd », « posé », « pas max = »)
 _SYMBOLE = r"(?:[A-Za-zÀ-ÿΑ-ωµ_,.′'ʹ⁰-⁹₀-₉ₐ-ₜ ]{0,30}?=?\s*)?"
 _REL = re.compile(r"(?<![\w,.])(?P<a>" + NOMBRE + r")(?P<ua>\s*" + UNITE + r"(?![\w²³]))?\s*(?P<r>≤|≥|<|>)\s*" + _SYMBOLE
-                  + r"(?<![\w,.])(?P<b>" + NOMBRE + r")(?![\d,])(?P<ub>\s*" + UNITE + r"(?![\w²³]))?")
+                  + r"(?<![\w,.])(?P<b>" + NOMBRE + r")(?![\w,])(?P<ub>\s*" + UNITE + r"(?![\w²³]))?")
 # un terme de formule : un opérateur juste AVANT A (« · » collé : un produit ; entouré d'espaces : un séparateur)
 _AVANT_TERME = re.compile(r"(?:[×÷*/^+−-]\s*|·|–)$")      # (« – » : la borne d'un intervalle, « 95–100 % »)
 # … ou juste APRÈS B (et son unité)
@@ -117,6 +119,9 @@ CAS = [
     ("x − 2 ≤ 1", []),                                         # (A terme d'une formule)
     ("2·a ≤ 1", []),
     ("e1 = 22 mm ≥ 1,2·d0 = 26,4 mm", []),                     # (B terme d'une formule)
+    ("articulation à justifier : e1 du plat = 35 mm < 2d = 40 mm", []),   # (B collé à une lettre : le coefficient de d)
+    ("e1 = 30 mm ≥ 1,2d0 = 26,4 mm", []),
+    ("e1 = 20 mm ≥ 26,4 mm requis", ["20 mm ≥ 26,4 mm"]),       # (suivi d'une espace : un nombre lu)
     ("f = 12,5 mm ≤ 15 mm · 83 %", []),                        # (« · » entouré d'espaces : un séparateur)
     ("f = 15,5 mm ≤ 15 mm · OK", ["15,5 mm ≤ 15 mm"]),
     ("3 m ≤ 25 mm", []),                                       # (deux unités différentes)

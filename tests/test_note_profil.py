@@ -1705,6 +1705,15 @@ chk("T6 — avec les taux, la variante se départage de 1 : « (6.61) 0,974 ; (6
     [m.group(0) for m in re.finditer(r"npl avec.{0,60}", avec13a + " | " + avec13b)])
 chk("T6 — le message du moteur aussi (l'écran le dit « pour information ») : « (6.62) 1,0003 »",
     "(6.62) 1,0003 — à confirmer." in rap13b["message"], rap13b["message"])
+# (Traitement de l'étape 4, 22/12/2026) la barre de R9 est dans la bande « attention » (95 à 100 %) : la note AVEC les taux
+# le dit (« CONFORME, ATTENTION », le mot de l'écran) ; SANS les taux, la bande est un taux — l'état se dit « CONFORME »
+# (``note_profil_page.niveau(rv, sans)``). La garde des notes sans les taux l'avait lu dans ces quatre notes du corpus.
+ATT13 = re.compile(r"(?i)\battention\b")
+chk("R9 — l'état de la barre dans la bande 95-100 % : « CONFORME, ATTENTION » avec les taux, « CONFORME » sans, aucun "
+    "« attention » dans la note sans les taux (N = 855,54 kN et N = 854,238 kN)",
+    "CONFORME, ATTENTION" in avec13a and "CONFORME, ATTENTION" in avec13b and "CONFORME" in sans13a
+    and not ATT13.search(sans13a) and not ATT13.search(sans13b),
+    [m.group(0) for m in ATT13.finditer(sans13a + " | " + sans13b)] + [m.group(0) for m in re.finditer(r"CONFORME.{0,20}", sans13a)][:3])
 # mutations : l'ancienne réserve ; une relation relue sur la valeur arrondie ; l'ancienne écriture de la variante
 _vraie13 = PG.RESERVES_SANS_VALEURS["npl_gamma_M0"]
 try:

@@ -74,10 +74,10 @@ def ligne_recap(el: Dict, r: Dict, impression: str, sans: bool) -> Dict:
     """Une barre au récapitulatif du document : son profilé retenu, son acier et son modèle, son taux (la règle de
     l'écran du site, une décimale), la dimensionnante et son état (les mots et la couleur de l'écran)."""
     rv = P.vue(r, impression)
-    niv = PG.niveau(rv)
+    niv = PG.niveau(rv, sans)
     modele = PG._modele(el) if el["mode"] == "chargee" else "efforts imposés"
     return dict(profil=f"{ecrite(rv['profil'])} {el['nuance']}", modele=modele, taux=None if sans else PG.taux_barre(rv),
-                dim=PG.nom_dimensionnant(rv), etat=PG.mot_etat(rv), couleur=PG.COULEURS.get(niv, "att"))
+                dim=PG.nom_dimensionnant(rv), etat=PG.mot_etat(rv, sans), couleur=PG.COULEURS.get(niv, "att"))
 
 
 # les colonnes du récapitulatif des barres (le kit : ``acier/note_a3/recapitulatif``, une source avec les assemblages)

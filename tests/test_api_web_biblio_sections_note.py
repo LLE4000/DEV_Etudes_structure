@@ -195,13 +195,15 @@ for nom in ("chs", "membrures", "plat89"):
 chk("membrures, A2 : un trou en ligne de groupe, « trou 2 », puis son arête « 1 »", "trou 2 1 arc" in a2(PAGES["membrures"]))
 # (K2.6) aucun chemin du dépôt dans la note : les motifs de la garde de l'écran, importés (une source). Le regard sur le PNG
 # de la note avait trouvé « rdm/section_controle » au titre de l'annexe A3, qu'aucun motif des notes ne lisait (« x/y.py »).
-import test_reperes_ecrans as REP  # noqa: E402
+# (Traitement de l'étape 4, 22/12/2026) importés de tests/motifs_chemins.py, plus de la garde de l'écran : l'importer
+# chargeait tests/outils_gardes/rejeu.py et regle_point.py — hors de la clé du corpus, que cette suite source fait.
+import motifs_chemins as MCH  # noqa: E402
 
 
 def chemins(pages):
     """Les chemins du dépôt lus dans une note (fichier de toute extension, module sans extension)."""
     t_ = " ".join(pages)
-    return [m.group(0) for _, motif in REP.MOTIFS_ECRAN for m in motif.finditer(t_)]
+    return [m.group(0) for _, motif in MCH.MOTIFS_ECRAN for m in motif.finditer(t_)]
 
 
 for nom in ("chs", "membrures", "plat89"):

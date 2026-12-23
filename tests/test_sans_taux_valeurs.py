@@ -74,6 +74,17 @@ from outils_notes import juge_sans_taux as JS  # noqa: E402
 for t_, att_ in JS.CAS:
     vu_ = JS.regle(t_)
     chk(f"la règle : « {t_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+# (lot DH, étape 4, Traitement du 22/12/2026) les repères que SEULES les notes lisent (« module » au sens de l'outil, une
+# cellule de classeur dans la prose) : leurs cas, et ils n'entrent pas dans la règle que la garde de l'écran importe
+for t_, att_ in JS.CAS_NOTES:
+    vu_ = JS.regle_notes(t_)
+    chk(f"la règle des notes : « {t_} » → {att_ or 'aucune faute'}", vu_ == att_, vu_)
+chk("les repères des notes seules ne sont pas dans la règle de l'écran (``_REPERES``, que tests/test_reperes_ecrans.py "
+    "importe) ; le juge des notes lit les deux", not set(m_ for m_, _r in JS._REPERES_NOTES) & set(m_ for m_, _r in JS._REPERES)
+    and JS.REPERES_NOTES == JS._REPERES + JS._REPERES_NOTES)
+_lus = [x_[0] for x_ in JS.valeurs("le calcul est celui du module · écart (C119, C120)", False, [])]
+chk("le juge des notes les lit sur une ligne (« du module », « (C119, C120) »)",
+    _lus == ["repère interne « module » au sens de l'outil", "repère interne : cellule de classeur dans la prose"], _lus)
 chk("la règle : un repère que la fin de ligne coupe (« tranché par le ⏎ bureau le ») est lu sur le repli recollé",
     [m_ for m_, *_r in JS.reperes_coupes({"replis": [{"lignes": ["voir tranché par le", "bureau le 04/11/2026."]}]})]
     == ["repère interne « tranché par le bureau le »"])

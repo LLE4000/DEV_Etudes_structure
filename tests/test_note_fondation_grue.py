@@ -556,15 +556,17 @@ chk("FGE-05 : la hauteur utile d, l'abscisse x de M max, M max,éq et Ω inf de 
     and U_["M max,éq"][0] == "943" and U_["Ω inf"][0] == "3 777" and all(sum(l.values()) >= 2 for _, l in U_.values()),
     {k: (a, dict(l)) for k, (a, l) in U_.items()})
 # (lot DH, étape 4, K4.3) TOUTE la note FGE-05 — les cotes NUES de la géométrie (« 89.43 », « 700.5 »), les rentrées des
-# pieux (« e = 18.4 cm »), les schémas, les noms : aucun nombre à point, jugé par la règle COMMUNE des gardes
-# (tests/outils_gardes/regle_point.py, importée). Le registre des notes garde les entrées d'avant jusqu'au Traitement : ce
-# contrôle-ci rougit si l'écriture « {x:g} » revient.
-from outils_gardes import regle_point as RP  # noqa: E402
+# pieux (« e = 18.4 cm »), les schémas, les noms : aucun nombre à point. La RÈGLE du point (tests/outils_gardes/
+# regle_point.py) n'est plus importée ici (Traitement de l'étape 4, 22/12/2026) : une suite qui fait des notes du corpus ne
+# charge aucun fichier hors de la clé du corpus (la garde du corpus, tests/outils_notes/gardes.py, le refusait au corpus
+# complet). Cette note EST un document du corpus (relevé à la ligne de ``U_`` plus haut) : la garde des notes
+# (tests/test_point_decimal_notes.py) la juge par la règle commune, son registre vidé de la grue au Traitement — elle
+# rougit si l'écriture « {x:g} » revient. Ici, les quatre écritures d'avant, nommées.
 TX_FGE05 = "\n".join(pages_de(generer(E_FGE05)))
-POINTS_FGE05 = [n for ligne in TX_FGE05.splitlines() for n, _ in RP.fautes(ligne)]
-chk("K4.3 · la note FGE-05 (a = 75,5 cm, h = 89,43 cm) n'écrit aucun nombre à point — cotes nues, rentrées des pieux, schémas "
-    "(avant : « 140 × 89.43 cm, portée 700.5 cm », « a = 75.5 », « e = 18.4 cm »)", "89,43" in TX_FGE05 and not POINTS_FGE05,
-    POINTS_FGE05[:6])
+AVANT_FGE05 = [x for x in ("89.43", "700.5", "75.5", "18.4") if x in TX_FGE05]
+chk("K4.3 · la note FGE-05 (a = 75,5 cm, h = 89,43 cm) écrit ses cotes à la virgule — cotes nues, rentrées des pieux, schémas "
+    "(avant : « 140 × 89.43 cm, portée 700.5 cm », « a = 75.5 », « e = 18.4 cm »)", "89,43" in TX_FGE05 and not AVANT_FGE05,
+    AVANT_FGE05)
 
 # ================================================================== 3. les dessins
 print("\n=== 3. Les dessins : le peintre, l'échelle du plan ===")

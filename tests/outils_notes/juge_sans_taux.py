@@ -78,6 +78,31 @@ _REPERES = [
     ("repère interne « brief »", re.compile(r"\bbrief\b", re.I)),
     ("repère interne « l'écran Streamlit »", re.compile(r"\bStreamlit\b", re.I)),
 ]
+# (lot DH, étape 4, Traitement du 22/12/2026 — E5 et E6 K2.6, décisions du 19/12/2026) des repères que les NOTES seules
+# lisent, MESURÉS au corpus complet avant d'entrer (ils n'y trouvent rien : docs/site/mesures/2026-12-22_*) — la garde de
+# l'écran (tests/test_reperes_ecrans.py) importe ``_REPERES`` seul : l'écran du bois et de l'âge écrit encore « Non couvert
+# par ce module », le sol ses modules de déformation (reliquats 58 et 59, étape 5) :
+# - « module » AU SENS DE L'OUTIL, quelle que soit la casse : précédé d'un déterminant (« du module », « ce module »,
+#   « les modules ») ; ce qui n'en est pas, par NATURE : une grandeur (module d'élasticité, de Young, de déformation, de
+#   cisaillement, de réaction, de section, modules efficaces ou plastiques…), « les modules déduits d'un CPT » (la SAF),
+#   le texte d'un lien « Ouvrir le module … » ;
+# - une CELLULE de classeur dans la prose, entre parenthèses : « (C119, … ) », « Zone 3 (C187) » ; les COLONNES du classeur
+#   de la grue restent (l'état du classeur après son verdict : « OK (G147) », « PAS OK (G147) », « LIMITE (G147) »,
+#   « A VERIFIER (G147) »), et ce qui n'est pas une cellule par nature : le repère d'une barre de la SAF après son
+#   diamètre (« 2 Ø16 (R12) »), une NUANCE d'acier (« (S355) ») et une PUBLICATION du SCI (« (P358, S355) », « h/tw,lim »
+#   des doubles cornières) — la mesure au corpus complet les avait lues, 988 lieux : aucun n'était une cellule
+_CELLULE = r"(?!S(?:235|275|355|420|450|460)\b|P3\d\d\b)[A-Z]{1,2}\d{2,4}"
+_REPERES_NOTES = [
+    ("repère interne « module » au sens de l'outil",
+     re.compile(r"(?i)(?<!ouvrir )\b(?:du|le|les|ce|ces|cet|au|aux|un|des|chaque|son|ses|notre|nos|votre|vos|tous\s+les)"
+                r"\s+modules?\b(?!\s+(?:d['’]\s*élasticité|de\s+young|d['’]\s*young|de\s+déformation|de\s+réaction|"
+                r"de\s+cisaillement|de\s+flexion|d['’]\s*inertie|élastiques?|plastiques?|efficaces?|pressiométriques?|"
+                r"œdométriques?|oedométriques?|sécants?|tangents?|de\s+résistance|de\s+section|déduits\s+d['’]un\s+CPT)\b)")),
+    ("repère interne : cellule de classeur dans la prose",
+     re.compile(r"(?<!\bOK )(?<!\bLIMITE )(?<!\bVERIFIER )(?<!\bVÉRIFIER )(?<!Ø\d )(?<!Ø\d\d )"
+                r"\((?:" + _CELLULE + r")(?:\s*[,;:]\s*(?:" + _CELLULE + r"|…))*\s*(?:,\s*…\s*)?\)")),
+]
+REPERES_NOTES = _REPERES + _REPERES_NOTES
 _NORMES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u00a0": " ", "\u202f": " ",
                          "\u2009": " ", "\u2007": " "})
 
@@ -172,7 +197,7 @@ def reperes_coupes(rel):
         car = any(x in au_cartouche for x in rp["lignes"])
         for i, (a, b) in enumerate(zip(ls, ls[1:])):
             colle = a + " " + b
-            for motif, rx in _REPERES:
+            for motif, rx in REPERES_NOTES:
                 for m in rx.finditer(colle):
                     if not (m.start() < len(a) < m.end()):    # le repère enjambe la fin de ligne…
                         continue
@@ -213,7 +238,7 @@ def valeurs(t, sans, etas, precedent=""):
     for m in _DE_LE.finditer(t):
         if not _INFINITIF.search(m.group(2).lower()):
             out.append((MOTIF_DE_LE, m.start(), m.end()))
-    for motif, rx in _REPERES:
+    for motif, rx in REPERES_NOTES:
         out += [(motif, m.start(), m.end()) for m in rx.finditer(t)]
     return out
 
@@ -681,6 +706,38 @@ def regle(t):
     if any(not _INFINITIF.search(m.group(2).lower()) for m in _DE_LE.finditer(t)):
         out.append("« de le » / « à le » devant un nom")
     return out
+
+
+def regle_notes(t):
+    """La règle des NOTES (ses cas) : ``regle`` et les repères que seules les notes lisent (``_REPERES_NOTES``)."""
+    return regle(t) + [m for m, rx in _REPERES_NOTES if rx.search(normaliser(t))]
+
+
+# (Traitement de l'étape 4) les cas des repères que seules les notes lisent — (texte, motifs attendus)
+CAS_NOTES = [
+    ("Le module est celui du classeur", ["repère interne « module » au sens de l'outil"]),
+    ("calculé par ce module", ["repère interne « module » au sens de l'outil"]),
+    ("hors du domaine du module", ["repère interne « module » au sens de l'outil"]),
+    ("le module d'élasticité E = 210 000 N/mm²", []),
+    ("le module de Young du bois", []),
+    ("Les modules déduits d'un CPT sont des corrélations", []),
+    ("aire et modules efficaces (EN 1993-1-5)", []),
+    ("Ouvrir le module Poutres béton armé", ["repère interne « module » + nom de module"]),
+    ("Module", []),
+    ("écart lu dans le classeur (C119, C120)", ["repère interne : cellule de classeur dans la prose"]),
+    ("Zone 3 (C187)", ["repère interne : cellule de classeur dans la prose"]),
+    ("valeurs (C119, …)", ["repère interne : cellule de classeur dans la prose"]),
+    ("néc. 203,4 > posé 203,2 mm² · PAS OK (G147)", []),
+    ("100,3 % · OK (G147)", []),
+    ("LIMITE (G147)", []),
+    ("bas Ø12/15 + 2 Ø16 (R12)", []),
+    ("traction (EC3)", []),
+    ("SOUDURE — DEUX CORDONS LE LONG DE LA PLATINE (C6)", []),
+    ("h/tw,lim (P358, S355)", []),
+    ("w,lim : c ≤ K·h/(h/tw)³ avec K = 110000 (S355)", []),
+    ("la feuille du classeur du déversement prenait 157 N/mm² (S355).", []),
+    ("écart lu dans le classeur (C119, C120) pour l'acier S355", ["repère interne : cellule de classeur dans la prose"]),
+]
 
 
 def correction(doc, motif):

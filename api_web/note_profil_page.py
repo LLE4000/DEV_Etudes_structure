@@ -77,13 +77,16 @@ def notation(t: str) -> str:
 
 
 # ------------------------------------------------------------------ l'état de la barre
-def niveau(rv: Dict) -> str:
-    """Le niveau de la barre (``profil._niveau``, la règle de l'écran et de la note)."""
-    return P._niveau(rv)
+def niveau(rv: Dict, sans: bool = False) -> str:
+    """Le niveau de la barre (``profil._niveau``, la règle de l'écran et de la note). SANS les taux, la bande « f » (95 à
+    100 %, « Conforme, attention ») se dit et se colore « Conforme » : la bande EST un taux (Traitement de l'étape 4,
+    22/12/2026 — la garde des notes sans les taux a lu « CONFORME, ATTENTION » dans les notes des réserves R9)."""
+    niv = P._niveau(rv)
+    return "p" if sans and niv == "f" else niv
 
 
-def mot_etat(rv: Dict) -> str:
-    return R.mot_niveau(niveau(rv))
+def mot_etat(rv: Dict, sans: bool = False) -> str:
+    return R.mot_niveau(niveau(rv, sans))
 
 
 def dimensionnante(rv: Dict):
@@ -172,7 +175,7 @@ def donnees(el: Dict, rv: Dict) -> List[str]:
 def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
     """Le bandeau de la page 1 (le contrat de ``page.Page.bandeau`` : ``(d) → y``)."""
     S = Encre()
-    niv = niveau(rv)
+    niv = niveau(rv, sans)
     col = {"ok": S.ok, "att": S.att, "ko": S.ko}[COULEURS.get(niv, "att")]
     titre_note = f"{TITRE} — {el.get('nom') or P.NOM_DEFAUT} · {ecrite(rv['profil'])}"
     methodes = " · ".join(M.METHODES[k] if k == "historique" else f"{M.METHODES[k]} ({rv['methodes'][k]['norme']})"
@@ -191,7 +194,7 @@ def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
         y -= 8
         d.line(MARGE, y, W - MARGE, y, S.ink, 1.0)
         y -= 15
-        x = MARGE + chip(d, MARGE, y - 3.2, mot_etat(rv).upper(), S.f_v, 6.6, "#FFFFFF", col) + 8
+        x = MARGE + chip(d, MARGE, y - 3.2, mot_etat(rv, sans).upper(), S.f_v, 6.6, "#FFFFFF", col) + 8
         t = taux_barre(rv)
         if t and not sans:
             t1 = "η max " + t

@@ -63,15 +63,10 @@ EXCLUSIONS = (
 )
 # (lot DH, étape 4, P11) les motifs PROPRES à l'écran, en plus de ceux du juge commun (qui ne voit qu'un chemin « x/y.py ») :
 # un chemin du DÉPÔT de toute extension, un chemin d'un MODULE du dépôt (« acier/resistances.Fv_Rd ») — jamais dans une
-# adresse (« https://… ») : le motif ne commence pas après « / », « : », « . », « @ »
-DOSSIERS_DU_DEPOT = ("acier", "api_web", "beton", "bois", "docs", "grues", "modules", "ndc_pdf", "outils", "plancher", "rdm",
-                     "site", "sol", "tests", "tools", "wasm")
-MOTIFS_ECRAN = (
-    ("repère interne : chemin d'un fichier du dépôt (toute extension)",
-     re.compile(r"(?<![\w/:.@-])[\w-]+(?:/[\w.-]+)+\.(?:py|json|js|mjs|md|csv|txt|pkl)\b")),
-    ("repère interne : chemin d'un module du dépôt",
-     re.compile(r"(?<![\w/:.@-])(?:" + "|".join(DOSSIERS_DU_DEPOT) + r")/[\w/.-]*\w")),
-)
+# adresse (« https://… ») : le motif ne commence pas après « / », « : », « . », « @ ». Ils vivent dans
+# tests/motifs_chemins.py (Traitement de l'étape 4) : la suite de la note de la Section quelconque les lit aussi, sans
+# charger cette garde ni tests/outils_gardes/ (une suite source du corpus des notes ne charge rien hors de sa clé).
+from motifs_chemins import DOSSIERS_DU_DEPOT, MOTIFS_ECRAN  # noqa: E402,F401
 # des repères CONNUS, qui ne sont pas à la part : (nom, motif, raison et qui le tranche) — au relevé, hors de l'échec
 A_TRANCHER = (
     ("la provenance du catalogue livré (sa méta « calcul » et « controle »)",
