@@ -41,7 +41,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
     Dessin, Feuille, Options, PALETTE, _circle, _group, _hachures, _path, _poly, _rect, _rect_pts, _rect_rompu, _text, vers_svg)
-from acier.formats import F, f0
+from acier.formats import F
 from acier.profiles.designation import ecrite         # (lot DH, étape 4, P9 — K4.7) les désignations écrites
 from acier.soudures import affichage as AF
 from acier.soudures.schemas import (_arc_moment, _bb, _bloc_efforts, _etendre, _fleche, _fs, _label, _nom, _normal,   # briques partagées
@@ -163,9 +163,10 @@ def _pas(x0: float, x1: float, pas: float) -> List[float]:
 # décimales au moins (« q_h = 0,50 kN/m », « 0,905 ») ; un EFFORT calculé par l'écrivain de la vue des soudures
 # (``affichage.effort`` : « V = 0,675 kN », comme sa vue sur la même page).
 def _cote(v: float) -> str:
-    """Une cote : telle que tapée sur le millième de mm (une saisie, une somme ou une moitié de saisies), sinon ``f0``."""
+    """Une cote : telle que tapée sur le millième de mm (une saisie, une somme ou une moitié de saisies), sinon au dixième
+    (l'écriture de ``f0``) — par UN écrivain, ``AF.saisie`` : les milliers s'écrivent pareil dans les deux cas."""
     v = round(float(v), 6)                     # (le bruit d'une somme de positions : 900,125 reste 900,125)
-    return AF.saisie(v) if AF.est_saisie(v) else f0(v)
+    return AF.saisie(v) if AF.est_saisie(v) else AF.saisie(v, 1)
 
 
 def _charge(x: float) -> str:

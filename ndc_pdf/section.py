@@ -292,6 +292,12 @@ def _ranger_libelles(libelles, bas, haut):
     return [max(y, bas + libelles[-1][2] + cumul[-1] - d) for y, d in zip(ys, cumul)]
 
 
+def _dans_l_ordre(ordre, ys):
+    """Les ordonnées rangées de haut en bas, rendues dans l'ordre où les libellés se déclarent : la coupe s'ÉCRIT dans cet
+    ordre-là (lits du haut, lits du bas, cadres, peau), celui où sa note se lit et se copie."""
+    return [y for _i, y in sorted(zip(ordre, ys))]
+
+
 def draw_dalle(c, x, y, w, h, sec, st, label_w=104):
     """
     Coupe(s) d'une BANDE DE DALLE (v2.1) : un schéma PAR DIRECTION —
@@ -521,9 +527,9 @@ def _bande_dalle(c, ox0, y0, core_w, zone_h, sec, sch, st, lab, sc, dernier):
         if yj is not None:
             milieu = (oy + yj) / 2.0
             libs.append(((ox + bw, milieu), milieu, 99, sec.get("h_pre_zone_label") or "prédalle", None, st.font))
-        libs.sort(key=lambda l: (-l[0][1], -l[2]) if l[2] != 99 else (-l[0][1], 0))
-        hs = [_hauteurs_libelle(st, bool(l[4])) for l in libs]
-        for (anchor, _y, _k, txt, sub, police), yy in zip(libs, _ranger_libelles([(l[1], *h_) for l, h_ in zip(libs, hs)], y0 + 1.0, y0 + zone_h - 1.0)):
+        ordre = sorted(range(len(libs)), key=lambda i: (-libs[i][0][1], 0 if libs[i][2] == 99 else -libs[i][2]))
+        ys = _ranger_libelles([(libs[i][1], *_hauteurs_libelle(st, bool(libs[i][4]))) for i in ordre], y0 + 1.0, y0 + zone_h - 1.0)
+        for (anchor, _y, _k, txt, sub, police), yy in zip(libs, _dans_l_ordre(ordre, ys)):
             _annot(anchor, yy, txt, sub, police)
     return exag
 
@@ -938,12 +944,10 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
             for (xsl, yl), (txt, sub) in zip(f_sup, labs_sup):
                 slot = yl + 16 if slot is None else min(yl + 16, slot - 15)
                 _lit(xsl, yl, slot, txt, sub)
-            slot, bas_ = None, []
+            slot = None
             for (xsl, yl), (txt, sub) in zip(f_inf, labs_inf):
                 slot = yl - 16 if slot is None else max(yl - 16, slot + 15)
-                bas_.append((xsl, yl, slot, txt, sub))
-            for lit in reversed(bas_):
-                _lit(*lit)
+                _lit(xsl, yl, slot, txt, sub)
         else:
             for (xsl, yl, txt, sub) in (
                 (xs_sup, y_sup, sec["lab_sup"], sec.get("lab_sup2")),
@@ -972,9 +976,10 @@ def _draw_section(c, x, y, w, h, sec, st, label_w=104):
             def _peau(yp):
                 _leader(c, peau_anchor[0], peau_anchor[1], lx - 14, yp, lx, st, st.muted)
                 _etiq(yp + 1.6, sec["peau"].get("label", "Armature de peau"), st.font_bold, st.label_size, st.ink)
-            libs.append((y_c - 0.01, y_c + 1.6 - pas_c * (len(labs_c) if sec.get("labs_cadre") else 1) - 14, *_hauteurs_libelle(st, False), _peau))
-        libs.sort(key=lambda l: -l[0])          # (tri stable : deux lits au même niveau gardent leur ordre)
-        for (*_l, ecrire), yy in zip(libs, _ranger_libelles([l[1:4] for l in libs], y + 11.0, y + h - 2.0)):
+            libs.append((y_c, y_c + 1.6 - pas_c * (len(labs_c) if sec.get("labs_cadre") else 1) - 14, *_hauteurs_libelle(st, False), _peau))
+        ordre = sorted(range(len(libs)), key=lambda i: (-libs[i][0], -libs[i][1]))      # (deux lits au même niveau gardent leur ordre)
+        ys = _ranger_libelles([libs[i][1:4] for i in ordre], y + 11.0, y + h - 2.0)
+        for (*_l, ecrire), yy in zip(libs, _dans_l_ordre(ordre, ys)):
             ecrire(yy)
 
     # ---- repère / échelle

@@ -23,7 +23,8 @@ Rien n'est recalculé ici : tout vient de ``R`` (moteur).
 import math
 
 from acier.js import N, mn, mx, js_str
-from acier.formats import F, f0
+from acier import ecriture as EC
+from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.schemas import (            # kit partagé
     Options, Feuille, Dessin,
     _rect, _poly, _path, _circle, _text, _group, _hachures, _rect_rompu, _section_I)
@@ -295,7 +296,7 @@ def plan(R, opt):
     poses = []
     if R.eq_ok and compression_etiquetee(R):
         s.append(_circle(["pt"], R.xC, -R.yC, 0.3 * fs))
-        txtC = "C = " + F(R.C, 1) + " kN"              # (au dixième, comme les résultats de l'écran — étape 5, S3, 6)
+        txtC = "C = " + EC.saisie(R.C, 1, 1) + " kN"   # (au dixième, les milliers séparés, comme les résultats de l'écran — étape 5, S3, 6)
         wC = S.tw(txtC) / 2 + 0.6 * fs
         x, y = _place(S, [(R.xC, -R.yC - 0.75 * fs), (R.xC, -R.yC + 1.55 * fs), (R.xC + wC, -R.yC + 0.35 * fs),
                           (R.xC - wC, -R.yC + 0.35 * fs)], txtC, fs, [(t["x"], -t["y"], rw) for t in R.tiges], [],
@@ -316,7 +317,7 @@ def plan(R, opt):
         if t["T"] > 1e-6:
             X, Y = t["x"], -t["y"]
             yl = Y - rw - 0.5 * fs if t["y"] >= 0 else Y + rw + 1.25 * fs
-            txtT = "T = " + F(t["T"], 1) + " kN"
+            txtT = "T = " + EC.saisie(t["T"], 1, 1) + " kN"
             # deux tiges proches (4 files à 150 mm, BM2) : l'étiquette suivante ne couvre pas la précédente — elle
             # s'écarte d'un cran de la rangée (un cran : la hauteur de son cadre, 1,42·fs, et un jeu), puis de deux,
             # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était
@@ -520,7 +521,7 @@ def domaine(R, opt=None):
     corps.append(_path(["axe"], [[(-E, 0), (E, 0)], [(0, -E), (0, E)]]))
     k = pas
     while k < E:
-        lab = f0(k)
+        lab = EC.saisie(k)                      # (un pas de 0,25 kN·m s'écrivait « 0,2 »)
         corps.append(_text([], k, 1.15 * fs, lab, 0.75 * fs))
         corps.append(_text([], -k, 1.15 * fs, "−" + lab, 0.75 * fs))
         corps.append(_text([], -1.2 * fs, -k + 0.28 * fs, lab, 0.75 * fs))
@@ -532,8 +533,8 @@ def domaine(R, opt=None):
         corps.append(_poly(["d1"], [(m1["x+"], 0), (0, -m1["y+"]), (-m1["x-"], 0), (0, m1["y-"])]))
     corps.append(_circle(["pt"], mx_, -my_, 0.32 * fs))
     corps.append(_text(["tx"], mx_ + 1.9 * fs, -my_ - 0.45 * fs, "MEd", 0.85 * fs))
-    corps.append(_text(["tx"], E - 2.4 * fs, -0.5 * fs, "Mx (kNm)", 0.85 * fs))
-    corps.append(_text(["tx"], 2.6 * fs, -E + 0.9 * fs, "My (kNm)", 0.85 * fs))
+    corps.append(_text(["tx"], E - 2.4 * fs, -0.5 * fs, "M_x (kN·m)", 0.85 * fs))
+    corps.append(_text(["tx"], 2.6 * fs, -E + 0.9 * fs, "M_y (kN·m)", 0.85 * fs))
     y0 = E + 1.7 * fs
     corps.append(_path(["d2"], [[(-E, y0), (-E + 2.2 * fs, y0)]]))
     corps.append(_text([], -E + 2.6 * fs + 0.56 * 0.75 * fs * 22, y0 + 0.28 * fs,
