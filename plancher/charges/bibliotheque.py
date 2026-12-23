@@ -147,7 +147,10 @@ def fy_piece(nuance: str, t: float) -> float:
     return MA.fy(nuance, t, "lamine")
 
 
-SOURCE_PROFILS = "acier/donnees/profiles.json"
+# la source d'une filière choisie au catalogue, telle que l'écran et la note l'écrivent : un NOM, jamais un chemin du dépôt (lot
+# DH, étape 5, S3 point 12 — reliquat 64 ; avant : le chemin du fichier). La table des anciens états la lit
+# (plancher/charges/migration.py).
+SOURCE_PROFILS = "catalogue des profilés du site"
 
 
 def profils(familles=("IPE", "HEA", "HEB")) -> Dict[str, Dict]:

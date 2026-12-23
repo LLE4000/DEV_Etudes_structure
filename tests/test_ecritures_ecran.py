@@ -64,12 +64,12 @@ EXCEPTIONS = [
      "les tableaux de coefficients des plaques, les diamètres de filetage de l'ISO 724, le tableau historique de h_u : les chiffres publiés"),
     ("une charge linéique du bois", 3, ("bois",), re.compile(r"p_d = |= [\d,]+ kN/m \|"),
      "g et p_d au millième de kN/m, dans le dessin comme dans la fenêtre (décision 7 bis : « p_d du bois ») ; la formule suivante les reprend"),
-    ("le moment au centre des gorges", 3, ("soudures",), re.compile(r"[MF]_?[xyz],G|\)_[xyz] = "),
-     "au millième de kN·m, comme sur le croquis et dans la note (la part des notes le nomme aussi)"),
     ("une colonne qui aligne ses décimales", 3, ("sol", "taux"), re.compile(r"\| [\d,\u202f ]+ \| [\d,\u202f ]+ \|"),
      "les tassements d'une tranche (mm, au millième), les longueurs du bordereau : une colonne garde les décimales de sa plus petite valeur"),
     ("le nom d'une fiche", 4, ("plancher",), re.compile(r"(?:OSB/3|composite) · (?:1000 × )?1[02][05]0"),
      "« Panneau OSB/3 · 1250 × 625 × 18 », « Plaque de grue composite · 1000 × 1000 » : le nom de la fiche, la clé qu'une note enregistrée retient"),
+    ("la taille d'un profilé", 4, ("bib:autres",), re.compile(r"^/tableau \|.*\| 900 \| 1000 \|"),
+     "les puces HEA, HEB, HEM… de l'éditeur de sections : « 1000 » finit la désignation « HEA 1000 »"),
 ]
 # ce qu'une AUTRE part de l'étape 5 corrige en même temps : {(règle, module, symbole, nombre ou endroit) : la part et le fichier}. La fusion
 # la VIDE ; une entrée qui ne sert plus se dit (elle est à ôter), elle ne rougit pas
@@ -81,7 +81,6 @@ EN_ATTENTE = {
     # les dessins de l'écran (part E2b)
     (1, "flambement", "NEd"): "E2b — api_web/dessin_flambement.py : N_Ed telle que tapée (C.saisie(N))",
     (1, "soudures", "Mx"): "E2b — le croquis du cas C5 : l'effort tel que tapé",
-    (1, "soudures", "Vy"): "E2b — le croquis du cas C5 : l'effort tel que tapé",
     # les écritures des notes (part E3b)
     (1, "plancher", "γG"): "E3b — plancher/charges/methode.py : γ_G avec son indice",
     (1, "plancher", "γQ"): "E3b — plancher/charges/methode.py : γ_Q avec son indice",
@@ -126,9 +125,11 @@ def juger(module: str, rep: dict, connues: set, servies: set, attendues: set) ->
                 out.append((3, (re.sub(r"\d", "#", ctx[-52:]),), f"{nb} — {ch} : …{ctx}…"))
         for nb, ctx in RG.sans_milliers(h):
             endroit = "/" + ch.split("/")[1]
+            if excuse(4, module, f"{ch} | {ctx}", servies):
+                continue
             if (4, module, endroit) in EN_ATTENTE:
                 attendues.add((4, module, endroit))
-            elif not excuse(4, module, f"{ch} | {ctx}", servies):
+            else:
                 out.append((4, (endroit, re.sub(r"\d", "#", ctx[-40:])), f"{nb} — {ch} : …{ctx}…"))
     return out
 

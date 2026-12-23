@@ -10,13 +10,14 @@ l'écran des vingt modules et des bibliothèques (décisions du bureau du 23/12/
   226 Mo de HTML et de SVG. Les mêmes règles lisent les deux états (`tests/outils_gardes/regle_grandeur.py`), exceptions nommées ôtées.
 - Python 3.12, sans navigateur : ce que le routeur rend. Ce que l'œil voit aux trois formats est jugé par le harnais.
 
-## Les trois règles de `tests/test_ecritures_ecran.py`
+## Les quatre règles de `tests/test_ecritures_ecran.py`
 
 | règle | avant | après |
 |---|---:|---:|
 | une grandeur écrite de deux façons sur son écran | 145 grandeurs, 923 lieux | @1@ |
 | un symbole sans son indice, ou avec son tiret bas ; « kNm » | 233 symboles, 15 447 lieux | @2@ |
 | un résultat aux décimales d'une saisie | 39 valeurs, 257 lieux | @3@ |
+| un nombre de quatre chiffres au moins sans l'espace de ses milliers | @4a@ | @4@ |
 
 Où elles étaient (avant) :
 - grandeurs doubles : assemblages 51 (« V_Ed 125 » dans le champ, « 125,0 » dans la bande ; « h_c » et « hc » ; « kNm » et « kN·m »),
@@ -25,6 +26,7 @@ Où elles étaient (avant) :
 - symboles : assemblages 127 (« VEd », « fub/γM2 », « Mj,Rd » : la règle d'avant ne s'appliquait pas aux phrases, et prenait des mots
   français pour des symboles, « assemblage l_ong »), bibliothèque Béton 45 (« calculée · α_cc · f_ck / γ_c »), cornière 12, catalogue 10,
   soudures 10, bibliothèque Acier 7, plancher 5, sol 3, et un ou deux dans huit autres écrans ;
+- milliers : @4d@
 - résultats : taux 25 (« L = n·l = 33 × 1,72 = 56,760 m »), âge 11 (« t = 12,192 j »), assemblages 2 (« M_pl,1 = 10,7972 kNm »),
   armatures 1 (« 18,964 kg/m »).
 
@@ -42,7 +44,6 @@ taux 3. Après : @reperes@.
 ## Le signe « − » et les refus
 
 - « -200 mm », « -37,1 mm » au trait d'union : assemblages 63 lieux, catalogue 2, sol 1, une bibliothèque → @signe@.
-- Milliers non groupés aux assemblages (« 11144,5 MPa », « 22300 mm² ») : 2 063 lieux → 0.
 - Les désignations brutes des menus des assemblages (« L90x90x10 ») : 4 428 → 0 (le cliquet descend).
 
 ## Les registres du moteur
