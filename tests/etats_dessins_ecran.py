@@ -63,6 +63,8 @@ NOM_LONG = "PermanentesM"           # (un nom de cas : douze caractères au plus
 # les six efforts d'un groupe de soudures : dans les axes du groupe (un cordon, un C…), ou dans ceux de la pièce (un tube, un profilé)
 EFFORTS_SOUDURES = (("efforts/Vx", "125,375"), ("efforts/Vy", "-88,5"), ("efforts/N", "42,25"), ("efforts/Mx", "3,5"), ("efforts/My", "-6,25"), ("efforts/Mz", "11,885"))
 EFFORTS_PIECE = (("efforts/FX", "125,375"), ("efforts/FY", "-88,5"), ("efforts/FZ", "42,25"), ("efforts/MX", "3,5"), ("efforts/MY", "-6,25"), ("efforts/MZ", "11,885"))
+# un jeu de réactions du Générateur SAF : les quatre charges verticales (kN) — sans jeu, il n'a pas de carte à peindre
+REACTIONS_SAF = (("reactions/0/P/0", "350"), ("reactions/0/P/1", "440,5"), ("reactions/0/P/2", "1440"), ("reactions/0/P/3", "35,25"))
 
 # ------------------------------------------------------------------ les cas construits
 DURS = {
@@ -216,9 +218,14 @@ DURS = {
         ("profilé soudé au tour, tous les efforts", [NEUF] + _mods(("prereglage", "profile"), *EFFORTS_PIECE)),
         ("groupe libre, tous les efforts", [NEUF] + _mods(("prereglage", "perso"), *EFFORTS_SOUDURES)),
     ],
+    "saf": [
+        ("un jeu, la carte des armatures", [NEUF] + _mods(*REACTIONS_SAF, ("vue/carte", "armatures"))),
+        ("contour de cinq sommets, la carte des tassements", [NEUF] + _mods(
+            *REACTIONS_SAF, ("dalle/forme", "contour"), ("dalle/sommets/+", "1"), ("dalle/sommets/4/0", "-1,125"), ("vue/carte", "w"))),
+        ("dalle étroite et longue, sans carte", [NEUF] + _mods(*REACTIONS_SAF, ("dalle/Lx", "7,5"), ("dalle/Ly", "18"), ("vue/carte", "aucune"))),
+    ],
 }
 INFORME = re.compile(r"^Charges et maintiens ramenés|^Ont suivi")      # (ce qu'un geste a changé avec lui : dit, pas refusé)
-SANS_ETAT = {"saf"}                    # (le Générateur SAF : sa plaque se calcule en minutes par CPython — ses états, le harnais les fait)
 
 
 def _empreinte(vues) -> str:
@@ -245,7 +252,7 @@ def etats(cles=None):
     """({module: [{id, nom, etat, vues}]}, [les refus des cas construits])."""
     CAS = _cas_de_reference()
     out, ko = {}, []
-    for cle in cles or [c for c in CAS if c not in SANS_ETAT]:
+    for cle in cles or list(CAS):
         vus = set()
         liste = [(f"{cle}-ref-{i:02d}", c["nom"], c["pas"], False) for i, c in enumerate(CAS.get(cle, []))]
         liste += [(f"{cle}-dur-{i:02d}", nom, pas, True) for i, (nom, pas) in enumerate(DURS.get(cle, []))]

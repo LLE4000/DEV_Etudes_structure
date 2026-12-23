@@ -654,6 +654,15 @@ def _entete(res: Dict, titre: str) -> str:
     return E.entete(titre.upper(), sous, [(res.get("geometrie") or {}).get("phrase", ""), charges], None)
 
 
+def _refaire(res: Dict, cle: str):
+    """La vue ``cle`` construite autour d'une taille de texte (``schemas.Papier`` : ses cotes et ses marges suivent) — l'écran la
+    demande pour la tablette debout et le téléphone (``dessin_kit``). Avant la fusion de l'étape 5, le schéma ne le sait pas : None."""
+    if not hasattr(SC, "Papier"):
+        return None
+    fn, opt = next(f for c, _t, f in SC.VUES if c == cle), SC.options_schemas()
+    return lambda taille, fini: fn(res, opt, papier=SC.Papier(taille, 9.0 / taille, C.largeur_ecran, fini))
+
+
 def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> str:
     """« Tout le calcul » d'un bloc (fenêtre ``s<i>``) : le tableau de toutes ses vérifications, chacune nommée par sa
     pièce, la plus chargée en tête ; puis le détail des formules, pièce par pièce."""
@@ -738,8 +747,8 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         pied_ck = f'<div class="ck-autres">Autres cas : {C.symb_math(b["autres"])}</div>' if b.get("autres") else ""
         volets += C.fenetre_calcul(k, TITRES_CALCUL.get(k, k), sous, hyps, lignes, _detail(b), pied_ck)
     # la toile : une feuille par vue du moteur, sous son en-tête technique
-    vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": DK.compositions(f"gc_{k}", t, d, SC.svg), "entete": _entete(res, t)}
-                                        for k, t, d in SC.vues(res)]
+    vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "entete": _entete(res, t),
+                                         "svg": DK.compositions(f"gc_{k}", t, d, SC.svg, _refaire(res, k))} for k, t, d in SC.vues(res)]
     # le statut de la NOTE (dès deux garde-corps) : le moins bon de ses éléments ; seul, le verdict le dit déjà
     nivs = [C.niveau(t) if (t := _taux(r)) is not None else "x" for r in resultats]
     statut = C.statut(next((n_ for n_ in ("x", "r", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""

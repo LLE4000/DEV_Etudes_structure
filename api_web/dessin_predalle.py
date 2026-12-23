@@ -330,8 +330,9 @@ def _coupe_joint(s: Dict, principale: str, h_mm: float, hp_mm: float, W: float, 
     g.append(_attache(X(L) + 0.2 * u, yb, xd + 0.4 * u, yb, u) + cote_c)
     lib = f"barres de couture {c0['libelle']} · 2 × {_mm(cote_mm)} mm (l₀ = {_mm(round(lg['l0']))} mm)"
     g.append(f'<rect x="0" y="{_f(yq + 1.0 * u)}" width="{_f(1.3 * u)}" height="{_f(0.22 * u)}" fill="{COUTURE}"/>')
-    g.append(_txt(1.7 * u, yq + 1.35 * u, escape(lib), 0.74 * u, ancre="start", gras=False))
-    return f'<g data-joint="{sec}">{"".join(g)}</g>', yq + 1.9 * u - y0, 0.4 * u, X(L) - W + droite
+    lignes = C.replier(lib, max(W + 4.4 * u, 22.0 * u) - 1.7 * u, 0.74 * u)
+    g += [_txt(1.7 * u, yq + (1.35 + 1.0 * n) * u, escape(li), 0.74 * u, ancre="start", gras=False) for n, li in enumerate(lignes)]
+    return f'<g data-joint="{sec}">{"".join(g)}</g>', yq + (0.9 + 1.0 * len(lignes)) * u - y0, 0.4 * u, X(L) - W + droite
 
 
 def _cle_betons(large: float, u: float, y: float, h_mm: float, hp_mm: float) -> Tuple[str, float]:
