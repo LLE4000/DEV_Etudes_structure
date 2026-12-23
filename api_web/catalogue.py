@@ -1008,14 +1008,17 @@ def fenetre_methode() -> str:
 
     def bloc(titre, corps):
         return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><div class="cat-txt">{corps}</div></div>'
+
+    def dit(t):                                     # (étape 5) « h − 2·tf − 2·r » : t<sub>f</sub>, comme le tableau et la fiche
+        return C.symb_math(C.indices(t))
     detail = (bloc("Le catalogue", "Profilés laminés, creux et reconstitués — dimensions normalisées, propriétés calculées depuis "
                                    f"le contour exact · {C.fr(len(CAT.profils()), 0)} profilés")
-              + bloc("Conventions", C.symb_math(m["conventions"]))
-              + bloc("Dimensions", "<ul>" + "".join(f"<li>{C.esc(s)}</li>" for s in m["sources"]) + "</ul>")
-              + bloc("Calcul", C.esc(m["calcul"]))
-              + bloc("Contrôle croisé", C.esc(m["controle"]))
-              + bloc("Définitions", "<ul>" + "".join(f"<li><b>{symbole(c)}</b> — {C.esc(t)}</li>" for c, _, t in m["definitions"]) + "</ul>")
-              + bloc("Familles", "<ul>" + "".join(f"<li><b>{C.esc(f)}</b> — {C.esc(lib)} · {C.esc(n)} · {C.esc(dsc)}</li>"
+              + bloc("Conventions", dit(m["conventions"]))
+              + bloc("Dimensions", "<ul>" + "".join(f"<li>{dit(s)}</li>" for s in m["sources"]) + "</ul>")
+              + bloc("Calcul", dit(m["calcul"]))
+              + bloc("Contrôle croisé", dit(m["controle"]))
+              + bloc("Définitions", "<ul>" + "".join(f"<li><b>{symbole(c)}</b> — {dit(t)}</li>" for c, _, t in m["definitions"]) + "</ul>")
+              + bloc("Familles", "<ul>" + "".join(f"<li><b>{C.esc(f)}</b> — {C.esc(lib)} · {C.esc(n)} · {dit(dsc)}</li>"
                                                   for f, lib, n, dsc in m["familles"]) + "</ul>"))
     return _fenetre_sans_tableau(C.fenetre_calcul("methode", "Méthode et sources", "d'où viennent les profilés et leurs propriétés",
                                                   hyps, [], detail), "Les sources et les définitions")

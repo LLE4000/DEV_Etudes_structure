@@ -805,13 +805,20 @@ def _relu(x: Optional[float], nd: int = 1) -> str:
     return C.saisie(x, nd, 3).replace("-", "−")
 
 
+def _effort(x: Optional[float]) -> str:
+    """Un effort au point de référence, dans le plan du joint (kN, kN·m) : tel que saisi (« 80 », « 80,125 ») quand il tombe sur le
+    millième — la saisie, un signe ou un axe changé —, à deux décimales sinon (tourné dans le repère du joint). UNE écriture pour
+    le cadre Efforts et la fenêtre de calcul : « 80,0 » et « 80,00 » s'y lisaient (lot DH, étape 5, reliquat 61 c)."""
+    return _relu(x, 0) if x is not None and AFF.est_saisie(x) else _fr(x, 2)
+
+
 _INDICE_TEXTE = re.compile(r"(?<![A-Za-zÀ-ÿ])([A-Za-zσητγαμβ])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")
 
 
 def _texte_indices(texte: str) -> str:
     """Un message du moteur en HTML : échappé, puis ses symboles écrits avec leur indice (« M_x » → M<sub>x</sub>,
     « f_vw,d » → f<sub>vw,d</sub>). Un symbole d'une lettre seulement : un nom saisi (« plat_A ») reste tel quel."""
-    return _INDICE_TEXTE.sub(r"\1<sub>\2</sub>", C.esc(texte))
+    return _INDICE_TEXTE.sub(r"\1<sub>\2</sub>", C.esc(C.indices(texte)))          # (« fu/(βw·γM2) » : f_u/(β_w·γ_M2), étape 5)
 
 
 def _fr_moteur(x: float, nd: int) -> str:
@@ -1499,9 +1506,9 @@ def _hypotheses(res: Dict) -> List[str]:
 def _efforts_fx(res: Dict) -> str:
     e = res["efforts"]
     lignes = [{"parts": ["R"], "res": f"({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm", "niveau": ""}]
-    for sym, v, u, nd in (("V_x", e.Vx / 1e3, "kN", 2), ("V_y", e.Vy / 1e3, "kN", 2), ("N", e.N / 1e3, "kN", 2),
-                          ("M_x", e.Mx / 1e6, "kN·m", 2), ("M_y", e.My / 1e6, "kN·m", 2), ("M_z", e.Mz / 1e6, "kN·m", 2)):
-        lignes.append({"parts": [sym], "res": f"{_relu(v, nd)} {u}", "niveau": ""})
+    for sym, v, u in (("V_x", e.Vx / 1e3, "kN"), ("V_y", e.Vy / 1e3, "kN"), ("N", e.N / 1e3, "kN"),
+                      ("M_x", e.Mx / 1e6, "kN·m"), ("M_y", e.My / 1e6, "kN·m"), ("M_z", e.Mz / 1e6, "kN·m")):
+        lignes.append({"parts": [sym], "res": f"{_effort(v)} {u}", "niveau": ""})
     return _fx(lignes)
 
 
@@ -2499,8 +2506,8 @@ def _champs_gabarit(etat: Dict, cas: Dict, res: Optional[Dict]) -> Dict:
     e = (res or {}).get("efforts")
     if e is not None:
         ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
-                     f"de joint : V<sub>x</sub> = {_relu(e.Vx / 1e3)} kN, V<sub>y</sub> = {_relu(e.Vy / 1e3)} kN, N = {_relu(e.N / 1e3)} kN, "
-                     f"M<sub>x</sub> = {_relu(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_relu(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_relu(e.Mz / 1e6, 2)} kN·m."
+                     f"de joint : V<sub>x</sub> = {_effort(e.Vx / 1e3)} kN, V<sub>y</sub> = {_effort(e.Vy / 1e3)} kN, N = {_effort(e.N / 1e3)} kN, "
+                     f"M<sub>x</sub> = {_effort(e.Mx / 1e6)} kN·m, M<sub>y</sub> = {_effort(e.My / 1e6)} kN·m, M<sub>z</sub> = {_effort(e.Mz / 1e6)} kN·m."
                      + phrase_axes(cfg))
     out["efforts"] = ef
     ac, pourquoi = acier_du_cas(cas)

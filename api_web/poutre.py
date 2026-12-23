@@ -654,7 +654,7 @@ def _cadres(i: int, s: Dict, rs: Dict) -> str:
             det += f'<div class="hint et-info">emprise {_cm(cd["x1"] - cd["x0"])}{C.NBSP}cm hors tout · {"cadre extérieur" if cd["complet"] else "cadre intérieur"}</div>'
         for it in obs:
             niv, txt = ETATS_OBS[it["etat_eff"]]
-            det += f'<div class="et-esp {niv}"><span class="et-pt-e {niv}"></span>{C.esc(it["texte"].split(" : ", 1)[-1])}<span class="et-esp-t">{txt}</span></div>'
+            det += f'<div class="et-esp {niv}"><span class="et-pt-e {niv}"></span>{_symboles(it["texte"].split(" : ", 1)[-1])}<span class="et-esp-t">{txt}</span></div>'
         if len(s["etriers"]) > 1:
             det += E.retirer(ch + ["-"], "Retirer cette ligne")
         out += f'<div class="et-piece" data-cible="s{i}.cadre-{k}">{tete}<div class="et-det">{det}</div></div>'
@@ -677,7 +677,7 @@ def _laterales(i: int, s: Dict, rs: Dict) -> str:
             f'<span class="et-txt">Latérales · {resume}</span>{_point(pire)}'
             f'<button type="button" class="et-dep" data-deplier="1" title="Latérales">{C.icon("chevron-down")}</button></div>')
     regle = (f"Automatique : écart entre lits 1 de {_cm(lat['ecart'])}{C.NBSP}cm"
-             + (f" &gt; s<sub>max</sub> = {_cm(lat['s_max'])}{C.NBSP}cm" if lat["n"] else f" ≤ s<sub>max</sub> = {_cm(lat['s_max'])}{C.NBSP}cm : aucune")
+             + (f" &gt; s<sub>max</sub> = {C.nb(lat['s_max'])}{C.NBSP}cm" if lat["n"] else f" ≤ s<sub>max</sub> = {C.nb(lat['s_max'])}{C.NBSP}cm : aucune")
              if lat["auto"] else "Imposées")
     det = (C.ligne("n par face", C.num(ch + ["n"], imp.get("n"), "", entier=True, auto=f"auto · {lat['n']}"), "",
                    "Barres par face latérale ; vide : la règle automatique de la note PDF (armatures de peau).")
@@ -1010,6 +1010,11 @@ def _pas_et_limite(pas: float, lim: float):
     return C.fr(pas, 3), C.fr(math.floor(lim * 1e3) / 1e3, 3)
 
 
+def _rond(e_txt: str) -> str:
+    """Le pas e est une saisie, ou un pas rond choisi : « 30 », comme le résumé des étriers (« Ø10 · e = 30 cm »), jamais « 30,0 »."""
+    return e_txt.rstrip("0").rstrip(",") if "," in e_txt else e_txt
+
+
 def _limite_pas(s: Dict) -> str:
     """Ce qui fixe s_lim : le calcul (s_th) ou la limite constructive (s_max)."""
     g = s["grandeurs"]
@@ -1040,7 +1045,7 @@ def _comparaison(v: Dict, s: Dict) -> str:
         bande = C.esc(v.get("bande") or "")
         return f"{_egal('τ', tau + N + 'N/mm²')} {le} {_egal(f'τ<sub>adm,{bande}</sub>', adm + N + 'N/mm²')}"
     e_txt, s_txt = _pas_et_limite(v["valeur"], v["limite"])
-    return f"e = {e_txt} {le} s<sub>lim</sub> = {s_txt}{C.NBSP}cm ({_limite_pas(s)})"
+    return f"e = {_rond(e_txt)} {le} s<sub>lim</sub> = {s_txt}{C.NBSP}cm ({_limite_pas(s)})"
 
 
 def _piece_verif(v: Dict, s: Dict) -> str:
@@ -1082,7 +1087,7 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
         val, lim = f"τ = {_n(v['valeur'])} N/mm²", f"τ<sub>adm,{C.esc(v.get('bande') or '')}</sub> = {_n(v['limite'])} N/mm²"
     else:
         e_txt, s_txt = _pas_et_limite(v["valeur"], v["limite"])
-        f, val, lim = "e ≤ min(s<sub>th</sub> ; s<sub>max</sub>)", f"e = {e_txt} cm", f"s<sub>lim</sub> = {s_txt} cm"
+        f, val, lim = "e ≤ min(s<sub>th</sub> ; s<sub>max</sub>)", f"e = {_rond(e_txt)} cm", f"s<sub>lim</sub> = {s_txt} cm"
     sous = C.esc(_piece(v, s))
     if k == "tau" and v.get("besoin"):
         sous += " · " + BESOINS.get(v["besoin"], v["besoin"])
@@ -1123,8 +1128,8 @@ def _entete(p: Dict, titre: str, lignes: List[str], efforts: Optional[Dict]) -> 
     étriers) et, à droite, la bande compacte des efforts — une fois, sans couleur d'alerte."""
     # (les efforts sont des SAISIES : écrits tels que saisis — « 120,125 », jamais « 120,1 » ; la bande les pose tels
     #  quels, api_web/etabli_compact._valeur_bande ; lot DH, étape 4, K5.3c)
-    bande = None if efforts is None else [("M", "inf", C.saisie(efforts["M_inf"], 1), "kN·m"),
-                                          ("M", "sup", C.saisie(efforts["M_sup"], 1), "kN·m"), ("V", "", C.saisie(efforts["V"], 1), "kN")]
+    bande = None if efforts is None else [("M", "inf", C.saisie(efforts["M_inf"]), "kN·m"),
+                                          ("M", "sup", C.saisie(efforts["M_sup"]), "kN·m"), ("V", "", C.saisie(efforts["V"]), "kN")]
     return E.entete(titre, f'{C.nb(p["b"])} × {C.nb(p["h"])} cm · {C.esc(p["beton"])} · B{p["fyk"]}', lignes, bande)
 
 
@@ -1277,6 +1282,11 @@ def _piece_obs(i: int, it: Dict) -> str:
     return f"s{i}.beton"
 
 
+def _symboles(texte: str) -> str:
+    """Un texte du moteur, ses symboles avec leur indice (« ρw » : ρ<sub>w</sub>) — la règle commune, ``commun.indices``."""
+    return C.symb_math(C.indices(texte))
+
+
 def _observation(i: int, it: Dict, regle: str) -> str:
     """Une observation de la liste de contrôle : l'état (conforme automatiquement, non conforme, à examiner, examinée et
     justifiée), la valeur et son minimum, ce qu'il faut faire ; « Marquer examinée » pour une observation À EXAMINER
@@ -1314,7 +1324,7 @@ def _observation(i: int, it: Dict, regle: str) -> str:
                f'{C.icon("x")}Annuler</button>')
     return (f'<div class="et-obs {niv}" data-obs="{C.esc(it["id"])}" data-piece="{_piece_obs(i, it)}" title="Montrer la pièce">'
             f'<span class="et-pt-e {niv}"></span><div class="ob">'
-            f'<div class="o1"><span class="t">{C.esc(it["texte"])}</span>{val}</div>'
+            f'<div class="o1"><span class="t">{_symboles(it["texte"])}</span>{val}</div>'
             f'{f"<div class=o2>{bas}</div>" if bas else ""}{f"<div class=o3>{act}</div>" if act else ""}'
             f'{f"<div class=o-r>{regle}</div>" if regle else ""}</div></div>')
 

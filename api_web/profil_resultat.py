@@ -24,6 +24,7 @@ from acier.profiles.designation import ecrite
 
 from . import commun as C
 from . import etabli_compact as E
+from . import fleche as FL
 from . import profil_mots as M
 
 ROLE = "profil"
@@ -332,7 +333,7 @@ def pied(r: Dict) -> str:
     if not (fl and fl.get("valeur")):
         return ""
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` : la ligne se lit à la fin du corps)
-    rapport = f" · {C.esc(M.rapport_fleche(fl, r['barre']['travees']))}" if fl.get("rapport") else ""
+    rapport = f" · {FL.html(M.rapport_fleche(fl, r['barre']['travees']))}" if fl.get("rapport") else ""
     return C.infos(("Flèche de service", f'{C.fr(abs(fl["valeur"]), 1)}{N}mm{rapport}',
                     f'Flèche de service la plus défavorable ({fl["combinaison"]}, à {M.m(fl["x"])} m) : une information, elle n\'est pas vérifiée'),
                    classe="pf-fleche")

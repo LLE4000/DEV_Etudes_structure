@@ -361,7 +361,7 @@ def parametres_manuel(R) -> list:
             ["Béton", "fck = " + F(R.fck, 0) + " MPa, fcd = " + F(R.fcd, 1) + " MPa, fjd = βj·fcd·√(Ac1/Ac0) = " + F(R.fjd, 1) + " MPa"],
             ["Bras : cordon déduit", "0,8·a·√2 = " + F(R.cord, 1) + " mm"],
             ["Raideurs de la répartition", "kc = " + F(R.k_c, 1) + " N/mm³ ; kb = " + F(R.k_b / 1e3, 0) + " kN/mm (" + ("avec" if R.levier else "sans") + " effet de levier)"],
-            ["Efforts au point (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")", "Mx = " + ES.selon(R.Mx_o, u.Mx_Ed, 1) + " kNm, My = " + ES.selon(R.My_o, u.My_Ed, 1) + " kNm à l'axe de la platine"],
+            ["Efforts au point (" + F(R.xN, 0) + " ; " + F(R.yN, 0) + ")", "Mx = " + _selon(R.Mx_o, u.Mx_Ed, 1) + " kNm, My = " + _selon(R.My_o, u.My_Ed, 1) + " kNm à l'axe de la platine"],
             ["Longueur d'allongement Lb = 8d + tg + tp + 0,6d", F(R.Lb, 0) + " mm"],
             ["Résistance d'un boulon (acier)", "Ft,Rd = " + F(R.Ft_EC3 / 1e3, 1) + " kN ; NRd,s = " + F(R.N_Rd_s / 1e3, 1) + " kN ; F2,vb,Rd = " + F(R.F2vb / 1e3, 1) + " kN"]]
 
@@ -424,7 +424,7 @@ def efforts_manuel(R) -> dict:
         ["Zone comprimée", F(R.A_c / 100, 0) + " cm² sur " + F(R.A_eff / 100, 0) + " cm² d'appui"],
         ["Traction totale ΣT", F(R.T_tot, 1) + " kN (T max = " + F(R.T_max, 1) + " kN)"],
         ["Raideurs", "kc = " + F(R.k_c, 1) + " N/mm³ ; kb = " + F(R.k_b / 1e3, 0) + " kN/mm"],
-        ["Torsion autour du centre du groupe", ES.selon(R.T_G, R.u.T_Ed, 2) + " kNm (centre en " + F(R.gx, 0) + " ; " + F(R.gy, 0) + ")"]])
+        ["Torsion autour du centre du groupe", _selon(R.T_G, R.u.T_Ed, 2) + " kNm (centre en " + F(R.gx, 0) + " ; " + F(R.gy, 0) + ")"]])
     return out
 
 
@@ -741,6 +741,12 @@ def table_raidisseurs(u) -> str:
                    f'<span class="asm-fin">{_moins(ch + ["-"], "Retirer ce raidisseur")}</span></div>{corps}</div>')
     return (C.aide(A.math_html(AIDES_MA["RAIDISSEURS"])) + (f'<div class="secards">{cartes}</div>' if cartes else "")
             + _ajout(["v", "raid", "+"], "Ajouter un raidisseur"))
+
+
+def _selon(x, saisie, nd: int) -> str:
+    """Un moment ramené à l'axe de la platine : la saisie quand il la vaut (« 50 », comme son champ), à ``nd`` décimales sinon."""
+    s = A._nombre(saisie)
+    return C.saisie(x) if ES.egal(x, s) else F(x, nd)
 
 
 def _resume_efforts(u) -> str:

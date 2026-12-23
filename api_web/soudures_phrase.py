@@ -546,8 +546,10 @@ def phrase_html(cas: Dict, res: Optional[Dict], nom_cas: str) -> str:
         attrs = (f' data-sd-bascule="{attr(b)}" aria-label="{esc(w["texte"])} : basculer"' if b else ' aria-expanded="false"')
         sous = f'<span class="sdr-sous">{esc(w["sous"])}</span>' if w.get("sous") else ""
         # (07/12/2026) une forme courte dit tout ce qu'elle a à dire (« Vy −65 kN (−32,5/plat) ») : le « sous » ne suit que la longue
-        corps = (f'<span class="sdr-long">{esc(w["texte"])}{sous}</span><span class="sdr-court">{esc(w["court"])}</span>' if w.get("court")
-                 else esc(w["texte"]) + sous)
+        # (étape 5) la charge porte ses symboles, avec leur indice (« Vy −32,5 kN » : V<sub>y</sub>), comme la carte et le dessin
+        dit = (lambda t: C.symb_math(C.indices(t))) if w["mot"] == "charge" else esc
+        corps = (f'<span class="sdr-long">{dit(w["texte"])}{sous}</span><span class="sdr-court">{dit(w["court"])}</span>' if w.get("court")
+                 else dit(w["texte"]) + sous)
         if b:
             corps += '<span class="sdr-sous" aria-hidden="true">⇄</span>'
         h.append(f'<button type="button" class="sdr-mot" data-sd-mot="{w["mot"]}" data-etat="{w["etat"]}"{attrs}>{corps}</button>')
@@ -774,7 +776,7 @@ def _charge_plan(cas: Dict, res: Optional[Dict] = None) -> str:
     if dp == "symetrie":
         pp = [f"{n} {nbs(v)} {u}" for n, u in (("Vy", "kN"), ("Vx", "kN"), ("Mz", "kN·m")) if (v := par_plat(res, n))]
         h = (_bloc_plan("efforts", e, total=True)
-             + (f'<p class="sdr-note sdr-par-plat" data-sd-par-plat>par plat (½) : {esc(" · ".join(pp))}</p>' if pp else "")
+             + (f'<p class="sdr-note sdr-par-plat" data-sd-par-plat>par plat (½) : {C.symb_math(C.indices(" · ".join(pp)))}</p>' if pp else "")
              + f'<div class="sdr-ligne">{_bloc_hors("efforts", e, "horsplan")}{bascule}</div>')
     elif dp == "par_plat":
         plats = ((cas["params"].get("deux_plats") or {}).get("plats") or [])

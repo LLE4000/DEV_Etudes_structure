@@ -472,7 +472,7 @@ def _rubrique_poutre(p: Dict, r: Dict) -> str:
                      "y est recalculée avec vos charges (taux, ✓ la retenue, ★ la plus légère qui tient).", full=True)
     else:
         s += C.ligne2(("b", C.num(["b"], p["b"], "mm"), A["b"]), ("h", C.num(["h"], p["h"], "mm"), A["h"]))
-    s += C.ligne("portée", C.num(["L"], p["L"], "m"), "L", A["L"])
+    s += C.ligne("portée", C.num(["L"], p["L"], "m", nd=2), "L", A["L"])
     s += C.aide(f"A = {C.qte(geo['A'] / 100, 'cm²', 1)} · W = {C.qte(geo['W'] / 1e3, 'cm³', 1)} · I = {C.qte(geo['I'] / 1e4, 'cm⁴', 0)} · "
                 f"{C.qte(r['masse_lineique'], 'kg/m', 2)}")
     return s
@@ -485,7 +485,7 @@ def _rubrique_charges(p: Dict, r: Dict) -> str:
         s += C.ligne2(("g<sub>s</sub>", C.num(["charges", "g"], ch["g"], "kN/m²"), A["charges/g"]),
                       ("q<sub>s</sub>", C.num(["charges", "q"], ch["q"], "kN/m²"), A["charges/q"]))
         s += C.ligne("entraxe", C.num(["charges", "entraxe"], ch["entraxe"], "m"), "e", A["charges/entraxe"])
-        s += C.aide(f"G = {C.qte(rc['G'], 'kN/m', 3)} · Q = {C.qte(rc['Q'], 'kN/m', 3)}")
+        s += C.aide(f"G = {C.nb(rc['G'])}{C.NBSP}kN/m · Q = {C.nb(rc['Q'])}{C.NBSP}kN/m")
     else:
         s += C.ligne2(("G", C.num(["charges", "G"], ch["G"], "kN/m"), A["charges/G"]), ("Q", C.num(["charges", "Q"], ch["Q"], "kN/m"), A["charges/Q"]))
     s += C.ligne("Nature Q", C.choix(["charges", "nature"], ch["nature"], [(k, D.LIBELLES_NATURE[k]) for k in D.CLES_NATURE]), "",
@@ -536,7 +536,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     p = _poutre(etat)
     r = r or MO.verifier(p)
     geo, rc, ap = r["geometrie"], r["charges"], p["appui"]
-    r1 = f"{_classe_txt(r)} · {_section_txt(geo)} · L {C.nb(p['L'])} m"
+    r1 = f"{_classe_txt(r)} · {_section_txt(geo)} · L {_L(geo)}"
     r2 = f"G {C.nb(round(rc['G'], 3))} · Q {C.nb(round(rc['Q'], 3))} kN/m"
     r3 = f"a {C.nb(ap['a'])} mm · {dict(SEGMENTS_MAINTIEN)[p['maintien']['type']].lower()}"
     r4 = f"service {p['service']} · {FL.limite(p['lim_inst'])} · {FL.limite(p['lim_fin'])}"
@@ -813,7 +813,7 @@ def _entete(r: Dict, titre: str, legende: str) -> str:
     d'appui R_d). La combinaison qui gouverne, l'appui et le maintien sont écrits sur les dessins eux-mêmes ; la légende
     est au survol (le propriétaire, 24/11/2026 : trois lignes au plus au-dessus du dessin)."""
     geo, ch, co, ef = r["geometrie"], r["charges"], r["coefficients"], r["efforts"]
-    bande = [("M", "d", ef["M_d"], "kN·m"), ("V", "d", ef["V_d"], "kN"), ("R", "d", ef["R"], "kN")]
+    bande = [("M", "d", ef["M_d"], "kN·m", 2), ("V", "d", ef["V_d"], "kN", 2), ("R", "d", ef["R"], "kN", 2)]      # (comme les résultats)
     pp = "" if ch["poids_propre_compte"] else " · poids propre non compté"
     # court, pour tenir sur SA ligne à côté de la bande des efforts (au PC comme au téléphone) ; chaque quantité d'un seul
     # tenant (« g 0,67 » ne se coupe pas en fin de ligne) ; le sous-titre est celui de la tête des résultats

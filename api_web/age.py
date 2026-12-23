@@ -57,7 +57,7 @@ AVIS_V1 = ("Note d'avant le 10/11/2026 : le calcul de la maturité a été refai
 
 SOURCES_T = (("constante", "Constante"), ("releve", "Relevé"), ("meteo", "Météo du lieu"))
 SEGMENTS_LOI = (("nbn", "NBN B 15-400"), ("ec2", "EC2 (B.10)"), ("perso", "Eₐ saisie"))
-SEGMENTS_CIBLE = (("mpa", "MPa"), ("pct", "% de fck"))
+SEGMENTS_CIBLE = (("mpa", "MPa"), ("pct", "% de f_ck"))
 SEGMENTS_BASE = (("fcm", "Moyenne"), ("fck", "Caractéristique"))
 SEGMENTS_EPROUVETTE = (("cube", "Cube 150"), ("cylindre", "Cylindre"))
 MOTS_SOURCE = {"mesure": "mesuré", "prevision": "prévision", "prolonge": "prolongé", "constante": "constante", "sans_donnee": "sans donnée"}
@@ -747,8 +747,13 @@ def _v(x: float) -> str:
 DECIMALES = {"MPa": 2, "j": 3, "°C": 1, "%": 1, "": 4, "kJ/mol": 2}
 
 
-def _res(x: float, unite: str) -> str:
+def _res(x: float, unite: str, repris: bool = False) -> str:
+    """Un résultat de formule ; ``repris`` dans une formule suivante, il garde les chiffres que sa substitution écrit (« 10,729 j »,
+    puis « (10,729 − 0) / 0,88 ») ; le dernier n'en a que quatre (« 12,19 j » — trois décimales étaient celles d'une saisie : lot DH,
+    étape 5, décision 7 bis)."""
     nd = DECIMALES.get(unite, 3)
+    if not repris:
+        nd = C.dec_resultat(x, nd)
     return _moins(C.fr(x, nd)) + (f"{NB}{unite}" if unite else "")
 
 
@@ -1289,7 +1294,7 @@ def _methode(r: Dict) -> str:
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
-def _fx(f: Dict) -> Dict:
+def _fx(f: Dict, repris: bool = False) -> Dict:
     """Une formule du moteur → « symbole = expression = valeurs = résultat » : son gabarit (``moteur.EXPRESSIONS``), où
     chaque terme est remplacé par son symbole, puis par sa valeur ; une valeur posée par la loi (``moteur.LUES``) dit
     seulement son texte."""
@@ -1299,7 +1304,7 @@ def _fx(f: Dict) -> Dict:
         cle = "beta_nul"
     if cle == "taux":
         return {"parts": [f["symbole"], *_fx_parts(cle, termes)], "res": _taux_mots(f["resultat"]).replace(NB, " "), "niveau": C.niveau(f["resultat"])}
-    return {"parts": [f["symbole"], *_fx_parts(cle, termes)], "res": _res(f["resultat"], f["unite"]), "niveau": ""}
+    return {"parts": [f["symbole"], *_fx_parts(cle, termes)], "res": _res(f["resultat"], f["unite"], repris), "niveau": ""}
 
 
 def _fx_parts(cle: str, termes: List[Dict]) -> List[str]:
@@ -1311,9 +1316,14 @@ def _fx_parts(cle: str, termes: List[Dict]) -> List[str]:
     return [sym, val]
 
 
+def _repris(f: Dict, formules: List[Dict]) -> bool:
+    """Le résultat de ``f`` est-il un terme d'une autre formule du groupe ?"""
+    return any(t.get("valeur") == f["resultat"] for g in formules if g is not f for t in g["termes"])
+
+
 def _groupe(titre: str, formules: List[Dict], sous: str = "") -> str:
     st = f'<span class="ck-comb">{sous}</span>' if sous else ""
-    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{C.lignes_fx([_fx(f) for f in formules])}</div>'
+    return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{C.lignes_fx([_fx(f, _repris(f, formules)) for f in formules])}</div>'
 
 
 def _hyps(r: Dict) -> List[str]:

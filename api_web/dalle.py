@@ -1310,7 +1310,7 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
     elif k == "lb_rqd":
         parts = ["l_b,rqd", "Ø/4 · σ_sd / f_bd", f"{C.nb(t['phi'])} / 4 × {_v(t['sigma_sd'])} / {_v(t['fbd'])}"]
     elif k == "l0":
-        parts = ["l₀", "max(α6·l_b,rqd ; l₀,min)", f"max({C.nb(t['alpha6'])} × {_n(t['lb_rqd'], 'mm')} ; {_n(t['l0_min'], 'mm')})"]
+        parts = ["l_0", "max(α_6·l_b,rqd ; l_0,min)", f"max({C.nb(t['alpha6'])} × {_n(t['lb_rqd'], 'mm')} ; {_n(t['l0_min'], 'mm')})"]
     elif k == "l_couture":
         parts = ["l (de chaque côté)", f"⌈l₀⌉ au {C.nb(t['pas'])} cm", f"⌈{C.fr(t['l0'] / 10, 1)}⌉"]
         r = f"{C.nb(f['resultat'])} cm · {C.nb(f['total'])} cm en tout"

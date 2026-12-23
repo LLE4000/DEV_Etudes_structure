@@ -19,9 +19,9 @@ from . import normes as NO
 from . import section as SE
 
 # (clé, libellé, k) ; k = None : saisi
-APPUIS = [("AA", "Articulée – articulée · k = 1", 1.0), ("EA", "Encastrée – articulée · k = 0,7", 0.7),
-          ("EE", "Encastrée – encastrée · k = 0,5", 0.5), ("EG", "Encastrée – guidée · k = 1", 1.0),
-          ("EL", "Encastrée – libre · k = 2", 2.0), ("k", "Coefficient k saisi", None), ("L", "Longueur L_cr saisie", None)]
+APPUIS = [("AA", "Articulée – articulée · k = 1,0", 1.0), ("EA", "Encastrée – articulée · k = 0,7", 0.7),
+          ("EE", "Encastrée – encastrée · k = 0,5", 0.5), ("EG", "Encastrée – guidée · k = 1,0", 1.0),
+          ("EL", "Encastrée – libre · k = 2,0", 2.0), ("k", "Coefficient k saisi", None), ("L", "Longueur L_cr saisie", None)]
 K_APPUIS = {k: v for k, _, v in APPUIS}
 LIB_APPUIS = {k: t for k, t, _ in APPUIS}
 MAINTIENS_MAX = 9

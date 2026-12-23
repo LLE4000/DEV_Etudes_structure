@@ -341,19 +341,19 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
         s3 = C.aide("Main courante seule, sans remplissage (rampe, lisse de protection).")
         resume3 = "aucun"
     # 4 · les charges
-    cats = [(c[0], c[1] + (f" — {C.nb(c[2])} kN/m" if c[2] is not None else "")) for c in CH.CATEGORIES]
+    cats = [(c[0], c[1] + (f" — {_charge(c[2])} kN/m" if c[2] is not None else "")) for c in CH.CATEGORIES]
     s4 = (L("Catégorie", C.choix(["charges", "categorie"], ch.get("categorie"), cats), full=True)
           + '<div class="grp">Sur la main courante</div>'
-          + L("horizontale", C.num(["charges", "qh"], ch.get("qh"), "kN/m", desactive=ch.get("categorie") != "perso"), "q<sub>h</sub>", CH.SOURCE_QH)
-          + L("verticale", C.num(["charges", "qv"], ch.get("qv"), "kN/m"), "q<sub>v</sub>", CH.SOURCE_QV)
+          + L("horizontale", C.num(["charges", "qh"], ch.get("qh"), "kN/m", nd=CH.DECIMALES, desactive=ch.get("categorie") != "perso"), "q<sub>h</sub>", CH.SOURCE_QH)
+          + L("verticale", C.num(["charges", "qv"], ch.get("qv"), "kN/m", nd=CH.DECIMALES), "q<sub>v</sub>", CH.SOURCE_QV)
           + '<div class="grp">Sur le remplissage</div>'
-          + L("ponctuelle", C.num(["charges", "Qr"], ch.get("Qr"), "kN"), "Q<sub>r</sub>", CH.SOURCE_QR_PONCT)
-          + L("pression", C.num(["charges", "qr"], ch.get("qr"), "kN/m²"), "q<sub>r</sub>", CH.SOURCE_QR)
+          + L("ponctuelle", C.num(["charges", "Qr"], ch.get("Qr"), "kN", nd=CH.DECIMALES), "Q<sub>r</sub>", CH.SOURCE_QR_PONCT)
+          + L("pression", C.num(["charges", "qr"], ch.get("qr"), "kN/m²", nd=CH.DECIMALES), "q<sub>r</sub>", CH.SOURCE_QR)
           + C.case(["charges", "cumul"], bool(ch.get("cumul")), "Cumuler q<sub>h</sub> et q<sub>v</sub> (cas 1 + 2, côté sûr)")
           + C.case(["charges", "mode_P"], ch.get("mode") == "P", "Saisir directement la charge P par montant"))
     if ch.get("mode") == "P":
-        s4 += L("par montant", C.num(["charges", "P"], ch.get("P"), "kN"), "P")
-    s4 += L("sur la main courante", C.num(["charges", "Q"], ch.get("Q"), "kN"), "Q",
+        s4 += L("par montant", C.num(["charges", "P"], ch.get("P"), "kN", nd=CH.DECIMALES), "P")
+    s4 += L("sur la main courante", C.num(["charges", "Q"], ch.get("Q"), "kN", nd=CH.DECIMALES), "Q",
             "Charge ponctuelle horizontale ; 0 : sans. Elle charge la main courante et, posée au droit d'un appui, le montant (ou la console, ou le mur) et sa fixation.")
     if (ch.get("Q") or 0) > 0:
         # (GC-E11) la combinaison de Q avec q_h, celle de l'écran Streamlit
@@ -453,11 +453,16 @@ def _fleche_txt(m: Dict, systeme: str = "montants", sans_montant: bool = False, 
     return f"{tete} · {FL.limite(x)}" if court else f"{tete} ({quoi}), {FL.limite(x)} (lisses, barreaux)"
 
 
+def _charge(x: Optional[float]) -> str:
+    """Une charge telle que saisie, au moins les décimales de son champ (``charges.DECIMALES``) : « 0,50 », « 0,905 »."""
+    return C.saisie(x, CH.DECIMALES, 3)
+
+
 def _resume_charges(ch: Dict) -> str:
     """Le résumé de la rubrique Charges : la catégorie et q_h ; en mode P, la charge P par montant, qui gouverne (GC-E20)."""
     if ch.get("mode") == "P":
-        return f"P {C.nb(ch.get('P'))} kN par montant"
-    return f"{CH.libelle_categorie(ch.get('categorie'))} · q<sub>h</sub> {C.nb(ch.get('qh'))} kN/m"
+        return f"P {_charge(ch.get('P'))} kN par montant"
+    return f"{CH.libelle_categorie(ch.get('categorie'))} · q<sub>h</sub> {_charge(ch.get('qh'))} kN/m"
 
 
 def _aide_H(cas: Dict) -> str:
@@ -641,15 +646,15 @@ def _charges_du_calcul(res: Dict) -> List[Dict]:
 
 
 def _charges_txt(res: Dict) -> str:
-    """Les charges du calcul, sur une ligne (HTML) : « q_h 0,5 kN/m · q_v 0,5 kN/m · Q_r 0,5 kN · q_r 0,5 kN/m² »."""
-    return " · ".join(f"{C.symb_math(c['symbole'])} {C.nb(c['valeur'])}{C.NBSP}{c['unite']}" for c in _charges_du_calcul(res))
+    """Les charges du calcul, sur une ligne (HTML) : « q_h 0,50 kN/m · q_v 0,50 kN/m · Q_r 0,50 kN · q_r 0,50 kN/m² »."""
+    return " · ".join(f"{C.symb_math(c['symbole'])} {_charge(c['valeur'])}{C.NBSP}{c['unite']}" for c in _charges_du_calcul(res))
 
 
 def _entete(res: Dict, titre: str) -> str:
     """L'en-tête technique d'une vue : le type, l'acier et la méthode ; la géométrie ; les charges (en texte)."""
     m = res["methode"]
     sous = f"{C.esc(res.get('type_libelle', ''))} · {C.esc(res['acier']['nuance'])} · {MODES.get(m.get('mode'), '')}"
-    charges = " · ".join(f"{c['symbole'].replace('_', '')} = {C.nb(c['valeur'])} {c['unite']}" for c in _charges_du_calcul(res))
+    charges = " · ".join(f"{c['symbole']} = {_charge(c['valeur'])} {c['unite']}" for c in _charges_du_calcul(res))
     return E.entete(titre.upper(), sous, [(res.get("geometrie") or {}).get("phrase", ""), charges], None)
 
 

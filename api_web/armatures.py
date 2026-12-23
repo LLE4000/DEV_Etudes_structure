@@ -158,9 +158,9 @@ def _e(e: float) -> str:
 
 
 def _req(x: float) -> str:
-    """Une section requise, écrite telle que saisie (C.nb), les milliers séparés comme dans le tableau : « 1 250,5 »."""
-    ent, _, dec = C.nb(x).partition(",")
-    return f"{int(ent):,}".replace(",", "\u202f") + ("," + dec if dec else "")
+    """Une section requise, écrite telle que saisie (``commun.saisie`` : « 1 250,5 », « 754,125 » — ``C.nb`` puis les milliers à la main
+    écrivaient « 754,12 », arrondi au pair ; lot DH, étape 5, reliquat 53)."""
+    return C.saisie(x)
 
 
 def _As(x: Dict, req: float) -> str:
@@ -238,7 +238,7 @@ def formulaire(etat: Dict, res: Dict) -> str:
             s2 += L("espacement", C.num(["e_libre"], r["e_libre"], "cm", mini=0), "e",
                     "Un espacement hors des colonnes du tableau : même formule a·100/e.")
     s2 += C.aide(f"<b>{C.esc(dsp['nom'])}</b> = {_As(dsp, r['As_req'])} {u} · "
-                 + (f"{_v(dsp['masse'], 3)} kg/m" if mode == "barres" else f"{_v(dsp['masse'], 2)} kg/m²")
+                 + (f"{_v(dsp['masse'], C.dec_resultat(dsp['masse'], 3))} kg/m" if mode == "barres" else f"{_v(dsp['masse'], 2)} kg/m²")
                  + (f" · e = {_e(dsp['e'])} cm (lu par mètre)" if mode == "barres" else f" · {_v(dsp['barres_par_metre'], 2)} barres/m"))
     if opt and not _meme(opt, dsp):
         s2 += (f'<button type="button" class="addrow" data-chemin="optimal" data-valeur="1">{C.icon("star")}'
@@ -283,7 +283,7 @@ def _lignes_detail(res: Dict, x: Dict) -> str:
     if x["mode"] == "barres":
         n = x["n"]
         dispo = [{"parts": ["A_s", "n·a", f"{n} × {_v(a, 1)}"], "res": f"{_mm2(x['As'])} {u}", "niveau": ""},
-                 {"parts": ["M", "n·m", f"{n} × {_v(m, 3)}"], "res": f"{_v(x['masse'], 3)} kg/m", "niveau": ""},
+                 {"parts": ["M", "n·m", f"{n} × {_v(m, 3)}"], "res": f"{_v(x['masse'], C.dec_resultat(x['masse'], 3))} kg/m", "niveau": ""},
                  {"parts": ["e", "100 / n", f"100 / {n}"], "res": f"{_v(x['e'], 1)} cm (lu par mètre)", "niveau": ""}]
         titre = f"{n} barres Ø{x['d']}"
     else:
@@ -420,7 +420,7 @@ def _fiche(res: Dict, x: Dict) -> str:
     """Les propriétés de la disposition retenue (consultation) : section, masse, entraxe, la barre seule."""
     u = x["unite"]
     if x["mode"] == "barres":
-        items = [("Section", f"{_mm2(x['As'])} {u}"), ("Masse des barres", f"{_v(x['masse'], 3)} kg/m"),
+        items = [("Section", f"{_mm2(x['As'])} {u}"), ("Masse des barres", f"{_v(x['masse'], C.dec_resultat(x['masse'], 3))} kg/m"),
                  ("Lues par mètre", f"{x['n']} barre{'s' if x['n'] > 1 else ''}/m · e = {_e(x['e'])} cm")]
     else:
         items = [("Section par mètre", f"{_mm2(x['As'])} {u}"), ("Masse de la nappe", f"{_v(x['masse'], 2)} kg/m²"),

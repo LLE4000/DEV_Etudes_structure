@@ -148,7 +148,7 @@ def fiche_preset(code: str) -> Tuple[str, Dict]:
     # l'exemple : la feuille du calculateur (formule, valeurs, résultat), ses alertes de domaine
     av = _avertissements(res, o)
     alertes = "".join(f'<div class="bib-av">{C.icon("triangle-alert")}<span>{x}</span></div>' for x in av)
-    corps += FO.section("Exemple numérique", f'<p class="fo-exd">Acier : E = {C.fr(o["E"], 0)} MPa, ν = {r(o["nu"], 2)} · a = {r(o["a"])} m, b = {r(o["b"])} m, '
+    corps += FO.section("Exemple numérique", f'<p class="fo-exd">Acier : E = {C.fr(o["E"], 0)} MPa, ν = {C.nb(o["nu"])} · a = {r(o["a"])} m, b = {r(o["b"])} m, '
                         f't = {r(o["t"], 0)} mm, q = {r(o["q"])} kN/m² · {C.esc(BPL.METHODES[res["methode"]][0])}</p>{alertes}'
                         f'{A.feuille(BPL._feuille(res, o))}', "fo-ex")
     wm = res["w_max"]
