@@ -37,11 +37,13 @@ RAYON = 9.0               # (corps) jusqu'où une étiquette sans place cherche 
 PAS_X, PAS_Y = 0.5, 0.4   # (corps) le pas de la recherche
 ECART_LIEN = 0.55         # (corps) au-delà de cet écart entre l'ancienne et la nouvelle place, un trait les relie
 MARGE_VUE = 0.12          # (corps) le blanc gardé entre une étiquette déplacée et le bord de la vue
+LIGNE_LEGENDE = 1.22      # (corps) d'une ligne de légende à la suivante
 # ce qu'il en coûte (en corps de déplacement) de couvrir une forme : les efforts et les repères d'abord, puis ce qui cote,
 # puis les contours ; une hachure, un fond, un trait d'axe se couvrent sans perte
 POIDS = {"fz": 4.0, "fzh": 5.0, "fzd": 2.5, "fc": 4.0, "fch": 5.0, "fcp": 5.0, "gv": 5.0, "gvd": 5.0, "pt": 5.0, "mkg": 2.0,
          "dln": 2.5, "sc": 1.5, "an": 1.5, "lv": 1.5, "bs": 2.0, "bsp": 3.0, "bo": 1.6, "bw": 0.8, "wst": 3.0, "wsy": 2.0,
-         "ext": 0.5, "ax": 0.4, "tg": 0.6, "pp": 0.5, "ps": 0.4, "co": 0.8, "wb": 1.2, "env": 1.5, "ctr": 0.8, "mz": 0.0}
+         "ext": 0.5, "ax": 0.4, "tg": 0.6, "pp": 0.5, "ps": 0.6, "co": 0.8, "wb": 3.0, "env": 1.5, "ctr": 0.8, "mz": 0.0}
+FORT = 4.0                # une flèche d'effort, un repère de point : ce qu'une étiquette ne couvre pas (``efforts``)
 COUT_LIEN = 1.2           # un trait de renvoi se paie : une place qui touche l'ancienne vaut mieux
 COUT_CROISE = 3.0         # un trait de renvoi qui traverse une autre étiquette
 
@@ -196,6 +198,20 @@ def _ajuster_fonds(p: Dict, largeur: Largeur, ctx: Tuple[str, ...] = ()) -> Dict
     return dict(p, enfants=enfants)
 
 
+def grandir(prims: Sequence[Dict], largeur: Largeur, taille_min: float = 0.0) -> List[Dict]:
+    """Les primitives à leur taille FINALE : aucun texte sous ``taille_min``, chaque halo à la mesure de son texte."""
+    return [_ajuster_fonds(_tailles(p, taille_min) if taille_min > 0 else p, largeur) for p in prims]
+
+
+def serrer(dessin, largeur: Largeur, taille_min: float = 0.0, marge: float = 0.18):
+    """Le dessin aux tailles FINALES (``grandir``), sa boîte serrée contre ses formes et ses textes : la vue s'imprime plus
+    grand que dans la boîte que l'écran lui donne, qui compte ses textes à une largeur estimée."""
+    corps, cotes = grandir(dessin.corps, largeur, taille_min), grandir(dessin.cotes, largeur, taille_min)
+    b = etendue(corps + cotes, largeur)
+    m = marge * max(taille_min, dessin.fs)
+    return replace(dessin, viewbox=(b.x0 - m, b.y0 - m, b.x1 - b.x0 + 2 * m, b.y1 - b.y0 + 2 * m), corps=corps, cotes=cotes)
+
+
 # ====================================================================== les formes, comme obstacles
 def _obstacles(prims: Sequence[Dict], ox: float = 0.0, oy: float = 0.0):
     """Ce que les formes occupent : [(poids, boîte, segments)] — une forme pleine et petite (une pointe, un cercle) par sa
@@ -336,12 +352,13 @@ def _lien(de: "PL.Boite", vers: "PL.Boite"):
     return [(cx, cy), (px, py)]
 
 
-def _chercher(vue: _Vue, e: Etiquette, bord: "PL.Boite", obstacles):
-    """(x, y, trait) : la place la moins chère de ``e``, ou None."""
+def _chercher(vue: _Vue, e: Etiquette, bord: "PL.Boite", obstacles, depart: Optional[float] = None):
+    """(x, y, trait) : la place la moins chère de ``e``, ou None ; ``depart`` : ce que coûte la sienne, quand elle y est libre
+    mais couvre un effort — elle n'en bouge que pour mieux."""
     T = e.corps
     origine = _union([b for b, _t, _s in e.boites(e.x, e.y)])
     autres = [c for _f, cs, _h in vue.poses for c, _t, _s in cs]
-    meilleur = None
+    meilleur = None if depart is None else (depart, e.x, e.y, None)
     sans_lien = e.prim.get("t") == "text"
     for cout, x, y in _candidats(e):
         if meilleur is not None and cout >= meilleur[0]:
@@ -372,14 +389,15 @@ def _envelopper(e: Etiquette) -> Dict:
     return p
 
 
-def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajuster: bool = False):
+def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajuster: bool = False, efforts: bool = False):
     """(le dessin rangé, son ``Bilan``) : voir l'en-tête du module. ``ajuster`` : le halo de chaque étiquette refait à la
-    mesure de son texte (la note, dont la largeur est celle de la police) ; à l'écran, le halo du kit est gardé."""
+    mesure de son texte (la note, dont la largeur est celle de la police) ; à l'écran, le halo du kit est gardé. ``efforts`` :
+    une étiquette libre qui couvrirait une flèche d'effort ou un repère s'en écarte aussi, quand une place le permet."""
     corps, cotes = list(dessin.corps), list(dessin.cotes)
-    if taille_min > 0:
-        corps, cotes = [_tailles(p, taille_min) for p in corps], [_tailles(p, taille_min) for p in cotes]
     if ajuster:
-        corps, cotes = [_ajuster_fonds(p, largeur) for p in corps], [_ajuster_fonds(p, largeur) for p in cotes]
+        corps, cotes = grandir(corps, largeur, taille_min), grandir(cotes, largeur, taille_min)
+    elif taille_min > 0:
+        corps, cotes = [_tailles(p, taille_min) for p in corps], [_tailles(p, taille_min) for p in cotes]
     formes: List[Dict] = []
     formes_cotes: List[Dict] = []
     etiquettes: List[Etiquette] = []
@@ -388,21 +406,26 @@ def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajust
     obstacles = _obstacles(formes) + _obstacles(formes_cotes)
     vx, vy, vw, vh = dessin.viewbox
     vue, bilan, attente, traits = _Vue(largeur, pt), Bilan(), [], []
+    forts = [o for o in obstacles if o[0] >= FORT] if efforts else []
     for e in sorted(etiquettes, key=lambda e: (e.rang, e.ordre)):
-        if vue.gene(e, e.x, e.y) is None:
-            vue.poser(e, e.x, e.y)
+        if vue.gene(e, e.x, e.y) is not None:
+            attente.append((e, None))
+        elif forts and "scg" not in e.prim["cls"] and _couvert(_union([b for b, _t, _s in e.boites(e.x, e.y)]), forts):
+            attente.append((e, _couvert(_union([b for b, _t, _s in e.boites(e.x, e.y)]), obstacles)))
         else:
-            attente.append(e)
-    for e in attente:
+            vue.poser(e, e.x, e.y)
+    for e, depart in attente:
         m = MARGE_VUE * e.corps
         bord = PL.Boite(vx + m, vy + m, vx + vw - m, vy + vh - m)
         x0, y0 = e.x, e.y
-        trouve = _chercher(vue, e, bord, obstacles)
+        trouve = _chercher(vue, e, bord, obstacles, depart if depart is not None and vue.gene(e, x0, y0) is None else None)
         if trouve is None:
             bilan.refus.append(e.texte)
             continue
         x, y, trait = trouve
         vue.poser(e, x, y)
+        if (x, y) == (x0, y0):
+            continue
         bilan.deplacees.append((e.texte, round(math.hypot(x - x0, y - y0) / e.corps, 2)))
         if trait is not None:
             traits.append(_path(["ext"], [trait]))
@@ -415,21 +438,22 @@ def disposer(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajust
     return neuf, bilan
 
 
-def ranger(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajuster: bool = False):
+def ranger(dessin, largeur: Largeur, pt: float, taille_min: float = 0.0, ajuster: bool = False, efforts: bool = False):
     """Le dessin dont les étiquettes sont rangées ensemble (``disposer``, sans son bilan)."""
-    return disposer(dessin, largeur, pt, taille_min, ajuster)[0]
+    return disposer(dessin, largeur, pt, taille_min, ajuster, efforts)[0]
 
 
 # ====================================================================== la légende sous la vue
-def legender(dessin, textes: Sequence[str], largeur: Largeur, taille: float, cls: str = "tx2"):
-    """Le dessin et, SOUS lui, une légende : ``textes`` à la suite (« dy = 2 · r = 6 »), repliés à la largeur de la vue, à la
-    taille ``taille`` du dessin. Sa boîte grandit d'autant : la légende compte dans la hauteur de la figure, à l'écran comme
-    dans une note, et se peint avec elle."""
-    textes = [t for t in textes if str(t).strip()]
+def legender(dessin, textes: Sequence[str], largeur: Largeur, taille: float, cls: str = "tx2", dessus: bool = False):
+    """Le dessin et, SOUS lui (ou ``dessus``), des lignes de texte : ``textes`` à la suite (« dy = 2 · r = 6 »), repliés à la
+    largeur de la vue, à la taille ``taille`` du dessin. Sa boîte grandit d'autant : la légende compte dans la hauteur de la
+    figure, à l'écran comme dans une note, et se peint avec elle. ``cls`` : la classe des textes (« tx2 » gris, « tx » encre),
+    ou celle du groupe qui les porte (« fzl » : les efforts, en rouge)."""
+    textes = [str(t) for t in textes if str(t).strip()]
     if not textes:
         return dessin
     vx, vy, vw, vh = dessin.viewbox
-    dispo = vw - 0.8 * taille
+    dispo = vw - 0.4 * taille
     lignes, cur = [], ""
     for t in textes:
         cand = cur + " · " + t if cur else t
@@ -439,11 +463,27 @@ def legender(dessin, textes: Sequence[str], largeur: Largeur, taille: float, cls
         else:
             cur = cand
     lignes.append(cur)
-    y = vy + vh
-    prims = [_text([cls], vx + vw / 2, y + (1.0 + 1.25 * i) * taille, t, taille, "middle") for i, t in enumerate(lignes)]
-    w = max(vw, max(largeur(t, taille, True) for t in lignes) + 0.6 * taille)       # (un seul texte plus large que la vue)
-    h = vh + (0.35 + 1.25 * len(lignes)) * taille
-    return replace(dessin, viewbox=(vx - (w - vw) / 2, vy, w, h), cotes=list(dessin.cotes) + [_group(["lgd"], prims)])
+    h = (0.35 + LIGNE_LEGENDE * len(lignes)) * taille
+    y0 = vy - h + 0.1 * taille if dessus else vy + vh + 0.2 * taille
+    texte = cls.startswith("tx")
+    prims = [_text([cls] if texte else [], vx + vw / 2, y0 + (0.88 + LIGNE_LEGENDE * i) * taille, t, taille, "middle")
+             for i, t in enumerate(lignes)]
+    w = max(vw, max(largeur(t, taille, True) for t in lignes) + 0.3 * taille)       # (un seul texte plus large que la vue)
+    return replace(dessin, viewbox=(vx - (w - vw) / 2, vy - (h if dessus else 0.0), w, vh + h),
+                   cotes=list(dessin.cotes) + [_group(["lgd"] if texte else ["lgd", cls], prims)])
+
+
+def intituler(dessin, textes: Sequence[str], largeur: Largeur, taille: float, cls: str = "tx"):
+    """Le dessin et, À SA GAUCHE, en haut, son titre (une ligne par texte) : la place d'une vue haute dans une zone large, où
+    un titre au-dessus d'elle lui prendrait de la hauteur."""
+    textes = [str(t) for t in textes if str(t).strip()]
+    if not textes:
+        return dessin
+    vx, vy, vw, vh = dessin.viewbox
+    w = max(largeur(t, taille, True) for t in textes) + 0.8 * taille
+    prims = [_text([cls], vx - w + 0.1 * taille, vy + (0.98 + LIGNE_LEGENDE * i) * taille, t, taille, "start") for i, t in enumerate(textes)]
+    return replace(dessin, viewbox=(vx - w, vy, vw + w, max(vh, (0.35 + LIGNE_LEGENDE * len(textes)) * taille)),
+                   cotes=list(dessin.cotes) + [_group(["lgd"], prims)])
 
 
 # ====================================================================== la mesure
@@ -458,6 +498,39 @@ def chevauchements(dessin, largeur: Largeur, pt: float) -> List[Tuple[str, str]]
         if g is not None:
             out.append((g.texte, e.texte))
         vue.poser(e, e.x, e.y)
+    return out
+
+
+def etendue(prims: Sequence[Dict], largeur: Largeur) -> Optional["PL.Boite"]:
+    """L'étendue EXACTE d'une liste de primitives : leurs formes, et leurs textes à leur vraie largeur (la boîte d'une vue
+    serrée contre ce qu'elle montre : le dessin s'imprime plus grand)."""
+    formes: List[Dict] = []
+    etiquettes: List[Etiquette] = []
+    _lire(prims, largeur, (), (), 0, formes, etiquettes)
+    boites = _boites_formes(formes)
+    for e in etiquettes:
+        boites += [b for b, _t, _s in e.boites(e.x, e.y)]
+        if e.fond is not None:
+            boites.append(e.halo(e.x, e.y))
+    return _union(boites) if boites else None
+
+
+def _boites_formes(prims: Sequence[Dict], ox: float = 0.0, oy: float = 0.0) -> List["PL.Boite"]:
+    out = []
+    for p in prims:
+        t = p.get("t")
+        if t == "g":
+            dx, dy = (p["x"], p["y"]) if "x" in p else (0.0, 0.0)
+            out += _boites_formes(p["enfants"], ox + dx, oy + dy)
+        elif t == "rect":
+            out.append(PL.Boite(ox + p["x"], oy + p["y"], ox + p["x"] + p["w"], oy + p["y"] + p["h"]))
+        elif t == "circle":
+            out.append(PL.Boite(ox + p["cx"] - p["r"], oy + p["cy"] - p["r"], ox + p["cx"] + p["r"], oy + p["cy"] + p["r"]))
+        elif t in ("poly", "path"):
+            for ln in ([p["pts"]] if t == "poly" else p["lignes"]):
+                if ln:
+                    xs, ys = [q[0] for q in ln], [q[1] for q in ln]
+                    out.append(PL.Boite(ox + min(xs), oy + min(ys), ox + max(xs), oy + max(ys)))
     return out
 
 

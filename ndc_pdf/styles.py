@@ -507,11 +507,11 @@ class Style:
                 fr.down(2)
                 d.para(fr, it[1], S.f_b, S.s_lab, S.mut, lead=1.32)
             elif it[0] == "e":
-                # une substitution « symbole = formule = valeurs = résultat », repliée sur ses « = » : les lignes comptées
-                # sont celles que ``formule_calee`` dessine (riche.lignes_suite)
+                # une substitution « symbole = formule = valeurs = résultat », repliée sur ses « = » : la hauteur comptée
+                # est celle que ``formule_calee`` prend (riche.hauteur_suite)
                 res = r"\res{" + it[3] + "}"
-                n = len(RI.lignes_suite(list(it[2]), res, ms, S.s_form, fr.w, S.retrait_e, couper=True))
-                place((S.s_lab * 1.3 if it[1] else 0.0) + n * S.s_form * S.lead_e + 2.5)
+                h = RI.hauteur_suite(list(it[2]), res, ms, S.s_form, fr.w, S.retrait_e, couper=True, lead=S.lead_e)
+                place((S.s_lab * 1.3 if it[1] else 0.0) + h + 2.5)
                 if it[1]:
                     fr.down(S.s_lab * 1.3)
                     d.t(fr.x, fr.y, it[1], S.f_b, S.s_lab, S.mut)

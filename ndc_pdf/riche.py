@@ -249,7 +249,7 @@ def paragraphe(d, fr, s, font, size, col, ms, lead=1.32, indent=0, max_lignes=No
     if max_lignes:
         lignes = lignes[:max_lignes]
     for l in lignes:
-        fr.down(size * lead)
+        descendre(fr, size * lead, profil_ligne(l, font, size, ms, fr.x + indent), size)
         dessiner(d, fr.x + indent, fr.y, l, font, size, col, ms)
     return len(lignes)
 
@@ -351,10 +351,54 @@ def _lignes(parts, res, ms, size, avail, retrait, couper):
 def lignes_suite(parts, res, ms, size, avail, retrait=8.0, couper=False):
     """Les lignes d'une substitution « a = b = c = r » repliée sur ses « = » (``formule_calee``, cale « suite ») : la
     première, puis les suivantes — chacune commence par « = » et se pose en retrait de ``retrait``. ``parts`` et ``res``
-    en mini-LaTeX ; ``avail`` : la largeur disponible ; ``couper`` : comme ``formule_calee``. Celui qui doit connaître la
-    HAUTEUR d'une substitution avant de la poser (une colonne qui bascule) compte ces lignes : ce sont celles que
-    ``formule_calee`` dessine."""
+    en mini-LaTeX ; ``avail`` : la largeur disponible ; ``couper`` : comme ``formule_calee``. Ce sont les lignes que
+    ``formule_calee`` dessine ; celui qui doit connaître la HAUTEUR d'une substitution avant de la poser (une colonne qui
+    bascule) la demande à ``hauteur_suite``."""
     return [t for t, _dx in _lignes(parts, res, ms, size, avail, retrait, couper)]
+
+
+JEU_ENCRE = 0.14                # (corps) le blanc gardé entre l'encre d'une ligne et celle de la suivante
+JEU_ETIQUETTE = 0.28            # … et sous une étiquette ou un filet : plus, sinon la barre d'un radical la souligne
+
+
+def avance(dessus, dessous, pas, size, jeu=JEU_ENCRE):
+    """L'avance d'une ligne à la suivante : ``pas``, ou plus quand l'encre de l'une toucherait celle de l'autre — une barre de
+    radical sous un indice, sous une étiquette (lot DH, étape 5, E2 ; reliquat 56 : l'interligne était fixe). ``dessus`` et
+    ``dessous`` : les profils des deux lignes (``mathx.profil``) ; seuls comptent les signes qui se surplombent."""
+    besoin = max((bas + haut for a0, a1, _h, bas in dessus for b0, b1, haut, _b in dessous if a0 < b1 + 0.4 and b0 < a1 + 0.4), default=0.0)
+    return max(pas, besoin + jeu * size)
+
+
+def descendre(fr, pas, profil, size):
+    """Le cadre avance d'une ligne (``avance``), dont ``profil`` est l'encre, sous celle qu'on vient d'y poser."""
+    y_prec, dessus = fr.encre
+    if y_prec == fr.y:
+        fr.down(avance(dessus, profil, pas, size))
+    else:                                       # autre chose l'a précédée (une étiquette, un filet) : rien ne pend sous lui
+        fr.down(avance([(fr.x, fr.x1, 0.0, 0.0)], profil, pas, size, JEU_ETIQUETTE))
+    fr.encre = (fr.y, profil)
+    return fr.y
+
+
+def profil_ligne(ligne, font, size, ms, x=0.0):
+    """L'encre d'une ligne de jetons (``envelopper``) posée en ``x`` : son texte et ses symboles composés."""
+    out, sp = [], string_width(" ", font, size)
+    for i, (comp, t, esp) in enumerate(ligne):
+        w = _w((comp, t, esp), font, size, ms)
+        out += M.profil(noeud(t), ms, size, x) if comp else [(x, x + w, *M.encre_texte(t, size))]
+        x += w + (sp if esp and i < len(ligne) - 1 else 0.0)
+    return out
+
+
+def hauteur_suite(parts, res, ms, size, avail, retrait=8.0, couper=False, lead=1.36):
+    """La HAUTEUR que ``formule_calee`` (cale « suite ») prend pour poser cette substitution : ses lignes, et ce que l'encre
+    d'un radical leur ajoute."""
+    h, dessus = 0.0, None
+    for t, dx in _lignes(parts, res, ms, size, avail, retrait, couper):
+        dessous = M.profil(noeud(t), ms, size, dx)
+        h += avance(dessus or [(0.0, avail, 0.0, 0.0)], dessous, size * lead, size, JEU_ENCRE if dessus else JEU_ETIQUETTE)
+        dessus = dessous
+    return h
 
 
 def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8, lead=1.36, min_size=5.0, gap=6.0, cale="droite",
@@ -382,7 +426,7 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
             wl = w(l, sz, msr)
             if wl > avail - dx:
                 sz = max(min_size, sz * (avail - dx) / wl)
-            fr.down(size * lead)
+            descendre(fr, size * lead, M.profil(noeud(l), msr, sz, fr.x + indent + dx), size)
             if RT.ACTIF is not None and k_rel is not None:
                 RT.ACTIF.ligne("formule", d.c, fr.x + indent + dx, fr.y, l, sz, ref=(k_rel, i))
             M.draw(d.c, noeud(l), fr.x + indent + dx, fr.y, msr, sz)
@@ -414,7 +458,7 @@ def formule_calee(d, fr, parts, res, ms, size, ms_res=None, indent=0, retrait=8,
         wl = w(l, sz)
         if wl > avail - dx:
             sz = max(min_size, sz * (avail - dx) / wl)
-        fr.down(size * lead)
+        descendre(fr, size * lead, M.profil(noeud(l), ms, sz, fr.x + indent + dx), size)
         if RT.ACTIF is not None and k_rel is not None:
             RT.ACTIF.ligne("formule", d.c, fr.x + indent + dx, fr.y, l, sz, ref=(k_rel, i))
         M.draw(d.c, noeud(l), fr.x + indent + dx, fr.y, ms, sz)

@@ -21,9 +21,10 @@ formules par groupe, peu de prose). Chaque garantie rougit si on la retire :
      (soudure, ancrages — efforts, résistances et taux, platine en flexion) ; le résultat de
      chaque formule est CALÉ À DROITE de la colonne ; le RÉCAPITULATIF ; la CONCLUSION avec le
      cas gouvernant et la masse ; identification ; l'ancienne prose a disparu.
-  5. DESSINS peints depuis les MÊMES scènes que l'écran : élévation (« M1 », « L = 3600 »),
-     coupe A-A, plan (« L₁ ») en page 1 ; platine en plan et coupe sur la fixation en page 2 ;
-     le cartouche porte l'échelle et les limites composées.
+  5. DESSINS peints depuis les MÊMES scènes que l'écran : élévation (« M1 », « L = 3600 »)
+     et plan (« L₁ ») en page 1 ; platine en plan, coupe sur la fixation et coupe A-A en page 2 ;
+     AUCUN texte de dessin sous 6 pt, aucun qui en touche un autre ou sorte de sa vue (lot DH,
+     étape 5) ; le cartouche porte l'échelle et les limites composées.
   6. PAGE 2 : DÉTAILS ET MÉTHODE — les montants un à un avec leur cas, la section et la
      BIBLIOTHÈQUE (le plus léger qui tient), la soudure (vue et formules du module Soudures),
      les sections de ``methode.py`` de la méthode choisie (un fragment de chaque, pas celui de
@@ -37,6 +38,7 @@ formules par groupe, peu de prose). Chaque garantie rougit si on la retire :
 Lancement : python3 tests/test_garde_corps_note.py (depuis la racine).
 """
 import os
+import re
 import sys
 import time
 
@@ -46,6 +48,8 @@ sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
 
+from acier import etiquettes as ETQ  # noqa: E402
+from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.garde_corps import methode as MT  # noqa: E402
@@ -111,10 +115,17 @@ CAS = [("défaut", cas()),
        ("sans montant", cas("loggia", geometrie={"debut": "mur", "fin": "mur", "troncons": [{"L": 2500, "s_max": 3000, "entraxes": []}, {"L": 2400, "s_max": 1000, "entraxes": []}, {"L": 3600, "s_max": 1000, "entraxes": []}]})),
        ("rampant industriel", cas("escalier", geometrie={"pente": 32.0}, charges={"categorie": "ind"}, methode={"fleche_mode": "mm", "fleche_val": 30.0}))]
 PDF = {}
+# (lot DH, étape 5, E2) les textes que le peintre des dessins pose, à leur taille imprimée : [(cas, texte, taille)]
+POSES = []
+_peindre = RP._peindre_texte
+RP._peindre_texte = lambda c_, x, y, txt, police, taille, *a: (POSES.append((nom, txt, taille)), _peindre(c_, x, y, txt, police, taille, *a))[1]
+VUES = {}
+_vue = NT._a_l_echelle
+NT._a_l_echelle = lambda composer, w, h, ecran: VUES.setdefault((nom, len(VUES)), (_vue(composer, w, h, ecran), w, h))[0]
 for nom, c in CAS:
-    t0 = time.time()
+    t0 = time.process_time()             # (le temps du calcul, pas celui d'une machine chargée)
     pdf = NT.generer_note(ET_, c, INFOS)
-    dt = time.time() - t0
+    dt = time.process_time() - t0
     PDF[nom] = pdf
     doc = pymupdf.open(stream=pdf, filetype="pdf")
     # (le harnais suit — audit du 28/11/2026) la note dit plus : le déversement des barreaux plats (GC-13), la soudure d'un plat d'angle
@@ -123,6 +134,7 @@ for nom, c in CAS:
     chk(f"{nom} : 2 pages A4 paysage (3 avec une page de suite : {NT.derniers_reports or 'aucune'}), sans débordement (variante {NT.derniere_variante}), {dt:.1f} s",
         doc.page_count == (3 if NT.derniers_reports else 2) and all(abs(p.rect.width - 841.9) < 1 and abs(p.rect.height - 595.3) < 1 for p in doc) and not NT.derniers_avertissements and dt < (4.5 if nom == "défaut" else 2.5),
         f"pages {doc.page_count} ; avertissements {NT.derniers_avertissements} ; {dt:.1f} s")
+RP._peindre_texte, NT._a_l_echelle = _peindre, _vue
 
 # ================================================================
 print("\n=== 2. Page 1 : les hypothèses d'abord ===")
@@ -170,8 +182,8 @@ def spans(pdf: bytes, page: int, taille_min: float):
 
 p2 = norm(texte(PDF["défaut"], 1))
 s2 = serre(texte(PDF["défaut"], 1))
-bruts1 = [t for t in spans(PDF["défaut"], 0, 5.0) if "_" in t]
-chk("aucun symbole brut (« q_h », « W_el », « s_trib », « σ_adm », « e_x »…) dans le texte de la page 1 — seules les cotes des dessins, plus petites, gardent leur notation",
+bruts1 = [t for t in spans(PDF["défaut"], 0, 0.0) if "_" in t]
+chk("aucun symbole brut (« q_h », « W_el », « s_trib », « σ_adm », « e_x »…) dans le texte de la page 1, cotes des dessins comprises",
     not bruts1, str(bruts1)[:200])
 chk("… ni dans la prose de méthode de la page 2 : « M/W_el », « ±e_x/2 », « b_eff·t_p² », « A_v », « N_t » sont composés jusque dans les mots",
     all(k not in p2 for k in ("W_el", "e_x/2", "b_eff", "A_v", "N_t", "l_p ;", "γ_F", "h_p/2")))
@@ -233,9 +245,27 @@ chk("identification : projet, partie, indice B", "Résidence des Tilleuls" in p1
 
 # ================================================================
 print("\n=== 5. Dessins peints ===")
-chk("page 1 : élévation (M1, L = 3600, H = 1100), coupe A-A, vue en plan (L₁)", all(k in p1 for k in ("M1", "L = 3600", "H = 1100", "Coupe A-A", "Vue en plan")) and "L₁" in p1)
-chk("page 2 : platine en plan (e_x = 100, l_p = 150, b_p = 150) et coupe sur la fixation (a 4, t_p 10, h_p 50)",
-    all(k in p2 for k in ("e_x = 100", "l_p = 150", "b_p = 150", "a 4", "t_p 10", "h_p 50")))
+# (lot DH, étape 5, E2 — le harnais suit, réponse du propriétaire du 19/12/2026 : « textes lisibles à l'impression, placés sans
+# chevauchement ») l'élévation prend toute la largeur de sa colonne, le plan dessous ; la coupe A-A est en page 2 ; les symboles des
+# dessins ont leur indice (avant : « e_x = 100 », « h_p 50 », imprimés à 3 pt)
+chk("page 1 : élévation (M1, L = 3600, H = 1100) et vue en plan (L₁) ; la coupe A-A est annoncée en page 2",
+    all(k in p1 for k in ("Élévation", "M1", "L = 3600", "H = 1100", "Vue en plan")) and "L₁" in p1 and "Coupe A-A" not in p1 and "(coupeA-Aetdétailsp.2)" in s1)
+chk("page 2 : platine en plan (ex = 100, lp = 150, bp = 150), coupe sur la fixation (a 4, tp 10, hp = 50), coupe A-A (main courante, montant, lisse basse)",
+    all(k in p2 for k in ("ex = 100", "lp = 150", "bp = 150", "a 4", "tp 10", "hp = 50", "RHS 50×30×3 · main courante", "RHS 50×30×3 · montant", "· lisse basse"))
+    and "COUPEA-A" in s2)
+petits = sorted((round(t, 2), n, txt) for n, txt, t in POSES if t < 6.0)
+chk(f"aucun texte de dessin sous 6 pt dans les douze notes (le plus petit de {len(POSES)} : {min(t for _n, _x, t in POSES):.2f} pt ; avant : 3,0 pt)",
+    not petits and len(POSES) > 600, petits[:6])
+chk("aucun symbole brut dans les dessins (« q_h », « e_x ») : chacun a son indice", not [x for n_ in PDF for pg in (0, 1) for x in spans(PDF[n_], pg, 0.0) if re.search(r"[A-Za-zα-ω]_[A-Za-z0-9]", x)
+                                                                                         and n_ not in ("latéral", "latéral L plat boulons")])
+touche, dehors = [], []
+for (n_, _i), ((v, hz), w, h) in VUES.items():
+    pt = min((w - 2 * NT.MARGE_VUE) / v.viewbox[2], (hz - 2 * NT.MARGE_VUE) / v.viewbox[3])
+    lg = RP.largeur_note(pt)
+    touche += [(n_, v.aria[:30], x) for x in ETQ.chevauchements(v, lg, pt)]
+    dehors += [(n_, v.aria[:30], x) for x in ETQ.hors_de_la_vue(v, lg)] + ([(n_, v.aria[:30], "plus haute que sa place", hz, h)] if hz > h + 0.01 else [])
+chk(f"les {len(VUES)} vues composées pour ces notes : aucun texte n'en touche un autre, aucun ne sort de sa vue, aucune ne dépasse sa place", not touche and not dehors and len(VUES) > 60,
+    (touche[:4], dehors[:4]))
 chk("le cartouche porte l'échelle « 1:n (élévation) » (reliquat 22 : avant « ÉCHELLE DE L'ÉLÉVATION », hors de sa case), la date, l'indice, le type, la méthode et ses limites composées (σadm = fy/1,5 = 156,7 · τadm 90,5, fy 235)",
     "1:" in p2 and "indice B" in p2 and "Barreaudage vertical" in p2 and "ÉCHELLE" in s2 and "(élévation)" in p2 and "ÉCHELLEDEL'ÉLÉVATION" not in s2 and "σadm = fy/1,5 = 156,7 · τadm 90,5" in p2 and "fy 235 N/mm² · fu 360" in p2)
 
@@ -320,9 +350,9 @@ chk("sans montant : titre « barreaudage vertical de mur à mur » (pas « sur m
     "Garde-corps — barreaudage vertical de mur à mur" in pSM and "sur montants" not in pSM and pSM.count("Ancrage de la main courante dans le mur") == 0
     and "Platine rigide" not in pSM2 and "ANCRAGE" not in serre(texte(PDF["sans montant"], 1)).replace("DÉTAILDEL'ANCRAGE", ""))
 pRp, sRp = norm(texte(PDF["rampant industriel"], 0)), serre(texte(PDF["rampant industriel"], 0))
-chk("rampant industriel : « rampant, pente 32° (entraxes mesurés suivant la pente) », qh = 0,30 kN/m d'origine EN ISO 14122-3 à confirmer, flèche ≤ 30 mm (fadm = 30 mm), « Élévation · rampant »",
+chk("rampant industriel : « rampant, pente 32° (entraxes mesurés suivant la pente) », qh = 0,30 kN/m d'origine EN ISO 14122-3 à confirmer, flèche ≤ 30 mm (fadm = 30 mm), « Élévation · rampant, pente 32°, entraxes suivant la pente »",
     "rampant, pente 32° (entraxes mesurés suivant la pente)" in pRp and "qh 0,30 kN/m charge linéaire horizontale sur la main courante plateforme industrielle (machines) — EN ISO 14122-3, 0,3 kN/m à confirmer" in pRp
-    and "flèche≤30mm" in sRp and "fadm = 30 mm" in pRp and "Élévation · rampant" in pRp)
+    and "flèche≤30mm" in sRp and "fadm = 30 mm" in pRp and "Élévation" in pRp and "rampant, pente 32°, entraxes suivant la pente" in pRp)
 
 
 # ================================================================

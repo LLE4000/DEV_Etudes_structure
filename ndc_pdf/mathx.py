@@ -414,6 +414,61 @@ def measure(n, st, size):
     return Box(0, 0, 0)
 
 
+# (lot DH, étape 5, E2 — reliquat 56) L'ENCRE d'une formule : ce qu'elle peint au-dessus et au-dessous de sa ligne de base,
+# signe par signe. Sa BOÎTE (``measure``) compte toute la hauteur de la fonte ; l'encre dit où finit l'indice d'une ligne et
+# où commence la barre du radical de la suivante — ce que l'interligne doit séparer (``riche.descendre``) —, et la hauteur
+# où poser cette barre. En corps, mesurés sur Carlito : bas de casse, capitales et chiffres, hampes ; jambages, virgule.
+ENCRE_X, ENCRE_CAP, ENCRE_HAMPE, ENCRE_JAMBAGE, ENCRE_VIRGULE = 0.50, 0.65, 0.75, 0.21, 0.14
+_HAMPES = frozenset("bdfhklitjßβδθλζξ√|/[]{}'’‖")
+_BAS_DE_CASSE = frozenset("acegmnopqrsuvwxyzαγεημνπρστυφχψω·×−-+=≤≥≈<>.,;:→∞")
+_JAMBAGES = frozenset("gjpqyβγζημξρφχψçQ|/[]{}‖")
+JEU_RADICAL = 0.11              # (corps) entre l'encre du radicande et sa barre
+
+
+def encre_texte(t, size):
+    """(au-dessus, au-dessous) de la ligne de base : l'encre d'un texte."""
+    haut = max((ENCRE_HAMPE if c in _HAMPES else ENCRE_X if c in _BAS_DE_CASSE else 0.0 if c == " " else ENCRE_CAP for c in t), default=0.0)
+    bas = max((ENCRE_JAMBAGE if c in _JAMBAGES else ENCRE_VIRGULE if c in ",;" else 0.02 for c in t), default=0.0)
+    return haut * size, bas * size
+
+
+def profil(n, st, size, x=0.0):
+    """L'encre d'un noeud posé en ``x``, comme ``draw`` le peint : [(x0, x1, au-dessus, au-dessous)], un pavé par signe
+    composé (un exposant, un indice, une barre de radical, une parenthèse)."""
+    if isinstance(n, Run):
+        w = measure(n, st, size).w
+        return [(x, x + w, *encre_texte(n.text, size))] if n.text.strip() else []
+    if isinstance(n, Seq):
+        out, dx = [], 0.0
+        for it in n.items:
+            out += profil(it, st, size, x + dx)
+            dx += measure(it, st, size).w
+        return out
+    if isinstance(n, Script):
+        out = profil(n.base, st, size, x)
+        x1, ss = x + measure(n.base, st, size).w + size * 0.04, max(size * 0.70, 5.2)
+        if n.sup is not None:
+            out += [(a, b, h + size * 0.44, 0.0) for a, b, h, _bas in profil(n.sup, st, ss, x1)]
+        if n.sub is not None:
+            out += [(a, b, 0.0, bas + size * 0.20) for a, b, _h, bas in profil(n.sub, st, ss, x1)]
+        return out
+    if isinstance(n, Frac) and st.frac == "inline":
+        return profil(_inline_frac(n, st), st, size, x)
+    if isinstance(n, Sqrt):
+        dedans = profil(n.body, st, size, x + size * 0.62)
+        haut = max((h for _a, _b, h, _bas in dedans), default=0.0) + size * (JEU_RADICAL + 0.03)
+        return dedans + [(x + size * 0.36, x + measure(n.body, st, size).w + size * 0.80, haut, 0.0)]
+    if isinstance(n, Paren):
+        b = measure(n, st, size)
+        w = measure(n.body, st, size).w
+        return (profil(n.body, st, size, x + size * 0.34) + [(x + size * 0.09, x + size * 0.27, b.a, b.d)]
+                + [(x + w + size * 0.40, x + w + size * 0.58, b.a, b.d)])
+    if isinstance(n, Bar):
+        return profil(n.body, st, size, x) + [(x, x + measure(n, st, size).w, size * (BARRE_HAUT + 0.03), 0.0)]
+    b = measure(n, st, size)                        # une fraction, une accolade : leur boîte est leur encre
+    return [(x, x + b.w, b.a, b.d)] if b.w else []
+
+
 def _case_parts(row, st, size):
     """Coupe une ligne d'accolade au premier '=' pour l'alignement."""
     items = row.items if isinstance(row, Seq) else [row]
@@ -496,8 +551,10 @@ def draw(c, n, x, y, st, size):
         p = c.beginPath()
         p.moveTo(x0, y0 + h * 0.45)
         p.lineTo(x0 + size * 0.20, y0 + h * 0.30)
-        p.lineTo(x0 + size * 0.42, y0 + h + size * 0.04)
-        p.lineTo(x0 + b.w + size * 0.80, y0 + h + size * 0.04)
+        # la barre au plus près du radicande : à l'encre de ses signes, pas à la hauteur de la fonte
+        haut = y + max((h for _a, _b, h, _bas in profil(n.body, st, size)), default=b.a) + size * JEU_RADICAL
+        p.lineTo(x0 + size * 0.42, haut)
+        p.lineTo(x0 + b.w + size * 0.80, haut)
         c.drawPath(p)
         draw(c, n.body, x + size * 0.62, y, st, size)
         return b.w + size * 0.85
@@ -508,7 +565,9 @@ def draw(c, n, x, y, st, size):
         c.setStrokeColor(st.ink)
         c.setLineWidth(max(0.5, size * 0.055))
         for side in (0, 1):
-            xx = x + size * 0.24 if side == 0 else x + b.w + size * 0.40
+            # (lot DH, étape 5, E2) chaque parenthèse HORS de son contenu, dans la même largeur : posées à 0,24 et à b.w + 0,40,
+            # leurs bouts couvraient la fin du dernier signe (« (3·E·I_y) », « (150 × 10²) »)
+            xx = x + size * 0.15 if side == 0 else x + b.w + size * 0.52
             k = 1 if side == 0 else -1
             p = c.beginPath()
             p.moveTo(xx + k * size * 0.12, y + top)

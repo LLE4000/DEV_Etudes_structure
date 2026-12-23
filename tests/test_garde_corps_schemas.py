@@ -47,6 +47,7 @@ sys.path.insert(0, RACINE)
 import pymupdf  # noqa: E402
 from reportlab.lib.pagesizes import A4, landscape  # noqa: E402
 
+from acier import etiquettes as ETQ  # noqa: E402
 from acier.garde_corps import bibliotheque as BI  # noqa: E402
 from acier.garde_corps import etat as ET  # noqa: E402
 from acier.garde_corps import fixation as FX  # noqa: E402
@@ -429,8 +430,8 @@ def dans_vue(d, b):
 
 
 def se_touchent(d, T):
-    """Les paires de textes de la vue qui se touchent à leur taille imprimée (la règle ``rdm.placement.gene``, à
-    l'écart d'un texte imprimé à ``SC.T_MIN_KIT`` pt) — hors des étiquettes de cote du kit, que K1.5 ne place pas."""
+    """Les paires de textes de la vue de l'ÉCRAN qui se touchent (la règle ``rdm.placement.gene``, à l'écart d'un texte
+    imprimé à ``SC.T_MIN_KIT`` pt) — hors des étiquettes de cote du kit, que K1.5 ne place pas."""
     bt = [(t, b, s) for t, b, s in boites_textes(d, T)]
     pt = SC.T_MIN_KIT / T
     return [(a[0], b[0]) for i, a in enumerate(bt) for b in bt[i + 1:] if SC.PL.gene(a[1], a[2], b[1], b[2], pt)]
@@ -439,30 +440,60 @@ def se_touchent(d, T):
 rD = ET.verifier(cas())
 formes = (("droite", rD), ("en L", rL), ("en U", rU), ("au mur", rM), ("en U au mur", ET.verifier(cas("murale", geometrie={"forme": "U"}))))
 avant = len(SC.REFUS_PLAN)
+
+
+def papier(T):
+    """La feuille de la note, ses textes à ``T`` (unités du dessin) imprimés à 6,1 pt, mesurés par la largeur prudente."""
+    return SC.Papier(T, 6.1 / T, SC.largeur_prudente)
+
+
+# (lot DH, étape 5, E2) la note ne grossit plus une vue finie : elle la compose sur son PAPIER (``schemas.Papier``), à la taille
+# finale de ses textes — le harnais suit ; le contrôle de la règle est celui de la passe commune (``etiquettes.chevauchements``)
 for nom, r in formes:
-    for T in (None, 2.0, 3.0):           # l'écran, puis la note qui imprime les textes à 2 et 3 fois le corps
+    for k in (None, 0.8, 1.5, 3.0):      # l'écran, puis la note : des textes plus petits, puis de plus en plus grands que ceux de l'écran
         d0 = vue(r, "plan", lvl=1)
-        d = SC.plan(r, SC.options_schemas(lvl=1), t=T * d0.fs if T else None)
-        noms = [(t, b) for t, b, _s in boites_textes(d, d.fs if not T else T * d0.fs) if re.fullmatch(r"[MC]\d+", t)]
+        T = d0.fs if k is None else k * d0.fs
+        d = d0 if k is None else SC.plan(r, SC.options_schemas(lvl=1), papier(T))
+        noms = [(t, b) for t, b, _s in boites_textes(d, T) if re.fullmatch(r"[MC]\d+", t)]
         n_attendus = len(r["geometrie"]["montants"])
         hors = [t for t, b in noms if not dans_vue(d, b)]
-        lab = "l'écran" if not T else f"imprimés à {T:g} fois le corps"
+        lab = "l'écran" if k is None else f"la note, textes à {k:g} fois ceux de l'écran"
         chk(f"plan {nom} ({lab}) : chaque nom de montant est DANS la vue ({len(noms)} sur {n_attendus}) — avant, ceux du 2e tronçon "
             "étaient posés hors du viewBox, invisibles", len(noms) == n_attendus and not hors, (len(noms), n_attendus, hors))
-        touche = se_touchent(d, d.fs if not T else T * d0.fs)
-        chk(f"plan {nom} ({lab}) : aucun texte n'en touche un autre (noms, charge, « A », titre, bloc des charges, cotes)", not touche, touche[:6])
+        touche = se_touchent(d, T) if k is None else ETQ.chevauchements(d, SC.largeur_prudente, 6.1 / T)
+        chk(f"plan {nom} ({lab}) : aucun texte n'en touche un autre (noms, charge, « A », titre, cotes)", not touche, touche[:6])
 chk("plan : aucun nom de montant sans place libre (aucun ne se range à la ligne de secours)", len(SC.REFUS_PLAN) == avant, SC.REFUS_PLAN[avant:])
 for nom, r in (("RHS 50x30x3", res), ("CHS 48,3×3,2", rC), ("main courante seule", rSM)):
-    for T in (None, 1.5):
+    for k in (None, 1.5):
         d0 = vue(r, "section", lvl=1)
-        d = SC.section(r, SC.options_schemas(lvl=1), t=T * d0.fs if T else None)
-        tt = boites_textes(d, d.fs if not T else T * d0.fs)
+        T = d0.fs if k is None else k * d0.fs
+        d = d0 if k is None else SC.section(r, SC.options_schemas(lvl=1), papier(T))
+        tt = boites_textes(d, T)
         y = [b for t, b, _s in tt if t == "y"]
         tag = [b for t, b, _s in tt if t.startswith("t ")]
-        lab = "l'écran" if not T else f"imprimés à {T:g} fois le corps"
-        touche = se_touchent(d, d.fs if not T else T * d0.fs)
+        lab = "l'écran" if k is None else f"la note, textes à {k:g} fois ceux de l'écran"
+        touche = se_touchent(d, T) if k is None else ETQ.chevauchements(d, SC.largeur_prudente, 6.1 / T)
         chk(f"section {nom} ({lab}) : « y » est posé, dans la vue, et aucun texte n'en touche un autre (avant : « y » collé sur « t 3 »"
             " et caché par son fond)", len(y) == 1 and dans_vue(d, y[0]) and not touche and all(dans_vue(d, b) for b in tag), (touche[:4], tag))
+
+# toutes les vues sur le papier de la note, forme par forme : rien ne se touche, rien ne sort, rien ne manque à la légende
+fautes, n_vues = [], 0
+for nom, r in formes + (("latérale", ET.verifier(cas(fixation={"type": "laterale"}))), ("soudée", ET.verifier(cas(fixation={"type": "soudee"}))),
+                        ("scellée", ET.verifier(cas(fixation={"type": "scellee"}))), ("sans montant", rSM), ("lisses en U", ET.verifier(cas("lisses", geometrie={"forme": "U"}))),
+                        ("panneaux en L", ET.verifier(cas("panneau", geometrie={"forme": "L"}))), ("rampant", ET.verifier(cas(geometrie={"pente": 32.0})))):
+    for cle, _t, d0 in SC.vues(r, SC.options_schemas(lvl=1)):
+        fn = {c: f for c, _x, f in SC.VUES}[cle]
+        for k in (0.7, 1.0, 1.6, 2.6):
+            T = k * d0.fs
+            d = fn(r, SC.options_schemas(lvl=1), papier(T))
+            n_vues += 1
+            tailles = [t for _x, _b, t in boites_textes(d, 0.0)]
+            for quoi, vu_ in (("se touchent", ETQ.chevauchements(d, SC.largeur_prudente, 6.1 / T)), ("hors de la vue", ETQ.hors_de_la_vue(d, SC.largeur_prudente)),
+                              ("sous la taille", [t for t in tailles if t < T - 1e-6])):
+                if vu_:
+                    fautes.append((nom, cle, k, quoi, vu_[:3]))
+chk(f"les {n_vues} vues de la note (douze formes, quatre tailles) : aucun texte n'en touche un autre, aucun ne sort de la vue, aucun sous la taille demandée",
+    not fautes and n_vues > 200, fautes[:5])
 
 # les deux COPIES NOMMÉES de schemas.py et ce qu'elles copient
 from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402
