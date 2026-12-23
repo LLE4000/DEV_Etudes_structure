@@ -309,7 +309,9 @@ for k, nom, el in CAS:
             fautes["sans_objet"].append(tag)
         for L in T.developpement.limites(R):
             g, mi, r = D.colonnes(L.sub)
-            if g not in t or (mi and mi[2:] not in t):
+            # (lot DH, étape 5, S3 point 10 — le harnais SUIT : une limite porte ses milliers à l'espace fine, « 0,6 × 1 000/1,25 »,
+            #  que le texte lu de la page rend par une espace)
+            if g not in t or (mi and mi[2:].replace("\u202f", " ") not in t):
                 fautes["limites"].append((tag, g, mi))
         if sans:
             if "%" in t:
