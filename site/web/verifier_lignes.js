@@ -8,6 +8,7 @@
 //   LIGNES_PART=0.7 …         un choix plus court des cas de référence (0,93 de ce qu'ils montrent par défaut)
 //   LIGNES_FORMATS=tel,pc …   ces formats seulement
 //   LIGNES_RELEVE=<dossier> … écrit <dossier>/lignes_<clé>.json : chaque faute, et le compte des écrans et des lignes lues
+//   LIGNES_TEXTES=<dossier> … écrit <dossier>/textes_<clé>.json : ce que chaque écran dit, blancs normalisés (à comparer entre deux sites)
 //
 // IL LIT LES BOÎTES PAR LUI-MÊME (Range.getClientRects, checkVisibility) : jamais ce que js/lignes.js dit avoir fait — il
 // tourne aussi, tel quel, sur un site qui n'a pas ce fichier (l'avant de la mesure). La règle « où une ligne peut finir »
@@ -194,13 +195,17 @@ const outilsDePage = () => {
   // le même texte à la même largeur ne se relit pas d'un état à l'autre (une bulle d'aide, une rubrique, une fenêtre inchangée) :
   // les écrans se succèdent dans la même page, qui garde ce qui a déjà été lu
   const lus = new Set();
+  // ce que chaque écran DIT (blancs ramenés à une espace), gardé quand on le demande : le texte ne change pas, seules ses lignes changent
+  let textes = [];
+  const dire = (ou, r) => { if (window.__lignesTextes) textes.push([ou, r.textContent.replace(/[\u2060\u200b]/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim()]); };
+  const rendu = (compte, fautes) => { const x = { compte, fautes, textes }; textes = []; return x; };
   const dejaLu = (sorte, t) => { const k = `${sorte}|${innerWidth}|${t}`; if (lus.has(k)) return true; lus.add(k); return false; };
   const calme = () => jusqua(() => !document.querySelector('.calcule.on') && document.querySelector('#bib-corps[aria-busy="true"]') === null, 60000);
   const nom = (e) => net((e && e.textContent) || '').slice(0, 40);
 
   async function etabli(tel) {
     const compte = { flux: 0, lignes: 0, ecrans: 0 }, fautes = [];
-    const lireA = (ou, r) => { if (!vu(r)) return; compte.ecrans++; for (const x of lire(r, compte)) fautes.push({ ou, ...x }); };
+    const lireA = (ou, r) => { if (!vu(r)) return; compte.ecrans++; dire(ou, r); for (const x of lire(r, compte)) fautes.push({ ou, ...x }); };
     const deplier = async (ou, r) => {       // chaque repli d'un cadre (details), un à un ; il reste ouvert
       for (let k = 0; k < 40; k++) {
         const d = $$('details:not([open])', r).find((x) => vu(x) && !x.dataset.lignesVu && x.querySelector(':scope > summary'));
@@ -312,7 +317,7 @@ const outilsDePage = () => {
       if (v) lireA(`sélecteur · ${k}`, v);
       await fermer();
     }
-    return { compte, fautes };
+    return rendu(compte, fautes);
   }
 
   // les messages (toasts) : les refus que le moteur sait rendre, dits par la page elle-même
@@ -323,17 +328,17 @@ const outilsDePage = () => {
       toast(t, true);
       await image(2);
       const e = document.getElementById('toast');
-      if (vu(e)) { compte.ecrans++; for (const x of lire(e, compte)) fautes.push({ ou: 'message', ...x }); }
+      if (vu(e)) { compte.ecrans++; dire('message', e); for (const x of lire(e, compte)) fautes.push({ ou: 'message', ...x }); }
     }
     const e = document.getElementById('toast');
     if (e) e.hidden = true;
-    return { compte, fautes };
+    return rendu(compte, fautes);
   }
 
   // une bibliothèque : chaque rubrique, puis chacun de ses choix (segments, vues, onglets, cas, premières cases), « Pourquoi ? »
   async function bibliotheque(max) {
     const compte = { flux: 0, lignes: 0, ecrans: 0 }, fautes = [];
-    const lireA = (ou, r) => { if (!vu(r)) return; compte.ecrans++; for (const x of lire(r, compte)) fautes.push({ ou, ...x }); };
+    const lireA = (ou, r) => { if (!vu(r)) return; compte.ecrans++; dire(ou, r); for (const x of lire(r, compte)) fautes.push({ ou, ...x }); };
     const corps = () => document.querySelector('#bib-corps');
     const cle = (e) => [e.dataset.sel || '', e.dataset.valeur || '', e.dataset.param || (e.closest('[data-param]') || { dataset: {} }).dataset.param || '', e.dataset.onglet || ''].join('|');
     lireA('la page', document.body);
@@ -359,13 +364,13 @@ const outilsDePage = () => {
       const pq = $$('[data-pourquoi]').find(vu);
       if (pq) { pq.click(); await image(); lireA(`${rub} · Pourquoi ?`, document.querySelector('#bib-pourquoi')); const x = $$('[data-fermer-pourquoi]').find(vu); if (x) { x.click(); await image(1); } }
     }
-    return { compte, fautes };
+    return rendu(compte, fautes);
   }
 
   // une page du bureau (accueil, projets, équipe, paramètres) : la page, ses fenêtres, ses onglets
   async function page() {
     const compte = { flux: 0, lignes: 0, ecrans: 0 }, fautes = [];
-    const lireA = (ou, r) => { if (!vu(r)) return; compte.ecrans++; for (const x of lire(r, compte)) fautes.push({ ou, ...x }); };
+    const lireA = (ou, r) => { if (!vu(r)) return; compte.ecrans++; dire(ou, r); for (const x of lire(r, compte)) fautes.push({ ou, ...x }); };
     lireA('la page', document.body);
     for (const [s, ouvert] of [['#ouvrir-nouvelle', '#nouvelle']]) {
       const b = $$(s).find(vu);
@@ -390,7 +395,7 @@ const outilsDePage = () => {
       await image();
       lireA(`repli « ${nom(d.querySelector('summary'))} »`, d);
     }
-    return { compte, fautes };
+    return rendu(compte, fautes);
   }
 
   // L'OBSERVATEUR ÉPROUVÉ (js/lignes.js), sur des textes écrits ICI, sans moteur : chacun dans des boîtes de toutes les largeurs.
@@ -591,11 +596,12 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
   const TOUT = process.env.LIGNES === 'tout';
   const voulus = (process.env.LIGNES_FORMATS || '').split(',').filter(Boolean);
   const formats = FORMATS.filter((f) => !voulus.length || voulus.includes(f.cle));
-  const releve = {};
+  const releve = {}, textes = [];
   // UNE page pour tous les formats : le moteur met des dizaines de secondes à démarrer. On change la taille de la page, le doigt et
   // le mode mobile, puis chaque écran est rouvert à ce format (les mêmes fautes qu'une page neuve par format : vérifié le 23/12/2026)
   const ctx = await navigateur.newContext({ viewport: null });
   await ctx.addInitScript(outilsDePage);
+  if (process.env.LIGNES_TEXTES) await ctx.addInitScript(() => { window.__lignesTextes = true; });
   if (semerBasePrix) await semerBasePrix(ctx);
   const pg = await ctx.newPage(), cdp = await ctx.newCDPSession(pg);
   let erreurs = [];
@@ -609,8 +615,8 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
   const accueil = async () => { await pg.goto(`${BASE}/`); await pretEcran(pg); };
   await accueil();
   const { MODULES, BIBLIOTHEQUES } = await pg.evaluate(async () => { const m = await import('./js/modules.js'); return { MODULES: m.MODULES, BIBLIOTHEQUES: m.BIBLIOTHEQUES }; });
-  const toutes = [...Object.keys(MODULES).filter((k) => !MODULES[k].vers), 'pages', ...Object.keys(BIBLIOTHEQUES).map((k) => `biblio_${k}`), 'observateur'];
-  const cles = cle ? [cle] : toutes;
+  const toutes = ['observateur', ...Object.keys(MODULES).filter((k) => !MODULES[k].vers), 'pages', ...Object.keys(BIBLIOTHEQUES).map((k) => `biblio_${k}`)];
+  const cles = cle === 'pages' ? ['observateur', 'pages'] : cle ? [cle] : toutes;      // (l'observateur seul : quelques secondes, avec les pages)
   // aller à une page du site PAR l'application (un clic : le moteur reste démarré), puis attendre l'écran prêt
   const aller = async (href) => {
     const m0 = await montage(pg);
@@ -626,6 +632,7 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
       const verser = (etat, x) => {
         for (const c of ['ecrans', 'flux', 'lignes']) r[c] += x.compte[c];
         r.etats++;
+        if (process.env.LIGNES_TEXTES) textes.push(...x.textes.map(([ou, t]) => [k, F.cle, etat, ou, t]));
         for (const f of x.fautes) for (const q of jugerFlux(C, f)) r.fautes.push({ etat, ou: f.ou, lieu: f.lieu, ...q });
       };
       let plantage = '';
@@ -680,6 +687,10 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
     if (!F.mesure) verif(`lignes · ${cle || 'tout'} · ${F.nom} : aucune erreur JavaScript`, !erreurs.length, erreurs.join(' | ').slice(0, 300));
   }
   await ctx.close();
+  if (process.env.LIGNES_TEXTES) {
+    fs.mkdirSync(process.env.LIGNES_TEXTES, { recursive: true });
+    fs.writeFileSync(path.join(process.env.LIGNES_TEXTES, `textes_${cle || 'tout'}.json`), JSON.stringify(textes));
+  }
   if (process.env.LIGNES_RELEVE) {
     fs.mkdirSync(process.env.LIGNES_RELEVE, { recursive: true });
     for (const [k, x] of Object.entries(releve)) fs.writeFileSync(path.join(process.env.LIGNES_RELEVE, `lignes_${k}.json`), JSON.stringify(x, null, 1));

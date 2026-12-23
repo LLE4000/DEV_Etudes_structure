@@ -96,15 +96,15 @@ SECTIONS = {
     "bibliotheque_acier": None,     # (01/12/2026 : la Bibliothèque Acier seule — joué aussi par « bibliotheque »)
     "bibliotheque_autres": None,
     "bureau": None,
-    "lignes": None,           # (lot DH, étape 5 : où une ligne finit — chaque module : « lignes:<clé> » ; voir LIGNES_COMMUNES)
+    "lignes": None,           # (lot DH, étape 5 : où une ligne finit — chaque module : « lignes:<clé> » ; voir ECLATES)
     "demarrage": None,
 }
 # les familles de filtres PAR MODULE de verifier_site.js : « module:dalle », « formats:dalle », « note_pdf:dalle »
 FAMILLES_PAR_MODULE = ("module:", "formats:", "note_pdf:", "lignes:")
-# « lignes » se joue ÉCLATÉ, un morceau par écran (« lignes:<clé> ») : tout d'un trait, il serait le plus long du passage. Ses
-# morceaux hors des modules : l'observateur éprouvé seul (quelques secondes, sans moteur), les pages communes et les
-# bibliothèques (js/modules.js, BIBLIOTHEQUES : tests/test_parcours_parallele.py les lie)
-LIGNES_COMMUNES = ("observateur", "pages", "biblio_beton", "biblio_acier", "biblio_autres")
+# les morceaux joués ÉCLATÉS, un par écran (« lignes:<clé> ») : tout d'un trait, ils seraient les plus longs du passage. Ce qu'ils
+# jouent hors des modules : les pages communes et les bibliothèques (js/modules.js, BIBLIOTHEQUES : tests/test_parcours_parallele.py
+# les lie)
+ECLATES = {"lignes": ("pages", "biblio_beton", "biblio_acier", "biblio_autres")}
 
 
 def _charger(chemin: str, nom: str):
@@ -164,11 +164,10 @@ def note_pdf() -> tuple:
 
 
 def eclater(morceaux) -> list:
-    """Les morceaux à jouer : « lignes » devient « lignes:<clé> » pour chaque module servi (un module absorbé l'est par celui
-    qui le sert), puis les pages communes et les bibliothèques ; les autres restent tels quels."""
-    absorbes = set(_L.modules_absorbes(RACINE))
-    lignes = [f"lignes:{k}" for k in sorted(set(_L.modules_du_depot(RACINE)) - absorbes)] + [f"lignes:{k}" for k in LIGNES_COMMUNES]
-    return [x for m in morceaux for x in (lignes if m == "lignes" else [m])]
+    """Les morceaux à jouer : « lignes » devient « lignes:<clé> » pour chaque module servi (un module absorbé l'est par celui qui le
+    sert), les pages communes et les bibliothèques ; les autres restent tels quels."""
+    servis = sorted(set(_L.modules_du_depot(RACINE)) - set(_L.modules_absorbes(RACINE)))
+    return [x for m in morceaux for x in ([f"{m}:{k}" for k in (*servis, *ECLATES[m])] if m in ECLATES else [m])]
 
 
 def noms_du_module(cle: str) -> list:
@@ -186,7 +185,7 @@ def morceaux_du_module(cle: str, source: str = None, avec_note=None) -> list:
     if cle in (note_pdf() if avec_note is None else avec_note):
         out.append(f"note_pdf:{cle}")
     if cle not in _L.modules_absorbes(RACINE):
-        out.append(f"lignes:{cle}")
+        out += [f"{m}:{cle}" for m in ECLATES]
     G = gardes(source)
     for s, m in SECTIONS.items():
         if m != cle:

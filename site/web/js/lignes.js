@@ -10,7 +10,7 @@
 // seraient relancés. Lui ne se relance pas sur ses propres écritures.
 //
 // Pour une boîte fautive, à la largeur qu'elle A :
-//   1. chaque mot est mesuré (Range.getClientRects) ; la règle replie le texte à cette largeur (coupures.replier), repli de
+//   1. chaque mot est mesuré (Range.getClientRects) ; la règle replie le texte à cette largeur (coupures.motif, .secours), repli de
 //      secours compris : un groupe plus large que sa boîte se coupe devant un « = » d'abord, puis à une espace ordinaire, puis
 //      à une insécable ; en dernier, une formule d'un seul tenant, à un signe de produit ou de division ;
 //   2. chaque espace que la règle interdit devient insécable (U+00A0) — jamais celle où le repli de secours coupe ; une
@@ -231,8 +231,23 @@ export function veillerLignes(racine) {
   }
 
   // Le repli d'un flux fautif à la largeur W : ses lignes voulues (sans leurs blancs), les caractères écrits pour les obtenir
+  // (le repli de coupures.replier, groupe par groupe : la règle, elle, est lue à travers les insécables — « γ_s = 1,15 » tenu d'un
+  // bloc par le site finit par un nombre, que son mot suit)
   function replier(b, mots, W) {
-    const lignes = C.replier(atomes(mots, 0, mots.length), tenir(W, espaceDe(mots)), parMots(mots));
+    const P = lus(mots), tp = P.map((x) => x.t), tenu = mots.map(() => false), tient = tenir(W, espaceDe(mots)), lignes = [];
+    for (let j = 0; j + 1 < P.length; j++) if (P[j + 1].m !== P[j].m) tenu[P[j].m] = C.motif(tp, j) !== null;
+    let cur = [], debut = 0;
+    mots.forEach((_, i) => {
+      if (tenu[i]) return;
+      const g = atomes(mots, debut, i + 1), morceaux = tient(g) ? [g] : C.secours(g, tient, parMots(mots));
+      debut = i + 1;
+      morceaux.forEach((m, k) => {
+        if (cur.length && !tient(cur.concat(m))) { lignes.push(cur); cur = []; }
+        cur = cur.concat(m);
+        if (k < morceaux.length - 1 && m[m.length - 1].colle) { lignes.push(cur); cur = []; }
+      });
+    });
+    if (cur.length) lignes.push(cur);
     const fins = new Set(), dans = [], ts = mots.map((m) => m.t), gestes = [];
     for (const l of lignes.slice(0, -1)) {
       const a = l[l.length - 1];
@@ -240,11 +255,8 @@ export function veillerLignes(racine) {
     }
     // Ce que la règle interdit est lié dans TOUT le texte : le navigateur remplit ses lignes comme la règle. Pas à côté d'un
     // élément posé en ligne (une pastille) : le navigateur coupe là quoi qu'on écrive, l'insécable ne ferait qu'un retrait
-    const P = lus(mots), tp = P.map((x) => x.t), pose = (i, k) => mots[i].fr[k < 0 ? mots[i].fr.length - 1 : k].a;
-    for (let j = 0; j + 1 < P.length; j++) {
-      const i = P[j].m;
-      if (P[j + 1].m !== i && mots[i].blanc && !fins.has(i) && !pose(i, -1) && !pose(i + 1, 0) && C.motif(tp, j) !== null) gestes.push(["lier", i, ts[i].length + 1]);
-    }
+    const pose = (i, k) => mots[i].fr[k < 0 ? mots[i].fr.length - 1 : k].a;
+    tenu.forEach((oui, i) => { if (oui && mots[i].blanc && !fins.has(i) && !pose(i, -1) && !pose(i + 1, 0)) gestes.push(["lier", i, ts[i].length + 1]); });
     gestes.push(...dans);
     // (un trait dans un mot : le navigateur peut couper après lui, aussi dans un mot qu'il n'avait pas encore coupé)
     mots.forEach((m, i) => {

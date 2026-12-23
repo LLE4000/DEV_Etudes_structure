@@ -88,7 +88,11 @@ note = son élément le plus chargé).
   aucun résultat ne rend `pfoot` ni la légende) et le contrôle commun du harnais (`verifier_site.js`, chaque module).
 - **Fenêtre de calcul** : `C.fenetre_calcul(id, titre, sous_titre, hypothèses, lignes, détail, pied, colonnes)` —
   hypothèses en pastilles, tableau vérification/formule/valeur/limite/taux, puis le **détail des formules**
-  `C.lignes_fx` : « symbole = expression = valeurs substituées = résultat », comme une note faite à la main.
+  `C.lignes_fx` : « symbole = expression = valeurs substituées = résultat », comme une note faite à la main. Une ligne qui ne
+  vient pas de `lignes_fx` (un symbole propre au module, une cellule de classeur) passe par le même compositeur,
+  `C.ligne_fx(morceaux, résultat, niveau=, fin=)` : jamais un « = » écrit à la main (§ 4 octies).
+- **Un avertissement à plusieurs points** : `C.points(tête, textes, écrire)` — une liste, un point par ligne, les mêmes
+  mots ; ce que des points voisins répètent devant leur « : » se dit une fois (« À regarder » d'une fondation de grue).
 - **Sélecteur** : `C.selecteur(…, unite, etoile, pastille)` — trié par ordre de grandeur, le retenu (✓) et l'optimal
   (★, le plus léger qui tient) marqués.
 - **Télécharger** un fichier propre au module : `C.bouton_telecharger(quoi, libellé)` et la fonction
@@ -610,6 +614,35 @@ ouvert d'un calcul à l'autre). Le détail : l'en-tête de `plan.js`, et `docs/s
 
 **Un .zip** : `telecharger` peut rendre `application/zip` (`commun.TYPES_BINAIRES`), en base64 comme un PDF ; un bouton
 `data-avec-note="1"` fait d'abord charger le paquet de la note PDF (l'archive la contient).
+
+### 4 octies. Où une ligne de l'écran finit (23/12/2026, lot DH, étape 5)
+
+**La règle est celle des notes** (`ndc_pdf/coupures.py`, K1.1) : une valeur ne se sépare pas de son « = », un nombre de son
+unité ou de ce qu'il compte (« 5 montants »), une désignation de son numéro (« § 6.2.5 », « tableau 3.3 ») ; une ligne ne
+commence ni par « · » ni par une ponctuation ; aucun mot, aucun nombre n'est coupé en deux. Un groupe plus large que sa boîte se
+coupe devant un « = » d'abord, puis à une espace ; une formule d'un seul tenant, en dernier, après un « · » ou un « / ». Avant :
+« M<sub>Ed</sub> = » ⏎ « 40,85 kN·m » dans presque toutes les fenêtres de calcul au téléphone, « 5, » ⏎ « 5 cm » dans la dalle.
+
+Trois pièces, et rien à faire dans un module :
+
+- **à la source, la ligne de calcul** : `commun.ligne_fx`, le seul compositeur ; chaque « = » est dans le même morceau que ce qui
+  le suit (`.eg`), une ligne de suite commence donc par « = » ;
+- **partout ailleurs, un observateur** : `site/web/js/lignes.js`, posé une fois sur la page par `js/app.js`. Il MESURE d'abord : une
+  boîte dont les lignes finissent bien garde son texte à l'octet près ; pour les autres il écrit des insécables (U+00A0) là où
+  la règle interdit de couper, un gluon sans largeur (U+2060) après le trait d'un mot que le navigateur coupait, une césure sans
+  largeur (U+200B) après le signe d'une formule trop longue. Il n'ajoute aucun élément, n'élargit aucune boîte, rend le texte d'origine
+  quand la largeur change et à la copie, et ne touche ni un champ, ni un dessin, ni un texte sélectionné ;
+- **la règle en JavaScript** : `site/web/js/coupures.js`, copie nommée de `ndc_pdf/coupures.py`, liée par `tests/test_coupures_js.py`.
+  Changer la règle, c'est changer les deux, et le test le dit.
+
+**Dans un module, donc** : écrire le texte comme il se lit, avec des espaces ordinaires ou les insécables de `C.qte` ; ne jamais
+relire un texte de l'écran par une égalité (`e.textContent === …`) — garder ce qu'on a écrit dans une variable ; ne poser ni
+`overflow-wrap` ni `word-break` (liste fermée dans `tests/test_ligne_calcul.py` : un nom tapé, une adresse, un nom de fichier).
+**Ce que l'observateur ne peut pas faire** : à côté d'une pastille posée dans une phrase (`display: inline-flex`), le navigateur coupe
+quoi qu'on écrive — une pastille suit une valeur, elle ne précède jamais un « = » hors d'une ligne de calcul.
+
+Se vérifier : `node site/web/verifier_site.js http://127.0.0.1:<port> <captures> lignes:<clé>` (les cinq formats, chaque écran), et
+`lignes:observateur` (l'observateur seul, sans moteur, une dizaine de secondes).
 
 ## 5. Les règles
 
