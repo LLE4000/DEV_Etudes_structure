@@ -543,7 +543,7 @@ def formulaire(etat: Dict, v: Dict) -> str:
     cles = CO.cles_colonnes()
     # 1 · recherche et tri
     s1 = (L("Nom", C.texte(["nom"], r["nom"], "ex. Poutres R+1"), full=True)
-          + L("Rechercher", C.texte(["recherche"], r["recherche"], "IPE 200 · 100×100 · HEB…"), full=True)
+          + L("Rechercher", C.texte(["recherche"], r["recherche"], "IPE 200 · 100×100"), full=True)
           + L("Trier par", C.choix(["tri"], r["tri"], [("", "ordre du catalogue")] + [(c, CO.entete(c)) for c in cles]), full=True)
           + L("Ordre", C.segments(["ordre"], "decroissant" if r["decroissant"] else "croissant",
                                   [("croissant", "Croissant"), ("decroissant", "Décroissant")]), full=True)

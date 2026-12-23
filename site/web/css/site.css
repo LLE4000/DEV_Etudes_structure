@@ -17,10 +17,10 @@ a { color: inherit; text-decoration: none; }
 #fil-chantier { min-width: 0; max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }
 .crumbs .nomnote { flex: 0 1 260px; width: auto; min-width: 110px; text-overflow: ellipsis; }   /* coupé : « … », pas au milieu d'une lettre */
 /* le fil de la note (chantier › dossier) ne s'efface pas devant le champ du nom, là où la barre a la place (1 400 px et
-   plus) : c'est le nom qui se coupe. Plus étroit, il se coupe comme ailleurs (sinon il passait sous l'étiquette de la
-   note). (Toute page d'établi depuis le 10/11/2026 : c'était l'établi compact ; les autres coupaient « Sans chantier » en
-   « Sans chan… » à 1 440 px, la barre ayant la place.) */
-@media (min-width: 1400px) { #fil-chantier { flex: none; } }
+   plus) : c'est le nom qui cède d'abord, jusqu'à 110 px (sa part du manque est 9 999 fois plus grande) ; le fil ne se coupe
+   qu'ensuite — l'un et l'autre par « … ». (23/12/2026 : le fil, incompressible, laissait la barre couper le champ NET :
+   « Poutre en béton armé » s'y lisait « Poutr ».) Plus étroit, ils se partagent le manque. */
+@media (min-width: 1400px) { .crumbs .nomnote { flex-shrink: 9999; } }
 .crumbs a { display: grid; place-items: center; color: var(--ink-3); }
 .crumbs a:hover { color: var(--ink); }
 .nomnote { border: 1px solid transparent; border-radius: 6px; background: transparent; font-weight: 650; color: var(--ink); padding: 2px 6px;
@@ -128,6 +128,16 @@ a { color: inherit; text-decoration: none; }
   font-weight: 500; font-size: 13px; cursor: pointer; text-overflow: ellipsis; }
 .field.select svg.i { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .field.select select option { color: var(--ink); background: var(--panel); }
+/* un choix long se lit entier : « data-lu » (commun.choix) l'écrit sur autant de lignes qu'il faut ; le menu, dessous, garde ses
+   gestes et son clavier — son propre texte, sur une ligne, s'efface */
+.field.select[data-lu] { height: auto; min-height: 30px; }
+.field.select[data-lu]::before { content: attr(data-lu); flex: 1 1 auto; min-width: 0; padding: 4px 0; font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--ink); pointer-events: none; }
+.field.select[data-lu] > select { position: absolute; inset: 0; padding: 0 26px 0 9px; color: transparent; }
+.field.select.locked[data-lu]::before { color: var(--ink-2); }
+/* un texte libre qui peut être long (commun.texte_long) : le champ prend la hauteur de son texte */
+.field.long { height: auto; min-height: 30px; padding-top: 5px; padding-bottom: 5px; }
+.field.long textarea { display: block; width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; resize: none; overflow: hidden; field-sizing: content;
+  color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; line-height: 1.35; }
 .row > label .aide { display: inline-grid; cursor: help; }
 /* un titre de groupe et son aide ⓘ (rubriques des modules remis en forme le 12/11/2026 : l'explication au survol, plus en
    paragraphe — le sol, les soudures) */
@@ -152,14 +162,14 @@ label.fichier { width: max-content; }
 /* importer la météo du lieu (commun.bouton_meteo) : un bouton sur toute la largeur du cadre ; pendant la récupération, il le
    dit (« Récupération de la météo… », l'icône tourne) ; grisé quand la récupération est impossible (le message dessous) */
 .meteo-bt { padding: 4px 0 2px; }
-.btn.meteo { width: 100%; justify-content: center; height: 34px; color: var(--accent-hover); border-color: var(--accent-line); background: var(--accent-soft); box-shadow: none; }
+.btn.meteo { width: 100%; justify-content: center; height: auto; min-height: 34px; padding-top: 4px; padding-bottom: 4px; white-space: normal; line-height: 1.25; color: var(--accent-hover); border-color: var(--accent-line); background: var(--accent-soft); box-shadow: none; }
 .btn.meteo:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-soft) 70%, var(--accent-line)); }
 [data-theme="dark"] .btn.meteo { color: var(--accent); }
-.btn.meteo.sm { height: 30px; background: var(--panel); color: var(--ink-2); border-color: var(--line-strong); }
+.btn.meteo.sm { min-height: 30px; background: var(--panel); color: var(--ink-2); border-color: var(--line-strong); }
 .btn.meteo:disabled { cursor: not-allowed; }
 .btn.meteo.attente { cursor: progress; opacity: .85; }
 .btn.meteo.attente svg.i { animation: tourne 1.2s linear infinite; }
-.btn.meteo > span { overflow: hidden; text-overflow: ellipsis; }
+.btn.meteo > span { min-width: 0; }
 .msg { font-size: 12px; color: var(--ink-2); padding: 8px 16px; border-top: 1px solid var(--line); line-height: 1.4; }
 .msg.grave { color: var(--nok); font-weight: 600; }
 
@@ -214,7 +224,7 @@ label.fichier { width: max-content; }
   .main:has(> .et-demarre[data-zone="rangee"]) > .bench, .main:has(> .et-demarre[data-zone="rangee"]) > .bib { flex: 1 1 0; height: auto; min-height: 0; }
 }
 @media (min-width: 701px) and (max-width: 1100px) { .et-demarre[data-zone="rangee"] { margin: 8px 12px 0; } }
-.et-demarre-t2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.et-demarre-t2 { min-width: 0; }
 /* au téléphone, la phrase entière : la suite passe à la ligne plutôt que d'être coupée */
 .mtabs .et-demarre-txt, .mhead + .et-demarre .et-demarre-txt { display: flex; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; }
 .et-demarre-ic { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--accent-line); border-top-color: var(--accent);
@@ -444,7 +454,7 @@ span.ok[data-verifie][data-niveau="or"], .okleg .okleg-i[data-niveau="or"], .res
 .okleg .okleg-i + .okleg-i, .okleg .okleg-t + .okleg-i { margin-left: 4px; }
 td .valid.ok[data-niveau="argent"] { color: var(--argent); background: var(--argent-soft); }
 td .valid.ok[data-niveau="or"] { color: var(--or); background: var(--or-soft); }
-.et-verif-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.et-verif-t { min-width: 0; }
 
 /* ---------------------------------------------------------------- impression : le dessin et le résultat */
 @page { size: A4 landscape; margin: 9mm; }
@@ -490,9 +500,33 @@ button.addrow { justify-content: flex-start; width: max-content; }
    7,4 en 16 px) et un nom s'écrivait « Garde - corps 1 » */
 .field.text input, .field.area textarea { font-variant-numeric: normal; }
 
-/* ---------------------------------------------------------------- partout : les lettres grecques gardent leur casse */
-.gr { text-transform: none; }
+/* ---------------------------------------------------------------- partout : une unité, un symbole garde sa casse */
+/* (dans un texte en capitales : js/commun.js, garderCasse) */
+.casse { text-transform: none; }
 .sheet .stitle b { text-transform: uppercase; }
+
+/* ---------------------------------------------------------------- partout : un cadre qui défile de côté le montre */
+/* « data-bords » (js/commun.js, veillerBoites) dit de quel côté est la suite : « d », « g », « gd ». Une bande (onglets, pastilles)
+   s'estompe de ce côté. Un TABLEAU garde sa première et sa dernière colonne à l'écran — le nom et le taux —, leur bord intérieur
+   ombré ; sauf un tableau à en-têtes sur deux rangs (rowspan), que sa feuille règle. ``--fond-tableau`` : le fond de ses cases
+   (la feuille du dessin est blanche dans les deux thèmes). */
+:root { --ombre-suite: rgba(13, 21, 37, .16); }
+[data-theme="dark"] { --ombre-suite: rgba(0, 0, 0, .55); }
+.sheet { --fond-tableau: #fff; --ombre-suite: rgba(13, 21, 37, .16); }
+[data-bords="d"]:not(:has(table)) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+[data-bords="g"]:not(:has(table)) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); }
+[data-bords="gd"]:not(:has(table)) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :is(:first-child, :last-child):where(:not([colspan])) {
+  position: sticky; z-index: 1; background: var(--fond-tableau, var(--panel)); }
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > thead > tr > :is(:first-child, :last-child):where(:not([colspan])) { z-index: 3; }
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :first-child:where(:not([colspan])) { left: 0; }
+:where([data-bords] > table, [data-bords] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :last-child:where(:not([colspan])) { right: 0; }
+:where([data-bords*="d"] > table, [data-bords*="d"] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :last-child:where(:not([colspan]))::after,
+:where([data-bords*="g"] > table, [data-bords*="g"] > :not([data-bords]) > table):where(:not(:has([rowspan]))) > * > tr > :first-child:where(:not([colspan]))::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 14px; pointer-events: none; }
+:where([data-bords*="d"] > table, [data-bords*="d"] > :not([data-bords]) > table) > * > tr > :last-child::after { right: 100%; background: linear-gradient(270deg, var(--ombre-suite), transparent); }
+:where([data-bords*="g"] > table, [data-bords*="g"] > :not([data-bords]) > table) > * > tr > :first-child::after { left: 100%; background: linear-gradient(90deg, var(--ombre-suite), transparent); }
+@media print { [data-bords] { -webkit-mask-image: none !important; mask-image: none !important; } }
 
 /* ---------------------------------------------------------------- la feuille : titre, légende, phrase, cartouche */
 /* la légende de CHAQUE vue se lit en entier (la charte la cachait sous 1 360 px, et la première vue la remplaçait par
@@ -533,7 +567,6 @@ button.addrow { justify-content: flex-start; width: max-content; }
 .ctool > .seg { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .ctool > .seg::-webkit-scrollbar { display: none; }
 .ctool > .seg button { flex: none; }
-.ctool > .seg.defile { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
 .ctool .zoom { display: flex; }
 .zoom button { width: 30px; height: 28px; }
 .zoom button:hover { background: var(--bg); color: var(--ink); }
@@ -559,18 +592,19 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 .row.full:has(> .seg.full) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .row.full:has(> .seg.full) > label { flex: 0 0 84px; }
 .row.full:has(> .seg.full) > .seg.full { flex: 1 1 auto; min-width: 0; }
-/* un libellé long passe à la ligne plutôt que d'être coupé (« sur la main courante » dans le cadre de 304 px, sous
-   1 360 px) */
-.row > label { white-space: normal; line-height: 1.3; }
-.row > label > span:not(.sym):not(.aide) { overflow: visible; text-overflow: clip; min-width: 0; }
+/* (un libellé long passe à la ligne plutôt que d'être coupé : la charte, « .row > label ») */
 .row > label > .aide { flex: none; }
 /* DEUX champs sur une ligne (commun.ligne2 : béton et acier, b et h…) : libellé court, champ, libellé court, champ ;
    les explications au survol de l'icône ⓘ du libellé */
-.row2 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 8px; }
-.row2 > label { color: var(--ink-2); font-size: 12.5px; display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+/* (un champ ne descend jamais sous la place de son texte — « --n », posé par commun.num — : c'est le libellé qui passe à la
+   ligne ; « 2 500 » se lisait « 2 50( » dans le taux d'armature, 23/12/2026) */
+.row2 { display: grid; grid-template-columns: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr); align-items: center; gap: 0 8px; }
+.row2 > label { color: var(--ink-2); font-size: 12.5px; line-height: 1.2; display: flex; align-items: center; gap: 4px; min-width: min-content; }
 .row2 > label .aide { display: inline-grid; flex: none; cursor: help; }
 .row2 > label svg.i { width: 13px; height: 13px; color: var(--ink-4); }
-.row2 > .field, .row2 > .seg { min-width: 0; }
+.row2 > .field { min-width: min-content; }
+.row2 > .field > input, .row2 > .et-piece > .field > input { min-width: calc(var(--n, 2) * 1ch); }
+.row2 > .field.select, .row2 > .field.text, .row2 > .seg { min-width: 0; }
 .row2 > .dl-ro { justify-self: end; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* la bulle d'une aide ⓘ ouverte d'un appui (js/etabli.js) : au doigt, le survol qui montre « title » n'existe pas */
 .aide-bulle { position: fixed; z-index: 60; max-width: min(300px, calc(100vw - 16px)); padding: 8px 10px; border-radius: 8px;
@@ -582,10 +616,11 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 /* la grande pastille du verdict garde sa largeur : une comparaison longue la comprimait et coupait « η » */
 .verdict .chip.xl { flex-shrink: 0; }
 .verdict .gov { overflow-wrap: anywhere; }
-/* « Dans cette note » : le NOM se coupe (points de suspension), les dimensions qui le suivent restent lisibles */
-.ni .t { display: flex; align-items: baseline; gap: .3em; }
-.ni .t > .nom { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 600; }
-.ni .t > span:not(.nom) { flex: 0 0 auto; min-width: 0; max-width: calc(100% - 2.8em); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* « Dans cette note » : le NOM (tapé) se coupe (points de suspension), les dimensions qui le suivent se lisent entières — à la ligne
+   quand elles n'y tiennent pas */
+.ni .t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .3em; }
+.ni .t > .nom { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 600; }
+.ni .t > span:not(.nom) { flex: 0 1 auto; min-width: 0; white-space: normal; }
 /* au toucher, pas de survol : la croix de l'élément ouvert reste visible */
 @media (hover: none) { .elements .ni.on .x { display: grid; } }
 
@@ -766,13 +801,15 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
   .mtop input, .modal input { font-size: 16px !important; }
   /* des cibles que le doigt touche sans viser : 44 px et plus pour un bouton (petits chantiers, 10/11/2026 ; c'étaient
      36 à 40 px) */
-  #donnees .field:not(.area) { height: 42px; }
+  #donnees .field:not(.area, .long, [data-lu]) { height: 42px; }
+  #donnees .field:is(.long, [data-lu]) { min-height: 42px; }
+  .bench .field.select[data-lu]::before { font-size: 16px; }
   .rows .seg.full button, .seg.full button, .seg button { height: 44px; }
   .seg:not(.full) button { min-width: 44px; }
   #donnees .btn, #resultat .btn { min-height: 44px; }
-  .btn.meteo { height: 44px; font-size: 14px; }
-  .btn.meteo.sm { height: 44px; font-size: 13px; }
-  .ni { height: 46px; }
+  .btn.meteo { min-height: 44px; font-size: 14px; }
+  .btn.meteo.sm { min-height: 44px; font-size: 13px; }
+  .ni { min-height: 46px; }
   .elements .ni .x { width: 44px; height: 44px; }
   .nl-add { min-height: 44px; }
   .sechd { min-height: 50px; }

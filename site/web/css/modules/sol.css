@@ -30,7 +30,7 @@
 .sol-couche > .field.select { height: 32px; }
 .sol-couche .trio .field { padding: 0 6px; }
 .sol-couche .trio .field .u { font-size: 11px; white-space: nowrap; }
-.sol-couche .trio label > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sol-couche .trio label > span { line-height: 1.25; }
 .sol-couche .trio label.sol-vide { visibility: hidden; }
 .sol-leg { font-size: 11px; color: var(--ink-3); line-height: 1.45; }
 .sol-leg span { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }

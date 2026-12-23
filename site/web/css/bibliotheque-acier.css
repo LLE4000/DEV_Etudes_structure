@@ -116,7 +116,7 @@
   .bib-pf > .bib-pf-h { gap: 10px; }
   .bib-pf .bib-vig { display: grid; width: 44px; height: 44px; padding: 2px; border-radius: 8px; }
   .bib-pf-n .bib-val { font-size: 20px; }
-  .bib-pf-f, .bib-pf-d { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bib-pf-f, .bib-pf-d { font-size: 12px; line-height: 1.25; }
   .bib-pf > .bib-pf-des, .bib-pf > .bib-pf-p { display: none; }
   .bib-pf-ag { height: 40px; padding: 0 12px; }
   .bib-pf-ag .bib-pf-lg { display: none; }

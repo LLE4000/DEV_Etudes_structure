@@ -11,7 +11,7 @@
 .en-v .gov { font-variant-numeric: tabular-nums; }
 .en-dec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); cursor: pointer; }
 .en-dec > div { background: var(--panel); padding: 7px 16px 8px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.en-dec span { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.en-dec span { font-size: 11px; line-height: 1.3; color: var(--ink-3); }
 .en-dec b { font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .en-dec > div.g { background: color-mix(in srgb, var(--accent-soft) 70%, var(--panel)); }
 .en-dec > div.g b { color: var(--ink); font-weight: 700; }

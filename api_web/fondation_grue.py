@@ -676,7 +676,7 @@ def _rubrique_conception(f: Dict) -> str:
     out += _titre("Barres scellées (perfos)")
     out += C.aide(C.esc(AIDES_CONCEPTION["perfos"]))
     out += L("longueur", n("perfos/longueur_mm"), "") + L("dont scellée", n("perfos/scelle_mm"), "")
-    out += L("remarque", _texte(f, b + "perfos/remarque"), "", full=True)
+    out += L("remarque", C.texte_long((b + "perfos/remarque").split("/"), EN.lire(f, b + "perfos/remarque")), "", full=True)
     out += _titre("Niveaux")
     out += C.aide(C.esc(AIDES_CONCEPTION["niveaux"]))
     for cle, nom in (("dessus_m", "dessus des poutres"), ("recepage_m", "recépage des pieux")):

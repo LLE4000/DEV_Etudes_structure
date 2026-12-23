@@ -9,8 +9,7 @@
 .age-obj .age-onom { flex: 1 1 0; min-width: 64px; }
 .age-obj .age-onom > .field { height: 28px; width: 100%; }
 .age-obj .age-onom input { font-weight: 600; }
-.age-obj .age-ores { flex: 0 0 auto; max-width: 62%; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.age-obj .age-ores { flex: 0 1 auto; max-width: 62%; font-size: 11.5px; line-height: 1.2; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .age-obj .age-ores sub { font-size: 75%; }
 .age-ajouts { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .age-ajouts .et-mn-b { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 26px; padding: 0 8px; border-radius: 7px; font-size: 11.5px;

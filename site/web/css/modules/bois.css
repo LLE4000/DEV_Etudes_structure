@@ -3,10 +3,10 @@
 
 /* ---------------------------------------------------------------- la section standard, dans les données : un bouton à
    l'allure d'un menu, qui ouvre le SÉLECTEUR (les sections du type du bois, recalculées avec les charges) */
-.bo-pk { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; height: 30px; padding: 0 8px 0 9px;
+.bo-pk { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; min-height: 30px; padding: 3px 8px 3px 9px;
   border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px;
   font-weight: 500; font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; }
-.bo-pk > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-pk > span { min-width: 0; line-height: 1.2; }
 .bo-pk svg.i { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
 .bo-pk:hover { border-color: var(--accent); }
 .bo-pk:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -24,7 +24,7 @@ body[data-module="bois"] #donnees .row.full:has(> .seg.full > button[data-chemin
 /* ---------------------------------------------------------------- au doigt (tablette, téléphone) : 44 px ; au
    téléphone, la taille des champs (16 px : css/site.css) */
 @media (max-width: 1199px) {
-  .bo-pk { height: 44px; }
+  .bo-pk { min-height: 44px; }
 }
 @media (max-width: 700px) {
   .bo-pk { font-size: 16px; padding: 0 9px 0 10px; }
@@ -37,5 +37,3 @@ body[data-module="bois"] #donnees .row.full:has(> .seg.full > button[data-chemin
 .bo-combs > span.n { color: var(--ink-2); font-weight: 600; }
 .bo-combs > span:nth-child(4n + 3), .bo-combs > span:nth-child(4n) { text-align: right; }
 .bo-combs sub { font-size: 8.5px; }
-/* la 2ᵉ ligne d'une vérification (ce qu'on compare, sa combinaison) passe à la ligne plutôt que d'être coupée */
-body[data-module="bois"] .el.vc .l2 .cmp { white-space: normal; line-height: 1.35; }

@@ -550,6 +550,34 @@ def _case_taux(li: Dict) -> str:
     return chip(li.get("taux"), li["niveau"])
 
 
+# au plus, dans une colonne de valeurs, une valeur avec son symbole et son unité (« σéq = 177,8 N/mm² ») : elle reste d'un tenant
+CASE_COURTE = 20
+_UNITE_CASE = re.compile(r"(?:%|‰|°C?|[kM]?N|[ckm]?m|mm|[kt]?g|t|T|[kMG]?Pa|j|h|s|m?rad)(?:[²³⁴⁶/·][^\s<]*)?(?=[\s,;:.)\]<]|$)")
+_RELATIONS_CASE = tuple("=≤≥<>≈±") + ("&lt;", "&gt;")
+
+
+def case_valeur(h) -> Tuple[str, str]:
+    """(la classe, le HTML) d'une case de VALEURS d'un tableau de calcul. Un nombre ne se sépare ni de son unité ni du signe qui
+    l'annonce (insécables : « σéq ⏎ = 177,8 N/mm² », jamais « σéq = ⏎ 177,8 ») ; une case longue — un texte, une suite de
+    grandeurs : « A0 · plan 1/25 · détails 1/10 » — porte « tx » et se replie dans sa colonne (charte.css, ``.vtab td.tx``)."""
+    morceaux = re.split(r"(<[^>]*>)", str(h or ""))              # (les rangs pairs : le texte ; impairs : les balises)
+    lu = "".join(morceaux[::2])
+    lie = list(lu)
+    for i, ch in enumerate(lu):
+        if ch == " " and i and (lu[:i].endswith(_RELATIONS_CASE) or (lu[i - 1].isdigit() and _UNITE_CASE.match(lu, i + 1))):
+            lie[i] = NBSP
+    k = 0
+    for r in range(0, len(morceaux), 2):
+        n = len(morceaux[r])
+        morceaux[r], k = "".join(lie[k:k + n]), k + n
+    return ("tx" if len(html.unescape(lu).strip()) > CASE_COURTE else ""), "".join(morceaux)
+
+
+def _case_td(classe: str, h) -> str:
+    longue, lie = case_valeur(h)
+    return f'<td class="{classe}{" " + longue if longue else ""}">{lie}</td>'
+
+
 def fenetre_calcul(ident: str, titre: str, sous_titre: str, hyps: Sequence[str], lignes: List[Dict], detail: str, pied: str = "",
                    colonnes: Sequence[str] = COLONNES) -> str:
     """La grande fenêtre de calcul, LA MÊME pour tous les modules : les hypothèses, un tableau (vérification, formule,
@@ -562,7 +590,7 @@ def fenetre_calcul(ident: str, titre: str, sous_titre: str, hyps: Sequence[str],
     hyp = "".join(f"<span>{h}</span>" for h in hyps)
     rows = "".join(
         f'<tr class="{"gov" if li.get("gov") else ""}"><td class="nm">{li["nom"]}{("<span>" + li["sous"] + "</span>") if li.get("sous") else ""}</td>'
-        f'<td class="fo">{li["formule"]}</td><td class="n v">{li["valeur"]}</td><td class="n">{li["limite"]}</td>'
+        f'<td class="fo">{li["formule"]}</td>{_case_td("n v", li["valeur"])}{_case_td("n", li["limite"])}'
         f'<td class="n">{_case_taux(li)}</td></tr>' for li in lignes)
     table = (f'<table class="vtab"><thead><tr><th>{c[0]}</th><th class="fo">{c[1]}</th><th class="n">{c[2]}</th><th class="n">{c[3]}</th>'
              f'<th class="n">{c[4]}</th></tr></thead><tbody>{rows}</tbody></table>')
@@ -637,6 +665,13 @@ def ligne2(*paires: Tuple[str, str, str]) -> str:
     return f'<div class="row2 n{len(paires)}">{out}</div>'
 
 
+def _place(texte_: str) -> str:
+    """La place que demande le texte d'un champ pour se lire entier, en largeurs de chiffre (``--n``, que lisent css/site.css et
+    css/etabli.css : deux champs sur une ligne se partagent la place, jamais au-dessous de leur texte) ; « » jusqu'à deux chiffres."""
+    n = math.ceil(sum(1.0 if ch.isalnum() or ch in "=×+−±" else 0.5 for ch in texte_))
+    return f' style="--n:{n}"' if n > 2 else ""
+
+
 def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = False, desactive: bool = False, mini=None, maxi=None,
         auto: str = "") -> str:
     """Un champ numérique lié à un CHEMIN de l'état (« geometrie/H ») : l'écran renvoie le texte tapé, le moteur le lit.
@@ -664,7 +699,7 @@ def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = 
     lk = icon("lock") if desactive else ""
     sorte = "texte" if auto else ("entier" if entier else "nombre")
     vide = f' data-vide="auto" placeholder="{esc(auto)}"' if auto else ""
-    return (f'<div class="field{" locked" if desactive else ""}">{lk}<input data-chemin="{_attr_chemin(chemin)}" data-sorte="{sorte}"'
+    return (f'<div class="field{" locked" if desactive else ""}"{_place(v or auto)}>{lk}<input data-chemin="{_attr_chemin(chemin)}" data-sorte="{sorte}"'
             f' inputmode="decimal" value="{esc(v)}"{lim}{vide}{" disabled" if desactive else ""}>{u}</div>')
 
 
@@ -673,6 +708,15 @@ def texte(chemin: Sequence, valeur: str, indice: str = "", desactive: bool = Fal
     lk = icon("lock") if desactive else ""
     return (f'<div class="field text{" locked" if desactive else ""}">{lk}<input data-chemin="{_attr_chemin(chemin)}" data-sorte="texte"'
             f' value="{esc(valeur or "")}" placeholder="{esc(indice)}"{" disabled" if desactive else ""}></div>')
+
+
+def texte_long(chemin: Sequence, valeur: str, indice: str = "", desactive: bool = False) -> str:
+    """Un texte LIBRE qui peut être long (la source d'une valeur, une remarque) : le champ prend la hauteur de son texte (css/site.css,
+    ``.field.long``) — sur une ligne, « Ergon · guide technique 2018, p. 30 (…) » s'y coupait à la moitié. Entrée le valide, comme un
+    champ d'une ligne (js/etabli.js)."""
+    lk = icon("lock") if desactive else ""
+    return (f'<div class="field text long{" locked" if desactive else ""}">{lk}<textarea data-chemin="{_attr_chemin(chemin)}" data-sorte="texte"'
+            f' rows="{max(1, math.ceil(len(valeur or "") / 28))}" placeholder="{esc(indice)}" spellcheck="false"{" disabled" if desactive else ""}>{esc(valeur or "")}</textarea></div>')
 
 
 def zone_texte(chemin: Sequence, valeur: str, lignes: int = 5, indice: str = "", desactive: bool = False, coller: bool = False) -> str:
@@ -694,10 +738,18 @@ def fichier(chemin: Sequence, libelle: str, accept: str = ".csv,.txt") -> str:
             f' accept="{esc(accept)}" hidden></label>')
 
 
+CHOIX_COURT = 18     # le libellé d'un choix qui tient toujours sur la ligne d'un menu, à tous les formats
+
+
 def choix(chemin: Sequence, valeur, options: Iterable[Tuple], desactive: bool = False) -> str:
-    """Un menu déroulant ; ``options`` : (valeur, libellé)."""
+    """Un menu déroulant ; ``options`` : (valeur, libellé). Un libellé LONG (« 8 pieux — 2 poutres support sur 4 semelles de 2
+    pieux ») se lit entier, sur plusieurs lignes, dans le champ : un <select> ne replie pas son texte, ``data-lu`` l'écrit par-dessus
+    lui (css/site.css, ``.field.select[data-lu]`` ; js/commun.js le suit quand le choix change)."""
+    options = list(options)
     opts = "".join(f'<option value="{esc(k)}"{" selected" if k == valeur else ""}>{esc(t)}</option>' for k, t in options)
-    return (f'<div class="field select"><select data-chemin="{_attr_chemin(chemin)}" data-sorte="choix"{" disabled" if desactive else ""}>{opts}</select>'
+    lu = next((str(t) for k, t in options if k == valeur), str(options[0][1]) if options else "")
+    long_ = f' data-lu="{esc(lu)}"' if len(lu) > CHOIX_COURT else ""
+    return (f'<div class="field select"{long_}><select data-chemin="{_attr_chemin(chemin)}" data-sorte="choix"{" disabled" if desactive else ""}>{opts}</select>'
             f'{icon("chevron-down")}</div>')
 
 

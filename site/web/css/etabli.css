@@ -231,7 +231,7 @@
 
 /* les rubriques de la poutre ouverte : un accordéon sobre (une ouverte par défaut, plusieurs si on le veut) */
 [data-etabli="compact"] #donnees .sec { border-bottom: 0; border-top: 1px solid var(--line); }
-[data-etabli="compact"] #donnees .sechd { padding: 0 10px 0 12px; height: 38px; gap: 9px; }
+[data-etabli="compact"] #donnees .sechd { padding: 4px 10px 4px 12px; min-height: 38px; gap: 9px; }
 [data-etabli="compact"] #donnees .sechd .n { width: 18px; height: 18px; border-radius: 5px; font-size: 10.5px; }
 [data-etabli="compact"] #donnees .sechd .tt { font-size: 12.5px; }
 [data-etabli="compact"] #donnees .sechd .sum { font-size: 11.5px; }
@@ -263,7 +263,7 @@
 /* la ligne d'un lit de la poutre (n, Ø) : sa pastille et son chevron à droite — l'aire du lit est dans son détail, la
    section posée de la face au pied du groupe (« A_s posé », comme les dalles : E15, lot 4) */
 .et-piece .et-l1 > .field.select + .et-pt-e, .et-piece .et-l1 > .field.select + .et-dep { margin-left: auto; }
-.et-txt { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.et-txt { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 1.25; color: var(--ink); font-variant-numeric: tabular-nums; }
 .et-dep { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-3); }
 .et-dep:hover { background: var(--bg); color: var(--ink); }
 .et-dep svg.i { width: 15px; height: 15px; transition: transform .15s ease; }
@@ -328,7 +328,7 @@
          border-radius: 12px; box-shadow: 0 8px 24px rgba(16, 24, 40, .14); font-size: 13px; white-space: nowrap; }
 .et-bp[hidden] { display: none; }
 .et-bp-n { font-weight: 600; color: var(--ink); }
-.et-bp-a { color: var(--ink-3); font-variant-numeric: tabular-nums; margin-right: 4px; overflow: hidden; text-overflow: ellipsis; }
+.et-bp-a { color: var(--ink-3); font-variant-numeric: tabular-nums; margin-right: 4px; min-width: 0; }
 .et-bp button { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px;
                 border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); }
 .et-bp button:hover { background: var(--accent-soft); color: var(--accent-hover); }
@@ -382,9 +382,9 @@
 
 /* les dalles et les prédalles (api_web/plaque_compact.py) : une section, ses quatre moments (X / Y × inf. / sup.) et V */
 .et-mom { display: grid; grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 6px; align-items: center; }
-.et-mom .h { font-size: 10.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.et-mom .h { font-size: 10.5px; font-weight: 600; line-height: 1.2; color: var(--ink-3); align-self: end; }
 .et-mom .d { font-size: 11.5px; font-weight: 700; color: var(--ink-2); text-align: center; }
-.et-mom .vh { font-size: 11px; color: var(--ink-3); padding-left: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.et-mom .vh { font-size: 11px; line-height: 1.2; color: var(--ink-3); padding-left: 2px; }
 .et-mom > .field { height: 28px; min-width: 0; }
 /* la dalle (13/11/2026, § 8.3) : le tableau des sollicitations — X et Y en lignes, M⁺ (face inférieure tendue), M⁻ (face
    supérieure tendue) et V en colonnes ; V, un par section, tient sur les deux lignes */
@@ -410,7 +410,7 @@
 /* ------------------------------------------------------------------ les résultats : la poutre, puis un bloc par section */
 [data-etabli="compact"] #resultat > .pbody { padding: 0 0 12px; }
 .et-rp { display: flex; flex-direction: column; gap: 1px; padding: 11px 14px 9px; }
-.et-rp b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.et-rp b { font-size: 15px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; color: var(--ink); }
 .et-rp span { font-size: 12px; color: var(--ink-3); }
 /* la ligne d'étapes d'un module à déroulé (le « Générateur SAF », lot 5) : « 1 Données ✓ · 2 Vérification ✓ · 3 SAF… » */
 .et-etapes { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0 10px 9px; list-style: none; }
@@ -427,10 +427,11 @@
 .et-blocs ~ .hint { padding: 0 10px; }
 .et-bloc { border: 1px solid var(--et-inc-line); border-radius: 10px; overflow: hidden; background: var(--panel); }
 .et-bloc-h { display: flex; align-items: center; gap: 2px; min-height: 38px; padding: 0 4px 0 2px; background: var(--et-inc-bg); color: var(--et-inc-ink); }
-.et-bloc-t { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 6px; text-align: left; color: inherit; }
+.et-bloc-t { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 4px 6px; text-align: left; color: inherit; }
 .et-bloc-t svg.i { flex: none; width: 15px; height: 15px; transition: transform .15s ease; opacity: .8; }
 .et-bloc.replie .et-bloc-t svg.i { transform: rotate(-90deg); }
-.et-bloc-t .n { font-size: 11.5px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* (le nom d'une section, d'une pièce se lit entier : il passe à la ligne dans sa tête — « POUTRE SUPPO… », 23/12/2026) */
+.et-bloc-t .n { font-size: 11.5px; font-weight: 750; line-height: 1.25; letter-spacing: .06em; text-transform: uppercase; min-width: 0; }
 .et-bloc-t .e { margin-left: auto; flex: none; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .et-tout { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: inherit; opacity: .75; }
 .et-tout:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
@@ -448,14 +449,15 @@
 /* une vérification : deux lignes (le nom, la pièce, le taux ; la valeur et sa limite, une jauge fine) */
 .et-bloc .el.vc { padding: 7px 12px 8px; gap: 3px; border-bottom: 0; border-top: 1px solid var(--line); }
 .el.vc.fixe { cursor: default; }
-/* la 1ʳᵉ ligne ne passe JAMAIS à la ligne (site.css le permet aux autres résultats) : la pièce se coupe (…), le taux reste */
+/* la 1ʳᵉ ligne garde ses trois colonnes (site.css permet aux autres résultats de les empiler) : le nom, la pièce, le taux au bout.
+   Quand la place manque, le nom et la pièce se replient DANS leur colonne, la pièce d'abord ; rien ne se coupe */
 .el.vc .l1 { gap: 8px; min-height: 22px; flex-wrap: nowrap; }
-.el.vc .l1 b { font-size: 12.5px; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.el.vc .l1 .prof { margin-left: 0; margin-right: 0; min-width: 0; flex: 0 1 auto; font-size: 11.5px; }
+.el.vc .l1 b { font-size: 12.5px; line-height: 1.25; flex: 1 1 auto; min-width: 0; white-space: normal; }
+.el.vc .l1 .prof { margin-left: 0; margin-right: 0; min-width: 0; flex: 0 2 auto; font-size: 11.5px; }
 .el.vc .l1 .pct { flex: none; min-width: 40px; text-align: right; font-size: 12.5px; font-weight: 650; color: var(--ink); }
 .el.vc .l1 .pct.f { color: var(--att); } .el.vc .l1 .pct.v { color: var(--vrf); } .el.vc .l1 .pct.r { color: var(--nok); }
 .el.vc .l2 { gap: 10px; }
-.el.vc .l2 .cmp { flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.el.vc .l2 .cmp { flex: 1 1 auto; min-width: 0; font-size: 11.5px; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .el.vc .l2 .bar { flex: 0 0 36px; height: 3px; }
 .et-mot { flex: none; font-size: 11px; font-weight: 650; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
 .et-mot.p { color: var(--et-ok-ink); background: var(--et-ok-bg); }
@@ -467,7 +469,6 @@
 .el.vc.et-dispo .l2 svg.i { flex: none; width: 14px; height: 14px; color: var(--ink-3); transition: transform .15s ease; }
 .el.vc.et-dispo.ouvert .l2 svg.i { transform: rotate(180deg); }
 .el.vc.et-dispo.ouvert { background: var(--panel-2); }
-.el.vc.et-dispo .l2 .cmp { white-space: normal; }
 .et-obs-l { display: none; flex-direction: column; padding: 2px 8px 8px; background: var(--panel-2); }
 .et-obs-l.ouvert { display: flex; }
 .et-obs-g { display: flex; align-items: center; gap: 6px; padding: 8px 6px 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
@@ -524,7 +525,7 @@
   [data-etabli="compact"] .et-elt-nom { height: 44px; }
   [data-etabli="compact"] .et-elt-b, [data-etabli="compact"] .et-elt-liste .et-mn-b { min-width: 44px; height: 44px; }
   [data-etabli="compact"] .et-bloc-t, [data-etabli="compact"] .et-bloc-h { min-height: 44px; height: auto; }
-  [data-etabli="compact"] #donnees .sechd { height: 44px; }
+  [data-etabli="compact"] #donnees .sechd { min-height: 44px; }
   [data-etabli="compact"] #donnees .rows .seg.full button { min-height: 44px; }
   [data-etabli="compact"] .et-mn-l button { height: 44px; }
   [data-etabli="compact"] .et-exp-l button.et-exp-i { height: auto; min-height: 44px; }
@@ -581,7 +582,7 @@
   [data-etabli="compact"] .et-barres .b { width: 44px; height: 44px; font-size: 13px; }
   [data-etabli="compact"] .et-sec-pick { width: 44px; height: 44px; }
   [data-etabli="compact"] .et-sec-h .field.text { height: 36px; }
-  [data-etabli="compact"] #donnees .sechd { height: 46px; }
+  [data-etabli="compact"] #donnees .sechd { min-height: 46px; }
   [data-etabli="compact"] #donnees .rows .seg.full button { min-height: 44px; }
   [data-etabli="compact"] #donnees .rows .seg.full button, [data-etabli="compact"] #donnees .seg button { min-width: 44px; }
   [data-etabli="compact"] .et-piece .et-det { padding-left: 8px; }
@@ -593,7 +594,6 @@
   [data-outils-dessin] .panel.left .phead > .et-hist { display: grid; }
   [data-etabli="compact"] .et-bloc-t, [data-etabli="compact"] .et-bloc-h { min-height: 46px; height: auto; }
   [data-etabli="compact"] .et-bloc .el.vc { padding: 10px 14px; }
-  [data-etabli="compact"] .el.vc .l2 .cmp { white-space: normal; }
   [data-etabli="compact"] .et-obs { padding: 10px 6px; }
   [data-etabli="compact"] .et-jf textarea { font-size: 16px; }
   [data-etabli="compact"] .et-eff span { padding: 4px 8px; }
@@ -614,12 +614,12 @@
 .et-fiches > .et-arbre-h .n { min-width: 18px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center; background: var(--bg-sunken);
   color: var(--ink-2); letter-spacing: 0; }
 .et-fi { display: flex; align-items: center; min-height: 40px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--line); }
-.et-fi-t { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px; text-align: left; border-radius: 7px; color: var(--ink); }
+.et-fi-t { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 3px 6px; text-align: left; border-radius: 7px; color: var(--ink); }
 .et-fi-t:hover { background: var(--bg); }
 .et-fi-t svg.i { flex: none; width: 15px; height: 15px; color: var(--accent); }
 .et-fi-t .t { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.et-fi-t .nom { font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.et-fi-t .dim { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.et-fi-t .nom { font-size: 12.5px; font-weight: 650; }
+.et-fi-t .dim { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .et-fi-t .dim sub { font-size: 8.5px; }
 @media (hover: hover) { .et-fi:not(:hover) .et-mn-b:not([aria-expanded="true"]) { opacity: 0; } }
 /* au centre, la vue « Justification » : la fiche est un bloc (pas un dessin), qui défile si elle est longue */
@@ -693,10 +693,10 @@
 .et-nap-btn:hover { background: var(--et-nok-line); }
 .et-nap > .et-grp + .et-grp { margin-top: 4px; padding-top: 4px; }
 /* une valeur lue dans la ligne d'une couche (le type et la désignation de la base d'un treillis : réglés par la nappe) */
-.et-lu { display: inline-flex; align-items: center; height: 28px; max-width: 100%; padding: 0 4px; font-size: 12px; color: var(--ink);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.et-lu { display: inline-flex; align-items: center; min-height: 28px; max-width: 100%; padding: 0 4px; font-size: 12px; line-height: 1.2; color: var(--ink);
+  font-variant-numeric: tabular-nums; }
 .et-piece .et-l1 > .et-ty > .et-lu { color: var(--ink-3); }
-.et-piece .et-det .row .et-lu { height: 30px; justify-self: end; font-weight: 600; }
+.et-piece .et-det .row .et-lu { min-height: 30px; justify-self: end; font-weight: 600; }
 @media (min-width: 701px) and (max-width: 1199px) {
   [data-etabli="compact"] .et-nap-btn { height: 44px; }
   [data-etabli="compact"] .et-nap > .seg.full button, [data-etabli="compact"] .et-nap > .row2 > .seg button { height: 44px; }
@@ -705,20 +705,20 @@
   [data-etabli="compact"] .et-nap-h { min-height: 36px; }
   [data-etabli="compact"] .et-nap > .seg.full button, [data-etabli="compact"] .et-nap > .row2 > .seg button { height: 44px; font-size: 12.5px; }
   [data-etabli="compact"] .et-nap-btn { height: 44px; font-size: 13px; }
-  [data-etabli="compact"] .et-lu { height: 36px; font-size: 13px; }
+  [data-etabli="compact"] .et-lu { min-height: 36px; font-size: 13px; }
 }
 
 /* ------------------------------------------------------------------ cornières d'appui (api_web/corniere.py, 11/2026) */
 /* Les données condensées à deux champs par ligne où CHAQUE champ est une pièce du dessin (data-cible = data-sel : X et dx,
    Y et dy, n et d…) : la ligne .row2 porte deux pièces, chacune son libellé et son champ, éclairée quand elle est choisie
    (.et-piece.et-cible, plus haut) — les règles de .row2 > label (site.css) sont reprises pour le libellé dans la pièce. */
-.row2.et-cibles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+.row2.et-cibles { grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr); gap: 0 10px; }
 .row2.et-cibles.n1 { grid-template-columns: minmax(0, 1fr); }
-.row2.et-cibles > .et-piece { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; padding: 3px 4px; margin: 0 -4px; }
-.row2.et-cibles > .et-piece > label { color: var(--ink-2); font-size: 12.5px; display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.row2.et-cibles > .et-piece { display: grid; grid-template-columns: auto minmax(min-content, 1fr); align-items: center; gap: 0 8px; padding: 3px 4px; margin: 0 -4px; }
+.row2.et-cibles > .et-piece > label { color: var(--ink-2); font-size: 12.5px; line-height: 1.2; display: flex; align-items: center; gap: 4px; min-width: min-content; }
 .row2.et-cibles > .et-piece > label .aide { display: inline-grid; flex: none; cursor: help; }
 .row2.et-cibles > .et-piece > label svg.i { width: 13px; height: 13px; color: var(--ink-4); }
-.row2.et-cibles > .et-piece > .field { min-width: 0; }
+.row2.et-cibles > .et-piece > .field { min-width: min-content; }
 /* les hypothèses du moteur sous les blocs : des lignes discrètes, chacune une phrase */
 .et-hyps { display: flex; flex-direction: column; gap: 4px; padding: 6px 16px 4px; }
 .et-hyps .hint { margin: 0; }
@@ -739,7 +739,7 @@
 .et-volet > summary svg.i { width: 14px; height: 14px; flex: none; color: var(--ink-3); transition: transform .15s ease; }
 .et-volet[open] > summary svg.i { transform: rotate(90deg); }
 .et-volet > summary .t { font-weight: 650; color: var(--ink); flex: none; }
-.et-volet > summary .r { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-size: 11.5px; text-align: right; }
+.et-volet > summary .r { min-width: 0; flex: 1 1 auto; padding: 4px 0; line-height: 1.3; color: var(--ink-3); font-size: 11.5px; text-align: right; }
 .et-volet[open] > summary .r { visibility: hidden; }
 .et-volet > .et-volet-c { padding: 2px 10px 10px; }
 .et-volet > .et-volet-c .facts { font-size: 12px; gap: 5px 12px; }

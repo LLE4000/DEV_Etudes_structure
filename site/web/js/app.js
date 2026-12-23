@@ -40,7 +40,7 @@
 // body[aria-busy], retirés quand la navigation finit ou est annulée.
 import { MODULES, BIBLIOTHEQUES } from "./modules.js";
 import { moteurPartage, moteurExiste } from "./moteur.js";
-import { cablerRail, toast, retenirToasts, lacherToasts, lireManifeste } from "./commun.js";
+import { cablerRail, toast, retenirToasts, lacherToasts, lireManifeste, veillerBoites } from "./commun.js";
 import { nouvelleOuverture } from "./sonde.js";
 import { SEUIL } from "./compact.js";
 import { ouvrirEtabli } from "./etabli.js";
@@ -826,6 +826,9 @@ function demarrer() {
   indicateur = document.createElement("div");
   indicateur.className = "app-attente";
   indicateur.setAttribute("aria-hidden", "true");
+  // une unité garde sa casse dans un titre en capitales, un cadre qui défile de côté le montre (js/commun.js) : un seul observateur,
+  // posé sur le corps — il survit aux écrans, dont seuls les enfants changent
+  veillerBoites(corps);
 
   // le clic : en BULLE (un écran qui l'a pris l'a dit par preventDefault)
   document.addEventListener("click", (ev) => {

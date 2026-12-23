@@ -3,13 +3,13 @@
    toile (détail, méthode, bibliothèque) et le balayage. */
 
 /* ---------------------------------------------------------------- le cadre Données */
-.secard .sh2 .chp-tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secard .sh2 .chp-tt { min-width: 0; line-height: 1.25; }
 .secard .sh2 .chp-act { margin-left: auto; display: flex; gap: 2px; flex: none; }
 .secard .sh2 .indice { flex: none; }
 .chp-tete { display: grid; grid-template-columns: 30px 76px minmax(0, 1fr) 24px; gap: 6px; font-size: 10px; font-weight: 650;
   letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding-top: 2px; }
 .secard .lit { grid-template-columns: 30px 76px minmax(0, 1fr) 24px; }
-.secard .lit > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 650; color: var(--ink-2); font-size: 12px; }
+.secard .lit > span:first-child { min-width: 0; font-weight: 650; color: var(--ink-2); font-size: 12px; }
 .secard .lit .field { height: 30px; padding: 0 7px; }
 .secard .lit .field input, .secard .lit .field select { font-size: 12px; }
 .secard .lit .field.select { padding-right: 22px; }
@@ -18,7 +18,6 @@
 .secard .lit.chp-dec { grid-template-columns: 20px minmax(0, 1fr) 20px minmax(0, 1fr); margin-left: 36px; }
 .secard .lit.chp-dec > span { font-weight: 600; color: var(--ink-3); font-size: 11px; text-align: right; }
 .secard .chp-dyn { padding: 0 0 0 36px; }
-.secard .hint.chp-src-eng { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .verdict .chip.xl { flex: none; }
 .msg .chp-ou { display: block; margin-top: 6px; color: var(--ink-2); font-weight: 400; }
 .msg .chp-ou b { font-weight: 650; color: var(--ink); }
@@ -27,16 +26,18 @@
 .chp-portes > span { font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); width: 100%; }
 .chp-portes .case { font-size: 12px; }
 
-/* la bibliothèque d'engins : vignette, nom, source, « Poser » */
+/* la bibliothèque d'engins : vignette, nom et réglage, « Poser » ; la source des dimensions, entière, sur toute la largeur dessous */
 .chp-lib { display: flex; flex-direction: column; gap: 6px; }
-.chp-eng { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; border: 1px solid var(--line);
+.chp-eng { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 1px 8px; align-items: center; border: 1px solid var(--line);
   border-radius: var(--r); padding: 6px 8px; background: var(--panel); }
 .chp-eng .chp-pic { width: 64px; height: 42px; display: grid; place-items: center; background: #fff; border-radius: 6px; overflow: hidden; }
 .chp-eng .chp-pic svg { width: 64px !important; height: 42px !important; }
-.chp-eng-t { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-.chp-eng-t b { font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chp-eng-t span { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chp-eng-t small { font-size: 10.5px; color: var(--ink-3); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chp-eng-t { display: contents; }
+.chp-eng-t b { grid-area: 1 / 2; align-self: end; min-width: 0; font-size: 12.5px; font-weight: 650; line-height: 1.25; }
+.chp-eng-t span { grid-area: 2 / 2; align-self: start; min-width: 0; font-size: 11.5px; line-height: 1.25; color: var(--ink-2); }
+.chp-eng-t small { grid-area: 3 / 1 / auto / -1; font-size: 11px; color: var(--ink-3); line-height: 1.35; }
+.chp-eng > .chp-pic, .chp-eng > .addrow { grid-row: 1 / span 2; }
+.chp-eng > .addrow { grid-column: 3; }
 .chp-eng .addrow { padding: 2px 4px; }
 
 /* la nouvelle fiche d'engin : un tableau d'appuis éditable */
