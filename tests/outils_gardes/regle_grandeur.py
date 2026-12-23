@@ -38,6 +38,19 @@ _OPERE = re.compile(r"[/×+√(]\s*(?:\| )?$|[−-] $")
 _DEVANT = re.compile(r"([^\s|·]+) ?· ?$")
 
 
+# Un même fragment (un panneau, une fenêtre) revient d'un pas à l'autre : ce qu'on y lit est gardé par son empreinte
+_LUS = {}
+
+
+def _une_fois(f):
+    def g(h: str):
+        k = (f.__name__, len(h), hash(h))
+        if k not in _LUS:
+            _LUS[k] = f(h)
+        return _LUS[k]
+    return g
+
+
 def _expression(avant: str) -> bool:
     """Le symbole FINIT-il une expression (« α_cc · f_ck / γ_c = 1 · 30 / 1,5 ») ? Un point médian SÉPARE aussi deux grandeurs
     (« 0,5 kN/m · q_v = … », « S235 · L = … ») : il ne multiplie que derrière un symbole."""
@@ -45,8 +58,6 @@ def _expression(avant: str) -> bool:
         return True
     m = _DEVANT.search(avant)
     return bool(m and m.group(1) not in UNITES and re.fullmatch(SYMBOLE, m.group(1)))
-
-
 
 
 def _symbole(mot: str, avant: str) -> bool:
@@ -82,6 +93,7 @@ def _nombre(v: str) -> float:
     return float(v.replace("\u202f", "").replace(" ", "").replace("−", "-").replace(",", ".")) + 0.0
 
 
+@_une_fois
 def lectures(h: str) -> list:
     t = aplatir(h)
     out = []
@@ -138,16 +150,23 @@ def doubles(rep) -> dict:
 
 
 # ====================================================================== le symbole BRUT (« VEd », « fub »)
-def bruts(t: str) -> list:
-    """[(symbole, contexte)] des symboles sans leur indice d'un texte aplati (« VEd » pour V_Ed) : la règle de l'écran elle-même,
-    ``commun.indices`` — ce qu'elle changerait encore est brut."""
+_UNITE_BRUTE = re.compile(r"(?<![A-Za-z])([kM]?N(?:m|mm|cm))(?![A-Za-z])")
+
+
+@_une_fois
+def bruts(h: str) -> list:
+    """[(symbole, contexte)] des symboles sans leur indice d'un fragment (« VEd » pour V_Ed) : la règle de l'écran elle-même,
+    ``commun.indices`` — ce qu'elle changerait encore est brut ; et une unité de moment sans son point (« kNm/m » : kN·m/m)."""
+    t = aplatir(h)
+    unites = [(m.group(1), t[max(0, m.start() - 40):m.end() + 24]) for m in _UNITE_BRUTE.finditer(t)]
     exp = t.replace("²", "\x01").replace("³", "\x02").replace("⁰", "\x03")
-    return [(m.group(0), t[max(0, m.start() - 40):m.end() + 24]) for m in C._JETON.finditer(exp) if C._est_symbole(m.group(1), m.group(2))]
+    return unites + [(m.group(0), t[max(0, m.start() - 40):m.end() + 24]) for m in C._JETON.finditer(exp) if C._est_symbole(m.group(1), m.group(2))]
 
 
 _TIRET = re.compile(r"(?<![\w/.\-])([^\W\d_]{1,3}[\u0300-\u036f]*['′]?_[\w,;⊥∥]*[\w⊥∥])")
 
 
+@_une_fois
 def tirets(h: str) -> list:
     """[(symbole, contexte)] des tirets bas VISIBLES (« d = h − y_G ») : un symbole de la notation interne posé dans la page sans être
     composé (``commun.symb_math`` : y<sub>G</sub>). Les attributs (une infobulle, un chemin) ne sont pas lus ici."""
@@ -189,19 +208,26 @@ def terme(t: str, i: int, j: int) -> bool:
     """Le nombre ``t[i:j]`` est-il un TERME d'une formule écrite avec ses valeurs (« 44,463 / 58,025 = 76,6 % ») ? Un terme garde
     les chiffres qu'il faut pour refaire le calcul à la main (cinq chiffres significatifs, voulus) ; un RÉSULTAT (« = 10,729 j »),
     une valeur seule dans sa case ou sa phrase, non."""
-    return bool(re.search(r"[×/+√(·^]\s*$|[−-]\s*$", t[max(0, i - 4):i]) or re.match(r"\s*(?:[×/+−)^²³]|·\s*10|·\s*[\d(√])", t[j:j + 8]))
+    # (« |1,8686| × 10⁶ / 11250 » : une valeur absolue au milieu d'une formule)
+    return bool(re.search(r"[×/+√(·^]\s*$|[−-]\s*$", t[max(0, i - 4):i]) or re.match(r"\s*(?:\| ?)?(?:[×/+−)^²³]|·\s*10|·\s*[\d(√])", t[j:j + 8]))
 
 
-def trop_precises(t: str, connues: set) -> list:
-    """[(nombre, contexte)] des RÉSULTATS d'un texte aplati écrits avec trois décimales au moins ET cinq chiffres significatifs au
-    moins, qui ne sont ni une saisie (« 95,0018 », « 1 028,571 »), ni le terme d'une formule (``terme``), ni REPRIS tels quels comme
-    terme d'une autre : un résultat ne porte jamais les décimales d'une saisie."""
+@_une_fois
+def longs(h: str) -> list:
+    """[(nombre, contexte, clé comparable)] des RÉSULTATS d'un fragment écrits avec trois décimales au moins ET cinq chiffres
+    significatifs au moins, qui ne sont ni le terme d'une formule (``terme``), ni REPRIS tels quels comme terme d'une autre."""
+    t = aplatir(h)
     lus = [(m, bool(terme(t, m.start(), m.end()))) for m in _TROP.finditer(t)]
     termes = {m.group(0) for m, est_terme in lus if est_terme}
     out = []
     for m, est_terme in lus:
         ent, dec = re.sub(r"\D", "", m.group(1)), m.group(2)
-        if (not est_terme and m.group(0) not in termes and len((ent + dec).lstrip("0")) >= 5
-                and f"{float(ent + '.' + dec):.7g}" not in connues):
-            out.append((m.group(0), t[max(0, m.start() - 40):m.end() + 24]))
+        if not est_terme and m.group(0) not in termes and len((ent + dec).lstrip("0")) >= 5:
+            out.append((m.group(0), t[max(0, m.start() - 40):m.end() + 24], f"{float(ent + '.' + dec):.7g}"))
     return out
+
+
+def trop_precises(h: str, connues: set) -> list:
+    """``longs``, ceux qui ne sont pas une saisie de l'état (« 95,0018 », « 1 028,571 ») : un résultat ne porte jamais les
+    décimales d'une saisie."""
+    return [(nb, ctx) for nb, ctx, cle in longs(h) if cle not in connues]

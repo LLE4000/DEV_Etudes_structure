@@ -240,7 +240,7 @@ def _pourquoi(titre: str, sous: str, termes: Sequence[Dict], sources: Sequence[s
         vt = C.esc(_valeur_txt(t["valeur"], t.get("unite", ""), nd))
         u = f' <span class="u">{C.esc(t.get("unite", ""))}</span>' if t.get("unite") else ""
         maj = ' class="maj"' if t["nom"].isupper() else ""
-        lignes += (f'<tr{maj}><td class="s">{C.symb_math(t["symbole"])}</td><td class="nm">{C.esc(t["nom"].capitalize() if t["nom"].isupper() else t["nom"])}</td>'
+        lignes += (f'<tr{maj}><td class="s">{C.symb_math(t["symbole"])}</td><td class="nm">{C.phrase(t["nom"].capitalize() if t["nom"].isupper() else t["nom"])}</td>'
                    f'<td class="n">{vt}{u}</td><td class="rg">{C.phrase(t["regle"])}</td></tr>')
     av = "".join(f'<div class="bib-av">{C.icon("triangle-alert")}<span>{a}</span></div>' for a in avert)
     src = _sources(*sources)
@@ -529,7 +529,7 @@ COLONNES_NUANCES = (
     ("fyd", "f_yd", "limite d'élasticité de calcul", "MPa", "calculée"),
     ("Es", "E_s", "module d'élasticité", "GPa", "tabulée"),
     ("eps_yd", "ε_yd", "allongement à la limite élastique de calcul", "‰", "calculée"),
-    ("k", "k", "rapport (f_t / f_y)_k", "", "tabulée"),
+    ("k", "k", "rapport caractéristique f_t / f_y", "", "tabulée"),
     ("eps_uk", "ε_uk", "allongement caractéristique sous charge maximale", "%", "tabulée"),
     ("classe", "", "classe de ductilité", "", "tabulée"),
 )
@@ -591,7 +591,7 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
                              "tableau 2.1N : 1,15 à l'ELU ; le bureau prend 1,5 dans ses calculs béton — il change f_yd et ε_yd") if vue == "nuances" else ""))
     if vue == "nuances":
         th = ('<tr><th class="nm">Nuance</th>' + _th("f_yk", "MPa", "limite d'élasticité caractéristique") + _th("f_yd", "MPa", f"f_yk / γ_s, γ_s = {C.nb(gamma_s, 2)}")
-              + _th("E_s", "GPa", "module d'élasticité") + _th("ε_yd", "‰", "allongement à f_yd") + _th("k", "", "(f_t / f_y)_k, minimum (classe C : minimum et maximum)")
+              + _th("E_s", "GPa", "module d'élasticité") + _th("ε_yd", "‰", "allongement à f_yd") + _th("k", "", "rapport caractéristique f_t / f_y, minimum (classe C : minimum et maximum)")
               + _th("ε_uk", "%", "allongement caractéristique sous charge maximale, minimum") + '<th class="tx">Classe de ductilité · usage</th></tr>')
         corps = ""
         for n in SA.nuances():
@@ -616,7 +616,7 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
             {"symbole": "f_yd", "nom": "LIMITE D'ÉLASTICITÉ DE CALCUL", "valeur": fyd, "unite": "MPa", "regle": f"calculée · f_yk / γ_s = {C.fr(f['fyk'], 0)} / {C.nb(gamma_s, 2)} — §3.2.7(2)"},
             {"symbole": "E_s", "nom": "module d'élasticité", "valeur": SA.E_S, "unite": "GPa", "regle": "tabulée · valeur de calcul — §3.2.7(4)"},
             {"symbole": "ε_yd", "nom": "allongement à la limite élastique de calcul", "valeur": eps_yd, "unite": "‰", "regle": "calculée · f_yd / E_s"},
-            {"symbole": "k", "nom": "rapport (f_t / f_y)_k", "valeur": f"≥ {C.nb(f['k_min'], 2)}" + (f" et < {C.nb(f['k_max'], 2)}" if f["k_max"] else ""), "unite": "",
+            {"symbole": "k", "nom": "rapport caractéristique f_t / f_y", "valeur": f"≥ {C.nb(f['k_min'], 2)}" + (f" et < {C.nb(f['k_max'], 2)}" if f["k_max"] else ""), "unite": "",
              "regle": f"tabulée · classe {f['classe']} — annexe C, tableau C.1"},
             {"symbole": "ε_uk", "nom": "allongement caractéristique sous charge maximale", "valeur": f"≥ {C.fr(f['eps_uk_min'], 1)}", "unite": "%",
              "regle": f"tabulée · classe {f['classe']} — annexe C, tableau C.1"},

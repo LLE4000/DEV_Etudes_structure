@@ -277,7 +277,9 @@ def traiter(requete: str) -> str:
         if isinstance(message, C.Info):                          # une action réussie : l'écran l'annonce, sans alarme
             out["info"] = str(message)
             message = None
-        out.update({"ok": True, "etat": etat, "message": message})
+        # (lot DH, étape 5) un refus nomme ses symboles d'une seule façon, « t_w », « h_c » (« tw », « hc » se lisaient) : le bandeau de la
+        # page pose l'indice (js/commun.js, toast)
+        out.update({"ok": True, "etat": etat, "message": C.indices(message) if message else message})
         return _json(out)
     except Exception as e:  # noqa: BLE001 — l'écran montre l'erreur ; la trace part dans la console
         return json.dumps({"ok": False, "erreur": _dire(e), "trace": traceback.format_exc()}, ensure_ascii=False)

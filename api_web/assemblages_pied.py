@@ -29,6 +29,7 @@ la raison est dite et le mode reste).
 """
 import copy
 import math
+import re
 
 from acier.assemblages.pied_poteau.platine_beton import (benchmark as BCO, calcul as CA, entrees as E, formules as FO,
                                                         geometrie as GE, notation as NO, schemas as SCO, synthese as YCO)
@@ -482,9 +483,14 @@ def _table(entetes, lignes, droite=()) -> str:
                                                   droite=droite, classe="asm-tab") + "</div>")
 
 
+_EPAISSEUR = re.compile(r"(?<= = )([\d,\u202f]+ mm)(?=$| \()")
+
+
 def _table_kv(lignes) -> str:
-    """Un tableau « libellé · valeur » du calcul à la main (les lignes fortes en gras)."""
-    tr = "".join(f'<tr class="{"fort" if fort else ""}"><td>{A.math_html(a)}</td><td>{A.math_html(b)}</td></tr>' for a, b, fort in lignes)
+    """Un tableau « libellé · valeur » du calcul à la main (les lignes fortes en gras) ; une épaisseur (« t_N = 4,0 mm ») sans zéro de
+    fin, comme sur la ligne de son critère (« t_N = 4 mm ≤ t_p = 25 mm »)."""
+    tr = "".join(f'<tr class="{"fort" if fort else ""}"><td>{A.math_html(a)}</td>'
+                 f'<td>{A.math_html(_EPAISSEUR.sub(lambda m: A.donnee(m.group(1)), b))}</td></tr>' for a, b, fort in lignes)
     return f'<table class="vtab asm-tab asm-kv"><tbody>{tr}</tbody></table>'
 
 
@@ -1001,8 +1007,8 @@ def lignes_resultat(R, u) -> dict:
         r = t / tp
         ok = t <= tp + 1e-9
         # (établi compact : ce que le critère compare — l'épaisseur qu'il demande face à celle de la platine)
-        quoi = f't<sub>{k}</sub> = {"∞" if t == INF else C.fr(t, 1)} mm {"≤" if ok else "&gt;"} t<sub>p</sub> = {C.fr(tp, 1)} mm'
-        out += C.ligne_verif(noms[k][0].upper() + noms[k][1:], quoi, A.taux(A.eta_vu(r, ok)), "r" if not ok else C.niveau(A.eta_vu(r)),
+        quoi = f't<sub>{k}</sub> = {"∞ mm" if t == INF else A.donnee(C.fr(t, 1) + " mm")} {"≤" if ok else "&gt;"} t<sub>p</sub> = {C.saisie(tp)} mm'
+        out += C.ligne_verif(A.indices(noms[k][0].upper() + noms[k][1:]), quoi, A.taux(A.eta_vu(r, ok)), "r" if not ok else C.niveau(A.eta_vu(r)),
                              calcul="platine")
     return {"Platine": f'<div class="asm-sous" title="Épaisseur requise : les quatre critères (t / t_p)">{out}</div>'}
 

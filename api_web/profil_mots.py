@@ -339,7 +339,7 @@ def comparaison(v: Dict, court: bool = True) -> str:
     0,549 ≤ 1 » (``court``) ou son critère entier ; une vérification sans taux dit son critère, ou son premier message."""
     crit = v.get("critere") or ""
     if v.get("taux") is None or v.get("valeur") is None:
-        return sub(crit) if crit else C.esc((v.get("messages") or [""])[0])
+        return sub(crit) if crit else sub((v.get("messages") or [""])[0])
     signe = "≤" if v["statut"] != RE.NOK and v["taux"] <= 1.0 else "&gt;"      # un taux > 1 pour information (non couvert) : « > »
     g, _, d = crit.partition(" ≤ ")
     if not v["unite"] and abs((v["limite"] or 0.0) - 1.0) < 1e-12:
