@@ -371,15 +371,17 @@ E1 = ecran((["b"], 20), (["h"], 30), (S0 + ["M_inf"], 10), (S0 + ["V"], 10), (S0
 v1 = verdicts(planches(E1)[0])
 chk("F1 · note, 4Ø32 dans 20 × 30 (acier excessif) : AVANT « 3217 mm² < section d'armature requise : 145 mm² » (faux) ; APRÈS "
     "« 3217 mm² > section d'armature maximale : 2400 mm² (acier excessif) »",
-    any(t.replace(ND.NBSP, " ") == "Section d'armature inférieure : 3217 mm² > section d'armature maximale : 2400 mm² (acier excessif)"
-        for t in v1) and not any("3217 mm² < section" in t.replace(ND.NBSP, " ") for t in v1), v1)
+    # (étape 5, S3 point 10 — le harnais SUIT : les milliers à l'espace fine)
+    any(t.replace(ND.NBSP, " ") == "Section d'armature inférieure : 3\u202f217 mm² > section d'armature maximale : 2\u202f400 mm² (acier excessif)"
+        for t in v1) and not any("217 mm² < section" in t.replace(ND.NBSP, " ") for t in v1), v1)
 E1d = ecran((["h"], 40), (S0 + ["M_inf"], 40), (S0 + ["yG_inf"], 45))
 sec1d = planches(E1d)[0]
 v1d = verdicts(sec1d)
 f_as = next(it[2] for it in sec1d["verifs"][1]["items"] if it[0] == "f" and it[1] == "Acier requis")
 chk("F1 · note, y_G imposé 45 cm sur h = 40 (d = −5 cm) : AVANT « … · 0,9 · -50 = 133333 mm² » sans dire d ≤ 0 ; APRÈS "
-    "« d = -5,0 cm ≤ 0 » et la formule avec d = 0,1 cm (« · 0,9 · 1 »), qui se recalcule",
-    any("d = -5,0" in t and "≤ 0" in t for t in v1d) and r"0,9 \cdot 1}" in f_as and "-50" not in f_as, (v1d, f_as))
+    # (étape 5, S3 point 2 — le harnais SUIT : le signe moins de la note, « −5,0 », avant « -5,0 »)
+    "« d = −5,0 cm ≤ 0 » et la formule avec d = 0,1 cm (« · 0,9 · 1 »), qui se recalcule",
+    any("d = −5,0" in t and "≤ 0" in t for t in v1d) and r"0,9 \cdot 1}" in f_as and "-50" not in f_as, (v1d, f_as))
 
 v12 = verdicts(planches(E12)[0])
 chk("F12 · note, pas 15,079 cm : AVANT « 15,1 cm ≤ pas maximal : 15,0 cm » ; APRÈS « 15,079 cm ≤ pas admissible : 15,079 cm »",

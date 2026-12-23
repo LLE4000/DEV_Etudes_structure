@@ -53,13 +53,19 @@ DEMIS = ([k / 8.0 for k in range(-41, 42)] + [100.0 + k / 16.0 for k in range(0,
          + [458.25, -458.25, 3831.25, 13052.5, 10.125, 121.25, 258.5, 0.5, 1.5, 2.5, 0.125, 0.375])
 ORDINAIRES = [1.005, 2.675, 0.1 + 0.2, 569.23, 1264.96, 0.627803, 348.2617, 5381.4, 1e-7, 123456.789, 1e21, 0.0, -0.0, -0.04, 235]
 # ce qu'une formule EN VALEURS peut contenir : chiffres, virgule, opérateurs, parenthèses, racine, π, exposants
-VALEURS = re.compile(r"^[0-9 ,()+−×/√π^⁰¹²³⁴⁵⁶⁷⁸⁹]+$")
+VALEURS = re.compile(r"^[0-9 \u202f,()+−×/√π^⁰¹²³⁴⁵⁶⁷⁸⁹]+$")          # (les milliers à l'espace fine : étape 5)
 PROGRAMME = re.compile(r"\*|sqrt|1e\d|\bpi\b|(?<![A-Za-z_,])\d+\.\d")          # ce qu'une formule en symboles ne doit plus porter
 
 
 def chk(nom, cond, info=""):
     (OK if cond else KO).append((nom, info))
     print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:500]}]" if info and not cond else ""))
+
+
+def fines(t):
+    """Un texte attendu, ses milliers à l'espace fine insécable (« 5 381,4 ») : lot DH, étape 5, S3 point 10 — le harnais SUIT
+    (avant : « 5381,4 », collé, à côté du tableau qui écrivait « 5 381,4 »)."""
+    return re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "\u202f", t)
 
 
 def demi_exterieur(v, nd):
@@ -165,15 +171,16 @@ def controles(e=None):
     n = e.nombre
     lus = [n(235.0), n(1.0), n(0.34), n(0.627803), n(1.118234), n(348.2617), n(68.704), n(5381.4), n(210000.0), n(-12.5), n(0.0), n(-0.0),
            n(0.000234567), n(None), n(float("nan")), n(12345.678)]
-    c("un nombre imprimé : un entier en entier (235, 210000), sinon cinq chiffres significatifs sans zéro inutile (0,6278 ; 1,1182 ; "
-      "348,26 ; 68,704 ; 5381,4 ; 12346), le vrai signe moins, « — » s'il manque",
-      lus == ["235", "1", "0,34", "0,6278", "1,1182", "348,26", "68,704", "5381,4", "210000", "−12,5", "0", "0", "0,00023457", "—", "—", "12346"], lus)
+    c("un nombre imprimé : un entier en entier (235, 210 000), sinon cinq chiffres significatifs sans zéro inutile (0,6278 ; 1,1182 ; "
+      "348,26 ; 68,704 ; 5 381,4 ; 12 346), les milliers à l'espace fine, le vrai signe moins, « — » s'il manque",
+      lus == ["235", "1", "0,34", "0,6278", "1,1182", "348,26", "68,704", fines("5 381,4"), fines("210 000"), "−12,5", "0", "0", "0,00023457",
+              "—", "—", fines("12 346")], lus)
     c("les décimales d'un résultat sont celles qu'on lui donne, sans zéro inutile : 569,23 à une décimale → 569,2 ; 0,5 à trois → 0,5 ; "
-      "1264,96 à zéro → 1265", [n(569.23, 1), n(0.5, 3), n(1264.96, 0)] == ["569,2", "0,5", "1265"], [n(569.23, 1), n(0.5, 3), n(1264.96, 0)])
+      "1264,96 à zéro → 1 265", [n(569.23, 1), n(0.5, 3), n(1264.96, 0)] == ["569,2", "0,5", fines("1 265")], [n(569.23, 1), n(0.5, 3), n(1264.96, 0)])
     lus = [n(458.25, 1), n(0.125, 2), n(2.5, 0), n(-2.5, 0), n(258.5, 0), n(3831.25), n(13052.5), n(0.5, 0)]
     c("un demi EXACT s'arrondit vers l'extérieur, comme à l'écran : 458,25 à une décimale → 458,3 (l'arrondi de Python, au chiffre pair, "
       "écrivait 458,2 dans la formule, sous un tableau qui disait 458,3) ; 0,125 → 0,13 ; 2,5 → 3 ; −2,5 → −3 ; 258,5 → 259 ; un terme à "
-      "cinq chiffres : 3831,25 → 3831,3 ; 13052,5 → 13053", lus == ["458,3", "0,13", "3", "−3", "259", "3831,3", "13053", "1"], lus)
+      "cinq chiffres : 3831,25 → 3 831,3 ; 13052,5 → 13 053", lus == ["458,3", "0,13", "3", "−3", "259", fines("3 831,3"), fines("13 053"), "1"], lus)
     faux = [(v, nd, n(v, nd)) for v in DEMIS + ORDINAIRES for nd in (0, 1, 2, 3) if Fraction(str(e._lu(n(v, nd)))) != demi_exterieur(v, nd)]
     c(f"… et c'est la règle sur {len(DEMIS + ORDINAIRES)} nombres à 0, 1, 2 et 3 décimales (des demis exacts en binaire, des nombres ordinaires) : "
       "chaque nombre imprimé est la valeur exacte arrondie le demi vers l'extérieur — l'oracle est refait en fractions entières",
@@ -181,16 +188,16 @@ def controles(e=None):
 
     # ---- 2. des formules écrites à la main
     b1 = bloc("e_N_b_Rd", "N_b,z,Rd", [("χ_z", 0.31022), ("A", 7808.0), ("f_y", 235.0), ("γ_M1", 1.0)], 0.31022 * 7808.0 * 235.0 / 1e3, "kN")
-    c("flambement : « N_b,z,Rd = χ_z·A·f_y/γ_M1 = 0,31022 × 7808 × 235 / 1,0 / 10³ = 569,2 kN » — le facteur d'unités est ôté de la "
+    c("flambement : « N_b,z,Rd = χ_z·A·f_y/γ_M1 = 0,31022 × 7 808 × 235 / 1,0 / 10³ = 569,2 kN » — le facteur d'unités est ôté de la "
       "formule en symboles et imprimé « / 10³ » dans celle en valeurs ; le coefficient partiel garde sa décimale",
-      ligne(e, b1) == "N_b,z,Rd = χ_z·A·f_y/γ_M1 = 0,31022 × 7808 × 235 / 1,0 / 10³ = 569,2 kN", ligne(e, b1))
+      ligne(e, b1) == fines("N_b,z,Rd = χ_z·A·f_y/γ_M1 = 0,31022 × 7 808 × 235 / 1,0 / 10³ = 569,2 kN"), ligne(e, b1))
     br = bloc("e_rapport", "N_Ed/N_cr,y", [("N_Ed", 400.0), ("N_cr,y", 3279.6)], 400.0 / 3279.6)
-    c("un bloc dont la formule en symboles EST le symbole ne l'écrit qu'une fois : « N_Ed/N_cr,y = 400 / 3279,6 = 0,122 » (et non "
+    c("un bloc dont la formule en symboles EST le symbole ne l'écrit qu'une fois : « N_Ed/N_cr,y = 400 / 3 279,6 = 0,122 » (et non "
       "« N_Ed/N_cr,y = N_Ed/N_cr,y = … ») ; les autres gardent leurs trois membres",
-      ligne(e, br) == "N_Ed/N_cr,y = 400 / 3279,6 = 0,122" and len(e.morceaux(br)[0]) == 2 and len(e.morceaux(b1)[0]) == 3, ligne(e, br))
+      ligne(e, br) == fines("N_Ed/N_cr,y = 400 / 3 279,6 = 0,122") and len(e.morceaux(br)[0]) == 2 and len(e.morceaux(b1)[0]) == 3, ligne(e, br))
     b2 = bloc("e_N_cr", "N_cr,y", [("E", 210000.0), ("I_y", 8356.0), ("L_cr,y", 6.0)], math.pi ** 2 * 210000.0 * 8356.0 / 36.0 / 1e5, "kN")
-    c("charge critique : « N_cr,y = π²·E·I_y/L_cr,y² = π² × 210000 × 8356 / 6² / 10⁵ = 4811 kN » (π, le carré, / 10⁵)",
-      ligne(e, b2) == "N_cr,y = π²·E·I_y/L_cr,y² = π² × 210000 × 8356 / 6² / 10⁵ = 4811 kN", ligne(e, b2))
+    c("charge critique : « N_cr,y = π²·E·I_y/L_cr,y² = π² × 210 000 × 8 356 / 6² / 10⁵ = 4 811 kN » (π, le carré, / 10⁵)",
+      ligne(e, b2) == fines("N_cr,y = π²·E·I_y/L_cr,y² = π² × 210 000 × 8 356 / 6² / 10⁵ = 4 811 kN"), ligne(e, b2))
     b3 = bloc("e_alpha", "α", [("N_Ed", -200.0), ("c", 134.0), ("t_w", 9.0), ("f_y", 235.0)], 0.5 - 200.0 * 1e3 / (2 * 134.0 * 9.0 * 235.0))
     c("une valeur négative se met entre parenthèses : « α = 0,5 + N_Ed/(2·c·t_w·f_y) = 0,5 + (−200) × 10³ / (2 × 134 × 9 × 235) = 0,147 »",
       ligne(e, b3) == "α = 0,5 + N_Ed/(2·c·t_w·f_y) = 0,5 + (−200) × 10³ / (2 × 134 × 9 × 235) = 0,147", ligne(e, b3))
@@ -212,11 +219,11 @@ def controles(e=None):
       ligne(e, b7) == "λ̄_0,lim = 0,2·√(C₁)·((1 − N_Ed/N_cr,z)·(1 − N_Ed/N_cr,T))^0,25 = 0,2 × √1 × ((1 − 0,31069) × (1 − 0,07723))^0,25 = 0,179",
       ligne(e, b7))
     b8 = bloc("e_W_eff", "W_eff,z", [("I_eff", 1052.0), ("v", 50.0), ("e", 0.94225)], 1052.0 * 10 / 50.94225, "cm³")
-    c("un facteur dix s'imprime « × 10 » : « W_eff,z = I_eff/(v + e) = 1052 × 10 / (50 + 0,94225) = 206,5 cm³ »",
-      ligne(e, b8) == "W_eff,z = I_eff/(v + e) = 1052 × 10 / (50 + 0,94225) = 206,5 cm³", ligne(e, b8))
+    c("un facteur dix s'imprime « × 10 » : « W_eff,z = I_eff/(v + e) = 1 052 × 10 / (50 + 0,94225) = 206,5 cm³ »",
+      ligne(e, b8) == fines("W_eff,z = I_eff/(v + e) = 1 052 × 10 / (50 + 0,94225) = 206,5 cm³"), ligne(e, b8))
     b9 = bloc("P_cr", "P_cr,y", [("E", 21000.0), ("I_y", 8356.5), ("u", 1.0), ("L", 600.0)], math.pi ** 2 * 21000.0 * 8356.5 / 600.0 ** 2, "kN")
-    c("méthode historique, les unités des classeurs (E en kN/cm², cm⁴, cm) : « P_cr,y = π²·E·I_y/(u·L)² = π² × 21000 × 8356,5 / (1 × 600)² "
-      "= 4811 kN » — aucun facteur", ligne(e, b9) == "P_cr,y = π²·E·I_y/(u·L)² = π² × 21000 × 8356,5 / (1 × 600)² = 4811 kN", ligne(e, b9))
+    c("méthode historique, les unités des classeurs (E en kN/cm², cm⁴, cm) : « P_cr,y = π²·E·I_y/(u·L)² = π² × 21 000 × 8 356,5 / (1 × 600)² "
+      "= 4 811 kN » — aucun facteur", ligne(e, b9) == fines("P_cr,y = π²·E·I_y/(u·L)² = π² × 21 000 × 8 356,5 / (1 × 600)² = 4 811 kN"), ligne(e, b9))
     b10 = bloc("taux", "η", [("valeur", 68.702), ("limite", 76.74)], 68.702 / 76.74)
     c("le taux d'une vérification s'écrit avec les deux membres de son critère : « η = M_y,Ed/M_b,Rd = 68,702 / 76,74 = 89,5 % »",
       ligne(e, b10, ["M_y,Ed", "M_b,Rd"]) == "η = M_y,Ed/M_b,Rd = 68,702 / 76,74 = 89,5 %", ligne(e, b10, ["M_y,Ed", "M_b,Rd"]))

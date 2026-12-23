@@ -54,7 +54,8 @@ chk(f"{n_subs} substitutions en tout (≥ 150)", n_subs >= 150, str(n_subs))
 
 print("\n=== 2. Ce qui s'écrit ===")
 L = FO.lignes(verif("C3"))
-chk("C3 directionnelle : A_w = 2·a·l_eff = 2 × 5 × 190 = 1900 mm²", "A_w = 2·a·l_eff = 2 × 5 × 190 = 1900 mm²" in L, str(L[:1]))
+# (lot DH, étape 5, S3 point 10 — le harnais SUIT : « 1900 », « 1039 », « 6000 » s'écrivent avec leurs milliers à l'espace fine)
+chk("C3 directionnelle : A_w = 2·a·l_eff = 2 × 5 × 190 = 1 900 mm²", "A_w = 2·a·l_eff = 2 × 5 × 190 = 1\u202f900 mm²" in L, str(L[:1]))
 # le moteur partagé écrit un terme négatif élevé à une puissance entre parenthèses (acier/substitution.numerique, c770ac5,
 # 12/12/2026) : « −157,9² » se lisait −(157,9²) ; la règle a une écriture, substitution.parentheses (NA4 4/7)
 chk("|f| = √(f_x² + f_y² + f_z²) = √(0² + (−157,9)² + 747,9²) = 764 N/mm", "|f| = √(f_x² + f_y² + f_z²) = √(0² + (−157,9)² + 747,9²) = 764 N/mm" in L, str(L[4:5]))
@@ -64,17 +65,17 @@ chk("lim_c = fu/(βw·γM2) = 360/(0,8 × 1,25) = 360 N/mm² ; η_c = σ_c/lim_c
     any(l.startswith("lim_c = f_u/(β_w·γ_M2) = 360/(0,8 × 1,25) = 360 N/mm²") for l in L)
     and "η_c = σ_c/lim_c = 218,5/360 = 60,7 %" in L and any(l.startswith("η = max(η_c, η⊥)") and l.endswith("= 60,7 %") for l in L), str(L[-6:]))
 L = FO.lignes(verif("C3", methode={"ec": "simplifiee"}))
-chk("simplifiée : f_vw,d = f_u/(√3·β_w·γ_M2) = 360/(√3 × 0,8 × 1,25) = 207,8 N/mm² ; F_w,Rd = 207,8 × 5 = 1039 N/mm ; η = 764,4/1039 = 73,6 %",
-    "f_vw,d = f_u/(√3·β_w·γ_M2) = 360/(√3 × 0,8 × 1,25) = 207,8 N/mm²" in L and "F_w,Rd = f_vw,d·a = 207,8 × 5 = 1039 N/mm" in L
-    and "η = |f|/F_w,Rd = 764,4/1039 = 73,6 %" in L, str(L[-3:]))
+chk("simplifiée : f_vw,d = f_u/(√3·β_w·γ_M2) = 360/(√3 × 0,8 × 1,25) = 207,8 N/mm² ; F_w,Rd = 207,8 × 5 = 1 039 N/mm ; η = 764,4/1 039 = 73,6 %",
+    "f_vw,d = f_u/(√3·β_w·γ_M2) = 360/(√3 × 0,8 × 1,25) = 207,8 N/mm²" in L and "F_w,Rd = f_vw,d·a = 207,8 × 5 = 1\u202f039 N/mm" in L
+    and "η = |f|/F_w,Rd = 764,4/1\u202f039 = 73,6 %" in L, str(L[-3:]))
 L = FO.lignes(verif("C3", methode={"mode": "els"}))
 chk("ELS : τ_adm = k·g/10 = 100 × 9,81/10 = 98,1 N/mm² ; F_adm = 491 N/mm ; η = 155,8 % ; k équivalent Eurocode = 141 kg/(mm·cm)",
     "τ_adm = k·g/10 = 100 × 9,81/10 = 98,1 N/mm²" in L and "F_adm = τ_adm·a = 98,1 × 5 = 491 N/mm" in L
     and "η = |f|/F_adm = 764,4/490,5 = 155,8 %" in L and any(l.startswith("k équivalent Eurocode") and l.endswith("= 141 kg/(mm·cm)") for l in L), str(L[-4:]))
 L = FO.lignes(verif("C2", {"jonction": "pleine", "tB": 30, "tA": 30}, {"N": 400}))
 # (plats S235 de 30 mm : f_y = 225, tableau 3.3 ANB, 16 < t ≤ 40 mm — NBN EN 1993-1-1 ANB:2018 3.2.1(1), option a)
-chk("pleine pénétration : A_w = a·l_eff + 2·a·l_eff = 20 × 200 + 2 × 5 × 200 = 6000 mm² (les trois lignes de gorge = t·l), lim = f_y/γ_M0 = 225/1 = 225 N/mm², η = 100/225 = 44,4 %",
-    "A_w = a·l_eff + 2·a·l_eff = 20 × 200 + 2 × 5 × 200 = 6000 mm²" in L and "lim = f_y/γ_M0 = 225/1 = 225 N/mm²" in L
+chk("pleine pénétration : A_w = a·l_eff + 2·a·l_eff = 20 × 200 + 2 × 5 × 200 = 6 000 mm² (les trois lignes de gorge = t·l), lim = f_y/γ_M0 = 225/1 = 225 N/mm², η = 100/225 = 44,4 %",
+    "A_w = a·l_eff + 2·a·l_eff = 20 × 200 + 2 × 5 × 200 = 6\u202f000 mm²" in L and "lim = f_y/γ_M0 = 225/1 = 225 N/mm²" in L
     and "η = σ_c/lim = 100/225 = 44,4 %" in L, str(L))
 L = FO.lignes(verif("C2", {"jonction": "pleine", "tB": 30, "tA": 30}, {"N": 400}, {"mode": "els"}))
 chk("pleine pénétration en ELS : lim = f_y/γ_F = 225/1,5 = 150 N/mm²", "lim = f_y/γ_F = 225/1,5 = 150 N/mm²" in L, str(L[-2:]))

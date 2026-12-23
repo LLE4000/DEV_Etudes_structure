@@ -305,7 +305,9 @@ for nom, e in CAS.items():
                     n_ecran += 1
                     if f"{C.fr(x, 0).replace(C.FINE, ' ')}" not in html_:
                         ecran.append((nom, s["nom"], v["cle"], x))
-                    if C.fr(x, 0).replace(C.FINE, "") != ND.fn(x, 0):
+                    # (lot DH, étape 5, S3 point 10 — le harnais SUIT : la note écrit aussi ses milliers à l'espace fine, le même
+                    # texte que l'écran, à l'octet ; avant, « 1125 » dans la note)
+                    if C.fr(x, 0) != ND.fn(x, 0):
                         ecarts_arrondi.append((nom, v["cle"], x))
 chk(f"l'écran montre les mêmes A_s,néc et A_s ({n_ecran} chiffres) et le même état de chaque section que la planche",
     not ecran, ecran[:3])
@@ -438,7 +440,7 @@ sec, pl = planche("CSP · acier excessif (Ø40/100 en bas)")
 vd = sec["verifs"][1]["verdicts"][0]
 vb = ND.construire_sections_dalle(N.resultats(CAS["CSP · acier excessif (Ø40/100 en bas)"]))[0]["verifs"][1]["verdicts"][0]
 chk("acier excessif : le verdict dit A_s > A_s,max (le générateur seul écrirait « A_s < requise », faux)",
-    vd["etat"] == "ko" and "12566 mm² > section d'armature maximale : 8000 mm² (acier excessif)" in vd["texte"].replace(C.NBSP, " ")
+    vd["etat"] == "ko" and "12 566 mm² > section d'armature maximale : 8 000 mm² (acier excessif)" in vd["texte"].replace(C.NBSP, " ").replace(C.FINE, " ")
     and "<" in vb["texte"], (vd, vb["texte"]))
 sec, pl = planche("CSP · d utile ≤ 0 (axe saisi au-delà de h)")
 vd = sec["verifs"][1]["verdicts"][0]

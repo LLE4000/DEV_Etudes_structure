@@ -151,7 +151,7 @@ def ecrire(bloc: Dict, symboles: Optional[Sequence[str]] = None) -> Dict[str, st
     numerique = _habiller(_IDENT.sub(num, brut), True)
     numerique = re.sub(f" {_JETON}( × | / )(\\d){_JETON}", lambda m: m.group(1) + "10" + ("" if m.group(2) == "1" else _EXPOSANTS[m.group(2)]),
                        numerique)
-    numerique = re.sub(r"\s+", " ", numerique).strip()
+    numerique = re.sub(r"[ \t]+", " ", numerique).strip()              # (les espaces ORDINAIRES : celle des milliers est insécable)
     if nd == -1:
         res = nombre(bloc["resultat"] * 100.0, 1) + " %"
     else:

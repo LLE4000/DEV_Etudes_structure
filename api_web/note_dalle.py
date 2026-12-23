@@ -142,10 +142,11 @@ def valeurs(d: Dict, did: int = 1) -> Tuple[List[Dict], Dict]:
 def _texte(fragment: str) -> str:
     """Le texte d'un fragment HTML de l'écran (un message, une aide), sans balises ni entités : la planche l'écrit tel
     que l'écran le montre — un indice de l'écran (« A<sub>s,req</sub> ») nommé « A_s,req », que la planche compose
-    (``compose`` ; étape 5, S3 point 5 : il s'écrivait « As,req » à côté des formules qui le composent)."""
+    (``compose`` ; étape 5, S3 point 5 : il s'écrivait « As,req » à côté des formules qui le composent). Les insécables de
+    l'écran restent (« 1 000 », « 5 mm » d'un tenant)."""
     t = re.sub(r"<sub>([\w,]+)</sub>", r"_\1", fragment)
     t = re.sub(r"<[^>]+>", "", t)
-    return " ".join(html.unescape(t).split())
+    return re.sub(r"[ \t\r\n]+", " ", html.unescape(t)).strip(" \t\r\n")
 
 
 def _messages(fragment: str) -> List[str]:

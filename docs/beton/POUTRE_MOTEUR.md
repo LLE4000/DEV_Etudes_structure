@@ -441,3 +441,15 @@ Aucun constat de ce lot n'est incertain ni écarté.
 
 Contrôle : `tests/test_saisies_beton.py` (poutre de 8 à 60 cm, bandes de 20 à 100 cm, dalle et prédalle ; aucune ligne
 plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).
+
+## 10 · La note : le signe, les petites contraintes, les symboles, les milliers (lot DH, étape 5, décision du bureau du 23/12/2026)
+
+- **Le signe « − »** d'une valeur négative (« d = −2,0 cm ≤ 0 », « espacement entre barres : −19 mm ») : `ndc_pdf/data.fn`, par
+  l'écrivain du signe (`acier.ecriture.signe`) ; un facteur négatif prend ses parenthèses (« 0,9 · (−20) »).
+- **Une petite contrainte garde trois chiffres utiles** : « τ = 0,0716 N/mm² », jamais « 0,07 » (`data.petite`).
+- **Les symboles des observations se composent** comme dans les formules (« y_G », « A_s,req », « τ_adm,I ») : la planche
+  recopiait le texte de l'écran, sans ses indices (`note_dalle.compose`).
+- **Les milliers à l'espace fine** dans les formules et les phrases : « A_s,max = 0,04 · 200 · 400 = 3 200 mm² ».
+- Le jeu d'essai figé du kit, étalon de `NOTE_DE_CALCUL.pdf`, ne change pas.
+
+Contrôles : `tests/test_ecritures_kit.py` (les écrivains, à l'octet), `tests/test_point_decimal_notes.py` (les notes rendues).

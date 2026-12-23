@@ -407,9 +407,13 @@ Décisions du bureau du 23/12/2026. Chaque classe a son motif au juge des notes,
   - les **nombres calculés** (`tests/outils_notes/juge_nombres.py`), qui relit les SAISIES de l'entrée pour ne jamais juger
     une saisie : une petite valeur réduite à un chiffre utile (« M = 0,07 kN·m », « 0,0 mm (L/> 100 000) »), la même grandeur à
     deux précisions (« V = 0,51 » et « 0,514 »), une valeur calculée aux décimales d'une saisie (« 95,0018 limite »,
-    « 1 028,571 »). Les écritures voulues à autant de chiffres sont nommées avec leur raison (`VOULUES`).
-- **`tests/test_sans_taux_valeurs.py`** lit aussi les deux motifs d'un **chemin du dépôt** (`tests/motifs_chemins.py`).
-- **Les listes d'attente** (`PAS_ENCORE_INDICE`, `PAS_ENCORE_NOMBRES`) nomment ce qu'une autre part de l'étape corrige en
+    « 1 028,571 »), une valeur d'au moins quatre chiffres sans l'espace de ses milliers (« = 1057,8 kN »). Les écritures voulues
+    à autant de chiffres sont nommées avec leur raison (`VOULUES`) ; le jeu d'essai figé du kit est exclu par son genre.
+- **`tests/test_ecritures_kit.py`** (neuf, quelques secondes) fige à l'octet les écrivains du kit des formules — trois chiffres
+  utiles, les milliers à l'espace fine — et leurs lecteurs, avec leurs mutations.
+- **`tests/test_sans_taux_valeurs.py`** lit aussi les deux motifs d'un **chemin du dépôt** (`tests/motifs_chemins.py`) et le code
+  d'un essai du cahier des charges (« (T14 : … »).
+- **Les listes d'attente** (`PAS_ENCORE_INDICE`, `PAS_ENCORE_NOMBRES`, `PAS_ENCORE_MILLIERS`) nomment ce qu'une autre part de l'étape corrige en
   même temps ; un cliquet (`gardes.controler_cliquet`) les fait rétrécir : au-dessus du plus bas versé, ou un genre où le
   juge ne trouve plus rien au corpus complet, la garde rougit. La fusion de l'étape les vide.
 - **La bande 95–100 % sans les taux** : un état construit dans la bande par module (`test_note_corniere`,

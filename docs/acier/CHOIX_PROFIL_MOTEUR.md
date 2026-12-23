@@ -284,7 +284,8 @@ Corrigé (contrôles dans `tests/test_audit_flambement_catalogue.py`, chacun rou
   « 0,0213 mm (L/> 100 000) », plus « 0,8 mm » ni « 0,0 mm ». UNE écriture pour l'écran et la note :
   `api_web/profil_mots.fleche_mm` (avant : une décimale recopiée dans la note).
 - **Une formule de la barre** garde les décimales de son gabarit, celles du tableau (`acier/barre/ecriture.nombre` : « la
-  formule écrit le chiffre que le tableau écrit ») ; ses termes ont cinq chiffres significatifs (inchangé).
+  formule écrit le chiffre que le tableau écrit ») ; ses termes ont cinq chiffres significatifs (inchangé). Ses milliers sont
+  à l'espace fine, comme au tableau (« N_b,z,Rd = … = 1 457 kN », `acier.ecriture.milliers`), à l'écran et dans la note.
 - **La torsion du raidisseur** : cinq décimales — « I_T/I_p = 0,00905 ≥ 5,3·f_y,p/E = 0,00896 » ; à quatre, le critère se
   lisait « 0,009 » contre « 0,009 ».
 

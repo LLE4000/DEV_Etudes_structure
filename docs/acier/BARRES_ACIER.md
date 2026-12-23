@@ -1330,7 +1330,8 @@ nouvel écran la couvre ; le module « Flambement » reste en l'état (`AMELIORA
   « 420,1 », « 28,13 » sous « N = 420,125 kN » de la page 2) ; la ligne du taux qui le reprend l'écrit à l'identique
   (« η = 420,125/1835 ») — la garde de cohérence des notes A3 (`tests/note_a3_evaluateur.py` : un symbole s'imprime
   partout comme sur sa ligne) a refusé « P = 290,0 kN » au-dessus de « η = 290/1835 », et « 1 234,5 » ne se lirait pas
-  dans une formule. Un Ed calculé garde sa règle (au dixième à l'écran, quatre chiffres significatifs dans la note). L'entrée « Ed ≤ Rd » du choix de profilé est SORTIE de `JUSTIFIES` (56 lieux justifiés de moins : 164 → 108,
+  dans une formule (étape 5 : les formules écrivent désormais leurs milliers à l'espace fine, l'évaluateur les relit —
+  « η = 420,125/1 835 »). Un Ed calculé garde sa règle (au dixième à l'écran, quatre chiffres significatifs dans la note). L'entrée « Ed ≤ Rd » du choix de profilé est SORTIE de `JUSTIFIES` (56 lieux justifiés de moins : 164 → 108,
   il ne reste que des substitutions). Preuves : `tests/test_api_web_profil_resultat.py` § 10 et `tests/test_note_profil.py`
   § 14 (sondes N 420,125, My 28,125, Mz 6,125 ; poids propre ; barre chargée ; mutations : r1 remis à l'écran, quatre
   chiffres remis en fin de chapitre → rouge).

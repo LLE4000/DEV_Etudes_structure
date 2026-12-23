@@ -683,7 +683,8 @@ aucune faute nouvelle, aucun renommage ; le registre des coupures est vide —
 Décision du bureau du 19/12/2026 (R10, K5.3a, reliquat 48) : une SAISIE relue s'écrit TELLE QUE SAISIE dans les notes
 des assemblages et de la cornière, comme à l'écran — bandeaux des efforts, cartouches du plan, textes des
 vérifications, dessins, coefficients saisis (« γM2 = 1,375 », « facteur 0,925 », jamais « 1,38 », « 0,93 »).
-L'écrivain : `acier/assemblages/ed_saisi.saisie` (les décimales de `acier.ecriture`, sans milliers, le signe « − ») ;
+L'écrivain : `acier/assemblages/ed_saisi.saisie` (les décimales de `acier.ecriture`, le signe « − » ; les milliers à l'espace
+fine depuis l'étape 5) ;
 le kit des substitutions reçoit les décimales de la saisie en troisième élément d'un terme (`developpement_briques.coef`).
 
 - **L'Ed saisi** : chaque moteur d'assemblage NOMME les vérifications dont l'Ed est un effort saisi (`ED_SAISIS`,
@@ -801,6 +802,13 @@ Décisions du bureau du 23/12/2026. Aucun calcul ne change ; chaque règle a son
   calcul (`acier.substitution.imprime` : au moins ses décimales, au moins trois chiffres utiles) et un terme trop petit pour
   quatre décimales (`substitution.decimales` : « 0,00686 », jamais « 0,0069 ») ; hors des lignes, la flèche de service
   (« 0,808 mm (L/3 714) »), les efforts des soudures et du garde-corps.
+- **Les milliers à l'espace fine, dans les formules aussi** (S3 point 10) : « = 1 457 kN », « 2 065 718 mm³ », « 0,5 × 1 029/10³ »,
+  « 22 000·((fck + 8)/10)^0,3 » — un nombre se lit de la même façon dans le tableau, la phrase et la formule d'une page (à la fin de
+  l'étape 4 : plus de 9 000 lieux collés). UNE source, `acier.ecriture.milliers`, appelée par les écrivains : le kit
+  (`substitution.fmt`, qui groupe aussi une constante du gabarit), les barres (`barre/ecriture.nombre`), les saisies des
+  assemblages (`ed_saisi.saisie`), les soudures et le garde-corps (`affichage`), le béton (`ndc_pdf/data.fn`). Les lecteurs d'un
+  nombre imprimé la relisent (`substitution.nombre`, `barre/ecriture._lu`, l'évaluateur `tests/note_a3_evaluateur.py`). Aucune
+  page de plus (119 notes comparées, 502 pages). Remplace « sans milliers » des étapes 3 et 4.
 - **Une valeur calculée n'a jamais les décimales d'une saisie** : « espacement 75,7 mm », plus « 75,664 ». Le moment au centre
   des gorges garde son millième sur le croquis, comme sur la carte de l'écran (nommé au juge).
 - **La bande 95–100 % est un taux** : sans les taux, un état dans la bande se dit et se colore « conforme » — le choix de

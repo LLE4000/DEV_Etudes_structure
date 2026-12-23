@@ -752,6 +752,8 @@ Décisions du bureau du 23/12/2026 ; aucun calcul ne change, seule l'écriture.
   quand elle est exacte (« 0,20 ») ; le bruit d'un calcul nul reste « 0,00 ». La règle : `acier.ecriture.decimales_utiles`,
   une source pour le moteur. Un taux garde SA règle (une décimale, deux au seuil : `taux_texte`), un pour cent de la
   méthode son entier (« plus sûre de 29 % »). Une saisie se relit telle que saisie (inchangé).
+- **Les milliers à l'espace fine** partout (`affichage.nombre`, `saisie`, `effort`, `ecart` ; les formules par le kit) :
+  « A_w = … = 1 900 mm² », « η = 764,4/1 039 » (avant : « 1900 », « 1039 », à côté de « 1 000 du pied » de l'en-tête).
 - **Une valeur CALCULÉE comparée à une limite s'écrit au dixième** (`affichage.ecart`) : « espacement 75,7 mm », plus
   « 75,664 mm », les trois décimales d'une saisie ; plus de décimales seulement pour dire sa relation (« 127,96 ≤ 128 »).
 - **Les longueurs dans la note** (reliquat 40) : « L = 500 mm, Leff = 480 mm », comme les formules de la même note — plus

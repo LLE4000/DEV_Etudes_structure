@@ -92,7 +92,7 @@ def decimales(x, nd: int = 0, dec: int = 3) -> int:
 # seul dans un tableau ou une phrase (le plancher, le béton, la flèche du choix de profilé), où seule une valeur réduite à UN
 # chiffre utile (ou à « 0,0 ») était perdue — mesuré au corpus des notes.
 CHIFFRES = 3                            # chiffres utiles d'une petite valeur calculée
-MAXI_UTILES = 6                         # au-delà de six décimales, la valeur est le bruit d'un calcul nul : « 0,00 »
+MAXI_UTILES = 6                         # un millionième et moins : le bruit ou le plancher d'un calcul nul (« 0,00 »)
 EXACTE = 1e-9                           # relatif : l'écriture EST la valeur (0,2 s'écrit « 0,20 », jamais « 0,200 »)
 
 
@@ -104,14 +104,15 @@ def chiffres_utiles(s) -> int:
 def decimales_utiles(x, nd: int, seuil: int = CHIFFRES) -> int:
     """Les décimales qui écrivent la valeur CALCULÉE ``x`` : ``nd``, ou plus quand ``nd`` ne lui laisserait pas ``seuil``
     chiffres significatifs — alors ``CHIFFRES`` : 0,0675 → 4 ; 0,825 → 3 ; 12,345 → 2 (``nd`` = 2). On s'arrête à la première
-    écriture exacte (0,2 → 2). ``nd`` pour une valeur nulle, absente, non finie, ou qui demanderait plus de
-    ``MAXI_UTILES`` décimales (le bruit d'un calcul nul : 1e-13 s'écrit « 0,00 »)."""
+    écriture exacte (0,2 → 2). ``nd`` pour une valeur nulle, absente, non finie, ou d'un millionième au plus (``MAXI_UTILES``
+    décimales) : le bruit d'un calcul nul (1e-13 s'écrit « 0,00 »), le plancher d'une géométrie dégénérée (le bras nul d'un
+    boulon posé sur le cordon, 1e-6 mm au moteur, s'écrit « 0 mm »)."""
     nd = int(nd)
     try:
         v = float(x)
     except (TypeError, ValueError):
         return nd
-    if not math.isfinite(v):
+    if not math.isfinite(v) or abs(v) <= 10.0 ** -MAXI_UTILES:
         return nd
     for d in range(nd, MAXI_UTILES + 1):
         s = _F(v, d)

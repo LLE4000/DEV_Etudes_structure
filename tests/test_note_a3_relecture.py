@@ -230,8 +230,9 @@ R_EC = R_de(asm("eclisses"))
 DV_EC = importlib.import_module("acier.assemblages.poutre_poutre.eclisses.developpement")
 lignes_ec = {D.colonnes(s)[0]: D.colonnes(s) for c, dev in D.developpements(R_EC, DV_EC.developpement)
              for s in D.substitutions(dev)}
-chk("éclisses par défaut : « J = Σx² + Σy² = 6 × 30² + 4 × 65² = 22300 mm² » (la note du bureau) et Wnet = Inet/(hp/2) "
-    "avec Inet écrit", lignes_ec.get("J = Σx² + Σy²", ("", "", ""))[1:] == ("= 6 × 30² + 4 × 65²", "= 22300 mm²")
+# (lot DH, étape 5, S3 point 10 — le harnais SUIT : « 22 300 », les milliers à l'espace fine)
+chk("éclisses par défaut : « J = Σx² + Σy² = 6 × 30² + 4 × 65² = 22 300 mm² » (la note du bureau) et Wnet = Inet/(hp/2) "
+    "avec Inet écrit", lignes_ec.get("J = Σx² + Σy²", ("", "", ""))[1:] == ("= 6 × 30² + 4 × 65²", "= 22\u202f300 mm²")
     and lignes_ec.get("Wnet = Inet/(hp/2)", ("", ""))[1].startswith("= ") and any(g.startswith("Inet = ") for g in lignes_ec),
     [x for x in lignes_ec.values() if x[0].startswith(("J", "Wnet", "Inet"))])
 VERIFS_EC = importlib.import_module("acier.assemblages.poutre_poutre.eclisses.verifs")

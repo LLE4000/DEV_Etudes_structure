@@ -7404,9 +7404,10 @@ const principal = async () => {
         if (await p.evaluate(() => !!document.querySelector('.bench').dataset.sdOuvert)) await o.fermer('charge');
         const m = await controler('montant CHS 88,9×4', /actions de calcul du groupe entier/);
         // (NA5 4/4, le harnais SUIT la décision du 13/12/2026 : les moments des notes acier en « kNm », la règle du kit
-        //  acier/note_a3/developpement.UNITES_A3 ; l'écran garde « kN·m »)
+        //  acier/note_a3/developpement.UNITES_A3 ; l'écran garde « kN·m » — lot DH, étape 5, S3 point 10 : les milliers d'une
+        //  formule à l'espace fine, « 1 000 × 1 », avant « 1000 × 1 »)
         A('montant : 15,6 %, le moment en G (MY,G = 1 kNm) écrit avec sa formule et ses nombres', /15,6 %/.test(m.cas)
-          && /MY,G = MY,R \+ \(zR − zG\)·FX − \(xR − xG\)·FZ = 0 \+ \(1000 × 1 − 0 × 0\)\/10³ = 1 kNm/.test(m.cas), m.cas.slice(0, 300));
+          && /MY,G = MY,R \+ \(zR − zG\)·FX − \(xR − xG\)·FZ = 0 \+ \(1\s000 × 1 − 0 × 0\)\/10³ = 1 kNm/.test(m.cas), m.cas.slice(0, 300));
         await cap('P13_note');
       },
     };
