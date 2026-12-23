@@ -1,0 +1,398 @@
+// L'OBSERVATEUR DES LIGNES (lot DH, étape 5, K3.2) : UN SEUL, chargé une fois par js/app.js, pour toutes les pages et tous les
+// formats. Une valeur ne se sépare pas de son « = », un nombre de son unité, une désignation de son numéro ; aucun mot, aucun
+// nombre ne se coupe en deux — la règle des notes de calcul (js/coupures.js, copie nommée de ndc_pdf/coupures.py).
+//
+// IL MESURE D'ABORD (règle retenue le 23/12/2026) : il ne touche QUE les boîtes dont une ligne finit mal à l'écran. Un texte qui
+// tient sur une ligne, ou qui se replie bien, garde ses caractères à l'octet près. Il ne crée, ne retire et ne déplace AUCUN
+// élément : il n'écrit que des CARACTÈRES, dans les textes déjà là. Envelopper chaque groupe dans un élément sans coupure a été
+// écarté : le groupe traverse souvent un gras ou un indice (« <b>M<sub>Ed</sub></b> = 40,85 kN·m »), les feuilles de style visent
+// les éléments par leur rang, et les autres observateurs du site (js/plan.js, js/soudures*.js), qui suivent les éléments, se
+// seraient relancés. Lui ne se relance pas sur ses propres écritures.
+//
+// Pour une boîte fautive, à la largeur qu'elle A :
+//   1. chaque mot est mesuré (Range.getClientRects) ; la règle replie le texte à cette largeur (coupures.replier), repli de
+//      secours compris : un groupe plus large que sa boîte se coupe devant un « = » d'abord, puis à une espace ordinaire, puis
+//      à une insécable ; en dernier, une formule d'un seul tenant, à un signe de produit ou de division ;
+//   2. chaque espace que la règle interdit devient insécable (U+00A0) — jamais celle où le repli de secours coupe ; une
+//      formule coupée à son signe reçoit une césure sans largeur (U+200B) après lui ; un mot que le navigateur coupait
+//      (« 1993- » ⏎ « 1-8 ») reçoit un gluon sans largeur (U+2060) après son trait ;
+//   3. il re-mesure : si le navigateur n'a pas fait les lignes voulues, il recommence un peu plus étroit (trois fois au plus) ;
+//      s'il n'y gagne rien, il rend le texte d'origine.
+// Aucune ligne ainsi faite n'est plus large que la boîte ne l'était : une colonne, un tableau ne s'élargissent pas.
+//
+// À un changement de largeur (rotation, panneau replié, poignée, police chargée), il rend d'abord le texte d'origine, puis
+// recommence. Un texte caché (un onglet, une fenêtre de calcul, un repli) n'est lu que lorsqu'il paraît. Jamais un attribut, un
+// champ, un menu, un dessin (<svg>), un <script> ; jamais un texte en cours de SÉLECTION (il attend qu'elle se lâche) ; à la
+// COPIE, le texte choisi retrouve ses caractères d'origine : ce qu'on colle ailleurs est ce que le site a écrit.
+import * as C from "./coupures.js";
+
+const NBSP = "\u00a0", GLUON = "\u2060", CESURE = "\u200b";
+const ESSAIS = 3;                      // une boîte fautive est reprise trois fois au plus
+const TOURS = 3;                       // une passe refait les boîtes que ses propres écritures ont changées de largeur, trois tours au plus
+const REPRISES = 20;                   // une même boîte : vingt évaluations au plus par seconde (une largeur qui oscille ne boucle pas)
+const CALME_MS = 80;                   // une largeur qui s'anime (un panneau qui se replie) : on attend qu'elle se pose
+const SAUTES = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "TEXTAREA", "SELECT", "OPTION", "DATALIST", "INPUT", "IFRAME", "CANVAS", "OBJECT",
+  "VIDEO", "IMG", "svg", "HEAD"]);
+const BLANC = /[ \t\n\r\f]/, SANS_LARGEUR = /[\u2060\u200b]/g;
+// un texte qu'aucune règle ne concerne n'est jamais mesuré : il lui faut une place où couper (une espace, un trait) ET un signe,
+// un chiffre, une ponctuation haute ou un mot qui désigne un numéro
+const PLACE = /[ \t\n\r\f][^ \t\n\r\f]|[-–—/?][^ \t\n\r\f]/;
+const RISQUE = /[\p{N}=≤≥<>≈≠→×+−±§«»:;?!()[\]·°–—]|(?:^|[^\p{L}])(?:annexe|tableau|tab\.|figure|fig\.|classe|art\.|eurocode)(?![\p{L}])/iu;
+
+let veilleur = null;
+// (pour les contrôles) ce que l'observateur a fait depuis son départ
+export const bilan = () => (veilleur ? { ...veilleur.compte, boites: veilleur.boites.size, dormeurs: veilleur.dormeurs.size } : null);
+
+// ``racine`` : le corps de la page (il survit aux écrans qui se succèdent : js/app.js n'échange que ses enfants)
+export function veillerLignes(racine) {
+  if (veilleur || typeof MutationObserver !== "function" || typeof ResizeObserver !== "function") return;
+  const boites = new Map();            // un élément qui replie un texte à risque → { flux, flexible, largeur, ops, t0, n }
+  const dormeurs = new Set();          // des éléments cachés (display: none) : leur texte se lit quand ils paraissent
+  const neufs = new Set();             // des éléments arrivés : eux et tout ce qu'ils contiennent
+  const repris = new Set();            // des éléments dont le texte propre a changé (leurs boîtes intérieures, non)
+  const alargir = new Set();           // des boîtes dont la largeur a changé
+  const reportees = new Set();         // des boîtes sous la sélection en cours
+  const compte = { passes: 0, ms: 0, max: 0, lues: 0, reprises: 0, abandons: 0 };
+  const plage = document.createRange();
+  let image = 0, minuterie = 0, parties = false;
+
+  // ---------------------------------------------------------------- les flux d'une boîte, leurs mots, leurs lignes
+  const saute = (e) => SAUTES.has(e.tagName) || SAUTES.has(e.localName) || e.hasAttribute("contenteditable");
+  function endormir(e) { if (!dormeurs.has(e)) { dormeurs.add(e); veille.observe(e); } }
+  function oublier(e) { if (boites.delete(e)) veille.unobserve(e); alargir.delete(e); reportees.delete(e); }
+
+  // Les flux à risque de ``e`` (ses suites de textes en ligne : [{ n: texte } | { a: élément atomique }]) ; ``dedans`` reçoit ses
+  // boîtes intérieures. Dans une boîte flexible, chaque suite de textes est sa propre boîte (anonyme).
+  function fluxDe(e, style, dedans) {
+    const suite = [], replie = !/nowrap|pre|break-spaces/.test(style.whiteSpace);
+    let f = null;
+    const clore = () => {
+      if (f && replie) { let t = ""; for (const p of f) t += p.n ? p.n.data : "\u25a3"; if (PLACE.test(t) && RISQUE.test(t)) suite.push(f); }
+      f = null;
+    };
+    const enfants = (p) => {
+      for (let n = p.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3) { if (n.data) { f = f || []; f.push({ n }); } continue; }
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === "BR") { clore(); continue; }
+        const s = getComputedStyle(n), d = s.display;
+        if (d === "none") { if (!saute(n)) endormir(n); continue; }
+        const hors = s.position === "absolute" || s.position === "fixed" || s.cssFloat !== "none";
+        if (saute(n)) { if (!hors) { f = f || []; f.push({ a: n }); } continue; }
+        if (hors) { dedans.push(n); continue; }
+        if (d === "inline" || d === "contents") { enfants(n); continue; }
+        dedans.push(n);
+        if (d.startsWith("inline-")) { f = f || []; f.push({ a: n }); } else clore();
+      }
+    };
+    enfants(e);
+    clore();
+    return suite;
+  }
+
+  const rects = (n, i, j) => {
+    plage.setStart(n, i);
+    plage.setEnd(n, j);
+    const l = plage.getClientRects(), r = [];
+    for (let k = 0; k < l.length; k++) if (l[k].width > 0 && l[k].height > 0) r.push(l[k]);
+    return r;
+  };
+  const rectsDe = (p) => (p.a ? [p.a.getBoundingClientRect()].filter((r) => r.width) : rects(p.n, 0, p.n.data.length));
+  // une nouvelle ligne : le morceau suivant repart à GAUCHE de la fin du précédent, et plus bas (un indice, un exposant suit)
+  const nouvelle = (p, r) => r.left < p.right - 1 && r.top + r.bottom > p.top + p.bottom + 4;
+  function uneLigne(f) {
+    let prec = null;
+    for (const p of f) for (const r of rectsDe(p)) { if (prec && nouvelle(prec, r)) return false; prec = r; }
+    return true;
+  }
+  // les mots d'un flux, mesurés : t (son texte), fr (ses fragments : { n, i, j, k : son rang dans le mot } ou { a, k }), l (sa
+  // largeur), l1 et l2 (ses lignes), g et d (ses bords), coupes (les rangs où le navigateur l'a coupé), blanc (l'espace qui le
+  // suit : [{ n, i, j }], plusieurs textes parfois)
+  function motsDe(f) {
+    const mots = [];
+    let m = null, blanc = null;
+    const ouvrir = () => { if (!m) { m = { t: "", fr: [], blanc: null }; mots.push(m); blanc = null; } };
+    for (const p of f) {
+      if (p.a) { ouvrir(); m.fr.push({ a: p.a, k: m.t.length }); m.t += (p.a.textContent || "").replace(/[ \t\n\r\f]+/g, " ").trim() || "\u25a3"; continue; }
+      const d = p.n.data;
+      for (let i = 0; i < d.length;) {
+        let j = i;
+        if (BLANC.test(d[i])) {
+          while (j < d.length && BLANC.test(d[j])) j++;
+          if (m) { blanc = m.blanc = []; m = null; }
+          if (blanc) blanc.push({ n: p.n, i, j });
+        } else {
+          while (j < d.length && !BLANC.test(d[j])) j++;
+          ouvrir();
+          m.fr.push({ n: p.n, i, j, k: m.t.length });
+          m.t += d.slice(i, j);
+        }
+        i = j;
+      }
+    }
+    let prec = null, ligne = 0;
+    for (const w of mots) {
+      w.l = 0; w.l1 = -1; w.coupes = [];
+      for (const fr of w.fr) {
+        const rs = fr.a ? rectsDe(fr) : rects(fr.n, fr.i, fr.j);
+        for (let k = 0; k < rs.length; k++) {
+          const r = rs[k];
+          if (prec && nouvelle(prec, r)) { ligne++; if (w.l1 >= 0) w.coupes.push(k ? fr.k + rangCoupe(fr, k) : fr.k); }
+          if (w.l1 < 0) { w.l1 = ligne; w.g = r.left; }
+          w.l2 = ligne; w.d = r.right; w.l += r.width;
+          prec = r;
+        }
+      }
+    }
+    return mots.filter((w) => w.l1 >= 0);
+  }
+  // le rang, dans le fragment, du premier caractère de sa ``k``-ième ligne
+  function rangCoupe(fr, k) {
+    let avant = null, vues = 0;
+    for (let q = fr.i; q < fr.j; q++) {
+      const r = rects(fr.n, q, q + 1)[0];
+      if (!r) continue;
+      if (avant && nouvelle(avant, r) && ++vues === k) return q - fr.i;
+      avant = r;
+    }
+    return 0;
+  }
+  // la largeur offerte au texte de ``e`` (celle du texte lu, dans la boîte anonyme d'une boîte flexible)
+  function largeurDe(e, b, f) {
+    if (b.flexible) {
+      let g = Infinity, d = -Infinity;
+      for (const p of f) for (const r of rectsDe(p)) { g = Math.min(g, r.left); d = Math.max(d, r.right); }
+      return d - g;
+    }
+    const s = getComputedStyle(e), x = e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1;
+    return (e.clientWidth - (parseFloat(s.paddingLeft) || 0) - (parseFloat(s.paddingRight) || 0)) * (Math.abs(x - 1) > 0.01 ? x : 1);
+  }
+  function espaceDe(mots) {
+    const e = [];
+    for (let i = 0; i + 1 < mots.length; i++) if (mots[i + 1].l1 === mots[i].l2 && mots[i + 1].g > mots[i].d) e.push(mots[i + 1].g - mots[i].d);
+    return e.length ? e.sort((a, b) => a - b)[e.length >> 1] : 3.6;
+  }
+
+  // ---------------------------------------------------------------- juger
+  // « garde- » ⏎ « corps » : un mot composé se coupe à son trait d'union, comme en typographie ; pas un axe (« y-y »), ni une
+  // référence (« 1993-1-8 ») : deux lettres au moins de chaque côté
+  const compose = (t, k) => /[-\u2010–—]/.test(t[k - 1] || "") && [k - 3, k - 2, k, k + 1].every((q) => C.estLettre(t[q]));
+  const auSigne = (t, k) => (C.PRODUITS + C.DIVISION).includes(t[t[k - 1] === CESURE ? k - 2 : k - 1] || " ");
+  const atomes = (mots, i, j) => mots.slice(i, j).map((m, q) => ({ t: m.t, l: m.l, m: i + q, de: 0, a: m.t.length }));
+  const tenir = (W, esp) => (as) => { let s = 0; as.forEach((a, k) => { s += a.l + (k < as.length - 1 && !a.colle ? esp : 0); }); return s <= W; };
+  // le nombre de lignes qui finissent mal (la coupure de secours d'un groupe plus large que sa boîte n'en est pas une)
+  function fautes(mots, W) {
+    const ts = mots.map((m) => m.t);
+    let n = 0, esp = 0;
+    for (let i = 0; i < mots.length; i++) {
+      for (const k of mots[i].coupes) if (!compose(ts[i], k) && !(mots[i].l > W - 1 && auSigne(ts[i], k))) n++;
+      if (i + 1 >= mots.length || mots[i + 1].l1 === mots[i].l2 || C.motif(ts, i) === null) continue;
+      esp = esp || espaceDe(mots);
+      let d = i, e = i + 1;
+      while (d > 0 && C.motif(ts, d - 1) !== null) d--;
+      while (e + 1 < ts.length && C.motif(ts, e) !== null) e++;
+      const g = atomes(mots, d, e + 1);
+      if (tenir(W - 1, esp)(g) || ![-1, 0, 1].some((t) => {
+        let k = d;
+        return C.secours(g, tenir(W + t, esp), { texte: (a) => a.t }).some((m) => (k += m.length) === i + 1);
+      })) n++;
+    }
+    return n;
+  }
+
+  // ---------------------------------------------------------------- écrire, rendre
+  // Une écriture remplace, retire ou ajoute UN caractère (ou une suite d'espaces) : une sélection voisine y survit. Elle se
+  // défait dans l'ordre inverse — sauf dans un texte que quelqu'un d'autre a réécrit depuis : il est à lui.
+  function ecrire(b, n, i, long, texte) {
+    const avant = n.data.slice(i, i + long);
+    n.replaceData(i, long, texte);
+    b.ops.push({ n, i, avant, texte, apres: n.data });
+  }
+  function rendre(b) {
+    const finis = new Map();
+    for (const o of b.ops) finis.set(o.n, o.apres);
+    for (const [n, t] of finis) if (n.data !== t) finis.set(n, null);
+    for (let k = b.ops.length - 1; k >= 0; k--) { const o = b.ops[k]; if (finis.get(o.n) !== null) o.n.replaceData(o.i, o.texte.length, o.avant); }
+    b.ops = [];
+  }
+
+  // Le repli d'un flux fautif à la largeur W : ses lignes voulues (sans leurs blancs), les caractères écrits pour les obtenir
+  function replier(b, mots, W) {
+    const lignes = C.replier(atomes(mots, 0, mots.length), tenir(W, espaceDe(mots)), {
+      texte: (a) => a.t, espace: (a) => !a.colle, insecables: (a) => C.positionsInsecables(a.t), signes: (a) => C.positionsSignes(a.t),
+      scinder: (a, k) => [morceau(mots, a, a.de, a.de + k), morceau(mots, a, a.de + k + 1, a.a)],
+      couper: (a, k) => [Object.assign(morceau(mots, a, a.de, a.de + k + 1), { colle: true }), morceau(mots, a, a.de + k + 1, a.a)],
+    });
+    const fins = new Set(), dans = [], ts = mots.map((m) => m.t), gestes = [];
+    for (const l of lignes.slice(0, -1)) {
+      const a = l[l.length - 1];
+      if (a.a === ts[a.m].length) fins.add(a.m); else dans.push([a.colle ? "signe" : "insecable", a.m, a.a]);
+    }
+    // (ce que la règle interdit est lié dans TOUT le texte : le navigateur remplit ses lignes comme la règle)
+    for (let i = 0; i + 1 < mots.length; i++) if (mots[i].blanc && !fins.has(i) && C.motif(ts, i) !== null) gestes.push(["lier", i, ts[i].length + 1]);
+    gestes.push(...dans);
+    mots.forEach((m, i) => {
+      if (m.coupes.every((k) => compose(m.t, k))) return;
+      const ks = new Set(m.coupes);
+      for (let k = 1; k < m.t.length; k++) if ("-\u2010–—/".includes(m.t[k - 1])) ks.add(k);
+      for (const k of ks) if (!compose(m.t, k) && !dans.some((x) => x[1] === i && x[2] === k)) gestes.push(["coller", i, k]);
+    });
+    gestes.sort((x, y) => y[1] - x[1] || y[2] - x[2]);          // (de la fin vers le début : une écriture ne déplace pas les suivantes)
+    for (const [quoi, i, k] of gestes) {
+      if (quoi === "lier") { const bl = mots[i].blanc; for (let q = bl.length - 1; q >= 0; q--) ecrire(b, bl[q].n, bl[q].i, bl[q].j - bl[q].i, q ? "" : NBSP); continue; }
+      let fr = null;
+      for (const x of mots[i].fr) if (x.n && x.k < k) fr = x;
+      if (!fr) continue;
+      if (quoi === "insecable") ecrire(b, fr.n, fr.i + k - fr.k, 1, " "); else ecrire(b, fr.n, fr.i + k - fr.k, 0, quoi === "signe" ? CESURE : GLUON);
+    }
+    return { fait: gestes.length > 0, voulues: lignes.map((l) => nu(l.map((a) => a.t).join(""))) };
+  }
+  // un morceau d'un mot que le repli de secours a scindé : son texte et sa largeur mesurée
+  function morceau(mots, a, de, fin) {
+    const m = mots[a.m];
+    let l = 0;
+    for (const fr of m.fr) {
+      if (fr.a) { if (fr.k >= de && fr.k < fin) l += fr.a.getBoundingClientRect().width; continue; }
+      const i = Math.max(de, fr.k), j = Math.min(fin, fr.k + fr.j - fr.i);
+      if (i < j) for (const r of rects(fr.n, fr.i + i - fr.k, fr.i + j - fr.k)) l += r.width;
+    }
+    return { t: m.t.slice(de, fin), l, m: a.m, de, a: fin };
+  }
+  const nu = (t) => t.replace(SANS_LARGEUR, "").replace(/[ \t\n\r\f\u00a0\u202f]/g, "");
+  function lignesVues(mots) {
+    const l = [];
+    for (const m of mots) {
+      let de = 0, n = m.l1;
+      for (const k of [...m.coupes, m.t.length]) { l[n] = (l[n] || "") + m.t.slice(de, k); de = k; n++; }
+    }
+    return l.map(nu);
+  }
+
+  // ---------------------------------------------------------------- une passe
+  const choisie = () => { const s = document.getSelection(); return s && !s.isCollapsed && s.rangeCount ? s : null; };
+  function lireNeufs() {
+    for (const d of dormeurs) if (!d.isConnected || d.getClientRects().length) { dormeurs.delete(d); veille.unobserve(d); if (d.isConnected) neufs.add(d); }
+    const vues = new Set(), aFaire = [], pile = [...neufs];
+    const regarder = (e, dedans) => {
+      if (vues.has(e) || !e.isConnected || !racine.contains(e) || saute(e) || e.closest("svg")) return;
+      vues.add(e);
+      const style = getComputedStyle(e);
+      if (style.display === "none") { oublier(e); endormir(e); return; }
+      const flux = fluxDe(e, style, dedans);
+      if (/^(inline|contents)$/.test(style.display)) return;           // (un élément en ligne : son texte est celui de sa boîte, relue avec « repris »)
+      if (!flux.length) { oublier(e); return; }
+      let b = boites.get(e);
+      if (!b) { b = { flux, flexible: false, largeur: 0, ops: [], t0: 0, n: 0 }; boites.set(e, b); veille.observe(e); }
+      b.flux = flux;
+      b.flexible = /flex|grid/.test(style.display);
+      aFaire.push(e);
+    };
+    neufs.clear();
+    while (pile.length) regarder(pile.pop(), pile);
+    for (const e of repris) regarder(e, []);
+    repris.clear();
+    return aFaire;
+  }
+  // rendre, mesurer, replier, re-mesurer ces boîtes — par vagues : toutes les lectures, puis toutes les écritures
+  function traiter(l) {
+    for (const [, b] of l) if (b.ops.length) rendre(b);
+    compte.lues += l.length;
+    let suite = [];
+    for (const [e, b] of l) for (const f of b.flux) {
+      if (uneLigne(f)) continue;
+      const mots = motsDe(f), W = largeurDe(e, b, f), n = W > 8 ? fautes(mots, W) : 0;      // (un texte pour lecteur d'écran tient dans un pixel)
+      if (n) suite.push({ e, b, f, mots, W, avant: n, ops: null });
+    }
+    const ecrites = new Set(suite.map((x) => x.e));
+    for (let essai = 0; suite.length && essai < ESSAIS; essai++) {
+      for (const x of suite) { const k = x.b.ops.length; x.plan = replier(x.b, x.mots, x.W - essai * 1.5); x.ops = x.b.ops.slice(k); compte.reprises++; }
+      const encore = [];
+      for (const x of suite) {
+        const mots = motsDe(x.f), vues = lignesVues(mots);
+        if (vues.length === x.plan.voulues.length && vues.every((t, k) => t === x.plan.voulues[k])) continue;
+        const n = fautes(mots, x.W);
+        if (!n) continue;
+        if (essai === ESSAIS - 1) { if (n < x.avant) continue; compte.abandons++; }
+        encore.push(x);
+      }
+      for (const x of encore) { const autres = x.b.ops.filter((o) => !x.ops.includes(o)); x.b.ops = x.ops; rendre(x.b); x.b.ops = autres; }
+      suite = encore;
+    }
+    return ecrites;
+  }
+  function passe() {
+    image = 0;
+    const t0 = performance.now(), s = choisie();
+    if (parties) { parties = false; for (const e of boites.keys()) if (!e.isConnected) oublier(e); }
+    let aFaire = lireNeufs();
+    for (const e of [...alargir, ...reportees]) aFaire.push(e);
+    alargir.clear();
+    reportees.clear();
+    for (let tour = 0; aFaire.length && tour < TOURS; tour++) {
+      const l = [];
+      for (const e of new Set(aFaire)) {
+        const b = boites.get(e);
+        if (!b) continue;
+        if (!e.isConnected) { oublier(e); continue; }
+        if (!e.clientWidth) { b.largeur = 0; continue; }
+        if (s && s.containsNode(e, true)) { reportees.add(e); continue; }
+        if (t0 - b.t0 > 1000) { b.t0 = t0; b.n = 0; }
+        if (++b.n <= REPRISES) l.push([e, b]);
+      }
+      const ecrites = traiter(l), tables = new Set();
+      for (const [e, b] of l) b.largeur = e.clientWidth;
+      // (un tableau dont une case a changé a pu redistribuer ses colonnes : ses autres cases se relisent dans la même image)
+      for (const e of ecrites) { const t = e.closest("table"); if (t) tables.add(t); }
+      aFaire = [];
+      if (tables.size) for (const [e, b] of boites) if (b.largeur && e.clientWidth && e.clientWidth !== b.largeur && [...tables].some((t) => t.contains(e))) aFaire.push(e);
+    }
+    mutations.takeRecords();                   // (ses propres écritures ne le relancent pas)
+    const ms = performance.now() - t0;
+    compte.passes++; compte.ms += ms; compte.max = Math.max(compte.max, ms);
+  }
+  const demander = () => { if (!image) image = requestAnimationFrame(passe); };
+
+  // ---------------------------------------------------------------- ce qui le réveille
+  // un texte arrivé ou changé ; une classe, « hidden », « open » : quelque chose a pu paraître (la passe regarde ses dormeurs)
+  const boiteDe = (e) => { let x = e; while (x !== racine && x.parentElement && /^(inline|contents)$/.test(getComputedStyle(x).display)) x = x.parentElement; return x; };
+  const mutations = new MutationObserver((l) => {
+    let utile = false;
+    for (const m of l) {
+      if (m.type === "attributes") { utile = utile || dormeurs.size > 0; continue; }
+      const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      if (!e || !e.isConnected || e.closest("svg, select, textarea")) continue;
+      utile = true;
+      if (m.removedNodes && m.removedNodes.length) parties = true;
+      repris.add(boiteDe(e));
+      for (const n of m.addedNodes || []) if (n.nodeType === 1) neufs.add(n);
+    }
+    if (utile) demander();
+  });
+  // une largeur qui a changé : tout de suite si la boîte vient de paraître, sinon quand elle s'est posée
+  const veille = new ResizeObserver((l) => {
+    let tout = false, bouge = false;
+    for (const { target: e } of l) {
+      const b = boites.get(e);
+      if (!b) { if (dormeurs.has(e) && e.getClientRects().length) tout = true; continue; }
+      if (e.clientWidth === b.largeur || !e.clientWidth) continue;
+      if (b.largeur) bouge = true; else tout = true;
+      alargir.add(e);
+    }
+    if (tout) demander();
+    if (bouge) { clearTimeout(minuterie); minuterie = setTimeout(demander, CALME_MS); }
+  });
+  document.addEventListener("selectionchange", () => { if (reportees.size && !choisie()) demander(); });
+  document.addEventListener("copy", () => {
+    const s = choisie();
+    if (!s) return;
+    let rendu = false;
+    for (const [e, b] of boites) if (b.ops.length && s.containsNode(e, true)) { rendre(b); reportees.add(e); rendu = true; }
+    if (rendu) mutations.takeRecords();
+  });
+  if (document.fonts) document.fonts.addEventListener("loadingdone", () => { for (const e of boites.keys()) alargir.add(e); demander(); });
+
+  veilleur = { compte, boites, dormeurs };
+  neufs.add(racine);
+  mutations.observe(racine, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
+  demander();
+}

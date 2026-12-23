@@ -70,7 +70,7 @@
 .arm-entete .chip.xl small { margin: 0 0 0 5px; font-size: 12px; }
 /* la grande pastille garde sa largeur (« 1 256,6 mm² ») ; c'est le nom du repère, à côté, qui passe à la ligne */
 .arm-entete .chip.xl { flex: none; }
-.arm-entete .gov { min-width: 0; overflow-wrap: anywhere; }
+.arm-entete .gov { min-width: 0; }
 .arm-entete .chip.xl.c { color: var(--ink); }
 .arm-or { color: #E0A100; font-weight: 700; }
 .arm-fiche { display: flex; flex-direction: column; gap: 6px; padding: 10px 16px 12px; border-bottom: 1px solid var(--line); }

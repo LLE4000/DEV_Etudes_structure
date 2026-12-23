@@ -100,7 +100,6 @@
 .db-verdict .chip.xl small { font-size: 12.5px; color: var(--ink-2); opacity: 1; }
 .db-verdict .chip.xl small:last-child { margin: 0 0 0 4px; }
 .db-verdict .chip.xl small sub { font-size: 9px; }
-.db-verdict .gov { overflow-wrap: anywhere; }
 .db-v { align-items: center; }
 .db-v[data-calcul] { cursor: pointer; }
 .db-vig { flex: none; min-width: 52px; height: 46px; padding: 0 10px; border-radius: 11px; background: var(--bg-sunken); display: grid;
@@ -133,7 +132,7 @@
 .db-illisible b { color: #B91C1C; }
 .db-illisible svg.i { color: #B91C1C !important; }
 .db-err { font-size: 12px; color: #7F1D1D; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 7px; padding: 6px 9px;
-  overflow-wrap: anywhere; text-align: left; }
+  text-align: left; }
 .db-vig.db-r { color: var(--nok); }
 .db-regle { font-size: 12px; line-height: 1.45; color: var(--ink-2); padding: 3px 0; }
 .db-regle b { color: var(--ink); margin-right: 4px; }

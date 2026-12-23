@@ -581,7 +581,6 @@ html.plein-ecran, html.plein-ecran body { overflow: hidden; }
 /* ---------------------------------------------------------------- le résultat, la liste des éléments */
 /* la grande pastille du verdict garde sa largeur : une comparaison longue la comprimait et coupait « η » */
 .verdict .chip.xl { flex-shrink: 0; }
-.verdict .gov { overflow-wrap: anywhere; }
 /* « Dans cette note » : le NOM se coupe (points de suspension), les dimensions qui le suivent restent lisibles */
 .ni .t { display: flex; align-items: baseline; gap: .3em; }
 .ni .t > .nom { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 600; }

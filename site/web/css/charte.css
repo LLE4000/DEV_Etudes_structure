@@ -668,9 +668,14 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
 .ck-g { padding: 10px 0 6px; border-top: 1px solid var(--line); }
 .ck-g:first-child { border-top: 0; }
 .ck-t { font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+/* la ligne de calcul (api_web/commun.ligne_fx) : chaque « = » tient au morceau qui le suit (.eg) — repliée, la ligne suivante
+   commence par « = » ; un morceau plus large que la ligne se replie SOUS sa formule, pas sous le « = » (14 px : « = » et son blanc) */
 .fx { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding: 3px 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .fx .s { font-weight: 650; color: var(--ink); font-style: italic; }
+.fx .eg { min-width: 0; padding-left: 14px; text-indent: -14px; }
+.fx .eg > * { text-indent: 0; }
 .fx .eq { color: var(--ink-4); }
+.fx .eg > .eq { margin-right: 2.5px; }
 .fx .r { font-weight: 700; color: var(--ink); }
 .fx .chip { height: 20px; min-width: 0; font-size: 11px; padding: 0 6px; }
 .ck-autres { margin-top: 6px; font-size: 11.5px; color: var(--ink-3); }

@@ -446,15 +446,26 @@ def verdict_valeur(x: Optional[float], unite: str, titre: str, comparaison: str 
             f'<div class="gov"><b>{esc(titre)}</b>{comparaison}</div></div>')
 
 
+def ligne_fx(parts: Sequence[str], resultat: str, niveau: str = "", fin: str = "", classe: str = "s") -> str:
+    """UNE ligne de calcul, « symbole = formule = valeurs = résultat » : le SEUL compositeur de l'écran — toutes les fenêtres
+    de calcul passent par lui (lot DH, étape 5, S1 ; défaut d'origine, au téléphone : « M_Ed = » ⏎ « 40,85 kN·m »).
+
+    Chaque « = » est DANS le même morceau que ce qui le suit (``.eg``) : la ligne se replie ENTRE les morceaux, et une ligne de
+    suite commence par « = » — aucune ne finit par lui, quelle que soit la largeur de l'écran (tests/test_ligne_calcul.py). Un
+    morceau plus large que la ligne se replie sous sa formule (css/charte.css, ``.fx``), à l'endroit que la règle des notes
+    permet (js/lignes.js).
+
+    ``parts`` : le symbole (``classe`` « » : un nom en clair, « tassement max »), puis la formule, les valeurs… ; ``resultat`` :
+    ce que vaut le dernier « = », en pastille de couleur si ``niveau`` ; ``fin`` : ce qui suit le résultat sans s'en séparer (la
+    cellule du classeur). Tout est du HTML : l'appelant a échappé ses textes."""
+    r = f'<span class="{"chip " + niveau if niveau else "r"}">{resultat}</span>{fin}'
+    nom = f'<span class="{classe}">{parts[0]}</span>' if classe else f"<span>{parts[0]}</span>"
+    return f'<div class="fx">{nom}' + "".join(f' <span class="eg"><span class="eq">=</span> {p}</span>' for p in (*parts[1:], r)) + "</div>"
+
+
 def lignes_fx(lignes: List[Dict]) -> str:
     """Les lignes « symbole = formule = valeurs = résultat » d'un groupe (les taux en pastille de couleur)."""
-    out = ""
-    for li in lignes:
-        parts = li["parts"]
-        h = f'<span class="s">{symb_math(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{symb_math(p)}</span>' for p in parts[1:])
-        res = f'<span class="chip {li["niveau"]}">{esc(li["res"])}</span>' if li.get("niveau") else f'<span class="r">{esc(li["res"])}</span>'
-        out += f'<div class="fx">{h}<span class="eq">=</span>{res}</div>'
-    return out
+    return "".join(ligne_fx([symb_math(p) for p in li["parts"]], esc(li["res"]), li.get("niveau") or "") for li in lignes)
 
 
 def txt_arrondi(pas_cm) -> str:

@@ -21,7 +21,7 @@
 //     groupe est vraiment plus large que sa boîte, et à la place que la règle choisit (devant « = » d'abord) ;
 //   - dans une ligne qui se replie par morceaux (boîte flexible : la ligne de formule), aucun « = » ni relation en fin ;
 //   - un MOT ou un NOMBRE coupé en deux (« 5, » ⏎ « 5 », « RÉSULT » ⏎ « AT »), sauf au trait d'union d'un mot composé
-//     (« garde- » ⏎ « corps ») et, dans une formule plus large que sa boîte, à un signe de produit ou de division (R3).
+//     (« garde- » ⏎ « corps » ; pas « y- » ⏎ « y ») et, dans une formule plus large que sa boîte, à un signe de produit ou de division (R3).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -135,7 +135,7 @@ const outilsDePage = () => {
         if (x.n1 >= 0) lus.push(x);
       }
       const W = anonyme ? Math.max(...R.map((r) => r.right)) - Math.min(...R.map((r) => r.left)) : e.clientWidth - s.pg - s.pd;
-      if (W < 4) return;                       // (un texte pour lecteur d'écran, dans une boîte d'un pixel)
+      if (W < 8) return;                       // (un texte pour lecteur d'écran, dans une boîte d'un pixel)
       const r1 = (v) => Math.round(v * 10) / 10;
       sortie.push({ lieu: lieu(e), W: r1(W), mots: lus.map((x) => ({ t: x.t, l: r1(x.l), n1: x.n1, n2: x.n2, g: r1(x.g), d: r1(x.d), ...(x.coupes.length ? { coupes: x.coupes } : {}), ...(x.hors ? { hors: true } : {}) })) });
     };
@@ -432,8 +432,9 @@ function jugerFlux(C, f) {
   for (const m of M) {
     if (!m.coupes || m.hors) continue;
     for (const k of m.coupes) {
-      const a = m.t[k - 1] || '', b = m.t[k] || '';
-      if (/[-\u2010–—]/.test(a) && C.estLettre(m.t[k - 2]) && C.estLettre(b)) continue;        // un mot composé
+      const a = (m.t[k - 1] === '\u200b' ? m.t[k - 2] : m.t[k - 1]) || '';      // (la césure sans largeur que l'écran a pu poser après un signe)
+      // un mot composé (« garde- » ⏎ « corps ») : deux lettres au moins de chaque côté du trait — pas un axe (« y-y »)
+      if (/[-\u2010–—]/.test(a) && [k - 3, k - 2, k, k + 1].every((q) => C.estLettre(m.t[q]))) continue;
       if (m.l > f.W - TOLERANCE && (C.PRODUITS.includes(a) || a === C.DIVISION)) continue;        // R3 : la formule est plus large que sa boîte
       fautes.push({ motif: 'un mot ou un nombre coupé en deux', a: m.t.slice(0, k).slice(-40), b: m.t.slice(k).slice(0, 40) });
     }

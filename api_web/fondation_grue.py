@@ -1054,9 +1054,8 @@ def _fx(fx: Dict) -> str:
     valeur. Le gabarit et ses termes viennent du moteur ; ``ecriture`` les écrit, comme dans la note PDF (le test relit
     la chaîne imprimée)."""
     parts, res = W.morceaux(fx)
-    h = f'<span class="s">{C.symb_math(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{C.symb_math(p)}</span>' for p in parts[1:])
-    cel = f'<span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""
-    return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(res)}</span>{cel}</div>'
+    cel = f' <span class="fg-cel" title="Cellule du classeur">{C.esc(fx["cellule"])}</span>' if fx.get("cellule") else ""
+    return C.ligne_fx([C.symb_math(p) for p in parts], C.esc(res), fin=cel)
 
 
 def _groupe(titre: str, formules: Sequence[Dict], sous: str = "") -> str:
@@ -1189,8 +1188,8 @@ def _fenetre_cas(r: Dict, nom: str, hyps: List[str]) -> str:
         lignes.append({"nom": f"CAS {C.esc(t['sous_cas'])}", "sous": C.esc(p.get("texte", "")), "formule": f"L = {C.fr(g['L'], 2)}{C.NBSP}m",
                        "valeur": f"M = {_nu(mx['M_max']['valeur'], 'kN·m')}", "limite": f"V = {_nu(mx['V_max']['valeur'], 'kN')}",
                        "niveau": "c", "etat_txt": _colonne(mx["M_max"])})
-        corps = "".join(f'<div class="fx"><span class="s">{C.symb_math(sym)}</span><span class="eq">=</span><span class="r">{_nu(mx[k]["valeur"], u)}</span>'
-                        f'<span class="fg-cel">{C.esc(_colonne(mx[k]))}</span></div>' for k, sym, u in GRANDEURS_CAS if k in mx)
+        corps = "".join(C.ligne_fx([C.symb_math(sym)], _nu(mx[k]["valeur"], u), fin=f' <span class="fg-cel">{C.esc(_colonne(mx[k]))}</span>')
+                        for k, sym, u in GRANDEURS_CAS if k in mx)
         detail += (f'<div class="ck-g"><div class="ck-t">CAS {C.esc(t["sous_cas"])}<span class="ck-comb">feuille « {C.esc(t["feuille"])} » · '
                    f'{len(t["colonnes"])} colonnes</span></div>{corps}</div>')
     pied = ('<div class="ck-autres fg-pied">Chaque position de tolérance est calculée pour chaque cas de la grue dans les huit orientations (A/B, B/A, '

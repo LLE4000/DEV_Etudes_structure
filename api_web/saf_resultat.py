@@ -466,11 +466,10 @@ def _fenetre_k(el: Dict, calc: Dict, s: Dict) -> str:
         lignes.append({"nom": f"k = {_k(r['k'])}{N}MN/m³", "sous": "coché SCIA" if r["k"] in scia else "", "formule": f"cas {C.esc(pire['nom'])} · {_reactions(pire['R'])}{N}kN",
                        "valeur": SS.sol_ecart(el, r["sigma_max"]), "limite": SS.sol_saisie(el), "taux": C.pct(t), "niveau": C.niveau(t),
                        "gov": r["k"] == s["k"]})
-    detail = "".join(f'<div class="ck-g"><div class="ck-t">k = {_k(r["k"])}{N}MN/m³</div><div class="fx">tassement max <span class="eq">=</span>'
-                     f'<span class="r">{C.fr(r["w_max"], 2)}{N}mm</span></div><div class="fx">surface décollée <span class="eq">=</span>'
-                     f'<span class="r">{C.fr(r["decolle"], 1)}{N}%</span></div><div class="fx">itérations <span class="eq">=</span>'
-                     f'<span class="r">{max(c["iterations"] for c in r["cas"])}</span></div><div class="fx">écart d\'équilibre <span class="eq">=</span>'
-                     f'<span class="r">{C.fr(r["ecart_equilibre"] * 100, 4)}{N}%</span></div></div>' for r in calc["par_k"])
+    detail = "".join(f'<div class="ck-g"><div class="ck-t">k = {_k(r["k"])}{N}MN/m³</div>'
+                     + C.ligne_fx(["tassement max"], f'{C.fr(r["w_max"], 2)}{N}mm', classe="") + C.ligne_fx(["surface décollée"], f'{C.fr(r["decolle"], 1)}{N}%', classe="")
+                     + C.ligne_fx(["itérations"], str(max(c["iterations"] for c in r["cas"])), classe="")
+                     + C.ligne_fx(["écart d'équilibre"], f'{C.fr(r["ecart_equilibre"] * 100, 4)}{N}%', classe="") + "</div>" for r in calc["par_k"])
     return C.fenetre_calcul("s0", "Vérification rapide", "la contrainte de contact maximale de chaque raideur de sol", hypotheses(el, calc), lignes, detail,
                             colonnes=("Raideur", "Position la plus défavorable", "σ max", "Limite", "Taux"))
 

@@ -195,7 +195,7 @@
 .bib-fc.rdm-fc { border-top: 1px solid var(--line); }
 .bib-fc.rdm-fc col.c-s { width: 92px; } .bib-fc.rdm-fc col.c-n { width: 19%; } .bib-fc.rdm-fc col.c-v { width: 128px; } .bib-fc.rdm-fc col.c-r { width: 128px; }
 .bib-fc.rdm-fc td.fc .fo { display: block; margin: 0 0 1px; color: var(--ink); font-size: 12px; }
-.bib-fc.rdm-fc td.fc .va { display: block; color: var(--ink-3); font-size: 11.5px; overflow-wrap: anywhere; }
+.bib-fc.rdm-fc td.fc .va { display: block; color: var(--ink-3); font-size: 11.5px; }
 .bib-fc.rdm-fc td.v .u, .bib-fc.rdm-fc td.cur .u { font-size: 11px; color: var(--ink-3); font-weight: 500; }
 .bib-fc.rdm-fc td.rg { white-space: normal; }
 .bib-fc.rdm-fc tr.g th span { text-transform: none; letter-spacing: 0; }
@@ -321,7 +321,7 @@
   padding: 5px 8px; border-bottom: 1px solid var(--line); }
 .fo-f .fo-s1 { grid-column: 1; font-weight: 700; font-size: 13px; color: var(--ink); white-space: nowrap; }
 .fo-f .fo-eg { grid-column: 2; color: var(--ink-3); }
-.fo-f .fo-e { grid-column: 3; font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
+.fo-f .fo-e { grid-column: 3; font-size: 13.5px; color: var(--ink); }
 .fo-f .fo-u { grid-column: 4; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
 .fo-f .fo-nom, .fo-f .fo-ou { grid-column: 3 / 5; font-size: 11.5px; line-height: 1.35; color: var(--ink-3); }
 .fo-f .fo-ou { color: var(--accent-hover); }

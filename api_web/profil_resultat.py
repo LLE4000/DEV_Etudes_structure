@@ -342,8 +342,7 @@ def pied(r: Dict) -> str:
 def _fx(bloc: Dict, symboles=None) -> str:
     """Une formule : « symbole = formule = valeurs = résultat » (acier/barre/ecriture)."""
     parts, res = W.morceaux(bloc, symboles)
-    h = f'<span class="s">{M.sub(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{M.sub(p)}</span>' for p in parts[1:])
-    return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(res)}</span></div>'
+    return C.ligne_fx([M.sub(p) for p in parts], C.esc(res))
 
 
 GABARITS_P = ("P_cr", "PE")            # les formules de la méthode ELS qui ne parlent que de l'effort normal P

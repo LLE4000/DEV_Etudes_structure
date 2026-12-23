@@ -41,7 +41,7 @@
 .fg-exp { display: flex; flex-wrap: wrap; gap: 6px; }
 .fg-exp .btn.sm { flex: 1 1 auto; justify-content: center; }
 /* la 2ᵉ ligne d'une vérification passe à la ligne plutôt que d'être coupée (une comparaison et l'état du classeur) */
-body[data-module="fondation_grue"] .el.vc .l2 .cmp { white-space: normal; overflow-wrap: anywhere; }
+body[data-module="fondation_grue"] .el.vc .l2 .cmp { white-space: normal; }
 
 /* ---------------------------------------------------------------- les fenêtres de calcul */
 /* la CELLULE du classeur dont une ligne reproduit la valeur : une étiquette discrète en fin de ligne */
