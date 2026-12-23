@@ -28,6 +28,7 @@ cartouche. Deux rendus lisent cette scène :
 Aucune valeur n'est recalculée ici : tout vient de ``R`` (moteur).
 """
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -1512,6 +1513,46 @@ def _attrs_forme(st):
     return a
 
 
+# (lot DH, étape 5, E2) LES SYMBOLES À INDICE d'un dessin (« q_h », « b_p = 150 », « M_x = −0,50 kN·m ») s'écrivent avec leur
+# indice, plus petit et plus bas, comme les formules de la même page — avant, le tiret bas se lisait tel quel. Un symbole :
+# UNE lettre (latine ou grecque), « _ », ses lettres et ses chiffres ; tout autre texte est inchangé, à l'octet. La taille
+# et la chute de l'indice sont celles des formules de la note (COPIES NOMMÉES de ``ndc_pdf/mathx.py`` : 0,70 du corps, 0,20
+# dessous ; tests/test_etiquettes.py les lie).
+_SYMBOLE_INDICE = re.compile(r"(?<![^\W_])([^\W\d_])_([^\W_]+)")
+INDICE_TAILLE, INDICE_CHUTE = 0.70, 0.20
+
+
+def morceaux_indice(txt):
+    """[(morceau, est un indice)] d'un texte de dessin : « q_h = 0,50 » → [(« q », faux), (« h », vrai), (« = 0,50 », faux)] ;
+    un texte sans symbole à indice, d'un seul tenant."""
+    txt = str(txt)
+    out, i = [], 0
+    for m in _SYMBOLE_INDICE.finditer(txt):
+        out += [(txt[i:m.end(1)], False), (m.group(2), True)]
+        i = m.end()
+    if i < len(txt) or not out:
+        out.append((txt[i:], False))
+    return out
+
+
+def _corps_texte(txt, taille):
+    """Le contenu d'un ``<text>`` : échappé, chaque indice en ``<tspan>`` plus petit et plus bas, la suite remontée."""
+    parts = morceaux_indice(txt)
+    if len(parts) == 1:
+        return _esc(txt)
+    out, bas = "", False
+    dy = round(INDICE_CHUTE * taille, 3)
+    for t, ind in parts:
+        if ind:
+            out += f'<tspan dy="{_n(dy)}" font-size="{_n(round(INDICE_TAILLE * taille, 3))}">{_esc(t)}</tspan>'
+        elif bas:
+            out += f'<tspan dy="{_n(-dy)}">{_esc(t)}</tspan>'
+        else:
+            out += _esc(t)
+        bas = ind
+    return out
+
+
 def _attrs_texte(st):
     a = f' fill="{st["tfill"]}" font-family="system-ui,Arial,sans-serif"'
     if st["bold"]:
@@ -1566,7 +1607,7 @@ def _prim_svg(p, ctx=(), palette=None):
         pos = f' x="{_n(p["x"])}" y="{_n(p["y"])}"' if p.get("x") is not None else ""
         anc = f' text-anchor="{p["anchor"]}"' if p.get("anchor") else ""
         return (f'<text{ca}{pos}{anc} font-size="{_n(p["size"])}"{_attrs_texte(st)}>'
-                f'{_esc(p["txt"])}</text>')
+                f'{_corps_texte(p["txt"], p["size"])}</text>')
     raise ValueError(t)
 
 

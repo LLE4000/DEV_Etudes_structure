@@ -31,7 +31,11 @@ class Dessinateur:
     - ``fs(dessin)`` → la taille de texte (ses unités) avec laquelle il a été fait (``Vue.fabrique(fs)``) ;
     - ``plus_petit_texte(dessin)`` → la taille (ses unités) de son plus petit texte : cotes, étiquettes, noms ;
     - ``marge`` : ce que ``peindre`` laisse autour du dessin, en points ;
-    - ``peindre(d, dessin, x, y, w, h)`` : le peindre dans ce rectangle (origine en bas à gauche), à l'échelle, centré."""
+    - ``peindre(d, dessin, x, y, w, h)`` : le peindre dans ce rectangle (origine en bas à gauche), à l'échelle, centré ;
+    - ``ranger(dessin, echelle)`` (facultatif) : le même dessin, ses étiquettes rangées ENSEMBLE à la taille où elles
+      s'imprimeront (``echelle`` : points par unité du dessin) ; une étiquette sans place y va en LÉGENDE sous la vue, dans
+      la boîte du dessin (lot DH, étape 5 : ``acier/etiquettes.py`` pour les dessins du kit). Un client dont les vues
+      placent déjà leurs textes à leur taille finale (le choix de profilé, les soudures) n'a rien à y faire."""
     marge = 0.0
 
     def boite(self, dessin):
@@ -45,6 +49,9 @@ class Dessinateur:
 
     def peindre(self, d, dessin, x, y, w, h):
         raise NotImplementedError
+
+    def ranger(self, dessin, echelle):
+        return dessin
 
     def echelle(self, dessin, w, h):
         """L'échelle (pt par unité du dessin) à laquelle ``peindre`` pose ``dessin`` dans ``w`` × ``h``."""
@@ -66,7 +73,8 @@ def tailler(vues: Sequence, dessinateur: Dessinateur, w: float, h_dispo: float) 
     """Les vues de la colonne, de largeur ``w``, dans la hauteur ``h_dispo`` : chacune à la largeur de la colonne
     (sa hauteur suit ses proportions) ; si elles ne tiennent pas l'une sous l'autre, toutes réduites dans la même
     proportion. Chaque vue est REFAITE (``Vue.fabrique(fs)``) jusqu'à ce que son plus petit texte s'imprime à
-    ``T_DESSIN`` : le texte des cotes ne grandit ni ne rapetisse avec le dessin."""
+    ``T_DESSIN`` : le texte des cotes ne grandit ni ne rapetisse avec le dessin. Les vues retenues, à leur échelle FINALE,
+    ont leurs étiquettes rangées ensemble (``Dessinateur.ranger``) : plus aucune taille ne change après ce rangement."""
     D = dessinateur
 
     def mesurer(dessins):
@@ -95,5 +103,9 @@ def tailler(vues: Sequence, dessinateur: Dessinateur, w: float, h_dispo: float) 
         dessins = [next((x for x, tx in e if tx >= T_LISIBLE), dz) if t < T_DESSIN - TOLERANCE else dz
                    for e, dz, t in zip(essais, dessins, textes)]
         hauteurs, textes = mesurer(dessins)
+    ranges = [D.ranger(dz, D.echelle(dz, w, h)) for dz, h in zip(dessins, hauteurs)]
+    if [D.boite(r) for r in ranges] != [D.boite(dz) for dz in dessins]:      # (une légende sous une vue : sa hauteur compte)
+        hauteurs, textes = mesurer(ranges)
+    dessins = ranges
     largeurs = [D.boite(dz)[0] * D.echelle(dz, w, h) for dz, h in zip(dessins, hauteurs)]
     return Taille(dessins, hauteurs, textes, largeurs)

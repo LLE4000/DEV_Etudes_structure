@@ -12,7 +12,7 @@ sans calcul dessus ; « laisse plan de principe ») : la COUPE cotée — le pla
 (``docs/acier/CORNIERE_DECISIONS.md`` § 5) — à la plus grande échelle normalisée qui tient sur la page (texte imprimé
 constant, ``TEXTE_MM``, jamais sous 6 pt : ``texte_minimal``), le cartouche du kit (``acier/note_a3/cartouche``) qui
 dit « A3 paysage »."""
-from acier.assemblages.note_a3_plan import PT_PAR_MM, TEXTE_MIN_PT, DessinateurSchemas, texte_minimal
+from acier.assemblages.note_a3_plan import PT_PAR_MM, TEXTE_MIN_PT, DessinateurSchemas, ranger_note, texte_minimal
 from acier.assemblages.note_kit import fmt_echelle
 from acier.assemblages.poutre_poutre.doubles_cornieres.note import CART_H, ECHELLES, MM, TEXTE_MM
 from acier.assemblages.poutre_poutre.doubles_cornieres.rapport import peindre, peindre_echelle
@@ -125,6 +125,9 @@ class Plan:
                 return self.warnings
             s = MM / dnm
             w, h = vue.viewbox[2] * s, vue.viewbox[3] * s
+            if w <= zw and h <= zh:
+                vue = ranger_note(vue, s)                 # (une étiquette sans place : sa légende agrandit la vue)
+                w, h = vue.viewbox[2] * s, vue.viewbox[3] * s
             if w <= zw and h <= zh:
                 self.echelle, self.vue = dnm, vue
                 d.t(W - M, y + 9, "Échelle " + fmt_echelle(dnm), S.f_h, 10.5, S.acc, "right")

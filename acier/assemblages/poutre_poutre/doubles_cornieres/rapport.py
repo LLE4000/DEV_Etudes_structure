@@ -25,7 +25,8 @@ from datetime import datetime
 
 from reportlab.lib.colors import HexColor, Color
 
-from ndc_pdf.fonts import draw_text
+from ndc_pdf import fonts as FT
+from ndc_pdf.fonts import draw_text, string_width
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.styles import Encre
 from ndc_pdf import data as ndc_data
@@ -102,6 +103,47 @@ def _appliquer_style(c, st, s):
     return fill, stroke
 
 
+# (lot DH, étape 5, E2) la taille d'un texte de dessin sur le papier : jamais sous ``T_MIN`` pt (le filet du peintre : une vue
+# donne elle-même sa taille finale AVANT de poser ses étiquettes, ``acier/etiquettes.py``), et son indice, comme dans les
+# formules de la note (``ndc_pdf/mathx.py``), jamais sous ``T_MIN_INDICE`` pt sans dépasser le texte qu'il suit
+T_MIN, T_MIN_INDICE = 3.0, 5.2
+
+
+def taille_indice(taille):
+    """La taille imprimée (pt) de l'indice d'un texte imprimé à ``taille`` pt."""
+    return max(schemas.INDICE_TAILLE * taille, min(taille, T_MIN_INDICE))
+
+
+def largeur_imprimee(txt, police, taille):
+    """La largeur imprimée (pt) d'un texte de dessin à ``taille`` pt, ses indices composés."""
+    return sum(string_width(t, police, taille_indice(taille) if ind else taille) for t, ind in schemas.morceaux_indice(txt))
+
+
+def largeur_note(pt):
+    """La mesure de la NOTE pour la règle de place libre (``rdm/placement.py``, ``acier/etiquettes.py``) : la largeur d'un
+    texte de dessin dans la police où ce peintre l'écrit (Carlito, ses indices composés), en unités du dessin — ``pt`` : les
+    points imprimés d'une unité."""
+    FT.register_all()
+
+    def largeur(txt, taille, gras=False):
+        return largeur_imprimee(txt, "Carlito-Bold" if gras else "Carlito", taille * pt) / pt
+    return largeur
+
+
+def _peindre_texte(c, x, y, txt, police, taille, couleur, align):
+    """Un texte de dessin, chaque symbole avec son indice (« q_h » : q, h plus petit et plus bas)."""
+    parts = schemas.morceaux_indice(txt)
+    if len(parts) == 1:
+        draw_text(c, x, y, txt, police, taille, couleur, align)
+        return
+    if align != "left":
+        w = largeur_imprimee(txt, police, taille)
+        x -= w / 2 if align == "center" else w
+    for t, ind in parts:
+        x += draw_text(c, x, y - (schemas.INDICE_CHUTE * taille if ind else 0.0), t, police, taille_indice(taille) if ind else taille,
+                       couleur, "left")
+
+
 def _peindre_prim(c, p, ctx, s, X, Y, palette):
     t = p["t"]
     if t == "g":
@@ -125,7 +167,7 @@ def _peindre_prim(c, p, ctx, s, X, Y, palette):
         # l'ancre SVG du texte : « middle » centré, « end » calé à droite (le nom du support, « uV » des cornières), sinon à gauche
         anchor = p.get("anchor")
         align = "center" if anchor == "middle" or p.get("x") is None else ("right" if anchor == "end" else "left")
-        draw_text(c, x, y, p["txt"], _police(st), max(3.0, p["size"] * s), _couleur(st["tfill"]), align)
+        _peindre_texte(c, x, y, p["txt"], _police(st), max(T_MIN, p["size"] * s), _couleur(st["tfill"]), align)
         return
     fill, stroke = _appliquer_style(c, st, s)
     if not fill and not stroke:
