@@ -695,16 +695,26 @@ for s_ in secs_b:
 chk("le dessinateur des planches à observations dessine la coupe même du kit (LARGEUR_ETIQUETTES = la place que "
     "styles.planche donne aux étiquettes) : mêmes textes aux mêmes places", textes_coupe(secs_a) == textes_coupe(secs_b)
     and len(textes_coupe(secs_a)) > 10, "")
-vrai_min = dict(N.COUPE_MIN)
+# (lot DH, étape 5 — SUIT : une coupe tassée ne suffit plus à faire chevaucher ses étiquettes, elles se rangent ensemble dans
+#  l'ordre des barres, ``section._ranger_libelles`` ; la mutation est ce rangement éteint — chaque libellé à la hauteur de
+#  sa barre —, dans la même coupe tassée puis dans une dalle de 12 cm à sa taille)
+vrai_min, vrai_rang = dict(N.COUPE_MIN), SEC._ranger_libelles
+serree = cas((["type"], "predalle"), (["h"], 45), (S0 + ["My_inf"], 20), (S0 + ["Mx_sup"], 6), (S0 + ["V"], 30), (F("sup_x") + ["+"], 1))
+mince = cas((["type"], "predalle"), (["h"], 12), (S0 + ["My_inf"], 20), (S0 + ["Mx_sup"], 6), (S0 + ["V"], 30), (F("sup_x") + ["+"], 1))
 N.COUPE_MIN.update({1: (40.0, 0.0), 2: (80.0, 0.0)})
 try:
-    ch_, _ = chevauchements_coupe(cas((["type"], "predalle"), (["h"], 45), (S0 + ["My_inf"], 20), (S0 + ["Mx_sup"], 6),
-                                      (S0 + ["V"], 30), (F("sup_x") + ["+"], 1)), 3)
+    ch_, _ = chevauchements_coupe(serree, 3)
 finally:
     N.COUPE_MIN.clear()
     N.COUPE_MIN.update(vrai_min)
-chk("mutation · COUPE_MIN trop petit : la coupe tassée sous ses observations, ses étiquettes se chevauchent — le contrôle rougit",
-    bool(ch_), ch_)
+chk("une coupe tassée sous ses observations (COUPE_MIN trop petit) : ses étiquettes, rangées ensemble, ne se chevauchent pas", not ch_, ch_[:3])
+SEC._ranger_libelles = lambda libelles, bas, haut: [y for y, *_h in libelles]
+try:
+    muets = [chevauchements_coupe(c_, 0)[0] for c_ in (serree, mince)]
+finally:
+    SEC._ranger_libelles = vrai_rang
+chk("mutation · le rangement des libellés éteint (chacun à la hauteur de sa barre) : ils se chevauchent — le contrôle rougit",
+    all(muets), [m_[:2] for m_ in muets])
 # le dernier recours : des observations trop longues pour le panneau passent en fin de planche ; la planche qui déborde
 # alors se POURSUIT sur une page suivante (« Section A (suite) »), en deux colonnes — et la garde compte ses pages : le
 # sommaire annonce chaque section à sa page. MUTATION : sans la suite (``planche_suite`` faux, le kit d'avant), la planche
