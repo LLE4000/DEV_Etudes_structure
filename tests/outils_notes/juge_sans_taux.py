@@ -79,7 +79,7 @@ _REPERES = [
     ("repère interne « l'écran Streamlit »", re.compile(r"\bStreamlit\b", re.I)),
 ]
 # (lot DH, étape 4, Traitement du 22/12/2026 — E5 et E6 K2.6, décisions du 19/12/2026) des repères que les NOTES seules
-# lisent, MESURÉS au corpus complet avant d'entrer (ils n'y trouvent rien : docs/site/mesures/2026-12-22_*) — la garde de
+# lisent, MESURÉS au corpus complet avant d'entrer (ils n'y trouvent rien : docs/site/mesures/2026-12-23_*) — la garde de
 # l'écran (tests/test_reperes_ecrans.py) importe ``_REPERES`` seul : l'écran du bois et de l'âge écrit encore « Non couvert
 # par ce module », le sol ses modules de déformation (reliquats 58 et 59, étape 5) :
 # - « module » AU SENS DE L'OUTIL, quelle que soit la casse : précédé d'un déterminant (« du module », « ce module »,
