@@ -4,7 +4,7 @@
 // aucun nom coupé (mesure exacte du texte), le dessin visible et à sa taille.
 //
 //   python3 site/web/outils/serveur_local.py 8770 &      (le site avec les en-têtes de _headers, comme Cloudflare)
-//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|sol|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
+//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|sol|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|lignes|lignes:<clé>|demarrage[:sous-filtre,…]]
 //
 // « demarrage[:sous-filtre,…] » délègue à verifier_demarrage.js (le lot S4 : un moteur, pas de rechargement, aperçu,
 // fermeture…). SANS filtre — le passage complet —, verifier_demarrage.js est joué AUSSI, à la fin, avec tous ses
@@ -12222,6 +12222,18 @@ const principal = async () => {
         JSON.stringify({ gab2, dalle: pa.dalle, gestes, erreurs: g.erreurs.slice(0, 3) }));
       await c.close();
     }
+  }
+
+  // ---------------------------------------------- les LIGNES (lot DH, étape 5, E1) : où une ligne finit, sur tout le site
+  // Une valeur jamais séparée de son « = », un nombre de son unité, une désignation de son numéro ; aucun mot, aucun nombre
+  // coupé en deux — lu dans les boîtes, à chaque écran que les cas de référence savent ouvrir, au PC, aux deux tablettes et au
+  // téléphone (320 px mesuré). Le bloc est dans verifier_lignes.js (la lecture dans la page, le jugement par la règle des
+  // notes) ; il a ses propres navigateurs, comme les formats. Filtres : « lignes » (tout), « lignes:<clé du module> »,
+  // « lignes:pages » (accueil, projets, équipe, paramètres), « lignes:biblio_<k> ».
+  if (!FILTRE || FILTRE === 'lignes' || FILTRE.startsWith('lignes:')) {
+    await require('./verifier_lignes.js').jouer({ navigateur: b, BASE, verif, cle: FILTRE.startsWith('lignes:') ? FILTRE.slice(7) : null,
+      pretEcran, echecEcran, montage, semerBasePrix });
+    if (FILTRE) { await b.close(); process.exit(codeSortie(ko)); }      // (joué seul : aucune note dans ce navigateur-ci, rien à reprendre)
   }
 
   // ---------------------------------------------------------------- retour à l'accueil
