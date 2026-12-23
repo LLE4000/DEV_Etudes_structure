@@ -19,6 +19,7 @@ from api_web import biblio_beton as B
 from api_web import commun as C
 from api_web import fleche as FL
 from beton.donnees import ec2 as EC
+from rdm import placement as PLACE
 from rdm import plaques as PL
 
 n, r, m = A.n, A.r, A.m
@@ -229,9 +230,27 @@ def dessin(o: Dict, res: Optional[Dict], interactif: bool = True) -> str:
           f'<g class="axes"><path d="M{X(0):.1f} {Y(0):.1f}h26M{X(0):.1f} {Y(0):.1f}v-26"/><text x="{X(0) + 30:.1f}" y="{Y(0) - 4:.1f}">x</text>'
           f'<text x="{X(0) + 5:.1f}" y="{Y(0) - 30:.1f}">y</text></g>')
     if res:
+        # (étape 5, E2b) les valeurs lues se posent à une place libre (rdm.placement) : hors des noms des bords, des cotes, des axes
+        # et les unes des autres — une plaque étroite écrivait sa flèche sur le nom de ses bords
+        P = PLACE.Placeur(C.largeur_ecran)
+        for xt, yt, t, tourne in ((X(a / 2), Y(0) + 24, "x" * 22, False), (X(a / 2), Y(b) - 24, "x" * 22, False), (X(a / 2), Y(0) + 54, "a = 00,00 m", False),
+                                  (X(0) - 24, Y(b / 2), "x" * 22, True), (X(a) + 24, Y(b / 2), "x" * 22, True), (X(0) - 52, Y(b / 2), "b = 00,00 m", True)):
+            w = min(C.largeur_ecran(t, 12, True), 0.95 * (lh if tourne else lw) + 60) / 2
+            P.occuper(PLACE.Boite(xt - 11, yt - w, xt + 7, yt + w) if tourne else PLACE.Boite(xt - w, yt - 8, xt + w, yt + 8))
+        P.occuper(PLACE.Boite(X(0), Y(0) - 42, X(0) + 40, Y(0)))
+
         def marque(x, y, txt, cls, dx=0, dy=-9, ancre="middle"):
-            return (f'<g class="mq {cls}"><circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="3.4"/>'
-                    f'<text x="{X(x) + dx:.1f}" y="{Y(y) + dy:.1f}" text-anchor="{ancre}">{txt}</text></g>')
+            px, py = X(x), Y(y)
+            essais = [(px + dx, py + dy, ancre), (px, py - 9, "middle"), (px, py + 18, "middle"), (px + 8, py + 4, "start"), (px - 8, py + 4, "end"),
+                      (px + dx, py + dy - 16, ancre), (px + dx, py + dy + 16, ancre), (px + dx, py + dy - 32, ancre), (px + dx, py + dy + 32, ancre),
+                      (X(a) + 44, py + 4, "start"), (X(a) + 44, py + 20, "start"), (X(a) + 44, py - 12, "start"), (X(0) - 70, py + 4, "end"), (X(0) - 70, py + 20, "end")]
+            q = P.placer(txt, 12.5, essais, gras=True)
+            tx, ty, an = (q.x, q.y, q.ancre) if q else essais[0]
+            P.occuper(PLACE.Boite(px - 3.4, py - 3.4, px + 3.4, py + 3.4))
+            loin = abs(ty - py) > 24 or (an == "start" and tx - px > 12) or (an == "end" and px - tx > 12)
+            fil = f'<path class="cote" d="M{px:.1f} {py:.1f}L{tx + (-3 if an == "start" else 3 if an == "end" else 0):.1f} {ty - 4:.1f}"/>' if loin else ""
+            return (f'<g class="mq {cls}">{fil}<circle cx="{px:.1f}" cy="{py:.1f}" r="3.4"/>'
+                    f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{an}">{txt}</text></g>')
         wm = res["w_max"]
         sur_bord_haut = wm["y"] >= b * 0.97
         s += marque(wm["x"], wm["y"], f"w = {r(wm['valeur'] * 1000)} mm", "mq-w", 0, 18 if sur_bord_haut else -9)

@@ -220,14 +220,15 @@ FS = 13.0
 class Feuille:
     """La feuille des diagrammes : sa largeur, le corps du texte, et la hauteur qu'elle vise (None : celle qu'il faut) — les
     deux diagrammes se tassent alors, le schéma et la légende gardent la leur. ``FEUILLE_NOTE`` : celle de la note, les
-    constantes ci-dessus ; les deux autres : celles de l'écran (étape 5, E2b : le plus petit texte, FS − 1,5, y fait 9 px)."""
+    constantes ci-dessus ; les trois autres : celles de l'écran (étape 5, E2b : le plus petit texte, FS − 1,5, y fait 9 px)."""
 
     def __init__(self, largeur: float, fs: float, hauteur: float = None):
         self.largeur, self.fs, self.hauteur = largeur, fs, hauteur
 
 
 FEUILLE_NOTE = Feuille(LARGEUR, FS)
-FEUILLE_LARGE = Feuille(LARGEUR, 14.0, 546.0)
+FEUILLE_LARGE = Feuille(LARGEUR, 13.5)
+FEUILLE_DEBOUT = Feuille(LARGEUR, 14.0, 546.0)                   # (la tablette tenue debout : large et basse)
 FEUILLE_ETROITE = Feuille(440.0, 13.0)
 
 

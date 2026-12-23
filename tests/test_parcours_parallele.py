@@ -169,9 +169,9 @@ chk("chaque module de la table est un module du registre (api_web/registre.py)",
 chk("chaque morceau du passage complet est une section de la table (les morceaux et la table parlent des mêmes sections)",
     set(PP.MORCEAUX) <= set(PP.SECTIONS), sorted(set(PP.MORCEAUX) - set(PP.SECTIONS)))
 DALLE = PP.morceaux_du_module("dalle", SOURCE)
-chk("la dalle : module:dalle, formats:dalle, ceux de la prédalle (module absorbé), note_pdf:dalle — et ni « plaques » ni « nappes », "
+chk("la dalle : module:dalle, formats:dalle, ceux de la prédalle (module absorbé), note_pdf:dalle, dessins:dalle — et ni « plaques » ni « nappes », "
     "que module:dalle joue déjà",
-    DALLE == ["module:dalle", "formats:dalle", "module:predalle", "formats:predalle", "note_pdf:dalle"], DALLE)
+    DALLE == ["module:dalle", "formats:dalle", "module:predalle", "formats:predalle", "note_pdf:dalle", "dessins:dalle"], DALLE)
 GC = PP.morceaux_du_module("garde_corps", SOURCE)
 chk("le garde-corps : sa section « garde », que module:garde_corps ne joue pas ; l'âge du béton : « meteo » ; les fondations de "
     "grue : « exporter » ; un module sans note PDF n'a pas de note_pdf:<clé>",

@@ -4,7 +4,7 @@
 // aucun nom coupé (mesure exacte du texte), le dessin visible et à sa taille.
 //
 //   python3 site/web/outils/serveur_local.py 8770 &      (le site avec les en-têtes de _headers, comme Cloudflare)
-//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|sol|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
+//   node site/web/verifier_site.js http://127.0.0.1:8770 <dossier_des_captures> [garde|poutre|piege|modules|module:<clé>|formats|formats:<clé>|telecharger|exporter|meteo|sonde|enregistrement|ouverture|pilote|envoi|plaques|nappes|corniere|barres|assemblages|saf|sol|doigt|bibliotheque|bibliotheque_acier|bibliotheque_autres|bureau|dessins|dessins:<module ou bibliothèque>|note_pdf|note_pdf:<clé>|prix_grues|demarrage[:sous-filtre,…]]
 //
 // « demarrage[:sous-filtre,…] » délègue à verifier_demarrage.js (le lot S4 : un moteur, pas de rechargement, aperçu,
 // fermeture…). SANS filtre — le passage complet —, verifier_demarrage.js est joué AUSSI, à la fin, avec tous ses
@@ -12224,6 +12224,14 @@ const principal = async () => {
     }
   }
 
+  // ---------------------------------------------------------------- les DESSINS de l'écran (lot DH, étape 5, E2b)
+  // chaque vue SVG de chaque module, chaque dessin des bibliothèques, aux trois formats, dans des états variés, jugés sur leurs
+  // PIXELS : aucun texte n'en touche un autre, n'est caché par ce qui est peint après lui, ne sort du dessin, ne fait moins de 9 px
+  // (outils/verifier_dessins.js ; docs/site/DESSINS_ECRAN.md). « dessins:<module ou bibliothèque> » : elle seule.
+  if (!FILTRE || FILTRE === 'dessins' || FILTRE.startsWith('dessins:')) {
+    await require('./outils/verifier_dessins.js').jouer({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, cle: FILTRE.startsWith('dessins:') ? FILTRE.slice(8) : '' });
+  }
+
   // ---------------------------------------------------------------- retour à l'accueil
   await p.goto(`${BASE}/index.html`);
   await p.waitForTimeout(300);
@@ -12231,7 +12239,7 @@ const principal = async () => {
   // (les formats, « télécharger », « météo », la sonde, l'enregistrement, le pilote, l'envoi, les plaques, la bibliothèque, les assemblages (lot B) et le sol travaillent dans leurs propres navigateurs : leurs notes ne sont pas ici ; les soudures aussi, un navigateur par parcours et par format, 07/12/2026)
   // (« piege » seul n'en crée aucune : ses deux .stab s'ouvrent sans être écrits — un calcul ouvert n'écrit rien tant
   //  qu'on ne le modifie pas, décision D1 du 10/11/2026 — le contrôle rougissait sur ce filtre seul, avant le lot S4 déjà)
-  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'sol', 'soudures', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
+  if (!FILTRE.startsWith('formats') && !FILTRE.startsWith('note_pdf:') && !FILTRE.startsWith('dessins') && !['telecharger', 'exporter', 'meteo', 'sonde', 'enregistrement', 'ouverture', 'pilote', 'envoi', 'plaques', 'doigt', 'bibliotheque', 'bibliotheque_acier', 'bibliotheque_autres', 'bureau', 'nappes', 'corniere', 'barres', 'assemblages', 'saf', 'sol', 'soudures', 'prix_grues', 'note_pdf', 'piege'].includes(FILTRE)) verif('accueil : les notes créées sont à reprendre', n >= 1, `${n} note(s)`);
   // une vignette est un dessin : un tableau (vue HTML d'un module de consultation) y serait coupé et illisible
   const vignettes = await p.$$eval('#recentes .rcard', (cs) => cs.map((c) => ({ page: c.getAttribute('href').split('?')[0],
     v: c.querySelector('.thumb').firstElementChild ? c.querySelector('.thumb').firstElementChild.tagName.toLowerCase() : '' })));

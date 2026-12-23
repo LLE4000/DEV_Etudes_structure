@@ -94,14 +94,17 @@ def _cote_h(x1, x2, y, texte, u) -> str:
             + _ligne(x2 - t, y + t, x2 + t, y - t, ENCRE, 0.06 * u) + _txt((x1 + x2) / 2, y - 0.35 * u, texte, 0.8 * u))
 
 
-def _cote_v(x, y1, y2, texte, u, droite=False) -> str:
-    """Une cote verticale : le nombre tourné le long de la ligne."""
+def _cote_v(x, y1, y2, texte, u, droite=False, taille=0.8) -> str:
+    """Une cote verticale : le nombre tourné le long de la ligne — ou écrit à l'horizontale, à côté, quand elle est trop
+    courte pour le porter (l'axe d'un lit à 35 mm du parement, l'épaisseur d'une prédalle)."""
     t = 0.28 * u
-    xt = x + (0.95 * u if droite else -0.4 * u)
     ym = (y1 + y2) / 2
-    return (_ligne(x, y1, x, y2, COTE, 0.05 * u) + _ligne(x - t, y1 + t, x + t, y1 - t, ENCRE, 0.06 * u)
-            + _ligne(x - t, y2 + t, x + t, y2 - t, ENCRE, 0.06 * u)
-            + _txt(xt, ym, texte, 0.8 * u, extra=f' transform="rotate(-90 {_f(xt)} {_f(ym)})"'))
+    out = (_ligne(x, y1, x, y2, COTE, 0.05 * u) + _ligne(x - t, y1 + t, x + t, y1 - t, ENCRE, 0.06 * u)
+           + _ligne(x - t, y2 + t, x + t, y2 - t, ENCRE, 0.06 * u))
+    if y2 - y1 < 0.92 * C.largeur_ecran(texte, taille * u, True):
+        return out + _txt(x + (0.4 if droite else -0.4) * u, ym + 0.35 * taille * u, texte, taille * u, ancre="start" if droite else "end")
+    xt = x + (0.95 * u if droite else -0.4 * u)
+    return out + _txt(xt, ym, texte, taille * u, extra=f' transform="rotate(-90 {_f(xt)} {_f(ym)})"')
 
 
 def _attache(x1, y1, x2, y2, u) -> str:
@@ -268,17 +271,17 @@ def legende_nappes(s: Dict, principale: str, W: float, u: float, y0: float, pose
     for k, cote in enumerate(("inf", "sup")):
         xl = k * large / 2 if deux_colonnes else 0.0
         if k == 1:
-            y = y0 if deux_colonnes else bas + 0.9 * u
+            y = y0 if deux_colonnes else bas + 1.5 * u
         g.append(_txt(xl, y, NAP.TITRES[cote], taille * u, ancre="start", couleur=COTE))   # « Armature inférieure »
         for j, texte, second in entrees_nappe(s, cote, principale, pose):
-            y += 1.3 * u
+            y += 1.22 * u
             g.append(f'<circle cx="{_f(xl + 0.3 * u)}" cy="{_f(y - 0.3 * u)}" r="{_f(0.26 * u)}" fill="{_couleur(j)}"/>'
                      + _ligne(xl + 0.65 * u, y - 0.3 * u, xl + 1.3 * u, y - 0.3 * u, _teinte(j), 0.24 * u))
             for n, ligne in enumerate(C.replier(texte, place, 0.92 * taille * u)):      # (0,92 : la table de l'écran est prudente)
-                y += 1.1 * u if n else 0.0
+                y += 1.02 * u if n else 0.0
                 g.append(_txt(xl + 1.6 * u, y, escape(ligne), taille * u, ancre="start", gras=False))
             for ligne in C.replier(second, place, 0.86 * taille * u) if second else []:
-                y += 1.1 * u
+                y += 1.02 * u
                 g.append(_txt(xl + 1.6 * u, y, escape(ligne), 0.93 * taille * u, ancre="start", couleur=COTE, gras=False))
         bas = max(bas, y)
     return "".join(g), bas + 0.6 * u - y0
@@ -318,7 +321,7 @@ def _coupe(s: Dict, dk: str, principale: str, b_mm: float, h_mm: float, u: float
     # le titre de la coupe : la direction dont les barres sont coupées (DAL5 : simple, la direction dite)
     titre = f"Direction {dk.upper()}" + (" · principale" if dk == principale else "")
     g.append(_txt(0, y0 + 0.9 * u, escape(titre), 0.95 * u, ancre="start"))
-    yc = y0 + 2.4 * u                                            # le dessus du béton
+    yc = y0 + 2.1 * u                                            # le dessus du béton
     # les niveaux : axe de chaque couche, depuis le dessus du béton
     couches = []
     for cote in ("inf", "sup"):
@@ -427,13 +430,13 @@ def svg_coupe(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None, k: floa
 
 
 def ecran(ident: str, titre: str, dessiner: Callable[[str, float, int], str], colonnes: Sequence[int]) -> str:
-    """(étape 5, E2b) Une vue de l'écran, ses deux compositions : ``dessiner(ident, k, colonnes)``. Sur la feuille large, celle
-    des dispositions ``colonnes`` qui montre le dessin le plus grand ; au téléphone, une seule colonne. La dalle et la
+    """(étape 5, E2b) Une vue de l'écran, ses trois compositions : ``dessiner(ident, k, colonnes)``. Au PC et à la tablette,
+    celle des dispositions ``colonnes`` qui montre le dessin le plus grand ; au téléphone, une seule colonne. La dalle et la
     prédalle."""
-    def large(k: float) -> str:
-        return max((dessiner(f"{ident}_l", k, n) for n in colonnes), key=lambda svg: DF.taille(svg, DF.LARGES))
-    return DF.deux(ident, titre, DF.assez_grand(large, DF.LARGES, k_max=4.0),
-                   DF.assez_grand(lambda k: dessiner(f"{ident}_e", k, 1), DF.ETROITES, k_max=4.0))
+    def composer(nom: str, places, dispositions) -> str:
+        return DF.assez_grand(lambda k: max((dessiner(f"{ident}_{nom}", k, n) for n in dispositions), key=lambda svg: DF.taille(svg, places)),
+                              places, k_max=4.0)
+    return DF.deux(ident, titre, composer("l", DF.PC, colonnes), composer("e", DF.ETROITES, (1,)), moyen=composer("m", DF.DEBOUT, colonnes))
 
 
 def coupe_ecran(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> str:
@@ -546,13 +549,24 @@ def plan_ecran(ident: str, s: Dict, dalle: Dict, i: Optional[int] = None) -> str
 def en_tete_section(s: Dict, i: int, y: float, large: float, u: float, efforts: str) -> Tuple[str, float]:
     """(vue « Toutes ») Le nom d'une section et ses sollicitations : sur une ligne, l'un à gauche, les autres à droite — sur
     deux quand un nom long les ferait se toucher. (svg, hauteur occupée)."""
-    nom, brut = s["titre"], re.sub(r"<[^>]+>", "", efforts)
+    nom = s["titre"]
+
+    def l_efforts(t: str) -> float:
+        return C.largeur_ecran(re.sub(r"<[^>]+>", "", t), 0.8 * u)
     lignes = C.replier(nom, large, 0.98 * u, True)
-    seul = len(lignes) == 1 and C.largeur_ecran(nom, 0.98 * u, True) + C.largeur_ecran(brut, 0.8 * u) + u <= large
+    seul = len(lignes) == 1 and C.largeur_ecran(nom, 0.98 * u, True) + l_efforts(efforts) + u <= large
     g = "".join(_txt(0, y + 0.3 * u + 1.3 * u * n, escape(li), 1.05 * u, ancre="start") for n, li in enumerate(lignes))
-    ye = y + 0.3 * u + (0.0 if seul else 1.3 * u * len(lignes))
-    return (g + piece(i, "efforts", _txt(large if seul else 0, ye, efforts, 0.85 * u, ancre="end" if seul else "start", couleur=COTE, gras=False),
-                      "efforts"), ye - y + 0.7 * u)
+    if seul:
+        return g + piece(i, "efforts", _txt(large, y + 0.3 * u, efforts, 0.85 * u, ancre="end", couleur=COTE, gras=False), "efforts"), 1.0 * u
+    plis: List[str] = []                                          # (repliés aux « · », un effort entier par morceau)
+    for m in efforts.split(" · "):
+        if plis and l_efforts(f"{plis[-1]} · {m}") <= large:
+            plis[-1] += f" · {m}"
+        else:
+            plis.append(m)
+    ye = y + 0.3 * u + 1.3 * u * len(lignes)
+    g += piece(i, "efforts", "".join(_txt(0, ye + 1.15 * u * n, li, 0.85 * u, ancre="start", couleur=COTE, gras=False) for n, li in enumerate(plis)), "efforts")
+    return g, ye - y + 1.15 * u * (len(plis) - 1) + 0.7 * u
 
 
 def poser_blocs(blocs: List[Tuple[str, float]], largeur: float, colonnes: int, u: float) -> Tuple[str, float, float]:
@@ -561,18 +575,18 @@ def poser_blocs(blocs: List[Tuple[str, float]], largeur: float, colonnes: int, u
     for r in range(0, len(blocs), colonnes):
         rang = blocs[r:r + colonnes]
         g += [f'<g transform="translate({_f(n * largeur)} {_f(y)})">{svg}</g>' for n, (svg, _h) in enumerate(rang)]
-        y += max(h for _s, h in rang) + 1.4 * u
-    return "".join(g), largeur * min(colonnes, len(blocs)), y - 1.4 * u
+        y += max(h for _s, h in rang) + 1.0 * u
+    return "".join(g), largeur * min(colonnes, len(blocs)), y - 1.0 * u
 
 
 def svg_toutes(ident: str, sections: List[Dict], dalle: Dict, k: float = 1.0, colonnes: int = 1) -> str:
-    """Toutes les sections l'une sous l'autre (ou sur ``colonnes`` colonnes), à la même échelle : pour chacune, son nom et ses
-    sollicitations, puis sa coupe perpendiculaire à sa direction principale (les barres principales en points), avec ses
-    pièces cliquables, et la légende de ses nappes ; ``k`` : l'agrandissement des textes."""
+    """Toutes les sections l'une sous l'autre (ou sur ``colonnes`` colonnes ; −1 : une colonne, large), à la même échelle :
+    pour chacune, son nom et ses sollicitations, puis sa coupe perpendiculaire à sa direction principale (les barres
+    principales en points), avec ses pièces cliquables, et la légende de ses nappes ; ``k`` : l'agrandissement des textes."""
     b_mm, h_mm = dalle["b"] * 10.0, dalle["h"] * 10.0
     _, W = fenetre(b_mm)
     u = k * max(W, 420.0) / 34.0
-    largeur = max(W + 8.4 * u, 28.0 * u)
+    largeur = max(W + 8.4 * u, (36.0 if colonnes < 0 else 28.0) * u)      # (36 : la légende d'une section sur deux colonnes)
     blocs = []
     for i, s in enumerate(sections):
         p = s["principale"]
@@ -581,7 +595,7 @@ def svg_toutes(ident: str, sections: List[Dict], dalle: Dict, k: float = 1.0, co
         y += hh + 0.8 * u
         legende, hl = legende_nappes(s, p, W, u, y, lambda c, fil=False, p=p: pose_dalle(c, p, fil), large=largeur - 3.8 * u)
         blocs.append((tete + morceau + legende, y + hl))
-    corps, l, h = poser_blocs(blocs, largeur, colonnes, u)
+    corps, l, h = poser_blocs(blocs, largeur, abs(colonnes), u)
     vb = f"{_f(-3.2 * u)} {_f(-1.4 * u)} {_f(l)} {_f(h + 1.6 * u)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
             f'aria-label="{TITRE_TOUTES}">{corps}</svg>')
@@ -590,5 +604,10 @@ def svg_toutes(ident: str, sections: List[Dict], dalle: Dict, k: float = 1.0, co
 TITRE_TOUTES = "Toutes les sections de la dalle"
 
 
+def dispositions_toutes(n: int) -> List[int]:
+    """Les dispositions essayées pour la vue « Toutes » : une colonne large, puis une, deux ou trois colonnes."""
+    return [-1] + list(range(1, min(3, n) + 1))
+
+
 def toutes_ecran(ident: str, sections: List[Dict], dalle: Dict) -> str:
-    return ecran(ident, TITRE_TOUTES, lambda n, k, c: svg_toutes(n, sections, dalle, k, c), range(1, min(3, len(sections)) + 1))
+    return ecran(ident, TITRE_TOUTES, lambda n, k, c: svg_toutes(n, sections, dalle, k, c), dispositions_toutes(len(sections)))

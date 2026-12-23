@@ -366,11 +366,16 @@ def svg(ident: str, coupes: List[Dict], colonnes: int = 0) -> str:
 
 
 def ecran(ident: str, titre: str, dessiner: Callable[[float], List[Dict]]) -> str:
-    """(étape 5, E2b) La vue de l'écran, ses deux compositions : ``dessiner(k)`` rend les coupes, leurs textes agrandis de
+    """(étape 5, E2b) La vue de l'écran, ses compositions : ``dessiner(k)`` rend les coupes, leurs textes agrandis de
     ``k`` ; sur la feuille large, le nombre de colonnes qui les montre le plus grandes ; au téléphone, l'une sous l'autre."""
     n = len(dessiner(1.0))
 
-    def large(k: float) -> str:
-        return max((svg(f"{ident}_l", dessiner(k), c) for c in range(1, n + 1)), key=lambda s: DF.taille(s, DF.LARGES))
-    return DF.deux(ident, titre, DF.assez_grand(large, DF.LARGES, k_max=3.5),
-                   DF.assez_grand(lambda k: svg(f"{ident}_e", dessiner(k), 1), DF.ETROITES, k_max=3.0), classe="coupe-ba")
+    def large(nom: str, places) -> str:
+        def composer(k: float) -> str:
+            coupes = dessiner(k)
+            return max((svg(f"{ident}_{nom}", coupes, c) for c in range(1, n + 1)), key=lambda s: DF.taille(s, places))
+        return DF.assez_grand(composer, places, k_max=3.5)
+    etroit = DF.assez_grand(lambda k: svg(f"{ident}_e", dessiner(k), 1), DF.ETROITES, k_max=3.0)
+    if n == 1:                                                    # (une seule coupe : la même au PC et à la tablette debout)
+        return DF.deux(ident, titre, large("l", DF.LARGES), etroit, classe="coupe-ba")
+    return DF.deux(ident, titre, large("l", DF.PC), etroit, classe="coupe-ba", moyen=large("m", DF.DEBOUT))

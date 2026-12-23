@@ -33,7 +33,7 @@ réglés sur des délais ne prouvent plus rien.
 
 LE HARNAIS D'UN MODULE (``--module <clé>``, 28/11/2026 ; docs/TESTS.md, « Travailler sur un module ») : les morceaux
 propres au module — « module:<clé> » et « formats:<clé> » (et ceux des modules qu'il a absorbés : la prédalle pour la
-dalle), « note_pdf:<clé> » s'il fait sa note PDF, et les SECTIONS du parcours que la table ``SECTIONS`` lui donne et que
+dalle), « note_pdf:<clé> » s'il fait sa note PDF, « dessins:<clé> », et les SECTIONS du parcours que la table ``SECTIONS`` lui donne et que
 « module:<clé> » ne joue pas déjà (« garde » pour le garde-corps, « meteo » pour l'âge du béton, « exporter » pour les
 fondations de grue…). La table est écrite UNE fois, ici ; tests/test_parcours_parallele.py la lie aux gardes du parcours
 (une section sans ligne fait rougir). Une feuille ou un script COMMUN (css/site.css, js/etabli.js, la charte) touche
@@ -58,7 +58,7 @@ TEMOIN = os.path.join(RACINE, ".temoin_tests", "parcours.json")
 # les morceaux : l'union est le passage complet (test : tests/test_parcours_parallele.py)
 MORCEAUX = ("formats", "modules", "garde", "poutre", "telecharger", "exporter", "meteo", "sonde", "enregistrement",
             "ouverture", "pilote", "corniere", "barres", "assemblages", "saf", "sol", "soudures", "prix_grues", "plaques", "piege", "bibliotheque", "note_pdf", "bureau",
-            "demarrage")
+            "dessins", "demarrage")
 # les morceaux joués SEULS, après les autres (ils mesurent des temps : une machine chargée les rend « non mesurés »)
 SEULS = ("sonde", "demarrage")
 LIGNE = re.compile(r"^(OK|KO)\s{2}(.*?)(?:\s{2}.*)?$")
@@ -95,10 +95,11 @@ SECTIONS = {
     "bibliotheque_acier": None,     # (01/12/2026 : la Bibliothèque Acier seule — joué aussi par « bibliotheque »)
     "bibliotheque_autres": None,
     "bureau": None,
+    "dessins": None,          # (lot DH, étape 5 : les dessins de l'écran ; chaque module : « dessins:<clé> »)
     "demarrage": None,
 }
-# les familles de filtres PAR MODULE de verifier_site.js : « module:dalle », « formats:dalle », « note_pdf:dalle »
-FAMILLES_PAR_MODULE = ("module:", "formats:", "note_pdf:")
+# les familles de filtres PAR MODULE de verifier_site.js : « module:dalle », « formats:dalle », « note_pdf:dalle », « dessins:dalle »
+FAMILLES_PAR_MODULE = ("module:", "formats:", "note_pdf:", "dessins:")
 
 
 def _charger(chemin: str, nom: str):
@@ -164,13 +165,14 @@ def noms_du_module(cle: str) -> list:
 
 def morceaux_du_module(cle: str, source: str = None, avec_note=None) -> list:
     """Les morceaux du harnais d'UN module : « module:<k> » et « formats:<k> » pour lui et chaque module absorbé,
-    « note_pdf:<clé> » s'il fait sa note, puis les sections que la table lui donne et que « module:<clé> » ne joue pas
+    « note_pdf:<clé> » s'il fait sa note, « dessins:<clé> » (lot DH, étape 5), puis les sections que la table lui donne et que « module:<clé> » ne joue pas
     déjà (sa garde nomme « module:<clé> », ou tous les « module:… »)."""
     source = _source() if source is None else source
     noms = noms_du_module(cle)
     out = [f"{fam}{n}" for n in noms for fam in ("module:", "formats:")]
     if cle in (note_pdf() if avec_note is None else avec_note):
         out.append(f"note_pdf:{cle}")
+    out.append(f"dessins:{cle}")
     G = gardes(source)
     for s, m in SECTIONS.items():
         if m != cle:
@@ -183,7 +185,7 @@ def morceaux_du_module(cle: str, source: str = None, avec_note=None) -> list:
 
 
 def _nomme_le_module(nom: str, noms) -> bool:
-    """Un contrôle d'un journal COMMUN (« modules », « formats », « note_pdf ») est au module que son PRÉFIXE nomme : un
+    """Un contrôle d'un journal COMMUN (« modules », « formats », « note_pdf », « dessins ») est au module que son PRÉFIXE nomme : un
     segment, entre « · », de ce qui précède « : » (« dalle : … », « dalle · pc : … », « note PDF · dalle · tablette : … »)."""
     tete = nom.split(" : ")[0]
     return any(seg.strip() in noms for seg in tete.split("·"))
@@ -203,7 +205,7 @@ def reference_du_module(dossier: str, cle: str, source: str = None, avec_note=No
             ctl = lire_journal(fh.read())
         if morceau in a_lui:
             ref |= {cle_controle(n) for _, n in ctl}
-        elif morceau in ("modules", "formats", "note_pdf"):
+        elif morceau in ("modules", "formats", "note_pdf", "dessins"):
             ref |= {cle_controle(n) for _, n in ctl if _nomme_le_module(n, noms)}
     return ref
 

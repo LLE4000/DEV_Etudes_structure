@@ -252,15 +252,15 @@ class Feuille:
     etroite: bool = False
 
 
-LARGE, ETROITE = Feuille(700.0, 510.0), Feuille(400.0, 640.0, True)
+LARGE, DEBOUT, ETROITE = Feuille(700.0, 650.0), Feuille(700.0, 510.0), Feuille(400.0, 640.0, True)
 
 
 def ecran(dessin: Callable, ident: str, *args, **mots) -> str:
-    """Une vue de l'écran et ses deux compositions (``dessin_formats``) : ``dessin`` (``diffusion``, ``coupe``…) sur la
-    feuille large, et sur l'étroite."""
-    large, etroit = dessin(f"{ident}_l", *args, F=LARGE, **mots), dessin(f"{ident}_e", *args, F=ETROITE, **mots)
+    """Une vue de l'écran et ses trois compositions (``dessin_formats``) : ``dessin`` (``diffusion``, ``coupe``…) sur la
+    feuille large, sur la basse (la tablette debout) et sur l'étroite."""
+    large, debout, etroit = (dessin(f"{ident}_{nom}", *args, F=F, **mots) for nom, F in (("l", LARGE), ("m", DEBOUT), ("e", ETROITE)))
     m = re.search(r'aria-label="([^"]*)"', large)
-    return DF.deux(ident, unescape(m.group(1)) if m else "", large, etroit, classe="sol-graphe")
+    return DF.deux(ident, unescape(m.group(1)) if m else "", large, etroit, classe="sol-graphe", moyen=debout)
 
 
 def _titre(F: Feuille, y: float, texte: str, taille: float = 13.5) -> Tuple[str, float]:

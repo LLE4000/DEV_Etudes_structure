@@ -1272,13 +1272,16 @@ def _vues(r: Dict, ident: str) -> List[Dict]:
 
 
 def _dessin(r: Dict, cle: str, ident: str, titre: str) -> str:
-    """(étape 5, E2b) Une vue de l'écran, ses deux compositions (``dessin_formats``) : le plan, ses textes agrandis pour la
-    feuille ; les diagrammes, sur la feuille large et sur l'étroite (``schemas.Feuille``)."""
+    """(étape 5, E2b) Une vue de l'écran, ses trois compositions (``dessin_formats``) : le plan, ses textes agrandis pour chaque
+    feuille ; les diagrammes, sur la feuille de chacune (``schemas.Feuille``)."""
     if cle == "plan":
-        def plan(nom):
-            return lambda k: SC.svg(SC.plan(r, k, ecran=True), f"{ident}_{nom}", titre)
-        return DF.deux(ident, titre, DF.assez_grand(plan("l"), DF.LARGES, k_max=2.4), DF.assez_grand(plan("e"), DF.ETROITES, k_max=2.4))
-    return DF.deux(ident, titre, SC.svg(SC.scene(r, cle, SC.FEUILLE_LARGE), f"{ident}_l", titre), SC.svg(SC.scene(r, cle, SC.FEUILLE_ETROITE), f"{ident}_e", titre))
+        def plan(nom: str, places) -> str:
+            return DF.assez_grand(lambda k: SC.svg(SC.plan(r, k, ecran=True), f"{ident}_{nom}", titre), places, k_max=2.4)
+        return DF.deux(ident, titre, plan("l", DF.PC), plan("e", DF.ETROITES), moyen=plan("m", DF.DEBOUT))
+
+    def mv(nom: str, feuille) -> str:
+        return SC.svg(SC.scene(r, cle, feuille), f"{ident}_{nom}", titre)
+    return DF.deux(ident, titre, mv("l", SC.FEUILLE_LARGE), mv("e", SC.FEUILLE_ETROITE), moyen=mv("m", SC.FEUILLE_DEBOUT))
 
 
 def _calculer(f: Dict) -> Dict:

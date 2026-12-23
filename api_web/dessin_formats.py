@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""LES DEUX COMPOSITIONS D'UN DESSIN de l'écran (lot DH, étape 5, E2b) : la LARGE (le PC, la tablette) et l'ÉTROITE (le
-téléphone), dans UN même ``<svg class="dx">`` — la feuille montre celle qui lui va.
+"""LES COMPOSITIONS D'UN DESSIN de l'écran (lot DH, étape 5, E2b) : la LARGE (le PC, la tablette) et l'ÉTROITE (le téléphone),
+dans UN même ``<svg class="dx">`` — la feuille montre celle qui lui va ; une troisième au besoin, la MOYENNE, pour la
+tablette tenue debout (718 × 420 px : large et basse, quand la toile du PC est presque carrée).
 
 POURQUOI. Un dessin remplit la feuille : ses textes grandissent et rétrécissent avec elle. Composé une seule fois, pour la
 toile d'un PC, il s'écrivait en 4 à 8 px au téléphone (mesuré le 23/12/2026 sur les 20 modules : docs/site/DESSINS_ECRAN.md).
 Au téléphone la largeur manque, la hauteur non (la page défile) ; à la tablette tenue debout c'est l'inverse. Un dessin se
-compose donc deux fois, aux mêmes valeurs et avec les mêmes pièces : ``deux`` les réunit.
+compose donc deux fois, aux mêmes valeurs et avec les mêmes pièces : ``deux`` les réunit. Un dessin HAUT (deux coupes d'une
+dalle, un profil de sol) y ajoute sa moyenne : sans elle, la tablette imposerait au PC un dessin tassé, ou de gros textes.
 
 LA RÈGLE. Aucun texte de dessin sous ``PETIT`` (9 px) à l'écran, au format où il se lit : ``taille`` la calcule sur les PLACES
 que l'écran laisse au dessin (``LARGES`` : la toile du PC et de la tablette, ``ETROITES`` : celle du téléphone, mesurées
@@ -27,6 +29,8 @@ PETIT = 9.0              # px à l'écran (copie NOMMÉE : site/web/outils/juge_
 # la place (largeur, hauteur en px) que l'écran laisse au dessin — mesurée au navigateur le 23/12/2026, l'établi compact, ses deux
 # cadres ouverts : le PC (1 440 × 900), la tablette debout (820 × 1 180), la tablette couchée (1 180 × 820)
 LARGES = ((648.0, 675.0), (718.0, 420.0), (696.0, 563.0))
+# quand le dessin a une composition MOYENNE : la large n'a plus que le PC et la tablette couchée, la moyenne la tablette debout
+PC, DEBOUT = (LARGES[0], LARGES[2]), (LARGES[1],)
 # le téléphone : 390 × 844 (358 px de dessin) ; sa hauteur est libre
 ETROITES = ((358.0, 1e9),)
 SEUIL = 480              # (px) une feuille plus étroite montre la composition étroite (un téléphone tenu debout : 340 à 420 px)
@@ -39,7 +43,9 @@ _OUVRE = re.compile(r"^\s*<svg\b[^>]*>", re.S)
 # « feuille » de css/site.css) est plus étroite que ``SEUIL``, à la hauteur que demande sa largeur (la page défile) — sauf en
 # plein écran, où le dessin tient dans l'écran
 STYLE = (".dx{display:block;aspect-ratio:var(--dx-l)}.dx>svg{width:100%;height:100%}.dx>.dx-e{display:none}"
-         f"@container feuille (max-width:{SEUIL}px){{.dx{{aspect-ratio:var(--dx-e)}}.dx>.dx-l{{display:none}}.dx>.dx-e{{display:inline}}"
+         ".dx>.dx-m{display:none}@media screen and (min-width:701px) and (max-width:1199px) and (orientation:portrait)"      # (la mise
+         "{.dx3>.dx-l{display:none}.dx3>.dx-m{display:inline}}"             # en page de la tablette debout : css/site.css, .bench)
+         f"@container feuille (max-width:{SEUIL}px){{.dx{{aspect-ratio:var(--dx-e)}}.dx>.dx-l,.dx>.dx-m{{display:none}}.dx>.dx-e{{display:inline}}"
          ".sheet .draw>svg.dx{height:auto!important;max-height:none}.bench.plein .sheet .draw>svg.dx{height:100%!important;max-height:100%}}")
 
 
@@ -93,13 +99,15 @@ def _dedans(svg: str, classe: str) -> Tuple[str, float]:
             float(m.group(3)) / max(float(m.group(4)), 1e-9))
 
 
-def deux(ident: str, titre: str, large: str, etroit: str, classe: str = "", attributs: str = "") -> str:
-    """Le dessin et ses deux compositions, chacune un ``<svg viewBox=…>`` complet : ``large`` (``.dx-l``) et ``etroit``
-    (``.dx-e``). Les deux ont leurs PROPRES identifiants (motifs, dégradés) : une page porte les deux. ``classe`` et
-    ``attributs`` : ce que la page attend du dessin lui-même (une classe, un ``data-…``)."""
+def deux(ident: str, titre: str, large: str, etroit: str, classe: str = "", attributs: str = "", moyen: str = "") -> str:
+    """Le dessin et ses compositions, chacune un ``<svg viewBox=…>`` complet : ``large`` (``.dx-l``), ``etroit`` (``.dx-e``), et
+    au besoin ``moyen`` (``.dx-m`` : la tablette debout). Elles ont leurs PROPRES identifiants (motifs, dégradés) : une page
+    les porte toutes. ``classe`` et ``attributs`` : ce que la page attend du dessin lui-même (une classe, un ``data-…``)."""
     (l, rl), (e, re_) = _dedans(large, "dx-l"), _dedans(etroit, "dx-e")
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{escape(ident)}" class="dx{" " + classe if classe else ""}" width="100%" role="img" '
-            f'aria-label="{escape(titre)}" style="--dx-l:{rl:.4f};--dx-e:{re_:.4f}"{attributs}><style>{STYLE}</style>{l}{e}</svg>')
+    m = _dedans(moyen, "dx-m")[0] if moyen else ""
+    classe = " ".join(x for x in ("dx", "dx3" if m else "", classe) if x)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{escape(ident)}" class="{classe}" width="100%" role="img" '
+            f'aria-label="{escape(titre)}" style="--dx-l:{rl:.4f};--dx-e:{re_:.4f}"{attributs}><style>{STYLE}</style>{l}{m}{e}</svg>')
 
 
 def barrer(placeur: PL.Placeur, points: Sequence[Tuple[float, float]], ep: float = 1.5) -> None:

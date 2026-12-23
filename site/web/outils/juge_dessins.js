@@ -264,7 +264,8 @@ async function jugerPage(pg, juge, { racine = '', garder = null, details = false
     for (const x of sc.textes) if (x.em < PETIT - 0.05) fautes.push({ motif: 'petit', t: x.t, em: Math.round(x.em * 10) / 10 });
     let reste = sc.textes.map((x) => x.id), tour = 0, photoScene = null;
     const pairesReste = new Set(sc.paires.map(([a, z]) => `${a}-${z}`));
-    while (reste.length && tour < 40) {
+    while (reste.length && tour < 80) {
+      const cible = tour ? reste[0] : null;                    // le texte ramené au milieu de l'écran à ce tour
       // au premier tour, la page telle qu'elle est ; ensuite, un texte pas encore lu au milieu de l'écran (sa paire avec lui)
       if (tour) {
         await pg.evaluate((id) => { const t = document.querySelector(`[data-jd="${id}"]`); if (t) t.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); }, reste[0]);
@@ -300,8 +301,8 @@ async function jugerPage(pg, juge, { racine = '', garder = null, details = false
         textes: tous.map((x) => ({ id: x.id, em: par.get(x.id).em, k: par.get(x.id).k, cases: x.cases, coupe: x.coupe })) });
       for (const x of r.textes) {
         if (!ids.has(x.id)) continue;
-        // caché : relu au milieu de l'écran avant d'être dit (une barre collante de la page a pu passer dessus)
-        if (x.cache !== null && x.cache > 1 - VISIBLE && !vues.has(x.id) && tour < 30) { vues.set(x.id, x); reste = [...reste.filter((i) => i !== x.id), x.id]; continue; }
+        // caché : relu, LUI au milieu de l'écran, avant d'être dit (une barre collante de la page a pu passer dessus)
+        if (x.cache !== null && x.cache > 1 - VISIBLE && x.id !== cible) { if (!vues.has(x.id)) vues.set(x.id, x); reste = [...reste.filter((i) => i !== x.id), x.id]; continue; }
         const av = vues.get(x.id);
         const y = av && av.cache !== null && (x.cache === null || av.cache < x.cache) ? av : x;
         mesures.set(x.id, y);

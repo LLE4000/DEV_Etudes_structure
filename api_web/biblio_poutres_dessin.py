@@ -6,6 +6,10 @@ coloré par les classes du thème (css/bibliotheque-autres.css). Rien n'est calc
 
 Une charge se GLISSE le long de la poutre : son groupe porte ``data-glisser`` — les paramètres que le geste règle, leur
 valeur de départ, l'échelle (unités du dessin par mètre), le pas et les bornes ; js/biblio.js fait le reste.
+
+LES TEXTES (étape 5, E2b) : les réactions, les cotes et les valeurs des diagrammes se posent sur une place LIBRE (la règle
+partagée : ``rdm.placement``, à la largeur prudente de l'écran) — une travée courte (8 + 2 m) écrivait « R_C » sur « R_B ». Une
+réaction sans place descend d'une ligne, reliée à son appui ; une cote passe sous sa ligne ; une valeur change de côté.
 """
 import json
 import math
@@ -13,12 +17,15 @@ import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from api_web import commun as C
+from api_web import dessin_formats as DF
+from rdm import placement as PL
 
 W = 640.0
 ML, MR = 56.0, 28.0
 PW = W - ML - MR
 H_DIAG = 86.0
 MOINS = "−"
+CORPS = 12.5                 # le corps des textes (copie NOMMÉE : css/bibliotheque-autres.css, .rdm-svg text)
 _IND = re.compile(r"([A-Za-zθωσ])_([A-Za-z0-9,]+)")
 
 
@@ -71,13 +78,15 @@ class _Etiquettes:
             k += 1
 
 
-def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str], glisser: bool = True) -> Tuple[str, float, float]:
+def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str], glisser: bool = True, P: Optional[PL.Placeur] = None) -> Tuple[str, float, float]:
     """Le schéma statique : (SVG intérieur, ordonnée du bas, ordonnée de la poutre). ``charges`` : les charges
     normalisées du moteur (abscisses globales) ; ``noms_charges`` : « q_1 », « P_2 »… dans le même ordre.
 
     Les ÉTIQUETTES des charges vivent toutes dans une même zone, au-dessus de la plus haute charge : aucune n'est écrite
     sur une autre charge. La poutre descend d'autant de niveaux qu'il en faut. Sans ``glisser`` (l'exemple d'une fiche du
-    Formulaire), les charges ne se glissent pas : le geste y réglerait la saisie gardée du calculateur."""
+    Formulaire), les charges ne se glissent pas : le geste y réglerait la saisie gardée du calculateur. ``P`` : la règle de place
+    libre du dessin entier."""
+    P = P or PL.Placeur(C.largeur_ecran)
     Lt = sol.L
     ech = PW / Lt
     X = lambda x: ML + x * ech                                                       # noqa: E731
@@ -156,28 +165,47 @@ def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str], glisser: b
         out.append(texte(x, yb + 36, a["nom"], "nom"))
     # ---- les réactions (et les moments d'encastrement)
     n_app = len(sol.appuis)
+    bas = yb + 82
     for j, a in enumerate(sol.appuis):
         x = X(a["x"])
         ancre = "start" if j == 0 else ("end" if j == n_app - 1 and n_app > 1 else "middle")
         xt = x - 14 if ancre == "start" else (x + 14 if ancre == "end" else x)
         haut = a["R"] >= 0
         out.append(_fleche(x, yb + 68, yb + 44, "re") if haut else _fleche(x, yb + 44, yb + 68, "re"))
-        out.append(texte(xt, yb + 82, f'R_{a["nom"]} = {_fr(a["R"])} kN', "re-t", ancre))
-        if a["type"] == "encastrement":
-            out.append(texte(xt, yb + 96, f'M_{a["nom"]} = {_fr(a["M"])} kN·m', "re-t", ancre))
-    # ---- les cotes
-    yc = yb + 116
+        lignes = [f'R_{a["nom"]} = {_fr(a["R"])} kN'] + ([f'M_{a["nom"]} = {_fr(a["M"])} kN·m'] if a["type"] == "encastrement" else [])
+        for rang in range(2 * n_app + 1):
+            boites = [PL.boite(xt, yb + 82 + 15 * (rang + i), li.replace("_", ""), CORPS, ancre, C.largeur_ecran, True) for i, li in enumerate(lignes)]
+            if all(P.libre(b, CORPS) for b in boites):
+                break
+        if rang:                                                  # (la place de ligne est prise : une ligne plus bas, reliée à sa flèche)
+            out.append(f'<path class="re" style="stroke-width:1;opacity:.55" d="M{x:.1f} {yb + 70:.1f}V{yb + 82 + 15 * rang - 12:.1f}"/>')
+            P.occuper(PL.Boite(x - 1, yb + 70, x + 1, yb + 82 + 15 * rang - 12))
+        for i, (li, b) in enumerate(zip(lignes, boites)):
+            P.occuper(b, CORPS, li)
+            bas = max(bas, yb + 82 + 15 * (rang + i))
+            out.append(texte(xt, yb + 82 + 15 * (rang + i), li, "re-t", ancre))
+    # ---- les cotes : le nom d'une travée au-dessus de sa ligne ; dessous, quand elle est plus courte que lui
+    yc = max(yb + 116, bas + 22)
+    y_fin = yc + 10
     for t in sol.travees:
         xa, xb = X(t.x0), X(t.x0 + t.L)
         out.append(f'<path class="cote" d="M{xa:.1f} {yc:.1f}H{xb:.1f}M{xa:.1f} {yc - 5:.1f}v10M{xb:.1f} {yc - 5:.1f}v10"/>')
         nomL = "L" if len(sol.travees) == 1 else f"L_{sol.travees.index(t) + 1}"
-        out.append(texte((xa + xb) / 2, yc - 5, f"{nomL} = {_fr(t.L)} m", "cote-t"))
-    return "".join(out), yc + 10, yb
+        P.occuper(PL.Boite(xa, yc - 0.5, xb, yc + 0.5))
+        lab, xm = f"{nomL} = {_fr(t.L)} m", (xa + xb) / 2
+        place = P.placer(lab.replace("_", ""), 12, [(xm, y, "middle") for y in (yc - 5, yc + 15, yc + 30, yc + 45, yc + 60)])
+        y = place.y if place else yc - 5
+        y_fin = max(y_fin, y + 6)
+        out.append(texte(xm, y, lab, "cote-t"))
+    return "".join(out), y_fin, yb
 
 
 def _diagramme(titre: str, unite: str, pts: Sequence[Tuple[float, float]], y_haut: float, positif_bas: bool, cls: str,
-               marques: Sequence[Tuple[float, float]], Lt: float, nd: int = 2, sauts: Sequence[float] = ()) -> str:
-    """Un diagramme : l'axe, l'aire, la courbe, les valeurs marquées (extremums). ``pts`` : (x global, valeur)."""
+               marques: Sequence[Tuple[float, float]], Lt: float, nd: int = 2, sauts: Sequence[float] = (),
+               P: Optional[PL.Placeur] = None) -> str:
+    """Un diagramme : l'axe, l'aire, la courbe, les valeurs marquées (extremums). ``pts`` : (x global, valeur) ; ``P`` : la
+    règle de place libre du dessin."""
+    P = P or PL.Placeur(C.largeur_ecran)
     ech = PW / Lt
     X = lambda x: ML + x * ech                                                       # noqa: E731
     vals = [v for _, v in pts] + [0.0]
@@ -191,6 +219,9 @@ def _diagramme(titre: str, unite: str, pts: Sequence[Tuple[float, float]], y_hau
     out = [f'<g class="diag {cls}">', texte(8, y_haut + H_DIAG / 2 - 3, titre, "dt", "start"), texte(8, y_haut + H_DIAG / 2 + 11, unite, "du", "start"),
            f'<path class="aire" d="{aire}"/>', f'<path class="axe" d="M{X(0):.1f} {y0:.1f}H{X(Lt):.1f}"/>', f'<path class="courbe" d="{chemin}"/>']
     vus = []
+    P.occuper(PL.boite(8, y_haut + H_DIAG / 2 - 3, titre, 13, "start", C.largeur_ecran, True), 13, titre)
+    P.occuper(PL.boite(8, y_haut + H_DIAG / 2 + 11, unite, 11, "start", C.largeur_ecran), 11, unite)
+    DF.barrer(P, [(X(x), Y(v)) for x, v in pts], 2.0)
     for xm, vm in marques:
         if abs(vm) < 1e-9 * max(abs(lo), abs(hi), 1e-300) or any(abs(xm - u) < 1e-6 * Lt and abs(vm - w) < 1e-9 * etendue for u, w in vus):
             continue
@@ -200,7 +231,17 @@ def _diagramme(titre: str, unite: str, pts: Sequence[Tuple[float, float]], y_hau
         ancre = "start" if x < ML + 60 else ("end" if x > W - MR - 60 else "middle")
         dx = 5 if ancre == "start" else (-5 if ancre == "end" else 0)
         out.append(f'<circle class="pt" cx="{x:.1f}" cy="{y:.1f}" r="2.8"/>')
-        out.append(texte(x + dx, y - 6 if dessus else y + 14, _fr(vm, nd), "val", ancre))
+        P.occuper(PL.Boite(x - 2.8, y - 2.8, x + 2.8, y + 2.8))
+        lab = _fr(vm, nd)
+        loin = [y - 6, y - 20, y - 34] if dessus else [y + 14, y + 28, y + 42]
+        autre = y + 14 if dessus else y - 6
+        places = [(x + dx, loin[0], ancre), (x + 6, loin[0], "start"), (x - 6, loin[0], "end"), (x + 6, y + 4, "start"), (x - 6, y + 4, "end"),
+                  (x + dx, loin[1], ancre), (x + 6, loin[1], "start"), (x - 6, loin[1], "end"), (x + dx, autre, ancre), (x + dx, loin[2], ancre)]
+        w = C.largeur_ecran(lab, CORPS, True)
+        dans = [q for q in places if (q[0] if q[2] == "start" else q[0] - w if q[2] == "end" else q[0] - w / 2) >= 2
+                and (q[0] + w if q[2] == "start" else q[0] if q[2] == "end" else q[0] + w / 2) <= W - 2]
+        place = P.placer(lab, CORPS, dans or places, gras=True)
+        out.append(texte(place.x, place.y, lab, "val", place.ancre) if place else texte(x + dx, loin[0], lab, "val", ancre))
     out.append("</g>")
     return "".join(out)
 
@@ -210,7 +251,8 @@ def dessin(sol, charges: Sequence[Dict], noms_charges: Sequence[str], x_lu: Opti
     """Le dessin complet. ``k_f`` : le facteur qui change E·I·f en la flèche affichée (1000/E·I pour des mm, 1 sans
     rigidité) ; ``unite_f`` : son unité ; ``glisser`` faux : les charges ne se glissent pas (l'exemple d'une fiche)."""
     Lt = sol.L
-    corps, y, yb = schema(sol, charges, noms_charges, glisser)
+    P = PL.Placeur(C.largeur_ecran)
+    corps, y, yb = schema(sol, charges, noms_charges, glisser, P)
     co = sol.courbes(48)
     pV = [(p[0], p[1]) for t in co for p in t["points"]]
     pM = [(p[0], p[2]) for t in co for p in t["points"]]
@@ -222,13 +264,14 @@ def dessin(sol, charges: Sequence[Dict], noms_charges: Sequence[str], x_lu: Opti
     mV = [(e["V_max"][1], e["V_max"][0]), (e["V_min"][1], e["V_min"][0])]
     mM = [(tt[k][1], tt[k][0]) for tt in e["travees"] for k in ("M_max", "M_min")]
     mf = [(tt[k][1], tt[k][0] * k_f) for tt in e["travees"] for k in ("f_max", "f_min")]
-    corps += _diagramme("V", "kN", pV, yV, False, "dV", mV, Lt)
-    corps += _diagramme("M", "kN·m", pM, yM, True, "dM", mM, Lt)
-    corps += _diagramme("f" if unite_f == "mm" else "E·I·f", unite_f, pf, yf, True, "df", mf, Lt, nd_f)
+    corps += _diagramme("V", "kN", pV, yV, False, "dV", mV, Lt, P=P)
+    corps += _diagramme("M", "kN·m", pM, yM, True, "dM", mM, Lt, P=P)
+    corps += _diagramme("f" if unite_f == "mm" else "E·I·f", unite_f, pf, yf, True, "df", mf, Lt, nd_f, P=P)
     H = yf + H_DIAG + 36
     if x_lu is not None:
         xs = ML + x_lu * PW / Lt
-        corps += (f'<g class="lu"><path d="M{xs:.1f} {yb - 6:.1f}V{H - 16:.1f}"/>'
-                  f'{texte(xs, H - 2, f"x = {_fr(x_lu)} m", "lu-t", "start" if xs < ML + 50 else ("end" if xs > W - MR - 50 else "middle"))}</g>')
+        # (le trait de la section lue SOUS les textes : il ne barre pas les valeurs qu'il traverse)
+        corps = (f'<g class="lu"><path d="M{xs:.1f} {yb - 6:.1f}V{H - 16:.1f}"/></g>' + corps
+                 + f'<g class="lu">{texte(xs, H - 2, f"x = {_fr(x_lu)} m", "lu-t", "start" if xs < ML + 50 else ("end" if xs > W - MR - 50 else "middle"))}</g>')
     return (f'<svg class="rdm-svg rdm-svg-poutre" viewBox="0 0 {W:.0f} {H + 6:.0f}" role="img" aria-label="Schéma de la poutre, effort tranchant, '
             f'moment fléchissant et flèche">{corps}</svg>')
