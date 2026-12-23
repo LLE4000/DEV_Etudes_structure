@@ -164,14 +164,14 @@ REGLES = {
     "c_min_b": "EN 1992-1-1 §4.4.1.2(3), tab. 4.2 : adhérence, barre individuelle — c_min,b = Ø de la barre principale",
     "c_min_dur": "EN 1992-1-1 §4.4.1.2(5), tab. 4.4N : durabilité selon la classe structurale (tab. 4.3N) et l'exposition",
     "plancher": "EN 1992-1-1 éq. (4.2) : 10 mm au moins",
-    "delta_dur": "EN 1992-1-1 §4.4.1.2(6) à (8) : Δc_dur,γ, Δc_dur,st, Δc_dur,add — laissés à 0 par l'écran (valeurs recommandées)",
+    "delta_dur": "EN 1992-1-1 §4.4.1.2(6) à (8) : Δc_dur,γ, Δc_dur,st, Δc_dur,add — pris à 0 (valeurs recommandées)",
     "delta_dev": "EN 1992-1-1 §4.4.1.3(1)P : 10 mm recommandé ; (3) 10 ≥ Δc_dev ≥ 5 mm avec contrôle de la qualité, jusqu'à 0 avec mesure précise",
     "a": "EN 1992-1-2 {section}, tab. {tableau} : distance à l'axe des armatures principales (méthode tabulée)",
-    "c_feu_min": "Convention de l'écran : c_feu,min = a − Ø/2 − Ø étrier (au nu de l'étrier), borné à 0",
-    "c_feu_min_sans_etrier": "Convention de l'écran, sans l'étrier (une dalle, un voile n'en ont pas — écart voulu depuis le "
-                             "10/11/2026) : c_feu,min = a − Ø/2, borné à 0",
-    "c_nom_feu": "Convention de l'écran : c_nom,feu = c_feu,min + Δc_dev",
-    "c_nom": "Écran : c_nom = max(c_nom,dur ; c_nom,feu)",
+    "c_feu_min": "Convention : c_feu,min = a − Ø/2 − Ø étrier (au nu de l'étrier), borné à 0",
+    "c_feu_min_sans_etrier": "Convention, sans étrier (une dalle, un voile n'en ont pas) : "
+                             "c_feu,min = a − Ø/2, borné à 0",
+    "c_nom_feu": "Convention : c_nom,feu = c_feu,min + Δc_dev",
+    "c_nom": "c_nom = max(c_nom,dur ; c_nom,feu) : le plus grand des deux",
 }
 
 

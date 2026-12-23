@@ -24,6 +24,7 @@ S420 et S460 (À VÉRIFIER).
 """
 from typing import Optional
 
+from acier import ecriture as ECR
 from acier import materiaux as MA
 from acier.flambement import normes as NO
 from acier.formats import f0, f_ecart, mm_fr
@@ -38,9 +39,9 @@ LIBELLES_NORME = {None: "N/NL", "M": "M/ML"}               # (S420 et S460 ; S23
 
 def _controler(nuance: str, norme_produit: Optional[str]) -> None:
     if nuance not in NUANCES:
-        raise Refus(f"nuance inconnue : {nuance!r} ({', '.join(NUANCES[:-1])} ou {NUANCES[-1]})")
+        raise Refus(f"nuance inconnue : {ECR.repete(nuance)} ({', '.join(NUANCES[:-1])} ou {NUANCES[-1]})")
     if norme_produit not in NORMES_PRODUIT:
-        raise Refus(f"norme produit : vide (N/NL) ou « M » (M/ML) — reçu {norme_produit!r}")
+        raise Refus(f"norme produit : vide (N/NL) ou « M » (M/ML) — reçu {ECR.repete(norme_produit)}")
 
 
 def norme_effective(nuance: str, norme_produit: Optional[str] = None) -> Optional[str]:

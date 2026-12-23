@@ -50,9 +50,8 @@ NOM_DEFAUT = "P1"
 # ne sont jamais enregistrées) : l'avis d'ouverture d'une ancienne note, ce qui a suivi une saisie
 CLE_AVIS = "avis_ouverture"
 CLE_SUIVI = "suivi"
-AVIS = {"v1": ("Cette note vient de l'ancien module « Taux d'armature » : ses poutres ont gardé leur nom et sont devenues la "
-               "poutre type du nouveau module (le quantitatif est refait sur la norme : étriers, talons, recouvrements) — "
-               "ressaisir leurs armatures.")}
+AVIS = {"v1": ("Ancienne note « Taux d'armature » : ses poutres ont gardé leur nom et sont devenues des poutres types ; le "
+               "quantitatif est refait sur la norme (étriers, talons, recouvrements) — ressaisir leurs armatures.")}
 
 
 def _note(**champs) -> Dict:
@@ -914,7 +913,7 @@ def resultat(etat: Dict) -> Dict:
     o = _origine_txt(p)
     msgs = "".join(C.message(C.esc(a)) for a in avis)
     if o:
-        msgs += C.message(f"<b>Poutre {C.esc(o)}</b> (module « Poutres béton armé ») : ses sections sont devenues les tronçons ; "
+        msgs += C.message(f"<b>Poutre {C.esc(o)}</b> (Poutres béton armé) : ses sections sont devenues les tronçons ; "
                           "régler ici où s'arrêtent les barres, les zones d'étriers, les retours.")
     if suivis:
         msgs += C.message("Ont suivi : " + C.esc(" ; ".join(suivis)) + ".")

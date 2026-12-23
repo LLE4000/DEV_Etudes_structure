@@ -695,7 +695,7 @@ def _editeur_cas(etat: Dict, niveaux: Optional[List[str]] = None) -> str:
     return (f'<div class="sdr-choix sdr-cas" role="group" aria-label="Les cas">{lignes}</div><div class="sdr-choix">{actions}</div>'
             f'<label class="sdr-ch sdr-nom"><span>nom du cas</span><span class="field text"><input data-chemin="nom" data-sorte="texte" value="{esc(nom)}" '
             'autocomplete="off" aria-label="Nom du cas"></span></label>'
-            + C.fichier(["import"], "Importer un fichier JSON de Streamlit", ".json"))
+            + C.fichier(["import"], "Importer un ancien fichier (.json)", ".json"))
 
 
 def ET_nom(etat: Dict) -> str:

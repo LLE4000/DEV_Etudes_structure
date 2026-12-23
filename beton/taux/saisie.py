@@ -9,6 +9,7 @@ valeur saisie rendent la liste de ce qui a suivi, en mots, pour que l'écran le 
 """
 from typing import List
 
+from beton import refus as RF
 from . import entree as EN
 
 
@@ -34,7 +35,7 @@ def ajouter_barre(p: dict, sorte: str) -> dict:
     (premier lit s'il n'y en a pas), du cinquième aux quatre cinquièmes de la longueur. « + Barres de peau » : 1 Ø 10
     par face, filantes."""
     if sorte not in SORTES_BARRE:
-        raise ValueError(f"barres : sorte {sorte!r} inconnue ({', '.join(SORTES_BARRE)})")
+        raise ValueError(f"barres : sorte {RF.repete(sorte)} inconnue ({', '.join(SORTES_BARRE)})")
     if len(p["barres"]) >= EN.MAX_BARRES:
         raise ValueError(f"barres : {EN.MAX_BARRES} lignes au plus")
     b = dict(EN.BARRE_DEFAUT)
@@ -161,7 +162,7 @@ def deplacer_borne(p: dict, i: int, cle: str, x: float) -> List[str]:
     ou qui commençait où celle-ci finissait) SUIT : c'est la limite des deux zones qu'on déplace — sans quoi il
     faudrait d'abord ouvrir un trou, ou la saisie serait refusée pour recouvrement. Rend ce qui a suivi, en mots."""
     if cle not in ("de", "a"):
-        raise ValueError(f"zone : borne {cle!r} inconnue")
+        raise ValueError(f"zone : borne {RF.repete(cle)} inconnue")
     z = p["zones"][i]
     ancien = z[cle]
     x = _mm(x)

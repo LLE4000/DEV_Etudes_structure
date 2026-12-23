@@ -22,12 +22,15 @@ from acier.assemblages.poutre_poutre.platine_about import (benchmark as BPB, ent
                                                           moteur as MPB, notation as NPB, schemas as SPB,
                                                           synthese as YPB)
 from acier.bibliotheques import DB, ORI_P, ORI_S, PERSO, find
-from acier.formats import F, nb
 from acier.js import N, js_str
 
 from . import assemblages as A
 from . import commun as C
 from acier.profiles.designation import ecrite
+
+# (lot DH, étape 5) les nombres des textes de l'écran : ceux de ``commun`` — un résultat (``fr``), une saisie (``saisie``) —, le
+# signe « − » et les milliers à l'espace fine ; ``acier.formats.F`` et ``nb`` écrivaient « -2,64 MPa », « 22300 mm² »
+F, nb = C.fr, C.saisie
 
 # ------------------------------------------------------------------ copies nommées de l'écran Streamlit
 # (ecran_resultats.NON_REVERIFIES de chaque configuration ; le test les relit dans le source et les compare)
@@ -325,9 +328,8 @@ def _sections_dc(u, R, el):
         # lit encore — « Surdimensionné » sans d0 bloque le verdict (alerte d0_manq) ; cachés, on ne pouvait plus le
         # corriger. La section reste, repliée, avec ce qu'elle veut dire.
         secs.append(("bo", "Boulons", "sans objet (ailes soudées)",
-                     boulons_items(u) + [("aide", "Les deux ailes sont soudées : aucun boulon n'est vérifié. Ces champs "
-                                                 "restent ceux de l'écran Streamlit (un trou « Surdimensionné » sans "
-                                                 "d<sub>0</sub> y bloque encore le verdict).")], False))
+                     boulons_items(u) + [("aide", "Les deux ailes sont soudées : aucun boulon n'est vérifié. Un trou "
+                                                 "« Surdimensionné » sans d<sub>0</sub> bloque encore le verdict.")], False))
     if not (bolt_S and bolt_P):
         secs.append(("so", "Soudures", "cordons d'angle", [("duo", "a_P", "lh_P"), ("duo", "a_S", "lh_S")], True))
     secs += [
@@ -374,7 +376,7 @@ def _cellule_aile(x):
         return "—"
     c = x["c"]
     un = f" {C.esc(x['unit'])}" if x["unit"] else ""
-    return f'{C.esc(x["Ed"])} / {C.esc(x["Rd"])}{un} {C.chip(A.taux_c(c, 1), A.niveau_c(c))}'
+    return f'{C.esc(A.milliers(x["Ed"]))} / {C.esc(A.milliers(x["Rd"]))}{un} {C.chip(A.taux_c(c, 1), A.niveau_c(c))}'
 
 
 def matrice_cornieres(R, Y):
@@ -387,8 +389,8 @@ def matrice_cornieres(R, Y):
     for x in ls:
         refs = Y.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
         m = x["max"]["c"]
-        lignes.append([f"<b>{C.esc(x['lab'])}</b>", _cellule_aile(x["A"]), _cellule_aile(x["B"]),
-                       C.chip(A.taux_c(m, 1), A.niveau_c(m)), C.esc(refs)])
+        lignes.append([f"<b>{A.math_html(x['lab'])}</b>", _cellule_aile(x["A"]), _cellule_aile(x["B"]),
+                       C.chip(A.taux_c(m, 1), A.niveau_c(m)), A.math_html(refs)])
     return ('<div class="ck-g asm-large"><div class="ck-t">Cornières — aile A / aile B</div>'
             + A.tableau(["Vérification", "Aile A : E<sub>d</sub> / R<sub>d</sub> · η", "Aile B : E<sub>d</sub> / R<sub>d</sub> · η",
                          "max", "Réf."], lignes, droite=(1, 2, 3), classe="asm-tab asm-mat")

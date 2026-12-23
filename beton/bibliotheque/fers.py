@@ -25,6 +25,7 @@ Bibliothèque standard seule.
 import math
 from typing import Dict, Optional
 
+from beton import refus as RF
 from beton.armatures import tableau as T
 from beton.bibliotheque import aciers as SA
 from beton.donnees import consultation as K
@@ -44,9 +45,9 @@ NUANCES = {
                "sources": (f"{RIVA}, p. 2 et 3 : R_e,réel 500 MPa, R_m,réel 550 MPa, R_m/R_e ≥ 1,08 (caractéristique), A_gt ≥ 5,0 % ; "
                            f"{QUALIROUTES}, p. 4 : BE 500 S = acier à haute ductilité, profil « 2 ou 4 chants »",)},
     "B400": {"nom": "B400", "fyk": 400, "norme": "EN 1992-1-1 (annexe C)", "classe": None,
-             "ec2": "B400 (la nuance des modules béton du site)",
+             "ec2": "B400 (la nuance des calculs en béton armé du site)",
              "produit": "nuance B400 — désignation belge non sourcée (À confirmer)",
-             "sources": ("EN 1992-1-1:2004 §3.2.2 et annexe C — beton/bibliotheque/aciers.py",)},
+             "sources": ("EN 1992-1-1:2004 §3.2.2 et annexe C",)},
 }
 NUANCE_DEFAUT = "BE500S"
 # ce que Riva publie pour BE 500 S (p. 2 à 4) — gardé pour le contrôle et la fiche
@@ -97,7 +98,7 @@ DOCUMENTS = {
 
 def nuance(cle: str) -> Dict:
     if cle not in NUANCES:
-        raise ValueError(f"nuance inconnue : {cle!r} ({', '.join(NUANCES)})")
+        raise ValueError(f"nuance inconnue : {RF.repete(cle)} ({', '.join(NUANCES)})")
     return NUANCES[cle]
 
 

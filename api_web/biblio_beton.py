@@ -542,7 +542,7 @@ COLONNES_TREILLIS = (
     ("ast", "A_s,t", "section des fils de répartition par mètre", "mm²/m"),
     ("masse", "masse", "masse surfacique du treillis", "kg/m²"),
 )
-SOURCE_TREILLIS = ("Treillis soudés courants du bureau (beton/treillis.py, désignation Ø_l/Ø_t/e_l/e_t) — "
+SOURCE_TREILLIS = ("Treillis soudés courants du bureau (désignation Ø_l/Ø_t/e_l/e_t) — "
                    "A_s = π · Ø²/4 · 1 000 / e, par mètre de largeur, dans chaque sens")
 
 
@@ -586,7 +586,7 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
     onglets = _champ("vue", "", _segments("vue", vue, VUES_ACIERS)).replace('class="bib-p bib-p-case"', 'class="bib-p bib-onglets"')
     barre = _barre(f'<div class="bib-onglets-l">{onglets}</div>'
                    + (_champ("gamma_s", "γ<sub>s</sub>", _segments("gamma_s", gamma_s, GAMMAS_S),
-                             "tableau 2.1N : 1,15 à l'ELU ; le bureau prend 1,5 dans ses modules béton — il change f_yd et ε_yd") if vue == "nuances" else ""))
+                             "tableau 2.1N : 1,15 à l'ELU ; le bureau prend 1,5 dans ses calculs béton — il change f_yd et ε_yd") if vue == "nuances" else ""))
     if vue == "nuances":
         th = ('<tr><th class="nm">Nuance</th>' + _th("f_yk", "MPa", "limite d'élasticité caractéristique") + _th("f_yd", "MPa", f"f_yk / γ_s, γ_s = {C.nb(gamma_s, 2)}")
               + _th("E_s", "GPa", "module d'élasticité") + _th("ε_yd", "‰", "allongement à f_yd") + _th("k", "", "(f_t / f_y)_k, minimum (classe C : minimum et maximum)")
@@ -661,9 +661,9 @@ def _r_aciers(params: Dict, hote: str) -> Dict:
             {"symbole": "e_l", "nom": "pas des fils porteurs", "valeur": t[2], "unite": "mm", "regle": f"désignation {treillis}"},
             {"symbole": "e_t", "nom": "pas des fils de répartition", "valeur": t[3], "unite": "mm", "regle": f"désignation {treillis}"},
             {"symbole": "A_s,l", "nom": "SECTION DES FILS PORTEURS PAR MÈTRE", "valeur": vals["asl"][1], "unite": "mm²/m",
-             "regle": f"calculée · π Ø_l²/4 · 1000 / e_l = π · {t[0]}²/4 · 1000 / {t[2]} — beton/treillis.py"},
+             "regle": f"calculée · π Ø_l²/4 · 1000 / e_l = π · {t[0]}²/4 · 1000 / {t[2]}"},
             {"symbole": "A_s,t", "nom": "section des fils de répartition par mètre", "valeur": vals["ast"][1], "unite": "mm²/m",
-             "regle": f"calculée · π Ø_t²/4 · 1000 / e_t = π · {t[1]}²/4 · 1000 / {t[3]} — beton/treillis.py"},
+             "regle": f"calculée · π Ø_t²/4 · 1000 / e_t = π · {t[1]}²/4 · 1000 / {t[3]}"},
             {"symbole": "m", "nom": "masse surfacique", "valeur": vals["masse"][1], "unite": "kg/m²",
              "regle": f"calculée · (A_s,l + A_s,t) · ρ = ({vals['asl'][0]} + {vals['ast'][0]}) · 10⁻⁶ · {C.fr(SA.MASSE_VOLUMIQUE, 0)}"},
             {"symbole": "ρ", "nom": "masse volumique de l'acier", "valeur": SA.MASSE_VOLUMIQUE, "unite": "kg/m³", "regle": "§3.2.7(3)"},

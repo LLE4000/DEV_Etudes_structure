@@ -14,6 +14,7 @@ import copy
 import math
 from typing import Dict, Optional
 
+from acier import ecriture as ECR
 from . import normes as NO
 from . import section as SE
 
@@ -40,13 +41,8 @@ def nouvelle_barre(nom: str = "P1") -> Dict:
 
 def _nombre(x, nom: str) -> float:
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
-        raise ValueError(f"{nom} : nombre attendu, reçu {x!r}")
+        raise ValueError(f"{nom} : nombre attendu, reçu {ECR.repete(x)}")
     return float(x)
-
-
-def _fr(s: str) -> str:
-    """Un message à la française : 1,000,000 → 1 000 000 ; 0.01 → 0,01."""
-    return s.replace(",", " ").replace(".", ",")
 
 
 def verifier_valeur(cle: str, x: float) -> Optional[str]:
@@ -55,23 +51,23 @@ def verifier_valeur(cle: str, x: float) -> Optional[str]:
     if cle == "N" and x < 0:
         return "N_Ed est l'effort de COMPRESSION, positif (une traction ne flambe pas)"
     if cle == "N" and x > N_MAX:
-        return _fr(f"N_Ed au plus {N_MAX:,.0f} kN")
+        return f"N_Ed au plus {ECR.exacte(N_MAX)} kN"
     if cle == "L" and x <= 0:
         return "la longueur L doit être positive"
     if cle == "L" and not (L_MIN <= x <= L_MAX):
-        return _fr(f"la longueur L doit être comprise entre {L_MIN:g} et {L_MAX:g} m")
+        return f"la longueur L doit être comprise entre {ECR.exacte(L_MIN)} et {ECR.exacte(L_MAX)} m"
     if cle == "k" and x <= 0:
         return "le coefficient k doit être positif"
     if cle == "k" and not (K_MIN <= x <= K_MAX):
-        return _fr(f"le coefficient k doit être compris entre {K_MIN:g} et {K_MAX:g}")
+        return f"le coefficient k doit être compris entre {ECR.exacte(K_MIN)} et {ECR.exacte(K_MAX)}"
     if cle == "Lcr" and x <= 0:
         return "la longueur de flambement L_cr doit être positive"
     if cle == "Lcr" and not (LCR_MIN <= x <= LCR_MAX):
-        return _fr(f"la longueur de flambement L_cr doit être comprise entre {LCR_MIN:g} et {LCR_MAX:g} m")
+        return f"la longueur de flambement L_cr doit être comprise entre {ECR.exacte(LCR_MIN)} et {ECR.exacte(LCR_MAX)} m"
     if cle == "maintiens" and not (0 <= x <= MAINTIENS_MAX):
         return f"de 0 à {MAINTIENS_MAX} maintiens intermédiaires"
     if cle in ("gamma_M0", "gamma_M1") and not (NO.GAMMA_MIN <= x <= NO.GAMMA_MAX):
-        return f"γ entre {NO.GAMMA_MIN:g} et {NO.GAMMA_MAX:g} (ANB belge : 1,0)".replace(".", ",")
+        return f"γ entre {ECR.exacte(NO.GAMMA_MIN)} et {ECR.exacte(NO.GAMMA_MAX)} (ANB belge : 1,0)"
     return None
 
 

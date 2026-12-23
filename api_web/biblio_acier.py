@@ -158,7 +158,7 @@ def _palier_de(paliers: Sequence[Tuple[float, bool, str, float]], t: float) -> i
     for i, (sup, incluse, _txt, _v) in enumerate(paliers):
         if t < sup or (incluse and t <= sup):
             return i
-    raise ValueError(f"épaisseur {t:g} mm au-delà du dernier palier")
+    raise ValueError(f"épaisseur {C.saisie(t)} mm au-delà du dernier palier")
 
 
 def _court(bas: float, sup: float, incluse: bool, premier: bool) -> str:

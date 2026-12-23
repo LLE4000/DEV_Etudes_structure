@@ -268,9 +268,10 @@ class DalleBA(Plancher):
         from . import resistances
         if self.fck_t is None:
             return self.beton
+        from .ecriture import saisie
         c = resistances.classe_pour_fck(self.fck_t)
         if c is None:
-            raise ValueError(f"fck(t) = {self.fck_t} MPa : sous la plus petite classe de beton_classes.json")
+            raise ValueError(f"f_ck(t) = {saisie(self.fck_t)} MPa : sous la plus petite classe de béton du bureau")
         return c
 
     def g_perm(self):

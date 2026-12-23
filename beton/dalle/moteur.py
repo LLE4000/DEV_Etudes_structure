@@ -98,6 +98,7 @@ import copy
 import math
 
 from beton import position as P
+from beton import refus as RF
 from beton import treillis as TR
 
 from . import entree as E
@@ -427,8 +428,8 @@ def _avertissements(d: dict, sections: list) -> list:
     out = []
     if not d["enrobage"]:
         out.append({"code": "enrobage_nul",
-                    "message": f"Enrobage nul : l'écran place les couches avec un enrobage de {ENROBAGE_SI_NUL:g} cm "
-                               "(il lit « enrobage or 3,0 »)."})
+                    "message": f"Enrobage nul : le calcul place les couches avec un enrobage de {RF.nombre(ENROBAGE_SI_NUL)} cm. "
+                               "Saisir l'enrobage réel."})
     for i, s in enumerate(sections):
         for v in s["verifications"]:
             if "d_utile_negatif" in v["motifs"]:
@@ -475,7 +476,7 @@ def candidat_nom(c: dict) -> str:
 def lire_candidat(nom: str) -> dict:
     """« Treillis 8/8/150/150 » → {type, treillis} ; « Ø12/150 » → {type, d, esp} ; ValueError sinon."""
     if not isinstance(nom, str):
-        raise ValueError(f"armature : texte attendu (reçu {nom!r})")
+        raise ValueError(f"armature : texte attendu (reçu {RF.repete(nom)})")
     if nom.startswith("Treillis "):
         des = nom[len("Treillis "):]
         if not TR.est_canonique(des):
@@ -503,10 +504,10 @@ def candidats_base(dalle: dict, i_section: int, face: str, familles=None) -> lis
     recalculée. Triées par section au mètre de la couche ; « optimal » marque la plus petite « ok », « retenue » la
     nappe actuelle."""
     if face not in E.FACES:
-        raise ValueError(f"face : {' '.join(E.FACES)} attendu (reçu {face!r})")
+        raise ValueError(f"face : {' '.join(E.FACES)} attendu (reçu {RF.repete(face)})")
     d = normaliser(dalle)
     if not isinstance(i_section, int) or isinstance(i_section, bool) or not 0 <= i_section < len(d["sections"]):
-        raise ValueError(f"section n° {i_section!r} introuvable ({len(d['sections'])} section(s))")
+        raise ValueError(f"section n° {RF.repete(i_section)} introuvable ({len(d['sections'])} section(s))")
     fams = tuple(f for f in (familles or FAMILLES) if f in FAMILLES) or FAMILLES
     mat = materiaux(d)
     s = d["sections"][i_section]

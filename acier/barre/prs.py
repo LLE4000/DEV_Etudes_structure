@@ -50,6 +50,7 @@ Unités : N, mm. Bibliothèque standard seule.
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import ecriture as ECR
 from . import nuances as NU
 from . import parametres as PA
 from .resultat import Refus, fr
@@ -95,7 +96,7 @@ def dimensions_saisies(s: Dict) -> Dict[float, int]:
 
 def _dimension(v, nom: str) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) or not float(v) > 0:
-        raise Refus(f"PRS : {nom} doit être une dimension positive (mm), reçu {v!r}")
+        raise Refus(f"PRS : {nom} doit être une dimension positive (mm), reçu {ECR.repete(v)}")
     return float(v)
 
 
@@ -151,10 +152,10 @@ def section_prs(b1, t1, hw, tw, b2, t2, a=None, nuance: str = "S355", bords: Opt
         a = _dimension(a, "la gorge a")
         s = a * RACINE2
     if nuance not in NU.NUANCES:              # (lot C, C1b, reprise) la liste du module Barres : S420 compris
-        raise Refus(f"PRS : nuance inconnue {nuance!r} ({', '.join(NU.NUANCES[:-1])} ou {NU.NUANCES[-1]})")
+        raise Refus(f"PRS : nuance inconnue {ECR.repete(nuance)} ({', '.join(NU.NUANCES[:-1])} ou {NU.NUANCES[-1]})")
     bords = {v: k for k, v in BORDS.items()}.get(bords, bords)    # (la fabrication du contrat, « soude_oxycoupe », admise aussi)
     if bords is not None and bords not in BORDS:
-        raise Refus(f"PRS : bords des semelles « oxycoupes » ou « larges_plats » — reçu {bords!r}")
+        raise Refus(f"PRS : bords des semelles « oxycoupes » ou « larges_plats » — reçu {ECR.repete(bords)}")
     if not (tw < b1 and tw < b2):
         raise Refus("PRS : l'âme doit être moins épaisse que les semelles ne sont larges (t_w < b1 et t_w < b2)")
     cw = hw - 2.0 * s
@@ -212,7 +213,7 @@ def zj_psi(s: Dict, semelle_comprimee: str = HAUT) -> Dict:
     "z_j_approche" ((E.4) ou (E.5), pour information), "formule_approche", "semelle_comprimee"}. Section bisymétrique :
     z_j = 0, ψ_f = 0."""
     if semelle_comprimee not in (HAUT, BAS):
-        raise ValueError(f"semelle comprimée : « haut » ou « bas » — reçu {semelle_comprimee!r}")
+        raise ValueError(f"semelle comprimée : « haut » ou « bas » — reçu {ECR.repete(semelle_comprimee)}")
     if not est_prs(s):
         return {"z_j": 0.0, "psi_f": 0.0, "I_fc": None, "I_ft": None, "z_j_approche": 0.0, "formule_approche": None,
                 "semelle_comprimee": semelle_comprimee}
@@ -462,7 +463,7 @@ def de_bibliotheque(entree: Dict, nuance: Optional[str] = None) -> Dict:
     """Le PRS d'un enregistrement de la bibliothèque (``vers_bibliotheque``, ou un PRS du Catalogue : semelles égales,
     sans gorge) : propriétés RECALCULÉES. ``nuance`` : celle de la barre quand l'enregistrement n'en porte pas."""
     if not isinstance(entree, dict) or entree.get("famille") != FAMILLE or not isinstance(entree.get("dims"), dict):
-        raise Refus(f"profilé personnalisé illisible : un PRS est attendu ({entree!r})"[:160])
+        raise Refus(f"profilé personnalisé illisible : un PRS est attendu ({ECR.repete(entree)})"[:160])
     d = entree["dims"]
     h, b1, tw, t1 = (_dimension(d.get(k), k) for k in ("h", "b", "tw", "tf"))
     b2 = _dimension(d.get("b2", b1), "b2")

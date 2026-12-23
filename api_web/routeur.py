@@ -118,6 +118,15 @@ def _refus(texte: str) -> dict:
     return {"ok": False, "erreur": texte}
 
 
+def _dire(e: Exception) -> str:
+    """Ce qu'une erreur dit à l'utilisateur. Une ``ValueError`` (et ses filles) est un refus que le module a écrit en
+    français : sa phrase seule, sans nom de classe Python — comme ``choisir`` depuis l'audit du 28/11/2026 (COR-E14) ; ouvrir
+    une note abîmée écrivait encore « ValueError : note abîmée… » (lot DH, étape 5). Une erreur imprévue garde son nom :
+    c'est tout ce qu'on en sait."""
+    texte = str(e).strip()
+    return texte if isinstance(e, ValueError) and texte else f"{type(e).__name__} : {e}"
+
+
 def _court(quoi) -> str:
     t = str(quoi)
     return t if len(t) <= 60 else t[:59] + "…"
@@ -127,7 +136,7 @@ def telecharger(mod, q: dict) -> dict:
     """L'action « telecharger » : le fichier que le module prépare pour ``quoi``, contrôlé avant de partir."""
     fonction = getattr(mod, "telecharger", None)
     if not callable(fonction):
-        return _refus("Ce module ne propose aucun fichier à télécharger.")
+        return _refus("Aucun fichier à télécharger ici.")
     quoi = q.get("quoi")
     if not isinstance(quoi, str) or not quoi.strip():
         return _refus("Le fichier à télécharger n'est pas précisé.")
@@ -177,10 +186,10 @@ def transmettre(mod, q: dict) -> dict:
     de partir — la destination est un module du registre, et elle RELIT l'état qu'on lui envoie."""
     fonction = getattr(mod, "transmettre", None)
     if not callable(fonction):
-        return _refus("Ce module n'envoie rien vers un autre module.")
+        return _refus("Rien à envoyer d'ici.")
     vers = q.get("vers")
     if not isinstance(vers, str) or not vers.strip():
-        return _refus("Le module de destination n'est pas précisé.")
+        return _refus("La destination n'est pas précisée.")
     try:
         etat = mod.normaliser(q["etat"]) if q.get("etat") else mod.nouvel_etat()
     except Exception as e:  # noqa: BLE001 — une note abîmée : un message, pas une exception
@@ -213,7 +222,7 @@ def bibliotheque(mod, q: dict, etat: dict) -> dict:
     doucement. L'état n'est pas rendu : consulter ne change rien à la note."""
     pre = getattr(mod, "bibliotheque_prefill", None)
     if not callable(pre):
-        return _refus("Ce module n'a pas de bibliothèque.")
+        return _refus("Aucune bibliothèque ici.")
     p = pre(etat)
     rubrique = q.get("rubrique") or p.get("rubrique")
     params = {**(p.get("params", {}).get(rubrique) or {}), **(q.get("params") if isinstance(q.get("params"), dict) else {})}
@@ -260,7 +269,7 @@ def traiter(requete: str) -> str:
         elif action == "fiches":
             fonction = getattr(mod, "fiches", None)
             if not callable(fonction):
-                return _json(_refus("Ce module ne garde pas de fiches de la bibliothèque."))
+                return _json(_refus("Aucune fiche de la bibliothèque à garder ici."))
             message = fonction(etat, q.get("quoi"), q.get("fiche"), q.get("index"))
         out = mod.resultat(etat)
         if carnet:
@@ -271,4 +280,4 @@ def traiter(requete: str) -> str:
         out.update({"ok": True, "etat": etat, "message": message})
         return _json(out)
     except Exception as e:  # noqa: BLE001 — l'écran montre l'erreur ; la trace part dans la console
-        return json.dumps({"ok": False, "erreur": f"{type(e).__name__} : {e}", "trace": traceback.format_exc()}, ensure_ascii=False)
+        return json.dumps({"ok": False, "erreur": _dire(e), "trace": traceback.format_exc()}, ensure_ascii=False)

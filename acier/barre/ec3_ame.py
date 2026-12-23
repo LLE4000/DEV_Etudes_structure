@@ -49,6 +49,7 @@ Unités internes : N, mm. Blocs de formules en kN, kN·m, mm (gabarits « a_… 
 import math
 from typing import Dict, List, Optional
 
+from acier import ecriture as ECR
 from acier.flambement import normes as NO
 
 from . import ec3_classe as CL
@@ -283,10 +284,10 @@ def resistance(a: Dict, fy: float, P: Dict, ss: float, type_: str, c: float = 0.
     F_Rd de l'autre lecture, pour information — « contact_suppose » dit celle qui décide ; None sinon), "borne_m2" (la borne a écarté la règle des branches), "fy_ame"} —
     N et mm ; ``le``, ``ly2``, ``ly3`` : None hors du type (c)."""
     if type_ not in TYPES:
-        raise ValueError(f"type de charge concentrée inconnu : {type_!r}")
+        raise ValueError(f"type de charge concentrée inconnu : {ECR.repete(type_)}")
     etat = {True: "oui", False: "inconnu"}.get(contact, contact) if isinstance(contact, bool) else contact
     if etat not in CONTACTS:
-        raise ValueError(f"contact d'extrémité : {', '.join(CONTACTS)} — reçu {contact!r}")
+        raise ValueError(f"contact d'extrémité : {', '.join(CONTACTS)} — reçu {ECR.repete(contact)}")
     # un contact INCONNU est pris pour « non » (verdict sur s_s = 0 dans (6.10)) ou pour « oui » : la DÉCISION BUREAU n° 2, LUE
     # DANS LA TABLE (parametres « contact_inconnu ») ; l'autre lecture est donnée pour information (``FRd_contact``)
     contact = etat == "oui" or (etat == "inconnu" and P["contact_inconnu"] == "oui")

@@ -568,14 +568,14 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     sources = [SOURCE_BQ, SOURCE_RS, SOURCE_COTES] + ([SOURCE_GLISSEMENT] if r["pre"] else [])
     if r["pre"]:
         termes.append({"symbole": "F_p,C", "nom": "PRÉCONTRAINTE", "valeur": fp, "unite": "kN",
-                       "regle": f"0,7 · f_ub · A_s = 0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1000 — §3.9.1(2), acier/resistances.Fp_C"})
+                       "regle": f"0,7 · f_ub · A_s = 0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1000 — §3.9.1(2)"})
         termes.append({"symbole": "γ_M3,ser" if r["categorie"] == "B" else "γ_M3", "nom": f"coefficient partiel du glissement, catégorie {r['categorie']}",
                        "valeur": res["gamma"], "unite": "", "regle": "les moteurs d'assemblage (g_M3s, g_M3) — EN 1993-1-8 tableau 2.1"})
         if res["Fs_Rd"] is not None:
             red = C.nb(BO.K_GLISSEMENT_TRACTION, 2)
             termes.append({"symbole": "F_s,Rd,ser" if r["categorie"] == "B" else "F_s,Rd", "nom": "RÉSISTANCE AU GLISSEMENT", "valeur": res["Fs_Rd"], "unite": "kN",
                            "regle": f"k_s · n · μ · (F_p,C − {red} · F_t,Ed) / γ_M3 = {coef(res['k_s'])} × {saisi(res['n'])} × {coef(res['mu'])} × "
-                                    f"({kn(fp)} − {red} × {saisi(r['Ftg'] or 0.0)}) / {coef(res['gamma'])} — §3.9, acier/boulonnerie.Fs_Rd"})
+                                    f"({kn(fp)} − {red} × {saisi(r['Ftg'] or 0.0)}) / {coef(res['gamma'])} — §3.9"})
     else:
         for k in res["controles"]:
             if k["eta"] is not None:

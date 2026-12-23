@@ -11,9 +11,11 @@ Un refus répétait la saisie à la façon de Python : « nombre ≥ 0 attendu (
                   texte de Python)
     nombre(x)     une borne ou une limite d'un message : l'écrivain de la saisie (« 0,5 », jamais « 0.5 »)
 
-Bibliothèque standard seule : les moteurs béton (poutre, dalles, prédalle, taux) ne chargent qu'elle — ``nombre`` est
-donc une COPIE NOMMÉE de l'écrivain de la saisie du moteur, ``acier.ecriture.saisie(x, 0, 6)`` (que les moteurs béton
-n'importent pas) ; tests/test_saisies_beton.py les lie, valeur par valeur."""
+Bibliothèque standard seule : les moteurs béton (poutre, dalles, prédalle, taux) ne chargent qu'elle — ``nombre`` et
+``repete`` sont donc les COPIES NOMMÉES des écrivains du moteur, ``acier.ecriture.exacte`` et ``acier.ecriture.repete``
+(que les moteurs béton n'importent pas) ; tests/test_saisies_beton.py les lie, valeur par valeur. (Lot DH, étape 5 : douze
+chiffres significatifs, plus « six décimales » — une valeur refusée n'est jamais arrondie à une valeur admise : « f_yk =
+500 : hors des nuances » pour 500,0000001 ; la cornière avait la sienne, ``entree._lu``, c'est la même.)"""
 import decimal
 import math
 import numbers
@@ -21,7 +23,7 @@ import numbers
 NON_FINIE = "une valeur non finie"
 FINE = "\u202f"                         # l'espace fine insécable des milliers (acier.ecriture.FINE)
 MOINS = "\u2212"                        # le signe moins (acier.ecriture.MOINS)
-DECIMALES = 6                           # celles de la saisie, jusqu'à six
+CHIFFRES = 12                           # les chiffres significatifs d'une valeur répétée (acier.ecriture.CHIFFRES_EXACTS)
 
 
 def _fixe(x: float, nd: int) -> str:
@@ -34,14 +36,15 @@ def _fixe(x: float, nd: int) -> str:
 
 
 def nombre(x) -> str:
-    """Une borne, une limite d'un message, une saisie répétée : « 0,5 », « 5 000 », « −20 » — les décimales de la saisie
-    jusqu'à six, les milliers à l'espace fine, le signe « − », jamais « −0 » ; « » sans valeur, « — » non finie."""
+    """Une borne, une limite d'un message, une saisie répétée : « 0,5 », « 5 000 », « −20 » — douze chiffres
+    significatifs, sans zéros inutiles, les milliers à l'espace fine, le signe « − », jamais « −0 » ; « » sans valeur, « — » non finie."""
     if x is None:
         return ""
     x = int(x) if isinstance(x, numbers.Integral) else float(x)
     if not math.isfinite(x):
         return "—"
-    s = _fixe(x, DECIMALES)
+    entiers = len(_fixe(abs(x), 0)) if abs(x) >= 1.0 else 1
+    s = _fixe(x, max(0, CHIFFRES - entiers))
     if "." in s:
         s = s.rstrip("0").rstrip(".")
     negatif, s = s.startswith("-"), s.lstrip("-")

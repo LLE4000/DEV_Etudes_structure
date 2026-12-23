@@ -104,11 +104,11 @@ def _barre(L, cat: Dict, p: Dict) -> str:
     cats = K.catalogues()
     if len(cats) > 1:
         fab = B._champ("fabricant", "Fabricant", B._select("fabricant", o["fabricant"], [(k, K.titre(c)) for k, c in cats]),
-                       "Catalogues transcrits dans l'application ; d'autres marques s'ajouteront")
+                       "Catalogues transcrits ; d'autres marques s'ajouteront")
     else:
         fab = B._champ("fabricant", "Fabricant", f'<span class="bib-fab" title="{C.esc(cat["meta"]["document"])}"><b>{C.esc(cat["meta"]["fabricant"])}</b> '
                                                  f'<span>édition {C.esc(cat["meta"]["edition"])}</span></span>',
-                       "le seul catalogue transcrit dans l'application aujourd'hui ; d'autres marques s'ajouteront")
+                       "le seul catalogue transcrit aujourd'hui ; d'autres marques s'ajouteront")
     profils = ""
     if o["vue"] == "profil":
         profils = B._champ("profil", "Profil", B._segments("profil", o["profil"], [(q["nom"], q["nom"]) for q in cat["profils"]]),
@@ -276,7 +276,7 @@ def _termes(cat: Dict, p: Dict, v: Dict) -> List[Dict]:
         out.append({"symbole": "M_Rd", "nom": "avec couche collaborante", "valeur": v["M_Rd_chape"], "unite": "kN·m",
                     "regle": f"{ch['epaisseur_min']} mm de couche {ch['classe']} au point le plus haut (p. {ch['page']})"})
     b_txt = C.nb(K.largeur_element(cat))
-    regle_m = (f"÷ {b_txt} m (largeur du module, joint compris : p. {m['largeur_nominale']['page']}), arrondi par défaut au dixième")
+    regle_m = (f"÷ {b_txt} m (largeur de l'élément, joint compris : p. {m['largeur_nominale']['page']}), arrondi par défaut au dixième")
     out += [{"symbole": "m_Rd", "nom": "moment résistant par mètre de largeur", "valeur": K.par_metre(cat, v["M_Rd"]), "unite": "kN·m/m",
              "regle": "M_Rd " + regle_m},
             {"symbole": "v_Rd,c", "nom": "effort tranchant résistant par mètre de largeur", "valeur": K.par_metre(cat, v["V_Rd"]),
@@ -304,7 +304,14 @@ def _sources(cat: Dict, p: Dict) -> List[str]:
     pg = m["pages"]
     return [f"{m['document']} — p. {p['page']} (tableau et coupe), p. {pg['caracteristiques']} (caractéristiques), p. {pg['appui']} "
             f"(appuis), p. {pg['retrecis']} (rétrécis), p. {pg['reservations']} (réservations), p. {pg['ancrage_alveole']} (chevilles)",
-            f"Transcription : {m['transcription']}"]
+            f"Transcription du {_jour(m['transcription'])}, relue au chiffre près"]
+
+
+def _jour(transcription: str) -> str:
+    """« 2026-11-11 · tools/… · docs/… » → « 11/11/2026 » : le jour de la transcription (la méta garde l'outil et sa mesure, qui
+    ne s'écrivent pas à l'écran)."""
+    a, mois, j = transcription.split(" · ")[0].split("-")
+    return f"{j}/{mois}/{a}"
 
 
 # ================================================================================================ la vue « Gamme »

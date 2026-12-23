@@ -26,6 +26,8 @@ Unités : °C, jours, MPa, kJ/mol. Méthode, sources et preuves : ``docs/beton/M
 """
 import math
 
+from beton import refus as RF
+
 # ------------------------------------------------------------------ les classes de béton
 # EN 1992-1-1:2004, tableau 3.1 (et NBN EN 206, classes de résistance à la compression) : f_ck sur cylindre, f_ck,cube
 # sur cube de 150 mm, en MPa. Le rapport f_ck/f_ck,cube (0,78 à 0,83) ramène un cube au cylindre.
@@ -39,7 +41,7 @@ SEUIL_INDICATIF_J = 3.0    # §3.1.2(5) : f_ck(t) = f_cm(t) − 8 vaut pour 3 < 
 def fck_classe(classe: str) -> float:
     """f_ck (MPa) d'une classe du tableau ; ValueError si elle n'y est pas."""
     if classe not in CLASSES:
-        raise ValueError(f"classe : {classe!r} n'est pas une classe du module ({', '.join(CLASSES)})")
+        raise ValueError(f"classe : {RF.repete(classe)} n'est pas une classe proposée ({', '.join(CLASSES)})")
     return CLASSES[classe][0]
 
 
@@ -69,13 +71,19 @@ MODES_DURCISSEMENT = ("ciment", "beton", "r")
 def s_de_r(r: float) -> float:
     """s tel que β_cc(2 j) = r : (3.2) écrite à 2 jours, r = exp{s·(1 − √14)} → s = −ln r / (√14 − 1)."""
     if not 0.0 < r < 1.0:
-        raise ValueError(f"r : {r!r} doit être strictement entre 0 et 1")
+        raise ValueError(f"r : {RF.repete(r)} doit être strictement entre 0 et 1")
     return -math.log(r) / (math.sqrt(AGE_REFERENCE_J / AGE_RAPPORT_J) - 1.0)
 
 
 def r_de_s(s: float) -> float:
     """r = f_cm,2j / f_cm,28j que suppose un coefficient s : β_cc(2 j) = exp{s·(1 − √14)}."""
     return math.exp(s * (1.0 - math.sqrt(AGE_REFERENCE_J / AGE_RAPPORT_J)))
+
+
+def _borne(r: float) -> str:
+    """Une borne du rapport r telle que la norme l'écrit, à deux décimales (« 0,50 », « 0,30 »)."""
+    ent, _, dec = RF.nombre(r).partition(",")
+    return f"{ent},{dec.ljust(2, '0')}"
 
 
 def durcissement(choix: dict) -> dict:
@@ -93,12 +101,12 @@ def durcissement(choix: dict) -> dict:
         bas, haut = BETONS[b]
         return {"mode": mode, "cle": b, "s": s_de_r(bas), "r": bas, "libelle": f"béton à durcissement {b}",
                 "source": "NBN EN 206 (développement de la résistance), s à la borne basse de la classe",
-                "detail": f"r ≥ {bas:.2f}".replace(".", ",") if haut is None else f"{bas:.2f} ≤ r < {haut:.2f}".replace(".", ",")}
+                "detail": f"r ≥ {_borne(bas)}" if haut is None else f"{_borne(bas)} ≤ r < {_borne(haut)}"}
     if mode == "r":
         r = float(choix["r"])
         return {"mode": mode, "cle": "r", "s": s_de_r(r), "r": r, "libelle": "rapport r connu",
                 "source": "rapport r = f_cm,2j / f_cm,28j donné par la centrale ou par des essais", "detail": ""}
-    raise ValueError(f"durcissement/mode : {mode!r} ({', '.join(MODES_DURCISSEMENT)})")
+    raise ValueError(f"durcissement/mode : {RF.repete(mode)} ({', '.join(MODES_DURCISSEMENT)})")
 
 
 # ------------------------------------------------------------------ la température : le coefficient k(T)
@@ -154,7 +162,7 @@ def k_arrhenius(T: float, Ea_kJ: float) -> float:
     if T < T_MIN_EC2:
         return 0.0
     if T > T_MAX_EC2:
-        raise ValueError(f"température : {T:g} °C dépasse le domaine de la loi ({T_MAX_EC2:g} °C)")
+        raise ValueError(f"température : {RF.nombre(T)} °C dépasse le domaine de la loi ({RF.nombre(T_MAX_EC2)} °C)")
     return math.exp(-(Ea_kJ * 1000.0 / R_GAZ) * (1.0 / (T_KELVIN + T) - 1.0 / (T_KELVIN + T_REFERENCE_C)))
 
 
@@ -163,7 +171,7 @@ def k_ec2(T: float) -> float:
     if T < T_MIN_EC2:
         return 0.0
     if T > T_MAX_EC2:
-        raise ValueError(f"température : {T:g} °C dépasse le domaine de (B.10) ({T_MAX_EC2:g} °C)")
+        raise ValueError(f"température : {RF.nombre(T)} °C dépasse le domaine de (B.10) ({RF.nombre(T_MAX_EC2)} °C)")
     return math.exp(-EA_SUR_R_EC2 * (1.0 / (T_KELVIN + T) - 1.0 / (T_KELVIN + T_REFERENCE_C)))
 
 
@@ -176,7 +184,7 @@ def k_T(T: float, loi: dict) -> float:
         return k_ec2(T)
     if mode == "perso":
         return k_arrhenius(T, loi["Ea_kJ"])
-    raise ValueError(f"loi/mode : {mode!r} ({', '.join(LOIS)})")
+    raise ValueError(f"loi/mode : {RF.repete(mode)} ({', '.join(LOIS)})")
 
 
 # ------------------------------------------------------------------ la résistance à un âge équivalent
@@ -213,7 +221,7 @@ def resistance(t_T: float, base: str, fck: float, s: float) -> float:
         return fck_t(t_T, fck, s)
     if base == "fcm":
         return fcm_t(t_T, fck, s)
-    raise ValueError(f"base : {base!r} ({', '.join(BASES)})")
+    raise ValueError(f"base : {RF.repete(base)} ({', '.join(BASES)})")
 
 
 def indicatif(t_T: float) -> bool:
@@ -229,7 +237,7 @@ def beta_requis(cible: float, base: str, fck: float) -> float:
         return (cible + DELTA_FCM) / fcm
     if base == "fcm":
         return cible / fcm
-    raise ValueError(f"base : {base!r} ({', '.join(BASES)})")
+    raise ValueError(f"base : {RF.repete(base)} ({', '.join(BASES)})")
 
 
 def t_T_requis(cible: float, base: str, fck: float, s: float):

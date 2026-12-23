@@ -33,6 +33,7 @@ Bibliothèque standard seule (le moteur de la rubrique se charge sans numpy).
 import math
 from typing import Dict, List, Optional, Sequence
 
+from acier import ecriture as ECR
 from acier import bibliotheques as BQ
 from acier import resistances as RS
 from acier.js import dv, mx
@@ -136,7 +137,7 @@ def cotes(nom: str, vis: str = VIS_DEFAUT, precontraint: bool = False) -> List[D
     rondelle ISO 7089 ; ou, ``precontraint``, un ensemble EN 14399 — dont seules les cotes du filetage sont connues.
     Une liste ordonnée (la fiche les écrit dans cet ordre) ; une cote inconnue a ``valeur`` None et sa ``raison``."""
     if vis not in VIS:
-        raise ValueError(f"type de vis inconnu : {vis!r} ({', '.join(VIS)})")
+        raise ValueError(f"type de vis inconnu : {ECR.repete(vis)} ({', '.join(VIS)})")
     b = boulon(nom)
     d = int(b["d"])
     norme_vis = VIS[vis][0]
@@ -195,7 +196,7 @@ def resistances(nom: str, classe_: str, gamma_M2: float, plan: str = "filet") ->
     """F_t,Rd et F_v,Rd (kN, un plan de cisaillement) du boulon ``nom`` de classe ``classe_`` — par les fonctions des
     moteurs d'assemblage (acier/resistances.py) — et leurs hypothèses : α_v et l'aire du plan."""
     if plan not in PLANS:
-        raise ValueError(f"plan de cisaillement inconnu : {plan!r} ({', '.join(PLANS)})")
+        raise ValueError(f"plan de cisaillement inconnu : {ECR.repete(plan)} ({', '.join(PLANS)})")
     b, c = boulon(nom), classe(classe_)
     av = float(c["av"]) if plan == "filet" else ALPHA_V_TIGE
     aire = float(b["As"]) if plan == "filet" else float(b["A"])
@@ -217,7 +218,7 @@ def verifier(Fv_Ed: Optional[float], Ft_Ed: Optional[float], Fv_Rd: float, Ft_Rd
     attente). Le verdict ne porte que sur le boulon."""
     for v in (Fv_Ed, Ft_Ed):
         if v is not None and (not math.isfinite(v) or v < 0):
-            raise ValueError(f"effort par boulon invalide : {v!r} (un nombre positif ou nul, en kN)")
+            raise ValueError(f"effort par boulon invalide : {ECR.repete(v)} (un nombre positif ou nul, en kN)")
     ctl = [_controle("cisaillement", None if Fv_Ed is None else Fv_Ed / Fv_Rd),
            _controle("traction", None if Ft_Ed is None else Ft_Ed / Ft_Rd),
            _controle("interaction", None if (Fv_Ed is None or Ft_Ed is None) else interaction_vt(Fv_Ed, Fv_Rd, Ft_Ed, Ft_Rd))]
@@ -246,7 +247,7 @@ TROU_DEFAUT = "normal"
 def gamma_M3(categorie: str) -> float:
     """Le coefficient partiel du glissement : γ_M3,ser en catégorie B (ELS), γ_M3 en catégorie C (ELU)."""
     if categorie not in CATEGORIES:
-        raise ValueError(f"catégorie inconnue : {categorie!r} (B ou C)")
+        raise ValueError(f"catégorie inconnue : {ECR.repete(categorie)} (B ou C)")
     return GAMMA_M3_SER if categorie == "B" else GAMMA_M3
 
 
@@ -266,7 +267,7 @@ def glissement(categorie: str, Fp_C: float, k_s: Optional[float], n: Optional[fl
     « nok » (F_v,Ed ≤ F_s,Rd, précision complète)."""
     for v in (Fv_Ed, Ft_Ed):
         if v is not None and (not math.isfinite(v) or v < 0):
-            raise ValueError(f"effort par boulon invalide : {v!r} (un nombre positif ou nul, en kN)")
+            raise ValueError(f"effort par boulon invalide : {ECR.repete(v)} (un nombre positif ou nul, en kN)")
     g = gamma_M3(categorie)
     manques = [s for s, v in (("μ", mu), ("n", n), ("k_s", k_s)) if v is None]
     out = {"categorie": categorie, "etat_limite": CATEGORIES[categorie], "gamma": g, "Fp_C": Fp_C, "k_s": k_s, "n": n, "mu": mu,

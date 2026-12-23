@@ -379,8 +379,9 @@ def _syms(res: Dict) -> Dict[str, str]:
 
 
 def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
-    """Une formule du moteur → « symbole (cellule) = expression = valeurs substituées = résultat » ; ``syms`` : le
-    symbole des limites dans l'état limite (``_syms``), appliqué au symbole et à l'expression, jamais aux valeurs."""
+    """Une formule du moteur → « symbole = expression = valeurs substituées = résultat » ; ``syms`` : le symbole des
+    limites dans l'état limite (``_syms``), appliqué au symbole et à l'expression, jamais aux valeurs. La cellule du
+    classeur (``cellule``, mode historique) se lit en tête du groupe (``_groupe``), plus dans la formule."""
     t = {x["symbole"]: x["valeur"] for x in f["termes"]}
     saisi = {x["symbole"]: bool(x.get("saisi")) for x in f["termes"]}      # (le moteur nomme ses saisies : K5.3a)
     noms = list(t)
@@ -463,7 +464,7 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
     elif k == "sigma_eq":
         parts = [s, "√(σ² + 3·τ²)", f"√({v('σ')}² + 3 × {v('τ')}²)"]
     elif k == "taux":
-        parts = [s + (f" ({f['cellule']})" if f.get("cellule") else ""), f"{noms[0]} / {noms[1]}", f"{v(noms[0])} / {v(noms[1])}"]
+        parts = [s, f"{noms[0]} / {noms[1]}", f"{v(noms[0])} / {v(noms[1])}"]
         parts[:2] = [_renommer(p, syms) for p in parts[:2]]
         return {"parts": parts, "res": _pct(f["resultat"]), "niveau": C.niveau(f["resultat"])}
     elif k == "N_ELS_hist":
@@ -497,8 +498,6 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
         parts = [s, "C·10³ / L", f"{v('C')} × 10³ / {v('L')}"]
     else:                                                        # pragma: no cover — une formule nouvelle du moteur
         parts = [s, " · ".join(f"{n} = {v(n)}" for n in noms)]
-    if f.get("cellule"):
-        parts[0] = f"{parts[0]} ({f['cellule']})"
     parts[:2] = [_renommer(p, syms) for p in parts[:2]]
     return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}
 
@@ -508,10 +507,19 @@ MOMENT = frozenset(("Xp", "Yp", "Xe", "Xer", "Ye", "Yer", "YH", "M_bras_j", "Mma
                     "M_lin", "bras_A", "H_eq", "M_eq_A", "M_sous_pivot_A", "y_a", "bras_B", "M_angle_B", "M_bas_B"))
 
 
+def _cellules(formules: List[Dict]) -> List[str]:
+    """Les cellules du classeur d'un groupe de formules (mode historique), sans doublon, dans l'ordre : la place DÉDIÉE à la
+    comparaison avec le classeur est la tête du groupe, comme dans la note (COPIE NOMMÉE de
+    ``acier.corniere.formules.cellules``, qui charge le kit des notes ; tests/test_api_web_corniere.py les lie)."""
+    return list(dict.fromkeys(f["cellule"] for f in formules if f.get("cellule")))
+
+
 def _groupe(titre: str, formules: List[Dict], sous: str = "", syms: Optional[Dict[str, str]] = None) -> str:
-    """Un groupe du détail d'une fenêtre : son titre (texte), sa combinaison (texte), ses lignes (``syms`` : _fx)."""
+    """Un groupe du détail d'une fenêtre : son titre (texte), sa combinaison (texte), les cellules du classeur de ses
+    formules, ses lignes (``syms`` : _fx)."""
     if not formules:
         return ""
+    sous = " · ".join(x for x in (sous, ", ".join(_cellules(formules))) if x)
     st = f'<span class="ck-comb">{C.esc(sous)}</span>' if sous else ""
     return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}{st}</div>{C.lignes_fx([_fx(f, syms) for f in formules])}</div>'
 
@@ -1118,7 +1126,7 @@ def _volets(res: Dict, nom: str) -> str:
     hyps = _hyps(res)
     gov = res["gouvernant"]["cle"]
     sym = _sym_sigma(res)
-    sous = f"{C.esc(_cfg_txt(res))} · {C.esc(_mode_txt(res))} · {C.symb_math(_etat_txt(res))}" + (" · la cellule du classeur entre parenthèses" if hist else "")
+    sous = f"{C.esc(_cfg_txt(res))} · {C.esc(_mode_txt(res))} · {C.symb_math(_etat_txt(res))}" + (" · les cellules du classeur en tête de chaque groupe" if hist else "")
     # 1 · les sections : toutes les vérifications, puis le détail de chaque coupe (matériau d'abord : le titre du bloc est
     # celui du moteur — « contraintes admissibles (ELS) » ou « limites ELU »)
     lignes = [_ligne_tableau(v, v["cle"] == gov, sym) for v in res["verifications"]]
@@ -1309,7 +1317,7 @@ def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional
     try:
         from . import note_corniere as NC
     except ImportError:
-        raise ValueError("La note de calcul PDF des cornières n'est pas encore disponible sur le site (api_web/note_corniere.py absent).") from None
+        raise ValueError("La note de calcul PDF des cornières n'est pas encore disponible sur le site.") from None
     etat = {k: v for k, v in etat.items() if k != CLE_AVIS}
     return NC.fichier(etat, infos)
 

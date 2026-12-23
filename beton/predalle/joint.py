@@ -52,6 +52,7 @@ API
 import copy
 import math
 
+from beton import refus as RF
 from beton import position as P
 from beton import treillis as TR
 from beton.bibliotheque import ancrages as AN
@@ -110,16 +111,16 @@ def normaliser_couture(x, chemin: str = "couture"):
     if x is None:
         return None
     if not isinstance(x, dict):
-        raise ValueError(f"{chemin} : null (automatique) ou {{\"d\": Ø, \"esp\": e}} attendu (reçu {x!r})")
+        raise ValueError(f"{chemin} : null (automatique) ou {{\"d\": Ø, \"esp\": e}} attendu (reçu {RF.repete(x)})")
     inconnues = sorted(str(k) for k in x if k not in CLES_COUTURE)
     if inconnues:
         raise ValueError(f"{chemin} : clé(s) inconnue(s) {', '.join(inconnues)} — clés admises : d, esp")
     d, esp = x.get("d"), x.get("esp")
     if isinstance(d, bool) or not isinstance(d, (int, float)) or d not in ED.DIAMETRES:
-        raise ValueError(f"{chemin}.d : un Ø parmi {', '.join(str(v) for v in ED.DIAMETRES)} attendu (reçu {d!r})")
+        raise ValueError(f"{chemin}.d : un Ø parmi {', '.join(str(v) for v in ED.DIAMETRES)} attendu (reçu {RF.repete(d)})")
     if (isinstance(esp, bool) or not isinstance(esp, (int, float)) or esp != esp or esp != int(esp)
             or not ED.ESP_MIN <= esp <= ED.ESP_MAX):
-        raise ValueError(f"{chemin}.esp : un espacement entier de {ED.ESP_MIN} à {ED.ESP_MAX} mm attendu (reçu {esp!r})")
+        raise ValueError(f"{chemin}.esp : un espacement entier de {ED.ESP_MIN} à {ED.ESP_MAX} mm attendu (reçu {RF.repete(esp)})")
     return {"d": int(d), "esp": int(esp)}
 
 
@@ -130,7 +131,7 @@ def lire_pas(x, chemin: str = "pas_couture") -> float:
     vs = [f"{v:g}" for v in PAS_COUTURE]
     permis = f"{', '.join(vs[:-1])} ou {vs[-1]}"
     if isinstance(x, bool) or not isinstance(x, (int, float)) or x != x or float(x) not in PAS_COUTURE:
-        raise ValueError(f"{chemin} : le pas d'arrondi de la longueur des barres de couture vaut {permis} cm (reçu {x!r})")
+        raise ValueError(f"{chemin} : le pas d'arrondi de la longueur des barres de couture vaut {permis} cm (reçu {RF.repete(x)})")
     return float(x)
 
 

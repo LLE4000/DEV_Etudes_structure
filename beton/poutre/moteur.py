@@ -121,6 +121,7 @@ face, chacune calculée par ``verifier`` (le Ø change la position du lit, donc 
 import math
 
 from beton import position as P
+from beton import refus as RF
 
 from . import dispositions as DI
 from . import entree as E
@@ -442,8 +443,8 @@ def verifier(poutre: dict) -> dict:
     if not p["enrobage"]:
         # (audit du 28/11/2026, F19 : le message citait du code, « il lit « enrobage or 3,0 » » ; les mots de la dalle)
         avert.append({"code": "enrobage_nul",
-                      "message": "Enrobage nul : comme l'écran Streamlit, le calcul pose les lits avec un enrobage de "
-                                 f"{G.ENROBAGE_SI_NUL:g} cm. Saisir l'enrobage réel."})
+                      "message": "Enrobage nul : le calcul pose les lits avec un enrobage de "
+                                 f"{RF.nombre(G.ENROBAGE_SI_NUL)} cm. Saisir l'enrobage réel."})
     out = {"reference": REFERENCE, "poutre": p, "materiaux": mat, "sections": sections,
             "taux_max": gouv_v["taux"], "statut": fusion_statuts(*(sec["statut"] for sec in sections)),
             "statut_complet": fusion_statuts(*(sec["statut_complet"] for sec in sections)),
@@ -464,11 +465,11 @@ def candidats_armatures(poutre: dict, nom_section: str, face: str) -> list:
     le lit, donc d) ; le reste de la poutre est inchangé (y_G imposé compris). Triées par aire
     croissante ; « optimal » marque la plus petite aire « ok », « retenue » la disposition actuelle."""
     if face not in ("inf", "sup"):
-        raise ValueError(f"face : « inf » ou « sup » attendu (reçu {face!r})")
+        raise ValueError(f"face : « inf » ou « sup » attendu (reçu {RF.repete(face)})")
     p = normaliser(poutre)
     s = next((x for x in p["sections"] if x["nom"] == nom_section), None)
     if s is None:
-        raise ValueError(f"section {nom_section!r} introuvable ({', '.join(x['nom'] for x in p['sections'])})")
+        raise ValueError(f"section {RF.repete(nom_section)} introuvable ({', '.join(x['nom'] for x in p['sections'])})")
     mat = materiaux(p)
     out = []
     for d in CANDIDATS_D:

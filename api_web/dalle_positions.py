@@ -79,11 +79,13 @@ rang de la couche (0 : la base). Rien de normatif n'est calculé ici : l'empilem
 import copy
 from typing import Dict, List, Optional, Sequence
 
+from beton import refus as RF
 from beton import position as P
 from beton.dalle import entree as EN_D
 from beton.dalle import moteur as MO_D
 from beton.predalle import moteur as MO_P
 
+from . import commun as C
 from . import dalle_nappes as NAP
 
 FACES = EN_D.FACES
@@ -413,9 +415,8 @@ def annoter(r: Dict, d: Dict) -> Dict:
 
 # ------------------------------------------------------------------ ce que la géométrie contredit (audit du 28/11/2026)
 def _cm(x: float) -> str:
-    """Une longueur d'un message, au 1/100 de cm sans zéro inutile : « 3,5 », « 18 », « 4,85 »."""
-    t = f"{x:.2f}".rstrip("0").rstrip(".")
-    return (t if t not in ("-0", "") else "0").replace(".", ",")
+    """Une longueur d'un message, au 1/100 de cm sans zéro inutile : « 3,5 », « 18 », « 4,85 » (``commun.nb``)."""
+    return C.nb(x, 2)
 
 
 def _dits(r: Dict, i: int) -> set:
@@ -557,10 +558,10 @@ def _peau_secondaire(r: Dict, d: Dict) -> None:
         if haut > h_pre + 1e-9:
             if treillis(d, s_d, "inf"):
                 quoi = (f"le treillis est dans la prédalle, ses fils {q.upper()} soudés sur les fils {p.upper()} (à "
-                        f"{_fr(c_r['e_reel'], 2)} cm, Ø{c_r['d']:g}) ; le dessus des fils {q.upper()}", "un treillis plus mince")
+                        f"{_fr(c_r['e_reel'], 2)} cm, Ø{RF.nombre(c_r['d'])}) ; le dessus des fils {q.upper()}", "un treillis plus mince")
             else:
                 quoi = (f"la base {q.upper()} est dans la prédalle, posée sur la base {p.upper()} (à {_fr(c_r['e_reel'], 2)} cm, "
-                        f"Ø{c_r['d']:g}) ; le dessus des barres {q.upper()}", "des barres plus minces")
+                        f"Ø{RF.nombre(c_r['d'])}) ; le dessus des barres {q.upper()}", "des barres plus minces")
             r["avertissements"].append({
                 "code": "secondaire_hors_predalle", "section": i, "face": f"inf_{q}", "e": c_r["e_reel"], "d": c_r["d"],
                 "haut": haut, "h_pre": h_pre,
@@ -570,7 +571,7 @@ def _peau_secondaire(r: Dict, d: Dict) -> None:
 
 def _fr(x: float, nd: int = 1) -> str:
     """Un nombre à la française pour un message (« 4,5 », « 5,02 ») — l'écriture des messages du moteur."""
-    return f"{x:.{nd}f}".replace(".", ",")
+    return C.fr(x, nd)
 
 
 # ------------------------------------------------------------------ monter, descendre une couche (DAL5c)
@@ -684,10 +685,10 @@ def candidats_base(d: Dict, i: int, f: str, familles: Optional[Sequence[str]] = 
     13/11/2026) : les barres à un autre espacement ne sont pas proposées ; sans lui, toutes celles du moteur."""
     MO = moteur(d)
     if f not in FACES:
-        raise ValueError(f"face : {' '.join(FACES)} attendu (reçu {f!r})")
+        raise ValueError(f"face : {' '.join(FACES)} attendu (reçu {RF.repete(f)})")
     sections = d.get("sections") or []
     if not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < len(sections):
-        raise ValueError(f"section n° {i!r} introuvable ({len(sections)} section(s))")
+        raise ValueError(f"section n° {RF.repete(i)} introuvable ({len(sections)} section(s))")
     fams = tuple(x for x in (familles or MO_D.FAMILLES) if x in MO_D.FAMILLES) or MO_D.FAMILLES
     base = sections[i]["faces"][f]["couches"][0]
     out = []

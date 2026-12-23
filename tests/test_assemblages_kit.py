@@ -398,9 +398,10 @@ if IMPORT_OK:
         and css.index("max-width:1350px") < css.index("st-key-asm_duo_") < css.index("max-width:1180px"))
     from acier.assemblages.pied_poteau.platine_beton import notation as NP_
     import inspect as _insp
-    chk("pied : la clé de rangée du moteur dite en clair (« y-:-200 » → « y− (y = -200 mm) »), une source pour "
+    # (lot DH, étape 5, reliquat 57 — le contrôle suit : « y = -200 mm » s'écrivait au trait d'union à l'écran)
+    chk("pied : la clé de rangée du moteur dite en clair (« y-:-200 » → « y− (y = −200 mm) »), une source pour "
         "l'écran (Vérifications, Répartition) et la note",
-        NP_.rangee_lisible("y-:-200") == "y− (y = -200 mm)" and NP_.rangee_lisible("x+:150") == "x+ (x = 150 mm)"
+        NP_.rangee_lisible("y-:-200") == "y− (y = −200 mm)" and NP_.rangee_lisible("x+:150") == "x+ (x = 150 mm)"
         and NP_.rangee_lisible("—") == "—" and _insp.getsource(ER_pp).count("rangee_lisible(") == 3
         and 'T["cle"] +' not in _insp.getsource(ER_pp))
     at4 = AppTest.from_string(

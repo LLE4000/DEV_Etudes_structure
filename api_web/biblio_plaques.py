@@ -307,10 +307,10 @@ def _feuille(res: Dict, o: Dict) -> List:
     con = [A.ligne("σ_max", "contrainte de flexion (fibres extrêmes)", "6·M_max/t²", f"6 × {n(res['M_abs_max'], 4)} × 1000 / {n(t)}²", r(res["sigma_max"], 1), "MPa",
                    "Navier", g == "sigma", "sigma")]
     k = res["controles"]
-    ctl = [A.ligne("convergence", "écart en recalculant avec la moitié des termes", "", "", f"{max(k['convergence_w'], k['convergence_M']):.1e}".replace(".", ",").replace("e", "·10^"), "",
+    ctl = [A.ligne("convergence", "écart en recalculant avec la moitié des termes", "", "", C.puissance(max(k["convergence_w"], k["convergence_M"]), 1), "",
                    "flèche et moments", False, "conv")]
     if "navier" in k:
-        ctl.append(A.ligne("Navier", "double série de sinus, au centre : écart avec Lévy", "", "", f"{max(k['navier']['ecart_w'], k['navier']['ecart_M']):.1e}".replace(".", ",").replace("e", "·10^"),
+        ctl.append(A.ligne("Navier", "double série de sinus, au centre : écart avec Lévy", "", "", C.puissance(max(k["navier"]["ecart_w"], k["navier"]["ecart_M"]), 1),
                            "", "T. & W.-K. § 28", False, "navier"))
     return [("Données", "", donnees), ("Flèche", "w = α·q·L⁴/D", fle), ("Moments de flexion", "M = β·q·L² · par mètre de largeur", mom), ("Contrainte", "", con),
             ("Contrôles du calcul", "", ctl)]

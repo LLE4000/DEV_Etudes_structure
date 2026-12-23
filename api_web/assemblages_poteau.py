@@ -32,13 +32,16 @@ from acier.assemblages.poutre_poteau.platine_about_poteau import (benchmark as B
                                                                   methode as MEPB, moteur as MPB, notation as NPB,
                                                                   schemas as SPB, synthese as YPB)
 from acier.bibliotheques import ORI_P, ORI_S
-from acier.formats import F, nb
 from acier.js import N, js_str
 
 from . import assemblages as A
 from . import assemblages_poutre as PP
 from . import commun as C
 from acier.profiles.designation import ecrite
+
+# (lot DH, étape 5) les nombres des textes de l'écran : ceux de ``commun`` — un résultat (``fr``), une saisie (``saisie``) —, le
+# signe « − » et les milliers à l'espace fine ; ``acier.formats.F`` et ``nb`` écrivaient « -2,64 MPa », « 22300 mm² »
+F, nb = C.fr, C.saisie
 
 # ------------------------------------------------------------------ copies nommées de l'écran Streamlit
 # (ecran_resultats.PERIMETRE_AILE du plat d'âme et des cornières ; le test les relit dans le module d'écran)
@@ -311,8 +314,8 @@ def matrice_cornieres(R):
     for x in ls:
         refs = YDC.refs_fusionnees([c["ref"] for c in (x["A"], x["B"]) if c])
         m = x["max"]["c"]
-        lignes.append([f"<b>{C.esc(x['lab'])}</b>", PP._cellule_aile(x["A"]), PP._cellule_aile(x["B"]),
-                       C.chip(A.taux_c(m, 1), A.niveau_c(m)), C.esc(refs)])
+        lignes.append([f"<b>{A.math_html(x['lab'])}</b>", PP._cellule_aile(x["A"]), PP._cellule_aile(x["B"]),
+                       C.chip(A.taux_c(m, 1), A.niveau_c(m)), A.math_html(refs)])
     return ('<div class="ck-g asm-large"><div class="ck-t">Cornières — aile A / aile B</div>'
             + A.tableau(["Vérification", "Aile A : E<sub>d</sub> / R<sub>d</sub> · η", "Aile B : E<sub>d</sub> / R<sub>d</sub> · η",
                          "max", "Réf."], lignes, droite=(1, 2, 3), classe="asm-tab asm-mat")

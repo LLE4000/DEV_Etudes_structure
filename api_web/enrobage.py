@@ -19,6 +19,7 @@ import math
 import re
 from typing import Dict, List, Optional, Sequence
 
+from beton import refus as RF
 from beton.enrobage import donnees as D
 from beton.enrobage import entree as EN
 from beton.enrobage import moteur as M
@@ -95,11 +96,11 @@ def _index(index) -> int:
     if index is None:
         return 0
     if isinstance(index, bool) or not isinstance(index, (int, float, str)):
-        raise ValueError(f"rang d'élément illisible : {index!r}")
+        raise ValueError(f"rang d'élément illisible : {RF.repete(index)}")
     try:
         return int(float(index))
     except (TypeError, ValueError, OverflowError):
-        raise ValueError(f"rang d'élément illisible : {index!r}") from None
+        raise ValueError(f"rang d'élément illisible : {RF.repete(index)}") from None
 
 
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
@@ -166,7 +167,7 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
         raise ValueError(f"sélecteur inconnu : {role}")
     m = re.search(r"(\d+)", str(nom))
     if not m:
-        raise ValueError(f"largeur illisible : {nom!r}")
+        raise ValueError(f"largeur illisible : {RF.repete(nom)}")
     etat["elements"][etat["actif"]] = EN.appliquer(_element(etat), "b_min", int(m.group(1)))
 
 
@@ -220,11 +221,11 @@ def formulaire(etat: Dict, res: Dict) -> str:
     s1 = (L("Nom", C.texte(["nom"], el["nom"], "ex. E1, poutre V3"), full=True)
           + L("Type", C.segments(["type"], el["type"], [(t, t) for t in D.TYPES]), full=True)
           + L("Position", C.segments(["position"], el["position"], [(p, p) for p in D.POSITIONS]), full=True)
-          + C.aide("La position n'entre dans aucun calcul (comme dans l'écran Streamlit) : elle aide à choisir la classe d'exposition."))
+          + C.aide("La position n'entre dans aucun calcul : elle aide à choisir la classe d'exposition."))
     # 2 · les armatures et la tolérance d'exécution (l'écran les groupe dans ses « Paramètres généraux » : Δc_dev
     # s'ajoute aux DEUX enrobages, durabilité et feu)
     s2 = (L("barre principale", C.num(["diam_barre"], el["diam_barre"], "mm", mini=D.DIAM_BARRE_MIN, maxi=D.DIAM_BARRE_MAX), "Ø",
-            f"Le plus gros Ø des armatures principales (« Ø max » de l'écran Streamlit), en mm entiers, de {D.DIAM_BARRE_MIN} à "
+            f"Le plus gros Ø des armatures principales, en mm entiers, de {D.DIAM_BARRE_MIN} à "
             f"{D.DIAM_BARRE_MAX}. c_min,b = Ø (barres individuelles, EN 1992-1-1 tab. 4.2) ; Ø/2 se retire de la distance à l'axe au feu.")
           + L("étrier / cadre", C.num(["diam_etrier"], el["diam_etrier"], "mm", mini=D.DIAM_ETRIER_MIN, maxi=D.DIAM_ETRIER_MAX), "Ø<sub>e</sub>",
               D.AIDE_ETRIER + f" 0 : pas d'étrier (dalle, voile sans barre extérieure) ; {D.DIAM_ETRIER_MAX} mm au plus.")
@@ -242,7 +243,7 @@ def formulaire(etat: Dict, res: Dict) -> str:
                                              for k in D.CLASSES_STRUCTURALES]), full=True,
               aide=D.AIDE_CLASSE_STRUCT + " Le menu donne c_min,dur pour l'exposition choisie.")
           + C.aide(f"Classe proposée pour {C.esc(expo)} : <b>{_proposee(expo)}</b> — elle est reprise quand l'exposition change et "
-                   "que la classe proposée change (comme dans l'écran Streamlit)."))
+                   "que la classe proposée change."))
     # 4 · le feu
     s4 = C.case(["feu"], el["feu"], C.esc(D.LIBELLE_FEU))
     f = res["feu"]
@@ -312,8 +313,8 @@ def _lignes_feu(res: Dict) -> List[Dict]:
     cfm = "max(a − Ø/2 − Ø<sub>e</sub> ; 0)" if _etrier(res) else "max(a − Ø/2 ; 0)"
     rows = [("a", "a", f"distance à l'axe · {f['r']}", f"lue pour {f['r']}" + (f" · b ≥ {f['b_min']} mm" if f["b_min"] else ""), f["a"],
              f"EC2-1-2 tab. {f['tableau']}"),
-            ("c_feu_min", "c<sub>feu,min</sub>", "au nu de l'étrier" if _etrier(res) else "au nu de la barre", cfm, f["c_min"], "convention de l'écran"),
-            ("c_nom_feu", "c<sub>nom,feu</sub>", "nominal · feu", "c<sub>feu,min</sub> + Δc<sub>dev</sub>", f["c_nom"], "convention de l'écran")]
+            ("c_feu_min", "c<sub>feu,min</sub>", "au nu de l'étrier" if _etrier(res) else "au nu de la barre", cfm, f["c_min"], "convention"),
+            ("c_nom_feu", "c<sub>nom,feu</sub>", "nominal · feu", "c<sub>feu,min</sub> + Δc<sub>dev</sub>", f["c_nom"], "convention")]
     # (audit du 28/11/2026, PBB-18) la distance à l'axe a n'est pas une PART de l'enrobage retenu (elle comprend Ø/2 et
     # l'étrier) : sa ligne n'a pas de taux — « 113 % » se lisait comme un dépassement
     return [{"nom": sym, "sous": sous, "formule": fo, "valeur": f"{_mm(v)} mm", "limite": ref,
@@ -358,7 +359,7 @@ def _fx_retenu(res: Dict) -> str:
     else:
         lignes = [{"parts": ["c_nom", "max(c_nom,dur ; c_nom,feu)", f"max({_mm(res['c_nom_dur'])} ; {_mm(res['c_nom_feu'])})"],
                    "res": f"{_mm(res['c_nom'])} mm"}]
-        pied = f'<div class="hint">Gouverné par {GOUV[res["gouvernant"]]} (à égalité, la durabilité, comme l\'écran).</div>'
+        pied = f'<div class="hint">Gouverné par {GOUV[res["gouvernant"]]} (à égalité, la durabilité).</div>'
     return f'<div class="ck-g"><div class="ck-t">Enrobage nominal retenu</div>{C.lignes_fx(lignes)}{pied}</div>'
 
 
@@ -403,7 +404,7 @@ def _fenetres(res: Dict, nom: str) -> str:
                    "formule": f"c<sub>nom,dur</sub> · feu {NON_COUVERT}" if sans_valeur else "max(c<sub>nom,dur</sub> ; c<sub>nom,feu</sub>)",
                    "valeur": f"{_mm(res['c_nom'])} mm", "limite": "le plus grand", "taux": 100 if res["c_nom"] else 0, "niveau": "c", "gov": True})
     detail = _fx_retenu(res) + _fx_dur(res) + (_fx_feu(res) if res["feu"] else "")
-    out += C.fenetre_calcul("retenu", f"{n} · enrobage nominal retenu", "max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit",
+    out += C.fenetre_calcul("retenu", f"{n} · enrobage nominal retenu", "max(durabilité EN 1992-1-1 ; feu EN 1992-1-2)",
                             hyps, lignes,
                             detail, _regles(res, ("c_nom",)))
     return out
@@ -501,13 +502,13 @@ def vue_tableaux(res: Dict) -> str:
             cel += f'<td class="{cls}">{D.C_MIN_DUR[s][j]}</td>'
         prop = " · proposée" if s == d["classe_structurale_proposee"] else ""
         corps += f'<tr><th>{s}<small>{prop}</small></th>{cel}</tr>'
-    t1 = (f'<div class="en-bloc"><div class="en-tt">c<sub>min,dur</sub> (mm) · tableau de l\'écran (EN 1992-1-1 tab. 4.4N)</div>'
+    t1 = (f'<div class="en-bloc"><div class="en-tt">c<sub>min,dur</sub> (mm) · EN 1992-1-1 tab. 4.4N</div>'
           f'<table class="en-tab"><thead><tr><th>Classe</th>{tete}</tr></thead><tbody>{corps}</tbody></table></div>')
     t = el["type"]
     f = res["feu"]
     # d'où vient le tableau du feu : l'écran Streamlit (dalles, poutres) ou la norme, par la bibliothèque (poteaux, voiles)
     origine = {"Poteau": "de l'EN 1992-1-2:2004 · μ<sub>fi</sub> = 0,7, exposé sur plus d'un côté",
-               "Voile": "de l'EN 1992-1-2:2004 · μ<sub>fi</sub> = 0,7, une face exposée"}.get(t, "de l'écran")
+               "Voile": "de l'EN 1992-1-2:2004 · μ<sub>fi</sub> = 0,7, une face exposée"}.get(t, "· valeurs du bureau")
     if t in D.TYPES_VARIANTES:
         tab = D.FEU_POUTRE if t == "Poutre" else D.FEU_POTEAU
         n = max(len(v) for v in tab.values())
@@ -533,8 +534,8 @@ def vue_tableaux(res: Dict) -> str:
         t2 = (f'<div class="en-bloc"><div class="en-tt">a (mm) · {t.lower()} · tableau {M.TABLEAUX_FEU[t]} {origine}</div>'
               f'<table class="en-tab feu"><thead><tr><th>Durée</th>{"".join(f"<th>{r}</th>" for r in D.R_LEVELS)}</tr></thead>'
               f'<tbody><tr><th>a</th>{cel}</tr></tbody></table></div>')
-    pied = ("c<sub>min,dur</sub>, dalles et poutres : valeurs reprises telles quelles de l'écran Streamlit (« alignées ANB — à valider par "
-            "l'ingénieur ») ; poteaux (tableau 5.2a) et voiles (tableau 5.4) : lus dans la norme par la bibliothèque depuis le 10/11/2026. "
+    pied = ("c<sub>min,dur</sub>, dalles et poutres : valeurs du bureau (« alignées ANB — à valider par "
+            "l'ingénieur ») ; poteaux (tableau 5.2a) et voiles (tableau 5.4) : lus dans la norme. "
             "Le calcul complet : Bibliothèque › Enrobages › Calcul.")
     return f'<div class="en-vue">{t1}{t2}<div class="en-pied">{pied}</div></div>'
 
@@ -547,7 +548,7 @@ def resultat(etat: Dict) -> Dict:
     nom = el.get("nom") or f"Élément {etat['actif'] + 1}"
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; ce que les barres montrent, et la réserve « à
     #  valider par l'ingénieur », restent écrits à la fin du résultat)
-    pied = ('<div class="pinfos en-leg"><span>Barres : part de c<sub>nom</sub> retenu · valeurs ANB de l\'écran, à valider par '
+    pied = ('<div class="pinfos en-leg"><span>Barres : part de c<sub>nom</sub> retenu · valeurs ANB à valider par '
             'l\'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5</span></div>')
     # en tête du résultat : le calcul d'enrobage a changé de lieu (ce module reste servi pour les notes existantes)
     corps = (f'<div class="pbody">{C.message(BANDEAU)}{_verdict(res)}{_synthese(res)}<div class="els">{_lignes(res)}</div>'
@@ -557,7 +558,7 @@ def resultat(etat: Dict) -> Dict:
               f" · Δc<sub>dev</sub> {el['delta_dev']} mm" + (f" · {f['r']}" if f else ""))
     vues = [{"cle": "coupe", "titre": TITRES_VUE[el["type"]], "court": "Coupe", "svg": DE.coupe("en_coupe", res),
              "legende": f"c_nom = {C.nb(res['c_nom'], 1)} mm"},
-            {"cle": "tableaux", "titre": "Tableaux de l'écran", "court": "Tableaux", "svg": vue_tableaux(res),
+            {"cle": "tableaux", "titre": "Tableaux", "court": "Tableaux", "svg": vue_tableaux(res),
              "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée"}]
     return {"resultat": corps, "volets": _fenetres(res, nom), "vues": vues, "phrase": phrase, "statut_html": C.statut("i"),
             "resume": resume_note(etat, resultats), "donnees": formulaire(etat, res), "elements": elements(etat, resultats)}

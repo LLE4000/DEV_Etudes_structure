@@ -33,6 +33,7 @@ nominale, s, C_d, courbes et classes) n'en sont pas.
 import math
 from typing import Dict, List, Optional
 
+from acier import ecriture as ECR
 from . import section as SE
 from .resultat import Refus
 
@@ -184,14 +185,14 @@ def classeurs(s: Dict, Ld: float, lambda_E: float, Cd: float = 1.0, semelle: str
     {"cas": "classeurs", "lambda" (λ_e,d), "lambda_bar", "classe", "classe_norme", "regle", "n", "Phi", "phi" (φ_d),
     "phi_prolonge", "h", "b", "tf", "Lc" (L_d), "Cd", "semelle", "corrections"} (sans la correction 4, qui dépend de f_y)."""
     if not CD_MIN <= Cd <= CD_MAX:
-        raise Refus(f"le coefficient de moment C_d du déversement doit être entre {CD_MIN:g} et {CD_MAX:g} : {Cd!r}")
+        raise Refus(f"le coefficient de moment C_d du déversement doit être entre {CD_MIN:g} et {CD_MAX:g} : {ECR.repete(Cd)}")
     g = geometrie(s, semelle)
     if not g["h"] or not g["b"] or not g["tf"]:
         raise Refus("h, b et t_f manquent : le déversement des classeurs en dépend")
     lam = K_CLASSEURS * math.sqrt(Ld * g["h"] / (g["b"] * g["tf"] * Cd))
     lb = lam / lambda_E
     if classe_imposee is not None and classe_imposee not in CLASSES:
-        raise Refus(f"classe de déversement : a, b, c ou d — reçu {classe_imposee!r}")
+        raise Refus(f"classe de déversement : a, b, c ou d — reçu {ECR.repete(classe_imposee)}")
     try:                    # la classe du tableau 12, même quand une autre est imposée (l'alerte la compare)
         cl = classe(s, g["h"], g["b"], g["tf"])
     except AFournir:

@@ -82,10 +82,13 @@ def groupes_types_hourdis(extra: Optional[List[Dict]] = None) -> List[Tuple[Opti
     return out
 
 
+TRANSCRIT_DANS = "la bibliothèque Béton du site"   # où le lire : jamais le chemin du fichier (lot DH, étape 5)
+
+
 def resume_catalogues(types: Dict[str, Dict]) -> List[Dict]:
     """Une ligne par catalogue de fabricant présent dans ``types`` (les variantes qui portent ``catalogue``) : titre,
     profils, nombre de variantes, plus petite et plus grande M_Rd et V_Rd (des valeurs du fabricant, choisies parmi
-    celles qu'il nomme), nature, document et fichier transcrit — ce que les onglets Méthode montrent au lieu d'une
+    celles qu'il nomme), nature, document et où il est transcrit — ce que les onglets Méthode montrent au lieu d'une
     ligne par variante."""
     par = {}
     for d in types.values():
@@ -97,7 +100,7 @@ def resume_catalogues(types: Dict[str, Dict]) -> List[Dict]:
         out.append({"cle": cle, "titre": f"Hourdis {KH.titre(cat)}", "profils": list(dict.fromkeys(d["profil"] for d in ds)),
                     "variantes": len(ds), "M_min": min(d["M_Rd"] for d in ds), "M_max": max(d["M_Rd"] for d in ds),
                     "V_min": min(d["V_Rd"] for d in ds), "V_max": max(d["V_Rd"] for d in ds), "nature": ds[0]["nature"],
-                    "document": cat["meta"]["document"], "fichier": f"beton/donnees/hourdis/{cle}.json"})
+                    "document": cat["meta"]["document"], "fichier": TRANSCRIT_DANS})
     return out
 
 

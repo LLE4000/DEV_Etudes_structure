@@ -54,6 +54,7 @@ import copy
 import math
 from typing import Dict, List, Optional
 
+from beton import refus as RF
 from . import tableau as T
 
 REFERENCE = T.REFERENCE
@@ -68,8 +69,7 @@ AS_REQ_MAX = 1e6            # mm² ou mm²/m : au-delà, la saisie est absurde (
 
 def _nombre_txt(x: float) -> str:
     """Un nombre d'un message, à la française : « 1 250,5 » (espace fine des milliers, virgule, deux décimales au plus)."""
-    s = f"{x:,.2f}".rstrip("0").rstrip(".")
-    return s.replace(",", "\u202f").replace(".", ",")
+    return RF.nombre(round(x, 2))
 
 
 def section_txt(As: float, req: float) -> str:
@@ -124,7 +124,7 @@ def nouveau_besoin(nom: str = "Repère 1") -> Dict:
 # ------------------------------------------------------------------ la relecture d'un besoin
 def _nombre(x, nom: str) -> float:
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{nom} : un nombre est attendu (reçu {x!r})")
+        raise ValueError(f"{nom} : un nombre est attendu (reçu {RF.repete(x)})")
     x = float(x)
     if not math.isfinite(x):
         raise ValueError(f"{nom} : nombre infini ou indéfini")
@@ -134,7 +134,7 @@ def _nombre(x, nom: str) -> float:
 def _entier(x, nom: str) -> int:
     v = _nombre(x, nom)
     if v != int(v):
-        raise ValueError(f"{nom} : un nombre entier est attendu (reçu {x!r})")
+        raise ValueError(f"{nom} : un nombre entier est attendu (reçu {RF.repete(x)})")
     return int(v)
 
 
@@ -158,7 +158,7 @@ def normaliser(besoin: Dict) -> Dict:
     if len(out["nom"]) > NOM_MAX:
         raise ValueError(f"le nom du repère va jusqu'à {NOM_MAX} caractères (reçu {len(out['nom'])})")
     if b["mode"] not in MODES:
-        raise ValueError(f"mode inconnu : {b['mode']!r} (barres ou nappe)")
+        raise ValueError(f"mode inconnu : {RF.repete(b['mode'])} (barres ou nappe)")
     out["mode"] = b["mode"]
     out["As_req"] = _nombre(b["As_req"], "Section requise") + 0.0          # + 0.0 : « -0 » devient 0
     if out["As_req"] < 0:
@@ -170,11 +170,11 @@ def normaliser(besoin: Dict) -> Dict:
     if not 1 <= out["n"] <= N_MAX_SAISIE:
         raise ValueError(f"le nombre de barres va de 1 à {N_MAX_SAISIE}")
     if b["espacement"] != LIBRE and b["espacement"] not in _ESP:
-        raise ValueError(f"espacement inconnu : {b['espacement']!r}")
+        raise ValueError(f"espacement inconnu : {RF.repete(b['espacement'])}")
     out["espacement"] = b["espacement"]
     out["e_libre"] = _nombre(b["e_libre"], "Espacement")
     if not 0 < out["e_libre"] <= E_LIBRE_MAX:
-        raise ValueError(f"l'espacement doit être compris entre 0 (exclu) et {E_LIBRE_MAX:g} cm (une barre par mètre au moins)")
+        raise ValueError(f"l'espacement doit être compris entre 0 (exclu) et {RF.nombre(E_LIBRE_MAX)} cm (une barre par mètre au moins)")
     out["d_min"], out["d_max"] = _diametre(b["d_min"], "Ø mini"), _diametre(b["d_max"], "Ø maxi")
     if out["d_min"] > out["d_max"]:
         raise ValueError(f"Ø mini ({out['d_min']}) plus grand que Ø maxi ({out['d_max']})")

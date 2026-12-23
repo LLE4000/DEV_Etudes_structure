@@ -41,6 +41,7 @@ import datetime as _dt
 import math
 import re
 
+from beton import refus as RF
 from . import releve as RL
 
 # ------------------------------------------------------------------ les adresses et les constantes de l'écran
@@ -71,7 +72,7 @@ def _date(x, quoi: str) -> _dt.date:
     if isinstance(x, _dt.date):
         return x
     if not isinstance(x, str) or not _JOUR.match(x):
-        raise ValueError(f"{quoi} : une date AAAA-MM-JJ est attendue (reçu {str(x)[:40]!r})")
+        raise ValueError(f"{quoi} : une date AAAA-MM-JJ est attendue (reçu {RF.repete(str(x)[:40])})")
     try:
         return _dt.date.fromisoformat(x)
     except ValueError:

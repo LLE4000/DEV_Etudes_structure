@@ -280,9 +280,11 @@ print("\n=== FC-15 · y_s négatif : « − », pas « - » ===")
 ys = next(li for _t, ls in AC.formules(P["UPN 200"]) for li in ls if li["cle"] == "y_s")
 fen = texte(AC.fenetre_fiche(P["UPN 200"]))
 fic = texte(AC._table_fiche(P["UPN 200"], []))
-chk("FC-15 · UPN 200, fenêtre de calcul : y_s = « −40,2 mm », comme les valeurs substituées « (−…) » (avant : « -40,2 mm », un trait d'union) ; "
-    "la fiche et les exports gardent « -40,2 » (CAT.formater, parité avec l'écran Streamlit)", ys["res"] == "−40,2 mm" and "−40,2 mm" in fen
-    and "-40,2" not in fen and "-40,2" in fic and CAT.formater(P["UPN 200"]["y_s"], "y_s") == "-40,2", (ys["res"], CAT.formater(P["UPN 200"]["y_s"], "y_s")))
+# (lot DH, étape 5, reliquat 57 — le contrôle suit : la fiche gardait « -40,2 », écrite par CAT.formater ; il écrit « − » lui-même,
+#  et les deux écrans qui le lisent avec lui)
+chk("FC-15 · UPN 200 : y_s = « −40,2 mm » dans la fenêtre de calcul ET dans la fiche (avant : « -40,2 », un trait d'union)",
+    ys["res"] == "−40,2 mm" and "−40,2 mm" in fen and "-40,2" not in fen and "−40,2" in fic and "-40,2" not in fic
+    and CAT.formater(P["UPN 200"]["y_s"], "y_s") == "−40,2", (ys["res"], CAT.formater(P["UPN 200"]["y_s"], "y_s")))
 
 # ====================================================================== FC-16 · le sélecteur au-delà de 999 %
 print("\n=== FC-16 · le sélecteur écrit « > 999 % » ===")

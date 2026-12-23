@@ -25,6 +25,7 @@ import json
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from acier import ecriture as ECR
 from acier.barre import combinaisons as CO
 from acier.barre import entree as EN
 from acier.barre import moteur as MO
@@ -324,7 +325,7 @@ def normaliser(etat: Dict) -> Dict:
     lire = (lambda e: e) if neuve else _de_v2 if version == VERSION else _migrer
     impression = etat.get(IMPRESSION, _impression_deduite(etat))
     if impression not in IMPRESSIONS:
-        raise ValueError(f"impression de la note : {', '.join(IMPRESSIONS)} — reçu {str(impression)[:20]!r}")
+        raise ValueError(f"impression de la note : {', '.join(IMPRESSIONS)} — reçu {ECR.repete(str(impression)[:20])}")
     out = etat_de([], impression=impression)
     for i, e in enumerate(els):
         try:
@@ -995,13 +996,13 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
     """Le clic dans le sélecteur : le profilé devient celui de la barre — (lot C, C6) un PRS de la bibliothèque (le carnet)
     y apporte une copie de ses plats et sa nuance ; un profilé du catalogue efface le PRS."""
     if role != ROLE:
-        raise KeyError(f"sélecteur inconnu : {role!r}")
+        raise KeyError(f"sélecteur inconnu : {ECR.repete(role)}")
     el = copy.deepcopy(_el(etat))
     entree = next((e for e in PP.lire_carnet(etat.get("carnet")) if e["nom"] == nom), None)
     if entree is not None:
         PP.prendre(el, entree)
     elif CAT.par_nom().get(nom, {}).get("famille") not in FAMILLES:
-        raise ValueError(f"profilé inconnu : {nom!r}")
+        raise ValueError(f"profilé inconnu : {ECR.repete(nom)}")
     else:
         el.update(profil=nom, prs=None)
         el["parametres"].pop(PP.SOUDEE, None)
@@ -1248,7 +1249,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     par le moteur avec les méthodes de la barre : son taux le plus fort ; le retenu (✓) et le plus léger qui tient (★)
     marqués. Un profilé qu'une méthode ne couvre pas le dit, sans couleur de conformité."""
     if role != ROLE:
-        raise KeyError(f"sélecteur inconnu : {role!r}")
+        raise KeyError(f"sélecteur inconnu : {ECR.repete(role)}")
     el = _el(etat)
     if el.get("prs") is not None:          # (lot C, C6) un PRS : la bibliothèque des PRS, jamais le catalogue calculé avec ses plats
         return _selecteur_prs(etat, el)

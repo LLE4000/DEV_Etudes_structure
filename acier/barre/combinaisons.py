@@ -40,6 +40,7 @@ import math
 from itertools import combinations, product
 from typing import Dict, List, Optional, Sequence
 
+from acier import ecriture as ECR
 from . import parametres as PA
 from .resultat import BLOQUE, NON_COUVERT, Refus, fixe, fr
 
@@ -109,7 +110,7 @@ def _trier(cas: Sequence[Dict]):
     perm, var = [], []
     for i, c in enumerate(cas):
         if c.get("nature") not in NATURES:
-            raise Refus(f"cas « {c.get('nom')} » : nature inconnue ({c.get('nature')!r})")
+            raise Refus(f"cas « {c.get('nom')} » : nature inconnue ({ECR.repete(c.get('nature'))})")
         (perm if c["nature"] == PERMANENT else var).append(i)
     n = len({cas[i]["nature"] for i in var})
     if n > VARIABLES_MAX:

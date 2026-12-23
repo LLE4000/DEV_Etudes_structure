@@ -44,7 +44,7 @@ def signe(s: str) -> str:
     return s[1:] if not s.strip("-0,") else MOINS + s[1:]
 
 
-def _grouper(ent: str) -> str:
+def grouper(ent: str) -> str:
     """La partie entière en tranches de trois chiffres, séparées par l'espace fine insécable (le signe gardé devant)."""
     moins, chiffres = ("-", ent[1:]) if ent.startswith("-") else ("", ent)
     tranches = []
@@ -65,7 +65,7 @@ def saisie(x, nd: int = 0, dec: int = 3) -> str:
     ent, virgule, d = s.partition(",")
     if nd > 0:
         virgule, d = ",", d.ljust(int(nd), "0")
-    return signe(_grouper(ent) + virgule + d)
+    return signe(grouper(ent) + virgule + d)
 
 
 # ------------------------------------------------------------------ LA VALEUR QU'UN REFUS RÉPÈTE (lot DH, étape 5)
@@ -81,6 +81,8 @@ def exacte(x) -> str:
     fine, le signe « − » — « 5,5 », « 5 000,5 », « −20 », « 355,0000001 » ; « » sans valeur, « — » si non finie."""
     if x is None:
         return ""
+    if isinstance(x, numbers.Integral):                     # (un entier se répète entier, si long soit-il)
+        return signe(grouper(str(int(x))))
     v = float(x)
     if v != v or v in (float("inf"), float("-inf")):
         return "—"

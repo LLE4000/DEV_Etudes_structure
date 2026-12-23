@@ -49,6 +49,7 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Dict, List, Optional
 
+from acier import ecriture as ECR
 from acier import boulonnerie as BO
 from acier import resistances as RS
 
@@ -77,9 +78,9 @@ def diametre(nom: str) -> int:
     try:
         d = int(s)
     except ValueError:
-        raise ValueError(f"tige inconnue : {nom!r}")
+        raise ValueError(f"tige inconnue : {ECR.repete(nom)}")
     if d not in PAS:
-        raise ValueError(f"tige inconnue : {nom!r} (M{DIAMETRES[0]} à M{DIAMETRES[-1]})")
+        raise ValueError(f"tige inconnue : {ECR.repete(nom)} (M{DIAMETRES[0]} à M{DIAMETRES[-1]})")
     return d
 
 
@@ -124,7 +125,7 @@ SOURCE_CLASSES = ("f_ub et f_yb : la désignation de la classe (EN ISO 898-1 : f
 def f_ub(classe: str) -> float:
     """Résistance ultime nominale (MPa) : cent fois le premier nombre de la classe (« 8.8 » → 800)."""
     if classe not in CLASSES:
-        raise ValueError(f"classe inconnue : {classe!r} ({', '.join(CLASSES)})")
+        raise ValueError(f"classe inconnue : {ECR.repete(classe)} ({', '.join(CLASSES)})")
     return 100.0 * int(classe.split(".")[0])
 
 
@@ -135,7 +136,7 @@ def f_yb(classe: str) -> float:
 
 def alpha_v(classe: str) -> float:
     if classe not in ALPHA_V:
-        raise ValueError(f"classe inconnue : {classe!r}")
+        raise ValueError(f"classe inconnue : {ECR.repete(classe)}")
     return ALPHA_V[classe]
 
 
@@ -154,7 +155,7 @@ SOURCE_FILETAGE = "EN 1993-1-8:2005 §3.6.1(3)"
 
 def facteur_filetage(filetage: str) -> float:
     if filetage not in FILETAGES:
-        raise ValueError(f"filetage inconnu : {filetage!r} ({', '.join(FILETAGES)})")
+        raise ValueError(f"filetage inconnu : {ECR.repete(filetage)} ({', '.join(FILETAGES)})")
     return FILETAGES[filetage][1]
 
 
@@ -182,7 +183,7 @@ def rapport_elu_service(part_permanente: float) -> float:
     """Le rapport de l'effort ELU à l'effort de service pour des actions toutes DÉFAVORABLES dont la part permanente est
     ``part_permanente`` (0 à 1) : (γ_G · G + γ_Q · Q) / (G + Q) — 1,5 sans permanente, 1,35 sans variable."""
     if not 0.0 <= part_permanente <= 1.0:
-        raise ValueError(f"part permanente hors de [0 ; 1] : {part_permanente!r}")
+        raise ValueError(f"part permanente hors de [0 ; 1] : {ECR.repete(part_permanente)}")
     return GAMMA_G_ELU * part_permanente + GAMMA_Q_ELU * (1.0 - part_permanente)
 
 

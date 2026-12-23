@@ -47,6 +47,7 @@ gabarits dans acier/barre/formules.py) et les alertes. L'écran et la note compo
 import math
 from typing import Dict, List, Optional
 
+from acier import ecriture as ECR
 from acier import formats as FMT
 from acier import materiaux as MA
 
@@ -119,9 +120,9 @@ def coefficient_C(mode: str = "unite", psi: float = 1.0) -> float:
         return C_CHARGES
     if mode == "moments":
         if not -1.0 <= psi <= 1.0:
-            raise Refus(f"ψ = M₂/M₁ doit être entre −1 et 1 (|M₂| ≤ |M₁|) : {psi!r}")
+            raise Refus(f"ψ = M₂/M₁ doit être entre −1 et 1 (|M₂| ≤ |M₁|) : {ECR.repete(psi)}")
         return math.sqrt(0.3 * (1.0 + psi * psi) + 0.4 * psi)
-    raise Refus(f"mode du coefficient C inconnu : {mode!r}")
+    raise Refus(f"mode du coefficient C inconnu : {ECR.repete(mode)}")
 
 
 def courbes(s: Dict) -> Dict:
@@ -190,7 +191,7 @@ def deversement(s: Dict, Lc: Optional[float], fy: float, courbe_z: str, variante
     if s["forme"] in ("tube_rond", "tube_carre"):
         return {"cas": "sans_objet", "phi": 1.0}
     if variante not in DE.VARIANTES:
-        raise Refus(f"variante du déversement : {', '.join(DE.VARIANTES)} — reçu {variante!r}")
+        raise Refus(f"variante du déversement : {', '.join(DE.VARIANTES)} — reçu {ECR.repete(variante)}")
     lE = lambda_E(fy)
     if s["forme"] == "I" and variante == "classeurs":
         return DE.classeurs(s, Lc, lE, Cd, semelle, classe)
@@ -218,7 +219,7 @@ def _lire(d: Dict) -> Dict:
     for k, defaut in (("fy", None), ("s", S_DEFAUT), ("P", 0.0), ("My", 0.0), ("Mz", 0.0), ("Vy", 0.0), ("Vz", 0.0)):
         v = d.get(k, defaut)
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-            raise Refus(f"« {k} » doit être un nombre : {v!r}")
+            raise Refus(f"« {k} » doit être un nombre : {ECR.repete(v)}")
         out[k] = float(v)
     if out["fy"] <= 0:
         raise Refus("la limite élastique f_y doit être positive")
@@ -233,7 +234,7 @@ def _lire(d: Dict) -> Dict:
             raise Refus(f"axe {a} : la longueur L doit être positive ou nulle et le coefficient u positif")
         courbe = ax.get("courbe")
         if courbe is not None and courbe not in COURBES:
-            raise Refus(f"axe {a} : une seule courbe, a, b ou c — reçu {courbe!r}")
+            raise Refus(f"axe {a} : une seule courbe, a, b ou c — reçu {ECR.repete(courbe)}")
         out["axes"][a] = {"L": L, "u": u, "courbe": courbe}
     C = d.get("C") or {}
     out["C"] = {}
@@ -257,11 +258,11 @@ def _lire(d: Dict) -> Dict:
         raise Refus(f"le coefficient de moment C_d du déversement doit être entre {FMT.nb(DE.CD_MIN)} et {FMT.nb(DE.CD_MAX)} : {FMT.nb(Cd)}")
     out["deversement"]["Cd"] = float(Cd)
     if out["deversement"]["variante"] not in DE.VARIANTES:
-        raise Refus(f"variante du déversement : {', '.join(DE.VARIANTES)} — reçu {out['deversement']['variante']!r}")
+        raise Refus(f"variante du déversement : {', '.join(DE.VARIANTES)} — reçu {ECR.repete(out['deversement']['variante'])}")
     if out["deversement"]["classe"] is not None and out["deversement"]["classe"] not in DE.CLASSES:
-        raise Refus(f"classe de déversement : a, b, c ou d — reçu {out['deversement']['classe']!r}")
+        raise Refus(f"classe de déversement : a, b, c ou d — reçu {ECR.repete(out['deversement']['classe'])}")
     if out["deversement"]["semelle"] not in (None, "haut", "bas"):
-        raise Refus(f"semelle comprimée : haut ou bas — reçu {out['deversement']['semelle']!r}")
+        raise Refus(f"semelle comprimée : haut ou bas — reçu {ECR.repete(out['deversement']['semelle'])}")
     return out
 
 

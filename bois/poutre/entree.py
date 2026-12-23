@@ -40,6 +40,7 @@ import copy
 import math
 from typing import Dict, List, Optional, Tuple
 
+from beton import refus as RF
 from . import donnees as D
 
 CLES = ("nom", "essence", "classe", "standard", "section", "b", "h", "L", "charges", "appui", "maintien", "service", "gamma_G",
@@ -117,7 +118,7 @@ def essence_de(essence, classe: str) -> str:
     if essence is None:
         return D.ESSENCE_DEFAUT_TYPE[typ]
     if not isinstance(essence, str) or essence not in D.CLES_ESSENCE:
-        raise ValueError(f"L'essence : {essence!r} n'est pas proposée ({', '.join(D.CLES_ESSENCE)})")
+        raise ValueError(f"L'essence : {RF.repete(essence)} n'est pas proposée ({', '.join(D.CLES_ESSENCE)})")
     if D.TYPE_ESSENCE[essence] != typ:
         raise ValueError(f"L'essence « {D.LIBELLES_ESSENCE[essence]} » est un {D.LIBELLES_TYPE[D.TYPE_ESSENCE[essence]]} : la classe {classe} "
                          f"({D.LIBELLES_TYPE[typ]}) ne lui convient pas — choisir une classe {', '.join(D.classes_du_type(D.TYPE_ESSENCE[essence])[:2])}…")
@@ -157,10 +158,10 @@ def nouvelle_poutre(nom: str = D.DEFAUTS["nom"]) -> Dict:
 def _nombre(x, chemin: str) -> float:
     lib = LIBELLES[chemin]
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{_maj(lib)} : un nombre est attendu (reçu : {x!r})")
+        raise ValueError(f"{_maj(lib)} : un nombre est attendu (reçu : {RF.repete(x)})")
     v = float(x)
     if not math.isfinite(v):
-        raise ValueError(f"{_maj(lib)} : un nombre fini est attendu (reçu : {x!r})")
+        raise ValueError(f"{_maj(lib)} : un nombre fini est attendu (reçu : {RF.repete(x)})")
     mini, maxi, unite, _ = D.BORNES[chemin]
     if v < mini or v > maxi:
         u = f" {unite}" if unite else ""
@@ -171,13 +172,13 @@ def _nombre(x, chemin: str) -> float:
 def _parmi(x, chemin: str, permis, dire=str):
     """``x`` est l'une des valeurs permises, DU MÊME TYPE (1.0 ou True ne sont pas la classe de service 1)."""
     if isinstance(x, bool) or not any(type(x) is type(q) and x == q for q in permis):
-        raise ValueError(f"{_maj(LIBELLES[chemin])} : {x!r} n'est pas proposé ({', '.join(dire(q) for q in permis)})")
+        raise ValueError(f"{_maj(LIBELLES[chemin])} : {RF.repete(x)} n'est pas proposé ({', '.join(dire(q) for q in permis)})")
     return x
 
 
 def _case(x, chemin: str) -> bool:
     if not isinstance(x, bool):
-        raise ValueError(f"{_maj(LIBELLES[chemin])} : vrai ou faux est attendu (reçu : {x!r})")
+        raise ValueError(f"{_maj(LIBELLES[chemin])} : vrai ou faux est attendu (reçu : {RF.repete(x)})")
     return x
 
 
@@ -211,12 +212,12 @@ def normaliser(poutre: Dict) -> Dict:
 
     nom = lire("nom")
     if not isinstance(nom, str):
-        raise ValueError(f"Le nom : un texte est attendu (reçu : {nom!r})")
+        raise ValueError(f"Le nom : un texte est attendu (reçu : {RF.repete(nom)})")
     if len(nom) > D.NOM_MAX:
         raise ValueError(f"Le nom est trop long : {len(nom)} caractères (au plus {D.NOM_MAX})")
     classe = lire("classe")
     if not isinstance(classe, str) or classe not in D.CLASSES:
-        raise ValueError(f"La classe de résistance : {classe!r} n'est pas proposée ({', '.join(D.CLASSES)})")
+        raise ValueError(f"La classe de résistance : {RF.repete(classe)} n'est pas proposée ({', '.join(D.CLASSES)})")
     typ = D.CLASSES[classe]["type"]
     out = {"nom": nom, "essence": essence_de(poutre.get("essence"), classe), "classe": classe, "standard": _case(lire("standard"), "standard")}
 
@@ -225,7 +226,7 @@ def normaliser(poutre: Dict) -> Dict:
     if section is None:
         section = D.SECTION_DEFAUT[typ]
     if not isinstance(section, str):
-        raise ValueError(f"La section standard : un texte « b x h » est attendu (reçu : {section!r})")
+        raise ValueError(f"La section standard : un texte « b x h » est attendu (reçu : {RF.repete(section)})")
     b_std, h_std = section_standard(typ, section)
     out["section"] = section
     if out["standard"]:

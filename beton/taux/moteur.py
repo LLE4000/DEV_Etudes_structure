@@ -58,6 +58,7 @@ import io
 import math
 from typing import Dict, List, Tuple
 
+from beton import refus as RF
 from . import entree as EN
 from . import geometrie as GE
 from .entree import normaliser, nouvelle_poutre  # noqa: F401 — l'API
@@ -157,7 +158,7 @@ def contour_ligne(forme: str, sec: dict, largeur=None) -> float:
     if forme == "talon":
         wt, ht = GE.contour_talon(sec)
         return 2.0 * (wt + ht) / 100.0
-    raise ValueError(f"forme de ligne inconnue : {forme!r}")
+    raise ValueError(f"forme de ligne inconnue : {RF.repete(forme)}")
 
 
 def longueur_ligne(forme: str, d_mm: float, sec: dict, largeur=None) -> float:

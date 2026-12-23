@@ -132,11 +132,55 @@ def _cotes_neuves() -> Dict:
     return {"actif": False, "assise": None, "terrains": {}, "attente": {}}
 
 
+def _saisi(v: float) -> str:
+    """La valeur tapée qu'un refus répète : telle que tapée (« −20,5 », « 1 234 567,5 »), jamais « 1e+308 »."""
+    return C.saisie(v, 0, C.DECIMALES_CHAMP) if abs(float(v)) < 1e12 else "un nombre démesuré"
+
+
+def _refuser_hors_bornes(f: Dict) -> None:
+    """Les bornes des champs, dites AVANT le moteur (lot DH, étape 5, reliquat 57) : ``sol/rigidite.py`` les refuse lui-même, dans
+    l'écriture de Python (« Largeur B : au moins 0,2 (saisi : -20) ») — son fichier ne change pas ; l'écran relit SES bornes, SES
+    noms et SON plafond (``R.BORNES``, ``R.NOMS_CHAMPS``, ``R.VRAISEMBLANCE``) dans l'ordre où il les relit, et le dit dans
+    l'écriture du site (« saisi : −20,5 »). Ce qui n'est pas un nombre reste au moteur. tests/test_api_web_sol.py lie les deux
+    refus, champ par champ."""
+    def lire(cle, v):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+            return
+        nom, (lo, hi) = R.NOMS_CHAMPS.get(cle, cle), R.BORNES.get(cle, (None, None))
+        if abs(v) > R.VRAISEMBLANCE:
+            raise ValueError(f"{nom} : hors de toute vraisemblance, au plus {C.saisie(R.VRAISEMBLANCE)} dans l'unité du champ (saisi : {_saisi(v)})")
+        if lo is not None and v < lo:
+            raise ValueError(f"{nom} : au moins {C.saisie(lo)} (saisi : {_saisi(v)})")
+        if hi is not None and v > hi:
+            raise ValueError(f"{nom} : au plus {C.saisie(hi)} (saisi : {_saisi(v)})")
+    for k in ("B", "L", "D", "q", "nappe", "nu"):
+        lire(k, f.get(k))
+    for s in f.get("sondages") if isinstance(f.get("sondages"), list) else []:
+        s = s if isinstance(s, dict) else {}
+        for c in s.get("couches") if isinstance(s.get("couches"), list) else []:
+            for k in ("h", "qc", "rf", "M", "gamma"):
+                lire(f"couche.{k}", c.get(k) if isinstance(c, dict) else None)
+        imp = s.get("import") if isinstance(s.get("import"), dict) else {}
+        for k in ("nappe", "seuil", "h_min"):
+            lire(f"import.{k}", imp.get(k))
+    for bloc in ("rapide", "theories", "abaque", "plat"):
+        for k, v in (f.get(bloc) if isinstance(f.get(bloc), dict) else {}).items():
+            lire(f"{bloc}.{k}", v)
+    a = f.get("qc_seul") if isinstance(f.get("qc_seul"), dict) else {}
+    for k, nom in RAPPORTS_QC:
+        v = a.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)) and not Q.A_MIN <= v <= Q.A_MAX:
+            raise ValueError(f"{nom} : entre {C.saisie(Q.A_MIN)} et {C.saisie(Q.A_MAX)} (saisi : {_saisi(v)})")
+
+
+RAPPORTS_QC = (("a_bas", "Module bas / qc"), ("a_haut", "Module haut / qc"))   # les deux rapports M / qc d'un essai sans frottement
+
+
 def _lire_cote(v, nom: str) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-        raise ValueError(f"{nom} : nombre attendu, pas « {v} »")
+        raise ValueError(f"{nom} : nombre attendu")
     if abs(float(v)) > COTE_MAX:
-        raise ValueError(f"{nom} : entre −{COTE_MAX:g} et {COTE_MAX:g} m (saisi : {float(v):g})".replace(".", ","))
+        raise ValueError(f"{nom} : entre {C.saisie(-COTE_MAX)} et {C.saisie(COTE_MAX)} m (saisi : {_saisi(v)})")
     return round(float(v), 3)
 
 
@@ -176,11 +220,12 @@ def _relire(f) -> Dict:
     if not isinstance(f, dict):
         raise ValueError("une fondation doit être un objet")
     t = f.get("trace", 0)
+    _refuser_hors_bornes(f)
     g = R.normaliser({k: v for k, v in f.items() if k not in PROPRES and k not in FACULTATIVES})
     t = int(t) if isinstance(t, (int, float)) and not isinstance(t, bool) else 0
     g["trace"] = min(max(0, t), len(g["sondages"]) - 1)
     q = f.get("qc_seul") if isinstance(f.get("qc_seul"), dict) else {}
-    g["qc_seul"] = {"a_bas": Q.lire_a(q.get("a_bas", Q.A_BAS), "Module bas / qc"), "a_haut": Q.lire_a(q.get("a_haut", Q.A_HAUT), "Module haut / qc")}
+    g["qc_seul"] = {k: Q.lire_a(q.get(k, defaut), nom) for (k, nom), defaut in zip(RAPPORTS_QC, (Q.A_BAS, Q.A_HAUT))}
     o = f.get("ouverte")
     g["ouverte"] = None
     if (isinstance(o, (list, tuple)) and len(o) == 2 and all(isinstance(x, int) and not isinstance(x, bool) for x in o)
@@ -389,7 +434,7 @@ def _case(valeur) -> bool:
         return True
     if valeur in ("false", "0", 0, "", None):
         return False
-    raise ValueError(f"case : vrai ou faux attendu ({valeur!r})")
+    raise ValueError("case : vrai ou faux attendu")
 
 
 def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
@@ -825,7 +870,7 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
 
 def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     """Pas de sélecteur dans ce module : une liste vide, au format de la brique commune."""
-    return C.selecteur(role, "Sans objet", "ce module n'a pas de choix dans un catalogue", "", [], 0, "")
+    return C.selecteur(role, "Sans objet", "aucun choix dans un catalogue", "", [], 0, "")
 
 
 # ------------------------------------------------------------------ nombres
@@ -1531,7 +1576,7 @@ def _section_options(n: int, f: Dict) -> str:
 def _section_reprise(n: int) -> str:
     """Reprendre le fichier « Enregistrer » de l'écran Streamlit : une rubrique secondaire (on n'y vient qu'une fois)."""
     corps = (f'<div class="sol-reprise">{C.fichier(["streamlit"], "Reprendre un ancien fichier", ".json")}'
-             f'<span class="hint">raideur_sol.json, le fichier « Enregistrer » de l’ancien écran : il remplace cette fondation.</span></div>')
+             f'<span class="hint">Un fichier raideur_sol.json enregistré avant le site : il remplace cette fondation.</span></div>')
     return C.section(n, "Reprendre un ancien fichier (raideur_sol.json)", "", corps, False, "rs", secondaire=True)
 
 
@@ -2029,8 +2074,7 @@ def _resultat_abaque(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                   f"k de plaque corrigé pour la largeur B (Terzaghi), en MN/m³ · q pour w<sub>réf</sub> = {C.nb(w)} mm", rows, theme=True)
     html = (verdict + C.message("Les deux colonnes de k ne sont pas interchangeables. Celle de la plaque est la valeur mesurée sur une "
                                 "plaque de 0,30 m (tables de Terzaghi 1955) ; l'autre lui applique la correction de taille pour la largeur "
-                                "choisie. Utiliser la valeur de plaque pour une fondation réelle surestime k d'un facteur 3 à 30. La version "
-                                "4 de ce module ne faisait pas cette correction.")
+                                "choisie. Utiliser la valeur de plaque pour une fondation réelle surestime k d'un facteur 3 à 30.")
             + f'<div class="et-blocs">{bloc}</div>'
             + C.message("Un abaque reste un ordre de grandeur : la méthode « Sondage CPT » calcule la valeur pour le sol et la fondation."))
     fs, fa = ((B + 0.30) / (2.0 * B)) ** 2, 0.30 / B
@@ -2042,7 +2086,7 @@ def _resultat_abaque(f: Dict, c: Dict) -> Tuple[str, str, List[Dict], str]:
                f"{C.fr(x['q_bas'], 0)} – {C.fr(x['q_haut'], 0)}"] for x in a["lignes"]]
     table = _vtab([("Type de sol", False), ("Nature", False), ("k plaque", True), (f"k pour B = {C.fr(B, 1)} m", True), ("q pour w réf [kPa]", True)], lignes)
     volet = _fenetre("s0", f"{C.esc(f.get('nom') or 'Fondation')} · abaque des sols", "correction de taille sans correction de forme (L "
-                     "n'est pas transmis, comme dans l'écran)", [f"B = {C.nb(B)} m", f"w<sub>réf</sub> = {C.nb(w)} mm"], table, detail)
+                     "n'entre pas dans la correction)", [f"B = {C.nb(B)} m", f"w<sub>réf</sub> = {C.nb(w)} mm"], table, detail)
     rows_t = [[C.esc(x["categorie"]), C.esc(x["type"]), C.fr(x["gamma"], 1), f"{C.fr(x['M_min'], 0)} – {C.fr(x['M_max'], 0)}" if x["M_min"] else "—",
                f"{DS.nombre(x['kp_min'], 0)} – {DS.nombre(x['kp_max'], 0)}", f"{C.fr(x['k_bas'], 1)} – {C.fr(x['k_haut'], 1)}",
                f"{C.fr(x['q_bas'], 0)} – {C.fr(x['q_haut'], 0)}"] for x in a["lignes"]]
