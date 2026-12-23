@@ -20,7 +20,10 @@ messages :
    poteau (V_Ed = 468,01 kN pour V_Rd,g = 468,0174 kN) — l'écran ET la note, avec et sans les taux ;
 4. les écrivains, sur leurs cas : ``acier.ecriture.decimales_ecart`` et ``relation``, la grue (``_cote``,
    ``decimales_relation``, ``cellule``), la gauge p3 des doubles cornières, la sentinelle « hors échelle » du gabarit A3 ;
-5. des TÉMOINS DE MUTATION : chaque écrivain remis à son défaut, la garde le voit.
+5. au même balayage, chaque TABLEAU de l'écran : au téléphone, une case se lit sous le titre de SA colonne (la règle,
+   tests/outils_gardes/regle_tableau.py : la charte y cache la colonne « formule » — trouvé dans la Rigidité du sol, où
+   « 15,71 » MN/m³ se lisait sous « k [kN/m³] ») ;
+6. des TÉMOINS DE MUTATION : chaque écrivain remis à son défaut, la garde le voit.
 
     /usr/bin/python3.12 tests/test_relations_ecrites.py          (quelques minutes : les 348 cas de référence)
 """
@@ -37,6 +40,7 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 os.chdir(RACINE)
 
 from outils_gardes import regle_relation as RR  # noqa: E402
+from outils_gardes import regle_tableau as RT  # noqa: E402
 from outils_gardes import rejeu as RJ  # noqa: E402
 
 OK, KO = [], []
@@ -66,17 +70,40 @@ def lire_reponse(r, ou, fautes):
     return n
 
 
-def balayer(modules=None):
-    """(fautes, textes lus, cas) : la réponse de chaque pas de chaque cas de référence des modules."""
+def fragments(v):
+    """Les fragments HTML d'une réponse qui portent un tableau de calcul (« vtab »), hors l'état et les fichiers."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k not in ("etat", "fichier", "carnet", "trace"):
+                yield from fragments(x)
+    elif isinstance(v, list):
+        for x in v:
+            yield from fragments(x)
+    elif isinstance(v, str) and "vtab" in v and "<table" in v:
+        yield v
+
+
+def balayer(modules=None, tables=None):
+    """(fautes, textes lus, cas) : la réponse de chaque pas de chaque cas de référence des modules. ``tables`` (un dict) :
+    reçoit, par module, les titres des tableaux de calcul vus (« vus ») et les lignes décalées au téléphone
+    (« decalees », la règle ``regle_tableau``) ; un même fragment n'est lu qu'une fois."""
     M = RJ.cas_reference()
-    fautes, n, ncas = [], 0, 0
+    fautes, n, ncas, deja = [], 0, 0, set()
     for mod in sorted(M.CAS) if modules is None else modules:
         for cas in M.CAS.get(mod, []):
             _etat, _rep, reps = RJ.rejouer(mod, cas["pas"])
             ncas += 1
             for r in reps or []:
-                if isinstance(r, dict):
-                    n += lire_reponse(r, f"{mod} · {cas['nom'][:60]}", fautes)
+                if not isinstance(r, dict):
+                    continue
+                n += lire_reponse(r, f"{mod} · {cas['nom'][:60]}", fautes)
+                for h in fragments(r) if tables is not None else ():
+                    if h in deja:
+                        continue
+                    deja.add(h)
+                    t = tables.setdefault(mod, {"vus": set(), "decalees": []})
+                    t["vus"] |= {tuple(x for _f, x in tete) for tete, _corps in RT.tableaux(h)}
+                    t["decalees"] += [(cas["nom"][:60], x) for x in RT.decalees(h)]
     return fautes, n, ncas
 
 
@@ -136,6 +163,10 @@ _ecarts = [(t, [x[2] for x in RR.non_ecrites(t)], att) for t, att in RR.CAS_NON_
            if [x[2] for x in RR.non_ecrites(t)] != att]
 chk(f"… et ses {len(RR.CAS_NON_ECRITES)} cas de valeur non écrite (« None » d'un langage ; un texte saisi entre « » reste)",
     not _ecarts, _ecarts)
+
+_ecarts = [(h, RT.decalees(h), att) for h, att in RT.CAS if len(RT.decalees(h)) != att]
+chk(f"la règle des tableaux lit chacun de ses {len(RT.CAS)} cas (une colonne cachée au téléphone l'est pour son titre ET ses "
+    "cases ; « colspan » et « rowspan » comptés ; un tableau d'une autre charte n'est pas lu)", not _ecarts, _ecarts)
 
 # ====================================================================== 4. les écrivains (avant le balayage : rapides)
 print("\n=== 2. Les écrivains d'une relation ===")
@@ -226,10 +257,16 @@ for cle, depart, chemin, val, ecran_attendu, note_attendue, rd_tenu in PROVOQUES
 # ====================================================================== 2. le balayage de l'écran
 print("\n=== 4. Les cas de référence des 20 modules : la réponse de chaque pas ===")
 t0 = time.time()
-FAUTES, N, NCAS = balayer()
+TABLES = {}
+FAUTES, N, NCAS = balayer(tables=TABLES)
 print(f"   {N} textes lus ({NCAS} cas de référence) en {time.time() - t0:.0f} s")
 chk("aucune relation écrite entre deux nombres que ces nombres contredisent, aucune valeur non écrite (« None »…), "
     "à l'écran de chaque pas de chaque cas de référence des 20 modules", NCAS > 300 and N > 20000 and not FAUTES, FAUTES[:10])
+_vus = {k: len(v["vus"]) for k, v in sorted(TABLES.items())}
+print(f"   tableaux de calcul, par module (jeux de titres différents) : {_vus}")
+_dec = [(k, *x) for k, v in sorted(TABLES.items()) for x in v["decalees"]]
+chk(f"au téléphone, chaque case d'un tableau de calcul se lit sous le titre de SA colonne ({sum(_vus.values())} tableaux "
+    f"différents, {len(_vus)} modules)", len(_vus) >= 15 and _vus.get("sol", 0) >= 4 and not _dec, (_dec[:4], _vus))
 
 # ====================================================================== 5. témoins de mutation
 print("\n=== 5. Témoins de mutation : chaque écrivain remis à son défaut, la garde le voit ===")
@@ -281,6 +318,18 @@ try:
 finally:
     FG.decimales_relation = _vrai
 chk(f"témoin — le départage de la grue retiré : « {_txt} », la règle la voit fausse", bool(RR.fausses(_txt)), _txt)
+
+from api_web import sol as SOL  # noqa: E402
+_vrai = SOL._vtab
+SOL._vtab = lambda entetes, lignes, gov=-1: _vrai(entetes, lignes, gov).replace('<th class="fo">', '<th class="">')  # avant
+try:
+    _t = {}
+    balayer(("sol",), tables=_t)
+finally:
+    SOL._vtab = _vrai
+chk("témoin — l'en-tête du sol rendu sans la classe de ses cases : la garde voit les valeurs glisser d'une colonne "
+    "(« k [kN/m³] » au-dessus de k en MN/m³)", any("k [kN/m³]" in x for _c, x in _t.get("sol", {}).get("decalees", ())),
+    _t.get("sol", {}).get("decalees", ())[:2])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

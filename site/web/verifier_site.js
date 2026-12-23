@@ -1091,6 +1091,34 @@ const principal = async () => {
       if (vuesVues) await pg.click('#vues [data-vue]');
       return { a, z, r, pct, ok: z >= a * 1.4 && Math.abs(r - a) < 0.5 };
     };
+    // (lot DH, étape 4, Traitement, 23/12/2026) une case VUE est sous le titre VU de SA colonne, dans CHAQUE fenêtre de
+    // calcul du résultat (ouvertes une à une, le temps de la mesure) : au téléphone, la charte cache la colonne « formule » —
+    // la Rigidité du sol cachait ses cases mais pas leur titre, et chaque valeur se lisait sous le titre de sa voisine (k en
+    // MN/m³ sous « k [kN/m³] »). Les boîtes à l'écran, jamais les classes (la règle du HTML : tests/outils_gardes/regle_tableau.py)
+    const colonnes = (pg) => pg.evaluate((VIS) => {
+      const out = { fenetres: 0, tableaux: 0, lignes: 0, fautes: [] };
+      for (const f of document.querySelectorAll('.flyout.calcul')) {
+        const ouverte = f.classList.contains('on');
+        f.classList.add('on');
+        out.fenetres++;
+        for (const t of f.querySelectorAll('table.vtab')) {
+          if (!t.tHead || !t.checkVisibility(VIS)) continue;
+          const boites = (tr) => [...tr.cells].filter((c) => c.checkVisibility(VIS)).map((c) => ({ c, r: c.getBoundingClientRect() }));
+          const titres = boites(t.tHead.rows[t.tHead.rows.length - 1]);
+          out.tableaux++;
+          for (const corps of t.tBodies) for (const tr of corps.rows) {
+            if (!tr.checkVisibility(VIS) || [...tr.cells].some((c) => c.colSpan > 1 || c.rowSpan > 1)) continue;
+            out.lignes++;
+            const cases = boites(tr);
+            const mot = (x) => x.c.textContent.replace(/\s+/g, ' ').trim().slice(0, 24);
+            const k = cases.findIndex((x, i) => !titres[i] || Math.abs(x.r.left - titres[i].r.left) > 1.5 || Math.abs(x.r.right - titres[i].r.right) > 1.5);
+            if (k >= 0 || cases.length !== titres.length) out.fautes.push(`${f.id} : titres « ${titres.map(mot).join(' | ')} », cases « ${cases.map(mot).join(' | ')} »`);
+          }
+        }
+        if (!ouverte) f.classList.remove('on');
+      }
+      return out;
+    }, { visibilityProperty: true });
     // la fenêtre de calcul et le sélecteur s'ouvrent et tiennent dans l'écran
     const volets = async (pg, cle, fmt) => {
       const c = await pg.$('#resultat [data-calcul]');
@@ -1104,6 +1132,9 @@ const principal = async () => {
         verif(`${cle} · ${fmt} : la fenêtre de calcul s'ouvre et tient dans l'écran`, dansEcran(r) && r.l > 280 && r.t > 200, JSON.stringify(r));
         const m = await mesurer(pg);
         verif(`${cle} · ${fmt} : la fenêtre de calcul ne déborde pas`, !m.deborde, JSON.stringify(m));
+        const col = await colonnes(pg);
+        verif(`${cle} · ${fmt} : dans chaque fenêtre de calcul, chaque case est sous le titre de sa colonne (${col.tableaux} tableaux, ${col.lignes} lignes)`,
+          !col.fautes.length && (cle !== 'sol' || col.lignes > 3), JSON.stringify({ ...col, fautes: col.fautes.slice(0, 3) }));
         if (fmt === 'téléphone') await pg.screenshot({ path: path.join(OUT, `site_${cle}_tel_calcul.png`) });
         await pg.click('.flyout.on [data-fermer]');
         await pg.waitForTimeout(150);

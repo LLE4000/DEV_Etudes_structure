@@ -909,7 +909,11 @@ def _fenetre(ident: str, titre: str, sous: str, hyps: List[str], table: str, det
 
 
 def _vtab(entetes: List[Tuple[str, bool]], lignes: List[List[str]], gov: int = -1) -> str:
-    th = "".join(f'<th class="{"n" if n else ""}">{t}</th>' for t, n in entetes)
+    # (lot DH, étape 4, Traitement — vu sur la capture du téléphone) l'en-tête d'une colonne de TEXTE (« Formule », « Nature »…)
+    # porte la classe « fo » de ses cases, comme la fenêtre commune (``commun.fenetre_calcul``) : au téléphone, la charte
+    # cache ces colonnes (« .vtab th.fo, .vtab td.fo ») — sans elle, les cases disparaissaient sous un en-tête resté et
+    # chaque valeur se lisait sous le titre de sa voisine (« 15,71 », des MN/m³, sous « k [kN/m³] »)
+    th = "".join(f'<th class="{"n" if n else ("" if k == 0 else "fo")}">{t}</th>' for k, (t, n) in enumerate(entetes))
     tr = "".join(f'<tr class="{"gov" if r == gov else ""}">' + "".join(
         f'<td class="{("n v" if k == len(li) - 1 else "n") if entetes[k][1] else ("nm" if k == 0 else "fo")}">{c}</td>'
         for k, c in enumerate(li)) + "</tr>" for r, li in enumerate(lignes))

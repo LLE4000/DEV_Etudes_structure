@@ -136,6 +136,23 @@ th = mod(e0, ["mode"], "theories")
 tt = R.theories(**th["etat"]["fondations"][0]["theories"])
 chk("mode théories : les cinq méthodes du moteur, la retenue en avant, l'ancienne formule E/(2B) marquée « biaisée »",
     all(f"{C.fr(m_['k'], 2)} MN/m³" in texte(th["resultat"]) for m_ in tt["methodes"]) and "biaisée" in th["resultat"])
+# (lot DH, étape 4, Traitement, 23/12/2026) la fenêtre de calcul de CHAQUE mode : au téléphone, la charte cache la colonne de
+# texte (« Formule », « Nature »…) — son titre comme ses cases ; avant, le titre restait et chaque valeur se lisait sous le
+# titre de sa voisine (« 15,71 » MN/m³ sous « k [kN/m³] », k pour B sous « k plaque »)
+from outils_gardes import regle_tableau as RTAB  # noqa: E402
+_tabs = {}
+for m in (None, "profil", "rapide", "theories", "abaque", "plat"):
+    _rep = req(action="nouveau") if m is None else mod(e0, ["mode"], m)
+    for _h in (x for x in (_rep.get("resultat"), _rep.get("volets")) if isinstance(x, str)):
+        for _t in RTAB.tableaux(_h):
+            _tabs[tuple(x for _f, x in _t[0])] = (m, _t)
+        chk(f"mode {m or 'cpt'} : au téléphone, chaque case d'un tableau de calcul se lit sous le titre de SA colonne",
+            not RTAB.decalees(_h), RTAB.decalees(_h)[:2])
+chk(f"… et les six tableaux de calcul du module sont lus ({len(_tabs)})", len(_tabs) >= 6, list(_tabs))
+_ab = next(((t, li) for t, (_m, (t2, li)) in _tabs.items() if "Type de sol" in t), None)
+chk("abaque au téléphone : « k plaque », « k pour B », « q pour w réf » au-dessus de LEURS valeurs, la nature cachée avec son titre",
+    bool(_ab) and [x for f, x in _tabs[_ab[0]][1][0] if not f][1:] == ["k plaque", "k pour B = 2,0 m", "q pour w réf [kPa]"]
+    and all(sum(1 for f, _x in li if not f) == 4 for li in _ab[1]), _ab and _ab[1][:2])
 r = mod(mod(e0, ["mode"], "rapide")["etat"], ["rapide", "q"], "0")
 chk("mode k = q / w : q = 0 donne k nul, statut « Calcul impossible »", r["resume"]["niveau"] == "x" and "Calcul impossible" in r["resultat"])
 
