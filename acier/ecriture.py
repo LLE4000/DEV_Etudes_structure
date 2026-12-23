@@ -42,7 +42,7 @@ def signe(s: str) -> str:
     return s[1:] if not s.strip("-0,") else MOINS + s[1:]
 
 
-def _grouper(ent: str) -> str:
+def grouper(ent: str) -> str:
     """La partie entière en tranches de trois chiffres, séparées par l'espace fine insécable (le signe gardé devant)."""
     moins, chiffres = ("-", ent[1:]) if ent.startswith("-") else ("", ent)
     tranches = []
@@ -52,11 +52,13 @@ def _grouper(ent: str) -> str:
 
 
 def milliers(s: str) -> str:
-    """Un nombre ÉCRIT (« 1437,9 », « -4300,0 »), ses milliers à l'espace fine insécable (« 1 437,9 ») ; tout autre texte
-    (« — ») tel quel. Lot DH, étape 5, S3 point 10 (décision du bureau du 23/12/2026) : les termes des formules se
-    lisaient « 1004 × … = 1 057,8 kN » à côté du tableau qui écrit « 1 004 »."""
-    ent, virgule, d = str(s).partition(",")
-    return _grouper(ent) + virgule + d if ent.lstrip("-").isdigit() else str(s)
+    """Un nombre ÉCRIT (« 1437,9 », « −4300,0 »), ses milliers à l'espace fine insécable (« 1 437,9 », « −4 300,0 ») ; tout
+    autre texte (« — », « > 999 % ») tel quel. Lot DH, étape 5, S3 point 10 (décision du bureau du 23/12/2026) : les termes
+    des formules se lisaient « 1004 × … = 1 057,8 kN » à côté du tableau qui écrit « 1 004 »."""
+    s = str(s)
+    tete = s[:1] if s[:1] in ("-", MOINS) else ""
+    ent, virgule, d = s[len(tete):].partition(",")
+    return tete + grouper(ent) + virgule + d if ent.isdigit() else s
 
 
 def saisie(x, nd: int = 0, dec: int = 3) -> str:
@@ -71,7 +73,7 @@ def saisie(x, nd: int = 0, dec: int = 3) -> str:
     ent, virgule, d = s.partition(",")
     if nd > 0:
         virgule, d = ",", d.ljust(int(nd), "0")
-    return signe(_grouper(ent) + virgule + d)
+    return signe(grouper(ent) + virgule + d)
 
 
 def decimales(x, nd: int = 0, dec: int = 3) -> int:

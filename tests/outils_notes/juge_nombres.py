@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Le JUGE des NOMBRES CALCULÉS d'une note (lot DH, étape 5, S3 points 7 et 7 bis — décisions du bureau du 23/12/2026) : ni trop
-peu de chiffres, ni ceux d'une saisie. Il lit le PDF rendu, comme le juge du point (``juge_point.fautes`` l'appelle), et les
+"""Le JUGE des NOMBRES d'une note (lot DH, étape 5, S3 points 7, 7 bis et 10 — décisions du bureau du 23/12/2026) : une valeur
+calculée n'a ni trop peu de chiffres, ni ceux d'une saisie ; une valeur d'au moins quatre chiffres se lit avec ses milliers. Il lit le PDF rendu, comme le juge du point (``juge_point.fautes`` l'appelle), et les
 SAISIES de la note (les arguments de l'entrée du corpus) : une valeur saisie s'écrit telle que tapée, elle n'est jamais jugée ici.
 
-TROIS MOTIFS, mesurés au corpus complet de la fin de l'étape 4 (2 860 documents) avant d'entrer :
+QUATRE MOTIFS, mesurés au corpus complet de la fin de l'étape 4 (2 860 documents) avant d'entrer :
 - ``MOTIF_PETITE`` : une valeur CALCULÉE réduite à UN chiffre utile devant son unité (« M = 0,07 kN·m » pour 0,0675 : 3,7 %
   d'écart pour qui relit le calcul à la main ; « 0,8 mm (L/3 714) ») ou écrite nulle quand elle ne l'est pas (« 0,0 mm
   (L/> 100 000) »). L'écrivain du site en garde trois (``acier.ecriture.calculee``). Dans une note A3 ou du bois, le résultat d'une
@@ -13,10 +13,14 @@ TROIS MOTIFS, mesurés au corpus complet de la fin de l'étape 4 (2 860 document
 - ``MOTIF_TROP`` : une valeur CALCULÉE écrite avec les décimales d'une SAISIE — trois décimales au moins et cinq chiffres
   significatifs au moins (« 95,0018 limite » : la régression de la SAF à l'étape 4 ; « 1 028,571 » pour 7200/7 ;
   « espacement 75,664 mm »). Les écritures VOULUES à autant de chiffres sont NOMMÉES (``VOULUES``), par genre et par contexte,
-  chacune avec sa raison.
+  chacune avec sa raison ;
+- ``MOTIF_MILLIERS`` : une valeur d'au moins quatre chiffres devant son unité, sans l'espace de ses milliers (« = 1057,8 kN »,
+  « 2065718 mm³ ») — plus de 9 000 lieux dans dix genres de notes, à côté de tableaux qui écrivent « 1 057,8 » ; le kit la pose
+  (``acier.ecriture.milliers``). Le jeu d'essai FIGÉ du kit, qui n'est la note d'aucun module, en est exclu par son genre
+  (« kit » : strictement celui de l'export d'origine, ndc_pdf/data.py).
 
-Ce que les autres parts de l'étape corrigent en même temps est NOMMÉ dans ``PAS_ENCORE_NOMBRES`` (une liste qui ne fait que
-rétrécir : tests/test_point_decimal_notes.py) et compté, jamais inscrit à un registre."""
+Ce que les autres parts de l'étape corrigent en même temps est NOMMÉ dans ``PAS_ENCORE_NOMBRES`` et ``PAS_ENCORE_MILLIERS`` (deux
+listes qui ne font que rétrécir : tests/test_point_decimal_notes.py) et compté, jamais inscrit à un registre."""
 import os
 import pickle
 import re
@@ -24,7 +28,8 @@ import re
 MOTIF_PETITE = "petite valeur calculée réduite à un chiffre utile"
 MOTIF_DEUX_PRECISIONS = "même grandeur à deux précisions, dont une à moins de trois chiffres utiles"
 MOTIF_TROP = "valeur calculée écrite avec les décimales d'une saisie"
-MOTIFS = (MOTIF_PETITE, MOTIF_DEUX_PRECISIONS, MOTIF_TROP)
+MOTIF_MILLIERS = "valeur d'au moins quatre chiffres sans l'espace de ses milliers"
+MOTIFS = (MOTIF_PETITE, MOTIF_DEUX_PRECISIONS, MOTIF_TROP, MOTIF_MILLIERS)
 
 # les genres dont une ligne de calcul imprime quatre chiffres significatifs, zéros ôtés : les notes A3 de l'acier
 # (acier/note_a3) et la note du bois (bois/poutre/note._val) — « = 0,8 kNm », « = 0,9 kN/m » y sont exacts
@@ -37,6 +42,10 @@ _AVEC_UNITE = re.compile(rf"({_NOMBRE}){_ESP}*{UNITE}")
 _NUL_MAIS_RAPPORTE = re.compile(rf"(?<![\d,.])(0,0+){_ESP}*mm \(L/")
 _GRANDEUR = re.compile(rf"(?<![\w·×/^)])([^\W\d_][\w,′'‖∥⊥₀-₉]{{0,11}}) = ([−-]?)({_NOMBRE}){_ESP}*({UNITE})")
 _TROP = re.compile(rf"(?<![\d,.])({_ENTIER}),(\d{{3,}})(?!\d|,\d)")
+# (l'exposant d'une unité, « mm² », se lit aussi « mm2 » : le kit le compose en petit)
+_SANS_MILLIERS = re.compile(rf"(?<![\d,.\w/])(?<!\d{_ESP})(\d{{4,}}(?:,\d+)?){_ESP}?"
+                            r"(?:kNm|kN|MN|N|[mc]m[²³⁴234]?|m[²³234]?|kg|MPa|GPa)(?!\w)")
+ETALON = "kit"                   # le jeu d'essai figé du kit (tests/test_export_pdf_ndc.py)
 
 # les écritures VOULUES à cinq chiffres et plus : (genre, contexte, raison) — le contexte se cherche dans la LIGNE lue ; None :
 # tout le genre
@@ -59,6 +68,10 @@ PAS_ENCORE_NOMBRES = {
     "corniere · même grandeur à deux précisions, dont une à moins de trois chiffres utiles": "« e1 = 38 mm » au cartouche du plan, « 37,5 » en page 2 (étape 5, part E2)",
     "assemblages · même grandeur à deux précisions, dont une à moins de trois chiffres utiles": "« T = 35 kN », le dessin du pied de poteau (étape 5, part E2)",
     "garde_corps · valeur calculée écrite avec les décimales d'une saisie": "« 1 028,571 », la largeur d'influence du tableau des montants (étape 5, part E2)",
+}
+# … et la même liste pour le motif des milliers, entré après elle (son cliquet à elle)
+PAS_ENCORE_MILLIERS = {
+    "assemblages · valeur d'au moins quatre chiffres sans l'espace de ses milliers": "« C = 4300 kN », le dessin du pied de poteau (étape 5, part E2)",
 }
 TROUVES_PAS_ENCORE = {}
 
@@ -165,6 +178,9 @@ def lieux(doc, zone=None):
     for p in doc.lecture:
         for ln in p["lignes"]:
             t = ln[4]
+            if genre != ETALON:
+                for m in _SANS_MILLIERS.finditer(t):
+                    out.setdefault(id(ln), []).append((m.start(1), m.end(1), MOTIF_MILLIERS))
             if "," not in t and " = " not in t:
                 continue
             for m in _AVEC_UNITE.finditer(t):
@@ -200,9 +216,10 @@ def lieux(doc, zone=None):
 
 
 def pas_encore(doc, motif):
-    """La clé de ``PAS_ENCORE_NOMBRES`` qui attend ce motif dans le genre de la note, ou None (et le compte)."""
+    """La clé de ``PAS_ENCORE_NOMBRES`` ou ``PAS_ENCORE_MILLIERS`` qui attend ce motif dans le genre de la note, ou None (et le
+    compte)."""
     k = f"{(doc.meta or {}).get('genre') or ''} · {motif}"
-    if k not in PAS_ENCORE_NOMBRES:
+    if k not in PAS_ENCORE_NOMBRES and k not in PAS_ENCORE_MILLIERS:
         return None
     TROUVES_PAS_ENCORE[k] = TROUVES_PAS_ENCORE.get(k, 0) + 1
     return k
@@ -233,4 +250,10 @@ CAS = [
     ("fondation_grue", [], ["Vmax = RA − pp·Ls = 563,85 − 13,737 × 2,5 = 553,8 kN"], []),
     ("sections", [], ["Iy = 349,2182 cm⁴"], []),
     ("poutre", [], ["M = 12,3456 kNm"], [("12,3456", MOTIF_TROP)]),
+    ("fondation_grue", [], ["RA,max = 1057,8 kN"], [("1057,8", MOTIF_MILLIERS)]),
+    ("fondation_grue", [], ["RA,max = 1 057,8 kN"], []),
+    ("assemblages", [], ["= 2065718 mm³"], [("2065718", MOTIF_MILLIERS)]),
+    ("dalle", [], ["As,max = 0,04 · 1 000 · 200 = 8000 mm2"], [("8000", MOTIF_MILLIERS)]),
+    ("corniere", [], ["EN 1993-1-1 § 6.2.1(5) ; ISO 7089 ; ANB:2018 (corrigendum 2009)"], []),
+    ("kit", [], ["1373 mm²"], []),                                                       # l'étalon figé du kit
 ]

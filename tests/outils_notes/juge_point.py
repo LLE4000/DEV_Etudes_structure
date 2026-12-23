@@ -208,7 +208,7 @@ def correction(doc, motif, texte="", info=None):
     if motif == MOTIF_SIGNE:
         return "S3 point 2"
     if motif in JN.MOTIFS:
-        return "S3 point 7" if motif != JN.MOTIF_TROP else "S3 point 7 bis"
+        return {JN.MOTIF_TROP: "S3 point 7 bis", JN.MOTIF_MILLIERS: "S3 point 10"}.get(motif, "S3 point 7")
     if (info or {}).get("designation") or texte == RP.DESIGNATION:
         return "K4.7"
     from outils_notes import juge_dessins as JD

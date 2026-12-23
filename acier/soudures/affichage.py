@@ -66,14 +66,15 @@ def signe(s: str) -> str:
 
 def nombre(x: float, nd: int) -> str:
     """Un RÉSULTAT à ``nd`` décimales au moins et trois chiffres utiles au moins : virgule, signe « − » (« −1,50 »,
-    « 0,0675 », « 0,825 ») ; « — » s'il n'est pas fini (les décimales : ``acier.ecriture.decimales_utiles``)."""
-    return signe(F(x, EC.decimales_utiles(x, nd)))
+    « 0,0675 », « 0,825 »), les milliers à l'espace fine (« 1 250 N/mm » ; étape 5, S3 point 10 : ``acier.ecriture.milliers``) ;
+    « — » s'il n'est pas fini (les décimales : ``acier.ecriture.decimales_utiles``)."""
+    return signe(EC.milliers(F(x, EC.decimales_utiles(x, nd))))
 
 
 def saisie(x: float, dec: int = 3) -> str:
-    """Une SAISIE telle que tapée (``acier.formats.nb`` : ``dec`` décimales au plus, sans zéros de fin) : « 37,5 », « 2,5 »,
-    « 100,125 », « −20 »."""
-    return signe(nb(x, dec))
+    """Une SAISIE telle que tapée (``acier.formats.nb`` : ``dec`` décimales au plus, sans zéros de fin), les milliers à l'espace
+    fine : « 37,5 », « 2,5 », « 100,125 », « −20 », « 1 190 »."""
+    return signe(EC.milliers(nb(x, dec)))
 
 
 DECIMALES_ECART = 10                  # au plus : au-delà, la comparaison du moteur les tient pour égales (1e-9 près)
@@ -88,7 +89,7 @@ def ecart(x: float, limite: float) -> str:
     pas sur le millième : ``est_saisie``) : au dixième, plus de décimales seulement pour dire sa relation à la limite
     (étape 5, S3 point 7 bis : jamais les décimales d'une saisie)."""
     if x is not None and limite is not None and x != limite and math.isfinite(x) and not est_saisie(x):
-        return signe(F(x, EC.decimales_ecart(x, EC.lu(saisie(limite)), 1, F, DECIMALES_ECART)))
+        return signe(EC.milliers(F(x, EC.decimales_ecart(x, EC.lu(saisie(limite)), 1, F, DECIMALES_ECART))))
     s = saisie(x)
     if x is None or limite is None or x == limite or s != saisie(limite):
         return s
@@ -99,11 +100,11 @@ def ecart(x: float, limite: float) -> str:
     # pour −1e-7 contre 0), les décimales qui départagent, au-delà de six
     d = len(e.partition(",")[2])
     if _valeur_ecrite(e) != _valeur_ecrite(F(limite, d)):
-        return e
+        return EC.milliers(e)
     for n in range(d + 1, DECIMALES_ECART + 1):
         if F(x, n) != F(limite, n):
-            return signe(F(x, n))
-    return e
+            return signe(EC.milliers(F(x, n)))
+    return EC.milliers(e)
 
 
 def _valeur_ecrite(t: str) -> float:
@@ -143,7 +144,7 @@ def effort(x: float, nd: int) -> str:
     « 80,0 ») ; un résultat sinon (``nombre`` : un effort tourné dans le repère du joint, « 70,71 » ; un petit moment,
     « 0,0675 »). Signe « − »."""
     if est_saisie(x):
-        return signe(F(x, decimales_saisie(x, nd)))
+        return signe(EC.milliers(F(x, decimales_saisie(x, nd))))
     return nombre(x, nd)
 
 

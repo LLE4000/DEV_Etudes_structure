@@ -183,7 +183,8 @@ _kit = [f[3]["ligne"] for f in JP.fautes(_dk) if f[0] == JP.MOTIF_SIGNE]
 chk("le signe moins est lu sur une page de note ; l'étalon du kit (« 40 - 6,0 », NOTE_DE_CALCUL.pdf) en est exclu par son nom, "
     "et lui seul", len(_vus) == 2 and _kit == ["z = -2,64 MPa"], (_vus, _kit))
 
-# (lot DH, étape 5, S3 points 7 et 7 bis) les nombres CALCULÉS : ni un seul chiffre utile, ni les décimales d'une saisie
+# (lot DH, étape 5, S3 points 7, 7 bis et 10) les nombres CALCULÉS : ni un seul chiffre utile, ni les décimales d'une saisie, ni
+# leurs milliers collés
 for genre_, saisies_, lignes_, att_ in JN.CAS:
     d_ = G._DocEssai(_page_main(*lignes_))
     d_.meta, d_.saisies = dict(d_.meta, genre=genre_), JN.cles(saisies_)
@@ -192,15 +193,16 @@ for genre_, saisies_, lignes_, att_ in JN.CAS:
     vu_ = [(re.sub(r"[\u202f\u00a0]", " ", n_), m_) for n_, m_ in vu_]
     chk(f"les nombres calculés, {genre_} : {' / '.join(lignes_)[:80]} → {[n_ for n_, _m in att_] or 'aucune faute'}", vu_ == att_, vu_)
 chk("les nombres calculés : chaque attente (PAS_ENCORE_NOMBRES) nomme un motif du juge, chaque écriture voulue dit sa raison",
-    all(k_.split(" · ")[1] in JN.MOTIFS for k_ in JN.PAS_ENCORE_NOMBRES) and all(v_[2].strip() for v_ in JN.VOULUES))
+    all(k_.split(" · ")[1] in JN.MOTIFS for k_ in (*JN.PAS_ENCORE_NOMBRES, *JN.PAS_ENCORE_MILLIERS)) and all(v_[2].strip() for v_ in JN.VOULUES))
 
 JP.TROUVES_PAS_ENCORE.clear()
 JN.TROUVES_PAS_ENCORE.clear()
 actuelles, registre, nouvelles, disparues, m = G.jouer(NOM, chk)
 G.controler_cliquet(chk, "tests/outils_notes/juge_point.py", "PAS_ENCORE_INDICE", JP.PAS_ENCORE_INDICE, dict(JP.TROUVES_PAS_ENCORE),
                     m.get("partiel"))
-G.controler_cliquet(chk, "tests/outils_notes/juge_nombres.py", "PAS_ENCORE_NOMBRES", JN.PAS_ENCORE_NOMBRES,
-                    dict(JN.TROUVES_PAS_ENCORE), m.get("partiel"))
+for nom_, liste_ in (("PAS_ENCORE_NOMBRES", JN.PAS_ENCORE_NOMBRES), ("PAS_ENCORE_MILLIERS", JN.PAS_ENCORE_MILLIERS)):
+    G.controler_cliquet(chk, "tests/outils_notes/juge_nombres.py", nom_, liste_,
+                        {k_: n_ for k_, n_ in JN.TROUVES_PAS_ENCORE.items() if k_ in liste_}, m.get("partiel"))
 G.controler_identite(chk, JP, None, m)
 chk(f"aucun point décimal hors du registre ({len(actuelles)} nombres fautifs, {len(registre)} entrées au registre)",
     not nouvelles, nouvelles[:15])

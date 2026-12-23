@@ -18,7 +18,7 @@ from typing import Dict, List
 
 from acier import ecriture as EC
 from acier.assemblages.poutre_poutre.doubles_cornieres.formules import Sub, morceaux, nombre, rendre, verifier  # noqa: F401 (ré-exportés)
-from acier.soudures import formules as FOS
+from acier.soudures import affichage as AF, formules as FOS
 # (lot DH, étape 5, S3 point 7) un RÉSULTAT s'imprime par ``imprime`` — la note l'appelle ``FO.fmt(res, nd)`` —, jamais par le
 # ``fmt`` nu du kit : la flèche d'une console de 100 mm s'écrivait « 0,007 mm » pour 0,00686
 from acier.substitution import imprime as fmt
@@ -64,8 +64,10 @@ def _vide() -> Dict:
 # en Eurocode ; la flèche admissible en mm). Une valeur CALCULÉE garde la règle des formules (quatre chiffres significatifs).
 def _s(sym: str, x: float, nd: int = 0) -> tuple:
     """Le terme d'une SAISIE (ou de ce qui s'en déduit exactement) : (symbole, valeur, ses décimales — ``nd`` au moins,
-    trois au plus ; l'écrivain « comme saisi » du moteur, ``acier.ecriture.decimales``)."""
-    return (sym, x, EC.decimales(x, nd))
+    trois au plus ; l'écrivain « comme saisi » du moteur, ``acier.ecriture.decimales``). Une valeur qui ne tombe pas sur le
+    millième n'est plus une saisie mais un calcul (s_trib = 7200/7 : « 1 029 », jamais « 1 028,571 » — étape 5, S3 point 7
+    bis) : la règle des formules, quatre chiffres significatifs."""
+    return (sym, x, EC.decimales(x, nd)) if AF.est_saisie(x) else (sym, x)
 
 
 def _rd(sym: str, p: Dict, cle: str) -> tuple:
