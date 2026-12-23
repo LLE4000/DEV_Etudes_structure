@@ -17,6 +17,7 @@ from acier.barre import statique as ST
 from rdm import placement as PL
 
 from . import commun as C
+from . import dessin_formats as DF
 from . import dessin_profil as DP
 from . import profil_mots as M
 
@@ -44,11 +45,14 @@ class Ecriture:
     passait sous les fonds des charges) : ``k`` multiplie chaque taille de police de l'écran (la note : sa taille finale) ;
     ``largeur(texte, taille, gras)`` : la mesure de l'appelant pour la règle de place libre (l'écran : son estimation
     prudente, ``dessin_profil.largeur_ecran`` ; la note : sa police) ; ``pt`` : la taille imprimée d'une unité du dessin ;
-    ``unites`` : l'écriture des unités (l'écran : telles quelles ; la note : celles de l'A3, « kNm »)."""
+    ``unites`` : l'écriture des unités (l'écran : telles quelles ; la note : celles de l'A3, « kNm ») ; ``aere`` (étape 5,
+    E2b) : les compositions de l'ÉCRAN — l'interligne de la scène grandit avec ses textes, chaque valeur d'une charge se pose
+    sur une place libre, une légende se replie à la largeur de la scène ; la note garde sa scène, au dixième de point près."""
     k: float = 1.0
     largeur: Callable[[str, float, bool], float] = DP.largeur_ecran
     pt: float = 1.0
     unites: Callable[[str], str] = _tel_quel
+    aere: bool = False
 
 
 ECRAN = Ecriture()
@@ -77,6 +81,7 @@ class Cadre:
     def __init__(self, largeur: float, Lt: float, ml: float = ML, E: "Ecriture" = None):
         self.w, self.Lt, self.ml = float(largeur), float(Lt), float(ml)
         self.E = E or ECRAN
+        self.pas = self.E.k if self.E.aere else 1.0               # l'interligne : celui des textes, quand la scène est aérée
         self.ech = (self.w - self.ml - MR) / self.Lt
 
     def X(self, x: float) -> float:
@@ -165,10 +170,102 @@ def _N_troncons(c: Dict, y: float, K: Cadre) -> List[str]:
         out.append(_trait(f"M{a + 1:.1f} {y + 5:.1f}V{y + 9:.1f}H{b - 1:.1f}V{y + 5:.1f}", CHARGE, 0.8))
         for txt in (f"N = {M.saisie(t['N'])} kN", M.saisie(t["N"])):
             if K.largeur(txt, 9.0) + 4 <= b - a:
-                out.append(_t((a + b) / 2, y + 18, txt, K.fs(9.0), couleur=CHARGE))
+                out.append(_t((a + b) / 2, y + 9 + 9 * K.pas, txt, K.fs(9.0), couleur=CHARGE))
                 break
         x1 = x2
     return out
+
+
+def _place(P: "PL.Placeur", l: float, fs: float, candidats) -> Tuple[float, float, "PL.Boite"]:
+    """La première place libre d'une étiquette de largeur ``l`` et de corps ``fs`` parmi ``candidats`` [(x de son bord gauche,
+    ligne de base)], prise ; la dernière est toujours libre (une ligne de plus, au-dessus de tout)."""
+    for x, y in candidats:
+        b = PL.Boite(x, y - PL.ASCENDANTE * fs, x + l, y + PL.DESCENDANTE * fs)
+        if P.libre(b, fs):
+            P.occuper(b, fs)
+            return x, y, b
+    raise ValueError("dessin de la barre : une valeur de charge sans place libre")
+
+
+def _bande_aeree(c: Dict, y: float, K: Cadre, vmax: float, niv_defaut: Optional[str] = None) -> Tuple[str, float, float]:
+    """(étape 5, E2b) La bande d'un cas de charge dans une composition de l'ÉCRAN : la même que ``_bande_cas`` — les mêmes
+    charges, les mêmes valeurs —, chaque valeur sur une place LIBRE (``rdm/placement.py``) : près de sa charge, sinon une
+    ligne plus haut (deux charges ponctuelles à 20 cm l'une de l'autre écrivaient leurs valeurs l'une sur l'autre). Rend
+    (SVG, ce qu'elle occupe au-dessus de sa ligne de base, au-dessous)."""
+    X, Lt, W, fs = K.X, K.Lt, K.w, K.fs(10.0)
+    signe, ligne, ec = (SIGNE if niv_defaut else 0.0), 1.15 * fs, 0.5 + fs / 6.0
+    out = [_t(X_NOM, y - 3 - 13 * K.pas, c["nom"], K.fs(11.5), "start", gras=True), _t(X_NOM, y - 3, _nature(c), K.fs(9.0), "start", DP.MUET),
+           _trait(f"M{X(0):.1f} {y:.1f}H{X(Lt):.1f}", DP.GRIS, 1.0)]
+    fonds, dessus, bas_ = [], [], 6.0
+    P = PL.Placeur(K.E.largeur, K.E.pt)
+    haut = 3 + 13 * K.pas + PL.ASCENDANTE * K.fs(11.5)
+    # les charges réparties (dessous) : leur aire est prise — une valeur ne s'écrit pas sur leurs flèches
+    aires = {}
+    for i, ch in enumerate(c["charges"]):
+        t, v = ch["type"], ch["v"]
+        if t not in ("q", "tri"):
+            continue
+        bas, xa, xb, h = v >= 0, X(ch["a"]), X(ch["b"]), 9.0 + 17.0 * abs(v) / vmax
+        ha, hb = (h, h) if t == "q" else ((0.0, h) if ch.get("sens", "croissante") == "croissante" else (h, 0.0))
+        s = -1.0 if bas else 1.0                                  # une charge vers le bas se dessine AU-DESSUS de la ligne
+        fonds.append(f'<path d="M{xa:.1f} {y:.1f}L{xa:.1f} {y + s * ha:.1f}L{xb:.1f} {y + s * hb:.1f}L{xb:.1f} {y:.1f}Z" fill="{CHARGE_FOND}" '
+                     f'stroke="{CHARGE}" stroke-width="0.9"/>')
+        nb_ = max(2, int((xb - xa) / 30.0) + 1)
+        for j in range(nb_):
+            xj, hj = xa + (xb - xa) * j / (nb_ - 1), ha + (hb - ha) * j / (nb_ - 1)
+            if hj > 8:
+                fonds.append(_fleche(xj, y + s * hj, y + s * 0.6, CHARGE, 0.9))
+        aires[i] = (xa, xb, h, bas)
+        P.occuper(PL.Boite(xa, y - h if bas else y, xb, y if bas else y + h))
+        haut, bas_ = max(haut, h if bas else 0.0), max(bas_, 0.0 if bas else h)
+    # les charges ponctuelles et les couples : leur flèche, puis leur valeur — à droite, à gauche, sinon une ligne plus haut
+    ponctuelles = [(i, ch) for i, ch in enumerate(c["charges"]) if ch["type"] not in ("q", "tri")]
+    for _i, ch in ponctuelles:
+        x, bas = X(ch["a"]), ch["v"] >= 0
+        if ch["type"] == "P":
+            dessus.append(_fleche(x, y - 30, y - 0.6, CHARGE, 1.6) if bas else _fleche(x, y - 0.6, y - 30, CHARGE, 1.6))
+            P.occuper(PL.Boite(x - 3.2, y - 30, x + 3.2, y))
+        else:
+            dessus.append(f'<path d="M{x - 9:.1f} {y - 4:.1f}A10 10 0 1 {1 if bas else 0} {x + 9:.1f} {y - 4:.1f}" fill="none" stroke="{CHARGE}" stroke-width="1.4"/>')
+            dessus.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="{CHARGE}"/>')
+            P.occuper(PL.Boite(x - 11, y - 19, x + 11, y + 2.2))
+        haut = max(haut, 30.0)
+    for _i, ch in ponctuelles:
+        x, couple = X(ch["a"]), ch["type"] != "P"
+        txt = K.E.unites(f"{M.saisie(abs(ch['v']))} kN·m") if couple else f"{M.saisie(abs(ch['v']))} kN"
+        s_, dx = (0.0 if couple else signe), (11.0 if couple else 3.2) + ec
+        l = K.E.largeur(txt, fs, True) + s_
+        cotes = [x + dx, x - dx - l] if x + dx + l <= W - 2 else [x - dx - l]
+        # (au-dessus de sa flèche, la valeur se centre sur elle)
+        centre = min(max(x - l / 2, K.ml - 20), W - 2 - l)
+        cands = [(xg, y - h_) for h_ in (18.0, 22.0) for xg in cotes if xg >= K.ml - 20] + [(centre, y - 31.0 - PL.DESCENDANTE * fs - 1 - n * ligne) for n in range(len(c["charges"]) + 2)]
+        xg, yt, b = _place(P, l, fs, cands)
+        dessus.append(_t(xg, yt, txt, fs, "start", CHARGE, True))
+        if s_:
+            dessus.append(_signe_niveau(ch.get("niveau") or niv_defaut, xg + l - 4.0, yt - 0.35 * fs, CHARGE))
+        haut = max(haut, y - b.y0)
+    # la valeur d'une charge répartie : au milieu, au-dessus de son aire (en dessous quand elle monte), sinon à l'un de ses bouts
+    for i, (xa, xb, h, bas) in aires.items():
+        ch = c["charges"][i]
+        txt = f"{M.saisie(abs(ch['v']))} kN/m"
+        l = K.E.largeur(txt, fs, True) + signe
+        milieu = min(max((xa + xb - l) / 2, K.ml - 20), W - 2 - l)
+        xs = [milieu] + [x_ for x_ in (xa + 3, xb - l - 3) if K.ml - 20 <= x_ <= W - 2 - l]
+        lignes = [(y - h - PL.DESCENDANTE * fs - 1 - n * ligne) if bas else (y + h + PL.ASCENDANTE * fs + 1 + n * ligne) for n in range(len(c["charges"]) + 2)]
+        xg, yt, b = _place(P, l, fs, [(x_, y_) for y_ in lignes for x_ in xs])
+        dessus.append(_t(xg, yt, txt, fs, "start", CHARGE, True))
+        if signe:
+            dessus.append(_signe_niveau(ch.get("niveau") or niv_defaut, xg + l - 4.0, yt - 0.35 * fs, CHARGE))
+        haut, bas_ = max(haut, y - b.y0), max(bas_, b.y1 - y)
+    if c.get("N_troncons"):
+        dessus += _N_troncons(c, y, K)
+        bas_ = max(bas_, 9 + 9.0 * K.pas + PL.DESCENDANTE * K.fs(9.0))
+    elif c.get("N"):
+        f_ = K.fs(9.5)
+        yt = y + max([4.0] + [h for _a, _b, h, b_ in aires.values() if not b_]) + PL.ASCENDANTE * f_
+        dessus.append(_t(W - 4, yt, f"N = {M.saisie(c['N'])} kN", f_, "end", CHARGE))
+        bas_ = max(bas_, yt - y + PL.DESCENDANTE * f_)
+    return "".join(out + fonds + dessus), haut, bas_
 
 
 def _bande_cas(c: Dict, y: float, K: Cadre, vmax: float, niv_defaut: Optional[str] = None) -> str:
@@ -288,6 +385,7 @@ def _plat(x: float, y: float) -> str:
 def _poutre(el: Dict, yb: float, K: Cadre, raidisseurs: Sequence[float] = ()) -> Tuple[str, float]:
     """La poutre, ses appuis, ses maintiens, ses raidisseurs (leurs abscisses) et ses cotes : (SVG, ordonnée du bas)."""
     X, Lt = K.X, K.Lt
+    y_lettre = yb + 23 + 9 * K.pas                                 # (la lettre d'un appui, sous sa ligne de sol)
     out = [_trait(f"M{X(0):.1f} {yb:.1f}H{X(Lt):.1f}", DP.ENCRE, 3.4)]
     for k, (x0, genre) in enumerate(_appuis(el)):
         x = X(x0)
@@ -299,7 +397,7 @@ def _poutre(el: Dict, yb: float, K: Cadre, raidisseurs: Sequence[float] = ()) ->
             out.append(f'<path d="M{x:.1f} {yb + 2.5:.1f}l-8 13h16z" fill="#fff" stroke="{DP.ENCRE}" stroke-width="1.3" stroke-linejoin="round"/>')
             out.append(_trait(f"M{x - 12:.1f} {yb + 18.5:.1f}h24", DP.ENCRE, 1.3))
         if genre != "libre":
-            out.append(_t(x, yb + 32, chr(ord("A") + k), K.fs(10.5), couleur=DP.MUET, gras=True))
+            out.append(_t(x, y_lettre, chr(ord("A") + k), K.fs(10.5), couleur=DP.MUET, gras=True))
     for mt in el["maintiens"]:
         out.append(_maintien(X(mt["x"]), yb, mt["genre"], bool(mt.get("neglige"))))
     out += [_plat(X(x), yb) for x in raidisseurs]
@@ -310,24 +408,25 @@ def _poutre(el: Dict, yb: float, K: Cadre, raidisseurs: Sequence[float] = ()) ->
     P = PL.Placeur(K.E.largeur, K.E.pt)
     for k, (x0, genre) in enumerate(_appuis(el)):
         if genre != "libre":
-            P.occuper(PL.boite(X(x0), yb + 32, chr(ord("A") + k), K.fs(10.5), "middle", K.E.largeur, True), K.fs(10.5))
+            P.occuper(PL.boite(X(x0), y_lettre, chr(ord("A") + k), K.fs(10.5), "middle", K.E.largeur, True), K.fs(10.5))
     # (lot C, C4) les points vérifiés : un losange creux sur l'axe, et sa lettre au-dessus (p1, p2…) ; deux lettres trop
     # proches l'une de l'autre se superposent en hauteur, jamais l'une sur l'autre
     dernier = -1e9
     hauteur = 0
     for k, xp in enumerate(el.get("points") or []):
         x = X(xp)
-        hauteur = hauteur + 1 if x - dernier < 16 else 0
+        hauteur = hauteur + 1 if x - dernier < (16 if not K.E.aere else K.largeur("p0", 9.0, True) + 4.0) else 0
         dernier = x
+        yp = yb - 16 - 10 * K.pas * hauteur
         out.append(_losange(x, yb))
-        out.append(_t(x, yb - 16 - 10 * hauteur, f"p{k + 1}", K.fs(9.0), couleur=DP.ENCRE, gras=True))
-        P.occuper(PL.boite(x, yb - 16 - 10 * hauteur, f"p{k + 1}", K.fs(9.0), "middle", K.E.largeur, True), K.fs(9.0))
+        out.append(_t(x, yp, f"p{k + 1}", K.fs(9.0), couleur=DP.ENCRE, gras=True))
+        P.occuper(PL.boite(x, yp, f"p{k + 1}", K.fs(9.0), "middle", K.E.largeur, True), K.fs(9.0))
     # (lot C, C4) la position de la barre, quand elle n'est pas horizontale : dans la marge, sur la ligne de la poutre
     if el.get("position") and el["position"] != "horizontale":
         pos = "verticale" if el["position"] == "verticale" else f"inclinée {M.saisie(el.get('angle') or 0.0)}°"
         out.append(_t(X_NOM, yb + 4, pos, K.fs(9.5), "start", DP.MUET))
         P.occuper(PL.boite(X_NOM, yb + 4, pos, K.fs(9.5), "start", K.E.largeur), K.fs(9.5))
-    yc = yb + 48
+    yc = yb + 33 + 15 * K.pas
     f_portee, f_debord = K.fs(10.5), K.fs(9.5)
     y_dessous = yc + 4.0 + PL.ASCENDANTE * f_portee + 1.0      # (sous la cote : sous ses traits de rappel)
     ligne, n_cotes = LIGNE_COTE * K.E.k, len(el["travees"]) + 2
@@ -355,7 +454,8 @@ def _poutre(el: Dict, yb: float, K: Cadre, raidisseurs: Sequence[float] = ()) ->
         out.append(_trait(f"M{xa:.1f} {yc:.1f}H{xb:.1f}M{xa:.1f} {yc - 4:.1f}v8M{xb:.1f} {yc - 4:.1f}v8", DP.COTE, 0.8))
         xm = (xa + xb) / 2
         txt, ancre = f"débord {M.m(saisi)} m", K.ancre(xm, 40)
-        p = _poser(P, txt, f_debord, [(xm, yc + 13 + n * ligne, ancre) for n in range(n_cotes + 1)])
+        y_deb = yc + (13 if not K.E.aere else 4.0 + PL.ASCENDANTE * f_debord + 1.0)
+        p = _poser(P, txt, f_debord, [(xm, y_deb + n * ligne, ancre) for n in range(n_cotes + 1)])
         out.append(_t(p.x, p.y, txt, f_debord, p.ancre, DP.COTE))
         bas = max(bas, yc + 18, p.boite.y1 + 2.0)
     return "".join(out), bas
@@ -363,15 +463,16 @@ def _poutre(el: Dict, yb: float, K: Cadre, raidisseurs: Sequence[float] = ()) ->
 
 # ------------------------------------------------------------------ les enveloppes
 def _diagramme(titre: str, unite: str, xs: Sequence[float], hauts: Sequence[float], bas: Sequence[float], y_haut: float, positif_bas: bool,
-               couleur: str, K: Cadre) -> str:
-    """Une enveloppe : l'axe, l'aire entre les deux courbes (max et min sur les combinaisons), ses deux extrêmes cotés."""
+               couleur: str, K: Cadre, hd: float = H_DIAG) -> str:
+    """Une enveloppe : l'axe, l'aire entre les deux courbes (max et min sur les combinaisons), ses deux extrêmes cotés ;
+    ``hd`` : la hauteur du diagramme."""
     X, Lt = K.X, K.Lt
     lo, hi = min(min(bas), 0.0), max(max(hauts), 0.0)
-    k = H_DIAG / ((hi - lo) or 1.0)
+    k = hd / ((hi - lo) or 1.0)
     Y = (lambda v: y_haut + (v - lo) * k) if positif_bas else (lambda v: y_haut + (hi - v) * k)       # noqa: E731
     y0 = Y(0.0)
-    out = [_t(X_NOM, y_haut + H_DIAG / 2 - 2, titre, K.fs(11.5), "start", couleur, True),
-           _t(X_NOM, y_haut + H_DIAG / 2 + 11, unite, K.fs(9.0), "start", DP.MUET)]
+    out = [_t(X_NOM, y_haut + hd / 2 - 2, titre, K.fs(11.5), "start", couleur, True),
+           _t(X_NOM, y_haut + hd / 2 - 2 + 13 * K.pas, unite, K.fs(9.0), "start", DP.MUET)]
     # l'aire va de l'axe à la courbe la plus éloignée : au-dessus de zéro sous la courbe des maximums, en dessous sous celle des minimums
     for vals, borne in ((hauts, max), (bas, min)):
         aire = (f"M{X(xs[0]):.1f} {y0:.1f} L" + " L".join(f"{X(x):.1f} {Y(borne(v, 0.0)):.1f}" for x, v in zip(xs, vals))
@@ -393,7 +494,7 @@ def _diagramme(titre: str, unite: str, xs: Sequence[float], hauts: Sequence[floa
         ancre = K.ancre(x, 50)
         dx = 5 if ancre == "start" else (-5 if ancre == "end" else 0)
         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="{couleur}"/>')
-        out.append(_t(x + dx, y - 6 if dessus else y + 14, _nb(v, 1), K.fs(10.5), ancre, couleur, True))
+        out.append(_t(x + dx, y - 6 if dessus else y + 4 + 10 * K.pas, _nb(v, 1), K.fs(10.5), ancre, couleur, True))
     return "".join(out)
 
 
@@ -407,23 +508,58 @@ def enveloppes(r: Dict) -> Optional[Tuple[str, Dict]]:
     return None
 
 
-def barre(ident: str, el: Dict, r: Dict, largeur: float = W, legende: bool = True, ecriture: Optional[Ecriture] = None) -> str:
+def _legendes(el: Dict, raidis: Sequence[float], meles: bool) -> List[Tuple[str, str]]:
+    """Les repères de la scène, chacun son SIGNE et ses mots (brief § 15.5 : lisible en noir et blanc) : [(signe, mots)] ;
+    « niveaux » : les trois signes des niveaux d'une charge, sur une ligne."""
+    out = []
+    if el["maintiens"]:
+        out.append(("maintien", "maintien latéral : au-dessus de la barre, la semelle haute ; en dessous, la basse ; les deux : complet"))
+    if raidis:
+        out.append(("raidisseur", "raidisseur transversal : une paire de plats, de part et d'autre de l'âme"))
+    if any(mt.get("neglige") for mt in el["maintiens"]):
+        out.append(("neglige", "maintien creux : présent, mais négligé dans M_cr"))
+    if meles:
+        out.append(("niveaux", ""))
+    if el.get("points"):
+        out.append(("point", "p1, p2… : points vérifiés en plus des sections critiques"))
+    return out
+
+
+def _signe(quoi: str, x: float, y: float) -> str:
+    """Le signe d'une légende, à la hauteur d'un texte écrit sur la ligne ``y``."""
+    return {"maintien": f'<path d="M{x:.1f} {y + 1:.1f}l-4.5 -8h9z" fill="{DP.ACCENT}"/>', "raidisseur": _plat(x, y - 3.0),
+            "neglige": _maintien(x, y + 3.5, "haut", True), "point": _losange(x, y - 3.5)}[quoi]
+
+
+def barre(ident: str, el: Dict, r: Dict, largeur: float = W, legende: bool = True, ecriture: Optional[Ecriture] = None,
+          hd: float = H_DIAG) -> str:
     """Le dessin de la barre chargée : les cas de charge, la poutre, puis les enveloppes de M et de V. ``largeur`` : celle
     de la scène (plus étroite, les textes y sont plus grands) ; ``legende`` : la ligne qui dit ce qu'est un maintien ;
     ``ecriture`` (lot DH, K1.1) : la taille FINALE de ses textes et la mesure de leur largeur, données avant qu'ils soient
-    posés (l'écran par défaut ; la note donne la sienne, ``note_profil_vues``)."""
+    posés (l'écran par défaut ; la note donne la sienne, ``note_profil_vues``) ; ``hd`` : la hauteur d'un diagramme.
+    L'écran dessine ses deux compositions par ``barre_ecran``."""
     E = ecriture or ECRAN
     K = Cadre(largeur, ST.longueur(el), marge_gauche(el, E), E)      # (lot C, C4 : débords compris)
     ML = K.ml
     vmax = max((abs(ch["v"]) for c in el["cas"] for ch in c["charges"] if ch["type"] in ("q", "tri")), default=1.0) or 1.0
     meles = _niveaux_meles(el)
     corps, y = [], 12.0
-    for c in el["cas"]:
-        y += H_CAS
-        corps.append(_bande_cas(c, y, K, vmax, el["niveau"] if meles else None))
-        if c.get("N_troncons"):
-            y += N_TRONCONS
-    yb = y + 40.0
+    if E.aere:
+        # chaque bande prend la hauteur que ses valeurs demandent, 4 unités au moins entre deux bandes
+        y = 2.0
+        for c in el["cas"]:
+            _g, haut, bas = _bande_aeree(c, 0.0, K, vmax, el["niveau"] if meles else None)
+            y += max(haut, 30.0) + 4.0
+            corps.append(_bande_aeree(c, y, K, vmax, el["niveau"] if meles else None)[0])
+            y += max(bas, 4.0)
+        yb = y + 18.0 + (16.0 + 9.0 * K.pas if el.get("points") else 0.0)
+    else:
+        for c in el["cas"]:
+            y += H_CAS
+            corps.append(_bande_cas(c, y, K, vmax, el["niveau"] if meles else None))
+            if c.get("N_troncons"):
+                y += N_TRONCONS
+        yb = y + 40.0
     raidis = [L["x"] for L in M.raidis(r.get("ame") or {})]
     p, y = _poutre(el, yb, K, raidis)
     corps.append(p)
@@ -432,80 +568,135 @@ def barre(ident: str, el: Dict, r: Dict, largeur: float = W, legende: bool = Tru
         k, e = env
         quoi = "ELU" if k == "ec3" else "service"
         xs = e["x"]
-        yM = y + 26
-        corps.append(_diagramme(f"M ({quoi})", K.E.unites("kN·m"), xs, e["M_max"], e["M_min"], yM, True, DIAG_M, K))
-        yV = yM + H_DIAG + 34
-        corps.append(_diagramme(f"V ({quoi})", "kN", xs, e["V_max"], e["V_min"], yV, False, DIAG_V, K))
-        y = yV + H_DIAG + 14
-    if el["maintiens"] and legende:
-        # (sous la cote du minimum de V, qui s'écrit 14 sous le bas du diagramme — au milieu de la barre sur une poutre
-        #  continue : la légende passait dessous, « −81,4 » se lisait sur elle ; trouvé à l'œil, 14/11/2026)
-        y += 18
-        corps.append(f'<path d="M{ML:.1f} {y - 3:.1f}l-4.5 -8h9z" fill="{DP.ACCENT}"/>')
-        corps.append(_t(ML + 9, y - 4, "maintien latéral : au-dessus de la barre, la semelle haute ; en dessous, la basse ; les deux : complet",
-                        K.fs(9.5), "start", DP.MUET))
-        y += 6
-    if raidis and legende:
-        y += 16 if el["maintiens"] else 18
-        corps.append(_plat(ML, y - 7))
-        corps.append(_t(ML + 9, y - 4, "raidisseur transversal : une paire de plats, de part et d'autre de l'âme", K.fs(9.5), "start", DP.MUET))
-        y += 6
-    # (lot C, C4) les autres repères, chacun par son SIGNE et ses mots (brief § 15.5 : lisible en noir et blanc)
-    if legende and any(mt.get("neglige") for mt in el["maintiens"]):
-        y += 16
-        corps.append(_maintien(ML, y - 4, "haut", True))
-        corps.append(_t(ML + 9, y - 4, "maintien creux : présent, mais négligé dans M_cr", K.fs(9.5), "start", DP.MUET))
-        y += 6
-    if legende and meles:
-        y += 16
-        xg = ML
-        for niv in ("haut", "centre", "bas"):
-            corps.append(_signe_niveau(niv, xg, y - 7.5, CHARGE))
-            mot = M.NOM_NIVEAU[niv]
-            corps.append(_t(xg + 7, y - 4, mot, K.fs(9.5), "start", DP.MUET))
-            xg += 7 + _largeur(mot, K.fs(9.5)) * 0.9 + 16
-        y += 6
-    if legende and el.get("points"):
-        y += 16
-        corps.append(_losange(ML, y - 7.5))
-        corps.append(_t(ML + 9, y - 4, "p1, p2… : points vérifiés en plus des sections critiques", K.fs(9.5), "start", DP.MUET))
+        yM = y + (26 if not E.aere else 8 + 10 * K.pas)
+        corps.append(_diagramme(f"M ({quoi})", K.E.unites("kN·m"), xs, e["M_max"], e["M_min"], yM, True, DIAG_M, K, hd))
+        yV = yM + hd + (34 if not E.aere else 12 + 24 * K.pas)
+        corps.append(_diagramme(f"V ({quoi})", "kN", xs, e["V_max"], e["V_min"], yV, False, DIAG_V, K, hd))
+        y = yV + hd + 4 + 10 * K.pas
+    lgs = _legendes(el, raidis, meles) if legende else []
+    if E.aere:
+        # les légendes repliées à la largeur de la scène, sous le minimum de V
+        f_, x_ = K.fs(9.5), X_NOM + 5.0
+        y += 4.0 if lgs else 0.0
+        for quoi, mots in lgs:
+            if quoi == "niveaux":
+                y += 1.35 * f_
+                xg = x_
+                for niv in ("haut", "centre", "bas"):
+                    corps.append(_signe_niveau(niv, xg, y - 0.35 * f_, CHARGE))
+                    mot = M.NOM_NIVEAU[niv]
+                    corps.append(_t(xg + 9, y, mot, f_, "start", DP.MUET))
+                    xg += 9 + K.E.largeur(mot, f_, False) + 10
+                continue
+            for n, ligne in enumerate(C.replier(mots, K.w - x_ - 14.0, f_)):
+                y += (1.35 if n == 0 else 1.15) * f_
+                if n == 0:
+                    corps.append(_signe(quoi, x_, y))
+                corps.append(_t(x_ + 10, y, ligne, f_, "start", DP.MUET))
+        y += 2.0
+        lgs = []
+    # (sous la cote du minimum de V, qui s'écrit 14 sous le bas du diagramme — au milieu de la barre sur une poutre
+    #  continue : la légende passait dessous, « −81,4 » se lisait sur elle ; trouvé à l'œil, 14/11/2026)
+    for n, (quoi, mots) in enumerate(lgs):
+        y += 18 if n == 0 and quoi in ("maintien", "raidisseur") else 16
+        if quoi == "niveaux":
+            xg = ML
+            for niv in ("haut", "centre", "bas"):
+                corps.append(_signe_niveau(niv, xg, y - 7.5, CHARGE))
+                mot = M.NOM_NIVEAU[niv]
+                corps.append(_t(xg + 7, y - 4, mot, K.fs(9.5), "start", DP.MUET))
+                xg += 7 + _largeur(mot, K.fs(9.5)) * 0.9 + 16
+        else:
+            corps.append(_signe(quoi, ML, y - 4))
+            corps.append(_t(ML + 9, y - 4, mots, K.fs(9.5), "start", DP.MUET))
         y += 6
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {K.w:.0f} {y + 6:.0f}" width="100%" role="img" '
-            f'aria-label="La barre : ses cas de charge, ses appuis et ses maintiens, les enveloppes du moment et de l\'effort tranchant">'
-            f'{"".join(corps)}</svg>')
+            f'aria-label="{TITRE_BARRE}">{"".join(corps)}</svg>')
+
+
+TITRE_BARRE = "La barre : ses cas de charge, ses appuis et ses maintiens, les enveloppes du moment et de l'effort tranchant"
+LARGEUR_LARGE, LARGEUR_ETROITE = 600.0, 350.0     # la scène de la composition large, de l'étroite (le téléphone)
+HD_ECRAN = 72.0                                   # la hauteur d'un diagramme à l'écran
+
+
+def barre_ecran(ident: str, el: Dict, r: Dict) -> str:
+    """(étape 5, E2b) La vue « Barre » de l'écran : ses deux compositions (``dessin_formats``)."""
+    def scene(suffixe: str, largeur: float):
+        return lambda k: barre(f"{ident}_{suffixe}", el, r, largeur, ecriture=Ecriture(k=k, aere=True), hd=HD_ECRAN)
+    return DF.deux(ident, TITRE_BARRE, DF.assez_grand(scene("l", LARGEUR_LARGE), DF.LARGES, 1.12, 1.5),
+                   DF.assez_grand(scene("e", LARGEUR_ETROITE), DF.ETROITES, 1.03, 1.3))
 
 
 # ------------------------------------------------------------------ les taux, méthode par méthode
-def taux(ident: str, methodes: Sequence[Tuple[str, Dict]]) -> str:
-    """Toutes les vérifications, une barre par vérification, la limite de 100 % tracée ; ``methodes`` : (titre, résultat)."""
-    x0, x1 = 214.0, W - 62.0
-    plein = 1.25                                                   # la barre la plus longue vaut 125 %
-    larg = x1 - x0
+def _mot_taux(v: Dict) -> Tuple[str, str, bool]:
+    """(ce qui s'écrit au bout d'une barre, sa couleur, en gras ?) : le taux, ou le mot d'une vérification sans taux."""
+    if v["taux"] is None:
+        return M.MOT_STATUT[v["statut"]].lower(), DP.MUET, False
+    p = C.pct(v["taux"])
+    return (f"> {C.PLAFOND_TAUX} %" if p > C.PLAFOND_TAUX else f"{C.pc(p)} %"), DP.NIVEAU[M.niveau(v)][1], True
+
+
+def taux(ident: str, methodes: Sequence[Tuple[str, Dict]], largeur: float = W, k: float = 1.0, etroit: bool = False) -> str:
+    """Toutes les vérifications, une barre par vérification, la limite de 100 % tracée ; ``methodes`` : (titre, résultat).
+    ``largeur`` : celle de la scène ; ``k`` : la taille de ses textes ; ``etroit`` : le titre d'une vérification au-dessus de
+    sa barre (le téléphone), et non à sa gauche."""
+    fv, fn, fm = 10.5 * k, 9.5 * k, 12.0 * k
+    lignes = [(v["titre"], v["id"] == x.get("gouvernant"), *_mot_taux(v), v) for _t_, x in methodes for v in x["verifications"]]
+    # la marge des titres, celle des taux : ce que leurs textes demandent
+    gauche = 8.0 if etroit else 8.0 + max((DP.largeur_ecran(t, fv, g) for t, g, *_r in lignes), default=0.0) + 8.0
+    droite = max((DP.largeur_ecran(m, fv if gras else fn, gras) for _t2, _g, m, _c, gras, _v in lignes), default=0.0) + 6.0 + 4.0
+    gauche = min(gauche, 0.62 * largeur)
+    x0, x1 = gauche, largeur - droite
+    plein, larg = 1.25, x1 - x0                                    # la barre la plus longue vaut 125 %
     X = lambda t: x0 + larg * min(t, plein) / plein               # noqa: E731
-    corps, y = [], 8.0
+    corps, y, hauts = [], 2.0, []
     for titre, x in methodes:
-        y += 20
-        corps.append(_t(8, y, titre, 12.0, "start", gras=True))
+        y += 1.6 * fm
+        corps.append(_t(8, y, titre, fm, "start", gras=True))
         if x["norme"] not in titre:                                  # (« Méthode ELS (NBN B 51-001) » la porte déjà)
-            corps.append(_t(W - 8, y, x["norme"], 9.5, "end", DP.MUET))
-        y += 6
-        for v in x["verifications"]:
-            y += 20
-            gov = v["id"] == x.get("gouvernant")
-            corps.append(_t(x0 - 8, y + 4, v["titre"], 10.5, "end", DP.ENCRE if gov else DP.COTE, gov))
-            corps.append(f'<rect x="{x0:.1f}" y="{y - 5:.1f}" width="{larg:.1f}" height="11" rx="3" fill="{DP.GRILLE}"/>')
-            if v["taux"] is not None:
-                niv = M.niveau(v)                                    # (hors domaine : « v », jamais la couleur « conforme »)
-                fond, encre = DP.NIVEAU[niv]
-                corps.append(f'<rect x="{x0:.1f}" y="{y - 5:.1f}" width="{max(2.0, X(v["taux"]) - x0):.1f}" height="11" rx="3" fill="{fond}"/>')
-                p = C.pct(v["taux"])
-                txt = f"> {C.PLAFOND_TAUX} %" if p > C.PLAFOND_TAUX else f"{C.pc(p)} %"
-                corps.append(_t(x1 + 6, y + 4, txt, 10.5, "start", encre, True))
+            if 8 + DP.largeur_ecran(titre, fm, True) + 10 + DP.largeur_ecran(x["norme"], fn) > largeur - 8:
+                y += 1.3 * fn
+                corps.append(_t(8, y, x["norme"], fn, "start", DP.MUET))
             else:
-                corps.append(_t(x1 + 6, y + 4, M.MOT_STATUT[v["statut"]].lower(), 9.5, "start", DP.MUET))
-        y += 14
-    haut = 30.0
-    corps.insert(0, _trait(f"M{X(1.0):.1f} {haut:.1f}V{y - 6:.1f}", DP.ENCRE, 1.0, ' stroke-dasharray="4 3"'))
-    corps.append(_t(X(1.0), y + 6, "100 %", 9.5, couleur=DP.MUET))
-    return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {y + 14:.0f}" width="100%" role="img" '
-            f'aria-label="Le taux de chaque vérification, méthode par méthode">{"".join(corps)}</svg>')
+                corps.append(_t(largeur - 8, y, x["norme"], fn, "end", DP.MUET))
+        y += 0.5 * fm
+        hauts.append(y)
+        for v in x["verifications"]:                              # (à l'étroit, le tireté ne passe que derrière les barres)
+            gov = v["id"] == x.get("gouvernant")
+            encre_t = DP.ENCRE if gov else DP.COTE
+            if etroit:
+                for ligne in C.replier(v["titre"], largeur - 16, fv, gov):
+                    y += 1.25 * fv
+                    corps.append(_t(8, y, ligne, fv, "start", encre_t, gov))
+                y += 1.2 * fv
+            else:
+                y += 1.9 * fv
+                corps.append(_t(x0 - 8, y + 0.36 * fv, v["titre"], fv, "end", encre_t, gov))
+            corps.append(f'<rect x="{x0:.1f}" y="{y - 5:.1f}" width="{larg:.1f}" height="11" rx="3" fill="{DP.GRILLE}"/>')
+            mot, encre, gras = _mot_taux(v)
+            if v["taux"] is not None:                                # (hors domaine : « v », jamais la couleur « conforme »)
+                corps.append(f'<rect x="{x0:.1f}" y="{y - 5:.1f}" width="{max(2.0, X(v["taux"]) - x0):.1f}" height="11" rx="3" fill="{DP.NIVEAU[M.niveau(v)][0]}"/>')
+            corps.append(_t(x1 + 6, y + 0.36 * fv, mot, fv if gras else fn, "start", encre, gras))
+            if etroit:
+                hauts[-1:] = [y - 9.0, y + 9.0, y]
+                y += 0.45 * fv
+        y += 1.1 * fv
+        hauts.append(y - 0.5 * fv)
+        if etroit:
+            del hauts[-2:]
+    # la limite de 100 % : un tireté par méthode (il ne traverse pas les titres), son nom sous le dernier
+    for a, b in zip(hauts[0::2], hauts[1::2]):
+        corps.insert(0, _trait(f"M{X(1.0):.1f} {a:.1f}V{b:.1f}", DP.ENCRE, 1.0, ' stroke-dasharray="4 3"'))
+    y += 0.9 * fn
+    corps.append(_t(X(1.0), y, "100 %", fn, couleur=DP.MUET))
+    return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largeur:.0f} {y + 6:.0f}" width="100%" role="img" '
+            f'aria-label="{TITRE_TAUX}">{"".join(corps)}</svg>')
+
+
+TITRE_TAUX = "Le taux de chaque vérification, méthode par méthode"
+
+
+def taux_ecran(ident: str, methodes: Sequence[Tuple[str, Dict]]) -> str:
+    """(étape 5, E2b) La vue « Taux » de l'écran : ses deux compositions (``dessin_formats``)."""
+    return DF.deux(ident, TITRE_TAUX, DF.assez_grand(lambda k: taux(f"{ident}_l", methodes, 600.0, k), DF.LARGES, 1.0, 1.6),
+                   DF.assez_grand(lambda k: taux(f"{ident}_e", methodes, 350.0, k, True), DF.ETROITES, 1.0, 1.3))

@@ -1078,8 +1078,10 @@ def vue_section(el: Dict, ident: str = "pf_section", fiche: bool = True) -> str:
     Un PRS : son croquis coté (dessin_profil.section_prs), le tableau de ses propriétés dessous (profil_prs.proprietes)."""
     if el.get("prs"):
         s = PP.section(el)
-        return DP.section_prs(s, None, ident, PP.proprietes(s) if fiche else None)
+        return DP.section_prs_ecran(s, ident, PP.proprietes(s)) if fiche else DP.section_prs(s, None, ident, None)
     f = fiche_profil(el["profil"])
+    if fiche:                                                        # (l'écran : ses deux compositions, étape 5, E2b)
+        return DP.section_ecran(ident, el["profil"], f["sous"], f["famille"], f["dims"], f["dimensions"], f["proprietes"])
     return DP.section(ident, el["profil"], f["sous"], f["famille"], f["dims"], f["dimensions"], f["proprietes"], "", fiche)
 
 
@@ -1100,7 +1102,7 @@ def _vues(el: Dict, r: Dict, ident: str) -> List[Dict]:
     vues = []
     if el["mode"] == "chargee":
         leg = "les cas de charge, la barre et ses maintiens, les enveloppes du moment et de l'effort tranchant"
-        vues.append({"cle": "barre", "titre": "Barre et efforts", "court": "Barre", "svg": DB.barre(f"{ident}_barre", el, r), "legende": leg,
+        vues.append({"cle": "barre", "titre": "Barre et efforts", "court": "Barre", "svg": DB.barre_ecran(f"{ident}_barre", el, r), "legende": leg,
                      "entete": _entete(el, r, "Barre et efforts", leg)})
     leg = "le profilé à l'échelle, ses dimensions et ses propriétés"
     vues.append({"cle": "section", "titre": f"Section {ecrite(el['profil'])}", "court": "Section", "svg": vue_section(el), "legende": leg,
@@ -1113,14 +1115,14 @@ def _vues(el: Dict, r: Dict, ident: str) -> List[Dict]:
     if rangees:
         leg = "la coupe peinte et chaque contrainte le long de la hauteur, dans la section de sa vérification ; la limite en tireté"
         vues.append({"cle": "contraintes", "titre": "Contraintes dans la section", "court": "Contraintes",
-                     "svg": DP.contraintes_rangees(f"{ident}_contraintes", s_, rangees, 450.0, 110.0), "legende": leg,
+                     "svg": DP.contraintes_ecran(f"{ident}_contraintes", s_, rangees), "legende": leg,
                      "entete": _entete(el, r, "Contraintes dans la section", leg)})
     if any(x["verifications"] for x in r["methodes"].values()) or r["ame"]["verifications"]:
         leg = "le taux de chaque vérification ; la limite de 100 % en tireté"
         ms = [(f"{M.METHODES[k]}", x) for k, x in r["methodes"].items() if x["verifications"]]
         if r["ame"]["verifications"]:
             ms.append((M.TITRE_AME, _ame_en_lieux(r["ame"])))
-        vues.append({"cle": "taux", "titre": "Taux des vérifications", "court": "Taux", "svg": DB.taux(f"{ident}_taux", ms), "legende": leg,
+        vues.append({"cle": "taux", "titre": "Taux des vérifications", "court": "Taux", "svg": DB.taux_ecran(f"{ident}_taux", ms), "legende": leg,
                      "entete": _entete(el, r, "Taux des vérifications", leg)})
     return vues
 

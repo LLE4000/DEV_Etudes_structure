@@ -1,0 +1,335 @@
+// LE JUGE DES DESSINS DE L'ÉCRAN (lot DH, étape 5, E2b) : ce que l'œil voit des TEXTES de chaque dessin SVG d'une page, mesuré
+// sur ses PIXELS. Il ne sait rien de la façon dont un dessin place ses textes (rdm/placement.py, les listes locales) : la
+// règle et la mesure sont deux sources (docs/site/DESSINS_ECRAN.md), comme pour les notes (tests/outils_notes/juge_dessins.py).
+//
+// LES FAUTES d'un dessin, tel qu'il s'affiche au format joué :
+//   « touchent »  deux textes qui partagent de l'encre, ou côte à côte à moins de COTE_A_COTE (1/6 de la plus petite taille :
+//                 ils se lisent comme un seul mot, « 6,00 mL2 »), ou l'un sur l'autre à moins de DESSUS (0,5 px) ;
+//   « caché »     un texte dont plus de 1 − VISIBLE (15 %) de l'encre est peinte PAR-DESSUS : le fond d'une autre étiquette, un
+//                 trait, un encart, un bouton de la page posé sur le dessin ;
+//   « hors »      un texte dont l'encre sort du dessin (le SVG la coupe) ou de la fenêtre, sans défilement pour l'atteindre ;
+//   « petit »     un texte de moins de PETIT (9 px) à l'écran — la taille du corps du texte ; ses indices suivent.
+// Un DOUBLÉ (le même texte peint deux fois au même point : un halo puis le texte) est UN texte.
+//
+// LA MÉTHODE, en deux temps. 1) Les BOÎTES des lettres (getExtentOfChar → l'écran, getScreenCTM) disent quels textes sont
+// VOISINS (à moins d'une demi-taille). 2) Les PIXELS décident : D, la scène telle quelle ; V, la même, tous ses textes teints
+// en vert (là où D et V diffèrent, le texte SE VOIT) ; S₀, S₁…, les textes SEULS (tout le reste caché, sans halo, fond
+// transparent), les voisins jamais dans la même photo — l'encre réelle de chaque texte, telle que le navigateur la peint.
+// Une photo se fait là où le texte est à l'écran : un dessin plus grand que sa fenêtre est lu en plusieurs fois, et un texte
+// qu'une barre collante de la page couvre est relu au milieu de l'écran avant d'être dit caché.
+//
+// Une SCÈNE : les SVG d'une même feuille (.draw) — un encart posé sur le dessin principal compte avec lui —, sinon le SVG
+// seul. Un SVG sans texte (une icône, un pictogramme) n'est pas une scène.
+//
+// Les constantes COTE_A_COTE, DESSUS et VISIBLE sont celles du juge des notes (copies NOMMÉES : tests/test_juge_dessins_ecran.py
+// les lie). Un outil : jamais chargé par une page.
+
+const COTE_A_COTE = 1 / 6;   // (copie nommée : tests/outils_notes/juge_dessins.COTE_A_COTE)
+const DESSUS = 0.5;          // px de l'écran (copie nommée : tests/outils_notes/juge_dessins.DESSUS, en points sur le papier)
+const VISIBLE = 0.85;        // (copie nommée : tests/outils_notes/juge_dessins.VISIBLE)
+const PETIT = 9;             // px : la plus petite taille d'un texte de dessin à l'écran
+const VOISIN = 0.5;          // deux textes à moins de cette fraction de leur taille sont VOISINS (photographiés à part)
+
+// ------------------------------------------------------------------------------------------ dans la page : les boîtes
+// chaque scène de la page (ou de ``racine``, un sélecteur) : ses textes (repère, texte, taille à l'écran, la case de chaque
+// lettre), leurs voisins, et la photo (la « classe ») où chacun se photographie seul
+function relever({ racine = '', voisin = 0.5 } = {}) {
+  const VIS = { visibilityProperty: true, opacityProperty: true };
+  document.querySelectorAll('[data-jd]').forEach((e) => { e.removeAttribute('data-jd'); e.removeAttribute('data-jd-k'); });
+  document.querySelectorAll('[data-jd-s]').forEach((e) => e.removeAttribute('data-jd-s'));
+  const hote = racine ? document.querySelector(racine) : document;
+  if (!hote) return [];
+  const lisible = (t) => !!t.textContent.replace(/[\s\u200b\u200c\u200d\u2060]/g, '');
+  const svgs = [...hote.querySelectorAll('svg')].filter((s) => !(s.parentElement && s.parentElement.closest('svg'))
+    && s.checkVisibility(VIS) && [...s.querySelectorAll('text')].some((t) => lisible(t) && t.checkVisibility(VIS)));
+  const parScene = new Map();
+  for (const s of svgs) {
+    const f = s.closest('.draw') || s;
+    if (!parScene.has(f)) parScene.set(f, []);
+    parScene.get(f).push(s);
+  }
+  const scenes = [];
+  let n = 0;
+  [...parScene.entries()].forEach(([feuille, liste], ks) => {
+    feuille.setAttribute('data-jd-s', String(ks));
+    const textes = [];
+    for (const svg of liste) {
+      for (const t of svg.querySelectorAll('text')) {
+        if (!lisible(t) || !t.checkVisibility(VIS)) continue;
+        const cs = getComputedStyle(t);
+        if (cs.fill === 'none' || cs.fill === 'transparent' || parseFloat(cs.fillOpacity) === 0) continue;
+        const m = t.getScreenCTM();
+        if (!m) continue;
+        const nc = t.getNumberOfChars(), brut = t.textContent, cases = [];
+        for (let i = 0; i < nc; i++) {
+          const ch = brut[i];
+          if (!ch || !ch.trim() || /[\u200b\u200c\u200d\u2060\u0304]/.test(ch) || (ch >= '\uDC00' && ch <= '\uDFFF')) continue;
+          let e;
+          try { e = t.getExtentOfChar(i); } catch (err) { continue; }
+          if (!(e.width > 0 && e.height > 0)) continue;
+          const pts = [[e.x, e.y], [e.x + e.width, e.y], [e.x, e.y + e.height], [e.x + e.width, e.y + e.height]]
+            .map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+          const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+          cases.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+        }
+        if (!cases.length) continue;
+        // la taille du CORPS : la plus grande de l'élément et de ses tspan (un indice est plus petit, il suit)
+        const corps = Math.max(parseFloat(cs.fontSize), ...[...t.querySelectorAll('tspan')].filter((x) => lisible(x)).map((x) => parseFloat(getComputedStyle(x).fontSize)));
+        const id = n++;
+        t.setAttribute('data-jd', String(id));
+        textes.push({ id, t: brut.replace(/[\u200b\u2060]/g, '').replace(/\s+/g, ' ').trim(), em: corps * Math.hypot(m.a, m.b), incline: Math.abs(m.b) > 1e-6 && Math.abs(m.a) > 1e-6,
+          cases, b: [Math.min(...cases.map((c) => c[0])), Math.min(...cases.map((c) => c[1])), Math.max(...cases.map((c) => c[2])), Math.max(...cases.map((c) => c[3]))] });
+      }
+    }
+    if (!textes.length) return;
+    // un DOUBLÉ : le même texte, au même point, à la même taille — UN texte (ses copies se photographient avec lui)
+    const tete = new Map();
+    textes.forEach((a, i) => {
+      const j = textes.findIndex((z, q) => q < i && z.t === a.t && Math.abs(z.em - a.em) < 0.1 && Math.abs(z.b[0] - a.b[0]) < 0.3 && Math.abs(z.b[1] - a.b[1]) < 0.3);
+      if (j >= 0) tete.set(a.id, tete.has(textes[j].id) ? tete.get(textes[j].id) : textes[j].id);
+    });
+    const uns = textes.filter((x) => !tete.has(x.id));
+    const paires = [];
+    uns.forEach((a, i) => uns.slice(i + 1).forEach((z) => {
+      const m = voisin * Math.min(a.em, z.em) + 1;
+      if (Math.max(z.b[0] - a.b[2], a.b[0] - z.b[2]) > m || Math.max(z.b[1] - a.b[3], a.b[1] - z.b[3]) > m) return;
+      paires.push([a.id, z.id]);
+    }));
+    // la photo de chacun : deux voisins jamais ensemble (coloriage glouton)
+    const voisins = new Map(uns.map((x) => [x.id, new Set()]));
+    paires.forEach(([a, z]) => { voisins.get(a).add(z); voisins.get(z).add(a); });
+    const classe = new Map();
+    uns.forEach((x) => { let k = 0; while ([...voisins.get(x.id)].some((v) => classe.get(v) === k)) k += 1; classe.set(x.id, k); });
+    textes.forEach((x) => { const k = classe.get(tete.has(x.id) ? tete.get(x.id) : x.id); hote.querySelector(`[data-jd="${x.id}"]`).setAttribute('data-jd-k', String(k)); });
+    const vue = feuille.closest('.view[data-vue]');
+    scenes.push({ s: ks, vue: vue ? vue.dataset.vue : (liste[0].getAttribute('aria-label') || liste[0].id || liste[0].getAttribute('class') || 'svg').slice(0, 60),
+      textes: uns.map((x) => ({ ...x, k: classe.get(x.id), cases: x.cases.map((c) => c.map((v) => Math.round(v * 100) / 100)) })),
+      paires, classes: Math.max(...classe.values()) + 1 });
+  });
+  return scenes;
+}
+
+// la place de chaque texte MAINTENANT (la page a pu défiler) : sa boîte, la fenêtre où il se voit — la fenêtre du navigateur
+// et chaque ancêtre qui coupe —, et ce qui le coupe sans qu'on puisse défiler jusqu'à lui (le SVG lui-même, une boîte qui
+// ne défile pas) : ``coupe`` = le rectangle au-delà duquel son encre est perdue
+function placer(ids) {
+  const W = innerWidth, H = innerHeight;
+  const inter = (a, r) => [Math.max(a[0], r.left), Math.max(a[1], r.top), Math.min(a[2], r.right), Math.min(a[3], r.bottom)];
+  return ids.map((id) => {
+    const t = document.querySelector(`[data-jd="${id}"]`);
+    if (!t) return null;
+    const m = t.getScreenCTM(), nc = t.getNumberOfChars(), brut = t.textContent, cases = [];
+    for (let i = 0; i < nc; i++) {
+      const ch = brut[i];
+      if (!ch || !ch.trim() || /[\u200b\u200c\u200d\u2060\u0304]/.test(ch) || (ch >= '\uDC00' && ch <= '\uDFFF')) continue;
+      let e;
+      try { e = t.getExtentOfChar(i); } catch (err) { continue; }
+      if (!(e.width > 0 && e.height > 0)) continue;
+      const pts = [[e.x, e.y], [e.x + e.width, e.y], [e.x, e.y + e.height], [e.x + e.width, e.y + e.height]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      cases.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+    }
+    let vu = [0, 0, W, H], coupe = [-1e6, -1e6, 1e6, 1e6];
+    const svg = t.closest('svg') && [...(function* () { let s = t.closest('svg'); while (s) { yield s; s = s.parentElement && s.parentElement.closest('svg'); } })()];
+    for (const s of svg) {
+      const cs = getComputedStyle(s);
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const r = s.getBoundingClientRect();
+      vu = inter(vu, r); coupe = inter(coupe, r);
+    }
+    for (let e = svg[svg.length - 1].parentElement; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const r = e.getBoundingClientRect();
+      vu = inter(vu, r);
+      // (une boîte qui DÉFILE ne perd rien dans ce sens ; « hidden » et « clip » perdent)
+      const perdX = /hidden|clip/.test(cs.overflowX), perdY = /hidden|clip/.test(cs.overflowY);
+      coupe = [perdX ? Math.max(coupe[0], r.left) : coupe[0], perdY ? Math.max(coupe[1], r.top) : coupe[1], perdX ? Math.min(coupe[2], r.right) : coupe[2], perdY ? Math.min(coupe[3], r.bottom) : coupe[3]];
+    }
+    return { id, cases, b: [Math.min(...cases.map((c) => c[0])), Math.min(...cases.map((c) => c[1])), Math.max(...cases.map((c) => c[2])), Math.max(...cases.map((c) => c[3]))], vu, coupe };
+  });
+}
+
+// le style de chaque photo ; ``classe`` : la photo des textes seuls de cette classe ; « ouvert » : rien ne les coupe
+const STYLES = {
+  D: () => '',
+  V: () => '[data-jd], [data-jd] * { fill: #00ff00 !important; }',
+  S: (k, s) => `html, body, body * { visibility: hidden !important; background: transparent !important; box-shadow: none !important; }
+    [data-jd-s="${s}"], [data-jd-s="${s}"] *, svg:has([data-jd-k]) { opacity: 1 !important; }
+    [data-jd-k="${k}"], [data-jd-k="${k}"] * { visibility: visible !important; stroke: none !important; fill: #000 !important; fill-opacity: 1 !important; }`,
+  O: (k, s) => `${STYLES.S(k, s)} [data-jd-s="${s}"], [data-jd-s="${s}"] svg, svg[data-jd-s="${s}"], *:has([data-jd-s="${s}"]) { overflow: visible !important; }`,
+};
+
+async function photo(pg, clip, style) {
+  await pg.evaluate((css) => {
+    let st = document.getElementById('jd-style');
+    if (!st) { st = document.createElement('style'); st.id = 'jd-style'; document.head.appendChild(st); }
+    st.textContent = `*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; } ${css}`;
+  }, style);
+  return (await pg.screenshot({ clip, omitBackground: true, animations: 'allow', caret: 'initial' })).toString('base64');
+}
+const rendre = (pg) => pg.evaluate(() => { const st = document.getElementById('jd-style'); if (st) st.remove(); });
+
+// ------------------------------------------------------------------------------------------ dans la page du juge : les pixels
+async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, ouvertes }) {
+  const lire = async (b64) => {
+    const bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const im = await createImageBitmap(new Blob([u], { type: 'image/png' }));
+    const c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(im, 0, 0);
+    return x.getImageData(0, 0, im.width, im.height);
+  };
+  const D = await lire(photos.D), V = await lire(photos.V), S = {}, O = {};
+  for (const k of Object.keys(photos.S)) S[k] = await lire(photos.S[k]);
+  for (const k of Object.keys(photos.O || {})) O[k] = await lire(photos.O[k]);
+  const L = D.width, H = D.height, ex = L / clip.width, ey = H / clip.height;
+  const px = (v) => (v - clip.x) * ex, py = (v) => (v - clip.y) * ey;
+  const out = { textes: [], paires: [] };
+  const lus = new Map();
+  for (const T of textes) {
+    const I = S[T.k];
+    const lettres = [];
+    const encre = new Map();           // indice de pixel → alpha (l'encre du texte, sans double compte entre deux lettres)
+    let coeur = 0, vu = 0;
+    for (const c of T.cases) {
+      const x0 = Math.max(0, Math.floor(px(c[0]) - 1.5 * ex)), x1 = Math.min(L - 1, Math.ceil(px(c[2]) + 1.5 * ex)), y0 = Math.max(0, Math.floor(py(c[1]) - 1)), y1 = Math.min(H - 1, Math.ceil(py(c[3]) + 1));
+      let bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1;
+      const xc0 = px(c[0]) - 0.5, xc1 = px(c[2]) + 0.5;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const i = (y * L + x) * 4, a = I.data[i + 3];
+        if (a < 77) continue;          // (30 % : l'encre)
+        if (x >= xc0 && x <= xc1) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); }
+        const p = y * L + x;
+        if (encre.has(p)) continue;
+        encre.set(p, a);
+        if (a >= 178) {                // (70 % : le cœur d'un trait de lettre)
+          coeur += 1;
+          if (Math.max(Math.abs(D.data[i] - V.data[i]), Math.abs(D.data[i + 1] - V.data[i + 1]), Math.abs(D.data[i + 2] - V.data[i + 2])) >= 40) vu += 1;
+        }
+      }
+      if (bx1 >= 0) lettres.push([bx0 / ex, by0 / ey, (bx1 + 1) / ex, (by1 + 1) / ey]);
+    }
+    lus.set(T.id, { lettres, encre, em: T.em });
+    // hors : l'encre du texte photographié sans aucune coupe, au-delà de ce qui le coupe
+    let hors = 0, depasse = 0;
+    if (ouvertes && ouvertes.includes(T.id) && O[T.k]) {
+      const G = O[T.k];
+      for (const c of T.cases) {
+        const x0 = Math.max(0, Math.floor(px(c[0]) - 1)), x1 = Math.min(L - 1, Math.ceil(px(c[2]) + 1)), y0 = Math.max(0, Math.floor(py(c[1]) - 1)), y1 = Math.min(H - 1, Math.ceil(py(c[3]) + 1));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          if (G.data[(y * L + x) * 4 + 3] < 77) continue;
+          const X = clip.x + (x + 0.5) / ex, Y = clip.y + (y + 0.5) / ey;
+          const d = Math.max(T.coupe[0] - X, X - T.coupe[2], T.coupe[1] - Y, Y - T.coupe[3]);
+          if (d > 0) { hors += 1; depasse = Math.max(depasse, d); }
+        }
+      }
+    }
+    out.textes.push({ id: T.id, coeur, cache: coeur ? 1 - vu / coeur : null, encre: encre.size, hors, depasse: Math.round(depasse * 10) / 10 });
+  }
+  for (const [a, z] of paires) {
+    const A = lus.get(a), Z = lus.get(z);
+    if (!A || !Z || !A.encre.size || !Z.encre.size) continue;
+    let commun = 0;
+    for (const p of A.encre.keys()) if (Z.encre.has(p)) commun += 1;
+    let cote = Infinity, dessus = Infinity;
+    for (const u of A.lettres) for (const v of Z.lettres) {
+      const gx = Math.max(u[0], v[0]) - Math.min(u[2], v[2]), gy = Math.max(u[1], v[1]) - Math.min(u[3], v[3]);
+      const h = Math.min(u[3] - u[1], v[3] - v[1]), l = Math.min(u[2] - u[0], v[2] - v[0]);
+      if (gy < 0 && -gy >= 0.25 * h) cote = Math.min(cote, gx);
+      if (gx < 0 && -gx >= 0.05 * l) dessus = Math.min(dessus, gy);
+    }
+    const em = Math.min(A.em, Z.em);
+    let motif = null;
+    if (commun > 2) motif = 'encre commune';
+    else if (cote < COTE * em) motif = 'côte à côte';
+    else if (dessus < DESSUS) motif = 'l\'un sur l\'autre';
+    out.paires.push({ a, z, commun, cote: cote === Infinity ? null : Math.round(cote * 100) / 100, dessus: dessus === Infinity ? null : Math.round(dessus * 100) / 100, motif });
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------------------------------ juger la page
+// les fautes de chaque scène visible : [{ vue, textes (compte), fautes: [{ motif, t, … }] }]. ``juge`` : une page vide du même
+// navigateur (elle décode les photos). ``garder(nom, png)`` : reçoit la photo de chaque scène fautive.
+async function jugerPage(pg, juge, { racine = '', garder = null, details = false } = {}) {
+  await rendre(pg);
+  const scenes = await pg.evaluate(relever, { racine, voisin: VOISIN });
+  const dpr = await pg.evaluate(() => devicePixelRatio);
+  const out = [];
+  for (const sc of scenes) {
+    const par = new Map(sc.textes.map((x) => [x.id, x]));
+    const fautes = [], mesures = new Map(), vues = new Map();   // id → sa mesure ; la paire « a-z » → son motif
+    for (const x of sc.textes) if (x.em < PETIT - 0.05) fautes.push({ motif: 'petit', t: x.t, em: Math.round(x.em * 10) / 10 });
+    let reste = sc.textes.map((x) => x.id), tour = 0, photoScene = null;
+    const pairesReste = new Set(sc.paires.map(([a, z]) => `${a}-${z}`));
+    while (reste.length && tour < 40) {
+      // au premier tour, la page telle qu'elle est ; ensuite, un texte pas encore lu au milieu de l'écran (sa paire avec lui)
+      if (tour) {
+        await pg.evaluate((id) => { const t = document.querySelector(`[data-jd="${id}"]`); if (t) t.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); }, reste[0]);
+        await pg.waitForTimeout(30);
+      }
+      tour += 1;
+      const pl = (await pg.evaluate(placer, sc.textes.map((x) => x.id))).filter(Boolean);
+      const m = 2;
+      const dans = (x) => x.b[0] >= x.vu[0] - m && x.b[1] >= x.vu[1] - m && x.b[2] <= x.vu[2] + m && x.b[3] <= x.vu[3] + m;
+      // un texte coupé pour de bon (le SVG, une boîte qui ne défile pas) se lit tel quel : son encre dehors est la faute
+      const coupe = (x) => x.b[0] < x.coupe[0] - 0.01 || x.b[1] < x.coupe[1] - 0.01 || x.b[2] > x.coupe[2] + 0.01 || x.b[3] > x.coupe[3] + 0.01;
+      const la = new Map(pl.map((x) => [x.id, x]));
+      let lisibles = pl.filter((x) => reste.includes(x.id) && (dans(x) || (tour > 1 && x.id === reste[0]) || (coupe(x) && x.b[2] > x.vu[0] && x.b[0] < x.vu[2] && x.b[3] > x.vu[1] && x.b[1] < x.vu[3])));
+      if (!lisibles.length) { if (tour > 1) { fautes.push({ motif: 'hors', t: par.get(reste[0]).t, depasse: null }); reste = reste.slice(1); } continue; }
+      const ids = new Set(lisibles.map((x) => x.id));
+      // leurs voisins (dans la fenêtre) entrent dans la photo : la paire se juge ici
+      const aux = pl.filter((x) => !ids.has(x.id) && dans(x) && sc.paires.some(([a, z]) => (a === x.id && ids.has(z)) || (z === x.id && ids.has(a))));
+      const tous = [...lisibles, ...aux];
+      const bx = [Math.min(...tous.map((x) => x.b[0])), Math.min(...tous.map((x) => x.b[1])), Math.max(...tous.map((x) => x.b[2])), Math.max(...tous.map((x) => x.b[3]))];
+      const W = await pg.evaluate(() => [innerWidth, innerHeight]);
+      const X0 = Math.max(0, Math.floor(bx[0] - 4)), Y0 = Math.max(0, Math.floor(bx[1] - 4)), X1 = Math.min(W[0], Math.ceil(bx[2] + 4)), Y1 = Math.min(W[1], Math.ceil(bx[3] + 4));
+      if (X1 - X0 < 2 || Y1 - Y0 < 2) { fautes.push({ motif: 'hors', t: par.get(reste[0]).t, depasse: null }); reste = reste.filter((i) => !ids.has(i)); continue; }
+      const clip = { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0 };
+      const ks = [...new Set(tous.map((x) => par.get(x.id).k))].sort((a, b) => a - b);
+      const ouverts = lisibles.filter(coupe).map((x) => x.id), kso = [...new Set(ouverts.map((i) => par.get(i).k))];
+      const photos = { D: await photo(pg, clip, STYLES.D()), V: await photo(pg, clip, STYLES.V()), S: {}, O: {} };
+      if (!photoScene) photoScene = photos.D;
+      for (const k of ks) photos.S[k] = await photo(pg, clip, STYLES.S(k, sc.s));
+      for (const k of kso) photos.O[k] = await photo(pg, clip, STYLES.O(k, sc.s));
+      await rendre(pg);
+      const pa = sc.paires.filter(([a, z]) => tous.some((x) => x.id === a) && tous.some((x) => x.id === z) && pairesReste.has(`${a}-${z}`));
+      const r = await juge.evaluate(compter, { photos, clip, dpr, COTE: COTE_A_COTE, DESSUS, ouvertes: ouverts, paires: pa,
+        textes: tous.map((x) => ({ id: x.id, em: par.get(x.id).em, k: par.get(x.id).k, cases: x.cases, coupe: x.coupe })) });
+      for (const x of r.textes) {
+        if (!ids.has(x.id)) continue;
+        // caché : relu au milieu de l'écran avant d'être dit (une barre collante de la page a pu passer dessus)
+        if (x.cache !== null && x.cache > 1 - VISIBLE && !vues.has(x.id) && tour < 30) { vues.set(x.id, x); reste = [...reste.filter((i) => i !== x.id), x.id]; continue; }
+        const av = vues.get(x.id);
+        const y = av && av.cache !== null && (x.cache === null || av.cache < x.cache) ? av : x;
+        mesures.set(x.id, y);
+        reste = reste.filter((i) => i !== x.id);
+        const T = par.get(x.id);
+        if (y.cache !== null && y.cache > 1 - VISIBLE) fautes.push({ motif: 'caché', t: T.t, part: Math.round(y.cache * 100) });
+        if (y.hors > 2) fautes.push({ motif: 'hors', t: T.t, depasse: y.depasse });
+        if (!y.encre && !y.hors) fautes.push({ motif: 'hors', t: T.t, depasse: null });
+      }
+      for (const q of r.paires) {
+        pairesReste.delete(`${q.a}-${q.z}`);
+        if (q.motif) fautes.push({ motif: 'touchent', t: par.get(q.a).t, avec: par.get(q.z).t, comment: q.motif, commun: q.commun, cote: q.cote, dessus: q.dessus });
+      }
+    }
+    for (const i of reste) fautes.push({ motif: 'non lu', t: par.get(i).t });
+    if (garder && fautes.length && photoScene) await garder(sc, photoScene);
+    out.push({ vue: sc.vue, textes: sc.textes.length, fautes, ...(details ? { mesures: sc.textes.map((x) => ({ t: x.t, em: x.em, ...(mesures.get(x.id) || {}) })) } : {}) });
+  }
+  await rendre(pg);
+  return out;
+}
+
+// une ligne lisible d'une faute
+function dire(f) {
+  if (f.motif === 'touchent') return `« ${f.t} » / « ${f.avec} » se touchent (${f.comment}${f.comment === 'encre commune' ? '' : ` : ${f.comment === 'côte à côte' ? f.cote : f.dessus} px`})`;
+  if (f.motif === 'caché') return `« ${f.t} » caché à ${f.part} %`;
+  if (f.motif === 'hors') return `« ${f.t} » hors du dessin${f.depasse ? ` (${f.depasse} px)` : ''}`;
+  if (f.motif === 'petit') return `« ${f.t} » à ${f.em} px`;
+  return `« ${f.t} » non lu`;
+}
+
+module.exports = { relever, placer, jugerPage, dire, COTE_A_COTE, DESSUS, VISIBLE, PETIT, VOISIN };

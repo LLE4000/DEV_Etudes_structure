@@ -18,6 +18,7 @@ from acier.profiles.designation import ecrite
 from rdm import placement as PL
 
 from . import commun as C
+from . import dessin_formats as DF
 from . import profil_mots as M
 
 ENCRE, ACIER, HACH, COTE, AXE, EFFORT = "#15181F", "#DCE2E9", "#8794A3", "#5B6573", "#7A8290", "#9C3341"
@@ -170,34 +171,39 @@ def _repere(xp, yp, xt, yt, texte, u) -> str:
             + _txt(xt + 0.8 * u, yt + 0.36 * fs, texte, fs, ancre="start"))
 
 
-def _tableau(x0, y0, titre, lignes, u) -> Tuple[str, float]:
-    """Un petit tableau de la fiche : le titre en capitales, puis « symbole · valeur unité » ; rend (svg, hauteur)."""
+def _tableau(x0, y0, titre, lignes, u, petit: float = 3.3) -> Tuple[str, float]:
+    """Un petit tableau de la fiche : le titre en capitales, puis « symbole · valeur unité » ; rend (svg, hauteur). ``petit`` :
+    la taille de son titre, en ``u`` (ses unités s'écrivent à 3,6 u au moins)."""
     fs = 4.1 * u
     pas = 6.4 * u
     largeur = 50 * u
-    out = _txt(x0, y0, titre.upper(), 3.3 * u, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"')
+    out = _txt(x0, y0, titre.upper(), petit * u, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"')
     out += _ligne(x0, y0 + 2.0 * u, x0 + largeur, y0 + 2.0 * u, GRILLE, 0.25 * u)
     y = y0 + 2.0 * u + pas
     for sym, val, unite in lignes:
         out += _txt(x0, y - 1.6 * u, sym, fs, ancre="start", couleur=MUET)
         out += _txt(x0 + 37 * u, y - 1.6 * u, val, fs, ancre="end", gras=True, brut=True)
-        out += _txt(x0 + 38.6 * u, y - 1.6 * u, unite, 3.6 * u, ancre="start", couleur=MUET, brut=True)
+        out += _txt(x0 + 38.6 * u, y - 1.6 * u, unite, max(3.6, petit) * u, ancre="start", couleur=MUET, brut=True)
         out += _ligne(x0, y + 0.4 * u, x0 + largeur, y + 0.4 * u, GRILLE, 0.16 * u)
         y += pas
     return out, y - y0
 
 
 def section(ident: str, nom: str, sous_titre: str, famille: str, dims: Dict[str, float], dimensions: List[Tuple[str, str, str]],
-            proprietes: List[Tuple[str, str, str]], efforts: str, fiche: bool = True) -> str:
+            proprietes: List[Tuple[str, str, str]], efforts: str, fiche: bool = True, a_droite: bool = False,
+            k: float = 1.0, petit: float = 3.3) -> str:
     """La section du profilé à l'échelle (mm), sa fiche dessous (la feuille est plus haute que large). ``dimensions`` et ``proprietes`` :
     [(symbole, valeur écrite, unité)] ; ``efforts`` : la ligne des efforts (texte), sous le dessin. ``fiche`` faux : le
-    dessin seul (la note PDF écrit les dimensions et les propriétés à côté, avec ses propres tableaux)."""
+    dessin seul (la note PDF écrit les dimensions et les propriétés à côté, avec ses propres tableaux) ; ``a_droite`` (étape 5,
+    E2b) : la fiche à DROITE de la section — la composition large de l'écran : dessous, elle doublait la hauteur du dessin et
+    ses textes tombaient à 6 px sur la tablette ; ``k`` : la taille de ses textes et de ses cotes ; ``petit`` : celle des
+    titres de la fiche (en 1/100 de la section)."""
     anneaux = [[(float(p[0]), -float(p[1])) for p in r] for r in FA.contours(famille, dims)]
     xs = [x for r in anneaux for x, _ in r]
     ys = [y for r in anneaux for _, y in r]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
     b, h = x1 - x0, y1 - y0
-    u = max(b, h) / 100.0
+    u = max(b, h) / 100.0 * k
     g = []
     # la matière : remplie, hachurée, cernée
     d = " ".join("M" + " L".join(f"{_f(x)},{_f(y)}" for x, y in r) + " Z" for r in anneaux)
@@ -249,9 +255,21 @@ def section(ident: str, nom: str, sous_titre: str, famille: str, dims: Dict[str,
     yf = yb + (25 * u if efforts else 14 * u)
     xf = xc - 56 * u
     haut = y0 - 27 * u
-    if fiche:
-        t1, h1 = _tableau(xf, yf, "Dimensions", dimensions, u)
-        t2, h2 = _tableau(xf + 62 * u, yf, "Propriétés", proprietes, u)
+    if fiche and a_droite:
+        # à droite, l'une sous l'autre, centrées sur la hauteur du dessin
+        textes = [f"x{t_}" for _xp, _yp, t_ in reperes] or ["x"]
+        xf = max(xr + 1.6 * u + max(largeur_ecran(t_, 4.2 * u) for t_ in textes), x1 + 12 * u) + 6 * u
+        dessin_bas = yb + (18 * u if efforts else 8 * u)
+        h_tab = lambda n: (2.0 + 6.4 * (n + 1)) * u               # noqa: E731
+        total = h_tab(len(dimensions)) + 5 * u + h_tab(len(proprietes))
+        yt_ = max(haut + 6 * u, (haut + dessin_bas - total) / 2.0 + 4 * u)
+        t1, h1 = _tableau(xf, yt_, "Dimensions", dimensions, u, petit)
+        t2, h2 = _tableau(xf, yt_ + h1 + 5 * u, "Propriétés", proprietes, u, petit)
+        g += [t1, t2]
+        gauche, droite, bas = xh - 8 * u, xf + 52 * u, max(dessin_bas, yt_ + h1 + 5 * u + h2 - 4 * u)
+    elif fiche:
+        t1, h1 = _tableau(xf, yf, "Dimensions", dimensions, u, petit)
+        t2, h2 = _tableau(xf + 62 * u, yf, "Propriétés", proprietes, u, petit)
         g += [t1, t2]
         gauche = min(xh - 8 * u, xf - 4 * u)
         droite = max(xr + 30 * u, xf + 116 * u)
@@ -261,6 +279,16 @@ def section(ident: str, nom: str, sous_titre: str, famille: str, dims: Dict[str,
     vb = f"{_f(gauche)} {_f(haut)} {_f(droite - gauche)} {_f(bas - haut)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
             f'aria-label="Section {escape(ecrite(nom))} à l\'échelle">{"".join(g)}</svg>')
+
+
+def section_ecran(ident: str, nom: str, sous_titre: str, famille: str, dims: Dict[str, float], dimensions: List[Tuple[str, str, str]],
+                  proprietes: List[Tuple[str, str, str]]) -> str:
+    """(étape 5, E2b) La vue « Section » de l'écran : ses deux compositions — la fiche à droite de la section (le PC, la
+    tablette), ou dessous (le téléphone)."""
+    a = (nom, sous_titre, famille, dims, dimensions, proprietes, "")
+    return DF.deux(ident, f"Section {ecrite(nom)} à l'échelle",
+                   DF.assez_grand(lambda k: section(f"{ident}_l", *a, a_droite=True, k=k, petit=3.8), DF.LARGES, 1.0, 1.6),
+                   DF.assez_grand(lambda k: section(f"{ident}_e", *a, k=k, petit=3.8), DF.ETROITES, 1.0, 1.8))
 
 
 # ------------------------------------------------------------------ le croquis coté d'un PRS (brief v12 § 15.5, § 18.7)
@@ -288,19 +316,21 @@ def _marque_c(x: float, y: float, u: float) -> str:
             f'L{_f(x - d)},{_f(y)} Z" fill="{ACCENT}" stroke="{ENCRE}" stroke-width="{_f(0.2 * u)}"/>')
 
 
-def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None) -> str:
+def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None, a_droite: bool = False, k: float = 1.0,
+                petit: float = 3.3) -> str:
     """Le CROQUIS COTÉ d'un PRS, à l'échelle (mm) : ses trois plats hachurés, les quatre cordons (côté s = a·√2), les axes
     y-y et z-z PAR LE CENTRE DE GRAVITÉ (un PRS monosymétrique ne l'a pas à mi-hauteur), le centre de gravité G et le
     centre de cisaillement C — chacun une lettre ET un symbole ; les cotes h, b₁, b₂ et les repères t₁, h_w × t_w, a,
     t₂ ; « mm » et la méthode sous le croquis. ``s`` : la section du moteur (acier/barre/prs.section_prs) ; ``largeur`` :
     la largeur du dessin (None : celle de la vue) ; ``tableau`` : [(symbole, valeur, unité, origine)] écrit dessous (la
-    vue « Section » de l'écran : api_web/profil_prs.proprietes) — sans lui, le croquis seul (la note écrit son tableau).
+    vue « Section » de l'écran : api_web/profil_prs.proprietes) — sans lui, le croquis seul (la note écrit son tableau) ;
+    ``a_droite``, ``k``, ``petit`` : comme ``section`` (les compositions de l'écran, étape 5, E2b).
     Repère du dessin : x vers la droite depuis le plan de l'âme, y = −z (z depuis la face inférieure, vers le haut)."""
     p = s["prs"]
     b1, t1, hw, tw, b2, t2 = (float(p[k]) for k in ("b1", "t1", "hw", "tw", "b2", "t2"))
     h, zg, zc, sv = s["h"], s["z_g"], s["z_g"] + s["z_s"], float(s.get("s") or 0.0)
     bm = max(b1, b2)
-    u = max(bm, h) / 100.0
+    u = max(bm, h) / 100.0 * k
     boites: List[Tuple[float, float, float, float]] = []      # (x1, y1, x2, y2) des textes et des marques : le cadre du dessin
     g: List[str] = []
 
@@ -370,24 +400,34 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None) 
     g.append(_marque_g(x0 + 1.7 * u, yl - 1.3 * u, u))
     texte(x0 + 4.6 * u, yl, "G : centre de gravité", 3.8 * u, ancre="start", couleur=MUET)
     x1 = x0 + 4.6 * u + len("G : centre de gravité") * LARGEUR_CAR * 3.8 * u + 4 * u
+    if tableau:                                                   # (à l'écran : l'un sous l'autre, le dessin gagne en largeur)
+        x1, yl = x0, yl + 5.6 * u
     g.append(_marque_c(x1 + 1.7 * u, yl - 1.3 * u, u))
     texte(x1 + 4.6 * u, yl, "C : centre de cisaillement", 3.8 * u, ancre="start", couleur=MUET)
-    texte(x0, yl + 6.2 * u, "Cotes en mm · trois plats, cordons non comptés (côté sûr)", 3.8 * u, ancre="start", couleur=MUET)
+    cotes_ = "Cotes en mm · trois plats, cordons non comptés (côté sûr)"
     y = yl + 6.2 * u
+    for n, ligne in enumerate(C.replier(cotes_, 92.0 * u, 3.8 * u) if tableau else [cotes_]):
+        y += 4.8 * u if n else 0.0
+        texte(x0, y, ligne, 3.8 * u, ancre="start", couleur=MUET)
     if tableau:
-        y += 9 * u
-        texte(x0, y, "PROPRIÉTÉS", 3.3 * u, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"', brut=True)
+        if a_droite:                                              # (la composition large de l'écran : à droite, à mi-hauteur)
+            haut_, bas_ = min(b[1] for b in boites), max(b[3] for b in boites)
+            x0 = max(b[2] for b in boites) + 5 * u
+            y = max(haut_ + 3 * u, (haut_ + bas_ - (len(tableau) + 1) * 6.4 * u) / 2.0)
+        else:
+            x0, y = min([x0] + [b[0] for b in boites]), y + 9 * u
+        texte(x0, y, "PROPRIÉTÉS", petit * u, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"', brut=True)
         fs, pas = 4.1 * u, 6.4 * u
         y += 2.0 * u
-        largeur_t = 134 * u
+        largeur_t = 58 * u + max(largeur_ecran(o, 3.6 * u) * 0.86 for *_r, o in tableau)
         g.append(_ligne(x0, y, x0 + largeur_t, y, GRILLE, 0.25 * u))
         y += pas
         for sym, val, unite, origine in tableau:
             texte(x0, y - 1.6 * u, sym, fs, ancre="start", couleur=MUET)
-            texte(x0 + 45 * u, y - 1.6 * u, val, fs, ancre="end", gras=True, brut=True)
+            texte(x0 + 43.5 * u, y - 1.6 * u, val, fs, ancre="end", gras=True, brut=True)
             if unite:
-                texte(x0 + 46.6 * u, y - 1.6 * u, unite, 3.6 * u, ancre="start", couleur=MUET, brut=True)
-            texte(x0 + 60 * u, y - 1.6 * u, origine, 3.6 * u, ancre="start", couleur=MUET)
+                texte(x0 + 45 * u, y - 1.6 * u, unite, 3.6 * u, ancre="start", couleur=MUET, brut=True)
+            texte(x0 + 57.5 * u, y - 1.6 * u, origine, 3.6 * u, ancre="start", couleur=MUET)
             g.append(_ligne(x0, y + 0.4 * u, x0 + largeur_t, y + 0.4 * u, GRILLE, 0.16 * u))
             y += pas
         boites.append((x0, y, x0 + largeur_t, y))
@@ -399,6 +439,13 @@ def section_prs(s: Dict, largeur=None, ident: str = "pf_section", tableau=None) 
     larg = "100%" if largeur is None else _f(float(largeur))
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="{larg}" role="img" '
             f'aria-label="Section {escape(ecrite(s["nom"]))} à l\'échelle, G et C repérés">{"".join(g)}</svg>')
+
+
+def section_prs_ecran(s: Dict, ident: str, tableau) -> str:
+    """(étape 5, E2b) Le croquis coté d'un PRS à l'écran : ses deux compositions (son tableau à droite, ou dessous)."""
+    return DF.deux(ident, f"Section {ecrite(s['nom'])} à l'échelle, G et C repérés",
+                   DF.assez_grand(lambda k: section_prs(s, None, f"{ident}_l", tableau, True, k, 3.8), DF.LARGES, 1.0, 1.6),
+                   DF.assez_grand(lambda k: section_prs(s, None, f"{ident}_e", tableau, False, k, 3.8), DF.ETROITES, 1.0, 1.8))
 
 
 # ------------------------------------------------------------------ les CONTRAINTES dans la section (mise à jour 1, étape 2)
@@ -433,12 +480,18 @@ class Ecriture:
       prudente ; la note : la métrique de sa police) ;
     - ``pt`` : la taille imprimée d'une unité du dessin (``rdm.placement``) ;
     - ``autre_fibre`` : la valeur de l'autre fibre s'écrit-elle (la note ne l'écrit pas : aucune de ses lignes ne la
-      calcule, une valeur nue)."""
+      calcule, une valeur nue) ;
+    - (étape 5, E2b — les compositions de l'écran ; la note garde les siennes) ``pas`` : l'interligne et les marges du dessin,
+      qui grandissent avec ses textes ; ``volet`` : la largeur d'un volet seul, au plus ; ``limite`` : entre la base d'un
+      diagramme et le trait de sa limite, au plus."""
     taille: Callable[[float], float] = (lambda fs: fs)
     nombre: Callable[[float], str] = M.r1
     largeur: Callable[[str, float, bool], float] = largeur_ecran
     pt: float = 1.0
     autre_fibre: bool = True
+    pas: float = 1.0
+    volet: float = 150.0
+    limite: float = K_LIMITE
 
 
 ECRAN = Ecriture()
@@ -551,7 +604,7 @@ class _Textes:
         bas = self._bas(texte, t, fi)
         refus = None
         for n in range(LIGNES_MAX + 1):
-            p = self.P.placer(texte, t, [(x, y + sens * n * LIGNE_LIMITE, a) for x, a in xs], gras=gras, bas=bas)
+            p = self.P.placer(texte, t, [(x, y + sens * n * LIGNE_LIMITE * self.E.pas, a) for x, a in xs], gras=gras, bas=bas)
             if p:
                 if sens > 0:
                     self.bas_lignes = max(self.bas_lignes, n)
@@ -575,7 +628,8 @@ def _habillage(K_: Coupe, xb: float, kd: float, limite, x_fin: float, valeur: fl
     g = [_ligne(K_.x1 + 2, y, xb - 1.5, y, GRIS, 0.3, ' stroke-dasharray="1.2 1.4"') for y in (y0, y1)]
     g.append(_ligne(K_.xc - (K_.x1 - K_.xc) - 2.0, yn, min(max(xl, xb + valeur * kd) + 5.0, x_fin), yn, AXE, 0.4, ' stroke-dasharray="5 1.6 1 1.6"'))
     g.append(_ligne(xl, y0 - 2.5, xl, y1 + 2.5, ENCRE, 0.7, ' stroke-dasharray="2.2 1.6"'))
-    y_val, y_lim = (y0 - 3.6, y1 + 8.8) if en_haut else (y1 + 8.8, y0 - 3.6)
+    e_, d_ = 3.6 * T.E.pas, 8.8 * T.E.pas                          # (la ligne d'un texte au-dessus d'une fibre, au-dessous)
+    y_val, y_lim = (y0 - e_, y1 + d_) if en_haut else (y1 + d_, y0 - e_)
     g.append(T.poser([(xb + 2.0, "start")], y_val, -1 if en_haut else 1, T.E.nombre(valeur if ecrite is None else ecrite), T_VALEUR,
                      couleur, True))
     nom = f"{limite[0]} = {T.E.nombre(limite[1])}"
@@ -593,9 +647,9 @@ def _corps_titre(vo: Dict, w: float) -> float:
     return min(T_TITRE, T_TITRE * (w - largeur_gras(vo.get("lieu") or "", T_LIEU) * 0.8 - 6.0) / largeur_gras(vo["titre"], T_TITRE))
 
 
-def largeur_volet(n: int, largeur: float) -> float:
+def largeur_volet(n: int, largeur: float, au_plus: float = 150.0) -> float:
     """La largeur d'un volet d'une rangée de ``n`` sur ``largeur`` (un seul garde la largeur d'un volet de trois)."""
-    return min((largeur - ECART_VOLETS * (n - 1)) / n, 150.0)
+    return min((largeur - ECART_VOLETS * (n - 1)) / n, au_plus)
 
 
 def etendue_tailles(volets: Sequence[Dict], largeur: float) -> Tuple[float, float]:
@@ -629,15 +683,15 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
         « eq »    : "sigma" (N/mm², la contrainte normale DE LA FORMULE, à la fibre extrême), "tau" (N/mm²), "N" et "My" (la
                     forme de σ(z), à l'échelle de la formule).
     Ses textes à leur taille et dans leur écriture FINALES (``T.E``), chacun sur une place libre."""
-    lim, x_fin, E = vo["limite"], xo + w, T.E
+    lim, x_fin, E, m = vo["limite"], xo + w, T.E, T.E.pas
     corps = _corps_titre(vo, w)
-    g = [_txt(xo, 8.0, vo["titre"], T.taille(corps), "start", ENCRE, True, indice=T.taille(INDICE * corps))]
-    T.occuper(xo, 8.0, vo["titre"], corps, "start", True)
+    g = [_txt(xo, 8.0 * m, vo["titre"], T.taille(corps), "start", ENCRE, True, indice=T.taille(INDICE * corps))]
+    T.occuper(xo, 8.0 * m, vo["titre"], corps, "start", True)
     if vo.get("lieu"):
-        g.append(_txt(x_fin, 8.0, vo["lieu"], T.taille(T_LIEU), "end", MUET, indice=T.taille(INDICE * T_LIEU)))
-        T.occuper(x_fin, 8.0, vo["lieu"], T_LIEU, "end")
-    g.append(_ligne(xo, 11.2, x_fin, 11.2, GRIS, 0.45))
-    K_ = Coupe(s, xo + 3.0, H_TETE + Y_CARTE + decale, hs, PART_COUPE * w)       # (``decale`` : la place des lignes de plus au-dessus)
+        g.append(_txt(x_fin, 8.0 * m, vo["lieu"], T.taille(T_LIEU), "end", MUET, indice=T.taille(INDICE * T_LIEU)))
+        T.occuper(x_fin, 8.0 * m, vo["lieu"], T_LIEU, "end")
+    g.append(_ligne(xo, 11.2 * m, x_fin, 11.2 * m, GRIS, 0.45))
+    K_ = Coupe(s, xo + 3.0, (H_TETE + Y_CARTE) * m + decale, hs, PART_COUPE * w)       # (``decale`` : la place des lignes de plus au-dessus)
     y0, y1, place = K_.y0, K_.y0 + K_.hs, x_fin - 4.0 - K_.x1 - 7.0
     if vo["genre"] == "sigma":
         def phys(z: float) -> float:                              # > 0 : compression
@@ -653,7 +707,7 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
         gouv, autre = (haut, bas) if en_haut else (bas, haut)
         sens = 1.0 if gouv >= 0 else -1.0                         # la fibre qui gouverne se dessine à droite de la base
         gauche = abs(autre) if autre * gouv < 0 else 0.0
-        kd = min(K_LIMITE / lim[1], place / (max(abs(gouv), lim[1]) + gauche))
+        kd = min(E.limite / lim[1], place / (max(abs(gouv), lim[1]) + gauche))
         xb = K_.x1 + 7.0 + gauche * kd
 
         def col(z: float) -> str:
@@ -667,7 +721,7 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
             x_a, ancre = (xb - 2.0, "end") if gauche else (xb + 2.0 + abs(autre) * kd, "start")
             if not gauche and x_a + E.largeur(texte, T.taille(T_AUTRE), True) > x_fin - 1.0:   # (du même signe, presque aussi
                 x_a, ancre = x_fin - 1.0, "end"                                              #  grande : elle sortirait du volet)
-            y_a = (y1 + 8.8 if en_haut else y0 - 3.6) if gauche else (y1 - 2.0 if en_haut else y0 + 7.0)
+            y_a = (y1 + 8.8 * m if en_haut else y0 - 3.6 * m) if gauche else (y1 - 2.0 if en_haut else y0 + 7.0 * m)
             g.append(T.poser([(x_a, ancre)], y_a, 1 if en_haut else -1, texte, T_AUTRE, COMPRESSION if autre > 0 else TRACTION, True))
         g += _habillage(K_, xb, kd, lim, x_fin, abs(gouv), en_haut, COMPRESSION if gouv > 0 else TRACTION, T, vo.get("valeur"))
         # les deux mots (lisible en noir et blanc) disent l'état RÉEL de la fibre : σ_M (H-DEV) et σ de l'Eurocode 3 dessinent la
@@ -678,7 +732,7 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
 
         def reel(z: float) -> float:
             return n_reel / K_.A + vo["My"] * (z - K_.zg) / K_.Iy
-        for v, z, y, cote in ((haut, K_.h, y0 - 3.6, -1), (bas, 0.0, y1 + 7.8, 1)):
+        for v, z, y, cote in ((haut, K_.h, y0 - 3.6 * m, -1), (bas, 0.0, y1 + 7.8 * m, 1)):
             if abs(v) > 1e-9 and v * reel(z) > 0:
                 mot = "comprimée" if v > 0 else "tendue"          # (une coupe élancée : le mot ne sort pas du volet, à gauche)
                 lm = E.largeur(mot, T.taille(T_MOT), False)
@@ -689,7 +743,7 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
         def tau(z: float) -> float:
             return t_ if K_.ame(z) else 0.0
         xb = K_.x1 + 7.0
-        kd = min(K_LIMITE / lim[1], place / max(t_, lim[1]))
+        kd = min(E.limite / lim[1], place / max(t_, lim[1]))
 
         def col(z: float) -> str:
             return _teinte(CISAILLEMENT, tau(z) / lim[1]) if K_.ame(z) else "#FFFFFF"
@@ -711,7 +765,7 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
         ecart = haut - bas
         en_haut = ecart > 0 if abs(ecart) > 1e-9 * max(haut, bas, 1.0) else phys(K_.h) >= phys(0.0)
         xb = K_.x1 + 7.0
-        kd = min(K_LIMITE / lim[1], place / max(haut, bas, lim[1]))
+        kd = min(E.limite / lim[1], place / max(haut, bas, lim[1]))
 
         def col(z: float) -> str:
             return _teinte(EQUIVALENTE, eq(z) / lim[1])
@@ -723,8 +777,8 @@ def _volet(s: Dict, vo: Dict, xo: float, w: float, hs: float, decale: float, T: 
 def _rangee(s: Dict, volets: Sequence[Dict], largeur: float, hs: float, E: Ecriture = ECRAN) -> Tuple[List[str], float]:
     """Les éléments d'UNE rangée de volets côte à côte sur ``largeur`` (un filet entre deux), et sa hauteur. Un seul volet garde la
     largeur d'un volet de trois : il ne s'étire pas. Ses textes : une règle de place libre pour toute la rangée (``_Textes``)."""
-    n = len(volets)
-    w = largeur_volet(n, largeur)
+    n, ligne = len(volets), LIGNE_LIMITE * E.pas
+    w = largeur_volet(n, largeur, E.volet)
     hs = Coupe(s, 0.0, 0.0, hs, PART_COUPE * w).hs                # (un profilé large : sa coupe est moins haute, le dessin aussi)
 
     def poser(decale: float) -> Tuple[List[str], _Textes]:
@@ -736,10 +790,10 @@ def _rangee(s: Dict, volets: Sequence[Dict], largeur: float, hs: float, E: Ecrit
     # (des lignes de plus : sous un volet, la rangée grandit ; au-dessus, TOUTE la rangée descend d'autant — ses coupes restent
     #  alignées. Une première passe les compte, la rangée assez bas pour qu'aucune ne bute sur la tête des volets ; la seconde
     #  pose les mêmes textes aux mêmes places relatives, la rangée descendue de ce qu'elles demandent)
-    _g, T1 = poser(LIGNES_MAX * LIGNE_LIMITE)
-    decale = T1.haut_lignes * LIGNE_LIMITE
+    _g, T1 = poser(LIGNES_MAX * ligne)
+    decale = T1.haut_lignes * ligne
     g, T = poser(decale)
-    H = H_TETE + Y_CARTE + decale + hs + 12.0 + T.bas_lignes * LIGNE_LIMITE
+    H = (H_TETE + Y_CARTE) * E.pas + decale + hs + 12.0 * E.pas + T.bas_lignes * ligne
     for i in range(1, len(volets)):
         xo = i * (w + ECART_VOLETS)
         g.append(_ligne(xo - ECART_VOLETS / 2, 2.0, xo - ECART_VOLETS / 2, H - 2.0, GRIS, 0.35))
@@ -768,12 +822,41 @@ def contraintes_rangees(ident: str, s: Dict, rangees: Sequence[Tuple[str, Sequen
         return contraintes(ident, s, rangees[0][1], largeur, hs, ecriture)
     g, y = [], 0.0
     for nom, volets in rangees:
-        g.append(_txt(0.0, y + 9.0, nom, ecriture.taille(8.0), "start", MUET, True))
-        y += 13.0
+        g.append(_txt(0.0, y + 9.0 * ecriture.pas, nom, ecriture.taille(8.0), "start", MUET, True))
+        y += 13.0 * ecriture.pas
         r, H = _rangee(s, volets, largeur, hs, ecriture)
         g.append(f'<g transform="translate(0 {y:.2f})">{"".join(r)}</g>')
         y += H + 6.0
     return _svg_contraintes(ident, largeur, y - 6.0, "".join(g))
+
+
+def _ecriture_ecran(k: float, petit: float, volet: float = 150.0, limite: float = K_LIMITE) -> Ecriture:
+    """L'écriture d'une composition de l'écran : les tailles ``k`` fois celles de l'ancien dessin, ``petit`` au moins ; un
+    indice (moins de 5,4 à l'ancienne taille) suit son texte."""
+    return Ecriture(taille=lambda fs: k * fs if fs < 5.35 else max(petit, k * fs), pas=k, volet=volet, limite=limite)
+
+
+def contraintes_ecran(ident: str, s: Dict, rangees: Sequence[Tuple[str, Sequence[Dict]]]) -> str:
+    """(étape 5, E2b) La vue « Contraintes » de l'écran : ses deux compositions — les volets d'une méthode côte à côte (le PC,
+    la tablette), ou l'un sous l'autre sur toute la largeur (le téléphone : trois volets sur 358 px s'y écrivaient en 4 px)."""
+    def large(k: float) -> str:
+        return contraintes_rangees(f"{ident}_l", s, rangees, 450.0, 96.0, _ecriture_ecran(1.1 * k, 7.2 * k))
+
+    def etroit(k: float) -> str:
+        E = _ecriture_ecran(1.32 * k, 9.4 * k, 345.0, 150.0)
+        # une rangée par volet ; le nom de sa méthode au-dessus de la première, quand il y en a plusieurs
+        g, y = [], 0.0
+        for nom, volets in rangees:
+            if len(rangees) > 1:
+                g.append(_txt(0.0, y + 9.0 * E.pas, nom, E.taille(8.0), "start", MUET, True))
+                y += 14.0 * E.pas
+            for vo in volets:
+                r_, H = _rangee(s, [vo], 345.0, 104.0, E)
+                g.append(f'<g transform="translate(0 {y:.2f})">{"".join(r_)}</g>')
+                y += H + 8.0
+        return _svg_contraintes(f"{ident}_e", 345.0, y - 6.0, "".join(g))
+    return DF.deux(ident, "Les contraintes dans la section : la coupe peinte et le diagramme le long de la hauteur",
+                   DF.assez_grand(large, DF.LARGES, 1.0, 1.15), DF.assez_grand(etroit, DF.ETROITES, 1.0, 1.15))
 
 
 # ------------------------------------------------------------------ les volets d'une méthode, lus sur ses vérifications

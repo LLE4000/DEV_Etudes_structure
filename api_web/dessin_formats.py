@@ -1,0 +1,94 @@
+# -*- coding: utf-8 -*-
+"""LES DEUX COMPOSITIONS D'UN DESSIN de l'écran (lot DH, étape 5, E2b) : la LARGE (le PC, la tablette) et l'ÉTROITE (le
+téléphone), dans UN même ``<svg class="dx">`` — la feuille montre celle qui lui va.
+
+POURQUOI. Un dessin remplit la feuille : ses textes grandissent et rétrécissent avec elle. Composé une seule fois, pour la
+toile d'un PC, il s'écrivait en 4 à 8 px au téléphone (mesuré le 23/12/2026 sur les 20 modules : docs/site/DESSINS_ECRAN.md).
+Au téléphone la largeur manque, la hauteur non (la page défile) ; à la tablette tenue debout c'est l'inverse. Un dessin se
+compose donc deux fois, aux mêmes valeurs et avec les mêmes pièces : ``deux`` les réunit.
+
+LA RÈGLE. Aucun texte de dessin sous ``PETIT`` (9 px) à l'écran, au format où il se lit : ``taille`` la calcule sur les PLACES
+que l'écran laisse au dessin (``LARGES`` : la toile du PC et de la tablette, ``ETROITES`` : celle du téléphone, mesurées
+dans le navigateur) ; ``assez_grand`` agrandit les textes d'une composition jusqu'à ce qu'elle tienne la règle. Un indice suit
+son texte. Le juge (site/web/outils/juge_dessins.js, filtre « dessins » du harnais) mesure le résultat au pixel.
+
+La mécanique vient du taux d'armature (dessin_taux, 07/11/2026), qui la portait seul avec sa feuille de style ; elle est ici une
+fois, sa feuille de style avec elle (``STYLE`` : un dessin se pose aussi dans une vignette, une bibliothèque, un aperçu).
+
+Bibliothèque standard seule ; rien n'est calculé ici."""
+import re
+from html import escape
+from typing import Callable, Sequence, Tuple
+
+PETIT = 9.0              # px à l'écran (copie NOMMÉE : site/web/outils/juge_dessins.js, PETIT ; tests/test_dessins_ecran.py les lie)
+# la place (largeur, hauteur en px) que l'écran laisse au dessin — mesurée au navigateur le 23/12/2026, l'établi compact, ses deux
+# cadres ouverts : le PC (1 440 × 900), la tablette debout (820 × 1 180), la tablette couchée (1 180 × 820)
+LARGES = ((648.0, 675.0), (718.0, 420.0), (696.0, 563.0))
+# le téléphone : 390 × 844 (358 px de dessin) ; sa hauteur est libre
+ETROITES = ((358.0, 1e9),)
+SEUIL = 480              # (px) une feuille plus étroite montre la composition étroite (un téléphone tenu debout : 340 à 420 px)
+
+_TAILLES = re.compile(r'<text\b[^>]*?\sfont-size="([\d.]+)"')
+_CADRE = re.compile(r'<svg\b[^>]*?\sviewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"')
+_OUVRE = re.compile(r"^\s*<svg\b[^>]*>", re.S)
+
+# la feuille de style du dessin, écrite avec lui : la composition large par défaut ; l'étroite quand la feuille (le conteneur
+# « feuille » de css/site.css) est plus étroite que ``SEUIL``, à la hauteur que demande sa largeur (la page défile) — sauf en
+# plein écran, où le dessin tient dans l'écran
+STYLE = (".dx{display:block;aspect-ratio:var(--dx-l)}.dx>svg{width:100%;height:100%}.dx>.dx-e{display:none}"
+         f"@container feuille (max-width:{SEUIL}px){{.dx{{aspect-ratio:var(--dx-e)}}.dx>.dx-l{{display:none}}.dx>.dx-e{{display:inline}}"
+         ".sheet .draw>svg.dx{height:auto!important;max-height:none}.bench.plein .sheet .draw>svg.dx{height:100%!important;max-height:100%}}")
+
+
+def cadre(svg: str) -> Tuple[float, float]:
+    """(largeur, hauteur) du ``viewBox`` d'un dessin."""
+    m = _CADRE.search(svg)
+    if not m:
+        raise ValueError("dessin sans viewBox")
+    return float(m.group(3)), float(m.group(4))
+
+
+def plus_petit(svg: str) -> float:
+    """La taille du plus petit TEXTE d'un dessin, dans ses unités (le corps : un indice, un ``tspan``, suit son texte)."""
+    tailles = [float(t) for t in _TAILLES.findall(svg)]
+    return min(tailles) if tailles else float("inf")
+
+
+def taille(svg: str, places: Sequence[Tuple[float, float]]) -> float:
+    """La taille À L'ÉCRAN (px) du plus petit texte d'un dessin sur la plus serrée des ``places`` : le dessin entier tient
+    dans sa place, à ses proportions."""
+    l, h = cadre(svg)
+    return plus_petit(svg) * min(min(pl / l, ph / h) for pl, ph in places)
+
+
+def assez_grand(dessiner: Callable[[float], str], places: Sequence[Tuple[float, float]], k: float = 1.0, k_max: float = 2.0) -> str:
+    """Le dessin ``dessiner(k)`` (``k`` multiplie la taille de ses textes), au plus petit ``k`` — depuis celui qu'on donne —
+    où son plus petit texte fait ``PETIT`` px sur chaque place ; ``k_max`` borne la recherche : le dessin d'un cas extrême
+    (dix cas de charge) garde alors ses textes plus petits à la tablette, où il s'agrandit."""
+    svg = dessiner(k)
+    for _ in range(5):
+        t = taille(svg, places)
+        if t >= PETIT or k >= k_max:
+            break
+        k = min(k_max, k * max(1.03, 1.01 * PETIT / t))
+        svg = dessiner(k)
+    return svg
+
+
+def _dedans(svg: str, classe: str) -> Tuple[str, float]:
+    """(le dessin en ``<svg class=…>`` intérieur, ses proportions) : son ``viewBox`` seul, sans son nom ni son identifiant."""
+    m, o = _CADRE.search(svg), _OUVRE.match(svg)
+    if not m or not o:
+        raise ValueError("composition sans <svg viewBox>")
+    vb = " ".join(m.groups())
+    return (f'<svg class="{classe}" viewBox="{vb}" preserveAspectRatio="xMidYMid meet">{svg[o.end():]}',
+            float(m.group(3)) / max(float(m.group(4)), 1e-9))
+
+
+def deux(ident: str, titre: str, large: str, etroit: str, classe: str = "", attributs: str = "") -> str:
+    """Le dessin et ses deux compositions, chacune un ``<svg viewBox=…>`` complet : ``large`` (``.dx-l``) et ``etroit``
+    (``.dx-e``). Les deux ont leurs PROPRES identifiants (motifs, dégradés) : une page porte les deux. ``classe`` et
+    ``attributs`` : ce que la page attend du dessin lui-même (une classe, un ``data-…``)."""
+    (l, rl), (e, re_) = _dedans(large, "dx-l"), _dedans(etroit, "dx-e")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{escape(ident)}" class="dx{" " + classe if classe else ""}" width="100%" role="img" '
+            f'aria-label="{escape(titre)}" style="--dx-l:{rl:.4f};--dx-e:{re_:.4f}"{attributs}><style>{STYLE}</style>{l}{e}</svg>')
