@@ -755,15 +755,14 @@ def _res(x: float, unite: str) -> str:
 # ------------------------------------------------------------------ les rubriques
 def _menu_durcissement(c: Dict) -> str:
     """Le DURCISSEMENT en un menu de deux groupes : le bon de livraison (béton rapide, moyen, lent ; r connu), puis le
-    ciment de l'EC2 (R, N, S). La brique C.choix n'a pas de groupes : le menu est écrit comme elle l'écrit (bois.py)."""
+    ciment de l'EC2 (R, N, S). La brique C.choix n'a pas de groupes : les siens dans le cadre commun (C.menu)."""
     du = c["durcissement"]
     v = {"beton": f"beton:{du['beton']}", "ciment": f"ciment:{du['ciment']}", "r": "r"}[du["mode"]]
     groupes = (("Bon de livraison · NBN EN 206", [(f"beton:{b}", f"Béton {b}") for b in L.BETONS] + [("r", "r connu")]),
                ("Ciment · EN 1992-1-1", [(f"ciment:{k}", f"Ciment {k}") for k in L.CIMENTS]))
     opts = "".join(f'<optgroup label="{C.esc(g)}">' + "".join(f'<option value="{C.esc(k)}"{" selected" if k == v else ""}>{C.esc(t)}</option>'
                                                              for k, t in items) + "</optgroup>" for g, items in groupes)
-    return (f'<div class="field select"><select data-chemin="durcissement/choix" data-sorte="choix">{opts}</select>'
-            f'{C.icon("chevron-down")}</div>')
+    return C.menu(["durcissement", "choix"], opts, next(t for _g, items in groupes for k, t in items if k == v))
 
 
 def _aide_durcissement() -> str:

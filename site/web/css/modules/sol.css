@@ -98,7 +98,7 @@
 .sol-carte .sh2 .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sol-carte .sh2 .pct { flex: none; }
 .sol-tab th, .sol-tab td { padding: 6px 8px; }
-.sol-tab td.g:not(:first-child) { white-space: normal; min-width: 150px; }
+.sol-tab td.g:not(:first-child) { white-space: normal; min-width: 108px; }
 
 /* au téléphone : des tableaux plus serrés, pour que leurs premières colonnes se lisent sans défiler en largeur
    (le tableau SCIA faisait 500 px dans une vue de 368) */

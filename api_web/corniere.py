@@ -674,8 +674,7 @@ def _menu_catalogue(c: Dict) -> str:
         opts = "".join(f'<option value="{C.esc(p["nom"])}"{" selected" if p["nom"] == c["profil"] else ""}>{C.esc(EN.designation(p["nom"]))}</option>'
                        for p in sorted(EN.cornieres([fam]), key=lambda p: (p["h"], p["b"], p["t"])))
         groupes.append(f'<optgroup label="{C.esc(EN.LIBELLES_FAMILLE[fam])}">{opts}</optgroup>')
-    return (f'<div class="field select"><select data-chemin="{C._attr_chemin(["profil"])}" data-sorte="choix">{"".join(groupes)}</select>'
-            f'{C.icon("chevron-down")}</div>')
+    return C.menu(["profil"], "".join(groupes), EN.designation(c["profil"]))
 
 
 def _rubrique_corniere(c: Dict, sec: Dict, res: Dict) -> str:
