@@ -734,10 +734,13 @@ def net(s: str) -> str:
     return _EFFORT_ROND.sub(r"\1", _MOT_UNITE.sub(lambda m: UNITES[m.group(1)], C.milliers(s)))
 
 
-def donnee(texte: str) -> str:
+def donnee(texte: str, symbole: str = "") -> str:
     """Une DONNÉE que le moteur répète dans une fenêtre (« a = 5,0 mm », « t_w = 15,0 mm » : une saisie, une cote du profilé), ou
     l'épaisseur posée qui est la limite d'une ligne (« ≤ t_p = 25,0 mm ») : sans zéro de fin, comme dans son champ (« 5 mm »)."""
-    return _ROND.sub(r"\1", net(texte))
+    t = _ROND.sub(r"\1", net(texte))
+    if symbole.startswith("γ") and re.fullmatch(r"\d+(?:,\d+)?", t):          # un coefficient partiel : ses deux décimales (« γ_Mu = 1,10 »)
+        return C.saisie(float(t.replace(",", ".")), 2)
+    return t
 
 
 def indices(s: str) -> str:
@@ -758,7 +761,7 @@ def ed_rd(cfg: "Config", c) -> tuple:
     # (étape 5, reliquat 61 c) un Ed SAISI s'écrit comme dans son champ (« 125 », « 200,125 » — « 125,0 » se lisait à côté) ; une
     # épaisseur limite est la cote posée
     ed = C.saisie(c.Ed) if getattr(c, "ed_saisi", False) else net(ed)
-    return ed, donnee(rd) if un == "mm" else net(rd), unite(un)
+    return ed, donnee(f"{rd} mm")[:-3] if un == "mm" else net(rd), unite(un)          # (« 19,8 mm ≤ 25 mm », comme « t_p = 25 mm »)
 
 
 def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
@@ -774,7 +777,7 @@ def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
             continue
         if " = " in morceau:
             g, d = morceau.split(" = ", 1)
-            lignes.append({"parts": [indices(g.strip())], "res": indices(donnee(d.strip())), "niveau": ""})
+            lignes.append({"parts": [indices(g.strip())], "res": indices(donnee(d.strip(), g.strip())), "niveau": ""})
         elif " : " in morceau:
             g, d = morceau.split(" : ", 1)
             lignes.append({"parts": [indices(g.strip())], "res": indices(d.strip()), "niveau": ""})
@@ -798,7 +801,7 @@ def lignes_sub(R, c, F) -> (str, List[Dict]):
     for ligne in L:
         for s in ligne:
             parts, res = F.morceaux(s)
-            parts, res = [indices(net(p)) for p in parts], donnee(res) if len(parts) == 1 else net(res)
+            parts, res = [indices(net(p)) for p in parts], donnee(res, parts[0]) if len(parts) == 1 else net(res)
             if s.nom == "η":
                 out.append({"parts": parts, "res": f"{C.pc(taux_c(c, 1))} %", "niveau": niveau_c(c)})
             else:

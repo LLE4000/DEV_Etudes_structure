@@ -147,7 +147,7 @@ neg = C.ligne_res("Traction", "IPE 200", -2, "p")
 chk("ligne_res : un taux NÉGATIF laisse la jauge vide (width:0%, plus « width:-2% » qui l'affichait pleine)",
     'style="width:0%"' in neg and "width:-" not in neg, neg[-160:])
 chk("ligne_res : la jauge est bornée à 100 % (140 % → width:100%)", 'style="width:100%"' in C.ligne_res("a", "b", 140, "r"))
-chk("ligne_res : le taux négatif reste ÉCRIT tel quel (« -2 % »)", f">-2{NB}%<" in neg)
+chk("ligne_res : le taux négatif reste ÉCRIT, au vrai signe moins (« −2 % »)", f">−2{NB}%<" in neg)
 gros = C.ligne_res("Cordon", "a = 3", 12345678, "r")
 chk("ligne_res : un taux énorme s'écrit « > 999 % » et sa valeur exacte au survol",
     f">&gt;{NB}999{NB}%<" in gros and f'title="12{FN}345{FN}678{NB}%"' in gros and "12345678" not in gros, gros[-200:])

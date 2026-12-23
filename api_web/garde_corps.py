@@ -535,7 +535,7 @@ def _tableau(cle: str, bloc: Dict) -> List[Dict]:
             # de la limite écrite (``commun.ecart`` : jamais « 9,00 > 9,0 »)
             lim_saisie = len(terme_l) > 2
             valeur = f"{C.ecart(vv, vl, 2 if abs(vv) < 10 else 1, 1, 3 if lim_saisie else 1)} {u}".strip()
-            limite = f"{C.symb_math(sl)} = {C.saisie(vl, 1, 3) if lim_saisie else C.fr(vl, 1)} {u}".strip()
+            limite = f"{C.symb_math(sl)} = {C.saisie(vl, 0, 3 if lim_saisie else 1)} {u}".strip()      # (« 11 mm », comme sa ligne de calcul)
         else:
             f_html = f"{C.symb_math(s.nom)} = {C.symb_math(FO.morceaux(s)[0][1])}"
             valeur, limite = C.fr(s.res, 2), "1,00"
@@ -587,7 +587,7 @@ def _optimaux(cas: Dict) -> Dict[str, Dict]:
 
 
 # le critère d'une ligne du résultat, en court (le tableau de la fenêtre de calcul garde le nom entier)
-CRITERES_COURTS = {"Contrainte équivalente": "σ<sub>éq</sub>", "Cisaillement": "τ", "Flèche": "Flèche", "Contrainte": "σ",
+CRITERES_COURTS = {"Contrainte équivalente": "σ<sub>eq</sub>", "Cisaillement": "τ", "Flèche": "Flèche", "Contrainte": "σ",
                    "Ancrages · traction": "Traction", "Ancrages · cisaillement": "Cisaillement",
                    "Ancrages · traction et cisaillement": "Traction et cisaillement", "Platine · flexion": "Flexion", "Cordons de soudure": "Cordons",
                    "Déversement": "Déversement"}

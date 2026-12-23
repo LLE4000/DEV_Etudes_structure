@@ -507,6 +507,8 @@ def _fx(f: Dict, syms: Optional[Dict[str, str]] = None) -> Dict:
     parts[:2] = [C.indices(_renommer(p, syms)) for p in parts[:2]]          # (« d0 = d + 2 » : d_0)
     if k == "rapport_ELU":                                       # (« 1,5 », jamais « 1,5000 » ; « 1,6113 » : comme le bloc Ancrages)
         return {"parts": parts, "res": C.nb(f["resultat"], 4), "niveau": ""}
+    if f["unite"] == "mm" and f["resultat"] is not None:         # une cote déduite de saisies : « Y′ = 90 mm », comme dans la phrase du cas (« 90,0 »)
+        return {"parts": parts, "res": f"{C.saisie(f['resultat'], 0, _nd(f['resultat'], 1))}{C.NBSP}mm", "niveau": ""}
     return {"parts": parts, "res": _nu(f["resultat"], f["unite"]), "niveau": ""}
 
 
@@ -608,12 +610,12 @@ def _comb(cb: Optional[Dict]) -> str:
 
 def _lieu(v: Dict) -> str:
     """Où est la coupe : « aile verticale · pied du congé · s = 28 · t = 15 mm » (s depuis le dos de l'autre aile)."""
-    return f"{AILES[v['aile']]} · {LIEUX.get(v['cle'], '')} · s = {C.fr(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm"
+    return f"{AILES[v['aile']]} · {LIEUX.get(v['cle'], '')} · s = {C.nb(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm"
 
 
 def _coupe_txt(v: Dict) -> str:
     """« pied du congé · s = 28 · t = 15 mm » : le lieu de la coupe sans son aile (la ligne 1 la nomme déjà)."""
-    return f"{LIEUX.get(v['cle'], '')} · s = {C.fr(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm"
+    return f"{LIEUX.get(v['cle'], '')} · s = {C.nb(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm"
 
 
 def _comparaison_coupe(v: Dict, sym: str, lieu: bool = True) -> str:
@@ -988,7 +990,7 @@ def _bloc_sections(res: Dict) -> Tuple[str, str]:
             rows += C.ligne_verif(nom, _comparaison_coupe(v, sym), C.pct(v["taux"]), _niv(v), calcul="s0", piece=piece, gov=v["cle"] == gov)
         else:
             # information, hors verdict (le classeur n'a pas les maxima du congé) : le taux dans la phrase, pas dans une pastille
-            cmp_ = (f"s = {C.fr(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm · σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} N/mm², soit "
+            cmp_ = (f"s = {C.nb(v['s'], 1)} · t = {C.nb(v['t'], 2)} mm · σ<sub>éq</sub> = {_n(v['sigma_eq'], 'N/mm²')} N/mm², soit "
                     f"{_pct(v['taux'])} de {sym} ({'+' if v['ecart'] >= 0 else ''}{C.pc(C.pct(v['ecart'], 1))} % sur {v['reference']}, "
                     f"{C.nb(v['recul'], 2)} mm avant le pied du congé) · {_comb(v['combinaison'])}")
             rows += C.ligne_verif(nom, cmp_, None, "c", calcul="s0", piece=piece, etat_txt="hors verdict")
@@ -1208,7 +1210,7 @@ def _volets(res: Dict, nom: str) -> str:
           {"nom": "Congé", "sous": "r₁ · bloc d'angle sous s = e, congé de e à e + r", "formule": "r", "valeur": f"{C.nb(g['r'])} mm", "limite": src, "taux": None, "niveau": "c"}]
     for s_ in g["sections"]:
         lg.append({"nom": C.esc(COURTS.get(s_["cle"], s_["nom"])), "sous": C.esc(AILES[s_["aile"]]), "formule": "s depuis le dos de l'autre aile · t",
-                   "valeur": f"s = {C.fr(s_['s'], 1)} · t = {C.nb(s_['t'])} mm", "limite": "repère", "taux": None, "niveau": "c"})
+                   "valeur": f"s = {C.nb(s_['s'], 1)} · t = {C.nb(s_['t'])} mm", "limite": "repère", "taux": None, "niveau": "c"})
     if res["corniere"]["a"] is not None:
         lg.append({"nom": "Largeur efficace", "sous": C.esc(f"a = {C.nb(res['corniere']['a'])} mm · {g['combinaison_L_eff']['libelle']}"), "formule": "min(L ; a + 2·Xe′)",
                    "valeur": f"L<sub>eff</sub> = {C.nb(g['L_eff'], 1)} mm", "limite": f"σ × {C.nb(g['facteur_L_eff'], 3)}", "taux": None, "niveau": "c"})

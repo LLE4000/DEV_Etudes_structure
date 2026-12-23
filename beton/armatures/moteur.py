@@ -354,7 +354,7 @@ def calculer(besoin: Dict) -> Dict:
     u = UNITES[b["mode"]]
     if b["As_req"] > 0 and not r["suffit"]:
         av.append({"code": "insuffisante", "message": f"La disposition retenue {r['nom']} ne suffit pas\u00a0: {section_txt(r['As'], b['As_req'])} {u} "
-                                                      f"< {_nombre_txt(b['As_req'])} {u} requis."})
+                                                      f"< {RF.nombre(b['As_req'])} {u} requis."})          # (telle que saisie)
     if not r["dans_tableau"]:
         av.append({"code": "hors_tableau", "message": f"{r['nom']} n'est pas une case du tableau du bureau\u00a0: même formule, "
                                                       "valeur nouvelle sur le site — à valider par le bureau."})

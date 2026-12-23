@@ -745,6 +745,9 @@ def _v(x: float) -> str:
 
 
 DECIMALES = {"MPa": 2, "j": 3, "°C": 1, "%": 1, "": 4, "kJ/mol": 2}
+# ce qu'un résultat garde au moins, ses zéros de fin ôtés : il se lit comme dans les pastilles et le tableau de sa fenêtre (« f_cm = 38 MPa »,
+# « k = 1,000 », « t_T = 7,00 j » — « 38,00 MPa », « 1,0000 », « 7,000 j » se lisaient à côté : lot DH, étape 5)
+AU_MOINS = {"MPa": 0, "j": 2, "": 3}
 
 
 def _res(x: float, unite: str, repris: bool = False) -> str:
@@ -754,7 +757,7 @@ def _res(x: float, unite: str, repris: bool = False) -> str:
     nd = DECIMALES.get(unite, 3)
     if not repris:
         nd = C.dec_resultat(x, nd)
-    return _moins(C.fr(x, nd)) + (f"{NB}{unite}" if unite else "")
+    return C.saisie(x, min(nd, AU_MOINS.get(unite, nd)), nd) + (f"{NB}{unite}" if unite else "")
 
 
 # ------------------------------------------------------------------ les rubriques
@@ -1335,7 +1338,9 @@ def _hyps(r: Dict) -> List[str]:
     m, tp, tm = r["materiau"], r["temperature"], r["temps"]
     fin = (f"{_date_fr(tm['date'])} à {tm['heure']}{NB}h" if tm["date"] else f"{tm['heure']}{NB}h (sans date)")
     out = [f"Béton <b>{C.esc(m['classe'])}</b> · f<sub>ck</sub> = {_mpa(m['fck'], 0)} · f<sub>cm</sub> = {_mpa(m['fcm'], 0)}",
-           f"{C.esc(m['durcissement']['libelle'].capitalize())} · s = {C.nb(m['s'], 3)} · r = {C.nb(m['r'], 3)}" + (" · calé sur l'essai" if m["cale"] else ""),
+           # (« Ciment de classe N » : ``str.capitalize`` mettait le reste en minuscules, « classe n » — lot DH, étape 5)
+           f"{C.esc(m['durcissement']['libelle'][:1].upper() + m['durcissement']['libelle'][1:])} · s = {C.nb(m['s'], 3)} · r = {C.nb(m['r'], 3)}"
+           + (" · calé sur l'essai" if m["cale"] else ""),
            f"Loi k(T) : {C.esc(m['loi']['libelle'])}" + (f" · E<sub>a</sub> = {C.nb(m['loi']['Ea_kJ'], 1)}{NB}kJ/mol" if m["loi"]["Ea_kJ"] else ""),
            f"Températures : {C.esc(_temperatures_txt(r))}",
            f"Fin du bétonnage : {fin}"]

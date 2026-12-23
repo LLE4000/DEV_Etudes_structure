@@ -57,9 +57,16 @@ EXCEPTIONS = [
      "un refus s'écrit dans UNE notation (« t_w », « N_Ed ») et le bandeau de la page pose l'indice (js/commun.js, ``toast``)"),
     ("le code d'un article de la base", 2, ("prix_grues",), re.compile(r"\| [A-Z]{2,}(?:_[A-Z]+)+ \|"),
      "« CAM_LOC », « TW_PED_CH » : le code d'un article de la base des prix, tel qu'elle le nomme — pas un symbole"),
-    ("la bulle et la carte d'un point de cordon", 1, ("soudures",), re.compile(r"\| (?:τ∥|τ⊥|σ⊥|q) \| \S+ = 0,0(?!0)"),
-     "la bulle au survol écrit ses contraintes à UNE décimale, la carte à deux (la spécification de l'écran, api_web/soudures_carte.py) : à zéro "
-     "seulement, la même valeur s'y lit de deux façons (« 0,0 », « 0,00 »)"),
+    ("la bulle et la carte d'un point de cordon", 1, ("soudures",),
+     re.compile(r"\| (?:τ∥|τ⊥|σ⊥|q) \| \S+ = (?P<x>−?[\d\u202f]+,\d)(?: \S+)? / \S+ = (?P=x)0(?: |$)"),
+     "la bulle au survol écrit ses contraintes à UNE décimale, la carte à deux (la spécification de l'écran, api_web/soudures_carte.py) : quand "
+     "la seconde est nulle, la même valeur s'y lit de deux façons (« 30,0 », « 30,00 »)"),
+    ("le tassement, au dixième puis au centième", 1, ("sol",), re.compile(r"\| w \|"),
+     "« w = 8,4 mm » dans le résultat et le tableau ; la ligne de calcul, que k = q_net / w reprend, l'écrit au centième (« 8,40 mm ») : deux "
+     "arrondis d'une même valeur, égaux quand le second chiffre est nul"),
+    ("l'espacement des latérales et celui des étriers", 1, ("poutre",), re.compile(r"\| smax \|"),
+     "« Peau s_max 30 cm » est une saisie (les latérales automatiques), « s_max = min(0,75·d ; 30 cm) = 30,0 cm » la limite des étriers, tronquée "
+     "au mm : deux grandeurs"),
     ("un coefficient ou une cote publiés", 3, ("bib:acier", "bib:autres", "bib:beton"), re.compile(r"ISO 724|^/tableau \||^/pourquoi \|"),
      "les tableaux de coefficients des plaques, les diamètres de filetage de l'ISO 724, le tableau historique de h_u : les chiffres publiés"),
     ("une charge linéique du bois", 3, ("bois",), re.compile(r"p_d = |= [\d,]+ kN/m \|"),
@@ -81,6 +88,8 @@ EN_ATTENTE = {
     # les dessins de l'écran (part E2b)
     (1, "flambement", "NEd"): "E2b — api_web/dessin_flambement.py : N_Ed telle que tapée (C.saisie(N))",
     (1, "soudures", "Mx"): "E2b — le croquis du cas C5 : l'effort tel que tapé",
+    (1, "soudures", "V"): "E2b — acier/soudures/schemas.py : l'effort d'un gabarit tel que tapé (« V = 60 kN », pas « 60,0 »)",
+    (1, "soudures", "N"): "E2b — la même légende, C1 en ELS",
     # les écritures des notes (part E3b)
     (1, "plancher", "γG"): "E3b — plancher/charges/methode.py : γ_G avec son indice",
     (1, "plancher", "γQ"): "E3b — plancher/charges/methode.py : γ_Q avec son indice",

@@ -32,8 +32,8 @@ VALEUR = r"([−\-]?\d{1,3}(?:[\u202f ]\d{3})+(?:,\d+)?|[−\-]?\d+(?:,\d+)?)"
 # d'une formule avant son résultat (« k = 1 (T ≥ 20 °C) = 1,000 »)
 _SUITE = r"(?! ?[·×/+−^] ?[\d(√πA-Za-zα-ω|]| si\b| ?\([^()|]*\) =| =)"
 _FIN = rf"(?![\d,.]*\d)[\u202f ]*({_U})?(?![\w²³⁴·/]){_SUITE}"
-_EGAL = re.compile(SYMBOLE + r"\s*(?:=|\|)\s*" + VALEUR + _FIN)
-_SUIVI = re.compile(SYMBOLE + r" " + VALEUR + rf"(?![\d,.]*\d)[\u202f ]*({_U})(?![\w²³⁴·/]){_SUITE}")          # « R 35 kN », la bande d'un en-tête
+_EGAL = re.compile(SYMBOLE + r"\s*(?:=|\|)\s*\+?" + VALEUR + _FIN)              # (« N +80 kN » : le sens de l'effort, écrit)
+_SUIVI = re.compile(SYMBOLE + r" \+?" + VALEUR + rf"(?![\d,.]*\d)[\u202f ]*({_U})(?![\w²³⁴·/]){_SUITE}")          # « R 35 kN », la bande d'un en-tête
 _OPERE = re.compile(r"[/×+√(]\s*(?:\| )?$|[−-] $")
 _DEVANT = re.compile(r"([^\s|·]+) ?· ?$")
 
@@ -93,10 +93,28 @@ def _nombre(v: str) -> float:
     return float(v.replace("\u202f", "").replace(" ", "").replace("−", "-").replace(",", ".")) + 0.0
 
 
+# une LIGNE DE CALCUL (« f_cm = f_ck + 8 = 30 + 8 = 38,00 MPa ») : son résultat est la valeur de son PREMIER symbole. La lecture mot à mot
+# ne la voyait pas (le symbole n'est pas suivi de sa valeur) : « 38,00 MPa » se lisait sous « f_cm = 38 MPa » sans que rien ne rougisse
+_LIGNE_FX = re.compile(r'<div class="fx[^"]*"><span class="s">(.*?)</span>(?=\s*<span class="e)(.*?)</div>', re.S)
+_RES_FX = re.compile(r'<span class="(?:r|chip \w+)">(.*?)</span>', re.S)
+_SEUL = re.compile(rf"\s*{VALEUR}[\u202f\u00a0 ]*({_U})?\s*$")
+
+
+def _lignes_fx(h: str) -> list:
+    """[(symbole, valeur, unité, contexte)] des résultats des lignes de calcul d'un fragment."""
+    out = []
+    for m in _LIGNE_FX.finditer(h or ""):
+        sym, res = aplatir(m.group(1)).strip(" |"), _RES_FX.findall(m.group(2))
+        v = _SEUL.match(aplatir(res[-1]).strip(" |")) if res else None
+        if v and re.fullmatch(SYMBOLE, sym):
+            out.append((sym, v.group(1), v.group(2) or "", f"ligne de calcul : {sym} = … = {aplatir(res[-1]).strip(' |')}"))
+    return out
+
+
 @_une_fois
 def lectures(h: str) -> list:
     t = aplatir(h)
-    out = []
+    out = _lignes_fx(h)
     for r in (_EGAL, _SUIVI):
         for m in r.finditer(t):
             avant = t[max(0, m.start() - 24):m.start()]
@@ -105,9 +123,12 @@ def lectures(h: str) -> list:
     return out
 
 
+_ACCENTS = str.maketrans("éèàùêç", "eeauec")
+
+
 def _cle(sym: str, unite: str) -> tuple:
-    """La grandeur sans son écriture : les lettres du symbole, l'unité sans son point."""
-    return re.sub(r"[_,.;\s]", "", sym), unite.replace("·", "").replace("MPa", "N/mm²")
+    """La grandeur sans son écriture : les lettres du symbole (« σ_éq » et « σ_eq » : la même), l'unité sans son point."""
+    return re.sub(r"[_,.;\s]", "", sym).translate(_ACCENTS), unite.replace("·", "").replace("MPa", "N/mm²")
 
 
 # ce qu'une réponse porte et que l'œil ne lit pas : l'état, le fichier rendu, le journal, le résumé (sa pastille est dite ailleurs), la

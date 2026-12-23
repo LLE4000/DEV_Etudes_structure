@@ -1653,6 +1653,11 @@ def _sigma_d(couches: List[Dict], D: float) -> Tuple[List[str], float]:
     return termes, s
 
 
+def _qnet(det: Dict) -> str:
+    """La pression nette, comme sur le dessin des contraintes (« 132 kPa », « 104,4 kPa » — la fenêtre écrivait « 132,00 »)."""
+    return f"{C.saisie(det['q_net_kPa'], 0, 2)} kPa"
+
+
 def _groupes_tassement(det: Dict, titre: str, p: Dict) -> str:
     if not det["tranches"]:
         return _groupe(titre, [_fx(["k", "q_net / w"], f"non calculé : {_texte_fr(det['convergence'])}")])
@@ -1692,15 +1697,15 @@ def _fenetre_sondage(f: Dict, r: Dict, p: Dict, ident: str) -> str:
                   gov=list(ST.POSITIONS).index(f["position"]))
     termes, _ = _sigma_d(r["bas"], r["D"])
     if "sigma_v0_assise" not in det:                           # le moteur s'est arrêté avant (pression nette nulle…)
-        g1 = [_fx(["q_net", "max(q − σ_v0(D) ; 0)" if p["q_net"] else "q"], f"{C.fr(det['q_net_kPa'], 2)} kPa — {_texte_fr(det['convergence'])}")]
+        g1 = [_fx(["q_net", "max(q − σ_v0(D) ; 0)" if p["q_net"] else "q"], f"{_qnet(det)} — {_texte_fr(det['convergence'])}")]
     else:
-        g1 = [_fx(["σ_v0(D)", "Σ γ·h au-dessus de l'assise", " + ".join(termes) or "0"], f"{C.fr(det['sigma_v0_assise'], 2)} kPa")]
+        g1 = [_fx(["σ_v0(D)", "Σ γ·h au-dessus de l'assise", " + ".join(termes) or "0"], f"{C.saisie(det['sigma_v0_assise'], 0, 2)} kPa")]
     if "sigma_v0_assise" not in det:
         pass
     elif p["q_net"]:
-        g1.append(_fx(["q_net", "max(q − σ_v0(D) ; 0)", f"{_v(p['q'])} − {C.fr(det['sigma_v0_assise'], 2)}"], f"{C.fr(det['q_net_kPa'], 2)} kPa"))
+        g1.append(_fx(["q_net", "max(q − σ_v0(D) ; 0)", f"{_v(p['q'])} − {C.saisie(det['sigma_v0_assise'], 0, 2)}"], _qnet(det)))
     else:
-        g1.append(_fx(["q_net", "q (pression brute)"], f"{C.fr(det['q_net_kPa'], 2)} kPa"))
+        g1.append(_fx(["q_net", "q (pression brute)"], _qnet(det)))
     detail = _groupe("Pression sous la semelle", g1) + _groupes_tassement(det, "Tassement au centre · borne basse des modules", p)
     if any(c.get("M_haut") and c["M_haut"] != c.get("M") for c in r["couches"]):
         detail += _groupes_tassement(deth, "Tassement au centre · borne haute des modules (M haut de l'import)", p)
