@@ -552,20 +552,23 @@ def _case_taux(li: Dict) -> str:
 
 # au plus, dans une colonne de valeurs, une valeur avec son symbole et son unité (« σéq = 177,8 N/mm² ») : elle reste d'un tenant
 CASE_COURTE = 20
-_UNITE_CASE = re.compile(r"(?:%|‰|°C?|[kM]?N|[ckm]?m|mm|[kt]?g|t|T|[kMG]?Pa|j|h|s|m?rad)(?:[²³⁴⁶/·][^\s<]*)?(?=[\s,;:.)\]<]|$)")
+_SUITE_NOMBRE = re.compile(r"[^\W_]|[%‰°µ]")          # le mot qui suit un nombre lui est lié : son unité, la chose comptée (ndc_pdf/coupures.py, 4)
 _RELATIONS_CASE = tuple("=≤≥<>≈±") + ("&lt;", "&gt;")
 
 
 def case_valeur(h) -> Tuple[str, str]:
-    """(la classe, le HTML) d'une case de VALEURS d'un tableau de calcul. Un nombre ne se sépare ni de son unité ni du signe qui
-    l'annonce (insécables : « σéq ⏎ = 177,8 N/mm² », jamais « σéq = ⏎ 177,8 ») ; une case longue — un texte, une suite de
-    grandeurs : « A0 · plan 1/25 · détails 1/10 » — porte « tx » et se replie dans sa colonne (charte.css, ``.vtab td.tx``)."""
+    """(la classe, le HTML) d'une case de VALEURS d'un tableau de calcul. Un nombre ne se sépare ni du mot qui le suit ni du signe
+    qui l'annonce ; s'il faut se replier, c'est DEVANT ce signe (« σéq ⏎ = 177,8 N/mm² », jamais « σéq = ⏎ 177,8 ») ; une case longue —
+    un texte, une suite de grandeurs : « A0 · plan 1/25 · détails 1/10 » — porte « tx » et se replie dans sa colonne (charte.css,
+    ``.vtab td.tx``)."""
     morceaux = re.split(r"(<[^>]*>)", str(h or ""))              # (les rangs pairs : le texte ; impairs : les balises)
     lu = "".join(morceaux[::2])
     lie = list(lu)
     for i, ch in enumerate(lu):
-        if ch == " " and i and (lu[:i].endswith(_RELATIONS_CASE) or (lu[i - 1].isdigit() and _UNITE_CASE.match(lu, i + 1))):
+        if ch == " " and i and (lu[:i].endswith(_RELATIONS_CASE) or (lu[i - 1].isdigit() and _SUITE_NOMBRE.match(lu, i + 1))):
             lie[i] = NBSP
+        elif ch == NBSP and i and lu.startswith(_RELATIONS_CASE, i + 1):
+            lie[i] = " "
     k = 0
     for r in range(0, len(morceaux), 2):
         n = len(morceaux[r])
@@ -578,6 +581,13 @@ def _case_td(classe: str, h) -> str:
     return f'<td class="{classe}{" " + longue if longue else ""}">{lie}</td>'
 
 
+def classe_colonne(titre: str) -> str:
+    """La classe de la 2e colonne d'un tableau de calcul. ``fo`` : une FORMULE, que le détail du calcul redonne ligne par ligne — le
+    téléphone ne la montre pas deux fois. ``fo inf`` : une INFORMATION que rien d'autre ne redonne (« Cellule », « Position », « D'où
+    elle vient ») — elle se lit aux trois formats."""
+    return "fo" if titre in ("Formule", "Calcul", "") else "fo inf"
+
+
 def fenetre_calcul(ident: str, titre: str, sous_titre: str, hyps: Sequence[str], lignes: List[Dict], detail: str, pied: str = "",
                    colonnes: Sequence[str] = COLONNES) -> str:
     """La grande fenêtre de calcul, LA MÊME pour tous les modules : les hypothèses, un tableau (vérification, formule,
@@ -586,13 +596,13 @@ def fenetre_calcul(ident: str, titre: str, sous_titre: str, hyps: Sequence[str],
     du module. Une ligne sans taux (``taux`` None) porte « — »."""
     if len(colonnes) != 5:
         raise ValueError(f"fenetre_calcul : cinq titres de colonnes attendus, pas {len(colonnes)}")
-    c = list(colonnes)
+    c, fo = list(colonnes), classe_colonne(colonnes[1])
     hyp = "".join(f"<span>{h}</span>" for h in hyps)
     rows = "".join(
         f'<tr class="{"gov" if li.get("gov") else ""}"><td class="nm">{li["nom"]}{("<span>" + li["sous"] + "</span>") if li.get("sous") else ""}</td>'
-        f'<td class="fo">{li["formule"]}</td>{_case_td("n v", li["valeur"])}{_case_td("n", li["limite"])}'
+        f'<td class="{fo}">{li["formule"]}</td>{_case_td("n v", li["valeur"])}{_case_td("n", li["limite"])}'
         f'<td class="n">{_case_taux(li)}</td></tr>' for li in lignes)
-    table = (f'<table class="vtab"><thead><tr><th>{c[0]}</th><th class="fo">{c[1]}</th><th class="n">{c[2]}</th><th class="n">{c[3]}</th>'
+    table = (f'<table class="vtab"><thead><tr><th>{c[0]}</th><th class="{fo}">{c[1]}</th><th class="n">{c[2]}</th><th class="n">{c[3]}</th>'
              f'<th class="n">{c[4]}</th></tr></thead><tbody>{rows}</tbody></table>')
     return (f'<div class="flyout calcul" id="ck-{esc(ident)}"><div class="fl-h"><div><b>{titre}</b><span>{sous_titre}</span></div>'
             f'<button class="pcoll" data-fermer="1" title="Fermer">{icon("x")}</button></div><div class="ck-hyp">{hyp}</div>'
@@ -741,16 +751,21 @@ def fichier(chemin: Sequence, libelle: str, accept: str = ".csv,.txt") -> str:
 CHOIX_COURT = 18     # le libellé d'un choix qui tient toujours sur la ligne d'un menu, à tous les formats
 
 
-def choix(chemin: Sequence, valeur, options: Iterable[Tuple], desactive: bool = False) -> str:
-    """Un menu déroulant ; ``options`` : (valeur, libellé). Un libellé LONG (« 8 pieux — 2 poutres support sur 4 semelles de 2
-    pieux ») se lit entier, sur plusieurs lignes, dans le champ : un <select> ne replie pas son texte, ``data-lu`` l'écrit par-dessus
-    lui (css/site.css, ``.field.select[data-lu]`` ; js/commun.js le suit quand le choix change)."""
-    options = list(options)
-    opts = "".join(f'<option value="{esc(k)}"{" selected" if k == valeur else ""}>{esc(t)}</option>' for k, t in options)
-    lu = next((str(t) for k, t in options if k == valeur), str(options[0][1]) if options else "")
+def menu(chemin: Sequence, opts: str, lu: str, desactive: bool = False) -> str:
+    """Le cadre d'un menu déroulant, LE MÊME pour tous (les modules à groupes d'options aussi) : ``opts``, le HTML de ses options ;
+    ``lu``, le libellé du choix. Un libellé LONG (« 8 pieux — 2 poutres support sur 4 semelles de 2 pieux ») se lit entier, sur
+    plusieurs lignes, dans le champ : un <select> ne replie pas son texte, ``data-lu`` l'écrit par-dessus lui (css/site.css,
+    ``.field.select[data-lu]`` ; js/commun.js le suit quand le choix change)."""
     long_ = f' data-lu="{esc(lu)}"' if len(lu) > CHOIX_COURT else ""
     return (f'<div class="field select"{long_}><select data-chemin="{_attr_chemin(chemin)}" data-sorte="choix"{" disabled" if desactive else ""}>{opts}</select>'
             f'{icon("chevron-down")}</div>')
+
+
+def choix(chemin: Sequence, valeur, options: Iterable[Tuple], desactive: bool = False) -> str:
+    """Un menu déroulant ; ``options`` : (valeur, libellé)."""
+    options = list(options)
+    opts = "".join(f'<option value="{esc(k)}"{" selected" if k == valeur else ""}>{esc(t)}</option>' for k, t in options)
+    return menu(chemin, opts, next((str(t) for k, t in options if k == valeur), str(options[0][1]) if options else ""), desactive)
 
 
 def choix_groupes(chemin: Sequence, valeur, groupes: Iterable[Tuple], desactive: bool = False) -> str:
@@ -760,8 +775,7 @@ def choix_groupes(chemin: Sequence, valeur, groupes: Iterable[Tuple], desactive:
         return f'<option value="{esc(k)}"{" selected" if k == valeur else ""}>{esc(k)}</option>'
     opts = "".join("".join(_opt(k) for k in noms) if t is None else
                    f'<optgroup label="{esc(t)}">{"".join(_opt(k) for k in noms)}</optgroup>' for t, noms in groupes if noms)
-    return (f'<div class="field select"><select data-chemin="{_attr_chemin(chemin)}" data-sorte="choix"{" disabled" if desactive else ""}>{opts}</select>'
-            f'{icon("chevron-down")}</div>')
+    return menu(chemin, opts, str(valeur), desactive)
 
 
 def segments(chemin: Sequence, valeur, options: Iterable[Tuple], desactive: bool = False) -> str:

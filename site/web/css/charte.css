@@ -665,6 +665,7 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
 .vtab td.v { font-weight: 650; }
 .vtab td.tx { white-space: normal; min-width: 112px; }
 .vtab td.fo { color: var(--ink-2); font-style: italic; }
+.vtab td.inf { font-style: normal; }
 .vtab td.nm { font-weight: 650; min-width: 150px; }
 .vtab td.nm span { display: block; font-weight: 500; font-size: 11.5px; color: var(--ink-3); }
 .vtab tr.gov td { background: var(--accent-soft); }
@@ -760,12 +761,13 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
   /* la grande fenêtre de calcul devient, elle aussi, une feuille pleine largeur : sa largeur de PC (la toile moins la
      colonne de droite) ne laisserait au téléphone qu'une colonne de quelques pixels */
   .flyout.calcul { width: auto; max-height: none; }
-  .vtab th.fo, .vtab td.fo { display: none; }
+  /* (une formule, que le détail redonne dessous ; une information — .inf, commun.classe_colonne — reste) */
+  .vtab :is(th, td).fo:not(.inf) { display: none; }
   .vtab { font-size: 12px; }
   .vtab th, .vtab td { padding-left: 5px; padding-right: 5px; }
   .vtab th:first-child, .vtab td:first-child { padding-left: 10px; }
   .vtab th:last-child, .vtab td:last-child { padding-right: 8px; }
-  .vtab td.nm, .vtab td.tx { min-width: 84px; }
+  .vtab :is(td.nm, td.tx, td.inf) { min-width: 84px; }
   .vtab .chip { min-width: 50px; padding: 2px 4px; font-size: 11px; }
   .ck-cols { grid-template-columns: minmax(0, 1fr); }
   .pcoll[data-coll] { display: none; }

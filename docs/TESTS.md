@@ -394,3 +394,24 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
   (`sources.PAS_DES_NOTES`) ;
 - mutations jouées dans la suite même : `document` retiré des générateurs (le corpus d'avant), les générateurs d'un module
   retirés, un module de référence oublié, un manifeste muet — chacune rougit.
+
+## Rien ne sort de sa boîte : le bloc « boites » du harnais, `tests/test_feuilles_boites.py` (23/12/2026)
+
+La règle : `docs/site/CHARTE_ERGONOMIE.md`, § 4. Deux gardes : l'une MESURE l'écran, l'autre tient les sources.
+
+**Le bloc « boites »** (`site/web/verifier_boites.js`, joué par `verifier_site.js`) lit l'écran par lui-même, comme l'œil
+(`Range.getClientRects`, `scrollWidth`, `getComputedStyle`, `checkVisibility`), et compte sept sortes de défaut : une colonne de
+tableau hors de la fenêtre ; une étiquette du site tronquée ; la valeur d'un champ plus large que sa place ; un texte hors de sa boîte ;
+un texte au bord de l'écran ou de sa carte ; une unité en capitales ; un défilement de côté que rien ne montre.
+
+- Où : chaque module (la note neuve, puis des cas de `tests/reference_refonte`), l'accueil, les projets, l'équipe, les paramètres, les
+  trois bibliothèques. Dans chacun : chaque rubrique, chaque vue, le résultat déplié, chaque fenêtre de calcul, chaque sélecteur, chaque
+  menu, les bulles d'aide, les plus longs messages.
+- Largeurs : 1 440, 1 280, 1 180, 1 024, 820 et 390 px ; 320 px est mesuré (ligne « MESURE »), sans bloquer.
+- Il se joue en morceaux : `boites:<clé>` (`outils/parcours_parallele.py`, `ECLATES`) ; `--module <clé>` le joue avec le reste.
+- Pour le lire en détail : `BOITES_RELEVE=<dossier>` écrit chaque faute (où, quel texte, de combien) ; `BOITES_PHOTOS=<dossier>` prend une
+  capture de chaque écran lu ; `BOITES_FORMATS=390` ne joue que cette largeur ; `BOITES=tout` joue tous les cas de référence.
+
+**`tests/test_feuilles_boites.py`** (sans navigateur, une seconde) tient les sources : la liste FERMÉE des règles qui écourtent un
+nom tapé par « … » ; le Python qui n'écourte aucun texte du site ; les tableaux de calcul (`.vtab`) sans largeur figée ; l'observateur
+unique (`veillerBoites`) ; les menus et les champs longs. Une étiquette qu'on coupe de nouveau y rougit avant le navigateur.

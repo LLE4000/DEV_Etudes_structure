@@ -78,19 +78,29 @@ const outilsDePage = (NOMS_TAPES) => {
     const br = (e) => { let r = _br.get(e); if (!r) _br.set(e, r = e.getBoundingClientRect()); return r; };
     const vu = (e) => { let v = _vu.get(e); if (v === undefined) _vu.set(e, v = e.checkVisibility(VIS)); return v; };
     const F = { colonnes: [], etiquettes: [], champs: [], boites: [], bords: [], capitales: [], muets: [] };
+    const defilent = [];                                                 // (les tableaux qui défilent de côté en le montrant : admis, relevés)
     const compte = { textes: 0, tableaux: 0, champs: 0, defilants: 0, petits: 0 };
     // une faute par ÉLÉMENT : celle qui dépasse le plus
     const _deja = new Map();
     const ajouter = (l, e, f) => { let m = _deja.get(l); if (!m) _deja.set(l, m = new Map()); const a = m.get(e); if (!a) { m.set(e, f); l.push(f); } else if (f.px > a.px) Object.assign(a, f); };
 
-    // ---- un nom TAPÉ : ce que le parcours a tapé, et les noms que la liste fermée désigne ; un texte qui n'est QUE cela
+    const rg = document.createRange();
+    // ---- un nom TAPÉ : ce que le parcours a tapé, et les noms que la liste fermée désigne. Les mots du SITE d'un texte : les autres
     const noms = [...new Set([...tapes, ...[...document.querySelectorAll(NOMS_TAPES)].map((e) => net(e.value || e.textContent))])].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
-    const estNom = (t) => { let s = net(t); if (!s) return false; for (const n of noms) s = s.split(n).join(' '); return !/[\p{L}\d]/u.test(s); };
-    // (un nom tapé trop long finit par « … » : il ne se coupe pas net)
+    const motsDuSite = (d) => {
+      const s = d.replace(/\s/g, ' '), pris = new Uint8Array(s.length);
+      for (const n of noms) for (let i = s.indexOf(n); i >= 0; i = s.indexOf(n, i + 1)) pris.fill(1, i, i + n.length);
+      return [...s.matchAll(/[\p{L}\d]+/gu)].map((m) => [m.index, m.index + m[0].length]).filter(([a, b]) => pris.subarray(a, b).includes(0));
+    };
+    const estNom = (t) => !!net(t) && !motsDuSite(t).length;
+    // un nom tapé trop long finit par « … » (il ne se coupe pas net) ; ce que le site écrit à côté de lui reste devant la coupure
     const enPoints = (e, cadre) => { for (let x = e; x; x = x.parentElement) { const s = cs(x); if (s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none')) return true; if (x === cadre) return false; } return false; };
-    const coupee = (cadre, t, d, haut) => {
-      if (estNom(t.t)) { if (haut || enPoints(t.p, cadre)) return; ajouter(F.etiquettes, cadre, { t: bref(t.t, 90), ou: chemin(cadre), px: d, quoi: 'nom coupé net' }); return; }
-      ajouter(F.etiquettes, cadre, { t: bref(cadre.textContent, 90), ou: chemin(cadre), px: d, ...(haut ? { quoi: 'coupée en hauteur' } : {}) });
+    const coupee = (c, t, d, haut) => {
+      const dire = (texte, quoi) => ajouter(F.etiquettes, c.e, { t: bref(texte, 90), ou: chemin(c.e), px: d, ...(quoi ? { quoi } : {}) });
+      if (haut) { if (!estNom(t.t)) dire(c.e.textContent, 'coupée en hauteur'); return; }
+      if (!enPoints(t.p, c.e)) { dire(estNom(t.t) ? t.t : c.e.textContent, estNom(t.t) ? 'nom coupé net' : 'coupée net'); return; }
+      const cache = motsDuSite(t.n.data).filter(([a, b]) => { rg.setStart(t.n, a); rg.setEnd(t.n, b); return [...rg.getClientRects()].some((r) => r.right > c.d - 12 || r.left < c.g - 1); });
+      if (cache.length) dire(t.t, `« ${bref(t.n.data.slice(cache[0][0], cache[cache.length - 1][1]), 40)} » sous les points`);
     };
 
     // ---- le signe d'un défilement de côté : un bord estompé (mask-image), ou un bord OMBRÉ — un pseudo-élément visible (contenu,
@@ -145,7 +155,6 @@ const outilsDePage = (NOMS_TAPES) => {
       if (/^(svg|SCRIPT|STYLE|NOSCRIPT|TEMPLATE|TEXTAREA|SELECT|OPTION|IFRAME|CANVAS)$/i.test(n.tagName) || n.classList.contains('sr-only') || cs(n).display === 'none') return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_SKIP;
     } });
-    const rg = document.createRange();
     const lisible = W <= 700 ? 12 : 11;
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       const p = n.parentElement;
@@ -168,10 +177,10 @@ const outilsDePage = (NOMS_TAPES) => {
         for (const c of coupeurs(t.p)) {
           const dx = Math.max(r.right - c.d, c.g - r.left);
           if (dx > 1) {
-            if (c.x === 'hidden' || c.x === 'clip') { coupee(c.e, t, Math.round(dx), false); t.etat = 'coupe'; break; }
+            if (c.x === 'hidden' || c.x === 'clip') { coupee(c, t, Math.round(dx), false); t.etat = 'coupe'; break; }
             if (c.x === 'auto' || c.x === 'scroll') { defilants.add(c.e); if (!montre(c.e)) ajouter(F.muets, c.e, { t: bref(t.t), ou: chemin(c.e), px: Math.round(dx) }); t.etat = 'defile'; break; }
           }
-          if (!defileY && (c.y === 'hidden' || c.y === 'clip') && (r.bottom > c.b + haut || r.top < c.h - haut)) { coupee(c.e, t, Math.round(Math.max(r.bottom - c.b, c.h - r.top)), true); t.etat = 'coupe'; break; }
+          if (!defileY && (c.y === 'hidden' || c.y === 'clip') && (r.bottom > c.b + haut || r.top < c.h - haut)) { coupee(c, t, Math.round(Math.max(r.bottom - c.b, c.h - r.top)), true); t.etat = 'coupe'; break; }
           if (c.y === 'auto' || c.y === 'scroll') defileY = true;
         }
         if (t.etat) break;
@@ -265,7 +274,8 @@ const outilsDePage = (NOMS_TAPES) => {
       let g = 0, d = W, def = null;
       for (const c of coupeurs(tb)) { if (c.x === 'visible') continue; if (!def && (c.x === 'auto' || c.x === 'scroll') && c.e.scrollWidth > c.e.clientWidth + 1) def = c.e; g = Math.max(g, c.g); d = Math.min(d, c.d); }
       const sort = (c) => Math.max(br(c).right - d, g - br(c).left), dehors = cel.filter((c) => sort(c) > 1);
-      if (!dehors.length || (def && montre(def) && sort(cel[0]) <= 1 && sort(cel[cel.length - 1]) <= 1)) continue;
+      if (def && montre(def) && sort(cel[0]) <= 1 && sort(cel[cel.length - 1]) <= 1) { defilent.push({ t: bref(tb.rows[0].textContent, 60), ou: chemin(tb), px: def.scrollWidth - def.clientWidth }); continue; }
+      if (!dehors.length) continue;
       F.colonnes.push({ t: dehors.map((c) => `${bref(c.textContent, 26) || '(sans titre)'} (+${Math.round(sort(c))} px)`).join(', '), ou: chemin(tb), px: Math.round(Math.max(...dehors.map(sort))), quoi: `dernière colonne : ${bref(cel[cel.length - 1].textContent, 24)}` });
     }
 
@@ -325,7 +335,7 @@ const outilsDePage = (NOMS_TAPES) => {
       for (const m of d.matchAll(/(^|[\s(·])(\p{Ll})(?=[\s\u00a0]*\[)/gu)) fautes.add(`${m[2]} [`);
       if (fautes.size) F.capitales.push({ t: bref(d), ou: chemin(t.p), px: 0, quoi: [...fautes].join(', ') });
     }
-    return { F, compte };
+    return { F, compte, defilent };
   }
 
   // ================================================================ l'exploration : chaque cadre qu'un écran sait ouvrir
@@ -340,7 +350,7 @@ const outilsDePage = (NOMS_TAPES) => {
   const empreinte = (e) => { const s = e.outerHTML; let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return `${innerWidth}|${nom1(e)}|${s.length}|${h}`; };
 
   const visite = (o) => {
-    const R = { etats: 0, compte: {}, F: {} }, parFaute = new Map();
+    const R = { etats: 0, compte: {}, F: {}, defilent: [] }, parFaute = new Map();
     const lire = async (etat, racine) => {
       const e = typeof racine === 'string' ? document.querySelector(racine) : racine;
       if (!voit(e)) return;
@@ -351,6 +361,7 @@ const outilsDePage = (NOMS_TAPES) => {
       const m = mesurer(e, o.tapes);
       R.etats++;
       for (const c of Object.keys(m.compte)) R.compte[c] = (R.compte[c] || 0) + m.compte[c];
+      for (const x of m.defilent) if (!R.defilent.some((y) => y.ou === x.ou && y.t === x.t)) R.defilent.push({ ...x, etat });
       for (const s of Object.keys(m.F)) for (const f of m.F[s]) {
         const q = `${s}|${f.ou}|${f.t}|${f.quoi || ''}`;
         if (!parFaute.has(q)) { const x = { ...f, etat }; parFaute.set(q, x); (R.F[s] = R.F[s] || []).push(x); } else if (f.px > parFaute.get(q).px) parFaute.get(q).px = f.px;
@@ -604,8 +615,8 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
     erreurs = [];
     for (const F of formats) {
       await mettre(F);
-      const r = { etats: 0, compte: { textes: 0, tableaux: 0, champs: 0, defilants: 0, petits: 0 }, F: Object.fromEntries(Object.keys(SORTES).map((s) => [s, []])), plantage: '' };
-      const verser = (etat, x) => { r.etats += x.etats; for (const c of Object.keys(x.compte)) r.compte[c] += x.compte[c]; for (const s of Object.keys(x.F)) r.F[s].push(...x.F[s].map((f) => ({ ...f, etat: `${etat} · ${f.etat}` }))); };
+      const r = { etats: 0, compte: { textes: 0, tableaux: 0, champs: 0, defilants: 0, petits: 0 }, F: Object.fromEntries(Object.keys(SORTES).map((s) => [s, []])), defilent: [], plantage: '' };
+      const verser = (etat, x) => { r.etats += x.etats; r.defilent.push(...x.defilent.map((f) => ({ ...f, etat: `${etat} · ${f.etat}` }))); for (const c of Object.keys(x.compte)) r.compte[c] += x.compte[c]; for (const s of Object.keys(x.F)) r.F[s].push(...x.F[s].map((f) => ({ ...f, etat: `${etat} · ${f.etat}` }))); };
       const o = { tel: !!F.tel, tapes: [CHANTIER, DOSSIER], photo: !!PHOTOS };
       ouPhoto = `${k}_${F.nom}`; nPhotos = 0;
       try {
@@ -644,7 +655,7 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
         const l = fermes.flatMap(([f, r]) => r.F[s].map((x) => ({ f, ...x })));
         verif(`boites · ${k} · ${dit}`, !l.length, `${fermes.map(([f, r]) => `${f} : ${r.F[s].length}`).join(', ')} — ${l.slice(0, 5).map((x) => `[${x.f} · ${x.etat}] « ${x.t} » (${x.quoi ? `${x.quoi}, ` : ''}${x.px} px, ${x.ou})`).join(' ; ')}`);
       }
-      const lu = fermes.map(([f, r]) => `${f} : ${r.etats} écrans, ${r.compte.textes} textes, ${r.compte.tableaux} tableaux, ${r.compte.champs} champs${r.plantage ? ` · ${r.plantage}` : ''}`).join(' ; ');
+      const lu = fermes.map(([f, r]) => `${f} : ${r.etats} écrans, ${r.compte.textes} textes, ${r.compte.tableaux} tableaux, ${r.compte.champs} champs, ${r.defilent.length} tableaux qui défilent${r.plantage ? ` · ${r.plantage}` : ''}`).join(' ; ');
       verif(`boites · ${k} · chaque écran a été lu, sans erreur JavaScript`, fermes.every(([, r]) => !r.plantage && r.etats > 0 && r.compte.textes > 30) && !erreurs.length, `${lu} ${erreurs.slice(0, 2).join(' | ')}`);
     }
     if (R320) console.log(`MESURE  boites · ${k} · 320 (non bloquant) : ${Object.keys(SORTES).map((s) => `${s} ${R320.F[s].length}`).join(', ')} — ${R320.etats} écrans${R320.plantage ? ` · ${R320.plantage}` : ''}`);

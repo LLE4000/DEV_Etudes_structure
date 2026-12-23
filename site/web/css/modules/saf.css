@@ -68,7 +68,7 @@
 .sf-tr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .sf-tr > .field.select { flex: none; width: 78px; min-width: 0; height: 30px; }
 /* (lot 5, § 4 : « Dimensions L_x · L_y · h », « a · b · h » d'un plot, « e_x · e_y · β » : trois champs sur UNE ligne) */
-#donnees .row2.n3 { grid-template-columns: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto minmax(min-content, 1fr); }
+#donnees .row2.n3 { grid-template-columns: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: 0 5px; }
 .sf-tr .case { margin: 0; white-space: nowrap; }
 .sf-cases { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sf-cases .case { margin: 0; }

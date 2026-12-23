@@ -4,7 +4,7 @@
    rouge), la grille des fondations, les tableaux de la base des prix, la colonne du résultat.
    Couleurs, un seul sens partout (cahier § 1.2) : jaune = à remplir ; orange = important ou prix forcé ; rouge = manquant ;
    vert = modifié ou complet ; gris = information. */
-.pg-onglets { margin: 0 0 8px; }
+.pg-onglets { width: auto; margin: 8px 12px; }
 .pg-onglets button { position: relative; }
 .pg-badge { display: inline-grid; place-items: center; min-width: 16px; height: 16px; margin-left: 5px; padding: 0 4px; border-radius: 8px;
   background: #e67e22; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
@@ -140,16 +140,16 @@
 .pg-fl .pg-fl-b { padding: 10px 14px 14px; }
 
 /* « À faire » et la présentation « ? » */
-.pg-faire { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 6px 9px; border: 1px solid var(--line);
-  border-radius: 10px; background: var(--panel); font-size: 12.5px; }
-.pg-faire.vide-0 { color: var(--ink-4); align-items: center; }
-.pg-faire details { flex: 1 1 auto; min-width: 0; }
-.pg-faire summary { cursor: pointer; font-weight: 700; color: #c46a00; }
-.pg-faire ul { margin: 6px 0 2px; padding-left: 16px; display: grid; gap: 4px; }
-.pg-aide-b { flex: none; min-width: 32px; font-weight: 800; }
+/* (le « ? » est sur la ligne du titre, à droite : seul sous « À faire » au téléphone, et une colonne vide à côté de la liste ailleurs —
+   23/12/2026) */
+.pg-faire { --h: 30px; position: relative; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12.5px; }
+.pg-faire.vide-0 { color: var(--ink-4); line-height: var(--h); }
+.pg-faire summary { cursor: pointer; font-weight: 700; color: #c46a00; line-height: var(--h); padding-right: 40px; }
+.pg-faire ul { margin: 0 0 8px; padding-left: 16px; display: grid; gap: 4px; }
+.pg-aide-b { position: absolute; top: 0; right: 0; height: var(--h); min-width: 32px; font-weight: 800; }
 /* au doigt (téléphone et tablettes : sous 1 200 px, comme les autres cibles de l'établi), 44 px de large comme de haut —
    le harnais « formats » le mesurait à 32 × 44 (26/11/2026) */
-@media (max-width: 1199px) { .pg-aide-b { min-width: 44px; } }
+@media (max-width: 1199px) { .pg-faire { --h: 44px; } .pg-aide-b { min-width: 44px; } }
 .pg-leg { display: flex; flex-wrap: wrap; gap: 10px; }
 .pg-cycle { font-size: 12.5px; margin: 3px 0; color: var(--ink-2); }
 .pg-cycle b { margin-right: 6px; color: var(--ink); }
