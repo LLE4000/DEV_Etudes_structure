@@ -360,4 +360,5 @@ fusion) ; une entrée JUSTIFIES nommée : l'âge ÉQUIVALENT t_T des éprouvette
   garde ses chiffres sur les deux lignes (« 10,729 », décision D4 a).
 - L'avis d'une note d'avant dit « le calcul de la maturité a été refait » ; le pied dit « Non couvert » ; « % de f_ck » a son indice.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

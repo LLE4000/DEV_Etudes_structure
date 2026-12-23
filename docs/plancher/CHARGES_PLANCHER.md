@@ -606,4 +606,5 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
   texte retouché par l'utilisateur n'est jamais touché, aucun filtre à l'affichage. Une position enregistrée hors du millimètre est
   nommée, « à ressaisir ». `tests/test_etats_anciens.py` : ouvert avant et après, même calcul au bit.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

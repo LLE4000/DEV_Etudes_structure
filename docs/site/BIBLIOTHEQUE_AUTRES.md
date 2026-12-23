@@ -551,4 +551,5 @@ console, vues aux quatre formats, rouges sur « L/1 364 » et « 2L/315 ».
 - **Les refus de la Section quelconque** (tube trop épais, rayons, secteur, perçage…) répètent la saisie avec la virgule et le signe
   « − » (`acier.ecriture`) — « t = 5.5 mm », « r_int = 12.5 mm » se lisaient ; `tests/test_point_decimal.py` les provoque.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

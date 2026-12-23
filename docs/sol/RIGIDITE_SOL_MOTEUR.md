@@ -663,4 +663,5 @@ cinq formats du harnais).
   profil sans module, intégrés tranche par tranche, gardent deux décimales.
 - **σ'_v0** porte son indice dans les phrases du calcul ; ν = 0,3 partout (« 0,30 » se lisait dans les aides).
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

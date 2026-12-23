@@ -878,4 +878,5 @@ dans `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 8 avec son effet mesuré.
   coefficient entier garde sa décimale (« α_1 = 1,0 ») ; plus de chemin de fichier, de module ni d'écran d'origine dans les aides.
 - **Les refus** des calculateurs (poutres, plaques, sections) répètent la saisie telle que tapée, avec la virgule et le signe « − ».
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

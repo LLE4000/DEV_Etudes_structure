@@ -748,9 +748,10 @@ et non plus « G (100,00 ; 0,00) », deux décimales sans unité.
   le millième (« 80 », « 80,125 »), à deux décimales quand il est tourné dans le repère du joint (`soudures._effort`).
 - **Une unité par écran** : « N/mm² » partout (la carte écrivait « MPa » à côté des « N/mm² » de la fenêtre) ; **un symbole, son
   indice** : la charge de la phrase (« V_y −32,5 kN »), les moments (« M_x,G »), la règle de la main droite, les paramètres (« f_u »).
-- **Les milliers** d'une ligne du moteur sont groupés (« I_x = 1 857,4 cm⁴ »).
-- Restent VOULUES, et nommées dans la garde : la bulle au survol écrit ses contraintes à une décimale, la carte à deux (la
-  spécification de l'écran, dite dans `api_web/soudures_carte.py`) ; le moment au centre des gorges au millième de kN·m.
+- **Les milliers** d'une ligne du moteur sont groupés (« I_x = 1 857,4 cm⁴ », « max(1 527, 0)/259,2 »).
+- Reste VOULU, et nommé dans la garde : la bulle au survol écrit ses contraintes à une décimale, la carte à deux (la
+  spécification de l'écran, dite dans `api_web/soudures_carte.py`).
 - « Importer un ancien fichier (.json) » : le nom de l'écran d'origine ne se lit plus.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -614,4 +614,5 @@ ci-dessous).
 - **Justifié par son nom** (`tests/test_saisies_relues.py`) : dans la note, le « 100 % » d'une case η du tableau des profilés est un
   TAUX — η = w·x/(H + d_h), proportionnel à la limite x saisie —, pas la saisie relue ; elle s'écrit « /100,125 ».
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

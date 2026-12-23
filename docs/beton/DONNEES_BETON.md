@@ -185,4 +185,5 @@ NIT 260 plus courtes, de 10 à 50 mm).
   du bureau », « les classes des modules Poutre, Dalle et Prédalle » se dit « celles des calculs de poutre, de dalle et de prédalle » ;
   τ_adm vient « comme le calcul des poutres ». Les refus répètent la saisie telle que tapée.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

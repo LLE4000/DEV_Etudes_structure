@@ -17,7 +17,7 @@ l'écran des vingt modules et des bibliothèques (décisions du bureau du 23/12/
 | une grandeur écrite de deux façons sur son écran | 145 grandeurs, 923 lieux | @1@ |
 | un symbole sans son indice, ou avec son tiret bas ; « kNm » | 233 symboles, 15 447 lieux | @2@ |
 | un résultat aux décimales d'une saisie | 39 valeurs, 257 lieux | @3@ |
-| un nombre de quatre chiffres au moins sans l'espace de ses milliers | @4a@ | @4@ |
+| un nombre de quatre chiffres au moins sans l'espace de ses milliers | 1 719 écritures, 16 320 lieux | @4@ |
 
 Où elles étaient (avant) :
 - grandeurs doubles : assemblages 51 (« V_Ed 125 » dans le champ, « 125,0 » dans la bande ; « h_c » et « hc » ; « kNm » et « kN·m »),
@@ -26,7 +26,9 @@ Où elles étaient (avant) :
 - symboles : assemblages 127 (« VEd », « fub/γM2 », « Mj,Rd » : la règle d'avant ne s'appliquait pas aux phrases, et prenait des mots
   français pour des symboles, « assemblage l_ong »), bibliothèque Béton 45 (« calculée · α_cc · f_ck / γ_c »), cornière 12, catalogue 10,
   soudures 10, bibliothèque Acier 7, plancher 5, sol 3, et un ou deux dans huit autres écrans ;
-- milliers : @4d@
+- milliers : assemblages 3 618 lieux (« 22300 mm² », « 11144,5 MPa »), fondations de grue 3 435 (« 0,1708 × 1200 × 12,96 »), choix de
+  profilé 3 095, cornière 2 489 (« 1,995 × 10⁶ / 11250 »), dalle 2 266 (« 0,04 × 1000 × 200 = 8 000 mm² »), garde-corps 1 014, taux 185,
+  et de 2 à 64 dans neuf autres écrans ;
 - résultats : taux 25 (« L = n·l = 33 × 1,72 = 56,760 m »), âge 11 (« t = 12,192 j »), assemblages 2 (« M_pl,1 = 10,7972 kNm »),
   armatures 1 (« 18,964 kg/m »).
 

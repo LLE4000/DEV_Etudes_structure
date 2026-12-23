@@ -983,4 +983,5 @@ historique (classeur P8) » remise le fait rougir.
   « y_c », « u_V » se lisaient avec leur tiret bas.
 - **Les refus** répètent la saisie par `acier.ecriture.repete` — une seule source : `entree._lu` disparaît.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -1007,4 +1007,5 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
 - **Les menus écrivent la désignation** (« L90×90×10 »), leur valeur garde la clé (`libelle_option`) : le cliquet des désignations est à 0.
 - « Domaine résistant (Mx, My) » devient « Domaine résistant, deux moments » : un titre se met en capitales, un symbole non.
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

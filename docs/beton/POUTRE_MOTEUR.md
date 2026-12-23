@@ -449,4 +449,5 @@ plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).
 - **Les symboles** des dispositions constructives portent leur indice (« ρ_w », « s_l,max »).
 - **Les refus** répètent la saisie telle que tapée ; les textes ne nomment plus de module (« n'est pas une nuance proposée »).
 
-La règle, ses écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
+Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
+écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.
