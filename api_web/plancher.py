@@ -1545,7 +1545,7 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
             return f, f"e = {_r(v['ecart'] * 1e3, 'mm')}", "b<sub>w</sub> : au fabricant"
         return f, f"V<sub>Ed</sub> + V<sub>ET</sub> = {_r(E, u)}", f"V<sub>{rd}</sub> = {wR(R, u)}"
     if fam == "zone_fissuree":
-        return "V<sub>Ed</sub> ≤ V<sub>Rd,c</sub> (6.2.a)", f"V<sub>Ed</sub> = {_r(E, u)}", "V<sub>Rd,c</sub> : au fabricant"
+        return "V<sub>Ed</sub> ≤ V<sub>Rd,c</sub> (§6.2.2)", f"V<sub>Ed</sub> = {_r(E, u)}", "V<sub>Rd,c</sub> : au fabricant"
     if fam == "flexion":
         return ("M = M<sub>w</sub> + max Σ M<sub>P</sub>/b<sub>m</sub> ≤ M<sub>adm</sub>", f"M = {_r(E, u)}", f"M<sub>adm</sub> = {wR(R, u)}")
     if fam == "tranchant":
