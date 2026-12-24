@@ -275,7 +275,8 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
     remplis). Lus en extraits ; l'annexe belge et l'EN 13747 (annexe F) restent à relire par le bureau.
   - **Effet mesuré** : h 20, h_p 6, treillis 10/10/100/100, C30/37, M_x,sup = 33 — avant : d = 14,5 cm, 759 mm² pour 785,
     97 %, conforme ; après : d = 8,5 cm, 1 294 mm², **165 %**, hauteur 17,7 cm pour 14 cm coulés, 126 %, non conforme ; joints
-    remplis : 97 %, comme avant. Aucun des cas de référence n'a de moment supérieur secondaire : aucun ne change.
+    remplis : 97 %, comme avant. Aucun des cas de référence d'avant n'a de moment supérieur secondaire : aucun ne change ;
+    deux cas de plus le portent (le même, joints secs et joints remplis).
   - **La direction PRINCIPALE sur appui** : la compression est aussi dans la peau, qui s'arrête à l'appui ; l'épaisseur totale
     y suppose l'intervalle entre les bouts des prédalles rempli de béton. L'hypothèse est écrite dans la fenêtre de calcul et
     dans la note, à côté de la hauteur utile, dès qu'un moment tend cette face.
