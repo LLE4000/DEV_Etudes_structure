@@ -177,10 +177,12 @@ class Combinaison:
     """Les efforts d'une combinaison le long de la barre (kN, m) : la somme pondérée des cas. ``N_cas`` : l'effort normal
     de chaque cas, constant (un nombre) ou par tronçon ([(x2, N)…], ``N_du_cas``). ``N`` : le PLUS GRAND effort normal
     de la combinaison le long de la barre — celui du flambement et de la flexion composée (prudent, À VÉRIFIER : la
-    longueur de flambement n'est pas située) ; ``N_en(x, droite)`` : celui d'une section."""
+    longueur de flambement n'est pas située) ; ``N_en(x, droite)`` : celui d'une section. ``ou`` ([(x1, x2)…], m) : une
+    disposition des charges d'exploitation n'est vérifiée que là où elle est la plus défavorable (``porte`` ;
+    acier/barre/dispositions.py) ; None : partout."""
 
-    def __init__(self, nom: str, sols: Sequence, facteurs: Sequence[float], N_cas: Sequence):
-        self.nom, self.facteurs = nom, list(facteurs)
+    def __init__(self, nom: str, sols: Sequence, facteurs: Sequence[float], N_cas: Sequence, ou: Optional[Sequence] = None):
+        self.nom, self.facteurs, self.ou = nom, list(facteurs), ou
         self.sols = list(sols)
         self.paires = [(f, s) for f, s in zip(facteurs, sols) if f]
         self.N_cas = [(f, n) for f, n in zip(facteurs, N_cas) if f]
@@ -201,6 +203,10 @@ class Combinaison:
             sols = [getattr(s, "sol", s) for s in self.sols]
             self._recherche = PO.Recherche(PO.combiner(sols, self.facteurs), sols[0].EI)
         return self._recherche
+
+    def porte(self, x: float) -> bool:
+        """La combinaison est-elle à vérifier dans la section x (``ou``) ?"""
+        return self.ou is None or any(u - 1e-9 <= x <= v + 1e-9 for u, v in self.ou)
 
     def densite(self, x: float) -> float:
         """La plus grande |densité de charge| de la combinaison de part et d'autre de la section x (kN/m) : celle des tronçons

@@ -116,6 +116,8 @@ AIDE_NEGLIGE = "Négligé dans M_cr (variante belge du déversement) ; il reste 
 AIDE_DEBORDS = "Porte-à-faux au-delà du premier et du dernier appui (m). Les abscisses partent du bout gauche de la barre."
 AIDE_COURTE_DUREE = "De courte durée (moins d'un mois) : règle belge de courte durée avec la neige et le vent (tableau A1.1 ANB, note 3)."
 AIDE_REGLE_COURTE = "ψ₀ = 0,3 entre la neige et le vent (tableau A1.1 ANB, note 3, appliquée à ces deux actions seulement)."
+AIDE_BLOC = ("Décoché : la charge d'exploitation est placée travée par travée, au plus défavorable (EN 1991-1-1, § 6.2.1(1)). "
+             "Coché : une charge qui ne se sépare pas, sur toute la barre ou nulle part.")
 AIDE_CD = "Coefficient de moment du déversement des classeurs (1 à 3)."
 AIDE_CLASSE_D = "Le tableau 12 ne donne pas de classe pour ce profil : la classe est à fournir."
 C_MODES = (("unite", "C = 1", "Les classeurs du bureau."), ("norme", "Selon la norme", "0,85 sous des charges ; selon ψ sous des moments d'extrémité."))

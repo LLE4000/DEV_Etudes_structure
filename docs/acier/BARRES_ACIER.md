@@ -609,8 +609,8 @@ connue, restait à lire sur le texte belge. « À CONFIRMER » : la valeur chang
 texte — elle est imprimée comme telle dans la note ; il n'en reste qu'un, n_pl (`tests/test_barre_combinaisons.py`).
 
 **Les combinaisons, telles que le moteur les écrit** (`acier/barre/combinaisons.py` ; lot 5, puis lot C, C2) : pour
-chaque ARRANGEMENT des cas variables (chacun présent ou absent — la disposition défavorable, travée par travée), chaque
-JEU de γ_G et chaque nature en tête parmi les présentes :
+chaque ARRANGEMENT des cas variables (chacun présent ou absent), chaque JEU de γ_G et chaque nature en tête parmi les
+présentes ; et, pour les charges d'exploitation, chaque DISPOSITION défavorable, travée par travée (ci-dessous) :
 
 - **(6.10)**, le défaut : Σ γ_G·G + 1,5·Q₁ + Σ 1,5·ψ₀·Q_i ;
 - **(6.10a) et (6.10b)**, l'option « 6.10ab » : (6.10a) 1,35·G_sup + Σ 1,5·ψ₀·Q_i (toutes les variables à ψ₀ ; Q₁,
@@ -618,6 +618,24 @@ JEU de γ_G et chaque nature en tête parmi les présentes :
   ξ = 1,00 en géotechnique. Les deux sont versées : l'enveloppe garde la plus défavorable. Sans action variable,
   (6.10b) vaut ξ fois (6.10a) sur les G défavorables : elle n'est pas versée.
 - Les cas d'une MÊME nature sont une seule action disposée librement : en tête, ils reçoivent tous γ_Q.
+- **Une charge d'exploitation, travée par travée** (24/12/2026, `acier/barre/dispositions.py`) : EN 1991-1-1, 6.2.1(1)P —
+  l'exploitation d'un plancher ou d'un toit (catégories A à H) est une action libre, placée au plus défavorable. Chaque
+  charge d'exploitation est coupée aux appuis ; chaque travée et chaque débord en porte un morceau, présent ou absent,
+  dans la même action : un seul γ_Q, un seul ψ₀, la même déclaration de courte durée ; l'effort normal du cas l'accompagne
+  dès qu'un morceau est là. Le nom dit les travées chargées : « 1,35·G + 1,5·Q (L1, L3) » ; toutes chargées, « 1,35·G +
+  1,5·Q ». Les réactions d'un cas restent celles du cas entier. Une barre d'une seule travée, une charge sur une seule
+  travée, la neige, le vent : rien ne change. Option « Q d'un bloc » (`combinaisons["exploitation_bloc"]`, éteinte par
+  défaut, à l'écran seulement quand elle compte) : une charge qui ne se sépare pas, présente partout ou nulle part ; la
+  note l'écrit.
+- **Les dispositions se cherchent par superposition**, sans énumérer les 2ⁿ − 1 : dans une section, le plus grand M, V, R
+  ou f porte les morceaux qui l'augmentent, et eux seuls ; leur signe ne change qu'aux racines de M et de V, exactes. Cinq
+  travées et deux débords : 16 dispositions au lieu de 127. Une disposition n'est vérifiée que là où elle est la plus
+  défavorable (une section ; un tronçon, à son plus grand ou à son plus petit moment ; une réaction ; la flèche d'une
+  travée) ; les cas entiers le restent partout. Contre l'énumération complète, 130 barres au hasard (1 à 4 travées,
+  débords, charges partielles et triangulaires, neige, deux catégories, (6.10a)/(6.10b)) : mêmes extrêmes, mêmes
+  verdicts, taux égaux à 0,2 % près (le déversement et (6.61)/(6.62) ne sont pas linéaires). Temps d'un calcul (CPU, 24/12/2026, avant →
+  après) : 3 × 6 m, 26 → 65 ms ; cinq travées et deux débords, 61 → 198 ms ; la liste de 23 IPE, 0,9 → 2,7 s et 2,5 →
+  7,1 s ; une travée : inchangé. L'énumération complète aurait demandé 0,3 s, puis 8 s, pour UN calcul.
 - **γ_G par source** (`À VÉRIFIER`) : chaque cas permanent est une source, γ_G,sup ou γ_G,inf indépendamment (le
   côté sûr ; le texte de l'EN 1990 n'est pas lu) — un G défavorable sur une travée (ou un débord), un G favorable sur
   l'autre. Deux cas de même répartition (charges proportionnelles, aux mêmes abscisses et niveaux : le poids propre et
@@ -666,7 +684,8 @@ plan (deux fois le temps du lot B) est dépassé ; le navigateur est plus lent e
 nombre de profilés essayés. Sélecteur d'une barre de 6 m, poids propre + G réparti et ponctuel (deux sources) : 1,1 → 2,5 s ;
 la barre neuve (une source) : inchangée (0,6 s).
 
-Méthode ELS : G + ΣQ à 100 % pour chaque arrangement (décision du bureau du 16/11/2026, brief § 13.2 point 5).
+Méthode ELS : G + ΣQ à 100 % pour chaque arrangement (décision du bureau du 16/11/2026, brief § 13.2 point 5), et pour
+chaque disposition des charges d'exploitation.
 
 ### 5.9 EN 1993-1-5 : âme et raidisseurs (vérifié ; en service depuis le lot 4)
 
@@ -1865,3 +1884,4 @@ travée, la déplacer d'un millimètre : le verdict ne change pas.*
 |---|---|---|---|
 | BARR-01 — **non conservatif, critique** | Tube rond en efforts imposés : la résultante des deux moments passait pour un M_y dans (6.61) et (6.62) ; un moment M_z était vérifié avec le N_cr, le χ et le C_m de l'autre axe | § 5.7, « Tube rond » | CHS 168,3×6,3 S235, N 150 kN, M_z 15 kN·m, L_y 3 m, L_z 8 m : « ok » 79,7 % → « nok » 118,4 %, le taux de la même barre saisie en M_y. 300 tubes tournés de 90° : 278 changeaient de taux, 43 de verdict → aucun |
 | BARR-06 — **non conservatif, critique** | Efforts imposés, L_c laissé vide, u_z < 1 : la torsion prenait u_z·L_z (la correction BSF-01 du 28/11/2026 ne valait que L_c tapé), quand l'écran écrit « auto · 8,00 » et que le déversement prend 8 m | `moteur._efforts_imposes` donne à `_torsion` la longueur prise, L_z sans u_z (§ 5.5) ; L_c = 0 tapé garde son sens | IPE A 300 S235, N 849 kN, 8 m, u_z 0,25 : « ok » 95,0 % → « nok » 150,4 % (E-Nb-T). u_z = 0,5 : 215 barres comprimées sur 400 changeaient de taux quand on tapait la valeur « auto » → aucune ; à u_z = 1 ou L_c tapé, rien ne bouge |
+| BARR-13 — **non conservatif, majeur** | Poutre continue ou à débord : une charge d'exploitation saisie d'un bloc (ce que l'écran pose de lui-même) n'était que présente ou absente partout, quand la doc annonçait « la disposition défavorable, travée par travée » | § 5.8, « Une charge d'exploitation, travée par travée » : le moteur la coupe aux appuis ; option « Q d'un bloc », éteinte par défaut, écrite dans la note | IPE 300, 6 m + débord de 2 m, G 5, Q 15 kN/m : M 104,0 → 125,0 kN·m, « ok » 92,0 % → « nok » 108,6 % (ELS 134 → 160 %). 3 × 6 m, G 6, Q 20 : 109,7 / −137,2 → 132,4 / −155,2 kN·m, 213,5 → 236,2 % (ELS 280,8 → 316,2 %), flèche 13,2 → 17,7 mm |

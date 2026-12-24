@@ -690,7 +690,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
             el["angle"] = M.ANGLE_DEFAUT
     elif cle == "angle":
         el["angle"] = _lire(valeur, "angle de la barre")
-    elif k == "combinaisons" and len(cles) == 2 and cles[1] in ("expression", "geotechnique", "regle_courte_duree"):
+    elif k == "combinaisons" and len(cles) == 2 and cles[1] in ("expression", "geotechnique", "regle_courte_duree", "exploitation_bloc"):
         el["combinaisons"][cles[1]] = str(valeur) if cles[1] == "expression" else _oui(valeur)
     elif k == "points":                          # (lot C) les sections vérifiées en plus
         pts = el["points"]

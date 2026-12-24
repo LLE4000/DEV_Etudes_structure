@@ -464,9 +464,11 @@ def cisaillement_panneaux(x0: float, bords: Sequence[float], combs: Sequence, hw
 
 
 # ------------------------------------------------------------------ barre chargée
-def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequence[float], pts: Sequence[float]) -> Dict:
-    """Le bloc de l'âme d'une barre CHARGÉE : la forme de acier/barre/resultat.py (chaque vérification dit sa combinaison
-    et son abscisse), et "lieux" — la décision de chaque appui et de chaque charge ponctuelle :
+def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequence[float], pts: Sequence[float],
+            dispositions: Sequence[Dict] = ()) -> Dict:
+    """Le bloc de l'âme d'une barre CHARGÉE (``dispositions`` : celles des charges d'exploitation, dispositions.py) : la forme
+    de acier/barre/resultat.py (chaque vérification dit sa combinaison et son abscisse), et "lieux" — la décision de chaque
+    appui et de chaque charge ponctuelle :
 
         {"base", "nom", "genre", "x", "type", "ss" (mm), "F_Ed" (kN, la plus grande force du lieu), "sans": {"F_Rd" (kN),
          "eta2", "interaction" (None sans flexion)} (l'âme seule, au plus défavorable), "decision" (« aucun » |
@@ -486,7 +488,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     alertes: Dict[str, Dict] = {}
     # (lot C, C0e) les combinaisons de la BARRE : l'âme suit son expression ((6.10), ou (6.10a)/(6.10b) avec C2)
     try:
-        combs = [ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas) for co in CO.elu(cas, P, b.get("combinaisons"))]
+        combs = [ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas, co["ou"]) for co in CO.elu(cas, P, b.get("combinaisons"), dispositions)]
     except RE.Refus as e:                       # (intégration du lot C) un ψ₀ à fournir : l'âme est BLOQUÉE, jamais une exception
         return refusee(str(e), CO.statut_refus(e))
 
@@ -495,7 +497,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     if el is not None and el["elancee"]:
         for C in combs:
             for x in ST.sections(b, C, pts):
-                for M, V, N in ST.cotes_n(C, x):        # (N de la section : lot C, N par tronçon)
+                for M, V, N in ST.cotes_n(C, x) if C.porte(x) else ():        # (N de la section : lot C, N par tronçon)
                     if abs(V) < EPS:
                         continue
                     J = RE.Journal(METHODE, NORME)
@@ -539,6 +541,8 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     for L in endroits:
         occ = []
         for C in ([] if L.get("par_ame") else combs):          # (un appui par l'âme : aucune force sur une semelle)
+            if not C.porte(L["x"]):
+                continue
             f = forces(L, b["niveau"], sols, C.facteurs)
             if f["soulevement"] > 0:
                 alertes.setdefault(f"soulevement_{L['base']}", {"code": f"soulevement_{L['base']}", "niveau": "info",

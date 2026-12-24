@@ -121,7 +121,7 @@ def nouvelle_barre(nom: str = "B1") -> Dict:
             "parametres": {},
             # (lot C, C0e) le contrat des entrées : leurs défauts
             "prs": None, "norme_produit": None, "ouvrage": DV.OUVRAGES[0],
-            "combinaisons": {"expression": EXPRESSIONS[0], "geotechnique": False, "regle_courte_duree": True},
+            "combinaisons": {"expression": EXPRESSIONS[0], "geotechnique": False, "regle_courte_duree": True, "exploitation_bloc": False},
             "position": POSITIONS[0], "angle": None, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": False, "M": False}}
 
 
@@ -178,7 +178,9 @@ def _contrat_chargee(src: Dict, b: Dict) -> float:
     co = dict(b["combinaisons"], **co)
     b["combinaisons"] = {"expression": _parmi(co["expression"], EXPRESSIONS, "expression des combinaisons"),
                          "geotechnique": _oui_non(co["geotechnique"], "application géotechnique"),
-                         "regle_courte_duree": _oui_non(co["regle_courte_duree"], "règle de courte durée")}
+                         "regle_courte_duree": _oui_non(co["regle_courte_duree"], "règle de courte durée"),
+                         # (24/12/2026) une charge d'exploitation qui ne se sépare pas travée par travée (dispositions.py)
+                         "exploitation_bloc": _oui_non(co["exploitation_bloc"], "charge d'exploitation d'un bloc")}
     b["position"] = _parmi(src.get("position", b["position"]), POSITIONS, "position de la barre")
     angle = src.get("angle", b["angle"])
     if angle is not None and not 0.0 <= _nombre(angle, "angle de la barre") <= 90.0:

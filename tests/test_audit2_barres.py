@@ -17,9 +17,13 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+from acier.barre import combinaisons as CO  # noqa: E402
+from acier.barre import dispositions as DI  # noqa: E402
 from acier.barre import entree as EN  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
+from acier.barre import parametres as PA  # noqa: E402
 from acier.barre import section as SE  # noqa: E402
+from acier.barre import statique as ST  # noqa: E402
 
 OK, KO = [], []
 E_ = 210000.0
@@ -155,14 +159,14 @@ def tube_rond():
 
 
 # ================================================================== la valeur « auto » tapée
-def _memes(r, q):
+def _memes(r, q, tol=1e-9):
     """Les écarts, ligne par ligne, entre deux résultats (les deux méthodes et l'âme) : vérification, taux, statut."""
     out = []
     for bloc in ("historique", "ec3", "ame"):
         L, T = lignes(r, bloc), lignes(q, bloc)
         for i in dict.fromkeys(list(L) + list(T)):
             x, y = L.get(i), T.get(i)
-            if x is None or y is None or x[1] != y[1] or (x[0] is None) != (y[0] is None) or (x[0] is not None and not proche(x[0], y[0], 1e-9)):
+            if x is None or y is None or x[1] != y[1] or (x[0] is None) != (y[0] is None) or (x[0] is not None and not proche(x[0], y[0], tol)):
                 out.append((bloc, i, x, y))
     return out
 
@@ -205,7 +209,111 @@ def valeur_auto_tapee():
     chk("barre chargée : L_y et L_z vides, puis tapées à leur valeur « auto » : le même résultat", not ecarts, ecarts[:3])
 
 
-FONCTIONS = [tube_rond, valeur_auto_tapee]
+# ================================================================== une charge coupée en deux, ou par travée
+def _un_cas_par_travee(b):
+    """La même barre, chaque charge d'exploitation saisie en un cas par travée et par débord (coupée ici, à part du moteur)."""
+    ax = [b["debords"][0]]
+    for t in b["travees"]:
+        ax.append(round(ax[-1] + t, 9))
+    bornes = sorted({0.0, *ax, round(ax[-1] + b["debords"][1], 9)})
+    cas = []
+    for c in b["cas"]:
+        if c["nature"] != Q:
+            cas.append(c)
+            continue
+        for k, (u, v) in enumerate(zip(bornes, bornes[1:])):
+            chs = [ch for ch in c["charges"] if ch["type"] == "P" and (u <= ch["a"] < v or (v == bornes[-1] and ch["a"] == v))]
+            for ch in c["charges"]:
+                a, z = max(u, ch["a"]), min(v, ch.get("b") or 0.0)
+                if ch["type"] == "P" or z - a <= 1e-9:
+                    continue
+                pente = {"q": 0.0, "tri": ch["v"] / (ch["b"] - ch["a"])}[ch["type"]]
+                qa = ch["v"] if ch["type"] == "q" else pente * (a - ch["a"])                   # (triangulaire : croissante)
+                chs += ([q(qa, a, z)] if qa else []) + ([{"type": "tri", "v": pente * (z - a), "a": a, "b": z, "sens": "croissante"}] if pente else [])
+            if chs:
+                cas.append(dict(c, nom=f"{c['nom']}{k + 1}", charges=chs))
+    return EN.normaliser(dict(b, cas=cas))
+
+
+def _extremes(r):
+    """Les extrêmes publiés d'une barre chargée : M et V de chaque méthode, la flèche de service (mm)."""
+    out = {}
+    for k, e in r["statique"]["enveloppes"].items():
+        out.update({f"{k} {g}": f(e[g]) for g, f in (("M_max", max), ("M_min", min), ("V_max", max), ("V_min", min))})
+    out["flèche"] = abs(r["statique"]["fleche"]["valeur"])
+    return out
+
+
+def travee_par_travee():
+    """BARR-13, EN 1991-1-1 § 6.2.1(1)P : une charge d'exploitation est libre, placée au plus défavorable, travée par travée.
+    (1) IPE 300 S235, 6 m et débord de 2 m, G = 5, Q = 15 kN/m (A) sur toute la barre. Q sur la travée seule :
+      débord 1,35·5 = 6,75 kN/m → M_B = −6,75·2²/2 = −13,5 kN·m ; travée q = 6,75 + 1,5·15 = 29,25 kN/m → R_A = 29,25·3 − 13,5/6 = 85,5 kN ;
+      M = R_A²/(2·q) = 85,5²/58,5 = 125,0 kN·m (d'un bloc : M_B = −58,5, R_A = 78,0, M = 104,0) → E-Mb 108,6 %, non conforme.
+    (2) 3 × 6 m, G = 6, Q = 20 kN/m : Q en travées 1 et 3, M_B = −(0,1·8,1 + 0,05·30)·36 = −83,16, R_A = 38,1·3 − 83,16/6 = 100,44,
+      M = 100,44²/76,2 = 132,4 kN·m ; Q en travées 1 et 2, M_B = −(0,1·8,1 + 0,11667·30)·36 = −155,2 kN·m (d'un bloc : 109,7 et −137,2)."""
+    b1 = chargee(debords=(0.0, 2.0), cas=[("G", G, [q(5.0, 0, 8)]), ("Q", Q, [q(15.0, 0, 8)])], maintiens=[(3.0, "complet")])
+    r = MO.verifier(b1)
+    e, v = _extremes(r), verif(r, "E-Mb")
+    chk("6 m + débord de 2 m, G 5, Q 15 saisie d'un bloc : M = 125,0 kN·m, E-Mb 108,6 %, « nok » (avant : 104,0 kN·m, « ok » 92,0 %)",
+        proche(e["ec3 M_max"], 85.5 ** 2 / 58.5, 1e-9) and proche(v["taux"], 1.0863, 1e-3) and r["methodes"]["ec3"]["statut"] == "nok", (e, v["taux"]))
+    chk("la combinaison dit ses travées : « 1,35·G + 1,5·Q (travée) »", v["combinaison"] == "1,35·G + 1,5·Q (travée)", v["combinaison"])
+    b2 = chargee(travees=(6.0,) * 3, cas=[("G", G, [q(6.0, 0, 18)]), ("Q", Q, [q(20.0, 0, 18)])])
+    r2 = MO.verifier(b2)
+    e2 = _extremes(r2)
+    chk("3 × 6 m, G 6, Q 20 d'un bloc : M = 132,4 et −155,2 kN·m (avant : 109,7 et −137,2)",
+        proche(e2["ec3 M_max"], 100.44 ** 2 / 76.2, 1e-9) and proche(e2["ec3 M_min"], -(0.1 * 8.1 + 0.35 / 3.0 * 30.0) * 36.0, 1e-9), e2)
+    chk("… Eurocode 3 236,2 %, méthode ELS 316,2 % (avant : 213,5 et 280,8 %)", proche(max(x[0] for x in lignes(r2).values()), 2.362, 1e-3)
+        and proche(max(x[0] for x in lignes(r2, "historique").values()), 3.162, 1e-3), (lignes(r2), lignes(r2, "historique")))
+    chk("les réactions d'un cas restent celles du cas entier", [x["nom"] for x in r2["statique"]["cas"]] == ["G", "Q"]
+        and proche(sum(a["R"] for a in r2["statique"]["cas"][1]["reactions"]), 360.0, 1e-9), r2["statique"]["cas"])
+
+    bloc = MO.verifier(EN.normaliser(dict(b2, combinaisons=dict(b2["combinaisons"], exploitation_bloc=True))))
+    eb = _extremes(bloc)
+    chk("« Q d'un bloc » coché : 109,7 et −137,2 kN·m, et les deux méthodes le disent", proche(eb["ec3 M_max"], (38.1 * 3 - 0.1 * 38.1 * 6) ** 2 / 76.2, 1e-9)
+        and proche(eb["ec3 M_min"], -0.1 * 38.1 * 36, 1e-9) and all(DI.MOT_BLOC in m["hypotheses"] for m in bloc["methodes"].values())
+        and not any(DI.MOT_BLOC in m["hypotheses"] for m in r2["methodes"].values()), eb)
+
+    barres = [b1, b2,
+              chargee(travees=(5.0, 4.0), debords=(1.5, 0.0), cas=[("G", G, [q(4.0, 0, 10.5)], 30.0), ("Q", Q, [q(12.0, 0, 10.5), P(30.0, 4.0, ss=100.0)])], maintiens=[(4.0, "complet")]),
+              chargee(travees=(4.0, 6.0, 5.0), cas=[("G", G, [q(5.0, 0, 15)]), ("Q", Q, [{"type": "tri", "v": 30.0, "a": 1.0, "b": 13.0, "sens": "croissante"}, P(40.0, 4.0, ss=100.0)])],
+                      maintiens=[(2.0, "complet"), (7.0, "haut")]),
+              chargee(travees=(6.0, 4.0), debords=(0.0, 1.0), cas=[("G", G, [q(5.0, 0, 11)]), ("Q", Q, [q(10.0, 2.0, 11)]), ("S", "neige", [q(6.0, 0, 11)])]),
+              chargee(profil="HEA 200", travees=(3.0, 5.0, 4.0, 6.0), cas=[("G", G, [q(5.0, 0, 18)]), ("Q", Q, [q(9.0, 0, 18)])], maintiens=[(5.5, "complet")])]
+    faux, plus = [], []
+    for b in barres:
+        r, u = MO.verifier(b), MO.verifier(_un_cas_par_travee(b))
+        x, y = _extremes(r), _extremes(u)
+        faux += [(b["travees"], b["debords"], k, x[k], y[k]) for k in y if abs(x[k] - y[k]) > 1e-7 * max(1.0, abs(y[k]))]
+        faux += [(b["travees"], x["nom"], x["F_Ed"], y["F_Ed"]) for x, y in zip(r["ame"]["lieux"], u["ame"]["lieux"]) if not proche(x["F_Ed"], y["F_Ed"], 1e-9)]
+        for bloc_ in ("historique", "ec3", "ame"):
+            X, Y = lignes(r, bloc_), lignes(u, bloc_)
+            plus += [(b["travees"], bloc_, i, X.get(i), Y[i]) for i in Y if (Y[i][0] or 0) > 0.2 and (i not in X or X[i][1] != Y[i][1] or abs(X[i][0] - Y[i][0]) > 2e-3 * Y[i][0])]
+        if any(r["methodes"][k]["statut"] != u["methodes"][k]["statut"] for k in r["methodes"]) or r["ame"]["statut"] != u["ame"]["statut"]:
+            plus.append((b["travees"], "statut"))
+    chk(f"{len(barres)} barres (débords, 2 à 4 travées, charge triangulaire à cheval sur un appui, neige) : Q d'un bloc et Q en un cas par travée ont les "
+        "mêmes extrêmes de M, V, réactions et flèche", not faux, faux[:4])
+    chk("… et les mêmes taux, à 0,2 % près, les mêmes verdicts", not plus, plus[:4])
+
+    ecarts = []
+    for b in barres:
+        moities = [dict(c, charges=[dict(ch, v=ch["v"] / 2.0) for ch in c["charges"] for _ in range(2)]) for c in b["cas"]]
+        bouts = [dict(c, charges=[x for ch in c["charges"] for x in ([dict(ch, b=(ch["a"] + ch["b"]) / 2.0), dict(ch, a=(ch["a"] + ch["b"]) / 2.0)] if ch["type"] == "q" else [ch])])
+                 for c in b["cas"]]
+        r = MO.verifier(b)
+        ecarts += [(b["travees"],) + x for cas in (moities, bouts) for x in _memes(r, MO.verifier(EN.normaliser(dict(b, cas=cas))), 1e-6)]
+    chk("une charge coupée en deux (deux moitiés de valeur, ou deux longueurs bout à bout) : le même résultat, ligne par ligne, l'âme comprise", not ecarts, ecarts[:4])
+
+    b7 = chargee(travees=(4.0, 6.0, 5.0, 7.0, 3.0), debords=(1.0, 2.0), cas=[("G", G, [q(6.0, 0, 28)]), ("Q", Q, [q(20.0, 0, 28)])])
+    n = []
+    for b in (b2, b7):
+        cas = DI.couper(b, b["cas"])[0]
+        combs = CO.elu(cas, PA.jeu(), b["combinaisons"], DI.chercher(b, cas, ST.resoudre(b, cas, 1e4)))
+        n.append((len(combs), {f for x in combs for f in x["facteurs"][1:] if f}, any(x["nom"] == "1,35·G + 1,5·Q (L1, L3)" for x in combs)))
+    chk("les dispositions par superposition : 15 combinaisons pour 3 travées, moins de 40 pour 5 travées et 2 débords (255 en les énumérant), un seul γ_Q",
+        n[0] == (15, {1.5}, True) and n[1][0] < 40 and n[1][1] == {1.5}, n)
+
+
+FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee]
 
 
 def main(noms):

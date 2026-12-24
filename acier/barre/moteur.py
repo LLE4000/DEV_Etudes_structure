@@ -65,6 +65,7 @@ from rdm.poutres import FACTEUR_BOUT_LIBRE          # (K6.0) une console, un dé
 from . import ame as AME
 from . import combinaisons as CO
 from . import comparaison as CP
+from . import dispositions as DI
 from . import ec3 as EC
 from . import ec3_deversement as DV
 from . import ec3_section as ES
@@ -437,6 +438,16 @@ def _moment_extreme(comb: ST.Combinaison, tr: Dict, xs: Sequence[float]) -> Tupl
     return m, xm
 
 
+def _porte_troncon(comb: ST.Combinaison, tr: Dict, xs: Sequence[float]) -> bool:
+    """La combinaison est-elle à vérifier sur le tronçon ? Une disposition des charges d'exploitation (``Combinaison.porte``) :
+    quand elle y donne, à son plus grand ou à son plus petit moment, la situation la plus défavorable — les deux, parce que le
+    déversement dépend du diagramme entier : un moment d'appui un peu plus faible avec une travée plus fléchie peut gouverner."""
+    if comb.ou is None:
+        return True
+    ms = [(m, x) for x, g, d in _moments_troncon(comb, tr, xs) for m in (g, d)]
+    return comb.porte(max(ms)[1]) or comb.porte(min(ms)[1])
+
+
 def plans_moyens(s: Dict) -> Tuple[float, float]:
     """Les cotes des plans moyens des semelles haute et basse, depuis le centre de GRAVITÉ (mm, z vers le haut)."""
     if s.get("prs"):
@@ -678,9 +689,11 @@ def _libres(b: Dict, trs: List[Dict]) -> Dict[int, float]:
 
 def _chargee(b: Dict, s: Dict) -> Dict:
     P = PA.jeu(b["parametres"])
-    cas = ST.cas_complets(b, s)
+    entiers = ST.cas_complets(b, s)
+    cas, morceaux = DI.couper(b, entiers)                      # chaque charge d'exploitation, travée par travée (24/12/2026)
     EI = P["E"] * s["Iy"] / 1e9                                # kN·m²
     sols = ST.resoudre(b, cas, EI)
+    dispositions = DI.chercher(b, cas, sols)
     N_cas = [ST.N_du_cas(c) for c in cas]
     pts = ST.ruptures(sols)
     trs = ST.troncons(b, s)                                    # flambement, L_d de la méthode ELS : TOUS les maintiens
@@ -703,8 +716,9 @@ def _chargee(b: Dict, s: Dict) -> Dict:
     statique: Dict = {"L": Lt, "x": grille, "troncons": [{"x1": t["x1"], "x2": t["x2"], "appuis": list(t["appuis"]),
                                                            "maintiens": [[t["x1"] + x / 1e3, z] for x, z in t["maintiens"]]} for t in trs],
                       "cas": [{"nom": c["nom"], "nature": c["nature"], "N": c.get("N", 0.0),
-                               "reactions": [{"nom": a["nom"], "x": a["x"], "R": a["R"], "M": a.get("M", 0.0)} for a in sol.appuis]}
-                              for c, sol in zip(cas, sols)], "enveloppes": {}}
+                               "reactions": [{"nom": a[0]["nom"], "x": a[0]["x"], "R": sum(y["R"] for y in a), "M": sum(y.get("M", 0.0) for y in a)}
+                                             for a in zip(*(sols[i].appuis for i in rangs))]}
+                              for c, rangs in zip(entiers, morceaux)], "enveloppes": {}}
     methodes = {}
     comprimee: Dict[str, bool] = {}          # une combinaison de la méthode a-t-elle N > 0 ? (alors elle lit L_cr,z)
     racines: set = set()
@@ -721,10 +735,11 @@ def _chargee(b: Dict, s: Dict) -> Dict:
         vertical ; aux deux bouts de la barre, seule la lecture du côté de la barre compte (dehors, il n'y a rien). Lues sur
         la grille du tracé ET aux sections de CHAQUE combinaison (ruptures, racines et sommets de V, racines de M : le
         chercheur d'extrêmes, lot DH, K7.1) : le plus grand et le plus petit de chaque enveloppe — ceux que le dessin cote et
-        que l'en-tête des vues écrit — sont EXACTS, chacun étant l'extrême d'une combinaison, lu là où il tombe."""
+        que l'en-tête des vues écrit — sont EXACTS, chacun étant l'extrême d'une combinaison, lu là où il tombe. Une disposition des
+        charges d'exploitation se lit là où elle est la plus défavorable (``Combinaison.porte``)."""
         xs, M_max, M_min, V_max, V_min = [], [], [], [], []
-        for x in sorted(set(grille).union(*(ST.sections(b, c, pts) for c in combs))):
-            es = [c.lire(x) for c in combs]
+        for x in sorted(set(grille).union(*([x for x in ST.sections(b, c, pts) if c.porte(x)] for c in combs))):
+            es = [c.lire(x) for c in combs if c.porte(x)]
             cotes = ("d",) if x <= EPS else (("g",) if x >= Lt - EPS else ("g", "d"))
             if len(cotes) == 2 and all(abs(e[k + "_g"] - e[k + "_d"]) <= SAUT * max(1.0, abs(e[k + "_g"]), abs(e[k + "_d"]))
                                        for e in es for k in ("M", "V")):
@@ -740,12 +755,12 @@ def _chargee(b: Dict, s: Dict) -> Dict:
     def ec3() -> Dict:
         env = Enveloppe(EC.METHODE, EC.NORME)
         combs = []
-        for co in CO.elu(cas, P, b["combinaisons"]):
-            C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas)
+        for co in CO.elu(cas, P, b["combinaisons"], dispositions):
+            C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas, co["ou"])
             combs.append(C)
-            xs = ST.sections(b, C, pts, racines)
+            xs = ST.sections(b, C, pts, racines if C.ou is None else None)
             for x in xs:                                         # la SECTION, là où les efforts sont ensemble (N de la section)
-                for M, V, N in ST.cotes_n(C, x, EPS):
+                for M, V, N in ST.cotes_n(C, x, EPS) if C.porte(x) else ():
                     if abs(M) < EPS and abs(V) < EPS and abs(N) < EPS:
                         continue
                     r = ES.verifier({"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"), "NEd": N * 1e3, "MyEd": M * 1e6, "VzEd": V * 1e3,
@@ -754,6 +769,8 @@ def _chargee(b: Dict, s: Dict) -> Dict:
             for i, tr in enumerate(trs_mcr):                     # la BARRE, tronçon par tronçon (ceux de M_cr)
                 Mmax = _moment_max(C, tr, xs)
                 if Mmax < EPS and C.N <= EPS:
+                    continue
+                if not _porte_troncon(C, tr, xs):
                     continue
                 rep, pon = ST.charges_du_troncon(cas, co["facteurs"], tr, zg_de)
                 a = tr["x1"]
@@ -834,8 +851,8 @@ def _chargee(b: Dict, s: Dict) -> Dict:
         hors_libre = []                                  # un tronçon à bout libre hors domaine (H-DEV) : le verdict le garde
         # le message de C_d > 1 sous une charge sur la semelle haute (brief § 6.4) : dès qu'UNE charge y est posée
         niveau_els = "haut" if "haut" in niveaux else niveaux[0]
-        for co in CO.service(cas, b["combinaisons"]):
-            C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas)
+        for co in CO.service(cas, b["combinaisons"], dispositions):
+            C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas, co["ou"])
             combs.append(C)
             xs = ST.sections(b, C, pts)
             seuil = ST.NEGLIGEABLE * _echelle_M(C)       # un M de l'ordre du bruit n'a pas de signe (semelle_els)
@@ -843,6 +860,8 @@ def _chargee(b: Dict, s: Dict) -> Dict:
             # (lot DH, K7.3) chaque section avec SON moment et le L_d de SA semelle comprimée : les sections de la combinaison,
             # les bouts des tronçons et les maintiens d'une seule semelle (_sections_els) ; à un point tenu, ses deux côtés
             for x in _sections_els(xs, trs):
+                if not C.porte(x):
+                    continue
                 Ns = _N_historique(C, x)                 # (N par tronçon : la section à SON N, et au plus grand de la barre)
                 for tr, cote, (M, V) in _cotes_historique(C.lire(x), x, trs):
                     i = trs.index(tr)
@@ -862,9 +881,11 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                             if i in libres and any(v["id"] == "H-DEV" and v["statut"] == RE.HORS_DOMAINE for v in r["verifications"]):
                                 hors_libre.append(tr)
             R = C.recherche()
-            for z in zones:                                      # la flèche de service, à titre d'information : la plus grande de
+            for k, z in enumerate(zones):                        # la flèche de service, à titre d'information : la plus grande de
                 # chaque zone, EXACTE (le chercheur d'extrêmes, lot DH, K7.1 : la grille, les sections et les racines de la rotation,
                 # même quand elle s'annule au bout d'un intervalle) ; à égalité, la plus à gauche
+                if co["fleche"] is not None and k not in co["fleche"]:      # (une disposition : les zones dont elle donne la flèche)
+                    continue
                 fz, xz, f = R.max_abs("f", z["x1"], z["x2"], grille)
                 if f:                                            # (nulle sur toute la zone : rien à rapporter)
                     lus.append((z["L_ref"] / fz, xz, len(combs), f, co["nom"], z))
@@ -882,9 +903,12 @@ def _chargee(b: Dict, s: Dict) -> Dict:
 
     avis = _avis_longueurs(b, trs)               # une donnée commune : dite UNE fois, sous la première méthode qui la lit
     avis_d = _avis_debord(b, trs)                # (la méthode ELS lit L_d du débord ; l'Eurocode 3, L_cr sous compression)
+    d_un_bloc = b["combinaisons"]["exploitation_bloc"] and DI.d_un_bloc(b)
     for nom, calcul, norme in (("historique", historique, HI.NORME), ("ec3", ec3, EC.NORME)):     # TOUJOURS les deux (brief § 0, § 9)
         try:
             methodes[nom] = calcul()
+            if d_un_bloc:
+                methodes[nom]["hypotheses"].append(DI.MOT_BLOC)
             if comprimee[nom]:
                 methodes[nom]["alertes"] += avis
                 avis = []                        # (l'autre méthode lit la même longueur : pas de redite)
@@ -896,7 +920,7 @@ def _chargee(b: Dict, s: Dict) -> Dict:
     # les sections critiques pour le dessin : les points demandés et les racines du moment (combinaisons ELU)
     statique["sections"] = sorted([{"x": x, "genre": "point"} for x in b.get("points") or []]
                                   + [{"x": x, "genre": "racine"} for x in sorted(racines)], key=lambda p_: p_["x"])
-    return {"statique": statique, "methodes": methodes, "ame": AME.chargee(b, s, cas, sols, N_cas, pts),
+    return {"statique": statique, "methodes": methodes, "ame": AME.chargee(b, s, cas, sols, N_cas, pts, dispositions),
             "longueurs": _longueurs_rendues(b, axes)}
 
 

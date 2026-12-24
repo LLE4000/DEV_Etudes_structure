@@ -32,6 +32,7 @@ from typing import Dict, List, Optional
 
 from acier.barre import ame as AM
 from acier.barre import combinaisons as CO_
+from acier.barre import dispositions as DI
 from acier.barre import developpement as DV
 from acier.barre import ec3_deversement as DVR
 from acier.barre import moteur as MO
@@ -220,7 +221,7 @@ def bandeau(el: Dict, rv: Dict, doc: Dict, sans: bool):
 # leur source reste : « fy selon l'épaisseur »), σadm (les limites) ; (NA4 7/7) les γ des combinaisons (chaque
 # vérification nomme la sienne, « 1,35·G + 1,5·Q »), l'appui posé et ce qui en est saisi (le bandeau ; ce qui manque :
 # le chapitre bloqué et la conclusion)
-DITES_AILLEURS = (MO.MOT_POIDS_PROPRE, MO.MOT_POIDS_PROPRE_IMPOSES)
+DITES_AILLEURS = (MO.MOT_POIDS_PROPRE, MO.MOT_POIDS_PROPRE_IMPOSES, DI.MOT_BLOC)       # (« Q d'un bloc » : une fois, ``tri``)
 APPUI_SAISI = "Barre posée sur ses appuis : longueur d'appui "
 A_VERIFIER = "(À VÉRIFIER)"
 
@@ -385,6 +386,8 @@ def tri(el: Dict, rv: Dict) -> tuple:
         out += [(SOURCES_NOTE + h[len(SOURCES_MOTEUR):] if h.startswith(SOURCES_MOTEUR) else h, False)
                 for h in CO_.hypotheses(el["combinaisons"], ST.cas_complets(el, MO.section_de(el)), PA.jeu(el["parametres"]))
                 if not _ailleurs(h)]
+        if any(DI.MOT_BLOC in x["hypotheses"] for x in rv["methodes"].values()):
+            out.append((DI.MOT_BLOC, True))
     out.append((propre(M.HYPOTHESE_TORSION), True))
     for k, x in rv["methodes"].items():
         propres = [h for h in x["hypotheses"] if not _ailleurs(h)]

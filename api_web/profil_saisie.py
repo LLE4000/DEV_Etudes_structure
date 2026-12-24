@@ -21,6 +21,7 @@ aucun calcul. Les chemins (``data-chemin``) sont ceux que ``profil.modifier`` li
 from typing import Dict, List, Optional
 
 from acier.barre import combinaisons as CO
+from acier.barre import dispositions as DI
 from acier.barre import entree as EN
 from acier.barre import historique_deversement as HD
 from acier.barre import nuances as NU
@@ -239,7 +240,11 @@ def _cas(el: Dict, r: Dict) -> str:
 
 
 def _rubrique_charges(el: Dict, r: Dict) -> str:
-    return _cas(el, r) + _niveau_barre(el)
+    """Les cas de charge ; « Q d'un bloc » (24/12/2026) seulement quand une charge d'exploitation porte sur plusieurs travées
+    (ou un débord) : ailleurs, elle ne change rien ; la hauteur des charges."""
+    bloc = C.ligne("Exploitation", C.case(["combinaisons", "exploitation_bloc"], el["combinaisons"]["exploitation_bloc"], "Q d'un bloc"), "",
+                   M.AIDE_BLOC) if DI.d_un_bloc(el) else ""
+    return _cas(el, r) + bloc + _niveau_barre(el)
 
 
 def _resume_charges(el: Dict) -> str:
