@@ -14,12 +14,13 @@ du haut (VAL-M1, VAL-M2, une rangée tendue serrée), et « m = 61 » au bord de
 
 Garanties (chacune rougit si on retire la correction) :
   1. aucune étiquette chiffrée n'en couvre une autre ni n'est couverte par une rondelle — à l'écran, sur la note A4
-     et sur la vue que la note A3 imprime (à 7 pt) — pour le défaut des deux modes, chaque exemple publié et des
-     grilles serrées (4 à 6 files) ;
-  2. une étiquette qui ne gêne rien reste où elle était : au cas par défaut, « C = », « T = » et l'étiquette des
-     efforts gardent leur place ;
-  3. MUTATIONS : ``_place`` qui rend toujours son premier candidat (le placement d'avant) fait rougir BM2 et VAL-M2 ;
-     ``poser_efforts`` qui laisse l'étiquette des efforts à sa place fait rougir VAL-M1 et la rangée tendue.
+     et sur la vue que la note A3 imprime (à 7 pt) — pour le défaut des deux modes, chaque exemple publié, des
+     grilles serrées (4 à 6 files) et deux grands massifs ; « AN », l'axe neutre, comprise (24/12/2026 : avec la raideur
+     corrigée d'une tige, elle passait sous la tige (200 ; 200) au défaut, et sous « C = 101 kN » sur un grand massif) ;
+  2. une étiquette qui ne gêne rien reste où elle était : « C = », « T = » et l'étiquette des efforts gardent leur
+     place ;
+  3. MUTATIONS : ``_place`` qui rend toujours son premier candidat (le placement d'avant) fait rougir BM2, VAL-M2 et
+     « AN » ; ``poser_efforts`` qui laisse l'étiquette des efforts à sa place fait rougir VAL-M1 et la rangée tendue.
 
 Lancement : python3 tests/test_pied_poteau_etiquettes.py
 """
@@ -33,7 +34,7 @@ sys.path.insert(0, RACINE)
 from api_web import registre  # noqa: E402
 registre.module("assemblages")
 from api_web import assemblages as A  # noqa: E402
-from acier.assemblages.pied_poteau.platine_beton import moteur as MC, schemas as SC, note_a3 as NA3  # noqa: E402
+from acier.assemblages.pied_poteau.platine_beton import entrees as E_, moteur as MC, schemas as SC, note_a3 as NA3  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.manuel import schemas as SM  # noqa: E402
 
 OK, KO = [], []
@@ -56,7 +57,7 @@ def cadres(corps, dx=0.0, dy=0.0):
             if e and e[0]["t"] == "rect" and "hit" in e[0]["cls"]:
                 h = e[0]
                 eti.append(((x + h["x"], y + h["y"], x + h["x"] + h["w"], y + h["y"] + h["h"]),
-                            e[1].get("txt", ""), "calc" in p["cls"] or "ef" in p["cls"]))
+                            e[1].get("txt", ""), "calc" in p["cls"] or "ef" in p["cls"] or e[1].get("txt") == "AN"))
             else:
                 a, b = cadres(e, x, y)
                 eti += a
@@ -119,6 +120,10 @@ CAS += [(f"exemple {i}", bilan([(["exemple"], i)])) for i, _lab, _d in A.exemple
 CAS += [(f"grille {nx} files × 2 à wx = {wx}, N = {n}, Mx = {mx}",
          MC.compute(dict(n_ax=nx, w_x=wx, bp_u=wx + 150, lp_u=600, w_y=450, bc_u=wx + 450, lc_u=900, N_Ed=n, Mx_Ed=mx)))
         for nx, wx in ((4, 450), (5, 450), (5, 600), (6, 700)) for n, mx in ((-300, 0), (350, 350), (100, 250))]
+CAS += [("grand massif, Mx = 40", MC.compute(dict(perim=E_.PERIM_TOUT, tp_u=30, a_w=10, d_h=60, bc_u=2000, lc_u=2000, hc_u=1000, N_Ed=0, Mx_Ed=40,
+                                                  My_Ed=0, Vy_Ed=0))),
+        ("tube loin de ses tiges", MC.compute(dict(forme=E_.FORME_RHS, h_u=250, b_u=150, t_u=8, bp_u=550, lp_u=410, tp_u=15, ancr="M20", w_x=470,
+                                                   w_y=290, bc_u=2500, lc_u=2500, hc_u=1200, hef=600, N_Ed=50, Mx_Ed=0, My_Ed=60, Vy_Ed=0)))]
 PAR_NOM = dict(CAS)
 
 
@@ -176,6 +181,15 @@ chk("sans la correction, BM2 (4 « T = 157 kN » et « C = 978 kN ») et VAL-M2 
     any(k.startswith("exemple BM2") for k in mut) and any(k.startswith("exemple VAL-M2") for k in mut)
     and any("C = 978 kN" in f for k, v in mut.items() for f in v) and any("T = 157 kN" in f for k, v in mut.items() for f in v),
     " ; ".join(mut)[:300])
+place = SC._place
+try:
+    SC._place = lambda S, candidats, *a: candidats[0]
+    mut = balayer([(n, PAR_NOM[n]) for n in ("défaut (vérification complète)", "grand massif, Mx = 40")])
+finally:
+    SC._place = place
+chk("sans la correction, « AN » passe sous la tige (200 ; 200) au cas par défaut et sous « C = 101 kN » sur un grand massif",
+    any("« AN » sous la tige (200, -200)" in f for k, v in mut.items() if k.startswith("défaut") for f in v)
+    and any("AN" in f and "C = 101 kN" in f for k, v in mut.items() if k.startswith("grand massif") for f in v), str(mut)[:600])
 poser = SC.poser_efforts
 try:
     SC.poser_efforts = SM.poser_efforts = lambda S, u, fs, y, *a: SC.etiquette_efforts(S, u, fs, 0, y)

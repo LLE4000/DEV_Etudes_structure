@@ -610,3 +610,12 @@ l'ancienne valeur reste. Dans une note relue, ces dimensions rejoignent celles q
 (`DimensionNulle`) : le rapport d'un projet nomme la dimension.
 
 **Contrôle.** Les cinq dimensions, dans les deux modes, au moteur, à la saisie et dans une note relue.
+
+### 11.16 Ce que l'œil a trouvé sur l'écran et la note
+
+- La fenêtre de calcul du site coupe le texte des valeurs à chaque « ; » et met en indice un mot court qu'elle prend pour un symbole :
+  « tige (200 ; −200) » y tombait en deux lignes, « la pression qui lui est… » s'y lisait q_ui l_ui. Textes reformulés, aucun nombre
+  changé ; contrôle : chapitre `ecriture`.
+- L'étiquette « AN » de l'axe neutre (vue en plan, vérification complète) se pose la dernière, à la première place libre : avec la
+  raideur corrigée d'une tige, elle passait sous la tige (200 ; 200) au cas par défaut. Contrôle :
+  `tests/test_pied_poteau_etiquettes.py`.

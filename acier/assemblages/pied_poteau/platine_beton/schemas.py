@@ -283,13 +283,12 @@ def plan(R, opt):
         piece("col", prims)
     # axe neutre (quand une partie de l'aire efficace est décollée)
     a_, bx_, by_ = R.axe
+    bouts = []
     if R.eq_ok and 1e-9 < R.A_c < R.A_eff - 1e-6 and math.hypot(bx_, by_) > 1e-12:
         pts = _segment_droite(a_, bx_, by_, -hb, -hl_, hb, hl_)
         if pts:
             s.append(_path(["an"], [[(x, -y) for x, y in pts]]))
-            (xa, ya), (xb, yb) = pts
-            xe, ye = (xa, ya) if abs(xa) + abs(ya) >= abs(xb) + abs(yb) else (xb, yb)
-            s.append(_etiquette(S, xe * 0.9, -ye * 0.9 + 0.35 * fs, "AN", ("dl",), 0.8 * fs))
+            bouts = sorted(pts, key=lambda p: -abs(p[0]) - abs(p[1]))             # le plus loin de l'axe du poteau d'abord
     # résultante comprimée — son étiquette ne passe pas sous une tige (BM2, 4 files à 150 mm : « C = 1015 kN »
     # couvert par deux tiges, vu sur la note A3, NA3 4/7) : le premier emplacement libre, à défaut celui d'origine
     poses = []
@@ -324,6 +323,17 @@ def plan(R, opt):
             autre = Y + rw + 1.25 * fs if t["y"] >= 0 else Y - rw - 0.5 * fs
             xl, yl = _place(S, [(X, yl), (X, yl + dyl), (X, yl + 2 * dyl), (X, autre)], txtT, fs, [], [], poses)
             s.append(_etiquette(S, xl, yl, txtT))
+    # l'étiquette de l'axe neutre après les efforts : au bout de l'axe, comme avant ; si « C = », « T = » ou une tige l'y couvre,
+    # au-delà du bord de la platine, puis à l'autre bout (24/12/2026 : « AN » se lisait à moitié sous « C = 101 kN »)
+    if bouts:
+        places = []
+        for k in (None, 1.2, 2.6):
+            for xe, ye in bouts:
+                r = 0.9 if k is None else 1.0 + k * fs / (math.hypot(xe, ye) or 1.0)
+                places.append((xe * r, -ye * r + 0.35 * fs))
+        places = [places[i] for i in (0, 2, 1, 3, 4, 5)]                          # le bout d'avant, dedans puis dehors ; puis l'autre
+        x, y = _place(S, places, "AN", 0.8 * fs, [(t["x"], -t["y"], rw) for t in R.tiges], [], poses)
+        s.append(_etiquette(S, x, y, "AN", ("dl",), 0.8 * fs))
     # étiquette des efforts (panneau au clic)
     if opt.poignees:
         s.append(poser_efforts(S, u, fs, -hl_ - 0.9 * fs, poses, bb["y1"]))
