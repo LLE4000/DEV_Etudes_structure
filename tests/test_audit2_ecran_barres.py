@@ -496,8 +496,9 @@ def limites():
     c("un U ou une cornière, que la seule méthode ELS vérifie au flambement plan : la flexion-torsion est dite aussi ; un I et un tube, non",
       {n for n, (a, b) in bandes.items() if "flexion-torsion" in a and "flexion-torsion" in b} == {"U", "L"}
       and not any("flexion-torsion" in a + b for n, (a, b) in bandes.items() if n in ("I", "tube")), bandes)
-    c("l'écran dit toutes les limites du module, la note celles que la barre pourrait laisser croire couvertes",
-      all(texte(M.sub(t)) in bandes["I"][1] for t in M.limites()) and "tassements" not in bandes["I"][0], bandes["I"])
+    c("l'écran et la note écrivent la même phrase, sans ce que la barre ne laisse pas croire couvert (les tassements : une continue seulement)",
+      all(b == texte(M.sub(a)) and "tassements" not in a for a, b in bandes.values())
+      and "tassements" in PG.non_verifies(chargee((5.0, 5.0), [[]])) and "tassements" in texte(R._non_verifies(chargee((5.0, 5.0), [[]]))), bandes["I"])
     return out
 
 

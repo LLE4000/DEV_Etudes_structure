@@ -339,10 +339,6 @@ def sans_bandeau(el: Dict, h: str) -> str:
     return h
 COURBES = "Courbes de flambement"            # la source des α d'un flambement : gardée quand la méthode en vérifie un
 FOURCHE = "appuis en fourche"                # dit une fois : par l'Eurocode 3, sinon par l'âme
-# « Non vérifiés » : ce que la barre de la note pourrait laisser croire couvert ; les autres limites du module (ses
-# modèles fixes, Mz d'une barre chargée — la torsion le dit —, les raidisseurs intermédiaires — l'âme le dit) : l'écran
-NON_VERIFIES_ECRAN = ("la torsion", "les raidisseurs intermédiaires", "la flexion d'axe faible", "un appui intermédiaire")
-TASSEMENTS = "les tassements d'appui"        # une barre continue seulement
 
 
 # une hypothèse gardée dont la fin est le calcul d'un chapitre : elle garde sa prémisse, le détail reste au chapitre
@@ -366,11 +362,9 @@ def indispensable(k: str, h: str, x: Optional[Dict] = None) -> bool:
 
 
 def non_verifies(el: Dict) -> str:
-    """« Non vérifiés : … » : les limites du module (``profil_mots.limites``) que cette barre pourrait laisser croire
-    couvertes (``NON_VERIFIES_ECRAN`` : les autres restent à l'écran)."""
-    continue_ = el["mode"] == "chargee" and len(el.get("travees") or ()) > 1
-    return "Non vérifiés : " + " ; ".join(t for t in M.limites(bool(el.get("prs")), P.S.forme(el)) if not t.startswith(NON_VERIFIES_ECRAN)
-                                          and (t != TASSEMENTS or continue_)) + "."
+    """« Non vérifiés : … » : les limites du module que cette barre pourrait laisser croire couvertes (``profil_mots`` : la
+    phrase de l'écran)."""
+    return M.non_verifies(el, P.S.forme(el))
 
 
 def tri(el: Dict, rv: Dict) -> tuple:

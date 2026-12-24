@@ -568,9 +568,8 @@ def valeur_param(v) -> str:
 
 
 def _non_verifies(el: Dict) -> str:
-    """Le pied de « Tout le calcul » d'une méthode : tout ce que le module ne vérifie pas pour cette barre (``profil_mots.limites`` ;
-    la note en imprime ce que cette barre-là pourrait laisser croire couvert : ``note_profil_page.non_verifies``)."""
-    return f'<div class="ck-autres">{M.sub("Non vérifiés : " + " ; ".join(M.limites(bool(el.get("prs")), S.forme(el))) + ".")}</div>'
+    """Le pied de « Tout le calcul » d'une méthode : ce que le module ne vérifie pas pour cette barre, la phrase de la note."""
+    return f'<div class="ck-autres">{M.sub(M.non_verifies(el, S.forme(el)))}</div>'
 
 
 def volets(el: Dict, r: Dict, nom: str) -> str:

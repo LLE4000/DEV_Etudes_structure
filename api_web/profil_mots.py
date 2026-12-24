@@ -177,6 +177,21 @@ def limites(prs: bool = False, forme: Optional[str] = None) -> tuple:
     pour un U ou une cornière (``forme`` : profil_saisie.forme)."""
     return LIMITES + (LIMITES_PRS if prs else ()) + (LIMITES_OUVERTES if forme in ("U", "L") else ())
 
+
+# les limites que « Non vérifiés » n'écrit pas : la barre ne les laisse pas croire couvertes (les modèles fixes, Mz d'une barre
+# chargée — la torsion le dit —, les raidisseurs intermédiaires — l'âme le dit)
+NON_VERIFIES_ECRAN = ("la torsion", "les raidisseurs intermédiaires", "la flexion d'axe faible", "un appui intermédiaire")
+TASSEMENTS = "les tassements d'appui"        # une barre continue seulement
+
+
+def non_verifies(el: Dict, forme: Optional[str] = None) -> str:
+    """« Non vérifiés : … » : les limites du module (``limites``) que cette barre pourrait laisser croire couvertes. La même
+    phrase dans la note et au pied de « Tout le calcul » (24/12/2026)."""
+    continue_ = el["mode"] == "chargee" and len(el.get("travees") or ()) > 1
+    return "Non vérifiés : " + " ; ".join(t for t in limites(bool(el.get("prs")), forme) if not t.startswith(NON_VERIFIES_ECRAN)
+                                          and (t != TASSEMENTS or continue_)) + "."
+
+
 _PRIME = re.compile(r"([A-Za-zΑ-Ωα-ω])([′'])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")      # A′_ed : l'indice derrière la prime
 
 

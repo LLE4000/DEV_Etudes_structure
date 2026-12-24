@@ -1677,7 +1677,8 @@ les règles qui valent encore : les trois options, le statut imprimé, la métho
   hypothèses de l'âme) et le calcul sans raidisseur intermédiaire ; la note dit les soudures une fois, dans « Ce que la
   note ne vérifie pas » (`tests/test_note_profil.py`, « soudures : écran et note »). La liste entière
   (`profil_mots.limites`, la torsion comprise) n'était lue que par la note ; depuis le 24/12/2026 (second audit), « Tout le
-  calcul » de chaque méthode l'écrit aussi, entière, à son pied (`profil_resultat._non_verifies`).
+  calcul » de chaque méthode écrit à son pied la phrase « Non vérifiés » de la note, la même : ce que cette barre pourrait
+  laisser croire couvert (`profil_mots.non_verifies`, une source pour les deux).
 - **Deux limites tues, dites depuis le 24/12/2026** (aucun calcul ne change). Les trous de boulons dans la barre : N_t,Rd et
   M_c,Rd sont ceux de la section BRUTE ; la section nette (EN 1993-1-1 § 6.2.3(2)b, § 6.2.5(4)) est à vérifier à part, comme le
   traînage de cisaillement d'une semelle large (EN 1993-1-5 § 3). IPE 300 S355 tendu à 1 850 kN : « Conforme » 97 % ; avec
