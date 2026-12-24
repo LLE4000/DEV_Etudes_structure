@@ -72,6 +72,9 @@ def cas(cfg, params, efforts):
     return c
 
 
+TRAITS = re.compile(rb"(?<![\w.])(-?\d*\.?\d+) (-?\d*\.?\d+) [ml]\s")           # les points d'un tracé (« x y m », « x y l »)
+
+
 def juger(c, sans, nom):
     """[fautes] de la note d'un cas : elle sort, elle dit le verdict du moteur, son croquis tient, son plan de gorge est celui d'un cordon
     d'angle ; sa forme."""
@@ -84,6 +87,9 @@ def juger(c, sans, nom):
         return [("déborde", NT.derniers_avertissements[0][:120])], res, rendu
     with pymupdf.open(stream=pdf, filetype="pdf") as d:
         pages = [p.get_text() for p in d]
+        # (24/12/2026) aucun trait hors de tout papier : l'axe neutre d'un effort centré partait à 10¹⁷ mm (un résidu d'arrondi)
+        loin = [x for p in d for xy in TRAITS.findall(b"".join(d.xref_stream(i) or b"" for i in p.get_contents())) for x in xy if abs(float(x)) > 1e5]
+    f += [("un trait à", loin[0].decode())] if loin else []
     t = serre("".join(pages[1:]))
     if res["statut"] == ET.REFUS:
         f += [] if serre(res["messages"][0])[:60] in t else [("refus tu", res["messages"][0][:80])]
