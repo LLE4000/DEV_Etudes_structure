@@ -10889,9 +10889,13 @@ const principal = async () => {
     const SQ = `${BASE}/bibliotheque-autres?rubrique=sections`;
     const FORMATS_SQ = [['tel', 390, 844, true], ['tel500', 390, 500, true], ['tablette', 1180, 820, true], ['portrait', 820, 1180, true], ['pc', 1440, 900, false]];
     const norm = (t) => String(t ?? '').replace(/[  ]/g, ' ').trim();
+    // (24/12/2026) l'éditeur ne se dit occupé (aria-busy) qu'après 300 ms d'attente : regarder une seule fois, avant, lisait l'ANCIEN résultat
+    // quand la machine est chargée (« CHS ×3 : A = 334,06 » pour 303,74). On laisse passer ces 300 ms, puis on attend la réponse.
     const sqCalme = async (g, ms = 300) => {
-      await g.waitForFunction(() => { const c = document.querySelector('[data-sq-editeur]'); return c && !c.hasAttribute('aria-busy'); }, null, { timeout: 60000 });
-      await g.waitForTimeout(ms);
+      const libre = () => g.waitForFunction(() => { const c = document.querySelector('[data-sq-editeur]'); return c && !c.hasAttribute('aria-busy'); }, null, { timeout: 60000 });
+      await libre();
+      await g.waitForTimeout(Math.max(ms, 400));
+      await libre();
     };
     const sqOuvrir = async (g, suite = '') => {
       await g.goto(SQ + suite);
