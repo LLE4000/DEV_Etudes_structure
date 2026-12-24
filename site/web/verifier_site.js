@@ -12186,7 +12186,9 @@ const principal = async () => {
         await pretEcran(g, { apres: await ouvrir(g, `${BASE}/${adresse}`) });
         await g.waitForFunction(() => { const r = document.getElementById('resultat'); return r && !r.querySelector('.attente') && r.textContent.trim().length > 20; }, null, { timeout: 120000 }).catch(() => {});
         if (!sansMarque) await g.waitForSelector('#resultat > .et-verif', { timeout: 120000, state: 'attached' });
-        if (tel) await g.click('.mtabs [data-onglet="resultat"]');
+        // (24/12/2026) au téléphone, la page « phrase » des soudures n'a pas d'onglets : son résultat est sous la phrase
+        const onglet = g.locator('.mtabs [data-onglet="resultat"]');
+        if (tel && await onglet.isVisible()) await onglet.click();
         else {        // (24/12/2026, le harnais SUIT) une note de soudures neuve ouvre « Où sont les cordons » PAR-DESSUS le résultat, tablette debout : on ferme le volet
           const fermer = g.locator('button[aria-label^="Fermer"]:visible').first();
           if (!await g.evaluate(() => document.getElementById('resultat').checkVisibility({ visibilityProperty: true })) && await fermer.count()) await fermer.click();
