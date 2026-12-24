@@ -130,7 +130,9 @@ for nom, e in ETATS.items():
         # PÉRIMÈTRE » — le libellé de la pastille se lit dans note.libelle_statut
         if NT.libelle_statut(site)[0] not in p1:
             ecarts.append((nom, i, "statut", NT.libelle_statut(site)[0]))
-        statut_ecran = re.search(r'class="status (\w+)"', r["statut_html"]).group(1)
+        # (réunion du 24/12/2026, le contrôle SUIT) la pastille de l'en-tête porte l'état de la NOTE, le pire de ses cas (commun.pire_niveau) :
+        # celui d'UN cas se lit sur une note qui n'a que lui
+        statut_ecran = re.search(r'class="status (\w+)"', PL.resultat(dict(ei, cas=[ei["cas"][i]], actif=0))["statut_html"]).group(1)
         v = O.verdict(r["resultat"])
         if site["statut"] == "refus":
             # l'écran : « Vérification impossible », pastille « — » ; la note : « DONNÉES MANQUANTES », ou « HORS PÉRIMÈTRE »
