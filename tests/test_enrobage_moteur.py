@@ -842,8 +842,9 @@ try:
 except ValueError:
     refuse = True
 chk("appliquer refuse un Ø de 4 mm (ValueError) et ne touche pas l'élément reçu", refuse and e0["diam_barre"] == 20)
-chk("chaque terme porte une règle (EN 1992-1-1, EN 1992-1-2 ou convention de l'écran)",
-    all(t["regle"].startswith(("EN 1992-1-", "Convention de l'écran", "Écran")) for t in r["termes"]), r["termes"])
+# (lot DH, étape 5 : « l'écran », le nom de l'ancien outil, ne se lit plus — « Convention : … », « c_nom = max(…) »)
+chk("chaque terme porte une règle (EN 1992-1-1, EN 1992-1-2 ou une convention)",
+    all(t["regle"].startswith(("EN 1992-1-", "Convention", "c_nom = max(")) for t in r["termes"]), r["termes"])
 codes = {a["code"] for a in r["avertissements"]}
 chk("poteau au feu : la SOURCE est dite (tableau 5.2a, colonne μ_fi = 0,7) ; les avertissements rouges D1, D2 et D6 d'avant le 10/11/2026 ont disparu",
     "source_feu" in codes and not codes & {"tableau_poteau", "tableau_voile", "etrier_decompte"} and not any(a["grave"] for a in r["avertissements"])
@@ -885,7 +886,8 @@ for py in interpretes:
     chk(f"Python {v} : streamlit, numpy, pandas… REFUSÉS par sys.meta_path, et le moteur calcule quand même (c_nom 40, feu 37)",
         s is not None and s["c_nom"] == 40 and s["feu"] == 37.0 and "beton" in s["charges"], (p.stderr[-600:], s))
 if len(sorties) > 1:
-    chk("résultats identiques sous les deux interprètes", sorties[0] == sorties[1])
+    # (les RÉSULTATS : la bibliothèque standard qu'un interprète a déjà chargée au départ n'est pas la même d'une version à l'autre)
+    chk("résultats identiques sous les deux interprètes", None not in sorties and all(sorties[0][k] == sorties[1][k] for k in ("c_nom", "feu")), sorties)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
