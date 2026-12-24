@@ -588,7 +588,7 @@ def compute(u0=None, materiau=None):
 
     # platine tendue : la section au nu du poteau sous les tiges de coin (24/12/2026). Le tronçon en T d'une tige de coin
     # suppose une paroi devant elle ; loin de l'angle il n'y en a pas, et la platine n'est tenue que par sa section — avant,
-    # un pied creux « Conforme » portait 3,6 fois ce que cette section peut porter.
+    # un pied creux « Conforme » portait plus de trois fois ce que cette section peut porter.
     R.sections = sections_au_nu(R.tiges, dims, u.bp_u, u.lp_u, 0.8 * u.a_w * math.sqrt(2)) if geo_ok else []
     for s in R.sections:
         r = CP.section_au_nu(s["T"], s["m"], s["L"], s["L_pl"], u.tp_u, R.fy_p, gM0)

@@ -941,9 +941,9 @@ def ch_domaine():
             for x in (0, -5, None):
                 try:
                     fautes.append((mode, k, x, "calculé", calcul(**{k: x}).statut))
-                except EN.DimensionNulle as err:
-                    if str(err) != "dimensions à saisir : " + nom:
-                        fautes.append((mode, k, x, str(err)))
+                except Exception as err:  # noqa: BLE001 — une division par zéro est la faute cherchée
+                    if (type(err).__name__, str(err)) != ("DimensionNulle", "dimensions à saisir : " + nom):
+                        fautes.append((mode, k, x, repr(err)))
     chk("moteur, dans les deux modes : platine, hef ou hauteur du massif vides, nuls ou négatifs, un refus qui les nomme (division par "
         "zéro avant ; massif sans hauteur : 74 % « Conforme » pour 79)", not fautes, fautes[:3])
     fautes = []

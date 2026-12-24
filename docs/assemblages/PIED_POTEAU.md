@@ -329,7 +329,7 @@ les états et les recalculs à la main sont dans `tests/test_pied_poteau_recalcu
 
 **Avant.** Le tronçon en T d'une tige de coin (au-delà d'une face ET de son about) la compte contre une paroi : l'aile pour
 un profilé en I, la paroi la plus proche pour un tube. Près de l'angle c'est juste ; loin de lui, aucune paroi n'est devant
-elle, et la platine n'est tenue que par sa section. Un pied creux « Conforme » demandait 3,4 fois ce que cette section porte.
+elle, et la platine n'est tenue que par sa section. Un pied creux « Conforme » demandait plus de trois fois ce qu'elle porte.
 
 **Règle.** On coupe la platine au nu de chaque face du poteau au-delà de laquelle une tige de coin tire :
 `M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0`, toutes les tiges tendues au-delà de la face comptées avec leur bras perpendiculaire
@@ -345,6 +345,10 @@ nu de tout l'acier soudé, sous tous ces boulons.
 
 **Clause.** Équilibre (analyse limite : `m_pl = tp²·fy/(4·γM0)` par mm) ; EN 1993-1-8 § 6.2.4 et Tableau 6.6, dont les
 longueurs efficaces valent pour une rangée DEVANT la paroi.
+
+**Effet mesuré.** Tube 250 × 150 × 8, platine 550 × 410 × 15, 4 M20, N = 50, My = 60 : 85,8 % « Conforme » → 327,7 %, épaisseur
+requise 27,6 mm. HEB 300, platine 700 × 480 × 20, 4 M20, N = −50, My = 80 : 79,2 % « Conforme » → 172,1 %. Calcul manuel, le même
+tube, critère plastique, My = 25 : 92,7 % « vérifiée » → 124,4 %.
 
 **Contrôle.** Pour tout pied « vérifié », le morceau de platine au-delà de chaque face du poteau est en équilibre.
 
@@ -601,6 +605,6 @@ taux baissait (79,3 → 74,3 % : `fjd` plus petit, donc bande c plus large).
 **Règle.** `bp`, `lp`, `tp`, `hef`, `hc` (`entrees.A_SAISIR`), dans les deux modes : 0, vide ou négatif se refuse à la saisie, et
 l'ancienne valeur reste. Dans une note relue, ces dimensions rejoignent celles qui se demandent déjà (`DIMENSIONS`) :
 « À compléter », leur nom, aucun taux, un dessin provisoire, pas de note de calcul. Le moteur appelé seul refuse aussi
-(`DimensionNulle`) : la liste et le rapport d'un projet nomment la dimension.
+(`DimensionNulle`) : le rapport d'un projet nomme la dimension.
 
 **Contrôle.** Les cinq dimensions, dans les deux modes, au moteur, à la saisie et dans une note relue.

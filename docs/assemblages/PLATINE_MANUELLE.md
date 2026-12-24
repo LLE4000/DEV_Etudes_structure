@@ -130,7 +130,7 @@ sous tous les boulons qui tirent devant elle.
   de plus coupe la platine au nu de tout l'acier soudé, sous tous ces
   boulons, `L` étant le côté de cet ensemble. Avant, un tube 250 × 150 × 8
   sur une platine de 410 mm prenait deux fois 310 mm : « vérifiée » à
-  92,7 % pour une coupe à 1,29 ;
+  92,7 %, elle est à 124,4 % ;
 - `M ≤ Mpl = 0,25·b·tp²·fy/γM0`, ou élastique `σ = 6·M/(b·tp²)` composée
   avec `τ = ΣT/(b·tp)`.
 
