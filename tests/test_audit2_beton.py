@@ -272,12 +272,10 @@ chk("BETO-02 · la fenêtre de calcul dit la pose, terme à terme : « posé + �
     t2[t2.find("barres de couture, sur") - 120:][:200])
 chk("BETO-02 · la note la dit aussi : « Barres de couture Ø10/100 sur le renfort Y, 2 × 55 cm : d = 22 − 9,5 = 12,5 cm »",
     lambda: "Barres de couture Ø10/100 sur le renfort Y, 2 × 55 cm : d = 22 − 9,5 = 12,5 cm" in note_texte(DL, e2))
-miroir = DL.nouvel_etat()
-for ch, v in ((["type"], "predalle"), (["dir_principale"], "X"), (["h"], "22"), (["h_pre"], "6"), (S + ["My_inf"], "31"), (S + ["Mx_inf"], "30"),
-              (S + ["faces", "inf_x", "couches", "+"], "1"), (S + ["faces", "inf_x", "couches", 1, "deplacer"], "1")):
-    assert DL.modifier(miroir, ch, v) is None
+miroir = lambda: releve(predalle(22, 6, (["dir_principale"], "X"), (S + ["My_inf"], "31"), (S + ["Mx_inf"], "30"),          # noqa: E731
+                                 (S + ["faces", "inf_x", "couches", "+"], "1"), (S + ["faces", "inf_x", "couches", 1, "deplacer"], "1")))
 chk("BETO-02 · direction principale X (l'image miroir) et note relue d'un fichier : les mêmes valeurs",
-    releve(miroir) == clic2 and releve(DL.normaliser(json.loads(json.dumps(e2)))) == clic2, (releve(miroir), clic2))
+    lambda: miroir() == clic2 and releve(DL.normaliser(json.loads(json.dumps(e2)))) == clic2, clic2)
 rnd = random.Random(515)
 coupees, hautes, dites, n = [], [], 0, 0
 while n < 400:
