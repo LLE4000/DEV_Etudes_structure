@@ -63,6 +63,9 @@ La mesure de l'étape 4 (chaque fenêtre de calcul, cinq largeurs, 530 tableaux)
 fenêtre, dans 13 modules, la colonne TAUX 85 fois : 70 à 1 024 px, 20 à 1 180, 18 à 820, 5 à 1 280. La première ligne ci-dessus dit la
 même chose, colonne par colonne, sur tous les tableaux de l'écran.
 
+**Le bloc livré, joué sur ce même site d'avant** (cornières seules, 1 024 et 390 px) : 66 et 43 fautes, les sept comptes au rouge —
+colonnes 10 et 0, étiquettes 27 et 7, champs 6 et 6, boîtes 1 et 3, bords 0 et 9, capitales 12 et 18, muets 10 et 0. Après : 0 et 0.
+
 ## Après : 0 sur chaque écran, ou corrigé depuis son dernier relevé
 
 Chaque écran a été relu pendant la correction, jusqu'à 0. Le dernier relevé de chacun, et sur quel état du code :
@@ -70,14 +73,15 @@ Chaque écran a été relu pendant la correction, jusqu'à 0. Le dernier relevé
 | Écrans | Relevé | Largeurs | Fautes |
 |---|---|---|---|
 | poutre ; prix des grues ; bibliothèque Béton armé ; accueil, projets, équipe, paramètres | 24/12, f194d61 | 1 280 et 390 | 0 |
-| cornières ; fondations de grue | 24/12, b54ae49 et b1768f5 | 1 024 et 390 | 0 |
-| maturité du béton ; armatures ; bibliothèques Acier et Autres | 24/12, ce44774 | les six | 0 |
+| choix de profilé ; cornières ; fondations de grue | 24/12, bfab0d1, b54ae49 et b1768f5 | 1 024 et 390 | 0 |
+| maturité du béton ; armatures ; bibliothèques Acier et Autres | 24/12, ce44774 ; les trois premiers relus à 390 sur bfab0d1 | les six | 0 |
+| rigidité du sol | 23/12, c7df665 ; relu à 390 le 24/12 sur bfab0d1 | les six | 0 |
 | dalle | 24/12, ce44774 | les six | 1, à 1 280 : un nom d'un seul mot coupé net dans son champ. Corrigé (bf88d4b) comme à la poutre, relue à 0 |
 | soudures ; SAF ; flambement ; plancher ; taux d'armature ; enrobage ; données du béton | 23/12, b303baa | les six | 0 |
-| garde-corps ; bois ; rigidité du sol ; catalogue ; choix de profilé | 23/12, df8ad8b et c7df665 | les six | 0 |
+| garde-corps ; bois ; catalogue | 23/12, c7df665 | les six | 0 |
 | assemblages | 23/12, df8ad8b | les six | 1, à 390 : un bouton de la visserie. Corrigé (c7df665) |
 
-(La première ligne a été lue aux six largeurs plus tôt : ce qui y restait — 2 à la poutre, 4 à la base des prix, à 1 280 px — est corrigé.
+(Les deux premières lignes ont été lues aux six largeurs plus tôt : ce qui y restait — 2 à la poutre, 4 à la base des prix, à 1 280 px — est corrigé.
 Aux armatures, à 1 024 px, 12 écrans sur 14 ont été lus.) Reste à relire, sur le code réuni de l'étape 5, où la police livrée change les
 largeurs : tout le bloc, une fois.
 
@@ -115,6 +119,9 @@ les bibliothèques, l'indice d'un symbole se détachait de sa lettre dans le lib
   joués sur 14, identiques ; les autres se jouent à la réunion de l'étape.
 - **Les calculs, les notes PDF** : aucun fichier qui calcule ni aucun fichier qui écrit une note n'a changé ; de `api_web/commun.py`, les
   notes n'emploient que des fonctions restées telles quelles.
+- **Le thème sombre** (onze écrans, 1 024 et 390 px) et **l'écran imprimé** (« Imprimer », trois écrans, l'avant à côté de l'après, A4) :
+  regardés ; mêmes pages, et une comparaison du résultat s'y lit entière. (L'écran imprimé d'un module tient en huit pages au lieu
+  d'une, dont trois blanches : c'était déjà le cas avant, `css/site.css`, « impression » ; à reprendre.)
 
 ## Le temps
 
@@ -129,6 +136,7 @@ Pas mesuré : la machine était partagée entre une dizaine de travaux. L'observ
 | la grille des fondations garde 210 px au nom | prix des grues, 390 | colonnes, 1 |
 | la table des fiches garde ses quatre colonnes | plancher, 390 | colonnes, 1 |
 | la dernière colonne d'un tableau qui défile n'est plus gardée à l'écran | bibliothèque Béton armé, 390 | colonnes, 2 |
+| une colonne gardée à l'écran laisse voir au travers (fond transparent) | bibliothèque Béton armé, 390 | colonnes, 4 |
 | une comparaison du résultat finit par « … » | cornières, 390 | étiquettes, 13 |
 | les points d'un nom avalent « vous » | équipe, 390 | étiquettes, 1 |
 | la vue choisie reste hors de sa bande | garde-corps, 390 | étiquettes, 5 |
@@ -139,6 +147,7 @@ Pas mesuré : la machine était partagée entre une dizaine de travaux. L'observ
 | un champ ne tient plus la place de sa valeur (« 2,5 ») | poutre, 1 280 | champs, 1 |
 | le menu « Affichage » poussé hors de l'écran | bibliothèque Acier, 390 | boîtes, 2 |
 | une pastille qui ne se replie pas fait défiler le volet | soudures, 1 024 | boîtes, 1 |
+| des segments plus étroits que leur mot | prix des grues, 1 280 | boîtes, 14 |
 | le résultat sans marge | prix des grues, 390 | bords, 3 |
 | l'observateur (`veillerBoites`) retiré | catalogue, 390 | capitales, 7 |
 | un cadre qui défile ne le montre plus | garde-corps, 1 024 | muets, 1 |

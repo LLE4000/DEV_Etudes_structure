@@ -612,7 +612,7 @@ for cle in POTEAU:
             if c.active:
                 ed, rd, un = cfg.S.ed_rd(c)
                 fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
-                if f">{ed}{' ' + un if un else ''}<" not in fen or f">{rd}{' ' + un if un else ''}<" not in fen:
+                if f">{ed}{C.NBSP + un if un else ''}<" not in fen or f">{rd}{C.NBSP + un if un else ''}<" not in fen:      # (un nombre tient à son unité)
                     defauts.append((nom, "fenêtre", c.key, ed, rd))
                 _aide, lf = cfg.formules(R, c)
                 if not lf or lf[-1]["parts"][0] != "η" or lf[-1]["res"] != f"{C.pc(A.taux(c.eta, 1))} %" or C.lignes_fx(lf) not in fen:

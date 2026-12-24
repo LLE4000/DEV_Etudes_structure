@@ -573,7 +573,7 @@ for cle in POUTRE_POUTRE:
             if c.active:
                 ed, rd, un = cfg.S.ed_rd(c)
                 fen = r["volets"].split(f'id="ck-{A._slug(c.grp)}"')[1].split('class="flyout')[0]
-                if f">{ed}{' ' + un if un else ''}<" not in fen or f">{rd}{' ' + un if un else ''}<" not in fen:
+                if f">{ed}{C.NBSP + un if un else ''}<" not in fen or f">{rd}{C.NBSP + un if un else ''}<" not in fen:      # (un nombre tient à son unité)
                     defauts.append((nom, "fenêtre", c.key, ed, rd))
         # les alertes du moteur, une par message — sauf celles que le bloc « À corriger » dit déjà, avec leurs retouches
         # (26/11/2026, le harnais SUIT : un assemblage non vérifié s'ouvre sur ses défauts de géométrie)
