@@ -259,8 +259,8 @@ def b04_filiere_partagee():
     coul, _ = bandeau(e)
     svg = next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"].split("<p class")[0]
     points = [m.split() for m in re.findall(r'<polyline points="([^"]+)"', svg)]
-    return (b["zones"] == [[3.5, 3.7]] and {p["statut"] for p in b["points"]} == {"ok", "refus"}
-            and coul.count(VERT) == 3 and coul.count(ROUGE) == 70 and [len(x) for x in points] == [3], (b["zones"], coul.count(VERT), points[:2]))
+    return (b["zones"] == [[3.6, 3.6]] and {p["statut"] for p in b["points"]} == {"ok", "refus"}
+            and coul.count(VERT) == 1 and coul.count(ROUGE) == 72 and [len(x) for x in points] == [1], (b["zones"], coul.count(VERT), points[:2]))
 
 
 def b04_relation(n=60):
@@ -611,6 +611,48 @@ essai("09 · la pression du fournisseur saisie dans une fiche : 0,10 N/mm² sous
 essai("09 · les deux champs de la fiche : bornes, relecture d'un fichier, fichier d'avant", b09_fichier)
 essai("09 · 80 plaques déclarées rigides tirées : jamais conforme sans sa pression ; avec elle, le taux est P/(A·B)/p_adm", b09_relation)
 
+# ------------------------------------------------------------------ BOIS-13 · une charge dont l'axe sort du profilé
+print("\n=== 13 · une charge dont l'axe sort de la semelle d'une filière est refusée ===")
+
+
+def b13_etat():
+    """SP 200-6X, L 7,2 : étançon 53 kN (semelle 300 × 300) en x 1,30 sur une HEB 140 en travers, puis poussé vers la mi-portée. La semelle du
+    profilé va jusqu'à 0,07 m de son axe : x = 1,37 s'y pose encore, x = 1,38 et 1,52 n'y sont plus — avant, « Conforme, attention · 99 % » en
+    1,52, où le plancher serait à 104 %."""
+    base = note(*hourdis("7,2", "SP 200-6X"), *etancon("53", "1,3", "4,2", "300"), (["appuis", 0, "repartiteur"], "filiere:nouvelle"))
+    vus = {}
+    for x in ("1,3", "1,37", "1,38", "1,52"):
+        e = copy.deepcopy(base)
+        W.modifier(e, ["charges", 0, "x"], x)
+        vus[x] = calc(e)
+    t = lu(W.resultat(e)["resultat"])
+    return ([vus[x]["statut"] for x in vus] == ["attention", "attention", "refus", "refus"] and pres(vus["1,3"]["taux_max"], 0.991, 2e-3)
+            and vus["1,37"]["taux_max"] >= vus["1,3"]["taux_max"] - 1e-12 and "hors de la filière « F1 · HEB 140 » (charge en x = 1,52 m, filière en "
+            "x = 1,30 m)" in vus["1,52"]["message"] and "une filière ne suit pas la charge qu'on déplace" in t, ([(r["statut"], r["taux_max"]) for r in vus.values()], t[:300]))
+
+
+def b13_relation(n=150):
+    """Sur ``n`` charges tirées autour d'une filière, dans ses deux sens : acceptée si, et seulement si, son axe est sur la semelle du
+    profilé (± b/2) et entre ses deux bouts."""
+    rnd, ko, n_ref = random.Random(13), [], 0
+    prof = {k: p["b"] / 1e3 for k, p in BIB.profils().items() if k in ("HEB 140", "IPE 200", "HEB 300", "HEA 160")}
+    for _ in range(n):
+        nom, travers, sem = rnd.choice(sorted(prof)), rnd.random() < 0.5, rnd.choice(["150", "300", "500"])
+        d, s = round(rnd.uniform(-0.3, 0.3), 3), round(rnd.uniform(-1.5, 1.5), 3)       # l'écart en travers du profilé, puis le long
+        x, y = (3.0 + d, 4.2 + s) if travers else (3.0 + s, 4.2 + d)
+        e = note(*hourdis("7,2", "SP 400-11"), *etancon("10", f"{x:.3f}".replace(".", ","), f"{y:.3f}".replace(".", ","), sem), *pose("2,4", "3", "4,2", nom),
+                 *([] if travers else [(["filieres", 0, "orientation"], "x")]))
+        r = calc(e)
+        dessus = abs(d) <= prof[nom] / 2 + 1e-9 and abs(s) <= 1.2 + 1e-9
+        n_ref += not dessus
+        if (r["statut"] != "refus") != dessus or (not dessus and "hors de la filière" not in r["message"]):
+            ko.append((nom, travers, sem, d, s, r["statut"], r["message"]))
+    return not ko and 30 < n_ref < n - 30, (n_ref, ko[:3])
+
+
+essai("13 · étançon de 53 kN poussé de 0,22 m hors de l'axe d'une HEB 140 : avant « Conforme, attention · 99 % », le taux figé → après refusé dès "
+      "que son axe quitte la semelle (0,07 m), et où le régler", b13_etat)
+essai("13 · 150 charges tirées autour d'une filière, dans les deux sens : acceptée si et seulement si son axe est sur le profilé", b13_relation)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

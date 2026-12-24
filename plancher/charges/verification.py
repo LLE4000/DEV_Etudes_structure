@@ -179,9 +179,10 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
         for e in portees:
             if not (s0 - 1e-6 <= e.y <= s1 + 1e-6):
                 raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} ».")
-            # audit du 28/11/2026 (F1) : la semelle doit aussi être SUR la filière en x — sinon ses réactions étaient
-            # posées en x = fil.x quelle que soit la position de la charge, sans message
-            if abs(e.x - fil.x) > (fil.b_semelle + e.a) / 2 + 1e-6:
+            # audit du 28/11/2026 (F1) : la charge doit aussi être SUR la filière en x — ses réactions sont posées en x = fil.x.
+            # Son AXE, pas un bord de sa semelle (24/12/2026) : hors du profilé, l'étançon n'y tient pas, et le taux ne
+            # bougeait plus quand la charge s'éloignait
+            if abs(e.x - fil.x) > fil.b_semelle / 2 + 1e-6:
                 raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} » (charge en x = {EC.saisie(e.x, 2)} m, filière en "
                             f"x = {EC.saisie(fil.x, 2)} m).")
             charges.append((min(max(e.y - s0, 0.0), fil.longueur), e.P_dyn))
@@ -207,9 +208,9 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
                                  "allonger ou raccourcir la filière", p, statut=NON_VERIFIE))
         return patches, verifs, {"nom": fil.nom, "orientation": fil.orientation, "resolution": res, "methode": methode}
     # dans le sens porteur : hypothèse rigide, charge linéaire sur le(s) élément(s) sous la filière — la charge doit être
-    # SUR la filière (audit du 28/11/2026, F1 : ni x ni y n'étaient contrôlés, la charge partait en y = fil.y)
+    # SUR la filière, par son axe (audit du 28/11/2026, F1 : ni x ni y n'étaient contrôlés, la charge partait en y = fil.y)
     for e in portees:
-        if not (s0 - e.a / 2 - 1e-6 <= e.x <= s1 + e.a / 2 + 1e-6) or abs(e.y - fil.y) > (fil.b_semelle + e.b) / 2 + 1e-6:
+        if not (s0 - 1e-6 <= e.x <= s1 + 1e-6) or abs(e.y - fil.y) > fil.b_semelle / 2 + 1e-6:
             raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} » (charge en x = {EC.saisie(e.x, 2)}, y = {EC.saisie(e.y, 2)} m ; "
                         f"filière de x = {F(s0, 2)} à {F(s1, 2)} m, en y = {EC.saisie(fil.y, 2)} m).")
     total = sum(e.P_dyn for e in portees)
