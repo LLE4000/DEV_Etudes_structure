@@ -211,7 +211,7 @@ for nom, cas in REF_PAB.items():
     # groupe : SCI P358 Check 8 — la plus petite pression diamétrale (platine en extrémité, platine courante si
     # elle existe, âme porteuse) comparée à 0,8·Fv,Rd
     fbs = [R.Fbb_L, R.Fbi_P] + ([R.Fbi_L] if R.n_1 > 1 else [])
-    FRd, branche = SCI.groupe_boulons(R.Fv_Rd * R.bLf, fbs, R.n_b)
+    FRd, branche = SCI.groupe_boulons(R.Fv_Rd, fbs, R.n_b, R.bLf)
     L.eq("FRd_g", FRd, R.FRd_g)
     L.eq("branche_g", branche, R.branche_g)
     # règles de détail

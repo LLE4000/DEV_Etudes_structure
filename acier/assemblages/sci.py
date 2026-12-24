@@ -36,7 +36,7 @@ N_2D = 2.0               # « all end and edge distances ≥ 2d » : plats d'âm
 # =========================================================================
 #  1. Platine d'about — groupe de boulons (Check 8, p. 21-22)
 # =========================================================================
-def groupe_boulons(Fv, Fb, n):
+def groupe_boulons(Fv, Fb, n, bLf=1):
     """Résistance du groupe en cisaillement : ``(FRd, branche)``.
 
     ``Fb`` : les pressions diamétrales d'UN boulon à considérer (platine en
@@ -48,15 +48,19 @@ def groupe_boulons(Fv, Fb, n):
     - Fb,Rd > 0,8·Fv,Rd → FRd = 0,8·n·Fv,Rd (« the reduction factor 0.8
       allows for the presence of tension in the bolts »).
 
+    ``bLf`` : l'assemblage long (EN 1993-1-8 §3.8(1)) réduit Fv,Rd de tous les
+    boulons ; la branche le nomme quand il joue.
+
     La règle est monotone en épaisseur et ne dépasse jamais 0,8·n·Fv,Rd.
 
     Référence : SCI P358 Check 8, p. 21-22. Ancre : exemple 1 du guide,
     p. 38-40 (602 et 902 kN) ; A1 : 598,15 kN.
     Remplace : MSB P5 §2.2.4 plafonné (``mecanique.groupe_boulons``)."""
     fb = min(Fb)
-    if fb <= K_ROT * Fv:
+    fv = Fv * bLf
+    if fb <= K_ROT * fv:
         return n * fb, "n·Fb,Rd (plus petite pression diamétrale)"
-    return K_ROT * n * Fv, "0,8·n·Fv,Rd (cisaillement des boulons)"
+    return K_ROT * n * fv, "0,8·n·" + ("βLf·" if bLf < 1 else "") + "Fv,Rd (cisaillement des boulons)"
 
 
 # =========================================================================

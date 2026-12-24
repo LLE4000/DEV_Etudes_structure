@@ -625,7 +625,6 @@ def compute(u0=None, materiau=None):
 
     shr = MSB + " §4.2.2 (d'après ECCS n°126)"; catB = u.cat == "B"
     ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
-    g3n = "γM3,ser" if catB else "γM3"          # le γ écrit est celui du calcul (catégorie B : à l'ELS)
     W = "EN 1993-1-8 §4.5.3.3 ; répartition élastique du groupe de cordons : modèle complémentaire"
     ty = " (tying : fu/γMu)" if R.tying else ""
     nomP = "aile" if R.aile else "âme"
@@ -641,9 +640,11 @@ def compute(u0=None, materiau=None):
     ck("bv_P", "Boulons", "Cisaillement des boulons – groupe P sur le poteau (1 plan par cornière)",
        R.F_P, u.k_rot * R.Fv_Rd * R.bLf_P, "kN",
        T34 + " ; facteur " + ES.saisie(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
-       "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·Fv,Rd (traction parasite due à la rotation)",
+       "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·" + ("βLf·" if R.bLf_P < 1 else "") + "Fv,Rd (traction parasite due à la "
+       "rotation)",
        "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = "
-       + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN" + TR.mention(R, "v"), 1)
+       + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN" + TR.mention(R, "v") + " ; k_rot = " + ES.saisie(u.k_rot, 2)
+       + (" ; βLf = " + F(R.bLf_P, 3) if R.bLf_P < 1 else ""), 1)
     ck("bt_P", "Boulons", "Traction des boulons – groupe P" + ty, R.Ft_P, mn(R.Ft_Rd_g, R.Bp_Rd), "kN",
        T34 + (" avec γMu ; " + MSB_TY if R.tying else ""), "EC", R.bolt_P and R.Ft_P > 0,
        "Ft,Rd = 0,9·fub·As/γ ; Bp,Rd = 0,6·π·dm·tc·fu,C/γ (poinçonnement de l'aile A ; le poteau a sa ligne ppP)",
@@ -657,14 +658,11 @@ def compute(u0=None, materiau=None):
        + F(R.Ft_elu, 2) + " kN")
     ck("gl_S", "Boulons", "Glissement – groupe S (2 surfaces de frottement)", R.F_S * ks,
        dv(u.k_s * 2 * u.mu_s * R.Fp_C, g3), "kN", "EN 1993-1-8 §3.9.1", "EC",
-       R.bolt_S and u.cat != "A", "Fs,Rd = ks·n·μ·Fp,C/" + g3n + " ; Fp,C = 0,7·fub·As",
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
+       R.bolt_S and u.cat != "A", FR.formule(u, "FEd"), FR.valeurs(u, "FEd", R.F_S, R.Fp_C))
     ck("gl_P", "Boulons", "Glissement – groupe P (1 surface de frottement)", R.F_P * ks,
        dv(u.k_s * u.mu_s * (R.Fp_C - 0.8 * R.Ft_elu * ks), g3), "kN",
        "EN 1993-1-8 §3.9.1 et §3.9.2", "EC", R.bolt_P and u.cat != "A",
-       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/" + g3n,
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_elu, 2) + " kN"
-       + (" ; kser = " + ES.saisie(u.k_ser, 2) if catB else ""))
+       FR.formule(u, "FEd", traction=True), FR.valeurs(u, "FEd", R.F_P, R.Fp_C, R.Ft_elu))
     # La force de chaînage est dans le PLAN de l'âme portée : elle CISAILLE le
     # groupe S (étude §7.2) — ligne ajoutée à la liste du §8.2, qui ne la
     # portait pas (voir docs/assemblages/DOUBLES_CORNIERES_POTEAU.md).

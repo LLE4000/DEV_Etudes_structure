@@ -396,7 +396,7 @@ for cle in SEPT:                                                          # une 
             except (ValueError, OverflowError) as err:                    # (un nombre de rangées NaN : l'arrondi lève)
                 fautes.append((cle, k, x, type(err).__name__))
                 continue
-            if k not in refus or A._nom_champ(cfg, k) not in refus[k] or b["niveau"] == "g" or b["taux"] is not None:
+            if k not in refus or A._nom_champ(cfg, k) not in refus[k] or b["niveau"] in ("p", "f") or b["taux"] is not None:
                 fautes.append((cle, k, x, refus.get(k), b["statut"]))
 chk(f"une valeur non finie dans une note relue : refusée avec le nom du champ, le verdict est suspendu — chaque champ numérique "
     f"visible des sept attaches ({abimees} valeurs)", not fautes and abimees >= 300, (abimees, fautes[:3]))
@@ -486,6 +486,43 @@ for cle in SIX:                                                           # le �
                     fautes.append((cle, cat, k, f))
 chk(f"glissement : la formule de la fenêtre porte γM3,ser (et kser sur la traction) en catégorie B, γM3 en catégorie C ({lignes} lignes)",
     not fautes and lignes == 16, (lignes, fautes[:3]))
+
+
+def fenetre(cle, R, c):
+    """Une vérification dans sa fenêtre de calcul, en texte nu : la formule générale, puis « symbole = valeur »."""
+    aide, lignes = A.CONFIGS[cle].formules(R, c)
+    return " | ".join([A.indices(aide)] + [" = ".join(list(x["parts"]) + [x["res"]]) for x in lignes]).replace("_", "")
+
+
+def nombre(x, nd=0):
+    return f"{x:.{nd}f}".replace(".", ",") if nd else f"{x:g}".replace(".", ",")
+
+
+# la relation générale : un facteur dont dépend Ed ou Rd d'une ligne est NOMMÉ, avec sa valeur, dans la fenêtre de cette ligne
+# (deux calculs qui ne diffèrent que par lui, sur les six attaches)
+GLISSE = dict(classe="10.9", N_Ed=40.0, V_Ed=90.0)
+FACTEURS = [("k_ser", 0.7, 0.6, "kser", dict(GLISSE, cat="B")), ("mu_s", 0.35, 0.45, "μ", dict(GLISSE, cat="B")),
+            ("mu_s", 0.35, 0.45, "μ", dict(GLISSE, cat="C")), ("k_s", 0.85, 0.75, "ks", dict(GLISSE, cat="C")),
+            ("k_rot", 0.85, 0.75, "k", dict(V_Ed=90.0)), ("opt_blf", "Oui", "Non", "βLf", dict(N_Ed=40.0))]
+fautes, touchees = [], {}
+for cle in SIX:
+    E_ = A.CONFIGS[cle].E.CHAMPS
+    longs = dict(prof_S="IPE 600", boulon_u="M12", **({"n1_u": 6.0, "p1_u": 90.0, "e1_u": 25.0, "hp_u": 500.0} if "n1_u" in E_ else dict(
+        n1P_u=6.0, n1S_u=6.0, p1P_u=90.0, p1S_u=90.0, e1P_u=25.0, e1S_u=25.0, LC_u=500.0)))
+    for champ, x, y, nom, v in FACTEURS:
+        if champ not in E_:
+            continue
+        a, b = (calcul(cle, **dict(v, **(longs if champ == "opt_blf" else {}), **{champ: z})) for z in (x, y))
+        for ca, cb in zip(a.checks, b.checks):
+            if not (ca.active and cb.active) or (pres(ca.Ed, cb.Ed) and pres(ca.Rd, cb.Rd)):
+                continue
+            t = fenetre(cle, a, ca)
+            touchees[champ] = touchees.get(champ, 0) + 1
+            valeur = ("0,887", "0,888") if champ == "opt_blf" else (nombre(x), nombre(x, 2))
+            if nom not in t or not any(z in t for z in valeur):
+                fautes.append((cle, ca.key, champ, t))
+chk(f"un facteur qui change une ligne (kser, μ, ks, krot, βLf) est écrit dans sa fenêtre, avec sa valeur : {touchees}",
+    not fautes and min(touchees.get(k, 0) for k in ("k_ser", "mu_s", "k_s", "k_rot", "opt_blf")) >= 2, fautes[:3])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
