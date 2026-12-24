@@ -768,12 +768,13 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
      titre : cinq colonnes de front poussaient le TAUX dehors */
   .vtab .fo:not(.inf) { display: none; }
   @supports (grid-template-columns: subgrid) {
-    .vtab:has(td.inf) { display: grid; grid-template-columns: minmax(84px, 1fr) repeat(3, auto); }
+    .vtab:has(td.inf) { display: grid; grid-template-columns: minmax(min-content, 1fr) repeat(3, auto); }
     .vtab:has(td.inf) :is(thead, tbody) { display: contents; }
     .vtab:has(td.inf) tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--line); }
     .vtab:has(td.inf) tr.gov { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
     .vtab:has(td.inf) thead tr { align-items: end; }
     .vtab:has(td.inf) :is(th, td) { min-width: auto; border-bottom: 0; }     /* (une colonne ne descend pas sous son mot le plus long) */
+    .vtab:has(td.inf) tr > :first-child { min-width: 84px; }
     .vtab th.inf { display: none; }
     .vtab td.inf { grid-column: 1 / -1; grid-row: 2; padding: 0 10px 9px; font-size: 12px; }
     .vtab td.inf:empty { display: none; }
