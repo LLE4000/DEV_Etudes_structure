@@ -30,6 +30,8 @@ zp = 60, filetage dans le plan de cisaillement, γM2 = 1,25 ; fu de la platine :
   f) Plat d'âme, IPE 200 S235 (tw = 5,6) grugée de 40 sur IPE 400 ; plat 114 × 100 × 10, 3 rangées M12 8.8 dans 14 mm,
      p1 = 32, e1 = 25, e2,b = 35, VEd = 20 kN. L'âme portée porte 24,3 kN par boulon sous 27,515 (le plat : 65,5) : la
      condition du §3.6.1(5) manque, l'attache reste « À VÉRIFIER ».
+  g) M20 dans 30 mm, catégorie C (ks = 0,85) : 10 mm de jeu, quand le trou surdimensionné de l'EN 1090-2 en a 4 (3 pour le
+     M12, 6 pour le M24, 8 au-delà) : ni les 0,8 ni ks = 0,85 ne le couvrent, l'attache reste « À VÉRIFIER ».
 
 Mutations (20, jouées dans une copie détachée le 24/12/2026, chacune rougit ici) : le cas du trou rendu sur le mot ; 0,85
 retiré ; 0,8 retiré ; un M12 au-delà de 2 mm qui reprend Fv,Rd entier ; le refus de d0 ≤ d retiré ; ``trous.diametre`` qui
@@ -166,6 +168,27 @@ for cat, attendu in (("A", True), ("B", True), ("C", False)):
     Rk = calcul("platine_about", saisies(etat("platine_about", d0_u=24.0, cat=cat, k_s=0.85, V_Ed=2000.0)))
     chk(f"… catégorie {cat} : le point sur Fv,Rd est dit, une fois, quand la catégorie la vérifie (A et B, Tableau 3.2)",
         [dit(x, "trou_cis", TR.RAISON_CIS) for x in (R, Rk)] == [int(attendu)] * 2, [(x.statut, [a.id for a in x.alerts]) for x in (R, Rk)])
+
+Rg = calcul("doubles_cornieres_poteau", saisies(etat("doubles_cornieres_poteau", boulon_u="M20", d0_u=30.0, cat="C", k_s=0.85, mu_s=0.5, V_Ed=40.0)))
+chk("g) M20 dans 30 mm, catégorie C : 29,8 %, « À VÉRIFIER » avec la même raison — l'EN 1090-2 arrête le trou surdimensionné du M20 à 24 mm",
+    Rg.statut == "ASSEMBLAGE À VÉRIFIER (" + TR.RAISON_CIS + ")" and round(100 * Rg.eta_max, 1) == 29.8 and dit(Rg, "trou_cis", TR.RAISON_CIS) == 1,
+    (Rg.statut, Rg.eta_max))
+# relation générale : la raison sur Fv,Rd selon le JEU et la catégorie (EN 1090-2 Tableau 11 : jeu normal, jeu surdimensionné, en mm)
+EN_1090 = {"M12": (1, 3), "M16": (2, 4), "M20": (2, 4), "M22": (2, 4), "M24": (2, 6), "M27": (3, 8), "M30": (3, 8), "M36": (3, 8)}
+fautes, vus = [], [0, 0]
+for cle in SIX:
+    for b in BOULONS:
+        normal, surdim = EN_1090[b["n"]]
+        normal = 2 if b["n"] == "M12" else normal                          # (M12 à 2 mm : le cas du §3.6.1(5), qui a sa raison)
+        for jeu in (normal, normal + 0.5, surdim, surdim + 0.5, surdim + 4):
+            for cat in "ABC":
+                R = calcul(cle, saisies(etat(cle, boulon_u=b["n"], d0_u=float(b["d"] + jeu), cat=cat, k_s=0.85, V_Ed=20.0)))
+                attendu = jeu > (surdim if cat == "C" else normal)
+                vus[attendu] += 1
+                if dit(R, "trou_cis", TR.RAISON_CIS) != int(attendu) or (attendu and TR.RAISON_CIS not in R.justifier):
+                    fautes.append((cle, b["n"], jeu, cat, R.statut, [a.id for a in R.alerts]))
+chk(f"Fv,Rd hors du Tableau 3.4 : dit une fois au-delà du trou normal en catégories A et B, au-delà du trou surdimensionné en C, et "
+    f"seulement là ({sum(vus)} états, {vus[1]} dits)", not fautes and min(vus) >= 200, (vus, fautes[:3]))
 
 print("=== 2. Le jeu décide, jamais le mot — les six attaches, tous les boulons ===")
 ecarts, facteurs, refus, monotone, nb = [], [], [], [], 0

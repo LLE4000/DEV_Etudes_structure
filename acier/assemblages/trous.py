@@ -15,7 +15,8 @@ qu'il soit dit « Normal » ou « Surdimensionné ». Les trous normaux sont ceu
 - ``GRAND``  au-delà : trou surdimensionné — Fb,Rd × 0,8 (Tableau 3.4, note 1) ; Fv,Rd du Tableau 3.4 ne vaut que pour
   un trou normal (§3.6.1(4)) : en catégories A et B, qui la vérifient, un avis, et l'attache reste à vérifier ; un M12
   y garde ses 0,85 (un jeu plus grand ne rend pas de cisaillement) ; en catégories B et C, ks ne dépasse pas 0,85
-  (Tableau 3.6) : même traitement d'une saisie plus grande.
+  (Tableau 3.6) : même traitement d'une saisie plus grande. Plus grand encore que le trou SURDIMENSIONNÉ de l'EN 1090-2
+  (``jeu_surdimensionne``), rien ne le couvre, ni 0,8 ni ks = 0,85 : l'attache reste à vérifier en catégorie C aussi.
 
 Les doubles cornières poutre–poutre rejouées sur le corrigé de référence (``parite.materiau_du_corrige``) gardent la
 règle du corrigé, sur le mot ; ailleurs elles suivent ce fichier, comme les cinq autres.
@@ -34,6 +35,8 @@ K_M12 = 0.85                     # … Fv,Rd × 0,85…
 CLASSES_M12 = frozenset({"4.8", "5.8", "6.8", "8.8", "10.9"})     # … pour ces classes (ni 4.6 ni 5.6)
 K_GRAND = 0.8                    # Tableau 3.4, note 1 : Fb,Rd × 0,8
 KS_GRAND = 0.85                  # Tableau 3.6 : ks d'un trou surdimensionné
+# le jeu du trou surdimensionné rond, EN 1090-2 Tableau 11 : jusqu'au M14, au M22, au M24, au-delà (mm)
+JEUX_SURDIMENSIONNES = ((14.0, 3.0), (22.0, 4.0), (24.0, 6.0), (INF, 8.0))
 _TOL = 1e-9
 
 
@@ -47,6 +50,11 @@ def cas(d, d0, d0_normal):
     if d <= D_M12 + _TOL and d0 <= d + JEU_M12 + _TOL:
         return M12
     return GRAND
+
+
+def jeu_surdimensionne(d):
+    """Le jeu, en mm, du trou surdimensionné du boulon ``d`` (EN 1090-2)."""
+    return next(jeu for jusqu_a, jeu in JEUX_SURDIMENSIONNES if d <= jusqu_a + _TOL)
 
 
 def suivi(d0, ancien, nouveau):
@@ -121,8 +129,8 @@ AIDE = "Surdimensionné : d0 à saisir ; le jeu d0 − d fixe les réductions (E
 METHODE = """- **Trou des boulons** : le jeu `d0 − d` décide, jamais le mot choisi. `d0 ≤ d`
   est refusé. Au-delà du trou normal (EN 1090-2), `Fb,Rd` × 0,8 (Tab. 3.4,
   note 1) ; `Fv,Rd` ne vaut que pour un trou normal (§3.6.1(4)) : en catégories
-  A et B, statut « À VÉRIFIER » ; en catégories B et C, `ks ≤ 0,85`
-  (Tab. 3.6). M12 à 2 mm de jeu : `Fv,Rd` × 0,85 (§3.6.1(5)), si la portance du
+  A et B, statut « À VÉRIFIER », et en C au-delà du trou surdimensionné de
+  l'EN 1090-2 ; en catégories B et C, `ks ≤ 0,85` (Tab. 3.6). M12 à 2 mm de jeu : `Fv,Rd` × 0,85 (§3.6.1(5)), si la portance du
   groupe atteint son cisaillement. Un trou imposé suit le boulon choisi."""
 # les raisons « à vérifier » du statut ; l'avis de même objet a les mêmes mots, et ne se lit que quand le statut ne porte
 # pas la raison (``sci.une_fois`` : une attache non vérifiée)
@@ -162,8 +170,9 @@ def terme(R, sur):
 
 
 def _hors_cis(R):
-    """Fv,Rd sort-elle du Tableau 3.4 ? (trou surdimensionné, catégories A et B, qui la vérifient : Tableau 3.2)"""
-    return R.cas_trou == GRAND and R.u.cat != "C"
+    """Fv,Rd sort-elle du Tableau 3.4 ? Un trou plus grand que le trou normal en catégories A et B, qui la vérifient (Tableau
+    3.2) ; plus grand que le trou surdimensionné de l'EN 1090-2, en catégorie C aussi."""
+    return R.cas_trou == GRAND and (R.u.cat != "C" or R.d_0 - R.d_b > jeu_surdimensionne(R.d_b) + _TOL)
 
 
 def _hors_ks(R):

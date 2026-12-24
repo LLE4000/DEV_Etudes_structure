@@ -419,7 +419,9 @@ référence gardent ses règles : leurs corrections (C8 à C10) restent à côt�
 
 - **Trou surdimensionné : aucune valeur inventée pour `Fv,Rd`.** L'EN 1993-1-8 ne donne pas de réduction hors du cas des
   M12 et M14 (§3.6.1(5)) : le taux reste celui du Tableau 3.4 et le statut dit qu'il ne s'applique pas. Un M12 au-delà de
-  2 mm de jeu garde ses 0,85 — un trou plus grand ne rend pas de résistance.
+  2 mm de jeu garde ses 0,85 — un trou plus grand ne rend pas de résistance. Au-delà du trou SURDIMENSIONNÉ de l'EN 1090-2
+  (Tableau 11, jeu de 3 mm pour les M12 et M14, 4 du M16 au M22, 6 pour le M24, 8 au-delà), ni les 0,8 ni `ks` = 0,85 ne
+  le couvrent : la même réserve vaut en catégorie C.
 - **Le trou qui suit** : il garde son ÉCART AU TROU NORMAL (M20/24 → M24/28), pas son jeu ; l'exception du M12 à 2 mm et
   un trou où l'ancien boulon n'entrait pas rendent le trou normal du nouveau boulon.
 - **Une rangée : le plafond ne porte que sur la direction verticale.** À l'horizontale (`NEd`), une rangée de deux boulons
@@ -427,8 +429,8 @@ référence gardent ses règles : leurs corrections (C8 à C10) restent à côt�
   module suit traite `n1 = 1` sans ce plafond. Le groupe S des cornières non plus : deux plans de cisaillement.
 - **Une seule file sous `NEd`** (plats d'âme, ELU) : dans ce sens, le recouvrement n'a qu'une rangée, et le §3.6.1(10)
   plafonnerait `Fb,hor,Rd` à `1,5·fu·d·t/γM2`. Le guide que le bureau suit (SCI P358) vérifie ce cas sans plafond : le
-  calcul le suit. Quand le plafond ferait dépasser 100 %, le statut devient « À VÉRIFIER » et donne ce taux ; rien en
-  chaînage. Sous `HEd`, le groupe P des cornières à une file n'en a pas besoin : au-delà de `0,1·VEd`, l'attache est déjà
+  calcul le suit. Quand le plafond, posé sur tout l'effort horizontal du boulon le plus chargé (`NEd` et le moment
+  `VEd·z`), ferait dépasser 100 %, le statut devient « À VÉRIFIER » et donne ce taux ; rien en chaînage. Sous `HEd`, le groupe P des cornières à une file n'en a pas besoin : au-delà de `0,1·VEd`, l'attache est déjà
   « À VÉRIFIER » ; en deçà, le plafond déplace le taux de 0,2 % au plus (3 000 états tirés).
 - **Compression sur une platine** : aucun modèle n'est ajouté ; le statut dit ce qui n'est pas vérifié. La raison tient à
   la donnée : le prédimensionnement garde ses solutions.
@@ -460,3 +462,4 @@ ce que l'attache DIT ; aucun taux ne change ci-dessous. Tests : `tests/test_asse
 | **B13** | le 0,85 d'un M12, écrit ; les mots des formules à l'écran | « 0,85 (jeu 2 mm) » pour un trou de 14, 15 ou 16 mm ; la règle des indices coupait des mots français (« jeu », « avant », « que ») en symboles indicés | le jeu écrit est `d0 − d` ; les mots relevés sur 365 écrans des sept attaches restent entiers (`api_web/assemblages.py`, `_STOP`) | M12 dans 16 mm : « 0,85 (jeu 4 mm) » |
 | **B14** | fenêtres de calcul : les facteurs | βLf manquait au groupe des platines (`0,8·n·Fv,Rd`) et au groupe P des cornières (`krot·Fv,Rd`) ; en catégorie B, l'effort du glissement s'écrivait déjà réduit, sans kser | tout facteur dont dépend une ligne y est écrit avec sa valeur : `βLf`, `krot`, `ks`, `μ`, `kser` et l'effort de l'ELU (`frottement.formule`, `frottement.valeurs` ; `sci.groupe_boulons` nomme βLf) | 6 rangées M12 à 90 mm : 0,8 × 12 × 0,8875 × 32,37 = 275,8 kN ; plat, catégorie B : 0,7 × 56,37 = 39,46 kN |
 | **B15** | plats d'âme à UNE FILE sous `NEd` (ELU, les deux signes) | « conforme » ; le registre ne justifiait l'absence de plafond qu'à deux files | le calcul ne change pas (SCI P358) ; quand le plafond du §3.6.1(10) ferait dépasser 100 % : « À VÉRIFIER (une seule file sous NEd : 115,7 % avec le plafond du §3.6.1(10)) » (`une_rangee.raison_file`) ; le prédimensionnement ne propose pas une telle solution | IPE 300 S355, 3 × 1 M20, `NEd` = ± 265 kN : « conforme » 98,5 % → « à vérifier », 98,5 % |
+| **B16** | les six, catégorie C : trou plus grand que le trou surdimensionné de l'EN 1090-2 | « conforme », sans un mot | la réserve des catégories A et B : « À VÉRIFIER (trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable (§3.6.1(4))) » | cornières sur poteau, M20 dans 30 mm : « conforme » 29,8 % → « à vérifier », 29,8 % |
