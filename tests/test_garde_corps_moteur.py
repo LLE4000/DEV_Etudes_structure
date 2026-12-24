@@ -659,7 +659,7 @@ with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("    if H <= 0:\n", 
     chk("mutation de source « hauteur nulle calculée » (le défaut d'avant) : le contrôle rougit", not ctl_hauteur_nulle_vide())
 with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("        out[\"messages\"].append(MSG_H_DEFAUT)\n", "        pass\n")])):
     chk("mutation de source « champ vide pris en silence » : le contrôle rougit", not ctl_hauteur_nulle_vide())
-with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("(H = {f_ecart(H, 0)} mm)", "(H = {H:g} mm)")])):
+with mutant(ET, "_verifier", fonction_mutee(ET._verifier, [("(H = {EC.exacte(H)} mm)", "(H = {H:g} mm)")])):
     chk("mutation de source « H = -1100.5 mm » (point décimal) : le contrôle rougit", not ctl_hauteur_nulle_vide())
 
 

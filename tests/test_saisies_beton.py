@@ -73,7 +73,10 @@ def ecart():
            ((0.499, 0.5, 2, 2), "0,499", "distance 0,499 contre la distance mini 0,50 (avant : « 0,50 m < 0,50 m »)"),
            ((153.27, 150, 0, 0), "153", "une relation déjà dite garde la précision de sa ligne (« 153 », pas « 153,3 »)"),
            ((150.5, 150.5, 0, 0), "150,5", "deux valeurs ÉGALES s'écrivent égales (« 150,5 = 150,5 », pas « 151 »)"),
-           ((0.62, 0.5, 2, 2), "0,62", "une distance au-dessus du minimum garde ses deux décimales")]
+           ((0.62, 0.5, 2, 2), "0,62", "une distance au-dessus du minimum garde ses deux décimales"),
+           # (lot DH, étape 5 : le bruit de l'arithmétique — un châssis tourné de 90° écrivait « 0,500000 m ≥ 0,50 m »)
+           ((0.49999999999, 0.5, 2, 2), "0,50", "un écart que six décimales ne montrent pas : tenues pour égales, écrites égales"),
+           ((150.50000000001, 150.5, 0, 0), "150,5", "la même règle quand l'égale demande une décimale de plus que la ligne")]
     for (x, ref, nd, ndr), att, nom in cas:
         vu = C.ecart(x, ref, nd, ndr)
         chk(f"ecart : {nom}", vu == att, vu)
@@ -359,8 +362,8 @@ def taux():
     chk("taux · ρ_s = 7 850,125 kg/m³ et ρ_c = 2 500,125 kg/m³ tels que saisis (avant : « 7 850 », « 2 500 »)",
         "7 850,125 kg/m³" in t and "2 500,125 kg/m³" in t and not re.search(r"(?:7 850|2 500) kg/m³", t),
         re.findall(r".{20}(?:7 850|2 500)(?:,\d+)? kg/m³", t)[:4])
-    chk("taux · dans la formule de la masse linéique, ρ_s tel que saisi : « × 7850,125 » (avant : « 7850,1 »)",
-        "× 7850,125" in t and "7850,1 " not in t, re.findall(r"π ×.{0,40}", t)[:2])
+    chk("taux · dans la formule de la masse linéique, ρ_s tel que saisi : « × 7 850,125 » (avant : « 7850,1 », puis « 7850,125 »)",
+        "× 7 850,125" in t and "7850,1" not in t and "7 850,1 " not in t, re.findall(r"π ×.{0,40}", t)[:2])
 
 
 def poutre_dalle():

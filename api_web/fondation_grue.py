@@ -785,13 +785,11 @@ def _cote(v: Dict, cote: str, x: Optional[float] = None) -> str:
 def decimales_relation(a: Optional[float], b: Optional[float], nd: int) -> int:
     """Les décimales communes (``nd`` au moins) auxquelles deux valeurs CALCULÉES différentes ne s'écrivent pas égales
     (« 203,4 > 203,2 », jamais « 203 > 203 ») : écrites aux mêmes décimales, leur ordre écrit est celui des valeurs, et
-    une relation stricte se lit. ``nd`` quand elles sont égales, ou l'une absente."""
+    une relation stricte se lit. ``nd`` quand elles sont égales, l'une absente, ou quand aucune décimale ne les sépare (l'écart est
+    celui de l'arithmétique : « 203 ≤ 203 », jamais « 203,000000 ≤ 203,000000 »)."""
     if a is None or b is None or a == b:
         return nd
-    d = nd
-    while d < C.ECART_DECIMALES_MAX and C.fr(a, d) == C.fr(b, d):
-        d += 1
-    return d
+    return next((d for d in range(nd, C.ECART_DECIMALES_MAX + 1) if C.fr(a, d) != C.fr(b, d)), nd)
 
 
 def cellule(c: Dict) -> str:
