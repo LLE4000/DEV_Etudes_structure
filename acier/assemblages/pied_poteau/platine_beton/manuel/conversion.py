@@ -7,10 +7,13 @@ profilé) — sans perdre la disposition :
   boulons et un élément à l'axe (toujours possible) ;
 - ``disposition_reguliere(u)`` : la disposition libre est-elle une grille
   centrée autour d'un seul profilé en I ou RHS à l'axe, sans raidisseur ?
-  Si oui, ``vers_complet(u)`` la reporte dans les champs de la grille.
+  Si oui, ``vers_complet(u)`` la reporte dans les champs de la grille ; les
+  efforts posés au point (xN ; yN) sont ramenés à l'axe
+  (``entrees.efforts_a_l_axe``).
 """
 from acier.bibliotheques import PERSO
-from ..entrees import (MODE_MANUEL, MODE_COMPLET, FORME_I, FORME_RHS, TYPE_I, TYPE_RHS, element_defaut, defaults)
+from ..entrees import (MODE_MANUEL, MODE_COMPLET, FORME_I, FORME_RHS, TYPE_I, TYPE_RHS, element_defaut, defaults,
+                       efforts_a_l_axe)
 from .. import geometrie as GE
 from . import elements as EL
 
@@ -107,4 +110,5 @@ def vers_complet(u):
     v = _complet(u)
     v.update(d["params"])
     v["mode"] = MODE_COMPLET
+    efforts_a_l_axe(v)
     return v

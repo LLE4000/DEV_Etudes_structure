@@ -133,8 +133,9 @@ s1 = serre(texte(PDF["défaut"], 0))
 # avant « Plat 30x8 », « RHS 50x25x2.5 ») ; le bandeau court « gouverne : Barreaux Plat 30×8 · … » (reliquat 23 ; avant
 # « Barreaux · Plat 30x8 ») ; la limite de flèche de SA longueur « flèche ≤ H/100 (montants), L/100 (lisses, barreaux) » et
 # « fadm = H/x » au montant (K6.2 ; avant « flèche ≤ L/100 », « fadm = L/x »)
-chk("bandeau : CONFORME, η max 78 %, gouverne Barreaux Plat 30×8 · déversement · cas 3 · Qr seule, « Vérification à l'ELS » (jamais « du bureau »)",
-    "CONFORME" in s1 and "ηmax78%" in s1 and "gouverne : Barreaux Plat 30×8" in p1 and "déversement · cas 3 · Qr seule" in p1 and "Montant principal M2" in p1
+# (second audit, 23/12/2026 — le harnais suit) la charge ponctuelle en tête n'est pas prise : « CONFORME » → « À VÉRIFIER »
+chk("bandeau : À VÉRIFIER, η max 78 %, gouverne Barreaux Plat 30×8 · déversement · cas 3 · Qr seule, « Vérification à l'ELS » (jamais « du bureau »)",
+    "ÀVÉRIFIER" in s1 and "CONFORME" not in s1 and "ηmax78%" in s1 and "gouverne : Barreaux Plat 30×8" in p1 and "déversement · cas 3 · Qr seule" in p1 and "Montant principal M2" in p1
     and "RHS 50×30×3" in p1 and "Vérification à l'ELS" in p1
     and "du bureau" not in p1.replace("usage du bureau", ""))
 chk("titre : « Garde-corps — barreaudage vertical sur montants »", "barreaudage vertical sur montants" in p1)
@@ -150,12 +151,14 @@ chk("… ACIER (S235, fy = 235, fu = 360, E = 210 000), VÉRIFICATION (à l'ELS,
     "ACIERS235·fy=235N/mm²·fu=360N/mm²·E=210000N/mm²" in s1 and "MÉTHODE" not in s1
     and "VÉRIFICATIONàl'ELS,chargesdeservicesanscoefficient:σ≤σadm=fy/1,5=156,7N/mm²·τ≤τadm=σadm/3=90,5N/mm²·σeq=σ2+3τ2≤σadm·flèche≤H/100(montants),L/100(lisses,barreaux)·soudurek=100kg/(mm·cm)·ancrages:résistancesdecalcul/γF=1,5" in s1
     and "=160N/mm²" not in s1 and "=90N/mm²" not in s1)
-chk("… FIXATION : platine boulonnée, cordon a = 4 mm, platine 150 × 150 × 10, 2 × 2 chevilles M12, ex = 100, ey = 100",
-    "FIXATIONplatineboulonnée·soudurecordond'anglea=4mm·platine150×150×10mm·2×2chevillesM12(NRd9kN,VRd12kN),rangéesàex=100mm,ey=100mm" in s1)
+# (la suite suit, audit du 23/12/2026, CORN-14) le trou de la platine, tiré du nom de la cheville, s'écrit à côté : « M12, trou de 14 mm »
+chk("… FIXATION : platine boulonnée, cordon a = 4 mm, platine 150 × 150 × 10, 2 × 2 chevilles M12, trou de 14 mm, ex = 100, ey = 100",
+    "FIXATIONplatineboulonnée·soudurecordond'anglea=4mm·platine150×150×10mm·2×2chevillesM12,troude14mm(NRd9kN,VRd12kN),rangéesàex=100mm,ey=100mm" in s1)
 chk("tableau des QUATRE CHARGES : le symbole et la valeur sur la première ligne, le nom DESSOUS, l'origine en dessous",
     "qh 0,50 kN/m charge linéaire horizontale sur la main courante A · habitation — Tab. 6.12 EN 1991-1-1, valeur recommandée" in p1
-    and "qv 0,50 kN/m charge linéaire verticale sur la main courante usage du bureau (NBN B 03-004 : Qkv, à confirmer)" in p1
-    and "Qr 0,50 kN charge ponctuelle horizontale sur le remplissage NBN B 03-004 : Qkh,2" in p1
+    # (second audit, 23/12/2026 — suit : « Qkv, à confirmer » était le nom d'une charge ponctuelle, et « Qkh,2 » s'écrit Qk,h2)
+    and "qv 0,50 kN/m charge linéaire verticale sur la main courante usage du bureau" in p1 and "Qkv" not in p1
+    and "Qr 0,50 kN charge ponctuelle horizontale sur le remplissage NBN B 03-004 : Qk,h2" in p1
     and "qr 0,50 kN/m² pression horizontale répartie sur le remplissage usage du bureau" in p1 and "quatrecasdecharge" in s1)
 chk("la règle des cas : les quatre charges agissent SÉPARÉMENT, chaque élément est vérifié sous chaque cas, le pire gouverne",
     "agissent SÉPARÉMENT" in p1 and "le pire gouverne" in p1)
@@ -212,17 +215,23 @@ chk("3 · BARREAUX — Plat 30×8, η 78 % (déversement, GC-13 : 99/(0,811 × 1
 # (03/12/2026, constat 3 du cahier — le harnais suit : les coins du tube soudé sont EXACTS, quatre quarts de cercle au lieu
 # de seize cordes : 233,2/392,4 = 59,4 % → 232,5/392,4 = 59,3 %)
 chk("4 · ANCRAGE — platine boulonnée, η 59 %, le cas et les efforts en pied (virgules françaises), SOUDURE — C6, θ = 270,0°, DÉTAIL P. 2 (K2.6 : avant « C6 DU MODULE SOUDURES, Θ »), η = |f|/Fadm = 59,3 %",
-    "η59%4·ANCRAGE—platineboulonnée" in s1 and "Gouverne : cas 1 · qh seule · en pied du montant M2 : N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (efforts de service)" in p1
+    # (la suite suit, audit du 23/12/2026) la nature des efforts en un mot, « (service) » au lieu de « (efforts de service) » : la ligne tient
+    "η59%4·ANCRAGE—platineboulonnée" in s1 and "Gouverne : cas 1 · qh seule · en pied du montant M2 : N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (service)" in p1
     # (le harnais suit, GC-01 / GC-10) la fixation est vérifiée sur chaque montant : la ligne nomme celui qui gouverne (M2)
     and "SOUDURE—C6,θ=270,0°,DÉTAILP.2" in s1 and "MODULE" not in s1 and "η = |f|/Fadm = 232,5/392,4 = 59,3 %" in p1)
 i_a = s1.index("4·ANCRAGE")
 bloc_a = s1[i_a:]
-chk("… puis ANCRAGES — EFFORTS (z, Z, Ft = Z/n, Fv), ANCRAGES — RÉSISTANCES ET TAUX (NRd/γF, ηinter, ηt), PLATINE EN FLEXION (m, beff, Mp, σp, treq, ηp), dans cet ordre",
+# (la suite suit, audit du 23/12/2026, CORN-01) les ailes de la platine s'écrivent sous σp (σailes = √3·M/(bp·tp²) = 57,2 N/mm²) et gouvernent :
+# treq = √(√3·M/(bp·σadm)) = 6,0 mm (avant 5,9, de face), ηailes = 36,5 % (avant ηp = 54,1/156,7 = 34,5 %)
+chk("… puis ANCRAGES — EFFORTS (z, Z, Ft = Z/n, Fv), ANCRAGES — RÉSISTANCES ET TAUX (NRd/γF, ηinter, ηt), PLATINE EN FLEXION, AILES EN TORSION (m, beff, Mp, σp, σailes, treq, ηailes), "
+    "dans cet ordre",
     bloc_a.index("SOUDURE—") < bloc_a.index("ANCRAGES—EFFORTS") < bloc_a.index("ANCRAGES—RÉSISTANCESETTAUX") < bloc_a.index("PLATINEENFLEXION")
-    and all(k in p1 for k in ("z = ex/2 + hp/2 = 100/2 + 50/2 = 75 mm", "Ft = Z/n = 6,6/2 = 3,3 kN", "NRd/γF = 6 kN", "σp = 6·Mp/ beff·t2p = 6 × 0,1351 × 106/ 150 × 102 = 54,1 N/mm²", "treq = 6·Mp/ beff·σadm", "ηp = σp/σadm = 54,1/156,7")) and "σlim" not in p1)
+    and all(k in p1 for k in ("z = ex/2 + hp/2 = 100/2 + 50/2 = 75 mm", "Ft = Z/n = 6,6/2 = 3,3 kN", "NRd/γF = 6 kN", "σp = 6·Mp/ beff·t2p = 6 × 0,1351 × 106/ 150 × 102 = 54,1 N/mm²", "ηailes = σailes/σadm = 57,2/156,7 = 36,5 %"))
+    and "PLATINEENFLEXION,AILESENTORSION" in bloc_a and "σailes=3·M/bp·t2p=3×0,495×106/150×102=57,2N/mm²" in bloc_a and "treq=√3·M/bp·σadm=" in bloc_a and "σlim" not in p1)
 chk("l'ordre 1, 2, 3, 4 est celui de la lecture", s1.index("1·MONTANT") < s1.index("2·MAINCOURANTE") < s1.index("3·BARREAUX") < s1.index("4·ANCRAGE"))
 chk("RÉCAPITULATIF : montant, main courante, barreaux, soudure, chevilles (sans la parenthèse des résistances), platine, chacun avec son cas", "RÉCAPITULATIF" in s1
-    and all(k in p1 for k in ("Main courante · RHS 50×30×3", "Barreaux · Plat 30×8", "Soudure · cordon d'angle a = 4 mm", "Ancrages · 2 × 2 chevilles M12", "Platine 150 × 150 × 10 · flexion"))
+    # (la suite suit, CORN-01) le critère qui gouverne la platine : « torsion » (de ses ailes), avant « flexion »
+    and all(k in p1 for k in ("Main courante · RHS 50×30×3", "Barreaux · Plat 30×8", "Soudure · cordon d'angle a = 4 mm", "Ancrages · 2 × 2 chevilles M12", "Platine 150 × 150 × 10 · torsion"))
     and "Chevilles / boulons" not in p1 and p1.count("qh seule") >= 7 and "3 · Qr seule" in p1)
 chk("CONCLUSION : taux maximal 78 % (GC-13 : les barreaux au déversement), le cas gouvernant, porte les charges, masse indicative", "CONCLUSION" in s1 and "Taux maximal 78 %" in p1
     and "(déversement, cas 3 · Qr seule)" in p1
@@ -242,7 +251,8 @@ chk("le cartouche porte l'échelle « 1:n (élévation) » (reliquat 22 : avant 
 # ================================================================
 print("\n=== 6. Page 2 : détails et méthode ===")
 chk("titre DÉTAILS ET MÉTHODE, les références en section de la colonne Méthode (plus de ligne tronquée en tête)",
-    "DÉTAILSETMÉTHODE" in s2 and "RÉFÉRENCES" in s2 and "EN 1991-1-1 §6.4, Tab. 6.12" in p2 and "Références :" not in p2 and "…" not in p2.split("MODÈLE")[0][-200:])
+    # (second audit, 23/12/2026 — suit) « §2.2 » : la charge d'exploitation est une action libre, posée sur les travées les plus défavorables
+    "DÉTAILSETMÉTHODE" in s2 and "RÉFÉRENCES" in s2 and "EN 1991-1-1 §2.2, §6.4, Tab. 6.12" in p2 and "Références :" not in p2 and "…" not in p2.split("MODÈLE")[0][-200:])
 chk("MONTANTS UN À UN : M1 à M5, strib 450 / 900, P 0,23 / 0,45, cas 1 · qh seule, η 32 % / 64 %", "MONTANTSUNÀUN" in s2 and "M5" in p2 and "450" in p2 and "0,45" in p2
     and "32 %" in p2 and "64 %" in p2 and "1 · qh seule" in p2)
 chk("SECTION ET BIBLIOTHÈQUE : le plus léger qui tient (CHS 48,3×2,5), la section retenue, kg/m", "BIBLIOTHÈQUE" in s2 and "CHS 48,3×2,5" in p2 and "le plus léger qui tient" in p2
@@ -272,8 +282,10 @@ pM = norm(texte(PDF["murale"], 0))
 chk("murale : titre « main courante murale sur consoles », 1 · CONSOLE C…, Rv = qv·strib, M = Rv·e, cas 2 · qv seule, 2 · MAIN COURANTE",
     "main courante murale sur consoles" in pM and "1·CONSOLEC" in serre(pM) and "Rv = qv·strib" in pM and "M = Rv·e" in pM and "cas 2 · qv seule" in pM and "2·MAINCOURANTE" in serre(pM))
 pL = norm(texte(PDF["L lisses continue"], 0))
-chk("L, lisses, main courante continue : « en L », angle, 3 · LISSES INTERMÉDIAIRES, Mh = kM·qh·L², kM = 0,107, continue sur plusieurs appuis",
-    "en L" in pL and "angle" in pL and "3·LISSESINTERMÉDIAIRES" in serre(pL) and "Mh = kM·qh·L2 = 0,107" in pL and "kM = 0,107" in pL and "continue sur plusieurs appuis" in pL)
+# (second audit, 23/12/2026 — le harnais suit) k_M = 0,107 → 0,1206 : la charge sur les travées les plus défavorables, et la note le dit
+chk("L, lisses, main courante continue : « en L », angle, 3 · LISSES INTERMÉDIAIRES, Mh = kM·qh·L², kM = 0,1206, continue sur plusieurs appuis, charge sur les travées les plus défavorables",
+    "en L" in pL and "angle" in pL and "3·LISSESINTERMÉDIAIRES" in serre(pL) and "Mh = kM·qh·L2 = 0,1206" in pL and "kM = 0,1206" in pL and "continue sur plusieurs appuis" in pL
+    and "travées, charge sur les plus défavorables" in pL and "flèche comme sur deux appuis (montants souples)" in pL)
 # (le harnais suit) le bloc ANCRAGE de ce cas passe en page de suite (GC-04 : la soudure du plat d'angle par ses cordons) : le texte de
 # toutes les pages
 pU = " ".join(norm(texte(PDF["U plat boulons"], k)) for k in range(pymupdf.open(stream=PDF["U plat boulons"], filetype="pdf").page_count))
@@ -330,13 +342,16 @@ print("\n=== 9. Relecture 3.1 : conclusions, libellés, méthode ===")
 pSc = norm(texte(PDF["scellé"], 0))
 chk("scellé : la conclusion ne cite que ce qui est vérifié — « montant et main courante vérifiés (scellement à justifier séparément) » — et pas de ligne NOTE redondante",
     "montant et main courante vérifiés (scellement à justifier séparément)" in pSc and pSc.count("la fixation n'est pas vérifiée") == 2)
-chk("sans montant : « main courante et barreaux vérifiés (ancrages aux murs à justifier) »", "main courante et barreaux vérifiés (ancrages aux murs à justifier)" in pSM)
+# (second audit, 23/12/2026 — suit) la lisse basse, qui porte alors de mur à mur, est dite non calculée
+chk("sans montant : « main courante et barreaux vérifiés (ancrages aux murs à justifier ; lisse basse non calculée, elle porte de mur à mur) »",
+    "main courante et barreaux vérifiés (ancrages aux murs à justifier ; lisse basse non calculée, elle porte de mur à mur)" in pSM)
 chk("murale : « consoles, main courante et ancrage vérifiés », efforts « à la platine de la console »",
     "consoles, main courante et ancrage vérifiés" in pM and "à la platine de la console C2 : N = 0,00 kN" in pM)
 # (le harnais suit, GC-01 / GC-10) la ligne des efforts nomme la console qui gouverne (C2)
 pEC1 = norm(texte(PDF["eurocode soudé C5"], 0))
-chk("Eurocode : « verre, tôle ou câbles » dans les hypothèses, « (verre, tôle, câbles) » au bloc 3 et dans la note du moteur (virgule décimale), σeq ≤ fy/γM0 dans la ligne Vérification",
-    "verre, tôle ou câbles, justifié par son fournisseur" in pEC1 and "Remplissage en panneau (verre, tôle, câbles) : sa résistance sous Qr = 0,5 kN" in pEC1
+# (le contrôle suit, second audit du 23/12/2026 : les câbles, que le module ne calcule pas, ne sont plus dans le nom du panneau)
+chk("Eurocode : « verre ou tôle » dans les hypothèses, « (verre, tôle) » au bloc 3 et dans la note du moteur (virgule décimale), σeq ≤ fy/γM0 dans la ligne Vérification",
+    "verre ou tôle, justifié par son fournisseur" in pEC1 and "Remplissage en panneau (verre, tôle) : sa résistance sous Qr = 0,5 kN" in pEC1 and "câble" not in pEC1
     and "σeq=σ2+3τ2≤fy/γM0" in serre(texte(PDF["eurocode soudé C5"], 0)) and "0.5" not in pEC1)
 # (le harnais suit, GC-01 : la soudure de M2, N = q_v·900 = 0,45 kN, gouverne ; GC-E08 : la platine garde le cas 1 seul, sans N — deux
 # lignes d'efforts, GC-10) ; l'ancrage passe en page de suite : le texte de toutes les pages
@@ -345,8 +360,9 @@ chk("cumul P : l'en-tête de l'ancrage nomme la compression de la soudure « N =
     "Soudure — gouverne : cas 1 + 2 · qh et qv cumulées · en pied du montant M2 : N = 0,45 kN (compression)" in pCP
     and "Platine — gouverne : cas 1 · qh seule · en pied du montant M1 : N = 0,00 kN" in pCP and "Ancrages · 2 × 2 chevilles M12" in pCP and "Chevilles / boulons" not in pCP)
 pL2 = norm(texte(PDF["L lisses continue"], 1))
-chk("page 2 : coefficients des poutres continues en virgules (0,125 / 0,100 / 0,107), les lisses intermédiaires « h vertical … axe faible », la main courante murale et le sans montant dans le Modèle",
-    "0,125 / 0,100 / 0,107" in pL2 and "0.125" not in pL2 and "posée h vertical comme la main courante" in pL2 and "Main courante murale" in pL2 and "Sans montant" in pL2)
+# (second audit, 23/12/2026 — le harnais suit) 0,125 / 0,100 / 0,107 → 0,125 / 0,1167 / 0,1206 (travées les plus défavorables)
+chk("page 2 : coefficients des poutres continues en virgules (0,125 / 0,1167 / 0,1206), les lisses intermédiaires « h vertical … axe faible », la main courante murale et le sans montant dans le Modèle",
+    "0,125 / 0,1167 / 0,1206" in pL2 and "0,107" not in pL2 and "0.125" not in pL2 and "posée h vertical comme la main courante" in pL2 and "Main courante murale" in pL2 and "Sans montant" in pL2)
 
 # ================================================================
 print("\n=== Lot A, deuxième passe (S6) : la limite commune est la plus faible, chaque élément à la sienne ===")

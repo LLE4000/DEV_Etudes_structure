@@ -62,7 +62,8 @@ def construire_texte(R, complet=False):
           + ") mm, pmax = " + F(R.pmax, 1) + " MPa, ΣT = " + F(R.T_tot, 1) + " kN (T max = " + F(R.T_max, 1) + " kN).",
           "Platine : épaisseur requise " + mm(P["t_req"]) + " mm pour tp = " + ES.saisie(u.tp_u, 0) + " mm (console "
           + mm(P["t_c"]) + " ; appui " + mm(P["t_N"]) + " ; flexion composée " + mm(P["t_M"]) + " ; tronçon en T "
-          + mm(P["t_T"]) + ") — moment pris côté comprimé mEd = " + F(P["m_Ed"], 1) + " kNm/m (p max "
+          + mm(P["t_T"]) + (" ; section au nu " + mm(P["t_S"]) if R.ck["pts"].active else "") + ") — moment pris côté comprimé "
+          "mEd = " + F(P["m_Ed"], 1) + " kNm/m (p max "
           + F(P["p_max"], 1) + " MPa sur c = " + F(P["c"], 0) + " mm, " + P["ligne"] + ")"
           + (" ; côté tendu M = T·m = " + F(T["T"], 1) + " kN × " + F(T["m"], 1) + " mm = " + F(T["M"], 2)
              + " kNm sur Σleff,1 = " + F(T["leff1"], 0) + " mm." if T and T["T"] > 1e-9 else "."),

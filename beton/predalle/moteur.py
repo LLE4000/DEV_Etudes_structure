@@ -32,7 +32,8 @@ API
 ENTRÉE — celle du moteur des dalles (docstring de ``beton/dalle/moteur.py``) plus ``"h_pre"`` : l'épaisseur de la peau
 préfabriquée (cm, 3 ≤ h_pre ≤ min(15 ; h − 1)) ; défauts de l'écran prédalle : « Prédalle 1 », h = 22, h_pre = 6 ; et,
 depuis le lot 6 (14/11/2026), ``"pas_couture"`` : le pas d'arrondi de la longueur des barres de couture (cm : 1, 5 ou 10 ;
-5 par défaut, beton/predalle/joint.py) ; chaque section peut porter ``"couture"`` (lot 5).
+5 par défaut, beton/predalle/joint.py) ; chaque section peut porter ``"couture"`` (lot 5) ; ``"joint_rempli"`` : vrai, les
+joints d'au moins 40 mm remplis de béton coulé en place (absent : faux — la face supérieure au joint, « joint_sup »).
 
 SORTIE de verifier — celle du moteur des dalles (même format, mêmes clés), avec :
     "reference": "modules/predalle.py v1.1", "predalle": l'entrée normalisée (à la place de "dalle") ;
@@ -43,9 +44,11 @@ SORTIE de verifier — celle du moteur des dalles (même format, mêmes clés), 
     la doc) : « base_hors_predalle » (la base posée dans la peau dépasse la peau) et « croisement_sur_predalle » (deux
     couches inférieures croisées, posées toutes deux sur la prédalle à des niveaux trop proches pour se croiser) ;
     LE JOINT (lot 5, beton/predalle/joint.py) : la vérification « joint » de chaque section (la direction secondaire
-    vérifiée une seconde fois, au joint de deux prédalles, avec les barres de couture), ``section["joint"]``, la hauteur
-    du joint quand elle gouverne, les grandeurs « …_joint », les statuts recalculés — ceux de la pleine prédalle (l'écran
-    Streamlit, la note PDF) gardés dans ``pleine_predalle`` —, et ses avertissements (« joint_… »).
+    vérifiée une seconde fois, au joint de deux prédalles, avec les barres de couture) et, quand un moment tend la face
+    supérieure secondaire, « joint_sup » (la peau comprimée y est coupée : le béton coulé en place seul, h − h_p — audit
+    du 23/12/2026), ``section["joint"]`` (« sup » : la face supérieure), la hauteur du joint quand elle gouverne, les
+    grandeurs « …_joint » et « …_joint_sup », les statuts recalculés — ceux de la pleine prédalle (l'écran Streamlit, la
+    note PDF) gardés dans ``pleine_predalle`` —, et ses avertissements (« joint_… »).
 """
 import copy
 

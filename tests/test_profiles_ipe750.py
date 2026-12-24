@@ -52,6 +52,8 @@ def chk(nom, cond, info=""):
 CHEMIN = os.path.join(RACINE, "acier", "donnees", "profiles.json")
 with open(CHEMIN, encoding="utf-8") as fh:
     CATALOGUE = json.load(fh)
+with open(os.path.join(RACINE, "tests", "donnees", "profiles_avant_2026-12-24.json"), encoding="utf-8") as fh:
+    DEPUIS = {p["nom"]: p for p in json.load(fh)["profils"]}
 NOMS = ["IPE 750x134", "IPE 750x147", "IPE 750x173", "IPE 750x196", "IPE 750x220"]
 RANGS = [18, 19, 20, 21, 22]
 DIMS = {"IPE 750x134": (750.0, 264.0, 12.0, 15.5), "IPE 750x147": (753.0, 265.0, 13.2, 17.0), "IPE 750x173": (762.0, 267.0, 14.4, 21.6),
@@ -105,7 +107,9 @@ def ecarts_fichier(cat) -> list:
 
 
 def empreintes(cat) -> tuple:
-    autres = [p for p in cat["profils"] if not p["nom"].startswith("IPE 750")]
+    # (24/12/2026, suit) les lignes corrigées depuis reprennent leur ancien enregistrement : l'empreinte reste celle de c89ea61 ;
+    # leurs nouvelles valeurs sont tenues par tests/test_profiles_torsion.py
+    autres = [DEPUIS.get(p["nom"], p) for p in cat["profils"] if not p["nom"].startswith("IPE 750")]
     a = hashlib.sha256(json.dumps(autres, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     n = hashlib.sha256("\n".join(p["nom"] for p in cat["profils"]).encode()).hexdigest()
     return len(autres), a, n
@@ -128,7 +132,8 @@ chk(f"l'aire gagnée est celle de quatre congés de 20 au lieu de 17 mm : {dA:.4
 # ============================================================================================ 2. les 1 414 autres
 print("\n=== 2 · Les 1 414 autres profilés n'ont pas bougé")
 n_autres, e_autres, e_noms = empreintes(CATALOGUE)
-chk("1 414 autres profilés, leur contenu identique à celui d'avant la correction (empreinte prise sur c89ea61)",
+chk("1 414 autres profilés, leur contenu identique à celui d'avant la correction (empreinte prise sur c89ea61 ; les lignes corrigées depuis, "
+    "le 24/12/2026, reprises telles qu'elles étaient)",
     n_autres == 1414 and e_autres == EMPREINTE_AUTRES, (n_autres, e_autres))
 chk("les 1 419 noms (les identifiants) dans le même ordre", len(CATALOGUE["profils"]) == 1419 and e_noms == EMPREINTE_NOMS, e_noms)
 
@@ -182,14 +187,18 @@ chk("G : le fabricant imprime la masse de la désignation (134, 147…) ; la mas
 print("\n=== 5 · La méta du catalogue et l'outil de transcription")
 m = CATALOGUE["meta"]
 cor = m.get("corrections", [])
-chk("la méta : version 2 du 01/12/2026, la trace de la correction (date, profilés, r 17 → 20, source, mesure), la source dans la liste, "
-    "la mesure dans « contrôle »", m["version"] == 2 and m["date"] == "2026-12-01" and len(cor) == 1 and cor[0]["profils"] == NOMS
+# (24/12/2026, suit) la version 2 du 01/12/2026 est suivie d'autres corrections (tests/test_profiles_torsion.py) : la trace de celle-ci
+# reste la première, et elle seule nomme les cinq
+chk("la méta : la trace de la correction du 01/12/2026 (date, profilés, r 17 → 20, source, mesure), la première et la seule des cinq, la source "
+    "dans la liste, la mesure dans « contrôle »", m["version"] == T.VERSION and cor[0]["date"] == "2026-12-01" and cor[0]["profils"] == NOMS
+    and [c for c in cor if set(c["profils"]) & set(NOMS)] == cor[:1]
     and (cor[0]["avant"], cor[0]["apres"], cor[0]["champ"]) == (17.0, 20.0, "r") and "ArcelorMittal" in cor[0]["source"]
     and any("ArcelorMittal" in s and "IPE 750" in s for s in m["sources_dimensions"]) and cor[0]["mesure"] in m["controle"]
     and os.path.isfile(os.path.join(RACINE, cor[0]["mesure"])), m.get("corrections"))
-chk("l'outil de transcription refait la correction (CORRECTION_IPE_750 : les cinq, r 17 → 20, la même remarque) et sa version est 2",
+chk("l'outil de transcription refait la correction (CORRECTION_IPE_750 : les cinq, r 17 → 20, la même remarque) ; sa version : 3 depuis le "
+    "24/12/2026",
     T.CORRECTION_IPE_750["profils"] == NOMS and (T.CORRECTION_IPE_750["avant"], T.CORRECTION_IPE_750["apres"]) == (17.0, 20.0)
-    and all(CATALOGUE["profils"][i]["note"] == T.CORRECTION_IPE_750["note"] for i in RANGS) and T.VERSION == 2)
+    and all(CATALOGUE["profils"][i]["note"] == T.CORRECTION_IPE_750["note"] for i in RANGS) and T.VERSION == 3)
 rec0 = copy.deepcopy(CATALOGUE["profils"][RANGS[0]])
 neuf = T.recalculer(rec0, {**rec0["dims"], "_note": T.CORRECTION_IPE_750["note"]}, solveur=solveur)
 chk("tools/transcrire_profiles.recalculer redonne l'enregistrement livré, à l'octet (même méthode, même arrondi, même ordre des clés)",

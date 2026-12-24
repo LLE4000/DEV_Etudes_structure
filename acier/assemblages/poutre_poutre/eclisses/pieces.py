@@ -2,12 +2,14 @@
 """Résistances des PIÈCES du joint par éclisses : pression diamétrale dans le sens de la poutre, sections nettes,
 flambement d'un couvre-joint comprimé entre boulons, modes de rupture de bloc. Fonctions pures, sans écran.
 
-Références : EN 1993-1-8 Tableau 3.4 (pression diamétrale), Tableau 3.3 note 2 (flambement entre fixations),
-§3.10.2 (rupture de bloc) ; EN 1993-1-1 §6.2.3 (traction), §6.3.1.2 (courbes de flambement).
+Références : EN 1993-1-8 Tableau 3.4 (pression diamétrale), §3.6.1(10) (recouvrement simple à une seule rangée),
+Tableau 3.3 note 2 (flambement entre fixations), §3.10.2 (rupture de bloc) ; EN 1993-1-1 §6.2.3 (traction), §6.3.1.2
+(courbes de flambement).
 Unités : mm, mm², MPa ; résistances en kN.
 """
 import math
 
+from acier.assemblages import une_rangee as UR
 from acier.js import INF, dv, mn
 
 S3 = math.sqrt(3)
@@ -15,22 +17,34 @@ E_ACIER = 210000.0
 ALPHA_PLAT = 0.49            # courbe c : section pleine (EN 1993-1-1 tableau 6.2), retenue par le SCI P398 étape 4
 K_ELANCEMENT_PLAT = 9.0      # p1/t ≤ 9·ε : pas de flambement entre fixations (EN 1993-1-8 tableau 3.3, note 2)
 K_LONGUEUR_PLAT = 0.6        # longueur de flambement 0,6·p1 (même note)
+# recouvrement simple à une seule rangée : F_b,Rd ≤ 1,5·f_u·d·t/γM2 (EN 1993-1-8 (3.2)) et deux rondelles — la valeur et les mots
+# des attaches (``une_rangee.py``), lus ici et jamais recopiés
+K_UNE_RANGEE, MOT_UNE_RANGEE = UR.K, UR.MOT
 
 
 def epsilon(fy):
     return math.sqrt(dv(235.0, fy)) if fy and fy > 0 else 0.0
 
 
-def portance_axiale(t, fu, fub, d, d0, e_bout, p1, nr, e2s, p2s, gM2):
+def une_rangee(nr, plans):
+    """Un recouvrement SIMPLE (un seul plan de cisaillement) à UNE seule rangée de boulons (EN 1993-1-8 §3.6.1(10)) : le
+    boulon bascule, sa pression diamétrale est plafonnée (``K_UNE_RANGEE``) et il lui faut une rondelle sous la tête et
+    sous l'écrou."""
+    return nr == 1 and plans == 1
+
+
+def portance_axiale(t, fu, fub, d, d0, e_bout, p1, nr, e2s, p2s, gM2, plans):
     """Pression diamétrale d'un boulon de SEMELLE sur une pièce d'épaisseur ``t``, l'effort dans le sens de la poutre.
 
     ``e_bout`` : la pince dans le sens de l'effort (bout du plat ou about de la poutre) ; ``e2s`` : les pinces
     transversales de la pièce ; ``p2s`` : ses entraxes transversaux. On retient, pour tous les boulons, le plus petit
     αb (boulon d'extrémité ou intérieur) et le plus petit k1 (boulon de rive ou intérieur) : le sens de l'effort,
-    traction ou compression, n'y change rien. Rend {ab, k1, Fb} (kN)."""
+    traction ou compression, n'y change rien. ``plans`` : les plans de cisaillement du groupe — un seul, avec une seule
+    rangée, plafonne k1·αb à 1,5 (``une_rangee``). Rend {ab, k1, Fb} (kN)."""
     ab = mn(e_bout / (3 * d0), p1 / (3 * d0) - 0.25 if nr > 1 else INF, dv(fub, fu), 1.0)
     k1 = mn(*([2.8 * e / d0 - 1.7 for e in e2s] + [1.4 * p / d0 - 1.7 for p in p2s] + [2.5]))
-    return dict(ab=ab, k1=k1, Fb=dv(k1 * ab * fu * d * t, gM2) / 1000)
+    k = mn(k1 * ab, K_UNE_RANGEE) if une_rangee(nr, plans) else k1 * ab
+    return dict(ab=ab, k1=k1, Fb=dv(k * fu * d * t, gM2) / 1000)
 
 
 def phi_flambement(lam, alpha=ALPHA_PLAT):
@@ -83,8 +97,11 @@ def blocs_plat_centre(t, B, ys, Lv, d0, fu, fy, gM2n, gM0, centre=True):
     de l'effort de la pièce que reprennent ses boulons.
 
     - « bande centrale j » : la traction entre les deux files de rang j, deux plans de cisaillement sur ces files ;
-    - « deux rives k »     : la traction de chaque bord à la file de rang k, deux plans de cisaillement.
-    Tous sont symétriques : k = 1 (EN 1993-1-8 §3.10.2(2))."""
+    - « deux rives k »     : la traction de chaque bord à la file de rang k, deux plans de cisaillement ;
+    - « deux bandes entre les files » (deux files par demi-largeur) : la traction entre les deux files de chaque côté,
+      QUATRE plans de cisaillement, tous les boulons (second audit du 23/12/2026, ECLI-05 : ce mode manquait).
+    Tous sont symétriques : k = 1 (EN 1993-1-8 §3.10.2(2)). Tout autre contour symétrique est une réunion de ceux-là et
+    n'est jamais le pire (un test les énumère tous)."""
     m = len(ys)
     out = []
     if centre:
@@ -98,7 +115,37 @@ def blocs_plat_centre(t, B, ys, Lv, d0, fu, fy, gM2n, gM0, centre=True):
         out.append(_bloc("deux rives" if m == 1 else f"deux rives (files {k})", Ant, 2 * Lv * t, 1.0, (m - k + 1) / m,
                          fu, fy, gM2n, gM0, "2*(b/2 - y - nh*d0)*t",
                          dict(b=("b", B), y=("y", ys[k - 1]), nh=("n_trous", m - k + 0.5), d0=("d0", d0), t=("t", t))))
+    if m == 2:
+        out.append(_bloc("deux bandes entre les files", 2 * (ys[1] - ys[0] - d0) * t, 4 * Lv * t, 1.0, 1.0, fu, fy, gM2n, gM0,
+                         "2*(p2 - d0)*t", dict(p2=("p2", ys[1] - ys[0]), d0=("d0", d0), t=("t", t)), plans=4))
     return [b for b in out if b["Ant"] >= 0]
+
+
+def blocs_rangees(t, n, p1, e1, Lv, d0, fu, fy, gM2n, gM0, plats=1):
+    """Les modes de rupture de bloc d'une pièce percée de ``n`` rangées au pas ``p1`` et tirée le long de ces rangées : les
+    éclisses d'âme (``plats`` = 2) et l'âme de la poutre sous l'effort normal. ``e1`` : la pince de rive, None quand les
+    rives ne se rompent pas (l'âme tient aux semelles) ; ``Lv`` : la longueur NETTE d'un plan de cisaillement.
+
+    - le bloc entre les rangées extrêmes (sans nom : le mode courant), deux plans de cisaillement ; à partir de quatre
+      rangées, deux bandes de deux rangées, quatre plans ;
+    - les deux rives, chacune avec une rangée, ou avec la moitié des rangées : deux plans.
+    Symétriques haut et bas : k = 1 (EN 1993-1-8 §3.10.2(2)) ; chaque mode porte la part de ses boulons. Les autres
+    contours symétriques sont entre ces extrêmes ou en sont des réunions : jamais les pires (un test les énumère tous)."""
+    demi = n // 2                                                # les rangées d'une rive, au plus
+
+    def mode(nom, largeur, plans, rangees, gab, **vals):
+        return _bloc(nom, plats * largeur * t, plats * plans * Lv * t, 1.0, rangees / n, fu, fy, gM2n, gM0,
+                     ("2*" if plats == 2 else "") + gab, dict(vals, d0=("d0", d0), t=("t", t)), plans)
+    pas, rive = dict(p1=("p1", p1)), dict(e1=("e1", e1))
+    out = [mode("", (n - 1) * (p1 - d0), 2, n, "(n - 1)*(p1 - d0)*t", n=("n", n), **pas)]
+    if n > 3:
+        out.append(mode("deux bandes de 2 rangées", 2 * (p1 - d0), 4, 4, "2*(p1 - d0)*t", **pas))
+    if e1 is not None and n > 1:
+        out.append(mode("deux rives", 2 * (e1 - d0 / 2), 2, 2, "2*(e1 - d0/2)*t", **rive))
+    if e1 is not None and n > 3:
+        out.append(mode(f"deux rives de {demi} rangées", 2 * (e1 - d0 / 2 + (demi - 1) * (p1 - d0)), 2, 2 * demi,
+                        "2*(e1 - d0/2 + (n - 1)*(p1 - d0))*t", n=("n_rive", demi), **rive, **pas))
+    return out
 
 
 def blocs_demi_plat(t, y_a, y_b, ys, Lv, d0, fu, fy, gM2n, gM0):

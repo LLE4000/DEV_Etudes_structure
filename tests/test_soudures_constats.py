@@ -117,7 +117,10 @@ def ok_axe(r):
 
 
 def ok_perp(r):
-    return r["statut"] == ET.CONFORME and pres(r["taux_max"], ETA_PERP, 1e-9) and pres(r["gouvernant"]["f"], F_PERP, 1e-9)
+    # (24/12/2026, SOUD-13 : le statut suit, « conforme » → « à vérifier » — un cordon d'angle SEUL, tiré hors du plan d'un bout :
+    #  l'excentricité locale du §4.12(2) n'est pas comptée, elle se dit ; le taux ne change pas)
+    return (r["statut"] == CT.A_VERIFIER and [c["cle"] for c in r["controles"] if c["etat"] != CT.OK] == ["une_face:cordon"]
+            and pres(r["taux_max"], ETA_PERP, 1e-9) and pres(r["gouvernant"]["f"], F_PERP, 1e-9))
 
 
 chk("P0 · segment OBLIQUE (0,0)→(100,100), a 5, M_x = M_y = 1 kN·m (moment selon l'axe du cordon) — avant : 0,0 % « ok » (NON "

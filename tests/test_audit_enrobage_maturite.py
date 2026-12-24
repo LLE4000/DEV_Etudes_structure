@@ -171,8 +171,9 @@ try:
     m245 = "accepté"
 except ValueError as x:
     m245 = str(x)
-chk("PBB-04 · le MOTEUR : Ø 24,5 → avant arrondi à 24 (c_nom 34), après refusé « un nombre entier est attendu » ; Ø 24 → 34 mm",
-    "nombre entier est attendu" in m245 and BE.calculer({"phi": 24})["c_nom"] == 34, m245)
+# (la valeur suit l'audit du 23/12/2026, BETO-08 : Ø 24 sous un étrier Ø 8 demande (24 − 8) + 10 = 26 mm au nu de l'étrier ; avant : 24 + 10)
+chk("PBB-04 · le MOTEUR : Ø 24,5 → avant arrondi à 24, après refusé « un nombre entier est attendu » ; Ø 24 sous un étrier Ø 8 → 26 mm",
+    "nombre entier est attendu" in m245 and BE.calculer({"phi": 24})["c_nom"] == 26, m245)
 
 # ====================================================================================================== PBB-05
 print("\n=== PBB-05 · μ_fi au-delà de 0,7 : n'est plus ramené à 0,7, la durée est « non atteinte » ===")

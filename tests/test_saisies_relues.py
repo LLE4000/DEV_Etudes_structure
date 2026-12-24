@@ -141,6 +141,9 @@ RAISON_SUBSTITUTION = (
     "refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux précisions "
     "sur une ligne (décision du 17/12/2026, étendue à tous les modules le 18/12/2026)")
 JUSTIFIES = [
+    # (second audit, 24/12/2026) la note du Générateur SAF : ses blocs qui COMMENCENT par un nombre sont comptés ensemble ; un bloc de plus en page 7,
+    # et le rang du côté a d'un plot tombe sur celui de b. La note écrit « 2,005 × 2,00 × 0,35 » : a tel que saisi
+    ("saf", "grue/plots/a", r"^$", "le côté b du plot, écrit après a (« 2,005 × 2,00 × 0,35 ») : la saisie a est relue telle quelle, juste avant", r"\d,\d+ × ⟦⟧ × "),
     # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) l'entrée « flambement · L · cr / k·L / Lcr » est SORTIE :
     # la longueur de flambement s'écrit par commun.metres, la saisie quand elle tombe sur le millimètre (« L cr = 1,0 ×
     # 4,005 = 4,005 m ») ; elle excusait « 4,00 m » à côté de « L = 4,005 m ».
@@ -153,6 +156,12 @@ JUSTIFIES = [
     ("assemblages", "v/hp_u", r"Σleff$",
      "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
      "quand toute la platine travaille"),
+    # (24/12/2026) la traction d'une tige du pied de poteau, pas une relecture de My : à l'exemple VAL-A (My = 30 kNm), avec la
+    # raideur corrigée des tiges, T = 30,3 kN ; elle suit les deux sondes par rencontre (My = 31 → 31,1 ; 32 → 31,8 ; mais 20 → 23,6
+    # et 40 → 38,5)
+    ("assemblages", "v/My_Ed", r"T$",
+     "la TRACTION d'une tige du pied de poteau (« T = 30 kN », vue en plan) : un effort CALCULÉ, écrit au kilonewton comme tout "
+     "effort du dessin ; à VAL-A il vaut My et le suit au voisinage, My lui-même s'écrit « Mx 50 · My 30 »", r"T\s?=\s?⟦⟧\s?kN"),
     # (lot DH, étape 4, P10 — K5.3c, décision du bureau du 19/12/2026) un TAUX de la poutre béton, pas une relecture de h :
     # la part A_s,néc / A_s d'une armature que gouverne A_s,min,pl = 0,0013·b·h — proportionnelle à h, elle suit les deux
     # sondes (h = 61 → 61 %, h = 62 → 62 %) ; écrite en % entier (« Armature supérieure 2Ø16 60 % »), comme tout taux

@@ -28,15 +28,15 @@ Ce que l'écran Streamlit faisait LUI-MÊME (dans sa vue) a été **extrait mot 
 
 | Opération | Fonction de l'écran d'origine | Fonction extraite |
 |---|---|---|
-| proposer une filière sous les appuis en défaut | `_proposer` | `proposer_filiere`, `groupes_en_defaut`, `phrase_proposition` |
+| proposer une filière sous les appuis en défaut | `_proposer` | `proposer_filiere`, `groupes_en_defaut`, `phrase_proposition` — depuis le 24/12/2026 le site réunit sous une filière les appuis dont les filières se toucheraient (écart nommé, § 2) |
 | appliquer la proposition | bouton de `_carte_resultat` | `appliquer_proposition` |
 | barres de la carte Résultat, lignes non vérifiées | `_carte_resultat` | `barres`, `non_verifies` |
 | résumé de l'étape Plancher | `_resume_plancher` | `resume_plancher` |
-| total de l'étape Charges, tableau « Appuis de E1 » | `_etape_charges` | `total_charges`, `appuis_engin` |
-| balayage et sa phrase | `_balayage` | `balayage`, `legende_balayage` |
+| total de l'étape Charges, tableau « Appuis de E1 » | `_etape_charges` | `total_charges`, `appuis_engin` (l'élément porteur : `element_porteur`, depuis le 24/12/2026) |
+| balayage et sa phrase | `_balayage` | `balayage`, `legende_balayage` (depuis le 24/12/2026 : chaque zone admissible, ou pourquoi il n'y en a pas, et les positions à vérifier) |
 | champ « Parts annexe C » | `_parts_annexe_c` | `lire_parts_annexe_c`, `texte_parts_annexe_c`, `morceaux_ignores` |
 | « Nouvelle fiche d'engin » | `_dialogue_bibliotheque` | `fiche_engin` (+ défauts `APPUIS_FICHE_DEFAUT`, `FICHE_ENGIN_DEFAUT`) |
-| « Nouvel élément de répartition » | `_nouvel_element` | `fiche_repartiteur` (+ `fy_materiau` : f_y de la nuance à l'épaisseur de l'élément, table unique `acier/materiaux.py` — l'écran d'origine écrivait `FY_MATERIAU` {S235 : 235, S355 : 355}, écart nommé ; `RECTANGLE`) |
+| « Nouvel élément de répartition » | `_nouvel_element` | `fiche_repartiteur` (+ `fy_materiau` : f_y de la nuance à l'épaisseur de l'élément, table unique `acier/materiaux.py` — l'écran d'origine écrivait `FY_MATERIAU` {S235 : 235, S355 : 355}, écart nommé ; `RECTANGLE`) ; E suit le matériau choisi (`bibliotheque.module_E`, 24/12/2026 — l'écran d'origine garde les 210 000 MPa proposés, écart nommé) |
 
 `api_web/plancher.py` **met en forme** : il ne calcule rien. Les fenêtres de calcul écrivent les formules avec les valeurs
 que le moteur a nommées (`elements[…]` : `M_G`, `M_Q`, `M_max`, `x_M`, `V_A`, `V_B`, `w_g`, `w_q`, `charges` ;
@@ -62,7 +62,10 @@ d'écran qui enregistre ce qu'il afficherait, et un espion sur `verification.ver
 3. **Formulaires** : douze saisies des parts annexe C (valeurs et exceptions), six fiches de répartiteur, trois fiches
    d'engin : la fiche que l'écran ajoute est celle d'`operations.py`.
 4. **Défauts** de l'écran (§ 6) : reproduits par le moteur, refusés ou rendus lisibles par le site.
-5. **Mutations** : dix copies altérées d'`operations.py` (seuil, arrondi, ordre des candidats, table des nuances, barres,
+5. **Écarts nommés** (24/12/2026, `CHARGES_PLANCHER.md` § 14) : trois textes et choix que l'écran d'origine garde et que le site
+   corrige — la phrase du balayage (elle dit chaque zone, et les positions à vérifier), l'élément d'un appui posé sur le bord y = B, la proposition d'une filière
+   sous des appuis en file ou à côté d'une filière déjà posée. Chacun a son contrôle, les valeurs du moteur restent comparées au bit près.
+6. **Mutations** : dix copies altérées d'`operations.py` (seuil, arrondi, ordre des candidats, table des nuances, barres,
    total, résumé, lecture des parts, bande d'un appui, condition de proposition) font rougir la parité.
 
 `tests/test_api_web_plancher.py` prouve que **l'écran du site affiche ce que le moteur calcule** (verdict, une ligne par
@@ -99,7 +102,8 @@ dans Pyodide).
 | détail des vérifications par élément | vue « Détail » (par élément, puis par famille avec la méthode écrite une fois) ; fenêtres de calcul |
 
 Le site ajoute : les **fenêtres de calcul** (un élément de hourdis : charges réparties, charges concentrées portées et
-leur moment, M_G, M_Q, M_Ed = γG·M_G + γQ·M_Q, V_A, V_B avec la part P-3, fissuration ; la dalle : résistances par mètre,
+leur moment, poids des répartiteurs posés sur lui, M_G, M_Q, M_Ed = γG·M_G + γQ·M_Q, V_A, V_B avec la part P-3, torsion d'un
+hourdis posé, zone fissurée, fissuration ; la dalle : résistances par mètre,
 largeurs efficaces, moment et tranchant ; les effets locaux : membrure, pression localisée, poinçonnement ; les plateaux :
 bande c et aire efficace ; les filières : réactions et flexion ; les joints), et les **sélecteurs** triés par masse avec
 le taux de chaque choix (éléments chargés et effet local sous l'appui ; filière et éléments qu'elle charge), le retenu ✓
@@ -132,7 +136,7 @@ par le site comme indiqué :
 1. **« Parts annexe C » à la virgule décimale** : « 0:0,5 » est coupé à la virgule et lu `{0: 0.0}` (le « 5 » est ignoré
    en silence) ; des parts nulles provoquent ensuite une **division par zéro** (`diffusion.parts_voisins`) et l'écran
    s'arrête sur une exception. Le site **refuse** la saisie (« écrire 0:0.5 ; 1:0.25 ») et, si un fichier apporte des
-   parts nulles, affiche « Calcul impossible » au lieu de planter.
+   parts nulles, le dit (« À corriger avant le calcul : Parts annexe C… ») au lieu de planter.
 2. **Plateau plus étroit que l'empreinte** (une fiche ajoutée, par exemple un madrier 600 × 200 sous un pied 300 × 300) :
    `repartiteurs.aire_efficace` lève `ValueError` (et non un refus du moteur) ; l'écran Streamlit **s'arrête**. Le site
    écrit « Calcul impossible : Empreinte plus grande que le plateau. ».
@@ -152,9 +156,12 @@ par le site comme indiqué :
 5. **Champs sans bornes** : hors L ≥ 0,5 m, n ≥ 1, q ≥ 0, M_Rd ≥ 0, V_Rd ≥ 0, As ≥ 0, h1 ≥ 0 et largeur ≥ 0,5 m, les
    champs numériques de l'écran acceptent des valeurs nulles ou négatives (épaisseurs, largeur d'élément, γ, part du
    tranchant > 1…) qui passent au moteur. Le site les **refuse** avec leur raison et laisse la note intacte ; il refuse
-   aussi un fck(t) sous la plus petite classe (l'écran s'arrêtait alors sur « Donnée manquante »).
+   aussi un fck(t) sous la plus petite classe (l'écran s'arrêtait alors sur « Donnée manquante »). Depuis le 24/12/2026, φ ≥ 1 dans une
+   fiche d'engin, k du Heft 240 ≤ 2,5, et la part du tranchant au moins celle de l'élément chargé dans l'annexe C (0,5 sans parts) ;
+   le message dit pourquoi.
 6. **Observation sur les défauts** : la dalle par défaut de l'écran (h = 200 mm, As = 524 mm²/m, C30/37, L = 7,20 m)
-   dépasse M_adm sous son seul poids propre et les charges présentes (111 %) avec la méthode de l'application ; ce n'est
+   dépasse M_adm sous son seul poids propre et les charges présentes (145 % ; 111 % avec le γs = 1,15 d'avant le
+   24/12/2026, `CHARGES_PLANCHER.md` § 13) avec la méthode de l'application ; ce n'est
    pas un défaut de calcul, mais la note neuve « Dalle BA » est non conforme avant toute charge.
 7. **Part du tranchant P-3 < 1 sans répartition active — NON CONSERVATIF** (relecture du 07/11/2026) : voir l'encadré en
    tête. Corrigé dans le moteur le 28/11/2026 (l'écran Streamlit, qui partage le moteur, l'est aussi) ; `_texte_p3` dit
@@ -170,7 +177,11 @@ par le site comme indiqué :
 9. **Aucune borne haute** : une portée de 1 000 m, 10 000 éléments ou un stock découpé en dizaines de milliers de charges
    de 0,30 m bloquent l'écran (le balayage refait le calcul tous les 10 cm de la portée). Le site refuse au-delà de
    bornes larges (`LIMITES` : L ≤ 40 m, 100 éléments, largeur ≤ 100 m, γ ≤ 5, stock ≤ 2 500 charges élémentaires…), à
-   la saisie comme à la relecture d'un fichier.
+   la saisie comme à la relecture d'un fichier. **Toutes les bornes de la saisie se lisent à l'ouverture d'une note depuis le
+   24/12/2026** (`hors_bornes`, la même table `CHAMPS…` et les mêmes règles `_coherence`, `_erreur_parts`) : une valeur que l'écran refuse
+   (γQ = 0,5, d ≥ h, une charge négative) laisse la note s'ouvrir, avec son message en rouge et sans aucun taux jusqu'à la
+   correction ; la note PDF est refusée avec le même message. Seules les bornes hautes qui protègent le navigateur refusent
+   encore le fichier.
 
 ## 6 bis. La relecture indépendante (07/11/2026)
 

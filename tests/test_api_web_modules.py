@@ -7,7 +7,8 @@ Pour chaque module :
 - l'état de la note survit à un aller-retour JSON (le fichier .stab) et sa relecture est stable ;
 - chaque champ du cadre Données pointe un endroit réel de l'état : le réécrire avec sa valeur ne change rien ;
 - le PARCOURS (api_web/parcours.py : chaque option de chaque menu, chaque segment, chaque case, chaque ajout, sur deux
-  niveaux, chaque sélecteur, les éléments) ne rencontre AUCUNE erreur ;
+  niveaux, chaque sélecteur, les éléments) ne rencontre AUCUNE erreur ; ses premières requêtes, celles du relevé du paquet, essaient chaque
+  commande de la note neuve ;
 - chaque ligne qui annonce un calcul a sa fenêtre ; chaque sélecteur annoncé répond ;
 - un texte saisi est échappé dans tous les fragments HTML ; aucun fragment ne porte de script ni de « on…= » ;
 - une note abîmée rend une erreur lisible, jamais une exception ;
@@ -37,6 +38,9 @@ from api_web import routeur as R  # noqa: E402
 
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 import carnets_essai as CE  # noqa: E402
+
+sys.path.insert(0, os.path.join(RACINE, "site", "web"))
+from construire import MAX_RELEVE  # noqa: E402 — les requêtes du parcours que le relevé du paquet joue
 
 OK, KO = [], []
 # un module à CARNET (la base des prix des grues, hors de la note) reçoit le sien à chaque requête, comme l'écran le
@@ -93,7 +97,7 @@ def un_module(cle):
         all(v.get("cle") and v.get("titre") and v.get("court") and v.get("svg", "").lstrip().startswith(("<svg", "<div")) for v in r["vues"]),
         [v.get("cle") for v in r["vues"]])
     chk(f"{cle} : le cadre Données et le résultat ne sont pas vides", len(r["donnees"]) > 200 and len(r["resultat"]) > 100)
-    etat = r["etat"]
+    etat, depart = r["etat"], r
     # l'état : JSON, relecture stable
     e2 = mod.normaliser(json.loads(json.dumps(etat)))
     chk(f"{cle} : l'état survit à un aller-retour JSON (.stab) et sa relecture est stable",
@@ -124,6 +128,11 @@ def un_module(cle):
     journal = P.parcourir(cle, traiter, maximum=300)
     echecs = [(d, e) for d, ok, e in journal if not ok]
     chk(f"{cle} : le parcours de l'écran ({len(journal)} requêtes) ne rencontre aucune erreur", not echecs, echecs[:3])
+    # (24/12/2026) … et le relevé du paquet (site/web/construire.py : les MAX_RELEVE premières) essaie chaque commande de la note neuve : les 212
+    # sections de la lisse basse du garde-corps les prenaient toutes, la fixation « Latérale » n'était jamais jouée
+    joues = {d for d, _, _ in journal[:MAX_RELEVE]}
+    oublies = sorted({c for c, _, _ in P.choix_offerts(depart["donnees"])} - {c for c, _, d in P.choix_offerts(depart["donnees"]) if d in joues})
+    chk(f"{cle} : le relevé du paquet ({MAX_RELEVE} requêtes) essaie chaque commande de la note neuve", not oublies, oublies)
     # fenêtres et sélecteurs
     calculs = set(re.findall(r'data-calcul="([^"]+)"', r["resultat"]))
     chk(f"{cle} : chaque ligne qui annonce un calcul a sa fenêtre ({len(calculs)})",

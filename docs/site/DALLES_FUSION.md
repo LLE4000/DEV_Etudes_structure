@@ -888,7 +888,8 @@ couche ne traverse ni une autre couche ni l'enrobage.
   plus proches, d'axe à axe, que la demi-somme de leurs Ø RÉELS (le critère du moteur des prédalles) — ou l'enrobage (c
   depuis chaque parement) ; seul un conflit NOUVEAU est refusé (`conflits` avant et après : un axe saisi au travers, déjà
   là et que l'avertissement du site dit — `avertissements_positions`, depuis l'audit du 28/11/2026 ; avant, seul le
-  croisement des deux bases d'une face était dit —, ne bloque pas les autres couches) ; les fils secondaires d'un treillis
+  croisement des deux bases d'une face était dit —, ne bloque pas les autres couches) ; la couture d'une prédalle, qui
+  suit son renfort, compte parmi ces couches (audit du 23/12/2026, § 10) ; les fils secondaires d'un treillis
   unique ne se déplacent pas seuls (soudés : le treillis se déplace par ses fils principaux — ils n'ont pas de flèches).
   Exemple : le renfort 3 Ø12 posé sur un treillis 10/10/100/100 (6,0) ne descend pas à 5,5 : « Impossible de descendre le
   renfort Y de 0,5 cm : la couche croiserait les fils X du treillis (axe à 4,5 cm de son parement). »
@@ -1057,6 +1058,17 @@ longueur est celle du recouvrement, arrondie au 5 cm de chaque côté ; le pas e
 - **Options** (lot 6) : la ligne « Couture » (1 · 5 · 10 cm) pour une prédalle ; la page « Paramètres » en fixe le départ
   pour les notes neuves (`MODELES_DIMENSIONNEMENT.md` § 7). Corrigé : une dalle ajoutée reprend l'ARRONDI de la note (elle
   prenait 0,5 cm).
+- **Audit du 23/12/2026** (corrigé le 24/12/2026 ; la règle, ses sources et l'effet mesuré : `PREDALLE_MOTEUR.md` § 10 ;
+  contrôles : `tests/test_audit2_beton.py`) :
+  - **« Joint X, face supérieure »** (BETO-01), sous l'armature supérieure secondaire quand un moment la tend : la
+    compression est en bas, dans la peau, coupée au joint — d = h − h_p − y_G, le béton coulé en place seul. Une ligne du
+    résultat et sa fenêtre, la hauteur (« ≤ h − h_p »), un bloc « Au joint des prédalles » dans la note, le sélecteur de la
+    base supérieure secondaire. La case **« Joints ≥ 40 mm, remplis »** (rubrique 1, éteinte ; clé `joint_rempli`, absente
+    quand elle est fausse) rend l'épaisseur totale et s'écrit dans la fenêtre et la note ;
+  - **la couture suit son renfort** (BETO-02) : montée ou saisie, la barre principale qu'elle croise la porte (« sur le
+    renfort Y ») ; les flèches et les saisies refusent une place où elle traverserait une autre couche ;
+  - **la longueur regarde les deux barres** (BETO-04) : « 2 × 65 cm · l₀ = 643 mm (base Ø12) » quand la base recouverte,
+    plus grosse et plus espacée qu'une couture saisie, en demande plus ; la note : « 2 × 65 cm (base Ø12) ».
 - **Contrôles** : `test_predalle_joint` (36 : cas à la main, 11 mutations), `test_predalle_moteur` (153),
   `test_api_web_dalle` (161 : le bloc de couture, la ligne, la fenêtre, le dessin mesuré, les refus, l'option du pas),
   `test_api_web_dalles_fusion` (78), `test_note_dalle` (49) ; le harnais (`plaques`, `module:predalle`) aux trois formats —

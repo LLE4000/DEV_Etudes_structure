@@ -11,6 +11,11 @@
    "date": "2026-12-01",
    "raison": "Catalogue des profilés, correction du 01/12/2026 : les cinq IPE 750 passent de r = 17 à r = 20 mm (ArcelorMittal, Sections and Merchant bars 2024-1, p. 48 ; d = 679 mm), toutes leurs propriétés recalculées par la méthode du dépôt — tests/test_profiles_ipe750.py, docs/validation/profiles_ipe750_2026-12-01.md. Seuls les IPE 750 changent : masses des sélecteurs, tableau et méthode du catalogue (version 2 du 01/12/2026), calculs des deux cas IPE 750 du module profil (taux 171 → 170 %, 145 → 144 %, du côté des résistances publiées).",
    "ecarts": ["note neuve : valeurs qui ne se voient plus [\"133,92\", \"147,18\", \"173,75\", \"196,90\", \"220,36\"]"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "EN 1993-1-1 § 6.3.1.4 : le flambement par torsion des I et des H est vérifié, L_T = la longueur entre appuis sauf si les maintiens tiennent aussi la torsion (docs/acier/FLAMBEMENT_MOTEUR.md § 10). La ligne s'ajoute à chaque I et H ; un seul taux change, « IPE 400, S355, maintiens z » : 19 % (z-z) → 26 % (torsion).",
+   "ecarts": ["IPE 400, S355, maintiens z : verdict, taux 19 → 26"]
   }
  ],
  "cas": [
@@ -46,6 +51,9 @@
      ["courbe b Flambement z-z L cr", "4,00 m", "63 %"],
      ["N Ed", "500", "≤"],
      ["N b,z,Rd", "794,0 kN", "·"],
+     ["courbe c Flambement par torsion L T", "4,00 m", "51 %"],
+     ["N Ed", "500", "≤"],
+     ["N b,T,Rd", "977,2 kN", "·"],
      ["courbe c Section HEA", "200", "40 %"],
      ["N Ed", "500", "≤"],
      ["N c,Rd", "1 265,1 kN", "·"],
@@ -57,7 +65,8 @@
      ["S235 N Ed =", "500 kN", "·"],
      ["L =", "4,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S235 · f y =", "235 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["HEA", "200", "·"],
      ["A =", "53,83 cm²", "·"],
      ["classe", "1 N"],
@@ -73,6 +82,10 @@
      ["χ =", "0,628 N"],
      ["Ed ≤ χ z ·A·f y / γ M1 N Ed =", "500 kN"],
      ["N b,z,Rd =", "794,0 kN", "63 %"],
+     ["Flambement par torsion courbe c · λ =", "0,622", "·"],
+     ["χ =", "0,772 N"],
+     ["Ed ≤ χ T ·A·f y / γ M1 N Ed =", "500 kN"],
+     ["N b,T,Rd =", "977,2 kN", "51,2 %"],
      ["Section HEA", "200", "·"],
      ["classe", "1 N"],
      ["Ed ≤ A·f y / γ M0 N Ed =", "500 kN"],
@@ -113,7 +126,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,026", "+", "√(1,026²", "−", "0,855²))", "=", "0,628 N"],
      ["b,z,Rd = χ z ·A·f y / γ M1 =", "0,628", "×", "5 383", "×", "235", "/", "1,0", "=", "794,0 kN"],
      ["η z = N Ed / N b,z,Rd =", "500", "/", "794,0", "=", "63 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L, entre les appuis d'extrémité =", "4,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(82,82² + 49,81²) =", "96,64 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "20,44·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "108 177·10⁶", "/", "4 000²)", "/", "96,64²", "=", "3 273,2 kN"],
+     ["λ T = √(A·f y / N cr,T ) = √(5 383 ×", "235", "/", "(3 273,2·10³))", "=", "0,622"],
+     ["α T = courbe c · celle de l'axe z-z =", "0,49"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,49·(0,622 −", "0,2)", "+", "0,622²]", "=", "0,797"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
+     ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
+     ["η T = N Ed / N b,T,Rd =", "500", "/", "977,2", "=", "51,2 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -145,21 +171,21 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 4,00 45 500 500 51 63 794,0 977,2"
      },
      {
       "cle": "section",
       "titre": "Section HEA 200",
       "court": "Section",
       "legende": "classe 1 · courbes b (y-y) et c (z-z) · laminé en I, h/b ≤ 1,2, t_f ≤ 100 mm",
-      "nombres": "1 1 335,5 10 18 190 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
+      "nombres": "1 1 335,5 10 108 177 18 190 20,44 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,628 0,76 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,622 0,628 0,76 0,772 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
      }
     ],
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "HEA 200", "nuance": "S235", "N": 500.0, "L": 4.0, "axes": {"y": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0},
@@ -253,10 +279,10 @@
    "photo": {
     "messages": [null, null, null, null],
     "resume": {
-     "taux": 19,
+     "taux": 26,
      "niveau": "p",
      "statut": "Conforme",
-     "gouvernant": "P1 · IPE 400 · flambement z-z"
+     "gouvernant": "P1 · IPE 400 · flambement par torsion"
     },
     "statut": "",
     "phrase": "",
@@ -264,10 +290,10 @@
      ["P1 IPE", "400", "·"],
      ["S355 · N Ed =", "500 kN", "·"],
      ["L =", "4,00 m"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau η", "19 %"],
-     ["Flambement autour de z-z N Ed =", "500 kN", "≤"],
-     ["N b,z,Rd =", "2 629,6 kN"],
-     ["Vérifications Conforme ·", "19 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau η", "26 %"],
+     ["Flambement par torsion N Ed =", "500 kN", "≤"],
+     ["N b,T,Rd =", "1 918,1 kN"],
+     ["Vérifications Conforme ·", "26 %"],
      ["f y =", "355 N/mm²", "·"],
      ["classe", "4"],
      ["en compression · γ M1 =", "1,0"],
@@ -277,6 +303,9 @@
      ["courbe a Flambement z-z L cr", "1,33 m", "19 %"],
      ["N Ed", "500", "≤"],
      ["N b,z,Rd", "2 629,6 kN", "·"],
+     ["courbe b Flambement par torsion L T", "4,00 m", "26 %"],
+     ["N Ed", "500", "≤"],
+     ["N b,T,Rd", "1 918,1 kN", "·"],
      ["courbe b Section IPE", "400", "17 %"],
      ["N Ed", "500", "≤"],
      ["N c,Rd", "2 880,9 kN", "·"],
@@ -289,7 +318,8 @@
      ["S355 N Ed =", "500 kN", "·"],
      ["L =", "4,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S355 · f y =", "355 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["IPE", "400", "·"],
      ["A eff =", "81,15 cm²", "·"],
      ["classe", "4 N"],
@@ -305,6 +335,10 @@
      ["χ =", "0,913 N"],
      ["Ed ≤ χ z ·A eff ·f y / γ M1 N Ed =", "500 kN"],
      ["N b,z,Rd =", "2 629,6 kN", "19 %"],
+     ["Flambement par torsion courbe b · λ =", "0,893", "·"],
+     ["χ =", "0,666 N"],
+     ["Ed ≤ χ T ·A eff ·f y / γ M1 N Ed =", "500 kN"],
+     ["N b,T,Rd =", "1 918,1 kN", "26,1 %"],
      ["Section IPE", "400", "·"],
      ["classe", "4 N"],
      ["Ed ≤ A eff ·f y / γ M0 N Ed =", "500 kN"],
@@ -348,7 +382,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,633", "+", "√(0,633²", "−", "0,433²))", "=", "0,913 N"],
      ["b,z,Rd = χ z ·A eff ·f y / γ M1 =", "0,913", "×", "8 115", "×", "355", "/", "1,0", "=", "2 629,6 kN"],
      ["η z = N Ed / N b,z,Rd =", "500", "/", "2 629,6", "=", "19 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L, entre les appuis d'extrémité =", "4,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(165,48² + 39,50²) =", "170,13 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "50,43·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "492 152·10⁶", "/", "4 000²)", "/", "170,13²", "=", "3 614,1 kN"],
+     ["λ T = √(A eff ·f y / N cr,T ) = √(8 115 ×", "355", "/", "(3 614,1·10³))", "=", "0,893"],
+     ["α T = courbe b · celle de l'axe z-z =", "0,34"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,34·(0,893 −", "0,2)", "+", "0,893²]", "=", "1,016"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,016", "+", "√(1,016²", "−", "0,893²))", "=", "0,666 N"],
+     ["b,T,Rd = χ T ·A eff ·f y / γ M1 =", "0,666", "×", "8 115", "×", "355", "/", "1,0", "=", "1 918,1 kN"],
+     ["η T = N Ed / N b,T,Rd =", "500", "/", "1 918,1", "=", "26,1 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Section de classe 4 en compression : l'aire efficace A eff (EN 1993-1-5 §4.4) remplace A dans λ , N b,Rd et N c,Rd .", "Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -358,6 +405,7 @@
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "2",
+     "axes/z/torsion": false,
      "famille": "IPE",
      "gamma_M0": "1",
      "gamma_M1": "1",
@@ -380,21 +428,21 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "IPE 400 · L = 4,00 m",
-      "nombres": "0,310 0,333 0,433 0,913 0,975 1 1 1 333 1,0 1,33 18 19 2 2 629,6 2 809,3 4 000 4 000 4,00 4,00 4,00 500 500"
+      "nombres": "0,310 0,333 0,433 0,913 0,975 1 1 1 333 1 918,1 1,0 1,33 18 19 2 2 629,6 2 809,3 26 4 000 4 000 4,00 4,00 4,00 4,00 500 500"
      },
      {
       "cle": "section",
       "titre": "Section IPE 400",
       "court": "Section",
       "legende": "classe 4 · courbes a (y-y) et b (z-z) · laminé en I, h/b > 1,2, t_f ≤ 40 mm",
-      "nombres": "1 317,8 13,5 16,55 180 21 23 129,8 3,95 355 4 400 400 66,3 8,6 81,15 84,47"
+      "nombres": "1 317,8 13,5 16,55 180 21 23 129,8 3,95 355 4 400 400 492 152 50,43 66,3 8,6 81,15 84,47"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,13 0,2 0,21 0,310 0,34 0,4 0,433 0,49 0,5 0,6 0,76 0,8 0,913 0,975 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,13 0,2 0,21 0,310 0,34 0,4 0,433 0,49 0,5 0,6 0,666 0,76 0,8 0,893 0,913 0,975 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
      }
     ],
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "IPE 400", "nuance": "S355", "N": 500.0, "L": 4.0, "axes": {"y": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 2}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0}
@@ -434,6 +482,9 @@
      ["courbe b Flambement z-z L cr", "4,00 m", "98 %"],
      ["N Ed", "780", "≤"],
      ["N b,z,Rd", "794,0 kN", "·"],
+     ["courbe c Flambement par torsion L T", "4,00 m", "80 %"],
+     ["N Ed", "780", "≤"],
+     ["N b,T,Rd", "977,2 kN", "·"],
      ["courbe c Section HEA", "200", "62 %"],
      ["N Ed", "780", "≤"],
      ["N c,Rd", "1 265,1 kN", "·"],
@@ -445,7 +496,8 @@
      ["S235 N Ed =", "780 kN", "·"],
      ["L =", "4,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S235 · f y =", "235 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["HEA", "200", "·"],
      ["A =", "53,83 cm²", "·"],
      ["classe", "1 N"],
@@ -461,6 +513,10 @@
      ["χ =", "0,628 N"],
      ["Ed ≤ χ z ·A·f y / γ M1 N Ed =", "780 kN"],
      ["N b,z,Rd =", "794,0 kN", "98,2 %"],
+     ["Flambement par torsion courbe c · λ =", "0,622", "·"],
+     ["χ =", "0,772 N"],
+     ["Ed ≤ χ T ·A·f y / γ M1 N Ed =", "780 kN"],
+     ["N b,T,Rd =", "977,2 kN", "79,8 %"],
      ["Section HEA", "200", "·"],
      ["classe", "1 N"],
      ["Ed ≤ A·f y / γ M0 N Ed =", "780 kN"],
@@ -501,7 +557,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,026", "+", "√(1,026²", "−", "0,855²))", "=", "0,628 N"],
      ["b,z,Rd = χ z ·A·f y / γ M1 =", "0,628", "×", "5 383", "×", "235", "/", "1,0", "=", "794,0 kN"],
      ["η z = N Ed / N b,z,Rd =", "780", "/", "794,0", "=", "98,2 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L, entre les appuis d'extrémité =", "4,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(82,82² + 49,81²) =", "96,64 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "20,44·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "108 177·10⁶", "/", "4 000²)", "/", "96,64²", "=", "3 273,2 kN"],
+     ["λ T = √(A·f y / N cr,T ) = √(5 383 ×", "235", "/", "(3 273,2·10³))", "=", "0,622"],
+     ["α T = courbe c · celle de l'axe z-z =", "0,49"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,49·(0,622 −", "0,2)", "+", "0,622²]", "=", "0,797"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
+     ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
+     ["η T = N Ed / N b,T,Rd =", "780", "/", "977,2", "=", "79,8 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -533,21 +602,21 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 70 780 780 794,0 98"
+      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 4,00 70 780 780 794,0 80 977,2 98"
      },
      {
       "cle": "section",
       "titre": "Section HEA 200",
       "court": "Section",
       "legende": "classe 1 · courbes b (y-y) et c (z-z) · laminé en I, h/b ≤ 1,2, t_f ≤ 100 mm",
-      "nombres": "1 1 335,5 10 18 190 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
+      "nombres": "1 1 335,5 10 108 177 18 190 20,44 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,628 0,76 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,622 0,628 0,76 0,772 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
      }
     ],
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "HEA 200", "nuance": "S235", "N": 780.0, "L": 4.0, "axes": {"y": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0}
@@ -585,6 +654,9 @@
      ["courbe b Flambement z-z L cr", "12,00 m", "313 %"],
      ["N Ed", "500", ">"],
      ["N b,z,Rd", "160,0 kN", "·"],
+     ["courbe c Flambement par torsion L T", "12,00 m", "60 %"],
+     ["N Ed", "500", "≤"],
+     ["N b,T,Rd", "831,6 kN", "·"],
      ["courbe c Section HEA", "200", "40 %"],
      ["N Ed", "500", "≤"],
      ["N c,Rd", "1 265,1 kN", "·"],
@@ -596,7 +668,8 @@
      ["S235 N Ed =", "500 kN", "·"],
      ["L =", "6,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S235 · f y =", "235 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["HEA", "200", "·"],
      ["A =", "53,83 cm²", "·"],
      ["classe", "1 N"],
@@ -612,6 +685,10 @@
      ["χ =", "0,126 N"],
      ["Ed ≤ χ z ·A·f y / γ M1 N Ed =", "500 kN"],
      ["N b,z,Rd =", "160,0 kN", "312,6 %"],
+     ["Flambement par torsion courbe c · λ =", "0,808", "·"],
+     ["χ =", "0,657 N"],
+     ["Ed ≤ χ T ·A·f y / γ M1 N Ed =", "500 kN"],
+     ["N b,T,Rd =", "831,6 kN", "60,1 %"],
      ["Section HEA", "200", "·"],
      ["classe", "1 N"],
      ["Ed ≤ A·f y / γ M0 N Ed =", "500 kN"],
@@ -652,7 +729,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(4,370", "+", "√(4,370²", "−", "2,565²))", "=", "0,126 N"],
      ["b,z,Rd = χ z ·A·f y / γ M1 =", "0,126", "×", "5 383", "×", "235", "/", "1,0", "=", "160,0 kN"],
      ["η z = N Ed / N b,z,Rd =", "500", "/", "160,0", "=", "312,6 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L cr,z , plus longue que L =", "12,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(82,82² + 49,81²) =", "96,64 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "20,44·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "108 177·10⁶", "/", "12 000²)", "/", "96,64²", "=", "1 939,5 kN"],
+     ["λ T = √(A·f y / N cr,T ) = √(5 383 ×", "235", "/", "(1 939,5·10³))", "=", "0,808"],
+     ["α T = courbe c · celle de l'axe z-z =", "0,49"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,49·(0,808 −", "0,2)", "+", "0,808²]", "=", "0,975"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,975", "+", "√(0,975²", "−", "0,808²))", "=", "0,657 N"],
+     ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,657", "×", "5 383", "×", "235", "/", "1,0", "=", "831,6 kN"],
+     ["η T = N Ed / N b,T,Rd =", "500", "/", "831,6", "=", "60,1 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -682,21 +772,21 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 6,00 m",
-      "nombres": "0,126 0,327 1,543 12,00 12,00 121 160,0 2 2 2,0 2,0 2,565 313 413,6 500 500 6 000 6,00 6,00"
+      "nombres": "0,126 0,327 1,543 12,00 12,00 12,00 121 160,0 2 2 2,0 2,0 2,565 313 413,6 500 500 6 000 6,00 6,00 60 831,6"
      },
      {
       "cle": "section",
       "titre": "Section HEA 200",
       "court": "Section",
       "legende": "classe 1 · courbes b (y-y) et c (z-z) · laminé en I, h/b ≤ 1,2, t_f ≤ 100 mm",
-      "nombres": "1 1 335,5 10 18 190 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
+      "nombres": "1 1 335,5 10 108 177 18 190 20,44 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,126 0,13 0,2 0,21 0,327 0,34 0,4 0,49 0,5 0,6 0,76 0,8 1,0 1,0 1,5 1,543 1/ 2,0 2,5 2,565 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,126 0,13 0,2 0,21 0,327 0,34 0,4 0,49 0,5 0,6 0,657 0,76 0,8 0,808 1,0 1,0 1,5 1,543 1/ 2,0 2,5 2,565 3,0 6.1) a0"
      }
     ],
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "HEA 200", "nuance": "S235", "N": 500.0, "L": 6.0, "axes": {"y": {"appuis": "EL", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "EL", "k": 1.0, "Lcr": 4.0, "maintiens": 0}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0}
@@ -736,6 +826,9 @@
      ["courbe b Flambement z-z L cr", "4,00 m", "63 %"],
      ["N Ed", "500", "≤"],
      ["N b,z,Rd", "794,0 kN", "·"],
+     ["courbe c Flambement par torsion L T", "4,00 m", "51 %"],
+     ["N Ed", "500", "≤"],
+     ["N b,T,Rd", "977,2 kN", "·"],
      ["courbe c Section HEA", "200", "40 %"],
      ["N Ed", "500", "≤"],
      ["N c,Rd", "1 265,1 kN", "·"],
@@ -747,7 +840,8 @@
      ["S235 N Ed =", "500 kN", "·"],
      ["L =", "4,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S235 · f y =", "235 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["HEA", "200", "·"],
      ["A =", "53,83 cm²", "·"],
      ["classe", "1 N"],
@@ -763,6 +857,10 @@
      ["χ =", "0,628 N"],
      ["Ed ≤ χ z ·A·f y / γ M1 N Ed =", "500 kN"],
      ["N b,z,Rd =", "794,0 kN", "63 %"],
+     ["Flambement par torsion courbe c · λ =", "0,622", "·"],
+     ["χ =", "0,772 N"],
+     ["Ed ≤ χ T ·A·f y / γ M1 N Ed =", "500 kN"],
+     ["N b,T,Rd =", "977,2 kN", "51,2 %"],
      ["Section HEA", "200", "·"],
      ["classe", "1 N"],
      ["Ed ≤ A·f y / γ M0 N Ed =", "500 kN"],
@@ -803,7 +901,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,026", "+", "√(1,026²", "−", "0,855²))", "=", "0,628 N"],
      ["b,z,Rd = χ z ·A·f y / γ M1 =", "0,628", "×", "5 383", "×", "235", "/", "1,0", "=", "794,0 kN"],
      ["η z = N Ed / N b,z,Rd =", "500", "/", "794,0", "=", "63 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L, entre les appuis d'extrémité =", "4,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(82,82² + 49,81²) =", "96,64 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "20,44·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "108 177·10⁶", "/", "4 000²)", "/", "96,64²", "=", "3 273,2 kN"],
+     ["λ T = √(A·f y / N cr,T ) = √(5 383 ×", "235", "/", "(3 273,2·10³))", "=", "0,622"],
+     ["α T = courbe c · celle de l'axe z-z =", "0,49"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,49·(0,622 −", "0,2)", "+", "0,622²]", "=", "0,797"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
+     ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
+     ["η T = N Ed / N b,T,Rd =", "500", "/", "977,2", "=", "51,2 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -835,21 +946,21 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 4,00 45 500 500 51 63 794,0 977,2"
      },
      {
       "cle": "section",
       "titre": "Section HEA 200",
       "court": "Section",
       "legende": "classe 1 · courbes b (y-y) et c (z-z) · laminé en I, h/b ≤ 1,2, t_f ≤ 100 mm",
-      "nombres": "1 1 335,5 10 18 190 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
+      "nombres": "1 1 335,5 10 108 177 18 190 20,44 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,628 0,76 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,622 0,628 0,76 0,772 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
      }
     ],
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "HEA 200", "nuance": "S235", "N": 500.0, "L": 4.0, "axes": {"y": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0}
@@ -889,6 +1000,9 @@
      ["courbe b Flambement z-z L cr", "4,00 m", "0 %"],
      ["N Ed", "0", "≤"],
      ["N b,z,Rd", "794,0 kN", "·"],
+     ["courbe c Flambement par torsion L T", "4,00 m", "0 %"],
+     ["N Ed", "0", "≤"],
+     ["N b,T,Rd", "977,2 kN", "·"],
      ["courbe c Section HEA", "200", "0 %"],
      ["N Ed", "0", "≤"],
      ["N c,Rd", "1 265,1 kN", "·"],
@@ -900,7 +1014,8 @@
      ["S235 N Ed =", "0 kN", "·"],
      ["L =", "4,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S235 · f y =", "235 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["HEA", "200", "·"],
      ["A =", "53,83 cm²", "·"],
      ["classe", "1 N"],
@@ -916,6 +1031,10 @@
      ["χ =", "0,628 N"],
      ["Ed ≤ χ z ·A·f y / γ M1 N Ed =", "0 kN"],
      ["N b,z,Rd =", "794,0 kN", "0 %"],
+     ["Flambement par torsion courbe c · λ =", "0,622", "·"],
+     ["χ =", "0,772 N"],
+     ["Ed ≤ χ T ·A·f y / γ M1 N Ed =", "0 kN"],
+     ["N b,T,Rd =", "977,2 kN", "0 %"],
      ["Section HEA", "200", "·"],
      ["classe", "1 N"],
      ["Ed ≤ A·f y / γ M0 N Ed =", "0 kN"],
@@ -956,7 +1075,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,026", "+", "√(1,026²", "−", "0,855²))", "=", "0,628 N"],
      ["b,z,Rd = χ z ·A·f y / γ M1 =", "0,628", "×", "5 383", "×", "235", "/", "1,0", "=", "794,0 kN"],
      ["η z = N Ed / N b,z,Rd =", "0", "/", "794,0", "=", "0 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L, entre les appuis d'extrémité =", "4,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(82,82² + 49,81²) =", "96,64 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "20,44·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "108 177·10⁶", "/", "4 000²)", "/", "96,64²", "=", "3 273,2 kN"],
+     ["λ T = √(A·f y / N cr,T ) = √(5 383 ×", "235", "/", "(3 273,2·10³))", "=", "0,622"],
+     ["α T = courbe c · celle de l'axe z-z =", "0,49"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,49·(0,622 −", "0,2)", "+", "0,622²]", "=", "0,797"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
+     ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
+     ["η T = N Ed / N b,T,Rd =", "0", "/", "977,2", "=", "0 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -988,21 +1120,21 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0 0 0,0 0,0 0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 794,0"
+      "nombres": "0 0 0 0,0 0,0 0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 4,00 794,0 977,2"
      },
      {
       "cle": "section",
       "titre": "Section HEA 200",
       "court": "Section",
       "legende": "classe 1 · courbes b (y-y) et c (z-z) · laminé en I, h/b ≤ 1,2, t_f ≤ 100 mm",
-      "nombres": "1 1 335,5 10 18 190 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
+      "nombres": "1 1 335,5 10 108 177 18 190 20,44 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,628 0,76 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,622 0,628 0,76 0,772 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
      }
     ],
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "HEA 200", "nuance": "S235", "N": 0.0, "L": 4.0, "axes": {"y": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0}
@@ -1042,6 +1174,9 @@
      ["courbe b Flambement z-z L cr", "4,00 m", "63 %"],
      ["N Ed", "500", "≤"],
      ["N b,z,Rd", "794,0 kN", "·"],
+     ["courbe c Flambement par torsion L T", "4,00 m", "51 %"],
+     ["N Ed", "500", "≤"],
+     ["N b,T,Rd", "977,2 kN", "·"],
      ["courbe c Section HEA", "200", "40 %"],
      ["N Ed", "500", "≤"],
      ["N c,Rd", "1 265,1 kN", "·"],
@@ -1053,7 +1188,8 @@
      ["S235 N Ed =", "500 kN", "·"],
      ["L =", "4,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S235 · f y =", "235 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["HEA", "200", "·"],
      ["A =", "53,83 cm²", "·"],
      ["classe", "1 N"],
@@ -1069,6 +1205,10 @@
      ["χ =", "0,628 N"],
      ["Ed ≤ χ z ·A·f y / γ M1 N Ed =", "500 kN"],
      ["N b,z,Rd =", "794,0 kN", "63 %"],
+     ["Flambement par torsion courbe c · λ =", "0,622", "·"],
+     ["χ =", "0,772 N"],
+     ["Ed ≤ χ T ·A·f y / γ M1 N Ed =", "500 kN"],
+     ["N b,T,Rd =", "977,2 kN", "51,2 %"],
      ["Section HEA", "200", "·"],
      ["classe", "1 N"],
      ["Ed ≤ A·f y / γ M0 N Ed =", "500 kN"],
@@ -1109,7 +1249,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,026", "+", "√(1,026²", "−", "0,855²))", "=", "0,628 N"],
      ["b,z,Rd = χ z ·A·f y / γ M1 =", "0,628", "×", "5 383", "×", "235", "/", "1,0", "=", "794,0 kN"],
      ["η z = N Ed / N b,z,Rd =", "500", "/", "794,0", "=", "63 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L, entre les appuis d'extrémité =", "4,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(82,82² + 49,81²) =", "96,64 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "20,44·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "108 177·10⁶", "/", "4 000²)", "/", "96,64²", "=", "3 273,2 kN"],
+     ["λ T = √(A·f y / N cr,T ) = √(5 383 ×", "235", "/", "(3 273,2·10³))", "=", "0,622"],
+     ["α T = courbe c · celle de l'axe z-z =", "0,49"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,49·(0,622 −", "0,2)", "+", "0,622²]", "=", "0,797"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
+     ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
+     ["η T = N Ed / N b,T,Rd =", "500", "/", "977,2", "=", "51,2 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -1141,21 +1294,21 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 4,00 45 500 500 51 63 794,0 977,2"
      },
      {
       "cle": "section",
       "titre": "Section HEA 200",
       "court": "Section",
       "legende": "classe 1 · courbes b (y-y) et c (z-z) · laminé en I, h/b ≤ 1,2, t_f ≤ 100 mm",
-      "nombres": "1 1 335,5 10 18 190 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
+      "nombres": "1 1 335,5 10 108 177 18 190 20,44 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,628 0,76 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,622 0,628 0,76 0,772 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
      }
     ],
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "HEA 200", "nuance": "S235", "N": 500.0, "L": 4.0, "axes": {"y": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0}
@@ -1195,6 +1348,9 @@
      ["courbe b Flambement z-z L cr", "4,00 m", "63 %"],
      ["N Ed", "500", "≤"],
      ["N b,z,Rd", "794,0 kN", "·"],
+     ["courbe c Flambement par torsion L T", "4,00 m", "51 %"],
+     ["N Ed", "500", "≤"],
+     ["N b,T,Rd", "977,2 kN", "·"],
      ["courbe c Section HEA", "200", "40 %"],
      ["N Ed", "500", "≤"],
      ["N c,Rd", "1 265,1 kN", "·"],
@@ -1206,7 +1362,8 @@
      ["S235 N Ed =", "500 kN", "·"],
      ["L =", "4,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S235 · f y =", "235 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["HEA", "200", "·"],
      ["A =", "53,83 cm²", "·"],
      ["classe", "1 N"],
@@ -1222,6 +1379,10 @@
      ["χ =", "0,628 N"],
      ["Ed ≤ χ z ·A·f y / γ M1 N Ed =", "500 kN"],
      ["N b,z,Rd =", "794,0 kN", "63 %"],
+     ["Flambement par torsion courbe c · λ =", "0,622", "·"],
+     ["χ =", "0,772 N"],
+     ["Ed ≤ χ T ·A·f y / γ M1 N Ed =", "500 kN"],
+     ["N b,T,Rd =", "977,2 kN", "51,2 %"],
      ["Section HEA", "200", "·"],
      ["classe", "1 N"],
      ["Ed ≤ A·f y / γ M0 N Ed =", "500 kN"],
@@ -1262,7 +1423,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,026", "+", "√(1,026²", "−", "0,855²))", "=", "0,628 N"],
      ["b,z,Rd = χ z ·A·f y / γ M1 =", "0,628", "×", "5 383", "×", "235", "/", "1,0", "=", "794,0 kN"],
      ["η z = N Ed / N b,z,Rd =", "500", "/", "794,0", "=", "63 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L, entre les appuis d'extrémité =", "4,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(82,82² + 49,81²) =", "96,64 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "20,44·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "108 177·10⁶", "/", "4 000²)", "/", "96,64²", "=", "3 273,2 kN"],
+     ["λ T = √(A·f y / N cr,T ) = √(5 383 ×", "235", "/", "(3 273,2·10³))", "=", "0,622"],
+     ["α T = courbe c · celle de l'axe z-z =", "0,49"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,49·(0,622 −", "0,2)", "+", "0,622²]", "=", "0,797"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
+     ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
+     ["η T = N Ed / N b,T,Rd =", "500", "/", "977,2", "=", "51,2 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -1294,21 +1468,21 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 4,00 45 500 500 51 63 794,0 977,2"
      },
      {
       "cle": "section",
       "titre": "Section HEA 200",
       "court": "Section",
       "legende": "classe 1 · courbes b (y-y) et c (z-z) · laminé en I, h/b ≤ 1,2, t_f ≤ 100 mm",
-      "nombres": "1 1 335,5 10 18 190 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
+      "nombres": "1 1 335,5 10 108 177 18 190 20,44 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,628 0,76 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,622 0,628 0,76 0,772 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
      }
     ],
     "etat": {"version": 1, "barres": [{"nom": "P1", "profil": "HEA 200", "nuance": "S235", "N": 500.0, "L": 4.0, "axes": {"y": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}, "z": {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}}, "gamma_M0": 1.0, "gamma_M1": 1.0}], "actif": 0}
@@ -1494,6 +1668,9 @@
      ["courbe b Flambement z-z L cr", "4,00 m", "38 %"],
      ["N Ed", "300", "≤"],
      ["N b,z,Rd", "794,0 kN", "·"],
+     ["courbe c Flambement par torsion L T", "4,00 m", "31 %"],
+     ["N Ed", "300", "≤"],
+     ["N b,T,Rd", "977,2 kN", "·"],
      ["courbe c Section HEA", "200", "24 %"],
      ["N Ed", "300", "≤"],
      ["N c,Rd", "1 265,1 kN", "·"],
@@ -1505,7 +1682,8 @@
      ["S235 N Ed =", "300 kN", "·"],
      ["L =", "4,00 m", "·"],
      ["EN 1993-1-1 §6.3.1 Acier S235 · f y =", "235 N/mm²", "·"],
-     ["E =", "210", "000 N/mm²"],
+     ["E =", "210", "000 N/mm²", "·"],
+     ["G =", "81 000 N/mm²"],
      ["HEA", "200", "·"],
      ["A =", "53,83 cm²", "·"],
      ["classe", "1 N"],
@@ -1521,6 +1699,10 @@
      ["χ =", "0,628 N"],
      ["Ed ≤ χ z ·A·f y / γ M1 N Ed =", "300 kN"],
      ["N b,z,Rd =", "794,0 kN", "37,8 %"],
+     ["Flambement par torsion courbe c · λ =", "0,622", "·"],
+     ["χ =", "0,772 N"],
+     ["Ed ≤ χ T ·A·f y / γ M1 N Ed =", "300 kN"],
+     ["N b,T,Rd =", "977,2 kN", "30,7 %"],
      ["Section HEA", "200", "·"],
      ["classe", "1 N"],
      ["Ed ≤ A·f y / γ M0 N Ed =", "300 kN"],
@@ -1561,7 +1743,20 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,026", "+", "√(1,026²", "−", "0,855²))", "=", "0,628 N"],
      ["b,z,Rd = χ z ·A·f y / γ M1 =", "0,628", "×", "5 383", "×", "235", "/", "1,0", "=", "794,0 kN"],
      ["η z = N Ed / N b,z,Rd =", "300", "/", "794,0", "=", "37,8 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3)."]
+     ["Flambement par torsion (§6.3.1.4) L T = L, entre les appuis d'extrémité =", "4,00 m"],
+     ["i", "0", "="],
+     ["√(i y ² + i z ²) = √(82,82² + 49,81²) =", "96,64 mm"],
+     ["N cr,T = (G·I t + π²·E·I w / L T ²) / i", "0", "²", "=", "(81 000", "×", "20,44·10⁴", "+"],
+     ["π² ×", "210", "000", "×", "108 177·10⁶", "/", "4 000²)", "/", "96,64²", "=", "3 273,2 kN"],
+     ["λ T = √(A·f y / N cr,T ) = √(5 383 ×", "235", "/", "(3 273,2·10³))", "=", "0,622"],
+     ["α T = courbe c · celle de l'axe z-z =", "0,49"],
+     ["φ T = ½·[1 + α( λ −", "0,2)", "+"],
+     ["λ ²] = ½·[1 + 0,49·(0,622 −", "0,2)", "+", "0,622²]", "=", "0,797"],
+     ["χ T =", "1", "/"],
+     ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
+     ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
+     ["η T = N Ed / N b,T,Rd =", "300", "/", "977,2", "=", "30,7 %"],
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -1593,21 +1788,21 @@
       "titre": "Barre P2",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 27 300 300 38 4 000 4 000 4 000 4,00 4,00 4,00 4,00 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 27 300 300 31 38 4 000 4 000 4 000 4,00 4,00 4,00 4,00 4,00 794,0 977,2"
      },
      {
       "cle": "section",
       "titre": "Section HEA 200",
       "court": "Section",
       "legende": "classe 1 · courbes b (y-y) et c (z-z) · laminé en I, h/b ≤ 1,2, t_f ≤ 100 mm",
-      "nombres": "1 1 335,5 10 18 190 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
+      "nombres": "1 1 335,5 10 108 177 18 190 20,44 200 200 235 3 692,4 4,98 42,3 53,83 6,5 8,28"
      },
      {
       "cle": "courbes",
       "titre": "Courbes de flambement",
       "court": "Courbes χ",
-      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,628 0,76 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
+      "legende": "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe et de la torsion",
+      "nombres": "0,0 0,0 0,13 0,2 0,21 0,34 0,4 0,49 0,5 0,514 0,6 0,622 0,628 0,76 0,772 0,8 0,855 0,878 1,0 1,0 1,5 1/ 2,0 2,5 3,0 6.1) a0"
      },
      {
       "cle": "note",
@@ -1638,6 +1833,9 @@
        ["courbe b Flambement z-z L cr", "4,00 m", "63 %"],
        ["N Ed", "500", "≤"],
        ["N b,z,Rd", "794,0 kN", "·"],
+       ["courbe c Flambement par torsion L T", "4,00 m", "51 %"],
+       ["N Ed", "500", "≤"],
+       ["N b,T,Rd", "977,2 kN", "·"],
        ["courbe c Section HEA", "200", "40 %"],
        ["N Ed", "500", "≤"],
        ["N c,Rd", "1 265,1 kN", "·"],
@@ -1664,6 +1862,9 @@
        ["courbe b Flambement z-z L cr", "4,00 m", "38 %"],
        ["N Ed", "300", "≤"],
        ["N b,z,Rd", "794,0 kN", "·"],
+       ["courbe c Flambement par torsion L T", "4,00 m", "31 %"],
+       ["N Ed", "300", "≤"],
+       ["N b,T,Rd", "977,2 kN", "·"],
        ["courbe c Section HEA", "200", "24 %"],
        ["N Ed", "300", "≤"],
        ["N c,Rd", "1 265,1 kN", "·"],

@@ -2,7 +2,7 @@
 """Le PARCOURS d'un module : toutes les requêtes que l'écran peut envoyer, rejouées sans navigateur.
 
 Partant d'une note neuve, on lit le cadre Données que le module rend et on essaie, chacun sur une copie de la note,
-chaque choix offert (chaque option de chaque menu, chaque segment, chaque case, chaque bouton « ajouter »), puis un
+chaque choix offert (chaque option de chaque menu — douze d'un long menu —, chaque segment, chaque case, chaque bouton « ajouter »), puis un
 second niveau sur les choix qui apparaissent après un premier (un type qui révèle d'autres champs) ; on ouvre chaque
 sélecteur et on y choisit une autre ligne ; on ajoute, copie et supprime un élément. Un module peut ajouter ses propres
 requêtes : ``PARCOURS = [{"action": "modifier", "chemin": [...], "valeur": ...}, …]`` (appliquées à la note neuve).
@@ -26,10 +26,20 @@ _PK = re.compile(r'data-pk="([^"]+)"')
 _CHOIX = re.compile(r'class="pk-row(?! cur)[^"]*" data-choix="([^"]+)"')
 
 MAX_REQUETES = 220
+# un long menu (une liste de profilés) ne s'essaie pas en entier : douze de ses options, de la première à la dernière. Les 212 sections de la
+# lisse basse du garde-corps prenaient toutes les requêtes : la fixation « Latérale » n'était jamais jouée, et un site construit sur ce seul
+# module la refusait (24/12/2026)
+LONG_MENU = 12
 
 
 def _txt(x: str) -> str:
     return html.unescape(x)
+
+
+def _essayees(options: list) -> list:
+    """Les options essayées d'un menu : toutes, ou douze d'un long menu, à pas égal du début à la fin."""
+    n = len(options)
+    return options if n <= LONG_MENU else [options[i * (n - 1) // (LONG_MENU - 1)] for i in range(LONG_MENU)]
 
 
 def choix_offerts(donnees: str) -> list:
@@ -37,9 +47,8 @@ def choix_offerts(donnees: str) -> list:
     out = []
     for chemin, opts in _SELECT.findall(donnees):
         sel = re.search(r'<option value="([^"]*)" selected', opts)
-        for v in _OPTION.findall(opts):
-            if not sel or v != sel.group(1):
-                out.append((_txt(chemin), _txt(v), f"menu {_txt(chemin)} = {_txt(v)}"))
+        for v in _essayees([v for v in _OPTION.findall(opts) if not sel or v != sel.group(1)]):
+            out.append((_txt(chemin), _txt(v), f"menu {_txt(chemin)} = {_txt(v)}"))
     for classe, chemin, v in _SEGMENT.findall(donnees):
         if "on" not in classe.split():
             out.append((_txt(chemin), _txt(v), f"segment {_txt(chemin)} = {_txt(v)}"))
@@ -47,7 +56,11 @@ def choix_offerts(donnees: str) -> list:
         out.append((_txt(chemin), not coche, f"case {_txt(chemin)} → {not coche}"))
     for chemin, v in _AJOUT.findall(donnees):
         out.append((_txt(chemin), _txt(v), f"ajout {_txt(chemin)}"))
-    return out
+    vus, rangs = {}, []
+    for chemin, _, _ in out:                   # une option de chaque commande d'abord, puis les autres : un parcours écourté les essaie toutes
+        rangs.append(vus.get(chemin, 0))
+        vus[chemin] = rangs[-1] + 1
+    return [choix for _, choix in sorted(zip(rangs, out), key=lambda x: x[0])]
 
 
 def parcourir(cle: str, traiter, niveaux: int = 2, maximum: int = MAX_REQUETES) -> list:

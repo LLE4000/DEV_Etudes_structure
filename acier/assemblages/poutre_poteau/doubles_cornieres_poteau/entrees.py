@@ -25,6 +25,8 @@ l'EN 1993-1-8 ne la fixe pas et l'ANB belge n'a pas été consultée — point
 P-9 de l'étude. Texte NBN payant non consulté ici, valeurs modifiables.
 """
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -44,7 +46,7 @@ NAT_TYING = "Tying (accidentel)"
 
 # Annotation de FABRICATION, hors moteur et hors CLES : composition de la
 # boulonnerie par boulon (même mécanisme que les modules existants).
-VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
+VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT        # (à une rangée, le cartouche en écrit deux : ``une_rangee.visserie``)
 
 
 def defaults():
@@ -110,6 +112,12 @@ def boulonne_S(u):
 
 def boulonne_P(u):
     return u.get("fix_P") == BOULONNEE
+
+
+def un_boulon(u):
+    """Un groupe de boulons au moins. Des cornières soudées des deux côtés n'en ont aucun : leurs champs de boulon ne se montrent
+    pas, et rien ne les juge — ni le moteur, ni la relecture d'une note (24/12/2026 : un d0 caché suspendait la vérification)."""
+    return boulonne_S(u) or boulonne_P(u)
 
 
 def perso_P(u):
@@ -251,10 +259,10 @@ GROUPES = [
                h="Recommandation des guides : hc ≥ 0,6·h de la portée (maintien en torsion)."),
             _c("z_C", "Dessus de la poutre portée → dessus des cornières zc", un="mm"),
             _c("nu_C", "Nuance d'acier", "s", ACIERS)]),
-    dict(t="Boulons",
+    dict(t="Boulons", si=un_boulon,
          f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
             _c("trou", "Type de trou", "s", ["Normal", "Surdimensionné"],
-               h="Surdimensionné : Fb,Rd × 0,8 (EN 1993-1-8 Tableau 3.4) et d0 à saisir."),
+               h=TR.AIDE),
             _c("d0_u", "Diamètre de trou d0 imposé (vide = trou normal)", un="mm"),
             _c("filet", "Plan de cisaillement dans la partie filetée", "s", OUI_NON),
             _c("cat", "Catégorie d'assemblage en cisaillement", "s", ["A", "B", "C"],

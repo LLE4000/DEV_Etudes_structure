@@ -4,6 +4,9 @@
 saisir) et « Calculer » (l'outil des §§ 1 à 8, inchangé). Les §§ 1 à 8 restent l'état du 11/11/2026 et du 28/11/2026.*
 *Révision du 16/12/2026 (lot DH) : § 10 — le rapport de flèche d'une poutre est le plus petit L/… travée par travée, sa
 base est écrite (une continue rapportait sa plus grande flèche à sa plus grande travée : NON CONSERVATIF, corrigé).*
+*Révision du 24/12/2026 : § 12 — plaques, le moment de torsion et le plus grand moment principal ; § 13 — poutres, une cornière
+libre latéralement fléchit aussi de côté (les deux étaient NON CONSERVATIFS, corrigés) ; § 14 — section quelconque, le contrôle de
+la note d'un tube largement ouvert ; § 15 — la ligne de commande se lit mot à mot.*
 
 Demande de l'ingénieur du 11/11/2026 : « créer la bibliothèque « Autres » de Stab Méthodes. Elle doit réunir trois
 outils : 1. Formulaire de RDM (poutres) ; 2. Calcul de plaques ; 3. Calcul des caractéristiques de sections
@@ -127,7 +130,7 @@ s'annule (dichotomie sur l'expression, à 10⁻⁹·L) ; aucune intégration num
 ### 3.4 Rigidité
 
 Sans rigidité : réactions, V, M. Pour la flèche, au choix : un **profilé acier** du catalogue (E = 210 000 MPa,
-EN 1993-1-1 §3.2.6 ; I_y ou I_z selon le sens de pose ; σ = M/W_el affiché) ; une **section bois** du module bois
+EN 1993-1-1 §3.2.6 ; I_y ou I_z selon le sens de pose ; σ = M/W_el affiché ; une cornière : § 13) ; une **section bois** du module bois
 (classe → E_0,mean ; b × h → I = b·h³/12, W = b·h²/6, sur chant ou à plat) ; ou E et I saisis. La flèche bois est la
 flèche instantanée élastique (ni fluage k_def ni effort tranchant : le module « Poutres bois » les traite).
 
@@ -146,7 +149,7 @@ Kirchhoff-Love, petites flèches). Chaque bord est simplement appuyé, encastré
 | un bord libre dont les deux bords voisins ne sont pas tous deux appuyés (console, trois bords encastrés et un libre, coin libre…) | **non pris en charge** : pas de solution de Lévy, la superposition ci-dessus ne traite pas le bord libre | — |
 
 Résultats : flèche maximale et sa position, M_x et M_y au centre, moments au milieu des bords encastrés et du bord
-libre, σ = 6·M/t². Écriture : w = α·q·a⁴/D, M = β·q·a², D = E·t³/(12·(1 − ν²)) ; α et β sont affichés pour être
+libre, M_xy, plus grand moment principal M_max, forces de coin, σ_max = 6·M_max/t² (§ 12). Écriture : w = α·q·a⁴/D, M = β·q·a², D = E·t³/(12·(1 − ν²)) ; α et β sont affichés pour être
 comparés aux tableaux publiés (qui valent pour ν = 0,3).
 
 ### 4.2 Le coefficient de Poisson
@@ -541,3 +544,157 @@ console, vues aux quatre formats, rouges sur « L/1 364 » et « 2L/315 ».
   décimal (reliquat 2).
 - **La désignation affichée** (K4.7) : les boutons de taille de la Section quelconque écrivent `ecrite(nom)` sans la
   famille (« 114,3×6,3 » ; la clé reste dans data-sq-profil), la phrase et le nom d'objet aussi.
+
+## 12 · Plaques : le moment de torsion et le plus grand moment (24/12/2026)
+
+**Le défaut, NON CONSERVATIF.** « M_max, plus grand moment de flexion » et « σ_max » étaient le plus grand de |M_x| et |M_y| :
+les moments de deux directions choisies. Le moment de torsion M_xy, que le moteur calculait déjà, n'était ni lu ni montré. Sur
+trois appuis et un long bord libre, la plaque se tord et la charge descend surtout par deux forces de coin : M_max était 1,02
+fois trop faible à a/b = 2,5, 1,12 à 3, 1,42 à 4, 2,13 à 6 et 3,66 à 10, sans avertissement. Les 22 autres jeux de bords calculés
+avaient le bon M_max, mais ni M_xy, ni la force des coins, ni von Mises.
+
+**La règle** (`rdm/plaques.py`) :
+
+- M_max est le plus grand moment PRINCIPAL de la plaque : M = (M_x + M_y)/2 ± √(((M_x − M_y)/2)² + M_xy²) (Timoshenko &
+  Woinowsky-Krieger, § 10), avec sa position ; σ_max = 6·M_max/t². M_x et M_y affichés n'ont pas changé ;
+- M_xy, le plus fort moment de torsion, et la FORCE DE COIN R = 2·|M_xy| (§ 22) ont leur ligne. Vers le bas, le coin tend à se
+  soulever et l'appui doit le tenir ; vers le haut (le bout d'un bord libre), l'appui la porte. Un coin qui touche un
+  encastrement n'en a pas ;
+- acier et aluminium : la contrainte de VON MISES, 6·√(M_x² + M_y² − M_x·M_y + 3·M_xy²)/t² (EN 1993-1-1 § 6.2.1(5)), la même sur
+  les deux faces ;
+- béton : les moments des ARMATURES, |M_x| + |M_xy| et |M_y| + |M_xy| au point le plus chargé (règle de Wood et Armer, prise du
+  côté sûr quand les deux termes sont de signes contraires) — pas M_max, qui n'est dans aucune des deux directions des barres ;
+- « autre matériau » : ni l'un ni l'autre ;
+- l'écart de convergence (la moitié des termes) couvre aussi M_max et M_xy ; les fiches portent β_xy, le moment de torsion au
+  coin de deux bords appuyés ;
+- plaque symétrique : de deux points jumeaux à égalité, chaque maximum nomme le plus à gauche, puis le plus bas (avant, l'arrondi
+  du calcul en décidait).
+
+| Trois appuis, y = b libre | Avant | Après | Éléments finis indépendants |
+|---|---|---|---|
+| Acier, 2 × 0,4 m, t = 30 mm, 200 kN/m² | M_max 10,28 kN·m/m ; σ_max 68,5 MPa | 18,11 ; 120,7 ; von Mises 194,6 MPa ; coins 33,7 kN vers le bas, 31,9 vers le haut | 18,110 ; 120,7 ; 194,7 |
+| Dalle C30/37, 4 × 1,2 m, t = 120 mm, 10 kN/m² | 4,09 | 5,11 ; armatures 6,30 (x) et 4,87 (y) | 5,118 ; 6,299 |
+| La même, 6 × 1,2 m | 4,29 | 8,05 ; armatures 9,30 (x) | 8,052 ; 9,302 |
+| Acier, 4 × 0,4 m, t = 30 mm, 40 kN/m² | 2,08 | 7,61 | 7,606 |
+
+**Les contrôles** (`tests/test_rdm_plaques.py`, § 7) : l'état à la main (en-tête de la suite) ; les 26 jeux de bords calculés ×
+7 rapports de 0,1 à 10, M_max jamais sous le moment principal lu sur une autre grille ; la force de coin contre la double série
+de Navier et la valeur publiée (0,065·q·a² pour la plaque carrée) ; l'ÉQUILIBRE — réactions des bords et forces de coin font q·a·b
+et le moment de la charge autour des deux axes ; la recherche du maximum contre la lecture dense (`outils/oracle_plaques.py`,
+26 plaques, borne 10⁻⁹, 10⁻⁶ pour les armatures). À l'écran (`tests/test_api_web_bibliotheque_autres.py`) : aucun moment écrit ne
+dépasse le M_max écrit, sur tous les jeux de bords.
+
+*Le temps.* Le moteur cherche trois à cinq maximums de plus. Le champ s'écrit désormais en facteur (`Famille.derivees` : la même
+somme, quatre à cinq fois moins d'opérations) : le calcul d'une plaque prend à peu près le temps d'avant (quatre encastrements :
+0,9 → 0,6 s de processeur ; trois appuis et un libre : 0,11 → 0,13 s).
+
+## 13 · Poutres : une cornière libre latéralement (24/12/2026)
+
+**Le défaut, NON CONSERVATIF.** Une cornière était calculée avec I_y et W_el,y comme si son aile était un axe principal, et y
+s'appelait « axe fort ». Ce n'est vrai que si elle est tenue de côté sur toute sa longueur, ce que rien ne disait. Libre, elle
+part aussi de côté : flèche 1,39 à 1,54 fois et contrainte 1,14 à 1,30 fois plus grandes (les 233 cornières, les deux axes).
+
+**La règle** (`rdm/flexion_deviee.py`) : pour un profilé dont I_yz n'est pas nul — les familles L et LI, et elles seules —, un
+réglage « Latéralement : libre | tenue », LIBRE par défaut (aussi pour une ancienne adresse).
+
+- *Libre*, flexion autour de y : I = I_y − I_yz²/I_z ; σ = M·(I_z·z − I_yz·y)/(I_y·I_z − I_yz²) lue à tous les points du contour,
+  donc W = (I_y·I_z − I_yz²)/max|I_z·z − I_yz·y| ; la flèche latérale vaut |I_yz|/I_z fois l'autre. Autour de z, y et z échangent
+  leurs rôles. La somme M_u/W_u + M_v/W_v n'est pas employée : les deux fibres extrêmes ne sont pas au même point, elle dépasse la
+  contrainte de 1 à 67 %.
+- L'avertissement « hors du domaine des petites déformations » (L/100) regarde les deux flèches et nomme celle qui dépasse. L 200×100×10,
+  10 m, 1,3 kN/m : 96,9 mm (L/103), mais 131,5 mm de côté (L/76) — « Flèche latérale supérieure à L/100 ».
+- *Tenue* : I_y et W_el,y, le calcul d'avant ; l'hypothèse écrit « tenue latéralement sur toute sa longueur ».
+- Dans les deux cas, la charge est supposée passer par le centre de cisaillement (pas de torsion), et les appuis tenir la barre
+  de la même façon dans les deux plans.
+- Les axes d'une cornière se nomment par l'aile à laquelle ils sont parallèles (« y (parallèle à l'aile de 90) »).
+
+| Deux appuis, charge répartie | Avant | Après (libre) | Fibres indépendantes |
+|---|---|---|---|
+| L 100×100×10, 3 m, 3 kN/m | 8,53 mm ; 137,1 MPa | 13,01 mm ; latérale 7,63 ; 170,5 MPa | 13,01 ; 7,63 ; 170,4 |
+| L 150×90×10, 4 m, 3 kN/m, axe y | 8,93 ; 112,6 | 13,33 ; latérale 14,64 ; 142,8 | 13,34 ; 14,64 ; 142,5 |
+| L 150×90×10, 3 m, 1,5 kN/m, axe z | 5,16 ; 80,5 | 7,70 ; latérale 2,32 ; 96,7 | 7,70 ; 2,32 ; 96,7 |
+| L 200×100×10, 5 m, 4 kN/m, axe y | 12,72 ; 134,1 | 18,64 ; latérale 25,28 ; 168,2 | 18,64 ; 25,28 ; 168,2 |
+
+**Les contrôles** : `tests/test_rdm_flexion_deviee.py` (le calcul à la main ; les 466 calculs contre une intégration par fibres
+écrite dans la suite, à 0,5 %) et `tests/test_api_web_bibliotheque_autres.py` (un calcul fait avec I_y seul porte toujours la mention
+« tenue latéralement »). Au passage, E·I et W s'écrivent avec quatre décimales dans les lignes d'une petite section (moins de 50) :
+« 0,5 » pour 0,46 kN·m² ne se refaisait pas à la main.
+
+**Une seule charge, de valeur 0** (relecture du 24/12/2026) : tout est nul. Avant, le calcul s'arrêtait sur la comparaison des formules à la
+résolution générale (« x_M (3 ≠ 6) ») : l'abscisse d'un maximum nul n'a pas de sens (`rdm/poutres.cas_ecole`).
+
+## 14 · Section quelconque : le contrôle de la note, sans fausse alerte (24/12/2026)
+
+**Le défaut.** La note écrivait « Le contrôle NE TIENT PAS : à signaler au bureau » alors que ses valeurs étaient justes. Sept causes,
+toutes dans le CONTRÔLE, aucune dans le calcul. Un tube ouvert d'environ un demi-tour ou plus (19 alertes sur 46 tubes essayés) :
+
+- la forme fermée du tube entaillé prenait R·cos Δ au bord de l'entaille ; au-delà d'un quart de tour, le coin le plus avancé est
+  INTÉRIEUR, r·cos Δ ;
+- le polygone fin ne donnait pas les mêmes sommets au tube et à son entaille : au bord de l'entaille, un copeau déplaçait la fibre
+  extrême (W faux de 4·10⁻⁴ à 3·10⁻², pour un seuil de 10⁻⁴).
+
+Et cinq autres, trouvées sur des sections tirées au hasard :
+
+- une pointe taillée par des coupes (un gousset en triangle) : le polygone la lisait à mi-hauteur de sa bande, W au double ;
+- un outil qui affleure la pièce (un trou qui enlève tout un bout) : le copeau d'arrondi, 10⁻¹⁴ mm, passait pour la face enlevée
+  (33 plats sur 240) ;
+- deux entailles qui se touchent : leur bord commun passait pour de la matière (22 tubes sur 40) ;
+- une matière sans arc : l'écart n'est que l'arrondi, qui ne décroît pas, et la note disait « NE CONVERGE PAS » ;
+- une tôle cintrée : à 1 024 côtés par tour, un arc presque plat n'avait que quelques cordes (49 tôles sur 60).
+
+**La règle** (`rdm/section_formes_fermees.py`, `rdm/section_controle.py`) : la fibre au bord d'une entaille se cherche sur les deux
+rayons ; un cercle n'a qu'UNE liste de sommets — les angles de la grille et les bouts de tous ses arcs —, la même pour toutes les
+formes qui le touchent. Les fibres d'une bande se lisent sur les deux droites qui bordent la matière, d'un bout à l'autre ; ce qui est
+plus mince que 10⁻⁹ fois la section n'est pas de la matière ; deux lignes de la grille à 10⁻⁹ mm, deux entailles qui se touchent n'en
+font qu'une ; sous 10⁻⁹, un écart n'a plus à décroître. Un cercle dont aucun arc n'atteint 45° a une grille plus serrée : son plus
+grand arc reçoit le quart des côtés d'un tour, et la note le dit (« plus serré sur un arc de moins de 45° »). Les seuils ne changent
+pas (10⁻⁴ pour le polygone, 10⁻⁹ pour la forme fermée), les valeurs calculées non plus.
+
+| Tube, entaille radiale en haut | W haut de la note (cm³) | Contrôle avant | Contrôle après |
+|---|---|---|---|
+| Ø 100 × 10, 200 mm | 3,687 (la main : 3,687) | ne tient pas (forme fermée 27 %, polygone 1,1 %) | tient (2·10⁻¹⁴ ; 2,1·10⁻⁵) |
+| Ø 100 × 10, 157 mm | 9,720 | ne tient pas (polygone 0,7 %) | tient (1,7·10⁻⁵) |
+| Ø 168,3 × 8, 280 mm | 20,194 | ne tient pas (1,6 % ; 0,14 %) | tient (1,8·10⁻⁵) |
+| les 46 tubes | | 19 alertes | 0, écart du polygone au plus 4,3·10⁻⁵ |
+
+**Les contrôles** (`tests/test_rdm_section_operations.py` § 3 et § 4) : le calcul à la main du tube ouvert, du gousset (0 ; 0),
+(40 ; 0), (100 ; 80), du plat qui reste et d'une tôle cintrée (R 2 000 × 10, 300 mm d'arc : I_y = 33 258 mm⁴) ; les 46 tubes, 127 plats
+affleurés, les entailles qui se touchent, 60 tôles cintrées, seuils inchangés ; et le contraire — A, I ou l'un des quatre W faussé
+exprès de 10⁻³, le contrôle dit « ne tient pas » ; une mutation par cause.
+
+## 15 · Section quelconque : la ligne de commande se lit mot à mot (24/12/2026)
+
+**Le défaut.** La lecture jetait les mots qu'elle ne comprenait pas, sans rien dire. « hea 200 » puis « plat 220 12 z 101 » posait le
+plat à z = 0 (I_y = 3 695 cm⁴ au lieu de 5 502) ; « plat 220 z 101 » posait un plat 220 × 101 ; « coupe y 10 z 20 » ne faisait
+qu'une des deux coupes ; « plat 1_0 1_2 » un plat 10 × 12.
+
+**La règle** (`api_web/biblio_sections_commande.py`) :
+
+- « y … » et « z … » se lisent pour toutes les pièces (tube, plat, rond, profilé) comme pour un trou ;
+- la commande se lit mot à mot : un mot ou un nombre de trop, une cote qui manque, un « y » ou un « z » sans son nombre, une
+  répétition hors de 2 à 360 — « Commande non comprise : « … » », et le document ne change pas ;
+- un nombre se lit comme dans les champs du site (`commun.lire_nombre`) : « 1_0 », « inf » et « nan » sont refusés ;
+- un profilé se nomme par sa taille (« hea 200 ») ou par son nom entier (« hl 1000 a », « chs 168,3x8 ») : chaque complétion
+  proposée s'exécute (avant, 66 des 128 essayées étaient refusées : les creux, les cornières, les HL).
+
+| Commande | Avant | Après |
+|---|---|---|
+| « hea 200 », « plat 220 12 z 101 » | le plat à z = 0 : I_y 3 695 cm⁴, W haut 389 cm³ | à z = 101 : 5 502 cm⁴, 746 cm³ (la main : 5 502 ; 746) |
+| « trou 30 z abc » | percé à z = 0 | refusée |
+| « coupe y 10 z 20 » | une coupe sur deux | refusée |
+| « ipe 300 plat 100 10 » | l'IPE seul | refusée |
+
+**Les contrôles** (`tests/test_api_web_biblio_sections_editeur.py` § 4) : l'état du constat à la main ; les sept commandes, chacune avec
+neuf fins fausses, rendent un message et le même document ; chaque complétion s'exécute ; deux mutations.
+
+## 16 · Section quelconque : quatre cornières dont l'arrondi dépasse l'épaisseur (24/12/2026)
+
+**Le défaut.** Pour L 45×45×3, 65×65×4, 75×75×4 et 90×90×5, l'arrondi du bout de l'aile, r₂, est plus grand que l'épaisseur t : l'arc
+traversait la face extérieure et revenait par une boucle de 0,5 mm hors de la cornière. La boîte faisait 45,5 mm pour 45, les
+modules du côté du talon étaient 2 à 4 % trop petits (45×45×3 : 3,99 cm³ au lieu de 4,16), et la note d'une de ces cornières, seule et
+entière, disait « à signaler au bureau ».
+
+**La règle** (`rdm/section_profils._corniere_mince`) : l'arc s'arrête à la face extérieure, à r₂ − √(r₂² − (r₂ − t)²) du bout de l'aile
+(0,02 à 0,04 mm). A, I et G restent ceux du catalogue (à 2·10⁻⁴) ; W du côté du bout de l'aile, 0,04 à 0,13 % de plus que lui. Le
+catalogue ne change pas, une cornière de la rubrique Poutres non plus. Tenu par `tests/test_rdm_section_libre.py` § 4 (le calcul à la main ;
+la boucle du polygone nominal, seule différence avec le catalogue).

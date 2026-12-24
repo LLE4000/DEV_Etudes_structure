@@ -548,7 +548,8 @@ def rejets_envoi(mod):
         if len(et["poutres"]) != 1 or et["actif"] != 0:
             out.append(f"la note envoyée porte {len(et['poutres'])} poutres, ouverte : {et['actif']}")
         pt = et["poutres"][0]
-        if pt["origine"] != {"module": "poutre", "nom": "V1", "date": "10/11/2026"}:
+        # (le harnais SUIT, audit du 23/12/2026, BETO-07 : la majoration de la poutre, qui ne suit pas, est gardée avec sa provenance)
+        if pt["origine"] != {"module": "poutre", "nom": "V1", "date": "10/11/2026", "majoration": 5.0}:
             out.append(f"provenance : {pt.get('origine')}")
         if (pt["b"], pt["h"], pt["L"], pt["enrobage"]) != (30.0, 60.0, 6.0, 3.0):
             out.append(f"géométrie : b {pt['b']}, h {pt['h']}, L {pt['L']}, c {pt['enrobage']}")
@@ -577,7 +578,7 @@ def rejets_envoi(mod):
         deux["actif"] = 1
         n2 = mod.transmettre(mod.normaliser(deux), "taux", "")
         p2 = n2["etat"]["poutres"][0]
-        if n2["nom"] != "V2 · taux d'armature" or p2["b"] != 40.0 or p2["origine"] != {"module": "poutre", "nom": "V2", "date": ""}:
+        if n2["nom"] != "V2 · taux d'armature" or p2["b"] != 40.0 or p2["origine"] != {"module": "poutre", "nom": "V2", "date": "", "majoration": 5.0}:
             out.append(f"deux poutres, la seconde ouverte : envoyé {n2['nom']!r}, b {p2['b']}, {p2['origine']}")
     except Exception as ex:  # noqa: BLE001
         out.append(f"{type(ex).__name__} : {ex}")

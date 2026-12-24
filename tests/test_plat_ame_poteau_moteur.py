@@ -179,8 +179,9 @@ chk("cas par défaut VÉRIFIÉ, dimensionnante = les boulons (η = 0,700)",
 chk("Tableau 3.3 : 4 lignes actives par défaut (e1p, e2p, e2b, p1 ; p2 inactif)",
     [x.id for x in R0.dist] == ["e1p", "e2p", "e2b", "p1"] and all(x.ok for x in R0.dist),
     str([x.id for x in R0.dist]))
-chk("γM1 par défaut = 1,10 (ANB belge) ; γMu par défaut = 1,10 (guides)",
-    R0.u.g_M1 == 1.1 and R0.u.g_Mu == 1.1)
+# (24/12/2026, CROI-04 : le harnais suit — γM1 1,10, de mémoire → 1,00, la valeur du texte ; tests/test_gamma_m1_une_valeur.py)
+chk("γM1 par défaut = 1,00 (ANB belge) ; γMu par défaut = 1,10 (guides)",
+    R0.u.g_M1 == 1.0 and R0.u.g_Mu == 1.1)
 chk("defaults() : 71 clés, appui sur l'aile, d_top n'existe plus",
     len(E.defaults()) == 71 and E.defaults()["appui"] == E.APPUI_AILE and "d_top" not in E.defaults(),
     str(len(E.defaults())))
@@ -196,6 +197,8 @@ chk("b1 : z = 195 mm (× 3,9) ; MS = 39,0 kNm ; F,Ed = 174,461 kN ; taux des bou
 # LE HARNAIS SUIT (27/11/2026) : il figeait la courbe BS 5950-1 (pb = 276,5 MPa, Mb,Rd = 35,24 kNm, η = 1,107). Le SCI
 # (Check 3) : λ̄LT = 54,366/(π·√(E/fy)) = 0,7115 ; χLT (6.56, αLT = 0,76) = 0,636 ; Mb = min(Wel·χLT·fy/(0,6·γM1) ;
 # Wel·fy/γM0) = min(47,92 ; 49,76) = 47,92 kNm → η = 0,814. Le plat reste NON VÉRIFIÉ par ses boulons (1,854).
+# LE HARNAIS SUIT (24/12/2026, CROI-04) : avec γM1 = 1,00, le déversement donne 52,72 kNm et la limite élastique du plat
+# gouverne : 49,76 kNm → η = 0,784.
 
 
 def _chi(lb, a=0.76):
@@ -205,11 +208,11 @@ def _chi(lb, a=0.76):
 
 _lb3 = 2.8 * math.sqrt(195 * 290 / 150) / (math.pi * math.sqrt(210000 / 355))
 chk("b1 : plat LONG (zp = 195 > 66,7) — λ = 54,366 ; λ̄LT = 0,7115 ; χLT = 0,636 ; Wel = 140 166,67 mm³ ; "
-    "Mb,Rd = Wel·χLT·fy/(0,6·γM1) = 47,92 kNm ; η = 0,814",
+    "Mb,Rd = min(Wel·χLT·fy/(0,6·γM1) = 52,72 ; Wel·fy/γM0 = 49,76) = 49,76 kNm ; η = 0,784",
     R3.long_p and pres(R3.lam_LT, 2.8 * math.sqrt(195 * 290 / 150), 1e-12) and pres(R3.lamb_LT, _lb3, 1e-12)
     and pres(R3.chi_LT, _chi(_lb3), 1e-12) and pres(R3.Wel_p, 10 * 290 ** 2 / 6, 1e-12)
-    and pres(R3.ck["plt"].Rd, 10 * 290 ** 2 / 6 * _chi(_lb3) * 355 / (0.6 * 1.1) / 1e6, 1e-12)
-    and pres(R3.ck["plt"].Rd, 47.92, 1e-3) and R3.ck["plt"].ok,
+    and pres(R3.Mb_LT, 10 * 290 ** 2 / 6 * _chi(_lb3) * 355 / (0.6 * 1.0) / 1e6, 1e-12) and pres(R3.Mb_LT, 52.72, 1e-3)
+    and pres(R3.ck["plt"].Rd, 10 * 290 ** 2 / 6 * 355 / 1e6, 1e-12) and pres(R3.ck["plt"].eta, 0.784, 1e-3) and R3.ck["plt"].ok,
     f"{R3.lam_LT} {R3.lamb_LT} {R3.chi_LT} {R3.ck['plt'].Rd}")
 # section ABCD de l'âme portée (Check 4, plat long à UNE file) : VEd·zp = 200 × 0,195 = 39,0 kNm
 # ≤ Mc,BC,Rd + Vpl,AB,Rd·(n1 − 1)·p1 = fy·tw·210²/6 + tw·e2,b·fy/√3 × 0,210
@@ -424,6 +427,8 @@ chk("charger_json ignore les clés inconnues et complète les absentes",
 
 # ================================================================
 print("\n=== 9. Régression figée (tests/ref_fpc.json) ===")
+# (24/12/2026, le harnais SUIT : « trou_surdim » porte l'avis du §3.6.1(4) — trou surdimensionné en catégorie A — et
+#  devient « à vérifier » ; ses vérifications et ses taux ne changent pas)
 with open("tests/ref_fpc.json", encoding="utf-8") as fh:
     REF = json.load(fh)
 ndiff = 0

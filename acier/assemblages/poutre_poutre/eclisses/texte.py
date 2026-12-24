@@ -51,8 +51,9 @@ def donnees(R):
 
 
 def efforts(R):
-    """Une ligne par combinaison : N, V, M, puis l'effort de chaque semelle et le boulon d'âme le plus chargé."""
-    return [c.nom + " : N = " + ES.saisie(c.N, 1) + " kN ; V = " + ES.saisie(c.V, 1) + " kN ; M = " + ES.saisie(c.M, 2) + " kNm → semelle sup. "
+    """Une ligne par combinaison : N, V, M, puis l'effort des couvre-joints de chaque semelle et le boulon d'âme le plus
+    chargé."""
+    return [c.nom + " : N = " + ES.saisie(c.N, 1) + " kN ; V = " + ES.saisie(c.V, 1) + " kN ; M = " + ES.saisie(c.M, 2) + " kNm → couvre-joints sup. "
             + F(c.F_s, 1) + " kN, inf. " + F(c.F_i, 1) + " kN (traction +) ; boulon d'âme " + F(c.Fb, 1) + " kN"
             for c in R.cas]
 

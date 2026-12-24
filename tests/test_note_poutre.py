@@ -83,6 +83,8 @@ CAS = {
 }
 CAS["deux poutres (γs différents)"] = cas((["gamma_s"], "1,15"), base=cas((S0 + ["M_inf"], 50), base=CAS["travée 30 × 60, 3Ø20, M = 120, V = 40"]))
 P.gerer_elements(CAS["deux poutres (γs différents)"], "ajouter")
+# (le harnais SUIT, audit du 23/12/2026, BETO-11 : la poutre ajoutée reprend le γs de la poutre ouverte, 1,15 ; elle repartait de 1,5)
+P.modifier(CAS["deux poutres (γs différents)"], ["gamma_s"], "1,5")
 P.modifier(CAS["deux poutres (γs différents)"], S0 + ["M_inf"], 95)
 
 BETON = NP._beton()

@@ -258,6 +258,8 @@ def normaliser(poutre: Dict) -> Dict:
             raise ValueError(f"La durée de la charge variable (« {dite} ») contredit sa nature « {lib} » "
                              f"({D.LIBELLES_DUREE[duree]}) : choisir la nature « autre » pour la saisir")
         x = ch.get("psi2")
+        if not isinstance(x, bool) and x == D.PSI2_ANCIENS.get(c["nature"]):       # une note d'avant : la table la remplace
+            x = None
         if x is not None and (isinstance(x, bool) or not isinstance(x, (int, float)) or float(x) != psi2):
             raise ValueError(f"ψ₂ ({_dire(x)}) contredit la nature « {lib} » de la charge variable (ψ₂ = {_txt(psi2)}) : "
                              f"choisir la nature « autre » pour le saisir")

@@ -47,7 +47,10 @@ chk("nouveau : la requête aboutit", r["ok"], r.get("erreur"))
 cas0 = ET.cas_actif(ET.nouvel_etat())
 ref = ET.verifier(cas0)
 chk("le taux affiché est celui du moteur, arrondi dans sa bande", r["resume"]["taux"] == C.pct(ref["taux_max"]), (r["resume"], ref["taux_max"]))
-chk("le niveau de couleur est le statut du moteur", r["resume"]["niveau"] == C.niveau(ref["taux_max"]))
+# (second audit, 23/12/2026 — suit) le garde-corps neuf ne prend pas la charge ponctuelle en tête de la NBN B 03-004 : « À vérifier » (« p » → « v »)
+chk("le niveau de couleur est le statut du moteur : « v », ce qui empêche de conclure est nommé ; la charge posée, la couleur du taux",
+    r["resume"]["niveau"] == "v" and r["resume"]["statut"] == "À vérifier" and ref["a_verifier"]
+    and req(module="garde_corps", action="modifier", etat=r["etat"], chemin=["charges", "poser_Q"], valeur="1")["resume"]["niveau"] == C.niveau(ref["taux_max"]))
 chk("l'élément gouvernant est celui du moteur", r["resume"]["gouvernant"].endswith(ref["gouvernant"]["libelle"]), r["resume"])
 lignes = re.findall(r'<div class="el[^"]*"[^>]*><div class="l1"><b>([^<]+)</b>.*?<span class="pct (\w)">([^<]+)</span>', r["resultat"], re.S)
 chk("une ligne de résultat par élément du moteur", len(lignes) == len(ref["elements"]), (len(lignes), len(ref["elements"])))
@@ -161,9 +164,10 @@ blocs_h = re.findall(r'<section class="et-bloc (\w+)" data-theme="(\d)">.*?<span
 par_bloc = {0: [e for e in ref["elements"] if e["cle"] in ET.ROLES], 1: [e for e in ref["elements"] if e["cle"] not in ET.ROLES]}
 chk("deux blocs : « Profilés » (les pièces qui se choisissent) et « Fixation » ; chacun porte l'état et le taux de sa ligne la plus chargée, "
     "et autant de lignes que le moteur a d'éléments",
+    # (second audit, 23/12/2026 — suit : « Conforme » → « À vérifier », la charge ponctuelle en tête n'est pas prise)
     [(b[1], b[2]) for b in blocs_h] == [("0", "Profilés"), ("1", "Fixation")]
-    and all(b[0] == {"p": "ok", "f": "warn", "r": "nok"}[C.niveau(max(e["taux"] for e in par_bloc[int(b[1])]))]
-            and b[3] == f"{C.STATUTS[C.niveau(max(e['taux'] for e in par_bloc[int(b[1])]))][1]} · {C.pc(C.pct(max(e['taux'] for e in par_bloc[int(b[1])])))}{C.NBSP}%"
+    and all(b[0] == "warn" and C.niveau(max(e["taux"] for e in par_bloc[int(b[1])])) != "r"
+            and b[3] == f"À vérifier · {C.pc(C.pct(max(e['taux'] for e in par_bloc[int(b[1])])))}{C.NBSP}%"
             and b[4].count('class="el vc') == len(par_bloc[int(b[1])]) for b in blocs_h), [(b[0], b[1], b[2], b[3]) for b in blocs_h])
 cmps = re.findall(r'<span class="cmp">(.*?)</span><div class="bar"', res_h)
 dm = ref["elements"][0]["detail"]

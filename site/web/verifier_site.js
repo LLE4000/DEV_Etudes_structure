@@ -714,6 +714,25 @@ const principal = async () => {
         verif(`${nom} : 0 mm est REFUSÉ (« Calcul impossible » — « Refus : hauteur nulle (H = 0 mm) ») ; 1 100 retapé, le calcul revient (78 %, GC-13), l'en-tête redit « H 1100 », sans « (défaut) », le message s'efface`,
           /^Calcul impossible/.test(r5.verdict) && /Refus : hauteur nulle \(H = 0 mm\)/.test(r5.verdict) && nu(h6.v) === '1 100' && /78\s?%/.test(r6.verdict)
           && !r6.msgs.some((x) => /Hauteur non saisie/.test(x)) && !!e6 && /^H 1\s?100 · /.test(e6.texte), JSON.stringify({ r5, h6, r6, e6 }));
+        // 4. (second audit du 23/12/2026) la charge ponctuelle en tête de la NBN B 03-004, non prise par défaut, est DITE sous le verdict,
+        // et chaque bloc est « À vérifier », jamais « Conforme » ; son bouton (44 px au doigt, dans l'écran) la pose en cas séparé
+        // (0,5 kN en logement) : l'avertissement part, les blocs sont « Conforme »
+        const POSER = '#resultat .msg button[data-chemin="charges/poser_Q"]';
+        const etatsBlocs = () => pg.$$eval('#resultat .et-bloc .et-bloc-h .e', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+        await onglet('resultat');
+        const q0 = await etatsBlocs();
+        const b0 = await pg.evaluate(([s, VIS]) => { const x = document.querySelector(s); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
+          return { msg: x.closest('.msg').textContent.replace(/\s+/g, ' ').trim(), h: Math.round(r.height), g: Math.round(r.left), d: Math.round(r.right), W: innerWidth }; }, [POSER, VIS_H]);
+        await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_non_prise_${fmt}.png`) });
+        if (b0) await toucher(POSER);
+        await calmeH();
+        const q1 = await etatsBlocs();
+        await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_posee_${fmt}.png`) });
+        const r7 = await resultatH();
+        verif(`${nom.replace('champ H', 'charge en tête')} : non prise, elle est dite (« À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 ») et les deux blocs sont « À vérifier » ; « Poser 0,5 kN en cas séparé » (${fmt === 'pc' ? '' : '44 px, '}dans l'écran) la pose : l'avertissement part, « Conforme » 78 %`,
+          !!b0 && b0.msg === 'À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé'
+          && b0.h >= (fmt === 'pc' ? 26 : 44) && b0.g >= 0 && b0.d <= b0.W && q0.length === 2 && q0.every((x) => /^À vérifier · /.test(x))
+          && q1.length === 2 && q1.every((x) => /^Conforme · /.test(x)) && /78\s?%/.test(r7.verdict) && !r7.msgs.some((x) => /À vérifier/.test(x)), JSON.stringify({ b0, q0, q1, r7 }));
         verif(`${nom} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
       } catch (e) { verif(`${nom} : le parcours va au bout`, false, String(e.message).split('\n')[0]); }
       await cx.close();
@@ -1608,6 +1627,13 @@ const principal = async () => {
           await g.waitForTimeout(150);
           await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
           await g.keyboard.press('Escape');
+          // (24/12/2026, CROI-07 : le harnais SUIT) un gabarit n'a plus de charge d'exemple ; sans charge, pas de tableau des points
+          await g.click('#sdr-phrase .sdr-mot[data-sd-mot="charge"]');
+          await g.fill('#sdr-editeur input[data-chemin="efforts/V"]', '60');
+          await g.keyboard.press('Enter');
+          await g.waitForTimeout(150);
+          await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+          await g.keyboard.press('Escape');
           await g.evaluate(() => document.querySelectorAll('#resultat details[data-pli="cordons"], #resultat details[data-pli="points"]').forEach((d) => { d.open = true; }));
           await g.waitForTimeout(100);
         }
@@ -1743,7 +1769,9 @@ const principal = async () => {
       // valeur exacte au survol), comme les pastilles du moteur ; un taux de huit chiffres en sortait
       const tt = await contexte(390, 844, true);
       if (await neuve(tt, cle, 'taux énorme')) {
-        await tt.evaluate(() => { window.__retoucher = (json) => { const r = JSON.parse(json); if (r.ok && r.resume) r.resume.taux = 12345678; return JSON.stringify(r); }; });
+        // (24/12/2026, le harnais SUIT : la note retouchée est « Non conforme », comme son taux le veut — une note sans verdict
+        //  écrit son état à la place du taux, js/notes.js etatSansVerdict)
+        await tt.evaluate(() => { window.__retoucher = (json) => { const r = JSON.parse(json); if (r.ok && r.resume) { r.resume.taux = 12345678; r.resume.niveau = 'r'; } return JSON.stringify(r); }; });
         await ajouterElement(tt);
         await tt.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
         await tt.evaluate(() => { window.__retoucher = null; });
@@ -5061,7 +5089,9 @@ const principal = async () => {
       // débord (le bout du débord gouverne : « 10,5 mm · L/383, L = 2 × 2,00 m ») et une continue à travées inégales (6 + 3 m, 120 kN
       // à 7,50 m : la travée 2, « 2,6 mm · L/1 134, L = L2 = 3,00 m », la ligne la plus longue du pied ; « L/1 135 » tant que la
       // flèche était lue sur une grille — DH2, K7.1, 16/12/2026)
-      ['debord', [['', 'ba', 'debords/1', '2', 'champ']]],
+      // (24/12/2026, le harnais suit) une charge qui couvre la barre couvre aussi le débord qu'on lui ajoute (docs/acier/BARRES_ACIER.md
+      // § 9.2) : le débord NU de cette barre se saisit — la fin des deux charges ramenée à l'appui B
+      ['debord', [['', 'ba', 'debords/1', '2', 'champ'], ['', 'ch', 'cas/0/charges/0/b', '6', 'champ'], ['', 'ch', 'cas/1/charges/0/b', '6', 'champ']]],
       ['continue_inegale', [['', 'ba', 'modele', 'continue', 'menu'], ['', 'ba', 'travees/1', '3', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
         ['', 'ch', 'cas/1/charges/1/a', '7,5', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '120', 'champ']]],
       // (DH2, K7.1, 16/12/2026) LES EXTRÊMES EXACTS lus comme l'œil les voit, sur deux barres de tests/donnees/barre_extremes_exacts.json :
@@ -5298,7 +5328,10 @@ const principal = async () => {
           const LIGNES_AME = {
             ponctuelle: [new RegExp(`^Appui A.*décision impossible : ${AME_NEUVE_MANQUE}`), new RegExp(`^Appui B.*décision impossible : ${AME_NEUVE_MANQUE}`)],
             raidisseur: [/^Charge à 3,00 m.*2 plats 70 × 8 mm/],
-            continue: [new RegExp(`^Appui A.*décision impossible : ${AME_NEUVE_MANQUE}`), new RegExp(`^Appui D.*décision impossible : ${AME_NEUVE_MANQUE}`),
+            // (24/12/2026, le harnais SUIT : la charge d'exploitation se pose travée par travée, les appuis portent plus — A et D 218 → 267 %, il y faut aussi
+            // c ; B et C 94 → 101 %, leur décision attend s_s)
+            continue: [/^Appui A.*décision impossible : s[_\s]?s et c à saisir/, new RegExp(`^Appui B.*décision impossible : ${AME_NEUVE_MANQUE}`),
+              new RegExp(`^Appui C.*décision impossible : ${AME_NEUVE_MANQUE}`), /^Appui D.*décision impossible : s[_\s]?s et c à saisir/,
               new RegExp(`^Charge à 9,00 m.*${AME_SANS_MAINTIEN} ; ajouter un maintien \\(À VÉRIFIER\\)`)],
             efforts: null, niveaux: null, prs: null,
             // (NA8) la barre à débord : l'appui A seul (l'appui B tient à la borne) ; la continue 6 + 3 m : l'appui B, la charge de 120 kN, l'appui C
@@ -5372,8 +5405,8 @@ const principal = async () => {
 
   // ---------------------------------------------------------------- les ASSEMBLAGES : ce que le lot B y a changé (17/11/2026)
   // (brief v12 § 19.1 points 3 et 4 — B5 485826f, ee7e1dc, 38c8db4, 156170e) Aux trois formats (R1), dans des notes neuves :
-  //  - le PIED DE POTEAU en vérification complète : un contrôle d'ancrage hors périmètre EC3 au-delà de 100 % (le béton
-  //    d'ancrage, 107,7 %) le fait passer « À vérifier » — la pastille du verdict, celle de l'en-tête et la bande du bloc en
+  //  - le PIED DE POTEAU en vérification complète, sous Mx = 55 kNm : un contrôle d'ancrage hors périmètre EC3 au-delà de 100 % (le
+  //    béton d'ancrage, 105,1 %) le fait passer « À vérifier » — la pastille du verdict, celle de l'en-tête et la bande du bloc en
   //    ORANGE (lues : leurs couleurs sont --vrf et --vrf-fond), la raison dans le verdict, dite UNE fois dans le résultat,
   //    sans la phrase « en information, hors verdict » ; en calcul manuel, N_Ed = 1 770 kN : « appui fjd à 107,4 %, hors
   //    calcul manuel » ;
@@ -5451,21 +5484,25 @@ const principal = async () => {
       };
       const court = (a) => JSON.stringify({ ...a, texte: undefined }).slice(0, 700);
       try {
-        // ---- le pied de poteau : vérification complète (note neuve), puis calcul manuel à 1 770 kN
+        // ---- le pied de poteau : vérification complète (note neuve, Mx = 55 kNm), puis calcul manuel à 1 770 kN
+        // (24/12/2026, le harnais SUIT la raideur corrigée d'une tige : sous Mx = 50, le défaut, le béton d'ancrage passe de 107,7 à
+        //  95,9 % et la note neuve est « Conforme » ; sous 55, il est à 105,1 % : l'état que ce contrôle montre)
         await neuveA(`Pied lot B · ${fmt}`);
         await menuA('#donnees select[data-chemin="type"]', 'platine_beton');
         await boutonA(`#donnees button[data-chemin="v/mode"][data-valeur="${COMPLET}"]`);
+        await champA('#donnees input[data-chemin="v/Mx_Ed"]', '55');
         const a1 = await lireA();
         // (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête — c'est UN message « À vérifier — … »)
-        verif(`assemblages · pied de poteau · ${fmt} : en vérification complète, la note neuve est « À VÉRIFIER », en ORANGE — la pastille de l'en-tête et la bande du bloc (« À vérifier · 56 % ») ; plus de gros taux en tête ; la raison dans UN message (« À vérifier — béton d'ancrage à 107,7 %, hors périmètre EC3 »), dite UNE fois, sans « en information, hors verdict »`,
-          !a1.gros && a1.msgs.filter((x) => /^À vérifier — béton d'ancrage à 107,7 %, hors périmètre EC3$/.test(x)).length === 1
+        verif(`assemblages · pied de poteau · ${fmt} : en vérification complète, Mx = 55 kNm — « À VÉRIFIER », en ORANGE — la pastille de l'en-tête et la bande du bloc (« À vérifier · 60 % ») ; plus de gros taux en tête ; la raison dans UN message (« À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3 »), dite UNE fois, sans « en information, hors verdict »`,
+          !a1.gros && a1.msgs.filter((x) => /^À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3$/.test(x)).length === 1
           && !!a1.entete && a1.entete.niveau === 'v' && a1.entete.fond === a1.vrf
-          && !!a1.bloc && a1.bloc.orange && /^À vérifier · 56 %$/.test(a1.bloc.etat) && a1.bloc.fond === a1.vrfFond && !a1.corriger
-          && (a1.texte.match(/107,7 %/g) || []).length === 1 && !/en information, hors verdict/i.test(a1.texte), court(a1));
+          && !!a1.bloc && a1.bloc.orange && /^À vérifier · 60 %$/.test(a1.bloc.etat) && a1.bloc.fond === a1.vrfFond && !a1.corriger
+          && (a1.texte.match(/105,1 %/g) || []).length === 1 && !/en information, hors verdict/i.test(a1.texte), court(a1));
         await onglet('resultat');
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_pied_a_verifier_${fmt}.png`) });
         await onglet('donnees');
         await boutonA(`#donnees button[data-chemin="v/mode"][data-valeur="${MANUEL}"]`);
+        await champA('#donnees input[data-chemin="v/Mx_Ed"]', '50');
         await champA('#donnees input[data-chemin="v/N_Ed"]', '1770');
         const a2 = await lireA();
         verif(`assemblages · pied de poteau · ${fmt} : en calcul manuel, N_Ed = 1 770 kN — « À VÉRIFIER », en orange (« À vérifier · 100 % ») ; la raison dans un message (« À vérifier — appui fjd à 107,4 %, hors calcul manuel »)`,
@@ -9963,6 +10000,13 @@ const principal = async () => {
       verif(`boulons ${nomF} : chaque TEXTE de cote des dessins tient dans son SVG, à 2 px au moins du bord (getBBox contre la viewBox) — M16 8.8 à l'ouverture, « Agrandir la fiche », précontraint`,
         Object.values(textes).every((x) => x.n >= 8 && !x.hors.length), JSON.stringify(textes));
       await g.screenshot({ path: path.join(OUT, `site_bib_acier_boulons_precontraints_${nomF}.png`), fullPage: tel });
+      // (24/12/2026) l'EN 14399-4 (HV) n'a que la 10.9 : HV choisi avec la 8.8 — dit à l'écran, et la 10.9 retenue
+      await choisir(g, '#bib-tableau .seg[data-param="systeme"] button[data-valeur="hv"]', doigt);
+      const p4 = await etatAcier(g), dit4 = await g.evaluate(() => { const t = document.getElementById('toast'); return t && !t.hidden && t.checkVisibility() ? t.textContent : ''; });
+      verif(`boulons ${nomF} : système HV choisi avec la 8.8 — « 8.8 n'existe pas en système HV », VU ; la matrice n'a plus que la 10.9, la tête « HV 10.9 », F_p,C = 171,50 kN, plus aucune 8.8 dans la fiche`,
+        /8\.8 n'existe pas en système HV \(EN 14399-4 : 10\.9\) : 10\.9 retenue/.test(dit4) && JSON.stringify(p4.classes) === '["10.9"]' && p4.q.classe === '10.9'
+        && JSON.stringify(p4.marquage) === '["M20","HV 10.9"]' && /171,50 kN/.test(p4.outil) && !/8\.8/.test(p4.fiche + p4.outil + p4.intro), JSON.stringify({ dit4, p4 }).slice(0, 900));
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_boulons_hv_${nomF}.png`), fullPage: tel });
       // les dessins difficiles, au PC et au téléphone : la fiche et « Agrandir la fiche »
       if (nomF === 'pc' || tel) {
         const durs = [];
@@ -10746,6 +10790,51 @@ const principal = async () => {
         await g.locator('#bib-tableau .rdm-res').screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}_resultats.png`) });
         await g.locator('#bib-bande').screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}_bande.png`) });
       }
+      // ---- (24/12/2026, docs/site/BIBLIOTHEQUE_AUTRES.md § 12 et § 13) LE MOMENT DE TORSION d'une plaque et LA CORNIÈRE libre
+      // latéralement, aux quatre formats, lus comme l'œil les voit : chaque ligne neuve des résultats VUE, dans l'écran, non coupée.
+      // Trois appuis et un long bord libre (2 × 0,4 m, 30 mm, 200 kN/m²) : M_max = 18,11 kN·m/m (avant : 10,28) ; L 100×100×10
+      // de 3 m sous 3 kN/m : 13,01 mm vers le bas et 7,63 de côté (avant : 8,53, le calcul d'une cornière tenue).
+      const lignesVues = (pg) => pg.evaluate(() => {
+        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        const net = (e) => (e ? e.textContent : '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+        const bon = (e) => { const r = e.getBoundingClientRect(); return vis(e) && r.width > 0 && r.left >= -0.5 && r.right <= innerWidth + 0.5 && e.scrollWidth <= e.clientWidth + 1; };
+        return [...document.querySelectorAll('#bib-tableau .rdm-res tr')].map((tr) => ({ s: net(tr.querySelector('th')), v: net(tr.querySelector('td.v')),
+          bon: [...tr.children].every(bon) }));
+      });
+      await g.goto(`${BASE}/bibliotheque-autres?rubrique=plaques&vue=calculer&a=2&b=0,4&t=30&q=200&mat=acier&bx0=A&bxa=A&by0=A&byb=L`);
+      await attendreAutres(g);
+      const lp = await lignesVues(g);
+      const attenduP = [['Mxy', '16,85 kN·m/m'], ['Mmax', '18,11 kN·m/m'], ['R', '33,71 kN'], ['R', '31,91 kN'], ['σmax', '120,7 MPa'], ['σvM', '194,6 MPa']];
+      verif(`bibliothèque autres ${nomF} · plaque à trois appuis et un long bord libre : M_xy, M_max = 18,11 kN·m/m (avant : 10,28), les forces de coin 33,71 et 31,91 kN, σ_max = 120,7 et σ_vM = 194,6 MPa — chaque ligne VUE, dans l'écran, non coupée`,
+        attenduP.every(([s, v]) => lp.some((x) => x.s === s && x.v === v && x.bon)), JSON.stringify(lp));
+      await g.locator('#bib-tableau .rdm-res').screenshot({ path: path.join(OUT, `site_bib_autres_plaque_torsion_${nomF}.png`) });
+      await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&vue=calculer&L1=3&v1=3&fam=L&profil=${encodeURIComponent('L 100x100x10')}&g=f`);
+      await attendreAutres(g);
+      await g.screenshot({ path: path.join(OUT, `site_bib_autres_corniere_libre_${nomF}.png`) });
+      // la hauteur qu'un toucher ATTEINT : à la tablette, un bouton dessiné sur 24 px en prend 44 (css/bibliotheque.css) ; au téléphone,
+      // celle des autres choix de la barre
+      const lc = await lignesVues(g), segs = await g.evaluate(() => {
+        const choix = (cle) => [...document.querySelectorAll(`.bib-barre .seg[data-param="${cle}"] button`)];
+        const atteint = (e) => { const r = e.getBoundingClientRect(); let k = 0;
+          for (let d = -30; d <= 30; d += 1) { const q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + d); if (q && q.closest('button') === e) k += 1; }
+          return k; };
+        choix('lat')[0].scrollIntoView({ block: 'center' });
+        const res = { axe: choix('axe').map(atteint), lat: choix('lat').map((e) => { const r = e.getBoundingClientRect();
+          return [e.dataset.valeur, e.classList.contains('on'), atteint(e), r.left >= 0 && r.right <= innerWidth && e.checkVisibility()]; }) };
+        scrollTo(0, 0);
+        return res;
+      });
+      verif(`bibliothèque autres ${nomF} · une cornière : « Latéralement » (libre au départ | tenue), VU, ${tel ? 'aussi haut sous le doigt que « Flexion autour de »' : doigt ? '40 px au doigt' : 'à la souris'} ; flèche 13,01 mm, flèche latérale 7,63 mm, 170,5 MPa — chaque ligne vue, non coupée`,
+        JSON.stringify(segs.lat.map((s) => s.slice(0, 2))) === '[["libre",true],["tenue",false]]' && segs.axe.length === 2
+        && segs.lat.every((s) => s[3] && s[2] >= (tel ? Math.max(28, Math.min(...segs.axe) - 1) : doigt ? 40 : 23))
+        && [['fmax', '13,01 mm'], ['flat', '7,63 mm'], ['σmax', '170,5 MPa']].every(([s, v]) => lc.some((x) => x.s === s && x.v === v && x.bon)), JSON.stringify({ segs, lc }));
+      const tenue = g.locator('.bib-barre .seg[data-param="lat"] button[data-valeur="tenue"]');
+      if (doigt) await tenue.tap(); else await tenue.click();
+      await calmeAutres(g);
+      const lt = await lignesVues(g), hyp = (await g.locator('#bib-tableau .rdm-feuille').textContent()).replace(/[\s\u00a0\u202f]+/g, ' ');
+      verif(`bibliothèque autres ${nomF} · la même, « tenue » : 8,53 mm et 137,1 MPa, sans flèche latérale, l'hypothèse dit « tenue latéralement sur toute sa longueur », l'adresse la garde`,
+        lt.some((x) => x.s === 'fmax' && x.v === '8,53 mm') && lt.some((x) => x.s === 'σmax' && x.v === '137,1 MPa') && !lt.some((x) => x.s === 'flat')
+        && /tenue latéralement sur toute sa longueur/.test(hyp) && (await adresse(g)).lat === 'tenue', JSON.stringify({ lt, q: await adresse(g) }));
       // l'IMPRESSION d'une fiche, sans rien saisir (une page neuve : l'adresse de la fiche seule)
       await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&fiche=appuis_P`);
       await attendreAutres(g);
@@ -10837,9 +10926,13 @@ const principal = async () => {
     const SQ = `${BASE}/bibliotheque-autres?rubrique=sections`;
     const FORMATS_SQ = [['tel', 390, 844, true], ['tel500', 390, 500, true], ['tablette', 1180, 820, true], ['portrait', 820, 1180, true], ['pc', 1440, 900, false]];
     const norm = (t) => String(t ?? '').replace(/[  ]/g, ' ').trim();
+    // (24/12/2026) l'éditeur ne se dit occupé (aria-busy) qu'après 300 ms d'attente : regarder une seule fois, avant, lisait l'ANCIEN résultat
+    // quand la machine est chargée (« CHS ×3 : A = 334,06 » pour 303,74). On laisse passer ces 300 ms, puis on attend la réponse.
     const sqCalme = async (g, ms = 300) => {
-      await g.waitForFunction(() => { const c = document.querySelector('[data-sq-editeur]'); return c && !c.hasAttribute('aria-busy'); }, null, { timeout: 60000 });
-      await g.waitForTimeout(ms);
+      const libre = () => g.waitForFunction(() => { const c = document.querySelector('[data-sq-editeur]'); return c && !c.hasAttribute('aria-busy'); }, null, { timeout: 60000 });
+      await libre();
+      await g.waitForTimeout(Math.max(ms, 400));
+      await libre();
     };
     const sqOuvrir = async (g, suite = '') => {
       await g.goto(SQ + suite);
@@ -11762,6 +11855,16 @@ const principal = async () => {
         mes.page <= w && !mes.hors.length && mes.nPastilles >= 3 && !mes.pasRondes.length && !mes.debordent.length && !mes.petites.length
         && mes.auDoigt === doigt && (!doigt || (!mes.basses.length && !mes.etroites.length && mes.nCibles >= 10)), JSON.stringify(mes));
       await photo(g, `${nomF}_projet`, 'projets');
+      // (24/12/2026) la pastille d'une note sans verdict écrit son ÉTAT (js/notes.js, etatSansVerdict) : le plus long tient entier dans la
+      // colonne du résultat — elle le coupait, taillée pour un taux ; posé dans la case, mesuré, puis la case remise
+      const PASTILLE_D_ETAT = 'À compléter';           // (le plus long des états courts : tests/test_niveau_note.py lie cette copie)
+      a = await g.evaluate((t) => { const td = document.querySelector('#pj-liste tr[data-note] .bu-r'), garde = td.innerHTML;
+        td.innerHTML = '<span class="chip c"></span>'; td.firstChild.textContent = t;
+        const r = td.firstChild.getBoundingClientRect(), d = td.getBoundingClientRect();
+        td.innerHTML = garde;
+        return { pastille: [Math.round(r.left), Math.round(r.right)], case: [Math.round(d.left), Math.round(d.right)] }; }, PASTILLE_D_ETAT);
+      verif(`${dit} · la page d'un projet : la plus longue pastille d'état (« ${PASTILLE_D_ETAT} ») tient entière dans la case du résultat`,
+        a.pastille[1] - a.pastille[0] > 40 && a.pastille[0] >= a.case[0] && a.pastille[1] <= a.case[1], JSON.stringify(a));
 
       // ---- ranger la note dans un autre sous-projet : elle y passe, sans changer de date
       await g.selectOption(`.bu-ranger[data-ranger="${idNote}"]`, 's:Charpente');
@@ -12083,7 +12186,13 @@ const principal = async () => {
         await pretEcran(g, { apres: await ouvrir(g, `${BASE}/${adresse}`) });
         await g.waitForFunction(() => { const r = document.getElementById('resultat'); return r && !r.querySelector('.attente') && r.textContent.trim().length > 20; }, null, { timeout: 120000 }).catch(() => {});
         if (!sansMarque) await g.waitForSelector('#resultat > .et-verif', { timeout: 120000, state: 'attached' });
-        if (tel) await g.click('.mtabs [data-onglet="resultat"]');
+        // (24/12/2026) au téléphone, la page « phrase » des soudures n'a pas d'onglets : son résultat est sous la phrase
+        const onglet = g.locator('.mtabs [data-onglet="resultat"]');
+        if (tel && await onglet.isVisible()) await onglet.click();
+        else {        // (24/12/2026, le harnais SUIT) une note de soudures neuve ouvre « Où sont les cordons » PAR-DESSUS le résultat, tablette debout : on ferme le volet
+          const fermer = g.locator('button[aria-label^="Fermer"]:visible').first();
+          if (!await g.evaluate(() => document.getElementById('resultat').checkVisibility({ visibilityProperty: true })) && await fermer.count()) await fermer.click();
+        }
         await g.waitForTimeout(sansMarque ? 900 : 350);
         if (sansMarque) return g.evaluate(() => ({ n: document.querySelectorAll('#resultat .et-verif').length, pied: document.querySelectorAll('#resultat .pfoot, #resultat .legend').length,
           dit: /Module à vérifier|Module vérifié|Module à revérifier/.test(document.getElementById('resultat').textContent), resultat: document.getElementById('resultat').textContent.trim().length }));

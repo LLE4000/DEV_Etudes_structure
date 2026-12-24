@@ -15,6 +15,15 @@ import { bandeauDemarrage, lectureSeule, TEXTE_DEMARRAGE, ACTIONS_SANS_MOTEUR, t
 const ZONES_LECTURE = ["#bib-menu", "#bib-barre", ".top", ".mhead"];
 const PANNEAUX_OCCUPES = ["#bib-tableau"];
 
+// Ce que l'adresse porte d'une réponse : la rubrique, puis chacun de ses paramètres — l'écran ouvert, et lui seul : ce que la
+// rubrique garde des autres éléments regardés (« memoire », api_web/biblio_enrobages.py) reste dans la page
+export function parametresDe(r) {
+  const u = new URLSearchParams();
+  u.set("rubrique", r.rubrique);
+  for (const [k, v] of Object.entries(r.params)) if (k !== "memoire" && v !== null && v !== undefined && v !== "") u.set(k, String(v));
+  return u;
+}
+
 // ``hote`` : le corps de la page ; ``ctx`` : { params, bibliotheque, moteur, signal, adresse, titre, annoncer… }.
 // Rend { fermer } tout de suite.
 export function ouvrirBibliotheque(hote, ctx) {
@@ -37,9 +46,7 @@ export function ouvrirBibliotheque(hote, ctx) {
     demander: (rubrique, params, o) => client.demander({ action: "consulter", bibliotheque: BIB, rubrique, params }, o),
     apres: (r) => {
       // l'adresse suit : la rubrique, puis chaque paramètre ; le titre de l'onglet aussi
-      const u = new URLSearchParams();
-      u.set("rubrique", r.rubrique);
-      for (const [k, v] of Object.entries(r.params)) if (v !== null && v !== undefined && v !== "") u.set(k, String(v));
+      const u = parametresDe(r);
       ctx.adresse(`?${u}`);
       ctx.titre(`${r.titre} · ${TITRE} · Stab Méthodes`);
       if (!pret) {

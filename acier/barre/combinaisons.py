@@ -6,9 +6,8 @@ d'exploitation par catégorie, A à H (les fluides et matières stockés : E) ; 
 actions d'exécution et les machines, dont ψ₀ est SAISI, sans défaut (tableau A1.1 ANB, notes 1 et 2). Les γ et les ψ
 viennent de la table des paramètres (acier/barre/parametres.py). Pas de « tassements ».
 
-EUROCODE (NBN EN 1990 ANB:2021, classe CC2) — pour chaque ARRANGEMENT des cas variables (chacun présent ou absent : la
-disposition défavorable, travée par travée), chaque JEU de γ_G (γ_G,sup ou γ_G,inf pour chaque source permanente) et
-chaque nature EN TÊTE parmi les présentes :
+EUROCODE (NBN EN 1990 ANB:2021, classe CC2) — pour chaque ARRANGEMENT des cas variables (chacun présent ou absent), chaque
+JEU de γ_G (γ_G,sup ou γ_G,inf pour chaque source permanente) et chaque nature EN TÊTE parmi les présentes :
 
     (6.10)    Σ γ_G·G + γ_Q·Q_1 + Σ γ_Q·ψ₀,i·Q_i            γ_G,sup = 1,35 ; γ_G,inf = 1,00 ; γ_Q = 1,5
     (6.10a)   Σ γ_G·G + Σ γ_Q·ψ₀,i·Q_i                     toutes à ψ₀ ; Q_1, l'accompagnement principal, à son ψ₀,₁
@@ -35,6 +34,12 @@ cas garde le ψ₀ du tableau ; quand deux actions de courte durée suivent une 
 
 MÉTHODE ELS (charges de service) — pour chaque arrangement : G + ΣQ, tout à 100 % (décision du bureau du 16/11/2026,
 brief § 13.2 point 5).
+
+UNE CHARGE D'EXPLOITATION, TRAVÉE PAR TRAVÉE (24/12/2026 ; acier/barre/dispositions.py) : sur une barre à plusieurs travées
+ou à débord, le moteur donne chaque charge d'exploitation coupée aux appuis. Les MORCEAUX d'un cas (« cas », « morceau »)
+vont ensemble dans les arrangements ci-dessus ; les ``dispositions`` défavorables où une partie d'entre eux est présente
+s'y ajoutent, chacune avec les abscisses où elle est la plus défavorable (« ou »), et le nom la dit : « 1,35·G + 1,5·Q
+(L1, L3) ». Un seul γ_Q et un seul ψ₀ par nature, quels que soient les morceaux présents.
 """
 import math
 from itertools import combinations, product
@@ -93,13 +98,18 @@ def _options(options: Optional[Dict]) -> Dict:
 
 def _nom(cas: Sequence[Dict], f: Sequence[float], perm: Sequence[int], suffixe: str = "") -> str:
     """« 1,35·G + 1,5·Q » : plusieurs cas permanents au MÊME γ s'écrivent « G » (chacun sinon) ; un facteur 1 ne s'écrit
-    pas ; les permanents d'abord ; ``suffixe`` : « (6.10a) » ou « (6.10b) »."""
+    pas ; les permanents d'abord ; ``suffixe`` : « (6.10a) » ou « (6.10b) ». Une charge d'exploitation présente en partie dit
+    ses morceaux : « 1,5·Q (L1, L3) »."""
     var = [i for i in range(len(cas)) if i not in perm]
     if len(perm) > 1 and len({round(f[i], 12) for i in perm}) == 1 and all(cas[i]["nom"] != "G" for i in var):
         termes = [(f[perm[0]], "G")]
     else:
         termes = [(f[i], cas[i]["nom"]) for i in perm]
-    termes += [(f[i], cas[i]["nom"]) for i in var]
+    for g in _groupes(cas, var):
+        la = [i for i in g if f[i] != 0]
+        morceaux, presents = ([cas[i]["morceau"] for i in x if cas[i].get("morceau")] for x in (g, la))
+        if la:
+            termes.append((f[la[0]], cas[g[0]]["nom"] + (f" ({', '.join(presents)})" if len(presents) < len(morceaux) else "")))
     return " + ".join(nom if abs(x - 1.0) < 1e-12 else f"{_fr(x)}·{nom}" for x, nom in termes if x != 0) + suffixe
 
 
@@ -117,10 +127,21 @@ def _trier(cas: Sequence[Dict]):
     return perm, var
 
 
-def _arrangements(var: Sequence[int]):
-    for k in range(len(var) + 1):
-        for s in combinations(var, k):
-            yield s
+def _groupes(cas: Sequence[Dict], var: Sequence[int]) -> List[List[int]]:
+    """Les cas variables, chacun avec TOUS ses morceaux (acier/barre/dispositions.couper) : des listes de rangs."""
+    out: Dict = {}
+    for i in var:
+        c = cas[i].get("cas")
+        out.setdefault(("seul", i) if c is None else c, []).append(i)
+    return list(out.values())
+
+
+def _arrangements(cas: Sequence[Dict], var: Sequence[int]):
+    """Chaque cas variable présent (tous ses morceaux) ou absent."""
+    groupes = _groupes(cas, var)
+    for k in range(len(groupes) + 1):
+        for gs in combinations(groupes, k):
+            yield tuple(i for g in gs for i in g)
 
 
 # ------------------------------------------------------------------ les sources permanentes
@@ -197,17 +218,20 @@ def _courte(cas: Sequence[Dict], s: Sequence[int], nature: str) -> bool:
     return nature in COURTES or all(cas[i].get("courte_duree") is True for i in s if cas[i]["nature"] == nature)
 
 
-def _generer(cas: Sequence[Dict], P: Dict, o: Dict, perm: Sequence[int], var: Sequence[int], srcs: List[List[int]]) -> List[Dict]:
+def _generer(cas: Sequence[Dict], P: Dict, o: Dict, perm: Sequence[int], var: Sequence[int], srcs: List[List[int]],
+             dispositions: Sequence[Dict] = ()) -> List[Dict]:
     ab = o["expression"] == "6.10ab"
     xi = P["xi_geotechnique"] if o["geotechnique"] else P["xi"]
     regle = o["regle_courte_duree"]
     jeux = list(product((True, False), repeat=len(srcs)))
-    out, vus = [], set()
+    out, vus = [], {}
+    # les cas entiers, vérifiés partout ; puis les dispositions des charges d'exploitation, chacune là où elle est défavorable
+    essais = [(jeu, [(s, None) for s in _arrangements(cas, var)]) for jeu in jeux] + [(d["jeu"], [(d["s"], d["ou"])]) for d in dispositions if d["ou"]]
     for expr in (("6.10a", "6.10b") if ab else ("6.10",)):
         g_sup = P["gamma_G_sup"] * (xi if expr == "6.10b" else 1.0)
-        for jeu in jeux:
+        for jeu, arrangements in essais:
             gam = {i: (g_sup if sup else P["gamma_G_inf"]) for src, sup in zip(srcs, jeu) for i in src}
-            for s in _arrangements(var):
+            for s, ou in arrangements:
                 if not s and ((jeu and not any(jeu)) or expr == "6.10b"):
                     continue                    # G seul : 1,00·G = 1,35·G / 1,35 ; (6.10b) = ξ fois (6.10a) sur les G défavorables
                 for tete in sorted({cas[i]["nature"] for i in s}) or [None]:
@@ -226,19 +250,21 @@ def _generer(cas: Sequence[Dict], P: Dict, o: Dict, perm: Sequence[int], var: Se
                             cles.add(NATURES[n][1])
                         if regle and n != tete and n in COURTES and tete_courte:
                             p = P["psi0_courte_duree"]
-                            courtes.append(cas[i]["nom"])
+                            courtes.append(cas[i]["nom"])      # (la neige et le vent ne se coupent pas : un nom, un cas)
                         psi0[cas[i]["nom"]] = p
                         f[i] = P["gamma_Q"] * p
                     suivantes = {cas[i]["nature"] for i in s if cas[i]["nature"] != tete and _courte(cas, s, cas[i]["nature"])}
                     limite = bool(regle and tete is not None and not tete_courte and len(suivantes) >= 2 and suivantes & set(COURTES))
                     cle_f = tuple(round(x, 12) for x in f)
+                    if cle_f in vus and ou and vus[cle_f]["ou"]:
+                        vus[cle_f]["ou"] = vus[cle_f]["ou"] + ou          # (γ_G,sup = γ_G,inf : la même combinaison, deux fois utile)
                     if cle_f in vus or not any(f):
                         continue
-                    vus.add(cle_f)
-                    out.append({"nom": _nom(cas, f, perm, SUFFIXES[expr]), "facteurs": f, "expression": expr,
+                    out.append({"nom": _nom(cas, f, perm, SUFFIXES[expr]), "facteurs": f, "ou": ou, "expression": expr,
                                 "dominante": None if expr == "6.10a" else tete, "principale": tete if expr == "6.10a" else None,
                                 "psi": sorted(cles), "psi0": psi0, "courte_duree": courtes, "limite": limite,
                                 "gamma_G": {cas[i]["nom"]: ("sup" if g > P["gamma_G_inf"] else "inf") for i, g in gam.items()}})
+                    vus[cle_f] = out[-1]
     return out
 
 
@@ -254,8 +280,9 @@ def _budget(n: int, n_une: int, n_src: int) -> None:
     raise Refus(f"{n} combinaisons, {plafond} au plus : {quoi}")
 
 
-def elu(cas: Sequence[Dict], P: Dict, options: Optional[Dict] = None) -> List[Dict]:
-    """Les combinaisons fondamentales : [{"nom", "facteurs": [γ de chaque cas], "expression" (« 6.10 » | « 6.10a » |
+def elu(cas: Sequence[Dict], P: Dict, options: Optional[Dict] = None, dispositions: Sequence[Dict] = ()) -> List[Dict]:
+    """Les combinaisons fondamentales : [{"nom", "facteurs": [γ de chaque cas], "ou" (None : à vérifier partout ; [(x1, x2)…],
+    m : là où une des ``dispositions`` de dispositions.chercher est la plus défavorable), "expression" (« 6.10 » | « 6.10a » |
     « 6.10b »), "dominante" (la nature en tête ; None en (6.10a)), "principale" (en (6.10a)), "psi": [clés ψ du tableau
     employées], "psi0": {cas: ψ₀ employé}, "courte_duree": [cas à ψ₀ = 0,3], "limite" (la règle de courte durée n'est
     pas appliquée en entier), "gamma_G": {cas permanent: « sup » | « inf »}}]. ``options`` : la clé « combinaisons » de
@@ -267,9 +294,10 @@ def elu(cas: Sequence[Dict], P: Dict, options: Optional[Dict] = None) -> List[Di
     if manque:
         raise AFournir(manque)
     srcs = sources(cas, perm)
-    out = _generer(cas, P, o, perm, var, srcs)
-    if len(out) > COMBINAISONS_MAX:
-        _budget(len(out), len(_generer(cas, P, o, perm, var, [sum(srcs, [])] if srcs else [])), len(srcs))
+    out = _generer(cas, P, o, perm, var, srcs, dispositions)
+    n = sum(1 for c in out if c["ou"] is None)                   # (les dispositions ne refusent pas une barre : elles sont peu, et vérifiées par endroits)
+    if n > COMBINAISONS_MAX:
+        _budget(n, len(_generer(cas, P, o, perm, var, [sum(srcs, [])] if srcs else [])), len(srcs))
     return out
 
 
@@ -282,17 +310,23 @@ def controler(cas: Sequence[Dict], options: Optional[Dict] = None, P: Optional[D
     return len(elu(provisoires, P, o))
 
 
-def service(cas: Sequence[Dict], options: Optional[Dict] = None) -> List[Dict]:
+def service(cas: Sequence[Dict], options: Optional[Dict] = None, dispositions: Sequence[Dict] = ()) -> List[Dict]:
     """Les combinaisons de service de la méthode ELS : G + ΣQ à 100 %, pour chaque arrangement des cas variables
-    (``options`` n'y change rien : la décision du bureau, § 13.2 point 5)."""
+    (``options`` n'y change rien : la décision du bureau, § 13.2 point 5) et chaque disposition défavorable des charges
+    d'exploitation (« ou », comme ``elu`` ; « fleche » : les rangs des travées dont elle donne la plus grande flèche)."""
     perm, var = _trier(cas)
+    lieux: Dict[tuple, Dict] = {tuple(s): {"ou": None, "fleche": None} for s in _arrangements(cas, var)}
+    for d in dispositions:
+        x = lieux.setdefault(tuple(d["s"]), {"ou": [], "fleche": []})
+        if x["ou"] is not None:                                      # (un cas entier : partout déjà)
+            x["ou"], x["fleche"] = x["ou"] + d["ou"], x["fleche"] + d["fleche"]
     out = []
-    for s in _arrangements(var):
+    for s, x in lieux.items():
         f = [0.0] * len(cas)
         for i in list(perm) + list(s):
             f[i] = 1.0
         if any(f):
-            out.append({"nom": _nom(cas, f, perm), "facteurs": f, "dominante": None, "psi": []})
+            out.append({"nom": _nom(cas, f, perm), "facteurs": f, "dominante": None, "psi": [], **x})
     return out
 
 

@@ -60,6 +60,8 @@ from acier import projet as PJ
 from acier.profiles.designation import ecrite
 from acier import registre as RG
 from acier.assemblages import propositions as PR
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 # le TAUX d'un assemblage (son η max, porté au rapport d'une pince non conforme) : une source pour l'écran, le
 # document du site, le rapport de Streamlit et la note A3 (relecture NA3 du 13/12/2026)
 from acier.assemblages.taux_assemblage import (alerte_gouverne, eta_vu, eta_assemblage as eta_R,  # noqa: F401
@@ -77,7 +79,7 @@ CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok", "v": "warn"}
 # la rubrique SECONDAIRE des sept configurations : « Options » (coefficients, modèle, prédimensionnement, note, cartouche)
 SECONDAIRES = frozenset({"op"})
 
-VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
+VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT
 NIVEAUX_COTATION = (("0", "Simple"), ("1", "Édition"), ("2", "Toutes"))   # « Vue simple », « Complète » : rognés à 1024 px
 MODE_VERIF = "VÉRIFICATION"                # le seul mode de calcul de l'écran du site (``sans_mode_predim``)
 UNITES = {"kNm": "kN·m", "MPa": "N/mm²", "-": ""}
@@ -95,8 +97,13 @@ COMPTES_MAXI = {"n1_u": 50, "n1S_u": 50, "n1P_u": 50, "n_ax": 20, "n_ay": 20,
                 "nr_s": 8, "nr_i": 8, "nr_w": 8, "nc_w": 5}
 # les grandeurs qui peuvent être négatives (signe = sens) ; les autres dimensions sont ≥ 0
 SIGNEES = {"V_Ed", "N_Ed", "M_Ed", "H_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", "xN", "yN", "d_top"}
-# les coefficients et résistances strictement positifs (une division par zéro donnerait des taux absurdes)
-POSITIVES = re.compile(r"^(g_M\w*|g_c|g_Mc|fy_u|fu_u|bw_u|eta_c|k_e1|k_p1|k_e2|k_rot|a_cc)$")
+# les coefficients et résistances strictement positifs (une division par zéro donnerait des taux absurdes), et l'épaisseur et la
+# largeur d'un plat ou d'une platine, la longueur, le massif et l'ancrage d'un pied : à 0, la pièce n'existe pas
+POSITIVES = re.compile(r"^(g_M\w*|g_c|g_Mc|fy_u|fu_u|bw_u|eta_c|k_e1|k_p1|k_e2|k_rot|a_cc|tp_u|bp_u|lp_u|hc_u|hef)$")
+# … et ceux qui, en plus, ne dépassent pas 1 : μ (Tableau 3.7 : 0,2 à 0,5 ; au-delà, sur essais — le moteur le dit), k_s
+# (Tableau 3.6), le rapport des efforts ELS / ELU, la réduction du groupe P. « 3 » tapé pour « 0,3 » rendait « Conforme »
+# un joint à 177 % (24/12/2026) ; une seule table pour toutes les attaches, à la saisie et à l'ouverture d'une note
+MAXI_UN = frozenset({"mu_s", "k_s", "k_ser", "k_rot"})
 # les dimensions saisies d'un profil, d'une cornière, d'un acier personnalisés, reprises de la pièce qu'on quitte
 PERSO_PROFIL = {"prof_P": "P", "prof_S": "S"}
 PERSO_ACIER = (("fy_u", "fy"), ("fu_u", "fu"), ("bw_u", "bw"))
@@ -554,6 +561,11 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
     x = C.lire_nombre(valeur)
     if x is None:
         return None, f"Nombre illisible : « {valeur} »"
+    if not math.isfinite(x):                      # une note abîmée (« NaN », « Infinity ») : le moteur la lirait 0
+        return None, f"{_nom_champ(cfg, k)} : un nombre est attendu (« {valeur} »)"
+    if k == "d0_u" and x > 0 and x <= (_diametre(u) or 0):
+        return None, (f"{_nom_champ(cfg, k)} : un diamètre plus grand que celui du boulon ({u.get('boulon_u')}) est attendu "
+                      f"(« {valeur} »)")
     if k in COMPTES or k in cfg.entiers:
         if x < 1 or abs(x - round(x)) > 1e-9:
             return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {valeur} » ; un arrondi "
@@ -561,11 +573,18 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
         if x > COMPTES_MAXI.get(k, x):
             return None, f"{_nom_champ(cfg, k)} : {COMPTES_MAXI[k]} au plus (« {valeur} »)"
         return float(round(x)), None
+    if k in MAXI_UN and not 0 < x <= 1:
+        return None, f"{_nom_champ(cfg, k)} : une valeur entre 0 (exclu) et 1 est attendue (« {valeur} »)"
     if POSITIVES.match(k) and x <= 0:
         return None, f"{_nom_champ(cfg, k)} : une valeur strictement positive est attendue"
     if x < 0 and k not in SIGNEES:
         return None, f"{_nom_champ(cfg, k)} : une valeur positive ou nulle est attendue (« {valeur} »)"
     return x, None
+
+
+def _diametre(u: Dict) -> Optional[float]:
+    """Le diamètre du boulon choisi, None s'il n'est pas au catalogue."""
+    return next((b["d"] for b in DB["boulons"] if b["n"] == u.get("boulon_u")), None)
 
 
 def _nom_champ(cfg: Config, k: str) -> str:
@@ -640,13 +659,24 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     if k in cfg.sur_saisie:                       # pied : la bascule de mode reprend la disposition
         return cfg.sur_saisie[k](cfg, el, x)
     ancien = u.get(k)
-    u[k] = x
+    u.update(avec_boulon(u, x) if k == "boulon_u" else {k: x})      # (le trou imposé suit le boulon)
     if x == PERSO and ancien != PERSO:
         if k in PERSO_PROFIL or k == "corn_u":
             _reprendre_profil(cfg, u, k, ancien)
         elif k.startswith("nu_"):
             _reprendre_acier(cfg, u, k, ancien)
     return None
+
+
+def avec_boulon(u: Dict, nom: str) -> Dict:
+    """Ce que le choix du boulon ``nom`` écrit dans les saisies ``u`` : le boulon, et son trou quand un trou est IMPOSÉ —
+    celui du boulon qu'on quitte, reporté (``trous.suivi`` : il garde son écart au trou normal). Une seule règle pour le
+    menu « Boulon », la liste des boulons et le calcul de chacune de ses lignes : avant le 24/12/2026, le trou restait
+    celui de l'ancien boulon (« M27 · d0 = 30 mm · vérifié », calculé avec un trou de 18)."""
+    out = {"boulon_u": nom}
+    if (u.get("d0_u") or 0) > 0:
+        out["d0_u"] = float(TR.diametre(u, find(DB["boulons"], nom), DB["boulons"]))
+    return out
 
 
 def _d0_impose(cfg: Config, u: Dict, oui: bool) -> Optional[str]:
@@ -726,8 +756,15 @@ _STOP = {"max", "min", "avec", "et", "si", "sinon", "ou", "sur", "sous", "par", 
          "aucun", "aucune", "libre", "paroi", "mode", "plan", "plans", "bande", "zone", "pince", "ligne", "due", "son",
          "ne", "qu", "exact", "effet", "plus", "gauge", "tige", "tiges", "seul", "coin", "pry", "out", "objet", "bout",
          "se", "sa", "raidie", "donc",
-         # pied de poteau : les profilés nommés (HEA 300 s'écrivait H_EA 300) et « au nu de la paroi »
-         "HEA", "HEB", "HEM", "HEAA", "IPE", "RHS", "SHS", "CHS", "UPN", "UPE", "nu", "plat", "rond"}
+         # … et ceux des formules et des valeurs des sept attaches (« jeu » s'écrivait j_eu, « avant » a_vant) ; un mot
+         # coupé de plus fait rougir tests/test_assemblages_trous.py §7
+         "jeu", "avant", "que", "qui", "forme", "bloc", "lui", "elle", "long", "rive", "rives", "axe", "seule", "trous",
+         "droit", "guide", "admet", "force", "appui", "passe", "post", "place", "jusqu", "about", "bras",
+         # les différentielles (« ∫p·t dt », « ∫p dA ») et l'indice de « λ̄LT »
+         "dt", "dA", "LT",
+         # pied de poteau : les profilés nommés (HEA 300 s'écrivait H_EA 300), « au nu de la paroi », et la classe d'une rangée
+         # de tiges (« (ext) » s'écrivait e_xt)
+         "HEA", "HEB", "HEM", "HEAA", "IPE", "RHS", "SHS", "CHS", "UPN", "UPE", "nu", "plat", "rond", "ext", "lat", "int"}
 _JETON = re.compile(r"(?<![\w.,])([A-Za-zσητγαμ])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")
 
 
@@ -761,7 +798,7 @@ def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
     t = textes(R, c)
     formule, vals, eta = (t[0] if t else ""), (t[1] if len(t) > 2 else ""), (t[-1] if t else "")
     lignes = []
-    for morceau in re.split(r"\s+;\s+|\s+→\s+", vals or ""):
+    for morceau in couper(vals, ";→"):
         morceau = morceau.strip().rstrip(".")
         if not morceau:
             continue
@@ -1007,6 +1044,8 @@ def formulaire(etat: Dict, R=None) -> str:
     out = ""
     # (l'option de la NOTE que la rubrique « Options » montre : passée aux sections avec l'assemblage, sans y être écrite)
     vu = dict(el, _note_taux=etat.get("note_taux", True) is not False)
+    if R is not None and UR.active(R):            # (la visserie par défaut du cartouche : à une rangée, deux rondelles)
+        vu["visserie"] = UR.visserie(R, el.get("visserie"))
     for n, (cle, titre, resume, items, _ouvert) in enumerate(cfg.sections(u, R, vu), start=1):
         corps = champs(cfg, u, [k for k in items if k != "id_rep"])
         if n == 1:
@@ -1080,10 +1119,11 @@ def section_options(cfg: Config, u: Dict, el: Dict, coefficients: Sequence = (),
 
 
 def d0_items(u: Dict) -> List:
-    """La case du trou imposé, puis d0 s'il est imposé (Streamlit : un champ vide = trou normal)."""
+    """La case du trou imposé, puis d0 s'il est imposé (Streamlit : un champ vide = trou normal) — un d0 que l'écran refuse
+    à l'ouverture d'une note (négatif, « NaN ») compris : il se corrige dans son champ."""
     if "d0_u" not in u:
         return []
-    oui = (u.get("d0_u") or 0) > 0
+    oui = bool(u.get("d0_u"))
     out = [("html", C.case(["d0_impose"], oui, "Trou de diamètre d<sub>0</sub> imposé (sinon trou normal, Tab. 3.3)"))]
     if oui:
         out.append("d0_u")
@@ -1139,16 +1179,24 @@ def _comparaison(cfg: Config, c) -> str:
     return f"{ed}{u} {'≤' if c.ok else '&gt;'} {rd}{u}"
 
 
+def couper(t, signes: str) -> List[str]:
+    """Les morceaux d'un texte du moteur, coupé à chacun des ``signes`` écrits entre deux espaces et HORS des parenthèses :
+    « Vpl,N,Rd = min(1062,1 ; 266,5) kN » reste entier (coupé, la plus petite des deux valeurs quittait la fenêtre)."""
+    t = t or ""
+    out, prof, debut = [], 0, 0
+    for m in re.finditer(rf"[()]|\s+[{signes}]\s+", t):
+        if m.group(0) in "()":
+            prof += 1 if m.group(0) == "(" else -1
+        elif prof <= 0:
+            out.append(t[debut:m.start()])
+            debut = m.end()
+    return out + [t[debut:]]
+
+
 def premiere_formule(f) -> str:
     """La formule principale d'une vérification : son texte jusqu'au premier « ; » ou « — » HORS parenthèses (« tp ≥
     max(tT ; tS ; tc ; tb) — … » garde sa parenthèse entière)."""
-    f = f or ""
-    prof = 0
-    for i, ch in enumerate(f):
-        prof += (ch == "(") - (ch == ")")
-        if prof <= 0 and (f.startswith(" ; ", i) or f.startswith(" — ", i)):
-            return f[:i]
-    return f
+    return couper(f, ";—")[0]
 
 
 def _ligne_vtab(cfg: Config, c, gov: bool, R=None) -> Dict:
@@ -1285,6 +1333,8 @@ def _bilan(cfg: Config, el: Dict) -> Dict:
     """Le calcul d'un assemblage et son résumé (liste, note)."""
     refus = saisies_refusees(cfg, el["values"])
     R, vides, err = calculer(cfg, el)
+    if R is not None:
+        UR.avis_visserie(R, el.get("visserie"))        # (la visserie est au cartouche : le moteur ne la connaît pas)
     if err:
         return {"R": None, "taux": None, "niveau": "x", "statut": "Calcul impossible", "erreur": err, "vides": vides,
                 "refus": refus}
@@ -1296,23 +1346,25 @@ def _bilan(cfg: Config, el: Dict) -> Dict:
 
 
 def resume_note(etat: Dict, bilans: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : son assemblage le plus chargé ; un assemblage non vérifié sous 100 % (géométrie)
-    passe devant un assemblage vérifié."""
-    vals = [((b["niveau"] == "r", b["taux"]), i) for i, b in enumerate(bilans) if b["taux"] is not None]
-    if not vals:
-        b0 = bilans[etat["actif"]]
-        return {"taux": None, "niveau": b0["niveau"], "statut": b0["statut"], "gouvernant": ""}
-    _, i = max(vals)
+    """Le résumé de la NOTE : le PIRE de ses assemblages (``C.pire_niveau`` : un assemblage impossible, à compléter, non
+    vérifié — géométrie, sous 100 % — ou à vérifier passe devant un assemblage vérifié), le plus chargé à niveau égal ; le
+    taux est le sien quand il n'est pas vérifié, sinon celui de l'assemblage le plus chargé."""
+    niv = C.pire_niveau(b["niveau"] for b in bilans)
+    _, i = max((b["taux"] or 0.0, i) for i, b in enumerate(bilans) if b["niveau"] == niv)
     b = bilans[i]
     el = etat["assemblages"][i]
     cfg = pour(_cfg(el), b["R"])
+    t = b["taux"] if niv == "r" else max((x["taux"] for x in bilans if x["taux"] is not None), default=None)
+    if b["taux"] is None:                         # rien n'est calculé pour lui : aucune vérification ne le gouverne
+        return {"taux": t if t is None else taux(t), "niveau": niv, "statut": b["statut"],
+                "gouvernant": f"{_repere(el, i)} · {cfg.court}" if len(bilans) > 1 else ""}
     g = b["R"].gov
     cause = _cause_geometrie(b["R"])
     if cause is not None:
         gouv = f"{_repere(el, i)} · {cfg.court} · {cause[0]}"
     else:
         gouv = f"{_repere(el, i)} · {cfg.court}" + (f" · {g.grp} · {_court(cfg, g)}" if g else "")
-    return {"taux": taux(b["taux"]), "niveau": b["niveau"], "statut": b["statut"], "gouvernant": gouv}
+    return {"taux": taux(t), "niveau": niv, "statut": b["statut"], "gouvernant": gouv}
 
 
 def elements(etat: Dict, bilans: List[Dict]) -> str:
@@ -1378,10 +1430,7 @@ def _statut_note(bilans: List[Dict], niv: str) -> str:
     """Le statut dit dans l'en-tête des résultats : celui de l'assemblage ouvert quand il est seul (une réserve, une
     géométrie non conforme ne se lisent pas dans la couleur du taux) ; dès deux assemblages, celui de la NOTE — le moins
     bon de ses éléments."""
-    if len(bilans) < 2:
-        return C.statut(niv)
-    nivs = [b["niveau"] for b in bilans]
-    return C.statut(next((n for n in ("x", "c", "r", "v", "f") if n in nivs), "p"))
+    return C.statut(niv if len(bilans) < 2 else C.pire_niveau(b["niveau"] for b in bilans))
 
 
 def resultat(etat: Dict) -> Dict:
@@ -1619,9 +1668,10 @@ def _debut(rows: List[Dict]) -> int:
 def sel_boulon(cfg: Config, u: Dict, familles=None) -> str:
     rows = []
     for b in DB["boulons"]:
-        R = _avec(cfg, u, boulon_u=b["n"])
-        rows.append(_ligne_sel(b["n"], C.fr(b["As"], 0), R, b["n"] == u.get("boulon_u"),
-                               f"{b['n']} · d<sub>0</sub> = {C.nb(b['d0'])} mm · A<sub>s</sub> = {C.fr(b['As'], 1)} mm²"))
+        choix = avec_boulon(u, b["n"])             # ce que le clic écrira : le d0 affiché est celui du calcul
+        rows.append(_ligne_sel(b["n"], C.fr(b["As"], 0), _avec(cfg, u, **choix), b["n"] == u.get("boulon_u"),
+                               f"{b['n']} · d<sub>0</sub> = {C.nb(choix.get('d0_u', b['d0']))} mm · "
+                               f"A<sub>s</sub> = {C.fr(b['As'], 1)} mm²"))
     _marquer_optimal(rows)
     return C.selecteur("boulon", f"Boulons · classe {C.esc(u.get('classe') or '')}", "triés par diamètre · un clic retient le boulon",
                        "", rows, _debut(rows), "A<sub>s</sub> mm²", etoile="le plus petit qui tient")
@@ -1655,7 +1705,8 @@ def sel_profil(cle: str, titre: str):
 def _choisir_liste(cle: str, liste: str):
     def choisir(cfg: Config, u: Dict, nom: str) -> None:
         find(DB[liste], nom)                      # un nom inconnu lève ValueError
-        u[cle] = valeur_widget(cfg, cle, nom)
+        x = valeur_widget(cfg, cle, nom)
+        u.update(avec_boulon(u, x) if cle == "boulon_u" else {cle: x})
     return choisir
 
 

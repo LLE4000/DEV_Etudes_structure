@@ -3,6 +3,8 @@
 limites — en toutes lettres."""
 from .notation import NOTATIONS
 from acier.assemblages import materiau as MT
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 
 METHODE = """
 #### Ce que la méthode vérifie
@@ -26,8 +28,9 @@ Design* §3 (fin plate), identique à SCI P358 et ECCS n°126.
 
 - **Boulons** : cisaillement Tab. 3.4 + groupe excentré (MSB P5 §3.2) ;
   glissement §3.9 (catégories B et C).
+{TROU}
 - **Plat** : pression diamétrale (Tab. 3.4, directions ver/hor et interaction
-  quadratique — MSB P5 §3.2) ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
+  quadratique — MSB P5 §3.2) ; {UNE_RANGEE} ; {UNE_FILE} ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
   (le 1,27 couvre l'interaction avec la flexion — MSB P5 §3.2 / ECCS) ; net ;
   rupture de bloc §3.10.2 ; **flexion** sans objet si `hp ≥ 2,73·z`, sinon
   `Wel·fy/γM0` (MSB P5 §3.2.3) ; **déversement du plat LONG** — au sens du
@@ -40,7 +43,7 @@ Design* §3 (fin plate), identique à SCI P358 et ECCS n°126.
   est calculée et, au-delà de 100 %, le statut passe à « À VÉRIFIER ». Un
   plat long sur une poutre NON maintenue : « À VÉRIFIER » (le guide ne
   l'admet pas sans essais).
-- **Âme portée** : pression diamétrale ; cisaillement brut / net ; rupture de
+- **Âme portée** : pression diamétrale (comme le plat) ; cisaillement brut / net ; rupture de
   bloc avec `(n1 − 1)·d0` si la poutre n'est **pas** grugée, `(n1 − 0,5)·d0`
   sinon (MSB P5 §3.2.5.1) ; grugeage : flexion + cisaillement et stabilité
   locale — mêmes règles que le module doubles cornières (MSB P5 §4.2.4 /
@@ -77,12 +80,10 @@ Design* §3 (fin plate), identique à SCI P358 et ECCS n°126.
 
 #### Annexe nationale belge
 
-Les coefficients par défaut suivent la **NBN EN 1993-1-1 ANB** : γM0 = 1,00,
-**γM1 = 1,10** (au lieu de 1,00 recommandé — il ne sert ici qu'au
-déversement du plat long), γM2 = 1,25. Sources croisées : documentation des
-annexes nationales de deux logiciels (SCIA « Theory NA EN 1993 », Bentley
-STAAD « Belgian NA to EC3 ») — le texte NBN, payant, n'a pas été consulté
-ici : à confirmer, valeurs modifiables dans les paramètres avancés. Pour
+Les coefficients par défaut suivent la **NBN EN 1993-1-1 ANB:2018**,
+6.1(1)B (bâtiments) : γM0 = 1,00, **γM1 = 1,00** (il ne sert ici qu'au
+déversement du plat long), γM2 = 1,25 — les valeurs de tout le site,
+modifiables dans les paramètres avancés. Pour
 l'EN 1993-1-8, aucune divergence belge relevée : valeurs recommandées
 (γM2 = 1,25 ; γM3 = 1,25 ; γM3,ser = 1,1).
 
@@ -94,8 +95,9 @@ HEM / IPE ; « Personnalisé » = dimensions h, b, tw, tf, r saisies.
 #### Limites du modèle (à justifier séparément le cas échéant)
 
 - flexion **hors plan** de l'âme porteuse sous le moment `VEd·z` (attache
-  d'un seul côté) et sous NEd de traction — négligée par les guides pour
-  les détails courants, à examiner pour une âme mince ou un z inhabituel ;
+  d'un seul côté) — négligée par les guides pour les détails courants, à
+  examiner pour une âme mince ou un z inhabituel — et sous `NEd`, traction ou
+  compression : statut « À VÉRIFIER » ;
 - cisaillement global, flexion et déversement de la poutre porteuse ;
 - torsion induite par une attache d'un seul côté ;
 - deux poutres en vis-à-vis sur la même âme (interaction non traitée) ;
@@ -109,7 +111,7 @@ Design* (ArcelorMittal / Peiner Träger / Corus, contenu CTICM et SCI,
 *SCI P358, Joints in Steel Construction: Simple Joints to Eurocode 3* ;
 *ECCS n°126* ; EN 1993-1-8:2005 ; EN 1993-1-1:2005 (§6.3.2.2 : χLT du plat
 long).
-""".replace("{NUANCES}", MT.texte_nuances())     # la règle belge des nuances, une source (materiau.py)
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE).replace("{UNE_FILE}", UR.METHODE_FILE)     # la règle belge des nuances, une source (materiau.py)
 
 
 def _notations(texte):

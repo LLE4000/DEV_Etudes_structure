@@ -9,8 +9,8 @@ rougit si on la retire :
      charges nommées (q_h, q_v, Q_r, q_r) avec leur origine ; catégories du Tableau 6.12 ;
      valeur libre ; mode P ; cas distincts par défaut, cumul en option.
   3. MÉCANIQUE : console (M = P·H, V = P, f = PH³/3EI), poutre sur deux appuis (qL²/8, QL/4,
-     5qL⁴/384EI, somme / max), poutre continue (coefficients des tables : 0,125 / 0,100 /
-     0,107 qL²), vérification de section, limites ELS et Eurocode, statuts.
+     5qL⁴/384EI, somme / max), poutre continue (travées les plus défavorables : 0,125 / 0,1167 /
+     0,1206 qL²), vérification de section, limites ELS et Eurocode, statuts.
   4. BIBLIOTHÈQUE : creux du catalogue, plats et ronds de stock, sections libres, axe fort =
      sens de h, aire de cisaillement entière pour un plein, spécifications, refus.
   5. VÉRIFICATION COMPLÈTE : le montant sous q_h seule (cas 1) gouverne, le cas 2 (q_v seule)
@@ -127,7 +127,7 @@ chk("défauts : q_v 0,5 kN/m, q_r 0,5 kN/m², Q_r 0,5 kN, mode q, cas distincts 
 tab = CH.tableau(ch)
 chk("les quatre charges nommées, numérotées 1 à 4 : q_h, q_v, Q_r, q_r avec valeur, unité et norme",
     [t["n"] for t in tab] == [1, 2, 3, 4] and [t["symbole"] for t in tab] == ["q_h", "q_v", "Q_r", "q_r"] and tab[0]["valeur"] == 1.0 and tab[0]["unite"] == "kN/m"
-    and "Tab. 6.12" in tab[0]["norme"] and "Q_kh,2" in tab[2]["norme"] and tab[3]["unite"] == "kN/m²")
+    and "Tab. 6.12" in tab[0]["norme"] and "Q_k,h2" in tab[2]["norme"] and tab[3]["unite"] == "kN/m²")     # (suit, second audit : « Q_kh,2 »)
 chk("mode P : la charge 1 devient P par montant (saisie directe)", CH.tableau(CH.normaliser({"mode": "P", "P": 1.2}))[0]["symbole"] == "P" and CH.tableau(CH.normaliser({"mode": "P", "P": 1.2}))[0]["valeur"] == 1.2)
 chk("la phrase des cas : distincts par défaut, cumulés en option", "distincts" in CH.phrase_cumul(ch) and "cumulées" in CH.phrase_cumul({**ch, "cumul": True}))
 
@@ -142,9 +142,11 @@ chk("poutre sur deux appuis : qL²/8 + QL/4, V = qL/2 + Q/2, f = 5qL⁴/384EI + 
 pm = ME.poutre(0.5, 300.0, 900.0, E, 76200.0, "max")
 chk("combinaison « max » : le plus grand des deux cas", pres(pm["M"], 67500.0) and pres(pm["V"], 225.0))
 pc2, pc3, pc5 = (ME.poutre_continue(0.5, 0.0, 900.0, n, E, 76200.0) for n in (2, 3, 5))
-chk("poutre continue : 2 travées 0,125 qL², 0,625 qL, 0,00541 qL⁴/EI ; 3 travées 0,100 ; ≥ 4 travées 0,107 (tables)",
-    pres(pc2["M"], 0.125 * 0.5 * 900 ** 2) and pres(pc2["V"], 0.625 * 0.5 * 900) and pres(pc2["f"], 0.00541 * 0.5 * 900 ** 4 / (E * 76200))
-    and pres(pc3["M"], 0.100 * 0.5 * 900 ** 2) and pres(pc5["M"], 0.107 * 0.5 * 900 ** 2))
+# (second audit, 23/12/2026 — le harnais suit) la charge sur les travées les plus défavorables : 0,00541 → 0,00916 ; 0,100 → 0,1167 ;
+# 0,107 → 0,1206 (toutes les travées chargées à la fois avant ; recalcul : tests/test_garde_corps_charges.py § 2)
+chk("poutre continue : 2 travées 0,125 qL², 0,625 qL, 0,00916 qL⁴/EI ; 3 travées 0,1167 ; ≥ 4 travées 0,1206 (charge sur les travées les plus défavorables)",
+    pres(pc2["M"], 0.125 * 0.5 * 900 ** 2) and pres(pc2["V"], 0.625 * 0.5 * 900) and pres(pc2["f"], 0.00916 * 0.5 * 900 ** 4 / (E * 76200))
+    and pres(pc3["M"], 0.1167 * 0.5 * 900 ** 2) and pres(pc5["M"], 0.1206 * 0.5 * 900 ** 2))
 pcQ = ME.poutre_continue(0.0, 300.0, 900.0, 3, E, 76200.0)
 chk("continue : une charge ponctuelle garde QL/4 et QL³/48EI (côté sûr) ; une travée = deux appuis", pres(pcQ["M"], 300 * 900 / 4) and pres(pcQ["f"], 300 * 900 ** 3 / (48 * E * 76200))
     and pres(ME.poutre_continue(0.5, 0.0, 900.0, 1, E, 76200.0)["M"], 0.5 * 900 ** 2 / 8))
@@ -215,9 +217,10 @@ r = ET.verifier(c0)
 sec_m = r["section_montant"]
 # (audit du 28/11/2026, GC-13 — le harnais suit) les barreaux plats de champ sont vérifiés au DÉVERSEMENT : le Plat 30x8 passe de
 # 63 % à 78 % et gouverne l'ensemble ; le montant M2 reste le montant gouvernant (64 %, flèche, cas 1)
-chk("cas par défaut (barreaudage, RHS 50x30x3) : conforme, 5 montants, le montant M2 gouverne les montants par la flèche sous le cas 1 (q_h seule) ; "
-    "l'ensemble est gouverné par les barreaux au déversement (GC-13)",
-    r["statut"] == "ok" and r["type"] == "barreaudage" and len(r["montants"]) == 5 and r["gouvernant"]["cle"] == "barreau" and r["montant"]["nom"] == "M2"
+# (second audit, 23/12/2026 — le harnais suit) sans la charge ponctuelle en tête de la NBN B 03-004, le statut n'est plus « ok » tout court
+chk("cas par défaut (barreaudage, RHS 50x30x3) : conforme (la charge ponctuelle en tête, non prise, reste à vérifier : « ok » → « attention »), 5 montants, "
+    "le montant M2 gouverne les montants par la flèche sous le cas 1 (q_h seule) ; l'ensemble est gouverné par les barreaux au déversement (GC-13)",
+    r["statut"] == "attention" and r["a_verifier"] == [CH.Q_NON_PRISE] and r["type"] == "barreaudage" and len(r["montants"]) == 5 and r["gouvernant"]["cle"] == "barreau" and r["montant"]["nom"] == "M2"
     and r["montant"]["verif"]["critere"] == "fleche" and r["montant"]["verif"]["cas_charge"] == "1" and r["remplissage"]["verif"]["critere"] == "deversement")
 m2 = r["montant"]["verif"]
 chk("montant M2 sous q_h seule : P = 0,45 kN, N = 0, M = 0,495 kN·m, σ = M/W_el,y = 91,2 N/mm², f = 7,01 mm ≤ 11 ; le cas 2 (q_v seule) est calculé et faible",
@@ -236,8 +239,8 @@ chk("les éléments : montant, main courante, barreaux, soudure, chevilles, plat
     [e["cle"] for e in r["elements"]] == ["montant", "lisse", "barreau", "soudure", "ancrage", "platine"] and 50 < r["masse"] < 200)
 rC = ET.verifier(cas(lisse={"appuis": "continue"}))
 lc = rC["lisse"]["verif"]
-chk("main courante continue sur 4 travées : M_h = 0,107 qL², η plus faible que sur deux appuis", lc["appuis"] == "continue" and lc["n_travees"] == 4 and pres(lc["kM"], 0.107)
-    and pres(lc["Mh"], 0.107 * 0.5 * 900 ** 2) and lc["taux_max"] < li["taux_max"])
+chk("main courante continue sur 4 travées : M_h = 0,1206 qL² (0,107 avant le second audit), η plus faible que sur deux appuis", lc["appuis"] == "continue" and lc["n_travees"] == 4
+    and pres(lc["kM"], 0.1206) and pres(lc["Mh"], 0.1206 * 0.5 * 900 ** 2) and lc["taux_max"] < li["taux_max"])
 rK = ET.verifier(cas(charges={"cumul": True}))
 mk, lk = rK["montant"]["verif"], rK["lisse"]["verif"]
 chk("cumul : montant sous q_h et q_v (cas 1+2 : σ = M/W + N/A), main courante biaxiale (σ = M_v/W_y + M_h/W_z)",
@@ -287,9 +290,12 @@ chk("platine sous le cas 1 (N = 0) : z = e_x/2 + h_p/2 = 75, Z = M/z = 6,6 kN, F
     pl["cas_charge"] == "1" and pres(pl["z"], 75.0) and pres(pl["Z"], 495000 / 75.0) and pres(pl["Ft"], pl["Z"] / 2) and pres(pl["Fv"], 450 / 4))
 chk("cheville ETA en ELS : N_Rd/γ_F = 9/1,5 = 6 kN, interaction (β_N)^1,5 + (β_V)^1,5",
     pres(pl["FtRd"], 6000.0) and pres(pl["inter"], (pl["Ft"] / 6000) ** 1.5 + (pl["Fv"] / 8000) ** 1.5))
-chk("flexion de la platine : m = e_x/2 − h_p/2 − 0,8·a·√2 = 20,5, b_eff = min(l_p ; 2·min(2πm ; 4m + 1,25e)) = 150, σ_p = 6·Z·m/(b·t²), t_req",
+# (la suite suit, audit du 23/12/2026, CORN-01) les ailes de la platine, tordues par M/2 chacune, gouvernent : t_req 5,87 → 6,04 mm
+chk("flexion de la platine : m = e_x/2 − h_p/2 − 0,8·a·√2 = 20,5, b_eff = min(l_p ; 2·min(2πm ; 4m + 1,25e)) = 150, σ_p = 6·Z·m/(b·t²) ; "
+    "ses ailes (m_y = 30,5 > m) : √3·M/(b_p·t_p²), t_req",
     pres(pl["m"], 50 - 25 - 0.8 * 4 * math.sqrt(2)) and pres(pl["b_eff"], 150.0) and pres(pl["sigma_p"], 6 * pl["Z"] * pl["m"] / (150 * 100))
-    and pres(pl["tp_req"], math.sqrt(6 * pl["Z"] * pl["m"] / (150 * 235 / 1.5))))
+    and pres(pl["my"], 50 - 15 - 0.8 * 4 * math.sqrt(2)) and pres(pl["sigma_ailes"], math.sqrt(3) * 495000 / (150 * 100))
+    and pres(pl["tp_req"], math.sqrt(math.sqrt(3) * 495000 / (150 * 235 / 1.5))))
 plK = rK["fixation"]["platine"]
 # (le harnais suit, GC-E08) en cumul, la platine garde AUSSI le cas 1 seul : la compression de q_v, favorable aux ancrages, se retire —
 # avant, seul le cas 1+2 était joué, Z = (495000 − 450·25)/75 = 6450 N, moins que les cas distincts (6600 N)
@@ -414,7 +420,7 @@ chk("au mur, la platine latérale n'a pas d'objet : message, la console est vér
 cSM = cas(geometrie={"debut": "mur", "fin": "mur", "troncons": [{"L": 2500, "s_max": 3000, "entraxes": []}, {"L": 2400, "s_max": 1000, "entraxes": []}, {"L": 3600, "s_max": 1000, "entraxes": []}]})
 rSM = ET.verifier(cSM)
 chk("sans montant (loggia 2,50 m de mur à mur) : la main courante est principale sur L = 2500, pas de montant, éléments lisse et barreaux, aucune fixation, réactions aux murs en messages",
-    rSM["statut"] == "ok" and rSM["lisse"]["role"] == "principal" and pres(rSM["lisse"]["L"], 2500.0) and rSM["montant"] is None and not rSM["montants"]
+    rSM["statut"] == "attention" and rSM["a_verifier"] == [CH.Q_NON_PRISE] and rSM["lisse"]["role"] == "principal" and pres(rSM["lisse"]["L"], 2500.0) and rSM["montant"] is None and not rSM["montants"]
     and [e["cle"] for e in rSM["elements"]] == ["lisse", "barreau"] and rSM["fixation"]["soudure"] is None and rSM["geometrie"]["sans_montant"]
     and sum(1 for m in rSM["messages"] if "il reprend H = 0,625 kN et V = 0,625 kN" in m) == 2 and rSM["section_montant"]["nom"] == "RHS 50x30x3")
 chk("sans montant : les rôles de la bibliothèque sont la main courante et les barreaux, et les candidats de la main courante se calculent",
@@ -426,7 +432,10 @@ chk("rampant (pente 32°) : la mécanique ne change pas (entraxes mesurés suiva
     and ET.normaliser_cas(cas(geometrie={"pente": 90.0}))["geometrie"]["pente"] == 60.0)
 chk("catégorie « plateforme industrielle (machines) » : q_h = 0,30 kN/m, origine EN ISO 14122-3 à confirmer", CH.qh_de_categorie("ind") == 0.3
     and "EN ISO 14122-3" in CH.tableau(CH.normaliser({"categorie": "ind"}))[0]["norme"] and "confirmer" in CH.origine_qh(CH.normaliser({"categorie": "ind"})))
-chk("le type « panneau » annonce aussi les câbles", "câbles" in TY.TYPES["panneau"]["libelle"])
+# (le contrôle suit, second audit du 23/12/2026 : le type « panneau (verre, tôle, câbles) » promettait un calcul que le module ne fait pas —
+# la tension des câbles tire sur les montants d'extrémité ; tests/test_garde_corps_charges.py § 5)
+chk("aucun type n'annonce des câbles ; l'aide du panneau et des lisses dit leur calcul à part", not any("câble" in t["libelle"] for t in TY.TYPES.values())
+    and all(TY.TYPES[k]["description"].endswith("Câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité.") for k in ("panneau", "lisses")))
 
 
 # ================================================================
@@ -479,8 +488,9 @@ def ctl_pieces() -> bool:
     pl, pl0 = rp["fixation"]["platine"], r0["fixation"]["platine"]
     return (pres(vm["fy"], 225.0) and pres(vm["lim_sigma"], 150.0) and pres(vl["fy"], 235.0) and pres(r["acier"]["fy"], 225.0)
             and pres(r["limites"]["sigma"], 150.0) and "16 < t ≤ 40 mm" in ET.origine_retenue(r["acier"])
-            and pres(pl["fy"], 225.0) and pres(pl["lim_sigma"], 150.0) and pres(pl["taux_platine"], pl["sigma_p"] / 150.0)
-            and pres(pl0["fy"], 235.0) and pres(pl0["taux_platine"], pl0["sigma_p"] / (235.0 / 1.5))
+            # (la suite suit, audit du 23/12/2026, CORN-01) les ailes gouvernent la platine par défaut : σ_ailes au lieu de σ_p
+            and pres(pl["fy"], 225.0) and pres(pl["lim_sigma"], 150.0) and pres(pl["taux_platine"], pl["sigma_ailes"] / 150.0)
+            and pres(pl0["fy"], 235.0) and pres(pl0["taux_platine"], pl0["sigma_ailes"] / (235.0 / 1.5))
             and pres(r0["acier"]["fy"], 235.0) and ET.origine_retenue(r0["acier"]) == "")
 
 
@@ -540,10 +550,11 @@ from acier.flambement import section as SEC  # noqa: E402
 from acier.garde_corps import methode as MTH  # noqa: E402
 
 
-def platine_tp(qh: float, tp: float):
+def platine_tp(qh: float, tp: float, ey: float = 80.0):
+    """La platine jouée à l'épaisseur t_p, ses ancrages à e_y (80 mm : elle travaille de face, m = m_y ; 100 : ses ailes gouvernent)."""
     c = cas()
     c["charges"].update(categorie="perso", qh=qh)
-    c["fixation"] = {**FX.fixation_defaut(), "platine": {**FX.fixation_defaut()["platine"], "tp": tp}}
+    c["fixation"] = {**FX.fixation_defaut(), "platine": {**FX.fixation_defaut()["platine"], "tp": tp}, "ancrage": {**FX.fixation_defaut()["ancrage"], "ey": ey}}
     return ET.verifier(c)["fixation"]["platine"]
 
 
@@ -551,13 +562,16 @@ def ctl_tp_requis() -> bool:
     """S4 : l'épaisseur requise se lit à la f_y de SON épaisseur. Platine S235 de 15 mm (f_y 235) sous q_h = 4,2 kN/m :
     à 235, t_req = 17,02 mm — mais à 17 mm f_y = 225 (tableau 3.3 ANB, 16 < t ≤ 40) : t_req = 17,02·√(235/225) = 17,40 mm
     (σ_adm 150). Le taux de la platine (sa propre f_y) ne change pas ; une platine de 20 mm (déjà à 225) et une de 10 mm
-    sous la charge par défaut (t_req 5,87 mm) non plus."""
-    p15, p20, p10 = platine_tp(4.2, 15.0), platine_tp(4.2, 20.0), platine_tp(0.5, 10.0)
+    sous la charge par défaut (t_req 5,87 mm) non plus.
+    (La suite suit, audit du 23/12/2026, CORN-01) Ces platines-là travaillent de face : leurs ancrages à e_y = 80 mm. À 100 mm, leurs
+    ailes gouvernent, à la même règle : M = 4,2·0,9·1,1 = 4,158 kN·m, √(√3·M/(150 × 156,7)) = 17,51 → √(√3·M/(150 × 150)) = 17,89 mm."""
+    p15, p20, p10, pa = platine_tp(4.2, 15.0), platine_tp(4.2, 20.0), platine_tp(0.5, 10.0), platine_tp(4.2, 15.0, 100.0)
     t235 = math.sqrt(6 * p15["Mp"] / (p15["b_eff"] * 235.0 / 1.5))
     return (16.0 < t235 < 17.1 and pres(p15["tp_req"], math.sqrt(6 * p15["Mp"] / (p15["b_eff"] * 225.0 / 1.5))) and pres(p15["lim_req"], 150.0)
             and abs(p15["tp_req"] - 17.40) < 0.005 and pres(p15["taux_platine"], p15["sigma_p"] / (235.0 / 1.5))
             and pres(p20["tp_req"], p15["tp_req"]) and pres(p20["lim_req"], 150.0)
-            and pres(p10["tp_req"], math.sqrt(6 * p10["Mp"] / (p10["b_eff"] * 235.0 / 1.5))) and pres(p10["lim_req"], 235.0 / 1.5))
+            and pres(p10["tp_req"], math.sqrt(6 * p10["Mp"] / (p10["b_eff"] * 235.0 / 1.5))) and pres(p10["lim_req"], 235.0 / 1.5)
+            and abs(pa["tp_req"] - math.sqrt(math.sqrt(3) * 4.158e6 / (150 * 150.0))) < 0.005 and abs(pa["tp_req"] - 17.89) < 0.005 and pres(pa["lim_req"], 150.0))
 
 
 def ctl_limite_commune() -> bool:

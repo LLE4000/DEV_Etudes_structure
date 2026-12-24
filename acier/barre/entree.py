@@ -121,7 +121,7 @@ def nouvelle_barre(nom: str = "B1") -> Dict:
             "parametres": {},
             # (lot C, C0e) le contrat des entrées : leurs défauts
             "prs": None, "norme_produit": None, "ouvrage": DV.OUVRAGES[0],
-            "combinaisons": {"expression": EXPRESSIONS[0], "geotechnique": False, "regle_courte_duree": True},
+            "combinaisons": {"expression": EXPRESSIONS[0], "geotechnique": False, "regle_courte_duree": True, "exploitation_bloc": False},
             "position": POSITIONS[0], "angle": None, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": False, "M": False}}
 
 
@@ -178,7 +178,9 @@ def _contrat_chargee(src: Dict, b: Dict) -> float:
     co = dict(b["combinaisons"], **co)
     b["combinaisons"] = {"expression": _parmi(co["expression"], EXPRESSIONS, "expression des combinaisons"),
                          "geotechnique": _oui_non(co["geotechnique"], "application géotechnique"),
-                         "regle_courte_duree": _oui_non(co["regle_courte_duree"], "règle de courte durée")}
+                         "regle_courte_duree": _oui_non(co["regle_courte_duree"], "règle de courte durée"),
+                         # (24/12/2026) une charge d'exploitation qui ne se sépare pas travée par travée (dispositions.py)
+                         "exploitation_bloc": _oui_non(co["exploitation_bloc"], "charge d'exploitation d'un bloc")}
     b["position"] = _parmi(src.get("position", b["position"]), POSITIONS, "position de la barre")
     angle = src.get("angle", b["angle"])
     if angle is not None and not 0.0 <= _nombre(angle, "angle de la barre") <= 90.0:
@@ -246,6 +248,27 @@ def _contrat_appuis(detail, b: Dict) -> Optional[List]:
             e["contact"] = _parmi(d["contact"], CONTACTS, f"appui {i + 1}, contact d'extrémité")
         e["torsion"] = _parmi(d.get("torsion", TORSIONS[0]), TORSIONS, f"appui {i + 1}, torsion")
         out.append(e)
+    return out
+
+
+def _fondre_maintiens(mts: List[Dict]) -> List[Dict]:
+    """(24/12/2026) Les maintiens d'une même abscisse n'en font qu'un : deux fois la même semelle, une ; « semelle haute » et
+    « semelle basse », ou « complet » et un autre, « complet » — la section ne se déplace ni ne tourne. Avant, un doublon
+    faisait un tronçon de longueur nulle (« ZeroDivisionError »), et haute + basse ne tenaient qu'une semelle, celle que l'ordre
+    de saisie mettait en tête. Un maintien « négligé dans M_cr » ne s'y ajoute que là où il compte (le flambement, la méthode
+    ELS) : à la même abscisse qu'un maintien compté, il ne reste que s'il tient davantage. Triés par abscisse."""
+    def fondu(genres):
+        return "complet" if "complet" in genres or len(genres) > 1 else next(iter(genres))
+    par_x: Dict[float, List[Dict]] = {}
+    for m in sorted(mts, key=lambda m: m["x"]):
+        par_x.setdefault(round(m["x"], 6), []).append(m)
+    out = []
+    for la in par_x.values():
+        tous, comptes = {m["genre"] for m in la}, {m["genre"] for m in la if not m["neglige"]}
+        if comptes:
+            out.append({"x": la[0]["x"], "genre": fondu(comptes), "neglige": False})
+        if not comptes or fondu(tous) != fondu(comptes):
+            out.append({"x": la[0]["x"], "genre": fondu(tous), "neglige": True})
     return out
 
 
@@ -436,5 +459,5 @@ def normaliser(barre: Dict) -> Dict:
         if not 0.0 <= x <= Lt:
             raise Refus(f"maintien à {EC.signe(FMT.nb(x))} m : hors de la barre (0 à {FMT.nb(Lt)} m)")   # (« − », T2)
         b["maintiens"].append({"x": x, "genre": genre, "neglige": _oui_non((m or {}).get("neglige", False), "maintien négligé dans M_cr")})
-    b["maintiens"].sort(key=lambda m: m["x"])
+    b["maintiens"] = _fondre_maintiens(b["maintiens"])
     return b

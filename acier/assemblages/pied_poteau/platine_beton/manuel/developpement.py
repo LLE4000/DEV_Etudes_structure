@@ -15,7 +15,7 @@ largeur de plaque L de la face d'une section (bp ou lp selon son orientation) �
 section (les boulons qui tirent devant la face) — tenu par M et σ ; la contrainte σ et τ d'une section (``_sigma_vm``)
 — tenues par σVM."""
 from acier.note_a3 import developpement as D
-from acier.note_a3.developpement import Limite, Sub, SubFixe
+from acier.note_a3.developpement import Limite, Sub, SubFixe, valeur
 from acier.assemblages import developpement_briques as B
 from .. import developpement as PC
 from .. import developpement_tiges as TG
@@ -27,7 +27,9 @@ kn = TG.kn
 def _rangee(t):
     """Le tronçon en T d'un boulon (``moteur.etat`` : ``tstub_rangee`` sur une rangée d'un boulon), au format d'une
     rangée de la vérification complète (``PC.longueurs``, ``PC.troncon``)."""
-    return dict(t["ts"], liste=[dict(e_lat=t["e_lat"], s_min=t["s_min"])], cap=t["cap"])
+    return dict(t["ts"], liste=[dict(e_lat=t["e_lat"], s_min=t["s_min"], s_deux=t["s_deux"])], cap=t["cap"],
+                dit_s="Σs : les arcs jusqu'aux deux boulons voisins, au bord de la platine (cône autour du rond)" if t["cercle"]
+                else "Σs : les entraxes de part et d'autre, boulon du milieu")
 
 
 def _ptl(R, c):
@@ -61,9 +63,7 @@ def _pts(R, c):
         termes.append("T" + str(k) + "*m" + str(k))
     lignes.append(Sub("M", "(" + " + ".join(termes) + ")/1000", vals, s["M"], "kNm"))
     if s.get("n") is not None:
-        L_pl = u.bp_u if abs(s["n"][1]) > 0.5 else u.lp_u
-        lignes.append(Sub("b", "min(Lp, L + 2*m)", dict(Lp=("bp" if abs(s["n"][1]) > 0.5 else "lp", L_pl), L=("L", s["L"]),
-                                                       m=("m,max", s["m_max"])), s["b"], "mm"))
+        lignes.append(PC.largeur_section(s, u))
     else:
         lignes.append(Sub("b", "min(bp, lp, L + 2*m)", dict(bp=("bp", u.bp_u), lp=("lp", u.lp_u), L=("2·R", s["L"]),
                                                             m=("m", s["m_max"])), s["b"], "mm"))
@@ -75,8 +75,7 @@ def _pts(R, c):
                    Sub("σVM", "sqrt(s**2 + 3*t**2)", dict(s=("σ", sig), t=("τ", tau)), s["svm"], "N/mm²")]
         fin = D.fin(c, "Section au nu", "σVM", "(fy/γM0)")
     else:
-        lignes.append(Sub("Mpl", "0.25*b*tp**2*fy/g/1e6", dict(b=("b", s["b"]), tp=("tp", tp), fy=("fy", R.fy_p),
-                                                               g=("γM0", u.g_M0)), s["Mpl"], "kNm"))
+        lignes.append(PC.mpl_section(s, tp, R.fy_p, u.g_M0))
         fin = D.fin(c, "Section au nu", "M", "Mpl")
     ou = ("« " + s["nom"] + " » : boulon" + ("s " if len(idx) > 1 else " ") + ", ".join(str(i + 1) for i in idx)
           + " devant elle (diffusion à 45°)")
@@ -129,7 +128,15 @@ def _tvn(R, c):
     return TG.tvn(R, c, complet=False)
 
 
-DEVELOPPEMENTS = dict(tpq=_tpq, ptl=_ptl, pts=_pts, pc=_pc, pb=_pb, ta=_ta, tv=_tv, tvn=_tvn, bet=PC._bet, ncp=PC._ncp)
+def _ncp(R, c):
+    """N ≤ fjd·Aeff, l'aire de la bande c (``R.A_bandes``) : celle de la vérification complète, sauf avec « Toute la platine »."""
+    lignes = [PC._c(R), valeur("Aeff", R.A_bandes, "mm²"),
+              Sub("NRd", "f*A/1000", dict(f=("fjd", R.fjd), A=("Aeff", R.A_bandes)), c.Rd, "kN")]
+    return D.Developpement(c.key, "Compression centrée ; Aeff : parois élargies de c, découpées par la platine", lignes,
+                           D.fin(c, "Béton d'appui", "NEd", "NRd"))
+
+
+DEVELOPPEMENTS = dict(tpq=_tpq, ptl=_ptl, pts=_pts, pc=_pc, pb=_pb, ta=_ta, tv=_tv, tvn=_tvn, bet=PC._bet, ncp=_ncp)
 
 
 def developpement(R, c):

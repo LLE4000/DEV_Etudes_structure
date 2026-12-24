@@ -29,6 +29,7 @@ des widgets (le dessin est rendu avant la carte)."""
 from acier.assemblages import carte as kit
 from acier.assemblages.carte import L
 from acier.assemblages import ductilite as DU
+from acier.assemblages import gamma_m1 as GM
 from .entrees import (mode_predim, PILOTEES_PAR_PREDIM, CHAMPS, UNITE, champ_visible, perso_P, perso_S,
                       _cat_non_A, _acier_perso, _tying_N, VISSERIE_DEFAUT, defaults,
                       MODE_VERIF, MODE_PREDIM, APPUI_AILE, APPUI_AME, NAT_ELU, NAT_TYING)
@@ -94,8 +95,7 @@ AIDES = {
     "lt_ok": "Condition de la règle de stabilité locale du grugeage (MSB P5 §4.2.5) ; un plat long sur poutre "
              "non maintenue demande un examen à part.",
     "d0_u": "Vide = d0 normal du boulon (Tab. 3.3) ; à saisir pour un trou surdimensionné.",
-    "g_M1": "Instabilités (déversement du plat long). NBN EN 1993-1-1 ANB : 1,10 ; valeur recommandée de "
-            "l'EN : 1,00.",
+    "g_M1": "Instabilités (déversement du plat long). " + GM.AIDE,
     "g_Mu": "1,1 : valeur des guides (MSB P5 §2.3, SCI P358) ; l'EN 1993-1-8 ne la fixe pas — à confirmer "
             "pour la Belgique.",
     "opt_blf": "βLf des assemblages longs, EN 1993-1-8 §3.8 (Lj > 15d). Les guides ne l'appliquent pas aux "
@@ -121,7 +121,7 @@ AIDES = {
                    "apparaît alors) ; MEd à la face d'appui (articulé : 0, en valeur absolue).",
     # « COEFFICIENTS » (12 lettres) ne tient pas dans la case des titres de 76 px (charte §2) :
     # le sous-bloc s'appelle « COEFF. γ », son « ? » dit l'ANB une fois.
-    "COEFF. γ": "ANB belge : γM0 1,00 et γM1 1,10 (NBN EN 1993-1-1 ANB). γM2 boulons : boulons, "
+    "COEFF. γ": "ANB belge : γM0 1,00 et γM1 1,00 (NBN EN 1993-1-1 ANB). γM2 boulons : boulons, "
                 "pression diamétrale, soudures ; γM2 nettes : sections nettes ; γMu : tying.",
     "PRÉDIM": "Pinces et entraxes proposés en multiples de d0 ; minima normatifs e ≥ 1,2·d0, p1 ≥ 2,2·d0 "
               "(Tab. 3.3). Règles de détail modifiables.",

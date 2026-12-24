@@ -31,6 +31,9 @@ from acier.resultats import Verification, Alerte, Pince, EffortBoulon
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import sci as SCI
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
+from acier.assemblages import frottement as FR
 from acier.assemblages import materiau as MT
 from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE
 
@@ -46,6 +49,11 @@ def _first_ge(liste, v):
     """Indice du premier élément ≥ v (nombre d'éléments < v), borné."""
     c = sum(1 for x in liste if x < v)
     return min(c, len(liste) - 1)
+
+
+def _k_mot(u):
+    """Le facteur du trou sur Fb,Rd du CORRIGÉ de référence : le mot choisi (partout ailleurs, ``trous`` : le jeu)."""
+    return 1 if u.trou == TR.TROU_NORMAL else TR.K_GRAND
 
 
 # =========================================================================
@@ -86,7 +94,9 @@ def compute(u0=None, materiau=None):
     cor = not getattr(materiau or MT.table_du_site, "formules_du_corrige", False)
     R = AttrDict()
     if cor:
-        R.corrections = "C1-C7"                 # C6 et C7 : lot de clôture du 27/11/2026 (grugeage court, statut)
+        R.corrections = "C1-C10"                # C6 et C7 : lot de clôture du 27/11/2026 (grugeage court, statut) ;
+        # 24/12/2026 : C8, le trou des boulons par son jeu (``trous``) ; C9, une seule rangée du groupe P
+        # (``une_rangee``) ; C10, le moment MEd saisi à la 2e file (m2)
         R.V_inverse = v_inverse
     R.u = u
     R.checks = []
@@ -112,7 +122,6 @@ def compute(u0=None, materiau=None):
     cl = find(DB["classes"], u.classe)
     R.f_ub = cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
-    R.k_trou = 1 if u.trou == "Normal" else 0.8
     pd = R.pd = predim(u, R, Mabs)
 
     # ---- paramètres retenus
@@ -144,7 +153,13 @@ def compute(u0=None, materiau=None):
     else:
         R.corn_txt = u.corn_u
     bo = find(DB["boulons"], R.boulon)
-    R.d_b = bo["d"]; R.d_0 = N(u.d0_u) if N(u.d0_u) > 0 else bo["d0"]
+    R.d_b = bo["d"]
+    boulons = (["boltsS"] if R.bolt_S else []) + (["boltsP"] if R.bolt_P else [])
+    juge = bool(boulons) or not cor             # sans boulon, rien ne juge leurs saisies (le corrigé de référence, si)
+    if cor:                                     # C8 — d0, et ce que son jeu change à Fv,Rd et Fb,Rd (24/12/2026)
+        TR.poser(R, u, bo, DB["boulons"], bool(boulons))
+    else:                                       # le corrigé de référence : le mot choisi, sans le jeu
+        R.d_0 = N(u.d0_u) if N(u.d0_u) > 0 else bo["d0"]; R.k_trou = _k_mot(u)
     R.As_b = bo["As"]; R.A_cis = bo["As"] if u.filet == "Oui" else bo["A"]
     R.d_m = bo["dm"]; R.d_w = bo["dw"]
     d0 = R.d_0; d = R.d_b; V = u.V_Ed; NEd = u.N_Ed; H = abs(u.H_Ed)
@@ -300,13 +315,14 @@ def compute(u0=None, materiau=None):
         dict(id="one_bolt", c=R.bolt_S and R.n_S == 1, b=1,
              m="Configuration impossible : un seul boulon côté poutre secondaire ne peut pas reprendre le moment d'excentricité VEd·z.",
              f=["n1S_u", "n2S_u"], d=[], e=["boltsS"], w="n1 × n2 = 1 boulon : ajouter au moins une rangée ou une file."),
-        dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0, b=1,
+        dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0 and juge, b=1,
              m="Trou surdimensionné : saisir le diamètre d0.", f=["trou", "d0_u"], d=[], e=[], w=""),
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
-        dict(id="NEd", c=NEd > 0, b=0,
-             m="NEd de traction : la flexion hors plan de l'âme de la poutre principale n'est PAS vérifiée par la méthode (à justifier séparément).",
+        # (le corrigé de référence garde sa condition et ses mots : la traction seule ; ici, les deux signes, 24/12/2026)
+        dict(id="NEd", c=NEd != 0 if cor else NEd > 0, b=0,
+             m=("NEd" if cor else "NEd de traction") + " : la flexion hors plan de l'âme de la poutre principale n'est PAS vérifiée par la méthode (à justifier séparément).",
              f=["N_Ed"], d=[], e=[], w=""),
         dict(id="HEd", c=H > 0.1 * V and H > 0, b=0,
              m="HEd > 10 % de VEd : la flexion hors plan des cornières sous HEd n'est pas couverte par le modèle – étude spécifique à prévoir.",
@@ -314,12 +330,14 @@ def compute(u0=None, materiau=None):
         dict(id="soude2", c=not R.bolt_P and not R.bolt_S, b=0,
              m="Cornières soudées des deux côtés : capacité de rotation réduite, à justifier vis-à-vis de l'hypothèse d'articulation (EN 1993-1-8 §5.2).",
              f=["fix_P", "fix_S"], d=[], e=[], w=""),
-        dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
+        dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800 and juge, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
     ]
     if cor:
         AL += [
+            *TR.alertes(R, bo, boulons),
+            *(FR.alertes(u) if boulons else []),
             dict(id="V_inv", c=v_inverse, b=0,
                  m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
                  f=["V_Ed"], d=[], e=[], w=""),
@@ -350,6 +368,8 @@ def compute(u0=None, materiau=None):
 
     # ---- boulons
     R.Fv_Rd = RS.Fv_Rd(R.a_v, R.f_ub, R.A_cis, gM2); R.Ft_Rd = RS.Ft_Rd(R.f_ub, R.As_b, gM2)
+    if cor:
+        R.Fv_Rd = TR.fv(R.Fv_Rd, R.k_jeu)
     R.Bp_Rd = RS.Bp_Rd(R.d_m, mn(R.t_C * R.fu_C, R.tw_P * R.fu_P), gM2); R.Fp_C = RS.Fp_C(R.f_ub, R.As_b)
     for X in ("S", "P"):
         Lj = (R["n1_" + X] - 1) * R["p1_" + X]
@@ -377,6 +397,10 @@ def compute(u0=None, materiau=None):
         R["abv_" + key] = abv; R["k1v_" + key] = k1v; R["abh_" + key] = abh; R["k1h_" + key] = k1h
         R["Fbv_" + key] = dv(k1v * abv * fu * d * t, gM2) / 1000 * R.k_trou
         R["Fbh_" + key] = dv(k1h * abh * fu * d * t, gM2) / 1000 * R.k_trou
+        if cor and key in "AP" and R.bolt_P and n1 == 1:
+            # C9 — groupe P (aile A et âme porteuse), un seul plan : à une seule rangée, Fb,ver,Rd ≤ 1,5·fu·d·t/γM2
+            # (EN 1993-1-8 §3.6.1(10) ; 24/12/2026)
+            UR.poser(R, key, fu, d, t, gM2)
         R["ipd_" + key] = hyp(dv(Fz / div, R["Fbv_" + key]), dv(Fx / div, R["Fbh_" + key]))
 
     bearing("B", R.t_C, R.fu_C, mn(R.e1_S, R.e1bot_S), R.p1_S, R.n1_S, R.e2a_S, u.p2_S, R.n2_S, R.Fz_S, R.Fx_S, 2)
@@ -384,11 +408,18 @@ def compute(u0=None, materiau=None):
     bearing("S", R.tw_S, R.fu_S, mn(R.e1b_S, R.h_e) if u.d_nb > 0 else R.e1b_S, R.p1_S, R.n1_S, R.e2b_S, u.p2_S, R.n2_S, R.Fz_S, R.Fx_S, 1)
     bearing("P", R.tw_P, R.fu_P, None, R.p1_P, R.n1_P, None, u.p2_P, R.n2_P, R.Fz_P, R.Fx_P, 1,
             1.4 * R.p_3 / d0 - 1.7, R.p_3 / (3 * d0) - 0.25)
+    if cor:
+        TR.condition_m12(R, (
+            [(mn(TR.portance(R.F_S, R.ipd_B, 2 * R.Fbv_B), TR.portance(R.F_S, R.ipd_S, R.Fbv_S)), 2 * R.Fv_Rd * R.bLf_S)]
+            if R.bolt_S else []) + (
+            [(mn(TR.portance(R.F_P, R.ipd_A, R.Fbv_A), TR.portance(R.F_P, R.ipd_P, R.Fbv_P)), R.Fv_Rd * R.bLf_P)]
+            if R.bolt_P else []), elems=boulons)
 
     def bvals(key):
         return ("αb,ver = " + F(R["abv_" + key], 3) + " ; k1,ver = " + F(R["k1v_" + key], 2)
                 + " → Fb,ver,Rd = " + F(R["Fbv_" + key], 1) + " kN ; αb,hor = " + F(R["abh_" + key], 3)
-                + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN")
+                + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN"
+                + UR.valeur(R, key) + TR.mention(R, "b"))
 
     # ---- aires et résistances cornières
     R.Ant_B = R.t_C * (R.e2a_S + (R.n2_S - 1) * u.p2_S - (R.n2_S - 0.5) * d0)
@@ -498,31 +529,37 @@ def compute(u0=None, materiau=None):
 
     shr = MSB + " §4.2.2 (d'après ECCS n°126)"; catB = u.cat == "B"
     ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+    long_P = cor and R.bLf_P < 1                 # la formule du groupe P porte βLf quand il réduit (le corrigé garde son texte)
     P10 = "SCI P358 Check 10 (un seul côté chargé)"
     W = "EN 1993-1-8 §4.5.3.3 ; répartition élastique du groupe de cordons : modèle complémentaire"
     ck("bv_S", "Boulons", "Cisaillement des boulons – groupe S (2 plans), boulon le plus sollicité", R.F_S, 2 * R.Fv_Rd * R.bLf_S, "kN",
        T34 + " ; groupe excentré : " + MSB + " §4.2.1.1", "EC + COMP", R.bolt_S,
        "Fv,Rd = αv·fub·A/γM2 (× 2 plans) ; F,Ed = √(Fz² + Fx²) avec Fz = VEd/n + MS·xmax/Ip et Fx = |NEd|/n + MS·ymax/Ip",
-       "z = " + F(R.z_S, 1) + " mm ; MS = " + F(R.M_S, 2) + " kNm ; Ip = " + F(R.Ip_S, 0) + " mm² ; Fz = " + F(R.Fz_S, 2) + " kN ; Fx = " + F(R.Fx_S, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN/plan ; βLf = " + F(R.bLf_S, 3), 1)
+       "z = " + F(R.z_S, 1) + " mm ; MS = " + F(R.M_S, 2) + " kNm ; Ip = " + F(R.Ip_S, 0) + " mm² ; Fz = " + F(R.Fz_S, 2) + " kN ; Fx = " + F(R.Fx_S, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN/plan"
+       + TR.mention(R, "v") + " ; βLf = " + F(R.bLf_S, 3), 1)
     ck("bv_P", "Boulons", "Cisaillement des boulons – groupe P (1 plan)", R.F_P, u.k_rot * R.Fv_Rd * R.bLf_P, "kN",
        T34 + " ; facteur " + ES.saisie(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
-       "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·Fv,Rd (traction parasite due à la rotation)",
-       "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = " + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN", 1)
+       "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·" + ("βLf·" if long_P else "") + "Fv,Rd (traction parasite due à la rotation)",
+       "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = " + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN"
+       + TR.mention(R, "v") + (" ; k_rot = " + ES.saisie(u.k_rot, 2) if cor else "") + (" ; βLf = " + F(R.bLf_P, 3) if long_P else ""), 1)
     ck("bt_P", "Boulons", "Traction des boulons – groupe P", R.Ft_P, mn(R.Ft_Rd, R.Bp_Rd), "kN", T34, "EC", R.bolt_P and R.Ft_P > 0,
        "Ft,Rd = 0,9·fub·As/γM2 ; Bp,Rd = 0,6·π·dm·tp·fu/γM2",
        "Ft,Ed = NEd/(2n) + MEd·ymax/Σy² + HEd·z/(p3·n) = " + F(R.Ft_P, 2) + " kN ; Ft,Rd = " + F(R.Ft_Rd, 1) + " kN ; Bp,Rd = " + F(R.Bp_Rd, 1) + " kN")
     ck("bi_P", "Boulons", "Interaction cisaillement + traction – groupe P", dv(R.F_P, R.Fv_Rd * R.bLf_P) + dv(R.Ft_P, 1.4 * R.Ft_Rd), 1, "-", T34, "EC",
-       R.bolt_P and R.Ft_P > 0, "Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1", "Fv,Ed = " + F(R.F_P, 2) + " kN ; Ft,Ed = " + F(R.Ft_P, 2) + " kN")
+       R.bolt_P and R.Ft_P > 0, ("Fv,Ed/(βLf·Fv,Rd)" if long_P else "Fv,Ed/Fv,Rd") + " + Ft,Ed/(1,4·Ft,Rd) ≤ 1",
+       "Fv,Ed = " + F(R.F_P, 2) + " kN" + (" ; βLf = " + F(R.bLf_P, 3) if long_P else "") + " ; Ft,Ed = " + F(R.Ft_P, 2) + " kN")
     ck("gl_S", "Boulons", "Glissement – groupe S (2 surfaces de frottement)", R.F_S * ks, dv(u.k_s * 2 * u.mu_s * R.Fp_C, g3), "kN", "EN 1993-1-8 §3.9.1", "EC",
-       R.bolt_S and u.cat != "A", "Fs,Rd = ks·n·μ·Fp,C/γM3 ; Fp,C = 0,7·fub·As", "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
+       R.bolt_S and u.cat != "A", FR.formule(u, "FEd") if cor else "Fs,Rd = ks·n·μ·Fp,C/γM3 ; Fp,C = 0,7·fub·As",
+       FR.valeurs(u, "FEd", R.F_S, R.Fp_C) if cor else "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
     ck("gl_P", "Boulons", "Glissement – groupe P (1 surface de frottement)", R.F_P * ks, dv(u.k_s * u.mu_s * (R.Fp_C - 0.8 * R.Ft_P * ks), g3), "kN",
-       "EN 1993-1-8 §3.9.1 et §3.9.2", "EC", R.bolt_P and u.cat != "A", "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed)/γM3",
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_P, 2) + " kN")
+       "EN 1993-1-8 §3.9.1 et §3.9.2", "EC", R.bolt_P and u.cat != "A",
+       FR.formule(u, "FEd", traction=True) if cor else "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed)/γM3",
+       FR.valeurs(u, "FEd", R.F_P, R.Fp_C, R.Ft_P) if cor else "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_P, 2) + " kN")
     ck("pdB", "Cornières", "Pression diamétrale – ailes B des cornières (groupe S)", R.F_S / 2, dv(R.F_S / 2, R.ipd_B) if R.ipd_B > 0 else R.Fbv_B, "kN",
        T34 + " ; interaction : " + MSB + " §4.2.1.1", "EC + COMP", R.bolt_S,
        "Fb,Rd = k1·αb·fu·d·t/γM2 ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²] ; effort par cornière = F/2", bvals("B"), 1)
     ck("pdA", "Cornières", "Pression diamétrale – ailes A des cornières (groupe P)", R.F_P, dv(R.F_P, R.ipd_A) if R.ipd_A > 0 else R.Fbv_A, "kN", T34,
-       "EC + COMP", R.bolt_P, "Fb,Rd = k1·αb·fu·d·t/γM2", bvals("A"), 1)
+       "EC + COMP", R.bolt_P, "Fb,Rd = k1·αb·fu·d·t/γM2" + UR.formule(R, "A", "t"), bvals("A"), 1)
     VgC = dv(2 * R.L_C * R.t_C * R.fy_C, 1.27 * S3 * gM0) / 1000
     WC = dv(R.t_C * R.L_C * R.L_C / 6 * R.fy_C, gM0) / 1e6
     ck("cgB", "Cornières", "Ailes B – cisaillement section brute", V, VgC, "kN", shr, "COMP", True, "VRd,g = 2·Lc·tc·fy/(1,27·√3·γM0)",
@@ -588,8 +625,12 @@ def compute(u0=None, materiau=None):
            MSB + " §4.2.4 ; SCI P358 Check 5", "COMP", R.cas_g > 0,
            "MEd = VEd·(gh + ln) ; Mv,N,Rd = fy·Wel,N/γM0·[1 − (2VEd/Vpl,N,Rd − 1)²] si VEd > 0,5·Vpl,N,Rd",
            "Wel,N = " + F(R.W_N, 0) + " mm³ ; Vpl,N,Rd = " + F(R.VRd_gS, 1) + " kN ; réduction = " + F(R.rho_N, 3), 1)
-    ck("m2", "Poutre secondaire", "Poutre grugée – interaction à la 2e file de boulons (n2 = 2)", V * (u.g_h + R.e2b_S + u.p2_S) / 1000, R.Mc_2, "kNm", MSB + " §4.2.3.2", "COMP",
-       R.cas_g > 0 and R.bolt_S and R.n2_S == 2 and u.l_n > R.e2b_S + u.p2_S, "MEd = VEd·(gh + e2,b + p2)", "")
+    # C10 — le moment MEd saisi s'ajoute à la 2e file comme à l'extrémité du grugeage (mN) et comme aux plats d'âme
+    # (24/12/2026) ; le corrigé de référence ne le compte pas
+    ck("m2", "Poutre secondaire", "Poutre grugée – interaction à la 2e file de boulons (n2 = 2)",
+       V * (u.g_h + R.e2b_S + u.p2_S) / 1000 + (Mabs if cor else 0), R.Mc_2, "kNm", MSB + " §4.2.3.2", "COMP",
+       R.cas_g > 0 and R.bolt_S and R.n2_S == 2 and u.l_n > R.e2b_S + u.p2_S,
+       "MEd = VEd·(gh + e2,b + p2)" + (" + |MEd|" if cor else ""), "")
     ck("stN", "Poutre secondaire", "Stabilité locale du grugeage – longueur ln", u.l_n, R.ln_max, "mm", MSB + " §4.2.5 ; SCI P358 Check 6", "COMP", R.cas_g > 0,
        "ln ≤ h si h/tw ≤ limite ; sinon ln ≤ K·h/(h/tw)³", "h/tw = " + F(R.el_N, 1) + " ; limite = " + F(R.lim_N, 1) + " ; domaine : " + R.val_N, 1)
     ck("stD", "Poutre secondaire", "Stabilité locale du grugeage – profondeur", mx(u.d_nt, u.d_nb), R.h_S / 2 if R.cas_g == 1 else R.h_S / 5, "mm", MSB + " §4.2.5", "COMP", R.cas_g > 0,
@@ -599,7 +640,8 @@ def compute(u0=None, materiau=None):
     ck("tbS", "Poutre secondaire", "Âme – rupture de bloc en traction", NEd, mn(R.Vt1_S, R.Vt2_S if R.cas_g > 0 else INF), "kN",
        "EN 1993-1-8 §3.10.2(2) ; aires : " + MSB + " §4.3.2.3", "EC", R.bolt_S and NEd > 0, "Veff,1,Rd = fu·Ant/γM2 + fy·Anv/(√3·γM0)", "")
     ck("pdP", "Poutre principale", "Pression diamétrale – âme de la poutre principale", R.F_P, dv(R.F_P, R.ipd_P) if R.ipd_P > 0 else R.Fbv_P, "kN",
-       T34 + " ; SCI P358 Check 8", "EC", R.bolt_P, "Fb,Rd = k1·αb·fu·d·tw/γM2 (pas de bord libre : boulons intérieurs)", bvals("P"), 1)
+       T34 + " ; SCI P358 Check 8", "EC", R.bolt_P, "Fb,Rd = k1·αb·fu·d·tw/γM2 (pas de bord libre : boulons intérieurs)"
+       + UR.formule(R, "P", "tw"), bvals("P"), 1)
     ck("vlP", "Poutre principale", "Cisaillement local de l'âme porteuse – section brute", V / 2, dv(R.Av_P * R.fy_P / S3, gM0) / 1000, "kN", P10, "COMP", True,
        "VEd/2 ≤ Av·fy/(√3·γM0) ; Av = tw·(et + (n1 − 1)·p1 + eb)", "Av = " + F(R.Av_P, 0) + " mm²", 1)
     ck("vnP", "Poutre principale", "Cisaillement local de l'âme porteuse – section nette", V / 2, dv((R.Av_P - R.n1_P * d0 * R.tw_P) * R.fu_P / S3, gM2n) / 1000, "kN", P10, "COMP",
@@ -632,8 +674,10 @@ def compute(u0=None, materiau=None):
             SCI.donnee((H > 0.1 * V and H > 0) and "flexion hors plan des cornières sous HEd non couverte"),
             SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
             SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
-            SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
+            SCI.donnee((NEd != 0) and SCI.AME_SOUS_N),
+            *TR.raisons(R, SCI.donnee),
         ])
+        SCI.une_fois(R, TR.AVIS | {"NEd"})
     return R
 
 
@@ -672,23 +716,26 @@ def predim(u, R, Mabs):
     V = u.V_Ed; H = abs(u.H_Ed)
     i1 = idx(DB["boulons"], u.pd_dmin); i2 = idx(DB["boulons"], u.pd_dmax)
     imin = min(i1, i2); imax = max(i1, i2)
+    cor = "corrections" in R                     # faux : le corrigé de référence rejoué (``compute``)
     for i, b in enumerate(DB["boulons"]):
         for n in range(2, 9):
-            d = b["d"]; d0 = b["d0"]; A = b["As"] if u.filet == "Oui" else b["A"]
+            d = b["d"]; A = b["As"] if u.filet == "Oui" else b["A"]
+            # le trou que la solution écrira ; le corrigé : le trou normal, et le mot choisi
+            d0, k_v, k_b = TR.ligne(u, b, DB["boulons"]) if cor else (b["d0"], 1, _k_mot(u))
             e1 = ceil5(u.k_e1 * d0); p1 = ceil5(u.k_p1 * d0); e2 = ceil5(u.k_e2 * d0)
             Lc = 2 * e1 + (n - 1) * p1
             geom = bool(Lc <= hav and imin <= i <= imax)
-            Fv = dv(R.a_v * R.f_ub * A, u.g_M2) / 1000; Lj = (n - 1) * p1
+            Fv = TR.fv(dv(R.a_v * R.f_ub * A, u.g_M2) / 1000, k_v); Lj = (n - 1) * p1
             bLf = mx(0.75, 1 - (Lj - 15 * d) / (200 * d)) if (u.opt_blf == "Oui" and Lj > 15 * d) else 1
             Mz = V * (u.g_h + e2) / 1000 + Mabs; Fz = V / n
             Fx = abs(u.N_Ed) / n + dv(Mz * 1000 * 6, p1 * n * (n + 1)); Fs = hyp(Fz, Fx)
             e1b = u.z_C + e1 - u.d_nt
             Fbv = (mn(2.8 * e2 / d0 - 1.7, 2.5) * mn(e1b / (3 * d0), p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * R.k_trou) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
             Fbh = (mn(2.8 * e1b / d0 - 1.7, 1.4 * p1 / d0 - 1.7, 2.5) * mn(e2 / (3 * d0), dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * R.k_trou) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
             FP = hyp(V / 2 / n, H / 2 / n)
-            FbP = (2.5 * mn(p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_P), 1) * R.fu_P * d * R.tw_P / u.g_M2 / 1000 * R.k_trou) if u.g_M2 != 0 else math.nan
+            FbP = (2.5 * mn(p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_P), 1) * R.fu_P * d * R.tw_P / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
             e = AttrDict(
                 bS=dv(Fs, 2 * Fv * bLf) if R.bolt_S else 0,
                 pdS=hyp(dv(Fz, Fbv), dv(Fx, Fbh)) if R.bolt_S else 0,
@@ -696,7 +743,7 @@ def predim(u, R, Mabs):
                 pdP=dv(FP, FbP) if R.bolt_P else 0,
                 vt=(dv(FP, Fv * bLf) + dv(u.N_Ed / (2 * n), dv(1.4 * 0.9 * R.f_ub * b["As"], u.g_M2) / 1000)) if (R.bolt_P and u.N_Ed > 0) else 0)
             eta = mx(e.bS, e.pdS, e.bP, e.pdP, e.vt); ok = bool(geom and eta <= u.eta_c)
-            rows.append(AttrDict(b=b, i=i, n=n, e1=e1, p1=p1, e2=e2, Lc=Lc, geom=geom, Fz=Fz, Fx=Fx,
+            rows.append(AttrDict(b=b, i=i, n=n, d0=d0, k_b=k_b, e1=e1, p1=p1, e2=e2, Lc=Lc, geom=geom, Fz=Fz, Fx=Fx,
                                  e=e, eta=eta, ok=ok, score=(n * 100 + i + 1) if ok else 9999,
                                  etag=eta if geom else 99, prop=None))
     found = any(r.ok for r in rows); key = "score" if found else "etag"; pick = rows[0]
@@ -707,11 +754,11 @@ def predim(u, R, Mabs):
     legs = [a[0] for a in DB["ailes"]]
 
     def cleat_for(pk):
-        d0 = pk.b["d0"]; d = pk.b["d"]; n = pk.n; Lc = pk.Lc
+        d0 = pk.d0; d = pk.b["d"]; n = pk.n; Lc = pk.Lc
         fbv = mn(2.8 * pk.e2 / d0 - 1.7, 2.5) * mn(pk.e1 / (3 * d0), pk.p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_C), 1) * R.fu_C * d
-        fbv = dv(fbv, u.g_M2) / 1000 * R.k_trou
+        fbv = dv(fbv, u.g_M2) / 1000 * pk.k_b
         fbh = mn(2.8 * pk.e1 / d0 - 1.7, 1.4 * pk.p1 / d0 - 1.7, 2.5) * mn(pk.e2 / (3 * d0), dv(R.f_ub, R.fu_C), 1) * R.fu_C * d
-        fbh = dv(fbh, u.g_M2) / 1000 * R.k_trou
+        fbh = dv(fbh, u.g_M2) / 1000 * pk.k_b
         reqs = [["Pression diamétrale ailes B (effort par cornière = F/2)", hyp(dv(pk.Fz / 2, fbv), dv(pk.Fx / 2, fbh)) if R.bolt_S else 0],
                 ["Pression diamétrale ailes A", hyp(dv(V / 2 / n, fbv), dv(H / 2 / n, fbh)) if R.bolt_P else 0],
                 ["Cisaillement section brute", dv(V * 1000 * 1.27 * S3 * gM0, 2 * Lc * R.fy_C)],
@@ -761,6 +808,7 @@ def apply_solution(u0, r):
         u["corn_u"] = c["n"]
     else:
         u["corn_u"] = PERSO; u["k1_u"] = p.leg; u["k2_u"] = p.leg; u["kt_u"] = p.tC; u["kr_u"] = p.rC
+    TR.reporter(u, r)
     return u
 
 

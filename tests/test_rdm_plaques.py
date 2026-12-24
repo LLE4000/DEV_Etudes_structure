@@ -17,7 +17,15 @@ Ce que la suite prouve, par des contrôles INDÉPENDANTS des séries du moteur :
      outils/oracle_plaques.py), à rdm/plaques.BORNE_RECHERCHE près — dont quatre bosses en CRÊTE OBLIQUE (ELAA 1 × 6,
      LEAA 1 × 10, AALE 10 × 1, AAEL 5 × 1 : relecture du 17/12/2026) ; des champs connus (deux bosses, un sommet sur un
      bord) ; les recherches d'avant, remises, sont vues (dont l'affinage coordonnée par coordonnée, trois tours, qui ne
-     remontait pas une crête oblique : ELAA 1 × 6, Mx 1,14·10⁻⁶ sous la lecture dense).
+     remontait pas une crête oblique : ELAA 1 × 6, Mx 1,14·10⁻⁶ sous la lecture dense) ;
+  7. le MOMENT DE TORSION (24/12/2026) : M_max est le plus grand moment PRINCIPAL de la plaque, jamais moins qu'une lecture
+     indépendante du champ (les 26 jeux de bords calculés, a/b de 0,1 à 10) ; les forces de coin publiées ; l'ÉQUILIBRE de la
+     plaque, coins compris. À la main, trois appuis et un bord libre (y = b), a = 2 m, b = 0,4 m, t = 30 mm, q = 200 kN/m²,
+     ν = 0,3 : la charge fait q·a·b²/2 = 200 × 2 × 0,16/2 = 32,0 kN·m autour du bord y = 0, tenus par les deux petits côtés
+     seuls ; leurs forces de coin (2·M_xy = 31,9 kN au bout du bord libre) en portent 2 × 31,9 × 0,4 = 25,5, soit 80 %.
+     Donc |M_xy| ≈ 16 kN·m/m quand M_x et M_y ne passent pas 10,3 : au point (0,206 ; 0,342), M_x = 6,118, M_y = 1,234,
+     M_xy = 14,225 → M = 3,676 + √(2,442² + 14,225²) = 18,11 kN·m/m, σ = 6 × 18,11 × 1000/30² = 120,7 MPa ; au coin
+     (0 ; 0), M_xy = 16,85 → von Mises 6 × √3 × 16,85 × 1000/30² = 194,6 MPa. Avant : 10,28 et 68,5 MPa.
 """
 import math
 import os
@@ -216,6 +224,22 @@ for nom, args in (("a nul", (0.0, 1.0, B("AAAA"), 1.0, 210000.0, 0.3, 10.0)), ("
         chk(f"refus : {nom}", False, "accepté")
     except PL.ErreurDonnees as ex:
         chk(f"refus : {nom} ({ex})", True)
+
+
+def fleche(a, b):
+    """La flèche maximale (mm) d'une plaque sur quatre appuis, 5 kN/m² et 10 mm ; None quand elle est refusée."""
+    try:
+        return PL.calculer(a, b, B("AAAA"), 5.0, 210000.0, 0.3, 10.0)["w_max"]["valeur"]
+    except PL.ErreurDonnees:
+        return None
+
+
+# (3 / 0,3 vaut 10,000000000000002 en binaire : la plaque de 0,30 × 3,00 m était refusée, celle de 3,00 × 0,30 m calculée ; 10 × 0,36 vaut
+#  3,5999999999999996, moins que 3,6 : la borne a donc une tolérance)
+bornes = [(0.3, 3.0), (0.36, 3.6), (0.57, 5.7), (0.7, 7.0)]
+couples = [(fleche(a, b), fleche(b, a)) for a, b in bornes]
+chk("rapport des côtés 1 à 10, bornes comprises et dans les deux sens : 0,3 × 3, 0,36 × 3,6, 0,57 × 5,7 et 0,7 × 7 m, la même flèche ; 1 × 10,01 m refusé dans les deux sens",
+    all(u and v and abs(u / v - 1) < 1e-6 for u, v in couples) and fleche(1.0, 10.01) is None and fleche(10.01, 1.0) is None, (bornes, couples))
 compte = {"levy": 0, "superposition": 0, "refus": 0}
 for c in (x + y + z + t for x in "AEL" for y in "AEL" for z in "AEL" for t in "AEL"):
     try:
@@ -286,13 +310,17 @@ chk("la lecture dense figée est celle d'outils/oracle_plaques.py (l'empreinte s
     DENSE.get("empreinte_oracle_py") == emp_oracle, f"{DENSE.get('empreinte_oracle_py')} ≠ {emp_oracle} : relancer l'oracle")
 
 
-def ecarts_denses(calculer, cas):
-    """[(écart relatif, quoi)] du maximum publié par ``calculer`` à la lecture dense de ``cas`` ; positif : la recherche
-    rend MOINS que la lecture dense (le défaut non conservatif). Un maximum nul (My à ν = 0) se rapporte à l'échelle."""
-    r = calculer(cas["a"], cas["b"], B(cas["bords"]), cas["q"], cas["E"], cas["nu"], cas["t"])
+def ecarts_denses(mod, cas):
+    """[(écart relatif, quoi)] du maximum publié par le module ``mod`` (ses noms) à la lecture dense de ``cas`` ; positif : la
+    recherche rend MOINS que la lecture dense (le défaut non conservatif). Un maximum nul (My à ν = 0) se rapporte à
+    l'échelle."""
+    r = mod["calculer"](cas["a"], cas["b"], B(cas["bords"]), cas["q"], cas["E"], cas["nu"], cas["t"])
+    arm = mod["armatures"](r)
     out = []
-    for comp, cle in (("w", "w_max"), ("Mx", "Mx_max"), ("My", "My_max")):
-        ref, pub = cas[comp]["valeur"], r[cle]["valeur"]
+    for comp, cle, pub in [(c, k, r[k]["valeur"]) for c, k in (("w", "w_max"), ("Mx", "Mx_max"), ("My", "My_max"))] + [
+            ("M1", "M_max", abs(r["M_max"]["valeur"])), ("Mxy", "Mxy_max", r["Mxy_max"]["valeur"]), ("vm", "von Mises", mod["von_mises"](r)["valeur"]),
+            ("ax", "|Mx| + |Mxy|", arm["x"]["valeur"]), ("ay", "|My| + |Mxy|", arm["y"]["valeur"])]:
+        ref = cas[comp]["valeur"]
         ech = abs(r["w_max"]["valeur"]) if comp == "w" else r["M_abs_max"]
         out.append(((ref - pub) * (1.0 if ref >= 0 else -1.0) / max(abs(ref), 1e-9 * ech), cle))
     for e in r["encastrements"]:
@@ -301,18 +329,21 @@ def ecarts_denses(calculer, cas):
     for li in r["libres"]:
         ref = cas["libres"][li["cote"]]["w"]
         out.append(((abs(ref) - abs(li["w"])) / abs(ref), "bord libre " + li["cote"]))
-    assert len(out) == 3 + len(cas["encastrements"]) + len(cas["libres"]), cas["nom"]
+    assert len(out) == 8 + len(cas["encastrements"]) + len(cas["libres"]), cas["nom"]
     return out
 
 
-pire = (0.0, "", "")
+pire, pire_arm = (0.0, "", ""), (0.0, "", "")
 for cas in DENSE["cas"]:
-    ec = ecarts_denses(PL.calculer, cas)
+    ec = [x for x in ecarts_denses(vars(PL), cas) if " + " not in x[1]]
     e, quoi = max(ec, key=lambda t: abs(t[0]))
     chk(f"{cas['nom']} : {len(ec)} maximums publiés = la lecture dense (pire {e:+.1e}, {quoi})", abs(e) <= PL.BORNE_RECHERCHE, ec)
     pire = max(pire, (abs(e), cas["nom"], quoi))
+    pire_arm = max(pire_arm, max((abs(x), cas["nom"], q) for x, q in ecarts_denses(vars(PL), cas) if " + " in q))
 chk(f"la borne écrite tient : pire écart {pire[0]:.1e} ({pire[1]}, {pire[2]}) ≤ BORNE_RECHERCHE = {PL.BORNE_RECHERCHE:g}",
-    len(DENSE["cas"]) >= 24 and pire[0] <= PL.BORNE_RECHERCHE)
+    len(DENSE["cas"]) >= 26 and pire[0] <= PL.BORNE_RECHERCHE)
+chk(f"les moments des armatures, |M| + |M_xy| : pire écart {pire_arm[0]:.1e} ({pire_arm[1]}, {pire_arm[2]}) ≤ BORNE_ARMATURES = {PL.BORNE_ARMATURES:g}",
+    pire_arm[0] <= PL.BORNE_ARMATURES)
 r = PL.calculer(1.0, 1.0, B("AAAL"), 10.0, 210000.0, 0.3, 200.0)
 chk("AAAL 1 × 1 : la flèche maximale est lue SUR le bord libre (y = b), au milieu, et c'est celle du bord libre",
     r["w_max"]["y"] == 1.0 and abs(r["w_max"]["x"] - 0.5) < 1e-9 and r["w_max"]["valeur"] == r["libres"][0]["w"], r["w_max"])
@@ -444,7 +475,7 @@ CAS_DENSES = {c["nom"].split(" (")[0]: c for c in DENSE["cas"]}
 
 def vu_dense(cle_cas, quoi):
     def voir(mod):
-        ec = dict((q, e) for e, q in ecarts_denses(mod["calculer"], CAS_DENSES[cle_cas]))
+        ec = dict((q, e) for e, q in ecarts_denses(mod, CAS_DENSES[cle_cas]))
         return ec[quoi] > PL.BORNE_RECHERCHE, f"{cle_cas}, {quoi} : écart {ec[quoi]:+.1e}"
     return voir
 
@@ -477,6 +508,197 @@ for nom, mute, voir in (
     exec(compile(mute, "plaques_mute.py", "exec"), espace)
     vu, detail = voir(espace)
     chk(f"mutation « {nom} » : vue ({detail})", vu, detail)
+
+# ================================================================================================ 7 · le moment de torsion
+print("\n=== 7 · Le moment de torsion, le moment principal, les forces de coin")
+P1 = (2.0, 0.4, "AAAL", 200.0, 210000.0, 0.3, 30.0)                       # l'état à la main de l'en-tête
+
+
+def plaque(mod, a, b, code, q, E, nu, t, **k):
+    return mod["calculer"](a, b, B(code), q, E, nu, t, **k)
+
+
+def lu_principal(c):
+    """Le plus grand |moment| du champ ``c`` lu en un point, par ses DIRECTIONS : M_θ = M_x·cos²θ + M_y·sin²θ + 2·M_xy·sinθ·cosθ,
+    à l'angle où il est extrême (tan 2θ = 2·M_xy/(M_x − M_y)) et à la perpendiculaire — sans la formule du moteur."""
+    th = math.atan2(2.0 * c["Mxy"], c["Mx"] - c["My"]) / 2.0
+    return max(abs(c["Mx"] * math.cos(u) ** 2 + c["My"] * math.sin(u) ** 2 + 2.0 * c["Mxy"] * math.sin(u) * math.cos(u)) for u in (th, th + math.pi / 2.0))
+
+
+def fautes_etat(mod):
+    """L'état à la main : M_max, σ_max, von Mises, |M| + |M_xy|, contre des éléments finis indépendants (Bogner-Fox-Schmit,
+    40 × 14 mailles, 23/12/2026 : 18,110 ; |M_xy| 16,857 ; σ_vM 194,7 ; |M_x| + |M_xy| 21,235), à 0,1 % près."""
+    r = plaque(mod, *P1)
+    lus = {"M_max": (r["M_max"]["valeur"], 18.110), "sigma": (r["sigma_max"], 120.73), "M_xy": (r["Mxy_max"]["valeur"], 16.857),
+           "von Mises": (mod["von_mises"](r)["sigma"], 194.7), "armatures x": (mod["armatures"](r)["x"]["valeur"], 21.235)}
+    return [(k, round(v, 3), ref) for k, (v, ref) in lus.items() if abs(v - ref) > 1e-3 * ref]
+
+
+chk("trois appuis, un bord libre, 2 × 0,4 m, t = 30 mm, 200 kN/m² : M_max = 18,11 kN·m/m, σ_max = 120,7 MPa, |M_xy| = 16,85, σ_vM = 194,6 MPa, "
+    "|M_x| + |M_xy| = 21,2 — les éléments finis indépendants, à 0,1 % (avant : 10,28 et 68,5 MPa)", not fautes_etat(vars(PL)), fautes_etat(vars(PL)))
+r = plaque(vars(PL), 4.0, 1.2, "AAAL", 10.0, 33000.0, 0.2, 120.0)
+r6 = plaque(vars(PL), 6.0, 1.2, "AAAL", 10.0, 33000.0, 0.2, 120.0)
+chk("dalle de palier C30/37, t = 120 mm, 10 kN/m², bord libre de 4 m puis de 6 m (b = 1,2) : M_max = 5,11 puis 8,05 kN·m/m, |M_x| + |M_xy| = 6,30 puis 9,30 "
+    "(éléments finis : 5,118 ; 8,052 ; 6,299 ; 9,302)",
+    abs(r["M_max"]["valeur"] - 5.118) < 0.01 and abs(r6["M_max"]["valeur"] - 8.052) < 0.01 and abs(PL.armatures(r)["x"]["valeur"] - 6.299) < 0.01
+    and abs(PL.armatures(r6)["x"]["valeur"] - 9.302) < 0.01, (r["M_max"]["valeur"], r6["M_max"]["valeur"]))
+RAPPORTS_EF = {2.5: 1.023, 3.0: 1.123, 4.0: 1.417, 6.0: 2.133, 10.0: 3.659}         # éléments finis : M principal / max(|M_x| ; |M_y|)
+CODES_CALCULES = [c for c in ("".join(x) for x in __import__("itertools").product("AEL", repeat=4))
+                  if "L" not in c or c[:2] == "AA" or c[2:] == "AA"]
+
+
+def fautes_principal(mod):
+    """Les 26 jeux de bords calculés × a/b de 0,1 à 10, le champ lu sur une grille de 26 × 23 points qui n'est pas celle du
+    moteur : M_max n'est jamais sous le moment principal lu, ni sous un moment déjà nommé ; et il n'est au-dessus de ceux-ci
+    (de plus de 1 %) que sur trois appuis et un bord libre d'au moins 2,5 fois l'autre côté, dans le rapport des éléments finis."""
+    faux = []
+    for code in CODES_CALCULES:
+        for rap in (0.1, 0.25, 0.4, 1.0, 2.5, 4.0, 10.0):
+            a, b = (rap, 1.0) if rap >= 1.0 else (1.0, 1.0 / rap)
+            if mod is not vars(PL) and faux:                                              # (une mutation : la première faute suffit)
+                return faux
+            r = plaque(mod, a, b, code, 1.0, 210000.0, 0.3, 20.0, K=10, N=10)            # (ce qu'on éprouve : la recherche, sur 10 harmoniques)
+            S = r["solution"]
+            lu = max(lu_principal(S.champ(a * i / 25.0, b * j / 22.0)) for i in range(26) for j in range(23))
+            nommes = max([abs(r["Mx_max"]["valeur"]), abs(r["My_max"]["valeur"])] + [abs(e["valeur"]) for e in r["encastrements"]] + [abs(e["M"]) for e in r["libres"]])
+            M = abs(r["M_max"]["valeur"])
+            if M < lu * (1.0 - 1e-9) or M < nommes * (1.0 - 1e-12):
+                faux.append((code, rap, "sous le champ lu", round(M, 5), round(lu, 5), round(nommes, 5)))
+            seul = code.count("A") == 3 and "L" in code                                   # le bord libre long : son côté, 2,5 fois l'autre
+            long_ = seul and (rap if code.index("L") >= 2 else 1.0 / rap) >= 2.5 - 1e-9
+            if not long_ and M > 1.01 * nommes:
+                faux.append((code, rap, "au-dessus des moments nommés", round(M / nommes, 3)))
+            if long_ and abs(M / nommes - RAPPORTS_EF[max(rap, 1.0 / rap)]) > 0.01 * M / nommes:
+                faux.append((code, rap, "rapport", round(M / nommes, 3)))
+            if abs(r["sigma_max"] - 6.0 * M * 1000.0 / 400.0) > 1e-9 * r["sigma_max"]:
+                faux.append((code, rap, "sigma"))
+    return faux
+
+
+t_ = __import__("time").time()
+faux = fautes_principal(vars(PL))
+chk(f"les {len(CODES_CALCULES)} jeux de bords calculés × 7 rapports a/b (0,1 à 10) : M_max ≥ le moment principal lu sur une autre grille et ≥ chaque moment "
+    f"nommé ; il ne les dépasse que sur trois appuis et un long bord libre (× 1,02 à a = 2,5·b, × 1,42 à 4, × 3,66 à 10 : les éléments finis) "
+    f"[{__import__('time').time() - t_:.0f} s]", len(CODES_CALCULES) == 26 and not faux, faux[:4])
+
+def coin_navier(b, nu):
+    """La force de coin d'une plaque 1 × b sur quatre appuis (q = 1), par la double série de NAVIER écrite ici : R = 2·(1 − ν)·D·
+    ∂²w/∂x∂y au coin = 32·(1 − ν)/(π⁴·b)·ΣΣ 1/(m² + n²/b²)², m et n impairs. Carrée, ν = 0,3 : 0,065·q·a², la valeur publiée
+    (Timoshenko & Woinowsky-Krieger, tableau 8)."""
+    return 32.0 * (1.0 - nu) / (math.pi ** 4 * b) * sum(1.0 / (m * m + n_ * n_ / (b * b)) ** 2 for m in range(1, 200, 2) for n_ in range(1, 400, 2))
+
+
+NAVIER = {(b, nu): coin_navier(b, nu) for b, nu in ((1.0, 0.3), (1.5, 0.3), (2.0, 0.2), (4.0, 0.0))}
+
+
+def fautes_coin(mod):
+    faux = []
+    for (b, nu), ref in NAVIER.items():
+        R = [c["R"] for c in plaque(mod, 1.0, b, "AAAA", 1.0, 210000.0, nu, 10.0)["coins"]]
+        if len(R) != 4 or any(abs(-x - ref) > 1e-3 * ref for x in R):                    # vers le bas : le coin tend à se soulever
+            faux.append((b, nu, [round(x, 5) for x in R], round(ref, 5)))
+    return faux
+
+
+chk(f"quatre appuis, b/a = 1 ; 1,5 ; 2 ; 4 : la force de chacun des quatre coins, vers le BAS, est celle de la double série de Navier "
+    f"({NAVIER[1.0, 0.3]:.4f}·q·a² pour la carrée à ν = 0,3 ; publié : 0,065)".replace("0.0", "0,0"),
+    not fautes_coin(vars(PL)) and abs(NAVIER[1.0, 0.3] - 0.065) < 5e-4, fautes_coin(vars(PL)))
+
+
+def fautes_equilibre(mod):
+    """L'ÉQUILIBRE de la plaque, sans rien du moteur que son champ : la réaction répartie d'un bord (Kirchhoff) est V = ∂M_n/∂n +
+    2·∂M_xy/∂s ; avec les forces de coin nommées, Σ = q·a·b, et leurs moments autour des axes x = 0 et y = 0 sont ceux de la
+    charge (moins le moment d'un bord encastré sur l'axe). Dérivées centrées, intégrales de Simpson ; à 0,3 % près."""
+    faux = []
+    for code, a, b, nu in (("AAAL", 2.0, 0.4, 0.3), ("AAAL", 1.0, 2.0, 0.2), ("AAAA", 1.0, 1.5, 0.3), ("AALL", 2.0, 1.0, 0.3), ("ALAA", 1.0, 3.0, 0.3), ("AAEL", 2.0, 1.0, 0.3)):
+        r = plaque(mod, a, b, code, 5.0, 210000.0, nu, 10.0)
+        S, n_ = r["solution"], 160
+        ha, hb = 1e-4 * a, 1e-4 * b
+        d = lambda f, x, y, hx, hy: (f(x + hx, y + hy) - f(x - hx, y - hy)) / (2.0 * (hx + hy))                       # noqa: E731
+        ch = lambda k: (lambda x, y: S.champ(x, y)[k])                                                                 # noqa: E731
+        simpson = lambda g, L: L / (3.0 * n_) * sum((1 if i in (0, n_) else 4 if i % 2 else 2) * g(L * i / n_) for i in range(n_ + 1))   # noqa: E731
+        somme = mx = my = 0.0
+        for cote, sens in (("x0", 1.0), ("xa", -1.0), ("y0", 1.0), ("yb", -1.0)):
+            if S.bords[cote] == "L":
+                continue
+            en_x = cote in ("x0", "xa")
+            fixe = {"x0": 0.0, "xa": a, "y0": 0.0, "yb": b}[cote]
+            V = ((lambda s, x=fixe: sens * (d(ch("Mx"), x, s, ha, 0.0) + 2.0 * d(ch("Mxy"), x, s, 0.0, hb))) if en_x
+                 else (lambda s, y=fixe: sens * (d(ch("My"), s, y, 0.0, hb) + 2.0 * d(ch("Mxy"), s, y, ha, 0.0))))
+            Lb = b if en_x else a
+            R = simpson(V, Lb)
+            somme += R
+            bras = simpson(lambda s: s * V(s), Lb)
+            mx, my = mx + (bras if en_x else R * fixe), my + (R * fixe if en_x else bras)
+        for c in r["coins"]:
+            somme, mx, my = somme + c["R"], mx + c["R"] * c["y"], my + c["R"] * c["x"]
+        if S.bords["y0"] == "E":
+            mx += simpson(lambda s: S.champ(s, 0.0)["My"], a) * -1.0
+        att = (5.0 * a * b, 5.0 * a * b * b / 2.0, 5.0 * a * a * b / 2.0)
+        for quoi, v, ref in zip(("somme", "moments autour de y = 0", "moments autour de x = 0"), (somme, mx, my), att):
+            if abs(v - ref) > 3e-3 * ref:
+                faux.append((code, a, b, quoi, round(v, 4), round(ref, 4)))
+    return faux
+
+
+chk("l'ÉQUILIBRE de six plaques : réactions des bords + forces de coin = q·a·b, et leurs moments autour des deux axes sont ceux de la charge (trois "
+    "appuis et un bord libre : 32 kN·m pour 200 kN/m² sur 2 × 0,4 m)", not fautes_equilibre(vars(PL)), fautes_equilibre(vars(PL)))
+rp, rn = plaque(vars(PL), *P1), plaque(vars(PL), *(P1[:3] + (-200.0,) + P1[4:]))
+rt = plaque(vars(PL), 0.4, 2.0, "ALAA", 200.0, 210000.0, 0.3, 30.0)
+chk("charge vers le haut : M_max et les forces de coin changent de signe ; plaque tournée d'un quart de tour : les mêmes valeurs, aux points tournés",
+    abs(rn["M_max"]["valeur"] + rp["M_max"]["valeur"]) < 1e-9 and all(abs(x["R"] + y["R"]) < 1e-9 for x, y in zip(rp["coins"], rn["coins"]))
+    and abs(rt["M_max"]["valeur"] - rp["M_max"]["valeur"]) < 1e-8 and abs(rt["M_max"]["y"] - rp["M_max"]["x"]) < 1e-3
+    and abs(rt["M_max"]["x"] - rp["M_max"]["y"]) < 1e-3 and sorted(round(c["R"], 6) for c in rt["coins"]) == sorted(round(c["R"], 6) for c in rp["coins"]),
+    (rn["M_max"], rt["M_max"]))
+chk("sur un bord encastré, pas de force de coin (M_xy y est nul) ; quatre bords encastrés : aucune",
+    not calc("EEEE")["coins"] and [c["cotes"] for c in calc("EAEA")["coins"]] == [("xa", "yb")] and max(abs(calc("EEAA")["solution"].champ(0.0, y / 9.0)["Mxy"]) for y in range(10)) < 1e-9)
+jum = []
+for code, a, b in (("AAAA", 3.0, 1.0), ("EEEE", 2.0, 1.5), ("AAEE", 4.0, 1.2), ("AAEA", 4.0, 1.2), ("AAEL", 4.0, 1.2), ("AEEE", 1.0, 3.0), ("AAAL", 2.0, 0.4), ("ALAA", 1.0, 3.0)):
+    r = PL.calculer(a, b, B(code), 10.0, 33000.0, 0.2, 100.0)
+    jum += [(code, k, r[k]["x"], r[k]["y"]) for k in ("w_max", "Mx_max", "My_max", "Mxy_max", "M_max")
+            if (code[0] == code[1] and r[k]["x"] > a / 2 * (1 + 1e-9)) or (code[2] == code[3] and r[k]["y"] > b / 2 * (1 + 1e-9))]
+chk("plaque symétrique : de deux points jumeaux à égalité, chaque maximum nomme le plus à gauche, puis le plus bas (l'arrondi n'en décide pas)", not jum, jum[:4])
+# l'écriture FACTORISÉE du champ (Famille.derivees) contre la somme terme à terme des quatre fonctions de base (_base)
+ec = 0.0
+for code, a, b in (("AAAL", 2.0, 0.4), ("EEEE", 1.5, 1.0), ("EEEE", 10.0, 1.0), ("ELAA", 1.0, 6.0)):
+    for F in PL._resoudre_plaque(a, b, B(code), 0.3).familles:
+        ref, lu = [], []
+        for fs, fr in ((0.0, 0.0), (0.13, 0.81), (0.5, 1.0), (0.37, 0.42), (1.0, 0.0), (0.92, 0.07)):
+            s, rr = fs * F.Ls, fr * F.Lr
+            o = dict.fromkeys(("ws", "wrr", "wsr", "wrrr", "wssr"), 0.0)
+            for al, p, c in F.termes:
+                f0, d1, d2, d3 = (sum(ci * x for ci, x in zip(c, xs)) for xs in PL._base(al, F.Lr, rr))
+                si, co = math.sin(al * s), math.cos(al * s)
+                o["ws"] += al * (f0 + (0.0 if F.bande else p)) * co
+                o["wrr"] += d2 * si
+                o["wsr"] += al * d1 * co
+                o["wrrr"] += d3 * si
+                o["wssr"] -= al * al * d1 * si
+            if F.bande:
+                o["ws"] += (4 * s ** 3 - 6 * F.Ls * s * s + F.Ls ** 3) / 24.0
+            d_ = F.derivees(s, rr) if F.dans_x else F.derivees(rr, s)
+            ref.append(o)
+            lu.append(d_)
+        for k in ref[0]:
+            ech = max(abs(o[k]) for o in ref) or 1.0
+            ec = max(ec, max(abs(o[k] - d_[k]) for o, d_ in zip(ref, lu)) / ech)
+chk(f"le champ, écrit en facteur, est la somme terme à terme des fonctions de base (écart {ec:.0e})", ec < 1e-10, ec)
+
+ANCIEN_CAND = ('    out["M_abs_max"] = pr["valeur"]\n',
+               '    out["M_abs_max"] = max([abs(out["Mx_max"]["valeur"]), abs(out["My_max"]["valeur"])] + [abs(e["valeur"]) for e in out["encastrements"]]\n'
+               '                           + [abs(e["M"]) for e in out["libres"]])\n    out["M_max"]["valeur"] = out["M_abs_max"]\n')
+for nom, avant, apres, voir in (
+        ("M_max et σ_max pris sur |M_x| et |M_y| seuls (la recherche d'avant le 24/12/2026)", *ANCIEN_CAND, fautes_etat),
+        ("la même, vue par la lecture du champ sur les 26 jeux de bords", *ANCIEN_CAND, fautes_principal),
+        ("von Mises : 3·M_xy² devenu M_xy²", "+ 3.0 * c[\"Mxy\"] ** 2", "+ c[\"Mxy\"] ** 2", fautes_etat),
+        ("la force de coin toujours vers le bas", '"R": 2.0 * sx * sy * M}', '"R": -2.0 * abs(M)}', fautes_equilibre),
+        ("la force de coin prise à M_xy (la moitié)", '"R": 2.0 * sx * sy * M}', '"R": sx * sy * M}', fautes_coin),
+        ("les armatures sans M_xy", 'abs(c[k]) + abs(c["Mxy"])', "abs(c[k])", fautes_etat)):
+    assert src.count(avant) == 1, nom
+    espace = {"__name__": "rdm_plaques_mute"}
+    exec(compile(src.replace(avant, apres), "plaques_mute.py", "exec"), espace)
+    faux = voir(espace)
+    chk(f"mutation « {nom} » : vue ({str(faux[:1])[:120]})", bool(faux))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 sys.exit(1 if KO else 0)

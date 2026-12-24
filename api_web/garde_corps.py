@@ -48,7 +48,7 @@ LIB_FAMILLES = {"RHS": "RHS", "SHS": "SHS", "CHS": "CHS", "PLAT": "Plats", "ROND
 GARDE_CORPS = E.Genre("Garde-corps", "le garde-corps", "ce garde-corps", "un garde-corps")
 # les deux blocs du résultat : les pièces dont la section se choisit (ET.ROLES), puis la fixation
 BLOCS = ("Profilés", "Fixation")
-CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok"}
+CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok", "v": "warn"}
 CALCULS = {"montant": "montant", "lisse": "lisse", "barreau": "barreau", "lisse_inter": "barreau", "console": "console", "soudure": "soudure",
            "ancrage": "platine", "platine": "platine"}
 
@@ -88,8 +88,8 @@ def _aller(d, chemin: Sequence):
     return d, (int(k) if isinstance(d, list) else k)
 
 
-# les champs ENTIERS ; les autres nombres sont des réels
-ENTIERS = {("remplissage", "n_lisses"), ("fixation", "ancrage", "n_par_rangee"), ("fixation", "soudure", "troncons", "n")}
+# les champs ENTIERS (la table du moteur, qui refuse une décimale en les nommant) ; les autres nombres sont des réels
+ENTIERS = frozenset(ET.ENTIERS_BORNES)
 # le plus petit entraxe saisi qu'on accepte (mm) : en dessous, c'est une virgule décimale ou des mètres (GC-11)
 ENTRAXE_MIN = 100.0
 # les champs qu'on peut VIDER : le moteur prend leur valeur par défaut et le dit (la hauteur : 1 100 mm)
@@ -149,6 +149,11 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     if chemin == ["charges", "mode_P"]:
         cas["charges"]["mode"] = "P" if valeur else "q"
         return None
+    if chemin == ["charges", "poser_Q"]:
+        # (second audit, 23/12/2026) le bouton de l'avertissement « charge ponctuelle en tête non prise » : la valeur de la norme pour
+        # la catégorie saisie, en cas séparé de q_h
+        cas["charges"]["Q"], cas["methode"]["comb"] = CH.q_tete(cas["charges"]), "max"
+        return None
     if chemin[-1] == "entraxes":
         d, k = _aller(cas, chemin)
         try:
@@ -174,7 +179,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         x = C.lire_nombre(valeur)
         if x is None:
             return f"Nombre illisible : « {valeur} »"
-        x = int(round(x)) if tuple(chemin) in ENTIERS else x
+        x = int(x) if tuple(chemin) in ENTIERS and x == int(x) else x
         # (audit du 28/11/2026, GC-E07, GC-E13, GC-E14) une valeur hors de son domaine est refusée par son nom, l'état intact —
         # la règle du MOTEUR (etat.controle_saisie), la même qu'au calcul d'un fichier
         refus = ET.controle_saisie(cas, chemin, x)
@@ -186,29 +191,56 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     if chemin == ["charges", "categorie"]:
         cas["charges"].update(CH.normaliser(cas["charges"]))
     if chemin == ["methode", "fleche_mode"] and valeur != ancien:
-        # (GC-E15) au changement de mode, la flèche admise du MONTANT ne change pas : x (L/x) devient H/x en mm, et inversement
-        # — avant, la valeur 100 (pensée L/100) restait, et donnait 100 mm admissibles
-        m, H = cas["methode"], float(cas["geometrie"].get("H") or GE.H_DEFAUT)
+        # (GC-E15) au changement de mode, la flèche admise du MONTANT ne change pas : x (L/x) devient L/x en mm, et inversement
+        # — avant, la valeur 100 (pensée L/100) restait, et donnait 100 mm admissibles ; L : la longueur que le moteur emploie
+        m = cas["methode"]
+        avant = {**cas, "methode": {**m, "fleche_mode": ancien}}
         v = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
-        if H > 0 and v > 0:
-            m["fleche_val"] = fleche_derivee(H, v, valeur)
+        if v > 0:
+            # (relecture du 24/12/2026) l'aller-retour rend la valeur quittée — L/100 au mur, 1 mm, puis L/1 800 — tant que la valeur
+            # en place est encore sa conversion : ni retouchée, ni les longueurs changées
+            q = m.get("fleche_quittee") or {}
+            rendue = q.get("mode") == valeur and fleche_derivee(longueur_fleche(avant, ancien), q["val"], ancien) == v
+            m["fleche_val"] = q["val"] if rendue else fleche_derivee(longueur_fleche(avant, valeur), v, valeur)
+            m["fleche_quittee"] = {"mode": ancien, "val": v}
     return None
 
 
-def fleche_derivee(H: float, v: float, mode: str) -> float:
+def longueur_fleche(cas: Dict, vers: str) -> float:
+    """La longueur à laquelle la flèche admise se convertit au changement de mode : celle que le MOTEUR emploie pour sa limite, lue dans
+    son résultat, même quand il refuse le calcul (second audit, 23/12/2026 : H partout, et la flèche admise grandissait en latéral et
+    au mur) — le montant (H + d_h en latéral). SANS montant, une valeur en mm vaut pour deux pièces, la main courante (son plus grand
+    entraxe) et la console (e) au mur ou le barreau de mur à mur : la plus courte vers « mm », la plus longue vers « longueur / x » —
+    aucune des deux limites ne grandit."""
+    r = ET.verifier(cas)
+    g, rp = r["geometrie"], r["remplissage"]
+    H = g["H"] if g["H"] > 0 else GE.H_DEFAUT
+    if g["systeme"] != "mur" and not g["sans_montant"]:
+        return H + g["d_h"]
+    s = g["s_max"] or max(float(t.get("s_max") or 0.0) for t in GE.troncons_actifs(cas["geometrie"]))
+    if not g["sans_montant"]:
+        autre = float(cas["fixation"]["console"].get("e") or 0.0)
+    else:
+        autre = (rp.get("L") or ET.portee_barreaux(H, cas["remplissage"], {}, None)) if rp["type"] == "barreaux" else s
+    return (min if vers == "mm" else max)(s or H, autre or s or H)
+
+
+def fleche_derivee(L: float, v: float, mode: str) -> float:
     """La valeur de la flèche admissible dans l'autre mode, DU CÔTÉ SÛR (lot DH, étape 4, P9 — décision du bureau du
-    19/12/2026) : jamais une flèche admise plus grande qu'avant le changement. Vers « mm » : H/x arrondi VERS LE BAS au
-    dixième de mm (H = 1 100, x = 300 : 3,6 mm, et non 3,7 — l'arrondi au plus proche admettait 0,03 mm de trop) ; vers
-    « L/x » : H/f arrondi VERS LE HAUT à l'entier (f = 3,7 mm : x = 298, H/298 = 3,69 mm ≤ 3,7, et non 297 — 3,70 > 3,7).
+    19/12/2026) : jamais une flèche admise plus grande qu'avant le changement. Vers « mm » : L/x arrondi VERS LE BAS au
+    dixième de mm (L = 1 100, x = 300 : 3,6 mm, et non 3,7 — l'arrondi au plus proche admettait 0,03 mm de trop ; sous 1 mm,
+    une console au mur, au centième, puis au millième) ; vers
+    « L/x » : L/f arrondi VERS LE HAUT à l'entier (f = 3,7 mm : x = 298, L/298 = 3,69 mm ≤ 3,7, et non 297 — 3,70 > 3,7).
     La comparaison se fait sur les flottants écrits, après coup : l'arrondi ne peut pas repasser au-dessus."""
-    r = H / v
+    r = L / v
     if mode == "mm":
-        f = math.floor(r * 10.0) / 10.0
-        while f > r:                                  # (un dixième de trop par l'arrondi binaire de r × 10)
-            f = (round(f * 10.0) - 1) / 10.0
+        pas = 10.0 if r >= 1.0 else 100.0 if r >= 0.1 else 1000.0
+        f = math.floor(r * pas) / pas
+        while f > r:                                  # (un pas de trop par l'arrondi binaire de r × pas)
+            f = (round(f * pas) - 1) / pas
         return f
     x = float(math.ceil(r))
-    while H / x > v:                                  # (H/x reste ≤ la flèche admise d'avant)
+    while L / x > v:                                  # (L/x reste ≤ la flèche admise d'avant)
         x += 1.0
     return x
 
@@ -251,13 +283,28 @@ def _taux(r: Dict) -> Optional[float]:
     return r["taux_max"] if r.get("statut") != ET.REFUS and r.get("gouvernant") else None
 
 
+def _niveau(r: Dict, taux: Optional[float]) -> str:
+    """Le niveau d'un garde-corps ou d'un bloc de ses résultats : la couleur de son taux ; « v » (À vérifier) quand le moteur nomme ce
+    qui empêche de conclure (``a_verifier`` : jamais « Conforme » tout court), sauf non conforme."""
+    niv = C.niveau(taux)
+    return "v" if niv != "r" and r.get("a_verifier") else niv
+
+
+def _niveau_cas(r: Dict) -> str:
+    """Le niveau d'un garde-corps : « x » sans taux (calcul impossible) ; sinon la couleur de son taux — « v » quand le moteur nomme ce
+    qui empêche de conclure —, jamais meilleure que l'état que le moteur lui donne : une règle violée le rend non conforme sous 100 %."""
+    t = _taux(r)
+    return "x" if t is None else C.pire_niveau((_niveau(r, t), C.NIVEAUX.get(r["statut"], "p")))
+
+
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE (l'accueil, la liste des notes) : son élément le plus chargé, tous garde-corps confondus."""
+    """Le résumé de la NOTE (l'accueil, la liste des notes) : son élément le plus chargé, tous garde-corps confondus ; une note
+    conforme dont un garde-corps reste à vérifier est « À vérifier »."""
     vals = [(t, i) for i, r in enumerate(resultats) if (t := _taux(r)) is not None]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
-    niv = C.niveau(t)
+    niv = C.pire_niveau(map(_niveau_cas, resultats))
     nom = etat["cas"][i].get("nom") or f"G{i + 1}"
     if len(vals) < len(resultats):
         # (audit du 28/11/2026, GC-E17) un garde-corps « Calcul impossible » : la note ne se résume pas « Conforme » — le
@@ -315,7 +362,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
            # (audit du 28/11/2026, GC-E11) le modèle de la main courante, celui de l'écran Streamlit : un fichier « continue »
            # se calculait continu sur le site sans qu'on le voie, et sans retour possible à deux appuis
            + L("Main courante", C.segments(["lisse", "appuis"], cas["lisse"].get("appuis", "deux"), [("deux", "2 appuis"), ("continue", "Continue")]), full=True,
-               aide="Continue : les coefficients des tables (travées égales d'un tronçon) et, sur les montants intérieurs, la réaction de la poutre continue."))
+               aide="Continue : la charge sur les travées les plus défavorables d'un tronçon ; les montants intérieurs reçoivent la réaction de la poutre "
+                    "continue. Travées inégales : la main courante elle-même reste sur deux appuis."))
     if geo.get("sans_montant"):
         s2 += C.aide("Sans montant : la main courante porte de mur à mur (les deux bouts ancrés, une seule travée).")
     # 3 · le remplissage
@@ -335,7 +383,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
         resume3 = f"{rp.get('n_lisses')} lisses · e {C.nb(rp.get('entraxe_lisses'))} mm"
     elif rpt == "panneau":
         s3 = (L("lisse basse", C.num(["remplissage", "h_bas"], rp.get("h_bas"), "mm"), "h<sub>bas</sub>")
-              + C.aide("La résistance du panneau sous q<sub>r</sub> et Q<sub>r</sub> est à justifier par le fournisseur ; la note le dit."))
+              + C.aide("La résistance du panneau sous q<sub>r</sub> et Q<sub>r</sub> est à justifier par le fournisseur ; la note le dit. " + TY.CABLES))
         resume3 = "panneau"
     else:
         s3 = C.aide("Main courante seule, sans remplissage (rampe, lisse de protection).")
@@ -353,8 +401,9 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
           + C.case(["charges", "mode_P"], ch.get("mode") == "P", "Saisir directement la charge P par montant"))
     if ch.get("mode") == "P":
         s4 += L("par montant", C.num(["charges", "P"], ch.get("P"), "kN"), "P")
-    s4 += L("sur la main courante", C.num(["charges", "Q"], ch.get("Q"), "kN"), "Q",
-            "Charge ponctuelle horizontale ; 0 : sans. Elle charge la main courante et, posée au droit d'un appui, le montant (ou la console, ou le mur) et sa fixation.")
+    s4 += L("ponctuelle en tête", C.num(["charges", "Q"], ch.get("Q"), "kN"), "Q",
+            f"{CH.SOURCE_Q[:1].upper()}{CH.SOURCE_Q[1:]} ; 0 : non prise. Elle charge la main courante et, posée au droit d'un appui, le montant (ou la console, ou le mur) "
+            "et sa fixation.")
     if (ch.get("Q") or 0) > 0:
         # (GC-E11) la combinaison de Q avec q_h, celle de l'écran Streamlit
         s4 += L("Q et q<sub>h</sub>", C.segments(["methode", "comb"], m.get("comb", "somme"), [("somme", "Ensemble"), ("max", "Séparées")]), full=True,
@@ -368,7 +417,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
     if geo.get("sans_montant"):
         s5 += C.aide("Sans montant : rien à fixer, la main courante est ancrée dans les murs.")
     elif typ == "scellee":
-        s5 += C.aide("Montant scellé : la fixation n'est pas vérifiée ici.")
+        s5 += C.aide(ET.piece_fixee("Montant scellé : la fixation n'est pas vérifiée ici.", g.get("systeme")))
     else:
         lat = typ == FX.LATERALE and g.get("systeme") == "montants"
         sd = fx["soudure"]
@@ -398,7 +447,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
                 s5 += L2(("boulon", C.choix(["fixation", "ancrage", "boulon"], an.get("boulon"), [(b, b) for b in FX.boulons()]), ""),
                          ("classe", C.choix(["fixation", "ancrage", "classe"], an.get("classe"), [(c, c) for c in FX.classes()]), ""))
             else:
-                s5 += (L("Cheville", C.texte(["fixation", "ancrage", "nom"], an.get("nom"), "désignation"), full=True)
+                # (audit du 23/12/2026, CORN-14) le trou de la platine vient du diamètre écrit dans le nom : il se lit à côté
+                s5 += (L(f"Cheville, {FX.texte_trou(an)}", C.texte(["fixation", "ancrage", "nom"], an.get("nom"), "désignation"), full=True)
                        + L("traction, par cheville", C.num(["fixation", "ancrage", "NRd"], an.get("NRd"), "kN"), "N<sub>Rd</sub>",
                            "Valeur de calcul en traction de l'ETA, pour le béton et la profondeur du projet.")
                        + L("cisaillement, par cheville", C.num(["fixation", "ancrage", "VRd"], an.get("VRd"), "kN"), "V<sub>Rd</sub>"))
@@ -409,7 +459,12 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
           + L("Flèche", C.segments(["methode", "fleche_mode"], m.get("fleche_mode"), [("L/x", "longueur / x"), ("mm", "en mm")]), full=True)
           + L("x, ou la valeur en mm", C.num(["methode", "fleche_val"], m.get("fleche_val"), ""), "",
               f"x = {C.nb(ME.FLECHE_X_DEFAUT)} par défaut : {FL.limite(ME.FLECHE_X_DEFAUT, lettre='H')} pour un montant, "
-              f"{FL.limite(ME.FLECHE_X_DEFAUT, lettre='e')} pour une console au mur, {FL.limite(ME.FLECHE_X_DEFAUT)} pour une lisse ou un barreau."))
+              f"{FL.limite(ME.FLECHE_X_DEFAUT, lettre='e')} pour une console au mur, {FL.limite(ME.FLECHE_X_DEFAUT)} pour une lisse ou un barreau. "
+              "En mm : la même valeur pour toutes les pièces."))
+    # (relecture du 24/12/2026) sans montant, la conversion en mm suit la pièce la plus courte (``longueur_fleche``) : dit sous le champ
+    courte = "la console" if g.get("systeme") == "mur" and not geo.get("sans_montant") else "les barreaux" if geo.get("sans_montant") and rpt == "barreaux" else ""
+    if courte and m.get("fleche_mode") == "mm":
+        s6 += C.aide(f"Une seule limite pour {courte} et la main courante : la conversion en mm garde la plus stricte des deux.")
     if m.get("mode") == ME.ELS:
         s6 += (L("σ<sub>adm</sub> = f<sub>y</sub> /", C.num(["methode", "gamma_adm"], m.get("gamma_adm"), ""), "γ<sub>adm</sub>",
                  "σ_adm = f_y/1,5 (156,7 N/mm² en S235), τ_adm = σ_adm/√3, σ_eq = √(σ² + 3τ²) ≤ σ_adm.")
@@ -498,7 +553,8 @@ def _blocs(res: Dict) -> Dict:
 
 
 NOMS_TAUX = {"η_eq": "Contrainte équivalente", "η_τ": "Cisaillement", "η_f": "Flèche", "η_σ": "Contrainte", "η_t": "Ancrages · traction",
-             "η_v": "Ancrages · cisaillement", "η_inter": "Ancrages · traction et cisaillement", "η_p": "Platine · flexion", "η_LT": "Déversement"}
+             "η_v": "Ancrages · cisaillement", "η_inter": "Ancrages · traction et cisaillement", "η_p": "Platine · flexion", "η_ailes": "Platine · ailes",
+             "η_LT": "Déversement"}
 UNITES = {"σ": "N/mm²", "τ": "N/mm²", "f": "mm", "F": "kN", "N": "kN", "V": "kN", "|": "N/mm"}
 
 
@@ -565,8 +621,9 @@ def _hypotheses(res: Dict) -> List[str]:
     else:
         meth = f"Méthode <b>Eurocode</b> · γ<sub>Q</sub> = {C.nb(m.get('gamma_Q'))} · γ<sub>M0</sub> = {C.nb(m.get('gamma_M0'))}"
     # la valeur RETENUE pour l'ensemble et d'où elle vient ; chaque fenêtre de calcul dit la f_y de SON élément
+    hyp = FX.hypothese_soudure(res.get("fixation"))
     return [f"Acier <b>{C.esc(res['acier']['nuance'])}</b> · f<sub>y</sub> = {C.nb(fy)} N/mm²{C.esc(ET.origine_retenue(res['acier']))}", meth,
-            f"Flèche ≤ <b>{fl}</b>"]
+            f"Flèche ≤ <b>{fl}</b>"] + ([f"Soudure — {C.esc(hyp)}"] if hyp else [])
 
 
 def _optimaux(cas: Dict) -> Dict[str, Dict]:
@@ -584,8 +641,8 @@ def _optimaux(cas: Dict) -> Dict[str, Dict]:
 # le critère d'une ligne du résultat, en court (le tableau de la fenêtre de calcul garde le nom entier)
 CRITERES_COURTS = {"Contrainte équivalente": "σ<sub>éq</sub>", "Cisaillement": "τ", "Flèche": "Flèche", "Contrainte": "σ",
                    "Ancrages · traction": "Traction", "Ancrages · cisaillement": "Cisaillement",
-                   "Ancrages · traction et cisaillement": "Traction et cisaillement", "Platine · flexion": "Flexion", "Cordons de soudure": "Cordons",
-                   "Déversement": "Déversement"}
+                   "Ancrages · traction et cisaillement": "Traction et cisaillement", "Platine · flexion": "Flexion", "Platine · ailes": "Ailes",
+                   "Cordons de soudure": "Cordons", "Déversement": "Déversement"}
 TITRES_CALCUL = {"montant": "Montant principal", "lisse": "Main courante", "barreau": "Remplissage", "console": "Console",
                  "platine": "Fixation · platine et ancrages", "soudure": "Soudure du montant sur la platine"}
 
@@ -642,7 +699,7 @@ def _charges_du_calcul(res: Dict) -> List[Dict]:
 
 def _charges_txt(res: Dict) -> str:
     """Les charges du calcul, sur une ligne (HTML) : « q_h 0,5 kN/m · q_v 0,5 kN/m · Q_r 0,5 kN · q_r 0,5 kN/m² »."""
-    return " · ".join(f"{C.symb_math(c['symbole'])} {C.nb(c['valeur'])}{C.NBSP}{c['unite']}" for c in _charges_du_calcul(res))
+    return " · ".join(f"{C.symb_math(c['symbole'])}{C.NBSP}{C.nb(c['valeur'])}{C.NBSP}{c['unite']}" for c in _charges_du_calcul(res))
 
 
 def _entete(res: Dict, titre: str) -> str:
@@ -653,9 +710,28 @@ def _entete(res: Dict, titre: str) -> str:
     return E.entete(titre.upper(), sous, [(res.get("geometrie") or {}).get("phrase", ""), charges], None)
 
 
-def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> str:
+def _refusees(res: Dict, saisie: Dict) -> List[tuple]:
+    """Les pièces de la fixation que le moteur REFUSE (``etat._conclure_fixation`` : elles n'ont pas de taux) : (leur ligne du bloc,
+    leur ligne de « tout le calcul », qui porte le motif). Second audit du 23/12/2026, CROI-09 : la ligne disparaissait, et le bloc
+    « Conforme · 55 % » était celui des pièces qui restent."""
+    fx = res.get("fixation") or {}
+    out = []
+    for cle, taux, nom, piece, etat_txt in (
+            ("soudure", "taux", "Soudure", FX.texte_soudure(saisie["soudure"]).replace("cordon d'angle ", "gorge "), "non vérifiée"),
+            ("platine", "taux_max", "Platine et ancrages", "", "non vérifiés")):
+        r = fx.get(cle)
+        if r is None or r.get(taux) is not None:
+            continue
+        motif = " ; ".join(m.removeprefix("Refus : ") for m in r.get("messages", []) if m.startswith("Refus"))
+        out.append((C.ligne_verif(nom, "", None, "r", piece=C.esc(piece), etat_txt=etat_txt),
+                    {"nom": f"{nom}<span>{C.esc(piece)}</span>", "formule": C.symb_math(motif), "valeur": "—", "limite": "—", "niveau": "r",
+                     "etat_txt": "Refus"}))                      # (un mot court : la case du taux est étroite au téléphone)
+    return out
+
+
+def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str], refusees: Sequence[Dict] = ()) -> str:
     """« Tout le calcul » d'un bloc (fenêtre ``s<i>``) : le tableau de toutes ses vérifications, chacune nommée par sa
-    pièce, la plus chargée en tête ; puis le détail des formules, pièce par pièce."""
+    pièce — les pièces refusées (``refusees``), puis la plus chargée — ; puis le détail des formules, pièce par pièce."""
     lignes, detail = [], ""
     for k in dict.fromkeys(cles):
         b = blocs.get(k) or {}
@@ -667,11 +743,23 @@ def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> 
             li.pop("gov", None)
             lignes.append(li)
         detail += f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div></div>{_detail(b)}'
-    if not lignes:
+    if not lignes and not refusees:
         return ""
     lignes.sort(key=lambda li: -li["t"])
-    lignes[0]["gov"] = True
-    return C.fenetre_calcul(f"s{i}", BLOCS[i], "toutes les vérifications du bloc · les formules de la note", hyps, lignes, detail)
+    if lignes:
+        lignes[0]["gov"] = True
+    return C.fenetre_calcul(f"s{i}", BLOCS[i], "toutes les vérifications du bloc · les formules de la note", hyps, [*refusees, *lignes], detail)
+
+
+def _efforts_lies(txt: str) -> str:
+    """« N = 0,45 kN » d'un message reste sur une ligne (le symbole, sa valeur et son unité liés par des insécables)."""
+    return re.sub(r"\b([NVMH]) = ([\d,]+) (kN)", lambda m: C.NBSP.join((m[1], "=", m[2], m[3])), txt)
+
+
+def _poser_Q(cas: Dict) -> str:
+    """Le bouton de l'avertissement « charge ponctuelle en tête non prise » : il la pose, à la valeur de la norme pour la catégorie."""
+    return (f' <button type="button" class="btn sm" data-agir data-chemin="charges/poser_Q" data-valeur="1">'
+            f'Poser {C.nb(CH.q_tete(cas["charges"]))}{C.NBSP}kN en cas séparé</button>')
 
 
 def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
@@ -688,12 +776,13 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         niv = "x"
         verdict = f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.symb_math((res.get("messages") or ["données manquantes"])[0])}</div></div>'
     else:
-        niv = C.niveau(res["taux_max"])
+        niv = _niveau_cas(res)
         el_g = next((e for e in res["elements"] if e["cle"] == g["cle"]), {})
         cal_g = CALCULS.get(g["cle"], "")
         ouvre = f' data-calcul="{cal_g}" title="Voir le calcul"' if cal_g and (blocs.get(cal_g) or {}).get("groupes") else ""
         verdict = (f'<div class="verdict"{ouvre}>{C.chip(C.pct(res["taux_max"]), niv, xl=True)}<div class="gov"><b>{C.esc(g["libelle"].split(" · ")[0])}</b>'
                    f'{_comparaison(el_g, blocs) if el_g else ""}</div></div>')
+        verdict += "".join(C.message(C.symb_math(ET.A_VERIFIER + x) + (_poser_Q(cas) if x == CH.Q_NON_PRISE else ""), True) for x in res["a_verifier"])
     resultats = [res if i == etat["actif"] else ET.verifier(c) for i, c in enumerate(etat["cas"])]
     opt = _optimaux(cas) if avec_optimaux and stat != ET.REFUS else {}
     roles = ET.roles_du_cas(cas)
@@ -710,19 +799,28 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         groupes[0 if e["cle"] in ET.ROLES else 1].append((e, cal, row))
     hyps = _hypotheses(res) if stat != ET.REFUS else []
     html_blocs, volets = "", ""
+    fixation = res.get("fixation") or {}
     for i, titre in enumerate(BLOCS):
-        if not groupes[i]:
+        refusees = _refusees(res, cas["fixation"]) if i == 1 else []
+        if not groupes[i] and not refusees:
             continue
-        t = max(e["taux"] for e, _, _ in groupes[i])
-        nb_ = C.niveau(t)
-        efforts = _charges_txt(res) if i == 0 else C.esc((res.get("fixation") or {}).get("libelle", "").capitalize())
-        html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(nb_, "inc"), f"{C.STATUTS[nb_][1]} · {C.pc(C.pct(t))}{C.NBSP}%", efforts,
-                             "".join(r for _, _, r in groupes[i]), theme=True)
-        volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps)
+        t = max((e["taux"] for e, _, _ in groupes[i]), default=None)
+        nb_ = _niveau(res, t)
+        if i == 1:
+            # la fixation porte l'état que le MOTEUR lui donne — une pièce refusée, une règle violée sous 100 % — et non la
+            # couleur des seules pièces calculées
+            sf = fixation.get("statut")
+            nb_ = "x" if sf == ET.REFUS else C.pire_niveau((nb_, C.NIVEAUX.get(sf, "p")))
+        efforts = _charges_txt(res) if i == 0 else C.esc(fixation.get("libelle", "").capitalize())
+        html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(C.STATUTS[nb_][0], "inc"),
+                             C.STATUTS[nb_][1] + ("" if nb_ == "x" else f" · {C.pc(C.pct(t))}{C.NBSP}%"), efforts,
+                             "".join(r for r, _ in refusees) + "".join(r for _, _, r in groupes[i]), theme=True)
+        volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps, [li for _, li in refusees])
     # (audit du 28/11/2026, GC-E19) les symboles des messages composés comme ailleurs (Q_r → Q<sub>r</sub>) ; GC-E21 : en refus,
-    # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas
-    msgs = res.get("messages", [])[1:] if refus else res.get("messages", [])
-    messages = "".join(C.message(C.symb_math(msg), msg.startswith("Refus") or "DÉPASSÉ" in msg) for msg in msgs)
+    # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas ; ce qui
+    # reste à vérifier est déjà dit sous le verdict
+    msgs = [m for m in (res.get("messages", [])[1:] if refus else res.get("messages", [])) if not m.startswith(ET.A_VERIFIER)]
+    messages = "".join(C.message(_efforts_lies(C.symb_math(msg)), msg.startswith("Refus") or "DÉPASSÉ" in msg) for msg in msgs)
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de l'acier ne se lit que là)
     pied = C.infos(("Masse indicative de l'acier", f'{C.fr(res.get("masse") or 0, 0)}{C.NBSP}kg')) if not refus and res.get("masse") else ""
     nom = C.esc(cas.get("nom") or f"G{etat['actif'] + 1}")
@@ -740,8 +838,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": SC.svg(d, f"gc_{k}"), "entete": _entete(res, t)}
                                         for k, t, d in SC.vues(res)]
     # le statut de la NOTE (dès deux garde-corps) : le moins bon de ses éléments ; seul, le verdict le dit déjà
-    nivs = [C.niveau(t) if (t := _taux(r)) is not None else "x" for r in resultats]
-    statut = C.statut(next((n_ for n_ in ("x", "r", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(map(_niveau_cas, resultats))) if len(resultats) > 1 else ""
     return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
             "donnees": arbre(etat, res, resultats), "elements": elements(etat, resultats)}
 

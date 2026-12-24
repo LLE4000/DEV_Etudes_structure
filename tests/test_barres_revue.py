@@ -101,8 +101,9 @@ def controles(T):
       texte.count(T.DONNEE) == 1 and texte.index(T.DONNEE) < texte.index("## 0.") and "pas une règle du module" in T.DONNEE and T.S == 1.5)
     q = {x["cas"]: x for x in T.QUALIF}
     l17 = next(x for k, x in q.items() if k.startswith("L17a IPE 360"))
-    c("qualification : L1 à L16 et L17b, L17c attendus ; L17a reçu (221,1) ; non-régression 223,30 kN·m (catalogue, G = 80 769) à 0,1 %",
-      sum(1 for x in T.QUALIF if x["exterieur"] is None) == 18 and proche(l17["site"], 223.30, 0.001) and l17["exterieur"] == 221.1
+    # (24/12/2026, la suite suit : l'I_t de l'IPE 360 corrigé au catalogue — avant, 223,30 kN·m, 1 % au-dessus de LTBeamN)
+    c("qualification : L1 à L16 et L17b, L17c attendus ; L17a reçu (221,1) ; non-régression 221,09 kN·m (catalogue, G = 80 769) à 0,1 %",
+      sum(1 for x in T.QUALIF if x["exterieur"] is None) == 18 and proche(l17["site"], 221.09, 0.001) and l17["exterieur"] == 221.1
       and all(proche(x["site"], x["attendu"], 0.001) for x in T.QUALIF), [(x["cas"], x["site"], x["attendu"]) for x in T.QUALIF if not proche(x["site"], x["attendu"], 0.001)])
     c("qualification : ECCS 17 à 20 et 22, JRC « bloqué — données à fournir » ; ECCS 21 dans le rapport",
       all(f"| ECCS {n} (" in texte for n, _ in T.ECCS) and "JRC EUR 22898" in texte and len(T.ECCS21) == 14)

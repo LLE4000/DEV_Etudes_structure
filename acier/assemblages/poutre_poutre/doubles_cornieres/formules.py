@@ -17,6 +17,8 @@ est une grandeur nommée par le moteur.
 from acier.js import N, mn
 from acier.assemblages import materiau as MT
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 # le moteur des SUBSTITUTIONS (``Sub``, ses formes littérale et numérique, son évaluation) sert aussi les écrans des
 # autres modules et les notes A3 de tout le module acier : il vit dans ``acier/substitution.py`` (gabarit des notes
 # acier, 12/12/2026) ; ses noms restent lisibles d'ici, pour les écrans qui les prennent dans ce fichier
@@ -45,18 +47,18 @@ def _eta(c, template="Ed/Rd", vals=None):
 
 def _fv_rd(R):
     u = R.u
-    return Sub("Fv,Rd", "av*fub*A/gM2/1000", dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
-                                                   gM2=("γM2", u.g_M2)), R.Fv_Rd, "kN")
+    kj, vj = TR.terme(R, "v")
+    return Sub("Fv,Rd", "av*fub*A/gM2/1000" + kj, dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
+                                                        gM2=("γM2", u.g_M2), **vj), R.Fv_Rd, "kN")
 
 
 def _bearing(R, K, t_sym, t, fu, div):
     """Les deux résistances de pression diamétrale et l'interaction."""
     u = R.u
     base = dict(fu=("fu", fu), d=("d", R.d_b), t=(t_sym, t), gM2=("γM2", u.g_M2))
-    kt = "*kt" if R.k_trou != 1 else ""
-    if kt:
-        base["kt"] = ("0,8 (trou)", R.k_trou)
-    fbv = Sub("Fb,ver,Rd", "k1v*abv*fu*d*t/gM2/1000" + kt,
+    kt, vt = TR.terme(R, "b")
+    base.update(vt)
+    fbv = Sub("Fb,ver,Rd", UR.gabarit(R, K, "k1v", "abv", kt),
               dict(k1v=("k1,ver", R["k1v_" + K]), abv=("αb,ver", R["abv_" + K]), **base), R["Fbv_" + K], "kN")
     fbh = Sub("Fb,hor,Rd", "k1h*abh*fu*d*t/gM2/1000" + kt,
               dict(k1h=("k1,hor", R["k1h_" + K]), abh=("αb,hor", R["abh_" + K]), **base), R["Fbh_" + K], "kN")
@@ -291,7 +293,11 @@ def lignes(R, c):
             mrd = Sub("Mv,N,Rd", "Wel*fy/gM0/1e6", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0)), c.Rd, "kNm")
         L = [[med] + subs, [mrd, _eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("Mv,N,Rd", c.Rd)))]]
     elif k == "m2":
-        med = Sub("MEd", "V*(gh + e2b + p2)/1000", dict(V=("VEd", V), gh=("gh", u.g_h), e2b=("e2,b", R.e2b_S), p2=("p2", u.p2_S)), c.Ed, "kNm")
+        v2 = dict(V=("VEd", V), gh=("gh", u.g_h), e2b=("e2,b", R.e2b_S), p2=("p2", u.p2_S))
+        moment = R.get("corrections") and Mabs > 0       # C10 : le moment saisi s'ajoute à la 2e file
+        if moment:
+            v2["M"] = ("|MEd,parasite|", Mabs)
+        med = Sub("MEd", "V*(gh + e2b + p2)/1000" + (" + M" if moment else ""), v2, c.Ed, "kNm")
         L = [[med, Sub("Mc,2,Rd", None, {}, c.Rd, "kNm")], [_eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("Mc,2,Rd", c.Rd)))]]
     elif k == "stN":
         el = Sub("h/tw", "h/tw", dict(h=("h", R.h_S), tw=("tw", R.tw_S)), R.el_N, "", 1)

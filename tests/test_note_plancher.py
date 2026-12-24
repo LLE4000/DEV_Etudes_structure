@@ -81,7 +81,10 @@ ETATS = {
     "neuve (le SP 200-4X du catalogue Ergon par défaut)": PL.normaliser(PL.nouvel_etat()),
     "fiche générique à renseigner (données manquantes)": PL.normaliser(PL._faire(
         PL.nouvel_etat(), (["plancher", "hourdis", "type_cat"], "Hourdis générique 200 · à renseigner"))),
-    "hourdis, V_Rd = 95 kN (tranchant à 90,5 %)": PL.normaliser(PL._faire(copy.deepcopy(H), (["plancher", "hourdis", "V_Rd"], "95"))),
+    # (24/12/2026, l'état SUIT : avec le M_cr de l'exemple, 60 kN·m, H2, H3 et H7 sont en zone fissurée, « à vérifier » ; à 100, aucun ne l'est. Le
+    #  poids des tôles porte le tranchant de 90,5 à 91,1 %)
+    "hourdis, V_Rd = 95 kN et M_cr = 100 kN·m (tranchant à 91,1 %)": PL.normaliser(PL._faire(
+        copy.deepcopy(H), (["plancher", "hourdis", "V_Rd"], "95"), (["plancher", "hourdis", "M_cr"], "100"))),
 }
 # l'identification saisie à l'écran, propre à chaque cas
 ID = copy.deepcopy(ETATS["trois cas : hourdis, dalle coulée, hourdis NON CONFORME"])
@@ -127,7 +130,9 @@ for nom, e in ETATS.items():
         # PÉRIMÈTRE » — le libellé de la pastille se lit dans note.libelle_statut
         if NT.libelle_statut(site)[0] not in p1:
             ecarts.append((nom, i, "statut", NT.libelle_statut(site)[0]))
-        statut_ecran = re.search(r'class="status (\w+)"', r["statut_html"]).group(1)
+        # (réunion du 24/12/2026, le contrôle SUIT) la pastille de l'en-tête porte l'état de la NOTE, le pire de ses cas (commun.pire_niveau) :
+        # celui d'UN cas se lit sur une note qui n'a que lui
+        statut_ecran = re.search(r'class="status (\w+)"', PL.resultat(dict(ei, cas=[ei["cas"][i]], actif=0))["statut_html"]).group(1)
         v = O.verdict(r["resultat"])
         if site["statut"] == "refus":
             # l'écran : « Vérification impossible », pastille « — » ; la note : « DONNÉES MANQUANTES », ou « HORS PÉRIMÈTRE »
@@ -138,8 +143,10 @@ for nom, e in ETATS.items():
         t = site["taux_max"]
         if v is None or v[1] != O.pct_note(t) or f"η max {O.pct_note(t)}" not in p1:
             ecarts.append((nom, i, "η", v, O.pct_note(t)))
-        if statut_ecran != STATUT_NOTE_ECRAN[site["statut"]]:
-            verdicts.append((nom, c["nom"], t, statut_ecran, NT.STATUTS[site["statut"]][0]))
+        # (24/12/2026, le contrôle SUIT : une ligne qui empêche de conclure, la zone fissurée d'un hourdis, donne « À vérifier » à l'écran
+        #  ET dans la note ; la pastille de la note se lit dans note.libelle_statut, comme pour les refus)
+        if statut_ecran != ("v" if NT.libelle_statut(site) == NT.A_VERIFIER else STATUT_NOTE_ECRAN[site["statut"]]):
+            verdicts.append((nom, c["nom"], t, statut_ecran, NT.libelle_statut(site)[0]))
         g = site.get("gouverne")
         # le harnais SUIT (audit du 28/11/2026, PL-E14) : la note écrit l'objet du moteur à la française, comme l'écran
         # (« y = 3,74 m » et non « y = 3.74 m ») — la même fonction, methode.a_la_francaise (PL._txt)

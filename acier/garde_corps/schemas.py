@@ -245,6 +245,8 @@ class _Feuille(Feuille):
         return super().dim(d)
 
     def tag(self, x, y, d):
+        if not d["val"]:                                     # une soudure sans cote (la pleine pénétration vaut la pièce) : pas d'étiquette
+            return None
         if d.get("ecrit") is None:
             d = dict(d, ecrit=_cote(d["val"]))
         return super().tag(x, y, d)
@@ -361,6 +363,32 @@ def _cordons(s, x0: float, y0: float, z: float, sens_x: int, sens_y: int, hach: 
     s.append(_poly(["wb"], tri)); s.append(_hach(["ht", "htw"], tri, hach))
 
 
+LISERE = 2.0            # le métal d'une pénétration, au pied de la paroi (mm) : sa hauteur ne se saisit pas, elle ne se cote pas
+
+
+def _soudure(s, soud: Dict, ep: float, x0: float, y0: float, sens_x: int, sens_y: int, hach: float, au_mur: bool = False):
+    """La soudure CHOISIE (``params["jonction"]``) au pied d'une paroi coupée, sa face en (x0, y0). Un cordon d'angle : son triangle, hors
+    de la pièce (``_cordons``). Une pénétration : le métal est DANS la pièce, de sa face à p, ou sur toute l'épaisseur ``ep`` (pleine) — un
+    liseré, et le triangle de son seul renfort a_r. ``au_mur`` : la platine court le long de y. (Relecture du 24/12/2026 : ces dessins
+    montraient deux cordons d'angle, et « s 36 » pour la pleine pénétration d'un plat de 60, quelle que soit la soudure.)"""
+    jon = soud.get("jonction", "angle")
+    if jon == "angle":
+        return _cordons(s, x0, y0, float(soud.get("a") or 4.0) * S2, sens_x, sens_y, hach)
+    p = ep if jon == "pleine" else min(ep, float(soud.get("p") or 3.0))
+    dx, dy = (LISERE * sens_x, -p * sens_y) if au_mur else (-p * sens_x, LISERE * sens_y)
+    s.append(_poly(["wb"], [(x0, y0), (x0 + dx, y0), (x0 + dx, y0 + dy), (x0, y0 + dy)]))
+    if jon == "partielle" and float(soud.get("renfort") or 0.0) > 0:
+        _cordons(s, x0, y0, float(soud["renfort"]) * S2, sens_x, sens_y, hach)
+
+
+def _gorge_dessinee(soud: Dict) -> Tuple[float, float]:
+    """(a, s) de la soudure CHOISIE, pour ses étiquettes : la gorge d'un cordon d'angle, ou p + a_r d'une pénétration partielle ; 0 pour
+    ce qu'elle n'est pas (la pleine pénétration n'a ni l'une ni l'autre)."""
+    jon = soud.get("jonction", "angle")
+    return (float(soud.get("a") or 4.0) if jon == "angle" else 0.0,
+            float(soud.get("p") or 3.0) + float(soud.get("renfort") or 0.0) if jon == "partielle" else 0.0)
+
+
 def _gouvernant_nom(res: Dict) -> Optional[str]:
     return ((res.get("montant") or res.get("console")) or {}).get("nom")
 
@@ -449,14 +477,14 @@ def _efforts_fixation(res: Dict) -> Tuple[str, float, float, float]:
     if fx.get("type") == "laterale" and fx.get("soudure") and res.get("montant"):
         v = res["montant"]["verif"]
         g = float((res.get("limites") or {}).get("gamma") or 1.0)
-        cas = fx["soudure"].get("cas_charge") or "1"
+        cas = CH.cas_base(fx["soudure"].get("cas_charge") or "1")
         y_P = v["H"] + float(((res.get("fixation") or {}).get("platine") or {}).get("bp") or 150.0) / 2
         P1, Nv = v.get("P_h", 0.0), v.get("N_v", 0.0)
         if cas == "2":
             return CH.CAS_LIBELLES.get(cas, ""), Nv * g, 0.0, 0.0
         return CH.CAS_LIBELLES.get(cas, ""), (Nv if cas != "1" else 0.0) * g, -P1 * g, P1 * y_P * g
     g = float((res.get("limites") or {}).get("gamma") or 1.0)
-    cas = ((fx.get("soudure") or {}).get("cas_charge")) or "1"
+    cas = CH.cas_base(((fx.get("soudure") or {}).get("cas_charge")) or "1")
     if res["geometrie"].get("systeme") == "mur" and res.get("console"):
         v = res["console"]["verif"]
         Rv, Rh, Rh2, e = v["Rv"], v["Rh"], v["Rh2"], v["e"]
@@ -690,7 +718,7 @@ def elevation(res: Dict, opt: Options) -> Dessin:
         if i and ent:
             _nom(S, "T", X(sum(sum(e) for e in geo["entraxes"][:i])), "angle")
     _bloc_efforts(S, items, X(Lt) / 2, "B", 4)
-    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau")) + (f" · rampant, pente {AF.saisie(pente)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
+    _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau"), res["methode"].get("comb")) + (f" · rampant, pente {AF.saisie(pente)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
     _etendre(S, s, fs)
     n_tr = sum(1 for e in geo["entraxes"] if e)
     _nom(S, "T", X(Lt) / 2, ("Élévation développée" if n_tr > 1 else "Élévation") + (" · rampant" if pente else "") + (" · sans montant" if not montants else ""))
@@ -738,8 +766,8 @@ def coupe(res: Dict, opt: Options) -> Dessin:
         for sg in (-1, 1):
             _cheville_h(s, x_face, y_sol + d_h + bp / 2 + sg * ex / 2, d_a, min(8 * d_a, 0.8 * x_d), tp)
         s.append(_rect(["pp"], -hp / 2, y_haut, hp, y_sol + d_h + bp - y_haut))                   # le montant descend le long du nez de dalle
-        z = a * S2 if jon == "angle" else 0.6 * float(sec_p.get("t") or sec_p.get("b") or 4.0)
-        s.append(_rect(["wb"], x_face + tp - z, y_sol + d_h, z, bp))                                # les cordons longitudinaux, vus de côté
+        if jon == "angle":
+            s.append(_rect(["wb"], x_face + tp - a * S2, y_sol + d_h, a * S2, bp))                  # les cordons longitudinaux, vus de côté
     else:
         _dalle(s, -x_d - 0.8 * fs, x_d + 0.8 * fs, y_sol, fs, ep)
     if typ_fix == "platine":
@@ -754,8 +782,8 @@ def coupe(res: Dict, opt: Options) -> Dessin:
         s.append(_rect(["pp"], -hp / 2, y_sol, hp, prof))
     if not sans_montant and not lat:
         s.append(_rect(["pp"], -hp / 2, y_haut, hp, y_pl - y_haut))              # le montant vu de côté (profondeur h_p)
-    if typ_fix in ("platine", "soudee"):
-        z = a * S2 if jon == "angle" else 0.6 * float(sec_p.get("t") or sec_p.get("b") or 4.0)
+    if typ_fix in ("platine", "soudee") and jon == "angle":
+        z = a * S2
         for sg in (-1, 1):
             s.append(_poly(["wb"], [(sg * hp / 2, y_pl), (sg * hp / 2 + sg * z, y_pl), (sg * hp / 2, y_pl - z)]))
     # la main courante, la lisse basse et les lisses intermédiaires coupées
@@ -852,8 +880,8 @@ def _coupe_mur(res: Dict, opt: Options) -> Dessin:
         s.append(_rect(["ps"], 0.0, y_c - bp / 2, tp, bp))
     x0 = tp
     s.append(_rect(["pp"], x0, y_c - h_c / 2, e + b_mc / 2 - x0, h_c))        # la console vue de côté
-    if typ_fix != "scellee":
-        z = a * S2 if jon == "angle" else 0.6 * float(sec_c.get("t") or sec_c.get("b") or 4.0)
+    if typ_fix != "scellee" and jon == "angle":
+        z = a * S2
         for sg in (-1, 1):
             s.append(_poly(["wb"], [(x0, y_c + sg * h_c / 2), (x0 + z, y_c + sg * h_c / 2), (x0, y_c + sg * h_c / 2 + sg * z)]))
     _coupe_section(s, sec_l, e, y_mc, max(2.5, 0.12 * fs))
@@ -1167,7 +1195,7 @@ def platine(res: Dict, opt: Options) -> Dessin:
     bb0 = dict(x1=-W / 2, x2=W / 2, y1=-Hh / 2, y2=Hh / 2)
     s: List[Dict] = [_rect(["pp"], -W / 2, -Hh / 2, W, Hh)]
     polys = [[P(float(p[1]), float(p[0])) for p in r] for r in BI.contours(sec)]     # u = h (y du contour), v = b (x du contour)
-    z = a * S2 if jon == "angle" else max(2.0, float(soud.get("p") or 0.0) + float(soud.get("renfort") or 0.0))
+    z = a * S2 if jon == "angle" else float(soud.get("renfort") or 0.0) * S2 if jon == "partielle" else 0.0      # (le métal d'une pénétration est sous la section)
     s.append(_poly(["wb"], _decale(polys[0], z)))
     s.append(_poly(["ps"], polys[0]))
     for inn in polys[1:]:
@@ -1220,8 +1248,7 @@ def _platine_laterale(res: Dict, opt: Options) -> Dessin:
     b = float(pl.get("b_post") or _dim_sec(sec)[1])
     d0 = float(pl.get("d0") or 14.0)
     soud = ((fx.get("soudure") or {}).get("cas") or {}).get("params") or {}
-    els = soud.get("elements") or [{}]
-    a = float(els[0].get("a") or 4.0)
+    a, s_p = _gorge_dessinee(soud)                   # (relecture du 24/12/2026) la soudure CHOISIE ; elle était lue comme un cordon d'angle
     fs = opt.fs_force or _fs(max(lp, bp) + 90.0)
     z = a * S2
     bb0 = dict(x1=-lp / 2, x2=lp / 2, y1=-bp / 2 - 1.6 * fs, y2=bp / 2)
@@ -1248,8 +1275,9 @@ def _platine_laterale(res: Dict, opt: Options) -> Dessin:
     S.dim(dict(id="bp", side="R", a=-bp / 2, b=bp / 2, o1=lp / 2, o2=lp / 2, sym="b_p", val=bp, lvl=1))
     if pl.get("z", 0) > 0:
         S.dim(dict(id="z", side="L", a=-ex / 2, b=ex / 2, o1=vs[0] if vs else 0.0, o2=vs[0] if vs else 0.0, sym="z", val=pl["z"], lvl=2, calc=True))
+    S.tag(wb / 2 + 0.4 * fs, bp / 2 - 0.4 * fs, dict(id="a", sym="s", val=s_p, lvl=1))
     if pl.get("m", 0) > 0 and vs:
-        S.dim(dict(id="m", side="B", a=wb / 2 + 0.8 * z, b=vs[-1], o1=-ex / 2, o2=-ex / 2, sym="m", val=pl["m"], lvl=2, calc=True))
+        S.dim(dict(id="m", side="B", a=wb / 2 + 0.8 * z, b=vs[n // 2], o1=-ex / 2, o2=-ex / 2, sym="m", val=pl["m"], lvl=2, calc=True))
     S.tag(wb / 2 + z + 0.4 * fs, bp / 2 - 0.4 * fs, dict(id="a", sym="a", val=a, lvl=1))
     _etendre(S, s, fs)
     _nom(S, "T", 0.0, f"Platine latérale {AF.saisie(lp)} × {AF.saisie(bp)} × {AF.saisie(tp)} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'} · vue de face")
@@ -1280,7 +1308,7 @@ def pied(res: Dict, opt: Options) -> Dessin:
     Lv = max(2.2 * hp, 130.0)
     fs = opt.fs_force or _fs(max(bp, hp) + 190.0)
     ep = max(2.6 * fs, 90.0)
-    z = a * S2 if jon == "angle" else (float(soud.get("p") or 3.0) + float(soud.get("renfort") or 0.0) if jon == "partielle" else max(0.6 * (t or hp), 2.0))
+    z = a * S2 if jon == "angle" else _gorge_dessinee(soud)[1]
     s: List[Dict] = []
     bb0 = dict(x1=-bp / 2, x2=bp / 2, y1=-Lv, y2=tp + ep)
     beton = typ == "platine" and pl.get("As") is None          # chevilles : béton ; boulons ou plat existant : acier
@@ -1304,7 +1332,7 @@ def pied(res: Dict, opt: Options) -> Dessin:
             s.append(_poly(["pp"], pts)); s.append(_hach(["ht"], pts, 0.25 * fs))
     s.append(_path(["ax"], [[(0.0, -Lv - 0.6 * fs), (0.0, tp + 0.5 * fs)]]))
     for sg in (-1, 1):
-        _cordons(s, sg * hp / 2, 0.0, z, sg, -1, 0.2 * fs)
+        _soudure(s, soud, hp / 2 if plein else t, sg * hp / 2, 0.0, sg, -1, 0.2 * fs)
     cas, V, N, M = _efforts_fixation(res)
     _fleche(s, (-hp / 2 - 4.4 * fs, -Lv + 0.9 * fs), (-hp / 2 - 0.3 * fs, -Lv + 0.9 * fs), "V", fs, cote=+1)
     if N > 0:
@@ -1320,7 +1348,7 @@ def pied(res: Dict, opt: Options) -> Dessin:
         S.dim(dict(id="ex", side="B", a=-ex / 2, b=ex / 2, o1=tp + ep, o2=tp + ep, sym="e_x", val=ex, lvl=2))
         S.dim(dict(id="tp", side="R", a=0.0, b=tp, o1=bp / 2, o2=bp / 2, sym="t_p", val=tp, lvl=1, out="hi"))
         if pl.get("m", 0) > 0:
-            S.dim(dict(id="m", side="T", a=-ex / 2, b=-hp / 2 - 0.8 * z, o1=-0.8 * d, o2=-z, sym="m", val=pl["m"], lvl=2, calc=True))
+            S.dim(dict(id="m", side="T", a=-ex / 2, b=-hp / 2 - float(pl.get("deduc") or 0.0), o1=-0.8 * d, o2=-z, sym="m", val=pl["m"], lvl=2, calc=True))
         if pl.get("z", 0) > 0:
             S.dim(dict(id="z", side="T", a=-ex / 2, b=hp / 2, o1=-0.8 * d, o2=-Lv, sym="z", val=pl["z"], lvl=2, calc=True))
     S.tag(hp / 2 + z + 0.5 * fs, -z - 0.2 * fs, dict(id="a", sym="a" if jon == "angle" else "s", val=a if jon == "angle" else z, lvl=1))
@@ -1349,7 +1377,7 @@ def _pied_console(res: Dict, opt: Options) -> Dessin:
     Lv = max(2.2 * h_c, 140.0)
     fs = opt.fs_force or _fs(max(bp, 2 * Lv) + 280.0)
     ep = max(2.6 * fs, 90.0)
-    z = a * S2 if jon == "angle" else (float(soud.get("p") or 3.0) + float(soud.get("renfort") or 0.0) if jon == "partielle" else max(0.6 * (t or h_c), 2.0))
+    z = a * S2 if jon == "angle" else _gorge_dessinee(soud)[1]
     s: List[Dict] = []
     bb0 = dict(x1=-ep, x2=tp + Lv, y1=-bp / 2, y2=bp / 2)
     sup = _rect_rompu(-ep, -bp / 2 - 2.2 * fs, ep, bp + 4.4 * fs, {"T", "B", "L"}, 0.5 * fs)
@@ -1372,7 +1400,7 @@ def _pied_console(res: Dict, opt: Options) -> Dessin:
             s.append(_poly(["pp"], pts)); s.append(_hach(["ht"], pts, 0.25 * fs))
     s.append(_path(["ax"], [[(-0.5 * fs, 0.0), (tp + Lv + 0.6 * fs, 0.0)]]))
     for sg in (-1, 1):
-        _cordons(s, tp, sg * h_c / 2, z, +1, sg, 0.2 * fs)
+        _soudure(s, soud, h_c / 2 if plein else t, tp, sg * h_c / 2, +1, sg, 0.2 * fs, True)
     cas, V, N, M = _efforts_fixation(res)
     xe = tp + Lv - 0.9 * fs
     _fleche(s, (xe, -h_c / 2 - 4.4 * fs), (xe, -h_c / 2 - 0.3 * fs), "V", fs, cote=+1)
@@ -1387,7 +1415,7 @@ def _pied_console(res: Dict, opt: Options) -> Dessin:
     if typ == "platine":
         S.dim(dict(id="ex", side="L", a=-ex / 2, b=ex / 2, o1=0.0, o2=0.0, sym="e_x", val=ex, lvl=2))
         if pl.get("m", 0) > 0:
-            S.dim(dict(id="m", side="L", a=-ex / 2, b=-h_c / 2 - 0.8 * z, o1=-0.8 * d, o2=-z, sym="m", val=pl["m"], lvl=2, calc=True))
+            S.dim(dict(id="m", side="L", a=-ex / 2, b=-h_c / 2 - float(pl.get("deduc") or 0.0), o1=-0.8 * d, o2=-z, sym="m", val=pl["m"], lvl=2, calc=True))
         if pl.get("z", 0) > 0:
             S.dim(dict(id="z", side="L", a=-ex / 2, b=h_c / 2, o1=-0.8 * d, o2=tp + Lv - 0.6 * fs, sym="z", val=pl["z"], lvl=2, calc=True))
     S.dim(dict(id="tp", side="T", a=0.0, b=tp, o1=-bp / 2, o2=-bp / 2, sym="t_p", val=tp, lvl=1, out="hi"))
@@ -1408,8 +1436,7 @@ def _pied_lateral(res: Dict, opt: Options) -> Dessin:
     fx = res.get("fixation") or {}
     pl = fx.get("platine") or {}
     soud = ((fx.get("soudure") or {}).get("cas") or {}).get("params") or {}
-    els = soud.get("elements") or [{}]
-    a = float(els[0].get("a") or 4.0)
+    a, s_p = _gorge_dessinee(soud)                   # (relecture du 24/12/2026) la soudure CHOISIE ; elle était lue comme un cordon d'angle
     hp, b = _dim_sec(sec)
     lp, tp = float(pl.get("lp") or 150.0), float(pl.get("tp") or 10.0)
     ey, n, d = float(pl.get("ey") or 100.0), int(pl.get("n_tendus") or 2), float(pl.get("d") or 12.0)
@@ -1430,7 +1457,7 @@ def _pied_lateral(res: Dict, opt: Options) -> Dessin:
         s.append(_rect(["bo"], tp, y - 0.8 * d, 0.8 * d, 1.6 * d))
     _coupe_section(s, sec, tp + hp / 2, 0.0, max(1.5, 0.22 * fs), h_vertical=False)
     for sg in (-1, 1):
-        _cordons(s, tp, sg * b / 2, z, +1, sg, 0.2 * fs)
+        _soudure(s, soud, float(sec["t"]) if BI.est_creux(sec) else b / 2, tp, sg * b / 2, +1, sg, 0.2 * fs, True)
     s.append(_path(["ax"], [[(-0.5 * fs, 0.0), (tp + hp + 1.0 * fs, 0.0)]]))
     cas, V, N, M = _efforts_fixation(res)
     xe = tp + hp + 0.5 * fs
@@ -1444,8 +1471,9 @@ def _pied_lateral(res: Dict, opt: Options) -> Dessin:
     S.dim(dict(id="lp", side="L", a=-lp / 2, b=lp / 2, o1=0.0, o2=0.0, sym="l_p", val=lp, lvl=1))
     if n > 1:
         S.dim(dict(id="ey", side="L", a=xs[-2], b=xs[-1], o1=0.0, o2=0.0, sym="e_y", val=ey, lvl=2))
+    S.tag(tp + 0.5 * fs, -b / 2 - 0.2 * fs, dict(id="a", sym="s", val=s_p, lvl=1))
     if pl.get("m", 0) > 0:
-        S.dim(dict(id="m", side="R", a=b / 2 + 0.8 * z, b=xs[-1], o1=tp + 0.8 * d, o2=tp, sym="m", val=pl["m"], lvl=2, calc=True))
+        S.dim(dict(id="m", side="R", a=b / 2 + 0.8 * z, b=xs[n // 2], o1=tp + 0.8 * d, o2=tp, sym="m", val=pl["m"], lvl=2, calc=True))
     S.dim(dict(id="tp", side="T", a=0.0, b=tp, o1=-lp / 2, o2=-lp / 2, sym="t_p", val=tp, lvl=1, out="hi"))
     S.dim(dict(id="hp", side="T", a=tp, b=tp + hp, o1=-b / 2, o2=-b / 2, sym="h", val=hp, lvl=2))
     S.tag(tp + hp + 0.4 * fs, -b / 2 - 0.2 * fs, dict(id="b", sym="b", val=b, lvl=2))

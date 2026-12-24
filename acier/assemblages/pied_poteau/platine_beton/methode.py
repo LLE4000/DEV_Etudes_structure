@@ -40,14 +40,17 @@ l'EN 1992-4.
    le béton** (EC3 §6.2.5(7)) : sinon le pied est refusé.
 2. **Répartition** : platine rigide sur un lit **sans traction** (raideur
    `kc = Ecm/(1,275·√(beff·leff))`, k13 de l'EC3 §6.3.4) et tiges tendues
-   seulement (`kb = E·k16`). L'équilibre de `N`, `Mx`, `My` donne la zone
+   seulement — `kb = E·As/Lb` par tige, 0,8 fois avec effet de levier : la
+   moitié de `E·k16`, car k16 (EC3 Tab. 6.11) vaut pour une rangée de **deux**
+   tiges. L'équilibre de `N`, `Mx`, `My` donne la zone
    comprimée, l'axe neutre, la résultante `C`, la pression maximale et
    l'effort de **chaque** tige — c'est la dérivation des efforts que
    l'EN 1992-4 (section 6) impose pour les fixations.
 3. **Résistance, niveau 1 — le verdict** : capacités uniaxiales `Mx,Rd(N)`,
    `My,Rd(N)` au modèle de la **Table 6.7** (EC3 §6.2.8.3 : résultante
    comprimée au centre de la bande de la paroi comprimée, tiges opposées à
-   leur résistance ou en équilibre), puis interaction **linéaire**
+   leur résistance ou en équilibre ; arrachement au-delà de ce qu'elles
+   retiennent : tiges des deux côtés tendues), puis interaction **linéaire**
    `|Mx|/Mx,Rd + |My|/My,Rd ≤ 1` — conservative parce que le domaine
    résistant est convexe (théorème statique).
 4. **Résistance, niveau 2 — information** : le domaine **exact** `(Mx, My)`
@@ -77,7 +80,9 @@ comptent que la résultante `Vx, Vy`, pas le cisaillement que la torsion donne
 que l'outil ne calcule pas. « NON VÉRIFIÉ » : une vérification du périmètre
 dépasse 100 %, ou une **alerte bloquante** existe (géométrie, mortier hors
 conditions, tige dont le trou mord sur le profilé ou son cordon, crosse avec
-un acier de plus de 300 MPa).
+un acier de plus de 300 MPa, tige plus longue que le massif n'est haut :
+`hef ≥ hc`). Moins de 40 mm de béton sous la tige : un avis (enrobage d'un
+massif coulé sur béton de propreté, EN 1992-1-1 §4.4.1.3(4)).
 
 #### L'épaisseur de la platine : le moment pris
 
@@ -101,7 +106,19 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   (`Lb > Lb*`), `4·Mpl,1/m` avec (modes 1, 2, 3 du Tab. 6.2). L'épaisseur
   demandée est `tp ≥ √(2·T·m·γM0/(Σleff,1·fy))` sans effet de levier
   (`√(T·m·γM0/(Σleff,1·fy))` avec), affinée par balayage des modes (`tT`).
-- **Épaisseur requise** = `max(tc ; tN ; tM ; tT)`, et le verdict « tp ≥
+  **Au périmètre complet, toujours sans effet de levier** : la platine qui
+  s'appuie au-delà des tiges leur ajoute une force `Q`, et le cône et
+  l'arrachement ne sont jugés que sous `T`.
+- **Tige de coin** (au-delà d'une face du poteau ET de son about) : elle tire
+  sur les **deux** faces de l'angle. La platine est vérifiée au nu de chaque
+  face au-delà de laquelle une telle tige tire : `M = ΣT·m ≤ Mpl =
+  0,25·b·tp²·fy/γM0`, toutes les tiges tendues au-delà comptées avec leur bras
+  perpendiculaire (cordon déduit), `b = min(platine ; L + 2·m)` (diffusion à
+  45°), sans effet de levier. L'épaisseur demandée est
+  `tS = √(4·M·γM0/(b·fy))`. **Plusieurs rangées au-delà de la même face**, sans
+  effet de levier : même vérification, la platine n'a qu'une section pour
+  toutes (EC3 §6.2.4.2 : les rangées seules, puis en groupe).
+- **Épaisseur requise** = `max(tc ; tN ; tM ; tT ; tS)`, et le verdict « tp ≥
   épaisseur requise » coïncide exactement avec les vérifications. Un repère
   manuel est donné à côté : Navier sur toute la platine (`σ = N/A ±
   6M/W`, console sur le débord géométrique), quand il n'y a pas de
@@ -116,31 +133,43 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   construction (EC3 §6.2.5).
 - **Platine tendue** : tronçon en T de la rangée de la tige la plus
   sollicitée (EC3 §6.2.4, Tab. 6.2 : modes 1-2-3, sans effet de levier si
-  `Lb > Lb*`), longueurs efficaces **par tige** dérivées des Tab. 6.4 / 6.6
-  (la somme sur deux tiges redonne la rangée extérieure à l'aile), bornées
+  `Lb > Lb*` ou au périmètre complet), longueurs efficaces **par tige** dérivées
+  des Tab. 6.4 / 6.6
+  (la somme sur deux tiges redonne la rangée extérieure à l'aile ; une tige du
+  milieu n'a que la moitié de chaque entraxe), bornées
   par la **charnière droite** qui traverse la platine le long de l'aile
   (`0,5·bp`, Tab. 6.6). Le trou d'une tige doit rester à `a·√2 + d0/2` de
   l'acier du profilé (refus sinon) ; sa rondelle à `a·√2 + dw/2` (avis). Tiges
   **de coin** (au-delà de l'about d'aile) : longueur plafonnée à `0,25·b`
-  par tige ; tiges **latérales** : appui réduit à `(tf + 4m)/2` — modèles
-  d'ingénieur signalés en alerte.
+  par tige, et section de la platine au nu des deux faces de l'angle ; tiges
+  **latérales** : appui réduit à `(tf + 4m)/2` — modèles d'ingénieur signalés
+  en alerte.
 - **Tiges, acier** : traction `min(0,9·fub·As/γM2 ; As·fuk/γMs,N)`
   (EC3 Tab. 3.4 ; EC2-4 §7.2.1.3) ; cisaillement EC3 §6.2.2 (`αb = 0,44 −
-  0,0003·fyb`, frottement `Cf,d·N` déduit) et EC2-4 §7.2.2.3 (sans
-  frottement, bras de levier si `tg > d/2` ou `fg < 30 MPa`) ; interaction.
+  0,0003·fyb`, pour `fyb ≤ 640 MPa` : une tige 10.9 cisaillée est « À
+  VÉRIFIER », §3.3 ; frottement `Cf,d·N` déduit) et EC2-4 §7.2.2.3 (sans
+  frottement, bras de levier si `tg > d/2` ou `fg < 30 MPa`) ; interaction,
+  la plus grande de toutes les tiges.
 - **Tiges, béton** (EC2-4, tiges coulées en place) : cône du groupe tendu
   (§7.2.1.4, `k1 = 7,7 / 11` — valeurs indicatives des fixations
   post-installées, gardées par prudence pour une tige coulée en place —,
-  `ψM,N = 1`), arrachement de la tête (§7.2.1.5) ou adhérence de la crosse
+  `Ac,N` = la réunion des carrés de `3·hef` centrés sur les tiges tendues,
+  `ψM,N = 1` ; quand des cônes ne se touchent pas, tiges à `3·hef` ou plus,
+  chaque groupe séparé, ou chaque tige, est jugé aussi dans son propre cône),
+  arrachement de la tête (§7.2.1.5) ou adhérence de la crosse
   (EC3 §6.2.6.12 sur EC2 §8.4.2, `η1 = 0,7` ; la crosse est exclue au-delà
   de `fyb = 300 MPa`, §6.2.6.12(5)),
   rupture du bord (§7.2.2.5, rangée voisine du bord, trous normaux),
   pry-out (§7.2.2.4), interaction `βN^1,5 + βV^1,5 ≤ 1` (§7.2.3.2).
-- **Tige post-installée scellée** (valeurs de l'ETA saisies : `τRk`, `k1`,
-  `NRk,s`, `VRk,s`) : arrachement combiné du groupe (§7.2.1.6,
-  `N⁰Rk,p = π·d·hef·τRk`, `scr,Np = 7,3·d·√τRk ≤ 3·hef`, `ψg,Np = 1`
+- **Tige post-installée scellée** (valeurs de l'ETA saisies : `τRk`, `τRk,ucr`,
+  `k1`, `NRk,s`, `VRk,s`) : arrachement combiné du groupe (§7.2.1.6,
+  `N⁰Rk,p = π·d·hef·τRk`, `scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef` avec l'adhérence
+  en béton **non fissuré C20/25**, même si le béton est fissuré ; `τRk,ucr` non
+  donnée : `√τRk` en béton non fissuré ; en béton fissuré `scr,Np = 3·hef`, ou
+  `7,3·d·√τRk` quand des tractions très inégales le rendent plus défavorable ; `ψg,Np = 1`
   conservatif), cône avec le `k1` de l'ETA, résistance d'une tige seule
-  bornée par `π·d·hef·τRk/γMc` dans le tronçon en T. Les facteurs `k9`
+  bornée par `π·d·hef·τRk/γMc` dans le tronçon en T, pry-out
+  `k8·min(NRk,c ; NRk,p)` du groupe entier (§7.2.2.4). Les facteurs `k9`
   (bord) et `k8` (pry-out) restent ceux des tiges coulées en place.
 - **Poteau** : aile (ou paroi) comprimée `Fc,fc,Rd = Mc,Rd/(h − tf)` contre
   l'effort de sa bande (EC3 §6.2.6.7 par analogie).
@@ -183,6 +212,10 @@ niveau 2 renseigne).
   statut « À VÉRIFIER » au périmètre complet) ;
 - torsion : le béton d'ancrage en cisaillement (bord, pry-out) ne la compte
   pas — statut « À VÉRIFIER » dès que `T ≠ 0` ;
+- périmètre EC3, platine avec effet de levier : le béton d'ancrage, donné en
+  information, est jugé sous `T` sans la force de levier `Q` ;
+- tige scellée tendue en permanence : la réduction `ψsus` de l'adhérence
+  (EC2-4 §7.2.1.6) n'est pas calculée — l'appliquer au `τRk` saisi ;
 - tiges post-installées (valeurs ETA), raidisseurs, bêche de cisaillement,
   profils creux circulaires — hors V1 ;
 - flambement et classification de la section du poteau ; poinçonnement du

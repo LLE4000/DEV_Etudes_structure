@@ -61,6 +61,16 @@
    "date": "2026-12-18",
    "raison": "constat de relecture du 18/12/2026 : le refus d'une gorge sous 1 mm ne nomme plus l'écran Streamlit ; même refus, même borne",
    "ecarts": ["gorge nulle refusée : messages changé"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "CROI-07 (24/12/2026) : un gabarit choisi à l'écran attend SA charge (« Charge à poser »), il ne garde plus la charge d'exemple du moteur. Ces cas la SAISISSENT : même calcul, mêmes valeurs montrées, même verdict ; l'état porte le réglage « charge posée » et la liste des messages une saisie de plus",
+   "ecarts": ["C1 en ELS : etat changé", "C1 en ELS : messages changé", "chargé près de 100 % (V = 97 kN) : etat changé", "C3 sur poteau HEA, pénétration partielle : etat changé", "C3 sur poteau HEA, pénétration partielle : messages changé", "gorge nulle refusée : etat changé", "gorge nulle refusée : messages changé", "console de 10 mm : calcul impossible : etat changé", "console de 10 mm : calcul impossible : messages changé", "effort nul : etat changé", "soudure discontinue (tronçons) : etat changé", "soudure discontinue (tronçons) : messages changé", "cas ajouté, configuration C5 : etat changé", "cas ajouté, configuration C5 : messages changé"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "second audit du 23/12/2026, CROI-02 : une note a le niveau du pire de ses cas (C.pire_niveau) ; un cas ajouté à côté d'un cas sans pièce ne rend plus la note « Conforme », elle dit « Pièce à choisir » et nomme le cas à compléter",
+   "ecarts": ["cas ajouté, configuration C5 : verdict, taux 67.8 → None", "cas ajouté, configuration C5 : verdict, niveau 'p' → 'c'", "cas ajouté, configuration C5 : verdict, statut 'Conforme' → 'Pièce à choisir'"]
   }
  ],
  "cas": [
@@ -109,9 +119,9 @@
    "nom": "C1 en ELS",
    "sorte": "référence",
    "attendu": {},
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C1"}, {"action": "modifier", "chemin": ["methode", "mode"], "valeur": "els"}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C1"}, {"action": "modifier", "chemin": ["efforts", "N"], "valeur": "80"}, {"action": "modifier", "chemin": ["methode", "mode"], "valeur": "els"}],
    "photo": {
-    "messages": [null, null, null],
+    "messages": [null, null, null, null],
     "resume": {
      "taux": 52.6,
      "niveau": "p",
@@ -278,7 +288,7 @@
       "nombres": "(42,58 +80 0,00) 258 258 258 258 258 258 258 258 258 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6 52,6"
      }
     ],
-    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C1", "params": {"b": 100.0, "tB": 10.0, "tA": 10.0, "L_rec": 120.0, "lateraux": true, "frontaux": 1, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 80.0, "V": 0.0}, "methode": {"mode": "els", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C1", "params": {"b": 100.0, "tB": 10.0, "tA": 10.0, "L_rec": 120.0, "lateraux": true, "frontaux": 1, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 80.0, "V": 0.0}, "methode": {"mode": "els", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": false, "vue": {}}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -456,16 +466,16 @@
       "nombres": "(0,00 +97 0,00) 1236 1236 1236 1236 98,1 98,1 98,1 98,1"
      }
     ],
-    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 97.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 97.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": false, "vue": {}}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
    "nom": "C3 sur poteau HEA, pénétration partielle",
    "sorte": "référence",
    "attendu": {},
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["params", "poteau_famille"], "valeur": "HEA"}, {"action": "modifier", "chemin": ["params", "jonction"], "valeur": "partielle"}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["efforts", "V"], "valeur": "60"}, {"action": "modifier", "chemin": ["params", "poteau_famille"], "valeur": "HEA"}, {"action": "modifier", "chemin": ["params", "jonction"], "valeur": "partielle"}],
    "photo": {
-    "messages": [null, null, null, null],
+    "messages": [null, null, null, null, null],
     "resume": {
      "taux": 61.6,
      "niveau": "p",
@@ -632,7 +642,7 @@
       "nombres": "(0,00 +60 0,00) 230 230 230 230 61,6 61,6 61,6 61,6 61,6 61,6 922 922"
      }
     ],
-    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "partielle", "p": 6.0, "renfort": 0.0, "poteau": "HEA 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "partielle", "p": 6.0, "renfort": 0.0, "poteau": "HEA 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": false, "vue": {}}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -641,9 +651,9 @@
    "attendu": {
     "message": true
    },
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["params", "a"], "valeur": "0"}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["efforts", "V"], "valeur": "60"}, {"action": "modifier", "chemin": ["params", "a"], "valeur": "0"}],
    "photo": {
-    "messages": [null, null, "Au moins 1 mm : « 0 » est refusé"],
+    "messages": [null, null, null, "Au moins 1 mm : « 0 » est refusé"],
     "resume": {
      "taux": 60.7,
      "niveau": "p",
@@ -810,7 +820,7 @@
       "nombres": "(0,00 +60 0,00) 60,7 60,7 60,7 60,7 764 764 764 764"
      }
     ],
-    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": false, "vue": {}}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -819,9 +829,9 @@
    "attendu": {
     "niveau": "x"
    },
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["params", "h"], "valeur": "10"}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["efforts", "V"], "valeur": "60"}, {"action": "modifier", "chemin": ["params", "h"], "valeur": "10"}],
    "photo": {
-    "messages": [null, null, null],
+    "messages": [null, null, null, null],
     "resume": {
      "taux": null,
      "niveau": "x",
@@ -914,7 +924,7 @@
       "nombres": "10 10 10 150 200 200 5 60,0"
      }
     ],
-    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 10.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 10.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": false, "vue": {}}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -1085,22 +1095,22 @@
       "nombres": "(0,00 0 0 0 0 0 0 0,0 0,0 0,0 0,0 0,0 0,0 0,00)"
      }
     ],
-    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 0.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 0.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": false, "vue": {}}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
    "nom": "soudure discontinue (tronçons)",
    "sorte": "limite",
    "attendu": {},
-   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["params", "troncons", "on"], "valeur": true}],
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["config"], "valeur": "C3"}, {"action": "modifier", "chemin": ["efforts", "V"], "valeur": "60"}, {"action": "modifier", "chemin": ["params", "troncons", "on"], "valeur": true}],
    "photo": {
-    "messages": [null, null, null],
+    "messages": [null, null, null, null],
     "resume": {
      "taux": 850.5,
      "niveau": "r",
      "statut": "Non conforme",
      "gouvernant": "S1 · cordon droit · tronçon 1, haut, bout libre",
-     "phrase": "Console fléchie C3 · plat 200 × 10 sur HEB 200 · e 150 · a 5 · deux faces · V +60 kN · EC3 directionnelle · S235"
+     "phrase": "Console fléchie C3 · plat 200 × 10 sur HEB 200 · e 150 · a 5 · deux faces · par tronçons 1 × 60 · V +60 kN · EC3 directionnelle · S235"
     },
     "statut": "",
     "phrase": "",
@@ -1274,7 +1284,7 @@
       "nombres": "(0,00 +60 0,00) 10817 10817 10817 10817 850,5 850,5 850,5 850,5"
      }
     ],
-    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 1, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 200.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 1, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": false, "vue": {}}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   },
   {
@@ -1283,14 +1293,14 @@
    "attendu": {
     "elements": 2
    },
-   "pas": [{"action": "nouveau"}, {"action": "ajouter"}, {"action": "modifier", "chemin": ["config"], "valeur": "C5"}],
+   "pas": [{"action": "nouveau"}, {"action": "ajouter"}, {"action": "modifier", "chemin": ["config"], "valeur": "C5"}, {"action": "modifier", "chemin": ["efforts", "Vz"], "valeur": "60"}, {"action": "modifier", "chemin": ["efforts", "My"], "valeur": "30"}],
    "photo": {
-    "messages": [null, null, null],
+    "messages": [null, null, null, null, null],
     "resume": {
-     "taux": 67.8,
-     "niveau": "p",
-     "statut": "Conforme",
-     "gouvernant": "S1 · semelle sup. ext., gauche, bout libre",
+     "taux": null,
+     "niveau": "c",
+     "statut": "Pièce à choisir",
+     "gouvernant": "S1",
      "phrase": "Platine d'about de profilé C5 · IPE 200 · platine 15 · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · EC3 directionnelle · S235"
     },
     "statut": "",
@@ -1483,7 +1493,7 @@
       "nombres": "(0,00 +30 +60 0,00) 67,8 67,8 67,8 67,8 67,8 67,8 814 814 814 814 814 814"
      }
     ],
-    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C8", "params": {"elements": [], "xR": 0.0, "yR": 0.0, "zR": 0.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Vx": 0.0, "Vy": 0.0, "Mx": 0.0, "My": 0.0, "Mz": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"neuf": true, "charge_absente": true}}, {"nom": "S2", "config": "C5", "params": {"profil": "IPE 200", "a_f": 5.0, "a_w": 4.0, "semelles": "deux faces", "ame": true, "retours": true, "jonction_semelles": "angle", "p_f": 6.0, "renfort_f": 0.0, "jonction_ame": "angle", "p_w": 4.0, "renfort_w": 0.0, "troncons_semelles": {"n": 0, "l": 60.0}, "troncons_ame": {"n": 0, "l": 60.0}, "tp": 15.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Vz": 60.0, "Vy": 0.0, "My": 30.0, "Mz": 0.0, "T": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 1, "identification": {"projet": "", "partie": "", "indice": "0"}},
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C8", "params": {"elements": [], "xR": 0.0, "yR": 0.0, "zR": 0.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Vx": 0.0, "Vy": 0.0, "Mx": 0.0, "My": 0.0, "Mz": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"neuf": true, "charge_absente": true}}, {"nom": "S2", "config": "C5", "params": {"profil": "IPE 200", "a_f": 5.0, "a_w": 4.0, "semelles": "deux faces", "ame": true, "retours": true, "jonction_semelles": "angle", "p_f": 6.0, "renfort_f": 0.0, "jonction_ame": "angle", "p_w": 4.0, "renfort_w": 0.0, "troncons_semelles": {"n": 0, "l": 60.0}, "troncons_ame": {"n": 0, "l": 60.0}, "tp": 15.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Vz": 60.0, "Vy": 0.0, "My": 30.0, "Mz": 0.0, "T": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": false, "vue": {}}}], "actif": 1, "identification": {"projet": "", "partie": "", "indice": "0"}},
     "elements": [
      {
       "phrase": "",
@@ -1617,6 +1627,115 @@
       ]
      }
     ]
+   }
+  },
+  {
+   "nom": "rectangle chargé, puis gabarit C2 : charge à poser",
+   "sorte": "limite",
+   "attendu": {
+    "niveau": "c"
+   },
+   "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["prereglage"], "valeur": "rectangle"}, {"action": "modifier", "chemin": ["efforts", "Vy"], "valeur": "-250"}, {"action": "modifier", "chemin": ["config"], "valeur": "C2"}],
+   "photo": {
+    "messages": [null, null, null, null],
+    "resume": {
+     "taux": null,
+     "niveau": "c",
+     "statut": "Charge à poser",
+     "gouvernant": "",
+     "phrase": "Jonction en T C2 · l 200 · t 10 / 12 · a 5 · deux faces · charge ? · EC3 directionnelle · S235"
+    },
+    "statut": "",
+    "phrase": "",
+    "resultat": [
+     ["— Charge à poser EC3 directionnelle · les cordons toucher « charge ? » dans la phrase Cordons", "2"],
+     ["A w =", "1 900 mm²"],
+     ["G =", "(100,0", ";", "0,0 mm)"],
+     ["I x =", "4,8 cm⁴"],
+     ["I y =", "571,6 cm⁴"],
+     ["I xy =", "0,0 cm⁴"],
+     ["J =", "576,3 cm⁴", "2"],
+     ["cordon(s) de calcul (segments et arcs exacts) β Lw =", "1,000"],
+     ["Cordon · longueur efficace a mm l mm l eff mm |f| max N/mm η cordon", "1 l", "−"],
+     ["2a · le plus chargé : gauche", "5,0", "200", "190", "0", "0,0 %"],
+     ["cordon", "2 l", "−"],
+     ["2a · le plus chargé : gauche", "5,0", "200", "190", "0", "0,0 %"],
+     ["Contrôles", "4"],
+     ["Résistance ✓ gorge des cordons :", "0,0 %"],
+     ["au point le plus chargé (cordon", "1,"],
+     ["gauche) — σ c ≤ fu/(βw·γM2) · EN 1993-1-8 §4.5.3.2 Dispositions ✓ gorges ≥", "3 mm", "·"],
+     ["EN 1993-1-8 §4.5.2(2) ✓ longueurs efficaces ≥ max(30 mm ; 6a) · EN 1993-1-8 §4.5.1(2) Données ? aucun effort saisi : rien n'est vérifié Vérifié ici : les cordons (leur gorge). Hors de ce calcul : la pièce debout et son support. Référentiel Norme NBN EN 1993-1-8:2005 + AC:2009 · annexe nationale belge (NBN EN 1993-1-8 ANB) : γM2 =", "1,25"],
+     ["pièce soudée S235 · t", "10 mm", "·"],
+     ["fu", "360 MPa"],
+     ["support S235 · t", "12 mm", "·"],
+     ["fu", "360 MPa"],
+     ["Cordon f u", "360 MPa", "·"],
+     ["β w", "0,8", "·"],
+     ["γ M2", "1,25"],
+     ["à confirmer EN 1993-1-8:2005 §4.5.3.2(6), éq. (4.1), σ⊥ >", "0"],
+     ["en traction : σ⊥ ≤ 0,9·fu/γM2 ne borne que la traction (ANB : à confirmer sur le texte ; édition", "2024 non"],
+     ["vérifiée) à confirmer édition", "2024", ":"],
+     ["applicabilité à confirmer : ANB et transition ; ses règles ne sont pas vérifiées ici Acier de référence S235 · f u =", "360 N/mm²"],
+     ["(pièce B, S235 de", "10 mm", ":", "3", "≤"],
+     ["t ≤", "100 mm,"],
+     ["tableau 3.3 ANB) · β w =", "0,8", "·"],
+     ["f y =", "235 N/mm²"],
+     ["(pièce B, S235 de", "10 mm", ":"],
+     ["t ≤", "16 mm,"],
+     ["tableau 3.3 ANB) Méthode Eurocode directionnelle · γ M2 =", "1,25", "·"],
+     ["γ M0 =", "1"],
+     ["Efforts de calcul (ELU)"]
+    ],
+    "calculs": [],
+    "avis": [],
+    "champs": {
+     "config": "C2",
+     "efforts/M": "",
+     "efforts/N": "",
+     "efforts/Va": "",
+     "efforts/Vp": "",
+     "methode/ec": "directionnelle",
+     "methode/g": "9.81",
+     "methode/gamma_F": "1,5",
+     "methode/gamma_M2": "1,25",
+     "methode/k": "100",
+     "methode/mode": "eurocode",
+     "methode/plafond_compression": false,
+     "nom": "S1",
+     "params/a": "5",
+     "params/deux_cordons": true,
+     "params/jonction": "angle",
+     "params/l": "200",
+     "params/nuance_A": "S235",
+     "params/nuance_B": "S235",
+     "params/retours": false,
+     "params/tA": "12",
+     "params/tB": "10",
+     "params/troncons/on": false,
+     "referentiel/edition": "2005"
+    },
+    "verrous": [],
+    "menus": {
+     "config": "8 · 31f3bbc4173f",
+     "methode/ec": "2 · 33f2d40821d2",
+     "methode/g": "2 · 488ffe444467",
+     "methode/mode": "2 · 25ee6524a8d8",
+     "params/jonction": "3 · 616583a2eb61",
+     "params/nuance_A": "6 · ddc32f44cec0",
+     "params/nuance_B": "6 · ddc32f44cec0",
+     "referentiel/edition": "2 · 308e21fe5292"
+    },
+    "actions": ["chemin:config", "chemin:import", "chemin:methode/k_bureau", "chemin:methode/k_eurocode", "chemin:prereglage"],
+    "vues": [
+     {
+      "cle": "assemblage",
+      "titre": "Assemblage",
+      "court": "Assemblage",
+      "legende": null,
+      "nombres": "10 12 5"
+     }
+    ],
+    "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C2", "params": {"l": 200.0, "tB": 10.0, "tA": 12.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"N": 0.0, "Va": 0.0, "Vp": 0.0, "M": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}, "ecran": {"charge_absente": true, "vue": {}}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
    }
   }
  ]

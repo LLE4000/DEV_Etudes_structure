@@ -15,9 +15,6 @@
  "ecrit_par": "outils/registres_gardes.py (hors suite)",
  "entrees": [
   {"cle": "armatures · écran · champ As_req · « mm² m » (δ = 0.125)", "n": 1, "retiree_par": "hors plan — à instruire (armatures n'est dans aucune correction de la classe 5)", "vu": "armatures · As_req = « 754,125 » (depuis « nappe, A_s,req = 754 mm²/m (Ø12/15 = 753,98 : juste insuffisant) ») : écrit « 754,12 » au lieu de « 754,125 »"},
-  {"cle": "garde_corps · note · champ methode/fleche_val · «  » (δ = 0.125)", "n": 1, "retiree_par": "K4.4/K5.3b — garde-corps : la saisie relue telle que saisie (C.saisie ou formats.nb)", "vu": "garde_corps · methode/fleche_val = « 100,125 » (depuis « Eurocode, fixation latérale ») : écrit « 100 » au lieu de « 100,125 »"},
-  {"cle": "saf · note · champ dalle/Ly · «  » (δ = 0.005)", "n": 2, "retiree_par": "K5.3c — saf : la saisie relue telle que saisie (C.saisie à l'écran, formats.nb dans le moteur et la note)", "vu": "saf · dalle/Ly = « 10,005 » (depuis « dalle 10 × 10, plots coulés en place 2,00 × 2,00 × 0,35 ») : écrit « 10,00 » au lieu de « 10,005 »"},
-  {"cle": "saf · note · champ dalle/Ly · «  » (δ = 0.25)", "n": 2, "retiree_par": "K5.3c — saf : la saisie relue telle que saisie (C.saisie à l'écran, formats.nb dans le moteur et la note)", "vu": "saf · dalle/Ly = « 10,25 » (depuis « dalle 10 × 10, plots coulés en place 2,00 × 2,00 × 0,35 ») : écrit « 10,00 » au lieu de « 10,25 »"},
-  {"cle": "saf · note · champ grue/plots/b · «  » (δ = 0.005)", "n": 1, "retiree_par": "K5.3c — saf : la saisie relue telle que saisie (C.saisie à l'écran, formats.nb dans le moteur et la note)", "vu": "saf · grue/plots/b = « 2,005 » (depuis « dalle 10 × 10, plots coulés en place 2,00 × 2,00 × 0,35 ») : écrit « 2,00 » au lieu de « 2,005 »"}
+  {"cle": "garde_corps · note · champ methode/fleche_val · «  » (δ = 0.125)", "n": 1, "retiree_par": "K4.4/K5.3b — garde-corps : la saisie relue telle que saisie (C.saisie ou formats.nb)", "vu": "garde_corps · methode/fleche_val = « 100,125 » (depuis « Eurocode, fixation latérale ») : écrit « 100 » au lieu de « 100,125 »"}
  ]
 }

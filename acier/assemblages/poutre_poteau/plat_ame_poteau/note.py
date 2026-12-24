@@ -26,12 +26,13 @@ from ndc_pdf import data as ndc_data
 from acier.formats import F, nb
 from acier.js import N, js_str
 from . import schemas, synthese
-from .entrees import VISSERIE_DEFAUT
 from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, segment_maintien
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import gamma_m1 as GM
+from acier.assemblages import une_rangee as UR
 
 A4L = landscape(A4)
 
@@ -49,7 +50,7 @@ def lignes_entete(R):
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
           + "    |    Plat " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
     l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
-          + (" surdim." if u.trou != "Normal" else "")
+          + (" surdim." if R.k_trou != 1 else "")
           + "    |    Groupe " + js_str(R.n_1) + " × " + js_str(R.n_2) + " (1 plan)"
           + "    |    Soudure double a " + ES.saisie(R.a_w, 0))
     l3 = ("VEd " + ES.saisie(u.V_Ed, 1) + " kN    |    NEd " + ES.saisie(u.N_Ed, 1) + " kN"
@@ -75,14 +76,9 @@ def segments_hypotheses(R):
            "z = " + F(R.zeff, 1) + " mm",
            "le groupe reprend VEd·z + |MEd|"]
     if R.ame:
-        # la flexion hors plan de l'âme : au CHAÎNAGE, la formule du SCI P358 (Check 14, ligne « ahP ») ;
-        # sous une traction ELU, non vérifiée (le statut le dit) ; sans traction, sans objet
-        if N(u.N_Ed) > 0 and R.tying:
-            hors_plan = ", flexion hors plan au chaînage (SCI P358 Check 14)"
-        elif N(u.N_Ed) > 0:
-            hors_plan = ", flexion hors plan sous la traction ELU NON vérifiée"
-        else:
-            hors_plan = ""
+        # la flexion hors plan de l'âme : au CHAÎNAGE, la formule du SCI P358 (Check 14, ligne « ahP ») ; sous NEd à
+        # l'ELU, non vérifiée — c'est le statut qui le dit, une fois (``sci.AME_SOUS_N``)
+        hors_plan = ", flexion hors plan au chaînage (SCI P358 Check 14)" if R.tying else ""
         seg.append(("appui dans l'âme : cisaillement local un seul côté" + hors_plan,
                     "appui dans l'âme : cisaillement local un seul côté",
                     "appui dans l'âme (cisaillement local)",
@@ -106,7 +102,7 @@ def segments_hypotheses(R):
                 "au poteau VEd·e " + F(R.M_col, 1) + " kNm"))
     seg.append(("cordons sur hp − 2a, un par face (§4.5.1, §4.5.3.3)", "cordons hp − 2a (§4.5.1)"))
     suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM1 = " + ES.saisie(N(u.g_M1), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2)
+    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · " + GM.texte(u.g_M1) + " · γM2 " + ES.saisie(N(u.g_M2), 2)
     seg.append(tuple(f + suffixe for f in coefficients(g, N(u.g_M2), N(u.g_M2n))))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")
@@ -172,7 +168,7 @@ class PlanPrincipePP(PlanPrincipe):
         u = R.u
         fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
                + " – " + js_str(R.n_1) + " × " + js_str(R.n_2) + " · soudure double a " + ES.saisie(R.a_w, 0))
-        vis = "par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
+        vis = "par boulon : " + UR.visserie(R, doc.get("visserie"))
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poteau – plat d'âme soudé",
                   "appui : " + str(R.appui).lower() + (" · " + ident if ident else ""), 0.225),

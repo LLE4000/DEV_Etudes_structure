@@ -142,8 +142,8 @@ export function cablerQui(racine, { signal, apres }) {
 // ------------------------------------------------------------------ la ligne d'une note (la page des projets)
 // ``ranger`` : le HTML d'un menu « ranger dans… » (ou rien).
 export function ligneNote(n, { ranger = "" } = {}) {
-  const m = N.MODULES[n.module], r = n.resume || {}, tx = texteTaux(r.taux);
-  const chip = tx.texte ? `<span class="chip ${esc(r.niveau)}"${tx.titre ? ` title="${esc(tx.titre)}"` : ""}>${esc(tx.texte)}</span>` : '<span class="muted">—</span>';
+  const m = N.MODULES[n.module], r = n.resume || {}, etat = N.etatSansVerdict(r), tx = etat || texteTaux(r.taux);
+  const chip = tx.texte ? `<span class="chip ${etat ? "c" : esc(r.niveau)}"${tx.titre ? ` title="${esc(tx.titre)}"` : ""}>${esc(tx.texte)}</span>` : '<span class="muted">—</span>';
   const par = n.par || n.auteur || null;
   return `<tr data-note="${esc(n.id)}"><td class="bu-n"><a class="mod bu-lien" href="${N.pageDe(n.module)}?note=${encodeURIComponent(n.id)}">`
     + `<span class="modic ${esc(m.famille)}">${iconeModule(N.moduleServi(n.module))}</span><span><b>${esc(n.nom || m.nom)}</b><span class="muted">${esc(m.nom)}</span></span></a></td>`

@@ -88,8 +88,12 @@ for sorte in ("hourdis", "dalle"):
     res = calc["res"]
     r = W.resultat(e)
     t = res["taux_max"]
+    # (24/12/2026, le contrôle SUIT : dans l'exemple hourdis, H2, H3 et H7 ont une ligne « zone fissurée » ; sa couleur est « v », à vérifier)
+    niv = "v" if res["a_verifier"] else C.niveau(t)
     chk(f"{sorte} : le verdict porte le taux du moteur ({C.pc(C.pct(t))} %) et sa couleur",
-        f'<span class="chip xl {C.niveau(t)}"><small>η</small>{C.pc(C.pct(t))}{C.NBSP}%</span>' in r["resultat"])
+        f'<span class="chip xl {niv}"><small>η</small>{C.pc(C.pct(t))}{C.NBSP}%</span>' in r["resultat"]
+        and [(v["famille"], v["objet"]) for v in res["a_verifier"]] == ([("zone_fissuree", x) for x in ("H2", "H3", "H7")] if sorte == "hourdis" else []),
+        res["a_verifier"])
     # (établi compact, 12/11/2026 : le taux est sur la première ligne ; sans taux, l'état se dit en mots — « et-mot »)
     fams = re.findall(r'<div class="el vc[^"]*" data-calcul="[^"]+" title="Voir le détail"><div class="l1"><b>([^<]+)</b>.*?'
                       r'<span class="(?:pct|et-mot) ([a-z])"[^>]*>([^<]+)</span>', r["resultat"])
@@ -101,7 +105,7 @@ for sorte in ("hourdis", "dalle"):
             attendu.append((W.LIB_FAM[fam], W._niv(vs[0]), txt if txt else f"{C.pc(C.pct(vs[0]['taux']))}{C.NBSP}%"))
     chk(f"{sorte} : une ligne par famille, la plus défavorable, taux et couleur du moteur", fams[:len(attendu)] == attendu, (fams, attendu))
     eng = next(x for x in c["charges"] if x["type"] == "engin")
-    lignes = OP.appuis_engin(c, res, calc["index"], eng["ref"])
+    lignes = OP.appuis_engin(c, res, calc["plancher"], calc["index"], eng["ref"])
     # (établi compact : « P1 · 45 kN » et son taux sur la première ligne, « porté par H7 » sur la seconde)
     vus = re.findall(r'<b>(P\d|R\d) · ([\d  ]+)\xa0kN</b>.*?<span class="pct ([a-z])">([^<]+)</span></div><div class="l2">'
                      r'<span class="cmp">porté par (\w+)</span>', r["resultat"])
@@ -285,8 +289,9 @@ chk("fiche de répartiteur : un nom de la bibliothèque livrée est refusé", "l
 W._faire(e, (["note", "fiche_rep", "nom"], "Madrier C24"), (["note", "fiche_rep", "type"], "filiere"), (["note", "fiche_rep", "materiau"], "Bois C24"),
          (["note", "fiche_rep", "f"], "14,8"), (["note", "fiche_rep", "A"], "75"), (["note", "fiche_rep", "B"], "225"), (["note", "fiche_rep", "enregistrer"], "1"))
 fiche = e["fiches"]["repartiteurs"][0]
+# (24/12/2026, le contrôle SUIT : E laissé tel que proposé valait 210 000 MPa sous un bois ; il suit le matériau, C24 11 000 MPa)
 chk("fiche de filière libre (madrier sur champ : rectangle b × h) enregistrée = operations.fiche_repartiteur",
-    fiche == OP.fiche_repartiteur("filiere", "Madrier C24", "Bois C24", 14.8, 210000.0, 0.0, "", 75.0, 225.0, 20.0, OP.RECTANGLE))
+    fiche == OP.fiche_repartiteur("filiere", "Madrier C24", "Bois C24", 14.8, 11000.0, 0.0, "", 75.0, 225.0, 20.0, OP.RECTANGLE))
 W._faire(e, (["plancher", "hourdis", "M_Rd"], "90"), (["plancher", "hourdis", "V_Rd"], "70"), (["note", "nom_fiche_hourdis"], "SP 200 · 2026"),
          (["note", "fiche_hourdis", "enregistrer"], "1"))
 chk("« Garder ces valeurs comme fiche » : la fiche de hourdis entre au catalogue du fichier et devient le type",
@@ -325,8 +330,15 @@ noms = re.findall(r'data-choix="([^"]+)"', h)
 masses = [float(x.replace(",", ".").replace(C.NBSP, "")) for x in re.findall(r'<span class="kg">([^<]+)</span>', h)]
 chk("répartiteur d'un appui : sans, chaque plateau, chaque filière — triés par masse", noms[0] == W.SANS and masses == sorted(masses) and len(noms) >= 7, noms)
 chk("le retenu (✓) est le plateau de l'appui", re.search(r'class="pk-row cur[^"]*" data-choix="Tôle 600 × 600 × 20"', h) is not None)
-opt = re.findall(r'class="pk-row[^"]*opt[^"]*" data-choix="([^"]+)"', h)
-chk("★ : le plus léger qui tient (les plateaux sans résistance f sont « refusé »)", len(opt) == 1 and ">refusé<" in h, opt)
+# (24/12/2026, le contrôle SUIT : dans l'exemple, tout plateau sous P1 laisse H7 « à vérifier » en zone fissurée, aucun n'a l'étoile ;
+#  avec V_Rd = 200 kN la réserve tombe — V_Ed = 77,9 < 0,43 × 200 — et l'étoile va au plus léger qui tient)
+ETOILE = r'class="pk-row[^"]*opt[^"]*" data-choix="([^"]+)"'
+e_v = W.exemple("hourdis")
+W._faire(e_v, (["plancher", "hourdis", "V_Rd"], "200"))
+h_v = W.selecteur(e_v, "rep-0")
+opt = re.findall(ETOILE, h_v)
+chk("★ : le plus léger qui tient (les plateaux sans résistance f sont « refusé ») ; jamais un choix qui laisse l'élément « à vérifier »",
+    len(opt) == 1 and ">refusé<" in h_v and ">refusé<" in h and not re.findall(ETOILE, h) and "· à vérifier" in h, (opt, re.findall(ETOILE, h)))
 W.choisir_section(e, "rep-0", "Tôle 800 × 800 × 20")
 chk("choisir une ligne la retient", cas(e)["repartiteurs"]["E1.P1"]["nom"] == "Tôle acier S235 · 800 × 800 × 20")
 h = W.selecteur(e, "fil-0", ["HEB"])
@@ -356,7 +368,11 @@ chk("code couleur du site dans le plan : l'orange de l'écran d'origine (seuil 8
     and "#ffedd5" not in vues["plan"]["svg"].lower())
 chk("la méthode porte les textes PARTAGÉS (plancher/charges/methode.py), comme l'onglet de l'écran d'origine et la note",
     all(C.esc(s_["titre"]) in vues["methode"]["svg"] for s_ in MET.SECTIONS) and C.esc(MET.A_TRANSCRIRE[0]) in vues["methode"]["svg"])
-chk("le balayage dit les positions admissibles (phrase de l'écran d'origine)", "Positions admissibles" in vues["balayage"]["svg"] or "Aucune position" in vues["balayage"]["svg"])
+pts_ = OP.balayage(W.exemple("hourdis"), W.exemple("hourdis")["cas"][0], W._calculer(W.exemple("hourdis"), W.exemple("hourdis")["cas"][0])["res"], "E1")["balayage"]
+chk("le balayage dit les positions, la phrase partagée avec la note (ici les seules positions à vérifier : de 3,45 à 3,75 m, aucune admissible telle quelle)",
+    C.esc(OP.legende_balayage(pts_)) in vues["balayage"]["svg"]
+    and C.esc("Positions à vérifier du centre de l'engin : de 3,45 à 3,75 m par pas de 10 cm (4 positions sur 26) ; aucune n'est admissible telle quelle.") in vues["balayage"]["svg"],
+    OP.legende_balayage(pts_))
 
 # ------------------------------------------------------------------ 6. l'échappement, les cas, la relecture
 print("\n=== 6. Échappement, cas multiples, relecture ===")
@@ -455,9 +471,10 @@ W._faire(e, (["plancher", "type"], "predalle"), (["plancher", "predalle", "porte
 r = W.resultat(e)
 chk("prédalle sur étais à 2,5 m, roues en x = 4,035 m : REFUS nommé (au-delà de l'entraxe des étais) et « Où compléter »",
     r["resume"]["taux"] is None and "au-delà de l'entraxe des étais" in r["resultat"] and "Où compléter" in r["resultat"])
+# (24/12/2026, CROI-10, le contrôle SUIT : γs = 1,5 et non 1,15 ; l'armature est portée de 785 à 1 024 mm²/m, × 1,5/1,15, pour rester au même taux)
 e = W.exemple("dalle")
 W._faire(e, (["plancher", "type"], "predalle"), (["plancher", "predalle", "portee_etayee"], "4,2"), (["plancher", "predalle", "joints_armes"], False),
-         *[(["charges", 0, "P", k], "15") for k in range(4)])
+         (["plancher", "predalle", "As_inf"], "1024"), *[(["charges", 0, "P", k], "15") for k in range(4)])
 r = W.resultat(e)
 chk("prédalle sur étais (P-8, hypothèse « attention » du moteur) : « Conforme, attention » comme l'écran d'origine, même à 88 %",
     r["resume"]["taux"] < 95 and "Conforme, attention" in r["statut_html"] and "étais en place" in r["resultat"])
@@ -657,27 +674,31 @@ B = re.findall(r'<section class="et-bloc (\w+)" data-theme="(\d)">.*?<span class
 chk("compact : trois blocs — « Vérifications », « Appuis de E1 », « Étançons » —, chacun son état et son taux ; « tout le calcul » ouvre une "
     "fenêtre qui existe (celle de la vérification gouvernante, celle de l'élément du premier appui)",
     [(b[1], b[2]) for b in B] == [("0", "Vérifications"), ("1", "Appuis de E1"), ("2", "Étançons")]
-    and B[0][3] == f"Conforme, attention · {C.pc(C.pct(res['taux_max']))}{C.NBSP}%" and B[0][0] == "warn" and B[2][0] == "ok"
+    # (24/12/2026, le contrôle SUIT : « Conforme, attention · 96 % » → « À vérifier · 96 % », la zone fissurée de H2, H3 et H7)
+    and B[0][3] == f"À vérifier · {C.pc(C.pct(res['taux_max']))}{C.NBSP}%" and B[0][0] == "warn" and B[2][0] == "ok"
     and all(f'id="ck-{b[4]}"' in r["volets"] for b in B), B)
 chk("compact : le bloc des vérifications dit la règle (ELU et ses coefficients) ; celui d'un engin, son nom",
     '<div class="et-bloc-ef">ELU · γ<sub>G</sub> = 1,35 · γ<sub>Q</sub> = 1,5</div>' in h and '<div class="et-bloc-ef">Télescopique rotatif</div>' in h, "")
 CMP = [_texte(x) for x in re.findall(r'<span class="cmp">(.*?)</span>', h)]
-chk("compact : chaque famille dit ce qu'elle compare (« V_Ed = 86,02 kN ≤ V_Rd = 90,00 kN ») ; sans taux, la valeur et ce qui manque ; une "
+chk("compact : chaque famille dit ce qu'elle compare (« V_Ed = 86,55 kN ≤ V_Rd = 90,00 kN ») ; sans taux, la valeur et ce qui manque ; une "
     "information dépassée s'écrit « > »",
-    CMP[:7] == ["MEd = 90,36 kN·m ≤ MRd = 120,00 kN·m", "VEd = 86,02 kN ≤ VRd = 90,00 kN", "p = 0,167 N/mm² ≤ padm = 1,50 N/mm²",
-                "c = 150 mm · cmax = 150 mm", "γQ·M = 16,04 kN·m ≤ MRd = 50,67 kN·m", "γQ·F = 34,51 kN · à transcrire",
-                "Mser = 62,49 kN·m > Mcr = 60,00 kN·m"], CMP[:7])
+    # (24/12/2026, le contrôle SUIT : une ligne de plus, la zone fissurée de H2 ; puis le poids des tôles de P3 et P4, 0,554 kN chacune en
+    #  x = 1,25 et 5,95 : M_Ed 90,36 → 91,01, V_Ed 86,02 → 86,55 et 77,90 → 78,42, M_ser 62,49 → 62,98)
+    CMP[:8] == ["MEd = 91,01 kN·m ≤ MRd = 120,00 kN·m", "VEd = 86,55 kN ≤ VRd = 90,00 kN", "VEd = 78,42 kN · VRd,c : au fabricant",
+                "p = 0,167 N/mm² ≤ padm = 1,50 N/mm²", "c = 150 mm · cmax = 150 mm", "γQ·M = 16,04 kN·m ≤ MRd = 50,67 kN·m",
+                "γQ·F = 34,51 kN · à transcrire", "Mser = 62,98 kN·m > Mcr = 60,00 kN·m"], CMP[:8])
 chk("compact : chaque appui dit sa charge, son répartiteur (il se choisit) et l'élément qui le porte ; une seule ligne gouvernante",
-    CMP[7:] == ["porté par H7", "porté par H7", "porté par H2", "porté par H2", "porté par H5"]
-    and len(re.findall(r'<b>P\d · \d+\xa0kN</b><button class="prof" data-pk="rep-\d"', h)) == 4 and h.count('class="el vc gov"') == 1, CMP[7:])
+    CMP[8:] == ["porté par H7", "porté par H7", "porté par H2", "porté par H2", "porté par H5"]
+    and len(re.findall(r'<b>P\d · \d+\xa0kN</b><button class="prof" data-pk="rep-\d"', h)) == 4 and h.count('class="el vc gov"') == 1, CMP[8:])
 chk("compact : chaque vue porte son en-tête technique — le titre, le plancher, les charges posées",
     all('class="et-ent"' in v.get("entete", "") and _texte(OP.resume_plancher(cas(e))) in _texte(v["entete"])
         and "3 objet(s) · 250 kN d'engins et d'étançons (charges de service)" in _texte(v["entete"]) for v in r["vues"])
     # (24/11/2026 : la légende du dessin est au survol de l'en-tête — un attribut title —, plus une ligne : etabli_compact.entete)
     and re.match(r'<div class="et-ent"><div class="et-ent-t"(?: title="[^"]*")?><div class="l1"><b>PLAN DU PLANCHER</b>', r["vues"][0]["entete"])
     and 'class="lg"' not in r["vues"][0]["entete"], r["vues"][0].get("entete"))
+# (24/12/2026, le contrôle SUIT : « Conforme, attention » → « À vérifier », la zone fissurée ; sans elle, V_Rd = 200 kN, « Conforme »)
 chk("compact : plus de cadre « Cas de cette note » ; le statut du cas reste dit même seul (une hypothèse peut le passer en « attention » : P-8)",
-    r["elements"] == "" and "Conforme, attention" in r["statut_html"])
+    r["elements"] == "" and "À vérifier" in r["statut_html"] and "Conforme" in W.resultat(e_v)["statut_html"])
 W.gerer_elements(e, "ajouter")
 W.gerer_elements(e, "dupliquer", 0)
 chk("compact : copier C1 (par son rang) — la copie s'insère juste après lui, et s'ouvre",

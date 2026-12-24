@@ -25,9 +25,10 @@ celui d'un débord, est libre. Pour M_cr (``pour_mcr``), les maintiens « négli
 (Lot C, C1) LA BARRE CHARGÉE DE BOUT EN BOUT :
     une hauteur PAR CHARGE (``niveau`` ; à défaut celle de la barre) ; le poids propre au CENTRE DE GRAVITÉ (z_g = −z_s,
     0 pour un I bisymétrique) ;
-    la POSITION de la barre pour le poids propre : horizontale (en flexion), verticale (q·L dans N, en compression, sur
-    toute la barre — prudent, À VÉRIFIER : il croît en réalité de 0 à q·L), inclinée d'un angle α sur l'horizontale
-    (q·cos α en flexion, q·L·sin α dans N) ;
+    la POSITION de la barre pour le poids propre : horizontale (en flexion), verticale (q·L dans N, sur toute la barre —
+    prudent, À VÉRIFIER : il croît en réalité de 0 à q·L), inclinée d'un angle α sur l'horizontale (q·cos α en flexion,
+    q·L·sin α dans N). Dans N, il prend le SENS de l'effort normal des autres cas (``SuitLeSens`` ; 24/12/2026) : il s'ajoute
+    à la compression d'un poteau comme à la traction d'un tirant suspendu — il n'allège jamais ;
     N PAR TRONÇON (``N_troncons`` d'un cas : [{"x2", "N"}…], il remplace son N constant) : N(x) de la combinaison ;
     les DÉBORDS (porte-à-faux aux rives, rdm/poutres.py) : la barre va de 0 à g + Σ portées + d, le premier appui en x = g.
 """
@@ -101,13 +102,19 @@ def cas_complets(barre: Dict, s: Dict) -> List[Dict]:
         g = poids_propre(s)
         fN, fM = repartition(barre.get("position"), barre.get("angle"))
         charges = [{"type": "q", "v": fM * g, "a": 0.0, "b": L, "niveau": GRAVITE}] if fM > 1e-12 else []
-        cas.insert(0, {"nom": POIDS_PROPRE, "nature": "permanent", "N": fN * g * L, "N_troncons": None, "charges": charges})
+        cas.insert(0, {"nom": POIDS_PROPRE, "nature": "permanent", "N": fN * g * L, "N_troncons": None, "charges": charges, "suit_le_sens": True})
     return cas
+
+
+class SuitLeSens(float):
+    """L'effort normal du poids propre (kN) : sa valeur, sans signe propre — ``Combinaison`` lui donne celui des autres cas."""
 
 
 def N_du_cas(c: Dict):
     """L'effort normal d'un cas (kN, > 0 en compression) : un nombre (constant le long de la barre) ou, par tronçon,
-    [(x2, N)…] — ``N_troncons`` remplace alors le N constant."""
+    [(x2, N)…] — ``N_troncons`` remplace alors le N constant. Celui du poids propre suit le sens des autres (``SuitLeSens``)."""
+    if c.get("suit_le_sens"):
+        return SuitLeSens(c.get("N", 0.0))
     nt = c.get("N_troncons")
     if nt:
         return [(t["x2"], t["N"]) for t in nt]
@@ -177,16 +184,20 @@ class Combinaison:
     """Les efforts d'une combinaison le long de la barre (kN, m) : la somme pondérée des cas. ``N_cas`` : l'effort normal
     de chaque cas, constant (un nombre) ou par tronçon ([(x2, N)…], ``N_du_cas``). ``N`` : le PLUS GRAND effort normal
     de la combinaison le long de la barre — celui du flambement et de la flexion composée (prudent, À VÉRIFIER : la
-    longueur de flambement n'est pas située) ; ``N_en(x, droite)`` : celui d'une section."""
+    longueur de flambement n'est pas située) ; ``N_en(x, droite)`` : celui d'une section. ``ou`` ([(x1, x2)…], m) : une
+    disposition des charges d'exploitation n'est vérifiée que là où elle est la plus défavorable (``porte`` ;
+    acier/barre/dispositions.py) ; None : partout."""
 
-    def __init__(self, nom: str, sols: Sequence, facteurs: Sequence[float], N_cas: Sequence):
-        self.nom, self.facteurs = nom, list(facteurs)
+    def __init__(self, nom: str, sols: Sequence, facteurs: Sequence[float], N_cas: Sequence, ou: Optional[Sequence] = None):
+        self.nom, self.facteurs, self.ou = nom, list(facteurs), ou
         self.sols = list(sols)
         self.paires = [(f, s) for f, s in zip(facteurs, sols) if f]
         self.N_cas = [(f, n) for f, n in zip(facteurs, N_cas) if f]
+        self.poids = sum(f * n for f, n in self.N_cas if isinstance(n, SuitLeSens))          # (le poids propre dans N : kN, sans signe)
+        self.N_cas = [(f, n) for f, n in self.N_cas if not isinstance(n, SuitLeSens)]
         self.L = sols[0].L if sols else 0.0
         bornes = sorted({0.0} | {x2 for _, n in self.N_cas if isinstance(n, list) for x2, _ in n[:-1]})
-        self.N = max((sum(f * _N_en(n, x, True) for f, n in self.N_cas) for x in bornes), default=0.0)
+        self.N = max((self._avec_poids(sum(f * _N_en(n, x, True) for f, n in self.N_cas)) for x in bornes), default=0.0)
         self.variable = len(bornes) > 1          # N change le long de la barre
         # (lot DH, étape 2, décision du chef de lot du 17/12/2026) les BORNES des tronçons d'effort normal, dans la barre :
         # des sections (``sections``) — un critère d'interaction se lit là où l'interaction agit, et E-NM y porte tout son N
@@ -202,6 +213,10 @@ class Combinaison:
             self._recherche = PO.Recherche(PO.combiner(sols, self.facteurs), sols[0].EI)
         return self._recherche
 
+    def porte(self, x: float) -> bool:
+        """La combinaison est-elle à vérifier dans la section x (``ou``) ?"""
+        return self.ou is None or any(u - 1e-9 <= x <= v + 1e-9 for u, v in self.ou)
+
     def densite(self, x: float) -> float:
         """La plus grande |densité de charge| de la combinaison de part et d'autre de la section x (kN/m) : celle des tronçons
         du chercheur d'extrêmes (``rdm.poutres.Travee.p`` ; une charge ponctuelle n'en a pas), lue des deux côtés."""
@@ -216,9 +231,14 @@ class Combinaison:
                     d = max(d, abs(t.p(s, False)))
         return d
 
+    def _avec_poids(self, N: float) -> float:
+        """``N`` (kN, les autres cas) et le poids propre, qui en prend le sens : la traction d'un tirant augmente, comme la
+        compression d'un poteau (sans autre effort normal : une compression)."""
+        return N - self.poids if N < -1e-9 else N + self.poids
+
     def N_en(self, x: float, droite: bool = True) -> float:
         """L'effort normal de la combinaison dans la section x (kN), à droite ou à gauche d'un changement."""
-        return sum(f * _N_en(n, x, droite) for f, n in self.N_cas)
+        return self._avec_poids(sum(f * _N_en(n, x, droite) for f, n in self.N_cas))
 
     def lire(self, x: float) -> Dict:
         """M et V de part et d'autre de la section x, la flèche (None sans E·I). Le résultat est gardé : ne pas l'écrire."""

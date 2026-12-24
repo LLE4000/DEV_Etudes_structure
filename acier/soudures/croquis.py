@@ -460,12 +460,11 @@ def _pieces(T: Toile, sc: Dict, cadre) -> None:
 def _cordons(T: Toile, sc: Dict) -> None:
     """Chaque cordon : la bande DÉPOSÉE (ses bouts non efficaces hachurés), puis ses portions EFFICACES, pleines."""
     for c in sc["cordons"]:
-        larg = max(c["a"] * SC.RACINE2, 2.4 / T.s)
-        bande = SC.bande(c["geo"], c["cote"], larg)
+        bande = SC.bande_cordon(c, c["geo"], 2.4 / T.s)
         T.poly(bande, fond=CORDON_C)
         T.hachures(bande, CORDON, pas=1.8, lw=0.4)
         for e_ in c["efficaces"]:
-            T.poly(SC.bande(e_, c["cote"], larg), fond=CORDON)
+            T.poly(SC.bande_cordon(c, e_, 2.4 / T.s), fond=CORDON)
         T.poly(bande, col=CORDON, lw=0.4)
 
 

@@ -18,7 +18,13 @@ Lot de clôture du 27/11/2026 (même registre, §8) :
   C6  poutre grugée à DEUX files, extrémité du grugeage à moins de 2d de la 2e file (xN < 2d) : le moment est le plus
       grand de VEd·(gh + ln) et VEd·(gh + e2,b + p2), la résistance celle de la 2e file (MSB P5 §4.2.4.2) ;
   C7  statut « À VÉRIFIER (raison) » : ce que le calcul ne prouve pas (cornières soudées des deux côtés, HEd, poutre
-      grugée non maintenue, VEd de sens inversé, traction sur l'âme porteuse) se lit dans le verdict.
+      grugée non maintenue, VEd de sens inversé, NEd sur l'âme porteuse) se lit dans le verdict.
+
+Le 24/12/2026 (même registre, §10) :
+
+  C8  le trou des boulons : son jeu décide des résistances, jamais le mot choisi (tests/test_assemblages_trous.py) ;
+  C9  le groupe P à une seule rangée : Fb,ver,Rd ≤ 1,5·fu·d·t/γM2 (tests/test_assemblages_boulons.py §4) ;
+  C10 la 2e file d'une poutre grugée : le moment MEd saisi s'ajoute (même suite, §4 bis).
 
 Lancement : python3 tests/test_assemblages_corrections.py
 """
@@ -65,10 +71,11 @@ def nouveau(u):
 print("=== 0. Le corrigé reste rejoué tel quel ===")
 A0, N0 = ancien({}), nouveau({})
 chk("mode corrigé : aucune correction, aucun scalaire de plus (l'instantané garde sa forme)",
-    "corrections" not in A0 and N0.get("corrections") == "C1-C7"
+    "corrections" not in A0 and N0.get("corrections") == "C1-C10"
     # LE HARNAIS SUIT (27/11/2026) : C6 et C7 posent leurs scalaires, en mode corrigé SEULEMENT du moteur corrigé
+    # … et C8 (24/12/2026) les siens : le cas du trou, son facteur sur Fv,Rd, la condition du M12
     and set(N0) - set(A0) == {"corrections", "V_inverse", "xN", "court_N", "bras_N", "a_verifier", "justifier",
-                              "justifier_detail"}
+                              "justifier_detail", "cas_trou", "k_jeu", "m12_ko"}
     and "a_verifier" not in A0 and A0.statut == "ASSEMBLAGE VÉRIFIÉ", str(sorted(set(N0) - set(A0))))
 chk("cas par défaut (boulonné, pinces égales, sans NEd ni MEd) : les corrections ne changent AUCUNE vérification",
     all(pres(a.Ed, n.Ed) and pres(a.Rd, n.Rd) and a.active == n.active for a, n in zip(A0.checks, N0.checks))
@@ -172,8 +179,10 @@ chk("VEd = −125 kN : calculé en valeur absolue, mais « À VÉRIFIER (effort 
     and any(a.id == "V_inv" and not a.block for a in N7v.alerts)
     and ancien(dict(V_Ed=-125)).statut == "ASSEMBLAGE VÉRIFIÉ" and pres(N7v.eta_max, N0.eta_max), N7v.statut)
 N7n = nouveau(dict(N_Ed=40))
-chk("NEd = 40 kN de traction : l'âme porteuse n'est pas vérifiée hors de son plan → « À VÉRIFIER »",
-    N7n.verified and N7n.statut == "ASSEMBLAGE À VÉRIFIER (âme porteuse sous la traction non vérifiée)", N7n.statut)
+N7c = nouveau(dict(N_Ed=-40))      # (relecture du 24/12/2026 : la compression pousse l'âme comme la traction la tire)
+chk("NEd = ± 40 kN : l'âme porteuse n'est pas vérifiée hors de son plan → « À VÉRIFIER », la même raison aux deux signes",
+    N7n.verified and N7c.verified and N7n.statut == N7c.statut
+    == "ASSEMBLAGE À VÉRIFIER (âme porteuse sous NEd : flexion hors plan non vérifiée)", N7n.statut + " | " + N7c.statut)
 N7s = nouveau(dict(fix_P="Soudée", fix_S="Soudée", V_Ed=60))
 chk("cornières soudées des deux côtés : « articulation à justifier » dans le statut dès que le calcul passe",
     N7s.verified and N7s.statut == "ASSEMBLAGE À VÉRIFIER (articulation à justifier : cornières soudées des deux côtés)",

@@ -48,14 +48,13 @@ et NEd (attache d'un seul côté), tying, torsion, vis-à-vis.
 
 ## Annexe nationale belge
 
-Défauts : NBN EN 1993-1-1 ANB — γM0 = 1,00, **γM1 = 1,10** (≠ 1,00
-recommandé ; ne sert qu'au déversement du plat long), γM2 = 1,25. Sources
-croisées : SCIA « Theory NA EN 1993 » et Bentley STAAD « Belgian NA to
-EC3 » ; le texte NBN (payant) n'a pas pu être consulté depuis cet
-environnement — À CONFIRMER sur la norme, valeurs modifiables (paramètres
-avancés). EN 1993-1-8 : aucune divergence belge relevée, valeurs
-recommandées. Le benchmark rejoue l'exemple publié avec γM1 = 1,0 (comme sa
-source) ; l'écran et la note du cas courant utilisent l'ANB.
+Défauts : NBN EN 1993-1-1 ANB:2018, 6.1(1)B — γM0 = 1,00, **γM1 = 1,00**
+(ne sert qu'au déversement du plat long), γM2 = 1,25. γM1 est lu dans la
+table des barres (`acier/assemblages/gamma_m1.py`) : une seule valeur pour
+tout le site depuis le 24/12/2026 (1,10 avant, `ECARTS_ET_CORRECTIONS.md`
+§ 11) ; une note enregistrée garde la sienne. Valeurs modifiables
+(paramètres avancés). EN 1993-1-8 : aucune divergence belge relevée,
+valeurs recommandées.
 
 ## Validation
 
@@ -94,3 +93,9 @@ Le plat d'âme suit désormais la procédure du **SCI P358** : plat LONG jugé s
 Notation (L20) : `zp` est celui du SCI — de la face d'appui à la **première** file, le critère du plat long ; `z` va au centre du groupe (MSB). La position verticale du plat (saisie `z_C`) s'écrit désormais **`zc`** (saisie, dessin, alertes), comme aux doubles cornières ; le dessin cote `zp` à côté de `z` quand il y a deux files. Les hypothèses de la note disent « cordons sur hp − 2a » et, pour une poutre grugée, « maintenue au déversement (donnée de la saisie) » (L19).
 
 Verdict de la note (L22, arbitrage A1) : quand le détail éprouvé est tenu, la conclusion l'écrit — « Articulation : détail éprouvé tenu (e1 du plat = 40 ≥ 2d = 40 mm ; a = 6 ≥ 6,0 mm ; 8.8 non précontraints) » sur le cas par défaut (`note_kit.phrase_articulation` : `rec_2d`, `pince_2d`, `rec_a`, `a_plein`, `rec_boul`). Non tenu, le statut « À VÉRIFIER (articulation à justifier : …) » le dit déjà.
+
+---
+
+## Corrections du 24/12/2026 — les boulons
+
+Le trou des boulons décide par son JEU, un trou imposé suit le boulon choisi, `d0 ≤ d` est refusé ; μ, ks, kser et krot restent dans ]0 ; 1] (`ECARTS_ET_CORRECTIONS.md` §10, B1, B2 et B8). À UNE rangée (`n1 = 1`), la pression diamétrale verticale du plat et de l'âme portée est plafonnée à `1,5·fu·d·t/γM2`, rondelles sous la tête et sous l'écrou (EN 1993-1-8 §3.6.1(10) ; B6) : IPE 300 S355 sur IPE 500, 97,4 → 114,5 %. À deux rangées ou plus, rien ne change.

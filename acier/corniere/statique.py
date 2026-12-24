@@ -39,12 +39,17 @@ PAS_DROIT = 1.0                    # mm : pas d'exploration dans la partie droit
 CANDIDATS = 4                      # les maximums LOCAUX de la lecture affinés : le meilleur point, puis les trois plus hauts
 ITERATIONS_OR = 60                 # section dorée entre les deux voisins d'un point : 0,618⁶⁰ ≈ 3·10⁻¹³ de l'intervalle
 BORNE_RECHERCHE = 1e-12            # écart relatif à la lecture dense que la recherche ne dépasse pas (mesuré : test_corniere_moteur)
+ARRONDI_ABSCISSE = 1e-8            # mm : les abscisses s'arrondissent à 9 décimales — à cet écart sous e, l'une d'elles EST e
 
 
 # ------------------------------------------------------------------ géométrie
 def t_conge(s: float, e: float, r: float) -> Optional[float]:
     """Épaisseur de l'aile à la distance ``s`` du dos de l'autre aile : e au-delà du congé (s ≥ e + r),
-    e + r − √(r² − (e + r − s)²) dans le congé (e ≤ s ≤ e + r), None sous s = e (bloc d'angle)."""
+    e + r − √(r² − (e + r − s)²) dans le congé (e ≤ s ≤ e + r), None sous s = e (bloc d'angle). Une abscisse que son arrondi à
+    9 décimales pose juste sous e (une épaisseur collée d'un tableur : 25/3 = 8,3333333333) est lue e : le module plantait
+    (second audit, 23/12/2026)."""
+    if e - ARRONDI_ABSCISSE <= s < e:
+        s = e
     if s >= e + r:
         return e
     if s < e:

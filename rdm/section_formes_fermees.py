@@ -20,6 +20,7 @@ from . import section_profils as PR
 GRANDEURS = ("A", "yG", "zG", "Iy", "Iz", "Iyz", "Wel_y_haut", "Wel_y_bas", "Wel_z_droite", "Wel_z_gauche")
 SEUIL_FERMEE = 1e-9                      # une forme fermée tient à 10⁻⁹ du calcul exact
 SEUIL_CATALOGUE = 5e-4                   # le catalogue discrétise ses congés (36 segments) et ses cercles
+VOISINES = 1e-9                          # mm (rad pour les entailles) : deux bords aussi voisins sont le même
 
 
 # ================================================================================================ les écarts
@@ -113,6 +114,20 @@ def _pieces_simples(doc: Dict) -> Optional[Dict]:
     return out
 
 
+def _ouvertures(intervalles: Sequence[Tuple[float, float]]) -> list:
+    """Les ouvertures (départ, angle) d'entailles triées par leur départ : celles qui se touchent, à ``VOISINES`` près, n'en font qu'une."""
+    out = []
+    for a0, th in intervalles:
+        if out and a0 - out[-1][0] - out[-1][1] <= VOISINES:
+            out[-1] = (out[-1][0], a0 + th - out[-1][0])
+        else:
+            out.append((a0, th))
+    if len(out) > 1 and out[0][0] + 2.0 * math.pi - out[-1][0] - out[-1][1] <= VOISINES:      # la dernière touche la première
+        a0, th = out.pop()
+        out[0] = (a0, th + out[0][1])
+    return out
+
+
 def _tube_entaille(doc: Dict) -> Optional[Dict]:
     """Un tube et des entailles à flancs radiaux qui ne se chevauchent pas : anneau moins secteurs de couronne."""
     objets = doc["objets"]
@@ -171,19 +186,33 @@ def _tube_entaille(doc: Dict) -> Optional[Dict]:
         s = _secteur(r, R, a0, a0 + th)
         loc = [x - y for x, y in zip(loc, s)]
     tot = _transport(loc, C[0], C[1])
-    # fibres : sur les arcs extérieurs qui restent (une direction dans une entaille : le bord de l'entaille le plus avancé)
-    ext = []
+    # fibres : sur les arcs extérieurs qui restent ; une direction dans une entaille : le coin le plus avancé de ses bords, extérieur
+    # (R·cos Δ) ou, au-delà d'un quart de tour, INTÉRIEUR (r·cos Δ, moins négatif) — (24/12/2026) l'intérieur était oublié, et
+    # la note d'un tube ouvert d'un demi-tour ou plus disait « à signaler au bureau » d'un calcul juste. De même le bord commun de
+    # deux entailles qui se touchent : ce n'est plus de la matière (``_ouvertures``)
+    ext, ouvertures = [], _ouvertures(intervalles)
     for uy, uz, sg in ((1.0, 0.0, 1), (-1.0, 0.0, -1), (0.0, 1.0, 1), (0.0, -1.0, -1)):
         phi = math.atan2(uz, uy) % (2.0 * math.pi)
-        dedans = any(((phi - a0) % (2.0 * math.pi)) < th for a0, th in intervalles)
+        dedans = any(((phi - a0) % (2.0 * math.pi)) < th for a0, th in ouvertures)
         if not dedans:
             best = R
         else:
-            best = max(math.cos(b - phi) * R for a0, th in intervalles for b in (a0, a0 + th))
+            best = max(math.cos(b - phi) * x for a0, th in ouvertures for b in (a0, a0 + th) for x in (R, r))
         ext.append((C[0] if uy else C[1]) + sg * best)
     out = _resultat(tot, [ext[1], ext[0], ext[3], ext[2]])
     out.update({"cas": "tube_entaille", "description": f"anneau R = {R:g}, r = {r:g} mm moins {len(intervalles)} secteur(s) de couronne "
                                                        "(intégrales polaires)"})
+    return out
+
+
+def _lignes(valeurs) -> list:
+    """Les lignes de la grille, triées ; deux lignes à ``VOISINES`` l'une de l'autre n'en font qu'une. (24/12/2026) Avant, un trou qui
+    affleure la pièce laissait, à l'arrondi près, une case de 10⁻¹⁴ mm au bord enlevé : la fibre y restait, et la note disait
+    « à signaler au bureau » d'un calcul juste."""
+    out = []
+    for v in sorted(valeurs):
+        if not out or v - out[-1] > VOISINES:
+            out.append(v)
     return out
 
 
@@ -236,7 +265,7 @@ def _rectangles_alignes(doc: Dict) -> Optional[Dict]:
             return y0 < y < y1 and z0 < z < z1
         (qy, qz), (dy, dz) = reg[1], reg[2]
         return dy * (z - qz) - dz * (y - qy) > 0.0
-    Y, Z = sorted(ys), sorted(zs)
+    Y, Z = _lignes(ys), _lignes(zs)
     tot = [0.0] * 6
     ext = [math.inf, -math.inf, math.inf, -math.inf]
     for y0, y1 in zip(Y, Y[1:]):
@@ -275,9 +304,15 @@ def _profil_entier(doc: Dict) -> Optional[Dict]:
     d = fi["dims"]
     centre = {"U": (float(d["b"]) / 2.0, 0.0), "U_conique": (float(d["b"]) / 2.0, 0.0),
               "L": (float(d["b"]) / 2.0, float(d["h"]) / 2.0)}.get(forme, (0.0, 0.0))
-    g = p.point((fi["yc"] - centre[0], fi["zc"] - centre[1]))
     Iy, Iz = fi["Iy"] * 1e4, fi["Iz"] * 1e4
     wy, wz = fi.get("Wel_y"), fi.get("Wel_z")
+    if forme == "L" and float(d["r2"]) > float(d["t"]):
+        # (24/12/2026) une cornière où r2 > t (rdm/section_profils._corniere_mince) : l'arrondi atteint la face extérieure à
+        # r2 − √(r2² − (r2 − t)²) du bout de l'aile, 0,02 à 0,04 mm ; le catalogue compte l'aile entière
+        moins = float(d["r2"]) - math.sqrt(float(d["r2"]) ** 2 - (float(d["r2"]) - float(d["t"])) ** 2)
+        centre = (centre[0] - moins / 2.0, centre[1] - moins / 2.0)
+        wy, wz = Iy / (float(d["h"]) - moins - fi["zc"]) / 1e3, Iz / (float(d["b"]) - moins - fi["yc"]) / 1e3
+    g = p.point((fi["yc"] - centre[0], fi["zc"] - centre[1]))
     if tourne:
         Iy, Iz, wy, wz = Iz, Iy, wz, wy
     out = {"A": fi["A"] * 100.0, "yG": g[0], "zG": g[1], "Iy": Iy, "Iz": Iz,

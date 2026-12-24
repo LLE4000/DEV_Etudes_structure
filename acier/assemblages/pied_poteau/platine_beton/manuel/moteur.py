@@ -16,7 +16,9 @@ soudés et des raidisseurs (docs/assemblages/PLATINE_MANUELLE.md).
 3. CÔTÉ TENDU, face par face : la section au nu de chaque paroi sous les
    boulons qui tirent devant elle (dans sa zone de diffusion à 45°), largeur
    L + 2·m bornée par la platine — le calcul classique, et c'est lui qui
-   explose quand l'élément est étroit.
+   explose quand l'élément est étroit. Des boulons d'un même côté portés par
+   plusieurs sections (deux abouts, deux tangentes) : s'y ajoute la coupe au
+   nu de tout l'acier, qui les porte tous — la platine ne se compte qu'une fois.
 4. CÔTÉ COMPRIMÉ, bande par bande : au nu de chaque face, la bande la plus
    sollicitée en console, chaque paroi reprenant la pression qui lui est la
    plus proche (manuel/console.py) — contrôle élastique d'EN 1993-1-8 §6.2.5.
@@ -45,9 +47,9 @@ from .. import composants as CP
 from .. import equilibre as EQ
 from .. import geometrie as GE
 from acier.assemblages import materiau as MT
-from ..entrees import (defaults, NUM, LISTES, CRIT_ELAS, APPUI_PLEIN, TYPE_I, TYPE_RHS, TYPE_CHS, fck_de,
+from ..entrees import (defaults, exiger_dimensions, NUM, LISTES, CRIT_ELAS, APPUI_PLEIN, TYPE_I, TYPE_RHS, TYPE_CHS, fck_de,
                        acier_epaisseur)
-from ..moteur import _epaisseurs_requises, TP_MIN, TP_MAX
+from ..moteur import _epaisseurs_requises, REF_SEC, TP_MIN, TP_MAX
 from . import elements as EL
 from . import console as CO
 from .conversion import disposition_reguliere
@@ -69,14 +71,15 @@ ED_SAISIS = {"ncp": "N_Ed"}
 
 def a_verifier_manuel(R):
     """La raison courte d'une platine « À VÉRIFIER » en calcul manuel (« tiges à 112,3 %, hors calcul manuel ») : le
-    plus fort taux de chaque groupe hors verdict (tiges, appui fjd) qui dépasse 100 % ; « » sinon. Le pourcentage par
-    ``pct``, le formateur de l'écran (« au-delà de 999 % »)."""
+    plus fort taux de chaque groupe hors verdict (tiges, appui fjd) qui dépasse 100 %, et un boulon cisaillé d'un acier
+    hors de l'EN 1993-1-8 ; « » sinon. Le pourcentage par ``pct``, le formateur de l'écran (« au-delà de 999 % »)."""
     parts = []
     for mot, cles in HORS_VERDICT:
         ko = [c for c in R.checks if c.key in cles and c.active and not c.ok]
         if ko:
             parts.append(mot + " " + a_pct(max(c.eta for c in ko), 1))
-    return (", ".join(parts) + ", hors calcul manuel") if parts else ""
+    return " ; ".join(x for x in ((", ".join(parts) + ", hors calcul manuel") if parts else "",
+                                  CP.raison_cisaillee("boulon", R.u.classe, R.f_yb, R.V_t_ec3)) if x)
 
 
 def hypothese_appui(R):
@@ -93,7 +96,6 @@ def hypothese_appui(R):
 
 CRITERES_TP = ("T", "S", "c", "b")
 REF_T62 = "EN 1993-1-8 §6.2.4, Tableau 6.2 ; longueurs efficaces dérivées du Tableau 6.6, par boulon"
-REF_SEC = "Section au nu de la paroi, diffusion à 45° (calcul classique) ; EN 1993-1-8 §6.2.4 (Mpl)"
 REF_65 = "EN 1993-1-8 §6.2.5 ; EN 1992-1-1 §6.7"
 REF_34 = "EN 1993-1-8 Tableau 3.4 (pression diamétrale)"
 E = CP.E_ACIER
@@ -133,6 +135,7 @@ def compute(u0=None, materiau=None):
         u[k] = v
     for n in NUM:
         u[n] = N(u[n])
+    exiger_dimensions(u)
     for k in LISTES:
         if not isinstance(u[k], list):
             u[k] = []
@@ -248,6 +251,12 @@ def compute(u0=None, materiau=None):
         if EL.est_rond(e) and EL.geometrie_valide(e):
             appuis_geo.append(("c", e["x"], e["y"], EL.rayons(e)[0]))
     R.obstacles = appuis_geo
+    # les quatre faces de l'enveloppe de TOUT l'acier soudé (éléments et raidisseurs) : au-delà, la platine seule
+    rects = [EL.enveloppe(e) for e in R.elems if EL.geometrie_valide(e)] + [EL.rect_raid(r) for r in R.raid]
+    seul = len(R.elems) == 1 and not R.raid
+    R.faces_env = EL.faces_rect(f"élément 1 ({EL.nom(R.elems[0])})" if seul else "ensemble",
+                                (min(r[0] for r in rects), min(r[1] for r in rects), max(r[2] for r in rects),
+                                 max(r[3] for r in rects))) if rects else []
 
     # boulons : pinces (Tableau 3.3), entraxes, position par rapport aux éléments
     for t in R.tiges:
@@ -317,6 +326,31 @@ def compute(u0=None, materiau=None):
             h = (t["x"] - px) * fnx + (t["y"] - py) * fny
             if h > 1e-9 and f["L"] > 0:
                 t["faces"].append((f, max(1.0, h - cord)))
+    # critère plastique, boulon du MILIEU (deux voisins de part et d'autre) : devant une face, sur sa ligne, il ne dispose que de
+    # la moitié de chaque entraxe, comme en vérification complète ; en couronne autour d'un rond, que de son secteur du cône qui
+    # va du nu au bord de la platine, l'arc y tient lieu d'entraxe (24/12/2026 : le tronçon en T dépassait ces mécanismes de
+    # groupe jusqu'à 1,2 fois). Au critère élastique, la bande et la section au nu restent en deçà : inchangé
+    for t in R.tiges:
+        t["s_deux"], cotes = CP.INF, {True: [], False: []}
+        a = t["appui"]
+        if elastique or t["coin"]:
+            continue
+        cx, cy = a["px"] - 0.5 * a["L"] * a["nx"], a["py"] - 0.5 * a["L"] * a["ny"]          # le centre du rond
+        for o in R.tiges:
+            if o is t or o["coin"] or o["appui"]["face"] != a["face"]:
+                continue
+            dx, dy = o["x"] - t["x"], o["y"] - t["y"]
+            if t["cercle"]:
+                ang = (math.atan2(o["y"] - cy, o["x"] - cx) - math.atan2(a["ny"], a["nx"])) % (2 * math.pi)
+                bord = math.hypot(t["x"] - cx, t["y"] - cy) + t["e_perp"]
+                cotes[True].append(ang * bord)
+                cotes[False].append((2 * math.pi - ang) * bord)
+                continue
+            long_ = -a["ny"] * dx + a["nx"] * dy
+            if abs(a["nx"] * dx + a["ny"] * dy) < R.d0 and abs(long_) > 1e-9:
+                cotes[long_ > 0].append(abs(long_))
+        if cotes[True] and cotes[False]:
+            t["s_deux"] = min(cotes[True]) + min(cotes[False])
     # R13 (lot de clôture) : le TROU d'un boulon ne peut pas mordre sur le cordon d'un élément soudé (refus) ; une
     # RONDELLE qui le chevauche gêne la pose (avis). Avant, un boulon posé sur le cordon gardait m = 1 mm et un
     # tronçon en T d'autant plus résistant. (L'emprise de l'acier lui-même est déjà refusée : « bin », « brd ».)
@@ -411,6 +445,9 @@ def compute(u0=None, materiau=None):
     # -------------------------------------- sources des bandes comprimées
     # faces de l'ENVELOPPE de chaque élément (vers l'extérieur), faces
     # intérieures des ailes et des parois d'un profil creux (vers le vide),
+    # les deux faces de l'âme d'un I quand toute la platine porte (24/12/2026 :
+    # elles manquaient, la part de pression que le partage leur donne n'était
+    # vérifiée nulle part ; avec la bande c, p ≤ fjd suffit par définition de c),
     # cercle extérieur et intérieur d'un rond, quatre faces d'un raidisseur ;
     # chacune avec SON appui (exclu des « autres » du partage de Voronoï)
     sources = []
@@ -440,8 +477,9 @@ def compute(u0=None, materiau=None):
             for (n_, x0, y0, x1, y1) in EL.parois(e):
                 for f in EL.faces_rect(etq + " " + n_, (x0, y0, x1, y1)):
                     mx_, my_ = 0.5 * (f["p0"][0] + f["p1"][0]), 0.5 * (f["p0"][1] + f["p1"][1])
-                    if (cx - mx_) * f["n"][0] + (cy - my_) * f["n"][1] > 1e-9:
-                        sources.append(dict(kind="face", nom=f["nom"], face=f, propre=(x0, y0, x1, y1)))
+                    if (cx - mx_) * f["n"][0] + (cy - my_) * f["n"][1] > 1e-9 or \
+                            (plein and n_ == "ame" and f["L"] == max(x1 - x0, y1 - y0)):
+                        sources.append(dict(kind="face", nom=f["nom"].replace(" ame ", " âme "), face=f, propre=(x0, y0, x1, y1)))
     for i, r in enumerate(R.raid):
         rr = EL.rect_raid(r)
         for f in EL.faces_rect(f"raidisseur {i + 1}", rr):
@@ -450,7 +488,7 @@ def compute(u0=None, materiau=None):
 
     # ----------------------------------------- l'état pour une épaisseur tp
     def tstub(t, tp, fy):
-        return CP.tstub_rangee([dict(e_lat=t["e_lat"], s_min=t["s_min"])], t["m"], t["e_perp"], tp, fy, gM0,
+        return CP.tstub_rangee([dict(e_lat=t["e_lat"], s_min=t["s_min"], s_deux=t["s_deux"])], t["m"], t["e_perp"], tp, fy, gM0,
                                8 * R.d_a + u.t_g + tp + 0.6 * R.d_a, R.As, R.Ft_anc, t["cap"])
 
     def etat(tp, final=False):
@@ -483,7 +521,7 @@ def compute(u0=None, materiau=None):
         S["levier"] = levier
         Lb = 8 * R.d_a + u.t_g + tp + 0.6 * R.d_a
         S["Lb"] = Lb
-        S["k_b"] = E * (1.6 if levier else 2.0) * R.As / Lb
+        S["k_b"] = CP.raideur_tige(R.As, Lb, levier)                              # UNE tige
         el = EQ.elastique(S["A_eff_rects"], xy, S["k_c"], S["k_b"], N_, Mx_o, My_o) if (geo_ok and S["k_c"] > 0) \
             else dict(ok=False, contact=[], T=[0.0] * len(xy), C=0.0, xC=0.0, yC=0.0, pmax=0.0, A_c=0.0,
                       a=0.0, bx=0.0, by=0.0, iter=0)
@@ -527,35 +565,36 @@ def compute(u0=None, materiau=None):
             for f, mperp in t["faces"]:
                 par_face.setdefault(f["nom"], (f, []))[1].append((t, d, mperp))
         secs = []
-        ok_S = True
-        for nom_, (f, membres) in par_face.items():
-            ny = f["n"][1]
-            m_max = max(mp for _t, _d, mp in membres)
-            L_pl = u.bp_u if abs(ny) > 0.5 else u.lp_u
-            b = min(L_pl, f["L"] + 2 * m_max)
-            M = sum(d["T"] * 1e3 * mp for _t, d, mp in membres)                   # N·mm
-            V = sum(d["T"] * 1e3 for _t, d, _mp in membres)
-            Mpl = 0.25 * b * tp ** 2 * fy / gM0
+
+        def section(nom_, L, L_pl, membres, f=None):
+            """La platine coupée au nu d'une face sous les boulons ``membres`` ([(boulon, ses efforts, bras)])."""
+            r = CP.section_au_nu([d["T"] * 1e3 for _t, d, _mp in membres], [mp for _t, _d, mp in membres], L, L_pl, tp, fy, gM0)
+            M, V, b, Mpl = r["M"], r["V"], r["b"], r["Mpl"]                       # N·mm, N, mm
             svm = _sigma_vm(M, V, b, tp)
-            s = dict(nom=nom_, idx=[t["i"] for t, _d, _mp in membres], m=[mp for _t, _d, mp in membres], m_max=m_max,
-                     L=f["L"], b=b, M=M / 1e6, V=V / 1e3, Mpl=Mpl / 1e6, t_pl=math.sqrt(4 * M * gM0 / (b * fy)),
-                     svm=svm, t_el=math.sqrt(6 * M * gM0 / (b * fy)), p0=f["p0"], p1=f["p1"], n=f["n"],
-                     eta=(svm / lim) if elastique else (M / Mpl if Mpl > 0 else 1e9))
-            ok_S = ok_S and (svm <= lim + 1e-9 if elastique else M <= Mpl + 1e-6)
-            secs.append(s)
+            secs.append(dict(nom=nom_, idx=[t["i"] for t, _d, _mp in membres], m=[mp for _t, _d, mp in membres],
+                             m_max=r["m_max"], L=L, b=b, M=M / 1e6, V=V / 1e3, Mpl=Mpl / 1e6, t_pl=r["t"], svm=svm,
+                             t_el=math.sqrt(6 * M * gM0 / (b * fy)), p0=f and f["p0"], p1=f and f["p1"], n=f and f["n"],
+                             eta=(svm / lim) if elastique else (M / Mpl if Mpl > 0 else 1e9)))
+            return svm <= lim + 1e-9 if elastique else M <= Mpl + 1e-6
+
+        def cote(f):
+            return u.bp_u if abs(f["n"][1]) > 0.5 else u.lp_u
+        ok_S = all([section(nom_, f["L"], cote(f), membres, f) for nom_, (f, membres) in par_face.items()])
         # rond : section tangente de chaque boulon qui tire sur un cercle
         for t, d in zip(R.tiges, bol):
             if d["T"] > 1e-9 and t["cercle"]:
-                Rr = t["appui"]["L"] / 2
-                b = min(u.bp_u, u.lp_u, 2 * Rr + 2 * t["m"])
-                M = d["T"] * 1e3 * t["m"]
-                Mpl = 0.25 * b * tp ** 2 * fy / gM0
-                svm = _sigma_vm(M, d["T"] * 1e3, b, tp)
-                secs.append(dict(nom=t["appui"]["face"] + f" (tangente, boulon {t['i'] + 1})", idx=[t["i"]],
-                                 m=[t["m"]], m_max=t["m"], L=2 * Rr, b=b, M=M / 1e6, V=d["T"], Mpl=Mpl / 1e6,
-                                 t_pl=math.sqrt(4 * M * gM0 / (b * fy)), svm=svm, t_el=math.sqrt(6 * M * gM0 / (b * fy)),
-                                 p0=None, p1=None, n=None, eta=(svm / lim) if elastique else (M / Mpl if Mpl > 0 else 1e9)))
-                ok_S = ok_S and (svm <= lim + 1e-9 if elastique else M <= Mpl + 1e-6)
+                ok_S = section(t["appui"]["face"] + f" (tangente, boulon {t['i'] + 1})", t["appui"]["L"], min(u.bp_u, u.lp_u),
+                               [(t, d, t["m"])]) and ok_S
+        # la platine ne se compte qu'UNE fois (24/12/2026) : quand les boulons d'un même côté tirent sur plusieurs sections
+        # (les abouts des deux parois d'un tube ou des deux ailes d'un I, deux tangentes d'un rond), leurs largeurs L + 2·m
+        # peuvent se recouvrir ; la coupe au nu de TOUT l'acier les porte tous, sur la largeur qu'il y a vraiment
+        for f in R.faces_env:
+            (px, py), (fnx, fny) = f["p0"], f["n"]
+            membres = [(t, d, max(1.0, h - cord)) for t, d in zip(R.tiges, bol)
+                       for h in [(t["x"] - px) * fnx + (t["y"] - py) * fny] if d["T"] > 1e-9 and h > 1e-9]
+            ids = {t["i"] for t, _d, _mp in membres}
+            if len(ids) > 1 and not any(s["n"] == f["n"] and ids <= set(s["idx"]) for s in secs):
+                ok_S = section(f["nom"], f["L"], cote(f), membres, f) and ok_S
         S["sections"] = secs
         # côté comprimé, bande par bande
         a_, bx_, by_ = el["a"], el["bx"], el["by"]
@@ -587,7 +626,8 @@ def compute(u0=None, materiau=None):
     S = etat(u.tp_u, True)
     # ----------------------------------------- l'état retenu, dans R
     R.c, R.A_eff_rects, R.A_bandes_rects, R.A_eff = S["c"], S["A_eff_rects"], S["A_bandes_rects"], S["A_eff"]
-    R.N_Rd = R.fjd * S["A_bandes"]
+    R.A_bandes = S["A_bandes"]                          # l'aire de la bande c, aussi quand toute la platine porte (A_eff)
+    R.N_Rd = R.fjd * R.A_bandes
     R.A_tstub, R.k_c, R.k_b, R.levier = S["A_tstub"], S["k_c"], S["k_b"], S["levier"]
     el = S["el"]
     R.eq_ok = bool(el["ok"])
@@ -624,8 +664,9 @@ def compute(u0=None, materiau=None):
                      t=math.sqrt(6 * m_Ed * gM0 / R.fy_p) if R.fy_p > 0 else 0.0)
     if plein and any(e["type"] in (TYPE_I, TYPE_RHS, TYPE_CHS) for e in R.elems):
         al("plein", "Appui sur toute la platine : entre les ailes, dans le vide d'un tube et au-delà des abouts, "
-           "chaque paroi reprend en console la pression qui lui est la plus proche — approximation du côté de la "
-           "sécurité ; l'aire efficace EN 1993-1-8 est le mode de référence.", False, ["appui"], "", elems=["plate"])
+           "chaque paroi, âme comprise, reprend en console la pression qui lui est la plus proche — approximation du "
+           "côté de la sécurité ; l'aire efficace EN 1993-1-8 est le mode de référence.", False, ["appui"], "",
+           elems=["plate"])
 
     # ------------------------------------------- ÉPAISSEUR REQUISE (balayage)
     if geo_ok and R.eq_ok:
@@ -670,7 +711,7 @@ def compute(u0=None, materiau=None):
            if pire_s else "", 1)
     ck("pc", "Platine", "Côté comprimé — bande la plus sollicitée au nu d'une face : flexion élastique", m_Ed / 1e3,
        m_el / 1e3, "kNm/m", REF_65 + " (contrôle élastique de la bande)", "EC + INT", R.eq_ok and pire_c is not None,
-       "mEd = ∫p·t dt sur la bande en console (chaque paroi reprend la pression qui lui est la plus proche) "
+       "mEd = ∫p·t dt sur la bande en console (chaque paroi reprend la pression la plus proche) "
        "≤ tp²·fy/(6·γM0)",
        (f"{pire_c['nom']} : p au nu = {F(pire_c['p0'], 2)} MPa, console de {F(pire_c['L'], 0)} mm") if pire_c else "", 1)
     ck("pb", "Trous", "Pression diamétrale du boulon le plus cisaillé sur la platine", pire_b["Fv"] if pire_b else 0.0,
@@ -699,12 +740,16 @@ def compute(u0=None, materiau=None):
        REF_65 + " — répartition élastique", "INT", R.eq_ok, "pmax = kc·wmax ; fjd = βj·fcd·√(Ac1/Ac0)",
        f"fjd = {F(R.fjd, 1)} MPa ; kc = {F(R.k_c, 0)} N/mm³")
     ck("ncp", "Appui", "Compression N ≤ fjd·Aeff (bande c) — information", max(0.0, u.N_Ed), R.N_Rd / 1e3, "kN",
-       "EN 1993-1-8 §6.2.8.2 et §6.2.5", "EC", N_ > 0 and not plein,
+       "EN 1993-1-8 §6.2.8.2 et §6.2.5", "EC", N_ > 0,
        "Aeff = parois élargies de c, découpées par la platine", f"c = {F(R.c, 1)} mm ; Aeff = {F(S['A_bandes'] / 100, 0)} cm²")
     if R.soulevement and R.T_max > R.Ft_anc / 1e3 + 1e-9:
         al("tige_info", "Un boulon dépasse sa résistance en traction (acier), hors du verdict de la platine — à "
            "vérifier : les ancrages relèvent de leur logiciel.", False, ["ancr", "classe"],
            f"T max = {F(R.T_max, 1)} kN > {F(R.Ft_anc / 1e3, 1)} kN", elems=["anchors"])
+    if CP.raison_cisaillee("boulon", u.classe, R.f_yb, R.V_t_ec3):
+        al("cis_fyb", "Boulon cisaillé d'un acier de plus de 640 MPa de limite d'élasticité : hors du domaine de l'EN 1993-1-8 "
+           "(§3.3, et αb du §6.2.2(7)) — prendre une classe 8.8, ou justifier.", False, ["classe"],
+           f"classe {u.classe} : fyb = {F(R.f_yb, 0)} MPa > {F(CP.FYB_CISAILLEE, 0)} MPa", elems=["anchors"])
     if R.eq_ok and R.pmax > R.fjd + 1e-9:
         al("fjd_info", "La pression sous la platine dépasse fjd, hors du verdict de la platine — à vérifier : le "
            "béton d'appui relève de la vérification complète.", False, ["beton", "bc_u", "lc_u"],

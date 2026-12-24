@@ -67,10 +67,10 @@ T19 dalle type, bandes 1,00 :
     sup_x : 2 renfort(s) de bande ; 1er BX1 x 1.95 a 6.05, y 6.50 a 7.50, m_dim 126.5 | 4 zone(s) rouge(s), 6.88 m2, max 140.8 ; 1re x 1.70 a 6.30, y 0.00 a 0.50
     sup_y : 2 renfort(s) de bande ; 1er BY1 x 0.50 a 1.50, y 1.95 a 6.05, m_dim 126.5 | 4 zone(s) rouge(s), 6.88 m2, max 140.8 ; 1re x 0.00 a 0.50, y 1.70 a 6.30
 T19 dalle type, plots coules en place, bandes 0,50 :
-    inf_x : bandes : treillis suffisant | 4 zone(s) rouge(s), 1.28 m2, max 199.6 ; 1re x 0.00 a 2.90, y 0.00 a 0.30
-    inf_y : bandes : treillis suffisant | 4 zone(s) rouge(s), 1.28 m2, max 199.6 ; 1re x 0.00 a 0.30, y 0.00 a 2.90
-    sup_x : 2 renfort(s) de bande ; 1er BX1 x 1.60 a 6.40, y 6.75 a 7.25, m_dim 129.5 | 4 zone(s) rouge(s), 13.76 m2, max 169.0 ; 1re x 0.90 a 7.10, y 0.00 a 0.70
-    sup_y : 2 renfort(s) de bande ; 1er BY1 x 0.75 a 1.25, y 1.60 a 6.40, m_dim 129.5 | 4 zone(s) rouge(s), 13.76 m2, max 169.0 ; 1re x 0.00 a 0.70, y 0.90 a 7.10
+    inf_x : bandes : treillis suffisant | 4 zone(s) rouge(s), 0.32 m2, max 117.8 ; 1re x 1.10 a 2.90, y 0.00 a 0.30
+    inf_y : bandes : treillis suffisant | 4 zone(s) rouge(s), 0.32 m2, max 117.8 ; 1re x 0.00 a 0.30, y 1.10 a 2.90
+    sup_x : 2 renfort(s) de bande ; 1er BX1 x 1.60 a 6.40, y 6.75 a 7.25, m_dim 129.5 | 4 zone(s) rouge(s), 13.44 m2, max 143.7 ; 1re x 1.10 a 6.90, y 0.00 a 0.70
+    sup_y : 2 renfort(s) de bande ; 1er BY1 x 0.75 a 1.25, y 1.60 a 6.40, m_dim 129.5 | 4 zone(s) rouge(s), 13.44 m2, max 143.7 ; 1re x 0.00 a 0.70, y 1.10 a 6.90
 T19 dalle 10,70 x 10,70 x 0,50, bandes 0,50 :
     inf_x : 4 renfort(s) de bande ; 1er BX1 x 1.10 a 3.60, y 8.10 a 8.60, m_dim 186.7 | 8 zone(s) rouge(s), 4.08 m2, max 167.8 ; 1re x 1.12 a 3.53, y 1.31 a 2.12
     inf_y : 4 renfort(s) de bande ; 1er BY1 x 2.10 a 2.60, y 1.10 a 3.60, m_dim 186.7 | 8 zone(s) rouge(s), 4.08 m2, max 167.8 ; 1re x 1.31 a 2.12, y 1.12 a 3.53
@@ -87,8 +87,8 @@ T19 dalle 10,70, plots prefabriques, bandes 0,50 :
     sup_x : bandes : treillis suffisant | hors bandes : treillis suffisant
     sup_y : bandes : treillis suffisant | hors bandes : treillis suffisant
 T19 dalle 10,70, plots coules en place, bandes 0,50 :
-    inf_x : bandes : treillis suffisant | 8 zone(s) rouge(s), 0.33 m2, max 110.8 ; 1re x 2.53 a 4.33, y 1.31 a 1.51
-    inf_y : bandes : treillis suffisant | 8 zone(s) rouge(s), 0.33 m2, max 110.8 ; 1re x 3.33 a 3.53, y 0.51 a 2.31
+    inf_x : bandes : treillis suffisant | hors bandes : treillis suffisant
+    inf_y : bandes : treillis suffisant | hors bandes : treillis suffisant
     sup_x : bandes : treillis suffisant | hors bandes : treillis suffisant
     sup_y : bandes : treillis suffisant | hors bandes : treillis suffisant
 T19 dalle 10,70, bandes 0,50, SCIA = module x 1,10 en bas :
@@ -689,7 +689,7 @@ MUTATIONS = [
     ("armatures.py", '''    nv = ["le poinçonnement"] + (["le ferraillage des plots coulés en place"] if coule else [])''',
      '''    nv = ["le poinçonnement"]''', "le ferraillage des plots coulés dit vérifié"),
     ("armatures.py", '''    if h_plafond(el) > H_MAX_MOTEUR:''', '''    if False:''', "une dalle de plus de 1,00 m passée au moteur Dalles"),
-    ("armatures.py", '''        v = V / bd["largeur"]''', '''        v = V''', "l'effort tranchant de la bande entière pris pour un mètre"),
+    ("armatures.py", '''        v = V / largeur''', '''        v = V''', "l'effort tranchant de la bande entière pris pour un mètre"),
     ("scia.py", '''    echelle = {"inf_x": ech(r["bx_m"]), "inf_y": ech(r["by_m"]), "sup_x": ech(r["mx"]), "sup_y": ech(r["my"])}''',
      '''    echelle = {"inf_x": ech(r["bx_m"]), "inf_y": ech(r["by_m"]), "sup_x": ech(r["bx_m"]), "sup_y": ech(r["by_m"])}''',
      "le haut recalé sur les bandes au lieu de la carte"),
@@ -744,7 +744,7 @@ MUTATIONS = [
     ("sections.py", '''    if hc != h:''', '''    if False:''', "A_s,min de la section au cm inférieur"),
     ("sections.py", '''    return pose_pm(r) * fer["res"]["mRd"][cs] / fer["res"]["As"][cs]''', '''    return r["As_tr"] * fer["res"]["mRd"][cs] / fer["res"]["As"][cs]''',
      "la couverture sans le renfort"),
-    ("sections.py", '''        e_ = ech.get(f"sup_{AR.axe_bande(bd)}", 1.0)''', '''        e_ = 1.0''', "M⁻ de la section sans le rapport SCIA"),
+    ("sections.py", ''' if face == "inf" else ech.get(f"sup_{AR.axe_bande(bd)}", 1.0)''', ''' if face == "inf" else 1.0''', "M⁻ de la section sans le rapport SCIA"),
     ("armatures.py", '''    alertes += SB.alerte(out["sections"])''', '''    pass''', "le principe sans les alertes de la section"),
 ]
 TEMOIN = ("armatures.py", "CLES = (", "CLES = (")

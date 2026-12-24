@@ -109,9 +109,11 @@ for ch, v in ((["geometrie", "forme"], "U"), (["charges", "cumul"], True)):
     "soudures": """
 from api_web import soudures as S
 etat = S.nouvel_etat()
-assert S.modifier(etat, ["config"], "C3") is None
+# (24/12/2026 : un gabarit choisi attend SA charge, sinon la note n'imprime aucun calcul)
+for ch, v in ((["config"], "C3"), (["efforts", "V"], "60")):
+    assert S.modifier(etat, ch, v) is None, ch
 S.gerer_elements(etat, "ajouter")
-for ch, v in ((["config"], "C5"), (["params", "profil"], "IPE 300"), (["methode", "mode"], "els")):
+for ch, v in ((["config"], "C5"), (["params", "profil"], "IPE 300"), (["methode", "mode"], "els"), (["efforts", "My"], "40"), (["efforts", "Vz"], "80")):
     assert S.modifier(etat, ch, v) is None, ch
 """,
     # le hourdis d'exemple, puis la dalle coulée d'exemple (ses fiches réunies)

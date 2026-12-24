@@ -648,6 +648,8 @@ chk("doubles cornières : la fenêtre Cornières porte la matrice aile A · aile
     "Cornières — aile A / aile B" in vol and all(f"{x['A']['Ed']} / {x['A']['Rd']}" in vol for x in mat if x["A"]))
 e = etat_de("platine_beton")
 A.modifier(e, ["v", "mode"], A.CONFIGS["platine_beton"].E.CHAMPS["mode"]["o"][1])        # la vérification complète
+# (24/12/2026, le harnais SUIT la raideur des tiges : sous Mx = 50, le défaut, le béton d'ancrage passe de 107,7 à 95,9 %)
+A.modifier(e, ["v", "Mx_Ed"], 55)
 Rp = r_de(e)
 cfg = A.pour(A.CONFIGS["platine_beton"], Rp)
 res = A.resultat(e)["resultat"]
@@ -655,7 +657,7 @@ anc = [x for x in RX_EL.findall(res) if x[2] == "Ancrages"]
 pire = cfg.S.pire_information(Rp)
 # (petits chantiers, 10/11/2026 : la ligne ne porte plus de taux — un « 108 % » gris sous « Conforme » se lisait comme un
 # dépassement ignoré ; elle dit « hors périmètre » et « hors verdict ») ; lot B (brief v12 § 19.1 point 4) : au-delà de
-# 100 %, le chiffre est dans le verdict « à vérifier : béton d'ancrage à 107,7 % » et la phrase d'information ne le redit
+# 100 %, le chiffre est dans le verdict « à vérifier : béton d'ancrage à 105,1 % » et la phrase d'information ne le redit
 # plus (le harnais suit : une seule fois à l'écran)
 chk("pied de poteau (périmètre EN 1993-1-8) : le béton d'ancrage EN 1992-4 est une ligne d'INFORMATION grise, « hors "
     "périmètre », « hors verdict » à la place du taux ; au-delà de 100 %, le verdict dit « à vérifier » et son chiffre, "
@@ -664,12 +666,51 @@ chk("pied de poteau (périmètre EN 1993-1-8) : le béton d'ancrage EN 1992-4 es
     and "hors périmètre" in res.split("Ancrages")[1][:200]
     # (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête — l'en-tête du bloc dit « À vérifier »,
     #  et le message « À vérifier — … » la nomme, une seule fois)
-    and "<b>À vérifier</b> — béton d&#x27;ancrage à 107,7 %" in res.replace("\u202f", " ").replace("\xa0", " ")
-    and len(re.findall(r"107,7", res)) == 1
+    and "<b>À vérifier</b> — béton d&#x27;ancrage à 105,1 %" in res.replace("\u202f", " ").replace("\xa0", " ")
+    and len(re.findall(r"105,1", res)) == 1
     and "en information, hors verdict" not in res
     and re.search(r'<span class="n">Vérifications</span><span class="e">À vérifier · ', res) is not None, anc)
 chk("doubles cornières : la répartition élastique par boulon (groupe S) est dans la fenêtre Boulons",
     "Répartition élastique par boulon · groupe S" in vol and all(C.fr(b.f, 2) in vol for b in R.tabS))
+
+
+# (24/12/2026) une valeur écrite entre parenthèses reste ENTIÈRE dans la fenêtre : « Vpl,N,Rd = min(483,4 ; 390,2) kN » (un grugeage
+# court à deux files) s'y lisait « min(483,4 » — la plus petite des deux, celle du calcul, avait disparu. Trois attaches écrivent ainsi
+# les valeurs du moteur ; les doubles cornières poutre–poutre écrivent leurs substitutions, que rien ne coupe
+DEUX_FILES = {"plat_ame": "n2_u", "plat_ame_poteau": "n2_u", "doubles_cornieres_poteau": "n2S_u"}
+
+
+def valeurs_entieres():
+    """(les lignes de la fenêtre où une parenthèse ne se referme pas, les configurations où « min(… ; …) kN » se lit) : les huit
+    configurations, les grugeages courts à deux files, le pied de poteau en vérification complète."""
+    etats = ([(cle, {}) for cle in A.ordre()]
+             + [(cle, {"d_nt": 50.0, "l_n": 60.0, k: "2"}) for cle, k in dict(DEUX_FILES, doubles_cornieres="n2S_u").items()]
+             + [("platine_beton", {"mode": A.CONFIGS["platine_beton"].E.CHAMPS["mode"]["o"][1]})])
+    coupees, lues = [], set()
+    for cle, v in etats:
+        cfg = A.CONFIGS[cle]
+        R = r_de(etat_de(cle, dict(A.valeurs_defaut(cfg), **v)))
+        for c in R.checks:
+            for x in (cfg.formules(R, c)[1] if c.active else []):
+                t = " = ".join(x["parts"]) + " = " + str(x["res"])
+                if t.count("(") != t.count(")"):
+                    coupees.append((cle, c.key, t))
+                if re.search(r"min\([\d,]+ ; [\d,]+\) kN", t):
+                    lues.add(cle)
+    return coupees, lues
+
+
+_coupees, _lues = valeurs_entieres()
+chk("la fenêtre de calcul écrit entière une valeur entre parenthèses, sur les huit configurations : « min(… ; …) kN » du grugeage court à "
+    "deux files garde ses deux valeurs", not _coupees and _lues == set(DEUX_FILES), (_coupees[:3], _lues))
+_couper = A.couper
+A.couper = lambda t, signes: re.split(rf"\s+[{signes}]\s+", t or "")          # le découpage d'avant, à chaque « ; »
+try:
+    _rouges = valeurs_entieres()
+finally:
+    A.couper = _couper
+chk("mutation « couper à chaque point-virgule » : le contrôle rougit sur les trois attaches",
+    {cle for cle, k, _t in _rouges[0] if k == "mN"} == set(DEUX_FILES) and not _rouges[1], _rouges[0][:3])
 
 # =====================================================================================================================
 print("\n=== 6. La saisie : acceptée comme le widget, refusée quand Streamlit se tromperait en silence ===")
@@ -1074,7 +1115,8 @@ chk("p₁ = 48,4 mm = 2,2·d₀ (conforme pour le moteur, à 10⁻¹⁴ près) :
     R.dist_ok and geo[0] != "r" and "101" not in geo[1], geo)
 
 # (e) le cadre Données des trois attaches poutre–poutre = les champs que l'écran Streamlit montre (champ_visible), ni
-# plus ni moins — les deux ailes des cornières soudées cachaient le bloc BOULONS, que le moteur lit encore
+# plus ni moins. (24/12/2026, le harnais SUIT : des cornières soudées des deux côtés n'ont plus de bloc BOULONS, à aucun
+# écran — le moteur ne juge plus des boulons qui n'existent pas, tests/test_assemblages_reserves.py §3)
 # (26/11/2026, le harnais SUIT : plus de plage de diamètres « Ø min – Ø max » dans les Options — la recherche parcourt
 #  tout le catalogue des boulons)
 REGLES_PREDIM = {"eta_c", "k_e1", "k_p1", "k_e2"}
@@ -1104,8 +1146,7 @@ rep = _calc_note("platine_beton", {"elems": [{"type": ELP.TYPES_ELEM[3], "b": -2
 chk("pied de poteau : une note relue dont un élément soudé a une dimension négative (Streamlit la garde) : « À corriger »",
     rep["ok"] and rep["resume"]["niveau"] == "c" and "Élément soudé 1 : b = −200 mm" in rep["resultat"], rep.get("resume"))
 chk("poutre–poutre : le cadre Données porte exactement les champs de l'écran Streamlit — sans la bascule « Mode », avec les "
-    "règles du prédimensionnement (10 variantes, dont les deux ailes soudées avec un trou surdimensionné : le champ Trou, qui "
-    "bloque le verdict, reste atteignable)", not ecarts_cd, ecarts_cd[:3])
+    "règles du prédimensionnement (10 variantes, dont les deux ailes soudées : aucun champ de boulon)", not ecarts_cd, ecarts_cd[:3])
 
 # =====================================================================================================================
 print("\n=== L'établi compact (la mise en forme des poutres, 12/11/2026) ===")

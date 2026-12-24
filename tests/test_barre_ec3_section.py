@@ -33,6 +33,7 @@ sys.path.insert(0, RACINE)
 from acier.barre import ec3_classe as CL  # noqa: E402
 from acier.barre import ec3_section as ES  # noqa: E402
 from acier.barre import formules as FO  # noqa: E402
+from acier.barre import prs as PR  # noqa: E402
 from acier.barre import resultat as RE  # noqa: E402
 from acier.barre import section as SE  # noqa: E402
 from acier.flambement import moteur as FM  # noqa: E402
@@ -771,6 +772,8 @@ def cas_formules():
         {"section": cat("HEA 300"), "nuance": "S355", "NEd": 500e3, "MyEd": 150e6, "MzEd": 30e6},
         # (mise à jour 1 : le harnais suit) I soudé, âme de classe 3, semelles de classe 1 : la classe 2 efficace (décision n° 11)
         {"section": i_sans_conge(1000.0, 300.0, 20.0, 10.0), "fy": 235.0, "MyEd": 1500e6},
+        # (second audit, 24/12/2026) … l'axe neutre plastique de la section efficace dans la semelle tendue
+        {"section": PR.section_prs(200.0, 20.0, 500.0, 8.0, 400.0, 30.0, a=5.0, bords="oxycoupes", nuance="S235"), "nuance": "S235", "MyEd": 300e6},
     ]
 
 

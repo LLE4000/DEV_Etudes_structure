@@ -81,6 +81,8 @@ body[data-module="soudures"][data-disposition="phrase"] .sdr-mot {
   white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: inset 0 -2px 0 var(--accent-line);
   transition: background-color .12s ease, color .12s ease; -webkit-tap-highlight-color: transparent;
 }
+/* (24/12/2026) la soudure d'un gabarit peut être longue (« semelles a 5, extérieur seul, par tronçons 2 × 60 · âme a 4 ») : ce mot se replie, il ne sort pas */
+body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[data-sd-mot="forme"] { white-space: normal; text-align: start; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot:hover { background: var(--accent-soft); }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 body[data-module="soudures"][data-disposition="phrase"] .sdr-mot[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; }

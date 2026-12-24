@@ -93,14 +93,14 @@ de l'âme du poteau (cas b seulement — huit limites en cas a).
 
 ## Annexe nationale belge
 
-Défauts : NBN EN 1993-1-1 ANB — γM0 = 1,00, **γM1 = 1,10** (≠ 1,00 recommandé ;
-ne sert qu'au déversement du plat long), γM2 = 1,25. `γMu = 1,1` (tying) est la
-valeur des guides (MSB P5 §2.3, SCI P358) : l'EN 1993-1-8 ne la fixe pas et
-l'ANB n'a pas été consultée — **à confirmer** (point P-9). Sources croisées :
-SCIA « Theory NA EN 1993 » et Bentley STAAD « Belgian NA to EC3 » ; le texte
-NBN (payant) n'a pas pu être consulté depuis cet environnement. Toutes ces
-valeurs sont modifiables dans les paramètres avancés. Le benchmark rejoue
-l'exemple publié avec γM1 = 1,0 (comme sa source).
+Défauts : NBN EN 1993-1-1 ANB:2018, 6.1(1)B — γM0 = 1,00, **γM1 = 1,00** (ne
+sert qu'au déversement du plat long), γM2 = 1,25. γM1 est lu dans la table des
+barres (`acier/assemblages/gamma_m1.py`) : une seule valeur pour tout le site
+depuis le 24/12/2026 (1,10 avant, `ECARTS_ET_CORRECTIONS.md` § 11) ; une note
+enregistrée garde la sienne. `γMu = 1,1` (tying) est la valeur des guides (MSB P5
+§2.3, SCI P358) : l'EN 1993-1-8 ne la fixe pas et l'ANB n'a pas été consultée —
+**à confirmer** (point P-9). Toutes ces valeurs sont modifiables dans les
+paramètres avancés.
 
 ## Validation
 
@@ -202,6 +202,12 @@ l'exemple publié avec γM1 = 1,0 (comme sa source).
 
 Mêmes règles que le plat d'âme poutre–poutre (`ECARTS_ET_CORRECTIONS.md` §8.1). De plus, appui dans l'âme du poteau : poinçonnement de l'âme par le plat, et en **chaînage** flexion hors plan de l'âme par la formule du SCI P358 (Check 14, ligne `ahP` — cas par défaut à 400 kN : 332,13 kN, 120,4 %, là où le module rendait « vérifié » à 93,5 %). Le bloc HYPOTHÈSES de la note prend une quatrième ligne quand il le faut (défaut D1 : 28 notes sur 54 étaient refusées). Les chiffres de ce document antérieurs au lot sont ceux de la révision précédente.
 
-Notation (L20) : comme au plat d'âme poutre–poutre, `zp` (SCI, première file) et `z` (centre du groupe) ; la position verticale du plat s'écrit **`zc`**. Hypothèses de la note (L19) : « cordons sur hp − 2a » ; appui dans l'âme : « flexion hors plan au chaînage (SCI P358 Check 14) », sous une traction ELU « NON vérifiée », sans traction rien ; poutre grugée « maintenue au déversement ».
+Notation (L20) : comme au plat d'âme poutre–poutre, `zp` (SCI, première file) et `z` (centre du groupe) ; la position verticale du plat s'écrit **`zc`**. Hypothèses de la note (L19) : « cordons sur hp − 2a » ; appui dans l'âme : « flexion hors plan au chaînage (SCI P358 Check 14) » ; sous NEd à l'ELU, traction ou compression, c'est le statut qui le dit (« À VÉRIFIER : âme porteuse sous NEd : flexion hors plan non vérifiée », 24/12/2026) ; poutre grugée « maintenue au déversement ».
 
 Verdict de la note (L22, arbitrage A1) : quand le détail éprouvé est tenu, la conclusion l'écrit — « Articulation : détail éprouvé tenu (plus petite pince ≥ 2d ; a ≥ pleine résistance ; 8.8 non précontraints) », en valeurs (`note_kit.phrase_articulation` : `rec_2d`, `pince_2d`, `rec_a`, `a_plein`, `rec_boul`). Non tenu, le statut « À VÉRIFIER (articulation à justifier : …) » le dit déjà.
+
+---
+
+## Corrections du 24/12/2026 — les boulons
+
+Le trou des boulons décide par son JEU, un trou imposé suit le boulon choisi, `d0 ≤ d` est refusé ; μ, ks, kser et krot restent dans ]0 ; 1] (`ECARTS_ET_CORRECTIONS.md` §10, B1, B2 et B8). À UNE rangée (`n1 = 1`), la pression diamétrale verticale du plat et de l'âme portée est plafonnée à `1,5·fu·d·t/γM2`, rondelles sous la tête et sous l'écrou (EN 1993-1-8 §3.6.1(10) ; B6) : 97,8 → 114,9 % sur le même assemblage qu'en poutre–poutre. À deux rangées ou plus, rien ne change.

@@ -1072,6 +1072,14 @@ def _calculer(c: Dict) -> Dict:
 NIV_ETAT = {"ok": "p", "attention": "f", "nok": "r"}
 
 
+def _niv_res(r: Dict) -> str:
+    """Le niveau d'un coulage : l'état de ses objectifs datés (le moteur : ``resume``) ; « i » (une consultation) sans objectif
+    daté, « x » (calcul impossible) sans résultat (``_calculer``)."""
+    if "resume" not in r:
+        return "x"
+    return NIV_ETAT[r["resume"]["etat"]] if r["resume"]["date"] else "i"
+
+
 def _niv(o: Dict) -> str:
     """La couleur d'un objectif DATÉ : rouge s'il n'est pas tenu à l'âge prévu, vert foncé si sa variante prudente ne le
     tient pas (« conforme, attention »), sinon le code couleur de son taux ; « c » (consultation) sans âge prévu."""
@@ -1101,19 +1109,17 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     consultation — le coulage ouvert et l'âge de son premier objectif."""
     dates = [(x["resume"]["taux"] if x["resume"]["taux"] is not None else float("inf"), i) for i, x in enumerate(resultats)
              if "resume" in x and x["resume"]["date"]]
+    niv = C.pire_niveau(map(_niv_res, resultats))
     if dates:
         _, i = max(dates)
         x = resultats[i]
         o = x["objectifs"][x["resume"]["objectif"]]
-        rang = {"nok": 2, "attention": 1, "ok": 0}
-        pire = max((y["resume"]["etat"] for y in resultats if "resume" in y and y["resume"]["date"]), key=lambda k: rang[k])
-        niv = NIV_ETAT[pire]
         t = _taux(o)
         return {"taux": t, "niveau": niv, "statut": C.STATUTS[niv][1],
                 "gouvernant": f"{etat['coulages'][i].get('nom') or 'Coulage'} · {o['nom']} à J + {C.nb(o['age_prevu'], 1)}"}
     i = etat["actif"]
     x = resultats[i]
-    if "objectifs" not in x:
+    if niv == "x":
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     o = x["objectifs"][0]
     quand = f"J + {C.fr(_haut(o['t']), 1)}" if o["t"] is not None else ("non atteignable" if o["etat"] == "non_atteignable" else "jamais")

@@ -2,7 +2,7 @@
 """Barres en acier — LA COMPARAISON DES DEUX MÉTHODES (acier/barre/comparaison.py, lot C, C0f) : les sept sujets du brief
 v12 § 9, chaque identifiant de vérification rangé dans UN sujet, la forme de chaque ligne.
 
-  1. LE RANGEMENT — sur quinze barres d'essai (barre chargée et efforts imposés, laminés, PRS, tubes, âme élancée,
+  1. LE RANGEMENT — sur seize barres d'essai (barre chargée et efforts imposés, laminés, PRS, tubes, âme élancée,
      raidisseurs, forces rapprochées, refus) : tout identifiant que le moteur rend (méthodes et âme) est rangé dans un
      sujet, ou est le refus d'une méthode ; et chaque identifiant (ou motif) des sujets est rendu par au moins une barre —
      un identifiant inconnu ROUGIT (avant le lot C, ``pire()`` rendait None et la ligne disparaissait en silence).
@@ -74,13 +74,17 @@ def efforts(profil, service, elu, L=5.0, **k):
 
 
 PRS_MONO = {"b1": 300, "t1": 30, "hw": 540, "tw": 15, "b2": 200, "t2": 30, "a": 6, "bords": "oxycoupes"}
-# les QUINZE barres d'essai : chacune rend des identifiants que les autres ne rendent pas (le contrôle 1 le demande)
+# les SEIZE barres d'essai : chacune rend des identifiants que les autres ne rendent pas (le contrôle 1 le demande)
 BARRES = {
     "R2 (brief § 11.3)": barre(poids_propre=False, maintiens=[], appuis={"mode": "poses", "ss": 0.0, "c": 0.0},
                                cas=[G(q(2.42, 0.0, 6.0), P_(10.0, 3.0, ss=0.0)), Q(P_(15.0, 3.0, ss=0.0))]),
     "console 3 m, N 50 kN": barre(modele="console", travees=[3.0], maintiens=[], cas=[G(q(5.0, 0.0, 3.0), N=50.0), Q(q(5.0, 0.0, 3.0))]),
     "poteau HEB 200 (N, M_y, M_z, V_z, V_y)": efforts("HEB 200", {"N": 300.0, "My": 20.0, "Mz": 5.0, "Vz": 30.0, "Vy": 10.0},
                                                        {"N": 420.0, "My": 28.0, "Mz": 7.0, "Vz": 42.0, "Vy": 14.0}),
+    # (second audit, 24/12/2026 : la vérification « Contrainte de la section », rendue quand C réduit un moment ; le harnais suit)
+    "poteau HEB 200, C selon la norme (H-SEC)": efforts("HEB 200", {"N": 400.0, "My": 70.0}, {"N": 560.0, "My": 98.0}, L=3.0,
+                                                        diagramme={"y": {"forme": "lineaire", "psi": -1.0}, "z": {"forme": "constant", "psi": 1.0}},
+                                                        historique=dict(EN.nouvelle_barre("B")["historique"], C="norme")),
     "IPE 300, 400 kN près d'un appui (E-MV)": barre(travees=[2.0], maintiens=[], poids_propre=False, cas=[G(P_(400.0, 0.5))]),
     "PRS monosymétrique comprimé (E-Nb-T)": efforts(None, {"N": 100.0, "My": 300.0}, {"N": 140.0, "My": 400.0}, L=10.0, prs=PRS_MONO, nuance="S355"),
     "PRS aux bords non saisis (ELS bloqué)": efforts(None, {"My": 300.0, "Vz": 100.0}, {"My": 400.0, "Vz": 140.0}, L=8.0, nuance="S355",
@@ -106,7 +110,7 @@ for b_ in BARRES.values():
 
 
 def resultats():
-    """Les quinze barres passées au moteur (le moteur du paquet tel qu'il est chargé) : {nom: résultat}."""
+    """Les seize barres passées au moteur (le moteur du paquet tel qu'il est chargé) : {nom: résultat}."""
     return {k: sys.modules["acier.barre.moteur"].verifier(b) for k, b in BARRES.items()}
 
 
@@ -127,7 +131,7 @@ def controles(cp, R):
     out = []
     ids = rendus(R)
     inconnus = sorted(i for i in ids if cp.sujet_de(i) is None and i not in cp.REFUS)
-    out.append(("1. tout identifiant que le moteur rend sur les quinze barres (méthodes et âme) est rangé dans un sujet, ou est le refus "
+    out.append(("1. tout identifiant que le moteur rend sur les seize barres (méthodes et âme) est rangé dans un sujet, ou est le refus "
                 "d'une méthode — un identifiant inconnu rougit", ids and not inconnus, inconnus))
     non_vus = [m for m in cp.ranges() if not any(re.fullmatch(m, i) for i in ids)]
     out.append(("1. chaque identifiant (ou motif) des sujets est rendu par au moins une barre d'essai : aucun nom perdu ou renommé dans un "

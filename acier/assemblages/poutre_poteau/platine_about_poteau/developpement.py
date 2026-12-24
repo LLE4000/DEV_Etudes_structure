@@ -55,7 +55,7 @@ def _longueurs_poteau(R):
 
 POTEAU = FAMILLE.Porteur(nom=_nom, piece=_piece, bord=lambda R: "sans pince verticale (le poteau continue)",
                          bearing=_bearing_poteau, fb=lambda R: R.Fb_P, t=_t,
-                         longueurs=_longueurs_poteau)
+                         longueurs=_longueurs_poteau, pince=lambda R: ("e", R.e_P) if R.aile else None)
 
 
 def _f_g(R):

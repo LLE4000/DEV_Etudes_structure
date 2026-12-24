@@ -268,3 +268,9 @@ l'écrou chevauche le congé du poteau — : « gauge p3 88,6 < 102,0 mm », et 
 de relecture « calcul » 3 : la page 1 disait « 88,6 ≥ 102,0 » quand la page 2 disait « Impossible »). Les décimales de
 p3 disent la relation (`acier.ecriture.decimales_ecart` : jamais « 102,0 < 102,0 »). Témoin :
 `tests/test_relations_ecrites.py`.
+
+---
+
+## Corrections du 24/12/2026 — les boulons
+
+Le trou des boulons décide par son JEU, un trou imposé suit le boulon choisi, `d0 ≤ d` est refusé ; μ, ks, kser et krot restent dans ]0 ; 1] (`ECARTS_ET_CORRECTIONS.md` §10, B1, B2 et B8). Sur l'aile du poteau, le bras `n` du tronçon en T des ailes A s'arrête au bout de cette aile (Tableau 6.2, Figure 6.8 ; B3) — cornières sur HEM 160 : 99,8 → 111,7 %. Groupe P à une rangée : `Fb,ver,Rd` de l'aile A et du poteau plafonnées à `1,5·fu·d·t/γM2` (§3.6.1(10) ; B6). Poutre grugée à deux files : `|MEd|` s'ajoute aussi à la 2ᵉ file (B7) — 98,1 → 116,9 %.

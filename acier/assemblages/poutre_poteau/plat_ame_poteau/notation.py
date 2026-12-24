@@ -8,6 +8,10 @@ import re
 from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import sci as SCI
+from acier.assemblages import trous as TR
+from acier.assemblages import frottement as FR
+from acier.assemblages import une_rangee as UR
 
 # Commentaires internes que le moteur porte dans ses références (« — même
 # modèle que … ») : retirés de la VUE (écran, note, export), le moteur ne
@@ -42,6 +46,9 @@ TITRES_ALERTES = {
     "aile_poutre": "Impossible — la semelle ne passe pas entre les ailes du poteau",
     "one_bolt": "Impossible — un seul boulon",
     "d0_manq": "Trou surdimensionné : saisir d0",
+    **TR.TITRES,
+    **FR.TITRES,
+    **UR.TITRES,
     "w_court": "Impossible — cordon trop court pour porter un effort (§4.5.1(2))",
     "pince_2d": "Pince < 2·d : articulation à justifier",
     "boul_det": "Boulons hors du détail éprouvé (8.8 non précontraints)",
@@ -52,10 +59,11 @@ TITRES_ALERTES = {
     "hp_rec": "hp < 0,6·h : maintien en torsion non assuré (recommandation)",
     "long_nr": "Plat long et poutre non maintenue : à justifier",
     "b1_long": "Cas (b) variante b1 : bras z triplé, plat long",
-    "ame_hp": "Appui dans l'âme : poinçonnement et chaînage vérifiés, traction ELU à justifier",
+    "ame_hp": "Appui dans l'âme : poinçonnement et chaînage vérifiés, NEd à l'ELU à justifier",
     "a_rec": "Gorge sous la pleine résistance : articulation à justifier",
     "MEd": "MEd ≠ 0 : traité comme moment parasite",
-    "NEd": "NEd de traction : flexion hors plan du poteau non vérifiée",
+    "NEd": SCI.TITRE_AME_SOUS_N,
+    "NEd_aile": "NEd de traction : flexion hors plan de l'aile du poteau non vérifiée",
     "N_tying": "NEd en tying : force de chaînage vérifiée seule (γMu)",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
 }

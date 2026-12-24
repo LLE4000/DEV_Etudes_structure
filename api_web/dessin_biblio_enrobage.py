@@ -6,7 +6,9 @@ grandeur que le moteur nomme (c_nom, c_min, Δc_dev, a_réel, a et a_sd exigés)
 - poutre, poteau : un DÉTAIL D'ANGLE de la coupe (deux parements, l'étrier qui contourne la barre d'angle) ; pour une
   poutre à un seul lit, la distance a_sd exigée des barres d'angle est repérée sur la face latérale ;
 - dalle, voile : une COUPE de la face exposée, les barres principales en rangée derrière la nappe extérieure s'il y en
-  a une (Ø_ext, 0 par défaut : aucun étrier n'est retiré de a).
+  a une (Ø_ext, 0 par défaut : aucun étrier n'est retiré de a) ; a_réel va à l'axe que le moteur compare à la distance
+  exigée : celui de la barre principale, ou celui de la nappe extérieure quand elle est le lit inférieur d'une dalle dont
+  les deux nappes portent (``lit_inferieur``).
 
 La bande bleue va de c_min à c_nom,dur = c_min + Δc_dev (la tolérance d'exécution) ; quand le feu ou le coulage contre
 le sol gouverne, c_nom dépasse c_nom,dur et le béton au-delà de la bande est l'enrobage supplémentaire. Les exigences
@@ -14,6 +16,8 @@ du feu sont en rouge. L'espacement des barres dessinées est une convention de d
 pas coté. La Toile et le style sont ceux de ``api_web/dessin_enrobage.py`` (l'ancien module), repris sans copie.
 """
 from html import escape
+
+from beton.bibliotheque import enrobage as EN
 
 from .dessin_enrobage import TOLERANCE, Toile, _boite, _f, _indice, _mm, _renvois
 from .dessin_poutre import ACIER, BETON, COTE, EFFORT, ENCRE
@@ -117,7 +121,8 @@ def _face(ident: str, res: dict) -> str:
     """Dalle, voile : la coupe de la face exposée, les barres principales en rangée derrière la nappe extérieure."""
     d, e, c, dd, c_min, a_ex, _, duree = _grandeurs(res)
     pas = d + max(d, 20.0)                                       # convention de dessin : l'entraxe des barres dessinées
-    xc0 = c + e + d / 2                                          # a_réel (parement → axe des barres)
+    xc0 = c + e + d / 2                                          # l'axe des barres principales
+    a_reel = float(res["a_reel"])                                # l'axe comparé à a : le leur, ou celui du lit inférieur
     x0 = max(30.0, 1.2 * pas)
     W = x0 + 2 * pas + d / 2 + max(30.0, d)
     H = max(0.65 * W, c + e + d + max(50.0, 1.5 * d))
@@ -147,11 +152,11 @@ def _face(ident: str, res: dict) -> str:
     x1, x2 = -1.3 * u, -2.6 * u
     T.ligne(-u * 0.4, H, x2 - u * 0.5, H)
     T.ligne(0, H - c, x1 - u * 0.5, H - c, COTE, 0.8, fin)
-    T.ligne(xs[0], yc, x2 - u * 0.5, yc, COTE, 0.8, fin)
+    T.ligne(0 if res["lit_inferieur"] else xs[0], H - a_reel, x2 - u * 0.5, H - a_reel, COTE, 0.8, fin)
     T.cote_v(x1, H - c, H, None)
-    T.cote_v(x2, yc, H, None)
+    T.cote_v(x2, H - a_reel, H, None)
     gauches = [(x1, H - c / 2, _indice("c", "nom", f" = {_mm(c)}", u), ENCRE, False),
-               (x2, H - xc0 / 2, _indice("a", "réel", f" = {_mm(xc0)}", u), ENCRE, False)]
+               (x2, H - a_reel / 2, _indice("a", "réel", f" = {_mm(a_reel)}", u), ENCRE, False)]
     if a_ex is not None:
         g.append(f'<path d="M{_f(x2)} {_f(H - a_ex)} l{_f(-u * 0.75)} {_f(-u * 0.38)} v{_f(u * 0.76)} Z" fill="{EFFORT}"/>')
         gauches.append((x2 - u * 0.75, H - a_ex, f"a ≥ {_mm(a_ex)} · {escape(duree)}", EFFORT, True))
@@ -167,9 +172,9 @@ def _face(ident: str, res: dict) -> str:
         T.txt(xt, y + u * 0.33, t, 0.9, "end", couleur=coul, gras=gras)
     # ---- sous le parement : son nom, puis la distance à l'axe décomposée
     T.txt(W / 2, H + 1.25 * u, "parement exposé", 0.8, couleur=COTE, italique=True)
-    chiffres = f"{_mm(c)} + {_mm(e)} + {_mm(d / 2)} = {_mm(xc0)}" if e > 0 else f"{_mm(c)} + {_mm(d / 2)} = {_mm(xc0)}"
-    t_a_long = (_indice("a", "réel", " = c", u) + _indice("", "nom", " + Ø", u) + (_indice("", "ext", " + Ø/2", u) if e > 0 else "/2")
-                + f" = {chiffres}")
+    chiffres = " + ".join([_mm(c)] + [v for _, v in EN.jusqu_a_l_axe(res)]) + f" = {_mm(a_reel)}"
+    axe = "/2" if e <= 0 else _indice("", "ext", "/2" if res["lit_inferieur"] else " + Ø/2", u)
+    t_a_long = _indice("a", "réel", " = c", u) + _indice("", "nom", " + Ø", u) + axe + f" = {chiffres}"
     T.txt(W / 2, H + 2.75 * u, t_a_long, 0.9)
     # ---- les renvois, en marge droite
     renvois = [((xs[-1] + d / 2 * 0.7, yc - d / 2 * 0.7), f"barre Ø{_mm(d)}", ENCRE)]

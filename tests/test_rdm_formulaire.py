@@ -209,7 +209,7 @@ pb = []
 for code in FPL.CODES:
     for li in FPL.table(code):
         res = PL.calculer(1.0, li["rapport"], FPL.bords_de(code), 1.0, 210000.0, 0.3, 10.0)
-        att = {"alpha": res["w_max"]["alpha"], "bx": res["centre"]["beta_x"], "by": res["centre"]["beta_y"]}
+        att = {"alpha": res["w_max"]["alpha"], "bx": res["centre"]["beta_x"], "by": res["centre"]["beta_y"], "bxy": res["Mxy_max"]["beta"]}
         for e in res["encastrements"]:
             att["b" + ("x0" if e["cote"] == "x0" else "y0" if e["cote"] == "y0" else e["cote"])] = e["beta"] if code == "EAEA" else e["milieu"] / res["L"] ** 2
         for e in res["libres"]:
@@ -219,13 +219,15 @@ for code in FPL.CODES:
                 pb.append((code, li["rapport"], k, li[k], v))
         if abs(li["x_w"] - res["w_max"]["x"]) > 2e-3 or abs(li["y_w"] - res["w_max"]["y"]) > 2e-3 * li["rapport"]:
             pb.append((code, li["rapport"], "position", (li["x_w"], li["y_w"]), (res["w_max"]["x"], res["w_max"]["y"])))
-chk(f"les cinq préréglages × {len(FPL.RAPPORTS)} rapports b/a : α, β au centre, β des bords encastrés et du bord libre, position de la flèche maximale = "
-    "le calculateur (plaques.calculer)", not pb, pb[:3])
+chk(f"les cinq préréglages × {len(FPL.RAPPORTS)} rapports b/a : α, β au centre, β des bords encastrés et du bord libre, β_xy du plus fort moment de torsion "
+    "(quatre appuis, trois appuis + un libre, deux encastrés adjacents), position de la flèche maximale = le calculateur (plaques.calculer)",
+    not pb and all("bxy" in FPL.ligne(c, 1.0) for c in ("AAAA", "AAAL", "EAEA")), pb[:3])
 # copies nommées : Timoshenko & Woinowsky-Krieger (ν = 0,3), à une unité du dernier chiffre publié (deux pour deux cases de 1959)
 PUB = [("AAAA", 1.0, "alpha", 0.00406, 1e-5), ("AAAA", 1.5, "alpha", 0.00772, 1e-5), ("AAAA", 2.0, "alpha", 0.01013, 1e-5), ("AAAA", 2.0, "bx", 0.1017, 1e-4),
        ("AAAA", 2.0, "by", 0.0464, 1e-4), ("EEEE", 1.0, "alpha", 0.00126, 1e-5), ("EEEE", 1.0, "bx0", -0.0513, 1e-4), ("EEEE", 2.0, "alpha", 0.00254, 1e-5),
        ("EEEE", 2.0, "bx0", -0.0829, 1e-4), ("EEEE", 2.0, "by0", -0.0571, 2e-4), ("AAEE", 1.0, "alpha", 0.00192, 1e-5), ("AAEE", 1.0, "by0", -0.0697, 2e-4),
-       ("AAAL", 1.0, "alpha", 0.01286, 1e-5), ("AAAL", 1.0, "bx_lib", 0.112, 1e-3)]
+       ("AAAL", 1.0, "alpha", 0.01286, 1e-5), ("AAAL", 1.0, "bx_lib", 0.112, 1e-3),
+       ("AAAA", 1.0, "bxy", 0.0325, 5e-4)]                # (24/12/2026) la force de coin publiée, R = 2·M_xy = 0,065·q·a² (tableau 8)
 pb = [(c, r_, k, round(FPL.ligne(c, r_)[k], 5), v) for c, r_, k, v, tol in PUB if abs(FPL.ligne(c, r_)[k] - v) > tol * 1.01]
 chk(f"{len(PUB)} valeurs publiées (Timoshenko & Woinowsky-Krieger, tableaux 8, 35, 29 et § 46) retrouvées dans les tables des fiches", not pb, pb)
 pos = FPL.ligne("EAEA", 1.0)

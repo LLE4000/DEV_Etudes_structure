@@ -151,6 +151,20 @@ def rayons(famille: str, t: float):
     return G.rayons_creux(t, norme) if norme else (0.0, 0.0)
 
 
+def contours_torsion(famille: str, dims: Dict[str, float]) -> List[np.ndarray]:
+    """Le contour dont on calcule I_t : celui de ``contours``, sauf pour une cornière dont l'arrondi r2 dépasse l'épaisseur
+    (L 45×45×3, 65×65×4, 75×75×4, 90×90×5) — son contour se recoupe au bout des ailes ; r2 y est borné à t. A et I gardent le
+    r2 nominal, celui des valeurs publiées (24/12/2026)."""
+    if FAMILLES[famille]["forme"] == "L" and float(dims.get("r2", 0.0)) > float(dims["t"]):
+        dims = dict(dims, r2=dims["t"])
+    return contours(famille, dims)
+
+
+def pas_torsion(d: Dict[str, float]) -> float:
+    """Le pas (mm) de la grille de Saint-Venant : la plus petite épaisseur / ``PAS_RELATIF``, ``PAS_MAX`` au plus."""
+    return min(PAS_MAX, min(float(v) for k, v in d.items() if k in ("tw", "tf", "t") and v > 0) / PAS_RELATIF)
+
+
 # ------------------------------------------------------------------ calcul complet
 def calculer(famille: str, dims: Dict[str, float], torsion_exacte: bool = True,
              solveur=None) -> Dict[str, Optional[float]]:
@@ -206,9 +220,8 @@ def calculer(famille: str, dims: Dict[str, float], torsion_exacte: bool = True,
     else:
         segs = _ligne_moyenne(forme, d)
         if torsion_exacte and forme != "plein_rect" and not f.get("non_standard"):
-            e_min = min(v for k, v in d.items() if k in ("tw", "tf", "t") and v > 0)
-            pas = min(PAS_MAX, e_min / PAS_RELATIF)
-            p["It"] = G.torsion_saint_venant(rings, pas, solveur=solveur)
+            pas = pas_torsion(d)
+            p["It"] = G.torsion_saint_venant(contours_torsion(famille, dims), pas, solveur=solveur)
             p["methode_It"] = f"Saint-Venant, différences finies, pas {pas:.3g} mm"
         elif forme == "plein_rect":
             p["It"] = _torsion_rectangle(b, h)

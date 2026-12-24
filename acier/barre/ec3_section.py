@@ -399,9 +399,12 @@ def classe_2_efficace(s: Dict, cl: Dict, N: float, My: float, Mz: float, semelle
     """DÉCISION BUREAU n° 11 (mise à jour 1) : l'âme de classe 3 d'un I SOUDÉ ou d'un PRS en I, en flexion d'axe fort SEULE
     (N = 0, M_z = 0), semelle comprimée de classe 1 ou 2, prise en « classe 2 efficace » (EN 1993-1-1 § 5.5.2(11) et
     § 6.2.2.4) : deux bandes de 20·ε_w·t_w gardées, contre la semelle comprimée et contre l'axe neutre plastique ; le trou
-    entre elles ne compte pas. Rend None hors de ce domaine (rien ne change) ; sinon {"b", "z_p", "trou", "W", "A_c", "t_c",
-    "A_t", "t_t", "h_w", "t_w", "eps_w", "sans_trou"} — z mesuré depuis la face INTÉRIEURE de la semelle comprimée, W en mm³
-    (W = W_pl quand le trou est nul)."""
+    entre elles ne compte pas. L'axe neutre plastique partage l'aire EFFICACE en deux moitiés, où qu'il tombe : dans l'âme, ou
+    — une semelle tendue plus lourde que le reste — dans la semelle tendue, à s_t de sa face intérieure ; toute l'âme est
+    alors comprimée, la seconde bande contre la semelle tendue (24/12/2026 : la formule de l'âme, prise hors d'elle, donnait un
+    module dix fois trop petit, ou négatif). Rend None hors de ce domaine (rien ne change) ; sinon {"b", "z_p", "s_t" (None :
+    l'axe est dans l'âme), "trou", "W", "A_c", "t_c", "A_t", "t_t", "b_t", "h_w", "t_w", "eps_w", "sans_trou"} — z mesuré depuis
+    la face INTÉRIEURE de la semelle comprimée, W en mm³ (W = W_pl quand le trou est nul)."""
     if s["forme"] != "I" or not SE.soude(s) or N != 0 or Mz > 0 or not My > 0 or cl["classe"] != 3:
         return None
     par = {p["role"]: p for p in cl["parois"]}
@@ -419,13 +422,18 @@ def classe_2_efficace(s: Dict, cl: Dict, N: float, My: float, Mz: float, semelle
         hw, tw = SE.hauteur_ame(s), s["tw"]
     Ac, At, eps_w = bc * tc, bt * tt, ame["epsilon"]
     b = 20.0 * eps_w * tw
-    zp = hw - (Ac + 2.0 * b * tw - At) / tw
-    trou = zp - 2.0 * b
+    zp, st = hw - (Ac + 2.0 * b * tw - At) / tw, None
+    if zp > hw:                                                      # l'axe est dans la semelle tendue
+        st = (At - Ac - 2.0 * b * tw) / (2.0 * bt)
+        zp = hw + st
+    trou = min(zp, hw) - 2.0 * b
     if trou <= 0.0:
         W = s["Wpl_y"]
+    elif st is not None:
+        W = Ac * (hw + st + tc / 2.0) + b * tw * (hw + st - b / 2.0) + b * tw * (st + b / 2.0) + bt * (st ** 2 + (tt - st) ** 2) / 2.0
     else:
         W = Ac * (zp + tc / 2.0) + b * tw * (zp - b / 2.0) + b * tw * (b / 2.0) + (hw - zp) ** 2 * tw / 2.0 + At * (hw - zp + tt / 2.0)
-    return {"b": b, "z_p": zp, "trou": max(trou, 0.0), "W": W, "A_c": Ac, "t_c": tc, "A_t": At, "t_t": tt, "h_w": hw, "t_w": tw,
+    return {"b": b, "z_p": zp, "s_t": st, "trou": max(trou, 0.0), "W": W, "A_c": Ac, "t_c": tc, "A_t": At, "t_t": tt, "b_t": bt, "h_w": hw, "t_w": tw,
             "eps_w": eps_w, "sans_trou": trou <= 0.0}
 
 
@@ -526,11 +534,18 @@ def ajouter(J: Journal, d: Dict) -> None:
             J.hyp.append(f"Âme de classe 3, classe 2 efficace (§ 5.5.2(11), décision n° 11) : pas de trou, W_pl,eff = W_pl,y.")
         else:
             cle_b = J.f("b_eff2", "b", [_t("ε_w", eff2["eps_w"]), _t("t_w", eff2["t_w"], "mm")], eff2["b"], "mm", "e_b_eff2")
-            cle_zp = J.f("z_p_eff2", "z_p", [_t("h_w", eff2["h_w"], "mm"), _t("A_c", eff2["A_c"], "mm²"), _t("b", eff2["b"], "mm"),
-                                             _t("t_w", eff2["t_w"], "mm"), _t("A_t", eff2["A_t"], "mm²")], eff2["z_p"], "mm", "e_z_p_eff2")
-            cle_W = J.f("W_pl_eff", "W_pl,eff", [_t("A_c", eff2["A_c"], "mm²"), _t("z_p", eff2["z_p"], "mm"), _t("t_c", eff2["t_c"], "mm"),
-                                                 _t("b", eff2["b"], "mm"), _t("t_w", eff2["t_w"], "mm"), _t("h_w", eff2["h_w"], "mm"),
-                                                 _t("A_t", eff2["A_t"], "mm²"), _t("t_t", eff2["t_t"], "mm")], eff2["W"] / 1e3, "cm³", "e_W_pl_eff")
+            if eff2["s_t"] is None:
+                cle_zp = J.f("z_p_eff2", "z_p", [_t("h_w", eff2["h_w"], "mm"), _t("A_c", eff2["A_c"], "mm²"), _t("b", eff2["b"], "mm"),
+                                                 _t("t_w", eff2["t_w"], "mm"), _t("A_t", eff2["A_t"], "mm²")], eff2["z_p"], "mm", "e_z_p_eff2")
+                cle_W = J.f("W_pl_eff", "W_pl,eff", [_t("A_c", eff2["A_c"], "mm²"), _t("z_p", eff2["z_p"], "mm"), _t("t_c", eff2["t_c"], "mm"),
+                                                     _t("b", eff2["b"], "mm"), _t("t_w", eff2["t_w"], "mm"), _t("h_w", eff2["h_w"], "mm"),
+                                                     _t("A_t", eff2["A_t"], "mm²"), _t("t_t", eff2["t_t"], "mm")], eff2["W"] / 1e3, "cm³", "e_W_pl_eff")
+            else:                                                    # (l'axe neutre plastique dans la semelle tendue)
+                cle_zp = J.f("s_t_eff2", "s_t", [_t("A_t", eff2["A_t"], "mm²"), _t("A_c", eff2["A_c"], "mm²"), _t("b", eff2["b"], "mm"),
+                                                 _t("t_w", eff2["t_w"], "mm"), _t("b_t", eff2["b_t"], "mm")], eff2["s_t"], "mm", "e_s_t_eff2")
+                cle_W = J.f("W_pl_eff", "W_pl,eff", [_t("A_c", eff2["A_c"], "mm²"), _t("h_w", eff2["h_w"], "mm"), _t("s_t", eff2["s_t"], "mm"),
+                                                     _t("t_c", eff2["t_c"], "mm"), _t("b", eff2["b"], "mm"), _t("t_w", eff2["t_w"], "mm"),
+                                                     _t("b_t", eff2["b_t"], "mm"), _t("t_t", eff2["t_t"], "mm")], eff2["W"] / 1e3, "cm³", "e_W_pl_eff_st")
             cles_eff2 = [cle_b, cle_zp, cle_W]
             J.hyp.append(f"Âme de classe 3, classe 2 efficace (§ 5.5.2(11), § 6.2.2.4 ; décision n° 11) : bandes de 20·ε_w·t_w, "
                          f"trou de {_fr(eff2['trou'], 1)} mm.")

@@ -48,8 +48,8 @@ K_VT = 1.4                      # tableau 3.4, cisaillement et traction combiné
 
 def Fs_Rd(k_s, n, mu, Fp_C_, g_M3, Ft_Ed=0.0):
     """Résistance au glissement d'un boulon précontraint : k_s·n·μ·(F_p,C − 0,8·F_t,Ed)/γ_M3, kN — §3.9.1 (3.6) sans
-    traction ; sous traction concomitante, §3.9.2 (3.8a) en catégorie C (F_t,Ed, γ_M3) ou (3.8b) en catégorie B
-    (F_t,Ed,ser, γ_M3,ser). Jamais négative : une traction qui décomprime le paquet ne laisse aucun frottement (la règle
+    traction ; sous traction concomitante, §3.9.2 (3.8a) en catégorie B (F_t,Ed,ser, γ_M3,ser) ou (3.8b) en catégorie C
+    (F_t,Ed, γ_M3). Jamais négative : une traction qui décomprime le paquet ne laisse aucun frottement (la règle
     du moteur de la platine d'about, « mx(0, Fp,C − 0,8·Ft,Ed) »). Arithmétique des moteurs (acier/js.py)."""
     return dv(k_s * n * mu * mx(0, Fp_C_ - K_GLISSEMENT_TRACTION * Ft_Ed), g_M3)
 
@@ -68,6 +68,10 @@ RONDELLE = ("ISO 7089", "rondelle plate, série normale")
 FILETAGE = "filetage métrique ISO à pas gros"
 SYSTEMES_PRECONTRAINTS = {"hr": ("EN 14399-3", "système HR"), "hv": ("EN 14399-4", "système HV")}
 SYSTEME_DEFAUT = "hr"
+# Les classes précontraignables de chaque système (EN 1993-1-8 §3.1.2(2) : 8.8 et 10.9, en ensemble conforme serré de façon
+# contrôlée) : l'EN 14399-3 (HR) définit les deux, l'EN 14399-4 (HV) la 10.9 seulement. (24/12/2026) Avant, une seule liste valait
+# pour les deux systèmes, et l'écran désignait un ensemble HV 8.8, qui n'existe pas.
+CLASSES_PRECONTRAINTES = {"hr": ("8.8", "10.9"), "hv": ("10.9",)}
 
 # Les valeurs (mm), diamètre nominal d → cote ; un diamètre absent : cote non renseignée. Chaque table : les deux
 # sources concordantes A et B nommées dans l'en-tête.
@@ -170,13 +174,21 @@ def cotes(nom: str, vis: str = VIS_DEFAUT, precontraint: bool = False) -> List[D
     return out
 
 
+def ensemble(classe_: str, systeme: str) -> tuple:
+    """(norme, système) de l'ensemble précontraignable de classe ``classe_`` ; ValueError si la classe n'est pas dans ce système."""
+    if classe_ not in CLASSES_PRECONTRAINTES[systeme]:
+        norme, sys_ = SYSTEMES_PRECONTRAINTS[systeme]
+        raise ValueError(f"classe {classe_} absente du {sys_} ({norme} : {' ou '.join(CLASSES_PRECONTRAINTES[systeme])})")
+    return SYSTEMES_PRECONTRAINTS[systeme]
+
+
 def reference(nom: str, classe_: str, vis: str, L: Optional[float], precontraint: bool = False, systeme: str = SYSTEME_DEFAUT) -> str:
     """La référence produit (« Vis ISO 4014 – M20 × 80 – 8.8 ; écrou ISO 4032 – M20 ; rondelle ISO 7089 – 20 ») ; un
-    ensemble précontraint : « Ensemble EN 14399-3 (système HR) – M20 × 80 – 8.8 »."""
+    ensemble précontraint : « Ensemble EN 14399-3 (système HR) – M20 × 80 – 8.8 » (une classe absente du système est refusée)."""
     b = boulon(nom)
     lg = f" × {L:g}" if L else ""
     if precontraint:
-        norme, sys_ = SYSTEMES_PRECONTRAINTS[systeme]
+        norme, sys_ = ensemble(classe_, systeme)
         return f"Ensemble vis-écrou-rondelles {norme} ({sys_}) – {nom}{lg} – {classe_}"
     return (f"Vis {VIS[vis][0]} – {nom}{lg} – {classe_} ; écrou {ECROU[0]} – {nom} ; "
             f"rondelle {RONDELLE[0]} – {int(b['d'])}")
@@ -228,8 +240,6 @@ def verifier(Fv_Ed: Optional[float], Ft_Ed: Optional[float], Fv_Rd: float, Ft_Rd
 
 
 # ================================================================================================ 3 · le glissement
-# Les classes précontraignables (EN 1993-1-8 §3.1.2(2) : 8.8 et 10.9, en ensemble conforme serré de façon contrôlée).
-CLASSES_PRECONTRAINTES = ("8.8", "10.9")
 # Les catégories d'assemblage résistant au glissement (tableau 3.2) : B à l'ELS, C à l'ELU.
 CATEGORIES = {"B": "ELS", "C": "ELU"}
 # γ_M3 (glissement à l'ELU) et γ_M3,ser (à l'ELS) : les valeurs que prennent les moteurs d'assemblage du site (« g_M3 »
@@ -250,10 +260,10 @@ def gamma_M3(categorie: str) -> float:
     return GAMMA_M3_SER if categorie == "B" else GAMMA_M3
 
 
-def precontrainte(nom: str, classe_: str) -> float:
-    """F_p,C = 0,7·f_ub·A_s (§3.9.1(2)), kN — par la fonction des moteurs d'assemblage."""
-    if classe_ not in CLASSES_PRECONTRAINTES:
-        raise ValueError(f"classe {classe_} non précontraignable ({' ou '.join(CLASSES_PRECONTRAINTES)})")
+def precontrainte(nom: str, classe_: str, systeme: str = SYSTEME_DEFAUT) -> float:
+    """F_p,C = 0,7·f_ub·A_s (§3.9.1(2)), kN — par la fonction des moteurs d'assemblage. ValueError si la classe n'existe pas
+    dans le ``systeme`` (``ensemble``)."""
+    ensemble(classe_, systeme)
     return RS.Fp_C(float(classe(classe_)["fub"]), float(boulon(nom)["As"]))
 
 

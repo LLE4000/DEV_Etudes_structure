@@ -908,6 +908,7 @@
   "dist_ok": true,
   "alerts": [
    "MEd",
+   "NEd",
    "pince_2d",
    "tp_duct"
   ],
@@ -1165,7 +1166,8 @@
   "dist_ok": true,
   "alerts": [
    "pince_2d",
-   "tp_duct"
+   "tp_duct",
+   "trou_cis"
   ],
   "checks": {
    "bv": [

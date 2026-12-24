@@ -66,32 +66,36 @@ linéaires et surfaciques discrétisées (pas 0,25 / 0,30 m) ; gabarits d'engin 
 Un gabarit sans charge par appui est un refus (P-13).
 
 **Répartiteurs.** Plateau : aire efficace (a + 2c)(b + 2c), c = t·√(f/(3·p_Ed)) itéré avec la pression
-ELU p_Ed = γQ·P / aire (vérification plastique de l'acier), c plafonné par le bord du plateau ; plaque
-déclarée rigide : plaque entière, pression de service comparée à la valeur publiée. Un plateau **décalé** (Δx, Δy)
+ELU p_Ed = γQ·P / aire (vérification plastique de l'acier), c plafonné par le bord du plateau, et par l'épaisseur
+pour un bois massif (§ 14) ; plaque déclarée rigide : plaque entière, pression de service comparée à la valeur publiée, « à
+vérifier » sans elle (§ 14) ; en bois, écrasement et cisaillement en plus (§ 14). Un plateau **décalé** (Δx, Δy)
 ne déplace pas la charge : la résultante reste sous la semelle et l'aire efficace est centrée sur elle, dans la partie
 du plateau symétrique autour d'elle, (A − 2|Δx|) × (B − 2|Δy|) ; une semelle qui sort du plateau est un refus (audit du
 28/11/2026, F2 et PL-E02). Filière en travers :
 poutre d'Euler libre sur un ressort par élément croisé, k = 3·E·I·L/(a²(L − a)²) à l'abscisse de la
 filière (L : portée de calcul) ; réactions = charges des éléments ; flexion de la filière à l'ELU, γQ·M ≤ W·fy/γM0 ; un
-ressort qui tire est signalé. Filière dans le sens porteur : charge linéaire uniforme (hypothèse
-rigide), aucune répartition entre éléments. Une charge n'est répartie par une filière que si elle est **sur** elle
-(en travers : |x − x_fil| ≤ (b_semelle + a)/2 ; dans le sens porteur : x sur sa longueur, |y − y_fil| ≤ (b_semelle + b)/2),
-sinon refus « hors de la filière » (audit du 28/11/2026, F1) ; au balayage, une filière qui ne porte que des appuis de
+ressort qui tire est signalé. Filière dans le sens porteur : elle ne répartit pas la flexion, chaque charge garde sa place ;
+elle n'étale que l'effet local, sur a + 2c (24/12/2026, § 13). Le POIDS d'un répartiteur (la masse de sa fiche) est une charge
+permanente du plancher, sur les éléments qu'il touche (24/12/2026, § 13). Une charge n'est répartie par une filière que si elle est **sur** elle
+(l'AXE de la charge sur le profilé, depuis le 24/12/2026, § 14 — en travers : |x − x_fil| ≤ b_semelle/2 ; dans le sens porteur : x sur sa
+longueur, |y − y_fil| ≤ b_semelle/2), sinon refus « hors de la filière » (audit du 28/11/2026, F1) ; au balayage, une filière qui ne porte que des appuis de
 l'engin le suit (PL-E04).
 
 **Hourdis.** Par élément : règle du levier (part proportionnelle au recouvrement de l'empreinte),
 parts de l'annexe C si elles sont fournies et si les joints sont clavetés ou le plancher chapé
-(flexion seulement), tranchant à `part_tranchant_element` sur l'élément chargé (P-3, défaut 100 % ; une part plus
+(flexion seulement ; jamais une charge passée par une filière en travers, déjà partagée : 24/12/2026, § 13), tranchant à `part_tranchant_element` sur l'élément chargé (P-3, défaut 100 % ; une part plus
 petite ne part qu'aux voisins qui reçoivent une part de l'annexe C, sinon la réaction reste entière, § 11) ;
 M cherché aux abscisses des charges et, entre deux charges, là où l'effort tranchant de la combinaison s'annule —
 le maximum EXACT (son maximum tombe entre la charge et la mi-portée, § 10) —, V aux appuis ; les efforts sollicitants comptent les
-**poids propres** (`g + chape`, part G) et les charges de chantier (`q_presentes` et charges
+**poids propres** (`g + chape`, et le poids des répartiteurs, part G) et les charges de chantier (`q_presentes` et charges
 concentrées × φ, part Q). **Résistances de calcul** (nature Rd) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd avec
 γG = 1,35 et γQ = 1,5 (P-2, tranché le 02/11/2026 — plus de « ÷ 1,5 uniforme », qui pondérait le poids
 propre à 1,5) ; **valeurs admissibles de service** : M_G + M_Q ≤ M_adm, coefficients 1 ; valeurs
 « avec chape » seulement si la chape est collaborante, la classe exigée atteinte et l'épaisseur exigée par le fabricant
 tenue (P-17, révisée le 11/11/2026 : M et V **séparément** — le catalogue Ergon ne publie que M_Rd avec chape, le
-moteur juge alors M_Rd avec chape et V_Rd nu, et l'hypothèse le dit). La ligne de fissuration
+moteur juge alors M_Rd avec chape et V_Rd nu, et l'hypothèse le dit). La V_Rd du catalogue vaut en zone non fissurée :
+là où une charge concentrée fissure l'élément, une ligne « zone fissurée » non vérifiée le dit et le cas est « À vérifier »
+(24/12/2026, § 13). Hourdis « posés » : la torsion d'une charge hors de l'axe s'ajoute à l'effort tranchant (24/12/2026, § 13). La ligne de fissuration
 (M_cr) compare le moment de service à SON maximum — au zéro de l'effort tranchant de service (coefficients 1), pas au
 droit du maximum de calcul (lot DH, 16/12/2026 : sur l'exemple hourdis, M_G + M_Q lu en x_M passait de 39,0 à 38,9 kN·m
 quand le maximum de calcul devint exact ; c'était le moment de service d'une autre section). Membrure : pression P/(aire efficace
@@ -109,13 +113,14 @@ superposition en créneaux, maximum sur la largeur ; résistances = formules de 
 EN 1992-1-1 §6.7 et §6.4 à l'ELU avec γQ sur la charge concentrée (P-9) — ρl = √(ρly·ρlz), ρlz = 0,2·ρly (le
 minimum que garantit la case « armature transversale ≥ 20 % », 0 sans elle : v_Rd,c = v_min) ; près d'un bord libre
 (y = 0, y = B) l'aire chargée est coupée au bord, le contour de bord de la fig. 6.15 est retenu s'il est plus court que
-l'intérieur et A_c1 reste dans le béton ; une filière dans le sens porteur est jugée sur son emprise entière sous la
-somme de ses morceaux (audit du 28/11/2026, F5, PL-E07, F6, F7) ; la flexion et le tranchant
+l'intérieur et A_c1 reste dans le béton ; une filière dans le sens porteur est jugée sous chaque charge sur ce que le
+profilé étale, a + 2c (audit du 28/11/2026, F5, PL-E07, F6, F7 ; 24/12/2026, § 13) ; des semelles à moins de 4d l'une de
+l'autre se jugent aussi ensemble, sur le contour de leur enveloppe (24/12/2026, § 13) ; la flexion et le tranchant
 par mètre restent en service (coefficients 1), méthode de l'application. Prédalle : largeur plafonnée à la prédalle si
 joints non armés ou charge à cheval sur un joint (P-16) ; étais en place = portée de CALCUL réduite à l'entraxe des
 étais — statique, largeurs efficaces et ressorts des filières (`portee_calcul`) — avec avertissement, et refus d'une
-charge au-delà du premier étai (P-8 ; audit du 28/11/2026, F3 et PL-E01) ; chape non durcie = refus de toute charge
-d'engin ou d'étai (P-7).
+charge au-delà du premier étai (P-8 ; audit du 28/11/2026, F3 et PL-E01) ; chape non durcie = refus, quelles que soient
+les charges, même sans charge (P-7 ; 24/12/2026, § 13).
 
 **Statuts.** `ok`, `attention` (≥ 0,85), `nok` (> 1), `info`, `non_verifie` (paramètre à transcrire
 absent), `refus`. Le statut global est `nok` dès qu'une ligne l'est ; `non_verifie` ne masque rien :
@@ -203,7 +208,10 @@ de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnem
   02/11/2026 sur la règle P-2, puis sur la correction des bandes, puis sur les sections au pas
   L/60 ; le 04/11/2026 quand les filières ont pris leurs profilés dans le catalogue
   `acier/donnees/profiles.json` — Iy et Wel calculés au lieu des valeurs arrondies de
-  l'ancien `profiles_test.json`, écarts ≤ 0,1 %), pureté.
+  l'ancien `profiles_test.json`, écarts ≤ 0,1 % ; le 24/12/2026 sur les corrections du second audit, § 13), pureté.
+- `test_audit2_plancher_moteur.py` (second audit, 24/12/2026) : une section par constat du § 13 — l'état du constat et son
+  recalcul à la main (la docstring), ses bornes, une relation balayée sur plusieurs états, ce que l'écran, la fenêtre de
+  calcul et la note en disent ; chaque contrôle rougit quand on retire sa correction (61 mutations).
 - `test_audit_plancher.py` (69, audit du 28/11/2026) : une section par constat corrigé (§ 11), l'ancien et le nouveau
   résultat dans l'intitulé de chaque contrôle ; chaque contrôle rougit quand on retire sa correction (44 mutations).
 - `test_charges_plancher_validation.py` (6, lot 4) : le script de validation croisée rend VALIDÉ en
@@ -227,6 +235,9 @@ de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnem
   gardée depuis l'onglet Plancher et réappliquée), onglet Méthode (sections, bibliothèque,
   identification), bouton « 📄 Note » (PDF de deux pages produit, bouton de téléchargement,
   identification portée), étanchéité des clés.
+- `test_recalcul_plancher_ecran.py` (48, second audit, 24/12/2026) : une section par constat du § 14 — l'état du constat refait à la
+  main, des états tirés au sort, ce que l'écran, la fenêtre de calcul et la note en disent ; chaque contrôle rougit quand on
+  retire sa correction.
 - `tools/captures_plancher.js` : captures et mesures aux quatre largeurs (états vide, engin,
   plateau, clic, glisser, coupe, balayage, methode, note) — aucun débordement, plan visible, calcul
   abouti, plateau hachuré, fenêtre ouverte au clic sur une semelle, position changée au glisser,
@@ -494,13 +505,14 @@ leur correction change les cas gelés `tests/ref_chp.json` (une référence : la
 effet mesuré sur le code du 28/11/2026.
 
 - **PL-E06 · Dalle : moment de SERVICE comparé à As·fyd·0,9d.** La méthode de l'application (P-10) compare M_G + M_Q
-  (coefficients 1) à une résistance de type ELU côté acier, alors que la même note juge les hourdis à l'ELU (P-2).
-  Exemple « dalle » du site (L 5 m, As 785, MT 1840 4 × 20 kN, φ 1,4) : 49,90 ≤ 52,22 kN·m/m, **95,6 % conforme** ; à
-  l'ELU avec le même bras de levier, 1,35 × 15,56 + 1,5 × (3,11 + 31,23) = 72,52 kN·m/m, **139 %**. À décider : garder
-  P-10, ou comparer γG·M_G + γQ·M_Q à As·fyd·0,9d (comme les hourdis Rd), ou une contrainte d'acier de service ; le
-  module Poutre / Dalle partage sans doute ce choix.
+  (coefficients 1) à As·fyd·0,9d, alors que la même note juge les hourdis à l'ELU (P-2). Le défaut mesuré le 28/11/2026
+  (exemple « dalle » du site, 49,90 ≤ 52,22 kN·m/m, 95,6 % conforme, pour 139 % à l'ELU) venait du γs = 1,15 : le
+  « coefficient acier ELS » des Dalles, des Poutres, des SAF et des grues est 1,5, et le plancher le prend depuis le
+  24/12/2026 (§ 13, CROI-10). Le même exemple (A_s 785 mm²/m), poids des tôles compté : 50,90 pour 40,03 kN·m/m, **127 % non conforme** ; à
+  l'ELU avec le même bras de levier, 1,35 × 16,56 + 1,5 × 34,34 = 73,87 pour 52,22, **141 %**. Reste à décider : garder
+  P-10 (service, comme ces quatre modules), ou comparer γG·M_G + γQ·M_Q à As·(fyk/1,15)·z, comme les hourdis Rd.
 - **F9 · αcc = 1,0 pour le §6.7 et v_Rd,max**, alors que `beton/bibliotheque/feu.py` déclare 0,85 « de l'annexe belge ».
-  Exemple « dalle » : F_Rdu 15 100 → 12 835 kN (−15 %), v_Rd,max 4,22 → 3,59 N/mm² ; le taux du cas (flexion, 95,6 %) ne
+  Exemple « dalle » : F_Rdu 15 100 → 12 835 kN (−15 %), v_Rd,max 4,22 → 3,59 N/mm² ; le taux du cas, celui de la flexion, ne
   bouge pas. À décider : la valeur de l'ANB, puis UNE source pour tout le dépôt, liée par un test.
 - **PL-E10 · Écran « Conforme », note PDF « CONFORME · ATTENTION » entre 85 et 95 %.** Étançon de 40 kN en (0 ; 4,2) sur
   une tôle 600 : moteur « attention » à 92,9 %, écran du site « Conforme » (seuil du site, 95 %), note « CONFORME ·
@@ -512,13 +524,13 @@ effet mesuré sur le code du 28/11/2026.
   contraire au catalogue est, elle, dite en rouge depuis F11.)
 - **PL-E17 · Proposition de filière : la plus courte d'abord** (P-14, ordre écrit). SP 265-6X, étançon de 60 kN au
   centre de H4 (201,8 %) : IPE 750x196 × 2,40 m proposée (472,5 kg, pire taux 99,99 %) alors qu'une IPE 400 × 4,80 m
-  (environ 318 kg, 89 %) tient. À décider : trier par masse totale toutes longueurs confondues.
-- **F7 (le reste) · Poinçonnement des morceaux d'une filière EN TRAVERS et d'une file d'étais.** Le même défaut que la
-  filière dans le sens porteur (un contour complet par morceau), mais le juger sur l'emprise change le cas gelé
-  `predalle_etais_filiere` (ses lignes de poinçonnement). Mesure : HEB 140 de 3 m en travers sous 250 kN, dalle 200/170,
-  As 785 : 39,7 % par morceau → 48,3 % sur l'emprise. Pour une file d'étais, la semelle réelle de chaque étai disparaît
-  dans la ligne : saisir l'entraxe et la semelle des étais est une décision d'écran. À décider : juger les deux sur
-  l'emprise (réactions non uniformes en travers : le plus grand de l'emprise et du morceau le plus chargé) et regeler.
+  (environ 318 kg, 89 %) tient. À décider : trier par masse totale toutes longueurs confondues. (Depuis le 24/12/2026 le poids
+  de la filière compte : la proposition est une IPE 330 × 4,80 m, 97,3 %, § 13 ; l'ordre, lui, n'a pas changé.)
+- **F7 (le reste) · Poinçonnement des morceaux d'une filière EN TRAVERS et d'une file d'étais — CORRIGÉ le 24/12/2026 (§ 13,
+  BOIS-23).** Le même défaut que la filière dans le sens porteur (un contour complet par morceau). Mesure du 28/11/2026 :
+  HEB 140 de 3 m en travers sous 250 kN, dalle 200/170, As 785 : 39,7 % par morceau → 48,3 % sur l'emprise. Reste une
+  décision d'écran : pour une file d'étais, la semelle réelle de chaque étai disparaît dans la ligne ; saisir l'entraxe et
+  la semelle des étais.
 - **F8 · Prédalle à joints non armés (P-16) : la largeur plafonnée reste centrée sur la charge et franchit le joint.**
   Tronquer au joint comme à une rive change le cas gelé `predalle_etais_filiere`, et la lecture de P-16 est à confirmer.
   Mesure : prédalle L 6, joints non armés, étai de 50 kN en x = 3, y = 2,30 (à 0,10 m du joint) : 236,79 → 295,23
@@ -531,9 +543,8 @@ effet mesuré sur le code du 28/11/2026.
   comme la chape d'un hourdis ; 22 pour un mortier) ; ρlz = 0,2·ρly faute de saisie — un champ « As transversale »
   rendrait la valeur réelle d'un treillis carré, et d_eff = (dy + dz)/2 (non pris : d du sens porteur, environ −6 % sur
   v_Ed) ; u0 de bord (§6.4.5(3), le nu au bord) et A_c1 homothétique (§6.7(1)) ; la diffusion dans la chape d'un hourdis
-  coupée au bord libre (membrure) ; la répartition « rigide » d'une filière dans le sens porteur qui ramène la résultante
-  au centre (charge excentrée : 83,3 % au lieu de 92,9 %) ; le décalage d'un plateau imprimé dans la note ; la ligne des
-  étais dessinée sur le plan.
+  coupée au bord libre (membrure) ; le décalage d'un plateau imprimé dans la note ; la ligne des étais dessinée sur le plan.
+  (La filière dans le sens porteur qui ramenait la résultante au centre est corrigée depuis le 24/12/2026, § 13.)
 
 ### 11.3 Constats incertains ou écartés
 
@@ -554,7 +565,7 @@ phrase entière a été récrite en une fois, son sens gardé :
 | P-3 | « Effort tranchant : 100 % de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé… » |
 | P-4 | b_m = t_y tant que k n'est pas transcrit (très conservatif sous charge concentrée) |
 | P-5 | pression locale admissible du fabricant ; sans elle, un répartiteur efficace est exigé |
-| P-7 | chape non durcie : ni engin ni étai |
+| P-7 | chape non durcie : pas de calcul, tables d'étaiement du fabricant (24/12/2026 ; avant : « ni engin ni étai ») |
 | P-8 | étais en place : portée réduite, report sur l'étage inférieur non modélisé |
 | P-9 | effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU, γQ sur la charge |
 | P-11 | moment de fissuration : une ligne d'information en service |
@@ -594,3 +605,291 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
   profilé (« HEB 140 ») sous une charge, « E1 · Grue araignée (…) » sur « P2 · 40 kN » — ; à l'étape 5, avec les dessins.
   Les trois autres registres sont vides : les « (P-n) » ne restent que dans l'état d'une note ENREGISTRÉE avant l'étape 4
   (le texte du gabarit y est recopié), que l'étape 5 migre.
+
+## 13 · Second audit du 23/12/2026 — résistances et partages de charge
+
+Un second audit indépendant a recalculé le module depuis la norme, puis une contre-vérification a refait chaque constat par
+un autre chemin. Les corrections ci-dessous sont du 24/12/2026 ; chacune est tenue par une section de
+`tests/test_audit2_plancher_moteur.py` (l'état du constat, son recalcul à la main, une relation balayée sur plusieurs états),
+qui rougit quand on retire la correction.
+
+**CROI-10 · Dalle et prédalle : le coefficient acier est 1,5, celui des moments de service (méthode du bureau, P-10 ; le 1,15 de
+l'EN 1992-1-1 §2.4.2.4 vaut à l'ELU). CRITIQUE.** L'étude avait copié 1,15 à la place du « coefficient acier ELS » qu'elle
+citait ; toute dalle neuve dont l'acier limite le moment avait 30 % de résistance en trop, et le module Dalles jugeait
+autrement la même dalle. γs se lit désormais à UNE source, la dalle neuve du module Dalles
+(`beton.dalle.entree.DEFAUTS_DALLE`, par `modele.GAMMA_S`) ; plus aucun 1,15 n'est écrit au plancher, et un test lie la
+VALEUR, plus seulement la formule. Une note enregistrée avec moins de 1,5 garde sa valeur, mais ne conclut plus seule : une ligne
+rouge sous le verdict (« coefficient acier γs = 1,15 sous des moments de service, 1,5 dans la méthode »), l'état « À vérifier »,
+et la même phrase dans la conclusion de la note. Les hourdis, au M_Rd du catalogue, ne sont pas concernés.
+C30/37, h 0,20, d 0,17, As 524, L 5,20 m, 4 kN/m² : « Conforme · 87 % » → « Non conforme · 114 % », comme aux Dalles (114 %) et comme
+à l'ELU (43,1 pour 37,4 kN·m/m, 115 %). Sur 40 dalles au hasard, le taux de flexion est celui du module Dalles à 10⁻⁶ près, et le
+taux à l'ELU ne le dépasse pas de plus de 15 % (40 % avec 1,15). Cas gelés : `dalle_etai` 582 → 759 %, `predalle_etais_filiere`
+230 → 300 % (la flexion seule, × 1,5/1,15) ; les hourdis inchangés.
+Une dalle ou une prédalle sous l'armature minimale est « À vérifier » (relecture du 24/12/2026) : le module Dalles la dit non conforme, le plancher la
+disait « Conforme ». La limite est la sienne, ses coefficients lus chez lui (`resistances.As_min` : max(0,26·f_ctm/f_yk ; 0,0013)·b·h, EN 1992-1-1
+§9.3.1.1). C30/37, h 0,20, As 251 mm²/m, L 3 m, 1 kN/m² : « Conforme · 53 % » → « À vérifier · 53 % », « sous l'armature minimale de 302 mm²/m ».
+
+**CROI-12 · La note se refait avec ce qu'elle écrit.** La ligne de données d'une dalle ou d'une prédalle écrit γs et le fyd
+qu'il donne (« γs 1,5 (fyd 333,3 MPa) ») : les notes à 1,15 et à 1,5 se lisaient pareil. La règle des combinaisons (page 2 et vue
+« Méthode ») écrit les γG et γQ du CAS (`methode.sections`), plus ceux par défaut. En cherchant chaque nombre saisi qui
+change le calcul dans le texte de la note, trois autres manquaient, écrits désormais dans les hypothèses : k de la largeur
+efficace, αcc (avec γc) des effets locaux, et les parts C.1 fournies par le bureau. La relecture en a trouvé d'autres, que les corrections
+ci-dessous avaient mis dans le calcul : la masse de chaque répartiteur (page 2, avec sa fiche), et, de hourdis posés, les âmes b, b_w, Σb_w, T_Ed et
+V_ET de la torsion la plus forte (hypothèses ; `methode.phrase_torsion`).
+
+**BOIS-01 · Prédalle dont la chape n'est pas durcie : pas de calcul (P-7, étude § 3.3).** Avant le durcissement, seule la peau
+préfabriquée travaille ; le moteur jugeait un stock, ou le seul poids propre, avec la résistance de la dalle FINIE. C'est un
+refus quelles que soient les charges, avec le renvoi aux tables d'étaiement du fabricant ; le message ne conseille plus de
+« ne garder que des stocks ». L = 4 m, As 785, stock de 5 kN/m² : « Conforme · 42 % » (52,2 kN·m/m admis pour une peau de
+60 mm qui en vaut 3,5) → refus ; sans charge : 23 % → refus.
+
+**BOIS-02 · Filière dans le sens porteur : elle ne répartit pas la flexion du plancher (équilibre ; étude § 6.4, « utile
+seulement pour le local »).** Le moteur étalait la charge uniformément sur toute la longueur du profilé. Cette pression
+suppose qu'il porte P·l/8 (54 kN·m pour 40 kN sur 7,2 m) ; une IPE 80 en vaut 4,7 : elle plie, et la charge reste où elle est.
+Désormais, pour la flexion et le tranchant, chaque charge garde SA place (x et y), que la filière soit souple ou raide —
+sous un profilé vraiment raide (HEB 300) le calcul est prudent. La filière n'étale que l'effet LOCAL (membrure d'un
+hourdis, pression localisée et poinçonnement d'une dalle), sur a + 2c : c est la console que porte le profilé sous
+p = γQ·P/(a + 2c), p·c²/2 ≤ W_el·fy/γM0, soit c = (2M + √(4M² + 2·F_d·M·a))/F_d, plafonnée au bout du profilé
+(`repartiteurs.console_filiere`). Une charge excentrée sur la semelle n'emploie que la partie symétrique autour d'elle,
+comme un plateau décalé. Le partage par les raideurs, M/(1 + EI_f/EI_h), n'est pas pris : il demanderait de vérifier
+aussi la flexion du profilé.
+SP 200-5-2X, L 7,2 m, 40 kN sur une IPE 80 de 7,2 m : « Conforme · 71 % » → 111 % (contact de deux poutres : 110 %) ;
+SP 265-6X, 30 kN : 87 → 125 % ; prédalle L 6, 80 kN : 84 → 120 % ; poinçonnement sous une IPE 80 de 5 m (90 kN, d 170) :
+9 → 35 %. Le stabilisateur de 250 kN sur une HEB 140 de 1,2 m (F7) garde ses 84,5 % : le profilé y porte toute sa longueur.
+
+**BOIS-20 · Une charge passée par une filière en travers ne passe plus par les parts de l'annexe C (étude § 4.2 : « Annexe C
+et filière ne se cumulent pas »).** Le moteur partageait deux fois : la filière entre les hourdis, puis chaque réaction
+entre voisins. Chaque hourdis reçoit maintenant la réaction de la filière, entière, et aucun joint n'est chargé par elle ;
+une charge posée directement, ou sur une filière dans le sens porteur (qui la laisse sur son élément), se partage comme
+avant (`verification.par_filiere_en_travers`, que la fenêtre d'un élément emploie aussi). SP 200-6X, 34 kN sur une HEB 140
+de 3,6 m, parts 0,5 et 0,25 : H4 porte 12,2 → 14,9 kN, « 97 % » → 107 %. Cas gelé `hourdis_mrt_filiere` : l'élément le
+plus chargé sous la filière passe de 93 à 106 % (le taux du cas, 109 %, est celui de H2, hors de la filière : inchangé).
+
+**BOIS-03 · Tranchant d'un hourdis en zone fissurée : « non vérifié, à demander au fabricant » (EN 1992-1-1 §6.2.2, EN 1168
+§4.3.3.2.2).** Les 53 V_Rd,c du catalogue suivent la formule de la zone NON fissurée, (6.4). Une charge concentrée posée à
+1 ou 2 m d'un appui fissure l'élément avant ; là vaut (6.2.a), qui demande la précontrainte, que le fabricant ne publie
+pas : rien n'est calculé, une ligne `zone_fissuree` le dit et le cas est « À vérifier », jamais « Conforme » tout court.
+La règle, sous chaque charge concentrée (étançon, pied d'engin, file, réaction d'une filière ; pas un stock) :
+M_Ed(x) > M_cr du fabricant, ou 0,54·M_Rd s'il n'est pas saisi, **et** V_Ed(x) > 0,43·V_Rd (`resistances.limites_fissuration`).
+Ce sont les plus petits rapports M_cr,d/M_Rd et (6.2.a)/V_Rd des 53 variantes Ergon 2018, sections relevées sur leurs coupes,
+pertes de 25 %. La limite sur l'effort tranchant remplace la distance à l'appui (« entre d et 2,5 m environ ») : à 2,5 m un
+hourdis de 400 ou de 500 mm peut encore être en défaut, et sans elle la ligne sortait aussi là où (6.2.a) tient.
+Mesures : les 300 états de la contre-vérification (dits conformes de 55 à 100 %, charge à 0,6–2,5 m) — 30 en défaut avec 15 %
+de pertes, 54 avec 25 % : tous portent la ligne ; elle paraît sur 149 états, au lieu de 223 sans la limite sur V_Ed.
+200 états sous charge répartie seule : aucune ligne (V_Rd y est dans son domaine : pire rapport 0,95 sur 1 232 cas).
+SP 320-6, L 9 m, 95 kN en x 1,5 et SP 400-7, L 10 m, 120 kN en x 1,8 : « Conforme, attention · 97 % » → « À vérifier · 97 % ».
+Une filière proposée lève la réserve quand une autre le peut, et l'étoile du sélecteur ne va plus à un choix qui la laisse.
+La règle est écrite dans la méthode et dans la bibliothèque des hourdis. Cas gelés `hourdis_mrt_plateaux` et
+`hourdis_mrt_filiere` : deux lignes de plus (H2 et H7), aucun taux ne bouge.
+
+**BOIS-08 · Hourdis « posés » : la torsion d'une charge hors de l'axe s'ajoute à l'effort tranchant (EN 1168 §4.3.3.2.2).**
+Aux joints non remplis, rien ne retient un élément chargé hors de son axe ; le résultat était celui de la même charge posée
+sur l'axe. Une ligne « torsion » par élément tordu : V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd, à l'appui le plus chargé, avec
+T_Ed = |Σ γ·R·e| — R la réaction de chaque charge à cet appui (γ_Q ; γ_G pour le poids d'un répartiteur), e l'écart SIGNÉ à l'axe
+du centre de ce que l'élément porte (deux charges symétriques s'annulent, un stock sur toute la largeur ne tord rien). b_w est l'âme extrême, Σb_w la somme
+des âmes, b la largeur, à l'axe neutre, lues sur la coupe du catalogue (`beton.hourdis.catalogue.ames`) : 34,4, 264,6 et
+1 157,2 mm pour un SP 200, dont la clé du joint creuse l'âme de rive (53,5 mm à la cote). La relation est refaite par le flux
+de Bredt ; le texte de l'EN 1168 n'a pas été relu, et b y est pris à l'axe neutre (avec la largeur totale de 1 196 mm, 146 % au lieu
+de 148). Sans ces cotes (fiche libre, hauteur ou largeur changée) : « torsion non vérifiée », état « À vérifier », dès que
+l'écart dépasse 5 cm à un appui. Clavetés ou chapés : pas de ligne, les joints reprennent la torsion (l'hypothèse de l'annexe C),
+elle n'est pas chiffrée. Le taux de l'élément (plan, étançons, proposition de filière) est celui de la torsion quand elle gouverne.
+SP 200-6X posés, L 7,2 m : 40 kN en (0,5 ; 3,9), 85 → 148 % ; 55 kN sur le joint, la position proposée par défaut, 68 → 131 % ;
+SP 200-5-2X, 45 kN en (0,6 ; 5,1), 88 → 154 % ; SP 265-6X, 80 kN sur le joint, 67 → 114 %. Sur 250 états « posés » dits
+conformes tirés par la contre-vérification, 55 dépassaient V_Rd : 0 aujourd'hui. Aucun cas gelé n'a de hourdis posés.
+Elle se juge aux appuis ET des deux côtés de chaque charge (relecture du 24/12/2026) : deux charges posées de part et d'autre de l'axe se
+compensent aux appuis, pas entre elles. SP 150-9X posés, L 4,5 m, 28 kN en (0,4 ; 4,5) et 32 kN en (1,1 ; 3,9) : 90 % aux appuis, 110 % juste après la
+première charge, où la ligne et la fenêtre se lisent alors ; de même pour l'écart de 5 cm quand les âmes ne sont pas connues.
+La torsion compte aussi en zone fissurée (BOIS-03 ; relecture du 24/12/2026) : l'effort comparé à 0,43·V_Rd, de chaque côté d'une charge, est
+V_Ed + V_ET, plus V_Ed seul. SP 150-7X posés, L 4,2 m, 28 kN en (1,01 ; 4,5) : 38 kN sous la limite de 43, mais 92 avec la torsion —
+« Conforme, attention · 99 % » → « À vérifier · 99 % ». Sur 300 états posés dits conformes, 10 dépassaient (6.2.a) avec la torsion : 0 aujourd'hui.
+
+**BOIS-07 · Le module E d'une filière suit son matériau (EN 338 ; étude § 5.2 : la rigidité relative décide du partage).** La
+fiche « Nouvel élément » proposait 210 000 MPa et les gardait quand on choisissait un bois : la filière, 10 à 19 fois trop
+raide, partageait la charge presque également et l'élément chargé paraissait déchargé. E se lit maintenant au même endroit que
+le matériau (`bibliotheque.module_E`) : 210 000 MPa pour un acier, E_0,mean de la classe pour un bois, lu dans
+`bois/poutre/donnees.py` — C24 11 000, azobé (D70) 20 000 ; vide pour l'OSB et « Autre », et exigé pour une filière. Un E absent
+d'un fichier vaut celui du matériau, ou « module E absent » (plus jamais 210 000 par défaut). Une fiche déjà enregistrée garde
+SA valeur, que le calcul emploie ; si elle sort de 0,5 à 1,5 fois celle de son matériau, un avis rouge le dit à l'écran et dans
+la note (`etat.avis_E_enregistre` ; une valeur de calcul ou une classe voisine n'en reçoit pas ; « Autre » n'a pas de E à
+comparer ; E ne sert pas à un plateau). SP 265-6X, L 7,2 m : C24 150 × 300, 40 kN, 84 → 101 % ; azobé 150 × 200, 35 kN, 82 → 103 %.
+Sur 200 filières en bois à E laissé, dites conformes, 27 dépassaient 100 % avec le vrai E.
+
+**BOIS-21 · Les résistances d'une fiche ne se lisent que pour SA largeur d'élément (catalogue : valeurs par élément de
+1 200 mm).** Changer « largeur d'élément » divisait la charge de chaque hourdis et gardait la résistance entière. Aucun
+prorata n'est inventé : tant que M_Rd ou V_Rd EMPLOYÉS (avec chape si elle est admise) sont ceux de la fiche du type et que la
+largeur n'est pas la sienne, c'est un refus nommé (« M_Rd et V_Rd de « SP 200-6X · Ergon 2018 » valent pour un élément de 1,20 m ;
+à renseigner pour 0,60 m » ; « M_Rd avec chape » quand c'est elle qui sert), état « À compléter », sans taux. Saisir les valeurs de l'élément rétréci lève le refus. L'élément de
+1 196 mm et son module de 1 200 mm sont la même largeur (tolérance 5 mm, `modele.TOLERANCE_LARGEUR`) ; une fiche du fichier a la
+sienne aussi ; la fiche générique n'en a pas (`bibliotheque.selon_la_fiche`). L'inertie de la fiche, qui ne sert qu'à la raideur
+sous une filière, reste à ressaisir avec elles. SP 200-6X, L 7,2 m, 5 kN/m² en 16 × 0,60 m : « Conforme · 58 % » (115 % en
+8 × 1,20 m) → refus ; largeur publiée de 0,89 m, 15 kN : 93 % → refus.
+
+**BOIS-22 · Le poids des tôles et des filières est une charge permanente du plancher (EN 1990, équilibre).** La masse des
+fiches ne servait qu'à trier les choix. G = masse (× longueur) × 9,81·10⁻³ kN, avec γG = 1,35 (1 en valeurs admissibles de
+service), s'ajoute aux poids propres : une tôle sous l'appui qu'elle porte ; une filière en travers sur les éléments qui en
+reçoivent une réaction, selon la largeur qu'elle en couvre ; une filière dans le sens porteur le long du profilé. Ce poids reste
+sur l'élément touché (les parts C.1 ne le partagent pas), entre dans la flexion, l'effort tranchant, la torsion d'un hourdis
+posé, la zone fissurée et le moment de service, et dans le moment et le tranchant par mètre d'une dalle ; les effets locaux
+(membrure, pression localisée, poinçonnement) restent ceux de la charge concentrée seule, et la flexion propre de la filière
+néglige toujours son poids. Une fiche sans masse : même calcul, et la ligne « poids de « … » non compté ». La proposition d'une
+filière et le choix d'un plateau jugent avec lui. SP 265-6X, L 7,2 m, 60 kN : IPE 750 × 196 de 2,40 m (474 kg), 99,99 → 105,3 %, non
+conforme ; la proposition devient une IPE 330 de 4,80 m, 97,3 %. Sur 40 propositions appliquées, 8 dépassaient 100 % avec leur
+poids : 0 aujourd'hui. Cas gelés : `hourdis_mrt_plateaux` 101,7 → 102,5 %, `predalle_etais_filiere` 229,0 → 230,2 %,
+`hourdis_mrt_filiere` H7 105,7 → 106,4 % (le taux du cas, 109 % en H2, ne bouge pas), `dalle_etai` (sans répartiteur) inchangé.
+Avec le poids de la tôle, les états ci-dessus passent de 148 à 150 % et de 131 à 132 % (BOIS-08), de 97 à 98 % (BOIS-03).
+
+**BOIS-23, et le reste de F7 (§ 11.2) · Des charges voisines se jugent aussi ensemble (EN 1992-1-1 §6.4.2(1) et §6.7(2)).**
+Chaque charge, et chaque morceau d'une filière en travers ou d'une file d'étais, avait son contour de poinçonnement complet :
+la même charge saisie en deux moitiés voyait son taux divisé par deux. Des semelles à moins de 4d l'une de l'autre (leurs
+contours à 2d se recouvrent) sont désormais jugées une par une ET ensemble : Σ P sur le plus court contour qui les entoure,
+u1 = le tour de leur enveloppe convexe + 4π·d, ou celui de bord (`resistances.contour_groupe`). Dans chaque voisinage, le
+groupe le plus défavorable a sa ligne (« poinçonnement sous T1 + T2 ») s'il dépasse la pire des charges seules ; le nu des
+semelles et la pression localisée suivent la même règle, à moins de h (leurs aires de diffusion se recouvrent). La recherche
+part de chaque charge et ajoute la voisine qui monte le plus le taux (`verification._groupes_voisins`) : sur 1 500 dalles
+tirées au sort, le pire de tous les sous-ensembles, recalculé par une autre route, à 10⁻⁶ près. Une file d'étais est jugée
+entière, quel que soit le pas de son découpage (la semelle réelle de chaque étai n'est pas saisie : elle reste à vérifier à
+part) ; une filière en travers, sur ses morceaux réunis. Un stock n'entre dans aucun groupe : charge répartie (P-5), son
+tranchant est jugé par mètre. Même règle sous la membrure d'un hourdis : Σ P sur l'aire que couvrent des pressions qui se
+recouvrent. Dalle h 0,20, d 0,17, L 5 m, As 2 000 : 2 × 70 kN au même point, 37 → 75 % (comme 140 kN) ; quatre fois 60 kN en
+carré de 0,20 m, 32 → 99 % ; deux fois 80 kN à 0,30 m, 43 → 70 % ; file de 2 m à 60 kN/m, 8 → 28 % ; HEB 140 de 3 m en travers
+sous 250 kN (L 6 m, As 785), 31 → 48 %. Aucun verdict ne bascule sur 4 500 dalles tirées au sort, du C25/30 au C40/50 : la flexion ou l'effort tranchant
+gouvernent avant. Cas gelés : des lignes en plus dans `dalle_etai` (la file) et `predalle_etais_filiere` (la filière), aucun taux
+ne bouge.
+
+**BOIS-11 · L'effet du découpage sur le moment d'une dalle : gardé, il est du côté sûr.** Chaque morceau d'une charge étendue reçoit
+sa propre largeur efficace, les largeurs voisines se recouvrent et s'ajoutent : sans k, un stock posé sur toute la dalle pèse 1,17 fois
+(h = 0,30 m) à 1,47 fois (h = 0,15 m) la même valeur saisie en « charges présentes », ce que la méthode annonce déjà (« très
+conservatif sous charge concentrée »).
+
+**Effet sur les cas de référence du site** (`tests/reference_refonte/plancher.json`, chaque écart classé) :
+
+| Cas | Avant → après | Constats |
+|---|---|---|
+| exemple « hourdis » | « Conforme, attention · 96 % » → « À vérifier · 96 % » (H2 en zone fissurée, comme H3 et H7 ; tranchant 95,6 → 96,2 %) ; H3 et H6 66 → 65 % et 61 → 59 %, H4 et H5 59 → 60 % | 03, 20, 22 |
+| exemple « dalle » | « Conforme, attention · 96 % » → « Non conforme · 127 % » (γs = 1,5 : 95,6 → 124,6 % ; le poids de quatre tôles de 100 kg : 127,1 %) ; enregistré avant (γs = 1,15) et rouvert : « À vérifier · 97 % » ; l'exemple reçoit depuis l'acier qu'il lui faut, 1 131 mm²/m (Ø 12 tous les 100 mm) au lieu de 785 : « Conforme · 88 % » ; poinçonnement 9 → 12 % (deux roues et la file d'étais, ensemble) | CROI-10, 22, 23 |
+| hourdis en valeurs de service | « Conforme », 65 → 66 % | 20, 22 |
+| hourdis non conforme, sa filière retirée | trois lignes « zone fissurée » de plus ; le verdict reste « Non conforme » | 03, 22 |
+| exemple « prédalle » (chape non durcie) | le refus reste, son texte change | 01 |
+| les cinq autres | aucun nombre du calcul ; la page « Méthode » seule | — |
+
+## 14 · Second audit du 23/12/2026 — états, positions admissibles, répartiteurs, saisies
+
+La suite du § 13 : ce que l'écran et la note DISENT du calcul, les répartiteurs, les saisies. Corrections du 24/12/2026, chacune
+tenue par une section de `tests/test_recalcul_plancher_ecran.py` (l'état du constat, son recalcul à la main dans la docstring, une
+relation balayée sur des états tirés au sort), qui rougit quand on retire la correction (36 mutations, une correction retirée à la fois).
+Les états « avant → après » sont ceux des constats. Sur 424 états tirés, le résultat du moteur ne change que là où une pièce est en
+bois ou une plaque déclarée rigide, et dans l'effort écrit des filières et des joints (BOIS-15).
+
+**« À vérifier » : une ligne qui empêche de conclure.** Une vérification « non vérifiée » qui empêche de conclure porte `a_verifier` ;
+`verifier()` les rend dans `a_verifier` et le statut « ok » devient « attention ». L'écran et la note disent « À vérifier », jamais
+« Conforme », avec les objets et le motif écrits une fois (`operations.a_verifier`). Une valeur seulement à transcrire (P-4, P-11,
+P-15) garde « Conforme » et sa ligne.
+
+**BOIS-05 et BOIS-04 · Les positions admissibles d'un engin.** Une position est admissible quand le cas y est conforme, tout court : le
+balayage ne regardait que le taux, or « répartiteur exigé » n'en a pas. Les positions se rendent en ZONES d'un seul tenant
+(`verification.balayer`, `zones`), toutes écrites ; la phrase ne gardait que la première et la dernière. Le bandeau a la couleur de
+l'état de chaque position (vert, rouge, ocre pour « à vérifier ») ; la courbe du taux s'interrompt là où le moteur refuse. Quand c'est
+un répartiteur qui manque, la phrase le dit et le conseil n'envoie plus au balayage ; la note l'écrit à la place du taux, comme l'écran
+(elle imprimait « nok », le mot du moteur). Nacelle, 4 × 8 kN, SP 320-11, sans répartiteur :
+« de 0,85 à 6,35 m (56 positions sur 56) » → « Aucune position admissible : répartiteur exigé. » Étançon de 25 kN, SP 200-4X : « de 0,00 à
+7,20 m (22 sur 73) », 146 % au milieu → « de 0,00 à 1,00 m et de 6,20 à 7,20 m ». Nacelle sur tôles, SP 200-6X : « de 0,85 à 6,35 m » → « de
+0,85 à 1,15 m et de 6,05 à 6,35 m ». La dernière position (un pied sur l'appui B) n'est plus perdue par l'arrondi de la machine.
+Les positions conformes sauf une ligne « à vérifier » (la zone fissurée et la torsion du § 13, une plaque sans pression) sont nommées
+à la suite (`zones_a_verifier`), et la phrase commence par elles quand aucune n'est admissible tout court : l'exemple « hourdis », lui-même
+« À vérifier · 96 % », disait seulement « Aucune position admissible » → « Positions à vérifier du centre de l'engin : de 3,45 à 3,75 m … ;
+aucune n'est admissible telle quelle ».
+
+**BOIS-14 · Le bloc « Appuis de E1 ».** Un appui se rattache à l'élément qui le porte par la règle du moteur
+(`operations.element_porteur`) ; au bord y = B, il n'en avait aucun. Le bloc a l'état de la pire vérification de ses appuis — les
+éléments qu'il charge, l'effet local, son plateau ou sa filière —, et non du seul taux de flexion. MRT 2150, deux pieds en y = B :
+« — » et « Conforme · 37 % » → « porté par H8 » et 94 %. Nacelle sans répartiteur, SP 320-11 : « Conforme · 29 % » → « Non conforme · 29 % »,
+« répartiteur exigé » dans la ligne. Une réserve de l'élément porteur (« à vérifier ») laisse son taux à l'appui ; le bloc la dit.
+
+**BOIS-06 · Un répartiteur en bois : l'écrasement et le cisaillement (EN 1995-1-1 §6.1.5 et §6.1.7, EN 338).** La flexion seule était
+vérifiée. `repartiteurs_bois.py` ajoute, à l'ELU : l'écrasement sous la semelle, γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, l_ef = a + 30 mm de
+chaque côté (au plus le débord, a, et la moitié de l'espace jusqu'à la charge voisine) ; le cisaillement d'une filière,
+1,5·γQ·V/(k_cr·b·h) ≤ f_v,d, V lu à h du bord de la semelle. **k_c,90 = 1,25** pour un résineux massif : la pièce est posée sur le plancher,
+un appui continu (§6.1.5(3)) ; le 1,5 du §6.1.5(4) vaut pour des appuis discrets, à 2h au moins de la charge. 1,0 pour l'azobé, et quand deux
+charges sont à moins de 2h (l'espace se lit au micromètre : à 2h exactement, 1,25 partout). f_c,90,k et f_v,k sont ceux de la classe
+(`bois/poutre/donnees.py`), réduits comme la résistance f de la fiche l'est de f_m,k, au plus 0,90/1,30. OSB et « Autre » (un chêne, un
+lamellé) : une filière rectangulaire est « À vérifier », un plateau aussi, pour son écrasement et pour son étalement en travers du fil
+(relecture du 24/12/2026 : il passait sans un mot, 30 % au lieu des 132 % du C24, 88 % au lieu de 118) ; de même une fiche en bois à qui
+l'on a donné un profilé du catalogue. Un profilé d'acier ne change pas.
+C24 100 × 300, L 2,4 m, 80 kN, semelle 150 : « Conforme · 63 % » → écrasement 264 %, cisaillement 89 %. Plateau C24 600 × 600 × 75, 60 kN :
+« Conforme · 30 % » → 132 %.
+Une semelle posée au bord ou au bout du bois n'appuie que sur la partie symétrique autour de l'axe de la charge : la résultante passe
+sous elle. C'est la règle d'un plateau décalé (F2) et d'une filière dans le sens porteur (BOIS-02), écrite une seule fois
+(`modele.Filiere.autour`). C24 100 × 200, 20 kN, semelle 150 : à 30 mm de l'axe du bois, 40 mm de contact au lieu de 100, 66 → 165 % ; à
+40 mm du bout, 96 → 126 %.
+
+**BOIS-09 · Une plaque « déclarée rigide » se prend avec la pression que son fournisseur publie (étude § 5.1).** Sans elle, la plaque
+livrée comptait entière sans un mot. Elle est maintenant « À vérifier », la plaque nommée, et n'est pas un répartiteur efficace d'un
+hourdis (P-5). La fiche a deux champs de plus : « déclarée rigide » et la pression admissible, en N/mm². Dalle, 40 kN : « Conforme · 94 % »
+→ « À vérifier · 94 % » ; SPZ 500, 150 kN : « Conforme · 36 % » → « Non conforme, répartiteur exigé » ; avec 0,10 N/mm² saisis, 150 %, avec 0,20,
+75 %.
+
+**BOIS-13 · L'axe d'une charge doit être sur le profilé d'une filière.** La condition du 28/11/2026 (F1) admettait une semelle qui touche
+encore la filière, son axe dehors : la filière verserait. En travers |x − x_fil| ≤ b_semelle/2 ; dans le sens porteur |y − y_fil| ≤
+b_semelle/2 et x entre les deux bouts. Étançon de 53 kN poussé de 0,22 m hors de l'axe d'une HEB 140 : « Conforme, attention · 99 % », le
+taux figé depuis l'axe → refus dès 0,07 m. Avant ce bord, les réactions de la filière sont posées sous la charge (sous la résultante, s'il y
+en a plusieurs), et ne pressent que la partie de la semelle symétrique autour d'elle : l'équilibre ne les laisse pas sous l'axe du profilé
+(relecture du 24/12/2026). Le même étançon à 0,07 m : 99,1 → 100,7 %, non conforme. Le poids du profilé reste sous son axe. Une charge
+sur l'axe ne change pas.
+
+**BOIS-15 · L'effet d'une ligne est l'effort de calcul.** Le taux d'une filière et d'un joint comptait γQ, l'effet imprimé non : la note
+écrivait « 10,7 kN·m · 50,7 kN·m · 32 % ». Pour toute ligne chiffrée, taux = E/R ; la valeur de service reste dans `E_service`. La note :
+« 16,0 · 50,7 · 32 % » ; un joint : « 11,5 · 20,0 · 86 % » → « 17,3 · 20,0 · 86 % ». Aucun taux ne change ; dans `tests/ref_chp.json`, E de trois
+filières et de 26 joints (× 1,5), et leur E_service.
+
+**BOIS-16 · Deux pièces ne tiennent pas à la même place.** La proposition posait une filière par appui, sans regarder les autres. Les
+appuis de même x dont les filières se toucheraient sont réunis sous une seule (`dimensionner_filiere`, `reunir`), et deux filières, deux
+plateaux, ou l'un et l'autre dont les emprises se recouvrent de plus d'un millimètre donnent un avis nommé, à l'écran et dans la note
+(`etat.avis_recouvrement`) ; le calcul de chacune ne change pas. Engin de quatre roues de 80 kN, SPN 200-4-6x : deux IPE 450 de 4,80 m superposées sur
+2,85 m → une IPE 500 de 6,00 m sous les deux roues de chaque essieu, 96 %. Une filière déjà posée garde sa place : un candidat qui la
+recouvrirait est écarté, et quand rien ne tient à côté, le texte la nomme (« … sans recouvrir F1 · HEB 140 »).
+Relecture du 24/12/2026 : un refus sur cinq était faux. Quand rien ne tient aux places centrées, les filières qui se gênent se glissent le
+long d'elles-mêmes, bout à bout ou à côté de celle qui est en place, chaque semelle restant entière sur la sienne (`_glisser_filieres`) :
+deux étançons à 2,86 m l'un de l'autre, deux IPE 220 de 3,00 m écartées de 7 cm, 94 %. Et un répartiteur exigé sous un autre appui n'écarte
+plus un candidat ; le texte dit ce qui reste (« Reste : répartiteur exigé sous T2 »).
+
+**BOIS-17 · Trois saisies ont leur borne.** φ d'une fiche d'engin : au moins 1, il amplifie la charge (EN 1991-1-1 §6.3.2.3) ; k du Heft 240 :
+au plus 2,5, celui d'une poutre sur deux appuis ; part du tranchant : au moins celle de l'élément chargé dans l'annexe C, 0,5 sans parts.
+Le motif est dans le message. φ = 0,1 comptait 4 kN par roue de 40 ; k = 25 (la virgule oubliée) faisait passer 85 % à 59 % ; une part de 0,
+132 % à 79 %.
+
+**BOIS-19 · Les bornes de la saisie se lisent aussi à l'ouverture d'une note.** Une seule lecture des bornes (`_hors_borne`,
+`_coherence`), pour la saisie et pour une note ouverte (`hors_bornes`) : la note s'ouvre, l'erreur en rouge, sans aucun taux ni note PDF
+jusqu'à la correction ; une longueur fausse ne se dessine pas. Les bornes hautes qui protègent le navigateur refusent le fichier, comme
+avant. Un fichier avec γQ = 0,5 : « Conforme · 67 % » au lieu de 125 % ; d = 0,35 sous h = 0,20 : 68 % au lieu de 146 % ; une largeur de
+prédalle nulle : un calcul sans fin.
+
+**BOIS-18 · Un plateau en bois massif n'étale la charge que de son épaisseur.** c = t·√(f/(3·p_Ed)) est la règle de l'acier, égal dans les
+deux sens. Le C24 et l'azobé ne portent presque pas en travers du fil, et le sens du fil n'est pas saisi : c ≤ t dans les deux sens (45° dans
+l'épaisseur). Azobé 800 × 800 × 80, semelle 300, 30 kN : aire comptée 800 × 800 → 460 × 460 mm, « Conforme · 88 % » → 118 %. L'acier
+ne change pas, ni un madrier de 600 × 250 × 75 sous une semelle de 100 mm et plus ; l'OSB et « Autre » gardent leur aire, « À vérifier » (BOIS-06).
+Un bois massif qui étale de toute son épaisseur est un répartiteur efficace d'un hourdis (P-5), même si ses bords dépassent : ce bois en plus
+ne sert pas, il ne rend pas le plateau moins bon (relecture du 24/12/2026 : l'azobé de 800 « exigeait un répartiteur » sur les 53 hourdis du
+catalogue, le même scié à 460 non). Une tôle que sa flexion empêche de travailler entière n'en est pas un, comme avant.
+
+**BOIS-10 · Le conseil d'un cas non conforme nomme une action possible.** Une file d'étais sur un hourdis du catalogue reste « Non
+conforme, répartiteur exigé » (P-5) ; comme rien ne se pose sous une file, le conseil dit de décrire chaque étai comme un étançon, ou de
+saisir p_adm de la membrure. Un cas sans engin ni étançon ne se voit plus proposer « une filière sous les appuis en défaut », ni par le conseil
+ni par le bouton. Les deux suivent la même liste (`operations.groupes_en_defaut`) : les appuis dont l'élément, l'effet local ou le plateau
+dépasse 100 % ; à défaut, ceux qui exigent un répartiteur ; jamais un appui déjà sur une filière, à qui le conseil dit « une filière plus
+longue ou plus raide » (relecture du 24/12/2026 : 16 conseils sur 94 menaient à « rien à proposer »). **À trancher par le bureau** :
+saisir l'entraxe et la semelle des étais d'une file (chaque étai deviendrait un appui qui accepte un plateau).
+
+**La note d'un cas de beaucoup d'appuis.** Le tableau des vérifications (page 1) passait sous l'encadré « Conclusion » dès sept appuis sur
+des plateaux en bois, et le site refusait la note. Quand la taille réduite ne suffit pas, les lignes d'un même plateau se réunissent en une,
+la pire, nommée par son appui et comptée (« plateau ×7 »), puis celles d'un même effet local (`note.REUNIES`). Une note qui tenait ne change
+pas (relecture du 24/12/2026).
+
+**Le § 13 et le § 14 ensemble.** Les deux séries de corrections ont été réunies le 24/12/2026 ; les contrôles « RÉUNION » de
+`tests/test_audit2_plancher_moteur.py` tiennent ce que l'une change à l'autre : le contact d'une semelle décalée sur un bois (BOIS-06, avec
+la règle de BOIS-02), les positions à vérifier du balayage (BOIS-04, avec BOIS-03 et BOIS-08), la fenêtre d'une filière en bois dans le sens
+porteur (elle n'est pas une poutre sur des ressorts), et une fiche à E = 0 dans un fichier, vide comme à la saisie (BOIS-07 et BOIS-19).
+Les états du § 14 sont refaits sans le poids des répartiteurs ; avec lui (BOIS-22) et la zone fissurée (BOIS-03) : étançon de 25 kN, 146 →
+148 % au milieu, les mêmes positions ; pieds en y = B, 94 → 95 %, « À vérifier » ; HEB 140 sous 53 kN, 99 → 100 %, « À vérifier » ; deux
+IPE 500 sous les essieux, 96 → 98 %, « À vérifier ». Dans l'exemple « hourdis », le joint H3 | H4 passe 8,6 kN en service au lieu de 14,0 (la
+charge d'une filière ne passe plus par les joints, BOIS-20) et 12,9 en calcul (BOIS-15). Les corrections venues des deux relectures
+indépendantes du 24/12/2026 se retirent une par une elles aussi : 37 mutations, toutes rouges.

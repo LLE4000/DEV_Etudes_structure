@@ -427,6 +427,27 @@ def _origine_txt(p: Dict) -> str:
     return f"reçue de la poutre {o['nom'] or '(sans nom)'}" + (f", le {o['date']}" if o.get("date") else "")
 
 
+def _majoration_txt(p: Dict) -> str:
+    """La majoration de la poutre d'où celle-ci vient, quand elle n'est pas celle d'ici : elle n'a pas suivi, parce que les deux
+    pourcentages ne couvrent pas la même chose (audit du 23/12/2026, BETO-07) ; « » sinon, ou pour une note d'avant."""
+    m = (p.get("origine") or {}).get("majoration")
+    if m is None or m == p["majoration"]:
+        return ""
+    recouvrements = "comptés à part" if p["recouvrements"]["actifs"] else "non comptés"
+    return (f"Majoration de la poutre : {C.nb(m)}{C.NBSP}%, forfait avec recouvrements et ancrages ; ici {C.nb(p['majoration'])}{C.NBSP}%, "
+            f"chutes et ligatures, recouvrements {recouvrements}.")
+
+
+def _retour_txt(p: Dict) -> str:
+    """Le retour d'étrier réglé dans la poutre d'où celle-ci vient, quand ce n'est pas celui d'ici : il n'a pas suivi non plus
+    (24/12/2026) ; « » sinon."""
+    r = (p.get("origine") or {}).get("retour")
+    if r is None or all(MO.retour_etrier(li["d"]) == 10.0 * r for ty in p["types_etriers"] for li in ty["lignes"]):
+        return ""
+    return (f"Retour d'étrier de la poutre : {C.nb(r)}{C.NBSP}cm ; ici max({C.nb(MO.RETOUR_K)}{C.NBSP}Ø ; "
+            f"{C.nb(MO.RETOUR_MIN)}{C.NBSP}mm).")
+
+
 # ------------------------------------------------------------------ la colonne de gauche : les rubriques
 def _rubrique_poutre(p: Dict) -> str:
     s = C.ligne("Forme", _segments_forme(p), "", "La forme de la section : rectangulaire, un talon à gauche, un talon à droite ou "
@@ -915,7 +936,8 @@ def resultat(etat: Dict) -> Dict:
     msgs = "".join(C.message(C.esc(a)) for a in avis)
     if o:
         msgs += C.message(f"<b>Poutre {C.esc(o)}</b> (module « Poutres béton armé ») : ses sections sont devenues les tronçons ; "
-                          "régler ici où s'arrêtent les barres, les zones d'étriers, les retours.")
+                          "régler ici où s'arrêtent les barres, les zones d'étriers, les retours."
+                          + "".join(f"<br>{x}" for x in (_majoration_txt(p), _retour_txt(p)) if x))
     if suivis:
         msgs += C.message("Ont suivi : " + C.esc(" ; ".join(suivis)) + ".")
     blocs = _bloc_familles(r) + _bloc_diametres(r) + _bloc_beton(r) + (_bloc_note(etat, resultats) if len(etat["poutres"]) > 1 else "")

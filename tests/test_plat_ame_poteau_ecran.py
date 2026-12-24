@@ -121,8 +121,9 @@ chk("« Dessin interactif » en tête de la colonne dessin, titre court et barre
     "fpc_ui_composant" in w and "Plat d'âme sur poteau" in t and "version 1.0" in t
     and {"fpc_btn_retour", "fpc_btn_home", "fpc_btn_save_dl", "fpc_btn_pdf", "fpc_btn_reset"}
     <= {b.key for b in list(at.button) + list(at.get("download_button"))})
-chk("γM1 (ANB belge) exposé dans les avancés, défaut 1,10 ; γMu caché tant qu'il n'y a pas de tying",
-    at.session_state["fpc_g_M1"] == 1.1 and "fpc_g_Mu" not in w)
+# (24/12/2026, CROI-04 : le harnais suit — 1,10 → 1,00)
+chk("γM1 (ANB belge) exposé dans les avancés, défaut 1,00 ; γMu caché tant qu'il n'y a pas de tying",
+    at.session_state["fpc_g_M1"] == 1.0 and "fpc_g_Mu" not in w)
 chk("onglet par défaut : Vérifications ; Tableau 3.3 replié, verdict dans le titre",
     at.session_state["fpc_ui_onglet"] == "Vérifications"
     and "Cisaillement du groupe" in t and "Pinces et entraxes (Tab. 3.3) : conforme" in expanders(at))
@@ -349,7 +350,7 @@ chk("page 1 : le cas d'appui est dans l'en-tête ET dans les hypothèses",
     "appui : aile du poteau" in n1 and "Appui sur l'aile" in n1)
 chk("page 1 : le moment apporté au POTEAU est imprimé (il ne vit nulle part ailleurs)",
     "Au poteau VEd·e = 40,0 kNm" in n1)
-chk("page 1 : γM1 ANB écrit dans les hypothèses (lot DH, étape 4, P8 : avec son « = », le contrôle SUIT)", "γM1 = 1,10 (ANB)" in n1)
+chk("page 1 : γM1 ANB écrit dans les hypothèses (lot DH, étape 4, P8 : avec son « = », le contrôle SUIT ; 1,10 → 1,00 le 24/12/2026, CROI-04)", "γM1 = 1,00 (ANB)" in n1)
 chk("page 1 : la table « Poteau porteur » n'est PAS imprimée en cas (a)",
     "POTEAUPORTEUR" not in t1.replace(" ", "").upper())
 # la ligne « Notations » du pied : elle doit TENIR sur la largeur de la note (celle du calcul
@@ -388,7 +389,7 @@ chk("cas (b) : 2 pages, la table « Poteau porteur » EST imprimée, le cartouch
 chk("cas (b) : l'appui dans l'âme et le cisaillement local sont dits dans les hypothèses, "
     "et ce que la flexion hors plan devient dans l'alerte du bandeau",
     "Appui dans l'âme : cisaillement local un seul côté" in tb1
-    and "poinçonnement et chaînage vérifiés, traction ELU à justifier" in tb1)
+    and "poinçonnement et chaînage vérifiés, NEd à l'ELU à justifier" in tb1)
 with open("tests/ref_fpc.json", encoding="utf-8") as fh:
     REF = json.load(fh)
 nb = 0

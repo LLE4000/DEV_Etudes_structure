@@ -17,6 +17,7 @@ import re
 from typing import Dict, List, Optional
 
 from saf.fondation_grue import chassis as CH
+from saf.fondation_grue import geometrie as G
 from saf.fondation_grue import projet as PR
 from saf.fondation_grue import verification as V
 
@@ -100,16 +101,35 @@ def phrase(texte: str) -> str:
     return t if _SYMBOLE.match(t) else t[:1].upper() + t[1:]
 
 
+def et(noms) -> str:
+    """« P1 » ; « P1 et P2 » ; « P1, P2 et P4 »."""
+    noms = list(noms)
+    return (", ".join(noms[:-1]) + " et " if len(noms) > 1 else "") + (noms[-1] if noms else "")
+
+
+def jeux_a_finir(el: Dict) -> str:
+    """« jeu 2 : P4 à saisir » : les jeux de réactions commencés et pas finis (``projet.jeux_incomplets``) ; "" sans aucun. LA phrase
+    du résumé, de la rubrique Réactions, de la carte SOL, de la note, de l'export et de « Proposer »."""
+    return " ; ".join(f"jeu {j['numero']} : {et(j['manque'])} à saisir" for j in PR.jeux_incomplets(el))
+
+
 # les messages GRAVES d'une page de sol reprise avant le 28/11/2026 (elle n'a pas encore la clé « reserves ») : ce qu'ils disent
 MOTS_RESERVE = ("surestimé", "n'entre pas dans les résultats", "ordre de grandeur", "non calculable")
+# la position où k est lu, quand ce n'est pas le centre : (la clé de ``sol.theorie.POSITIONS``, son libellé — celui d'une page
+# reprise avant le 24/12/2026 —, dans la phrase)
+POSITIONS_SOL = (("bord_long", "Milieu du grand côté", "au milieu du grand côté"), ("bord_court", "Milieu du petit côté", "au milieu du petit côté"),
+                 ("angle", "Angle", "à l'angle"))
+ECART_SEMELLE = 0.10             # de la dalle : au-delà, le k d'une autre semelle n'est pas celui de la dalle
 
 
 def reserves_sol(el: Dict) -> List[str]:
     """Les RÉSERVES de la note de sol reprise (audit du 28/11/2026, SAF-E10 et SAFSOL-02) : ce que le module « Rigidité du sol »
     dit de ses k — une note « À compléter » (profil trop court : k surestimé ; un sondage écarté ou incalculable), une méthode
     qui n'est qu'un ordre de grandeur (« Théories »). Le Générateur SAF les dit sous « Repris de », dans la carte SOL et dans
-    la note, et ne conclut jamais « Conforme » avec elles. [] sans reprise, ou quand les k ne viennent plus de la note (retapés
-    à la main)."""
+    la note, et ne conclut jamais « Conforme » avec elles. Et (audit du 24/12/2026, GRUE-06 et GRUE-03) : k = q/w dépend de la taille
+    de la fondation et du point de calcul — la semelle de la note est comparée à la dalle du moment, à chaque calcul
+    (``_semelle_reprise``) ; une note « À compléter » ou au calcul impossible n'est jamais reprise sans un mot. [] sans reprise, ou
+    quand les k ne viennent plus de la note (retapés à la main)."""
     r = el["sol"].get("reprise") or {}
     page = r.get("page") or {}
     if not page:
@@ -118,8 +138,41 @@ def reserves_sol(el: Dict) -> List[str]:
     if not any(round(x["k"], 2) in repris for x in el["sol"]["k"]):
         return []
     if "reserves" in page:
-        return [str(t) for t in page.get("reserves") or []]
-    return [str(t) for t in page.get("messages") or [] if any(m in str(t) for m in MOTS_RESERVE)]
+        out = [str(t) for t in page.get("reserves") or []]
+    else:
+        out = [str(t) for t in page.get("messages") or [] if any(m in str(t) for m in MOTS_RESERVE)]
+    if not out and page.get("niveau") in ("c", "x"):
+        out = ["note de sol à compléter"]
+    # (avant le 24/12/2026, une page dont un sondage n'a pas de k — il s'arrête au-dessus de l'assise, sa pression nette est nulle — sortait
+    #  « Consultation », sans réserve : sa ligne le dit, « k non calculable », « — »)
+    if not out and "B" not in page:
+        sans = [str(li[0]) for b in page.get("blocs") or [] if isinstance(b, dict) for li in b.get("lignes") or []
+                if isinstance(li, (list, tuple)) and len(li) > 2 and str(li[2]).strip() == "—" and "non calculable" in str(li[1])]
+        out = [f"k non calculable pour {et(dict.fromkeys(sans))}"] if sans else []
+    return out + _semelle_reprise(el, page)
+
+
+def _semelle_reprise(el: Dict, page: Dict) -> List[str]:
+    """Ce qui sépare la semelle de la note de sol de la dalle : sa taille (plus de 10 % d'écart sur le petit ou le grand côté), la
+    position où k est lu (ailleurs qu'au centre). ``sol.page_resultats`` donne "B", "L" et "position" (None : la méthode n'a pas de
+    semelle) ; une page reprise avant le 24/12/2026 ne les a pas : ils se lisent dans son texte."""
+    if "B" in page:
+        semelle, position = (page["B"], page.get("L")), page.get("position")
+    else:
+        m = re.search(r"([\d.,]+)\s*×\s*([\d.,]+)\s*m\b", str(page.get("phrase") or ""))
+        semelle = tuple(C.lire_nombre(x) for x in m.groups()) if m else (None, None)
+        sous = [str(b.get("sous") or "") for b in page.get("blocs") or [] if isinstance(b, dict)]
+        position = next((cle for cle, lab, _ in POSITIONS_SOL if any(t.startswith(f"{lab} ·") for t in sous)), None)
+        if None in semelle and page.get("mode") in ("cpt", "profil"):
+            return ["taille de la semelle non connue"]
+    out = []
+    if None not in semelle:
+        a, b = sorted(float(x) for x in semelle)
+        c, d = G.petit_grand(PR.contour(el))
+        if abs(a - c) > ECART_SEMELLE * c + 1e-9 or abs(b - d) > ECART_SEMELLE * d + 1e-9:
+            out.append(f"k calculé pour une semelle de {dimension(semelle)} ; la dalle fait {dimension((round(d, 2), round(c, 2)))}")
+    ou = next((mot for cle, _, mot in POSITIONS_SOL if cle == position), None)
+    return out + ([f"k lu {ou} de la semelle, pas au centre"] if ou else [])
 
 
 def dimension(valeurs, unite: str = "m", nd: int = 2) -> str:
@@ -292,6 +345,8 @@ def _reactions(el: Dict) -> str:
                    f'{_x(["reactions", i, "-"], f"Retirer le jeu {i + 1}")}<div class="sf-p">{champs}</div></div>')
     entetes = '<div class="sf-jeu sf-jeu-h"><span class="n"></span><div class="sf-p">' + "".join(f"<span>P{p + 1}</span>" for p in range(4)) + "</div></div>"
     plus = E.plus(["reactions", "+"], "1", "jeu") if len(jeux) < PR.JEUX_MAX else ""
+    if jeux_a_finir(el):
+        plus += C.message(C.esc(phrase(jeux_a_finir(el))))
     return (f'<div class="row full sf-l-reac"><label><span>Réactions</span><span class="aide" title="En kN, grue non tournée ; les charges tournent '
             f'dans toutes les positions. Un tableau copié dans Excel (P1 à P4, un jeu par ligne) se colle dans un champ.">{C.icon("info")}</span></label>'
             f'{DS.numerotation()}</div><div class="sf-tab">{entetes}{lignes}</div>{plus}')
@@ -386,7 +441,7 @@ def formulaire(el: Dict, calc: Dict, s: Dict, carnet: List[Dict], sc: Optional[D
     appuis = ch["dims"].replace(" m", "") if ch["appuis"] == "rectangle" else "réels"
     plots = {"aucun": "sans plot", "prefabrique": "plots préfab.", "coule": "plots coulés"}[el["grue"]["plots"]["type"]]
     r2 = (f"châssis {dimension((ch['a'], ch['b']), '')} · appuis {C.esc(appuis)} · "
-          + (f"{n_jeux} jeu{'x' if n_jeux > 1 else ''}" if n_jeux else ("réactions nulles" if m["jeux"] else "réactions à saisir"))
+          + (C.esc(jeux_a_finir(el)) or (f"{n_jeux} jeu{'x' if n_jeux > 1 else ''}" if n_jeux else ("réactions nulles" if m["jeux"] else "réactions à saisir")))
           + f" · {plots}")
     def tr(face):
         t = a[face]

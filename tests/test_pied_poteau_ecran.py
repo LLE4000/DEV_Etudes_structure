@@ -31,7 +31,7 @@ Chaque garantie rougit si on la retire :
      libellés, aides, options, lignes du kit ; fenêtres d'objet (a_w,
      αcc, périmètre, tg nul) ; légende, périmètre, alertes en replis ;
      rédacteur au cartouche et dans l'export ; HYPOTHÈSES ≤ 3 × 110 (défaut,
-     variantes, 6 cas figés) ; rien ne se perd (les 70 clés de l'inventaire
+     variantes, 6 cas figés) ; rien ne se perd (les 72 clés de l'inventaire
      dans l'un ou l'autre mode).
 
 Lancement : python3 tests/test_pied_poteau_ecran.py
@@ -129,28 +129,40 @@ chk(f"les {len(interface.CLES)} clés d'entrée existent en session", len(cles) 
 t = md(at)
 # Le bandeau nomme la dimensionnante comme la note (synthese.court : « Épaisseur requise tp ») et non plus
 # par le libellé du moteur (88 caractères) — charte §9.
-# Lot B (brief v12 § 19.1 point 4) : le béton d'ancrage HORS périmètre à 107,7 % ne laisse plus « VÉRIFIÉ » : bandeau
-# « À VÉRIFIER », avec la raison courte (le harnais suit : il décrivait l'ancien bandeau vert)
-chk("cas par défaut, périmètre EC3 : À VÉRIFIER (béton d'ancrage à 107,7 %, hors périmètre EC3) à 55,9 % (« — 55,9 % · "
-    "Épaisseur requise tp »), béton d'ancrage à 107,7 % dit en clair",
-    "PIED DE POTEAU À VÉRIFIER (béton d'ancrage à 107,7 %, hors périmètre EC3)" in t
-    and "PIED DE POTEAU VÉRIFIÉ" not in t and "— 55,9 % · Épaisseur requise tp" in t
+# (24/12/2026, le harnais SUIT : avec la raideur d'UNE tige — E·As/Lb, la moitié de E·k16 —, les tiges du cas par défaut
+#  tirent 30,3 et 1,6 kN au lieu de 43,2 et 0 ; l'interaction du béton d'ancrage passe de 107,7 à 95,9 %, la console
+#  comprimée de 11,5 à 12,2 kNm/m)
+chk("cas par défaut, périmètre EC3 : VÉRIFIÉ à 57,5 % (« — 57,5 % · Épaisseur requise tp »), béton d'ancrage à 95,9 % en "
+    "information",
+    "PIED DE POTEAU VÉRIFIÉ (EC3 — béton d'ancrage en information)" in t and "— 57,5 % · Épaisseur requise tp" in t
     and "Épaisseur requise de la platine" not in t
-    and "en information, hors verdict) : Interaction N / V du béton à 107,7 %" in t
+    and "en information, hors verdict) : Interaction N / V du béton à 95,9 % — satisfait" in t
     and "Ancrages dans le béton (EN 1992-4) — information, hors verdict" in t)
 chk("taux par élément : Pied, Platine, Appui, Tiges, Poteau, Soudure (ancrages hors verdict : pas de chip)",
     all(x in t for x in ("Pied", "Platine", "Appui", "Tiges", "Poteau", "Soudure")))
-chk("la platine à la main, en tête des vérifications : moment pris de chaque côté, épaisseur requise",
+chk("la platine à la main, en tête des vérifications : moment pris de chaque côté, section au nu sous les tiges de coin, "
+    "épaisseur requise",
     all(x in t for x in ("Épaisseur de la platine — le calcul à la main", "Moment pris",
-                         "mEd = ∫p·s ds sur c = 11,5 kNm/m", "M = T·m = 43,2 × 45,9 = 1,98 kNm",
-                         "Épaisseur requise 14,0 mm ≤ tp = 25 mm", "tc = √(6·mEd·γM0/fy) = 14,0 mm",
+                         "mEd = ∫p·s ds sur c = 12,2 kNm/m", "M = T·m = 31,9 × 45,9 = 1,46 kNm",
+                         "Section au nu du poteau (y = −h/2)", "M = ΣT·m = 1,46 kNm ≤ Mpl = 0,25·b·tp²·fy/γM0 = 21,13 kNm (b = 392 mm)",
+                         "Épaisseur requise 14,4 mm ≤ tp = 25 mm", "tc = √(6·mEd·γM0/fy) = 14,4 mm",
                          "Navier ne s'applique pas")))
+# Lot B (brief v12 § 19.1 point 4) : le béton d'ancrage HORS périmètre au-delà de 100 % ne laisse plus « VÉRIFIÉ » : bandeau
+# « À VÉRIFIER », avec la raison courte — Mx = 55 kNm
+at.number_input(key="ppb_Mx_Ed").set_value(55.0); run(at)
+t = md(at)
+chk("Mx = 55, périmètre EC3 : À VÉRIFIER (béton d'ancrage à 105,1 %, hors périmètre EC3) à 59,7 %, béton d'ancrage à "
+    "105,1 % dit en clair",
+    "PIED DE POTEAU À VÉRIFIER (béton d'ancrage à 105,1 %, hors périmètre EC3)" in t
+    and "PIED DE POTEAU VÉRIFIÉ" not in t and "— 59,7 % · Épaisseur requise tp" in t
+    and "en information, hors verdict) : Interaction N / V du béton à 105,1 %" in t)
 at.segmented_control(key="ppb_perim").set_value(PERIM_TOUT); run(at)
 t = md(at)
-chk("périmètre complet : le béton d'ancrage entre dans le verdict → NON VÉRIFIÉ à 107,7 %",
-    "PIED DE POTEAU NON VÉRIFIÉ" in t and "VÉRIFIÉ (EC3" not in t and "107,7 %" in t and "hors verdict" not in t
+chk("périmètre complet : le béton d'ancrage entre dans le verdict → NON VÉRIFIÉ à 105,1 %",
+    "PIED DE POTEAU NON VÉRIFIÉ" in t and "VÉRIFIÉ (EC3" not in t and "105,1 %" in t and "hors verdict" not in t
     and "Ancrages" in t)
 at.segmented_control(key="ppb_perim").set_value(PERIM_EC3); run(at)
+at.number_input(key="ppb_Mx_Ed").set_value(50.0); run(at)
 t = md(at)
 chk("deux composants empilés dans la colonne figée (CSS sticky sur ppb_col_dessin)",
     len(at.get("component_instance")) == 2 and "position: sticky" in t and "st-key-ppb_col_dessin" in t)
@@ -200,9 +212,9 @@ chk("tige à crosse : l'adhérence entre dans la résistance de la tige (formule
 at.selectbox(key="ppb_typ_a").set_value(TYPE_ETA); run(at)
 w = cles_widgets(at)
 lu = {k: at.session_state.get("ppb_" + k) for k in interface.CLES}
-chk("tige post-installée (ETA) : τRk, k1, NRk,s, VRk,s dans la carte, alerte « valeurs de l'ETA », hypothèse "
+chk("tige post-installée (ETA) : τRk, τRk,ucr, k1, NRk,s, VRk,s dans la carte, alerte « valeurs de l'ETA », hypothèse "
     "« scellée, valeurs ETA », et le moteur vérifie l'arrachement combiné du groupe (§7.2.1.6)",
-    {"ppb_eta_tau", "ppb_eta_k1", "ppb_eta_nrks", "ppb_eta_vrks"} <= w and "valeurs de l'ETA" in md(at)
+    {"ppb_eta_tau", "ppb_eta_tau_ucr", "ppb_eta_k1", "ppb_eta_nrks", "ppb_eta_vrks"} <= w and "valeurs de l'ETA" in md(at)
     and "scellée, valeurs ETA" in md(at)
     and moteur.compute(lu).ck["pull"].label.startswith("Arrachement combiné du groupe tendu"))
 at.selectbox(key="ppb_typ_a").set_value("Tige à tête (ou plaque d'ancrage)"); run(at)
@@ -227,8 +239,8 @@ ET.fromstring(schemas.domaine(R0).svg(identifiant="d"))
 chk("SVG valides (3 vues × écran/fabrication + domaine)", True)
 sp = schemas.plan(R0, schemas.options_ecran(R0)).svg()
 chk("vue en plan écran : zone comprimée (ct), axe neutre (an), résultante (pt), aire efficace (ae), "
-    "effort de la tige tendue « T = 43 kN », « C = 343 kN »",
-    all(x in sp for x in ('class="ct"', 'class="an"', 'class="pt"', 'class="ae"', ">T = 43 kN<", ">C = 343 kN<")))
+    "effort des tiges tendues « T = 30 kN » et « T = 2 kN », « C = 332 kN »",     # (24/12/2026, la suite SUIT la raideur d'une tige)
+    all(x in sp for x in ('class="ct"', 'class="an"', 'class="pt"', 'class="ae"', ">T = 30 kN<", ">T = 2 kN<", ">C = 332 kN<")))
 chk("vue en plan écran : poignées des rangées et des files (data-action), pièces cliquables",
     all(x in sp for x in ('data-action="n_ay:+1"', 'data-action="n_ay:-1"', 'data-action="n_ax:+1"',
                           'data-group="col"', 'data-group="plate"', 'data-group="anchors"',
@@ -267,7 +279,8 @@ chk("profil creux, soulèvement : vide intérieur, six tiges, quatre tiges tendu
 
 # ================================================================
 print("\n=== 5. Note (2 pages) ===")
-R = moteur.compute(dict(id_projet="Halle A", id_rep="PP1"))
+# (24/12/2026, le harnais SUIT la raideur des tiges : Mx = 55 au lieu de 50 — le béton d'ancrage y dépasse encore 100 %)
+R = moteur.compute(dict(id_projet="Halle A", id_rep="PP1", Mx_Ed=55))
 pdf = note.generer_note(R, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026",
                             "indice": "0", "visserie": "1 rondelle + 1 écrou + contre-écrou"})
 doc = pymupdf.open(stream=pdf, filetype="pdf")
@@ -283,12 +296,13 @@ chk("page 1 : bandeau, en-tête compact (poteau, platine, massif, tiges, efforts
 chk("page 1 : vue en plan (répartition), coupe A-A, domaine et conclusion EC3 / EC2 / EC2-4 (γM0 ANB, αcc)",
     "RÉPARTITION" in s1 and "COUPEA-A" in s1 and "DOMAINE(Mx,My)" in s1
     and "selonEN1993-1-8§6.2.5et§6.2.8" in s1 and "(γM0:ANBbelge;αcc=0,85)" in s1
-    and "PIEDDEPOTEAUÀVÉRIFIER:bétond'ancrageà107,7%,horspérimètreEC3" in s1)       # lot B : le harnais suit
-chk("page 1 : le calcul de la platine à la main (moment pris de chaque côté, épaisseur requise) et les ancrages "
-    "en information",
-    "ÉPAISSEURDELAPLATINE" in s1 and "M=T·m=43,2×45,9=1,98kNm" in s1 and "mEd=∫p·sds=11,5" in s1
-    and "max(tc;tN;tM;tT)=14,0mmpourtp=25mm" in s1 and "INFORMATION,HORSVERDICT" in s1)
-Rc = moteur.compute(dict(perim=PERIM_TOUT, id_rep="PP1"))
+    and "PIEDDEPOTEAUÀVÉRIFIER:bétond'ancrageà105,1%,horspérimètreEC3" in s1)       # lot B : le harnais suit
+chk("page 1 : le calcul de la platine à la main (moment pris de chaque côté, section au nu, épaisseur requise) et les "
+    "ancrages en information",
+    "ÉPAISSEURDELAPLATINE" in s1 and "M=T·m=40,0×45,9=1,84kNm" in s1 and "mEd=∫p·sds=13,2" in s1
+    and "face y=−h/2:M=ΣT·m=1,84kNm".replace(" ", "") in s1 and "Mpl=21,13kNm" in s1
+    and "max(tc;tN;tM;tT;tS)=14,9mmpourtp=25mm" in s1 and "INFORMATION,HORSVERDICT" in s1)
+Rc = moteur.compute(dict(perim=PERIM_TOUT, id_rep="PP1", Mx_Ed=55))
 pc_ = note.generer_note(Rc, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026", "indice": "0"})
 sc = pymupdf.open(stream=pc_, filetype="pdf")[0].get_text().replace(" ", "").replace("\n", "")
 chk("périmètre complet : conclusion EC3 + EC2 + EC2-4, NON VÉRIFIÉ, 2 pages sans débordement",
@@ -345,8 +359,9 @@ chk("« Générer PDF » depuis l'application : la note A3 (3 pages A3 paysage :
 at.session_state["ppb_ui_onglet"] = "Note"; run(at)
 code = "\n".join(str(c.value) for c in at.code)
 chk("onglet Note : export texte avec statut, répartition, Tableau 3.3 et références EC2-4",
-    "PIED DE POTEAU À VÉRIFIER (béton d'ancrage à 107,7 %" in code and "Périmètre : EN 1993-1-8 seule" in code and "Répartition élastique" in code
-    and "Platine : épaisseur requise 14,0 mm" in code and "moment pris côté comprimé" in code
+    "PIED DE POTEAU VÉRIFIÉ (EC3 — béton d'ancrage en information) — taux maximal 57,5 %" in code
+    and "Périmètre : EN 1993-1-8 seule" in code and "Répartition élastique" in code
+    and "Platine : épaisseur requise 14,4 mm" in code and "; section au nu 6,5)" in code and "moment pris côté comprimé" in code
     and "Tableau 3.3 : conforme" in code and "EC2-4 §7.2.3.2" in code)
 at.session_state["ppb_ui_onglet"] = "Répartition"; run(at)
 chk("onglet Répartition : domaine (Mx, My), tiges (classe, T, FT,Rd), rangées (tronçons en T)",
@@ -425,8 +440,10 @@ chk("tête de la colonne dessin : Vue simple / Édition / Cotations complètes +
 chk("caption d'usage exacte (charte §7)", ecran_resultats.CAPTION_USAGE in t and ecran_resultats.CAPTION_USAGE ==
     "Vue en plan : aire efficace (bleu), zone comprimée (rouge), axe neutre, C et T des tiges. Touche une cote ou une "
     "pièce (poteau, platine, tiges, massif, mortier, efforts).")
-chk("alertes : les cinq alertes d'information du défaut dans un repli « ⚠️ 5 remarques — … » (textes intégraux dedans)",
-    any(x.startswith("⚠️ 5 remarques — Tiges de coin · Soulèvement") for x in expanders(at)), str(expanders(at)[:3]))
+# (24/12/2026, la suite SUIT la raideur d'une tige : au défaut le béton d'ancrage passe de 107,7 à 95,9 %, son avis n'a plus lieu d'être)
+chk("alertes : les quatre alertes d'information du défaut dans un repli « ⚠️ 4 remarques — … » (textes intégraux dedans)",
+    any(x == "⚠️ 4 remarques — Tiges de coin · Soulèvement · Bord du massif à moins de 1,5·hef · Rigidité du pied" for x in expanders(at)),
+    str(expanders(at)[:3]))
 chk("onglet Vérifications : légende EC / EC + INT / INT (modèle d'ingénieur) après les tables, « Légende et "
     "références », « Périmètre de la vérification — 4 non revérifiés · 0 sans objet » repliés",
     "modèle d'ingénieur (niveau 2, tiges de coin ou latérales)" in t and "Légende et références" in expanders(at)
@@ -436,8 +453,8 @@ chk("la ligne d'information dit le nouveau nom du périmètre complet (« EC3 + 
     "Périmètre « EC3 + EC2-4 » en tête de la carte" in t)
 at.selectbox(key="ppb_typ_a").set_value(TYPE_ETA); run(at)
 w2 = cles_widgets(at)
-chk("scellée : ↳ ETA (τRk (MPa) · k1 cône · NRk,s (kN) · VRk,s (kN)) et le « ? » du sous-titre (AIDES['ETA'])",
-    {"ppb_eta_tau", "ppb_eta_k1", "ppb_eta_nrks", "ppb_eta_vrks"} <= w2
+chk("scellée : ↳ ETA (τRk (MPa) · τRk,ucr (MPa) · k1 cône ; NRk,s (kN) · VRk,s (kN)) et le « ? » du sous-titre (AIDES['ETA'])",
+    {"ppb_eta_tau", "ppb_eta_tau_ucr", "ppb_eta_k1", "ppb_eta_nrks", "ppb_eta_vrks"} <= w2
     and any(getattr(m, "help", None) == D.AIDES["ETA"] for m in at.markdown)
     and at.number_input(key="ppb_eta_tau").label == "τRk (MPa)")
 at.selectbox(key="ppb_typ_a").set_value(TYPE_TETE); run(at)
@@ -488,7 +505,7 @@ chk("le rédacteur saisi est imprimé au cartouche du plan (p. 2) et dans l'expo
 chk("HYPOTHÈSES du défaut : trois lignes exactes (charte §11), ≤ 110 caractères ; « Aire efficace EC3 §6.2.5 » gardé",
     note.lignes_hypotheses(R) == [
         "Périmètre EN 1993-1-8 : platine, tiges, poteau, cordons, appui fjd ; béton d'ancrage EN 1992-4 en information.",
-        "Aire efficace EC3 §6.2.5 : c = 59 mm, Aeff = 1294 cm², fjd = 20,4 MPa (βj 2/3) ; platine rigide, ΣT = 43 kN.",
+        "Aire efficace EC3 §6.2.5 : c = 59 mm, Aeff = 1294 cm², fjd = 20,4 MPa (βj 2/3) ; platine rigide, ΣT = 32 kN.",
         "Verdict niveau 1 ; tiges coulées (ψM,N = 1) ; γM0 1,00 · γM2 1,25 · γc 1,50 · γMc 1,50."],
     str(note.lignes_hypotheses(R)))
 chk("variantes : périmètre complet (ligne 1), crosse et scellée (ligne 3)",
@@ -529,8 +546,9 @@ dest = (kit.cles_carte(D) | kit.cles_carte(ecran_saisie.D_MANUEL) | set(EM.CLES_
         | {c["key"] for grp in EM._panneaux(compute_mode(um), um).values() for c in grp["champs"]}
         | set(ecran_resultats.cotes_panneau(u)) | set(ecran_resultats.cotes_panneau(um)))
 chk(f"les {len(inventaire)} clés de l'inventaire (CHAMPS, listes, visserie, grille posée, dessin interactif) ont une "
-    "destination dans l'un ou l'autre mode", len(inventaire) == 71 and not inventaire - dest, str(sorted(inventaire - dest)))
-# (71 depuis le lot de clôture : « contact », l'appui direct du poteau, dans la fenêtre Soudure)
+    "destination dans l'un ou l'autre mode", len(inventaire) == 72 and not inventaire - dest, str(sorted(inventaire - dest)))
+# (71 depuis le lot de clôture : « contact », l'appui direct du poteau, dans la fenêtre Soudure ; 72 depuis le 24/12/2026 :
+#  « eta_tau_ucr », l'adhérence en béton non fissuré d'une tige scellée)
 
 
 # ================================================================

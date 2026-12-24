@@ -58,7 +58,7 @@ def interaction_pd(Fz, Fx, Fbv, Fbh):
 
 
 def bearing(t, fu, fub, d, d0, e1, p1, n1, e2, p2, n2, gM2, ktrou=1.0,
-            exV=None, exH=None, Fz=None, Fx=None):
+            exV=None, exH=None, Fz=None, Fx=None, plafond=None):
     """Pression diamétrale d'un boulon sur une pièce d'épaisseur ``t`` :
     les DEUX résistances directionnelles et leurs coefficients.
 
@@ -72,7 +72,9 @@ def bearing(t, fu, fub, d, d0, e1, p1, n1, e2, p2, n2, gM2, ktrou=1.0,
     - ``exV`` / ``exH`` : termes supplémentaires du « gauge » quand l'entraxe
       des deux files ne vient pas de ``p2`` (groupe P des cornières :
       ``exV = 1,4·p3/d0 − 1,7``, ``exH = p3/(3·d0) − 1/4``) ;
-    - ``ktrou`` : 0,8 pour un trou surdimensionné, 1 pour un trou normal.
+    - ``ktrou`` : 0,8 pour un trou surdimensionné, 1 pour un trou normal ;
+    - ``plafond`` : le plafond de Fb,ver,Rd (kN) d'un recouvrement simple à
+      une seule rangée (``une_rangee.plafond``), ou ``None``.
 
     Référence : EN 1993-1-8 Tableau 3.4.
     Origine de la copie : les trois moteurs (fonction interne ``bearing`` de
@@ -90,6 +92,8 @@ def bearing(t, fu, fub, d, d0, e1, p1, n1, e2, p2, n2, gM2, ktrou=1.0,
     out = dict(abv=abv, k1v=k1v, abh=abh, k1h=k1h,
                Fbv=dv(k1v * abv * fu * d * t, gM2) / 1000 * ktrou,
                Fbh=dv(k1h * abh * fu * d * t, gM2) / 1000 * ktrou)
+    if plafond is not None:
+        out["Fbv"] = mn(out["Fbv"], plafond)
     if Fz is not None and Fx is not None:
         out["ipd"] = interaction_pd(Fz, Fx, out["Fbv"], out["Fbh"])
     return out

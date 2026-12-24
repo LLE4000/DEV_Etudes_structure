@@ -287,13 +287,17 @@ def _treillis_face(a: Dict, face: str) -> Dict:
 def _scia(s: Dict) -> Dict:
     """Les efforts SCIA recopiés (§ 8.1) : chaque champ None (non saisi) ou un nombre ; « sym » : x = y (None : selon la
     symétrie de la dalle) ; « sigma » : σ max SCIA par k (kPa) ; « base » : l'empreinte du modèle pour lequel elles ont été
-    tapées (``scia.signature``), ou None."""
+    tapées (``scia.signature``), ou None ; « nu » (seulement s'il y en a) : {"bx_v" | "by_v" : le nu d'où ce V à d a été lu}
+    (``scia.nu_de_v``)."""
     out = {"sym": s.get("sym") if isinstance(s.get("sym"), bool) else None}
     b = s.get("base")
     out["base"] = b if isinstance(b, str) and 0 < len(b) <= 64 else None
     for c in CHAMPS_SCIA:
         v = s.get(c)
         out[c] = None if v is None else _nombre(v, "une valeur SCIA", -1e5, 1e5)
+    nu = {c: _nombre(v, "le nu de V à d", 0.0, 1e3) for c, v in (s.get("nu") if isinstance(s.get("nu"), dict) else {}).items() if c in CHAMPS_SCIA and v is not None}
+    if nu:
+        out["nu"] = nu
     sg = s.get("sigma") or {}
     out["sigma"] = ({str(k): _nombre(v, "σ max SCIA", 0.0, SIGMA_SCIA_MAX, unite="kPa") for k, v in sg.items() if v is not None}
                     if isinstance(sg, dict) else {})
@@ -342,6 +346,18 @@ def jeux_complets(el: Dict) -> List[Dict]:
     """Les jeux de réactions COMPLETS (leurs quatre valeurs saisies), avec leur numéro dans la liste (1…)."""
     return [{"numero": i, "nom": j["nom"], "P": tuple(float(v) for v in j["P"])}
             for i, j in enumerate(el["reactions"], 1) if all(v is not None for v in j["P"])]
+
+
+def jeux_incomplets(el: Dict) -> List[Dict]:
+    """Les jeux COMMENCÉS et pas finis (une à trois valeurs saisies sur quatre) : [{"numero" (1…), "manque" (« P4 »…)}]. Le calcul les
+    écarte (``jeux_complets``) ; l'écran, la note, l'export et « Proposer » le disent : un jeu perdu sans un mot peut être le plus
+    chargé (audit du 24/12/2026, GRUE-01). Un jeu entièrement vide n'est pas commencé : sans effet."""
+    out = []
+    for i, j in enumerate(el["reactions"], 1):
+        manque = [f"P{p}" for p, v in enumerate(j["P"], 1) if v is None]
+        if 0 < len(manque) < 4:
+            out.append({"numero": i, "manque": manque})
+    return out
 
 
 def k_scia(el: Dict) -> List[float]:

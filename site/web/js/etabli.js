@@ -528,12 +528,12 @@ export function ouvrirEtabli(hote, ctx) {
     // le taux de la note dans l'en-tête du téléphone (le moteur l'a déjà arrondi : on l'écrit à la française)
     function afficherResume(res) {
       const c = $("#chip-m");
-      const avecTaux = res.taux !== null && res.taux !== undefined;
+      const avecTaux = !N.etatSansVerdict(res) && res.taux !== null && res.taux !== undefined;      // (sans verdict : son état, pas un taux)
       c.className = `mchip chip ${avecTaux && ["p", "f", "v", "r"].includes(res.niveau) ? res.niveau : "c"}`;
       // un module de consultation (niveau « i ») n'a pas de taux : son statut n'apprend rien, la place va au nom ; un taux
       // de plus de 999 % s'écrit « > 999 % » (la valeur exacte au survol), comme les pastilles du moteur ; un statut trop
       // long pour l'en-tête a sa forme courte (res.court, commun.STATUTS_COURTS), le statut entier au survol
-      const tx = texteTaux(res.taux);
+      const tx = texteTaux(avecTaux ? res.taux : null);
       c.textContent = avecTaux ? tx.texte : (res.niveau === "i" ? "" : res.court || res.statut || "");
       c.title = tx.titre || (res.court ? `${res.statut} · voir le résultat` : "Voir le résultat");
       c.hidden = !c.textContent;
@@ -543,7 +543,7 @@ export function ouvrirEtabli(hote, ctx) {
     // (c'est un cache, peut-être calculé par un moteur plus ancien) —, la liste en squelette ; jamais les valeurs par défaut
     function montrerRouverte() {
       const res = note.resume || {};
-      const tx = texteTaux(res.taux);
+      const tx = N.etatSansVerdict(res) ? { texte: "" } : texteTaux(res.taux);
       $("#statut").textContent = "";
       const c = $("#chip-m");
       c.className = "mchip chip c";

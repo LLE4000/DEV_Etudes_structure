@@ -93,7 +93,7 @@ Exemple de l'énoncé : entraxes saisis « 1200 900 » → trois montants, tribu
 - q_v (kN/m) sur la main courante, agissant AVEC q_h (côté sûr) ;
 - Q (kN) ponctuelle sur la lisse, en « somme » avec q_h ou en « max » (cas séparés) ;
 - remplissage : q_r (kN/m²) × entraxe sur un barreau ou une lisse intermédiaire, OU Q_r à
-  mi-portée — deux cas, le pire gouverne (la NBN B 03-004 fait agir Q_kh,2 seule).
+  mi-portée — deux cas, le pire gouverne (la NBN B 03-004 fait agir Q_k,h2 seule).
 
 Méthode ELS : charges de service. Eurocode : × γ_Q pour les résistances, service pour les flèches.
 
@@ -102,7 +102,7 @@ Méthode ELS : charges de service. Eurocode : × γ_Q pour les résistances, ser
 | Élément | Modèle | Efforts | Vérification |
 |---|---|---|---|
 | Montant (système montants) | console de hauteur H | P₁ = q_h·s_trib (axe fort, sens de h), P₂ = q_h·s_trib,2 (angle), N = q_v·s_trib | σ = M₁/W_el,y + M₂/W_el,z + N/A ; τ = V/A_v ; f = √(f₁² + f₂²), f_i = P_i·H³/(3EI) |
-| Montant d'angle rectangulaire | les deux orientations | P₁ selon h puis P₂ selon h | la pire des deux gouverne |
+| Montant d'angle rectangulaire ; console d'angle | les deux orientations | P₁ selon h puis P₂ selon h (console : l'une ou l'autre poussée dans son axe) | la pire des deux gouverne — la section, et depuis le second audit (23/12/2026) la soudure, la platine et les ancrages |
 | Lisse haute (ou lisse principale, système mur) | poutre sur deux appuis, portée s_max | q_h (+ Q) horizontal → axe faible, q_v vertical → axe fort | σ = M_v/W_el,y + M_h/W_el,z ; f = √(f_h² + f_v²) |
 | Barreau | poutre sur deux appuis, portée L_b, entraxe e_b | q_r·e_b ou Q_r | σ, τ, f ; le pire des deux cas |
 | Lisse intermédiaire | poutre entre montants, entraxe e_l | q_r·e_l ou Q_r | idem |
@@ -134,7 +134,9 @@ prime (décision écrite ici).
   cordon du montant, t_p ≤ 0 (GC-09, GC-E07, GC-E18).
 - **Platine** : bande en console du nu du montant à la rangée tendue, m = e_x/2 − h_p/2 −
   0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²) ≤ σ_lim,
-  épaisseur requise.
+  épaisseur requise. Depuis le second audit (23/12/2026), trois choses que cette étude ne voyait pas : les ailes de la
+  platine (torsion sous M/2, flexion sous N_t/2), les seuls ancrages voisins du montant en traction (F_t = Z/n_t et non
+  Z/n) et le levier d'une platine arrachée — `GARDE_CORPS.md`, § 2 et § 13.
 - **Platine latérale en nez de dalle (version 3)** : platine verticale l_p × b_p (largeur ×
   hauteur) en applique, descendue de d_h sous le dessus de dalle ; le montant la longe et y est
   soudé par deux cordons longitudinaux de hauteur b_p (cas C8 libre du module Soudures, repère
@@ -146,7 +148,8 @@ prime (décision écrite ici).
   F_t = Z/n, F_v = V/(2n) + M_z·r_max/Σr². Platine : bande en console du nu du montant à la
   colonne d'ancrages, m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; Σ min(2πm ; 4m + 1,25e)),
   σ_p = 6·Z·m/(b_eff·t_p²). Refus : n impair (les colonnes vont par paires, une de chaque côté
-  du montant), colonne dans le montant (e_y ≤ b + d_0), rangée hors de la platine.
+  du montant), colonne dans le montant (e_y ≤ b + d_0), rangée hors de la platine. Depuis le second audit : N_v et P₂ agissent
+  dans l'axe du montant, à t_p + h/2 du béton, et F_t = Z/2 quel que soit n (`GARDE_CORPS.md`, § 2 et § 13).
 - Pas de béton sous la platine ni de modes de ruine du béton d'ancrage (module Pied de poteau).
 
 ### 2.5 Statuts
@@ -338,6 +341,10 @@ largeurs, mesure du non-chevauchement), GC9c docs, batterie, fusion dans `main`.
   1,10 / 1,143), qui charge son montant ou sa console (GC-06). Les coefficients sont ceux d'appuis
   RIGIDES ; sur des montants (appuis souples) le moment est sous-estimé (au défaut, 52 500 N·mm
   sur appuis élastiques contre 43 335 calculés) — question au bureau, GARDE_CORPS.md §10.2 (point 9).
+  *Révision du 24/12/2026 (second audit)* : ces coefficients supposaient toutes les travées chargées à la fois ; la charge
+  d'exploitation est une action variable libre (EN 1991-1-1 §2.2(1)) et se pose sur les travées les plus défavorables :
+  0,125 / 0,1167 / 0,1206 qL², réactions 1,25 / 1,20 / 1,223·q·L. Sur des montants, l'option reste permise (équilibre), la
+  flèche prise comme sur deux appuis : le balayage qui le justifie est au §10.2 (point 9) de GARDE_CORPS.md.
 - **P-7 · Cas de charge distincts (version 2).** Les quatre charges (q_h, q_v, Q_r, q_r)
   agissent séparément : c'est la pratique des normes de garde-corps (charges de service qui ne
   se cumulent pas), demandée par le bureau et à confirmer contre la NBN B 03-004 §6 ; l'option
@@ -393,6 +400,7 @@ largeurs, mesure du non-chevauchement), GC9c docs, batterie, fusion dans `main`.
 ## 9 · Sources
 
 EN 1991-1-1:2002 §6.4 et Tableau 6.12 (valeurs recommandées) ; NBN B 03-004 : garde-corps de
-bâtiments (Q_kh,2 = 0,5 kN sur le remplissage, cité par le CCTB wallon) ; EN 1993-1-1 §6.2,
+bâtiments (Q_k,h2 = 0,5 kN sur le remplissage, cité par le CCTB wallon ; Q_k,h1, ponctuelle en tête : 1 kN, 0,5 kN en
+logement, CSTC-Contact 2018/4) ; EN 1993-1-1 §6.2,
 §6.2.6 ; EN 1993-1-8 Tab. 3.4, §4.5.3, §6.2.6.5, Tab. 6.6 ; EN 1992-4 §7.2.3 ; pratique du
 bureau (σ_adm 160, τ_adm 90, k = 100 kg/(mm·cm)) ; ancien `modules/garde_corps.py`.

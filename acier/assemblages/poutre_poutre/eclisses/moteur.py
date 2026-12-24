@@ -11,7 +11,7 @@ chaque vérification la combinaison la plus chargée est gardée, et nommée.
 
 ``compute(u0)`` rend ``R`` : ``u`` (saisies), la géométrie retenue (``grp`` : les deux groupes de semelle, ``ame``),
 ``checks`` / ``ck`` / ``subs`` (vérifications et leurs substitutions), ``alerts``, ``dist`` (Tableau 3.3), ``cas`` (les
-combinaisons : efforts des semelles, groupe d'âme, taux), ``classe`` (résistance du joint, §5.2.3), ``gov``,
+combinaisons : efforts des couvre-joints, groupe d'âme, taux), ``classe`` (résistance du joint, §5.2.3), ``gov``,
 ``eta_max``, ``verified``, ``statut``.
 
 Unités : mm, mm², MPa, kN, kN·m.
@@ -19,16 +19,17 @@ Unités : mm, mm², MPa, kN, kN·m.
 import math
 
 from acier.bibliotheques import DB, PERSO, find
+from acier.assemblages import frottement as FR
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
-from acier.js import AttrDict, N, dv, mn, js_round, js_str
+from acier.js import INF, AttrDict, N, dv, mn, js_round, js_str
 from acier.formats import F, f0
 from acier.resultats import Alerte, Pince
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from . import modele as MO
 from . import verifs as VE
-from .entrees import defaults, NUM, EXT, INT, DEUX, SEMELLES, ENTIERS, combinaisons
+from .entrees import defaults, NUM, EXT, INT, DEUX, SEMELLES, ENTIERS, combinaisons, efforts_manquants, noms_ecrits
 
 T33 = "EN 1993-1-8 Tableau 3.3"
 GAMMAS = ("g_M0", "g_M1", "g_M2", "g_M2n", "g_M3", "g_M3s")
@@ -49,7 +50,7 @@ def _groupe_semelle(u, R, X, sym, perso, materiau):
     g.qui = "" if sym else dict(SEMELLES)[X]
     g.a_e, g.a_i = g.dis in (EXT, DEUX), g.dis in (INT, DEUX)
     g.plans = int(g.a_e) + int(g.a_i)
-    g.part = 1.0 / g.plans                          # la part de l'effort de la semelle par jeu de plats (P357 : moitié)
+    g.part = 1.0 / g.plans                          # la part de l'effort des couvre-joints par jeu de plats (P357 : moitié)
     g.m = g.nf // 2
     g.ys = [g.w / 2] + ([g.w / 2 + g.p2] if g.m == 2 else [])
     g.nb = g.nf * g.nr                              # boulons d'un côté du joint
@@ -93,7 +94,7 @@ def _groupe_ame(u, R, perso, materiau):
 # moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
 # (le joint par éclisses : l'effort tranchant |V| de la combinaison qui gouverne la vérification — âme, éclisses d'âme)
 def _v_du_cas(R, c):
-    return next((x.V for x in R.cas if x.nom == R.cas_de.get(c.key)), None)
+    return R.cas[R.cas_de[c.key]].V if c.key in R.cas_de else None
 
 
 ED_SAISIS = {k: _v_du_cas for k in ("ecg", "ecn", "avn")}
@@ -144,6 +145,11 @@ def compute(u0=None, materiau=None):
                  fy_P=R.fy_P, fu_P=R.fu_P, fyn_P=mP["nominale"], gM0=u.g_M0, gM1=u.g_M1, gM2=u.g_M2, gM2n=u.g_M2n,
                  g3=u.g_M3s if u.cat == "B" else u.g_M3, mx=u.opt_mx != "Non", els=u.els == "Oui",
                  k_els=u.k_els if u.k_els > 0 else 1.0)
+    zs, zi = (MO.distance_plats(h, tf, g.te if g.a_e else None, g.ti if g.a_i else None, u.t_fo) for g in R.grp.values())
+    z = MO.bras_plats(h, tf, zs, zi)
+    # le bras des couvre-joints : ``court`` — plus court que h − tf ; ``inegal`` — haut et bas à des distances différentes
+    R.bras = K.bras = AttrDict(z=z, s=zs, i=zi, court=z < h - tf, inegal=abs(zs - zi) > 1e-9)
+    K.grp, K.tfo = R.grp, u.t_fo
     for g in R.grp.values():
         VE.resistances_semelle(R, K, g)
     VE.resistances_ame(R, K, w)
@@ -154,20 +160,23 @@ def compute(u0=None, materiau=None):
     for g in ensembles:
         VE.definir_semelle(V, g)
     VE.definir_ame(V)
-    R.cas = []
-    for c in u.combis:
-        nom, Nd, Vd, Md = c["nom"], c["N"], c["V"], c["M"]
+    R.cas, noms = [], noms_ecrits(u.combis)                         # (rangées par leur RANG : un nom peut servir deux fois)
+    for i, c in enumerate(u.combis):
+        Nd, Vd, Md = c["N"], c["V"], c["M"]
+        if None in (Nd, Vd, Md):                                    # (un effort manque : alerte « effort », bloquante)
+            R.cas.append(AttrDict(dict.fromkeys(("N_w", "M_w", "Mg", "Fz", "Fx", "Fb", "F_s", "F_i")), nom=noms[i], N=Nd, V=Vd, M=Md, tab=[]))
+            continue
         for g in ensembles:
             for X in (("s", "i") if sym else (g.X,)):
-                VE.semelle(V, R, K, g, X, nom, Nd, Vd, Md)
-        G, N_w, M_w = VE.ame(V, R, K, w, nom, Nd, Vd, Md)
-        R.cas.append(AttrDict(nom=nom, N=Nd, V=Vd, M=Md, N_w=N_w, M_w=M_w, Mg=G["Mg"], Fz=G["Fz"], Fx=G["Fx"], Fb=G["F"],
-                              F_s=MO.effort_semelle("s", Nd, Md, h, tf, sec["kN_w"]),
-                              F_i=MO.effort_semelle("i", Nd, Md, h, tf, sec["kN_w"]),
+                VE.semelle(V, R, K, g, X, i, Nd, Vd, Md)
+        G, N_w, M_w = VE.ame(V, R, K, w, i, Nd, Vd, Md)
+        R.cas.append(AttrDict(nom=noms[i], N=Nd, V=Vd, M=Md, N_w=N_w, M_w=M_w, Mg=G["Mg"], Fz=G["Fz"], Fx=G["Fx"], Fb=G["F"],
+                              F_s=MO.effort_plats("s", Nd, Md, sec["kN_w"], z, zs, zi),
+                              F_i=MO.effort_plats("i", Nd, Md, sec["kN_w"], z, zs, zi),
                               tab=MO.efforts_boulons_ame(w.nr, w.nc, w.p1, w.p2, w.e, N_w, Vd, M_w)))
-    V.conclure(R, plusieurs=len(u.combis) > 1)
-    for c in R.cas:
-        c.eta, c.cle = V.par_cas.get(c.nom, (0.0, ""))
+    V.conclure(R, noms)
+    for i, c in enumerate(R.cas):
+        c.eta, c.cle = V.par_cas.get(i, (INF, ""))                  # (non calculée : jamais « vérifiée »)
     # ---- résistance du joint en flexion simple et classement (EN 1993-1-8 §5.2.3)
     _classement(R, K)
     # ---- synthèse
@@ -175,7 +184,7 @@ def compute(u0=None, materiau=None):
     act = [c for c in R.checks if c.active]
     R.gov = max(act, key=lambda c: c.eta) if act else None
     R.eta_max = R.gov.eta if R.gov else 0
-    R.cas_gouv = next((i for i, c in enumerate(R.cas) if R.gov is not None and c.nom == R.cas_de.get(R.gov.key)), 0)
+    R.cas_gouv = R.cas_de.get(R.gov.key, 0) if R.gov is not None else 0
     R.all_ok = all(c.ok for c in act)
     R.verified = bool(R.all_ok and R.geo_ok and R.dist_ok)
     R.reserve = False
@@ -259,6 +268,7 @@ def _geometrie(R, K):
     drow("pj_w", "Âme – entraxe au droit du joint 2·e2,b + g", 2 * w.e2b + u.g_j, 2.2, w.tp, "p", True, ["e2b_w", "g_j"],
          ["e2b_w", "g_j"])
     heurte = [g for g in R.grp.values() if g.a_i and (K.h - w.hp) / 2 < K.tf + g.ti and g.ya < K.tw / 2 + w.tp]
+    manquants = efforts_manquants(u.combis)
     AL += [
         dict(id="hp_w", c=w.hp > hd + 1e-9, b=1,
              m="Configuration impossible : les éclisses d'âme montent dans les congés de raccordement.",
@@ -278,12 +288,15 @@ def _geometrie(R, K):
              f=["nr_w", "nc_w"], d=[], e=["bolts_w"], w="rangées × colonnes = 1 : ajouter une rangée ou une colonne."),
         dict(id="combis", c=not u.combis, b=1, m="Aucune combinaison d'efforts : saisir au moins une ligne.",
              f=["combis"], d=[], e=[], w=""),
+        dict(id="effort", c=bool(manquants), b=1, m="Un effort manque ou ne se lit pas : sa combinaison n'est pas calculée.",
+             f=["combis"], d=[], e=[], w=" ; ".join(nom + ", " + k + "Ed" for _i, nom, k in manquants) + "."),
         dict(id="gamma", c=any(not u[k] > 0 for k in GAMMAS), b=1,
              m="Coefficient partiel nul ou négatif : aucune résistance ne peut être calculée.",
              f=list(GAMMAS), d=[], e=[], w="Les coefficients γM sont strictement positifs."),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
+        *FR.alertes(u),
         dict(id="glisse", c=u.cat == "A", b=0,
              m="Boulons non précontraints en trous normaux : le joint peut glisser du jeu des trous avant de porter "
                "(rotation de glissement). Pour un joint rigide, catégorie B ou C.",
@@ -311,25 +324,25 @@ def _geometrie(R, K):
 #  résistance du joint et classement
 # =========================================================================
 def _classement(R, K):
-    """Le moment résistant du joint en flexion simple, M_j,Rd = F_Rd·(h − t_f), dans les deux sens, comparé au moment
-    plastique de la poutre : joint « à pleine résistance » ou « à résistance partielle » (EN 1993-1-8 §5.2.3). Modèle
-    prudent : la part de l'âme est négligée."""
-    bras = (K.h - K.tf) / 1000
+    """Le moment résistant du joint en flexion simple, dans les deux sens, comparé au moment plastique de la poutre : joint
+    « à pleine résistance » ou « à résistance partielle » (EN 1993-1-8 §5.2.3). C'est le moment sous lequel la plus
+    chargée des vérifications de semelle atteint 100 % (``verifs.moment_semelle``). Modèle prudent : la part de l'âme est
+    négligée."""
     out = AttrDict(Mpl=dv(R.Wpl_P * K.fy_P, K.gM0) / 1e6)
     for sens, tendue, comprimee in (("pos", "i", "s"), ("neg", "s", "i")):
-        Ft, lt = VE.resistance_semelle(K, R.grp[tendue], True)
-        Fc, lc = VE.resistance_semelle(K, R.grp[comprimee], False)
-        F_, lim, ou = (Ft, lt, tendue) if Ft <= Fc else (Fc, lc, comprimee)
-        out[sens] = AttrDict(M=F_ * bras, F=F_, limite=lim, semelle=dict(SEMELLES)[ou])
+        Mt, lt = VE.moment_semelle(R, K, R.grp[tendue], True)
+        Mc, lc = VE.moment_semelle(R, K, R.grp[comprimee], False)
+        M_, lim, ou = (Mt, lt, tendue) if Mt <= Mc else (Mc, lc, comprimee)
+        out[sens] = AttrDict(M=M_, limite=lim, semelle=dict(SEMELLES)[ou])
     out.Mj = mn(out.pos.M, out.neg.M)
+    out.pire = out.pos if out.pos.M <= out.neg.M else out.neg       # le sens qui donne Mj,Rd : sa limite et sa semelle
     out.rapport = dv(out.Mj, out.Mpl)
     # (lot DH, étape 4, reliquat 14 — décision D14 a) une résistance nulle ou NÉGATIVE (une section nette ou un bloc qui
     # n'existe pas : des trous trop grands pour la pièce) n'est pas un moment résistant : le moteur NOMME le cas
     # (``non_defini``) et ne classe pas le joint — « Mj,Rd = −34,8 kNm < Mpl,Rd … à résistance partielle » écrivait une
     # résistance négative comme un résultat, et un classement faux
-    pire = out.pos if out.pos.M <= out.neg.M else out.neg
     out.defini = bool(out.Mj > 0)
-    out.non_defini = "" if out.defini else ("Mj,Rd non défini : " + pire.limite + " (semelle " + pire.semelle
+    out.non_defini = "" if out.defini else ("Mj,Rd non défini : " + out.pire.limite + " (semelle " + out.pire.semelle
                                             + ") nulle ou négative")
     out.pleine = bool(out.defini and out.rapport >= 1 - 1e-9)
     out.nom = ("à pleine résistance" if out.pleine else "à résistance partielle") if out.defini else "non classé"

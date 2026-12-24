@@ -21,7 +21,9 @@ from typing import Dict, List, Optional, Tuple
 from acier import materiaux as MA
 from acier.formats import F
 from beton.hourdis import catalogue as KH
-from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, Chape, RD, EN_TRAVERS
+from bois.poutre import donnees as BD
+from . import resistances as RS
+from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, Chape, RD, EN_TRAVERS, TOLERANCE_LARGEUR
 
 _ICI = os.path.dirname(os.path.abspath(__file__))
 _RACINE = os.path.dirname(os.path.dirname(_ICI))
@@ -113,7 +115,24 @@ def hourdis_depuis(d: Dict, **surcharges) -> Hourdis:
         "p_loc_adm": d.get("p_loc_adm"), "source": d.get("source", ""), "nom": d["nom"],
     }
     champs.update(surcharges)
-    return Hourdis(**champs)
+    return selon_la_fiche(Hourdis(**champs), d)
+
+
+def selon_la_fiche(h: Hourdis, fiche: Optional[Dict]) -> Hourdis:
+    """Le hourdis, avec ce que la fiche de son type sait de lui et que ses champs ne disent pas (24/12/2026) :
+
+    - ``ames`` : les âmes à l'axe neutre d'un type de catalogue (``beton.hourdis.catalogue.ames``), tant que la hauteur et la
+      largeur sont celles de la fiche — une autre section, une fiche libre ou générique : None (BOIS-08) ;
+    - ``fiche`` : les résistances EMPLOYÉES (avec chape si elle est admise) qui sont encore celles de la fiche, et la largeur
+      d'élément pour laquelle elle les donne — le moteur refuse de les lire pour une autre (BOIS-21)."""
+    if not fiche or not fiche.get("b_element"):
+        return h
+    if fiche.get("catalogue") and abs(h.h - fiche["h"]) < 1e-9 and abs(h.b_element - fiche["b_element"]) <= TOLERANCE_LARGEUR:
+        h.ames = KH.ames(fiche["catalogue"], fiche["profil"])
+    employees = {"M_Rd": "M_Rd_chape" if RS.valeurs_avec_chape(h)[0] else "M_Rd", "V_Rd": "V_Rd_chape" if RS.valeurs_avec_chape(h)[1] else "V_Rd"}
+    valeurs = [nom + (" avec chape" if k != nom else "") for nom, k in employees.items() if fiche.get(k) and getattr(h, k) == fiche[k]]
+    h.fiche = {"nom": fiche["nom"], "largeur": float(fiche["b_element"]), "valeurs": valeurs} if valeurs else None
+    return h
 
 
 # ---------------------------------------------------------------- plateaux
@@ -121,7 +140,7 @@ def plateaux(extra: Optional[List[Dict]] = None) -> Dict[str, Plateau]:
     out = {}
     for d in _lire("plateaux.json") + list(extra or []):
         out[d["nom"]] = Plateau(d["nom"], d.get("f"), d["t"], d["A"], d["Bp"], bool(d.get("rigide_declare", False)),
-                                d.get("p_adm_declare"), 0.0, 0.0, d.get("source", ""), d.get("masse", 0.0))
+                                d.get("p_adm_declare"), 0.0, 0.0, d.get("source", ""), d.get("masse", 0.0), d.get("materiau") or "")
     return out
 
 
@@ -129,6 +148,21 @@ def plateaux(extra: Optional[List[Dict]] = None) -> Dict[str, Plateau]:
 def aciers() -> Dict[str, Dict]:
     """Les nuances de la bibliothèque des aciers (leurs NOMS : f_y et f_u se lisent selon l'épaisseur, ``fy_piece``)."""
     return {a["n"]: a for a in _lire_racine(os.path.join("acier", "donnees", "bibliotheques.json"))["aciers"]}
+
+
+E_ACIER = 210000.0                                    # MPa, EN 1993-1-1 §3.2.6
+CLASSES_BOIS = {"Bois C24": "C24", "Azobé": "D70"}    # les bois du menu et leur classe (EN 338:2016)
+
+
+def module_E(materiau: Optional[str]) -> Optional[float]:
+    """E (MPa) d'un élément de répartition selon son MATÉRIAU : un acier, 210 000 ; un bois, E_0,mean de sa classe, lu à sa
+    source (``bois/poutre/donnees.py`` : C24 11 000, azobé — D70 — 20 000). None pour l'OSB et « Autre » : il se saisit. La
+    raideur d'une filière décide du partage entre les éléments : 210 000 laissé sous un bois la rendait 10 à 19 fois trop raide,
+    et l'élément chargé paraissait déchargé (second audit, 24/12/2026, BOIS-07)."""
+    if materiau in aciers():
+        return E_ACIER
+    classe = CLASSES_BOIS.get(materiau)
+    return BD.CLASSES[classe]["E0_mean"] if classe else None
 
 
 def paroi_profil(p: Dict) -> float:

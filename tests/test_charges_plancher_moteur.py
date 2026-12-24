@@ -79,15 +79,18 @@ for frag in ("fyd = fyk / gamma_s", "math.sqrt((m * 1e6) / (alpha_b * b * 10 * m
              "(M_inf_val * 1e6) / (fyd * 0.9 * d_calc_inf * 10)", "V_val * 1e3 / (0.75 * b * h * 100)",
              "tau_1 = 0.016 * fck_cube / 1.05"):
     chk(f"poutre.py porte « {frag[:34]}… »", frag in src)
+# (24/12/2026, CROI-10) la copie tenue porte aussi la VALEUR du coefficient : 1,5 à l'écran d'origine des poutres, et ici
+chk("γs du plancher = le « coefficient acier ELS » de poutre.py (1,5)", M.GAMMA_S == 1.5 and 'st.session_state.get("gamma_s", 1.5)' in src, M.GAMMA_S)
 v = RS.BETON["C30/37"]
-f = RS.fyd(500.0, 1.15)
+f = RS.fyd(500.0, M.GAMMA_S)
 mb = RS.m_adm_beton_kNm(v["alpha_b"], v["mu_a500"], 100.0, 17.0)
 ms = RS.m_adm_acier_kNm(524.0, f, 17.0)
 chk("hᵤ,min(M_adm,béton) = d", pres(RS.hu_min_cm(mb, v["alpha_b"], 100.0, v["mu_a500"]), 17.0, 1e-9))
 chk("As,req(M_adm,acier) = As", pres(RS.as_req_mm2(ms, f, 17.0), 524.0, 1e-9))
 tau1 = RS.tau_adm_I(v["fck_cube"])
 chk("τ(V_adm) = τadm,I", pres(RS.tau_N_mm2(RS.v_adm_kN(tau1, 100.0, 20.0), 100.0, 20.0), tau1, 1e-9))
-chk("exemple de l'étude : 64,0 · 34,9 · 84,6", (round(mb, 1), round(ms, 1), round(RS.v_adm_kN(tau1, 100.0, 20.0), 1)) == (64.0, 34.9, 84.6),
+# (24/12/2026, CROI-10, le contrôle SUIT : 524 × 500/1,5 × 0,9 × 170 / 10⁶ = 26,7 kN·m/m, et non les 34,9 du 1,15 copié à tort dans l'étude)
+chk("exemple de l'étude : 64,0 · 26,7 · 84,6", (round(mb, 1), round(ms, 1), round(RS.v_adm_kN(tau1, 100.0, 20.0), 1)) == (64.0, 26.7, 84.6),
     str((mb, ms, RS.v_adm_kN(tau1, 100.0, 20.0))))
 
 # 2. classes
@@ -231,7 +234,7 @@ fil2 = M.Filiere("fil", EI=1.0, W_el=100.0, fy=235.0, longueur=3.6, x=3.0, y=3.0
 rf2 = V.verifier(H, [e], {"E": fil2})
 chk("filière très souple : la charge reste sur H3", next(x["M_Q"] for x in rf2["elements"] if x["nom"] == "H3") > 29.0)
 chk("filière : flexion vérifiée à l'ELU (γQ·M ≤ W·fy/γM0)", verif(rf, "filiere")[0]["taux"] is not None
-    and pres(verif(rf, "filiere")[0]["taux"], 1.5 * verif(rf, "filiere")[0]["E"] / verif(rf, "filiere")[0]["R"]))
+    and pres(verif(rf, "filiere")[0]["taux"], 1.5 * verif(rf, "filiere")[0]["E_service"] / verif(rf, "filiere")[0]["R"]))
 # annexe C et joints
 Ha = M.Hourdis(**{**H.__dict__, "parts_annexe_C": {0: 0.5, 1: 0.25}})
 ra = V.verifier(Ha, [e], {})
@@ -243,7 +246,7 @@ chk("tranchant : 100 % de la réaction sur l'élément chargé, rien aux voisins
     and "sans partage par les joints" in verif(ra, "tranchant")[0]["methode"])
 js = verif(ra, "joint")
 chk("joints : effort transmis = part du voisin, non vérifié sans paramètre (P-15)",
-    len(js) == 2 and all(pres(j["E"], 5.0) and j["statut"] == "non_verifie" for j in js), str(js))
+    len(js) == 2 and all(pres(j["E_service"], 5.0) and pres(j["E"], 1.5 * 5.0) and j["statut"] == "non_verifie" for j in js), str(js))
 raj = V.verifier(Ha, [e], {}, Parametres(joint_adm_kN_m=5.0, joint_longueur_m=1.0))
 chk("joints : vérifiés avec paramètres, taux = γQ·F/(adm·l)", all(pres(j["taux"], 1.5 * 5.0 / 5.0) for j in verif(raj, "joint")))
 Hp = M.Hourdis(**{**H.__dict__, "parts_annexe_C": {0: 0.5, 1: 0.25}, "etat": M.POSES})
@@ -365,7 +368,9 @@ chk("refus : charge hors plancher", V.verifier(H, [M.Empreinte("E", 7.0, 3.0, 0.
 chk("refus : plateau sans f", V.verifier(H, [e], {"E": M.Plateau("osb", None, 18.0, 600.0, 600.0)})["statut"] == "refus")
 chk("refus : prédalle sans chape (P-7)", V.verifier(M.Predalle(**{**P1.__dict__, "chape_durcie": False}), [e], {})["statut"] == "refus")
 _msg = V.verifier(M.Predalle(**{**P1.__dict__, "chape_durcie": False}), [e], {})["message"]
-chk("refus : message présent", "pas d'engin ni d'étai" in _msg and "(P-" not in _msg, _msg)
+# (24/12/2026, BOIS-01 — le contrôle SUIT : avant « seules les charges surfaciques de bétonnage sont admises ; pas d'engin ni
+#  d'étai » → après le refus vaut quelles que soient les charges ; tests/test_audit2_plancher_moteur.py)
+chk("refus : message présent", "pas de calcul avant le durcissement de la chape" in _msg and "(P-" not in _msg, _msg)
 # hourdis sans résistances de catalogue (gabarit vide, M_Rd = V_Rd = 0) : REFUS nommé, jamais un
 # taux infini présenté comme « non conforme » (écran, 02/11/2026)
 r0 = V.verifier(M.Hourdis(**{**H.__dict__, "M_Rd": 0.0, "V_Rd": 0.0}), [e], {})

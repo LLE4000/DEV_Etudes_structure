@@ -17,13 +17,21 @@ from typing import Dict, List, Optional
 import math
 
 from acier.formats import nb
+from beton.dalle.entree import DEFAUTS_DALLE
 
 # ---------------------------------------------------------------- constantes nommées
+# le « coefficient acier ELS » du bureau, lu à sa SOURCE, la dalle neuve du module Dalles : 1,5 pour des moments de service. Le
+# 1,15 de l'EN 1992-1-1 §2.4.2.4 vaut à l'ELU ; il était écrit ici depuis l'étude du 02/11/2026, une erreur de copie qui donnait
+# 30 % de résistance en trop (second audit, 24/12/2026, CROI-10)
+GAMMA_S = DEFAUTS_DALLE["gamma_s"]
 HOURDIS, DALLE, PREDALLE = "hourdis", "dalle", "predalle"
 POSES, CLAVETES, CHAPES = "poses", "clavetes", "chapes"
 RD, SERVICE = "Rd", "service"          # nature d'une valeur de catalogue (P-1)
 EN_TRAVERS, DANS_LE_SENS = "y", "x"    # orientation d'une filière : en travers de la portée, ou dans son sens
 RAIDEUR_INFINIE = 1.0e12               # kN/m : ressort posé sur un appui
+KN_PAR_KG = 9.81e-3                    # kN/kg : le poids d'un répartiteur, depuis la masse de sa fiche
+CONTACT_MIN = 1.0e-3                    # m : le contact d'une charge posée juste sur le bord d'un profilé
+TOLERANCE_LARGEUR = 0.005              # m : un élément de 1 196 mm et son module de 1 200 mm (joint compris) sont la même largeur
 
 
 # ---------------------------------------------------------------- plancher
@@ -176,6 +184,8 @@ class Hourdis(Plancher):
     chape: Optional[Chape] = None
     parts_annexe_C: Optional[Dict[int, float]] = None
     source: str = ""
+    ames: Optional[Dict[str, float]] = None   # m, à l'axe neutre : b, b_w (âme extrême), somme (None : inconnues) — torsion
+    fiche: Optional[Dict] = None     # les résistances EMPLOYÉES qui sont celles de la fiche du type (« valeurs »), et la « largeur » (m) qu'elles valent
 
     @property
     def type(self):
@@ -227,7 +237,7 @@ class DalleBA(Plancher):
     fck_t: Optional[float] = None
     As_inf: float = 524.0            # mm²/m
     fyk: float = 500.0
-    gamma_s: float = 1.15
+    gamma_s: float = GAMMA_S
     armature_transversale_ok: bool = True
     h1: float = 0.0
     b_bande: float = 1.0
@@ -303,7 +313,7 @@ class Predalle(DalleBA):
     deux particularités : la largeur efficace est plafonnée à la prédalle
     si les joints ne sont pas armés (``joints_armes``), et une charge à
     cheval sur un joint est signalée (P-16). ``chape_durcie`` = False :
-    refus de toute charge d'engin (P-7). ``portee_etayee`` : entraxe des
+    refus, quelles que soient les charges (P-7). ``portee_etayee`` : entraxe des
     étais encore en place, qui remplace la portée (P-8, avec avertissement)."""
     b_predalle: float = 2.40
     joints_armes: bool = True
@@ -466,7 +476,8 @@ class Plateau:
     dx: float = 0.0                  # décalage du plateau par rapport à l'empreinte (m)
     dy: float = 0.0
     source: str = ""
-    masse: float = 0.0               # kg, pour le classement des candidats
+    masse: float = 0.0               # kg : son poids (γG) et le classement des candidats
+    materiau: str = ""               # celui de la fiche (« Bois C24 ») : le bois a ses vérifications (repartiteurs_bois)
 
 
 @dataclass
@@ -486,10 +497,38 @@ class Filiere:
     b_semelle: float = 0.10
     refs: List[str] = field(default_factory=list)
     gamma_M0: float = 1.0
-    masse: float = 0.0               # kg/m
+    masse: float = 0.0               # kg/m : son poids (γG)
     source: str = ""
+    materiau: str = ""               # celui de la fiche
+    hauteur: Optional[float] = None  # m, d'un rectangle b × h sur champ (None : un profilé)
 
     def axe(self):
         """Intervalle couvert le long de l'axe de la filière."""
         c = self.y if self.orientation == EN_TRAVERS else self.x
         return c - self.longueur / 2, c + self.longueur / 2
+
+    def emprise(self):
+        """Le rectangle du plancher qu'occupe le profilé : (x0, x1, y0, y1), m."""
+        (s0, s1), d = self.axe(), self.b_semelle / 2
+        return (self.x - d, self.x + d, s0, s1) if self.orientation == EN_TRAVERS else (s0, s1, self.y - d, self.y + d)
+
+    def autour(self, e: Empreinte):
+        """Ce que le profilé offre à la charge ``e``, SYMÉTRIQUE autour de l'axe de celle-ci : (demi-longueur de la semelle le long de
+        lui, demi-largeur de sa face), m — la règle d'un plateau décalé : la résultante d'une pression uniforme passe sous la charge.
+        Une charge au bout ou au bord du profilé n'emploie que ce qui reste autour d'elle (effet local d'une filière dans le sens
+        porteur, écrasement d'un bois : la même règle, 24/12/2026)."""
+        s, l, t, axe = (e.y, e.b, e.x, self.x) if self.orientation == EN_TRAVERS else (e.x, e.a, e.y, self.y)
+        s0, s1 = self.axe()
+        return min(l / 2, s - s0, s1 - s), self.b_semelle / 2 - abs(t - axe)
+
+
+def emprise_appui(e: Empreinte, rep=None):
+    """Le rectangle du plancher qu'occupe un appui, (x0, x1, y0, y1) en m : son plateau, décalage compris, sinon sa semelle."""
+    a, b, x, y = (rep.A / 1e3, rep.Bp / 1e3, e.x + rep.dx, e.y + rep.dy) if isinstance(rep, Plateau) else (e.a, e.b, e.x, e.y)
+    return x - a / 2, x + a / 2, y - b / 2, y + b / 2
+
+
+def recouvrement(r, s):
+    """Ce que deux emprises ont en commun : ses dimensions en x et en y (m) ; None quand elles se touchent seulement (au mm)."""
+    dx, dy = min(r[1], s[1]) - max(r[0], s[0]), min(r[3], s[3]) - max(r[2], s[2])
+    return (dx, dy) if min(dx, dy) > 1e-3 else None

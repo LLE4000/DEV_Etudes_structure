@@ -88,8 +88,8 @@ def allumee(o):
 
 
 def en_adresse(p: dict) -> dict:
-    """Les paramètres tels que js/bibliotheque.js les écrit dans l'adresse puis les relit : des chaînes."""
-    return {k: ("true" if v is True else "false" if v is False else str(v)) for k, v in p.items() if v is not None and v != ""}
+    """Les paramètres tels que js/bibliotheque.js les écrit dans l'adresse puis les relit : des chaînes, sans « memoire »."""
+    return {k: ("true" if v is True else "false" if v is False else str(v)) for k, v in p.items() if v is not None and v != "" and k != "memoire"}
 
 
 # ============================================================================================ 1. la barre

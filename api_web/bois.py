@@ -53,7 +53,7 @@ CLE_AVIS = "avis_ouverture"
 AVIS_V1 = ("Note d'avant le 10/11/2026 : le module « Poutres bois » a été refait sur l'Eurocode 5, les données sont à ressaisir "
            "(les noms des poutres sont gardés).")
 AVIS_NOM = f" Un nom de plus de {D.NOM_MAX} caractères a été coupé."
-CLES_AVIS = ("v1", "v1_nom", "section")
+CLES_AVIS = ("v1", "v1_nom", "section", "psi2")
 
 SEGMENTS_SECTION = (("standard", "Standard"), ("mesure", "Sur mesure"))
 SEGMENTS_MODE = (("lineaire", "kN/m"), ("surfacique", "kN/m²"))
@@ -172,6 +172,8 @@ def normaliser(etat: Dict) -> Dict:
             out["poutres"].append(MO.normaliser(p))
         except ValueError as e:
             raise ValueError(f"poutre « {p.get('nom', i + 1)} » : {e}") from None
+        if (p.get("charges") or {}).get("psi2") not in (None, out["poutres"][-1]["charges"]["psi2"]):      # (D.PSI2_ANCIENS)
+            out[CLE_AVIS] = "psi2"
     out["actif"] = min(max(0, _indice(etat.get("actif"))), len(out["poutres"]) - 1)
     return out
 
@@ -387,6 +389,9 @@ def _niv(v: Dict) -> str:
 
 
 def _niv_res(r: Dict) -> str:
+    """La couleur d'une poutre ; « x » (calcul impossible) sans résultat (``_calculer``)."""
+    if "taux_max" not in r:
+        return "x"
     return "r" if r["statut"] == MO.NOK else C.niveau(r["taux_max"])
 
 
@@ -570,13 +575,13 @@ def _calculer(p: Dict) -> Dict:
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE (l'accueil, la liste des notes) : sa poutre la plus chargée."""
+    """Le résumé de la NOTE (l'accueil, la liste des notes) : sa poutre la plus chargée, le niveau de la pire (``C.pire_niveau``)."""
     vals = [(x["taux_max"], i) for i, x in enumerate(resultats) if "taux_max" in x]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
     x = resultats[i]
-    niv = _niv_res(x)
+    niv = C.pire_niveau(map(_niv_res, resultats))
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
             "gouvernant": f"{etat['poutres'][i].get('nom') or 'Poutre'} · {COURTS[x['gouvernant']['cle']].lower()}"}
 
@@ -673,6 +678,9 @@ def _avis(cle: Optional[str], r: Dict) -> List[str]:
         geo, mat = r["geometrie"], r["materiau"]
         return [f"Le bois change de type : la section {geo['designation']} mm n'est pas une section standard du {D.COURTS_TYPE[mat['type']]} ; "
                 "elle est gardée « sur mesure ». Les sections standard de ce bois sont dans le sélecteur (ligne « Flexion » du résultat)."]
+    if cle == "psi2":
+        return [f"{D.LIBELLES_NATURE[n]} : ψ₂ = {C.nb(D.PSI2_NATURE[n])} dans la flèche finale ({C.nb(ancien)} dans les notes d'avant le 24/12/2026)."
+                for n, ancien in D.PSI2_ANCIENS.items()]
     return []
 
 
@@ -859,8 +867,7 @@ def resultat(etat: Dict) -> Dict:
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de la pièce ne se lit que là)
     pied = C.infos((f'Masse · {C.qte(geo["longueur"] / 1000, "m", 2)} de pièce',
                     f'{C.qte(r["masse"], "kg", 1)} · {C.qte(r["masse_lineique"], "kg/m", 2)}'), ("Poids propre", pp))
-    nivs = [_niv_res(x) if "taux_max" in x else "x" for x in resultats]
-    statut = C.statut(next((n for n in ("x", "r") if n in nivs), max(nivs, key=lambda n: {"p": 0, "f": 1}.get(n, 0)))) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(map(_niv_res, resultats))) if len(resultats) > 1 else ""
     corps = (f'<div class="pbody">{tete}{"".join(C.message(C.esc(a)) for a in avis)}{_verdict(r)}<div class="et-blocs">{_blocs(r, leger)}</div>'
              f'{messages}{_hypotheses_html(r)}{pied}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"bo{etat['actif']}"),

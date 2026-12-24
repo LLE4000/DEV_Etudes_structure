@@ -1490,13 +1490,23 @@ def ecarts_site(f):
     if f["mode"] in ("cpt", "profil"):
         if not dfs:
             return out if "Àcompléter" in res_t else ["aucun résultat : le site ne le dit pas"]
+        # (24/12/2026, second audit — ÉCART ASSUMÉ, docs/sol/RIGIDITE_SOL_MOTEUR.md § 13.2) un k qui n'est PAS calculé : l'écran
+        #  Streamlit l'écrit 0,00, et ce zéro ouvre chaque zone du zonage (« 0,00–22,64 ») ; le site écrit « — », et lit une zone
+        #  sur les seuls sondages calculés — ses valeurs sont alors celles du moteur, refaites ici ; sans k nul, celles de l'écran
         for a, b in zip(_cellules(vues["scia"], "sol-scia"), dfs[0]):
             att = [b["Sondage"], _v(b["k bas [MN/m³]"], 2), _v(b["k haut [MN/m³]"], 2), str(b["k bas [kN/m³]"]), str(b["k haut [kN/m³]"]),
                    b["w [mm]"].replace(" ", "")]
+            if b["k haut [MN/m³]"] == 0:
+                att = [b["Sondage"]] + ["—"] * 5
+                ASSUMES["SCIA"] += 1
             out += [f"SCIA {a} ≠ {att}"] if [_txt(x) for x in a] != [_txt(x) for x in att] else []
         out += [] if len(_cellules(vues["scia"], "sol-scia")) == len(dfs[0]) else ["nombre de lignes SCIA"]
-        for a, b in zip(_cellules(vues["scia"], "sol-zon"), dfs[1]):
+        for a, b, pz in zip(_cellules(vues["scia"], "sol-zon"), dfs[1], T.POSITIONS):
             att = [_txt(b["Zone"]), _v(b["k bas [MN/m³]"], 2), _v(b["k haut [MN/m³]"], 2)]
+            ks = [r["zones"][pz] for r in calc if r["zones"][pz]["k_haut_MNm3"] > 0]
+            if len(ks) < len(calc):
+                att[1:] = [_v(min(k["k_bas_MNm3"] for k in ks), 2), _v(max(k["k_haut_MNm3"] for k in ks), 2)] if ks else ["—", "—"]
+                ASSUMES["zonage"] += 1
             out += [f"zonage {a} ≠ {att}"] if a != att else []
         for e in ev:                                             # l'enveloppe, la valeur unique : dans le verdict
             if e[0] == "markdown" and ("Enveloppe" in e[1] or e[1].startswith("**k = ")):
@@ -1514,11 +1524,12 @@ def ecarts_site(f):
             vt = _txt(m.group(1)) if m else ""
             a, b = re.match(r"w = ([0-9.]+) à ([0-9.]+) mm", blocs[k][2]).groups()
             a, b = a.replace(".", ","), b.replace(".", ",")
-            out += [] if (f"wcentre=[min;max]desdeuxbornes={a}à{b}mm" if a != b else f"wcentre=[min;max]desdeuxbornes={a}mm") in vt \
-                else [f"{r['nom']} : w {a}–{b}"]
+            nul = r["k_haut"] <= 0                               # (l'écart assumé ci-dessus : « — », pas 0,0 mm ni 0,00 MN/m³)
+            out += [] if ("wcentre=[min;max]desdeuxbornes=—" if nul else f"wcentre=[min;max]desdeuxbornes={a}à{b}mm" if a != b
+                          else f"wcentre=[min;max]desdeuxbornes={a}mm") in vt else [f"{r['nom']} : w {a}–{b}"]
             a, b = (x.replace(".", ",") for x in metr[3 * k + 2][2].split("–"))
-            out += [] if (f"kcentre=[min;max]desdeuxbornes={a}à{b}MN/m³" if a != b else f"kcentre=[min;max]desdeuxbornes={a}MN/m³") in vt \
-                else [f"{r['nom']} : k au centre {a}–{b}"]
+            out += [] if ("kcentre=[min;max]desdeuxbornes=—" if nul else f"kcentre=[min;max]desdeuxbornes={a}à{b}MN/m³" if a != b
+                          else f"kcentre=[min;max]desdeuxbornes={a}MN/m³") in vt else [f"{r['nom']} : k au centre {a}–{b}"]
             zi = metr[3 * k + 1][2].replace(" m", "").replace(".", ",")
             if r["detail"].get("tranches") and not re.search(r"zinfl=[^w]*=" + re.escape(zi) + "m", vt):
                 out.append(f"{r['nom']} : z d'influence {zi}")
@@ -1563,6 +1574,7 @@ def ecarts_site(f):
     return out
 
 
+ASSUMES = {"SCIA": 0, "zonage": 0}                                # les lignes où l'écran écrit 0,00 pour un k non calculé
 fautes, n_site = [], 0
 for desc, f in CAS + [(g["nom"], g) for g in CAS_MODES]:
     d = ecarts_site(f)
@@ -1571,6 +1583,8 @@ for desc, f in CAS + [(g["nom"], g) for g in CAS_MODES]:
 chk(f"{n_site} fondations (les {len(CAS)} des modes 1 et 2, les {len(CAS_MODES)} des modes 3 à 6) : les chiffres AFFICHÉS par le site "
     "— tableau SCIA, zonage, enveloppe, w, k au centre, z d'influence, q_net, tranches, avertissements, k des modes 3 à 6, abaque — "
     "sont ceux que l'écran Streamlit affiche, à l'arrondi d'affichage près", not fautes, fautes[:6])
+chk(f"… ÉCART ASSUMÉ (24/12/2026) : là où l'écran écrit 0,00 pour un k qui n'est PAS calculé ({ASSUMES['SCIA']} lignes de sondage, "
+    f"{ASSUMES['zonage']} zones), le site écrit « — », et une zone se lit sur les seuls sondages calculés", ASSUMES["SCIA"] >= 3 and ASSUMES["zonage"] >= 12, ASSUMES)
 # la comparaison rougit si le site se trompe : une enveloppe d'affichage décalée d'un centième
 M_SITE, C_SITE = sys.modules["api_web.sol"], sys.modules["api_web.commun"]
 _vrai_k = M_SITE._k

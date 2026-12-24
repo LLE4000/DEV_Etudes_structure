@@ -5,7 +5,8 @@
   plateau ne porte en console que sur une bande ``c = t·√(f/(3·p))`` de
   chaque côté de l'empreinte (EN 1993-1-8 §6.2.5, la même règle que les
   platines de pied de poteau de l'application) ; comme la pression ``p``
-  dépend de l'aire efficace, on itère.
+  dépend de l'aire efficace, on itère. Cette règle est écrite pour l'acier,
+  égal dans les deux sens ; un bois massif borne c à son épaisseur.
 - Filière ou plateau à cheval sur plusieurs éléments : régime de
   RIGIDITÉ. Poutre d'Euler sur appuis élastiques, chaque élément étant un
   ressort ; méthode des déplacements, deux degrés de liberté par nœud,
@@ -30,14 +31,16 @@ def bande_c(t_mm: float, f_MPa: float, p_MPa: float) -> float:
 
 
 def aire_efficace(P_N: float, a_mm: float, b_mm: float, A_mm: float, B_mm: float,
-                  t_mm: float, f_MPa: float, iterations: int = 50, tol: float = 1e-6) -> Dict:
+                  t_mm: float, f_MPa: float, iterations: int = 50, tol: float = 1e-6, c_lim: float = math.inf) -> Dict:
     """Aire efficace (a + 2c) × (b + 2c) d'un plateau A × B d'épaisseur t
     sous une empreinte a × b chargée de P : itération sur c et p, c plafonné
-    par le bord du plateau. Renvoie a_eff, b_eff, c, p (MPa), la part
-    efficace du plateau et ``complet`` (le plateau travaille en entier)."""
+    par le bord du plateau et par ``c_lim`` (mm ; un bois massif : son
+    épaisseur). Renvoie a_eff, b_eff, c, p (MPa), la part efficace du plateau
+    et ``complet`` (le plateau travaille en entier)."""
     if a_mm > A_mm + 1e-9 or b_mm > B_mm + 1e-9:
         raise ValueError("Empreinte plus grande que le plateau.")
-    c_max = min((A_mm - a_mm) / 2.0, (B_mm - b_mm) / 2.0)
+    bord = min((A_mm - a_mm) / 2.0, (B_mm - b_mm) / 2.0)
+    c_max = min(bord, c_lim)
     c = 0.0
     for _ in range(iterations):
         p = P_N / ((a_mm + 2 * c) * (b_mm + 2 * c))
@@ -49,7 +52,17 @@ def aire_efficace(P_N: float, a_mm: float, b_mm: float, A_mm: float, B_mm: float
     p = P_N / ((a_mm + 2 * c) * (b_mm + 2 * c))
     a_eff, b_eff = a_mm + 2 * c, b_mm + 2 * c
     return {"a_eff": a_eff, "b_eff": b_eff, "c": c, "p": p, "c_max": c_max,
-            "part_efficace": (a_eff * b_eff) / (A_mm * B_mm), "complet": c >= c_max - 1e-9}
+            "part_efficace": (a_eff * b_eff) / (A_mm * B_mm), "complet": c >= bord - 1e-9}
+
+
+def console_filiere(F_d: float, a: float, M_Rd: float) -> float:
+    """c (m) : la console que PORTE un profilé posé dans le sens porteur, de chaque côté d'une semelle de longueur ``a`` (m)
+    chargée de ``F_d`` (kN, ELU). La pression linéaire sous lui, p = F_d/(a + 2c), le fléchit de p·c²/2 ≤ ``M_Rd`` (kN·m) :
+    F_d·c² − 4·M_Rd·c − 2·M_Rd·a = 0. C'est la règle de la bande c d'un plateau, appliquée à une poutre : au-delà, le
+    profilé plastifie et ne transmet plus rien (second audit, 24/12/2026, BOIS-02)."""
+    if F_d <= 0:
+        return math.inf
+    return (2.0 * M_Rd + math.sqrt(4.0 * M_Rd ** 2 + 2.0 * F_d * M_Rd * a)) / F_d
 
 
 # ---------------------------------------------------------------- propriétés d'une section en I (repli)

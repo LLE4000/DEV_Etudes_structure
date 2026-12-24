@@ -7,12 +7,13 @@ relevé des coupes, qui s'accordent) et mesuré (``docs/validation/hourdis_ergon
 ``CATALOGUES`` nomme les fichiers livrés : une autre marque, c'est un fichier de plus et une ligne ici (un test refuse
 un fichier du dossier que cette liste ne nomme pas).
 
-Ce module LIT : aucune valeur du fabricant n'y est recalculée. Il en tire, sous des noms, trois grandeurs dont les
+Ce module LIT : aucune valeur du fabricant n'y est recalculée. Il en tire, sous des noms, quatre grandeurs dont les
 modules de calcul ont besoin :
 
 - l'inertie d'un élément en m⁴ (I_x du fabricant en mm⁴ × 10⁻¹²) ;
 - la largeur d'un élément en m (la largeur NOMINALE du module : 1200 mm chez Ergon, joint compris — les valeurs du
   fabricant sont données par élément) ;
+- les âmes d'un profil à l'axe neutre, lues sur sa coupe relevée (``ames``) ;
 - le module E_cm de la classe de béton du fabricant (EN 1992-1-1 tableau 3.1, ``beton.donnees.ec2.Ecm``), pour la
   raideur relative des éléments sous une filière.
 """
@@ -99,6 +100,26 @@ def inertie_element(p: Dict) -> float:
 def largeur_element(cat: Dict) -> float:
     """m : la largeur nominale du module (les valeurs du fabricant sont données par élément)."""
     return cat["meta"]["largeur_nominale"]["valeur"] / 1000.0
+
+
+@lru_cache(maxsize=None)
+def ames(c: str, nom: str) -> Dict[str, float]:
+    """m : les âmes d'un profil À L'AXE NEUTRE (y_G = I_x / W_inf du fabricant, depuis la sous-face), lues sur sa coupe relevée
+    (``dessin``) : ``b`` la largeur de la section, ``b_w`` l'âme EXTRÊME — la plus mince des deux rives, que la clé du joint
+    creuse : 34,4 mm sur un SP 200, pour 53,5 à la cote —, ``somme`` la somme des âmes. Le tranchant et la torsion d'un hourdis
+    aux joints non remplis en ont besoin (EN 1168 §4.3.3.2.2)."""
+    p = profil(catalogue(c), nom)
+    y = p["Ix"] / p["W_inf"]
+
+    def bords(poly):
+        """Les abscisses extrêmes d'un contour à la hauteur ``y`` ; None s'il n'y passe pas."""
+        xs = [x0 + (y - y0) * (x1 - x0) / (y1 - y0) for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]) if (y0 <= y) != (y1 <= y)]
+        return (min(xs), max(xs)) if xs else None
+
+    g, d = bords(p["dessin"]["contour"])
+    alveoles = sorted(b for b in map(bords, p["dessin"]["alveoles"]) if b)
+    return {"b": (d - g) / 1e3, "b_w": min(alveoles[0][0] - g, d - alveoles[-1][1]) / 1e3,
+            "somme": (d - g - sum(b - a for a, b in alveoles)) / 1e3}
 
 
 def E_cm(cat: Dict) -> float:

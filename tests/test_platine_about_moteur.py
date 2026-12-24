@@ -293,6 +293,8 @@ chk("aucune exception sur 300 tirages", nerr == 0, str(nerr))
 
 # ================================================================
 print("\n=== 8. Régression figée (tests/ref_platine_about.json) ===")
+# (24/12/2026, le harnais SUIT : « surdim_d0 » porte l'avis du §3.6.1(4) — trou surdimensionné en catégorie A — et
+#  devient « à vérifier » ; ses vérifications et ses taux ne changent pas)
 with open("tests/ref_platine_about.json", encoding="utf-8") as fh:
     REF = json.load(fh)
 ndiff = 0

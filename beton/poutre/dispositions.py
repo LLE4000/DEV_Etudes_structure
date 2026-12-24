@@ -64,7 +64,7 @@ S_ABS = 20.0        # mm : s_min ≥ 20 mm
 DC_DEV = float(BE.DEFAUTS["delta_dev"])     # mm : Δc_dev, 10 mm recommandés (§4.4.1.3(1)P), le défaut du bureau
 C_MIN_PLANCHER = float(BE.C_MIN_PLANCHER)   # mm : c_min ≥ 10 mm (éq. 4.2)
 DG_MAJORATION = float(BE.DG_MAJORATION)     # mm : au-delà de ce granulat, c_min,b = Ø + 5 mm (tableau 4.2)
-MAJORATION_DG = 5.0                         # mm
+MAJORATION_DG = float(BE.MAJORATION_GRANULAT)   # mm
 # les armatures d'effort tranchant (EC2 9.2.2, valeurs recommandées ; celles de l'ANB sont à confirmer par le bureau)
 K_RHO_W_MIN = 0.08  # ρw,min = 0,08·√f_ck / f_yk (éq. 9.5N)
 K_ST_MAX = 0.75     # s_t,max = 0,75·d (éq. 9.8N) …

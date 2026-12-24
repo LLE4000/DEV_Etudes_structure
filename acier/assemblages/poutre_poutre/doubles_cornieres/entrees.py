@@ -21,7 +21,9 @@ Les conditions d'affichage sont des fonctions du dictionnaire des saisies
 ``u`` : elles ne dépendent d'aucune interface.
 """
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
+from acier.assemblages import trous as TR
 from acier.assemblages import materiau as MT
+from acier.assemblages import une_rangee as UR
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -86,6 +88,12 @@ def boulonne_S(u):
 
 def boulonne_P(u):
     return u.get("fix_P") == BOULONNEE
+
+
+def un_boulon(u):
+    """Un groupe de boulons au moins. Des cornières soudées des deux côtés n'en ont aucun : leurs champs de boulon ne se montrent
+    pas, et rien ne les juge — ni le moteur, ni la relecture d'une note (24/12/2026 : un d0 caché suspendait la vérification)."""
+    return boulonne_S(u) or boulonne_P(u)
 
 
 def perso_P(u):
@@ -201,10 +209,10 @@ GROUPES = [
             _c("LC_u", "Longueur des cornières Lc (hauteur)", un="mm"),
             _c("z_C", "Dessus de la poutre secondaire → dessus des cornières zc", un="mm"),
             _c("nu_C", "Nuance d'acier", "s", ACIERS)]),
-    dict(t="Boulons",
+    dict(t="Boulons", si=un_boulon,
          f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
             _c("trou", "Type de trou", "s", ["Normal", "Surdimensionné"],
-               h="Surdimensionné : Fb,Rd × 0,8 (EN 1993-1-8 Tableau 3.4) et d0 à saisir."),
+               h=TR.AIDE),
             _c("d0_u", "Diamètre de trou d0 imposé (vide = trou normal)", un="mm"),
             _c("filet", "Plan de cisaillement dans la partie filetée", "s", OUI_NON),
             _c("cat", "Catégorie d'assemblage en cisaillement", "s", ["A", "B", "C"],
@@ -291,7 +299,7 @@ def champ_visible(u, k):
 # et écrous. Saisie libre (carte, repli « Cartouche (note et plan) »),
 # enregistrée avec le calcul (interface.py) et portée au cartouche du plan
 # de principe (note.py).
-VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
+VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT        # (à une rangée, le cartouche en écrit deux : ``une_rangee.visserie``)
 
 
 def charger_json(objet):

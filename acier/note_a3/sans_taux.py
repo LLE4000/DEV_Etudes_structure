@@ -42,6 +42,9 @@ _TAUX_FINAL = re.compile(r"\s*(?:=|→)\s*(?:>\s*)?[-−]?\d+(?:[.,]\d+)?\s*%|\s
 
 # « béton d'ancrage à 107,7 %, hors périmètre » : un taux dit dans une phrase (le motif « à vérifier » du pied de poteau)
 _TAUX_DIT = re.compile(r"\s+à\s+(?:>\s*)?[-−]?\d+(?:[.,]\d+)?\s*%")
+# « une seule file sous NEd : 115,7 % avec le plafond du §3.6.1(10) » : un taux qui dépasse, donné par une raison du statut
+# (acier/assemblages/une_rangee.py) ; sans les taux, le mot du dépassement
+_TAUX_AVEC = re.compile(r" : (?:>\s*)?\d+(?:,\d+)?\s*% avec ")
 # un seuil écrit en pourcentage d'une grandeur (« 10 % de VEd ») : sans les taux, il s'écrit en fraction (« 0,1·VEd »)
 _SEUIL = re.compile(r"(\d+(?:,\d+)?)\s*%\s+de\s+")
 # le seuil du taux lui-même (« au-delà de 100 % », l'avis du béton d'ancrage du pied de poteau) : sans les taux, la
@@ -52,9 +55,10 @@ _SEUIL_100 = re.compile(r"(au-delà|au-dessus) de 100\s*%")
 def masquer_taux(texte):
     """Un texte de la note SANS ses taux : « η = 66,70 kN / 83,07 kN = 80,3 % ≤ 100 % » devient « 66,70 kN ≤ 83,07 kN »
     (la comparaison reste, le pourcentage part) ; ailleurs, le « = 27,0 % », le « → 85 % », le « (85 %) » ou le
-    « à 107,7 % » est retiré. Un SEUIL (« au-delà de 100 % ») n'est pas un taux : il reste."""
+    « à 107,7 % » est retiré, et « : 115,7 % avec … » s'écrit « : résistance dépassée avec … ». Un SEUIL (« au-delà de
+    100 % ») n'est pas un taux : il reste."""
     t = _ETA_COMPAREE.sub(lambda m: m.group("ed").strip() + " " + m.group("op") + " " + m.group("rd").strip(), texte)
-    return _TAUX_DIT.sub("", _TAUX_FINAL.sub("", t))
+    return _TAUX_DIT.sub("", _TAUX_FINAL.sub("", _TAUX_AVEC.sub(" : résistance dépassée avec ", t)))
 
 
 def masquer(texte, sans):

@@ -10,6 +10,7 @@ Celle-ci reste non suivie (node), et courte.
   allumé ;
 - js/commun.js : un nom de fichier venu du moteur nettoyé ; le taux écrit comme la pastille du moteur ; une saisie refusée
   qui dit pourquoi ;
+- js/bibliotheque.js : l'adresse ne porte que l'écran ouvert ;
 - js/notes.js : la mémoire des notes abîmée n'est jamais écrasée en silence ;
 - js/meteo.js (fetch simulé) : ce qui part vers Open-Meteo, ce qui revient, chaque panne en message ;
 - verifier_site.js : les fonctions pures de la décision du passage complet (sous-filtres du démarrage, bilan, code de sortie).
@@ -286,6 +287,24 @@ ACCUEIL_JS = open(os.path.join(WEB, "js", "accueil.js"), encoding="utf-8").read(
 chk("l'en-tête du téléphone et la carte de l'accueil écrivent le taux par texteTaux (jamais String(taux) à la main)",
     "texteTaux(res.taux)" in ETABLI_JS and "texteTaux(r.taux)" in ACCUEIL_JS
     and not re.search(r"String\((res|r)\.taux\)", ETABLI_JS + ACCUEIL_JS))
+# (second audit du 23/12/2026, CROI-02) une note SANS VERDICT — un élément impossible, à compléter, sans effort — dit son ÉTAT, jamais
+# le taux d'un autre de ses éléments : la même fonction pour l'accueil, la liste des notes et l'en-tête du téléphone (js/notes.js,
+# etatSansVerdict), jouée ici sur chaque niveau de l'écran (tests/test_niveau_note.py lie les niveaux)
+RESUMES = {k: {"taux": 80, "niveau": k, "statut": t, **({"court": CW.STATUTS_COURTS[k]} if k in CW.STATUTS_COURTS else {})} for k, (_, t) in CW.STATUTS.items()}
+RESUMES.update(piece={"niveau": "c", "statut": "Pièce à choisir"}, saf={"niveau": "n", "statut": "Données incomplètes"}, neuve={})
+essai = ("const m = await import(" + json.dumps("file://" + os.path.join(WEB, "js", "notes.js")) + ");"
+         "const r = " + json.dumps(RESUMES, ensure_ascii=False) + ";"
+         "console.log(JSON.stringify(Object.fromEntries(Object.keys(r).map((k) => [k, m.etatSansVerdict(r[k])]))));")
+try:
+    sortie = subprocess.run(["node", "--input-type=module", "-e", essai], capture_output=True, text=True, timeout=60)
+    dits = json.loads(sortie.stdout.strip().split("\n")[-1])
+except Exception as e:  # noqa: BLE001
+    dits = {"erreur": str(e)}
+INCOMPLET = {"texte": "Incomplet", "titre": "Données incomplètes"}
+chk("une note sans verdict dit son état en un mot qui tient dans la pastille d'une carte (« Impossible », « À compléter », « Incomplet »), son statut "
+    "entier au survol ; un verdict garde son taux",
+    dits == {**{k: None for k in [*CW.STATUTS, "neuve"]}, "x": {"texte": "Impossible", "titre": "Calcul impossible"}, "c": {"texte": "À compléter", "titre": ""},
+             "n": INCOMPLET, "saf": INCOMPLET, "piece": {"texte": "À compléter", "titre": "Pièce à choisir"}}, dits)
 
 # 5 quater bis. UNE SAISIE REFUSÉE PAR LA PAGE DIT POURQUOI (js/commun.js : valeurSaisie, motRefus — joués par node, sur de
 # faux champs). Un nombre hors des bornes de son champ (data-min, data-max, écrits par le moteur) n'est pas envoyé au
@@ -297,6 +316,10 @@ SAISIES = [
     (("nombre", "0", None, "-1"), (False, "0 au moins")), (("nombre", None, "60", "61"), (False, "60 au plus")),
     (("nombre", "0.05", "60.0", "abc"), (False, "un nombre est attendu")), (("nombre", None, None, ""), (False, "un nombre est attendu")),
     (("entier", "1", "6", "7"), (False, "entre 1 et 6")),
+    # (audit du 23/12/2026, BETO-06) un champ ENTIER refuse une décimale — « 2,5 » barres en devenaient 2 dans deux modules, sans un
+    # mot ; « 3,0 » et « 1 250 » sont des entiers, et un champ de nombre garde ses décimales
+    (("entier", "1", "6", "2,5"), (False, "un nombre entier est attendu")), (("entier", None, None, "0.4"), (False, "un nombre entier est attendu")),
+    (("entier", "1", None, "3,0"), (True, None)), (("entier", None, None, "1\u202f250"), (True, None)), (("nombre", "1", "6", "2,5"), (True, None)),
     (("nombre", "0.05", "60.0", "60"), (True, None)), (("nombre", "0.05", "60.0", "0,05"), (True, None)), (("nombre", "0.05", "60.0", "6,5"), (True, None)),
     (("nombre", None, None, "1\u202f250,5"), (True, None)), (("entier", "1", "6", "3"), (True, None)), (("texte", None, None, "Poutre 80"), (True, None)),
     # (lot DH, étape 4, T2) le signe moins « − » que le site écrit dans ses textes, collé dans un champ, se lit comme « - »
@@ -318,12 +341,25 @@ faux = [(c, lu) for (c, (ok, pourquoi)), lu in zip(SAISIES, lues)
         if lu.get("ok") is not ok or lu.get("pourquoi") != pourquoi or lu.get("valeur") != c[3]
         or lu.get("dit") != (None if ok else f"Valeur refusée : « {c[3]} » — {pourquoi}")]
 chk(f"une saisie refusée par la page DIT POURQUOI ({len(SAISIES)} champs : « Valeur refusée : « 80 » — entre 0,05 et 60 », « 0 au moins », « 60 au plus », "
-    "« un nombre est attendu ») ; les bornes sont comprises, la virgule et l'espace des milliers se lisent ; une case rend son état ; sans raison, le "
+    "« un nombre est attendu », « un nombre entier est attendu ») ; les bornes sont comprises, la virgule et l'espace des milliers se lisent ; une case rend son état ; sans raison, le "
     "refus se dit quand même", not faux and len(lues) == len(SAISIES) + 2 and lues[-2] == {"ok": True, "valeur": True} and lues[-1] == "Valeur refusée : « x »",
     faux[:3] or lues[-2:])
 chk("la page des notes et celle des paramètres disent le refus par la même fonction (motRefus) — jamais un message écrit à la main",
     all("toast(motRefus(el, v), true)" in open(os.path.join(WEB, "js", f), encoding="utf-8").read()
         and "Valeur refusée" not in open(os.path.join(WEB, "js", f), encoding="utf-8").read() for f in ("etabli.js", "ecran_parametres.js")))
+
+# 5 quater ter. L'ADRESSE d'une bibliothèque (js/bibliotheque.js, parametresDe — joué par node) ne porte que l'écran ouvert : ce que
+# la rubrique garde des autres éléments regardés (« memoire », relecture du 24/12/2026, R-beton-01) reste dans la page
+essai = ("const m = await import(" + json.dumps("file://" + os.path.join(WEB, "js", "bibliotheque.js")) + ");"
+         "console.log(JSON.stringify(String(m.parametresDe(" + json.dumps({"rubrique": "enrobages", "params": {
+             "element": "dalle", "h": 200, "porteur": False, "h_grand": None, "feu": "", "memoire": {"vu": "dalle", "poutre": {"phi": 12}}, "classe": "C30/37"}}) + "))));")
+try:
+    sortie = subprocess.run(["node", "--input-type=module", "-e", essai], capture_output=True, text=True, timeout=60)
+    adresse = json.loads(sortie.stdout.strip().split("\n")[-1])
+except Exception as e:  # noqa: BLE001
+    adresse = str(e)
+chk("l'adresse d'une bibliothèque : la rubrique et les paramètres de l'écran ouvert, sans les vides ni ce qu'elle garde des autres éléments",
+    adresse == "rubrique=enrobages&element=dalle&h=200&porteur=false&classe=C30%2F37", adresse)
 
 # 5 quinquies. la mémoire des notes ABÎMÉE n'est jamais écrasée en silence (js/notes.js, joué par node, localStorage
 # simulé). Une mémoire illisible n'est pas une mémoire vide : son texte brut est copié une fois à part

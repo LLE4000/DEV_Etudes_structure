@@ -110,6 +110,22 @@ def _place(S, candidats, txt, taille, cercles, segments, poses):
     return candidats[0]
 
 
+def poser_an(S, bouts, ordre, fs, cercles, poses):
+    """L'étiquette « AN » de l'axe neutre, posée APRÈS celles des efforts, à la première place libre de ``ordre`` = (bout, écart) :
+    écart None, dans la platine (0,9 du bout) ; sinon au-delà du bord, en hauteurs de texte, dans le prolongement de l'axe.
+    ``bouts`` = les deux bouts de l'axe tracé, vide sans axe : rien à poser. Rend les tracés à ajouter ; partagé par les deux vues
+    en plan."""
+    if not bouts:
+        return []
+    places = []
+    for i, ecart in ordre:
+        xe, ye = bouts[i]
+        r = 0.9 if ecart is None else 1.0 + ecart * fs / (math.hypot(xe, ye) or 1.0)
+        places.append((xe * r, -ye * r + 0.35 * fs))
+    x, y = _place(S, places, "AN", 0.8 * fs, cercles, [], poses)
+    return [_etiquette(S, x, y, "AN", ("dl",), 0.8 * fs)]
+
+
 def _soustraire(intervalles, lo, hi):
     out = []
     for a, b in intervalles:
@@ -208,17 +224,18 @@ def etiquette_efforts(S, u, fs, x, y):
 def poser_efforts(S, u, fs, y, poses, y_haut):
     """L'étiquette des efforts de l'écran, au-dessus de la platine (ligne de base ``y``) : si elle couvrirait une
     étiquette déjà posée (VAL-M1, VAL-M2 : les « T = 25 kN » des boulons du haut ; une rangée tendue serrée), elle
-    monte d'un cran à la fois sans sortir de la boîte du dessin (``y_haut``) ; à défaut, elle reste à sa place
-    (NA3 4/7)."""
-    for k in range(5):
-        ef = etiquette_efforts(S, u, fs, 0, y - 1.5 * k * fs)
-        c = ef["enfants"][0]
-        x1, y1 = ef["x"] + c["x"], ef["y"] + c["y"]
-        x2, y2 = x1 + c["w"], y1 + c["h"]
-        if k and y1 < y_haut:
-            break
-        if not any(x1 < q[2] and q[0] < x2 and y1 < q[3] and q[1] < y2 for q in poses):
-            return ef
+    monte d'un cran à la fois sans sortir de la boîte du dessin (``y_haut``), puis passe sous la platine, à la même
+    distance ; à défaut, elle reste à sa place (NA3 4/7)."""
+    for sens in (-1, 1):
+        for k in range(5):
+            ef = etiquette_efforts(S, u, fs, 0, y - 1.5 * k * fs if sens < 0 else -y + 0.68 * fs + 1.5 * k * fs)
+            c = ef["enfants"][0]
+            x1, y1 = ef["x"] + c["x"], ef["y"] + c["y"]
+            x2, y2 = x1 + c["w"], y1 + c["h"]
+            if (k or sens > 0) and (y1 < y_haut or y2 > -y_haut):
+                break
+            if not any(x1 < q[2] and q[0] < x2 and y1 < q[3] and q[1] < y2 for q in poses):
+                return ef
     return etiquette_efforts(S, u, fs, 0, y)
 
 
@@ -283,13 +300,12 @@ def plan(R, opt):
         piece("col", prims)
     # axe neutre (quand une partie de l'aire efficace est décollée)
     a_, bx_, by_ = R.axe
+    bouts = []
     if R.eq_ok and 1e-9 < R.A_c < R.A_eff - 1e-6 and math.hypot(bx_, by_) > 1e-12:
         pts = _segment_droite(a_, bx_, by_, -hb, -hl_, hb, hl_)
         if pts:
             s.append(_path(["an"], [[(x, -y) for x, y in pts]]))
-            (xa, ya), (xb, yb) = pts
-            xe, ye = (xa, ya) if abs(xa) + abs(ya) >= abs(xb) + abs(yb) else (xb, yb)
-            s.append(_etiquette(S, xe * 0.9, -ye * 0.9 + 0.35 * fs, "AN", ("dl",), 0.8 * fs))
+            bouts = sorted(pts, key=lambda p: -abs(p[0]) - abs(p[1]))             # le plus loin de l'axe du poteau d'abord
     # résultante comprimée — son étiquette ne passe pas sous une tige (BM2, 4 files à 150 mm : « C = 1015 kN »
     # couvert par deux tiges, vu sur la note A3, NA3 4/7) : le premier emplacement libre, à défaut celui d'origine
     poses = []
@@ -319,11 +335,18 @@ def plan(R, opt):
             txtT = "T = " + F(t["T"], 0) + " kN"
             # deux tiges proches (4 files à 150 mm, BM2) : l'étiquette suivante ne couvre pas la précédente — elle
             # s'écarte d'un cran de la rangée (un cran : la hauteur de son cadre, 1,42·fs, et un jeu), puis de deux,
-            # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était
+            # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était. Quatre rangées serrées, toutes tendues : à
+            # côté de sa tige, vers le bord (24/12/2026 : « T = 16 kN » sous « T = 36 kN »)
             dyl = 1.5 * fs * (1 if t["y"] < 0 else -1)
             autre = Y + rw + 1.25 * fs if t["y"] >= 0 else Y - rw - 0.5 * fs
-            xl, yl = _place(S, [(X, yl), (X, yl + dyl), (X, yl + 2 * dyl), (X, autre)], txtT, fs, [], [], poses)
+            cote = X + (rw + S.tw(txtT) / 2 + 0.9 * fs) * (1 if X >= 0 else -1)
+            xl, yl = _place(S, [(X, yl), (X, yl + dyl), (X, yl + 2 * dyl), (X, autre), *((cote, Y + k * fs) for k in (0.35, 0.05, 0.65))],
+                            txtT, fs, [], [], poses)
             s.append(_etiquette(S, xl, yl, txtT))
+    # l'étiquette de l'axe neutre après les efforts : au bout de l'axe, comme avant ; si « C = », « T = » ou une tige l'y couvre,
+    # au-delà du bord de la platine, puis à l'autre bout (24/12/2026 : « AN » se lisait à moitié sous « C = 101 kN »)
+    s += poser_an(S, bouts, ((0, None), (0, 1.2), (1, None), (1, 1.2), (0, 2.6), (1, 2.6)), fs,
+                  [(t["x"], -t["y"], rw) for t in R.tiges], poses)
     # étiquette des efforts (panneau au clic)
     if opt.poignees:
         s.append(poser_efforts(S, u, fs, -hl_ - 0.9 * fs, poses, bb["y1"]))

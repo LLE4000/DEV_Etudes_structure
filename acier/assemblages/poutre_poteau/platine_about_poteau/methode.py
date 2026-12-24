@@ -14,6 +14,7 @@ from .. import textes
 from .notation import NOTATIONS
 from .entrees import PLEINE_RESISTANCE, GUIDE_PLEINE_RESISTANCE
 from acier.assemblages import materiau as MT
+from acier.assemblages import trous as TR
 
 # Les neuf limites du §8.4 ont UNE SOURCE, ``..textes`` (consolidation du
 # 02/11/2026) : les six premières et les deux dernières sont celles de la
@@ -107,8 +108,10 @@ des gauges minimaux par série, non consultés — point P-7).
   0,8 couvre la traction parasite due à la rotation). Avant le lot de
   clôture, une troisième branche additionnait les pressions diamétrales
   (`ΣFb,Rd`). βLf (§3.8) : « Non » par défaut, comme les exemples publiés —
-  transfert uniforme, l'exception du §3.8(2) —, un avis dès que `(n1 − 1)·p1 > 15·d`. Glissement §3.9 (catégories B et C) ;
-  interaction cisaillement + traction (Tab. 3.4) à l'ELU.
+  transfert uniforme, l'exception du §3.8(2) —, un avis dès que `(n1 − 1)·p1 > 15·d` ; elle réduit aussi
+  l'interaction cisaillement + traction (Tab. 3.4) à l'ELU. Glissement §3.9 (catégories B et C) ;
+  en catégorie B, cisaillement et traction de l'ELS (× kser, §3.9.2).
+{TROU}
 - **Platine** (MSB P5 §2.2, deux plans de cisaillement, un par côté de
   l'âme) : brut `2·(hp·tp/1,27)·fy/(√3·γM0)` — le 1,27 couvre la flexion
   nominale dans son plan ; net ; rupture de bloc §3.10.2 avec `k = 1` si
@@ -154,11 +157,12 @@ le vérifie pas.
 #### Traction NEd : deux natures
 
 Une **compression** (NEd < 0) est transmise par contact de la platine sur le
-poteau, sans effet sur les boulons ni sur la platine : la méthode n'en tient pas
-compte et la nature de NEd n'apparaît que pour une traction.
+poteau, sans effet sur les boulons ni sur la platine : la méthode ne la vérifie
+pas, le statut le dit (« À VÉRIFIER »), et la nature de NEd n'apparaît que pour
+une traction.
 
 - **ELU fondamental** : combinée avec VEd. Boulons : interaction
-  `Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1` ; platine et aile du poteau :
+  `Fv,Ed/(βLf·Fv,Rd) + Ft,Ed/(1,4·Ft,Rd) ≤ 1` ; platine et aile du poteau :
   tronçons en T avec `fy/γM0` ; poinçonnement ; âme portée `tw·hp·fy/γM0` ;
   âme du poteau en traction transversale ; cordons sous la résultante.
 - **Tying** (force de chaînage, situation accidentelle — MSB P5 §2.3) :
@@ -168,7 +172,8 @@ compte et la nature de NEd n'apparaît que pour une traction.
   force vient de l'EN 1991-1-7 annexe A.
 
 Tronçons en T, `ew = dw/4`, mode 1 par la **méthode 2** du Tableau 6.2 :
-*platine* `m = (p3 − tw)/2 − 0,8·a·√2`, `n = min(e2 ; 1,25·m)`, Σleff d'une
+*platine* `m = (p3 − tw)/2 − 0,8·a·√2`, `n = min(e2 ; e ; 1,25·m)` — la plus
+petite pince des deux pièces serrées (Figure 6.8 ; sans `e` dans l'âme) —, Σleff d'une
 platine à bords libres (pour les détails courants **Σleff = hp**, la valeur
 du guide) — en **tying**, plafonnée de plus par la règle des deux guides
 (SCI P358, Check 11 ; MSB P5 §2.3.1) : `e1A = min(e1 ; 0,5·(p3 − tw −
@@ -208,7 +213,7 @@ sort du périmètre (autre composant, EN 1993-1-8 §7).
 
 #### Limites du modèle (à justifier séparément le cas échéant)
 
-""".replace("{NUANCES}", MT.texte_nuances()).replace("{PLEINE}", PLEINE_RESISTANCE).replace("{GUIDE}", GUIDE_PLEINE_RESISTANCE) + _liste(limites(True)) + """
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{PLEINE}", PLEINE_RESISTANCE).replace("{GUIDE}", GUIDE_PLEINE_RESISTANCE) + _liste(limites(True)) + """
 
 #### Points TRANCHÉS SANS SOURCE FRANCHE — à relire par le bureau
 

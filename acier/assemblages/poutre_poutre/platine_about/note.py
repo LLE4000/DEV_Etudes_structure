@@ -22,6 +22,7 @@ from ndc_pdf.kit import Doc
 from ndc_pdf import data as ndc_data
 from acier.formats import F, nb
 from acier.js import N, js_str
+from acier.assemblages import gamma_m1 as GM
 from acier.bibliotheques import PERSO
 from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, segment_maintien
 from . import schemas, synthese
@@ -54,7 +55,7 @@ def lignes_entete(R):
           + "    |    Secondaire " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
           + "    |    Platine " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
     l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
-          + (" surdim." if u.trou != "Normal" else "")
+          + (" surdim." if R.k_trou != 1 else "")
           + "    |    Groupe " + js_str(R.n_1) + " × 2 (p3 " + ES.saisie(R.p_3, 0) + ", 1 plan)"
           + "    |    Soudure double a " + ES.saisie(R.a_w, 1).replace(",0", ""))
     l3 = ("VEd " + ES.saisie(u.V_Ed, 1) + " kN    |    NEd " + ES.saisie(u.N_Ed, 1) + " kN"
@@ -89,7 +90,7 @@ def segments_hypotheses(R):
                 "cordons hp − 2a, pleine résistance " + F(R.a_plein, 1) + " mm"))
     suffixe = (" · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else "") + (" · γMu " + ES.saisie(N(u.g_Mu), 2) if tying else "")
     g = " · γM2 " + ES.saisie(N(u.g_M2), 2)
-    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + ES.saisie(N(u.g_M0), 2) + " (ANB)" + g, N(u.g_M2), N(u.g_M2n),
+    seg.append(tuple(f + suffixe for f in coefficients("γM0 " + ES.saisie(N(u.g_M0), 2) + GM.mention("gamma_M0", u.g_M0) + g, N(u.g_M2), N(u.g_M2n),
                                                        tete_net="γM0 " + ES.saisie(N(u.g_M0), 2) + g)))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")

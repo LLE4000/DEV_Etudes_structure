@@ -48,30 +48,26 @@ def exemple_els(nuance: str = "S235") -> str:
     return (f"{_fr(sig)} N/mm² pour le {nuance} jusqu'à {t:g} mm), τ_adm = σ_adm/√3 ({_fr(sig / 3 ** 0.5)}")
 
 
-def _fr3(x: float) -> str:
-    """Un coefficient à trois décimales, virgule française (0,125)."""
-    return f"{x:.3f}".replace(".", ",")
-
-
 SECTIONS: List[Dict] = [
     {"titre": "Modèle",
      "paragraphes": [
          "Montant principal : console encastrée en pied, chargée en tête par P = q_h × s_trib (s_trib : demi-somme des entraxes "
-         "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, section rectangulaire "
-         "vérifiée dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q de la main courante, posée "
-         "au droit du montant, s'ajoute à P ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
-         "continue (k_R·q_h·L) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
+         "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, section et fixation "
+         "vérifiées dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q, si elle est prise, agit "
+         "au droit du montant, avec P ou à part ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
+         "continue (k_R·q_h·L ; travées inégales : k_R·q_h·s_trib) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
          "basse, ou chaque lisse) : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI).",
-         "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue "
-         f"(coefficients des tables : M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 travées "
-         "égales d'un même tronçon ; des travées inégales sont prises sur deux appuis). "
-         "La charge horizontale fléchit l'axe faible (h vertical), la charge verticale l'axe fort ; elle reprend aussi sa part de q_r (cas 4).",
+         "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue, chargée "
+         f"sur les travées les plus défavorables (M = {' / '.join(EC.saisie(COEF_CONTINUE[n][0], dec=4) for n in (2, 3, 4))} qL² pour 2 / 3 / ≥ 4 "
+         "travées égales d'un tronçon ; inégales : sur deux appuis ; sur montants : flèche de deux appuis). "
+         "La charge horizontale fléchit l'axe faible (h vertical), la verticale l'axe fort ; elle reprend aussi sa part de q_r (cas 4).",
          "Barreaux : poutre sur deux appuis entre la lisse basse et la main courante (portée déduite de H, h_bas et des sections) ; "
          "lisses intermédiaires : poutre entre montants, posée h vertical comme la main courante (la charge horizontale fléchit l'axe faible). Charge ponctuelle Q_r à mi-portée (cas 3) ou pression q_r × entraxe (cas 4). "
          "Un barreau plat posé de champ est vérifié au déversement (EN 1993-1-1 §6.3.2.2, courbe d, appuis à fourche) : η_LT = σ/(χ_LT·σ_adm).",
          "Main courante murale : la main courante est l'élément principal, poutre sur les consoles (portée l'entraxe le plus grand) ; chaque "
          "console est une console de longueur e scellée dans le mur, sous R_v = q_v × s_trib (flexion, cas 2) et R_h = q_h × s_trib (traction "
-         "axiale qui tire la console hors du mur, cas 1) ; sa platine et ses chevilles sont vérifiées sous l'enveloppe des deux cas.",
+         "axiale qui tire la console hors du mur, cas 1) ; sa platine et ses chevilles sont vérifiées sous l'enveloppe des deux cas ; une "
+         "console d'angle, dans ses deux orientations.",
          "Sans montant (les deux bouts ancrés dans un mur et une seule travée) : la main courante porte de mur à mur sur toute la longueur, "
          "ses réactions à chaque mur (H du q_h, V du q_v) sont données à justifier avec l'ancrage.",
          "Cas de charge : les quatre charges agissent séparément (cas 1 à 4) ; l'option « cumul » fait agir q_h et q_v ensemble (la fixation "
@@ -93,25 +89,28 @@ SECTIONS: List[Dict] = [
      ]},
     {"titre": "Ancrage",
      "paragraphes": [
-         "Platine rigide, deux rangées de n boulons à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction N_t : "
-         "enveloppe avec M/e_x + N_t/2), F_t = Z/n, F_v = V/(2n). Platine en console du nu du montant à la rangée tendue : "
-         "m = e_x/2 − h_p/2 − 0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), épaisseur requise. "
-         "Soudure du montant sur la platine : cas C6 (tube), C3 (plat) ou C8 (section libre ou plat d'angle). "
-         "La fixation de CHAQUE montant (ou console) est vérifiée, le pire gouverne ; pinces ≥ 1,2·d₀ (EN 1993-1-8 Tab. 3.3), "
-         "trous hors du cordon.",
+         "Deux rangées de n ancrages à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction N_t : enveloppe avec "
+         "M/e_x + N_t/2), F_v = V/(2n), F_t = Z/n_t plus, sous N_t, le levier F_Q (cheville : 100 kN/mm) ; sous M, "
+         "il est jugé à part ; n_t : les ancrages au droit du montant, sinon les plus proches (trois : parts selon k_0 et k_1). "
+         "Platine en console du nu du montant à la rangée tendue : "
+         "m = e_x/2 − h_p/2 − 0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²) ; ses ailes, si "
+         "l'ancrage est plus loin du nu latéral : torsion sous M/2, flexion sous N_t/2, σ_ailes = √((3·N_t·m_y)² + 3·M²)/(b_p·t_p²). "
+         "Soudure : C6 (tube), C3 (plat) ou C8 (section libre, plat d'angle). "
+         "Le pire montant (ou console) gouverne ; pinces ≥ 1,2·d₀ (EN 1993-1-8 Tab. 3.3), trous hors du cordon.",
      ]},
     {"titre": "Ancrage latéral",
      "paragraphes": [
-         "Platine verticale en applique sur le nez de dalle, le montant soudé le long d'elle par deux cordons longitudinaux (cas "
-         "C8) ; le montant est une console de H + d_h, le moment au centre de la platine vaut M = P·(H + d_h + b_p/2), P arrache "
-         "la platine, N_v = q_v·s_trib la cisaille. Deux rangées horizontales de n ancrages à ±e_x/2, la haute tendue : z = e_x, "
-         "Z = M/z + P/2, F_t = Z/n, F_v = V/(2n) (un montant d'angle ajoute la torsion M_z·r/Σr²). Platine en console du nu du montant à "
-         "la colonne d'ancrages : m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), "
-         "épaisseur requise.",
+         "Platine verticale en applique sur le nez de dalle, le montant (une console de H + d_h) soudé le long d'elle par deux "
+         "cordons longitudinaux (cas C8). Au centre de la platine, y_P = H + d_h + b_p/2 et M = P·y_P + N_v·(t_p + h/2) : P arrache "
+         "la platine, N_v = q_v·s_trib la cisaille, dans l'axe du montant. Deux rangées horizontales de n ancrages à ±e_x/2, la haute "
+         "tendue : z = e_x, Z = M/z + P/2, F_t = Z/2 (les deux colonnes voisines du montant) plus le levier F_Q, F_v = V/(2n) ; un montant d'angle ajoute "
+         "la torsion M_z·r/Σr² à F_v et P₂·(t_p + h/2)/(2·e_y) à F_t. Platine en console du nu du montant à la colonne d'ancrages : "
+         "m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; 2·min(2πm ; 4m + 1,25e)), σ_p = 6·(2·F_t)·m/(b_eff·t_p²), sans F_Q ; épaisseur requise.",
      ]},
     {"titre": "Hors périmètre",
      "paragraphes": [
-         "Béton sous la platine et ruines du béton d'ancrage (à vérifier par ailleurs : pied de poteau), lisse basse (non calculée), panneaux (fournisseur), "
+         "Béton sous la platine et ruines du béton d'ancrage (à vérifier par ailleurs : pied de poteau), scellement, plat existant sous une soudure "
+         "et ses ancrages, lisse basse (non calculée), panneaux (fournisseur), "
          "chocs, fatigue, flambement et déversement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1 annexe B), "
          "exigences géométriques (hauteur, ouvertures) et vent sur un remplissage plein.",
      ]},
@@ -142,8 +141,8 @@ def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, n
     return out
 
 REFERENCES = [
-    "EN 1991-1-1 §6.4, Tab. 6.12 ; NBN EN 1991-1-1 ANB",
-    "NBN B 03-004 : garde-corps de bâtiments (Q_kh,1, Q_kh,2, Q_kv)",
-    "EN 1993-1-1 §6.2, §6.2.6 ; EN 1993-1-8 Tab. 3.4, §4.5.3, §6.2.6.5, Tab. 6.6 ; EN 1992-4 §7.2.3",
+    "EN 1991-1-1 §2.2, §6.4, Tab. 6.12 ; NBN EN 1991-1-1 ANB",
+    "NBN B 03-004 : garde-corps de bâtiments (q_k,h, Q_k,h1, Q_k,h2)",
+    "EN 1993-1-1 §6.2, §6.2.6 ; EN 1993-1-8 Tab. 3.4, §4.5.3, §6.2.4, §6.2.6.5, Tab. 6.6 ; EN 1992-4 §7.2.2, §7.2.3",
     "Pratique du bureau : σ_adm = f_y/1,5, τ_adm = σ_adm/√3, σ_eq ≤ σ_adm en service ; k = 100 kg/(mm·cm) ; tables des poutres continues",
 ]

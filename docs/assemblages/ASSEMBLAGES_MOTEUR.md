@@ -47,7 +47,7 @@ Le chemin d'un jeu de saisies est **celui de l'écran Streamlit**, pas à pas :
 |---|---|---|
 | lecture d'un fichier | `entrees.charger_json` | `assemblages.valeurs_normales` → `entrees.charger_json` |
 | forme des widgets | `carte.valeur_widget` (nombre flottant ou vide, option valide, texte) | `assemblages.valeur_widget` — **copie nommée**, comparée à l'original champ par champ (test 2) |
-| dimensions vides d'une pièce « Personnalisé » | `carte.dimensions_vides` + `carte.provisoire` : vérification suspendue, dessin provisoire | `dimensions_vides` + `a_calculer`, valeurs provisoires = `ecran_saisie.DIMENSIONS` (copie nommée, test 2) |
+| dimensions vides d'une pièce « Personnalisé » (pied : platine, hef, hauteur du massif aussi) | `carte.dimensions_vides` + `carte.provisoire` : vérification suspendue, dessin provisoire | `dimensions_vides` + `a_calculer`, valeurs provisoires = `ecran_saisie.DIMENSIONS` (copie nommée, test 2) |
 | calcul | `moteur.compute` (pied : `calcul.compute`) | le même |
 
 Le site ne calcule rien : verdict, taux, lignes par pièce (`synthese.taux_par_element`), E<sub>d</sub>/R<sub>d</sub>
@@ -205,8 +205,10 @@ défauts, premier repère libre « A2… » — `projet.repere_libre`), Copier (
 l'original, ouverte), Supprimer (jamais le dernier). Un assemblage neuf a les valeurs de « Créer » de la page projet
 (`entrees.defaults()` mis en forme des widgets — un pied de poteau neuf s'ouvre donc sur le calcul à la main, comme
 dans Streamlit ; ce n'est PAS la lecture d'un fichier vide, que `charger_json` lit comme un fichier d'avant le calcul
-à la main). Le résumé de la note est son assemblage le plus chargé (un assemblage non conforme sous 100 % passe
-devant). Changer de configuration repart des valeurs par défaut et garde le repère, le cartouche, la visserie et les
+à la main). Le résumé de la note a le niveau du PIRE de ses assemblages — impossible, à compléter, non conforme (même sous
+100 %), à vérifier —, le nomme, et garde le taux du plus chargé (24/12/2026 : `C.pire_niveau`, la règle de tous les modules,
+docs/site/MODULES_SITE.md § 3 ; avant, un assemblage sans taux ou « à vérifier » laissait la note « Conforme 80 % »).
+Changer de configuration repart des valeurs par défaut et garde le repère, le cartouche, la visserie et les
 saisies qui gardent leur SENS (`assemblages.GARDEES` : profilés, grugeage, boulon et classe, efforts et nature de
 N<sub>Ed</sub>, coefficients, prédimensionnement ; dans la famille poutre–poteau, le cas d'appui et le jeu latéral) —
 jamais la géométrie de la pièce (la largeur d'un plat d'âme, 100 mm, donnerait à une platine d'about une pince e₂ de
@@ -971,6 +973,8 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   changent que des chaînes, par ces mots.
 - **γM1 (ANB)** : l'hypothèse des coefficients partiels du plat d'âme et du joint par éclisses écrit « γM1 = 1,10
   (ANB) », avec son « = » — le juge des notes sans les taux y reconnaît un coefficient nommé (1,10 valait un taux).
+  Depuis le 24/12/2026, la valeur par défaut est 1,00, lue dans la table des barres (`acier/assemblages/gamma_m1.py`), et
+  « (ANB) » ne suit que la valeur de l'annexe : une autre s'écrit « γM1 = 1,10 » (`ECARTS_ET_CORRECTIONS.md` § 11).
 - **Le mot « taux » de l'interaction du béton d'ancrage** (pied de poteau, K2.2) : la ligne « où » du chapitre, commune
   aux deux notes, disait « βN : le cône ou l'arrachement ; βV : le bord ou le pry-out (taux de leurs chapitres) » —
   elle dit « (rapports Ed/Rd de leurs chapitres) » (`developpement_tiges.cv`) ; la note sans les taux n'écrit le mot
@@ -992,3 +996,12 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   (calcul manuel), « AN » caché au dessin de l'équilibre d'un pied tendu, « 8×Ø22 » caché dans la vue des doubles
   cornières à quatre rangées ; à l'étape 5 : la taille finale donnée aux vues avant le placement, une légende sous la vue
   pour une étiquette sans place. Les trois autres registres sont vides.
+
+### Les boulons et leurs saisies (24/12/2026)
+
+- **Trou imposé** : changer de boulon — au menu, dans la liste ou par une solution du prédimensionnement — garde l'écart
+  de d₀ au trou normal (`assemblages.avec_boulon`, sur `trous.suivi`) ; la liste écrit le d₀ avec lequel elle calcule.
+- **Une seule porte pour les saisies** (`_lire_saisie`, à la frappe comme à la relecture d'une note) : une valeur non
+  finie, `d₀ ≤ d`, et μ, k<sub>s</sub>, k<sub>ser</sub>, k<sub>rot</sub> hors de ]0 ; 1] (`MAXI_UN`) sont refusés, le champ
+  est nommé et l'attache relue est « À corriger ».
+- Les règles de calcul et leur effet mesuré : `ECARTS_ET_CORRECTIONS.md` §10.

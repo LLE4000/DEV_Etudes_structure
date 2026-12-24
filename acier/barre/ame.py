@@ -17,10 +17,15 @@ OÙ UNE FORCE APPUIE SUR L'ÂME (les « lieux ») :
   un appui « par l'âme » (platine, cornières, gousset) n'appuie sur aucune semelle ; un encastrement est un assemblage,
   hors du module ; une réaction de soulèvement demande un ancrage, hors du module — signalée ;
 - une CHARGE PONCTUELLE qui pousse la semelle où elle est posée : vers le bas sur la semelle haute, vers le haut sous
-  la semelle basse (``niveau``) ; appliquée au centre de cisaillement, elle entre par l'âme.
-Les charges ponctuelles de plusieurs cas à la même abscisse sont UNE force (la plus courte de leurs longueurs d'appui) ;
-une charge au droit d'un appui partage son lieu : chaque semelle chargée y est vérifiée, et la force qui passe d'une
-semelle à l'autre — la plus petite des deux — l'est en type (b).
+  la semelle basse (``niveau``) ; appliquée au centre de cisaillement, elle entre par l'âme ;
+- une charge RÉPARTIE ou triangulaire plus courte que l'âme (h_w) : la même force, sa résultante, à son centre, sur sa longueur
+  (24/12/2026 ; ``_courtes``). Des charges réparties bout à bout, de même valeur, n'en font qu'une.
+Les charges ponctuelles de plusieurs cas à la même abscisse sont UNE force (la plus courte de leurs longueurs d'appui).
+Une charge AU DROIT D'UN APPUI (24/12/2026) — leurs longueurs chargées se recouvrent, |x_P − x_A| < (s_s,P + s_s,A)/2 ; une
+longueur non saisie peut aller jusqu'à h_w (§ 6.3(1)) — : la force qui passe d'une semelle à l'autre, la plus petite des deux,
+est vérifiée à l'appui en type (b). Tant qu'elle en couvre l'axe, la charge partage le lieu de l'appui : un raidisseur d'appui
+est sous elle. Sinon elle garde le sien, type (a) : le raidisseur qu'elle demande est sous ELLE. Au-delà, jusqu'à h_w de l'appui,
+une ligne le dit (le module vérifie la force en type (a)). Un mode d'introduction DÉCLARÉ garde la charge à son propre lieu.
 
 LE TYPE (figure 6.1) se déduit de la géométrie : (c) près d'un bout de la barre, tant que 2 + 6·(s_s + c)/h_w < 6 —
 c étant la distance du bout de la barre au bord de la longueur chargée, avec le débord saisi pour un appui de rive — ;
@@ -37,9 +42,9 @@ vérifié à la borne. Tout passe → « pas de raidisseur », borne dite, taux 
 saisir », le taux à la borne sur la même ligne (À VÉRIFIER : lecture du point 5) — n'y sont demandées que les données
 dont dépend ce qui ne passe pas (le critère 6.2.1(5) ne lit que s_s) ; s_s saisie et le critère seul en cause : le
 raidisseur est sûr. Le MAINTIEN latéral de la semelle chargée (§ 6.1(1)) n'a pas de borne — tenue à un appui (fourche)
-ou par un maintien « complet » ou de cette semelle à la même abscisse ; quand elle n'est pas comprimée partout, l'autre
-aussi ; pour un raidisseur sous une charge, les DEUX semelles (longueur 0,75·h_w, § 9.4(2)) : sans lui, « décision
-impossible ». Le lieu impossible est « non couvert », jamais « pas de raidisseur ».
+ou par un maintien « complet » ou de cette semelle au droit de la force (sous sa longueur chargée) ; quand elle n'est pas
+comprimée partout, l'autre aussi ; pour un raidisseur sous une charge, les DEUX semelles (longueur 0,75·h_w, § 9.4(2)) :
+sans lui, « décision impossible ». Le lieu impossible est « non couvert », jamais « pas de raidisseur ».
 
 Ce que ce bloc ne fait pas (v1), et dit : la charge concentrée sur un profil creux (EN 1993-1-8) ; les raidisseurs
 intermédiaires d'une âme élancée (elle est vérifiée sans eux) ; les soudures des raidisseurs (EN 1993-1-8) ; DEUX FORCES
@@ -50,6 +55,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier import formats as FMT
 from acier.flambement import normes as NO
+from rdm import poutres as PO
 
 from . import combinaisons as CO
 from . import ec3_ame as AM
@@ -72,6 +78,7 @@ AUTRE = {"haut": "bas", "bas": "haut"}
 BORNE_HYPOTHESE = "s_s ou c non saisi : calculé à sa borne 0 (À VÉRIFIER)."
 # le critère 6.2.1(5), s_s non saisie, pris au bout h_w (le pire des deux) : la fenêtre imprime s_s = h_w, elle le dit
 MOT_PIRE_HW = "s_s non saisie : le pire de 0 et h_w."
+MOT_VOISINE = " de la charge voisine"             # la longueur d'une charge posée sur l'appui, dite à la ligne de l'appui
 # la semelle chargée sans maintien au droit de la force : la section 6 la suppose tenue latéralement (EN 1993-1-5, 6.1(1)) —
 # règle prudente gardée (À VÉRIFIER, à trancher : brief § 11.3, R2 « pas de raidisseur ») ; le fait, le taux, le remède
 REF_MAINTIEN = f"{AM.REF}, § 6.1(1)"          # (lot DH, étape 4, P11, C19 : le § à la source — « 6.1(1) » seul se lisait un décimal)
@@ -183,14 +190,55 @@ def efforts(b: Dict, s: Dict) -> Dict:
 
 
 # ------------------------------------------------------------------ barre chargée : les lieux
-def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = False) -> List[Dict]:
+def _courtes(b: Dict, hw: float) -> Dict[int, Tuple[float, float]]:
+    """Les charges réparties ou triangulaires de la barre plus courtes que l'âme (``hw``, mm) : {id(charge) : (x1, x2), m}. Des
+    charges réparties bout à bout, de même valeur et à la même hauteur, n'en font qu'une : coupée en deux, une charge garde sa
+    longueur."""
+    out: Dict[int, Tuple[float, float]] = {}
+    for c in b["cas"]:
+        series: List[Dict] = []
+        for ch in sorted((ch for ch in c.get("charges") or [] if ch["type"] in ("q", "tri") and ch["v"]), key=lambda ch: ch["a"]):
+            cle = (ch["type"], ch["v"], ch.get("niveau"))
+            s = next((s for s in series if ch["type"] == "q" and s["cle"] == cle and abs(s["x2"] - ch["a"]) < MEME_ABSCISSE), None)
+            if s is None:
+                series.append({"cle": cle, "x1": ch["a"], "x2": ch["b"], "ids": [id(ch)]})
+            else:
+                s["x2"] = ch["b"]
+                s["ids"].append(id(ch))
+        out.update({i: (s["x1"], s["x2"]) for s in series if (s["x2"] - s["x1"]) * 1e3 < hw for i in s["ids"]})
+    return out
+
+
+def _ponctuelle(ch: Dict, courtes: Dict[int, Tuple[float, float]]) -> Dict:
+    """La charge telle qu'elle appuie sur l'âme : une charge plus courte que l'âme (``_courtes``) devient une ponctuelle — sa
+    résultante (celle de son morceau, quand un appui la coupe : dispositions.py), au centre de la charge entière, sur sa
+    longueur (« ss », mm ; « etendue » : ses deux bouts) ; toute autre est rendue telle quelle."""
+    entiere = ch.get("entiere") or ch
+    if id(entiere) not in courtes:
+        return ch
+    x1, x2 = courtes[id(entiere)]
+    part = 0.5
+    if entiere["type"] == "tri":
+        part = 2.0 / 3.0 if entiere.get("sens", PO.SENS[0]) == PO.SENS[0] else 1.0 / 3.0
+    return {"type": "P", "v": ch["v"] * (ch["b"] - ch["a"]) * (1.0 if ch["type"] == "q" else 0.5), "a": x1 + part * (x2 - x1), "ss": (x2 - x1) * 1e3,
+            "niveau": ch.get("niveau"), "etendue": [x1, x2]}
+
+
+def _sous(g: Dict, x: float) -> bool:
+    """La section x est-elle au droit de la charge ``g`` (``lieux``) : à son abscisse, ou sous la longueur chargée de chacune de ses forces ?"""
+    return abs(g["x"] - x) < MEME_ABSCISSE or all(u is not None and u[0] - MEME_ABSCISSE <= x <= u[1] + MEME_ABSCISSE for u in g["bouts"])
+
+
+def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = False, hw: float = 0.0) -> List[Dict]:
     """Les endroits où une force appuie sur l'âme, de gauche à droite : {"base" (préfixe de ses vérifications), "nom",
     "genre" (« appui » | « charge »), "x" (m), "appui" (son rang, ou None), "charges" [(rang du cas, valeur kN)],
     "ss" {"haut", "bas"} (mm ; None : semelle non chargée ; 0, sa borne, quand elle n'est pas saisie), "manque" {"haut", "bas"}
     (les données non saisies de chaque semelle chargée : « s_s », « c »), "tenue" {"haut", "bas"} (la semelle est tenue
-    latéralement au droit du lieu), "dispo" (mm d'âme jusqu'à chaque bout de la barre)}. ``ame_elancee`` : une âme élancée au
+    latéralement au droit du lieu), "dispo" (mm d'âme jusqu'à chaque bout de la barre), "centres" (les abscisses de ses forces, par
+    semelle)}. Un appui porte aussi "transmise" quand une charge posée sur sa longueur garde son propre lieu : {"charges", "ss",
+    "manque"}, celles dont la force traverse l'âme jusqu'à lui (type (b)). ``ame_elancee`` : une âme élancée au
     cisaillement — chaque appui tenu PAR L'ÂME est aussi un lieu (« par_ame » : aucune force sur une semelle, mais le raidisseur
-    d'appui du § 5.1(2) y est dû)."""
+    d'appui du § 5.1(2) y est dû). ``hw`` : la hauteur de l'âme (mm) — une charge répartie plus courte est une force."""
     Lt = ST.longueur(b)                              # la barre, débords compris (son premier appui en x = g)
     ap = b["appuis"]
     appuis = list(sols[0].appuis) if sols else []
@@ -225,13 +273,14 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
             return 0.0
         return (donnee(i, "ss") or 0.0) / 2.0 + (donnee(i, "c") or 0.0)
 
-    def tenue(x: float, cote: str) -> bool:
-        """La semelle ``cote`` est-elle tenue latéralement en x : par un appui (une fourche, quel que soit son mode), ou par un
-        maintien « complet » ou de cette semelle à la même abscisse (§ 6.1(1) ; brief § 8.3, point 5) — À VÉRIFIER : sans
+    def tenue(g: Dict, cote: str) -> bool:
+        """La semelle ``cote`` est-elle tenue latéralement au droit de la charge ``g`` — à son abscisse, ou sous sa longueur
+        chargée (24/12/2026 : à un millimètre de son axe, un maintien ne la tenait plus) — : par un appui (une fourche, quel que
+        soit son mode), ou par un maintien « complet » ou de cette semelle (§ 6.1(1) ; brief § 8.3, point 5) — À VÉRIFIER : sans
         eux, décision impossible."""
-        if any(abs(a["x"] - x) < MEME_ABSCISSE for a in appuis):
+        if any(_sous(g, a["x"]) for a in appuis):
             return True
-        return any(abs(m["x"] - x) < MEME_ABSCISSE and m.get("genre", "complet") in ("complet", cote) for m in b.get("maintiens") or [])
+        return any(_sous(g, m["x"]) and m.get("genre", "complet") in ("complet", cote) for m in b.get("maintiens") or [])
 
     def manque_rive(k: int) -> List[str]:
         """Les données non saisies de l'appui de rive posé au bout ``k`` (0 : gauche, -1 : droite) : elles font le c d'une
@@ -259,23 +308,74 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
     # les charges ponctuelles qui appuient sur une semelle : chacune à SON niveau (lot C : une hauteur par charge ; à défaut celui
     # de la barre) ; au centre de cisaillement, elle entre par l'âme
     groupes: Dict[float, Dict] = {}
+    courtes = _courtes(b, hw)
     for ci, c in enumerate(cas):
-        for ch in c.get("charges") or []:
+        for ch in (_ponctuelle(ch, courtes) for ch in c.get("charges") or []):
             niv = ch.get("niveau") or b["niveau"]
             if ch["type"] == "P" and ch["v"] and niv in ("haut", "bas"):
-                g = groupes.setdefault(round(ch["a"], 6), {"x": ch["a"], "parts": [], "ss": {"haut": [], "bas": []},
+                g = groupes.setdefault(round(ch["a"], 6), {"x": ch["a"], "xs": [], "bouts": [], "parts": [], "ss": {"haut": [], "bas": []},
                                                            "contact": {"haut": [], "bas": []}, "intro": []})
+                g["xs"] += ch.get("etendue") or [ch["a"]]
+                g["bouts"].append(ch.get("etendue") or (None if ch.get("ss") is None else [ch["a"] - ch["ss"] / 2e3, ch["a"] + ch["ss"] / 2e3]))
                 g["parts"].append((ci, ch["v"], niv))
                 g["ss"][niv].append(ch.get("ss"))
                 g["contact"][niv].append(ch.get("contact", "inconnu"))
                 g["intro"].append(ch.get("introduction", "auto"))
-    for g in sorted(groupes.values(), key=lambda g: g["x"]):
-        hote = next((L for L in out if L["appui"] is not None and not L.get("par_ame") and abs(L["x"] - g["x"]) < MEME_ABSCISSE), None)
+    for L in out:
+        L["centres"] = {"haut": [L["x"]], "bas": [L["x"]]}
+    appuis_lieux = [L for L in out if L["appui"] is not None and not L.get("par_ame")]
+
+    def recouvre(g: Dict, L: Dict, vide: float) -> bool:
+        """Les longueurs chargées de la charge et de l'appui se recouvrent-elles ? ``vide`` (mm) : ce que vaut une longueur non
+        saisie — 0, ou h_w, la plus grande que lise la norme (§ 6.3(1)) : rien n'exclut alors le recouvrement."""
+        demi = (vide if "s_s" in L["manque"]["bas"] else L["ss"]["bas"]) / 2e3
+        us = [u or (g["x"] - vide / 2e3, g["x"] + vide / 2e3) for u in g["bouts"]]
+        return min(u[0] for u in us) < L["x"] + demi - MEME_ABSCISSE and max(u[1] for u in us) > L["x"] - demi + MEME_ABSCISSE
+
+    def sur_appui(g: Dict) -> Tuple[Optional[Dict], bool]:
+        """(l'appui au droit duquel la charge est posée, ou None ; partage-t-elle son lieu ?) : à la même abscisse ; ou (règle du
+        module, « auto ») celui dont la longueur chargée recouvre, ou peut recouvrir, la sienne — le plus proche —, et elle
+        partage son lieu tant qu'elle en couvre l'axe."""
+        L = min(appuis_lieux, key=lambda L: abs(L["x"] - g["x"]), default=None)
+        if L is None or abs(L["x"] - g["x"]) < MEME_ABSCISSE:
+            return L, L is not None
+        joints = [L for L in appuis_lieux if recouvre(g, L, hw)] if set(g["intro"]) == {"auto"} else []
+        L = min(joints, key=lambda L: abs(L["x"] - g["x"]), default=None)
+        return L, L is not None and _sous(g, L["x"])
+
+    reunis: Dict[tuple, Dict] = {}               # les charges d'un même lieu : à la même abscisse, ou sur l'axe du même appui
+    for g in groupes.values():
+        L, meme = sur_appui(g)
+        r = reunis.setdefault((L["x"] if meme else g["x"], meme), {"x": g["x"], "hote": L if meme else None, "pres": None if meme else L, "xs": [],
+                                                                   "bouts": [], "centres": [], "parts": [], "ss": {"haut": [], "bas": []},
+                                                                   "contact": {"haut": [], "bas": []}, "intro": []})
+        r["centres"].append(g["x"])
+        for cle in ("parts", "intro", "xs", "bouts"):
+            r[cle] += g[cle]
+        for cle in ("ss", "contact"):
+            for niv in ("haut", "bas"):
+                r[cle][niv] += g[cle][niv]
+    for g in sorted(reunis.values(), key=lambda g: g["x"]):
+        hote = g["hote"]
         if hote is None:
             hote = {"x": g["x"], "appui": None, "nom": f"Charge à {LG.metres(g['x'])} m", "genre": "charge", "charges": [],
                     "ss": {"haut": None, "bas": None}, "contact": {"haut": None, "bas": None}, "manque": {"haut": [], "bas": []},
-                    "tenue": {k: tenue(g["x"], k) for k in ("haut", "bas")}}
+                    "tenue": {k: tenue(g, k) for k in ("haut", "bas")}}
             out.append(hote)
+        if any(abs(x - hote["x"]) > MEME_ABSCISSE for x in g["xs"]):
+            hote["zone"] = sorted({hote["x"], *g["xs"]})             # (l'appui et les charges qu'il porte ; une charge courte : ``_lire_zone``)
+        hote["centres"] = {"haut": g["centres"], "bas": [hote["x"]]}
+        A = g["pres"]
+        if A is not None:                        # au droit d'un appui sans en couvrir l'axe : sa force le traverse (type (b), à l'appui)
+            hote["sur_appui"] = A["nom"]
+            T = A.setdefault("transmise", {"charges": [], "ss": [], "lieux": [], "sur": True})
+            T["charges"] += [p for p in g["parts"] if p[2] == "haut"]
+            T["ss"] += g["ss"]["haut"]
+            T["lieux"].append(hote)
+            if recouvre(g, A, 0.0):              # (elle y est sûrement : la fourche la tient)
+                hote["tenue"] = dict(A["tenue"])
+            else:
+                T["sur"] = False
         hote["charges"] = g["parts"]
         # le mode d'introduction DÉCLARÉ (EN 1993-1-5, figure 6.1 ; lot C) : « auto », la règle du module ; plusieurs charges au
         # même endroit qui en déclarent deux différents : la règle du module (À VÉRIFIER)
@@ -292,6 +392,17 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
             # le contact de plusieurs charges : établi s'il l'est pour toutes ; « non » dès qu'une le refuse
             k_ = g["contact"][niv]
             hote["contact"][niv] = "oui" if all(k == "oui" for k in k_) else "non" if "non" in k_ else "inconnu"
+    for A in [A for A in appuis_lieux if "transmise" in A]:
+        T = A["transmise"]
+        ensemble = [A] + T.pop("lieux")
+        xs = sorted({x for L in ensemble for x in L.get("zone") or [L["x"]]})
+        for L in ensemble:
+            L["zone"], L["zone_sure"] = xs, T["sur"]
+        if T["charges"]:
+            T["manque"] = None in T["ss"]
+            T["ss"] = 0.0 if T["manque"] else min(T["ss"])
+        else:                                    # (une charge sous la semelle basse n'a rien à transmettre à l'appui)
+            del A["transmise"]
     out.sort(key=lambda L: L["x"])
     e_g, e_d = depassement(0), depassement(-1)
     for k, L in enumerate(out):
@@ -302,8 +413,20 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
     return out
 
 
+def _lire_zone(C: ST.Combinaison, xs: Sequence[float], sure: bool = True) -> Dict:
+    """M et V d'un lieu ÉTENDU (un appui et les charges posées à son droit, à quelques centimètres de son axe ; une charge
+    répartie courte) : l'effort tranchant de part et d'autre du lieu entier — entre l'appui et la charge, la force va droit dans
+    l'appui, ce n'est pas un cisaillement de la barre — et le moment de plus grande valeur absolue entre ses bouts. Pas ``sure`` :
+    une longueur non saisie, la charge n'est peut-être pas sur l'appui — le plus grand V du lieu, entre eux compris."""
+    lus = [C.lire(x) for x in xs]
+    M = max((e[k] for e in lus for k in ("M_g", "M_d")), key=abs)
+    V = max((e[k] for e in lus for k in ("V_g", "V_d")), key=abs)
+    return {"M_g": M, "M_d": M, "V_g": lus[0]["V_g"] if sure else V, "V_d": lus[-1]["V_d"] if sure else V}
+
+
 def forces(L: Dict, niveau: str, sols: Sequence, facteurs: Sequence[float]) -> Dict[str, float]:
-    """Les forces qui APPUIENT sur chaque semelle du lieu sous une combinaison (kN, ≥ 0) : {"haut", "bas"} ; et
+    """Les forces qui APPUIENT sur chaque semelle du lieu sous une combinaison (kN, ≥ 0) : {"haut", "bas"} ; "traverse", ce
+    qui descend de la semelle haute jusqu'à l'autre — ses charges et celles que sa longueur porte (« transmise ») — ; et
     "soulevement" (kN > 0) quand la réaction de l'appui tire la barre vers le bas. Chaque charge à SON niveau (``lieux`` :
     (rang du cas, valeur, niveau)) ; ``niveau`` : celui d'une charge qui n'en porte pas."""
     P = {"haut": 0.0, "bas": 0.0}
@@ -314,15 +437,17 @@ def forces(L: Dict, niveau: str, sols: Sequence, facteurs: Sequence[float]) -> D
     R = 0.0
     if L["appui"] is not None:
         R = sum(f * sol.appuis[L["appui"]]["R"] for f, sol in zip(facteurs, sols) if f)
-    return {"haut": P["haut"] if P["haut"] > EPS else 0.0,
+    traverse = P["haut"] + sum(facteurs[i] * v for i, v, _ in (L.get("transmise") or {}).get("charges", ()))
+    return {"haut": P["haut"] if P["haut"] > EPS else 0.0, "traverse": traverse if traverse > EPS else 0.0,
             "bas": (R if R > EPS else 0.0) + (-P["bas"] if P["bas"] < -EPS else 0.0),
             "soulevement": -R if R < -EPS else 0.0}
 
 
 def resistances(L: Dict, s: Dict, fy: float, P: Dict, fyw: Optional[float] = None) -> Dict[str, Dict]:
-    """La résistance de l'âme SEULE au lieu ``L``, par semelle chargée (« haut », « bas ») et, quand les deux le sont,
-    pour la force transmise de l'une à l'autre (« b ») — acier/barre/ec3_ame.resistance, contact d'extrémité non établi
-    (le verdict du type (c) ; la variante avec contact y est donnée pour information) ; ``fyw`` : la f_y de l'âme.
+    """La résistance de l'âme SEULE au lieu ``L``, par semelle chargée (« haut », « bas ») et, quand les deux le sont — ou
+    qu'une charge voisine est posée sur la longueur de l'appui —, pour la force transmise de l'une à l'autre (« b » ;
+    « voisine » : seule la longueur de cette charge n'est pas saisie) — acier/barre/ec3_ame.resistance, contact d'extrémité non
+    établi (le verdict du type (c) ; la variante avec contact y est donnée pour information) ; ``fyw`` : la f_y de l'âme.
     Chaque résistance garde l'âme qui l'a donnée (« ame » : b_f et t_f de la semelle chargée, brief § 8.2) ; la force
     transmise d'un PRS à semelles inégales prend la semelle qui donne la plus petite F_Rd (choix prudent déclaré).
     Chacune dit aussi ses données non saisies qui COMPTENT (« manque » : « s_s », « c » ; « rive » : celles de l'appui de
@@ -344,9 +469,11 @@ def resistances(L: Dict, s: Dict, fy: float, P: Dict, fyw: Optional[float] = Non
         contact = (L.get("contact") or {}).get(cote) or "inconnu"
         out[cote] = dict(AM.resistance(a, fy, P, ss, type_, c, contact=contact, fy_ame=fyw, borne=bool(manque or rive)), ame=a,
                          manque=manque, rive=rive)
-    if len(out) == 2:
-        manque = ["s_s"] if any("s_s" in out[k]["manque"] for k in ("haut", "bas")) else []     # le type (b) ne lit pas c
-        essais = [dict(AM.resistance(AM.ame_de(s, k), fy, P, min(L["ss"]["haut"], L["ss"]["bas"]), "b", fy_ame=fyw, borne=bool(manque)),
+    T = L.get("transmise") or {}
+    if len(out) == 2 or T:
+        manque = ["s_s"] if T.get("manque") or any("s_s" in r["manque"] for r in out.values()) else []     # le type (b) ne lit pas c
+        voisine = bool(manque) and not any("s_s" in r["manque"] for r in out.values())
+        essais = [dict(AM.resistance(AM.ame_de(s, k), fy, P, _saisie(L, "b"), "b", fy_ame=fyw, borne=bool(manque)), voisine=voisine,
                        ame=AM.ame_de(s, k), manque=manque, rive=[]) for k in ("haut", "bas")]
         out["b"] = min(essais, key=lambda r: r["FRd"])
     return out
@@ -354,7 +481,7 @@ def resistances(L: Dict, s: Dict, fy: float, P: Dict, fyw: Optional[float] = Non
 
 def borne(r: Dict) -> Optional[str]:
     """Ce que la borne prend pour la force vérifiée ``r`` (``resistances``) : « s_s = 0, c = 0 » ; None quand rien ne manque."""
-    parts = [f"{m} = 0" for m in r.get("manque") or []] + ([f"{_et(r['rive'])} de l'appui de rive = 0"] if r.get("rive") else [])
+    parts = [f"{m}{MOT_VOISINE if r.get('voisine') else ''} = 0" for m in r.get("manque") or []] + ([f"{_et(r['rive'])} de l'appui de rive = 0"] if r.get("rive") else [])
     return ", ".join(parts) or None
 
 
@@ -377,8 +504,10 @@ def _titre(L: Dict, cote: str) -> str:
 
 def _saisie(L: Dict, cote: str) -> float:
     """La longueur d'appui SAISIE de la force vérifiée (mm) : celle de sa semelle ; la plus courte des deux pour la
-    force transmise."""
-    return min(L["ss"].values()) if cote == "b" else L["ss"][cote]
+    force transmise (les charges voisines comprises)."""
+    if cote != "b":
+        return L["ss"][cote]
+    return min(ss for ss in (*L["ss"].values(), (L.get("transmise") or {}).get("ss")) if ss is not None)
 
 
 def _mots_force(r: Dict, saisie: float) -> List[str]:
@@ -464,9 +593,11 @@ def cisaillement_panneaux(x0: float, bords: Sequence[float], combs: Sequence, hw
 
 
 # ------------------------------------------------------------------ barre chargée
-def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequence[float], pts: Sequence[float]) -> Dict:
-    """Le bloc de l'âme d'une barre CHARGÉE : la forme de acier/barre/resultat.py (chaque vérification dit sa combinaison
-    et son abscisse), et "lieux" — la décision de chaque appui et de chaque charge ponctuelle :
+def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequence[float], pts: Sequence[float],
+            dispositions: Sequence[Dict] = ()) -> Dict:
+    """Le bloc de l'âme d'une barre CHARGÉE (``dispositions`` : celles des charges d'exploitation, dispositions.py) : la forme
+    de acier/barre/resultat.py (chaque vérification dit sa combinaison et son abscisse), et "lieux" — la décision de chaque
+    appui et de chaque charge ponctuelle :
 
         {"base", "nom", "genre", "x", "type", "ss" (mm), "F_Ed" (kN, la plus grande force du lieu), "sans": {"F_Rd" (kN),
          "eta2", "interaction" (None sans flexion)} (l'âme seule, au plus défavorable), "decision" (« aucun » |
@@ -486,7 +617,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     alertes: Dict[str, Dict] = {}
     # (lot C, C0e) les combinaisons de la BARRE : l'âme suit son expression ((6.10), ou (6.10a)/(6.10b) avec C2)
     try:
-        combs = [ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas) for co in CO.elu(cas, P, b.get("combinaisons"))]
+        combs = [ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas, co["ou"]) for co in CO.elu(cas, P, b.get("combinaisons"), dispositions)]
     except RE.Refus as e:                       # (intégration du lot C) un ψ₀ à fournir : l'âme est BLOQUÉE, jamais une exception
         return refusee(str(e), CO.statut_refus(e))
 
@@ -495,7 +626,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     if el is not None and el["elancee"]:
         for C in combs:
             for x in ST.sections(b, C, pts):
-                for M, V, N in ST.cotes_n(C, x):        # (N de la section : lot C, N par tronçon)
+                for M, V, N in ST.cotes_n(C, x) if C.porte(x) else ():        # (N de la section : lot C, N par tronçon)
                     if abs(V) < EPS:
                         continue
                     J = RE.Journal(METHODE, NORME)
@@ -510,7 +641,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
 
     # ---- les forces concentrées : où, combien, sous quelle combinaison
     a = AM.ame_de(s)
-    endroits = lieux(b, cas, sols, ame_elancee=el is not None and el["elancee"] and a is not None)
+    endroits = lieux(b, cas, sols, ame_elancee=el is not None and el["elancee"] and a is not None, hw=a["hw"] if a is not None else 0.0)
     par_ame = [L for L in endroits if L.get("par_ame")]          # les appuis tenus par l'âme d'une âme élancée (§ 5.1(2))
     ap = b["appuis"]
     genres = {x["type"] for x in (sols[0].appuis if sols else [])}
@@ -539,15 +670,17 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     for L in endroits:
         occ = []
         for C in ([] if L.get("par_ame") else combs):          # (un appui par l'âme : aucune force sur une semelle)
+            if not C.porte(L["x"]):
+                continue
             f = forces(L, b["niveau"], sols, C.facteurs)
             if f["soulevement"] > 0:
                 alertes.setdefault(f"soulevement_{L['base']}", {"code": f"soulevement_{L['base']}", "niveau": "info",
                                                                 "message": f"{L['nom']} : réaction de soulèvement ({C.nom}) — ancrage à vérifier par ailleurs."})
             if f["haut"] > 0 or f["bas"] > 0:
-                e = C.lire(L["x"])
+                e = _lire_zone(C, L["zone"], L.get("zone_sure", True)) if L.get("zone") else C.lire(L["x"])
                 Ms = e["M_g"] if abs(e["M_g"]) >= abs(e["M_d"]) else e["M_d"]
                 # τ de la jonction : le plus grand V_Ed de part et d'autre du lieu (À VÉRIFIER : côté sûr)
-                occ.append({"C": C, "haut": f["haut"], "bas": f["bas"], "N": max(C.N_en(L["x"], False), C.N_en(L["x"], True)),
+                occ.append({"C": C, "haut": f["haut"], "bas": f["bas"], "traverse": f["traverse"], "N": max(C.N_en(L["x"], False), C.N_en(L["x"], True)),
                             "M": max(abs(e["M_g"]), abs(e["M_d"])), "M_s": Ms,
                             "V": max(abs(e["V_g"]), abs(e["V_d"]))})
         occurrences[L["base"]] = occ
@@ -614,8 +747,8 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
         etats_: Dict[str, set] = {"haut": set(), "bas": set()}
         for o in occurrences[L["base"]]:
             essais = [(k, o[k]) for k in ("haut", "bas") if o[k] > 0 and k in res]
-            if len(essais) == 2:
-                essais.append(("b", min(o["haut"], o["bas"])))
+            if "b" in res and min(o["traverse"], o["bas"]) > 0:
+                essais.append(("b", min(o["traverse"], o["bas"])))
             o["cote"], o["F"] = max(essais, key=lambda t: t[1] * 1e3 / res[t[0]]["FRd"])
             o["eta2"] = o["F"] * 1e3 / res[o["cote"]]["FRd"]
             o["b"] = dict(essais).get("b")
@@ -671,7 +804,10 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
         # par balayage) — tout passe, pas de raidisseur ; sinon, décision impossible, la donnée à saisir. Le maintien de la semelle
         # chargée et, quand elle n'est pas comprimée partout, de l'autre (§ 6.1(1)) n'a pas de borne : décision impossible
         bout = sorted({m for k in charges_ for m in res[k]["rive"]}, key=["s_s", "c"].index)
-        donnees = sorted({m for k in charges_ for m in res[k]["manque"]}, key=["s_s", "c"].index)
+        # la force transmise compte aussi — sauf quand une semelle, ses données saisies, échoue déjà seule : le raidisseur est dû
+        seule = any(o[k] * 1e3 > r_["FRd"] for k, r_ in res.items() if k != "b" and not r_["manque"] for o in occurrences[L["base"]])
+        lues = sorted(charges_) + (["b"] if not seule and any(o["b"] is not None for o in occurrences[L["base"]]) else [])
+        donnees = sorted({m for k in lues for m in res[k]["manque"]}, key=["s_s", "c"].index)
         # … sauf quand ce qui ne passe pas n'en dépend pas : le critère 6.2.1(5) ne lit ni c ni l'appui de rive — s_s saisie, le
         # raidisseur est sûr, quel que soit c ; s_s non saisie, elle seule est à saisir
         sur = pire["crit"] is not None and pire["crit"] > 1.0 and "s_s" not in donnees
@@ -682,15 +818,17 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
         maintiens = [k for k in ("haut", "bas") if k in requis and not L["tenue"][k]]
         # seul le maintien manque : le taux des vérifications (faites comme si la semelle était tenue) est dit, avec le remède
         tenu = max(pire["eta2"], pire["inter"] or 0.0, pire["crit"] or 0.0)
+        # (la longueur d'appui saisie, celle d'une charge posée sur elle non : c'est elle qu'il faut)
+        noms = [m + MOT_VOISINE if m == "s_s" and "b" in lues and res["b"]["voisine"] else m for m in donnees]
         manque = (None if certain or not (a_saisir or maintiens) else
-                  impossible(donnees, maintiens, bout) if a_saisir else sans_maintien(maintiens, tenu))
+                  impossible(noms, maintiens, bout) if a_saisir else sans_maintien(maintiens, tenu))
         # la ligne du lieu, sa fenêtre -F et le tableau de la note : la même raison, sans le taux que leur pastille donne déjà
         ligne = sans_maintien(maintiens, tenu, ligne=True) if manque and not a_saisir else None
         if manque is None and raison and L["genre"] == "charge" and not all(L["tenue"].values()):
             # le raidisseur sous une charge : 0,75·h_w suppose les DEUX semelles tenues (§ 9.4(2)) ; sinon, longueur non chiffrée
             manque = raidisseur_tenu([k for k in ("haut", "bas") if not L["tenue"][k]])
         b_ = []
-        for k in ([] if certain or a_saisir else sorted(charges_)):
+        for k in ([] if certain or a_saisir else lues):
             b_ += [x for x in (borne(res[k]) or "").split(", ") if x and x not in b_]
         b_ = ", ".join(b_)
         # (lot C, C0c) une DONNÉE à saisir (s_s, c : la borne 0 ne passe pas) : la décision est BLOQUÉE ; seul le maintien manque
@@ -700,12 +838,24 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
     if any(r_.get("manque") or r_.get("rive") for e_ in etudes.values() for r_ in e_["res"].values()):
         hyp.append(BORNE_HYPOTHESE)                      # une fois par bloc : la lecture du § 8.3, point 5, change la décision
 
-    # ---- deux forces rapprochées sur la même semelle (§ 6.3(2)) : à vérifier aussi ensemble — ce bloc ne le fait pas, et le dit
+    # ---- une charge proche d'un appui sans le toucher (jusqu'à h_w de son axe) : la force peut encore traverser l'âme vers
+    #      l'appui, moins qu'au type (b) — le module la vérifie en type (a), et le dit ; sauf un mode déclaré, ou un raidisseur dû
+    for L in charges:
+        A = min((A for A in charges if A["genre"] == "appui"), key=lambda A: abs(A["x"] - L["x"]), default=None)
+        if (L["genre"] == "charge" and L.get("introduction") == "auto" and not L.get("sur_appui") and A is not None and etudes[L["base"]]["raison"] is None
+                and any(o["haut"] > 0 for o in occurrences[L["base"]]) and abs(A["x"] - L["x"]) * 1e3 <= a["hw"]):
+            alertes[f"proche_appui_{L['base']}"] = {"code": f"proche_appui_{L['base']}", "niveau": "attention", "message":
+                                                    f"{L['nom']}, proche de l'{A['nom'][:1].lower() + A['nom'][1:]} : choisir le type b ou prévoir un raidisseur."}
+
+    # ---- deux forces rapprochées sur la même semelle (§ 6.3(2)) : à vérifier aussi ensemble — ce bloc ne le fait pas, et le dit ;
+    #      semelle par semelle (24/12/2026) : un appui, qui charge l'autre, ne sépare pas deux forces de la même
     proches = []
-    for L1, L2 in zip(charges, charges[1:]):
+    semelles = [[L for L in charges if k in etudes[L["base"]]["res"]] for k in ("haut", "bas")]
+    voisins = {(L1["base"], L2["base"]): (L1, L2) for Ls in semelles for L1, L2 in zip(Ls, Ls[1:])}
+    for L1, L2 in voisins.values():
         r1, r2 = etudes[L1["base"]]["res"], etudes[L2["base"]]["res"]
-        ecart = (L2["x"] - L1["x"]) * 1e3
-        if any(ecart < (portee(r1[k]) + portee(r2[k])) / 2.0 for k in ("haut", "bas") if k in r1 and k in r2):
+        if any((min(L2["centres"][k]) - max(L1["centres"][k])) * 1e3 < (portee(r1[k]) + portee(r2[k])) / 2.0 for k in ("haut", "bas")
+               if k in r1 and k in r2):
             proches.append(f"{L1['nom'][:1].lower() + L1['nom'][1:]} et {L2['nom'][:1].lower() + L2['nom'][1:]}")
     if proches:
         J = RE.Journal(METHODE, NORME)
@@ -802,7 +952,9 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
                     J.verif(f"{L['base']}-EL", f"{L['nom']} : critère élastique à la jonction (6.2.1(5))", "EN 1993-1-1 § 6.2.1(5) ; "
                             f"{AM.REF} § 7.2(2)", "(σ_x/f)² + (σ_z/f)² − (σ_x/f)·(σ_z/f) + 3·(τ/f)² ≤ 1", x["crit"], 1.0, "", cles, taux=x["crit"],
                             messages=[AM.MOTS_ETAT[x["etat"]]] + ([MOT_PIRE_HW] if x["pire_hw"] else []), statut=nc)
-            env.verser(J.rendre(), {"combinaison": o["C"].nom, "x": L["x"]})
+            # (sur l'appui à quelques millimètres de son axe : l'abscisse écrite est celle de la charge ; un raidisseur est sur l'axe)
+            xs = set(L["centres"]["haut"]) if p is None and "haut" in res else set()
+            env.verser(J.rendre(), {"combinaison": o["C"].nom, "x": xs.pop() if len(xs) == 1 else L["x"]})
 
     # ---- un appui tenu par l'âme d'une âme élancée (§ 5.1(2)) : le raidisseur d'appui est dû — jamais « sans raidisseur » ; il
     #      est dimensionné sous la plus grande réaction (hypothèse prudente, À VÉRIFIER : HYP_APPUI_AME)

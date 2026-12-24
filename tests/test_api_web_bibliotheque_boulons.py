@@ -27,7 +27,8 @@ Python ordinaire. La suite sœur de tests/test_api_web_bibliotheque_acier.py.
    son dessin, aucun sur un autre, aucun barré par un trait de cote, de rappel ou d'axe (8 diamètres, L de 30 à 500 mm,
    ISO 4014 et 4017, filetage et tige, classique et précontraint, aperçu et « Agrandir » ; estimé ici, mesuré à l'écran
    par site/web/verifier_site.js) ; le marquage de la tête = la case choisie ; la fiche figée relue strictement
-   (api_web/fiches.relire).
+   (api_web/fiches.relire) ; (24/12/2026) chaque système précontraint ne propose que les classes de sa norme (HR 8.8 et 10.9,
+   HV 10.9), une autre est dite et remplacée, le moteur la refuse.
 6. Mutations : chaque formule du tableau 3.4 et du §3.9 altérée (1,4 → 1,5 ; somme → max ; ≤ → < ; 0,8 → 1,0 ; γ_M3 et
    γ_M3,ser échangés ; 0,7 → 0,75 ; α_v de la tige ; le manque lu comme 0 ; trois décimales fixes) fait rougir la recette ;
    le dessin d'avant le correctif de la vue de tête fait rougir sa lisibilité ; une emprise qui oublie les textes fait
@@ -475,6 +476,48 @@ chk("le texte imposé, MOT POUR MOT : « " + BW.TEXTE_PRECONTRAINT[:50] + "… �
     and BW.TEXTE_PRECONTRAINT in html.unescape(p0["tableau"]) and BW.TEXTE_PRECONTRAINT not in html.unescape(o0["tableau"]))
 p46 = M(mode="precontraints", classe="4.6")
 chk("précontraint avec une classe 4.6 (adresse) : dite non précontraignable, 8.8 retenue", p46["params"]["classe"] == "8.8" and "4.6" in (p46["message"] or ""))
+# (24/12/2026) un système ne propose que les classes de SA norme : EN 14399-3 (HR) 8.8 et 10.9, EN 14399-4 (HV) 10.9 seulement. Avant,
+# « HV, 8.8 » passait sans un mot et la fiche désignait « EN 14399-4 (système HV) – M20 × 80 – 8.8 », un ensemble qui n'existe pas.
+CLASSES_NORME = {"hr": ("EN 14399-3", ["8.8", "10.9"]), "hv": ("EN 14399-4", ["10.9"])}
+
+
+def ecarts_systemes() -> list:
+    """Tous les couples (système, classe, boulon) et les trois tableaux : les classes proposées sont celles de la norme, une classe
+    absente rend un message et la 10.9 (F_p,C = 0,7·1 000·A_s, recalculé ici), aucune page ne porte la norme HV et la classe 8.8."""
+    out = []
+    for sy, (norme, cl) in CLASSES_NORME.items():
+        for n_ in BOULONS:
+            for c_ in CLASSES:
+                t = M(mode="precontraints", boulon=n_, classe=c_, systeme=sy, mu="0,4", Fvg="30", Ftg="0", categorie="C")
+                page = texte(t["tableau"] + t["bande"] + t["pourquoi"]) + " " + t["fiche"]["texte"]
+                proposees = re.findall(r'<th class="k"[^>]*><b>([^<]+)</b>', t["tableau"])
+                retenue = c_ if c_ in cl else ("8.8" if sy == "hr" else "10.9")
+                fp_ici = f"{0.7 * CLASSES[retenue]['fub'] * BOULONS[n_]['As'] / 1000:.2f}".replace(".", ",")
+                dit = (t["message"] or "")
+                if (proposees != cl or {sel(x)["classe"] for _a, x in CASES.findall(t["tableau"])} != set(cl) or t["params"]["classe"] != retenue
+                        or fp_ici + " kN" not in page or norme not in page or (sy == "hv" and re.search(r"– 8\.8|8\.8 ou", page))
+                        or (dit != "") != (c_ not in cl) or (c_ not in cl and (c_ not in dit or f"{retenue} retenue" not in dit))):
+                    out.append((sy, n_, c_, proposees, t["params"]["classe"], dit))
+        t = M(mode="precontraints", systeme=sy, classe="10.9", vue="classes")
+        if {sel(x)["classe"] for _a, x in CASES.findall(t["tableau"])} != set(cl):
+            out.append((sy, "tableau des classes"))
+    return out
+
+
+ec_s = ecarts_systemes()
+chk("chaque système ne propose que les classes de sa norme (HR : 8.8 et 10.9 ; HV : 10.9), pour les huit boulons ; une autre classe est dite et "
+    "remplacée (HV, 8.8 → « 8.8 n'existe pas en système HV », 10.9 retenue, F_p,C du M20 = 171,50 kN) ; aucune page ne désigne « EN 14399-4 … 8.8 »",
+    not ec_s and "8.8 n'existe pas en système HV (EN 14399-4 : 10.9) : 10.9 retenue"
+    in (M(mode="precontraints", boulon="M20", classe="8.8", systeme="hv")["message"] or ""), ec_s[:3])
+refus = []
+for f_ in (lambda: BO.precontrainte("M20", "8.8", "hv"), lambda: BO.reference("M20", "8.8", "4014", 80.0, True, "hv"),
+           lambda: BO.precontrainte("M20", "4.6"), lambda: BO.reference("M20", "5.6", "4014", 80.0, True, "hr")):
+    try:
+        refus.append(f_())
+    except ValueError:
+        pass
+chk("le moteur refuse le couple aussi : ni F_p,C ni référence pour « HV, 8.8 », pour 4.6 ou 5.6", not refus
+    and BO.reference("M20", "10.9", "4014", 80.0, True, "hv") == "Ensemble vis-écrou-rondelles EN 14399-4 (système HV) – M20 × 80 – 10.9", refus)
 chk("en précontraint : les systèmes EN 14399 (HR, HV) proposés, l'aptitude de l'ensemble dite, les autres vérifications requises (tableau 3.2) "
     "et le lien vers l'assemblage", all(s in texte(p0["tableau"]) for s in ("EN 14399-3", "EN 14399-4", "dépend de l'ensemble", "pression diamétrale"))
     and 'href="assemblages"' in p0["tableau"])
@@ -551,6 +594,8 @@ MUTATIONS_G = [
 ]
 for nom, essai in MUTATIONS_G:
     chk(f"mutation « {nom} » : la recette du glissement rougit", not essai())
+chk("mutation « une seule liste de classes pour HR et HV » (celle d'avant le 24/12/2026) : le contrôle des systèmes rougit",
+    bool(avec(BO, "CLASSES_PRECONTRAINTES", {"hr": ("8.8", "10.9"), "hv": ("8.8", "10.9")}, ecarts_systemes)))
 chk("mutation « α_v = 0,5 dans la tige » : le lien avec le moteur du plat d'âme rougit",
     avec(BO, "ALPHA_V_TIGE", 0.5, lambda: abs(Rp.Fv_Rd - BO.resistances("M20", "8.8", GM2, "tige")["Fv_Rd"]) > 1e-6))
 chk("mutation « sans échappement » : le piège d'un effort (borné à 24 caractères) entre brut dans le cadre — c'est l'échappement qui le retient",

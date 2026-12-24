@@ -337,10 +337,28 @@ def texte_gorge(cas: Dict, s: str) -> str:
         arcs = d.get("arcs") or []
         gs = [float(a.get("a", d.get("a", 4)) or d.get("a", 4)) for a in arcs] or [float(d.get("a", 4))]
         return f"a {nb(gs[0])}" if len(set(gs)) == 1 else "a " + " / ".join(nb(g) for g in gs)
-    gs = [float(el.get("a", 0) or 0) for el in els]
-    if not gs:
+    if not els:
         return "a —"
-    return f"a {nb(gs[0])}" if len(set(gs)) == 1 else "a " + " / ".join(nb(g) for g in gs)
+    # (24/12/2026, SOUD-06) chaque sorte de soudure dit SA grandeur : « a 5 », « p 6 » (une pénétration), « pleine pénétration
+    # t 20 » (l'épaisseur que le calcul compte) — avant, « a 20 » pour une pleine pénétration de 20 mm
+    gs: Dict[str, List[str]] = {}
+    for el in els:
+        sd = LB.soudure_de(el)
+        g, p_ = float(el.get("t" if sd in LB.ENTIERES else "a", 0) or 0), LB.profondeur(el)
+        if sd == "angle" and p_ is not None:                    # (une pénétration et son cordon de renfort : « p 6 + a 3 », comme le gabarit)
+            gs.setdefault("", []).append(f"p {nb(p_)}" + (f" + a {nb(g - p_)}" if g - p_ > 1e-9 else ""))
+        else:
+            gs.setdefault("pleine pénétration t " if sd in LB.ENTIERES else ("p " if sd in LB.PENETREES else "a "), []).append(nb(g))
+    return " et ".join(k + (v[0] if len(set(v)) == 1 else " / ".join(v)) for k, v in gs.items())
+
+
+def _par_troncons(trs: List[Dict]) -> str:
+    """« par tronçons 3 × 60 » (nombre × longueur, mm) ; « dont 2 par tronçons 3 × 60 » quand les autres cordons sont continus ; « » :
+    tous continus (relecture du 24/12/2026 : la phrase, le titre de la note, ne disait jamais une soudure discontinue)."""
+    ns = [f"{t['n']}{C.NBSP}×{C.NBSP}{nb(t['l'])}" for t in trs if t["n"] >= 1]       # (« 3 × 60 » ne se coupe pas quand le mot se replie)
+    if not ns:
+        return ""
+    return ("" if len(ns) == len(trs) else f"dont {len(ns)} ") + "par tronçons " + " / ".join(dict.fromkeys(ns))
 
 
 def texte_acier(cas: Dict) -> str:
@@ -420,9 +438,11 @@ def mots(cas: Dict, res: Optional[Dict], nom_cas: str) -> Tuple[List[Dict], str,
         #  « Suivant › » va du profilé à la gorge, la charge, la hauteur : P6 en 8 gestes)
         chaine, debut = "piece gorge charge position", "piece"
     elif s == "libre":
-        n = sum(1 for el in elements(cas) if LB.est_actif(el))
+        els = [el for el in elements(cas) if LB.est_actif(el)]
+        n, passes = len(els), p.get("passes") or {}                       # (les tronçons d'une passe se donnent pour elle, ``libres.c8``)
+        trs = _par_troncons([LB._tr(passes.get(str(el.get("passe") or "")) or el) for el in els])
         m.append(_mot("piece", "Cordons libres"))
-        m.append(_mot("forme", f"{n} cordon{'s' if n > 1 else ''}", avant="·"))
+        m.append(_mot("forme", f"{n} cordon{'s' if n > 1 else ''}" + (f" {trs}" if trs else ""), avant="·"))
         m.append(_mot("gorge", texte_gorge(cas, s), avant="·"))
         tc = texte_charge(cas)
         m.append(_mot("charge", "charge ?" if tc is None else tc, "vide" if tc is None else "ok", avant="·"))
@@ -506,18 +526,26 @@ def _texte_soudure(cas: Dict) -> str:
         if j == "partielle":
             return f"p {nb(p.get(cp))}" + (f" + a {nb(p.get(cr))}" if float(p.get(cr) or 0) else "")
         return "pleine pénétration"
+
+    def tr(cle, jonction, avant):
+        # (une pleine pénétration n'a pas de tronçons : leur champ n'y est pas montré, le calcul ne les lit pas)
+        t = _par_troncons([LB._tr(p, cle)]) if p.get(jonction, "angle") != "pleine" else ""
+        return avant + t if t else ""
     if cfg == "C1":
-        return f"a {nb(p['a'])} · frontaux {int(p.get('frontaux', 1))}"
+        return f"a {nb(p['a'])} · frontaux {int(p.get('frontaux', 1))}" + (tr("troncons", "", " · latéraux ") if p.get("lateraux", True) else "")
     if cfg in ("C2", "C3"):
-        return jon("jonction", "a", "p", "renfort") + (" · deux faces" if p.get("deux_cordons", True) else " · une face")
+        return jon("jonction", "a", "p", "renfort") + (" · deux faces" if p.get("deux_cordons", True) else " · une face") + tr("troncons", "jonction", " · ")
     if cfg == "C4":
-        return f"a {nb(p['a'])} · " + (", ".join(c for c in p.get("cotes", [])) or "aucun côté")
+        return f"a {nb(p['a'])} · " + (", ".join(c for c in p.get("cotes", [])) or "aucun côté") + tr("troncons", "", " · ")
     if cfg == "C5":
-        return "semelles " + jon("jonction_semelles", "a_f", "p_f", "renfort_f") + (" · âme " + jon("jonction_ame", "a_w", "p_w", "renfort_w") if p.get("ame", True) else "")
+        return ("semelles " + jon("jonction_semelles", "a_f", "p_f", "renfort_f") + (", extérieur seul" if p.get("semelles", "deux faces") != "deux faces" else "")
+                + tr("troncons_semelles", "jonction_semelles", ", ")
+                + (" · âme " + jon("jonction_ame", "a_w", "p_w", "renfort_w") + tr("troncons_ame", "jonction_ame", ", ") if p.get("ame", True) else ""))
     if cfg == "C6":
-        return "pourtour " + jon("jonction", "a", "p", "renfort")
+        return "pourtour " + jon("jonction", "a", "p", "renfort") + tr("troncons", "jonction", " · ")
     if cfg == "C7":
-        return "pleine pénétration" if p.get("penetration", "pleine") == "pleine" else f"partielle p {nb(p.get('p'))}"
+        return ("pleine pénétration" if p.get("penetration", "pleine") == "pleine" else
+                f"partielle p {nb(p.get('p'))} · " + ("deux faces" if p.get("deux_faces", True) else "une face"))
     return ""
 
 
@@ -703,6 +731,14 @@ def ET_nom(etat: Dict) -> str:
     return c.get("nom") or f"S{etat['actif'] + 1}"
 
 
+def _recouvrement(cas: Dict, res: Optional[Dict]) -> str:
+    """Un cordon de plus de 150·a (§4.11) : la réponse donnée dans la carte se relit et se change ici (24/12/2026)."""
+    rec = cas["params"].get("recouvrement")
+    if rec is None or not ((res or {}).get("pieces") or {}).get("longs"):
+        return ""
+    return choix("recouvrement", (("1", "recouvrement (βLw)"), ("0", "pas de recouvrement")), "1" if rec else "0")
+
+
 def _editeurs_plat(cas: Dict, res: Optional[Dict]) -> List[str]:
     p = cas["params"]
     d = (p.get("prereglage") or {}).get("dims") or {}
@@ -715,7 +751,8 @@ def _editeurs_plat(cas: Dict, res: Optional[Dict]) -> List[str]:
     tr = "".join(champ(f"bords/{i}/longueur", f"L_{i}", f"soudé sur {NOMS_BORDS[i]}", "mm", (b[i].get("portion") or {}).get("longueur"), vide=True)
                  for i in ids if LB.est_actif(b[i]))
     out.append(section("forme", "Les bords soudés", f'<div class="sdr-bords">{lignes}</div>'
-                       f'<details data-sd-pli="troncons"><summary>une partie du bord</summary><div class="sdr-champs">{tr}</div></details>'))
+                       f'<details data-sd-pli="troncons"><summary>une partie du bord</summary><div class="sdr-champs">{tr}</div></details>'
+                       + _recouvrement(cas, res)))
     if nom in ("c_gauche", "c_droit"):
         dims = (champ("dims/l_haut", "l_haut", "haut", "mm", d.get("l_haut"), mini=20) + champ("dims/h", "h", "hauteur", "mm", d.get("h"), mini=20)
                 + champ("dims/l_bas", "l_bas", "bas", "mm", d.get("l_bas"), mini=20))
@@ -829,7 +866,8 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
         c += '<div class="sdr-champs">' + "".join(champ(f"pose/axe/{n}", f"axe{n}", f"axe {n}", "", axe[i]) for i, n in enumerate("XYZ")) + "</div>"
     out.append(section("pose", "La pose", c))
     arcs = (d.get("arcs") or []) if s == "tube" else []
-    if s == "tube":
+    rond = s == "tube" and PR.est_rond(str(d.get("profil", "")))
+    if rond:
         rep = arcs_repartis(arcs) and not d.get("opposes")
         forme = "tout" if not arcs else ("deux" if d.get("opposes") else ("arc" if len(arcs) == 1 else ("repartis" if rep else "arcs")))
         # (07/12/2026, relecture) « un arc » et « × 2 opposés » rouvrent le mot sur « centré à » (la longueur, 40 mm, est
@@ -853,7 +891,7 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
             dep = ""
             for i, a in enumerate(arcs[:1] if rep else arcs):
                 r0 = (rec or {}).get("d", 100.0) / 2.0
-                bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r0)
+                bal = PR.balayage_arc(a, r0)
                 suf = f" {i + 1}" if len(arcs) > 1 and not rep else ""
                 dep += (champ(f"arcs/{i}/depart", f"dep{i}", f"départ{suf}", "°", round((float(a.get("centre", 0) or 0) - bal / 2.0) % 360.0, 1), facultatif=True)
                         + champ(f"arcs/{i}/balayage", f"bal{i}", f"balayage{suf}", "°", round(bal, 1), facultatif=True))
@@ -863,7 +901,11 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
                 c += f'<p class="sdr-note">Ø {fr(rec["d"], 1)} · racine r {fr(rec["d"] / 2, 2)} · périmètre {fr(math.pi * rec["d"], 1)} mm</p>'
         out.append(section("forme", "Où est la soudure", c))
     else:
-        out.append(section("forme", "Où est la soudure", '<p class="sdr-note">tout autour, une passe fermée</p>'))
+        # (un tube carré, un profilé : tout autour ; une note d'avant qui demandait des arcs à un tube carré est refusée par le
+        #  moteur, le bouton la remet tout autour — SOUD-03)
+        out.append(section("forme", "Où est la soudure", choix("soudure", (("tout", "tout autour"),), "") if arcs else
+                           '<p class="sdr-note">tout autour, une passe fermée</p>'))
+        arcs = []
     # la gorge : une pour tous ; ou, s'il y a plusieurs arcs, « par arc » (cahier, scénario 3 : des gorges différentes)
     par_arc = len(arcs) > 1 and ((cas.get("ecran") or {}).get("gorge") == "par_cordon" or len({float(a.get("a", d.get("a", 4)) or 4) for a in arcs}) > 1)
     if par_arc:
@@ -889,10 +931,15 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
 
 
 def _editeurs_libre(cas: Dict, res: Optional[Dict], g: Dict) -> List[str]:
-    out = [section("forme", "Les cordons", g.get("elements", ""))]
+    out = [section("forme", "Les cordons", _recouvrement(cas, res) + g.get("elements", ""))]
     els = [el for el in elements(cas) if LB.est_actif(el)]
-    a0 = float(els[0].get("a", 5)) if els else 5.0
-    out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", "a", "mm", a0, mini=3)}</div>' + propositions()))
+    soudes = [el for el in els if LB.soudure_de(el) not in LB.ENTIERES]
+    if els and not soudes:
+        out.append(section("gorge", "La gorge", '<p class="sdr-note">sans objet : pleine pénétration, l\'épaisseur t de la pièce</p>'))
+    else:
+        a0 = float(soudes[0].get("a", 5)) if soudes else 5.0
+        sym = "p" if soudes and all(LB.soudure_de(el) in LB.PENETREES for el in soudes) else "a"
+        out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", sym, "mm", a0, mini=3)}</div>' + propositions()))
     out.append(section("charge", "La charge", g.get("efforts", "") or _charge_plan(cas)))
     p = cas["params"]
     out.append(section("position", "Le point de charge", '<div class="sdr-champs">'

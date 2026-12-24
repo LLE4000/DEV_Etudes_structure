@@ -182,6 +182,7 @@ def normaliser(etat: Dict) -> Dict:
             controler_ecran(cas)
             _ecran_coherent(cas)
             _normaliser_c8(cas)
+        _lire_deux_plats(out)
     except (ValueError, TypeError, AttributeError, KeyError) as e:
         raise ValueError(f"note de soudures abîmée : {e}") from None
     if "toile" in etat:            # (l'écran « phrase ») la taille de la toile, que ``resultat`` lit et RETIRE (``_toile``)
@@ -292,11 +293,11 @@ def controler_cas(cas: Dict) -> None:
         for k in ("produit_A", "produit_B"):
             if p.get(k) is not None and p[k] not in MA.PRODUITS:
                 refus(f"{k} : « {p[k]} » ({', '.join(MA.PRODUITS)})")
-        # (07/12/2026, D8 de la relecture) « recouvrement » : {L_j, a} (déclaré : βLw, §4.11) ou False (déclaré absent : la
-        # question du moteur tombe) — la réponse que la carte écrit ; avant, False était refusé
+        # (07/12/2026, D8 de la relecture ; 24/12/2026, SOUD-05) « recouvrement » : la réponse que la carte écrit, oui ou non —
+        # jamais une longueur ni une gorge ; une note d'avant portait {L_j, a}, relus « oui » (``_normaliser_c8``)
         rec = p.get("recouvrement")
-        if rec is not None and rec is not False and not (isinstance(rec, dict) and all(_est_nombre(rec.get(k)) and rec[k] > 0 for k in ("L_j", "a"))):
-            refus(f"recouvrement {_lu(rec)} : L_j et a positifs (mm) attendus, ou non")
+        if rec is not None and not isinstance(rec, (bool, dict)):
+            refus(f"recouvrement {_lu(rec)} : oui ou non")
     dp = p.get("deux_plats")
     if dp is not None:
         if not isinstance(dp, dict) or dp.get("mode") not in DP.MODES:
@@ -316,7 +317,7 @@ def controler_v2(el: Dict, refus, nom: str) -> None:
     """Les clés de la version 2 d'un élément des cordons libres (``libres.CLES_V2``) : des valeurs que l'écran saurait
     écrire — une case (actif, retours), une étiquette courte (passe, pièce, face, paire, id), un type de soudure connu, des
     nombres (t, longueur, balayage)."""
-    for k in ("actif", "retours"):
+    for k in ("actif", "retours", "frontal", "t_propre", "dessous"):
         if k in el and not isinstance(el[k], bool):
             refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » (oui ou non)")
     for k in LB.TEXTES_V2:
@@ -324,7 +325,7 @@ def controler_v2(el: Dict, refus, nom: str) -> None:
             refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » (un texte court)")
     if el.get("soudure") is not None and el["soudure"] not in LB.SOUDURES:
         refus(f"cordon « {nom} » : soudure « {el['soudure']} » ({', '.join(LB.SOUDURES)})")
-    for k in ("t", "longueur", "balayage"):
+    for k in ("t", "p", "longueur", "balayage"):
         if el.get(k) is not None and not _est_nombre(el[k]):
             refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » n'est pas un nombre lisible")
     # (04/12/2026) un bord soudé sur une partie (``prereglages.porter``) : sa portion (longueur > 0, début et début effectif
@@ -434,6 +435,30 @@ def _normaliser_c8(cas: Dict) -> None:
     p = cas["params"]
     p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
     p.pop("cordons", None)
+    PS.completer(p)                                    # (une note d'avant : sa réponse au recouvrement, l'épaisseur de ses pièces)
+    pr = p.get("prereglage") or {}
+    dims = pr.get("dims") or {}
+    doubles = [ar for ar in dims.get("arcs") or [] if isinstance(ar, dict) and ar.get("longueur") is not None and ar.get("balayage") is not None]
+    # (une note d'avant : l'âme d'un contour de profilé n'y porte pas son épaisseur, ``prereglages._profil``)
+    sans_ame = pr.get("nom") == "profil" and dims.get("profil") != "plat" and not any(el.get("t_propre") for el in p["elements"])
+    if doubles or sans_ame:                            # (SOUD-15 : un arc dit deux fois — sa longueur, celle que la phrase écrit)
+        for ar in doubles:
+            ar.pop("balayage")
+        try:
+            _regenerer(cas)
+        except (ValueError, KeyError):
+            pass
+
+
+def _question_recouvrement(avant: Dict, cas: Dict) -> None:
+    """« Pas de recouvrement » (§4.11) répond pour les cordons longs que l'on voyait : un geste qui en AJOUTE ou en ALLONGE un
+    efface la réponse, et la question se repose (SOUD-20). « Recouvrement » reste : βLw se relit à chaque calcul."""
+    p0, p = avant.get("params") or {}, cas.get("params") or {}
+    if cas.get("config") != "C8" or p.get("recouvrement") is not False or p0.get("recouvrement") is not False:
+        return
+    (t0, l0), (t1, l1) = LB.soude(p0), LB.soude(p)
+    if t1 > t0 + 1e-9 and l1 != l0:
+        p["recouvrement"] = None
 
 
 # ------------------------------------------------------------------ la saisie
@@ -470,6 +495,8 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             # sans les colonnes d'arc que la relecture ajoute — réécrire un champ tel qu'il est affiché changeait la note
             # (tests/test_api_web_modules.py, le contrôle commun des établis)
             _normaliser_c8(_cas(etat))
+        if chemin and chemin[0] != "import":
+            _question_recouvrement(_cas(avant), _cas(etat))
     except _Refus as e:
         etat.clear()
         etat.update(avant)
@@ -506,10 +533,15 @@ def _ecrire(etat: Dict, chemin: List, valeur):
         if v not in CF.CONFIGS:
             raise _Refus(f"Configuration inconnue : « {v} »")
         if v != cas["config"] or neuf:
+            ecran = cas.get("ecran")                   # (lu AVANT : ``changer_config`` pose les paramètres et la charge d'exemple du gabarit)
             ET.changer_config(cas, v)
-            if neuf or (cas.get("params") or {}).get("prereglage") is not None:
-                cas.pop("ecran", None)
-                cas["params"].pop("prereglage", None)
+            if ecran is not None:
+                # (24/12/2026, CROI-07) sans cas par défaut : un gabarit attend SA charge, comme une tuile. Avant, il gardait la charge
+                # d'exemple du moteur : « Conforme » au clic suivant sous une charge que personne n'avait saisie — ou à la place de
+                # celle qui l'était (V_y −250 kN, « Non conforme » 113 %, puis C2 : « Conforme » 49,6 %). Un cas d'origine (sans
+                # ``ecran``, la parité avec l'écran Streamlit) la garde
+                cas["efforts"] = {k: 0.0 for k in cas["efforts"]}
+                cas["ecran"] = {"charge_absente": True, "vue": copy.deepcopy(ecran.get("vue") or {})}
             _normaliser_c8(cas)
     elif tete == "methode" and len(chemin) == 2:
         _methode(cas, chemin[1], valeur)
@@ -624,10 +656,7 @@ def _params(cas: Dict, ch: List, valeur) -> None:
         raise _Refus(f"Champ inconnu : {'/'.join(str(c) for c in ch)}")
     if cfg == "C8" and k in ("tA", "tB") and cas.get("ecran") is not None:
         # (l'écran « phrase ») les épaisseurs des pièces : la borne de bonne pratique de la gorge, f_y d'une pleine pénétration
-        if valeur in (None, ""):
-            p.pop(k, None)
-        else:
-            p[k] = _nombre(valeur, 1.0, unite="mm")
+        PS.changer_epaisseur(p, k, None if valeur in (None, "") else _nombre(valeur, 1.0, unite="mm"))
     elif k in NUMERIQUES[cfg]:
         p[k] = _nombre(valeur, MINIMUMS.get(("params", k)), unite="mm")
     elif k in BOOLEENS[cfg]:
@@ -717,7 +746,7 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             if valeur not in ("segment", "arc"):
                 raise _Refus(f"Type inconnu : « {valeur} »")
             if valeur != row["type"]:
-                for c in ("longueur", "balayage", "portion", "arete"):
+                for c in ("longueur", "balayage", "portion", "arete", "frontal"):
                     ex.pop(c, None)
                 row["type"] = valeur
                 # amélioration du site : le nouveau type prend ses valeurs par défaut quand celles de la ligne le rendraient
@@ -737,6 +766,8 @@ def _elements(p: Dict, ch: List, valeur) -> None:
                 raise _Refus("Côté : +1 ou −1")
             row["cote"] = x
         elif k == "a":
+            if LB.soudure_de(dict(row, **ex)) in LB.ENTIERES:
+                raise _Refus(SANS_GORGE)
             row["a"] = _nombre(valeur, MINIMUMS[("element", "a")], unite="mm")
         elif k in ("troncons/n", "troncons/l"):
             c = k.split("/")[1]
@@ -746,6 +777,7 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             row[k] = _nombre(valeur)
             ex.pop("portion", None)                         # (une coordonnée saisie : ce n'est plus la partie soudée d'une
             ex.pop("arete", None)                           #  arête de préréglage, l'arête d'avant ne se dessine plus)
+            ex.pop("frontal", None)                         # (ni le cordon frontal du recouvrement C1 dont il venait, §4.11)
             if k in ("ang1", "ang2"):                       # des angles saisis : ils décident du balayage
                 ex.pop("longueur", None)
                 ex.pop("balayage", None)
@@ -761,11 +793,21 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             if valeur not in LB.SOUDURES:
                 raise _Refus(f"Type de soudure inconnu : « {valeur} »")
             ex[k] = valeur
-        elif k in ("t", "longueur", "balayage"):
+            ex.pop("p", None)                               # (la pénétration du gabarit dont il venait n'est plus la sienne)
+        elif k == "t":
+            # l'épaisseur de SA pièce (l'âme d'un C5 n'a pas celle de sa semelle) : au plus t_B — la plus mince des deux pièces
+            # d'un bout à bout ; une pleine pénétration n'a pas d'autre gorge (24/12/2026, SOUD-06)
+            ex.pop(k, None)
+            t = LB.epaisseur_soudee(dict(row, **ex), p)
+            x = _nombre(valeur, 1.0, unite="mm", maxi=t)
+            ex.update(t=x, t_propre=x != t)
+            if LB.soudure_de(dict(row, **ex)) in LB.ENTIERES:
+                row["a"] = x
+        elif k in ("longueur", "balayage"):
             if valeur in (None, ""):
                 ex.pop(k, None)
             else:
-                ex[k] = _nombre(valeur, 0.0 if k == "t" else None, unite="mm" if k != "balayage" else "")
+                ex[k] = _nombre(valeur, unite="mm" if k != "balayage" else "")
         else:
             raise _Refus(f"Champ de cordon inconnu : {k}")
     else:
@@ -774,6 +816,14 @@ def _elements(p: Dict, ch: List, valeur) -> None:
     p.pop("cordons", None)
     # les noms complétés, comme au rendu suivant (les clés v2 gardées)
     p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
+
+
+SANS_GORGE = "Pleine pénétration : sans gorge, la pièce gouverne (son épaisseur t)"
+
+
+def _a_gorge(p: Dict) -> List[Dict]:
+    """Les cordons libres qui ont une gorge ou une pénétration : une PLEINE pénétration n'en a pas, elle vaut la pièce."""
+    return [el for el in p.get("elements") or [] if LB.soudure_de(el) not in LB.ENTIERES]
 
 
 def _importer(etat: Dict, valeur) -> None:
@@ -1020,17 +1070,18 @@ def message_grave(msg: str) -> bool:
 _COMPOSANTES = (("Vx", "V_x"), ("Vy", "V_y"), ("N", "N"), ("Mx", "M_x"), ("My", "M_y"), ("Mz", "M_z"))
 
 
-def correspondance_axes(cfg: str) -> List[Tuple[str, str, int]]:
+def correspondance_axes(cfg: str, params: Optional[Dict] = None) -> List[Tuple[str, str, int]]:
     """Chaque effort saisi et la composante du plan de joint que le moteur en fait (``configurations.construire``,
     effort par effort) : (symbole saisi, symbole du plan de joint, signe). Le cadre Efforts nomme les efforts dans le
     repère de la pièce (C5 : V_z le long de l'âme, M_y d'axe fort) ; la vue du plan de joint, les efforts réduits et les
     formules, dans celui du joint (V_y, M_x) — le même effort sous deux noms, que l'écran Streamlit ne relie pas.
-    Rien n'est recopié : la correspondance est LUE au moteur."""
+    Rien n'est recopié : la correspondance est LUE au moteur, sur les paramètres du cas (``params`` ; à défaut ceux du
+    gabarit neuf : un bout à bout C7 soudé d'une seule face n'a pas le repère d'un C7 à deux faces)."""
     out = []
     cles = [c[0] for c in CF.EFFORTS[cfg]]
     for cle, lib, _, _ in CF.EFFORTS[cfg]:
         try:
-            e = CF.construire(cfg, copy.deepcopy(CF.PARAMS_DEFAUT[cfg]), {k: (1.0 if k == cle else 0.0) for k in cles})["efforts"]
+            e = CF.construire(cfg, copy.deepcopy(params or CF.PARAMS_DEFAUT[cfg]), {k: (1.0 if k == cle else 0.0) for k in cles})["efforts"]
         except (ValueError, KeyError, TypeError):      # pragma: no cover — les défauts du moteur se construisent
             return []
         comp = [(nom, getattr(e, attr)) for attr, nom in _COMPOSANTES if abs(getattr(e, attr)) > 1e-12]
@@ -1039,9 +1090,9 @@ def correspondance_axes(cfg: str) -> List[Tuple[str, str, int]]:
     return out
 
 
-def phrase_axes(cfg: str) -> str:
+def phrase_axes(cfg: str, params: Optional[Dict] = None) -> str:
     """« Dans le plan de joint : V_z saisi devient V_y, … » — seulement les efforts dont le nom ou le signe change."""
-    morceaux = [f"{C.symb_math(s)} devient {'−' if signe < 0 else ''}{C.symb_math(j)}" for s, j, signe in correspondance_axes(cfg)
+    morceaux = [f"{C.symb_math(s)} devient {'−' if signe < 0 else ''}{C.symb_math(j)}" for s, j, signe in correspondance_axes(cfg, params)
                 if s != j or signe < 0]
     if not morceaux:
         return ""
@@ -1106,9 +1157,7 @@ def _info_role(cas: Dict, res: Dict, role: str) -> Optional[Dict]:
 def _ecrire_gorge(cas: Dict, chemin: List, v: float) -> Dict:
     c = copy.deepcopy(cas)
     if chemin[1] == "elements":
-        lignes = lignes_c8(c["params"])
-        lignes[chemin[2]]["a"] = v
-        c["params"]["elements"] = [element_depuis_ligne(r) for r in lignes]
+        c["params"]["elements"][chemin[2]]["a"] = v                # (l'élément garde son type de soudure, sa passe, sa pièce)
     else:
         c["params"][chemin[1]] = v
     return c
@@ -1351,6 +1400,13 @@ def _elements_html(cas: Dict, res: Optional[Dict] = None) -> str:
     cartes = ""
     for i, el in enumerate(els):
         tr = el.get("troncons") or {}
+        sd = LB.soudure_de(el)
+        sorte = {"partielle": " · pénétration partielle", "bout": " · pénétration partielle", "pleine": " · pleine pénétration",
+                 "bout_pleine": " · pleine pénétration"}.get(sd, "")
+        pen = LB.profondeur(el) if sd == "angle" else None
+        if pen is not None:                                  # (un cordon qui renforce une pénétration : sa gorge est p + a_r)
+            renfort = float(el["a"]) - pen
+            sorte = f" · pénétration p {C.saisie(pen)}" + (f" + cordon a {C.saisie(renfort)}" if renfort > 1e-9 else "")
         retirer = (f'<button type="button" class="moins" data-chemin="{C._attr_chemin(["params", "elements", i, "-"])}" data-valeur="1" '
                    f'title="Retirer ce cordon">{C.icon("x")}</button>') if len(els) > 1 else ""
         # (04/12/2026, l'écran « phrase ») dupliquer une ligne : la copie se pose à la suite, sous un nom libre (cahier § 11 :
@@ -1358,6 +1414,11 @@ def _elements_html(cas: Dict, res: Optional[Dict] = None) -> str:
         retirer = (f'<button type="button" class="moins sdr-dup" data-chemin="{C._attr_chemin(["params", "elements", i, "dupliquer"])}" data-valeur="1" '
                    f'data-sd-dupliquer="{C.esc(str(el.get("id") or el.get("nom") or i))}" title="Dupliquer ce cordon">{C.icon("copy")}</button>') + retirer
         ch = ["params", "elements", i]
+        tete = (f'<div class="secard sdr-el"><div class="sh2"><span class="indice">{i + 1}</span>{C.esc(el["nom"])}'
+                f'<span class="muted">· {"arc" if el["type"] == "arc" else "segment"}{sorte if LB.est_actif(el) else " · non soudé"}</span>{retirer}</div>')
+        if not LB.est_actif(el):                             # (une note d'avant : « Personnaliser » y gardait les bords non soudés d'une tuile)
+            cartes += tete + C.case(ch + ["actif"], False, "Soudé") + "</div>"
+            continue
 
         def champ(k, lab, unite="mm", mini=None, entier=False, chemin=None, maxi=None):
             return (f'<label><span>{lab}</span>{C.num(chemin or ch + [k], (tr.get(k.split("/")[-1]) if "/" in k else el.get(k)), unite, mini=mini, entier=entier, maxi=maxi)}</label>')
@@ -1366,14 +1427,16 @@ def _elements_html(cas: Dict, res: Optional[Dict] = None) -> str:
                       + champ("ang1", "angle de départ", "°") + champ("ang2", "angle d'arrivée", "°"))
         else:
             coords = champ("x1", "x<sub>1</sub>") + champ("y1", "y<sub>1</sub>") + champ("x2", "x<sub>2</sub>") + champ("y2", "y<sub>2</sub>")
-        cartes += (f'<div class="secard sdr-el"><div class="sh2"><span class="indice">{i + 1}</span>{C.esc(el["nom"])}'
-                   f'<span class="muted">· {"arc" if el["type"] == "arc" else "segment"}</span>{retirer}</div>'
+        cartes += (tete
                    + C.ligne("Type", C.segments(ch + ["type"], el["type"], [("segment", "Segment"), ("arc", "Arc")]), full=True)
                    + C.ligne("Nom", C.texte(ch + ["nom"], el["nom"], "ex. cordon 1"), full=True)
                    + f'<div class="sdr-grille">{coords}'
-                   + champ("a", "gorge a", mini=MINIMUMS[("element", "a")])
-                   + champ("troncons/n", "tronçons n", "", mini=0, entier=True, chemin=ch + ["troncons", "n"], maxi=N_TRONCONS_MAX)
-                   + champ("troncons/l", "longueur tronçon", "mm", mini=1, chemin=ch + ["troncons", "l"]) + "</div>"
+                   + (champ("t", "épaisseur t", mini=1.0, maxi=LB.epaisseur_soudee({"soudure": sd}, p)) if sd in LB.ENTIERES else
+                      champ("a", "pénétration p" if sd in LB.PENETREES else "gorge a", mini=MINIMUMS[("element", "a")]))
+                   # (une soudure bout à bout ne se pose pas par tronçons, §4.3.4 : seule une note d'avant en porte, que l'on ôte ici)
+                   + ("" if sd == "bout" or (sd in LB.ENTIERES and LB._tr(el)["n"] < 1) else
+                      champ("troncons/n", "tronçons n", "", mini=0, entier=True, chemin=ch + ["troncons", "n"], maxi=N_TRONCONS_MAX)
+                      + champ("troncons/l", "longueur tronçon", "mm", mini=1, chemin=ch + ["troncons", "l"])) + "</div>"
                    + C.ligne("Côté", C.segments(ch + ["cote"], int(el.get("cote", 1)), [(1, "+1 · pièce à gauche"), (-1, "−1 · à droite")]), full=True)
                    + "</div>")
     out += (f'<div class="secards">{cartes}</div><div class="sdr-ajouts">'
@@ -1511,8 +1574,6 @@ def _groupe_fx(res: Dict) -> str:
     if pr:
         lignes.insert(1, {"parts": ["G"], "res": f"({_fr(pr['xG'], 1)} ; {_fr(pr['yG'], 1)}) mm", "niveau": ""})
         lignes.append({"parts": ["I_xy"], "res": f"{_fr(pr['Ixy'] / 1e4, 1)} cm⁴", "niveau": ""})
-        if res.get("beta_Lw", 1.0) < 1.0:
-            lignes.append({"parts": ["β_Lw"], "res": _fr(res["beta_Lw"], 3), "niveau": ""})
     return _fx(lignes)
 
 
@@ -1576,6 +1637,12 @@ def _fenetre_comparaison(res: Dict, hyps: List[str]) -> str:
     return C.fenetre_calcul("m", "Les quatre lectures de la soudure", "mêmes efforts · chaque méthode à son point le plus chargé", hyps, lignes, detail, pied)
 
 
+def _beta_Lw(res: Dict) -> str:
+    """βLw (§4.11) : « 1,000 », ou celui de chaque gorge d'un recouvrement long (« 0,983 (a 8) · 0,622 (a 3) »)."""
+    bs = (res.get("pieces") or {}).get("gorges") or []
+    return " · ".join(f"{_fr(b, 3)} (a {C.nb(a)})" for a, b in bs) if len(bs) > 1 else _fr(res.get("beta_Lw", 1.0), 3)
+
+
 def _tableau_cordons(res: Dict) -> str:
     pr = res.get("proprietes") or {}
     props = ""
@@ -1584,7 +1651,7 @@ def _tableau_cordons(res: Dict) -> str:
                  f"<span>A<sub>w</sub> = {_fr(pr.get('A_w', 0), 0)} mm²</span><span>G = ({_fr(pr.get('xG', 0), 1)} ; {_fr(pr.get('yG', 0), 1)}) mm</span>"
                  f"<span>I<sub>x</sub> = {_fr(pr.get('Ix', 0) / 1e4, 1)} cm⁴</span><span>I<sub>y</sub> = {_fr(pr.get('Iy', 0) / 1e4, 1)} cm⁴</span>"
                  f"<span>I<sub>xy</sub> = {_fr(pr.get('Ixy', 0) / 1e4, 1)} cm⁴</span><span>J = {_fr(pr.get('J', 0) / 1e4, 1)} cm⁴</span>"
-                 f"<span>{pr.get('n_cordons', 0)} cordon(s) de calcul (segments et arcs exacts)</span><span>β<sub>Lw</sub> = {_fr(res.get('beta_Lw', 1.0), 3)}</span></div>")
+                 f"<span>{pr.get('n_cordons', 0)} cordon(s) de calcul (segments et arcs exacts)</span><span>β<sub>Lw</sub> = {_beta_Lw(res)}</span></div>")
     g = res.get("gouvernant") or {}
     ch_g = _chaine_de(res).get(g.get("cordon"), g.get("cordon"))
     rows = "".join(
@@ -1938,6 +2005,9 @@ def _ecran_coherent(cas: Dict) -> None:
     ec = cas.get("ecran")
     if not isinstance(ec, dict):
         return
+    if ec.get("charge_absente") and not ec.get("neuf") and cas.get("efforts") == CF.EFFORTS_DEFAUT.get(cas.get("config")):
+        # (une note enregistrée avant le 24/12/2026, CROI-07 : une tuile, puis un gabarit, et la charge d'exemple que personne n'a saisie)
+        cas["efforts"] = {k: 0.0 for k in cas["efforts"]}
     if ec.get("neuf") and (cas.get("config") != "C8" or (cas.get("params") or {}).get("elements")):
         ec.pop("neuf")
     if ec.get("charge_absente"):
@@ -1956,6 +2026,42 @@ def _regenerer(cas: Dict, dims: Optional[Dict] = None) -> None:
             p[k] = nv[k]
 
 
+def _en_cordons_libres(cas: Dict) -> Dict:
+    """Un cas (un gabarit, un préréglage) en cordons libres, mêmes cordons et même charge (``personnaliser``)."""
+    c = PS.personnaliser(cas)
+    if (c["params"].get("repere") or "") == "chantier":
+        # (un montant posé : ses efforts du chantier ramenés au joint — les cordons libres n'ont pas de pose)
+        try:
+            eff, ref = PS.efforts_c8(cas)
+            c["efforts"] = eff
+            c["params"].update(ref)
+        except (ValueError, KeyError):
+            pass
+        for k in ("repere", "pose", "inclinaison", "base"):
+            c["params"].pop(k, None)
+    c["params"].pop("prereglage", None)
+    # (le bord NON SOUDÉ d'une tuile ne devient pas un cordon : relecture du 24/12/2026 — il gardait une carte et une gorge sans effet)
+    c["params"]["elements"] = [el for el in c["params"].get("elements") or [] if LB.est_actif(el)]
+    for el in c["params"]["elements"]:
+        el.pop("arete", None)
+        el.pop("portion", None)
+    c["ecran"] = {"charge_absente": SP.charge_absente(cas)}
+    return c
+
+
+def _lire_deux_plats(etat: Dict) -> None:
+    """Une note d'avant le 24/12/2026 : « Personnaliser » deux plats laissait leur partage CACHÉ dans les cordons libres, la
+    charge montrée n'était pas la charge calculée (SOUD-19). Relue, elle dit ce que ses cordons portent (``deux_plats.
+    separer``) : même calcul, un cas par plat différent, ouvert sur celui qui gouverne. Un partage refusé reste « à
+    corriger » : la carte propose les efforts de chaque plat."""
+    for cas in list(etat["cas"]):
+        if DP.reglage(cas) and SP.sorte(cas) != "plat":
+            try:
+                _remplacer(etat, cas, *DP.separer(cas))
+            except (ValueError, KeyError):
+                continue
+
+
 def _poser_tuile(etat: Dict, cas: Dict, tuile: str) -> None:
     """Une tuile de « Où sont les cordons » : la pièce et ses cordons, aux valeurs par défaut des générateurs du moteur ;
     la charge (le torseur du joint) et la méthode du cas sont gardées ; une note neuve n'a aucune charge."""
@@ -1966,28 +2072,15 @@ def _poser_tuile(etat: Dict, cas: Dict, tuile: str) -> None:
             c["methode"] = copy.deepcopy(cas["methode"])
             c["efforts"] = dict(EFFORTS_ZERO)
             c["ecran"] = {"charge_absente": True}
+            cs = [c]
         else:
             try:
-                c = PS.personnaliser(cas)
+                cs = [_en_cordons_libres(x) for x in DP.separer(cas)]      # (deux plats : un cas par plat différent)
             except ValueError as e:
                 raise _Refus(f"Personnaliser : {e}") from None
-            if c.get("config") == "C8" and (c["params"].get("repere") or "") == "chantier":
-                # (un montant posé : ses efforts du chantier ramenés au joint — les cordons libres n'ont pas de pose)
-                try:
-                    eff, ref = PS.efforts_c8(cas)
-                    c["efforts"] = eff
-                    c["params"].update(ref)
-                except (ValueError, KeyError):
-                    pass
-                for k in ("repere", "pose", "inclinaison", "base"):
-                    c["params"].pop(k, None)
-            c["params"].pop("prereglage", None)
-            for el in c["params"].get("elements") or []:
-                el.pop("arete", None)
-                el.pop("portion", None)
-            c["ecran"] = {"charge_absente": SP.charge_absente(cas)}
-        c.setdefault("referentiel", copy.deepcopy(cas.get("referentiel") or RF.defaut()))
-        _remplacer(etat, cas, c)
+        for c in cs:
+            c.setdefault("referentiel", copy.deepcopy(cas.get("referentiel") or RF.defaut()))
+        _remplacer(etat, cas, *cs)
         return
     if tuile not in SP.TUILE_MOTEUR:
         raise _Refus(f"Préréglage inconnu : « {tuile} »")
@@ -2028,12 +2121,19 @@ def _poser_tuile(etat: Dict, cas: Dict, tuile: str) -> None:
     _remplacer(etat, cas, c)
 
 
-def _remplacer(etat: Dict, cas: Dict, neuf: Dict) -> None:
-    i = etat["cas"].index(cas)
-    for k in ("origine",):
-        if k in cas and k not in neuf:
-            neuf[k] = copy.deepcopy(cas[k])
-    etat["cas"][i] = neuf
+def _remplacer(etat: Dict, cas: Dict, *neufs: Dict) -> None:
+    """Le cas remplacé par un autre, ou par deux (un par plat) : ouvert, c'est alors celui qui gouverne qui s'ouvre."""
+    i = next(k for k, c in enumerate(etat["cas"]) if c is cas)
+    for neuf in neufs:
+        for k in ("origine",):
+            if k in cas and k not in neuf:
+                neuf[k] = copy.deepcopy(cas[k])
+    etat["cas"][i:i + 1] = list(neufs)
+    if len(neufs) > 1:
+        if etat["actif"] == i:
+            etat["actif"] = i + DP.gouvernant([ET.verifier(c, False) for c in neufs])
+        elif etat["actif"] > i:
+            etat["actif"] += len(neufs) - 1
 
 
 def _el_par_id(cas: Dict, ident: str) -> Dict:
@@ -2060,7 +2160,7 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
     cas = _cas(etat)
     t = chemin[0]
     if t == "prereglage":
-        avant = None
+        avant, plats = None, SP.deux_plats(cas)
         if str(valeur) == "perso" and SP.sorte(cas) not in ("neuf", "libre") and not SP.charge_absente(cas):
             avant = ET.verifier(cas).get("taux_texte")
         _poser_tuile(etat, cas, str(valeur))
@@ -2071,7 +2171,8 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
             n = sum(1 for el in neuf["params"].get("elements") or [] if LB.est_actif(el))
             apres = ET.verifier(neuf).get("taux_texte")
             return C.Info(f"Personnalisé : {n} cordon{'s' if n > 1 else ''} repris, taux {apres or '—'}"
-                          + (" (identique)" if apres == avant else f" (avant {avant})"))
+                          + (" (identique)" if apres == avant else f" (avant {avant})")
+                          + {DP.SYMETRIE: ", sous la charge d'un plat", DP.PAR_PLAT: ", un cas par plat"}.get(plats, ""))
         return None
     s = SP.sorte(cas)
     p = cas["params"]
@@ -2097,19 +2198,14 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
         _corriger_doublon(cas, int(chemin[1]), chemin[2])
         return None
     if t == "recouvrement" and len(chemin) == 1:
-        # (D8) la réponse à la question du moteur sur un cordon long (``controles.joint_long``) : « oui » déclare le joint
-        # long du plus long chemin que le moteur a nommé (``pieces.longs`` : L, a) — βLw s'applique ; « non » : False
+        # (D8) la réponse à la question du moteur sur un cordon long (``controles.joint_long``), oui ou non — rien d'autre
+        # (24/12/2026, SOUD-05 : la longueur et la gorge du moment y étaient écrites, et βLw ne les quittait plus)
         on = C.lire_bool(valeur)
         if on is None or cas.get("config") != "C8" or s == "neuf":
             raise _Refus("Recouvrement : oui ou non (cordons libres)")
-        if not on:
-            p["recouvrement"] = False
-            return None
-        longs = (ET.verifier(cas).get("pieces") or {}).get("longs") or []
-        if not longs:
+        if on and not (ET.verifier(cas).get("pieces") or {}).get("longs"):
             raise _Refus("Aucun cordon plus long que 150·a : la question du recouvrement ne se pose pas")
-        d = max(longs, key=lambda x: x["L"])
-        p["recouvrement"] = {"L_j": float(d["L"]), "a": float(d["a"])}
+        p["recouvrement"] = bool(on)
         return None
     if t == "charge" and chemin[1:] == ["enG"]:
         if s == "neuf":
@@ -2141,7 +2237,9 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
         else:
             if not p.get("elements"):
                 raise _Refus("Aucun cordon")
-            for el in p["elements"]:
+            if not _a_gorge(p):
+                raise _Refus(SANS_GORGE)
+            for el in _a_gorge(p):
                 el["a"] = a
         return None
     if t == "gorge" and chemin[1:] == ["mode"]:
@@ -2149,7 +2247,7 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
             ec["gorge"] = "par_cordon"
         else:
             ec.pop("gorge", None)
-            soudes = [el for el in p.get("elements") or [] if LB.est_actif(el)]
+            soudes = [el for el in _a_gorge(p) if LB.est_actif(el)]
             if soudes:
                 a = float(soudes[0]["a"])
                 if s in ("tube", "profil"):
@@ -2160,13 +2258,18 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
                         ar["a"] = a
                     _regenerer(cas)
                 else:
-                    for el in p["elements"]:
+                    for el in _a_gorge(p):
                         el["a"] = a
         return None
     if s == "plat":
         return _ecrire_plat(cas, chemin, valeur)
     if s in ("tube", "profil"):
         return _ecrire_tube(cas, chemin, valeur)
+    if t == "deux_plats" and chemin[1:] == ["mode"] and valeur == DP.PAR_PLAT and DP.reglage(cas):
+        # (la carte d'un partage refusé, dans une note d'avant : un cas par plat, sous les efforts que le moteur propose)
+        p["deux_plats"] = {"mode": DP.PAR_PLAT, "plats": DP.proposer_par_plat(cas)}
+        _remplacer(etat, cas, *DP.separer(cas))
+        return C.Info("Un cas par plat : " + " et ".join(DP.NOMS) + ", leurs efforts à compléter")
     if s == "libre" and t == "R":                 # (le point de charge glissé sur le dessin : ses x et y dans le plan du joint)
         try:
             p["xR"], p["yR"] = float(valeur[0]), float(valeur[1])
@@ -2205,8 +2308,10 @@ def _ecrire_plat(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
                 el.pop("portion", None)
                 el.pop("arete", None)
             else:
+                ar = el.get("arete") or el
+                Lb = math.hypot(float(ar["x2"]) - float(ar["x1"]), float(ar["y2"]) - float(ar["y1"]))
                 po = el.setdefault("portion", {})
-                v = _nombre(valeur, 0.0 if k == "debut" else 1.0, unite="mm")
+                v = _nombre(valeur, 0.0 if k == "debut" else 1.0, unite="mm", maxi=round(Lb, 6))      # (au plus l'arête : ce qui est écrit est déposé)
                 po[k] = v
                 if k == "longueur":
                     po.pop("debut", None)
@@ -2280,6 +2385,9 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         fams = SP.FAMILLES_TUBE if nom == "tube" else SP.FAMILLES_PROFIL
         if rec is None or rec["famille"] not in fams:
             raise _Refus(f"Profilé inconnu ici : « {valeur} »")
+        if d.get("arcs") and not PR.est_rond(str(valeur)):
+            _regenerer(cas, {"profil": str(valeur), "arcs": None, "opposes": False})
+            return C.Info(f"{SP.nom_profil(str(valeur))} : soudé tout autour (des arcs : un tube rond seulement)")
         _regenerer(cas, {"profil": str(valeur)})
         return None
     if t == "pose":
@@ -2379,7 +2487,7 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         elif k in ("balayage", "depart"):
             # (07/12/2026) l'arc dit par son départ et son balayage (le repli de l'éditeur, à 0,1° près) : la valeur
             # affichée, reprise telle quelle, ne change rien — l'arc n'est pas déplacé d'un arrondi
-            bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r)
+            bal = PR.balayage_arc(a, r)
             dep = (float(a.get("centre", 0.0) or 0.0) - bal / 2.0) % 360.0
             v = _nombre(valeur, 1.0 if k == "balayage" else None, maxi=360.0 if k == "balayage" else None, unite="°")
             if abs(v - round(bal if k == "balayage" else dep, 1)) < 1e-9:
@@ -2393,8 +2501,7 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         elif k == "centre":
             a["centre"] = ((_nombre(valeur) % 360.0) + 360.0) % 360.0
         elif k in ("debut", "fin"):
-            L = float(a.get("longueur") or math.radians(float(a.get("balayage") or 0)) * r)
-            demi = math.degrees(L / r) / 2.0
+            demi = PR.balayage_arc(a, r) / 2.0
             c0 = float(a.get("centre", 0.0))
             autre = c0 + demi if k == "debut" else c0 - demi
             v = _nombre(valeur)
@@ -2402,6 +2509,7 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
             if bal < 1.0:
                 raise _Refus("Arc trop court")
             a["longueur"] = round(math.radians(bal) * r, 1)
+            a.pop("balayage", None)                         # (l'arc se dit d'une seule façon, SOUD-15)
             a["centre"] = (((v + bal / 2.0) if k == "debut" else (autre + bal / 2.0)) % 360.0 + 360.0) % 360.0
         elif k == "a":
             a["a"] = _nombre(valeur, 3.0, unite="mm")
@@ -2438,7 +2546,7 @@ def _centre_libre(arcs: List[Dict], r: float) -> float:
     """Le milieu (degrés) de la plus grande partie LIBRE du pourtour, entre les arcs posés : où poser un arc de plus."""
     bornes = []
     for a in arcs:
-        bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r)
+        bal = PR.balayage_arc(a, r)
         c = float(a.get("centre", 0.0) or 0.0)
         bornes.append(((c - bal / 2.0) % 360.0, bal))
     bornes.sort()
@@ -2494,14 +2602,15 @@ def _champs_gabarit(etat: Dict, cas: Dict, res: Optional[Dict]) -> Dict:
     else:
         out["elements"] = _elements_html(cas, res)
     ef = ""
+    absente = SP.charge_absente(cas)                   # (« charge à poser » : des champs vides, comme ceux d'un plat ou d'un tube)
     for cle, lib, unite, aide in CF.EFFORTS[cfg]:
-        ef += L(EFFORTS_COURTS[cfg].get(cle, cle), C.num(["efforts", cle], cas["efforts"].get(cle), unite), C.symb_math(lib.split(" (")[0]), aide)
-    e = (res or {}).get("efforts")
+        ef += L(EFFORTS_COURTS[cfg].get(cle, cle), C.num(["efforts", cle], None if absente else cas["efforts"].get(cle), unite), C.symb_math(lib.split(" (")[0]), aide)
+    e = None if absente else (res or {}).get("efforts")
     if e is not None:
         ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
                      f"de joint : V<sub>x</sub> = {_relu(e.Vx / 1e3)} kN, V<sub>y</sub> = {_relu(e.Vy / 1e3)} kN, N = {_relu(e.N / 1e3)} kN, "
                      f"M<sub>x</sub> = {_relu(e.Mx / 1e6, 2)} kN·m, M<sub>y</sub> = {_relu(e.My / 1e6, 2)} kN·m, M<sub>z</sub> = {_relu(e.Mz / 1e6, 2)} kN·m."
-                     + phrase_axes(cfg))
+                     + phrase_axes(cfg, None if cfg == "C8" else p))          # (cordons libres : leurs efforts sont déjà ceux du joint)
     out["efforts"] = ef
     ac, pourquoi = acier_du_cas(cas)
     nz = list(ET.nuances())
@@ -2589,14 +2698,18 @@ def _toile(etat: Dict) -> Optional[Dict]:
 
 
 def _resume_phrase(etat: Dict, resultats: List[Optional[Dict]]) -> Dict:
-    """Le résumé de la note (son cas le plus grave) : celui de l'écran d'avant, et la PHRASE du cas ouvert (le .stab)."""
-    vals = [r for r in resultats if r is not None]
-    out = resume_note(etat, vals) if vals else {"taux": None, "niveau": "c", "statut": "Pièce à choisir", "gouvernant": ""}
+    """Le résumé de la note (son cas le plus grave) : celui de l'écran d'avant, et la PHRASE du cas ouvert (le .stab). Un cas qui
+    attend sa pièce ou sa charge (la règle de la carte : ``soudures_carte.statut_carte``) est « à compléter » (``C.pire_niveau``)
+    — second audit du 23/12/2026, CROI-02 : il passait sous silence, et la note restait « Conforme »."""
+    etats = [SCT.statut_carte(c, r) for c, r in zip(etat["cas"], resultats)]
+    juges = [i for i, s in enumerate(etats) if s not in ("neuf", "sans_charge")]
+    out = resume_note(dict(etat, cas=[etat["cas"][i] for i in juges]), [resultats[i] for i in juges]) if juges else None
+    if out is None or (len(juges) < len(etats) and C.pire_niveau((out["niveau"], "c")) != out["niveau"]):
+        i = next(i for i, s in enumerate(etats) if s in ("neuf", "sans_charge"))
+        nom = "" if len(etats) == 1 else etat["cas"][i].get("nom") or f"Cas {i + 1}"
+        out = {"taux": None, "niveau": "c", "statut": SCT.STATUTS[etats[i]], "gouvernant": nom}
     cas = _cas(etat)
-    r = resultats[etat["actif"]]
-    if SP.charge_absente(cas) and r is not None and len(vals) == 1:
-        out = {"taux": None, "niveau": "c", "statut": "Charge à poser", "gouvernant": ""}
-    out["phrase"] = SP.texte(cas, r, cas.get("nom") or "")
+    out["phrase"] = SP.texte(cas, resultats[etat["actif"]], cas.get("nom") or "")
     return out
 
 
@@ -2712,7 +2825,7 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
     vals = [float(a) for a in SP.GORGES_PROPOSEES if float(a) <= lim + 1e-9]
     p = cas.get("params") or {}
     t_min = min((float(p[k]) for k in ("tA", "tB") if p.get(k)), default=None) if s != "gabarit" else None
-    amax = CT.gorge_max(t_min) if t_min else None
+    amax, lettre = CT.gorge_max(t_min) if t_min else None, "a"
     rows = []
     if s == "gabarit":
         res = ET.verifier(cas)
@@ -2725,8 +2838,12 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
                 rows.append((c["valeur"], c["taux"], c.get("au_dela"), "/".join(str(x) for x in full["chemin"])))
         cur = float(full["valeur"])
     else:
-        soudes = [el for el in p.get("elements") or [] if LB.est_actif(el)]
+        soudes = [el for el in _a_gorge(p) if LB.est_actif(el)]
+        if p.get("elements") and not soudes:
+            return '<p class="sdr-note">gorge : sans objet (pleine pénétration)</p>'
         cur = float(soudes[0]["a"]) if soudes else 0.0
+        if soudes and all(LB.soudure_de(el) in LB.PENETREES for el in soudes):
+            amax, lettre = None, "p"                # (une pénétration : bornée par l'épaisseur de sa pièce, que le moteur refuse de dépasser)
         for a in vals:
             c = copy.deepcopy(cas)
             e = {"cas": [c], "actif": 0}
@@ -2737,6 +2854,8 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
             except (_Refus, ValueError, KeyError):
                 t = None
             rows.append((a, t, amax is not None and a > amax + 1e-9, "a"))
+    if SP.charge_absente(cas):                         # (sans charge, rien n'est vérifié : ni taux, ni ★ — « a 3 ★ 0,0 % » avant, CROI-07)
+        rows = [(a, None, hors, chemin) for a, _, hors, chemin in rows]
     pp = next((a for a, t, hors, _ in rows if t is not None and t <= 1.0 and not hors), None)
     h = []
     for a, t, hors, chemin in rows:
@@ -2745,7 +2864,7 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
         if hors:
             attrs += f' disabled title="au-delà de 0,7·t_min = {SP.fr(amax, 1)} mm ({C.esc(CT.BORNE_GORGE)})"'
         h.append(f'<button type="button" data-sd-gorge="{SP.nb(a)}" data-chemin="{chemin}" data-valeur="{SP.val(a)}"{attrs}>'
-                 f'a {SP.nb(a)}{" ★" if a == pp else ""} <span class="sdr-taux" data-bande="{bd}">{C.esc(taux_texte(t)) if t is not None else "—"}</span></button>')
+                 f'{lettre} {SP.nb(a)}{" ★" if a == pp else ""} <span class="sdr-taux" data-bande="{bd}">{C.esc(taux_texte(t)) if t is not None else "—"}</span></button>')
     return "".join(h)
 
 
@@ -2783,7 +2902,7 @@ def resultat(etat: Dict) -> Dict:
         except (ValueError, KeyError, TypeError, ZeroDivisionError):    # pragma: no cover — une scène impossible n'arrête pas le calcul
             sc = None
     vs = SD.vues(cas, res, sc, toile)
-    if s == "gabarit" and res is not None:
-        vs = _vues_gabarit(res, vs)
+    if s == "gabarit" and res is not None:             # (sans charge, pas de point qui gouverne : « ◉ 0,0 % » n'est pas un résultat)
+        vs = _vues_gabarit(dict(res, gouvernant=None) if SP.charge_absente(cas) else res, vs)
     return {"resultat": carte, "volets": "", "vues": vs, "phrase": "", "statut_html": "", "resume": _resume_phrase(etat, resultats),
             "donnees": donnees, "elements": ""}

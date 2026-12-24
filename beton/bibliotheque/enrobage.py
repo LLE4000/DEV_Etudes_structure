@@ -8,7 +8,9 @@ bibliothèque (ses deux onglets, « Calcul » et « Tableaux ») ; l'ancien modu
 
 Durabilité (chaque étape est un TERME nommé de ``calculer``) ::
 
-    c_min,b    = Ø (barre isolée), + 5 mm si le plus gros granulat dépasse 32 mm        §4.4.1.2(3), tableau 4.2
+    c_min,b    = max(Ø_ext ; Ø − Ø_ext), + 5 mm si le plus gros granulat dépasse 32 mm   §4.4.1.1(1)P, §4.4.1.2(3), tableau 4.2 ;
+                 Ø_ext : l'armature la plus EXTÉRIEURE, au nu de laquelle l'enrobage se mesure (l'étrier, une nappe
+                 extérieure) — elle demande son Ø, la barre derrière elle le sien ; 0 : la barre seule, c_min,b = Ø
     S          = S4 (durée d'utilisation 50 ans) + modifications du tableau 4.3N       §4.4.1.2(5) : 100 ans + 2 ;
                  classe de résistance − 1 ; élément assimilable à une dalle − 1 ;
                  maîtrise de la qualité − 1 ; bornée à [S1 ; S6]                        (= NIT 260, tableau 21)
@@ -27,13 +29,20 @@ impose à l'armature la plus extérieure est ::
     c_nom,feu = a − Ø/2 − Ø_ext        Ø_ext : le Ø de l'étrier pour une poutre ou un poteau (8 mm par défaut) ;
                                        pour une DALLE ou un VOILE, aucun étrier : le Ø de la nappe extérieure, s'il y
                                        en a une entre la barre et le parement (0 par défaut)
+    c_nom,feu = a − Ø_ext/2            dalle dont les DEUX nappes portent (deux directions, continue, plancher-dalle) : a
+                                       est à l'axe du lit INFÉRIEUR, la nappe extérieure — EN 1992-1-2 §5.7.2(2), §5.7.4
 
 ``a`` est une valeur NOMINALE (EN 1992-1-2 §5.2) : aucune tolérance Δc_dev ne s'y ajoute. Barres d'angle d'une poutre à
 un seul lit : a_sd = a + 10 mm depuis la face latérale ; un seul enrobage étant prescrit pour les deux faces, c'est
 a_sd qui le fixe. La distance à l'axe OBTENUE avec l'enrobage retenu est rendue elle aussi : a_réel = c_nom + Ø_ext +
-Ø/2, à comparer à la distance exigée (et, pour un poteau lu par la formule (5.7), la durée R que cette distance donne).
+Ø/2 (c_nom + Ø_ext/2 au lit inférieur), à comparer à la distance exigée (et, pour un poteau lu par la formule (5.7), la
+durée R que cette distance donne).
 Une dimension sous le minimum du tableau, ou une case vide (poteau R 240 à μ_fi = 0,7) : « durée non atteinte par la
 méthode tabulée », dit par un avertissement grave — jamais une valeur inventée.
+
+Plusieurs barres, UN enrobage (``enveloppe`` : une poutre n'en a qu'un pour toutes ses sections) : l'adhérence demande le
+plus à la plus GROSSE barre (Ø − Ø_étrier), le feu à la plus FINE (a − Ø/2 − Ø_étrier). Un seul Ø ne sert donc pas aux
+deux : le calcul est refait pour chaque couple (Ø de la barre, Ø de son étrier), et le plus grand c_nom est retenu.
 """
 import math
 
@@ -83,6 +92,7 @@ DELTA_DEV = (
 )
 CONTRE_SOL = (("non", "non", 0), ("prepare", "sur béton de propreté (k1)", 40), ("direct", "directement contre le sol (k2)", 75))
 DG_MAJORATION = 32                   # mm : au-delà de ce granulat, c_min,b + 5 mm (tableau 4.2)
+MAJORATION_GRANULAT = 5              # mm
 ELEMENTS = (("poutre", "Poutre"), ("poteau", "Poteau"), ("dalle", "Dalle"), ("voile", "Voile"))
 # les éléments dont les armatures principales sont entourées d'un ÉTRIER (un cadre) : il se retire de la distance à
 # l'axe. Une dalle ou un voile n'en a pas : seule une nappe extérieure, s'il y en a une, se retire (Ø_ext, 0 par défaut)
@@ -181,6 +191,20 @@ def symbole_exterieur(p: dict) -> str:
     return "Ø_étrier" if p["element"] in ELEMENTS_A_ETRIER else "Ø_ext"
 
 
+def lit_inferieur(p: dict) -> bool:
+    """La distance ``a`` du feu se mesure-t-elle à l'axe de la nappe EXTÉRIEURE ? Oui dans une dalle dont les deux nappes
+    portent (``FEU.PORTEES_LIT_INFERIEUR``) : c'est le lit inférieur, le plus proche du feu (EN 1992-1-2 §5.7.2(2)) — a
+    = c + Ø_ext/2. Partout ailleurs, à l'axe des barres principales, derrière elle : a = c + Ø_ext + Ø/2."""
+    f = p["feu"]
+    return bool(f) and p["element"] == "dalle" and phi_exterieur(p) > 0 and f.get("portee", "une") in FEU.PORTEES_LIT_INFERIEUR
+
+
+def au_dela(p: dict) -> float:
+    """Du nu de l'armature la plus extérieure (d'où l'enrobage se mesure) à l'axe de la barre dont on lit a (mm)."""
+    ext = phi_exterieur(p)
+    return ext / 2.0 if lit_inferieur(p) else ext + p["phi"] / 2.0
+
+
 # ---------------------------------------------------------------------------------------------- durabilité
 def colonne(exposition: str) -> str:
     return dict((e[0], e[1]) for e in EXPOSITIONS)[exposition]
@@ -211,8 +235,13 @@ def c_min_dur(classe_struct: str, exposition: str) -> int:
 
 
 def durabilite(p: dict) -> dict:
+    """L'enrobage nominal de la durabilité. (audit du 23/12/2026, BETO-08 et BETO-10) L'adhérence se compte au nu de
+    l'armature la plus EXTÉRIEURE, d'où l'enrobage se mesure (§4.4.1.1(1)P) : c_min,b = max(Ø_ext ; Ø − Ø_ext). Elle
+    valait Ø, compté devant l'étrier — jusqu'à 16 mm de trop pour une poutre ou un poteau, et trop peu quand l'étrier ou
+    la nappe extérieure est plus gros que la barre."""
     s = classe_structurale(p)
-    cmin_b = p["phi"] + (5 if p["dg"] > DG_MAJORATION else 0)
+    ext = phi_exterieur(p)
+    cmin_b = max(ext, p["phi"] - ext) + (MAJORATION_GRANULAT if p["dg"] > DG_MAJORATION else 0)
     cmin_dur = c_min_dur(s["retenue"], p["exposition"])
     cmin = max(cmin_b, cmin_dur, C_MIN_PLANCHER)
     terme = "c_min,b" if cmin == cmin_b else ("c_min,dur" if cmin == cmin_dur else "plancher")
@@ -228,8 +257,11 @@ def feu(p: dict) -> dict:
     """Ce que le feu demande (``feu.exigence`` : la combinaison retenue, a, a_sd, la dimension minimale, « atteinte »
     ou non, les notes, les conditions, la source) et l'enrobage nominal qu'il impose à l'armature la plus extérieure :
     ``c_bas`` = a − Ø/2 − Ø_ext, ``c_cote`` = a_sd − Ø/2 − Ø_ext (poutre : les barres d'angle), ``c_nom`` le plus grand
-    des deux — ``a`` est une valeur nominale, Δc_dev ne s'y ajoute PAS. None quand aucune distance à l'axe n'est
-    exigée (voile non porteur) ou que le tableau n'a pas de valeur (la durée est alors non atteinte)."""
+    des deux — ``a`` est une valeur nominale, Δc_dev ne s'y ajoute PAS. (audit du 23/12/2026, SECT-09) Dalle dont les deux
+    nappes portent : ``c_bas`` = a − Ø_ext/2, a étant à l'axe du lit inférieur (``lit_inferieur``) ; elle se lisait sur la
+    nappe de derrière, et le lit inférieur restait (Ø + Ø_ext)/2 trop près du feu, la durée dite « atteinte ». None quand
+    aucune distance à l'axe n'est exigée (voile non porteur) ou que le tableau n'a pas de valeur (la durée est alors non
+    atteinte)."""
     f = p["feu"]
     if not f:
         return None
@@ -239,16 +271,15 @@ def feu(p: dict) -> dict:
     ex["haute_resistance"] = _fck(p["classe"]) > FEU.FCK_MAX_TABLEAUX
     if ex["haute_resistance"] and ex["atteinte"] is True:
         ex["atteinte"] = None
-    phi_ext = phi_exterieur(p)
     a, a_sd = ex["a"], ex["a_sd"]
     c_bas = c_cote = c = None
     brut = None
     if a is not None:
-        c_bas = a - p["phi"] / 2.0 - phi_ext
-        c_cote = None if a_sd is None else a_sd - p["phi"] / 2.0 - phi_ext
+        c_bas = a - au_dela(p)
+        c_cote = None if a_sd is None else a_sd - au_dela(p)
         brut = c_bas if c_cote is None else max(c_bas, c_cote)
         c = max(0.0, brut)
-    return {**ex, "phi_ext": phi_ext, "c_bas": c_bas, "c_cote": c_cote, "c_brut": brut, "c_nom": c}
+    return {**ex, "phi_ext": phi_exterieur(p), "c_bas": c_bas, "c_cote": c_cote, "c_brut": brut, "c_nom": c}
 
 
 def _obtenu(res: dict) -> None:
@@ -277,9 +308,8 @@ def calculer(params: dict) -> dict:
     c_feu = f["c_nom"] if f else None
     c_nom = max(c_dur, c_feu) if c_feu is not None else c_dur
     gouv = "feu" if c_feu is not None and c_feu > c_dur else ("sol" if d["contre_sol"] > d["c_nom"] else "durabilite")
-    phi_ext = phi_exterieur(p)
     res = {"entree": p, "durabilite": d, "feu": f, "c_nom_dur": c_dur, "c_nom_feu": c_feu, "c_nom": c_nom, "gouvernant": gouv,
-           "phi_ext": phi_ext, "a_reel": c_nom + phi_ext + p["phi"] / 2.0}
+           "phi_ext": phi_exterieur(p), "lit_inferieur": lit_inferieur(p), "a_reel": c_nom + au_dela(p)}
     if f:
         _obtenu(res)
     res["termes"] = termes(res)
@@ -287,8 +317,41 @@ def calculer(params: dict) -> dict:
     return res
 
 
+def enveloppe(params: dict, couples) -> tuple:
+    """UN enrobage pour plusieurs barres (audit du 23/12/2026, BETO-09) : ``calculer`` pour chaque couple (Ø de la barre,
+    Ø de l'étrier) de ``couples``, le plus grand c_nom retenu — à égalité, la plus grosse barre. Rend (le résultat, le
+    couple qui gouverne). Le plus gros Ø d'une poutre fixait l'enrobage au feu de toutes ses sections : une barre plus
+    fine y restait trop près du parement (b 300, R 120 : Ø12 / étrier 8 demande 51 mm, Ø25 / étrier 12 : 40,5)."""
+    ordre = sorted(dict.fromkeys(tuple(c) for c in couples), key=lambda c: (-c[0], -c[1]))
+    if not ordre:
+        raise ValueError("enveloppe : au moins une barre et son étrier sont attendus")
+    essais = [(calculer({**params, "phi": d, "phi_etrier": e}), (d, e)) for d, e in ordre]
+    return max(essais, key=lambda x: x[0]["c_nom"])          # (max garde le premier : la plus grosse barre)
+
+
+def jusqu_a_l_axe(res: dict) -> list:
+    """Du nu de l'armature extérieure à l'axe dont on lit a (``au_dela``), écrit : [(symbole, valeur), …], du parement
+    vers l'axe — Ø_étrier puis Ø/2, Ø/2 sans rien devant la barre, Ø_ext/2 pour le lit inférieur d'une dalle."""
+    p, ext, sym = res["entree"], res["phi_ext"], symbole_exterieur(res["entree"])
+    if res["lit_inferieur"]:
+        return [(f"{sym}/2", _n(ext / 2.0))]
+    return ([(sym, _n(ext))] if ext else []) + [("Ø/2", _n(p["phi"] / 2.0))]
+
+
+def formule_a_reel(res: dict) -> str:
+    """La distance à l'axe obtenue, en symboles : « c_nom + Ø_étrier + Ø/2 » (la feuille de calcul et le dessin)."""
+    return " + ".join(["c_nom"] + [s for s, _ in jusqu_a_l_axe(res)])
+
+
 GOUVERNANTS = {"feu": "le feu gouverne", "sol": "le coulage contre le sol gouverne", "durabilite": "la durabilité gouverne"}
 ETATS = {True: "atteinte", False: "non atteinte", None: "à vérifier"}
+
+
+def _ecrit(formule: str, valeurs: str, mm=None) -> str:
+    """Un calcul écrit en entier, « a_sd − Ø/2 − Ø_étrier = 65 − 6 − 8 = 51 mm » : en tête de la RÈGLE des termes que rien d'autre
+    n'explique. La fiche d'une note et « Pourquoi ? » n'ont que la règle — la feuille de calcul a sa colonne —, et le nombre ne s'y
+    refaisait pas à la main (relecture du 24/12/2026, R-beton-03)."""
+    return f"{formule} = {valeurs}" + (f" = {_n(mm)} mm" if mm is not None else "")
 
 
 def termes(res: dict) -> list:
@@ -300,6 +363,7 @@ def termes(res: dict) -> list:
     distance exigée)."""
     p, d, f = res["entree"], res["durabilite"], res["feu"]
     s = d["classe_structurale"]
+    ext, sym_ext = res["phi_ext"], symbole_exterieur(p)
     out = []
 
     def t(cle, groupe, symbole, nom, valeur, unite, regle, formule="", valeurs="", **plus):
@@ -307,9 +371,13 @@ def termes(res: dict) -> list:
                     "formule": formule, "valeurs": valeurs, **plus})
 
     # ---- durabilité
+    maj = f" + {MAJORATION_GRANULAT}" if d["majoration_granulat"] else ""
+    formule = (f"max({sym_ext} ; Ø − {sym_ext})" if ext else "Ø") + maj
+    valeurs = f"max({ext} ; {p['phi']} − {ext}){maj}" if ext else (f"{p['phi']}{maj}" if maj else "")
     t("cmin_b", "durabilite", "c_min,b", "enrobage minimal vis-à-vis de l'adhérence", d["c_min_b"], "mm",
-      "Ø de la barre isolée" + (" + 5 mm (granulat > 32 mm)" if d["majoration_granulat"] else "") + " — §4.4.1.2(3), tableau 4.2",
-      "Ø + 5" if d["majoration_granulat"] else "Ø", f"{p['phi']} + 5" if d["majoration_granulat"] else "")
+      (_ecrit(formule, valeurs, d["c_min_b"]) + ", au nu de l'armature la plus extérieure" if ext else "Ø de la barre isolée")
+      + (f"{' ;' if ext else ''}{maj} mm : granulat > {DG_MAJORATION} mm" if maj else "")
+      + (" — §4.4.1.1(1)P et §4.4.1.2(3), tableau 4.2" if ext else " — §4.4.1.2(3), tableau 4.2"), formule, valeurs)
     # le vrai signe moins « − » (audit du 28/11/2026, PBB-16 : « (-1) » s'écrivait avec un tiret)
     mods = " ; ".join(f"{m['libelle']} ({m['delta']:+d})".replace("(-", "(−") for m in s["modifications"]) or "aucune modification"
     t("S", "durabilite", "S", "classe structurale", s["retenue"], "",
@@ -338,22 +406,21 @@ def termes(res: dict) -> list:
       "max(c_nom,dur ; k_sol ; c_nom,feu) — " + GOUVERNANTS[res["gouvernant"]],
       parts[0][0] if seul else "max(" + " ; ".join(n for n, _ in parts) + ")",
       "" if seul else "max(" + " ; ".join(_n(v) for _, v in parts) + ")")
-    sym_ext = symbole_exterieur(p)
-    ext = res["phi_ext"]
     cmp_ = None
     if f and f["a_exige"] is not None:
         cmp_ = {"symbole": f["symbole_exige"], "valeur": f["a_exige"], "sens": "≥", "ok": f["marge"] >= -1e-9}
     t("a_reel", "retenu", "a_réel", "distance à l'axe obtenue avec l'enrobage retenu", res["a_reel"], "mm",
-      "du parement à l'axe de la barre principale : c_nom" + (f" + {sym_ext}" if ext else "") + " + Ø/2"
+      f"du parement à l'axe {'du lit inférieur, la nappe extérieure' if res['lit_inferieur'] else 'de la barre principale'} : "
+      + formule_a_reel(res)
       + (f" — à comparer à la distance exigée {f['symbole_exige']} = {_n(f['a_exige'])} mm" if cmp_ else ""),
-      "c_nom" + (f" + {sym_ext}" if ext else "") + " + Ø/2",
-      f"{_n(res['c_nom'])}" + (f" + {ext}" if ext else "") + f" + {_n(p['phi'] / 2.0)}", comparaison=cmp_)
+      formule_a_reel(res), " + ".join([_n(res["c_nom"])] + [v for _, v in jusqu_a_l_axe(res)]), comparaison=cmp_)
     if f and f.get("duree_obtenue"):
         do = f["duree_obtenue"]
+        formule = "120·[(R_ηfi + R_a + R_l + R_b + R_n)/120]^1,8"
+        valeurs = f"120·[({_n(do['R_eta'])} + {_n(do['R_a'])} + {_n(do['R_l'])} + {_n(do['R_b'])} + {_n(do['R_n'])})/120]^1,8"
         t("R_obtenue", "retenu", "R", "durée de résistance obtenue avec l'enrobage retenu", do["R"], "min",
-          f"formule (5.7) avec a = {_n(do['a_calcul'])} mm — EN 1992-1-2 §5.3.2(4)" + (f" : classe {FEU.libelle_duree(do['classe'])}" if do["classe"] else " : sous R 30"),
-          "120·[(R_ηfi + R_a + R_l + R_b + R_n)/120]^1,8",
-          f"120·[({_n(do['R_eta'])} + {_n(do['R_a'])} + {_n(do['R_l'])} + {_n(do['R_b'])} + {_n(do['R_n'])})/120]^1,8",
+          f"{_ecrit(formule, valeurs)}, la formule (5.7) avec a = {_n(do['a_calcul'])} mm — EN 1992-1-2 §5.3.2(4)"
+          + (f" : classe {FEU.libelle_duree(do['classe'])}" if do["classe"] else " : sous R 30"), formule, valeurs,
           comparaison={"symbole": "R", "valeur": f["minutes"], "sens": "≥", "ok": do["R"] >= f["minutes"] - 1e-9})
     for x in out:
         x["reference"] = reference(x["cle"], res)
@@ -384,29 +451,30 @@ def reference(cle: str, res: dict) -> str:
 
 
 def _termes_feu(res: dict, t) -> None:
-    p, f = res["entree"], res["feu"]
-    sym_ext = symbole_exterieur(p)
-    ext = res["phi_ext"]
+    p, f, ext = res["entree"], res["feu"], res["phi_ext"]
     num, duree, ref = f["tableau"], f["duree"], f"{FEU.NORME} {f['clause']}"
     sd = f["symbole_dimension"]
     if f["methode"] == "formule":
         fo = f["formule"]
         barres = "4 barres" if fo["barres"] == "4" else "plus de 4 barres"
+
+        def r(cle, symbole, nom, valeur, unite, formule, valeurs, suite, mm=None, **plus):
+            t(cle, "feu", symbole, nom, valeur, unite, f"{_ecrit(formule, valeurs, mm)}{suite} — {ref}", formule, valeurs, **plus)
+        val = f"83·(1 − {_n2(fo['mu_calcul'])})"
         t("R_eta", "feu", "R_ηfi", "terme du taux de chargement", fo["R_eta"], "",
-          "avec α_cc = 0,85 (annexe belge de l'EN 1992-1-1), (0,85/α_cc) = 1 : le terme en ω se simplifie, R_ηfi = 83·(1 − μ_fi) — " + ref,
-          "83·[1,00 − μ_fi·(1 + ω)/((0,85/α_cc) + ω)]", f"83·(1 − {_n2(fo['mu_calcul'])})")
-        t("R_l", "feu", "R_l", "terme de la longueur efficace au feu", fo["R_l"], "", "l_0,fi en mètres, de 2 à 6 m — " + ref,
-          "9,60·(5 − l_0,fi)", f"9,60·(5 − {_n2(fo['l0_calcul'])})")
-        t("b_prime", "feu", "b′", "largeur équivalente du poteau", fo["b_prime"], "mm", "2·A_c/(b + h) ; le diamètre d'un poteau rond ; de 200 à 450 mm — " + ref,
-          "2·b·h/(b + h)", f"2·{_n(fo['b'])}·{_n(fo['h'])}/({_n(fo['b'])} + {_n(fo['h'])})")
-        t("R_b", "feu", "R_b", "terme de la largeur", fo["R_b"], "", ref, "0,09·b′", f"0,09·{_n(fo['b_prime'])}")
+          f"{_ecrit('83·(1 − μ_fi)', val)} : avec α_cc = 0,85 (annexe belge de l'EN 1992-1-1), (0,85/α_cc) = 1, le terme en ω se simplifie — " + ref,
+          "83·[1,00 − μ_fi·(1 + ω)/((0,85/α_cc) + ω)]", val)
+        r("R_l", "R_l", "terme de la longueur efficace au feu", fo["R_l"], "", "9,60·(5 − l_0,fi)", f"9,60·(5 − {_n2(fo['l0_calcul'])})",
+          ", l_0,fi en mètres, de 2 à 6 m")
+        r("b_prime", "b′", "largeur équivalente du poteau", fo["b_prime"], "mm", "2·b·h/(b + h)",
+          f"2·{_n(fo['b'])}·{_n(fo['h'])}/({_n(fo['b'])} + {_n(fo['h'])})", ", de 200 à 450 mm ; le diamètre d'un poteau rond")
+        r("R_b", "R_b", "terme de la largeur", fo["R_b"], "", "0,09·b′", f"0,09·{_n(fo['b_prime'])}", "")
         t("R_n", "feu", "R_n", "terme du nombre de barres", fo["R_n"], "", f"0 pour 4 barres (aux angles), 12 pour plus de 4 — ici {barres} — " + ref)
-        t("R_exige", "feu", "ΣR", f"somme exigée pour {duree}", fo["somme_exigee"], "", "l'équation (5.7) inversée — " + ref,
-          "120·(R/120)^(1/1,8)", f"120·({fo['minutes']}/120)^(1/1,8)")
-        t("a", "feu", "a", "distance à l'axe exigée", fo["a"], "mm",
-          f"valeur calculée {_n(fo['a_brut'])} mm, arrondie au millimètre supérieur, jamais sous 25 mm ; au-delà de 80 mm la formule ne vaut plus — " + ref,
-          "30 + (ΣR − R_ηfi − R_l − R_b − R_n)/1,60",
+        r("R_exige", "ΣR", f"somme exigée pour {duree}", fo["somme_exigee"], "", "120·(R/120)^(1/1,8)", f"120·({fo['minutes']}/120)^(1/1,8)",
+          ", l'équation (5.7) inversée")
+        r("a", "a", "distance à l'axe exigée", fo["a"], "mm", "30 + (ΣR − R_ηfi − R_l − R_b − R_n)/1,60",
           f"30 + ({_n(fo['somme_exigee'])} − {_n(fo['R_eta'])} − {_n(fo['R_l'])} − {_n(fo['R_b'])} − {_n(fo['R_n'])})/1,60",
+          ", arrondi au millimètre supérieur, jamais sous 25 mm ; au-delà de 80 mm la formule ne vaut plus", fo["a_brut"],
           brut=fo["a_brut"], etat=ETATS[f["atteinte"]])
         t("comparaison", "feu", "5.2a", "tableau 5.2a de l'EN, pour comparaison", f["comparaison"]["texte"], "mm" if f["comparaison"]["dimension_min"] else "",
           f["comparaison"]["phrase"] + " — établi avec α_cc = 1,0 : la lecture par défaut, la plus sévère")
@@ -431,7 +499,10 @@ def _termes_feu(res: dict, t) -> None:
         if f["a"] is None:
             return
         t("a", "feu", "a", "distance à l'axe exigée", f["a"], "mm",
-          f"du parement exposé à l'axe des armatures principales, valeur nominale — tableau {num}"
+          ("du parement exposé à l'axe " + ("des armatures principales" if not res["lit_inferieur"] else
+                                            "du lit inférieur, la nappe extérieure" + (" (dalle continue, une ou deux directions : côté sûr)"
+                                                                                       if f["parametres"]["portee"] == "continue" else "")))
+          + f", valeur nominale — tableau {num}"
           + (" ; * l'enrobage de l'EN 1992-1-1 gouverne normalement" if f["etoile"] else "") + f" — {ref}")
         if f["a_sd"] is not None:
             if f["angle"]:
@@ -444,13 +515,14 @@ def _termes_feu(res: dict, t) -> None:
         return
     pilote = "a_sd" if (f["a_sd"] is not None and f["angle"]) else "a"
     exige = f["a_exige"]
-    expr = f"{pilote} − Ø/2" + (f" − {sym_ext}" if ext else "")
-    vals = f"{_n(exige)} − {_n(p['phi'] / 2.0)}" + (f" − {ext}" if ext else "")
-    borne = f["c_brut"] < 0
+    chemin = jusqu_a_l_axe(res)[::-1]
+    expr = " − ".join([pilote] + [s for s, _ in chemin])
+    vals = " − ".join([_n(exige)] + [v for _, v in chemin])
+    if f["c_brut"] < 0:
+        expr, vals = f"max({expr} ; 0)", f"max({vals} ; 0)"
     t("cfeu", "feu", "c_nom,feu", "enrobage nominal imposé par le feu", f["c_nom"], "mm",
-      "à l'armature la plus extérieure ; a est nominale : Δc_dev ne s'y ajoute pas — EN 1992-1-2 §5.2"
-      + ("" if ext or p["element"] in ELEMENTS_A_ETRIER else " ; dalle ou voile : aucun étrier à retirer"),
-      f"max({expr} ; 0)" if borne else expr, f"max({vals} ; 0)" if borne else vals)
+      f"{_ecrit(expr, vals, f['c_nom'])}, à l'armature la plus extérieure ; a est nominale : Δc_dev ne s'y ajoute pas — EN 1992-1-2 §5.2"
+      + ("" if ext or p["element"] in ELEMENTS_A_ETRIER else " ; dalle ou voile : aucun étrier à retirer"), expr, vals)
 
 
 def _n2(x) -> str:

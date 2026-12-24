@@ -1028,9 +1028,10 @@ LONG9 = note(("nom", "LG1"), ("cas/0/nom", "Permanentes"), ("cas/1/nom", "Exploi
 long9 = fautes9(LONG9, faire(LONG9))
 chk("quatre cas aux noms de 12 caractères : la ligne, repliée sur deux lignes dans sa colonne, est lue entière, juste avant la "
     "ligne finale", not long9[0] and long9[1] == 1 and long9[3] == [2], long9)
-lr9 = attendue9(barres(NOTES["trois barres dans une note"])[2][1])
-chk("un L/… de plus de 999 s'écrit comme à l'écran, l'espace fine des milliers comprise (la troisième barre de « trois barres "
-    f"dans une note » : {lr9[1][1] if lr9[1] else None})", lr9[1] is not None and lr9[1] == lr9[2]
+# (second audit, 24/12/2026, le harnais suit : la troisième barre de « trois barres dans une note », Q placée travée par travée, a L/936)
+lr9 = attendue9(barres(NOTES["un nom de 40 caractères sur cinq travées"])[0][1])
+chk("un L/… de plus de 999 s'écrit comme à l'écran, l'espace fine des milliers comprise (« un nom de 40 caractères sur cinq "
+    f"travées » : {lr9[1][1] if lr9[1] else None})", lr9[1] is not None and lr9[1] == lr9[2]
     and len(lr9[1][1].replace(" ", "")) >= 4, lr9[1:])
 # (relecture NA6, 14/12/2026) LE SIGNE : les 20 barres chargées de la suite ont toutes une flèche POSITIVE — ni la valeur
 # absolue ni la flèche NULLE n'étaient vues (deux mutations du code de ``fleche`` restaient vertes). Deux barres de plus :
@@ -1039,21 +1040,28 @@ chk("un L/… de plus de 999 s'écrit comme à l'écran, l'espace fine des milli
 # n'affiche rien, la note non plus).
 # (NA8, 15/12/2026) Quatre barres de plus pour la BASE du L (décisions des 14/12 et 15/12/2026 : chaque zone à sa longueur, le
 # plus petit L/…) : un débord gauche, une travée numérotée, la travée d'une barre à débord, la règle d'égalité.
+# (second audit, 24/12/2026, le harnais suit : D1q et CA1 portent « Q d'un bloc », la règle de leurs valeurs exactes ; CIP suit la
+# charge placée travée par travée, 3,1151 mm et L/963,05 par l'énumération d'un cas par travée)
 D1_9, AX9 = "un débord droit de 2 m (flèche négative)", "une barre chargée sans charge transversale (flèche nulle)"
+# (24/12/2026, BARR-07 — le harnais SUIT : les charges qui couvraient la barre couvrent aussi le débord qui s'ajoute ; un débord NU
+# se saisit, les deux charges ramenées à la travée : les barres DG, D1 et LONG10D et leurs flèches sont celles d'avant)
+NU9 = lambda k_, v_: [(f"cas/{i_}/charges/0/{k_}", v_) for i_ in (0, 1)]          # noqa: E731
 BASE9 = {
-    "DG, un débord gauche de 1,50 m": (note(("nom", "DG"), ("debords/0", "1.5")),
+    "DG, un débord gauche de 1,50 m": (note(("nom", "DG"), ("debords/0", "1.5"), *NU9("a", "1.5")),
                                        "Flèche de service, en information : 7,9 mm (L/379, L = 2 × 1,50 m) sous G + Q, x = 0,00 m"),
     "CIP, une continue de 6 + 3 m, 120 kN à 7,50 m": (note(("nom", "CIP"), ("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"),
                                                           ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "7.5"), ("cas/1/charges/1/v", "120")),
-                                                     "Flèche de service, en information : 2,6 mm (L/1 134, L = L2 = 3,00 m) sous G + Q, x = 7,60 m"),
-    "D1q, un débord de 2 m chargé jusqu'au bout": (note(("nom", "D1q"), ("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8")),
+                                                     "Flèche de service, en information : 3,1 mm (L/963, L = L2 = 3,00 m) sous G + Q (L2), x = 7,57 m"),
+    "D1q, un débord de 2 m chargé jusqu'au bout": (note(("nom", "D1q"), ("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8"),
+                                                        ("combinaisons/exploitation_bloc", True)),
                                                    "Flèche de service, en information : 7,4 mm (L/814, L = 6,00 m) sous G + Q, x = 2,86 m"),
     "CA1, une continue symétrique de 5 + 5 m": (note(("nom", "CA1"), ("profil", "HEA 200"), ("modele", "continue"), ("travees/0", "5"),
                                                      ("travees/1", "5"), ("appuis/ss", "80"), ("appuis/c", "20"), ("cas/0/charges/+", "P"),
-                                                     ("cas/0/charges/1/a", "5"), ("cas/0/charges/1/v", "20"), ("cas/0/charges/1/ss", "100")),
+                                                     ("cas/0/charges/1/a", "5"), ("cas/0/charges/1/v", "20"), ("cas/0/charges/1/ss", "100"),
+                                                     ("combinaisons/exploitation_bloc", True)),
                                                 "Flèche de service, en information : 4,6 mm (L/1 099) sous G + Q, x = 2,11 m"),
 }
-SIGNE9 = {D1_9: note(("nom", "D1"), ("debords/1", "2")),
+SIGNE9 = {D1_9: note(("nom", "D1"), ("debords/1", "2"), *NU9("b", "6")),
           AX9: note(("nom", "AX"), ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50")),
           **{n_: e_ for n_, (e_, _l) in BASE9.items()}}
 DEB9, NUL9 = SIGNE9[D1_9], SIGNE9[AX9]
@@ -1083,7 +1091,7 @@ chk(f"le signe, sur les barres de la suite et {len(SIGNE9)} de plus : {signes9['
 lignes_base9 = {n_: attendue9(barres(SIGNE9[n_])[0][1])[0] for n_ in BASE9}
 ligne_k1_9 = attendue9(barres(NOTES["une console comprimée (N + M non couvert)"])[0][1])[0]
 chk("(NA8) la base du L, lue dans le PDF : la console K1 « 6,0 mm (L/998, L = 2 × 3,00 m) » ; DG « 7,9 mm (L/379, L = 2 × 1,50 m) » "
-    "(le bout du débord gauche, le plus petit L/f — la travée : 10,0 mm, L/602) ; CIP « 2,6 mm (L/1 134, L = L2 = 3,00 m) » ; D1q « 7,4 mm "
+    "(le bout du débord gauche, le plus petit L/f — la travée : 10,0 mm, L/602) ; CIP « 3,1 mm (L/963, L = L2 = 3,00 m) sous G + Q (L2) » ; D1q « 7,4 mm "
     "(L/814, L = 6,00 m) » (la travée d'une barre à débord) ; CA1 « 4,6 mm (L/1 099) … x = 2,11 m » (deux travées ex aequo : celle de "
     "gauche ; lot DH, K7.1 : la flèche EXACTE, 4,5503 mm en x = 5·(1 + √33)/16 m — la grille lisait 4,5 mm en 2,13 m) — chaque ligne "
     "entière, au récapitulatif, juste avant la ligne finale",
@@ -1361,6 +1369,7 @@ c10s = {n_: coupes10(ETATS[n_], SORTIES_SANS[n_]) for n_ in SORTIES_SANS}
 # entre dans la ligne qui se replie
 LONG10D = copy.deepcopy(LONG9)
 assert P.modifier(LONG10D, ["debords", "1"], "2") is None
+assert all(P.modifier(LONG10D, ["cas", str(i_), "charges", "0", "b"], "6") is None for i_ in range(4))
 S10D = (faire(LONG10D), faire(LONG10D, dict(INFOS, sans_taux=True)))
 c10l = [coupes10(LONG9, faire(LONG9)), coupes10(LONG9, faire(LONG9, dict(INFOS, sans_taux=True)))] + [coupes10(LONG10D, s_) for s_ in S10D]
 K1 = "une console comprimée (N + M non couvert)"
@@ -1509,8 +1518,11 @@ chk(f"mutation — la base composée avec des espaces ordinaires (« L/… » et
 # avait déjà deux à 2c45099 (la dernière : 0,37 colonne). La décision 3 du 12/12/2026 (aucune page de calcul ne porte que
 # quelques lignes) ne se tient pas par les espaces seuls. Le propriétaire a tranché le 15/12/2026 : « Garder ainsi »
 # (docs/acier/NOTES_A3.md, « Lot du 15/12/2026 (NA8) ») ; ce contrôle fige donc le changement gardé.
+# (second audit, 24/12/2026, le harnais suit : « Q d'un bloc », le nom de combinaison et la note d'alors ; travée par travée, le nom
+# « Exploitation (L1) » replie la ligne avec ou sans la base)
 LG1C = copy.deepcopy(LONG9)
-for c_, v_ in (("nom", "LG1C"), ("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"), ("impression", "ec3")):
+for c_, v_ in (("nom", "LG1C"), ("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"), ("impression", "ec3"),
+               ("combinaisons/exploitation_bloc", True)):
     assert P.modifier(LG1C, c_.split("/"), v_) is None, (c_, v_)
 
 

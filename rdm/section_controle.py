@@ -2,26 +2,31 @@
 """LE CONTRÔLE INDÉPENDANT renvoyé pour la note : la section recalculée par un AUTRE chemin de code, et sa convergence.
 
 1. LE POLYGONE FIN (``polygone_fin``, ``convergence``). Chaque forme placée est remplacée par un polygone INSCRIT (n côtés
-   par tour, sur une grille d'angles commune à tous les arcs d'un même cercle) ; la matière est recalculée par BANDES
-   HORIZONTALES — à chaque hauteur, les intervalles de chaque forme (règle pair-impair), puis la règle de l'historique
-   faite sur des intervalles (chaque pièce moins les outils qui la visent, puis la réunion) ; Simpson sur chaque bande
-   comprise entre deux sommets ou deux croisements (exact pour le polygone). Ni arc exact, ni formule de Green, ni
-   arrangement : seules les formes placées sont communes avec le calcul exact. Rejoué pour n = 64, 256 et 1 024 côtés
-   par tour, l'écart au calcul exact décroît comme 1/n² (polygone inscrit) : la convergence se lit sur A, I et W, et
-   l'extrapolation de Richardson (en n⁻², rapport 4) en donne la limite.
+   par tour, davantage sur un arc de moins de 45° ; un cercle n'a qu'UNE liste de sommets, pour toutes les formes qui le
+   touchent : ``_Cercle``) ; la matière
+   est recalculée par BANDES HORIZONTALES — à chaque hauteur, les intervalles de chaque forme (règle pair-impair), puis la
+   règle de l'historique faite sur des intervalles (chaque pièce moins les outils qui la visent, puis la réunion) ; Simpson
+   sur chaque bande comprise entre deux sommets ou deux croisements (exact pour le polygone) ; les fibres, sur les droites qui
+   bordent la matière de la bande. Ni arc exact, ni formule de Green, ni arrangement : seules les formes placées sont communes
+   avec le calcul exact. Rejoué pour n = 64, 256 et 1 024 côtés par tour, l'écart au calcul exact décroît comme 1/n² (polygone
+   inscrit) : la convergence se lit sur A, I et W, et l'extrapolation de Richardson (en n⁻², rapport 4) en donne la limite.
 2. LA FORME FERMÉE quand le document décrit un cas reconnu (rdm/section_formes_fermees.py).
 Unités : mm, mm², mm⁴, mm³.
 """
+import bisect
 import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import section_formes_fermees as FF
 from . import section_libre as SL
-from .section_formes_fermees import GRANDEURS, _ecarts
+from .section_formes_fermees import GRANDEURS, SEUIL_FERMEE, _ecarts
 
 TOURS = (64, 256, 1024)                  # côtés par tour du polygone inscrit
 # l'écart au calcul exact au-delà duquel le contrôle n'est pas tenu : au plus fin des polygones (relatif, sur A, I, W)
 SEUIL_POLYGONE = 1e-4
+TOL_SOMMET = 1e-9                        # deux points d'un cercle aussi voisins (× la taille de la section) : le même sommet
+COPEAU = 1e-9                            # une bande ou un intervalle plus mince (× la taille de la section) n'est pas de la matière
+ARC_PLAT = math.pi / 4.0                 # un cercle dont aucun arc n'atteint cette ouverture a une grille plus serrée
 
 
 # ================================================================================================ intervalles
@@ -55,25 +60,80 @@ def _moins(a: Sequence[Tuple[float, float]], b: Sequence[Tuple[float, float]]) -
 
 
 # ================================================================================================ 1 · polygone fin
-def _anneau(contour: Sequence, n_tour: int, o: Tuple[float, float]) -> List[Tuple[float, float]]:
-    """Le polygone INSCRIT d'un contour (sommets rapportés à o). Un segment garde son départ ; un arc garde ses deux bouts
-    et prend, entre eux, les angles k·2π/n de son cercle (une grille COMMUNE : deux arcs du même cercle — le bord d'une
-    entaille et celui de son tube — ont les mêmes cordes, sans copeau entre elles). L'angle est RAMENÉ dans le tour,
-    (k mod n)·2π/n, avant le sinus et le cosinus : un arc qui passe 2π (la copie d'une entaille tournée de 270° depuis
-    90°) ou qui part sous 0 donne au même point du cercle le MÊME sommet que le tube, au bit près — sinon 10⁻¹³ mm les
-    séparent, et ce copeau d'aire nulle déplace la fibre extrême (W à 10⁻³ : « le contrôle ne tient pas » à tort)."""
-    pas = 2.0 * math.pi / n_tour
+class _Cercle:
+    """Les SOMMETS d'un cercle, UNE liste pour toutes les formes qui le touchent : les angles k·2π/n et les bouts de TOUS ses
+    arcs. Deux formes qui partagent un cercle — une entaille et son tube — y ont les mêmes cordes, au bit près. (24/12/2026)
+    Avant, un arc ne connaissait que ses propres bouts : au bord d'une entaille, la corde de l'entaille n'était pas celle du
+    tube, et ce copeau déplaçait la fibre extrême d'un tube ouvert d'un demi-tour (W à 3·10⁻² : « le contrôle ne tient pas »
+    à tort). Un angle est ramené dans le tour avant le sinus et le cosinus."""
+
+    def __init__(self, c: Tuple[float, float], r: float):
+        self.c, self.r = c, r
+        self.bouts: List[Tuple[float, Tuple[float, float]]] = []
+        self.arcs: List[Tuple[float, float]] = []                       # (le plus petit angle, l'ouverture)
+        self.sommets: List[Tuple[float, Tuple[float, float]]] = []
+        self.plat = False                                               # aucun arc n'atteint ARC_PLAT : la grille est resserrée
+
+    def finir(self, n_tour: int, tol: float) -> None:
+        """La liste triée : la grille des n angles, un bout à moins de ``tol`` (mm) d'un angle de la grille prenant sa place.
+        (24/12/2026) Un cercle dont aucun arc n'atteint 45° (une tôle cintrée) resserre sa grille : son plus grand arc a le quart des
+        côtés d'un tour, et seuls les angles de ses arcs sont gardés. Avant, même à 1 024 côtés par tour, il n'avait que quelques cordes."""
+        grand = max(th for _, th in self.arcs)
+        self.plat = 0.0 < grand < ARC_PLAT
+        n = math.ceil(n_tour / 4.0 * 2.0 * math.pi / grand) if self.plat else n_tour
+        pas = 2.0 * math.pi / n
+        ks = {k % n for a, th in self.arcs for k in range(math.floor(a / pas), math.ceil((a + th) / pas) + 1)} if self.plat else range(n)
+        grille = {k: (k * pas, (self.c[0] + self.r * math.cos(k * pas), self.c[1] + self.r * math.sin(k * pas))) for k in ks}
+        autres = []
+        for t, p in self.bouts:
+            t %= 2.0 * math.pi
+            k = int(round(t / pas)) % n
+            if k in grille and math.dist(p, grille[k][1]) <= tol:
+                grille[k] = (grille[k][0], p)
+            elif all(math.dist(p, q) > tol for _, q in autres):
+                autres.append((t, p))
+        self.sommets = sorted(list(grille.values()) + autres)
+
+    def rang(self, p: Tuple[float, float]) -> int:
+        """Le rang du sommet le plus proche du point ``p`` du cercle."""
+        i, n = bisect.bisect(self.sommets, (math.atan2(p[1] - self.c[1], p[0] - self.c[0]) % (2.0 * math.pi),)), len(self.sommets)
+        return min(((i + d) % n for d in (-1, 0, 1)), key=lambda j: math.dist(p, self.sommets[j][1]))
+
+
+def _cercles(contours: Sequence[Sequence], n_tour: int, tol: float) -> List[_Cercle]:
+    """Les cercles des arcs de tous les contours (même centre et même rayon à ``tol`` mm près : un seul)."""
+    out: List[_Cercle] = []
+    for e in (e for contour in contours for e in contour if e.est_arc):
+        c = _cercle(e, out, tol)
+        if c is None:
+            c = _Cercle(e.c, e.r)
+            out.append(c)
+        c.bouts += [(e.t0, e.a), (e.t0 + e.dt, e.b)]
+        c.arcs.append((min(e.t0, e.t0 + e.dt), abs(e.dt)))
+    for c in out:
+        c.finir(n_tour, tol)
+    return out
+
+
+def _cercle(e, cercles: Sequence[_Cercle], tol: float) -> Optional[_Cercle]:
+    return next((c for c in cercles if abs(c.r - e.r) <= tol and math.dist(c.c, e.c) <= tol), None)
+
+
+def _anneau(contour: Sequence, o: Tuple[float, float], cercles: Sequence[_Cercle], tol: float) -> List[Tuple[float, float]]:
+    """Le polygone INSCRIT d'un contour (sommets rapportés à o) : un segment garde son départ, un arc prend les sommets de son
+    cercle (``_Cercle``) d'un bout à l'autre."""
     pts = []
-    for e in contour:
-        pts.append((e.a[0] - o[0], e.a[1] - o[1]))
+    for k, e in enumerate(contour):
+        arc = e if e.est_arc else contour[k - 1] if contour[k - 1].est_arc else None      # le départ, au bout de cet arc
+        c = None if arc is None else _cercle(arc, cercles, tol)
+        i0 = None if c is None else c.rang(e.a)
+        p = e.a if c is None else c.sommets[i0][1]
+        pts.append((p[0] - o[0], p[1] - o[1]))
         if not e.est_arc:
             continue
-        t0, t1 = e.t0, e.t0 + e.dt
-        lo, hi = min(t0, t1), max(t0, t1)
-        ks = [k for k in range(int(math.floor(lo / pas)) + 1, int(math.ceil(hi / pas))) if lo + 1e-9 * pas < k * pas < hi - 1e-9 * pas]
-        if e.dt < 0.0:
-            ks.reverse()
-        pts.extend((e.c[0] + e.r * math.cos((k % n_tour) * pas) - o[0], e.c[1] + e.r * math.sin((k % n_tour) * pas) - o[1]) for k in ks)
+        n, sens = len(c.sommets), 1 if e.dt > 0.0 else -1
+        m = (sens * (c.rang(e.b) - i0)) % n or (n if abs(e.dt) > math.pi else 0)
+        pts.extend((q[0] - o[0], q[1] - o[1]) for _, q in (c.sommets[(i0 + sens * j) % n] for j in range(1, m)))
     return pts
 
 
@@ -87,6 +147,8 @@ def polygone_fin(modele, n_tour: int) -> Dict:
     regions: Dict[int, Tuple] = {}
     aretes = []
     evenements = set()
+    tol, copeau = TOL_SOMMET * modele.arrangement.taille, COPEAU * modele.arrangement.taille
+    cercles = _cercles([c for inst in modele.instances for c in inst["contours"]], n_tour, tol)
     for inst in modele.instances:
         r = inst["region"]
         if inst["demi_plan"] is not None:
@@ -97,7 +159,7 @@ def polygone_fin(modele, n_tour: int) -> Dict:
             continue
         regions[r] = ("poly",)
         for c in inst["contours"]:
-            pts = _anneau(c, n_tour, o)
+            pts = _anneau(c, o, cercles, tol)
             for k in range(len(pts)):
                 (y0, z0), (y1, z1) = pts[k], pts[(k + 1) % len(pts)]
                 evenements.add(z0)
@@ -139,14 +201,29 @@ def polygone_fin(modele, n_tour: int) -> Dict:
             res.append(_moins(a, _union(ts)) if ts else a)
         return _union(res)
 
-    def f(z, zm):
-        ivs = matiere(z, zm)
+    def f(z, ivs):
         a = sum(y1 - y0 for y0, y1 in ivs)
         qy = sum((y1 * y1 - y0 * y0) / 2.0 for y0, y1 in ivs)
         jyy = sum((y1 ** 3 - y0 ** 3) / 3.0 for y0, y1 in ivs)
-        if ivs:
-            ext[0], ext[1] = min(ext[0], ivs[0][0]), max(ext[1], ivs[-1][1])
         return (a, qy, z * a, jyy, z * z * a, z * qy)
+
+    def abscisses(z):
+        """L'abscisse, à la hauteur z, de chaque bord qui traverse la bande (toujours dans le même ordre)."""
+        return [y_bord(a, z) for r in actives for a in actives[r]] + [y_demi(q, d, z) for _, q, d in demis]
+
+    def fibres(u, zm, v, ivs):
+        """Les fibres de la bande : ses deux hauteurs, et les bouts des deux DROITES qui bordent la matière à gauche et à droite.
+        (24/12/2026) Avant, elles se lisaient sur les intervalles du bout : une pointe taillée par un outil y est un intervalle nul,
+        que l'arrondi perdait ; et le copeau d'arrondi laissé par un outil qui affleure la pièce passait pour sa face (``COPEAU``)."""
+        larges = [iv for iv in ivs if iv[1] - iv[0] > copeau]
+        if v - u <= copeau or not larges:
+            return
+        ext[2], ext[3] = min(ext[2], u), max(ext[3], v)
+        for p, m, q in zip(abscisses(u), abscisses(zm), abscisses(v)):
+            if m == larges[0][0]:
+                ext[0] = min(ext[0], p, q)
+            if m == larges[-1][1]:
+                ext[1] = max(ext[1], p, q)
 
     def croisements(za, zb):
         """Les hauteurs, dans la bande, où deux bords de formes différentes se croisent."""
@@ -179,9 +256,9 @@ def polygone_fin(modele, n_tour: int) -> Dict:
             if v <= u:
                 continue
             zm = 0.5 * (u + v)
-            f0, f1, f2 = f(u, zm), f(zm, zm), f(v, zm)
-            if f1[0] > 0.0:
-                ext[2], ext[3] = min(ext[2], u), max(ext[3], v)
+            im = matiere(zm, zm)
+            f0, f1, f2 = f(u, matiere(u, zm)), f(zm, im), f(v, matiere(v, zm))
+            fibres(u, zm, v, im)
             h = (v - u) / 6.0
             for j in range(6):
                 tot[j] += h * (f0[j] + 4.0 * f1[j] + f2[j])
@@ -193,7 +270,7 @@ def polygone_fin(modele, n_tour: int) -> Dict:
     return {"n": n_tour, "A": A, "yG": yg + o[0], "zG": zg + o[1], "Iy": Iy, "Iz": Iz, "Iyz": Iyz,
             "Wel_y_haut": Iy / (ext[3] - zg), "Wel_y_bas": Iy / (zg - ext[2]),
             "Wel_z_droite": Iz / (ext[1] - yg), "Wel_z_gauche": Iz / (yg - ext[0]),
-            "boite": [ext[0] + o[0], ext[1] + o[0], ext[2] + o[1], ext[3] + o[1]]}
+            "boite": [ext[0] + o[0], ext[1] + o[0], ext[2] + o[1], ext[3] + o[1]], "arcs_plats": any(c.plat for c in cercles)}
 
 
 def convergence(modele, exact: Dict, tours: Sequence[int] = TOURS) -> Dict:
@@ -212,7 +289,9 @@ def convergence(modele, exact: Dict, tours: Sequence[int] = TOURS) -> Dict:
     dernier = lignes[-1].get("ecarts") or {}
     pire = max((e for k, e in dernier.items() if e is not None and k in ("A", "Iy", "Iz", "Wel_y_haut", "Wel_y_bas",
                                                                         "Wel_z_droite", "Wel_z_gauche")), default=None)
-    decroit = all((lignes[i + 1]["ecarts"]["A"] or 0.0) <= (lignes[i]["ecarts"]["A"] or 0.0) * 1.0001 + 1e-15
+    # (24/12/2026) sous l'écart d'une forme fermée, il n'y a plus que l'arrondi, qui ne décroît pas : une section sans arc est exacte
+    # dès 64 côtés, et la note disait « NE CONVERGE PAS »
+    decroit = all((lignes[i + 1]["ecarts"]["A"] or 0.0) <= max((lignes[i]["ecarts"]["A"] or 0.0) * 1.0001, SEUIL_FERMEE)
                   for i in range(len(lignes) - 1)) if all(li.get("ecarts") for li in lignes) else False
     return {"methode": "polygone inscrit (n côtés par tour) et bandes horizontales, Simpson entre deux sommets ; rien de "
                        "commun avec le calcul exact que les formes placées",

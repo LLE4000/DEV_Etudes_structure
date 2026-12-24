@@ -10,6 +10,8 @@ les lit ici). Elles sont celles de l'étude, `POUTRE_POTEAU.md` §8.4."""
 from .. import textes
 from .notation import NOTATIONS
 from acier.assemblages import materiau as MT
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 
 # Les neuf limites du §8.4 ont UNE SOURCE, ``..textes`` (consolidation du
 # 02/11/2026) : les six premières et les deux dernières sont celles de la
@@ -17,7 +19,7 @@ from acier.assemblages import materiau as MT
 # ne vaut qu'en cas (b), et chaque attache la dit à sa façon : ce qui
 # sollicite l'âme hors de son plan n'est pas le même (docstring de
 # ``..textes``).
-LIMITE_AME = ("flexion HORS PLAN de l'âme du poteau sous qx = 3·MS/hp² et sous une traction ELU — non "
+LIMITE_AME = ("flexion HORS PLAN de l'âme du poteau sous qx = 3·MS/hp² et sous NEd à l'ELU — non "
               "couverte par l'EN 1993-1-8 pour une âme non raidie ; sous la force de chaînage elle est "
               "vérifiée par la formule du SCI P358 (Check 14)")
 
@@ -65,7 +67,7 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
   poteau. `VEd` reste en plan dans l'âme — d'où le **cisaillement local**
   d'un élément support chargé d'un seul côté, `VEd/2 ≤ twP·hp·fy,P/(√3·γM0)`
   (SCI P358, le modèle même de l'âme porteuse des modules poutre–poutre).
-  Mais la composante `qx = 3·MS/hp²` et toute traction sollicitent l'âme
+  Mais la composante `qx = 3·MS/hp²` et `NEd` sollicitent l'âme
   **hors de son plan** : l'EN 1993-1-8 ne couvre pas ce composant pour une
   âme NON raidie, et la méthode le **déclare** au lieu de transposer un modèle
   qui ne tient pas. Géométrie du cas (b) : largeur droite entre congés
@@ -82,8 +84,9 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
   dans le plan du plat : elle **cisaille** les boulons et les **appuie** à
   l'horizontale sur le plat et sur l'âme portée —
   `NEd/n ≤ min(αv·fub·A ; Fb,hor du plat ; Fb,hor de l'âme)/γMu`.
+{TROU}
 - **Plat** : pression diamétrale (Tab. 3.4, directions ver/hor et interaction
-  quadratique — MSB P5 §3.2) ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
+  quadratique — MSB P5 §3.2) ; {UNE_RANGEE} ; {UNE_FILE} ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
   (le 1,27 couvre l'interaction avec la flexion — MSB P5 §3.2 / ECCS) ; net ;
   rupture de bloc §3.10.2(3) ; **flexion** sans objet si `hp ≥ 2,73·z`, sinon
   `Wel·fy/γM0` (MSB P5 §3.2.3) ; **déversement du plat LONG** — au sens du
@@ -97,7 +100,7 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
   plat long sur une poutre NON maintenue : « À VÉRIFIER » (le guide ne
   l'admet pas sans essais) ; traction section nette EC3-1-1 §6.2.3(2) et rupture
   de bloc en traction §3.10.2(2).
-- **Âme portée** : pression diamétrale ; cisaillement brut / net ; rupture de
+- **Âme portée** : pression diamétrale (comme le plat) ; cisaillement brut / net ; rupture de
   bloc avec `(n1 − 1)·d0` si la poutre n'est **pas** grugée, `(n1 − 0,5)·d0`
   sinon (MSB P5 §3.2.5.1) ; traction nette et bloc en traction ; grugeage
   (facultatif sur un poteau, 0 par défaut) : flexion + cisaillement et
@@ -138,8 +141,9 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
 - **Âme du poteau en chaînage** (cas (b), tying — SCI P358, Check 14) :
   `FRd,u = 8·Mpl,u/(1 − β1)·(η1 + 1,5·√(1 − β1))/γMu`, `Mpl,u = fu,2·tw²/4`,
   `η1 = hp/dc`, `β1 = (tp + 2·s)/dc`, `dc` la largeur droite de l'âme entre
-  congés. Sous une traction ELU (hors chaînage), ce contrôle n'existe pas :
-  statut « À VÉRIFIER (âme du poteau sous la traction ELU) ».
+  congés. Sous `NEd` à l'ELU, traction ou compression, ce contrôle n'existe
+  pas : statut « À VÉRIFIER (âme porteuse sous NEd : flexion hors plan non
+  vérifiée) ».
 
 Le moment que l'attache apporte au poteau, `VEd·e_col` (`e_col = hP/2 + z` en
 cas (a), `twP/2 + z` en cas (b) : de l'AXE du poteau), est **affiché** en information dans « Paramètres
@@ -148,12 +152,10 @@ d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), la méthode ne le vérifie pas.
 
 #### Annexe nationale belge
 
-Les coefficients par défaut suivent la **NBN EN 1993-1-1 ANB** : γM0 = 1,00,
-**γM1 = 1,10** (au lieu de 1,00 recommandé — il ne sert ici qu'au déversement
-du plat long), γM2 = 1,25. Sources croisées : documentation des annexes
-nationales de deux logiciels (SCIA « Theory NA EN 1993 », Bentley STAAD
-« Belgian NA to EC3 ») — le texte NBN, payant, n'a pas été consulté ici : à
-confirmer, valeurs modifiables dans les paramètres avancés. Pour
+Les coefficients par défaut suivent la **NBN EN 1993-1-1 ANB:2018**,
+6.1(1)B (bâtiments) : γM0 = 1,00, **γM1 = 1,00** (il ne sert ici qu'au
+déversement du plat long), γM2 = 1,25 — les valeurs de tout le site,
+modifiables dans les paramètres avancés. Pour
 l'EN 1993-1-8, aucune divergence belge relevée : valeurs recommandées
 (γM2 = 1,25 ; γM3 = 1,25 ; γM3,ser = 1,1). **γMu = 1,1** (tying) est la valeur
 des guides (MSB P5 §2.3, SCI P358) : l'EN 1993-1-8 ne la fixe pas et l'ANB
@@ -168,7 +170,7 @@ sort du périmètre (autre composant, EN 1993-1-8 §7).
 
 #### Limites du modèle (à justifier séparément le cas échéant)
 
-""".replace("{NUANCES}", MT.texte_nuances()) + _liste(limites(True)) + """
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE).replace("{UNE_FILE}", UR.METHODE_FILE) + _liste(limites(True)) + """
 
 #### Points TRANCHÉS SANS SOURCE FRANCHE — à relire par le bureau
 
@@ -189,7 +191,7 @@ Ils sont listés dans `docs/assemblages/POUTRE_POTEAU.md` §9 et
   l'EN 1993-1-8 ni les guides n'en donnent pour une attache simple ;
 - **P-6** : la flexion hors plan de l'âme du poteau en cas (b) est vérifiée
   en CHAÎNAGE par la formule du SCI P358 (Check 14, lot de clôture) ; sous
-  `VEd·z` et sous une traction ELU elle reste déclarée, et le statut le dit
+  `VEd·z` et sous `NEd` à l'ELU elle reste déclarée, et le statut le dit
   (le tronçon en T suppose une aile encastrée sur une âme centrale ; une âme
   entre deux ailes ne s'y ramène pas) ;
 - **P-9** : `γMu = 1,1` est la valeur du guide, modifiable en saisie.
