@@ -300,9 +300,15 @@ def _normal(s, p, vers_soi, txt, fs, etiq=None):
         _label(s, *(etiq or (x - r - _tw(txt, fs) / 2 - 0.7 * fs, y - 0.9 * fs)), txt, fs)
 
 
-def _gouvernant(s, res, X, Y, fs, loin=None):
+def _accroches(fs, *points):
+    """Les flèches des symboles de soudure, avant qu'ils se posent — (x, y, côté) chacun : ni le taux ni « G » ne s'y mettent (lot DH,
+    étape 5 : la pointe tombait sur le « ◉ » d'un tube sur sa platine). Des places prises, jamais dessinées."""
+    return [_path(["wsy"], [[(x, y), (x + 1.7 * sx * fs, y + 1.5 * sy * fs)]]) for x, y, (sx, sy) in points]
+
+
+def _gouvernant(s, res, X, Y, fs, loin=None, pris=()):
     """Le point gouvernant ◉ et son taux : l'étiquette s'écarte du centre des gorges G (ou de ``loin``),
-    vers l'extérieur du groupe, pour ne pas couvrir les cordons."""
+    vers l'extérieur du groupe, pour ne pas couvrir les cordons. ``pris`` : des places prises en plus (``_accroches``)."""
     g = res.get("gouvernant")
     if not g or "point" not in g:
         return
@@ -325,7 +331,7 @@ def _gouvernant(s, res, X, Y, fs, loin=None):
     p = pos(dx, dy)
     ordre = [(-dx, -dy), (dx, dy)] if r_ref is not None and math.hypot(p[0] - r_ref[0], p[1] - r_ref[1]) < 4.5 * fs else [(dx, dy), (-dx, -dy)]
     # (trop près des flèches d'effort : d'abord de l'autre côté ; puis tout autour)
-    lx, ly = _libre(s, txt, fs, [pos(*q) for q in ordre] + [pos(*q) for q in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))]
+    lx, ly = _libre([*s, *pris], txt, fs, [pos(*q) for q in ordre] + [pos(*q) for q in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))]
                     + [(x + sx * (w / 2 + 0.8 * fs), y + sy * 2.4 * fs) for sx in (1, -1) for sy in (1, -1)])
     s += marque
     _label(s, lx, ly, txt, fs)
@@ -562,14 +568,14 @@ def _efforts_joint(s, e, X, Y, fs, long, config: str = "") -> List[str]:
 PLACES_G = ((1.05, -0.95), (-1.05, -0.95), (1.05, 1.15), (-1.05, 1.15), (2.3, -1.9), (2.3, 1.9), (-2.3, 1.9), (-2.3, -1.9), (0.0, 2.7), (0.0, -2.7))
 
 
-def _marque_G(s, res, X, Y, fs):
+def _marque_G(s, res, X, Y, fs, pris=()):
     """La marque du centre des gorges et son nom, à la première place libre autour d'elle (lot DH, étape 5 : « G » s'écrivait sur la
     pointe de l'arc de M_z, gris sur rouge)."""
     pr = res.get("proprietes") or {}
     if "xG" not in pr:
         return
     x, y = X((pr["xG"], pr["yG"], 0.0)), Y((pr["xG"], pr["yG"], 0.0))
-    lx, ly = _libre(s, "G", 0.9 * fs, [(x + dx * fs, y + (dy + 0.34) * fs) for dx, dy in PLACES_G])
+    lx, ly = _libre([*s, *pris], "G", 0.9 * fs, [(x + dx * fs, y + (dy + 0.34) * fs) for dx, dy in PLACES_G])
     s.append(_circle(["mkg"], x, y, 0.45 * fs))
     s.append(_path(["mkg"], [[(x - 0.8 * fs, y), (x + 0.8 * fs, y)], [(x, y - 0.8 * fs), (x, y + 0.8 * fs)]]))
     _label(s, lx, ly, "G", 0.9 * fs, cls=("dl",))
@@ -882,12 +888,14 @@ def c4_joint(res, opt):
     _bandes(s, res, X, Y)
     _trait_sous_efforts(s, res["efforts"], X, -by / 2, xs0 - 1.0 * fs, max(xb1, xs0 + bp) + 1.0 * fs, fs, 4.0 * fs)
     items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
-    _gouvernant(s, res, X, Y, fs)
-    _marque_G(s, res, X, Y, fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
     c = (res.get("cordons") or [None])[0]
+    symbole = ((X(c["p1"]) + X(c["p2"])) / 2, (Y(c["p1"]) + Y(c["p2"])) / 2, (-1, -1)) if c else None
+    pris = _accroches(fs, symbole) if c else ()
+    _gouvernant(s, res, X, Y, fs, pris=pris)
+    _marque_G(s, res, X, Y, fs, pris)
+    S = Feuille(_bb(bb0, s, fs), fs, opt)
     if c:
-        _symbole(S, s, (X(c["p1"]) + X(c["p2"])) / 2, (Y(c["p1"]) + Y(c["p2"])) / 2, fs, {"type": "angle", "a": pc["a"]}, vers=(-1, -1))
+        _symbole(S, s, *symbole[:2], fs, {"type": "angle", "a": pc["a"]}, vers=symbole[2])
     S.dim(dict(id="bx", side="B", a=0, b=bx, o1=0, o2=0, sym="b_x", val=bx, lvl=1))
     S.dim(dict(id="by", side="R", a=-by, b=0, o1=xb1, o2=xb1, sym="b_y", val=by, lvl=1))
     S.dim(dict(id="xV", side="T", a=0, b=pc["xV"], o1=-by, o2=-pc["yV"], sym="x_V", val=pc["xV"], lvl=2))
@@ -941,13 +949,16 @@ def c5_face(res, opt):
     _bandes(s, res, X, Y)
     _trait_sous_efforts(s, res["efforts"], X, 0, bb0["x1"] - 1.2 * fs, bb0["x2"] + 1.2 * fs, fs, 4.0 * fs)
     items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
-    _gouvernant(s, res, X, Y, fs)
-    _marque_G(s, res, X, Y, fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
     jf, jw = _jon(pc, "jonction_semelles"), _jon(pc, "jonction_ame")
-    _symbole(S, s, b / 2 * 0.6, -h / 2 - (jf["a"] * S2 if jf["type"] == "angle" else 2.0), fs, jf, vers=(+1, -1))
+    symboles = [(b / 2 * 0.6, -h / 2 - (jf["a"] * S2 if jf["type"] == "angle" else 2.0), (+1, -1))]
     if any(c["nom"].startswith("âme") for c in res.get("cordons", [])):
-        _symbole(S, s, tw / 2 + (jw["a"] * S2 if jw["type"] == "angle" else 1.0), h * 0.33, fs, jw, vers=(+1, +1))
+        symboles.append((tw / 2 + (jw["a"] * S2 if jw["type"] == "angle" else 1.0), h * 0.33, (+1, +1)))
+    pris = _accroches(fs, *symboles)
+    _gouvernant(s, res, X, Y, fs, pris=pris)
+    _marque_G(s, res, X, Y, fs, pris)
+    S = Feuille(_bb(bb0, s, fs), fs, opt)
+    for (x, y, vers), jon in zip(symboles, (jf, jw)):
+        _symbole(S, s, x, y, fs, jon, vers=vers)
     S.dim(dict(id="h", side="L", a=-h / 2, b=h / 2, o1=-b / 2, o2=-b / 2, sym="h", val=h, lvl=1))
     S.dim(dict(id="b", side="T", a=-b / 2, b=b / 2, o1=-h / 2, o2=-h / 2, sym="b", val=b, lvl=1))
     S.dim(dict(id="bpl", side="B", a=bb0["x1"], b=bb0["x2"], o1=bb0["y2"], o2=bb0["y2"], sym="b_pl", val=bb0["x2"] - bb0["x1"], lvl=2))
@@ -1036,12 +1047,13 @@ def c6_face(res, opt):
     _bandes(s, res, X, Y)
     _trait_sous_efforts(s, res["efforts"], X, 0, bb0["x1"] - 1.2 * fs, bb0["x2"] + 1.2 * fs, fs, 4.0 * fs)
     items = _efforts_joint(s, res["efforts"], X, Y, fs, 4.0 * fs, res.get("config") or "")
-    _gouvernant(s, res, X, Y, fs)
-    _marque_G(s, res, X, Y, fs)
-    S = Feuille(_bb(bb0, s, fs), fs, opt)
     jon = _jon(pc)
     px, py = max(ext, key=lambda q: q[0] + q[1])                       # le point bas-droit du pourtour
     z = (jon["a"] * S2 if jon["type"] == "angle" else 2.0) * 0.7
+    pris = _accroches(fs, (px + z, py + z, (+1, +1)))
+    _gouvernant(s, res, X, Y, fs, pris=pris)
+    _marque_G(s, res, X, Y, fs, pris)
+    S = Feuille(_bb(bb0, s, fs), fs, opt)
     _symbole(S, s, px + z, py + z, fs, jon, vers=(+1, +1))
     if _est_rond(rec):
         S.dim(dict(id="d", side="T", a=-rec["d"] / 2, b=rec["d"] / 2, o1=0, o2=0, sym="d", val=rec["d"], lvl=1))
