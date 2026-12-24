@@ -429,7 +429,7 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
         t = el.get("taux")
         tt = (f'<span class="sdr-taux" data-bande="{bd(t)}">{C.esc(taux_texte(t))}</span>'
               if calcule and t is not None else "")
-        titre = (el["nom"][:1].upper() + el["nom"][1:]) if arc else f"Cordon {SP.NOMS_BORDS.get(ident, el['nom'])}"
+        titre = (el["nom"][:1].upper() + el["nom"][1:]) if arc else f"Cordon {el.get('ensemble') or SP.NOMS_BORDS.get(ident, el['nom'])}"
         kv = ""
         if arc:
             bal = abs(float(el.get("balayage") or 0))
@@ -442,7 +442,10 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
             kv += f"<span>Déposé</span><b>{SP.fr(el['l_depose'], 0)} mm</b>"
             if el.get("l_eff") is not None:
                 kv += f"<span>Efficace</span><b>{SP.fr(el['l_eff'], 0)} mm</b>"
-        kv += f"<span>Gorge</span><b>a {SP.nb(el.get('a'))}</b>"
+        # (24/12/2026) la grandeur de SA soudure : la gorge a, la pénétration p, l'épaisseur t d'une pleine pénétration
+        g = {"partielle": ("Pénétration", "p"), "bout": ("Pénétration", "p"), "pleine": ("Pleine pénétration", "t"),
+             "bout_pleine": ("Pleine pénétration", "t")}.get(el.get("soudure"), ("Gorge", "a"))
+        kv += f"<span>{g[0]}</span><b>{g[1]} {SP.nb(el.get('a'))}</b>"
         if calcule and el.get("q_max") is not None:
             kv += f"<span>|q| max</span><b>{SP.fr(el['q_max'], 0)} N/mm</b>"
         if calcule and el.get("F_integre"):

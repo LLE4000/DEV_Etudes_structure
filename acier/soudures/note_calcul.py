@@ -122,7 +122,7 @@ def cordons(cas: Dict, res: Dict) -> Tuple[List[Tuple], Optional[Tuple]]:
         for el in els:
             if not el.get("actif", True) or not el.get("cordons"):
                 continue
-            rows.append((el.get("nom") or f"cordon {el['index'] + 1}", el.get("l_depose"), el.get("l_eff"), el.get("a"),
+            rows.append((el.get("ensemble") or el.get("nom") or f"cordon {el['index'] + 1}", el.get("l_depose"), el.get("l_eff"), el.get("a"),
                          num.get(el["index"]), None if sans_taux else el.get("taux"), "doublon" if el["index"] in doubles else ""))
     elif res.get("chaines"):
         for ch in res["chaines"]:

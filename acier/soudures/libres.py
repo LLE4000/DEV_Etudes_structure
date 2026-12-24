@@ -8,7 +8,9 @@ GAUCHE du sens de parcours) ; ``retours`` ; ``troncons`` {n, l}. La version 2 de
 - ``passe`` : une étiquette ; les éléments contigus qui la portent sont soudés d'un trait (§4.5.1) ;
 - ``soudure`` : le type de soudure (``SOUDURES`` ; « angle » par défaut) — ce que « Personnaliser » reprend d'un
   gabarit à pénétration (C2, C3, C5, C6, C7) sans rien perdre ;
-- ``t`` : l'épaisseur de la pièce d'une pleine pénétration ;
+- ``t`` : l'épaisseur de la pièce soudée debout ou bout à bout (« Personnaliser » l'écrit) : la section d'une pleine
+  pénétration, la borne d'une partielle (``penetrations``) ; ``p`` : la profondeur p₁ + p₂ d'une pleine pénétration qui vient
+  de pénétrations partielles d'un gabarit — elle ne l'est plus sur une pièce plus épaisse ;
 - l'IDENTITÉ physique (``doublons.py``) : ``piece`` (la pièce rapportée), ``face`` (sa face), ``paire`` (deux faces d'un
   même plat, déclarées) ; ``id`` : le bord d'un préréglage (``prereglages.py``).
 Les réglages d'une passe entière (``params["passes"][étiquette]``) : ``troncons`` {n, l}, répartis sur toute la passe
@@ -53,7 +55,7 @@ SOUDURES = {
 # la toile qui change de taille relance le calcul).
 # (24/12/2026) « frontal » : un cordon en travers de l'effort dans le recouvrement C1 dont il vient (``longueurs_recouvrement``).
 CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete",
-           "frontal")
+           "frontal", "p")
 TEXTES_V2 = ("passe", "piece", "face", "paire", "id")          # des étiquettes (du texte)
 
 
@@ -110,6 +112,10 @@ def _epaisseur(el: Dict) -> float:
         t = 0.0
     if not t > 0.0:
         raise ValueError(f"{el['nom']} : pleine pénétration sans épaisseur de pièce (t > 0 exigé)")
+    p = _lire_t(el.get("p"))
+    if p is not None and p < t - 1e-9:
+        raise ValueError(f"{el['nom']} : les pénétrations du gabarit, {saisie(p)} mm en tout, ne traversent pas la pièce de t = {saisie(t)} mm : "
+                         "ce n'est pas une pleine pénétration (EN 1993-1-8 §4.7.1) — reprendre le gabarit")
     return t
 
 
@@ -341,6 +347,120 @@ def _passe_uniforme(lab: str, run: List[Tuple[Dict, Dict, int]], reglage: Dict, 
     return cs
 
 
+# ------------------------------------------------------------------ les pénétrations (§4.7)
+PENETREES = ("partielle", "bout")                # les pénétrations partielles ; « pleine » et « bout_pleine » valent la pièce
+ENTIERES = ("pleine", "bout_pleine")
+
+
+def _lire_t(x) -> Optional[float]:
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 else None
+
+
+def epaisseur_soudee(el: Dict, p: Dict) -> Optional[float]:
+    """L'épaisseur t (mm) de la pièce qu'un élément pénètre : la sienne (``t``), sinon celle des pièces du cas — t_B d'une
+    pièce debout, la plus mince des deux d'un bout à bout ; None : inconnue."""
+    t = _lire_t(el.get("t"))
+    if t is not None:
+        return t
+    ts = [x for x in ((_lire_t(p.get("tA")), _lire_t(p.get("tB"))) if soudure_de(el) in ("bout", "bout_pleine") else (_lire_t(p.get("tB")),))
+          if x is not None]
+    return min(ts) if ts else None
+
+
+def dehors(el: Dict) -> Tuple[float, float]:
+    """La normale unitaire d'un segment, dans le plan, qui SORT de la pièce soudée (celle de ``cordon.cordon_angle``)."""
+    dx, dy = float(el["x2"]) - float(el["x1"]), float(el["y2"]) - float(el["y1"])
+    n = math.hypot(dx, dy) or 1.0
+    s = float(el.get("cote", 1))
+    return (s * dy / n, -s * dx / n)
+
+
+def en_regard(e1: Dict, e2: Dict) -> Optional[Tuple[float, bool]]:
+    """(d, mêmes bouts) : deux faces d'UNE pièce debout, l'une en face de l'autre à la distance d — parallèles, la pièce
+    entre elles, et qui se couvrent en longueur ; None sinon."""
+    n1, n2 = dehors(e1), dehors(e2)
+    if n1[0] * n2[0] + n1[1] * n2[1] > -1.0 + 1e-9:
+        return None
+    x1, y1 = float(e1["x1"]), float(e1["y1"])
+    L = math.hypot(float(e1["x2"]) - x1, float(e1["y2"]) - y1)
+    u = ((float(e1["x2"]) - x1) / L, (float(e1["y2"]) - y1) / L)
+    ds = [-((float(e2[a]) - x1) * n1[0] + (float(e2[b]) - y1) * n1[1]) for a, b in (("x1", "y1"), ("x2", "y2"))]
+    s0, s1 = sorted((float(e2[a]) - x1) * u[0] + (float(e2[b]) - y1) * u[1] for a, b in (("x1", "y1"), ("x2", "y2")))
+    if min(ds) <= 1e-6 or min(L, s1) - max(0.0, s0) <= 1e-6:
+        return None
+    return min(ds), abs(s0) <= TR.TOL_JONCTION and abs(s1 - L) <= TR.TOL_JONCTION
+
+
+def _nom_commun(noms: List[str]) -> str:
+    """« cordon 1 + 2 », « âme droite + gauche » : les mots communs du début dits une fois."""
+    mots = [n.split(" ") for n in noms]
+    k = 0
+    while len(noms) > 1 and all(len(m) > k + 1 for m in mots) and len({m[k] for m in mots}) == 1:
+        k += 1
+    return " ".join(mots[0][:k] + [" + ".join(" ".join(m[k:]) for m in mots)])
+
+
+def _entiere(els: List[Dict], t: float) -> Dict:
+    """L'élément à PLEINE pénétration de la pièce que ces faces (une, ou deux en regard) traversent : son plan moyen."""
+    e = els[0]
+    out = dict(e, nom=_nom_commun([x["nom"] for x in els]), a=float(t), t=float(t))
+    for x in els:                                                # (le résumé des éléments, la note et le dessin le relisent)
+        x["entiere"] = {"nom": out["nom"], "t": float(t), "porteur": e["_index"]}
+    if soudure_de(e) == "bout" or e["type"] == "arc":            # (la ligne du joint ; la face extérieure du tube)
+        return dict(out, soudure="bout_pleine" if soudure_de(e) == "bout" else "pleine")
+    n = dehors(e)
+    return dict(out, soudure="pleine", **{k + i: float(e[k + i]) - n[j] * t / 2.0 for j, k in enumerate("xy") for i in "12"})
+
+
+def penetrations(actifs: List[Dict], p: Dict, notes: List[str]) -> List[Dict]:
+    """Les éléments à pénétration PARTIELLE sous la règle des gabarits (``configurations.jonction_T``, ``c7`` ; audit du
+    23/12/2026, SOUD-02). Une pénétration ne dépasse pas l'épaisseur t de sa pièce : refus (``borne_penetration``,
+    EN 1993-1-8 §4.7.2). Une face où p = t, deux faces en regard où p₁ + p₂ ≥ t TRAVERSENT la pièce : c'est une pleine
+    pénétration, la pièce gouverne (§4.7.1) — un seul élément, au plan moyen, sous le nom des deux ; refusé par tronçons
+    (§4.3.4), et quand deux faces ne se couvrent pas l'une l'autre. Avant, la règle n'était que dans les gabarits : C7 t 12,
+    p 5 des deux faces, N 600, personnalisé puis a 8 : 16 mm de métal dans un plat de 12, 72,3 % « Conforme » au lieu
+    de 106,4 %."""
+    from .configurations import borne_penetration              # (configurations importe ce fichier : à l'appel)
+    faces = [el for el in actifs if soudure_de(el) in PENETREES]
+    if not faces:
+        return actifs
+    epaisseurs = {el["_index"]: epaisseur_soudee(el, p) for el in faces}
+    for el in faces:
+        if epaisseurs[el["_index"]] is not None:
+            borne_penetration(el["nom"], float(el["a"]), epaisseurs[el["_index"]])
+    entieres: List[Tuple[List[Dict], float]] = []             # deux faces en regard d'abord, puis une face seule
+    for i, e1 in enumerate(faces):
+        for e2 in faces[i + 1:]:
+            if soudure_de(e1) == soudure_de(e2) == "bout":
+                bouts = {(round(float(e[a]), 6), round(float(e[b]), 6)) for e in (e1, e2) for a, b in (("x1", "y1"), ("x2", "y2"))}
+                d, memes = (epaisseurs[e1["_index"]], True) if len(bouts) == 2 else (None, False)
+            elif soudure_de(e1) == soudure_de(e2) and e1["type"] == e2["type"] == "segment":
+                d, memes = en_regard(e1, e2) or (None, False)
+            else:
+                continue
+            if d is None or float(e1["a"]) + float(e2["a"]) < d - 1e-9:
+                continue
+            if not memes:
+                raise ValueError(f"{e1['nom']} et {e2['nom']} : p₁ + p₂ = {ecart(float(e1['a']) + float(e2['a']), d)} mm ≥ t = {saisie(d)} mm, "
+                                 "la pénétration traverse la pièce sur une partie de sa longueur (EN 1993-1-8 §4.7.1) : réduire p")
+            entieres.append(([e1, e2], d))
+    entieres += [([el], t) for el in faces for t in (epaisseurs[el["_index"]],) if t is not None and float(el["a"]) >= t - 1e-9]
+    out = list(actifs)
+    for els, t in entieres:
+        if not all(any(x is y for y in out) for x in els):
+            continue                                            # (une face déjà prise dans une pleine pénétration)
+        nom, somme = " et ".join(x["nom"] for x in els), sum(float(x["a"]) for x in els)
+        quoi = f"p₁ + p₂ = {ecart(somme, t)} mm ≥ t = {saisie(t)} mm" if len(els) == 2 else f"p = t = {saisie(t)} mm"
+        if any(_tr(x)["n"] >= 1 for x in els):
+            raise ValueError(f"{nom} : {quoi}, la pénétration traverse la pièce — une soudure bout à bout ne se pose pas par tronçons "
+                             "(EN 1993-1-8 §4.3.4) : souder en continu, ou réduire p")
+        notes.append(f"{nom} : {quoi} → pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
+        k = next(i for i, x in enumerate(out) if x is els[0])
+        out[k] = _entiere(els, t)
+        out = [x for x in out if not any(x is y for y in els[1:])]
+    return out
+
+
 # ------------------------------------------------------------------ un élément seul
 def face_partielle(nom: str, q1, q2, cote: int, p: float, renfort: float, retours: bool, tr: Dict) -> List:
     """Une face soudée à pénétration partielle, le long de la ligne q1 → q2 de la FACE de la pièce rapportée (la pièce
@@ -496,7 +616,7 @@ def reduire(cs: List, elements: List[Dict], longueurs: List[Tuple[List[Dict], fl
     for c in cs:
         el = elements[c.element]
         c.beta_Lw = 1.0
-        if soudure_de(el) in ("angle", "partielle"):
+        if soudure_de(el) in ("angle", "partielle") and not c.pleine:
             a = float(el["a"])
             c.beta_Lw = gorges[a] = beta_Lw(L_j, a)
     return {"L": L_j, "a": min(gorges), "gorges": sorted(gorges.items(), reverse=True)} if gorges else {}
@@ -543,7 +663,8 @@ def c8(p: Dict, e: Dict) -> Dict:
     elements = elements_c8(p)
     for i, el in enumerate(elements):
         el["_index"] = i                                     # l'élément d'origine de chaque cordon (``Cordon.element``)
-    actifs = [el for el in elements if est_actif(el)]       # décocher garde les données (``actif``)
+    # décocher garde les données (``actif``) ; ce qui traverse la pièce vaut la pièce (``penetrations``)
+    actifs = penetrations([el for el in elements if est_actif(el)], p, notes)
     reglages = p.get("passes") or {}
     runs = passes(actifs)
     # une passe étiquetée faite de morceaux qui ne se touchent pas (un élément décoché, un trou) : chaque morceau est une

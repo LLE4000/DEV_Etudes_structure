@@ -387,11 +387,17 @@ def resume_elements(elements: List[Dict], cordons_out: List[Dict]) -> List[Dict]
     cordons de calcul donnent (longueur efficace, taux, flux maximal, résultantes intégrées)."""
     out = []
     for i, el in enumerate(elements):
-        rows = [r for r in cordons_out if r.get("element") == i]
+        # (24/12/2026) deux faces que leurs pénétrations traversent sont UNE pleine pénétration (``libres.penetrations``) : la
+        # première la porte, sous leur nom à toutes deux ; la seconde en reprend la longueur efficace et le taux
+        ent = el.get("entiere")
+        porte = ent is None or ent["porteur"] == i
+        rows = [r for r in cordons_out if r.get("element") == (i if ent is None else ent["porteur"])]
         actif = el.get("actif", True) is not False
         d = {"index": i, "nom": el.get("nom", ""), "type": el.get("type", "segment"), "actif": actif, "passe": el.get("passe") or "",
              "a": el.get("a"), "soudure": el.get("soudure") or "angle", "piece": el.get("piece") or "", "face": el.get("face") or "",
-             "paire": el.get("paire") or "", "id": el.get("id") or "", "cordons": [r["nom"] for r in rows]}
+             "paire": el.get("paire") or "", "id": el.get("id") or "", "cordons": [r["nom"] for r in rows] if porte else []}
+        if ent is not None:
+            d.update({"soudure": "pleine", "a": ent["t"], "ensemble": ent["nom"]})
         if el.get("type") == "arc":
             try:
                 bal = LB.balayage_element(el)
@@ -407,8 +413,9 @@ def resume_elements(elements: List[Dict], cordons_out: List[Dict]) -> List[Dict]
                 pass
         if rows:
             d.update({"l_eff": l_eff_soudure(rows), "taux": max(r["taux"] for r in rows),
-                      "q_max": max(r.get("q_max", 0.0) for r in rows),
-                      "F_integre": [sum(r["F_integre"][k] for r in rows) for k in range(3)],
-                      "M_G_integre": [sum(r["M_G_integre"][k] for r in rows) for k in range(3)]})
+                      "q_max": max(r.get("q_max", 0.0) for r in rows)})
+            if porte:
+                d.update({"F_integre": [sum(r["F_integre"][k] for r in rows) for k in range(3)],
+                          "M_G_integre": [sum(r["M_G_integre"][k] for r in rows) for k in range(3)]})
         out.append(d)
     return out

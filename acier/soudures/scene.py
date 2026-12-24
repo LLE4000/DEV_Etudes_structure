@@ -172,7 +172,7 @@ def scene(cas: Dict, res: Dict, options: Optional[Dict] = None) -> Dict:
     if cas.get("config") == "C8":
         for b in TP.bords(p, rows):
             el = taux_el.get(b["index"], {})
-            eff = [geo_cordon(r) for r in rows if r.get("element") == b["index"]]
+            eff = [b["geo"]] if el.get("ensemble") else [geo_cordon(r) for r in rows if r.get("element") == b["index"]]
             nom_aff = NOMS_BORDS.get(b["id"], b["nom"]) if sorte == "plat" else b["nom"]
             sc["bords"].append({"id": b["id"], "index": b["index"], "nom": nom_aff, "geo": b.get("arete") or b["geo"], "soude": b["soude"], "cote": b["cote"],
                                 "a": b["a"], "passe": b["passe"], "arete": b.get("arete"), "debut": b.get("debut"), "depose": b["geo"]})

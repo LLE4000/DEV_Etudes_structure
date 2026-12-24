@@ -332,6 +332,144 @@ for quoi, gestes, attendu in (("C2 de 1500", C2_LONG, False), ("C1 frontal seul"
         and pres(res(n)["taux_max"], res(jeu(*gestes))["taux_max"], 1e-9) and res(n)["statut"] == res(jeu(*gestes))["statut"], (cas(n)["params"].get("recouvrement"), res(n)["statut"]))
 
 
+# ==================================================================== SOUD-02 · SOUD-06
+print("\nSOUD-02 · après « Personnaliser », une pénétration ne dépasse pas la pièce, et la pièce entière est le plafond (§4.7)")
+# C7 b 200, t 12, p 5 des deux faces, N 600 : σ⊥ = 600 000/(2·5·200) = 300 N/mm² > 0,9·f_u/γM2 = 259,2 : 115,7 %. Dès p₁ + p₂ ≥ 12 :
+# la pièce, 600 000/(12·200) = 250 N/mm² pour f_y = 235 : 106,4 %. Avant : « a 6 ★ 96,5 % », a 8 72,3 %, a 20 28,9 % « Conforme »
+C7_P = (("config", "C7"), ("params/b", "200"), ("params/t", "12"), ("params/penetration", "partielle"), ("params/p", "5"), ("efforts/N", "600"), ("prereglage", "perso"))
+C2_P = (("config", "C2"), ("params/l", "200"), ("params/tB", "10"), ("params/tA", "10"), ("params/jonction", "partielle"), ("params/p", "4"), ("efforts/N", "500"),
+        ("efforts/M", "0"), ("prereglage", "perso"))
+for nom, gestes, piece, trop, avant in (("C7 t 12, p 5 des deux faces, N 600", C7_P, 250.0 / 235.0, "13", "a 6 ★ 96,5 %, a 8 72,3 %"),
+                                        ("C2 t_B 10, p 4 des deux faces, N 500", C2_P, 250.0 / 235.0, "11", "a 5 ★ 96,5 %, a 8 60,3 %")):
+    e = jeu(*gestes)
+    h = S.selecteur(copy.deepcopy(e), "gorges:12")
+    lus = {a: t for a, t in re.findall(r'data-valeur="([\d,]+)"[^>]*>.*?<span class="sdr-taux"[^>]*>([\d ,]+ %|—)</span>', h)}
+    vals = [float(t[:-2].replace(",", ".")) for t in lus.values() if t != "—"]
+    chk(f"{nom} : aucune pénétration proposée ne fait mieux que la pièce ({100 * piece:.1f} %), aucune étoile (avant : {avant})".replace("106.4", "106,4"),
+        len(lus) == 8 and min(vals) == round(100 * piece, 1) and "data-plus-petite" not in h and ">p 6 " in h, (lus, "data-plus-petite" in h))
+    r = res(jeu(("a", "8"), etat=e))
+    chk(f"{nom}, puis p 8 : p₁ + p₂ ≥ t, la pièce gouverne, {100 * piece:.1f} % ; la soudure est UNE, de la longueur du plat, et la note le dit".replace("106.4", "106,4"),
+        pres(r["taux_max"], piece, 1e-9) and r["statut"] == CT.NON_CONFORME and [(c["l_eff"], c["pleine"]) for c in r["chaines"]] == [(200.0, True)]
+        and any("p₁ + p₂ = 16 mm ≥ t" in m for m in r["messages"]) and sum(p["l_eff"] for p in r["passes"]) == 200.0, (pct(r), r["chaines"], r["messages"]))
+    r = res(jeu(("a", trop), etat=e))
+    chk(f"{nom}, puis p {trop} : plus grande que la pièce, refus nommé, comme le gabarit", r["statut"] == CT.IMPOSSIBLE
+        and any("plus grande que l'épaisseur t" in m for m in r["messages"]), r["messages"])
+
+
+def gabarit(cfg, t, p, deux, ef, jon="partielle", a=5.0, tr=None):
+    c = ET.nouveau_cas(cfg)
+    c["params"].update({"p": float(p), "a": float(a), "poteau": "plat"} if cfg == "C3" else {"p": float(p)} if cfg == "C7" else {"p": float(p), "a": float(a), "tA": float(t)})
+    c["params"]["tB" if cfg == "C2" else "t"] = float(t)
+    c["params"]["deux_faces" if cfg == "C7" else "deux_cordons"] = deux
+    c["params"]["penetration" if cfg == "C7" else "jonction"] = jon
+    if tr:
+        c["params"]["troncons"] = dict(tr)
+    c["efforts"] = dict({k: 0.0 for k in c["efforts"]}, **ef)
+    return c
+
+
+EFF = {"C2": {"N": 60.0, "Va": 30.0, "M": 0.3}, "C3": {"V": 40.0, "N": 20.0}, "C7": {"N": 90.0, "V": 30.0, "M": 1.0}}
+faux, n = [], 0
+for cfg in ("C2", "C3", "C7"):
+    for t in (8.0, 12.0, 20.0):
+        for deux_ in (True, False):
+            e0 = {"cas": [dict(gabarit(cfg, t, 3.0, deux_, EFF[cfg]), nom="S1")], "actif": 0}
+            e = jeu(("prereglage", "perso"), etat=e0)
+            for p in (3.0, 3.9, t / 2 - 0.1, t / 2, t / 2 + 0.7, t - 0.5, t, t + 0.5):
+                a, b = ET.verifier(gabarit(cfg, t, p, deux_, EFF[cfg])), res(jeu(("a", str(p)), etat=e))
+                n += 1
+                if a["statut"] != b["statut"] or (a["taux_max"] is not None and not pres(a["taux_max"], b["taux_max"], 1e-9)):
+                    faux.append((cfg, t, deux_, p, a["statut"], pct(a), b["statut"], pct(b)))
+chk(f"{n} états C2, C3, C7 personnalisés à p 3, puis p de 3 à t + 0,5 : le statut et le taux du gabarit à cette pénétration, à 10⁻⁹ près", not faux, faux[:5])
+# C5 : l'âme a SON épaisseur (t_w 5,6), la semelle la sienne (t_f 8,5, dont la face intérieure s'arrête aux congés)
+c5 = ET.nouveau_cas("C5")
+c5["params"].update({"jonction_semelles": "partielle", "p_f": 3.0, "ame": False})
+e = jeu(("prereglage", "perso"), etat={"cas": [dict(c5, nom="S1")], "actif": 0})
+r1, r2 = res(jeu(("a", "4"), etat=e)), res(jeu(("a", "4,5"), etat=e))
+c5["params"]["p_f"] = 4.0
+chk("C5, semelles partielles : p 4 (2p < t_f 8,5) = le gabarit ; p 4,5 : la pénétration traverse la semelle, refus qui le dit",
+    pres(r1["taux_max"], ET.verifier(c5)["taux_max"], 1e-9) and r2["statut"] == CT.IMPOSSIBLE and any("traverse la pièce" in m for m in r2["messages"]), (pct(r1), r2["messages"]))
+# par tronçons : une pénétration qui traverse la pièce est une soudure bout à bout, refusée (§4.3.4)
+e = jeu(("prereglage", "perso"), etat={"cas": [dict(gabarit("C2", 10, 4, True, EFF["C2"], tr={"n": 2, "l": 60.0}), nom="S1")], "actif": 0})
+r1, r2 = res(e), res(jeu(("a", "5"), etat=e))
+chk("C2 t 10, p 4 par tronçons, puis p 5 : refus, « par tronçons » (avant : 60 mm de bout à bout par tronçon comptés comme deux pénétrations)",
+    r1["statut"] != CT.IMPOSSIBLE and r2["statut"] == CT.IMPOSSIBLE and any("ne se pose pas par tronçons" in m for m in r2["messages"]), (r1["statut"], r2["messages"]))
+# un tube C6 d'une note enregistrée : p = t est la paroi entière, p > t un refus (avant : a 8 dans une paroi de 4 mm, 51,0 % « Conforme »)
+c6 = ET.nouveau_cas("C6")
+c6["params"].update({"profil": "CHS 88.9x4", "jonction": "partielle", "p": 3.0})
+c6["efforts"] = dict({k: 0.0 for k in c6["efforts"]}, My=5.0)
+e = jeu(("prereglage", "perso"), etat={"cas": [dict(c6, nom="S1")], "actif": 0})
+c6["params"]["p"] = 4.0
+chk("C6 CHS 88,9×4 personnalisé : p 4 = t, la paroi entière comme au gabarit ; p 8 : refus",
+    pres(res(jeu(("a", "4"), etat=e))["taux_max"], ET.verifier(c6)["taux_max"], 1e-9) and res(jeu(("a", "8"), etat=e))["statut"] == CT.IMPOSSIBLE, pct(ET.verifier(c6)))
+
+print("\nSOUD-06 · l'épaisseur changée après « Personnaliser » est celle que le calcul prend (§4.7.1)")
+# C2 pleine l 200, t_B 20 → 10, N 600 : 600 000/(10·200) = 300 N/mm² ; f_y 225 (le support de 20 mm) : 133,3 % (avant 66,7 % « Conforme »)
+C2_PL = (("config", "C2"), ("params/l", "200"), ("params/tB", "20"), ("params/tA", "20"), ("params/jonction", "pleine"), ("efforts/N", "600"), ("efforts/M", "0"), ("prereglage", "perso"))
+e = jeu(*C2_PL)
+r = res(jeu(("params/tB", "10"), etat=e))
+chk("C2 pleine personnalisée, t_B 20 → 10, N 600 : 66,7 % « Conforme » → 133,3 % « Non conforme »",
+    pres(r["taux_max"], 300.0 / 225.0, 1e-9) and r["statut"] == CT.NON_CONFORME, pct(r))
+chk("la phrase écrit l'épaisseur comptée, jamais une gorge : « pleine pénétration t 20 », puis « t 10 » (avant « a 20 »)",
+    "· pleine pénétration t 20 ·" in phrase(e) and "· pleine pénétration t 10 ·" in phrase(jeu(("params/tB", "10"), etat=e)), phrase(e))
+h = S.resultat(copy.deepcopy(e))["donnees"]
+chk("la ligne du cordon montre son épaisseur t à la place d'une gorge ; une gorge y est refusée, pour tous comme pour un",
+    'data-chemin="params/elements/0/t"' in h and 'data-chemin="params/elements/0/a"' not in h and 'data-chemin="a"' not in h
+    and "sans gorge" in refus(e, "a", "3") and "sans gorge" in refus(e, "params/elements/0/a", "3"), (refus(e, "a", "3"), refus(e, "params/elements/0/a", "3")))
+chk("l'épaisseur saisie sur la ligne : comptée (t 10 : 133,3 %) ; au plus celle de la pièce",
+    pres(res(jeu(("params/elements/0/t", "10"), etat=e))["taux_max"], 300.0 / 225.0, 1e-9) and "Au plus 20 mm" in refus(e, "params/elements/0/t", "30"), refus(e, "params/elements/0/t", "30"))
+faux, n = [], 0
+for cfg in ("C2", "C3", "C7"):
+    for jon in (("partielle", "pleine") if cfg == "C7" else ("angle", "partielle", "pleine")):
+        for deux_ in (True, False):
+            for t0, t1 in ((20.0, 10.0), (10.0, 24.0), (16.0, 12.0)):
+                e = jeu(("prereglage", "perso"), etat={"cas": [dict(gabarit(cfg, t0, 5, deux_, EFF[cfg], jon), nom="S1")], "actif": 0})
+                e = jeu(*[(f"params/{k}", str(t1)) for k in (("tA", "tB") if cfg == "C7" else ("tB",))], etat=e)
+                att = gabarit(cfg, t1, 5, deux_, EFF[cfg], jon)
+                if cfg == "C2":
+                    att["params"]["tA"] = t0
+                a, b = ET.verifier(att), res(e)
+                n += 1
+                if a["statut"] != b["statut"] or (a["taux_max"] is not None and not pres(a["taux_max"], b["taux_max"], 1e-9)):
+                    faux.append((cfg, jon, deux_, t0, t1, a["statut"], pct(a), b["statut"], pct(b)))
+chk(f"{n} états C2, C3, C7 en angle, partielle et pleine, une et deux faces, personnalisés puis t changé : le gabarit à cette épaisseur, à 10⁻⁹ près", not faux, faux[:5])
+# les deux cordons d'angle d'un T suivent aussi les faces : C2 a 5, t_B 20 → 10, N 200, M 2 : I = 2·5·190·5² = 47 500 mm⁴,
+# f_z = 200 000/1 900 + 2·10⁶·5/47 500 = 315,8 N/mm² ; σ_c = 2·315,8/√2 = 446,6 : 124,1 % (avant, les cordons à ±10 : 82,7 % « Conforme »)
+e = jeu(("config", "C2"), ("params/l", "200"), ("params/tB", "20"), ("params/tA", "20"), ("params/a", "5"), ("efforts/N", "200"), ("efforts/M", "2"),
+        ("prereglage", "perso"), ("params/tB", "10"))
+chk("C2 en cordons d'angle, t_B 20 → 10, N 200, M 2 : 82,7 % « Conforme » → 124,1 %", pres(res(e)["taux_max"], math.sqrt(2.0) * (200e3 / 1900 + 2e6 * 5 / 47500) / 360, 1e-9), pct(res(e)))
+# C5 : t_B est la paroi la plus épaisse (la semelle, 8,5) ; l'âme garde la sienne (5,6)
+c5 = ET.nouveau_cas("C5")
+c5["params"].update({"jonction_semelles": "pleine", "jonction_ame": "pleine"})
+e = jeu(("prereglage", "perso"), etat={"cas": [dict(c5, nom="S1")], "actif": 0})
+chk("C5 IPE 200 pleine personnalisé : taux inchangé, « t 8,5 / 8,5 / 5,6 » ; t_B 10 : les semelles à 10, l'âme à 5,6",
+    pres(res(e)["taux_max"], ET.verifier(c5)["taux_max"], 1e-9) and "pleine pénétration t 8,5 / 8,5 / 5,6" in phrase(e)
+    and "pleine pénétration t 10 / 10 / 5,6" in phrase(jeu(("params/tB", "10"), etat=e)), phrase(e))
+# des pénétrations qui traversaient la pièce ne traversent pas une pièce plus épaisse : la semelle d'un C5 (2·p_f = 12 mm) portée à 20
+c5["params"].update({"jonction_semelles": "partielle", "p_f": 6.0})
+e = jeu(("prereglage", "perso"), etat={"cas": [dict(c5, nom="S1")], "actif": 0})
+r = res(jeu(("params/tB", "20"), etat=e))
+chk("C5 semelles partielles p 6 (12 mm ≥ t_f 8,5 : pleine pénétration, comme au gabarit) ; t_B 20 : refus, elle ne traverse plus la pièce",
+    pres(res(e)["taux_max"], ET.verifier(c5)["taux_max"], 1e-9) and r["statut"] == CT.IMPOSSIBLE
+    and any("12 mm en tout, ne traversent pas la pièce de t = 20 mm" in m for m in r["messages"]), (pct(res(e)), r["messages"]))
+# un bout à bout vaut la plus mince des DEUX pièces : t_A seul ramené à 10
+e = jeu(("prereglage", "perso"), ("params/tA", "10"), etat={"cas": [dict(gabarit("C7", 20.0, 5, True, {"N": 700.0}, "pleine"), nom="S1")], "actif": 0})
+chk("C7 pleine t 20, N 700, t_A seul ramené à 10 : 700 000/(10·150) = 466,7 N/mm² sur f_y 225 (la pièce de 20) : 207,4 %",
+    pres(res(e)["taux_max"], 700e3 / (10 * 150) / 225.0, 1e-9), pct(res(e)))
+# une note d'avant : ses cordons n'ont pas d'épaisseur, et t_B y a été changé sans que le calcul le sache
+for jon, avant, attendu in (("partielle", 64.3, 88.9), ("pleine", 44.4, 88.9)):
+    a = jeu(("config", "C2"), ("params/l", "200"), ("params/tB", "20"), ("params/tA", "20"), ("params/jonction", jon), ("params/p", "6"), ("efforts/N", "400"), ("efforts/M", "0"), ("prereglage", "perso"))
+    cas(a)["params"].pop("recouvrement")
+    if jon == "partielle":
+        for el in cas(a)["params"]["elements"]:
+            el.pop("t")
+    n1 = S.normaliser(json.loads(json.dumps(a)))
+    cas(a)["params"]["tB"] = 10.0
+    n2 = S.normaliser(json.loads(json.dumps(a)))
+    chk(f"une note d'avant, C2 {jon}, N 400 : relue, même taux ({avant} %) ; celle où t_B avait été ramené à 10 : {avant} % → {attendu} %, ce que rend le gabarit".replace(".", ","),
+        pct(res(n1)) == avant and pct(res(n2)) == attendu, (pct(res(n1)), pct(res(n2))))
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s) · {time.time() - T0:.1f} s")
 for n, i in KO:
     print("   -", n, "|", str(i)[:400])

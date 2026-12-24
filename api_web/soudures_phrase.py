@@ -337,10 +337,16 @@ def texte_gorge(cas: Dict, s: str) -> str:
         arcs = d.get("arcs") or []
         gs = [float(a.get("a", d.get("a", 4)) or d.get("a", 4)) for a in arcs] or [float(d.get("a", 4))]
         return f"a {nb(gs[0])}" if len(set(gs)) == 1 else "a " + " / ".join(nb(g) for g in gs)
-    gs = [float(el.get("a", 0) or 0) for el in els]
-    if not gs:
+    if not els:
         return "a —"
-    return f"a {nb(gs[0])}" if len(set(gs)) == 1 else "a " + " / ".join(nb(g) for g in gs)
+    # (24/12/2026, SOUD-06) chaque sorte de soudure dit SA grandeur : « a 5 », « p 6 » (une pénétration), « pleine pénétration
+    # t 20 » (l'épaisseur que le calcul compte) — avant, « a 20 » pour une pleine pénétration de 20 mm
+    gs: Dict[str, List[float]] = {}
+    for el in els:
+        sd = LB.soudure_de(el)
+        k = "pleine pénétration t" if sd in LB.ENTIERES else ("p" if sd in LB.PENETREES else "a")
+        gs.setdefault(k, []).append(float(el.get("t" if sd in LB.ENTIERES else "a", 0) or 0))
+    return " et ".join(f"{k} " + (nb(v[0]) if len(set(v)) == 1 else " / ".join(nb(g) for g in v)) for k, v in gs.items())
 
 
 def texte_acier(cas: Dict) -> str:
@@ -900,8 +906,13 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
 def _editeurs_libre(cas: Dict, res: Optional[Dict], g: Dict) -> List[str]:
     out = [section("forme", "Les cordons", _recouvrement(cas, res) + g.get("elements", ""))]
     els = [el for el in elements(cas) if LB.est_actif(el)]
-    a0 = float(els[0].get("a", 5)) if els else 5.0
-    out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", "a", "mm", a0, mini=3)}</div>' + propositions()))
+    soudes = [el for el in els if LB.soudure_de(el) not in LB.ENTIERES]
+    if els and not soudes:
+        out.append(section("gorge", "La gorge", '<p class="sdr-note">sans objet : pleine pénétration, l\'épaisseur t de la pièce</p>'))
+    else:
+        a0 = float(soudes[0].get("a", 5)) if soudes else 5.0
+        sym = "p" if soudes and all(LB.soudure_de(el) in LB.PENETREES for el in soudes) else "a"
+        out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", sym, "mm", a0, mini=3)}</div>' + propositions()))
     out.append(section("charge", "La charge", g.get("efforts", "") or _charge_plan(cas)))
     p = cas["params"]
     out.append(section("position", "Le point de charge", '<div class="sdr-champs">'

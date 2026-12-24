@@ -325,7 +325,7 @@ def controler_v2(el: Dict, refus, nom: str) -> None:
             refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » (un texte court)")
     if el.get("soudure") is not None and el["soudure"] not in LB.SOUDURES:
         refus(f"cordon « {nom} » : soudure « {el['soudure']} » ({', '.join(LB.SOUDURES)})")
-    for k in ("t", "longueur", "balayage"):
+    for k in ("t", "p", "longueur", "balayage"):
         if el.get(k) is not None and not _est_nombre(el[k]):
             refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » n'est pas un nombre lisible")
     # (04/12/2026) un bord soudé sur une partie (``prereglages.porter``) : sa portion (longueur > 0, début et début effectif
@@ -435,7 +435,7 @@ def _normaliser_c8(cas: Dict) -> None:
     p = cas["params"]
     p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
     p.pop("cordons", None)
-    PS.completer_recouvrement(p)                       # (une note d'avant : sa réponse, oui ou non)
+    PS.completer(p)                                    # (une note d'avant : sa réponse au recouvrement, l'épaisseur de ses pièces)
 
 
 def _question_recouvrement(avant: Dict, cas: Dict) -> None:
@@ -638,10 +638,7 @@ def _params(cas: Dict, ch: List, valeur) -> None:
         raise _Refus(f"Champ inconnu : {'/'.join(str(c) for c in ch)}")
     if cfg == "C8" and k in ("tA", "tB") and cas.get("ecran") is not None:
         # (l'écran « phrase ») les épaisseurs des pièces : la borne de bonne pratique de la gorge, f_y d'une pleine pénétration
-        if valeur in (None, ""):
-            p.pop(k, None)
-        else:
-            p[k] = _nombre(valeur, 1.0, unite="mm")
+        PS.changer_epaisseur(p, k, None if valeur in (None, "") else _nombre(valeur, 1.0, unite="mm"))
     elif k in NUMERIQUES[cfg]:
         p[k] = _nombre(valeur, MINIMUMS.get(("params", k)), unite="mm")
     elif k in BOOLEENS[cfg]:
@@ -751,6 +748,8 @@ def _elements(p: Dict, ch: List, valeur) -> None:
                 raise _Refus("Côté : +1 ou −1")
             row["cote"] = x
         elif k == "a":
+            if LB.soudure_de(dict(row, **ex)) in LB.ENTIERES:
+                raise _Refus(SANS_GORGE)
             row["a"] = _nombre(valeur, MINIMUMS[("element", "a")], unite="mm")
         elif k in ("troncons/n", "troncons/l"):
             c = k.split("/")[1]
@@ -776,11 +775,19 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             if valeur not in LB.SOUDURES:
                 raise _Refus(f"Type de soudure inconnu : « {valeur} »")
             ex[k] = valeur
-        elif k in ("t", "longueur", "balayage"):
+        elif k == "t":
+            # l'épaisseur de SA pièce (l'âme d'un C5 n'a pas celle de sa semelle) : au plus t_B — la plus mince des deux pièces
+            # d'un bout à bout ; une pleine pénétration n'a pas d'autre gorge (24/12/2026, SOUD-06)
+            ex.pop(k, None)
+            x = _nombre(valeur, 1.0, unite="mm", maxi=LB.epaisseur_soudee(dict(row, **ex), p))
+            ex[k] = x
+            if LB.soudure_de(dict(row, **ex)) in LB.ENTIERES:
+                row["a"] = x
+        elif k in ("longueur", "balayage"):
             if valeur in (None, ""):
                 ex.pop(k, None)
             else:
-                ex[k] = _nombre(valeur, 0.0 if k == "t" else None, unite="mm" if k != "balayage" else "")
+                ex[k] = _nombre(valeur, unite="mm" if k != "balayage" else "")
         else:
             raise _Refus(f"Champ de cordon inconnu : {k}")
     else:
@@ -789,6 +796,14 @@ def _elements(p: Dict, ch: List, valeur) -> None:
     p.pop("cordons", None)
     # les noms complétés, comme au rendu suivant (les clés v2 gardées)
     p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
+
+
+SANS_GORGE = "Pleine pénétration : sans gorge, la pièce gouverne (son épaisseur t)"
+
+
+def _a_gorge(p: Dict) -> List[Dict]:
+    """Les cordons libres qui ont une gorge ou une pénétration : une PLEINE pénétration n'en a pas, elle vaut la pièce."""
+    return [el for el in p.get("elements") or [] if LB.soudure_de(el) not in LB.ENTIERES]
 
 
 def _importer(etat: Dict, valeur) -> None:
@@ -1121,9 +1136,7 @@ def _info_role(cas: Dict, res: Dict, role: str) -> Optional[Dict]:
 def _ecrire_gorge(cas: Dict, chemin: List, v: float) -> Dict:
     c = copy.deepcopy(cas)
     if chemin[1] == "elements":
-        lignes = lignes_c8(c["params"])
-        lignes[chemin[2]]["a"] = v
-        c["params"]["elements"] = [element_depuis_ligne(r) for r in lignes]
+        c["params"]["elements"][chemin[2]]["a"] = v                # (l'élément garde son type de soudure, sa passe, sa pièce)
     else:
         c["params"][chemin[1]] = v
     return c
@@ -1366,6 +1379,9 @@ def _elements_html(cas: Dict, res: Optional[Dict] = None) -> str:
     cartes = ""
     for i, el in enumerate(els):
         tr = el.get("troncons") or {}
+        sd = LB.soudure_de(el)
+        sorte = {"partielle": " · pénétration partielle", "bout": " · pénétration partielle", "pleine": " · pleine pénétration",
+                 "bout_pleine": " · pleine pénétration"}.get(sd, "")
         retirer = (f'<button type="button" class="moins" data-chemin="{C._attr_chemin(["params", "elements", i, "-"])}" data-valeur="1" '
                    f'title="Retirer ce cordon">{C.icon("x")}</button>') if len(els) > 1 else ""
         # (04/12/2026, l'écran « phrase ») dupliquer une ligne : la copie se pose à la suite, sous un nom libre (cahier § 11 :
@@ -1382,13 +1398,15 @@ def _elements_html(cas: Dict, res: Optional[Dict] = None) -> str:
         else:
             coords = champ("x1", "x<sub>1</sub>") + champ("y1", "y<sub>1</sub>") + champ("x2", "x<sub>2</sub>") + champ("y2", "y<sub>2</sub>")
         cartes += (f'<div class="secard sdr-el"><div class="sh2"><span class="indice">{i + 1}</span>{C.esc(el["nom"])}'
-                   f'<span class="muted">· {"arc" if el["type"] == "arc" else "segment"}</span>{retirer}</div>'
+                   f'<span class="muted">· {"arc" if el["type"] == "arc" else "segment"}{sorte}</span>{retirer}</div>'
                    + C.ligne("Type", C.segments(ch + ["type"], el["type"], [("segment", "Segment"), ("arc", "Arc")]), full=True)
                    + C.ligne("Nom", C.texte(ch + ["nom"], el["nom"], "ex. cordon 1"), full=True)
                    + f'<div class="sdr-grille">{coords}'
-                   + champ("a", "gorge a", mini=MINIMUMS[("element", "a")])
-                   + champ("troncons/n", "tronçons n", "", mini=0, entier=True, chemin=ch + ["troncons", "n"], maxi=N_TRONCONS_MAX)
-                   + champ("troncons/l", "longueur tronçon", "mm", mini=1, chemin=ch + ["troncons", "l"]) + "</div>"
+                   + (champ("t", "épaisseur t", mini=1.0, maxi=LB.epaisseur_soudee({"soudure": sd}, p)) if sd in LB.ENTIERES else
+                      champ("a", "pénétration p" if sd in LB.PENETREES else "gorge a", mini=MINIMUMS[("element", "a")]))
+                   + ("" if sd in LB.ENTIERES + ("bout",) else            # (une soudure bout à bout ne se pose pas par tronçons, §4.3.4)
+                      champ("troncons/n", "tronçons n", "", mini=0, entier=True, chemin=ch + ["troncons", "n"], maxi=N_TRONCONS_MAX)
+                      + champ("troncons/l", "longueur tronçon", "mm", mini=1, chemin=ch + ["troncons", "l"])) + "</div>"
                    + C.ligne("Côté", C.segments(ch + ["cote"], int(el.get("cote", 1)), [(1, "+1 · pièce à gauche"), (-1, "−1 · à droite")]), full=True)
                    + "</div>")
     out += (f'<div class="secards">{cartes}</div><div class="sdr-ajouts">'
@@ -2184,7 +2202,9 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
         else:
             if not p.get("elements"):
                 raise _Refus("Aucun cordon")
-            for el in p["elements"]:
+            if not _a_gorge(p):
+                raise _Refus(SANS_GORGE)
+            for el in _a_gorge(p):
                 el["a"] = a
         return None
     if t == "gorge" and chemin[1:] == ["mode"]:
@@ -2192,7 +2212,7 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
             ec["gorge"] = "par_cordon"
         else:
             ec.pop("gorge", None)
-            soudes = [el for el in p.get("elements") or [] if LB.est_actif(el)]
+            soudes = [el for el in _a_gorge(p) if LB.est_actif(el)]
             if soudes:
                 a = float(soudes[0]["a"])
                 if s in ("tube", "profil"):
@@ -2203,7 +2223,7 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
                         ar["a"] = a
                     _regenerer(cas)
                 else:
-                    for el in p["elements"]:
+                    for el in _a_gorge(p):
                         el["a"] = a
         return None
     if s == "plat":
@@ -2760,7 +2780,7 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
     vals = [float(a) for a in SP.GORGES_PROPOSEES if float(a) <= lim + 1e-9]
     p = cas.get("params") or {}
     t_min = min((float(p[k]) for k in ("tA", "tB") if p.get(k)), default=None) if s != "gabarit" else None
-    amax = CT.gorge_max(t_min) if t_min else None
+    amax, lettre = CT.gorge_max(t_min) if t_min else None, "a"
     rows = []
     if s == "gabarit":
         res = ET.verifier(cas)
@@ -2773,8 +2793,12 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
                 rows.append((c["valeur"], c["taux"], c.get("au_dela"), "/".join(str(x) for x in full["chemin"])))
         cur = float(full["valeur"])
     else:
-        soudes = [el for el in p.get("elements") or [] if LB.est_actif(el)]
+        soudes = [el for el in _a_gorge(p) if LB.est_actif(el)]
+        if p.get("elements") and not soudes:
+            return '<p class="sdr-note">gorge : sans objet (pleine pénétration)</p>'
         cur = float(soudes[0]["a"]) if soudes else 0.0
+        if soudes and all(LB.soudure_de(el) in LB.PENETREES for el in soudes):
+            amax, lettre = None, "p"                # (une pénétration : bornée par l'épaisseur de sa pièce, que le moteur refuse de dépasser)
         for a in vals:
             c = copy.deepcopy(cas)
             e = {"cas": [c], "actif": 0}
@@ -2793,7 +2817,7 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
         if hors:
             attrs += f' disabled title="au-delà de 0,7·t_min = {SP.fr(amax, 1)} mm ({C.esc(CT.BORNE_GORGE)})"'
         h.append(f'<button type="button" data-sd-gorge="{SP.nb(a)}" data-chemin="{chemin}" data-valeur="{SP.val(a)}"{attrs}>'
-                 f'a {SP.nb(a)}{" ★" if a == pp else ""} <span class="sdr-taux" data-bande="{bd}">{C.esc(taux_texte(t)) if t is not None else "—"}</span></button>')
+                 f'{lettre} {SP.nb(a)}{" ★" if a == pp else ""} <span class="sdr-taux" data-bande="{bd}">{C.esc(taux_texte(t)) if t is not None else "—"}</span></button>')
     return "".join(h)
 
 
