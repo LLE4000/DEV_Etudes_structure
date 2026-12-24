@@ -6,6 +6,7 @@
 //   node site/web/verifier_site.js <base> <captures> dessins                    tous les modules, puis les bibliothèques
 //   … dessins:<module>            un module (« dessins:sol »), ou une bibliothèque (« dessins:bibliotheque-acier »)
 //   DESSINS_ETATS='-dur-|-ref-00$'   (variable d'environnement) ces états-là seulement : une passe courte, pour comparer deux sites
+//   DESSINS_BREF=1                   (de même) les vues aux trois formats, sans plein écran, fenêtre étroite ni police de secours : un essai
 //   DESSINS_PHOTOS=1                 (de même) la photo de CHAQUE dessin jugé, pour les regarder (sans elle : ceux qui ont une faute)
 //
 // Les comptes vont dans le dossier des captures : compte_dessins.jsonl (par module et par format), dessins_etats.jsonl (par état).
@@ -18,7 +19,7 @@
 // Inter, celle du site ; puis une police de SECOURS plus large (DejaVu Sans), au PC et au téléphone, sur les cas construits (les plus
 // serrés) : là, un texte ne touche pas son voisin et ne sort pas non plus.
 //
-// LE JUGE FAIT SES PREUVES à chaque module, sur sa première vue : un texte cloné et décalé de 0,3 em, un fond peint après un texte,
+// LE JUGE FAIT SES PREUVES à chaque module, sur sa première vue, à un format (il tourne d'un module à l'autre) : un texte cloné et décalé de 0,3 em, un fond peint après un texte,
 // une tache de sa couleur sous un texte, un texte poussé hors du dessin, un texte de 6 px — les cinq fautes doivent être VUES, ou le
 // bloc rougit (un juge aveugle dit toujours vert).
 //
@@ -38,7 +39,7 @@ const FENETRE_ETROITE = { width: 1240, height: 800 };
 const SECOURS = { police: 'DejaVu Sans', formats: ['pc', 'telephone'] };
 const BIBLIOTHEQUES = ['bibliotheque-beton', 'bibliotheque-acier', 'bibliotheque-autres'];
 const VIS = { visibilityProperty: true, opacityProperty: true };
-const PHOTOS = !!process.env.DESSINS_PHOTOS;
+const PHOTOS = !!process.env.DESSINS_PHOTOS, BREF = !!process.env.DESSINS_BREF;
 
 // les états d'un module, joués par CPython : { etats, refus } (tests/etats_dessins_ecran.py : les états sur sa sortie, un cas
 // construit que le moteur refuse sur sa sortie d'erreur)
@@ -179,7 +180,7 @@ const mettrePolice = (pg, police) => pg.evaluate((p) => {
   s.textContent = p ? `svg text, svg tspan { font-family: "${p}" !important; }` : '';
 }, police);
 
-async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page, etats, compte }) {
+async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page, etats, temoin, compte }) {
   const ctx = await b.newContext({ viewport: FORMATS.pc.viewport, deviceScaleFactor: FORMATS.pc.deviceScaleFactor });
   if (module === 'prix_grues') await semerBasePrix(ctx);
   const notes = {};
@@ -188,12 +189,13 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
   await ctx.addInitScript((notes) => { try { if (!localStorage.getItem('stab.notes.v1')) localStorage.setItem('stab.notes.v1', JSON.stringify(notes)); } catch (e) { /* le contrôle le dira */ } }, notes);
   const pg = await ctx.newPage(), juge = await ctx.newPage(), cdp = await ctx.newCDPSession(pg), erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 200)));
-  const temoins = new Set(), vus = new Set();                     // les formats où le juge a fait ses preuves ; les dessins hors de la toile déjà jugés
+  const vus = new Set();                                          // les dessins hors de la toile déjà jugés
+  let prouve = false;                                             // le juge a fait ses preuves (au format ``temoin``)
   const calme = async (ms = 120) => { await pg.waitForTimeout(ms); await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 120000 }); };
   // (une soudure redessine à la taille de sa toile, 250 ms après qu'elle a changé)
   const poser = async (F, taille) => { await mettreAuFormat(cdp, F, taille); await calme(module === 'soudures' ? 450 : 150); };
   const serres = etats.filter((x) => x.id.includes('-dur-'));
-  const secours = serres.length ? serres : etats.slice(0, 1);
+  const secours = BREF ? [] : serres.length ? serres : etats.slice(0, 1);
 
   for (const x of etats) {
     let panne = '';
@@ -245,9 +247,9 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
         for (const v of siennes) {
           await ouvrirVue(v);
           const res = await juger('#stage', v);
-          if (!temoins.has(format) && res.some((r) => r.textes > 2)) { temoins.add(format); await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
+          if (!prouve && format === temoin && res.some((r) => r.textes > 2)) { prouve = true; await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
         }
-        if (!police && (x === etats[0] || x === etats[etats.length - 1])) {
+        if (!police && !BREF && (x === etats[0] || x === etats[etats.length - 1])) {
           const plein = (on) => pg.evaluate((on) => { const z = document.querySelector('[data-plein]'); if ((z.getAttribute('aria-pressed') === 'true') !== on) z.click(); }, on);
           const revoir = async (ou) => { for (const v of siennes) { await ouvrirVue(v); await juger('#stage', v, ou); } };
           if (await pg.$('[data-plein]')) { await plein(true); await calme(); await revoir('plein écran'); await plein(false); await calme(); }
@@ -283,9 +285,9 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
 }
 
 // ---------------------------------------------------------------- une bibliothèque : chaque rubrique, chaque élément qui se choisit
-async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, compte }) {
+async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, temoin, compte }) {
   const { dit: nom_, ...contexte } = FORMATS[format], dit = (police) => `dessins · ${page} · ${nom_}${police ? ' · police de secours' : ''}`;
-  const polices = SECOURS.formats.includes(format) ? ['', SECOURS.police] : [''];
+  const polices = !BREF && SECOURS.formats.includes(format) ? ['', SECOURS.police] : [''];
   const ctx = await b.newContext(contexte), pg = await ctx.newPage(), juge = await ctx.newPage(), erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 200)));
   await pg.goto(`${BASE}/${page}`);
@@ -296,7 +298,7 @@ async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, compte }) 
   const cliquer = (s) => pg.evaluate(([s, VIS]) => { const z = [...document.querySelectorAll('#bib-corps [data-sel]')].find((x) => x.dataset.sel === s && x.checkVisibility(VIS));
     if (z) z.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); return !!z; }, [s, VIS]);
   const vus = new Set();
-  let premier = true;
+  let premier = format === temoin;
   for (const r of await pg.$$eval('.bib-m[data-rubrique]', (bs) => bs.map((x) => x.dataset.rubrique))) {
     const bilan = Object.fromEntries(polices.map((p) => [p, { fautes: [], scenes: 0, textes: 0 }]));
     const juger = async (nom) => {
@@ -357,6 +359,7 @@ async function jouer({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, cl
   const MODS = Object.fromEntries(Object.entries(registre()).filter(([, m]) => !m.vers)), compte = {};
   const modules = cle ? (MODS[cle] ? [cle] : []) : Object.keys(MODS);
   const pages = cle ? BIBLIOTHEQUES.filter((x) => x === cle) : BIBLIOTHEQUES;
+  const temoinDe = (x, tous) => Object.keys(FORMATS)[tous.indexOf(x) % 3];          // le format où le juge fait ses preuves
   if (cle) verif(`dessins : « ${cle} » est un module ou une bibliothèque du site`, modules.length + pages.length === 1, Object.keys(MODS).concat(BIBLIOTHEQUES).join(', '));
   // (l'application s'ouvre une fois : les états d'un module se suivent dans la même page, le moteur reste chargé)
   const passage = process.env.PASSAGE;
@@ -367,11 +370,11 @@ async function jouer({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, cl
       const etats = process.env.DESSINS_ETATS ? tous.filter((x) => new RegExp(process.env.DESSINS_ETATS).test(x.id)) : tous;
       if (refus.length) verif(`dessins · ${module} : chaque état construit est accepté par le moteur`, false, refus.join(' | ').slice(0, 900));
       if (!etats.length) { verif(`dessins · ${module} : des états à ouvrir (tests/etats_dessins_ecran.py)`, false); continue; }
-      await jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page: MODS[module].page, etats, compte });
+      await jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page: MODS[module].page, etats, temoin: temoinDe(module, Object.keys(MODS)), compte });
     }
   } finally { if (passage === undefined) delete process.env.PASSAGE; else process.env.PASSAGE = passage; }
   for (const page of pages) {
-    for (const format of Object.keys(FORMATS)) await jouerBibliotheque({ b, BASE, OUT, verif, page, format, compte });
+    for (const format of Object.keys(FORMATS)) await jouerBibliotheque({ b, BASE, OUT, verif, page, format, temoin: temoinDe(page, BIBLIOTHEQUES), compte });
   }
   // le compte, une ligne par module et par format : le tableau de la mesure datée (docs/site/mesures/)
   for (const [k, t] of Object.entries(compte)) console.log(`..  compte dessins ${k.replace(/\|/g, ' · ')} : ${t.scenes} dessins, ${t.textes} textes — touchent ${t.touchent}, cachés ${t['caché']}, noyés ${t['noyé']}, hors ${t.hors}, moins de 9 px ${t.petit}, non lus ${t['non lu']}`);
