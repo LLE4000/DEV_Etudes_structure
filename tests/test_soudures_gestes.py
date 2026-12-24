@@ -986,6 +986,8 @@ for quoi, gestes, mot, libre in (("C1", (("config", "C1"), ("params/L_rec", "400
     p1, p2 = phrase(e), phrase(jeu(("prereglage", "perso"), etat=copy.deepcopy(e)))
     if f" · {mot}" not in p1 or f" · {libre}" not in p2 or NC.titre(cas(e), res(e)) != f"{cas(e)['nom']} — {p1}":
         faux.append((quoi, p1, p2))
+    if "tronçons" in p1 and "\u00a0×\u00a0" not in SP.phrase_html(cas(e), res(e), "S1"):          # (« 3 × 60 » ne se coupe pas quand le mot se replie)
+        faux.append((quoi, "« 3 × 60 » se coupe"))
 chk("la phrase, à l'écran et au titre de la note, dit « par tronçons 3 × 60 » et « extérieur seul » : C1, C2, C4, C5, C6 et leurs cordons libres ; une soudure continue ne change pas d'un mot",
     not faux, faux[:2])
 
