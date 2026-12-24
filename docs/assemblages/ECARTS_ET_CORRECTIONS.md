@@ -433,8 +433,8 @@ corrections (C8 à C10) restent à côté, comme au §7.
 - **La formule écrite est celle du calcul** : en catégorie B, la fenêtre écrit `γM3,ser` au glissement (elle écrivait `γM3`).
 - **Une valeur entre parenthèses se lit entière** : la fenêtre de calcul coupait les valeurs à chaque point-virgule, même
   entre parenthèses. Le grugeage court à deux files montrait « Vpl,N,Rd = min(483,4 » au lieu de « min(483,4 ; 390,2) kN »
-  (la plus petite des deux, celle du calcul, manquait) ; le pied de poteau, « C = 343,2 kN en (62 » au lieu de
-  « (62 ; 121) mm ». Aucun calcul ne change (`api_web/assemblages.py`, `couper`).
+  (la plus petite des deux, celle du calcul, manquait) ; deux lignes du pied de poteau perdaient aussi leur fin. Aucun
+  calcul ne change (`api_web/assemblages.py`, `couper`).
 
 ### 10.3 Tests
 

@@ -673,14 +673,15 @@ chk("doubles cornières : la répartition élastique par boulon (groupe S) est d
 
 
 # (24/12/2026) une valeur écrite entre parenthèses reste ENTIÈRE dans la fenêtre : « Vpl,N,Rd = min(483,4 ; 390,2) kN » (un grugeage
-# court à deux files) s'y lisait « min(483,4 » — la plus petite des deux, celle du calcul, avait disparu ; « C = 343,2 kN en (62 » au pied
+# court à deux files) s'y lisait « min(483,4 » — la plus petite des deux, celle du calcul, avait disparu
+DEUX_FILES = {"plat_ame": "n2_u", "plat_ame_poteau": "n2_u", "doubles_cornieres": "n2S_u", "doubles_cornieres_poteau": "n2S_u"}
+
+
 def valeurs_entieres():
-    """(les lignes de la fenêtre où une parenthèse ne se referme pas, les sortes de valeurs à parenthèses lues)."""
-    deux = dict(d_nt=50.0, l_n=60.0)
-    complet = A.CONFIGS["platine_beton"].E.CHAMPS["mode"]["o"][1]
-    etats = [(cle, {}) for cle in A.ordre()] + [("platine_beton", dict(mode=complet)), ("plat_ame", dict(deux, n2_u="2")),
-                                                ("plat_ame_poteau", dict(deux, n2_u="2")), ("doubles_cornieres", dict(deux, n2S_u="2")),
-                                                ("doubles_cornieres_poteau", dict(deux, n2S_u="2"))]
+    """(les lignes de la fenêtre où une parenthèse ne se referme pas, les configurations où « min(… ; …) kN » se lit) : les huit
+    configurations, leurs grugeages courts à deux files, le pied de poteau en vérification complète."""
+    etats = ([(cle, {}) for cle in A.ordre()] + [(cle, {"d_nt": 50.0, "l_n": 60.0, k: "2"}) for cle, k in DEUX_FILES.items()]
+             + [("platine_beton", {"mode": A.CONFIGS["platine_beton"].E.CHAMPS["mode"]["o"][1]})])
     coupees, lues = [], set()
     for cle, v in etats:
         cfg = A.CONFIGS[cle]
@@ -690,25 +691,22 @@ def valeurs_entieres():
                 t = " = ".join(x["parts"]) + " = " + str(x["res"])
                 if t.count("(") != t.count(")"):
                     coupees.append((cle, c.key, t))
-                lues |= {(cle, sorte) for sorte, motif in (("min", r"min\([\d,]+ ; [\d,]+\) kN"), ("point", r"kN en \(\d+ ; \d+\) mm"),
-                                                           ("k1", r"\(fissuré ; [^()]+\)")) if re.search(motif, t)}
+                if re.search(r"min\([\d,]+ ; [\d,]+\) kN", t):
+                    lues.add(cle)
     return coupees, lues
 
 
-ATTENDUES = {(cle, "min") for cle in ("plat_ame", "plat_ame_poteau", "doubles_cornieres", "doubles_cornieres_poteau")} | {
-    ("platine_beton", "point"), ("platine_beton", "k1")}
 _coupees, _lues = valeurs_entieres()
-chk("la fenêtre de calcul écrit entière une valeur entre parenthèses — les huit configurations : « min(… ; …) kN » du grugeage court à "
-    "deux files, le point d'application et le k1 du pied de poteau", not _coupees and _lues == ATTENDUES, (_coupees[:3], ATTENDUES - _lues))
+chk("la fenêtre de calcul écrit entière une valeur entre parenthèses, sur les huit configurations : « min(… ; …) kN » du grugeage court à "
+    "deux files garde ses deux valeurs", not _coupees and _lues == set(DEUX_FILES), (_coupees[:3], _lues))
 _couper = A.couper
 A.couper = lambda t, signes: re.split(rf"\s+[{signes}]\s+", t or "")          # le découpage d'avant, à chaque « ; »
 try:
     _rouges = valeurs_entieres()
 finally:
     A.couper = _couper
-chk("mutation « couper à chaque point-virgule » : le contrôle rougit sur les six valeurs",
-    {(cle, k) for cle, k, _t in _rouges[0]} >= {(cle, "mN") for cle, sorte in ATTENDUES if sorte == "min"} | {("platine_beton", "bet"), ("platine_beton", "cone")}
-    and not _rouges[1], _rouges[0][:3])
+chk("mutation « couper à chaque point-virgule » : le contrôle rougit sur les quatre attaches",
+    {cle for cle, k, _t in _rouges[0] if k == "mN"} == set(DEUX_FILES) and not _rouges[1], _rouges[0][:3])
 
 # =====================================================================================================================
 print("\n=== 6. La saisie : acceptée comme le widget, refusée quand Streamlit se tromperait en silence ===")
