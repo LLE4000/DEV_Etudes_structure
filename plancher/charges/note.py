@@ -654,7 +654,7 @@ class Methode:
             sec = dd.get("section", {})
             desc = f"profilé {sec['profil']}" if sec.get("profil") else f"rectangle {EC.dimension((sec.get('b', 0), sec.get('h', 0)), 'mm')} sur champ"
             f_ = dd.get("f")
-            self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {EC.saisie(dd.get('E', 0))} MPa, "
+            self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {EC.saisie(ET.module_filiere(dd) if dd else 0)} MPa, "
                                    f"f {_valeur_unite(f_, 'MPa', lambda v: _val(v, True))}, "
                                    f"{EC.saisie(f['longueur'], 2)} m — source : {_src(dd.get('source'))}.")
 

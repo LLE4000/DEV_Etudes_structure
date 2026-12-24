@@ -120,7 +120,7 @@ def repartiteurs_disponibles(etat: Dict) -> Dict[str, Dict]:
         out[d["nom"]] = dict(d, type="plateau", origine="livré")
     for nom, p in BIB.profils().items():
         out[nom] = {"nom": nom, "type": "filiere", "origine": "catalogue", "section": {"profil": nom}, "materiau": "S235",
-                    "E": 210000.0, "f": None, "masse": p.get("masse", 0.0), "source": "acier/donnees/profiles.json"}
+                    "E": BIB.E_ACIER, "f": None, "masse": p.get("masse", 0.0), "source": "acier/donnees/profiles.json"}
     for d in etat["fiches"].get("repartiteurs", []):
         out[d["nom"]] = dict(d, origine="fiche")
     return out
@@ -173,11 +173,20 @@ def ajouter_fiche_hourdis(etat: Dict, cas: Dict, nom: str) -> Dict:
 
 
 # ---------------------------------------------------------------- construction des objets du moteur
+def module_filiere(d: Dict) -> float:
+    """E (MPa) d'une filière : celui de sa fiche, sinon celui de son matériau (``BIB.module_E``) ; ni l'un ni l'autre (OSB,
+    « Autre ») est une donnée manquante — un E absent valait 210 000 MPa quel que soit le matériau (24/12/2026)."""
+    E = d.get("E") or BIB.module_E(d.get("materiau"))
+    if not E:
+        raise ValueError(f"Filière « {d['nom']} » : module E absent, à renseigner dans la fiche.")
+    return float(E)
+
+
 def _section_filiere(d: Dict) -> Tuple[float, float, float]:
     """(EI kN·m², W_el cm³, b_semelle m) d'une fiche de filière : profilé du
     catalogue, ou rectangle b × h (mm) posé sur champ (I = b·h³/12, W = b·h²/6)."""
     sec = d.get("section", {})
-    E = float(d.get("E") or 210000.0)
+    E = module_filiere(d)
     if sec.get("profil"):
         p = BIB.profils()[sec["profil"]]
         return E * 1e3 * p["Iy"] * 1e-8, float(p["Wel"]), p["b"] / 1e3
@@ -231,6 +240,26 @@ def avis_f_enregistre(d: Dict, ep: float) -> Optional[str]:
             f"({src.split(' (')[0]}, {src.rsplit('), ', 1)[-1]}) : à vérifier.")
 
 
+ECART_E = (0.5, 1.5)          # le rapport admis entre le E d'une fiche et celui de son matériau (une valeur de calcul, une classe voisine)
+E_OSB_MAX = 30000.0           # MPa : au-delà, ce n'est pas celui d'un panneau (quelques milliers)
+
+
+def avis_E_enregistre(d: Dict) -> Optional[str]:
+    """L'avis d'une fiche de FILIÈRE dont le E enregistré n'est pas celui de son matériau : avant le 24/12/2026, la fiche
+    « Nouvel élément » proposait 210 000 MPa et les gardait sous un bois. La valeur n'est PAS changée, le calcul l'emploie (elle a
+    pu être saisie) ; l'écran et la note le DISENT, comme ``avis_f_enregistre``. « Autre » n'a pas de E à comparer. None sinon."""
+    E, mat = d.get("E"), d.get("materiau")
+    try:
+        E = float(E) if E else 0.0
+    except (TypeError, ValueError):
+        return None                   # un E illisible : le calcul le refuse lui-même (fiches_illisibles)
+    ref = BIB.module_E(mat)
+    if not E or (ref is None and not (mat == "OSB" and E >= E_OSB_MAX)) or (ref and ECART_E[0] <= E / ref <= ECART_E[1]):
+        return None
+    return (f"« {d['nom']} » : E = {EC.saisie(E)} MPa enregistré, "
+            + (f"{EC.saisie(ref)} MPa pour ce matériau ({mat})" if ref else f"celui d'un métal, pour un panneau ({mat})") + " : à vérifier.")
+
+
 # les données numériques d'une fiche de répartiteur (plateau, filière) que le calcul lit comme des nombres
 CHAMPS_NUMERIQUES = (("f", "résistance f"), ("E", "module E"), ("t", "épaisseur t"), ("A", "dimension A"),
                      ("Bp", "dimension Bp"), ("masse", "masse"))
@@ -262,8 +291,9 @@ def fiches_illisibles(etat: Dict, cas: Dict) -> List[str]:
 
 
 def avis_materiau(etat: Dict, cas: Dict) -> List[str]:
-    """Les avis ``avis_f_enregistre`` des répartiteurs EMPLOYÉS par le cas (plateaux sous ses appuis, filières posées),
-    une fois par fiche, dans l'ordre du cas : l'écran (``_alertes``) et la note (colonne des hypothèses) les écrivent."""
+    """Les avis ``avis_f_enregistre`` des répartiteurs EMPLOYÉS par le cas (plateaux sous ses appuis, filières posées) et
+    ``avis_E_enregistre`` de ses filières, une fois par fiche, dans l'ordre du cas : l'écran (``_alertes``) et la note
+    (colonne des hypothèses) les écrivent."""
     dispo = repartiteurs_disponibles(etat)
     vus, out = set(), []
     noms = [rp["nom"] for rp in cas.get("repartiteurs", {}).values() if rp.get("type") == "plateau"] \
@@ -277,9 +307,7 @@ def avis_materiau(etat: Dict, cas: Dict) -> List[str]:
             ep = float(d["t"]) if d.get("type") == "plateau" else epaisseur_filiere(d)
         except (KeyError, TypeError, ValueError):
             continue
-        a = avis_f_enregistre(d, ep)
-        if a:
-            out.append(a)
+        out.extend(a for a in (avis_f_enregistre(d, ep), None if d.get("type") == "plateau" else avis_E_enregistre(d)) if a)
     return out
 
 

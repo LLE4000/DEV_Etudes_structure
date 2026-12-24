@@ -21,6 +21,7 @@ from typing import Dict, List, Optional, Tuple
 from acier import materiaux as MA
 from acier.formats import F
 from beton.hourdis import catalogue as KH
+from bois.poutre import donnees as BD
 from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, Chape, RD, EN_TRAVERS
 
 _ICI = os.path.dirname(os.path.abspath(__file__))
@@ -138,6 +139,21 @@ def plateaux(extra: Optional[List[Dict]] = None) -> Dict[str, Plateau]:
 def aciers() -> Dict[str, Dict]:
     """Les nuances de la bibliothèque des aciers (leurs NOMS : f_y et f_u se lisent selon l'épaisseur, ``fy_piece``)."""
     return {a["n"]: a for a in _lire_racine(os.path.join("acier", "donnees", "bibliotheques.json"))["aciers"]}
+
+
+E_ACIER = 210000.0                                    # MPa, EN 1993-1-1 §3.2.6
+CLASSES_BOIS = {"Bois C24": "C24", "Azobé": "D70"}    # les bois du menu et leur classe (EN 338:2016)
+
+
+def module_E(materiau: Optional[str]) -> Optional[float]:
+    """E (MPa) d'un élément de répartition selon son MATÉRIAU : un acier, 210 000 ; un bois, E_0,mean de sa classe, lu à sa
+    source (``bois/poutre/donnees.py`` : C24 11 000, azobé — D70 — 20 000). None pour l'OSB et « Autre » : il se saisit. La
+    raideur d'une filière décide du partage entre les éléments : 210 000 laissé sous un bois la rendait 10 à 19 fois trop raide,
+    et l'élément chargé paraissait déchargé (second audit, 24/12/2026, BOIS-07)."""
+    if materiau in aciers():
+        return E_ACIER
+    classe = CLASSES_BOIS.get(materiau)
+    return BD.CLASSES[classe]["E0_mean"] if classe else None
 
 
 def paroi_profil(p: Dict) -> float:

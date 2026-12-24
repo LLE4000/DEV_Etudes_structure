@@ -331,7 +331,9 @@ def _relire_site(s) -> Dict:
         for k in ("nom", "source", "profil"):
             _texte(fr_[k], "")
         for k in ("f", "E", "masse", "A", "B", "t"):
-            _nombre(fr_[k], "")
+            _nombre(fr_[k], "", nul=k == "E")
+        if fr_["E"] == BIB.E_ACIER and fr_["materiau"] not in BIB.aciers():
+            fr_["E"] = BIB.module_E(fr_["materiau"])       # une fiche en cours d'avant le 24/12/2026 : le E proposé était celui de l'acier
         d["fiche_rep"] = fr_
     except (ValueError, KeyError, TypeError):
         pass
@@ -490,7 +492,7 @@ CHAMPS_APPUI_FICHE = {"nom": _S("texte"), "dx": _S("nombre", "dx", "m"), "dy": _
                       "P": _S("nombre", "Charge P", "kN", mini=0.0), "phi": _S("nombre", "φ", "", mini=0.0, strict=True)}
 CHAMPS_FICHE_REP = {"nom": _S("texte"), "source": _S("texte"), "type": _S("choix", options=[("plateau", "Plateau"), ("filiere", "Filière")]),
                     "materiau": _S("choix", options=[(m, m) for m in OP.MATERIAUX]),
-                    "f": _S("nombre", "f", "MPa", mini=0.0), "E": _S("nombre", "E", "MPa", mini=0.0, strict=True),
+                    "f": _S("nombre", "f", "MPa", mini=0.0), "E": _S("nul", "E", "MPa", mini=0.0, strict=True),
                     "masse": _S("nombre", "Masse", "", mini=0.0), "A": _S("nombre", "A ou b", "mm", mini=0.0, strict=True),
                     "B": _S("nombre", "B ou h", "mm", mini=0.0, strict=True), "t": _S("nombre", "Épaisseur t", "mm", mini=0.0, strict=True)}
 
@@ -884,7 +886,10 @@ def _note(etat: Dict, ch: List, v) -> Optional[str]:
         spec = CHAMPS_FICHE_REP[ch[1]]
         if spec["sorte"] == "choix" and _meme_choix(spec, v, fr_[ch[1]]):
             return None
-        return _ecrire(fr_, ch[1], spec, v)
+        msg = _ecrire(fr_, ch[1], spec, v)
+        if msg is None and ch[1] == "materiau":
+            fr_["E"] = BIB.module_E(fr_["materiau"])       # E suit le matériau, comme f_y la nuance ; vide (OSB, « Autre ») : à saisir
+        return msg
     return f"Champ inconnu : note/{'/'.join(map(str, ch))}"
 
 
@@ -910,6 +915,8 @@ def _enregistrer_rep(etat: Dict, fr_: Dict) -> Optional[str]:
     autre = next((d for d in etat["fiches"]["repartiteurs"] if d["nom"] == nom and d.get("type") != fr_["type"]), None)
     if autre:
         return f"« {nom} » est déjà une fiche d'un autre type : choisir un autre nom"
+    if fr_["type"] == "filiere" and not fr_["E"]:
+        return f"Module E de la filière à renseigner ({fr_['materiau']}) : sa raideur partage la charge entre les éléments."
     fiche = OP.fiche_repartiteur(fr_["type"], fr_["nom"], fr_["materiau"], fr_["f"], fr_["E"], fr_["masse"], fr_["source"],
                                  fr_["A"], fr_["B"], fr_["t"], fr_["profil"])
     etat["fiches"]["repartiteurs"].append(fiche)
@@ -1283,7 +1290,8 @@ def _sec_bibliotheque(etat: Dict) -> str:
            + L("Matériau", C.choix(["note", "fiche_rep", "materiau"], fr_["materiau"], [(m, m) for m in OP.MATERIAUX]), full=True)
            + L("résistance", _num(["note", "fiche_rep", "f"], fr_["f"], "MPa", mini=0), "f",
                "f_y/γ_M0 (acier) ou f_m,d (bois, OSB) ; 0 : f_y de la nuance (S235, S355) à l'épaisseur de l'élément (tableau 3.3 ANB), sinon à renseigner — sans elle, l'élément ne se calcule pas.")
-           + L("module d'Young", _num(["note", "fiche_rep", "E"], fr_["E"], "MPa"), "E", "Filière : raideur EI ; plateau : sans effet.")
+           + L("module d'Young", _num(["note", "fiche_rep", "E"], fr_["E"], "MPa"), "E", "Suit le matériau ; OSB, « Autre » : à saisir pour une filière "
+               "(sa raideur EI partage la charge) ; plateau : sans effet.")
            + L("masse", _num(["note", "fiche_rep", "masse"], fr_["masse"], "kg" if plateau else "kg/m", mini=0), "")
            + (L("dimension A", _num(["note", "fiche_rep", "A"], fr_["A"], "mm"), "A") + L("dimension B", _num(["note", "fiche_rep", "B"], fr_["B"], "mm"), "B")
               + L("épaisseur", _num(["note", "fiche_rep", "t"], fr_["t"], "mm"), "t") if plateau else
@@ -2208,6 +2216,9 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
     ("plus grand que la portée", "Section 2 « Prédalle » : l'entraxe des étais, au plus la portée L."),
     ("dépasse le plancher", "Section 4 « Répartiteurs » : la position, la longueur ou l'orientation de la filière."),
     ("résistance f absente (fy/γM0", "Section 4 : un autre élément pour cette filière, ou section 5 une fiche de filière avec sa résistance f."),
+    ("module E absent", "Section 4 : un autre élément pour cette filière, ou section 5 une fiche de filière avec son module E."),
+    ("MPa enregistré, ", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément (E suit le matériau), ou garder E s'il a été "
+                         "saisi à dessein."),
     ("résistance de flexion f absente","Section 3 : un autre répartiteur sous cet appui, ou section 5 une fiche de plateau avec sa résistance f."),
     ("Empreinte plus grande que le plateau", "Section 3 : un plateau plus grand que la semelle de l'appui."),
     ("même référence", "Section 3 : deux charges portent la même référence (fichier modifié à la main) : en retirer une."),

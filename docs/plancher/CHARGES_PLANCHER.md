@@ -662,3 +662,14 @@ elle n'est pas chiffrée. Le taux de l'élément (plan, étançons, proposition 
 SP 200-6X posés, L 7,2 m : 40 kN en (0,5 ; 3,9), 85 → 148 % ; 55 kN sur le joint, la position proposée par défaut, 68 → 131 % ;
 SP 200-5-2X, 45 kN en (0,6 ; 5,1), 88 → 154 % ; SP 265-6X, 80 kN sur le joint, 67 → 114 %. Sur 250 états « posés » dits
 conformes tirés par la contre-vérification, 55 dépassaient V_Rd : 0 aujourd'hui. Aucun cas gelé n'a de hourdis posés.
+
+**BOIS-07 · Le module E d'une filière suit son matériau (EN 338 ; étude § 5.2 : la rigidité relative décide du partage).** La
+fiche « Nouvel élément » proposait 210 000 MPa et les gardait quand on choisissait un bois : la filière, 10 à 19 fois trop
+raide, partageait la charge presque également et l'élément chargé paraissait déchargé. E se lit maintenant au même endroit que
+le matériau (`bibliotheque.module_E`) : 210 000 MPa pour un acier, E_0,mean de la classe pour un bois, lu dans
+`bois/poutre/donnees.py` — C24 11 000, azobé (D70) 20 000 ; vide pour l'OSB et « Autre », et exigé pour une filière. Un E absent
+d'un fichier vaut celui du matériau, ou « module E absent » (plus jamais 210 000 par défaut). Une fiche déjà enregistrée garde
+SA valeur, que le calcul emploie ; si elle sort de 0,5 à 1,5 fois celle de son matériau, un avis rouge le dit à l'écran et dans
+la note (`etat.avis_E_enregistre` ; une valeur de calcul ou une classe voisine n'en reçoit pas ; « Autre » n'a pas de E à
+comparer ; E ne sert pas à un plateau). SP 265-6X, L 7,2 m : C24 150 × 300, 40 kN, 84 → 101 % ; azobé 150 × 200, 35 kN, 82 → 103 %.
+Sur 200 filières en bois à E laissé, dites conformes, 27 dépassaient 100 % avec le vrai E.

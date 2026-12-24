@@ -645,6 +645,97 @@ def b08_ecran():
 essai("BOIS-08 · la liste, la fenêtre de H4 (T_Ed, V_ET, somme), l'étançon et la méthode ; la filière proposée tient compte de la torsion", b08_ecran)
 
 
+# ------------------------------------------------------------------ BOIS-07 · le module E d'une filière en bois
+print("\n=== BOIS-07 · le module E d'une filière suit son matériau ===")
+
+
+def fiche(materiau, f, b, h, nom="Poutre bois", type_="filiere", *plus):
+    """La fiche « Nouvel élément » remplie comme à l'écran, sans toucher E (sauf ``plus``)."""
+    return ((["note", "fiche_rep", "type"], type_), (["note", "fiche_rep", "nom"], nom), (["note", "fiche_rep", "materiau"], materiau),
+            (["note", "fiche_rep", "f"], f), (["note", "fiche_rep", "A"], b), (["note", "fiche_rep", "B"], h)) + plus \
+        + ((["note", "fiche_rep", "enregistrer"], "1"),)
+
+
+def b07_etats():
+    """SP 265-6X (g 3,83, E·I = 38 214 × 1,467·10⁻³ = 56 060 kN·m², M_Rd 106), L = 7,2 m : k = 48·E·I/L³ = 7 209 kN/m. Filière C24 150 × 300
+    sur champ, E = 11 000 MPa : EI_f = 3 712,5 kN·m² ; β = 0,5 + 7 209 × 1,728/(6 × 3 712,5) = 1,059, H4 porte 40 × 1,059/2,059 = 20,58 kN
+    (et 13,84 avec les 210 000 MPa de l'acier) ; M_Ed = 8,005 × 7,2²/8 + 1,5 × 20,58 × 7,2/4 = 51,87 + 55,56 = 107,4 : 101,3 %.
+    Azobé (D70, E = 20 000) 150 × 200, 35 kN : EI_f = 2 000, β = 1,538, 21,21 kN ; 51,87 + 57,27 = 109,1 : 103,0 %."""
+    vus = {}
+    for mat, f, h, P in (("Bois C24", "14,8", "300", "40"), ("Azobé", "35", "200", "35")):
+        e = note(*fiche(mat, f, "150", h), *hourdis("7,2", "SP 265-6X"), *etancon(P, "3,6", "4,2"), *filiere("Poutre bois", "3,6", "3,6", "4,2"))
+        r = calc(e)
+        vus[mat] = (e["fiches"]["repartiteurs"][0]["E"], round(portee(r)[0], 2), round(h4(r)["M_Q"] * 1.5 + h4(r)["w_g"] * 7.2 ** 2 / 8 * 1.35, 1), ecran(e)[1])
+    return vus == {"Bois C24": (11000.0, 20.58, 107.4, "Non conforme"), "Azobé": (20000.0, 21.21, 109.1, "Non conforme")}, vus
+
+
+essai("BOIS-07 · fiche « filière, Bois C24 » 150 × 300 sans toucher E, 40 kN : avant E = 210 000, « Conforme · 84 % » → après 11 000 MPa, "
+      "101 % ; azobé 150 × 200, 35 kN : 82 → 103 %", b07_etats)
+
+
+def b07_suit():
+    """E suit le matériau choisi, dans les deux sens ; vide pour l'OSB et « Autre », et exigé pour une filière — pas pour un plateau,
+    dont E ne sert pas."""
+    e, vus = W.nouvel_etat(), []
+    for mat in ("Bois C24", "S355", "Azobé", "OSB", "S235", "Autre"):
+        W._faire(e, (["note", "fiche_rep", "materiau"], mat))
+        vus.append(e["site"]["fiche_rep"]["E"])
+    refus = [W.modifier(note(*fiche(m, "20", "100", "200")[:-1]), ["note", "fiche_rep", "enregistrer"], "1") for m in ("OSB", "Autre")]
+    saisi = note(*fiche("OSB", "20", "100", "200", "L", "filiere", (["note", "fiche_rep", "E"], "4930")))["fiches"]["repartiteurs"][0]["E"]
+    plaque = note(*fiche("OSB", "20", "600", "600", "P", "plateau"))["fiches"]["repartiteurs"][0]["E"]
+    en_cours = W._relire_site({"fiche_rep": {"type": "filiere", "nom": "x", "materiau": "Bois C24", "E": 210000.0}})["fiche_rep"]["E"]
+    return (vus == [11000.0, 210000.0, 20000.0, None, 210000.0, None] and all(m and "Module E de la filière à renseigner" in m for m in refus)
+            and saisi == 4930.0 and plaque is None and en_cours == 11000.0), (vus, refus, saisi, plaque, en_cours)
+
+
+essai("BOIS-07 · E suit le matériau (C24 11 000, azobé 20 000, acier 210 000) ; vide et exigé d'une filière en OSB ou « Autre »", b07_suit)
+
+
+def ancienne(materiau, E, type_="filiere"):
+    """Une fiche d'avant, telle qu'un fichier la garde."""
+    d = {"nom": "Ancienne", "type": type_, "materiau": materiau, "f": 14.8, "E": E, "masse": 20.0, "source": ""}
+    d.update({"section": {"b": 150.0, "h": 300.0}} if type_ == "filiere" else {"t": 60.0, "A": 600.0, "Bp": 600.0})
+    if E is None:
+        del d["E"]
+    e = W.nouvel_etat()
+    e["fiches"]["repartiteurs"].append(d)
+    pose = filiere("Ancienne", "3,6", "3,6", "4,2") if type_ == "filiere" else ((["appuis", 0, "repartiteur"], "plateau:Ancienne"),)
+    return W._faire(e, *hourdis("7,2", "SP 265-6X"), *etancon("40", "3,6", "4,2"), *pose)
+
+
+def b07_anciennes():
+    """Une fiche déjà enregistrée qui se contredit garde SA valeur (le calcul l'emploie : 13,84 kN sur H4), et un avis rouge le dit, à l'écran
+    et dans la note ; pas d'avis pour une valeur plausible (E_0,05 d'un C24, 17 000 d'un azobé), ni pour « Autre », ni pour un plateau.
+    Sans E : celui du matériau, ou une donnée manquante nommée — jamais 210 000 MPa sous un bois."""
+    e = ancienne("Bois C24", 210000.0)
+    r_, p1 = nu(W.resultat(e)["resultat"]), pages(e)[0]
+    avis = {(m, E, t): len(W._calculer(x, W._cas(x)).get("avis", ["erreur"])) for m, E, t in (
+        ("Bois C24", 210000.0, "filiere"), ("Bois C24", 7400.0, "filiere"), ("Azobé", 17000.0, "filiere"), ("Azobé", 210000.0, "filiere"),
+        ("OSB", 210000.0, "filiere"), ("OSB", 4930.0, "filiere"), ("Autre", 210000.0, "filiere"), ("S235", 11000.0, "filiere"),
+        ("S235", 210000.0, "filiere"), ("Bois C24", 210000.0, "plateau")) for x in (ancienne(m, E, t),)}
+    sans = portee(calc(ancienne("Bois C24", None)))[0]
+    osb = nu(W.resultat(ancienne("OSB", None))["resultat"])
+    dit = "« Ancienne » : E = 210 000 MPa enregistré, 11 000 MPa pour ce matériau (Bois C24) : à vérifier."
+    return (pres(portee(calc(e))[0], 13.84, 1e-3) and dit in r_ and "Où compléter" in r_ and dit in p1.replace("\u202f", " ")
+            and list(avis.values()) == [1, 0, 0, 1, 1, 0, 0, 1, 0, 0] and pres(sans, 20.58, 1e-3) and "module E absent" in osb), (r_[:500], avis, sans, osb[:200])
+
+
+essai("BOIS-07 · fiche ancienne (bois à 210 000 MPa) : la valeur gardée, un avis rouge à l'écran et dans la note ; E absent : celui du matériau, "
+      "ou « module E absent »", b07_anciennes)
+
+
+def b07_relation():
+    """La relation que le défaut violait : plus la filière est raide, moins l'élément chargé porte — de toute la charge (E → 0) au tiers
+    (E → ∞, trois éléments égaux). Et E d'un bois du menu est celui de sa classe dans le module « Poutre bois »."""
+    from bois.poutre import donnees as D
+    parts = [portee(calc(ancienne("Autre", E)))[0] / 40.0 for E in (50.0, 1000.0, 11000.0, 20000.0, 70000.0, 210000.0, 1e9)]
+    return (parts == sorted(parts, reverse=True) and parts[0] > 0.95 and pres(parts[-1], 1 / 3, 1e-3)
+            and BIB.module_E("Bois C24") == D.CLASSES["C24"]["E0_mean"] and BIB.module_E("Azobé") == D.CLASSES["D70"]["E0_mean"]), parts
+
+
+essai("BOIS-07 · relation : la part de l'élément chargé décroît quand E croît, de toute la charge au tiers ; E du menu = la classe EN 338", b07_relation)
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])
