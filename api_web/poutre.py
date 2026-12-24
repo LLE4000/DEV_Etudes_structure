@@ -1254,6 +1254,12 @@ CORRIGER = {"lit": "réduire le nombre de barres ou leur Ø, ou élargir la sect
             "enrobage_etrier": "augmenter l'enrobage (c ≥ max(Ø étrier ; 10 mm) + Δc<sub>dev</sub>)",
             "rho_w": "réduire le pas ou augmenter le Ø des étriers (ρ<sub>w</sub> ≥ 0,08·√f<sub>ck</sub> / f<sub>yk</sub>)",
             "brins": "ajouter un cadre intérieur ou une épingle (rubrique Étriers)"}
+# … et son nom court, là où le sélecteur d'armatures dit ce qu'une disposition rendrait non conforme (les vérifications :
+# COURTS) ; mêmes clés que CORRIGER
+NON_CONFORMES = {"lit": "espacement entre barres", "entre_lits": "espacement entre lits", "cadre": "barres hors de l'étrier",
+                 "cadre_v": "barres dans l'enrobage", "faces": "espacement entre faces", "laterales": "armatures latérales",
+                 "enrobage": "enrobage", "enrobage_etrier": "enrobage des étriers", "rho_w": "étriers minimaux",
+                 "brins": "écartement des brins"}
 # (l'angle sans barre et l'épingle sans barre haute le disent déjà dans leur texte : « barres de montage à prévoir »)
 EXAMINER = {"superposes": "choisir la répartition « Superposée », ou justifier",
             "position_cadre": "choisir les barres du cadre parmi celles du lit 1",
@@ -1652,13 +1658,13 @@ def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional
 def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     """Les dispositions d'un lit pour une face d'une section, triées par section d'acier, calculées par le moteur.
     Celles qui ne se POSENT pas (barres qui se chevauchent ou sortent de l'étrier : « possible » faux) ne sont pas
-    proposées ; la ★ va à la plus petite section qui tient ET respecte l'espacement minimal (à défaut, qui tient)."""
+    proposées ; la ★ va à la plus petite section qui tient, se pose et ne laisse rien non conforme (« optimal » du
+    moteur) ; ce qu'une disposition rendrait non conforme est dit sur sa ligne, rouge."""
     face, i = role.split("-")
     p = _poutre(etat)
     s = p["sections"][int(i)]
     cands = [c for c in MO.candidats_armatures(p, s["nom"], face) if c["possible"] or c["retenue"]]
-    opt = next((c for c in cands if c["ok"] and c["possible"] and not c["serree"]), None) or next((c for c in cands if c["ok"] and c["possible"]), None)
-    i_o = cands.index(opt) if opt else 0
+    i_o = next((k for k, c in enumerate(cands) if c["optimal"]), 0)
     i_c = next((k for k, c in enumerate(cands) if c["retenue"]), i_o)
 
     def prop(c):
@@ -1670,9 +1676,13 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
             t += " · <b>espacement sous le minimum de l'EC2 (non conforme)</b>"
         if not c["possible"]:
             t += " · <b>ne se pose pas (barres trop serrées)</b>"
+        for mot, cles in (("rend", c["degrade"]), ("laisse", c["laisse"])):          # (BETO-05 : l'enrobage, la hauteur…)
+            if cles:
+                t += f" · <b>{mot} non conforme : {', '.join(NON_CONFORMES.get(k) or COURTS[k].lower() for k in cles)}</b>"
         return t
-    rows = [{"nom": c["nom"], "col": C.fr(c["aire"], 0), "taux": C.pct(min(c["taux"], 9.99)), "niveau": "r" if c["etat"] == MO.NOK else C.niveau(c["taux"]),
-             "cur": c["retenue"], "opt": c is opt, "prop": prop(c)} for c in cands]
+    rows = [{"nom": c["nom"], "col": C.fr(c["aire"], 0), "taux": C.pct(min(c["taux"], 9.99)),
+             "niveau": "r" if c["etat"] == MO.NOK or c["degrade"] or c["laisse"] else C.niveau(c["taux"]),
+             "cur": c["retenue"], "opt": c["optimal"], "prop": prop(c)} for c in cands]
     face_txt = "inférieure" if face == "inf" else "supérieure"
     # (« Armature inférieure » : le mot des dalles, E15)
     return C.selecteur(role, f"Armature {face_txt} · section {C.esc(s['nom'])}", "un lit · triées par section d'acier · un clic retient la disposition",

@@ -232,9 +232,26 @@ chk("… aucune disposition impossible (barres qui se chevauchent) n'est propos�
     not [n for _, _, n, _ in rows if not next(c_ for c_ in MO.candidats_armatures(etat["poutres"][0], "A", "inf") if c_["nom"] == n)["possible"]])
 chk("triées par section d'acier croissante", aires == sorted(aires), aires[:6])
 chk("une seule disposition retenue : 2Ø16, celle de la section", [n for cur, _, n, _ in rows if cur] == ["2Ø16"], [n for cur, _, n, _ in rows if cur])
+# (le harnais SUIT, audit du 23/12/2026, BETO-05 : l'étoile allait à 2Ø32, la seule section qui tient et se pose ici à
+#  l'espacement de l'EC2 — et qui rend l'enrobage non conforme : 30 + 10 = 40 mm pour 32 + 10 ; il n'y a plus d'étoile, et sa ligne
+#  le dit. Avec 30 cm de large, elle va à la première qui tient, se pose et ne rend rien non conforme)
 best = next((c_["nom"] for c_ in cands if c_["ok"] and c_["possible"] and not c_["serree"]), None)
-chk("l'étoile est la plus petite section qui tient et se pose à l'espacement de l'EC2", [n for _, opt, n, _ in rows if opt] == ([best] if best else []),
-    ([n for _, opt, n, _ in rows if opt], best))
+chk("la seule section qui tient et se pose, 2Ø32, rendrait l'enrobage non conforme : aucune étoile, et sa ligne le dit",
+    best == "2Ø32" and not [n for _, opt, n, _ in rows if opt]
+    and re.search(r'data-choix="2Ø32" data-prop="[^"]*rend non conforme : enrobage', s["html"]) is not None, ([n for _, opt, n, _ in rows if opt], best))
+e_large = saisir(etat, "b", "30")["etat"]
+cands_l = [c_ for c_ in MO.candidats_armatures(e_large["poutres"][0], "A", "inf") if c_["possible"]]
+avant_l = {v["cle"] for v in MO.verifier(e_large["poutres"][0])["sections"][0]["verifications"] if v["etat"] == MO.NOK}
+for c_ in cands_l:
+    q_ = copy.deepcopy(e_large["poutres"][0])
+    q_["sections"][0]["inf"] = [{"n": c_["n"], "d": c_["d"]}]
+    s_ = MO.verifier(q_)["sections"][0]
+    c_["sans_defaut"] = (all(i_["etat"] != "nok" for i_ in s_["dispositions"]["items"])
+                         and all(v["etat"] != MO.NOK or v["cle"] in avant_l - {"inf"} for v in s_["verifications"]))
+best_l = next((c_["nom"] for c_ in cands_l if c_["sans_defaut"]), None)
+opt_l = re.findall(r'<button class="pk-row(?: cur)? opt" data-choix="([^"]+)"', req(module="poutre", action="selecteur", etat=e_large, role="inf-0")["html"])
+chk(f"l'étoile est la plus petite section qui tient, se pose à l'espacement de l'EC2 et ne rend rien non conforme ({best_l}, 30 cm de large)",
+    best_l == "4Ø20" and opt_l == [best_l], (opt_l, best_l))
 r2 = req(module="poutre", action="choisir", etat=etat, role="inf-0", nom=best)
 v2 = next(v for v in MO.verifier(r2["etat"]["poutres"][0])["sections"][0]["verifications"] if v["cle"] == "inf")
 chk(f"choisir {best} le pose en un lit et recalcule : la face inférieure passe",

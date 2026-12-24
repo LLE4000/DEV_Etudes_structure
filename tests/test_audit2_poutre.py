@@ -13,6 +13,16 @@ BETO-03 · les armatures latérales d'une poutre envoyée au taux d'armature : n
     30 × 100, 2Ø16, étrier Ø10 : 90,4 → 3 par face, 21,97 kg (avant : 2).
   Le lien écrit entre les deux calculs : barres du taux = Σ (kg/m de la section × l) − c × (kg/m de la première + de la dernière).
 
+BETO-05 · l'étoile du sélecteur d'armatures : la plus petite section qui tient, se pose et ne rend rien non conforme. À la main,
+  par défaut (C30/37, γ_s 1,5, 2Ø16 en haut), étrier Ø8 tous les 15 cm, le lit à y = ⌈c + Ø_étr + Ø/2 + 1 cm⌉ au ½ cm, d = h − y :
+  acier A_s ≥ M / (500/1,5 · 0,9·d) ; enrobage c + Ø_étr ≥ Ø + 10 mm (EN 1992-1-1 § 4.4.1.2(3), Δc_dev = 10) ; hauteur
+  √(M / (12,96·b·0,1709)) + y ≤ h :
+    40 × 60, c 2,5, M 220 : 1 346 mm² en Ø20 (d 54,5), 1 358 en Ø25 (d 54). 3Ø25 (1 473) : 25 + 8 = 33 mm < 35 → 5Ø20 (1 571) ;
+    30 × 80, c 2,5, M 294 : 1 315 et 1 324 mm², la même chose → 5Ø20 ;
+    40 × 60, c 3, M 258 : 1 593 mm² en Ø20 (d 54), 1 607 en Ø32 (d 53,5). 2Ø32 (1 608) : 38 mm < 42, et 54,0 + 6,5 = 60,5 > 60 cm
+      → 6Ø20 (1 885 ; 38 ≥ 30, 54,0 + 6,0 = 60,0) ;
+    40 × 60, c 2,5, M 226, 6Ø20 déjà posées et conformes : 1 382 mm² → 5Ø20 (avant : 3Ø25, « Non conforme »).
+
     /usr/bin/python3.12 tests/test_audit2_poutre.py
 """
 import copy
@@ -149,6 +159,89 @@ chk("BETO-03 · … et le lien écrit entre les deux masses est tenu à 10⁻⁹
 chk("BETO-03 · des latérales IMPOSÉES dans la poutre arrivent telles quelles (2 Ø12 par face), et aucune quand on en impose zéro",
     lambda: [(x["n"], x["d"]) for x in envoyee(saisie((S + ["laterales", "n"], "2"), (S + ["laterales", "d"], "12"), *ALLUME))[1]["barres"] if x["famille"] == "peau"] == [(2, 12)]
     and not any(x["famille"] == "peau" for x in envoyee(saisie((["h"], "100"), (S + ["laterales", "n"], "0"), *ALLUME))[1]["barres"]))
+
+
+# ====================================================================== BETO-05
+print("\n=== BETO-05 · l'étoile du sélecteur d'armatures ne rend jamais la poutre non conforme ===")
+RESISTANCES = {"C25/30": (10.37, .1513), "C30/37": (12.96, .1709), "C35/45": (15.56, .1868)}   # (α_b, μ à 500 N/mm²)
+
+
+def etoile_main(b, h, c, etr, beton, m, d_haut):
+    """(la disposition que l'étoile doit donner à la face inférieure, ce qu'aucune disposition ne lève), en cm, mm et kN·m, sans rien
+    lire du moteur. Ce que TOUTES les dispositions laissent faux (la hauteur, quand M est trop grand pour la section ; l'enrobage, quand les
+    barres du haut le commandent) ne vient pas de ce choix : il n'en écarte aucune."""
+    ab, mu = RESISTANCES[beton]
+    liste = []
+    for a, n, d in sorted((n * math.pi * d * d / 4, n, d) for n in range(2, 7) for d in (10, 12, 16, 20, 25, 32)):
+        y = math.ceil(round((c + etr / 10 + d / 20 + 1) / 0.5, 6)) * 0.5
+        jour = (b * 10 - 2 * (c * 10 + etr) - n * d) / (n - 1)
+        fautes = {k for k, tenu in (("enrobage", c * 10 + etr >= max(d, d_haut) + 10 - 1e-9),
+                                    ("hauteur", math.sqrt(m * 1e6 / (ab * b * 10 * mu)) / 10 + y <= h + 1e-9)) if not tenu}
+        if jour > 0:
+            liste.append((f"{n}Ø{d}", a >= m * 1e6 / (500 / 1.5 * 0.9 * (h - y) * 10) and jour >= max(d, 25) - 1e-9, fautes))
+    communes = set.intersection(*(f for _, _, f in liste))
+    return next((nom for nom, tient, f in liste if tient and f <= communes), None), communes
+
+
+def etoile(e):
+    """La disposition que l'écran marque ★ pour la face inférieure (None : aucune)."""
+    m = re.search(r'<button class="pk-row(?: cur)? opt" data-choix="([^"]+)"', PO.selecteur(e, "inf-0"))
+    return m.group(1) if m else None
+
+
+def poutre5(b, h, c, etr, m, *plus):
+    return saisie((["b"], str(b)), (["h"], str(h)), (["enrobage"], str(c).replace(".", ",")), (S + ["etriers", 0, "d"], str(etr)), (S + ["pas"], "15"),
+                  (S + ["M_inf"], str(m)), *plus)
+
+
+ETATS5 = (((40, 60, 2.5, 8, 220), (), "5Ø20"), ((30, 80, 2.5, 8, 294), (), "5Ø20"), ((40, 60, 3, 8, 258), (), "6Ø20"),
+          ((40, 60, 2.5, 8, 226), ((S + ["inf", 0, "n"], "6"), (S + ["inf", 0, "d"], "20")), "5Ø20"))
+vus5 = []
+for cas, plus, attendu in ETATS5:
+    e5 = poutre5(*cas, *plus)
+    nom5 = etoile(e5)
+    clic = req(module="poutre", action="choisir", etat=copy.deepcopy(e5), role="inf-0", nom=nom5 or "2Ø10")
+    vus5.append((nom5, etoile_main(*cas[:4], "C30/37", cas[4], 16)[0], clic["resume"]["statut"].split(",")[0]))
+chk("BETO-05 · les quatre états du constat : l'étoile va à 5Ø20, 5Ø20, 6Ø20 et 5Ø20, et le clic laisse la poutre conforme (avant : 3Ø25, 3Ø25, 2Ø32 et "
+    "3Ø25, « Non conforme »)", vus5 == [(x, x, "Conforme") for _, _, x in ETATS5], vus5)
+h5 = PO.selecteur(poutre5(40, 60, 2.5, 8, 220), "inf-0")
+ligne5 = {n: (net(html.unescape(p)).replace("\xa0", " "), niv) for n, p, niv in re.findall(r'data-choix="([^"]+)" data-prop="([^"]*)".*?<span class="chip (\w)">', h5, re.S)}
+chk("BETO-05 · la ligne d'une disposition écartée le dit, en rouge : « rend non conforme : enrobage » (3Ø25), « rend non conforme : hauteur, enrobage » (2Ø32 à "
+    "c 3, M 258) ; celle de l'étoile ne dit rien",
+    lambda: ligne5["3Ø25"][0].strip().endswith("· rend non conforme : enrobage") and ligne5["3Ø25"][1] == "r" and "non conforme" not in ligne5["5Ø20"][0]
+    and "rend non conforme : hauteur, enrobage" in net(html.unescape(PO.selecteur(poutre5(40, 60, 3, 8, 258), "inf-0"))).replace("\xa0", " "), ligne5.get("3Ø25"))
+e5 = poutre5(40, 60, 2.5, 8, 220, (S + ["inf", 0, "n"], "3"), (S + ["inf", 0, "d"], "25"))
+chk("BETO-05 · 3Ø25 déjà retenues (enrobage non conforme) : l'étoile reste à 5Ø20, et leur ligne dit « laisse non conforme : enrobage »",
+    lambda: etoile(e5) == "5Ø20" and "3Ø25" in net(PO.selecteur(e5, "inf-0"))
+    and "laisse non conforme : enrobage" in net(re.search(r'<div class="pk-prop">.*?</div>', PO.selecteur(e5, "inf-0"), re.S).group(0)).replace("\xa0", " "), etoile(e5))
+rnd = random.Random(505)
+faux5, clics5, n5, sans5, retenues, conformes5 = [], [], 0, 0, set(), 0
+while n5 < 400:
+    b, h = rnd.choice(((25, 50), (30, 60), (40, 60), (30, 70), (40, 80), (50, 90)))
+    c, etr, beton = rnd.choice((2.0, 2.5, 3.0, 3.5, 4.0)), rnd.choice((8, 10, 12)), rnd.choice(tuple(RESISTANCES))
+    m = round(b * h * h / 1000 * rnd.uniform(0.5, 2.2))
+    n0, d0 = rnd.choice((2, 3, 4, 5, 6)), rnd.choice((12, 16, 20, 25, 32))
+    e5 = poutre5(b, h, c, etr, m, (["beton"], beton), (S + ["sup", 0, "n"], "3"), (S + ["sup", 0, "d"], "20"),
+                 (S + ["inf", 0, "n"], str(n0)), (S + ["inf", 0, "d"], str(d0)))
+    n5 += 1
+    (voulue, communes), vue = etoile_main(b, h, c, etr, beton, m, 20), etoile(e5)
+    sans5 += voulue is None
+    if vue != voulue:
+        faux5.append(((b, h, c, etr, beton, m), f"{n0}Ø{d0}", vue, voulue))
+    if vue is not None:
+        retenues.add(vue)
+        e6 = PO.normaliser(copy.deepcopy(e5))
+        PO.choisir_section(e6, "inf-0", vue)
+        apres = MB.verifier({k: v for k, v in e6["poutres"][0].items() if k != "verrou"})["sections"][0]
+        nok = {v["cle"] for v in apres["verifications"] if v["etat"] == "nok"} | {i["cle"] for i in apres["dispositions"]["items"] if i["etat"] == "nok"}
+        conformes5 += not nok
+        if nok != communes | ({"enrobage_etrier"} if c * 10 < max(etr, 10) + 10 else set()):
+            clics5.append(((b, h, c, etr, beton, m), f"{n0}Ø{d0}", vue, nok, communes))
+chk(f"BETO-05 · {n5} poutres tirées au sort, dont la disposition retenue est déjà fausse ou non ({sans5} sans aucune qui convienne, {len(retenues)} étoiles "
+    "différentes) : l'étoile est celle du calcul à la main, quelle que soit la disposition retenue ; aucune étoile quand aucune ne convient",
+    not faux5 and sans5 >= 20 and len(retenues) >= 8, (len(faux5), faux5[:3]))
+chk(f"BETO-05 · … et le clic sur l'étoile ne laisse rien de non conforme ({conformes5} poutres), hors ce qu'aucune disposition ne lève : la hauteur d'une "
+    "section trop petite, l'enrobage des étriers ou celui que commandent les barres du haut", not clics5 and conformes5 >= 100, (len(clics5), clics5[:3]))
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
