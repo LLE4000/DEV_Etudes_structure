@@ -577,8 +577,9 @@ def volets(el: Dict, r: Dict, nom: str) -> str:
     paramètres à confirmer."""
     out = ""
     sous = dims(el)
+    tenue = r.get("torsion_tenue")                       # (24/12/2026) à la suite de l'Eurocode 3, ou de la méthode ELS affichée seule
     for i, k, x in methodes(r):
-        hyps = _hyps(el, r, x)
+        hyps = _hyps(el, r, x) + ([M.sub(tenue)] if tenue and k == list(r["methodes"])[-1] else [])
         g = (tete(k, x) or {}).get("id")
         tout = ""
         for v in x["verifications"]:

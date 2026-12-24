@@ -391,8 +391,8 @@ def tri(el: Dict, rv: Dict) -> tuple:
                 for h in propres]
     a = rv["ame"]
     t = a.get("torsion")                             # (24/12/2026) la torsion de l'Eurocode 3 (la méthode ELS seule) : ses hypothèses
-    if t:
-        out += [(_prefixe(COURT["ec3"], propre(h, NORMES["ec3"])), True) for h in t["hypotheses"]]
+    for h in ([rv["torsion_tenue"]] if rv.get("torsion_tenue") else []) + (t["hypotheses"] if t else []):
+        out.append((_prefixe(COURT["ec3"], propre(h, NORMES["ec3"])), True))
     if a["lieux"] or len(a["verifications"]) > (1 if t else 0):
         borne = _blocage_dit(rv)
         fourche = any(FOURCHE in h.lower() for h, garde in out if garde)
@@ -791,7 +791,7 @@ def conclusion(el: Dict, r: Dict, rv: Dict, sans: bool):
                          for k in rv["methodes"])
     torsion = bool(rv["ame"].get("torsion"))
     if torsion:
-        normes += f", torsion selon {r['methodes']['ec3']['norme']}"
+        normes += f", flambement par torsion selon {r['methodes']['ec3']['norme']}"      # (l'autre torsion n'est pas couverte)
     if len(rv["ame"]["verifications"]) > torsion:
         normes += ", âme selon NBN EN 1993-1-5"
     phrase = {"r": "BARRE NON CONFORME", "v": "BARRE À VÉRIFIER", "n": "BARRE SANS EFFORT À VÉRIFIER"}.get(niv, "BARRE CONFORME")

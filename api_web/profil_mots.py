@@ -208,6 +208,13 @@ def non_verifies(el: Dict, forme: Optional[str] = None) -> str:
     return "Non vérifiés : " + " ; ".join([UNE_SEMELLE] * (forme == "I" and axe_faible_raccourci(el)) + dites) + "."
 
 
+def torsion_tenue(LT: float) -> str:
+    """La longueur de TORSION (m) que l'Eurocode 3 a prise et ne dit pas lui-même (``profil._torsion_tenue``) : sa phrase
+    (acier/barre/ec3_flambement) ; nulle : « tenues en continu », comme il l'écrit d'un axe."""
+    return "Flambement par torsion : " + (f"L_T = {m(LT)} m, distance entre sections tenues en torsion." if LT > 0 else
+                                          "L_T = 0, sections tenues en torsion en continu, non vérifié.")
+
+
 _PRIME = re.compile(r"([A-Za-zΑ-Ωα-ω])([′'])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")      # A′_ed : l'indice derrière la prime
 
 

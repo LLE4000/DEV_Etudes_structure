@@ -324,7 +324,8 @@ def _rubrique_maintiens(el: Dict, r: Dict) -> str:
         s += _titre("Longueurs de flambement") + _flambement(el, r, False) + _courbes(el, r)
         s += _titre("Déversement")
         s += C.ligne("entre sections tenues", C.num(["Lc"], el["Lc"], "m", dec=3, mini=0, auto=_auto(r, "z")), "L<sub>c</sub>",
-                     "Distance entre deux sections tenues latéralement et en torsion. Vide : la longueur de l'axe faible. 0 : pas de déversement.")
+                     "Distance entre deux sections tenues latéralement et en torsion. Vide : la longueur de l'axe faible. 0 : tenues en continu, "
+                     "ni déversement ni flambement par torsion.")
         s += _niveau_barre(el)
     return s
 

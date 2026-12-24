@@ -170,7 +170,7 @@ def torsion_els():
     c("la note ELS seule : « BARRE NON CONFORME », dimensionnée par l'Eurocode 3 en torsion, 150,4 % ; le groupe, le récapitulatif et "
       "l'hypothèse de L_T ; la conclusion ne redit pas l'Eurocode 3 « non imprimé »",
       bandeau == ("150,4 %", "Eurocode 3 · flambement par torsion", "Non conforme") and ccl.verdict.startswith("BARRE NON CONFORME")
-      and "torsion selon NBN EN 1993-1-1" in ccl.verdict and "âme" not in ccl.verdict
+      and "flambement par torsion selon NBN EN 1993-1-1" in ccl.verdict and "âme" not in ccl.verdict
       and p.groupes[-1].titre == "Contrôles complémentaires (Eurocode 3)" and [b.titre for b in p.groupes[-1].blocs] == ["Flambement par torsion"]
       and p.recap.lignes[-1][1:] == ["Eurocode 3 · flambement par torsion", "849 kN", "564,4 kN", "150,4 %", "NON OK"]
       and any("Flambement par torsion : LT = 8,00 m" in h for h in p.hypotheses)
@@ -182,7 +182,7 @@ def torsion_els():
     c("une barre chargée, posée (G : 450 kN et 0,3 kN/m ; 1,35 × 450 / 564,4 = 107,6 %) : la torsion ouvre le groupe, les lieux de l'âme et leurs "
       "vérifications la suivent ; la conclusion nomme les deux normes",
       [b.titre for b in p.groupes[-1].blocs][:3] == ["Flambement par torsion", "Lieux sous force concentrée", "Appui A : âme sous la réaction"]
-      and round(100 * p.groupes[-1].blocs[0].eta, 1) == 107.6 and "torsion selon NBN EN 1993-1-1, âme selon NBN EN 1993-1-5" in ccl.verdict,
+      and round(100 * p.groupes[-1].blocs[0].eta, 1) == 107.6 and "flambement par torsion selon NBN EN 1993-1-1, âme selon NBN EN 1993-1-5" in ccl.verdict,
       ([b.titre for b in p.groupes[-1].blocs], ccl.verdict))
     c("les deux méthodes, ou l'Eurocode 3 seul : rien ne change, le bloc de l'âme est celui du moteur",
       all(P.vue(r, i)["ame"] is r["ame"] for r in [P.calculer(el)] for i in ("deux", "ec3"))
@@ -541,13 +541,29 @@ def limites():
     non = {"u_z 1": imposes(uz=1.0), "u_z 1, L_c vide": imposes(uz=1.0, Lc=None), "l'axe fort plus court (L_y 2 m, L_z 8 m), L_c vide": imposes(Ly=2.0, uz=1.0, Lc=None),
            "torsion tenue aux mêmes points (L_c 2 m)": imposes(Lc=2.0), "tirant": imposes(N=-849.0, Ns=-600.0), "tube": imposes(profil="CHS 219.1x8"),
            "barre chargée, longueurs automatiques": tapee(None), "un maintien « semelle haute » posé (il ne raccourcit pas l'axe faible)": tapee(
-               None, maintiens=[{"x": 4.0, "genre": "haut"}]), "sans compression": tapee(2.0, N=0.0)}
+               None, maintiens=[(4.0, "haut")]), "sans compression": tapee(2.0, N=0.0)}
     semelle = "Non vérifiés : une barre comprimée dont une seule semelle est tenue (EN 1993-1-1, annexe BB.3.3.1) ; "
     c("un I ou un H comprimé dont on raccourcit l'axe faible par une saisie : la note et « Tout le calcul » disent qu'il est supposé tenu au milieu de "
       "l'âme (sur une seule semelle : 472 kN au lieu de 853) ; ailleurs, rien",
       abs(Ncr / 1e3 - 472.0) < 0.1 and all(PG.non_verifies(e_).startswith(semelle) and texte(R._non_verifies(e_)).startswith(semelle) for e_ in oui.values())
       and not any("semelle est tenue" in PG.non_verifies(e_) for e_ in non.values()),
       (Ncr, [q for q, e_ in oui.items() if not PG.non_verifies(e_).startswith(semelle)], [q for q, e_ in non.items() if "semelle est tenue" in PG.non_verifies(e_)]))
+    # (relecture du 24/12/2026) la même barre, 849 kN, vérifiée en torsion sur 2 m au lieu de 8 : 95 % au lieu de 150 %, et rien ne disait cette longueur. La
+    # phrase attendue est celle que le moteur écrit pour L_c = 8 m, avec la longueur qu'il a prise
+    dit8 = next(h for h in P.calculer(imposes())["methodes"]["ec3"]["hypotheses"] if h.startswith("Flambement par torsion"))
+    dit2, dit0 = dit8.replace("8,00", "2,00"), "Flambement par torsion : L_T = 0, sections tenues en torsion en continu, non vérifié."
+    attendu = {"L_c 2 m": (imposes(Lc=2.0), dit2), "L_c = 0": (imposes(Lc=0.0), dit2), "L_c vide, L_z 2 m": (imposes(Lz=2.0, uz=1.0, Lc=None), dit2),
+               "L_z = 0, L_c vide": (imposes(Lz=0.0, uz=1.0, Lc=None), dit0), "L_c 8 m, le moteur la dit": (imposes(), dit8),
+               "axe faible libre": (imposes(uz=1.0), None), "tirant": (imposes(N=-849.0, Ns=-600.0, Lc=2.0), None), "tube": (imposes(profil="CHS 219.1x8", Lc=2.0), None),
+               "barre chargée, maintien complet": (tapee(None, maintiens=[(4.0, "complet")]), None)}
+    lus = {}
+    for q, (e_, _) in attendu.items():
+        for imp in ("deux", "ec3", "historique"):
+            t_ = texte(req(action="calculer", etat=P.etat_de([e_], 0, imp))["volets"])
+            lus[q, imp] = ([d for d in (dit8, dit2, dit0) for _n in range(t_.count(texte(M.sub(d))))], [h for h in note(e_, imp)[0].hypotheses if "par torsion :" in h])
+    faux = {k: v for k, v in lus.items() if v != (([], []) if attendu[k[0]][1] is None else ([attendu[k[0]][1]], [PG.notation("Eurocode 3 — " + attendu[k[0]][1])]))}
+    c("la longueur de torsion plus courte que la barre (L_c 2 m, 0, ou vide devant L_z 2 m) est dite, une fois, à l'écran et dans la note, aux trois affichages ; "
+      "un axe faible libre, un tirant, un tube, une barre chargée : rien de plus", dit8 != dit2 and not faux, faux)
     return out
 
 
@@ -556,6 +572,7 @@ MUTATIONS_LIMITES = (
     ("« Tout le calcul » sans ce que le module ne vérifie pas", R, "volets", ("tout + _combinaisons(x) + info, _non_verifies(el))", "tout + _combinaisons(x) + info)")),
     ("la barre tenue sur une seule semelle n'est pas dite", M, "axe_faible_raccourci", ("return comprimee and", "return False and")),
     ("L_c vide : L_z n'est comparée qu'à elle-même", M, "axe_faible_raccourci", ('max(y["L"] or 0.0, z["L"] or 0.0)', '(z["L"] or 0.0)')),
+    ("la longueur de torsion plus courte que la barre n'est pas dite", P, "_torsion_tenue", ("if LT < barre - 1e-9 else None", "if False else None")),
 )
 
 
