@@ -13,6 +13,7 @@ la pose à l'échelle ``e`` : un dessin d'ici est décrit à la largeur de la co
 textes ``kt`` ; peint, ses textes valent ``kt × e`` (``croquis.peindre`` : étiquettes, noms, repère et marges des cotes
 suivent), sa géométrie remplit le cadre."""
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Dict, List, Optional
 
 from acier.note_a3.dessins import Dessinateur
@@ -28,6 +29,7 @@ LARGEUR = L_GAUCHE - 2 * PAD - 2 * MARGE        # la largeur d'une vue décrite 
 LEAD = 1.3                                      # l'interligne de la légende, en corps
 H_ELEVATION, H_COUPE = 0.42, 0.36               # la hauteur des encarts, en fraction de leur largeur
 H_MAX = 1.5                                     # le croquis d'une étendue étroite (une ligne debout) : sa hauteur bornée
+PLAT = 5                                        # une étendue PLATE : moins haute que ces lignes de légende
 MOTS = (("efficace", "▬ cordon efficace"), ("bout", "▨ bout non efficace"), ("arret", "⊘ passe arrêtée"),
         ("continu", "● d'un trait"), ("critique", "◉ point critique"), ("doublon", "▨ doublon (rouge)"),
         ("charge", "▶ charge, signée"))
@@ -118,11 +120,18 @@ class DessinCroquis:
 
 
 def croquis(sc: Dict, fs: float = 0.0, taux: bool = True) -> DessinCroquis:
-    """Le croquis dont le plus petit texte vaut ``fs`` (pt à l'échelle 1 ; 0 : celui de la note A4, ``croquis.PETIT``)."""
+    """Le croquis dont le plus petit texte vaut ``fs`` (pt à l'échelle 1 ; 0 : celui de la note A4, ``croquis.PETIT``). La légende
+    prend au croquis les lignes de ce qui n'a pas trouvé place dessus (l'axe neutre, G : ``DessinCroquis.peindre``) ; une soudure longue
+    et PLATE n'a pas cette hauteur à céder : elles s'ajoutent ici à la vue. Avant le 24/12/2026, C2 l 600 par trois tronçons
+    était dessinée à une échelle négative, retournée (« 500 N/mm = −16 mm »)."""
     kt = fs / CQ.PETIT if fs else 1.0
-    n = len(_lignes(mots_legende(sc, CQ.legende(sc, CQ.calcule(sc)), None), CQ.PETIT * kt, LARGEUR))
-    hl = _h_legende(n, CQ.PETIT * kt)
-    return DessinCroquis(sc, kt, LARGEUR, min(CQ.hauteur_libre(sc, LARGEUR, kt), H_MAX * LARGEUR) + hl, hl, taux)
+    taille = CQ.PETIT * kt
+    h = min(CQ.hauteur_libre(sc, LARGEUR, kt), H_MAX * LARGEUR)
+    m = CQ.marges(kt)
+    place = CQ.mise_en_place(sc, 0.0, 0.0, LARGEUR, h, kt, libre=True) if h - m["t"] - m["b"] < PLAT * LEAD * taille else None
+    mots = mots_legende(sc, place["legende"], place["s"]) if place else mots_legende(sc, CQ.legende(sc, CQ.calcule(sc)), None)
+    hl = _h_legende(len(_lignes(mots, taille, LARGEUR)), taille)
+    return DessinCroquis(sc, kt, LARGEUR, h + hl, hl, taux)
 
 
 @dataclass
@@ -208,8 +217,12 @@ def gorge(R, fs: float = 0.0) -> DessinGorge:
 
 
 def a_une_gorge(R) -> bool:
-    """Le cas a-t-il un point qui gouverne sur un cordon d'angle (pas une pleine pénétration) ?"""
-    return R is not None and bool(R.checks) and R.g is not None and not R.g.get("pleine") and "sigma_perp" in R.g
+    """Le cas a-t-il un point qui gouverne sur un cordon d'ANGLE ? Une soudure à pénétration n'a pas la gorge de la fig. 4.5 : avant le
+    24/12/2026, une pénétration partielle p 4 était dessinée comme un cordon d'angle coté « a = 0,6667 mm » (le poids d'une de
+    ses trois lignes de gorge), un bout à bout comme un cordon dans l'angle d'un T."""
+    if R is None or not R.checks or R.g is None or R.g.get("pleine") or "sigma_perp" not in R.g:
+        return False
+    return not any(c["nom"] == R.g["cordon"] and c.get("bout_a_bout") for c in R.res.get("cordons") or [])
 
 
 class DessinateurSoudure(Dessinateur):
@@ -235,7 +248,7 @@ def vues(sc: Dict, taux: bool = True, R=None) -> List[Vue]:
     un cordon d'angle qui gouverne (``R`` : le ``Resultat`` du développement) — le plan de gorge au point qui gouverne
     (NA4 7/7 : le croquis, limité par la largeur, laissait vide la moitié de la colonne) ; ``taux`` faux : la note sans
     les taux."""
-    out = [Vue(titre_croquis(sc), lambda fs, s=sc: croquis(s, fs, taux))]
+    out = [Vue(titre_croquis(sc), lru_cache(maxsize=None)(lambda fs, s=sc: croquis(s, fs, taux)))]        # (le brouillon et la note : un seul)
     enc = sc.get("encarts") or {}
     if "elevation" in enc:
         out.append(Vue("Élévation", lambda fs, s=sc, e=enc["elevation"]: encart("elevation", e, s, fs)))

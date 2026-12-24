@@ -145,6 +145,36 @@ def cordons(cas: Dict, res: Dict) -> Tuple[List[Tuple], Optional[Tuple]]:
     return rows, tot
 
 
+def par_cordon(rows: List[Tuple]) -> List[Tuple]:
+    """Les lignes de ``cordons``, les tronçons d'un même cordon réunis (« cordon 1 · 30 tronçons ») : leurs longueurs additionnées,
+    leur gorge, le plus grand de leurs taux — le tableau d'une note que ses tronçons feraient déborder (``Resultat.forme``)."""
+    siens: Dict[str, List[Tuple]] = {}
+    for r in rows:
+        siens.setdefault(str(r[0]).split(" · tronçon ")[0], []).append(r)
+    out = []
+    for nom, rs in siens.items():
+        taux = [r[5] for r in rs if r[5] is not None]
+        out.append(rs[0] if len(rs) == 1 else (f"{nom} · {len(rs)} tronçons", sum(float(r[1] or 0.0) for r in rs), sum(float(r[2] or 0.0) for r in rs),
+                                               rs[0][3], rs[0][4], max(taux) if taux else None, rs[0][6]))
+    return out
+
+
+def reunir(controles: List[Dict]) -> List[Dict]:
+    """Les contrôles qui ne diffèrent que par le nom de leur cordon, en un seul (« cordon 1, cordon 2 : soudure bout à bout
+    discontinue … ») : la forme la plus courte de la note (``Resultat.forme``)."""
+    groupes: Dict[Tuple, List[Tuple[Dict, str]]] = {}
+    for c in controles:
+        tete, _, nom = c["cle"].partition(":")
+        motif = tuple(c[k].replace(nom, "\0") for k in ("texte", "court")) if nom else ("",)
+        groupes.setdefault((tete, c["etat"], c["ref"]) + motif if all("\0" in x for x in motif) else (c["cle"], len(groupes)), []).append((c, nom))
+    out = []
+    for siens in groupes.values():
+        c, nom = siens[0]
+        noms = ", ".join(n for _, n in siens)
+        out.append(c if len(siens) == 1 else dict(c, **{k: c[k].replace(nom, noms) for k in ("texte", "court")}))
+    return out
+
+
 _INDICE = re.compile(r"(?<=[^\W\d_])_(?=[^\W_])")
 # (lot DH, étape 4, P8 — reliquat 40) les moments du moteur écrits avec leur indice, « M_x », « M_y », « M_z » (l'écran
 # les écrit Mₓ, ``api_web/soudures._texte_indices``) : la note les écrit EN LIGNE, « Mx », comme tous ses symboles

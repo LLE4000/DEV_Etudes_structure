@@ -256,6 +256,13 @@ efforts avec le repère du joint en tête du transport ; les hypothèses n'ont p
 de gorge au point qui gouverne sous le croquis ; « dimensionnant : Contrainte de comparaison · haut, … ». Preuve :
 `tests/test_note_a3_relecture.py` § 17.
 
+**La forme du groupe (24/12/2026)** — un groupe de beaucoup de lignes de gorge (une pénétration partielle en a trois par cordon, chaque
+tronçon les siennes) développé ligne par ligne dépassait sa colonne : la note ne sortait pas. Elle prend la première forme qui tient
+(`note_a3_textes.formes`) : chaque ligne développée ; sinon les inerties par leur valeur et leur phrase, comme un groupe à arcs ; sinon A et
+G aussi, les tronçons d'un cordon sur une ligne du tableau, les réserves semblables de plusieurs cordons en une. Ce qui tenait reste
+développé. Limite connue : au-delà d'une vingtaine de cordons libres tous par tronçons, aux espacements tous différents, la note est
+encore refusée, en le disant.
+
 **Réponses du propriétaire du 13/12/2026 (lot NA5)** — « Lot du 13/12/2026 (NA5) » de `docs/acier/NOTES_A3.md`, décisions
 3, 5 et 6 : les hypothèses indispensables seulement (le domaine, l'acier de référence, le hors-domaine), un récapitulatif
 quand le document a plusieurs cas, les moments en « kNm » ; le taux près de 100 % à deux décimales reste à trancher.
@@ -815,3 +822,6 @@ Les corrections des § 16 et 17 se croisent dans les cordons libres : une épais
 | **Garde-corps, platine latérale** | La pénétration d'une barre pleine se mesure dans l'épaisseur que SA soudure traverse, la largeur du contact ; le cordon la porte (`fixation._jonction_libre`). | Plat 20 × 60, p 25 : « p plus grande que t = 20 », refusé → 1,1 % |
 | **Un cordon renommé** | L'épaisseur et la semelle d'un cordon libre se lisent sur son élément (`t`, `piece`), jamais sur son nom, que l'écran laisse changer (`controles.epaisseur_jointe`, `pieces_minces`, `une_seule_face`). Une épaisseur saisie sur la ligne d'un cordon se compare aux 4 mm du domaine ; un cordon éteint ne compte pas. | C5 personnalisé, âme renommée : espacement comparé à t_f → à t_w ; t 3 saisi sur sa ligne : « Conforme » → « à vérifier » |
 | **Tronçons sur une pénétration qui traverse** | Un seul refus, les mêmes mots (`configurations.refuser_troncons`) pour les gabarits, les cordons libres et le garde-corps. | — |
+| **La note PDF de chaque soudure sort** | La forme du groupe de cordons (§ 7), choisie pour tenir ; la ligne sous son titre dit d'où vient « a = 0,6667 » d'une pénétration p 4 (trois lignes : 1/6, 2/3 et 1/6 de sa gorge). `tests/test_note_soudures_gabarits.py` : chaque gabarit × cordons d'angle, pénétration partielle, pleine × continu, trois et dix tronçons, avec et sans les taux, et ses cordons libres. | C5 à pénétration partielle, continu ou par tronçons, C2 et C3 partielles par trois tronçons, C2 d'angle par dix : « ne tient pas dans sa mise en page » → une page ; 102 notes, 102 sorties (18 états sur 51 ne sortaient pas) |
+| **Le plan de gorge de la note** | La fig. 4.5 est celle d'un cordon d'angle : elle n'est plus dessinée pour une soudure à pénétration (`note_a3_vues.a_une_gorge`). | C2 partielle p 4 : un cordon d'angle coté « a = 0,6667 mm » ; C7 : un cordon dans l'angle d'un T → pas de dessin faux |
+| **Le croquis d'une soudure longue et plate** | Les lignes que la légende ajoute (l'axe neutre, G sans place sur le dessin) se prennent sur la vue, pas sur un croquis qui n'a pas de hauteur à céder (`note_a3_vues.croquis`). | C2 l 600 par trois tronçons : échelle négative, dessin retourné, « flux q : 500 N/mm = −16 mm » → à l'échelle, 12 mm |

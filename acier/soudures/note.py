@@ -78,8 +78,13 @@ def _document(etat: Dict, liste: List[Dict], infos: Optional[Dict], chemin: Opti
     choix, warn = [], []
     for cas in liste:
         calc = Calcul(etat, cas)
-        p = TX.page(cas, calc.res, calc.sc, meta)
-        _d, n = ranger(p, _brouillon)
+        # (24/12/2026) la première forme qui tient (``TX.formes``) : un groupe de beaucoup de lignes de gorge — une pénétration partielle
+        # en a trois par cordon, et chaque tronçon les siennes — dépassait sa colonne, et la note ne sortait pas
+        for forme in TX.formes(calc.res):
+            p = TX.page(cas, calc.res, calc.sc, meta, forme)
+            _d, n = ranger(p, _brouillon)
+            if not n.warnings:
+                break
         warn += [f"{cas.get('nom') or 'cas'} : {w}" for w in n.warnings]
         choix.append((calc, p, n))
     S = Encre()
