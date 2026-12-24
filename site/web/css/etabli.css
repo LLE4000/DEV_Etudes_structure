@@ -520,6 +520,7 @@
   [data-etabli="compact"] .et-piece .et-l1 { min-height: 48px; }
   [data-etabli="compact"] .et-barres .b { width: 44px; height: 44px; }
   [data-etabli="compact"] .et-add, [data-etabli="compact"] .et-ret, [data-etabli="compact"] .et-large, [data-etabli="compact"] .et-just { height: 44px; }
+  [data-etabli="compact"] .msg .btn { height: 44px; }        /* le bouton d'un message du résultat (« Poser 1 kN en cas séparé ») */
   [data-etabli="compact"] .et-sec-pick { width: 44px; height: 44px; }
   [data-etabli="compact"] .et-elt-nom { height: 44px; }
   [data-etabli="compact"] .et-elt-b, [data-etabli="compact"] .et-elt-liste .et-mn-b { min-width: 44px; height: 44px; }
@@ -577,6 +578,7 @@
   [data-etabli="compact"] .et-mn-b { opacity: 1 !important; }
   [data-etabli="compact"] .et-mn-l button { height: 44px; font-size: 14px; }
   [data-etabli="compact"] .et-add, [data-etabli="compact"] .et-ret, [data-etabli="compact"] .et-large, [data-etabli="compact"] .et-just { height: 44px; font-size: 13px; }
+  [data-etabli="compact"] .msg .btn { height: 44px; font-size: 13px; }
   [data-etabli="compact"] .et-barres { gap: 5px; }
   [data-etabli="compact"] .et-barres .b { width: 44px; height: 44px; font-size: 13px; }
   [data-etabli="compact"] .et-sec-pick { width: 44px; height: 44px; }
