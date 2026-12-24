@@ -673,14 +673,16 @@ chk("doubles cornières : la répartition élastique par boulon (groupe S) est d
 
 
 # (24/12/2026) une valeur écrite entre parenthèses reste ENTIÈRE dans la fenêtre : « Vpl,N,Rd = min(483,4 ; 390,2) kN » (un grugeage
-# court à deux files) s'y lisait « min(483,4 » — la plus petite des deux, celle du calcul, avait disparu
-DEUX_FILES = {"plat_ame": "n2_u", "plat_ame_poteau": "n2_u", "doubles_cornieres": "n2S_u", "doubles_cornieres_poteau": "n2S_u"}
+# court à deux files) s'y lisait « min(483,4 » — la plus petite des deux, celle du calcul, avait disparu. Trois attaches écrivent ainsi
+# les valeurs du moteur ; les doubles cornières poutre–poutre écrivent leurs substitutions, que rien ne coupe
+DEUX_FILES = {"plat_ame": "n2_u", "plat_ame_poteau": "n2_u", "doubles_cornieres_poteau": "n2S_u"}
 
 
 def valeurs_entieres():
     """(les lignes de la fenêtre où une parenthèse ne se referme pas, les configurations où « min(… ; …) kN » se lit) : les huit
-    configurations, leurs grugeages courts à deux files, le pied de poteau en vérification complète."""
-    etats = ([(cle, {}) for cle in A.ordre()] + [(cle, {"d_nt": 50.0, "l_n": 60.0, k: "2"}) for cle, k in DEUX_FILES.items()]
+    configurations, les grugeages courts à deux files, le pied de poteau en vérification complète."""
+    etats = ([(cle, {}) for cle in A.ordre()]
+             + [(cle, {"d_nt": 50.0, "l_n": 60.0, k: "2"}) for cle, k in dict(DEUX_FILES, doubles_cornieres="n2S_u").items()]
              + [("platine_beton", {"mode": A.CONFIGS["platine_beton"].E.CHAMPS["mode"]["o"][1]})])
     coupees, lues = [], set()
     for cle, v in etats:
@@ -705,7 +707,7 @@ try:
     _rouges = valeurs_entieres()
 finally:
     A.couper = _couper
-chk("mutation « couper à chaque point-virgule » : le contrôle rougit sur les quatre attaches",
+chk("mutation « couper à chaque point-virgule » : le contrôle rougit sur les trois attaches",
     {cle for cle, k, _t in _rouges[0] if k == "mN"} == set(DEUX_FILES) and not _rouges[1], _rouges[0][:3])
 
 # =====================================================================================================================
