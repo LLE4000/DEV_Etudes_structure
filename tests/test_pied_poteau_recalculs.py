@@ -19,6 +19,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1993-1-8 § 6.2.5, § 6.2.8.2
   scellee      tige scellée : l'entraxe critique vient de l'adhérence en béton NON fissuré C20/25
                EN 1992-4 § 7.2.1.6
+  souleve      un pied soulevé avec un petit moment a son équilibre : toutes les tiges tirent
+               équilibre ; EN 1992-4 section 6
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -658,8 +660,64 @@ def ch_scellee():
         "inégales prennent la borne basse de scr,Np", n >= 60 and not fautes, f"{n}, dont {bas} à la borne basse ; {len(fautes)} : {fautes[:1]}")
 
 
+# =====================================================================================================================
+def tirages_souleves(n, graine):
+    """Des pieds arrachés avec un moment qui laisse les deux rangées tendues : N < 0, |Mx| < |N|·wy/2, l'axe y parfois en plus."""
+    rnd = random.Random(graine)
+    while n:
+        prof = rnd.choice(["HEA 160", "HEA 200", "HEA 300", "HEB 300", "HEB 400", "IPE 300", "IPE 400"])
+        P = find(DB["profils"], prof)
+        bp, lp = 10 * math.ceil(P["b"] / 10) + rnd.choice([80, 160, 200]), 10 * math.ceil(P["h"] / 10) + rnd.choice([160, 200, 260])
+        N = -rnd.choice([50, 100, 200, 300])
+        wx, wy = bp - 100, lp - 100
+        yield prof, dict(NU, bp_u=bp, lp_u=lp, tp_u=rnd.choice([15, 20, 25, 30]), ancr=rnd.choice(["M20", "M24", "M30"]), N_Ed=N,
+                         Mx_Ed=rnd.uniform(-0.97, 0.97) * -N * wy / 2e3, My_Ed=rnd.choice([0, 0, rnd.uniform(-0.4, 0.4) * -N * wx / 2e3]),
+                         **LARGE), wx, wy
+        n -= 1
+
+
+def ch_souleve():
+    """À la main (HEB 400, platine 380 × 660 × 20, 4 M20 à (±140 ; ±265), N = −200 kN, Mx = −40 kNm) : la platine est décollée, les
+    quatre tiges tirent : T = 200/4 ± 40/(2·0,53) = 50 ± 37,7 = 87,74 et 12,26 kN, 200 en tout. Le solveur s'arrêtait à 86,5 et 0 (173
+    kN pour 200) : « équilibre introuvable », pied refusé, alors que Mx = −39 passait."""
+    print("\n=== souleve : l'équilibre d'un pied soulevé avec un petit moment ===")
+    v = dict(NU, bp_u=380, lp_u=660, tp_u=20, ancr="M20", hef=500, d_h=60, bc_u=2000, lc_u=2000, hc_u=1500, N_Ed=-200, My_Ed=0)
+    fautes = []
+    for Mx in (-40, 40):
+        for R in (complet(prof_c="HEB 400", w_x=280, w_y=530, Mx_Ed=Mx, **v), manuel(elems=[element("HEB 400")], tiges=carre(280, 530), Mx_Ed=Mx, **v)):
+            T = {t["y"] > 0: t["T"] for t in R.tiges}
+            if not (R.eq_ok and "eq" not in R.bloquant and pres(T[Mx < 0], 50 + 40 / 1.06, 1e-9) and pres(T[Mx > 0], 50 - 40 / 1.06, 1e-9)):
+                fautes.append((Mx, T, R.statut))
+    A, B = (complet(prof_c="HEB 400", w_x=280, w_y=530, Mx_Ed=m, **v) for m in (-39, -40))
+    chk("HEB 400, N = −200, Mx = ±40, dans les deux modes : T = 87,74 et 12,26 kN ; même statut qu'à −39", not fautes
+        and A.statut == B.statut and B.verified, f"{fautes} {A.statut} / {B.statut}")
+    n = tous = 0
+    fautes = []
+    with rapide():
+        for prof, w, wx, wy in tirages_souleves(200, 8):
+            for R in (complet(prof_c=prof, w_x=wx, w_y=wy, **w), manuel(elems=[element(prof)], tiges=carre(wx, wy), **w)):
+                n += 1
+                (N, Mx, My), _v = torseur(R)
+                if not R.eq_ok or any(abs(a - b) > 1e-6 * max(1, abs(b)) for a, b in ((N, w["N_Ed"]), (Mx, w["Mx_Ed"]), (My, w["My_Ed"]))):
+                    fautes.append((prof, w, R.eq_ok, N, Mx, My))
+                    continue
+                # platine décollée partout : la répartition linéaire d'une grille de quatre tiges
+                if not R.contact:
+                    tous += 1
+                    for t in R.tiges:
+                        T = -w["N_Ed"] / 4 - (w["Mx_Ed"] / t["y"] + w["My_Ed"] / t["x"]) * 1e3 / 4
+                        fautes += [(prof, w, t["T"], T)] if abs(t["T"] - T) > 1e-6 * abs(w["N_Ed"]) else []
+    chk("200 pieds arrachés au hasard, dans les deux modes : un équilibre à chaque fois, contact et tiges rendent N, Mx et My à 1e-6 ; "
+        "décollés, T = |N|/4 ± M/(2·w)", not fautes and tous >= 40, f"{n}, dont {tous} décollés ; {len(fautes)} : {fautes[:1]}")
+    vide = EQ.elastique([(-100, -100, 100, 100)], [], 90.0, 2.6e5, 1e5, 2e7, 0.0)
+    ligne = EQ.elastique([(-100, -100, 100, 100)], [(0.0, 0.0)], 90.0, 2.6e5, -1e5, 5e7, 0.0)
+    chk("sans tige et résultante hors de l'appui (e = 200 mm pour 100) : aucun équilibre, dit et vite ; une tige à l'axe et un "
+        "moment : l'appui fait le couple", not vide["ok"] and vide["iter"] < 60 and ligne["ok"] and pres(ligne["T"][0] - ligne["C"], 1e5, 1e-6),
+        f"{vide['iter']} ; {ligne['ok']} {ligne['T']} {ligne['C']}")
+
+
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
-             "ame": ch_ame, "scellee": ch_scellee}
+             "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

@@ -23,7 +23,7 @@ coefficients partiels.
 | Étape | Module | Modèle | Référence |
 |---|---|---|---|
 | fjd, bande c, aire efficace | `composants.beton_comprime`, `c_bande`, `geometrie.aire_efficace` | Ac0 = platine, Ac1 concentrique limitée par le massif, 3·Ac0 et la hauteur (2:1) ; union exacte de rectangles | EN 1993-1-8 §6.2.5 (6.4)–(6.6) ; EN 1992-1-1 §6.7 (6.63) |
-| Répartition | `equilibre.elastique` | platine rigide, lit sans traction sur Aeff (kc = E·k13/(beff·leff)), tiges tendues (kb = E·As/Lb par tige, 0,8 fois avec effet de levier : la moitié de E·k16, section 11.2), Newton + intégrales de Green | EN 1992-4 section 6 ; EN 1993-1-8 §6.3.4 |
+| Répartition | `equilibre.elastique` | platine rigide, lit sans traction sur Aeff (kc = E·k13/(beff·leff)), tiges tendues (kb = E·As/Lb par tige, 0,8 fois avec effet de levier : la moitié de E·k16, section 11.2), minimum d'une énergie convexe (Newton, section 11.9) + intégrales de Green | EN 1992-4 section 6 ; EN 1993-1-8 §6.3.4 |
 | Résistance, niveau 1 | `equilibre.capacite_niveau1` | résultante au centre de la bande comprimée, tiges opposées linéaires plafonnées, interaction linéaire des deux axes | EN 1993-1-8 §6.2.8.3 (Table 6.7) ; convexité |
 | Résistance, niveau 2 | `equilibre.domaine`, `capacite_direction` | bloc fjd, tiges du côté tendu à leur résistance (champ extrémal → frontière convexe), balayage de l'axe neutre | théorème statique — **modèle d'ingénieur** |
 | Platine comprimée | moteur, `pc` | moment élastique du débord sous la répartition réelle, ≤ tp²·fy/(6·γM0) | §6.2.5 (élastique par construction) |
@@ -484,3 +484,24 @@ permanente) n'est pas calculé, la méthode le dit.
 
 **Contrôle.** L'exemple publié, l'état à la main, et des pieds au hasard : sans `τRk,ucr`, jamais plus de résistance qu'avec une
 valeur de 1 à 3 fois `τRk`.
+
+### 11.9 Pied soulevé avec un petit moment : l'équilibre existe
+
+**Avant.** Platine décollée, toutes les tiges tirent : le solveur s'arrêtait en chemin et refusait le pied, « équilibre
+introuvable (soulèvement sans tiges suffisantes) », dans les deux modes, un pied soulevé en flexion d'un axe sur dix. Le pas de
+Newton n'était accepté que si le résidu baissait ; il monte quand le dernier bout d'appui disparaît.
+
+**Règle.** L'équilibre est le minimum d'une énergie convexe (lit sans traction, tiges sans compression, travail des efforts) :
+Newton avec la raideur exacte de ce qui travaille, le pas réduit sur l'ÉNERGIE, qui baisse toujours ; départ « toutes tiges
+tendues » quand N < 0. « Introuvable » n'est plus dit que d'un problème sans équilibre (résultante hors de l'appui sans tige du
+bon côté).
+
+**Clause.** Équilibre ; EN 1992-4 section 6 (platine rigide, répartition élastique).
+
+**Effet mesuré.** HEB 400, platine 380 × 660 × 20, 4 M20, N = −200, Mx = −40 : tractions affichées 86,5 et 0 kN (173 pour 200),
+refusé → 87,7 et 12,3 kN, 73,1 % comme à Mx = −39. 2 500 problèmes au hasard contre l'ancien solveur : mêmes tractions, même
+pression à 7·10⁻¹⁰ partout où il aboutissait, 41 équilibres de plus, huit fois plus vite. 1 200 problèmes contre un programme
+linéaire : aucun équilibre inventé ; un seul refus sur 213 où des forces de vingt fois la charge auraient suffi.
+
+**Contrôle.** Les deux états à la main ; 200 pieds arrachés au hasard, dans les deux modes : contact et tiges rendent N, Mx et My
+à 10⁻⁶, et `T = |N|/4 ± M/(2·w)` quand la platine est décollée.
