@@ -61,6 +61,7 @@ def _part(ch: Dict, u: float, v: float, dernier: bool) -> List[Dict]:
         return []
     if x1 == a and x2 == b:
         return [ch]
+    ch = dict(ch, entiere=ch)                                        # (la charge entière : l'âme lit sa longueur, ame._ponctuelle)
     if ch["type"] == "q":
         return [dict(ch, a=x1, b=x2)]
     croissante = ch.get("sens", PO.SENS[0]) == PO.SENS[0]

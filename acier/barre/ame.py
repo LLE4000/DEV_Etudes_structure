@@ -17,7 +17,9 @@ OÙ UNE FORCE APPUIE SUR L'ÂME (les « lieux ») :
   un appui « par l'âme » (platine, cornières, gousset) n'appuie sur aucune semelle ; un encastrement est un assemblage,
   hors du module ; une réaction de soulèvement demande un ancrage, hors du module — signalée ;
 - une CHARGE PONCTUELLE qui pousse la semelle où elle est posée : vers le bas sur la semelle haute, vers le haut sous
-  la semelle basse (``niveau``) ; appliquée au centre de cisaillement, elle entre par l'âme.
+  la semelle basse (``niveau``) ; appliquée au centre de cisaillement, elle entre par l'âme ;
+- une charge RÉPARTIE ou triangulaire plus courte que l'âme (h_w) : la même force, sa résultante, à son centre, sur sa longueur
+  (24/12/2026 ; ``_courtes``). Des charges réparties bout à bout, de même valeur, n'en font qu'une.
 Les charges ponctuelles de plusieurs cas à la même abscisse sont UNE force (la plus courte de leurs longueurs d'appui) ;
 une charge au droit d'un appui partage son lieu : chaque semelle chargée y est vérifiée, et la force qui passe d'une
 semelle à l'autre — la plus petite des deux — l'est en type (b). « Au droit » (24/12/2026) : dès que leurs longueurs chargées
@@ -53,6 +55,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier import formats as FMT
 from acier.flambement import normes as NO
+from rdm import poutres as PO
 
 from . import combinaisons as CO
 from . import ec3_ame as AM
@@ -186,14 +189,48 @@ def efforts(b: Dict, s: Dict) -> Dict:
 
 
 # ------------------------------------------------------------------ barre chargée : les lieux
-def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = False) -> List[Dict]:
+def _courtes(b: Dict, hw: float) -> Dict[int, Tuple[float, float]]:
+    """Les charges réparties ou triangulaires de la barre plus courtes que l'âme (``hw``, mm) : {id(charge) : (x1, x2), m}. Des
+    charges réparties bout à bout, de même valeur et à la même hauteur, n'en font qu'une : coupée en deux, une charge garde sa
+    longueur."""
+    out: Dict[int, Tuple[float, float]] = {}
+    for c in b["cas"]:
+        series: List[Dict] = []
+        for ch in sorted((ch for ch in c.get("charges") or [] if ch["type"] in ("q", "tri") and ch["v"]), key=lambda ch: ch["a"]):
+            cle = (ch["type"], ch["v"], ch.get("niveau"))
+            s = next((s for s in series if ch["type"] == "q" and s["cle"] == cle and abs(s["x2"] - ch["a"]) < MEME_ABSCISSE), None)
+            if s is None:
+                series.append({"cle": cle, "x1": ch["a"], "x2": ch["b"], "ids": [id(ch)]})
+            else:
+                s["x2"] = ch["b"]
+                s["ids"].append(id(ch))
+        out.update({i: (s["x1"], s["x2"]) for s in series if (s["x2"] - s["x1"]) * 1e3 < hw for i in s["ids"]})
+    return out
+
+
+def _ponctuelle(ch: Dict, courtes: Dict[int, Tuple[float, float]]) -> Dict:
+    """La charge telle qu'elle appuie sur l'âme : une charge plus courte que l'âme (``_courtes``) devient une ponctuelle — sa
+    résultante (celle de son morceau, quand un appui la coupe : dispositions.py), au centre de la charge entière, sur sa
+    longueur (« ss », mm ; « etendue » : ses deux bouts) ; toute autre est rendue telle quelle."""
+    entiere = ch.get("entiere") or ch
+    if id(entiere) not in courtes:
+        return ch
+    x1, x2 = courtes[id(entiere)]
+    part = 0.5
+    if entiere["type"] == "tri":
+        part = 2.0 / 3.0 if entiere.get("sens", PO.SENS[0]) == PO.SENS[0] else 1.0 / 3.0
+    return {"type": "P", "v": ch["v"] * (ch["b"] - ch["a"]) * (1.0 if ch["type"] == "q" else 0.5), "a": x1 + part * (x2 - x1), "ss": (x2 - x1) * 1e3,
+            "niveau": ch.get("niveau"), "etendue": [x1, x2]}
+
+
+def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = False, hw: float = 0.0) -> List[Dict]:
     """Les endroits où une force appuie sur l'âme, de gauche à droite : {"base" (préfixe de ses vérifications), "nom",
     "genre" (« appui » | « charge »), "x" (m), "appui" (son rang, ou None), "charges" [(rang du cas, valeur kN)],
     "ss" {"haut", "bas"} (mm ; None : semelle non chargée ; 0, sa borne, quand elle n'est pas saisie), "manque" {"haut", "bas"}
     (les données non saisies de chaque semelle chargée : « s_s », « c »), "tenue" {"haut", "bas"} (la semelle est tenue
     latéralement au droit du lieu), "dispo" (mm d'âme jusqu'à chaque bout de la barre)}. ``ame_elancee`` : une âme élancée au
     cisaillement — chaque appui tenu PAR L'ÂME est aussi un lieu (« par_ame » : aucune force sur une semelle, mais le raidisseur
-    d'appui du § 5.1(2) y est dû)."""
+    d'appui du § 5.1(2) y est dû). ``hw`` : la hauteur de l'âme (mm) — une charge répartie plus courte est une force."""
     Lt = ST.longueur(b)                              # la barre, débords compris (son premier appui en x = g)
     ap = b["appuis"]
     appuis = list(sols[0].appuis) if sols else []
@@ -262,12 +299,14 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
     # les charges ponctuelles qui appuient sur une semelle : chacune à SON niveau (lot C : une hauteur par charge ; à défaut celui
     # de la barre) ; au centre de cisaillement, elle entre par l'âme
     groupes: Dict[float, Dict] = {}
+    courtes = _courtes(b, hw)
     for ci, c in enumerate(cas):
-        for ch in c.get("charges") or []:
+        for ch in (_ponctuelle(ch, courtes) for ch in c.get("charges") or []):
             niv = ch.get("niveau") or b["niveau"]
             if ch["type"] == "P" and ch["v"] and niv in ("haut", "bas"):
-                g = groupes.setdefault(round(ch["a"], 6), {"x": ch["a"], "parts": [], "ss": {"haut": [], "bas": []},
+                g = groupes.setdefault(round(ch["a"], 6), {"x": ch["a"], "xs": [], "parts": [], "ss": {"haut": [], "bas": []},
                                                            "contact": {"haut": [], "bas": []}, "intro": []})
+                g["xs"] += ch.get("etendue") or [ch["a"]]
                 g["parts"].append((ci, ch["v"], niv))
                 g["ss"][niv].append(ch.get("ss"))
                 g["contact"][niv].append(ch.get("contact", "inconnu"))
@@ -289,8 +328,7 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
         L = sur_appui(g)
         r = reunis.setdefault((L["x"] if L else g["x"], bool(L)), {"x": g["x"], "hote": L, "xs": [], "parts": [], "ss": {"haut": [], "bas": []},
                                                                    "contact": {"haut": [], "bas": []}, "intro": []})
-        r["xs"].append(g["x"])
-        for cle in ("parts", "intro"):
+        for cle in ("parts", "intro", "xs"):
             r[cle] += g[cle]
         for cle in ("ss", "contact"):
             for niv in ("haut", "bas"):
@@ -303,7 +341,7 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
                     "tenue": {k: tenue(g["x"], k) for k in ("haut", "bas")}}
             out.append(hote)
         if any(abs(x - hote["x"]) > MEME_ABSCISSE for x in g["xs"]):
-            hote["zone"] = sorted({hote["x"], *g["xs"]})             # (l'appui et les charges qu'il porte : ``_lire_zone``)
+            hote["zone"] = sorted({hote["x"], *g["xs"]})             # (l'appui et les charges qu'il porte ; une charge courte : ``_lire_zone``)
         hote["charges"] = g["parts"]
         # le mode d'introduction DÉCLARÉ (EN 1993-1-5, figure 6.1 ; lot C) : « auto », la règle du module ; plusieurs charges au
         # même endroit qui en déclarent deux différents : la règle du module (À VÉRIFIER)
@@ -331,9 +369,9 @@ def lieux(b: Dict, cas: Sequence[Dict], sols: Sequence, ame_elancee: bool = Fals
 
 
 def _lire_zone(C: ST.Combinaison, xs: Sequence[float]) -> Dict:
-    """M et V d'un lieu ÉTENDU (un appui et les charges posées à son droit, à quelques centimètres de son axe) : l'effort
-    tranchant de part et d'autre du lieu entier — entre l'appui et la charge, la force va droit dans l'appui, ce n'est pas un
-    cisaillement de la barre — et le moment de plus grande valeur absolue entre ses bouts (l'appui, les charges)."""
+    """M et V d'un lieu ÉTENDU (un appui et les charges posées à son droit, à quelques centimètres de son axe ; une charge
+    répartie courte) : l'effort tranchant de part et d'autre du lieu entier — entre l'appui et la charge, la force va droit dans
+    l'appui, ce n'est pas un cisaillement de la barre — et le moment de plus grande valeur absolue entre ses bouts."""
     lus = [C.lire(x) for x in xs]
     M = max((e[k] for e in lus for k in ("M_g", "M_d")), key=abs)
     return {"M_g": M, "M_d": M, "V_g": lus[0]["V_g"], "V_d": lus[-1]["V_d"]}
@@ -549,7 +587,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
 
     # ---- les forces concentrées : où, combien, sous quelle combinaison
     a = AM.ame_de(s)
-    endroits = lieux(b, cas, sols, ame_elancee=el is not None and el["elancee"] and a is not None)
+    endroits = lieux(b, cas, sols, ame_elancee=el is not None and el["elancee"] and a is not None, hw=a["hw"] if a is not None else 0.0)
     par_ame = [L for L in endroits if L.get("par_ame")]          # les appuis tenus par l'âme d'une âme élancée (§ 5.1(2))
     ap = b["appuis"]
     genres = {x["type"] for x in (sols[0].appuis if sols else [])}

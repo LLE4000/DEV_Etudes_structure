@@ -522,7 +522,33 @@ def forces_rapprochees():
     chk("à 0,30 m de part et d'autre (600 mm d'écart, au-delà de l_y) : rien", verif(deux(0.30, 100.0), "A-GR", "ame") is None)
 
 
-FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle, forces_rapprochees]
+def charge_courte():
+    """BARR-09, EN 1993-1-5 § 6 : 290 kN sur 10 cm appuient sur l'âme, qu'on les saisisse en ponctuelle (s_s 100) ou répartis.
+    HEA 300 S235, 3 m, semelles tenues au milieu : F_Ed = 391,5 kN ; F_cr = 0,9·6·210 000·8,5³/262 = 2 658 kN ; l_y = 100 +
+    28·(1 + √(35,29 + 7,00)) = 310,1 mm ; λ̄_F = √(310,1·8,5·235/2 658 000) = 0,483 : m₂ = 0 → l_y = 100 + 28·(1 + √35,29) = 294,3 mm,
+    F_Rd = 235·294,3·8,5 = 588 kN → η₂ = 0,666 ; η₁ = 0,99 : η₂ + 0,8·η₁ = 1,46 > 1,4, un raidisseur est dû."""
+    def une(ch, travees=(3.0,), x=1.5, nature=G):
+        return MO.verifier(chargee("HEA 300", travees, [("G", nature, ch)], maintiens=[(x, "complet")], ss=200.0, c=50.0))
+    p = une([P(290.0, 1.5, ss=100.0)])
+    essais = {"répartie sur 0,10 m": [q(2900.0, 1.45, 1.55)], "coupée en deux moitiés de valeur": [q(1450.0, 1.45, 1.55), q(1450.0, 1.45, 1.55)],
+              "coupée en deux longueurs": [q(2900.0, 1.45, 1.5), q(2900.0, 1.5, 1.55)]}
+    vus = {k: _lieux(une(ch)) for k, ch in essais.items()}
+    chk("290 kN : ponctuelle, répartie sur 0,10 m, ou coupée en deux : la même décision, « raidisseur », le même taux 87,7 % (avant, répartie : « ok » 47,5 %)",
+        ("Charge à 1,50 m", "charge", "raidisseur", "a") in [x[:4] for x in _lieux(p)] and proche(verif(p, "A-L01-R", "ame")["taux"], 0.877, 1e-3)
+        and all([x[:4] + x[5:] for x in v] == [x[:4] + x[5:] for x in _lieux(p)] and all(proche(a[4], b[4], 1e-3) for a, b in zip(v, _lieux(p))) for v in vus.values()), (_lieux(p), vus))
+    t = une([{"type": "tri", "v": 5800.0, "a": 1.5 - 0.2 / 3.0, "b": 1.5 + 0.1 / 3.0, "sens": "croissante"}])
+    chk("triangulaire sur 0,10 m : une force à son centre de gravité (aux deux tiers), la même décision", [x[:4] for x in _lieux(t)] == [x[:4] for x in _lieux(p)], _lieux(t))
+    hw = 262.0
+    r = [len([x for x in _lieux(une([q(290.0 / L, 1.5 - L / 2, 1.5 + L / 2)])) if x[1] == "charge"]) for L in ((hw - 1) / 1e3, (hw + 1) / 1e3)]
+    chk("le seuil : plus courte que h_w = 262 mm, une force ; plus longue, une charge répartie", r == [1, 0], r)
+    m = [_lieux(MO.verifier(chargee("HEA 300", (3.0, 3.0), [("G", G, [q(1.0, 0, 6)]), ("Q", Q, ch)], ss=200.0, c=50.0))) for ch in
+         ([q(3000.0, 2.95, 3.05)], [P(300.0, 3.0, ss=100.0)])]
+    chk("sur l'appui d'une poutre continue, coupée par la disposition travée par travée : la force entière, type (b), comme la ponctuelle",
+        [x[:4] for x in m[0]] == [x[:4] for x in m[1]] and all(proche(a[4], b[4], 5e-3) for a, b in zip(*m)) and any(x[0] == "Appui B" and x[3] == "b" for x in m[0]), m)
+
+
+FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle, forces_rapprochees,
+             charge_courte]
 
 
 def main(noms):
