@@ -54,16 +54,17 @@ def chk(nom, cond, info=""):
 
 
 VERTS = ("p", "f")
-# la note neuve, rendue calculable quand elle ne l'est pas
-DEPART = {"soudures": [("prereglage", "rectangle"), ("efforts/Vy", "40")], "saf": [(f"reactions/0/P/{i}", "150") for i in range(4)],
+# la note neuve, rendue calculable quand elle ne l'est pas (garde-corps : sa charge ponctuelle en tête posée)
+DEPART = {"garde_corps": [("charges/Q", "0,1")], "soudures": [("prereglage", "rectangle"), ("efforts/Vy", "40")],
+          "saf": [(f"reactions/0/P/{i}", "150") for i in range(4)], "flambement": [("N", "400")],
           "poutre": [("b", "30"), ("h", "60"), ("sections/0/M_inf", "40"), ("sections/0/V", "50")],
-          "dalle": [("sections/0/My_inf", "10"), ("sections/0/V", "20")], "flambement": [("N", "400")]}
+          "dalle": [("sections/0/My_inf", "10"), ("sections/0/V", "20")]}
 # un élément par NIVEAU : les saisies qui y mènent depuis la note neuve
 ACIER_HORS_TABLE = [("v/prof_P", "Personnalisé"), ("v/hP_u", "900"), ("v/bP_u", "400"), ("v/twP_u", "260"), ("v/tfP_u", "260"), ("v/rP_u", "20")]
 ETATS = {
     "assemblages": {"p": [], "f": [("v/V_Ed", "150")], "v": [("v/V_Ed", "-60")], "r": [("v/V_Ed", "400")], "x": ACIER_HORS_TABLE,
                     "c": [("v/prof_P", "Personnalisé"), ("v/hP_u", "")]},
-    "plancher": {"p": [], "f": [("plancher/hourdis/b_element", "1,44")], "r": [("charges/+", "lineaire")],
+    "plancher": {"p": [], "f": [("plancher/q_presentes", "1,8")], "r": [("charges/+", "lineaire")],
                  "c": [("plancher/hourdis/type_cat", "Hourdis générique 200 · à renseigner")]},
     "garde_corps": {"p": [], "f": [("charges/Qr", "0,62")], "r": [("charges/Qr", "1")], "x": [("fixation/soudure/a", "2")]},
     "soudures": {"p": [], "v": [("referentiel/edition", "2024")], "r": [("efforts/Vy", "400")], "x": [("a", "100")], "c": [("prereglage", "profile")]},
@@ -159,7 +160,7 @@ chk("plancher · un cas sans résultat (« Donnée manquante », « Calcul impos
     r["niveau"] == "x" and r["statut"] == "Calcul impossible" and r["taux"] == 80, r)
 e_pl = PL.exemple("dalle")
 saisir(PL, e_pl, [("plancher/type", "predalle"), ("plancher/predalle/portee_etayee", "4,2"), ("plancher/predalle/joints_armes", False),
-                  *[(f"charges/0/P/{k}", "15") for k in range(4)]])
+                  *[(f"charges/0/P/{k}", "4") for k in range(4)]])
 PL.gerer_elements(e_pl, "ajouter", None)
 vus = []
 for k in (0, 1):
