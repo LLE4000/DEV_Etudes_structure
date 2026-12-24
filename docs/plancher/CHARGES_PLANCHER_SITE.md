@@ -218,7 +218,9 @@ sert l'écran et la note.
   « F1 · 4,0 kN/m » passait sous un plateau, « HEB 140 » sous « P2 · 50 kN ».
 - **La taille.** Le plan se compose à la taille demandée (`ctx["texte"]`, en mm du plan), la coupe et le balayage par un facteur
   (`k`) : la note demande 6,1 pt imprimés (`peintre.a_la_taille`) — le balayage en imprimait à 2,7.
-- **Un grand plan** : la feuille monte et s'élargit avec ses textes (cotes, lettres des appuis, « flexion » à droite des taux) ;
-  en sens 2, un taux plus large que sa bande va une rangée plus bas que son voisin ; les taux se peignent après les engins.
-- **Le contrôle** : `tests/test_plancher_charges_dessin.py` (seize états, écran et note : aucune étiquette sans place, sur une
-  autre ou hors de la feuille ; mutation : la règle de place éteinte).
+- **Un grand plan** : la feuille monte et s'élargit, à droite comme à gauche, avec ses textes (cotes, lettres des appuis,
+  « flexion » à droite des taux ; l'origine de sa boîte peut être négative) ; les écarts entre les cotes, les lettres et les noms
+  suivent leur taille ; en sens 2, un taux plus large que sa bande va une rangée plus bas que son voisin, un nom de bande une
+  ligne plus haut ; les taux se peignent après les engins.
+- **Le contrôle** : `tests/test_plancher_charges_dessin.py` (seize états, écran, note, et l'échelle du téléphone : aucune étiquette
+  sans place, sur une autre ou hors de la feuille, la cote de gauche comprise ; mutation : la règle de place éteinte).

@@ -629,7 +629,9 @@ dessins, et l'écriture de leurs symboles.
 6. **Un refus** (« e_x/2 − h_p/2 = 10 mm < d₀/2 + a·√2 ») s'écrit composé et replié, au bandeau, à la place des dessins et à la
    conclusion ; la longueur tributaire CALCULÉE d'un montant, au millimètre (« 1 029 », avant « 1 028,571 »).
 7. **À l'écran**, les vues gardent leur dessin ; deux étiquettes qui s'y touchaient (« b 30 » sur « P » en fixation latérale, une
-   chaîne d'entraxes sur « L = 12300 ») se dégagent par la même passe.
+   chaîne d'entraxes sur « L = 12300 ») se dégagent par la même passe. Aucun trait ne barre plus le nom d'une charge : la cote e_b
+   se prend entre deux barreaux dont les attaches montent à l'écart des noms, et « q_h », « q_v » s'écrivent sur la première charge
+   que ni le repère A-A ni l'axe d'un angle ne traverse.
 8. **Les contrôles** : `tests/test_garde_corps_schemas.py` § 9 bis (chaque vue sur son papier : la taille, aucun
    chevauchement), `tests/test_garde_corps_note.py` (6 pt au moins, lus sur le PDF), la grille regelée une fois (son en-tête dit
    la raison et la date), `tests/test_etiquettes.py`.
