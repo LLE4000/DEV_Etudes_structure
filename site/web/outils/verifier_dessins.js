@@ -118,27 +118,58 @@ const montrer = (pg, { id, fenetre }) => pg.evaluate(([id, fenetre]) => {
   return document.getElementById(id).classList.contains('on');
 }, [id, fenetre]);
 
-// ---------------------------------------------------------------- un module : ses états, ses vues, à un format
-async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page, etats, format, police, compte }) {
-  const F = FORMATS[format], dit = `dessins · ${module} · ${F.dit}${police ? ' · police de secours' : ''}`;
-  const { dit: _dit, ...contexte } = F;
-  const ctx = await b.newContext(contexte);
+// ---------------------------------------------------------------- un module : ses états, ses vues, aux trois formats
+// changer de FORMAT sans rouvrir l'écran — la fenêtre, la densité, le doigt : ce que Playwright demande au navigateur quand il crée une
+// page de ce format (le moteur ne se charge qu'une fois par module, un état ne se calcule qu'une fois)
+async function mettreAuFormat(cdp, F, { width, height } = F.viewport) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: F.deviceScaleFactor, mobile: !!F.isMobile,
+    screenOrientation: F.isMobile ? { angle: 0, type: 'portraitPrimary' } : { angle: 0, type: 'landscapePrimary' } });
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: !!F.hasTouch });
+}
+const mettrePolice = (pg, police) => pg.evaluate((p) => {
+  const s = document.getElementById('jd-police') || document.documentElement.appendChild(Object.assign(document.createElement('style'), { id: 'jd-police' }));
+  s.textContent = p ? `svg text, svg tspan { font-family: "${p}" !important; }` : '';
+}, police);
+
+async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page, etats, compte }) {
+  const ctx = await b.newContext({ viewport: FORMATS.pc.viewport, deviceScaleFactor: FORMATS.pc.deviceScaleFactor });
   if (module === 'prix_grues') await semerBasePrix(ctx);
   const notes = {};
   for (const x of etats) notes[x.id] = { id: x.id, module, nom: 'Essai des dessins', chantier: 'Harnais', dossier: '', indice: 'A', cree: 1, modifie: 1, etat: x.etat, resume: null, vignette: '' };
   // (les notes ne sont semées qu'une fois : l'écran les réécrit, sa mémoire reste la sienne)
   await ctx.addInitScript((notes) => { try { if (!localStorage.getItem('stab.notes.v1')) localStorage.setItem('stab.notes.v1', JSON.stringify(notes)); } catch (e) { /* le contrôle le dira */ } }, notes);
-  if (police) {
-    await ctx.addInitScript((p) => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.id = 'jd-police';
-      s.textContent = `svg text, svg tspan { font-family: "${p}" !important; }`; document.documentElement.appendChild(s); }); }, police);
-  }
-  const pg = await ctx.newPage(), juge = await ctx.newPage(), erreurs = [];
+  const pg = await ctx.newPage(), juge = await ctx.newPage(), cdp = await ctx.newCDPSession(pg), erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 200)));
-  let premier = true;
-  const vus = new Set();                                          // (les dessins hors de la toile déjà jugés : les mêmes d'un état à l'autre)
+  const temoins = new Set(), vus = new Set();                     // les formats où le juge a fait ses preuves ; les dessins hors de la toile déjà jugés
+  const calme = async (ms = 120) => { await pg.waitForTimeout(ms); await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 120000 }); };
+  // (une soudure redessine à la taille de sa toile, 250 ms après qu'elle a changé)
+  const poser = async (F, taille) => { await mettreAuFormat(cdp, F, taille); await calme(module === 'soudures' ? 450 : 150); };
+  const serres = etats.filter((x) => x.id.includes('-dur-'));
+  const secours = serres.length ? serres : etats.slice(0, 1);
+
   for (const x of etats) {
+    let panne = '';
+    try {
+      await poser(FORMATS.pc);
+      const m0 = await ouvrir(pg, `${BASE}/${page}?note=${encodeURIComponent(x.id)}`);
+      if (await pretEcran(pg, { apres: m0 }) !== 'pret') throw new Error("l'écran est en erreur");
+      await calme(0);
+      await pg.evaluate(() => document.fonts.ready);
+    } catch (e) { panne = String(e.message || e).slice(0, 300); }
+    for (const format of Object.keys(FORMATS)) {
+      if (!panne) await poser(FORMATS[format]);
+      await tour(x, format, '', panne);
+      if (secours.includes(x) && SECOURS.formats.includes(format)) await tour(x, format, SECOURS.police, panne);
+    }
+  }
+  if (erreurs.length) verif(`dessins · ${module} : aucune erreur JavaScript`, false, erreurs.slice(0, 3).join(' | '));
+  await ctx.close();
+
+  // les vues d'un état à un format, dans la police du site ou celle de secours
+  async function tour(x, format, police, avant) {
+    const F = FORMATS[format], dit = `dessins · ${module} · ${F.dit}${police ? ' · police de secours' : ''}`;
     const fautes = [], sien = {}, vues_ = new Set();
-    let n = { vues: 0, textes: 0 }, panne = '';
+    let n = { vues: 0, textes: 0 }, panne = avant;
     // juger ce qui est sous ``racine`` ; ``ou`` : la toile en plein écran, ou une fenêtre étroite (la taille des textes n'y est pas jugée)
     const juger = async (racine, v, ou = '') => {
       const res = await JD.jugerPage(pg, juge, { racine,
@@ -152,68 +183,56 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
       if (f.length) fautes.push(`${v || 'vue'}${ou && ` (${ou})`} : ${f.slice(0, 6).join(' ; ')}${f.length > 6 ? ` … (${f.length})` : ''}`);
       return res;
     };
-    try {
-      const m0 = await ouvrir(pg, `${BASE}/${page}?note=${encodeURIComponent(x.id)}`);
-      if (await pretEcran(pg, { apres: m0 }) !== 'pret') throw new Error("l'écran est en erreur");
-      await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 120000 });
-      await pg.evaluate(() => document.fonts.ready);
-      if (F.isMobile) await pg.evaluate(() => { const o = document.querySelector('.mtabs [data-onglet="dessin"]'); if (o) o.click(); });
-      const vues = await pg.$$eval('#vues [data-vue]', (bs) => bs.map((z) => z.dataset.vue));
-      const ouvrirVue = async (v) => {
-        if (v) await pg.evaluate((vv) => { const z = document.querySelector(`#vues [data-vue="${CSS.escape(vv)}"]`); if (z) z.click(); }, v);
-        await pg.mouse.move(1, 1);
-        await pg.waitForTimeout(120);
-      };
-      for (const v of vues.length ? x.vues : ['']) {
-        await ouvrirVue(v);
-        const res = await juger('#stage', v);
-        if (premier && !police && res.some((r) => r.textes > 2)) { premier = false; await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
-      }
-      if (!police && (x === etats[0] || x === etats[etats.length - 1])) {
-        const plein = (on) => pg.evaluate((on) => { const z = document.querySelector('[data-plein]'); if ((z.getAttribute('aria-pressed') === 'true') !== on) z.click(); }, on);
-        const revoir = async (ou) => { for (const v of vues.length ? x.vues : ['']) { await ouvrirVue(v); await juger('#stage', v, ou); } };
-        if (await pg.$('[data-plein]')) { await plein(true); await revoir('plein écran'); await plein(false); }
-        if (format === 'pc') {
-          await pg.setViewportSize(FENETRE_ETROITE);
-          await pg.waitForTimeout(400);
-          await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 120000 });
-          await revoir('fenêtre étroite');
-          await pg.setViewportSize(F.viewport);
+    const dessin = () => pg.evaluate(() => { const o = document.querySelector('.mtabs [data-onglet="dessin"]'); if (o && o.checkVisibility()) o.click(); });
+    if (!panne) {
+      try {
+        if (police) { await mettrePolice(pg, police); await pg.waitForTimeout(60); }
+        await dessin();
+        const vues = await pg.$$eval('#vues [data-vue]', (bs) => bs.map((z) => z.dataset.vue)), siennes = vues.length ? x.vues : [''];
+        const ouvrirVue = async (v) => {
+          if (v) await pg.evaluate((vv) => { const z = document.querySelector(`#vues [data-vue="${CSS.escape(vv)}"]`); if (z) z.click(); }, v);
+          await pg.mouse.move(1, 1);
+          await pg.waitForTimeout(80);
+        };
+        for (const v of siennes) {
+          await ouvrirVue(v);
+          const res = await juger('#stage', v);
+          if (!temoins.has(format) && res.some((r) => r.textes > 2)) { temoins.add(format); await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
         }
-      }
-      for (const lieu of await ailleurs(pg)) {
-        if (!await montrer(pg, lieu)) { fautes.push(`« ${lieu.id} » ne s'ouvre pas`); continue; }
-        await pg.waitForTimeout(150);
-        const cle = await pg.evaluate(([id, VIS]) => [...document.querySelectorAll(`#${CSS.escape(id)} svg`)].filter((s) => s.querySelector('text') && s.checkVisibility(VIS)).map((s) => s.outerHTML).join(''), [lieu.id, VIS]);
-        if (cle && !vus.has(cle)) { vus.add(cle); await juger(`#${lieu.id}`, lieu.id); }
-        if (lieu.fenetre) await pg.evaluate((id) => { const z = document.querySelector(`#${CSS.escape(id)} [data-fermer]`); if (z) z.click(); }, lieu.id);
-      }
-      if (F.isMobile) await pg.evaluate(() => { const o = document.querySelector('.mtabs [data-onglet="dessin"]'); if (o) o.click(); });
-      // (chaque vue où le moteur dessine un texte en montre un à l'écran)
-      const muettes = vues.length ? x.vues.filter((v) => !vues_.has(v)) : [];
-      if (muettes.length) fautes.push(`aucun dessin à l'écran : ${muettes.join(', ')}`);
-    } catch (e) { panne = String(e.message || e).slice(0, 300); }
-    fs.appendFileSync(path.join(OUT, 'dessins_etats.jsonl'), JSON.stringify({ module, format, police: police || '', etat: x.id, panne, ...(sien.x || VIDE()) }) + '\n');
+        if (!police && (x === etats[0] || x === etats[etats.length - 1])) {
+          const plein = (on) => pg.evaluate((on) => { const z = document.querySelector('[data-plein]'); if ((z.getAttribute('aria-pressed') === 'true') !== on) z.click(); }, on);
+          const revoir = async (ou) => { for (const v of siennes) { await ouvrirVue(v); await juger('#stage', v, ou); } };
+          if (await pg.$('[data-plein]')) { await plein(true); await calme(); await revoir('plein écran'); await plein(false); await calme(); }
+          if (format === 'pc') { await poser(F, FENETRE_ETROITE); await revoir('fenêtre étroite'); await poser(F); }
+        }
+        for (const lieu of await ailleurs(pg)) {
+          if (!await montrer(pg, lieu)) { fautes.push(`« ${lieu.id} » ne s'ouvre pas`); continue; }
+          await pg.waitForTimeout(150);
+          const cle = await pg.evaluate(([id, VIS]) => [...document.querySelectorAll(`#${CSS.escape(id)} svg`)].filter((s) => s.querySelector('text') && s.checkVisibility(VIS)).map((s) => s.outerHTML).join(''), [lieu.id, VIS]);
+          if (cle && !vus.has(format + police + cle)) { vus.add(format + police + cle); await juger(`#${lieu.id}`, lieu.id); }
+          if (lieu.fenetre) await pg.evaluate((id) => { const z = document.querySelector(`#${CSS.escape(id)} [data-fermer]`); if (z) z.click(); }, lieu.id);
+        }
+        await dessin();
+        // (chaque vue où le moteur dessine un texte en montre un à l'écran)
+        const muettes = vues.length ? x.vues.filter((v) => !vues_.has(v)) : [];
+        if (muettes.length) fautes.push(`aucun dessin à l'écran : ${muettes.join(', ')}`);
+      } catch (e) { panne = String(e.message || e).slice(0, 300); }
+      if (police) await mettrePolice(pg, '').catch(() => {});
+    }
+    fs.appendFileSync(path.join(OUT, 'dessins_etats.jsonl'), JSON.stringify({ module, format, police, etat: x.id, panne, ...(sien.x || VIDE()) }) + '\n');
     if (!x.vues.length) verif(`${dit} · ${x.nom} : ce module ne dessine aucun texte, rien à juger`, !panne && !n.vues, panne || `${n.vues} dessins à texte`);
     else {
       verif(`${dit} · ${x.nom} : aucun texte n'en touche un autre, n'est caché, ne sort du dessin${police ? '' : ', ne fait moins de 9 px'}`,
         !panne && !fautes.length && n.vues > 0, panne || (fautes.length ? fautes.join(' | ') : `${n.vues} vues, ${n.textes} textes`).slice(0, 1500));
     }
   }
-  if (erreurs.length) verif(`${dit} : aucune erreur JavaScript`, false, erreurs.slice(0, 3).join(' | '));
-  await ctx.close();
 }
 
 // ---------------------------------------------------------------- une bibliothèque : chaque rubrique, chaque élément qui se choisit
-async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, police, compte }) {
-  const F = FORMATS[format], dit = `dessins · ${page} · ${F.dit}${police ? ' · police de secours' : ''}`;
-  const { dit: _dit, ...contexte } = F;
-  const ctx = await b.newContext(contexte);
-  if (police) {
-    await ctx.addInitScript((p) => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.id = 'jd-police';
-      s.textContent = `svg text, svg tspan { font-family: "${p}" !important; }`; document.documentElement.appendChild(s); }); }, police);
-  }
-  const pg = await ctx.newPage(), juge = await ctx.newPage(), erreurs = [];
+async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, compte }) {
+  const { dit: nom_, ...contexte } = FORMATS[format], dit = (police) => `dessins · ${page} · ${nom_}${police ? ' · police de secours' : ''}`;
+  const polices = SECOURS.formats.includes(format) ? ['', SECOURS.police] : [''];
+  const ctx = await b.newContext(contexte), pg = await ctx.newPage(), juge = await ctx.newPage(), erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 200)));
   await pg.goto(`${BASE}/${page}`);
   const calme = async () => { await pg.waitForFunction(() => { const c = document.querySelector('#bib-corps'); return c && c.getAttribute('aria-busy') !== 'true' && document.querySelector('.bib-m.on'); }, null, { timeout: 180000 });
@@ -225,18 +244,24 @@ async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, police, co
   const vus = new Set();
   let premier = true;
   for (const r of await pg.$$eval('.bib-m[data-rubrique]', (bs) => bs.map((x) => x.dataset.rubrique))) {
-    const fautes = []; let scenes = 0, textes = 0;
+    const bilan = Object.fromEntries(polices.map((p) => [p, { fautes: [], scenes: 0, textes: 0 }]));
     const juger = async (nom) => {
       const cle = await pg.evaluate((VIS) => [...document.querySelectorAll('#bib-corps svg')].filter((s) => s.querySelector('text') && s.checkVisibility(VIS)).map((s) => s.outerHTML).join(''), VIS);
       if (!cle || vus.has(cle)) return;
       vus.add(cle);
-      const res = await JD.jugerPage(pg, juge, { racine: '#bib-corps',
-        garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${page}_${nom.replace(/[^\w-]+/g, '_')}_${format}${police ? '_secours' : ''}_${sc.s}.png`), Buffer.from(png, 'base64')) });
-      ajouter(compte, `${page}|${format}${police ? '|secours' : ''}`, res);
-      scenes += res.length; textes += res.reduce((s, x) => s + x.textes, 0);
-      const f = direFautes(res, !!police);
-      if (f.length) fautes.push(`${nom} : ${f.slice(0, 6).join(' ; ')}`);
-      if (premier && !police && res.some((x) => x.textes > 2)) { premier = false; await preuvesDuJuge({ pg, juge, racine: '#bib-corps', verif, dit }); }
+      // (dans la police du site, puis dans celle de secours : la même page, le même dessin)
+      for (const police of polices) {
+        const t = bilan[police];
+        if (police) { await mettrePolice(pg, police); await pg.waitForTimeout(60); }
+        const res = await JD.jugerPage(pg, juge, { racine: '#bib-corps',
+          garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${page}_${nom.replace(/[^\w-]+/g, '_')}_${format}${police ? '_secours' : ''}_${sc.s}.png`), Buffer.from(png, 'base64')) });
+        if (police) await mettrePolice(pg, '');
+        ajouter(compte, `${page}|${format}${police ? '|secours' : ''}`, res);
+        t.scenes += res.length; t.textes += res.reduce((s, x) => s + x.textes, 0);
+        const f = direFautes(res, !!police);
+        if (f.length) t.fautes.push(`${nom} : ${f.slice(0, 6).join(' ; ')}`);
+        if (premier && !police && res.some((x) => x.textes > 2)) { premier = false; await preuvesDuJuge({ pg, juge, racine: '#bib-corps', verif, dit: dit('') }); }
+      }
     };
     // ce qui se choisit dans la rubrique (une case, une fiche, un préréglage), un par un, depuis la rubrique telle qu'elle s'ouvre
     const parcourir = async (nom) => {
@@ -262,12 +287,13 @@ async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, police, co
       await pg.waitForSelector('[data-sq-matiere]', { state: 'attached', timeout: 60000 }).catch(() => {});
       await calme(); await pg.waitForTimeout(250); await juger(`${r} exemple ${e}`);
     }
-    if (scenes || fautes.length) {
-      verif(`${dit} · ${r} : aucun texte n'en touche un autre, n'est caché, ne sort du dessin${police ? '' : ', ne fait moins de 9 px'}`, !fautes.length,
+    for (const [police, { fautes, scenes, textes }] of Object.entries(bilan)) {
+      if (!scenes) continue;
+      verif(`${dit(police)} · ${r} : aucun texte n'en touche un autre, n'est caché, ne sort du dessin${police ? '' : ', ne fait moins de 9 px'}`, !fautes.length,
         (fautes.length ? fautes.join(' | ') : `${scenes} dessins, ${textes} textes`).slice(0, 1800));
     }
   }
-  if (erreurs.length) verif(`${dit} : aucune erreur JavaScript`, false, erreurs.slice(0, 3).join(' | '));
+  if (erreurs.length) verif(`${dit('')} : aucune erreur JavaScript`, false, erreurs.slice(0, 3).join(' | '));
   await ctx.close();
 }
 
@@ -287,15 +313,11 @@ async function jouer({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, cl
       const etats = process.env.DESSINS_ETATS ? tous.filter((x) => new RegExp(process.env.DESSINS_ETATS).test(x.id)) : tous;
       if (refus.length) verif(`dessins · ${module} : chaque état construit est accepté par le moteur`, false, refus.join(' | ').slice(0, 900));
       if (!etats.length) { verif(`dessins · ${module} : des états à ouvrir (tests/etats_dessins_ecran.py)`, false); continue; }
-      const commun = { b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page: MODS[module].page, etats, compte };
-      for (const format of Object.keys(FORMATS)) await jouerModule({ ...commun, format });
-      const serres = etats.filter((x) => x.id.includes('-dur-'));
-      for (const format of SECOURS.formats) await jouerModule({ ...commun, etats: serres.length ? serres : etats.slice(0, 1), format, police: SECOURS.police });
+      await jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page: MODS[module].page, etats, compte });
     }
   } finally { if (passage === undefined) delete process.env.PASSAGE; else process.env.PASSAGE = passage; }
   for (const page of pages) {
     for (const format of Object.keys(FORMATS)) await jouerBibliotheque({ b, BASE, OUT, verif, page, format, compte });
-    for (const format of SECOURS.formats) await jouerBibliotheque({ b, BASE, OUT, verif, page, format, police: SECOURS.police, compte });
   }
   // le compte, une ligne par module et par format : le tableau de la mesure datée (docs/site/mesures/)
   for (const [k, t] of Object.entries(compte)) console.log(`..  compte dessins ${k.replace(/\|/g, ' · ')} : ${t.scenes} dessins, ${t.textes} textes — touchent ${t.touchent}, cachés ${t['caché']}, noyés ${t['noyé']}, hors ${t.hors}, moins de 9 px ${t.petit}, non lus ${t['non lu']}`);
