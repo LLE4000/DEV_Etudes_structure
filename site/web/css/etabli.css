@@ -445,6 +445,8 @@
 .et-bloc .els { display: flex; flex-direction: column; }
 /* les avertissements d'une section, sous ses vérifications (dalles, prédalles) */
 .et-bloc-c > .msg { margin: 0 10px 10px; }
+/* le bouton d'un message du résultat (« Poser 1 kN en cas séparé ») : sur sa ligne, détaché du texte */
+[data-etabli="compact"] .msg > .btn { display: flex; width: fit-content; margin-top: 6px; }
 /* une vérification : deux lignes (le nom, la pièce, le taux ; la valeur et sa limite, une jauge fine) */
 .et-bloc .el.vc { padding: 7px 12px 8px; gap: 3px; border-bottom: 0; border-top: 1px solid var(--line); }
 .el.vc.fixe { cursor: default; }

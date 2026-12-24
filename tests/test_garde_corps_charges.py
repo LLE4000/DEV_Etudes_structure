@@ -371,6 +371,7 @@ r4, c4 = calcul(e4), conclusion(e4)
 chk("neuf, « Soudé » : 78 % « Conforme » sans un mot, la note concluait « montant, main courante, barreaux et ancrage vérifiés » → l'écran dit le plat et ses ancrages à vérifier, avec "
     "N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant ; la note conclut « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) »",
     efforts_dits(r4) == (0.45, "compression", 0.45, 0.495, "service") and any("reçoivent au plus, par montant," in m for m in r4["messages"]) and "Plat existant et ses ancrages à vérifier" in G.resultat(e4, False)["resultat"]
+    and all(f"{x}\u00a0=\u00a0{v}\u00a0kN" in G.resultat(e4, False)["resultat"] for x, v in (("N", "0,45"), ("V", "0,45"), ("M", "0,495")))      # (à l'écran, jamais « V » au bout d'une ligne)
     and "montant, main courante, barreaux et soudure du pied vérifiés (plat existant et ses ancrages à vérifier)." in c4, (r4["messages"], c4))
 fautes4 = []
 for typ in ("barreaudage", "murale"):
@@ -523,7 +524,7 @@ chk("le nom juste de chaque charge : q_h → q_k,h (avant « Q_kh,1 », le nom d
     and not [f for f, s in sources6.items() if re.search(r"Q_kv|Q_kh,2|Q_kh,1(?! » était)", s)], [f for f, s in sources6.items() if re.search(r"Q_kv|Q_kh,2|Q_kh,1(?! » était)", s)])
 nB = note(eB)
 chk("la charge posée se lit partout où les autres se lisent : la liste du résultat, le tableau de la note (« Q 1,00 kN … NBN B 03-004 : Qk,h1 — à part, sans qh »), le dessin",
-    "· Q 1 kN" in sans_balises(G.resultat(eB, False)["resultat"]).replace("\u00a0", " ") and "Q 1,00 kN charge ponctuelle horizontale en tête NBN B 03-004 : Qk,h1 — à part, sans qh" in nB
+    "· Q\u00a01\u00a0kN" in G.resultat(eB, False)["resultat"] and "Q 1,00 kN charge ponctuelle horizontale en tête NBN B 03-004 : Qk,h1 — à part, sans qh" in nB
     and "chaque charge agit seule, sans cumul ; Q à part, sans q_h" in "".join(v["svg"] for v in G.resultat(eB, False)["vues"]), nB[nB.find("CHARGES"):][:900])
 faux6 = []
 for n, L, q, Q, app in product((1, 2, 3, 5), (700.0, 1500.0), (0.5, 3.0), (500.0, 1000.0), ("deux", "continue")):

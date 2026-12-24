@@ -675,7 +675,7 @@ def _charges_du_calcul(res: Dict) -> List[Dict]:
 
 def _charges_txt(res: Dict) -> str:
     """Les charges du calcul, sur une ligne (HTML) : « q_h 0,5 kN/m · q_v 0,5 kN/m · Q_r 0,5 kN · q_r 0,5 kN/m² »."""
-    return " · ".join(f"{C.symb_math(c['symbole'])} {C.nb(c['valeur'])}{C.NBSP}{c['unite']}" for c in _charges_du_calcul(res))
+    return " · ".join(f"{C.symb_math(c['symbole'])}{C.NBSP}{C.nb(c['valeur'])}{C.NBSP}{c['unite']}" for c in _charges_du_calcul(res))
 
 
 def _entete(res: Dict, titre: str) -> str:
@@ -705,6 +705,11 @@ def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> 
     lignes.sort(key=lambda li: -li["t"])
     lignes[0]["gov"] = True
     return C.fenetre_calcul(f"s{i}", BLOCS[i], "toutes les vérifications du bloc · les formules de la note", hyps, lignes, detail)
+
+
+def _efforts_lies(txt: str) -> str:
+    """« N = 0,45 kN » d'un message reste sur une ligne (le symbole, sa valeur et son unité liés par des insécables)."""
+    return re.sub(r"\b([NVMH]) = ([\d,]+) (kN)", lambda m: C.NBSP.join((m[1], "=", m[2], m[3])), txt)
 
 
 def _poser_Q(cas: Dict) -> str:
@@ -763,7 +768,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas ; ce qui
     # reste à vérifier est déjà dit sous le verdict
     msgs = [m for m in (res.get("messages", [])[1:] if refus else res.get("messages", [])) if not m.startswith(ET.A_VERIFIER)]
-    messages = "".join(C.message(C.symb_math(msg), msg.startswith("Refus") or "DÉPASSÉ" in msg) for msg in msgs)
+    messages = "".join(C.message(_efforts_lies(C.symb_math(msg)), msg.startswith("Refus") or "DÉPASSÉ" in msg) for msg in msgs)
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de l'acier ne se lit que là)
     pied = C.infos(("Masse indicative de l'acier", f'{C.fr(res.get("masse") or 0, 0)}{C.NBSP}kg')) if not refus and res.get("masse") else ""
     nom = C.esc(cas.get("nom") or f"G{etat['actif'] + 1}")
