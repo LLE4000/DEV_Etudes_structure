@@ -358,6 +358,11 @@ Lf, rf = BP._lire_profils({**ANCIENNE, "colonnes": "famille,h,b,masse,Iy,Wpl_y"}
 chk("… et, la colonne « Famille » demandée, celui du catalogue cellule pour cellule, la famille comprise",
     lignes_corps(af["tableau"]) == lignes_corps(CW.tableau(rf, CW._vue(rf))) and af["params"]["colonnes"] == "famille,h,b,masse,Iy,Wpl_y")
 EMPREINTE_ORDINAIRE = "837d463021ea2259b80b93b8949371eeb59fd6523dd2df6b9dc9909859135f02"   # prise AVANT la refonte (01/12/2026)
+# (24/12/2026, le contrôle suit) quatre profilés ont changé de congé : dessinés ici avec leur ancien enregistrement, ils redonnent
+# l'empreinte d'avant — leurs données ont changé, pas le dessin
+with open(os.path.join(RACINE, "tests", "donnees", "profiles_avant_2026-12-24.json"), encoding="utf-8") as _f:
+    AVANT = {p["nom"]: {**p, **p["dims"]} for p in json.load(_f)["profils"]
+             if p["nom"] in ("HL 1000x883", "HL 1000x976", "L 75x75x6", "L 75x75x8")}
 
 
 def empreinte_ordinaire() -> str:
@@ -368,6 +373,7 @@ def empreinte_ordinaire() -> str:
     vraie, D.ecrite = D.ecrite, (lambda n: n)
     try:
         for p in CAT.profils():
+            p = AVANT.get(p["nom"], p)
             if p["nom"].startswith("IPE 750"):              # (leurs données changent dans ce lot : hors empreinte)
                 continue
             h.update(D.section("cat_section", p).encode())
