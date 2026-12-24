@@ -139,14 +139,14 @@ AVIS = frozenset({"trou_cis", "trou_ks", "trou_m12"})
 
 
 def mention(R, sur):
-    """Le facteur du trou écrit parmi les valeurs d'une vérification (« ; trou de 24 mm : Fb,Rd × 0,8 (Tab. 3.4) »), ou
-    rien : ``sur`` « v » (Fv,Rd) ou « b » (Fb,Rd). Rien sur le corrigé de référence rejoué (``cas_trou`` absent)."""
-    if "cas_trou" not in R:
+    """Le facteur du trou écrit parmi les valeurs d'une vérification (« ; réduction de Fb,Rd = 0,8 (trou de 24 mm,
+    Tab. 3.4) »), ou rien : ``sur`` « v » (Fv,Rd) ou « b » (Fb,Rd). Rien sur le corrigé de référence rejoué
+    (``cas_trou`` absent)."""
+    k = 1 if "cas_trou" not in R else (R.k_jeu if sur == "v" else R.k_trou)
+    if k == 1:
         return ""
-    trou = " ; trou de " + ES.saisie(R.d_0) + " mm : "
-    if sur == "v":
-        return "" if R.k_jeu == 1 else trou + "Fv,Rd × 0,85 (§3.6.1(5))"
-    return "" if R.k_trou == 1 else trou + "Fb,Rd × 0,8 (Tab. 3.4)"
+    clause = "§3.6.1(5)" if sur == "v" else "Tab. 3.4"
+    return " ; réduction de F" + sur + ",Rd = " + ES.saisie(k) + " (trou de " + ES.saisie(R.d_0) + " mm, " + clause + ")"
 
 
 def terme(R, sur):

@@ -355,9 +355,11 @@ for cle in SIX:
         and plan[0].startswith("αv·fub/γM2·0,85 (jeu 2 mm) = 0,6 × 800/1,25 × 0,85") and "0,85" not in plan[2], plan)
     textes = {nom: " ".join(c.vals for c in R.checks if c.active) for nom, R in cas}
     chk(cle + " : la fenêtre de calcul nomme le trou et son facteur",
-        "trou de 14 mm : Fv,Rd × 0,85 (§3.6.1(5))" in textes["M12 à 2 mm"]
-        and "trou de 24 mm : Fb,Rd × 0,8 (Tab. 3.4)" in textes["M20 dans 24"] and "Fb,Rd × 0,8" not in textes["M12 à 2 mm"]
-        and "Fv,Rd × 0,85" in textes["M12 au-delà"] and "Fb,Rd × 0,8" in textes["M12 au-delà"], textes)
+        "réduction de Fv,Rd = 0,85 (trou de 14 mm, §3.6.1(5))" in textes["M12 à 2 mm"]
+        and "réduction de Fb,Rd = 0,8 (trou de 24 mm, Tab. 3.4)" in textes["M20 dans 24"]
+        and "réduction de Fb,Rd" not in textes["M12 à 2 mm"] and "réduction de Fv,Rd" not in textes["M20 dans 24"]
+        and "réduction de Fv,Rd = 0,85 (trou de 15 mm" in textes["M12 au-delà"]
+        and "réduction de Fb,Rd = 0,8 (trou de 15 mm" in textes["M12 au-delà"], textes)
     N = A.CONFIGS[cle].N
     R = calcul(cle, saisies(etat(cle, boulon_u="M27", d0_u=18.0)))
     a = next(a for a in R.alerts if a.id == "d0_petit")

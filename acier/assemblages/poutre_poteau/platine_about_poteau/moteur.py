@@ -523,6 +523,7 @@ def compute(u0=None, materiau=None):
         R.ck[key] = c
 
     catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+    g3n = "γM3,ser" if catB else "γM3"          # le γ écrit est celui du calcul (catégorie B : à l'ELS)
     W445 = "EN 1993-1-8 §4.5.3.3 (méthode simplifiée)"
     ty = " (tying : fu/γMu)" if R.tying else ""
     cas_P = "l'aile" if R.aile else "l'âme"
@@ -541,7 +542,7 @@ def compute(u0=None, materiau=None):
        # du 24/12/2026 (audit : la traction restait celle de l'ELU)
        dv(u.k_s * u.mu_s * mx(0, R.Fp_C - 0.8 * R.Ft_Ed * ks), g3), "kN",
        "EN 1993-1-8 §3.9.1 ; §3.9.2 (traction)", "EC", u.cat != "A",
-       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/γM3 ; Fp,C = 0,7·fub·As",
+       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/" + g3n + " ; Fp,C = 0,7·fub·As",
        "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_Ed, 2) + " kN"
        + (" ; kser = " + ES.saisie(u.k_ser, 2) if catB else "") + " ; catégorie " + u.cat)
     ck("bvt", "Boulons", "Cisaillement + traction ELU (interaction)",

@@ -474,6 +474,18 @@ FENETRES = [(R1, "tsA", ("n = min(e2 ; e ; 1,25·m)", "e = 15,8 mm", "n = 15,8 m
             (R6P, "m2", ("+ |MEd|", "|MEd| = 8,00 kNm", "gh + e2,b + p2 = 110 mm"))]
 manque = [(k, m) for R, k, motifs in FENETRES for m in motifs if m not in R.ck[k].formula + " | " + R.ck[k].vals]
 chk("la fenêtre de calcul écrit la même formule et la valeur de chaque terme", not manque, manque)
+fautes, lignes = [], 0
+for cle in SIX:                                                           # le γ écrit au glissement est celui du calcul
+    for cat in "BC":
+        R = calcul(cle, cat=cat, classe="10.9", N_Ed=60.0)
+        for k in ("gl", "gl_S", "gl_P"):
+            if k in R.ck and R.ck[k].active:
+                f, traction = R.ck[k].formula, k == "gl_P" or "platine" in cle
+                lignes += 1
+                if ("/γM3,ser" in f) != (cat == "B") or "/γM3" not in f or ("·kser" in f) != (cat == "B" and traction):
+                    fautes.append((cle, cat, k, f))
+chk(f"glissement : la formule de la fenêtre porte γM3,ser (et kser sur la traction) en catégorie B, γM3 en catégorie C ({lignes} lignes)",
+    not fautes and lignes == 16, (lignes, fautes[:3]))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -471,6 +471,7 @@ def compute(u0=None, materiau=None):
         R.ck[key] = c
 
     catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+    g3n = "γM3,ser" if catB else "γM3"          # le γ écrit est celui du calcul (catégorie B : à l'ELS)
     W445 = "EN 1993-1-8 §4.5.3.3 (méthode simplifiée)"
     ck("bv", "Boulons", "Cisaillement des boulons (1 plan), boulon le plus sollicité", R.F_b, R.Fv_Rd * R.bLf, "kN",
        T34 + " ; groupe excentré : " + MSB3, "EC + COMP", True,
@@ -479,7 +480,7 @@ def compute(u0=None, materiau=None):
        + TR.mention(R, "v") + " ; βLf = " + F(R.bLf, 3), 1)
     ck("gl", "Boulons", "Glissement (1 surface de frottement)", R.F_b * ks, dv(u.k_s * u.mu_s * R.Fp_C, g3), "kN",
        "EN 1993-1-8 §3.9.1", "EC", u.cat != "A",
-       "Fs,Rd = ks·n·μ·Fp,C/γM3 ; Fp,C = 0,7·fub·As", "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
+       "Fs,Rd = ks·n·μ·Fp,C/" + g3n + " ; Fp,C = 0,7·fub·As", "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
     ck("pdL", "Plat d'âme", "Pression diamétrale – plat", R.F_b, dv(R.F_b, R.ipd_L) if R.ipd_L > 0 else R.Fbv_L, "kN",
        T34 + " ; interaction : " + MSB3, "EC + COMP", True,
        "Fb,Rd = k1·αb·fu·d·tp/γM2" + UR.formule(R, "L", "tp") + " ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²]", bvals("L"), 1)

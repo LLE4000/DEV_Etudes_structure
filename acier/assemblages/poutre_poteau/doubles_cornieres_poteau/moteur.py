@@ -623,6 +623,7 @@ def compute(u0=None, materiau=None):
 
     shr = MSB + " §4.2.2 (d'après ECCS n°126)"; catB = u.cat == "B"
     ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
+    g3n = "γM3,ser" if catB else "γM3"          # le γ écrit est celui du calcul (catégorie B : à l'ELS)
     W = "EN 1993-1-8 §4.5.3.3 ; répartition élastique du groupe de cordons : modèle complémentaire"
     ty = " (tying : fu/γMu)" if R.tying else ""
     nomP = "aile" if R.aile else "âme"
@@ -654,12 +655,12 @@ def compute(u0=None, materiau=None):
        + F(R.Ft_elu, 2) + " kN")
     ck("gl_S", "Boulons", "Glissement – groupe S (2 surfaces de frottement)", R.F_S * ks,
        dv(u.k_s * 2 * u.mu_s * R.Fp_C, g3), "kN", "EN 1993-1-8 §3.9.1", "EC",
-       R.bolt_S and u.cat != "A", "Fs,Rd = ks·n·μ·Fp,C/γM3 ; Fp,C = 0,7·fub·As",
+       R.bolt_S and u.cat != "A", "Fs,Rd = ks·n·μ·Fp,C/" + g3n + " ; Fp,C = 0,7·fub·As",
        "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
     ck("gl_P", "Boulons", "Glissement – groupe P (1 surface de frottement)", R.F_P * ks,
        dv(u.k_s * u.mu_s * (R.Fp_C - 0.8 * R.Ft_elu * ks), g3), "kN",
        "EN 1993-1-8 §3.9.1 et §3.9.2", "EC", R.bolt_P and u.cat != "A",
-       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/γM3",
+       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/" + g3n,
        "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_elu, 2) + " kN"
        + (" ; kser = " + ES.saisie(u.k_ser, 2) if catB else ""))
     # La force de chaînage est dans le PLAN de l'âme portée : elle CISAILLE le
