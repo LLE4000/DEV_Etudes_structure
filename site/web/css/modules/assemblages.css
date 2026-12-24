@@ -74,6 +74,9 @@ button.addrow { text-align: left; }
 .vtab.asm-tab.asm-param td.n { white-space: normal; text-align: left; }
 .vtab.asm-tab.asm-param th.n { text-align: left; }        /* l'en-tête « Valeur » au-dessus de ses valeurs */
 .vtab.asm-tab.asm-param td:first-child { width: 46%; }
+/* une formule en symboles, sans une espace (« NRk,c = N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N… »), cède plutôt que d'élargir la fenêtre (tablette) :
+   js/lignes.js la coupe alors après un « · », jamais au milieu d'un symbole */
+.flyout.calcul .vtab td.fo { overflow-wrap: anywhere; }
 /* un segment trop long pour sa colonne (tablette : « Toute la platine », « Tube RHS / SHS », Cotes « Complète ») se
    replie sur deux lignes au lieu d'être rogné ou de faire défiler la colonne */
 .rows .seg.full button { padding: 3px 6px; white-space: normal; height: auto; min-height: 28px; line-height: 1.15; }

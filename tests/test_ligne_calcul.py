@@ -9,7 +9,7 @@ son “ = ” en fin de ligne », à l'écran ; tests/test_lignes_ecran… : le 
    morceau (``.eg``) ; aucun morceau ne finit par « = » ni par une relation — quelle que soit la largeur, une ligne de suite
    commence par « = ».
 3. LA FEUILLE DE STYLE ne coupe ni un mot ni un nombre : ``overflow-wrap`` et ``word-break`` sont une liste FERMÉE (COUPENT) — un
-   nom tapé, une adresse, un nom de fichier.
+   nom tapé (une note, un repère), une adresse, un nom de fichier.
 4. UN AVERTISSEMENT À PLUSIEURS POINTS EST UNE LISTE (``commun.points``) : mêmes mots, un point par ligne, ce que des points
    voisins répètent dit une fois ; aucun message, aucun verdict ne porte quatre points d'un seul tenant. La note de la grue
    garde son texte : la même source (``fondation_grue._a_regarder``), une phrase.
@@ -193,8 +193,10 @@ chk("un seul module n'a pas de ligne de calcul, le prix des grues (il n'en écri
 # ---------------------------------------------------------------- 3. la feuille de style ne coupe pas
 # Ce qui PEUT se couper n'importe où : un texte que l'utilisateur a tapé ou qui n'est pas une phrase
 COUPENT = {("bureau.css", ".feed > div"): "un nom de note ou de chantier, tapé",
+           ("armatures.css", ".arm-entete .gov > b"): "le nom d'un repère, tapé",
            ("bibliotheque-autres.css", ".fo-t .fo-url"): "une adresse",
-           ("prix_grues.css", ".pg-fic"): "un nom de fichier"}
+           ("prix_grues.css", ".pg-fic"): "un nom de fichier",
+           ("assemblages.css", ".flyout.calcul .vtab td.fo"): "une formule en symboles, sans espace : l'observateur la coupe après un « · »"}
 
 
 def regles_qui_coupent(feuilles):

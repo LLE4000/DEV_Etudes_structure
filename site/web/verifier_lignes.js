@@ -195,12 +195,16 @@ const outilsDePage = () => {
   // (l'œil lit une image PEINTE : on attend trois images après chaque geste — un écran qui se corrige une image plus tard
   //  est jugé corrigé ; un écran qui ne se corrige jamais est jugé fautif)
   const image = (n = 3) => new Promise((ok) => { const pas = () => (n-- > 0 ? requestAnimationFrame(pas) : ok()); pas(); });
+  // un écran qui vient d'arriver : ses cadres prennent leur largeur (une barre qui défile, une police), puis il se pose
+  const pose = async () => { await image(); await new Promise((ok) => setTimeout(ok, 150)); await image(2); };
   const vu = (e) => !!e && e.isConnected && e.checkVisibility(VIS);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const jusqua = async (f, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { const x = f(); if (x) return x; await new Promise((ok) => setTimeout(ok, 30)); } return null; };
-  // le même texte à la même largeur ne se relit pas d'un état à l'autre (une bulle d'aide, une rubrique, une fenêtre inchangée) :
-  // les écrans se succèdent dans la même page, qui garde ce qui a déjà été lu
+  // le même texte à la même largeur ne se relit pas d'un état à l'autre (une bulle d'aide, une rubrique, une fenêtre de calcul) :
+  // les écrans se succèdent dans la même page, qui garde ce qui a déjà été lu. Une fenêtre qui ne change que par ses NOMBRES est la
+  // même (« forme ») — sauf avec LIGNES=tout, qui les lit toutes
   const lus = new Set();
+  const forme = (t) => (window.__lignesTout ? t : t.replace(/\d+(?:[.,\u202f\u00a0 ]\d+)*/g, '#'));
   // ce que chaque écran DIT (blancs ramenés à une espace), gardé quand on le demande : le texte ne change pas, seules ses lignes changent
   let textes = [];
   const dire = (ou, r) => { if (window.__lignesTextes) textes.push([ou, r.textContent.replace(/[\u2060\u200b]/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim()]); };
@@ -217,7 +221,7 @@ const outilsDePage = () => {
         const d = $$('details:not([open])', r).find((x) => vu(x) && !x.dataset.lignesVu && x.querySelector(':scope > summary'));
         if (!d) return;
         d.dataset.lignesVu = '1';
-        if (dejaLu('repli', d.textContent)) continue;
+        if (dejaLu('repli', forme(d.textContent))) continue;
         d.querySelector(':scope > summary').click();
         await image();
         if (vu(d)) lireA(`${ou} · repli « ${nom(d.querySelector(':scope > summary'))} »`, d);
@@ -226,13 +230,14 @@ const outilsDePage = () => {
     const fermer = async () => { const x = document.querySelector('.flyout.on [data-fermer]'); if (x) { x.click(); await image(1); } };
     const onglet = async (o) => { if (!tel) return; const b = document.querySelector(`.mtabs [data-onglet="${o}"]`); if (b) { b.click(); await image(); } };
     const phrase = document.body.dataset.disposition === 'phrase';
+    await pose();
     lireA('la page', document.body);
     // ---- les données : chaque rubrique (une seule est ouverte à la fois), ses replis, ses menus
     await onglet('donnees');
     const secs = $$('#donnees .sec > .sechd');
     for (let i = 0; i < secs.length; i++) {
       const h = $$('#donnees .sec > .sechd')[i];
-      if (!h || !vu(h) || dejaLu('rubrique', h.parentElement.textContent)) continue;
+      if (!h || !vu(h) || dejaLu('rubrique', forme(h.parentElement.textContent))) continue;
       if (!h.parentElement.classList.contains('open')) { h.click(); await image(); }
       const s = $$('#donnees .sec')[i];
       lireA(`données · ${nom(h)}`, s);
@@ -306,7 +311,7 @@ const outilsDePage = () => {
     for (const k of cles) {
       const o = $$(`[data-calcul="${CSS.escape(k)}"]`).find(vu) || document.querySelector(`#resultat [data-calcul="${CSS.escape(k)}"]`);
       const f = document.getElementById(`ck-${k}`);
-      if (!o || (f && dejaLu('fenêtre', f.textContent))) continue;
+      if (!o || (f && dejaLu('fenêtre', forme(f.textContent)))) continue;
       o.click();
       await image();
       const v = document.getElementById(`ck-${k}`);
@@ -316,7 +321,7 @@ const outilsDePage = () => {
     const pks = [...new Set($$('#resultat [data-pk], #donnees [data-pk]').filter((x) => !x.disabled).map((x) => x.dataset.pk))].slice(0, 6);
     for (const k of pks) {
       const o = $$(`[data-pk="${CSS.escape(k)}"]:not(.flyout)`).find((x) => !x.closest('.flyout'));
-      if (!o || dejaLu('sélecteur', k.replace(/\d+/g, '#') + net(o.textContent))) continue;
+      if (!o || dejaLu('sélecteur', k.replace(/\d+/g, '#') + (window.__lignesTout ? net(o.textContent) : ''))) continue;
       o.click();
       const v = await jusqua(() => { const x = document.getElementById(`pk-${k}`); return vu(x) ? x : null; }, 30000);
       await image();
@@ -347,6 +352,7 @@ const outilsDePage = () => {
     const lireA = (ou, r) => { if (!vu(r)) return; compte.ecrans++; dire(ou, r); for (const x of lire(r, compte)) fautes.push({ ou, ...x }); };
     const corps = () => document.querySelector('#bib-corps');
     const cle = (e) => [e.dataset.sel || '', e.dataset.valeur || '', e.dataset.param || (e.closest('[data-param]') || { dataset: {} }).dataset.param || '', e.dataset.onglet || ''].join('|');
+    await pose();
     lireA('la page', document.body);
     for (const rub of $$('.bib-m[data-rubrique]').map((b) => b.dataset.rubrique)) {
       const b = $$(`.bib-m[data-rubrique="${CSS.escape(rub)}"]`).find(vu);
@@ -377,6 +383,7 @@ const outilsDePage = () => {
   async function page() {
     const compte = { flux: 0, lignes: 0, ecrans: 0 }, fautes = [];
     const lireA = (ou, r) => { if (!vu(r)) return; compte.ecrans++; dire(ou, r); for (const x of lire(r, compte)) fautes.push({ ou, ...x }); };
+    await pose();
     lireA('la page', document.body);
     for (const [s, ouvert] of [['#ouvrir-nouvelle', '#nouvelle']]) {
       const b = $$(s).find(vu);
@@ -615,6 +622,7 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
   const ctx = await navigateur.newContext({ viewport: null });
   await ctx.addInitScript(outilsDePage);
   if (process.env.LIGNES_TEXTES) await ctx.addInitScript(() => { window.__lignesTextes = true; });
+  if (TOUT) await ctx.addInitScript(() => { window.__lignesTout = true; });
   if (semerBasePrix) await semerBasePrix(ctx);
   const pg = await ctx.newPage(), cdp = await ctx.newCDPSession(pg);
   let erreurs = [];

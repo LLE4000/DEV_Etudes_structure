@@ -394,3 +394,26 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
   (`sources.PAS_DES_NOTES`) ;
 - mutations jouées dans la suite même : `document` retiré des générateurs (le corpus d'avant), les générateurs d'un module
   retirés, un module de référence oublié, un manifeste muet — chacune rougit.
+
+## Où une ligne de l'écran finit (lot DH, étape 5, E1, 23/12/2026)
+
+La règle est dans `docs/site/MODULES_SITE.md`, § 4 octies ; la mesure avant et après, dans
+`docs/site/mesures/2026-12-23_lignes_de_l_ecran.md`. Quatre contrôles, chacun son étage :
+
+| ce qui est gardé | contrôle | durée |
+|---|---|---|
+| la règle en JavaScript est celle des notes, phrase par phrase (17 659 phrases, 15 mutations) | `tests/test_coupures_js.py` | 1 min |
+| la ligne de calcul a un seul compositeur ; aucun mot coupé par la feuille de style (liste fermée) ; un avertissement à plusieurs points est une liste | `tests/test_ligne_calcul.py` | 1 min |
+| l'observateur (`js/lignes.js`) seul : 8 phrases à 31 largeurs, élargie, resserrée, cachée puis montrée, copiée, sélectionnée, au repos | `verifier_site.js … lignes:observateur` | 10 s |
+| les lignes telles qu'elles sont PEINTES, sur chaque écran que les cas de référence ouvrent, à cinq formats (320 px mesuré) | `verifier_site.js … lignes:<clé>` | 1 à 5 min par module |
+
+    node site/web/verifier_site.js http://127.0.0.1:8770 <captures> lignes:poutre
+    LIGNES=tout …                      chaque cas de référence (sinon ceux qui, ensemble, montrent presque tout)
+    LIGNES_FORMATS=tel LIGNES_RELEVE=<dossier> …    un format ; chaque faute dans un fichier
+    LIGNES_TEXTES=<dossier> …          ce que chaque écran dit, blancs normalisés : deux sites se comparent texte à texte
+
+- le bloc « lignes » lit les boîtes par lui-même : il se joue tel quel sur un site qui n'a pas l'observateur, et rougit ;
+- il ouvre UNE page pour ses cinq formats (le moteur démarre une fois) et ne relit pas deux fois le même texte à la même largeur ;
+- un rouge se lit « [état · endroit] « fin de la ligne » ⏎ « début de la suivante » (la règle, l'élément) » : la correction est dans le
+  texte ou dans la mise en page du module, jamais dans le contrôle ;
+- **au passage complet**, `outils/parcours_parallele.py` joue « lignes » éclaté, un morceau par écran.

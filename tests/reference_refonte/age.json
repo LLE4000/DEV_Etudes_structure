@@ -61,7 +61,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -96,7 +96,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -128,7 +128,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -152,7 +152,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -175,7 +175,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "1", "=", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": [],
     "champs": {
@@ -293,7 +293,7 @@
      ["aucun jour de gel Estimation : la loi de l'EC2 et la température saisie (celle de l'air à défaut de celle du béton). Pour une opération critique (désétaiement, mise en charge, précontrainte), confirmer la résistance par des éprouvettes conservées sur chantier ou une maturométrie étalonnée, et valider le délai avec le bureau d'études. Méthode : la résistance au jeune âge de l'EN 1992-1-1 §3.1.2 en âge équivalent ; durcissement : ciment de classe N — EN 1992-1-1 §3.1.2(6) ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -326,7 +326,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(6,4647", "−", "0)", "/", "0,88", "=", "7,346 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · ciment de classe N · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Ciment de classe n · s =", "0,25", "·"],
@@ -356,7 +356,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(6,4647", "−", "0)", "/", "0,88", "=", "7,346 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · ciment de classe N · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Ciment de classe n · s =", "0,25", "·"],
@@ -380,7 +380,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · ciment de classe N · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -403,7 +403,7 @@
      ["ln(0,13158) / 0,25)² =", "0,337 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,33719", "−", "0)", "/", "1", "=", "0,337 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": [],
     "champs": {
@@ -508,7 +508,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -550,7 +550,7 @@
      ["f ck (t p ) = max(0 ; f cm (t) −", "8)", "="],
      ["max(0 ;", "29,256", "−", "8)", "=", "21,26 MPa"],
      ["η = f cible / f(t p ) =", "21", "/", "21,256", "=", "99 %"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -589,7 +589,7 @@
      ["f ck (t p ) = max(0 ; f cm (t) −", "8)", "="],
      ["max(0 ;", "29,256", "−", "8)", "=", "21,26 MPa"],
      ["η = f cible / f(t p ) =", "21", "/", "21,256", "=", "99 %"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -613,7 +613,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -636,7 +636,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "1", "=", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": [],
     "champs": {
@@ -746,7 +746,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Voile R+1 · Décoffrage C30/37 · béton à durcissement moyen · NBN B 15-400 · âge où la cible est atteinte Béton C30/37 · f ck =", "30 MPa", "·"],
@@ -781,7 +781,7 @@
      ["T prud = T − marge =", "7,6", "−", "3", "=", "4,6 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,3", "+", "(0,45", "−", "0,3)", "×", "(4,6", "−", "0)", "/", "(5", "−", "0)", "=", "0,4380 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "7,3333", "+", "(10,729", "−", "3,015)", "/", "0,438", "=", "24,944 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -813,7 +813,7 @@
      ["T prud = T − marge =", "7,6", "−", "3", "=", "4,6 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,3", "+", "(0,45", "−", "0,3)", "×", "(4,6", "−", "0)", "/", "(5", "−", "0)", "=", "0,4380 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "7,3333", "+", "(10,729", "−", "3,015)", "/", "0,438", "=", "24,944 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -846,7 +846,7 @@
      ["T =", "3,38 j", "7,33 j"],
      ["Le détail du calcul Au-delà des jours connus", "7,6 °C", "·"],
      ["NBN B 15-400 k = k a + (k b − k a )·(T − T a ) / (T b − T a ) =", "0,45", "+", "(0,6", "−", "0,45)", "×", "(7,6", "−", "5)", "/", "(10", "−", "5)", "=", "0,5280 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -868,7 +868,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "2,3333", "+", "(0,887", "−", "0,735)", "/", "0,495", "=", "2,640 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["1 jour sans température dans le relevé : compté pour AUCUN durcissement (du côté sûr). Complétez la ligne pour le compter.", "« Décoffrage » : au-delà des températures connues, le relevé est PROLONGÉ à 7,6 °C (la moyenne de ses cinq derniers jours). Complétez le relevé à l'approche de l'échéance."],
     "champs": {
@@ -979,7 +979,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Dalle R+2 · Décoffrage C30/37 · béton à durcissement moyen · NBN B 15-400 · âge où la cible est atteinte Béton C30/37 · f ck =", "30 MPa", "·"],
@@ -1020,7 +1020,7 @@
      ["f ck (t p ) = max(0 ; f cm (t) −", "8)", "="],
      ["max(0 ;", "9,9463", "−", "8)", "=", "1,95 MPa"],
      ["η = f cible / f(t p ) =", "21", "/", "1,9463", "=", ">", "999 %"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Dalle R+2 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Dalle R+2 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -1058,7 +1058,7 @@
      ["f ck (t p ) = max(0 ; f cm (t) −", "8)", "="],
      ["max(0 ;", "9,9463", "−", "8)", "=", "1,95 MPa"],
      ["η = f cible / f(t p ) =", "21", "/", "1,9463", "=", ">", "999 %"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Dalle R+2 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Dalle R+2 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -1157,7 +1157,7 @@
      ["T =", "16,16 j", "29,38 j"],
      ["Le détail du calcul Au-delà des jours connus", "8,3 °C", "·"],
      ["NBN B 15-400 k = k a + (k b − k a )·(T − T a ) / (T b − T a ) =", "0,45", "+", "(0,6", "−", "0,45)", "×", "(8,3", "−", "5)", "/", "(10", "−", "5)", "=", "0,5490 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Dalle R+2 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Dalle R+2 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -1179,7 +1179,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "1,375", "+", "(0,887", "−", "0,74362)", "/", "0,579", "=", "1,623 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["« Décoffrage » : avant 3 jours équivalents, hors du domaine où l'EC2 donne f ck (t) (§3.1.2(5)) — valeur INDICATIVE, à confirmer par essais."],
     "champs": {
@@ -1313,7 +1313,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -1355,7 +1355,7 @@
      ["f ck (t p ) = max(0 ; f cm (t) −", "8)", "="],
      ["max(0 ;", "25,32", "−", "8)", "=", "17,32 MPa"],
      ["η = f cible / f(t p ) =", "21", "/", "17,32", "=", "121 %"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["Hors gel C30/37 · béton à durcissement moyen · NBN B 15-400 · âge où la cible est atteinte Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -1386,7 +1386,7 @@
      ["T prud = T − marge =", "8", "−", "3", "=", "5,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,3", "+", "(0,45", "−", "0,3)", "×", "(5", "−", "0)", "/", "(5", "−", "0)", "=", "0,4500 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(0,887", "−", "0)", "/", "0,45", "=", "1,971 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["Reprise de bétonnage C30/37 · béton à durcissement moyen · NBN B 15-400 · âge où la cible est atteinte Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -1421,7 +1421,7 @@
      ["β cc = exp(s·(1 − √(28 / t T ))) = exp(0,43914 ×", "(1", "−", "√(28", "/", "2,16)))", "=", "0,3192 f"],
      ["cm (t p ) = β cc ·f cm =", "0,3192", "×", "38", "=", "12,13 MPa"],
      ["η = f cible / f(t p ) =", "10", "/", "12,129", "=", "82 %"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -1502,7 +1502,7 @@
      ["β cc = exp(s·(1 − √(28 / t T ))) = exp(0,43914 ×", "(1", "−", "√(28", "/", "2,16)))", "=", "0,3192 f"],
      ["cm (t p ) = β cc ·f cm =", "0,3192", "×", "38", "=", "12,13 MPa"],
      ["η = f cible / f(t p ) =", "10", "/", "12,129", "=", "82 %"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -1521,7 +1521,7 @@
      ["T =", "1,46 j", "2,71 j"],
      ["Le détail du calcul La température constante", "8,0 °C", "·"],
      ["NBN B 15-400 k = k a + (k b − k a )·(T − T a ) / (T b − T a ) =", "0,45", "+", "(0,6", "−", "0,45)", "×", "(8", "−", "5)", "/", "(10", "−", "5)", "=", "0,5400 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -1544,7 +1544,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "0,54", "=", "1,643 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["« Hors gel », « Reprise de bétonnage » : avant 3 jours équivalents, hors du domaine où l'EC2 donne f ck (t) (§3.1.2(5)) — valeur INDICATIVE, à confirmer par essais."],
     "champs": {
@@ -1685,7 +1685,7 @@
      ["(béton à durcissement moyen) ; toutes les échéances suivent. Estimation : la loi de l'EC2 et la température saisie (celle de l'air à défaut de celle du béton). Pour une opération critique (désétaiement, mise en charge, précontrainte), confirmer la résistance par des éprouvettes conservées sur chantier ou une maturométrie étalonnée, et valider le délai avec le bureau d'études. Méthode : la résistance au jeune âge de l'EN 1992-1-1 §3.1.2 en âge équivalent ; durcissement : béton à durcissement moyen — NBN EN", "206"],
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : EN 1992-1-1 annexe B, (B.10) ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -1722,7 +1722,7 @@
      ["T prud ) −", "1", "/", "293))", "="],
      ["exp(−4000 ×", "(1", "/", "(273", "+", "17)", "−", "1", "/", "293))", "=", "0,8683 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(15,388", "−", "0)", "/", "0,86829", "=", "17,722 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · EC2 (B.10) · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,775", "·"],
@@ -1756,7 +1756,7 @@
      ["T prud ) −", "1", "/", "293))", "="],
      ["exp(−4000 ×", "(1", "/", "(273", "+", "17)", "−", "1", "/", "293))", "=", "0,8683 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(15,388", "−", "0)", "/", "0,86829", "=", "17,722 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · EC2 (B.10) · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,775", "·"],
@@ -1780,7 +1780,7 @@
      ["EC2 (B.10) k = exp(−4000·(1 /", "(273", "+"],
      ["T) −", "1", "/", "293))", "="],
      ["exp(−4000 ×", "(1", "/", "(273", "+", "20)", "−", "1", "/", "293))", "=", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · EC2 (B.10) · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -1803,7 +1803,7 @@
      ["ln(0,13158) / 0,77461)² =", "2,139 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(2,1387", "−", "0)", "/", "1", "=", "2,139 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["essai C30/37 · béton à durcissement moyen · EC2 (B.10) · essai sur éprouvettes Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,775", "·"],
@@ -1825,7 +1825,7 @@
      ["s cal = ln(f mes / f cm ) /", "(1", "−", "√(28", "/"],
      ["t T )) = ln(17,514 /", "38)", "/", "(1", "−", "√(28", "/", "7))", "=", "0,7746 r"],
      ["cal = exp(s·(1 − √14)) = exp(0,77461 ×", "(1", "−", "√14))", "=", "0,1196 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["Courbe CALÉE sur l'essai : s = 0,775 (r = 0,12) au lieu de 0,439 (béton à durcissement moyen) ; toutes les échéances suivent."],
     "champs": {
@@ -1942,7 +1942,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Voile R+1 · Décoffrage C30/37 · béton à durcissement moyen · NBN B 15-400 · âge où la cible est atteinte Béton C30/37 · f ck =", "30 MPa", "·"],
@@ -1977,7 +1977,7 @@
      ["T prud = T − marge =", "7,6", "−", "3", "=", "4,6 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,3", "+", "(0,45", "−", "0,3)", "×", "(4,6", "−", "0)", "/", "(5", "−", "0)", "=", "0,4380 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "7,3333", "+", "(10,729", "−", "3,015)", "/", "0,438", "=", "24,944 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -2009,7 +2009,7 @@
      ["T prud = T − marge =", "7,6", "−", "3", "=", "4,6 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,3", "+", "(0,45", "−", "0,3)", "×", "(4,6", "−", "0)", "/", "(5", "−", "0)", "=", "0,4380 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "7,3333", "+", "(10,729", "−", "3,015)", "/", "0,438", "=", "24,944 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -2042,7 +2042,7 @@
      ["T =", "3,38 j", "7,33 j"],
      ["Le détail du calcul Au-delà des jours connus", "7,6 °C", "·"],
      ["NBN B 15-400 k = k a + (k b − k a )·(T − T a ) / (T b − T a ) =", "0,45", "+", "(0,6", "−", "0,45)", "×", "(7,6", "−", "5)", "/", "(10", "−", "5)", "=", "0,5280 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2064,7 +2064,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "2,3333", "+", "(0,887", "−", "0,735)", "/", "0,495", "=", "2,640 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["1 jour sans température dans le relevé : compté pour AUCUN durcissement (du côté sûr). Complétez la ligne pour le compter.", "« Décoffrage » : au-delà des températures connues, le relevé est PROLONGÉ à 7,6 °C (la moyenne de ses cinq derniers jours). Complétez le relevé à l'approche de l'échéance.", "⚠ ligne 2 : température illisible « abc » — le calcul garde le relevé précédent."],
     "champs": {
@@ -2167,7 +2167,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -2202,7 +2202,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2234,7 +2234,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2258,7 +2258,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -2281,7 +2281,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "1", "=", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": [],
     "champs": {
@@ -2382,7 +2382,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -2406,7 +2406,7 @@
      ["T,req =", "28", "/", "(1", "−"],
      ["ln(β req ) / s)² =", "28", "/", "(1", "−"],
      ["ln(0,76316) / 0,43914)² =", "10,729 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2427,7 +2427,7 @@
      ["T,req =", "28", "/", "(1", "−"],
      ["ln(β req ) / s)² =", "28", "/", "(1", "−"],
      ["ln(0,76316) / 0,43914)² =", "10,729 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2449,7 +2449,7 @@
      ["Le détail du calcul La température constante", "−20,0 °C", "·"],
      ["NBN B 15-400 k =", "0"],
      ["(T ≤", "−10 °C)", "=", "0,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -2469,7 +2469,7 @@
      ["T,5 =", "28", "/", "(1", "−"],
      ["ln(β req ) / s)² =", "28", "/", "(1", "−"],
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["⚠ « Décoffrage » n'est jamais atteint : à cette température, la loi ne compte aucun durcissement (k = 0).", "⚠ Gel au jour 0 (moyenne du jour −20,0 °C), avant que le béton ait 5 MPa (jamais atteints à cette température) : PROTÉGER DU GEL (EN 13670 §8.5).", "Température sous 5 °C dans les 72 premières heures (moyenne du jour −20,0 °C) : mesures de bétonnage par temps froid (Buildwise, NIT 285 §9.4)."],
     "champs": {
@@ -2571,7 +2571,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -2606,7 +2606,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2638,7 +2638,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2662,7 +2662,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -2685,7 +2685,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "1", "=", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": [],
     "champs": {
@@ -2780,7 +2780,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -2800,7 +2800,7 @@
      ["Décoffrage » EN 1992-1-1 §3.1.2 · (3.2) f cm = f ck +", "8", "=", "30", "+", "8", "=", "38,00 MPa"],
      ["β req = (f cible +", "8)", "/"],
      ["f cm =", "(40", "+", "8)", "/", "38", "=", "1,2632 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2817,7 +2817,7 @@
      ["Décoffrage » f cm = f ck +", "8", "=", "30", "+", "8", "=", "38,00 MPa"],
      ["β req = (f cible +", "8)", "/"],
      ["f cm =", "(40", "+", "8)", "/", "38", "=", "1,2632 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -2841,7 +2841,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -2864,7 +2864,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "1", "=", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["⚠ « Décoffrage » : la cible (40,0 MPa) dépasse la résistance caractéristique f ck = 30 MPa du C30/37 — non atteignable avec cette classe."],
     "champs": {
@@ -2968,7 +2968,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "1", "·"],
@@ -3003,7 +3003,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -3035,7 +3035,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -3059,7 +3059,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "1", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "1", "·"],
      ["gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
@@ -3082,7 +3082,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "1", "=", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": [],
     "champs": {
@@ -3186,7 +3186,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Dalle R+2 · Décoffrage C30/37 · béton à durcissement moyen · NBN B 15-400 · âge où la cible est atteinte Béton C30/37 · f ck =", "30 MPa", "·"],
@@ -3223,7 +3223,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Dalle R+2 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Dalle R+2 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -3257,7 +3257,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Dalle R+2 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Dalle R+2 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -3277,7 +3277,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Dalle R+2 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Dalle R+2 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -3299,7 +3299,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "1", "=", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["Météo pas encore récupérée : le calcul se fait à la température constante (20,0 °C). Renseignez le lieu et les dates, puis « Récupérer la météo »."],
     "champs": {
@@ -3402,7 +3402,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Voile R+1 · Décoffrage C30/37 · béton à durcissement moyen · NBN B 15-400 · âge où la cible est atteinte Béton C30/37 · f ck =", "30 MPa", "·"],
@@ -3436,7 +3436,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · objectifs C30/37 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -3467,7 +3467,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,729", "−", "0)", "/", "0,88", "=", "12,192 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · températures C30/37 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
      ["r =", "0,3 Loi"],
@@ -3490,7 +3490,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Voile R+1 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Voile R+1 · gel C30/37 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C30/37 · f ck =", "30 MPa", "·"],
      ["f cm =", "38 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -3512,7 +3512,7 @@
      ["ln(0,13158) / 0,43914)² =", "0,887 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,887", "−", "0)", "/", "1", "=", "0,887 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": ["Note d'avant le 10/11/2026 : le module « Maturité du béton » a été refait sur la norme (objectifs datés, heure du bétonnage, loi de température belge) ; les données sont à ressaisir (les noms des coulages sont gardés)."],
     "champs": {
@@ -3597,7 +3597,7 @@
        ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
        ["âge fictif ; gel avant", "5 MPa", ":"],
        ["EN", "13670", "§8.5(12)."],
-       ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+       ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
       ]
      },
      {
@@ -3631,7 +3631,7 @@
        ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
        ["âge fictif ; gel avant", "5 MPa", ":"],
        ["EN", "13670", "§8.5(12)."],
-       ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+       ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
       ]
      }
     ]
@@ -3684,7 +3684,7 @@
      ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
      ["âge fictif ; gel avant", "5 MPa", ":"],
      ["EN", "13670", "§8.5(12)."],
-     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "calculs": [
      ["Coulage", "2", "·"],
@@ -3719,7 +3719,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,221", "−", "0)", "/", "0,88", "=", "11,615 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "2", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "2", "·"],
      ["objectifs C40/50 · béton à durcissement moyen · NBN B 15-400 · tout le calcul Béton C40/50 · f ck =", "40 MPa", "·"],
      ["f cm =", "48 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -3751,7 +3751,7 @@
      ["T prud = T − marge =", "20", "−", "3", "=", "17,0 °C"],
      ["k prud = k a + (k b − k a )·(T prud − T a ) / (T b − T a ) =", "0,8", "+", "(1", "−", "0,8)", "×", "(17", "−", "15)", "/", "(20", "−", "15)", "=", "0,8800 t"],
      ["prud = t d + (t T,req − t T,d ) / k prud =", "0", "+", "(10,221", "−", "0)", "/", "0,88", "=", "11,615 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "2", "·"],
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "2", "·"],
      ["températures C40/50 · béton à durcissement moyen · NBN B 15-400 · âge équivalent t T = Σ Δt·k(T) Béton C40/50 · f ck =", "40 MPa", "·"],
      ["f cm =", "48 MPa"],
      ["Béton à durcissement moyen · s =", "0,439", "·"],
@@ -3775,7 +3775,7 @@
      ["NBN B 15-400 k =", "1"],
      ["(T ≥", "20 °C", ":"],
      ["aucun bonus compté) =", "1,0000 Non"],
-     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie. Coulage", "2", "·"],
+     ["couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie Coulage", "2", "·"],
      ["gel C40/50 · béton à durcissement moyen · NBN B 15-400 · le gel avant", "5 MPa"],
      ["Béton C40/50 · f ck =", "40 MPa", "·"],
      ["f cm =", "48 MPa"],
@@ -3798,7 +3798,7 @@
      ["ln(0,10417) / 0,43914)² =", "0,740 j"],
      ["t", "5", "="],
      ["t d + (t T,req − t T,d ) / k =", "0", "+", "(0,7402", "−", "0)", "/", "1", "=", "0,740 j"],
-     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+     ["Non couvert par ce module : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
     ],
     "avis": [],
     "champs": {
@@ -3884,7 +3884,7 @@
        ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
        ["âge fictif ; gel avant", "5 MPa", ":"],
        ["EN", "13670", "§8.5(12)."],
-       ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+       ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
       ]
      },
      {
@@ -3919,7 +3919,7 @@
        ["(développement de la résistance), s à la borne basse de la classe ; âge équivalent : NBN B 15-400 (complément belge à la NBN EN", "13670),"],
        ["âge fictif ; gel avant", "5 MPa", ":"],
        ["EN", "13670", "§8.5(12)."],
-       ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte ; les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) ; les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux ; l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge ; la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie."]
+       ["Non couvert : les délais minimaux de décoffrage par type de coffrage de la NBN B 15-400 et les durées de cure (tableau F.8-ANB) : leurs valeurs n'ont pas pu être relues sur le texte les critères en proportion des charges (charge au décoffrage rapportée à la charge de service) les flèches au jeune âge (module E cm (t)) et le ré-étaiement sur plusieurs niveaux l'EN 1992-1-1:2023 (annexe B.4, classes CS, CN, CR) : pas encore d'annexe belge la chaleur d'hydratation et la température propre d'un élément massif ou isolé : la température est celle qui est saisie"]
       ]
      }
     ]
