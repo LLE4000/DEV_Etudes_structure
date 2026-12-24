@@ -1117,7 +1117,7 @@ def _sec_dalle(cas: Dict) -> str:
         s += ('<div class="grp">Prédalle</div>'
               + L("largeur de prédalle", _num(b + ["b_predalle"], d["b_predalle"], "m"), "b<sub>p</sub>")
               + C.case(b + ["joints_armes"], d["joints_armes"], "Joints armés (treillis de chape continu)")
-              + C.case(b + ["chape_durcie"], d["chape_durcie"], "Chape durcie (sinon : ni engin ni étai)")
+              + C.case(b + ["chape_durcie"], d["chape_durcie"], "Chape durcie (sinon : pas de calcul)")
               + L("entraxe des étais", _num(b + ["portee_etayee"], d["portee_etayee"], "m"), "L<sub>ét</sub>",
                   "Étais en place : la portée de calcul est l'entraxe des étais, de l'appui A au premier étai ; une charge "
                   "au-delà est refusée (vérifier chaque travée à part) ; report sur l'étage inférieur non modélisé ; "
@@ -2103,7 +2103,7 @@ def _verdict(calc: Dict) -> str:
 OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — les messages parlent des étapes de l'écran d'origine
     ("M_Rd et V_Rd", "Section 2 « Hourdis » : choisir un type du catalogue, ou saisir M<sub>Rd</sub> et V<sub>Rd</sub> de la fiche du fabricant."),
     ("charge par appui non renseignée", "Section 3 « Charges » : la charge de chaque appui de l'engin (tableau de stabilité du constructeur)."),
-    ("Prédalle sans chape durcie", "Section 2 « Prédalle » : cocher « Chape durcie », ou ne garder que des stocks (section 3)."),
+    ("Prédalle sans chape durcie", "Section 2 « Prédalle » : cocher « Chape durcie » une fois la chape durcie."),
     ("hors du plancher", "Section 3 « Charges » : la position x, y de la charge, ou section 1 la portée ; un plateau décalé (Δx, Δy) "
                          "peut aussi sortir du plancher."),
     ("hors de la filière", "Section 4 « Répartiteurs » : la position ou la longueur de la filière, ou les appuis qu'elle porte ; "

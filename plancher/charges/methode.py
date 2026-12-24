@@ -100,8 +100,8 @@ SECTIONS: List[Dict] = [
          "EN 1992-1-1 §6.7 (6.63), poinçonnement §6.4 sur le contour u1 à 2d avec v_Rd,c (6.47) et v_min.",
          "Prédalle : largeur efficace plafonnée à la prédalle quand les joints ne sont pas armés ou qu'une charge "
          "est à cheval sur un joint ; étais en place = portée réduite avec avertissement, le report sur "
-         "l'étage inférieur n'étant pas modélisé ; avant durcissement de la chape, seules les charges "
-         "surfaciques de bétonnage sont admises.",
+         "l'étage inférieur n'étant pas modélisé ; avant durcissement de la chape, pas de calcul : voir les tables "
+         "d'étaiement du fabricant.",
      ]},
     {"titre": "Ce que le calcul ne couvre pas",
      "paragraphes": [

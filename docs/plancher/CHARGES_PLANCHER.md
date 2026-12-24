@@ -114,8 +114,8 @@ somme de ses morceaux (audit du 28/11/2026, F5, PL-E07, F6, F7) ; la flexion et 
 par mètre restent en service (coefficients 1), méthode de l'application. Prédalle : largeur plafonnée à la prédalle si
 joints non armés ou charge à cheval sur un joint (P-16) ; étais en place = portée de CALCUL réduite à l'entraxe des
 étais — statique, largeurs efficaces et ressorts des filières (`portee_calcul`) — avec avertissement, et refus d'une
-charge au-delà du premier étai (P-8 ; audit du 28/11/2026, F3 et PL-E01) ; chape non durcie = refus de toute charge
-d'engin ou d'étai (P-7).
+charge au-delà du premier étai (P-8 ; audit du 28/11/2026, F3 et PL-E01) ; chape non durcie = refus, quelles que soient
+les charges, même sans charge (P-7 ; 24/12/2026, § 13).
 
 **Statuts.** `ok`, `attention` (≥ 0,85), `nok` (> 1), `info`, `non_verifie` (paramètre à transcrire
 absent), `refus`. Le statut global est `nok` dès qu'une ligne l'est ; `non_verifie` ne masque rien :
@@ -554,7 +554,7 @@ phrase entière a été récrite en une fois, son sens gardé :
 | P-3 | « Effort tranchant : 100 % de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé… » |
 | P-4 | b_m = t_y tant que k n'est pas transcrit (très conservatif sous charge concentrée) |
 | P-5 | pression locale admissible du fabricant ; sans elle, un répartiteur efficace est exigé |
-| P-7 | chape non durcie : ni engin ni étai |
+| P-7 | chape non durcie : pas de calcul, tables d'étaiement du fabricant (24/12/2026 ; avant : « ni engin ni étai ») |
 | P-8 | étais en place : portée réduite, report sur l'étage inférieur non modélisé |
 | P-9 | effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU, γQ sur la charge |
 | P-11 | moment de fissuration : une ligne d'information en service |
@@ -594,3 +594,16 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
   profilé (« HEB 140 ») sous une charge, « E1 · Grue araignée (…) » sur « P2 · 40 kN » — ; à l'étape 5, avec les dessins.
   Les trois autres registres sont vides : les « (P-n) » ne restent que dans l'état d'une note ENREGISTRÉE avant l'étape 4
   (le texte du gabarit y est recopié), que l'étape 5 migre.
+
+## 13 · Second audit du 23/12/2026 — résistances et partages de charge
+
+Un second audit indépendant a recalculé le module depuis la norme, puis une contre-vérification a refait chaque constat par
+un autre chemin. Les corrections ci-dessous sont du 24/12/2026 ; chacune est tenue par une section de
+`tests/test_audit2_plancher_moteur.py` (l'état du constat, son recalcul à la main, une relation balayée sur plusieurs états),
+qui rougit quand on retire la correction.
+
+**BOIS-01 · Prédalle dont la chape n'est pas durcie : pas de calcul (P-7, étude § 3.3).** Avant le durcissement, seule la peau
+préfabriquée travaille ; le moteur jugeait un stock, ou le seul poids propre, avec la résistance de la dalle FINIE. C'est un
+refus quelles que soient les charges, avec le renvoi aux tables d'étaiement du fabricant ; le message ne conseille plus de
+« ne garder que des stocks ». L = 4 m, As 785, stock de 5 kN/m² : « Conforme · 42 % » (52,2 kN·m/m admis pour une peau de
+60 mm qui en vaut 3,5) → refus ; sans charge : 23 % → refus.

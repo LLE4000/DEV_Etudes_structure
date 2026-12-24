@@ -534,9 +534,10 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
             raise Refus("Hourdis : résistances M_Rd et V_Rd du catalogue à renseigner (étape 1, fiche du fabricant) ; "
                         "aucune vérification n'est possible sans elles.")
         if isinstance(plancher, Predalle) and not plancher.chape_durcie:
-            if any(not isinstance(c, ChargeSurfacique) for c in charges):
-                raise Refus("Prédalle sans chape durcie : seules les charges surfaciques de bétonnage sont admises ; "
-                            "pas d'engin ni d'étai — voir les tables d'étaiement du fabricant.")
+            # second audit (24/12/2026, BOIS-01) : avant le durcissement de la chape, seule la prédalle travaille ; un stock, ou
+            # aucune charge, était jugé avec la résistance de la dalle FINIE (« conforme » à 42 %) — étude § 3.3 : « pas de calcul »
+            raise Refus("Prédalle sans chape durcie : pas de calcul avant le durcissement de la chape. Voir les tables d'étaiement "
+                        "du fabricant.")
         empreintes = _empreintes(charges, p)
         for e in empreintes:
             _dans_le_plancher(e, plancher)

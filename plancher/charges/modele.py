@@ -303,7 +303,7 @@ class Predalle(DalleBA):
     deux particularités : la largeur efficace est plafonnée à la prédalle
     si les joints ne sont pas armés (``joints_armes``), et une charge à
     cheval sur un joint est signalée (P-16). ``chape_durcie`` = False :
-    refus de toute charge d'engin (P-7). ``portee_etayee`` : entraxe des
+    refus, quelles que soient les charges (P-7). ``portee_etayee`` : entraxe des
     étais encore en place, qui remplace la portée (P-8, avec avertissement)."""
     b_predalle: float = 2.40
     joints_armes: bool = True

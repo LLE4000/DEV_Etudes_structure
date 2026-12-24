@@ -365,7 +365,9 @@ chk("refus : charge hors plancher", V.verifier(H, [M.Empreinte("E", 7.0, 3.0, 0.
 chk("refus : plateau sans f", V.verifier(H, [e], {"E": M.Plateau("osb", None, 18.0, 600.0, 600.0)})["statut"] == "refus")
 chk("refus : prédalle sans chape (P-7)", V.verifier(M.Predalle(**{**P1.__dict__, "chape_durcie": False}), [e], {})["statut"] == "refus")
 _msg = V.verifier(M.Predalle(**{**P1.__dict__, "chape_durcie": False}), [e], {})["message"]
-chk("refus : message présent", "pas d'engin ni d'étai" in _msg and "(P-" not in _msg, _msg)
+# (24/12/2026, BOIS-01 — le contrôle SUIT : avant « seules les charges surfaciques de bétonnage sont admises ; pas d'engin ni
+#  d'étai » → après le refus vaut quelles que soient les charges ; tests/test_audit2_plancher_moteur.py)
+chk("refus : message présent", "pas de calcul avant le durcissement de la chape" in _msg and "(P-" not in _msg, _msg)
 # hourdis sans résistances de catalogue (gabarit vide, M_Rd = V_Rd = 0) : REFUS nommé, jamais un
 # taux infini présenté comme « non conforme » (écran, 02/11/2026)
 r0 = V.verifier(M.Hourdis(**{**H.__dict__, "M_Rd": 0.0, "V_Rd": 0.0}), [e], {})

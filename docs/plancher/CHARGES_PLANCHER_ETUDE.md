@@ -799,6 +799,9 @@ qui changent les nombres).
   1,00 à l'arrêt. Confirmer la transposition d'une règle « chariot
   élévateur » aux télescopiques de chantier.
 - **P-7 · Prédalle sans chape** : refus de toute charge d'engin.
+  *Révision du 24/12/2026 (second audit) : refus quelles que soient les
+  charges, même sans charge — le « pas de calcul » du § 3.3 ; un stock était
+  jugé avec la résistance de la dalle finie.*
 - **P-8 · Étais en place** : portée réduite acceptée, report sur l'étage
   inférieur non modélisé, avertissement.
 - **P-9 · Poinçonnement et pression localisée** : EN 1992-1-1 §6.4 / §6.7
