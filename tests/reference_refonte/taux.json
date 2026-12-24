@@ -344,14 +344,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1,50 1,50 10 10 11 11 12 12 12 12 12 12 15 15 15 15 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3,60 3,60 4 4,50 4,50 5,94 5,94 5,94 5,94 6,00 6,00 6,00 6,00 60 60 8 8 8 8 8 8"
+      "nombres": "0,00 1 1 1,50 10 11 12 12 12 15 15 16 16 2 2 2 2 2 2 2 20 20 25 3 3 3 3 3,60 4,50 5,94 5,94 6,00 6,00 60 8 8 8"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 15 15 15 15 16 16 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 30 30 30 30 4 4 4 4 4,80 4,80 4,80 4,80 6,00 6,00 60 60 60 60 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 15 15 16 2 2 2 2 20 20 25 3 3 3 3 3 3 3,00 30 30 4 4 4,80 4,80 6,00 60 60 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -749,14 +749,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 10 10 10 10 10 10 16 16 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 2,00 2,00 2,37 2,37 20 20 21 21 25 25 25 25 3 3 3 3 3 3 3 3 3,00 3,00 4 4 4 4 4 5,94 5,94 6,00 6,00 6,00 6,00 60 60 7,02 7,02 E1 E1 E1 E1"
+      "nombres": "0,00 1 1 10 10 10 16 16 16 2 2 2 2 2 2 2 2,00 2,37 20 21 25 25 3 3 3 3 3,00 4 4 5,94 6,00 6,00 60 7,02 E1 E1"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1 1 1,00 1,00 10 10 10 10 10 10 10 10 10 10 10 10 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2,00 2,00 2,00 2,00 2,50 2,50 20 20 25 25 25 25 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 3,00 3,00 30 30 30 30 30 30 4 4 4 4 4 4 4 4 4 4 4,50 4,50 5 5 5 5 6 6 6 6 6,00 6,00 60 60 60 60 60 60 8 8 8 8 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 1 1 1 1,00 10 10 10 10 10 10 16 2 2 2 2 2 2 2 2,00 2,00 2,50 20 25 25 25 3 3 3 3 3 3 3 3,00 3,00 30 30 30 4 4 4 4 4 4,50 5 5 6 6 6,00 60 60 60 8 8 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -1113,14 +1113,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1,50 1,50 10 10 11 11 12 12 12 12 12 12 15 15 15 15 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3,60 3,60 4 4,50 4,50 5,94 5,94 5,94 5,94 6,00 6,00 6,00 6,00 60 60 8 8 8 8 8 8"
+      "nombres": "0,00 1 1 1,50 10 11 12 12 12 15 15 16 16 2 2 2 2 2 2 2 20 20 25 3 3 3 3 3,60 4,50 5,94 5,94 6,00 6,00 60 8 8 8"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 15 15 15 15 16 16 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 30 30 30 30 4 4 4 4 4,80 4,80 4,80 4,80 6,00 6,00 60 60 60 60 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 15 15 16 2 2 2 2 20 20 25 3 3 3 3 3 3 3,00 30 30 4 4 4,80 4,80 6,00 60 60 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -1493,14 +1493,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1,50 1,50 10 10 11 11 12 12 12 12 12 12 15 15 15 15 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3,60 3,60 4 4,50 4,50 5,94 5,94 5,94 5,94 6,00 6,00 6,00 6,00 60 60 E1 E1 E1 E1 E1 E1"
+      "nombres": "0,00 1 1 1,50 10 11 12 12 12 15 15 16 16 2 2 2 2 2 2 2 20 20 25 3 3 3 3 3,60 4,50 5,94 5,94 6,00 6,00 60 E1 E1 E1"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 15 15 15 15 15 15 15 15 15 15 15 15 16 16 2 2 2 2 2 2 2 2 20 20 20 20 20 20 20 20 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 30 30 30 30 4 4 4 4 4,80 4,80 4,80 4,80 5 5 5 5 6,00 6,00 60 60 60 60 8 8 8 8 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 15 15 15 15 15 15 16 2 2 2 2 20 20 20 20 20 20 25 3 3 3 3 3 3 3,00 30 30 4 4 4,80 4,80 5 5 6,00 60 60 8 8 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -1861,14 +1861,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1 1 1 1 1,50 1,50 10 11 11,60 11,60 12 12 12 12 12,50 12,50 14,00 14,00 14,00 14,00 14,54 14,54 14,94 14,94 15 15 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 4 44 44 60 60 8 8 8 8 8 Z1 Z3"
+      "nombres": "0,00 1 1 1 1 1,50 10 11 11,60 12 12 12,50 14,00 14,00 14,54 14,94 15 15 16 16 2 2 2 2 2 2 20 20 25 3 3 3 3 4 44 60 8 8 8"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 12,80 12,80 12,80 12,80 14,00 14,00 15 15 15 15 16 16 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3 3 3 3 30 30 30 30 4 4 4 4 60 60 60 60 7,00 7,00 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 12,80 12,80 14,00 15 15 16 2 2 2 2 20 20 25 3 3 3 3 3 3 30 30 4 4 60 60 7,00 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -2216,14 +2216,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1,50 1,50 10 10 11 11 12 12 12 12 12 12 15 15 15 15 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3,60 3,60 4 4,50 4,50 5,94 5,94 5,94 5,94 6,00 6,00 6,00 6,00 60 60 8 8 8 8 8 8"
+      "nombres": "0,00 1 1 1,50 10 11 12 12 12 15 15 16 16 2 2 2 2 2 2 2 20 20 25 3 3 3 3 3,60 4,50 5,94 5,94 6,00 6,00 60 8 8 8"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 15 15 15 15 16 16 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 30 30 30 30 4 4 4 4 4,80 4,80 4,80 4,80 6,00 6,00 60 60 60 60 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 15 15 16 2 2 2 2 20 20 25 3 3 3 3 3 3 3,00 30 30 4 4 4,80 4,80 6,00 60 60 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -2613,14 +2613,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 10 10 10 10 10 10 16 16 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 2,00 2,00 2,37 2,37 20 20 21 21 25 25 25 25 3 3 3 3 3 3 3 3 3,00 3,00 4 4 4 4 4 5,94 5,94 6,00 6,00 6,00 6,00 60 60 7,02 7,02 E1 E1 E1 E1"
+      "nombres": "0,00 1 1 10 10 10 16 16 16 2 2 2 2 2 2 2 2,00 2,37 20 21 25 25 3 3 3 3 3,00 4 4 5,94 6,00 6,00 60 7,02 E1 E1"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1 1 1,00 1,00 10 10 10 10 10 10 10 10 10 10 10 10 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2,00 2,00 2,00 2,00 2,50 2,50 20 20 25 25 25 25 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 3,00 3,00 30 30 30 30 30 30 4 4 4 4 4 4 4 4 4 4 4,50 4,50 5 5 5 5 6 6 6 6 6,00 6,00 60 60 60 60 60 60 8 8 8 8 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 1 1 1 1,00 10 10 10 10 10 10 16 2 2 2 2 2 2 2 2,00 2,00 2,50 20 25 25 25 3 3 3 3 3 3 3 3,00 3,00 30 30 30 4 4 4 4 4 4,50 5 5 6 6 6,00 60 60 60 8 8 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -2968,14 +2968,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1,50 1,50 10 10 11 11 12 12 12 12 12 12 15 15 15 15 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3,60 3,60 4 4,50 4,50 5,94 5,94 5,94 5,94 6,00 6,00 6,00 6,00 60 60 8 8 8 8 8 8"
+      "nombres": "0,00 1 1 1,50 10 11 12 12 12 15 15 16 16 2 2 2 2 2 2 2 20 20 25 3 3 3 3 3,60 4,50 5,94 5,94 6,00 6,00 60 8 8 8"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 15 15 15 15 16 16 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 30 30 30 30 4 4 4 4 4,80 4,80 4,80 4,80 6,00 6,00 60 60 60 60 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 15 15 16 2 2 2 2 20 20 25 3 3 3 3 3 3 3,00 30 30 4 4 4,80 4,80 6,00 60 60 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -3251,14 +3251,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 12 12 12 12 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 3 3 3 3 3 3 3 3 3,60 3,60 4 5,94 5,94 5,94 5,94 6,00 6,00 6,00 6,00 60 60"
+      "nombres": "0,00 1 1 12 12 16 16 2 2 2 2 2 2 2 20 20 3 3 3 3 3,60 5,94 5,94 6,00 6,00 60"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 16 16 2 2 2 2 2 2 2 2 20 20 20 20 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 30 30 30 30 4,80 4,80 4,80 4,80 6,00 6,00 60 60 60 60"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 16 2 2 2 2 20 20 3 3 3 3 3 3 3,00 30 30 4,80 4,80 6,00 60 60"
      },
      {
       "cle": "bordereau",
@@ -3607,14 +3607,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1,50 1,50 10 10 11 11 12 12 12 12 12 12 15 15 15 15 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3,60 3,60 4 4,50 4,50 5,94 5,94 5,94 5,94 6,00 6,00 6,00 6,00 60 60 8 8 8 8 8 8"
+      "nombres": "0,00 1 1 1,50 10 11 12 12 12 15 15 16 16 2 2 2 2 2 2 2 20 20 25 3 3 3 3 3,60 4,50 5,94 5,94 6,00 6,00 60 8 8 8"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 15 15 15 15 16 16 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 30 30 30 30 4 4 4 4 4,80 4,80 4,80 4,80 6,00 6,00 60 60 60 60 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 15 15 16 2 2 2 2 20 20 25 3 3 3 3 3 3 3,00 30 30 4 4 4,80 4,80 6,00 60 60 8 8 E1 E1"
      },
      {
       "cle": "bordereau",
@@ -3967,14 +3967,14 @@
       "titre": "Élévation",
       "court": "Élévation",
       "legende": "longueurs à l'échelle, hauteurs amplifiées quand la poutre est élancée (le facteur est écrit sur le dessin) · abscisses et longueurs en m, pas des étriers en cm · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 1 1 1 1 1,50 1,50 10 10 11 11 12 12 12 12 12 12 15 15 15 15 16 16 16 16 2 2 2 2 2 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3,60 3,60 4 4,50 4,50 5,94 5,94 5,94 5,94 6,00 6,00 6,00 6,00 60 60 8 8 8 8 8 8"
+      "nombres": "0,00 1 1 1,50 10 11 12 12 12 15 15 16 16 2 2 2 2 2 2 2 20 20 25 3 3 3 3 3,60 4,50 5,94 5,94 6,00 6,00 60 8 8 8"
      },
      {
       "cle": "coupe",
       "titre": "Coupes",
       "court": "Coupe",
       "legende": "à l'échelle, cotes en cm · une coupe par composition de la poutre (mêmes barres, même type d'étriers) · les numéros sont les repères du bordereau",
-      "nombres": "0,00 0,00 0,60 0,60 1 1 1 1 1,20 1,20 1,20 1,20 12 12 12 12 15 15 15 15 16 16 2 2 2 2 2 2 2 2 20 20 20 20 25 25 3 3 3 3 3 3 3 3 3 3 3 3 3,00 3,00 30 30 30 30 4 4 4 4 4,80 4,80 4,80 4,80 6,00 6,00 60 60 60 60 8 8 8 8 E1 E1 E1 E1"
+      "nombres": "0,00 0,60 1 1 1,20 1,20 12 12 15 15 16 2 2 2 2 20 20 25 3 3 3 3 3 3 3,00 30 30 4 4 4,80 4,80 6,00 60 60 8 8 E1 E1"
      },
      {
       "cle": "bordereau",

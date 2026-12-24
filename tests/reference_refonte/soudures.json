@@ -268,7 +268,7 @@
       "titre": "Assemblage",
       "court": "Assemblage",
       "legende": null,
-      "nombres": "10 10 100 120 150 5 52,6 80,0"
+      "nombres": "10 10 100 120 150 5 52,6 80"
      },
      {
       "cle": "efforts",
@@ -446,7 +446,7 @@
       "titre": "Assemblage",
       "court": "Assemblage",
       "legende": null,
-      "nombres": "10 150 200 200 200 200 5 97,0 98,1"
+      "nombres": "10 150 200 200 200 200 5 97 98,1"
      },
      {
       "cle": "efforts",
@@ -622,7 +622,7 @@
       "titre": "Assemblage",
       "court": "Assemblage",
       "legende": null,
-      "nombres": "10 150 190 200 200 200 6 60,0 61,6"
+      "nombres": "10 150 190 200 200 200 6 60 61,6"
      },
      {
       "cle": "efforts",
@@ -800,7 +800,7 @@
       "titre": "Assemblage",
       "court": "Assemblage",
       "legende": null,
-      "nombres": "10 150 200 200 200 200 5 60,0 60,7"
+      "nombres": "10 150 200 200 200 200 5 60 60,7"
      },
      {
       "cle": "efforts",
@@ -911,7 +911,7 @@
       "titre": "Assemblage",
       "court": "Assemblage",
       "legende": null,
-      "nombres": "10 10 10 150 200 200 5 60,0"
+      "nombres": "10 10 10 150 200 200 5 60"
      }
     ],
     "etat": {"version": 2, "cas": [{"nom": "S1", "config": "C3", "params": {"h": 10.0, "t": 10.0, "e": 150.0, "deux_cordons": true, "a": 5.0, "retours": false, "troncons": {"n": 0, "l": 60.0}, "jonction": "angle", "p": 6.0, "renfort": 0.0, "poteau": "HEB 200", "nuance_A": "S235", "nuance_B": "S235"}, "efforts": {"V": 60.0, "N": 0.0}, "methode": {"mode": "eurocode", "ec": "directionnelle", "gamma_M2": 1.25, "k": 100.0, "g": 9.81, "gamma_F": 1.5, "plafond_compression": false}, "referentiel": {"edition": "2005", "annexe": "ANB"}}], "actif": 0, "identification": {"projet": "", "partie": "", "indice": "0"}}
@@ -1264,7 +1264,7 @@
       "titre": "Assemblage",
       "court": "Assemblage",
       "legende": null,
-      "nombres": "10 150 200 200 200 200 5 60,0 850,5"
+      "nombres": "10 150 200 200 200 200 5 60 850,5"
      },
      {
       "cle": "efforts",
@@ -1473,7 +1473,7 @@
       "titre": "Assemblage",
       "court": "Assemblage",
       "legende": null,
-      "nombres": "100 15 180 200 200 30,00 4 5 60,0 67,8"
+      "nombres": "100 15 180 200 200 30 4 5 60 67,8"
      },
      {
       "cle": "efforts",

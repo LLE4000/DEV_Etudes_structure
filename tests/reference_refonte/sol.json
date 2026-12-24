@@ -2167,7 +2167,7 @@
       "titre": "Coupe · CPT01",
       "court": "Coupe",
       "legende": "à l'échelle · profondeurs sous le terrain naturel",
-      "nombres": "0 0,6 0,9 1,31 1,4 112 15,11 150 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 CPT01"
+      "nombres": "0 0,6 0,9 1,31 1,4 112 12 15,11 150 18 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 7,83 CPT01"
      },
      {
       "cle": "kb",
@@ -2346,7 +2346,7 @@
       "titre": "Coupe · CPT01",
       "court": "Coupe",
       "legende": "à l'échelle · profondeurs sous le terrain naturel",
-      "nombres": "0 0,6 0,9 1,31 1,4 112 15,11 150 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 CPT01"
+      "nombres": "0 0,6 0,9 1,31 1,4 112 12 15,11 150 18 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 7,83 CPT01"
      },
      {
       "cle": "kb",
@@ -4644,7 +4644,7 @@
       "titre": "Coupe · CPT01",
       "court": "Coupe",
       "legende": "à l'échelle · profondeurs sous le terrain naturel",
-      "nombres": "0 0,6 0,9 1,31 1,4 112 15,11 150 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 CPT01"
+      "nombres": "0 0,6 0,9 1,31 1,4 112 12 15,11 150 18 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 7,83 CPT01"
      },
      {
       "cle": "kb",
@@ -4819,7 +4819,7 @@
       "titre": "Coupe · CPT01",
       "court": "Coupe",
       "legende": "à l'échelle · profondeurs sous le terrain naturel",
-      "nombres": "0 0,6 0,9 1,31 1,4 104,4 15,11 150 2 2 2 2 2,1 2,1 2,4 3,1 3,1 3,3 3,71 4,7 4,7 7,11 7,83 CPT01"
+      "nombres": "0 0,6 0,9 1,31 1,4 104,4 12 15,11 150 18 2 2 2 2 2,1 2,1 2,4 3,1 3,1 3,3 3,71 4,7 4,7 7,11 7,83 CPT01"
      },
      {
       "cle": "kb",
@@ -5052,7 +5052,7 @@
       "titre": "Coupe · CPT01",
       "court": "Coupe",
       "legende": "à l'échelle · profondeurs sous le terrain naturel",
-      "nombres": "0 0,6 0,9 1,31 1,4 112 15,11 150 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 CPT01"
+      "nombres": "0 0,6 0,9 1,31 1,4 112 12 15,11 150 18 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 7,83 CPT01"
      },
      {
       "cle": "kb",
@@ -5073,7 +5073,7 @@
       "titre": "Les sondages",
       "court": "Sondages",
       "legende": "calés sur leur cote · l'assise à un seul niveau",
-      "nombres": "0,6 0,6 0,9 0,9 0,91 1,12 1,37 1,68 12 12 14,14 14,14 2,1 2,1 21 21 3,1 3,1 38 40 42 44 46 48 50 50,40 52 52,40 53,00 7,83 7,83 CPT01 CPT01"
+      "nombres": "0,6 0,6 0,9 0,9 0,91 1,12 1,37 1,68 12 12 14,14 14,14 2,1 2,1 2,1 21 21 3,1 3,1 3,1 3,1 38 40 42 44 46 48 50 50,40 52 52,40 53,00 7,83 7,83 CPT01 CPT01"
      },
      {
       "cle": "scia",
@@ -5373,7 +5373,7 @@
       "titre": "Coupe · CPT01",
       "court": "Coupe",
       "legende": "à l'échelle · profondeurs sous le terrain naturel",
-      "nombres": "0 0,6 0,9 1,31 1,4 112 15,11 150 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 CPT01"
+      "nombres": "0 0,6 0,9 1,31 1,4 112 12 15,11 150 18 2 2 2 2 2 2,1 2,1 3,1 3,1 3,5 3,71 4,7 4,7 7,11 7,83 CPT01"
      },
      {
       "cle": "kb",

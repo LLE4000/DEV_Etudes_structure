@@ -1270,7 +1270,7 @@
       "titre": "Toutes les sections",
       "court": "Toutes",
       "legende": "",
-      "nombres": "0,0 10 10 120,0 2Ø16 2Ø16 30 30 300 300 3Ø16 3Ø20 40,0 5 5 540 540 600 600 90,0 C1 C1 L1 L1 L1 L1"
+      "nombres": "0 120 2Ø16 2Ø16 3Ø16 3Ø20 40 90 C1 C1 L1 L1 L1 L1"
      }
     ],
     "etat": {"version": 2, "poutres": [{"nom": "V1", "b": 30.0, "h": 60.0, "beton": "C25/30", "fyk": 500, "gamma_s": 1.5, "enrobage": 3.0, "jeu_premier_lit": 1.0, "jeu_entre_lits": 2.5, "arrondi": 0.5, "sections": [{"nom": "A", "M_inf": 120.0, "M_sup": 0.0, "V": 40.0, "inf": [{"n": 3, "d": 20}], "sup": [{"n": 2, "d": 16}], "etriers": [{"type": "etrier", "d": 10}], "pas": 20.0, "yG_inf": null, "yG_sup": null}, {"nom": "B", "M_inf": 0.0, "M_sup": 90.0, "V": 0.0, "inf": [{"n": 2, "d": 16}], "sup": [{"n": 3, "d": 16}], "etriers": [{"type": "etrier", "d": 10}], "pas": 30.0, "yG_inf": null, "yG_sup": null}]}], "actif": 0}
@@ -3390,7 +3390,7 @@
       "titre": "Toutes les sections",
       "court": "Toutes",
       "legende": "",
-      "nombres": "0,0 10 10 120,0 2Ø16 2Ø16 30 30 300 300 3Ø16 3Ø20 40,0 5 5 540 540 600 600 90,0 C1 C1 L1 L1 L1 L1"
+      "nombres": "0 120 2Ø16 2Ø16 3Ø16 3Ø20 40 90 C1 C1 L1 L1 L1 L1"
      }
     ],
     "etat": {"version": 2, "poutres": [{"nom": "V1", "b": 30.0, "h": 60.0, "beton": "C25/30", "fyk": 500, "gamma_s": 1.5, "enrobage": 3.0, "jeu_premier_lit": 1.0, "jeu_entre_lits": 2.5, "arrondi": 0.5, "taux": {"actif": true}, "sections": [{"nom": "A", "M_inf": 120.0, "M_sup": 0.0, "V": 40.0, "inf": [{"n": 3, "d": 20}], "sup": [{"n": 2, "d": 16}], "etriers": [{"type": "etrier", "d": 10}], "pas": 20.0, "yG_inf": null, "yG_sup": null, "longueur": 4.0}, {"nom": "B", "M_inf": 0.0, "M_sup": 90.0, "V": 0.0, "inf": [{"n": 2, "d": 16}], "sup": [{"n": 3, "d": 16}], "etriers": [{"type": "etrier", "d": 10}], "pas": 30.0, "yG_inf": null, "yG_sup": null, "longueur": 2.0}]}], "actif": 0}
