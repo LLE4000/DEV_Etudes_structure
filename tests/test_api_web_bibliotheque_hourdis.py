@@ -7,7 +7,7 @@ tests/test_api_web_bibliotheque.py ; ici, ce qui est propre aux hourdis :
 1. Vue « Profil », pour CHAQUE profil et CHAQUE grandeur : la bande donne la valeur du catalogue, la case allumée
    l'écrit, chaque ligne du tableau porte les trois valeurs de sa variante et ses torons ; une valeur non publiée ne
    s'allume pas.
-2. La coupe : le dessin de chaque profil porte toutes les cotes du fabricant (chaîne horizontale, 1196, chaîne
+2. La coupe : le dessin de chaque profil porte toutes les cotes du fabricant (chaîne horizontale, 1 196, chaîne
    verticale, h, alvéoles), un trou par alvéole ; la légende dit les alvéoles ; les caractéristiques et la mise en
    œuvre (poids, inertie, appuis, rétrécis, réservations, cheville) sont celles du catalogue.
 3. La sélection : M_Ed et V_Ed marquent ★ la première variante qui suffit (celle du moteur), les cases qui suffisent
@@ -111,9 +111,9 @@ for p in cat["profils"]:
     svg = re.search(r"<svg.*?</svg>", o["tableau"], re.S).group(0)
     textes = [html.unescape(re.sub(r"<[^>]+>", "", t)) for t in re.findall(r"<text[^>]*>(.*?)</text>", svg, re.S)]
     c = p["cotes"]
-    attendus = [C.fr(x, 1 if x != int(x) else 0) for x in c["chaine_horizontale"] + c["chaine_verticale"]] + ["1196", C.fr(p["h"], 0)]
+    attendus = [C.fr(x, 1 if x != int(x) else 0) for x in c["chaine_horizontale"] + c["chaine_verticale"]] + [C.fr(1196, 0), C.fr(p["h"], 0)]
     manquent = [t for t in attendus if textes.count(t) < attendus.count(t)]
-    chk(f"{p['nom']} : la coupe porte les cotes du fabricant (chaînes horizontale et verticale, 1196, h)", not manquent, (manquent, textes[:12]))
+    chk(f"{p['nom']} : la coupe porte les cotes du fabricant (chaînes horizontale et verticale, 1 196, h)", not manquent, (manquent, textes[:12]))
     a = c["alveoles"]
     lab = ([f"Ø{NBSP}{C.fr(a['diametre'], 0)}"] if a["forme"] == "circulaire" else
            [C.fr(a["largeur"], 0)] if a["forme"] == "oblongue" else [C.fr(x, 0) for x in dict.fromkeys(a["largeurs"])])

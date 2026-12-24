@@ -30,7 +30,7 @@ les mêmes cotes (`api_web/dessin_formats.py`) :
 | composition | feuille | place mesurée (px) |
 |---|---|---|
 | `.dx-l` large | PC 1 440 × 900 ; tablette couchée 1 180 × 820 | 648 × 675 ; 696 × 563 |
-| `.dx-m` moyenne | tablette debout 820 × 1 180 | 718 × 420 |
+| `.dx-m` moyenne | tablette debout 820 × 1 180 | 718 × 420 ; 718 × 368 quand l'en-tête de la feuille prend deux lignes (`DEBOUT_BASSE` : la barre du choix de profilé, à cinq travées) |
 | `.dx-e` étroite | téléphone 390 × 844 | 358 × libre (la page défile) |
 | `.dx-e`, entière dans la feuille (`dxp`) | petit portable 1 280 × 800 ; petite tablette couchée 1 024 × 768 | 488 × 549 ; 540 × 494 |
 
@@ -108,12 +108,13 @@ Ce qui a été décidé, dessin par dessin :
 - **Regarder, essayer** : `DESSINS_PHOTOS=1` garde la photo de chaque dessin jugé ; `DESSINS_ETATS='-dur-|-ref-00$'` ne joue que ces états ;
   `DESSINS_BREF=1`, les vues aux trois formats seulement (ni plein écran, ni fenêtre étroite, ni police de secours).
 - **Sans navigateur** : `tests/test_dessins_ecran.py` — la taille de chaque texte de chaque composition ; LES BOÎTES DES LETTRES
-  (`tests/boites_dessin.py`) : l'encre de chaque texte, avec les vraies lettres d'Inter (`tests/donnees/inter_lettres.json`), à la place la plus
-  serrée de sa composition — aucun n'en touche un autre, ne sort, n'est couvert par une forme ni TRAVERSÉ par un trait, même fin, peints
-  après lui ; les mêmes pièces d'une composition à l'autre, les copies nommées (seuils, encarts, corps), les cas qui ont coûté, et les
-  mutations. Ce juge passe sur TOUS les états en quelques minutes : il a trouvé, sur des cas de référence, ce que les états construits ne
-  serraient pas (la mesure datée, § C). Il ne voit ni une lettre perdue sur sa couleur, ni un texte oblique contre un autre, ni un bouton
-  de la page posé dessus : le pixel reste le dernier mot.
+  (`tests/boites_dessin.py`) : l'encre de chaque texte, avec les vraies lettres d'Inter (`tests/donnees/inter_lettres.json`) et la barre d'un
+  « λ̄ », à la place la plus serrée de sa composition — aucun n'en touche un autre ni ne s'en approche plus que la règle du § 1, ne sort, n'est
+  couvert par une forme ni TRAVERSÉ par un trait, même fin, peints après lui ; les mêmes pièces d'une composition à l'autre, les copies
+  nommées (seuils, encarts, corps), les cas qui ont coûté, et les mutations. Ce juge passe sur TOUS les états en quelques minutes : il a
+  trouvé, sur des cas de référence, ce que les états construits ne serraient pas (la mesure datée, § C). Il ne voit ni une lettre perdue sur
+  sa couleur, ni un texte oblique contre un autre, ni un bouton de la page posé dessus, et il croit la place du § 2 : c'est la vraie page
+  qui a montré l'en-tête de deux lignes. Le pixel reste le dernier mot.
 
 Un cas construit nouveau s'ajoute à `DURS` ; une saisie que le moteur refuse fait rougir la suite.
 

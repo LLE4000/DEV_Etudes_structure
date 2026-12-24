@@ -93,6 +93,14 @@ Corrigé avec lui, sur des cas de référence que les états construits ne serra
 | soudures | la ligne d'attache d'une cote sur « N = 40 kN », sur le taux ; l'axe neutre sur « Mz,G » et sur le bras | les étiquettes après tous les traits |
 | cornière, assemblages, garde-corps | une ligne d'attache sur le nombre d'une cote voisine, un trait sur « C = H = 39,67 kN » (218 textes au PC) | à l'écran, les noms après tous les traits (`noms_dessus`) |
 | cornière, carte des contraintes | au téléphone, « taux σ_éq / σ_adm » sur l'échelle des couleurs | un titre sur deux lignes garde son interligne quand il grandit |
+| profilé, la barre à cinq travées | huit textes à 8,1 px à la tablette debout : l'en-tête de la feuille y prend deux lignes, 50 px de moins | la composition moyenne se calcule pour cette place |
+| flambement, légende des courbes | la barre de « λ̄ = 0,498 » contre « y-y · courbe a », au PC | trois points de plus |
+| soudures, la vue Efforts d'un gabarit | « V_z » écrit avec son tiret bas | l'indice, comme dans les autres vues |
+
+Les trois dernières viennent de la VRAIE PAGE : le bloc du harnais, dans sa forme finale, joué le même jour sur six modules (profilé, soudures,
+sol, taux, poutre BA, flambement), deux états construits serrés de chacun, aux trois formats — 30 dessins par format, 2 067 textes : 9 fautes,
+ces trois lignes corrigées depuis ; les témoins vus, chaque clic et chaque zoom répondus. Le juge des boîtes voit désormais la barre d'un « λ̄ »
+et deux textes trop proches ; il croyait la place du dessin, que seule la page donne.
 
 ## D. Le temps d'un calcul
 
