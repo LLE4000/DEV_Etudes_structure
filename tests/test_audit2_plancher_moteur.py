@@ -242,7 +242,8 @@ essai("BOIS-02 · dalle, 90 kN sur une IPE 80 de 5 m : poinçonnement jugé avan
 
 def b02_bornes():
     """La longueur étalée ne dépasse ni le profilé ni la portée symétrique autour de la charge : semelle au bout d'une filière,
-    c_max = 0 ; et elle grandit avec le profilé, diminue avec la charge. Une charge dont l'axe n'est pas sur le profilé est refusée."""
+    c_max = 0 ; et elle grandit avec le profilé, diminue avec la charge. Une charge dont l'axe n'est pas sur le profilé est refusée ; à 0,05 m
+    de l'axe d'une HEB 300, la semelle n'est comptée que symétrique autour d'elle : 2 × (0,15 − 0,05) = 0,20 m, et non 0,30."""
     d = M.DalleBA(nom="D", L=5.0, largeur=9.6, h=0.20, d=0.17, As_inf=3000.0)
 
     def a_eff(profil, P, x=2.5, longueur=3.0, y=4.8):
@@ -252,8 +253,10 @@ def b02_bornes():
     suite = [a_eff(n, 60.0) for n in ("IPE 80", "IPE 120", "IPE 200", "HEB 300")]
     charge = [a_eff("IPE 120", P) for P in (20.0, 60.0, 200.0)]
     bout, dehors, nulle = a_eff("HEB 300", 60.0, x=1.075), a_eff("HEB 300", 60.0, x=0.95), a_eff("HEB 300", 0.0)
-    return (suite == sorted(suite) and suite[-1] <= 3000.0 + 1e-6 and charge == sorted(charge, reverse=True) and pres(bout, 150.0, 1e-6)
-            and "hors de la filière" in str(dehors) and pres(nulle, 3000.0, 1e-9), (suite, charge, bout, dehors, nulle))
+    decalee = V.verifier(d, [M.Empreinte("E", 2.5, 4.85, 0.15, 0.15, 60.0)],
+                         {"E": BIB.filiere_profil("HEB 300", 3.0, 2.5, 4.8, orientation="x", refs=["E"])}, Parametres())["patches"][0]["b"]
+    return (pres(decalee, 0.20, 1e-9) and suite == sorted(suite) and suite[-1] <= 3000.0 + 1e-6 and charge == sorted(charge, reverse=True) and pres(bout, 150.0, 1e-6)
+            and "hors de la filière" in str(dehors) and pres(nulle, 3000.0, 1e-9), (suite, charge, bout, dehors, nulle, decalee))
 
 
 essai("BOIS-02 · bornes : la longueur étalée croît avec le profilé, décroît avec la charge, s'arrête au bout de la filière ; une charge dont "
@@ -988,14 +991,19 @@ def b23_etats():
     """Dalle h 0,20, d 0,17, As 2 000, C30/37 : ρl = 0,01176 × √0,2 = 0,00526, k = 2, v_Rd,c = 0,12 × 2 × (0,526 × 30)^(1/3) = 0,602 N/mm².
     (a) 140 kN sur 150 × 150 : u1 = 600 + 4π × 170 = 2 736 mm, v_Ed = 210 000/(2 736 × 170) = 0,4515 : 75,0 % — et autant en 2 × 70 kN
     au même point. (b) quatre fois 60 kN en carré de 0,20 m : 240 kN sur 350 × 350, u1 = 3 536, 0,5988 : 99,5 %. (c) deux fois 80 kN à
-    0,30 m : 160 kN sur 450 × 150, u1 = 3 336, 0,4232 : 70,3 %."""
+    0,30 m : 160 kN sur 450 × 150, u1 = 3 336, 0,4232 : 70,3 %. Leur pression localisée, §6.7 (6.63) : A_c0 est l'aire des DEUX semelles,
+    45 000 mm², pas celle de leur enveloppe ; A_c1 = (450 + 200) × (150 + 200) = 227 500 ; F_Rdu = 20 × √(45 000 × 227 500) = 2 024 kN,
+    240/2 024 = 11,86 % (une seule : 120/1 050 = 11,43 %)."""
     vus = {}
     for nom, charges in (("a", [(140, 2.5, 4.8)]), ("a2", [(70, 2.5, 4.8)] * 2), ("b", [(60, x, y) for x in (2.4, 2.6) for y in (4.7, 4.9)]),
                          ("c", [(80, 2.35, 4.8), (80, 2.65, 4.8)])):
         plus = [s for k, (P, x, y) in enumerate(charges) for s in etancon(str(P), str(x), str(y), "150", k)]
-        vus[nom] = pire_local(calc(note(*DALLE23, *plus)), "poinçonnement")
+        r = calc(note(*DALLE23, *plus))
+        vus[nom] = pire_local(r, "poinçonnement")
+    localisee = pire_local(r, "pression localisée")
     return (pres(vus["a"][0], 0.750, 1e-3) and pres(vus["a2"][0], vus["a"][0], 1e-9) and pres(vus["b"][0], 0.995, 1e-3) and pres(vus["c"][0], 0.703, 1e-3)
-            and [v[1].split(" sous ")[1] for v in vus.values()] == ["T1", "T1 + T2", "T1 + T2 + T3 + T4", "T1 + T2"]), vus
+            and [v[1].split(" sous ")[1] for v in vus.values()] == ["T1", "T1 + T2", "T1 + T2 + T3 + T4", "T1 + T2"]
+            and pres(localisee[0], 0.1186, 1e-3) and localisee[1] == "pression localisée sous T1 + T2"), (vus, localisee)
 
 
 essai("BOIS-23 · 140 kN, puis 2 × 70 kN au même point : avant 75 et 37 % → après 75 % ; quatre de 60 kN en carré de 0,20 m : 32 → 99 % ; "
