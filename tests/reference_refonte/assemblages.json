@@ -3163,7 +3163,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire d'appui (bleu), zone comprimée (rouge), C, axe neutre, T et bras m de chaque boulon, bande comprimée (mEd).",
-      "nombres": "1 2 3 30 300 300 339 39 4 50 500 500 65 900 900"
+      "nombres": "1 2 3 30 300 300 338,9 38,9 4 50 500 500 65 900 900"
      },
      {
       "cle": "coupe_aa",
@@ -6901,7 +6901,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire efficace (bleu), zone comprimée (rouge), axe neutre, C et T des tiges.",
-      "nombres": "2 2 30 300 300 343 400 400 43 50 500 500 900 900"
+      "nombres": "2 2 30 300 300 343,2 400 400 43,2 50 500 500 900 900"
      },
      {
       "cle": "coupe_aa",
@@ -7242,7 +7242,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire d'appui (bleu), zone comprimée (rouge), C, axe neutre, T et bras m de chaque boulon, bande comprimée (mEd).",
-      "nombres": "0 0 1 2 25 25 25 25 3 300 4 500 500 65 65 65 65 900 900 −100"
+      "nombres": "0 0 1 2 25,0 25,0 25,0 25,0 3 300 4 500 500 65 65 65 65 900 900 −100"
      },
      {
       "cle": "coupe_aa",
@@ -7501,7 +7501,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire d'appui (bleu), zone comprimée (rouge), C, axe neutre, T et bras m de chaque boulon, bande comprimée (mEd).",
-      "nombres": "0 0 1 2 2000 2000 3 300 4 500 500 900 900"
+      "nombres": "0 0 1 2 2 000,0 2000 3 300 4 500 500 900 900"
      },
      {
       "cle": "coupe_aa",
@@ -8029,7 +8029,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire efficace (bleu), zone comprimée (rouge), axe neutre, C et T des tiges.",
-      "nombres": "2 2 30 300 300 343 400 400 43 50 500 500 900 900"
+      "nombres": "2 2 30 300 300 343,2 400 400 43,2 50 500 500 900 900"
      },
      {
       "cle": "coupe_aa",
@@ -10649,7 +10649,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire d'appui (bleu), zone comprimée (rouge), C, axe neutre, T et bras m de chaque boulon, bande comprimée (mEd).",
-      "nombres": "1 1770 1770 2 3 30 300 4 50 500 500 900 900"
+      "nombres": "1 1 770,0 1770 2 3 30 300 4 50 500 500 900 900"
      },
      {
       "cle": "coupe_aa",
@@ -11121,7 +11121,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire efficace (bleu), zone comprimée (rouge), axe neutre, C et T des tiges.",
-      "nombres": "1610 1610 2 2 30 300 400 400 50 500 500 900 900"
+      "nombres": "1 610,0 1610 2 2 30 300 400 400 50 500 500 900 900"
      },
      {
       "cle": "coupe_aa",
@@ -16163,7 +16163,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire d'appui (bleu), zone comprimée (rouge), C, axe neutre, T et bras m de chaque boulon, bande comprimée (mEd).",
-      "nombres": "1 2 3 30 300 300 339 39 50 500 500 65 900 900"
+      "nombres": "1 2 3 30 300 300 338,9 38,9 50 500 500 65 900 900"
      },
      {
       "cle": "coupe_aa",
@@ -16684,7 +16684,7 @@
       "titre": "Vue en plan",
       "court": "Plan",
       "legende": "Vue en plan : aire efficace (bleu), zone comprimée (rouge), axe neutre, C et T des tiges.",
-      "nombres": "102 126 17 2 2 30 300 400 400 50 500 500 59 900 900 −100"
+      "nombres": "102,3 126,5 16,8 2 2 30 300 400 400 50 500 500 59,0 900 900 −100"
      },
      {
       "cle": "coupe_aa",
