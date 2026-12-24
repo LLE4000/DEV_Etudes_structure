@@ -1430,7 +1430,9 @@ MUTATIONS = [
     ("ame", "raidisseur jamais décidé sur η₂", '        if pire["eta2"] > 1.0:', '        if pire["eta2"] > 1e9:'),
     ("ame", "âme élancée : pas de raidisseur d'appui", '        certain = el is not None and el["elancee"] and L["genre"] == "appui"', "        certain = False"),
     ("ame", "lot C, point 15 — appui par l'âme d'une âme élancée : aucun raidisseur d'appui (NON CONSERVATIF)",
-     'endroits = lieux(b, cas, sols, ame_elancee=el is not None and el["elancee"] and a is not None)', "endroits = lieux(b, cas, sols)"),
+     # (second audit, 24/12/2026 : réancrée, le harnais suit — la hauteur de l'âme, pour une charge répartie courte)
+     'endroits = lieux(b, cas, sols, ame_elancee=el is not None and el["elancee"] and a is not None, hw=a["hw"] if a is not None else 0.0)',
+     'endroits = lieux(b, cas, sols, hw=a["hw"] if a is not None else 0.0)'),
     ("ame", "lot C, point 15 — appui par l'âme : le raidisseur sous la plus petite réaction", "        F, C_F = max(Rs, key=lambda t: t[0])",
      "        F, C_F = min(Rs, key=lambda t: t[0])"),
     ("ame", "raidisseur dimensionné pour la force d'une combinaison quelconque", '            pire["F"] = max(pire["F"], o["Fmax"])', '            pire["F"] = o["Fmax"]'),

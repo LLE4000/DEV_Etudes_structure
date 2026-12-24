@@ -1313,7 +1313,8 @@ statique est celle du formulaire du dépôt (`rdm/poutres.py`), cas par cas, pui
   double et formules fermées, sans le code du moteur ; numpy et scipy, lancé à la main, jamais importé), figé dans
   `tests/ref_fleche_zones.json` (35 barres, ses deux empreintes recalculées ; la précision que son en-tête annonce,
   ≤ 10⁻⁵, confrontée à ses sorties) ; `tests/test_api_web_profil.py` § 24 ; `tests/test_note_profil.py` § 9 et § 10 ;
-  chaque contrôle a sa mutation.
+  chaque contrôle a sa mutation. Depuis le 24/12/2026, la flèche suit la disposition défavorable des charges d'exploitation
+  (§ 5.8 : continue 3 × 6 m, L/1 132 → L/936) ; l'oracle combine des cas entiers, ses barres portent « Q d'un bloc ».
 - R2 du brief, de bout en bout depuis les charges (critère du lot C, `tests/test_barre_moteur.py`) : M_Ed 68,70 kN·m,
   V_Ed 27,80 kN ; déversement Eurocode 3 sur la semelle haute 109,9 % (M_cr 86,36 kN·m, le catalogue du site ; le
   brief : 1,093 avec 86,98), 89,0 % au centre de cisaillement (brief 0,887) — et 143,7 % par la méthode ELS
@@ -1608,6 +1609,8 @@ ce qu'il rend (§ 9.3, 9.4).
   0 pour un I bisymétrique). M_cr lit chaque charge à sa cote ; l'âme, chaque ponctuelle sur sa semelle ; le message de
   C_d > 1 (méthode ELS) tombe dès qu'une charge est sur la semelle haute. Un PRS sous charges à plusieurs hauteurs : le
   contrôle (E.1) n'a qu'un z_g, le solveur seul.
+- **Charges d'exploitation, travée par travée** (24/12/2026 ; § 5.8) : la case « Q d'un bloc », sous les cas de charge, paraît
+  seulement quand une charge d'exploitation couvre plusieurs travées ou un débord.
 - **Maintiens au même endroit** (24/12/2026, `entree._fondre_maintiens`, à la relecture de la barre) : deux fois la même
   semelle, une ; « semelle haute » et « semelle basse », ou « complet » et un autre, « complet » (la section ne se déplace ni
   ne tourne). Un maintien négligé dans M_cr au droit d'un maintien compté ne reste que s'il tient davantage.
@@ -1619,7 +1622,8 @@ ce qu'il rend (§ 9.3, 9.4).
 - **Position de la barre** : horizontale (poids propre en flexion), verticale (q·L dans N, sur toute la barre — prudent,
   À VÉRIFIER), inclinée de α (q·cos α en flexion, q·L·sin α dans N ; sans angle : refusée). Efforts imposés : les
   interrupteurs « dans P » (|P| += q·L) et « en flexion » (|M| += q·L²/8, |V| += q·L/2) ajoutent le poids propre au service
-  et, × γ_G,sup, à l'ELU — compté deux fois si les efforts saisis le contiennent (À VÉRIFIER, dit dans la note).
+  et, × γ_G,sup, à l'ELU — compté deux fois si les efforts saisis le contiennent (À VÉRIFIER) ; la note écrit l'effort vérifié
+  sous l'effort saisi (« N avec le poids propre »).
   **Dans N, le poids propre prend le sens de l'effort normal** (24/12/2026 ; EN 1990, 6.4.3.1), dans les deux saisies : il
   s'ajoute à la compression d'un poteau comme à la traction d'un tirant suspendu (en tête : N + q·L) — il n'allège jamais
   une barre tendue (`statique.SuitLeSens`, `moteur._efforts_avec_poids`).
