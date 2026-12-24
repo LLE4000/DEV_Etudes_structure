@@ -579,6 +579,55 @@ chk("SOUD-12 · mêmes épaisseurs, même espacement : le même contrôle en C2 
     and "t_min" not in p12["params"], etats12)
 
 
+# ====================================================================== SOUD-13 — une seule face, tirée hors du plan
+print("\n=== SOUD-13 — semelles « Extérieur seul » tendues, cordon d'angle seul tiré hors du plan : l'excentricité locale se dit ===")
+# EN 1993-1-8 §4.12(2). HEB 200, a 6, M_y 20 kN·m : la semelle tendue passe son effort à t_f/2 = 7,5 mm de sa face, à côté du cordon. En C2 le
+# même cordon d'une seule face est refusé (moment sans inertie) ; ici l'âme retient la semelle : « à vérifier », le taux inchangé.
+EXT = {"profil": "HEB 200", "semelles": "extérieur", "a_f": 6.0}
+UNE = "excentricité locale à justifier (§4.12(2))"
+
+
+def une_face(r_):
+    return [x["cle"] for x in r_["controles"] if x["cle"].startswith("une_face")]
+
+
+r13 = [verif("C5", dict(EXT, ame=False), {"My": 20.0}), verif("C5", dict(EXT, ame=False, jonction_semelles="partielle", p_f=5.0), {"My": 20.0}),
+       verif("C5", EXT, {"My": 40.0})]
+chk("SOUD-13 · HEB 200, extérieur seul, M_y 20 — avant : 32,7 % et 40,6 % « Conforme » ; après : les mêmes taux, « à vérifier » (§4.12(2)) ; âme soudée, M_y 40 : 61,4 %, de même",
+    [(x["taux_texte"], x["statut"], une_face(x)) for x in r13] == [(t_, CT.A_VERIFIER, ["une_face:semelles"]) for t_ in ("32,7 %", "40,6 %", "61,4 %")]
+    and all(any(UNE in x["court"] for x in r_["controles"]) for r_ in r13), [(x["taux_texte"], x["statut"], reserves(x)) for x in r13])
+rien = {"deux faces": verif("C5", dict(EXT, semelles="deux faces"), {"My": 40.0}), "semelles comprimées": verif("C5", EXT, {"N": -100.0}),
+        "pleine": verif("C5", dict(EXT, jonction_semelles="pleine"), {"My": 40.0}), "p = t_f": verif("C5", dict(EXT, jonction_semelles="partielle", p_f=15.0), {"My": 40.0})}
+chk("SOUD-13 · deux faces, semelles seulement comprimées, pleine pénétration, p = t_f : aucune réserve", not any(une_face(x) for x in rien.values()),
+    {k: une_face(x) for k, x in rien.items()})
+c13 = PZ.personnaliser(cas("C5", EXT, {"My": 40.0}))
+deux = copy.deepcopy(c13)
+yi = CF._profil("HEB 200")["h"] / 2 - CF._profil("HEB 200")["tf"]
+deux["params"]["elements"] += [dict(CF.ELEMENT_SEGMENT, nom=f"face int. {i}", x1=-100.0, y1=sg * yi, x2=100.0, y2=sg * yi, a=6.0, cote=int(sg)) for i, sg in enumerate((1.0, -1.0))]
+chk("SOUD-13 · « Personnaliser » garde la réserve ; elle tombe quand la face intérieure est soudée", une_face(ET.verifier(c13)) == ["une_face:semelles"] and not une_face(ET.verifier(deux)),
+    (reserves(ET.verifier(c13)), reserves(ET.verifier(deux))))
+
+
+def ligne(N, efforts_en="G", autres=(), **kw):
+    c_ = cas("C8", {"elements": [dict(CF.ELEMENT_SEGMENT, nom="cordon 1", x1=0.0, y1=-100.0, x2=0.0, y2=100.0, a=5.0, **kw)] + list(autres), "efforts_en": efforts_en, "tA": 10.0,
+                    "tB": 10.0}, {"N": N, "Vy": 10.0})
+    return ET.verifier(c_)
+
+
+autre = dict(CF.ELEMENT_SEGMENT, nom="cordon 2", x1=10.0, y1=-100.0, x2=10.0, y2=100.0, a=5.0, cote=-1)
+alignes = [dict(CF.ELEMENT_SEGMENT, nom="cordon 2", x1=0.0, y1=150.0, x2=0.0, y2=250.0, a=5.0)]
+gousset = cas("C4", {"cotes": ["gauche"], "xV": 0.0, "yV": 100.0, "by": 200.0}, {"N": 20.0})
+chk("SOUD-13 · un cordon d'angle seul (cordons libres, un gousset soudé d'un seul côté, deux cordons alignés) tiré hors du plan : « à vérifier » — avant : « Conforme » ; comprimé, "
+    "dans le plan, ou un second cordon en face : rien", all(une_face(x) == ["une_face:cordon"] for x in (ligne(20.0), ligne(20.0, autres=alignes), ligne(20.0, troncons=tr(2)), ET.verifier(gousset)))
+    and not any(une_face(x) for x in (ligne(-20.0), ligne(0.0), ligne(20.0, autres=[autre]))), [reserves(x) for x in (ligne(20.0), ET.verifier(gousset), ligne(-20.0))])
+c3 = [cas("C3", {"deux_cordons": d_}, {"V": 10.0}) for d_ in (False, True)]
+chk("SOUD-13 · une console soudée d'un seul cordon d'angle le dit aussi (le haut est tiré hors du plan), et ses cordons libres de même ; soudée des deux faces : rien ; le "
+    "taux ne change pas (19,9 %)", [une_face(ET.verifier(x)) for x in (c3[0], PZ.personnaliser(c3[0]), c3[1], PZ.personnaliser(c3[1]))] == [["une_face:cordon"]] * 2 + [[]] * 2
+    and ET.verifier(c3[0])["taux_texte"] == "19,9 %", [(reserves(ET.verifier(x)), ET.verifier(x)["taux_texte"]) for x in c3])
+_, carte = ecran(cas("C5", EXT, {"My": 40.0}))
+chk("SOUD-13 · la réserve se lit sur la carte et dans la note", UNE in carte and serre(UNE.replace("(§", "(EN 1993-1-8 §")) in note_de(cas("C5", EXT, {"My": 40.0})), carte[:500])
+
+
 # ====================================================================== bilan
 print(f"\nDurée : {time.time() - T0:.1f} s")
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

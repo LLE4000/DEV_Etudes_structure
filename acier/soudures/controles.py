@@ -215,6 +215,58 @@ def arcs_sur_tube(params: Dict) -> List[Dict]:
     return out
 
 
+def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[Dict], profil: Optional[Dict] = None) -> List[Dict]:
+    """Une pièce TIRÉE hors du plan de joint et soudée d'UNE SEULE face (audit du 23/12/2026, SOUD-13) : l'effort passe à son plan
+    moyen, à côté du cordon ; cette excentricité locale fléchit le cordon autour de son axe et tend sa racine (§4.12(2)). Elle n'est
+    pas dans le calcul : « à vérifier ».
+    - Platine d'about (C5, et ses cordons libres), semelles « Extérieur seul » : une semelle tendue (M_y, M_z ou N). L'âme retient la
+      semelle en partie : le calcul ne compte pas la flexion locale (décision écrite, docs/acier/SOUDURES.md § 16), il la DIT ;
+    - jonction, console, gousset (C2, C3, C4) et cordons libres : une seule ligne de cordon d'angle (ses tronçons, un arc ouvert), tirée
+      hors du plan, même d'un seul bout (un moment le long de la ligne).
+    Une pénétration partielle d'une face compte l'excentricité d'un effort normal (C2, C3, C7), un cordon d'angle le refuse ; un
+    pourtour fermé en est dispensé (§4.12(3)) ; un secteur de tube a sa réserve (``discontinu``, ``arcs_sur_tube``)."""
+    if config in ("C1", "C6", "C7"):                                # dans le plan ; un pourtour ; une excentricité comptée
+        return []
+    tendus = {p["cordon"] for p in points if p["f_vec"][2] > 1e-6}
+    chaines = [c for c in cordons if c["nom"] in tendus and not c["pleine"]]
+    if not chaines:
+        return []
+    if profil:
+        cotes = [s for s, mot in ((1.0, "semelle sup"), (-1.0, "semelle inf"))
+                 if any(c["chaine"].startswith(mot) for c in chaines) and _une_face(config, params, cordons, profil, s)]
+        if cotes:
+            quoi = "semelles soudées d'une seule face, une semelle tendue"
+            return [controle(CONSTRUCTIF, "une_face:semelles", f"{quoi} : l'effort passe au milieu de t_f, à côté du cordon ; cette excentricité locale n'est "
+                             "pas comptée (§4.12(2)) — souder les deux faces, ou la justifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12(2)",
+                             court=f"{quoi} : excentricité locale à justifier (§4.12(2))")]
+    if config in ("C2", "C3", "C4", "C8") and _seule_ligne(cordons) and (params.get("prereglage") or {}).get("nom") != "tube":
+        quoi = "cordon d'angle seul, tendu hors du plan de joint"
+        return [controle(CONSTRUCTIF, "une_face:cordon", f"{quoi} : l'effort passe à côté du cordon ; cette excentricité locale n'est pas comptée (§4.12(2)) — "
+                         "souder les deux faces, ou la justifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12(2)",
+                         court=f"{quoi} : excentricité locale à justifier (§4.12(2))")]
+    return []
+
+
+def _une_face(config: str, params: Dict, cordons: List[Dict], profil: Dict, sens: float) -> bool:
+    """La semelle du côté ``sens`` (+1 : en haut) d'une platine d'about n'est-elle soudée que de l'extérieur ? En cordons libres : aucun
+    cordon sur sa face intérieure, y = ±(h/2 − t_f)."""
+    if config == "C5":
+        return params.get("semelles", "deux faces") != "deux faces"
+    y = sens * (float(profil["h"]) / 2.0 - float(profil["tf"]))
+    return not any(abs(c["p1"][1] - y) < 1.0 and abs(c["p2"][1] - y) < 1.0 for c in cordons if not c.get("arc"))
+
+
+def _seule_ligne(cordons: List[Dict]) -> bool:
+    """Les cordons d'angle du groupe sont-ils une seule ligne ouverte : des segments sur une même droite, ou un arc ouvert seul ?"""
+    if any(c["pleine"] or c["bout_a_bout"] or c["ferme"] for c in cordons):
+        return False
+    if any(c.get("arc") for c in cordons):
+        return len({c["chaine"] for c in cordons}) == 1
+    (x1, y1), (x2, y2) = cordons[0]["p1"][:2], cordons[0]["p2"][:2]
+    L = math.hypot(x2 - x1, y2 - y1)
+    return L > 0.0 and all(abs((x2 - x1) * (q[1] - y1) - (y2 - y1) * (q[0] - x1)) / L < 0.01 for c in cordons for q in (c["p1"], c["p2"]))
+
+
 def ambiance(discontinus: List[Dict]) -> List[Dict]:
     """Une soudure discontinue est exclue en ambiance corrosive (§4.3.2.2(1)) : l'ambiance n'est pas saisie, la donnée
     MANQUE (« manquant ») tant qu'un tronçon existe."""
