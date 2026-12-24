@@ -21,6 +21,15 @@ BETO-02 · prédalle, la couture (Ø10, direction X) et un renfort principal inf
     « 6,5 » tapé : de 5,9 à 7,1 → couture 7,6 ; 8,6 → 9,0 ; 101,2 % ;
     « 7,6 » tapé : de 7,0 à 8,2 : la couture passe DESSOUS, de 6,0 à 7,0 → 6,5 cm, d = 14,5, 90,7 %, conforme.
 
+BETO-04 · prédalle, une couture SAISIE plus fine que la base qu'elle recouvre. Deux barres qui se recouvrent passent la même
+  force, F = f_yd·min(A_s,couture ; A_s,base) au mètre, chacune par l'adhérence de son périmètre u = π·Ø·1000/e : il faut
+  u·f_bd·l/α6 ≥ F des deux côtés. C30/37 : f_bd = 2,25·(0,7·0,3·30^(2/3))/1,5 = 3,0413 N/mm² ; α6 = 1,5 ; f_yd = 500/1,15 :
+    base Ø12 tous les 150 : 754,0 mm²/m, u = 251,3 mm²/mm par mm ; couture Ø10 tous les 100 : 785,4 mm²/m ;
+    F = 434,8 × 754,0 = 327,8 kN/m ; l = 1,5 × 327 822 / (251,3 × 3,0413) = 643,3 mm → 65 cm de chaque côté
+      (avant : l₀ du seul Ø10, 536 mm, 55 cm, où la base ne passe que 280 kN/m, 85 %) ;
+    couture Ø8 tous les 75 : 670,2 mm²/m, F = 291,4 kN/m → 571,8 mm → 60 cm (avant : 429 mm, 45 cm, 79 %) ;
+    couture automatique (Ø10 tous les 100, comme la base) : 536,1 mm, 55 cm, inchangés.
+
     /usr/bin/python3.12 tests/test_audit2_beton.py
 """
 import base64
@@ -310,6 +319,65 @@ chk("BETO-02 · les flèches voient la couture, qui suit son renfort : h 14, h_p
     "pousserait de 8,6 à 10,2 cm dans les fils Y du dessus (10 à 11 cm), refusé avec sa raison",
     pas2[:2] == [None, None] and pas2[2] is not None and "les barres de couture croiseraient les fils Y du treillis de l'armature supérieure" in pas2[2]
     and releve(e2h)[0] == 8.9, pas2)
+
+
+# ====================================================================== BETO-04
+print("\n=== BETO-04 · prédalle : la couture assez longue pour la base qu'elle recouvre aussi ===")
+F_YD, ALPHA6 = 500 / 1.15, 1.5
+
+
+def f_bd(fck):
+    return 2.25 * 0.7 * 0.3 * fck ** (2 / 3) / 1.5
+
+
+def barres_m(d, e):
+    """(A_s mm²/m, périmètre mm²/mm par mètre) de barres Ø d tous les e mm."""
+    return math.pi * d ** 2 / 4 * 1000 / e, math.pi * d * 1000 / e
+
+
+def longueur4(base, couture=None):
+    """(l₀ mm, le côté cm, l'état) de la prédalle h 22, h_p 6, M_x,inf = 20, au treillis ``base`` et à la couture (Ø, e) saisie."""
+    e = predalle(22, 6, (S + ["Mx_inf"], "20"), (S + ["nappes", "inf", "treillis"], base),
+                 *(((S + ["couture", "d"], str(couture[0])), (S + ["couture", "esp"], str(couture[1]))) if couture else ()))
+    lg = section(e)["joint"]["longueur"]
+    return lg["l0"], lg["cote"], e
+
+
+e4 = {k: longueur4("12/12/150/150", k) for k in ((10, 100), (8, 75))}
+auto4 = longueur4("10/10/100/100")
+chk("BETO-04 · l'état du constat, base 12/12/150/150 : couture Ø10/100, l₀ = 643,3 mm, 65 cm de chaque côté (avant : 536, 55) ; Ø8/75, 571,8 mm, 60 cm "
+    "(avant : 429, 45) ; la couture automatique garde ses 536,1 mm et 55 cm",
+    proche(e4[(10, 100)][0], 1.5 * 12 / 4 * F_YD / f_bd(30)) and e4[(10, 100)][1] == 65 and proche(e4[(8, 75)][0], 1.5 * 12 / 4 * F_YD * (64 / 75) / (144 / 150) / f_bd(30))
+    and e4[(8, 75)][1] == 60 and proche(auto4[0], 1.5 * 10 / 4 * F_YD / f_bd(30)) and auto4[1] == 55, [v[:2] for v in (*e4.values(), auto4)])
+r4 = DL.resultat(copy.deepcopy(e4[(8, 75)][2]))
+v4 = net(r4["volets"]).replace("\xa0", " ").replace("\u202f", " ")
+chk("BETO-04 · l'écran le dit et se refait à la main : « 2 × 60 cm · l0 = 572 mm (base Ø12) », « σsd = fyd·As,couture / As,base = 434,8 × 670 / 754 », "
+    "« 12 / 4 × 386,5 / 3,0413 = 381 mm · la base Ø12, plus exigeante que la couture » ; la note : « 2 × 60 cm (base Ø12) »",
+    lambda: "2 × 60 cm · l0 = 572 mm (base Ø12)" in net(r4["donnees"]).replace("\xa0", " ") and "434,8 × 670 / 754=386,47 N/mm²" in v4
+    and "12 / 4 × 386,5 / 3,0413=381 mm · la base Ø12, plus exigeante que la couture" in v4 and "2 × 60 cm (base Ø12)" in note_texte(DL, e4[(8, 75)][2])
+    and "(base Ø" not in net(DL.resultat(copy.deepcopy(auto4[2]))["donnees"]), v4[v4.find("3,0413") - 200:][:320])
+court4, long4, n4, n_base = [], [], 0, 0
+for base in ("8/8/150/150", "10/10/100/100", "10/10/150/150", "12/12/100/100", "12/12/150/150"):
+    d_b, e_b = float(base.split("/")[0]), float(base.split("/")[2])
+    m4 = POS.pour_moteur(DL._actif(longueur4(base)[2]))
+    for classe, fck in (("C25/30", 25), ("C30/37", 30), ("C35/45", 35)):
+        for d_c in (8, 10, 12, 16):
+            for e_c in (75, 100, 125, 150, 200):
+                p = copy.deepcopy(m4)
+                p["beton"], p["sections"][0]["couture"] = classe, {"d": d_c, "esp": e_c}
+                lg = MP.verifier(p)["sections"][0]["joint"]["longueur"]
+                (A_c, u_c), (A_b, u_b) = barres_m(d_c, e_c), barres_m(d_b, e_b)
+                F = F_YD * min(A_c, A_b)
+                n4 += 1
+                n_base += lg["barre"] == "base"
+                if min(u_c, u_b) * f_bd(fck) * lg["cote"] * 10 / ALPHA6 < F * (1 - 1e-9):
+                    court4.append((base, classe, d_c, e_c, lg["cote"]))
+                # au plus juste : la couture à f_yd, la base à la force commune, et leurs minimums (15 Ø, 200 mm)
+                besoin = max(ALPHA6 * F_YD * A_c / (u_c * f_bd(fck)), ALPHA6 * F / (u_b * f_bd(fck)) if d_b > d_c else 0, 15 * max(d_c, d_b if lg["barre"] == "base" else 0), 200)
+                if not proche(lg["l0"], besoin):
+                    long4.append((base, classe, d_c, e_c, lg["l0"], besoin))
+chk(f"BETO-04 · {n4} coutures saisies (Ø8 à Ø16 tous les 75 à 200 mm sur cinq bases, trois bétons ; la base commande dans {n_base}) : la longueur passe la force "
+    "commune par l'adhérence de CHACUNE des deux barres (avant : 12 % trop courtes, jusqu'à 27 %), et pas plus", not court4 and not long4 and n_base > 15, (court4[:2], long4[:2]))
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

@@ -334,10 +334,13 @@ def joindre(v_pdf: Dict, rs: Dict, R: Dict) -> None:
     if not ok_h:
         verdicts.append(_verdict_hauteur_joint(rs, False))
     M = g["M_joint"]
+    # (BETO-04 : la longueur que la BASE recouverte demande, plus grosse et plus espacée que la couture — dit, sans quoi
+    #  elle ne se retrouve pas depuis le Ø de la couture ; en deux mots : la ligne ne se replie pas)
+    base = f" (base Ø{ND.saisie(lg['d'])})" if lg["barre"] == "base" else ""
     # (un sous-titre, la ligne des barres — « p », repliée s'il le faut —, les formules, enfin le verdict du joint : le
     #  gabarit dessine le verdict k là où il trouve (« k », k))
     items = [("s", "Au joint des prédalles"),
-             ("p", f"Barres de couture {j['geometrie']['libelle']} sur {j['couture']['sur']}, 2 × {fn(lg['cote'], 0)} cm : "
+             ("p", f"Barres de couture {j['geometrie']['libelle']} sur {j['couture']['sur']}, 2 × {fn(lg['cote'], 0)} cm{base} : "
                    f"d = {ND.saisie_f(g['h'])} − {fn(j['yG'], 1)} = {fn(j['d'], 1)} cm"),
              ("f", "", rf"A_{{s,req}} = \frac{{{ND.sci_saisie(M * 1e6)}}}{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(j['d'] * 10, 0)}}}"
                        rf" = \res{{{fn(j['As_req'], 0)} \u{{mm}}^{{2}}}}")]

@@ -45,7 +45,11 @@ LES RÈGLES
 - la LONGUEUR de chaque barre : la longueur de RECOUVREMENT l₀ (EN 1992-1-1 §8.7.3, beton/bibliotheque/ancrages :
   bonnes conditions d'adhérence, barre droite tendue, σ_sd = f_yd, ρ1 = 100 % des barres recouvertes dans la même
   section, d'où α6 = 1,5), ARRONDIE au 5 cm SUPÉRIEUR de chaque côté du joint (Ø10, C30/37, B500 : l₀ = 536,1 mm →
-  55 cm, 110 cm en tout) — le propriétaire vérifiera la norme (« la longueur de recouvrement par défaut »).
+  55 cm, 110 cm en tout) — le propriétaire vérifiera la norme (« la longueur de recouvrement par défaut »). La plus grande
+  des DEUX barres qui se recouvrent (audit du 23/12/2026, BETO-04) : elles passent la même force, et une base plus grosse
+  et plus espacée que la couture saisie a moins de périmètre pour l'ancrer — l₀ de la base à σ_sd = f_yd·min(A_s,couture ;
+  A_s,base) / A_s,base (base 12/12/150/150, couture Ø10/100 : 643 mm → 65 cm, et non 55). La couture automatique, du même Ø
+  que la base, ne change pas.
 
 API
 ---
@@ -53,8 +57,8 @@ API
     reglage_couture(section, secondaire, b) -> dict  la même dite en barres Ø/e, {d, esp} (ce que l'écran règle)
     normaliser_couture(x, chemin) -> None | dict     la saisie contrôlée (ValueError en français)
     lire_pas(x, chemin) -> float                     le pas d'arrondi de la longueur, contrôlé (l'un de PAS_COUTURE)
-    longueur(d, classe, fyk, pas) -> dict            l₀ (mm, non arrondie), le côté arrondi au pas (cm), le total (cm), les
-                                                     termes
+    longueur(d, classe, fyk, pas, base) -> dict      l₀ (mm, non arrondie), le côté arrondi au pas (cm), le total (cm), la
+                                                     barre qui la demande (couture ou base), les termes
     joints(p, figee, r, formule_axe) -> None         ajoute au calcul ``r`` de la prédalle ``p`` (normalisée ; ``figee`` :
                                                      la dalle que le moteur des dalles a calculée ; ``formule_axe`` : la
                                                      formule de l'axe d'une couche, celle du moteur prédalle) la
@@ -151,28 +155,43 @@ def lire_pas(x, chemin: str = "pas_couture") -> float:
     return float(x)
 
 
-def longueur(d: float, classe: str, fyk: int, pas: float = PAS_LONGUEUR) -> dict:
+def longueur(d: float, classe: str, fyk: int, pas: float = PAS_LONGUEUR, base=None) -> dict:
     """La longueur d'une barre de couture : le recouvrement l₀ (mm, beton/bibliotheque/ancrages, non arrondi), le côté
     arrondi au PAS supérieur (cm ; 5 cm par défaut, ``pas_couture`` de la note), le total des deux côtés (cm), les termes
-    du calcul et ses avertissements."""
+    du calcul et ses avertissements. ``base`` = (Ø, A_s de la base secondaire qu'elle recouvre, A_s de la couture, mm²/m) :
+    l₀ est le plus grand des recouvrements des DEUX barres — la couture à f_yd, la base à la contrainte de la force
+    commune, f_yd·min(A_s,couture ; A_s,base) / A_s,base ; ``barre`` dit laquelle le demande, ``d`` est son Ø."""
     pas = lire_pas(pas, "pas")
-    res = AN.calculer({"phi": float(d), "classe": classe, "fyk": int(fyk), "rho1": RHO1})
+    entree = {"classe": classe, "fyk": int(fyk), "rho1": RHO1}
+    res = couture = AN.calculer(dict(entree, phi=float(d)))
+    barre, phi, aciers = "couture", float(d), {}
+    if base is not None and base[0] > d:                         # (une base plus fine, à f_yd au plus, demande toujours moins)
+        d_b, As_b, As_c = (float(x) for x in base)
+        rb = AN.calculer(dict(entree, phi=d_b, taux=min(As_c, As_b) / As_b))
+        if rb["l0"]["valeur"] > couture["l0"]["valeur"] + 1e-9:
+            res, barre, phi, aciers = rb, "base", d_b, {"As_couture": As_c, "As_base": As_b}
     l0 = res["l0"]["valeur"]
     cote = math.ceil(l0 / 10.0 / pas - 1e-9) * pas
-    return {"l0": l0, "cote": cote, "total": 2.0 * cote, "pas": pas, "lb_rqd": res["lb_rqd"], "fbd": res["adherence"]["fbd"],
-            "sigma_sd": res["sigma_sd"], "alpha6": res["l0"]["alpha6"], "brut": res["l0"]["brut"], "min": res["l0"]["min"],
-            "gouverne_min": res["l0"]["gouverne_min"], "rho1": RHO1, "avertissements": res["avertissements"]}
+    return {"l0": l0, "cote": cote, "total": 2.0 * cote, "pas": pas, "barre": barre, "d": phi, "lb_rqd": res["lb_rqd"],
+            "fbd": res["adherence"]["fbd"], "fyd": res["fyd"], "sigma_sd": res["sigma_sd"], "alpha6": res["l0"]["alpha6"],
+            "brut": res["l0"]["brut"], "min": res["l0"]["min"], "gouverne_min": res["l0"]["gouverne_min"], "rho1": RHO1,
+            "avertissements": couture["avertissements"], **aciers}
 
 
-def formules_longueur(d: float, lg: dict) -> list:
-    """Les trois formules de la longueur, chacune recalculable depuis ses seuls termes : l_b,rqd = Ø/4 · σ_sd / f_bd ;
+def formules_longueur(lg: dict) -> list:
+    """Les formules de la longueur, chacune recalculable depuis ses seuls termes : l_b,rqd = Ø/4 · σ_sd / f_bd ;
     l₀ = max(α6 · l_b,rqd ; l₀,min), l₀,min = max(0,3 · α6 · l_b,rqd ; 15 Ø ; 200 mm) — les α1, α2, α3, α5 valent 1 (barre
-    droite, enrobage non compté, ni cadre ni pression) ; le côté = ⌈l₀⌉ au pas (cm), le total = 2 côtés."""
-    return [_f("lb_rqd", [_t("phi", float(d), "mm"), _t("sigma_sd", lg["sigma_sd"], "N/mm²"), _t("fbd", lg["fbd"], "N/mm²")],
-               lg["lb_rqd"], "mm"),
-            _f("l0", [_t("phi", float(d), "mm"), _t("alpha6", lg["alpha6"]), _t("lb_rqd", lg["lb_rqd"], "mm"), _t("l0_min", lg["min"], "mm")],
-               lg["l0"], "mm"),
-            _f("l_couture", [_t("l0", lg["l0"], "mm"), _t("pas", lg["pas"], "cm")], lg["cote"], "cm", total=lg["total"])]
+    droite, enrobage non compté, ni cadre ni pression) ; le côté = ⌈l₀⌉ au pas (cm), le total = 2 côtés. Quand la base
+    recouverte demande plus que la couture, ce sont les siennes (``barre`` : « base »), précédées de sa contrainte si la
+    couture, plus faible, ne lui apporte pas f_yd."""
+    de = {"barre": "base", "d": lg["d"]} if lg["barre"] == "base" else {}
+    sigma = ([_f("sigma_base", [_t("fyd", lg["fyd"], "N/mm²"), _t("As_couture", lg["As_couture"], "mm²/m"), _t("As_base", lg["As_base"], "mm²/m")],
+                 lg["sigma_sd"], "N/mm²", **de)] if de and lg["As_couture"] < lg["As_base"] else [])
+    return sigma + [
+        _f("lb_rqd", [_t("phi", lg["d"], "mm"), _t("sigma_sd", lg["sigma_sd"], "N/mm²"), _t("fbd", lg["fbd"], "N/mm²")], lg["lb_rqd"], "mm", **de),
+        _f("l0", [_t("phi", lg["d"], "mm"), _t("alpha6", lg["alpha6"]), _t("lb_rqd", lg["lb_rqd"], "mm"), _t("l0_min", lg["min"], "mm")],
+           lg["l0"], "mm", **de),
+        _f("l_couture", [_t("l0", lg["l0"], "mm"), _t("pas", lg["pas"], "cm")], lg["cote"], "cm", total=lg["total"])]
 
 
 def _t(symbole: str, valeur, unite: str = "") -> dict:
@@ -224,11 +243,12 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
         # les renforts : les mêmes couches, aux mêmes positions qu'en pleine prédalle — leur lecture par le moteur prédalle
         for x, x_p in zip(geo["couches"][1:], s["faces"][f]["couches"][1:]):
             x.update({k: x_p[k] for k in ("auto", "reel_auto", "e_auto", "pose", "detail") if k in x_p})
-        lg = longueur(c0["d"], p["beton"], p["fyk"], p.get("pas_couture", PAS_LONGUEUR))
+        base = s["faces"][f]["couches"][0]                # la base secondaire, dans la peau : la barre que la couture recouvre
+        lg = longueur(c0["d"], p["beton"], p["fyk"], p.get("pas_couture", PAS_LONGUEUR), (base["d"], base["As_pm"], c0["As_pm"]))
         vf = next(v for v in sj["verifications"] if v["cle"] == f)
         axes = [dict(formule_axe(x, j), couture=j == 0, **({"pose_sur": c0["pose_sur"]} if j == 0 else {}))
                 for j, x in enumerate(geo["couches"])]
-        v = dict(vf, cle=CLE, titre=titre(sec), formules=axes + vf["formules"] + formules_longueur(c0["d"], lg), face="inf",
+        v = dict(vf, cle=CLE, titre=titre(sec), formules=axes + vf["formules"] + formules_longueur(lg), face="inf",
                  direction=sec, principale=False, joint=True)
         s["joint"] = {"face": f, "direction": sec, "auto": s_p.get("couture") is None, "couture": c0, "geometrie": geo,
                       "As": gj[f"As_{f}"], "As_pm": geo["As_pm"], "yG": gj[f"yG_{f}"], "d": gj[f"d_{f}"],

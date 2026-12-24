@@ -258,7 +258,7 @@ MUTATIONS = [
     ("la longueur arrondie au centimètre et non au pas", "2. la longueur",
      "cote = math.ceil(l0 / 10.0 / pas - 1e-9) * pas", "cote = math.ceil(l0 / 10.0 - 1e-9)"),
     ("(lot 6) le pas de la note ignoré : toujours 5 cm", "2. (lot 6) le pas de la note",
-     'longueur(c0["d"], p["beton"], p["fyk"], p.get("pas_couture", PAS_LONGUEUR))', 'longueur(c0["d"], p["beton"], p["fyk"])'),
+     'longueur(c0["d"], p["beton"], p["fyk"], p.get("pas_couture", PAS_LONGUEUR), ', 'longueur(c0["d"], p["beton"], p["fyk"], PAS_LONGUEUR, '),
     ("(lot 6) un pas hors de la liste admis (2 cm)", "6. (lot 6) le pas refusé",
      "or float(x) not in PAS_COUTURE:", "or float(x) <= 0:"),
     ("le statut de la section sans le joint", "4. la section et la prédalle",

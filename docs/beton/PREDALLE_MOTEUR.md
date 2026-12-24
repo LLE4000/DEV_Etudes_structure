@@ -289,6 +289,16 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   le chemin du champ) : au cm, 54 cm (108) ; au 10 cm, 60 cm (120). L'écran la porte dans la note et la recopie dans
   chacune de ses prédalles (`api_web/dalle.py`, une copie tenue, réalignée à la relecture) ; le gabarit du bureau peut
   la fixer pour les notes neuves (`docs/site/MODELES_DIMENSIONNEMENT.md` § 7).
+- **La longueur regarde les DEUX barres** (audit du 23/12/2026, BETO-04 ; EN 1992-1-1 §8.4.3 et §8.7.3) : la couture et la
+  base secondaire qu'elle recouvre passent la même force, F = f_yd·min(A_s,couture ; A_s,base) au mètre, chacune par sa
+  propre adhérence. Une base plus grosse et plus espacée que la couture saisie a moins de périmètre : c'est elle qui
+  commande. Règle (`joint.longueur`) : **l₀ = max(l₀ de la couture à f_yd ; l₀ de la base à σ_sd = F / A_s,base)**, l₀,min
+  compris ; `section["joint"]["longueur"]["barre"]` dit laquelle (« couture » ou « base »). La fenêtre de calcul écrit
+  alors les formules de la base (σ_sd quand la couture est la plus faible, l_b,rqd, l₀), l'arbre et la note « (base Ø12) ».
+  La couture automatique, du même Ø que la base, ne change pas.
+  **Effet mesuré** (C30/37, base 12/12/150/150) : couture Ø10/100, 536 mm → **643 mm**, 55 → **65 cm** de chaque côté (55 cm
+  ne passaient que 85 % de la force) ; Ø8/75, 429 → **572 mm**, 45 → **60 cm** ; automatique 10/10/100/100, 536 mm, 55 cm,
+  comme avant. 300 prédalles conformes à couture saisie : 37 étaient trop courtes, jusqu'à 27 %.
 - **Les avertissements** : `joint_d_utile_negatif` (la couture hors de l'épaisseur), `joint_gros_diametre` (§8.8, repris
   des ancrages). Une barre principale inférieure ne « croise » pas la couture : elle est posée dessus.
 - **La POSE de la couture** (audit du 23/12/2026, BETO-02 ; `joint.poser`) : à la plus BASSE place où elle ne coupe aucune
@@ -308,7 +318,7 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   `docs/beton/DALLE_MOTEUR.md` § 9) :
   - **DE-12, la peau très mince** : quand la base principale SORT de la peau (son dessus e + Ø/2 au-dessus de h_p), la
     couture, qui la croise, repose SUR elle — termes « c + Ø_Y + Ø/2 » (base automatique) ou « posé + Ø_Y/2 + Ø/2 »
-    (base saisie), `joint.termes_pose` ; le plus haut des appuis (peau, base, renfort principal sur la peau) porte ;
+    (base saisie), `joint.poser` ; le plus haut des appuis (peau, base, renfort principal sur la peau) porte ;
     `couture["pose_sur"]` le nomme (« predalle », « renfort », « base ») et l'écran le dit (« sur la base principale, qui
     sort de la peau »). Mesuré : h = 20, h_p = 3, treillis 10/10/100/100, couture Ø8/100, M_x,inf = 22,5 — avant 3,4 cm
     (au travers des fils Y), axe 4,5, d = 15,5 cm, A_s,req = 483,9 mm², 96 %, conforme ; après 4,4 cm, axe 5,5, d = 14,5,
@@ -318,6 +328,10 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
     `joint_recouvrement_ecarte` le dit (EN 1992-1-1 §8.7.2(3) allonge alors le recouvrement) — la longueur, elle, NE
     CHANGE PAS : la lecture de la clause et son application à un écart vertical sont à trancher par le bureau (§ 9).
     Mesuré : h = 25, h_p = 12, treillis 8/8/150/150 — 74 mm > 32 mm, l₀ = 428,9 mm (2 × 45 cm) ; peau de 6 cm : 10 mm.
+    **Toujours au bureau** (relevé de l'audit du 23/12/2026) : deux textes publiés, lus en extraits seulement — la FEBE
+    (revue BETON, 09/2024) et le cahier CSTB 2892 — ajoutent à l₀ le décalage v entre les deux barres, sans seuil. Avec v
+    avant l'arrondi, la prédalle par défaut (22 / 6, 10/10/100/100) passerait de 55 à 60 cm de chaque côté (536 + 20 =
+    556 mm) ; 8/8/150/150 : 451 mm, 50 cm ; 12/12/100/100 : 661 mm, 70 cm.
   - **DE-03, le coulé en place mince** (côté site, `api_web/dalle_positions.avertissements_positions`) : une couche
     SUPÉRIEURE dont le dessous descend dans la peau (`superieure_dans_predalle`, grave) ; la couture au niveau d'une
     couche supérieure de l'autre direction (`couture_croise_superieure`). Mesuré : h = 12, h_p = 8 — les fils X du

@@ -1026,6 +1026,7 @@ FORMULES = {
     "tau": lambda t: t["V"] * 1e3 / (t["k"] * t["b"] * t["h"]),
     "tau_lim": lambda t: t["k"] * t["fck_cube"] / t["gamma"],
     # le joint (lot 5) : la longueur des barres de couture — EN 1992-1-1 §8.4.3 et §8.7.3, recalculée ici
+    "sigma_base": lambda t: t["fyd"] * t["As_couture"] / t["As_base"],      # (BETO-04 : la base recouverte par une couture plus faible)
     "lb_rqd": lambda t: t["phi"] / 4 * t["sigma_sd"] / t["fbd"],
     "l0": lambda t: max(t["alpha6"] * t["lb_rqd"], 0.3 * t["alpha6"] * t["lb_rqd"], 15 * t["phi"], 200.0),
     "l_couture": lambda t: math.ceil(t["l0"] / 10 / t["pas"] - 1e-9) * t["pas"],

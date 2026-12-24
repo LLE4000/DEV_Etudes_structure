@@ -1046,10 +1046,12 @@ def _couture(d: Dict, i: int, s: Dict, rs: Dict, verrou: bool = False) -> str:
     det = (C.ligne("Pose", f'<span class="et-cout-pose">{syms} = {vals} = {_cm(c0["e_reel"])}{C.NBSP}cm</span>',
                    "", "Posées au chantier SUR les prédalles, à cheval sur le joint — sur le renfort principal qu'elles croisent "
                        "quand il y en a un (le côté sûr) ; le calcul y ajoute le jeu de pose et arrondit (Options).")
-           + C.ligne("Longueur", f'<span class="et-cout-l">2 × {C.nb(lg["cote"])}{C.NBSP}cm · l<sub>0</sub> = {C.fr(lg["l0"], 0)}{C.NBSP}mm</span>',
+           + C.ligne("Longueur", f'<span class="et-cout-l">2 × {C.nb(lg["cote"])}{C.NBSP}cm · l<sub>0</sub> = {C.fr(lg["l0"], 0)}{C.NBSP}mm'
+                                 + (f' (base Ø{C.nb(lg["d"])})' if lg["barre"] == "base" else "") + "</span>",
                      "", "La longueur de recouvrement l₀ (EN 1992-1-1 §8.7.3 : barres droites tendues, bonnes conditions "
-                         "d'adhérence, toutes recouvertes dans la même section — α6 = 1,5), arrondie au 5 cm supérieur de "
-                         "chaque côté du joint : la barre fait deux fois cette longueur.")
+                         "d'adhérence, toutes recouvertes dans la même section — α6 = 1,5), la plus grande de la couture et de la "
+                         "base qu'elle recouvre, arrondie au 5 cm supérieur de chaque côté du joint : la barre fait deux fois "
+                         "cette longueur.")
            + f'<div class="hint et-info">{C.esc(c0["libelle"])} {ou}, axe de calcul {_cm(c0["e"])}{C.NBSP}cm · {origine} · '
              f'A<sub>s</sub> = {C.fr(c0["As_pm"], 0)}{C.NBSP}mm²/m</div>')
     aide = ("La section posée AU JOINT : la couture et les renforts secondaires (la base secondaire, dans la peau, y est "
@@ -1335,8 +1337,13 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
         parts = ["τ", "V·10³ / (0,75·b·h)", f"{(effort_v or effort)(t['V'])} × 10³ / (0,75 × {_v(t['b'])} × {_v(t['h'])})"]
     elif k == "tau_lim":
         parts = ["τ_adm,I", "0,016·f_ck,cube / 1,05", f"{C.nb(t['k'])} × {_v(t['fck_cube'])} / {C.nb(t['gamma'])}"]
+    elif k == "sigma_base":
+        # (BETO-04 : la base qu'une couture plus faible recouvre — la force de la couture, partagée entre ses barres)
+        parts = ["σ_sd", "f_yd·A_s,couture / A_s,base", f"{_v(t['fyd'])} × {_n(t['As_couture'], 'mm²')} / {_n(t['As_base'], 'mm²')}"]
     elif k == "lb_rqd":
         parts = ["l_b,rqd", "Ø/4 · σ_sd / f_bd", f"{C.nb(t['phi'])} / 4 × {_v(t['sigma_sd'])} / {_v(t['fbd'])}"]
+        # (la barre dont c'est le recouvrement, quand ce n'est pas la couture : la base, plus grosse et plus espacée)
+        r += f" · la base Ø{C.nb(f['d'])}, plus exigeante que la couture" if f.get("barre") == "base" else ""
     elif k == "l0":
         parts = ["l₀", "max(α6·l_b,rqd ; l₀,min)", f"max({C.nb(t['alpha6'])} × {_n(t['lb_rqd'], 'mm')} ; {_n(t['l0_min'], 'mm')})"]
     elif k == "l_couture":
