@@ -153,9 +153,12 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   de `fyb = 300 MPa`, §6.2.6.12(5)),
   rupture du bord (§7.2.2.5, rangée voisine du bord, trous normaux),
   pry-out (§7.2.2.4), interaction `βN^1,5 + βV^1,5 ≤ 1` (§7.2.3.2).
-- **Tige post-installée scellée** (valeurs de l'ETA saisies : `τRk`, `k1`,
-  `NRk,s`, `VRk,s`) : arrachement combiné du groupe (§7.2.1.6,
-  `N⁰Rk,p = π·d·hef·τRk`, `scr,Np = 7,3·d·√τRk ≤ 3·hef`, `ψg,Np = 1`
+- **Tige post-installée scellée** (valeurs de l'ETA saisies : `τRk`, `τRk,ucr`,
+  `k1`, `NRk,s`, `VRk,s`) : arrachement combiné du groupe (§7.2.1.6,
+  `N⁰Rk,p = π·d·hef·τRk`, `scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef` avec l'adhérence
+  en béton **non fissuré C20/25**, même si le béton est fissuré ; `τRk,ucr` non
+  donnée : `scr,Np = 3·hef`, ou `7,3·d·√τRk` quand des tractions très inégales
+  le rendent plus défavorable ; `ψg,Np = 1`
   conservatif), cône avec le `k1` de l'ETA, résistance d'une tige seule
   bornée par `π·d·hef·τRk/γMc` dans le tronçon en T. Les facteurs `k9`
   (bord) et `k8` (pry-out) restent ceux des tiges coulées en place.
@@ -202,6 +205,8 @@ niveau 2 renseigne).
   pas — statut « À VÉRIFIER » dès que `T ≠ 0` ;
 - périmètre EC3, platine avec effet de levier : le béton d'ancrage, donné en
   information, est jugé sous `T` sans la force de levier `Q` ;
+- tige scellée tendue en permanence : la réduction `ψsus` de l'adhérence
+  (EC2-4 §7.2.1.6) n'est pas calculée — l'appliquer au `τRk` saisi ;
 - tiges post-installées (valeurs ETA), raidisseurs, bêche de cisaillement,
   profils creux circulaires — hors V1 ;
 - flambement et classification de la section du poteau ; poinçonnement du

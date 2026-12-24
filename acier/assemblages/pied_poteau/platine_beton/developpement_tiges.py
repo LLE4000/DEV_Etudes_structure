@@ -239,6 +239,19 @@ def cone(R, c):
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Groupe tendu", "ΣT", "NRd,c"))
 
 
+def _scr_np(R, p):
+    """L'entraxe critique d'une tige scellée (``composants.adherence_eta`` : ``scr_par``) : l'adhérence en béton non fissuré
+    C20/25, ou — non donnée — la borne de scr,Np la plus défavorable."""
+    u = R.u
+    if p["scr_par"] == "3hef":
+        return [Texte("τRk,ucr (béton non fissuré C20/25) non donnée : scr,Np à sa borne la plus grande"),
+                Sub("scr,Np", "3*h", dict(h=("hef", u.hef)), p["scr"], "mm")]
+    t = ("τRk,ucr", u.eta_tau_ucr) if p["scr_par"] == "ucr" else ("τRk", u.eta_tau)
+    dit = [] if p["scr_par"] == "ucr" else [Texte("τRk,ucr (béton non fissuré C20/25) non donnée, tractions inégales : scr,Np à "
+                                                  "sa borne la plus petite, plus défavorable")]
+    return dit + [Sub("scr,Np", "min(7.3*d*sqrt(t), 3*h)", dict(d=("d", R.d_a), t=t, h=("hef", u.hef)), p["scr"], "mm")]
+
+
 def pull(R, c):
     """Arrachement (tête), adhérence (crosse) ou rupture combinée (tige scellée de l'ETA)."""
     u = R.u
@@ -253,9 +266,7 @@ def pull(R, c):
             return D.Developpement(c.key, "Aucune tige tendue", [Texte("sans tige tendue, pas d'arrachement")],
                                    D.fin(c, "Groupe tendu", "ΣT", "NRd,p"))
         lignes = [Sub("N⁰Rk,p", "pi*d*h*t/1000", dict(d=("d", R.d_a), h=("hef", u.hef), t=("τRk", u.eta_tau)), kn(p["N0"]),
-                      "kN"),
-                  Sub("scr,Np", "min(7.3*d*sqrt(t), 3*h)", dict(d=("d", R.d_a), t=("τRk", u.eta_tau), h=("hef", u.hef)),
-                      p["scr"], "mm"),
+                      "kN")] + _scr_np(R, p) + [
                   Sub("ccr,Np", "s/2", dict(s=("scr,Np", p["scr"])), p["ccr"], "mm"),
                   Texte("Ap,N = " + D.fmt(p["Ap"]) + " mm² (réunion des carrés scr,Np centrés sur les tiges tendues, coupés "
                         "aux bords du massif)")]

@@ -212,9 +212,9 @@ chk("tige à crosse : l'adhérence entre dans la résistance de la tige (formule
 at.selectbox(key="ppb_typ_a").set_value(TYPE_ETA); run(at)
 w = cles_widgets(at)
 lu = {k: at.session_state.get("ppb_" + k) for k in interface.CLES}
-chk("tige post-installée (ETA) : τRk, k1, NRk,s, VRk,s dans la carte, alerte « valeurs de l'ETA », hypothèse "
+chk("tige post-installée (ETA) : τRk, τRk,ucr, k1, NRk,s, VRk,s dans la carte, alerte « valeurs de l'ETA », hypothèse "
     "« scellée, valeurs ETA », et le moteur vérifie l'arrachement combiné du groupe (§7.2.1.6)",
-    {"ppb_eta_tau", "ppb_eta_k1", "ppb_eta_nrks", "ppb_eta_vrks"} <= w and "valeurs de l'ETA" in md(at)
+    {"ppb_eta_tau", "ppb_eta_tau_ucr", "ppb_eta_k1", "ppb_eta_nrks", "ppb_eta_vrks"} <= w and "valeurs de l'ETA" in md(at)
     and "scellée, valeurs ETA" in md(at)
     and moteur.compute(lu).ck["pull"].label.startswith("Arrachement combiné du groupe tendu"))
 at.selectbox(key="ppb_typ_a").set_value("Tige à tête (ou plaque d'ancrage)"); run(at)
@@ -451,8 +451,8 @@ chk("la ligne d'information dit le nouveau nom du périmètre complet (« EC3 + 
     "Périmètre « EC3 + EC2-4 » en tête de la carte" in t)
 at.selectbox(key="ppb_typ_a").set_value(TYPE_ETA); run(at)
 w2 = cles_widgets(at)
-chk("scellée : ↳ ETA (τRk (MPa) · k1 cône · NRk,s (kN) · VRk,s (kN)) et le « ? » du sous-titre (AIDES['ETA'])",
-    {"ppb_eta_tau", "ppb_eta_k1", "ppb_eta_nrks", "ppb_eta_vrks"} <= w2
+chk("scellée : ↳ ETA (τRk (MPa) · τRk,ucr (MPa) · k1 cône ; NRk,s (kN) · VRk,s (kN)) et le « ? » du sous-titre (AIDES['ETA'])",
+    {"ppb_eta_tau", "ppb_eta_tau_ucr", "ppb_eta_k1", "ppb_eta_nrks", "ppb_eta_vrks"} <= w2
     and any(getattr(m, "help", None) == D.AIDES["ETA"] for m in at.markdown)
     and at.number_input(key="ppb_eta_tau").label == "τRk (MPa)")
 at.selectbox(key="ppb_typ_a").set_value(TYPE_TETE); run(at)

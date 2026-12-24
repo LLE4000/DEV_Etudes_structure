@@ -212,9 +212,9 @@ faisait diviser par zéro l'interaction traction / cisaillement — corrigé,
 test figé.
 
 **Tiges post-installées** (`typ_a` = « Tige post-installée (valeurs de
-l'ETA) ») : `τRk`, `k1`, `NRk,s`, `VRk,s` saisis depuis l'ETA ; arrachement
-combiné du groupe (EN 1992-4 §7.2.1.6, `scr,Np = 7,3·d·√τRk ≤ 3·hef`,
-`ψg,Np = 1` conservatif, `τRk` aussi pour `scr,Np`), cône avec le `k1` de
+l'ETA) ») : `τRk`, `τRk,ucr`, `k1`, `NRk,s`, `VRk,s` saisis depuis l'ETA ;
+arrachement combiné du groupe (EN 1992-4 §7.2.1.6, `scr,Np = 7,3·d·√τRk,ucr ≤
+3·hef`, section 11.8 ; `ψg,Np = 1` conservatif), cône avec le `k1` de
 l'ETA, tige seule bornée par `π·d·hef·τRk/γMc` ; coupe dessinée avec la
 gaine de scellement. `k9` et `k8` restent ceux des tiges coulées en place.
 
@@ -463,3 +463,24 @@ bande c : 44,4 %). IPE 600 : 84,3 % → refusé, et `N ≤ fjd·Aeff` à 117,3 %
 
 **Contrôle.** Les deux états à la main ; N seul au hasard : l'écran n'accepte jamais plus que `fjd·Aeff` de la bande c ; avec
 la bande c, aucune bande ne demande plus que `p max/fjd`.
+
+### 11.8 Tige scellée : l'entraxe critique vient du béton NON fissuré
+
+**Avant.** `scr,Np = 7,3·d·√τRk` prenait la `τRk` saisie, celle du béton fissuré, « du côté de la sécurité ». C'est
+l'inverse : une `τRk` deux fois plus petite donne un entraxe critique 1,4 fois trop court, un effet de groupe et un effet de
+bord sous-estimés.
+
+**Règle.** `scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef`, `τRk,ucr` l'adhérence en béton non fissuré C20/25, même si le béton est fissuré :
+un champ de plus (`eta_tau_ucr`), montré pour la seule tige scellée. Non donnée (0, et toute note d'avant) : `scr,Np = 3·hef`.
+Ce n'est pas toujours la borne défavorable : quand les tractions sont très inégales, `ψec,Np` remonte avec `scr,Np` ; on garde
+alors la borne basse, `7,3·d·√τRk`, si elle donne moins (le minimum de `NRk,p` sur toute la plage est toujours à l'un des deux
+bouts). Le groupe ne résiste donc jamais plus qu'avec la valeur du document. `ψg,Np = 1` est gardé ; `ψsus` (traction
+permanente) n'est pas calculé, la méthode le dit.
+
+**Clause.** EN 1992-4 § 7.2.1.6 ; exemple publié d'un logiciel d'ancrage (d = 16, `τRk,ucr = 14` : 437 mm).
+
+**Effet mesuré.** 4 M24 à ± 200, `hef = 160`, `τRk = 5`, N = −150 kN : `scr,Np` 392 → 480 mm, arrachement 93,3 % « Conforme » →
+111,0 %. M30, `hef = 240`, `τRk = 6`, N = −100, Mx = 40 : 97,4 → 108,5 %.
+
+**Contrôle.** L'exemple publié, l'état à la main, et des pieds au hasard : sans `τRk,ucr`, jamais plus de résistance qu'avec une
+valeur de 1 à 3 fois `τRk`.

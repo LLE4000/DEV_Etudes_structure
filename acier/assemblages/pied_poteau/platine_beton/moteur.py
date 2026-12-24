@@ -306,9 +306,11 @@ def compute(u0=None, materiau=None):
         # tige scellée : la résistance d'adhérence d'UNE tige seule borne aussi la tige dans le tronçon en T
         R.Ft_bond = math.pi * R.d_a * u.hef * u.eta_tau / gMc
         R.Ft_anc = min(R.Ft_anc, R.Ft_bond)
-        al("eta_info", "Tige post-installée : τRk, k1, NRk,s et VRk,s sont ceux de l'ETA saisis — à reporter du "
+        al("eta_info", "Tige post-installée : τRk, τRk,ucr, k1, NRk,s et VRk,s sont ceux de l'ETA saisis — à reporter du "
            "document ; effet de groupe ψg,Np pris à 1 (conservatif) ; valeurs k9 et k8 des tiges coulées en place.",
-           False, ["eta_tau", "eta_k1"], f"τRk = {ES.saisie(u.eta_tau, 1)} MPa, k1 = {ES.saisie(u.eta_k1, 1)}", elems=["anchors"])
+           False, ["eta_tau", "eta_tau_ucr", "eta_k1"], f"τRk = {ES.saisie(u.eta_tau, 1)} MPa, τRk,ucr "
+           + (f"= {ES.saisie(u.eta_tau_ucr, 1)} MPa" if u.eta_tau_ucr > 0 else "non donnée")
+           + f", k1 = {ES.saisie(u.eta_k1, 1)}", elems=["anchors"])
     else:
         R.Ft_bond = None
 
@@ -729,12 +731,17 @@ def compute(u0=None, materiau=None):
         R.pull = None
     elif R.eta:
         ad = CP.adherence_eta(R.d_a, u.hef, u.eta_tau, [t["x"] for t in tend], [t["y"] for t in tend],
-                              u.bc_u, u.lc_u, ex, ey, gMc)
+                              u.bc_u, u.lc_u, ex, ey, gMc, u.eta_tau_ucr)
         R.pull = ad
         ck("pull", "Ancrages", "Arrachement combiné du groupe tendu (tige scellée, ETA)", R.T_tot,
            ad["NRd"] / 1e3 if ad["actif"] else None, "kN", REF_924 + " §7.2.1.6", "EC", bool(tend),
-           "NRk,p = π·d·hef·τRk·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np ; scr,Np = 7,3·d·√τRk ≤ 3·hef ; NRd,p = NRk,p/γMc",
-           (f"τRk = {ES.saisie(u.eta_tau, 1)} MPa ; N⁰Rk,p = {F(ad['N0'] / 1e3, 1)} kN ; scr,Np = {F(ad['scr'], 0)} mm ; "
+           "NRk,p = π·d·hef·τRk·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np ; "
+           + {"ucr": "scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef (béton non fissuré C20/25)",
+              "3hef": "scr,Np = 3·hef (τRk,ucr non donnée)",
+              "tau": "scr,Np = 7,3·d·√τRk (τRk,ucr non donnée ; tractions inégales : plus défavorable que 3·hef)"}[ad["scr_par"]]
+           + " ; NRd,p = NRk,p/γMc",
+           (f"τRk = {ES.saisie(u.eta_tau, 1)} MPa" + (f", τRk,ucr = {ES.saisie(u.eta_tau_ucr, 1)} MPa" if u.eta_tau_ucr > 0 else "")
+            + f" ; N⁰Rk,p = {F(ad['N0'] / 1e3, 1)} kN ; scr,Np = {F(ad['scr'], 0)} mm ; "
             f"Ap,N/A⁰p,N = {F(ad['Ap'] / ad['Ap0'], 2)} ; ψs = {F(ad['psi_s'], 2)} ; ψre = {F(ad['psi_re'], 2)} ; "
             f"ψec = {F(ad['psi_ec'], 2)} ; ψg = 1 ; NRk,p = {F(ad['NRk'] / 1e3, 1)} kN") if ad["actif"] else "")
     else:

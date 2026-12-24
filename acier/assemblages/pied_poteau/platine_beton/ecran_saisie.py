@@ -9,7 +9,7 @@ Charte ergonomique du 31/10/2026 (docs/assemblages/ERGONOMIE.md §4.4, §4.5) :
     POTEAU      | Forme ▾ | Profilé ▾ | Nuance ▾ |      ↳ perso | h | b | tw | tf | r |  (RHS : h | b | t paroi)
     MATÉRIAUX   | Nuance platine ▾ | Béton ▾ | Fissuré ▾ | Massif hc (mm) |
     TIGES       | Tige ▾ | Classe ▾ | Ancrage ▾ ? |      ↳ grille | Files (x) | Rangées (y) |
-      ↳ ETA ? (scellée) | τRk (MPa) | k1 cône | NRk,s (kN) | VRk,s (kN) |
+      ↳ ETA ? (scellée) | τRk (MPa) | τRk,ucr (MPa) | k1 cône |      ↳ | NRk,s (kN) | VRk,s (kN) |
     EFFORTS ELU ? | NEd (kN) | Mx,Ed (kNm) | My,Ed (kNm) |      ↳ | Vx,Ed (kN) | Vy,Ed (kN) | TEd (kNm) |
 
   Calcul manuel (``D_MANUEL`` ; les tables sont rendues par manuel/ecran.py)
@@ -59,7 +59,7 @@ _LIBELLE = {
     "nu_pl": "Nuance platine", "beton": "Béton", "fiss": "Fissuré", "hc_u": "Massif hc",
     "ancr": "Tige", "classe": "Classe", "typ_a": "Ancrage",
     "n_ax": "Files (x)", "n_ay": "Rangées (y)",
-    "eta_tau": "τRk", "eta_k1": "k1 cône", "eta_nrks": "NRk,s", "eta_vrks": "VRk,s",
+    "eta_tau": "τRk", "eta_tau_ucr": "τRk,ucr", "eta_k1": "k1 cône", "eta_nrks": "NRk,s", "eta_vrks": "VRk,s",
     "N_Ed": "NEd", "Mx_Ed": "Mx,Ed", "My_Ed": "My,Ed", "Vx_Ed": "Vx,Ed", "Vy_Ed": "Vy,Ed", "T_Ed": "TEd",
     "g_M0": "γM0", "g_M2": "γM2", "g_c": "γc béton", "g_Mc": "γMc (EN 1992-4)", "a_cc": "αcc",
     "C_f": "Cf,d frottement", "f_g": "Mortier fg", "L_c": "Hauteur Lc", "contrev": "Contreventé",
@@ -109,8 +109,8 @@ AIDES = {
     # aides de BLOC (titre_bloc(help=) ou sous-titre ↳) : les conventions communes, dites une fois
     "EFFORTS ELU": "N > 0 compression ; Mx > 0 comprime le côté y > 0, My > 0 comprime x > 0 ; T = torsion. "
                    "Appliqués en (xN ; yN), (0 ; 0) = centre de la platine.",
-    "ETA": "Valeurs de l'ETA de la tige scellée (état du béton, classe) ; k1 = kcr ou kucr (7,7 / 11,0 à défaut) ; "
-           "NRk,s et VRk,s : 0 = calculé par l'outil.",
+    "ETA": "Valeurs de l'ETA (état du béton, classe). τRk,ucr : non fissuré C20/25, 0 = non donnée. k1 = kcr ou kucr "
+           "(7,7 / 11,0 à défaut). NRk,s, VRk,s : 0 = calculés.",
     # « COEFFICIENTS » (12 lettres) ne tient pas dans la case des titres de 76 px (charte §2 : ≤ 11
     # caractères) : le sous-bloc s'appelle « COEFF. γ », son « ? » dit l'ANB une fois (les deux captions
     # ANB de 163 et 190 caractères de l'ancienne carte disparaissent).
@@ -163,7 +163,7 @@ BLOCS = [
     ("MATÉRIAUX", [L(["nu_pl", "beton", "fiss", "hc_u"])]),
     ("TIGES", [L(["ancr", "classe", "typ_a"]),
                L(["n_ax", "n_ay"], None, "grille"),
-               L(["eta_tau", "eta_k1", "eta_nrks", "eta_vrks"], eta, "ETA")]),
+               L(["eta_tau", "eta_tau_ucr", "eta_k1"], eta, "ETA"), L(["eta_nrks", "eta_vrks"], eta, "")]),
     ("EFFORTS ELU", [L(["N_Ed", "Mx_Ed", "My_Ed"]), L(["Vx_Ed", "Vy_Ed", "T_Ed"], None, "")]),
 ]
 # Calcul manuel : les lignes du kit ; la table des boulons, ÉLÉMENTS et RAIDISSEURS sont rendus entre

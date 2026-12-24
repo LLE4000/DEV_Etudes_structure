@@ -17,6 +17,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                équilibre
   ame          calcul manuel, appui sur toute la platine : l'âme d'un I porte la pression la plus proche d'elle
                EN 1993-1-8 § 6.2.5, § 6.2.8.2
+  scellee      tige scellée : l'entraxe critique vient de l'adhérence en béton NON fissuré C20/25
+               EN 1992-4 § 7.2.1.6
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -612,8 +614,52 @@ def ch_ame():
         f"{len(bande)} : {bande[:1]}")
 
 
+# =====================================================================================================================
+def ch_scellee():
+    """À la main (4 M24 8.8 scellées à (±200 ; ±200), hef = 160, τRk = 5 MPa en béton fissuré, 10 en non fissuré C20/25, N = −150) :
+    scr,Np = 7,3·24·√10 = 554 mm, borné à 3·160 = 480 ; Ap,N/A⁰p,N = (400 + 480)²/480² = 3,361 ; N⁰Rk,p = π·24·160·5 = 60,3 kN,
+    NRk,p = 202,7 kN (ψg,Np = 1), taux 150·1,5/202,7 = 1,110 — « Conforme » 93,3 % avec scr,Np tiré de la valeur fissurée (392 mm,
+    Ap,N/A⁰p,N = 4). Exemple publié d'un logiciel d'ancrage : d = 16, τRk,ucr = 14 → scr,Np = 437 mm."""
+    print("\n=== scellee : l'entraxe critique d'une tige scellée ===")
+    f = CP.adherence_eta
+    seul = f(16, 500, 7, [0], [0], 3000, 3000, 0, 0, 1.5, 14)
+    chk("d = 16, τRk,ucr = 14 : scr,Np = 437 mm (exemple publié), pas 309 avec τRk = 7 en béton fissuré ; borné à 3·hef",
+        pres(seul["scr"], 437.0, 1e-3) and f(16, 100, 7, [0], [0], 3000, 3000, 0, 0, 1.5, 14)["scr"] == 300, str(seul["scr"]))
+    v = dict(NU, typ_a=EN.TYPE_ETA, perim=EN.PERIM_TOUT, tp_u=30, a_w=10, t_g=10, bc_u=2500, lc_u=2500, hc_u=1000, My_Ed=0, hef=160, eta_tau=5,
+             ancr="M24", N_Ed=-150, Mx_Ed=0)
+    A, B = complet(eta_tau_ucr=10, **v), complet(**v)
+    NRk = math.pi * 24 * 160 * 5 * 880 ** 2 / 480 ** 2 / 1e3
+    chk("l'état du constat : NRk,p = 202,7 kN, taux 1,110, refusé ; sans τRk,ucr, scr,Np = 3·hef, le même ici",
+        all(pres(R.ck["pull"].Rd, NRk / 1.5, 1e-9) and pres(R.ck["pull"].eta, 1.1098, 1e-4) and not R.verified for R in (A, B))
+        and (A.pull["scr_par"], B.pull["scr_par"]) == ("ucr", "3hef"), f"{A.ck['pull'].Rd} {B.ck['pull'].Rd} / {NRk / 1.5}")
+    lu = EN.charger_json({k: x for k, x in dict(EN.defaults(), mode=EN.MODE_COMPLET, **v).items() if k != "eta_tau_ucr"})
+    chk("une note d'avant n'a pas τRk,ucr : elle se rouvre « non donnée », donc 3·hef ; le champ n'existe que pour une tige scellée en "
+        "vérification complète", lu["eta_tau_ucr"] == 0 and EN.champ_visible(lu, "eta_tau_ucr")
+        and not EN.champ_visible(dict(lu, typ_a=EN.TYPE_TETE), "eta_tau_ucr") and not EN.champ_visible(dict(lu, mode=EN.MODE_MANUEL), "eta_tau_ucr"))
+    rnd, fautes, bas, n = random.Random(9), [], 0, 0
+    with rapide():
+        for w in tirages_complet(90, 71):
+            tau = rnd.choice([3, 5, 7, 9])
+            w = dict(w, typ_a=EN.TYPE_ETA, eta_tau=tau, hef=rnd.choice([150, 200, 300, 400]), perim=EN.PERIM_TOUT)
+            w.update(rnd.choice([{}, dict(bc_u=w["bp_u"] + 200, lc_u=w["lp_u"] + 200)]))
+            sans = complet(**w)
+            if not sans.eq_ok or not sans.ck["pull"].active:
+                continue
+            n += 1
+            bas += sans.pull["scr_par"] == "tau"
+            k = [t for t in sans.tiges if t["T"] > 1e-9]
+            S = sum(t["T"] for t in k)
+            e = [sum(t["T"] * t[c] for t in k) / S - sum(t[c] for t in k) / len(k) for c in ("x", "y")]
+            for r in (1.0, 1.3, 1.6, 2.0, 3.0):
+                b = f(sans.d_a, w["hef"], tau, [t["x"] for t in k], [t["y"] for t in k], w["bc_u"], w["lc_u"], e[0], e[1], 1.5, r * tau)
+                if sans.pull["NRk"] > b["NRk"] * (1 + 1e-9):
+                    fautes.append((r, w, sans.pull["NRk"], b["NRk"]))
+    chk("sans τRk,ucr, le groupe ne résiste jamais plus qu'avec une valeur saisie, de 1 à 3 fois τRk — les groupes aux tractions très "
+        "inégales prennent la borne basse de scr,Np", n >= 60 and not fautes, f"{n}, dont {bas} à la borne basse ; {len(fautes)} : {fautes[:1]}")
+
+
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
-             "ame": ch_ame}
+             "ame": ch_ame, "scellee": ch_scellee}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

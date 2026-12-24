@@ -268,28 +268,46 @@ def arrachement_tete(d, d_h, fck, fiss, g_Mc):
     return dict(NRk=NRk, NRd=NRk / g_Mc, Ah=Ah, k2=k2)
 
 
-def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc):
+def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0):
     """Tige post-installée SCELLÉE : rupture combinée par arrachement et
     cône de béton — EN 1992-4 §7.2.1.6. N⁰Rk,p = π·d·hef·τRk (τRk : valeur
-    caractéristique de l'ETA pour l'état du béton), scr,Np = 7,3·d·√τRk ≤ 3·hef,
-    ccr,Np = scr,Np/2, NRk,p = N⁰Rk,p·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np.
-    ψg,Np (effet de groupe, ≥ 1) est pris à 1 et τRk sert aussi pour scr,Np :
-    deux simplifications du côté de la sécurité. Retourne aussi la
-    résistance d'UNE tige seule (sans effet de bord ni de groupe)."""
+    caractéristique de l'ETA pour l'état du béton), scr,Np = 7,3·d·√τRk,ucr ≤
+    3·hef avec ``tau_ucr`` = l'adhérence en béton NON fissuré C20/25, même si le
+    béton est fissuré ; ccr,Np = scr,Np/2, NRk,p =
+    N⁰Rk,p·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np. ψg,Np (effet de groupe, ≥ 1)
+    est pris à 1, du côté de la sécurité.
+
+    ``tau_ucr`` nulle, « non donnée » : scr,Np = 3·hef, sa borne la plus grande,
+    qui réduit l'effet de groupe et l'effet des bords ; quand les tractions sont
+    très inégales, ψec,Np remonte avec scr,Np et c'est la borne la plus petite,
+    7,3·d·√τRk, qui est défavorable : on garde le plus petit des deux NRk,p (le
+    minimum sur toute la plage). ``scr_par`` dit laquelle : « ucr », « 3hef » ou
+    « tau ». Jusqu'au 24/12/2026 τRk (fissuré) servait à scr,Np : un entraxe
+    critique jusqu'à 1,4 fois trop court, un groupe trop résistant.
+    Retourne aussi la résistance d'UNE tige seule (ni bord ni groupe)."""
     N0 = math.pi * d * hef * tau
-    scr = min(7.3 * d * math.sqrt(max(tau, 0.0)), 3.0 * hef)
-    ccr = scr / 2.0
     seule = N0 / g_Mc
+    maxi = 3.0 * hef
+    bornes = [("ucr", min(7.3 * d * math.sqrt(tau_ucr), maxi))] if tau_ucr > 0 else \
+        [("3hef", maxi), ("tau", min(7.3 * d * math.sqrt(max(tau, 0.0)), maxi))]
     if not x_t:
-        return dict(NRk=0.0, NRd=0.0, actif=False, N0=N0, scr=scr, ccr=ccr, seule=seule)
-    Ap, cmin = _aire_projetee(x_t, y_t, bc, lc, ccr)
-    Ap0 = scr ** 2
-    psi_s = min(1.0, 0.7 + 0.3 * cmin / ccr) if ccr > 0 else 1.0
-    psi_re = min(1.0, 0.5 + hef / 200.0)
-    psi_ec = 1.0 / (1.0 + 2.0 * abs(e_x) / scr) / (1.0 + 2.0 * abs(e_y) / scr) if scr > 0 else 1.0
-    NRk = N0 * Ap / Ap0 * psi_s * psi_re * psi_ec
-    return dict(NRk=NRk, NRd=NRk / g_Mc, actif=True, N0=N0, Ap=Ap, Ap0=Ap0, psi_s=psi_s, psi_re=psi_re,
-                psi_ec=psi_ec, psi_g=1.0, cmin=cmin, scr=scr, ccr=ccr, seule=seule)
+        return dict(NRk=0.0, NRd=0.0, actif=False, N0=N0, scr=bornes[0][1], ccr=bornes[0][1] / 2.0, seule=seule,
+                    scr_par=bornes[0][0])
+    pire = None
+    for par, scr in bornes:
+        if scr <= 0:
+            continue
+        ccr = scr / 2.0
+        Ap, cmin = _aire_projetee(x_t, y_t, bc, lc, ccr)
+        Ap0 = scr ** 2
+        psi_s = min(1.0, 0.7 + 0.3 * cmin / ccr)
+        psi_re = min(1.0, 0.5 + hef / 200.0)
+        psi_ec = 1.0 / (1.0 + 2.0 * abs(e_x) / scr) / (1.0 + 2.0 * abs(e_y) / scr)
+        NRk = N0 * Ap / Ap0 * psi_s * psi_re * psi_ec
+        if pire is None or NRk < pire["NRk"] * (1.0 - 1e-9):
+            pire = dict(NRk=NRk, NRd=NRk / g_Mc, actif=True, N0=N0, Ap=Ap, Ap0=Ap0, psi_s=psi_s, psi_re=psi_re,
+                        psi_ec=psi_ec, psi_g=1.0, cmin=cmin, scr=scr, ccr=ccr, seule=seule, scr_par=par)
+    return pire
 
 
 def adherence_crosse(d, l_a, fck, g_c, eta1=0.7):

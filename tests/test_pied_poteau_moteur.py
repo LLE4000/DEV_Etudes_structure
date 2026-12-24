@@ -267,12 +267,13 @@ Rz = compute(dict(ancr="M20", N_Ed=-400, Mx_Ed=120, Vy_Ed=50))
 chk("tige déjà à sa résistance en traction avec bras de levier (MRk,s = 0 → VRd,s = 0) : pas de division par zéro, "
     "cisaillement et interaction hors limite (défaut trouvé par la validation croisée du lot C)",
     Rz.VRd_s == 0.0 and Rz.ck["tv"].eta >= 1e8 and Rz.ck["tvn"].eta >= 1e8 and not Rz.verified)
-Re_ = compute(dict(typ_a=TYPE_ETA, eta_tau=12, eta_k1=8.5, perim=PERIM_TOUT))
+# (24/12/2026 : scr,Np se calcule avec l'adhérence en béton NON fissuré C20/25, un champ de plus — PIED_POTEAU.md § 11.8)
+Re_ = compute(dict(typ_a=TYPE_ETA, eta_tau=12, eta_tau_ucr=14, eta_k1=8.5, perim=PERIM_TOUT))
 ad = Re_.pull
-chk("tige post-installée (ETA) : arrachement combiné §7.2.1.6 — N⁰Rk,p = π·d·hef·τRk, scr,Np = 7,3·d·√τRk ≤ 3·hef, "
+chk("tige post-installée (ETA) : arrachement combiné §7.2.1.6 — N⁰Rk,p = π·d·hef·τRk, scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef, "
     "ψg = 1 ; k1 de l'ETA dans le cône ; la tige seule bornée par π·d·hef·τRk/γMc",
     Re_.eta and Re_.ck["pull"].label.startswith("Arrachement combiné") and ad["actif"]
-    and pres(ad["N0"], math.pi * 24 * 300 * 12, 1e-9) and pres(ad["scr"], min(7.3 * 24 * math.sqrt(12), 900), 1e-9)
+    and pres(ad["N0"], math.pi * 24 * 300 * 12, 1e-9) and pres(ad["scr"], min(7.3 * 24 * math.sqrt(14), 900), 1e-9)
     and ad["psi_g"] == 1.0 and pres(Re_.cone["k1"], 8.5, 1e-12)
     and pres(Re_.Ft_bond, math.pi * 24 * 300 * 12 / 1.5, 1e-9) and Re_.Ft_anc <= Re_.Ft_bond + 1e-9
     and any(a.id == "eta_info" for a in Re_.alerts))

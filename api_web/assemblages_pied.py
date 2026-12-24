@@ -75,8 +75,8 @@ AIDES_CO = {
     "visserie": "Rondelles, écrou et contre-écrou par tige, portés au cartouche du plan de principe.",
     "EFFORTS ELU": "N > 0 compression ; Mx > 0 comprime le côté y > 0, My > 0 comprime x > 0 ; T = torsion. "
                    "Appliqués en (xN ; yN), (0 ; 0) = centre de la platine.",
-    "ETA": "Valeurs de l'ETA de la tige scellée (état du béton, classe) ; k1 = kcr ou kucr (7,7 / 11,0 à défaut) ; "
-           "NRk,s et VRk,s : 0 = calculé par l'outil.",
+    "ETA": "Valeurs de l'ETA (état du béton, classe). τRk,ucr : non fissuré C20/25, 0 = non donnée. k1 = kcr ou kucr "
+           "(7,7 / 11,0 à défaut). NRk,s, VRk,s : 0 = calculés.",
     "COEFF. γ": "γM0 1,00 et γM2 1,25 (ANB belge) ; γc = γMc 1,50 ; αcc 0,85 (fcd = αcc·fck/γc) — hypothèse à "
                 "confirmer sur le texte NBN.",
 }
@@ -630,7 +630,8 @@ LIBELLES = {
     "w_x": ("w<sub>x</sub>", "entraxe (x)"), "w_y": ("w<sub>y</sub>", "entraxe (y)"),
     "ancr": ("", "Tige"), "classe": ("", "Classe"), "typ_a": ("", "Ancrage"),
     "hef": ("h<sub>ef</sub>", "profondeur"), "d_h": ("d<sub>h</sub>", "tête / plaque"),
-    "eta_tau": ("τ<sub>Rk</sub>", "adhérence"), "eta_k1": ("k<sub>1</sub>", "cône de béton"),
+    "eta_tau": ("τ<sub>Rk</sub>", "adhérence"), "eta_tau_ucr": ("τ<sub>Rk,ucr</sub>", "non fissuré C20/25"),
+    "eta_k1": ("k<sub>1</sub>", "cône de béton"),
     "eta_nrks": ("N<sub>Rk,s</sub>", "traction"), "eta_vrks": ("V<sub>Rk,s</sub>", "cisaillement"),
     "beton": ("", "Béton"), "fiss": ("", "Béton fissuré"), "a_cc": ("α<sub>cc</sub>", "f<sub>cd</sub> = α<sub>cc</sub>·f<sub>ck</sub>/γ<sub>c</sub>"),
     "bc_u": ("b<sub>c</sub>", "largeur (x)"), "lc_u": ("l<sub>c</sub>", "longueur (y)"), "hc_u": ("h<sub>c</sub>", "hauteur"),
@@ -794,7 +795,8 @@ def _sections_manuel(u, R, el):
 def _sections_complet(u, R, el):
     cfg = A.CONFIGS["platine_beton"]
     prof = u.get("prof_c") if E.forme_I(u) else "tube RHS / SHS"
-    eta = [("grp", "Valeurs de l'ETA", AIDES_CO["ETA"]), "eta_tau", "eta_k1", "eta_nrks", "eta_vrks"] if E.eta(u) else []
+    eta = [("grp", "Valeurs de l'ETA", AIDES_CO["ETA"]), "eta_tau", "eta_tau_ucr", "eta_k1", "eta_nrks", "eta_vrks"] \
+        if E.eta(u) else []
     return [
         ("as", "Assemblage", f"vérification complète · {C.esc(AFFICHAGE['perim'].get(u.get('perim'), ''))}",
          ["id_rep", "mode", "perim"], True),

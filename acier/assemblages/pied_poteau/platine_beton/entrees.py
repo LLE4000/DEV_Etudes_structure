@@ -123,7 +123,7 @@ def defaults():
         "bp_u": 500, "lp_u": 500, "tp_u": 25, "nu_pl": "S355", "a_w": 8, "contact": NON,
         "n_ax": 2, "n_ay": 2, "w_x": 400, "w_y": 400,
         "ancr": "M24", "classe": "8.8", "typ_a": TYPE_TETE, "hef": 300, "d_h": 40,
-        "eta_tau": 10, "eta_k1": 7.7, "eta_nrks": 0, "eta_vrks": 0,
+        "eta_tau": 10, "eta_tau_ucr": 0, "eta_k1": 7.7, "eta_nrks": 0, "eta_vrks": 0,
         "t_g": 30, "f_g": 30,
         "beton": "C30/37", "fiss": OUI, "a_cc": 0.85,
         "bc_u": 900, "lc_u": 900, "hc_u": 600,
@@ -157,7 +157,8 @@ LISTES = ("tiges", "elems", "raid")
 
 # Clés passées par N() en tête de compute()
 NUM = ["xN", "yN", "h_u", "b_u", "tw_u", "tf_u", "r_u", "t_u", "bp_u", "lp_u", "tp_u", "a_w",
-       "n_ax", "n_ay", "w_x", "w_y", "hef", "d_h", "eta_tau", "eta_k1", "eta_nrks", "eta_vrks", "t_g", "f_g", "a_cc",
+       "n_ax", "n_ay", "w_x", "w_y", "hef", "d_h", "eta_tau", "eta_tau_ucr", "eta_k1", "eta_nrks", "eta_vrks", "t_g", "f_g",
+       "a_cc",
        "bc_u", "lc_u", "hc_u", "N_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed",
        "L_c", "g_M0", "g_M2", "g_c", "g_Mc", "C_f", "fy_u", "fu_u", "bw_u"]
 
@@ -330,6 +331,9 @@ GROUPES = [
             _c("d_h", "dh — diamètre de la tête / plaque", "n", un="mm", si=tete),
             _c("eta_tau", "τRk — adhérence caractéristique de l'ETA", "n", un="MPa", si=lambda u: eta(u) and est_complet(u),
                h="Valeur de l'ETA de la tige scellée, pour l'état du béton (fissuré ou non) et la classe retenue."),
+            _c("eta_tau_ucr", "τRk,ucr — adhérence en béton non fissuré C20/25 (ETA, 0 = non donnée)", "n", un="MPa",
+               si=lambda u: eta(u) and est_complet(u),
+               h="Elle fixe l'entraxe critique scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef, même en béton fissuré ; 0 : 3·hef."),
             _c("eta_k1", "k1 — cône de béton (ETA)", "n", si=lambda u: eta(u) and est_complet(u),
                h="Facteur k1 (kcr fissuré, kucr non fissuré) de l'ETA ; 7,7 / 11,0 à défaut (EN 1992-4)."),
             _c("eta_nrks", "NRk,s — acier en traction (ETA, 0 = calcul)", "n", un="kN",
@@ -356,7 +360,8 @@ GROUPES = [
 
 COURT = {"bp_u": "bp", "lp_u": "lp", "tp_u": "tp", "a_w": "a", "w_x": "wx", "w_y": "wy", "xN": "xN", "yN": "yN",
          "mode": "mode", "crit": "critère", "appui": "appui",
-         "hef": "hef", "d_h": "dh", "eta_tau": "τRk", "eta_k1": "k1", "eta_nrks": "NRk,s", "eta_vrks": "VRk,s",
+         "hef": "hef", "d_h": "dh", "eta_tau": "τRk", "eta_tau_ucr": "τRk,ucr", "eta_k1": "k1", "eta_nrks": "NRk,s",
+         "eta_vrks": "VRk,s",
          "t_g": "tg", "f_g": "fg", "N_Ed": "NEd", "Mx_Ed": "Mx", "My_Ed": "My",
          "Vx_Ed": "Vx", "Vy_Ed": "Vy", "T_Ed": "TEd", "prof_c": "profilé", "ancr": "tige",
          "bc_u": "bc", "lc_u": "lc", "hc_u": "hc", "n_ax": "files", "n_ay": "rangées",

@@ -173,7 +173,8 @@ def _panneaux(R, u):
                         champs=[ch("n_ax"), ch("n_ay"), ch("w_x"), ch("w_y"), ch("ancr"), ch("classe"), ch("typ_a"),
                                 ch("hef")]
                         + ([ch("d_h")] if champ_visible(u, "d_h") else [])
-                        + ([ch(k) for k in ("eta_tau", "eta_k1", "eta_nrks", "eta_vrks")] if champ_visible(u, "eta_tau") else []),
+                        + ([ch(k) for k in ("eta_tau", "eta_tau_ucr", "eta_k1", "eta_nrks", "eta_vrks")]
+                           if champ_visible(u, "eta_tau") else []),
                         note="Grille centrée sur l'axe du poteau : wx et wy sont les entraxes TOTAUX.")
     g["pedestal"] = dict(titre="Massif", champs=[ch("beton"), ch("fiss"), ch("bc_u"), ch("lc_u"), ch("hc_u")]
                          + ([ch("t_g")] if tg_nul else []))
