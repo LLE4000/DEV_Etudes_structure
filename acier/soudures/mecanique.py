@@ -282,7 +282,8 @@ def exposer(g, e, out: Dict, cordons_out: List[Dict], en_G: bool = False) -> Non
                               "point": [x, y], "sigma_perp": p["sigma_perp"], "tau_perp": p["tau_perp"], "tau_par": p["tau_par"],
                               "taux": {"choisie": p["taux"], "directionnelle": p["taux_directionnelle"],
                                        "simplifiee": p["taux_simplifiee"], "bureau": p["taux_bureau"],
-                                       "bureau_equiv": p["taux_bureau_equiv"]}, "beta_Lw": p["beta_Lw"]},
+                                       "bureau_equiv": p["taux_bureau_equiv"]}, "beta_Lw": p["beta_Lw"], "f": p["f"],
+                              "joint_long": p.get("joint_long")},
                              **ch.q(float(p["a"]), x, y)))
     out["critiques"] = crit
     # (07/12/2026, la note PDF : l'annexe « tous les points ») chaque point vérifié porte aussi la décomposition de son flux

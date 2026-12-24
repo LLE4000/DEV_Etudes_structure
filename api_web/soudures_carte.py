@@ -329,6 +329,12 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
         # bulle d'un point, elle, garde une décimale (spécification § 5.3)
         h += _ligne("Au point", f"{_pt(crit['point'], 1)} : q direct {_q(crit['q_direct'], 2)} + q moment {_q(crit['q_moment'], 2)} = "
                                 f"<b>q {_q(crit['q'], 2)} N/mm</b> · |q| {SP.fr(crit['q_n'], 2)}")
+        jl = crit.get("joint_long")
+        if jl:
+            # (24/12/2026, SOUD-16) un recouvrement long (§4.11) : la gorge porte |q|/βLw, avec SA gorge a — sans cette ligne, σ⊥ ne
+            # se refaisait pas depuis q
+            h += _ligne("β<sub>Lw</sub>", f"1,2 − 0,2·L<sub>j</sub>/(150·a) = 1,2 − 0,2 × {SP.relu(jl['L_j'], 0)}/(150 × {SP.nb(jl['a'])}) = "
+                                          f"<b>{SP.fr(crit['beta_Lw'], 3)}</b> · |q|/β<sub>Lw</sub> = {SP.fr(crit['f'], 2)} N/mm")
         h += _ligne("Gorge", f"σ<sub>⊥</sub> {SP.frs(crit['sigma_perp'], 2)} · τ<sub>⊥</sub> {SP.frs(crit['tau_perp'], 2)} · "
                              f"τ<sub>∥</sub> {SP.frs(crit['tau_par'], 2)} MPa")
     if f.get("critere"):
@@ -498,6 +504,8 @@ def _fiche_point(cle: str, titre: str, taux: Optional[float], p: Dict, sg: float
     kv = (f"<span>q direct</span><b>{_q(q(p['q_direct']))}</b><span>+ q moment</span><b>{_q(q(p['q_moment']))}</b>"
           f"<span>= q</span><b>{_q(q(p['q']))} N/mm</b><span>|q|</span><b>{SP.fr(p.get('q_n', 0), 1)}</b>")
     if p.get("sigma_perp") is not None:
+        if p.get("joint_long"):                             # (un recouvrement long, §4.11 : la gorge porte |q|/βLw)
+            kv += f"<span>|q|/β<sub>Lw</sub></span><b>{SP.fr(p['f'], 1)} (β<sub>Lw</sub> {SP.fr(p['beta_Lw'], 3)})</b>"
         kv += (f"<span>gorge</span><b>σ<sub>⊥</sub> {SP.frs(p['sigma_perp'], 1)} · τ<sub>⊥</sub> {SP.frs(p['tau_perp'], 1)} · "
                f"τ<sub>∥</sub> {SP.frs(p['tau_par'], 1)} MPa</b>")
     return f'<template data-sd-fiche="{C.esc(cle)}"><div class="sdr-fiche-t">{C.esc(titre)}{tt}</div><div class="sdr-kv">{kv}</div></template>'

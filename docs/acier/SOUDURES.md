@@ -319,7 +319,7 @@ sous Fx 1 kN à 1 000 mm) se refont par `S.telecharger(etat, "note_pdf", infos)`
   test ; le tableau « cas / attendu / obtenu / écart / statut » est imprimé (§ 12).
 - `tests/test_soudures_relecture.py` (713) : la relecture adverse — un SECOND oracle (quadrature, recherche ternaire),
   dix familles de cas, 40 tirages et leurs invariances, les huit défauts qu'elle a trouvés (§ 13).
-- `tests/test_soudures_gestes.py` (84) : les gestes de l'écran rejoués comme le navigateur les envoie (la note relue avant
+- `tests/test_soudures_gestes.py` (87) : les gestes de l'écran rejoués comme le navigateur les envoie (la note relue avant
   chaque action), chaque constat du second audit et son recalcul à la main, la règle commune sur 93 natures de cas (§ 17).
 
 ![Écran PC](images/soudures_pc.png)

@@ -333,6 +333,18 @@ for quoi, gestes, attendu in (("C2 de 1500", C2_LONG, False), ("C1 frontal seul"
         and pres(res(n)["taux_max"], res(jeu(*gestes))["taux_max"], 1e-9) and res(n)["statut"] == res(jeu(*gestes))["statut"], (cas(n)["params"].get("recouvrement"), res(n)["statut"]))
 
 
+# l'explication courte de la carte se refait à la main : C 150/900/150, a 4, V_y −65 à 0 : L_j 900, βLw = 1,2 − 0,2·900/600 = 0,9 ; le cordon du
+# haut est horizontal, σ⊥ = q_n/(√2·a·βLw) = 82,80/(√2 × 4 × 0,9) = 16,26
+e = jeu(("prereglage", "c_gauche"), ("dims/l_haut", "150"), ("dims/h", "900"), ("dims/l_bas", "150"), ("a", "4"), ("efforts/Vy", "-65"), ("position/e", "260"),
+        ("prereglage", "perso"), ("recouvrement", "1"))
+t_ = carte(e)
+chk("la carte écrit βLw entre le flux et la gorge : « 1,2 − 0,2 × 900/(150 × 4) = 0,900 · |q|/β Lw = 141,59 », et σ⊥ se refait depuis q",
+    "= 1,2 − 0,2 × 900/(150 × 4) = 0,900 · |q|/β Lw = 141,59 N/mm" in t_ and "q (−96,86 ; −82,80) N/mm" in t_ and "σ ⊥ +16,26" in t_
+    and abs(82.80 / (math.sqrt(2.0) * 4 * 0.9) - 16.26) < 0.01, t_[t_.find("Au point"):][:420])
+chk("… et la bulle du point aussi : « |q|/β Lw 141,6 (β Lw 0,900) »", "|q| 127,4 |q|/β Lw 141,6 (β Lw 0,900) gorge σ ⊥ +16,3" in t_, t_[t_.find("|q|/β Lw 1"):][:120])
+chk("… sans recouvrement, ni l'une ni l'autre", "β Lw = 1,2" not in carte(jeu(("recouvrement", "0"), etat=e)) and "|q|/β" not in carte(jeu(("recouvrement", "0"), etat=e)), "")
+
+
 # ==================================================================== SOUD-02 · SOUD-06
 print("\nSOUD-02 · après « Personnaliser », une pénétration ne dépasse pas la pièce, et la pièce entière est le plafond (§4.7)")
 # C7 b 200, t 12, p 5 des deux faces, N 600 : σ⊥ = 600 000/(2·5·200) = 300 N/mm² > 0,9·f_u/γM2 = 259,2 : 115,7 %. Dès p₁ + p₂ ≥ 12 :
