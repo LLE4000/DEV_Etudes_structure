@@ -2,7 +2,8 @@
 """LE CONTRÔLE INDÉPENDANT renvoyé pour la note : la section recalculée par un AUTRE chemin de code, et sa convergence.
 
 1. LE POLYGONE FIN (``polygone_fin``, ``convergence``). Chaque forme placée est remplacée par un polygone INSCRIT (n côtés
-   par tour ; un cercle n'a qu'UNE liste de sommets, pour toutes les formes qui le touchent : ``_Cercle``) ; la matière
+   par tour, davantage sur un arc de moins de 45° ; un cercle n'a qu'UNE liste de sommets, pour toutes les formes qui le
+   touchent : ``_Cercle``) ; la matière
    est recalculée par BANDES HORIZONTALES — à chaque hauteur, les intervalles de chaque forme (règle pair-impair), puis la
    règle de l'historique faite sur des intervalles (chaque pièce moins les outils qui la visent, puis la réunion) ; Simpson
    sur chaque bande comprise entre deux sommets ou deux croisements (exact pour le polygone) ; les fibres, sur les droites qui
@@ -25,6 +26,7 @@ TOURS = (64, 256, 1024)                  # côtés par tour du polygone inscrit
 SEUIL_POLYGONE = 1e-4
 TOL_SOMMET = 1e-9                        # deux points d'un cercle aussi voisins (× la taille de la section) : le même sommet
 COPEAU = 1e-9                            # une bande ou un intervalle plus mince (× la taille de la section) n'est pas de la matière
+ARC_PLAT = math.pi / 4.0                 # un cercle dont aucun arc n'atteint cette ouverture a une grille plus serrée
 
 
 # ================================================================================================ intervalles
@@ -68,17 +70,25 @@ class _Cercle:
     def __init__(self, c: Tuple[float, float], r: float):
         self.c, self.r = c, r
         self.bouts: List[Tuple[float, Tuple[float, float]]] = []
+        self.arcs: List[Tuple[float, float]] = []                       # (le plus petit angle, l'ouverture)
         self.sommets: List[Tuple[float, Tuple[float, float]]] = []
+        self.plat = False                                               # aucun arc n'atteint ARC_PLAT : la grille est resserrée
 
     def finir(self, n_tour: int, tol: float) -> None:
-        """La liste triée : la grille des n angles, un bout à moins de ``tol`` (mm) d'un angle de la grille prenant sa place."""
-        pas = 2.0 * math.pi / n_tour
-        grille = {k: (k * pas, (self.c[0] + self.r * math.cos(k * pas), self.c[1] + self.r * math.sin(k * pas))) for k in range(n_tour)}
+        """La liste triée : la grille des n angles, un bout à moins de ``tol`` (mm) d'un angle de la grille prenant sa place.
+        (24/12/2026) Un cercle dont aucun arc n'atteint 45° (une tôle cintrée) resserre sa grille : son plus grand arc a le quart des
+        côtés d'un tour, et seuls les angles de ses arcs sont gardés. Avant, même à 1 024 côtés par tour, il n'avait que quelques cordes."""
+        grand = max(th for _, th in self.arcs)
+        self.plat = 0.0 < grand < ARC_PLAT
+        n = math.ceil(n_tour / 4.0 * 2.0 * math.pi / grand) if self.plat else n_tour
+        pas = 2.0 * math.pi / n
+        ks = {k % n for a, th in self.arcs for k in range(math.floor(a / pas), math.ceil((a + th) / pas) + 1)} if self.plat else range(n)
+        grille = {k: (k * pas, (self.c[0] + self.r * math.cos(k * pas), self.c[1] + self.r * math.sin(k * pas))) for k in ks}
         autres = []
         for t, p in self.bouts:
             t %= 2.0 * math.pi
-            k = int(round(t / pas)) % n_tour
-            if math.dist(p, grille[k][1]) <= tol:
+            k = int(round(t / pas)) % n
+            if k in grille and math.dist(p, grille[k][1]) <= tol:
                 grille[k] = (grille[k][0], p)
             elif all(math.dist(p, q) > tol for _, q in autres):
                 autres.append((t, p))
@@ -99,6 +109,7 @@ def _cercles(contours: Sequence[Sequence], n_tour: int, tol: float) -> List[_Cer
             c = _Cercle(e.c, e.r)
             out.append(c)
         c.bouts += [(e.t0, e.a), (e.t0 + e.dt, e.b)]
+        c.arcs.append((min(e.t0, e.t0 + e.dt), abs(e.dt)))
     for c in out:
         c.finir(n_tour, tol)
     return out
@@ -259,7 +270,7 @@ def polygone_fin(modele, n_tour: int) -> Dict:
     return {"n": n_tour, "A": A, "yG": yg + o[0], "zG": zg + o[1], "Iy": Iy, "Iz": Iz, "Iyz": Iyz,
             "Wel_y_haut": Iy / (ext[3] - zg), "Wel_y_bas": Iy / (zg - ext[2]),
             "Wel_z_droite": Iz / (ext[1] - yg), "Wel_z_gauche": Iz / (yg - ext[0]),
-            "boite": [ext[0] + o[0], ext[1] + o[0], ext[2] + o[1], ext[3] + o[1]]}
+            "boite": [ext[0] + o[0], ext[1] + o[0], ext[2] + o[1], ext[3] + o[1]], "arcs_plats": any(c.plat for c in cercles)}
 
 
 def convergence(modele, exact: Dict, tours: Sequence[int] = TOURS) -> Dict:

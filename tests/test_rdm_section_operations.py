@@ -417,6 +417,44 @@ chk("deux, trois ou quatre entailles qui se touchent, en haut d'un tube : deux d
 SANS_ARC = [doc(plein(1, {"type": "plat", "b": b_, "h": h_}, rot=rot_), trou(2, {"type": "rond", "d": d_}, cibles=[1], pos=[2 * (b_ + h_), 0]))
             for b_, h_, rot_, d_ in ((60, 70, 0, 35), (275, 170, 15, 137.5), (175, 155, 45, 87.5), (240, 95, 60, 120))]
 chk("un plat et un trou rond posé à côté : la matière n'a pas d'arc, le polygone est exact à l'arrondi près, et le contrôle TIENT", not fausses(SANS_ARC), fausses(SANS_ARC))
+
+
+# (24/12/2026) UNE TÔLE CINTRÉE, encore une fausse alerte : même à 1 024 côtés par tour, un arc presque plat n'avait que quelques cordes.
+# À la main, 300 mm d'arc dehors à R = 2 000, r = 1 990 dedans : demi-ouverture α = 150/2 000 = 0,075 rad, sin α = 0,0749297.
+#   A = (R² − r²)·α = 39 900·0,075 = 2 992,5 mm² ; z_G = (2/3)·(R³ − r³)·sin α/A = 5 964 455/2 992,5 = 1 993,134 mm du centre du cintre
+#   I_y = (R⁴ − r⁴)/4·(α + sin α·cos α) − A·z_G² = 33 258 mm⁴ ; une bande mince de flèche f = 299,25²/(8·1 995) = 5,61 mm donne
+#   L·t³/12 + L·t·4·f²/45 = 24 938 + 8 374 = 33 312, à 0,2 % près
+#   W_haut = 33 258/(2 000 − 1 993,134) = 4 844 mm³ ; W_bas = 33 258/(1 993,134 − 1 990·cos α) = 33 258/8,729 = 3 810 mm³
+def secteur(R, t, a1, a2):
+    """La forme « contour » du secteur de couronne R − t..R entre les angles a1 < a2 (rad), le centre en (0 ; −R)."""
+    b_ = math.tan((a2 - a1) / 4.0)
+    return {"type": "contour", "sommets": [[x * math.cos(a), x * math.sin(a) - R] for x, a in ((R - t, a1), (R, a1), (R, a2), (R - t, a2))],
+            "bulges": [0, b_, 0, -b_]}
+
+
+def cintree(R, t, arc, part=0.0):
+    """(le document, la main) d'une tôle cintrée de ``arc`` mm dehors, bombée vers le haut, dont un outil sur les MÊMES cercles enlève le
+    bout droit, une ``part`` de l'arc."""
+    a1, a2 = math.pi / 2.0 - arc / R / 2.0, math.pi / 2.0 + arc / R / 2.0
+    a0 = a1 + part * (a2 - a1)
+    return doc(plein(1, secteur(R, t, a1, a2)), *([trou(2, secteur(R, t, a1, a0), cibles=[1])] if part else [])), secteur_couronne(R - t, R, a0, a2)
+
+
+r_, (A_, _, z_, Iy_, _, _) = SL.calculer(cintree(2000.0, 10.0, 300.0)[0], controle=True), cintree(2000.0, 10.0, 300.0)[1]
+chk("une tôle cintrée R 2 000 × 10, 300 mm d'arc : A = 2 992,5 mm², I_y = 33 258 mm⁴, W_haut = 4 844 et W_bas = 3 810 mm³ à la main, et le contrôle TIENT",
+    pres(r_["A"], A_, 1e-12) and pres(r_["Iy"], Iy_, 1e-9) and pres(r_["Wel_y_haut"], Iy_ / (2000.0 - z_), 1e-9)
+    and pres(r_["Wel_y_bas"], Iy_ / (z_ - 1990.0 * math.cos(0.075)), 1e-9) and abs(A_ - 2992.5) < 1e-6 and abs(Iy_ - 33258.4) < 0.1
+    and abs(r_["Wel_y_haut"] - 4844.2) < 0.1 and abs(r_["Wel_y_bas"] - 3810.3) < 0.1 and r_["controle"]["tenu"], (A_, Iy_, r_["Wel_y_haut"], r_["Wel_y_bas"], r_["controle"]["polygone"]))
+alea_c, CINTREES = random.Random(6), []
+for k in range(60):
+    R_, t_ = 10 ** alea_c.uniform(2.3, 4.0), alea_c.uniform(4, 25)
+    CINTREES.append(cintree(R_, t_, min(alea_c.uniform(60, 600), 0.6 * math.pi * R_), alea_c.uniform(0.1, 0.7) if k % 3 == 2 else 0.0))
+# (I_y à la main est une différence de deux nombres de l'ordre de A·R² : son arrondi, 10⁻¹² de ce produit)
+main_ = [k for k, (x, s_) in enumerate(CINTREES) for r_ in [SL.calculer(x)]
+         if not (pres(r_["A"], s_[0], 1e-11) and pres(r_["Iy"], s_[3], 1e-9, 1e-12 * s_[0] * s_[2] ** 2) and pres(r_["Iz"], s_[4], 1e-9))]
+f_ = fausses([x for x, _ in CINTREES])
+chk("60 tôles cintrées au hasard (R de 200 à 10 000 mm), un outil sur les mêmes cercles enlevant le bout d'une sur trois : A, I_y, I_z à la main ; le contrôle TIENT pour toutes",
+    not main_ and not f_, (main_, f_))
 vrai = GF.Arrangement.matiere
 
 
@@ -566,7 +604,8 @@ for nom_, mod_, attr_, faux_, docs_, mini_ in (
         ("deux lignes voisines de la grille gardées toutes les deux", SCO.FF, "_lignes", sorted, GRILLE, 7),
         ("un copeau d'arrondi compté comme de la matière au polygone", SCO, "COPEAU", 0.0, AFFLEURENT[1::2], 3),
         ("le bord commun de deux entailles gardé", SCO.FF, "_ouvertures", list, SE_TOUCHENT, 4),
-        ("l'écart doit décroître jusque dans l'arrondi", SCO, "SEUIL_FERMEE", 1e-15, SANS_ARC, 1)):
+        ("l'écart doit décroître jusque dans l'arrondi", SCO, "SEUIL_FERMEE", 1e-15, SANS_ARC, 1),
+        ("un arc presque plat n'a que les côtés de son tour", SCO, "ARC_PLAT", 0.0, [x for x, _ in CINTREES], 40)):
     vraie_ = getattr(mod_, attr_)
     setattr(mod_, attr_, faux_)
     try:

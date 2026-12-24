@@ -606,7 +606,8 @@ def _controle(prep: Dict) -> List[Tuple]:
             wpire = max((e.get(k) or 0.0) for k in ("Wel_y_haut", "Wel_y_bas", "Wel_z_droite", "Wel_z_gauche"))
             rows.append([("lab", "Richardson", True), ("num", _puissance(e.get("A"))), ("num", _puissance(e.get("Iy"))),
                          ("num", _puissance(e.get("Iz"))), ("num", _puissance(wpire))])
-        items.append(("pr", "Polygone fin inscrit, intégré par bandes horizontales : écarts relatifs au calcul exact."))
+        serre = " (plus serré sur un arc de moins de 45°)" if lignes[0].get("arcs_plats") else ""
+        items.append(("pr", f"Polygone fin inscrit{serre}, intégré par bandes horizontales : écarts relatifs au calcul exact."))
         items.append(("tab", cols, rows))
         items.append(("pr", ("Converge (≤ " + _puissance(poly.get("seuil")) + " au plus fin) : le contrôle tient." if c.get("tenu")
                              else "Le contrôle NE TIENT PAS : à signaler au bureau.")))

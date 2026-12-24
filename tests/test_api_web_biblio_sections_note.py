@@ -28,6 +28,7 @@ ce que la réponse « editeur » portera quand la page demande « note_pdf »), 
 import base64
 import copy
 import json
+import math
 import os
 import re
 import shutil
@@ -213,6 +214,16 @@ quatre["objets"][1]["repeter"].update({"n": 4, "pas": 90.0})
 p1q = normal(" ".join(O.pages(NO.pdf(quatre, INFOS), brut=True)[:1]))
 chk("CHS à quatre entailles tous les 90° depuis 90° (la dernière copie passe 2π) : la note dit « le contrôle tient », pas une "
     "alerte fausse", "le contrôle tient" in p1q and "NE TIENT PAS" not in p1q)
+# (24/12/2026) une tôle cintrée R 2 000 × 10, 300 mm d'arc : la note disait « NE TIENT PAS » d'un calcul juste (I_y = 33 258 mm⁴ à la main,
+# tests/test_rdm_section_operations.py § 3) ; « côtés / tour » n'y vaut que pour les arcs de 45° et plus, et la note le dit
+R_, r_, a_ = 2000.0, 1990.0, 0.075
+TOLE = {"version": 2, "rho": 7850, "g": 9.81, "unite": "mm", "objets": [{"id": 1, "role": "plein", "forme": {
+    "type": "contour", "sommets": [[x * math.sin(b), x * math.cos(b) - R_] for x, b in ((r_, a_), (R_, a_), (R_, -a_), (r_, -a_))],
+    "bulges": [0, math.tan(a_ / 2), 0, -math.tan(a_ / 2)]}}]}
+p1t = normal(" ".join(O.pages(NO.pdf(TOLE, INFOS), brut=True)[:1]))
+SERRE = "(plus serré sur un arc de moins de 45°)"
+chk("une tôle cintrée R 2 000 × 10 : I_y = 3,33 cm⁴, « le contrôle tient », et la note dit le polygone plus serré sur un arc plat — pas celle du CHS",
+    "3,33 cm⁴" in p1t and "le contrôle tient" in p1t and "NE TIENT PAS" not in p1t and SERRE in p1t and SERRE not in PAGES["chs"][0], p1t[-600:])
 
 print("\n=== 5 · Le croquis est la scène commune")
 

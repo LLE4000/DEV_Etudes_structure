@@ -620,7 +620,7 @@ réglage « Latéralement : libre | tenue », LIBRE par défaut (aussi pour une 
 
 ## 14 · Section quelconque : le contrôle de la note, sans fausse alerte (24/12/2026)
 
-**Le défaut.** La note écrivait « Le contrôle NE TIENT PAS : à signaler au bureau » alors que ses valeurs étaient justes. Six causes,
+**Le défaut.** La note écrivait « Le contrôle NE TIENT PAS : à signaler au bureau » alors que ses valeurs étaient justes. Sept causes,
 toutes dans le CONTRÔLE, aucune dans le calcul. Un tube ouvert d'environ un demi-tour ou plus (19 alertes sur 46 tubes essayés) :
 
 - la forme fermée du tube entaillé prenait R·cos Δ au bord de l'entaille ; au-delà d'un quart de tour, le coin le plus avancé est
@@ -628,20 +628,22 @@ toutes dans le CONTRÔLE, aucune dans le calcul. Un tube ouvert d'environ un dem
 - le polygone fin ne donnait pas les mêmes sommets au tube et à son entaille : au bord de l'entaille, un copeau déplaçait la fibre
   extrême (W faux de 4·10⁻⁴ à 3·10⁻², pour un seuil de 10⁻⁴).
 
-Et quatre autres, trouvées sur des sections tirées au hasard :
+Et cinq autres, trouvées sur des sections tirées au hasard :
 
 - une pointe taillée par des coupes (un gousset en triangle) : le polygone la lisait à mi-hauteur de sa bande, W au double ;
 - un outil qui affleure la pièce (un trou qui enlève tout un bout) : le copeau d'arrondi, 10⁻¹⁴ mm, passait pour la face enlevée
   (33 plats sur 240) ;
 - deux entailles qui se touchent : leur bord commun passait pour de la matière (22 tubes sur 40) ;
-- une matière sans arc : l'écart n'est que l'arrondi, qui ne décroît pas, et la note disait « NE CONVERGE PAS ».
+- une matière sans arc : l'écart n'est que l'arrondi, qui ne décroît pas, et la note disait « NE CONVERGE PAS » ;
+- une tôle cintrée : à 1 024 côtés par tour, un arc presque plat n'avait que quelques cordes (49 tôles sur 60).
 
 **La règle** (`rdm/section_formes_fermees.py`, `rdm/section_controle.py`) : la fibre au bord d'une entaille se cherche sur les deux
 rayons ; un cercle n'a qu'UNE liste de sommets — les angles de la grille et les bouts de tous ses arcs —, la même pour toutes les
 formes qui le touchent. Les fibres d'une bande se lisent sur les deux droites qui bordent la matière, d'un bout à l'autre ; ce qui est
 plus mince que 10⁻⁹ fois la section n'est pas de la matière ; deux lignes de la grille à 10⁻⁹ mm, deux entailles qui se touchent n'en
-font qu'une ; sous 10⁻⁹, un écart n'a plus à décroître. Les seuils ne changent pas (10⁻⁴ pour le polygone, 10⁻⁹ pour la forme fermée),
-les valeurs calculées non plus.
+font qu'une ; sous 10⁻⁹, un écart n'a plus à décroître. Un cercle dont aucun arc n'atteint 45° a une grille plus serrée : son plus
+grand arc reçoit le quart des côtés d'un tour, et la note le dit (« plus serré sur un arc de moins de 45° »). Les seuils ne changent
+pas (10⁻⁴ pour le polygone, 10⁻⁹ pour la forme fermée), les valeurs calculées non plus.
 
 | Tube, entaille radiale en haut | W haut de la note (cm³) | Contrôle avant | Contrôle après |
 |---|---|---|---|
@@ -651,8 +653,9 @@ les valeurs calculées non plus.
 | les 46 tubes | | 19 alertes | 0, écart du polygone au plus 4,3·10⁻⁵ |
 
 **Les contrôles** (`tests/test_rdm_section_operations.py` § 3 et § 4) : le calcul à la main du tube ouvert, du gousset (0 ; 0),
-(40 ; 0), (100 ; 80) et du plat qui reste ; les 46 tubes, 127 plats affleurés, les entailles qui se touchent, seuils inchangés ; et le
-contraire — A, I ou l'un des quatre W faussé exprès de 10⁻³, le contrôle dit « ne tient pas » ; une mutation par cause.
+(40 ; 0), (100 ; 80), du plat qui reste et d'une tôle cintrée (R 2 000 × 10, 300 mm d'arc : I_y = 33 258 mm⁴) ; les 46 tubes, 127 plats
+affleurés, les entailles qui se touchent, 60 tôles cintrées, seuils inchangés ; et le contraire — A, I ou l'un des quatre W faussé
+exprès de 10⁻³, le contrôle dit « ne tient pas » ; une mutation par cause.
 
 ## 15 · Section quelconque : la ligne de commande se lit mot à mot (24/12/2026)
 
