@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Barres en acier (« Choix de profilé ») — les corrections du SECOND AUDIT (24/12/2026), une fonction par constat : l'état du
-constat, refait à la main dans la docstring, ses bornes, et une relation générale balayée sur beaucoup d'états. Quatre
+constat, refait à la main dans la docstring, ses bornes, et une relation générale balayée sur beaucoup d'états. Cinq
 relations de CLASSE les réunissent, chacune vraie quelle que soit la barre : la tourner de 90° (moments, longueurs et
-diagrammes échangés), taper la valeur que l'écran écrit en « auto », couper une charge en deux ou par travée, la déplacer
-d'un millimètre — le verdict ne change pas.
+diagrammes échangés), la retourner bout pour bout ou haut-bas, taper la valeur que l'écran écrit en « auto », couper une
+charge en deux ou par travée, la déplacer d'un millimètre — le verdict ne change pas.
 
     /usr/bin/python3.12 tests/test_audit2_barres.py            # tout
     /usr/bin/python3.12 tests/test_audit2_barres.py tube_rond  # ces fonctions-là
@@ -218,7 +218,8 @@ def valeur_auto_tapee():
 
 # ================================================================== une charge coupée en deux, ou par travée
 def _un_cas_par_travee(b):
-    """La même barre, chaque charge d'exploitation saisie en un cas par travée et par débord (coupée ici, à part du moteur)."""
+    """La même barre, chaque charge d'exploitation saisie en un cas par travée et par débord (coupée ici, à part du moteur) ; son
+    effort normal, un cas à lui."""
     ax = [b["debords"][0]]
     for t in b["travees"]:
         ax.append(round(ax[-1] + t, 9))
@@ -238,7 +239,9 @@ def _un_cas_par_travee(b):
                 qa = ch["v"] if ch["type"] == "q" else pente * (a - ch["a"])                   # (triangulaire : croissante)
                 chs += ([q(qa, a, z)] if qa else []) + ([{"type": "tri", "v": pente * (z - a), "a": a, "b": z, "sens": "croissante"}] if pente else [])
             if chs:
-                cas.append(dict(c, nom=f"{c['nom']}{k + 1}", charges=chs))
+                cas.append(dict(c, nom=f"{c['nom']}{k + 1}", charges=chs, N=0.0))
+        if c["N"]:
+            cas.append(dict(c, nom=c["nom"] + "N", charges=[]))
     return EN.normaliser(dict(b, cas=cas))
 
 
@@ -249,6 +252,23 @@ def _extremes(r):
         out.update({f"{k} {g}": f(e[g]) for g, f in (("M_max", max), ("M_min", min), ("V_max", max), ("V_min", min))})
     out["flèche"] = abs(r["statique"]["fleche"]["valeur"])
     return out
+
+
+def _enveloppe(r, k):
+    """{abscisse: [(M haut, M bas, V haut, V bas)], à gauche puis à droite quand un diagramme y saute} de la méthode ``k`` ; un haut
+    négatif ou un bas positif compte pour 0 : G seul à γ_G = 1,00, que le moteur n'écrit pas, n'y change rien de défavorable."""
+    e, out = r["statique"]["enveloppes"][k], {}
+    for x, M, m, V, v in zip(e["x"], e["M_max"], e["M_min"], e["V_max"], e["V_min"]):
+        out.setdefault(round(x, 9), []).append((max(M, 0.0), min(m, 0.0), max(V, 0.0), min(v, 0.0)))
+    return out
+
+
+def _note(b):
+    """Le texte de la note PDF de la barre ``b``, ses espaces réduits."""
+    import pymupdf
+    from api_web import note_profil as NP
+    d = pymupdf.open(stream=NP.pdf(PF.normaliser(PF.etat_de([b])), {"nom": "Essai"}), filetype="pdf")
+    return " ".join(" ".join(p.get_text() for p in d).split())
 
 
 def travee_par_travee():
@@ -279,26 +299,41 @@ def travee_par_travee():
     chk("« Q d'un bloc » coché : 109,7 et −137,2 kN·m, et les deux méthodes le disent", proche(eb["ec3 M_max"], (38.1 * 3 - 0.1 * 38.1 * 6) ** 2 / 76.2, 1e-9)
         and proche(eb["ec3 M_min"], -0.1 * 38.1 * 36, 1e-9) and all(DI.MOT_BLOC in m["hypotheses"] for m in bloc["methodes"].values())
         and not any(DI.MOT_BLOC in m["hypotheses"] for m in r2["methodes"].values()), eb)
+    notes = [_note(dict(b2, combinaisons=dict(b2["combinaisons"], exploitation_bloc=x))).count(DI.MOT_BLOC) for x in (True, False)]
+    chk("la note l'écrit une fois, et seulement quand la case est cochée", notes == [1, 0], notes)
+    etat, vus = PF.nouvel_etat(), []
+    for c, v in (("modele", "continue"), ("combinaisons/exploitation_bloc", "true"), ("modele", "appuis")):
+        x = json.loads(RT.traiter(json.dumps({"module": "profil", "action": "modifier", "etat": etat, "chemin": c.split("/"), "valeur": v})))
+        etat = x["etat"]
+        vus.append((x["donnees"].count('data-chemin="combinaisons/exploitation_bloc"'), etat["elements"][0]["combinaisons"]["exploitation_bloc"]))
+    chk("à l'écran, la case paraît seulement quand une charge d'exploitation couvre plusieurs travées", vus == [(1, False), (1, True), (0, True)], vus)
 
     barres = [b1, b2,
               chargee(travees=(5.0, 4.0), debords=(1.5, 0.0), cas=[("G", G, [q(4.0, 0, 10.5)], 30.0), ("Q", Q, [q(12.0, 0, 10.5), P(30.0, 4.0, ss=100.0)])], maintiens=[(4.0, "complet")]),
               chargee(travees=(4.0, 6.0, 5.0), cas=[("G", G, [q(5.0, 0, 15)]), ("Q", Q, [{"type": "tri", "v": 30.0, "a": 1.0, "b": 13.0, "sens": "croissante"}, P(40.0, 4.0, ss=100.0)])],
                       maintiens=[(2.0, "complet"), (7.0, "haut")]),
               chargee(travees=(6.0, 4.0), debords=(0.0, 1.0), cas=[("G", G, [q(5.0, 0, 11)]), ("Q", Q, [q(10.0, 2.0, 11)]), ("S", "neige", [q(6.0, 0, 11)])]),
-              chargee(profil="HEA 200", travees=(3.0, 5.0, 4.0, 6.0), cas=[("G", G, [q(5.0, 0, 18)]), ("Q", Q, [q(9.0, 0, 18)])], maintiens=[(5.5, "complet")])]
+              chargee(profil="HEA 200", travees=(3.0, 5.0, 4.0, 6.0), cas=[("G", G, [q(5.0, 0, 18)]), ("Q", Q, [q(9.0, 0, 18)])], maintiens=[(5.5, "complet")]),
+              chargee(travees=(5.0, 5.0), cas=[("G", G, [q(5.0, 0, 10)]), ("Q", Q, [q(15.0, 0, 10)], 200.0)], maintiens=[(2.5, "complet"), (7.5, "complet")]),
+              # (G soulage la travée par son moment et la charge par son effort normal : 1,35·G + 1,5·Q (travée) gouverne E-NM)
+              chargee(debords=(0.0, 2.0), cas=[("G", G, [q(10.0, 6, 8)], 250.0), ("Q", Q, [q(15.0, 0, 8)])], maintiens=[(2.0, "complet"), (4.0, "complet")])]
     faux, plus = [], []
     for b in barres:
         r, u = MO.verifier(b), MO.verifier(_un_cas_par_travee(b))
         x, y = _extremes(r), _extremes(u)
         faux += [(b["travees"], b["debords"], k, x[k], y[k]) for k in y if abs(x[k] - y[k]) > 1e-7 * max(1.0, abs(y[k]))]
+        for k in r["statique"]["enveloppes"]:
+            X, Y = _enveloppe(r, k), _enveloppe(u, k)
+            faux += [(b["travees"], k, a, X[a], Y[a]) for a in X if len(X[a]) == len(Y.get(a, ()))
+                     and any(abs(s - t) > 1e-7 * max(1.0, abs(t)) for g, h in zip(X[a], Y[a]) for s, t in zip(g, h))]
         faux += [(b["travees"], x["nom"], x["F_Ed"], y["F_Ed"]) for x, y in zip(r["ame"]["lieux"], u["ame"]["lieux"]) if not proche(x["F_Ed"], y["F_Ed"], 1e-9)]
         for bloc_ in ("historique", "ec3", "ame"):
             X, Y = lignes(r, bloc_), lignes(u, bloc_)
             plus += [(b["travees"], bloc_, i, X.get(i), Y[i]) for i in Y if (Y[i][0] or 0) > 0.2 and (i not in X or X[i][1] != Y[i][1] or abs(X[i][0] - Y[i][0]) > 2e-3 * Y[i][0])]
         if any(r["methodes"][k]["statut"] != u["methodes"][k]["statut"] for k in r["methodes"]) or r["ame"]["statut"] != u["ame"]["statut"]:
             plus.append((b["travees"], "statut"))
-    chk(f"{len(barres)} barres (débords, 2 à 4 travées, charge triangulaire à cheval sur un appui, neige) : Q d'un bloc et Q en un cas par travée ont les "
-        "mêmes extrêmes de M, V, réactions et flèche", not faux, faux[:4])
+    chk(f"{len(barres)} barres (débords, 2 à 4 travées, charge triangulaire à cheval sur un appui, neige, N dans Q) : Q d'un bloc et Q en un cas par travée ont les "
+        "mêmes enveloppes de M et de V, abscisse par abscisse, les mêmes extrêmes, réactions et flèche", not faux, faux[:4])
     chk("… et les mêmes taux, à 0,2 % près, les mêmes verdicts", not plus, plus[:4])
 
     ecarts = []
@@ -318,6 +353,63 @@ def travee_par_travee():
         n.append((len(combs), {f for x in combs for f in x["facteurs"][1:] if f}, any(x["nom"] == "1,35·G + 1,5·Q (L1, L3)" for x in combs)))
     chk("les dispositions par superposition : 15 combinaisons pour 3 travées, moins de 40 pour 5 travées et 2 débords (255 en les énumérant), un seul γ_Q",
         n[0] == (15, {1.5}, True) and n[1][0] < 40 and n[1][1] == {1.5}, n)
+
+
+# ================================================================== la barre retournée, l'ordre de la saisie
+def _au_hasard(rnd):
+    """Une barre au hasard : 1 à 4 travées, des débords, des charges partielles, triangulaires et ponctuelles, la neige, un effort
+    normal, des maintiens d'une ou des deux semelles. Rend (la barre, sa longueur (m))."""
+    tr = tuple(rnd.choice([3.0, 4.0, 5.0, 6.0]) for _ in range(rnd.choice([1, 2, 3, 4])))
+    deb = (rnd.choice([0.0, 0.0, 1.0, 2.0]), rnd.choice([0.0, 0.0, 1.5]))
+    L = sum(tr) + sum(deb)
+    a = round(rnd.uniform(0.0, L / 2.0), 2)
+    cas = [("G", G, [q(5.0, 0.0, L)], rnd.choice([0.0, 0.0, 60.0, -40.0])), ("Q", Q, [q(12.0, 0.0, L), P(rnd.choice([20.0, 50.0]), round(rnd.uniform(0.0, L), 2), ss=100.0)]),
+           ("Q2", Q, [{"type": "tri", "v": 15.0, "a": a, "b": round(rnd.uniform(a + 1.0, L), 2), "sens": "croissante"}]), ("S", "neige", [q(4.0, a, L)])]
+    return chargee(profil=rnd.choice(["IPE 300", "IPE 400", "HEA 200", "SHS 200x200x8"]), travees=tr, debords=deb, cas=cas[:rnd.choice([2, 3, 4])],
+                   maintiens=[(round(rnd.uniform(0.2, L - 0.2), 2), rnd.choice(["complet", "haut", "bas"])) for _ in range(rnd.choice([0, 1, 2, 3]))]), L
+
+
+def _bout_pour_bout(b, L):
+    """La barre lue depuis son autre bout."""
+    sens = {"croissante": "decroissante", "decroissante": "croissante"}
+    cas = [dict(c, charges=[dict(ch, a=round(L - ch["a"], 9)) if ch["type"] == "P" else
+                            dict(ch, a=round(L - ch["b"], 9), b=round(L - ch["a"], 9), **({"sens": sens[ch["sens"]]} if ch["type"] == "tri" else {})) for ch in c["charges"]])
+           for c in b["cas"]]
+    return EN.normaliser(dict(b, travees=b["travees"][::-1], debords=b["debords"][::-1], cas=cas, maintiens=[dict(m, x=round(L - m["x"], 9)) for m in b["maintiens"]]))
+
+
+def _haut_bas(b):
+    """La barre et ses charges retournées haut-bas : des charges vers le haut, sous la semelle basse, l'autre semelle tenue."""
+    autre = {"haut": "bas", "bas": "haut", "complet": "complet"}
+    return EN.normaliser(dict(b, cas=[dict(c, charges=[dict(ch, v=-ch["v"], niveau="bas") for ch in c["charges"]]) for c in b["cas"]],
+                              maintiens=[dict(m, genre=autre[m["genre"]]) for m in b["maintiens"]]))
+
+
+def barre_retournee():
+    """Une barre lue depuis son autre bout, retournée haut-bas, ou dont les cas, les charges et les maintiens sont saisis dans un
+    autre ordre est la même barre : chaque vérification garde son taux. (Haut-bas : les deux méthodes ; un appui posé ne retient pas
+    une barre qui se soulève, l'âme n'est pas la même.)"""
+    def taux(r, blocs):
+        out = {}                                                    # (les lieux de l'âme se comptent de gauche à droite : le plus chargé)
+        for bloc in blocs:
+            for i, (t, st) in lignes(r, bloc).items():
+                cle = (bloc, "A-L" + i[5:] if i.startswith("A-L") else i)
+                if cle not in out or (t or 0.0) > (out[cle][0] or 0.0):
+                    out[cle] = (t, st)
+        return out
+    rnd, faux, n = random.Random(24), [], 0
+    for _ in range(12):
+        b, L = _au_hasard(rnd)
+        melee = dict(b, cas=[dict(c, charges=c["charges"][::-1]) for c in b["cas"][::-1]], maintiens=b["maintiens"][::-1])
+        r = MO.verifier(b)
+        for nom, u, blocs in (("bout pour bout", _bout_pour_bout(b, L), ("historique", "ec3", "ame")), ("haut-bas", _haut_bas(b), ("historique", "ec3")),
+                              ("un autre ordre", EN.normaliser(melee), ("historique", "ec3", "ame"))):
+            x, y = taux(r, blocs), taux(MO.verifier(u), blocs)
+            n += len(x)
+            faux += [(nom, b["profil"], b["travees"], b["debords"], i, x.get(i), y.get(i)) for i in dict.fromkeys(list(x) + list(y))
+                     if i not in x or i not in y or x[i][1] != y[i][1] or (x[i][0] is None) != (y[i][0] is None) or (x[i][0] and not proche(x[i][0], y[i][0], 1e-6))]
+    chk(f"12 barres au hasard (1 à 4 travées, débords, N, maintiens) lues depuis l'autre bout, retournées haut-bas, saisies dans un autre ordre : {n} taux, les mêmes",
+        n > 200 and not faux, (n, len(faux), faux[:3]))
 
 
 # ================================================================== une charge déplacée d'un millimètre
@@ -610,16 +702,21 @@ def maintiens_confondus():
         (refus, etat["elements"][0]["maintiens"]))
 
 
-FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle, forces_rapprochees,
-             charge_courte, poids_d_un_tirant, maintiens_confondus]
+FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, barre_retournee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle,
+             forces_rapprochees, charge_courte, poids_d_un_tirant, maintiens_confondus]
 
 
 def main(noms):
     for f in FONCTIONS:
         if not noms or f.__name__ in noms:
             print(f.__name__)
-            f()
-    print(f"\n{len(OK)} OK, {len(KO)} ECHEC" + ("" if not KO else " : " + " ; ".join(n[:90] for n, _ in KO)))
+            try:
+                f()
+            except Exception as e:  # noqa: BLE001 — un plantage du moteur est un échec du contrôle, les autres se jouent
+                chk(f"{f.__name__} : sans plantage", False, repr(e))
+    print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+    for nom, info in KO:
+        print("   -", nom, "|", str(info)[:300])
     return 1 if KO else 0
 
 

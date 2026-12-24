@@ -798,8 +798,9 @@ MUTATIONS = [
     # (lot DH, K7.3 : la règle section par section — le maintien d'une semelle tient CETTE semelle, moteur.points_tenus ; la
     # mutation y est réancrée, le harnais suit)
     ("moteur", "méthode historique : un maintien d'une semelle tendue compté", "if (z > 0.0 if haute else z < 0.0)}", "if True}"),
-    ("moteur", "méthode historique sur les combinaisons pondérées", '        for co in CO.service(cas, b["combinaisons"]):', "        for co in CO.elu(cas, P):"),
-    ("moteur", "Eurocode 3 sur les combinaisons de service", '        for co in CO.elu(cas, P, b["combinaisons"]):\n            C = ST.Combinaison', "        for co in CO.service(cas):\n            C = ST.Combinaison"),
+    # (second audit, 24/12/2026 : les combinaisons reçoivent les dispositions des charges d'exploitation ; réancrées, le harnais suit)
+    ("moteur", "méthode historique sur les combinaisons pondérées", '        for co in CO.service(cas, b["combinaisons"], dispositions):', "        for co in CO.elu(cas, P):"),
+    ("moteur", "Eurocode 3 sur les combinaisons de service", '        for co in CO.elu(cas, P, b["combinaisons"], dispositions):\n            C = ST.Combinaison', "        for co in CO.service(cas):\n            C = ST.Combinaison"),
     ("moteur", "une méthode qui refuse fait tomber toute la barre", "        except RE.Refus as e:                    # (un ψ₀ à fournir",
      "        except ZeroDivisionError as e:  # (un ψ₀ à fournir"),
     ("moteur", "une méthode « non couverte » rend la barre « ok »", "    statut = RE.pire_statut(statuts)\n", "    statut = RE.NOK if RE.NOK in statuts else RE.OK\n"),
@@ -1525,7 +1526,8 @@ MUTATIONS_C1 = [
     ("statique", "C1 — la torsion des appuis ignorée (fourche partout)", '    return MC.ENCASTRE if (d or {}).get("torsion") == "encastre" else MC.FOURCHE',
      "    return MC.FOURCHE"),
     ("statique", "C1 — N par tronçon ignoré (N constant du cas)", '    if nt:\n        return [(t["x2"], t["N"]) for t in nt]', "    if False:\n        return []"),
-    ("statique", "C1 — N d'une section : le plus grand de la barre", "        return sum(f * _N_en(n, x, droite) for f, n in self.N_cas)", "        return self.N"),
+    ("statique", "C1 — N d'une section : le plus grand de la barre", "        return self._avec_poids(sum(f * _N_en(n, x, droite) for f, n in self.N_cas))",
+     "        return self.N"),
     ("moteur", "C1 — méthode ELS : la section vérifiée au seul plus grand N de la barre (une traction plus forte oubliée, NON CONSERVATIF)",
      "    for n in (C.N, C.N_en(x, False), C.N_en(x, True)):", "    for n in (C.N,):"),
     ("statique", "C1 — les débords non passés au formulaire", 'c.get("charges") or [], EI, debords=debords)', 'c.get("charges") or [], EI)'),
@@ -1581,6 +1583,12 @@ PORTEE_FLECHE = {"defaut": True, "C3": True, "C5": True, "CA1": True,
 EX_AEQUO_FLECHE = ("C3", "C3S", "C5", "CA1", "DD", "AL")      # des zones ex aequo : la plus à gauche, comme l'oracle
 with open(REF_FLECHE, encoding="utf-8") as _f:
     REF_FL = json.load(_f)
+
+
+def d_un_bloc(b):
+    """La barre de l'oracle, ses charges d'exploitation d'UN BLOC : sa règle — chaque cas présent ou absent, en entier (second
+    audit, 24/12/2026 : sans cette option, le moteur les place travée par travée ; tests/test_audit2_barres.py)."""
+    return dict(b, combinaisons=dict(b.get("combinaisons") or {}, exploitation_bloc=True))
 
 
 def canon_fleche(d):
@@ -1713,7 +1721,7 @@ def controles_fleche(M=None, arret=False):
     def pct3(e):
         return f"{100 * e:.3f}".replace(".", ",")
     for nom, o in REF_FL["cas"].items():
-        fl = mo.verifier(o["barre"])["statique"]["fleche"]
+        fl = mo.verifier(d_un_bloc(o["barre"]))["statique"]["fleche"]
         lus[nom] = fl
         e_ = ecarts_fleche(nom, o, fl)
         if e_:

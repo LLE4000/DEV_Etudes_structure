@@ -257,7 +257,8 @@ def cas_rendus() -> list:
                      ("construit/CONT282", "choix de profilé · continue 2 + 8 + 2 m"),
                      ("construit/BIENC8", "choix de profilé · bi-encastrée 8 m, P à 4,21 m")):
         c = ex[cle]
-        rep, vus = _rendre_profil(c["barre"])
+        # (second audit, 24/12/2026 : l'oracle combine des cas entiers — ses charges d'exploitation d'un bloc ; le harnais suit)
+        rep, vus = _rendre_profil(dict(c["barre"], combinaisons=dict(c["barre"].get("combinaisons") or {}, exploitation_bloc=True)))
         t = fragments({k: rep.get(k) for k in ("resultat", "volets", "vues")})
         out.append((nom, t, vus, {"n": float(c["service"][0]["rapport"]), "base": cle != "construit/BIENC8"}))
     from api_web import profil as P

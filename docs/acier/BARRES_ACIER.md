@@ -644,7 +644,8 @@ présentes ; et, pour les charges d'exploitation, chaque DISPOSITION défavorabl
   débords, charges partielles et triangulaires, neige, deux catégories, (6.10a)/(6.10b)) : mêmes extrêmes, mêmes
   verdicts, taux égaux à 0,2 % près (le déversement et (6.61)/(6.62) ne sont pas linéaires). Temps d'un calcul (CPU, 24/12/2026, avant →
   après) : 3 × 6 m, 26 → 65 ms ; cinq travées et deux débords, 61 → 198 ms ; la liste de 23 IPE, 0,9 → 2,7 s et 2,5 →
-  7,1 s ; une travée : inchangé. L'énumération complète aurait demandé 0,3 s, puis 8 s, pour UN calcul.
+  7,1 s ; la barre la plus lourde (cinq travées, deux débords, trois sources permanentes, quatre natures), 18 → 25 s ; une
+  travée : inchangé. L'énumération complète aurait demandé 0,3 s pour UN calcul de 3 × 6 m, 1 s pour quatre travées.
 - **γ_G par source** (`À VÉRIFIER`) : chaque cas permanent est une source, γ_G,sup ou γ_G,inf indépendamment (le
   côté sûr ; le texte de l'EN 1990 n'est pas lu) — un G défavorable sur une travée (ou un débord), un G favorable sur
   l'autre. Deux cas de même répartition (charges proportionnelles, aux mêmes abscisses et niveaux : le poids propre et
@@ -1910,8 +1911,8 @@ garder φ_ed en traction quand la section est entièrement tendue (σ_N ≥ σ_M
 
 *Un second audit indépendant, recalculé depuis la norme, puis contre-vérifié constat par constat. Les corrections sont
 gardées par `tests/test_audit2_barres.py` : une fonction par constat, le calcul à la main dans sa docstring, et les
-relations qui valent pour toute barre — la tourner de 90°, taper la valeur « auto », couper une charge en deux ou par
-travée, la déplacer d'un millimètre : le verdict ne change pas.*
+relations qui valent pour toute barre — la tourner de 90°, la retourner bout pour bout ou haut-bas, taper la valeur
+« auto », couper une charge en deux ou par travée, la déplacer d'un millimètre : le verdict ne change pas.*
 
 | Constat | Ce qui était faux | Ce qui est fait | Effet mesuré (avant → après) |
 |---|---|---|---|

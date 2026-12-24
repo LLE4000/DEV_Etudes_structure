@@ -31,6 +31,9 @@ CE QUI EST COMPARÉ, à 10⁻⁹ en relatif (x : à 10⁻⁹ m près) :
   de CHAQUE combinaison), et cette garde en est la preuve (tests/test_grilles.py, JUSTIFIES) ;
 - le cas à DEUX racines de θ dans une même part de l'ancien crible de rdm._extremes, près d'un bout libre (console de 2 m),
   sur rdm.poutres DIRECTEMENT, contre sa valeur exacte calculée ici en nombres rationnels (``console_deux_racines``) ;
+- (second audit, 24/12/2026) l'oracle combine des cas ENTIERS (chacun présent ou absent) : ses barres se comparent avec leurs
+  charges d'exploitation « d'un bloc » (``_d_un_bloc``) ; sans cette option, le moteur les place travée par travée, et cette
+  recherche se compare à l'énumération de toutes les parties, un cas par travée, dans tests/test_audit2_barres.py ;
 - M_cr n'est jamais appelé sans M_max (le repli « 801 points ∪ nœuds » de acier/barre/mcr.py, qui n'est pas sur le chemin
   du moteur : tests/test_grilles.py, JUSTIFIES) — mcr.moment_critique est enveloppé pendant les barres, et lève sur
   M_max None.
@@ -127,6 +130,11 @@ class SansMmax(Exception):
     """M_cr appelé SANS M_max : le repli « 801 points ∪ nœuds » de acier/barre/mcr.py serait atteint."""
 
 
+def _d_un_bloc(barre: dict) -> dict:
+    """La barre de l'oracle, ses charges d'exploitation d'un bloc : la règle de l'oracle, des cas entiers."""
+    return dict(copy.deepcopy(barre), combinaisons=dict(barre.get("combinaisons") or {}, exploitation_bloc=True))
+
+
 def _espionner(MO, barre: dict):
     """(le résultat du moteur, [(combinaison, x1, x2, |M_y,Ed| (kN·m), flexion d'axe y, [(E.1)])] de CHAQUE tronçon de chaque
     combinaison (6.10)) : ce que le moteur passe à l'Eurocode 3 tronçon par tronçon (``EC.verifier``), apparié au lieu qu'il
@@ -168,7 +176,7 @@ def _espionner(MO, barre: dict):
 
     MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique, DV.formule_annexe_e = verifier, verser, moment_critique, formule_annexe_e
     try:
-        return MO.verifier(copy.deepcopy(barre)), vus
+        return MO.verifier(_d_un_bloc(barre)), vus
     finally:
         MO.EC.verifier, MO.Enveloppe.verser, MCR.moment_critique, DV.formule_annexe_e = ver0, verser0, mcr0, e10
 
