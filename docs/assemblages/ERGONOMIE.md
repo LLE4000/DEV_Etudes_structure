@@ -313,7 +313,8 @@ résorbent. Contrôles : `tests/test_assemblages_kit.py` §1 bis et §11, les ci
 - **Panneau Cotes** (dessin fixe) : les cotes que le dessin émet — celles de l'Édition en Vue simple (le panneau
   était vide) — puis la géométrie visible qu'il n'émet pas (`carte.cotes_du_panneau`) : le dessin fixe n'ouvre
   aucune fenêtre, le panneau est alors le seul lieu de la géométrie.
-- **Dimensions vides** (profil ou cornière Personnalisé, tube RHS sans dimensions) : `Description.DIMENSIONS`,
+- **Dimensions vides** (profil ou cornière Personnalisé, tube RHS sans dimensions ; au pied de poteau aussi la platine,
+  hef et la hauteur du massif, `entrees.A_SAISIR`) : `Description.DIMENSIONS`,
   `carte.dimensions_vides`, `carte.provisoire` — la vérification est suspendue (bandeau « Données incomplètes »,
   message court SOUS la ligne qui porte les dimensions, onglets en attente), le dessin garde provisoirement les
   dimensions du profil par défaut. Auparavant : taux > 999 % et alertes absurdes (poutre-poutre), ZeroDivisionError

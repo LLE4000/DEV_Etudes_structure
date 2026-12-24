@@ -38,8 +38,8 @@ from . import composants as CP
 from . import equilibre as EQ
 from . import geometrie as GE
 from acier.assemblages import materiau as MT
-from .entrees import (defaults, efforts_a_l_axe, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI, PERIM_TOUT, fck_de,
-                      acier_epaisseur)
+from .entrees import (defaults, efforts_a_l_axe, exiger_dimensions, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI,
+                      PERIM_TOUT, fck_de, acier_epaisseur)
 
 GROUPES_VERIF = ("Pied", "Béton", "Ancrages", "Platine", "Tiges", "Poteau", "Soudure")
 DETAIL_SEUL = frozenset({"wa"})          # minimum de détail : jamais dimensionnant s'il passe
@@ -169,6 +169,7 @@ def compute(u0=None, materiau=None):
         u[k] = v
     for n in NUM:
         u[n] = N(u[n])
+    exiger_dimensions(u)
     efforts_a_l_axe(u)                                                # un point (xN ; yN) resté dans les saisies
     R = AttrDict()
     R.u = u

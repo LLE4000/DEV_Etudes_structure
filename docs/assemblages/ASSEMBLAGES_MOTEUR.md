@@ -47,7 +47,7 @@ Le chemin d'un jeu de saisies est **celui de l'écran Streamlit**, pas à pas :
 |---|---|---|
 | lecture d'un fichier | `entrees.charger_json` | `assemblages.valeurs_normales` → `entrees.charger_json` |
 | forme des widgets | `carte.valeur_widget` (nombre flottant ou vide, option valide, texte) | `assemblages.valeur_widget` — **copie nommée**, comparée à l'original champ par champ (test 2) |
-| dimensions vides d'une pièce « Personnalisé » | `carte.dimensions_vides` + `carte.provisoire` : vérification suspendue, dessin provisoire | `dimensions_vides` + `a_calculer`, valeurs provisoires = `ecran_saisie.DIMENSIONS` (copie nommée, test 2) |
+| dimensions vides d'une pièce « Personnalisé » (pied : platine, hef, hauteur du massif aussi) | `carte.dimensions_vides` + `carte.provisoire` : vérification suspendue, dessin provisoire | `dimensions_vides` + `a_calculer`, valeurs provisoires = `ecran_saisie.DIMENSIONS` (copie nommée, test 2) |
 | calcul | `moteur.compute` (pied : `calcul.compute`) | le même |
 
 Le site ne calcule rien : verdict, taux, lignes par pièce (`synthese.taux_par_element`), E<sub>d</sub>/R<sub>d</sub>

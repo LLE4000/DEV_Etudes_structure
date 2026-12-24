@@ -592,3 +592,15 @@ prolongée reste sous la 8.8 (48,0 kN pour 56,0, M24). Sans cisaillement, rien.
 **Clause.** EN 1993-1-8 § 3.3 (tiges d'ancrage : `fyb ≤ 640` au cisaillement) et § 6.2.2(7) (`235 ≤ fyb ≤ 640`).
 
 **Effet mesuré.** 4 M24 10.9, Mx = 20, Vy = 80 : 62,7 % et 63,2 % « Conforme » → « À vérifier », mêmes taux.
+
+### 11.15 Une dimension nulle est refusée, avec son nom
+
+**Avant.** `tp`, `bp`, `lp` ou `hef` nul : « Calcul impossible », une division par zéro. `hc` nul en calcul manuel : accepté, et le
+taux baissait (79,3 → 74,3 % : `fjd` plus petit, donc bande c plus large).
+
+**Règle.** `bp`, `lp`, `tp`, `hef`, `hc` (`entrees.A_SAISIR`), dans les deux modes : 0, vide ou négatif se refuse à la saisie, et
+l'ancienne valeur reste. Dans une note relue, ces dimensions rejoignent celles qui se demandent déjà (`DIMENSIONS`) :
+« À compléter », leur nom, aucun taux, un dessin provisoire, pas de note de calcul. Le moteur appelé seul refuse aussi
+(`DimensionNulle`) : la liste et le rapport d'un projet nomment la dimension.
+
+**Contrôle.** Les cinq dimensions, dans les deux modes, au moteur, à la saisie et dans une note relue.

@@ -36,7 +36,7 @@ import streamlit as st
 
 from acier.assemblages import carte as kit
 from acier.assemblages.carte import L
-from .entrees import (CHAMPS, UNITE, champ_visible, perso_c, acier_perso, eta, est_complet, VISSERIE_DEFAUT, defaults,
+from .entrees import (A_SAISIR, CHAMPS, UNITE, champ_visible, perso_c, acier_perso, eta, est_complet, VISSERIE_DEFAUT, defaults,
                       MODE_MANUEL, MODE_COMPLET, PERIM_EC3, PERIM_TOUT, CRIT_ELAS, CRIT_EC3, APPUI_EC3, APPUI_PLEIN,
                       FORME_I, FORME_RHS, TYPE_TETE, TYPE_CROSSE, TYPE_ETA)
 from .schemas import CLE_PAR_COTE
@@ -194,8 +194,10 @@ CARTOUCHE = [("", [L(["id_rep", "id_red", "visserie"]), L(["id_projet", "id_date
 # Garde-fou des dimensions vides (consolidation, point 19) : un profil Personnalisé ou un tube sans
 # dimensions levait ZeroDivisionError (dessin disparu, cases étirées) ; la vérification est suspendue et le
 # dessin garde, provisoirement, les dimensions du profil par défaut (épaisseur du tube : celle de son aile).
+# La platine, hef et la hauteur du massif de même (entrees.A_SAISIR) : nulles, elles prennent provisoirement leur défaut.
 DIMENSIONS = kit.dimensions_profil(defaults()["prof_c"], "h_u", "b_u", "tw_u", "tf_u")
 DIMENSIONS["t_u"] = DIMENSIONS["tf_u"]
+DIMENSIONS.update({k: defaults()[k] for k in A_SAISIR})
 
 D = kit.Description(
     PREFIXE=PREFIXE, CHAMPS=CHAMPS, champ_visible=champ_visible, LIBELLE=LIBELLE, AIDES=AIDES,

@@ -932,6 +932,43 @@ def ch_domaine():
             pres(A.F2vb / 1e3, 48.0, 1e-3) and pres(H.F2vb / 1e3, 56.0, 1e-3) and A.verified and dit(A) and "À VÉRIFIER" in A.statut and dit(T)
             and muet(Z) and muet(H) and Z.verified and H.verified, f"{A.statut} | {T.statut} | {Z.statut} | {H.statut}")
 
+    from api_web import assemblages as A
+    from api_web import note_assemblages as NA
+    noms = {"bp_u": "bp", "lp_u": "lp", "tp_u": "tp", "hef": "hef", "hc_u": "hc"}
+    fautes = []
+    for mode, calcul in ((EN.MODE_COMPLET, complet), (EN.MODE_MANUEL, manuel)):
+        for k, nom in noms.items():
+            for x in (0, -5, None):
+                try:
+                    fautes.append((mode, k, x, "calculé", calcul(**{k: x}).statut))
+                except EN.DimensionNulle as err:
+                    if str(err) != "dimensions à saisir : " + nom:
+                        fautes.append((mode, k, x, str(err)))
+    chk("moteur, dans les deux modes : platine, hef ou hauteur du massif vides, nuls ou négatifs, un refus qui les nomme (division par "
+        "zéro avant ; massif sans hauteur : 74 % « Conforme » pour 79)", not fautes, fautes[:3])
+    fautes = []
+    for mode in (EN.MODE_COMPLET, EN.MODE_MANUEL):
+        for k, nom in noms.items():
+            e = A.nouvel_etat()
+            A.modifier(e, ["type"], "platine_beton")
+            el = A._actif(e)
+            cfg = A._cfg(el)
+            el["values"] = A.valeurs_normales(cfg, dict(EN.defaults(), mode=mode))
+            avant = el["values"][k]
+            dits = [A.modifier(e, ["v", k], s) for s in ("0", "-5", "")]
+            if not all(m and m.startswith(nom) and "attendue" in m for m in dits) or el["values"][k] != avant:
+                fautes.append((mode, k, "saisie", dits))
+            if A.modifier(e, ["v", k], avant + 1) is not None or el["values"][k] != avant + 1:
+                fautes.append((mode, k, "une valeur juste est refusée"))
+            for x in (0, None):                                       # la note relue
+                el["values"] = A.valeurs_normales(cfg, dict(EN.defaults(), mode=mode, **{k: x}))
+                b = A._bilan(cfg, el)
+                motif = NA._motif(cfg, b)
+                if b["statut"] != "À compléter" or b["taux"] is not None or b["vides"] != [k] or A._nom_champ(cfg, k) not in motif:
+                    fautes.append((mode, k, x, b["statut"], b["erreur"], motif))
+    chk("site, dans les deux modes : 0, −5 ou rien se refusent à la saisie, l'ancienne valeur reste ; dans une note relue, « À compléter » "
+        "avec le nom de la dimension, sans taux, et la note de calcul ne part pas", not fautes, fautes[:3])
+
 
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
              "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes, "groupe": ch_groupe,

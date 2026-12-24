@@ -162,6 +162,22 @@ NUM = ["xN", "yN", "h_u", "b_u", "tw_u", "tf_u", "r_u", "t_u", "bp_u", "lp_u", "
        "bc_u", "lc_u", "hc_u", "N_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed",
        "L_c", "g_M0", "g_M2", "g_c", "g_Mc", "C_f", "fy_u", "fu_u", "bw_u"]
 
+# Ce sans quoi rien ne se calcule : la platine, la tige, la hauteur du massif. Vide, nul ou négatif, c'est « à saisir » — le moteur
+# divisait par zéro, et le calcul manuel acceptait un massif sans hauteur (24/12/2026).
+A_SAISIR = ("bp_u", "lp_u", "tp_u", "hef", "hc_u")
+
+
+class DimensionNulle(ValueError):
+    """Une dimension de ``A_SAISIR`` n'est pas saisie : pas de calcul. Les écrans la demandent avant (``DIMENSIONS``)."""
+
+
+def exiger_dimensions(u):
+    """Refus nommé des deux moteurs quand une dimension de ``A_SAISIR`` est vide, nulle ou négative."""
+    nulles = [COURT[k] for k in A_SAISIR if not (N(u[k]) or 0) > 0]
+    if nulles:
+        raise DimensionNulle("dimensions à saisir : " + ", ".join(nulles))
+
+
 PROFILS = [PERSO] + noms(DB["profils"])
 ACIERS = noms(DB["aciers"]) + [PERSO]
 BOULONS = noms(DB["boulons"])

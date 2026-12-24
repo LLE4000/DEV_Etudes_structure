@@ -47,7 +47,7 @@ from .. import composants as CP
 from .. import equilibre as EQ
 from .. import geometrie as GE
 from acier.assemblages import materiau as MT
-from ..entrees import (defaults, NUM, LISTES, CRIT_ELAS, APPUI_PLEIN, TYPE_I, TYPE_RHS, TYPE_CHS, fck_de,
+from ..entrees import (defaults, exiger_dimensions, NUM, LISTES, CRIT_ELAS, APPUI_PLEIN, TYPE_I, TYPE_RHS, TYPE_CHS, fck_de,
                        acier_epaisseur)
 from ..moteur import _epaisseurs_requises, REF_SEC, TP_MIN, TP_MAX
 from . import elements as EL
@@ -135,6 +135,7 @@ def compute(u0=None, materiau=None):
         u[k] = v
     for n in NUM:
         u[n] = N(u[n])
+    exiger_dimensions(u)
     for k in LISTES:
         if not isinstance(u[k], list):
             u[k] = []

@@ -1047,11 +1047,23 @@ def sel_tige(cfg, u, familles=None) -> str:
 
 def _dimensions():
     """Les valeurs PROVISOIRES des dimensions vides du poteau personnalisé (``ecran_saisie.DIMENSIONS`` — copie
-    nommée, liée par tests/test_api_web_assemblages.py) : celles du profilé par défaut, la paroi d'un tube = t_f."""
+    nommée, liée par tests/test_api_web_assemblages.py) : celles du profilé par défaut, la paroi d'un tube = t_f ; celles de
+    la platine, de la tige et du massif (``entrees.A_SAISIR``), vides ou nulles dans une note relue : les défauts."""
     p = find(DB["profils"], E.defaults()["prof_c"])
     d = {"h_u": p["h"], "b_u": p["b"], "tw_u": p["tw"], "tf_u": p["tf"]}
     d["t_u"] = d["tf_u"]
+    d.update({k: E.defaults()[k] for k in E.A_SAISIR})
     return d
+
+
+def _dimension(k):
+    """La saisie d'une dimension de ``entrees.A_SAISIR`` : vide, nulle ou négative, elle est refusée et l'ancienne reste."""
+    def ecrire(cfg, el, x):
+        if x is None or x <= 0:
+            return f"{A._nom_champ(cfg, k)} : une valeur {'' if x is None else 'strictement positive '}est attendue"
+        el["values"][k] = x
+        return None
+    return ecrire
 
 
 def refus_tables(u):
@@ -1110,7 +1122,8 @@ COMMUN = dict(E=E, calculer=CA.compute, N=NO, formules=lambda R, c: A.lignes_tex
               entiers=ENTIERS, listes=LISTES, dimensions=_dimensions(), note_information=note_information,
               mot_information=mot_information, entete=entete_pied,
               visserie_defaut=E.VISSERIE_DEFAUT, exemples=exemples, etat={"grille": _grille},
-              actions={"grille": _action_grille}, sur_saisie={"mode": _changer_mode}, aides=aides, refus=refus_tables,
+              actions={"grille": _action_grille}, sur_saisie={"mode": _changer_mode, **{k: _dimension(k) for k in E.A_SAISIR}},
+              aides=aides, refus=refus_tables,
               hypotheses=hypotheses, blocs_tete=blocs_tete, blocs=blocs, lignes_resultat=lignes_resultat,
               legende_33=C.esc(LEGENDE_33),
               selecteurs={"ancr": {"rendre": sel_tige, "choisir": A._choisir_liste("ancr", "boulons")},
