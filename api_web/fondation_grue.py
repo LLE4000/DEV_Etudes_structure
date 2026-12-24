@@ -912,7 +912,7 @@ def _verdict(r: Dict) -> str:
     t = _tete_du_verdict(r, v)
     bloc = next(b for b in r["blocs"] if b["cle"] == t["bloc"])
     suite = _a_regarder(r)
-    regard = f'<br><span class="fg-reg">À regarder : {C.esc(" ; ".join(suite))}</span>' if suite else ""
+    regard = f'<br><span class="fg-reg">À regarder : {" ; ".join(_ecart_html(x) for x in suite)}</span>' if suite else ""
     taux = ""
     if t is not v:
         bv = next(b for b in r["blocs"] if b["cle"] == v["bloc"])
@@ -995,7 +995,7 @@ def _blocs(r: Dict) -> str:
             else:
                 cmp_ = C.esc(EC.LIBELLES_GRAVITE.get(e["gravite"], ""))
             bloc = next((_nom_bloc(b) for b in r["blocs"] if b["cle"] == e["bloc"]), "")
-            rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{C.esc(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
+            rows += C.ligne_verif(f"{e['code']} · {bloc}" if bloc else e["code"], f"{_ecart_html(e['titre'])} — {cmp_}", None, niv, calcul="ecarts",
                                   etat_txt="change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart"))
         out += E.bloc(n, "Écarts relevés dans le classeur", "inc", f"{len(r['ecarts'])} à connaître",
                       "le calcul reproduit le classeur" + (", sauf le moment maximal, publié exact" if r["fondation"]["type"] == S8
@@ -1103,6 +1103,20 @@ def texte_pied(r: Dict) -> str:
     return f"Formules, unités et arrondis{nb}: ceux des {r['reference']}. {cellules}"
 
 
+# Les symboles des ÉCARTS tels que le moteur les écrit (``ecarts.SYMBOLES`` : « RA max », « Ω inf », d'un tenant pour la note ; et « RB = »
+# d'un appui soulevé) → la notation des formules du même écran (« R_A,max », « Ω_inf ») : la même grandeur s'y lisait de deux façons (lot
+# DH, étape 5 ; tests/test_api_web_fondation_grue.py lie les deux listes)
+SYMBOLES_ECARTS = ((EC.M_MAX_EQ, "M_max,éq"), (EC.M_MAX, "M_max"), (EC.V_MAX, "V_max"), (EC.RA_MAX, "R_A,max"), (EC.RB_MAX, "R_B,max"),
+                   (EC.R_MAX, "R_max"), (EC.OMEGA_INF, "Ω_inf"), (EC.OMEGA_ETRIERS, "Ω_étriers"), ("RB = ", "R_B = "))
+
+
+def _ecart_html(texte: str) -> str:
+    """Le titre ou la phrase d'un écart, posé dans la page : échappé, chaque symbole avec son indice."""
+    for brut, sym in SYMBOLES_ECARTS:
+        texte = re.sub(rf"(?<!\w){re.escape(brut)}(?!\w)" if brut[-1] != " " else rf"(?<!\w){re.escape(brut)}", sym, texte)
+    return C.symb_math(texte)
+
+
 def _pied_fenetre(r: Dict) -> str:
     return (f'<div class="ck-autres fg-pied">{C.esc(texte_pied(r))}{C.NBSP}; '
             f'les écarts relevés sont dans le bloc « Écarts ».</div>')
@@ -1114,11 +1128,11 @@ def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
         niv = "r" if e["change_verdict"] else NIVEAUX_GRAVITE.get(e["gravite"], "c")
         bloc = next((b["nom"] for b in r["blocs"] if b["cle"] == e["bloc"]), "")
         u = f"{C.NBSP}{C.esc(e.get('unite') or '')}"
-        lignes.append({"nom": f"{C.esc(e['code'])} · {C.esc(e['titre'])}", "sous": C.esc(bloc), "formule": C.esc(e.get("cellule") or ""),
+        lignes.append({"nom": f"{C.esc(e['code'])} · {_ecart_html(e['titre'])}", "sous": C.esc(bloc), "formule": C.esc(e.get("cellule") or ""),
                        "valeur": f"{_val_ecart(e['classeur'], e.get('saisie') == 'classeur')}{u}" if e.get("classeur") is not None else "—",
                        "limite": f"{_val_ecart(e['redemontre'], e.get('saisie') == 'redemontre')}{u}" if e.get("redemontre") is not None else "—",
                        "niveau": niv, "etat_txt": "change le verdict" if e["change_verdict"] else EC.LIBELLES_GRAVITE.get(e["gravite"], "écart")})
-        detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {C.esc(e["titre"])}</div><div class="fg-msg">{C.symb_math(e["message"])}</div></div>'
+        detail += f'<div class="ck-g"><div class="ck-t">{C.esc(e["code"])} · {_ecart_html(e["titre"])}</div><div class="fg-msg">{_ecart_html(e["message"])}</div></div>'
     pied = f'<div class="ck-autres fg-pied">{C.esc(texte_ecarts(r))}</div>'
     return C.fenetre_calcul("ecarts", f"{nom} · écarts relevés dans le classeur", f"classeur {C.esc(r['classeur'])} · {len(r['ecarts'])} point(s)", hyps,
                             lignes, detail, pied, colonnes=("Écart", "Cellule", "Classeur", "Redémontré", "Effet"))

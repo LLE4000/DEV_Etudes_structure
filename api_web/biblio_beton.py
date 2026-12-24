@@ -434,8 +434,8 @@ def _termes_beton(x: Dict, b: Optional[Dict], alpha_cc: float, gamma_c: float) -
     ]
     if b:
         for k, s, n, u, _, _ in COLONNES_BUREAU:
-            src = "calculé depuis f_ck,cube par le moteur des poutres" if k.startswith("tau") else "beton_classes.json"
-            out.append({"symbole": s, "nom": n, "valeur": b[k], "unite": u, "regle": f"{BASES_BETON[k]} · méthode du bureau, ELS ({src})"})
+            src = " (depuis f_ck,cube, comme le calcul des poutres)" if k.startswith("tau") else ""
+            out.append({"symbole": s, "nom": n, "valeur": b[k], "unite": u, "regle": f"{BASES_BETON[k]} · méthode du bureau, ELS{src}"})
     return out
 
 

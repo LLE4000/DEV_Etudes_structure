@@ -90,8 +90,8 @@ def _table(code: str) -> str:
         corps += f'<tr{" class=" + chr(34) + "on" + chr(34) if on else ""}><th>{C.nb(li["rapport"], 2)}</th>{cases}</tr>'
     return (f'<div class="fo-tab-c"><table class="fo-tab fo-tab-p"><thead>{tete}</thead><tbody>{corps}</tbody></table></div>'
             f'<p class="rdm-aide">a selon x, b selon y ; ν = 0,3 ; L = min(a ; b). Ligne en gras : le rapport de l\'exemple ci-dessous '
-            f'(b/a = 0,75). Valeurs calculées par le moteur — les séries du calculateur ; comparées aux tableaux publiés dans les tests '
-            f'({C.esc(FPL.PRESETS[code]["reference"])}). Domaine du moteur : 0,1 ≤ a/b ≤ 10.</p>')
+            f'(b/a = 0,75). Valeurs calculées par les séries, comparées aux tableaux publiés '
+            f'({C.esc(FPL.PRESETS[code]["reference"])}). Domaine : 0,1 ≤ a/b ≤ 10.</p>')
 
 
 def _methode(cle: str, reference: str) -> str:

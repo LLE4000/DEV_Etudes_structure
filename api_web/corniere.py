@@ -752,8 +752,8 @@ def _rubrique_charge(c: Dict, res: Dict) -> str:
                "l'avertissement rouge « Cornière longue » le dit avec les deux largeurs."))
          + _duo(("X", "X charge", C.num(["X"], c["X"], "mm"), "La distance du nu du mur (le dos de l'aile verticale) à la ligne d'action "
                  "de R. Elle doit porter sur la partie droite de l'aile horizontale : e + r < X − dx, et X + dx ≤ aile."),
-                ("dx", "± dx jeu", C.num(["dx"], c["dx"], "mm"), "Le jeu de position de la charge, dans les DEUX sens : le moteur calcule "
-                 "la cornière pour la charge à X − dx, X et X + dx (trois positions) et chaque grandeur vérifiée garde la plus défavorable — "
+                ("dx", "± dx jeu", C.num(["dx"], c["dx"], "mm"), "Le jeu de position de la charge, dans les DEUX sens : la cornière est "
+                 "calculée pour la charge à X − dx, X et X + dx (trois positions) et chaque grandeur vérifiée garde la plus défavorable — "
                  "l'ENVELOPPE, avec la combinaison qui la donne. 0 : le classeur exactement (Xj = 0 dans la note validée).")))
     a = ("a", "a appui", C.num(["a"], c["a"], "mm", auto=f"auto {C.nb(c['L'])}"), "La largeur d'appui réelle de la charge ; "
          "vide = L. Si a + 2·Xe < L, l'aile horizontale ne travaille que sur L_eff = min(L ; a + 2·Xe) (diffusion à 45° jusqu'au "
@@ -1195,8 +1195,8 @@ def _volets(res: Dict, nom: str) -> str:
                        "formule": "taux P1 ≤ taux historique", "valeur": f"{_pct(gd['taux_equilibre_P1'])}", "limite": f"{_pct(gd['taux_historique'])}",
                        "taux": None, "niveau": "r" if gd["depasse"] else "c", "etat_txt": "plus sévère" if gd["depasse"] else "du côté sûr"})
         texte = ('<div class="ck-autres">Dans chaque mode, le résultat montre en information le taux maximal de l\'autre mode (sur le cas de '
-                 'contrôle du classeur : historique 88,86 %, équilibre P0 76,91 %). En mode historique, le moteur calcule aussi l\'équilibre P1 '
-                 '(pivot e/2, u<sub>V</sub> = e/2) : s\'il donne un taux plus grand sur l\'aile verticale (ancrage bas), la méthode historique n\'est plus '
+                 'contrôle du classeur : historique 88,86 %, équilibre P0 76,91 %). En mode historique, l\'équilibre P1 '
+                 '(pivot e/2, u<sub>V</sub> = e/2) est calculé aussi : s\'il donne un taux plus grand sur l\'aile verticale (ancrage bas), la méthode historique n\'est plus '
                  'du côté sûr et un avertissement rouge le dit.</div>')
         out += C.fenetre_calcul("s2", f"{nom} · comparaison des modes", sous, hyps, lc, "", texte,
                                 colonnes=("Mode", "Ce qu'on compare", "Valeur", "Référence", "Taux"))

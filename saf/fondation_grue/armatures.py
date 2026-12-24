@@ -93,9 +93,9 @@ def hors_domaine(el: Dict) -> Optional[str]:
     if lits:
         return lits
     if el["dalle"]["beton"] not in DE.classes_beton():
-        return f"le béton {el['dalle']['beton']} n'est pas dans le moteur Dalles"
+        return f"le béton {el['dalle']['beton']} n'est pas dans le calcul des dalles"
     if h_plafond(el) > H_MAX_MOTEUR:
-        return f"h > {H_MAX_MOTEUR / 100:.2f} m : hors du moteur Dalles".replace(".", ",")
+        return f"h > {H_MAX_MOTEUR / 100:.2f} m : hors du calcul des dalles".replace(".", ",")
     return None
 
 
@@ -550,7 +550,7 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
     if any(t["etat"] == "nok" for t in tranchant.values()):
         alertes.append(("Effort tranchant : τ > τ_adm — épaissir la dalle", "r"))
     if not all(treillis["ok_min"].values()):
-        alertes.append(("Treillis sous le minimum du moteur (A_s,min) : choisir un treillis plus fort", "r"))
+        alertes.append(("Treillis sous le minimum A_s,min : choisir un treillis plus fort", "r"))
     # (audit du 28/11/2026, SAFSOL-01 : une maille plus grossière que celle des efforts sous-estime M et V à d — les
     #  armatures ne sont alors jamais « conformes »)
     if modele["maille"] > PR.MAILLE_EFFORTS_MAX + 1e-9:

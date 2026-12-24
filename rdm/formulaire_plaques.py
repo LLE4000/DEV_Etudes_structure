@@ -57,7 +57,7 @@ METHODES = {
     "navier": ("Double série de Navier (§ 28)",
                ("w(x, y) = 16·q/(π⁶·D) · Σ_m Σ_n sin(m·π·x/a)·sin(n·π·y/b) / (m·n·(m²/a² + n²/b²)²), m, n = 1, 3, 5, …",
                 "M_x = −D·(∂²w/∂x² + ν·∂²w/∂y²) ; M_y = −D·(∂²w/∂y² + ν·∂²w/∂x²)",
-                "Le moteur la calcule en plus de la série de Lévy (ci-dessous) et affiche l'écart entre les deux.")),
+                "Elle est calculée en plus de la série de Lévy (ci-dessous) ; l'écart entre les deux s'affiche.")),
     "levy": ("Série simple de Lévy (§§ 30, 41-48)",
              ("w = Σ_m [p_m + Y_m(y)]·sin(m·π·x/a), m = 1, 3, 5, … ; p_m = 4·q·a⁴/(π⁵·m⁵·D) : la bande x = 0…a sous q",
               "Y_m(y) = C₁·e^(−α·y) + C₂·α·y·e^(−α·y) + C₃·e^(−α·(b − y)) + C₄·α·(b − y)·e^(−α·(b − y)), α = m·π/a",
@@ -67,7 +67,7 @@ METHODES = {
                       ("w = w_appuyée(q) + Σ_bords encastrés Σ_m E_m·w_m : la plaque appuyée sous q, plus des moments répartis "
                        "M(s) = Σ_m E_m·sin(m·π·s/ℓ) le long de chaque bord encastré",
                        "Les coefficients E_m annulent la rotation de chaque bord encastré : un système linéaire (36 termes par bord).",
-                       "Les séries de la plaque appuyée sont celles de Lévy ; le moteur recalcule avec la moitié des termes et affiche l'écart.")),
+                       "Les séries de la plaque appuyée sont celles de Lévy ; le calcul est refait avec la moitié des termes, et l'écart s'affiche.")),
 }
 
 

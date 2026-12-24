@@ -22,10 +22,10 @@ from . import saf_armatures as SA
 N = C.NBSP
 FACES_TXT = {"inf": "bas", "sup": "haut"}
 
-PIED = ("La bande est calculée par le moteur des dalles comme une section b × h, avec ce que le principe y pose : le "
+PIED = ("La bande est calculée comme une dalle, section b × h, avec ce que le principe y pose : le "
         "treillis de chaque face et le renfort qui gouverne (n barres dans la bande, à l'axe du treillis de sa direction). "
-        "M⁺ et M⁻ sont pris dans la même section (ils ne sont pas au même endroit de la bande : côté sécurité). Le moteur "
-        "Dalles y applique toute sa méthode, dont le minimum 0,25·A<sub>s,req</sub> de la face opposée et le maximum "
+        "M⁺ et M⁻ sont pris dans la même section (ils ne sont pas au même endroit de la bande : côté sécurité). Le calcul "
+        "des dalles s'y applique en entier, dont le minimum 0,25·A<sub>s,req</sub> de la face opposée et le maximum "
         "0,04·b·h ; h est lu au cm inférieur (d côté sécurité), A<sub>s,min</sub> au cm supérieur. "
         "h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ h équivaut à d<sub>min</sub> = h<sub>u,min</sub> ≤ d = h − y<sub>G</sub> : "
         "la ligne Hauteur du principe.")
@@ -182,8 +182,8 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
             if not hyps:
                 hyps = D._hypotheses(s["resultat"]["dalle"], s["resultat"]["materiaux"])
         ok = [s for _, s in gr["sections"] if not s.get("hors")]
-        sous = (f"b × h = {ok[0]['b']}{C.NBSP}×{C.NBSP}{ok[0]['h']}{C.NBSP}cm · {efforts_txt(ok[0])} · moteur Dalles" if len(ok) == 1
-                else f"{len(gr['sections'])} bandes · moteur Dalles")
+        sous = (f"b × h = {ok[0]['b']}{C.NBSP}×{C.NBSP}{ok[0]['h']}{C.NBSP}cm · {efforts_txt(ok[0])} · calcul des dalles" if len(ok) == 1
+                else f"{len(gr['sections'])} bandes · calcul des dalles")
         out += C.fenetre_calcul(gr["ident"], f"Bandes {C.esc(gr['nom'])} · section de calcul", sous, hyps, lignes, detail,
                                 pied=C.aide(PIED))
     return out
@@ -196,7 +196,7 @@ def verifs_note(el: Dict, fer: Dict, ef: Dict, largeur: float, figure: Callable[
     diagramme de couverture, puis chaque vérification (ses formules, son verdict). ``figure(svg, nom)`` pose un dessin à la
     largeur de la colonne, ``riche(html)`` rend un texte riche de la note (ses indices composés), ``tex(s)`` une formule."""
     out = []
-    intro = riche("Chaque bande est calculée par le moteur des dalles comme une section b × h — ses formules sont "
+    intro = riche("Chaque bande est calculée comme une dalle, section b × h — ses formules sont "
                   "celles de la note des dalles. " + PIED.split(". ", 1)[1])
     leg = figure(_legende(ef, largeur), "Couverture : légende")
     for gr in groupes(fer, ef):

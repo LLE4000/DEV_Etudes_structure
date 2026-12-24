@@ -716,7 +716,7 @@ chk("l'en-tête de la vue : la section, la bande, les matériaux et la direction
     "commune nomme chaque armature une fois)",
     "<b>Section A</b><span>· 100 × 20 cm · C30/37 · B500 · principale Y</span>" in ent
     and 'class="l2"' not in ent and 'class="l3"' not in ent and 'class="lg"' not in ent and "Treillis" not in ent
-    and ent.count("<span><i>") == 5 and "<sub>x,inf</sub><b>28,0</b>" in ent and "<i>V</i><b>60,0</b>" in ent, ent[:400])
+    and ent.count("<span><i>") == 5 and "<sub>x,inf</sub><b>28</b>" in ent and "<i>V</i><b>60</b>" in ent, ent[:400])          # (étape 5 : telles que saisies)
 rub1 = re.search(r'<div class="sec[^"]*" data-sec="dl".*?(?=<div class="sec[^"]*" data-sec="so")', don, re.S).group(0)
 # (13/11/2026, § 8.2) la rubrique 1 en SYMBOLES : le type en deux segments sans libellé (« Dalle pleine » · « Prédalle »), b
 # (son ⓘ : la bande de calcul de 1 m), h, c — le mot au survol du symbole ; plus de case « Verrouiller » (le cadenas de la ligne)
@@ -892,7 +892,7 @@ vj = rj["volets"][rj["volets"].index('data-calcul-id="s0-joint"') if 'data-calcu
 chk("la fenêtre de calcul du joint : l'axe des barres de couture (« sur la prédalle »), d, A_s,req, A_s,min, puis la longueur — "
     "l_b,rqd = Ø/4 · σ_sd / f_bd, l₀ = max(α6·l_b,rqd ; l₀,min), ⌈53,6⌉ → 55 cm, 110 cm en tout",
     "barres de couture, sur la prédalle" in rj["volets"] and "l<sub>b,rqd</sub>" in rj["volets"]
-    and "max(α6·l<sub>b,rqd</sub> ; l₀,min)" in rj["volets"] and "max(1,5 × 357 ; 200)" in rj["volets"]
+    and "max(α<sub>6</sub>·l<sub>b,rqd</sub> ; l<sub>0,min</sub>)" in rj["volets"] and "⌈l<sub>0</sub>⌉ au" in rj["volets"] and "max(1,5 × 357 ; 200)" in rj["volets"]
     and "⌈53,6⌉" in rj["volets"] and "55 cm · 110 cm en tout" in rj["volets"], re.findall(r"l<sub>b,rqd[^=]{0,80}", rj["volets"])[:2])
 chk("la HAUTEUR : la famille du joint gouverne (h_u,min + 7,5) — la ligne la dit « famille joint X », la fenêtre « le joint X gouverne »",
     "le joint X gouverne" in rj["volets"] and "famille joint X" in rj["volets"])
@@ -948,7 +948,7 @@ chk("(lot 6) l'option « Couture » des Options d'une prédalle : 1 · 5 · 10 c
     'data-chemin="pas_couture" data-sorte="choix" data-valeur="5.0"' in opt5 and re.search(r'class="on" data-chemin="pas_couture"[^>]*data-valeur="5\.0"', opt5)
     and "pas_couture" not in P.formulaire(P.nouvel_etat()) and m10 is None
     and [d_.get("pas_couture") for d_ in ep_["dalles"]] == [10.0, 10.0, 10.0] and m_t2 is None
-    and "60 cm · 120 cm en tout" in r10["volets"] and "⌈l₀⌉ au 10 cm" in r10["volets"]
+    and "60 cm · 120 cm en tout" in r10["volets"] and "⌈l<sub>0</sub>⌉ au 10 cm" in r10["volets"]
     and all(x and "Longueur des barres de couture : arrondie à 1 cm, 5 cm ou 10 cm" in x for x in refus_p) and ep_["pas_couture"] == 10.0
     and m_c is None and m_c2 is None and coulee_p["pas_couture"] == 10.0 and P._actif(coulee_p)["pas_couture"] == 10.0
     and relue_p["pas_couture"] == 10.0 and [d_["pas_couture"] for d_ in relue_p["dalles"]] == [10.0, 10.0]

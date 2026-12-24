@@ -91,7 +91,7 @@ def lire(document: Dict) -> Tuple[Dict, List[Dict]]:
     if not isinstance(document, dict):
         raise ErreurDocument("document attendu (dictionnaire)")
     if document.get("version", VERSION) != VERSION:
-        raise ErreurDocument(f"version {repete(document.get('version'))} : ce moteur lit la version {VERSION}")
+        raise ErreurDocument(f"version {repete(document.get('version'))} : le site lit la version {VERSION}")
     sig: List[Dict] = []
     doc = {"version": VERSION, "rho": RHO_DEFAUT, "g": G_DEFAUT, "unite": document.get("unite", "mm"), "objets": []}
     for cle, defaut in (("rho", RHO_DEFAUT), ("g", G_DEFAUT)):

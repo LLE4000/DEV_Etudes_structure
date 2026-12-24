@@ -93,7 +93,10 @@ def depuis_json(texte: str) -> Dict:
     """Une note relue : sa VERSION lue (``migration`` : une note de la version 1 est migrée, chaque cas garde son
     ``origine`` ; une version plus récente que le moteur est refusée), puis les clés manquantes complétées. Aucune clé de
     la note n'est ôtée (la vieille clé « cordons » des cordons libres devient « elements »)."""
-    d = json.loads(texte)
+    try:
+        d = json.loads(texte)
+    except ValueError:                                     # (le message de json est en anglais)
+        raise ValueError("ce n'est pas un fichier JSON") from None
     if not isinstance(d, dict) or "cas" not in d or not d["cas"]:
         raise ValueError("fichier de soudures sans cas")
     MG.migrer(d)

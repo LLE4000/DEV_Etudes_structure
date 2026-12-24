@@ -745,7 +745,7 @@ def compute(u0=None, materiau=None):
     eclatement = bool(tend) and u.typ_a == TYPE_TETE and c_min <= 0.5 * u.hef + 1e-9
     if c_min < 1.5 * u.hef:
         al("fend", "Bord du massif à moins de 1,5·hef : fendage (EN 1992-4 §7.2.1.7) et, pour une tige à tête à "
-           "moins de 0,5·hef du bord, éclatement latéral (§7.2.1.8) à justifier — le moteur ne les calcule pas.",
+           "moins de 0,5·hef du bord, éclatement latéral (§7.2.1.8) à justifier — non calculés ici.",
            False, ["bc_u", "lc_u", "hef"],
            f"c = {F(c_min, 0)} mm < 1,5·hef = {F(1.5 * u.hef, 0)} mm"
            + (f" (et ≤ 0,5·hef = {F(0.5 * u.hef, 0)} mm)" if c_min <= 0.5 * u.hef + 1e-9 else ""),

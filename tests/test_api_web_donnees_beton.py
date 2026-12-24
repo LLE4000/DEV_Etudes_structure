@@ -320,8 +320,8 @@ chk("la fiche : toutes les valeurs de C30/37, chacune à sa source",
     fiche == {"fck": "30", "fck,cube": "37", "fcm": "38", "fctm": "2,9", "fctk,0,05": "2,0", "fctk,0,95": "3,8", "Ecm": "33",
               "αb": f"{f['alpha_b']:.2f}".replace(".", ","), "μB500": "0,1709", "μB400": "0,1904",
               "τadm,I": "0,56", "τadm,II": "1,13", "τadm,IV": "2,26"}, fiche)
-chk("« tau_lim » du fichier est dit lu par aucun moteur (sa valeur, 0,70 N/mm², affichée comme telle)",
-    "« tau_lim »" in r0["resultat"] and "0,70" in r0["resultat"] and "n'est lu par aucun module de calcul" in r0["resultat"])  # (le harnais suit : « moteur » est un mot de développeur)
+chk("τ_lim de la liste du bureau est dit sans effet sur aucun calcul (sa valeur, 0,70 N/mm², affichée comme telle), sans nom de champ ni de fichier",
+    f"τ<sub>lim</sub>{C.NBSP}={C.NBSP}0,70" in r0["resultat"] and "n'entre dans aucun calcul" in r0["resultat"] and "tau_lim" not in r0["resultat"])  # (étape 5 : le harnais suit)
 r2 = saisir(E0, "classes/classe", "C40/50")
 chk("choisir C40/50 (Données) : la rangée surlignée et le verdict suivent",
     [n for on, n, _ in rangees(vue(r2, "tableau")["svg"]) if on] == ["C40/50"] and "Béton C40/50" in r2["resultat"])
@@ -413,7 +413,8 @@ chk("le fichier vide : « Tableaux du bureau à venir » dans la toile, le résu
     "Tableaux du bureau à venir" in t and "Tableaux du bureau à venir" in rk["resultat"] and "Tableaux du bureau à venir" in rk["donnees"])
 chk("… et AUCUNE valeur : ni case de tableau, ni nombre dans la toile, ni sélecteur de ligne",
     "<td" not in t and not re.search(r"\d", texte(t).replace("ancrages_recouvrements", "")) and "data-pk" not in rk["resultat"], texte(t)[:120])
-chk("la fenêtre dit le fichier à remplir et son format", 'id="ck-source"' in rk["volets"] and "ancrages_recouvrements.json" in rk["volets"])
+chk("la fenêtre dit les tableaux attendus et ce qu'ils contiendront, sans nom de fichier (étape 5 : le harnais suit)",
+    'id="ck-source"' in rk["volets"] and "tableaux attendus" in rk["volets"] and ".json" not in rk["volets"] + rk["resultat"] + rk["donnees"])
 PIEGE = '<img src=x onerror=alert(1)>'
 EXEMPLE = {"version": 1, "titre": "Exemple", "etat": "—", "aide": "",
            "tableaux": [{"cle": "forme_a", "titre": f"Forme A {PIEGE}", "grandeur": "l_x", "unite": "Ø", "source": f"essai {PIEGE}",
@@ -464,10 +465,10 @@ for nom, r in (("classes C30/37", r0), ("classes C40/50", r2), ("aciers B500", r
                ("armatures Ø16", r16), ("enrobages S4 · XC1", re_)):
     e = ecarts_formules(r["volets"])
     chk(f"{nom} : les formules réévaluées avec leurs valeurs écrites redonnent leur résultat", not e, e[:2])
-# (le harnais suit : la source se nomme dans les mots du bureau — « le calcul du module Poutre » — et non plus par le chemin
-# du code, relecture adverse du 07/11/2026)
-chk("la fenêtre a ses sources en tête (fichier, norme, calcul du module Poutre)", "beton_classes.json" in r0["volets"]
-    and "EN 1992-1-1:2004, tableau 3.1" in texte(r0["volets"]) and "le calcul du module Poutre" in r0["volets"])
+# (le harnais suit : la source se nomme dans les mots du bureau — ni chemin du code, relecture adverse du 07/11/2026, ni nom de
+# fichier, ni « module », lot DH, étape 5)
+chk("la fenêtre a ses sources en tête (la liste du bureau, la norme, le calcul des poutres)", "<b>liste du bureau</b>" in r0["volets"]
+    and "EN 1992-1-1:2004, tableau 3.1" in texte(r0["volets"]) and "comme le calcul des poutres" in r0["volets"] and ".json" not in r0["volets"])
 
 # ================================================================================================ 8. saisies
 print("\n=== 8 · Saisies, refus, échappement, consultations")

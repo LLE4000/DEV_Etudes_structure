@@ -454,10 +454,10 @@ def lot6_sections():
     g_o = by["BY1"]["section"]["grandeurs"]
     chk("L6-4 réactions × 2,05 (dalle 10,70) : la hauteur tient (99 %) mais en haut des bandes BY le minimum 0,25·A_s,req de la face "
         "opposée (le bas) dépasse le treillis — le principe dimensionne chaque face seule et ne le voyait pas ; la section le voit : alerte "
-        "rouge « Bande BY1, armature supérieure Y : sous le minimum 0,25·A_s,req de la face opposée (moteur Dalles) »",
+        "rouge « Bande BY1, armature supérieure Y : sous le minimum 0,25·A_s,req de la face opposée (calcul des dalles) »",
         f_o["hauteur"]["etat"] == "ok" and by["BY1"]["causes"] == {"sup_y": "opposee"} and by["BY1"]["faces"]["sup"]["renfort"] is None
         and g_o["As_min_opposee_sup_y"] > g_o["As_sup_y"] > g_o["As_min_base"]
-        and ("Bande BY1, armature supérieure Y : sous le minimum 0,25·A_s,req de la face opposée (moteur Dalles) — renforcer ou épaissir", "r")
+        and ("Bande BY1, armature supérieure Y : sous le minimum 0,25·A_s,req de la face opposée (calcul des dalles) — renforcer ou épaissir", "r")
         in f_o["alertes"] and f_o["etat"] == "nok", (by["BY1"]["causes"], [t for t, _ in f_o["alertes"]]))
     # h qui n'est pas un nombre entier de cm : d au cm inférieur, A_s,min au cm supérieur (comme le principe)
     e_h = projet(L=10.7, h=0.505)

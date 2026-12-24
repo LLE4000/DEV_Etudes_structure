@@ -191,6 +191,10 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   (« 11144,5 MPa » → « 11 144,5 MPa »), jamais un numéro de norme, une désignation, une date ni une édition (« mai 2018 »,
   « Ergon 2018 ») ; `C.terme_fx(t)` écrit ainsi chaque morceau d'une ligne de calcul (« 0,04 × 1 000 × 200 = 8 000 mm² » :
   « 1000 » s'y lisait à côté de « 8 000 »).
+- **Ni « le moteur », ni un nom de fichier, ni un texte de Python là où l'utilisateur lit** : l'écran nomme la chose (« le calcul des
+  dalles », « la liste du bureau »). Un mauvais fichier choisi — un PDF, une photo, un autre JSON — est refusé par une phrase du site
+  (« ce n'est pas un fichier JSON »), jamais par « Expecting value: line 1 column 1 ». `tests/test_reperes_ecrans.py` lit les motifs
+  partout et provoque ces refus dans chaque champ de fichier.
 - **Un refus répète la saisie telle que tapée** : `acier.ecriture.repete(v)` (moteur) et `beton.refus.repete(v)` (sa copie
   nommée, liée par un test) — la virgule, le signe « − », les milliers, jamais `repr`.
 - **Un état enregistré hors du millimètre** : une longueur gardée 6,0049 m (avant la règle du millimètre) calcule comme avant ;

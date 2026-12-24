@@ -116,7 +116,7 @@ def pc(v) -> str:
     if v is None:
         return "—"
     if isinstance(v, float) and math.isinf(v):
-        return "∞" if v > 0 else "-∞"
+        return "∞" if v > 0 else "−∞"
     return fr(v, 0 if v == int(v) else 1)
 
 
@@ -380,13 +380,15 @@ SYMBOLES = frozenset((
     "dc dn dw dm dh db dv ep es ex ey ew ec eb rc rp rb rs zc zp zeff zb yb yc wx wy wc wmax xmax ymax pmax qx qy qz aw "
     "nc np ns nf nr nt nv ntrous kc kb ks kr kw kt kcr kucr krot kser gh gv gp "                            # nombres, facteurs
     "Ac Aeff Af Ah Anet Ant Anv Ap As Av Avn Aw Cf Ecm Ed Rd Fb Fc Ff Fp Ft Fv Fw Fx Fy Fz Inet Ip It Iw Ix Iy Iz "
-    "Lb Lc Lcr Leff Lf Lj Lmin Lp Lw Mb Mc Mel Mg Mj Mpl Mw Mx My Mz Nb Nc Nnet Npl Nt Nu Nw Sj Tmax Vb Vc Veff Vn Vpl Vw Vx Vy "
-    "Vz Wel Wn Wnet Wpl").split())
+    "Lb Lc Lcr Leff Lf Lj Lmin Lp Lw Mb Mc Mel Mg Mj Mmax Mpl Mw Mx My Mz Nb Nc Nnet Npl Nt Nu Nw Sj Tmax Vb Vc Veff Vn Vpl Vw Vx Vy "
+    "Vz Wel Wn Wnet Wpl FT1 FT2 FT3 NT").split())
 _UNITES_MOTS = frozenset(("kN", "kNm", "kNmm", "MPa", "GPa", "kPa", "daN", "MN", "MNm", "Nm", "Nmm", "kWh", "kVA", "kW"))
 _GREC = "σητγαμβφχψλτρεξκℓ"
 # les efforts et les résistances (« VEd », « MRd », « FEd ») : deux capitales puis une minuscule, la forme d'un sigle (« HEa »)
-_EFFORT = re.compile(r"[FNVMTHRQGPmnvqpsE](?:Ed|Rd|Rk|Ek)|FT(?=,)")
-_JETON = re.compile(rf"(?<![^\W\dΣΔ])(?<![.,²³⁰])(?<!\.\d)(?!ex(?:\.| æquo))([A-Za-z{_GREC}])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")
+_EFFORT = re.compile(r"[FNVMTHRQGPmnvqpsE](?:Ed|Rd|Rk|Ek)|F[CT](?=,)")
+# (un symbole peut porter son argument, « Mw(x) », « FT,Rd(rangée) » ; « ln( », « max( » sont des fonctions)
+_JETON = re.compile(rf"(?<![^\W\dΣΔ])(?<![.,²³⁰])(?<!\.\d)(?!ex(?:\.| æquo)|(?:ln|log|exp|sin|cos|tan|min|max|abs|sqrt)\()"
+                    rf"([A-Za-z{_GREC}])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?!\w)")
 _SIGLE = re.compile(r"[A-Z]{2,}\d*[A-Za-z]?|[A-Z]\d+[A-Za-z]?[A-Z0-9]*")   # EC3, COMP, HEA, ELU, GL24h, BE500S ; M20, S355J0H, C30, P358, A1
 
 
@@ -415,6 +417,7 @@ def indices(s: str, autres=()) -> str:
     phrase du moteur. ``autres`` : les symboles propres à un moteur que la forme ne dit pas (« MS », « MP » des platines)."""
     s = re.sub(r"(σ['′])(v0)(?!\w)", r"\1_\2", s or "")                     # « σ'v0 » du sol : σ'_v0
     s = re.sub(r"(?<![\w.,])([A-Z]),(Ed|Rd)(?!\w)", r"\1\2", s)            # « F,Ed » du moteur : F_Ed
+    s = re.sub(r"(?<![\w.,])et(?= ?[=+×] ?[\w(])|^et$", "e_t", s)          # la pince « et = min(e1,t ; 5d) » : jamais la conjonction
     s = re.sub(r"(?<!\w)([A-Z])⁰([A-Za-z]+(?:,[A-Za-z0-9]+)*)(?!\w)", r"\1_\2⁰", s)       # « N⁰Rk,c » : N_Rk,c⁰
     # un exposant (« Fz² ») n'empêche pas l'indice : il est mis de côté le temps de la règle (² et ³ sont des \w)
     s = s.replace("²", "\x01").replace("³", "\x02").replace("⁰", "\x03")
@@ -431,7 +434,8 @@ def indices(s: str, autres=()) -> str:
 _GRAND = re.compile(r"(?<![\w.,:§\u202f])(\d{4,})(?!(?![²³⁴])[\w:.]|-\d|\u202f\d)")              # (« 1100³ » : un nombre et sa puissance)
 _SIGNE_AVANT = re.compile(r"(?:[=×+−√≤≥<>]\s*|\S·|\S/|\s/\s)$")
 _SIGNE_APRES = re.compile(r"^(?:,\d|\s*[=×≤≥<>²³⁴]|\s[+−]\s|·\S|/\S|\s/\s|\s(?:k?N|k?Nm|mm|cm|m|MPa|GPa|kPa|kg|%)(?![A-Za-z]))")
-_NOM_AVANT = re.compile(r"[A-Z]{2,}\s?(?:[\d-]+/)*$|(?<!\d)\d{1,2}/(?:\d{1,2}/)?$|\d×$")
+_NOM_AVANT = re.compile(r"[A-Z]{2,}\s?(?:[\d-]+/)*$|(?<![\d,])\d{1,2}/\d{1,2}/$|\d×$")
+_MOIS_AVANT = re.compile(r"(?<![\d,/])(?:0?[1-9]|1[0-2])/$")            # (« 11/2026 » ; « 42,5/68438 » est un quotient)
 
 
 def _se_groupe(s: str, m) -> bool:
@@ -440,7 +444,9 @@ def _se_groupe(s: str, m) -> bool:
     if _NOM_AVANT.search(avant) or re.match(r"×\d|\s(?:AA|[ABMR])(?!\w)", apres):          # (« 1000 AA », « 1100 M » : un HE du menu)
         return False
     n = m.group(1)
-    return not (len(n) == 4 and n[:2] in ("18", "19", "20")) or bool(_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres))
+    if len(n) != 4 or n[:2] not in ("18", "19", "20"):
+        return True
+    return not _MOIS_AVANT.search(avant) and bool(_SIGNE_AVANT.search(avant) or _SIGNE_APRES.match(apres))
 
 
 def milliers(s: str) -> str:

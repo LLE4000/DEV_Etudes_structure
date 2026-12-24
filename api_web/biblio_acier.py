@@ -125,9 +125,7 @@ PHRASE_BORNE = ("Au-delà de {t} mm, les tableaux de l'ANB continuent ; la rubri
                 "et du choix de profilé.")
 PRODUIT = "lamine"
 NUANCE_DEFAUT = "S355"          # la nuance ouverte par défaut ; ses paliers donnent les colonnes du tableau
-SOURCE_BQ = ("β_w (EN 1993-1-8 tableau 4.1) : la bibliothèque des moteurs d'assemblage, "
-             "de soudure et de garde-corps (extraite du corrigé de référence), qui ne garde de chaque acier "
-             "que son nom et β_w")
+SOURCE_BQ = "β_w (EN 1993-1-8 tableau 4.1) : la bibliothèque des assemblages, des soudures et du garde-corps"
 SOURCE_NO = "E (EN 1993-1-1 §3.2.6) et ε = √(235 / f_y) (tableau 5.2)"
 SOURCE_SOUDURE = ("EN 1993-1-8 §4.5.3.3 — f_vw,d = f_u / (√3 · β_w · γ_M2) ; γ_M2 des assemblages (ANB) ; "
                   "f_u de l'épaisseur retenue")
@@ -287,7 +285,7 @@ def _r_nuances(params: Dict, hote: str) -> Dict:
     th1 = ('<tr class="r1"><th class="nm" rowspan="2">Nuance<span class="u">désignation</span></th>'
            f'<th colspan="{len(fy_cols)}" title="{C.esc("R_eH minimale selon l’épaisseur nominale t — " + REGLE_ANB)}">f<sub>y</sub> · MPa · t (mm)</th>'
            f'<th colspan="{len(fu_cols)}" title="{C.esc("R_m minimale selon l’épaisseur nominale t — " + REGLE_ANB)}">f<sub>u</sub> · MPa · t (mm)</th>'
-           + _th_haut("β_w", "", "facteur de corrélation des soudures d'angle (EN 1993-1-8 tableau 4.1) — bibliotheques.json")
+           + _th_haut("β_w", "", "facteur de corrélation des soudures d'angle (EN 1993-1-8 tableau 4.1)")
            + _th_haut("ε", court_ep, f"√(235 / f_y), f_y du palier retenu ({paliers[ep]} mm) — EN 1993-1-1 tableau 5.2")
            + "</tr>")
     # (la bande d'épaisseur de f_y s'allume par la case choisie — js/biblio.js, axes « lc » ; celle de f_u, qui a ses

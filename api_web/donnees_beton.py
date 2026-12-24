@@ -832,7 +832,7 @@ def _r_ancrages(c: Dict) -> Dict:
                            "<b>conditions</b> : béton, acier, adhérence, forme des barres…",
                            "<b>colonnes</b> : les diamètres ; <b>lignes</b> : un libellé et une valeur par colonne (null : case vide)")))])
         return {"ligne": None, "titre_ligne": "Tableau", "table": f'<div class="db-vue db-attente">{corps}</div>',
-                "legende": d["etat"], "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen,
+                "legende": "longueurs d'ancrage et de recouvrement", "verdict": verdict, "fiche": fiche, "messages": messages, "fenetre": fen,
                 "vues_plus": [], "phrase": f"<b>{etat}</b>", "sources": ["Tableaux du bureau, fournis par l'ingénieur : à venir"]}
     i = _ligne_ancrage(c, t)
     li = t["lignes"][i]

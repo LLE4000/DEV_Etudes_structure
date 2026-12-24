@@ -80,7 +80,7 @@ VOLET = [
                  "Bords appuyés et encastrés sans paire opposée appuyée (dont la plaque encastrée sur quatre bords) : superposition de Timoshenko — "
                  "plaque appuyée + moments de bord en séries, rotations annulées.",
                  "Quatre bords appuyés : la double série de Navier est calculée en plus et comparée.",
-                 "Le nombre de termes est fixé ; le moteur recalcule avec la moitié des termes et affiche l'écart."]),
+                 "Le nombre de termes est fixé ; le calcul est refait avec la moitié des termes, et l'écart s'affiche."]),
     ("Non pris en charge", ["Un bord libre dont les deux bords voisins ne sont pas tous deux simplement appuyés (console, coin libre, trois bords "
                             "encastrés et un libre…) : pas de solution classique en série simple.",
                             "Charges partielles, ponctuelles ou hydrostatiques ; appuis ponctuels ; plaques épaisses ; grandes flèches.",

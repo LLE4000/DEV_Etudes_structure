@@ -106,7 +106,7 @@ def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> Dict:
     largeur = bd["largeur"]
     b_cm = int(round(largeur * 100))
     if abs(b_cm - largeur * 100) > 1e-6 or not DE.B_MIN <= b_cm <= DE.B_MAX:
-        return {"bande": nom, "hors": f"largeur de bande {RF.nombre(largeur)} m hors du moteur Dalles"}
+        return {"bande": nom, "hors": f"largeur de bande {RF.nombre(largeur)} m hors du calcul des dalles"}
     ax = AR.axe_bande(bd)
     faces = {}
     for face in FACES:
@@ -115,7 +115,7 @@ def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> Dict:
         if rs:
             r = _gouverne(rs)
             if r["n"] > DE.N_MAX:
-                return {"bande": nom, "hors": f"{r['n']} barres dans la bande : plus que le moteur Dalles n'en compte ({DE.N_MAX})"}
+                return {"bande": nom, "hors": f"{r['n']} barres dans la bande : plus que le calcul des dalles n'en admet ({DE.N_MAX})"}
             cs, m = r["cle_section"], r["m_dim"]
         else:
             r = None
@@ -231,5 +231,5 @@ def alerte(sections: List[Dict]) -> List[tuple]:
             if k == "minimum":
                 continue
             out.append((f"Bande {s['bande']}, armature {FACE_TXT[c.split('_')[0]]} {c[-1].upper()} : {MOTS_CAUSE[k]} "
-                        "(moteur Dalles) — renforcer ou épaissir", "r"))
+                        "(calcul des dalles) — renforcer ou épaissir", "r"))
     return out

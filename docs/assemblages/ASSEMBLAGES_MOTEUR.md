@@ -1001,8 +1001,10 @@ substitutions et ses cas), `tests/test_api_web_assemblages*.py` (écran = `ecran
   pouvait pas passer sur une phrase, qui gardait « Mj,Rd », « fjd » bruts. `commun.indices` la remplace : un jeu FERMÉ de symboles
   (`SYMBOLES`) et ceux que leur forme dit (une virgule d'indice, une capitale ou un chiffre dans l'indice, une base grecque) — 14 062
   symboles sans indice sur les écrans de référence, aucun ensuite. Elle sert à tout le site.
-- **Une unité** : « kN·m » partout (les moteurs écrivent « kNm » ; l'écran le compose), « N/mm² » avec « N/mm² », les **milliers** groupés
-  (« 11 144,5 MPa », « 22 300 mm² », « y = −200 mm » : `commun.milliers`, le signe « − » par `net`).
+- **Une unité** : « kN·m » partout (les moteurs écrivent « kNm » ; l'écran le compose), « N/mm² » à la place de leur « MPa », les **milliers** groupés
+  (« 11 144,5 N/mm² », « 22 300 mm² », « y = −200 mm » : `commun.milliers`, le signe « − » par `net`).
+- **Une valeur reprise garde ses chiffres** : dans les éclisses, « M_g = 54,679 kN·m » a trois décimales parce que les lignes suivantes le
+  reprennent ainsi (« 54,679 × 10³ × 42,5/68 438 ») : la règle des valeurs reprises, celle du bois et du béton jeune.
 - **Une rangée** : k_1 s'écrit à trois décimales pour la platine et pour l'élément porteur (« 2,500 »).
 - **Les menus écrivent la désignation** (« L90×90×10 »), leur valeur garde la clé (`libelle_option`) : le cliquet des désignations est à 0.
 - « Domaine résistant (Mx, My) » devient « Domaine résistant, deux moments » : un titre se met en capitales, un symbole non.

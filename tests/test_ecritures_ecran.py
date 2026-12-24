@@ -9,12 +9,14 @@ les données, les résultats, les vues, les dessins, les fenêtres), et rougit q
    qu'on a tapées (``commun.num(…, nd=)``, ``commun.saisie(x, nd)``) ;
 2. un SYMBOLE s'y lit sans son indice (« VEd », « fub/γM2 » à côté de V_Ed) ou avec le TIRET BAS de la notation interne (« d = h −
    y_G ») : les règles de l'écran, ``commun.indices`` et ``commun.symb_math``, ne doivent plus rien avoir à changer dans ce que l'œil
-   lit ;
+   lit ; et, sans passer par la liste de l'écran, le même symbole ne s'y lit pas avec ET sans son indice (« Mmax » à côté de M_max :
+   ``regle_grandeur.deux_notations``) ;
 3. un RÉSULTAT porte les décimales d'une saisie (trois au moins, et cinq chiffres significatifs au moins : « 12,192 j »,
    « 18,964 kg/m »). Un TERME d'une formule écrite avec ses valeurs garde les siens (il faut refaire le calcul à la main), et un
    résultat REPRIS dans la formule suivante aussi (décision D4 a : la même valeur sur sa ligne et dans la suivante) ;
 4. un nombre d'au moins quatre chiffres s'y lit SANS son espace des milliers (« 0,04 × 1000 × 200 = 8 000 mm² ») : la règle de
-   l'écran, ``commun.milliers``, ne doit plus rien avoir à grouper — dessins compris.
+   l'écran, ``commun.milliers``, ne doit plus rien avoir à grouper, et la lecture propre de la garde (``regle_grandeur.colles``, qui
+   n'appelle pas cette règle) ne voit aucun nombre collé dans une formule — dessins compris.
 
 La lecture et les règles : tests/outils_gardes/regle_grandeur.py. Les exceptions sont NOMMÉES par nature (``EXCEPTIONS``), chacune
 sert ; ce qu'une autre part de l'étape corrige en même temps est nommé dans ``EN_ATTENTE`` — la fusion la VIDE.
@@ -121,6 +123,11 @@ def juger(module: str, rep: dict, connues: set, servies: set, attendues: set) ->
             attendues.add((1, module, sym))
         elif not excuse(1, module, f"{txt} |", servies):
             out.append((1, (sym, ecrits), f"{ecrits}   ← " + "  ;  ".join(x[0][:110] for x in e.values())))
+    for mot, sym, ch, ctx in RG.deux_notations(rep):
+        if (2, module, mot) in EN_ATTENTE:
+            attendues.add((2, module, mot))
+        elif not excuse(2, module, f"{ch} | {mot} | {ctx}", servies):
+            out.append((2, (mot, sym), f"{mot} à côté de {sym} — {ch} : …{ctx}…"))
     for ch, h in RG.fragments(rep):
         for sym, ctx in RG.bruts(h) + RG.tirets(h):
             if (2, module, sym) in EN_ATTENTE:
@@ -228,6 +235,11 @@ def temoins() -> None:
     chk("règle 2 voit « fu », « βw », « γM2 », « Lcr », « VEd,1 » ; elle laisse un symbole indexé, une nuance, un mot, un espacement",
         b["σ_c ≤ fu/(βw·γM2)"] == ["fu", "βw", "γM2"] and b["Lcr = 4,00 m"] == ["Lcr"] and b["VEd,1"] == ["VEd,1"]
         and not (b["N_Ed ≤ N_b,Rd"] or b["HEA 300 · S355 · C30/37 · M20 · EC3"] or b["vérifiées, arrêts, ex. une dalle"] or b["Ø12 e15"]), b)
+    dn = [[x[0] for x in RG.deux_notations({"ok": True, "resultat": h})] for h in (
+        "<p>M<sub>max</sub> = 3 kN·m</p><p>H = Mmax/Y</p>", "<p>F<sub>T,Rd</sub></p><p>FT,Rd(rangée) ≥ T</p>", "<p>L<sub>2</sub></p><p>L = L2 = 6 m</p>",
+        "<p>H<sub>2</sub> = 5 kN</p><p>le hourdis H2, et le reste</p><p>e<sub>t</sub></p>", "<p>e<sub>t</sub> = 5d</p><p>w·(et + p), et = min(e ; 5d)</p>")]
+    chk("règle 2 : la garde voit le même symbole avec et sans son indice SANS la liste de l'écran (« Mmax », « FT,Rd(rangée) », « L = L2 ») ; elle "
+        "laisse un nom (« le hourdis H2 ») et la conjonction « et »", dn == [["Mmax"], ["FT,Rd"], ["L2"], [], ["et"]], dn)
     con = RG.saisies({"L": 7.2, "p": "12,345"})
     tp = {t: [x[0] for x in RG.trop_precises(t, con)] for t in ("t = 0 + (10,729 − 0) / 0,88 = 12,192 j", "w = 95,0018 kN", "p = 12,345 m", "η = 44,463 / 58,025 = 76,6 %",
                                                                 "M_w = 28,331 kN·m | M1 = 28,331 + 88 × 45/10³ = 32,291 kN·m")}
@@ -238,6 +250,10 @@ def temoins() -> None:
                                                            "EN 1993-1-8:2005 · DIN 1025/1026 · HEA 1000 · 10/11/2026 · (…, mai 2018) · Ergon 2018 · Panneau 1250×625×18")}
     chk("règle 4 voit « 1000 » d'une formule, « 1100³ », « H 1100 » ; elle laisse une norme, une désignation, une date, une édition",
         [len(v) for v in ml.values()] == [1, 3, 1, 0], ml)
+    cl = {t: [t[a:b] for a, b in RG.colles(t)] for t in ("54,679 × 10³ × 42,5/68438 = 58,96", "63,82/1870 + 54,679/105,97", "max(1527 ; 0)/259,2",
+                                                         "10/11/2026 · 11/2026 · DIN 1025/1026 · (Clapeyron, 1857) · 0,44 €/kWh (2025) · 1000×443 · EN 1993-1-1")}
+    chk("règle 4 : la garde lit aussi les nombres collés d'une formule SANS la règle de l'écran (« 42,5/68438 », que cette règle prenait pour une date)",
+        list(cl.values()) == [["68438"], ["1870"], ["1527"], []], cl)
     # les écrivains
     chk("un champ a SES décimales, et le texte les mêmes : « 0,50 » pour 0,5 tapé (nd = 2), « 0,905 » pour 0,905",
         'value="0,50"' in C.num(["q"], 0.5, "kN/m", nd=2) and C.saisie(0.5, 2) == "0,50" and 'value="0,905"' in C.num(["q"], 0.905, "kN/m", nd=2)
