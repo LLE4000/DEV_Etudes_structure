@@ -29,8 +29,9 @@ PLATINE LATÉRALE (en applique sur le nez de dalle, le cas des balcons) : la pla
 verticale, le montant est soudé LE LONG de sa face par deux cordons longitudinaux (C8 du
 module Soudures), deux rangées horizontales de n chevilles à e_x l'une de l'autre (la haute
 tendue, la basse en appui), les colonnes à e_y de part et d'autre du montant. Au centre de la
-platine : M = P·(H + d_h + b_p/2) (d_h la descente du dessus de dalle au haut de la platine),
-l'arrachement P (normal à la platine) et le cisaillement V (vertical, et horizontal à l'angle).
+platine : M = P·(H + d_h + b_p/2) + N_v·(t_p + h/2) (d_h la descente du dessus de dalle au haut de la
+platine ; la charge verticale N_v agit dans l'axe du montant), l'arrachement P (normal à la platine) et le
+cisaillement V (vertical, et horizontal à l'angle, P₂, qui agit au même bras t_p + h/2).
 Couple d'ancrages : z = e_x, Z = M/z + P/2, F_t = Z/2 (les deux colonnes voisines du montant ; à
 quatre par rangée, les deux autres ne comptent qu'au cisaillement) ; F_v = V/(2n) ; la platine fléchit en
 console HORIZONTALE du nu du montant à la colonne tendue : m = e_y/2 − b/2 − 0,8·a·√2,
