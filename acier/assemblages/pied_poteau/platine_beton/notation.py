@@ -91,6 +91,7 @@ TITRES_ALERTES = {
     "massif": "Impossible — la platine déborde du massif",
     "hef_hc": "Impossible — la tige traverse le massif (hef ≥ hc)",
     "hef_enr": "Enrobage sous la tige inférieur à 40 mm (EC2 §4.4.1.3)",
+    "eta_ucr": "Impossible — τRk,ucr (non fissuré) plus petite que τRk (fissuré)",
     "files": "Plus de deux files : rangées traitées tige par tige",
     "dist_e": "Tab. 3.3 — pince des tiges au bord de la platine",
     "dedans": "Impossible — tige dans le vide du profil creux",

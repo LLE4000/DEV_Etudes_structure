@@ -312,15 +312,18 @@ def arrachement_tete(d, d_h, fck, fiss, g_Mc):
     return dict(NRk=NRk, NRd=NRk / g_Mc, Ah=Ah, k2=k2)
 
 
-def entraxes_np(d, hef, tau, tau_ucr=0.0):
+def entraxes_np(d, hef, tau, tau_ucr=0.0, fiss=True):
     """Les entraxes critiques scr,Np à essayer d'une tige scellée, ``[(d'où il vient, mm)]`` (EN 1992-4 §7.2.1.6) :
-    7,3·d·√τRk,ucr ≤ 3·hef, ou, τRk,ucr non donnée, ses deux bornes (``adherence_eta``)."""
+    7,3·d·√τRk,ucr ≤ 3·hef ; τRk,ucr non donnée, en béton NON fissuré, la ``tau`` saisie est elle (« nonf ») ; en béton
+    fissuré, ses deux bornes (``adherence_eta``)."""
     maxi = 3.0 * hef
-    return [("ucr", min(7.3 * d * math.sqrt(tau_ucr), maxi))] if tau_ucr > 0 else \
-        [("3hef", maxi), ("tau", min(7.3 * d * math.sqrt(max(tau, 0.0)), maxi))]
+    scr = lambda t: min(7.3 * d * math.sqrt(max(t, 0.0)), maxi)  # noqa: E731
+    if tau_ucr > 0 or not fiss:
+        return [("ucr", scr(tau_ucr)) if tau_ucr > 0 else ("nonf", scr(tau))]
+    return [("3hef", maxi), ("tau", scr(tau))]
 
 
-def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0):
+def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0, fiss=True):
     """Tige post-installée SCELLÉE : rupture combinée par arrachement et
     cône de béton — EN 1992-4 §7.2.1.6. N⁰Rk,p = π·d·hef·τRk (τRk : valeur
     caractéristique de l'ETA pour l'état du béton), scr,Np = 7,3·d·√τRk,ucr ≤
@@ -329,17 +332,18 @@ def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0):
     N⁰Rk,p·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np. ψg,Np (effet de groupe, ≥ 1)
     est pris à 1, du côté de la sécurité.
 
-    ``tau_ucr`` nulle, « non donnée » : scr,Np = 3·hef, sa borne la plus grande,
+    ``tau_ucr`` nulle, « non donnée », en béton non fissuré : ``tau`` est cette
+    adhérence. En béton fissuré : scr,Np = 3·hef, sa borne la plus grande,
     qui réduit l'effet de groupe et l'effet des bords ; quand les tractions sont
     très inégales, ψec,Np remonte avec scr,Np et c'est la borne la plus petite,
     7,3·d·√τRk, qui est défavorable : on garde le plus petit des deux NRk,p (le
-    minimum sur toute la plage). ``scr_par`` dit laquelle : « ucr », « 3hef » ou
-    « tau ». Jusqu'au 24/12/2026 τRk (fissuré) servait à scr,Np : un entraxe
+    minimum sur toute la plage). ``scr_par`` dit laquelle : « ucr », « nonf »,
+    « 3hef » ou « tau ». Jusqu'au 24/12/2026 τRk (fissuré) servait à scr,Np : un entraxe
     critique jusqu'à 1,4 fois trop court, un groupe trop résistant.
     Retourne aussi la résistance d'UNE tige seule (ni bord ni groupe)."""
     N0 = math.pi * d * hef * tau
     seule = N0 / g_Mc
-    bornes = entraxes_np(d, hef, tau, tau_ucr)
+    bornes = entraxes_np(d, hef, tau, tau_ucr, fiss)
     if not x_t:
         return dict(NRk=0.0, NRd=0.0, actif=False, N0=N0, scr=bornes[0][1], ccr=bornes[0][1] / 2.0, seule=seule,
                     scr_par=bornes[0][0])

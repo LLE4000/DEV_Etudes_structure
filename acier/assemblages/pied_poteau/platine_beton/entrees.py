@@ -349,7 +349,8 @@ GROUPES = [
                h="Valeur de l'ETA de la tige scellée, pour l'état du béton (fissuré ou non) et la classe retenue."),
             _c("eta_tau_ucr", "τRk,ucr — adhérence en béton non fissuré C20/25 (ETA, 0 = non donnée)", "n", un="MPa",
                si=lambda u: eta(u) and est_complet(u),
-               h="Elle fixe l'entraxe critique scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef, même en béton fissuré ; 0 : 3·hef."),
+               h="Elle fixe l'entraxe critique scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef, même en béton fissuré ; 0 : 3·hef, ou la valeur τRk si le "
+                 "béton est non fissuré."),
             _c("eta_k1", "k1 — cône de béton (ETA)", "n", si=lambda u: eta(u) and est_complet(u),
                h="Facteur k1 (kcr fissuré, kucr non fissuré) de l'ETA ; 7,7 / 11,0 à défaut (EN 1992-4)."),
             _c("eta_nrks", "NRk,s — acier en traction (ETA, 0 = calcul)", "n", un="kN",

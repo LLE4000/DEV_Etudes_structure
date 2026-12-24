@@ -154,8 +154,9 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   (§7.2.1.4, `k1 = 7,7 / 11` — valeurs indicatives des fixations
   post-installées, gardées par prudence pour une tige coulée en place —,
   `Ac,N` = la réunion des carrés de `3·hef` centrés sur les tiges tendues,
-  `ψM,N = 1` ; des tiges à `3·hef` ou plus ne font pas un groupe, chacune est
-  jugée dans son propre cône), arrachement de la tête (§7.2.1.5) ou adhérence de la crosse
+  `ψM,N = 1` ; quand des cônes ne se touchent pas, tiges à `3·hef` ou plus,
+  chaque groupe séparé, ou chaque tige, est jugé aussi dans son propre cône),
+  arrachement de la tête (§7.2.1.5) ou adhérence de la crosse
   (EC3 §6.2.6.12 sur EC2 §8.4.2, `η1 = 0,7` ; la crosse est exclue au-delà
   de `fyb = 300 MPa`, §6.2.6.12(5)),
   rupture du bord (§7.2.2.5, rangée voisine du bord, trous normaux),
@@ -164,8 +165,8 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   `k1`, `NRk,s`, `VRk,s`) : arrachement combiné du groupe (§7.2.1.6,
   `N⁰Rk,p = π·d·hef·τRk`, `scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef` avec l'adhérence
   en béton **non fissuré C20/25**, même si le béton est fissuré ; `τRk,ucr` non
-  donnée : `scr,Np = 3·hef`, ou `7,3·d·√τRk` quand des tractions très inégales
-  le rendent plus défavorable ; `ψg,Np = 1`
+  donnée : `√τRk` en béton non fissuré ; en béton fissuré `scr,Np = 3·hef`, ou
+  `7,3·d·√τRk` quand des tractions très inégales le rendent plus défavorable ; `ψg,Np = 1`
   conservatif), cône avec le `k1` de l'ETA, résistance d'une tige seule
   bornée par `π·d·hef·τRk/γMc` dans le tronçon en T, pry-out
   `k8·min(NRk,c ; NRk,p)` du groupe entier (§7.2.2.4). Les facteurs `k9`

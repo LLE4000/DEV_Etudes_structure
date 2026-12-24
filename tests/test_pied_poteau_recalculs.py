@@ -430,8 +430,9 @@ def aire_comptee(xs, ys, cote, bc, lc, pas=10.0):
 
 
 def taux_cone(R):
-    """Le taux du cône sans le moteur, groupe par groupe : deux tiges tendues sont du même groupe quand leurs carrés de 3·hef se
-    recouvrent, de proche en proche ; l'aire est comptée maille par maille. Le plus grand ΣT/NRd,c."""
+    """Le taux du cône sans le moteur : toutes les tiges tendues, puis groupe par groupe — deux tiges tendues sont du même groupe quand
+    leurs carrés de 3·hef se recouvrent, de proche en proche ; l'aire est comptée maille par maille. Le plus grand ΣT/NRd,c, et le
+    nombre de tiges de ce groupe (0 : toutes)."""
     u, s = R.u, 3 * R.u.hef
     k = [(t["x"], t["y"], t["T"]) for t in R.tiges if t["T"] > 1e-9]
     g = list(range(len(k)))
@@ -441,14 +442,14 @@ def taux_cone(R):
                 if max(abs(a[0] - b[0]), abs(a[1] - b[1])) < s:
                     g[i] = g[j] = min(g[i], g[j])
     taux = []
-    for q in set(g):
-        x, y, T = zip(*[p for p, z in zip(k, g) if z == q])
+    for q in [None] + sorted(set(g)):
+        x, y, T = zip(*[p for p, z in zip(k, g) if q is None or z == q])
         ex, ey = (abs(sum(a * f for a, f in zip(v, T)) / sum(T) - sum(v) / len(v)) for v in (x, y))
         bord = min(min(u.bc_u / 2 - abs(a) for a in x), min(u.lc_u / 2 - abs(b) for b in y))
         N = (7.7 * math.sqrt(30) * u.hef ** 1.5 * aire_comptee(x, y, s, u.bc_u, u.lc_u) / s ** 2 * min(1, 0.7 + 0.3 * bord / (s / 2))
              * min(1, 0.5 + u.hef / 200) / (1 + 2 * ex / s) / (1 + 2 * ey / s) / 1.5 / 1e3)
-        taux.append((sum(T) / N, len(T)))
-    return max(taux)
+        taux.append((sum(T) / N, len(T) if q is not None and len(T) < len(k) else 0))
+    return max(taux, key=lambda q: q[0] - 1e-9 * q[1])
 
 
 def ch_cone():
@@ -497,7 +498,7 @@ def ch_cone():
         "VÉRIFIÉ (« Conforme » à 94,7 % en jugeant la somme des trois)",
         pres(c.Ed, max(t["T"] for t in P.tiges), 1e-12) and pres(c.Rd, N1, 1e-9) and pres(c.eta, 1.0655, 1e-3) and not P.verified
         and "Cônes séparés, tige (x −200, y −200) = 41,9 kN" in c.vals, f"{c.Ed} / {c.Rd} ; {P.statut}")
-    rnd, fautes, vus = random.Random(23), [], {1: 0, 2: 0, 3: 0, 4: 0}
+    rnd, fautes, vus = random.Random(23), [], {0: 0, 1: 0, 2: 0, 3: 0}
     with rapide():
         for _ in range(60):
             v = dict(NU, perim=EN.PERIM_TOUT, tp_u=30, a_w=10, d_h=60, hc_u=1000, hef=rnd.choice([100, 120, 140, 160, 200]),
@@ -509,7 +510,7 @@ def ch_cone():
                 vus[n] += 1
                 fautes += [] if pres(R.ck["cone"].eta, q, 1e-9) else [(v, R.ck["cone"].eta, q)]
     chk("soixante pieds au hasard, cônes séparés, par paires ou d'un seul tenant : le taux du moteur est celui du groupe le plus sollicité, "
-        "recompté à part", not fautes and vus[1] >= 8 and vus[2] >= 5 and vus[3] + vus[4] >= 5, f"{vus} ; {len(fautes)} : {fautes[:1]}")
+        "recompté à part", not fautes and vus[0] >= 5 and vus[1] >= 5 and vus[2] >= 1, f"{vus} ; {len(fautes)} : {fautes[:1]}")
 
 
 # =====================================================================================================================
@@ -783,6 +784,17 @@ def ch_scellee():
     chk("l'état du constat : NRk,p = 202,7 kN, taux 1,110, refusé ; sans τRk,ucr, scr,Np = 3·hef, le même ici",
         all(pres(R.ck["pull"].Rd, NRk / 1.5, 1e-9) and pres(R.ck["pull"].eta, 1.1098, 1e-4) and not R.verified for R in (A, B))
         and (A.pull["scr_par"], B.pull["scr_par"]) == ("ucr", "3hef"), f"{A.ck['pull'].Rd} {B.ck['pull'].Rd} / {NRk / 1.5}")
+    # à la main, béton NON fissuré (« Non »), τRk = 10 : c'est τRk,ucr, scr,Np = 7,3·24·√10 = 554 mm ; hef = 300 : N⁰Rk,p = 226,2 kN,
+    # NRk,p = 226,2·(954/554)² = 670,7 kN, 400 kN de traction : 400·1,5/670,7 = 0,895 (1,271 et refusé avec 3·hef)
+    s, w = 7.3 * 24 * math.sqrt(10), dict(v, fiss=EN.NON, eta_k1=11, hef=300, N_Ed=-400, eta_tau=10)
+    N, D = complet(**w), complet(eta_tau_ucr=10, **w)
+    chk("béton non fissuré : la τRk saisie est τRk,ucr, scr,Np = 554 mm, taux 0,895 — le même en la donnant deux fois",
+        pres(N.ck["pull"].Rd, math.pi * 24 * 300 * 10 * ((400 + s) / s) ** 2 / 1.5 / 1e3, 1e-9) and pres(N.ck["pull"].eta, 0.895, 1e-3)
+        and N.ck["pull"].eta == D.ck["pull"].eta and N.pull["scr_par"] == "nonf", f"{N.ck['pull'].eta} {N.pull['scr']}")
+    I = [complet(eta_tau_ucr=t, **v) for t in (1, 4.9, 5, 10)]
+    chk("τRk,ucr plus petite que la τRk du béton fissuré : refusée et nommée ; égale ou plus grande, non",
+        [any(a.id == "eta_ucr" and a.block for a in R.alerts) for R in I] == [True, True, False, False] and not any(R.verified for R in I[:2])
+        and not any(a.id == "eta_ucr" for a in N.alerts), str([R.statut for R in I]))
     lu = EN.charger_json({k: x for k, x in dict(EN.defaults(), mode=EN.MODE_COMPLET, **v).items() if k != "eta_tau_ucr"})
     chk("une note d'avant n'a pas τRk,ucr : elle se rouvre « non donnée », donc 3·hef ; le champ n'existe que pour une tige scellée en "
         "vérification complète", lu["eta_tau_ucr"] == 0 and EN.champ_visible(lu, "eta_tau_ucr")

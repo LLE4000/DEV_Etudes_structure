@@ -262,6 +262,12 @@ def compute(u0=None, materiau=None):
            "de propreté (EN 1992-1-1 §4.4.1.3(4)).", False, ["hef", "hc_u"],
            f"hc − hef = {ES.saisie(u.hc_u - u.hef, 0)} mm < {F(ENROBAGE_FOND, 0)} mm", dims=["hef"], elems=["anchors", "pedestal"])
 
+    # le béton non fissuré tient mieux une tige scellée : une τRk,ucr plus petite que la τRk du béton fissuré est une erreur de
+    # saisie (valeurs inversées ?), et un entraxe critique trop court en sortirait (24/12/2026)
+    if u.typ_a == TYPE_ETA and R.fiss and 0 < u.eta_tau_ucr < u.eta_tau - 1e-9:
+        al("eta_ucr", "Adhérence plus petite en béton non fissuré qu'en béton fissuré : valeurs de l'ETA à contrôler.", True,
+           ["eta_tau", "eta_tau_ucr"], f"τRk,ucr = {ES.saisie(u.eta_tau_ucr, 1)} MPa, τRk = {ES.saisie(u.eta_tau, 1)} MPa", elems=["anchors"])
+
     # ------------------------------------------------- aire efficace (EC3)
     R.c = CP.c_bande(u.tp_u, R.fy_p, R.fjd, gM0)
     plaque = (-u.bp_u / 2, -u.lp_u / 2, u.bp_u / 2, u.lp_u / 2)
@@ -731,12 +737,13 @@ def compute(u0=None, materiau=None):
     k1_eta = u.eta_k1 if R.eta and u.eta_k1 > 0 else None
 
     def groupe_tendu(calcul, *entraxes):
-        """Le groupe d'ancrages tendus le plus sollicité (``composants.groupes_ancrages``) : des tiges dont les cônes se
-        touchent ; à l'entraxe critique, chaque tige est seule et porte son propre effort. Le cas courant : un seul
-        groupe, toutes les tiges tendues. Rend ``(ΣT en kN, résistance, ce qu'on en dit)``."""
+        """Le groupe d'ancrages tendus le plus sollicité : toutes les tiges tendues et, quand des cônes ne se touchent pas,
+        chacun de leurs groupes séparés (``composants.groupes_ancrages``) — à l'entraxe critique, une tige est seule et porte
+        son propre effort. Rend ``(ΣT en kN, résistance, ce qu'on en dit)``."""
         x, y = [t["x"] for t in tend], [t["y"] for t in tend]
         pire = None
-        for g in sorted({tuple(g) for s in entraxes for g in CP.groupes_ancrages(x, y, s)}, key=lambda g: (-len(g), g)) or [()]:
+        for g in sorted({tuple(range(len(tend)))} | {tuple(g) for s in entraxes for g in CP.groupes_ancrages(x, y, s)},
+                        key=lambda g: (-len(g), g)):
             ts = [tend[i] for i in g]
             ex, ey = CP.excentrement([t["T"] for t in ts], [t["x"] for t in ts], [t["y"] for t in ts])
             r = calcul([t["x"] for t in ts], [t["y"] for t in ts], ex, ey)
@@ -768,13 +775,14 @@ def compute(u0=None, materiau=None):
         R.pull = None
     elif R.eta:
         T_ad, ad, dit_ad = groupe_tendu(lambda x, y, ex, ey: CP.adherence_eta(R.d_a, u.hef, u.eta_tau, x, y, u.bc_u, u.lc_u, ex, ey, gMc,
-                                                                              u.eta_tau_ucr),
-                                        *[s for _par, s in CP.entraxes_np(R.d_a, u.hef, u.eta_tau, u.eta_tau_ucr)])
+                                                                              u.eta_tau_ucr, R.fiss),
+                                        *[s for _par, s in CP.entraxes_np(R.d_a, u.hef, u.eta_tau, u.eta_tau_ucr, R.fiss)])
         R.pull = ad
         ck("pull", "Ancrages", "Arrachement combiné du groupe tendu (tige scellée, ETA)", T_ad,
            ad["NRd"] / 1e3 if ad["actif"] else None, "kN", REF_924 + " §7.2.1.6", "EC", bool(tend),
            "NRk,p = π·d·hef·τRk·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np ; "
            + {"ucr": "scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef (béton non fissuré C20/25)",
+              "nonf": "scr,Np = 7,3·d·√τRk ≤ 3·hef (béton non fissuré)",
               "3hef": "scr,Np = 3·hef (τRk,ucr non donnée)",
               "tau": "scr,Np = 7,3·d·√τRk (τRk,ucr non donnée ; tractions inégales : plus défavorable que 3·hef)"}[ad["scr_par"]]
            + " ; NRd,p = NRk,p/γMc",
@@ -810,7 +818,7 @@ def compute(u0=None, materiau=None):
                              u.bc_u, u.lc_u, 0.0, 0.0, gMc, k1=k1_eta)
     # tige scellée : la plus petite des deux ruines du groupe entier, le cône ou l'arrachement combiné (24/12/2026)
     adh_all = CP.adherence_eta(R.d_a, u.hef, u.eta_tau, [t["x"] for t in R.tiges], [t["y"] for t in R.tiges], u.bc_u, u.lc_u,
-                               0.0, 0.0, gMc, u.eta_tau_ucr) if R.eta else None
+                               0.0, 0.0, gMc, u.eta_tau_ucr, R.fiss) if R.eta else None
     R.pull_groupe = adh_all
     po = CP.pryout(min(cone_all["NRk"], adh_all["NRk"]) if adh_all else cone_all["NRk"], u.hef, gMc)
     R.pryout = po

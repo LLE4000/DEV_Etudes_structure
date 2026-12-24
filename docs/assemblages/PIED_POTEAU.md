@@ -394,10 +394,11 @@ de 3).
 du massif (`composants._aire_projetee`, somme exacte de rectangles). Même règle pour l'arrachement combiné d'une tige scellée
 (carrés de `scr,Np`) et pour le pry-out (toutes les tiges).
 
-**Des cônes qui ne se touchent pas.** À l'entraxe critique ou au-delà, des tiges ne font pas un groupe : la somme de leurs
-tractions ne dit rien de la plus tendue. Les tiges tendues sont donc réunies de proche en proche tant que leurs carrés se
-recouvrent (`composants.groupes_ancrages`), chaque groupe est jugé seul, sous sa propre traction et son propre excentrement, et
-le plus sollicité gouverne ; la note et l'écran nomment ses tiges. Même règle pour une tige scellée, avec `scr,Np`.
+**Des cônes qui ne se touchent pas.** À l'entraxe critique ou au-delà, des tiges ne font plus un groupe : la somme de leurs
+tractions ne dit rien de la plus tendue. En plus de toutes les tiges tendues ensemble, chaque groupe séparé (des tiges réunies de
+proche en proche tant que leurs carrés se recouvrent, `composants.groupes_ancrages`) est jugé seul, sous sa propre traction et son
+propre excentrement ; le plus sollicité gouverne, et la note et l'écran nomment alors ses tiges. Même règle pour une tige scellée,
+avec `scr,Np`. Garder aussi la formule de tout le groupe est un choix prudent : aucun taux ne baisse.
 
 **Clause.** EN 1992-4 § 7.2.1.4 (cône), § 7.2.1.6 (arrachement combiné), § 7.2.2.4 (pry-out).
 
@@ -493,7 +494,9 @@ l'inverse : une `τRk` deux fois plus petite donne un entraxe critique 1,4 fois 
 bord sous-estimés.
 
 **Règle.** `scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef`, `τRk,ucr` l'adhérence en béton non fissuré C20/25, même si le béton est fissuré :
-un champ de plus (`eta_tau_ucr`), montré pour la seule tige scellée. Non donnée (0, et toute note d'avant) : `scr,Np = 3·hef`.
+un champ de plus (`eta_tau_ucr`), montré pour la seule tige scellée. Non donnée (0, et toute note d'avant), en béton NON fissuré : la
+`τRk` saisie est elle, `scr,Np = 7,3·d·√τRk`. Plus petite que la `τRk` du béton fissuré : refusée, nommée (`eta_ucr`) — le béton non
+fissuré tient mieux ; des valeurs inversées donneraient un groupe trop résistant. Non donnée, en béton fissuré : `scr,Np = 3·hef`.
 Ce n'est pas toujours la borne défavorable : quand les tractions sont très inégales, `ψec,Np` remonte avec `scr,Np` ; on garde
 alors la borne basse, `7,3·d·√τRk`, si elle donne moins (le minimum de `NRk,p` sur toute la plage est toujours à l'un des deux
 bouts). Le groupe ne résiste donc jamais plus qu'avec la valeur du document. `ψg,Np = 1` est gardé ; `ψsus` (traction
@@ -502,9 +505,10 @@ permanente) n'est pas calculé, la méthode le dit.
 **Clause.** EN 1992-4 § 7.2.1.6 ; exemple publié d'un logiciel d'ancrage (d = 16, `τRk,ucr = 14` : 437 mm).
 
 **Effet mesuré.** 4 M24 à ± 200, `hef = 160`, `τRk = 5`, N = −150 kN : `scr,Np` 392 → 480 mm, arrachement 93,3 % « Conforme » →
-111,0 %. M30, `hef = 240`, `τRk = 6`, N = −100, Mx = 40 : 97,4 → 108,5 %.
+111,0 %. M30, `hef = 240`, `τRk = 6`, N = −100, Mx = 40 : 97,4 → 108,5 %. Béton non fissuré, `hef = 300`, `τRk = 10`, N = −400,
+`τRk,ucr` non donnée : `3·hef` l'aurait refusé à 127,1 % ; 89,5 % avec la `τRk` saisie.
 
-**Contrôle.** L'exemple publié, l'état à la main, et des pieds au hasard : sans `τRk,ucr`, jamais plus de résistance qu'avec une
+**Contrôle.** L'exemple publié, l'état à la main (fissuré, non fissuré), et des pieds au hasard : sans `τRk,ucr`, jamais plus de résistance qu'avec une
 valeur de 1 à 3 fois `τRk`.
 
 ### 11.9 Pied soulevé avec un petit moment : l'équilibre existe

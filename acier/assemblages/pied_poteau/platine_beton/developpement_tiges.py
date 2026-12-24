@@ -274,8 +274,9 @@ def _scr_np(R, p):
         return [Texte("τRk,ucr (béton non fissuré C20/25) non donnée : scr,Np à sa borne la plus grande"),
                 Sub("scr,Np", "3*h", dict(h=("hef", u.hef)), p["scr"], "mm")]
     t = ("τRk,ucr", u.eta_tau_ucr) if p["scr_par"] == "ucr" else ("τRk", u.eta_tau)
-    dit = [] if p["scr_par"] == "ucr" else [Texte("τRk,ucr (béton non fissuré C20/25) non donnée, tractions inégales : scr,Np à "
-                                                  "sa borne la plus petite, plus défavorable")]
+    dit = {"ucr": [], "nonf": [Texte("Béton non fissuré : la valeur τRk saisie est τRk,ucr")],
+           "tau": [Texte("τRk,ucr (béton non fissuré C20/25) non donnée, tractions inégales : scr,Np à sa borne la plus petite, plus "
+                         "défavorable")]}[p["scr_par"]]
     return dit + [Sub("scr,Np", "min(7.3*d*sqrt(t), 3*h)", dict(d=("d", R.d_a), t=t, h=("hef", u.hef)), p["scr"], "mm")]
 
 
