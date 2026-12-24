@@ -6,7 +6,7 @@ et à la note PDF (spécification de l'écran § 5, § 6, § 13 ; 04/12/2026). P
 
 - ``pieces`` : la pièce rapportée (un plat, un tube, un profilé) et son support (« âme », « platine », « paroi ») ;
 - ``bords`` : les arêtes candidates d'un préréglage (soudées ou libres), ``cordons`` : chaque cordon soudé, sa géométrie
-  DÉPOSÉE, ses portions EFFICACES (celles du calcul), sa gorge, son taux, son flux maximal, ses résultantes ;
+  DÉPOSÉE, ses portions EFFICACES (celles du calcul), sa gorge, son emprise, son taux, son flux maximal, ses résultantes ;
 - ``angles`` (passe arrêtée ⊘ ou continue ●), ``cotes`` (les cotes SAISIES, avec la clé du champ qui les porte) ;
 - ``charge`` (R, les efforts saisis, signés), ``G``, ``critiques`` (TOUS les ex æquo), ``stations`` (les flux du moteur) ;
 - ``ligne_charge``, ``bras``, ``moment_G``, ``hors_plan`` ; ``doublons`` (la portion commune) ; ``encarts`` (l'élévation
@@ -35,8 +35,9 @@ from acier.profiles.designation import ecrite
 from rdm import placement as PL
 
 from . import configurations as CF
+from . import libres as LB
 from . import topologie as TP
-from .affichage import nombre, taux_texte
+from .affichage import gorge_soudure, nombre, taux_texte
 
 RACINE2 = math.sqrt(2.0)
 PLATS = ("ligne", "paralleles", "rectangle", "c_gauche", "c_droit")
@@ -90,16 +91,39 @@ def exterieur(geo: Dict, f: float, cote: int) -> Tuple[float, float]:
     return (-g[0], -g[1]) if cote >= 0 else g
 
 
-def bande(geo: Dict, cote: int, largeur: float) -> List[Tuple[float, float]]:
-    """Le polygone d'une bande de cordon : la ligne de racine, puis la même décalée de ``largeur`` hors de la pièce."""
+def bande(geo: Dict, cote: int, largeur: float, rentre: float = 0.0) -> List[Tuple[float, float]]:
+    """Le polygone d'une bande de cordon : la ligne de racine, puis la même décalée de ``largeur`` hors de la pièce ; ``rentre`` : la
+    part de cette largeur qui est DANS la pièce (``emprise``)."""
     pts = echantillons(geo)
     n = len(pts) - 1
     dedans, dehors = [], []
     for i, P in enumerate(pts):
         u = exterieur(geo, i / n if n else 0.0, cote)
-        dedans.append((P[0], P[1]))
-        dehors.append((P[0] + u[0] * largeur, P[1] + u[1] * largeur))
+        dedans.append((P[0] - u[0] * rentre, P[1] - u[1] * rentre))
+        dehors.append((P[0] + u[0] * (largeur - rentre), P[1] + u[1] * (largeur - rentre)))
     return dedans + dehors[::-1]
+
+
+def emprise(soudure: str, a: float, arc: bool = False) -> Tuple[float, float]:
+    """(largeur, part DANS la pièce), mm, de ce qu'une soudure occupe en travers de sa ligne : un cordon d'angle, a·√2 hors de la
+    pièce ; une pénétration, sa profondeur ``a`` (p, ou l'épaisseur t) dans la pièce, depuis sa face (« partielle », la paroi d'un tube)
+    ou de part et d'autre de sa ligne (le plan moyen d'une pleine pénétration, la ligne d'un bout à bout). Avant la relecture du
+    24/12/2026, un plat de 20 à pleine pénétration était dessiné avec une bande de 28 mm hors du plat."""
+    if soudure == "angle":
+        return a * RACINE2, 0.0
+    return a, a if soudure == "partielle" or (soudure == "pleine" and arc) else a / 2.0
+
+
+def bande_cordon(c: Dict, geo: Dict, mini: float) -> List[Tuple[float, float]]:
+    """La bande d'un cordon ``c`` de la scène (son ``emprise``) le long de ``geo``, large de ``mini`` au moins."""
+    larg = max(c["emprise"][0], mini)
+    return bande(geo, c["cote"], larg, larg * c["emprise"][1] / c["emprise"][0] if c["emprise"][0] > 0.0 else 0.0)
+
+
+def _poids(r: Dict) -> bool:
+    """Une ligne de gorge du BORD d'une pleine pénétration (t/6 : ``cordon.lignes_pleine_penetration``) — un poids du calcul : le dessin
+    montre la soudure sur sa ligne du milieu."""
+    return bool(r.get("pleine")) and float(r.get("a") or 0.0) < 0.5 * float(r.get("t_piece") or 0.0)
 
 
 def geo_cordon(row: Dict) -> Dict:
@@ -170,14 +194,17 @@ def scene(cas: Dict, res: Dict, options: Optional[Dict] = None) -> Dict:
     taux_el = {d["index"]: d for d in (res.get("elements") or [])}
     # les bords et les cordons (cordons libres : un par élément saisi)
     if cas.get("config") == "C8":
+        saisis = LB.elements_c8(p)
         for b in TP.bords(p, rows):
             el = taux_el.get(b["index"], {})
-            eff = [b["geo"]] if el.get("ensemble") else [geo_cordon(r) for r in rows if r.get("element") == b["index"]]
+            sd = LB.soudure_de(saisis[b["index"]])
+            eff = [b["geo"]] if el.get("ensemble") or sd in LB.ENTIERES else [geo_cordon(r) for r in rows if r.get("element") == b["index"]]
             nom_aff = NOMS_BORDS.get(b["id"], b["nom"]) if sorte == "plat" else b["nom"]
             sc["bords"].append({"id": b["id"], "index": b["index"], "nom": nom_aff, "geo": b.get("arete") or b["geo"], "soude": b["soude"], "cote": b["cote"],
                                 "a": b["a"], "passe": b["passe"], "arete": b.get("arete"), "debut": b.get("debut"), "depose": b["geo"]})
             if b["soude"]:
                 sc["cordons"].append({"id": b["id"], "index": b["index"], "nom": nom_aff, "geo": b["geo"], "cote": b["cote"], "a": b["a"],
+                                      "emprise": emprise(sd, b["a"], b["geo"]["type"] == "arc"),
                                       "efficaces": eff, "l_depose": b["l_depose"], "l_eff": el.get("l_eff"), "taux": el.get("taux"),
                                       "q_max": el.get("q_max"), "F_integre": el.get("F_integre"), "M_G_integre": el.get("M_G_integre"),
                                       "arc": b["geo"]["type"] == "arc", "passe": b["passe"],
@@ -185,10 +212,11 @@ def scene(cas: Dict, res: Dict, options: Optional[Dict] = None) -> Dict:
         sc["angles"] = [dict(a, nom="-".join(NOMS_BORDS.get(x, x) for x in a["id"].split("-"))) for a in (res.get("angles") or [])]
     else:
         # un gabarit : ses cordons de calcul (efficaces), dessinés à leur place dans le plan de joint
-        for i, r in enumerate(rows):
-            g = geo_cordon(r)
+        for i, r in enumerate(x for x in rows if not _poids(x)):
+            g, a = geo_cordon(r), float(gorge_soudure(r) or 0.0)
+            sd = "partielle" if r.get("bande") else ("bout" if r.get("pleine") or r.get("bout_a_bout") else "angle")
             sc["cordons"].append({"id": f"c{i}", "index": i, "nom": r.get("chaine") or r["nom"], "geo": geo_depose(r), "cote": int(round(_cote_de(r))),
-                                  "a": float(r.get("a") or 0.0), "efficaces": [g], "l_depose": r.get("l"), "l_eff": r.get("l_eff"),
+                                  "a": a, "emprise": emprise(sd, a), "efficaces": [g], "l_depose": r.get("l"), "l_eff": r.get("l_eff"),
                                   "taux": r.get("taux"), "q_max": r.get("q_max"), "F_integre": r.get("F_integre"),
                                   "M_G_integre": r.get("M_G_integre"), "arc": g["type"] == "arc", "passe": r.get("passe") or ""})
     # les pièces
@@ -519,8 +547,7 @@ def obstacles_cordons(sc: Dict, k: float) -> List[Tuple[float, float, float, flo
     recouvre pas."""
     out = []
     for c in sc["cordons"]:
-        larg = max(c["a"] * RACINE2, 5.0 * k)
-        pts = bande(c["geo"], c["cote"], larg)
+        pts = bande_cordon(c, c["geo"], 5.0 * k)
         n = len(pts) // 2
         dedans, dehors = pts[:n], pts[n:][::-1]
         for i in range(n - 1):

@@ -291,17 +291,16 @@ def _cordons(out: List[str], pe: Peintre, sc: Dict, cas: Dict, eff: bool, k: flo
                        f'{pe.ligne(g["p1"], g["p2"], f"stroke={chr(34)}{GRIS}{chr(34)} stroke-width={chr(34)}1.4{chr(34)} stroke-dasharray={chr(34)}5 4{chr(34)} vector-effect={chr(34)}non-scaling-stroke{chr(34)}")}</g>')
     arcs_tube = s == "tube"
     for c in sc["cordons"]:
-        wb = max(c["a"] * SC.RACINE2, 5.0 * k)
         g = c["geo"]
         arete = next((b for b in sc["bords"] if b["id"] == c["id"]), None)
         corps = ""
         if arete and arete.get("arete"):
             corps += pe.ligne(arete["arete"]["p1"], arete["arete"]["p2"], f'stroke="{GRIS}" stroke-width="1.3" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"')
-        pts = SC.bande(g, c["cote"], wb)
+        pts = SC.bande_cordon(c, g, 5.0 * k)
         corps += (pe.poly(pts, f'fill="none" stroke="transparent" stroke-width="{_n(26 * k)}" stroke-linejoin="round"')
                   + pe.poly(pts, f'fill="{"#F7E7C4" if eff else ORANGE_C}" stroke="#D9B36B" stroke-width=".6" vector-effect="non-scaling-stroke"'))
         for e_ in c["efficaces"]:
-            corps += pe.poly(SC.bande(e_, c["cote"], wb), f'fill="{"#EDB65A" if eff else ORANGE}" stroke="{"#D9A04A" if eff else ORANGE_F}" stroke-width=".8" '
+            corps += pe.poly(SC.bande_cordon(c, e_, 5.0 * k), f'fill="{"#EDB65A" if eff else ORANGE}" stroke="{"#D9A04A" if eff else ORANGE_F}" stroke-width=".8" '
                                                            'vector-effect="non-scaling-stroke"')
         cle = f"{'arc' if c['arc'] else 'cordon'}:{c['id']}"
         nom = c["nom"]
