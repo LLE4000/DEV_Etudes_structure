@@ -565,8 +565,9 @@ def _hypotheses(res: Dict) -> List[str]:
     else:
         meth = f"Méthode <b>Eurocode</b> · γ<sub>Q</sub> = {C.nb(m.get('gamma_Q'))} · γ<sub>M0</sub> = {C.nb(m.get('gamma_M0'))}"
     # la valeur RETENUE pour l'ensemble et d'où elle vient ; chaque fenêtre de calcul dit la f_y de SON élément
+    hyp = FX.hypothese_soudure(res.get("fixation"))
     return [f"Acier <b>{C.esc(res['acier']['nuance'])}</b> · f<sub>y</sub> = {C.nb(fy)} N/mm²{C.esc(ET.origine_retenue(res['acier']))}", meth,
-            f"Flèche ≤ <b>{fl}</b>"]
+            f"Flèche ≤ <b>{fl}</b>"] + ([f"Soudure — {C.esc(hyp)}"] if hyp else [])
 
 
 def _optimaux(cas: Dict) -> Dict[str, Dict]:

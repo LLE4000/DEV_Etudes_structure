@@ -665,6 +665,33 @@ chk("SOUD-11 · garde-corps, montant SHS 40×40×2 (froid) : dit dans ses averti
     (g11["messages"], g11["statut"], s11["taux"], carte11[:300]))
 
 
+# ====================================================================== SOUD-17 — les tubes à coins formés à froid
+print("\n=== SOUD-17 — un tube carré ou rectangulaire formé à froid : l'aptitude de l'acier près des coins est une hypothèse dite ===")
+# EN 1993-1-8 §4.14 : à moins de 5·t d'un coin formé à froid, le soudage demande un rayon et une paroi du tableau 4.2, ou un acier apte.
+FROID = "acier apte au soudage près de ses coins, à confirmer (EN 1993-1-8 §4.14)"
+faux = []
+for nom, attendu in (("SHS 100x100x5 (froid)", True), ("RHS 100x50x4 (froid)", True), ("CHS 60.3x4 (froid)", False), ("SHS 100x100x5", False)):
+    c_ = cas("C6", {"profil": nom, "a": 4.0}, {"N": 50.0})
+    for x in (c_, PZ.personnaliser(c_)):
+        r = ET.verifier(x)
+        if (FROID in (ET.texte_hypothese(r["acier"]) or "")) != attendu or r["statut"] != ET.OK:
+            faux.append((nom, x["config"], ET.texte_hypothese(r["acier"]), r["statut"]))
+c17 = cas("C6", {"profil": "SHS 100x100x5 (froid)", "a": 4.0}, {"N": 50.0})
+chk("SOUD-17 · C6 et ses cordons libres : la ligne §4.14 pour un tube à coins formé à froid seulement, à l'écran et dans la note ; aucun verdict ne change", not faux
+    and FROID in texte("".join(str(v) for v in ecran(c17)[0].values())) and serre(FROID) in note_de(c17), faux)
+faux = []
+for nom, attendu in (("SHS 60x60x5 (froid)", True), ("RHS 50x30x3", False), ("Plat 60x12", False)):
+    for typ in ("soudee", "laterale"):
+        e17, g17 = garde_corps(nom, "angle", typ=typ)
+        with pymupdf.open(stream=GN.generer_note(e17), filetype="pdf") as d8:
+            pdf = serre("".join(p_.get_text() for p_ in d8))
+        vu = texte("".join(str(v) for v in GW.resultat(e17).values()))
+        if (FROID in vu, serre(FROID) in pdf) != (attendu, attendu) or any("4.14" in m for m in g17["messages"]):
+            faux.append((nom, typ, FROID in vu, serre(FROID) in pdf, g17["messages"]))
+chk("SOUD-17 · garde-corps, montant SHS 60×60×5 (froid), sur platine ou en nez de dalle : la ligne est dans les hypothèses de l'écran et de la note, pas dans les réserves ; "
+    "tube à chaud, plat : absente", not faux, faux[:2])
+
+
 # ====================================================================== bilan
 print(f"\nDurée : {time.time() - T0:.1f} s")
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

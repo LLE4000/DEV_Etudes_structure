@@ -687,6 +687,12 @@ def _paroi_profil(nom: str) -> Tuple[float, str]:
 
 PRODUITS = MA.PRODUITS                 # les produits de ``acier/materiaux.py`` (f_y, f_u selon le produit), sans copie
 
+# Un tube carré ou rectangulaire FORMÉ À FROID se soude jusqu'à ses coins (audit du 23/12/2026, SOUD-17) : à moins de 5·t d'un coin, le
+# §4.14 demande un rayon et une paroi du tableau 4.2, ou un acier dont l'aptitude est établie. L'acier du tube n'est pas saisi : une
+# hypothèse dite, jamais un verdict (``etat.texte_hypothese`` : l'écran et la note)
+COINS_A_FROID = ("SHS-F", "RHS-F")
+HYPOTHESE_FROID = "tube formé à froid : acier apte au soudage près de ses coins, à confirmer (EN 1993-1-8 §4.14)"
+
 
 def epaisseurs(config: Optional[str], p: Dict) -> Dict:
     """L'épaisseur nominale (mm) et le produit (« lamine », « creux_chaud », « creux_froid ») de chaque pièce — A le
@@ -730,7 +736,10 @@ def epaisseurs(config: Optional[str], p: Dict) -> Dict:
     if config == "C5":
         return {"A": lam(p.get("tp", 15.0)), "B": _paroi_profil(p["profil"])}
     if config == "C6":
-        return {"A": lam(p.get("tp", 15.0)), "B": _paroi_profil(p["profil"])}
+        out = {"A": lam(p.get("tp", 15.0)), "B": _paroi_profil(p["profil"])}
+        if _profil(p["profil"])["famille"] in COINS_A_FROID:
+            out["hypothese"] = HYPOTHESE_FROID
+        return out
     if config == "C7":
         return {"A": lam(p["t"]), "B": lam(p["t"])}
     if config == "C8":

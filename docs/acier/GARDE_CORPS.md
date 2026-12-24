@@ -623,6 +623,10 @@ ci-dessous).
   contact, les deux parois d'un tube, ou toute la largeur d'une section pleine.
 - La coupe sur la fixation et la ligne « m » de la note lisent la soudure choisie : pour ces sections, elles lisaient « a 4 »
   (et un cordon nul) quelle que soit la saisie.
+- **Dit, sans changer aucun taux** : une paroi de montant de moins de 2,5 mm, un plat, un rond ou une platine de moins de 4 mm sont
+  hors du domaine de l'EN 1993-1-8 (§4.1(1)) — un avertissement, à l'écran et dans la note (SOUDURES.md § 16, SOUD-11) ; un
+  montant carré ou rectangulaire formé à froid : une ligne d'hypothèse, l'acier apte au soudage près des coins est à confirmer
+  (§4.14, SOUD-17).
 
 Avant, la partielle et la pleine de ces sections étaient un cordon d'angle de gorge p, ou t, posé SUR la face.
 

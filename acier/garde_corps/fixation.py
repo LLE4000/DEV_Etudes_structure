@@ -233,6 +233,8 @@ def cas_soudure_laterale(sec: Dict, P_kN: float, P2_kN: float, Nv_kN: float, y_P
     cas["params"].update({"xR": 0.0, "yR": float(y_P), "zR": 0.0, "tp": float(tp), "nuance_A": nuance, "nuance_B": nuance,
                           "tA": float(tp), "tB": BI.epaisseur(sec)[0],      # l'épaisseur de chaque pièce : la platine A, le montant B
                           "creux_B": BI.est_creux(sec)})
+    if sec["famille"] in CF.COINS_A_FROID:
+        cas["params"]["hypothese_epaisseur"] = CF.HYPOTHESE_FROID             # les deux soudures suivent les coins du tube
     _poser_libre(cas, soud, lambda: (_longitudinaux(sec, soud, lw), {}))
     cas["efforts"] = {"N": P_kN, "Vx": P2_kN, "Vy": -Nv_kN, "Mx": 0.0, "My": 0.0, "Mz": 0.0}
     if meth.get("mode") == EUROCODE:
@@ -260,6 +262,13 @@ def verifier_soudure(cas: Dict) -> Dict:
     return {"res": res, "taux": res.get("taux_max"), "statut": res["statut"], "critere": g.get("critere", ""),
             "position": g.get("position", ""), "messages": list(res.get("messages", [])), "cas": cas,
             "reserves": [c["texte"] for c in rs], "regle_violee": any(c["etat"] == SCT.DEPASSE for c in rs)}
+
+
+def hypothese_soudure(fixation: Optional[Dict]) -> Optional[str]:
+    """L'hypothèse d'acier de la soudure du montant, telle que le module Soudures l'écrit (« tube formé à froid : … », §4.14) ; None sans
+    soudure vérifiée, ou sans hypothèse. Lue par l'écran et par la note."""
+    s = (fixation or {}).get("soudure") or {}
+    return SET.texte_hypothese((s.get("res") or {}).get("acier"))
 
 
 # ------------------------------------------------------------------ boulons, chevilles, platine
