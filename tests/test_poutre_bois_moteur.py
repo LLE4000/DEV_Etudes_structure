@@ -1047,13 +1047,15 @@ pn = M.normaliser(part)
 chk("une poutre partielle est complétée : la section par défaut de SON type (lamellé : 120 × 400), b et h déduits, les groupes aux défauts ; un entier devient un flottant",
     pn["section"] == "120x400" and (pn["b"], pn["h"]) == (120.0, 400.0) and pn["L"] == 6.0 and isinstance(pn["L"], float) and pn["charges"] == P0["charges"]
     and part == {"nom": "Seule", "classe": "GL24h", "L": 6}, pn)
-ancienne = [M.normaliser(dict(P0, charges={"nature": "chantier", "duree": "court", "psi2": x}))["charges"]["psi2"] for x in (0.0, 0, 0.2, None)]
-refusees = []
-for x in (0.3, 0.1, False):
+def psi_relu(x):
+    """ψ₂ d'une note « chantier » qui porte ``x`` dans le fichier, une fois relue ; le message si elle est refusée."""
     try:
-        refusees.append(M.normaliser(dict(P0, charges={"nature": "chantier", "psi2": x})))
+        return M.normaliser(dict(P0, charges={"nature": "chantier", "duree": "court", "psi2": x}))["charges"]["psi2"]
     except ValueError as e:
-        refusees.append("contredit la nature" in str(e))
+        return str(e)
+
+
+ancienne, refusees = [psi_relu(x) for x in (0.0, 0, 0.2, None)], ["contredit la nature" in str(psi_relu(x)) for x in (0.3, 0.1, False)]
 chk("une note d'avant le 24/12/2026 (chantier, ψ₂ = 0) est relue avec ψ₂ = 0,2 ; toute autre valeur contredit encore la nature",
     ancienne == [0.2] * 4 and refusees == [True] * 3, (ancienne, refusees))
 chk("la nature fixe la durée et ψ₂ absents (stockage → long terme, 0,8) ; la section standard fixe b et h absents",

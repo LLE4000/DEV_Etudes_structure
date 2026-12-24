@@ -979,6 +979,8 @@ def b19_tous_les_champs():
         if sain.get("statut") not in ("ok", "attention", "nok") or W.hors_bornes(e, cas(e)):
             return False, (t, sain, W.hors_bornes(e, cas(e)))
         for ch, dit, spec in champs_de(e):
+            if len(ko) > 2:                       # (sans la correction, une valeur absurde du fichier occupe plus de 10 Go : on s'arrête là)
+                return False, (vus, ko)
             vus["champs"] += 1
             for x in hors(spec):
                 vus["valeurs"] += 1
