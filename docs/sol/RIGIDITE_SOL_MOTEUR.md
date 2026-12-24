@@ -28,6 +28,11 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 > 7. **Un essai À frottement devient UNE couche par nature de sol**, à cheval sur l'assise : une veine molle plus mince que
 >    l'épaisseur minimale fond dans sa voisine, une argile dont la pointe croît reste une couche de treize mètres — k sort
 >    jusqu'à 2,5 fois trop grand sur les essais de test. Le site ne suit PLUS l'écran sur ce point : § 10.
+> 8. **L'unité écrite d'un essai est effacée** : qc est toujours lu en MPa, fs en kPa. En kg/cm², k sort dix fois trop grand,
+>    en kPa mille fois, sans un mot. Et le rapport de frottement (« Friction ratio (%) »), l'effort total (« Qt (kN) ») passent
+>    pour fs et pour qc. Le site ne suit PLUS l'écran sur ce point : § 13.1.
+> 9. **Un sondage sans k quitte l'« Enveloppe tous sondages » sans être nommé**, et son zéro ouvre chaque zone du zonage
+>    (« 0,00–22,64 »). Le site le nomme, met la note « À compléter » et écrit « — » : § 13.2.
 
 ## 1 · Ce qui est livré
 
@@ -40,6 +45,7 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 | `sol/qc_seul.py` | ce que le SITE ajoute pour un essai sans frottement (§ 9) : le tableau du laboratoire collé tel quel, les couches sur qc seul (naturelles, coupées à l'assise, affinées pour la fondation), M = a · qc, l'écart d'un tableau avec le calcul mesure par mesure. N'est PAS une copie de l'écran |
 | `sol/frottement.py` | ce que le SITE ajoute pour un essai À frottement (§ 10) : les couches de l'écran (Robertson) coupées à l'assise et affinées pour la fondation, aux deux bornes du module ; la profondeur sans mesure ; les lignes du tableau ; l'écart avec le calcul mesure par mesure. N'est PAS une copie de l'écran |
 | `sol/cotes.py` | ce que le SITE ajoute pour l'assise saisie en COTE (§ 11) : la profondeur d'assise de chaque sondage (terrain − assise), et le résultat de la fondation, chaque sondage calculé à la sienne. N'est PAS une copie de l'écran |
+| `sol/lecture.py` | ce que le SITE ajoute AVANT l'analyseur de l'écran (§ 13.1) : la colonne de chaque grandeur, son unité lue et convertie, une unité inconnue refusée, les bornes de ce qu'un cône mesure. N'est PAS une copie de l'écran |
 | `api_web/sol.py` | le module du site : état de la note (plusieurs fondations), cadre Données, résultat, fenêtres de calcul, vues |
 | `api_web/dessin_sol.py` | les graphiques et coupes en SVG (axes, graduations, légendes ; coupes à l'échelle) |
 | `site/web/css/modules/sol.css` | la feuille propre au module (k en grand, plages de k, cartes de couches, import, tableaux) |
@@ -48,6 +54,8 @@ forme dans `api_web/sol.py` (clé `sol`, établi `rigidite-sol`).
 | `tests/test_sol_qc_seul.py` | `sol/qc_seul.py` : l'ancien résultat (l'écran, inchangé) et le nouveau, la fidélité de k mesurée par le moteur, mutations, pureté |
 | `tests/test_sol_frottement.py` | `sol/frottement.py` : de même — l'écart de l'écran mesuré sur cinq essais de synthèse, la copie nommée de sa passe 1, la coupe, l'affinage, le préforage, la couche sans module, mutations, pureté |
 | `tests/test_sol_cotes.py` | `sol/cotes.py` : à profondeurs égales, le résultat du moteur clé pour clé (seize fondations, chaque branche de l'assemblage) ; à profondeurs différentes, chaque sondage à la sienne ; mutations du source, pureté |
+| `tests/test_sol_lecture.py` | `sol/lecture.py` (§ 13.1) : le même essai écrit en huit unités et donné de quatre façons rend le même k ; les titres de colonnes ; les refus ; la nappe à 0,00 m ; ce que l'analyseur lisait juste, au bit près ; mutations |
+| `tests/test_sol_reserves.py` | ce qui met un k en doute (§ 13.2 à 13.4) : huit causes lues partout — la note, le résultat, le zonage, la page reprise, le Générateur SAF —, k refait à la main, 120 notes tirées au hasard ; les théories d'une semelle qui n'est pas carrée ; mutations |
 | `site/web/verifier_site.js`, filtre « sol » | le parcours dans le navigateur aux trois formats : l'essai collé, l'aperçu, les couches, « Redécouper », la pression brute, puis l'essai à frottement (les noms de sol, la tourbe et son geste), puis l'assise en cote — la page contre le témoin à chaque pas |
 | `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 8) : les constats corrigés, l'ancien et le nouveau résultat de chacun |
 | `tests/reference_refonte/sol.json` | la photo gelée du module (`tests/test_reference_refonte.py sol`, 34 cas) : regelée trois fois le 03/12/2026, chaque raison écrite dans la photo (§ 9.3, § 10.4, § 11.4) |
@@ -75,7 +83,8 @@ Vesić et à l'ancienne formule E/(2B) (4) ; abaque des 21 sols de la base, k de
 1/k_eq = 1/k_c + 1/k_g (6).
 
 L'import d'un essai : GEF (colonnes et nappe du fichier), CSV (en-têtes reconnus), ou tableau collé (site seulement : le
-MÊME analyseur CSV ; sans en-tête, colonnes profondeur, qc, fs). Le découpage (`profil_depuis_cpt`) : Ic de Robertson point
+MÊME analyseur CSV ; sans en-tête, colonnes profondeur, qc, fs) ; sur le site, chaque colonne est d'abord reconnue à son titre
+et convertie de son unité (§ 13.1). Le découpage (`profil_depuis_cpt`) : Ic de Robertson point
 par point, regroupement sur la stabilité de Ic (finesse 0,10 à 0,60), fusion des couches plus minces que l'épaisseur
 minimale, modules M bas / M haut encadrés. « Remplir le tableau » : type de sol reconnu d'après la classe de Robertson,
 Rf = fs/qc, M bas arrondi au dixième, M haut gardé ; la nappe de l'aperçu reportée sur le sondage ET sur la fondation.
@@ -83,7 +92,7 @@ Rf = fs/qc, M bas arrondi au dixième, M haut gardé ; la nappe de l'aperçu rep
 Un essai SANS frottement (aucune mesure ne porte fs) ne passe plus par ce découpage (§ 9) : ses couches sont découpées sur
 qc seul et portent M = a · qc, a = 1,5 (bas) et 2,25 (haut).
 
-## 3 · La preuve de parité (`tests/test_sol_moteur.py` : 117 contrôles, 0 échec)
+## 3 · La preuve de parité (`tests/test_sol_moteur.py` : 118 contrôles, 0 échec)
 
 1. **Copies conformes** : `sol/base.py` et `sol/theorie.py` = les fichiers de l'écran octet pour octet (hors en-tête) ;
    chaque fonction de `sol/imports.py` a la source de celle de `sol_import.py`.
@@ -117,7 +126,8 @@ qc seul et portent M = a · qc, a = 1,5 (bas) et 2,25 (haut).
     SCIA, zonage, enveloppe, w et k au centre, z d'influence, q_net, tranches, chaque nombre de chaque avertissement, k
     des modes 3 à 6, tableau de l'abaque — sont ceux que l'écran rejoué affiche, à l'arrondi d'affichage près (le site
     écrit 2 397,10 où l'écran écrit 2397,10). Contre-épreuve : un k du verdict décalé d'un centième, la comparaison
-    rougit. C'est ce contrôle qui a trouvé le « 2.00 m » à l'anglaise des motifs d'arrêt (§ 6).
+    rougit. C'est ce contrôle qui a trouvé le « 2.00 m » à l'anglaise des motifs d'arrêt (§ 6). Un écart ASSUMÉ depuis le
+    24/12/2026, compté par la suite : un k qui n'est pas calculé (§ 13.2).
 
 Le site (`tests/test_api_web_sol.py`, 77 contrôles) : le k, le tassement, le zonage affichés sont ceux du moteur ; les cinq
 méthodes ; 14 saisies refusées avec un message qui nomme le champ, la valeur et la borne ; préremplissage au changement de
@@ -182,10 +192,12 @@ trié ✓/★ : ce module n'a aucun choix dans un catalogue à dimensionner (le 
    de l'aperçu d'import : l'Ic tracé peut différer des couches du tableau.
 8. **L'abaque n'applique pas la correction de forme** de Terzaghi (L n'est pas transmis à `k_terzaghi_taille`).
 9. **Mode 4 : B et L ne sont pas échangés** si L < B (seulement dans les modes 1 et 2) ; les formules élastiques n'utilisent
-   que B.
+   que B, au coefficient de forme du CARRÉ : pour une semelle allongée, leur k est surestimé (la ligne « souple » : +37 % à
+   L/B = 2, +88 % à L/B = 5). Le site écrit « semelle carrée » sur ces deux lignes dès que L ≠ B (§ 13.4).
 10. **Deux sondages du même nom** : le menu du graphique choisit par NOM, l'écran ne trace que le premier (le site choisit
     par position).
-11. **La nappe proposée à l'import** est celle de la fondation même quand la nappe n'y est pas cochée.
+11. **La nappe proposée à l'import** est celle de la fondation même quand la nappe n'y est pas cochée — et, avant le § 13.1,
+    même quand le fichier mesure la nappe à 0,00 m.
 12. **Les champs ramènent EN SILENCE une saisie hors bornes à la borne** (min_value, max_value des widgets : B ≥ 0,2 m,
     ν ≤ 0,49, γ de 8 à 26, finesse 0,10 à 0,60…) : le site REFUSE la saisie avec un message qui nomme le champ, la valeur et
     la borne (`rigidite.BORNES`, lues dans les widgets et contrôlées par le test).
@@ -203,6 +215,9 @@ trié ✓/★ : ce module n'a aucun choix dans un catalogue à dimensionner (le 
 17. **Un essai sans frottement devient UNE couche au qc moyen, sans module** (§ 9.1) — non conservatif.
 18. **Le tableau d'un laboratoire collé tel quel donne la COTE pour qc** (§ 9.1) — non conservatif.
 19. **« Un k élevé augmente les moments de pointe »** : l'inverse sous une charge (§ 9.1).
+
+Les défauts 20 à 24 (l'essai à frottement) sont au § 10.1 ; 25 à 28 (les unités et les titres d'un essai, la nappe à 0,00 m, le
+k qui n'est pas calculé) aux § 13.1 et 13.2.
 
 ## 6 · Relecture indépendante (07/11/2026)
 
@@ -369,7 +384,8 @@ Le découpage est fait pour UNE fondation. Si son assise ou sa taille change ens
 l'essai : à chaque affichage, le site recalcule l'écart du tableau avec le calcul mesure par mesure (`qc_seul.ecart_k`,
 sur les épaisseurs et les pointes du tableau) et, au-delà de 5 %, le dit dans la rubrique du sondage, avec le geste
 « Redécouper l'essai » (l'aperçu rouvert sur les mesures gardées). Mesuré sur le cas réel : la dalle remplacée par une
-semelle de 1 m, l'écart d'un des quatre sondages passe à −11 %.
+semelle de 1 m, l'écart d'un des quatre sondages passe à −11 %. *Depuis le 24/12/2026*, le résultat, le niveau de la note et la
+page reprise le disent aussi (§ 13.2).
 
 ### 9.3 · Le tri de l'écran (demande du propriétaire : « il y a plein de trucs, c'est compliqué à comprendre »)
 
@@ -604,7 +620,8 @@ Et `tests/test_sol_cotes.py` § 4, sur 60 cm de limon mou au-dessus d'un sable :
 
 - **La nappe** reste une PROFONDEUR, commune, comptée sous le terrain de chaque sondage. En cote, une nappe horizontale
   serait elle aussi à une cote : à faire si le bureau le demande (elle ne joue que sur σ'v0 — la profondeur d'influence).
-- **Un terrain sous l'assise** est calculé avec D = 0 et signalé ; l'écarter du résultat serait plus net.
+- **Un terrain sous l'assise** est calculé avec D = 0 et signalé ; l'écarter du résultat serait plus net. *Depuis le
+  24/12/2026*, le Générateur SAF le dit aussi (§ 13.2).
 
 
 ## 12 · L'écriture des saisies à l'écran et dans les dessins (lot DH, étape 4 — décision du bureau du 19/12/2026)
@@ -652,3 +669,142 @@ ses cases (`api_web/sol._vtab`, comme `commun.fenetre_calcul`) ; le PC et la tab
 `tests/outils_gardes/regle_tableau.py`, lue sur les tableaux de calcul de tous les modules par
 `tests/test_relations_ecrites.py` (avec son témoin), et la mesure à l'œil du harnais (`colonnes`, chaque fenêtre de calcul, aux
 cinq formats du harnais).
+
+## 13 · Second audit du 23/12/2026 : les unités d'un essai, et ce qui met un k en doute
+
+Sept constats confirmés, corrigés le 24/12/2026. Le moteur de l'écran (`sol/base.py`, `sol/theorie.py`, `sol/imports.py`,
+`sol/rigidite.py`) ne change pas : ce que le site ajoute est dans `sol/lecture.py` (neuf, bibliothèque standard seule) et
+dans `api_web/sol.py`. Une note déjà enregistrée garde ses k au centième ; son niveau et son zonage changent dans les seuls cas
+du § 13.2.
+
+### 13.1 · Lire un essai : l'unité, la colonne, la nappe (`sol/lecture.py`)
+
+25. **L'unité écrite était effacée** (GRUE-04). L'analyseur prend toujours la profondeur en m, qc en MPa, fs en kPa : la
+    parenthèse d'un titre y est retirée, l'unité de `#COLUMNINFO` lue puis oubliée. Le même essai (qc = 2,0 + 0,1·z MPa,
+    semelle 2 × 2 m à D = 1 m, q = 200 kPa) :
+
+    | qc écrit en | k avant [MN/m³] | k maintenant |
+    |---|---|---|
+    | MPa, MN/m², N/mm² | 1,85 à 2,78 | 1,85 à 2,78 (à la main : 1,83 à 2,74) |
+    | kg/cm² | 18,87 à 28,31 | 1,85 à 2,78 |
+    | bar | 18,51 à 27,76 | 1,85 à 2,78 |
+    | kPa | 1 851 à 2 776 | 1,85 à 2,78 |
+
+    De même fs : un sable (qc 10 MPa, fs 70 kPa) dont fs est écrit en MPa rendait 22,01 à 76,74 au lieu de 18,47 à 41,47.
+26. **Une colonne était reconnue au DÉBUT de son titre, dans l'ordre d'une table** (GRUE-17). « Friction ratio (%) » et
+    « Wrijvingsgetal (%) » — le rapport de frottement — passaient pour fs : un limon argileux (2 MPa, 3 %) se lisait
+    fs = 3 kPa, donc « sable », k = 1,33 à 4,26 au lieu de 2,71 à 4,52 ; un sable très dense, 36,11 à sa borne haute au lieu de
+    16,66 ; une tourbe perdait son avis « Sol organique ». « Qt (kN) », l'effort total, écrit avant qc passait pour qc : 3,23
+    à 4,85 au lieu de 0,63 à 0,95.
+27. **Une nappe mesurée à 0,00 m** (GRUE-10) était prise pour une absence : l'aperçu proposait celle de la fondation
+    (3,00 m), k = 8,65 à 14,41 au lieu de 8,40 à 14,00.
+
+**Ce que le site fait maintenant.** L'essai est RÉÉCRIT aux colonnes et aux unités de l'analyseur, qui le lit ensuite comme
+avant :
+
+- *La colonne* : le titre le plus LONG de la table l'emporte (« friction ratio » avant « friction »), puis l'unité tranche :
+  une colonne en % n'est jamais fs, un effort en kN n'est jamais qc, un total n'est ni l'un ni l'autre.
+- *L'unité* se lit dans le titre (« qc (kg/cm²) », « qc_MPa »), dans la ligne d'unités sous les titres, ou dans `#COLUMNINFO`.
+  Converties : MPa, MN/m², N/mm², kPa, kN/m², bar, daN/cm², kg/cm² (0,0980665 MPa), t/m² ; m, cm, mm. L'aperçu puis la source
+  du sondage le disent : « qc en kg/cm², converti en MPa ».
+- *Une unité inconnue est refusée* avec son nom (« unité de qc non reconnue : « psi » ») : la supposer rendait un k plausible
+  et faux. Exception : fs dans une unité inconnue à côté de Rf en %, qui suffit.
+- *Aucune unité écrite* : l'aperçu dit ce qui est supposé, « qc pris en MPa, fs en kPa » (fs en MPa dans un GEF, sa norme).
+- *Ce qu'un cône ne mesure pas* : la moitié des qc au-dessus de 60 MPa, ou un rapport de frottement médian hors de 0,05 à
+  12 % (les bornes que `sol/imports.py` annonçait sans les employer). L'aperçu le dit en rouge, et l'avis reste avec le résultat
+  tant que l'essai est gardé (§ 13.2) : une fois l'essai versé au tableau, l'aperçu n'est plus là pour le dire.
+- *La nappe à 0,00 m* reste 0,00 m. Le correctif exact du moteur, à porter le jour où `sol/rigidite.py` s'ouvre — `_attente`,
+  « `"nappe": float(s.get("nappe_m") or nappe_defaut)` » devient
+  « `"nappe": float(nappe_defaut if s.get("nappe_m") is None else s["nappe_m"])` » ; l'aperçu de `modules/rigidite_sol.py` a la
+  même écriture (« … or … »).
+
+De la même classe, corrigé avec : une profondeur en cm ; un tableau de laboratoire (profondeur, cote, qc) qui porte AUSSI fs
+(il le perdait) ; l'inclinaison du cône ou une colonne « Zone » prises pour qc ou pour la profondeur ; un frottement TOTAL pris
+pour fs.
+
+**Vérifié contre la vérité** : 3 600 tableaux tirés au hasard, dont on sait ce qu'ils contiennent (titres français, anglais ou
+néerlandais, neuf unités dans le titre ou sous lui, colonnes mélangées, effort total, cote, pression interstitielle) — 3 600
+lus, aucune mesure fausse ; l'analyseur seul en lisait un sur dix. La suite en garde 260. Et 1 200 fichiers GEF (unités,
+séparateurs, mesures vides, nappe) : 1 200 lus, aucune mesure ni aucune nappe fausse.
+
+**Ce qui ne bouge pas** : 144 essais aux unités du module (CSV, TXT, GEF, export du site, avec ou sans colonne de cotes) rendent
+les mêmes mesures au bit près, la même source et les mêmes avertissements que l'analyseur seul ; un fichier sans titres de
+profondeur et de qc reste refusé ; un tableau collé sans titre se lit toujours dans l'ordre profondeur, qc, fs.
+
+### 13.2 · Un k qui n'est pas calculé, et UNE liste des messages graves
+
+28. **Un k qui n'est pas calculé valait 0,00** (GRUE-02). Un sondage qui s'arrête au-dessus de l'assise, ou dont la pression
+    nette est nulle, quittait l'« Enveloppe tous sondages » sans être nommé, et son zéro ouvrait chaque zone de la dalle
+    (« 0,00–22,64 », « 0,00–77,72 »). La note restait « Consultation ».
+
+Chaque lecteur avait sa liste de ce qui met un k en doute : le niveau de la note, la colonne des résultats, la page que reprend
+le Générateur SAF. Il n'y en a plus qu'UNE, `api_web/sol._graves`, que les trois lisent :
+
+| Cause | Avant : la note, le Générateur SAF | Maintenant, partout : « À compléter », « À vérifier », et la phrase |
+|---|---|---|
+| un sondage s'arrête au-dessus de l'assise | Consultation, Conforme | « k non calculable pour CPT02 : aucune couche sous le niveau d'assise. » |
+| sa pression nette est nulle | Consultation, Conforme | « k non calculable pour CPT02 : pression nette nulle (q ≤ poids des terres excavées). » |
+| son terrain est SOUS l'assise (GRUE-03) | À compléter, Conforme | « CPT02 : terrain sous l'assise. » |
+| ses couches ne résument plus l'essai (écart de plus de 5 %) | Consultation, Conforme | « Les couches de CPT01 ne résument plus l'essai pour cette fondation : k y sort 23 % trop grand. » |
+| des mesures qu'un cône ne fait pas (§ 13.1) | Consultation, Conforme | « CPT01 : la moitié des qc dépasse 60 MPa : vérifier l'unité de qc. » |
+| une couche sans module sous l'assise | À compléter, À vérifier | inchangé ; « au centre » quand k est calculé à la position lue |
+| aucune couche avec un module | À compléter, À vérifier | inchangé |
+| le profil épuisé avant l'influence | À compléter, À vérifier | inchangé |
+
+Le titre compte les sondages calculés (« Enveloppe des 1 sondages calculés sur 2 ») ; l'enveloppe et chaque zone se lisent sur
+eux seuls. Les k calculés sont ceux d'avant.
+
+**ÉCART ASSUMÉ avec l'écran Streamlit** (`tests/test_sol_moteur.py`, 12 lignes de sondage et 38 zones de ses cas) : là où
+l'écran écrit 0,00 pour un k qui n'est pas calculé, le site écrit « — », et lit une zone sur les seuls sondages calculés. Un
+zéro se lit comme une raideur nulle ; il n'en est pas une. Le même filtre serait à sa place dans `sol/rigidite.resultats_profil`
+(et sa copie nommée, `sol/cotes.py`) : à y porter le jour où ce fichier s'ouvre.
+
+Trois choix, écrits ici :
+
+- **Des mesures qu'un cône ne fait pas** mettent la note « À compléter », et pas seulement un avis à l'import : un k dix ou cent
+  fois trop grand n'est pas une « Consultation ». Recoller l'essai avec son unité efface l'avis.
+- **Un arrêt au plafond 6·B** garde « Consultation » avec sa réserve, comme avant : le calcul est allé aussi loin qu'il va, il
+  n'y a rien à compléter.
+- **Un essai collé mais pas encore versé au tableau** n'est pas un message grave : le k affiché est celui du tableau, et la carte
+  de l'essai en attente est ouverte sous les yeux.
+
+### 13.3 · Ce que reprend le Générateur SAF
+
+`page_resultats` porte, en plus de sa phrase, la semelle en NOMBRES (GRUE-06) : `B` (le petit côté), `L`, `D` (rien en cote quand
+elle change d'un sondage à l'autre), `q`, `position` ; rien quand la méthode n'en dit rien. Un k ne vaut que pour sa semelle :
+17,60 MN/m³ pour 2 × 2 m, 5,89 pour 8 × 8 m, même sol et même pression. La comparaison avec la dalle est à celui qui le reprend
+(`docs/saf/GENERATEUR_SAF.md`). Ses `reserves` sont les phrases du § 13.2.
+
+### 13.4 · Les théories comparées : « semelle carrée »
+
+Les lignes « Élastique — semelle rigide » et « Élastique — souple, centre » gardent le coefficient de forme du CARRÉ, 0,88 et
+1,12, quelle que soit la longueur (GRUE-15, défaut 9 du § 5). Au centre d'un rectangle souple, la formule fermée et
+l'intégrale de Boussinesq donnent :
+
+| L/B | 1 | 1,5 | 2 | 3 | 5 |
+|---|---|---|---|---|---|
+| I_s | 1,122 | 1,358 | 1,532 | 1,783 | 2,105 |
+| k de la ligne, trop grand de | 0 | 21 % | 37 % | 59 % | 88 % |
+
+La ligne « rigide » suit : environ 1,70 au lieu de 0,88 à L/B = 5 (valeur publiée), k trop grand de 93 %.
+
+Choix : les valeurs restent celles de l'écran ; les deux lignes disent « semelle carrée » dès que L ≠ B, dans la liste, dans la
+fenêtre de calcul et dans le dessin. La valeur retenue n'est pas touchée : elle vient du tassement calculé, qui lit L.
+
+### 13.5 · Ce que les suites ont fait SUIVRE
+
+- *suit* — `tests/test_sol_moteur.py` § 11 : l'écart assumé du § 13.2, compté par la suite ; sans k nul, la comparaison avec
+  l'écran reste stricte.
+- *suit* — la photo gelée (`tests/reference_refonte/sol.json`) : 12 cas sur 34 (deux en cumulent deux raisons). Neuf portent la
+  source d'un essai collé sans unité (« … · qc pris en MPa ») ; deux passent de « Consultation » à « À compléter », leurs couches ne
+  résumant plus l'essai ; trois écrivent « — » au lieu de 0,00. Aucun k calculé, aucun tassement ne change. Regel accepté avec sa
+  raison, écrite dans la photo. La photo du Générateur SAF ne change pas.
+
+### 13.6 · Ce qui reste ouvert
+
+- **Le coefficient de forme** des deux lignes élastiques : l'appliquer (I_s selon L/B) serait un changement de l'écran d'origine,
+  à trancher avec lui.
+- **Les deux correctifs du moteur** écrits aux § 13.1 (la nappe) et 13.2 (l'enveloppe et le zonage).
+- **La nappe d'un GEF** est lue en valeur absolue (« −1,50 » vaut 1,50 m), comme à l'écran d'origine.
+- **« Sleeve friction »**, le titre anglais de fs, n'est pas dans la table de l'analyseur : l'essai se lit sans frottement, et
+  l'aperçu le dit. L'ajouter changerait la méthode de calcul de ces essais (Robertson au lieu de M = a · qc) : à décider.
