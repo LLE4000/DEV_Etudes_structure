@@ -576,7 +576,7 @@ CASSE = [
     ("Le détail du calcul de l'aile d'acier", False, []), ("Par mètre de largeur (b = 1,2 m)", False, ["b", "m"]), ("Porte-à-faux", False, []),
     ("f", True, ["f"]), ("pied", True, ["pied"]), ("hef = 100", False, ["hef"]), ("2e travée", False, ["2e"]), ("Masse linéique kg/m", False, ["kg/m"]),
     ("Déversement (fourches, courbe d)", False, ["d"]), ("η max", False, ["η"]), ("Position · Portée", False, []), ("Module E en MPa", False, ["MPa"]),
-    ("jusqu'à x", False, ["x"]), ("n° de l'élément", False, ["n°"]), ("rotation en mrad", False, ["mrad"]), ("Vérification", False, []),
+    ("Aile horizontale · nu de l'aile verticale · s = 15", False, ["s"]), ("jusqu'à x", False, ["x"]), ("n° de l'élément", False, ["n°"]), ("rotation en mrad", False, ["mrad"]), ("Vérification", False, []),
 ]
 essai = ("const m = await import(" + json.dumps("file://" + os.path.join(WEB, "js", "commun.js")) + ");"
          "const cas = " + json.dumps([[t, s] for t, s, _ in CASSE]) + ";"
