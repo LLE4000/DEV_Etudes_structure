@@ -544,8 +544,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 35 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 35,00 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -566,7 +566,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0},
@@ -1799,8 +1799,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · équilibre · ELS : R = 35 kN · bras X − uV et Y − yc · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 33,91 33,91 35 4 5 67,5 75 85 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · équilibre · ELS : R = 35,00 kN · bras X − uV et Y − yc · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 33,91 33,91 35,00 4 5 67,5 75 85 85 Ø16"
      },
      {
       "cle": "moments",
@@ -1821,7 +1821,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,3 11,67 120 120 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,30 11,67 120 120 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "equilibre", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -2367,8 +2367,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration B (aile horizontale en haut) · équilibre · ELS : R = 35 kN · bras X − uV et ya − c · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 35 35 4 5 67,5 75 85 90,42 90,42 Ø16"
+      "legende": "configuration B (aile horizontale en haut) · équilibre · ELS : R = 35,00 kN · bras X − uV et ya − c · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 35 35,00 4 5 67,5 75 85 90,42 90,42 Ø16"
      },
      {
       "cle": "moments",
@@ -2389,7 +2389,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration B (aile horizontale en haut) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 3 30,14 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 3 30,14 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "B", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -2905,8 +2905,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 100 12 12 150 2 3 3 35 4 41 5 51 53 54,09 54,09 59 63 65 75 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 100 12 12 150 2 3 3 35,00 4 41 5 51 53 54,09 54,09 59 63 65 75 Ø16"
      },
      {
       "cle": "moments",
@@ -2927,7 +2927,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300 · tranche coupée au dessin, cotes vraies",
-      "nombres": "1 100 100 100 11,67 150 18,03 3 300 35 50 50 65 75 Ø16"
+      "nombres": "1 100 100 100 11,67 150 18,03 3 300 35,00 50 50 65 75 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 150x100x12", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 65.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -3445,8 +3445,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 40 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 4 40 45,33 45,33 47 5 57 60 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 40,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 4 40,00 45,33 45,33 47 5 57 60 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -3467,7 +3467,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 120 120 13,33 15,11 3 300 40 50 50 75 85 Ø16"
+      "nombres": "1 100 100 120 120 13,33 15,11 3 300 40,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 40.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -3985,8 +3985,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 35 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 35,00 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -4007,7 +4007,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -4525,8 +4525,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 35 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 35,00 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -4547,7 +4547,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -5078,8 +5078,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 35 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 35,00 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -5100,7 +5100,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = 100) et sa diffusion à 45° jusqu'à la section 1, L eff = 174",
-      "nombres": "1 100 100 100 11,67 120 120 13,22 174 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 100 11,67 120 120 13,22 174 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": 100.0, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -5624,8 +5624,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 15 2 3 3 35 39,67 39,67 4 5 60 60 70 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 15 2 3 3 35,00 39,67 39,67 4 5 60 60 70 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -5646,7 +5646,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": false, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 0.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -6091,8 +6091,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X, ancrage à Y · voile en béton, cheville mécanique Ø10, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 100 12 120 120 13 15 2 25 3 3 32,5 35 4 40 47 60 75 87,5 87,5 Ø10"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X, ancrage à Y · voile en béton, cheville mécanique Ø10, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 100 12 120 120 13 15 2 25 3 3 32,5 35,00 4 40 47 60 75 87,50 87,50 Ø10"
      },
      {
       "cle": "moments",
@@ -6113,7 +6113,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 11,67 11,67 120 120 29,17 29,17 29,17 3 300 35 40 50 50 75 Ø10"
+      "nombres": "1 100 100 11,67 11,67 11,67 120 120 29,17 29,17 29,17 3 300 35,00 40 50 50 75 Ø10"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 0.0, "a": null, "R_ELU": null, "Y": 40.0, "dy": 0.0, "n": 3, "d": 10.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -6631,8 +6631,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 8,5 (tirets), ancrage à Y ± 4 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 100 100 12 2 3 3 35 4 4 40,5 40,74 40,74 49 52,5 61 62,5 66 71 8,5 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 8,5 (tirets), ancrage à Y ± 4 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 100 100 12 2 3 3 35,00 4 4 40,5 40,74 40,74 49 52,5 61 62,5 66 71 8,5 Ø16"
      },
      {
       "cle": "moments",
@@ -6653,7 +6653,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300 · tranche coupée au dessin, cotes vraies",
-      "nombres": "1 100 100 100 100 11,67 13,58 3 300 35 50 50 62,5 71 Ø16"
+      "nombres": "1 100 100 100 100 11,67 13,58 3 300 35,00 50 50 62,5 71 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "Cornière de rive", "standard": true, "profil": "L 100x100x10", "A": 120.0, "B": 120.0, "t": 15.0, "r": 0.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 62.5, "dx": 8.5, "a": null, "R_ELU": null, "Y": 71.0, "dy": 4.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": true}], "actif": 0}
@@ -7171,8 +7171,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 35 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 35,00 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -7193,7 +7193,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C2", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 20.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}, {"nom": "C3", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 1},
@@ -7945,8 +7945,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELU : R = 60 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 4 47 5 57 60 60 68 68 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELU : R = 60,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 4 47 5 57 60 60,00 68,00 68,00 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -7960,14 +7960,14 @@
       "titre": "Contraintes · von Mises, maillage",
       "court": "Contraintes",
       "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELU · σéq par maille, enveloppe des positions, limite fy/γM0 = 355,0 N/mm² (100 %) : contraintes de poutre σ = M·ζ/W + N/A, τ = V/A uniforme (comme le classeur), le coin par les sections 2 et 4 prolongées — pas un calcul par éléments finis · ◉ le maximum de chaque aile · échelle du bleu (0) à l'orange (100 %), rouge au-delà de 105 %, arrêtée au maximum du maillage · déformée élastique de la combinaison gouvernante, amplifiée (le facteur est écrit), contour d'origine en tirets",
-      "nombres": "0 0 1 1,11 10, 11 177,5 2 2 26,3 26,5 3 345,7 4 4 5 50 87,1 97,4 97,4 fy/γM0"
+      "nombres": "0 0 1 1,11 10, 11 177,5 2 2 26,3 26,5 3 345,7 4 4 5 50 87,1 97,4 97,4 M0"
      },
      {
       "cle": "elevation",
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELU : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 120 120 20 22,67 3 300 50 50 60 75 85 Ø16"
+      "nombres": "1 100 100 120 120 20,00 22,67 3 300 50 50 60,00 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELU", "fy": 355.0, "coef": 1.5, "R": 60.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -8491,8 +8491,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · poutre en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 200 3 3 35 39,67 39,67 4 47 5 57 60 70 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · poutre en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 200 3 3 35,00 39,67 39,67 4 47 5 57 60 70 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -8513,7 +8513,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "poutre", "support_haut": 160.0, "support_bas": 120.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -9067,8 +9067,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration B (aile horizontale en haut) · équilibre · ELS : R = 35 kN · bras X − uV et ya − c · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · poutre en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 230 3 3 35 35 4 5 60 67,5 75 85 90,42 90,42 Ø16"
+      "legende": "configuration B (aile horizontale en haut) · équilibre · ELS : R = 35,00 kN · bras X − uV et ya − c · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · poutre en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 230 3 3 35 35,00 4 5 60 67,5 75 85 90,42 90,42 Ø16"
      },
      {
       "cle": "moments",
@@ -9089,7 +9089,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration B (aile horizontale en haut) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 3 30,14 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 3 30,14 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "B", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "poutre", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -9605,8 +9605,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, boulon traversant Ø16, profondeur 200 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 120 120 13 15 2 200 3 3 35 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, boulon traversant Ø16, profondeur 200 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 120 120 13 15 2 200 3 3 35,00 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -9627,7 +9627,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 80, e₁ = 70 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 11,67 120 120 13,22 3 300 35 70 70 75 80 80 85 Ø16"
+      "nombres": "1 11,67 120 120 13,22 3 300 35,00 70 70 75 80 80 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": 80.0, "type_ancrage": "traversant", "profondeur": 200.0, "rondelles": 2, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}
@@ -10145,8 +10145,8 @@
       "cle": "coupe",
       "titre": "Coupe · plan de principe coté",
       "court": "Coupe",
-      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
-      "nombres": "1 10 100 120 120 13 15 2 3 3 35 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
+      "legende": "configuration A (aile horizontale en bas) · méthode historique du bureau · ELS : R = 35,00 kN · bras du classeur Xe, Xe+r, Ye, Ye+r, YH · charge à X ± 10 (tirets), ancrage à Y ± 5 (tirets fins) · voile en béton, cheville mécanique Ø16, profondeur 100 · sections 1 à 4 en orange · C la résultante de compression",
+      "nombres": "1 10 100 120 120 13 15 2 3 3 35,00 39,67 39,67 4 47 5 57 60 70 75 77,5 85 Ø16"
      },
      {
       "cle": "moments",
@@ -10167,7 +10167,7 @@
       "titre": "Élévation · la tranche L et l'aile rabattue",
       "court": "Élévation",
       "legende": "configuration A (aile horizontale en bas) · ELS : N et V par ancrage (enveloppe) · la tranche L = 300 vue de face : 3 ancrage(s) à l'entraxe 100, e₁ = 50 au bout · l'aile horizontale rabattue : la charge (a = L) et sa diffusion à 45° jusqu'à la section 1, L eff = 300",
-      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35 50 50 75 85 Ø16"
+      "nombres": "1 100 100 11,67 120 120 13,22 3 300 35,00 50 50 75 85 Ø16"
      }
     ],
     "etat": {"version": 2, "cornieres": [{"nom": "C1", "standard": true, "profil": "L 120x120x15", "A": 120.0, "B": 120.0, "t": 15.0, "r": 13.0, "aile_horizontale": "A", "configuration": "A", "etat_limite": "ELS", "fy": 355.0, "coef": 1.5, "R": 35.0, "L": 300.0, "X": 75.0, "dx": 10.0, "a": null, "R_ELU": null, "Y": 85.0, "dy": 5.0, "n": 3, "d": 16.0, "entraxe": null, "type_ancrage": "mecanique", "profondeur": 100.0, "rondelles": 1, "support": "voile", "support_haut": 150.0, "support_bas": 150.0, "mode": "historique", "jeu_ancrage": 10.0, "yc": 0.0, "uV": null, "v1": false}], "actif": 0}

@@ -621,7 +621,8 @@ dessins, et l'écriture de leurs symboles.
    dessin sous 6 pt ; un indice, comme dans les formules, à 0,70 de son symbole.
 3. **La place.** L'élévation prend toute la largeur de la colonne 1 ; la vue en plan va dessous, ou au bas de la colonne 2 ou
    3 quand il y reste de la place (`Note.plan`) ; la coupe A-A est en page 2, à côté de la soudure ; la section, à gauche de
-   son tableau. Le nombre de pages ne change pour aucun des 240 états de la grille.
+   son tableau. Aucune page de plus : mêmes pages sur les 47 états de la grille mesurés (un sur cinq), une de moins sur une note
+   d'essai (panneaux en L, fixation soudée, Eurocode : trois pages, puis deux).
 4. **Les symboles** des dessins s'écrivent comme dans les formules de la même page (q abaissé h), et la légende des charges
    sous l'élévation les relit.
 5. **L'interligne des formules** suit l'encre de ses lignes (`ndc_pdf/riche.descendre`) : la barre d'un radical ne touche plus
@@ -634,5 +635,5 @@ dessins, et l'écriture de leurs symboles.
    que ni le repère A-A ni l'axe d'un angle ne traverse. Un écran étroit compose ses vues sur le même papier que la note ; il n'a pas
    son tableau CHARGES à côté : `Papier(…, page=False)` écrit sous la vue les valeurs des charges et la règle des cas.
 8. **Les contrôles** : `tests/test_garde_corps_schemas.py` § 9 bis (chaque vue sur son papier : la taille, aucun
-   chevauchement), `tests/test_garde_corps_note.py` (6 pt au moins, lus sur le PDF), la grille regelée une fois (son en-tête dit
-   la raison et la date), `tests/test_etiquettes.py`.
+   chevauchement), `tests/test_garde_corps_note.py` (6 pt au moins, lus sur le PDF), la grille — regelée une fois, à la réunion des
+   parts de l'étape 5 : son en-tête dit la raison et la date —, `tests/test_etiquettes.py`.
