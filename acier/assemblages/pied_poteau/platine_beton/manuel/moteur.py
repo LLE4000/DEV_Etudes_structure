@@ -599,7 +599,8 @@ def compute(u0=None, materiau=None):
     S = etat(u.tp_u, True)
     # ----------------------------------------- l'état retenu, dans R
     R.c, R.A_eff_rects, R.A_bandes_rects, R.A_eff = S["c"], S["A_eff_rects"], S["A_bandes_rects"], S["A_eff"]
-    R.N_Rd = R.fjd * S["A_bandes"]
+    R.A_bandes = S["A_bandes"]                          # l'aire de la bande c, aussi quand toute la platine porte (A_eff)
+    R.N_Rd = R.fjd * R.A_bandes
     R.A_tstub, R.k_c, R.k_b, R.levier = S["A_tstub"], S["k_c"], S["k_b"], S["levier"]
     el = S["el"]
     R.eq_ok = bool(el["ok"])

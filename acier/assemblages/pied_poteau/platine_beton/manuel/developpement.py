@@ -15,7 +15,7 @@ largeur de plaque L de la face d'une section (bp ou lp selon son orientation) �
 section (les boulons qui tirent devant la face) — tenu par M et σ ; la contrainte σ et τ d'une section (``_sigma_vm``)
 — tenues par σVM."""
 from acier.note_a3 import developpement as D
-from acier.note_a3.developpement import Limite, Sub, SubFixe
+from acier.note_a3.developpement import Limite, Sub, SubFixe, valeur
 from acier.assemblages import developpement_briques as B
 from .. import developpement as PC
 from .. import developpement_tiges as TG
@@ -126,7 +126,15 @@ def _tvn(R, c):
     return TG.tvn(R, c, complet=False)
 
 
-DEVELOPPEMENTS = dict(tpq=_tpq, ptl=_ptl, pts=_pts, pc=_pc, pb=_pb, ta=_ta, tv=_tv, tvn=_tvn, bet=PC._bet, ncp=PC._ncp)
+def _ncp(R, c):
+    """N ≤ fjd·Aeff, l'aire de la bande c (``R.A_bandes``) : celle de la vérification complète, sauf avec « Toute la platine »."""
+    lignes = [PC._c(R), valeur("Aeff", R.A_bandes, "mm²"),
+              Sub("NRd", "f*A/1000", dict(f=("fjd", R.fjd), A=("Aeff", R.A_bandes)), c.Rd, "kN")]
+    return D.Developpement(c.key, "Compression centrée ; Aeff : parois élargies de c, découpées par la platine", lignes,
+                           D.fin(c, "Béton d'appui", "NEd", "NRd"))
+
+
+DEVELOPPEMENTS = dict(tpq=_tpq, ptl=_ptl, pts=_pts, pc=_pc, pb=_pb, ta=_ta, tv=_tv, tvn=_tvn, bet=PC._bet, ncp=_ncp)
 
 
 def developpement(R, c):
