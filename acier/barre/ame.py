@@ -750,9 +750,12 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
             alertes[f"proche_appui_{L['base']}"] = {"code": f"proche_appui_{L['base']}", "niveau": "attention", "message":
                                                     f"{L['nom']}, proche de l'{A['nom'][:1].lower() + A['nom'][1:]} : choisir le type b ou prévoir un raidisseur."}
 
-    # ---- deux forces rapprochées sur la même semelle (§ 6.3(2)) : à vérifier aussi ensemble — ce bloc ne le fait pas, et le dit
+    # ---- deux forces rapprochées sur la même semelle (§ 6.3(2)) : à vérifier aussi ensemble — ce bloc ne le fait pas, et le dit ;
+    #      semelle par semelle (24/12/2026) : un appui, qui charge l'autre, ne sépare pas deux forces de la même
     proches = []
-    for L1, L2 in zip(charges, charges[1:]):
+    semelles = [[L for L in charges if k in etudes[L["base"]]["res"]] for k in ("haut", "bas")]
+    voisins = {(L1["base"], L2["base"]): (L1, L2) for Ls in semelles for L1, L2 in zip(Ls, Ls[1:])}
+    for L1, L2 in voisins.values():
         r1, r2 = etudes[L1["base"]]["res"], etudes[L2["base"]]["res"]
         ecart = (L2["x"] - L1["x"]) * 1e3
         if any(ecart < (portee(r1[k]) + portee(r2[k])) / 2.0 for k in ("haut", "bas") if k in r1 and k in r2):

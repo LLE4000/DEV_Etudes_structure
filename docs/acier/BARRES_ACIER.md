@@ -829,7 +829,9 @@ chargée, quelle que soit la méthode cochée : la méthode ELS ne traite rien d
   données à fournir ;
   les soudures des raidisseurs (EN 1993-1-8) ; DEUX FORCES RAPPROCHÉES sur la même semelle — leurs longueurs chargées
   l_y se recouvrent —, que le § 6.3(2) demande de vérifier aussi ensemble : la vérification « A-GR » est alors rendue
-  « non couvert » ; une réaction de soulèvement (ancrage : un avertissement).
+  « non couvert » — semelle par semelle : un appui, qui charge l'autre, ne les sépare pas (24/12/2026) ; deux charges au
+  droit d'un même appui s'ajoutent sur la plus courte de leurs longueurs, du côté sûr, et n'en ont plus besoin ; une
+  réaction de soulèvement (ancrage : un avertissement).
 
 **La preuve** — `tests/test_barre_ame.py`, 230 contrôles (lot B : PRS-A et PRS-C, tests 2, 13, 17, 18, 31 à 34 et 36 du
 brief, seuil de R4 ; 31 mutations neuves) ; avant, 181 (lot A, deuxième passe) : le cas R4 du brief (IPE 300 : 283,2 /
@@ -1911,3 +1913,4 @@ travée, la déplacer d'un millimètre : le verdict ne change pas.*
 | BARR-15 — **non conservatif, majeur** | Une charge ponctuelle à un millimètre de l'axe d'un appui ne partageait plus son lieu : type (a) au lieu de (b), le raidisseur disparaissait | § 5.9, « Au droit d'un appui » : jointes dès que leurs longueurs chargées se recouvrent ; une ligne jusqu'à h_w | HEA 700, 1 000 kN, s_s 100 et 300 mm, à 1, 50, 100 et 199 mm de l'axe : âme « ok » 96,8 %, sans raidisseur → « raidisseur », 136,4 %, comme sur l'axe ; à 250 mm : inchangé, avec la ligne |
 | BARR-02 — **non conservatif, majeur** | Méthode ELS, « Coefficient C : Selon la norme » : la contrainte réelle de la section n'était comparée à rien (M × 0,85, jusqu'à × 0,447), même sans effort normal | § 4.4, « La section la plus fléchie » : ligne « Contrainte de la section », et σ_eq avec elle | SHS 200×200×8, 6 m, G 14 kN/m : « ok » 92,2 → « nok » 108,4 % ; HEB 200, M_y 150, ψ −1 : 75,2 → 168,1 % ; HEB 200, P 400, M_y 70 : 98,9 → 111,1 %. 900 barres au hasard : 172 « ok » à tort → 0. C = 1 (le défaut) : rien ne bouge |
 | BARR-04 — **majeur** (un module négatif : non conservatif) | PRS à âme de classe 3 : la formule de W_pl,eff cherchait l'axe neutre plastique dans l'âme seulement ; dès qu'il tombe dans la semelle tendue, le module était dix fois trop petit, ou négatif ; en poutre continue, la frappe d'un PRS ordinaire était refusée | § 5.10, « L'âme de classe 3 en classe 2 efficace » | PRS 200×20 / 500×8 / 400×30 S235, 300 kN·m : 140 → 2 841,5 cm³, 952 → 46,9 % ; PRS 180×30 / 410×6 / 490×25 S275, 1 500 kN·m : −429 → 2 705 cm³, « −1 318 % OK » → « nok » 209 % ; continue 5 + 5 m, PRS parti de l'IPE 300, b₁ = 600 : « math domain error » → pris. L'axe dans l'âme : rien ne bouge |
+| BARR-08 — non conservatif, mineur | La garde « forces rapprochées » (A-GR) ne comparait que des lieux qui se suivent : un appui entre deux charges la faisait taire | § 5.9, « Ce qui n'est pas fait » : semelle par semelle | HEA 700, 4 + 4 m, deux fois 640 kN (s_s 50) à 0,12 m de part et d'autre de l'appui B : âme « ok » 85,6 % → appui de 600 mm, « raidisseur » (leur somme, BARR-15) ; appui de 100 mm, A-GR « à vérifier ensemble » |

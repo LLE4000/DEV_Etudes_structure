@@ -504,7 +504,25 @@ def prs_axe_dans_la_semelle():
         not refus and etat["elements"][0]["prs"]["b1"] == 600.0, refus)
 
 
-FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle]
+# ================================================================== deux forces rapprochées, une charge courte
+def forces_rapprochees():
+    """BARR-08, EN 1993-1-5 § 6.3(2) : deux forces d'une même semelle dont les longueurs chargées se recouvrent se vérifient aussi
+    ensemble. HEA 700, 4 + 4 m, 2 × 640 kN (864 à l'ELU, s_s 50) à 0,12 m de part et d'autre de l'appui B : l_y = 344 mm pour 240 mm
+    d'écart ; ensemble, sur 240 mm : 1 728/1 588 kN = 108,8 % au type (a), 142,5 % au type (b). L'appui, qui charge l'autre
+    semelle, ne les sépare pas."""
+    def deux(d, ss_appui, x=4.0):
+        cs = [round(x - d, 3), round(x + d, 3)]
+        return MO.verifier(chargee("HEA 700", (4.0, 4.0), [("G", G, [P(640.0, a, ss=50.0) for a in cs])], maintiens=[(a, "complet") for a in cs], ss=ss_appui, c=0.0))
+    r = deux(0.12, 600.0)
+    B = next(L for L in r["ame"]["lieux"] if L["nom"] == "Appui B")
+    chk("appui de 600 mm : les deux charges sont au droit de l'appui, un raidisseur est dû sous leur somme (avant : âme « ok » 85,6 %, sans un mot)",
+        B["decision"] == "raidisseur" and proche(B["F_Ed"], 2 * 864.0, 1e-3) and B["sans"]["eta2"] > 1.425, (B["decision"], B["F_Ed"], B["sans"]))
+    gr = [verif(deux(0.12, 100.0, x), "A-GR", "ame") for x in (4.0, 2.0)]
+    chk("appui de 100 mm : « à vérifier ensemble » (A-GR, non couvert), comme les mêmes charges en travée", all(v is not None and v["statut"] == "non_couvert" for v in gr), gr)
+    chk("à 0,30 m de part et d'autre (600 mm d'écart, au-delà de l_y) : rien", verif(deux(0.30, 100.0), "A-GR", "ame") is None)
+
+
+FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle, forces_rapprochees]
 
 
 def main(noms):
