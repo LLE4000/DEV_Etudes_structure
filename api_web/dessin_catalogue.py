@@ -215,15 +215,16 @@ def _rayons(pl: "_Plume", fam: str, forme: str, d: Dict[str, float], X, Y) -> st
     return "".join(out)
 
 
-def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0) -> str:
+def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0, borner: bool = False) -> str:
     """La section d'un profilé, à l'échelle, cotée : h et b (ou Ø), épaisseurs, congé, axes y-y et z-z par le centre
     de gravité ; le centre de cisaillement d'un U ; les axes principaux u et v d'une cornière.
 
     ``complet`` (la Bibliothèque Acier, révision du 01/12/2026) : CHAQUE rayon de la famille est coté en plus — le congé
     r d'un U, r₁ et r₂ d'un IPN, d'un UPN et d'une cornière, r_ext et r_int d'un creux rectangulaire (ceux du contour,
     ``familles.rayons``). ``k`` : les textes, les traits obliques et les décalages des cotes ``k`` fois plus grands, pour
-    qu'un petit cadre (l'aperçu du profilé) reste lisible. Par défaut (False, 1), le dessin du module « Catalogue des
-    profilés » est celui d'avant, à l'octet."""
+    qu'un petit cadre (l'aperçu du profilé) reste lisible. ``borner`` (l'écran, et la Bibliothèque : lot DH, étape 5) : les axes
+    principaux d'une cornière s'arrêtent où s'arrêtent y-y et z-z — au-delà, « v » passait sur « b = 100 », « u » sortait du
+    dessin. Par défaut (False, 1, False), le dessin du module « Catalogue des profilés » est celui d'avant, à l'octet."""
     fam = p["famille"]
     forme = F.FAMILLES[fam]["forme"]
     d = _dims(p)
@@ -293,10 +294,11 @@ def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0) -> str:
         if abs(a) > 1e-9:                                           # les axes principaux u (fort) et v
             R = 0.62 * S
             cu, su = math.cos(a), math.sin(a)
-            # (leur bout sans lettre s'arrête où s'arrêtent y-y et z-z : au-delà, « v » passait sur « b = 100 », « u » sortait du dessin)
-            reste = lambda c, moins, plus: ((moins if c > 0 else plus) + ex) / max(abs(c), 1e-9)       # noqa: E731
-            Ru = min(R, reste(cu, gy - y0, y1 - gy), reste(su, gz - z0, z1 - gz))
-            Rv = min(R, reste(cu, gz - z0, z1 - gz), reste(-su, gy - y0, y1 - gy))
+            Ru = Rv = R                                             # (leur bout sans lettre)
+            if complet or borner:
+                reste = lambda c, moins, plus: ((moins if c > 0 else plus) + ex) / max(abs(c), 1e-9)       # noqa: E731
+                Ru = min(R, reste(cu, gy - y0, y1 - gy), reste(su, gz - z0, z1 - gz))
+                Rv = min(R, reste(cu, gz - z0, z1 - gz), reste(-su, gy - y0, y1 - gy))
             g.append(pl.ligne(X(gy - Ru * cu), Y(gz - Ru * su), X(gy + R * cu), Y(gz + R * su), REPERE, 0.8, "10 3 2 3")
                      + pl.ligne(X(gy + Rv * su), Y(gz - Rv * cu), X(gy - R * su), Y(gz + R * cu), REPERE, 0.8, "10 3 2 3")
                      + pl.txt(X(gy + R * cu) + 4 * u, Y(gz + R * su), "u", 12, "start", REPERE, italique=True)
@@ -321,8 +323,8 @@ def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0) -> str:
 def section_ecran(ident: str, p: Dict) -> str:
     """(étape 5, E2b) La section, ses deux compositions (``dessin_formats``) : au téléphone, les textes et les cotes plus grands
     (``k``), jusqu'à 9 px au moins."""
-    return DF.deux(ident, f"Section {ecrite(p['nom'])}", DF.assez_grand(lambda k: section(f"{ident}_l", p, k=k), DF.LARGES),
-                   DF.assez_grand(lambda k: section(f"{ident}_e", p, k=k), DF.ETROITES))
+    return DF.deux(ident, f"Section {ecrite(p['nom'])}", DF.assez_grand(lambda k: section(f"{ident}_l", p, k=k, borner=True), DF.LARGES),
+                   DF.assez_grand(lambda k: section(f"{ident}_e", p, k=k, borner=True), DF.ETROITES))
 
 
 def vignette(ident: str, p: Dict, taille: int = 58) -> str:

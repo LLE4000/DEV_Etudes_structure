@@ -347,6 +347,7 @@ def main(modules):
     chk("bibliothèque, poutre continue 8 + 2 m : « R_B » et « R_C », « M_B » et « M_C » ne se touchent pas", not poutre_huit_deux(), poutre_huit_deux())
     chk("soudures, gousset par défaut : le taux ne couvre pas le nom de la charge", not gousset(), gousset())
     chk("soudures, profilé sur platine : la vue de face écrit les efforts sous le nom et la valeur de leur champ", not profile(), profile())
+    chk("dessins du kit : un titre sur deux lignes garde son interligne quand il grandit, et s'écarte de l'échelle qu'il surmonte", not titre_kit(), titre_kit())
     chk("dessins du kit : l'attache d'une cote passe sous le nombre d'une autre ; chaque nombre garde ses groupes et ses gestes", not cotes_kit(), cotes_kit())
 
     print("— 5. les mutations")
@@ -376,6 +377,14 @@ def main(modules):
     finally:
         DK.noms_dessus = dessus
     chk("mutation : un identifiant commun à deux compositions → rouge", bool(mal_composees(re.sub(r'<svg class="dx-([le])', r'<svg id="commun" class="dx-\1', s))))
+
+
+def titre_kit():
+    """Le titre d'une échelle de couleurs (cornière, la carte des contraintes) : « σ_éq N/mm² » sur « taux σ_éq / σ_adm », de 4 à 8 unités."""
+    lignes = [dict(t="text", cls=["tx2"], x=10.0, y=y, txt=t, size=4.0, anchor="middle") for y, t in ((5.0, "σ_éq N/mm²"), (10.0, "taux σ_éq / σ_adm"))]
+    haut = [p["y"] for p in DK._ecarter(lignes, [dict(p, size=8.0) for p in lignes], 50.0)]
+    bas = [p["y"] for p in DK._ecarter(lignes, [dict(p, size=8.0) for p in lignes], 0.0)]
+    return [] if haut == [-4.0, 6.0] and bas == [9.0, 19.0] else [f"au-dessus : {haut} ; dessous : {bas}"]
 
 
 def cotes_kit():

@@ -31,6 +31,27 @@ def _porte_texte(p) -> bool:
     return bool(p.get("t") == "text" and str(p.get("txt") or "").strip()) or any(_porte_texte(e) for e in p.get("enfants") or ())
 
 
+def _ecarter(anciens, neufs, milieu: float):
+    """Les lignes d'un même bloc (un titre sur deux lignes) gardent leur interligne quand elles grandissent, vers le haut au-dessus du
+    ``milieu`` du dessin, vers le bas dessous : au téléphone, « taux σ_éq / σ_adm » se posait sur l'échelle des couleurs, faute de place
+    entre elle et « σ_éq N/mm² »."""
+    blocs = {}
+    for k, (a, n) in enumerate(zip(anciens, neufs)):
+        if a.get("t") == "text" and a.get("y") is not None and n["size"] > a["size"]:
+            blocs.setdefault((round(a["x"], 1), a.get("anchor")), []).append(k)
+    out = list(neufs)
+    for ks in blocs.values():
+        ks.sort(key=lambda k: anciens[k]["y"])
+        ordre = ks[::-1] if anciens[ks[0]]["y"] < milieu else ks       # (la ligne contre le dessin d'abord)
+        for rang, (p, k) in enumerate(zip(ordre, ordre[1:])):
+            pas, t, plus = anciens[k]["y"] - anciens[p]["y"], anciens[p]["size"], neufs[p]["size"] - anciens[p]["size"]
+            if abs(pas) < 2.0 * t:
+                if rang == 0:                                     # (elle s'écarte de ce qu'elle surmonte, qui grandit aussi)
+                    out[p] = dict(neufs[p], y=anciens[p]["y"] + (plus if pas > 0 else -plus))
+                out[k] = dict(neufs[k], y=out[p]["y"] + pas * (1 + plus / t))
+    return out
+
+
 class _Scene:
     """Une scène prête à grandir : ses formes, mesurées une fois (le maillage d'une carte de contraintes en a des milliers), ses
     primitives à textes, ses phrases du bas."""
@@ -49,7 +70,8 @@ class _Scene:
         """La scène dont aucun texte n'est sous ``taille`` (ses unités), sa boîte serrée contre ses formes et ses textes."""
         listes, bs = [list(l) for l in self.listes], [self.fixe] if self.fixe else []
         for l, idx in zip(listes, self.textes):
-            neufs = ET.grandir([l[i] for i in idx], C.largeur_ecran, taille)
+            neufs = _ecarter([l[i] for i in idx], ET.grandir([l[i] for i in idx], C.largeur_ecran, taille),
+                             (self.fixe.y0 + self.fixe.y1) / 2 if self.fixe else 0.0)
             for i, p in zip(idx, neufs):
                 l[i] = p
             b = ET.etendue(neufs, C.largeur_ecran) if neufs else None

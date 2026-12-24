@@ -17,7 +17,32 @@ décisions : `docs/site/DESSINS_ECRAN.md`.
 « 7 · 301 sur 1 938 » : 7 textes qui en touchent un autre, sortent du dessin, sont couverts ou traversés d'un trait peint après eux ; 301
 textes de moins de 9 px, sur 1 938.
 
-<!-- TABLE -->
+| module | dessins | PC | tablette | téléphone | après, aux trois formats |
+|---|---:|---:|---:|---:|---:|
+| Poutre BA | 12 | 1 · 39 sur 153 | 1 · 74 sur 153 | 1 · 83 sur 153 | 0 sur 397 |
+| Dalle, prédalle | 32 | 2 · 148 sur 708 | 2 · 342 sur 708 | 1 · 675 sur 708 | 0 sur 2 217 |
+| Choix de profilé | 81 | 7 · 301 sur 1 938 | 7 · 821 sur 1 938 | 7 · 1 470 sur 1 938 | 0 sur 5 869 |
+| Poutre bois | 80 | 67 · 0 sur 1 129 | 55 · 204 sur 1 129 | 15 · 1 129 sur 1 129 | 0 sur 3 478 |
+| Flambement | 31 | 3 · 3 sur 748 | 3 · 186 sur 748 | 3 · 551 sur 748 | 0 sur 2 329 |
+| Rigidité du sol | 81 | 24 · 543 sur 2 130 | 24 · 1 779 sur 2 130 | 24 · 2 130 sur 2 130 | 0 sur 6 282 |
+| Âge du béton | 27 | 12 · 0 sur 722 | 12 · 0 sur 722 | 12 · 233 sur 722 | 0 sur 2 178 |
+| Taux d'armature | 16 | 2 · 97 sur 475 | 2 · 170 sur 475 | 0 · 41 sur 479 | 0 sur 1 429 |
+| Armatures | 16 | 0 · 0 sur 438 | 0 · 0 sur 438 | 0 · 295 sur 438 | 0 sur 1 314 |
+| Enrobage | 9 | 0 · 0 sur 61 | 0 · 0 sur 61 | 0 · 0 sur 61 | 0 sur 183 |
+| Catalogue | 10 | 1 · 0 sur 83 | 1 · 0 sur 83 | 1 · 21 sur 83 | 0 sur 249 |
+| Fondation de grue | 29 | 0 · 20 sur 601 | 0 · 528 sur 601 | 0 · 601 sur 601 | 0 sur 1 864 |
+| Soudures | 54 | 17 · 0 sur 612 | 3 · 0 sur 413 | 7 · 20 sur 408 | 0 sur 1 453 |
+| Données béton | 3 | 0 · 0 sur 52 | 0 · 0 sur 52 | 0 · 26 sur 52 | 0 sur 156 |
+| Garde-corps * | 34 | 19 · 14 sur 539 | 19 · 149 sur 539 | 17 · 288 sur 539 | 0 sur 1 644 |
+| Plancher * | 17 | 20 · 42 sur 424 | 20 · 333 sur 424 | 20 · 394 sur 424 | 0 sur 1 277 |
+| Cornière * | 62 | 24 · 0 sur 1 073 | 24 · 64 sur 1 073 | 24 · 1 060 sur 1 073 | 0 sur 3 234 |
+| Assemblages * | 116 | 185 · 0 sur 1 462 | 141 · 141 sur 1 462 | 108 · 390 sur 1 462 | 0 sur 4 386 |
+| Générateur SAF * | 11 | 76 · 150 sur 444 | 72 · 422 sur 444 | 64 · 414 sur 444 | 16 sur 1 332 |
+| **en tout** | 721 | **460 · 1 357** sur 13 792 | **386 · 5 213** sur 13 593 | **304 · 9 821** sur 13 592 | **16** sur 41 271 |
+
+Ce qui reste, au Générateur SAF : un trait fin passe encore sur trois noms de la carte (« 0,50 kg/cm² », l'isobare, par l'axe de la dalle ;
+« BY2 » et « P3 », au téléphone seulement) — 16 textes sur les trois formats. L'ordre de ses traits est dans `api_web/dessin_saf.py`, part E2 ;
+la suite les nomme à chaque passage (`TRAVERSES`).
 
 ## B. L'avant, au PIXEL, dans la vraie page (PC)
 
@@ -66,7 +91,8 @@ Corrigé avec lui, sur des cas de référence que les états construits ne serra
 | poutre BA étroite | le trait de « C2 » sur « c = 30 » | le texte après lui, détouré |
 | catalogue, cornière | l'axe « v » sur « b = 100 », l'axe « u » hors du dessin | ils s'arrêtent où s'arrêtent y-y et z-z |
 | soudures | la ligne d'attache d'une cote sur « N = 40 kN », sur le taux ; l'axe neutre sur « Mz,G » et sur le bras | les étiquettes après tous les traits |
-| cornière, assemblages, garde-corps | une ligne d'attache sur le nombre d'une cote voisine, un trait sur « C = H = 39,67 kN » (274 au total, aux trois formats) | à l'écran, les noms après tous les traits (`noms_dessus`) |
+| cornière, assemblages, garde-corps | une ligne d'attache sur le nombre d'une cote voisine, un trait sur « C = H = 39,67 kN » (218 textes au PC) | à l'écran, les noms après tous les traits (`noms_dessus`) |
+| cornière, carte des contraintes | au téléphone, « taux σ_éq / σ_adm » sur l'échelle des couleurs | un titre sur deux lignes garde son interligne quand il grandit |
 
 ## D. Le temps d'un calcul
 
@@ -84,6 +110,7 @@ Un « calculer » du moteur, dessins compris, en ms de processeur (moteur natif,
 | Taux d'armature | 8 à 9 | 9 à 35 |
 | Fondation de grue | 55 à 59 | 70 à 74 |
 | Générateur SAF | 15 à 19 | 30 à 45 |
+| Catalogue | 35 | 49 |
 | les autres | — | inchangés |
 
 ## E. Les notes

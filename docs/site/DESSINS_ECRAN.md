@@ -60,7 +60,7 @@ Ce qui a été décidé, dessin par dessin :
 - **Partout : les traits d'abord, les noms ensuite.** Un texte se peint APRÈS tous les traits, ceux des autres textes compris : l'axe d'un
   objectif, la ligne d'attache d'une cote, une déformée passent derrière lui, jamais dessus. Là où il n'a pas de fond, un détour blanc
   interrompt le trait (`paint-order`). Les dessins du kit (cornière, assemblages, garde-corps) sont remis dans cet ordre à l'écran, sans
-  toucher leur schéma : `api_web/dessin_kit.py`, `noms_dessus`.
+  toucher leur schéma : `api_web/dessin_kit.py`, `noms_dessus` ; un titre sur deux lignes y garde son interligne quand il grandit.
 - **Choix de profilé, poutre bois** : les cotes courtes s'écrivent à côté de leur ligne ; les charges montent d'un étage quand elles
   se superposent ; un appui, un maintien, un nom de cas long ont leur place avant les valeurs. La section : la feuille s'élargit pour le
   nom de la famille, plus large qu'un profilé haut et mince. Une grande réaction s'écarte de l'appui plutôt que de sortir de la feuille.

@@ -178,6 +178,12 @@ JUSTIFIES = {
     ("saf/fondation_grue/proposition.py", "meilleure", "min"):
         "prédimensionnement : une recherche parmi des CANDIDATS discrets (les épaisseurs au pas choisi), pas l'extrême d'un "
         "effort ; chaque ligne est calculée en entier",
+    # (lot DH, étape 5, E2b, 24/12/2026) les dessins de l'écran : la place d'un texte
+    ("acier/soudures/scene.py", "place_nom_g", "any"):
+        "dessin : le nom « G » prend, de quatre places, la première que la flèche de la charge (échantillonnée) ne traverse pas ; "
+        "aucun effort publié",
+    ("api_web/dessin_age.py", "_marge", "max"):
+        "dessin : la marge d'un axe vaut la largeur du plus large des textes de ses graduations ; aucune valeur publiée",
 }
 
 ENVELOPPES = {"M_max", "M_min", "V_max", "V_min", "N_max", "N_min", "f_max", "f_min", "My_max", "My_min", "Vz_max", "Vz_min"}
