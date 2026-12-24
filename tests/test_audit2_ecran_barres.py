@@ -220,6 +220,19 @@ def torsion_els():
     c("l'Eurocode 3 refuse la barre (un ψ₀ à saisir) : la ligne est là, « bloquée », avec sa raison — la méthode ELS la disait « conforme »",
       r_["methodes"]["historique"]["statut"] == RE.OK and r_["statut"] == RE.BLOQUE and t_.get("statut") == RE.BLOQUE
       and t_["messages"][0].startswith("ψ₀ à fournir"), (r_["statut"], t_))
+    # la liste des profilés : l'étoile (« le plus léger qui tient ») va à un profilé que l'écran dirait conforme. N de calcul oublié, la torsion de tous peut
+    # gouverner (u_z = 0,25) : l'étoile allait à l'IPE A 300, que l'écran répond « à vérifier » ; axe faible libre, elle ne gouverne pas, la liste sert encore
+    P._CANDIDATS.clear()
+
+    def etoile(e_, imp):
+        m = re.search(r'<button class="pk-row[^"]*\bopt\b[^"]*"[^>]*data-choix="([^"]+)"', P.selecteur(P.etat_de([e_], 0, imp), P.ROLE, ["IPE A", "IPE"]))
+        return m and (m.group(1), P.vue(P.calculer(dict(e_, profil=m.group(1))), imp)["statut"])
+    et = {(q, imp): etoile(e_, imp) for q, e_ in (("saisi", imposes()), ("oublié", imposes(N=0.0)), ("oublié, axe faible libre", imposes(N=0.0, uz=1.0)))
+          for imp in ("historique", "deux")}
+    c("la liste des profilés suit : N de calcul oublié, l'étoile ne va à aucun profilé que l'écran dirait « à vérifier » (les deux affichages) ; saisi, ou l'axe "
+      "faible libre en méthode ELS seule, elle va à un profilé que l'écran dit conforme",
+      et["oublié", "historique"] is None and et["oublié", "deux"] is None and all(et[k] and et[k][1] == RE.OK for k in (
+          ("saisi", "historique"), ("saisi", "deux"), ("oublié, axe faible libre", "historique"))), et)
     passe = imposes(N=540.0, Ns=360.0)
     r_ = P.vue(P.calculer(passe), "historique")
     c("la torsion qui passe compte dans le taux de la barre : N 540 et 360 kN, ELS 59 %, torsion 96 % → 96 %, « Conforme, attention »",
@@ -270,6 +283,7 @@ MUTATIONS_TORSION = (
     ("le poids propre pris pour le N de calcul", P, "_avec_torsion",
      ("    v = _torsion_non_verifiee(r)\n", "    v = None if any(x[\"id\"] == M.TORSION_EC3 for x in ec[\"verifications\"]) else _torsion_non_verifiee(r)\n")),
     ("l'Eurocode 3 refusé : la torsion tue", P, "_torsion_non_verifiee", ('if ec.get("refus"):', "if False:")),
+    ("la liste des profilés ne sait pas ce que l'écran dirait", P, "_statut_vu", ('([vue(r, impression)["statut"]] if impression else [])', "[]")),
     ("une torsion qui passe ne compte pas dans le taux de la barre", R, "pire", ('elif t.get("taux") is not None:', "elif False:")),
     ("les formules de la torsion ne suivent pas sa ligne", P, "_avec_torsion", ('calcul=[par[k] for k in v["formules"]] + a["calcul"]', 'calcul=a["calcul"]')),
 )

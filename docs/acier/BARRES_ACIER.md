@@ -253,9 +253,12 @@ complémentaires, à l'écran et dans la note (`profil._avec_torsion`) :
 - un PRS monosymétrique comprimé : « non couvert », comme dans l'Eurocode 3 ; un U ou une cornière : la flexion-torsion n'est
   vérifiée par aucune des deux méthodes, la note et « Tout le calcul » le disent (§ 9.4).
 
-Affichage « Les deux » ou « Eurocode 3 » : rien ne change, la ligne y était. Le sélecteur non plus : il vérifie toujours par
-les deux méthodes. IPE A 300 S235, N = 849 kN (ELU) et 600 kN (service), L_y = L_z = 8 m, u_z = 0,25, L_c = 8 m, ELS seule :
-« Conforme, attention » 99 % (P_adm,z = 607,2 kN) → **« Non conforme » 150 %** (N_b,T,Rd = 564,4 kN). Contrôles :
+Affichage « Les deux » ou « Eurocode 3 » : rien ne change, la ligne y était. Le sélecteur vérifie toujours par les deux
+méthodes ; un profilé n'y est jamais dit mieux que l'écran ne le dirait (`profil._statut_vu`) : un N de calcul oublié, et ceux dont
+la torsion peut gouverner — tous, en affichage « Les deux » — y sont à vérifier, sans étoile.
+
+IPE A 300 S235, N = 849 kN (ELU) et 600 kN (service), L_y = L_z = 8 m, u_z = 0,25, L_c = 8 m, ELS seule : « Conforme,
+attention » 99 % (P_adm,z = 607,2 kN) → **« Non conforme » 150 %** (N_b,T,Rd = 564,4 kN). Contrôles :
 `tests/test_audit2_ecran_barres.py`, `torsion_els`.
 
 ## 5. L'Eurocode 3 (EN 1993-1-1:2005 + AC:2009 + A1:2014, ANB:2018 ; EN 1993-1-5:2006)
@@ -1697,7 +1700,7 @@ les règles qui valent encore : les trois options, le statut imprimé, la métho
   ne change). Aux efforts imposés, l'Eurocode 3 n'écrit L_T que si elle n'est pas L_cr,z. La barre du § 4.6, avec L_c = 2 m,
   L_c = 0, ou L_c vide devant L_z = 2 m, est vérifiée en torsion sur 2 m (99 %) au lieu de 8 (150 %), et ni l'écran ni la note
   ne le disaient. Sa phrase paraît maintenant dès que L_T est plus courte que la barre (la plus grande de L_y, L_z et L_c), à
-  l'écran (« Tout le calcul ») et dans la note ; l'infobulle de L_c dit que 0 ôte aussi le flambement par torsion.
+  l'écran (« Tout le calcul ») et dans la note ; l'infobulle de L_c dit que 0 laisse la torsion sur u_z·L_z.
 - **Le statut imprimé** est le plus défavorable des méthodes IMPRIMÉES et de l'âme ; la méthode non imprimée, quand elle
   est plus défavorable, est dite en une ligne au bloc 1 (« Eurocode 3, non imprimé : non conforme, 110 % »).
 - **PRS** : le croquis coté sous la barre, dans le même dessin du panneau (seul en efforts imposés) ; dimensions et

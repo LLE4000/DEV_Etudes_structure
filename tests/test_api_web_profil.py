@@ -2140,7 +2140,7 @@ MUTATIONS_C3 = (     # (nom, partie rejouée, module, attribut, (ancien, nouveau
      ("        if valeur not in NU.AVEC_NORME:", "        if False:")),
     ("n maintiens réguliers au pas (b − a)/n", "reguliers", P, "maintiens_reguliers", ("(min(b, L) - a) / (n + 1)", "(min(b, L) - a) / n")),
     ("le ★ jugé par l'Eurocode 3 seul", "selecteur", P, "_candidat",
-     ('            r = MO.verifier(dict(el, profil=nom))\n            c = (_taux(r), r["statut"])',
+     ('            r = MO.verifier(dict(el, profil=nom))\n            c = (_taux(r), _statut_vu(r, impression))',
       '            r = MO.verifier(dict(el, profil=nom))\n            c = (_taux(r), r["methodes"]["ec3"]["statut"])')),
     ("le contact montré partout", "conditions", P, "S", ("        if contacts:", "        if True:")),
     ("la règle de courte durée montrée sans neige ni vent", "conditions", P, "S",

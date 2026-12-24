@@ -101,7 +101,7 @@ MEMOIRE, MEMOIRE_CANDIDATS = 48, 6000
 # garde dans ce navigateur) — jamais dans la note : la barre garde une copie de ses plats (clé « prs »). api_web/profil_prs.py
 CARNET = True
 _RESULTATS: Dict[str, Dict] = {}                    # la barre (sans son nom) → son résultat
-_CANDIDATS: Dict[Tuple[str, str], Tuple] = {}       # (la barre sans nom ni profilé, un profilé) → (taux, statut)
+_CANDIDATS: Dict[Tuple, Tuple] = {}                 # (l'affichage, la barre sans nom ni profilé, un profilé) → (taux, statut)
 
 
 @functools.lru_cache(maxsize=1)
@@ -515,16 +515,23 @@ def _noms(familles: Sequence[str]) -> List[str]:
     return [p["nom"] for p in sorted(ps, key=lambda p: (p.get("masse") or 0.0, p["nom"]))]
 
 
-def _candidat(el: Dict, sig: str, nom: str) -> Tuple[Optional[float], str]:
-    """(taux le plus fort, statut) de la barre avec ce profilé — gardé."""
-    cle = (sig, nom)
+def _statut_vu(r: Dict, impression: Optional[str]) -> str:
+    """Le statut d'un CANDIDAT de la liste : celui des deux méthodes et de l'âme, jamais meilleur que celui que l'écran donnerait à la
+    barre dans son affichage (``vue`` ; 24/12/2026 : un N de calcul oublié laissait l'étoile à un profilé que l'écran dit « à vérifier »).
+    Sans ``impression`` : celui du moteur."""
+    return RE.pire_statut([r["statut"]] + ([vue(r, impression)["statut"]] if impression else []))
+
+
+def _candidat(el: Dict, sig: str, nom: str, impression: Optional[str] = None) -> Tuple[Optional[float], str]:
+    """(taux le plus fort, statut : ``_statut_vu``) de la barre avec ce profilé — gardé."""
+    cle = (impression, sig, nom)
     c = _CANDIDATS.get(cle)
     if c is None:
         if len(_CANDIDATS) >= MEMOIRE_CANDIDATS:
             _CANDIDATS.clear()
         try:
             r = MO.verifier(dict(el, profil=nom))
-            c = (_taux(r), r["statut"])
+            c = (_taux(r), _statut_vu(r, impression))
         except ValueError:                   # un profilé que le moteur refuse d'entrée (une donnée du catalogue manque)
             c = (None, RE.NON_COUVERT)
         _CANDIDATS[cle] = c
@@ -1369,16 +1376,16 @@ def _proprietes(nom: str, taux: Optional[float]) -> str:
             f"W<sub>pl,y</sub> = {M.n(p.get('Wpl_y'), 1)} cm³{eta}")
 
 
-def _candidat_prs(el: Dict, sig: str, plats: Dict, nuance: str) -> Tuple[Optional[float], str]:
-    """(taux le plus fort, statut) de la barre avec ce PRS de la bibliothèque — gardé."""
-    cle = (sig, json.dumps([plats, nuance], sort_keys=True))
+def _candidat_prs(el: Dict, sig: str, plats: Dict, nuance: str, impression: str) -> Tuple[Optional[float], str]:
+    """(taux le plus fort, statut : ``_statut_vu``) de la barre avec ce PRS de la bibliothèque — gardé."""
+    cle = (impression, sig, json.dumps([plats, nuance], sort_keys=True))
     c = _CANDIDATS.get(cle)
     if c is None:
         if len(_CANDIDATS) >= MEMOIRE_CANDIDATS:
             _CANDIDATS.clear()
         try:
             r = MO.verifier(dict(el, prs=plats, nuance=nuance))
-            c = (_taux(r), r["statut"])
+            c = (_taux(r), _statut_vu(r, impression))
         except ValueError:
             c = (None, RE.NON_COUVERT)
         _CANDIDATS[cle] = c
@@ -1394,7 +1401,7 @@ def _selecteur_prs(etat: Dict, el: Dict) -> str:
     sien = PP.enregistrement(el)                # (le retenu : le MÊME enregistrement — plats, gorge, bords, nuance —, pas le seul nom)
     for e in PP.lire_carnet(etat.get("carnet")):
         s, plats = PP.plats_entree(e, el["nuance"])
-        t, statut = _candidat_prs(el, sig, plats, s["nuance"])
+        t, statut = _candidat_prs(el, sig, plats, s["nuance"], etat.get(IMPRESSION, IMPRESSIONS[0]))
         row = {"nom": s["nom"], "libelle": ecrite(s["nom"]), "col": C.fr(s["masse"], 1), "taux": None, "niveau": "c", "cur": e == sien,
                "opt": False, "prop": PP.ligne_selecteur(s, t), "masse": s["masse"]}
         if statut in M.STATUTS_A_VERIFIER:
@@ -1434,7 +1441,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     sig = _signature(el, ("nom", "profil"))
     rows, vu_leger = [], False
     for nom in _noms(fams):
-        t, statut = _candidat(el, sig, nom)
+        t, statut = _candidat(el, sig, nom, etat.get(IMPRESSION, IMPRESSIONS[0]))
         tient = statut == RE.OK
         row = {"nom": nom, "libelle": ecrite(nom), "col": C.fr(CAT.par_nom()[nom]["masse"], 1), "taux": None, "niveau": "c", "cur": nom == el["profil"],
                "opt": tient and not vu_leger, "prop": _proprietes(nom, t)}
