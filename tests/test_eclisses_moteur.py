@@ -45,6 +45,8 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      combinaison n'est pas calculée, le joint n'est pas vérifié, l'effort est nommé ; un vrai 0 reste un 0.
  29. « PROPOSER » TROUVE CE QUE L'ÉCRAN VÉRIFIE : la file s'écarte pour laisser 1,2·d0 au bord intérieur des demi-plats. À la
      main, IPE 360, demi-plats de (170 − 8)/2 − 18 = 63 → 60 mm, M20 : w ≥ 170 − 2 × 60 + 2 × 26,4 = 102,8 → 105 mm.
+ 30. UN NOM PAR EFFORT : F, l'effort des couvre-joints d'une semelle à l'axe du joint ; Ff, celui de la semelle ; Fp = |F|/2 quand il y a
+     des plats dehors et dedans ; Fi pour un demi-plat. Chaque nom écrit est défini sur place, dans les fenêtres comme dans la note.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -62,9 +64,9 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 from acier.bibliotheques import DB, PERSO  # noqa: E402
-from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, entrees as E, formules as FO, modele as MO,  # noqa: E402
-                                                      moteur as M, notation as NT, pieces as PI, predim as PR, synthese as Y,
-                                                      texte as T, verifs as VE)
+from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, developpement as DV, entrees as E, formules as FO,  # noqa: E402
+                                                      modele as MO, moteur as M, notation as NT, note as NO, note_a3 as N3,
+                                                      pieces as PI, predim as PR, synthese as Y, texte as T, verifs as VE)
 from acier.assemblages import note_kit as NK  # noqa: E402
 
 PAQUET = "acier.assemblages.poutre_poutre.eclisses"
@@ -941,8 +943,45 @@ def _recherche_complete(c):
       "sort) est trouvé — son boulon est dans la liste — ou battu", sum(vus_.values()) == len(DB["profils"]) and vus_["trouvé"] >= 80 and not faux_, (vus_, faux_[:3]))
 
 
+def _un_nom_par_effort(c):
+    """30. Un nom par effort, chaque nom défini (relecture de la part, R-04)."""
+    a144 = M.compute(dict(HEM, combis=cas(0, 0, 144)))
+    L = {k: [FO.rendre(s_) for ligne in FO.lignes(a144, a144.ck[k]) for s_ in ligne] for k in ("cti_f", "stn_f", "cbi_f")}
+    c("30 · HEM 200, M = 144 : F = 1 107,7 kN est l'effort des couvre-joints (bras 130), Ff = 738,5 kN celui de la semelle (bras 195), Fi celui d'un demi-plat — les "
+      "mêmes noms dans les lignes, la note A3, ses combinaisons et ses notations (« effort de la semelle F » avant)",
+      "F = MEd/z = 144 × 10³/130 = 1107,69 kN" in L["cti_f"] and "Ff = MEd/(h − tf) = 144 × 10³/(220 − 25) = 738,46 kN" in L["stn_f"] and "Fi = |F|/2 = 1107,69/2 = 553,85 kN" in L["cbi_f"]
+      and "effort F des couvre-joints partagé entre les n boulons" in DV.developpement(a144, a144.ck["bv_f"]).ou and N3.REF_COMBINAISONS.endswith("F : effort des couvre-joints d'une semelle")
+      and "F : effort des couvre-joints d'une semelle ; Ff : effort de la semelle" in NT.NOTATIONS, (L, NT.NOTATIONS))
+    mixte = dict(HEM, sym="Non", dis_s=E.EXT, tpe_s=20, bpe_s=206, dis_i=E.INT, **{k + "_i": HEM[k + "_s"] for k in ("tpi", "bpi", "w", "nr", "e1", "e1b", "p1")})
+    H = [" ; ".join(x if isinstance(x, str) else x[0] for x in NO.segments_hypotheses(R)) for R in (calc(), a144, M.compute(dict(mixte, combis=cas(1200, 20, 30))))]
+    c("30 · les hypothèses de la note : « les semelles reprennent tout le moment » vient du guide (P398 §4.1), le bras z et le partage de N de l'équilibre à l'axe "
+      "(§2.5) ; z, zsup et zinf y sont définis (« z' » ne l'était pas, z était attribué au P398)",
+      all(x.startswith("modèle prudent : les semelles reprennent tout le moment (P398 §4.1)") and "z'" not in x and x.count("P398") == 1 for x in H)
+      and "F = ±M/(h − tf) + N·(1 − Aw/A)/2" in H[0] and "§2.5" not in H[0] and "F = ±M/z + N·(1 − Aw/A)/2, z leur bras à l'axe du joint (§2.5)" in H[1]
+      and "F équilibre M et N à l'axe du joint (§2.5), zsup et zinf leurs distances à l'axe de la poutre" in H[2], H)
+    rng, faux_, vus_ = random.Random(30), [], collections.Counter()
+    for _ in range(120):
+        u, R = joint_admis(rng, cat=rng.choice("ABC"), els="Oui", combis=cas(rng.choice((0, 300, -200)), 60, rng.choice((40, -40))))
+        for k in [x.key for x in R.checks if x.active]:
+            valeurs, dits = collections.defaultdict(set), set()
+            for s_ in (s_ for ligne in FO.lignes(R, R.ck[k]) for s_ in ligne):
+                dits.add(s_.nom)
+                for nom_, v in [(s_.nom, s_.res)] + [x[:2] for x in s_.vals.values()]:
+                    if re.fullmatch(r"\|?F(f|p|i|Ed)?\|?|z(sup|inf)?", nom_):
+                        valeurs[nom_.strip("|")].add(round(abs(v), 6))
+            for nom_, vs in valeurs.items():
+                vus_[nom_] += 1
+                if len(vs) > 1 or nom_ not in dits:
+                    faux_.append((u["prof_P"], u["dis_s"], u["cat"], k, nom_, sorted(vs), "défini" if nom_ in dits else "jamais défini"))
+        ls = NO.lignes_hypotheses(R)
+        if len(ls) > 4 or max(len(x) for x in ls) > 110:
+            faux_.append((u["prof_P"], ls))
+    c("30 · la relation : dans une même fenêtre de calcul, un nom d'effort ou de distance (F, Ff, Fp, Fi, FEd, z, zsup, zinf) a UNE valeur, et une ligne qui la donne — "
+      "120 joints tirés, service compris", not faux_ and min(vus_[k] for k in ("F", "Ff", "Fp", "Fi", "FEd", "z", "zsup", "zinf")) >= 8, (vus_, faux_[:3]))
+
+
 AUDIT = {"23 ·": _bras_des_plats, "24 ·": _une_rangee, "25 ·": _noms_egaux, "26 ·": _mjrd_categorie_c, "27 ·": _contours_de_bloc, "28 ·": _effort_illisible,
-         "29 ·": _recherche_complete}
+         "29 ·": _recherche_complete, "30 ·": _un_nom_par_effort}
 
 
 def controles_audit(parties=tuple(AUDIT)):
@@ -1061,6 +1100,11 @@ MUTATIONS_AUDIT = [
     ("moteur", "V.par_cas.get(i, (INF, \"\"))", "V.par_cas.get(i, (0.0, \"\"))", "une combinaison non calculée à 0 %", "28 ·"),
     ("predim", "        w_min = max(w_min, P.b - 2 * bi + 2 * K_E_MINI * d0)\n", "        pass\n", "la file jamais écartée du bord intérieur des demi-plats", "29 ·"),
     ("predim", "PAS = (5.0, 1.0) ", "PAS = (5.0,) ", "un petit profilé jamais essayé au millimètre", "29 ·"),
+    ("verifs", "[[S(\"Fi\", \"Fp/2\", Fbl,", "[[S(\"F\", \"Fp/2\", Fbl,", "l'effort d'un demi-plat écrit F, comme celui des couvre-joints", "30 ·"),
+    ("verifs", "effort=\"Fi\" if p == \"i\" else \"F\" if part == 1 else \"Fp\")", "effort=\"F\")", "la part des boulons d'un bloc prise de F au lieu de Fp ou Fi", "30 ·"),
+    ("verifs", "F=(nom_Fp, Fp, 2), k=(\"kELS\"", "F=(\"Fp\", Fp, 2), k=(\"kELS\"", "Fp écrit en service sans être défini", "30 ·"),
+    ("developpement", "\"bv\": \"effort F des couvre-joints partagé", "\"bv\": \"effort de la semelle F partagé", "F nommé « effort de la semelle » dans la note", "30 ·"),
+    ("note", ", z leur bras à l'axe du joint (§2.5)\"", ", z = \" + F(b.z, 1) + \" mm (P398 §4.1)\"", "le bras z attribué au SCI P398", "30 ·"),
 ]
 
 

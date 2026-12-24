@@ -11,7 +11,7 @@ chaque vérification la combinaison la plus chargée est gardée, et nommée.
 
 ``compute(u0)`` rend ``R`` : ``u`` (saisies), la géométrie retenue (``grp`` : les deux groupes de semelle, ``ame``),
 ``checks`` / ``ck`` / ``subs`` (vérifications et leurs substitutions), ``alerts``, ``dist`` (Tableau 3.3), ``cas`` (les
-combinaisons : efforts des semelles, groupe d'âme, taux), ``classe`` (résistance du joint, §5.2.3), ``gov``,
+combinaisons : efforts des couvre-joints, groupe d'âme, taux), ``classe`` (résistance du joint, §5.2.3), ``gov``,
 ``eta_max``, ``verified``, ``statut``.
 
 Unités : mm, mm², MPa, kN, kN·m.
@@ -49,7 +49,7 @@ def _groupe_semelle(u, R, X, sym, perso, materiau):
     g.qui = "" if sym else dict(SEMELLES)[X]
     g.a_e, g.a_i = g.dis in (EXT, DEUX), g.dis in (INT, DEUX)
     g.plans = int(g.a_e) + int(g.a_i)
-    g.part = 1.0 / g.plans                          # la part de l'effort de la semelle par jeu de plats (P357 : moitié)
+    g.part = 1.0 / g.plans                          # la part de l'effort des couvre-joints par jeu de plats (P357 : moitié)
     g.m = g.nf // 2
     g.ys = [g.w / 2] + ([g.w / 2 + g.p2] if g.m == 2 else [])
     g.nb = g.nf * g.nr                              # boulons d'un côté du joint

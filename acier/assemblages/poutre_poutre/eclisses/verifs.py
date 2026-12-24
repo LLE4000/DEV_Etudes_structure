@@ -232,8 +232,8 @@ def definir_semelle(V, g):
     ref_pd, k_pd = T34 + (" ; §3.6.1(10)" if une else ""), "min(k1·αb ; 1,5)" if une else "k1·αb"
     suite_pd = " ; " + PI.MOT_UNE_RANGEE if une else ""
     V.definir("bv_" + c, G_BS, "Cisaillement des boulons" + de, "kN", T34 + " ; §3.8 ; §3.6.1(12)", "EC",
-              "Fv,Ed = |F|/n ≤ np·αv·fub·A/γM2·βLf·βp — np plans de cisaillement ; βLf : assemblage long (Lj > 15d) ; "
-              "βp : fourrure (tp > d/3)")
+              "Fv,Ed = |F|/n ≤ np·αv·fub·A/γM2·βLf·βp — F : effort des couvre-joints ; np plans de cisaillement ; βLf : "
+              "assemblage long (Lj\u00a0>\u00a015d) ; βp : fourrure (tp\u00a0>\u00a0d/3)")
     V.definir("gl_" + c, G_BS, "Glissement" + de, "kN", "EN 1993-1-8 §3.9.1", "EC",
               "Fs,Rd = ks·n·μ·Fp,C/γM3 ; Fp,C = 0,7·fub·As ; catégorie B : efforts de service")
     V.definir("pdf_" + c, G_BS, "Pression diamétrale – semelle" + (" " + qui if qui else ""), "kN", ref_pd, "EC",
@@ -251,14 +251,14 @@ def definir_semelle(V, g):
                   "Veff,1,Rd = fu·Ant/γM2 + fy·Anv/(√3·γM0) ; bloc excentré : 0,5·fu·Ant/γM2 (Veff,2,Rd)")
     V.definir("stn_" + c, G_SE, "Semelle " + (qui + " " if qui else "") + "– traction (section nette)", "kN",
               "EN 1993-1-1 §6.2.3", "EC",
-              "Nt,Rd = min(b·tf·fy/γM0 ; 0,9·(b − n·d0)·tf·fu/γM2) — effort de la semelle au droit de sa dernière rangée")
+              "Nt,Rd = min(b·tf·fy/γM0 ; 0,9·(b − n·d0)·tf·fu/γM2) — Ff : effort de la semelle au droit de sa dernière rangée")
     V.definir("sbl_" + c, G_SE, "Semelle " + (qui + " " if qui else "") + "– rupture de bloc", "kN", "EN 1993-1-8 §3.10.2", "EC",
               "Veff,1,Rd = fu·Ant/γM2 + fy·Anv/(√3·γM0) — les deux rives" + (" ou les deux bandes entre les files" if g.m == 2 else "")
               + " (l'âme retient la bande centrale)")
     V.definir("els_cj_" + c, G_ELS, "Couvre-joints – contrainte de service" + de, "MPa", "usage du bureau", "INT",
               "σser = F/(kELS·A) ≤ fy/1,5 — section nette en traction, brute en compression, fy nominale", ess=False)
     V.definir("els_se_" + c, G_ELS, "Semelle " + (qui + " " if qui else "") + "– contrainte de service", "MPa",
-              "usage du bureau", "INT", "σser = F/(kELS·Anet) ≤ fy/1,5 — section nette tendue, fy nominale", ess=False)
+              "usage du bureau", "INT", "σser = Ff/(kELS·Anet) ≤ fy/1,5 — section nette tendue, fy nominale", ess=False)
 
 
 def semelle(V, R, K, g, X, cas, N, Vd, M):
@@ -302,6 +302,7 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
         Fp, Fbp = Fa * part, Fb_Ed * part
         b_sym, larg, mult = ("bp", g.be, "") if p == "e" else ("bp,i", g.bi, "2*")
         n_tr = g.nf if p == "e" else g.m
+        nom_Fp = "|F|" if part == 1 else "Fp"                     # l'effort d'un jeu de plats : F, ou Fp = F/2 (dehors ET dedans)
 
         def l_part(Fp=Fp):
             return [] if part == 1 else [[S("Fp", "F/2", Fp, "kN", 2, F=("|F|", Fa, 2))]]
@@ -322,13 +323,14 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
                                   d0=("d0", K.d0), fy=("fy", fy), gM0=("γM0", K.gM0), **com)])
                 return out
             V.proposer(f"ct{p}_" + c, Fp, r["Nt"], cas, l_ct, ou)
-            Fbl = Fp if p == "e" else Fp / 2                      # un demi-plat intérieur porte la moitié de la part
+            Fbl = Fp if p == "e" else Fp / 2                      # un demi-plat intérieur porte la moitié de la part : Fi
             b_, eta_b = PI.pire_bloc(r["blocs"], Fbl)
             if b_ is not None:
                 V.proposer(f"cb{p}_" + c, b_["part"] * Fbl, b_["Veff"], cas,
                            lambda b_=b_, Fbl=Fbl, t=t, fu=fu, fy=fy, l_part=l_part, p=p: tete() + l_part() + (
-                               [[S("F", "Fp/2", Fbl, "kN", 2, Fp=("Fp" if part != 1 else "|F|", Fbl * 2, 2))]] if p == "i" else [])
-                           + _lignes_bloc(b_, Fbl, _plan_semelle(g, K, "e1", g.e1), "tp", t, fu, fy, K),
+                               [[S("Fi", "Fp/2", Fbl, "kN", 2, Fp=(nom_Fp, Fbl * 2, 2))]] if p == "i" else [])
+                           + _lignes_bloc(b_, Fbl, _plan_semelle(g, K, "e1", g.e1), "tp", t, fu, fy, K,
+                                          effort="Fi" if p == "i" else "F" if part == 1 else "Fp"),
                            ou + (" · " if ou else "") + b_["nom"])
         elif F0 < 0:
             def l_cc(r=r, t=t, fy=fy, larg=larg, b_sym=b_sym, mult=mult, l_part=l_part):
@@ -348,8 +350,8 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
             A_s = r["An"] if F0 > 0 else r["A"]
             fyn = g["fyn_" + p]
             sig = dv(Fp * 1000, K.k_els * A_s)
-            V.proposer("els_cj_" + c, sig, fyn / LIMITE_ELS, cas, lambda Fp=Fp, A_s=A_s, sig=sig, fyn=fyn: tete() + [
-                [S("σser", "F*1000/(k*A)", sig, "MPa", 1, F=("Fp", Fp, 2), k=("kELS", K.k_els),
+            V.proposer("els_cj_" + c, sig, fyn / LIMITE_ELS, cas, lambda Fp=Fp, A_s=A_s, sig=sig, fyn=fyn, l_part=l_part: tete() + l_part() + [
+                [S("σser", "F*1000/(k*A)", sig, "MPa", 1, F=(nom_Fp, Fp, 2), k=("kELS", K.k_els),
                    A=("Anet" if F0 > 0 else "A", A_s, 0)),
                  S("σlim", "fy/1.5", fyn / LIMITE_ELS, "MPa", 1, fy=("fy,nom", fyn))]], ou, valide=A_s > 0)
     # ---- la semelle de la poutre : sa section nette au droit de la DERNIÈRE rangée, et le bloc que ses boulons arrachent

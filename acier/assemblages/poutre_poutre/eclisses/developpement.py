@@ -19,7 +19,7 @@ pour l'écran et la note A4). Ce fichier les porte au contrat du gabarit A3, san
   Nnet,Rd), a sa ligne « Nt,Rd = min(…) » ;
 - la ligne « où / quoi » nomme la combinaison qui gouverne et la pièce, quand le moteur les nomme (``c.vals``) ;
 - une information à un seul endroit : une ligne identique à une ligne du chapitre de RÉFÉRENCE (le cisaillement des
-  boulons de la même semelle — l'effort F de la semelle, Fv,Ed = |F|/n — ou celui du groupe d'âme — Mw, e, Mg, J, Fz,
+  boulons de la même semelle — l'effort F des couvre-joints, Fv,Ed = |F|/n — ou celui du groupe d'âme — Mw, e, Mg, J, Fz,
   Fx, Fv,Ed —, toujours actif et imprimé avant) n'est pas réécrite : la même combinaison, la même pièce, les mêmes
   nombres ; une ligne de texte en donne les valeurs reprises et le NUMÉRO du chapitre qui les calcule (« (§ 4) »,
   ``developpement.renvoi`` : par son titre, « chapitre « Cisaillement » » en désignait plusieurs) (``_reprises``).
@@ -33,7 +33,7 @@ from . import pieces, synthese
 
 # la ligne « où / quoi » de chaque vérification (clé sans le suffixe de la semelle)
 OU = {
-    "bv": "effort de la semelle F partagé entre ses n boulons d'un côté du joint",
+    "bv": "effort F des couvre-joints partagé entre les n boulons d'un côté du joint",
     "gl": "par boulon, ses plans de frottement",
     "pdf": "trou de la semelle de la poutre",
     "pde": "trou du couvre-joint extérieur",
@@ -143,22 +143,6 @@ def _min_traction(lignes, c):
     return Sub("Nt,Rd", "min(" + ", ".join(noms) + ")", {k: (s.nom, s.res) for k, s in zip(noms, modes)}, c.Rd, "kN")
 
 
-def _demi_plat(lignes):
-    """Le bloc d'un demi-plat intérieur : ``verifs`` nomme « F » la moitié de la part du jeu de plats (F = Fp/2), le
-    nom de l'effort de la semelle — elle s'écrit « Fi », et les lignes qui la reprennent avec elle."""
-    i = next((k for k, s in enumerate(lignes) if isinstance(s, Sub) and s.nom == "F" and s.template == "Fp/2"), None)
-    if i is None:
-        return lignes
-    fi = lignes[i]
-    out = lignes[:i] + [Sub("Fi", fi.template, fi.vals, fi.res, fi.unit)]
-    for s in lignes[i + 1:]:
-        if isinstance(s, Sub):
-            s = Sub(s.nom, s.template, {k: (("Fi", v[1]) if v[0] == "F" and v[1] == fi.res else v)
-                                         for k, v in s.vals.items()}, s.res, s.unit)
-        out.append(s)
-    return out
-
-
 def _ed_bloc(lignes, base, R):
     """Le sollicitant d'un bloc : la part de ses boulons (« FEd »), sinon l'effort de la pièce qu'il arrache."""
     if _par_nom(lignes, "FEd") is not None:
@@ -166,7 +150,7 @@ def _ed_bloc(lignes, base, R):
     if base == "abl":
         return "Nw"                     # la part de l'âme dans l'effort normal
     if base == "cbi":
-        return "Fi"                     # la moitié de la part d'un jeu de plats (``_demi_plat``)
+        return "Fi"                     # la moitié de la part d'un jeu de plats
     if base == "cbe":
         return "Fp" if _par_nom(lignes, "Fp") is not None else "F"
     return "F"
@@ -227,8 +211,6 @@ def developpement(R, c):
         ed = "Fp" if _par_nom(lignes, "Fp") is not None else ("F" if base in ("cte", "cti") else "|F|")
     if base in ("cce", "cci"):
         rd = "Nb,Rd" if _par_nom(lignes, "Nb,Rd") is not None else "Nc,Rd"
-    if base == "cbi":
-        lignes = _demi_plat(lignes)
     if base in ("cbe", "cbi", "sbl", "abl"):
         ed = _ed_bloc(lignes, base, R)
     if base in ("gl", "gl_w"):

@@ -8,8 +8,8 @@ y = 0. Les cotes portent le symbole de leur saisie (``key`` : la clé de l'entr�
 groupe de la semelle inférieure n'est coté à part que s'il diffère de celui du haut.
 
 La vue « efforts » dessine ce que le moteur a calculé (``R.cas``) : sur chaque boulon d'âme l'effort qu'il applique
-aux ÉCLISSES — le corps libre du dessin —, flèche à l'échelle, le plus chargé cerclé et chiffré ; dans chaque
-couvre-joint l'effort de la semelle et sa part par boulon. Rien n'y est recalculé.
+aux ÉCLISSES — le corps libre du dessin —, flèche à l'échelle, le plus chargé cerclé et chiffré ; dans les
+couvre-joints de chaque semelle leur effort et sa part par boulon. Rien n'y est recalculé.
 """
 import math
 
