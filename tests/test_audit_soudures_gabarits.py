@@ -178,6 +178,25 @@ chk("SOUD-01 · une note enregistrée avant la correction (C7 d'une seule face, 
     and plus["params"]["elements"][0]["soudure"] == "bout", (ET.verifier(v7)["taux_max"], r7a["taux_max"], r7b["taux_max"], plus["params"]["elements"][0]))
 
 
+def face_2(efforts=None, retirer=False, **change):
+    """Un C7 des deux faces « personnalisé » dont la face 2 est changée, ou retirée : (statut, taux, réserves du §4.12)."""
+    c_ = PZ.personnaliser(cas("C7", dict(C7_1, deux_faces=True), {"N": 40.0}))
+    c_["efforts"].update(efforts or {})
+    c_["params"]["elements"][1].update(change)
+    if retirer:
+        del c_["params"]["elements"][1]
+    r_ = ET.verifier(c_)
+    return r_["statut"], r_["taux_texte"], [x["court"] for x in r_["controles"] if x["cle"].startswith("une_face")]
+
+
+SEULE = ["bout à bout partiel sans la même pénétration en face : excentricité locale à justifier (§4.12(2))"]
+vus = {"retirée": face_2(retirer=True), "éteinte": face_2(actif=False), "plus courte": face_2(y2=0.0), "moins profonde": face_2(a=3.0)}
+sans = {"entière": face_2(), "le long": face_2({"Vx": 0.0, "Vy": 40.0}, retirer=True), "comprimée": face_2({"Vx": -40.0})}
+chk("SOUD-01 · un C7 des deux faces « personnalisé » dont une face est retirée ou éteinte — avant : 19,3 % « Conforme » sans un mot ; après : le même taux, « à vérifier » "
+    "(§4.12(2)) ; la face 2 plus courte ou moins profonde : de même ; les deux faces, ou un effort le long de la soudure : rien",
+    vus["retirée"] == vus["éteinte"] == (CT.A_VERIFIER, "19,3 %", SEULE) and all(v[2] == SEULE for v in vus.values()) and not any(v[2] for v in sans.values()), (vus, sans))
+
+
 # ====================================================================== SOUD-10 — des tronçons sur une pénétration qui traverse
 print("\n=== SOUD-10 — pénétration partielle PAR TRONÇONS qui traverse la pièce : refusée, jamais comptée continue ===")
 # Recalcul (EN 1993-1-8 §4.7.1) : une pénétration qui traverse vaut la pièce sur la longueur réellement soudée. C2 l 600, t 10,
@@ -647,6 +666,12 @@ c3 = [cas("C3", {"deux_cordons": d_}, {"V": 10.0}) for d_ in (False, True)]
 chk("SOUD-13 · une console soudée d'un seul cordon d'angle le dit aussi (le haut est tiré hors du plan), et ses cordons libres de même ; soudée des deux faces : rien ; le "
     "taux ne change pas (19,9 %)", [une_face(ET.verifier(x)) for x in (c3[0], PZ.personnaliser(c3[0]), c3[1], PZ.personnaliser(c3[1]))] == [["une_face:cordon"]] * 2 + [[]] * 2
     and ET.verifier(c3[0])["taux_texte"] == "19,9 %", [(reserves(ET.verifier(x)), ET.verifier(x)["taux_texte"]) for x in c3])
+arc = S.etat_montant(soudure="arc")
+arc_p = copy.deepcopy(arc)
+S.modifier(arc_p, ["prereglage"], "perso")
+chk("SOUD-13 · un tube rond soudé par un seul arc (tuile « cercle et arcs ») garde ses réserves à lui, sans celle-ci en double — « personnalisé » non plus",
+    reserves(ET.verifier(arc["cas"][0])) == ["tube_partiel", "secteur"] and not une_face(ET.verifier(arc_p["cas"][0])),
+    (reserves(ET.verifier(arc["cas"][0])), reserves(ET.verifier(arc_p["cas"][0]))))
 _, carte = ecran(cas("C5", EXT, {"My": 40.0}))
 chk("SOUD-13 · la réserve se lit sur la carte et dans la note", UNE in carte and serre(UNE.replace("(§", "(EN 1993-1-8 §")) in note_de(cas("C5", EXT, {"My": 40.0})), carte[:500])
 

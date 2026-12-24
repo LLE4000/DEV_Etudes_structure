@@ -110,8 +110,8 @@ SECTIONS: List[Dict] = [
          "usuelle). Les gorges proposées restent sous la borne de bonne pratique a ≤ 0,7·t_min (ce n'est pas une clause de l'EC3).",
          "Trois cas restent « à vérifier » ou à confirmer : une pièce de moins de 4 mm (2,5 mm pour la paroi d'un profil creux), qui "
          "relève de l'EN 1993-1-3 (§4.1(1)) ; les semelles d'une platine d'about soudées de l'extérieur seul, ou un cordon d'angle "
-         "seul, tirés hors du plan : leur excentricité locale n'est pas comptée (§4.12(2)) ; un tube carré ou rectangulaire formé à "
-         "froid : l'aptitude de son acier au soudage près des coins (§4.14).",
+         "seul, tirés hors du plan, et un cordon libre bout à bout d'une seule face : leur excentricité locale n'est pas comptée "
+         "(§4.12(2)) ; un tube carré ou rectangulaire formé à froid : l'aptitude de son acier au soudage près des coins (§4.14).",
      ]},
 ]
 

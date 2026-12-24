@@ -252,11 +252,15 @@ def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[
     - Platine d'about (C5, et ses cordons libres), semelles « Extérieur seul » : une semelle tendue (M_y, M_z ou N). L'âme retient la
       semelle en partie : le calcul ne compte pas la flexion locale (décision écrite, docs/acier/SOUDURES.md § 16), il la DIT ;
     - jonction, console, gousset (C2, C3, C4) et cordons libres : une seule ligne de cordon d'angle (ses tronçons, un arc ouvert), tirée
-      hors du plan, même d'un seul bout (un moment le long de la ligne).
+      hors du plan, même d'un seul bout (un moment le long de la ligne) ;
+    - cordons libres, un bout à bout PARTIEL dans le plan des plats sans la même pénétration en face (SOUD-01 : un C7 des deux faces
+      « personnalisé », dont une est retirée) : une ligne du plan ne sait pas où est le métal fondu dans l'épaisseur.
     Une pénétration partielle d'une face compte l'excentricité d'un effort normal (C2, C3, C7), un cordon d'angle le refuse ; un
     pourtour fermé en est dispensé (§4.12(3)) ; un secteur de tube a sa réserve (``discontinu``, ``arcs_sur_tube``)."""
     if config in ("C1", "C6", "C7"):                                # dans le plan ; un pourtour ; une excentricité comptée
         return []
+    if config == "C8" and _bout_a_bout_d_une_face(cordons, points):
+        return _excentree("bout", "bout à bout partiel sans la même pénétration en face", "au plan moyen du plat, à côté du métal fondu")
     tendus = {p["cordon"] for p in points if p["f_vec"][2] > 1e-6}
     chaines = [c for c in cordons if c["nom"] in tendus and not c["pleine"]]
     if not chaines:
@@ -265,16 +269,38 @@ def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[
         cotes = [s for s, mot in ((1.0, "semelle sup"), (-1.0, "semelle inf"))
                  if any(c["chaine"].startswith(mot) for c in chaines) and _une_face(config, params, cordons, profil, s)]
         if cotes:
-            quoi = "semelles soudées d'une seule face, une semelle tendue"
-            return [controle(CONSTRUCTIF, "une_face:semelles", f"{quoi} : l'effort passe au milieu de t_f, à côté du cordon ; cette excentricité locale n'est "
-                             "pas comptée (§4.12(2)) — souder les deux faces, ou la justifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12(2)",
-                             court=f"{quoi} : excentricité locale à justifier (§4.12(2))")]
-    if config in ("C2", "C3", "C4", "C8") and _seule_ligne(cordons) and (params.get("prereglage") or {}).get("nom") != "tube":
-        quoi = "cordon d'angle seul, tendu hors du plan de joint"
-        return [controle(CONSTRUCTIF, "une_face:cordon", f"{quoi} : l'effort passe à côté du cordon ; cette excentricité locale n'est pas comptée (§4.12(2)) — "
-                         "souder les deux faces, ou la justifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12(2)",
-                         court=f"{quoi} : excentricité locale à justifier (§4.12(2))")]
+            return _excentree("semelles", "semelles soudées d'une seule face, une semelle tendue", "au milieu de t_f, à côté du cordon")
+    # un secteur du pourtour d'un tube a la sienne : l'``id`` de ses cordons le dit, dans la tuile « cercle et arcs » comme « personnalisée »
+    tube = any(str(el.get("id") or "").startswith(("pourtour", "arc ", "face ", "coin ")) for el in params.get("elements") or [])
+    if config in ("C2", "C3", "C4", "C8") and _seule_ligne(cordons) and not tube:
+        return _excentree("cordon", "cordon d'angle seul, tendu hors du plan de joint", "à côté du cordon")
     return []
+
+
+def _excentree(cle: str, quoi: str, ou: str) -> List[Dict]:
+    """La réserve d'une soudure d'une seule face : ``quoi`` est soudé, ``ou`` passe l'effort."""
+    return [controle(CONSTRUCTIF, f"une_face:{cle}", f"{quoi} : l'effort passe {ou} ; cette excentricité locale n'est pas comptée (§4.12(2)) — souder les deux "
+                     "faces, ou la justifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12(2)", court=f"{quoi} : excentricité locale à justifier (§4.12(2))")]
+
+
+def _bout_a_bout_d_une_face(cordons: List[Dict], points: List[Dict]) -> bool:
+    """Un bout à bout partiel dans le plan des plats est-il chargé en travers sans une pénétration au moins égale en face, sur toute sa
+    longueur ? (Deux cordons au même endroit sont deux faces : une même face soudée deux fois est arrêtée avant, ``doublons``.)"""
+    bouts = [c for c in cordons if c["bout_a_bout"] and not c["pleine"] and not c["bande"]]
+    charges = {p["cordon"] for p in points if abs(p["sigma_perp"]) > 1e-6}
+    for c in (x for x in bouts if x["nom"] in charges):
+        (x1, y1), (x2, y2) = c["p1"][:2], c["p2"][:2]
+        L = math.hypot(x2 - x1, y2 - y1)
+        ex, ey = (x2 - x1) / L, (y2 - y1) / L
+        s, face = 0.0, []                                        # (jusqu'où, depuis le début, la face opposée est soudée ; ses morceaux)
+        for o in bouts:
+            if o is not c and o["a"] >= c["a"] - 1e-9 and all(abs(ex * (q[1] - y1) - ey * (q[0] - x1)) < 1.0 for q in (o["p1"], o["p2"])):
+                face.append(sorted(ex * (q[0] - x1) + ey * (q[1] - y1) for q in (o["p1"], o["p2"])))
+        for deb, fin in sorted(face):
+            s = max(s, fin) if deb <= s + 1.0 else s
+        if s < L - 1.0:
+            return True
+    return False
 
 
 def _une_face(config: str, params: Dict, cordons: List[Dict], profil: Dict, sens: float) -> bool:
