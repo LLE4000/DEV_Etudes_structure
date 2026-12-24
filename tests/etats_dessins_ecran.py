@@ -14,7 +14,10 @@ Deux sources :
     /usr/bin/python3.12 tests/etats_dessins_ecran.py --liste               # les noms seulement
 
 Une saisie d'un cas construit que le moteur REFUSE est une erreur (le cas ne dessinerait pas ce qu'il annonce) : elle se
-dit sur la sortie d'erreur et le programme rend 1. Deux états aux mêmes dessins n'en font qu'un."""
+dit sur la sortie d'erreur et le programme rend 1. Deux états aux mêmes dessins n'en font qu'un (un tableau n'est pas un
+dessin : deux recherches du catalogue qui ouvrent la même fiche sont un seul état). ``vues`` : les vues où un dessin porte un
+texte — le harnais les veut toutes à l'écran. Un module qui n'en a aucune (« Prix des grues ») rend sa note neuve, sans vue :
+le harnais vérifie qu'il n'y a rien à lire."""
 import copy
 import datetime as _dt
 import importlib.util
@@ -234,8 +237,13 @@ DURS = {
 INFORME = re.compile(r"^Charges et maintiens ramenés|^Ont suivi")      # (ce qu'un geste a changé avec lui : dit, pas refusé)
 
 
+def dessins(vues) -> list:
+    """Les vues où un DESSIN porte un texte (ni un tableau, ni une icône)."""
+    return [v for v in vues if any("<text" in m for m in re.findall(r"<svg\b.*?</svg>", v.get("svg") or "", re.S))]
+
+
 def _empreinte(vues) -> str:
-    return json.dumps([(v["cle"], re.sub(r'id="[^"]*"|url\(#[^)]*\)|__\w+__|sdr_\w+', "", v.get("svg") or "")) for v in vues])
+    return json.dumps([(v["cle"], re.sub(r'id="[^"]*"|url\(#[^)]*\)|__\w+__|sdr_\w+', "", v["svg"])) for v in vues])
 
 
 def _jouer(cle, pas):
@@ -257,7 +265,7 @@ def _jouer(cle, pas):
 def etats(cles=None):
     """({module: [{id, nom, etat, vues}]}, [les refus des cas construits])."""
     CAS = _cas_de_reference()
-    out, ko = {}, []
+    out, ko, sans = {}, [], {}
     for cle in cles or list(CAS):
         vus = set()
         liste = [(f"{cle}-ref-{i:02d}", c["nom"], c["pas"], False) for i, c in enumerate(CAS.get(cle, []))]
@@ -266,13 +274,18 @@ def etats(cles=None):
             etat, vues, refus = _jouer(cle, pas)
             if dur and refus:
                 ko += [f"{ident} « {nom} » : {r}" for r in refus]
-            if not etat or not vues:
+            siennes = dessins(vues or [])
+            if etat and not dur:
+                sans.setdefault(cle, {"id": ident, "nom": nom, "etat": etat, "vues": []})
+            if not etat or not siennes:
                 continue
-            k = _empreinte(vues)
+            k = _empreinte(siennes)
             if k in vus:
                 continue
             vus.add(k)
-            out.setdefault(cle, []).append({"id": ident, "nom": nom, "etat": etat, "vues": [v["cle"] for v in vues]})
+            out.setdefault(cle, []).append({"id": ident, "nom": nom, "etat": etat, "vues": [v["cle"] for v in siennes]})
+        if cle not in out and cle in sans:
+            out[cle] = [sans[cle]]
     return out, ko
 
 

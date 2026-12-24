@@ -28,7 +28,7 @@
 .sf-jeu > .sf-p { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .sf-p > .field { padding: 0 6px; }
 .sf-p > .field input { text-align: right; }
-.sf-l-reac .sf-num { width: 74px; height: auto; flex: none; justify-self: end; }
+.sf-l-reac .sf-num { width: 112px; height: auto; flex: none; justify-self: end; }   /* (P1 à P4 à 9 px : docs/site/DESSINS_ECRAN.md) */
 .sf-p > .field .u { font-size: 10.5px; }
 
 /* la grue : le châssis choisi, ce que la bibliothèque dit, les grues enregistrées */
@@ -255,4 +255,10 @@
 /* le calcul des bandes (lot 6) : dans la fenêtre « bd-x » / « bd-y », l'en-tête de la section et son diagramme de
    couverture prennent toute la largeur ; le diagramme suit la largeur de la fenêtre (téléphone compris) */
 .ck-cols > .ck-g.sf-pleine { grid-column: 1 / -1; }
-.ck-g .sf-couv svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px 0 2px; }
+.ck-g .sf-couv > svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px 0 2px; }
+/* (24/12/2026, docs/site/DESSINS_ECRAN.md) la largeur de la fenêtre choisit la composition du diagramme, comme la feuille celle d'un dessin ;
+   sa légende est du texte de la page : elle se replie */
+.ck-g .sf-couv { container: feuille / inline-size; }
+.sf-leg { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
+.sf-leg > span { display: inline-flex; align-items: center; gap: 5px; }
+.sf-leg svg { flex: none; width: 16px; height: 10px; }

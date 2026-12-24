@@ -5,7 +5,8 @@
 1. LES COPIES NOMMÉES entre deux langages : les seuils du juge de l'écran et de celui des notes, la plus petite taille d'un texte,
    la largeur qui choisit la composition, les encarts et les réserves des soudures, le corps des textes de la bibliothèque.
 2. LA TAILLE : aucun texte sous 9 px, au PC, à la tablette et au téléphone, sur chaque dessin des cas de référence et des cas
-   construits (tests/etats_dessins_ecran.py) ; les cas construits sont acceptés par le moteur.
+   construits (tests/etats_dessins_ecran.py), ceux des fenêtres de calcul et des cadres compris ; les cas construits sont acceptés par
+   le moteur.
 3. LES COMPOSITIONS d'un dessin : le même dessin (les mêmes pièces cliquables, les mêmes cotes), des identifiants à elles, chaque
    motif trouvé dans la sienne ; la vignette n'en garde qu'une.
 4. LES CAS QUI ONT COÛTÉ : la poutre continue 8 + 2 m (« R_B » sur « R_C »), le gousset par défaut (le taux sur le nom de la charge),
@@ -88,6 +89,7 @@ def encarts_du_css(css):
 JUGE = lire("site", "web", "outils", "juge_dessins.js")
 SOUD = lire("site", "web", "css", "modules", "soudures.css")
 AUTRES = lire("site", "web", "css", "bibliotheque-autres.css")
+SAF = lire("site", "web", "css", "modules", "saf.css")
 
 
 def copies(juge=JUGE, soud=SOUD, autres=AUTRES, style=DF.STYLE):
@@ -134,11 +136,11 @@ def _arbre(svg):
     return ET.fromstring(re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", svg))
 
 
-def tailles(svg):
-    """[(px, texte)] de chaque texte de chaque composition, à sa place la plus serrée. Une taille donnée par la feuille de style de la
-    page (les bibliothèques) n'est pas lue ici."""
+def tailles(svg, places=None):
+    """[(px, texte)] de chaque texte de chaque composition, à sa place la plus serrée (``places`` : { composition : ses places }, hors de
+    la toile). Une taille donnée par la feuille de style de la page (les bibliothèques) n'est pas lue ici."""
     out = []
-    for places, morceau in compositions(svg):
+    for places, morceau in compositions(svg) if places is None else [(places[n], m) for n, m in CD.compositions(svg).items()]:
         l, h = DF.cadre(morceau)
         k = min(min(pl / l, ph / h) for pl, ph in places)
 
@@ -156,8 +158,21 @@ def tailles(svg):
     return out
 
 
-def petits(svg, seuil=DF.PETIT - 0.05):
-    return sorted({(round(px, 1), t) for px, t in tailles(svg) if px < seuil})
+def petits(svg, seuil=DF.PETIT - 0.05, places=None):
+    return sorted({(round(px, 1), t) for px, t in tailles(svg, places) if px < seuil})
+
+
+def hors_toile(rep):
+    """[(où, le <svg>, ses places)] des dessins à texte d'une réponse qui ne sont pas des vues : un croquis dans un cadre de la note, un
+    diagramme dans une fenêtre de calcul (Générateur SAF)."""
+    out = []
+    for champ in ("donnees", "resultat", "volets"):
+        for m in re.finditer(r"<svg\b", rep.get(champ) or ""):
+            svg = CD.ferme(rep[champ][m.start():])
+            if "<text" in svg and not any(svg in x for _o, x, _p in out):
+                l = regle(SAF, ".sf-l-reac .sf-num", "width") if 'class="sf-num"' in svg else None
+                out.append((champ, svg, {"l": ((l, 1e9),)} if l else {"l": DF.FENETRE, "e": DF.FENETRE_ETROITE}))
+    return out
 
 
 # ====================================================================== 3. les compositions
@@ -201,19 +216,26 @@ def main(modules):
     attendent |= set() if DP.COMPOSE else {"plancher"}
     etats, refus = ETATS.etats(modules or None)
     chk("chaque cas construit est accepté par le moteur", not refus, refus[:6])
-    svgs = {}
+    svgs, ailleurs = {}, {}
     for cle, liste in etats.items():
         for x in liste:
-            _e, vues, _r = ETATS._jouer(cle, [{"action": "calculer", "etat": x["etat"]}])
-            for v in vues:
+            rep = json.loads(ETATS.CE.traiter(json.dumps({"module": cle, "action": "calculer", "etat": x["etat"]})))
+            for v in rep["vues"]:
                 if re.match(r"\s*<svg", v.get("svg") or ""):
                     svgs.setdefault(cle, []).append((f"{x['id']} {v['cle']}", v["svg"]))
+            for ou, svg, places in hors_toile(rep):
+                ailleurs.setdefault(cle, {}).setdefault(svg, (f"{x['id']} {ou}", places))
     for cle, l in svgs.items():
         faux = [f"{n} : « {t} » {px} px" for n, s in l for px, t in petits(s)[:2]]
         if cle in attendent:
             print(f"..   {cle} : {len(l)} dessins, {len(faux)} textes sous 9 px — la composition attend la part E2 (acier/etiquettes.py, plancher/charges/dessin.py)")
         else:
             chk(f"{cle} : aucun texte sous 9 px, au PC, à la tablette, au téléphone ({len(l)} dessins)", not faux, faux[:10])
+        hors = ailleurs.get(cle, {})
+        if hors:
+            faux = [f"{n} : « {t} » {px} px" for s, (n, places) in hors.items() for px, t in petits(s, places=places)[:2]]
+            chk(f"{cle} : aucun texte sous 9 px dans un dessin d'une fenêtre ou d'un cadre ({len(hors)} dessins)", not faux, faux[:10])
+            l = l + [(n, s) for s, (n, _p) in hors.items()]
         mal = [f"{n} : {'; '.join(m)}" for n, s in l for m in [mal_composees(s)] if m]
         chk(f"{cle} : les compositions d'un dessin portent les mêmes pièces, des identifiants à elles", not mal, mal[:6])
     if not svgs:

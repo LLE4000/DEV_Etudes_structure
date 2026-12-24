@@ -11,8 +11,11 @@
 //
 // LES ÉTATS joués : ceux de tests/etats_dessins_ecran.py — les cas de référence dont le dessin diffère, et des cas CONSTRUITS
 // (noms longs, douze montants, huit sondages, cotes très petites, très grandes, négatives) —, semés dans la mémoire du navigateur
-// et calculés par le vrai moteur (Pyodide). La police : Inter, celle du site ; puis une police de SECOURS plus large (DejaVu Sans),
-// au PC et au téléphone, sur les cas construits (les plus serrés) : là, un texte ne touche pas son voisin et ne sort pas non plus.
+// et calculés par le vrai moteur (Pyodide). À chaque état : les vues de la toile, puis les dessins qui sont ailleurs — un croquis dans
+// un cadre de la note, une fenêtre de calcul (Générateur SAF) ; aux premier et dernier états, la toile en PLEIN ÉCRAN (le dessin y
+// tient entier : un texte ne s'y juge pas à sa taille, on y zoome). La police : Inter, celle du site ; puis une police de SECOURS
+// plus large (DejaVu Sans), au PC et au téléphone, sur les cas construits (les plus serrés) : là, un texte ne touche pas son voisin
+// et ne sort pas non plus.
 //
 // LE JUGE FAIT SES PREUVES à chaque module, sur sa première vue : un texte cloné et décalé de 0,3 em, un fond peint après un texte,
 // une tache de sa couleur sous un texte, un texte poussé hors du dessin, un texte de 6 px — les cinq fautes doivent être VUES, ou le
@@ -95,6 +98,24 @@ function ajouter(compte, cle, res) {
 }
 const direFautes = (res, secours) => res.flatMap((r) => r.fautes.filter((f) => !(secours && f.motif === 'petit')).map((f) => JD.dire(f)));
 
+// ---------------------------------------------------------------- les dessins qui ne sont pas sur la toile
+// [{ id, fenetre }] : un cadre de la note (« donnees », « resultat ») ou une fenêtre de calcul dont un dessin porte un texte
+const ailleurs = (pg) => pg.evaluate(() => {
+  const dessine = (r) => !!r && [...r.querySelectorAll('svg text')].some((t) => t.textContent.trim());
+  return [...['donnees', 'resultat'].filter((i) => dessine(document.getElementById(i))).map((id) => ({ id, fenetre: false })),
+    ...[...document.querySelectorAll('#volets .flyout[id]')].filter(dessine).map((f) => ({ id: f.id, fenetre: true }))];
+});
+// l'amener à l'écran par les gestes de la page : l'onglet du téléphone, les rubriques dépliées, la ligne qui ouvre la fenêtre ; false : elle
+// ne s'est pas ouverte
+const montrer = (pg, { id, fenetre }) => pg.evaluate(([id, fenetre]) => {
+  const o = document.querySelector(`.mtabs [data-onglet="${fenetre ? 'resultat' : id}"]`);
+  if (o && o.checkVisibility()) o.click();
+  if (!fenetre) { document.querySelectorAll(`#${id} [aria-expanded="false"]`).forEach((b) => b.click()); return true; }
+  const b = document.querySelector(`[data-calcul="${CSS.escape(id.replace(/^ck-/, ''))}"]`);
+  if (b) b.click();
+  return document.getElementById(id).classList.contains('on');
+}, [id, fenetre]);
+
 // ---------------------------------------------------------------- un module : ses états, ses vues, à un format
 async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, module, page, etats, format, police, compte }) {
   const F = FORMATS[format], dit = `dessins · ${module} · ${F.dit}${police ? ' · police de secours' : ''}`;
@@ -112,9 +133,23 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
   const pg = await ctx.newPage(), juge = await ctx.newPage(), erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 200)));
   let premier = true;
+  const vus = new Set();                                          // (les dessins hors de la toile déjà jugés : les mêmes d'un état à l'autre)
   for (const x of etats) {
-    const fautes = [], sien = {};
+    const fautes = [], sien = {}, vues_ = new Set();
     let n = { vues: 0, textes: 0 }, panne = '';
+    // juger ce qui est sous ``racine`` ; ``plein`` : en plein écran, la taille des textes n'est pas jugée
+    const juger = async (racine, v, plein = false) => {
+      const res = await JD.jugerPage(pg, juge, { racine,
+        garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${x.id}_${v || 'vue'}_${format}${plein ? '_plein' : ''}${police ? '_secours' : ''}.png`), Buffer.from(png, 'base64')) });
+      if (plein) for (const r of res) r.fautes = r.fautes.filter((f) => f.motif !== 'petit');
+      ajouter(compte, `${module}|${format}${police ? '|secours' : ''}`, res);
+      ajouter(sien, 'x', res);
+      n.vues += res.length; n.textes += res.reduce((s, r) => s + r.textes, 0);
+      if (res.length) vues_.add(v);
+      const f = direFautes(res, !!police);
+      if (f.length) fautes.push(`${v || 'vue'}${plein ? ' (plein écran)' : ''} : ${f.slice(0, 6).join(' ; ')}${f.length > 6 ? ` … (${f.length})` : ''}`);
+      return res;
+    };
     try {
       const m0 = await ouvrir(pg, `${BASE}/${page}?note=${encodeURIComponent(x.id)}`);
       if (await pretEcran(pg, { apres: m0 }) !== 'pret') throw new Error("l'écran est en erreur");
@@ -122,23 +157,40 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
       await pg.evaluate(() => document.fonts.ready);
       if (F.isMobile) await pg.evaluate(() => { const o = document.querySelector('.mtabs [data-onglet="dessin"]'); if (o) o.click(); });
       const vues = await pg.$$eval('#vues [data-vue]', (bs) => bs.map((z) => z.dataset.vue));
-      for (const v of vues.length ? vues : ['']) {
+      const ouvrirVue = async (v) => {
         if (v) await pg.evaluate((vv) => { const z = document.querySelector(`#vues [data-vue="${CSS.escape(vv)}"]`); if (z) z.click(); }, v);
         await pg.mouse.move(1, 1);
         await pg.waitForTimeout(120);
-        const res = await JD.jugerPage(pg, juge, { racine: '#stage',
-          garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${x.id}_${v || 'vue'}_${format}${police ? '_secours' : ''}.png`), Buffer.from(png, 'base64')) });
-        ajouter(compte, `${module}|${format}${police ? '|secours' : ''}`, res);
-        ajouter(sien, 'x', res);
-        n.vues += res.length; n.textes += res.reduce((s, r) => s + r.textes, 0);
-        const f = direFautes(res, !!police);
-        if (f.length) fautes.push(`${v || 'vue'} : ${f.slice(0, 6).join(' ; ')}${f.length > 6 ? ` … (${f.length})` : ''}`);
+      };
+      for (const v of vues.length ? vues : ['']) {
+        await ouvrirVue(v);
+        const res = await juger('#stage', v);
         if (premier && !police && res.some((r) => r.textes > 2)) { premier = false; await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
       }
+      if (!police && (x === etats[0] || x === etats[etats.length - 1]) && await pg.$('[data-plein]')) {
+        const plein = (on) => pg.evaluate((on) => { const z = document.querySelector('[data-plein]'); if ((z.getAttribute('aria-pressed') === 'true') !== on) z.click(); }, on);
+        await plein(true);
+        for (const v of vues.length ? vues : ['']) { await ouvrirVue(v); await juger('#stage', v, true); }
+        await plein(false);
+      }
+      for (const lieu of await ailleurs(pg)) {
+        if (!await montrer(pg, lieu)) { fautes.push(`« ${lieu.id} » ne s'ouvre pas`); continue; }
+        await pg.waitForTimeout(150);
+        const cle = await pg.evaluate(([id, VIS]) => [...document.querySelectorAll(`#${CSS.escape(id)} svg`)].filter((s) => s.querySelector('text') && s.checkVisibility(VIS)).map((s) => s.outerHTML).join(''), [lieu.id, VIS]);
+        if (cle && !vus.has(cle)) { vus.add(cle); await juger(`#${lieu.id}`, lieu.id); }
+        if (lieu.fenetre) await pg.evaluate((id) => { const z = document.querySelector(`#${CSS.escape(id)} [data-fermer]`); if (z) z.click(); }, lieu.id);
+      }
+      if (F.isMobile) await pg.evaluate(() => { const o = document.querySelector('.mtabs [data-onglet="dessin"]'); if (o) o.click(); });
+      // (chaque vue où le moteur dessine un texte en montre un à l'écran)
+      const muettes = vues.length ? x.vues.filter((v) => !vues_.has(v)) : [];
+      if (muettes.length) fautes.push(`aucun dessin à l'écran : ${muettes.join(', ')}`);
     } catch (e) { panne = String(e.message || e).slice(0, 300); }
     fs.appendFileSync(path.join(OUT, 'dessins_etats.jsonl'), JSON.stringify({ module, format, police: police || '', etat: x.id, panne, ...(sien.x || VIDE()) }) + '\n');
-    verif(`${dit} · ${x.nom} : aucun texte n'en touche un autre, n'est caché, ne sort du dessin${police ? '' : ', ne fait moins de 9 px'}`,
-      !panne && !fautes.length && n.vues > 0, panne || (fautes.length ? fautes.join(' | ') : `${n.vues} vues, ${n.textes} textes`).slice(0, 1500));
+    if (!x.vues.length) verif(`${dit} · ${x.nom} : ce module ne dessine aucun texte, rien à juger`, !panne && !n.vues, panne || `${n.vues} dessins à texte`);
+    else {
+      verif(`${dit} · ${x.nom} : aucun texte n'en touche un autre, n'est caché, ne sort du dessin${police ? '' : ', ne fait moins de 9 px'}`,
+        !panne && !fautes.length && n.vues > 0, panne || (fautes.length ? fautes.join(' | ') : `${n.vues} vues, ${n.textes} textes`).slice(0, 1500));
+    }
   }
   if (erreurs.length) verif(`${dit} : aucune erreur JavaScript`, false, erreurs.slice(0, 3).join(' | '));
   await ctx.close();

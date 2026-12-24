@@ -33,6 +33,8 @@ LARGES = ((648.0, 675.0), (718.0, 420.0), (696.0, 563.0))
 PC, DEBOUT = (LARGES[0], LARGES[2]), (LARGES[1],)
 # le téléphone : 390 × 844 (358 px de dessin) ; sa hauteur est libre
 ETROITES = ((358.0, 1e9),)
+# une fenêtre de calcul (les diagrammes du Générateur SAF) : 640 px au plus (css/modules/saf.css), 326 px au téléphone
+FENETRE, FENETRE_ETROITE = ((640.0, 1e9),), ((326.0, 1e9),)
 SEUIL = 480              # (px) une feuille plus étroite montre la composition étroite (un téléphone tenu debout : 340 à 420 px)
 
 _TAILLES = re.compile(r'<text\b[^>]*?\sfont-size="([\d.]+)"')
