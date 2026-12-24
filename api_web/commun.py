@@ -434,7 +434,7 @@ def indices(s: str, autres=()) -> str:
 # collées d'un nom (« Panneau 1250×625×18 », comme « L100×100×10 »).
 _GRAND = re.compile(r"(?<![\w.,:§\u202f])(\d{4,})(?!(?![²³⁴])[\w:.]|-\d|\u202f\d)")              # (« 1100³ » : un nombre et sa puissance)
 _SIGNE_AVANT = re.compile(r"(?:[=×+−√≤≥<>]\s*|\S·|\S/|\s/\s)$")
-_SIGNE_APRES = re.compile(r"^(?:,\d|\s*[=×≤≥<>²³⁴]|\s[+−]\s|·\S|/\S|\s/\s|\s(?:k?N|k?Nm|mm|cm|m|MPa|GPa|kPa|kg|%)(?![A-Za-z]))")
+_SIGNE_APRES = re.compile(r"^(?:,\d|\s*[=×≤≥<>²³⁴]|\s[+−]\s(?!A(?:C|\d)\b)|·\S|/\S|\s/\s|\s(?:k?N|k?Nm|mm|cm|m|MPa|GPa|kPa|kg|%)(?![A-Za-z]))")
 _NOM_AVANT = re.compile(r"[A-Z]{2,}\s?(?:[\d-]+/)*$|(?<![\d,])\d{1,2}/\d{1,2}/$|\d×$")
 _MOIS_AVANT = re.compile(r"(?<![\d,/])(?:0?[1-9]|1[0-2])/$")            # (« 11/2026 » ; « 42,5/68438 » est un quotient)
 

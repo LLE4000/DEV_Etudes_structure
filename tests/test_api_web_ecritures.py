@@ -228,6 +228,8 @@ table("milliers(texte) : un nombre d'au moins quatre chiffres a son espace fine,
           (("× 42,5/68438 ; 63,82/1870",), f"× 42,5/68{F}438 ; 63,82/1{F}870"), (("150/6 + 3/1250",), f"150/6 + 3/1{F}250"),
           (("EN 1993-1-8:2005, DIN 1025/1026, ISO 7089",), "EN 1993-1-8:2005, DIN 1025/1026, ISO 7089"), (("HEA 1000, 1000 AA, Panneau 1250×625×18",), "HEA 1000, 1000 AA, Panneau 1250×625×18"),
           (("New Steel Construction, mai 2018)",), "New Steel Construction, mai 2018)"), (("10/11/2026, 11/2026, Ergon 2018 · M_Rd, (Clapeyron, 1857)",), "10/11/2026, 11/2026, Ergon 2018 · M_Rd, (Clapeyron, 1857)"),
+          # (l'édition d'une norme et son amendement ; la même forme avec un nombre se groupe)
+          (("EN 1993-1-8, 2005 + AC:2009, 2004 + A1 ; 2005 + 12 = 2017 mm",), f"EN 1993-1-8, 2005 + AC:2009, 2004 + A1 ; 2{F}005 + 12 = 2{F}017 mm"),
       ])
 table("indices(texte) : le symbole des moteurs de l'acier prend son indice, un mot, un sigle, une nuance, une unité non", C.indices, [
     (("VEd ≤ Fv,Rd = 0,6·fub·A/γM2",), "V_Ed ≤ F_v,Rd = 0,6·f_ub·A/γ_M2"), (("Mj,Rd non défini",), "M_j,Rd non défini"), (("Ft,1 et FT,2",), "F_t,1 et F_T,2"),

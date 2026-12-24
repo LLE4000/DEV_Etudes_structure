@@ -321,7 +321,7 @@ def controles():
       and "14,6 kN" in ef["svg"], ef["legende"])
     sous, lig, bande = A.entete_vue(CFG, u_de(etat), R)
     c("5 · l'en-tête des vues : « Éclisses », les poutres et leur acier, les boulons ; la bande porte V et M de la combinaison la plus chargée",
-      sous == "Éclisses" and lig == ["Poutres HEA 280 · S235", "Boulons M20 8.8 · catégorie A"] and bande == [("V", "Ed", "88,0", "kN"), ("M", "Ed", "22,88", "kN·m")], (sous, lig, bande))
+      sous == "Éclisses" and lig == ["Poutres HEA 280 · S235", "Boulons M20 8.8 · catégorie A"] and bande == [("V", "Ed", "88", "kN"), ("M", "Ed", "22,88", "kN·m")], (sous, lig, bande))     # (V tel que saisi : lot DH, étape 5)
 
     # ============================================================== 6. le prédimensionnement à l'écran
     c("6 · vérifié : le bloc « Prédimensionnement » suit les vérifications, il dit ce qu'une solution garde (« efforts, profilé et aciers gardés »)",
@@ -342,7 +342,7 @@ def controles():
     rc = A.resultat(e)
     boutons = re.findall(r'class="asm-ret[^"]*" data-agir data-chemin="([^"]+)" data-valeur="([^"]+)"', rc["resultat"])
     c("6 · une pince trop courte (e1 = 20 mm) : le résultat s'ouvre sur « À corriger · 1 défaut de géométrie », nomme la pince et sa limite, et propose « e1 20 → 30 mm »",
-      "À corriger 1 défaut de géométrie" in net(rc["resultat"]) and "20,0 mm < 1,2·d0 = 26,4 mm" in net(rc["resultat"]) and ("v/e1_s", "30") in boutons
+      "À corriger 1 défaut de géométrie" in net(rc["resultat"]) and "20,0 mm < 1,2·d 0 = 26,4 mm" in net(rc["resultat"]) and ("v/e1_s", "30") in boutons
       and net(rc["resultat"]).index("À corriger") < net(rc["resultat"]).index("Vérifications"), boutons)
     A.modifier(e, ["v", "e1_s"], "30")
     c("6 · … la retouche appliquée, le joint est conforme", R_de(e).verified and "À corriger" not in net(A.resultat(e)["resultat"]))

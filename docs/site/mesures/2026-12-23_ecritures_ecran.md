@@ -82,7 +82,11 @@ fichier JSON répondait « Expecting value: line 1 column 1 »).
 
 ## Les registres du moteur
 
-@registres@
+Aucune entrée neuve. « À retirer », par l'outil, à la réunion des parts :
+- `saisies_relues` : 5 entrées sur 5 (7 occurrences) — l'acier requis de l'armature s'écrit tel que tapé ; les quatre autres (la SAF, la note du
+  garde-corps) sont nommées une à une dans la garde ;
+- `formats_lus` : 91 entrées sur 191 (467 lieux avant), disparues ou diminuées ;
+- le cliquet des désignations brutes : 4 428 → 0.
 
 ## Les mutations
 
