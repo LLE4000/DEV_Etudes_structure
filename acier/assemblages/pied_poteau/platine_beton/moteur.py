@@ -401,7 +401,7 @@ def compute(u0=None, materiau=None):
     R.A_tstub = band_y
     R.k_c = R.E_cm / (1.275 * math.sqrt(band_y)) if band_y > 0 else 0.0     # N/mm³
     levier = any(r["levier"] for r in R.rangees)
-    R.k_b = E * (1.6 if levier else 2.0) * R.As / R.Lb                       # N/mm
+    R.k_b = CP.raideur_tige(R.As, R.Lb, levier)                              # N/mm, UNE tige
 
     # ----------------------------------------------------------- efforts
     N_ = u.N_Ed * 1e3

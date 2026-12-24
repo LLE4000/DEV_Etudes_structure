@@ -129,28 +129,40 @@ chk(f"les {len(interface.CLES)} clés d'entrée existent en session", len(cles) 
 t = md(at)
 # Le bandeau nomme la dimensionnante comme la note (synthese.court : « Épaisseur requise tp ») et non plus
 # par le libellé du moteur (88 caractères) — charte §9.
-# Lot B (brief v12 § 19.1 point 4) : le béton d'ancrage HORS périmètre à 107,7 % ne laisse plus « VÉRIFIÉ » : bandeau
-# « À VÉRIFIER », avec la raison courte (le harnais suit : il décrivait l'ancien bandeau vert)
-chk("cas par défaut, périmètre EC3 : À VÉRIFIER (béton d'ancrage à 107,7 %, hors périmètre EC3) à 55,9 % (« — 55,9 % · "
-    "Épaisseur requise tp »), béton d'ancrage à 107,7 % dit en clair",
-    "PIED DE POTEAU À VÉRIFIER (béton d'ancrage à 107,7 %, hors périmètre EC3)" in t
-    and "PIED DE POTEAU VÉRIFIÉ" not in t and "— 55,9 % · Épaisseur requise tp" in t
+# (24/12/2026, le harnais SUIT : avec la raideur d'UNE tige — E·As/Lb, la moitié de E·k16 —, les tiges du cas par défaut
+#  tirent 30,3 et 1,6 kN au lieu de 43,2 et 0 ; l'interaction du béton d'ancrage passe de 107,7 à 95,9 %, la console
+#  comprimée de 11,5 à 12,2 kNm/m)
+chk("cas par défaut, périmètre EC3 : VÉRIFIÉ à 57,5 % (« — 57,5 % · Épaisseur requise tp »), béton d'ancrage à 95,9 % en "
+    "information",
+    "PIED DE POTEAU VÉRIFIÉ (EC3 — béton d'ancrage en information)" in t and "— 57,5 % · Épaisseur requise tp" in t
     and "Épaisseur requise de la platine" not in t
-    and "en information, hors verdict) : Interaction N / V du béton à 107,7 %" in t
+    and "en information, hors verdict) : Interaction N / V du béton à 95,9 % — satisfait" in t
     and "Ancrages dans le béton (EN 1992-4) — information, hors verdict" in t)
 chk("taux par élément : Pied, Platine, Appui, Tiges, Poteau, Soudure (ancrages hors verdict : pas de chip)",
     all(x in t for x in ("Pied", "Platine", "Appui", "Tiges", "Poteau", "Soudure")))
-chk("la platine à la main, en tête des vérifications : moment pris de chaque côté, épaisseur requise",
+chk("la platine à la main, en tête des vérifications : moment pris de chaque côté, section au nu sous les tiges de coin, "
+    "épaisseur requise",
     all(x in t for x in ("Épaisseur de la platine — le calcul à la main", "Moment pris",
-                         "mEd = ∫p·s ds sur c = 11,5 kNm/m", "M = T·m = 43,2 × 45,9 = 1,98 kNm",
-                         "Épaisseur requise 14,0 mm ≤ tp = 25 mm", "tc = √(6·mEd·γM0/fy) = 14,0 mm",
+                         "mEd = ∫p·s ds sur c = 12,2 kNm/m", "M = T·m = 31,9 × 45,9 = 1,46 kNm",
+                         "Section au nu du poteau (y = −h/2)", "M = ΣT·m = 1,46 kNm ≤ Mpl = 0,25·b·tp²·fy/γM0 = 21,13 kNm (b = 392 mm)",
+                         "Épaisseur requise 14,4 mm ≤ tp = 25 mm", "tc = √(6·mEd·γM0/fy) = 14,4 mm",
                          "Navier ne s'applique pas")))
+# Lot B (brief v12 § 19.1 point 4) : le béton d'ancrage HORS périmètre au-delà de 100 % ne laisse plus « VÉRIFIÉ » : bandeau
+# « À VÉRIFIER », avec la raison courte — Mx = 55 kNm
+at.number_input(key="ppb_Mx_Ed").set_value(55.0); run(at)
+t = md(at)
+chk("Mx = 55, périmètre EC3 : À VÉRIFIER (béton d'ancrage à 105,1 %, hors périmètre EC3) à 59,7 %, béton d'ancrage à "
+    "105,1 % dit en clair",
+    "PIED DE POTEAU À VÉRIFIER (béton d'ancrage à 105,1 %, hors périmètre EC3)" in t
+    and "PIED DE POTEAU VÉRIFIÉ" not in t and "— 59,7 % · Épaisseur requise tp" in t
+    and "en information, hors verdict) : Interaction N / V du béton à 105,1 %" in t)
 at.segmented_control(key="ppb_perim").set_value(PERIM_TOUT); run(at)
 t = md(at)
-chk("périmètre complet : le béton d'ancrage entre dans le verdict → NON VÉRIFIÉ à 107,7 %",
-    "PIED DE POTEAU NON VÉRIFIÉ" in t and "VÉRIFIÉ (EC3" not in t and "107,7 %" in t and "hors verdict" not in t
+chk("périmètre complet : le béton d'ancrage entre dans le verdict → NON VÉRIFIÉ à 105,1 %",
+    "PIED DE POTEAU NON VÉRIFIÉ" in t and "VÉRIFIÉ (EC3" not in t and "105,1 %" in t and "hors verdict" not in t
     and "Ancrages" in t)
 at.segmented_control(key="ppb_perim").set_value(PERIM_EC3); run(at)
+at.number_input(key="ppb_Mx_Ed").set_value(50.0); run(at)
 t = md(at)
 chk("deux composants empilés dans la colonne figée (CSS sticky sur ppb_col_dessin)",
     len(at.get("component_instance")) == 2 and "position: sticky" in t and "st-key-ppb_col_dessin" in t)
@@ -267,7 +279,8 @@ chk("profil creux, soulèvement : vide intérieur, six tiges, quatre tiges tendu
 
 # ================================================================
 print("\n=== 5. Note (2 pages) ===")
-R = moteur.compute(dict(id_projet="Halle A", id_rep="PP1"))
+# (24/12/2026, le harnais SUIT la raideur des tiges : Mx = 55 au lieu de 50 — le béton d'ancrage y dépasse encore 100 %)
+R = moteur.compute(dict(id_projet="Halle A", id_rep="PP1", Mx_Ed=55))
 pdf = note.generer_note(R, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026",
                             "indice": "0", "visserie": "1 rondelle + 1 écrou + contre-écrou"})
 doc = pymupdf.open(stream=pdf, filetype="pdf")
@@ -283,12 +296,13 @@ chk("page 1 : bandeau, en-tête compact (poteau, platine, massif, tiges, efforts
 chk("page 1 : vue en plan (répartition), coupe A-A, domaine et conclusion EC3 / EC2 / EC2-4 (γM0 ANB, αcc)",
     "RÉPARTITION" in s1 and "COUPEA-A" in s1 and "DOMAINE(Mx,My)" in s1
     and "selonEN1993-1-8§6.2.5et§6.2.8" in s1 and "(γM0:ANBbelge;αcc=0,85)" in s1
-    and "PIEDDEPOTEAUÀVÉRIFIER:bétond'ancrageà107,7%,horspérimètreEC3" in s1)       # lot B : le harnais suit
-chk("page 1 : le calcul de la platine à la main (moment pris de chaque côté, épaisseur requise) et les ancrages "
-    "en information",
-    "ÉPAISSEURDELAPLATINE" in s1 and "M=T·m=43,2×45,9=1,98kNm" in s1 and "mEd=∫p·sds=11,5" in s1
-    and "max(tc;tN;tM;tT)=14,0mmpourtp=25mm" in s1 and "INFORMATION,HORSVERDICT" in s1)
-Rc = moteur.compute(dict(perim=PERIM_TOUT, id_rep="PP1"))
+    and "PIEDDEPOTEAUÀVÉRIFIER:bétond'ancrageà105,1%,horspérimètreEC3" in s1)       # lot B : le harnais suit
+chk("page 1 : le calcul de la platine à la main (moment pris de chaque côté, section au nu, épaisseur requise) et les "
+    "ancrages en information",
+    "ÉPAISSEURDELAPLATINE" in s1 and "M=T·m=40,0×45,9=1,84kNm" in s1 and "mEd=∫p·sds=13,2" in s1
+    and "face y=−h/2:M=ΣT·m=1,84kNm".replace(" ", "") in s1 and "Mpl=21,13kNm" in s1
+    and "max(tc;tN;tM;tT;tS)=14,9mmpourtp=25mm" in s1 and "INFORMATION,HORSVERDICT" in s1)
+Rc = moteur.compute(dict(perim=PERIM_TOUT, id_rep="PP1", Mx_Ed=55))
 pc_ = note.generer_note(Rc, {"nom_projet": "Halle A", "partie": "PP1", "date": "31/10/2026", "indice": "0"})
 sc = pymupdf.open(stream=pc_, filetype="pdf")[0].get_text().replace(" ", "").replace("\n", "")
 chk("périmètre complet : conclusion EC3 + EC2 + EC2-4, NON VÉRIFIÉ, 2 pages sans débordement",
@@ -345,8 +359,9 @@ chk("« Générer PDF » depuis l'application : la note A3 (3 pages A3 paysage :
 at.session_state["ppb_ui_onglet"] = "Note"; run(at)
 code = "\n".join(str(c.value) for c in at.code)
 chk("onglet Note : export texte avec statut, répartition, Tableau 3.3 et références EC2-4",
-    "PIED DE POTEAU À VÉRIFIER (béton d'ancrage à 107,7 %" in code and "Périmètre : EN 1993-1-8 seule" in code and "Répartition élastique" in code
-    and "Platine : épaisseur requise 14,0 mm" in code and "moment pris côté comprimé" in code
+    "PIED DE POTEAU VÉRIFIÉ (EC3 — béton d'ancrage en information) — taux maximal 57,5 %" in code
+    and "Périmètre : EN 1993-1-8 seule" in code and "Répartition élastique" in code
+    and "Platine : épaisseur requise 14,4 mm" in code and "; section au nu 6,5)" in code and "moment pris côté comprimé" in code
     and "Tableau 3.3 : conforme" in code and "EC2-4 §7.2.3.2" in code)
 at.session_state["ppb_ui_onglet"] = "Répartition"; run(at)
 chk("onglet Répartition : domaine (Mx, My), tiges (classe, T, FT,Rd), rangées (tronçons en T)",

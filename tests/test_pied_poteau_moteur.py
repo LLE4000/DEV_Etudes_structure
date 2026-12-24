@@ -97,10 +97,14 @@ res = (el["C"] - sum(el["T"]) - 300e3, el["C"] * el["yC"] - sum(t * y for (x, y)
        el["C"] * el["xC"] - sum(t * x for (x, y), t in zip(tiges, el["T"])) - 30e6)
 chk("N + Mx + My : résidus d'équilibre < 1e-6 relatif", el["ok"] and abs(res[0]) < 1 and abs(res[1]) < 1e2 and abs(res[2]) < 1e2, str(res))
 R = compute(dict(bc_u=3000, lc_u=3000, hc_u=2000))
-chk("reproduction du script de l'étude (massif large) : fjd 34, c 46, pmax 14,9, C 349,6 en (57 ; 115), T 49,6",
-    pres(R.fjd, 34.0, 1e-9) and pres(R.c, 46.0, 0.002) and pres(R.pmax, 14.90, 0.002) and pres(R.C, 349.6, 0.002)
-    and pres(R.xC, 57, 0.02) and pres(R.yC, 115, 0.01) and pres(R.tiges[0]["T"], 49.6, 0.003)
-    and sum(t["T"] for t in R.tiges[1:]) < 1e-6, f"{R.fjd} {R.c} {R.pmax} {R.C} {R.xC} {R.yC} {[t['T'] for t in R.tiges]}")
+# (24/12/2026, la suite SUIT : la raideur d'une tige est E·As/Lb, la moitié de E·k16 — k16 vaut pour une rangée de deux
+#  tiges ; les valeurs viennent d'une grille de ressorts de 1 mm autonome. Avant : pmax 14,9, C 349,6 en (57 ; 115), T 49,6)
+chk("reproduction de l'exemple de l'étude (massif large), grille de ressorts autonome : fjd 34, c 46, pmax 17,3, C 336,1 en "
+    "(68 ; 127), T 35,9 et 0,2",
+    pres(R.fjd, 34.0, 1e-9) and pres(R.c, 46.0, 0.002) and pres(R.pmax, 17.29, 0.002) and pres(R.C, 336.05, 0.001)
+    and pres(R.xC, 68.04, 0.002) and pres(R.yC, 127.33, 0.002) and pres(R.tiges[0]["T"], 35.866, 0.002)
+    and abs(R.tiges[1]["T"] - 0.188) < 0.02 and sum(t["T"] for t in R.tiges[2:]) < 1e-6,
+    f"{R.fjd} {R.c} {R.pmax} {R.C} {R.xC} {R.yC} {[t['T'] for t in R.tiges]}")
 Ru = compute(dict(N_Ed=-200, Mx_Ed=0, My_Ed=0, Vy_Ed=0))
 chk("soulèvement pur : quatre tiges à 50 kN, aucun contact, pression nulle",
     Ru.eq_ok and all(pres(t["T"], 50, 1e-6) for t in Ru.tiges) and Ru.A_c < 1e-6 and Ru.pmax < 1e-9)
@@ -171,29 +175,42 @@ chk("tiges : Ft,Rd = 203,3 kN (EC3), NRd,s = 188,3 kN (EN 1992-4, γMs = 1,5), F
     pres(R0.Ft_EC3 / 1e3, 0.9 * 800 * 353 / 1.25 / 1e3, 1e-9) and pres(R0.N_Rd_s / 1e3, 353 * 800 / 1.5 / 1e3, 1e-9)
     and pres(R0.F2vb / 1e3, 0.248 * 800 * 353 / 1.25 / 1e3, 1e-9))
 N0 = 7.7 * math.sqrt(30) * 300 ** 1.5
-chk("cône (une tige tendue, c = 250) = 76,6 kN", pres(R0.ck["cone"].Rd, N0 * 490000 / 810000 * (0.7 + 0.3 * 250 / 450) / 1.5 / 1e3, 1e-9))
+# (24/12/2026, la suite SUIT la raideur des tiges : au cas par défaut deux tiges tirent, 30,3 et 1,6 kN ; une seule sous N = 400)
+R1t = compute(dict(N_Ed=400, Mx_Ed=45, My_Ed=40))
+chk("cône (une tige tendue, c = 250) = 76,6 kN", sum(1 for t in R1t.tiges if t["T"] > 1e-9) == 1
+    and pres(R1t.ck["cone"].Rd, N0 * 490000 / 810000 * (0.7 + 0.3 * 250 / 450) / 1.5 / 1e3, 1e-9))
+_T1, _T2 = R0.tiges[0]["T"], R0.tiges[1]["T"]
+chk("cône, cas par défaut : deux tiges tendues d'une rangée — Ac,N = 900 × 700, ψec,N = 1/(1 + 2·eN/900), eN = "
+    "200·(T1 − T2)/(T1 + T2) = 180 mm : 70,3 kN",
+    pres(R0.ck["cone"].Rd, N0 * 630000 / 810000 * (0.7 + 0.3 * 250 / 450) / (1 + 2 * 200 * (_T1 - _T2) / (_T1 + _T2) / 900) / 1.5 / 1e3, 1e-9)
+    and pres(R0.ck["cone"].Rd, 70.3, 1e-3), f"{R0.ck['cone'].Rd}")
 chk("arrachement de la tête = 120,6 kN", pres(R0.ck["pull"].Rd, 7.5 * math.pi / 4 * (1600 - 576) * 30 / 1.5 / 1e3, 1e-9))
 lf = 288
 al_, be_ = 0.1 * math.sqrt(lf / 250), 0.1 * (24 / 250) ** 0.2
 V0 = 1.7 * 24 ** al_ * lf ** be_ * math.sqrt(30) * 250 ** 1.5
 chk("bord (c1 = 250, rangée de 2) = 53,1 kN", pres(R0.ck["edge"].Rd, V0 * 1.2 * 0.9 / 1.5 / 1e3, 1e-9))
 chk("pry-out = 2·NRk,c(groupe)/γMc = 253,2 kN", pres(R0.ck["pry"].Rd, 2 * N0 * (0.7 + 0.3 * 250 / 450) / 1.5 / 1e3, 1e-9))
-Rt = compute(dict(perim=PERIM_TOUT))
-chk("périmètre complet : l'interaction béton βN^1,5 + βV^1,5 gouverne le cas par défaut (massif 900), non vérifié",
+# (24/12/2026, la suite SUIT : au cas par défaut l'interaction du béton passe de 107,7 à 95,9 % avec la bonne raideur des
+#  tiges ; Mx = 55 au lieu de 50 la remet au-delà de 100 %)
+D55 = dict(Mx_Ed=55)
+Rt, Rt3 = compute(dict(D55, perim=PERIM_TOUT)), compute(D55)
+chk("périmètre complet : l'interaction béton βN^1,5 + βV^1,5 gouverne sous Mx = 55 (massif 900), non vérifié",
     Rt.gov.key == "cv" and not Rt.verified and Rt.ck["edge"].eta > 0.7 and "cv" not in Rt.info_keys)
 chk("périmètre EC3 (défaut) : le béton d'ancrage est en information — même calcul, hors verdict, alerte « ancr_info »",
-    R0.perim_ec3 and R0.verified and R0.ck["cv"].eta == Rt.ck["cv"].eta and "cv" in R0.info_keys
-    and R0.gov.key == "tpq" and any(a.id == "ancr_info" for a in R0.alerts)
-    and not any(a.id == "ancr_info" for a in Rt.alerts), f"{R0.gov.key} {R0.verified}")
+    Rt3.perim_ec3 and Rt3.verified and Rt3.ck["cv"].eta == Rt.ck["cv"].eta and "cv" in Rt3.info_keys
+    and Rt3.gov.key == "tpq" and any(a.id == "ancr_info" for a in Rt3.alerts)
+    and not any(a.id == "ancr_info" for a in Rt.alerts), f"{Rt3.gov.key} {Rt3.verified}")
 P = R0.plaque
-chk("épaisseur requise : max des cinq critères, console comprimée dimensionnante (mEd = 11,5 kNm/m sur c = 59)",
+chk("épaisseur requise : max des cinq critères, console comprimée dimensionnante (mEd = 12,2 kNm/m sur c = 59)",
     P["t_req"] == max(P["t_c"], P["t_N"], P["t_M"], P["t_T"], P["t_S"]) and P["t_c"] == P["t_req"]
     and pres(P["m_Ed"], R0.ck["pc"].Ed, 1e-12) and P["ligne"] == "y = +h/2" and 13.5 < P["t_c"] < 14.5
     and pres(R0.ck["tpq"].Ed, P["t_req"], 1e-12) and R0.ck["tpq"].Rd == 25.0, str(P))
 Tm = P["tendu"]
-chk("tronçon en T : moment pris M = T·m (43,2 kN × 45,9 mm), épaisseur √(2·T·m·γM0/(Σleff,1·fy)) = 8,8 mm",
-    pres(Tm["M"], Tm["T"] * Tm["m"] / 1e3, 1e-12) and pres(Tm["T"], R0.T_max, 1e-9)
-    and pres(Tm["t_formule"], math.sqrt(2 * Tm["T"] * 1e3 * Tm["m"] / (150 * 345)), 1e-9) and 8 < P["t_T"] < 9.5)
+chk("tronçon en T : moment pris M = T·m (rangée de 30,3 + 1,6 = 31,9 kN × 45,9 mm), épaisseur √(2·T·m·γM0/(Σleff,1·fy)) = "
+    "7,5 mm",
+    pres(Tm["M"], Tm["T"] * Tm["m"] / 1e3, 1e-12) and pres(Tm["T"], _T1 + _T2, 1e-9) and pres(_T1, R0.T_max, 1e-12)
+    and pres(Tm["t_formule"], math.sqrt(2 * Tm["T"] * 1e3 * Tm["m"] / (150 * 345)), 1e-9) and pres(Tm["t_formule"], 7.5, 5e-3)
+    and 7 < P["t_T"] < 7.5)
 chk("Navier sur toute la platine : σ = 1,2 ± 2,4 ± 1,44 MPa → soulèvement, repère sans objet",
     pres(P["navier"]["sN"], 1.2, 1e-12) and pres(P["navier"]["sMx"], 2.4, 1e-12) and pres(P["navier"]["sMy"], 1.44, 1e-12)
     and not P["navier"]["applicable"])
@@ -444,9 +461,10 @@ chk("éclatement latéral — tige à tête à 150 mm du bord = 0,5·hef, périm
     "éclatement latéral non vérifié" in Rc07.justifier
     and "éclatement latéral non vérifié" not in compute(dict(perim=PERIM_TOUT, bc_u=700, lc_u=700, typ_a=TYPE_ETA)).justifier,
     str(Rc07.justifier))
-Rcd = compute(dict(perim=PERIM_TOUT))
-chk("la raison « à vérifier » n'existe que sur un pied VÉRIFIÉ : périmètre complet par défaut (interaction du béton "
-    "107,7 %) → NON VÉRIFIÉ, a_verifier vide, la liste des raisons reste lisible (justifier)",
+Rcd = Rt55 = compute(dict(D55, perim=PERIM_TOUT))
+chk("la raison « à vérifier » n'existe que sur un pied VÉRIFIÉ : périmètre complet, Mx = 55 (interaction du béton "
+    "105,1 %) → NON VÉRIFIÉ, a_verifier vide, la liste des raisons reste lisible (justifier)",
+    pres(Rt55.ck["cv"].eta, 1.0506, 1e-3) and
     not Rcd.verified and Rcd.a_verifier == "" and Rcd.justifier and Rcd.statut == "PIED DE POTEAU NON VÉRIFIÉ"
     and Rc14.verified and Rc14.a_verifier == "" and Re14.statut == "PIED DE POTEAU VÉRIFIÉ (EC3 — béton d'ancrage en information)",
     f"{Rcd.statut} | {Rc14.statut} | {Re14.statut}")

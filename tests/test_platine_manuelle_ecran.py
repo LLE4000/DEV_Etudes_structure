@@ -112,12 +112,13 @@ at.button(key="asm_btn_open_platine_beton").click(); run(at)
 t = md(at)
 chk("« Créer » ouvre l'écran en CALCUL MANUEL (mode par défaut)", at.session_state["ppb_mode"] == MODE_MANUEL
     and at.session_state["asm_courant"] == "platine_beton")
-# Défaut ÉLASTIQUE depuis le 31/10/2026 (charte §12) : 19,8 mm au lieu de 15,6, et le bandeau dit le critère
-# gouvernant sans répéter « Épaisseur requise de la platine » (charte §9).
-chk("bandeau : PLATINE VÉRIFIÉE (calcul manuel) — épaisseur requise 19,8 ≤ tp 25 mm · 79,3 % · tronçon en T du boulon",
-    "PLATINE VÉRIFIÉE (calcul manuel)" in t and "— épaisseur requise 19,8 ≤ tp 25 mm · 79,3 % · tronçon en T du boulon" in t
+# Défaut ÉLASTIQUE depuis le 31/10/2026 (charte §12), et le bandeau dit le critère gouvernant sans répéter « Épaisseur
+# requise de la platine » (charte §9). (24/12/2026, le harnais SUIT la raideur d'une tige, E·As/Lb et non celle de deux :
+# 19,8 mm et 79,3 % → 17,4 mm et 69,5 %)
+chk("bandeau : PLATINE VÉRIFIÉE (calcul manuel) — épaisseur requise 17,4 ≤ tp 25 mm · 69,5 % · tronçon en T du boulon",
+    "PLATINE VÉRIFIÉE (calcul manuel)" in t and "— épaisseur requise 17,4 ≤ tp 25 mm · 69,5 % · tronçon en T du boulon" in t
     and "Épaisseur requise de la platine" not in t)
-chk("bandeau : à côté de « Platine 79 % », les quatre critères tT · tS · tc · tb",
+chk("bandeau : à côté de « Platine 70 % », les quatre critères tT · tS · tc · tb",
     all(x in t for x in (">tT <b", ">tS <b", ">tc <b", ">tb <b")) and t.index("Platine <b") < t.index(">tT <b"))
 chk("le calcul à la main en tête : boulon par boulon, section au nu, bande comprimée, trous",
     all(x in t for x in ("Épaisseur de la platine — le calcul à la main", "boulon par boulon", "section au nu de chaque paroi",
@@ -132,8 +133,8 @@ chk("la vérification complète est annoncée disponible (grille régulière)",
     "disponible pour cette disposition" in t)
 R0 = compute(lu(at))
 chk("le moteur appelé par l'écran est le calcul manuel (R.mode) et retrouve l'épaisseur du bandeau (élastique, "
-    "19,81 mm mesurés le 31/10/2026)",
-    R0.mode == "manuel" and R0.elastique and abs(R0.plaque["t_req"] - 19.81) < 0.05)
+    "17,38 mm mesurés le 24/12/2026)",
+    R0.mode == "manuel" and R0.elastique and abs(R0.plaque["t_req"] - 17.375) < 0.05)
 
 # ================================================================
 print("\n=== 2. Source unique ===")
@@ -189,7 +190,8 @@ print("\n=== 3. Bascule de mode ===")
 at.segmented_control(key="ppb_mode").set_value(MODE_COMPLET); run(at)
 chk("vers la vérification complète : grille 2 × 2 de 400 et HEA 300 repris, bandeau PIED DE POTEAU",
     at.session_state["ppb_mode"] == MODE_COMPLET and float(at.session_state["ppb_w_x"]) == 400.0
-    and at.session_state["ppb_prof_c"] == "HEA 300" and "PIED DE POTEAU À VÉRIFIER" in md(at))   # lot B : béton d'ancrage à 107,7 %
+    and at.session_state["ppb_prof_c"] == "HEA 300"
+    and "PIED DE POTEAU VÉRIFIÉ (EC3 — béton d'ancrage en information)" in md(at))   # (24/12/2026, suit : ancrage à 95,9 %)
 chk("le choix du mode est aussi dans l'en-tête de l'écran complet (segmented_control)",
     any(x.key == "ppb_mode" for x in at.segmented_control) and not any(x.key == "ppb_crit" for x in at.segmented_control))
 # Dans l'écran complet, wy est une COTE du dessin (jamais un champ de la carte) : le message du composant,
@@ -468,7 +470,7 @@ chk("le rédacteur saisi est imprimé au cartouche du plan (p. 2) et dans l'expo
 hyp = NM.lignes_hypotheses(R0)
 chk("HYPOTHÈSES du défaut : trois lignes exactes (charte §11, CHARTE_decisions), ≤ 110 caractères",
     hyp == ["Calcul manuel — critère élastique (Von Mises ≤ fy/γM0) ; appui : bande c = 59 mm (EC3 §6.2.5).",
-            "Platine rigide, lit sans traction (kc 109 N/mm³, kb 454 kN/mm) ; bras m à l'appui, cordon 9,1 mm déduit.",
+            "Platine rigide, lit sans traction (kc 109 N/mm³, kb 227 kN/mm) ; bras m à l'appui, cordon 9,1 mm déduit.",
             "Leff ≤ L/2 + m ; tiges, appui : information ; γM0 1,00 (ANB) · γM2 1,25 · γc 1,50 (αcc 0,85)."], str(hyp))
 v_pl = NM.lignes_hypotheses(compute(dict(u0, crit=CRIT_EC3)))[0]
 v_plein = NM.lignes_hypotheses(compute(dict(u0, appui=APPUI_PLEIN)))[0]

@@ -48,7 +48,7 @@ pressions) ; la plus grande des quatre est l'épaisseur requise, et le verdict e
 effet de levier — √1,5 fois l'épaisseur plastique sans effet de levier, jusqu'à √3 fois avec.
 Plastique (EN 1993-1-8) : tronçon en T plastique côté tendu (Mpl), console élastique côté comprimé.
 Le défaut élastique date du 31/10/2026 (demande du bureau, côté sûr) : sur le cas par défaut,
-l'épaisseur requise passe de 15,6 mm (plastique) à 19,8 mm (élastique) ; un fichier enregistré
+l'épaisseur requise passe de 14,3 mm (plastique) à 17,4 mm (élastique) ; un fichier enregistré
 avant cette date, sans critère, garde le plastique.
 
 **Les deux aires d'appui** — bande c (référence, sûre) ou toute la platine (platine rigide : les

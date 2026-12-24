@@ -758,12 +758,13 @@ for nom, R, u, e in RESULTATS[:40]:
         defauts.append((nom, "vue Efforts / Répartition"))
 chk(f"verdict, lignes par pièce (information en gris), quatre critères, E_d / R_d et détail dans chaque fenêtre, alertes, "
     f"dessins au caractère près, périmètre au pied des fenêtres, vues ({min(40, len(RESULTATS))} résultats)", not defauts, defauts[:3])
-# le cas mesuré (petits chantiers, 10/11/2026) : périmètre « EC3 seul », béton d'ancrage à 454 % (interaction N / V,
+# le cas mesuré (petits chantiers, 10/11/2026) : périmètre « EC3 seul », béton d'ancrage à 427 % (interaction N / V,
 # hef 100 mm, N = −50 kN, Mx = 10 kNm) sous un verdict « vérifié » — c'est le PÉRIMÈTRE (le béton d'ancrage n'entre pas
 # dans le verdict, comme dans l'écran Streamlit), pas un défaut du calcul : la ligne le dit et ne montre aucun taux ; la
 # phrase d'information garde le chiffre et dit « non satisfait » ; au périmètre « EC3 + EC2-4 », le même calcul est
 # NON CONFORME et la ligne porte son taux, en rouge. Lot B (brief v12 § 19.1 point 4) : ce cas est « À VÉRIFIER » ; le
-# chiffre passe dans le verdict (« à vérifier : béton d'ancrage à 454,0 %, hors périmètre EC3 »), la phrase
+# chiffre passe dans le verdict (« à vérifier : béton d'ancrage à 426,7 %, hors périmètre EC3 » — 454,0 % avant la
+# correction de la raideur des tiges, 24/12/2026 : le harnais SUIT), la phrase
 # d'information ne le redit plus (le harnais suit).
 e = neuf(True)
 for k, v in (("hef", 100.0), ("N_Ed", -50.0), ("Mx_Ed", 10.0)):
@@ -776,15 +777,16 @@ e2 = copy.deepcopy(e)
 assert A.modifier(e2, ["v", "perim"], E.PERIM_TOUT) is None
 R2 = r_de(e2)
 anc2 = [x for x in RX_EL.findall(A.resultat(e2)["resultat"]) if x[2] == "Ancrages"]
-chk("pied de poteau, périmètre « EC3 seul », béton d'ancrage à 454 % sous « vérifié » : la ligne dit « hors périmètre » "
-    "et « hors verdict », sans taux ; un message dit « À vérifier — béton d'ancrage à 454,0 % » (la phrase d'information "
-    "ne le redit plus) ; au périmètre « EC3 + EC2-4 », non conforme et la ligne en rouge à 454 %",
-    R108.verified and pire is not None and round(pire.eta, 2) == 4.54 and anc and anc[0][3] == "c"
-    and anc[0][4] == A.SANS_TAUX_INFORMATION and "454" not in r108.split('data-calcul="ancrages"')[1].split('class="el')[0]
+chk("pied de poteau, périmètre « EC3 seul », béton d'ancrage à 427 % sous « vérifié » : la ligne dit « hors périmètre » "
+    "et « hors verdict », sans taux ; un message dit « À vérifier — béton d'ancrage à 426,7 % » (la phrase d'information "
+    "ne le redit plus) ; au périmètre « EC3 + EC2-4 », non conforme et la ligne en rouge à 427 %",
+    R108.verified and pire is not None and round(pire.eta, 2) == 4.27 and anc and anc[0][3] == "c"
+    and anc[0][4] == A.SANS_TAUX_INFORMATION
+    and not re.search("42[67]", r108.split('data-calcul="ancrages"')[1].split('class="el')[0])
     and "hors périmètre" in r108.split('data-calcul="ancrages"')[1][:300]
-    and "À vérifier — béton d'ancrage à 454,0 %, hors périmètre EC3" in texte(r108)
-    and "à 454,0 % — non satisfait" not in texte(r108)
-    and not R2.verified and anc2 and anc2[0][3] == "r" and anc2[0][4] == f"454{C.NBSP}%",
+    and "À vérifier — béton d'ancrage à 426,7 %, hors périmètre EC3" in texte(r108)
+    and "à 426,7 % — non satisfait" not in texte(r108)
+    and not R2.verified and anc2 and anc2[0][3] == "r" and anc2[0][4] == f"427{C.NBSP}%",
     (R108.statut, anc, anc2, round(pire.eta, 3) if pire else None))
 rm, rc = A.resultat(neuf()), A.resultat(neuf(True))
 # (25/11/2026, le propriétaire : « dans la partie centrale, on devrait juste avoir élévation, plan, droite » — le harnais
@@ -977,8 +979,9 @@ chk("tige à 30 mm du bord : pas de « Vérifié sous réserve » sous « Non co
 # l'état voisin, conforme, est intact : la règle ne touche qu'une géométrie non conforme
 e0 = tige_au_bord("210")
 t0 = A.resultat(e0)["resume"]
-chk("tige à 40 mm du bord (conforme) : la tête garde le taux du moteur (79 %) et son gouvernant",
-    t0["taux"] == A.taux(A.eta_R(r_de(e0))) == 79 and "Géométrie" not in t0["gouvernant"], t0)
+# (24/12/2026, le harnais SUIT la raideur des tiges : 79 → 69,5 %)
+chk("tige à 40 mm du bord (conforme) : la tête garde le taux du moteur (69,5 %) et son gouvernant",
+    t0["taux"] == A.taux(A.eta_R(r_de(e0))) == A.taux(0.695) and "Géométrie" not in t0["gouvernant"], t0)
 # sans pince en cause, une alerte bloquante seule (boulon dans l'emprise du poteau) : la tête la nomme
 e1 = neuf()
 assert A.modifier(e1, ["v", "mode"], E.MODE_MANUEL) is None
@@ -1108,7 +1111,8 @@ chk("mutation « N_Ed × 1,0000001 » : le comparateur de parité rougit", bool(
 print("\n=== 10. Lot B : « À vérifier » — un contrôle HORS périmètre au-delà de 100 % (brief v12 § 19.1 point 4) ===")
 # Le périmètre « EC3 » reste celui par défaut ; mais un béton d'ancrage hors périmètre au-delà de 100 % (et, en calcul
 # manuel, les tiges et l'appui fjd) ne laisse plus « Conforme » : bandeau ORANGE « À vérifier », avec la raison courte,
-# à l'écran et dans la note. La note neuve en vérification complète : interaction N / V du béton à 107,65 %.
+# à l'écran et dans la note. La vérification complète sous Mx = 55 kNm : interaction N / V du béton à 105,1 %.
+# (24/12/2026, le harnais SUIT la raideur des tiges, E·As/Lb par tige : la note neuve, à 107,65 % avant, est à 95,9 %)
 import pymupdf  # noqa: E402
 from acier import rapport_projet as RP  # noqa: E402
 from api_web import note_assemblages as NA  # noqa: E402
@@ -1116,11 +1120,18 @@ from acier.assemblages.pied_poteau.platine_beton import moteur as PM_C  # noqa: 
 from acier.assemblages.pied_poteau.platine_beton.manuel import moteur as PM_M  # noqa: E402
 from acier.formats import F  # noqa: E402
 
-RAISON_DEFAUT = "béton d'ancrage à 107,7 %, hors périmètre EC3"
-MANUEL_TIGES = dict(ancr="M12", classe="4.6", Mx_Ed=80, tp_u=30)       # traction des tiges 324,6 %
+RAISON_55 = "béton d'ancrage à 105,1 %, hors périmètre EC3"
+MANUEL_TIGES = dict(ancr="M12", classe="4.6", Mx_Ed=75, tp_u=30)       # traction des tiges 237,9 %
 MANUEL_FJD = dict(beton="C25/30", N_Ed=2000, tp_u=30)                    # pression sous la platine 102,6 % de fjd
 # tiges hors de l'échelle de l'écran : l'ancien formateur F(η·100) écrivait « tiges à 1059,4 % » (contre-vérification 2)
-MANUEL_TIGES_999 = dict(ancr="M12", classe="4.6", Mx_Ed=200, tp_u=60)
+MANUEL_TIGES_999 = dict(ancr="M12", classe="4.6", Mx_Ed=210, tp_u=60)
+
+
+def complet55():
+    """La vérification complète neuve sous Mx = 55 kNm : béton d'ancrage au-delà de 100 %, hors périmètre."""
+    e = neuf(complet=True)
+    assert A.modifier(e, ["v", "Mx_Ed"], 55) is None
+    return e
 
 
 def _manuel(**v):
@@ -1139,11 +1150,15 @@ def _vue(e):
 
 def controles_a_verifier():
     out = []
-    e = neuf(complet=True)
+    bn, stn, _ = _vue(neuf(complet=True))
+    out.append(("note neuve complète : béton d'ancrage à 95,9 % en information, Conforme, aucune raison",
+                bn["R"].verified and not bn["R"].a_verifier and "Conforme" in stn and round(bn["R"].ck["cv"].eta, 3) == 0.959,
+                (stn, bn["R"].ck["cv"].eta)))
+    e = complet55()
     b, st, rs = _vue(e)
     R = b["R"]
-    out.append((f"note neuve complète : le moteur nomme la raison « {RAISON_DEFAUT} » (l'EC3 reste vérifié)",
-                R.verified and R.a_verifier == RAISON_DEFAUT, R.get("a_verifier")))
+    out.append((f"vérification complète, Mx = 55 : le moteur nomme la raison « {RAISON_55} » (l'EC3 reste vérifié)",
+                R.verified and R.a_verifier == RAISON_55, R.get("a_verifier")))
     out.append(("… l'écran : niveau « v », statut « À vérifier » en orange, jamais « Conforme »",
                 b["niveau"] == "v" and b["statut"] == "À vérifier" and "À vérifier" in st and "Conforme" not in st,
                 f"{b['niveau']} / {st}"))
@@ -1151,9 +1166,9 @@ def controles_a_verifier():
     # phrase d'information (« en information, hors verdict ») — contre-vérification du bloc : quatre fois avant
     # (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête mais dans LE message « À vérifier — … »)
     out.append(("… un message dit la raison courte, une seule fois à l'écran (pas de phrase d'information qui la redit)",
-                ("À vérifier — " + RAISON_DEFAUT) in rs and len(re.findall(r"107,7 ?%", rs)) == 1
+                ("À vérifier — " + RAISON_55) in rs and len(re.findall(r"105,1 ?%", rs)) == 1
                 and "en information, hors verdict" not in rs, rs[:600]))
-    e2 = neuf(complet=True)
+    e2 = complet55()
     assert A.modifier(e2, ["v", "perim"], E.PERIM_TOUT) is None
     b2, _, _ = _vue(e2)
     out.append(("périmètre complet (EC3 + EC2-4) : le béton d'ancrage décide — Non conforme (rouge), pas « À vérifier »",
@@ -1167,10 +1182,10 @@ def controles_a_verifier():
     out.append(("calcul manuel, note neuve : tiges et appui sous 100 % — Conforme", bm["niveau"] in ("p", "f")
                 and not bm["R"].a_verifier, bm["niveau"]))
     bt, stt, rst = _vue(_manuel(**MANUEL_TIGES))
-    out.append(("calcul manuel, M12 4.6 sous Mx = 80 kNm : platine vérifiée, tiges à 324,6 % — « À vérifier »",
+    out.append(("calcul manuel, M12 4.6 sous Mx = 75 kNm : platine vérifiée, tiges à 237,9 % — « À vérifier »",
                 bt["R"].verified and bt["niveau"] == "v" and bt["R"].a_verifier
-                == "tiges à 324,6 %, hors calcul manuel" and "À vérifier — tiges à 324,6 %, hors calcul manuel" in rst
-                and bt["R"].statut == "PLATINE À VÉRIFIER (tiges à 324,6 %, hors calcul manuel)",
+                == "tiges à 237,9 %, hors calcul manuel" and "À vérifier — tiges à 237,9 %, hors calcul manuel" in rst
+                and bt["R"].statut == "PLATINE À VÉRIFIER (tiges à 237,9 %, hors calcul manuel)",
                 f"{bt['niveau']} {bt['R'].get('a_verifier')}"))
     bf, _, _ = _vue(_manuel(**MANUEL_FJD))
     out.append(("calcul manuel, C25/30 sous N = 2 000 kN : appui fjd à 102,6 % — « À vérifier »",
@@ -1186,9 +1201,9 @@ def controles_a_verifier():
                 "de l'écran)", r5.a_verifier == "béton d'ancrage au-delà de 999 %, hors périmètre EC3", r5.get("a_verifier")))
     # … et en calcul manuel (manuel/moteur.a_verifier_manuel) : le même formateur
     b9, _, _ = _vue(_manuel(**MANUEL_TIGES_999))
-    out.append(("calcul manuel, M12 4.6 sous Mx = 200 kNm, tp = 60 : « tiges au-delà de 999 %, appui fjd à 131,0 %, hors "
+    out.append(("calcul manuel, M12 4.6 sous Mx = 210 kNm, tp = 60 : « tiges au-delà de 999 %, appui fjd à 181,7 %, hors "
                 "calcul manuel » (pct, l'échelle de l'écran)", b9["niveau"] == "v" and b9["R"].a_verifier
-                == "tiges au-delà de 999 %, appui fjd à 131,0 %, hors calcul manuel", b9["R"].get("a_verifier")))
+                == "tiges au-delà de 999 %, appui fjd à 181,7 %, hors calcul manuel", b9["R"].get("a_verifier")))
     # deux assemblages : le statut de la NOTE est le moins bon — « À vérifier » passe avant « Conforme »
     e4 = {"version": 1, "assemblages": [A.nouvel_assemblage("platine_beton"), copy.deepcopy(e["assemblages"][0])],
           "actif": 0}
@@ -1208,7 +1223,7 @@ def controles_a_verifier():
     out.append(("note PDF : bandeau « À VÉRIFIER » et conclusion avec la raison ; à deux pieds, le récapitulatif dit « À "
                 "VÉRIFIER » pour chacun",
                 txt.count("ÀVÉRIFIER") >= 2 and RC_.pages(1) == 0 and RC_.pages(2) == 1
-                and txt2.count("ÀVÉRIFIER") >= 2 * 2 + 2 and ("PIEDDEPOTEAUÀVÉRIFIER:" + RAISON_DEFAUT.replace(" ", "")) in txt
+                and txt2.count("ÀVÉRIFIER") >= 2 * 2 + 2 and ("PIEDDEPOTEAUÀVÉRIFIER:" + RAISON_55.replace(" ", "")) in txt
                 and "PIEDDEPOTEAUVÉRIFIÉ" not in txt, txt[:300]))
     return out
 

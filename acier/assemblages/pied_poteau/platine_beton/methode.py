@@ -40,7 +40,9 @@ l'EN 1992-4.
    le béton** (EC3 §6.2.5(7)) : sinon le pied est refusé.
 2. **Répartition** : platine rigide sur un lit **sans traction** (raideur
    `kc = Ecm/(1,275·√(beff·leff))`, k13 de l'EC3 §6.3.4) et tiges tendues
-   seulement (`kb = E·k16`). L'équilibre de `N`, `Mx`, `My` donne la zone
+   seulement — `kb = E·As/Lb` par tige, 0,8 fois avec effet de levier : la
+   moitié de `E·k16`, car k16 (EC3 Tab. 6.11) vaut pour une rangée de **deux**
+   tiges. L'équilibre de `N`, `Mx`, `My` donne la zone
    comprimée, l'axe neutre, la résultante `C`, la pression maximale et
    l'effort de **chaque** tige — c'est la dérivation des efforts que
    l'EN 1992-4 (section 6) impose pour les fixations.

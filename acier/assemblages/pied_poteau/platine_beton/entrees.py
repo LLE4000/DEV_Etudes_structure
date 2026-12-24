@@ -50,7 +50,8 @@ MODES = [MODE_MANUEL, MODE_COMPLET]
 # DÉFAUT ÉLASTIQUE — décision du 31/10/2026 (charte ergonomique §12,
 # docs/assemblages/PLATINE_MANUELLE.md « Écarts assumés ») : demande du
 # bureau et côté sûr. Mesuré ce jour sur le cas par défaut : épaisseur
-# requise 15,56 mm en EN 1993-1-8 → 19,81 mm en élastique (η 62,25 → 79,25 %),
+# requise 15,56 mm en EN 1993-1-8 → 19,81 mm en élastique (η 62,25 → 79,25 %) ;
+# depuis la correction de la raideur des tiges (24/12/2026), 14,28 → 17,38 mm,
 # platine de 25 mm toujours vérifiée. Un fichier enregistré AVANT cette date
 # (sans clé « crit ») garde le critère de son époque (``charger_json``).
 CRIT_EC3 = "EN 1993-1-8 : tronçon en T plastique (Mpl), console élastique"

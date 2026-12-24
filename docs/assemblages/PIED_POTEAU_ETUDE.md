@@ -172,8 +172,10 @@ lignes et ne dépend d'aucune bibliothèque.
 
 **Raideurs.** On prend celles qu'EN 1993-1-8 §6.3.4 utilise pour *S*j, pour rester
 sur une base normative : béton *k*13 = *E*c·√(*b*eff·*l*eff)/(1,275·*E*) d'où
-*k*c = *E*·*k*13/(*b*eff·*l*eff) ; tige *k*16 = 2,0·*A*s/*L*b (1,6 si effet de
-levier), *K*b = *E*·*k*16, avec *L*b = 8·d + scellement + *t*p + rondelle + ½ écrou
+*k*c = *E*·*k*13/(*b*eff·*l*eff) ; *k*16 = 2,0·*A*s/*L*b (1,6 si effet de levier) pour
+une rangée de DEUX tiges, *A*s la section d'une seule : une tige en porte la
+moitié, *K*b = *E*·*k*16/2 = *E*·*A*s/*L*b (0,8 fois avec effet de levier) — corrigé le
+24/12/2026, l'étude donnait à chaque tige la raideur de deux ; *L*b = 8·d + scellement + *t*p + rondelle + ½ écrou
 (Table 6.2). La position de l'axe neutre dépend du rapport *k*c/*K*b — comme en
 béton armé du rapport *E*s/*E*c — et la campagne de validation doit en mesurer la
 sensibilité (§ 8).
@@ -520,7 +522,10 @@ passant à 46 mm de l'axe du poteau côté tendu ; zone de contact 670 cm² sur
 vers le côté x > 0 ; **une seule tige tendue, 49,6 kN** (celle du coin opposé),
 les trois autres à zéro. Équilibre retrouvé à 10⁻¹⁰. Moment de porte-à-faux de
 la platine au-delà de l'aile comprimée : 8,8 kNm/m contre 35,9 élastiques
-(24 %) — la platine est rigide au sens du § 2.6.
+(24 %) — la platine est rigide au sens du § 2.6. *(Avec la raideur d'UNE tige,
+*K*b = 284 kN/mm, 24/12/2026 : pression maximale 17,3 N/mm², **C = 336 kN en
+(68 ; 127) mm**, tiges à 35,9 et 0,2 kN, porte-à-faux 9,3 kNm/m — grille de
+ressorts de 1 mm, hors du moteur.)*
 
 **(b) Résistance à N = 300 kN.** Capacités uniaxiales exactes : Mx,Rd = 198,
 My,Rd = 185 kNm ; capacités « Table 6.7 » (résultante au centre de l'aile,

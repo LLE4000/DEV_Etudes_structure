@@ -16,7 +16,7 @@ Les logiciels d'ancrage (Spit, Hilti) donnent les efforts des tiges et
 vérifient le béton ; ils ne vérifient pas la platine, ou la cachent dans un
 calcul par éléments finis. Ici le verdict porte sur la **platine** ; les tiges
 (acier) et l'appui (fjd) sont donnés en information, pour comparer — mais au-delà de 100 %, ils ne laissent plus
-« Conforme » : la platine est « À VÉRIFIER », avec la raison courte (« tiges à 324,6 %, hors calcul manuel » ;
+« Conforme » : la platine est « À VÉRIFIER », avec la raison courte (« tiges à 237,9 %, hors calcul manuel » ;
 `manuel/moteur.a_verifier_manuel`, brief v12 § 19.1 point 4). L'appui fjd compte ses deux contrôles, la pression
 maximale élastique et la compression N ≤ fjd·Aeff : hypothèse prudente, **À VÉRIFIER** par le propriétaire (le calcul
 manuel n'a aucun contrôle d'appui dans son verdict). Quand elle change le résultat (un seul des deux au-delà de 100 % :
@@ -65,8 +65,10 @@ c'est celui des logiciels d'ancrage.
   option toute la platine (platine rigide, comme les logiciels d'ancrage :
   moins de pression, plus de bras, tiges un peu moins tendues).
 - **Raideurs** : `kc = Ecm/(1,275·√A)` (k13 d'EN 1993-1-8 §6.3.4, A = la plus
-  grande bande, ou la platine), `kb = (1,6 ou 2,0)·E·As/Lb` (k16 ; 1,6 avec
-  effet de levier, 2,0 sans), `Lb = 8d + tg + tp + 0,6d`.
+  grande bande, ou la platine), `kb = (0,8 ou 1,0)·E·As/Lb` par tige (0,8 avec
+  effet de levier, 1,0 sans : la moitié de `E·k16`, qui vaut pour une rangée
+  de DEUX tiges — corrigé le 24/12/2026, `PIED_POTEAU.md` § 11.2),
+  `Lb = 8d + tg + tp + 0,6d`.
 - **Cisaillement** : V partagé entre les boulons, torsion T autour du centre
   du groupe (V appliqué hors du centre du groupe en ajoute), frottement
   `Cf,d·Nc` déduit (EN 1993-1-8 §6.2.2).
@@ -212,10 +214,11 @@ Les cas du tableau sont des calculs PLASTIQUES : leurs données écrivent le
 critère (`crit = CRIT_EC3`, dans le test comme dans le benchmark de l'onglet).
 
 Le cas par défaut (N = 300, Mx = 50, My = 30, Vy = 40) donne, au critère
-EN 1993-1-8, une épaisseur requise de 15,6 mm (about d'aile du boulon d'angle)
-contre 14,0 mm dans la vérification complète (console moyenne à l'épaisseur
-retenue) : deux conventions voisines, la manuelle recalculant tout à chaque
-épaisseur. Au critère élastique (le défaut), 19,8 mm : voir « Écarts assumés ».
+EN 1993-1-8, une épaisseur requise de 14,3 mm (console comprimée ; 13,7 mm à
+l'about d'aile du boulon d'angle) contre 14,4 mm dans la vérification complète
+(console moyenne à l'épaisseur retenue) : deux conventions voisines, la
+manuelle recalculant tout à chaque épaisseur. Au critère élastique (le
+défaut), 17,4 mm : voir « Écarts assumés ».
 
 ## 5 · Ce que le calcul manuel ne couvre pas
 
@@ -254,6 +257,10 @@ HEA 300, platine 500×500×25 S355, 4 × M24 8.8, N 300 / Mx 50 / My 30 / Vy 40)
 | η platine | 62,25 % | 79,25 % |
 | Verdict (tp = 25 mm) | VÉRIFIÉE | VÉRIFIÉE |
 
+*(Raideur des tiges corrigée le 24/12/2026 : 14,28 mm — tT 10,97 · tS 13,69 ·
+tc 14,28 —, 57,1 %, et 17,38 mm — tT 17,38 · tS 16,34 · tc 14,28 —, 69,5 % ;
+C = 328,9 kN, pmax = 13,96 MPa, ΣT = 28,9 kN.)*
+
 C, pmax, ΣT et la bande c ne changent pas (338,9 kN ; 12,22 MPa ; 38,9 kN ;
 59,4 mm) : la répartition ne dépend pas du critère. Rapport tT élastique /
 plastique = 1,59, entre √1,5 (sans levier, au nu : `t_el = √(6·M·γM0/(b·fy))`
@@ -281,7 +288,7 @@ rougit si l'un l'oublie.
 `compute(crit=CRIT_EC3).t_req < compute().t_req` ; les valeurs du tableau
 ci-dessus figées ; `charger_json` sans `crit` → `CRIT_EC3` ; chaque VAL-M
 porte son critère (`tests/test_platine_manuelle.py` §6 et §8) ; l'écran
-(bandeau « épaisseur requise 19,8 ≤ tp 25 mm · 79,3 % · tronçon en T du
+(bandeau « épaisseur requise 17,4 ≤ tp 25 mm · 69,5 % · tronçon en T du
 boulon », bascule « Plastique » puis retour au défaut) :
 `tests/test_platine_manuelle_ecran.py`.
 

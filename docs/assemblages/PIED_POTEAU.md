@@ -23,7 +23,7 @@ coefficients partiels.
 | Étape | Module | Modèle | Référence |
 |---|---|---|---|
 | fjd, bande c, aire efficace | `composants.beton_comprime`, `c_bande`, `geometrie.aire_efficace` | Ac0 = platine, Ac1 concentrique limitée par le massif, 3·Ac0 et la hauteur (2:1) ; union exacte de rectangles | EN 1993-1-8 §6.2.5 (6.4)–(6.6) ; EN 1992-1-1 §6.7 (6.63) |
-| Répartition | `equilibre.elastique` | platine rigide, lit sans traction sur Aeff (kc = E·k13/(beff·leff)), tiges tendues (kb = E·k16), Newton + intégrales de Green | EN 1992-4 section 6 ; EN 1993-1-8 §6.3.4 |
+| Répartition | `equilibre.elastique` | platine rigide, lit sans traction sur Aeff (kc = E·k13/(beff·leff)), tiges tendues (kb = E·As/Lb par tige, 0,8 fois avec effet de levier : la moitié de E·k16, section 11.2), Newton + intégrales de Green | EN 1992-4 section 6 ; EN 1993-1-8 §6.3.4 |
 | Résistance, niveau 1 | `equilibre.capacite_niveau1` | résultante au centre de la bande comprimée, tiges opposées linéaires plafonnées, interaction linéaire des deux axes | EN 1993-1-8 §6.2.8.3 (Table 6.7) ; convexité |
 | Résistance, niveau 2 | `equilibre.domaine`, `capacite_direction` | bloc fjd, tiges du côté tendu à leur résistance (champ extrémal → frontière convexe), balayage de l'axe neutre | théorème statique — **modèle d'ingénieur** |
 | Platine comprimée | moteur, `pc` | moment élastique du débord sous la répartition réelle, ≤ tp²·fy/(6·γM0) | §6.2.5 (élastique par construction) |
@@ -94,7 +94,9 @@ p_max = 11,7 MPa, niveau 1 = 0,53, niveau 2 = 0,38 — mais **le massif de
 900 mm fait gouverner le bord (EN 1992-4, 0,75) et l'interaction béton
 (1,08)** : non vérifié ; avec un massif de 1 400 mm, vérifié. C'est le
 résultat annoncé par l'étude : ce sont le béton d'ancrage et la longueur
-efficace des coins qui décident, pas EC3-1-8.
+efficace des coins qui décident, pas EC3-1-8. *(Depuis la correction de la
+raideur des tiges, 24/12/2026, section 11.2 : deux tiges tendues, 30,3 et
+1,6 kN, p_max = 13,4 MPa, interaction béton 0,96.)*
 
 ## 6 · L'écran, les dessins, la note (lot B)
 
@@ -135,7 +137,7 @@ l'outil (VAL-A), sans exemple publié rejoué. D'où deux décisions :
   EC3 ne garantit donc PAS : cône, arrachement, bord, pry-out, fendage.
   **Lot B (brief v12 § 19.1 point 4)** : un béton d'ancrage hors périmètre
   au-delà de 100 % ne laisse plus « Conforme » : le moteur nomme la raison
-  (`R.a_verifier`, « béton d'ancrage à 107,7 %, hors périmètre EC3 »), le
+  (`R.a_verifier`, « béton d'ancrage à 105,1 %, hors périmètre EC3 »), le
   statut devient « PIED DE POTEAU À VÉRIFIER (…) », le bandeau de l'écran et
   de la note passe en ORANGE « À vérifier », le récapitulatif aussi. Les
   contrôles « pour information » d'une méthode plus prudente (`fc2`, `bet`)
@@ -167,11 +169,13 @@ l'outil (VAL-A), sans exemple publié rejoué. D'où deux décisions :
   platine (`σ = N/A ± 6Mx/W ± 6My/W`, console sur le débord géométrique),
   quand il n'y a pas de soulèvement.
 
-Sur l'exemple du bureau (périmètre EC3) : console comprimée `mEd = 11,5
-kNm/m` sur `c = 59 mm` → `tc = 14,0 mm` ; tronçon en T `M = 43,2 kN × 45,9
-mm = 1,98 kNm`, `Σleff,1 = 150 mm` → `tT = 8,6 mm` ; appui `tN = 4,0` ;
-niveau 1 `tM = 11,1` ; **épaisseur requise 14,0 mm pour tp = 25 (56 %)**,
-VÉRIFIÉ pour l'EC3, mais **À VÉRIFIER** (lot B) : le béton d'ancrage est à 107,7 %, hors périmètre.
+Sur l'exemple du bureau (périmètre EC3) : console comprimée `mEd = 12,2
+kNm/m` sur `c = 59 mm` → `tc = 14,4 mm` ; tronçon en T `M = 31,9 kN × 45,9
+mm = 1,46 kNm`, `Σleff,1 = 150 mm` → `tT = 7,2 mm` ; section au nu `tS =
+6,5` ; appui `tN = 4,0` ; niveau 1 `tM = 11,1` ; **épaisseur requise 14,4 mm
+pour tp = 25 (57 %)**, VÉRIFIÉ pour l'EC3 ; le béton d'ancrage, hors
+périmètre, est à 95,9 % (sous `Mx = 55` au lieu de 50, 105,1 % : « À
+VÉRIFIER », lot B).
 
 ## 8 · Lot C — validation, tiges post-installées, ce qui reste ouvert
 
@@ -341,3 +345,27 @@ nu de tout l'acier soudé, sous tous ces boulons.
 longueurs efficaces valent pour une rangée DEVANT la paroi.
 
 **Contrôle.** Pour tout pied « vérifié », le morceau de platine au-delà de chaque face du poteau est en équilibre.
+
+### 11.2 La raideur d'une tige : la moitié de k16, pas k16
+
+**Avant.** Chaque tige recevait `kb = E·k16`, `k16 = 2,0·As/Lb` (1,6 avec effet de levier) : la raideur de DEUX tiges. Trop
+raides, elles reprenaient trop de moment : la zone comprimée était trop grande, la pression sous la platine sous-estimée (de
+22 % en médiane quand une tige tire), le pied dit « RIGIDE » une fois sur trois à tort.
+
+**Règle.** Une tige est une barre : `kb = E·As/Lb`, 0,8 fois avec effet de levier (`composants.raideur_tige`, les deux modes).
+Dans la rigidité du pied, `k16 = nb·As/Lb` (0,8 fois avec effet de levier) pour les `nb` tiges de la rangée, soit `2,0·As/Lb`
+pour deux.
+
+**Clause.** EN 1993-1-8 § 6.3.4 et Tableau 6.11 : k16 (comme k10) vaut pour une rangée de deux tiges, `As` étant la section
+d'une seule ; § 5.2.2.5 (classement).
+
+**Effet mesuré.** HEB 260 sur platine 360 × 460 × 50, N = 200 kN, Mx = 135 kNm (calcul manuel) : pression maximale 15,8 →
+19,7 MPa, soit 97,3 → 120,9 % de `fjd`, « Conforme » → « À vérifier » ; traction 146,9 → 137,9 kN. HEA 200 sur platine
+260 × 350 × 30 : `Sj,ini` 51 → 30 MNm/rad pour un seuil de 44, rigide → semi-rigide. Cas par défaut : tiges 43,2 et 0 → 30,3
+et 1,6 kN, p max 11,7 → 13,4 MPa, platine 55,9 → 57,5 %, interaction du béton d'ancrage 107,7 → 95,9 % ; calcul manuel :
+épaisseur requise 19,8 → 17,4 mm. L'exemple de l'étude (VAL-B) est recalculé par une grille de ressorts hors du moteur, qui
+retrouve aussi les anciennes valeurs avec la raideur double.
+
+**Contrôle.** Une tige s'allonge de `T·Lb/(E·As)` ; quarante pieds fléchis autour d'un axe, dans les deux modes, contre une
+dichotomie sur la ligne neutre. `tools/validation_pied_poteau.py` recalcule désormais ses propres raideurs : il reprenait
+celles du moteur et ne pouvait pas voir l'erreur (le rapport du 31/10/2026 reste une mesure datée).

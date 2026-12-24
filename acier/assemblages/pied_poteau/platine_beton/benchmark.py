@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
 """Benchmark du pied de poteau : EXEMPLES PUBLIÉS rejoués (BENCH), CALCULS
 MANUELS INDÉPENDANTS, formule par formule, sur le cas par défaut (VAL-A) et
-reproduction du script autonome de l'étude du 30/10/2026 (VAL-B, massif
-large : fjd = 34 MPa) — l'étude avait chiffré la répartition élastique et le
-domaine sans ce module.
+la répartition élastique de l'exemple de l'étude du 30/10/2026 (VAL-B, massif
+large : fjd = 34 MPa) — l'étude l'avait chiffrée, comme le domaine, sans ce
+module. Ses valeurs prenaient pour une tige la raideur de deux (k16 vaut pour
+une rangée) : VAL-B est recalculée depuis le 24/12/2026 par une grille de
+ressorts de 1 mm, hors du moteur, avec E·As/Lb par tige (avant : p max
+14,9 MPa, C = 349,6 kN en (57 ; 115), T = 49,6 kN — la même grille les
+retrouve avec la raideur double).
 
 Les exemples publiés (lot de clôture, 27/11/2026) : MSB Part 5 §6.5 et SCI
 P358, exemples 1 à 3 des pieds de poteau (compression centrée, appui direct :
@@ -158,7 +162,9 @@ _NRd_s = 353 * 800 / max(1.4, 1.2 * 800 / 640) / 1000
 _FT_row = min(2 * _Mpl1 / _m / 1000, 2 * min(_Ft_EC3, _NRd_s))   # Lb > Lb* : mode 1-2 sans effet de levier
 _F2vb = (0.44 - 0.0003 * 640) * 800 * 353 / 1.25 / 1000
 _N0 = 7.7 * math.sqrt(30) * 300 ** 1.5
-_cone = _N0 * (700 * 700) / (900 * 900) * (0.7 + 0.3 * 250 / 450) / 1.5 / 1000      # une tige tendue à (−200 ; −200)
+_T1, _T2 = 30.37, 1.55                                       # tiges (−200 ; −200) et (200 ; −200) : grille de ressorts autonome
+_eN = 200 * (_T1 - _T2) / (_T1 + _T2)
+_cone = _N0 * (900 * 700) / (900 * 900) * (0.7 + 0.3 * 250 / 450) / (1 + 2 * _eN / 900) / 1.5 / 1000
 _pull = 7.5 * PI / 4 * (40 ** 2 - 24 ** 2) * 30 / 1.5 / 1000
 _lf = min(300, 12 * 24)
 _alpha, _beta = 0.1 * math.sqrt(_lf / 250), 0.1 * (24 / 250) ** 0.2
@@ -187,23 +193,25 @@ VALID = [
         ["Ft,Rd = 0,9·fub·As/γM2 (Tableau 3.4)", _Ft_EC3, 203.33, lambda R: R.Ft_EC3 / 1000, "kN"],
         ["NRd,s = As·fuk/γMs,N, γMs,N = 1,2·fuk/fyk = 1,5 (EN 1992-4)", _NRd_s, 188.27, rd("ta"), "kN"],
         ["F2,vb,Rd = αb·fub·As/γM2, αb = 0,44 − 0,0003·fyb", _F2vb, 56.03, lambda R: R.F2vb / 1000, "kN"],
-        ["Cône : N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N/γMc (une tige tendue, c = 250, Ac,N = 700²)", _cone, 76.60, rd("cone"), "kN"],
+        ["Cône : N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N·ψec,N/γMc (deux tiges tendues, 30,4 et 1,6 kN : Ac,N = 900 × 700, eN = 181 mm)",
+         _cone, 70.27, rd("cone"), "kN"],
         ["Arrachement : k2·Ah·fck/γMc (k2 = 7,5, dh = 40)", _pull, 120.64, rd("pull"), "kN"],
         ["Bord : V⁰Rk,c·(Ac,V/A⁰c,V)·ψs,V/γMc (c1 = 250, rangée de 2 à 400)", _edge, 53.13, rd("edge"), "kN"],
         ["Pry-out : k8·NRk,c(groupe)/γMc (k8 = 2)", _pry, 253.23, rd("pry"), "kN"],
         ["Niveau 1, axe x : (N + ΣT)·zC + ΣT·zT, zC = h/2 − tf/2", _M1x, 160.36, lambda R: R.MRd1["x+"], "kNm"],
         ["Niveau 1, axe y : zC = (b/2 + c)/2 (demi-bandes d'aile)", _M1y, 138.64, lambda R: R.MRd1["y+"], "kNm"]]),
-    dict(id="VAL-B", titre="Répartition élastique de l'étude (script autonome du 30/10/2026) — massif large, "
-                           "fjd = 34 MPa, c = 46 mm, kc = Ecm/(1,275·√(beff·leff)), kb = 2·E·As/Lb",
+    dict(id="VAL-B", titre="Répartition élastique de l'exemple de l'étude (grille de ressorts autonome, 24/12/2026) — massif "
+                           "large, fjd = 34 MPa, c = 46 mm, kc = Ecm/(1,275·√(beff·leff)), kb = E·As/Lb par tige",
          inp=dict(bc_u=3000, lc_u=3000, hc_u=2000), rows=[
         ["fjd (√(Ac1/Ac0) plafonné à 3)", 34.0, 34.0, va("fjd"), "MPa"],
         ["c", 46.0, 46.0, lambda R: round(R.c, 1), "mm"],
-        ["Pression maximale (coin comprimé)", 14.9, 14.9, lambda R: round(R.pmax, 1), "MPa"],
-        ["Résultante comprimée C", 349.6, 349.6, lambda R: round(R.C, 1), "kN"],
-        ["Position xC", 57.0, 57.0, lambda R: round(R.xC), "mm"],
-        ["Position yC", 115.0, 115.0, lambda R: round(R.yC), "mm"],
-        ["Tige tendue (−200 ; −200)", 49.6, 49.6, lambda R: round(R.tiges[0]["T"], 1), "kN"],
-        ["Les trois autres tiges", 0.0, 0.0, lambda R: round(sum(t["T"] for t in R.tiges[1:]), 3), "kN"]]),
+        ["Pression maximale (coin comprimé)", 17.3, 17.3, lambda R: round(R.pmax, 1), "MPa"],
+        ["Résultante comprimée C", 336.1, 336.1, lambda R: round(R.C, 1), "kN"],
+        ["Position xC", 68.0, 68.0, lambda R: round(R.xC), "mm"],
+        ["Position yC", 127.0, 127.0, lambda R: round(R.yC), "mm"],
+        ["Tige tendue (−200 ; −200)", 35.9, 35.9, lambda R: round(R.tiges[0]["T"], 1), "kN"],
+        ["Sa voisine (200 ; −200)", 0.2, 0.2, lambda R: round(R.tiges[1]["T"], 1), "kN"],
+        ["Les deux autres tiges", 0.0, 0.0, lambda R: round(sum(t["T"] for t in R.tiges[2:]), 3), "kN"]]),
 ]
 
 

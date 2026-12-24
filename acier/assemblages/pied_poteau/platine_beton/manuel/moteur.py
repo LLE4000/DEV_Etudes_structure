@@ -490,7 +490,7 @@ def compute(u0=None, materiau=None):
         S["levier"] = levier
         Lb = 8 * R.d_a + u.t_g + tp + 0.6 * R.d_a
         S["Lb"] = Lb
-        S["k_b"] = E * (1.6 if levier else 2.0) * R.As / Lb
+        S["k_b"] = CP.raideur_tige(R.As, Lb, levier)                              # UNE tige
         el = EQ.elastique(S["A_eff_rects"], xy, S["k_c"], S["k_b"], N_, Mx_o, My_o) if (geo_ok and S["k_c"] > 0) \
             else dict(ok=False, contact=[], T=[0.0] * len(xy), C=0.0, xC=0.0, yC=0.0, pmax=0.0, A_c=0.0,
                       a=0.0, bx=0.0, by=0.0, iter=0)

@@ -5,6 +5,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
 
   coupe        la platine coupée au nu du poteau : le morceau au-delà n'est tenu que par sa section
                EN 1993-1-8 § 6.2.4 ; équilibre (analyse limite, m_pl = tp²·fy/(4·γM0))
+  raideur      une tige est une barre : E·As/Lb (0,8 avec effet de levier), la moitié de E·k16
+               EN 1993-1-8 § 6.3.4, Tableau 6.11 (k16 : une rangée de DEUX tiges) ; § 5.2.2.5
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -229,7 +231,120 @@ def ch_coupe():
                 n >= mini and not fautes, f"{n} vérifiés ; {len(fautes)} en faute : {fautes[:2]}")
 
 
-CHAPITRES = {"coupe": ch_coupe}
+# =====================================================================================================================
+def flexion_uniaxiale(P, bp, lp, tp, fy, fjd, Ecm, ys, kb, N, M, ame=False):
+    """Flexion autour d'un seul axe d'un pied à profilé en I (``P`` : h, b, tw, tf), sans grille ni Newton : la platine rigide
+    a une ligne neutre y = y0 ; pour y0 donné les efforts sont proportionnels à une seule rotation, M/N ne dépend que de y0 —
+    dichotomie. L'appui : les ailes et l'âme élargies de c, coupées par la platine ; sa raideur Ecm/(1,275·√A), A la bande de
+    l'aile (vérification complète) ou la plus grande bande, âme comprise (``ame``, calcul manuel). Rend (p max, [T par rangée
+    de ``ys``])."""
+    h, b, tw, tf = P["h"], P["b"], P["tw"], P["tf"]
+    c = tp * math.sqrt(fy / (3 * fjd))
+    W, wa, hi = min(bp, b + 2 * c), min(bp, tw + 2 * c), h / 2 - tf
+    bas, haut = max(-lp / 2, -h / 2 - c), min(lp / 2, h / 2 + c)
+    tr = [(bas, haut, W)] if hi - c <= 0 else [(bas, c - hi, W), (c - hi, hi - c, wa), (hi - c, haut, W)]
+    A = W * (haut - max(-lp / 2, hi - c))
+    if ame:
+        A = max(A, wa * (min(lp / 2, hi + c) - max(-lp / 2, -hi - c)))
+    kc = Ecm / (1.275 * math.sqrt(A))
+
+    def efforts(y0):
+        F = S = 0.0
+        for a, z, w in tr:
+            a = max(a, y0)
+            if z > a:
+                F += w * ((z * z - a * a) / 2 - y0 * (z - a))
+                S += w * ((z ** 3 - a ** 3) / 3 - y0 * (z * z - a * a) / 2)
+        T = [kb * max(0.0, y0 - y) for y in ys]
+        return kc * F - sum(T), kc * S - sum(t * y for t, y in zip(T, ys)), T
+    prec = None
+    for k in range(8001):
+        y0 = haut * (-20 + k / 200)
+        n, m, T = efforts(y0)
+        e = m * N - M * n
+        if prec and prec[1] * e <= 0 and m > 0:
+            lo, hi_, elo = prec[0], y0, prec[1]
+            for _ in range(80):
+                mi = 0.5 * (lo + hi_)
+                n, m, T = efforts(mi)
+                if (m * N - M * n) * elo > 0:
+                    lo = mi
+                else:
+                    hi_ = mi
+            f = M / m
+            if f > 0 and abs(n * f - N) < 1e-6 * max(abs(N), 1e3):
+                return kc * (haut - mi) * f, [t * f for t in T]
+        prec = (y0, e)
+    return None
+
+
+def raideur_barre(As, Lb, levier):
+    return 210000.0 * As / Lb * (0.8 if levier else 1.0)
+
+
+def ch_raideur():
+    """À la main : une barre M24 (As = 353 mm²) de Lb = 286,4 mm a la raideur 210 000 × 353/286,4 = 258 834 N/mm. HEB 260, platine
+    360 × 460 × 50 S355, 4 M24 à (±120 ; ±170), massif 560 × 660 × 600 C30/37, N = 200 kN, Mx = 135 kNm : par dichotomie sur la
+    ligne neutre, p max = 19,65 MPa pour fjd = 16,26 (120,9 %), T = 137,9 kN ; avec le double, 15,82 MPa et 146,9 kN. HEA 200,
+    platine 260 × 350 × 30, 4 M30 : k13 = 21,69, k15 = 50,3, k16 = 2,0·561/318 = 3,53 mm, z = 225 mm → Sj,ini = 30,4 MNm/rad pour un
+    seuil 30·E·I/Lc de 44,2 : semi-rigide (51,2 et « rigide » avec k16 doublé)."""
+    print("\n=== raideur : une tige est une barre ===")
+    for tp, coef, quoi in ((40, 1.0, "sans"), (12, 0.8, "avec")):
+        R = complet(tp_u=tp, N_Ed=-100, Mx_Ed=0, My_Ed=0, **dict(LARGE, **NU))
+        Lb = 8 * 24 + 30 + tp + 0.6 * 24
+        chk(f"soulèvement centré, platine de {tp} mm, {quoi} effet de levier : chaque tige porte N/4 = 25 kN et s'allonge de "
+            f"T·Lb/({coef:g}·E·As)", all(pres(t["T"], 25, 1e-9) for t in R.tiges)
+            and any(r["levier"] for r in R.rangees) == (quoi == "avec")
+            and pres(-R.axe[0], 25e3 * Lb / (coef * 210000 * 353), 1e-9), f"{-R.axe[0]}")
+    k2, k3 = (complet(tp_u=40, n_ax=n, **LARGE).rig["k16"] for n in (2, 3))
+    chk("k16 d'une rangée de deux tiges = 2,0·As/Lb (Tableau 6.11, As d'une seule tige) ; de trois : 3·As/Lb",
+        pres(k2, 2 * 353 / 276.4, 1e-9) and pres(k3, 3 * 353 / 276.4, 1e-9), f"{k2} {k3}")
+    P = find(DB["profils"], "HEB 260")
+    H = manuel(elems=[element("HEB 260")], bp_u=360, lp_u=460, tp_u=50, tiges=carre(240, 340), bc_u=560, lc_u=660, hc_u=600, N_Ed=200, Mx_Ed=135,
+               My_Ed=0, **NU)
+    p, T = flexion_uniaxiale(P, 360, 460, 50, 335, H.fjd, H.E_cm, [t["y"] for t in H.tiges], 258834, 200e3, 135e6, ame=True)
+    chk("HEB 260, calcul manuel : p max = 19,65 MPa et T = 137,9 kN, ceux de la dichotomie — l'appui est à 120,9 % de fjd : « À "
+        "VÉRIFIER », plus « Conforme » (97,3 % avec la raideur doublée)",
+        pres(H.pmax, p, 1e-4) and pres(p, 19.653, 1e-3) and pres(H.T_max, max(T) / 1e3, 1e-4) and pres(H.T_max, 137.92, 1e-3)
+        and H.verified and H.a_verifier == "appui fjd à 120,9 %, hors calcul manuel", f"{H.pmax} / {p} ; {H.T_max} ; {H.statut}")
+    G = complet(prof_c="HEA 200", bp_u=260, lp_u=350, tp_u=30, ancr="M30", w_x=120, w_y=270, hef=400, bc_u=1500, lc_u=1500, hc_u=1000,
+                L_c=5000, N_Ed=200, Mx_Ed=30, My_Ed=0, **NU)
+    # bande de l'aile (h 190, tf 10) : 200 + 2·c bornée par la platine de 260, de h/2 − tf − c au bord de la platine
+    k13 = 22000 * 3.8 ** 0.3 * math.sqrt(min(260, 200 + 2 * G.c) * (min(175, 95 + G.c) - (85 - G.c))) / (1.275 * 210000)
+    k16 = 2.0 * 561 / (8 * 30 + 30 + 30 + 18)
+    Sj = 210000 * G.rig["z"] ** 2 / (1 / k13 + 1 / G.rig["k15"] + 1 / k16) / 1e9
+    chk("HEA 200 : k16 = 3,53 mm, Sj,ini = 30,4 MNm/rad sous le seuil 44,2 : pied SEMI-RIGIDE (dit RIGIDE avec 51,2)",
+        pres(G.rig["k16"], k16, 1e-9) and pres(k16, 3.528, 1e-3) and pres(G.Sj / 1e3, Sj, 1e-4) and pres(Sj, 30.4, 2e-3)
+        and pres(G.Sj_seuil / 1e3, 44.2, 2e-3) and not G.rig["rigide"]
+        and any(a.id == "rig" and "SEMI-RIGIDE" in a.msg for a in G.alerts), f"{G.Sj / 1e3} / {Sj} ; {G.Sj_seuil / 1e3}")
+    # la relation générale : la répartition d'un seul axe est celle de la dichotomie, dans les deux modes
+    rnd, n, fautes = random.Random(11), 0, []
+    with rapide():
+        while n < 40:
+            prof = rnd.choice(["HEA 200", "HEA 300", "HEB 200", "HEB 260", "HEB 300", "IPE 300", "IPE 400"])
+            P = find(DB["profils"], prof)
+            d = rnd.choice(["M20", "M24", "M30"])
+            bp, lp = 10 * round((P["b"] + rnd.choice([80, 120])) / 10), 10 * round((P["h"] + rnd.choice([180, 220, 260])) / 10)
+            v = dict(NU, bp_u=bp, lp_u=lp, tp_u=rnd.choice([20, 25, 30, 40]), ancr=d, bc_u=bp + 400, lc_u=lp + 400, hc_u=800, hef=500,
+                     N_Ed=rnd.choice([0, 50, 150, 300, -50]), Mx_Ed=rnd.choice([30, 60, 100, 150]), My_Ed=0)
+            wx, wy = bp - 100, lp - 100
+            R = complet(prof_c=prof, w_x=wx, w_y=wy, **v) if n % 2 else manuel(elems=[element(prof)], tiges=carre(wx, wy), **v)
+            if not R.geo_ok:
+                continue
+            n += 1
+            As = find(DB["boulons"], d)["As"]
+            d_ = find(DB["boulons"], d)["d"]
+            lev = any(r["levier"] for r in R.rangees) if n % 2 == 0 else R.levier
+            r = flexion_uniaxiale(P, bp, lp, v["tp_u"], R.fy_p, R.fjd, R.E_cm, [t["y"] for t in R.tiges],
+                                  raideur_barre(As, 8.6 * d_ + 30 + v["tp_u"], lev), v["N_Ed"] * 1e3, v["Mx_Ed"] * 1e6,
+                                  ame="rangees" not in R)
+            if r is None or not pres(R.pmax, r[0], 2e-4) or abs(R.T_max - max(r[1]) / 1e3) > 2e-4 * max(1, R.T_max):
+                fautes.append((prof, v, R.pmax, R.T_max, r and (r[0], max(r[1]) / 1e3)))
+    chk("flexion d'un seul axe, 40 pieds au hasard, deux modes : p max et T max de la dichotomie, une tige valant E·As/Lb (0,8 "
+        "avec effet de levier)", not fautes, f"{len(fautes)} : {fautes[:2]}")
+
+
+CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

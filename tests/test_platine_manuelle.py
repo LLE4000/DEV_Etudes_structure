@@ -123,8 +123,9 @@ chk("même disposition → même fjd, même bande c, même aire efficace, même 
 el = EQ.elastique(R.A_eff_rects, [(t["x"], t["y"]) for t in R.tiges], R.k_c, Rc.k_b, 300e3, 50e6, 30e6)
 chk("à raideur de tige égale, les efforts des tiges sont ceux de la vérification complète (même solveur)",
     all(pres(a / 1e3, t["T"], 1e-9) for a, t in zip(el["T"], Rc.tiges)))
-chk("le mode manuel conclut à l'effet de levier (Lb ≤ Lb* avec le bras diagonal) → kb = 1,6·E·As/Lb",
-    R.levier and pres(R.k_b, 1.6 * 210000 * 353 / R.Lb, 1e-9))
+# (24/12/2026, la suite SUIT : k16 = 1,6·As/Lb vaut pour une rangée de DEUX tiges, une tige en porte la moitié)
+chk("le mode manuel conclut à l'effet de levier (Lb ≤ Lb* avec le bras diagonal) → kb = 0,8·E·As/Lb par tige (k16/2)",
+    R.levier and pres(R.k_b, 0.8 * 210000 * 353 / R.Lb, 1e-9))
 Rs = MM.compute(dict(N_Ed=-100, Mx_Ed=0, My_Ed=0, Vy_Ed=0, crit=CRIT_EC3))
 chk("suspente (N = −100 kN, rien d'autre) : T = 25 kN sur chaque boulon, aucun contact",
     all(pres(t["T"], 25.0, 1e-9) for t in Rs.tiges) and Rs.C < 1e-9 and Rs.A_c < 1e-9)
@@ -300,13 +301,17 @@ chk("critère élastique (défaut) : plus d'épaisseur qu'en EN 1993-1-8 (l'effe
 r_T = R.plaque["t_T"] / Rpl.plaque["t_T"]
 chk("côté tendu : l'épaisseur élastique vaut entre √1,5 (sans levier) et √3 (avec levier) fois la plastique",
     math.sqrt(1.5) - 1e-6 <= r_T <= math.sqrt(3) + 1e-6, f"{r_T:.3f}")
-# Valeurs MESURÉES le 31/10/2026 en relançant le moteur sur le cas par défaut (HEA 300, platine 500×500×25 S355,
-# 4 × M24 8.8, N 300 / Mx 50 / My 30 / Vy 40) : figées ici, citées par la charte §12, le bandeau et la Méthode.
-chk("cas par défaut, mesuré : élastique t_req 19,81 mm (tT 19,81 · tS 18,66 · tc 12,19 · tb 4,0), η 79,25 % ; "
-    "EN 1993-1-8 t_req 15,56 mm (tT 12,47 · tS 15,56), η 62,25 % ; platine de 25 mm VÉRIFIÉE dans les deux",
-    pres(R.plaque["t_req"], 19.81, 5e-4) and pres(R.plaque["t_S"], 18.66, 5e-4) and pres(R.plaque["t_c"], 12.19, 5e-4)
-    and pres(R.ck["tpq"].eta, 0.7925, 1e-3) and pres(Rpl.plaque["t_req"], 15.56, 5e-4)
-    and pres(Rpl.plaque["t_T"], 12.47, 5e-4) and pres(Rpl.ck["tpq"].eta, 0.6225, 1e-3) and R.verified and Rpl.verified,
+# Valeurs MESURÉES en relançant le moteur sur le cas par défaut (HEA 300, platine 500×500×25 S355, 4 × M24 8.8, N 300 /
+# Mx 50 / My 30 / Vy 40) : figées ici, citées par le bandeau et la Méthode. (24/12/2026, la suite SUIT la raideur d'une
+# tige : des tiges deux fois moins raides tirent moins et le béton est plus pressé. Le 31/10/2026 : 19,81 mm — tT 19,81 ·
+# tS 18,66 · tc 12,19 — et 15,56 mm — tT 12,47 · tS 15,56.)
+chk("cas par défaut, mesuré : élastique t_req 17,38 mm (tT 17,38 · tS 16,34 · tc 14,28 · tb 4,0), η 69,5 % ; "
+    "EN 1993-1-8 t_req 14,28 mm (tT 10,97 · tS 13,69 · tc 14,28), η 57,1 % ; platine de 25 mm VÉRIFIÉE dans les deux",
+    pres(R.plaque["t_req"], 17.375, 5e-4) and pres(R.plaque["t_S"], 16.344, 5e-4) and pres(R.plaque["t_c"], 14.281, 5e-4)
+    and pres(R.plaque["t_T"], R.plaque["t_req"], 1e-12) and pres(R.ck["tpq"].eta, 0.695, 1e-3)
+    and pres(Rpl.plaque["t_req"], 14.281, 5e-4) and pres(Rpl.plaque["t_c"], Rpl.plaque["t_req"], 1e-12)
+    and pres(Rpl.plaque["t_T"], 10.969, 5e-4) and pres(Rpl.plaque["t_S"], 13.6875, 5e-4)
+    and pres(Rpl.ck["tpq"].eta, 0.57125, 1e-3) and R.verified and Rpl.verified,
     f"{R.plaque['t_req']:.3f} {Rpl.plaque['t_req']:.3f} {R.ck['tpq'].eta:.4f} {Rpl.ck['tpq'].eta:.4f}")
 from acier.formats import F as _F  # noqa: E402
 from acier.assemblages.pied_poteau.platine_beton.manuel.methode import METHODE as _METHODE  # noqa: E402

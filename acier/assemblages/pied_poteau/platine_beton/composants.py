@@ -406,17 +406,28 @@ def cordons(forme, dims, a, fu, bw, g_M2, N, Mx, My, Vx, Vy, T, contact=False):
 
 
 # --------------------------------------------------------------- rigidité
+def raideur_tige(As, Lb, levier):
+    """La raideur d'UNE tige en traction (N/mm). k16 du Tableau 6.11 d'EN
+    1993-1-8 — 2,0·As/Lb, 1,6 avec effet de levier — vaut pour une RANGÉE DE
+    DEUX tiges, As étant la section d'une seule (comme k10 pour deux
+    boulons) : une tige en porte la moitié, E·As/Lb (la loi d'une barre), ou
+    0,8·E·As/Lb avec effet de levier. Jusqu'au 24/12/2026 chaque tige
+    recevait la raideur de deux."""
+    return E_ACIER * (0.8 if levier else 1.0) * As / max(Lb, 1.0)
+
+
 def rigidite(Ec, A_tstub, leff, m, tp, n_b, As, Lb, levier, z, Ic, Lc, contrev):
     """Rigidité initiale Sj,ini = E·z²/(1/k13 + 1/k15 + 1/k16) — EN 1993-1-8
     §6.3.4, Tableau 6.11 : k13 = Ec·√(beff·leff)/(1,275·E), k15 = 0,85·leff·tp³/m³
-    (0,425 sans effet de levier), k16 = 1,6·As/Lb (2,0 sans effet de levier),
-    As = aire totale des tiges de la rangée. Seuil « rigide » §5.2.2.5 :
+    (0,425 sans effet de levier), k16 = 1,6·As/Lb (2,0 sans effet de levier)
+    pour une rangée de deux tiges, As la section d'UNE tige — ici n_b tiges,
+    chacune ``raideur_tige``. Seuil « rigide » §5.2.2.5 :
     30·E·Ic/Lc (ossature non contreventée), 48·E·Ic/Lc (contreventée, cas
     enveloppe)."""
     E = E_ACIER
     k13 = Ec * math.sqrt(max(A_tstub, 0.0)) / (1.275 * E)
     k15 = (0.85 if levier else 0.425) * leff * tp ** 3 / max(m, 1.0) ** 3
-    k16 = (1.6 if levier else 2.0) * n_b * As / max(Lb, 1.0)
+    k16 = n_b * raideur_tige(As, Lb, levier) / E
     inv = sum(1.0 / k for k in (k13, k15, k16) if k > 0)
     Sj = E * z ** 2 / inv if inv > 0 else 0.0
     seuil = (48.0 if contrev else 30.0) * E * Ic / Lc if Lc > 0 else INF
