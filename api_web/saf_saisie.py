@@ -100,6 +100,18 @@ def phrase(texte: str) -> str:
     return t if _SYMBOLE.match(t) else t[:1].upper() + t[1:]
 
 
+def et(noms) -> str:
+    """« P1 » ; « P1 et P2 » ; « P1, P2 et P4 »."""
+    noms = list(noms)
+    return (", ".join(noms[:-1]) + " et " if len(noms) > 1 else "") + (noms[-1] if noms else "")
+
+
+def jeux_a_finir(el: Dict) -> str:
+    """« jeu 2 : P4 à saisir » : les jeux de réactions commencés et pas finis (``projet.jeux_incomplets``) ; "" sans aucun. LA phrase
+    du résumé, de la rubrique Réactions, de la carte SOL, de la note, de l'export et de « Proposer »."""
+    return " ; ".join(f"jeu {j['numero']} : {et(j['manque'])} à saisir" for j in PR.jeux_incomplets(el))
+
+
 # les messages GRAVES d'une page de sol reprise avant le 28/11/2026 (elle n'a pas encore la clé « reserves ») : ce qu'ils disent
 MOTS_RESERVE = ("surestimé", "n'entre pas dans les résultats", "ordre de grandeur", "non calculable")
 
@@ -292,6 +304,8 @@ def _reactions(el: Dict) -> str:
                    f'{_x(["reactions", i, "-"], f"Retirer le jeu {i + 1}")}<div class="sf-p">{champs}</div></div>')
     entetes = '<div class="sf-jeu sf-jeu-h"><span class="n"></span><div class="sf-p">' + "".join(f"<span>P{p + 1}</span>" for p in range(4)) + "</div></div>"
     plus = E.plus(["reactions", "+"], "1", "jeu") if len(jeux) < PR.JEUX_MAX else ""
+    if jeux_a_finir(el):
+        plus += C.message(C.esc(phrase(jeux_a_finir(el))))
     return (f'<div class="row full sf-l-reac"><label><span>Réactions</span><span class="aide" title="En kN, grue non tournée ; les charges tournent '
             f'dans toutes les positions. Un tableau copié dans Excel (P1 à P4, un jeu par ligne) se colle dans un champ.">{C.icon("info")}</span></label>'
             f'{DS.numerotation()}</div><div class="sf-tab">{entetes}{lignes}</div>{plus}')
@@ -386,7 +400,7 @@ def formulaire(el: Dict, calc: Dict, s: Dict, carnet: List[Dict], sc: Optional[D
     appuis = ch["dims"].replace(" m", "") if ch["appuis"] == "rectangle" else "réels"
     plots = {"aucun": "sans plot", "prefabrique": "plots préfab.", "coule": "plots coulés"}[el["grue"]["plots"]["type"]]
     r2 = (f"châssis {dimension((ch['a'], ch['b']), '')} · appuis {C.esc(appuis)} · "
-          + (f"{n_jeux} jeu{'x' if n_jeux > 1 else ''}" if n_jeux else ("réactions nulles" if m["jeux"] else "réactions à saisir"))
+          + (C.esc(jeux_a_finir(el)) or (f"{n_jeux} jeu{'x' if n_jeux > 1 else ''}" if n_jeux else ("réactions nulles" if m["jeux"] else "réactions à saisir")))
           + f" · {plots}")
     def tr(face):
         t = a[face]

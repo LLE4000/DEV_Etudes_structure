@@ -550,9 +550,10 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
     cols = [("JEU", largeur - 4 * wp, "left")] + [(f"P{i + 1} [kN]", wp, "right") for i in range(4)]
     lignes = [[("lab", f"{i + 1}" + (f" — {j['nom']}" if j["nom"] else ""), False)] + [("num", "" if v is None else C.nb(v)) for v in j["P"]]
               for i, j in enumerate(el["reactions"])]
+    a_finir = SS.jeux_a_finir(el)                            # (audit du 24/12/2026, GRUE-01 : une case blanche ne disait rien)
     verifs.append({"titre": "Réactions par jeu", "items": [
         ("pr", "P1 en haut à gauche, P2 en haut à droite, P3 en bas à droite, P4 en bas à gauche : sens horaire vu du dessus, châssis non tourné."),
-        ("tab", cols, lignes)], "verdicts": []})
+        ("tab", cols, lignes)] + ([("k", 0)] if a_finir else []), "verdicts": [{"texte": f"{SS.phrase(a_finir)} — hors du calcul.", "etat": "att"}] if a_finir else []})
     wn, wl = 30.0, 34.0
     wc = (largeur - wn - wl) / 2
     cols = [("BANDE", wn, "left"), ("DÉBUT (x ; y) [m]", wc, "left"), ("FIN (x ; y) [m]", wc, "left"), ("LARGEUR", wl, "right")]

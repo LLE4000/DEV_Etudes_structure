@@ -712,6 +712,8 @@ def _proposer(el: Dict, h_txt: str) -> str:
     if h is None or round(h, 3) not in PR.epaisseurs(el):
         raise ValueError("épaisseur hors de la liste")
     h = round(h, 3)
+    if SS.jeux_a_finir(el):
+        raise ValueError(SS.jeux_a_finir(el))
     if not PR.jeux_complets(el):
         raise ValueError("aucun jeu de réactions")
     if not PR.k_scia(el):
@@ -817,8 +819,10 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
     serrés, béton hors du moteur Dalles) la rend « À vérifier », jamais « Conforme » — de même un k repris d'une note de sol
     avec une RÉSERVE (« À compléter » : k surestimé ; un ordre de grandeur — audit du 28/11/2026, SAF-E10 et SAFSOL-02). Et la POSE
     (``SR.fautes_de_pose`` ; audit du 24/12/2026, GRUE-05) : un plot qui sort, en chevauche un autre ou ne porte pas son appui la
-    rend « Non conforme », avant le taux, qui reste celui du calcul ; un appui trop près du bord, « À vérifier ». Sans réaction (le
-    poids propre seul) ou sans calcul : le sol seul."""
+    rend « Non conforme », avant le taux, qui reste celui du calcul ; un appui trop près du bord, « À vérifier ». Un jeu de réactions
+    commencé et pas fini : « Données incomplètes » (GRUE-01). Sans réaction (le poids propre seul) ou sans calcul : le sol seul."""
+    if s["niveau"] != "x" and SS.jeux_a_finir(el):
+        return dict(s, niveau="n", phrase=SS.jeux_a_finir(el))
     if s["niveau"] in ("x", "n") or s.get("r_vue") is None:
         return s
     fer = armatures(el, calc)
@@ -916,7 +920,9 @@ def controles_export(el: Dict, calc: Dict) -> Tuple[List[str], List[str]]:
     """(ce qui EMPÊCHE l'export, ce qui l'accompagne d'un avertissement) — cahier des charges § 8."""
     m = calc["modele"]
     bloque, avertit = SR.fautes_de_pose(el, calc)
-    if not m["cas"]:
+    if SS.jeux_a_finir(el):
+        bloque.append(SS.jeux_a_finir(el))
+    elif not m["cas"]:
         # (quatre zéros saisis ne sont pas « aucun jeu » — audit du 28/11/2026, SAF-E14)
         bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")
     if not PR.k_scia(el):

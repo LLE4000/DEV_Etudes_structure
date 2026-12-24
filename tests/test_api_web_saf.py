@@ -782,9 +782,9 @@ MUTATIONS = [
     #  l'export sans cas dit « aucun jeu » ou « réactions toutes nulles »)
     ("saf.py", '''        if p.get("signature") != _signature_proposition(base):
             relu["proposition"] = None''', '''        pass''', "une proposition périmée gardée"),
-    ("saf.py", '''    if not m["cas"]:
+    ("saf.py", '''    elif not m["cas"]:
         # (quatre zéros saisis ne sont pas « aucun jeu » — audit du 28/11/2026, SAF-E14)
-        bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")''', '''    pass''',
+        bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")''', '''''',
      "l'export permis sans réaction"),
     ("saf.py", '''        g["chassis"], g["appuis"] = ident, "reels"''', '''        g["chassis"] = ident''', "un châssis de la bibliothèque choisi sans ses appuis réels"),
     ("saf.py", '''            g["repere"] = None if i == g.get("repere") else i''', '''            g["repere"] = i''', "le repère au bord qui ne se relâche plus"),

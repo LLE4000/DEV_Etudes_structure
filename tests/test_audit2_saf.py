@@ -457,7 +457,43 @@ def grue_05():
     chk("deux fondations, F1 conforme et plus chargée, F2 mal posée : « Non conforme », F2 nommée", s["statut"] == "Non conforme" and s["gouvernant"].startswith("F2"), s)
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05}
+# ------------------------------------------------------------------ GRUE-01 : un jeu de réactions à moitié saisi
+def grue_01():
+    """Une donnée incomplète n'est jamais « Conforme ». Jeu 2 : 150 / 150 / 1900 / (vide) — le module l'écartait sans un mot : « Conforme » 55 %.
+    Une fois P4 = 150 saisi : V à d de BX2 = 214,7 kN par la plaque épaisse de la contre-vérification, pour 105,7 admis (τ_adm × 0,75 × h × b
+    = 0,564 × 0,75 × 500 × 500 = 105,7 kN), soit 203 % ; le module, 205 %."""
+    def deux(*jeux):
+        return etat((350, 440, 440, 350), [(["limite"], "1,5")], list(jeux))
+    phrase = "jeu 2 : P4 à saisir"
+    e = deux((150, 150, 1900, None))
+    s, el, calc, _, _ = lu(e)
+    V.vider_cache()
+    chk("jeu 2 à moitié saisi : « Données incomplètes » et « jeu 2 : P4 à saisir » au résumé (était « Conforme » 55 %) ; la garde de la note aussi",
+        s["statut"] == NS._pastille(e)[0] == "Données incomplètes" and s["taux"] is None and s["gouvernant"].endswith(phrase), s)
+    chk("… la phrase dans la rubrique Réactions, la carte SOL et la page Données de la note ; l'étape « Données » décochée",
+        "Jeu 2 : P4 à saisir" in txt(s["donnees"]) and f"Réactions Données incomplètes {phrase}" in txt(s["html"]) and "Sol Données incomplètes" in txt(s["html"])
+        and "Jeu 2 : P4 à saisir — hors du calcul." in note_textes(e) and M.SR.etapes(el, calc, M.SR.synthese(el, calc), None, None, False, False)[0] == ("Données", False),
+        txt(s["html"])[:700])
+    refus = None
+    try:
+        M._proposer(el, "0,5")
+    except ValueError as x:
+        refus = str(x)
+    chk("… l'export et « Proposer » refusés avec elle (le fichier SAF partait sans ce jeu)", M.controles_export(el, calc)[0] == [phrase] and refus == phrase, (M.controles_export(el, calc)[0], refus))
+    s, *_ = lu(deux((150, 150, 1900, 150)))
+    chk("P4 = 150 kN saisi : « Non conforme » 205 %", s["statut"] == "Non conforme" and s["taux"] == 205, s)
+    a, b = lu(deux())[0], lu(deux((None,) * 4))[0]
+    chk("un second jeu entièrement vide : rien ne change (« Conforme » 55 %)", (a["statut"], a["taux"], a["gouvernant"]) == (b["statut"], b["taux"], b["gouvernant"]) == ("Conforme", 55, "F1 · armatures 55 %"), (a, b))
+    # la relation générale : 0 ou 4 cases remplies, rien à dire ; 1, 2 ou 3, le jeu et ses cases sont nommés
+    vus = {n: M.SS.jeux_a_finir(M._f(deux(tuple(100 if i < n else None for i in range(4))))) for n in range(5)}
+    chk("de zéro à quatre cases remplies : seules une, deux ou trois se disent, avec leurs pieds",
+        vus == {0: "", 1: "jeu 2 : P2, P3 et P4 à saisir", 2: "jeu 2 : P3 et P4 à saisir", 3: "jeu 2 : P4 à saisir", 4: ""}, vus)
+    e = etat((350, 440, 440), [(["limite"], "1,5")])
+    s, el, calc, _, _ = lu(e)
+    chk("un seul jeu, à moitié saisi : la case, pas « aucun jeu complet »", s["gouvernant"].endswith("jeu 1 : P4 à saisir") and M.controles_export(el, calc)[0] == ["jeu 1 : P4 à saisir"], s)
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
@@ -485,6 +521,9 @@ MUTATIONS = [
     ("GRUE-05", "api_web/saf.py", '        out = dict(out, niveau="r", phrase=graves[0])', "        pass", "une faute de pose grave oubliée au résumé"),
     ("GRUE-05", "api_web/saf.py", '        out = dict(out, niveau="v", phrase=alertes[0])', "        pass", "un appui trop près du bord oublié au résumé"),
     ("GRUE-05", "api_web/saf.py", '    niv = "r" if rouges else C.niveau(t)', "    niv = C.niveau(t)", "le résumé de la note relu sur le seul taux"),
+    ("GRUE-01", "api_web/saf.py", '    if s["niveau"] != "x" and SS.jeux_a_finir(el):', "    if False:", "un jeu à moitié saisi oublié au résumé"),
+    ("GRUE-01", "api_web/saf.py", "    if SS.jeux_a_finir(el):\n        bloque.append(SS.jeux_a_finir(el))\n    elif not", "    if not", "l'export part sans le jeu à moitié saisi"),
+    ("GRUE-01", "saf/fondation_grue/projet.py", "        if 0 < len(manque) < 4:", "        if 0 < len(manque):", "un jeu entièrement vide compté comme incomplet"),
 ]
 
 

@@ -344,6 +344,18 @@ def jeux_complets(el: Dict) -> List[Dict]:
             for i, j in enumerate(el["reactions"], 1) if all(v is not None for v in j["P"])]
 
 
+def jeux_incomplets(el: Dict) -> List[Dict]:
+    """Les jeux COMMENCÉS et pas finis (une à trois valeurs saisies sur quatre) : [{"numero" (1…), "manque" (« P4 »…)}]. Le calcul les
+    écarte (``jeux_complets``) ; l'écran, la note, l'export et « Proposer » le disent : un jeu perdu sans un mot peut être le plus
+    chargé (audit du 24/12/2026, GRUE-01). Un jeu entièrement vide n'est pas commencé : sans effet."""
+    out = []
+    for i, j in enumerate(el["reactions"], 1):
+        manque = [f"P{p}" for p, v in enumerate(j["P"], 1) if v is None]
+        if 0 < len(manque) < 4:
+            out.append({"numero": i, "manque": manque})
+    return out
+
+
 def k_scia(el: Dict) -> List[float]:
     return [x["k"] for x in el["sol"]["k"] if x["scia"]]
 

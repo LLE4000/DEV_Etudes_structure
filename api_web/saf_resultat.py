@@ -176,10 +176,10 @@ def entete(el: Dict, calc: Dict, s: Dict) -> str:
 
 # ------------------------------------------------------------------ la ligne d'étapes (§ 1)
 def etapes(el: Dict, calc: Dict, s: Dict, fer: Optional[Dict], sc: Optional[Dict], faites_saf: bool, faite_note: bool) -> List[Tuple[str, bool]]:
-    """Les cinq étapes et ce qui est fait (lot 5, § 1) : 1 Données (un jeu complet, un k coché, le calcul possible) ;
+    """Les cinq étapes et ce qui est fait (lot 5, § 1) : 1 Données (un jeu complet, aucun à finir, un k coché, le calcul possible) ;
     2 Vérification (le sol et le principe d'armatures calculés) ; 3 SAF (exporté pour ces données) ; 4 Efforts SCIA (le
     tableau rempli) ; 5 Note (imprimée pour ces données)."""
-    d1 = s.get("r_vue") is not None and not s.get("pp") and bool(PR.k_scia(el))
+    d1 = s.get("r_vue") is not None and not s.get("pp") and bool(PR.k_scia(el)) and not PR.jeux_incomplets(el)
     d2 = d1 and fer is not None and not fer.get("hors_domaine")
     return [("Données", d1), ("Vérification", d2), ("SAF", d1 and faites_saf), ("Efforts SCIA", bool(sc and sc["complet"])),
             ("Note", faite_note)]
@@ -344,7 +344,7 @@ def tableau_proposition(el: Dict, lignes: List[Dict], complet: bool = True) -> s
 def _proposer(el: Dict, calc: Dict, s: Dict) -> str:
     """« Proposer » (§ 9), sa barre de progression (js/plan.js : une épaisseur par requête), son tableau ; un clic sur une
     ligne applique la dalle, « Annuler » rend les dimensions d'avant."""
-    possible = bool(calc["modele"]["cas"]) and bool(PR.k_scia(el)) and s.get("r_vue") is not None
+    possible = bool(calc["modele"]["cas"]) and bool(PR.k_scia(el)) and s.get("r_vue") is not None and not PR.jeux_incomplets(el)
     suite = {"role": "proposer", "etapes": [f"{h:.3f}" for h in PR.epaisseurs(el)], "fin": "proposition/garder", "sortie": "#sf-prop-t"}
     pourquoi = ' title="La plus petite dalle sous la limite, par épaisseur"' if possible else ' title="Il faut un jeu de réactions complet et un k coché « SCIA »."'
     p = el.get("proposition")
@@ -420,6 +420,11 @@ def _carte_sol(el: Dict, calc: Dict, s: Dict) -> str:
                                                         + " · ".join(reserves)), None, "v", calcul="s0", etat_txt="À vérifier")
         if cls in ("ok", "warn"):
             cls, mot = "warn", "À vérifier"
+    # (audit du 24/12/2026, GRUE-01 : un jeu commencé et pas fini est hors du calcul — la carte le dit et n'est plus « Conforme »)
+    if SS.jeux_a_finir(el):
+        rows += C.ligne_verif("Réactions", C.esc(SS.jeux_a_finir(el)), None, "c", etat_txt="Données incomplètes")
+        if cls != "nok":
+            cls, mot = "inc", ETATS["inc"]
     n_scia = len(PR.k_scia(el))
     table = (f'<details class="sf-tkd" data-plan-volet="tablek"><summary><b>Tableau par k</b><span>{n_scia} coché{"s" if n_scia > 1 else ""} '
              f'« SCIA »</span>{C.icon("chevron-down")}</summary>{_table_k(el, calc, s)}</details>')

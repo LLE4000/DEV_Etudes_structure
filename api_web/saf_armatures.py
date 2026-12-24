@@ -14,6 +14,7 @@ from saf.fondation_grue import scia as SC
 
 from . import commun as C
 from . import etabli_compact as E
+from . import saf_saisie as SS
 
 N = C.NBSP
 ETATS = {"ok": ("ok", "Conforme"), "nok": ("nok", "Non conforme"), "v": ("warn", "À vérifier")}
@@ -113,7 +114,7 @@ def beton_txt(ef: Dict) -> str:
         if len(lb) and float(lb.min()) < b["largeur"] - 1e-6:
             a, z = C.fr(float(lb.min()), 2), C.fr(float(lb.max()), 2)
             par_largeur.setdefault(f"{a}{N}m" if a == z else f"{a} à {z}{N}m", []).append(b["nom"])
-    return " ; ".join((", ".join(noms[:-1]) + " et " if len(noms) > 1 else "") + f"{noms[-1]} {larg}" for larg, noms in par_largeur.items())
+    return " ; ".join(f"{SS.et(noms)} {larg}" for larg, noms in par_largeur.items())
 
 
 def lecture_v(ef: Dict) -> str:

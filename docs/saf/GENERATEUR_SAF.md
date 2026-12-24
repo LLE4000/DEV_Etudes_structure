@@ -604,3 +604,11 @@ bord de la dalle, un contour à bords obliques, des plots coulés en place.**
   chaque fondation est gardé.
 - *Effet* : platine 0,80 sur plot 0,60 : « Conforme » 56 % → « Non conforme » 56 % ; appui 0,50 sur plot coulé 0,40 : 50 % ; un appui à
   0,35 m du bord pour 0,50 m : « Conforme » → « À vérifier ».
+
+**Un jeu de réactions à moitié saisi (GRUE-01)**
+
+- Un jeu dont une à trois cases sont vides était écarté du calcul sans un mot : « Conforme » 55 % avec 150 / 150 / 1900 / (vide), au lieu
+  de « Non conforme » 205 % une fois P4 saisi ; le fichier SAF et « Proposer » l'ignoraient aussi. `projet.jeux_complets` écarte toujours
+  ce jeu (le moteur ne calcule que des jeux complets), mais `projet.jeux_incomplets` le nomme : la fondation est « Données incomplètes »,
+  avec la phrase « jeu 2 : P4 à saisir » (`saf_saisie.jeux_a_finir`, une fois) dans la rubrique Réactions, la carte SOL, le résumé, la garde
+  et la page Données de la note ; l'export et « Proposer » sont refusés avec elle. Un jeu entièrement vide reste sans effet.
