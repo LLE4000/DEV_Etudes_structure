@@ -342,7 +342,7 @@ def ancrages_tendus(n: int, ey: float, b: float) -> int:
     return min(n, max(2 - n % 2, droit))
 
 
-LARGEUR_ANCRAGE = 25.0          # mm : la largeur de platine tenue au droit d'un ancrage (sa rondelle) ; la bande s'ouvre ensuite avec sa longueur
+LARGEUR_ANCRAGE = 25            # mm : la largeur de platine tenue au droit d'un ancrage (sa rondelle) ; la bande s'ouvre ensuite avec sa longueur
 
 
 def partage_a_trois(m: float, m_bord: float, bp: float, tp: float, E: float, k: Optional[float]) -> Dict:
@@ -370,9 +370,9 @@ K_CHEVILLE = 100e3
 SOUPLE = 3.0
 
 
-def texte_souple(t: float) -> str:
+def texte_souple(t: int) -> str:
     """Ce qui reste à vérifier d'une platine souple, et l'épaisseur (mm) qui l'évite."""
-    return f"platine souple : son bord fait levier, les ancrages peuvent dépasser leur résistance (t_p ≥ {t:g} mm l'évite)"
+    return f"platine souple : son bord fait levier, les ancrages peuvent dépasser leur résistance (t_p ≥ {t} mm l'évite)"
 
 
 def levier(F: float, m: float, e: float, largeur: float, tp: float, n_f: int, E: float, k: Optional[float]) -> Tuple[float, float]:

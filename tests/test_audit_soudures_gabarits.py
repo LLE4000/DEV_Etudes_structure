@@ -299,6 +299,9 @@ def garde_corps(sec, jon, p="5", a="4", typ="soudee", forme="droit", L="2100", s
         GE.appliquer_section(e["cas"][0], BI.section(sec), "montant")
     if troncons:
         e["cas"][0]["fixation"]["soudure"]["troncons"] = troncons
+    # (réunion du garde-corps, 24/12/2026) la charge ponctuelle en tête, posée à part et trop faible pour gouverner : sans elle, l'état
+    # dit aussi « charge ponctuelle non prise » (CORN-05), et ces contrôles ne verraient plus ce que la SOUDURE lui fait
+    e["cas"][0]["charges"]["Q"], e["cas"][0]["methode"]["comb"] = 0.01, "max"
     return e, GE.verifier(e["cas"][0])
 
 
@@ -710,13 +713,13 @@ r11 = GW.resultat(e11)
 carte11 = texte(r11["resultat"])
 with pymupdf.open(stream=GN.generer_note(e11), filetype="pdf") as d11:
     note11 = serre("".join(p.get_text() for p in d11))
-chk("SOUD-11 · garde-corps, montant SHS 40×40×2 (froid), travées de 500 — avant : « Conforme » sans un mot ; après : la réserve, et l'état « attention » là où se lit le résultat "
-    "(moteur, bloc FIXATION et résumé de l'écran, bandeau de la note), sans changer aucun taux", MINCE in g11["messages"] and MINCE in carte11
+chk("SOUD-11 · garde-corps, montant SHS 40×40×2 (froid), travées de 500 — avant : « Conforme » sans un mot ; après : la réserve, et « À vérifier » là où se lit le résultat "
+    "(moteur « attention », bloc FIXATION et résumé de l'écran, bandeau de la note), sans changer aucun taux", MINCE in g11["messages"] and MINCE in carte11
     and ME.statut(g11["taux_max"]) == GE.OK and g11["statut"] == g11["fixation"]["statut"] == GE.ATTENTION and pres(g11["taux_max"], 0.77928, 2e-4)
-    and pres(soudure(g11)["taux"], 0.28373 * 420 / 700, 2e-4) and "Conforme, attention · 17" in carte11 and r11["resume"]["statut"] == "Conforme, attention"
-    and serre("CONFORME · ATTENTION") in note11 and serre(MINCE[:60]) in note11, (g11["messages"], g11["statut"], g11["taux_max"], soudure(g11)["taux"], r11["resume"], carte11[-420:]))
+    and pres(soudure(g11)["taux"], 0.28373 * 420 / 700, 2e-4) and "À vérifier · 17" in carte11 and r11["resume"]["statut"] == "À vérifier"
+    and serre("À VÉRIFIER") in note11 and serre("CONFORME") not in note11 and serre(MINCE[:60]) in note11, (g11["messages"], g11["statut"], g11["taux_max"], soudure(g11)["taux"], r11["resume"], carte11[-420:]))
 chk("SOUD-11 · garde-corps, un tube de 3 mm, saisi par ses dimensions ou pris au catalogue : rien, « ok »",
-    not any("à vérifier" in m.lower() or x["statut"] != ME.statut(x["taux_max"]) for s_ in ({"famille": "TUBE", "dims": {"d": 48.3, "t": 3.0}}, "RHS 50x30x3")
+    not any(m.startswith(GE.A_VERIFIER) or x["statut"] != ME.statut(x["taux_max"]) for s_ in ({"famille": "TUBE", "dims": {"d": 48.3, "t": 3.0}}, "RHS 50x30x3")
             for x in [garde_corps(s_, "angle", smax="500")[1]] for m in x["messages"] + [""]))
 e11, g11 = garde_corps("Plat 80x20", "angle", smax="500", troncons={"n": 1, "l": 60.0})
 r11 = GW.resultat(e11)

@@ -566,7 +566,7 @@ def _partage(p: Dict, meth: Dict) -> List[Sub]:
     boulon, communs = "As" in p, {"E": _s("E", float(meth.get("E") or ME.E_ACIER)), "bp": _s("b_p", p["bp"]), "tp": _s("t_p", p["tp"])}
 
     def raideur(nom: str, l: tuple, k: float) -> Sub:
-        bande = f"4*1000*l**3/(E*min(bp/2, l + {FX.LARGEUR_ANCRAGE:g})*tp**3)"
+        bande = f"4*1000*l**3/(E*min(bp/2, l + {FX.LARGEUR_ANCRAGE})*tp**3)"
         return Sub(nom, f"1/({bande})" if boulon else f"1/({bande} + 1/k)", {"l": l, **communs, **({} if boulon else {"k": ("k_a", FX.K_CHEVILLE / 1e3)})}, k / 1e3, "kN/mm", 1)
     return [l1, raideur("k_0", ("m", p["m"]), a["k0"]), raideur("k_1", ("ℓ_1", a["l1"]), a["k1"])]
 
