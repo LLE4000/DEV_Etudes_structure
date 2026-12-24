@@ -546,7 +546,8 @@ Et les hypothèses que les corrections ont dû prendre, du côté sûr, à confi
    « continue » à la murale (consoles raides) ou calculer sur appuis élastiques.
 10. **Travées inégales en continue (GC-07)** : prises sur deux appuis (côté sûr) plutôt que résolues par les trois
     moments. *Décision* : la résolution exacte, si l'option sert.
-11. **Pince des chevilles (GC-09)** : 1,2·d₀ (d₀ = 14 mm) pour la platine d'acier ; la distance au bord du BÉTON
+11. **Pince des chevilles (GC-09)** : 1,2·d₀ pour la platine d'acier, d₀ tiré du nom de la cheville (§ 13 ; d₀ = 14 mm
+    quel que soit le nom, que ce point disait « du côté sûr », ne l'était plus dès M16) ; la distance au bord du BÉTON
     (c_min de l'ETA) n'est pas contrôlée. *Décision* : un champ c_min.
 12. **Flèche à la bascule L/x ↔ mm (GC-E15)** : la valeur est convertie (H/x) pour garder la flèche admise du montant.
 13. **Lisses qui descendent sous la platine (GC-15)** : refus (et non avertissement).
@@ -640,6 +641,7 @@ recalcul à la main et sa relation générale dans `tests/test_garde_corps_ancra
 | **Le bras de la charge verticale en latérale** (CORN-18, non conservatif) : le cisaillement agit dans l'axe du montant, pas dans le plan du béton ; ce moment manquait | N_v·(t_p + h/2) au moment des ancrages et de la platine, N_v·h/2 à celui des cordons (z_R = h/2) ; même statique pour P₂ à un angle : P₂·(t_p + h/2)/(2·e_y) sur l'ancrage le plus tendu | latéral neuf en cumul : ancrages 47,8 → 49,1 %, platine 44,6 → 45,9 % ; q_v 1 kN/m, N_Rd 4,5 : 95,6 → 101,8 % ; angle en mode P, RHS 100×60×5 : F_t + 6,2 % |
 | **Le taux d'un autre montant** (CORN-10) : « Ancrages » et « Platine » lisaient un seul résultat, celui du plus fort des deux taux ; quand ils gouvernent à deux montants, l'un des deux était trop bas | deux résultats, `ancrage` et `flexion`, chacun avec son montant, son cas et ses efforts (`etat._garder_platine`) ; la fenêtre de calcul et la note nomment les deux montants | L latérale, commerces, N_Rd 15, V_Rd 4 : ancrages 57,4 % (M2) → 72,9 % (M5, l'angle) ; L, P = 1 kN : 14,3 → 35,8 % ; verdict inchangé |
 | **Le cisaillement seul** (CORN-12) : quand il gouverne les ancrages, son taux s'affichait sans la ligne qui le donne | η_v = F_v/V_Rd (F_v,Rd pour un boulon) écrit avec η_t et l'interaction, dès que F_v > 0. EN 1992-4 §7.2.2 ; EN 1993-1-8 Tab. 3.4 | console de 60 mm, q_v 2 kN/m, V_Rd 3 : « 23 % — 0,13 ≤ 1,00 » → « Cisaillement 0,45 ≤ 2,0 kN », 22,5 % ; aucun taux ne change |
+| **Le trou d'une cheville** (CORN-14, non conservatif) : 14 mm quel que soit le nom saisi | d₀ tiré du diamètre écrit dans le nom (M8 à M36) : d + 2 mm (EN 1992-4 tableau 6.1), jamais moins que le jeu normal de la bibliothèque ; sans diamètre lisible, M12 et 14 mm. Les pinces, les trous qui mordent le cordon et les dessins le lisent (`fixation.percage`) ; « trou de 14 mm » s'écrit à côté du nom, à l'écran et dans la note | « cheville M16 », pince de 17 mm : acceptée → refusée (17 < 21,6 mm) ; M20 : < 26,4 mm ; M12 inchangé |
 
 Le garde-corps neuf : la platine passe de 34,5 à 36,5 % (ses ailes ; t_req 5,87 → 6,04 mm) ; sa soudure (59 %), ses
 ancrages (55 %) et son verdict (78 %, les barreaux) ne bougent pas. En latérale à deux par rangée, rien ne bouge

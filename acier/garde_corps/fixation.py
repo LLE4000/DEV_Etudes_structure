@@ -42,6 +42,7 @@ module Pied de poteau le fait pour le cas général). Unités : mm, N, N·mm en 
 """
 import copy
 import math
+import re
 from typing import Callable, Dict, List, Optional, Tuple
 
 from acier import materiaux as MA
@@ -211,14 +212,13 @@ def _resistances(anc: Dict, meth: Dict, gF: float, Ft: float, Fv: float) -> Dict
         FvRd = Fv_Rd(b["classe"]["av"], b["classe"]["fub"], b["As"], float(meth.get("gamma_M2") or 1.25)) * 1e3 / gF
         inter = Fv / FvRd + Ft / (1.4 * FtRd) if FtRd > 0 and FvRd > 0 else float("inf")
         out.update({"nom_ancrage": f"boulons {b['n']} classe {b['classe']['n']}", "FtRd": FtRd, "FvRd": FvRd, "As": b["As"], "fub": b["classe"]["fub"],
-                    "av": b["classe"]["av"], "formule_inter": "F_v/F_v,Rd + F_t/(1,4·F_t,Rd) ≤ 1", "d": b["d"], "d0": b["d0"]})
+                    "av": b["classe"]["av"], "formule_inter": "F_v/F_v,Rd + F_t/(1,4·F_t,Rd) ≤ 1"})
     else:
         FtRd, FvRd = float(anc.get("NRd") or 0.0) * 1e3 / gF, float(anc.get("VRd") or 0.0) * 1e3 / gF
         bN = Ft / FtRd if FtRd > 0 else float("inf")
         bV = Fv / FvRd if FvRd > 0 else float("inf")
         inter = bN ** 1.5 + bV ** 1.5 if math.isfinite(bN) and math.isfinite(bV) else float("inf")
-        out.update({"nom_ancrage": pluriel_ancrage(anc.get("nom")), "FtRd": FtRd, "FvRd": FvRd, "formule_inter": "(F_t/N_Rd)^1,5 + (F_v/V_Rd)^1,5 ≤ 1",
-                    "d": 12.0, "d0": 14.0})
+        out.update({"nom_ancrage": pluriel_ancrage(anc.get("nom")), "FtRd": FtRd, "FvRd": FvRd, "formule_inter": "(F_t/N_Rd)^1,5 + (F_v/V_Rd)^1,5 ≤ 1"})
     taux_t = Ft / FtRd if FtRd > 0 else float("inf")
     taux_v = Fv / FvRd if FvRd > 0 else float("inf")
     out.update({"taux_t": taux_t, "taux_v": taux_v, "inter": inter, "taux_boulons": max(taux_t, taux_v, inter)})
@@ -335,9 +335,22 @@ def _refus(out: Dict, msg: str) -> Dict:
 PINCE_MIN = 1.2
 
 
-def _d0(anc: Dict) -> float:
-    """Le diamètre du trou d'un ancrage : celui du boulon (bibliothèque), 14 mm pour une cheville (M12)."""
-    return float(_boulon(anc.get("boulon", "M12"), anc.get("classe", "8.8"))["d0"]) if anc.get("type") == "boulon" else 14.0
+# (audit du 23/12/2026, CORN-14) une cheville se saisit par son NOM, un texte libre : son diamètre s'y lit (« cheville M16 »,
+# « HM 16 », « tige M20x240 »)
+_NOM_DIAMETRE = re.compile(r"(?<![A-Za-z0-9])H?[Mm] ?(\d{1,2})(?!\d)")
+
+
+def percage(anc: Dict) -> Tuple[float, float]:
+    """(d, d₀) d'un ancrage : son diamètre et celui de son trou dans la platine — les pinces, les trous qui mordent le cordon et
+    les dessins le lisent. Un boulon : la bibliothèque. Une cheville : le diamètre écrit dans son nom (M8 à M36, le plus gros
+    s'il en nomme deux), d₀ = d + 2 mm et jamais moins que le jeu normal de la bibliothèque (M16 : 18 mm, M20 : 22, M30 : 33) ;
+    sans diamètre lisible, M12. M12 garde ses 14 mm (la bibliothèque des boulons donne 13) : le trou d'une platine
+    d'ancrage (EN 1992-4, tableau 6.1), du côté sûr (avant : 14 mm quel que soit le nom)."""
+    if anc.get("type") == "boulon":
+        b = _boulon(anc.get("boulon", "M12"), anc.get("classe", "8.8"))
+        return float(b["d"]), float(b["d0"])
+    d = max((v for v in map(int, _NOM_DIAMETRE.findall(str(anc.get("nom") or ""))) if 8 <= v <= 36), default=12)
+    return float(d), float(max(d + 2, next((b["d0"] for b in DB["boulons"] if b["d"] == d), 0)))
 
 
 # (lot DH, étape 4, P9 — K4.4/K5.3b, décision du bureau du 19/12/2026) LES NOMBRES DES MESSAGES : une SAISIE (une dimension de
@@ -369,16 +382,16 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, b: float, pl: Dic
     ex, ey = float(anc.get("ex") or 0.0), float(anc.get("ey") or 0.0)
     bp, lp, tp = float(pl.get("bp") or 0.0), float(pl.get("lp") or 0.0), float(pl.get("tp") or 0.0)
     nt = ancrages_tendus(n, ey, b)
+    d, d0 = percage(anc)
     # n_tendus : les ancrages de la rangée tendue (les dessins) ; n_t : ceux qui comptent en traction (F_t, b_eff)
-    out: Dict = {"mode": "platine", "n_total": 2 * n, "n_tendus": n, "n_t": nt, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": hp, "b_post": b, "messages": [],
-                 "gamma": g, "gamma_F": gF, "fy": fy}
+    out: Dict = {"mode": "platine", "n_total": 2 * n, "n_tendus": n, "n_t": nt, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": hp, "b_post": b, "d": d, "d0": d0,
+                 "messages": [], "gamma": g, "gamma_F": gF, "fy": fy}
     if tp <= 0:
         return _refus(out, f"épaisseur de platine nulle ou négative (t_p = {AF.saisie(tp)} mm)")
     if ex <= hp:
         return _refus(out, f"l'entraxe e_x = {AF.saisie(ex)} mm des rangées doit dépasser la dimension h_p = {AF.saisie(hp)} mm du montant")
     if n > 1 and (n - 1) * ey >= lp:
         return _refus(out, f"{n} boulons à e_y = {AF.saisie(ey)} mm ne tiennent pas dans la largeur l_p = {AF.saisie(lp)} mm")
-    d0 = _d0(anc)
     if _pinces(out, (bp - ex) / 2, (lp - (n - 1) * ey) / 2, d0, "e₁ = (b_p − e_x)/2", "e₂ = (l_p − (n − 1)·e_y)/2"):
         return out
     pied = a_cordon * S2 if jonction == "angle" else 0.0          # le pied du cordon d'angle sur la platine
@@ -437,10 +450,10 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
     ex, ey = float(anc.get("ex") or 0.0), float(anc.get("ey") or 0.0)
     bp, lp, tp = float(pl.get("bp") or 0.0), float(pl.get("lp") or 0.0), float(pl.get("tp") or 0.0)
     d_h = float(pl.get("d_h") or 0.0)
+    d, d0 = percage(anc)
     nt = ancrages_tendus(n, ey, b_post)            # les deux colonnes voisines du montant : à quatre par rangée, les deux autres au cisaillement seul
     out: Dict = {"mode": LATERALE, "n_total": 2 * n, "n_tendus": n, "n_t": nt, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": b_post, "b_post": b_post, "d_h": d_h,
-                 "messages": [], "gamma": g, "gamma_F": gF, "fy": fy}
-    d0 = 14.0 if anc.get("type") != "boulon" else _boulon(anc.get("boulon", "M12"), anc.get("classe", "8.8"))["d0"]
+                 "d": d, "d0": d0, "messages": [], "gamma": g, "gamma_F": gF, "fy": fy}
     if n % 2:
         return _refus(out, f"platine latérale : les chevilles vont par paires de part et d'autre du montant ({n} par rangée saisi)")
     if ey <= b_post + d0:
@@ -486,13 +499,18 @@ def pluriel_ancrage(nom: str) -> str:
     return " ".join(mots)
 
 
+def texte_trou(anc: Dict) -> str:
+    return f"trou de {AF.saisie(percage(anc)[1])} mm"
+
+
 def texte_ancrage(anc: Dict, court: bool = False) -> str:
-    """« 2 × 2 chevilles M12 (N_Rd 9 kN, V_Rd 12 kN) » ; ``court`` : sans les résistances (libellé d'élément)."""
+    """« 2 × 2 chevilles M12, trou de 14 mm (N_Rd 9 kN, V_Rd 12 kN) » ; ``court`` : le nom seul (libellé d'élément). Le trou
+    s'écrit : il vient du nom saisi (``percage``)."""
     n = int(anc.get("n_par_rangee") or 2)
     if anc.get("type") == "boulon":
         return f"2 × {n} boulons {anc.get('boulon', 'M12')} {anc.get('classe', '8.8')}"
     base = f"2 × {n} {pluriel_ancrage(anc.get('nom'))}"
-    return base if court else base + f" (N_Rd {AF.saisie(float(anc.get('NRd') or 0))} kN, V_Rd {AF.saisie(float(anc.get('VRd') or 0))} kN)"
+    return base if court else base + f", {texte_trou(anc)} (N_Rd {AF.saisie(float(anc.get('NRd') or 0))} kN, V_Rd {AF.saisie(float(anc.get('VRd') or 0))} kN)"
 
 
 def texte_platine(fx: Dict) -> str:

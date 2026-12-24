@@ -398,7 +398,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
                 s5 += L2(("boulon", C.choix(["fixation", "ancrage", "boulon"], an.get("boulon"), [(b, b) for b in FX.boulons()]), ""),
                          ("classe", C.choix(["fixation", "ancrage", "classe"], an.get("classe"), [(c, c) for c in FX.classes()]), ""))
             else:
-                s5 += (L("Cheville", C.texte(["fixation", "ancrage", "nom"], an.get("nom"), "désignation"), full=True)
+                # (audit du 23/12/2026, CORN-14) le trou de la platine vient du diamètre écrit dans le nom : il se lit à côté
+                s5 += (L(f"Cheville, {FX.texte_trou(an)}", C.texte(["fixation", "ancrage", "nom"], an.get("nom"), "désignation"), full=True)
                        + L("traction, par cheville", C.num(["fixation", "ancrage", "NRd"], an.get("NRd"), "kN"), "N<sub>Rd</sub>",
                            "Valeur de calcul en traction de l'ETA, pour le béton et la profondeur du projet.")
                        + L("cisaillement, par cheville", C.num(["fixation", "ancrage", "VRd"], an.get("VRd"), "kN"), "V<sub>Rd</sub>"))

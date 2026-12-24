@@ -584,6 +584,55 @@ def ctl_cisaillement():
 
 ctl_cisaillement()
 
+print("\n=== CORN-14 · le trou d'une cheville vient du diamètre écrit dans son nom (non conservatif, mineur) ===")
+TROUS = {"cheville M12": (12, 14), "cheville M16": (16, 18), "HST3 M16x140": (16, 18), "tige HM 20 + résine": (20, 22), "cheville m10": (10, 12), "M8": (8, 10), "M24": (24, 26),
+         "M30": (30, 33), "M12 ou M16": (16, 18), "goujon-M20": (20, 22),
+         # sans diamètre lisible : M12, comme avant
+         "": (12, 14), "cheville": (12, 14), "FAZ II 12/30": (12, 14), "M6": (12, 14), "M160": (12, 14), "HIT-RE 500 V4": (12, 14), "ALUM16": (12, 14)}
+
+
+def ctl_trou():
+    """Platine 134 × 134, e_x = e_y = 100 : la pince vaut (134 − 100)/2 = 17 mm. M12 : trou de 14 mm, 1,2·14 = 16,8 mm,
+    admise. M16 : 18 mm, 21,6 mm ; M20 : 22 mm, 26,4 mm : refusées (EN 1993-1-8 Tab. 3.3)."""
+    def r(nom, **kw):
+        return ET.verifier(cas(pl={"bp": 134.0, "lp": 134.0}, anc={"nom": nom}, **kw))
+    r12, r16, r20 = r("cheville M12"), r("cheville M16"), r("cheville M20")
+    chk("pince de 17 mm : « cheville M16 », « M20 » acceptées avec un trou de 14 mm → refusées (17 mm < 1,2·d₀ = 21,6 et 26,4 mm) ; M12 admise",
+        r12["statut"] == "ok" and r16["statut"] == r20["statut"] == ET.REFUS and "= 17 mm < 1,2·d₀ = 21,6 mm" in r16["messages"][0] and "= 17 mm < 1,2·d₀ = 26,4 mm" in r20["messages"][0],
+        (r12["statut"], r16["messages"][:1], r20["messages"][:1]))
+    lus = {nom: FX.percage({"type": "cheville", "nom": nom}) for nom in TROUS}
+    chk(f"{len(TROUS)} noms : le diamètre et le trou lus ; sans diamètre lisible, M12 et 14 mm", all(lus[k] == (float(d), float(d0)) for k, (d, d0) in TROUS.items()),
+        {k: v for k, v in lus.items() if v != tuple(map(float, TROUS[k]))})
+    trous = {b: FX.percage({"type": "boulon", "boulon": b, "classe": "8.8", "nom": "cheville M30"}) for b in FX.boulons()}
+    chk("un boulon garde le trou de la bibliothèque (M12 : 13 mm), quel que soit le nom de la cheville", trous["M12"] == (12.0, 13.0) and trous["M16"] == (16.0, 18.0), trous)
+    # en latérale : e_y = 60, b = 30, cordon de 4 : 15 mm du nu à l'axe ; M16 : 9 + 5,66 = 14,7 admis ; M20 : 11 + 5,66 = 16,7 refusé
+    lat = {nom: ET.verifier(cas(fix="laterale", anc={"ey": 60.0, "nom": nom}))["statut"] for nom in ("cheville M12", "cheville M16", "cheville M20")}
+    chk("latérale : les trous qui mordent le cordon et les pinces lisent le même trou (M20 refusée, M12 et M16 admises)",
+        lat == {"cheville M12": "ok", "cheville M16": "ok", "cheville M20": ET.REFUS}, lat)
+    fautes = []
+    for bp in (120.0, 130.0, 134.0, 140.0, 146.0, 150.0, 160.0):
+        for ex in (80.0, 90.0, 100.0, 110.0):
+            tient = [dalle("RHS 50x30x3", "M", bp, bp, 12.0, ex, 80.0, nom=f"M{d}")["taux_max"] is not None for d in (8, 10, 12, 16, 20, 24)]
+            if any(b and not a for a, b in zip(tient, tient[1:])):
+                fautes.append((bp, ex, tient))
+    chk("une cheville plus grosse n'est jamais admise là où une plus petite est refusée (28 platines, M8 à M24)", not fautes, fautes[:3])
+
+
+def ctl_trou_ecrit():
+    """Le trou s'écrit à côté du nom, à l'écran et dans la note, et les dessins le montrent."""
+    e = saisir(("fixation/ancrage/nom", "cheville M16"))
+    r = ET.verifier(e["cas"][0])
+    form, p1 = G.formulaire(e), note(e)[0]
+    cercles = [x for d in (d for cle, _, d in SC.vues(r) if cle == "platine") for x in d.corps if x.get("t") == "circle" and "bo" in x.get("cls", [])]
+    chk("« cheville M16 » : « Cheville, trou de 18 mm » au champ, « 2 × 2 chevilles M16, trou de 18 mm » dans la note, quatre trous de 18 mm au dessin",
+        "Cheville, trou de 18 mm" in form and "2 × 2 chevilles M16, trou de 18 mm (NRd 9 kN" in p1 and len(cercles) == 4 and all(pres(x["r"], 9.0) for x in cercles),
+        (p1[p1.find("chevilles"):][:90], [x.get("r") for x in cercles]))
+    chk("par défaut : « Cheville, trou de 14 mm », rien d'autre ne bouge", "Cheville, trou de 14 mm" in G.formulaire(G.nouvel_etat()) and pres(ET.verifier(cas())["taux_max"], 0.77928))
+
+
+ctl_trou()
+ctl_trou_ecrit()
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])
