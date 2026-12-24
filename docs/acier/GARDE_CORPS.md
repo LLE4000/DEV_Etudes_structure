@@ -153,7 +153,10 @@ platine, son épaisseur comprise, EST vérifiée (σ_p ≤ σ_lim, t_p face à t
 platine sont vérifiées pour CHAQUE montant (ou console) et sous chaque cas : le pire de chaque pièce
 gouverne, et la note nomme son montant (« en pied du montant M2 »). Refus nommés : pince sous
 1,2·d₀ (EN 1993-1-8 Tab. 3.3 : ancrages trop près du bord ou hors de la platine), trous qui
-mordent le cordon, soudure sans cordon utile ; une pièce refusée rend le statut « refus ».
+mordent le cordon, soudure sans cordon utile ; une pièce refusée rend le statut « refus ». **Soudé sur un
+plat existant** : seule la soudure est vérifiée ; l'écran et la note disent que le plat et ses ancrages restent à
+vérifier, avec les efforts qu'ils reçoivent (N, V, M : le plus grand de chacun, tous montants et tous cas).
+**Scellé** : la fixation entière reste à justifier. Au mur, les mêmes mots nomment la console.
 
 **Fixation latérale en nez de dalle (version 3).** La platine est verticale, en applique sur le
 nez de dalle, descendue de d_h sous le dessus de dalle ; le montant est soudé LE LONG d'elle par
@@ -424,7 +427,7 @@ l'échelle de l'élévation.
 **Calculé** : tout garde-corps droit, en L ou en U, à entraxes libres, horizontal ou RAMPANT,
 des cinq types, sur montants verticaux (tubes, plats, ronds, sections libres) encastrés sur
 platine SUR LA DALLE (soudée, boulonnée par chevilles ou boulons, ou scellée sans
-vérification), sur platine LATÉRALE en nez de dalle, ou sur un plat existant ; SANS MONTANT
+vérification), sur platine LATÉRALE en nez de dalle, ou sur un plat existant (la soudure seule) ; SANS MONTANT
 entre deux murs (la main courante porte) ; la main courante murale sur consoles ; main courante
 sur deux appuis ou continue, barreaux (portée déduite), lisses intermédiaires ; les quatre
 charges en cas distincts ou q_h + q_v cumulées, pour les catégories d'usage de l'EN 1991-1-1
@@ -433,7 +436,8 @@ balcons, terrasses, loggias, escaliers, mezzanines, plateformes d'accès ; le re
 se traite avec un autre module ou n'a pas vocation à l'être ici.
 
 **Non calculé** : béton sous la platine et modes de ruine du béton d'ancrage (module Pied de
-poteau ; les chevilles sont prises à leur N_Rd, V_Rd de l'ETA), lisse basse, panneaux (verre,
+poteau ; les chevilles sont prises à leur N_Rd, V_Rd de l'ETA), scellement, plat existant sous une soudure et ses
+ancrages, lisse basse, panneaux (verre,
 tôle, câbles : résistance par le fournisseur, l'ossature est calculée), chocs et fatigue,
 flambement et déversement du montant (un montant plat n'est pas vérifié au déversement : sa tête
 est tenue par la main courante — choix au §10), exigences géométriques de la NBN B 03-004
@@ -639,3 +643,4 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 | Charge négative | q_h, q_v, Q, P, Q_r, q_r négatives sont REFUSÉES par leur nom, à la saisie et au calcul d'un fichier (`etat.POSITIFS_OU_NULS`) ; `charges.normaliser` ne les ramène plus à 0. La même règle pour la longueur d'un tronçon (un tronçon de L < 0 disparaissait), le renfort d'une soudure, N_Rd et V_Rd. Un coefficient de sécurité inférieur à 1 est accepté, et dit | catégorie D, « valeur libre », q_h = −1 : 127 % « Non conforme » → 78 % « Conforme », le champ gardant « −1 » → refus « la charge q_h = −1 kN/m — la valeur ne peut pas être négative » ; γ_adm = 0,15 : « Conforme » 64 % sans un mot → le message « γ_adm = 0,15 : coefficient inférieur à 1, à vérifier » |
 | Main courante « Continue » | la charge se pose sur les travées LES PLUS DÉFAVORABLES (action variable libre : EN 1991-1-1 §2.2(1), EN 1990 §1.5.3.9), et non sur toutes à la fois : coefficients et réactions du § 2 (`membres.COEF_CONTINUE`, `membres.reactions_continue`) ; sur des montants, la flèche est celle de deux appuis (§ 10.2, point 9). La note, la méthode et l'aide du champ le disent. « Choix de profilé » prenait déjà cette disposition : la même poutre y donne le même moment | neuf, 3 travées de 1 200 mm : montant 93,5 % « Conforme » → 102,0 % « Non conforme » (R = 1,10 → 1,20·q·L) ; murale, foules, 3 × 2,00 m, RHS 60x40x4 : main courante 91,0 % « Conforme » → 105,9 %, flèche 9,3 → 13,3 mm ; neuf, 4 × 900 : montant 72,8 → 78,0 %. 1 200 états tirés : seuls ceux en « Continue » bougent, tous vers le haut |
 | Pièce d'angle (L, U) | vérifiée dans ses DEUX orientations, la pire gardée (§ 2) : la console d'angle — section, soudure, platine, ancrages —, la soudure d'un montant ni carré ni rond, la platine latérale ; avant, seule la section du montant l'était, et le même ouvrage saisi par l'autre bout changeait de verdict (`etat.verifier_console`, `etat._orientations`). La console d'angle écrit sa part latérale (R_h,2, M₂, V₂, f₂) | murale en L 1 200 + 600, foules, Plat 50x10 : console 71,2 % « Conforme » (saisie dans ce sens) ou 139,1 % « Non conforme » (dans l'autre) → 139,1 % dans les deux ; montants RHS 60x40x4 en L 1 550 + 600, 1 kN/m : soudure 91,1 ou 101,3 % → 101,3 %. 1 200 états tirés : 70 bougent, tous des angles, tous vers le haut |
+| « Soudé » sur un plat existant | le plat et ses ancrages, que le module ne calcule pas, sont DITS à vérifier (écran, bloc ANCRAGE et conclusion de la note, « Hors périmètre » de la méthode), avec les efforts N, V, M qu'ils reçoivent (`etat._fixation`, clé `reste`). La règle GC-E01 / GC-E05 (« ancrage » vérifié seulement si toutes ses pièces le sont) vaut pour toutes les fixations, au mur aussi ; une console scellée le dit dans la conclusion | neuf, « Soudé » : aucun message, « montant, main courante, barreaux et ancrage vérifiés » → « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) » ; N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant. Aucun taux ne change |

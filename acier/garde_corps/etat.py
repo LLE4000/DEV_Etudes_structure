@@ -941,19 +941,35 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
     return res
 
 
+RESTE_SCELLE = "Montant scellé : la fixation n'est pas vérifiée (scellement à justifier séparément)"
+
+
+def piece_fixee(txt: str, systeme: str) -> str:
+    """Un texte de fixation dans les mots de la pièce fixée : au MUR, c'est une console (« montant soudé », « montant scellé »
+    → « console soudée », « console scellée »)."""
+    if systeme == "mur":
+        for m, c in (("ontant soudé", "onsole soudée"), ("ontant scellé", "onsole scellée")):
+            txt = txt.replace("m" + m, "c" + c).replace("M" + m, "C" + c)
+    return txt
+
+
 def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
     """La soudure et la platine de CHAQUE élément fixé (chaque montant, ou chaque console dans le système mur), sous chaque
     cas de charge ; le pire de chaque pièce gouverne, avec le nom de son élément (``element``) — audit du 28/11/2026,
     GC-01 : la fixation était vérifiée sur le seul montant au taux de section le plus haut, le montant d'angle d'un L ou
     d'un U, qui porte un moment plus faible que les montants courants (ancrages sous-estimés de 29 à 50 %). La platine est
-    vérifiée à l'acier de SON épaisseur t_p (``fy_de``) ; la soudure, chaque pièce à la sienne."""
+    vérifiée à l'acier de SON épaisseur t_p (``fy_de``) ; la soudure, chaque pièce à la sienne. ``reste`` : ce que le module
+    ne vérifie pas (le scellement ; le plat existant et ses ancrages, avec les efforts qu'ils reçoivent), dit à l'écran et
+    dans la note — second audit du 23/12/2026 : « soudé sur un plat existant » concluait « ancrage vérifié », sans un mot."""
     fx = cas["fixation"]
     typ = fx.get("type", "platine")
-    res: Dict = {"type": typ, "libelle": FX.TYPES[typ], "soudure": None, "platine": None, "taux_max": None, "statut": None, "messages": []}
-    if typ == "scellee":
-        out["messages"].append("Montant scellé : la fixation n'est pas vérifiée (scellement à justifier séparément)")
-        return res
     systeme = out["geometrie"]["systeme"]
+    res: Dict = {"type": typ, "libelle": piece_fixee(FX.TYPES[typ], systeme), "soudure": None, "platine": None, "taux_max": None, "statut": None,
+                 "messages": [], "reste": None}
+    if typ == "scellee" and not out["geometrie"].get("sans_montant"):
+        res["reste"] = piece_fixee(RESTE_SCELLE, systeme)
+        out["messages"].append(res["reste"])
+        return res
     if (systeme == "montants" and not out.get("montant")) or (systeme == "mur" and not out.get("console")):
         if out["geometrie"].get("sans_montant"):
             res["libelle"] = "sans montant : main courante ancrée dans les murs"
@@ -975,8 +991,10 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
     if typ == FX.LATERALE:
         return _fixation_laterale(cas, res, elements, sec, soud, tp, g, meth, fy, ac)
     refus_s, refus_p = [], []
+    recu = [0.0, 0.0, 0.0]                                 # (N, V, M) : le plus grand de chacun, tous éléments et tous cas
     for v in elements:
         for lab, M, N_trac, V, P1, P2, L in _cas_fixation(v, systeme, bool(cas["charges"].get("cumul")), sec):
+            recu = [max(a, b, key=abs) for a, b in zip(recu, (N_trac, V, M))]
             cas_s = FX.cas_soudure(sec, _kn(N_trac) * g, _kn(P1) * g, _kn(P2) * g, L, soud, tp, meth, ac["nuance"])
             s = FX.verifier_soudure(cas_s)
             # les efforts du cas, nommés pour les dessins (V, N > 0 compression, M ; de calcul en Eurocode) : la coupe sur la fixation
@@ -988,7 +1006,12 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
                                           fy_platine(meth))
                 pl.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": _txt_efforts(N_trac, V, M, g)})
                 _garder(res, "platine", pl, "taux_max", refus_p)
-    return _conclure_fixation(res, refus_s, refus_p)
+    _conclure_fixation(res, refus_s, refus_p)
+    if typ == "soudee":
+        res["reste"] = (f"Plat existant et ses ancrages à vérifier séparément : ils reçoivent au plus, par {'console' if systeme == 'mur' else 'montant'}, "
+                        f"{_txt_efforts(*recu, g)}")
+        res["messages"].append(res["reste"])
+    return res
 
 
 def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, soud: Dict, tp: float, g: float, meth: Dict, fy: float, ac: Dict) -> Dict:

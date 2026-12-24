@@ -337,6 +337,75 @@ t3m = note(en_L(1550, 600, ("charges/categorie", "D"), montant="RHS 60x40x4", li
 chk("la note le dit : « console d'angle : vérifiée dans les deux orientations », « montant d'angle : vérifié dans les deux orientations »",
     "console d'angle : vérifiée dans les deux orientations" in t3 and "strib,1 = 300 mm · strib,2 = 600 mm" in t3 and "montant d'angle : vérifié dans les deux orientations" in t3m)
 
+# ======================================================================
+print("\n=== 4. « Soudé sur un plat existant » : le plat et ses ancrages restent à vérifier, l'écran et la note le disent (majeur) ===")
+# À LA MAIN — neuf : V = 0,5 × 0,90 = 0,45 kN, M = 0,45 × 1,10 = 0,495 kN·m sous q_h ; N = 0,45 kN sous q_v. Au mur (console e = 100 mm, 0,90 m) :
+# q_h la tire de 0,45 kN, q_v donne V = 0,45 kN et M = 0,45 × 0,10 = 0,045 kN·m. C'est ce que le plat existant et ses ancrages reçoivent.
+import io  # noqa: E402
+
+
+def conclusion(e):
+    """Le texte de la CONCLUSION de la note, dessinée seule."""
+    f, meta = io.BytesIO(), NT.ndc_data.construire_doc({"nom_projet": "Essai"}, date_defaut="24/12/2026")
+    d = NT.Doc(f, NT.A4L)
+    d.new_page(NT.A4L)
+    NT.Note(NT.Calcul(e, ET.cas_actif(e)), meta).conclusion(d, 30, 380)
+    d.save()
+    return " ".join(pymupdf.open(stream=f.getvalue(), filetype="pdf")[0].get_text().replace("\u202f", " ").split())
+
+
+def efforts_dits(r):
+    """(N, sens, V, M, nature) lus dans le message du plat existant ; None sans message."""
+    m = [re.search(r"^Plat existant et ses ancrages à vérifier séparément : .*N = ([\d,]+) kN(?: \((\w+)\))?, V = ([\d,]+) kN, M = ([\d,]+) kN·m \(efforts de (\w+)\)$", x)
+         for x in r["messages"]]
+    m = [x.groups() for x in m if x]
+    return (float(m[0][0].replace(",", ".")), m[0][1], float(m[0][2].replace(",", ".")), float(m[0][3].replace(",", ".")), m[0][4]) if len(m) == 1 else None
+
+
+e4 = saisir(("fixation/type", "soudee"))
+r4, c4 = calcul(e4), conclusion(e4)
+chk("neuf, « Soudé » : 78 % « Conforme » sans un mot, la note concluait « montant, main courante, barreaux et ancrage vérifiés » → l'écran dit le plat et ses ancrages à vérifier, avec "
+    "N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant ; la note conclut « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) »",
+    efforts_dits(r4) == (0.45, "compression", 0.45, 0.495, "service") and "par montant" in r4["messages"][0] and "Plat existant et ses ancrages à vérifier" in G.resultat(e4, False)["resultat"]
+    and "montant, main courante, barreaux et soudure du pied vérifiés (plat existant et ses ancrages à vérifier)." in c4, (r4["messages"], c4))
+fautes4 = []
+for typ in ("barreaudage", "murale"):
+    for fix in NT.FX.TYPES:
+        e = saisir(("type", typ), ("fixation/type", fix))
+        r, c = calcul(e), conclusion(e)
+        dits = re.search(r"charges retenues : (.*?) vérifié(\w*)( \((.*?)\))?\.", c)
+        cles = {x["cle"] for x in r["elements"]}
+        toutes = {"soudure", "ancrage", "platine"} <= cles
+        # « ancrage » dit vérifié : la soudure, les ancrages ET la platine le sont ; sinon une mention nomme la pièce qui reste
+        if not dits or ("ancrage" in dits.group(1)) != toutes or (not toutes and not re.search(r"(scellement|plat existant).* à (vérifier|justifier)", dits.group(4) or "")):
+            fautes4.append((typ, fix, c))
+        if typ == "murale" and re.search(r"[Mm]ontant (soudé|scellé)", " ".join(r["messages"]) + r["fixation"]["libelle"] + G.formulaire(e) + NT.Calcul(e, ET.cas_actif(e)).hyp_fixation()):
+            fautes4.append((typ, fix, "« montant » dit d'une console"))
+chk("les quatre fixations, sur montants et au mur : « ancrage » n'est dit vérifié que si la soudure, les ancrages et la platine le sont ; sinon la conclusion nomme ce qui reste (avant : "
+    "« ancrage vérifié » pour « soudé », et rien pour une console scellée) ; au mur, la pièce fixée est une console", not fautes4, fautes4)
+faux4 = []
+for typ, qh, s, H, mode, cumul in product(("main_courante", "murale"), ("0,5", "3"), (900.0, 1500.0), (900.0, 1100.0), ("els", "eurocode"), (False, True)):
+    e = saisir(("type", typ), ("charges/categorie", "perso"), ("charges/qh", qh), ("charges/qv", "0,75"), ("geometrie/H", str(H)), ("geometrie/troncons/0/L", str(4 * s)),
+               ("geometrie/troncons/0/s_max", str(s)), ("methode/mode", mode), ("charges/cumul", cumul), ("fixation/type", "soudee"))
+    P, Rv, g = float(qh.replace(",", ".")) * s / 1e3, 0.75 * s / 1e3, 1.5 if mode == "eurocode" else 1.0
+    voulu4 = (P, "traction", Rv, Rv * 0.1) if typ == "murale" else (Rv, "compression", P, P * H / 1e3)
+    lu = efforts_dits(calcul(e))
+    # (écrit à deux décimales, trois quand la valeur tombe sur le millième)
+    if lu is None or lu[1] != voulu4[1] or any(abs(a - b * g) > 0.0051 for a, b in zip((lu[0], lu[2], lu[3]), (voulu4[0], voulu4[2], voulu4[3]))) or lu[4] != ("calcul" if g > 1 else "service"):
+        faux4.append((typ, qh, s, H, mode, cumul, lu, voulu4))
+chk("32 garde-corps soudés (montants et consoles, deux charges, deux entraxes, deux hauteurs, ELS et Eurocode, cumul ou non) : N, V et M écrits = q·s, q·s·H (ou q_v·s·e au mur), × γ_Q en Eurocode",
+    not faux4, faux4[:3])
+coin4 = calcul(en_L(1200, 1200, ("fixation/type", "soudee"), ("charges/categorie", "C5")))
+chk("en L, 2 × 1 200 mm, foules : le montant d'angle gouverne (deux demi-travées de 600 mm dans deux directions : V = 1,8·√2 = 2,55 kN, M = 2,80 kN·m), N = 0,5 × 1,2 = 0,6 kN",
+    efforts_dits(coin4) == (0.6, "compression", 2.55, 2.8, "service"), coin4["messages"])
+ref4 = calcul(fichier(("fixation/type", "soudee"), ("fixation/soudure/a", 0.0)))
+chk("une soudure refusée reste un refus, son motif en tête ; un garde-corps de mur à mur ne parle ni de plat ni de scellement (rien n'est fixé)",
+    ref4["statut"] == ET.REFUS and ref4["messages"][0].startswith("Refus : soudure") and
+    not any(re.search(r"scellé|Plat existant", m) for f in ("soudee", "scellee") for m in calcul(saisir(
+        ("geometrie/troncons/0/L", "1500"), ("geometrie/troncons/0/s_max", "1500"), ("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("fixation/type", f)))["messages"]), ref4["messages"])
+chk("la page Méthode les cite « Hors périmètre » : scellement, plat existant sous une soudure et ses ancrages",
+    all(x in " ".join(p for s in NT.MT.sections("els") if s["titre"] == "Hors périmètre" for p in s["paragraphes"]) for x in ("scellement", "plat existant sous une soudure et ses ancrages")))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

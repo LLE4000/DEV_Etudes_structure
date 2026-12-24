@@ -368,7 +368,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
     if geo.get("sans_montant"):
         s5 += C.aide("Sans montant : rien à fixer, la main courante est ancrée dans les murs.")
     elif typ == "scellee":
-        s5 += C.aide("Montant scellé : la fixation n'est pas vérifiée ici.")
+        s5 += C.aide(ET.piece_fixee("Montant scellé : la fixation n'est pas vérifiée ici.", g.get("systeme")))
     else:
         lat = typ == FX.LATERALE and g.get("systeme") == "montants"
         sd = fx["soudure"]

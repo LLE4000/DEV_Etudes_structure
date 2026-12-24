@@ -357,7 +357,8 @@ class Calcul:
                                       f"soudure EN 1993-1-8 {m.get('ec', 'directionnelle')}, $γ_{{M2}}$ = {EC.saisie(m.get('gamma_M2', 1.25))}"))
         L.append(("Fixation", self.hyp_fixation()))
         sans = bool(geo.get("sans_montant"))               # sans montant, le bloc « ancrage » dit déjà les réactions des murs
-        for msg in [x for x in res.get("messages", []) if not x.startswith("Refus") and not x.startswith("Sans montant") and not x.startswith("Montant scellé")
+        reste = (res.get("fixation") or {}).get("reste")   # (le bloc ANCRAGE dit ce que la fixation laisse à vérifier)
+        for msg in [x for x in res.get("messages", []) if not x.startswith("Refus") and not x.startswith("Sans montant") and x != reste
                     and not x.startswith("Hauteur non saisie")
                     and not (sans and x.startswith("Ancrage de la main courante dans le mur"))][:2]:
             L.append(("Note", RI.auto(msg)))
@@ -373,12 +374,12 @@ class Calcul:
         if self.res["geometrie"].get("sans_montant"):
             return "sans montant : la main courante est ancrée dans les murs, ses ancrages sont à justifier avec les réactions du calcul"
         if typ == "scellee":
-            return "montant scellé : la fixation n'est pas vérifiée"
+            return ET.piece_fixee("montant scellé : la fixation n'est pas vérifiée", self.systeme())
         pl, anc = fx["platine"], fx["ancrage"]
         if typ == FX.LATERALE and self.systeme() == "montants":
             return (f"{FIXATIONS[typ]} · {RI.auto(FX.texte_platine(fx))} · soudure {RI.auto(FX.texte_soudure(fx['soudure']))} le long de la platine · "
                     f"{RI.auto(FX.texte_ancrage(anc))}, rangées à $e_x$ = {EC.saisie(anc['ex'])} mm (vertical), colonnes à $e_y$ = {EC.saisie(anc['ey'])} mm")
-        s = f"{FIXATIONS[typ]} · soudure {RI.auto(FX.texte_soudure(fx['soudure']))}"
+        s = f"{ET.piece_fixee(FIXATIONS[typ], self.systeme())} · soudure {RI.auto(FX.texte_soudure(fx['soudure']))}"
         if typ in ("platine", FX.LATERALE):
             s += f" · platine {EC.saisie(pl['bp'])} × {EC.saisie(pl['lp'])} × {EC.saisie(pl['tp'])} mm · {RI.auto(FX.texte_ancrage(anc))}, rangées à $e_x$ = {EC.saisie(anc['ex'])} mm, $e_y$ = {EC.saisie(anc['ey'])} mm"
         return s
@@ -770,15 +771,15 @@ class Note:
             return
         if not s:
             if C.cas["fixation"].get("type") == "scellee":
-                self.titre(d, fr, f"{self.numero()}ANCRAGE — montant scellé")
+                self.titre(d, fr, f"{self.numero()}ANCRAGE — " + ET.piece_fixee("montant scellé", C.systeme()))
                 fr.down(1)
-                self.rp(d, fr, "Montant scellé : la fixation n'est pas vérifiée (scellement à justifier séparément).")
+                self.rp(d, fr, ET.piece_fixee(ET.RESTE_SCELLE, C.systeme()) + ".")
             return
         pl = fx.get("platine")
         typ = fx.get("type") or C.cas["fixation"].get("type", "platine")         # au mur, la latérale devient la platine (GC-12)
         if typ == FX.LATERALE and C.systeme() == "mur":
             typ = "platine"
-        self.titre(d, fr, f"{self.numero()}ANCRAGE — " + FIXATIONS.get(typ, typ), fx.get("taux_max"))
+        self.titre(d, fr, f"{self.numero()}ANCRAGE — " + ET.piece_fixee(FIXATIONS.get(typ, typ), C.systeme()), fx.get("taux_max"))
         fr.down(0.5)
         ou = "au centre de la platine latérale" if typ == FX.LATERALE else ("à la platine de la console" if self.C.systeme() == "mur" else "en pied du montant")
         # (audit du 28/11/2026, GC-10) une ligne PAR PIÈCE : la soudure et la platine peuvent gouverner sous deux cas, et sur deux
@@ -800,6 +801,8 @@ class Note:
         if pl and pl.get("taux_max") is not None:
             groupes += C.fo["platine"]["groupes"]
         self.formules(d, fr, groupes)
+        if fx.get("reste"):                              # (second audit, 23/12/2026) le plat existant et ses ancrages, à vérifier
+            self.rp(d, fr, _efforts(fx["reste"]) + ".")
         # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge
         for m in fx.get("refus") or []:
             self.rp(d, fr, RI.auto(m), col=S.ko)
@@ -847,20 +850,25 @@ class Note:
             noms = {"montant": "montant", "console": "consoles", "lisse": "main courante", "barreau": "barreaux", "lisse_inter": "lisses intermédiaires"}
             elts = [noms[k] for k in ("montant", "console", "lisse", "barreau", "lisse_inter") if k in cles]
             # (GC-E01, GC-E05) « ancrage » n'est dit vérifié que si TOUTES ses pièces le sont : la soudure, et sur une platine
-            # ses ancrages et sa flexion (une pièce refusée rend d'ailleurs le statut « refus », et la conclusion dit son motif)
-            typ_fx = (res.get("fixation") or {}).get("type")
-            attendus = ("soudure", "ancrage", "platine") if typ_fx in ("platine", FX.LATERALE) else ("soudure",)
-            if all(k in cles for k in attendus):
+            # ses ancrages et sa flexion (une pièce refusée rend d'ailleurs le statut « refus », et la conclusion dit son motif) ;
+            # soudé sur un plat existant, seule la soudure l'est (second audit du 23/12/2026) : elle est dite, et le plat reste à vérifier
+            mur, typ_fx = C.systeme() == "mur", (res.get("fixation") or {}).get("type")
+            if all(k in cles for k in ("soudure", "ancrage", "platine")):
                 elts.append("ancrage")
+            elif "soudure" in cles:
+                elts.append("soudure des consoles" if mur else "soudure du pied")
             restes = []
             if res["geometrie"].get("sans_montant"):
                 restes.append("ancrages aux murs à justifier")
-            elif C.cas["fixation"].get("type") == "scellee" and C.systeme() == "montants":
+            elif typ_fx == "scellee":
                 restes.append("scellement à justifier séparément")
+            elif typ_fx == "soudee":
+                restes.append("plat existant et ses ancrages à vérifier")
             if (res.get("remplissage") or {}).get("type") == "panneau":
                 restes.append("panneau à justifier par le fournisseur")
             elts_txt = ", ".join(elts[:-1]) + " et " + elts[-1] if len(elts) > 1 else (elts[0] if elts else "éléments")
-            porte = (f"Le garde-corps porte les charges retenues : {elts_txt} vérifié{'s' if len(elts) > 1 else ''}" + (f" ({' ; '.join(restes)})." if restes else ".")
+            accord = ("" if {"montant", "barreaux", "ancrage"} & set(elts) or not elts else "e") + ("s" if len(elts) > 1 else "")
+            porte = (f"Le garde-corps porte les charges retenues : {elts_txt} vérifié{accord}" + (f" ({' ; '.join(restes)})." if restes else ".")
                      if res["statut"] != ET.NOK else
                      "Le garde-corps ne porte pas les charges retenues en l'état : section, entraxe, hauteur ou ancrage à revoir (les tableaux de l'écran donnent le plus léger qui tient).")
             txt = (f"Taux maximal {_pct(res['taux_max'])} sur {RI.auto(g['libelle'])} ({RI.auto(crit)}" + (f", {_cas(CH.CAS_LIBELLES.get(cas_g, cas_g))}" if cas_g else "")

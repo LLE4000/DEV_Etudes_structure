@@ -113,7 +113,8 @@ SECTIONS: List[Dict] = [
      ]},
     {"titre": "Hors périmètre",
      "paragraphes": [
-         "Béton sous la platine et ruines du béton d'ancrage (à vérifier par ailleurs : pied de poteau), lisse basse (non calculée), panneaux (fournisseur), "
+         "Béton sous la platine et ruines du béton d'ancrage (à vérifier par ailleurs : pied de poteau), scellement, plat existant sous une soudure "
+         "et ses ancrages, lisse basse (non calculée), panneaux (fournisseur), "
          "chocs, fatigue, flambement et déversement du montant, aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1 annexe B), "
          "exigences géométriques (hauteur, ouvertures) et vent sur un remplissage plein.",
      ]},
