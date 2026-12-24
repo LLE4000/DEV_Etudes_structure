@@ -19,6 +19,7 @@ from urllib.parse import unquote
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import routeur as RT  # noqa: E402
 from api_web import sol as M  # noqa: E402
@@ -113,8 +114,9 @@ chk(f"le graphique de diffusion porte la profondeur d'influence du moteur ({C.fr
     f"profondeur d'influence {C.fr(d['z_influence'], 2)} m" in texte(dif) and "20 % · σ' v0" in texte(dif)   # v0 en indice (tspan)
     and "σ'<tspan" in dif and "_v0" not in dif)
 kb = R.k_fonction_B(res["resultats"][0]["bas"], res["resultats"][0]["haut"], 2.0, 2.0, 150.0, 1.0, None, 0.2)
-chk("le graphique k(B) trace les 18 largeurs du moteur (k_fonction_B) : 18 points sur la borne basse",
-    r0["vues"][2]["svg"].count('r="2.6"') == 18 and len(kb["B"]) == 18)
+# (lot DH, étape 5, la suite SUIT, ici et aux contrôles des dessins : un dessin porte ses compositions, tests/compositions_dessin.py)
+chk("le graphique k(B) trace les 18 largeurs du moteur (k_fonction_B) : 18 points sur la borne basse, dans chaque composition",
+    all(s_.count('r="2.6"') == 18 for s_ in CD.compositions(r0["vues"][2]["svg"]).values()) and len(kb["B"]) == 18)
 
 # ================================================================== 2. les modes 3 à 6
 print("\n=== 2. Les modes 3 à 6")
@@ -395,8 +397,12 @@ ok_ent = R.depuis_payload({"version": "v5.0", "soundings": [{"id": 1.0, "nom": "
 chk("un identifiant de sondage écrit 1.0 (entier en flottant) reste accepté, comme int() de l'écran", ok_ent["sondages"][0]["id"] == 1
     and ok_ent["sondages"][0]["couches"][0]["h"] == 4.0)
 vues0 = {v["cle"]: v["svg"] for v in r0["vues"]}
-chk("les légendes de l'écran Streamlit sous ses graphiques : diffusion (« À gauche le profil… ») et k(B) (« À sol identique… »)",
-    "À gauche le profil, à droite les contraintes" in texte(vues0["diffusion"]) and "À sol identique, k varie fortement" in texte(vues0["kb"]))
+# (lot DH, étape 5, la suite SUIT : les phrases écrites SOUS les graphiques répétaient la légende de leur vue — ôtées)
+legendes0 = {v["cle"]: v["legende"] for v in r0["vues"]}
+chk("chaque graphique dit ce qu'il montre une fois, dans la légende de sa vue : diffusion (« le calcul s'arrête où… ») et k(B) (« à sol identique… ») ; "
+    "plus de phrase dessous",
+    "le calcul s'arrête où Δσ croise le critère" in legendes0["diffusion"] and "à sol identique, k varie" in legendes0["kb"]
+    and "À gauche le profil" not in texte(vues0["diffusion"]) and "À sol identique" not in texte(vues0["kb"]), legendes0)
 fautes = []
 for m in ("cpt", "rapide", "theories", "abaque", "plat"):
     e_m = mod(e0, ["mode"], m)["etat"]
@@ -428,9 +434,20 @@ for k_, s_ in enumerate(deux["fondations"][0]["sondages"]):
     s_["id"], s_["nom"] = k_ + 1, f"S{k_ + 1}"
 rr = req(module="sol", action="calculer", etat=deux)
 sv = next(v["svg"] for v in rr["vues"] if v["cle"] == "sondages")
-bords = [float(a) + float(b) for a, b in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" fill="#[0-9a-f]+" stroke="#000"', sv)]
-chk("vue « Sondages » : les colonnes restent à gauche de la marge des repères (assise, nappe ne les chevauchent plus)",
-    bords and max(bords) <= 580 and "assise D = 1 m" in texte(sv) and "nappe" in texte(sv), (max(bords) if bords else None))
+
+
+def marge_des_reperes(svg):
+    """(le bord droit de la dernière colonne, le bord gauche du premier repère de la marge) d'une composition large — un repère estimé à
+    0,62 de sa taille par signe : plus large que l'encre."""
+    bords = [float(a) + float(b) for a, b in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" fill="#[0-9a-f]+" stroke="#000"', svg)]
+    reperes = [float(x_) - (0.62 * float(fs) * len(t_) if ancre == "end" else 0.0)
+               for x_, ancre, fs, t_ in re.findall(r'<text x="([\d.]+)"[^>]*text-anchor="(\w+)" font-size="([\d.]+)"[^>]*>((?:assise|nappe)[^<]*)', svg)]
+    return max(bords, default=1e9), min(reperes, default=-1e9)
+
+
+marges = {n: marge_des_reperes(s_) for n, s_ in CD.compositions(sv).items() if n != "e"}
+chk("vue « Sondages » : les colonnes restent à gauche de la marge des repères (assise, nappe ne les chevauchent plus), au PC et à la tablette",
+    marges and all(a < b for a, b in marges.values()) and "assise 1 m" in texte(sv) and "nappe" in texte(sv), marges)
 
 inc = fondation([[(2.0, "Limon (loess)", 20.0, 18.0), (2.0, "—", 0.0, 19.0), (16.0, "Sable dense", 80.0, 20.0)]])
 rr = req(module="sol", action="calculer", etat=inc)
@@ -1072,13 +1089,12 @@ chk("en cote, chaque ligne « À encoder dans SCIA » dit la profondeur d'assise
     and "· assise à" not in texte(req(module="sol", action="calculer", etat=e13)["resultat"])
     and all("assise à" not in l_[1] for l_ in M.page_resultats(e13)["blocs"][0]["lignes"]), [l_[1] for l_ in pg13["blocs"][0]["lignes"]])
 snd13 = next(v for v in rc13["vues"] if v["cle"] == "sondages")
-chk("la vue « Sondages » cale les colonnes sur leur cote : l'assise y est UN trait (« assise à la cote 78,50 »), chaque sondage porte la cote de son "
-    "terrain ; en profondeur, le dessin d'avant (« même échelle des profondeurs », « assise D = 2,22 m »)",
-    "calés sur leur cote" in snd13["svg"] and snd13["svg"].count("assise à la cote 78,50") == 1 and all(C.fr(t_, 2) in snd13["svg"] for t_ in TERRAINS)
-    and snd13["legende"].startswith("calés sur leur cote")
-    and "même échelle des profondeurs" in next(v["svg"] for v in req(module="sol", action="calculer", etat=e13)["vues"] if v["cle"] == "sondages")
-    and "assise D = 2,22 m" in next(v["svg"] for v in req(module="sol", action="calculer", etat=e13)["vues"] if v["cle"] == "sondages"), snd13["legende"])
 snd_p = next(v["svg"] for v in req(module="sol", action="calculer", etat=e13)["vues"] if v["cle"] == "sondages")
+chk("la vue « Sondages » cale les colonnes sur leur cote : l'assise y est UN trait (« assise 78,50 »), chaque sondage porte la cote de son "
+    "terrain ; en profondeur, le dessin d'avant (« même échelle des profondeurs », « assise 2,22 m »)",
+    "calés sur leur cote" in snd13["svg"] and CD.pc(snd13["svg"]).count("assise 78,50") == 1 and all(C.fr(t_, 2) in snd13["svg"] for t_ in TERRAINS)
+    and snd13["legende"].startswith("calés sur leur cote")
+    and "même échelle des profondeurs" in snd_p and "assise 2,22 m" in snd_p, (snd13["legende"], re.findall(r">(assise[^<]*)<", snd13["svg"] + snd_p)))
 
 
 def tetes(svg):
@@ -1089,7 +1105,7 @@ def tetes(svg):
     return [par_x[x_] for x_ in sorted(par_x)]
 
 
-t13, tp13 = tetes(snd13["svg"]), tetes(snd_p)
+t13, tp13 = tetes(CD.pc(snd13["svg"])), tetes(CD.pc(snd_p))
 chk("… ce que l'ŒIL y voit : en cote, le haut de chaque colonne descend de ce que son terrain a de moins que le plus haut (CPT03, 80,90) — 18, 35 et "
     "38 cm, à l'échelle du dessin ; en profondeur, les quatre colonnes partent du même trait",
     len(t13) == 4 and t13[2] == min(t13) and t13[2] < t13[0] < t13[1] < t13[3]
