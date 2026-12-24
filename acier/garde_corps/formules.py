@@ -548,25 +548,7 @@ def platine(res: Dict) -> Dict:
     avec_Q = ("Z/n + Q/2" if p["ailes"] else "(Z + Q)/n") if p["N"] < 0 else "Z/n"          # (CORN-17) le levier d'une platine arrachée
     efforts.append(Sub("F_t", avec_Q, {"Z": ("Z", p["Z"] / 1e3), "Q": ("Q", p["levier"]["Q"] / 1e3), "n": _n_t(p)}, p["Ft"] / 1e3, "kN", 3))
     efforts.append(Sub("F_v", "V/n", {"V": ("V", p["V"] / 1e3), "n": ("2n", p["n_total"])}, p["Fv"] / 1e3, "kN", 3))
-    gF = p["gamma_F"]
-    resist = []
-    if "As" in p:
-        gM2 = float(meth.get("gamma_M2") or 1.25)
-        if gF != 1.0:
-            resist.append(Sub("F_t,Rd/γ_F", "0.9*fub*As/gM2/gF/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2), "gF": _s("γ_F", gF)}, p["FtRd"] / 1e3, "kN", 2))
-            resist.append(Sub("F_v,Rd/γ_F", "av*fub*As/gM2/gF/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2), "gF": _s("γ_F", gF)}, p["FvRd"] / 1e3, "kN", 2))
-        else:
-            resist.append(Sub("F_t,Rd", "0.9*fub*As/gM2/1000", {"fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2)}, p["FtRd"] / 1e3, "kN", 2))
-            resist.append(Sub("F_v,Rd", "av*fub*As/gM2/1000", {"av": ("α_v", p["av"]), "fub": ("f_ub", p["fub"]), "As": ("A_s", p["As"]), "gM2": _s("γ_M2", gM2)}, p["FvRd"] / 1e3, "kN", 2))
-        resist.append(Sub("η_inter", "Fv/FvRd + Ft/(1.4*FtRd)", {"Fv": ("F_v", p["Fv"] / 1e3), "FvRd": ("F_v,Rd", p["FvRd"] / 1e3), "Ft": ("F_t", p["Ft"] / 1e3), "FtRd": _rd("F_t,Rd", p, "FtRd")},
-                          p["inter"], "", -1))
-    else:
-        if gF != 1.0:
-            resist.append(Sub("N_Rd/γ_F", "", {}, p["FtRd"] / 1e3, "kN", 2))
-            resist.append(Sub("V_Rd/γ_F", "", {}, p["FvRd"] / 1e3, "kN", 2))
-        resist.append(Sub("η_inter", "(Ft/NRd)**1.5 + (Fv/VRd)**1.5", {"Ft": ("F_t", p["Ft"] / 1e3), "NRd": _rd("N_Rd", p, "FtRd"), "Fv": ("F_v", p["Fv"] / 1e3), "VRd": _rd("V_Rd", p, "FvRd")},
-                          p["inter"], "", -1))
-    resist.append(Sub("η_t", "Ft/FtRd", {"Ft": ("F_t", p["Ft"] / 1e3), "FtRd": _rd("F_t,Rd", p, "FtRd")}, p["taux_t"], "", -1))
+    resist = _resistances_ancrage(p, meth)
     p, flexion = fx["flexion"], []
     if ou_pl and p.get("m", 0) > 0:                       # la platine gouverne ailleurs que ses ancrages : SA ligne Z (et son bras, arrachée)
         flexion = [_Z(p)] + (_levier(p, meth)[:1] if p["N"] < 0 else [])
@@ -617,6 +599,10 @@ def _resistances_ancrage(p: Dict, meth: Dict) -> List[Sub]:
         out.append(Sub("η_inter", "(Ft/NRd)**1.5 + (Fv/VRd)**1.5", {"Ft": ("F_t", p["Ft"] / 1e3), "NRd": _rd("N_Rd", p, "FtRd"), "Fv": ("F_v", p["Fv"] / 1e3), "VRd": _rd("V_Rd", p, "FvRd")},
                        p["inter"], "", -1))
     out.append(Sub("η_t", "Ft/FtRd", {"Ft": ("F_t", p["Ft"] / 1e3), "FtRd": _rd("F_t,Rd", p, "FtRd")}, p["taux_t"], "", -1))
+    if p["Fv"] > 0:
+        # (audit du 23/12/2026, CORN-12) le cisaillement se vérifie SEUL aussi (EN 1992-4 §7.2.2 ; EN 1993-1-8 Tab. 3.4) : il gouverne
+        # une console courte ou un montant d'angle, et son taux était affiché sans une ligne qui le justifie
+        out.append(Sub("η_v", "Fv/VRd", {"Fv": ("F_v", p["Fv"] / 1e3), "VRd": _rd("F_v,Rd" if "As" in p else "V_Rd", p, "FvRd")}, p["taux_v"], "", -1))
     return out
 
 

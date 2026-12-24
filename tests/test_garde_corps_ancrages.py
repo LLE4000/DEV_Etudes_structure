@@ -516,7 +516,7 @@ def joues(c):
 
 def ctl_pire_de_chaque_piece():
     """La relation, sur des états tirés : le taux affiché d'une pièce est le plus grand de ceux joués, le verdict aussi."""
-    h, fautes, n_etats, n_autres = random.Random(1010), [], 0, 0
+    h, fautes, muets, n_etats, n_autres, n_cis = random.Random(1010), [], [], 0, 0, 0
     for _ in range(160):
         type_ = h.choice(("barreaudage", "barreaudage", "lisses", "murale", "main_courante"))
         lat = type_ != "murale" and h.random() < 0.6
@@ -535,8 +535,14 @@ def ctl_pire_de_chaque_piece():
             fautes.append((c["geometrie"]["forme"], c["fixation"]["type"], taux(r, "ancrage"), taux(r, "platine")))
         if ecrites(r)[1]:
             fautes.append(("écrit", c["geometrie"]["forme"], c["fixation"]["type"], ecrites(r)[1][:1]))
+        # (CORN-12) le taux affiché des ancrages est celui d'une ligne écrite : traction, cisaillement ou interaction
+        subs = {s.nom: s.res for s in FO.platine(r)["subs"]}
+        n_cis += subs.get("η_v", 0.0) > max(subs["η_t"], subs["η_inter"])
+        if max(subs.get(k, 0.0) for k in ("η_t", "η_v", "η_inter")) != taux(r, "ancrage"):
+            muets.append((c["geometrie"]["forme"], c["fixation"]["type"], taux(r, "ancrage"), {k: v for k, v in subs.items() if k.startswith("η")}))
     chk(f"chaque taux affiché est le plus grand de sa pièce, chaque ligne écrite se refait ({n_etats} états tirés, dont {n_autres} où la platine et ses ancrages gouvernent à deux endroits)",
         n_etats > 100 and n_autres > 5 and not fautes, (n_etats, n_autres, fautes[:3]))
+    chk(f"CORN-12 · le taux affiché des ancrages est toujours celui d'une ligne écrite ({n_cis} états où le cisaillement seul gouverne)", n_cis > 5 and not muets, (n_cis, muets[:3]))
 
 
 def ctl_deux_pires_ecrits(c):
@@ -557,6 +563,26 @@ def ctl_deux_pires_ecrits(c):
 
 ctl_deux_pires_ecrits(ctl_deux_pires())
 ctl_pire_de_chaque_piece()
+
+print("\n=== CORN-12 · le cisaillement des ancrages, vérifié seul, s'écrit ===")
+
+
+def ctl_cisaillement():
+    """Console au mur e = 60 mm, q_v = 2 kN/m sur 0,9 m : R_v = 2 × 0,9 = 1,80 kN sur quatre chevilles, F_v = 0,45 kN ;
+    V_Rd/γ_F = 3/1,5 = 2,00 kN : η_v = 22,5 % (EN 1992-4 §7.2.2). Interaction (0,72/10)^1,5 + (0,45/2)^1,5 = 12,6 %,
+    traction 7,2 % : le cisaillement seul gouverne, et rien n'écrivait 22,5 %. Un boulon : F_v/F_v,Rd."""
+    e = saisir(("type", "murale"), ("fixation/console/e", "60"), ("charges/qv", "2"), ("fixation/ancrage/NRd", "15"), ("fixation/ancrage/VRd", "3"))
+    r = ET.verifier(e["cas"][0])
+    ec, p1 = ecran(e), note(e)[0]
+    chk("console courte : « Ancrages 23 % — Traction et cisaillement 0,13 ≤ 1,00 » → « Cisaillement 0,45 ≤ 2,0 kN », « Ancrages · cisaillement 22,5 » dans la fenêtre de calcul",
+        pres(taux(r, "ancrage"), 0.225) and "Cisaillement 0,45 ≤ 2,0 kN" in ec["resultat"] and "Ancrages · cisaillement" in ec["volets"] and "22,5" in ec["volets"], ec["resultat"][-500:])
+    chk("la note : ηv = Fv/VRd = 0,45/2 = 22,5 %", "ηv = Fv/VRd = 0,45/2 = 22,5 %" in p1, p1[-900:])
+    lignes = ecrites(ET.verifier(cas(anc={"type": "boulon"})))[0]
+    chk("un boulon : η_v = F_v/F_v,Rd ; sans cisaillement (platine arrachée), pas de ligne", "η_v = F_v/F_v,Rd = " in FO.rendre(lignes["η_v"]) and "η_v" not in ecrites(ET.verifier(cas(**MURALE_C5)))[0],
+        FO.rendre(lignes["η_v"]) if "η_v" in lignes else None)
+
+
+ctl_cisaillement()
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

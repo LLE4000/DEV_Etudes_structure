@@ -531,10 +531,12 @@ class Note:
         fr.down(8)
         KIT.table(d, fr, cols, lignes, self.S, self.s_tab, self.lead, S_TAB_H, ms=self.ms, note=note, barre=self.barre)
 
-    def formules(self, d, fr, groupes, indent=4, ecrire_taux=None):
+    def formules(self, d, fr, groupes, indent=4, ecrire_taux=None, a_cote=()):
         """Les formules par groupe : l'étiquette du groupe, puis chaque substitution « nom = littéral =
         numérique » avec son résultat calé à droite (les taux η en vert ou en rouge). ``ecrire_taux`` : l'écriture d'un
-        taux quand ce n'est pas celle du kit (la soudure : ``affichage.taux_texte`` du module Soudures, comme sa carte)."""
+        taux quand ce n'est pas celle du kit (la soudure : ``affichage.taux_texte`` du module Soudures, comme sa carte).
+        ``a_cote`` : les noms des valeurs sans calcul qui se posent à côté de la ligne d'avant, à mi-colonne (V_Rd/γ_F
+        près de N_Rd/γ_F : la ligne gagnée loge la vérification du cisaillement, audit du 23/12/2026)."""
         S = self.S
         size = self.s_txt
         ms = self.ms(S.ink, op=S.mut)
@@ -550,8 +552,11 @@ class Note:
                 col_res = None
                 if sub.nom.startswith("η") and sub.res is not None and math.isfinite(sub.res):
                     col_res = S.ok if sub.res <= 1.0 else S.ko
+                cote = sub.nom in a_cote
+                if cote:
+                    fr.down(-size * 1.38)
                 RI.formule_calee(d, fr, [RI.tex(p) for p in parts], self.res_tex(sub, res), ms, size, ms_res=self.ms(S.ink, op=S.mut, res=col_res),
-                                 indent=indent, retrait=10, lead=1.38, min_size=4.8, cale="droite" if col_res is not None else "suite")
+                                 indent=indent + (fr.w / 2 if cote else 0.0), retrait=10, lead=1.38, min_size=4.8, cale="droite" if col_res is not None else "suite")
 
     @staticmethod
     def res_tex(sub, res: str) -> str:
@@ -790,7 +795,7 @@ class Note:
             groupes = [(lib_s, (fos["point"][:1] if fos["point"] else []) + fos["critere"])]
         if pl and pl.get("taux_max") is not None:
             groupes += C.fo["platine"]["groupes"]
-        self.formules(d, fr, groupes)
+        self.formules(d, fr, groupes, a_cote=("V_Rd/γ_F",))
         # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge ; (audit du 23/12/2026) une platine SOUPLE : son
         # avertissement, sous les efforts qu'il concerne (les hypothèses n'impriment que les deux premiers messages)
         for m in (fx.get("refus") or []) + [m for m in fx.get("messages") or [] if m.startswith(FX.PLATINE_SOUPLE)]:
