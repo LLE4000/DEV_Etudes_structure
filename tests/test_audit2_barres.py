@@ -313,7 +313,61 @@ def travee_par_travee():
         n[0] == (15, {1.5}, True) and n[1][0] < 40 and n[1][1] == {1.5}, n)
 
 
-FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee]
+# ================================================================== une charge déplacée d'un millimètre
+def _lieux(r):
+    """[(nom, genre, décision, type, taux, statut)] des lieux de l'âme."""
+    return [(L["nom"], L["genre"], L["decision"], L["type"], L["taux"], L["statut"]) for L in r["ame"]["lieux"]]
+
+
+def _sur_appui(d, v=1000.0, profil="HEA 700", ss=100.0, ss_appui=300.0, travees=(4.0, 4.0), x=4.0, **k):
+    """La poutre continue du constat : une ponctuelle ``v`` (kN) à ``d`` (m) de l'axe de l'appui du milieu, tenue à son droit."""
+    return chargee(profil=profil, travees=travees, cas=[("G", G, [P(v, round(x + d, 3), ss=ss, **k)])], maintiens=[(round(x + d, 3), "complet")], ss=ss_appui, c=0.0)
+
+
+def charge_deplacee():
+    """BARR-15, EN 1993-1-5 § 6.1(2) et figure 6.1 : une charge posée au-dessus d'un appui traverse l'âme, type (b), k_F = 3,5,
+    sur la plus courte des deux longueurs chargées ; quelques centimètres n'y changent rien. HEA 700 S235, P = 1 000 kN (G) sur
+    100 mm, appui sur 300 mm, F_Ed = 1 350 kN :
+      F_cr = 0,9·3,5·210 000·14,5³/636 = 3 171 kN ; m₁ = 300/14,5 = 20,69 ; m₂ = 0,02·(636/27)² = 11,10 ;
+      l_y = 100 + 54·(1 + √31,79) = 458,5 mm ; λ̄_F = √(458,5·14,5·235/3 171 000) = 0,702 ; χ_F = 0,5/0,702 = 0,712 ;
+      F_Rd = 225·0,712·458,5·14,5 = 1 065 kN → 126,7 % : un raidisseur est dû, de 0 à (100 + 300)/2 = 200 mm de l'axe."""
+    s = SE.du_catalogue("HEA 700")
+    hw = s["h"] - 2 * s["tf"]
+    Fcr = 0.9 * 3.5 * E_ * s["tw"] ** 3 / hw
+    ly = 100.0 + 2 * s["tf"] * (1 + math.sqrt(s["b"] / s["tw"] + 0.02 * (hw / s["tf"]) ** 2))
+    FRd = 225.0 * 0.5 / math.sqrt(ly * s["tw"] * 235.0 / Fcr) * ly * s["tw"]
+    vus = {}
+    for d in (0.0, 0.001, 0.05, 0.1, 0.199, -0.001, -0.05, -0.199, 0.25, 0.7):
+        r = MO.verifier(_sur_appui(d))
+        L = next((x for x in r["ame"]["lieux"] if x["nom"] == "Appui B"), None)
+        vus[d] = (L["decision"], L["type"], round(100 * L["taux"], 1), r["ame"]["statut"], L["sans"]["eta2"], [a["message"] for a in r["ame"]["alertes"] if "proche" in a["message"]])
+    chk("HEA 700, 1 000 kN sur l'appui B : type (b), 126,7 % sans raidisseur, à la main comme au moteur",
+        proche(1350e3 / FRd, 1.267, 1e-3) and proche(vus[0.0][4], 1350e3 / FRd, 1e-9) and vus[0.0][:2] == ("raidisseur", "b"), (1350e3 / FRd, vus[0.0]))
+    pres = [vus[d] for d in vus if abs(d) < 0.2]
+    chk("de 0 à 199 mm de l'axe, des deux côtés : la même décision et le même taux (avant : dès 1 mm, âme « ok » 96,8 %, sans raidisseur)",
+        all(v[:4] == vus[0.0][:4] and proche(v[4], vus[0.0][4], 1e-2) and not v[5] for v in pres), pres)
+    chk("à 250 mm (les longueurs ne se recouvrent plus) : type (a), et la ligne « proche de l'appui B » ; à 700 mm (> h_w = 636), plus rien",
+        vus[0.25][0] == "aucun" and vus[0.25][5] == ["Charge à 4,25 m, proche de l'appui B : choisir le type b ou prévoir un raidisseur."] and vus[0.7][5] == [], (vus[0.25], vus[0.7]))
+    r = MO.verifier(_sur_appui(0.0, travees=(3.95, 4.0)))
+    chk("la première portée ramenée de 4,00 à 3,95 m, la charge restée à 4,00 m : la décision reste « raidisseur » (avant : « Conforme » 94 %)",
+        ("Appui B", "appui", "raidisseur", "b") in [x[:4] for x in _lieux(r)], _lieux(r))
+    r = MO.verifier(_sur_appui(0.05, introduction="b"))
+    chk("un mode d'introduction déclaré garde la charge à son lieu", [x[:4] for x in _lieux(r) if x[1] == "charge"] == [("Charge à 4,05 m", "charge", "raidisseur", "b")], _lieux(r))
+
+    faux, n = [], 0
+    for profil in ("IPE 300", "IPE 500", "HEA 200", "HEA 400", "HEB 200", "HEB 400"):
+        for v in (60.0, 140.0, 400.0):
+            a = MO.verifier(_sur_appui(0.0, v, profil, ss_appui=100.0))
+            for d in (0.001, -0.001, 0.02):
+                b = MO.verifier(_sur_appui(d, v, profil, ss_appui=100.0))
+                n += 1
+                La, Lb = ([x for x in _lieux(r_) if x[0] == "Appui B"] for r_ in (a, b))
+                if a["ame"]["statut"] != b["ame"]["statut"] or [x[:4] + x[5:] for x in La] != [x[:4] + x[5:] for x in Lb] or not proche(La[0][4], Lb[0][4], 0.02 if d == 0.02 else 1e-3):
+                    faux.append((profil, v, d, La, Lb, a["ame"]["statut"], b["ame"]["statut"]))
+    chk(f"{n} charges déplacées de 1 et 20 mm sur un appui (six profilés, trois charges) : pour l'âme, la même décision, le même verdict, le même taux", not faux, faux[:3])
+
+
+FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee]
 
 
 def main(noms):
