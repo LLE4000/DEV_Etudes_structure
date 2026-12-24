@@ -263,7 +263,7 @@ def normaliser(etat: Dict) -> Dict:
     if liste is None or liste == []:
         return nouvel_etat()
     if not isinstance(liste, list):
-        raise ValueError(f"note illisible : « {cle} » doit être une liste (reçu {type(liste).__name__})")
+        raise ValueError(f"note illisible : « {cle} » doit être une liste (reçu {RF.repete(liste)})")
     version = etat.get("version")
     lue = version if isinstance(version, int) and not isinstance(version, bool) else 0
     d_avant = lue < VERSION               # d'avant la règle de position du 13/11/2026 : l'avis « regle »

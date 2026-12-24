@@ -170,7 +170,7 @@ def nom_zone(i: int) -> str:
 # ============================================================ contrôle et normalisation
 def _cles(d, permises: frozenset, chemin: str) -> None:
     if not isinstance(d, dict):
-        raise ValueError(f"{chemin} : un objet est attendu, reçu {type(d).__name__}")
+        raise ValueError(f"{chemin} : un objet est attendu, reçu {RF.repete(d)}")
     inconnues = sorted(str(k) for k in d if k not in permises)
     if inconnues:
         raise ValueError(f"{chemin} : clé(s) inconnue(s) {', '.join(inconnues)} (clés admises : {', '.join(sorted(permises))})")
@@ -234,7 +234,7 @@ def _choix(x, chemin: str, permis: tuple, libelles=None) -> str:
 def _liste(d: dict, cle: str, chemin: str, maxi: int) -> list:
     v = _val(d, cle, [])
     if not isinstance(v, list):
-        raise ValueError(f"{chemin} : une liste est attendue, reçu {type(v).__name__}")
+        raise ValueError(f"{chemin} : une liste est attendue, reçu {RF.repete(v)}")
     if len(v) > maxi:
         raise ValueError(f"{chemin} : {len(v)} éléments, {maxi} au plus")
     return v

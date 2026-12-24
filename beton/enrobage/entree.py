@@ -64,28 +64,16 @@ def _parmi(x, permis, champ: str):
     return x
 
 
-MOINS = "\u2212"                         # le signe moins (U+2212) : jamais le trait d'union de Python
-
-
-def entier_ecrit(n) -> str:
-    """Un nombre ENTIER refusé, tel qu'un message le répète : le signe « − » (lot DH, étape 4, Traitement — T2, constat de
-    relecture « écritures » 4 : « reçu -20 »). COPIE NOMMÉE d'``acier.ecriture.signe`` pour un entier : ce moteur ne
-    charge que la bibliothèque standard, et les MÊMES modules sous Python 3.12 et 3.13 (tests/test_enrobage_moteur.py § 9 —
-    ``acier.ecriture`` et ``beton.refus`` chargent ``decimal``, qui tire ``collections`` sous 3.12 seulement) ; liée valeur
-    par valeur par tests/test_api_web_ecritures.py § 1 ter."""
-    n = int(n)
-    return (MOINS if n < 0 else "") + str(abs(n))
-
-
 def _entier(x, champ: str, minimum: int, maximum: int) -> int:
     """Un Ø de l'écran : un ENTIER (number_input à valeur entière) au moins égal au minimum du champ, et au plus égal
     au garde-fou du site (donnees.DIAM_*_MAX : au-delà, une saisie absurde)."""
     if isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, float) and not (math.isfinite(x) and x.is_integer())):
         raise ValueError(f"{champ} : un nombre entier de millimètres est attendu (reçu {RF.repete(x)})")
+    dit = RF.nombre(int(x)) if abs(x) < 1e12 else ""     # (« −20 », T2 ; « 7 000 000 000 ») ; 10⁴⁰⁰ ne s'écrit pas en flottant
     if x < minimum:
-        raise ValueError(f"{champ} : au moins {minimum} mm (reçu {entier_ecrit(x)})")   # (« −20 », T2)
+        raise ValueError(f"{champ} : au moins {minimum} mm (reçu {dit or 'un nombre démesuré'})")
     if x > maximum:
-        recu = f"{int(x)} mm" if x < 1e12 else "un nombre démesuré"   # 10⁴⁰⁰ ne s'écrit pas en flottant
+        recu = f"{dit} mm" if dit else "un nombre démesuré"
         raise ValueError(f"{champ} : au plus {maximum} mm (au-delà, la valeur n'a pas de sens pour une armature ; reçu {recu})")
     return int(x)
 

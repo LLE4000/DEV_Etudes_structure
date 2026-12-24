@@ -359,6 +359,8 @@ fusion) ; une entrée JUSTIFIES nommée : l'âge ÉQUIVALENT t_T des éprouvette
 - **Un résultat n'a plus les décimales d'une saisie** : « t = 12,19 j » (non « 12,192 j ») ; un résultat repris dans la formule suivante
   garde ses chiffres sur les deux lignes (« 10,729 », décision D4 a).
 - L'avis d'une note d'avant dit « le calcul de la maturité a été refait » ; le pied dit « Non couvert » ; « % de f_ck » a son indice.
+- Un refus écrit la saisie et sa borne par `beton.refus` : « Température : 12 345 678,9 dépasse le maximum 60 (°C) » (avant : « 12345678,9 ») ; le
+  signe « − » est posé par le moteur, l'écran ne le pose plus après coup.
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

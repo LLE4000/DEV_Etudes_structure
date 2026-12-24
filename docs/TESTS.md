@@ -448,7 +448,9 @@ après : le même calcul au bit.
   lue par la garde de l'écran (`tests/test_point_decimal.py`) et par le juge des notes ; les valeurs des CHAMPS et des attributs,
   lues par des machines, gardent « - ». Elle avait 66 lieux à l'écran (assemblages, catalogue, sol, une bibliothèque).
 - La même garde PROVOQUE des refus : la Section quelconque (tube trop épais, rayons, secteur, perçage), les bornes du flambement,
-  du catalogue, du sol, les positions de la dalle — ce qu'un utilisateur fait paraître en tapant.
+  du catalogue, du sol, les positions de la dalle — ce qu'un utilisateur fait paraître en tapant. Elle y lit aussi la FAÇON DE
+  PYTHON (`FACON_PYTHON`) : l'exposant (« 1,23457e+06 », que la virgule posée après coup cachait à la règle du point ; vu au bois)
+  et la valeur reçue telle que Python l'écrit (« 'abc' », « list »). Sans registre ; trois témoins rouges, quatre verts.
 - `tests/test_saisies_relues.py` : une cote SEULE dans son bloc n'a pas de mot qui la nomme ; elle ne se juge plus sur son rang, qui
   bouge avec le dessin, mais sur le COMPTE des écritures exactes (`nommer_les_seuls`) — « 10,00 » lu au rang de L_y = 10,005 est la
   cote de L_x tant que chaque cote de L_y est écrite « 10,005 ». Une seule manque, et la faute revient.

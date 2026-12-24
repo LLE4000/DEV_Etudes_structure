@@ -196,8 +196,9 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   dalles », « la liste du bureau »). Un mauvais fichier choisi — un PDF, une photo, un autre JSON — est refusé par une phrase du site
   (« ce n'est pas un fichier JSON »), jamais par « Expecting value: line 1 column 1 ». `tests/test_reperes_ecrans.py` lit les motifs
   partout et provoque ces refus dans chaque champ de fichier.
-- **Un refus répète la saisie telle que tapée** : `acier.ecriture.repete(v)` (moteur) et `beton.refus.repete(v)` (sa copie
-  nommée, liée par un test) — la virgule, le signe « − », les milliers, jamais `repr`.
+- **Un refus répète la saisie telle que tapée** : `acier.ecriture.repete(v)` (moteur), `beton.refus.repete(v)` et
+  `bois.poutre.entree.repete(v)` (ses copies nommées, liées par un test) — la virgule, le signe « − », les milliers, jamais
+  `repr` ni l'exposant de Python (« 1,23457e+07 »).
 - **Un état enregistré hors du millimètre** : une longueur gardée 6,0049 m (avant la règle du millimètre) calcule comme avant ;
   à l'ouverture, l'écran la NOMME (« Longueur enregistrée au-delà du millimètre : portée, 6,0049 m — à ressaisir. ») et
   l'écrit avec ses décimales, jamais arrondie (`C.retenir_hors_mm`, `C.longueurs_a_ressaisir`).

@@ -40,7 +40,6 @@ import copy
 import math
 from typing import Dict, List, Optional, Tuple
 
-from beton import refus as RF
 from . import donnees as D
 
 CLES = ("nom", "essence", "classe", "standard", "section", "b", "h", "L", "charges", "appui", "maintien", "service", "gamma_G",
@@ -59,6 +58,9 @@ LIBELLES.update({k: v[3] for k, v in D.BORNES.items()})
 
 
 MOINS = "\u2212"                         # le signe moins (U+2212) : jamais le trait d'union de Python
+FINE = "\u202f"                          # l'espace fine insécable des milliers (acier.ecriture.FINE)
+CHIFFRES = 12                            # les chiffres significatifs d'une valeur répétée (acier.ecriture.CHIFFRES_EXACTS)
+NON_FINIE = "une valeur non finie"
 
 
 def signe(s: str) -> str:
@@ -71,16 +73,42 @@ def signe(s: str) -> str:
     return s[1:] if not s.strip("-0,") else MOINS + s[1:]
 
 
-def _txt(x: float) -> str:
-    """Un nombre dans un message : virgule décimale, sans zéros inutiles (0,5 ; 30 ; 1,35), le signe « − » (« −20 »)."""
-    return signe(f"{x:.6g}".replace(".", ","))
+def exacte(x) -> str:
+    """Un nombre dans un message — une borne, une saisie refusée, une longueur —, jamais arrondi à une valeur admise : douze
+    chiffres significatifs, sans zéros inutiles, à la virgule, les milliers à l'espace fine, le signe « − » (« 0,5 »,
+    « 2 500 », « −20 », « 30,0000001 »). (Lot DH, étape 5 : à six chiffres, une portée de 12 345 678 m refusée se répétait
+    « 1,23457e+07 », et 30,0000001 m « 30 », la borne.) COPIE NOMMÉE d'``acier.ecriture.exacte`` pour un nombre fini (les
+    sources du bois n'importent que la bibliothèque standard : tests/test_poutre_bois_moteur.py § 13), liée valeur par
+    valeur par tests/test_api_web_ecritures.py § 1 ter."""
+    num, den = abs(x).as_integer_ratio()                         # demi vers l'extérieur, sur la valeur binaire exacte
+    entiers = len(str((2 * num + den) // (2 * den))) if num >= den else 1
+    nd = 0 if isinstance(x, int) else max(0, CHIFFRES - entiers)
+    q = (2 * num * 10 ** nd + den) // (2 * den)
+    ent, dec = divmod(q, 10 ** nd)
+    reste, tranches = str(ent), []
+    while len(reste) > 3:
+        reste, tranches = reste[:-3], [reste[-3:]] + tranches
+    d = f"{dec:0{nd}d}".rstrip("0") if nd else ""
+    return (MOINS if x < 0 and q else "") + FINE.join([reste] + tranches) + ("," + d if d else "")
 
 
-def _dire(x) -> str:
-    """Une valeur reçue, redite dans un message : un nombre à la virgule, le reste tel quel."""
-    if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x):
-        return _txt(x)
-    return repr(x)
+def repete(x, longueur: int = 60) -> str:
+    """La valeur REFUSÉE telle qu'un message la répète : un nombre (``exacte``), « une valeur non finie », un texte entre « »
+    (coupé à ``longueur`` caractères, la coupure dite), vrai ou faux, « rien », une liste, un objet — jamais le texte de
+    Python (« 'abc' », « list », « None »). COPIE NOMMÉE d'``acier.ecriture.repete``, liée au même endroit."""
+    if x is None:
+        return "rien"
+    if isinstance(x, bool):
+        return "vrai" if x else "faux"
+    if isinstance(x, (int, float)):
+        return NON_FINIE if x != x or x in (math.inf, -math.inf) else exacte(x)
+    if isinstance(x, str):
+        return f"« {x if len(x) <= longueur else x[:longueur] + '…'} »"
+    if isinstance(x, (list, tuple)):
+        return "une liste"
+    if isinstance(x, dict):
+        return "un objet"
+    return f"« {type(x).__name__} »"
 
 
 def _maj(s: str) -> str:
@@ -118,7 +146,7 @@ def essence_de(essence, classe: str) -> str:
     if essence is None:
         return D.ESSENCE_DEFAUT_TYPE[typ]
     if not isinstance(essence, str) or essence not in D.CLES_ESSENCE:
-        raise ValueError(f"L'essence : {RF.repete(essence)} n'est pas proposée ({', '.join(D.CLES_ESSENCE)})")
+        raise ValueError(f"L'essence : {repete(essence)} n'est pas proposée ({', '.join(D.CLES_ESSENCE)})")
     if D.TYPE_ESSENCE[essence] != typ:
         raise ValueError(f"L'essence « {D.LIBELLES_ESSENCE[essence]} » est un {D.LIBELLES_TYPE[D.TYPE_ESSENCE[essence]]} : la classe {classe} "
                          f"({D.LIBELLES_TYPE[typ]}) ne lui convient pas — choisir une classe {', '.join(D.classes_du_type(D.TYPE_ESSENCE[essence])[:2])}…")
@@ -158,27 +186,27 @@ def nouvelle_poutre(nom: str = D.DEFAUTS["nom"]) -> Dict:
 def _nombre(x, chemin: str) -> float:
     lib = LIBELLES[chemin]
     if isinstance(x, bool) or not isinstance(x, (int, float)):
-        raise ValueError(f"{_maj(lib)} : un nombre est attendu (reçu : {RF.repete(x)})")
+        raise ValueError(f"{_maj(lib)} : un nombre est attendu (reçu : {repete(x)})")
     v = float(x)
     if not math.isfinite(v):
-        raise ValueError(f"{_maj(lib)} : un nombre fini est attendu (reçu : {RF.repete(x)})")
+        raise ValueError(f"{_maj(lib)} : un nombre fini est attendu (reçu : {repete(x)})")
     mini, maxi, unite, _ = D.BORNES[chemin]
     if v < mini or v > maxi:
         u = f" {unite}" if unite else ""
-        raise ValueError(f"{_maj(lib)} doit rester entre {_txt(mini)} et {_txt(maxi)}{u} (reçu : {_txt(v)})")
+        raise ValueError(f"{_maj(lib)} doit rester entre {exacte(mini)} et {exacte(maxi)}{u} (reçu : {repete(v)})")
     return v + 0.0                      # jamais « -0.0 »
 
 
 def _parmi(x, chemin: str, permis, dire=str):
     """``x`` est l'une des valeurs permises, DU MÊME TYPE (1.0 ou True ne sont pas la classe de service 1)."""
     if isinstance(x, bool) or not any(type(x) is type(q) and x == q for q in permis):
-        raise ValueError(f"{_maj(LIBELLES[chemin])} : {RF.repete(x)} n'est pas proposé ({', '.join(dire(q) for q in permis)})")
+        raise ValueError(f"{_maj(LIBELLES[chemin])} : {repete(x)} n'est pas proposé ({', '.join(dire(q) for q in permis)})")
     return x
 
 
 def _case(x, chemin: str) -> bool:
     if not isinstance(x, bool):
-        raise ValueError(f"{_maj(LIBELLES[chemin])} : vrai ou faux est attendu (reçu : {RF.repete(x)})")
+        raise ValueError(f"{_maj(LIBELLES[chemin])} : vrai ou faux est attendu (reçu : {repete(x)})")
     return x
 
 
@@ -188,7 +216,7 @@ def _groupe(poutre: Dict, nom: str) -> Dict:
     if g is None:
         return {}
     if not isinstance(g, dict):
-        raise ValueError(f"{_maj(LIBELLES[nom])} : un groupe de champs est attendu (reçu : {type(g).__name__})")
+        raise ValueError(f"{_maj(LIBELLES[nom])} : un groupe de champs est attendu (reçu : {repete(g)})")
     inconnues = sorted(str(k) for k in g if k not in CLES_GROUPES[nom])
     if inconnues:
         raise ValueError(f"{_maj(LIBELLES[nom])} : champ(s) inconnu(s) {', '.join(inconnues)}")
@@ -198,7 +226,7 @@ def _groupe(poutre: Dict, nom: str) -> Dict:
 def normaliser(poutre: Dict) -> Dict:
     """Une copie COMPLÈTE et CONTRÔLÉE de la poutre (la règle est en tête du fichier)."""
     if not isinstance(poutre, dict):
-        raise ValueError(f"Poutre illisible : un groupe de champs est attendu (reçu : {type(poutre).__name__})")
+        raise ValueError(f"Poutre illisible : un groupe de champs est attendu (reçu : {repete(poutre)})")
     inconnues = sorted(str(k) for k in poutre if k not in CLES)
     if inconnues:
         raise ValueError(f"Poutre : champ(s) inconnu(s) {', '.join(inconnues)}")
@@ -212,12 +240,12 @@ def normaliser(poutre: Dict) -> Dict:
 
     nom = lire("nom")
     if not isinstance(nom, str):
-        raise ValueError(f"Le nom : un texte est attendu (reçu : {RF.repete(nom)})")
+        raise ValueError(f"Le nom : un texte est attendu (reçu : {repete(nom)})")
     if len(nom) > D.NOM_MAX:
         raise ValueError(f"Le nom est trop long : {len(nom)} caractères (au plus {D.NOM_MAX})")
     classe = lire("classe")
     if not isinstance(classe, str) or classe not in D.CLASSES:
-        raise ValueError(f"La classe de résistance : {RF.repete(classe)} n'est pas proposée ({', '.join(D.CLASSES)})")
+        raise ValueError(f"La classe de résistance : {repete(classe)} n'est pas proposée ({', '.join(D.CLASSES)})")
     typ = D.CLASSES[classe]["type"]
     out = {"nom": nom, "essence": essence_de(poutre.get("essence"), classe), "classe": classe, "standard": _case(lire("standard"), "standard")}
 
@@ -226,14 +254,14 @@ def normaliser(poutre: Dict) -> Dict:
     if section is None:
         section = D.SECTION_DEFAUT[typ]
     if not isinstance(section, str):
-        raise ValueError(f"La section standard : un texte « b x h » est attendu (reçu : {RF.repete(section)})")
+        raise ValueError(f"La section standard : un texte « b x h » est attendu (reçu : {repete(section)})")
     b_std, h_std = section_standard(typ, section)
     out["section"] = section
     if out["standard"]:
         for cle, std in (("b", b_std), ("h", h_std)):
             x = poutre.get(cle)
             if x is not None and (isinstance(x, bool) or not isinstance(x, (int, float)) or float(x) != std):
-                raise ValueError(f"{_maj(LIBELLES[cle])} ({_dire(x)}) contredit la section standard {designation(section)} : "
+                raise ValueError(f"{_maj(LIBELLES[cle])} ({repete(x)}) contredit la section standard {designation(section)} : "
                                  f"choisir « sur mesure » pour la saisir")
             out[cle] = std
     else:
@@ -255,12 +283,12 @@ def normaliser(poutre: Dict) -> Dict:
         duree, psi2 = D.DUREE_NATURE[c["nature"]], D.PSI2_NATURE[c["nature"]]
         lib = D.LIBELLES_NATURE[c["nature"]]
         if ch.get("duree") is not None and ch["duree"] != duree:
-            dite = D.LIBELLES_DUREE.get(ch["duree"], _dire(ch["duree"])) if isinstance(ch["duree"], str) else _dire(ch["duree"])
-            raise ValueError(f"La durée de la charge variable (« {dite} ») contredit sa nature « {lib} » "
+            dite = repete(D.LIBELLES_DUREE.get(ch["duree"], ch["duree"]) if isinstance(ch["duree"], str) else ch["duree"])
+            raise ValueError(f"La durée de la charge variable ({dite}) contredit sa nature « {lib} » "
                              f"({D.LIBELLES_DUREE[duree]}) : choisir la nature « autre » pour la saisir")
         x = ch.get("psi2")
         if x is not None and (isinstance(x, bool) or not isinstance(x, (int, float)) or float(x) != psi2):
-            raise ValueError(f"ψ₂ ({_dire(x)}) contredit la nature « {lib} » de la charge variable (ψ₂ = {_txt(psi2)}) : "
+            raise ValueError(f"ψ₂ ({repete(x)}) contredit la nature « {lib} » de la charge variable (ψ₂ = {exacte(psi2)}) : "
                              f"choisir la nature « autre » pour le saisir")
         c["duree"], c["psi2"] = duree, psi2
     out["charges"] = c
@@ -285,11 +313,11 @@ def normaliser(poutre: Dict) -> Dict:
     # les contrôles croisés
     L_mm = out["L"] * 1000.0
     if out["appui"]["a"] >= L_mm:
-        raise ValueError(f"La longueur d'appui a ({_txt(out['appui']['a'])} mm) doit rester plus courte que la portée L "
-                         f"({_txt(L_mm)} mm entre axes des appuis)")
+        raise ValueError(f"La longueur d'appui a ({exacte(out['appui']['a'])} mm) doit rester plus courte que la portée L "
+                         f"({exacte(L_mm)} mm entre axes des appuis)")
     if out["maintien"]["type"] == "entretoises" and out["maintien"]["entraxe"] > out["L"]:
-        raise ValueError(f"L'entraxe des entretoises ({_txt(out['maintien']['entraxe'])} m) ne peut pas dépasser la portée L "
-                         f"({_txt(out['L'])} m)")
+        raise ValueError(f"L'entraxe des entretoises ({exacte(out['maintien']['entraxe'])} m) ne peut pas dépasser la portée L "
+                         f"({exacte(out['L'])} m)")
     return out
 
 

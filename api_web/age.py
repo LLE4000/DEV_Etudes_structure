@@ -67,7 +67,7 @@ MOTS_JOURS = {"mesure": ("mesuré", "mesurés"), "prevision": ("prévu", "prévu
               "constante": ("constant", "constants"), "sans_donnee": ("sans donnée", "sans donnée")}
 JOURS_SEMAINE = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
 COURT_BETON = {"rapide": "rapide", "moyen": "moyen", "lent": "lent"}
-# les noms des champs, pour les messages (le moteur nomme le chemin : « temperature/T : -25 est sous le minimum -20 »)
+# les noms des champs, pour les messages (le moteur nomme le chemin : « temperature/T : −25 est sous le minimum −20 »)
 NOMS_CHAMPS = {"nom": ("Nom", ""), "classe": ("Classe", ""), "durcissement/mode": ("Durcissement", ""), "durcissement/r": ("Rapport r", ""),
                "date": ("Fin du bétonnage", ""), "heure": ("Heure de fin du bétonnage", "h"), "temperature/mode": ("Températures", ""),
                "temperature/T": ("Température", "°C"), "temperature/lieu": ("Lieu", ""), "temperature/releve": ("Relevé", ""),
@@ -305,7 +305,7 @@ def _moins(s: str) -> str:
 
 
 def _message(e: Exception) -> str:
-    """Le message du moteur, le chemin du champ remplacé par son nom : « temperature/T : -25 est sous le minimum -20 » →
+    """Le message du moteur, le chemin du champ remplacé par son nom : « temperature/T : −25 est sous le minimum −20 » →
     « Température : −25 est sous le minimum −20 (°C) » ; « objectifs/1/mpa : … » → « Objectif 2, cible : … (MPa) »."""
     s = str(e)
     tete, sep, reste = s.partition(" : ")
@@ -313,10 +313,10 @@ def _message(e: Exception) -> str:
         m = _CHEMIN_OBJECTIF.match(tete)
         if m and m.group(2) in NOMS_OBJECTIF:
             nom, u = NOMS_OBJECTIF[m.group(2)]
-            return f"Objectif {int(m.group(1)) + 1}, {nom} : {_moins(reste)}" + (f" ({u})" if u else "")
+            return f"Objectif {int(m.group(1)) + 1}, {nom} : {reste}" + (f" ({u})" if u else "")
         if tete in NOMS_CHAMPS:
             nom, u = NOMS_CHAMPS[tete]
-            return f"{nom} : {_moins(reste)}" + (f" ({u})" if u else "")
+            return f"{nom} : {reste}" + (f" ({u})" if u else "")
     return s[:1].upper() + s[1:]
 
 
