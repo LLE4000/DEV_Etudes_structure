@@ -42,6 +42,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+import compositions_dessin as CD  # noqa: E402
 from acier.barre import ecriture as W  # noqa: E402
 from acier.barre import entree as EN  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
@@ -553,8 +554,9 @@ chk("… la fenêtre du lieu : la raison (« Sans raidisseur : F_Ed = 675,0 kN >
     "et le flambement du raidisseur",
     "Sans raidisseur : F Ed = 675,0 kN > F Rd = 585,2 kN" in tf and "raidisseur, écrasement au contact" in tf and "raidisseur, flambement" in tf
     and "585,2 kN" in tf and "775,5 kN" in tf and "2 plats 140 × 15 mm" in tf, tf[:300])
-vb = next(x for x in rep["vues"] if x["cle"] == "barre")["svg"]
-vt = next(x for x in rep["vues"] if x["cle"] == "taux")["svg"]
+# (lot DH, étape 5, la suite SUIT, ici et plus bas : un dessin porte ses compositions — ce qui se compte se compte sur celle du PC)
+vb = CD.pc(next(x for x in rep["vues"] if x["cle"] == "barre")["svg"])
+vt = CD.pc(next(x for x in rep["vues"] if x["cle"] == "taux")["svg"])
 chk("… le dessin de la barre porte le raidisseur (un plat debout à 2,00 m) et sa légende ; la vue des taux, une barre par lieu avec ses plats",
     vb.count(f'fill="{DB.RAIDISSEUR}"') == 2 and "raidisseur transversal : une paire de plats" in html.unescape(vb)
     and "Charge à 2,00 m · 2 plats 140 × 15" in html.unescape(vt) and "Âme et raidisseurs" in vt and "Appui A" in vt
@@ -747,7 +749,7 @@ for fam in P.FAMILLES:
 chk(f"chacune des {len(P.FAMILLES)} familles du module a sa section dessinée et son résultat : un I ou un H avec h, b, t_w, t_f ; un tube carré ou "
     "rectangulaire avec h, b, t ; un tube rond avec d et t (il n'a ni h ni b) ; (lot C, C1b) UPN, UPE et L en efforts imposés",
     not sans_dessin and len(P.FAMILLES) == 20 and P.FAMILLES_EFFORTS == ("UPN", "UPE", "L"), sans_dessin[:3])
-svg = REPONSES["la note neuve"]["vues"][0]["svg"]
+svg = CD.pc(REPONSES["la note neuve"]["vues"][0]["svg"])
 env = r0["statique"]["enveloppes"]["ec3"]
 chk("le dessin de la barre porte les charges de chaque cas (5 kN/m), la portée, et les extrêmes des enveloppes du moteur (M 66,7 kN·m ; V ± 44,5 kN)",
     svg.count("5 kN/m") == 2 and "L = 6,00 m" in svg and f">{C.fr(max(env['M_max']), 1)}<" in svg and f">{C.fr(max(env['V_max']), 1)}<" in svg
@@ -776,15 +778,18 @@ def recouvrements(dessin):
 
 # (trouvé à l'œil sur une capture du harnais, 14/11/2026 : sur une poutre continue, le minimum de V tombe au milieu de la
 #  barre — sa cote « −81,4 » passait sur la légende des maintiens, écrite juste sous le diagramme)
-DESSINS = {titre: rep["vues"][0]["svg"] for titre, rep in REPONSES.items() if rep["vues"][0]["cle"] == "barre"}
-DESSINS["trois travées, trois cas, une ponctuelle"] = enchainer(e0, ("modele", "continue"), ("travees/+", 1), ("cas/1/charges/+", "P"), ("cas/+", 1))["vues"][0]["svg"]
-DESSINS["une console"] = enchainer(e0, ("modele", "console"))["vues"][0]["svg"]
-DESSINS["bi-encastrée, deux ponctuelles et un couple"] = enchainer(e0, ("modele", "bi_enc"), ("cas/0/charges/+", "P"), ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "1"),
-                                                                   ("cas/1/charges/+", "P"), ("cas/1/charges/2/type", "C"))["vues"][0]["svg"]
-dessus = {titre: recouvrements(d) for titre, d in DESSINS.items()}
-chk(f"dans le dessin d'une barre, aucun texte n'en recouvre un autre — {len(DESSINS)} barres : la neuve, une poutre continue à trois cas, trois travées avec "
-    "une ponctuelle (la cote du minimum de V ne passe pas sur la légende des maintiens), une console, une bi-encastrée à deux ponctuelles et un couple",
-    len(DESSINS) >= 6 and all(len(boites(d)) >= 10 for d in DESSINS.values()) and not any(dessus.values()), {k: v[:3] for k, v in dessus.items() if v})
+COMPOSES = {titre: rep["vues"][0]["svg"] for titre, rep in REPONSES.items() if rep["vues"][0]["cle"] == "barre"}
+COMPOSES["trois travées, trois cas, une ponctuelle"] = enchainer(e0, ("modele", "continue"), ("travees/+", 1), ("cas/1/charges/+", "P"), ("cas/+", 1))["vues"][0]["svg"]
+COMPOSES["une console"] = enchainer(e0, ("modele", "console"))["vues"][0]["svg"]
+COMPOSES["bi-encastrée, deux ponctuelles et un couple"] = enchainer(e0, ("modele", "bi_enc"), ("cas/0/charges/+", "P"), ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "1"),
+                                                                    ("cas/1/charges/+", "P"), ("cas/1/charges/2/type", "C"))["vues"][0]["svg"]
+DESSINS = {titre: CD.pc(d) for titre, d in COMPOSES.items()}
+dessus = {f"{titre} · {n}": recouvrements(d) for titre, s_ in COMPOSES.items() for n, d in CD.compositions(s_).items()}
+chk(f"dans le dessin d'une barre, aucun texte n'en recouvre un autre, dans aucune de ses compositions (PC, tablette debout, téléphone) — {len(DESSINS)} barres : "
+    "la neuve, une poutre continue à trois cas, trois travées avec une ponctuelle (la cote du minimum de V ne passe pas sur la légende des maintiens), une "
+    "console, une bi-encastrée à deux ponctuelles et un couple",
+    len(DESSINS) >= 6 and len(dessus) >= 2 * len(DESSINS) and all(len(boites(d)) >= 10 for d in DESSINS.values()) and not any(dessus.values()),
+    {k: v[:3] for k, v in dessus.items() if v})
 # (demande du propriétaire, 14/11/2026 : « l'effort tranchant il retombe à 0 […] là tu l'arrêtes en l'air ») — chaque
 # trait d'enveloppe (M et V, ses deux courbes) PART de l'axe et Y RETOMBE : son premier et son dernier point sont sur
 # l'axe du diagramme, à l'abscisse des extrémités de la barre, et le trait monte puis descend à la verticale
@@ -909,7 +914,7 @@ def lot_a():
     P._RESULTATS.clear()
     hd = req(action="calculer", etat=note(barre(nuance="S460")))
     t = texte(hd["resultat"]) if hd.get("ok") else ""
-    tx = next(x for x in hd["vues"] if x["cle"] == "taux")["svg"] if hd.get("ok") else ""
+    tx = CD.pc(next(x for x in hd["vues"] if x["cle"] == "taux")["svg"]) if hd.get("ok") else ""
     nv = req(action="nouveau")
     return [
         ("une barre en S460 se calcule (la méthode ELS est hors de son domaine, NBN B 51-001 : AE235 à AE355) ; sa méthode dit "
@@ -990,7 +995,7 @@ def nom_els():
     hi_ = saisir(nv["etat"], "methodes", "historique")
     ef_ = enchainer(nv["etat"], ("mode", "efforts"), ("efforts/elu/My", "60"), ("efforts/service/My", "42"))
     hd_ = saisir(nv["etat"], "nuance", "S460")
-    tx_ = next(x for x in nv["vues"] if x["cle"] == "taux")["svg"]
+    tx_ = CD.pc(next(x for x in nv["vues"] if x["cle"] == "taux")["svg"])
     tout = [visible(r_[k]) for r_ in (nv, hi_, ef_, hd_) for k in ("resultat", "donnees", "volets")] + [visible(v["svg"]) for r_ in (nv, hi_, ef_, hd_)
                                                                                                          for v in r_["vues"]]
     restes = [m_.group(0) for t_ in tout for m_ in re.finditer(r".{0,40}[Hh]istorique.{0,30}", t_)]
