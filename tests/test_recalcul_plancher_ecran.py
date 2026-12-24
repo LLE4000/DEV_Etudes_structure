@@ -818,6 +818,259 @@ essai("16 · proposition sous un essieu : avant deux IPE 450 de 4,80 m superpos�
 essai("16 · deux filières, ou deux tôles, saisies au même endroit : avant aucun mot → après un avis qui les nomme, à l'écran et dans la note", b16_saisie)
 essai("16 · 48 cas tirés : aucune proposition ne superpose deux pièces, et l'avis dit exactement les emprises qui se recouvrent", b16_relation)
 
+# ------------------------------------------------------------------ BOIS-17 · les bornes de φ, de k et de la part du tranchant
+print("\n=== 17 · saisies : φ, k du Heft 240 et la part du tranchant ont leur borne, et le message dit pourquoi ===")
+K = ["params", "k_flexion_heft240"]
+PART = ["params", "part_tranchant_element"]
+PARTS = ["plancher", "hourdis", "parts_annexe_C"]
+PHI = ["note", "fiche_engin", "appuis", 0, "phi"]
+
+
+def saisie(e, chemin, valeur):
+    """(le message d'une saisie, la note est restée ce qu'elle était)."""
+    avant = json.dumps(e, sort_keys=True)
+    return W.modifier(e, list(chemin), valeur), json.dumps(e, sort_keys=True) == avant
+
+
+def b17_bornes():
+    """φ = 0,9, k = 2,6 (et 25, la virgule oubliée), part du tranchant 0,2 : refusés, la note intacte ; φ = 1, k = 2,5 et la part 0,5 : acceptés."""
+    e = note()
+    refuses = [(PHI, "0,9", "φ : au moins 1, il amplifie la charge (saisi : 0,9)"), (PHI, "0,1", "φ : au moins 1, il amplifie la charge (saisi : 0,1)"),
+               (K, "2,6", "k (Heft 240) : au plus 2,5, celui d'une poutre sur deux appuis (saisi : 2,6)"),
+               (K, "25", "k (Heft 240) : au plus 2,5, celui d'une poutre sur deux appuis (saisi : 25)"),
+               (PART, "0,2", "Part du tranchant : au moins 0,5, sur l'élément chargé (saisi : 0,2)")]
+    vus = [saisie(e, ch, v) for ch, v, _ in refuses]
+    bons = [saisie(e, ch, v) for ch, v in ((PHI, "1"), (PHI, "1,4"), (K, "2,5"), (K, ""), (PART, "0,5"), (PART, "1"))]
+    return vus == [(m, True) for _, _, m in refuses] and all(m is None for m, _ in bons), (vus, bons)
+
+
+def b17_part_annexe_c():
+    """Avec des parts de l'annexe C, la borne est celle de l'élément chargé : 0,4 pour « 0:0,4 ; 1:0,3 » (0,39 refusé). Elle se lit aussi quand ce
+    sont les parts qu'on change : « 0:1 » n'est pas accepté tant que la part du tranchant est de 0,4."""
+    e = note((PARTS, "0:0,4 ; 1:0,3"), (PART, "0,4"))
+    vus = [saisie(e, PART, "0,39"), saisie(e, PARTS, "0:1"), saisie(e, PART, "1"), saisie(e, PARTS, "0:1")]
+    return (vus[0] == ("Part du tranchant : au moins 0,4, la part de l'élément chargé dans l'annexe C (saisi : 0,39)", True)
+            and vus[1] == ("Part du tranchant : au moins 1, la part de l'élément chargé dans l'annexe C (saisi : 0,4)", True)
+            and vus[2][0] is None and vus[3][0] is None), vus
+
+
+def b17_k():
+    """Dalle h 0,20, d 0,17, L 5, A_s 1 005, étançon de 100 kN au milieu, semelle 150, k = 2,5 : b_m = 0,15 + 0,20 + 2,5 × 2,5 × (1 − 2,5/5) = 3,475 m ;
+    en service, M = (5,0 + 1,0) × 25/8 + 100 × 5/4 / 3,475 = 18,75 + 35,97 = 54,7 kN·m/m, à 85 % du moment admissible. Avec 25, b_m était toute la
+    dalle (9,60 m) et le taux passait à 59 %."""
+    e = note((["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1005"), *etancon("100", "2,5", "4,8"), (K, "2,5"))
+    r = calc(e)
+    f = next(v for v in r["verifications"] if v["famille"] == "flexion")
+    M = (5.0 + 1.0) * 25 / 8 + 100 * 5 / 4 / (0.15 + 0.20 + 2.5 * 2.5 * 0.5)
+    return pres(f["E"], M, 1e-6) and round(100 * r["taux_max"]) == 85 and saisie(e, K, "25")[0] is not None, (f["E"], M, r["taux_max"])
+
+
+def b17_relation(n=80):
+    """Parts et part du tranchant tirées, un étançon sur un élément du milieu, près de l'appui : la saisie passe si, et seulement si, la part est au
+    moins celle de l'élément chargé (0,5 sans parts) ; et l'élément chargé porte alors plus de tranchant que chacun de ses voisins (à g près)."""
+    rnd, ko, vus = random.Random(17), [], [0, 0]
+    base = note(*hourdis("7,2", "SP 320-11"), *etancon("40", "0,5", "4,2"))
+    for _ in range(n):
+        e = copy.deepcopy(base)
+        p0 = rnd.choice([None, 0.4, 0.5, 0.6, 0.8, 1.0])
+        if p0 is not None:
+            W._faire(e, (PARTS, f"0:{p0:g} ; 1:{(1 - p0) / 2:g}".replace(".", ",")))
+        ptr = round(rnd.uniform(0, 1), 2)
+        m, intacte = saisie(e, PART, str(ptr).replace(".", ","))
+        vus[m is None] += 1
+        if (m is None) != (ptr >= (p0 if p0 is not None else 0.5)) or (m and not intacte):
+            ko.append((p0, ptr, m))
+        elif m is None:
+            V_ = {x["nom"]: x["V_max"] for x in calc(e)["elements"]}
+            if V_["H4"] < max(V_["H3"], V_["H5"]) - 1e-9:
+                ko.append((p0, ptr, V_["H4"], V_["H3"]))
+    return not ko and min(vus) >= 15, (vus, ko[:4])
+
+
+essai("17 · φ 0,9, k 2,6 et part du tranchant 0,2 : avant acceptés → après refusés, le motif dans le message ; φ 1, k 2,5, part 0,5 : acceptés", b17_bornes)
+essai("17 · la part du tranchant : au moins celle de l'élément chargé dans l'annexe C, quand on change l'une ou l'autre", b17_part_annexe_c)
+essai("17 · dalle L 5, 100 kN, k = 2,5 : 85 % refait à la main ; k = 25, avant 59 % → après refusé", b17_k)
+essai("17 · 80 tirages : la part passe si et seulement si elle atteint sa borne ; l'élément chargé porte plus que ses voisins", b17_relation)
+
+# ------------------------------------------------------------------ BOIS-19 · une note ouverte : les bornes de la saisie
+print("\n=== 19 · ouvrir une note : une valeur que l'écran refuse ne donne aucun taux ===")
+FAUTE = "À corriger avant le calcul : "
+
+
+def rouverte(e, *ecrits):
+    """La note enregistrée, ses valeurs réécrites DANS LE FICHIER (chemin depuis la note, valeur), rouverte."""
+    f = json.loads(json.dumps(e))
+    for ch, v in ecrits:
+        d = f
+        for c in ch[:-1]:
+            d = d[c]
+        d[ch[-1]] = v
+    return W.normaliser(json.loads(json.dumps(f)))
+
+
+def muette(n, message):
+    """Une note à corriger : le message en rouge, aucun taux nulle part (écran, résumé, fenêtres, plan et coupe, sans leur légende des couleurs), la
+    note PDF refusée avec le message."""
+    s = W.resultat(n)
+    t = lu(s["resultat"])
+    ecrits = t + lu(s["volets"]) + " ".join(lu(v["svg"]) for v in s["vues"] if v["cle"] != "methode").replace("95–100 % > 100 %", "")
+    try:
+        W.telecharger(n, "note_pdf")
+        pdf = "la note PDF est préparée"
+    except ValueError as ex:
+        pdf = str(ex)
+    ok = (lu(W.C.symb_math(message)) in t and FAUTE in t and "Valeur à corriger" in t and not re.search(r"\d\s*%", ecrits) and s["resume"]["taux"] is None
+          and s["resume"]["statut"] == "Calcul impossible" and {v["cle"] for v in s["vues"]} <= {"plan", "coupe", "methode"} and message in " ".join(pdf.replace("\u00a0", " ").replace("\u202f", " ").split()))
+    return ok, (t[:300], s["resume"], pdf[:200])
+
+
+def riche(t):
+    """Une note saine de chaque type de plancher, avec une charge de chaque sorte, un plateau et une filière d'une fiche, un engin d'une fiche."""
+    s = [(["plancher", "type"], t), *fiche("plateau", "Bois C24", "16,6", "400", "400", E="11000", nom="Tôle d'essai"),
+         *fiche("filiere", "Bois C24", "16,6", "200", "240", E="11000", nom="Poutre d'essai"),
+         (["note", "fiche_engin", "nom"], "Chariot"), *[(["note", "fiche_engin", "appuis", k, "P"], "2") for k in range(4)], (["note", "fiche_engin", "enregistrer"], "1")]
+    if t == "hourdis":
+        s += [*hourdis("7,2", "SP 320-11"), (["plancher", "hourdis", "chape", "oui"], True), (["plancher", "hourdis", "p_loc_adm"], "5"),
+              (["plancher", "hourdis", "M_cr"], "100"), (["plancher", "hourdis", "I"], "0,002")]
+    else:
+        s += [(["plancher", "L"], "7,2"), (["plancher", t, "h"], "0,4"), (["plancher", t, "d"], "0,36"), (["plancher", t, "As_inf"], "3000"), (["plancher", t, "fck_t"], "25")]
+    s += [(["params", "joint_adm_kN_m"], "20"), (["params", "joint_longueur_m"], "1"), (K, "2,5"), *etancon("6", "3", "4,2"), *etancon("6", "4", "6", k=1),
+          (["appuis", 0, "repartiteur"], "plateau:Tôle d'essai"), *pose("2,4", "4", "6", "Poutre d'essai", k=1),
+          (["charges", "+"], "lineaire"), (["charges", "+"], "surfacique"), (["charges", 3, "q"], "1"), (["charges", "+engin"], "Chariot"),
+          (["charges", 4, "x"], "3,6"), (["charges", 4, "y"], "4,8"), (["charges", 4, "P", 0], "3")]
+    return note(*s)
+
+
+def champs_de(e):
+    """Chaque valeur de la note que l'écran borne : (chemin dans le fichier, chemin de la saisie, le champ de la table)."""
+    i, t, out = e["actif"], cas(e)["plancher"]["type"], []
+    for ch, spec in W.CHAMPS.items():
+        if ch[0] in ("plancher", "params") and (len(ch) == 2 or ch[1] == t):
+            out.append((["cas", i, *ch], list(ch), spec))
+    for k, c in enumerate(cas(e)["charges"]):
+        out += [(["cas", i, "charges", k, x], ["charges", k, x], spec) for x, spec in W.CHAMPS_CHARGE[c["type"]].items()]
+        if c["type"] == "engin":
+            nom = ET.gabarits(e)[c["gabarit"]]["appuis"][0]["nom"]
+            out.append((["cas", i, "charges", k, "P", nom], ["charges", k, "P", 0], W._champ_charge(c["ref"], nom)))
+    out += [(["cas", i, "filieres", 0, x], ["filieres", 0, x], spec) for x, spec in W.CHAMPS_FIL.items()]
+    out += [(["fiches", "engins", 0, "appuis", 0, x], ["note", "fiche_engin", "appuis", 0, x], spec) for x, spec in W.CHAMPS_APPUI_FICHE.items()]
+    for k, d in enumerate(e["fiches"]["repartiteurs"]):
+        cles = {"f": ["f"], "E": ["E"], "masse": ["masse"], "t": ["t"], "A": ["A"] if d["type"] == "plateau" else ["section", "b"],
+                "B": ["Bp"] if d["type"] == "plateau" else ["section", "h"]}
+        out += [(["fiches", "repartiteurs", k, *cles[x]], ["note", "fiche_rep", x], W.CHAMPS_FICHE_REP[x]) for x in cles if x != "t" or d["type"] == "plateau"]
+    return [x for x in out if x[2]["sorte"] in ("nombre", "nul", "entier")]
+
+
+def hors(spec):
+    """Des valeurs hors du domaine du champ, dans son unité : sous le minimum, le minimum lui-même s'il est exclu, au-dessus du maximum."""
+    out = []
+    if spec["mini"] is not None:
+        out += [spec["mini"] - 1] + ([spec["mini"]] if spec["strict"] and spec["sorte"] != "nul" else [])
+    return out + ([spec["maxi"] + 1] if spec["maxi"] is not None else [])
+
+
+def b19_tous_les_champs():
+    """Sur une note saine de chaque type de plancher, chaque valeur que l'écran borne, mise hors de ses bornes DANS LE FICHIER : la note est refusée, ou
+    elle s'ouvre avec le message de la saisie, et jamais avec un taux. La valeur corrigée par sa saisie rend le résultat de départ."""
+    ko, vus = [], {"valeurs": 0, "refusées": 0, "à corriger": 0, "champs": 0}
+    for t in ("hourdis", "dalle", "predalle"):
+        e = riche(t)
+        sain = calc(e)
+        if sain.get("statut") not in ("ok", "attention", "nok") or W.hors_bornes(e, cas(e)):
+            return False, (t, sain, W.hors_bornes(e, cas(e)))
+        for ch, dit, spec in champs_de(e):
+            vus["champs"] += 1
+            for x in hors(spec):
+                vus["valeurs"] += 1
+                m = saisie(copy.deepcopy(e), dit, str(x).replace(".", ","))[0]
+                try:
+                    n = rouverte(e, (ch, x / spec["ech"]))
+                except ValueError as ex:
+                    vus["refusées"] += 1
+                    if not m or "au plus" not in str(ex) and "hors d" not in str(ex):
+                        ko.append((t, ch, x, m, str(ex)))
+                    continue
+                vus["à corriger"] += 1
+                ok, info = muette(n, re.sub(r"\s+", " ", (m or "?").replace("\u00a0", " ").replace("\u202f", " ")))
+                if not ok:
+                    ko.append((t, ch, x, m, info))
+                if dit[0] == "note":
+                    continue
+                d = e
+                for c in ch:
+                    d = d[c]
+                m = W.modifier(n, dit, None if d is None else str(d * spec["ech"]).replace(".", ","))
+                if m or calc(n).get("taux_max") != sain["taux_max"]:
+                    ko.append((t, ch, "corrigée", m, calc(n).get("taux_max"), sain["taux_max"]))
+    return not ko and vus["à corriger"] > 100 and vus["champs"] > 90, (vus, len(ko), ko[:3])
+
+
+def b19_etats():
+    """γ_Q = 0,5 : 125 % devenait « Conforme · 67 % » ; d = 0,35 pour h = 0,20 : 146 % devenait 68 % ; −2 kN/m² de charges présentes ; L = −5 ;
+    des parts dont la somme est 1,4 ; φ = 0,1 d'une fiche d'engin ; ce que l'écran ne montre pas (γ_c, φ d'un étançon)."""
+    h = note(*hourdis("7,2", "SP 200-6X"), *etancon("40", "3,6", "4,8"), tole("600 × 600 × 30"))
+    d = note((["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1005"), *etancon("30", "2,5", "4,8", "300"))
+    r = riche("hourdis")
+    c = ["cas", 0]
+    essais = [(h, [(c + ["params", "gamma_Q"], 0.5)], "γQ : au moins 1 (saisi : 0,5)"),
+              (d, [(c + ["plancher", "dalle", "d"], 0.35)], "Hauteur utile d = 0,35 m : elle doit rester sous l'épaisseur h = 0,2 m"),
+              (h, [(c + ["plancher", "q_presentes"], -2)], "Charges présentes : au moins 0 kN/m² (saisi : −2)"),
+              (h, [(c + ["plancher", "L"], -5)], "Portée L : au moins 0,5 m (saisi : −5)"),
+              (h, [(c + ["plancher", "hourdis", "parts_annexe_C"], {"0": 0.6, "1": 0.3, "2": 0.1})], "Parts annexe C : part 0 + 2 × (somme des voisins) = 1,4, il faut 1"),
+              (r, [(["fiches", "engins", 0, "appuis", k, "phi"], 0.1) for k in (0, 1, 3)],
+               "fiche « Chariot », P1, P2, P4, φ : au moins 1, il amplifie la charge (saisi : 0,1)"),
+              (h, [(c + ["params", "gamma_c"], 0.5)], "γc : au moins 1 (saisi : 0,5)"),
+              (h, [(c + ["charges", 0, "phi"], 0.5)], "T1, φ : au moins 1, il amplifie la charge (saisi : 0,5)"),
+              (h, [(c + ["params", "gamma_Q"], 0.5), (c + ["charges", 0, "P"], -4)], "γQ : au moins 1 (saisi : 0,5) ; T1, Charge P : au moins 0 kN (saisi : −4).")]
+    ko = [(m, info) for e, ecrits, m in essais for ok, info in [muette(rouverte(e, *ecrits), m)] if not ok]
+    return not ko and round(100 * calc(h)["taux_max"]) == 125 and round(100 * calc(d)["taux_max"]) == 146, (len(ko), ko[:3])
+
+
+def b19_ancien_fichier():
+    """Un fichier JSON de l'écran d'origine (« Fichier → Ouvrir ») avec γ_Q = 0,5 : il s'ouvre, sans taux ; γ_Q corrigé, 125 %."""
+    e = ET.nouvel_etat()
+    h = note(*hourdis("7,2", "SP 200-6X"), *etancon("40", "3,6", "4,8"), tole("600 × 600 × 30"))
+    e["cas"] = [{k: v for k, v in cas(h).items() if k != "site"}]
+    e["cas"][0]["params"]["gamma_Q"] = 0.5
+    n = W.nouvel_etat()
+    m = W.modifier(n, ["note", "ouvrir"], {"nom": "ancien.json", "texte": json.dumps(ET.payload(e))})
+    ok, info = muette(n, "γQ : au moins 1 (saisi : 0,5)")
+    W._faire(n, (["params", "gamma_Q"], "1,5"))
+    return m is None and ok and W.resultat(n)["resume"]["taux"] == 125, (m, info, W.resultat(n)["resume"])
+
+
+def b19_deux_cas():
+    """Deux cas, le second avec γ_Q = 0,5 : le premier garde son résultat à l'écran, le résumé de la NOTE n'a pas de taux."""
+    h = note(*hourdis("7,2", "SP 200-6X"), *etancon("20", "3,6", "4,2"), tole("600 × 600 × 30"))
+    W.gerer_elements(h, "dupliquer")
+    W.gerer_elements(h, "activer", 0)
+    n = rouverte(h, (["cas", 1, "params", "gamma_Q"], 0.5))
+    s, s0 = W.resultat(n), W.resultat(h)
+    return s["resume"]["taux"] is None and s0["resume"]["taux"] is not None and s["resultat"] == s0["resultat"], (s["resume"], s0["resume"])
+
+
+def b19_saine():
+    """Une note saine enregistrée puis rouverte : le même état, le même écran — les trois types de plancher, la note neuve ; un champ facultatif à 0
+    dans le fichier se relit « non renseigné », comme à la saisie."""
+    ko = []
+    for e in (W.nouvel_etat(), *(riche(t) for t in ("hourdis", "dalle", "predalle"))):
+        n = rouverte(e)
+        if n != W.normaliser(e) or W.resultat(n) != W.resultat(e):
+            ko.append((cas(e)["plancher"]["type"], W.resultat(n)["resume"]))
+    e = riche("hourdis")
+    zero = rouverte(e, *[(["cas", 0, "plancher", "hourdis", k], 0) for k in ("I", "M_cr", "p_loc_adm")], (["cas", 0, *K], 0))
+    vide = copy.deepcopy(e)
+    W._faire(vide, *[(["plancher", "hourdis", k], "") for k in ("I", "M_cr", "p_loc_adm")], (K, "0"))
+    return not ko and cas(zero)["plancher"] == cas(vide)["plancher"] and W.resultat(zero)["resume"] == W.resultat(vide)["resume"], (ko, W.resultat(zero)["resume"])
+
+
+essai("19 · γQ 0,5, avant 125 % → « Conforme · 67 % » ; d 0,35 sous h 0,20, avant 146 → 68 %… → après aucun taux, le message de la saisie", b19_etats)
+essai("19 · chaque valeur que l'écran borne, hors borne dans le fichier, sur les trois planchers : jamais un taux ; corrigée, le résultat revient",
+      b19_tous_les_champs)
+essai("19 · un fichier de l'écran d'origine, γQ 0,5 : il s'ouvre, sans taux jusqu'à la correction", b19_ancien_fichier)
+essai("19 · deux cas dont un à corriger : le résumé de la note n'a pas de taux", b19_deux_cas)
+essai("19 · une note saine enregistrée puis rouverte rend le même écran ; un 0 facultatif se relit « non renseigné »", b19_saine)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, "|", str(info)[:400])

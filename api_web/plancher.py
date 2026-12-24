@@ -178,7 +178,8 @@ def _relire_fiches(f) -> Dict:
         if d["type"] == "plateau":
             for c in ("t", "A", "Bp"):
                 _nombre(d.get(c), f"{ou}, {c}")
-            _nombre(d.get("p_adm_declare"), f"{ou}, pression admissible", nul=True)
+            if "p_adm_declare" in d:                      # (0 : non renseignée, comme à la saisie)
+                d["p_adm_declare"] = _nombre(d["p_adm_declare"], f"{ou}, pression admissible", nul=True) or None
         else:
             sec = d.get("section")
             if not isinstance(sec, dict) or not (sec.get("profil") in BIB.profils() or ("b" in sec and "h" in sec)):
@@ -210,8 +211,8 @@ def _relire_cas(cas, i: int, etat: Dict) -> Dict:
     for k in NOMBRES_HOURDIS:
         _nombre(h[k], f"{ou}, hourdis {k}")
     h["n_elements"] = int(_nombre(h["n_elements"], f"{ou}, nombre d'éléments"))
-    for k in NULS_HOURDIS:
-        _nombre(h[k], f"{ou}, hourdis {k}", nul=True)
+    for k in NULS_HOURDIS:                    # (0 : non renseigné, comme à la saisie)
+        h[k] = _nombre(h[k], f"{ou}, hourdis {k}", nul=True) or None
     _parmi(h["etat"], tuple(OP.ETATS_H), f"{ou}, état des hourdis")
     _parmi(h["nature"], ("Rd", "service"), f"{ou}, nature")
     _texte(h["type_cat"], f"{ou}, type de hourdis")
@@ -238,6 +239,8 @@ def _relire_cas(cas, i: int, etat: Dict) -> Dict:
     pr = cas["params"]
     for k, v in pr.items():
         _nombre(v, f"{ou}, paramètre {k}", nul=k in NULS_PARAMS)
+        if ("params", k) in CHAMPS and CHAMPS[("params", k)]["sorte"] == "nul":
+            pr[k] = v or None
     # les bornes hautes du site (LIMITES) : un fichier ne doit pas pouvoir bloquer le navigateur
     for x, lim, quoi in ((pl["L"], LIMITES["L"], "portée L (m)"), (h["n_elements"], LIMITES["n_elements"], "nombre d'éléments"),
                          (h["b_element"], LIMITES["b_element"], "largeur d'élément (m)"), (pl["dalle"]["largeur"], LIMITES["largeur"], "largeur de dalle (m)"),
@@ -264,10 +267,10 @@ def _relire_cas(cas, i: int, etat: Dict) -> Dict:
             c["P"] = {str(k): _nombre(v, f"{ou}, {c['ref']}.{k}") for k, v in (c.get("P") or {}).items()}
         if c["type"] == "lineaire":
             _parmi(c.get("orientation", "y"), ("x", "y"), f"{ou}, orientation de {c['ref']}")
-            if not 0 < c["longueur"] <= LIMITES["L"]:
+            if c["longueur"] > LIMITES["L"]:
                 raise ValueError(f"{ou} : longueur de {c['ref']} hors de ]0 ; {C.nb(LIMITES['L'])}] m")
         if c["type"] == "surfacique":
-            if not (c["lx"] > 0 and c["ly"] > 0) or math.ceil(c["lx"] / PAS.pas_surfacique) * math.ceil(c["ly"] / PAS.pas_surfacique) > LIMITES["morceaux_stock"]:
+            if math.ceil(c["lx"] / PAS.pas_surfacique) * math.ceil(c["ly"] / PAS.pas_surfacique) > LIMITES["morceaux_stock"]:
                 raise ValueError(f"{ou} : stock {c['ref']} de {C.nb(c['lx'])}{C.NBSP}×{C.NBSP}{C.nb(c['ly'])}{C.NBSP}m hors des limites du site")
     if not isinstance(cas["repartiteurs"], dict):
         raise ValueError(f"{ou} : répartiteurs illisibles")
@@ -400,11 +403,12 @@ def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None
 
 # ------------------------------------------------------------------ la saisie
 def _S(sorte: str, nom: str = "", unite: str = "", mini=None, strict: bool = False, maxi=None, ech: float = 1.0, arrondi=None,
-       options=None) -> Dict:
+       options=None, motif: str = "") -> Dict:
     """La définition d'un champ : sa sorte (nombre, nul = vide ou 0 → non renseigné, entier, texte, case, choix), son
-    domaine (``mini`` inclus, ou exclu si ``strict``), l'échelle d'affichage (mm affichés pour des m stockés)."""
+    domaine (``mini`` inclus, ou exclu si ``strict`` ; ``motif`` : pourquoi cette borne, en quelques mots), l'échelle d'affichage (mm
+    affichés pour des m stockés)."""
     return {"sorte": sorte, "nom": nom, "unite": unite, "mini": mini, "strict": strict, "maxi": maxi, "ech": ech, "arrondi": arrondi,
-            "options": options}
+            "options": options, "motif": motif}
 
 
 # Bornes HAUTES du site, que l'écran d'origine n'a pas : une saisie absurde (portée de 1 000 m, 10 000 éléments…) ne
@@ -445,7 +449,9 @@ def _champs_fixes() -> Dict[Tuple, Dict]:
          ("params", "gamma_G"): _S("nombre", "γG", "", mini=1.0, maxi=LIMITES["gamma"]),
          ("params", "gamma_Q"): _S("nombre", "γQ", "", mini=1.0, maxi=LIMITES["gamma"]),
          ("params", "part_tranchant_element"): _S("nombre", "Part du tranchant", "", mini=0.0, maxi=1.0),
-         ("params", "k_flexion_heft240"): _S("nul", "k (Heft 240)", "", mini=0.0, strict=True),
+         # 24/12/2026 : le plus grand k du Heft 240 est celui d'une poutre sur deux appuis ; 25 (la virgule oubliée) donnait une largeur
+         # efficace égale à toute la dalle
+         ("params", "k_flexion_heft240"): _S("nul", "k (Heft 240)", "", mini=0.0, strict=True, maxi=2.5, motif="celui d'une poutre sur deux appuis"),
          ("params", "joint_adm_kN_m"): _S("nul", "Résistance du joint", "kN/m", mini=0.0, strict=True),
          ("params", "joint_longueur_m"): _S("nul", "Longueur de joint", "m", mini=0.0, strict=True),
          ("params", "alpha_cc"): _S("nombre", "αcc", "", mini=0.0, strict=True, maxi=1.0),
@@ -491,13 +497,34 @@ CHAMPS_FICHE_ENGIN = {"nom": _S("texte"), "source": _S("texte"), "type_appuis": 
                       "fleche": _S("nombre", "Flèche", "m", mini=0.0)}
 CHAMPS_APPUI_FICHE = {"nom": _S("texte"), "dx": _S("nombre", "dx", "m"), "dy": _S("nombre", "dy", "m"),
                       "a": _S("nombre", "Empreinte a", "m", mini=0.0, strict=True), "b": _S("nombre", "Empreinte b", "m", mini=0.0, strict=True),
-                      "P": _S("nombre", "Charge P", "kN", mini=0.0), "phi": _S("nombre", "φ", "", mini=0.0, strict=True)}
+                      "P": _S("nombre", "Charge P", "kN", mini=0.0), "phi": _S("nombre", "φ", "", mini=1.0, motif="il amplifie la charge")}
 CHAMPS_FICHE_REP = {"nom": _S("texte"), "source": _S("texte"), "type": _S("choix", options=[("plateau", "Plateau"), ("filiere", "Filière")]),
                     "materiau": _S("choix", options=[(m, m) for m in OP.MATERIAUX]),
                     "f": _S("nombre", "f", "MPa", mini=0.0), "E": _S("nombre", "E", "MPa", mini=0.0, strict=True),
                     "masse": _S("nombre", "Masse", "", mini=0.0), "A": _S("nombre", "A ou b", "mm", mini=0.0, strict=True),
                     "B": _S("nombre", "B ou h", "mm", mini=0.0, strict=True), "t": _S("nombre", "Épaisseur t", "mm", mini=0.0, strict=True),
                     "rigide_declare": _S("case"), "p_adm_declare": _S("nul", "Pression admissible", "N/mm²", mini=0.0, strict=True)}
+
+
+# Ce qu'un fichier porte et que l'écran ne montre pas (l'écran d'origine non plus) : ses bornes, lues à l'ouverture (hors_bornes)
+CHAMPS_FICHIER = {("params", "gamma_c"): _S("nombre", "γc", "", mini=1.0, maxi=LIMITES["gamma"]),
+                  ("params", "coef_vrd_max"): _S("nombre", "Coefficient de v_Rd,max", "", mini=0.0, strict=True, maxi=0.5),
+                  ("plancher", "hourdis", "E"): _S("nombre", "Module E du hourdis", "MPa", mini=0.0)}
+CHAMPS_CHARGE_FICHIER = {"ponctuel": {"phi": CHAMPS_APPUI_FICHE["phi"]},
+                         "lineaire": {"phi": CHAMPS_APPUI_FICHE["phi"], "largeur": _S("nombre", "Largeur", "m", mini=0.0, strict=True)}}
+CHAMPS_CHAPE = ("chape", "e_chape", "M_Rd_chape", "V_Rd_chape")        # employés et montrés avec la couche de compression seulement
+
+
+def _hors_borne(spec: Dict, x: float) -> Optional[str]:
+    """Le message d'une valeur ``x`` (dans l'unité du champ) hors du domaine de son champ ; None si elle y est. La SEULE lecture des
+    bornes : la saisie (``_lire``) et une note ouverte (``hors_bornes``)."""
+    nom, u, motif = spec["nom"], spec["unite"], f", {spec['motif']}" if spec["motif"] else ""
+    if spec["mini"] is not None and (x < spec["mini"] or (spec["strict"] and x <= spec["mini"])):
+        borne = "strictement positif" if spec["strict"] and spec["mini"] == 0 else f"au moins {C.nb(spec['mini'])} {u}".strip()
+        return f"{nom} : {borne}{motif} (saisi : {C.nb(x, 6)})"
+    if spec["maxi"] is not None and x > spec["maxi"]:
+        return f"{nom} : au plus {C.nb(spec['maxi'])} {u}".strip() + f"{motif} (saisi : {C.nb(x, 6)})"
+    return None
 
 
 def _lire(spec: Dict, valeur, actuel):
@@ -518,12 +545,10 @@ def _lire(spec: Dict, valeur, actuel):
         return actuel, f"Nombre illisible : « {valeur} »"
     if s == "nul" and x == 0.0:
         return None, None
+    msg = _hors_borne(spec, x)
+    if msg:
+        return actuel, msg
     nom, u = spec["nom"], spec["unite"]
-    if spec["mini"] is not None and (x < spec["mini"] or (spec["strict"] and x <= spec["mini"])):
-        borne = "strictement positif" if spec["strict"] and spec["mini"] == 0 else f"au moins {C.nb(spec['mini'])} {u}".strip()
-        return actuel, f"{nom} : {borne} (saisi : {C.nb(x, 6)})"
-    if spec["maxi"] is not None and x > spec["maxi"]:
-        return actuel, f"{nom} : au plus {C.nb(spec['maxi'])} {u}".strip() + f" (saisi : {C.nb(x, 6)})"
     if s == "entier":
         if x != int(x):
             return actuel, f"{nom} : nombre entier attendu (saisi : {C.nb(x, 6)})"
@@ -585,15 +610,6 @@ def _saisie(etat: Dict, cas: Dict, ch: List, v) -> Optional[str]:
         return None
     if k == ("plancher", "hourdis", "parts_annexe_C"):
         return _parts(cas, "" if v is None else str(v))
-    if k in (("plancher", "dalle", "fck_t"), ("plancher", "predalle", "fck_t")):
-        x, msg = _lire(CHAMPS[k], v, None)
-        if msg:
-            return msg
-        if x is not None and RS.classe_pour_fck(x) is None:
-            mini = min(RS.BETON.items(), key=lambda kv: kv[1]["fck"])
-            return f"fck(t) = {C.nb(x)} MPa : sous la plus petite classe ({mini[0]}, fck = {C.nb(mini[1]['fck'])} MPa)"
-        cas["plancher"][k[1]]["fck_t"] = x
-        return None
     if k in CHAMPS:
         d = cas
         for c in k[:-1]:
@@ -651,6 +667,15 @@ def _parts(cas: Dict, s: str) -> Optional[str]:
         parts = OP.lire_parts_annexe_c(s)
     except ValueError:
         return f"Parts annexe C illisibles : « {s} » — écrire « {EXEMPLE_PARTS} » (couples « rang:part » séparés par « ; »)"
+    msg = _erreur_parts(parts)
+    if msg:
+        return msg
+    cas["plancher"]["hourdis"]["parts_annexe_C"] = {str(k): p for k, p in parts.items()} if parts else None
+    return _coherence(cas, ("plancher", "hourdis", "parts_annexe_C"))
+
+
+def _erreur_parts(parts: Optional[Dict[int, float]]) -> Optional[str]:
+    """Pourquoi des parts de l'annexe C sont refusées, à la saisie comme dans une note ouverte ; None si elles sont justes."""
     if parts and any(k < 0 or p < 0 for k, p in parts.items()):
         return "Parts annexe C : rangs et parts positifs ou nuls"
     if parts:
@@ -668,7 +693,6 @@ def _parts(cas: Dict, s: str) -> Optional[str]:
         if abs(somme - 1.0) > 0.01:
             return (f"Parts annexe C : part 0 + 2 × (somme des voisins) = {C.nb(somme, 3)}, il faut 1 — chaque voisin compte des "
                     f"DEUX côtés (« {EXEMPLE_PARTS} » : 0,5 + 2 × 0,25 = 1)")
-    cas["plancher"]["hourdis"]["parts_annexe_C"] = {str(k): p for k, p in parts.items()} if parts else None
     return None
 
 
@@ -706,6 +730,11 @@ def _ids_libres(cas: Dict, prop: Dict) -> None:
         pris.add(f["id"])
 
 
+def _champ_charge(ref: str, nom: str) -> Dict:
+    """Le champ de la charge d'un appui d'engin (E1.P1)."""
+    return _S("nombre", f"Charge de {ref}.{nom}", "kN", mini=0.0)
+
+
 def _saisie_charge(etat: Dict, cas: Dict, ch: List, v) -> Optional[str]:
     if ch == ["+"]:
         if v not in ("ponctuel", "lineaire", "surfacique"):
@@ -727,7 +756,7 @@ def _saisie_charge(etat: Dict, cas: Dict, ch: List, v) -> Optional[str]:
     if ch[1] == "P" and c["type"] == "engin":
         gab = ET.gabarits(etat)[c["gabarit"]]
         nom = gab["appuis"][ch[2]]["nom"]
-        return _ecrire(c.setdefault("P", {}), nom, _S("nombre", f"Charge de {c['ref']}.{nom}", "kN", mini=0.0), v)
+        return _ecrire(c.setdefault("P", {}), nom, _champ_charge(c["ref"], nom), v)
     spec = CHAMPS_CHARGE[c["type"]].get(ch[1])
     if spec is None:
         return f"Champ inconnu : {ch[1]}"
@@ -742,14 +771,81 @@ def _saisie_charge(etat: Dict, cas: Dict, ch: List, v) -> Optional[str]:
     return msg
 
 
+PART_TRANCHANT_MIN = 0.5             # sans parts de l'annexe C : l'élément chargé garde au moins la moitié de la réaction
+
+
 def _coherence(cas: Dict, k: Tuple) -> Optional[str]:
     """Ce qu'une saisie ne peut pas rendre incohérent : la hauteur utile d'une dalle reste sous son épaisseur (l'écran
-    d'origine acceptait d ≥ h, et le moment admissible grandissait avec d : non conservatif)."""
-    if len(k) == 3 and k[:2] in (("plancher", "dalle"), ("plancher", "predalle")) and k[2] in ("h", "d"):
-        dl = cas["plancher"][k[1]]
-        if not dl["d"] < dl["h"]:
-            return f"Hauteur utile d = {C.nb(dl['d'])} m : elle doit rester sous l'épaisseur h = {C.nb(dl['h'])} m"
+    d'origine acceptait d ≥ h, et le moment admissible grandissait avec d : non conservatif) ; f_ck(t) a sa classe de béton ;
+    l'élément chargé ne garde jamais moins de tranchant que sa part de flexion dans l'annexe C (24/12/2026 : à 0, il en portait moins
+    que ses voisins)."""
+    dl = cas["plancher"][k[1]] if len(k) == 3 and k[:2] in (("plancher", "dalle"), ("plancher", "predalle")) else None
+    if dl and k[2] in ("h", "d") and not dl["d"] < dl["h"]:
+        return f"Hauteur utile d = {C.nb(dl['d'])} m : elle doit rester sous l'épaisseur h = {C.nb(dl['h'])} m"
+    if dl and k[2] == "fck_t" and dl["fck_t"] is not None and RS.classe_pour_fck(dl["fck_t"]) is None:
+        mini = min(RS.BETON.items(), key=lambda kv: kv[1]["fck"])
+        return f"fck(t) = {C.nb(dl['fck_t'])} MPa : sous la plus petite classe ({mini[0]}, fck = {C.nb(mini[1]['fck'])} MPa)"
+    if k in (("params", "part_tranchant_element"), ("plancher", "hourdis", "parts_annexe_C")):
+        parts, ptr = cas["plancher"]["hourdis"]["parts_annexe_C"], cas["params"]["part_tranchant_element"]
+        mini = min((parts or {}).get("0", PART_TRANCHANT_MIN), 1.0)       # (≤ 1 : la note d'un fichier faux reste corrigeable)
+        if ptr < mini - 1e-9:
+            return (f"Part du tranchant : au moins {C.nb(mini, 3)}, " + ("la part de l'élément chargé dans l'annexe C" if parts else
+                                                                         "sur l'élément chargé") + f" (saisi : {C.nb(ptr, 6)})")
     return None
+
+
+def hors_bornes(etat: Dict, cas: Dict) -> List[Tuple[str, bool]]:
+    """Les valeurs du cas que l'écran REFUSE à la saisie, venues d'un fichier (une note ancienne, ou retouchée) : [(le message de la
+    saisie, une longueur ?)]. Les tables et les règles de la saisie (24/12/2026 : γQ = 0,5 ou d > h se relisaient sans un mot et
+    donnaient un taux), sur ce que le calcul de ce cas emploie : le plancher de son type, les hypothèses, les charges, les filières et
+    les fiches sous elles."""
+    out: List[Tuple[str, bool]] = []
+    faux = set()
+
+    def voir(spec, v, qui="", ch=None):
+        if spec["sorte"] in ("nombre", "nul", "entier") and isinstance(v, (int, float)) and not isinstance(v, bool):
+            msg = _hors_borne(spec, v * spec["ech"])
+            if msg:
+                out.append((qui + msg, spec["unite"] in ("m", "mm")))
+                faux.add(ch)
+    pl, t = cas["plancher"], cas["plancher"]["type"]
+    for ch, spec in {**CHAMPS, **CHAMPS_FICHIER}.items():
+        if ch[0] not in ("plancher", "params") or (len(ch) > 2 and (ch[1] != t or (ch[2] in CHAMPS_CHAPE and not pl[t]["chape"]["oui"]))):
+            continue
+        d = cas
+        for c in ch:
+            d = d[c]
+        voir(spec, d, ch=ch)
+    if t == "hourdis":
+        parts, ptr = pl[t]["parts_annexe_C"], ("params", "part_tranchant_element")
+        regles = [(_erreur_parts({int(k): p for k, p in parts.items()} if parts else None) or (None if ptr in faux else _coherence(cas, ptr)), False)]
+    else:
+        regles = [(_coherence(cas, ("plancher", t, k)), k == "d") for k, lus in (("d", "hd"), ("fck_t", ("fck_t",)))
+                  if not faux & {("plancher", t, x) for x in lus}]
+    out += [(msg, longueur) for msg, longueur in regles if msg]
+    gabs, dispo = ET.gabarits(etat), ET.repartiteurs_disponibles(etat)
+    for c in cas["charges"]:
+        for k, spec in {**CHAMPS_CHARGE[c["type"]], **CHAMPS_CHARGE_FICHIER.get(c["type"], {})}.items():
+            voir(spec, c.get(k), f"{c['ref']}, ")
+        for nom, P in (c.get("P") or {}).items() if c["type"] == "engin" else ():
+            voir(_champ_charge(c["ref"], nom), P)
+    for f in cas["filieres"]:
+        for k, spec in CHAMPS_FIL.items():
+            voir(spec, f.get(k), f"{f['id']}, ")
+    for nom in dict.fromkeys(c["gabarit"] for c in cas["charges"] if c["type"] == "engin"):
+        for k in ("a", "b", "P", "phi"):                      # (une fois par valeur fausse, avec les appuis qui la portent)
+            par: Dict[float, List[str]] = {}
+            for a in gabs[nom]["appuis"]:
+                par.setdefault(a.get(k), []).append(a["nom"])
+            for v, appuis in par.items():
+                voir(CHAMPS_APPUI_FICHE[k], v, f"fiche « {nom} », {', '.join(appuis)}, ")
+    for nom in dict.fromkeys([rp["nom"] for rp in cas["repartiteurs"].values() if rp["type"] == "plateau"] + [f["nom"] for f in cas["filieres"]]):
+        d = dispo.get(nom, {})
+        sec = d.get("section") or {}
+        for k, v in (("f", d.get("f")), ("E", d.get("E")), ("masse", d.get("masse")), ("t", d.get("t")), ("A", d.get("A", sec.get("b"))),
+                     ("B", d.get("Bp", sec.get("h"))), ("p_adm_declare", d.get("p_adm_declare"))):
+            voir(CHAMPS_FICHE_REP[k], v, f"fiche « {nom} », ")
+    return out
 
 
 def _refs(etat: Dict, cas: Dict) -> List[str]:
@@ -926,15 +1022,20 @@ def _enregistrer_rep(etat: Dict, fr_: Dict) -> Optional[str]:
 def _calculer(etat: Dict, cas: Dict, verifier: bool = True) -> Dict:
     """Le moteur sur un cas : (plancher, charges, répartiteurs, paramètres, index) d'``etat.construire`` puis
     ``verification.verifier`` — exactement l'enchaînement de l'écran d'origine. Une donnée qui empêche la construction
-    (l'écran d'origine s'arrêtait sur « Donnée manquante ») rend {"erreur": …}."""
+    (l'écran d'origine s'arrêtait sur « Donnée manquante ») rend {"erreur": …}. Une valeur hors de son domaine, venue d'un
+    fichier (``hors_bornes``), aussi : aucun calcul tant qu'elle n'est pas corrigée."""
+    fautes = hors_bornes(etat, cas) if verifier else []
+    a_corriger = f"À corriger avant le calcul : {' ; '.join(m for m, _ in fautes)}." if fautes else ""
     try:
         plancher, charges, reps, params, index = ET.construire(etat, cas)
     except Exception as e:  # noqa: BLE001 — une note qui ne se construit pas se DIT, l'écran reste utilisable
-        return {"erreur": f"Donnée manquante : {motif_calcul(etat, cas, e)}"}
+        return {"erreur": a_corriger or f"Donnée manquante : {motif_calcul(etat, cas, e)}", "a_corriger": bool(fautes)}
     # les AVIS : une fiche d'acier enregistrée avec le nombre du nom quand la table donne moins, deux pièces à la même place
     out = {"plancher": plancher, "charges": charges, "reps": reps, "params": params, "index": index,
            "avis": ET.avis(etat, cas, index)}
-    if verifier:
+    if fautes:                                 # (une longueur fausse ne se dessine pas non plus)
+        out.update(erreur=a_corriger, a_corriger=True, sans_dessin=any(longueur for _, longueur in fautes))
+    elif verifier:
         try:
             out["res"] = V.verifier(plancher, charges, reps, params)
         except Exception as e:  # noqa: BLE001 — l'écran d'origine s'arrêtait sur l'exception
@@ -977,7 +1078,9 @@ def _niveau(res: Dict) -> str:
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     """Le résumé de la NOTE : son cas le plus défavorable (un cas non conforme d'abord, puis un cas « à vérifier », puis le
-    plus chargé)."""
+    plus chargé) ; aucun taux tant qu'une valeur d'un cas est à corriger."""
+    if any((r or {}).get("a_corriger") for r in resultats):
+        return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     vals = [((r["statut"] == "nok"), bool(r.get("a_verifier")), r["taux_max"] or 0.0, i) for i, r in enumerate(resultats) if _taux(r) is not None]
     if not vals:
         refus = any((r or {}).get("statut") == "refus" for r in resultats)
@@ -2142,6 +2245,7 @@ def _verdict(calc: Dict) -> str:
     res = calc.get("res")
     if not res or res["statut"] == "refus":
         titre, txt = (("Vérification impossible", "le moteur s'arrête avant tout calcul : voir ci-dessous") if res else
+                      ("Valeur à corriger", "aucun calcul tant qu'elle n'est pas corrigée : voir ci-dessous") if calc.get("a_corriger") else
                       ("Calcul impossible", "le moteur n'a pas pu calculer ce cas : voir ci-dessous"))
         return (f'<div class="verdict"><span class="chip xl c"><small>η</small>—</span><div class="gov"><b>{titre}</b>'
                 f'{txt}</div></div>')
@@ -2296,7 +2400,7 @@ def _vues(etat: Dict, cas: Dict, calc: Dict) -> List[Dict]:
     vues = []
     res = calc.get("res")
     i = etat["actif"]
-    if "index" in calc:
+    if "index" in calc and not calc.get("sans_dessin"):
         res_d = res or {"elements": [], "patches": []}
         ctx = ET.contexte_dessin(etat, cas, res_d, calc["plancher"], calc["index"])
         L, B = calc["plancher"].L, calc["plancher"].B
@@ -2341,8 +2445,8 @@ def resultat(etat: Dict) -> Dict:
     étançons, les messages ; les fenêtres de calcul, les vues sous leur en-tête technique, la colonne de gauche."""
     cas = _cas(etat)
     calc = _calculer(etat, cas)
-    resultats = [calc.get("res") or {"statut": None} if k == etat["actif"] else (_calculer(etat, c).get("res") or {"statut": None})
-                 for k, c in enumerate(etat["cas"])]
+    resultats = [r.get("res") or {"statut": None, "a_corriger": r.get("a_corriger", False)}
+                 for r in (calc if k == etat["actif"] else _calculer(etat, c) for k, c in enumerate(etat["cas"]))]
     res = calc.get("res")
     tot = OP.total_charges(cas)
     blocs = ""
