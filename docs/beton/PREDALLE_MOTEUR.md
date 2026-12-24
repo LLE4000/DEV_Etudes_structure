@@ -260,6 +260,25 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   `hu_min_joint`, `h_min_joint`, `etat_hauteur_joint`.
 - **La hauteur** : le joint est une famille de plus de h_min = h_u,min(M) + y_G — la ligne « Hauteur » prend celle du
   joint quand elle excède celle de la pleine prédalle (`face` : « joint »).
+- **La face SUPÉRIEURE au joint** (audit du 23/12/2026, BETO-01) : la vérification `joint_sup`, après la face supérieure
+  secondaire, dès qu'un moment la tend. Le bas est alors comprimé, et au joint la peau est coupée : seul le béton coulé en
+  place porte. d = h − h_p − y_G (y_G : celui de la face, ce sont les mêmes armatures), A_s,req = M / (f_yd·0,9·d), et la
+  hauteur h_u,min(M) + y_G ≤ **h − h_p** — la plus chargée des familles porte la ligne « Hauteur » (`face` : « joint_sup »).
+  A_s,min et A_s,max restent ceux de la section ; le quart de l'acier de la face opposée se lit AU JOINT, des deux côtés
+  (la couture le prend aussi). `section["joint"]["sup"]` et les grandeurs `…_joint_sup` ; rien sans ce moment.
+  - **`joint_rempli`** (la case « Joints : ≥ 40 mm, remplis » de la prédalle ; éteinte par défaut, la clé est alors absente) :
+    des joints d'au moins 40 mm, remplis de béton coulé en place, transmettent la compression — l'épaisseur totale vaut, il
+    n'y a pas de `joint_sup`, et la fenêtre de calcul et la note le disent.
+  - **Sources** : EN 1992-1-1 § 6.1 (l'équilibre de la section) ; CPT Planchers titre II, cahier CSTB 2892_V2 (04/2016 :
+    hauteur réduite au droit des joints, moments transversaux repris par la partie coulée en œuvre) ; agréments DIBt
+    Z-15.1-38 et Z-15.1-93 (l'épaisseur totale en zone de moment négatif seulement si les joints ont au moins 40 mm et sont
+    remplis). Lus en extraits ; l'annexe belge et l'EN 13747 (annexe F) restent à relire par le bureau.
+  - **Effet mesuré** : h 20, h_p 6, treillis 10/10/100/100, C30/37, M_x,sup = 33 — avant : d = 14,5 cm, 759 mm² pour 785,
+    97 %, conforme ; après : d = 8,5 cm, 1 294 mm², **165 %**, hauteur 17,7 cm pour 14 cm coulés, 126 %, non conforme ; joints
+    remplis : 97 %, comme avant. Aucun des cas de référence n'a de moment supérieur secondaire : aucun ne change.
+  - **La direction PRINCIPALE sur appui** : la compression est aussi dans la peau, qui s'arrête à l'appui ; l'épaisseur totale
+    y suppose l'intervalle entre les bouts des prédalles rempli de béton. L'hypothèse est écrite dans la fenêtre de calcul et
+    dans la note, à côté de la hauteur utile, dès qu'un moment tend cette face.
 - **La pleine prédalle gardée** (`pleine_predalle`) : les grandeurs du moteur des dalles ne changent pas ; `section["pleine_predalle"]` et
   `r["pleine_predalle"]` gardent le statut, le taux et le gouvernant d'avant le joint (et la vérification de hauteur) —
   ce que l'écran Streamlit et la note PDF calculent, ce que leurs contrôles de parité comparent.

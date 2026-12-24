@@ -104,13 +104,24 @@ NON_VERIFIES = ("Non vérifiés : la phase provisoire (prédalle seule, étaieme
                 f"{NON_VERIFIEES_DALLE}, la flèche et la fissuration.")
 
 PERIMETRE = ("Vérifié : la section finale (prédalle et coulé en place) en flexion (hauteur, quatre armatures), le joint des "
-             f"prédalles (barres de couture, recouvrement) et {TAU_BUREAU}. " + NON_VERIFIES)
+             f"prédalles (ses deux faces, le recouvrement) et {TAU_BUREAU}. " + NON_VERIFIES)
+
+# (BETO-01, audit du 23/12/2026) LES JOINTS sous un moment qui tend la face supérieure : la zone comprimée est en bas, dans la
+# peau. La case « Joints » de la rubrique 1 déclare ceux de la direction secondaire capables de la transmettre (son libellé ;
+# ce que la fenêtre de calcul et la note en disent) ; sur un appui de la direction principale, l'intervalle entre les bouts
+# des prédalles est tenu pour rempli — l'hypothèse de l'épaisseur totale, dite dès qu'un moment tend cette face
+JOINT_REMPLI = "≥ 40 mm, remplis"
+JOINTS_REMPLIS = f"Joints {JOINT_REMPLI} de béton coulé en place"
+APPUI_REMPLI = "Sur appui, intervalle entre prédalles rempli de béton"
+
 
 def hypotheses(p: Dict, m: Dict) -> List[str]:
+    joints = ([JOINTS_REMPLIS] if p.get("joint_rempli") else []) + (
+        [APPUI_REMPLI] if any(s[f"M{p['dir_principale'].lower()}_sup"] > 0 for s in p["sections"]) else [])
     return [f"Béton <b>{C.esc(m['beton'])}</b> · f<sub>ck</sub> = {C.nb(m['fck'])} · f<sub>ck,cube</sub> = {C.nb(m['fck_cube'])} N/mm²",
             f"f<sub>ctm</sub> = 0,30·f<sub>ck</sub><sup>2/3</sup> = {C.fr(m['fctm'], 2)} N/mm²",
             f"Acier <b>B{int(m['fyk'])}</b> · f<sub>yd</sub> = {int(m['fyk'])} / {C.nb(m['gamma_s'])} = {C.fr(m['fyd'], 1)} N/mm²",
             f"α<sub>b</sub> = {C.nb(m['alpha_b'])} · μ = {C.nb(m['mu'], 4)}",
             f"Bande b × h = {C.nb(p['b'])} × {C.nb(p['h'])} cm, dont prédalle <b>{C.nb(p['h_pre'])} cm</b> et "
             f"{C.nb(p['h'] - p['h_pre'])} cm coulés en place",
-            f"Enrobage {C.nb(p['enrobage'])} cm · jeu de pose {C.nb(p['jeu_premier_lit'])} cm · arrondi {C.txt_arrondi(p.get('arrondi'))}"]
+            f"Enrobage {C.nb(p['enrobage'])} cm · jeu de pose {C.nb(p['jeu_premier_lit'])} cm · arrondi {C.txt_arrondi(p.get('arrondi'))}"] + joints

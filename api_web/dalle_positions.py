@@ -82,6 +82,7 @@ from typing import Dict, List, Optional, Sequence
 from beton import position as P
 from beton.dalle import entree as EN_D
 from beton.dalle import moteur as MO_D
+from beton.predalle import joint as J_P
 from beton.predalle import moteur as MO_P
 
 from . import dalle_nappes as NAP
@@ -378,9 +379,9 @@ def annoter(r: Dict, d: Dict) -> Dict:
     ``e_auto_moteur`` (l'axe automatique du moteur, gardé), ``empilee``, ``detail`` (le calcul de l'axe, terme à terme :
     ``P.detail(termes(...), jeu, arrondi)``) ; une couche empilée reçoit aussi ``appui`` (le rang de la couche qui la
     porte ; ``appui_sec`` vrai pour un renfort principal posé sur un treillis), ``sur`` (la même en mots :
-    ``nom_support``) et ``sur_court`` (sa forme courte, celle des légendes). Chaque vérification de face commence par la
-    formule « e » de chacune de ses couches (``formule_axe`` : la dalle comme la prédalle ; celles du moteur des
-    prédalles sont remplacées). Rend ``r``."""
+    ``nom_support``) et ``sur_court`` (sa forme courte, celle des légendes). Chaque vérification de face — et celle de la
+    face supérieure au joint d'une prédalle, les mêmes couches — commence par la formule « e » de chacune de ses couches
+    (``formule_axe`` : la dalle comme la prédalle ; celles du moteur des prédalles sont remplacées). Rend ``r``."""
     jeu, pas = _jeu(d), _arrondi(d)
     for s_d, s_r in zip(d.get("sections") or [], r["sections"]):
         for f in FACES:
@@ -402,8 +403,9 @@ def annoter(r: Dict, d: Dict) -> Dict:
                     if a["sec"]:
                         c_r["appui_sec"] = True          # DAL5b : un renfort principal posé sur le treillis
         for v in s_r["verifications"]:
-            if v["cle"] in FACES:
-                v["formules"] = ([formule_axe(c_r, j) for j, c_r in enumerate(s_r["faces"][v["cle"]]["couches"])]
+            if v["cle"] in FACES or v["cle"] == J_P.CLE_SUP:
+                f = f"{v['face']}_{v['direction']}"
+                v["formules"] = ([formule_axe(c_r, j) for j, c_r in enumerate(s_r["faces"][f]["couches"])]
                                  + [fo for fo in v["formules"] if fo.get("cle") != "e"])
     if type_dalle(d) == "predalle":
         _peau_secondaire(r, d)
@@ -716,15 +718,20 @@ def candidats_base(d: Dict, i: int, f: str, familles: Optional[Sequence[str]] = 
              "d": c1["d"], "esp": c1["esp"], "As_pm": geo["As_pm"], "As": g[f"As_{f}"], "e": geo["e"], "yG": g[f"yG_{f}"],
              "taux": g[f"besoin_{f}"] / g[f"As_{f}"], "etat": g[f"etat_{f}"], "ok": g[f"etat_{f}"] == MO_D.OK,
              "statut_section": s["statut"], "retenue": retenue, "optimal": False}
-        j = s.get("joint")
+        # (une prédalle : la vérification du JOINT que le candidat arme — la base SECONDAIRE inférieure, la couture automatique
+        #  étant faite d'elle, lot 5 ; la base secondaire supérieure, qui passe au joint, BETO-01 — : il ne « tient » que si le
+        #  joint tient aussi, et son taux est le plus fort des deux)
+        j, cle_j = s.get("joint"), None
         if j and j["face"] == f and essai["sections"][i].get("couture") is None:
-            # (une prédalle, la base SECONDAIRE inférieure, la couture automatique — lot 5 : le candidat est aussi la couture
-            #  du joint ; il ne « tient » que si le joint tient aussi, et son taux est le plus fort des deux)
-            vj = next(v for v in s["verifications"] if v["cle"] == "joint")
+            cle_j = J_P.CLE
+        elif j and j["sup"] and j["sup"]["face"] == f:
+            cle_j = J_P.CLE_SUP
+        if cle_j:
+            vj = next(v for v in s["verifications"] if v["cle"] == cle_j)
             c.update(joint={"taux": vj["taux"], "etat": vj["etat"]}, taux=max(c["taux"], vj["taux"]),
                      etat=MO_D.NOK if MO_D.NOK in (c["etat"], vj["etat"]) else c["etat"], ok=c["ok"] and vj["etat"] == MO_D.OK)
         c["degrade"] = [v["cle"] for v in s["verifications"]
-                        if v["cle"] not in (f, "joint" if "joint" in c else None) and v["etat"] == MO_D.NOK and actuel.get(v["cle"]) == MO_D.OK]
+                        if v["cle"] not in (f, cle_j) and v["etat"] == MO_D.NOK and actuel.get(v["cle"]) == MO_D.OK]
         c["ok"] = c["ok"] and not c["degrade"]
         out.append(c)
     out.sort(key=lambda x: (x["As_pm"], MO_D.FAMILLES.index(x["famille"]), x["d"]))

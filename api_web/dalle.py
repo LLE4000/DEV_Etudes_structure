@@ -562,8 +562,8 @@ def _changer_type(d: Dict, valeur, pas_note: float = None) -> None:
         d["h_pre"] = min(max(EN_P.DEFAUTS_PREDALLE["h_pre"], EN_P.H_PRE_MIN), EN_P.h_pre_max(d["h"]))
         d["pas_couture"] = EN_P.DEFAUTS_PREDALLE["pas_couture"] if pas_note is None else pas_note
     else:
-        d.pop("h_pre", None)
-        d.pop("pas_couture", None)
+        for k in EN_P.CLES_PROPRES:              # (la peau, le pas des barres de couture, les joints remplis)
+            d.pop(k, None)
         for s in d.get("sections", []):
             s.pop("couture", None)               # (une dalle coulée n'a pas de joint : lot 5)
     d["type"] = t
@@ -601,6 +601,13 @@ def _ecrire(etat: Dict, d: Dict, chemin: List, valeur) -> None:
                 raise _Refus("Épaisseur de la prédalle : une dalle coulée en place n'a pas de prédalle — choisir "
                              f"« {TYPES_TXT['predalle']} » d'abord")
             d["h_pre"] = _peau(d, valeur)
+        elif k == "joint_rempli":
+            if not predalle:
+                raise _Refus(f"Joints remplis : une dalle coulée en place n'a pas de joint — choisir « {TYPES_TXT['predalle']} » d'abord")
+            lu = _lire_bool(valeur)
+            if lu is None:
+                raise _Refus(f"Joints remplis : oui ou non, pas « {valeur} »")
+            d["joint_rempli"] = lu
         elif k in ("b", "enrobage"):
             d[k] = _nombre(k, valeur)
         else:
@@ -831,6 +838,11 @@ AIDE_RENFORT = ("Un renfort : treillis, barres Ø/e ou n barres ; 3 Ø12 par dé
                 "treillis soudé, un renfort de la direction principale est posé sur le treillis")
 
 
+AIDE_JOINT_REMPLI = ("Joints entre prédalles d'au moins 40 mm, remplis de béton coulé en place : la compression passe d'une prédalle "
+                     "à l'autre, et la direction secondaire garde l'épaisseur totale h sous un moment M⁻. Décochée : au joint, seul "
+                     "le béton coulé en place porte, h − h_p.")
+
+
 def _legendes(d: Dict) -> Dict[str, str]:
     return AP.LEGENDES if est_predalle(d) else LEGENDES
 
@@ -849,7 +861,7 @@ def _formulaire_verrouille(d: Dict, r: Dict) -> str:
     """Une dalle verrouillée : ses données en lecture seule (son type aussi) ; le cadenas de la ligne de la dalle la
     déverrouille (13/11/2026 : ce n'est plus une case de la rubrique)."""
     peau = (_lecture("prédalle + coulé en place", f"{C.nb(d['h_pre'])} + {C.nb(d['h'] - d['h_pre'])} cm", "h<sub>p</sub>")
-            if est_predalle(d) else "")
+            + (_lecture("joints", AP.JOINT_REMPLI) if d.get("joint_rempli") else "") if est_predalle(d) else "")
     s1 = (C.aide(E.verrou_aide(E.DALLE))
           + _lecture("type", C.esc(TYPES_TXT[d["type"]]))
           + _lecture("béton, acier", f"{C.esc(d['beton'])} · B{d['fyk']}")
@@ -914,8 +926,9 @@ def _caracteristiques(d: Dict) -> str:
     """La rubrique « 1 — Caractéristiques » (§ 2.2, revue le 13/11/2026 — § 8.2) : le type en deux segments SANS libellé
     (« Dalle pleine » · « Prédalle » : le choix se lit, son explication au survol), béton et acier, puis les dimensions
     en SYMBOLES — b (et son ⓘ : la bande de calcul de 1 m), h, c —, la direction principale ; une prédalle ajoute h_p
-    (bornes H_PRE_MIN..h_pre_max(h)) et le COMPLÉMENT coulé en place h − h_p, en lecture seule (recalculé à chaque saisie,
-    jamais stocké). Les mots « bande », « épaisseur », « enrobage » ne se répètent plus à côté du symbole : le survol du
+    (bornes H_PRE_MIN..h_pre_max(h)), le COMPLÉMENT coulé en place h − h_p, en lecture seule (recalculé à chaque saisie,
+    jamais stocké), et la case des JOINTS remplis (éteinte par défaut : beton/predalle/joint.py, la face supérieure au
+    joint). Les mots « bande », « épaisseur », « enrobage » ne se répètent plus à côté du symbole : le survol du
     symbole les dit. Le verrou n'est plus une case de cette rubrique : c'est le cadenas de la ligne de la dalle."""
     predalle = est_predalle(d)
     sym = E.symbole           # (le symbole, le mot au survol : les mots communs de la poutre et des dalles, E15)
@@ -933,6 +946,7 @@ def _caracteristiques(d: Dict) -> str:
                          "couches inférieures."),
                         (sym("h − h<sub>p</sub>", "Épaisseur coulée en place"), f'<span class="dl-ro">{C.nb(d["h"] - d["h_pre"])} cm</span>',
                          "Épaisseur du béton coulé en place au chantier, sur la prédalle : h − h_p, recalculée à chaque saisie."))
+        peau += C.ligne("Joints", C.case(["joint_rempli"], bool(d.get("joint_rempli")), AP.JOINT_REMPLI), "", AIDE_JOINT_REMPLI, full=True)
     return ('<div class="et-piece et-plat" data-cible="beton">'
             + f'<div class="row full et-type" title="{C.esc(AIDE_TYPE)}">{C.segments(["type"], d["type"], TYPES_DALLE)}</div>'
             + C.ligne2(("Béton", C.choix(["beton"], d["beton"], [(k, k) for k in MO.classes_beton()]), ""),
@@ -1120,6 +1134,8 @@ def nom_ligne(v: Dict) -> str:
         return "Effort tranchant"
     if v["cle"] == JP.CLE:
         return f"Joint {v['direction'].upper()}"      # (le joint des prédalles, ses barres de couture : lot 5)
+    if v["cle"] == JP.CLE_SUP:
+        return f"Joint {v['direction'].upper()}, face supérieure"      # (sous M⁻ : le coulé en place seul, BETO-01)
     return f"{FACES_TXT[v['face']].capitalize()} {v['direction'].upper()}"
 
 
@@ -1146,8 +1162,14 @@ def _piece(v: Dict, s: Dict) -> str:
 
 def couches_de(v: Dict, s: Dict) -> List[Dict]:
     """Les couches qu'une vérification d'armature lit : celles de sa face, ou — le joint d'une prédalle — la couture et
-    les renforts secondaires (``s["joint"]["geometrie"]``)."""
-    return s["joint"]["geometrie"]["couches"] if v["cle"] == JP.CLE else s["faces"][v["cle"]]["couches"]
+    les renforts secondaires (``s["joint"]["geometrie"]``) ; sa face supérieure, celles de la supérieure secondaire."""
+    return s["joint"]["geometrie"]["couches"] if v["cle"] == JP.CLE else s["faces"][f"{v['face']}_{v['direction']}"]["couches"]
+
+
+def limite_hauteur(v: Dict) -> str:
+    """Le nom de la limite de la hauteur : « h », ou — la face supérieure du joint d'une prédalle, BETO-01 — « h − h_p »,
+    le seul béton coulé en place."""
+    return "h − h<sub>p</sub>" if v.get("face") == JP.CLE_SUP else "h"
 
 
 def _egal(a: str, b: str) -> str:
@@ -1156,10 +1178,10 @@ def _egal(a: str, b: str) -> str:
     return f"{a}{C.NBSP}={C.NBSP}{b}"
 
 
-def _hauteur_ecrite(v: Dict, h: float):
-    """(h_min écrit, signe) — DE-10 : h_min au 1/10 de cm comme d'usage ; quand il dépasse h et s'écrirait pareil
-    (« 20,0 > 20 »), au 1/100 puis au 1/1000 ; pareil encore, « ≈ »."""
-    depasse = v["taux"] > 1
+def _hauteur_ecrite(v: Dict):
+    """(h_min écrit, signe) — DE-10 : h_min au 1/10 de cm comme d'usage ; quand il dépasse sa limite (h, ou h − h_p) et
+    s'écrirait pareil (« 20,0 > 20 »), au 1/100 puis au 1/1000 ; pareil encore, « ≈ »."""
+    depasse, h = v["taux"] > 1, v["limite"]
     if not depasse or C.fr(v["valeur"], 1) != C.fr(h, 1):
         return C.fr(v["valeur"], 1), "&gt;" if depasse else "≤"
     for k in (2, 3):
@@ -1177,11 +1199,11 @@ def _membres(v: Dict, s: Dict):
         # (DAL8 : la part calculée + l'enrobage, « h_min = 12,6 + 3,5 = 16,1 cm » — etabli_compact.valeur_hauteur, les
         #  mots communs de la poutre et des dalles, E15)
         val = E.valeur_hauteur(v)
-        ecrit, signe = _hauteur_ecrite(v, g["h"])
+        ecrit, signe = _hauteur_ecrite(v)
         fin = f"{N}={N}{C.fr(v['valeur'], 1)}{N}cm"
         if ecrit != C.fr(v["valeur"], 1) and val.endswith(fin):
             val = val[:-len(fin)] + f"{N}={N}{ecrit}{N}cm"
-        return val, _egal("h", f"{C.nb(g['h'])}{N}cm"), signe
+        return val, _egal(limite_hauteur(v), f"{C.nb(v['limite'])}{N}cm"), signe
     if v["cle"] == "tau":
         a, b, signe = deux_membres(g["tau"], g["tau_adm"], "N/mm²", v["taux"] > 1)
         return _egal("τ", f"{a}{N}N/mm²"), _egal("τ<sub>adm,I</sub>", f"{b}{N}N/mm²"), signe
@@ -1232,7 +1254,7 @@ def _verdict(v: Dict, s: Dict) -> str:
         return f"{_egal('d', _cm(g['d_' + v['cle']]) + N + 'cm')} ≤ 0 · armature hors de l'épaisseur"
     val, lim, signe = _membres(v, s)
     motif = f" · {_motifs(v)}" if v["motifs"] and v["taux"] <= 1 else ""
-    if v["cle"] == "hauteur" and v.get("face") == JP.CLE:
+    if v["cle"] == "hauteur" and v.get("face") in (JP.CLE, JP.CLE_SUP):
         # (DE-04, audit du 28/11/2026 : la ligne dit que c'est le JOINT qui gouverne — seule la fenêtre de calcul le disait)
         motif += f" · joint {s['joint']['direction'].upper()}"
     return f"{val} {signe} {lim}{motif}"
@@ -1273,6 +1295,11 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
         parts = ["h_min", "h_u,min + y_G", f"{_n(t['hu_min'], 'cm')} + {_cm(t['yG'])}"]
     elif k == "d":
         parts = ["d", "h − y_G", f"{_v(t['h'])} − {_cm(t['yG'])}"]
+    elif k == "d_joint":
+        # (la face supérieure au joint d'une prédalle, BETO-01 : la peau comprimée y est coupée)
+        parts = ["d", "h − h_p − y_G", f"{_v(t['h'])} − {_v(t['h_pre'])} − {_cm(t['yG'])}"]
+    elif k == "h_coule":
+        parts = ["h − h_p", f"{_v(t['h'])} − {_v(t['h_pre'])}"]
     elif k == "yG":
         cs = list(t.values())
         somme_ae = " + ".join(_n(a, "mm²") + " × " + _cm(e) for a, e in cs)
@@ -1323,7 +1350,8 @@ def _taux_fx(v: Dict, s: Dict) -> Dict:
     # (DE-10, audit du 28/11/2026 : les deux membres écrits comme ceux de la ligne — jamais « 785 / 785 = 101 % »)
     if v["cle"] == "hauteur":
         # (la valeur de la VÉRIFICATION : celle du joint d'une prédalle quand il gouverne, lot 5 — g garde la pleine prédalle)
-        parts = ["η", "h_min / h", f"{_hauteur_ecrite(v, g['h'])[0]} / {C.nb(g['h'])}"]
+        h = "(h − h_p)" if v.get("face") == JP.CLE_SUP else "h"
+        parts = ["η", f"h_min / {h}", f"{_hauteur_ecrite(v)[0]} / {C.nb(v['limite'])}"]
     elif v["cle"] == "tau":
         a, b, _ = deux_membres(g["tau"], g["tau_adm"], "N/mm²", v["taux"] > 1)
         parts = ["η", "τ / τ_adm,I", f"{a} / {b}"]
@@ -1337,10 +1365,10 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
     val, lim = _comparaison(v, s)
     k = v["cle"]
     if k == "hauteur":
-        f = "h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ h"
+        f = f"h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ {limite_hauteur(v)}"
         sous = f"{C.nb(s['grandeurs']['b'])} × {C.nb(s['grandeurs']['h'])} cm"
-        if v.get("face") == JP.CLE:
-            sous += f" · famille joint {s['joint']['direction'].upper()}"
+        if v.get("face") in (JP.CLE, JP.CLE_SUP):
+            sous += f" · famille joint {s['joint']['direction'].upper()}" + (", face supérieure" if v["face"] == JP.CLE_SUP else "")
         elif v.get("face"):
             cote, dk = v["face"].split("_")
             sous += f" · famille {cote}. {dk.upper()}"
@@ -1354,6 +1382,8 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
             lg = s["joint"]["longueur"]
             sous += (f" · d = {_n(s['grandeurs']['d_joint'], 'cm')} cm · couture sur la prédalle · "
                      f"{C.nb(lg['cote'])} cm de chaque côté")
+        elif k == JP.CLE_SUP:
+            sous += f" · d = {_n(s['grandeurs']['d_joint_sup'], 'cm')} cm · béton coulé en place seul"
         elif "h_pre" in s["grandeurs"]:
             # (une prédalle — ce que faisait l'écran de l'ancien module : d, et la pose de la base inférieure)
             c0 = s["faces"][k]["couches"][0]
@@ -1536,7 +1566,7 @@ def _nom_court(cle: str) -> str:
     if cle in EN.FACES:
         cote, dk = cle.split("_")
         return f"{cote}. {dk.upper()}"
-    return {"hauteur": "la hauteur", "tau": "τ", JP.CLE: "le joint"}.get(cle, C.esc(cle))
+    return {"hauteur": "la hauteur", "tau": "τ", JP.CLE: "le joint", JP.CLE_SUP: "le joint, face supérieure"}.get(cle, C.esc(cle))
 
 
 def description_candidat(c: Dict, axe: str = "") -> str:

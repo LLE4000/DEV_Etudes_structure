@@ -7,10 +7,12 @@ parallèle à cette direction. Au joint, la peau est coupée : la base SECONDAIR
 interrompt. La continuité de la direction secondaire est rendue par des BARRES DE COUTURE posées SUR les prédalles, au
 chantier, à cheval sur le joint ; elles recouvrent la base secondaire de chaque côté.
 
-La direction secondaire est donc VÉRIFIÉE DEUX FOIS : en pleine prédalle (la face inférieure secondaire du moteur des
-dalles, base dans la peau) et AU JOINT (ici) — les MÊMES formules (beton/dalle/moteur.py, une seule copie), d'autres
-armatures : les barres de couture à la place de la base secondaire, posées sur la prédalle, les renforts secondaires
-gardés tels quels.
+La direction secondaire est donc VÉRIFIÉE DEUX FOIS : en pleine prédalle (les deux faces secondaires du moteur des
+dalles) et AU JOINT (ici) — les MÊMES formules (beton/dalle/moteur.py, une seule copie), une autre section :
+- face INFÉRIEURE (M⁺ : le bas tendu) : les barres de couture à la place de la base secondaire, posées sur la prédalle, les
+  renforts secondaires gardés tels quels ;
+- face SUPÉRIEURE (M⁻ : le haut tendu, le bas comprimé ; audit du 23/12/2026, BETO-01) : les mêmes armatures, mais la
+  compression ne passe pas d'une peau à l'autre — seul le béton coulé en place porte, une section de h − h_p.
 
 LES RÈGLES
 - la couture d'une section, ``section["couture"]`` : ``None`` — AUTOMATIQUE, la base secondaire inférieure de la
@@ -24,8 +26,15 @@ LES RÈGLES
   de pose⌉ au pas d'arrondi, comme toute couche ;
 - au joint, la face inférieure secondaire = la couture + les renforts secondaires (à leur position) ; un y_G IMPOSÉ à
   la face décrit la pleine prédalle : au joint, y_G est calculé ;
-- la HAUTEUR : le joint est une famille de plus de h_min = h_u,min(M) + y_G ; la plus exigeante est retenue (la ligne
-  « Hauteur » le dit : « famille joint X ») ;
+- au joint, la face supérieure secondaire, quand un moment la tend : d = h − h_p − y_G (y_G : celui de la face, calculé ou
+  imposé — ce sont les mêmes armatures), A_s,req = M / (f_yd·0,9·d) ; la vérification « joint_sup » n'existe pas sans ce
+  moment. Les JOINTS REMPLIS (``predalle["joint_rempli"]``, éteint par défaut) — au moins 40 mm de large, pleins de béton
+  coulé en place — transmettent la compression : l'épaisseur totale vaut, la pleine prédalle suffit. Sources : EN 1992-1-1
+  §6.1 (l'équilibre de la section) ; CPT Planchers titre II, cahier CSTB 2892_V2 (la hauteur réduite au droit des joints,
+  les moments transversaux repris par la partie coulée en œuvre) ; agréments DIBt Z-15.1-38 et Z-15.1-93 (l'épaisseur
+  totale en zone de moment négatif : joints de 40 mm au moins, remplis) ;
+- la HAUTEUR : le joint est une famille de plus de h_min = h_u,min(M) + y_G — pour sa face supérieure, à tenir dans le seul
+  coulé en place, h − h_p ; la plus exigeante est retenue (la ligne « Hauteur » le dit : « famille joint X ») ;
 - le calcul de PLEINE PRÉDALLE (celui de l'écran Streamlit et de la note PDF, que leurs tests de parité comparent) est
   GARDÉ : les grandeurs du moteur des dalles ne changent pas (``h_min``, ``etat_hauteur``… restent celles de la pleine
   prédalle ; le joint a ses clés, ``h_min_joint``, ``etat_joint``…) et ``section["pleine_predalle"]`` /
@@ -59,6 +68,7 @@ from beton.dalle import entree as ED
 from beton.dalle import moteur as MD
 
 CLE = "joint"
+CLE_SUP = "joint_sup"        # sa face SUPÉRIEURE, sous un moment qui la tend (audit du 23/12/2026, BETO-01)
 # la longueur de chaque côté arrondie au PAS supérieur : 5 cm par défaut (décision du propriétaire du 13/11/2026 :
 # « Ø10 : 53,6 → 55 cm, 110 cm en tout ») ; depuis le lot 6 (14/11/2026), une OPTION de la note (« pas_couture »,
 # beton/predalle/entree.py) — le gabarit du bureau peut la fixer à 10 cm (« au 5 cm près ou à 10 cm près ») ou à 1 cm
@@ -71,6 +81,10 @@ CLES_COUTURE = ("d", "esp")
 
 def titre(secondaire: str) -> str:
     return f"Joint des prédalles — dir. {secondaire.upper()} (barres de couture)"
+
+
+def titre_sup(secondaire: str) -> str:
+    return f"Joint des prédalles — dir. {secondaire.upper()}, face supérieure (béton coulé en place seul)"
 
 
 # ============================================================ la couture d'une section
@@ -171,9 +185,10 @@ def _f(cle: str, termes: list, resultat, unite: str, **plus) -> dict:
 # ============================================================ la vérification du joint
 def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
     """Ajoute à ``r`` la vérification du JOINT de chaque section (en-tête du module) : la clé « joint », placée après la
-    face inférieure secondaire ; la hauteur du joint quand elle gouverne ; ``section["joint"]`` (la couture, sa
-    géométrie, sa longueur) ; les statuts, taux et gouvernants de chaque section et de la prédalle recalculés — ceux de
-    la pleine prédalle gardés à part ; les avertissements du joint."""
+    face inférieure secondaire, et « joint_sup » après la supérieure quand un moment la tend ; la hauteur du joint quand
+    elle gouverne ; ``section["joint"]`` (la couture, sa géométrie, sa longueur ; « sup » : la face supérieure, ou None) ;
+    les statuts, taux et gouvernants de chaque section et de la prédalle recalculés — ceux de la pleine prédalle gardés à
+    part ; les avertissements du joint."""
     pr = p["dir_principale"].lower()
     sec = MD.direction_secondaire(pr)
     f = f"inf_{sec}"
@@ -186,6 +201,10 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
         face = s_j["faces"][f]
         face["couches"] = [c] + face["couches"][1:]
         face["yG"] = None
+        # la face supérieure : la peau comprimée est coupée, d = h − h_p − y_G — dit au moteur des dalles par le centre de
+        # gravité, compté depuis le parement à travers la peau (y_G + h_p) : ses formules, une seule copie
+        if not p.get("joint_rempli"):
+            s_j["faces"][f"sup_{sec}"]["yG"] = s_r["grandeurs"][f"yG_sup_{sec}"] + p["h_pre"]
         coutures.append(c)
         termes.append(t)
     r["pleine_predalle"] = {"statut": r["statut"], "taux_max": r["taux_max"], "gouvernant": dict(r["gouvernant"])}
@@ -211,8 +230,8 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
                  direction=sec, principale=False, joint=True)
         s["joint"] = {"face": f, "direction": sec, "auto": s_p.get("couture") is None, "couture": c0, "geometrie": geo,
                       "As": gj[f"As_{f}"], "As_pm": geo["As_pm"], "yG": gj[f"yG_{f}"], "d": gj[f"d_{f}"],
-                      "As_req": gj[f"As_req_{f}"], "As_min": gj[f"As_min_{f}"], "besoin": gj[f"besoin_{f}"],
-                      "etat": gj[f"etat_{f}"], "longueur": lg}
+                      "As_req": gj[f"As_req_{f}"], "As_min": gj[f"As_min_{f}"], "As_min_terme": gj[f"As_min_terme_{f}"],
+                      "besoin": gj[f"besoin_{f}"], "etat": gj[f"etat_{f}"], "longueur": lg, "rempli": bool(p.get("joint_rempli")), "sup": None}
         k = next(n for n, x in enumerate(s["verifications"]) if x["cle"] == f)
         s["verifications"].insert(k + 1, v)
         # la HAUTEUR du joint : sa famille (le moment de la face, y_G du joint) — la ligne « Hauteur » la prend quand elle
@@ -231,6 +250,7 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
                                           formules=[_f("hu_min", [_t("M", M_j, "kN·m"), _t("alpha_b", gj["alpha_b"], "N/mm²"),
                                                                  _t("b", gj["b"] * 10.0, "mm"), _t("mu", gj["mu"])], hu_j, "cm"),
                                                     _f("h_min", [_t("hu_min", hu_j, "cm"), _t("yG", gj[f"yG_{f}"], "cm")], h_j, "cm")])
+        _face_superieure(p, s, sj, sec)
         s["statut"] = MD.fusion_statuts(*(x["etat"] for x in s["verifications"]))
         gouv = max(s["verifications"], key=lambda x: x["taux"])
         s["taux_max"], s["gouvernant"] = gouv["taux"], gouv["cle"]
@@ -239,6 +259,47 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
     r["statut"] = MD.fusion_statuts(*(s["statut"] for s in r["sections"]))
     r["gouvernant"] = {"section": i_g, "nom": r["sections"][i_g]["nom"], "cle": v_g["cle"], "titre": v_g["titre"], "taux": v_g["taux"]}
     r["avertissements"] += _avertissements(p, r)
+
+
+def _face_superieure(p: dict, s: dict, sj: dict, sec: str) -> None:
+    """La face SUPÉRIEURE secondaire au joint (BETO-01), ajoutée à la section ``s`` : la vérification « joint_sup » —
+    d = h − h_p − y_G, puis les formules du moteur des dalles, lues dans ``sj`` (la section calculée au joint) — et sa
+    hauteur, h_u,min(M) + y_G ≤ h − h_p, quand elle est la plus chargée. Rien sans moment qui tende la face, ni quand les
+    joints sont remplis (``joint_rempli`` : l'épaisseur totale, la vérification de la pleine prédalle)."""
+    f = f"sup_{sec}"
+    g, gj = s["grandeurs"], sj["grandeurs"]
+    M = gj[f"M_{f}"]
+    if p.get("joint_rempli") or not M > 0:
+        return
+    h_c, yG = p["h"] - p["h_pre"], g[f"yG_{f}"]
+    k = next(n for n, x in enumerate(s["verifications"]) if x["cle"] == f)
+    vj = next(x for x in sj["verifications"] if x["cle"] == f)
+    pleine = s["verifications"][k]["formules"]               # (les axes des couches et leur centre de gravité : les mêmes)
+    d = _f("d_joint", [_t("h", g["h"], "cm"), _t("h_pre", p["h_pre"], "cm"), _t("yG", yG, "cm")], gj[f"d_{f}"], "cm")
+    s["verifications"].insert(k + 1, dict(
+        vj, cle=CLE_SUP, titre=titre_sup(sec), joint=True,
+        formules=[x for x in pleine if x["cle"] == "e"] + [d] + [x for x in pleine if x["cle"] == "yG"]
+        + [x for x in vj["formules"] if x["cle"] != "d"]))
+    hu = MD._hu_min(M, gj["alpha_b"], gj["b"], gj["mu"])
+    h_min = hu + yG
+    etat_h = MD.OK if h_min <= h_c else MD.NOK
+    s["joint"]["sup"] = {"face": f, "h": h_c, "M": M, "As": gj[f"As_{f}"], "As_pm": gj[f"As_pm_{f}"], "yG": yG, "d": gj[f"d_{f}"],
+                         "As_req": gj[f"As_req_{f}"], "As_min": gj[f"As_min_{f}"], "As_min_terme": gj[f"As_min_terme_{f}"],
+                         "besoin": gj[f"besoin_{f}"], "etat": gj[f"etat_{f}"], "hu_min": hu, "h_min": h_min, "etat_hauteur": etat_h}
+    g.update({"M_joint_sup": M, "yG_joint_sup": yG, "d_joint_sup": gj[f"d_{f}"], "As_joint_sup": gj[f"As_{f}"],
+              "As_req_joint_sup": gj[f"As_req_{f}"], "As_min_joint_sup": gj[f"As_min_{f}"], "besoin_joint_sup": gj[f"besoin_{f}"],
+              "etat_joint_sup": gj[f"etat_{f}"], "hu_min_joint_sup": hu, "h_min_joint_sup": h_min, "etat_hauteur_joint_sup": etat_h})
+    # la HAUTEUR : sa limite n'est pas h mais h − h_p — la plus CHARGÉE des familles porte la ligne « Hauteur »
+    kh = next(n for n, x in enumerate(s["verifications"]) if x["cle"] == "hauteur")
+    hv = s["verifications"][kh]
+    if h_min / h_c > hv["taux"] + 1e-12:
+        s["verifications"][kh] = dict(
+            hv, valeur=h_min, limite=h_c, taux=h_min / h_c, etat=etat_h,
+            motifs=[] if etat_h == MD.OK else ["hauteur_insuffisante"], face=CLE_SUP, joint=True,
+            formules=[_f("hu_min", [_t("M", M, "kN·m"), _t("alpha_b", gj["alpha_b"], "N/mm²"), _t("b", gj["b"] * 10.0, "mm"),
+                                    _t("mu", gj["mu"])], hu, "cm"),
+                      _f("h_min", [_t("hu_min", hu, "cm"), _t("yG", yG, "cm")], h_min, "cm"),
+                      _f("h_coule", [_t("h", g["h"], "cm"), _t("h_pre", p["h_pre"], "cm")], h_c, "cm")])
 
 
 def termes_pose(principales: list, h_pre: float, d: float, pr: str) -> list:

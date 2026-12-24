@@ -52,6 +52,7 @@ from beton import treillis as TRB  # noqa: E402
 from beton.dalle import moteur as MD  # noqa: E402
 from beton.predalle import entree as E  # noqa: E402
 from beton.predalle import fichier as FI  # noqa: E402
+from beton.predalle import joint as JO  # noqa: E402
 from beton.predalle import moteur as M  # noqa: E402
 
 OK, KO = [], []
@@ -570,11 +571,14 @@ def _fr(x, nd=1):
 
 def pleine(es):
     """La section telle que l'écran Streamlit la calcule — SANS LE JOINT (lot 5, 14/11/2026 : beton/predalle/joint.py
-    vérifie une seconde fois la direction secondaire, au joint de deux prédalles ; l'écran ne le fait pas) : la
-    vérification « joint » retirée, la hauteur, le statut, le taux et le gouvernant de la PLEINE prédalle, que le moteur
-    garde (``pleine_predalle``) ; ses grandeurs sont celles du moteur des dalles, inchangées."""
+    vérifie une seconde fois la direction secondaire, au joint de deux prédalles ; l'écran ne le fait pas) : les
+    vérifications du joint retirées, la hauteur, le statut, le taux et le gouvernant de la PLEINE prédalle, que le moteur
+    garde (``pleine_predalle``) ; ses grandeurs sont celles du moteur des dalles, inchangées. ÉCART ASSUMÉ, étendu par
+    l'audit du 23/12/2026 (BETO-01) : sous un moment qui tend la face supérieure secondaire, la peau comprimée est coupée
+    au joint ; l'écran Streamlit garde l'épaisseur totale (non conservatif : 97 % pour 165 % au joint, h 20 / h_p 6,
+    M_x,sup = 33) — « joint_sup » n'y a pas de pendant."""
     pp = es["pleine_predalle"]
-    verifs = [pp["hauteur"] if v["cle"] == "hauteur" else v for v in es["verifications"] if v["cle"] != "joint"]
+    verifs = [pp["hauteur"] if v["cle"] == "hauteur" else v for v in es["verifications"] if v["cle"] not in (JO.CLE, JO.CLE_SUP)]
     return dict(es, verifications=verifs, statut=pp["statut"], taux_max=pp["taux_max"], gouvernant=pp["gouvernant"])
 
 
@@ -1007,6 +1011,9 @@ FORMULES = {
     "hu_min": lambda t: math.sqrt(t["M"] * 1e6 / (t["alpha_b"] * t["b"] * t["mu"])) / 10,
     "h_min": lambda t: t["hu_min"] + t["yG"],
     "d": lambda t: t["h"] - t["yG"],
+    # la face supérieure au joint (BETO-01, 23/12/2026) : le béton coulé en place seul
+    "d_joint": lambda t: t["h"] - t["h_pre"] - t["yG"],
+    "h_coule": lambda t: t["h"] - t["h_pre"],
     "yG": lambda t: sum(a * e for a, e in t.values()) / sum(a for a, _ in t.values()),
     "As": lambda t: t["As_pm"] * t["b"] / 100,
     "As_req": lambda t: t["M"] * 1e6 / (t["fyd"] * t["k"] * t["d"] * 10) if t["M"] > 0 else 0.0,
@@ -1044,7 +1051,8 @@ chk(f"« formule = valeurs = résultat » : les {n_formules} formules (dont {n_a
     "à partir de leurs seuls termes, et valeur / limite = taux", not fautes and n_formules > 1500 and n_axes > 300, fautes[:4])
 doc = lire("docs", "beton", "PREDALLE_MOTEUR.md")
 manque_doc = [k for k in ("h_pre", "h_coule", "e_auto", "pose", "base_hors_predalle", "croisement_sur_predalle", "predalle",
-                          "sur_predalle", "superieure", "joint", "couture", "pleine_predalle") if f"`{k}`" not in doc or k not in (M.__doc__ + M.pose.__doc__)]
+                          "sur_predalle", "superieure", "joint", "couture", "pleine_predalle", "joint_sup", "joint_rempli")
+              if f"`{k}`" not in doc or k not in (M.__doc__ + M.pose.__doc__)]
 chk("ce que le moteur prédalle ajoute (h_pre, h_coule, e_auto, pose, avertissements, le joint et sa couture, la pleine "
     "prédalle gardée) est nommé dans sa docstring ET dans docs/beton/PREDALLE_MOTEUR.md", not manque_doc, manque_doc)
 

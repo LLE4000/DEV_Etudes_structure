@@ -1,0 +1,222 @@
+# -*- coding: utf-8 -*-
+"""L'audit du 23/12/2026, béton armé (constats BETO-01 à BETO-11) : pour chaque constat, l'état qui était faux, ses bornes et
+une relation générale balayée sur des états tirés au sort (graines fixes). Les valeurs attendues sont calculées ICI, à la
+main, sans rien reprendre des moteurs ; chaque contrôle rougit quand on retire sa correction (essayé dans une copie
+détachée : le rapport du lot).
+
+BETO-01 · prédalle, le joint sous un moment qui tend la face SUPÉRIEURE secondaire (M_x,sup, principale Y). Le bas est
+  comprimé ; au joint, la peau y est coupée : d = h − h_p − y_G, A_s,req = M / (f_yd·0,9·d), h_u,min(M) + y_G ≤ h − h_p.
+    h 20, h_p 6, treillis 10/10/100/100 (785,4 mm²/m), C30/37, B500, γs 1,5, c 3, jeu 1, arrondi 0,5 ; M_x,sup = 33 :
+    fils X posés sur les fils Y : 3 + 1,0 + 0,5 = 4,5 cm, + 1 (jeu) = 5,5 cm = y_G ;
+    pleine prédalle : d = 20 − 5,5 = 14,5 cm ; 33·10⁶ / (333,3 × 0,9 × 145) = 758,6 mm² → 96,6 % ;
+    au joint :        d = 20 − 6 − 5,5 = 8,5 cm ; 33·10⁶ / (333,3 × 0,9 × 85) = 1 294,1 mm² → 164,8 % ;
+    hauteur :         h_u,min = √(33·10⁶ / (12,96 × 1000 × 0,1709)) / 10 = 12,21 cm ; 12,21 + 5,5 = 17,71 > 14 cm → 126,5 %.
+
+    /usr/bin/python3.12 tests/test_audit2_beton.py
+"""
+import base64
+import copy
+import html
+import json
+import math
+import os
+import random
+import re
+import subprocess
+import sys
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RACINE)
+
+from api_web import commun as C  # noqa: E402
+from api_web import dalle as DL  # noqa: E402
+from api_web import dalle_positions as POS  # noqa: E402
+from beton.dalle import moteur as MD  # noqa: E402
+from beton.predalle import moteur as MP  # noqa: E402
+
+OK, KO = [], []
+S = ["sections", 0]
+CLASSES = json.load(open(os.path.join(RACINE, "beton_classes.json"), encoding="utf-8"))
+
+
+def chk(nom, cond, info=""):
+    """Un contrôle : ``cond`` est une fonction (ce qui lève est un échec, dit) ou une valeur."""
+    try:
+        bon = bool(cond() if callable(cond) else cond)
+    except Exception as e:  # noqa: BLE001 — une clé absente (la correction retirée) est un contrôle rouge, pas un arrêt
+        bon, info = False, f"{type(e).__name__} : {e}"
+    (OK if bon else KO).append((nom, info))
+    print(("OK   " if bon else "KO   ") + nom + ("" if bon else f"  | {str(info)[:300]}"))
+
+
+def essai(fonction):
+    """Le résultat d'une préparation, ou None si elle lève : ses contrôles rougissent, la suite continue."""
+    try:
+        return fonction()
+    except Exception as e:  # noqa: BLE001
+        print(f"     (préparation impossible : {type(e).__name__} : {e})")
+        return None
+
+
+def refus(f):
+    """Le message du refus (ValueError), ou « » si rien n'est refusé."""
+    try:
+        f()
+        return ""
+    except ValueError as err:
+        return str(err)
+
+
+def proche(a, b, tol=1e-9):
+    return abs(float(a) - float(b)) <= tol * max(1.0, abs(float(a)), abs(float(b)))
+
+
+def net(fragment):
+    """Le texte d'un fragment HTML, comme l'œil le lit."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", fragment)))
+
+
+def note_texte(module, etat):
+    """Le texte de la note PDF (pdftotext), les lignes et les espaces insécables ramenés à des espaces."""
+    f = module.telecharger(copy.deepcopy(etat), "note_pdf", {"nom": "essai", "date": "24/12/2026"})
+    t = subprocess.run(["pdftotext", "-layout", "-", "-"], input=base64.b64decode(f["base64"]), capture_output=True, check=True).stdout
+    return re.sub(r"\s+", " ", t.decode("utf-8"))
+
+
+# ====================================================================== BETO-01
+def predalle(h, h_p, *saisies):
+    """Une prédalle saisie comme à l'écran (api_web/dalle.modifier), direction principale Y ; chaque saisie doit passer."""
+    e = DL.nouvel_etat()
+    for chemin, valeur in ((["type"], "predalle"), (["h"], str(h)), (["h_pre"], C.nb(h_p)), *saisies):
+        m = DL.modifier(e, chemin, valeur)
+        assert m is None, (chemin, valeur, m)
+    return e
+
+
+def section(e):
+    return DL._calculer(DL._actif(e))["sections"][0]
+
+
+def verif(s, cle):
+    return next((v for v in s["verifications"] if v["cle"] == cle), None)
+
+
+def au_joint(e, s):
+    """(A_s,req mm² sur la bande, hauteur demandée cm) de la face supérieure X au joint, À LA MAIN : le béton coulé en place
+    seul — y_G lu dans la géométrie posée (l'axe de calcul de chaque couche, pondéré de sa section)."""
+    d = DL._actif(e)
+    b, h_c, M = float(d["b"]), d["h"] - d["h_pre"], d["sections"][0]["Mx_sup"]
+    cs = s["faces"]["sup_x"]["couches"]
+    yG = sum(c["As_pm"] * c["e"] for c in cs) / sum(c["As_pm"] for c in cs)
+    k = CLASSES[d["beton"]]
+    hu = math.sqrt(M * 1e6 / (k["alpha_b"] * b * 10 * k[f"mu_a{d['fyk']}"])) / 10
+    return M * 1e6 / (d["fyk"] / d["gamma_s"] * 0.9 * max(h_c - yG, 0.1) * 10), hu + yG, h_c
+
+
+print("\n=== BETO-01 · prédalle : la face supérieure secondaire vérifiée au joint, dans le béton coulé en place seul ===")
+e1 = predalle(20, 6, (S + ["Mx_sup"], "33"))
+s1, r1 = section(e1), DL.resultat(copy.deepcopy(e1))
+t1 = net(r1["resultat"])
+chk("BETO-01 · l'état du constat (h 20, h_p 6, M_x,sup = 33) : au joint d = 20 − 6 − 5,5 = 8,5 cm, A_s,req = 1 294,1 mm² pour "
+    "785,4 posés : 164,8 %, NON conforme (avant : 96,6 %, « Conforme », rien au joint) ; la pleine prédalle garde ses 758,6 mm²",
+    lambda: proche(s1["grandeurs"]["d_joint_sup"], 8.5) and proche(s1["grandeurs"]["As_req_joint_sup"], 33e6 / (500 / 1.5 * 0.9 * 85))
+    and proche(verif(s1, "joint_sup")["taux"], 1294.1176470588234 / (math.pi * 25 * 10)) and verif(s1, "joint_sup")["etat"] == "nok"
+    and s1["statut"] == "nok" and s1["gouvernant"] == "joint_sup" and s1["pleine_predalle"]["statut"] == "ok"
+    and proche(s1["grandeurs"]["As_req_sup_x"], 33e6 / (500 / 1.5 * 0.9 * 145)))
+chk("BETO-01 · la hauteur au joint : h_u,min + y_G = 12,21 + 5,5 = 17,71 cm pour h − h_p = 14 cm coulés : 126,5 %, et elle "
+    "porte la ligne « Hauteur » (avant : 17,7 ≤ 20)",
+    lambda: verif(s1, "hauteur")["face"] == "joint_sup" and verif(s1, "hauteur")["limite"] == 14.0 and verif(s1, "hauteur")["etat"] == "nok"
+    and proche(verif(s1, "hauteur")["taux"], (math.sqrt(33e6 / (12.96 * 1000 * 0.1709)) / 10 + 5.5) / 14.0))
+chk("BETO-01 · l'écran le dit partout : la ligne « Joint X, face supérieure » (165 %), la ligne Hauteur « > h − h_p = 14 cm · joint X », "
+    "le résumé « Non conforme · joint X, face supérieure », la fenêtre de calcul « d = h − h_p − y_G = 20 − 6 − 5,5 = 8,5 cm »",
+    lambda: "Joint X, face supérieure165 %As,néc = 1 294 > As = 785 mm²" in t1.replace("\u202f", " ").replace("\xa0", " ")
+    and "= 17,7 cm > h − hp = 14 cm · joint X" in t1.replace("\xa0", " ")
+    and r1["resume"]["statut"] == "Non conforme" and r1["resume"]["gouvernant"].endswith("joint X, face supérieure")
+    and "d=h − hp − yG=20 − 6 − 5,5=8,5 cm" in net(r1["volets"][r1["volets"].index('id="ck-s0-joint_sup"'):]).replace("\xa0", " "), t1[:400])
+n1 = essai(lambda: note_texte(DL, e1))
+chk("BETO-01 · la note le dit et se refait à la main : « Béton coulé en place seul : d = 20 − 6 − 5,5 = 8,5 cm », « Au joint X : 785 mm² "
+    "< section d'armature requise : 1294 mm² », « Béton coulé en place : 14 cm < hauteur minimale au joint : 17,7 cm », NON VÉRIFIÉ",
+    lambda: all(x in n1 for x in ("Béton coulé en place seul : d = 20 − 6 − 5,5 = 8,5 cm", "Au joint X : 785 mm² < section d'armature requise : 1294 mm²",
+                                  "Béton coulé en place : 14 cm < hauteur minimale au joint : 17,7 cm", "NON VÉRIFIÉ")), n1 and n1[:300])
+e1r = copy.deepcopy(e1)
+m1r = DL.modifier(e1r, ["joint_rempli"], True)
+s1r = section(e1r)
+n1r = essai(lambda: note_texte(DL, e1r))
+chk("BETO-01 · la case « Joints ≥ 40 mm, remplis » (éteinte par défaut, sa clé alors absente) rend l'épaisseur totale — 96,6 %, "
+    "conforme, aucune vérification « joint_sup » — et s'écrit : fenêtre de calcul, note (à côté de la hauteur utile)",
+    lambda: m1r is None and "joint_rempli" not in DL._actif(e1) and verif(s1r, "joint_sup") is None and s1r["statut"] == "ok"
+    and proche(s1r["taux_max"], s1["pleine_predalle"]["taux_max"])
+    and 'data-chemin="joint_rempli" data-sorte="case"' in r1["donnees"]
+    and "Joints ≥ 40 mm, remplis de béton coulé en place" in net(DL.resultat(copy.deepcopy(e1r))["volets"])
+    and "Hauteur utile — joints ≥ 40 mm, remplis de béton coulé en place" in n1r and "Au joint X : 785 mm² <" not in n1r)
+chk("BETO-01 · la case décochée retire sa clé ; refusée sur une dalle coulée en place et pour autre chose que oui ou non ; une "
+    "prédalle qui devient coulée la perd",
+    lambda: DL.modifier(e1r, ["joint_rempli"], "x") and DL.modifier(DL.nouvel_etat(), ["joint_rempli"], True)
+    and DL.modifier(e1r, ["type"], "coulee") is None and "joint_rempli" not in DL._actif(e1r)
+    and (lambda e: DL.modifier(e, ["joint_rempli"], True) is None and DL.modifier(e, ["joint_rempli"], False) is None
+         and DL._actif(e) == DL._actif(e1))(copy.deepcopy(e1)))
+sans = [section(predalle(20, 6, (S + [k], "30"))) for k in ("Mx_inf", "My_inf", "My_sup")]
+chk("BETO-01 · sans moment qui tende la face supérieure SECONDAIRE, rien de plus : aucune vérification « joint_sup » sous M_x,inf, "
+    "M_y,inf ou M_y,sup, et la hauteur garde h pour limite",
+    lambda: all(verif(s, "joint_sup") is None and verif(s, "hauteur")["limite"] == 20.0 and s["joint"]["sup"] is None for s in sans))
+chk("BETO-01 · sur appui dans la direction principale, l'épaisseur totale suppose l'intervalle entre prédalles rempli : l'hypothèse "
+    "est écrite (fenêtre de calcul, note) dès que M_y,sup tend cette face, et pas sinon",
+    lambda: "Sur appui, intervalle entre prédalles rempli de béton" in net(DL.resultat(predalle(20, 6, (S + ["My_sup"], "20")))["volets"])
+    and "Hauteur utile — sur appui, intervalle entre prédalles rempli de béton" in note_texte(DL, predalle(20, 6, (S + ["My_sup"], "20")))
+    and "intervalle entre prédalles" not in net(r1["volets"]))
+
+# la relation générale : sous M⁻, le joint EST la face supérieure d'une dalle d'épaisseur h − h_p (les mêmes armatures) ; et
+# aucune prédalle dite conforme ne dépasse ce que le recalcul à la main demande au joint
+rnd = random.Random(20261223)
+TREILLIS = ("8/8/150/150", "10/10/150/150", "10/10/100/100", "12/12/150/150", "12/12/100/100")
+ecarts, tort, n_nok, monte = [], [], 0, []
+for _ in range(400):
+    h, h_p, M = rnd.choice((16, 18, 20, 22, 25, 28)), rnd.choice((4, 5, 6, 6.5, 7, 8)), round(rnd.uniform(2, 45), 1)
+    sup = [(S + ["nappes", "sup", "treillis"], rnd.choice(TREILLIS)), (S + ["Mx_sup"], C.nb(M)), (S + ["Mx_inf"], C.nb(round(rnd.uniform(0, 12), 1)))]
+    if rnd.random() < 0.3:
+        sup.append((S + ["faces", "sup_x", "couches", "+"], "1"))
+    e = predalle(h, h_p, *sup)
+    s = section(e)
+    req, h_min, h_c = au_joint(e, s)
+    v = verif(s, "joint_sup")
+    if v is None or not proche(s["grandeurs"].get("As_req_joint_sup", -1), req) or not proche(s["grandeurs"].get("h_min_joint_sup", -1), h_min):
+        ecarts.append((h, h_p, M, req, s["grandeurs"].get("As_req_joint_sup")))
+    n_nok += s["statut"] == "nok"
+    if s["statut"] == "ok" and (req > s["grandeurs"]["As_sup_x"] + 1e-9 or h_min > h_c + 1e-9):
+        tort.append((h, h_p, M, s["taux_max"]))
+    if isinstance(h_p, int) and h - h_p >= 5 and v:
+        # la même face supérieure, dans une dalle coulée d'épaisseur h − h_p : la même section d'acier, la même hauteur
+        d = {k: x for k, x in POS.pour_moteur(DL._actif(e)).items() if k not in ("h_pre", "pas_couture", "joint_rempli")}
+        d.update(h=h - h_p, sections=[{k: x for k, x in dict(d["sections"][0], Mx_inf=0.0).items() if k != "couture"}])
+        g = MD.verifier(d)["sections"][0]["grandeurs"]
+        if not (proche(g["As_req_sup_x"], s["grandeurs"]["As_req_joint_sup"]) and proche(g["h_min"], s["grandeurs"]["h_min_joint_sup"])):
+            ecarts.append(("dalle", h, h_p, M, g["As_req_sup_x"]))
+chk(f"BETO-01 · 400 prédalles tirées au sort : la face supérieure au joint demande ce que le recalcul à la main demande, et ce qu'une "
+    f"dalle d'épaisseur h − h_p demanderait ({n_nok} non conformes)", not ecarts and 50 < n_nok < 390, ecarts[:3])
+chk("BETO-01 · aucune des 400 n'est dite conforme quand le joint ne tient pas (avant : 189 sur 400 conformes ne tenaient pas)", not tort, tort[:3])
+for h in (18, 20, 25):
+    t_ = [verif(section(predalle(h, h_p, (S + ["Mx_sup"], "15"))), "joint_sup") for h_p in (3, 4, 5, 6, 7, 8)]
+    monte.append(all(v is not None for v in t_) and all(a["taux"] <= b["taux"] + 1e-12 for a, b in zip(t_, t_[1:])))
+chk("BETO-01 · monotonie : à h égal, une peau plus épaisse ne détend jamais le joint sous M⁻ (h 18, 20, 25 ; h_p de 3 à 8)", all(monte), monte)
+etoiles = []
+for M in (12, 18, 24, 30):
+    e = predalle(22, 6, (S + ["Mx_sup"], str(M)), (S + ["nappes", "sup", "mode"], "barres"))
+    opt = next((c for c in POS.candidats_base(DL._actif(e), 0, "sup_x", ("barres",)) if c["optimal"]), None)
+    if opt:
+        DL.choisir_section(e, "sup_x-0", opt["nom"])
+        etoiles.append((M, opt["nom"], verif(section(e), "joint_sup")))
+chk("BETO-01 · le sélecteur de la face supérieure secondaire compte le joint : l'armature proposée (★) y tient aussi",
+    lambda: len(etoiles) >= 3 and all(v["etat"] == "ok" for _, _, v in etoiles), [(a, b, v and round(v["taux"], 3)) for a, b, v in etoiles])
+chk("BETO-01 · une dalle coulée en place n'a ni joint ni « joint_sup » : ses vérifications sont celles d'avant",
+    lambda: [v["cle"] for v in section((lambda e: DL.modifier(e, S + ["Mx_sup"], "33") or e)(DL.nouvel_etat()))["verifications"]]
+    == ["hauteur", "inf_y", "inf_x", "sup_y", "sup_x"])
+chk("BETO-01 · le moteur seul : « joint_rempli » contrôlée (vrai ou faux), vrai gardé, faux et null absents de la prédalle relue",
+    lambda: "joint_rempli" not in MP.normaliser({"joint_rempli": False}) and "joint_rempli" not in MP.normaliser({"joint_rempli": None})
+    and MP.normaliser({"joint_rempli": True})["joint_rempli"] is True
+    and all(refus(lambda x=x: MP.normaliser({"joint_rempli": x})) for x in ("oui", 1, 0)))
+
+
+print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+for nom, info in KO:
+    print("   -", nom, "|", str(info)[:200])
+sys.exit(1 if KO else 0)
