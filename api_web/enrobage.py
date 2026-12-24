@@ -5,13 +5,14 @@ feu, valeur retenue), le sélecteur de la largeur au feu et les vues (le détail
 l'écran) — rendus en fragments HTML.
 
 Le calcul est celui du moteur ``beton/enrobage`` (extrait de l'écran Streamlit modules/enrobage.py, dont il reproduit
-les résultats, les effets de bord et l'affichage — tests/test_enrobage_moteur.py — SAUF trois écarts voulus depuis le
-10/11/2026 : les distances au feu des poteaux et des voiles viennent de la norme, par ``beton/bibliotheque/feu.py``, et
-aucun étrier n'est retiré de a pour une dalle ou un voile). Ce module est MASQUÉ de l'accueil : le calcul d'enrobage est
-désormais dans la Bibliothèque › Enrobages › Calcul, et un bandeau le dit en tête du résultat (``BANDEAU``). Ce fichier
-MET EN FORME : il ne calcule rien ; il choisit parmi ce que le moteur nomme et compose les phrases. Pas de vérification dans l'écran
-d'origine (aucun enrobage prévu n'y est comparé) : c'est une CONSULTATION (niveau « i »), les barres disent la part de
-chaque exigence dans l'enrobage retenu.
+les résultats, les effets de bord et l'affichage — tests/test_enrobage_moteur.py — SAUF quatre écarts voulus : depuis le
+10/11/2026, les distances au feu des poteaux et des voiles viennent de la norme, par ``beton/bibliotheque/feu.py``, et
+aucun étrier n'est retiré de a pour une dalle ou un voile ; depuis l'audit du 23/12/2026, un étrier plus gros que la
+barre fait c_min,b). Ce module est MASQUÉ de l'accueil : le calcul d'enrobage est désormais dans la Bibliothèque ›
+Enrobages › Calcul, et un bandeau le dit en tête du résultat (``BANDEAU``). Ce fichier MET EN FORME : il ne calcule rien ;
+il choisit parmi ce que le moteur nomme et compose les phrases. Pas de vérification dans l'écran d'origine (aucun
+enrobage prévu n'y est comparé) : c'est une CONSULTATION (niveau « i »), les barres disent la part de chaque exigence
+dans l'enrobage retenu.
 """
 import copy
 import html
@@ -278,12 +279,18 @@ def _pc(t: float) -> int:
     return int(math.floor(min(t, 9.99) * 100 + 0.5))
 
 
+def _qui_b(res: Dict) -> str:
+    """L'armature dont le Ø fait c_min,b, « barre » ou « étrier » (le moteur la nomme : l'étrier plus gros que la barre)."""
+    return M.armature_b(res["element"])[0]
+
+
 def _lignes_dur(res: Dict) -> List[Dict]:
     d = res["durabilite"]
     # « Limite » porte ici la RÉFÉRENCE de la norme (une consultation n'a pas de limite), « Formule » le calcul
     ref = {"c_min_b": "EC2 tab. 4.2", "c_min_dur": "EC2 tab. 4.4N", "plancher": "EC2 éq. (4.2)", "c_min": "EC2 éq. (4.2)",
            "delta_dev": "EC2 §4.4.1.3", "c_nom_dur": "EC2 éq. (4.1)"}
-    rows = [("c_min_b", "c<sub>min,b</sub>", "adhérence", f"Ø de la barre principale = {_mm(d['c_min_b'])}", d["c_min_b"]),
+    qui = "la barre principale" if _qui_b(res) == "barre" else "l'étrier"
+    rows = [("c_min_b", "c<sub>min,b</sub>", "adhérence", f"Ø de {qui} = {_mm(d['c_min_b'])}", d["c_min_b"]),
             ("c_min_dur", "c<sub>min,dur</sub>", f"durabilité · {d['classe_structurale']} / {C.esc(d['classe_exposition'])}",
              f"classe {d['classe_structurale']} × exposition {C.esc(d['classe_exposition'])}", d["c_min_dur"]),
             ("plancher", "10 mm", "minimum absolu", "c<sub>min</sub> ≥ 10 mm", d["plancher"]),
@@ -324,7 +331,7 @@ def _lignes_feu(res: Dict) -> List[Dict]:
 def _fx_dur(res: Dict) -> str:
     d = res["durabilite"]
     lignes = [{"parts": ["c_min,dur", f"tab. 4.4N [{d['classe_structurale']} ; {d['classe_exposition']}]"], "res": f"{_mm(d['c_min_dur'])} mm"},
-              {"parts": ["c_min,b", "Ø"], "res": f"{_mm(d['c_min_b'])} mm"},
+              {"parts": ["c_min,b", "Ø" if _qui_b(res) == "barre" else "Ø_étrier"], "res": f"{_mm(d['c_min_b'])} mm"},
               {"parts": ["c_min", "max(c_min,b ; c_min,dur + Δc_dur ; 10)",
                          f"max({_mm(d['c_min_b'])} ; {_mm(d['c_min_dur'])} + 0 ; 10)"], "res": f"{_mm(d['c_min'])} mm"},
               {"parts": ["c_nom,dur", "c_min + Δc_dev", f"{_mm(d['c_min'])} + {_mm(d['delta_dev'])}"], "res": f"{_mm(d['c_nom'])} mm"}]
@@ -412,7 +419,7 @@ def _fenetres(res: Dict, nom: str) -> str:
 def _synthese(res: Dict) -> str:
     """La décomposition sous le verdict : les termes de c_min (le gouvernant marqué), puis la tolérance."""
     d = res["durabilite"]
-    cases = [("c_min_b", f"c<sub>min,b</sub> · Ø barre", d["c_min_b"]),
+    cases = [("c_min_b", f"c<sub>min,b</sub> · Ø {_qui_b(res)}", d["c_min_b"]),
              ("c_min_dur", f"c<sub>min,dur</sub> · {d['classe_structurale']} / {C.esc(d['classe_exposition'])}", d["c_min_dur"]),
              ("delta_dur", "Δc<sub>dur</sub> · γ, st, add", 0),
              ("plancher", "minimum absolu", d["plancher"]),

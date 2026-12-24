@@ -1550,15 +1550,35 @@ def _phi_max(p: Dict, cle: str) -> int:
     return max((int(li["d"]) for s in p["sections"] for li in s[cle]), default=int(EN.LIT_DEFAUT["d"]))
 
 
+def _couples(etat: Dict, p: Dict) -> List:
+    """Les barres dont l'enrobage dépend, pour UNE valeur écrite dans toute la poutre (audit du 23/12/2026, BETO-09) :
+    [[Ø de la barre, Ø de l'étrier, où], …], la plus grosse d'abord. Par section, le premier lit inférieur (au feu, la
+    barre la plus fine commande : c = a − Ø/2 − Ø_étrier) et la plus grosse barre (l'adhérence), avec l'étrier qui place
+    ses lits. « où » nomme les sections, rien quand toutes portent ce couple. Le plus gros Ø de la poutre et son plus
+    gros étrier ne sont le couple d'aucune barre : au feu, ils laissaient les autres sections trop près du parement."""
+    noms: Dict = {}
+    for s in p["sections"]:
+        e = int(G.diametre_etrier(s["etriers"]))
+        for d in {int(s["inf"][0]["d"]), max(int(li["d"]) for f in ("inf", "sup") for li in s[f])}:
+            noms.setdefault((d, e), []).append(str(s["nom"]))
+    de = f"{p.get('nom') or 'poutre'}, " if len(etat["poutres"]) > 1 else ""
+    return [[d, e, "" if len(n) == len(p["sections"]) else f"{de}section{'s' if len(n) > 1 else ''} {', '.join(n)}"]
+            for (d, e), n in sorted(noms.items(), reverse=True)]
+
+
 def bibliotheque_prefill(etat: Dict) -> Dict:
     """Le panneau « Bibliothèque » d'une note de poutres ouvre la bibliothèque béton armé sur les ENROBAGES, préremplie
-    avec ce que la poutre ouverte sait : l'élément, le béton, le plus gros Ø des lits et des cadres, la largeur ; les
-    ancrages, les bétons, les aciers et les sections reçoivent aussi leurs paramètres. L'écran peut tout changer
-    ensuite (ses paramètres priment, api_web/routeur.bibliotheque) ; rien n'est écrit dans la poutre."""
+    avec ce que la poutre ouverte sait : l'élément, le béton, la largeur, et les barres de ses sections (``_couples`` :
+    la rubrique montre celle qui gouverne) ; les ancrages, les bétons, les aciers et les sections reçoivent aussi leurs
+    paramètres. L'écran peut tout changer ensuite (ses paramètres priment, api_web/routeur.bibliotheque) ; rien n'est
+    écrit dans la poutre."""
     p = _poutre(etat)
     phi = max(_phi_max(p, "inf"), _phi_max(p, "sup"))
+    couples = _couples(etat, p)
+    d, e, _ = couples[0]
     return {"bibliotheque": "beton", "rubrique": "enrobages",
-            "params": {"enrobages": {"element": "poutre", "classe": p["beton"], "phi": phi, "phi_etrier": _phi_max(p, "etriers"), "b": int(round(p["b"] * 10))},
+            "params": {"enrobages": {"element": "poutre", "classe": p["beton"], "phi": d, "phi_etrier": e, "couples": couples, "couple": f"{d}/{e}",
+                                     "b": int(round(p["b"] * 10))},
                        "ancrages": {"classe": p["beton"], "fyk": p["fyk"], "phi": phi},
                        "betons": {"classe": p["beton"]}, "aciers": {"nuance": f"B{p['fyk']}B"}, "sections": {"d": phi}}}
 

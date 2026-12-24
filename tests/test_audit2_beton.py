@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""L'audit du 23/12/2026, béton armé (constats BETO-01 à BETO-11) : pour chaque constat, l'état qui était faux, ses bornes et
-une relation générale balayée sur des états tirés au sort (graines fixes). Les valeurs attendues sont calculées ICI, à la
+"""L'audit du 23/12/2026, béton armé, les PRÉDALLES : pour chaque constat, l'état qui était faux, ses bornes et une
+relation générale balayée sur des états tirés au sort (graines fixes). Les valeurs attendues sont calculées ICI, à la
 main, sans rien reprendre des moteurs ; chaque contrôle rougit quand on retire sa correction (essayé dans une copie
 détachée : le rapport du lot).
 

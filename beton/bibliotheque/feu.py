@@ -148,6 +148,11 @@ PORTEES = (("une", "une direction"), ("deux_15", "deux directions, l_y/l_x ≤ 1
 # §5.7.3(1) : pour une dalle continue (une ou deux directions), les valeurs des COLONNES 2 ET 4 du tableau 5.8 —
 # l'épaisseur h_s et la distance a de la colonne « deux directions, l_y/l_x ≤ 1,5 »
 COLONNE_DALLE_CONTINUE = "deux_15"
+# les dalles dont les DEUX nappes portent : a est la distance à l'axe du lit INFÉRIEUR, le plus proche du feu (deux
+# directions : §5.7.2(2) ; plancher-dalle : §5.7.4). Une dalle continue porte dans une ou deux directions (§5.7.3(1)) et
+# la rubrique ne demande pas laquelle : le lit inférieur, du côté sûr. Dans une dalle à UNE direction, la nappe
+# extérieure n'est que la répartition : a se mesure à l'axe des barres principales, derrière elle
+PORTEES_LIT_INFERIEUR = ("deux_15", "deux_20", "continue", "plancher_dalle")
 
 NOTE_8_BARRES = "** au moins 8 barres longitudinales"
 NOTE_ETOILE = "* l'enrobage exigé par l'EN 1992-1-1 gouverne normalement"
@@ -225,6 +230,7 @@ TABLEAUX = {
     "5.8": {"titre": "Dalles pleines sur appuis simples, portant dans une ou deux directions", "clause": "§5.7.2", "critere": "REI",
             "dimension": ("h_s", "épaisseur"),
             "notes": (NOTE_ETOILE, "h_s : épaisseur de la dalle, revêtement de sol incombustible compris (critères E et I)",
+                      "deux directions : a est la distance à l'axe des armatures du lit inférieur (§5.7.2(2))",
                       "dalle continue (§5.7.3) : h_s et la distance a de la colonne « deux directions, l_y/l_x ≤ 1,5 »",
                       NOTE_NOMINAL, NOTE_INTERPOLATION),
             "conditions": CONDITIONS_DALLE["deux"] + CONDITIONS_DALLE["continue"]},

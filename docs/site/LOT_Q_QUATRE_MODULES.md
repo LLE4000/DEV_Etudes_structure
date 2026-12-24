@@ -496,7 +496,8 @@ elle, ne donnait rien pour les poteaux et les voiles (« non transcrits »).
   - **« Tableaux »** — les tableaux de référence, la case de la situation allumée : durabilité (4.4N) et feu (le
     tableau entier de l'élément et de sa variante) ; un clic sur une case règle les paramètres.
   Les deux onglets partagent les mêmes paramètres (l'adresse les garde). Pour une dalle ou un voile, aucun étrier n'est
-  retiré de a (le champ devient « Ø de la nappe extérieure », 0 par défaut).
+  retiré de a (le champ devient « Ø de la nappe extérieure », 0 par défaut) ; depuis le 24/12/2026, une dalle dont les deux
+  nappes portent se lit à l'axe de cette nappe, son lit inférieur (`BIBLIOTHEQUES.md` § 9).
 - **L'ancien module « Enrobage »** (masqué de l'accueil depuis le 09/11) n'est plus le lieu du calcul : sa page reste
   servie pour les notes existantes, ne porte plus de valeur fausse (ses tableaux de feu sont lus dans le moteur vérifié,
   une seule source), et un bandeau y dit « Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages ›

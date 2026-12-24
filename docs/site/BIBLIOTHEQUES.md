@@ -623,9 +623,16 @@ fournir).
   `min(1240px, 100vw − 32px)` et presque toute la hauteur ; au téléphone, une feuille plein écran) qui contient le
   **même gabarit** que la page de la bibliothèque (`construire._gabarit_bibliotheque`, câblé par le même
   `js/biblio.js` ; `js/biblio_note.js` porte ce qui est propre à la note). Le routeur (action « bibliotheque ») rend la
-  rubrique avec les **paramètres connus de la note** — pour la poutre : l'élément « poutre », le béton, le plus gros Ø
-  des lits et des cadres, b ; les ancrages, bétons, aciers et sections reçoivent les leurs — et ouvre les **Enrobages**
+  rubrique avec les **paramètres connus de la note** — pour la poutre : l'élément « poutre », le béton, b et les barres de
+  ses sections ; les ancrages, bétons, aciers et sections reçoivent les leurs — et ouvre les **Enrobages**
   d'abord. Les paramètres changés à l'écran priment ; à chaque ouverture, le panneau repart de la note.
+- **Un enrobage pour toute la poutre** (audit du 23/12/2026, § 9) : « Utiliser cette valeur » l'écrit pour toutes les
+  sections. Le calcul est donc refait pour chaque couple (Ø de la barre, Ø de l'étrier) d'une section — son premier lit
+  inférieur, que le feu commande, et sa plus grosse barre, que l'adhérence commande — et le plus grand c_nom est retenu
+  (`beton/bibliotheque/enrobage.enveloppe`). Le panneau montre ce couple et dit où il est (« section B : Ø 12 /
+  étrier 8 ») ; il change avec la durée au feu ; un Ø changé à la main prime. Le jour où la dalle ou la prédalle ouvrira
+  sa bibliothèque, elle donnera de même un couple par nappe, jamais « le plus gros Ø » : au feu, c'est la barre la plus
+  fine qui commande.
 - Rien du calcul ne change tant qu'on ne clique pas « Utiliser cette valeur » : le routeur nomme la **cible**
   (`bibliotheque_cibles` : le chemin `modifier`, la valeur, le libellé — c_nom en cm dans « c enrobage », la classe
   dans « Béton », la nuance dans « Acier ») ; le bouton dit ce qu'il écrira (« Utiliser cette valeur · c = 2,6 cm »,
@@ -871,3 +878,48 @@ dans `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 8 avec son effet mesuré.
   « acier/resistances.Fv_Rd » (règle de F_v,Rd), « acier/donnees/profiles.json » (sources et fiche d'un profilé),
   « rdm/section_controle » (titre de l'annexe A3 de la note de la Section quelconque) ; la garde a désormais ses deux
   motifs propres (un chemin du dépôt de toute extension, un chemin d'un module du dépôt).
+
+## 9. Audit du 23/12/2026 — les enrobages (corrigé le 24/12/2026)
+
+Trois défauts du même calcul, tous trois venus d'une barre prise pour une autre. Preuves : `tests/test_audit2_enrobages.py`
+(le recalcul à la main est dans son en-tête ; chaque correction retirée le fait rougir).
+
+**L'adhérence se compte au nu de l'armature la plus extérieure (BETO-08, BETO-10, SECT-07).** L'enrobage se mesure à
+l'armature la plus proche du parement, étrier compris (EN 1992-1-1 §4.4.1.1(1)P), et chaque armature demande au moins son
+Ø (§4.4.1.2(3), tableau 4.2). La bibliothèque prenait le Ø de la barre principale devant l'étrier : jusqu'à 16 mm de trop
+sous un petit étrier, et trop peu quand l'étrier ou la nappe extérieure est plus gros que la barre. Règle : **c_min,b =
+max(Ø_ext ; Ø − Ø_ext)**, + 5 mm si d_g > 32 mm — celle que le module Poutres applique déjà ; Ø_ext = 0 (le défaut d'une
+dalle ou d'un voile) ne change aucun nombre.
+
+| Situation (Δc_dev 10) | avant | après |
+|---|---|---|
+| poutre XC1 C25/30, Ø25, étrier 8 | 35 | **27 mm** (la poutre, qui reçoit la valeur, accepte 27 et refuse 26) |
+| poteau XC1, Ø32, étrier 10 ; poutre XC3, Ø32, étrier 10 | 42 ; 42 | **32 ; 35** |
+| dalle XC1 C25/30, Ø10 et nappe 16 ; Ø12 et nappe 20 | 20 ; 22 | **26 ; 30** |
+| voile XC1 C25/30, Ø12 et nappe 16 ; Ø16 et nappe 20 | 25 ; 26 | **26 ; 30** |
+| poutre X0, Ø10, étrier 12 | 20 | **22** |
+
+Reste, du côté sûr : au-delà de d_g = 32 mm, sous un étrier de Ø 6 ou 8 et quand rien d'autre ne gouverne, le module Poutres
+demande encore 2 à 4 mm de plus que la bibliothèque (il majore aussi son plancher de 10 mm).
+
+**Une dalle dont les deux nappes portent se lit au feu à l'axe du lit INFÉRIEUR (SECT-09).** Deux directions
+(EN 1992-1-2 §5.7.2(2)) et plancher-dalle (§5.7.4, tableau 5.9) : a est la distance à l'axe des armatures du lit
+inférieur, la nappe extérieure déclarée. La bibliothèque la lisait sur la nappe de derrière : le lit inférieur restait
+(Ø + Ø_ext)/2 trop près du feu, la durée dite « atteinte ». Règle : **c_nom,feu = a − Ø_ext/2**, et la distance obtenue
+comparée à a est c_nom + Ø_ext/2 (feuille de calcul, dessin, fiche). Une **dalle continue** porte dans une ou deux
+directions (§5.7.3(1)) et la rubrique ne demande pas laquelle : le lit inférieur, du côté sûr, et la règle le dit. Une
+dalle à **une** direction (la nappe extérieure est la répartition), un voile, une poutre et un poteau ne changent pas.
+
+| Dalle C30/37, XC1, deux nappes de même Ø | avant (durée que donnait le lit inférieur) | après |
+|---|---|---|
+| plancher-dalle h 250, Ø12, REI 120 | 22 mm (REI 90) | **29 mm** |
+| plancher-dalle h 300, Ø16, REI 180 | 26 (REI 90) | **37** |
+| deux directions, 1,5 < l_y/l_x ≤ 2, h 200, Ø10, REI 180 | 25 (REI 120) | **35** |
+| deux directions, l_y/l_x ≤ 1,5, h 220, Ø12, REI 240 | 22 (REI 120) | **34** |
+| dalle continue h 200, Ø10, REI 180 | 20 (REI 120) | **25** |
+
+**Le panneau d'une poutre au feu (BETO-09)** : § 2.4. La plus grosse barre de la poutre et son plus gros étrier fixaient
+l'enrobage de toutes ses sections. Poutre b 300, R 120, A 2Ø25 / étrier 12 et B 2Ø12 / étrier 8 : avant 40,5 mm, le lit de
+B à 54,5 mm du parement pour 65 exigés ; après **51 mm**. A Ø20 et B Ø12, étriers 8, R 90 : 32 → **36** ; une section,
+Ø12 en bas et Ø25 en haut, R 90 : 35 → **36**. Sur 133 poutres tirées au sort, 64 avaient un lit trop près du parement ;
+plus aucune.

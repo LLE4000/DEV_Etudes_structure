@@ -16,6 +16,8 @@ rejoué ↔ fragments HTML du site) est `tests/test_api_web_enrobage.py` § 8.*
 > Enrobages › Calcul** (`bibliotheque-beton?rubrique=enrobages&onglet=calcul`, `api_web/biblio_enrobages.py`, moteur
 > `beton/bibliotheque/enrobage.py`). La photo de gel `tests/reference_refonte/enrobage.json` est regelée avec cette
 > raison. Le relevé ci-dessous reste celui de l'écran Streamlit (D3, D7 et les autres ne changent pas).
+> **Depuis le 24/12/2026** (audit du 23/12/2026, § 14), un quatrième écart voulu, D9 : un étrier plus gros que la barre
+> fait c_min,b.
 >
 > **⚠ Défauts NON CONSERVATIFS de l'écran Streamlit, reproduits par le site (parité) et signalés à l'écran — à trancher
 > par le bureau avant tout usage des valeurs en cause** (détail et sources au § 6 ; les valeurs « de la norme » sont
@@ -168,7 +170,7 @@ l'extraction ; **elles sont à confirmer par le bureau dans les textes (et l'ANB
 | **D6** | **Ø étrier** (8 mm par défaut) décompté aussi pour une dalle ou un voile, où il n'y a souvent pas d'étrier | non conservatif si on oublie de mettre 0 (c_feu,min sous-estimé de 8 mm) ; message sur le site (feu vérifié, dalle ou voile, Ø étrier > 0) |
 | **D7** | **Affichage** au mm par `:.0f` (arrondi au pair) : 18,5 s'affiche « 18 », c_nom 28,5 « 28 » ; la substitution « a − Ø/2 − Ø_étrier = 40 − 12 − 8 = 20 » écrit Ø/2 = 12,5 « 12 » et ne se vérifie pas | non conservatif de 0,5 mm à l'affichage ; le site affiche les valeurs exactes |
 | **D8** | **Δc_dev ajouté au feu** : l'EN 1992-1-2 donne a en valeur nominale (sans tolérance à ajouter, à confirmer) | côté sûr (+Δc_dev) |
-| **D9** | **c_min,b = Ø de la barre principale** appliqué à l'enrobage mesuré au nu de l'étrier (celui du feu) | côté sûr (la condition d'adhérence de la barre principale serait c_nom + Ø_étrier ≥ Ø + Δc_dev) |
+| **D9** | **c_min,b = Ø de la barre principale** appliqué à l'enrobage mesuré au nu de l'étrier (celui du feu) | côté sûr tant que la barre est la plus grosse (la condition d'adhérence de la barre principale serait c_nom + Ø_étrier ≥ Ø + Δc_dev) ; **non conservatif** sous un étrier plus gros qu'elle : corrigé le 24/12/2026, § 14 |
 | **D10** | le **plancher de 10 mm** est sans effet : c_min,dur ≥ 10 dans tout le tableau (mutation équivalente, prouvée) | aucun |
 | **D11** | décocher le feu efface la durée et la largeur choisies (§ 5) ; changer d'exposition remet en silence une classe structurale choisie | ergonomie ; le site garde la durée, et explique la reprise de la classe proposée |
 
@@ -311,3 +313,17 @@ Un refus répète un entier tapé avec le signe moins : « (… ; reçu −20) �
 bibliothèque standard, et les MÊMES modules sous Python 3.12 et 3.13 (`tests/test_enrobage_moteur.py` § 9 :
 `acier.ecriture` et `beton.refus` chargent `decimal`, qui tire `collections` sous 3.12 seulement) ; elle est liée
 valeur par valeur par `tests/test_api_web_ecritures.py` § 1 ter.
+
+## 14 · Audit du 23/12/2026 — un étrier plus gros que la barre (SECT-07, corrigé le 24/12/2026)
+
+D9 comptait c_min,b sur la seule barre principale, alors que c_nom se mesure au nu de l'étrier (EN 1992-1-1 §4.4.1.1(1)P) :
+sous un étrier plus gros qu'elle, l'étrier n'avait pas son propre enrobage (§4.4.1.2(3), tableau 4.2) — poutre Ø10,
+étrier 16, XC1, S1 : 20 mm au lieu de 26 ; 1 320 états sur 5 760, jusqu'à 15 mm de moins. **c_min,b = max(Ø ; Ø_étrier)**
+(`moteur.armature_b`) ; la ligne, la fenêtre de calcul et la règle nomment l'étrier quand c'est lui. Rien ne change tant
+que la barre est la plus grosse : les photos de référence sont identiques, et la parité avec l'écran Streamlit exclut ce
+seul point (écart voulu D9, tenu contre la norme et par une mutation).
+
+La règle exacte est celle de la **bibliothèque**, qui a remplacé ce module : max(Ø_étrier ; Ø − Ø_étrier)
+(`docs/site/BIBLIOTHEQUES.md` § 9). Elle n'est pas reprise ici : le champ « Ø étrier » vaut 8 mm par défaut même pour une
+dalle ou un voile, qui n'en ont pas (D6), et elle y ferait baisser l'enrobage d'une barre que rien ne couvre. La partie de
+D9 qui est du côté sûr reste donc comme elle est écrite au § 6.
