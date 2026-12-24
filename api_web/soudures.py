@@ -293,11 +293,11 @@ def controler_cas(cas: Dict) -> None:
         for k in ("produit_A", "produit_B"):
             if p.get(k) is not None and p[k] not in MA.PRODUITS:
                 refus(f"{k} : « {p[k]} » ({', '.join(MA.PRODUITS)})")
-        # (07/12/2026, D8 de la relecture) « recouvrement » : {L_j, a} (déclaré : βLw, §4.11) ou False (déclaré absent : la
-        # question du moteur tombe) — la réponse que la carte écrit ; avant, False était refusé
+        # (07/12/2026, D8 de la relecture ; 24/12/2026, SOUD-05) « recouvrement » : la réponse que la carte écrit, oui ou non —
+        # jamais une longueur ni une gorge ; une note d'avant portait {L_j, a}, relus « oui » (``_normaliser_c8``)
         rec = p.get("recouvrement")
-        if rec is not None and rec is not False and not (isinstance(rec, dict) and all(_est_nombre(rec.get(k)) and rec[k] > 0 for k in ("L_j", "a"))):
-            refus(f"recouvrement {_lu(rec)} : L_j et a positifs (mm) attendus, ou non")
+        if rec is not None and not isinstance(rec, (bool, dict)):
+            refus(f"recouvrement {_lu(rec)} : oui ou non")
     dp = p.get("deux_plats")
     if dp is not None:
         if not isinstance(dp, dict) or dp.get("mode") not in DP.MODES:
@@ -317,7 +317,7 @@ def controler_v2(el: Dict, refus, nom: str) -> None:
     """Les clés de la version 2 d'un élément des cordons libres (``libres.CLES_V2``) : des valeurs que l'écran saurait
     écrire — une case (actif, retours), une étiquette courte (passe, pièce, face, paire, id), un type de soudure connu, des
     nombres (t, longueur, balayage)."""
-    for k in ("actif", "retours"):
+    for k in ("actif", "retours", "frontal"):
         if k in el and not isinstance(el[k], bool):
             refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » (oui ou non)")
     for k in LB.TEXTES_V2:
@@ -435,6 +435,18 @@ def _normaliser_c8(cas: Dict) -> None:
     p = cas["params"]
     p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
     p.pop("cordons", None)
+    PS.completer_recouvrement(p)                       # (une note d'avant : sa réponse, oui ou non)
+
+
+def _question_recouvrement(avant: Dict, cas: Dict) -> None:
+    """« Pas de recouvrement » (§4.11) répond pour les cordons longs que l'on voyait : un geste qui en AJOUTE ou en ALLONGE un
+    efface la réponse, et la question se repose (SOUD-20). « Recouvrement » reste : βLw se relit à chaque calcul."""
+    p0, p = avant.get("params") or {}, cas.get("params") or {}
+    if cas.get("config") != "C8" or p.get("recouvrement") is not False or p0.get("recouvrement") is not False:
+        return
+    (t0, l0), (t1, l1) = LB.soude(p0), LB.soude(p)
+    if t1 > t0 + 1e-9 and l1 != l0:
+        p["recouvrement"] = None
 
 
 # ------------------------------------------------------------------ la saisie
@@ -471,6 +483,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             # sans les colonnes d'arc que la relecture ajoute — réécrire un champ tel qu'il est affiché changeait la note
             # (tests/test_api_web_modules.py, le contrôle commun des établis)
             _normaliser_c8(_cas(etat))
+        _question_recouvrement(_cas(avant), _cas(etat))
     except _Refus as e:
         etat.clear()
         etat.update(avant)
@@ -718,7 +731,7 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             if valeur not in ("segment", "arc"):
                 raise _Refus(f"Type inconnu : « {valeur} »")
             if valeur != row["type"]:
-                for c in ("longueur", "balayage", "portion", "arete"):
+                for c in ("longueur", "balayage", "portion", "arete", "frontal"):
                     ex.pop(c, None)
                 row["type"] = valeur
                 # amélioration du site : le nouveau type prend ses valeurs par défaut quand celles de la ligne le rendraient
@@ -747,6 +760,7 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             row[k] = _nombre(valeur)
             ex.pop("portion", None)                         # (une coordonnée saisie : ce n'est plus la partie soudée d'une
             ex.pop("arete", None)                           #  arête de préréglage, l'arête d'avant ne se dessine plus)
+            ex.pop("frontal", None)                         # (ni le cordon frontal du recouvrement C1 dont il venait, §4.11)
             if k in ("ang1", "ang2"):                       # des angles saisis : ils décident du balayage
                 ex.pop("longueur", None)
                 ex.pop("balayage", None)
@@ -1512,8 +1526,6 @@ def _groupe_fx(res: Dict) -> str:
     if pr:
         lignes.insert(1, {"parts": ["G"], "res": f"({_fr(pr['xG'], 1)} ; {_fr(pr['yG'], 1)}) mm", "niveau": ""})
         lignes.append({"parts": ["I_xy"], "res": f"{_fr(pr['Ixy'] / 1e4, 1)} cm⁴", "niveau": ""})
-        if res.get("beta_Lw", 1.0) < 1.0:
-            lignes.append({"parts": ["β_Lw"], "res": _fr(res["beta_Lw"], 3), "niveau": ""})
     return _fx(lignes)
 
 
@@ -1577,6 +1589,12 @@ def _fenetre_comparaison(res: Dict, hyps: List[str]) -> str:
     return C.fenetre_calcul("m", "Les quatre lectures de la soudure", "mêmes efforts · chaque méthode à son point le plus chargé", hyps, lignes, detail, pied)
 
 
+def _beta_Lw(res: Dict) -> str:
+    """βLw (§4.11) : « 1,000 », ou celui de chaque gorge d'un recouvrement long (« 0,983 (a 8) · 0,622 (a 3) »)."""
+    bs = (res.get("pieces") or {}).get("gorges") or []
+    return " · ".join(f"{_fr(b, 3)} (a {C.nb(a)})" for a, b in bs) if len(bs) > 1 else _fr(res.get("beta_Lw", 1.0), 3)
+
+
 def _tableau_cordons(res: Dict) -> str:
     pr = res.get("proprietes") or {}
     props = ""
@@ -1585,7 +1603,7 @@ def _tableau_cordons(res: Dict) -> str:
                  f"<span>A<sub>w</sub> = {_fr(pr.get('A_w', 0), 0)} mm²</span><span>G = ({_fr(pr.get('xG', 0), 1)} ; {_fr(pr.get('yG', 0), 1)}) mm</span>"
                  f"<span>I<sub>x</sub> = {_fr(pr.get('Ix', 0) / 1e4, 1)} cm⁴</span><span>I<sub>y</sub> = {_fr(pr.get('Iy', 0) / 1e4, 1)} cm⁴</span>"
                  f"<span>I<sub>xy</sub> = {_fr(pr.get('Ixy', 0) / 1e4, 1)} cm⁴</span><span>J = {_fr(pr.get('J', 0) / 1e4, 1)} cm⁴</span>"
-                 f"<span>{pr.get('n_cordons', 0)} cordon(s) de calcul (segments et arcs exacts)</span><span>β<sub>Lw</sub> = {_fr(res.get('beta_Lw', 1.0), 3)}</span></div>")
+                 f"<span>{pr.get('n_cordons', 0)} cordon(s) de calcul (segments et arcs exacts)</span><span>β<sub>Lw</sub> = {_beta_Lw(res)}</span></div>")
     g = res.get("gouvernant") or {}
     ch_g = _chaine_de(res).get(g.get("cordon"), g.get("cordon"))
     rows = "".join(
@@ -2127,19 +2145,14 @@ def _ecrire_phrase(etat: Dict, chemin: List, valeur) -> Optional[C.Info]:
         _corriger_doublon(cas, int(chemin[1]), chemin[2])
         return None
     if t == "recouvrement" and len(chemin) == 1:
-        # (D8) la réponse à la question du moteur sur un cordon long (``controles.joint_long``) : « oui » déclare le joint
-        # long du plus long chemin que le moteur a nommé (``pieces.longs`` : L, a) — βLw s'applique ; « non » : False
+        # (D8) la réponse à la question du moteur sur un cordon long (``controles.joint_long``), oui ou non — rien d'autre
+        # (24/12/2026, SOUD-05 : la longueur et la gorge du moment y étaient écrites, et βLw ne les quittait plus)
         on = C.lire_bool(valeur)
         if on is None or cas.get("config") != "C8" or s == "neuf":
             raise _Refus("Recouvrement : oui ou non (cordons libres)")
-        if not on:
-            p["recouvrement"] = False
-            return None
-        longs = (ET.verifier(cas).get("pieces") or {}).get("longs") or []
-        if not longs:
+        if on and not (ET.verifier(cas).get("pieces") or {}).get("longs"):
             raise _Refus("Aucun cordon plus long que 150·a : la question du recouvrement ne se pose pas")
-        d = max(longs, key=lambda x: x["L"])
-        p["recouvrement"] = {"L_j": float(d["L"]), "a": float(d["a"])}
+        p["recouvrement"] = bool(on)
         return None
     if t == "charge" and chemin[1:] == ["enG"]:
         if s == "neuf":

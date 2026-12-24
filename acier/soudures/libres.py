@@ -12,9 +12,11 @@ GAUCHE du sens de parcours) ; ``retours`` ; ``troncons`` {n, l}. La version 2 de
 - l'IDENTITÉ physique (``doublons.py``) : ``piece`` (la pièce rapportée), ``face`` (sa face), ``paire`` (deux faces d'un
   même plat, déclarées) ; ``id`` : le bord d'un préréglage (``prereglages.py``).
 Les réglages d'une passe entière (``params["passes"][étiquette]``) : ``troncons`` {n, l}, répartis sur toute la passe
-(un tube carré soudé par tronçons, comme C6). Le joint long par recouvrement (``params["recouvrement"]`` = {L_j, a} :
-βLw, §4.11), l'épaisseur la plus mince des pièces (``t_min`` : les limites de la fig. 4.1) et le gabarit d'origine
-(``gabarit`` : ses pièces pour le dessin) viennent de « Personnaliser ».
+(un tube carré soudé par tronçons, comme C6). L'assemblage par RECOUVREMENT (``params["recouvrement"]`` : oui, non, ou absent —
+la question se pose alors pour un cordon plus long que 150·a) ne garde que la réponse : βLw (§4.11) se relit à chaque calcul,
+cordon par cordon (``cordons_longs``, ``reduire`` ; une note d'avant le 24/12/2026 portait {L_j, a} : « oui »). L'épaisseur la
+plus mince des pièces (``t_min`` : les limites de la fig. 4.1) et le gabarit d'origine (``gabarit`` : ses pièces pour le
+dessin) viennent de « Personnaliser ».
 
 Avant le 04/12/2026, ce code était dans ``configurations.py`` (qui le reprend tel quel). Unités : mm, degrés saisis.
 """
@@ -49,7 +51,9 @@ SOUDURES = {
 # l'élément devenait un bord entier de la longueur soudée : le dessin montrait un trapèze, la phrase « dessous » au lieu
 # de « 40 mm sur le bord bas », et la dimension suivante soudait l'arête ENTIÈRE (vu au navigateur, tablette paysage :
 # la toile qui change de taille relance le calcul).
-CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete")
+# (24/12/2026) « frontal » : un cordon en travers de l'effort dans le recouvrement C1 dont il vient (``longueurs_recouvrement``).
+CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete",
+           "frontal")
 TEXTES_V2 = ("passe", "piece", "face", "paire", "id")          # des étiquettes (du texte)
 
 
@@ -405,25 +409,97 @@ def cordons_element(el: Dict, m: Dict, cote: int) -> List:
 
 
 # ------------------------------------------------------------------ les cordons longs (§4.11)
-def cordons_longs(runs: List[List[Tuple[Dict, Dict, int]]]) -> List[Dict]:
-    """Les cordons d'angle OUVERTS (un élément, ou une passe) plus longs que 150·a : dans un assemblage par recouvrement,
-    leur résistance est réduite par βLw,1 = 1,2 − 0,2·L_j/(150·a) (EN 1993-1-8 §4.11) — que des cordons libres ne savent
-    pas appliquer seuls (la nature du joint n'est pas dans le dessin). [{nom, L (la longueur déposée du chemin, mm), a (la
-    plus grande gorge), beta}] ; un chemin fermé (un contour) n'est pas un recouvrement."""
-    out = []
+Run = List[Tuple[Dict, Dict, int]]
+
+
+TOL_DROITE = 0.02              # le sinus de l'angle sous lequel deux segments bout à bout sont une seule ligne (1,1° : des
+                               # coordonnées saisies au dixième de mm)
+
+
+def _prolonge(m: Dict, n: Dict) -> bool:
+    """Deux segments bout à bout sur la MÊME droite, l'un après l'autre (pas l'un sur l'autre)."""
+    for p, q in ((TR.debut(m), TR.fin(m)), (TR.fin(m), TR.debut(m))):
+        for r, s in ((TR.debut(n), TR.fin(n)), (TR.fin(n), TR.debut(n))):
+            if proche(p, r):
+                u = (float(q[0]) - float(p[0]), float(q[1]) - float(p[1]))
+                v = (float(s[0]) - float(r[0]), float(s[1]) - float(r[1]))
+                if u[0] * v[0] + u[1] * v[1] < 0.0 and abs(u[0] * v[1] - u[1] * v[0]) <= TOL_DROITE * math.hypot(*u) * math.hypot(*v):
+                    return True
+    return False
+
+
+def longueurs_recouvrement(runs: List[Run]) -> List[Tuple[List[Dict], float]]:
+    """[(éléments, L)] : les LONGUEURS que regarde le §4.11 (EN 1993-1-8) dans des cordons libres — celle de chaque élément
+    soudé en cordon d'angle ou à pénétration partielle, avec les éléments qui le PROLONGENT en ligne droite (une arête saisie
+    en deux morceaux reste une arête). Jamais la passe : un C 500/300/500 soudé d'un trait recouvre 500 mm, pas 1 300
+    (audit du 23/12/2026, SOUD-16). N'en sont pas : un contour fermé qui porte un arc (un tube, un profilé) ; un cordon
+    frontal d'un recouvrement C1 (``frontal`` : en travers de l'effort, « Personnaliser »)."""
+    out: List[Tuple[List[Dict], float]] = []
+    droits: List[Tuple[Dict, Dict]] = []
     for run in runs:
-        if any(soudure_de(el) != "angle" for el, _, _ in run):
-            continue
         ms = [m for _, m, _ in run]
-        if (len(ms) == 1 and ms[0]["type"] == "arc" and TR.est_tour(math.degrees(ms[0]["dt"]))) or \
-                (len(ms) > 1 and proche(TR.fin(ms[-1]), TR.debut(ms[0]))):
+        tour = len(ms) == 1 and ms[0]["type"] == "arc" and TR.est_tour(math.degrees(ms[0]["dt"]))
+        if tour or (len(ms) > 1 and proche(TR.fin(ms[-1]), TR.debut(ms[0])) and any(m["type"] == "arc" for m in ms)):
             continue
-        L = sum(TR.longueur(m) for m in ms)
-        a = max(float(el["a"]) for el, _, _ in run)
-        if L > 150.0 * a + 1e-9:
-            nom = str(run[0][0].get("passe") or "") or run[0][0]["nom"]
-            out.append({"nom": nom, "L": L, "a": a, "beta": beta_Lw(L, a)})
+        for el, m, _ in run:
+            if soudure_de(el) not in ("angle", "partielle") or el.get("frontal"):
+                continue
+            if m["type"] == "arc":
+                out.append(([el], TR.longueur(m)))
+            else:
+                droits.append((el, m))
+    while droits:
+        groupe = [droits.pop(0)]
+        k = 0
+        while k < len(droits):
+            if any(_prolonge(m, droits[k][1]) for _, m in groupe):
+                groupe.append(droits.pop(k))
+                k = 0
+            else:
+                k += 1
+        out.append(([el for el, _ in groupe], sum(TR.longueur(m) for _, m in groupe)))
     return out
+
+
+def cordons_longs(longueurs: List[Tuple[List[Dict], float]]) -> List[Dict]:
+    """Les longueurs de plus de 150·a (a : la gorge du cordon — la plus petite de ses éléments) : dans un assemblage par
+    recouvrement, la résistance de ce cordon est réduite par βLw,1 = 1,2 − 0,2·L_j/(150·a) (EN 1993-1-8 §4.11) — que des
+    cordons libres ne savent pas appliquer seuls (la nature du joint n'est pas dans le dessin). [{nom, L (mm), a, beta}]."""
+    out = []
+    for els, L in longueurs:
+        a = min(float(el["a"]) for el in els)
+        if L > 150.0 * a + 1e-9:
+            out.append({"nom": " + ".join(el["nom"] for el in els), "L": L, "a": a, "beta": beta_Lw(L, a)})
+    return out
+
+
+def soude(p: Dict) -> Tuple[float, List[float]]:
+    """(la longueur soudée de ``longueurs_recouvrement``, les longueurs de plus de 150·a) des cordons libres ``p`` : ce que
+    l'écran compare avant et après un geste. (0, []) pour des cordons que le moteur refuse."""
+    try:
+        ls = longueurs_recouvrement(passes([el for el in elements_c8(p) if est_actif(el)]))
+        return sum(L for _, L in ls), sorted(round(d["L"], 6) for d in cordons_longs(ls))
+    except (ValueError, KeyError, TypeError, ZeroDivisionError):
+        return 0.0, []
+
+
+def reduire(cs: List, elements: List[Dict], longueurs: List[Tuple[List[Dict], float]]) -> Dict:
+    """Le recouvrement déclaré : chaque cordon porte SA réduction βLw,1 = 1,2 − 0,2·L_j/(150·a) (§4.11(3)) — L_j la longueur
+    du recouvrement (la plus grande des ``longueurs``, relues à ce calcul), a la gorge de ce cordon. Rend {L, a (la plus
+    petite gorge), gorges [(a, βLw)]} pour le résultat, {} sans aucune longueur. Avant (SOUD-05, SOUD-16), un seul βLw pour
+    le groupe, celui du plus long cordon AU MOMENT de la réponse : deux parallèles de 1 000 mm, a 5, portées à 3 000 mm,
+    V_x 1 200 kN : 20,7 % au lieu de 48,3 %."""
+    if not longueurs:
+        return {}
+    L_j = max(L for _, L in longueurs)
+    gorges = {}
+    for c in cs:
+        el = elements[c.element]
+        c.beta_Lw = 1.0
+        if soudure_de(el) in ("angle", "partielle"):
+            a = float(el["a"])
+            c.beta_Lw = gorges[a] = beta_Lw(L_j, a)
+    return {"L": L_j, "a": min(gorges), "gorges": sorted(gorges.items(), reverse=True)} if gorges else {}
 
 
 # ------------------------------------------------------------------ la pose (un tube, un profilé posé dans l'espace)
@@ -496,7 +572,8 @@ def c8(p: Dict, e: Dict) -> Dict:
             L = TR.longueur(m)
             disc.append({"nom": el["nom"], "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"]),
                          "ferme": ferme, "L": L})
-    longs = cordons_longs(runs)
+    longueurs = longueurs_recouvrement(runs)
+    joint = reduire(cs, elements, longueurs) if p.get("recouvrement") else {}
     for el in elements:
         del el["_index"]
     t_min = p.get("t_min")
@@ -506,12 +583,7 @@ def c8(p: Dict, e: Dict) -> Dict:
         pieces["repere"] = repere
     if p.get("gabarit"):
         pieces["gabarit"] = p["gabarit"]
-    pieces["longs"] = longs
-    blw = 1.0
-    rec = p.get("recouvrement")
-    if rec:
-        # (« Personnaliser » d'un recouvrement C1) le joint long : βLw,1 = 1,2 − 0,2·L_j/(150·a) (§4.11)
-        L_j, a_j = float(rec["L_j"]), float(rec["a"])
-        blw = beta_Lw(L_j, a_j)
-        pieces.update({"L": L_j, "a": a_j})
+    pieces["longs"] = cordons_longs(longueurs)
+    pieces.update(joint)
+    blw = min((b for _, b in joint.get("gorges", [])), default=1.0)        # (le plus petit : chaque cordon porte le sien)
     return {"cordons": cs, "efforts": eff, "beta_Lw": blw, "pieces": pieces, "discontinu": disc, "notes": notes}

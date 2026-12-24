@@ -765,7 +765,9 @@ beta = 1.2 - 0.2 * 1200.0 / (150.0 * 5.0)
 for quoi, extra, att in (("rien de déclaré", {}, ("a_verifier", o_l["directionnelle"], True)),
                          ("recouvrement déclaré (L_j 1 200, a 5)", {"recouvrement": {"L_j": 1200.0, "a": 5.0}}, ("conforme", o_l["directionnelle"] / beta, False)),
                          ("déclaré sans recouvrement", {"recouvrement": False}, ("conforme", o_l["directionnelle"], False)),
-                         ("gabarit personnalisé", {"gabarit": "C2"}, ("conforme", o_l["directionnelle"], False))):
+                         # (24/12/2026, SOUD-20) « Personnaliser » écrit la réponse du gabarit ; sans elle, la question se pose
+                         ("gabarit personnalisé", {"gabarit": "C2", "recouvrement": False}, ("conforme", o_l["directionnelle"], False)),
+                         ("gabarit personnalisé, sans réponse", {"gabarit": "C2"}, ("a_verifier", o_l["directionnelle"], True))):
     r = ET.verifier(cas8(LONGS, {"Vx": 300.0}, **extra))
     q = [c for c in r["controles"] if c["ref"] == "EN 1993-1-8 §4.11" and c["etat"] == "manquant"]
     ecrire(f"D8 deux cordons de 1 200 mm, a 5, V_x 300 kN : {quoi}", "statut, η = l'oracle (÷ βLw,1 = 0,88 si recouvrement), question §4.11 "

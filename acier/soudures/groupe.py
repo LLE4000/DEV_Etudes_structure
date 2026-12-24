@@ -73,6 +73,10 @@ class Groupe:
         for c in self.cordons:
             c.verifier_geometrie()
 
+    def beta(self, c) -> float:
+        """βLw du cordon ``c`` (§4.11) : le sien (cordons libres : sa gorge), sinon celui du groupe (C1 : une seule gorge)."""
+        return self.beta_Lw if c.beta_Lw is None else c.beta_Lw
+
     # ------------------------------------------------------------ propriétés
     @property
     def utiles(self) -> List[Cordon]:
@@ -169,7 +173,7 @@ class Groupe:
             if c.est_arc:                                # l'arc : bouts, milieu et maximums intérieurs (arc.ProfilArc)
                 m = float(MG[2]) / J if J > 1e-9 else 0.0
                 prof = c.profil((float(G[0]), float(G[1])), (float(F[0]), float(F[1]), float(F[2])), float(A), float(b), float(c_), m,
-                                float(self.beta_Lw))
+                                float(self.beta(c)))
                 out += _points_arc(c, prof, s_list)
                 continue
             for s in s_list:
@@ -178,7 +182,7 @@ class Groupe:
                 sig = b * r[0] + c_ * r[1]
                 # e_z × r = (−r_y, r_x, 0), écrit sans np.cross (le même nombre, sans le coût de l'appel)
                 tors = (MG[2] / J) * np.array([-r[1], r[0], 0.0]) if J > 1e-9 else np.zeros(3)
-                f = c.a * (F / A + np.array([0.0, 0.0, sig]) + tors) / self.beta_Lw
+                f = c.a * (F / A + np.array([0.0, 0.0, sig]) + tors) / self.beta(c)
                 comp = c.composantes(f)
                 out.append({"cordon": c, "s": s, "point": P, "f_vec": f, **comp})
         return out

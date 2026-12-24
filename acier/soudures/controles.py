@@ -216,13 +216,16 @@ def ambiance(discontinus: List[Dict]) -> List[Dict]:
                      court="soudure discontinue : ambiance non corrosive à confirmer (§4.3.2.2(1))")]
 
 
-def joint_long(longs: List[Dict]) -> List[Dict]:
-    """Un cordon d'angle ouvert plus long que 150·a dans des cordons libres qui ne disent pas s'ils forment un assemblage
-    par RECOUVREMENT (``params["recouvrement"]`` absent) : la réduction βLw,1 (§4.11) s'appliquerait ou non selon le détail —
-    la donnée MANQUE (« manquant » : à vérifier, jamais une conclusion verte). Le recouvrement déclaré ({L_j, a}) applique
-    βLw ; déclaré absent (False), la question tombe. Avant (relecture du 04/12/2026), le moteur se taisait : deux cordons de
-    1 200 mm, a 5, V_x 300 kN rendaient 12,13 % « conforme » ; en recouvrement, βLw,1 = 0,88 donne 13,78 % (et
-    βLw,1 = 0,4 pour 3 m : le taux × 2,5)."""
+def joint_long(longs: List[Dict], reponse: Optional[bool]) -> List[Dict]:
+    """Un cordon d'angle plus long que 150·a (``libres.cordons_longs``) dans des cordons libres qui ne disent pas s'ils forment
+    un assemblage par RECOUVREMENT (``params["recouvrement"]``, la ``reponse`` : None) : la réduction βLw,1 (§4.11)
+    s'appliquerait ou non selon le détail — la donnée MANQUE (« manquant » : à vérifier, jamais une conclusion verte). « Oui »
+    applique βLw à chaque cordon ; « non » : la question tombe, et la déclaration est dite. Avant (relecture du 04/12/2026), le
+    moteur se taisait : deux cordons de 1 200 mm, a 5, V_x 300 kN rendaient 12,13 % « conforme » ; en recouvrement,
+    βLw,1 = 0,88 donne 13,78 % (et βLw,1 = 0,4 pour 3 m : le taux × 2,5)."""
+    if reponse is not None or not longs:
+        return [] if reponse or not longs else [controle(
+            DONNEES, "recouvrement", "déclaré sans recouvrement : βLw ne réduit pas les cordons de plus de 150·a", OK, "EN 1993-1-8 §4.11")]
     out = []
     for d in longs:
         out.append(controle(DONNEES, f"recouvrement:{d['nom']}",

@@ -703,6 +703,14 @@ def ET_nom(etat: Dict) -> str:
     return c.get("nom") or f"S{etat['actif'] + 1}"
 
 
+def _recouvrement(cas: Dict, res: Optional[Dict]) -> str:
+    """Un cordon de plus de 150·a (§4.11) : la réponse donnée dans la carte se relit et se change ici (24/12/2026)."""
+    rec = cas["params"].get("recouvrement")
+    if rec is None or not ((res or {}).get("pieces") or {}).get("longs"):
+        return ""
+    return choix("recouvrement", (("1", "recouvrement (βLw)"), ("0", "pas de recouvrement")), "1" if rec else "0")
+
+
 def _editeurs_plat(cas: Dict, res: Optional[Dict]) -> List[str]:
     p = cas["params"]
     d = (p.get("prereglage") or {}).get("dims") or {}
@@ -715,7 +723,8 @@ def _editeurs_plat(cas: Dict, res: Optional[Dict]) -> List[str]:
     tr = "".join(champ(f"bords/{i}/longueur", f"L_{i}", f"soudé sur {NOMS_BORDS[i]}", "mm", (b[i].get("portion") or {}).get("longueur"), vide=True)
                  for i in ids if LB.est_actif(b[i]))
     out.append(section("forme", "Les bords soudés", f'<div class="sdr-bords">{lignes}</div>'
-                       f'<details data-sd-pli="troncons"><summary>une partie du bord</summary><div class="sdr-champs">{tr}</div></details>'))
+                       f'<details data-sd-pli="troncons"><summary>une partie du bord</summary><div class="sdr-champs">{tr}</div></details>'
+                       + _recouvrement(cas, res)))
     if nom in ("c_gauche", "c_droit"):
         dims = (champ("dims/l_haut", "l_haut", "haut", "mm", d.get("l_haut"), mini=20) + champ("dims/h", "h", "hauteur", "mm", d.get("h"), mini=20)
                 + champ("dims/l_bas", "l_bas", "bas", "mm", d.get("l_bas"), mini=20))
@@ -889,7 +898,7 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
 
 
 def _editeurs_libre(cas: Dict, res: Optional[Dict], g: Dict) -> List[str]:
-    out = [section("forme", "Les cordons", g.get("elements", ""))]
+    out = [section("forme", "Les cordons", _recouvrement(cas, res) + g.get("elements", ""))]
     els = [el for el in elements(cas) if LB.est_actif(el)]
     a0 = float(els[0].get("a", 5)) if els else 5.0
     out.append(section("gorge", "La gorge", f'<div class="sdr-champs">{champ("a", "a", "a", "mm", a0, mini=3)}</div>' + propositions()))

@@ -9,7 +9,8 @@ devient un segment (gorge, côté, retours, tronçons), un pourtour de tube un a
 quatre coins (ses tronçons répartis sur toute la passe), une pénétration ou un bout à bout son type de soudure
 (``libres.SOUDURES``), les deux faces d'un bout à bout leurs ``face`` distinctes (``doublons`` : deux soudures, pas un
 doublon). Les efforts sont ceux du joint (le torseur ``Efforts`` du gabarit, au même point R, ou en G) ; les épaisseurs et
-produits des pièces, ceux que le gabarit prend (``configurations.epaisseurs``) ; le recouvrement long garde son βLw ;
+produits des pièces, ceux que le gabarit prend (``configurations.epaisseurs``) ; la réponse « recouvrement » du gabarit (C1 :
+oui, βLw relu à chaque calcul ; les autres : non) ;
 ``t_min`` garde les limites de la fig. 4.1 ; ``gabarit`` garde la configuration d'origine (ses pièces, pour le dessin).
 
 Ce qui ne se reprend pas est REFUSÉ en le nommant (ValueError) : la pleine pénétration d'un tube carré ou rectangulaire
@@ -20,6 +21,7 @@ import math
 from typing import Dict, List, Tuple
 
 from . import configurations as CF
+from . import libres as LB
 from . import trace as TR
 from .libres import CONTINU, _tr
 
@@ -78,16 +80,16 @@ def elements_jonction_T(nom: str, p1: Point, p2: Point, t: float, jonction: str,
 def _c1(p: Dict) -> Tuple[List[Dict], Dict]:
     b, L, a = float(p["b"]), float(p["L_rec"]), float(p["a"])
     ret, tr = bool(p.get("retours", False)), _tr(p)
-    els, extra = [], {}
+    els = []
     if p.get("lateraux", True):
         els += [_seg("latéral haut", (0, b / 2), (L, b / 2), a, -1, ret, tr), _seg("latéral bas", (0, -b / 2), (L, -b / 2), a, +1, ret, tr)]
-        extra["recouvrement"] = {"L_j": L, "a": a}
     nf = int(p.get("frontaux", 1))
+    # (``frontal`` : en travers de l'effort, il ne compte pas dans la longueur L_j du recouvrement — la règle de C1, §4.11)
     if nf >= 1:
-        els.append(_seg("frontal (bout de B)", (0, -b / 2), (0, b / 2), a, -1, ret))
+        els.append(_seg("frontal (bout de B)", (0, -b / 2), (0, b / 2), a, -1, ret, frontal=True))
     if nf >= 2:
-        els.append(_seg("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, +1, ret))
-    return els, extra
+        els.append(_seg("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, +1, ret, frontal=True))
+    return els, {"recouvrement": True}
 
 
 def _c2(p: Dict) -> Tuple[List[Dict], Dict]:
@@ -258,9 +260,35 @@ def personnaliser(cas: Dict) -> Dict:
         raise ValueError(f"Personnaliser : configuration inconnue « {cas['config']} »")
     els, extra = ELEMENTS[cas["config"]](cas["params"])
     eff, ref = efforts_c8(cas)
-    params = dict({"elements": els}, **ref, **pieces_c8(cas), **extra)
+    # le gabarit sait s'il est un recouvrement (§4.11) : C1 oui, les autres non — comme dans son propre calcul
+    params = dict({"elements": els, "recouvrement": False}, **ref, **pieces_c8(cas), **extra)
     out = {"nom": cas.get("nom", ""), "config": "C8", "params": params, "efforts": eff, "methode": copy.deepcopy(cas["methode"])}
     for k in ("referentiel", "origine"):
         if k in cas:
             out[k] = copy.deepcopy(cas[k])
     return out
+
+
+def completer_recouvrement(p: Dict) -> None:
+    """Une note d'avant le 24/12/2026 : le recouvrement (§4.11) y portait la longueur et la gorge du moment ({L_j, a}), et un
+    gabarit personnalisé autre que C1 ne disait rien. Relue, elle porte la RÉPONSE seule : {L_j, a} est « oui » ; un C1 est
+    « oui », ses frontaux marqués ; un autre gabarit « non » — sauf si un cordon y a été ajouté ou allongé depuis : la
+    question se pose. Des cordons libres sans gabarit ni réponse : rien, la question se pose."""
+    ancien = isinstance(p.get("recouvrement"), dict)
+    if ancien:
+        p["recouvrement"] = True
+    g = p.get("gabarit")
+    if ("recouvrement" in p and not ancien) or not isinstance(g, dict) or g.get("config") not in ELEMENTS:
+        return
+    try:
+        origine, _ = ELEMENTS[g["config"]](g["params"])
+    except (ValueError, KeyError, TypeError):
+        return
+    if g["config"] == "C1":
+        lieux = [tuple(el[k] for k in ("x1", "y1", "x2", "y2")) for el in origine if el.get("frontal")]
+        for el in p.get("elements") or []:
+            if el.get("type") == "segment" and tuple(el.get(k) for k in ("x1", "y1", "x2", "y2")) in lieux:
+                el["frontal"] = True
+        p["recouvrement"] = True
+    elif not ancien and LB.soude(p)[0] <= LB.soude({"elements": origine})[0] + 1e-6:
+        p["recouvrement"] = False

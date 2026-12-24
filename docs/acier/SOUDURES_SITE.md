@@ -19,7 +19,7 @@
 > de `site/web/verifier_site.js` (P1 à P14 aux cinq formats, sur le vrai moteur ; P13, la note PDF, au PC). Les § 3 et 6
 > ci-dessous décrivent l'écran « phrase » (l'établi d'avant : un court historique en fin de § 3). La note PDF (07/12/2026, RS5 partie 2) : une feuille « à la main » par
 > cas — le titre est la phrase de l'écran, le croquis est la scène commune — et ses annexes (`SOUDURES.md` § 7). La question du moteur sur un cordon libre long
-> (« recouvrement ? », §4.11) se répond dans la carte (`recouvrement` : {L_j, a} ou False, que la relecture accepte).
+> (« recouvrement ? », §4.11) se répond dans la carte (`recouvrement` : oui ou non) et se change dans l'éditeur du mot « forme ».
 
 Le module `soudures` du site (`api_web/soudures.py`, établi `soudures`) reprend l'écran Streamlit `modules/soudures.py`
 (le secours, inchangé). Le **calcul** est celui du moteur `acier/soudures` (sans Streamlit, décrit dans

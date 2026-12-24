@@ -422,8 +422,10 @@ def lignes_flux(R: Resultat) -> List:
     lit = "√(" + " + ".join(f"q{ax[i]}²" for i in comps) + ")"
     out.append(sub("|q|", lit, "sqrt(" + " + ".join(f"q{i}**2" for i in comps) + ")",
                    {f"q{i}": (f"q{ax[i]}", float(g["q"][i])) for i in comps}, float(g["q_n"]), "N/mm"))
-    blw = float(res.get("beta_Lw", 1.0) or 1.0)
+    blw = float(g.get("beta_Lw", 1.0) or 1.0)
     if blw < 1.0:
+        jl = g["joint_long"]
+        out.append(sub("βLw", "1,2 − 0,2·Lj/(150·a)", "1.2 - 0.2*L/(150*a)", {"L": ("Lj", float(jl["L_j"])), "a": ("a", float(jl["a"]))}, blw, "", 3))
         out.append(sub("|f|", "|q|/βLw", "q/b", {"q": ("|q|", float(g["q_n"])), "b": ("βLw", blw, 3)}, float(g["f"]), "N/mm"))
     return out
 
@@ -526,7 +528,7 @@ def lignes_gorge(R: Resultat) -> List:
     if g is None or "sigma_perp" not in g:
         return []
     a = float(g["a"])
-    v = "f" if float(R.res.get("beta_Lw", 1.0) or 1.0) < 1.0 else "q"
+    v = "f" if float(g.get("beta_Lw", 1.0) or 1.0) < 1.0 else "q"
     sym_s = "σ" if g.get("pleine") else "σ⊥"
     rep = repere(R)
     out = []
