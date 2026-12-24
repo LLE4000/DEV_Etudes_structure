@@ -1155,7 +1155,11 @@ def ch_ecriture():
     etats = [complet(), complet(perim=EN.PERIM_TOUT, tp_u=14), complet(N_Ed=-400, Mx_Ed=5, My_Ed=3), complet(T_Ed=15, Vx_Ed=40, Vy_Ed=100),
              complet(typ_a=EN.TYPE_CROSSE, classe="4.6"), complet(**eta), complet(eta_tau_ucr=10, **eta), complet(n_ax=3, N_Ed=0, Mx_Ed=90),
              manuel(), manuel(appui=EN.APPUI_PLEIN, crit=EN.CRIT_EC3, T_Ed=5),
-             manuel(elems=[element(type=EN.TYPE_CHS, d=168.3, t=8)], crit=EN.CRIT_EC3)]
+             manuel(elems=[element(type=EN.TYPE_CHS, d=168.3, t=8)], crit=EN.CRIT_EC3),
+             # les trois classes d'une rangée : « (ext) », « (lat) », « (int) » s'écrivaient e indice xt, l indice at, i indice nt
+             complet(w_x=160, N_Ed=0, Mx_Ed=60), complet(prof_c="HEA 200", w_x=420, w_y=60, bp_u=560, N_Ed=0, My_Ed=60),
+             complet(prof_c="HEB 600", w_x=160, w_y=300, lp_u=700, N_Ed=0, Mx_Ed=200)]
+    chk("les états essayés ont les trois classes de rangée", {r["classe"] for R in etats for r in R.get("rangees") or []} >= {"ext", "lat", "int"})
     n, mots, coupes = 0, set(), []
     for R in etats:
         cfg = A.pour(A.CONFIGS["platine_beton"], R)
