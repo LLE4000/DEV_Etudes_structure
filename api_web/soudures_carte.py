@@ -329,6 +329,12 @@ def pourquoi(cas: Dict, res: Dict, f: Dict) -> str:
         # bulle d'un point, elle, garde une décimale (spécification § 5.3)
         h += _ligne("Au point", f"{_pt(crit['point'], 1)} : q direct {_q(crit['q_direct'], 2)} + q moment {_q(crit['q_moment'], 2)} = "
                                 f"<b>q {_q(crit['q'], 2)} N/mm</b> · |q| {SP.fr(crit['q_n'], 2)}")
+        jl = crit.get("joint_long")
+        if jl:
+            # (24/12/2026, SOUD-16) un recouvrement long (§4.11) : la gorge porte |q|/βLw, avec SA gorge a — sans cette ligne, σ⊥ ne
+            # se refaisait pas depuis q
+            h += _ligne("β<sub>Lw</sub>", f"1,2 − 0,2·L<sub>j</sub>/(150·a) = 1,2 − 0,2 × {SP.relu(jl['L_j'], 0)}/(150 × {SP.nb(jl['a'])}) = "
+                                          f"<b>{SP.fr(crit['beta_Lw'], 3)}</b> · |q|/β<sub>Lw</sub> = {SP.fr(crit['f'], 2)} N/mm")
         h += _ligne("Gorge", f"σ<sub>⊥</sub> {SP.frs(crit['sigma_perp'], 2)} · τ<sub>⊥</sub> {SP.frs(crit['tau_perp'], 2)} · "
                              f"τ<sub>∥</sub> {SP.frs(crit['tau_par'], 2)} MPa")
     if f.get("critere"):
@@ -429,7 +435,7 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
         t = el.get("taux")
         tt = (f'<span class="sdr-taux" data-bande="{bd(t)}">{C.esc(taux_texte(t))}</span>'
               if calcule and t is not None else "")
-        titre = (el["nom"][:1].upper() + el["nom"][1:]) if arc else f"Cordon {SP.NOMS_BORDS.get(ident, el['nom'])}"
+        titre = (el["nom"][:1].upper() + el["nom"][1:]) if arc else f"Cordon {el.get('ensemble') or SP.NOMS_BORDS.get(ident, el['nom'])}"
         kv = ""
         if arc:
             bal = abs(float(el.get("balayage") or 0))
@@ -442,7 +448,10 @@ def fiches(cas: Dict, res: Dict, st: str) -> str:
             kv += f"<span>Déposé</span><b>{SP.fr(el['l_depose'], 0)} mm</b>"
             if el.get("l_eff") is not None:
                 kv += f"<span>Efficace</span><b>{SP.fr(el['l_eff'], 0)} mm</b>"
-        kv += f"<span>Gorge</span><b>a {SP.nb(el.get('a'))}</b>"
+        # (24/12/2026) la grandeur de SA soudure : la gorge a, la pénétration p, l'épaisseur t d'une pleine pénétration
+        g = {"partielle": ("Pénétration", "p"), "bout": ("Pénétration", "p"), "pleine": ("Pleine pénétration", "t"),
+             "bout_pleine": ("Pleine pénétration", "t")}.get(el.get("soudure"), ("Gorge", "a"))
+        kv += f"<span>{g[0]}</span><b>{g[1]} {SP.nb(el.get('a'))}</b>"
         if calcule and el.get("q_max") is not None:
             kv += f"<span>|q| max</span><b>{SP.fr(el['q_max'], 0)} N/mm</b>"
         if calcule and el.get("F_integre"):
@@ -495,6 +504,8 @@ def _fiche_point(cle: str, titre: str, taux: Optional[float], p: Dict, sg: float
     kv = (f"<span>q direct</span><b>{_q(q(p['q_direct']))}</b><span>+ q moment</span><b>{_q(q(p['q_moment']))}</b>"
           f"<span>= q</span><b>{_q(q(p['q']))} N/mm</b><span>|q|</span><b>{SP.fr(p.get('q_n', 0), 1)}</b>")
     if p.get("sigma_perp") is not None:
+        if p.get("joint_long"):                             # (un recouvrement long, §4.11 : la gorge porte |q|/βLw)
+            kv += f"<span>|q|/β<sub>Lw</sub></span><b>{SP.fr(p['f'], 1)} (β<sub>Lw</sub> {SP.fr(p['beta_Lw'], 3)})</b>"
         kv += (f"<span>gorge</span><b>σ<sub>⊥</sub> {SP.frs(p['sigma_perp'], 1)} · τ<sub>⊥</sub> {SP.frs(p['tau_perp'], 1)} · "
                f"τ<sub>∥</sub> {SP.frs(p['tau_par'], 1)} MPa</b>")
     return f'<template data-sd-fiche="{C.esc(cle)}"><div class="sdr-fiche-t">{C.esc(titre)}{tt}</div><div class="sdr-kv">{kv}</div></template>'

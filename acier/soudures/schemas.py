@@ -29,6 +29,7 @@ Rien n'est recalculé ici : géométrie, cordons, efforts, point gouvernant et
 taux viennent de ``etat.verifier``. Pureté : aucun Streamlit, aucun moteur.
 """
 import math
+from dataclasses import replace
 from typing import Dict, List, Optional, Tuple
 
 from acier.assemblages.poutre_poutre.doubles_cornieres.schemas import (   # kit partagé
@@ -1008,7 +1009,25 @@ def c6_elevation(res, opt):
 
 
 # ====================================================================== C7 bout à bout
+def _dans_le_plan_des_plats(res: Dict) -> Dict:
+    """Un bout à bout soudé partiellement d'UNE seule face se calcule dans la SECTION du plat (``configurations.c7`` : x dans
+    l'épaisseur, y le long de la soudure, z le long de N) ; ses deux dessins montrent les plats — le résultat relu dans leur
+    plan : la soudure sur le joint (x = 0), N le long de x, V le long de y, M autour de z. Les autres C7 y sont déjà."""
+    pc = res["pieces"]
+    if pc.get("pleine") or pc.get("deux_faces", True):
+        return res
+
+    def au_joint(c):
+        return dict(c, p1=[0.0, c["p1"][1], 0.0], p2=[0.0, c["p2"][1], 0.0])
+    e, g = res["efforts"], res.get("gouvernant")
+    return dict(res, efforts=replace(e, Vx=e.N, N=0.0, Mz=-e.Mx, Mx=0.0),
+                cordons=[dict(au_joint(c), a=c["bande"], bande=0.0) for c in res.get("cordons") or [] if c.get("ligne_bande") == "face"],
+                cordons_exclus=[au_joint(c) for c in (res.get("cordons_exclus") or [])[:1]],       # (une soudure : un trait)
+                gouvernant=dict(g, point=[0.0, g["point"][1], 0.0]) if g else g)
+
+
 def c7_joint(res, opt):
+    res = _dans_le_plan_des_plats(res)
     pc = res["pieces"]
     b, t = pc["b"], pc["t"]
     X, Y = _proj_plan()
@@ -1040,6 +1059,7 @@ def c7_joint(res, opt):
 
 
 def c7_coupe(res, opt):
+    res = _dans_le_plan_des_plats(res)
     pc = res["pieces"]
     t, p = pc["t"], pc.get("p", pc["t"] / 2)
     pleine = bool(pc.get("pleine"))

@@ -135,9 +135,10 @@ PROVOQUES = [
     ("soudures", "C3 sur poteau HEA, pénétration partielle", ["params", "p"], "6,125", "pénétration de 6,125 mm"),
     ("plancher", None, ["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25", "« Parts C.1 » tapé à la française"),
     # (constat de relecture du 16/12/2026 : « direction (1.00 ; 0.00) » s'atteint en trois pas — un cordon seul, en ligne)
-    ("soudures", None, [(["config"], "C2"), (["params", "deux_cordons"], False)], None,
+    # (24/12/2026, CROI-07 : un gabarit n'a plus de charge d'exemple — elle est saisie)
+    ("soudures", None, [(["config"], "C2"), (["efforts", "N"], "40"), (["efforts", "M"], "1"), (["params", "deux_cordons"], False)], None,
      "C2, un seul cordon : les cordons alignés et la « direction (…) » de leur axe"),
-    ("soudures", None, [(["config"], "C3"), (["params", "deux_cordons"], False), (["efforts", "N"], "0")], None,
+    ("soudures", None, [(["config"], "C3"), (["efforts", "V"], "60"), (["params", "deux_cordons"], False), (["efforts", "N"], "0")], None,
      "C3, un seul cordon : les cordons alignés et la « direction (…) » de leur axe"),
 ]
 

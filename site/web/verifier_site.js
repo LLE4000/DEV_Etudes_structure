@@ -714,6 +714,25 @@ const principal = async () => {
         verif(`${nom} : 0 mm est REFUSÉ (« Calcul impossible » — « Refus : hauteur nulle (H = 0 mm) ») ; 1 100 retapé, le calcul revient (78 %, GC-13), l'en-tête redit « H 1100 », sans « (défaut) », le message s'efface`,
           /^Calcul impossible/.test(r5.verdict) && /Refus : hauteur nulle \(H = 0 mm\)/.test(r5.verdict) && nu(h6.v) === '1 100' && /78\s?%/.test(r6.verdict)
           && !r6.msgs.some((x) => /Hauteur non saisie/.test(x)) && !!e6 && /^H 1\s?100 · /.test(e6.texte), JSON.stringify({ r5, h6, r6, e6 }));
+        // 4. (second audit du 23/12/2026) la charge ponctuelle en tête de la NBN B 03-004, non prise par défaut, est DITE sous le verdict,
+        // et chaque bloc est « À vérifier », jamais « Conforme » ; son bouton (44 px au doigt, dans l'écran) la pose en cas séparé
+        // (0,5 kN en logement) : l'avertissement part, les blocs sont « Conforme »
+        const POSER = '#resultat .msg button[data-chemin="charges/poser_Q"]';
+        const etatsBlocs = () => pg.$$eval('#resultat .et-bloc .et-bloc-h .e', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+        await onglet('resultat');
+        const q0 = await etatsBlocs();
+        const b0 = await pg.evaluate(([s, VIS]) => { const x = document.querySelector(s); if (!x || !x.checkVisibility(VIS)) return null; const r = x.getBoundingClientRect();
+          return { msg: x.closest('.msg').textContent.replace(/\s+/g, ' ').trim(), h: Math.round(r.height), g: Math.round(r.left), d: Math.round(r.right), W: innerWidth }; }, [POSER, VIS_H]);
+        await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_non_prise_${fmt}.png`) });
+        if (b0) await toucher(POSER);
+        await calmeH();
+        const q1 = await etatsBlocs();
+        await pg.screenshot({ path: path.join(OUT, `site_garde_corps_q_posee_${fmt}.png`) });
+        const r7 = await resultatH();
+        verif(`${nom.replace('champ H', 'charge en tête')} : non prise, elle est dite (« À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 ») et les deux blocs sont « À vérifier » ; « Poser 0,5 kN en cas séparé » (${fmt === 'pc' ? '' : '44 px, '}dans l'écran) la pose : l'avertissement part, « Conforme » 78 %`,
+          !!b0 && b0.msg === 'À vérifier — charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004 Poser 0,5 kN en cas séparé'
+          && b0.h >= (fmt === 'pc' ? 26 : 44) && b0.g >= 0 && b0.d <= b0.W && q0.length === 2 && q0.every((x) => /^À vérifier · /.test(x))
+          && q1.length === 2 && q1.every((x) => /^Conforme · /.test(x)) && /78\s?%/.test(r7.verdict) && !r7.msgs.some((x) => /À vérifier/.test(x)), JSON.stringify({ b0, q0, q1, r7 }));
         verif(`${nom} : aucune erreur JavaScript`, !pg.erreurs.length, pg.erreurs.join(' | ').slice(0, 300));
       } catch (e) { verif(`${nom} : le parcours va au bout`, false, String(e.message).split('\n')[0]); }
       await cx.close();
@@ -1605,6 +1624,13 @@ const principal = async () => {
         const phraseG = await g.evaluate(() => document.body.dataset.disposition === 'phrase');
         if (phraseG) {
           await g.click('#sdr-editeur [data-chemin="config"][data-valeur="C3"]');
+          await g.waitForTimeout(150);
+          await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+          await g.keyboard.press('Escape');
+          // (24/12/2026, CROI-07 : le harnais SUIT) un gabarit n'a plus de charge d'exemple ; sans charge, pas de tableau des points
+          await g.click('#sdr-phrase .sdr-mot[data-sd-mot="charge"]');
+          await g.fill('#sdr-editeur input[data-chemin="efforts/V"]', '60');
+          await g.keyboard.press('Enter');
           await g.waitForTimeout(150);
           await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
           await g.keyboard.press('Escape');

@@ -342,8 +342,10 @@ r = verif("C1", {"L_rec": 1000, "frontaux": 0})
 fp = FO.point(r, r["gouvernant"])
 chk("SDR-14 · C1 L_rec 1 000 (βLw = 0,933) — avant : « |f| = √(43,29² + 0² + 0²) » sans βLw (a·N/A_w = 40,40) ; après : « |f|₁ = √(40,4² …) = 40,4 », "
     "puis « |f| = |f|₁/β_Lw = 40,4/0,933 = 43 N/mm », chaque ligne ré-évaluée",
-    [s.nom for s in fp[:2]] == ["|f|₁", "|f|"] and "40,4/0,933 = 43 N/mm" in FO.rendre(fp[1]) and all(FO.verifier(s)[0] for s in fp),
-    [FO.rendre(s) for s in fp[:2]])
+    # (24/12/2026, SOUD-16) βLw s'écrit avec sa formule, entre les deux : « 1,2 − 0,2 × 1000/(150 × 5) = 0,933 »
+    [s.nom for s in fp[:3]] == ["|f|₁", "β_Lw", "|f|"] and "1,2 − 0,2 × 1000/(150 × 5) = 0,933" in FO.rendre(fp[1])
+    and "40,4/0,933 = 43 N/mm" in FO.rendre(fp[2]) and all(FO.verifier(s)[0] for s in fp),
+    [FO.rendre(s) for s in fp[:3]])
 aides = {x[0]: x[3] for x in CF.EFFORTS["C5"]}
 chk("SDR-14 · C5 : l'aide de V_z dit son sens positif — avant : « Cisaillement selon l'âme (axe fort). » ; après : « … > 0 vers le haut du dessin »",
     "> 0 vers le haut du dessin" in aides["Vz"] and "> 0 vers la droite du dessin" in aides["Vy"], aides["Vz"])

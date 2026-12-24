@@ -41,7 +41,7 @@ from . import membres as ME
 from . import types as TY
 
 OK, ATTENTION, NOK, REFUS = ME.OK, ME.ATTENTION, ME.NOK, ME.REFUS
-REMPLISSAGES = {"barreaux": "barreaux verticaux", "lisses": "lisses intermédiaires", "panneau": "panneau (verre, tôle, câbles)", "aucun": "aucun (main courante seule)"}
+REMPLISSAGES = {"barreaux": "barreaux verticaux", "lisses": "lisses intermédiaires", "panneau": "panneau (verre, tôle)", "aucun": "aucun (main courante seule)"}
 LIBELLES = {"montant": "Montant principal", "lisse": "Main courante", "barreau": "Barreaux", "lisse_inter": "Lisses intermédiaires", "console": "Console",
             "soudure": "Soudure sur la platine", "ancrage": "Ancrages", "platine": "Platine"}
 VERSION = 3
@@ -223,14 +223,11 @@ def _variantes_Q(ch: Dict, comb: str, coin: bool) -> List[Tuple[float, float, bo
 def _cas_montant(ch: Dict, p: Dict, coin: bool = False, comb: str = "somme"):
     """Les cas de charge d'un montant : (label, P₁ de q_h, Q₁, P₂ de q_h, Q₂, N) — la charge ponctuelle Q de la main courante
     (``_variantes_Q``) dans le cas des charges horizontales sur la main courante."""
-    out = []
+    out, cumul = [], bool(ch.get("cumul"))
     for Q1, Q2, avec_q in _variantes_Q(ch, comb, coin):
         q1, q2 = (p["P1"], p["P2"]) if avec_q else (0.0, 0.0)
-        if ch.get("cumul"):
-            out.append(("1+2", q1, Q1, q2, Q2, p["N"]))
-        else:
-            out.append(("1", q1, Q1, q2, Q2, 0.0))
-    if not ch.get("cumul"):
+        out.append((CH.cas_horizontal(Q1 + Q2, avec_q, cumul=cumul), q1, Q1, q2, Q2, p["N"] if cumul else 0.0))
+    if not cumul:
         out.append(("2", 0.0, 0.0, 0.0, 0.0, p["N"]))
     return out
 
@@ -281,40 +278,41 @@ def verifier_montant(sec: Dict, ch: Dict, m: Dict, H: float, meth: Dict, fy: flo
         if meilleur is None or v["taux_max"] > meilleur["taux_max"]:
             meilleur = v
     meilleur.update({"nom": m["nom"], "coin": m["coin"], "trib1": m["trib1"], "trib2": m["trib2"], "x": m["x"], "H": H, "cas_taux": cas_taux,
-                     "P_h": p["P1"], "P_h2": p["P2"], "N_v": p["N"], "efforts_pied": pied, "kR": m.get("kR"), "L_cont": m.get("L_cont"),
+                     "P_h": p["P1"], "P_h2": p["P2"], "N_v": p["N"], "efforts_pied": pied, "kR": m.get("kR"), "kR_sym": m.get("kR_sym"), "L_cont": m.get("L_cont"),
                      "trib1_geo": m.get("trib1_geo", m["trib1"])})
     return meilleur
 
 
-def _flexion(q: float, Q: float, L: float, n: int, appuis: str, E: float, I: float, comb: str) -> Dict:
+def _flexion(q: float, Q: float, L: float, n: int, appuis: str, E: float, I: float, comb: str, souples: bool = False) -> Dict:
     if appuis == "continue" and n >= 2:
-        return ME.poutre_continue(q, Q, L, n, E, I)
+        return ME.poutre_continue(q, Q, L, n, E, I, souples, comb)
     return ME.poutre(q, Q, L, E, I, comb)
 
 
 def verifier_lisse(sec: Dict, qh: float, qv: float, Q: float, L: float, n: int, appuis: str, meth: Dict, fy: float, comb: str, cumul: bool,
-                   q4: float = 0.0) -> Dict:
+                   q4: float = 0.0, souples: bool = False) -> Dict:
     """La main courante (ou une lisse principale) de portée L (mm), sur deux appuis ou continue
     sur n travées : la charge horizontale (q_h + Q) fléchit l'axe faible (h vertical), la charge
     verticale q_v l'axe fort — cas distincts (le pire gouverne) ou cumulés. ``q4`` (N/mm) : la part
     de la pression q_r du remplissage que la main courante reprend (cas 4, horizontal, axe faible —
-    audit du 28/11/2026, GC-05), toujours un cas séparé."""
+    audit du 28/11/2026, GC-05), toujours un cas séparé. ``souples`` : des montants la portent
+    (``membres.poutre_continue`` : la flèche d'une main courante continue comme sur deux appuis)."""
     E = float(meth.get("E") or ME.E_ACIER)
     Iy, Iz = sec["Iy"] * 1e4, sec["Iz"] * 1e4
-    ph = _flexion(qh, Q, L, n, appuis, E, Iz, comb)
-    pv = _flexion(qv, 0.0, L, n, appuis, E, Iy, "somme")
+    ph = _flexion(qh, Q, L, n, appuis, E, Iz, comb, souples)
+    pv = _flexion(qv, 0.0, L, n, appuis, E, Iy, "somme", souples)
     base = {"qh": qh, "qv": qv, "Q": Q, "Mh": ph["M"], "Mv": pv["M"], "Vh": ph["V"], "Vv": pv["V"], "fh": ph["f"], "fv": pv["f"],
             "Mq": ph["Mq"], "MQ": ph["MQ"], "comb": comb, "L": L, "appuis": appuis, "n_travees": n, "kM": ph.get("kM"), "kV": ph.get("kV"), "kf": ph.get("kf"),
             "q4": q4}
     v4 = None
     if q4 > 0:
-        p4 = _flexion(q4, 0.0, L, n, appuis, E, Iz, "somme")
+        p4 = _flexion(q4, 0.0, L, n, appuis, E, Iz, "somme", souples)
         v4 = ME.verifier_section(sec, 0.0, p4["M"], 0.0, 0.0, p4["V"], p4["f"], L, meth, fy)
         base.update({"M4": p4["M"], "V4": p4["V"], "f4": p4["f"]})
+    cas_g = CH.cas_horizontal(Q, separees=comb == "max", cumul=cumul)
     if cumul:
         v = ME.verifier_section(sec, pv["M"], ph["M"], 0.0, pv["V"], ph["V"], math.hypot(ph["f"], pv["f"]), L, meth, fy)
-        cas_taux = {"1+2": v["taux_max"]}
-        cas_g = "1+2"
+        cas_taux = {cas_g: v["taux_max"]}
         if v4 is not None:
             cas_taux["4"] = v4["taux_max"]
             if v4["taux_max"] > v["taux_max"]:
@@ -325,7 +323,7 @@ def verifier_lisse(sec: Dict, qh: float, qv: float, Q: float, L: float, n: int, 
         return v
     v1 = ME.verifier_section(sec, 0.0, ph["M"], 0.0, 0.0, ph["V"], ph["f"], L, meth, fy)
     v2 = ME.verifier_section(sec, pv["M"], 0.0, 0.0, pv["V"], 0.0, pv["f"], L, meth, fy)
-    cas = [("1", v1), ("2", v2)] + ([("4", v4)] if v4 is not None else [])
+    cas = [(cas_g, v1), ("2", v2)] + ([("4", v4)] if v4 is not None else [])
     cas_g, vg = cas[0]
     for lab, vv in cas[1:]:
         if vv["taux_max"] > vg["taux_max"]:
@@ -374,7 +372,9 @@ def verifier_barre(sec: Dict, q: float, Q: float, L: float, meth: Dict, fy: floa
 def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: float) -> Dict:
     """Une console de fixation au mur : la charge verticale (cas 2) la fléchit (M = R_v·e), la
     charge horizontale (cas 1) la tire hors du mur (axial R_h) et, à l'angle, la fléchit
-    latéralement ; cas distincts ou cumulés."""
+    latéralement ; cas distincts ou cumulés. Une console d'ANGLE est vérifiée dans ses deux orientations — posée contre
+    l'un ou l'autre mur, ce que rien ne dit : les deux poussées échangées, la pire gardée (second audit du 23/12/2026 : le
+    même ouvrage saisi par l'autre bout passait de 71 à 139 %)."""
     E = float(meth.get("E") or ME.E_ACIER)
     Iy, Iz = sec["Iy"] * 1e4, sec["Iz"] * 1e4
     Rv = ch["qv"] * (m["trib1"] + m["trib2"])
@@ -385,14 +385,18 @@ def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: flo
     cas = []
     for Q1, Q2, avec_q in _variantes_Q(ch, meth.get("comb", "somme"), m["coin"]):
         r1, r2 = (Rh1 if avec_q else 0.0) + Q1, (Rh2 if avec_q else 0.0) + Q2
-        cas.append(("1+2", Rv, r2, r1, Q1, Q2) if ch.get("cumul") else ("1", 0.0, r2, r1, Q1, Q2))
+        lab, P1 = CH.cas_horizontal(Q1 + Q2, avec_q, cumul=bool(ch.get("cumul"))), Rv if ch.get("cumul") else 0.0
+        cas.append((lab, P1, r2, r1, Q1, Q2, False))
+        if m["coin"] and abs(r1 - r2) > 1e-9:            # l'autre orientation : la poussée du second tronçon dans l'axe
+            cas.append((lab, P1, r1, r2, Q2, Q1, True))
     if not ch.get("cumul"):
-        cas.append(("2", Rv, 0.0, 0.0, 0.0, 0.0))
+        cas.append(("2", Rv, 0.0, 0.0, 0.0, 0.0, False))
     meilleur, cas_taux, pied = None, {}, []
-    for lab, P1, P2, N, Q1, Q2 in cas:
+    for lab, P1, P2, N, Q1, Q2, inv in cas:
         c = ME.console(P1, P2, N, e, E, Iy, Iz)
         v = ME.verifier_section(sec, c["M1"], c["M2"], N, c["V1"], c["V2"], c["f"], e, meth, fy)
-        v.update({"P1": P1, "P2": P2, "f1": c["f1"], "f2": c["f2"], "cas_charge": lab, "Rh_cas": N, "Rh_q": N - Q1, "Q1": Q1, "Q2": Q2})
+        v.update({"P1": P1, "P2": P2, "f1": c["f1"], "f2": c["f2"], "cas_charge": lab, "Rh_cas": N, "Rh_q": N - Q1, "Q1": Q1, "Q2": Q2,
+                  "orientation_inversee": inv})
         # à la platine de la console : M (N·mm), N (> 0 traction), V, P₁ (vertical), P₂ (latéral), le bras e
         pied.append((lab, math.hypot(P1 * e, P2 * e), N, math.hypot(P1, P2), P1, P2, e))
         cas_taux[lab] = max(cas_taux.get(lab, 0.0), v["taux_max"])
@@ -400,12 +404,18 @@ def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: flo
             meilleur = v
     meilleur.update({"nom": m["nom"].replace("M", "C"), "coin": m["coin"], "trib1": m["trib1"], "trib2": m["trib2"], "x": m["x"],
                      "Rv": Rv, "Rh": meilleur["Rh_cas"] if meilleur["cas_charge"] != "2" else Rh1,
-                     "Rh_q": meilleur["Rh_q"] if meilleur["cas_charge"] != "2" else Rh1, "Rh2": Rh2, "e": e, "H": e, "cas_taux": cas_taux,
-                     "efforts_fixation": pied, "kR": m.get("kR"), "L_cont": m.get("L_cont"), "trib1_geo": m.get("trib1_geo", m["trib1"])})
+                     "Rh_q": meilleur["Rh_q"] if meilleur["cas_charge"] != "2" else Rh1,
+                     "Rh2": meilleur["P2"] if meilleur["cas_charge"] != "2" else Rh2, "e": e, "H": e, "cas_taux": cas_taux,
+                     "efforts_fixation": pied, "kR": m.get("kR"), "kR_sym": m.get("kR_sym"), "L_cont": m.get("L_cont"), "trib1_geo": m.get("trib1_geo", m["trib1"])})
     return meilleur
 
 
 # ------------------------------------------------------------------ géométrie du remplissage
+# (second audit, 23/12/2026) la lisse basse n'est pas calculée — choix du bureau ; avec des montants, elle ne porte que d'un entraxe, mais de
+# mur à mur c'est une pièce porteuse (204 % en flèche sur 3,60 m) : l'écran et la conclusion de la note le disent
+LISSE_BASSE_MURS = "lisse basse non calculée, elle porte de mur à mur"
+
+
 def h_bas_de(rp: Dict) -> float:
     """La hauteur h_bas de l'axe de la lisse basse au-dessus de la platine, lue d'UNE façon partout — calcul, note, dessins
     (audit du 28/11/2026, GC-E16 : la portée des barreaux se calculait à h_bas = 0 pendant que la note et les dessins
@@ -454,7 +464,13 @@ POSITIFS = {("methode", "E"): ("le module d'élasticité E", "N/mm²"), ("method
             ("fixation", "ancrage", "ex"): ("l'entraxe des rangées e_x", "mm"), ("fixation", "ancrage", "ey"): ("l'entraxe dans la rangée e_y", "mm"),
             ("fixation", "console", "e"): ("la console e", "mm"), ("remplissage", "entraxe"): ("l'entraxe des barreaux e_b", "mm"),
             ("remplissage", "entraxe_lisses"): ("l'entraxe des lisses e_l", "mm"), ("geometrie", "troncons", "s_max"): ("l'entraxe maximal s", "mm")}
-POSITIFS_OU_NULS = {("fixation", "platine", "d_h"): ("la descente d_h", "mm"), ("remplissage", "h_bas"): ("h_bas", "mm")}
+# (second audit, 23/12/2026) les CHARGES aussi : négatives, elles étaient comptées 0 sans un mot, le champ gardant la valeur tapée ;
+# de même la longueur d'un tronçon (un tronçon de L < 0 disparaissait), le renfort d'une soudure et les résistances d'une cheville
+POSITIFS_OU_NULS = {("fixation", "platine", "d_h"): ("la descente d_h", "mm"), ("remplissage", "h_bas"): ("h_bas", "mm"),
+                    ("charges", "qh"): ("la charge q_h", "kN/m"), ("charges", "qv"): ("la charge q_v", "kN/m"), ("charges", "Q"): ("la charge Q", "kN"),
+                    ("charges", "P"): ("la charge P", "kN"), ("charges", "Qr"): ("la charge Q_r", "kN"), ("charges", "qr"): ("la charge q_r", "kN/m²"),
+                    ("geometrie", "troncons", "L"): ("la longueur du tronçon L", "mm"), ("fixation", "soudure", "renfort"): ("le renfort a_r", "mm"),
+                    ("fixation", "ancrage", "NRd"): ("N_Rd", "kN"), ("fixation", "ancrage", "VRd"): ("V_Rd", "kN")}
 ENTIERS_BORNES = {("remplissage", "n_lisses"): ("le nombre de lisses n", 1, None), ("fixation", "ancrage", "n_par_rangee"): ("le nombre d'ancrages par rangée n", 1, 4),
                   ("fixation", "soudure", "troncons", "n"): ("le nombre de tronçons des cordons n", 0, None)}
 
@@ -511,15 +527,23 @@ def _valeur(cas: Dict, cle) -> Optional[float]:
 
 def controle_cas(cas: Dict) -> List[str]:
     """Les refus nommés des saisies hors domaine d'un cas (normalisé), là où elles servent au calcul : la méthode toujours ;
+    les charges qui agissent (q_h ou P, q_v, Q ; Q_r et q_r avec un remplissage) ;
     la platine et ses ancrages pour une fixation sur platine (t_p aussi pour un montant soudé sur un plat) ; d_h en latéral ;
-    le remplissage de son type ; la console au mur ; l'entraxe maximal d'un tronçon réparti régulièrement."""
+    le remplissage de son type ; la console au mur ; la longueur et l'entraxe maximal d'un tronçon réparti régulièrement."""
     g, rp, fx = cas["geometrie"], cas["remplissage"], cas["fixation"]
     typ_fx, typ_rp, mur = fx.get("type"), rp.get("type"), g.get("systeme") == "mur"
     cles = [k for k in POSITIFS if k[0] == "methode"] + [("methode", "fleche_val")]
+    cles += [("charges", "P" if cas["charges"].get("mode") == "P" else "qh"), ("charges", "qv"), ("charges", "Q")]
+    if typ_rp in ("barreaux", "lisses", "panneau"):
+        cles += [("charges", "Qr"), ("charges", "qr")]
     if typ_fx in ("platine", FX.LATERALE, "soudee") or (mur and typ_fx != "scellee"):
         cles.append(("fixation", "platine", "tp"))
+        if fx["soudure"].get("jonction") == "partielle":
+            cles.append(("fixation", "soudure", "renfort"))
     if typ_fx in ("platine", FX.LATERALE) or (mur and typ_fx != "scellee"):
         cles += [("fixation", "platine", "bp"), ("fixation", "platine", "lp"), ("fixation", "ancrage", "ex"), ("fixation", "ancrage", "ey")]
+        if fx["ancrage"].get("type") == "cheville":
+            cles += [("fixation", "ancrage", "NRd"), ("fixation", "ancrage", "VRd")]
     if typ_fx == FX.LATERALE and not mur:
         cles.append(("fixation", "platine", "d_h"))
     if typ_rp in ("barreaux", "panneau"):
@@ -537,11 +561,36 @@ def controle_cas(cas: Dict) -> List[str]:
         if m:
             out.append(m)
     for tr in GE.troncons_actifs(g):
-        if float(tr.get("L") or 0.0) > 0 and not [v for v in (tr.get("entraxes") or []) if v]:
-            m = controle_saisie(cas, ("geometrie", "troncons", "s_max"), float(tr.get("s_max") or 0.0))
+        if not [v for v in (tr.get("entraxes") or []) if v]:
+            L = float(tr.get("L") or 0.0)
+            m = (controle_saisie(cas, ("geometrie", "troncons", "L"), L) or
+                 (controle_saisie(cas, ("geometrie", "troncons", "s_max"), float(tr.get("s_max") or 0.0)) if L > 0 else None))
             if m and m not in out:
                 out.append(m)
     return out
+
+
+def coefficients_sous_un(cas: Dict) -> List[str]:
+    """(second audit, 23/12/2026) Un coefficient de sécurité inférieur à 1 est ACCEPTÉ — le bureau choisit les siens — mais
+    DIT (``a_verifier``) : γ_adm = 0,15, une faute de frappe pour 1,5, rendait « Conforme » 64 % sans un mot. Les coefficients qui
+    servent à ce cas : γ_adm et γ_F à l'ELS (γ_M2 aussi pour des boulons), γ_Q, γ_M0 et γ_M2 en Eurocode."""
+    meth, fx = cas["methode"], cas["fixation"]
+    if meth.get("mode") == ME.EUROCODE:
+        cles = ["gamma_Q", "gamma_M0", "gamma_M2"]
+    else:
+        cles = ["gamma_adm", "gamma_F"] + (["gamma_M2"] if fx["ancrage"].get("type") == "boulon" else [])
+    vals = [(POSITIFS[("methode", k)][0], _valeur(cas, ("methode", k))) for k in cles]
+    return [f"{lib} = {_nb(x)} : coefficient inférieur à 1" for lib, x in vals if x is not None and 0 < x < 1]
+
+
+A_VERIFIER = "À vérifier — "         # en tête, dans les messages, de ce que le moteur nomme sous « a_verifier »
+
+
+def a_verifier(cas: Dict) -> List[str]:
+    """(second audit, 23/12/2026) Ce qui empêche de dire « Conforme » tout court, et que l'écran et la note disent : la charge
+    ponctuelle en tête de la NBN B 03-004 quand elle n'est pas prise (Q = 0, le défaut — choix du bureau : le calcul ne la pose
+    pas de lui-même), un coefficient de sécurité inférieur à 1."""
+    return ([] if cas["charges"]["Q"] > 0 else [CH.Q_NON_PRISE]) + coefficients_sous_un(cas)
 
 
 # ------------------------------------------------------------------ vérification complète
@@ -573,24 +622,27 @@ def travees_main_courante(ana: Dict, appuis: str) -> List[Tuple[float, int, str,
 
 def montants_portes(ana: Dict, appuis: str) -> List[Dict]:
     """Les montants (ou les consoles) avec la longueur de main courante qu'ils portent : la longueur tributaire (demi-somme
-    des entraxes voisins, la réaction d'une poutre sur deux appuis) ; sous une main courante CONTINUE (travées égales d'un
-    tronçon, deux au moins), la réaction de la poutre continue sur chaque appui INTÉRIEUR quand elle la dépasse
-    (``membres.reactions_continue`` : 1,25 / 1,10 / 1,143·L… — audit du 28/11/2026, GC-06 : l'option prenait le moment
-    réduit de la continuité sans sa réaction plus forte). Les extrémités et les angles gardent la demi-travée (la poutre
-    continue leur en donne moins : du côté sûr). ``trib1_geo`` : la longueur tributaire, ``kR`` : la réaction / L."""
+    des entraxes voisins, la réaction d'une poutre sur deux appuis) ; sous une main courante CONTINUE (deux travées au moins),
+    la réaction de la poutre continue sur chaque appui INTÉRIEUR quand elle la dépasse
+    (``membres.reactions_continue`` : 1,25 / 1,20 / 1,223·L… la charge sur les travées les plus défavorables — audit du
+    28/11/2026, GC-06 : l'option prenait le moment
+    réduit de la continuité sans sa réaction plus forte). Travées égales ou NON (relecture du 24/12/2026 : 1 200, 1 185 et 1 215 mm
+    rendaient la demi-somme, 85 % au lieu de 102 % — « côté sûr » n'était vrai que pour la main courante). Les extrémités et les
+    angles gardent la demi-travée (la poutre continue leur en donne moins : du côté sûr). ``trib1_geo`` : la longueur tributaire,
+    ``kR`` : la réaction / la longueur tributaire, qui est L (``kR_sym``) quand les travées sont égales."""
     ms = [dict(m) for m in ana["montants"]]
     if appuis != "continue":
         return ms
     x0 = 0.0
     for i, ent in enumerate(ana["entraxes"]):
-        if len(ent) >= 2 and _egales(ent):
-            s, R = ent[0], ME.reactions_continue(ent)
-            for m in ms:
-                if m["troncon"] != i or m["coin"]:
-                    continue
-                j = int(round((m["x"] - x0) / s))
-                if 0 < j < len(ent) and abs(m["x"] - x0 - j * s) <= 1e-6 * max(1.0, s) and R[j] > m["trib1"] + 1e-9:
-                    m.update({"trib1_geo": m["trib1"], "trib1": R[j], "kR": R[j] / s, "L_cont": s})
+        if len(ent) >= 2:
+            R = ME.reactions_continue(ent)
+            for j in range(1, len(ent)):                                # l'appui intérieur j, à son abscisse
+                x = x0 + sum(ent[:j])
+                m = next((m for m in ms if m["troncon"] == i and not m["coin"] and abs(m["x"] - x) <= 1e-6 * max(1.0, ent[j])), None)
+                if m is not None and R[j] > m["trib1"] + 1e-9:
+                    m.update({"trib1_geo": m["trib1"], "trib1": R[j], "kR": R[j] / m["trib1"], "L_cont": m["trib1"],
+                              "kR_sym": "L" if _egales(ent) else "s_trib"})
                     m["trib"] = m["trib1"] + m["trib2"]
         x0 += sum(ent)
     return ms
@@ -609,6 +661,10 @@ def verifier(cas: Dict) -> Dict:
     except MA.HorsTable as e:
         out.update({"statut": REFUS, "taux_max": None, "gouvernant": None, "elements": []})
         out["messages"].append(f"Refus : {mm_fr(e)}")              # « 260,5 mm » (lot B, brief v12 § 19.2)
+    if out["statut"] == REFUS:
+        # le motif du refus en tête (l'écran et la note disent le premier message) ; ce qui resterait à vérifier n'a plus d'objet
+        out["a_verifier"] = []
+        out["messages"] = sorted((m for m in out["messages"] if not m.startswith(A_VERIFIER)), key=lambda m: not m.startswith("Refus"))
     if not pieces:                   # rien de vérifié (refus avant les sections) : la platine, s'il y en a une lisible
         try:
             pieces.append(acier(meth, t=float((cas["fixation"].get("platine") or {}).get("tp") or 10.0), piece="platine"))
@@ -651,9 +707,9 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     H_post = H + d_h
     rp = cas["remplissage"]
     typ = rp.get("type", "barreaux")
-    out.update({"statut": REFUS, "taux_max": None, "gouvernant": None, "elements": [], "messages": list(ana["messages"]),
+    out.update({"statut": REFUS, "taux_max": None, "gouvernant": None, "elements": [], "messages": list(ana["messages"]), "a_verifier": [],
                  "type": typ_gc, "type_libelle": TY.TYPES[typ_gc]["libelle"],
-                 "charges": ch, "charges_tableau": CH.tableau(ch), "cumul": bool(ch.get("cumul")),
+                 "charges": ch, "charges_tableau": CH.tableau(ch) + CH.ligne_Q(ch, meth.get("comb", "somme")), "cumul": bool(ch.get("cumul")),
                  "geometrie": {**ana, "H": H, "H_defaut": H_vide, "H_post": H_post, "d_h": d_h, "laterale": laterale, "systeme": systeme,
                                "phrase": GE.phrase(geom, ana)},
                  "acier": None, "methode": meth,
@@ -680,6 +736,8 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     if hors:
         out["messages"].extend(hors)
         return out
+    out["a_verifier"] = a_verifier(cas)
+    out["messages"].extend(A_VERIFIER + x for x in out["a_verifier"])
     if H > CH.H_MAX_APPLICATION:
         # (GC-E19) les nombres à la française
         out["messages"].append(f"La charge linéaire s'applique au plus à {metres(CH.H_MAX_APPLICATION / 1000)} m (EN 1991-1-1 §6.4) : "
@@ -711,7 +769,7 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         # au mur comme sur montants (GC-E06 : une main courante murale ancrée aux deux bouts, une seule travée, plantait)
         out["section_montant"] = sec_lisse
         out["messages"].append("Sans montant : la main courante porte de mur à mur sur toute la longueur ; la fixation n'a pas d'objet, "
-                               "les ancrages dans les murs sont à justifier avec les réactions ci-dessous")
+                               "les ancrages dans les murs sont à justifier avec les réactions ci-dessous" + (f" ; {LISSE_BASSE_MURS}" if sec_lb else ""))
     elif systeme == "montants":
         sec = _section(cas["montant"]["section"], "du montant", out["messages"])
         if sec is None:
@@ -728,12 +786,13 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     fy_l = fy_de(sec_lisse, piece=f"main courante {ecrite(sec_lisse['nom'])}")
     vl, L_l, n_l, ap_l = None, s_max, 1, "deux"
     for L_i, n_i, ap_i, _i in travees_main_courante(ana, appuis):
-        v_i = verifier_lisse(sec_lisse, qh_lisse, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy_l, comb, bool(ch.get("cumul")), q4)
+        v_i = verifier_lisse(sec_lisse, qh_lisse, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy_l, comb, bool(ch.get("cumul")), q4,
+                             souples=systeme == "montants")
         if vl is None or v_i["taux_max"] > vl["taux_max"]:
             vl, L_l, n_l, ap_l = v_i, L_i, n_i, ap_i
     if appuis == "continue" and any(n_i >= 2 and ap_i == "deux" for _L, n_i, ap_i, _i in travees_main_courante(ana, appuis)):
-        out["messages"].append("Main courante continue : les travées d'un tronçon ne sont pas égales — ce tronçon est calculé sur deux appuis "
-                               "(les coefficients des tables valent pour des travées égales ; côté sûr)")
+        out["messages"].append("Main courante continue : les travées d'un tronçon ne sont pas égales — elle y est calculée sur deux appuis, "
+                               f"et ses {'consoles' if systeme == 'mur' else 'montants'} reçoivent la réaction de la poutre continue")
     out["lisse"] = {"section": sec_lisse, "verif": vl, "L": L_l, "appuis": ap_l, "n_travees": n_l, "appuis_saisi": appuis,
                     "role": "principal" if systeme == "mur" or sans else "secondaire"}
     elements.append(("lisse", f"Main courante · {ecrite(sec_lisse['nom'])} · portée {metres(L_l / 1000)} m, {ME.APPUIS[ap_l]}", vl["taux_max"], vl["critere"], vl))
@@ -757,9 +816,10 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     Q = float(ch.get("Q") or 0.0) * 1e3
     for r in ana["reprises_mur"]:
         Hq = qh_lisse * r["trib"] + (Q if comb != "max" else 0.0)
-        Hr = max(Hq, Q, q4 * r["trib"])
+        # (``de`` : la charge qui donne H, nommée ici — la note écrivait « du q_h » ou « q_h et Q » même quand Q à part ou q_r gouverne)
+        Hr, de = max(((Hq, "q_h et Q" if Q > 0 and comb != "max" else "q_h"), (Q, "Q"), (q4 * r["trib"], "q_r")), key=lambda x: x[0])
         Vr = ch["qv"] * r["trib"]
-        out["reactions_murs"].append({"ou": r["ou"], "H": Hr, "V": Vr, "trib": r["trib"]})
+        out["reactions_murs"].append({"ou": r["ou"], "H": Hr, "V": Vr, "trib": r["trib"], "de": de})
         out["messages"].append(f"Ancrage de la main courante dans le mur ({r['ou']}) : il reprend H = {AF.effort(_kn(Hr), 2)} kN "
                                f"et V = {AF.effort(_kn(Vr), 2)} kN (service) — à justifier avec le fabricant de la cheville")
     # le remplissage
@@ -781,7 +841,7 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
                              vb["taux_max"], vb["critere"], vb))
             masse += nl * BI.masse_lineaire(sec_l, ana["L_total"])
     elif typ == "panneau":
-        out["messages"].append(f"Remplissage en panneau (verre, tôle, câbles) : sa résistance sous Q_r = {AF.saisie(ch['Qr'])} kN et "
+        out["messages"].append(f"Remplissage en panneau (verre, tôle) : sa résistance sous Q_r = {AF.saisie(ch['Qr'])} kN et "
                                f"q_r = {AF.saisie(ch['qr'])} kN/m² est à justifier par le fournisseur")
     # la fixation
     out["fixation"] = _fixation(cas, out, meth, fy_de)
@@ -790,17 +850,21 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         s = fx["soudure"]
         elements.append(("soudure", f"Soudure · {FX.texte_soudure(cas['fixation']['soudure'])}", s["taux"], s["critere"], s))
     if fx.get("platine"):
-        pl = fx["platine"]
+        an, pl = fx["ancrage"], fx["flexion"]           # chacun sur SON montant et sous SON cas (``_garder_platine``)
         if pl.get("taux_max") is not None:
-            elements.append(("ancrage", f"{LIBELLES['ancrage']} · {FX.texte_ancrage(cas['fixation']['ancrage'], court=True)}", pl["taux_boulons"],
-                             "traction" if pl["taux_t"] >= max(pl["taux_v"], pl["inter"]) else ("cisaillement" if pl["taux_v"] >= pl["inter"] else "interaction"), pl))
+            elements.append(("ancrage", f"{LIBELLES['ancrage']} · {FX.texte_ancrage(cas['fixation']['ancrage'], court=True)}", an["taux_boulons"],
+                             "traction" if an["taux_t"] >= max(an["taux_v"], an["inter"]) else ("cisaillement" if an["taux_v"] >= an["inter"] else "interaction"), an))
             nom_pl = (f"Platine latérale {AF.saisie(pl['lp'])} × {AF.saisie(pl['bp'])} × {AF.saisie(pl['tp'])}" if pl.get("mode") == FX.LATERALE
                       else f"Platine {AF.saisie(pl['bp'])} × {AF.saisie(pl['lp'])} × {AF.saisie(pl['tp'])}")
-            elements.append(("platine", nom_pl + " · flexion", pl["taux_platine"], "flexion", pl))
+            elements.append(("platine", f"{nom_pl} · {pl['critere_platine']}", pl["taux_platine"], pl["critere_platine"], pl))
     # les messages de la fixation (refus de la soudure ou de la platine, avertissements), une fois chacun (GC-E01, GC-E05, GC-E18)
     for msg in fx.get("messages", []):
         if msg not in out["messages"]:
             out["messages"].append(msg)
+    # (second audit du 23/12/2026, SOUD-11) ce que la soudure laisse à vérifier : l'état du garde-corps le dit aussi (plus bas)
+    for x in fx.get("a_verifier", []):
+        out["a_verifier"].append(x)
+        out["messages"].append(A_VERIFIER + x)
     out["elements"] = [{"cle": k, "libelle": lib, "taux": t, "critere": c, "statut": ME.statut(t), "detail": d} for k, lib, t, c, d in elements
                        if t is not None]
     if not out["elements"]:
@@ -809,7 +873,13 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     out["gouvernant"] = {"cle": g["cle"], "libelle": g["libelle"], "critere": g["critere"], "taux": g["taux"]}
     out["taux_max"] = g["taux"]
     out["statut"] = ME.statut(g["taux"])
+    if out["statut"] == OK and out["a_verifier"]:
+        out["statut"] = ATTENTION                        # jamais « ok » tout court : l'écran et la note disent « À vérifier »
     out["masse"] = masse
+    if (out["statut"], fx.get("statut")) in ((OK, ATTENTION), (OK, NOK), (ATTENTION, NOK)):
+        # l'ensemble n'est jamais dit meilleur que sa fixation : une pièce soudée hors du domaine de la norme (« attention »), une
+        # règle de la soudure violée à faible taux (« non conforme » : un seul tronçon centré ; avant, l'ensemble restait « ok »)
+        out["statut"] = fx["statut"]
     if fx.get("statut") == REFUS and fx.get("refus"):
         # (audit du 28/11/2026, GC-E01 / GC-E05) une pièce de la fixation REFUSÉE — une soudure sans cordon utile, des
         # ancrages hors de la platine, dans le montant, impairs en latéral… — n'est pas vérifiée : le garde-corps ne peut pas
@@ -820,22 +890,34 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     return out
 
 
-def _cas_fixation(v: Dict, systeme: str, cumul: bool):
+def _orientations(efforts: List[Dict], coin: bool) -> List[Dict]:
+    """(second audit, 23/12/2026) Les efforts au pied d'un montant dans l'orientation de son tronçon, et, à l'ANGLE, P₁ et P₂
+    échangés : le montant (et sa platine latérale) se pose dans l'axe d'un tronçon ou de l'autre, ce que rien ne dit — saisir le
+    même ouvrage par l'autre bout échange les deux poussées. Sa fixation est vérifiée dans les deux orientations, la pire gardée,
+    comme sa section (``verifier_montant``)."""
+    if not coin:
+        return efforts
+    return [o for e in efforts for o in ([e] if abs(e["P1"] - e["P2"]) < 1e-9 else
+                                         [e, {**e, "P1": e["P2"], "P2": e["P1"], "M1": e["M2"], "M2": e["M1"]}])]
+
+
+def _cas_fixation(v: Dict, systeme: str, cumul: bool, sec: Dict):
     """Les cas de charge à la platine d'UN élément fixé (un montant ou une console) : (label, M N·mm, N (> 0 traction), V,
     P₁, P₂, L) pour la soudure et la platine. Montant : chaque cas de ses ``efforts_pied`` (q_h et Q, q_v, la pression du
-    remplissage) ; en cumul, le cas 1 SEUL aussi — q_v comprime la platine et soulage les ancrages : une charge variable
+    remplissage), à l'angle dans les deux orientations d'une section ni carrée ni ronde ; en cumul, le cas 1 SEUL aussi — q_v
+    comprime la platine et soulage les ancrages : une charge variable
     favorable se retire (EN 1990 A1.2(B) ; audit du 28/11/2026, GC-E08 : l'option « côté sûr » rendait les ancrages moins
     chargés que les cas distincts). Console : ses ``efforts_fixation``."""
     if systeme != "montants":
         return list(v["efforts_fixation"])
     out = []
-    for e in v["efforts_pied"]:
+    for e in _orientations(v["efforts_pied"], v["coin"] and abs(sec["Wel_y"] - sec["Wel_z"]) > 1e-9):
         P1, P2, N, M1, M2 = e["P1"], e["P2"], e["N"], e["M1"], e["M2"]
         M, V = math.hypot(M1, M2), math.hypot(P1, P2)
         L = M1 / P1 if P1 > 0 else (M2 / P2 if P2 > 0 else v["H"])
         out.append((e["cas"], M, -N, V, P1, P2, L))
         if cumul and N > 0 and V > 0:
-            out.append(("1", M, 0.0, V, P1, P2, L))
+            out.append((e["cas"].replace("+2", ""), M, 0.0, V, P1, P2, L))
     return out
 
 
@@ -846,8 +928,13 @@ def _cas_fixation(v: Dict, systeme: str, cumul: bool):
 # écrit ses composantes signées dans SON repère (M_x = −…), le même nombre.
 def _txt_efforts(N_trac: float, V: float, M: float, g: float) -> str:
     n_txt = (f"N = {AF.effort(abs(_kn(N_trac)) * g, 2)} kN (" + ("traction" if N_trac > 0 else "compression") + ")") if abs(N_trac) > 0.5 else "N = 0,00 kN"
-    return (f"{n_txt}, V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m"
-            + (" (efforts de calcul)" if g != 1.0 else " (efforts de service)"))
+    return f"{n_txt}, V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m" + _nature(g)
+
+
+def _nature(g: float) -> str:
+    """« (service) » ou « (calcul) » après des efforts : en un mot, la ligne de la note tient sur UNE ligne (24/12/2026 :
+    « (efforts de service) » en prenait une de plus, et une vérification ajoutée au bloc ANCRAGE l'aurait passé en page 3)."""
+    return " (calcul)" if g != 1.0 else " (service)"
 
 
 def _garder(res: Dict, cle: str, r: Dict, taux_cle: str, refus: List[Dict]) -> None:
@@ -857,6 +944,22 @@ def _garder(res: Dict, cle: str, r: Dict, taux_cle: str, refus: List[Dict]) -> N
         refus.append(r)
     elif res[cle] is None or r[taux_cle] > (res[cle].get(taux_cle) or 0):
         res[cle] = r
+
+
+def _garder_platine(res: Dict, r: Dict, refus: List[Dict]) -> None:
+    """La platine et ses ancrages, chacun à SON pire montant et SON pire cas : ``ancrage`` (le plus grand taux des ancrages),
+    ``flexion`` (le plus grand taux de la platine) ; ``platine``, le plus chargé des deux, pour les dessins (audit du
+    23/12/2026, CORN-10 : ce seul résultat servait aux deux lignes, « Ancrages 14 % » affichés pour 36 % au montant d'angle)."""
+    if r.get("taux_max") is None:
+        refus.append(r)
+        return
+    # (relecture du 24/12/2026) la platine souple se juge dans CHAQUE cas, pas dans le seul cas affiché : au mur, l'arrachement (le levier
+    # y est compté) cachait la charge verticale, qui tirait presque autant ; l'épaisseur qui les évite toutes
+    res["t_souple"] = max(res.get("t_souple") or 0, r.get("t_souple") or 0)
+    for cle, taux_cle in (("platine", "taux_max"), ("ancrage", "taux_boulons"), ("flexion", "taux_platine")):
+        _garder(res, cle, r, taux_cle, refus)
+    if res["ancrage"]["taux_platine"] >= res["flexion"]["taux_platine"]:
+        res["flexion"] = res["ancrage"]           # au même taux (q_v ne change pas les ailes), le cas des ancrages : UN gouvernant dans la note
 
 
 def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> Dict:
@@ -869,9 +972,9 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
             if m.startswith("Refus"):
                 refus.append("Refus : soudure — " + m[len("Refus : "):] if m.startswith("Refus : ") else "Refus : soudure — " + m)
     for pl in refus_p[:1]:
-        res["platine"] = pl
+        res["platine"] = res["ancrage"] = res["flexion"] = pl
         refus += [m for m in pl.get("messages", []) if m.startswith("Refus")]
-    for r in (res.get("soudure"), res.get("platine")):
+    for r in (res.get("soudure"), res.get("ancrage"), res.get("flexion")):
         for m in (r or {}).get("messages", []):
             if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m):
                 msgs.append(("Soudure : " if r is res.get("soudure") else "") + m)
@@ -889,7 +992,24 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
     if taux and (res["soudure"] or {}).get("regle_violee"):
         # une règle applicable de la soudure est violée (son statut « non conforme ») : jamais une fixation conforme
         res["statut"] = NOK
+    # (SOUD-11) une pièce soudée plus mince que le domaine de la norme, (relecture du 24/12/2026) des ancrages que le levier d'une platine
+    # souple mène au-delà de leur résistance : le taux reste, jamais « ok » tout court
+    res["a_verifier"] = ["Soudure : " + x for x in (res["soudure"] or {}).get("hors_domaine") or []] + ([FX.texte_souple(res["t_souple"])] if res.get("t_souple") else [])
+    if res["a_verifier"] and res["statut"] == OK:
+        res["statut"] = ATTENTION
     return res
+
+
+RESTE_SCELLE = "Montant scellé : la fixation n'est pas vérifiée (scellement à justifier séparément)"
+
+
+def piece_fixee(txt: str, systeme: str) -> str:
+    """Un texte de fixation dans les mots de la pièce fixée : au MUR, c'est une console (« montant soudé », « montant scellé »
+    → « console soudée », « console scellée »)."""
+    if systeme == "mur":
+        for m, c in (("ontant soudé", "onsole soudée"), ("ontant scellé", "onsole scellée")):
+            txt = txt.replace("m" + m, "c" + c).replace("M" + m, "C" + c)
+    return txt
 
 
 def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
@@ -897,14 +1017,18 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
     cas de charge ; le pire de chaque pièce gouverne, avec le nom de son élément (``element``) — audit du 28/11/2026,
     GC-01 : la fixation était vérifiée sur le seul montant au taux de section le plus haut, le montant d'angle d'un L ou
     d'un U, qui porte un moment plus faible que les montants courants (ancrages sous-estimés de 29 à 50 %). La platine est
-    vérifiée à l'acier de SON épaisseur t_p (``fy_de``) ; la soudure, chaque pièce à la sienne."""
+    vérifiée à l'acier de SON épaisseur t_p (``fy_de``) ; la soudure, chaque pièce à la sienne. ``reste`` : ce que le module
+    ne vérifie pas (le scellement ; le plat existant et ses ancrages, avec les efforts qu'ils reçoivent), dit à l'écran et
+    dans la note — second audit du 23/12/2026 : « soudé sur un plat existant » concluait « ancrage vérifié », sans un mot."""
     fx = cas["fixation"]
     typ = fx.get("type", "platine")
-    res: Dict = {"type": typ, "libelle": FX.TYPES[typ], "soudure": None, "platine": None, "taux_max": None, "statut": None, "messages": []}
-    if typ == "scellee":
-        out["messages"].append("Montant scellé : la fixation n'est pas vérifiée (scellement à justifier séparément)")
-        return res
     systeme = out["geometrie"]["systeme"]
+    res: Dict = {"type": typ, "libelle": piece_fixee(FX.TYPES[typ], systeme), "soudure": None, "platine": None, "ancrage": None, "flexion": None, "taux_max": None, "statut": None,
+                 "messages": [], "reste": None}
+    if typ == "scellee" and not out["geometrie"].get("sans_montant"):
+        res["reste"] = piece_fixee(RESTE_SCELLE, systeme)
+        out["messages"].append(res["reste"])
+        return res
     if (systeme == "montants" and not out.get("montant")) or (systeme == "mur" and not out.get("console")):
         if out["geometrie"].get("sans_montant"):
             res["libelle"] = "sans montant : main courante ancrée dans les murs"
@@ -926,8 +1050,10 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
     if typ == FX.LATERALE:
         return _fixation_laterale(cas, res, elements, sec, soud, tp, g, meth, fy, ac)
     refus_s, refus_p = [], []
+    recu = [0.0, 0.0, 0.0]                                 # (N, V, M) : le plus grand de chacun, tous éléments et tous cas
     for v in elements:
-        for lab, M, N_trac, V, P1, P2, L in _cas_fixation(v, systeme, bool(cas["charges"].get("cumul"))):
+        for lab, M, N_trac, V, P1, P2, L in _cas_fixation(v, systeme, bool(cas["charges"].get("cumul")), sec):
+            recu = [max(a, b, key=abs) for a, b in zip(recu, (N_trac, V, M))]
             cas_s = FX.cas_soudure(sec, _kn(N_trac) * g, _kn(P1) * g, _kn(P2) * g, L, soud, tp, meth, ac["nuance"])
             s = FX.verifier_soudure(cas_s)
             # les efforts du cas, nommés pour les dessins (V, N > 0 compression, M ; de calcul en Eurocode) : la coupe sur la fixation
@@ -935,38 +1061,48 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
             s.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": _txt_efforts(N_trac, V, M, g), "V_cas": V * g, "N_cas": -N_trac * g, "M_cas": M * g})
             _garder(res, "soudure", s, "taux", refus_s)
             if typ == "platine":
-                pl = FX.platine_boulonnee(M, -N_trac, V, hp, fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy, soud.get("jonction", "angle"),
-                                          fy_platine(meth))
+                pl = FX.platine_boulonnee(M, -N_trac, V, hp, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
+                                          soud.get("jonction", "angle"), fy_platine(meth))
                 pl.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": _txt_efforts(N_trac, V, M, g)})
-                _garder(res, "platine", pl, "taux_max", refus_p)
-    return _conclure_fixation(res, refus_s, refus_p)
+                _garder_platine(res, pl, refus_p)
+    _conclure_fixation(res, refus_s, refus_p)
+    if typ == "soudee":
+        res["reste"] = (f"Plat existant et ses ancrages à vérifier séparément : ils reçoivent au plus, par {'console' if systeme == 'mur' else 'montant'}, "
+                        f"{_txt_efforts(*recu, g)}")
+        res["messages"].append(res["reste"])
+    return res
 
 
 def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, soud: Dict, tp: float, g: float, meth: Dict, fy: float, ac: Dict) -> Dict:
     """La platine latérale de CHAQUE montant (GC-01) : la soudure longitudinale (C8) et le couple d'ancrages sous chaque cas
     de charge — l'arrachement P₁ (normal à la platine) à y_P au-dessus du centre de la platine (y_P = H_post + b_p/2 pour les
     charges de la main courante ; la hauteur de leur résultante + b_p/2 pour celles du remplissage), le cisaillement vertical
-    N_v et horizontal P₂ (angle)."""
+    N_v et horizontal P₂ (angle).
+    (Audit du 23/12/2026, CORN-18) Ces deux cisaillements agissent dans l'AXE du montant, à h/2 du plan des cordons et à
+    t_p + h/2 du nez de dalle : N_v·(t_p + h/2) s'ajoute au moment des ancrages et de la platine, P₂·(t_p + h/2) tire une
+    colonne d'ancrages, et la soudure reçoit les deux par son point d'application (z_R = h/2) — ils n'étaient pas comptés."""
     fx = cas["fixation"]
     bp = float(fx["platine"].get("bp") or 150.0)
+    h2 = float(sec["h"] or sec["d"]) / 2
     refus_s, refus_p = [], []
     for v in elements:
         H_post = v["H"]
-        for e in v["efforts_pied"]:
+        for e in _orientations(v["efforts_pied"], v["coin"]):
             p1, p2, nv = e["P1"], e["P2"], e["N"]
             y_P = (e["M1"] / p1 if p1 > 0 else (e["M2"] / p2 if p2 > 0 else H_post)) + bp / 2
             lab = e["cas"]
-            M, Mz, V = p1 * y_P, p2 * y_P, math.hypot(nv, p2)
+            M, My, Mz, V = p1 * y_P + nv * (tp + h2), p2 * (tp + h2), p2 * y_P, math.hypot(nv, p2)
             cas_s = FX.cas_soudure_laterale(sec, _kn(p1) * g, _kn(p2) * g, _kn(nv) * g, y_P, soud, bp, tp, meth, ac["nuance"])
+            cas_s["params"]["zR"] = h2
             s = FX.verifier_soudure(cas_s)
             txt = (f"P = {AF.effort(_kn(p1) * g, 2)} kN (arrachement), V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m"
-                   + (" (efforts de calcul)" if g != 1.0 else " (efforts de service)"))
+                   + _nature(g))
             s.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": txt, "V_cas": V * g, "N_cas": -p1 * g, "M_cas": M * g})
             _garder(res, "soudure", s, "taux", refus_s)
             pl = FX.platine_laterale(M, p1, V, Mz, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
-                                     soud.get("jonction", "angle"), fy_platine(meth))
-            pl.update({"cas_charge": lab, "element": v["nom"], "y_P": y_P, "efforts_txt": txt})
-            _garder(res, "platine", pl, "taux_max", refus_p)
+                                     soud.get("jonction", "angle"), fy_platine(meth), My)
+            pl.update({"cas_charge": lab, "element": v["nom"], "y_P": y_P, "h_post": 2 * h2, "N_v": nv * g, "P2": p2 * g, "efforts_txt": txt})
+            _garder_platine(res, pl, refus_p)
     return _conclure_fixation(res, refus_s, refus_p)
 
 
@@ -1045,7 +1181,8 @@ def _verifier_role(sec: Dict, role: str, cas: Dict, res: Dict) -> Dict:
         return max((verifier_montant(sec, ch, m, ana.get("H_post", H), meth, fy, pf) for m in montants_portes(ana, appuis)), key=lambda v: v["taux_max"])
     if role == "lisse":
         _pf, h4 = profil(sec)
-        return max((verifier_lisse(sec, qh, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy, meth.get("comb", "somme"), bool(ch.get("cumul")), qr * h4)
+        return max((verifier_lisse(sec, qh, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy, meth.get("comb", "somme"), bool(ch.get("cumul")), qr * h4,
+                                   souples=ana.get("systeme", "montants") == "montants")
                     for L_i, n_i, ap_i, _i in travees_main_courante(ana, appuis)), key=lambda v: v["taux_max"])
     if role == "barreau":
         Lb = (res.get("remplissage") or {}).get("L") or portee_barreaux(H, rp, res["lisse"]["section"], sec_lb)
@@ -1062,22 +1199,26 @@ def candidats(cas: Dict, role: str = "montant", groupes: Optional[List[str]] = N
               dim_max: Optional[float] = 150.0) -> List[Dict]:
     """Chaque section standard des groupes demandés, vérifiée dans le rôle (montant gouvernant,
     main courante, barreaux, lisses intermédiaires, console) : [{section, taux, critere, statut,
-    taux_sigma, taux_tau, taux_fleche, masse}], par masse croissante. ``plus_leger`` en tire le
-    premier qui tient."""
+    taux_sigma, taux_tau, taux_fleche, masse, soudable}], par masse croissante. ``plus_leger`` en tire le
+    premier qui tient. ``soudable`` : faux pour un montant ou une console que sa soudure n'accepte pas (``FX.soudable``)."""
     cas = normaliser_cas(cas)
     res = verifier(cas)
     if not res.get("lisse") or (not res.get("geometrie", {}).get("montants") and role != "lisse" and role not in ("barreau", "lisse_inter")):
         return []
+    fx = cas["fixation"]
+    soude = role in ("montant", "console") and fx.get("type") != "scellee"
     out = []
     for sec in BI.catalogue(groupes, masse_max, dim_max):
         v = _verifier_role(sec, role, cas, res)
         out.append({"section": sec, "taux": v["taux_max"], "critere": v["critere"], "statut": v["statut"], "taux_sigma": v["taux"]["sigma"],
-                    "taux_tau": v["taux"]["tau"], "taux_eq": v["taux"]["sigma_eq"], "taux_fleche": v["taux"]["fleche"], "masse": sec["masse"]})
+                    "taux_tau": v["taux"]["tau"], "taux_eq": v["taux"]["sigma_eq"], "taux_fleche": v["taux"]["fleche"], "masse": sec["masse"],
+                    "soudable": not soude or FX.soudable(sec, fx["soudure"], role == "montant" and fx.get("type") == FX.LATERALE)})
     return out
 
 
 def plus_leger(cands: List[Dict], marge: float = 1.0) -> Optional[Dict]:
+    """La première section (les candidats vont par masse croissante) qui tient, et que sa soudure accepte sans réserve."""
     for c in cands:
-        if c["taux"] <= marge:
+        if c["taux"] <= marge and c["soudable"]:
             return c
     return None

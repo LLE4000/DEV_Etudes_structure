@@ -958,6 +958,31 @@ chk("les textes du moteur écrivent les nombres à la virgule (« σ_adm = f_y/1
     and any("× 1,546" in h for h in TEXTES[1]["hypotheses"]) and any("H = 82,47 kN" in i["texte"] for i in TEXTES[3]["informations"]),
     [nombres_a_point(r) for r in TEXTES])
 
+# (second audit, 23/12/2026) une épaisseur en saisie libre à plus de 9 décimales (collée d'un tableur : 25/3) : les abscisses s'arrondissent à 9
+# décimales, une sur deux tombe juste sous e, et t(s) n'y rendait pas d'épaisseur — TypeError à tout affichage. À LA MAIN : t = 8,3333333333 et
+# 8,333333 donnent la même cornière à 4·10⁻⁸ près, donc le même taux (W = L·t²/6 : 8·10⁻⁸ d'écart relatif)
+EPAISSEURS_LONGUES = (8.3333333333, 9.1111111111, 10.2222222222, 15.0000000001) + tuple(round(random.Random(15 + i).uniform(6.0, 18.0), 12) for i in range(200))
+
+
+def epaisseurs_plantees(mod, valeurs):
+    """Les épaisseurs que le moteur ``mod`` ne calcule pas, ou autrement que l'épaisseur arrondie à 6 décimales."""
+    out = []
+    for t in valeurs:
+        c = dict(CAS, standard=False, A=120.0, B=120.0, r=13.0)
+        try:
+            a, b = mod.verifier(dict(c, t=t)), mod.verifier(dict(c, t=round(t, 6)))
+        except TypeError as err:
+            out.append((t, repr(err)[:80]))
+            continue
+        if a["statut"] != b["statut"] or not pres(a["taux_max"], b["taux_max"], 1e-6):
+            out.append((t, a["taux_max"], b["taux_max"]))
+    return out
+
+
+_plantees = epaisseurs_plantees(M, EPAISSEURS_LONGUES)
+chk(f"saisie libre, épaisseur à 10 décimales (8,3333333333 ; 9,1111111111 ; 10,2222222222 ; 15,0000000001) et {len(EPAISSEURS_LONGUES) - 4} à 12 décimales : « TypeError » (106 sur 200) → le "
+    "résultat de l'épaisseur arrondie à 6 décimales", not _plantees, _plantees[:3])
+
 # ------------------------------------------------------------------ 10 bis. révision § 9 : ELS/ELU, ancrages, support, maillage
 print("\n=== 10 bis. Révision § 9 : état limite ELS/ELU, ancrages, support, champ de contraintes ===")
 ELU = M.verifier(dict(CAS, etat_limite="ELU", R=1.5 * 42.76))
@@ -1373,6 +1398,7 @@ def rejets(mod):
             out.append("maximum du congé")
         if any(e_ > ST.BORNE_RECHERCHE for e_, _, _ in ecarts_denses(mod)):           # (la borne du moteur NON muté)
             out.append("maximum sous la lecture dense")
+        out += [f"épaisseur à plus de 9 décimales : {x}" for x in epaisseurs_plantees(mod, EPAISSEURS_LONGUES[:4])[:1]]
         la = mod.verifier(dict(CAS, a=100.0))
         if not (la["geometrie"]["L_eff"] == 194.0 and dec(100 * V(la, "S1")["taux"], 117.2, 1)):
             out.append("L_eff")
@@ -1432,6 +1458,7 @@ MUTATIONS = (
     ("H de l'équilibre sans u_V", [("statique", "H = R * (Xp - uV) / bras\n        st.update(H=H, bras=bras,", "H = R * Xp / bras\n        st.update(H=H, bras=bras,")]),
     ("moment de l'aile verticale (équilibre A) sans le terme R·(e/2 − u_V)", [("statique", "M_v=lambda s: H * (Yp - s) - R * (e / 2.0 - uV) if s < Yp else 0.0", "M_v=lambda s: H * (Yp - s) if s < Yp else 0.0")]),
     ("épaisseur du congé t(s) = e partout", [("statique", "return e + r - math.sqrt(max(r * r - w * w, 0.0))", "return e")]),
+    ("une abscisse arrondie juste sous e n'a plus d'épaisseur (t = 8,3333333333 : TypeError)", [("statique", "    if e - ARRONDI_ABSCISSE <= s < e:\n        s = e\n", "")]),
     ("σ_éq = √(σ² + τ²)", [("statique", "math.sqrt(sigma * sigma + 3.0 * tau * tau)", "math.sqrt(sigma * sigma + tau * tau)")]),
     ("τ du classeur oublié dans l'aile verticale", [("statique", "V_v=lambda s: R if s < Yp else 0.0,\n                  N_v=lambda s: 0.0)", "V_v=lambda s: 0.0,\n                  N_v=lambda s: 0.0)")]),
     ("bras de la traction historique Y au lieu de Y − jeu", [("statique", "H=Mmax / (g[\"Y\"] - g[\"jeu_ancrage\"])", "H=Mmax / g[\"Y\"]")]),

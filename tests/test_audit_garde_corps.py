@@ -136,8 +136,11 @@ print("\n=== GC-03 / GC-E02 · la platine tirée : l'enveloppe M/e_x + N_t/2 (no
 r03 = ET.verifier(cas("murale", charges={"categorie": "C5"}))
 p03 = r03["fixation"]["platine"]
 z03 = next(s for s in FO.platine(r03)["subs"] if s.nom == "Z")
-chk("GC-03 · murale C5, cas 1 (M = 0, N_t = 2,7 kN) : Z = 900 → 1350 N (N_t/2), F_t = 450 → 675 N, η_t 7,5 → 11,25 % ; la ligne Z de la note se ré-évalue (False → True)",
-    p03["cas_charge"] == "1" and pres(p03["Z"], 1350.0) and pres(p03["Ft"], 675.0) and pres(p03["taux_t"], 0.1125) and FO.verifier(z03)[0], (p03["Z"], FO.verifier(z03)))
+# (la suite suit, audit du 23/12/2026, CORN-17) la platine arrachée fait levier : Q = 1350·(40,475²/2 − 525)/(25·40,475 + 25²/3 + 525) = 227 N,
+# F_t = 675 + 227/2 = 789 N, 13,1 % (Z ne change pas)
+chk("GC-03 · murale C5, cas 1 (M = 0, N_t = 2,7 kN) : Z = 900 → 1350 N (N_t/2), F_t = 450 → 675 N + Q/2 = 789 N, η_t 7,5 → 13,1 % ; la ligne Z de la note se ré-évalue (False → True)",
+    p03["cas_charge"] == "1" and pres(p03["Z"], 1350.0) and pres(p03["levier"]["Q"], 227.44) and pres(p03["Ft"], 788.72) and pres(p03["taux_t"], 0.13145) and FO.verifier(z03)[0],
+    (p03["Z"], p03["levier"], p03["Ft"], FO.verifier(z03)))
 p03k = ET.verifier(cas("murale", charges={"categorie": "C5", "cumul": True}))["fixation"]["platine"]
 chk("GC-E02 · murale C5 cumulée : Z = (45000 + 2700·25)/75 = 1500 → max(1500 ; 45000/100 + 1350) = 1800 N", pres(p03k["Z"], 1800.0), p03k["Z"])
 
@@ -162,13 +165,15 @@ chk("GC-05 · la main courante reprend sa part q₄ = q_r·L_b/2 = 0,7125 N/mm (
 chk("GC-05 · q_r = 0,5 (défaut) : le cas 4 ne gouverne pas, le montant reste à 63,7 %", pres(ET.verifier(cas())["montant"]["verif"]["taux_max"], 0.6373))
 
 print("\n=== GC-06 · main courante continue : la réaction de la poutre continue sur les montants (non conservatif, majeur) ===")
+# (second audit, 23/12/2026 — le harnais suit) la réaction se prend la charge sur les travées LES PLUS DÉFAVORABLES : 1,143 → 1,223·q·L
+# (137/112) sur quatre travées, 1,10 → 1,20 sur trois (recalcul : tests/test_garde_corps_charges.py § 2)
 m06 = ET.verifier(cas(lisse={"appuis": "continue"}))["montant"]["verif"]
-chk("GC-06 · défaut en continue (4 × 900) : M2 P₁ = 450 → 514,3 N (1,143·q·L), η 63,7 % → 72,8 %", pres(m06["P1"], 514.29) and pres(m06["taux_max"], 0.7283) and pres(m06["kR"], 8 / 7),
-    (m06["P1"], m06["taux_max"]))
+chk("GC-06 · défaut en continue (4 × 900) : M2 P₁ = 450 → 550,4 N (1,223·q·L ; 514,3 avant le second audit), η 63,7 % → 78,0 %", pres(m06["P1"], 550.45) and pres(m06["taux_max"], 0.7795)
+    and pres(m06["kR"], 137 / 112), (m06["P1"], m06["taux_max"]))
 c06w = ET.verifier(cas("murale", lisse={"appuis": "continue"}))
-chk("GC-06 · murale en continue : la console C2 R_v = 450 → 514,3 N", pres(max(v["Rv"] for v in c06w["consoles"]), 514.29), [v["Rv"] for v in c06w["consoles"]])
+chk("GC-06 · murale en continue : la console C2 R_v = 450 → 550,4 N", pres(max(v["Rv"] for v in c06w["consoles"]), 550.45), [v["Rv"] for v in c06w["consoles"]])
 R06 = ME.reactions_continue([1.0] * 3)
-chk("GC-06 · trois moments, travées égales : 0,4 / 1,1 / 1,1 / 0,4 qL ; deux travées 1,25 qL", [round(x, 4) for x in R06] == [0.4, 1.1, 1.1, 0.4]
+chk("GC-06 · trois moments, travées égales, la pire disposition : 0,45 / 1,2 / 1,2 / 0,45 qL ; deux travées 1,25 qL", [round(x, 4) for x in R06] == [0.45, 1.2, 1.2, 0.45]
     and pres(ME.reactions_continue([1.0, 1.0])[1], 1.25))
 
 print("\n=== GC-13 · le déversement des barreaux plats de champ (non conservatif, majeur) ===")
@@ -192,8 +197,10 @@ chk("GC-13 · le moteur du déversement (membres) ne charge pas numpy : la note 
 
 print("\n=== GC-E08 · « cumul » côté sûr : la fixation garde q_h seule (non conservatif, mineur) ===")
 r_e08 = ET.verifier(cas(charges={"cumul": True, "qv": 2.0}))
-chk("GC-E08 · cumul, q_v = 2 kN/m : ancrages 50,0 → 55,0 %, platine 31,4 → 34,5 % (autant qu'en cas distincts)",
-    pres(taux(r_e08, "ancrage"), 0.55) and pres(taux(r_e08, "platine"), 0.345) and r_e08["fixation"]["platine"]["cas_charge"] == "1", (taux(r_e08, "ancrage"), taux(r_e08, "platine")))
+# (la suite suit, audit du 23/12/2026, CORN-01) la torsion des ailes gouverne la platine par défaut : 34,5 → 36,5 %, en cas distincts aussi
+chk("GC-E08 · cumul, q_v = 2 kN/m : ancrages 50,0 → 55,0 %, platine 31,4 → 36,5 % (autant qu'en cas distincts)",
+    pres(taux(r_e08, "ancrage"), 0.55) and pres(taux(r_e08, "platine"), 0.3648) and pres(taux(ET.verifier(cas()), "platine"), 0.3648)
+    and r_e08["fixation"]["platine"]["cas_charge"] == "1", (taux(r_e08, "ancrage"), taux(r_e08, "platine")))
 
 print("\n=== GC-07 / GC-E10 · main courante continue : par tronçon, travées égales (non conservatif, mineur) ===")
 li07 = ET.verifier(cas(lisse={"appuis": "continue"}, geometrie={"troncons": troncons((1800.0, 1000.0, (1200.0, 600.0)))}))
@@ -217,7 +224,8 @@ chk("GC-09 · latéral l_p = 120, e_y = 110 (pince de 5 mm) : « ok » (69,7 %) 
 r_e18 = ET.verifier(cas(fixation={"ancrage": {**FX.fixation_defaut()["ancrage"], "ex": 52.0}}))
 chk("GC-E18 · e_x = 52 (trou sur le cordon) : platine « 0 % », ancrages 80,9 %, message caché → refus nommé, visible",
     r_e18["statut"] == ET.REFUS and "mordent le pied du montant" in r_e18["messages"][0], r_e18["messages"][:1])
-chk("GC-09 · le cas par défaut reste vérifié (pinces de 25 mm ≥ 16,8)", ET.verifier(cas())["statut"] == ET.OK)
+# (second audit, 23/12/2026 — suit) « ok » → « attention » : la charge ponctuelle en tête, non prise, reste à vérifier
+chk("GC-09 · le cas par défaut reste vérifié (pinces de 25 mm ≥ 16,8)", ET.verifier(cas())["statut"] == ET.ATTENTION and ET.verifier(cas(charges={"Q": 0.5}, methode={"comb": "max"}))["statut"] == ET.OK)
 
 print("\n=== GC-E06 · main courante murale ancrée aux deux bouts, une travée (fonctionnel, majeur) ===")
 e_e06 = saisir((["type"], "murale"), (["geometrie", "debut"], "mur"), (["geometrie", "fin"], "mur"), (["geometrie", "troncons", 0, "L"], "900"))
@@ -253,8 +261,9 @@ chk("GC-11 · « 1200, 900 » reste [1200, 900] ; « 1,2 1,5 » (des mètres) es
 
 print("\n=== GC-12 · main courante murale + « Latérale » : la console garde sa platine, vérifiée ===")
 r12 = ET.verifier(cas("murale", charges={"categorie": "C5"}, fixation={"type": "laterale"}))
-chk("GC-12 · murale C5 en « laterale » : rien de vérifié (lisse, console seules) → soudure 13,8 %, ancrages 11,25 %, platine 7,1 %",
-    pres(taux(r12, "soudure"), 0.1381) and pres(taux(r12, "ancrage"), 0.1125) and pres(taux(r12, "platine"), 0.0706)
+# (la suite suit, audit du 23/12/2026) ancrages 11,25 → 13,1 % (CORN-17, le levier), platine 7,1 → 14,0 % (CORN-01, ses ailes : 3·2700·40,475/(150 × 100) = 21,9 N/mm²)
+chk("GC-12 · murale C5 en « laterale » : rien de vérifié (lisse, console seules) → soudure 13,8 %, ancrages 13,1 %, platine 14,0 %",
+    pres(taux(r12, "soudure"), 0.1381) and pres(taux(r12, "ancrage"), 0.13145) and pres(taux(r12, "platine"), 0.1395)
     and any("vérifiée sur sa platine boulonnée" in m for m in r12["messages"]), [e["cle"] for e in r12["elements"]])
 
 print("\n=== GC-15 · lisses intermédiaires : n × e_l face à la hauteur ===")

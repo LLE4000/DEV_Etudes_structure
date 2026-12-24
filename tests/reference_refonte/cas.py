@@ -344,14 +344,17 @@ cas("profil", "console comprimée et fléchie : l'interaction (6.61)/(6.62) non 
 # (04/12/2026, l'écran « phrase », décision § 18.2) la note neuve n'a plus de cas par défaut (la feuille des préréglages) :
 # les cas de la console C3 la posent d'abord, par son gabarit
 cas("soudures", "note neuve", REF, [neuf()], selecteurs=True, fichiers=True)
-cas("soudures", "C1 en ELS", REF, [neuf(), mod("config", "C1"), mod("methode/mode", "els")])
+# (24/12/2026, CROI-07) un gabarit posé par l'écran n'a plus de charge d'exemple : la même charge est SAISIE, le calcul est le même ; et
+# un gabarit sans charge est « Charge à poser »
+cas("soudures", "C1 en ELS", REF, [neuf(), mod("config", "C1"), mod("efforts/N", "80"), mod("methode/mode", "els")])
 cas("soudures", "chargé près de 100 % (V = 97 kN)", REF, [neuf(), mod("config", "C3"), mod("efforts/V", "97")], {"taux": [95, 100]})
-cas("soudures", "C3 sur poteau HEA, pénétration partielle", REF, [neuf(), mod("config", "C3"), mod("params/poteau_famille", "HEA"), mod("params/jonction", "partielle")])
-cas("soudures", "gorge nulle refusée", LIM, [neuf(), mod("config", "C3"), mod("params/a", "0")], {"message": True})
-cas("soudures", "console de 10 mm : calcul impossible", LIM, [neuf(), mod("config", "C3"), mod("params/h", "10")], {"niveau": "x"})
+cas("soudures", "C3 sur poteau HEA, pénétration partielle", REF, [neuf(), mod("config", "C3"), mod("efforts/V", "60"), mod("params/poteau_famille", "HEA"), mod("params/jonction", "partielle")])
+cas("soudures", "gorge nulle refusée", LIM, [neuf(), mod("config", "C3"), mod("efforts/V", "60"), mod("params/a", "0")], {"message": True})
+cas("soudures", "console de 10 mm : calcul impossible", LIM, [neuf(), mod("config", "C3"), mod("efforts/V", "60"), mod("params/h", "10")], {"niveau": "x"})
 cas("soudures", "effort nul", LIM, [neuf(), mod("config", "C3"), mod("efforts/V", "0")])
-cas("soudures", "soudure discontinue (tronçons)", LIM, [neuf(), mod("config", "C3"), mod("params/troncons/on", True)])
-cas("soudures", "cas ajouté, configuration C5", LIM, [neuf(), act("ajouter"), mod("config", "C5")], {"elements": 2})
+cas("soudures", "soudure discontinue (tronçons)", LIM, [neuf(), mod("config", "C3"), mod("efforts/V", "60"), mod("params/troncons/on", True)])
+cas("soudures", "cas ajouté, configuration C5", LIM, [neuf(), act("ajouter"), mod("config", "C5"), mod("efforts/Vz", "60"), mod("efforts/My", "30")], {"elements": 2})
+cas("soudures", "rectangle chargé, puis gabarit C2 : charge à poser", LIM, [neuf(), mod("prereglage", "rectangle"), mod("efforts/Vy", "-250"), mod("config", "C2")], {"niveau": "c"})
 
 # ====================================================================== charges sur plancher
 # Décision de l'ingénieur du 11/11/2026 : un cas neuf part du SP 200-4X du catalogue Ergon (le hourdis « le plus banal ») ;

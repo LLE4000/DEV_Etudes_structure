@@ -32,7 +32,7 @@ from acier.substitution import terme
 
 from . import criteres as K
 from . import groupe as GR
-from .affichage import decimales_saisie, taux_texte
+from .affichage import decimales_saisie, gorge_soudure, taux_texte
 
 # les COPIES NOMMÉES : ce que la note écrit et que le moteur ne garde pas, chacune prouvée par la ligne qui l'emploie
 COPIES = {
@@ -82,6 +82,11 @@ class Resultat:
     g: Optional[dict]
     critique: Optional[dict]
     checks: List[Verification] = field(default_factory=list)
+    # (24/12/2026) la FORME du groupe et du tableau des cordons, que la note choisit (``note._document``) : 0, chaque ligne de gorge
+    # développée ; quand un chapitre dépasse ainsi sa colonne — la note ne sortait pas (un C5 à pénétration partielle, dix tronçons) —,
+    # 1 : les inerties par leur valeur et leur phrase, comme celles d'un groupe à arcs ; 2 : l'aire et G aussi, les tronçons d'un cordon
+    # sur une ligne du tableau (``note_calcul.par_cordon``), les réserves semblables de plusieurs cordons en une (``reunir``)
+    forme: int = 0
 
     @property
     def cle(self) -> str:
@@ -238,13 +243,17 @@ def centre(c: Dict) -> Tuple[float, float]:
 
 
 def ou_groupe(R: Resultat) -> str:
-    n = len(_cordons(R.res))
-    return f"{n} ligne{'s' if n > 1 else ''} de gorge d'aire a·Leff, Leff = L − 2a par passe (§4.5.1)"
+    cs = _cordons(R.res)
+    n = len(cs)
+    # (24/12/2026) d'où vient « a = 0,6667 » d'une pénétration p 4 : le poids d'une de ses trois lignes (``cordon.lignes_bande``)
+    trois = any(abs(gorge_soudure(c) - float(c["a"])) > 1e-9 for c in cs)
+    return (f"{n} ligne{'s' if n > 1 else ''} de gorge d'aire a·Leff, Leff = L − 2a par passe (§4.5.1)"
+            + (" ; une soudure à pénétration en a trois : 1/6, 2/3 et 1/6 de sa gorge" if trois else ""))
 
 
 def lignes_groupe(R: Resultat) -> List:
-    """A, xG, yG, Ix, Iy, Ixy, J — chacun avec ses valeurs remplacées ; les inerties d'un groupe qui porte un arc par leur
-    valeur et leur phrase (``PHRASE_ARCS``)."""
+    """A, xG, yG, Ix, Iy, Ixy, J — chacun avec ses valeurs remplacées ; les inerties d'un groupe qui porte un arc, ou de trop de
+    lignes pour une colonne (``Resultat.forme``), par leur valeur et leur phrase (``PHRASE_ARCS``)."""
     pr, cs = R.res.get("proprietes") or {}, _cordons(R.res)
     if not pr or not cs:
         return []
@@ -271,8 +280,11 @@ def lignes_groupe(R: Resultat) -> List:
         out.append(sub(sym, f"Σ a·Leff·{'xm' if k == 0 else 'ym'}/A", "(" + t + ")/A", dict(v, A=("A", A)), val, "mm"))
     Ix, Iy, Ixy, J = (float(pr[k]) / 1e4 for k in ("Ix", "Iy", "Ixy", "J"))
     Ixy = 0.0 if abs(Ixy) <= 1e-12 * (abs(Ix) + abs(Iy)) else Ixy
-    if any(c.get("arc") for c in cs):
-        out.append(Texte(f"Ix = {_nb(Ix)} · Iy = {_nb(Iy)} · Ixy = {_nb(Ixy)} cm⁴ : {PHRASE_ARCS}"))
+    valeurs = f"Ix = {_nb(Ix)} · Iy = {_nb(Iy)} · Ixy = {_nb(Ixy)} cm⁴ : {PHRASE_ARCS}"
+    if R.forme >= 2:
+        out = [Texte(f"A = {_nb(A)} mm² · G = ({_nb(xG)} ; {_nb(yG)}) mm · {valeurs}")]
+    elif R.forme or any(c.get("arc") for c in cs):
+        out.append(Texte(valeurs))
     else:
         for sym, lit, gab, val in (("Ix", "Σ a·Leff·(Y1² + Y1·Y2 + Y2²)/3", "a*L*(V1**2 + V1*V2 + V2**2)/3", Ix),
                                    ("Iy", "Σ a·Leff·(X1² + X1·X2 + X2²)/3", "a*L*(U1**2 + U1*U2 + U2**2)/3", Iy),
@@ -377,7 +389,7 @@ def _axes(res: Dict) -> List[str]:
 
 # ------------------------------------------------------------------ le flux au point qui gouverne
 def lignes_flux(R: Resultat) -> List:
-    """X, Y ; q = q,F + q,M composante par composante ; |q| ; f = q/βLw d'un joint long (§4.11)."""
+    """X, Y ; q = q,F + q,M composante par composante ; |q| ; f = q/βLw d'un joint long (§4.11), ses composantes et |f|."""
     g, res = R.g, R.res
     if g is None or "q" not in g:
         return []
@@ -422,9 +434,13 @@ def lignes_flux(R: Resultat) -> List:
     lit = "√(" + " + ".join(f"q{ax[i]}²" for i in comps) + ")"
     out.append(sub("|q|", lit, "sqrt(" + " + ".join(f"q{i}**2" for i in comps) + ")",
                    {f"q{i}": (f"q{ax[i]}", float(g["q"][i])) for i in comps}, float(g["q_n"]), "N/mm"))
-    blw = float(res.get("beta_Lw", 1.0) or 1.0)
+    blw = float(g.get("beta_Lw", 1.0) or 1.0)
     if blw < 1.0:
-        out.append(sub("|f|", "|q|/βLw", "q/b", {"q": ("|q|", float(g["q_n"])), "b": ("βLw", blw, 3)}, float(g["f"]), "N/mm"))
+        jl = g["joint_long"]
+        out.append(sub("βLw", "1,2 − 0,2·Lj/(150·a)", "1.2 - 0.2*L/(150*a)", {"L": ("Lj", float(jl["L_j"])), "a": ("a", float(jl["a"]))}, blw, "", 3))
+        for i in comps:                                      # (les composantes que la gorge projette : ``lignes_gorge``)
+            out.append(sub(f"f{ax[i]}", f"q{ax[i]}/βLw", "q/b", {"q": (f"q{ax[i]}", float(g["q"][i])), "b": ("βLw", blw)}, float(g["f_vec"][i]), "N/mm"))
+        out.append(sub("|f|", "|q|/βLw", "q/b", {"q": ("|q|", float(g["q_n"])), "b": ("βLw", blw)}, float(g["f"]), "N/mm"))
     return out
 
 
@@ -526,7 +542,7 @@ def lignes_gorge(R: Resultat) -> List:
     if g is None or "sigma_perp" not in g:
         return []
     a = float(g["a"])
-    v = "f" if float(R.res.get("beta_Lw", 1.0) or 1.0) < 1.0 else "q"
+    v = "f" if float(g.get("beta_Lw", 1.0) or 1.0) < 1.0 else "q"
     sym_s = "σ" if g.get("pleine") else "σ⊥"
     rep = repere(R)
     out = []

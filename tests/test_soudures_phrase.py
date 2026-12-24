@@ -329,8 +329,10 @@ chk("« Pas de recouvrement » : False s'écrit, la note se relit (controler_cas
     and 'data-chemin="recouvrement"' not in carte_de(e_non), S._cas(e_non)["params"].get("recouvrement"))
 e_oui = mod(copy.deepcopy(E_LONG), "recouvrement", "1")
 r_oui = ET.verifier(S._cas(e_oui))
-chk("« Recouvrement » : le joint long du plus long chemin nommé par le moteur (L_j 1 200, a 5) — βLw,1 = 0,88 appliqué",
-    S._cas(e_oui)["params"]["recouvrement"] == {"L_j": 1200.0, "a": 5.0} and abs(r_oui["beta_Lw"] - 0.88) < 1e-12, (S._cas(e_oui)["params"].get("recouvrement"), r_oui.get("beta_Lw")))
+# (24/12/2026, SOUD-05) la réponse seule s'écrit (« oui ») ; avant, {"L_j": 1200.0, "a": 5.0}, figés
+chk("« Recouvrement » : « oui » s'écrit, le moteur lit la longueur et la gorge dans les cordons (L_j 1 200, a 5) — βLw,1 = 0,88 appliqué",
+    S._cas(e_oui)["params"]["recouvrement"] is True and abs(r_oui["beta_Lw"] - 0.88) < 1e-12
+    and r_oui["gouvernant"]["joint_long"] == {"L_j": 1200.0, "a": 5.0}, (S._cas(e_oui)["params"].get("recouvrement"), r_oui.get("beta_Lw")))
 e_illisible = copy.deepcopy(e_non)
 S._cas(e_illisible)["params"]["recouvrement"] = "peut-être"
 chk("une note qui dit « recouvrement : non » se relit ; une valeur illisible est refusée avec son nom",

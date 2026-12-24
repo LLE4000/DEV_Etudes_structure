@@ -195,7 +195,9 @@ def hors_plan(ch: Champ, etendue: float) -> Optional[Dict]:
         return None
     n = math.hypot(b, c)
     out = {"s0": s0, "b": b, "c": c, "axe_neutre": None, "vers_traction": None}
-    if n > 0.0:
+    if n * max(etendue, 1.0) > 1e-9 * abs(s0):
+        # (24/12/2026) un effort normal centré laisse, par l'arrondi, une flexion de 10⁻¹⁷ : elle n'a pas d'axe neutre (la note d'un tube
+        # refusé en traçait un à 10¹⁷ mm, et le nommait dans sa légende)
         X0, Y0 = -s0 * b / n ** 2, -s0 * c / n ** 2                # le point de l'axe neutre le plus proche de G
         tx, ty = -c / n, b / n
         gx, gy = ch.G
@@ -282,7 +284,8 @@ def exposer(g, e, out: Dict, cordons_out: List[Dict], en_G: bool = False) -> Non
                               "point": [x, y], "sigma_perp": p["sigma_perp"], "tau_perp": p["tau_perp"], "tau_par": p["tau_par"],
                               "taux": {"choisie": p["taux"], "directionnelle": p["taux_directionnelle"],
                                        "simplifiee": p["taux_simplifiee"], "bureau": p["taux_bureau"],
-                                       "bureau_equiv": p["taux_bureau_equiv"]}, "beta_Lw": ch.beta},
+                                       "bureau_equiv": p["taux_bureau_equiv"]}, "beta_Lw": p["beta_Lw"], "f": p["f"],
+                              "joint_long": p.get("joint_long")},
                              **ch.q(float(p["a"]), x, y)))
     out["critiques"] = crit
     # (07/12/2026, la note PDF : l'annexe « tous les points ») chaque point vérifié porte aussi la décomposition de son flux
@@ -387,11 +390,17 @@ def resume_elements(elements: List[Dict], cordons_out: List[Dict]) -> List[Dict]
     cordons de calcul donnent (longueur efficace, taux, flux maximal, résultantes intégrées)."""
     out = []
     for i, el in enumerate(elements):
-        rows = [r for r in cordons_out if r.get("element") == i]
+        # (24/12/2026) deux faces que leurs pénétrations traversent sont UNE pleine pénétration (``libres.penetrations``) : la
+        # première la porte, sous leur nom à toutes deux ; la seconde en reprend la longueur efficace et le taux
+        ent = el.get("entiere")
+        porte = ent is None or ent["porteur"] == i
+        rows = [r for r in cordons_out if r.get("element") == (i if ent is None else ent["porteur"])]
         actif = el.get("actif", True) is not False
         d = {"index": i, "nom": el.get("nom", ""), "type": el.get("type", "segment"), "actif": actif, "passe": el.get("passe") or "",
              "a": el.get("a"), "soudure": el.get("soudure") or "angle", "piece": el.get("piece") or "", "face": el.get("face") or "",
-             "paire": el.get("paire") or "", "id": el.get("id") or "", "cordons": [r["nom"] for r in rows]}
+             "paire": el.get("paire") or "", "id": el.get("id") or "", "cordons": [r["nom"] for r in rows] if porte else []}
+        if ent is not None:
+            d.update({"soudure": "pleine", "a": ent["t"], "ensemble": ent["nom"]})
         if el.get("type") == "arc":
             try:
                 bal = LB.balayage_element(el)
@@ -407,8 +416,9 @@ def resume_elements(elements: List[Dict], cordons_out: List[Dict]) -> List[Dict]
                 pass
         if rows:
             d.update({"l_eff": l_eff_soudure(rows), "taux": max(r["taux"] for r in rows),
-                      "q_max": max(r.get("q_max", 0.0) for r in rows),
-                      "F_integre": [sum(r["F_integre"][k] for r in rows) for k in range(3)],
-                      "M_G_integre": [sum(r["M_G_integre"][k] for r in rows) for k in range(3)]})
+                      "q_max": max(r.get("q_max", 0.0) for r in rows)})
+            if porte:
+                d.update({"F_integre": [sum(r["F_integre"][k] for r in rows) for k in range(3)],
+                          "M_G_integre": [sum(r["M_G_integre"][k] for r in rows) for k in range(3)]})
         out.append(d)
     return out

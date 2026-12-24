@@ -367,6 +367,24 @@ print("\n=== 9. Étanchéité ===")
 at = run(app())
 chk("seules des clés gc_", all(k.startswith("gc_") for k in cles(at)), str([k for k in cles(at) if not k.startswith("gc_")][:5]))
 
+# ================================================================
+print("\n=== 10. Écarts ASSUMÉS avec le site (second audit du 23/12/2026) ===")
+# Le moteur est commun : l'ancien écran calcule et avertit comme le site. Trois de ses TEXTES, écrits en dur dans modules/ (qui ne se modifie
+# pas : la référence de parité), disent encore l'ancienne règle ; et le bouton qui pose la charge ponctuelle en tête n'est que sur le site (ici,
+# « Options », Q). Chaque écart est nommé avec sa raison ; le jour où ce texte change, ce contrôle le dit et la ligne se retire.
+ECARTS_ASSUMES = {
+    "(0,125 / 0,100 / 0,107 qL²)": "main courante continue : la charge sur les travées les plus défavorables, 0,125 / 0,1167 / 0,1206 qL²",
+    "**Panneau** (verre, tôle, câbles)": "des câbles tendus sont un calcul à part : ils ne sont plus dans le nom du panneau",
+    "NBN B 03-004 (Q_kh,2)": "la charge ponctuelle sur le remplissage s'écrit Q_k,h2",
+}
+site = "".join(open(f, encoding="utf-8").read() for f in ["api_web/garde_corps.py"] + ["acier/garde_corps/" + f for f in sorted(os.listdir("acier/garde_corps")) if f.endswith(".py")])
+chk("trois textes de l'ancien écran gardent l'ancienne règle, chacun nommé avec sa raison ; le site et le moteur ne les écrivent plus",
+    all(t in src for t in ECARTS_ASSUMES) and not any(t in site for t in ECARTS_ASSUMES), [t for t in ECARTS_ASSUMES if t not in src or t in site])
+at = run(app())
+chk("la charge ponctuelle en tête non prise se lit aussi sur l'ancien écran : « Conforme, attention », et le message du moteur",
+    "Conforme, attention" in pastille(at) and "charge ponctuelle en tête non prise : 1 kN (0,5 kN en logement), NBN B 03-004" in "\n".join([md(at)] + [str(w.value) for w in list(at.warning) + list(at.info)]),
+    pastille(at))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])
