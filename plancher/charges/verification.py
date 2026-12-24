@@ -28,6 +28,7 @@ from . import repartiteurs_bois as RB
 from . import resistances as RS
 from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
                      Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD)
+from .modele import emprise_appui, recouvrement
 from .parametres import Parametres, DEFAUT
 
 OK, ATTENTION, NOK, INFO, NON_VERIFIE, REFUS = "ok", "attention", "nok", "info", "non_verifie", "refus"
@@ -746,13 +747,45 @@ def _translatee(fil: Filiere, dx: float) -> Filiere:
 
 
 # ---------------------------------------------------------------- dimensionnement d'une filière
+def _poser_filieres(groupes, emp: Dict[str, Empreinte], charges: Sequence, repartiteurs: Dict, plancher, longueur: float,
+                    fabriquer) -> List[Tuple[List[str], Filiere]]:
+    """[(les appuis portés, la filière)] : une filière en travers par groupe, centrée sur ses appuis sans dépasser le plancher.
+    ``charges`` (vide : l'écran d'origine, qui pose une filière par appui sans regarder les autres) : deux pièces ne tiennent pas à
+    la même place — deux filières qui se recouvriraient n'en font qu'une, et une filière porte aussi l'appui posé sur son
+    emprise (24/12/2026)."""
+    gs = [list(g) for g in groupes]
+    appuis = {e.ref: e for c in charges if isinstance(c, (Empreinte, Engin)) for e in (c.empreintes() if isinstance(c, Engin) else [c])
+              if not isinstance(repartiteurs.get(e.ref), Filiere)}
+    while True:
+        fils = []
+        for refs in gs:
+            cibles = [emp[r] for r in refs]
+            x = sum(e.x for e in cibles) / len(cibles)
+            y = sum(e.y for e in cibles) / len(cibles)
+            fils.append(fabriquer(x, min(max(y, longueur / 2), plancher.B - longueur / 2), list(refs)))
+        if not appuis:
+            return list(zip(gs, fils))
+        n = range(len(gs))
+        deux = next(((i, j) for i in n for j in n if i < j and recouvrement(fils[i].emprise(), fils[j].emprise())), None)
+        if deux:
+            gs[deux[0]] += gs.pop(deux[1])
+            continue
+        portes = {r for g in gs for r in g}
+        un = next(((i, r) for i in n for r, e in appuis.items()
+                   if r not in portes and recouvrement(fils[i].emprise(), emprise_appui(e, repartiteurs.get(r)))), None)
+        if un is None:
+            return list(zip(gs, fils))
+        gs[un[0]].append(un[1])
+
+
 def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupes: Sequence[Sequence[str]],
                          candidats: Sequence[Tuple[str, float, float]], fabrique, params: Parametres = DEFAUT,
-                         n_elements=(2, 3, 4, 5)) -> Dict:
+                         n_elements=(2, 3, 4, 5), reunir: bool = False) -> Dict:
     """Parcourt des candidats ``(nom, EI, W_el)`` triés par masse pour UNE
     filière en travers par groupe d'empreintes (``groupes`` : listes de
     refs de même x), de longueur croissante (``n_elements`` éléments) ;
-    ``fabrique(nom, longueur, x, y, refs)`` construit une filière. Retient
+    ``fabrique(nom, longueur, x, y, refs)`` construit une filière ;
+    ``reunir`` : jamais deux pièces à la même place (``_poser_filieres``). Retient
     le premier candidat dont le système entier est ≤ 1 (P-14) et rend le
     résultat complet, le pire taux du système et les taux qui ont monté."""
     p = params
@@ -764,16 +797,11 @@ def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupe
         longueur = n_el * larg
         for nom, EI, W in candidats:
             rep = dict(repartiteurs)
-            fils = []
-            for refs in groupes:
-                cibles = [emp[r] for r in refs]
-                x = sum(e.x for e in cibles) / len(cibles)
-                y = sum(e.y for e in cibles) / len(cibles)
-                yc = min(max(y, longueur / 2), plancher.B - longueur / 2)
-                fil = fabrique(nom, longueur, x, yc, list(refs))
-                fils.append(fil)
-                for r in refs:
-                    rep[r] = fil
+            fils = _poser_filieres(groupes, emp, charges if reunir else (), repartiteurs, plancher, longueur,
+                                   lambda x, y, refs: fabrique(nom, longueur, x, y, refs))
+            for refs, fil in fils:
+                rep.update((r, fil) for r in refs)
+            fils = [fil for _, fil in fils]
             res = verifier(plancher, charges, rep, p)
             essais.append({"profil": nom, "longueur": longueur, "taux_max": res["taux_max"], "statut": res["statut"]})
             if res["statut"] in (OK, ATTENTION):

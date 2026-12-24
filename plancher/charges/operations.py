@@ -274,18 +274,21 @@ def groupes_en_defaut(cas: Dict, res: Dict, plancher, index: Dict) -> List[List[
 def proposer_filiere(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) -> Dict:
     """« Proposer une filière sous les appuis en défaut » : une filière en travers par appui en défaut, le premier
     profilé du catalogue (par masse croissante, longueur de 2 à 5 éléments) qui ramène TOUT le système sous 100 %
-    (verification.dimensionner_filiere, P-14). Rend la proposition telle que l'écran d'origine la garde."""
+    (verification.dimensionner_filiere, P-14). Rend la proposition telle que l'écran d'origine la garde. ÉCART NOMMÉ avec lui
+    (24/12/2026) : il en pose une par appui, même deux au même endroit ; ici, une seule porte les appuis qu'elle rencontre
+    (``reunir``), et le texte les nomme tous. Tenu par tests/test_charges_plancher_parite.py."""
     _, charges, reps, params, _ = ET.construire(etat, cas)
     groupes = groupes_en_defaut(cas, res, plancher, index)
     if not groupes:
         return {"cas": cas["nom"], "trouve": False, "essais": []}
     cands = [(n, 210000e3 * BIB.profils()[n]["Iy"] * 1e-8, BIB.profils()[n]["Wel"]) for n in BIB.candidats_filieres(3.6)]
     d = V.dimensionner_filiere(plancher, charges, reps, groupes, cands,
-                               lambda n, l, x, y, refs: BIB.filiere_profil(n, l, x, y, refs=refs), params)
+                               lambda n, l, x, y, refs: BIB.filiere_profil(n, l, x, y, refs=refs), params, reunir=True)
     if not d["trouve"]:
         return {"cas": cas["nom"], "trouve": False, "essais": d["essais"]}
     fils, rep = [], {}
-    for fil, refs in zip(d["filieres"], groupes):
+    for fil in d["filieres"]:
+        refs = fil.refs
         fid = ET.ref_libre(cas, "F") + f"p{len(fils)}"
         nom = fil.nom.split(" · ")[0]
         fils.append({"id": fid, "nom": nom, "longueur": round(fil.longueur, 3), "orientation": "y", "x": round(fil.x, 3), "y": round(fil.y, 3)})
@@ -293,7 +296,7 @@ def proposer_filiere(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) ->
             rep[r] = {"type": "filiere", "id": fid}
     return {"cas": cas["nom"], "trouve": True, "filieres": fils, "repartiteurs": rep,
             "taux_max": d["taux_max"], "gouverne": d["gouverne"], "taux_montes": d["taux_montes"],
-            "texte": f"{fils[0]['nom']}{EC.NBSP}×{EC.NBSP}{fmt(fils[0]['longueur'])}{EC.NBSP}m sous " + ", ".join(g[0] for g in groupes)}
+            "texte": f"{fils[0]['nom']}{EC.NBSP}×{EC.NBSP}{fmt(fils[0]['longueur'])}{EC.NBSP}m sous " + ", ".join(" + ".join(f.refs) for f in d["filieres"])}
 
 
 def phrase_proposition(prop: Dict) -> str:

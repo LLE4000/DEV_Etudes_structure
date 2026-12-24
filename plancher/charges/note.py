@@ -148,7 +148,7 @@ class Calcul:
         self.etat, self.cas = etat, cas
         self.plancher, self.charges, self.reps, self.params, self.index = ET.construire(etat, cas)
         self.res = V.verifier(self.plancher, self.charges, self.reps, self.params)
-        self.avis = ET.avis_materiau(etat, cas)      # fiches d'acier au f enregistré au-dessus de la table : à vérifier
+        self.avis = ET.avis(etat, cas, self.index)   # fiches d'acier au f enregistré au-dessus de la table, pièces à la même place
         self.ctx = ET.contexte_dessin(etat, cas, self.res, self.plancher, self.index)
         self.ctx["impression"] = True             # sans poignées ni invites de clic, sans halo de sélection
         self.svg_plan = DS.plan(self.ctx)[0]

@@ -724,6 +724,100 @@ essai("15 · la note d'exemple : avant « 10,7 kN·m · 50,7 kN·m · 32 % » (1
       "86 % » → après « 17,3 · 20,0 · 86 % »", b15_note)
 essai("15 · 120 états tirés : taux = E/R de toute ligne chiffrée du moteur, et des nombres imprimés dans la note", b15_relation)
 
+# ------------------------------------------------------------------ BOIS-16 · deux pièces ne tiennent pas à la même place
+print("\n=== 16 · deux filières, deux tôles ne tiennent pas à la même place ===")
+MT = next(g for g in ET.gabarits(W.nouvel_etat()) if "MT 1840" in g and "déplacement" in g)
+
+
+def rectangles(e) -> list:
+    """Les pièces du cas posées sur le plancher, refaites depuis la SAISIE : (nom, x0, x1, y0, y1), mm près ; les semelles nues à part."""
+    c, prof, dispo, out, nues = cas(e), BIB.profils(), ET.repartiteurs_disponibles(e), [], []
+    for f in c["filieres"]:
+        if any(rp.get("id") == f["id"] for rp in c["repartiteurs"].values()):
+            b, L = prof[f["nom"]]["b"] / 2e3, f["longueur"] / 2
+            dx, dy = (b, L) if f.get("orientation", "y") == "y" else (L, b)
+            out.append((f["id"], f["x"] - dx, f["x"] + dx, f["y"] - dy, f["y"] + dy))
+    for ref, em in W._calculer(e, c)["index"]["empreintes"].items():
+        rp = c["repartiteurs"].get(ref) or {}
+        if rp.get("type") != "filiere":
+            d = dispo.get(rp.get("nom"), {})
+            a, b, x, y = (d["A"] / 2e3, d["Bp"] / 2e3, em.x + rp.get("dx", 0), em.y + rp.get("dy", 0)) if d else (em.a / 2, em.b / 2, em.x, em.y)
+            (out if d else nues).append((ref, x - a, x + a, y - b, y + b))
+    return out, nues
+
+
+def en_commun(e) -> list:
+    """Les paires de pièces qui ont plus d'un millimètre en commun, une semelle nue comptant contre une pièce."""
+    out, nues = rectangles(e)
+    toutes = [(p, q) for i, p in enumerate(out) for q in out[i + 1:] + nues]
+    return [(p[0], q[0]) for p, q in toutes if min(p[2], q[2]) - max(p[1], q[1]) > 1.001e-3 and min(p[4], q[4]) - max(p[3], q[3]) > 1.001e-3]
+
+
+def b16_proposition():
+    """MT 1840 en x 2,79, 4 × 80 kN, SPN 200-4-6x, L 6,5 : les roues d'un essieu sont à 1,95 m l'une de l'autre, une filière de 4,80 m sous chacune
+    recouvrirait l'autre sur 2,85 m. Une filière par essieu, sous ses deux roues ; appliquée, elle ne donne aucun avis."""
+    e = note(*hourdis("6,5", "SPN 200-4-6x"), (["charges", "+engin"], MT), *[(["charges", 0, "P", j], "80") for j in range(4)], (["charges", 0, "x"], "2,79"),
+             (["proposition", "+"], "1"))
+    p = cas(e)["site"]["proposition"]
+    W._faire(e, (["proposition", "appliquer"], "1"))
+    r = calc(e)
+    return (len(p["filieres"]) == 2 and "sous E1.R1 + E1.R2, E1.R3 + E1.R4" in p["texte"] and r["statut"] == "attention" and pres(r["taux_max"], p["taux_max"], 1e-9)
+            and en_commun(e) == [] and ET.avis(e, cas(e), W._calculer(e, cas(e))["index"]) == [], (p.get("texte"), r["statut"], en_commun(e)))
+
+
+def b16_saisie():
+    """Deux HEB 140 × 3,60 m saisies en x 3,60, y 4,2 et 5,4 : 2,40 m en commun ; deux tôles de 800 à 0,40 m : 0,40 m. L'avis les nomme, à l'écran et
+    dans la note ; le calcul de chacune ne change pas. Bout à bout (y 3,0 et 6,6 ; tôles à 0,80 m), rien."""
+    base = [*hourdis("7,2", "SP 265-8X"), *etancon("30", "3,6", "4,2"), *etancon("30", "3,6", "5,4", k=1)]
+    f = note(*base, (["appuis", 0, "repartiteur"], "filiere:nouvelle"), (["appuis", 1, "repartiteur"], "filiere:nouvelle"))
+    t = note(*base, (["charges", 1, "y"], "4,6"), tole("800 × 800 × 20"), tole("800 × 800 × 20", 1))
+    loin = note(*base, (["charges", 1, "y"], "5"), tole("800 × 800 × 20"), tole("800 × 800 × 20", 1))
+    bout = copy.deepcopy(f)
+    W._faire(bout, (["filieres", 0, "y"], "3"), (["filieres", 1, "y"], "6,6"), (["charges", 0, "y"], "3"), (["charges", 1, "y"], "6,6"))
+    a, b = lu(W.resultat(f)["resultat"]), lu(W.resultat(t)["resultat"])
+    mot = "se recouvrent : deux pièces ne tiennent pas à la même place."
+    return (f"F1 · HEB 140 et F2 · HEB 140 (0,14 × 2,40 m) {mot}" in a and "une seule filière sous ces appuis" in a and "Conforme · 81 %" in a
+            and f"Tôle acier S235 · 800 × 800 × 20 sous T1 et T2 (0,80 × 0,40 m) {mot}" in b and mot in pages(f)[0] and mot in pages(t)[0]
+            and mot not in lu(W.resultat(loin)["resultat"]) + lu(W.resultat(bout)["resultat"]), (a[:400], b[:400]))
+
+
+def b16_relation(n=48):
+    """Sur ``n`` cas tirés (engins et étançons surchargés, avec et sans tôles) : la proposition appliquée ne met jamais deux pièces au même endroit ;
+    et l'avis est là si, et seulement si, deux rectangles refaits depuis la saisie se recouvrent."""
+    rnd, ko, vus = random.Random(16), [], {"proposées": 0, "réunies": 0, "avis": 0, "sans avis": 0}
+    fr = lambda x: str(round(x, 2)).replace(".", ",")  # noqa: E731
+    noms = list(ET.gabarits(W.nouvel_etat()))
+    for i in range(n):
+        plus = [tole(rnd.choice(["600 × 600 × 20", "800 × 800 × 20"])), (["appuis", 0, "idem"], "1")] if rnd.random() < 0.5 else []
+        if i % 2:
+            e = engin(rnd.choice(noms), str(rnd.randint(20, 90)), fr(rnd.uniform(6, 8)), rnd.choice(["SP 200-6X", "SP 265-8X", "SPN 200-4-6x"]), *plus)
+        else:
+            y = rnd.uniform(1.5, 6)
+            e = note(*hourdis("7,2", "SP 265-6X"), *etancon(str(rnd.randint(30, 90)), "3,6", fr(y)), *etancon(str(rnd.randint(30, 90)), fr(3.6 + rnd.choice([0, 0, 0.1, 0.5])),
+                                                                                                                    fr(y + rnd.uniform(0.3, 3.5)), k=1), *plus)
+        if i % 4 == 0:                                                            # une saisie : une filière sous chacun des deux étançons
+            W._faire(e, (["appuis", 0, "repartiteur"], "filiere:nouvelle"), (["appuis", 1, "repartiteur"], "filiere:nouvelle"))
+        elif calc(e)["statut"] == "nok" and any(x["taux"] > 1 for x in calc(e)["elements"]):
+            W._faire(e, (["proposition", "+"], "1"))
+            p = cas(e)["site"]["proposition"]
+            if p["trouve"]:
+                vus["proposées"] += 1
+                vus["réunies"] += any(" + " in g for g in p["texte"].split(","))
+                avant = set(en_commun(e))
+                W._faire(e, (["proposition", "appliquer"], "1"))
+                if set(en_commun(e)) - avant:
+                    ko.append(("proposée", p["texte"], en_commun(e)))
+        dits = ET.avis_recouvrement(W._calculer(e, cas(e))["index"])
+        vus["avis" if dits else "sans avis"] += 1
+        if bool(dits) != bool(en_commun(e)):
+            ko.append(("avis", dits, en_commun(e)))
+    return not ko and vus["proposées"] >= 5 and vus["réunies"] >= 2 and vus["avis"] >= 5, (vus, ko[:3])
+
+
+essai("16 · proposition sous un essieu : avant deux IPE 450 de 4,80 m superposées sur 2,85 m → après une filière sous les deux roues, 96 %", b16_proposition)
+essai("16 · deux filières, ou deux tôles, saisies au même endroit : avant aucun mot → après un avis qui les nomme, à l'écran et dans la note", b16_saisie)
+essai("16 · 48 cas tirés : aucune proposition ne superpose deux pièces, et l'avis dit exactement les emprises qui se recouvrent", b16_relation)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, "|", str(info)[:400])

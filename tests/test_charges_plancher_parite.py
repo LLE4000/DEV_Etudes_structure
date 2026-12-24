@@ -537,8 +537,26 @@ chk("écart nommé, le tableau des appuis : un pied sur le bord y = B, « — »
     lu == appuis_d_avant(lignes, calc_["plancher"], calc_["index"]) and [x[3:] for x in lu[:2]] == [("—", "—")] * 2
     and [(li["element"], round(li["taux"], 3)) for li in lignes[:2]] == [("H8", 0.938)] * 2, (lu, lignes))
 
+
+# ÉCART NOMMÉ (24/12/2026, constat 16) : « Proposer une filière ». L'écran d'origine pose une filière par appui en défaut, même deux au même
+# endroit (deux roues d'un essieu) ; le site en pose une seule sous les appuis qu'elle rencontre. Il ne peut jouer que si deux appuis du cas
+# ont la même abscisse (à la plus large semelle du catalogue près, 0,30 m) à moins de la plus longue filière essayée ; ailleurs, au bit près.
+def appuis_en_file(index, plancher) -> bool:
+    es, L = list(index["empreintes"].values()), 5 * plancher.elements()[0].largeur
+    return any(abs(a.x - b.x) < 0.30 and abs(a.y - b.y) < L for i, a in enumerate(es) for b in es[i + 1:])
+
+
+def recouvre(etat, cas, prop) -> bool:
+    """La proposition, appliquée, met-elle deux pièces à la même place qui n'y étaient pas ?"""
+    c2, e2 = copy.deepcopy(cas), copy.deepcopy(etat)
+    avant = ET.avis_recouvrement(ET.construire(etat, cas)[4])
+    if prop.get("trouve"):
+        OP.appliquer_proposition(c2, prop)
+    return ET.avis_recouvrement(ET.construire(e2, c2)[4]) not in (avant, [])
+
+
 # la proposition de filière : l'écran (_proposer, le bouton « Proposer… ») contre operations.proposer_filiere
-props, n_prop, n_trouve = [], 0, 0
+props, n_prop, n_trouve, n_file = [], 0, 0, 0
 PROP_ECRAN = {}
 for nom, etat in CAS:
     f, vus, exc, site = memo[nom]
@@ -561,8 +579,11 @@ for nom, etat in CAS:
     n_trouve += bool(p_site.get("trouve"))
     PROP_ECRAN[nom] = s[CP.P + "proposition"]
     if js(s[CP.P + "proposition"]) != js(prop_a_l_ecran(p_site)):
-        props.append(nom)
-        continue
+        if "exception" in p_site or not appuis_en_file(index, plancher) or recouvre(etat, cas, p_site):
+            props.append(nom)
+            continue
+        n_file += 1                                       # (l'écart nommé : la proposition du site, sans deux pièces au même endroit)
+        PROP_ECRAN[nom] = prop_a_l_ecran(p_site)
     if "exception" in p_site:
         continue
     # le texte affiché, puis « Appliquer la proposition »
@@ -581,8 +602,23 @@ for nom, etat in CAS:
         OP.appliquer_proposition(c_site, p_site)
         if js(c_ecran) != js(c_site):
             props.append((nom, "appliquer"))
-chk(f"proposition de filière ({n_prop} notes non conformes, {n_trouve} trouvées) : écran = operations.py au bit près, même texte, même « Appliquer »",
-    not props and n_prop >= 10 and n_trouve >= 2, (props[:3], n_prop, n_trouve))
+chk(f"proposition de filière ({n_prop} notes non conformes, {n_trouve} trouvées) : écran = operations.py au bit près, même texte, même « Appliquer » "
+    f"— sauf l'écart nommé des appuis en file ({n_file} notes)", not props and n_prop >= 10 and n_trouve >= 2 and n_prop - n_file >= 8, (props[:3], n_prop, n_trouve, n_file))
+# … l'écart nommé, sur son état : MT 1840, 4 × 80 kN en x 2,79, SPN 200-4-6x, L 6,5
+e = W._faire(W.nouvel_etat(), (["plancher", "L"], "6,5"), (["plancher", "hourdis", "type_cat"], "SPN 200-4-6x · Ergon 2018"),
+             (["charges", "+engin"], next(g for g in ET.gabarits(W.nouvel_etat()) if "MT 1840" in g and "déplacement" in g)))
+W._faire(e, *[(["charges", 0, "P", j], "80") for j in range(4)], (["charges", 0, "x"], "2,79"))
+cas = ET.cas_actif(e)
+r_ = W._calculer(e, cas)
+s = Session()
+installer(FauxSt(s))
+CP._proposer(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
+vieux, neuf = s[CP.P + "proposition"], OP.proposer_filiere(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
+chk("écart nommé, la proposition sous un essieu : à l'écran d'origine quatre filières, deux à deux au même endroit ; au site une par essieu, "
+    "sous ses deux roues, à 96 %",
+    len(vieux["filieres"]) == 4 and recouvre(e, cas, vieux) and not recouvre(e, cas, neuf)
+    and [sorted(r for r, rp in neuf["repartiteurs"].items() if rp["id"] == f["id"]) for f in neuf["filieres"]] == [["E1.R1", "E1.R2"], ["E1.R3", "E1.R4"]]
+    and round(neuf["taux_max"], 2) == 0.96, (vieux.get("texte"), neuf.get("texte"), neuf.get("taux_max")))
 
 
 # ------------------------------------------------------------------ 3. les formulaires

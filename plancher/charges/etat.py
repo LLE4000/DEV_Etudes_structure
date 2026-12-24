@@ -283,6 +283,35 @@ def avis_materiau(etat: Dict, cas: Dict) -> List[str]:
     return out
 
 
+def avis_recouvrement(index: Dict) -> List[str]:
+    """L'avis des pièces du cas qui occupent la même place sur le plancher (24/12/2026) : deux filières, deux plateaux, l'un et l'autre, ou
+    la semelle d'un appui sous une filière ou un plateau qui ne le porte pas. Le calcul les compte comme si chacune avait la
+    sienne ; il ne change pas, l'écran et la note le DISENT."""
+    pieces = [(fil.nom, "", fil.emprise(), True) for fil in index["filieres"].values() if fil.refs]
+    portes = {r for fil in index["filieres"].values() for r in fil.refs}
+    for ref, e in index["empreintes"].items():
+        rep = index["plateaux"].get(ref)
+        if ref not in portes:                       # (sur sa filière, un appui ne touche pas le plancher)
+            pieces.append((rep.nom if rep else "la semelle", ref, M.emprise_appui(e, rep), rep is not None))
+    paires = []
+    for i, (na, ra, a, pa) in enumerate(pieces):
+        for nb, rb, b, pb in pieces[i + 1:]:
+            d = M.recouvrement(a, b) if pa or pb else None
+            if d:
+                noms = f"{na} sous {ra} et {rb}" if na == nb and rb else " et ".join(n + (f" sous {r}" if r and n != "la semelle" else f" de {r}" if r else "")
+                                                                                     for n, r in ((na, ra), (nb, rb)))
+                paires.append(f"{noms} ({EC.dimension(d, 'm', 2)})")
+    if not paires:
+        return []
+    return [", ".join(paires[:3]) + (f" et {len(paires) - 3} autre(s) paire(s)" if len(paires) > 3 else "")
+            + " se recouvrent : deux pièces ne tiennent pas à la même place."]
+
+
+def avis(etat: Dict, cas: Dict, index: Dict) -> List[str]:
+    """Les avis d'un cas, à lire avant ses résultats — l'écran (``_alertes``) et la note, les mêmes."""
+    return avis_materiau(etat, cas) + avis_recouvrement(index)
+
+
 def _f_filiere(d: Dict) -> float:
     if d.get("f"):
         return float(d["f"])

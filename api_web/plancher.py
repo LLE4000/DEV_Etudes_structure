@@ -931,9 +931,9 @@ def _calculer(etat: Dict, cas: Dict, verifier: bool = True) -> Dict:
         plancher, charges, reps, params, index = ET.construire(etat, cas)
     except Exception as e:  # noqa: BLE001 — une note qui ne se construit pas se DIT, l'écran reste utilisable
         return {"erreur": f"Donnée manquante : {motif_calcul(etat, cas, e)}"}
-    # les fiches d'acier enregistrées avec le nombre du nom quand la table donne moins (etat.avis_materiau) : un AVIS
+    # les AVIS : une fiche d'acier enregistrée avec le nombre du nom quand la table donne moins, deux pièces à la même place
     out = {"plancher": plancher, "charges": charges, "reps": reps, "params": params, "index": index,
-           "avis": ET.avis_materiau(etat, cas)}
+           "avis": ET.avis(etat, cas, index)}
     if verifier:
         try:
             out["res"] = V.verifier(plancher, charges, reps, params)
@@ -2182,6 +2182,8 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
     ("résistance de flexion f absente","Section 3 : un autre répartiteur sous cet appui, ou section 5 une fiche de plateau avec sa résistance f."),
     ("valeur du fournisseur à renseigner", "Section 5 « Bibliothèque et fiches » : une fiche de cette plaque, déclarée rigide, avec sa "
                                            "pression admissible publiée."),
+    ("à la même place", "Section 4 « Répartiteurs » : une seule filière sous ces appuis (« appuis portés »), ou des filières qui ne se "
+                        "touchent pas ; section 3, des plateaux plus petits."),
     ("sans classe de résistance", "Section 5 « Bibliothèque et fiches » : une fiche en Bois C24 ou en Azobé si c'est l'un d'eux ; sinon, à "
                                   "vérifier à part."),
     ("Empreinte plus grande que le plateau", "Section 3 : un plateau plus grand que la semelle de l'appui."),
