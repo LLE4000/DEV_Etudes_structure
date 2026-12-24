@@ -54,6 +54,7 @@ ESPACEMENTS = DM.CANDIDATS_ESP
 DIAMETRES_RENFORT = (12, 16, 20)       # § 7.4 : le Ø automatique des renforts
 ANCRAGE_DEFAUT = 50.0                  # × Ø : le moteur Dalles n'a pas de règle d'ancrage (§ 7.4, Options)
 ACIER = 7850.0                         # kg/m³ : le poids des renforts, pour choisir le Ø le plus léger
+V_ILLISIBLE = "à moins de d d'un bord ou d'une autre zone chargée"      # pourquoi V à d ne se lit pas (l'écran et l'alerte)
 H_MAX_MOTEUR = DE.H_MAX                # cm : l'épaisseur la plus forte que le moteur Dalles accepte
 PLOT_A_PREVOIR = "Ferraillage du plot : à prévoir (non dimensionné)"      # § 7.5, un plot coulé en place
 GRANULAT = float(DEFAUTS_DETAIL["dg"])  # mm : le plus gros granulat du moteur Poutres, pour l'espacement libre minimal
@@ -579,8 +580,9 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
                         f"sous-estimés — armatures à vérifier (revenir à {_fr2(PR.MAILLE_EFFORTS_MAX)} m dans les Options)", "v"))
     if any(r["serre"] for r in renforts):
         alertes.append(("Renforts serrés : l'espacement libre est sous le minimum — à revoir", "v"))
-    if any(t["etat"] == "non_verifie" for t in tranchant.values()):
-        alertes.append(("V à d ne se lit pas (zones chargées trop proches) : effort tranchant non vérifié", "v"))
+    illisibles = [nom for nom, t in tranchant.items() if t["etat"] == "non_verifie"]
+    if illisibles:
+        alertes.append((f"V à d ne se lit pas sur {', '.join(illisibles)} ({V_ILLISIBLE}) : effort tranchant non vérifié", "v"))
     # (audit du 24/12/2026, GRUE-13 : une bande que rien ne porte se dit — moments et V à d d'un pied hors du calcul)
     absentes = [f"la bande {nom} sous P{k + 1}" for nom, k in G.pieds_sans_bande(ef["bandes"])]
     if absentes:

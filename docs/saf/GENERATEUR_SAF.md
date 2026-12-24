@@ -146,7 +146,7 @@ Mêmes fonctions aux trois formats (PC, tablette, téléphone) ; au doigt, chaqu
 | `tests/test_saf_grue_moteur.py` | T1 à T13, le moteur face au calcul de référence cas par cas, la pureté (aucun scipy chargé), des mutations |
 | `tests/test_saf_grue_export.py` | S1 (non-régression du fichier du bureau), S1b (plots), les règles d'écriture, les options, B1 à B5 côté moteur, la bibliothèque (Python face au moteur d'origine joué par node, sur les 21 châssis, et son propre test), des mutations |
 | `tests/test_api_web_saf.py` | l'écran : la saisie et ses refus, la colonne de droite égale au moteur, le plan et ses gestes, B1 à B5 à l'écran, Proposer appliqué et Annuler, le lien sol, le carnet, S0 (le SAF à l'octet du moteur), U1 à U11, T18, les étapes, le collage, E1 à E4 à l'écran (lot 5), des mutations |
-| `tests/test_saf_grue_efforts.py` | T14, T15, les règles des efforts (sans torsion), la parité avec le calcul de référence (10 cas), des mutations |
+| `tests/test_saf_grue_efforts.py` | T14, T15, les règles des efforts (sans torsion), la parité avec le calcul de référence (11 cas), des mutations |
 | `tests/test_saf_grue_armatures.py` | lot 5 : T19 (la sortie de l'annexe A, 8 cas), A1 à A4, E1 à E4 côté moteur, la parité avec `principe_armatures` (scipy), A2 (le sol jamais recalculé), la pureté, des mutations |
 | `tests/test_saf_grue_note.py` | lot 5 : NC1 à NC8, A3 dans la note, la taille du texte des dessins, les données, des mutations |
 | `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 12) : une section par constat corrigé, l'ancien et le nouveau résultat dans l'intitulé, sur un cas chiffré |
@@ -616,6 +616,8 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
 - *Effet* : en U, BX1-P1 et BX1-P2 à 42 % (la bande retirée n'aurait pas gouverné : 61 %, BY1 et BY2) ; en H, « Conforme » 64 %. Les noms des
   morceaux sont partout où les bandes le sont : la fenêtre de calcul, l'aide « Dans SCIA » (« Créer 5 bandes »), la note, les arêtes internes et
   la feuille « bandes » du fichier SAF ; la carte ARMATURES garde « BX1 · BX2 », le plan écrit « BX1 » une fois, au bout de l'axe.
+- Un morceau trop court pour y lire V à d (la zone chargée à moins de d des deux bouts) est nommé : « V à d ne se lit pas sur BX1-P1 (à moins
+  de d d'un bord ou d'une autre zone chargée) : effort tranchant non vérifié », et la fondation est au mieux « À vérifier ».
 - *La garde* : si un pied n'est porté par aucune de ses bandes (`geometrie.pieds_sans_bande` ; aucun cas connu), « Armatures : non vérifiées
   pour la bande BX1 sous P1 », la bande est nommée dans « Non vérifiés », et la fondation est au mieux « À vérifier ».
 

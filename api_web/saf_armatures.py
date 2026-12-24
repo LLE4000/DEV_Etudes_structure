@@ -135,7 +135,7 @@ def moments_moyens(ef: Dict) -> str:
 def ligne_tranchant(t: Dict, bande: float) -> Tuple[str, Optional[float], str, str]:
     """(la comparaison, le taux ou None, le niveau, l'état en mots) de l'effort tranchant d'une bande (de largeur ``bande``)."""
     if t["etat"] == "non_verifie":
-        return "V à d ne se lit pas (zones chargées trop proches)", None, "v", "non vérifié"
+        return f"V à d ne se lit pas ({AR.V_ILLISIBLE})", None, "v", "non vérifié"
     signe = "≤" if t["etat"] == "ok" else "&gt;"
     src = " (SCIA)" if t.get("scia") else ""
     txt = (f"τ{N}={N}{C.fr(t['tau'], 2)} {signe} τ<sub>adm,I</sub>{N}={N}{C.fr(t['tau_adm'], 2)}{N}N/mm² · "
@@ -357,16 +357,18 @@ def aide_scia(el: Dict, m: Dict, ef: Optional[Dict], fer: Optional[Dict]) -> str
         return f"({C.metres(p[0])}{N};{N}{C.metres(p[1])})"
     bandes = " · ".join(f"{b['nom']} {pt(b['debut'])} → {pt(b['fin'])}" for b in m["bandes"])
     lg = C.saisie(el["bandes"]["largeur"], 2)
-    pos = ""
-    if ef is not None and ef["bandes"]:
-        b = ef["bandes"][0]
+    pos = []
+    # (la première bande ; coupée par une encoche : chacun de ses morceaux)
+    for b in ef["bandes"] if ef is not None else []:
+        if G.nom_axe(b["nom"]) != G.nom_axe(ef["bandes"][0]["nom"]):
+            break
         xs = []
         for s1, s2 in b["charge"]:
             xs += [s1 - ef["d_v"], s2 + ef["d_v"]]
         p0, u = b["p0"], b["u"]
         lus = [x for x in xs if -1e-9 <= x <= b["L"] + 1e-9]
         coord = "x" if abs(u[0]) >= abs(u[1]) else "y"
-        pos = f"sur {b['nom']}, à {coord} = " + " ; ".join(C.fr((p0[0] if coord == 'x' else p0[1]) + x * (u[0] if coord == 'x' else u[1]), 2) for x in lus) + f"{N}m"
+        pos.append(f"sur {b['nom']}, à {coord} = " + " ; ".join(C.fr((p0[0] if coord == 'x' else p0[1]) + x * (u[0] if coord == 'x' else u[1]), 2) for x in lus) + f"{N}m")
     # (la limite de CHAQUE carte et de chaque face : celle des zones rouges du module — revue du 15/11/2026)
     if fer and not fer.get("hors_domaine"):
         r_ = fer["res"]["mRd"]
@@ -377,7 +379,7 @@ def aide_scia(el: Dict, m: Dict, ef: Optional[Dict], fer: Optional[Dict]) -> str
     etapes = ["Ouvrir le SAF, lancer le calcul.",
               f"Créer {len(m['bandes'])} bandes d'intégration de {lg}{N}m : {bandes}. L'option « arêtes internes » met leurs axes dans le modèle.",
               "Lire M+ le plus fort des bandes x et des bandes y.",
-              f"Lire V à d : {pos}." if pos else "Lire V à d à d du nu des zones chargées.",
+              f"Lire V à d : {' · '.join(pos)}." if pos else "Lire V à d à d du nu des zones chargées.",
               "Lire m<sub>x</sub> et m<sub>y</sub> les plus négatifs sur la carte 2D (efforts de base)"
               + (f" ; {moments_moyens(ef)}" if ef is not None and moments_moyens(ef) else "") + ".",
               f"Contrôle : carte m<sub>x</sub> (puis m<sub>y</sub>), limite de l'échelle à m<sub>Rd</sub> — {mrd} ; hors des bandes, ce qui dépasse = les zones rouges.",

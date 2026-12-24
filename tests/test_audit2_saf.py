@@ -715,7 +715,8 @@ def grue_13():
     note = note_textes(e)
     chk("… les deux morceaux à l'écran (fenêtre de calcul), dans l'aide « Dans SCIA » et dans la note, avec leur raison",
         all(m in t for m in ("BX1-P1", "BX1-P2") for t in (txt(s["volets"]), txt(SA.aide_scia(el, calc["modele"], ef, fer)), note))
-        and all("BX1 coupée par le contour : BX1-P1 et BX1-P2, un morceau par pied" in t for t in (txt(s["volets"]), note)) and "Créer 5 bandes" in txt(SA.aide_scia(el, calc["modele"], ef, fer)),
+        and all("BX1 coupée par le contour : BX1-P1 et BX1-P2, un morceau par pied" in t for t in (txt(s["volets"]), note)) and "Créer 5 bandes" in txt(SA.aide_scia(el, calc["modele"], ef, fer))
+        and "Lire V à d : sur BX1-P1, à x = 0,31 ; 1,69 m · sur BX1-P2, à x = 6,31 ; 7,69 m." in txt(SA.aide_scia(el, calc["modele"], ef, fer)),
         txt(s["volets"])[:900])
     chk(f"dalle en U : « {s['statut']} » {s['taux']} %, l'effort tranchant de chaque morceau vérifié ({100 * fer['tranchant']['BX1-P1']['taux']:.0f} %)",
         s["statut"] == "Conforme" and all(t["taux"] is not None for t in fer["tranchant"].values()), (s["statut"], fer["tranchant"]))
@@ -729,6 +730,15 @@ def grue_13():
     e2 = sommet_par_sommet([(8, 2.6, 1), (6, 2.6, 2), (6, 5.4, 3), (8, 5.4, 4)])[-1]
     s, el, calc, ef2, fer = lu(e2)
     chk("la même encoche sur le bord droit : BY2 en deux morceaux", [b["nom"] for b in ef2["bandes"]] == ["BX1", "BX2", "BY1", "BY2-P3", "BY2-P2"], [b["nom"] for b in ef2["bandes"]])
+    # un morceau trop court pour y lire V à d (pied à 0,50 m du bord, encoche à 1,10 m : d = 0,44 m du nu n'y tient d'aucun côté)
+    e3 = etat((250, 300, 300, 250), [(["limite"], "1,5"), (["grue", "a"], "7"), (["grue", "dmin"], "0,2"), (["dalle", "forme"], "contour")])
+    for x, y, apres in ((6.9, 8, 2), (6.9, 6, 3), (1.1, 6, 4), (1.1, 8, 5)):
+        assert not M.modifier(e3, ["dalle", "sommet", "+"], {"x": x, "y": y, "apres": apres})
+    s, el, calc, ef3, fer = lu(e3)
+    phrase = "V à d ne se lit pas sur BX1-P1, BX1-P2 (à moins de d d'un bord ou d'une autre zone chargée) : effort tranchant non vérifié"
+    chk("deux morceaux trop courts pour y lire V à d : nommés, « À vérifier », dans la carte et dans la note",
+        s["statut"] == "À vérifier" and phrase in txt(s["html"]) and phrase in note_textes(e3) and [n for n, t in fer["tranchant"].items() if t["V"] is None] == ["BX1-P1", "BX1-P2"],
+        (s["statut"], s["gouvernant"], {n: t["taux"] for n, t in fer["tranchant"].items()}, fer["alertes"]))
     # une entaille dont la pointe touche l'axe, un fond d'encoche exactement sur l'axe : la bande reste entière
     cen = G.pieds(4, 4, 6, 6)
     pointe = [(0, 0), (8, 0), (8, 8), (5, 8), (4, 7), (3, 8), (0, 8)]
