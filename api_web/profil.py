@@ -26,10 +26,12 @@ import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.barre import combinaisons as CO
+from acier.barre import ec3_flambement as EF
 from acier.barre import entree as EN
 from acier.barre import moteur as MO
 from acier.barre import nuances as NU
 from acier.barre import parametres as PA
+from acier.barre import prs as PR
 from acier.barre import resultat as RE
 from acier.barre import section as SE
 from acier.barre import statique as ST
@@ -125,13 +127,16 @@ def etat_de(elements: List[Dict], actif: int = 0, impression: str = IMPRESSIONS[
 
 
 DECISIONS_ECRAN = ("ame_classe_3", "mcr_retenu")      # (mise à jour 1, § 1.3) les décisions que la rubrique « Méthodes » règle
+# les hypothèses de l'Eurocode 3 que la torsion emporte avec elle (``_avec_torsion``) : sa longueur, la courbe, la classe (A ou A_eff)
+HYPOTHESES_TORSION = ("Flambement par torsion", "Courbes de flambement", "Section de classe")
 
 
 def vue(r: Dict, impression: str) -> Dict:
     """Le résultat d'une barre tel que la MÉTHODE AFFICHÉE le montre (``IMPRESSION`` ; mise à jour 1, § 1.3 et 1.4 : l'écran
     et la note) : les méthodes affichées, leur comparaison quand ce sont les deux, les enveloppes de leur statique, et le
     statut — le plus défavorable des méthodes affichées et de l'âme (``resultat.pire_statut``). Le moteur les a toujours
-    calculées toutes les deux (lot C, C0d) ; une vue, pas un second calcul."""
+    calculées toutes les deux (lot C, C0d) ; une vue, pas un second calcul. La méthode ELS seule : le flambement par
+    torsion de l'Eurocode 3 rejoint l'âme (``_avec_torsion``)."""
     garde = methodes_imprimees(impression)
     if "methodes" in r and len(garde) == 2:
         # (audit du 28/11/2026, F15) les deux méthodes montrées : celle dont les efforts sont tous nuls quand l'autre en a est
@@ -142,8 +147,48 @@ def vue(r: Dict, impression: str) -> Dict:
     v = dict(r, methodes={k: x for k, x in r["methodes"].items() if k in garde}, comparaison=r["comparaison"] if len(garde) == 2 else [])
     if r.get("statique"):
         v["statique"] = dict(r["statique"], enveloppes={k: e for k, e in r["statique"]["enveloppes"].items() if k in garde})
-    v["statut"] = RE.pire_statut([x["statut"] for x in v["methodes"].values()] + [r["ame"]["statut"]])
+    if garde == ("historique",):
+        v["ame"] = _avec_torsion(r)
+    v["statut"] = RE.pire_statut([x["statut"] for x in v["methodes"].values()] + [v["ame"]["statut"]])
     return v
+
+
+def _avec_torsion(r: Dict) -> Dict:
+    """(24/12/2026, docs/acier/BARRES_ACIER.md § 4.6) Les contrôles complémentaires de la méthode ELS affichée SEULE : le bloc
+    de l'âme et, en tête, le flambement par TORSION d'un I ou d'un H (EN 1993-1-1 § 6.3.1.4) — cette méthode ne connaît que
+    le flambement dans un plan, et disait « conforme » une barre tenue sur l'axe faible mais libre de se vriller. C'est la
+    ligne E-Nb-T de l'Eurocode 3, déjà calculée (il la rend dès que la torsion peut gouverner), avec ses formules, ses
+    hypothèses et ses réserves (la clé ``torsion``) ; « bloquée » quand l'effort de calcul n'est pas saisi. Sans elle : le
+    bloc de l'âme, tel quel."""
+    a, ec = r["ame"], r["methodes"]["ec3"]
+    v = next((x for x in ec["verifications"] if x["id"] == M.TORSION_EC3), None)
+    if v:
+        reserves = [x for x in ec["alertes"] if x["message"] in v["messages"]]
+        hyp = [h for h in ec["hypotheses"] if h.startswith(HYPOTHESES_TORSION)]
+    else:
+        v = _torsion_sans_elu(r)
+        if v is None:
+            return a
+        reserves, hyp = [{"code": "torsion_elu", "niveau": "bloquant", "message": f"{v['titre']} : {v['messages'][0]}"}], []
+    par = {f["cle"]: f for f in ec["calcul"]}
+    vs = [v] + a["verifications"]
+    s = RE.synthese(vs)
+    return dict(a, verifications=vs, calcul=[par[k] for k in v["formules"]] + a["calcul"], statut=s["statut"], taux_max=s["taux_max"],
+                gouvernant=s["gouvernant"], norme=" · ".join([ec["norme"]] + ([a["norme"]] if a["verifications"] else [])),
+                torsion={"verification": v, "reserves": reserves, "hypotheses": hyp})
+
+
+def _torsion_sans_elu(r: Dict) -> Optional[Dict]:
+    """La ligne « bloquée » du flambement par torsion : des efforts imposés, une compression de service sans effort normal de
+    calcul, et une torsion qui peut gouverner (le moteur le nomme sans effort ; un PRS monosymétrique : toujours). None sinon."""
+    b = r["barre"]
+    if b["mode"] != "efforts" or b["efforts"]["elu"]["N"] or not b["efforts"]["service"]["N"] > 0:
+        return None
+    T = ((r["methodes"]["ec3"].get("grandeurs") or {}).get("flambement") or {}).get("T")
+    if not (T["gouverne"] if T else PR.monosymetrique(MO.section_de(b))):
+        return None
+    J = RE.Journal("ec3", r["methodes"]["ec3"]["norme"])
+    return J.verif(M.TORSION_EC3, "Flambement par torsion", f"{EF.REF}.4", "", None, None, "", [], statut=RE.BLOQUE, messages=[M.MOT_TORSION_ELU])
 
 
 def methodes_imprimees(impression: str) -> Tuple[str, ...]:
@@ -1119,7 +1164,7 @@ def _vues(el: Dict, r: Dict, ident: str) -> List[Dict]:
         leg = "le taux de chaque vérification ; la limite de 100 % en tireté"
         ms = [(f"{M.METHODES[k]}", x) for k, x in r["methodes"].items() if x["verifications"]]
         if r["ame"]["verifications"]:
-            ms.append((M.TITRE_AME, _ame_en_lieux(r["ame"])))
+            ms.append((M.titre_ame(r["ame"]), _ame_en_lieux(r["ame"])))
         vues.append({"cle": "taux", "titre": "Taux des vérifications", "court": "Taux", "svg": DB.taux(f"{ident}_taux", ms), "legende": leg,
                      "entete": _entete(el, r, "Taux des vérifications", leg)})
     return vues
@@ -1146,6 +1191,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     t, i, x = max(avec, key=lambda a: a[0])
     k, m = R.pire(x)
     g = R.gouvernante(m)
+    k = "ec3" if g and g["id"] == M.TORSION_EC3 else k          # (la torsion que porte aussi le bloc de l'âme : _avec_torsion)
     ou = "âme" if k == M.AME else M.minuscule(M.METHODES_COURT[k])
     quoi = f" · {g['titre'][:1].lower() + g['titre'][1:]} ({ou})" if g else ""
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],

@@ -48,6 +48,11 @@ NOMS_PROPRES = ("Eurocode",)                       # ils gardent leur capitale a
 AME = "ame"                                        # le bloc de l'âme (EN 1993-1-5) : ni l'une ni l'autre méthode, toujours rendu
 TITRE_AME = "Âme et raidisseurs"
 TITRE_AME_SEUL = "Contrôles complémentaires EN 1993-1-5"      # son titre dans une note « méthode ELS seule »
+# (24/12/2026, docs/acier/BARRES_ACIER.md § 4.6) la méthode ELS affichée seule ne connaît pas le flambement par TORSION d'un I ou d'un
+# H : la ligne de l'Eurocode 3 rejoint l'âme (``profil.vue`` : la clé ``torsion`` du bloc) — le bloc prend ce titre
+TITRE_COMPLEMENTS = "Contrôles complémentaires"
+TORSION_EC3 = "E-Nb-T"
+MOT_TORSION_ELU = "N de calcul (ELU) à saisir."               # efforts imposés : la torsion se vérifie sous les efforts de calcul
 PREFIXE = {"historique": "h", "ec3": "e", AME: "a"}          # le préfixe des fenêtres de calcul d'une méthode, de l'âme
 MODES_APPUI = (("poses", "Posée", "La barre repose sur ses appuis : la réaction appuie sur l'âme."),
                ("ame", "Par l'âme", "Platine d'about, cornières, gousset : aucune force concentrée sur l'âme aux appuis."))
@@ -255,6 +260,18 @@ def sub(s: str) -> str:
 
 
 # ------------------------------------------------------------------ l'âme et ses raidisseurs
+def titre_ame(a: Dict) -> str:
+    """Le titre du bloc de l'âme à l'écran : « Contrôles complémentaires » quand la torsion de l'Eurocode 3 s'y joint
+    (``TITRE_COMPLEMENTS``), « Âme et raidisseurs » sinon."""
+    return TITRE_COMPLEMENTS if a.get("torsion") else TITRE_AME
+
+
+def nom_methode(k: str, v: Dict) -> str:
+    """Le nom de la méthode d'une vérification ``v`` du bloc ``k`` : « Méthode ELS (NBN B 51-001) », « Eurocode 3 » — la
+    torsion que le bloc de l'âme porte aussi (``TORSION_EC3``) —, « Âme et raidisseurs »."""
+    return METHODES["ec3"] if v["id"] == TORSION_EC3 else METHODES.get(k, TITRE_AME)
+
+
 def raidis(a: Dict) -> list:
     """Les lieux du bloc de l'âme qui reçoivent un raidisseur."""
     return [L for L in a.get("lieux") or [] if L["decision"] == "raidisseur"]
