@@ -715,8 +715,8 @@ avant :
   tant que l'essai est gardé (§ 13.2) : une fois l'essai versé au tableau, l'aperçu n'est plus là pour le dire.
 - *La nappe à 0,00 m* reste 0,00 m. Le correctif exact du moteur, à porter le jour où `sol/rigidite.py` s'ouvre — `_attente`,
   « `"nappe": float(s.get("nappe_m") or nappe_defaut)` » devient
-  « `"nappe": float(nappe_defaut if s.get("nappe_m") is None else s["nappe_m"])` » ; `modules/rigidite_sol.py` a la même
-  ligne.
+  « `"nappe": float(nappe_defaut if s.get("nappe_m") is None else s["nappe_m"])` » ; l'aperçu de `modules/rigidite_sol.py` a la
+  même écriture (« … or … »).
 
 De la même classe, corrigé avec : une profondeur en cm ; un tableau de laboratoire (profondeur, cote, qc) qui porte AUSSI fs
 (il le perdait) ; l'inclinaison du cône ou une colonne « Zone » prises pour qc ou pour la profondeur ; un frottement TOTAL pris
@@ -759,8 +759,10 @@ l'écran écrit 0,00 pour un k qui n'est pas calculé, le site écrit « — »,
 zéro se lit comme une raideur nulle ; il n'en est pas une. Le même filtre serait à sa place dans `sol/rigidite.resultats_profil`
 (et sa copie nommée, `sol/cotes.py`) : à y porter le jour où ce fichier s'ouvre.
 
-Deux choix, écrits ici :
+Trois choix, écrits ici :
 
+- **Des mesures qu'un cône ne fait pas** mettent la note « À compléter », et pas seulement un avis à l'import : un k dix ou cent
+  fois trop grand n'est pas une « Consultation ». Recoller l'essai avec son unité efface l'avis.
 - **Un arrêt au plafond 6·B** garde « Consultation » avec sa réserve, comme avant : le calcul est allé aussi loin qu'il va, il
   n'y a rien à compléter.
 - **Un essai collé mais pas encore versé au tableau** n'est pas un message grave : le k affiché est celui du tableau, et la carte
