@@ -28,8 +28,10 @@ import * as C from "./coupures.js";
 
 const NBSP = "\u00a0", GLUON = "\u2060", CESURE = "\u200b";
 const ESSAIS = 3;                      // une boîte fautive est reprise trois fois au plus
-const TOURS = 3;                       // une passe refait les boîtes que ses propres écritures ont changées de largeur, trois tours au plus
-const REPRISES = 20;                   // une même boîte : vingt évaluations au plus par seconde (une largeur qui oscille ne boucle pas)
+const TOURS = 8;                       // une passe reprend les boîtes que ses propres écritures ont changées de largeur (un tableau redistribue ses
+                                       // colonnes : cinq tours au plus vus), dans la même image
+const REPRISES = 5;                    // une boîte dont le texte n'a pas changé : cinq évaluations au plus à la même largeur, tant que rien ne se
+                                       // pose une seconde (deux boîtes qui se renvoient leur largeur ne tournent pas sans fin)
 const CALME_MS = 80;                   // une largeur qui s'anime (un panneau qui se replie) : on attend qu'elle se pose
 const SAUTES = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "TEXTAREA", "SELECT", "OPTION", "DATALIST", "INPUT", "IFRAME", "CANVAS", "OBJECT",
   "VIDEO", "IMG", "svg", "HEAD"]);
@@ -46,7 +48,7 @@ export const bilan = () => (veilleur ? { ...veilleur.compte, boites: veilleur.bo
 // ``racine`` : le corps de la page (il survit aux écrans qui se succèdent : js/app.js n'échange que ses enfants)
 export function veillerLignes(racine) {
   if (veilleur || typeof MutationObserver !== "function" || typeof ResizeObserver !== "function") return;
-  const boites = new Map();            // un élément qui replie un texte à risque → { flux, flexible, largeur, ops, t0, n }
+  const boites = new Map();            // un élément qui replie un texte à risque → { flux, flexible, largeur : celle où il a été lu, ops, t0, vues }
   const dormeurs = new Set();          // des éléments cachés (display: none) : leur texte se lit quand ils paraissent
   const neufs = new Set();             // des éléments arrivés : eux et tout ce qu'ils contiennent
   const repris = new Set();            // des éléments dont le texte propre a changé (leurs boîtes intérieures, non)
@@ -338,8 +340,9 @@ export function veillerLignes(racine) {
       if (/^(inline|contents)$/.test(style.display)) return;           // (un élément en ligne : son texte est celui de sa boîte, relue avec « repris »)
       if (!flux.length) { oublier(e); return; }
       let b = boites.get(e);
-      if (!b) { b = { flux, flexible: false, largeur: 0, ops: [], t0: 0, n: 0 }; boites.set(e, b); veille.observe(e); }
+      if (!b) { b = { flux, flexible: false, largeur: 0, ops: [], t0: 0, vues: new Map() }; boites.set(e, b); veille.observe(e); }
       b.flux = flux;
+      b.vues.clear();
       b.flexible = /flex|grid/.test(style.display);
       aFaire.push(e);
     };
@@ -354,6 +357,7 @@ export function veillerLignes(racine) {
     for (const [, b] of l) if (b.ops.length) rendre(b);
     compte.lues += l.length;
     let suite = [];
+    for (const [e, b] of l) b.largeur = e.clientWidth;             // (la largeur où elle est LUE : les écritures des autres peuvent la changer)
     for (const [e, b] of l) for (const f of b.flux) {
       if (uneLigne(f)) continue;
       const mots = motsDe(f), W = largeurDe(e, b, f), n = W > 8 ? fautes(mots, W) : 0;      // (un texte pour lecteur d'écran tient dans un pixel)
@@ -374,7 +378,9 @@ export function veillerLignes(racine) {
       }
       for (const x of encore) { const autres = x.b.ops.filter((o) => !x.ops.includes(o)); x.b.ops = x.ops; rendre(x.b); x.b.ops = autres; }
       suite = encore;
+      for (const x of suite) x.W = largeurDe(x.e, x.b, x.f);       // (dans un tableau, les autres cases, elles, sont déjà écrites)
     }
+    for (const e of ecrites) boites.get(e).largeur = e.clientWidth;
     return ecrites;
   }
   function passe() {
@@ -393,15 +399,15 @@ export function veillerLignes(racine) {
         if (!e.isConnected) { oublier(e); continue; }
         if (!e.clientWidth) { b.largeur = 0; continue; }
         if (s && s.containsNode(e, true)) { reportees.add(e); continue; }
-        if (t0 - b.t0 > 1000) { b.t0 = t0; b.n = 0; }
-        if (++b.n <= REPRISES) l.push([e, b]);
+        if (t0 - b.t0 > 1000) b.vues.clear();
+        b.t0 = t0;
+        const n = (b.vues.get(e.clientWidth) || 0) + 1;
+        b.vues.set(e.clientWidth, n);
+        if (n <= REPRISES) l.push([e, b]); else b.largeur = e.clientWidth;
       }
-      const ecrites = traiter(l), tables = new Set();
-      for (const [e, b] of l) b.largeur = e.clientWidth;
-      // (un tableau dont une case a changé a pu redistribuer ses colonnes : ses autres cases se relisent dans la même image)
-      for (const e of ecrites) { const t = e.closest("table"); if (t) tables.add(t); }
+      const ecrites = traiter(l);
       aFaire = [];
-      if (tables.size) for (const [e, b] of boites) if (b.largeur && e.clientWidth && e.clientWidth !== b.largeur && [...tables].some((t) => t.contains(e))) aFaire.push(e);
+      if (ecrites.size) for (const [e, b] of boites) if (b.largeur && e.clientWidth && e.clientWidth !== b.largeur) aFaire.push(e);
     }
     mutations.takeRecords();                   // (ses propres écritures ne le relancent pas)
     const ms = performance.now() - t0;
@@ -446,7 +452,10 @@ export function veillerLignes(racine) {
     for (const [e, b] of boites) if (b.ops.length && s.containsNode(e, true)) { rendre(b); reportees.add(e); rendu = true; }
     if (rendu) mutations.takeRecords();
   });
-  if (document.fonts) document.fonts.addEventListener("loadingdone", () => { for (const e of boites.keys()) alargir.add(e); demander(); });
+  // les polices du site arrivent parfois après le texte (première visite, réseau lent : « font-display: swap ») : la boîte garde sa
+  // largeur, ses mots en changent — tout se remesure
+  const police = () => { for (const [e, b] of boites) { b.vues.clear(); alargir.add(e); } demander(); };
+  if (document.fonts) { document.fonts.ready.then(police); document.fonts.addEventListener("loadingdone", police); }
 
   veilleur = { compte, boites, dormeurs };
   neufs.add(racine);

@@ -413,7 +413,7 @@ const outilsDePage = () => {
 
   // L'OBSERVATEUR ÉPROUVÉ (js/lignes.js), sur des textes écrits ICI, sans moteur : chacun dans des boîtes de toutes les largeurs.
   // Rend ce que l'œil lit (jugé dehors) et ce que l'observateur ne doit pas faire.
-  async function observateur(textes, largeurs) {
+  async function observateur(textes, largeurs, tableaux) {
     const compte = { flux: 0, lignes: 0, ecrans: 0 }, main = document.querySelector('main') || document.body, attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const L = await import(new URL('js/lignes.js', document.baseURI).href).catch(() => null), passes = () => (L && L.bilan() ? L.bilan().passes : -1);
     const plat = (t) => t.replace(/[\u2060\u200b]/g, '').replace(/[ \u00a0]+/g, ' ').trim();
@@ -427,6 +427,14 @@ const outilsDePage = () => {
       e.innerHTML = t;
       boites.push({ e, w, ecrit: e.textContent, elements: e.getElementsByTagName('*').length });
       hote.append(e);
+    }
+    // des tableaux de toutes les largeurs : la correction d'une case élargit sa colonne, donc rétrécit les autres, déjà lues
+    for (let w = 210; w <= 520; w += 5) {
+      const t = document.createElement('div');
+      t.id = `ot-${w}`;
+      t.style.cssText = `width:${w}px;margin:0 0 6px`;
+      t.innerHTML = `<table style="width:100%;border-collapse:collapse">${tableaux.map((l) => `<tr>${l.map((c) => `<td style="padding:2px 4px">${c}</td>`).join('')}</tr>`).join('')}</table>`;
+      hote.append(t);
     }
     const cache = document.createElement('div');           // un onglet, une fenêtre : caché, puis montré
     cache.hidden = true;
@@ -482,12 +490,29 @@ const outilsDePage = () => {
     // --- retirée de la page puis remise
     d.e.remove(); await image(2); hote.append(d.e); await image(3);
     r.remise = plat(d.e.textContent) === plat(d.ecrit);
+    // --- la police du site arrive après le texte : les mots s'élargissent, la boîte garde sa largeur ; rien d'autre ne le dit
+    hote.style.letterSpacing = '.4px';
+    await image(4);
+    r.police = { avant: lire(hote, compte) };
+    document.fonts.dispatchEvent(new Event('loadingdone'));
+    await image(4);
+    r.police.apres = lire(hote, compte);
     hote.remove();
     await image(2);
     r.bilan = L ? L.bilan() : null;
     return r;
   }
-  window.__lignes = { lire, etabli, messages, bibliotheque, page, observateur, image };
+  // au repos, l'observateur ne se relance pas (deux boîtes qui se renvoient leur largeur tourneraient sans fin) : ses passes en une
+  // demi-seconde, l'écran laissé tel que la visite l'a mis ; 0 sur un site qui n'a pas ce fichier
+  async function repos() {
+    const L = await import(new URL('js/lignes.js', document.baseURI).href).catch(() => null), passes = () => ((L && L.bilan && L.bilan()) || { passes: 0 }).passes;
+    const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    await attendre(250);
+    const a = passes();
+    await attendre(500);
+    return passes() - a;
+  }
+  window.__lignes = { lire, etabli, messages, bibliotheque, page, observateur, repos, image };
 };
 
 // Les textes de l'épreuve de l'observateur : une phrase par famille de la règle, avec ses gras, ses indices, sa pastille
@@ -500,6 +525,12 @@ const EPREUVE = [
   'EN 1993-1-8:2005, § 6.2.4.1(6), tableau 6.2, figure 6.11 : boulons de classe 10.9, 2 rangées de 4 boulons M20.',
   'état du classeur : « PAS OK » (le classeur dirait « OK ») · Ø12 e 150 mm · garde-corps de 3,60 m en 4 travées de 0,90 m',
   'Contrainte <b>σ<sub>éq</sub> = 177,8 N/mm²</b> ≤ 235 N/mm², de 40,85 / 55,20 &lt; 1 : l\'assemblage tient <span class="chip p">74 %</span>',
+];
+// (un tableau de calcul : une vérification et son sous-titre, une valeur, une limite)
+const TABLEAU = [
+  ['<b>Cadre C1</b><span style="display:block">5,00 Ø10 par mètre · 0,617 kg/m</span>', 'σ<sub>éq</sub> = 177,8 N/mm²', 'σ<sub>adm</sub> = 235,0 N/mm²'],
+  ['<b>Lit 1 inf.</b><span style="display:block">3 Ø20 · 2,466 kg/m</span>', 'M<sub>Ed</sub> = 40,85 kN·m', 'M<sub>Rd</sub> = 1\u202f110,6 kN·m'],
+  ['<b>Flambement</b><span style="display:block">courbe b · λ = 0,514 · χ = 0,878 · 2 appuis</span>', 'N<sub>Ed</sub> = 500 kN', 'N<sub>b,y,Rd</sub> = 794,0 kN'],
 ];
 const LARGEURS = [...Array.from({ length: 30 }, (_, i) => 62 + 13 * i), 890];          // de 62 à 439 px, puis une ligne
 
@@ -660,10 +691,10 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
       try {
         if (k === 'observateur') {
           if (F !== formats[0]) continue;                   // (des boîtes de largeur donnée : le format n'y change rien)
-          const o = await pg.evaluate(([t, l]) => window.__lignes.observateur(t, l), [EPREUVE, LARGEURS]);
+          const o = await pg.evaluate(([t, l, b]) => window.__lignes.observateur(t, l, b), [EPREUVE, LARGEURS, TABLEAU]);
           const juger = (l) => l.flatMap((f) => jugerFlux(C, f).map((q) => ({ ...q, lieu: f.lieu })));
           const mal = juger(o.flux), n = EPREUVE.length * LARGEURS.length, autres = (c) => o.boites.filter((b) => !b[c]).map((b) => b.id);
-          verif(`lignes · observateur : ${n} boîtes (${EPREUVE.length} phrases, une par famille de la règle, de ${LARGEURS[0]} à ${LARGEURS[LARGEURS.length - 2]} px) : aucune ligne ne finit mal, aucun nombre coupé ; ${o.corrigees} corrigées`,
+          verif(`lignes · observateur : ${n} boîtes (${EPREUVE.length} phrases, une par famille de la règle, de ${LARGEURS[0]} à ${LARGEURS[LARGEURS.length - 2]} px) et un tableau de calcul à 63 largeurs : aucune ligne ne finit mal, aucun nombre coupé ; ${o.corrigees} boîtes corrigées`,
             !mal.length && o.corrigees > n / 4, `${mal.length} faute(s) · ${mal.slice(0, 5).map((x) => `[${x.lieu}] « ${x.a} » ⏎ « ${x.b} » (${x.motif})`).join(' ; ')}`);
           verif('lignes · observateur : chaque boîte garde ses mots, ses éléments et sa largeur ; une phrase qui tient sur une ligne garde son texte à l\'octet près',
             !autres('texte').length && !autres('elements').length && !autres('large').length && o.boites.some((b) => b.seule) && !o.boites.some((b) => b.seule && b.change),
@@ -674,6 +705,8 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
             o.repos === 0 && o.sousSelection && o.copie && o.lachee, JSON.stringify({ repos: o.repos, sousSelection: o.sousSelection, copie: o.copie, lachee: o.lachee }));
           verif('lignes · observateur : un texte que l\'écran réécrit reste le sien (corrigé à son tour), une boîte retirée puis remise aussi',
             o.reecrit && o.reecritLarge && o.remise && !juger(o.reecritFlux || []).length, JSON.stringify({ reecrit: o.reecrit, reecritLarge: o.reecritLarge, remise: o.remise, bilan: o.bilan }));
+          const police = o.police ? [juger(o.police.avant).length, juger(o.police.apres).length] : [0, -1];
+          verif(`lignes · observateur : une police arrivée après le texte (des mots plus larges dans la même boîte : ${police[0]} lignes finissent mal) : tout est repris`, police[0] > 10 && police[1] === 0, JSON.stringify(police));
           continue;
         }
         if (k === 'pages') {
@@ -694,6 +727,7 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
           if (E.messages.length) verser('messages', await pg.evaluate((t) => window.__lignes.messages(t), E.messages));
           await pg.evaluate(() => localStorage.removeItem('stab.notes.v1'));
         }
+        r.repos = await pg.evaluate(() => window.__lignes.repos());
       } catch (e) { plantage = String((e && e.message) || e).split('\n')[0]; await accueil().catch(() => {}); }
       const coupes = r.fautes.filter((x) => familleDe(x.motif) === 'un mot ou un nombre coupé en deux'), fins = r.fautes.filter((x) => !coupes.includes(x));
       const dire = (l) => l.slice(0, 4).map((x) => `[${x.etat.slice(0, 30)} · ${x.ou}] « ${x.a} » ⏎ « ${x.b} » (${x.motif}, ${x.lieu})`).join(' ; ');
@@ -702,6 +736,7 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
       else {
         verif(`lignes · ${k} · ${F.nom} : aucune ligne ne finit par « = », un nombre sans son unité ou une désignation sans son numéro`, !plantage && !fins.length && r.lignes > 0, `${plantage || `${fins.length} faute(s)`} — ${lus} ${dire(fins)}`);
         verif(`lignes · ${k} · ${F.nom} : aucun mot, aucun nombre coupé en deux`, !plantage && !coupes.length, `${plantage || `${coupes.length} faute(s)`} ${dire(coupes)}`);
+        verif(`lignes · ${k} · ${F.nom} : au repos, l'observateur ne se relance pas`, !plantage && r.repos <= 2, `${plantage || `${r.repos} passes en une demi-seconde`}`);
       }
       (releve[k] = releve[k] || {})[F.cle] = { ...r, plantage };
     }
