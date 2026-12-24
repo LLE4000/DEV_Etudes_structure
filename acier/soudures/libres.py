@@ -10,7 +10,8 @@ GAUCHE du sens de parcours) ; ``retours`` ; ``troncons`` {n, l}. La version 2 de
   gabarit à pénétration (C2, C3, C5, C6, C7) sans rien perdre ;
 - ``t`` : l'épaisseur de la pièce soudée debout ou bout à bout (« Personnaliser » l'écrit) : la section d'une pleine
   pénétration, la borne d'une partielle (``penetrations``) ; ``p`` : la profondeur p₁ + p₂ d'une pleine pénétration qui vient
-  de pénétrations partielles d'un gabarit — elle ne l'est plus sur une pièce plus épaisse ;
+  de pénétrations partielles d'un gabarit — elle ne l'est plus sur une pièce plus épaisse ; ``t_propre`` : cette épaisseur est
+  celle du cordon, elle ne suit pas t_B (l'âme d'un C5 ; une épaisseur saisie sur sa ligne) ;
 - l'IDENTITÉ physique (``doublons.py``) : ``piece`` (la pièce rapportée), ``face`` (sa face), ``paire`` (deux faces d'un
   même plat, déclarées) ; ``id`` : le bord d'un préréglage (``prereglages.py``).
 Les réglages d'une passe entière (``params["passes"][étiquette]``) : ``troncons`` {n, l}, répartis sur toute la passe
@@ -55,7 +56,7 @@ SOUDURES = {
 # la toile qui change de taille relance le calcul).
 # (24/12/2026) « frontal » : un cordon en travers de l'effort dans le recouvrement C1 dont il vient (``longueurs_recouvrement``).
 CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete",
-           "frontal", "p")
+           "frontal", "p", "t_propre")
 TEXTES_V2 = ("passe", "piece", "face", "paire", "id")          # des étiquettes (du texte)
 
 
@@ -379,7 +380,7 @@ def en_regard(e1: Dict, e2: Dict) -> Optional[Tuple[float, bool]]:
     """(d, mêmes bouts) : deux faces d'UNE pièce debout, l'une en face de l'autre à la distance d — parallèles, la pièce
     entre elles, et qui se couvrent en longueur ; None sinon."""
     n1, n2 = dehors(e1), dehors(e2)
-    if n1[0] * n2[0] + n1[1] * n2[1] > -1.0 + 1e-9:
+    if n1[0] * n2[0] + n1[1] * n2[1] > -1.0 + 1e-9:            # (un segment de longueur nulle aussi : refusé plus loin, en le nommant)
         return None
     x1, y1 = float(e1["x1"]), float(e1["y1"])
     L = math.hypot(float(e1["x2"]) - x1, float(e1["y2"]) - y1)

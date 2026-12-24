@@ -446,6 +446,9 @@ e = jeu(("prereglage", "perso"), etat={"cas": [dict(c5, nom="S1")], "actif": 0})
 chk("C5 IPE 200 pleine personnalisé : taux inchangé, « t 8,5 / 8,5 / 5,6 » ; t_B 10 : les semelles à 10, l'âme à 5,6",
     pres(res(e)["taux_max"], ET.verifier(c5)["taux_max"], 1e-9) and "pleine pénétration t 8,5 / 8,5 / 5,6" in phrase(e)
     and "pleine pénétration t 10 / 10 / 5,6" in phrase(jeu(("params/tB", "10"), etat=e)), phrase(e))
+chk("… t_B 5,6 (l'épaisseur de l'âme), puis 10 : l'âme reste à 5,6 ; t_B vidé puis 12 : de même",
+    "pleine pénétration t 10 / 10 / 5,6" in phrase(jeu(("params/tB", "5,6"), ("params/tB", "10"), etat=e))
+    and "pleine pénétration t 12 / 12 / 5,6" in phrase(jeu(("params/tB", ""), ("params/tB", "12"), etat=e)), phrase(jeu(("params/tB", "5,6"), ("params/tB", "10"), etat=e)))
 # des pénétrations qui traversaient la pièce ne traversent pas une pièce plus épaisse : la semelle d'un C5 (2·p_f = 12 mm) portée à 20
 c5["params"].update({"jonction_semelles": "partielle", "p_f": 6.0})
 e = jeu(("prereglage", "perso"), etat={"cas": [dict(c5, nom="S1")], "actif": 0})
@@ -526,7 +529,7 @@ def main_arc(R_, a_, deb, bal, Fx, Fy):
 ARC273 = (("soudure", "arc"), ("arcs/0/depart", "0"), ("arcs/0/balayage", "270"))
 e = tube("CHS 273x6.3", *ARC273, ("arcs/0/fin", "30"), FX=20)
 att = main_arc(136.5, 4.0, 0.0, 30.0, 20e3, 0.0)
-chk("CHS 273×6,3, un arc de 270° dont la poignée de fin glisse à 30° : « 71,5 mm à 15° », 4,9 % → 133,4 % « Non conforme »",
+chk("CHS 273×6,3, un arc de 270° dont la poignée de fin glisse à 30° : « 71,5 mm à 15° », 4,2 % → 133,4 % « Non conforme »",
     "soudé 71,5 mm à 15°" in phrase(e) and abs(res(e)["taux_max"] / att - 1) < 2e-3 and pct(res(e)) == 133.4 and abs(depose(e) - 71.5) < 0.05, (phrase(e), pct(res(e)), att))
 a = tube("CHS 273x6.3", *ARC273, FX=20)
 cas(a)["params"]["prereglage"]["dims"]["arcs"][0].update({"longueur": 71.5, "centre": 15.0})

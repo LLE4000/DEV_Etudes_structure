@@ -317,7 +317,7 @@ def controler_v2(el: Dict, refus, nom: str) -> None:
     """Les clés de la version 2 d'un élément des cordons libres (``libres.CLES_V2``) : des valeurs que l'écran saurait
     écrire — une case (actif, retours), une étiquette courte (passe, pièce, face, paire, id), un type de soudure connu, des
     nombres (t, longueur, balayage)."""
-    for k in ("actif", "retours", "frontal"):
+    for k in ("actif", "retours", "frontal", "t_propre"):
         if k in el and not isinstance(el[k], bool):
             refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » (oui ou non)")
     for k in LB.TEXTES_V2:
@@ -492,7 +492,8 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             # sans les colonnes d'arc que la relecture ajoute — réécrire un champ tel qu'il est affiché changeait la note
             # (tests/test_api_web_modules.py, le contrôle commun des établis)
             _normaliser_c8(_cas(etat))
-        _question_recouvrement(_cas(avant), _cas(etat))
+        if chemin and chemin[0] != "import":
+            _question_recouvrement(_cas(avant), _cas(etat))
     except _Refus as e:
         etat.clear()
         etat.update(avant)
@@ -788,8 +789,9 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             # l'épaisseur de SA pièce (l'âme d'un C5 n'a pas celle de sa semelle) : au plus t_B — la plus mince des deux pièces
             # d'un bout à bout ; une pleine pénétration n'a pas d'autre gorge (24/12/2026, SOUD-06)
             ex.pop(k, None)
-            x = _nombre(valeur, 1.0, unite="mm", maxi=LB.epaisseur_soudee(dict(row, **ex), p))
-            ex[k] = x
+            t = LB.epaisseur_soudee(dict(row, **ex), p)
+            x = _nombre(valeur, 1.0, unite="mm", maxi=t)
+            ex.update(t=x, t_propre=x != t)
             if LB.soudure_de(dict(row, **ex)) in LB.ENTIERES:
                 row["a"] = x
         elif k in ("longueur", "balayage"):

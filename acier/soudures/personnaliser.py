@@ -157,10 +157,11 @@ def _c5(p: Dict) -> Tuple[List[Dict], Dict]:
     if p.get("ame", True):
         d = h / 2 - tf - r
         if jw == "angle":
-            els += [_seg("âme droite", (tw / 2, -d), (tw / 2, d), aw, +1, ret, trw, t=float(tw)),
-                    _seg("âme gauche", (-tw / 2, -d), (-tw / 2, d), aw, -1, ret, trw, t=float(tw))]
+            ame = [_seg("âme droite", (tw / 2, -d), (tw / 2, d), aw, +1, ret, trw, t=float(tw)),
+                   _seg("âme gauche", (-tw / 2, -d), (-tw / 2, d), aw, -1, ret, trw, t=float(tw))]
         else:
-            els += elements_jonction_T("âme", (0.0, d), (0.0, -d), tw, jw, aw, pw, rw, True, ret, trw, faces=("droite", "gauche"))
+            ame = elements_jonction_T("âme", (0.0, d), (0.0, -d), tw, jw, aw, pw, rw, True, ret, trw, faces=("droite", "gauche"))
+        els += [dict(el, t_propre=True) for el in ame]          # (l'âme a SON épaisseur : t_B est celle de la semelle, ``epaisseurs``)
     return els, {}
 
 
@@ -282,11 +283,12 @@ def personnaliser(cas: Dict) -> Dict:
 
 
 def changer_epaisseur(p: Dict, cle: str, t: Optional[float]) -> None:
-    """L'épaisseur ``cle`` (« tA », « tB ») d'une pièce de cordons libres, changée (audit du 23/12/2026, SOUD-06) : les cordons
-    qui portaient cette épaisseur la suivent — une pleine pénétration vaut la pièce à SON épaisseur (EN 1993-1-8 §4.7.1), une
-    face de pièce debout reste à ±t/2 de son plan moyen — et aucun n'est plus épais que sa pièce. L'âme d'un C5 garde la
-    sienne (t_B y est la paroi la plus épaisse). Un support « plat » pris égal à la pièce (C3) la suit. Avant, seule la phrase
-    changeait : C2 pleine de 20 mm, t_B ramené à 10, N 600 : 66,7 % « Conforme » au lieu de 133,3 %."""
+    """L'épaisseur ``cle`` (« tA », « tB ») d'une pièce de cordons libres, changée (audit du 23/12/2026, SOUD-06) : ses cordons la
+    suivent — une pleine pénétration vaut la pièce à SON épaisseur (EN 1993-1-8 §4.7.1), une face de pièce debout reste à ±t/2
+    de son plan moyen. Un cordon dont l'épaisseur est la sienne (``t_propre`` : l'âme d'un C5, t_B y est la semelle ; une
+    épaisseur saisie sur sa ligne) la garde, sans jamais dépasser sa pièce. Un support « plat » pris égal à la pièce (C3) la
+    suit. Avant, seule la phrase changeait : C2 pleine de 20 mm, t_B ramené à 10, N 600 : 66,7 % « Conforme » au lieu de
+    133,3 %."""
     A0, B0 = LB._lire_t(p.get("tA")), LB._lire_t(p.get("tB"))
     if p.get("hypothese_epaisseur"):
         if cle == "tB" and t and A0 == B0:
@@ -297,18 +299,10 @@ def changer_epaisseur(p: Dict, cle: str, t: Optional[float]) -> None:
         p.pop(cle, None)
         return
     p[cle] = float(t)
-    els = [el for el in p.get("elements") or [] if LB._lire_t(el.get("t")) is not None]
-    debout = [float(el["t"]) for el in els if LB.soudure_de(el) not in ("bout", "bout_pleine")]
-    joints = [x for x in (LB._lire_t(p.get("tA")), LB._lire_t(p.get("tB"))) if x is not None]
-    for el in els:
-        sd, t0 = LB.soudure_de(el), float(el["t"])
-        if sd in ("bout", "bout_pleine"):                       # (deux pièces bout à bout : la plus mince)
-            ref, t1 = min([x for x in (A0, B0) if x is not None] or [t0]), min(joints)
-        elif cle == "tB":
-            ref, t1 = B0 if B0 is not None else max(debout), float(t)
-        else:
-            continue
-        if abs(t0 - ref) > 1e-9 and t0 <= t1 + 1e-9:
+    for el in p.get("elements") or []:
+        sd, t0 = LB.soudure_de(el), LB._lire_t(el.get("t"))
+        t1 = LB.epaisseur_soudee({"soudure": sd}, p)            # (t_B d'une pièce debout ; la plus mince des deux, bout à bout)
+        if t0 is None or t1 is None or (el.get("t_propre") and t0 <= t1):
             continue
         el["t"] = t1
         if sd in LB.ENTIERES:
@@ -360,6 +354,8 @@ def completer(p: Dict) -> None:
     for el in p.get("elements") or []:
         if LB._lire_t(el.get("t")) is None and el.get("nom") in ts:
             el["t"] = ts[el["nom"]]
+        if g["config"] == "C5" and str(el.get("nom")).startswith("âme"):
+            el["t_propre"] = True
         if LB.soudure_de(el) in LB.ENTIERES and _profondeur(g["config"], g["params"], str(el.get("nom"))):
             el["p"] = _profondeur(g["config"], g["params"], str(el.get("nom")))
     try:
