@@ -42,6 +42,8 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      Anv = 2 × 2 × 67 × 8 = 2 144 mm² : 466,0 kN (650,3 kN par le bloc entre les rangées).
  28. UN EFFORT QUI NE SE LIT PAS N'EST PAS UN EFFORT NUL (ECLI-09) : « 88 kN », une case vide, NaN d'une note relue — la
      combinaison n'est pas calculée, le joint n'est pas vérifié, l'effort est nommé ; un vrai 0 reste un 0.
+ 29. « PROPOSER » TROUVE CE QUE L'ÉCRAN VÉRIFIE : la file s'écarte pour laisser 1,2·d0 au bord intérieur des demi-plats. À la
+     main, IPE 360, demi-plats de (170 − 8)/2 − 18 = 63 → 60 mm, M20 : w ≥ 170 − 2 × 60 + 2 × 26,4 = 102,8 → 105 mm.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -208,6 +210,47 @@ def joint_admis(rng, admis=lambda u: True, **fixe):
             R = M.compute(u)
             if R.geo_ok and R.dist_ok:
                 return u, R
+
+
+def places(p, dis, b, files, pas=5):
+    """Les écarts w (multiples de ``pas`` mm) où ``files`` files du boulon ``b`` logent sur la semelle du profilé ``p``, relus sur le
+    Tableau 3.3 sans predim.py : la rondelle hors du congé, 1,2·d0 aux rives de la semelle et aux bords des plats."""
+    d0, be, bi = b["d0"], p["b"] // pas * pas, ((p["b"] - p["tw"]) / 2 - p["r"]) // pas * pas
+    lo = max(p["tw"] + 2 * p["r"] + b["dw"], p["b"] - 2 * bi + 2.4 * d0 if dis != E.EXT else 0)
+    hi = (be if dis != E.INT else p["b"]) - 2.4 * d0 - (2 * PR.ceil5(2.7 * d0) if files == 4 else 0)
+    return [w for w in range(0, 400, pas) if lo - 1e-9 <= w <= hi + 1e-9]
+
+
+def joint_a_trouver(rng, p, dis_s, dis_i=None):
+    """Un joint du profilé ``p`` tel que la recherche en essaie (files, rangées, tôles de la série, cotes de détail de l'écran ; ``dis_i`` :
+    semelles réglées à part), amené à 98 % par ses efforts et vérifié par le moteur : (boulon, saisies, calcul) ; None si rien ne loge."""
+    c5, dis, ac = PR.ceil5, {"s": dis_s, "i": dis_i or dis_s}, rng.choice(("S235", "S355"))
+    for pas in (5, 1):                             # au millimètre : seulement quand aucun boulon ne loge au pas de 5 mm
+        genres = [(b, f) for b in DB["boulons"] for f in (2, 4) if all(places(p, x, b, f, pas) for x in dis.values())]
+        if genres:
+            break
+    be, bi, hp = p["b"] // pas * pas, ((p["b"] - p["tw"]) / 2 - p["r"]) // pas * pas, (p["h"] - 2 * (p["tf"] + p["r"])) // 10 * 10
+    while genres:
+        b, f = rng.choice(genres)
+        d0, e, pp = b["d0"], c5(1.8 * b["d0"]), c5(2.7 * b["d0"])
+        nr, tp = rng.randint(1, 8), rng.choice([t for t in PR.EPAISSEURS if t >= max(8, p["tw"])])
+        p1 = min((hp - 2.4 * d0) // (nr - 1) // 5 * 5, min(14 * p["tw"], 200) // 5 * 5) if nr > 1 else 0
+        u = dict(E.defaults(), prof_P=p["n"], nu_P=ac, nu_s=ac, nu_i=ac, nu_w=ac, sym="Non" if dis_i else "Oui", boulon_u=b["n"], hp_w=hp, tp_w=tp,
+                 nr_w=nr, nc_w=rng.randint(1, 5), p1_w=p1, p2_w=pp, e2b_w=e, e2_w=e)
+        for X, x in dis.items():
+            larg = (be if x != E.INT else 0) + (2 * bi if x != E.EXT else 0)
+            t = rng.choice([t for t in PR.EPAISSEURS if t >= max(8, min(40, p["b"] * p["tf"] / larg))][:4])
+            u.update({"dis_" + X: x, "nf_" + X: str(f), "nr_" + X: rng.randint(3, 8), "w_" + X: rng.choice(places(p, x, b, f, pas)), "p2_" + X: pp,
+                      "e1_" + X: e, "e1b_" + X: e, "p1_" + X: pp, "tpe_" + X: t, "bpe_" + X: be, "tpi_" + X: t, "bpi_" + X: bi})
+        n_, v_ = rng.choice((0, 0, 1, -1)) * rng.uniform(0, 3), rng.uniform(0.02, 0.6)
+        R = M.compute(dict(u, combis=cas(n_, v_, 1)))
+        if R.geo_ok and R.dist_ok and R.eta_max < 1e6:
+            k = 0.98 / R.eta_max
+            u["combis"] = cas(n_ * k, v_ * k, k)
+            R = M.compute(u)
+            if R.verified:
+                return b["n"], u, R
+    return None
 
 
 def ecarts_mjrd(rng, n, **fixe):
@@ -676,7 +719,8 @@ def _bras_des_plats(c):
     c("23 · Mj,Rd, dans les deux sens, est le moment qui porte la plus chargée des lignes de semelle à 100 % — 60 joints, les trois "
       "dispositions, semelles pareilles ou réglées à part", len(vus_) == 6 and not faux_, (vus_, faux_[:2]))
     # le prédimensionnement en « Intérieur » : HEB 300 S355 sous M = 380 (une solution sur cinq à 103 % réels avant), HEM 200
-    # sous M = 170 (la seule, un M16 dit à 94 %, en valait 127) — l'effort refait à la main : M/(h − 2·tf − tp,i)
+    # sous M = 170 (la seule, un M16 dit à 94 %, en valait 127) — l'effort refait à la main : M/(h − 2·tf − tp,i). Qu'il y ait
+    # des solutions sur le HEM 200 : contrôle 29
     ouverts = {"HEB 300": (380, 300 - 2 * 19), "HEM 200": (170, 220 - 2 * 25)}
     sol = {}
     for nom_, (Md, h2) in ouverts.items():
@@ -684,7 +728,7 @@ def _bras_des_plats(c):
             g, r = s_.R.grp.s, s_.R.grp.s.res_i
             sol[(nom_, s_.boulon)] = Md * 1000 / (h2 - g.ti) / min(g.nb * g.Fv_b, r["Npl"], r["Nu"], r["Nc"])
     c("23 · le prédimensionnement ne propose plus de joint « Intérieur » que ce bras refuse : HEB 300 et HEM 200, chaque solution refaite à la main",
-      len(sol) >= 4 and all(v <= 1 for v in sol.values()) and not [k for k in sol if k[0] == "HEM 200"], sol)
+      {k[0] for k in sol} == set(ouverts) and len(sol) >= 7 and all(v <= 1 for v in sol.values()), sol)
 
 
 def _une_rangee(c):
@@ -831,7 +875,59 @@ def _effort_illisible(c):
       list(lus.values()) == [88, 88, 88.5, -35, 0, 0] and R.verified and R.eta_max == 0 and not any(a.id == "effort" for a in R.alerts), (lus, R.eta_max))
 
 
-AUDIT = {"23 ·": _bras_des_plats, "24 ·": _une_rangee, "25 ·": _noms_egaux, "26 ·": _mjrd_categorie_c, "27 ·": _contours_de_bloc, "28 ·": _effort_illisible}
+def _recherche_complete(c):
+    """29. Le prédimensionnement trouve ce que l'écran vérifie (relecture de la part, R-02)."""
+    X = PR.chercher(dict(E.defaults(), prof_P="IPE 360", dis_s=E.DEUX, combis=cas(0, 12, 72)))
+    sol = {s_.boulon: (s_.u["w_s"], s_.u["bpi_s"], round(s_.eta, 3), s_.R.verified) for s_ in X.solutions}
+    c("29 · IPE 360, « Extérieur + intérieur », V = 12, M = 72 : M12, M16, M20 et M22 vérifiés — demi-plats de 60, la file du M20 à 170 − 2 × 60 + "
+      "2 × 1,2 × 22 = 102,8 → 105 mm (« aucun boulon ne loge » avant, la file à 85)",
+      set(sol) == {"M12", "M16", "M20", "M22"} and sol["M20"][:2] == (105, 60) and all(x[3] and x[2] <= 0.9 for x in sol.values()), sol)
+    X = PR.chercher(dict(HEM, combis=cas(0, 20, 170)))
+    c("29 · HEM 200 S355, demi-plats intérieurs, M = 170 : M20, M22 et M24 vérifiés (« aucune solution » avant, seuls M12 et M16 essayés)",
+      {s_.boulon for s_ in X.solutions} == {"M20", "M22", "M24"} and all(s_.R.verified for s_ in X.solutions), [(s_.boulon, s_.eta) for s_ in X.solutions])
+    petits = {(p_, d_): [(s_.boulon, s_.u["w_s"], s_.u["bpe_s" if d_ == E.EXT else "bpi_s"]) for s_ in
+                         PR.chercher(dict(E.defaults(), prof_P=p_, dis_s=d_, combis=cas(0, 5, 5))).solutions]
+              for p_, d_ in (("IPE 160", E.EXT), ("IPE 180", E.INT), ("IPE 180", E.DEUX))}
+    c("29 · IPE 160 et IPE 180 : la seule place d'un M12 est au millimètre — w = 50 sur un plat de 82 (rive 16 ≥ 15,6), w = 59 et des demi-plats de 33",
+      petits == {("IPE 160", E.EXT): [("M12", 50, 82)], ("IPE 180", E.INT): [("M12", 59, 33)], ("IPE 180", E.DEUX): [("M12", 59, 33)]}, petits)
+    # la place d'un boulon : tout le catalogue, relu sur le Tableau 3.3 ; le moteur juge une disposition posée sur cinq
+    rng, faux_, vus_ = random.Random(29), [], collections.Counter()
+    for p in DB["profils"]:
+        P = PR._profil(M.compute(dict(E.defaults(), prof_P=p["n"])))
+        for dis, b, files in itertools.product(E.DISPOSITIONS, DB["boulons"], (2, 4)):
+            u = dict(E.defaults(), prof_P=p["n"], dis_s=dis)
+            s_, ws = PR._semelle(u, P, b, "s", files), places(p, dis, b, files)
+            vus_[(dis, files, bool(ws))] += 1
+            if (s_ is not None) != bool(ws) or (ws and s_["w_s"] not in ws):
+                faux_.append((p["n"], dis, b["n"], files, ws, s_))
+            elif ws and rng.random() < 0.2:
+                R = M.compute(dict(u, boulon_u=b["n"], **s_))
+                if [x.id for x in R.dist if x.id.endswith("_s") and not x.ok and x.val < x.min] or [a.id for a in R.alerts if a.block and a.id in ("conge_s", "bi_s")]:
+                    faux_.append((p["n"], dis, b["n"], files, "refusée par le moteur", s_))
+    c(f"29 · la place d'un boulon : {sum(vus_.values())} cas (tout le catalogue, trois dispositions, M12 à M36, deux et quatre files) — la recherche pose le boulon dès que "
+      "le Tableau 3.3 lui laisse une place, et là seulement", len(vus_) == 12 and min(vus_.values()) >= 100 and not faux_, (vus_, faux_[:3]))
+    # la relation générale : un joint que l'écran vérifie à 98 %, d'un genre que la recherche essaie — elle rend ce boulon, ou mieux
+    rng, faux_, vus_ = random.Random(291), [], collections.Counter()
+    for i_, p in enumerate(DB["profils"]):
+        dis = (E.DISPOSITIONS[i_ % 3], E.DISPOSITIONS[i_ // 3 % 3] if i_ % 5 == 0 else None)
+        J = joint_a_trouver(rng, p, *dis)
+        X = PR.chercher(J[1] if J else dict(E.defaults(), prof_P=p["n"], dis_s=dis[0], sym="Non" if dis[1] else "Oui", dis_i=dis[1] or E.EXT, combis=cas(0, 1, 1)))
+        if J is None:
+            genre = "rien ne loge" if not X.solutions and X.graines == 0 else "FAUX"
+        else:
+            b_, u, R = J
+            lui = types.SimpleNamespace(a_verifier="", cible=False, eta=R.eta_max, taux_cible=0.9, plage=b_ in PR.PLAGE, deux_files="4" in (u["nf_s"], u["nf_i"]),
+                                        reserves=PR._reserves(R, CHANGEABLES), boulons=PR.boulons(u), i=[b["n"] for b in DB["boulons"]].index(b_))
+            genre = "trouvé" if b_ in {s_.boulon for s_ in X.solutions} else "battu" if X.solutions and PR.rang(X.solutions[0]) <= PR.rang(lui) else "FAUX"
+        vus_[genre] += 1
+        if genre == "FAUX":
+            faux_.append((p["n"], dis, J and (J[0], J[1]["nf_s"], J[1]["nr_s"], J[1]["w_s"]), [s_.boulon for s_ in X.solutions]))
+    c("29 · la relation : sur chaque profilé du catalogue, un joint que l'écran vérifie à 98 % (dispositions, boulon, files, rangées, plats et efforts tirés au "
+      "sort) est trouvé — son boulon est dans la liste — ou battu", sum(vus_.values()) == len(DB["profils"]) and vus_["trouvé"] >= 80 and not faux_, (vus_, faux_[:3]))
+
+
+AUDIT = {"23 ·": _bras_des_plats, "24 ·": _une_rangee, "25 ·": _noms_egaux, "26 ·": _mjrd_categorie_c, "27 ·": _contours_de_bloc, "28 ·": _effort_illisible,
+         "29 ·": _recherche_complete}
 
 
 def controles_audit(parties=tuple(AUDIT)):
@@ -944,6 +1040,8 @@ MUTATIONS_AUDIT = [
     ("entrees", "    return v if math.isfinite(v) else None\n", "    return v if math.isfinite(v) else 0.0\n", "un effort NaN lu 0", "28 ·"),
     ("moteur", "        dict(id=\"effort\", c=bool(manquants), b=1,", "        dict(id=\"effort\", c=bool(manquants), b=0,", "un joint vérifié sans une de ses combinaisons", "28 ·"),
     ("moteur", "V.par_cas.get(i, (INF, \"\"))", "V.par_cas.get(i, (0.0, \"\"))", "une combinaison non calculée à 0 %", "28 ·"),
+    ("predim", "        w_min = max(w_min, P.b - 2 * bi + 2 * K_E_MINI * d0)\n", "        pass\n", "la file jamais écartée du bord intérieur des demi-plats", "29 ·"),
+    ("predim", "PAS = (5.0, 1.0) ", "PAS = (5.0,) ", "un petit profilé jamais essayé au millimètre", "29 ·"),
 ]
 
 

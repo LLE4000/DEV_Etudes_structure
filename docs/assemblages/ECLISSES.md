@@ -156,12 +156,15 @@ vérifié sous ces mêmes efforts de service.
 départ, puis la retouche que désigne la vérification qui gouverne (une rangée, une colonne, une épaisseur). Deux
 parcours : les rangées d'abord, puis les colonnes d'abord si le premier n'atteint pas le taux cible. Une solution
 garde les efforts, le profilé, les aciers et la disposition choisie des couvre-joints. Au moins deux rangées par
-semelle.
+semelle. La file la plus proche de l'âme laisse passer la rondelle hors du congé et garde 1,2·d<sub>0</sub> au bord
+intérieur des demi-plats. Les cotes sont des multiples de 5 mm ; un boulon qui ne loge qu'au millimètre est essayé si
+aucun autre ne convient.
 
 Le classement met en tête les diamètres courants (M16 à M24) au taux cible, sans réserve, avec le moins de boulons.
-Quand rien ne convient, l'écran nomme ce qui bloque ; si c'est la poutre (semelle en section nette, âme percée), il
-propose « Profilés qui conviennent ». Quand l'assemblage saisi est refusé, le résultat s'ouvre sur « À corriger » :
-chaque défaut de géométrie avec sa retouche vérifiée, ou la solution qui garde les boulons choisis et la conseillée.
+Quand rien ne convient, l'écran nomme le meilleur joint essayé et ce qui y bloque ; si c'est la poutre (semelle en
+section nette, âme percée), il propose « Profilés qui conviennent ». Quand l'assemblage saisi est refusé, le résultat
+s'ouvre sur « À corriger » : chaque défaut de géométrie avec sa retouche vérifiée, ou la solution qui garde les boulons
+choisis et la conseillée.
 
 ## 7. L'écran
 
@@ -244,7 +247,7 @@ le joint aux trois formats.
 ## 11. Les corrections du second audit (24/12/2026)
 
 Un second audit a recalculé le joint depuis la norme. Chaque correction est gardée par un contrôle de
-`tests/test_eclisses_moteur.py` (§ 23 à 28) : l'état qui l'a montrée, puis la relation générale balayée sur le catalogue
+`tests/test_eclisses_moteur.py` (§ 23 à 29) : l'état qui l'a montrée, puis la relation générale balayée sur le catalogue
 ou sur des joints tirés au sort ; retirée, elle fait rougir son contrôle. La note du bureau et les trois exemples publiés n'en
 changent aucun taux publié.
 
@@ -257,6 +260,7 @@ changent aucun taux publié.
 | M<sub>j,Rd</sub> en **catégorie C** sans le glissement ni N<sub>net,Rd</sub> : jusqu'à 5,5 fois trop grand, l'avis « sous le quart de la poutre » absent | EN 1993-1-8 §3.4.1(1)c et §3.9.1 (F<sub>v,Ed</sub> ≤ F<sub>s,Rd</sub> et N<sub>net,Rd</sub> à l'ELU), §5.2.3. M<sub>j,Rd</sub> = le moment qui porte la plus chargée des lignes de semelle à 100 % (§4) | Note neuve en catégorie C : 96,7 kN·m (37 % de la poutre) → 4 × 32,9 × 0,257 = 33,8 kN·m (13 %), et l'avis sort ; exemple SSB05 : 150,6 → 145,6 kN·m. Aucun taux de vérification ne change ; en catégorie C, le prédimensionnement ajoute les rangées qui lèvent cet avis (note neuve, M22 : 2 → 4 rangées par côté) |
 | **Rupture de bloc** : des contours manquaient — à quatre files, les deux bandes entre les files (couvre-joint extérieur, semelle) ; sous une traction N, les deux rives des éclisses d'âme et les bandes de deux rangées (éclisses, âme) | EN 1993-1-8 §3.10.2(2) : le pire de tous les contours du groupe, chacun avec la part de ses boulons. Un contrôle les énumère tous | HEA 300, plat 300 × 8, 4 files (95 ; 55) × 2 rangées M16 8.8, M = 128 : 422,3 kN pour 463,8, 98,1 % « Conforme » → 109,8 % « Non conforme ». Sous N, la ligne du bloc d'âme monte (jusqu'à 2 fois) sans jamais gouverner sur 1 500 joints tirés ; exemple SSB05, éclisses : 47,8 → 53,7 % (à l'écran, avec l'acier du site : 50,4 → 55,6 %) |
 | Un **effort illisible** dans une note relue (« 88 kN », vide, NaN) lu 0 sans un mot | Une valeur absente n'est pas un zéro : la combinaison n'est pas calculée (alerte bloquante du moteur), l'écran demande le champ et la note n'est pas produite, comme pour tout autre champ (§2) | Joint neuf, V illisible : « Conforme » 23,7 % (vrai : 50,3 %) → « À corriger » ; M illisible : 45,7 % → « À corriger » |
+| **Prédimensionnement** avec des demi-plats intérieurs : « aucune solution », « aucun boulon ne loge », alors que l'écran vérifie un joint | La file s'écarte pour garder 1,2·d<sub>0</sub> au bord intérieur du demi-plat (§6). Tout joint que l'écran vérifie avec un boulon et une disposition que la recherche essaie est trouvé, ou battu : contrôlé sur chaque profilé du catalogue | IPE 360, dehors et dedans, M = 72 : rien → M16 (88 %), M20 (76 %), M22, M12. HEM 200 S355, dedans, M = 170 : rien → M22 (94 %), M20, M24. S235 sous 0,3·M<sub>pl</sub>, dans chacune des deux dispositions : 21 profilés sur 90 sans solution → 5, les IPE 80 à 160 où rien ne loge. Couvre-joints extérieurs seuls : mêmes listes, un M12 en plus sur l'IPE 160 |
 
 ## 12. Points ouverts
 

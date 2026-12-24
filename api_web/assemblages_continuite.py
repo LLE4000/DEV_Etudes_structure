@@ -386,9 +386,9 @@ def detail_solution(v) -> str:
 
 
 def _aucune_solution(cfg, X, court: bool = False) -> str:
-    """Ce que l'écran dit quand aucune disposition ne passe (HTML) : la vérification qui reste au-delà de 100 % dans
-    le meilleur candidat, nommée, puis quoi changer — la POUTRE elle-même quand c'est sa semelle ou son âme percée qui
-    ne suffit pas (aucun boulon de plus n'y change rien)."""
+    """Ce que l'écran dit quand aucune disposition ne passe (HTML) : le meilleur joint essayé, la vérification qui y reste
+    au-delà de 100 %, puis quoi changer — la POUTRE elle-même quand c'est sa semelle ou son âme percée qui ne suffit pas
+    (aucun boulon de plus n'y change rien). ``court`` — le bloc « À corriger » du résultat : sans le joint essayé."""
     b = X.blocage
     if b is None and X.get("geometrie") is not None:
         R = X.geometrie
@@ -401,15 +401,13 @@ def _aucune_solution(cfg, X, court: bool = False) -> str:
                 "couvre-joints : la rondelle porterait sur le congé, ou la pince de rive manque. Changer la disposition des "
                 "couvre-joints, ou prendre un profilé à semelle plus large.")
     g = b.gov
-    reste = (f"<b>{C.esc(g.grp)} · {C.esc(A._minuscule(A._court(cfg, g)))}</b> reste à "
+    dit = ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else f"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : ")
+           + f"<b>{C.esc(g.grp)} · {C.esc(A._minuscule(A._court(cfg, g)))}</b> reste à "
              f"{C.pc(A.taux(min(b.R.eta_max, 9.99)))}{C.NBSP}% ({A._comparaison(cfg, g)}). ")
     if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith(("els_se", "els_am")):
-        return ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else "Tous les diamètres ont été essayés : au mieux, ")
-                + reste + "C'est la POUTRE qui ne suffit pas au droit du joint (ses trous) : déplacer le joint vers une "
-                "section moins sollicitée, ou changer de profilé.")
-    return ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else "Tous les diamètres ont été essayés, jusqu'à huit "
-            "rangées sur quatre files et les tôles les plus épaisses : au mieux, ") + reste
-            + "Revoir les efforts, déplacer le joint ou changer de profilé.")
+        return dit + ("C'est la POUTRE qui ne suffit pas au droit du joint (ses trous) : déplacer le joint vers une "
+                      "section moins sollicitée, ou changer de profilé.")
+    return dit + "Revoir les efforts, déplacer le joint ou changer de profilé."
 
 
 def _piece_en_cause(X):

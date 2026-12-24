@@ -389,6 +389,17 @@ def controles():
       not R_de(avec_combi(0, 150, 120)).verified and Rs.verified and u_de(e)["boulon_u"] == "M20" and Rs.n_boulons == 36
       and u_de(e)["combis"] == [{"nom": "ELU 1 · gravitaire", "N": 0.0, "V": 150.0, "M": 120.0}] and u_de(e)["prof_P"] == "HEA 280", (Rs.statut, Rs.n_boulons))
     c("6 · une solution inconnue est refusée", "Solution refusée" in (A.modifier(neuf(), ["solution"], "999 M99") or ""))
+    # (relecture, R-02) des demi-plats intérieurs : la file écartée de leur bord, « Proposer » trouve ce que l'écran vérifie
+    e = neuf(**{"v/prof_P": "IPE 360", "v/dis_s": E.DEUX, "v/combis/0/V": "12", "v/combis/0/M": "72"})
+    sel, X = net(A.selecteur(e, "solution")), A.propositions(CFG, u_de(e))
+    A.modifier(e, ["solution"], AC.nom_solution(X.solutions[0].u) if X.solutions else "aucune")
+    c("6 · IPE 360, « Extérieur + intérieur », M = 72 : quatre solutions, « 22 M16 · semelles 2 × 2 · âme 3 × 1 » d'abord (« aucun boulon ne loge » avant) ; "
+      "« Appliquer » donne un joint conforme", "22 M16 · semelles 2 × 2 · âme 3 × 1" in sel and "Aucune solution" not in sel and len(X.solutions) == 4 and R_de(e).verified,
+      (sel[:300], R_de(e).statut))
+    e = neuf(**{"v/prof_P": "HEM 200", "v/nu_P": "S355", "v/nu_s": "S355", "v/nu_w": "S355", "v/dis_s": E.INT, "v/combis/0/V": "20", "v/combis/0/M": "260"})
+    sel = net(A.selecteur(e, "solution"))
+    c("6 · HEM 200, M = 260 : aucune solution — le meilleur joint essayé est nommé, avec ce qui y reste au-delà de 100 % (2 × 75 × 40 à 260/0,13 = 2 000 kN)",
+      "Aucune solution avec ce profilé. Au mieux, avec 68 M20 · semelles 2 × 8 · âme 2 × 1 : Couvre-joints · intérieurs – traction reste à 139 % (2000,0 kN > 1434,8 kN)." in sel, sel[:420])
     e = neuf(**{"v/e1_s": "20"})
     rc = A.resultat(e)
     boutons = re.findall(r'class="asm-ret[^"]*" data-agir data-chemin="([^"]+)" data-valeur="([^"]+)"', rc["resultat"])
@@ -702,6 +713,7 @@ MUTATIONS = [
     ("continuite", "    retouchables=RETOUCHABLES, grilles=GRILLES,", "    retouchables=frozenset(), grilles=GRILLES,", "aucune retouche proposée", "6 ·"),
     ("continuite", "    return \"prof_P\" if (b is not None and b.gov is not None) else None\n", "    return None\n", "« Profilés qui conviennent » jamais offert", "6 ·"),
     ("continuite", "    if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith((\"els_se\", \"els_am\")):\n", "    if False:\n", "la poutre jamais nommée quand elle bloque", "6 ·"),
+    ("continuite", "f\"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : \"", "\"Tous les diamètres ont été essayés : au mieux, \"", "le meilleur joint essayé jamais nommé", "6 ·"),
     ("continuite", "    out = [(\"BUREAU\", \"Note du bureau · HEA 280, V 88 · M 22,88\", dict(d, **BEC.BUREAU))]\n", "    out = []\n", "la note du bureau absente des exemples", "7 ·"),
     ("continuite", "    if len(R.cas) > 1:\n        for i, c in enumerate(R.cas):\n", "    if False:\n        for i, c in enumerate(R.cas):\n", "les lignes par combinaison retirées", "4 ·"),
     ("continuite", "    if grp != VEC.G_BA or not R.cas:\n        return \"\"\n", "    if True:\n        return \"\"\n", "le tableau des efforts par boulon retiré", "4 ·"),
