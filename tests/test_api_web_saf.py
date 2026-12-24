@@ -740,12 +740,23 @@ def complets():
     M.gerer_elements(e, "dupliquer")
     M.gerer_elements(e, "ajouter")
     r3 = q(action="calculer", etat=e)
-    chk("une note de trois fondations (copier, ajouter) : F1, F2 (la copie, ouverte après elle), F3 neuve et ouverte ; la note est « Données "
-        "incomplètes » tant que F3 n'a pas de réaction, puis son résumé nomme la plus chargée ; supprimer rend deux fondations, jamais zéro",
-        [f["nom"] for f in r3["etat"]["fondations"]] == ["F1", "F2", "F3"] and r3["etat"]["actif"] == 2 and r3["resume"]["niveau"] == "n"
-        and r3["resume"]["gouvernant"].startswith("F3 · poids propre seul") and q(action="supprimer", etat=r3["etat"], index=2)["resume"]["gouvernant"].startswith("F1 · σ")
+    # (24/12/2026, second audit, CROI-02 : ce contrôle SUIT — F1 « Non conforme » n'est plus cachée au résumé par F3 sans réaction ; le résumé
+    #  dit la pire des fondations, ``C.pire_niveau``, comme l'en-tête le faisait déjà)
+    tient = M._etat_type()
+    for j in range(len(tient["fondations"][0]["reactions"])):
+        for i in range(4):
+            tient = mod(tient, ["reactions", j, "P", i], "150")["etat"]
+    M.gerer_elements(tient, "ajouter")
+    rn3 = q(action="calculer", etat=tient)
+    chk("une note de trois fondations (copier, ajouter) : F1, F2 (la copie, ouverte après elle), F3 neuve et ouverte ; la note est « Non conforme » "
+        "comme F1, la plus chargée, au résumé et à l'en-tête, avec F3 sans réaction ou sans F3 ; une note qui tient est « Données incomplètes » tant "
+        "que la fondation ajoutée n'a pas de réaction, et la nomme ; supprimer rend deux fondations, jamais zéro",
+        [f["nom"] for f in r3["etat"]["fondations"]] == ["F1", "F2", "F3"] and r3["etat"]["actif"] == 2
+        and all(r["resume"]["niveau"] == "r" and r["resume"]["gouvernant"].startswith("F1 · σ") and "Non conforme" in r["statut_html"]
+                for r in (r3, q(action="supprimer", etat=r3["etat"], index=2)))
+        and rn3["resume"]["niveau"] == "n" and rn3["resume"]["gouvernant"].startswith("F2 · poids propre seul") and "Données incomplètes" in rn3["statut_html"]
         and len(q(action="supprimer", etat=r3["etat"], index=2)["etat"]["fondations"]) == 2
-        and len(q(action="supprimer", etat=M.nouvel_etat(), index=0)["etat"]["fondations"]) == 1, r3["resume"])
+        and len(q(action="supprimer", etat=M.nouvel_etat(), index=0)["etat"]["fondations"]) == 1, (r3["resume"], rn3["resume"]))
     abime = copy.deepcopy(M._etat_type())
     abime["fondations"][0]["dalle"]["h"] = "épais"
     ra = q(action="calculer", etat=abime)
