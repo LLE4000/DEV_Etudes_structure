@@ -741,7 +741,8 @@ def fenetre(volets, ident):
 
 
 def lignes_tableau(volets, ident):
-    return re.findall(r'<tr class="(gov)?"><td class="nm">(.*?)</td><td class="fo">(.*?)</td><td class="n v">(.*?)</td><td class="n">(.*?)</td><td class="n">(.*?)</td></tr>',
+    # (« tx » : une case longue, qui se replie dans sa colonne — commun.case_valeur)
+    return re.findall(r'<tr class="(gov)?"><td class="nm">(.*?)</td><td class="fo">(.*?)</td><td class="n v(?: tx)?">(.*?)</td><td class="n(?: tx)?">(.*?)</td><td class="n">(.*?)</td></tr>',
                       fenetre(volets, ident), re.S)
 
 
@@ -759,7 +760,8 @@ def fautes_tableaux(mod, etat, cas):
             f.append(f"{cas} {v['cle']} : {len(rows)} ligne(s) de tableau pour {len(det)}")
             continue
         for row, d in zip(rows, det):
-            val, lim = re.search(rf"= ({NOMBRE})", sans_indices(row[3])), re.search(rf"= ({NOMBRE})", sans_indices(row[4]))
+            # (une valeur tient à son « = » par une espace insécable)
+            val, lim = (re.search(rf"= ({NOMBRE})", sans_indices(x).replace(C.NBSP, " ")) for x in (row[3], row[4]))
             if not val or not lim or not affiche(val.group(1), d["valeur"]) or not affiche(lim.group(1), d["limite"]) or pct_txt(d["taux"]) not in row[5]:
                 f.append(f"{cas} {v['cle']} : tableau « {texte(row[3])} / {texte(row[4])} / {texte(row[5])} » ≠ {d['valeur']} / {d['limite']} / {d['taux']}")
             if bool(row[0]) != (d["combinaison"] == v["combinaison"]):
