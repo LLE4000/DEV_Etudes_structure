@@ -29,7 +29,8 @@ TYPE DE JONCTION d'une pièce rapportée posée en T (C2, C3, C5, C6) — ``jonc
 
 Soudure DISCONTINUE : chaque configuration accepte ``troncons = {"n": k, "l": mm}`` (n = 0 :
 cordon continu) ; les cordons droits et les pourtours deviennent k tronçons de l mm
-régulièrement répartis (``trace.py``). Les efforts se saisissent en kN et kN·m dans le sens
+régulièrement répartis (``trace.py``) — refusés quand la pénétration partielle traverse la
+pièce (``refuser_troncons``). Les efforts se saisissent en kN et kN·m dans le sens
 du dessin ; ``efforts`` les convertit en N et N·mm au point de référence. ``pieces`` décrit
 les pièces pour le dessin (polygones dans le plan de joint, mm, profilés du catalogue).
 """
@@ -170,6 +171,19 @@ def note_traversante(nom: str, p: float, t: float) -> str:
             "pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
 
 
+def refuser_troncons(nom: str, p: float, t: float, deux_faces: bool, tr: Dict) -> None:
+    """Des tronçons sur une pénétration qui TRAVERSE la pièce (p₁ + p₂ ≥ t, ou p = t d'une face) sont REFUSÉS (audit du
+    23/12/2026, SOUD-10) : c'est une soudure bout à bout, qui ne se pose pas par tronçons (EN 1993-1-8 §4.3.4) — la règle
+    des cordons libres (``libres.cordons_element``). Avant, ils étaient oubliés et la pièce comptée soudée sur toute sa
+    longueur : C2 l 600, t 10, p 6, 3 × 60, N 450 kN, 600 mm comptés au lieu de 180, 31,9 % au lieu de 106,4 %."""
+    if tr["n"] < 1:
+        return
+    p, t = float(p), float(t)
+    quoi = f"p₁ + p₂ = {ecart(2 * p, t)} mm ≥ t = {saisie(t)} mm" if deux_faces else f"p = t = {saisie(t)} mm"
+    raise ValueError(f"{nom} : {quoi}, la pénétration traverse la pièce — une soudure bout à bout ne se pose pas par tronçons "
+                     "(EN 1993-1-8 §4.3.4) : souder en continu, ou réduire p")
+
+
 def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, renfort: float, deux_faces: bool,
                retours: bool, tr: Dict, notes: List[str], faces: Tuple[str, str] = ("1", "2")) -> List[Cordon]:
     """Les cordons du bord d'une pièce rapportée d'épaisseur t, debout sur la face
@@ -180,7 +194,8 @@ def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, re
       renfort a_r ⇒ gorge p + a_r en cordon d'angle à pénétration profonde (§4.5.2(3)) ;
       sans renfort, la bande [face − p ; face] dans la pièce (``face_partielle``) ;
       règle du T (§4.7.3) : deux faces, 2p ≥ t et t − 2p ≤ min(t/5 ; 3) ⇒ pleine ;
-      une face avec p = t : la soudure traverse la pièce ⇒ pleine (§4.7.1) ;
+      une face avec p = t : la soudure traverse la pièce ⇒ pleine (§4.7.1) ; par
+      tronçons, ces deux-là sont refusées (``refuser_troncons``) ;
     - pleine : trois lignes de gorge (bords ±t/2 à t/6, milieu à 2t/3) vérifiées au
       métal de base (§4.7.1)."""
     P1 = np.array([float(p1[0]), float(p1[1]), 0.0])
@@ -196,11 +211,13 @@ def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, re
         p = float(p)
         borne_penetration(nom, p, t)
         if deux_faces and 2.0 * p >= t - 1e-9 and (t - 2.0 * p) <= min(t / 5.0, 3.0) + 1e-9:
+            refuser_troncons(nom, p, t, True, tr)
             notes.append(f"{nom} : pénétration partielle des deux faces avec p₁ + p₂ = {ecart(2 * p, t)} ≥ t = {saisie(t)} mm et "
                          f"c = {ecart(max(0.0, t - 2 * p), min(t / 5.0, 3.0))} ≤ min(t/5 ; 3 mm) → traitée comme pleine pénétration "
                          "(EN 1993-1-8 §4.7.3)")
             return lignes_pleine_penetration(nom, tuple(P1[:2]), tuple(P2[:2]), t, cote=-1)   # bord 1 du côté de la face 1 (à gauche du parcours)
         if not deux_faces and p >= t - 1e-9:
+            refuser_troncons(nom, p, t, False, tr)
             notes.append(note_traversante(nom, p, t))
             return lignes_pleine_penetration(nom, tuple(P1[:2]), tuple(P2[:2]), t, cote=-1)
         out = []
@@ -569,6 +586,7 @@ def c6(p: Dict, e: Dict) -> Dict:
     if jon == "partielle" and t > 0:
         borne_penetration("pourtour", pen, t)
         if pen >= t - 1e-9:                                  # la pénétration traverse la paroi : pleine pénétration
+            refuser_troncons("pourtour", pen, t, False, tr)
             notes.append(note_traversante("pourtour", pen, t))
             calc = "pleine"
     if calc == "pleine" and t > 0:

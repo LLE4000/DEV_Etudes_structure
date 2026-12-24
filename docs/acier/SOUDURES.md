@@ -75,7 +75,8 @@ contigus »). Les retours d'angle d'un arc comptent comme ceux d'un cordon droit
 trois passes : l_eff = 130 + 180 + 130 = 440 mm (le défaut, comme la note du bureau) ; en
 une passe continue autour des angles : 480 mm. Recouvrement long : βLw,1 (§4.11).
 
-**Soudure discontinue (par tronçons).** Toute configuration accepte « n tronçons de l mm » :
+**Soudure discontinue (par tronçons).** Toute configuration accepte « n tronçons de l mm » —
+sauf une pénétration qui traverse la pièce, refusée (§ 16, SOUD-10) :
 aux deux bouts et régulièrement entre sur un cordon droit, régulièrement à partir du haut
 sur un pourtour ou un cercle. Chaque tronçon est une chaîne ouverte (l − 2a) ; l'espacement
 est rappelé avec la limite de l'EN 1993-1-8 §4.3.2.2 (≤ min(200 mm ; 12 t en compression ou
@@ -752,3 +753,4 @@ relation générale balayée sur plusieurs états. Unités : mm, kN, N/mm².
 | Constat | La règle | Effet mesuré (avant → après) |
 |---|---|---|
 | **SOUD-01** (critique) | **Bout à bout (C7) partiel d'UNE seule face, p < t.** Le métal fondu occupe [t/2 − p ; t/2] de l'épaisseur, à e = (t − p)/2 du plan moyen où passent les efforts : l'excentricité se compte (EN 1993-1-8 §4.3.4, §4.12). C'est la soudure d'une pièce debout soudée d'une seule face : la même bande et les mêmes règles que C2 et C3 (traction, compression, moment), dans leur repère — le plan de joint est la section du plat, x dans l'épaisseur, y le long de la soudure, z le long de N. À la racine : σ⊥ = N/(b·p) + 6·N·e/(b·p²). « Personnaliser » reprend la bande ; la phrase dit « une face » ; les dessins gardent les plats. | b 200, t 10, p 4, N 40 : 19,3 % « Conforme » → 275 N/mm², 106,1 % (= C2) ; 173 tirages contre le métal maillé : jusqu'à −93 %, 20 verdicts inversés → écart ≤ 3·10⁻⁴. Deux faces, pleine : inchangées |
+| **SOUD-10** (critique) | **Des tronçons sur une pénétration partielle qui TRAVERSE la pièce** (p₁ + p₂ ≥ t des deux faces, ou p = t d'une face) : refus nommé dans C2, C3, C5 et C6 (`configurations.refuser_troncons`), la règle que les cordons libres avaient déjà (`libres.cordons_element`). La soudure vaut alors la pièce sur la longueur soudée seulement (§4.7.1), et une soudure bout à bout ne se pose pas par tronçons (§4.3.4). « Personnaliser » refuse aussi ; le sélecteur ne propose plus ces pénétrations. « Pleine » choisie telle quelle reste continue : son champ « par tronçons » n'est pas montré. | C2 l 600, t 10, p 6 (les valeurs par défaut), 3 × 60, N 450 : 600 mm comptés, 31,9 % → refus (attendu 106,4 %) ; C5 HEB 200, p_f 7,5, 2 × 60, N 900 : 63,8 % « Conforme » → refus ; C6 CHS 168,3 × 5, p 5, 3 × 40 : 24,9 % → refus. 290 états : refusé si et seulement si la pénétration traverse |

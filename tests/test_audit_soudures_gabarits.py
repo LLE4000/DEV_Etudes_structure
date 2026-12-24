@@ -146,6 +146,80 @@ chk("SOUD-01 · le dessin garde ses pièces : la même bande et les mêmes lége
     bande_du_plan(C7_1) == bande_du_plan(dict(C7_1, deux_faces=True)) and len(bande_du_plan(C7_1)[1]) == 3, bande_du_plan(C7_1))
 
 
+# ====================================================================== SOUD-10 — des tronçons sur une pénétration qui traverse
+print("\n=== SOUD-10 — pénétration partielle PAR TRONÇONS qui traverse la pièce : refusée, jamais comptée continue ===")
+# Recalcul (EN 1993-1-8 §4.7.1) : une pénétration qui traverse vaut la pièce sur la longueur réellement soudée. C2 l 600, t 10,
+# p 6 des deux faces (2p = 12 ≥ 10), 3 × 60, N 450 kN : 450e3/(10 × 180) = 250 N/mm² > f_y = 235, 106,4 % — le moteur
+# comptait 600 mm, 31,9 %. Une soudure bout à bout ne se pose pas par tronçons (§4.3.4) : refus nommé.
+TR3, C2P = {"n": 3, "l": 60.0}, {"l": 600.0, "tB": 10.0, "tA": 12.0, "jonction": "partielle", "p": 6.0, "renfort": 0.0}
+REFUS_TR = "ne se pose pas par tronçons (EN 1993-1-8 §4.3.4) : souder en continu, ou réduire p"
+
+
+def refusee(r_):
+    return r_["statut"] == ET.REFUS and r_["taux_max"] is None and REFUS_TR in r_["messages"][-1]
+
+
+ETATS10 = [("C2 l 600, t 10, p 6, 3 × 60, N 450", "31,9 %", "cordon : p₁ + p₂ = 12 mm ≥ t = 10 mm", cas("C2", dict(C2P, troncons=TR3), {"N": 450.0})),
+           ("C5 HEB 200 sans âme, semelles p 7,5, 2 × 60, N 900", "63,8 %", "semelle sup. : p₁ + p₂ = 15 mm ≥ t = 15 mm",
+            cas("C5", {"profil": "HEB 200", "ame": False, "jonction_semelles": "partielle", "p_f": 7.5, "troncons_semelles": {"n": 2, "l": 60.0}}, {"N": 900.0})),
+           ("C5 par défaut, âme p 4 (t_w 5,6), 2 × 40, N 200", "71,3 %", "âme : p₁ + p₂ = 8 mm ≥ t = 5,6 mm",
+            cas("C5", {"jonction_ame": "partielle", "troncons_ame": {"n": 2, "l": 40.0}}, {"N": 200.0})),
+           ("C3 h 400, t 10, p 6, 3 × 60, V 150", "45,3 %", "cordon : p₁ + p₂ = 12 mm ≥ t = 10 mm",
+            cas("C3", {"h": 400.0, "jonction": "partielle", "p": 6.0, "troncons": TR3}, {"V": 150.0})),
+           ("C6 CHS 168,3 × 5, p 5, 3 × 40, N 150", "24,9 %", "pourtour : p = t = 5 mm",
+            cas("C6", {"profil": "CHS 168.3x5", "jonction": "partielle", "p": 5.0, "troncons": {"n": 3, "l": 40.0}}, {"N": 150.0}))]
+for nom, avant, quoi, c in ETATS10:
+    r = ET.verifier(c)
+    try:
+        PZ.personnaliser(c)
+        perso = "accepté"
+    except ValueError as x:
+        perso = str(x)
+    chk(f"SOUD-10 · {nom} — avant : {avant}, la longueur entière comptée ; après : refus nommé « {quoi} … », « Personnaliser » aussi",
+        refusee(r) and quoi in r["messages"][-1] and quoi in perso and REFUS_TR in perso, (r["statut"], r["messages"], perso))
+# la relation générale : la longueur comptée ne dépasse jamais n × l par face soudée, ou le cas est refusé
+grille, traverse, faux = 0, 0, []
+for n in (2, 3):
+    tr_ = {"n": n, "l": 60.0}
+    for k in range(15):
+        p = 3.0 + 0.5 * k                                      # 3 à 10 mm
+        for nom, c, t, deux, faces in (
+                ("C2 deux faces", cas("C2", dict(C2P, p=p, troncons=tr_), {"N": 100.0}), 10.0, True, 2 * n),
+                ("C2 une face", cas("C2", dict(C2P, p=p, troncons=tr_, deux_cordons=False), {"Va": 50.0}), 10.0, False, n),
+                ("C3 deux faces", cas("C3", {"h": 400.0, "jonction": "partielle", "p": p, "troncons": tr_}, {"V": 50.0}), 10.0, True, 2 * n),
+                ("C5 semelles", cas("C5", {"profil": "HEM 300", "ame": False, "jonction_semelles": "partielle", "p_f": 2.0 * p, "troncons_semelles": tr_},
+                                    {"N": 100.0}), 39.0, True, 2 * n + 4),       # (la face intérieure : un tronçon par demi-semelle)
+                ("C5 âme", cas("C5", {"profil": "HEB 300", "jonction_ame": "partielle", "p_w": p, "troncons_ame": tr_, "jonction_semelles": "pleine"},
+                               {"N": 100.0}), 11.0, True, 2 * n),
+                ("C6", cas("C6", {"profil": "CHS 168.3x10", "jonction": "partielle", "p": p, "troncons": tr_}, {"N": 100.0}), 10.0, False, n)):
+            pp = 2.0 * p if nom == "C5 semelles" else p
+            trav = 2.0 * pp >= t if deux else pp >= t
+            for c_ in (c, None):
+                if c_ is None:
+                    if trav:
+                        continue
+                    c_ = PZ.personnaliser(c)
+                r = ET.verifier(c_)
+                L = sum(ch["l_eff"] for ch in r["chaines"] if nom != "C5 âme" or ch["nom"].startswith("âme"))
+                grille += 1
+                traverse += trav
+                if refusee(r) != trav or (not trav and r["chaines"] and L > faces * 60.0 + 1e-9):
+                    faux.append((nom, n, p, c_["config"], r["statut"], L))
+chk(f"SOUD-10 · C2, C3, C5 (semelles, âme), C6 et leurs cas personnalisés, p de part et d'autre de t/2 ({grille} états, {traverse} traversants) : "
+    "refusé si et seulement si la pénétration traverse ; sinon la longueur comptée ne dépasse jamais n × l par face", not faux and traverse > 50, faux[:4])
+r0, rp = ET.verifier(cas("C2", dict(C2P, l=200.0), {"N": 40.0, "M": 1.0})), ET.verifier(cas("C2", dict(C2P, jonction="pleine", troncons=TR3), {"N": 450.0}))
+chk("SOUD-10 · rien d'autre ne bouge : p 6 en continu reste une pleine pénétration (136,2 %) ; « pleine » n'a pas de tronçons (son champ n'est pas montré)",
+    r0["taux_texte"] == "136,2 %" and r0["pleine"] and rp["taux_texte"] == "31,9 %" and [ch["l_eff"] for ch in rp["chaines"]] == [600.0], (r0["taux_texte"], rp["taux_texte"]))
+c10 = cas("C2", dict(C2P, p=4.0, troncons={"n": 2, "l": 60.0}), {"N": 50.0})
+info = S._info_role(c10, ET.verifier(c10), "gorge-p")
+cand = {x["valeur"]: x for x in S.candidats_gorge(c10, info)}
+_, carte = ecran(ETATS10[0][3])
+chk("SOUD-10 · le sélecteur de pénétration ne propose plus ce que le refus écarte (p ≥ t/2 = 5 mm par tronçons) ; la carte dit pourquoi, et la note",
+    all((x["taux"] is None and not x["tient"]) == (v < 3.0 or v >= 5.0) for v, x in cand.items()) and cand[4.0]["tient"]
+    and "Calcul impossible" in carte and "ne se pose pas par tronçons" in carte and serre("ne se pose pas par tronçons") in note_de(ETATS10[0][3]),
+    ({v: x["taux"] for v, x in cand.items()}, carte[:500]))
+
+
 # ====================================================================== bilan
 print(f"\nDurée : {time.time() - T0:.1f} s")
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
