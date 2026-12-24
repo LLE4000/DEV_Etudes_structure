@@ -499,7 +499,7 @@ def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = 
     if titre:
         t, yt = _titre(F, 18, titre)
         out.append(t)
-    y0 = yt + 12
+    y0 = yt + 24                                                  # (au-dessus des panneaux, les numéros des zones)
     zones = ("zones de Robertson (Ic) : 7 sable graveleux · 6 sable · 5 sable limoneux · 4 limon argileux · 3 argile · 2 sol organique"
              + (" · tirets gris : limites des couches découpées" if decoupage else ""))
     pied = C.replier(zones, F.l - 16, 11 * 0.92)
@@ -532,7 +532,7 @@ def cpt(ident: str, d: Dict, titre: str = "", decoupage: Optional[List[Dict]] = 
             bornes = [1.0] + [b for b, _ in d["bornes_sbt"]] + [4.0]
             for j in range(len(bornes) - 1):
                 xm = (cad.X(bornes[j]) + cad.X(min(bornes[j + 1], 4.0))) / 2
-                corps.append(_txt(xm, cad.y0 + 14, str(7 - j), 11, couleur="#64748b", gras=True))
+                out.append(_txt(xm, cad.y0 - 5, str(7 - j), 11, couleur="#64748b", gras=True))       # (dans le panneau, la courbe passait dessus)
             for ic, z0, z1 in d["ic"]:
                 corps.append(_ligne(cad.X(ic), cad.Y(z0), cad.X(ic), cad.Y(z1), SARCELLE, 4.4, extra=' stroke-linecap="butt"'))
         if d["nappe"] is not None and d["nappe"] <= zmax:
@@ -665,7 +665,7 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
     # le nom de chaque couche et son module, à droite, face à sa bande ; sur une ligne quand la bande est mince — une couche
     # plus mince encore renvoie à son nom par un trait
     place = LW - xd - 18
-    noms = [_nom_replie(x["nom"], place, 12, 2 if yb - ya >= 46 else 1) for x, ya, yb, _M in vues]
+    noms = [_nom_replie(x["nom"], place, 12, 3 if yb - ya >= 60 else 2 if yb - ya >= 46 else 1) for x, ya, yb, _M in vues]
     souhaits = [((ya + yb) / 2, 15.0 + 14.0 * len(n) if yb - ya >= 32 or e else 15.0) for (_x, ya, yb, _M), n in zip(vues, noms)]
     if sum(h for _y, h in souhaits) > Y(z_bas) - Y(0) + 24 and not e:   # (trop de couches : une ligne chacune)
         souhaits = [(y, 15.0) for y, _h in souhaits]
@@ -737,6 +737,7 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
 
     # (ce que le dessin occupe vers le bas : une étiquette, un nom de couche sous le profil)
     bas = [HW] + [y + h + 4 for y, (_y, h) in zip(ys_noms, souhaits)]
+    etiquettes: List[str] = []                                    # (peintes à la fin : une cote passait sur « B = 0,2 m » ou sur « nappe »)
 
     def etiquette(texte: str, taille: float, places, couleur=ENCRE, brut: str = "") -> str:
         q = P.placer(texte, taille, places, gras=True)
@@ -754,20 +755,20 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
         # le symbole de la nappe : sur son trait, au bord gauche — au bord droit quand la fouille y passe
         xn = xg + 12 if xg + 66 < fx0 - jeu or c["nappe"] >= D else xd - 58
         P.occuper(PL.Boite(xn - 9, yn - 16, xn + 49, yn + 7))
-        out.append(f'<rect x="{_f(xn - 9)}" y="{_f(yn - 16)}" width="58" height="15" rx="3" fill="#fff" fill-opacity=".85"/>' + _nappe(xn, yn - 2))
+        etiquettes.append(f'<rect x="{_f(xn - 9)}" y="{_f(yn - 16)}" width="58" height="15" rx="3" fill="#fff" fill-opacity=".85"/>' + _nappe(xn, yn - 2))
     # la largeur B sous la semelle ; la profondeur D à sa gauche ; la profondeur d'influence z, à droite, le long de sa hauteur
     yb = Y(D) + 24
     out.append(_ligne(fx0, Y(D) + 4, fx0, yb + 6, AXE, .8, "4 3") + _ligne(fx1, Y(D) + 4, fx1, yb + 6, AXE, .8, "4 3") + _cote_h(fx0, fx1, yb, "", 12.5))
     DF.barrer(P, [(fx0, yb), (fx1, yb)])
     xb = (fx0 + fx1) / 2
-    out.append(etiquette(f"B = {nombre(B, SAISIE)} m", 12.5, [(xb, yb - 7, "middle"), (xb, yb + 17, "middle"), (xb, yb + 33, "middle"), (fx0 - 10, yb + 5, "end"),
+    etiquettes.append(etiquette(f"B = {nombre(B, SAISIE)} m", 12.5, [(xb, yb - 7, "middle"), (xb, yb + 17, "middle"), (xb, yb + 33, "middle"), (fx0 - 10, yb + 5, "end"),
                                                                     (xb, yb + 49, "middle")]))
     if D > 0:
         xk = fx0 - jeu - 18
         if xk - 24 < xg - 40 or Y(D) - Y(0) < C.largeur_ecran(f"D = {nombre(D, SAISIE)}", 12.5, True) + 4:
             out.append(_cote_v(xk, Y(0), Y(D), "", 12.5))
             ym = (Y(0) + Y(D)) / 2 + 4
-            out.append(etiquette(f"D = {nombre(D, SAISIE)}", 12.5, [(xk - 9, ym, "end"), (xk - 9, Y(D) + 14, "end"), (xk + 6, Y(D) + 17, "end"), (fx1 + jeu + 9, ym, "start"),
+            etiquettes.append(etiquette(f"D = {nombre(D, SAISIE)}", 12.5, [(xk - 9, ym, "end"), (xk - 9, Y(D) + 14, "end"), (xk + 6, Y(D) + 17, "end"), (fx1 + jeu + 9, ym, "start"),
                                                                                 (xk + 6, Y(D) + 34, "end"), (xk + 6, Y(D) + 50, "end"), (xk, Y(0) - 8, "middle"),
                                                                                 (xk, Y(0) - 24, "middle"), (4.0, Y(0) - 12, "start"), (xg + 4, Y(0) - 9, "start"),
                                                                                 (xg + 4, Y(0) - 25, "start"), (4.0, Y(z_bas) + 20, "start")]))
@@ -780,13 +781,14 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
         out.append(_cote_v(xz, Y(D), yi, "", 12.5))
         DF.barrer(P, [(xz, Y(D)), (xz, yi)], 9.0)
         ym = (Y(D) + yi) / 2 + 4
-        out.append(etiquette(tz, 12.5, [(xz + 9, ym, "start"), (xz + 9, yi + 17, "start"), (xz + 9, yi - 7, "start"), (xz - 9, yi + 17, "end"),
+        etiquettes.append(etiquette(tz, 12.5, [(xz + 9, ym, "start"), (xz + 9, yi + 17, "start"), (xz + 9, yi - 7, "start"), (xz - 9, yi + 17, "end"),
                                                 (xd, yi + 17, "end"), (xd, yi + 33, "end"), (xz - 9, ym, "end")]))
         coul = AMBRE if c.get("tronque") else VERT
         lib = "profil interrompu — k surestimé" if c.get("tronque") else "profondeur d'influence"
-        out.append(etiquette(lib, 11.5 if e else 12, [(xg + 8, yi - 7, "start"), (xg + 8, yi + 17, "start"), (xd - 8, yi - 7, "end"), (xd - 8, yi + 17, "end"),
+        etiquettes.append(etiquette(lib, 11.5 if e else 12, [(xg + 8, yi - 7, "start"), (xg + 8, yi + 17, "start"), (xd - 8, yi - 7, "end"), (xd - 8, yi + 17, "end"),
                                                       (xg + 8, yi + 33, "start"), (xg + 8, yi - 23, "start")], coul))
-    out.append(etiquette("TN", 12, [(xg + 6, Y(0) - 7, "start"), (xd - 6, Y(0) - 7, "end")]))
+    etiquettes.append(etiquette("TN", 12, [(xg + 6, Y(0) - 7, "start"), (xd - 6, Y(0) - 7, "end")]))
+    out += etiquettes
     return _svg(ident, LW, max(bas), "".join(out), "Coupe de la semelle sur le profil", _hachures(ident))
 
 
@@ -1000,7 +1002,7 @@ def abaque(ident: str, a: Dict, F: Feuille = LARGE) -> str:
     leg = [(_ech_aire("#DDD6FE", 1), "k de plaque 0,30 m (tables)"), (_ech_aire(VIOLET, 1), f"k pour B = {nombre(a['B'], SAISIE)} m")]
     y0 = y + 28
     hl = 32.0 if e else min(23.0, (F.h - y0 - 74) / max(n, 1))
-    cad = Cadre(20, y0, 360, n * hl, lo, hi, 0, n, x_log=True) if e else Cadre(232, y0, 444, n * hl, lo, hi, 0, n, x_log=True)
+    cad = Cadre(20, y0, 360, n * hl, lo, hi, 0, n, x_log=True) if e else Cadre(256, y0, 420, n * hl, lo, hi, 0, n, x_log=True)
     gx = [10 ** x for x in range(int(round(math.log10(lo))), int(round(math.log10(hi))) + 1)]
     out.append(cad.axes(gx, None, "k [MN/m³]", "", nd_x=3))
     ep = 8.0 if e else hl - 8                                     # l'épaisseur de la barre claire ; la foncée en son milieu
@@ -1017,7 +1019,7 @@ def abaque(ident: str, a: Dict, F: Feuille = LARGE) -> str:
             w = C.largeur_ecran(nom, 11.5) * 0.95
             out.append(f'<rect x="{_f(cad.x0 + 3)}" y="{_f(y + 4)}" width="{_f(w)}" height="14" fill="#fff"/>' + _txt(cad.x0 + 5, y + 15, nom, 11.5, "start"))
         else:
-            out.append(_txt(cad.x0 - 9, y + hl / 2 + 4, escape(_coupe_nom(x["type"], 33)), 11.5 if hl >= 16 else 11, "end"))
+            out.append(_txt(cad.x0 - 9, y + hl / 2 + 4, escape(_coupe_nom(x["type"], 40)), 11.5 if hl >= 16 else 11, "end"))
         out.append(f'<rect x="{_f(cad.X(x["kp_min"]))}" y="{_f(yb)}" width="{_f(max(cad.X(x["kp_max"]) - cad.X(x["kp_min"]), 2))}" '
                    f'height="{_f(ep)}" rx="3" fill="#DDD6FE"/>')
         out.append(f'<rect x="{_f(cad.X(x["k_bas"]))}" y="{_f(yb + ep * 0.24)}" width="{_f(max(cad.X(x["k_haut"]) - cad.X(x["k_bas"]), 2))}" '

@@ -85,6 +85,11 @@ def _txt(x, y, t, taille, ancre="start", couleur=ENCRE, poids=500, extra="", cla
             f'font-family="{POLICE}" font-weight="{poids}"{cl}{extra}>{t}</text>')
 
 
+def _detour(taille: float) -> str:
+    """Le détour blanc d'un texte qu'un trait traverse : le trait s'interrompt autour de lui."""
+    return f' paint-order="stroke" stroke="#fff" stroke-width="{_f(0.35 * taille)}" stroke-linejoin="round"'
+
+
 def _ligne(x1, y1, x2, y2, couleur, ep, extra="") -> str:
     return (f'<line x1="{_f(x1)}" y1="{_f(y1)}" x2="{_f(x2)}" y2="{_f(y2)}" stroke="{couleur}" stroke-width="{_f(ep)}"'
             f' stroke-linecap="round"{extra}/>')
@@ -214,7 +219,6 @@ def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str =
     if avec_cotes:
         cotes += _cote_h(pl, 0, b, yb, f"b = {C.saisie(b)}", y_attache=h + 3 * pl.u)
         cotes += _cote_v(pl, -3.2 * pl.F, 0, h, f"h = {C.saisie(h)}", x_attache=-3 * pl.u)
-        cotes += _txt(0, -0.8 * pl.F, f"c = {C.saisie(c)}", pl.f, "start", DOUX, 450)
     out.append(f'<g class="pc beton" data-sel="{p}beton">{beton}{cotes}</g>')
 
     def y_lit(face, lit):
@@ -310,6 +314,9 @@ def coupe(geo: Dict, i: int, d_utile=None, avec_cotes: bool = True, titre: str =
                        f'{_ligne(xm, yc - 1.5 * pl.u, xe, y_et + 0.35 * pl.F, COTE, pl.trait * 0.7)}'
                        f'{_txt(xe, y_et, f"C{k + 1}", pl.f, "middle", CADRE_BORD, 650, classe="an")}</g>')
         y_top = y_et - pl.F
+    if avec_cotes:                             # (après les traits des cadres, détouré : sur une poutre étroite, celui de « C2 » passait sur lui)
+        out.append(f'<g class="pc beton" data-sel="{p}beton">'
+                   + _txt(0, -0.8 * pl.F, f"c = {C.saisie(c)}", pl.f, "start", DOUX, 450, extra=_detour(pl.f)) + "</g>")
     x_debut = (-3.2 * pl.F - 1.6 * pl.F) if avec_cotes else -pl.F
     if titre:
         # (le nom et les efforts, repliés à la largeur de LEUR coupe : un nom long débordait sur celle d'à côté)

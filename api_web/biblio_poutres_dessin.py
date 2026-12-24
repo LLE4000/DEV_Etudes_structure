@@ -98,7 +98,7 @@ def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str], glisser: b
     base = max([{"q": 42.0, "tri": 42.0, "P": 40.0, "C": 24.0}[c["type"]] for c in charges], default=0.0)
     labs = []
     for c, nom in zip(charges, noms_charges):
-        lab = f"{nom} = {_fr(c['v'])} " + {"q": "kN/m", "tri": "kN/m", "P": "kN", "C": "kN·m"}[c["type"]]
+        lab = f"{nom} = {C.saisie(c['v'], 2)} " + {"q": "kN/m", "tri": "kN/m", "P": "kN", "C": "kN·m"}[c["type"]]
         larg = 7.0 * len(lab)
         xc = (X(c["a"]) + X(c["b"])) / 2 if c["type"] in ("q", "tri") else X(c["a"])
         xc = min(W - 4 - larg / 2, max(4 + larg / 2, xc))
@@ -192,7 +192,7 @@ def schema(sol, charges: Sequence[Dict], noms_charges: Sequence[str], glisser: b
         out.append(f'<path class="cote" d="M{xa:.1f} {yc:.1f}H{xb:.1f}M{xa:.1f} {yc - 5:.1f}v10M{xb:.1f} {yc - 5:.1f}v10"/>')
         nomL = "L" if len(sol.travees) == 1 else f"L_{sol.travees.index(t) + 1}"
         P.occuper(PL.Boite(xa, yc - 0.5, xb, yc + 0.5))
-        lab, xm = f"{nomL} = {_fr(t.L)} m", (xa + xb) / 2
+        lab, xm = f"{nomL} = {C.saisie(t.L, 2)} m", (xa + xb) / 2
         place = P.placer(lab.replace("_", ""), 12, [(xm, y, "middle") for y in (yc - 5, yc + 15, yc + 30, yc + 45, yc + 60)])
         y = place.y if place else yc - 5
         y_fin = max(y_fin, y + 6)

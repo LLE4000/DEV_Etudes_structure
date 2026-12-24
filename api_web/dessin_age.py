@@ -21,6 +21,7 @@ objectif) est échappé ici.
 """
 import datetime as _dt
 import math
+import re
 from html import escape
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -291,19 +292,20 @@ def poser_etiquette(rp: Repere, x: float, y: float, variantes: Sequence[Sequence
     return _premiere(rp, places, obstacles) or _defaut(rp, x + 9, y + 7, variantes[-1])
 
 
-def _etiquette(b: Boite, lignes: Sequence[str], couleur: str, ancre_pt: Optional[Tuple[float, float]] = None) -> str:
-    """Une étiquette encadrée (fond blanc), sur ses lignes ; ``ancre_pt`` : le point qu'elle nomme — un filet l'y relie quand
-    elle en est éloignée."""
+def _filet(b: Boite, px: float, py: float, couleur: str) -> str:
+    """Le filet qui relie une étiquette au point qu'elle nomme, quand elle en est éloignée ; peint avant TOUTES les étiquettes."""
+    cx, cy = min(max(px, b[0]), b[2]), min(max(py, b[1]), b[3])
+    if math.hypot(cx - px, cy - py) <= 14:
+        return ""
+    return f'<line x1="{_f(px)}" y1="{_f(py)}" x2="{_f(cx)}" y2="{_f(cy)}" stroke="{couleur}" stroke-width="1" stroke-opacity=".7"/>'
+
+
+def _etiquette(b: Boite, lignes: Sequence[str], couleur: str) -> str:
+    """Une étiquette encadrée (fond blanc), sur ses lignes."""
     x0, y0, x1, y1 = b
-    g = ""
-    if ancre_pt is not None:
-        px, py = ancre_pt
-        cx, cy = min(max(px, x0), x1), min(max(py, y0), y1)
-        if math.hypot(cx - px, cy - py) > 14:
-            g += f'<line x1="{_f(px)}" y1="{_f(py)}" x2="{_f(cx)}" y2="{_f(cy)}" stroke="{couleur}" stroke-width="1" stroke-opacity=".7"/>'
-    return (g + f'<rect x="{_f(x0)}" y="{_f(y0)}" width="{_f(x1 - x0)}" height="{_f(y1 - y0)}" rx="5" fill="#FFFFFF" fill-opacity=".94" '
+    return (f'<rect x="{_f(x0)}" y="{_f(y0)}" width="{_f(x1 - x0)}" height="{_f(y1 - y0)}" rx="5" fill="#FFFFFF" fill-opacity=".94" '
             f'stroke="{couleur}" stroke-width="1"/>'
-            + "".join(_txt((x0 + x1) / 2, y1 - 5.5 - H_LIGNE * (len(lignes) - 1 - i), escape(t), T_BOITE, "middle", ENCRE, True) for i, t in enumerate(lignes)))
+            + "".join(_txt((x0 + x1) / 2, y1 - 5.5 - H_LIGNE * (len(lignes) - 1 - i), _nom_indexe(t), T_BOITE, "middle", ENCRE, True) for i, t in enumerate(lignes)))
 
 
 def _marge(etiquettes: Sequence[str], au_moins: float) -> float:
@@ -321,6 +323,11 @@ def _titre_x(x: float, y: float, texte: str, largeur: float) -> str:
 def _pied(texte: str, x: float, largeur: float, date: bool) -> float:
     """La hauteur sous le tracé : les graduations, les dates s'il y en a, le titre de l'axe sur ses lignes."""
     return (66.0 if date else 50.0) + 19 * (len(C.replier(texte, 2 * min(x, largeur - x) - 8, T_TITRE * 0.92, True)) - 1)
+
+
+def _nom_indexe(t: str) -> str:
+    """Une ligne d'étiquette, échappée ; « f_ck » (le nom qu'un objectif reçoit : « 70 % de f_ck ») avec son indice."""
+    return re.sub(r"\bf_ck\b", _sub("f", "ck").replace('dy="4"', 'dy="3"').replace('dy="-4"', 'dy="-3"'), escape(t))
 
 
 def _nom_court(nom: str) -> str:
@@ -398,7 +405,7 @@ def courbe(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
     g.append(_txt(rp.x1 + 6, y_cm + 5, _sub("f", "cm"), T_NOM, "start", COL_FCM, True))
     g.append(_txt(rp.x1 + 6, y_ck + 5, _sub("f", "ck"), T_NOM, "start", COL_FCK, True))
     obstacles: List[Boite] = []
-    marques, etiquettes = [], []
+    marques, filets, etiquettes = [], [], []
     # ---- la mention du domaine indicatif (en haut du domaine grisé, si elle y tient)
     if x3 - rp.x0 > 30:
         mention = "indicatif"
@@ -442,13 +449,15 @@ def courbe(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
         txt = f"essai {resistance_essai(r['essai'])} MPa"
         b, lignes = poser_etiquette(rp, xe, ye, [[txt]], obstacles)
         obstacles.append(b)
-        etiquettes.append(_etiquette(b, lignes, COL_ESSAI, (xe, ye)))
+        filets.append(_filet(b, xe, ye, COL_ESSAI))
+        etiquettes.append(_etiquette(b, lignes, COL_ESSAI))
     # ---- les étiquettes des objectifs, posées une à une sans chevauchement (les plus précoces d'abord)
     for o, x, y in sorted(points, key=lambda p: (p[1], p[2])):
         b, lignes = poser_etiquette(rp, x, y, [[etiquette_objectif(o)], _nom_et_quand(o)], obstacles)
         obstacles.append(b)
-        etiquettes.append(_etiquette(b, lignes, COL_OBJ, (x, y)))
-    g += marques + etiquettes
+        filets.append(_filet(b, x, y, COL_OBJ))
+        etiquettes.append(_etiquette(b, lignes, COL_OBJ))
+    g += filets + marques + etiquettes
     # ---- les titres des axes
     g.append(_titre_x(xm_, hauteur - 9, titre_x, largeur))
     yt = (rp.y0 + rp.y1) / 2
@@ -555,6 +564,7 @@ def temperatures(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
         g.append(f'<line x1="{_f(rp.x0)}" y1="{_f(rp.Y(0))}" x2="{_f(rp.x1)}" y2="{_f(rp.Y(0))}" stroke="{AXE}" stroke-width="1.2"/>')
     # ---- le jour où chaque objectif est atteint : un trait fin et son nom, en haut (écartés pour ne pas se toucher)
     obstacles: List[Boite] = []
+    noms: List[str] = []                                          # (peints après tous les traits : celui d'un autre objectif passait dessus)
     for o in sorted((o for o in r["objectifs"] if o["t"] is not None and o["t"] <= jours[-1]["fin"]), key=lambda o: o["t"]):
         jr = next(j for j in jours if o["t"] <= j["fin"] + 1e-12)
         x = rp.X(jr["jour"]) - pas / 2 + pas * (o["t"] - jr["debut"]) / max(jr["fin"] - jr["debut"], 1e-9)
@@ -568,7 +578,8 @@ def temperatures(ident: str, r: Dict, largeur: float = LARGEUR) -> str:
                            for bx in (x + 5, x - 5 - wb, min(max(x - wb / 2, rp.x0 + 2), rp.x1 - 2 - wb))]
         b, lignes = _premiere(rp, places, obstacles) or _defaut(rp, x + 5, rp.y0 + 20, [nom, quand])
         obstacles.append(b)
-        g.append(_etiquette(b, lignes, COL_OBJ))
+        noms.append(_etiquette(b, lignes, COL_OBJ))
+    g += noms
     # ---- les titres des axes
     g.append(_titre_x((gauche + droite) / 2, hauteur - 9, titre_x, largeur))
     yt = (rp.y0 + rp.y1) / 2

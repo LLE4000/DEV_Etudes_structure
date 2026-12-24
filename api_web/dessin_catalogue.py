@@ -293,8 +293,12 @@ def section(ident: str, p: Dict, complet: bool = False, k: float = 1.0) -> str:
         if abs(a) > 1e-9:                                           # les axes principaux u (fort) et v
             R = 0.62 * S
             cu, su = math.cos(a), math.sin(a)
-            g.append(pl.ligne(X(gy - R * cu), Y(gz - R * su), X(gy + R * cu), Y(gz + R * su), REPERE, 0.8, "10 3 2 3")
-                     + pl.ligne(X(gy + R * su), Y(gz - R * cu), X(gy - R * su), Y(gz + R * cu), REPERE, 0.8, "10 3 2 3")
+            # (leur bout sans lettre s'arrête où s'arrêtent y-y et z-z : au-delà, « v » passait sur « b = 100 », « u » sortait du dessin)
+            reste = lambda c, moins, plus: ((moins if c > 0 else plus) + ex) / max(abs(c), 1e-9)       # noqa: E731
+            Ru = min(R, reste(cu, gy - y0, y1 - gy), reste(su, gz - z0, z1 - gz))
+            Rv = min(R, reste(cu, gz - z0, z1 - gz), reste(-su, gy - y0, y1 - gy))
+            g.append(pl.ligne(X(gy - Ru * cu), Y(gz - Ru * su), X(gy + R * cu), Y(gz + R * su), REPERE, 0.8, "10 3 2 3")
+                     + pl.ligne(X(gy + Rv * su), Y(gz - Rv * cu), X(gy - R * su), Y(gz + R * cu), REPERE, 0.8, "10 3 2 3")
                      + pl.txt(X(gy + R * cu) + 4 * u, Y(gz + R * su), "u", 12, "start", REPERE, italique=True)
                      + pl.txt(X(gy - R * su) + 4 * u, Y(gz + R * cu), "v", 12, "start", REPERE, italique=True))
     elif forme == "creux_rect":

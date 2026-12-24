@@ -583,8 +583,10 @@ def courbes(ident: str, r: Dict, etroit: bool = False) -> str:
         g.append(_ligne(x, y, x, mh + ph, coul, 1.2, ' stroke-dasharray="3 4"'))
         g.append(_ligne(mg, y, x, y, coul, 1.2, ' stroke-dasharray="3 4"'))
         g.append(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="7" fill="{coul}" stroke="#FFFFFF" stroke-width="2.4"/>')
-        q = P.placer(a["nom"], 17, [(x + dx, y + dy, "start") for dx, dy in ((10, -14), (-6, -14), (14, 26), (24, 6), (24, 30), (50, -14), (70, -14), (90, -14), (24, 60), (60, 90), (40, 120))]
-                     + [(x - 14, y + 26, "end"), (x - 14, y - 14, "end")], gras=True)
+        # (près de son point d'abord, à droite puis à gauche ; plus loin ensuite : à droite, les courbes se serrent)
+        q = P.placer(a["nom"], 17, [(x + dx, y + dy, "start") for dx, dy in ((10, -14), (-6, -14), (14, 26), (24, 6), (24, 30))]
+                     + [(x - dx, y + dy, "end") for dx, dy in ((12, 24), (12, 32), (12, 42), (12, 54), (14, -14), (12, 68))]
+                     + [(x + dx, y + dy, "start") for dx, dy in ((50, -14), (70, -14), (90, -14), (24, 60), (60, 90), (40, 120))], gras=True)
         g.append(_txt(q.x if q else x + 10, q.y if q else y - 14, a["nom"], 17, ancre=q.ancre if q else "start", couleur=coul, gras=True,
                       extra=' stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'))
         yy = yl + (32 if etroit else 28) + (56 if etroit else 46) * j

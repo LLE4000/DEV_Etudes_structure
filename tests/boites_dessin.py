@@ -6,8 +6,11 @@ docs/site/DESSINS_ECRAN.md, § 4). Le juge au pixel est au harnais (« dessins:<
 LES FAUTES, en px de l'écran, à la place la plus serrée de la composition :
   « touchent »  les cadres d'encre de deux textes se recouvrent de plus de TOLERANCE dans les deux sens ;
   « hors »      l'encre d'un texte sort du cadre du dessin (le navigateur la coupe) ;
-  « couvert »   une forme PLEINE (un rectangle, un disque) peinte après le texte en couvre plus de COUVERT.
-Ce qu'il ne voit pas : un trait qui raye un texte, une lettre perdue sur sa couleur, un texte oblique contre un autre — au juge au pixel.
+  « couvert »   une forme PLEINE (un rectangle, un disque) ou des TRAITS (une courbe, une ligne) peints après le texte en couvrent plus de
+                COUVERT ;
+  « traversé »  un trait, même fin (TRAIT_VU), peint après le texte, le barre sur plus de TRAVERSE de sa petite dimension : une déformée sur
+                « L/300 = 13,3 mm », la ligne d'attache d'une cote sur « N = 40 kN ». Peint AVANT, le trait passe derrière le texte ou son détour.
+Ce qu'il ne voit pas : une lettre perdue sur sa couleur, un texte oblique contre un autre, un bouton de la page — au juge au pixel.
 
 LES LETTRES : tests/donnees/inter_lettres.json, l'avance et le cadre d'encre de chaque caractère dans les quatre graisses d'Inter. La règle
 qui PLACE les textes les mesure autrement (``api_web.commun.largeur_ecran``, une largeur prudente) : la règle et la mesure restent deux
@@ -21,6 +24,7 @@ from html.parser import HTMLParser
 
 TOLERANCE = 0.6          # px
 COUVERT = 0.15           # la part de la boîte du texte (copie nommée : site/web/outils/juge_dessins.js, 1 − VISIBLE)
+TRAVERSE, TRAIT_VU = 0.35, 0.25     # la part de la petite dimension du texte ; px : un trait plus fin ne se voit pas
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "donnees", "inter_lettres.json"), encoding="utf-8") as _f:
     LETTRES = json.load(_f)
 GRAISSES = (400, 500, 600, 700)
@@ -175,9 +179,49 @@ def _texte(e, h):
     return out
 
 
+def _points(e):
+    """Les points d'une ligne du dessin (une courbe de Bézier, un arc : ses bouts)."""
+    if e.tag == "line":
+        return [[tuple(_longueur(e.get(a), 0, 0.0) for a in ("x1", "y1")), tuple(_longueur(e.get(a), 0, 0.0) for a in ("x2", "y2"))]]
+    if e.tag in ("polyline", "polygon"):
+        v = [float(x) for x in re.findall(r"-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?", e.get("points") or "")]
+        p = list(zip(v[::2], v[1::2]))
+        return [p + p[:1] if e.tag == "polygon" else p]
+    out, x, y = [], 0.0, 0.0
+    for c, args in re.findall(r"([MLHVCSQTAZ])([^MLHVCSQTAZ]*)", e.get("d") or "", re.I):
+        v, rel, c = [float(a) for a in re.findall(r"-?(?:\d+\.?\d*|\.\d+)", args)], c.islower(), c.upper()
+        if c == "Z" and out:
+            x, y = out[-1][0]
+            out[-1].append((x, y))
+            continue
+        n = {"H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "A": 7}.get(c, 2)
+        for i in range(0, len(v) - n + 1, n):
+            a, (bx, by) = v[i:i + n], (x, y) if rel else (0.0, 0.0)
+            x, y = (a[0] + bx, y) if c == "H" else (x, a[0] + by) if c == "V" else (a[-2] + bx, a[-1] + by)
+            if c == "M" and i == 0:
+                out.append([])
+            if out:
+                out[-1].append((x, y))
+    return out
+
+
+def _dedans(b, p, q) -> float:
+    """La longueur du segment p–q dans la boîte ``b``."""
+    t0, t1 = 0.0, 1.0
+    for o, d, lo, hi in ((p[0], q[0] - p[0], b[0], b[2]), (p[1], q[1] - p[1], b[1], b[3])):
+        if abs(d) < 1e-9:
+            if not lo < o < hi:
+                return 0.0
+            continue
+        u, v = sorted(((lo - o) / d, (hi - o) / d))
+        t0, t1 = max(t0, u), min(t1, v)
+    return max(0.0, t1 - t0) * math.hypot(q[0] - p[0], q[1] - p[1])
+
+
 def relever(svg: str):
-    """([(rang, texte, corps, cadre d'encre, droit, le <text>)], [(rang, cadre, nom de la forme)]), dans l'ordre où ils se peignent."""
-    textes, formes, rang = [], [], 0
+    """([(rang, texte, corps, cadre d'encre, droit, le <text>)], [(rang, cadre, nom de la forme)], [(rang, cadre, points, épaisseur)]), dans
+    l'ordre où ils se peignent."""
+    textes, formes, traits, rang = [], [], [], 0
 
     def va(e, m, h):
         nonlocal rang
@@ -187,7 +231,8 @@ def relever(svg: str):
         m = _fois(m, _matrice(e.get("transform"))) if e.get("transform") else m
         h = {"corps": _longueur(_propriete(e, "font-size"), h["corps"], h["corps"]), "graisse": _graisse(_propriete(e, "font-weight"), h["graisse"]),
              "ancre": _propriete(e, "text-anchor") or h["ancre"], "base": _propriete(e, "dominant-baseline") or h["base"],
-             "fond": _propriete(e, "fill") or h["fond"], "opacite": h["opacite"] * _longueur(_propriete(e, "opacity"), 1, 1.0)}
+             "fond": _propriete(e, "fill") or h["fond"], "opacite": h["opacite"] * _longueur(_propriete(e, "opacity"), 1, 1.0),
+             "trait": _propriete(e, "stroke") or h["trait"], "ep": _longueur(_propriete(e, "stroke-width"), 0, h["ep"])}
         if e.tag == "text":
             for t, b in _texte(e, h):
                 textes.append((rang, t, h["corps"] * math.hypot(m[0], m[1]), _boite(m, *b), abs(m[1]) < 1e-6 or abs(m[0]) < 1e-6, id(e)))
@@ -199,17 +244,23 @@ def relever(svg: str):
             elif e.tag in ("circle", "ellipse"):                 # (le carré dans le disque : ce qu'il couvre à coup sûr)
                 rx, ry = 0.7 * (v["r"] or v["rx"]), 0.7 * (v["r"] or v["ry"])
                 formes.append((rang, _boite(m, v["cx"] - rx, v["cy"] - ry, v["cx"] + rx, v["cy"] + ry), "disque"))
+        if e.tag in ("line", "polyline", "polygon", "path") and h["trait"] != "none" and h["opacite"] * _longueur(_propriete(e, "stroke-opacity"), 1, 1.0) > 0.5:
+            ep = h["ep"] * math.sqrt(abs(m[0] * m[3] - m[1] * m[2])) * (0.6 if (_propriete(e, "stroke-dasharray") or "none") != "none" else 1.0)
+            for p in _points(e):
+                p = [(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]) for x, y in p]
+                if len(p) > 1:
+                    traits.append((rang, (min(q[0] for q in p), min(q[1] for q in p), max(q[0] for q in p), max(q[1] for q in p)), p, ep))
         for c in e:
             va(c, m, h)
-    va(arbre(svg), ID, {"corps": 16.0, "graisse": 400.0, "ancre": "start", "base": "", "fond": "#000", "opacite": 1.0})
-    return textes, formes
+    va(arbre(svg), ID, {"corps": 16.0, "graisse": 400.0, "ancre": "start", "base": "", "fond": "#000", "opacite": 1.0, "trait": "none", "ep": 1.0})
+    return textes, formes, traits
 
 
 def juger(svg: str, places, tolerance: float = TOLERANCE) -> list:
     """[« faute »] d'une composition (son ``<svg viewBox=…>``), à la plus serrée de ses ``places`` (largeur, hauteur en px)."""
     x0, y0, l, h = map(float, _CADRE.search(svg).groups())
     k = min(min(pl / l, ph / h) for pl, ph in places)
-    textes, formes = relever(svg)
+    textes, formes, traits = relever(svg)
     out = []
     for i, (rang, t, corps, a, droit, e) in enumerate(textes):
         d = max(x0 - a[0], a[2] - x0 - l, y0 - a[1], a[3] - y0 - h) * k
@@ -229,4 +280,11 @@ def juger(svg: str, places, tolerance: float = TOLERANCE) -> list:
             dx, dy = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
             if r > rang and dx > 0 and dy > 0 and dx * dy > COUVERT * aire:
                 out.append(f"« {t} » couvert à {100 * dx * dy / aire:.0f} % par un {quoi}")
+        sur = [(ep, sum(_dedans(a, p, q) for p, q in zip(pts, pts[1:]))) for r, b, pts, ep in traits
+               if r > rang and b[0] < a[2] and b[2] > a[0] and b[1] < a[3] and b[3] > a[1]]
+        encre_ = sum(ep * d for ep, d in sur)
+        if encre_ > COUVERT * aire:
+            out.append(f"« {t} » couvert à {min(100, 100 * encre_ / aire):.0f} % par un trait")
+        elif any(ep * k >= TRAIT_VU and d > TRAVERSE * min(a[2] - a[0], a[3] - a[1]) for ep, d in sur):
+            out.append(f"« {t} » traversé par un trait peint après lui")
     return out

@@ -1226,6 +1226,11 @@ def vues(res: Dict, opt: Optional[Options] = None) -> List[Tuple[str, str, Dessi
     return [(cle, titre, fn(res, opt)) for cle, titre, fn in VUES[res["config"]]]
 
 
+def _etiquette_seule(p: Dict) -> bool:
+    """Un texte, ou un groupe qui ne porte qu'un texte et son fond (une cote porte aussi ses lignes)."""
+    return p["t"] == "text" or (p["t"] == "g" and all(q["t"] == "rect" or _etiquette_seule(q) for q in p["enfants"]))
+
+
 def vue_principale(res: Dict, texte: float = 1.0) -> Optional[Tuple[str, str, Dessin]]:
     """La vue principale d'un résultat (l'écran : la vue « Assemblage » d'un gabarit), ses textes multipliés par ``texte`` ;
     None pour un refus."""
@@ -1233,7 +1238,12 @@ def vue_principale(res: Dict, texte: float = 1.0) -> Optional[Tuple[str, str, De
         return None
     o = options_schemas()
     cle, titre, fn = VUES[res["config"]][0]
-    return cle, titre, fn(res, OptionsTexte(lvl=o.lvl, interactive=o.interactive, cartouche=o.cartouche, realiste=o.realiste, texte=texte))
+    d = fn(res, OptionsTexte(lvl=o.lvl, interactive=o.interactive, cartouche=o.cartouche, realiste=o.realiste, texte=texte))
+    # (l'écran) les étiquettes — un texte, son fond — après tous les traits, ceux des cotes compris : la ligne d'attache d'une cote passait
+    # sur « N = 40 kN », l'axe A–A sur « pleine pénétration »
+    etiquettes = [p for p in d.corps + d.cotes if _etiquette_seule(p)]
+    d.corps, d.cotes = [p for p in d.corps if not _etiquette_seule(p)], [p for p in d.cotes if not _etiquette_seule(p)] + etiquettes
+    return cle, titre, d
 
 
 def svg(dessin: Dessin, identifiant: str = "sdr") -> str:

@@ -57,21 +57,38 @@ l'œil ».
 
 Ce qui a été décidé, dessin par dessin :
 
+- **Partout : les traits d'abord, les noms ensuite.** Un texte se peint APRÈS tous les traits, ceux des autres textes compris : l'axe d'un
+  objectif, la ligne d'attache d'une cote, une déformée passent derrière lui, jamais dessus. Là où il n'a pas de fond, un détour blanc
+  interrompt le trait (`paint-order`). Les dessins du kit (cornière, assemblages, garde-corps) sont remis dans cet ordre à l'écran, sans
+  toucher leur schéma : `api_web/dessin_kit.py`, `noms_dessus`.
 - **Choix de profilé, poutre bois** : les cotes courtes s'écrivent à côté de leur ligne ; les charges montent d'un étage quand elles
-  se superposent ; un appui, un maintien, un nom de cas long ont leur place avant les valeurs.
-- **Flambement** : « z » du croquis hors de la cornière ; la désignation des courbes avec leur indice (a₀) ; N_Ed tel que tapé.
+  se superposent ; un appui, un maintien, un nom de cas long ont leur place avant les valeurs. La section : la feuille s'élargit pour le
+  nom de la famille, plus large qu'un profilé haut et mince. Une grande réaction s'écarte de l'appui plutôt que de sortir de la feuille.
+  Une limite de flèche DÉPASSÉE s'écrit au-delà des déformées, un filet jusqu'à elle ; au téléphone, « L/300 » seul contre son tireté : la
+  légende dit sa valeur.
+- **Flambement** : « z » du croquis hors de la cornière ; la désignation des courbes avec leur indice (a₀) ; N_Ed tel que tapé ; « Euler
+  1/λ² » est une place prise pour le nom d'un point, et ce nom reste contre son point, à gauche quand les courbes se serrent à droite.
 - **Section béton** : la vue « Toutes » dessine chaque section SANS ses cotes (elles se lisent sur sa vue) ; les efforts dessous, tels
   que tapés.
 - **Dalle, prédalle** : la marge d'une cote verticale vient de la longueur de son texte ; les légendes se replient à la largeur de la
   coupe ; les hauteurs de texte des deux coupes sont les mêmes.
 - **Rigidité du sol** : les phrases sous les graphiques sont ôtées (elles répétaient la légende) ; au téléphone, la colonne des noms de
-  couches descend sous la coupe ; les traits de la nappe et de l'assise prennent leur place avant les valeurs.
-- **Âge du béton** : une étiquette sur une ou deux lignes ; la date de l'objectif au dixième supérieur, comme le résultat.
-- **Taux d'armature, armatures, enrobage, catalogue** : au téléphone, la feuille rend sa marge au dessin.
+  couches descend sous la coupe ; les traits de la nappe et de l'assise prennent leur place avant les valeurs ; une semelle posée au
+  terrain monte au-dessus de lui avec sa pression, la marge du haut les suit ; une couche mince garde son module, une couche haute son nom
+  entier (trois lignes) ; les numéros des zones de Robertson sont au-dessus de leur panneau, la courbe I_c passait dessus.
+- **Âge du béton** : une étiquette sur une ou deux lignes, « f_ck » avec son indice ; la date de l'objectif au dixième supérieur, comme le
+  résultat.
+- **Taux d'armature, armatures, enrobage, catalogue** : au téléphone, la feuille rend sa marge au dessin. Les axes principaux d'une
+  cornière s'arrêtent où s'arrêtent y-y et z-z : « v » passait sur « b = 100 ».
 - **Soudures** : les ENCARTS de la page (l'élévation, la coupe des deux plats), la légende des efforts, les flèches de charge et de flux
   sont des places prises ; le nom « G » a sa liste de places. Un gabarit (platine, tube, gousset) écrit ses efforts sous le nom et la
-  valeur de leur champ : la vue de face d'un profilé disait « V_y = 60 kN » là où la phrase disait « Vz +60 · Vy +35,5 ».
-- **Fondation de grue** : les cotes de la platine et des plots s'étagent ; les textes de l'interface ferme se replient.
+  valeur de leur champ : la vue de face d'un profilé disait « V_y = 60 kN » là où la phrase disait « Vz +60 · Vy +35,5 ». Ni le taux ni
+  « G » ne se posent sur la flèche d'un symbole de soudure. La note du garde-corps, qui prend cette vue pour la soudure d'un montant, en profite.
+- **Fondation de grue** : les cotes de la platine et des plots s'étagent ; les textes de l'interface ferme se replient ; la valeur du
+  classeur se pose d'un côté ou de l'autre de son tireté, à l'écran seulement (la note garde ses dessins au trait près).
+- **Générateur SAF, la carte des armatures** : les repères des renforts prennent chacun une place libre, le long de leurs barres puis à
+  leur bord, du côté du milieu de la dalle ; trop pour la feuille (24 renforts au téléphone), tous s'écrivent « R21 » au lieu de
+  « R21 · 6 Ø12 », comme dans la note : la fenêtre « Principe d'armatures » dit leurs barres.
 - **Bibliothèque** : poutre continue, une réaction par étage quand deux appuis sont proches ; enrobages, tablette debout, le croquis
   au-dessus de la feuille de calcul ; sections, les noms « y » et « z » restent dans la vue quand on zoome (`data-sq-glisse`).
 
@@ -83,15 +100,20 @@ Ce qui a été décidé, dessin par dessin :
   ouvert au PC, à la tablette, au téléphone, avec Inter ; les cas construits aussi avec une police de secours (DejaVu Sans), au PC et au
   téléphone. Sont jugés : les vues qu'aucun autre état n'a montrées trait pour trait, les dessins des cadres et des fenêtres, et, au
   premier et au dernier état, le plein écran et une fenêtre de PC étroite (1 240 × 800). Chaque module joue les TÉMOINS du
-  juge, à un format (il tourne d'un module à l'autre) : un texte cloné et décalé de 0,3 em, un fond peint après un texte, une tache de sa couleur dessous, un texte rapetissé, un texte
-  poussé dehors — chacun doit rougir. Un module s'ouvre UNE fois : la même page passe du PC à la tablette, au téléphone, puis à la
-  police de secours, par les commandes que Playwright donne lui-même au navigateur.
+  juge, à un format (il tourne d'un module à l'autre) : un texte cloné et décalé de 0,3 em, un fond peint après un texte, une tache de sa
+  couleur dessous, un texte rapetissé, un texte poussé dehors — chacun doit rougir. Un module s'ouvre UNE fois : la même page passe du PC
+  à la tablette, au téléphone, puis à la police de secours, par les commandes que Playwright donne lui-même au navigateur.
 - **Les gestes**, au premier état de chaque module et à chaque format : une pièce cliquable de chaque sorte (une armature, une cote qui se
   tape, un profilé, un champ, le prix d'un poste) se touche où l'œil la voit, son clic répond ; le zoom agrandit et garde la composition.
 - **Regarder, essayer** : `DESSINS_PHOTOS=1` garde la photo de chaque dessin jugé ; `DESSINS_ETATS='-dur-|-ref-00$'` ne joue que ces états ;
   `DESSINS_BREF=1`, les vues aux trois formats seulement (ni plein écran, ni fenêtre étroite, ni police de secours).
-- **Sans navigateur** : `tests/test_dessins_ecran.py` — la taille de chaque texte de chaque composition, les mêmes pièces d'une
-  composition à l'autre, les copies nommées (seuils, encarts, corps), les cas qui ont coûté, et les mutations.
+- **Sans navigateur** : `tests/test_dessins_ecran.py` — la taille de chaque texte de chaque composition ; LES BOÎTES DES LETTRES
+  (`tests/boites_dessin.py`) : l'encre de chaque texte, avec les vraies lettres d'Inter (`tests/donnees/inter_lettres.json`), à la place la plus
+  serrée de sa composition — aucun n'en touche un autre, ne sort, n'est couvert par une forme ni TRAVERSÉ par un trait, même fin, peints
+  après lui ; les mêmes pièces d'une composition à l'autre, les copies nommées (seuils, encarts, corps), les cas qui ont coûté, et les
+  mutations. Ce juge passe sur TOUS les états en quelques minutes : il a trouvé, sur des cas de référence, ce que les états construits ne
+  serraient pas (la mesure datée, § C). Il ne voit ni une lettre perdue sur sa couleur, ni un texte oblique contre un autre, ni un bouton
+  de la page posé dessus : le pixel reste le dernier mot.
 
 Un cas construit nouveau s'ajoute à `DURS` ; une saisie que le moteur refuse fait rougir la suite.
 

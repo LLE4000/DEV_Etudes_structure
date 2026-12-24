@@ -150,8 +150,9 @@ def _cote_h(ext: _Etendue, x1, x2, y, texte, taille, attache=None) -> str:
     return out
 
 
-def _cote_v(ext: _Etendue, x, y1, y2, texte, taille, attache=None) -> str:
-    """Une cote verticale : le nombre tourné le long de la ligne, à sa gauche."""
+def _cote_v(ext: _Etendue, x, y1, y2, texte, taille, attache=None, a_part: bool = False):
+    """Une cote verticale : le nombre tourné le long de la ligne, à sa gauche ; ``a_part`` : (la ligne, le nombre détouré), pour le
+    peindre après les rappels qui le traversent."""
     t, ep = 0.3 * taille, 0.065 * taille
     out = ""
     if attache is not None:
@@ -161,9 +162,10 @@ def _cote_v(ext: _Etendue, x, y1, y2, texte, taille, attache=None) -> str:
     w = _large(texte, taille)
     ext.boite(xt - taille, min(y1 - 1.2 * t, ym - w / 2), x + t, max(y2 + 1.2 * t, ym + w / 2))
     out += (_ligne(x, y1 - 1.2 * t, x, y2 + 1.2 * t, COTE, ep) + _ligne(x - t, y1 + t, x + t, y1 - t, ENCRE, 1.15 * ep)
-            + _ligne(x - t, y2 + t, x + t, y2 - t, ENCRE, 1.15 * ep)
-            + _txt(None, xt, ym, texte, taille, "middle", DOUX, 500, extra=f' transform="rotate(-90 {_f(xt)} {_f(ym)})"'))
-    return out
+            + _ligne(x - t, y2 + t, x + t, y2 - t, ENCRE, 1.15 * ep))
+    nombre = _txt(None, xt, ym, texte, taille, "middle", DOUX, 500,
+                  extra=f' transform="rotate(-90 {_f(xt)} {_f(ym)})"' + (CB._detour(taille) if a_part else ""))
+    return (out, nombre) if a_part else out + nombre
 
 
 # ============================================================ le rangement des repères d'un côté de la poutre
@@ -474,7 +476,8 @@ def _une_coupe(res: Dict, q: Dict, motif: str, grossi: float = 1.0) -> Dict:
         cotes += _cote_v(ext, -1.25 * F, Y(sec["hg"]), h, _cm(sec["hg"]), f, attache=-3 * u)
     if sec["bd"]:
         cotes += _cote_h(ext, xd, b_tot, yb, _cm(sec["bd"]), f, attache=h + 3 * u)
-        cotes += _cote_v(ext, b_tot + 1.9 * F, Y(sec["hd"]), h, _cm(sec["hd"]), f, attache=b_tot + 3 * u)
+        ligne_hd, nombre_hd = _cote_v(ext, b_tot + 1.9 * F, Y(sec["hd"]), h, _cm(sec["hd"]), f, attache=b_tot + 3 * u, a_part=True)
+        cotes += ligne_hd
     cotes += _cote_v(ext, -(3.0 * F if sec["bg"] else 1.6 * F), 0, h, f"h = {_cm(sec['h'])}", f, attache=-3 * u)
     cotes += _txt(ext, xg, -0.75 * F, f"c = {_cm(sec['c'])}", f, "start", DOUX, 450)
     out.append(f'<g class="pc beton" data-sel="beton">{beton}{cotes}</g>')
@@ -550,6 +553,8 @@ def _une_coupe(res: Dict, q: Dict, motif: str, grossi: float = 1.0) -> Dict:
              f'stroke-width="{_f(0.65 * u)}"/><circle class="rp" cx="{_f(xa + 1.2 * u)}" cy="{_f(cible)}" r="{_f(1.3 * u)}" fill="{COTE}"/>'
              + _bulle(ext, x_bulle, yt, numero, F) + _txt(ext, x_bulle + 0.98 * F, yt + 0.35 * F, _esc(texte), F, "start", ENCRE, 600, "an"))
         out.append(f'<g class="pc {"barre" if cle.startswith("b") else "cadre"}" data-sel="{cle}">{g}</g>')
+    if sec["bd"]:                                 # (le nombre de la cote que les rappels traversent : après eux, détouré)
+        out.append(f'<g class="pc beton" data-sel="beton">{nombre_hd}</g>')
 
     # ---- le titre de la coupe, où elle vaut, ses étriers
     titre = (f'<text x="{_f(xg)}" y="{_f(-2.3 * F)}" font-size="{_f(1.1 * F)}" fill="{ENCRE}" font-weight="700">{q["cle"]}–{q["cle"]}'

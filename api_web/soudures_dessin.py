@@ -646,6 +646,9 @@ def _efforts(out: List[str], pe: Peintre, sc: Dict, cas: Dict, par: Dict, k: flo
         R, d = lc["point"], lc["direction"]
         out.append(pe.ligne((R[0] - d[0] * ext, R[1] - d[1] * ext), (R[0] + d[0] * ext, R[1] + d[1] * ext),
                             f'stroke="{ROUGE}" stroke-width="1" stroke-dasharray="9 4 2 4" opacity=".7" vector-effect="non-scaling-stroke"'))
+    hp = sc.get("hors_plan")
+    if hp and hp.get("axe_neutre"):                                # (son trait avant les étiquettes : il passait sur « Mz,G » et sur le bras)
+        out.append(pe.ligne(*hp["axe_neutre"], 'stroke="#5B4A8A" stroke-width="1.2" stroke-dasharray="10 4 2 4" vector-effect="non-scaling-stroke"'))
     b = sc.get("bras")
     lab = par.get("bras")
     if b and lab:
@@ -704,10 +707,7 @@ def _efforts(out: List[str], pe: Peintre, sc: Dict, cas: Dict, par: Dict, k: flo
                       + pe.ligne((P[0] - q, P[1] + q), (P[0] + q, P[1] - q), f'stroke="{TEAL}" stroke-width="1.5" vector-effect="non-scaling-stroke"'))
         out.append(f'<g data-sd-station="{C.esc(st["cordon"])}:{st["k"]}" data-sd-fiche="station:{st["k"]}" data-sd-nom="flèche {st["k"] + 1}" role="button" '
                    f'aria-label="Flux au point {st["k"] + 1}">{pe.cercle(P, 12, "fill=" + chr(34) + "transparent" + chr(34))}{h}</g>')
-    hp = sc.get("hors_plan")
     if hp and hp.get("axe_neutre"):
-        p1, p2 = hp["axe_neutre"]
-        out.append(pe.ligne(p1, p2, 'stroke="#5B4A8A" stroke-width="1.2" stroke-dasharray="10 4 2 4" vector-effect="non-scaling-stroke"'))
         lab = par.get("axe:neutre")                    # (placé par la scène, comme les noms des faces)
         if lab:
             out.append(pe.texte((lab["x"], lab["y"]), C.esc(lab["texte"]), 11.5, 'fill="#5B4A8A" font-weight="650"', halo=True))

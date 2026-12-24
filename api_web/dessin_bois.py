@@ -328,7 +328,7 @@ def poutre(ident: str, r: Dict, F: Feuille = LARGE) -> str:
     # la mi-portée, la portée
     out += _ligne(xm, yv - HV - 12, xm, ym + HM + 6, COTE, 0.8, "6 4") + _txt(xm + 6, yv - HV - 1, "L/2", 13, "start", COTE, halo=True)
     yc = ym + HM + 56
-    out += (_ligne(x1, y_a + 30, x1, yc + 6, COTE, 0.6, "4 3") + _ligne(x2, y_a + 30, x2, yc + 6, COTE, 0.6, "4 3")
+    out += (_ligne(x1, y_r + 8, x1, yc + 6, COTE, 0.6, "4 3") + _ligne(x2, y_r + 8, x2, yc + 6, COTE, 0.6, "4 3")      # (sous la réaction)
             + _cote_h(x1, x2, yc, f"L = {C.fr(geo['L_mm'], 0)}", 16))
     # la combinaison qui gouverne, écrite avec ses termes (ceux du moteur)
     if comb["cle"] == "G":
@@ -350,6 +350,15 @@ def _rapport(x) -> str:
     """« L/610 » : la flèche rapportée à la portée (le moteur donne L/w ; l'écriture : ``fleche.rapport``, « L/> 100 000 »
     au-delà) ; rien sans flèche vers le bas."""
     return FL.rapport(x)
+
+
+def _bord(xs, ya, yb, y: float, x: float) -> float:
+    """Jusqu'où les deux déformées vont vers la droite à la hauteur ``y`` et dessous (l'ordonnée descend) ; ``x`` : au moins."""
+    for ys in (ya, yb):
+        for (x0, y0), (x1, y1) in zip(zip(xs, ys), zip(xs[1:], ys[1:])):
+            if y0 >= y:
+                x = max(x, x1 if y1 >= y else x0 + (x1 - x0) * (y0 - y) / (y0 - y1))
+    return x
 
 
 def deformee(ident: str, r: Dict, F: Feuille = LARGE) -> str:
@@ -378,22 +387,35 @@ def deformee(ident: str, r: Dict, F: Feuille = LARGE) -> str:
         DF.barrer(P, list(zip(xs, [y0 + w * f for w in cb[cle]])), 4.0)
     DF.barrer(P, [(xm, y0), (xm, y0 + bas * f)])
     xa, xb = x1 + LARGEUR / 3, x1 + 2 * LARGEUR / 3
-    limites = sorted([(y0 + fl["lim_inst"] * f, f"{FL.limite(fl['n_inst'])} = {_v(fl['lim_inst'], 1)} mm", ARDOISE),
-                      (y0 + fl["lim_fin"] * f, f"{FL.limite(fl['n_fin'])} = {_v(fl['lim_fin'], 1)} mm", ROUGE)], key=lambda t: t[0])
-    for y, _t, _c in limites:
+    limites = sorted([(y0 + fl["lim_inst"] * f, FL.limite(fl["n_inst"]), f" = {_v(fl['lim_inst'], 1)} mm", ARDOISE),
+                      (y0 + fl["lim_fin"] * f, FL.limite(fl["n_fin"]), f" = {_v(fl['lim_fin'], 1)} mm", ROUGE)], key=lambda t: t[0])
+    for y, *_reste in limites:
         DF.barrer(P, [(xa, y), (xb, y)])
-    y_txt = -1e9
-    for (y, t, couleur), dy in zip(limites, (-5.0, 15.0)):
+    y_txt, noms = -1e9, ""
+    for (y, court, valeur, couleur), dy in zip(limites, (-5.0, 15.0)):
         out += _ligne(xa, y, xb, y, couleur, 1.3, "7 4")
         y_txt = max(y + 5, y_txt + 17)
-        q = P.placer(t, 13, [(xb + 8, y_txt, "start"), (xm + 7, y + dy, "start"), (xm - 7, y + dy, "end"), (xa - 8, y_txt, "end")], gras=True)
-        out += _txt(q.x if q else xb + 8, q.y if q else y_txt, t, 13, q.ancre if q else "start", couleur, True, halo=True)
+        # (une limite DÉPASSÉE : les déformées descendent sous elle et traversent la place au bout de son tireté — son texte va au-delà
+        #  d'elles, à sa hauteur, un filet jusqu'à lui ; pas la place, comme au téléphone : « L/300 » seul, contre le tireté — la légende dit
+        #  sa valeur ; à défaut, sur elles, détouré)
+        dehors = _bord(xs, [y0 + w * f for w in cb["w_inst"]], [y0 + w * f for w in cb["w_net_fin"]], y_txt - 15, xb) + 9
+        places = [(xb + 8, y_txt, "start"), (xm + 7, y + dy, "start"), (xm - 7, y + dy, "end"), (xa - 8, y_txt, "end")]
+        for t in (court + valeur, court):
+            q = P.placer(t, 13, places + ([(dehors, y_txt, "start")] if dehors + C.largeur_ecran(t, 13, True) <= F.largeur - 2 else []), gras=True)
+            if q:
+                break
+        t = t if q else court + valeur
+        x, yt, ancre = (q.x, q.y, q.ancre) if q else places[0]
+        if x == dehors:
+            out += _ligne(xb, y, dehors - 4, y, couleur, 0.7, "1.5 3")
+        noms += _txt(x, yt, t, 13, ancre, couleur, True, halo=True)
     # les déformées
     for cle, couleur in (("w_inst", ARDOISE), ("w_net_fin", ROUGE)):
         out += _poly(list(zip(xs, [y0 + w * f for w in cb[cle]])), "none", couleur, 2.4, ferme=False)
     out += _ligne(xm, y0 + 8, xm, y0 + bas * f + 12, COTE, 0.8, "6 4")
     for w, couleur in ((fl["w_inst"], ARDOISE), (fl["w_net_fin"], ROUGE)):
         out += f'<circle cx="{_f(xm)}" cy="{_f(y0 + w * f)}" r="3.4" fill="#FFFFFF" stroke="{couleur}" stroke-width="1.8"/>'
+    out += noms                                                   # (après les déformées : elles passaient sur le texte des limites)
     # les valeurs, en légende : la flèche, son « L/n », sa limite, son taux
     vs = {v["cle"]: v for v in r["verifications"]}
     yg = y0 + bas * f + 44

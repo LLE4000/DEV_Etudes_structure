@@ -407,10 +407,12 @@ La règle, la méthode et les décisions : `docs/site/DESSINS_ECRAN.md` ; la mes
   rejouent avec une police de secours. À chaque module, cinq TÉMOINS prouvent que le juge voit (un texte cloné et décalé de 0,3 em, un
   fond peint après un texte…) ; au premier état, une pièce cliquable de chaque sorte répond et le zoom garde la composition. Découpé par
   module (`outils/parcours_parallele.py`).
-- **Sans navigateur**, `tests/test_dessins_ecran.py` : la taille de chaque texte de chaque composition, les mêmes pièces d'une composition
-  à l'autre, la vignette, les copies nommées entre Python, CSS et JavaScript, les cas qui ont coûté ; ses mutations dans la suite même.
+- **Sans navigateur**, `tests/test_dessins_ecran.py` : la taille de chaque texte de chaque composition ; les boîtes des lettres
+  (`tests/boites_dessin.py`, les vraies lettres d'Inter) — aucun texte n'en touche un autre, ne sort du dessin, n'est couvert ni traversé
+  par un trait peint après lui ; les mêmes pièces d'une composition à l'autre, la vignette, les copies nommées entre Python, CSS et
+  JavaScript, les cas qui ont coûté ; ses mutations dans la suite même.
 - **Une suite qui lit un dessin** passe par `tests/compositions_dessin.py` : un dessin porte jusqu'à trois compositions, un trait s'y
   compte sur UNE (`pc`), une phrase repliée s'y relit d'un trait (`phrases`).
 
-    /usr/bin/python3.12 tests/test_dessins_ecran.py             # deux à trois minutes ; « … bois sol » : ces modules
+    /usr/bin/python3.12 tests/test_dessins_ecran.py             # trois à quatre minutes ; « … bois sol » : ces modules ; « … mutations » : elles seules
     /usr/bin/python3.12 tests/etats_dessins_ecran.py --liste    # les états que le harnais ouvre

@@ -11,6 +11,7 @@ tel quel.
 
 Rien n'est calculé ici : ni une cote, ni un effort.
 """
+import re
 from dataclasses import replace
 from typing import Callable, Optional, Sequence, Tuple
 
@@ -67,6 +68,31 @@ def _echelle(dessin, places: Sequence[Tuple[float, float]]) -> float:
     return min(min(pl / l, ph / h) for pl, ph in places)
 
 
+_BALISE = re.compile(r"<(/?)(\w+)([^>]*)>")
+_ETIQUETTE = re.compile(r'\sclass="(?:dl|fzl|scg|ef|pg|gp|gb|lgd)\b')          # les étiquettes du kit : un nombre, un nom, un bouton et leur fond
+
+
+def noms_dessus(svg: str) -> str:
+    """Le même dessin, ses nombres et ses noms peints après TOUS ses traits : la ligne d'attache d'une cote passait sur le nombre d'une
+    autre, une hachure sur un effort. Chacun garde les groupes qui le portaient : leurs classes font son style, leurs ``data-…`` son geste."""
+    i, j = svg.find("</style>") + 8, svg.rfind("</svg>")
+    if i < 8:
+        i = svg.index(">", svg.index("<svg")) + 1
+    groupes, formes, noms, debut, prise = [], [], [], i, None
+    for m in _BALISE.finditer(svg, i, j):
+        if m[1]:
+            groupes.pop()
+            if prise == len(groupes):                             # (l'étiquette se ferme : elle part, sous ses groupes)
+                noms.append("".join(groupes) + svg[debut:m.end()] + "</g>" * prise)
+                debut, prise = m.end(), None
+        elif not m[3].endswith("/"):
+            if prise is None and (m[2] == "text" or m[2] == "g" and _ETIQUETTE.search(m[3])):
+                formes.append(svg[debut:m.start()])
+                debut, prise = m.start(), len(groupes)
+            groupes.append("<g" + "".join(re.findall(r'\s(?:class|data-[\w-]+|transform)="[^"]*"', m[3])) + ">" if prise is None else "")
+    return svg[:i] + "".join(formes) + svg[debut:j] + "".join(noms) + svg[j:]
+
+
 def composition(dessin, rendre: Callable[..., str], ident: str, places: Sequence[Tuple[float, float]],
                 refaire: Optional[Callable[[float, bool], object]] = None) -> str:
     """Le dessin pour ces ``places`` : tel quel s'il s'y lit, sinon grandi jusqu'à ce que son plus petit texte y fasse 9 px.
@@ -100,6 +126,8 @@ def compositions(ident: str, titre: str, dessin, rendre: Callable[..., str], ref
     seul = rendre(dessin, ident)
     if ET is None or not seul.lstrip().startswith("<svg"):
         return seul
+    peindre, rendre = rendre, lambda d, ident: noms_dessus(peindre(d, ident))
+    seul = noms_dessus(seul)
     if all(DF.taille(seul, places) >= DF.PETIT for places in DF.FEUILLES):
         return seul
     large, debout, etroit = (composition(dessin, rendre, f"{ident}_{n}", places, refaire) for n, places in zip("lme", DF.FEUILLES))

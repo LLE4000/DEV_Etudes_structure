@@ -8,15 +8,16 @@
    construits (tests/etats_dessins_ecran.py), ceux des fenêtres de calcul et des cadres compris ; les cas construits sont acceptés par
    le moteur.
    LES BOÎTES DES LETTRES (tests/boites_dessin.py) : chaque texte de chaque composition, à sa place — aucun n'en touche un autre, ne sort
-   du dessin, n'est couvert par une forme peinte après lui.
+   du dessin, n'est couvert par une forme ni traversé par un trait peints après lui.
 3. LES COMPOSITIONS d'un dessin : le même dessin (les mêmes pièces cliquables, les mêmes cotes), des identifiants à elles, chaque
    motif trouvé dans la sienne ; la vignette n'en garde qu'une.
 4. LES CAS QUI ONT COÛTÉ : la poutre continue 8 + 2 m (« R_B » sur « R_C »), le gousset par défaut (le taux sur le nom de la charge),
-   le profilé soudé (« V_y » de la saisie et « V_y » du joint).
+   le profilé soudé (« V_y » de la saisie et « V_y » du joint), l'attache d'une cote du kit sur le nombre d'une autre.
 5. LES MUTATIONS : chaque contrôle rougit quand on casse ce qu'il garde.
 
     /usr/bin/python3.12 tests/test_dessins_ecran.py                 (deux à trois minutes)
     /usr/bin/python3.12 tests/test_dessins_ecran.py bois sol        (la section 2 et la section 3 sur ces modules)
+    /usr/bin/python3.12 tests/test_dessins_ecran.py mutations       (les sections 4 et 5, sur les dessins de deux modules)
 
 Les dessins partagés avec une note (cornière, assemblages, garde-corps, plancher) tiennent leur taille par ``acier/etiquettes.py`` et
 ``plancher/charges/dessin.py``, la carte du Générateur SAF ses étiquettes par ``api_web/dessin_saf.Etiquettes`` (part E2 de la même étape) :
@@ -183,6 +184,10 @@ def petits(svg, seuil=DF.PETIT - 0.05, places=None):
     return sorted({(round(px, 1), t) for px, t in tailles(svg, places) if px < seuil})
 
 
+# {module : pourquoi} des dessins dont un trait fin passe encore sur un texte : la file de ces traits est dans un fichier d'une autre part
+TRAVERSES = {"saf": "la carte peint ses traits et ses noms dans api_web/dessin_saf.py (part E2)"}
+
+
 def genes(svg, places=None, vus={}):
     """[ce que le juge des boîtes trouve] dans chaque composition d'un dessin, à ses places ; un même dessin n'est jugé qu'une fois."""
     out = []
@@ -268,6 +273,8 @@ def sur_leur_toile(ident, etat):
 
 
 def main(modules):
+    seules = modules == ["mutations"]
+    modules = ["poutre", "enrobage"] if seules else modules
     print("— 1. les copies nommées")
     chk("les seuils des deux juges, la taille mini, le seuil du téléphone, les encarts, la barre, la réserve et le corps se tiennent", not copies(), copies())
 
@@ -295,17 +302,20 @@ def main(modules):
         else:
             chk(f"{cle} : aucun texte sous 9 px, au PC, à la tablette, au téléphone ({len(l)} dessins)", not faux, faux[:10])
             faux = sorted({f"{n} : {f}" for n, s, places in (toiles if cle == "soudures" else [(n, s, None) for n, s in l]) for f in genes(s, places)})
-            dit = f"{cle} : aucun texte n'en touche un autre, ne sort du dessin, n'est couvert — les boîtes des lettres, chaque composition à sa place"
+            dit = f"{cle} : aucun texte n'en touche un autre, ne sort du dessin, n'est couvert ni traversé — les boîtes des lettres, chaque composition à sa place"
             if cle == "saf" and not hasattr(DSAF, "Etiquettes"):
                 print(f"..   {dit} : {len(faux)} — les étiquettes de la carte attendent la part E2 (api_web/dessin_saf.py)")
             else:
-                chk(dit, not faux, "\n".join(faux[:12]))
+                traverses = [f for f in faux if "traversé" in f] if cle in TRAVERSES else []
+                if traverses:
+                    print(f"..   {cle} : {len(traverses)} textes traversés d'un trait fin — {TRAVERSES[cle]} : {'; '.join(traverses[:4])}")
+                chk(dit, len(faux) == len(traverses), "\n".join(f for f in faux if f not in traverses)[:2000])
         hors = ailleurs.get(cle, {})
         if hors:
             faux = [f"{n} : « {t} » {px} px" for s, (n, places) in hors.items() for px, t in petits(s, places=places)[:2]]
             chk(f"{cle} : aucun texte sous 9 px dans un dessin d'une fenêtre ou d'un cadre ({len(hors)} dessins)", not faux, faux[:10])
             faux = sorted({f"{n} : {f}" for s, (n, places) in hors.items() for f in genes(s, places)})
-            chk(f"{cle} : … ni aucun texte qui en touche un autre, sorte du dessin ou soit couvert", not faux, "\n".join(faux[:12]))
+            chk(f"{cle} : … ni aucun texte qui en touche un autre, sorte du dessin, soit couvert ou traversé", not faux, "\n".join(faux[:12]))
             l = l + [(n, s) for s, (n, _p) in hors.items()]
         mal = [f"{n} : {'; '.join(m)}" for n, s in l for m in [mal_composees(s)] if m]
         chk(f"{cle} : les compositions d'un dessin portent les mêmes pièces, des identifiants à elles", not mal, mal[:6])
@@ -331,12 +341,13 @@ def main(modules):
     print(f"..   toile serrée : plus petit texte {portables[0][0]:.1f} px ({portables[0][1]}) ; {sum(p < DF.PETIT - 0.05 for p, _n in portables)} dessins sur "
           f"{len(portables)} sous 9 px")
 
-    if modules:
+    if modules and not seules:
         return
     print("— 4. les cas qui ont coûté")
     chk("bibliothèque, poutre continue 8 + 2 m : « R_B » et « R_C », « M_B » et « M_C » ne se touchent pas", not poutre_huit_deux(), poutre_huit_deux())
     chk("soudures, gousset par défaut : le taux ne couvre pas le nom de la charge", not gousset(), gousset())
     chk("soudures, profilé sur platine : la vue de face écrit les efforts sous le nom et la valeur de leur champ", not profile(), profile())
+    chk("dessins du kit : l'attache d'une cote passe sous le nombre d'une autre ; chaque nombre garde ses groupes et ses gestes", not cotes_kit(), cotes_kit())
 
     print("— 5. les mutations")
     chk("mutation : un seuil du juge changé (VISIBLE 0,5) → rouge", bool(copies(juge=JUGE.replace("const VISIBLE = 0.85", "const VISIBLE = 0.5"))))
@@ -359,7 +370,31 @@ def main(modules):
         chk("mutation : la poutre 8 + 2 m sans la place libre → rouge", bool(poutre_huit_deux()))
     finally:
         PL.Placeur.libre = placer
-    chk("mutation : un identifiant commun à deux compositions → rouge", bool(mal_composees(s.replace('<svg class="dx-e"', '<svg id="commun" class="dx-e"').replace('<svg class="dx-l"', '<svg id="commun" class="dx-l"'))))
+    dessus, DK.noms_dessus = DK.noms_dessus, lambda svg: svg
+    try:
+        chk("mutation : les cotes du kit peintes dans l'ordre de leur schéma → rouge", bool(cotes_kit()))
+    finally:
+        DK.noms_dessus = dessus
+    chk("mutation : un identifiant commun à deux compositions → rouge", bool(mal_composees(re.sub(r'<svg class="dx-([le])', r'<svg id="commun" class="dx-\1', s))))
+
+
+def cotes_kit():
+    """Deux cotes du kit (assemblages, garde-corps, cornière) : la ligne d'attache de la seconde passe sur le nombre de la première."""
+    etiquette = '<g class="dl{}" transform="translate({} {})"><rect class="hit" x="-26" y="-12" width="52" height="15" fill="#fff"/><text text-anchor="middle" font-size="12">{}</text></g>'
+    svg = ('<svg viewBox="0 0 200 120"><style>.dm path{}</style><rect x="20" y="40" width="100" height="60" fill="#dde"/>'
+           '<g class="dm calc"><path class="ext" d="M20,40V10M120,40V10" stroke="#9db" stroke-width=".5" fill="none"/>'
+           '<path class="dln" d="M20,15H120" stroke="#123" stroke-width=".8" fill="none"/>' + etiquette.format(' ed" data-key="a', 70, 12, "a = 100") + "</g>"
+           '<g class="pc" data-sel="n" tabindex="0"><g class="dm"><path class="ext" d="M70,60V2" stroke="#9db" stroke-width=".8" fill="none"/>'
+           + etiquette.format("", 150, 100, "b 8") + "</g></g></svg>")
+    net = DK.noms_dessus(svg)
+    fautes = BD.juger(net, ((200.0, 120.0),))
+    for motif in ("<text[^>]*>[^<]*</text>", "<path[^>]*>", "<rect[^>]*>", 'data-key="[^"]*"'):
+        if sorted(re.findall(motif, svg)) != sorted(re.findall(motif, net)):
+            fautes.append(f"{motif} : perdu ou doublé")
+    for groupes in ('<g class="dm calc"><g class="dl ed" data-key="a"', '<g class="pc" data-sel="n"><g class="dm"><g class="dl"'):
+        if groupes not in net:
+            fautes.append(f"{groupes} : l'étiquette a perdu ses groupes")
+    return fautes
 
 
 def fautives(svg):
@@ -370,8 +405,11 @@ def fautives(svg):
     corps = float(re.search(r'font-size="([\d.]+)"', t).group(1))
     (x0, y0, x1, y1) = BD.relever(f'<svg viewBox="0 0 1 1">{t}</svg>')[0][0][3]
     pousse = lambda dx: t.replace("<text", f'<text transform="translate({dx:.2f} 0)"', 1)      # noqa: E731
+    xm = (x0 + x1) / 2
+    trait = f'<line x1="{xm:.2f}" y1="{y0 - corps:.2f}" x2="{xm:.2f}" y2="{y1 + corps:.2f}" stroke="#15181F" stroke-width="{0.06 * corps:.2f}"/>'
     return {"un texte cloné et décalé de 0,3 em": svg[:m.end()] + pousse(0.3 * corps) + svg[m.end():],
             "un fond blanc peint après un texte": svg[:m.end()] + f'<rect x="{x0:.2f}" y="{y0:.2f}" width="{(x1 - x0) / 2:.2f}" height="{y1 - y0:.2f}" fill="#ffffff"/>' + svg[m.end():],
+            "un trait fin peint après un texte, en travers": svg[:m.end()] + trait + svg[m.end():],
             "un texte poussé hors du dessin": svg[:m.start()] + pousse(-3e4) + svg[m.end():]}
 
 
