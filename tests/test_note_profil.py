@@ -1043,8 +1043,11 @@ chk("un L/… de plus de 999 s'écrit comme à l'écran, l'espace fine des milli
 # (second audit, 24/12/2026, le harnais suit : D1q et CA1 portent « Q d'un bloc », la règle de leurs valeurs exactes ; CIP suit la
 # charge placée travée par travée, 3,1151 mm et L/963,05 par l'énumération d'un cas par travée)
 D1_9, AX9 = "un débord droit de 2 m (flèche négative)", "une barre chargée sans charge transversale (flèche nulle)"
+# (24/12/2026, BARR-07 — le harnais SUIT : les charges qui couvraient la barre couvrent aussi le débord qui s'ajoute ; un débord NU
+# se saisit, les deux charges ramenées à la travée : les barres DG, D1 et LONG10D et leurs flèches sont celles d'avant)
+NU9 = lambda k_, v_: [(f"cas/{i_}/charges/0/{k_}", v_) for i_ in (0, 1)]          # noqa: E731
 BASE9 = {
-    "DG, un débord gauche de 1,50 m": (note(("nom", "DG"), ("debords/0", "1.5")),
+    "DG, un débord gauche de 1,50 m": (note(("nom", "DG"), ("debords/0", "1.5"), *NU9("a", "1.5")),
                                        "Flèche de service, en information : 7,9 mm (L/379, L = 2 × 1,50 m) sous G + Q, x = 0,00 m"),
     "CIP, une continue de 6 + 3 m, 120 kN à 7,50 m": (note(("nom", "CIP"), ("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"),
                                                           ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "7.5"), ("cas/1/charges/1/v", "120")),
@@ -1058,7 +1061,7 @@ BASE9 = {
                                                      ("combinaisons/exploitation_bloc", True)),
                                                 "Flèche de service, en information : 4,6 mm (L/1 099) sous G + Q, x = 2,11 m"),
 }
-SIGNE9 = {D1_9: note(("nom", "D1"), ("debords/1", "2")),
+SIGNE9 = {D1_9: note(("nom", "D1"), ("debords/1", "2"), *NU9("b", "6")),
           AX9: note(("nom", "AX"), ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50")),
           **{n_: e_ for n_, (e_, _l) in BASE9.items()}}
 DEB9, NUL9 = SIGNE9[D1_9], SIGNE9[AX9]
@@ -1262,6 +1265,12 @@ MISE9["la méthode historique seule"] = ([(MP.AIR_SERRE, False, (1, 2))], [(MP.A
 # à 0,5 (avec les taux) et 0,7 (sans) ; « l'Eurocode seul » et « R2 · ec3 » sans les taux restent à 0,2 (0,3 garde leur page)
 MISE9["la méthode historique seule"] = ([(0.9, False, (1, 2))], [(MP.AIR, False, (1, 2))])
 MISE9["PRS-C · historique"] = ([(0.5, False, (1, 2))], [(0.7, False, (1, 2))])
+# (24/12/2026, docs/acier/BARRES_ACIER.md § 9.4 — le test SUIT la note) « Non vérifiés » nomme les trous de boulons et le traînage de
+# cisaillement : une ligne de plus. Aucune note ne gagne de page ; les espaces de deux notes déjà resserrées, ou au bord de l'être, se
+# resserrent d'un ou deux dixièmes, et le récapitulatif de « R2 · ec3 » tombe entier sur sa page sans la règle 3 du kit
+MISE9["la méthode historique seule"] = ([(0.8, False, (1, 2))], [(0.8, False, (1, 2))])
+MISE9["PRS-C · historique"] = ([(0.5, False, (1, 2))], [(0.6, False, (1, 2))])
+MISE9["R2 · ec3"] = ([(1.0, False, (2, 0))], [(0.2, False, (1, 2))])
 
 
 def mise9(sortie):
@@ -1272,9 +1281,9 @@ def mise9(sortie):
 ecarts_mise9 = {n_: ((mise9(SORTIES[n_]), mise9(SORTIES_SANS[n_])), MISE9.get(n_)) for n_ in SORTIES
                 if (mise9(SORTIES[n_]), mise9(SORTIES_SANS[n_])) != MISE9.get(n_)}
 chk(f"la mise en page des {len(SORTIES)} notes de la suite, avec et sans les taux, barre par barre (l'air, le récapitulatif "
-    "entier, la page et la colonne de la conclusion), est celle d'avant la ligne de la flèche (adf7d2e), sauf « la méthode "
-    "historique seule » avec les taux : resserrée pour rester sur une page — au plus près depuis le 14/12/2026 (air 0,9), "
-    "comme « PRS-C · historique » (0,5 et 0,7)", not ecarts_mise9 and set(SORTIES) == set(MISE9), ecarts_mise9)
+    "entier, la page et la colonne de la conclusion), est celle d'avant la ligne de la flèche (adf7d2e), sauf deux notes "
+    "resserrées au plus près pour rester sur une page : « la méthode historique seule » (air 0,8) et « PRS-C · historique » "
+    "(0,5 et 0,6) — un dixième ou deux de plus depuis la ligne des trous de boulons (24/12/2026)", not ecarts_mise9 and set(SORTIES) == set(MISE9), ecarts_mise9)
 PG.recap_fin = lambda el, rv, sans: (lambda L: L[:-1] + [x for x in L if x[0].startswith(FLECHE9)] * 2 + L[-1:])(
     vrai_recap_fin9(el, rv, sans))
 P._RESULTATS.clear()
@@ -1366,6 +1375,7 @@ c10s = {n_: coupes10(ETATS[n_], SORTIES_SANS[n_]) for n_ in SORTIES_SANS}
 # entre dans la ligne qui se replie
 LONG10D = copy.deepcopy(LONG9)
 assert P.modifier(LONG10D, ["debords", "1"], "2") is None
+assert all(P.modifier(LONG10D, ["cas", str(i_), "charges", "0", "b"], "6") is None for i_ in range(4))
 S10D = (faire(LONG10D), faire(LONG10D, dict(INFOS, sans_taux=True)))
 c10l = [coupes10(LONG9, faire(LONG9)), coupes10(LONG9, faire(LONG9, dict(INFOS, sans_taux=True)))] + [coupes10(LONG10D, s_) for s_ in S10D]
 K1 = "une console comprimée (N + M non couvert)"

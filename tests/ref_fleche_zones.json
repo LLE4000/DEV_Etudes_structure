@@ -1,15 +1,15 @@
 {
  "titre": "Oracle de la flèche de service du choix de profilé, zone par zone (outils/oracle_fleche_zones.py)",
  "genere": {
-  "date": "2026-12-15 16:56",
-  "commit": "3d382b5",
+  "date": "2026-12-24 05:54",
+  "commit": "4cc580e",
   "python": "3.12.3",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
-  "duree_s": 7.4
+  "duree_s": 33.1
  },
- "empreinte_oracle_py": "c6f1c4af460703fe2efda9e89cec5fee7b0449e6d3f7785c45b9d5975ab9d127",
- "empreinte_resultats": "0c85c3869ae16eb02659674984bb98856be3ca05677d2fdb4f8be342e87844e3",
+ "empreinte_oracle_py": "add8d5c68c493ddfc71b4e9ee93bdea339ec9140666cb8fda4bedfb1c8edf704",
+ "empreinte_resultats": "31252d56b7ed19e892d8ae874690db6ab093cfc61d0807e5c116fb2bd8119058",
  "meta": {
   "E_N_mm2": 210000.0,
   "poids_volumique_kN_m3": 78.6,
@@ -816,6 +816,14 @@
     [
      "debords/1",
      "2"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
     ]
    ],
    "construction": null,
@@ -1029,6 +1037,14 @@
     [
      "debords/1",
      "3"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "4"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "4"
     ]
    ],
    "construction": null,
@@ -1238,6 +1254,14 @@
     [
      "debords/1",
      "3.5"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
     ]
    ],
    "construction": null,
@@ -1447,6 +1471,14 @@
     [
      "debords/0",
      "1.5"
+    ],
+    [
+     "cas/0/charges/0/a",
+     "1.5"
+    ],
+    [
+     "cas/1/charges/0/a",
+     "1.5"
     ]
    ],
    "construction": null,
@@ -1655,6 +1687,14 @@
     ],
     [
      "debords/0",
+     "2"
+    ],
+    [
+     "cas/0/charges/0/a",
+     "2"
+    ],
+    [
+     "cas/1/charges/0/a",
      "2"
     ]
    ],
@@ -1869,6 +1909,22 @@
     [
      "debords/1",
      "2"
+    ],
+    [
+     "cas/0/charges/0/a",
+     "1.5"
+    ],
+    [
+     "cas/1/charges/0/a",
+     "1.5"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "7.5"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "7.5"
     ]
    ],
    "construction": null,
@@ -2099,6 +2155,22 @@
     [
      "debords/1",
      "2"
+    ],
+    [
+     "cas/0/charges/0/a",
+     "2"
+    ],
+    [
+     "cas/1/charges/0/a",
+     "2"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "8"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "8"
     ]
    ],
    "construction": null,
@@ -2335,6 +2407,22 @@
     [
      "debords/1",
      "2.5"
+    ],
+    [
+     "cas/0/charges/0/a",
+     "1.5"
+    ],
+    [
+     "cas/1/charges/0/a",
+     "1.5"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "7.5"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "7.5"
     ]
    ],
    "construction": null,
@@ -4012,6 +4100,14 @@
     [
      "debords/0",
      "0.5"
+    ],
+    [
+     "cas/0/charges/0/a",
+     "0.5"
+    ],
+    [
+     "cas/1/charges/0/a",
+     "0.5"
     ]
    ],
    "construction": null,
@@ -4243,6 +4339,14 @@
     [
      "debords/1",
      "2"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "12"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "12"
     ]
    ],
    "construction": null,
@@ -6230,6 +6334,14 @@
     [
      "debords/1",
      "0.05"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
     ]
    ],
    "construction": null,
@@ -6439,6 +6551,14 @@
     [
      "debords/1",
      "0.1"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
     ]
    ],
    "construction": null,
@@ -6648,6 +6768,14 @@
     [
      "debords/1",
      "0.25"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
     ]
    ],
    "construction": null,
@@ -6857,6 +6985,14 @@
     [
      "debords/1",
      "0.5"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
     ]
    ],
    "construction": null,
@@ -7066,6 +7202,14 @@
     [
      "debords/1",
      "1"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
     ]
    ],
    "construction": null,
@@ -7275,6 +7419,14 @@
     [
      "debords/1",
      "3"
+    ],
+    [
+     "cas/0/charges/0/b",
+     "6"
+    ],
+    [
+     "cas/1/charges/0/b",
+     "6"
     ]
    ],
    "construction": null,

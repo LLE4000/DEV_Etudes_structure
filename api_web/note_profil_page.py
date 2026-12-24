@@ -113,7 +113,7 @@ def nom_dimensionnant(rv: Dict, insecable: bool = False) -> str:
     k, v = dimensionnante(rv)
     if v is None:
         return ""
-    quoi = M.METHODES[k] if k in M.METHODES else M.TITRE_AME
+    quoi = M.nom_methode(k, v)
     comb = v.get("combinaison") or ""
     return " · ".join(t for t in (quoi, M.minuscule(titre(v)), tenant(comb) if insecable else comb) if t)
 
@@ -340,10 +340,6 @@ def sans_bandeau(el: Dict, h: str) -> str:
     return h
 COURBES = "Courbes de flambement"            # la source des α d'un flambement : gardée quand la méthode en vérifie un
 FOURCHE = "appuis en fourche"                # dit une fois : par l'Eurocode 3, sinon par l'âme
-# « Non vérifiés » : ce que la barre de la note pourrait laisser croire couvert ; les autres limites du module (ses
-# modèles fixes, Mz d'une barre chargée — la torsion le dit —, les raidisseurs intermédiaires — l'âme le dit) : l'écran
-NON_VERIFIES_ECRAN = ("la torsion", "les raidisseurs intermédiaires", "la flexion d'axe faible", "un appui intermédiaire")
-TASSEMENTS = "les tassements d'appui"        # une barre continue seulement
 
 
 # une hypothèse gardée dont la fin est le calcul d'un chapitre : elle garde sa prémisse, le détail reste au chapitre
@@ -367,11 +363,9 @@ def indispensable(k: str, h: str, x: Optional[Dict] = None) -> bool:
 
 
 def non_verifies(el: Dict) -> str:
-    """« Non vérifiés : … » : les limites du module (``profil_mots.limites``) que cette barre pourrait laisser croire
-    couvertes (``NON_VERIFIES_ECRAN`` : les autres restent à l'écran)."""
-    continue_ = el["mode"] == "chargee" and len(el.get("travees") or ()) > 1
-    return "Non vérifiés : " + " ; ".join(t for t in M.limites(bool(el.get("prs"))) if not t.startswith(NON_VERIFIES_ECRAN)
-                                          and (t != TASSEMENTS or continue_)) + "."
+    """« Non vérifiés : … » : les limites du module que cette barre pourrait laisser croire couvertes (``profil_mots`` : la
+    phrase de l'écran)."""
+    return M.non_verifies(el, P.S.forme(el))
 
 
 def tri(el: Dict, rv: Dict) -> tuple:
@@ -399,7 +393,10 @@ def tri(el: Dict, rv: Dict) -> tuple:
                  indispensable(k, h, x) and not (classe_dite and h.startswith(CLASSE)))
                 for h in propres]
     a = rv["ame"]
-    if a["verifications"] or a["lieux"]:
+    t = a.get("torsion")                             # (24/12/2026) la torsion de l'Eurocode 3 (la méthode ELS seule) : ses hypothèses
+    for h in ([rv["torsion_tenue"]] if rv.get("torsion_tenue") else []) + (t["hypotheses"] if t else []):
+        out.append((_prefixe(COURT["ec3"], propre(h, NORMES["ec3"])), True))
+    if a["lieux"] or len(a["verifications"]) > (1 if t else 0):
         borne = _blocage_dit(rv)
         fourche = any(FOURCHE in h.lower() for h, garde in out if garde)
         out += [(_prefixe(COURT[DV.AME], propre(h, NORMES[DV.AME])), indispensable(DV.AME, h) and not (fourche and FOURCHE in h.lower()))
@@ -494,6 +491,8 @@ def titre_groupe(k: str, rv: Dict) -> str:
         return M.METHODES[k]
     if k == "ec3":
         return f"{M.METHODES[k]} ({rv['methodes'][k]['norme']})"
+    if rv["ame"].get("torsion"):                     # (24/12/2026) la torsion s'y joint (``profil._avec_torsion``) : deux parties de l'Eurocode 3
+        return f"{M.TITRE_COMPLEMENTS} ({M.METHODES['ec3']})"
     return M.TITRE_AME_SEUL if list(rv["methodes"]) == ["historique"] else f"{M.TITRE_AME} ({rv['ame']['norme']})"
 
 
@@ -601,10 +600,6 @@ def groupes(R_: DV.Resultat, sans: bool) -> List[Groupe]:
     premieres = {L["verifications"][0]: L for L in rv["ame"]["lieux"] if L.get("avec") and L.get("verifications")}
     for k in list(rv["methodes"]) + [DV.AME]:
         blocs = []
-        if k == DV.AME:
-            lieux = chapitre_lieux(rv["ame"], sans)
-            if lieux:
-                blocs.append(lieux)
         for c in R_.checks:
             if c.methode != k:
                 continue
@@ -614,6 +609,9 @@ def groupes(R_: DV.Resultat, sans: bool) -> List[Groupe]:
             if tab is not None:
                 b.lignes += CO.lignes(SimpleNamespace(lignes=[Texte(TITRE_AVANT_APRES + " :")]), sans) + [tab]
             blocs.append(b)
+        lieux = chapitre_lieux(rv["ame"], sans) if k == DV.AME else None
+        if lieux:                                    # en tête de l'âme — après la torsion que la méthode ELS seule y joint
+            blocs.insert(1 if rv["ame"].get("torsion") else 0, lieux)
         if blocs:
             out.append(Groupe(titre_groupe(k, rv), blocs))
     return out
@@ -628,8 +626,8 @@ def recap(gr: List[Groupe], R_: DV.Resultat, sans: bool) -> Tableau:
     par = {c.key: c for c in R_.checks}
     for ligne, b in zip(tab.lignes, blocs):
         c = par.get(b.cle)
-        if c is not None and c.methode != DV.AME:
-            ligne[1] = f"{COURT[c.methode]} · {M.minuscule(b.titre)}"
+        if c is not None and (c.methode != DV.AME or c.key == M.TORSION_EC3):
+            ligne[1] = f"{COURT['ec3' if c.key == M.TORSION_EC3 else c.methode]} · {M.minuscule(b.titre)}"
     return tab
 
 
@@ -761,6 +759,8 @@ def reserves(el: Dict, r: Dict, rv: Dict, sans: bool) -> List[tuple]:
                 ajouter(t, a.get("niveau") in ("bloquant", "erreur", "nok", "rouge"))
         for p in x.get("a_confirmer") or ():
             ajouter(f"{p['nom']} : {R.valeur_param(p['valeur'])}, à confirmer ({p['source']}).", False)
+    for a in (rv["ame"].get("torsion") or {}).get("reserves") or ():
+        ajouter(a["message"], a["niveau"] == "bloquant")
     for t in tri(el, rv)[1]:                         # (NA4 7/7) un point « À VÉRIFIER » des hypothèses : une réserve
         ajouter(t, False)
     autre = autre_methode(r, rv, sans)
@@ -777,8 +777,10 @@ def autre_methode(r: Dict, rv: Dict, sans: bool = False) -> Optional[str]:
         return None
     k = caches[0]
     x = r["methodes"][k]
-    vus = RE.pire_statut([y["statut"] for y in rv["methodes"].values()])
-    t_vus = max((y["taux_max"] for y in rv["methodes"].values() if y.get("taux_max") is not None), default=None)
+    t = (rv["ame"].get("torsion") or {}).get("verification")          # (la torsion de l'Eurocode 3 que la note ELS imprime : déjà dite)
+    imprimes = [(y["statut"], y.get("taux_max")) for y in rv["methodes"].values()] + ([(t["statut"], t["taux"])] if t else [])
+    vus = RE.pire_statut([s for s, _ in imprimes])
+    t_vus = max((x_ for _, x_ in imprimes if x_ is not None), default=None)
     pire = RE.pire_statut([vus, x["statut"]]) == x["statut"] and x["statut"] != vus
     plus_fort = x["statut"] == vus and x.get("taux_max") is not None and (t_vus is None or x["taux_max"] > t_vus)
     if not (pire or plus_fort):
@@ -794,7 +796,10 @@ def conclusion(el: Dict, r: Dict, rv: Dict, sans: bool):
     niv = niveau(rv)
     normes = " et ".join(M.METHODES[k] if k == "historique" else f"{M.METHODES[k]} ({rv['methodes'][k]['norme']})"
                          for k in rv["methodes"])
-    if rv["ame"]["verifications"]:
+    torsion = bool(rv["ame"].get("torsion"))
+    if torsion:
+        normes += f", flambement par torsion selon {r['methodes']['ec3']['norme']}"      # (l'autre torsion n'est pas couverte)
+    if len(rv["ame"]["verifications"]) > torsion:
         normes += ", âme selon NBN EN 1993-1-5"
     phrase = {"r": "BARRE NON CONFORME", "v": "BARRE À VÉRIFIER", "n": "BARRE SANS EFFORT À VÉRIFIER"}.get(niv, "BARRE CONFORME")
     verdict = f"{phrase} — {ecrite(rv['profil'])} {el['nuance']} : {normes}."

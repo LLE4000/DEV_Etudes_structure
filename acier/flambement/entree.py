@@ -9,6 +9,11 @@ Par axe, la longueur de flambement vient des APPUIS : un cas type (k connu), un 
 longueur saisie (L_cr). Entre deux articulations, des MAINTIENS intermédiaires équidistants découpent la barre :
 L_cr = L / (n + 1). Les coefficients des cas types sont les valeurs théoriques d'Euler (barre idéale) ; un coefficient
 de pratique (0,85 pour encastrée–articulée…) se saisit.
+
+La TORSION d'un I ou d'un H (EN 1993-1-1 § 6.3.1.4 ; 24/12/2026) : un maintien d'axe faible tient le déplacement, pas la
+rotation de la section. L_T est donc la longueur L entre les appuis d'extrémité, jamais moins que L_cr,z — ou L_cr,z quand
+la case ``axes.z.torsion`` dit que ce qui tient l'axe faible tient aussi la torsion. La clé n'est écrite que cochée : une
+note d'avant se relit et se réécrit à l'identique.
 """
 import copy
 import math
@@ -25,6 +30,7 @@ K_APPUIS = {k: v for k, _, v in APPUIS}
 LIB_APPUIS = {k: t for k, t, _ in APPUIS}
 MAINTIENS_MAX = 9
 AXE_DEFAUT = {"appuis": "AA", "k": 1.0, "Lcr": 4.0, "maintiens": 0}
+TORSION = "torsion"                      # la clé de la case de l'axe faible (z) : ce qui le tient tient aussi la torsion
 # le domaine des saisies : au-delà, ce n'est plus une barre (et le calcul déborderait : 1e200 m donne N_cr = 0,
 # 1e-300 m un N_cr infini). Les bornes sont larges : N_pl du plus gros profilé du catalogue ≈ 60 000 kN.
 N_MAX = 1.0e6                            # kN
@@ -113,6 +119,12 @@ def normaliser(b: Dict) -> Dict:
         if m != int(m) or verifier_valeur("maintiens", m):
             raise ValueError(verifier_valeur("maintiens", m) or "nombre entier de maintiens attendu")
         ax["maintiens"] = int(m)
+        if a == "z":
+            tenue = src.get(TORSION, False)
+            if not isinstance(tenue, bool):
+                raise ValueError(f"torsion tenue avec l'axe faible : oui ou non attendu, reçu « {tenue} »")
+            if tenue:
+                ax[TORSION] = True
         out["axes"][a] = ax
     return out
 
@@ -137,6 +149,16 @@ def longueur_flambement(ax: Dict, L: float) -> float:
     if ap == "L":
         return ax["Lcr"]
     return (ax["k"] if ap == "k" else K_APPUIS[ap]) * L
+
+
+def longueur_torsion(b: Dict) -> float:
+    """L_T (m) du flambement par TORSION d'un I ou d'un H (EN 1993-1-1 § 6.3.1.4), la distance entre deux sections tenues en
+    torsion : la longueur L entre les appuis d'extrémité, jamais moins que L_cr,z (une console : 2·L) ; L_cr,z quand la case
+    ``axes.z.torsion`` est cochée. La règle du choix de profilé (acier/barre/moteur._torsion : L_T = max(u_z·L_z ; L_c),
+    L_c la distance entre sections tenues en torsion) : la même barre y a le même taux."""
+    ax = b["axes"]["z"]
+    Lz = longueur_flambement(ax, b["L"])
+    return Lz if ax.get(TORSION) else max(Lz, b["L"])
 
 
 def copie(b: Dict) -> Dict:

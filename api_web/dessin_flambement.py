@@ -25,7 +25,7 @@ from . import commun as C
 
 ENCRE, ACIER, HACH, COTE, AXE, EFFORT = "#15181F", "#DCE2E9", "#8794A3", "#5B6573", "#7A8290", "#9C3341"
 GRIS, GRILLE, MUET, ACCENT, SOL = "#A7B0BD", "#E7EAEF", "#6B7280", "#2B4BCF", "#C9CFD8"
-COUL_AXE = {"y": "#2B4BCF", "z": "#C4532E"}            # y-y en bleu, z-z en brique : les mêmes sur les trois dessins
+COUL_AXE = {"y": "#2B4BCF", "z": "#C4532E", "T": "#6D3FB5"}      # y-y en bleu, z-z en brique, la torsion en violet : les mêmes partout
 NIVEAU = {"p": "#166534", "f": "#15803D", "r": "#DC2626", "c": "#6B7280", "x": "#DC2626"}
 POLICE = "system-ui,-apple-system,'Segoe UI',Arial,sans-serif"
 BETA_EA = 4.493409457909064                        # mode encastré–articulé : tan(βL) = βL
@@ -296,14 +296,19 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
         t = ax["taux"]
         parts.append(_txt(cx, yb + 10.6 * u, f"N_b,Rd = {_nb(ax['NbRd'], 1)} kN · η = {C.pc(C.pct(t))} %", 3.4 * u, gras=True,
                           couleur=NIVEAU.get(niv, ENCRE)))
+    T, bas = r.get("torsion"), 0.0
+    if T:                                         # un I ou un H : la torsion n'est pas un mode plan, son résultat sous les deux plans
+        bas = 5.0 * u
+        parts.append(_txt(pas / 2, L_mm + 31.4 * u, f"torsion : L_T = {C.metres(T['Lcr'])} m · N_b,T,Rd = {_nb(T['NbRd'], 1)} kN · "
+                          f"η = {C.pc(C.pct(T['taux']))} %", 3.4 * u, gras=True, couleur=NIVEAU.get(C.niveau(T["taux"]), ENCRE)))
     # la longueur de la barre, cotée à gauche du premier plan
     xg = -max(larg["y"] / 2, 0.085 * L_mm) - 12 * u
     parts.append(_attache(-larg["y"] / 2 - 0.8 * u, 0, xg - 1.2 * u, 0, u) + _attache(-larg["y"] / 2 - 0.8 * u, L_mm, xg - 1.2 * u, L_mm, u))
     parts.append(_cote_v(xg, 0, L_mm, f"L = {_nb(L_mm, 0)}", u))
-    parts.append(_txt(pas / 2, L_mm + 33 * u, "déformées du mode de flambement amplifiées · barre à l'échelle (mm)", 2.9 * u, couleur=MUET))
+    parts.append(_txt(pas / 2, L_mm + 33 * u + bas, "déformées du mode de flambement amplifiées · barre à l'échelle (mm)", 2.9 * u, couleur=MUET))
     x0 = xg - 8 * u
     x1 = pas + max(larg["z"] / 2, 0.085 * L_mm) + 26 * u
-    y0, y1 = -36 * u, L_mm + 36 * u
+    y0, y1 = -36 * u, L_mm + 36 * u + bas
     vb = f"{_f(x0)} {_f(y0)} {_f(x1 - x0)} {_f(y1 - y0)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
             f'aria-label="Barre {escape(nom)} : appuis et déformée de flambement par axe">{"".join(parts)}</svg>')
@@ -444,9 +449,11 @@ def section(ident: str, p: Dict, r: Dict, fiche: List[Tuple[str, str, str]]) -> 
 # ------------------------------------------------------------------ les courbes χ(λ̄)
 def courbes(ident: str, r: Dict) -> str:
     """Les cinq courbes de flambement (Tableau 6.1), celles des deux axes en couleur, l'hyperbole d'Euler 1/λ̄², et le
-    point (λ̄, χ) de chaque axe. Un graphique, pas un dessin à l'échelle."""
+    point (λ̄, χ) de chaque axe — et de la torsion d'un I ou d'un H, sur la courbe de l'axe z. Un graphique, pas un dessin
+    à l'échelle."""
     axes = r["axes"]
-    lmax = max(3.0, math.ceil((max(a["lambdabar"] for a in axes.values()) + 0.25) * 2) / 2)
+    points = dict(axes, **({"T": r["torsion"]} if r.get("torsion") else {}))
+    lmax = max(3.0, math.ceil((max(a["lambdabar"] for a in points.values()) + 0.25) * 2) / 2)
     W, H = 1000.0, 560.0
     mg, md, mh, mb = 92.0, 250.0, 34.0, 70.0
     pw, ph = W - mg - md, H - mh - mb
@@ -495,19 +502,23 @@ def courbes(ident: str, r: Dict) -> str:
         y = mh + 44 + 30 * i
         g.append(_ligne(xl, y - 5, xl + 30, y - 5, coul, 3.0 if cle else 1.5))
         g.append(_txt(xl + 40, y, f"{nom} · α = {_nb(alpha, 2)}", 17, ancre="start", couleur=ENCRE if cle else MUET, gras=bool(cle)))
-    # les points des deux axes
+    # les points des deux axes et de la torsion ; l'étiquette au-dessus à droite, sinon dessous, sinon dessous à gauche : la
+    # première place qu'aucun point voisin n'a prise
     yl = mh + 44 + 30 * len(lab) + 26
     g.append(_txt(xl, yl, "LA BARRE", 14, ancre="start", couleur=MUET, gras=True, extra=' letter-spacing="0.6"'))
+    places = ((10, -14, "start"), (10, 26, "start"), (-10, 26, "end"))
     deja = []
-    for j, (cle, a) in enumerate(axes.items()):
+    for j, (cle, a) in enumerate(points.items()):
         x, y = X(a["lambdabar"]), Y(a["chi"])
         coul = COUL_AXE[cle]
         g.append(_ligne(x, y, x, mh + ph, coul, 1.2, ' stroke-dasharray="3 4"'))
         g.append(_ligne(mg, y, x, y, coul, 1.2, ' stroke-dasharray="3 4"'))
         g.append(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="7" fill="{coul}" stroke="#FFFFFF" stroke-width="2.4"/>')
-        dy = -14 if not any(abs(y - q) < 26 and abs(x - p) < 160 for p, q in deja) else 26
-        g.append(_txt(x + 10, y + dy, a["nom"], 17, ancre="start", couleur=coul, gras=True))
-        deja.append((x, y))
+        prises = {n for p, q, n in deja if abs(y - q) < 26 and abs(x - p) < 160}
+        n = next(n for n in range(len(places)) if n not in prises)
+        dx, dy, ancre = places[n]
+        g.append(_txt(x + dx, y + dy, a["nom"], 17, ancre=ancre, couleur=coul, gras=True))
+        deja.append((x, y, n))
         yy = yl + 28 + 46 * j
         g.append(f'<circle cx="{_f(xl + 7)}" cy="{_f(yy - 5)}" r="6" fill="{coul}"/>')
         g.append(_txt(xl + 20, yy, f"{a['nom']} · courbe {a['courbe']}", 17, ancre="start", couleur=coul, gras=True))

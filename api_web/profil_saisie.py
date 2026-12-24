@@ -129,6 +129,8 @@ def _rubrique_barre(el: Dict, r: Dict, carnet: Optional[List[Dict]] = None) -> s
             s += C.ligne("Position", C.segments(["position"], el["position"], M.POSITIONS), full=True)
             if el["position"] == "inclinee":
                 s += C.ligne("angle sur l'horizontale", C.num(["angle"], el["angle"], "°", dec=1, mini=0, maxi=90), "α")
+            if el["position"] != "horizontale":              # (24/12/2026) dit là où l'on croirait que l'angle décompose les charges
+                s += C.aide(M.AIDE_POSITION)
     else:                                                    # (lot C) efforts imposés : le poids propre, deux interrupteurs
         pp = f" ({C.fr(r['poids_propre'], 2)}{N}kN/m)" if r.get("poids_propre") else ""
         ppe = el["poids_propre_efforts"]
@@ -327,7 +329,8 @@ def _rubrique_maintiens(el: Dict, r: Dict) -> str:
         s += _titre("Longueurs de flambement") + _flambement(el, r, False) + _courbes(el, r)
         s += _titre("Déversement")
         s += C.ligne("entre sections tenues", C.num(["Lc"], el["Lc"], "m", dec=3, mini=0, auto=_auto(r, "z")), "L<sub>c</sub>",
-                     "Distance entre deux sections tenues latéralement et en torsion. Vide : la longueur de l'axe faible. 0 : pas de déversement.")
+                     "Distance entre deux sections tenues latéralement et en torsion. Vide : la longueur de l'axe faible. 0 : tenues en continu, "
+                     "pas de déversement ; la torsion se vérifie sur u_z·L_z.")
         s += _niveau_barre(el)
     return s
 

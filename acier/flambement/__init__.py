@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Flambement par flexion d'une barre comprimée — EN 1993-1-1 §6.3.1 (ANB belge : γ_M0 = γ_M1 = 1,0).
+"""Flambement d'une barre comprimée, par flexion et, pour un I ou un H, par torsion — EN 1993-1-1 §6.3.1 (ANB belge :
+γ_M0 = γ_M1 = 1,0).
 
 NOUVEAU CALCUL : l'écran Streamlit (modules/flambement.py) n'en avait aucun (« Page en construction »). Ce paquet est
 donc écrit ici, et non extrait ; il est à valider par le bureau (docs/acier/FLAMBEMENT_MOTEUR.md).

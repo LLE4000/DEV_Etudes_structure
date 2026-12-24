@@ -48,6 +48,11 @@ NOMS_PROPRES = ("Eurocode",)                       # ils gardent leur capitale a
 AME = "ame"                                        # le bloc de l'âme (EN 1993-1-5) : ni l'une ni l'autre méthode, toujours rendu
 TITRE_AME = "Âme et raidisseurs"
 TITRE_AME_SEUL = "Contrôles complémentaires EN 1993-1-5"      # son titre dans une note « méthode ELS seule »
+# (24/12/2026, docs/acier/BARRES_ACIER.md § 4.6) la méthode ELS affichée seule ne connaît pas le flambement par TORSION d'un I ou d'un
+# H : la ligne de l'Eurocode 3 rejoint l'âme (``profil.vue`` : la clé ``torsion`` du bloc) — le bloc prend ce titre
+TITRE_COMPLEMENTS = "Contrôles complémentaires"
+TORSION_EC3 = "E-Nb-T"
+MOT_TORSION_ELU = "N de calcul (ELU) à saisir."               # efforts imposés : la torsion se vérifie sous les efforts de calcul
 PREFIXE = {"historique": "h", "ec3": "e", AME: "a"}          # le préfixe des fenêtres de calcul d'une méthode, de l'âme
 MODES_APPUI = (("poses", "Posée", "La barre repose sur ses appuis : la réaction appuie sur l'âme."),
                ("ame", "Par l'âme", "Platine d'about, cornières, gousset : aucune force concentrée sur l'âme aux appuis."))
@@ -81,6 +86,8 @@ CHOIX_METHODES = (("deux", "Les deux"), ("historique", METHODES_COURT["historiqu
 # ---- (lot C, C3) les libellés et les aides des champs neufs de la SAISIE : un mot par valeur, le sens au survol (charte E6)
 NIVEAUX_CHARGE = (("haut", "▲", "Semelle haute"), ("centre", "●", "Centre de cisaillement"), ("bas", "▼", "Semelle basse"))
 POSITIONS = (("horizontale", "Horizontale"), ("verticale", "Verticale"), ("inclinee", "Inclinée"))
+AIDE_POSITION = ("L'angle ne sert qu'au poids propre. Les charges saisies restent perpendiculaires à la barre ; leur effort normal se "
+                 "saisit dans N.")
 ANGLE_DEFAUT = 45.0             # ° : l'angle qu'écrit le clic « Inclinée » quand aucun n'est saisi — affiché, à corriger (À VÉRIFIER)
 OUVRAGES = (("batiment", "Bâtiment"), ("autre", "Autre", "Autre : hors ponts, tours, silos, chemins de roulement."))
 # (mise à jour 1, § 1.3) les deux DÉCISIONS BUREAU du bloc EUROCODE 3 : n° 11 et n° 12 (acier/barre/parametres.py)
@@ -153,6 +160,8 @@ def mot_corrections(n_: int) -> str:
 TORSION = "charges supposées dans le plan de l'âme, par le centre de cisaillement"
 HYPOTHESE_TORSION = f"Torsion non couverte (lot 8) : {TORSION}."
 LIMITES = (f"la torsion ({TORSION})",
+           # (24/12/2026) N_t,Rd et M_c,Rd sont ceux de la section brute : une barre percée se vérifie à part
+           "les trous de boulons dans la barre (section nette, EN 1993-1-1 § 6.2.3 et 6.2.5(4)) et le traînage de cisaillement",
            "les assemblages, les appuis et les soudures des raidisseurs (EN 1993-1-8)",
            # (B4 : le voilement par cisaillement se calcule sans raidisseur intermédiaire, montant d'extrémité non rigide,
            # sans la contribution des semelles — le côté sûr)
@@ -160,13 +169,53 @@ LIMITES = (f"la torsion ({TORSION})",
            "la flexion d'axe faible d'une barre chargée (M_z : en efforts imposés seulement)",
            "un appui intermédiaire encastré, une continue à rive encastrée (modèles fixes seulement)",
            "les tassements d'appui", "le feu et la fatigue")
-# un PRS ajoute les siennes (brief § 18.7)
+# un PRS ajoute les siennes (brief § 18.7) ; un U ou une cornière, que la seule méthode ELS vérifie au flambement plan, la leur
 LIMITES_PRS = ("les soudures âme-semelles du PRS", "la qualité d'acier des plats épais (EN 1993-1-10)")
+LIMITES_OUVERTES = ("le flambement par flexion-torsion (EN 1993-1-1 § 6.3.1.4)",)
 
 
-def limites(prs: bool = False) -> tuple:
-    """Ce que le module ne vérifie pas pour cette barre : ``LIMITES``, et ``LIMITES_PRS`` pour un PRS."""
-    return LIMITES + (LIMITES_PRS if prs else ())
+def limites(prs: bool = False, forme: Optional[str] = None) -> tuple:
+    """Ce que le module ne vérifie pas pour cette barre : ``LIMITES`` ; ``LIMITES_PRS`` pour un PRS ; ``LIMITES_OUVERTES``
+    pour un U ou une cornière (``forme`` : profil_saisie.forme)."""
+    return LIMITES + (LIMITES_PRS if prs else ()) + (LIMITES_OUVERTES if forme in ("U", "L") else ())
+
+
+# les limites que « Non vérifiés » n'écrit pas : la barre ne les laisse pas croire couvertes (les modèles fixes, Mz d'une barre
+# chargée — la torsion le dit —, les raidisseurs intermédiaires — l'âme le dit)
+NON_VERIFIES_ECRAN = ("la torsion", "les raidisseurs intermédiaires", "la flexion d'axe faible", "un appui intermédiaire")
+TASSEMENTS = "les tassements d'appui"        # une barre continue seulement
+# le flambement par torsion suppose les maintiens de l'axe faible au milieu de l'âme : fixés sur une seule semelle (des lisses), un I ou un H
+# comprimé flambe autour d'elle, sous un effort plus petit (IPE A 300 sur 8 m : N_cr = 472 kN au lieu de 853)
+UNE_SEMELLE = "une barre comprimée dont une seule semelle est tenue (EN 1993-1-1, annexe BB.3.3.1)"
+
+
+def axe_faible_raccourci(el: Dict) -> bool:
+    """La barre est-elle comprimée, sa longueur d'axe faible raccourcie par une SAISIE (u_z, L_z) ? Les maintiens posés sur la barre ne la
+    raccourcissent que s'ils sont « complets » : ils tiennent aussi la torsion. Efforts imposés, L_c vide : raccourcie devant L_y."""
+    y, z = el["flambement"]["y"], el["flambement"]["z"]
+    if el["mode"] == "efforts":
+        comprimee = any((e.get("N") or 0.0) > 0 for e in el["efforts"].values())
+        libre = el.get("Lc") or max(y["L"] or 0.0, z["L"] or 0.0)
+    else:
+        comprimee = any((c.get("N") or 0.0) > 0 or any(t["N"] > 0 for t in c.get("N_troncons") or ()) for c in el["cas"])
+        libre = max(el["travees"])
+    return comprimee and z["u"] * (libre if z["L"] is None else z["L"]) < libre - 1e-9
+
+
+def non_verifies(el: Dict, forme: Optional[str] = None) -> str:
+    """« Non vérifiés : … » : les limites du module (``limites``) que cette barre pourrait laisser croire couvertes. La même
+    phrase dans la note et au pied de « Tout le calcul » (24/12/2026)."""
+    continue_ = el["mode"] == "chargee" and len(el.get("travees") or ()) > 1
+    dites = [t for t in limites(bool(el.get("prs")), forme) if not t.startswith(NON_VERIFIES_ECRAN) and (t != TASSEMENTS or continue_)]
+    return "Non vérifiés : " + " ; ".join([UNE_SEMELLE] * (forme == "I" and axe_faible_raccourci(el)) + dites) + "."
+
+
+def torsion_tenue(LT: float) -> str:
+    """La longueur de TORSION (m) que l'Eurocode 3 a prise et ne dit pas lui-même (``profil._avec_longueur_de_torsion``) : sa phrase
+    (acier/barre/ec3_flambement) ; nulle : « tenues en continu », comme il l'écrit d'un axe."""
+    return "Flambement par torsion : " + (f"L_T = {m(LT)} m, distance entre sections tenues en torsion." if LT > 0 else
+                                          "L_T = 0, sections tenues en torsion en continu, non vérifié.")
+
 
 _PRIME = re.compile(r"([A-Za-zΑ-Ωα-ω])([′'])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")      # A′_ed : l'indice derrière la prime
 
@@ -257,6 +306,18 @@ def sub(s: str) -> str:
 
 
 # ------------------------------------------------------------------ l'âme et ses raidisseurs
+def titre_ame(a: Dict) -> str:
+    """Le titre du bloc de l'âme à l'écran : « Contrôles complémentaires » quand la torsion de l'Eurocode 3 s'y joint
+    (``TITRE_COMPLEMENTS``), « Âme et raidisseurs » sinon."""
+    return TITRE_COMPLEMENTS if a.get("torsion") else TITRE_AME
+
+
+def nom_methode(k: str, v: Dict) -> str:
+    """Le nom de la méthode d'une vérification ``v`` du bloc ``k`` : « Méthode ELS (NBN B 51-001) », « Eurocode 3 » — la
+    torsion que le bloc de l'âme porte aussi (``TORSION_EC3``) —, « Âme et raidisseurs »."""
+    return METHODES["ec3"] if v["id"] == TORSION_EC3 else METHODES.get(k, TITRE_AME)
+
+
 def raidis(a: Dict) -> list:
     """Les lieux du bloc de l'âme qui reçoivent un raidisseur."""
     return [L for L in a.get("lieux") or [] if L["decision"] == "raidisseur"]
