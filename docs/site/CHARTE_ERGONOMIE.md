@@ -104,7 +104,7 @@ Confirmés tels quels le 13/11/2026 (« c'est bon comme tu as fait ; dans le pir
 ## 4. Rien ne sort de sa boîte (23/12/2026, lot DH, étape 5)
 
 *Demande du propriétaire (15/12/2026) : « Corrige les trucs de manière juste ». Mesuré sur tout le site par le bloc « boites » du
-harnais (`docs/TESTS.md`) ; les nombres d'avant et d'après : `docs/site/mesures/2026-12-23_boites_de_l_ecran.md`.*
+harnais (`docs/TESTS.md`) ; les nombres d'avant et d'après : `docs/site/mesures/2026-12-24_boites_de_l_ecran.md`.*
 
 1. **Un tableau large se replie par sa colonne de TEXTE** (la vérification, la description, le cas) — jamais un nombre sans son
    unité, et la colonne TAUX reste à l'écran. À la source : `.vtab` (`site/maquettes/charte.css`), et `commun.case_valeur`, qui dit si

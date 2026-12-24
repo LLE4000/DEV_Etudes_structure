@@ -463,7 +463,9 @@ const outilsDePage = (NOMS_TAPES) => {
         }
       }
       if (!secs) { await replis(document.querySelector('#donnees') || document.body); await lire(`${p}données`, '#donnees'); }
-      for (const a of $$('#donnees .aide[title]').filter(voit).slice(0, 12)) {          // les bulles d'aide ⓘ
+      for (const a of $$('#donnees .aide[title]').filter(voit).slice(0, 12)) {          // les bulles d'aide ⓘ (on n'appuie que sur ce qu'on voit)
+        a.scrollIntoView({ block: 'center' });
+        await image(2);
         a.click();
         await image(1);
         const b = $$('.aide-bulle').find((x) => !x.hidden && voit(x));
