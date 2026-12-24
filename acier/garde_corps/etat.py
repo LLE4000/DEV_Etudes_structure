@@ -870,6 +870,8 @@ def _garder_platine(res: Dict, r: Dict, refus: List[Dict]) -> None:
         return
     for cle, taux_cle in (("platine", "taux_max"), ("ancrage", "taux_boulons"), ("flexion", "taux_platine")):
         _garder(res, cle, r, taux_cle, refus)
+    if res["ancrage"]["taux_platine"] >= res["flexion"]["taux_platine"]:
+        res["flexion"] = res["ancrage"]           # au même taux (q_v ne change pas les ailes), le cas des ancrages : UN gouvernant dans la note
 
 
 def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> Dict:

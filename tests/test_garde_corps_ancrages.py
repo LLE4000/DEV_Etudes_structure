@@ -515,7 +515,9 @@ def joues(c):
 
 
 def ctl_pire_de_chaque_piece():
-    """La relation, sur des états tirés : le taux affiché d'une pièce est le plus grand de ceux joués, le verdict aussi."""
+    """La relation, sur des états tirés : le taux affiché d'une pièce est le plus grand de ceux joués, le verdict aussi ; la
+    platine ne se sépare de ses ancrages que si son taux est PLUS GRAND ailleurs (en cumul, les cas 1 et 1 + 2 tordent ses ailes
+    également : la note nommait trois gouvernants)."""
     h, fautes, muets, n_etats, n_autres, n_cis = random.Random(1010), [], [], 0, 0, 0
     for _ in range(160):
         type_ = h.choice(("barreaudage", "barreaudage", "lisses", "murale", "main_courante"))
@@ -531,7 +533,10 @@ def ctl_pire_de_chaque_piece():
         if not toutes or taux(r, "platine") is None:
             continue
         n_etats += 1
-        n_autres += r["fixation"]["ancrage"] is not r["fixation"]["flexion"]
+        an, pl = r["fixation"]["ancrage"], r["fixation"]["flexion"]
+        n_autres += an is not pl
+        if an is not pl and an["taux_platine"] >= pl["taux_platine"]:
+            fautes.append(("deux gouvernants au même taux", an["element"], an["cas"], pl["element"], pl["cas"]))
         if not (taux(r, "ancrage") == max(p["taux_boulons"] for p in toutes) and taux(r, "platine") == max(p["taux_platine"] for p in toutes)):
             fautes.append((c["geometrie"]["forme"], c["fixation"]["type"], taux(r, "ancrage"), taux(r, "platine")))
         if ecrites(r)[1]:
