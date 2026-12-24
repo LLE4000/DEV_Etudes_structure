@@ -24,6 +24,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from acier.formats import nb
 from bois.poutre import donnees as BD
 
+from . import ecriture as EC
 from .bibliotheque import CLASSES_BOIS
 from .modele import CONTACT_MIN, DANS_LE_SENS, Empreinte, Filiere, Plateau
 
@@ -58,8 +59,8 @@ def longueur_efficace(l: float, gauche: float, droite: float) -> float:
 def _ecrasement(bois: Dict, P: float, gamma_Q: float, b: float, l: float, l_ef: float, kc90: float, **de_plus) -> Dict:
     """La ligne « écrasement » : γ_Q·P (kN) sur b × l_ef (mm)."""
     return dict(E=gamma_Q * P * 1e3 / (b * l_ef), R=kc90 * bois["fc90_d"], critere=ECRASEMENT, bois=bois, P=P, b=b, l=l, l_ef=l_ef, kc90=kc90,
-                methode=f"écrasement du bois sous la semelle (EN 1995-1-1 §6.1.5) : γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, l_ef = a + 2 × "
-                        f"{nb(BD.MAJORATION_APPUI)} mm au plus, γQ = {nb(gamma_Q)} sur la charge", **de_plus)
+                methode=f"écrasement du bois sous la semelle (EN 1995-1-1 §6.1.5) : γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, l_ef = a + "
+                        f"{EC.dimension((2, BD.MAJORATION_APPUI), 'mm')} au plus, γQ = {nb(gamma_Q)} sur la charge", **de_plus)
 
 
 def ecrasement_plateau(pl: Plateau, a: float, b: float, P: float, gamma_Q: float) -> List[Dict]:

@@ -12,6 +12,7 @@ from typing import Dict, List, Tuple
 from acier import formats as FMT
 from bois.poutre import donnees as BD
 
+from . import ecriture as EC
 from . import resistances as RS
 from .parametres import DEFAUT, Parametres
 
@@ -92,8 +93,8 @@ SECTIONS: List[Dict] = [
          "modèle linéaire n'étant plus exact. Filière dans le sens porteur : elle ne répartit pas la flexion du "
          "plancher, chaque charge garde son abscisse ; elle n'étale que l'effet local, sur a + 2c, c étant la "
          "console que porte le profilé (p·c²/2 ≤ W_el·fy/γM0, p = γQ·P/(a + 2c)).",
-         f"En bois (C24, azobé), à l'ELU aussi : écrasement sous la semelle, γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, avec l_ef = a + 2 × "
-         f"{FMT.nb(BD.MAJORATION_APPUI)} mm au plus et k_c,90 = {FMT.nb(BD.K_C90_CONTINU[BD.MASSIF])} pour un résineux, 1 pour l'azobé "
+         f"En bois (C24, azobé), à l'ELU aussi : écrasement sous la semelle, γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, avec l_ef = a + "
+         f"{EC.dimension((2, BD.MAJORATION_APPUI), 'mm')} au plus et k_c,90 = {FMT.nb(BD.K_C90_CONTINU[BD.MASSIF])} pour un résineux, 1 pour l'azobé "
          f"(EN 1995-1-1 §6.1.5) ; cisaillement d'une filière, {FMT.nb(BD.COEF_TAU_RECTANGLE)}·γQ·V/({FMT.nb(BD.K_CR)}·b·h) ≤ f_v,d, V lu à h du "
          "bord de la semelle (§6.1.7). f_c,90,k et f_v,k de l'EN 338, réduits comme f l'est de f_m,k. Un autre bois (« Autre », OSB) n'a pas "
          "ces résistances : écrasement, cisaillement d'une filière et étalement d'un plateau en travers du fil non vérifiés, le cas est « à "
