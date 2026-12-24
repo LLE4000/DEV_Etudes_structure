@@ -395,9 +395,10 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
 - mutations jouées dans la suite même : `document` retiré des générateurs (le corpus d'avant), les générateurs d'un module
   retirés, un module de référence oublié, un manifeste muet — chacune rougit.
 
-## Rien ne sort de sa boîte : le bloc « boites » du harnais, `tests/test_feuilles_boites.py` (23/12/2026)
+## Rien ne sort de sa boîte : le bloc « boites » du harnais, `tests/test_feuilles_boites.py` (24/12/2026)
 
-La règle : `docs/site/CHARTE_ERGONOMIE.md`, § 4. Deux gardes : l'une MESURE l'écran, l'autre tient les sources.
+La règle : `docs/site/CHARTE_ERGONOMIE.md`, § 4 ; l'avant et l'après, les mutations : `docs/site/mesures/2026-12-24_boites_de_l_ecran.md`.
+Deux gardes : l'une MESURE l'écran, l'autre tient les sources.
 
 **Le bloc « boites »** (`site/web/verifier_boites.js`, joué par `verifier_site.js`) lit l'écran par lui-même, comme l'œil
 (`Range.getClientRects`, `scrollWidth`, `getComputedStyle`, `checkVisibility`), et compte sept sortes de défaut : une colonne de
@@ -407,8 +408,8 @@ hors de sa boîte (ou qui fait défiler de côté tout son panneau : seuls un ta
 l'écran ou de sa carte ; une unité en capitales ; un défilement de côté que rien ne montre.
 
 - Où : chaque module (la note neuve, puis des cas de `tests/reference_refonte`, et le plus riche d'entre eux avec un nom d'un seul mot
-  dans chaque champ de nom), l'accueil, les projets, l'équipe, les paramètres, les trois bibliothèques. Dans chacun : chaque rubrique, chaque vue, le résultat déplié, chaque fenêtre de calcul, chaque sélecteur, chaque
-  menu, les bulles d'aide, les plus longs messages.
+  dans chaque champ de nom), l'accueil, les projets, l'équipe, les paramètres, les trois bibliothèques. Dans chacun : chaque rubrique,
+  chaque vue, le résultat déplié, chaque fenêtre de calcul, chaque sélecteur, chaque menu, les bulles d'aide, les plus longs messages.
 - Largeurs : 1 440, 1 280, 1 180, 1 024, 820 et 390 px ; 320 px est mesuré (ligne « MESURE »), sans bloquer.
 - Il se joue en morceaux : `boites:<clé>` (`outils/parcours_parallele.py`, `ECLATES`) ; `--module <clé>` le joue avec le reste.
 - Pour le lire en détail : `BOITES_RELEVE=<dossier>` écrit chaque faute (où, quel texte, de combien) ; `BOITES_PHOTOS=<dossier>` prend une
