@@ -88,8 +88,9 @@ def _lignes_numeriques(texte: str):
 def preparer_colle(texte: str) -> dict:
     """Le tableau collé AVANT sa lecture par l'analyseur de l'écran. Si une colonne est une COTE (profondeur + cote =
     constante sur toutes les lignes, la profondeur croissante en première colonne), elle est retirée : ``texte`` devient
-    « profondeur ; qc », ``surface`` la cote du terrain au droit du sondage, ``reconnu`` True. Sinon le texte est rendu
-    tel quel (``reconnu`` False) : rien ne change pour les tableaux que l'écran lisait déjà."""
+    « profondeur ; qc », ``surface`` la cote du terrain au droit du sondage, ``reconnu`` True ; ``cote`` et ``qc`` : les
+    rangs de ces deux colonnes, que sol/lecture.py confronte aux titres et aux unités. Sinon le texte est rendu tel quel
+    (``reconnu`` False) : rien ne change pour les tableaux que l'écran lisait déjà."""
     intact = {"texte": texte, "reconnu": False, "surface": None, "n": 0}
     trouve = _lignes_numeriques(texte)
     if trouve is None:
@@ -117,7 +118,7 @@ def preparer_colle(texte: str) -> dict:
     if j_qc is None:
         return intact
     propre = "\n".join(f"{a:.3f};{r[j_qc]:.4f}" for a, r in zip(z, rangs))
-    return {"texte": propre, "reconnu": True, "surface": round(surface, 2), "n": len(rangs)}
+    return {"texte": propre, "reconnu": True, "surface": round(surface, 2), "n": len(rangs), "cote": j_cote, "qc": j_qc}
 
 
 # ------------------------------------------------------------------ 2. le découpage sur qc seul

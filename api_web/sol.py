@@ -28,6 +28,7 @@ from urllib.parse import quote
 
 from sol import cotes as CO
 from sol import frottement as FR
+from sol import lecture as LE
 from sol import qc_seul as Q
 from sol import rigidite as R
 
@@ -100,8 +101,9 @@ AIDE_COTE = ("En cote : l'assise est à UN niveau, chaque sondage garde la cote 
              "chaque terrain.")
 NOTE_DIFFUSION = ("Δσ(z) = q<sub>net</sub>·I(z), avec I(z) = 4·I<sub>coin</sub>(B/2 ; L/2 ; z) au centre (Boussinesq intégré par "
                   "Newmark), sommé par tranches de 5 cm sous l'assise.")
-AIDE_IMPORT = ("Les valeurs sont lues, jamais estimées. Le plus simple : copier les colonnes dans le classeur du laboratoire et les "
-               "coller ici (profondeur ; qc ; fs s'il existe) — le tableau belge « profondeur, cote, qc, effort total » est reconnu. "
+AIDE_IMPORT = ("Les valeurs sont lues, jamais estimées. Le plus simple : copier les colonnes dans le classeur du laboratoire, titres "
+               "compris, et les coller ici (profondeur ; qc ; fs s'il existe) — le tableau belge « profondeur, cote, qc, effort total » "
+               "est reconnu. L'unité écrite est convertie (MPa, kPa, bar, kg/cm²…) ; sans unité, qc est pris en MPa et fs en kPa. "
                "Fichiers : GEF (format d'échange belge/néerlandais), CSV, TXT. Un PDF ne se lit pas ici (un scan ou une photo ne "
                "contient aucune donnée lisible) : en recopier les valeurs.")
 AIDE_COUCHES = ("Saisir tout le profil depuis la surface : le niveau d'assise est appliqué par le calcul, il ne faut pas retirer les "
@@ -528,14 +530,60 @@ def _terrain_colle(f: Dict, s: Dict, texte) -> None:
         f["cotes"]["attente"].pop(str(s["id"]), None)
 
 
-def _lire_colle(texte: str, nom: str, nappe: float) -> Dict:
-    """Un tableau collé, lu par l'analyseur de l'écran APRÈS le passage de sol/qc_seul.preparer_colle : le tableau d'un
-    laboratoire belge (profondeur, COTE, qc, effort total) collé tel quel donnait la cote pour qc et qc pour fs."""
-    pre = Q.preparer_colle(texte)
-    imp = R.lire_tableau_colle(pre["texte"], nom, nappe)
-    if pre["reconnu"]:
-        imp["avertissements"].insert(0, _avis_laboratoire(pre))
+NOMS_LUS = {"z": "profondeur", "qc": "qc", "fs": "fs", "rf": "Rf"}
+
+
+def _avis_mesures(points) -> List[str]:
+    """Des mesures qu'un cône ne fait pas dans un sol (sol/lecture.plausible) : l'unité est à vérifier. Dit à l'aperçu, puis
+    avec le résultat tant que l'essai est gardé (``_graves``)."""
+    p, out = LE.plausible(points), []
+    if p["qc_haut"]:
+        out.append(f"La moitié des qc dépasse {C.nb(LE.QC_MAX)} MPa : vérifier l'unité de qc.")
+    if p["rf_hors"]:
+        out.append(f"Le rapport de frottement médian Rf = {C.nb(p['rf'], 1 if p['rf'] > 1 else 4)} % sort de la plage {C.nb(R.SI.RF_MIN_PLAUSIBLE)} à "
+                   f"{C.nb(R.SI.RF_MAX_PLAUSIBLE)} % : vérifier les unités de qc et de fs.")
+    return out
+
+
+def _dit_lecture(lu: Dict, points) -> str:
+    """Comment l'essai a été lu, quand cela ne va pas de soi : « qc en kg/cm², converti en MPa », « qc pris en MPa, fs en kPa »
+    (aucune unité n'est écrite), « fs = Rf × qc ». '' pour un essai écrit dans les unités du module."""
+    dits = [f"{NOMS_LUS[g]} en {u}, converti{'e' if g == 'z' else ''} en {base}" for g, u, base in lu["converties"]]
+    pris = [(g, u) for g, u in lu["supposees"] if g != "fs" or not _sans_fs(points)]
+    if pris:
+        dits.append(f"{NOMS_LUS[pris[0][0]]} pris en {pris[0][1]}" + "".join(f", {NOMS_LUS[g]} en {u}" for g, u in pris[1:]))
+    return " ; ".join(dits + (["fs = Rf × qc"] if lu["rf"] else []))
+
+
+def _annoncer(imp: Dict, lu: Dict) -> Dict:
+    """L'essai lu, prêt pour l'aperçu : sa source dit comment il a été lu (elle reste au sondage une fois l'essai versé), ses
+    avertissements ce qui n'est pas plausible."""
+    dit = _dit_lecture(lu, imp["points"])
+    imp["source"] += f" · {dit}" if dit else ""
+    imp["avertissements"] += _avis_mesures(imp["points"])
     return _regler_qc_seul(imp)
+
+
+def _lire_colle(texte: str, nom: str, nappe: float) -> Dict:
+    """Un tableau collé, lu par l'analyseur de l'écran APRÈS sol/lecture.preparer : chaque colonne reconnue à son titre et
+    convertie de l'unité écrite ; le tableau d'un laboratoire belge (profondeur, COTE, qc, effort total) collé tel quel
+    donnait la cote pour qc et qc pour fs."""
+    lu = LE.preparer(texte)
+    imp = R.lire_tableau_colle(lu["texte"], nom, nappe)
+    if lu["reconnu"]:
+        imp["avertissements"].insert(0, _avis_laboratoire(lu))
+    return _annoncer(imp, lu)
+
+
+def _lire_fichier(nom: str, texte: str, nappe: float) -> Dict:
+    """Un fichier d'essai, lu par l'analyseur de l'écran APRÈS sol/lecture.py (l'unité de chaque colonne : le titre d'un CSV,
+    #COLUMNINFO d'un GEF). Une nappe mesurée à 0,00 m est une MESURE : sol/rigidite._attente la prend pour une absence
+    (« nappe_m or nappe_defaut ») et rendait celle de la fondation — on lui donne donc 0 comme nappe par défaut."""
+    bas, lu = nom.lower(), {"texte": texte, "converties": [], "supposees": [], "rf": False}
+    if bas.endswith((".gef", ".csv", ".txt", ".asc")):
+        lu = LE.preparer_gef(texte) if bas.endswith(".gef") else LE.preparer(texte, libre=False)
+    au_sol = R.SI.importer(lu["texte"].encode("utf-8"), nom)["nappe_m"] == 0
+    return _annoncer(R.lire_essai(nom, lu["texte"], 0.0 if au_sol else nappe), lu)
 
 
 def _profil_essai(points) -> List[Dict]:
@@ -706,7 +754,8 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
         if not s["points"]:
             return "Ce sondage n'a pas d'essai à redécouper"
         s["import"] = _regler_qc_seul({
-            "nom": s["nom"] or "CPT", "source": s["source"], "points": [list(x) for x in s["points"]], "avertissements": [],
+            "nom": s["nom"] or "CPT", "source": s["source"], "points": [list(x) for x in s["points"]],
+            "avertissements": _avis_mesures(s["points"]),
             "nappe": float(s["nappe"] if s["nappe"] is not None else f["nappe"]), "seuil": R.IMPORT_DEFAUT["seuil"],
             "h_min": R.IMPORT_DEFAUT["h_min"], "origine": "fichier"})
         s["colle"] = ""
@@ -715,7 +764,7 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
             return "Fichier illisible"
         nom_f = str(valeur.get("nom") or "essai")
         try:
-            imp = _regler_qc_seul(R.lire_essai(nom_f, str(valeur["texte"]), f["nappe"]))
+            imp = _lire_fichier(nom_f, str(valeur["texte"]), f["nappe"])
         except ValueError as e:
             # le classeur d'un laboratoire enregistré en CSV ou TXT : l'analyseur de l'écran n'en reconnaît pas l'en-tête
             # (« D ; TAW / DNG ; qc ; Qt ») ; sa colonne de cotes le fait reconnaître
@@ -723,8 +772,8 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
                 return f"Lecture impossible : {e}"
             try:
                 imp = _lire_colle(str(valeur["texte"]), re.sub(r"\.[^.]+$", "", nom_f) or "essai", f["nappe"])
-            except ValueError:
-                return f"Lecture impossible : {e}"
+            except ValueError as e2:                             # (la raison du tableau reconnu : une unité inconnue…)
+                return f"Lecture impossible : {e2}"
             imp["origine"] = "fichier"
             imp["source"] = imp["source"].replace("Tableau collé", "Tableau du laboratoire")
         s["import"] = imp
@@ -1432,10 +1481,12 @@ def _bloc_import(f: Dict, i: int, s: Dict) -> str:
         return out
     pts = imp["points"]
     sans_fs = _sans_fs(pts)
-    # (la source d'un tableau collé dit déjà « — 87 points » : le compte ne s'écrit qu'une fois)
-    source = re.sub(rf"\s*—\s*{len(pts)} points?$", "", imp["source"])
+    # (la source d'un tableau collé dit déjà « — 87 points » : le compte ne s'écrit qu'une fois ; ce qu'elle dit de la lecture
+    #  — les unités converties ou supposées, ``_dit_lecture`` — vient après lui)
+    source, _, dit = imp["source"].partition(" · ")
+    source = re.sub(rf"\s*—\s*{len(pts)} points?$", "", source)
     out += (f'<div class="secard sol-attente"><div class="sh2">{C.icon("file-text")}<span><b>{C.esc(imp["nom"])}</b> — {C.esc(source)} · '
-            f'{len(pts)} points de {C.fr(pts[0][0], 2)} à {C.fr(pts[-1][0], 2)} m</span></div>')
+            f'{len(pts)} points de {C.fr(pts[0][0], 2)} à {C.fr(pts[-1][0], 2)} m{" · " + C.esc(dit) if dit else ""}</span></div>')
     out += "".join(C.message(C.esc(a)) for a in imp["avertissements"])
     b = base + ["import"]
     corps, ap = (_apercu_sans_fs if sans_fs else _apercu_avec_fs)(f, imp, b)
