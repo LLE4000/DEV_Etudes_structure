@@ -91,7 +91,7 @@ def c_bande(tp, fy_p, fjd, g_M0):
 
 
 # ------------------------------------------------- tronçon en T (traction)
-def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None, l_droite=None):
+def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None, l_droite=None, levier_admis=True):
     """Résistance d'une rangée de tiges tendues contre une ligne d'appui.
 
     ``tiges_rangee`` : liste de dicts ``e_lat`` (pince latérale, le long de
@@ -116,7 +116,10 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
     — la somme sur deux tiges redonne le Tableau 6.6 (rangée extérieure à
     l'aile : 2πmx ; πmx + w ; πmx + 2e ; 4mx + 1,25ex ; e + 2mx + 0,625ex ;
     0,5w + 2mx + 0,625ex), et ``l_droite`` y ajoute 0,5·bp.
-    Modes du Tableau 6.2 (méthode 1) ; sans effet de levier si Lb > Lb*."""
+    Modes du Tableau 6.2 (méthode 1) ; sans effet de levier si Lb > Lb*, et
+    toujours sans lui quand ``levier_admis`` est faux : la platine qui
+    s'appuie au-delà de la tige lui ajoute la force de levier Q, et le béton
+    d'ancrage n'est jugé que sous T (24/12/2026)."""
     m = max(m, 1.0)
     n_b = len(tiges_rangee)
     cp = nc = 0.0
@@ -136,7 +139,7 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
     Mpl2 = 0.25 * leff2 * tp ** 2 * fy_p / g_M0
     Lb_star = 8.8 * m ** 3 * As / (leff1 * tp ** 3) if leff1 > 0 else INF
     n = min(e_x, 1.25 * m)
-    levier = Lb <= Lb_star
+    levier = levier_admis and Lb <= Lb_star
     FT3 = n_b * Ft_anc
     if levier:
         FT1 = 4 * Mpl1 / m
@@ -150,7 +153,7 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
         mode = "1-2 (sans effet de levier)"
     return dict(n=n_b, m=m, e_x=e_x, n_lev=n, leff_cp=cp, leff_nc=nc, leff_nc_tiges=nc_tiges, l_droite=l_droite,
                 droite=bool(l_droite is not None and l_droite < nc_tiges - 1e-9), leff1=leff1, leff2=leff2,
-                Mpl1=Mpl1, Mpl2=Mpl2, Lb=Lb, Lb_star=Lb_star, levier=levier,
+                Mpl1=Mpl1, Mpl2=Mpl2, Lb=Lb, Lb_star=Lb_star, levier=levier, levier_exclu=not levier_admis and Lb <= Lb_star,
                 FT1=FT1, FT2=FT2, FT3=FT3, FT_Rd=FT, mode=mode, FT_tige=FT / n_b if n_b else 0.0)
 
 

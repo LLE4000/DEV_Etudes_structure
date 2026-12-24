@@ -103,6 +103,9 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   (`Lb > Lb*`), `4·Mpl,1/m` avec (modes 1, 2, 3 du Tab. 6.2). L'épaisseur
   demandée est `tp ≥ √(2·T·m·γM0/(Σleff,1·fy))` sans effet de levier
   (`√(T·m·γM0/(Σleff,1·fy))` avec), affinée par balayage des modes (`tT`).
+  **Au périmètre complet, toujours sans effet de levier** : la platine qui
+  s'appuie au-delà des tiges leur ajoute une force `Q`, et le cône et
+  l'arrachement ne sont jugés que sous `T`.
 - **Tige de coin** (au-delà d'une face du poteau ET de son about) : elle tire
   sur les **deux** faces de l'angle. La platine est vérifiée au nu de chaque
   face au-delà de laquelle une telle tige tire : `M = ΣT·m ≤ Mpl =
@@ -125,7 +128,8 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   construction (EC3 §6.2.5).
 - **Platine tendue** : tronçon en T de la rangée de la tige la plus
   sollicitée (EC3 §6.2.4, Tab. 6.2 : modes 1-2-3, sans effet de levier si
-  `Lb > Lb*`), longueurs efficaces **par tige** dérivées des Tab. 6.4 / 6.6
+  `Lb > Lb*` ou au périmètre complet), longueurs efficaces **par tige** dérivées
+  des Tab. 6.4 / 6.6
   (la somme sur deux tiges redonne la rangée extérieure à l'aile), bornées
   par la **charnière droite** qui traverse la platine le long de l'aile
   (`0,5·bp`, Tab. 6.6). Le trou d'une tige doit rester à `a·√2 + d0/2` de
@@ -194,6 +198,8 @@ niveau 2 renseigne).
   statut « À VÉRIFIER » au périmètre complet) ;
 - torsion : le béton d'ancrage en cisaillement (bord, pry-out) ne la compte
   pas — statut « À VÉRIFIER » dès que `T ≠ 0` ;
+- périmètre EC3, platine avec effet de levier : le béton d'ancrage, donné en
+  information, est jugé sous `T` sans la force de levier `Q` ;
 - tiges post-installées (valeurs ETA), raidisseurs, bêche de cisaillement,
   profils creux circulaires — hors V1 ;
 - flambement et classification de la section du poteau ; poinçonnement du

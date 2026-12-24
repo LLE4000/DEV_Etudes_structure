@@ -77,13 +77,14 @@ SECTIONS = {"M20": (20.0, 245.0), "M24": (24.0, 353.0), "M30": (30.0, 561.0)}
 
 def raideurs(R):
     """(kc, kb) du modèle, à la main : le béton Ecm/(1,275·√A), A la bande de la paroi du côté +y élargie de c ; UNE tige est
-    une barre, E·As/Lb, 0,8 fois quand une rangée a l'effet de levier (Lb ≤ Lb*, Tableau 6.2). Jusqu'au 24/12/2026 ce
+    une barre, E·As/Lb, 0,8 fois quand une rangée a l'effet de levier (Lb ≤ Lb*, Tableau 6.2 ; jamais quand le béton
+    d'ancrage est dans le verdict : la force de levier s'ajouterait aux ancrages). Jusqu'au 24/12/2026 ce
     contrôle reprenait ``R.k_c`` et ``R.k_b`` : il ne pouvait pas voir que chaque tige recevait la raideur de deux (k16 du
     Tableau 6.11 d'EN 1993-1-8 vaut pour une rangée de deux tiges)."""
     u, dm = R.u, R.dims
     d, As = SECTIONS[u.ancr]
     Lb = 8.0 * d + u.t_g + u.tp_u + 0.6 * d
-    levier = any(Lb <= 8.8 * r["m"] ** 3 * As / (r["leff1"] * u.tp_u ** 3) for r in R.rangees)
+    levier = u.perim != PERIM_TOUT and any(Lb <= 8.8 * r["m"] ** 3 * As / (r["leff1"] * u.tp_u ** 3) for r in R.rangees)
     c = u.tp_u * math.sqrt(R.fy_p / (3.0 * R.fjd * u.g_M0))
     large = min(u.bp_u, dm["b"] + 2.0 * c)
     haut = min(u.lp_u / 2, dm["h"] / 2 + c) - max(-u.lp_u / 2, dm["h"] / 2 - dm.get("tf", dm.get("t")) - c)

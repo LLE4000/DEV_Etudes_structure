@@ -9,6 +9,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1993-1-8 § 6.3.4, Tableau 6.11 (k16 : une rangée de DEUX tiges) ; § 5.2.2.5
   cone         l'aire projetée du groupe tendu est la réunion des carrés, pas le rectangle qui les entoure
                EN 1992-4 § 7.2.1.4 (cône), § 7.2.1.6 (tige scellée)
+  levier       béton d'ancrage dans le verdict : la platine tient sans s'appuyer au-delà des tiges, T est l'effort des ancrages
+               EN 1993-1-8 § 6.2.4, Tableau 6.2 ; EN 1992-4 section 6
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -400,7 +402,46 @@ def ch_cone():
         "que la somme des cônes séparés", not faux and not sup, f"{faux[:2]} {sup[:1]}")
 
 
-CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone}
+# =====================================================================================================================
+def ch_levier():
+    """À la main (HEA 300, platine 500 × 500 × 14 S355, 4 M24 8.8 à (±200 ; ±200), cordon de 8, N = 50, Mx = 79 kNm) : deux tiges
+    tirent à m = 55 − 0,8·8·√2 = 45,95 mm de l'aile ; Σleff,1 = 2 × 0,25·300 = 150 mm, Mpl,1 = 150·14²·355/4 = 2,609 kNm. Sans
+    s'appuyer au-delà des tiges, la platine tient 2·Mpl,1/m = 113,6 kN pour deux tiges, 56,8 chacune ; elles tirent 104 kN :
+    l'équilibre demande une force de levier, que le cône et l'arrachement, jugés sous T, ne voyaient pas (« Conforme » 99,9 %
+    pour 1,42 au moins). Tableau 6.2, mode 1 avec levier : 4·Mpl,1/m = 227,1 kN, 113,6 par tige."""
+    print("\n=== levier : béton d'ancrage dans le verdict, la platine tient sans s'appuyer au-delà des tiges ===")
+    commun = dict(NU, tp_u=14, My_Ed=0, bc_u=2500, lc_u=2500, hc_u=1000, d_h=50, w_x=400)
+    etats = [dict(commun, w_y=400, hef=300, N_Ed=50, Mx_Ed=79, ancr="M24"), dict(commun, w_y=410, hef=250, N_Ed=-80, Mx_Ed=47, ancr="M20"),
+             dict(commun, w_y=400, hef=300, N_Ed=0, Mx_Ed=69, ancr="M24")]
+    C, S = [complet(perim=EN.PERIM_TOUT, **v) for v in etats], [complet(perim=EN.PERIM_EC3, **v) for v in etats]
+    chk("platine de 14, périmètre EC3 + EC2-4 : les trois états dont l'équilibre demande le levier (« Conforme » de 95 à 99,9 %) "
+        "sont refusés par le tronçon en T", all(not R.verified and R.ck["pt"].eta > 1.5 for R in C),
+        str([(R.statut, R.ck["pt"].eta) for R in C]))
+    m, Mpl = 55 - 0.8 * 8 * S2, 150 * 14 ** 2 * 355 / 4
+    chk("la tige porte Mpl,1/m = 56,8 kN sans levier au périmètre EC3 + EC2-4 ; 2·Mpl,1/m = 113,6 kN avec (Tableau 6.2, mode 1) au "
+        "périmètre EC3, inchangé ; la raideur suit : E·As/Lb, puis 0,8 fois",
+        pres(C[0].ck["pt"].Rd, Mpl / m / 1e3, 1e-9) and pres(S[0].ck["pt"].Rd, 2 * Mpl / m / 1e3, 1e-9)
+        and pres(C[0].k_b, 210000 * 353 / C[0].Lb, 1e-12) and pres(S[0].k_b, 0.8 * 210000 * 353 / S[0].Lb, 1e-12)
+        and pres(Mpl / m / 1e3, 56.78, 1e-3), f"{C[0].ck['pt'].Rd} {S[0].ck['pt'].Rd}")
+    T = C[0].tiges[0]["T"] * 1e3
+    chk("l'épaisseur requise suit la même règle : tT = √(2·ΣT·m/(Σleff,1·fy)), 19,2 mm",
+        pres(C[0].plaque["t_T"], math.sqrt(2 * 2 * T * m / (150 * 345)), 2e-3) and C[0].ck["tpq"].ok is False, str(C[0].plaque["t_T"]))
+    n, fautes = 0, []
+    with rapide():
+        for v in tirages_complet(260, 57):
+            R = complet(perim=EN.PERIM_TOUT, **v)
+            if not R.verified or not any(t["T"] > 1e-6 for t in R.tiges):
+                continue
+            n += 1
+            q = max(coupe([(t["x"], t["y"], t["T"] * 1e3, t["classe"]) for t in R.tiges], (-R.dims["b"] / 2, -R.dims["h"] / 2,
+                          R.dims["b"] / 2, R.dims["h"] / 2), R.u.bp_u, R.u.lp_u, R.u.tp_u, R.fy_p, 0.8 * R.u.a_w * S2, R.Ft_anc)[0],
+                    max(sum(R.tiges[k]["T"] for k in r["idx"]) * 1e3 * r["m"] / (2 * r["Mpl1"]) for r in R.rangees))
+            fautes += [(round(q, 3), v)] if q > 1 + 1e-6 else []
+    chk("tout pied « vérifié » au périmètre EC3 + EC2-4 : ΣT·m ≤ 2·Mpl,1 dans chaque rangée, et la platine coupée au nu du poteau "
+        "tient sans appui au-delà des tiges", n >= 80 and not fautes, f"{n} vérifiés ; {len(fautes)} en faute : {fautes[:2]}")
+
+
+CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

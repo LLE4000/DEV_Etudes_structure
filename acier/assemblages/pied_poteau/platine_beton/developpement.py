@@ -250,7 +250,8 @@ def troncon(rg, tp, fy, gM0, Ft_anc, As, d, tg, quoi=""):
                           rg["FT2"] / 1e3, "kN"))
         modes = dict(a=("FT,1" + q, rg["FT1"] / 1e3), b=("FT,2" + q, rg["FT2"] / 1e3), c=("FT,3" + q, rg["FT3"] / 1e3))
     else:
-        lignes.append(Texte("Lb > Lb* : pas d'effet de levier, mode 1-2"))
+        lignes.append(Texte("Lb ≤ Lb*, mais effet de levier non compté : sa force s'ajouterait à la traction des ancrages"
+                            if rg["levier_exclu"] else "Lb > Lb* : pas d'effet de levier, mode 1-2"))
         lignes.append(Sub("FT,1-2" + q, "2*M*1000/m", dict(M=("Mpl,1" + q, rg["Mpl1"] / 1e6), m=("m" + q, m)), rg["FT1"] / 1e3,
                           "kN"))
         lignes.append(ft3)

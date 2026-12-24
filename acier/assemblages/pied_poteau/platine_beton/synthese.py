@@ -43,6 +43,16 @@ def criteres(R):
     return [(k, nom) for k, nom in CRITERES if k != "S" or R.ck["pts"].active]
 
 
+def effet_de_levier(T):
+    """La ligne « Effet de levier » du côté tendu (``R.plaque["tendu"]``), des deux écrans : la comparaison de Lb à Lb*, et ce
+    que le tronçon en T en fait. Béton d'ancrage dans le verdict : le levier n'est pas compté (sa force s'y ajouterait)."""
+    dit = "avec" if T["levier"] else ("non compté, sa force s'ajouterait à la traction des ancrages" if T["levier_exclu"]
+                                      else "sans")
+    return ("Lb = " + F(T["Lb"], 0) + (" ≤ " if T["levier"] or T["levier_exclu"] else " > ") + "Lb* = "
+            + F(min(T["Lb_star"], 9999), 0) + " mm : " + dit + " → FT,Rd = " + ("4" if T["levier"] else "2")
+            + "·Mpl,1/m… = " + F(T["FT_Rd"], 0) + " kN (mode " + str(T["mode"]) + ")")
+
+
 def lignes_section(R):
     """La section au nu du poteau sous les tiges de coin, en deux lignes « (libellé, valeur, forte) » au bas du côté tendu
     du calcul à la main ; aucune quand aucune tige de coin ne tire."""

@@ -49,7 +49,8 @@ latérales) portent la mention « modèle d'ingénieur ».
 | `lat` | au-delà de l'about, entre les niveaux d'aile | appui réduit : plafond (tf + 4m)/2 | INT, alerte |
 | `int` | entre les ailes, contre l'âme | Tableau 6.4 non raidi (conservatif) | EC, alerte |
 
-Sans effet de levier si Lb > Lb* (Lb = 8d + tg + tp + 0,6d). La résistance
+Sans effet de levier si Lb > Lb* (Lb = 8d + tg + tp + 0,6d), et toujours au
+périmètre « EC3 + EC2-4 » (section 11.4). La résistance
 par tige est celle de sa rangée divisée par le nombre de tiges ; la demande
 est l'effort élastique de la tige.
 
@@ -388,3 +389,24 @@ kNm : cône 93,3 % « Conforme » → 105,5 % « Non conforme » (raideur des ti
 entière ne change pas.
 
 **Contrôle.** Trois tiges sur quatre à la main ; douze groupes au hasard contre un comptage maille par maille.
+
+### 11.4 Platine mince et béton d'ancrage : pas d'effet de levier
+
+**Avant.** Le tronçon en T comptait l'effet de levier du Tableau 6.2 (`Lb ≤ Lb*`) dans les deux périmètres. La platine tient
+alors en s'appuyant sur le béton au-delà des tiges, et chaque tige porte `T + Q` ; le cône et l'arrachement étaient jugés sous
+`T` seul, sans un mot. Au périmètre « EC3 + EC2-4 », où ils décident, des pieds « Conforme » demandaient plus de 1,4 fois ce
+que leur cône porte.
+
+**Règle.** Au périmètre « EC3 + EC2-4 », le tronçon en T est toujours pris sans effet de levier, `FT,Rd = min(2·Mpl,1/m ;
+ΣFt,Rd)` : la platine tient sans appui au-delà des tiges, `T` est bien l'effort des ancrages. La raideur des tiges et celle du
+pied suivent (`k16 = 2,0·As/Lb`). Au périmètre EC3 rien ne change ; le béton d'ancrage y est donné en information, sous `T`.
+Ajouter `Q` aux ancrages aurait aussi été juste ; la voie retenue est la plus simple et la plus sûre.
+
+**Clause.** EN 1993-1-8 § 6.2.4, Tableau 6.2 ; EN 1992-4 section 6 (efforts des fixations, forces de levier comprises).
+
+**Effet mesuré.** Platine 500 × 500 × 14, 4 M24, `hef = 300`, N = 50 kN, Mx = 79 kNm, périmètre « EC3 + EC2-4 » : 99,9 %
+« Conforme » → 183,5 % (épaisseur requise 19,5 mm). Même pied à tp = 15, `hef = 200`, N = 0, Mx = 40 : 87,8 → 95,3 %,
+« Conforme » les deux fois. L'écran et la note disent « effet de levier non compté » quand `Lb ≤ Lb*`.
+
+**Contrôle.** Pour tout pied « vérifié » à ce périmètre, `ΣT·m ≤ 2·Mpl,1` dans chaque rangée, et la platine coupée au nu du
+poteau tient sans appui au-delà des tiges.

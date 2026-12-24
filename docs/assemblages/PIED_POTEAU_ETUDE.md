@@ -272,7 +272,9 @@ rigoureux parce que le balayage ne fait là que tourner le cas uniaxial.
   répartition élastique calculée, son moment de porte-à-faux reste **élastique**
   (*m*Ed ≤ *t*p²·*f*y/(6·γM0)) sur chaque bande comprimée, et si la rangée tendue
   est en mode 3 ou en mode 1 sans effet de levier. Sinon l'outil refuse de
-  conclure sur les ancrages et propose d'épaissir.
+  conclure sur les ancrages et propose d'épaissir. *(Fait le 24/12/2026 : au
+  périmètre « EC3 + EC2-4 », le tronçon en T est pris sans effet de levier —
+  `PIED_POTEAU.md` § 11.4.)*
 - **Rigidité globale.** *S*j (§6.3.4) baisse avec *t*p ; un pied déclaré encastré
   dans le modèle global doit satisfaire §5.2.2.5 (*S*j,ini ≥ 30·*E*·*I*c/*L*c
   hors contreventement). L'outil le calcule et l'écrit dans la note.

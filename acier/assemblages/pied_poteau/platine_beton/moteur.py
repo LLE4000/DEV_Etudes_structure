@@ -386,7 +386,8 @@ def compute(u0=None, materiau=None):
         # Tableau 6.6, motif « 0,5·bp » : la charnière droite qui traverse la platine le long de l'appui (lot de
         # clôture) — sans objet pour une tige entre les ailes d'un profilé en I, que les ailes bordent
         l_droite = None if (classe_r == "int" and R.forme == "I") else 0.5 * (u.bp_u if axe == "y" else u.lp_u)
-        ts_r = CP.tstub_rangee(liste, m, e_x, u.tp_u, R.fy_p, gM0, R.Lb, R.As, R.Ft_anc, cap, l_droite)
+        # béton d'ancrage dans le verdict (EC3 + EC2-4) : sans effet de levier, pour que T soit bien l'effort des ancrages
+        ts_r = CP.tstub_rangee(liste, m, e_x, u.tp_u, R.fy_p, gM0, R.Lb, R.As, R.Ft_anc, cap, l_droite, R.perim_ec3)
         ts_r.update(cle=f"{axe}{'+' if sg > 0 else '-'}:{_coord:.0f}", classe=classe_r, idx=idx,
                     nat="INT" if classe_r in ("coin", "lat") else "EC", liste=liste, cap=cap)
         R.rangees.append(ts_r)
@@ -554,6 +555,8 @@ def compute(u0=None, materiau=None):
        pire[1]["T"] if pire else 0.0, (rg["FT_tige"] / 1e3) if rg else None, "kN",
        REF_T62 + (" ; tiges de coin / latérales : longueur plafonnée (modèle d'ingénieur)" if nat_pt == "INT" else ""),
        nat_pt, R.soulevement and rg is not None,
+       "FT,Rd = min(2·Mpl,1/m ; mode 3)/n par tige, sans effet de levier (sa force s'ajouterait à la traction des ancrages)"
+       if rg and rg["levier_exclu"] else
        "FT,Rd = min(mode 1 ; mode 2 ; mode 3)/n par tige ; mode 1 sans effet de levier si Lb > Lb*",
        (f"rangée {rg['cle']} ({rg['classe']}) : m = {F(rg['m'], 1)} mm, Σleff,1 = {F(rg['leff1'], 0)} mm, "
         f"Σleff,2 = {F(rg['leff2'], 0)} mm, Lb = {F(rg['Lb'], 0)} / Lb* = {F(min(rg['Lb_star'], 9999), 0)} mm, "
@@ -591,7 +594,8 @@ def compute(u0=None, materiau=None):
         Lb = 8 * R.d_a + u.t_g + tp + 0.6 * R.d_a
         Ft = [0.0] * len(R.tiges)
         for r in R.rangees:
-            ts_ = CP.tstub_rangee(r["liste"], r["m"], r["e_x"], tp, fy, gM0, Lb, R.As, R.Ft_anc, r["cap"], r["l_droite"])
+            ts_ = CP.tstub_rangee(r["liste"], r["m"], r["e_x"], tp, fy, gM0, Lb, R.As, R.Ft_anc, r["cap"], r["l_droite"],
+                                  R.perim_ec3)
             for k in r["idx"]:
                 Ft[k] = ts_["FT_tige"]
         ok_T = all(Ti <= f + 1e-6 for Ti, f in zip(T_fixe, Ft))
@@ -612,8 +616,8 @@ def compute(u0=None, materiau=None):
     # côté tendu : la rangée de la tige la plus sollicitée, et son moment T·m
     T_row = sum(R.tiges[k]["T"] for k in rg["idx"]) if rg else 0.0                 # kN
     tendu = dict(cle=rg["cle"], classe=rg["classe"], T=T_row, m=rg["m"], M=T_row * rg["m"] / 1e3,
-                 leff1=rg["leff1"], Mpl1=rg["Mpl1"] / 1e6, levier=rg["levier"], Lb=rg["Lb"],
-                 Lb_star=rg["Lb_star"], FT_Rd=rg["FT_Rd"] / 1e3, mode=rg["mode"],
+                 leff1=rg["leff1"], Mpl1=rg["Mpl1"] / 1e6, levier=rg["levier"], levier_exclu=rg["levier_exclu"],
+                 Lb=rg["Lb"], Lb_star=rg["Lb_star"], FT_Rd=rg["FT_Rd"] / 1e3, mode=rg["mode"],
                  t_formule=(math.sqrt((1.0 if rg["levier"] else 2.0) * T_row * 1e3 * rg["m"] * gM0
                                       / (rg["leff1"] * R.fy_p)) if rg["leff1"] > 0 and T_row > 0 else 0.0)) if rg else None
     # comparaison manuelle : Navier sur TOUTE la platine, débord géométrique

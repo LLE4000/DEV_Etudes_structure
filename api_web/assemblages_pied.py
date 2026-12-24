@@ -201,10 +201,7 @@ def platine_complet(R) -> dict:
             _lig("Longueur efficace", "Σleff,1 = " + F(T["leff1"], 0) + " mm"
                  + (" (plafond de coin 0,25·b par tige)" if T["classe"] == "coin" else "")),
             _lig("Résistance plastique", "Mpl,1 = 0,25·Σleff,1·tp²·fy/γM0 = " + F(T["Mpl1"], 2) + " kNm"),
-            _lig("Effet de levier", ("Lb = " + F(T["Lb"], 0) + (" ≤ " if T["levier"] else " > ") + "Lb* = "
-                 + F(min(T["Lb_star"], 9999), 0) + " mm : " + ("avec" if T["levier"] else "sans")
-                 + " → FT,Rd = " + ("4" if T["levier"] else "2") + "·Mpl,1/m… = " + F(T["FT_Rd"], 0)
-                 + " kN (mode " + str(T["mode"]) + ")")),
+            _lig("Effet de levier", YCO.effet_de_levier(T)),
             _lig("Épaisseur pour ce moment", "tp ≥ √(" + ("1" if T["levier"] else "2") + "·T·m·γM0/(Σleff,1·fy)) = "
                  + F(T["t_formule"], 1) + " mm ; tous modes : tT = " + F(P["t_T"], 1) + " mm")] \
             + [_lig(*l) for l in YCO.lignes_section(R)]
