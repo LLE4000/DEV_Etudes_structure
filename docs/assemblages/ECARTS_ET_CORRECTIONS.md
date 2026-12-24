@@ -413,7 +413,7 @@ référence gardent ses règles : leurs corrections (C8 à C10) restent à côt�
 | **B6** | recouvrement simple à UNE rangée : plats d'âme (plat et âme portée), groupe P des cornières (aile A et porteur) | Tableau 3.4 seul | `Fb,ver,Rd ≤ 1,5·fu·d·t/γM2`, rondelles sous la tête et sous l'écrou (§3.6.1(10), éq. (3.2)) | plat sur IPE 300 S235 : 79,5 → 130,4 % ; sur poteau : 98,5 → 135,8 % ; IPE 300 S355 sur IPE 500 : 97,4 → 114,5 %, sur poteau 97,8 → 114,9 % ; deux rangées ou plus : rien ne change |
 | **B7** | cornières, poutre grugée : section à la 2ᵉ file (`m2`) | `VEd·(gh + e2,b + p2)` | `+ |MEd|`, comme au bout du grugeage et comme aux plats (K7) | sur poutre : 97,0 → 106,5 % (44,70 kNm pour 41,96) ; sur poteau : 98,1 → 116,9 % (49,80 pour 42,62) |
 | **B8** | saisies des sept assemblages boulonnés | μ = 3, krot = 1,5, `d0 ≤ d`, « NaN » admis | μ, ks, kser, krot dans ]0 ; 1], `d0 > d`, nombres finis : sinon le champ est nommé et l'attache est « À corriger ». Entre 0,5 et 1, μ est admis et l'attache le dit : « essais à fournir » (§3.9.1, Tableau 3.7) | verdicts rendus sur des nombres impossibles → 0 |
-| **B9** | platines d'about : `NEd < 0` | « conforme », rien n'en parlait | statut « À VÉRIFIER (compression NEd transmise par contact, non vérifiée) » et un avis | taux inchangés (51,7 et 21,7 %) |
+| **B9** | platines d'about : `NEd < 0` | « conforme », rien n'en parlait | statut « À VÉRIFIER (compression NEd transmise par contact, non vérifiée) » | taux inchangés (51,7 et 21,7 %) |
 
 ### 10.2 Choix écrits
 
@@ -427,11 +427,14 @@ référence gardent ses règles : leurs corrections (C8 à C10) restent à côt�
   module suit traite `n1 = 1` sans ce plafond. Le groupe S des cornières non plus : deux plans de cisaillement.
 - **Compression sur une platine** : aucun modèle n'est ajouté ; le statut dit ce qui n'est pas vérifié. La raison tient à
   la donnée : le prédimensionnement garde ses solutions.
+- **Un point se lit une fois** : le statut « à vérifier » porte la raison et sa clause (trou, compression) ; l'avis de même
+  objet ne se lit que sur une attache non vérifiée, dont le statut n'a pas de raison (`sci.une_fois`).
 
 ### 10.3 Tests
 
 `tests/test_assemblages_trous.py` (B1, B2) et `tests/test_assemblages_boulons.py` (B3 à B9) ; les suites des six moteurs,
-la parité et le corrigé de référence restent verts. Les mutations de chaque correction sont en tête des deux suites.
+la parité et le corrigé de référence restent verts. 47 mutations retirent chaque correction une à une : 47 vues (la liste
+est en tête des deux suites).
 
 Rien d'autre ne bouge : 9 137 états (défauts, exemples publiés, calculs manuels, cas figés et 1 500 tirages par attache)
 rejoués avant et après ; chaque état qui change est dans le domaine d'une correction, et seules les lignes qu'elle vise

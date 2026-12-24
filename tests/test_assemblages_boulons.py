@@ -37,10 +37,12 @@ RECALCULS DE RÉFÉRENCE (à la main ; γM0 = 1,00, γM2 = 1,25, γM3,ser = 1,10
        IPE 400 sur poteau, V = 380 kN, |MEd| = 8 : 41,80 + 8 = 49,80 kNm pour 42,62 : 116,9 %
                                                                              (avant, sans |MEd| : 97,0 et 98,1 %)
 
-Mutations (jouées dans une copie détachée le 24/12/2026, chacune rougit ici) : la pince de l'aile retirée de n (platine,
-cornières) ; βLf retiré de l'interaction (poutre, poteau) ; kser retiré de la traction (poutre, poteau) ; le plafond
-d'une rangée retiré (plats, cornières) ; |MEd| retiré de la 2e file (poutre, poteau) ; l'avis de compression retiré, ou
-sa raison ; la borne de μ retirée ; l'avis μ > 0,5 retiré ; une valeur non finie ou un d0 ≤ d admis à la relecture.
+Mutations (28, jouées dans une copie détachée le 24/12/2026, chacune rougit ici) : la pince de l'aile retirée de n, dans
+le calcul et dans la note (platine, cornières) ; βLf retiré de l'interaction (poutre, poteau, note) ; kser retiré de la
+traction (poutre, poteau, note) ; le plafond d'une rangée retiré (deux plats, deux cornières), posé aussi au groupe S, son
+1,5 changé, oublié par la note ; |MEd| retiré de la 2e file (poutre, poteau) ; l'avis de compression, puis sa raison,
+retirés (poutre, poteau) ; le point dit deux fois ; la borne de μ, ks, kser et krot retirée ; l'avis μ > 0,5 retiré ; une
+valeur non finie, puis un d0 ≤ d, admis à la relecture.
 
 Lancement : /usr/bin/python3.12 tests/test_assemblages_boulons.py (depuis la racine).
 """
@@ -378,22 +380,26 @@ for cle in SEPT:
         admis.append((cle, A.saisies_refusees(cfg, u)))
 chk(f"μ, ks, le rapport ELS/ELU et la réduction du groupe P : ]0 ; 1] sur les sept attaches boulonnées ({vus} saisies)", not fautes, fautes[:3])
 chk("en catégorie A, un μ qui ne sert pas ne bloque pas une note relue", not admis, admis)
-fautes = []
+fautes, abimees = [], 0
 for cle in SEPT:                                                          # une note abîmée : NaN, l'infini (le moteur les lirait 0)
     cfg = A.CONFIGS[cle]
     for x in (float("nan"), float("inf"), float("-inf")):
         e = etat(cle)
         u = A._actif(e)["values"]
-        champs = [k for k in ("V_Ed", "g_M2", "z_C", "a_w", "n1_u", "n1S_u", "e1_u", "g_j") if k in cfg.E.CHAMPS and cfg.E.champ_visible(u, k)]
+        champs = [k for k, f_ in cfg.E.CHAMPS.items() if f_["t"] == "n" and k not in cfg.listes and cfg.E.champ_visible(u, k)]
+        abimees += len(champs)
         for k in champs:
             e2 = etat(cle, **{k: x})
-            refus = dict(A.saisies_refusees(cfg, A._actif(e2)["values"]))
-            b = A._bilan(cfg, A._actif(e2))
+            try:
+                refus = dict(A.saisies_refusees(cfg, A._actif(e2)["values"]))
+                b = A._bilan(cfg, A._actif(e2))
+            except (ValueError, OverflowError) as err:                    # (un nombre de rangées NaN : l'arrondi lève)
+                fautes.append((cle, k, x, type(err).__name__))
+                continue
             if k not in refus or A._nom_champ(cfg, k) not in refus[k] or b["niveau"] == "g" or b["taux"] is not None:
                 fautes.append((cle, k, x, refus.get(k), b["statut"]))
-        if len(champs) < 2:
-            fautes.append((cle, "champs", champs))
-chk("une valeur non finie dans une note relue : refusée avec le nom du champ, le verdict est suspendu", not fautes, fautes[:3])
+chk(f"une valeur non finie dans une note relue : refusée avec le nom du champ, le verdict est suspendu — chaque champ numérique "
+    f"visible des sept attaches ({abimees} valeurs)", not fautes and abimees >= 300, (abimees, fautes[:3]))
 fautes = []
 for cle in SIX:                                                           # le trou imposé où le boulon n'entre pas
     cfg = A.CONFIGS[cle]
