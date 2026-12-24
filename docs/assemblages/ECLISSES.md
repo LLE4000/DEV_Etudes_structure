@@ -39,7 +39,8 @@ compose les phrases et formate les nombres.
 - **Éclisses d'âme** : toujours deux (deux plans de cisaillement) ; épaisseur, hauteur, acier ; **1 à 8 rangées**,
   **1 à 5 colonnes** par côté ; p<sub>1</sub>, p<sub>2</sub>, e<sub>2,b</sub> (about), e<sub>2</sub> (bord).
 - **Boulons** : diamètre, classe, plan de cisaillement dans le filet ou non ; catégorie **A** (non précontraints),
-  **B** (sans glissement en service) ou **C** (sans glissement à l'ELU), avec μ et k<sub>s</sub>.
+  **B** (sans glissement en service) ou **C** (sans glissement à l'ELU), avec μ et k<sub>s</sub>. Un μ entre 0,5 (la plus
+  grande valeur du Tableau 3.7) et 1 est admis, et le joint le dit : « essais à fournir » (EN 1993-1-8 §3.9.1).
 - **Efforts** : un tableau de **combinaisons** (1 à 12), chacune avec son nom, N (traction +), V et M à l'axe du
   joint. M > 0 tend la semelle inférieure. Une note neuve en porte deux — une gravitaire et une de soulèvement — pour
   couvrir les deux signes du moment. Le calcul les range par leur **rang**, jamais par leur nom ; une combinaison ajoutée

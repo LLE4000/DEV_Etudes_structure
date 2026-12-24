@@ -60,6 +60,7 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 from acier.bibliotheques import DB, find  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 import note_a3_evaluateur as EV  # noqa: E402
+from acier.assemblages import frottement as FR  # noqa: E402
 from acier.assemblages import sci as SCI  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import developpement as DV_DC  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import developpement as DV_PA  # noqa: E402
@@ -413,14 +414,18 @@ for cle in SIX:                                                           # le t
 chk("un trou imposé qui n'est pas plus grand que le boulon : refusé à la saisie et à l'ouverture d'une note, avec le boulon nommé",
     not fautes, fautes[:3])
 fautes = []
-for cle in SIX:
+for cle in SEPT:
+    N_ = A.CONFIGS[cle].N
     for cat in ("A", "B", "C"):
         for mu in (0.2, 0.5, 0.51, 0.8, 1.0):
             R = calcul(cle, cat=cat, mu_s=mu, classe="10.9")
             a = [x for x in R.alerts if x.id == "mu_haut"]
-            if len(a) != (1 if (cat != "A" and mu > 0.5) else 0) or any(x.block for x in a):
-                fautes.append((cle, cat, mu, [x.id for x in R.alerts]))
-chk("μ entre 0,5 et 1 (au-dessus du Tableau 3.7) : un avis, en catégories B et C — et seulement là", not fautes, fautes[:3])
+            lu = [N_.ligne_alerte(x, R) for x in a]
+            if len(a) != (1 if (cat != "A" and mu > 0.5) else 0) or any(x.block for x in a) \
+                    or any(x != (FR.TITRES["mu_haut"], f"μ = {str(mu).replace('.0', '').replace('.', ',')}") for x in lu):
+                fautes.append((cle, cat, mu, [x.id for x in R.alerts], lu))
+chk("μ entre 0,5 et 1 (au-dessus du Tableau 3.7) : un avis, sous le même titre et avec sa valeur, en catégories B et C — et seulement "
+    "là ; les sept attaches boulonnées", not fautes, fautes[:3])
 
 # ================================================================================================ 7 · l'écran et la note
 print("=== 7. L'écran et la note : la formule écrite est celle du calcul, elle se refait à la main ===")

@@ -19,6 +19,7 @@ Unités : mm, mm², MPa, kN, kN·m.
 import math
 
 from acier.bibliotheques import DB, PERSO, find
+from acier.assemblages import frottement as FR
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
 from acier.js import INF, AttrDict, N, dv, mn, js_round, js_str
@@ -298,6 +299,7 @@ def _geometrie(R, K):
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
+        *FR.alertes(u),
         dict(id="glisse", c=u.cat == "A", b=0,
              m="Boulons non précontraints en trous normaux : le joint peut glisser du jeu des trous avant de porter "
                "(rotation de glissement). Pour un joint rigide, catégorie B ou C.",

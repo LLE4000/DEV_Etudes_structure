@@ -6,6 +6,7 @@ import re
 from acier.formats import F
 from ..doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import frottement as FR
 
 NOTATIONS = ("Notations : EN 1993-1-8 Tab. 3.3 (e1, p1, e2, p2) ; g : jeu ; e1,b, e2,b : pinces à l'about ; w : entraxe des "
              "files voisines de l'âme ; tp, bp, hp : plats ; F : effort d'une semelle (traction +) ; Mw, Mg : moments de "
@@ -36,6 +37,7 @@ TITRES_ALERTES = {
     "effort": "Impossible — un effort manque ou ne se lit pas",
     "gamma": "Coefficient partiel nul ou négatif",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
+    **FR.TITRES,
     "glisse": "Boulons non précontraints : le joint peut glisser (avis)",
     "res_min": "Joint sous le quart de la résistance de la poutre (avis)",
 }
