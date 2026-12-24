@@ -656,11 +656,12 @@ def _entete(res: Dict, titre: str) -> str:
 
 def _refaire(res: Dict, cle: str):
     """La vue ``cle`` construite autour d'une taille de texte (``schemas.Papier`` : ses cotes et ses marges suivent) — l'écran la
-    demande pour la tablette debout et le téléphone (``dessin_kit``). Avant la fusion de l'étape 5, le schéma ne le sait pas : None."""
+    demande pour la tablette debout et le téléphone (``dessin_kit``) ; ``page=False`` : elle écrit elle-même, sous elle, les charges que la
+    page de la note porte. Avant la fusion de l'étape 5, le schéma ne le sait pas : None."""
     if not hasattr(SC, "Papier"):
         return None
     fn, opt = next(f for c, _t, f in SC.VUES if c == cle), SC.options_schemas()
-    return lambda taille, fini: fn(res, opt, papier=SC.Papier(taille, 9.0 / taille, C.largeur_ecran, fini))
+    return lambda taille, fini: fn(res, opt, papier=SC.Papier(taille, 9.0 / taille, C.largeur_ecran, fini, page=False))
 
 
 def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> str:
