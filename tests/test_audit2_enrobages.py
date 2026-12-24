@@ -34,8 +34,12 @@ R-beton-01 (relecture du 24/12/2026) · regarder un autre type d'élément, puis
 R-beton-02 · le granulat réglé dans la poutre (d_g > 32 mm : c_min,b + 5 mm, tableau 4.2) arrive à la bibliothèque : d_g 40, 2Ø25 /
   étrier 8, XC1 : max(8 ; 25 − 8) + 5 + 10 = 32 mm (avant : 27, refusés par la poutre).
 
+R-beton-03 · la fiche mise dans la note écrit le calcul de c_min,b (« max(8 ; 25 − 8) = 17 mm »), de c_nom,feu (« 65 − 6 − 8 = 51 mm »)
+  et des termes de la formule (5.7) : le test relit chaque calcul écrit et le refait.
+
     /usr/bin/python3.12 tests/test_audit2_enrobages.py
 """
+import collections
 import html
 import json
 import os
@@ -403,6 +407,50 @@ for _ in range(120):
         faux2.append((dg, secs, c, w, refus(e, c)))
 chk(f"R-beton-02 · {n2} poutres tirées au sort (granulat 16 à 63) : la valeur du panneau est celle du calcul à la main, et la poutre l'accepte — sauf, au-delà de 32 mm, "
     "sous un étrier Ø 6 ou 8, où elle demande encore 4 mm de plus au plus (écrit, côté sûr)", not faux2, faux2[:3])
+
+
+# ====================================================================== R-beton-03
+print("\n=== R-beton-03 · la fiche mise dans la note écrit de quoi refaire ses nombres à la main ===")
+CALCUL3 = "max(Ø_étrier ; Ø − Ø_étrier) = max(8 ; 25 − 8) = 17 mm, au nu de l'armature la plus extérieure"
+f3 = panneau(poutre9(300, ((25, 16, 8),)), exposition="XC1")
+note3 = req(module="poutre", action="fiches", etat=poutre9(300, ((25, 16, 8),)), quoi="ajouter",
+            fiche={**f3["fiche"], "sorte": "fiche", "rubrique": f3["rubrique"], "bibliotheque": f3["bibliotheque"]})["etat"]["fiches"][0]
+chk("R-beton-03 · l'état du constat : c_min,b = 17 mm, « max(Ø_étrier ; Ø − Ø_étrier) = max(8 ; 25 − 8) = 17 mm », dans « Pourquoi ? » comme dans la fiche que la note garde "
+    "(avant : « au nu de l'armature la plus extérieure : son Ø, et celui de la barre derrière elle », sans soustraction)",
+    lambda: terme(f3, "c_min,b") == (17, CALCUL3 + " — §4.4.1.1(1)P et §4.4.1.2(3), tableau 4.2") and CALCUL3 in net(f3["pourquoi"])
+    and CALCUL3 in next(li["regle"] for li in note3["lignes"] if li["symbole"] == "c_min,b"), terme(f3, "c_min,b"))
+
+
+def refait(regle):
+    """Le calcul écrit en tête d'une règle, « symboles = valeurs[ = résultat mm] », refait : la valeur de ses nombres."""
+    valeurs = re.split(r" = |, | : | — ", regle.split(" = ", 1)[1])[0]
+    t = valeurs.replace(",", ".").replace(" ; ", ", ").replace("−", "-").replace("·", "*").replace("^", "**").replace("[", "(").replace("]", ")")
+    assert re.fullmatch(r"(max|[0-9().,+\-*/ ])+", t), valeurs
+    return eval(t, {"__builtins__": {}, "max": max})          # noqa: S307 — des nombres, des opérateurs et max, rien d'autre
+
+
+ETATS3 = ([dict(element="poutre", phi=phi, phi_etrier=et, dg=dg, feu=r, b=b) for phi, et in ((12, 8), (25, 8), (10, 12)) for dg in (20, 40) for r, b in (("", 300), ("R90", 300), ("R120", 500), ("R30", 80))]
+          + [dict(element="dalle", phi=16, phi_ext=ext, feu="R120", portee=po, h=250) for ext in (0, 10, 20) for po in ("une", "deux_15", "plancher_dalle")]
+          + [dict(element="voile", phi=12, phi_ext=ext, feu=r, e=220) for ext in (0, 16) for r in ("R30", "R180")]
+          + [dict(element="poteau", phi=phi, phi_etrier=8, feu=r, b=b, methode=me, mu_fi=mu, l0_fi=l0, barres=ba)
+             for phi, r, b, me, mu, l0, ba in ((20, "R90", 350, "tableau", 0.7, 3, "4"), (20, "R90", 350, "formule", 0.5, 3, "4"), (25, "R60", 300, "formule", 0.7, 2.5, "plus"),
+                                               (16, "R120", 450, "formule", 0.3, 4, "plus"), (32, "R120", 400, "formule", 0.6, 3.5, "4"))])
+faux3, n3 = [], collections.Counter()
+for x in ETATS3:
+    r = bib(**x)
+    formule = x.get("methode") == "formule"
+    doivent = {"c_nom,feu"} | ({"c_min,b"} if x.get("phi_etrier") or x.get("phi_ext") else set()) | ({"R_ηfi", "R_l", "R_b", "ΣR", "a", "R", "b′"} if formule else set())
+    for li in r["fiche"]["lignes"]:
+        if li["symbole"] not in doivent:
+            continue
+        # (« a » à la formule : la valeur calculée, arrondie ensuite ; ses termes sont écrits au dixième)
+        brut = float(re.search(r"= ([\d,]+) mm, arrondi", li["regle"]).group(1).replace(",", ".")) if li["symbole"] == "a" else li["valeur"]
+        n3[li["symbole"]] += 1
+        if " = " not in li["regle"] or abs(refait(li["regle"]) - brut) > (0.2 if li["symbole"] == "a" else 0.006 * brut if li["symbole"] == "R" else 0.051):
+            faux3.append((x, li["symbole"], li["valeur"], li["regle"]))
+chk(f"R-beton-03 · {len(ETATS3)} fiches (quatre éléments, avec et sans étrier ou nappe, granulat 20 et 40, tableaux et formule (5.7)) : {sum(n3.values())} calculs écrits, chacun refait "
+    "depuis son texte, rend le nombre de sa ligne — c_min,b, c_nom,feu, et les termes de la formule d'un poteau (avant : « R_b 31,5 » sans un mot de calcul)",
+    not faux3 and min(n3[k] for k in ("c_min,b", "c_nom,feu", "R_ηfi", "R_l", "R_b", "ΣR", "a", "R")) >= 3, (dict(n3), faux3[:3]))
 
 
 # ====================================================================== SECT-09

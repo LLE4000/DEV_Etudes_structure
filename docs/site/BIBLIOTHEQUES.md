@@ -947,3 +947,8 @@ dans la fiche. À sa première visite, un élément part de ce qui est à l'écr
 dans la poutre : au-delà de 32 mm, il manquait les 5 mm du tableau 4.2, et la poutre refusait la valeur qu'on venait d'y
 écrire. Poutre b 300, 2Ø25, étrier 8, XC1, d_g 40 : 27 → **32 mm**. Un d_g décimal y est lu au millimètre au-dessus (31,5 → 32,
 sans majoration ; 32,5 → 33, avec).
+
+**La fiche écrit ses calculs (R-beton-03, relecture du 24/12/2026).** Dans la note et sous « Pourquoi ? », une ligne n'a que sa règle :
+c_min,b y donnait 17 mm sans dire « 25 − 8 ». La règle commence désormais par le calcul — « max(Ø_étrier ; Ø − Ø_étrier) = max(8 ;
+25 − 8) = 17 mm, au nu de l'armature la plus extérieure » —, de même pour c_nom,feu (« a_sd − Ø/2 − Ø_étrier = 65 − 6 − 8 = 51 mm »)
+et pour les termes de la formule (5.7) d'un poteau, qui n'avaient que leur référence.

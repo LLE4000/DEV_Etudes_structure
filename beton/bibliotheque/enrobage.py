@@ -347,6 +347,13 @@ GOUVERNANTS = {"feu": "le feu gouverne", "sol": "le coulage contre le sol gouver
 ETATS = {True: "atteinte", False: "non atteinte", None: "à vérifier"}
 
 
+def _ecrit(formule: str, valeurs: str, mm=None) -> str:
+    """Un calcul écrit en entier, « a_sd − Ø/2 − Ø_étrier = 65 − 6 − 8 = 51 mm » : en tête de la RÈGLE des termes que rien d'autre
+    n'explique. La fiche d'une note et « Pourquoi ? » n'ont que la règle — la feuille de calcul a sa colonne —, et le nombre ne s'y
+    refaisait pas à la main (relecture du 24/12/2026, R-beton-03)."""
+    return f"{formule} = {valeurs}" + (f" = {_n(mm)} mm" if mm is not None else "")
+
+
 def termes(res: dict) -> list:
     """Chaque grandeur du calcul, dans l'ordre où on l'écrit à la main : ``groupe`` (« durabilite », « feu »,
     « retenu »), ``symbole``, ``nom``, ``valeur``, ``unite``, ``regle`` (la référence), et pour la feuille de calcul
@@ -365,12 +372,12 @@ def termes(res: dict) -> list:
 
     # ---- durabilité
     maj = f" + {MAJORATION_GRANULAT}" if d["majoration_granulat"] else ""
+    formule = (f"max({sym_ext} ; Ø − {sym_ext})" if ext else "Ø") + maj
+    valeurs = f"max({ext} ; {p['phi']} − {ext}){maj}" if ext else (f"{p['phi']}{maj}" if maj else "")
     t("cmin_b", "durabilite", "c_min,b", "enrobage minimal vis-à-vis de l'adhérence", d["c_min_b"], "mm",
-      ("au nu de l'armature la plus extérieure : son Ø, et celui de la barre derrière elle" if ext else "Ø de la barre isolée")
-      + (f"{',' if ext else ''}{maj} mm (granulat > {DG_MAJORATION} mm)" if maj else "")
-      + (" — §4.4.1.1(1)P et §4.4.1.2(3), tableau 4.2" if ext else " — §4.4.1.2(3), tableau 4.2"),
-      (f"max({sym_ext} ; Ø − {sym_ext})" if ext else "Ø") + maj,
-      f"max({ext} ; {p['phi']} − {ext}){maj}" if ext else (f"{p['phi']}{maj}" if maj else ""))
+      (_ecrit(formule, valeurs, d["c_min_b"]) + ", au nu de l'armature la plus extérieure" if ext else "Ø de la barre isolée")
+      + (f"{' ;' if ext else ''}{maj} mm : granulat > {DG_MAJORATION} mm" if maj else "")
+      + (" — §4.4.1.1(1)P et §4.4.1.2(3), tableau 4.2" if ext else " — §4.4.1.2(3), tableau 4.2"), formule, valeurs)
     # le vrai signe moins « − » (audit du 28/11/2026, PBB-16 : « (-1) » s'écrivait avec un tiret)
     mods = " ; ".join(f"{m['libelle']} ({m['delta']:+d})".replace("(-", "(−") for m in s["modifications"]) or "aucune modification"
     t("S", "durabilite", "S", "classe structurale", s["retenue"], "",
@@ -409,10 +416,11 @@ def termes(res: dict) -> list:
       formule_a_reel(res), " + ".join([_n(res["c_nom"])] + [v for _, v in jusqu_a_l_axe(res)]), comparaison=cmp_)
     if f and f.get("duree_obtenue"):
         do = f["duree_obtenue"]
+        formule = "120·[(R_ηfi + R_a + R_l + R_b + R_n)/120]^1,8"
+        valeurs = f"120·[({_n(do['R_eta'])} + {_n(do['R_a'])} + {_n(do['R_l'])} + {_n(do['R_b'])} + {_n(do['R_n'])})/120]^1,8"
         t("R_obtenue", "retenu", "R", "durée de résistance obtenue avec l'enrobage retenu", do["R"], "min",
-          f"formule (5.7) avec a = {_n(do['a_calcul'])} mm — EN 1992-1-2 §5.3.2(4)" + (f" : classe {FEU.libelle_duree(do['classe'])}" if do["classe"] else " : sous R 30"),
-          "120·[(R_ηfi + R_a + R_l + R_b + R_n)/120]^1,8",
-          f"120·[({_n(do['R_eta'])} + {_n(do['R_a'])} + {_n(do['R_l'])} + {_n(do['R_b'])} + {_n(do['R_n'])})/120]^1,8",
+          f"{_ecrit(formule, valeurs)}, la formule (5.7) avec a = {_n(do['a_calcul'])} mm — EN 1992-1-2 §5.3.2(4)"
+          + (f" : classe {FEU.libelle_duree(do['classe'])}" if do["classe"] else " : sous R 30"), formule, valeurs,
           comparaison={"symbole": "R", "valeur": f["minutes"], "sens": "≥", "ok": do["R"] >= f["minutes"] - 1e-9})
     for x in out:
         x["reference"] = reference(x["cle"], res)
@@ -449,21 +457,24 @@ def _termes_feu(res: dict, t) -> None:
     if f["methode"] == "formule":
         fo = f["formule"]
         barres = "4 barres" if fo["barres"] == "4" else "plus de 4 barres"
+
+        def r(cle, symbole, nom, valeur, unite, formule, valeurs, suite, mm=None, **plus):
+            t(cle, "feu", symbole, nom, valeur, unite, f"{_ecrit(formule, valeurs, mm)}{suite} — {ref}", formule, valeurs, **plus)
+        val = f"83·(1 − {_n2(fo['mu_calcul'])})"
         t("R_eta", "feu", "R_ηfi", "terme du taux de chargement", fo["R_eta"], "",
-          "avec α_cc = 0,85 (annexe belge de l'EN 1992-1-1), (0,85/α_cc) = 1 : le terme en ω se simplifie, R_ηfi = 83·(1 − μ_fi) — " + ref,
-          "83·[1,00 − μ_fi·(1 + ω)/((0,85/α_cc) + ω)]", f"83·(1 − {_n2(fo['mu_calcul'])})")
-        t("R_l", "feu", "R_l", "terme de la longueur efficace au feu", fo["R_l"], "", "l_0,fi en mètres, de 2 à 6 m — " + ref,
-          "9,60·(5 − l_0,fi)", f"9,60·(5 − {_n2(fo['l0_calcul'])})")
-        t("b_prime", "feu", "b′", "largeur équivalente du poteau", fo["b_prime"], "mm", "2·A_c/(b + h) ; le diamètre d'un poteau rond ; de 200 à 450 mm — " + ref,
-          "2·b·h/(b + h)", f"2·{_n(fo['b'])}·{_n(fo['h'])}/({_n(fo['b'])} + {_n(fo['h'])})")
-        t("R_b", "feu", "R_b", "terme de la largeur", fo["R_b"], "", ref, "0,09·b′", f"0,09·{_n(fo['b_prime'])}")
+          f"{_ecrit('83·(1 − μ_fi)', val)} : avec α_cc = 0,85 (annexe belge de l'EN 1992-1-1), (0,85/α_cc) = 1, le terme en ω se simplifie — " + ref,
+          "83·[1,00 − μ_fi·(1 + ω)/((0,85/α_cc) + ω)]", val)
+        r("R_l", "R_l", "terme de la longueur efficace au feu", fo["R_l"], "", "9,60·(5 − l_0,fi)", f"9,60·(5 − {_n2(fo['l0_calcul'])})",
+          ", l_0,fi en mètres, de 2 à 6 m")
+        r("b_prime", "b′", "largeur équivalente du poteau", fo["b_prime"], "mm", "2·b·h/(b + h)",
+          f"2·{_n(fo['b'])}·{_n(fo['h'])}/({_n(fo['b'])} + {_n(fo['h'])})", ", de 200 à 450 mm ; le diamètre d'un poteau rond")
+        r("R_b", "R_b", "terme de la largeur", fo["R_b"], "", "0,09·b′", f"0,09·{_n(fo['b_prime'])}", "")
         t("R_n", "feu", "R_n", "terme du nombre de barres", fo["R_n"], "", f"0 pour 4 barres (aux angles), 12 pour plus de 4 — ici {barres} — " + ref)
-        t("R_exige", "feu", "ΣR", f"somme exigée pour {duree}", fo["somme_exigee"], "", "l'équation (5.7) inversée — " + ref,
-          "120·(R/120)^(1/1,8)", f"120·({fo['minutes']}/120)^(1/1,8)")
-        t("a", "feu", "a", "distance à l'axe exigée", fo["a"], "mm",
-          f"valeur calculée {_n(fo['a_brut'])} mm, arrondie au millimètre supérieur, jamais sous 25 mm ; au-delà de 80 mm la formule ne vaut plus — " + ref,
-          "30 + (ΣR − R_ηfi − R_l − R_b − R_n)/1,60",
+        r("R_exige", "ΣR", f"somme exigée pour {duree}", fo["somme_exigee"], "", "120·(R/120)^(1/1,8)", f"120·({fo['minutes']}/120)^(1/1,8)",
+          ", l'équation (5.7) inversée")
+        r("a", "a", "distance à l'axe exigée", fo["a"], "mm", "30 + (ΣR − R_ηfi − R_l − R_b − R_n)/1,60",
           f"30 + ({_n(fo['somme_exigee'])} − {_n(fo['R_eta'])} − {_n(fo['R_l'])} − {_n(fo['R_b'])} − {_n(fo['R_n'])})/1,60",
+          ", arrondi au millimètre supérieur, jamais sous 25 mm ; au-delà de 80 mm la formule ne vaut plus", fo["a_brut"],
           brut=fo["a_brut"], etat=ETATS[f["atteinte"]])
         t("comparaison", "feu", "5.2a", "tableau 5.2a de l'EN, pour comparaison", f["comparaison"]["texte"], "mm" if f["comparaison"]["dimension_min"] else "",
           f["comparaison"]["phrase"] + " — établi avec α_cc = 1,0 : la lecture par défaut, la plus sévère")
@@ -507,11 +518,11 @@ def _termes_feu(res: dict, t) -> None:
     chemin = jusqu_a_l_axe(res)[::-1]
     expr = " − ".join([pilote] + [s for s, _ in chemin])
     vals = " − ".join([_n(exige)] + [v for _, v in chemin])
-    borne = f["c_brut"] < 0
+    if f["c_brut"] < 0:
+        expr, vals = f"max({expr} ; 0)", f"max({vals} ; 0)"
     t("cfeu", "feu", "c_nom,feu", "enrobage nominal imposé par le feu", f["c_nom"], "mm",
-      "à l'armature la plus extérieure ; a est nominale : Δc_dev ne s'y ajoute pas — EN 1992-1-2 §5.2"
-      + ("" if ext or p["element"] in ELEMENTS_A_ETRIER else " ; dalle ou voile : aucun étrier à retirer"),
-      f"max({expr} ; 0)" if borne else expr, f"max({vals} ; 0)" if borne else vals)
+      f"{_ecrit(expr, vals, f['c_nom'])}, à l'armature la plus extérieure ; a est nominale : Δc_dev ne s'y ajoute pas — EN 1992-1-2 §5.2"
+      + ("" if ext or p["element"] in ELEMENTS_A_ETRIER else " ; dalle ou voile : aucun étrier à retirer"), expr, vals)
 
 
 def _n2(x) -> str:
