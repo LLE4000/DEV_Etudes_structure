@@ -495,7 +495,8 @@ parité avec SCIA) : ils ne sont pas codés.
 
 - **La saisie relue telle que saisie** : dimensions, efforts et limite du sol s'écrivent tels que saisis (« 49,0333 kPa »,
   « 0,049033 MPa ») ; dans une ligne qui compare une saisie à une valeur calculée, le côté calculé prend les décimales
-  qui l'en départagent (`commun.ecart`) : jamais « 0,50 m < 0,50 m ».
+  qui l'en départagent (`commun.ecart`) : jamais « 0,50 m < 0,50 m ». Deux valeurs que six décimales ne séparent pas sont
+  égales et s'écrivent égales (24/12/2026 : le châssis tourné de 90° et décentré écrivait « 0,500000 m ≥ 0,50 m »).
 - **Un effort calculé n'est pas une saisie** : M⁺, M⁻ et V à d d'une bande sont CALCULÉS par le générateur ; ils
   s'écrivent au dixième (`saf_armatures.effort`), la même écriture dans l'en-tête de la bande, la ligne de l'effort
   tranchant et les formules du moteur Dalles (`dalle._formule(f, effort, effort_v)`) — « M⁺ = 71,6 kN·m » puis

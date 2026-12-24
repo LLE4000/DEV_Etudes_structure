@@ -421,7 +421,8 @@ repère interne (cellule du classeur, « le module ») n'entre dans une phrase q
   s'écrivent tels que saisis (« 65,125 T », jamais « 65 T » ni « 65.125 T »). Le moteur NOMME le côté d'une comparaison
   qui est une saisie (`formules._verif(…, saisie=…)` : le pas des étriers, la capacité du pieu) ; l'écran et la note
   écrivent le côté CALCULÉ avec les décimales qui l'en départagent (`api_web/commun.ecart`) : « pas 150,2 ≤ pas max
-  150,4 mm », jamais « pas 150 ≤ pas max 150 mm ».
+  150,4 mm », jamais « pas 150 ≤ pas max 150 mm ». Deux valeurs que six décimales ne séparent pas s'écrivent égales, aux
+  décimales de leur ligne (`decimales_relation`, 24/12/2026).
 - **Une grandeur, une écriture** (`beton/fondation_grue/nombres.py`). `exacte` pour ce qui se déduit exactement d'une
   saisie (d = h − enrobage : « 832,3 mm » partout, dans la formule de Ω comme dans l'écart E7) ; `metres`, la copie
   NOMMÉE de `commun.metres`, pour une abscisse (le maximum du moment, « x = 0,955 m ») ; `resultat` pour un résultat
