@@ -5061,7 +5061,9 @@ const principal = async () => {
       // débord (le bout du débord gouverne : « 10,5 mm · L/383, L = 2 × 2,00 m ») et une continue à travées inégales (6 + 3 m, 120 kN
       // à 7,50 m : la travée 2, « 2,6 mm · L/1 134, L = L2 = 3,00 m », la ligne la plus longue du pied ; « L/1 135 » tant que la
       // flèche était lue sur une grille — DH2, K7.1, 16/12/2026)
-      ['debord', [['', 'ba', 'debords/1', '2', 'champ']]],
+      // (24/12/2026, le harnais suit) une charge qui couvre la barre couvre aussi le débord qu'on lui ajoute (docs/acier/BARRES_ACIER.md
+      // § 9.2) : le débord NU de cette barre se saisit — la fin des deux charges ramenée à l'appui B
+      ['debord', [['', 'ba', 'debords/1', '2', 'champ'], ['', 'ch', 'cas/0/charges/0/b', '6', 'champ'], ['', 'ch', 'cas/1/charges/0/b', '6', 'champ']]],
       ['continue_inegale', [['', 'ba', 'modele', 'continue', 'menu'], ['', 'ba', 'travees/1', '3', 'champ'], ['', 'ch', 'cas/1/charges/+', 'P', 'clic'],
         ['', 'ch', 'cas/1/charges/1/a', '7,5', 'champ'], ['', 'ch', 'cas/1/charges/1/v', '120', 'champ']]],
       // (DH2, K7.1, 16/12/2026) LES EXTRÊMES EXACTS lus comme l'œil les voit, sur deux barres de tests/donnees/barre_extremes_exacts.json :
