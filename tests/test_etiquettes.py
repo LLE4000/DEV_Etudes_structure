@@ -77,9 +77,9 @@ def copies():
     chk("la taille (0,70 du corps, 5,2 pt au moins) et la chute (0,20) d'un indice sont celles de ndc_pdf/mathx.py",
         tailles == {(S.INDICE_TAILLE, RP.T_MIN_INDICE)} and chutes == {S.INDICE_CHUTE}, (tailles, chutes, S.INDICE_TAILLE, RP.T_MIN_INDICE, S.INDICE_CHUTE))
     m = [S.morceaux_indice(t) for t in ("h_ef = 100", "f_y/γ_M0", "taux σ_éq / σ_adm", "8×Ø22", "N_pl,Rd", "a_b_c")]
-    chk("« h_ef = 100 », « f_y/γ_M0 », « σ_éq / σ_adm » : chaque indice à part ; « 8×Ø22 » d'un seul tenant",
+    chk("« h_ef = 100 », « f_y/γ_M0 », « σ_éq / σ_adm », « N_pl,Rd » : chaque indice à part, entier ; « 8×Ø22 » d'un seul tenant",
         m[0] == [("h", False), ("ef", True), (" = 100", False)] and [t for t, i in m[1] if i] == ["y", "M0"]
-        and [t for t, i in m[2] if i] == ["éq", "adm"] and m[3] == [("8×Ø22", False)], m)
+        and [t for t, i in m[2] if i] == ["éq", "adm"] and m[3] == [("8×Ø22", False)] and m[4] == [("N", False), ("pl,Rd", True)], m)
 
 
 def peints(d):

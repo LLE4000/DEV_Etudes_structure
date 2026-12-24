@@ -1354,19 +1354,24 @@ chk("sélecteur : « a = 6 mm » retient 6 mm", e_["cas"][0]["params"]["a"] == 6
 
 
 def sans_indices(svg: str) -> str:
-    """L'inverse de S.indices_svg : les indices remis en « _x », le texte de retour à sa ligne remis à plat."""
+    """Un dessin, ses indices remis en « _x », le texte de retour à sa ligne remis à plat."""
     svg = re.sub(r'<tspan dy="[\d.]+" font-size="[\d.]+">([^<]*)</tspan>', r"_\1", svg)
     return re.sub(r'<tspan dy="-[\d.]+">([^<]*)</tspan>', r"\1", svg)
 
 
+# (lot DH, étape 5, E2 : le contrôle SUIT) le kit de dessin compose lui-même l'indice de ses symboles, pour l'écran comme pour la
+# note (``schemas.vers_svg`` ; ``S.indices_svg`` n'a plus que l'encart à composer) : ``a_plat``, la même vue sans cette composition
+a_plat = lambda t: [(str(t), False)]  # noqa: E731
 ecarts_svg, avec_indice = [], 0
 for cfg in CF.CONFIGS:
     e_ = cas_fixe(cfg)
     res_ = ET.verifier(e_["cas"][0])
     site_ = {v["cle"]: v["svg"] for v in S.vues(res_)}
+    from acier.assemblages.poutre_poutre.doubles_cornieres import schemas as KD  # noqa: E402
     from acier.soudures import schemas as SC  # noqa: E402
-    for k, _t, d in SC.vues(res_):
-        brut = SC.svg(d, f"sdr_{k}")
+    with mutant(KD, "morceaux_indice", a_plat):
+        bruts = {k: SC.svg(d, f"sdr_{k}") for k, _t, d in SC.vues(res_)}
+    for k, brut in bruts.items():
         avec_indice += site_[k] != brut
         if sans_indices(site_[k]) != brut or re.search(r">[^<]*\b[A-Za-z]_[A-Za-z0-9]", site_[k]):
             ecarts_svg.append((cfg, k))
@@ -1378,7 +1383,7 @@ chk("dessins : un nom saisi (« plat_A ») n'est pas pris pour un symbole", S.in
 enc = next(v["svg"] for v in S.vues(ET.verifier(console()["cas"][0])) if v["cle"] == "gorge")
 chk("encart de la gorge : σ_c ≤ fu/(βw·γM2) écrit σ<sub>c</sub> ≤ f<sub>u</sub>/(β<sub>w</sub>·γ<sub>M2</sub>) (tspans)",
     "fu/" not in enc and ">u</tspan>" in enc and ">w</tspan>" in enc and ">M2</tspan>" in enc)
-with mutant(S, "indices_svg", lambda s: s):
+with mutant(S, "indices_svg", lambda s: s), mutant(KD, "morceaux_indice", a_plat):
     brut = S.resultat(cas_fixe("C3"))["vues"][0]["svg"]
     chk("mutation : sans indices, « h_p = 200 » revient dans le dessin (le contrôle le voit)", re.search(r">[^<]*\bh_p", brut) is not None)
 

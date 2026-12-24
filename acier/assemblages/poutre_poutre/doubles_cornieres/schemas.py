@@ -1516,10 +1516,10 @@ def _attrs_forme(st):
 
 # (lot DH, étape 5, E2) LES SYMBOLES À INDICE d'un dessin (« q_h », « b_p = 150 », « M_x = −0,50 kN·m ») s'écrivent avec leur
 # indice, plus petit et plus bas, comme les formules de la même page — avant, le tiret bas se lisait tel quel. Un symbole :
-# UNE lettre (latine ou grecque), « _ », ses lettres et ses chiffres ; tout autre texte est inchangé, à l'octet. La taille
-# et la chute de l'indice sont celles des formules de la note (COPIES NOMMÉES de ``ndc_pdf/mathx.py`` : 0,70 du corps, 0,20
-# dessous ; tests/test_etiquettes.py les lie).
-_SYMBOLE_INDICE = re.compile(r"(?<![^\W_])([^\W\d_])_([^\W_]+)")
+# UNE lettre (latine ou grecque), « _ », ses lettres et ses chiffres (« N_pl,Rd » : après une virgule, des lettres) ; tout autre
+# texte est inchangé, à l'octet. La taille et la chute de l'indice sont celles des formules de la note (COPIES NOMMÉES de
+# ``ndc_pdf/mathx.py`` : 0,70 du corps, 0,20 dessous ; tests/test_etiquettes.py les lie).
+_SYMBOLE_INDICE = re.compile(r"(?<![^\W_])([^\W\d_])_([^\W_]+(?:,[^\W\d_]+)*)")
 INDICE_TAILLE, INDICE_CHUTE = 0.70, 0.20
 
 
