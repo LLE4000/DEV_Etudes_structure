@@ -19,8 +19,8 @@ from acier.assemblages import une_rangee as UR
 # ne vaut qu'en cas (b), et chaque attache la dit à sa façon : ce qui
 # sollicite l'âme hors de son plan n'est pas le même (docstring de
 # ``..textes``).
-LIMITE_AME = ("flexion HORS PLAN de l'âme du poteau sous la force de chaînage et sous la traction des "
-              "boulons — non couverte par l'EN 1993-1-8 pour une âme non raidie")
+LIMITE_AME = ("flexion HORS PLAN de l'âme du poteau sous NEd et sous la traction des boulons — non couverte par "
+              "l'EN 1993-1-8 pour une âme non raidie")
 
 
 def limites(ame=True):
@@ -84,7 +84,8 @@ la rotation est couverte par le facteur **0,8** sur `Fv,Rd`
   `Av = twP·(5d + (n1 − 1)·p1 + min(p3/2 ; 5d))` (SCI P358, le modèle même de
   l'âme porteuse des modules poutre–poutre ; un poteau n'ayant pas de face
   horizontale, les bornes `zt` / `zb` du grand frère se réduisent à `5·d`),
-  et la section nette au droit des trous. Mais toute traction sollicite l'âme
+  et la section nette au droit des trous. Mais `NEd`, traction ou compression, et la
+  traction des boulons sollicitent l'âme
   **hors de son plan** : l'EN 1993-1-8 ne couvre pas ce composant pour une
   âme NON raidie, et la méthode le **déclare** au lieu de transposer un modèle
   qui ne tient pas.
@@ -154,9 +155,9 @@ d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), la méthode ne le vérifie pas.
 une raison nommée reste à justifier — cornières soudées des deux côtés,
 `HEd` de plus de 10 % de `VEd` (flexion hors plan des cornières), poutre
 grugée non maintenue au déversement, effort tranchant inversé (`VEd < 0`),
-appui dans l'âme du poteau sous une traction (flexion hors plan de l'âme non
-vérifiée). L'écran, la note PDF et les propositions disent le même statut,
-en orange (lot de clôture du 27/11/2026).
+appui dans l'âme du poteau sous `NEd`, traction ou compression (flexion hors
+plan de l'âme non vérifiée). L'écran, la note PDF et les propositions disent
+le même statut, en orange (lot de clôture du 27/11/2026).
 
 #### Annexe nationale belge
 

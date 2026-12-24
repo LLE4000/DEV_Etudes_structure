@@ -39,12 +39,12 @@ L'assemblage est nominalement articulé : il transmet l'effort tranchant VEd, et
 ### Ce que la méthode ne vérifie pas
 
 - Cisaillement global, flexion, déversement et torsion de la poutre principale ; cumul du cisaillement local avec le cisaillement global.
-- Flexion hors plan de l'âme porteuse sous NEd de traction ; flexion hors plan des cornières sous HEd.
+- Flexion hors plan de l'âme porteuse sous NEd, traction ou compression ; flexion hors plan des cornières sous HEd.
 - Deux poutres secondaires en vis-à-vis partageant les mêmes boulons.
 - Stabilité d'ensemble d'une poutre grugée non maintenue au déversement ; stabilité du grugeage pour une nuance supérieure à S355.
 - Méthode directionnelle des soudures (§4.5.3.2) : seule la méthode simplifiée, plus sévère, est utilisée.
 
-Ces cas ne sont plus seulement listés (lot de clôture du 27/11/2026). « ASSEMBLAGE À VÉRIFIER (raison) » : toutes les vérifications passent, mais une raison nommée reste à justifier — cornières soudées des deux côtés (l'articulation ne peut plus tourner), HEd de plus de 10 % de VEd (flexion hors plan des cornières), poutre grugée non maintenue au déversement, effort tranchant inversé (VEd < 0), traction (âme porteuse hors plan). L'écran, la note PDF et les propositions disent le même statut, en orange.
+Ces cas ne sont plus seulement listés (lot de clôture du 27/11/2026). « ASSEMBLAGE À VÉRIFIER (raison) » : toutes les vérifications passent, mais une raison nommée reste à justifier — cornières soudées des deux côtés (l'articulation ne peut plus tourner), HEd de plus de 10 % de VEd (flexion hors plan des cornières), poutre grugée non maintenue au déversement, effort tranchant inversé (VEd < 0), NEd, traction ou compression (âme porteuse hors plan). L'écran, la note PDF et les propositions disent le même statut, en orange.
 
 ### Données de bibliothèque
 

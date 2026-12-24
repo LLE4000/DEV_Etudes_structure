@@ -9,6 +9,7 @@ import re
 from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
 
@@ -55,7 +56,7 @@ TITRES_ALERTES = {
     "ame_hp": "Appui dans l'âme : flexion hors plan de l'âme non vérifiée",
     "n2P_T": "Deux files par cornière : tronçon en T de l'aile sur la file p3",
     "MEd": "MEd ≠ 0 : traité comme moment parasite",
-    "NEd": "NEd de traction : flexion hors plan du poteau non vérifiée (cas b)",
+    "NEd": SCI.TITRE_AME_SOUS_N,
     "N_tying": "NEd en tying : force de chaînage vérifiée seule (γMu)",
     "HEd": "HEd > 10 % de VEd : flexion hors plan des cornières non couverte",
     "soude2": "Soudée des deux côtés : capacité de rotation à justifier (§5.2)",

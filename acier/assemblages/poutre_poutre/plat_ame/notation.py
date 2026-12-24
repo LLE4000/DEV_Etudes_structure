@@ -8,6 +8,7 @@ import re
 from acier.formats import F
 from ..doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
 
@@ -58,7 +59,7 @@ TITRES_ALERTES = {
     "blf_off": "Assemblage long (Lj > 15·d) : βLf non appliqué (option)",
     "excen": "Attache d'un seul côté : flexion hors plan de l'âme porteuse",
     "MEd": "MEd ≠ 0 : traité comme moment parasite",
-    "NEd": "NEd de traction : flexion hors plan de l'âme porteuse non vérifiée",
+    "NEd": SCI.TITRE_AME_SOUS_N,
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
 }
 

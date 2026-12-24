@@ -319,8 +319,9 @@ def compute(u0=None, materiau=None):
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
-        dict(id="NEd", c=NEd > 0, b=0,
-             m="NEd de traction : la flexion hors plan de l'âme de la poutre principale n'est PAS vérifiée par la méthode (à justifier séparément).",
+        # (le corrigé de référence garde sa condition et ses mots : la traction seule ; ici, les deux signes, 24/12/2026)
+        dict(id="NEd", c=NEd != 0 if cor else NEd > 0, b=0,
+             m=("NEd" if cor else "NEd de traction") + " : la flexion hors plan de l'âme de la poutre principale n'est PAS vérifiée par la méthode (à justifier séparément).",
              f=["N_Ed"], d=[], e=[], w=""),
         dict(id="HEd", c=H > 0.1 * V and H > 0, b=0,
              m="HEd > 10 % de VEd : la flexion hors plan des cornières sous HEd n'est pas couverte par le modèle – étude spécifique à prévoir.",
@@ -669,10 +670,10 @@ def compute(u0=None, materiau=None):
             SCI.donnee((H > 0.1 * V and H > 0) and "flexion hors plan des cornières sous HEd non couverte"),
             SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
             SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
-            SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
+            SCI.donnee((NEd != 0) and SCI.AME_SOUS_N),
             *TR.raisons(R, SCI.donnee),
         ])
-        SCI.une_fois(R, TR.AVIS)
+        SCI.une_fois(R, TR.AVIS | {"NEd"})
     return R
 
 

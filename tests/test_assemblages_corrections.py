@@ -18,7 +18,7 @@ Lot de clôture du 27/11/2026 (même registre, §8) :
   C6  poutre grugée à DEUX files, extrémité du grugeage à moins de 2d de la 2e file (xN < 2d) : le moment est le plus
       grand de VEd·(gh + ln) et VEd·(gh + e2,b + p2), la résistance celle de la 2e file (MSB P5 §4.2.4.2) ;
   C7  statut « À VÉRIFIER (raison) » : ce que le calcul ne prouve pas (cornières soudées des deux côtés, HEd, poutre
-      grugée non maintenue, VEd de sens inversé, traction sur l'âme porteuse) se lit dans le verdict.
+      grugée non maintenue, VEd de sens inversé, NEd sur l'âme porteuse) se lit dans le verdict.
 
 Le 24/12/2026 (même registre, §10) :
 
@@ -179,8 +179,10 @@ chk("VEd = −125 kN : calculé en valeur absolue, mais « À VÉRIFIER (effort 
     and any(a.id == "V_inv" and not a.block for a in N7v.alerts)
     and ancien(dict(V_Ed=-125)).statut == "ASSEMBLAGE VÉRIFIÉ" and pres(N7v.eta_max, N0.eta_max), N7v.statut)
 N7n = nouveau(dict(N_Ed=40))
-chk("NEd = 40 kN de traction : l'âme porteuse n'est pas vérifiée hors de son plan → « À VÉRIFIER »",
-    N7n.verified and N7n.statut == "ASSEMBLAGE À VÉRIFIER (âme porteuse sous la traction non vérifiée)", N7n.statut)
+N7c = nouveau(dict(N_Ed=-40))      # (relecture du 24/12/2026 : la compression pousse l'âme comme la traction la tire)
+chk("NEd = ± 40 kN : l'âme porteuse n'est pas vérifiée hors de son plan → « À VÉRIFIER », la même raison aux deux signes",
+    N7n.verified and N7c.verified and N7n.statut == N7c.statut
+    == "ASSEMBLAGE À VÉRIFIER (âme porteuse sous NEd : flexion hors plan non vérifiée)", N7n.statut + " | " + N7c.statut)
 N7s = nouveau(dict(fix_P="Soudée", fix_S="Soudée", V_Ed=60))
 chk("cornières soudées des deux côtés : « articulation à justifier » dans le statut dès que le calcul passe",
     N7s.verified and N7s.statut == "ASSEMBLAGE À VÉRIFIER (articulation à justifier : cornières soudées des deux côtés)",

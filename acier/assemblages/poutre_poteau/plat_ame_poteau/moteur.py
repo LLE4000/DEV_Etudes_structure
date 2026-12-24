@@ -173,6 +173,7 @@ def compute(u0=None, materiau=None):
     R.N_ty = u.N_Ed if R.tying else 0.0       # force de chaînage, seule
     NEd = R.N_elu
     NT = R.N_ty if R.tying else mx(0.0, R.N_elu)   # effort de traction vérifié
+    n_ame = bool(R.ame and R.N_elu != 0)      # cas (b), NEd à l'ELU : l'âme du poteau hors de son plan, non vérifiée
     gT = gMu if R.tying else gM2n                  # γ des résistances ultimes
     R.g_T = gT
 
@@ -340,8 +341,8 @@ def compute(u0=None, materiau=None):
              m=TXT.m_ame_hp("qx = 3·MS/hp² et sous la force de chaînage",
                             "plat traversant, raidisseurs entre ailes",
                             "Le guide la vérifie par le POINÇONNEMENT de l'âme (SCI P358 Check 10) et, en "
-                            "chaînage, par sa formule du Check 14 : les deux sont calculés ici ; une traction "
-                            "ELU reste à justifier."),
+                            "chaînage, par sa formule du Check 14 : les deux sont calculés ici ; NEd à l'ELU reste "
+                            "à justifier."),
              f=["appui"] + prP, d=["libreP"], e=["col", "colWeb"], w=""),
         dict(id="a_rec", c=not R.rec_a, b=0,
              m="Gorge inférieure à la PLEINE RÉSISTANCE vis-à-vis du plat : la vérification en contrainte du cordon décide de la résistance, mais le plat ne plastifie plus avant le cordon — articulation à justifier.",
@@ -350,8 +351,12 @@ def compute(u0=None, materiau=None):
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
-        dict(id="NEd", c=u.N_Ed > 0 and not R.tying, b=0,
-             m="NEd de traction à l'ELU fondamental : repris en cisaillement horizontal des boulons et pressions diamétrales. La flexion hors plan de l'aile du poteau sous NEd n'est pas vérifiée pour une attache soudée (le plat est dans le plan de l'âme) ; en cas (b), celle de l'âme ne l'est pas non plus.",
+        # cas (b), à l'ELU : la même réserve pour les deux signes de NEd (24/12/2026 ; en chaînage, le Check 14 la vérifie)
+        dict(id="NEd", c=n_ame, b=0,
+             m="NEd à l'ELU est repris en cisaillement horizontal des boulons et pressions diamétrales ; la flexion hors plan de l'âme du poteau sous NEd n'est PAS vérifiée (à justifier séparément).",
+             f=["N_Ed", "nat_N"], d=[], e=[], w=""),
+        dict(id="NEd_aile", c=R.aile and u.N_Ed > 0 and not R.tying, b=0,
+             m="NEd de traction à l'ELU fondamental : repris en cisaillement horizontal des boulons et pressions diamétrales. La flexion hors plan de l'aile du poteau sous NEd n'est pas vérifiée pour une attache soudée (le plat est dans le plan de l'âme).",
              f=["N_Ed", "nat_N"], d=[], e=[], w=""),
         dict(id="N_tying", c=R.tying, b=0,
              m="NEd en TYING (situation accidentelle) : la force de chaînage est vérifiée SEULE, sans VEd, avec les résistances ultimes et γMu (MSB Part 5 §2.3). Le côté poteau n'apporte aucune vérification de plus : le plat est soudé, la force est dans son plan.",
@@ -688,10 +693,10 @@ def compute(u0=None, materiau=None):
         and ("section ABCD de l'âme portée à " + F(100 * R.eta_abcd_msb, 0) + " % selon le MSB P5 (plat court pour le SCI)"),
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
-        SCI.donnee((R.ame and R.N_elu > 0) and "âme du poteau sous la traction ELU : flexion hors plan non vérifiée"),
+        SCI.donnee(n_ame and SCI.AME_SOUS_N),
         *TR.raisons(R, SCI.donnee),
     ])
-    SCI.une_fois(R, TR.AVIS)
+    SCI.une_fois(R, TR.AVIS | ({"NEd", "ame_hp"} if n_ame else set()))
     return R
 
 

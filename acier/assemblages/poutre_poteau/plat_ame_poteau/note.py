@@ -75,14 +75,9 @@ def segments_hypotheses(R):
            "z = " + F(R.zeff, 1) + " mm",
            "le groupe reprend VEd·z + |MEd|"]
     if R.ame:
-        # la flexion hors plan de l'âme : au CHAÎNAGE, la formule du SCI P358 (Check 14, ligne « ahP ») ;
-        # sous une traction ELU, non vérifiée (le statut le dit) ; sans traction, sans objet
-        if N(u.N_Ed) > 0 and R.tying:
-            hors_plan = ", flexion hors plan au chaînage (SCI P358 Check 14)"
-        elif N(u.N_Ed) > 0:
-            hors_plan = ", flexion hors plan sous la traction ELU NON vérifiée"
-        else:
-            hors_plan = ""
+        # la flexion hors plan de l'âme : au CHAÎNAGE, la formule du SCI P358 (Check 14, ligne « ahP ») ; sous NEd à
+        # l'ELU, non vérifiée — c'est le statut qui le dit, une fois (``sci.AME_SOUS_N``)
+        hors_plan = ", flexion hors plan au chaînage (SCI P358 Check 14)" if R.tying else ""
         seg.append(("appui dans l'âme : cisaillement local un seul côté" + hors_plan,
                     "appui dans l'âme : cisaillement local un seul côté",
                     "appui dans l'âme (cisaillement local)",

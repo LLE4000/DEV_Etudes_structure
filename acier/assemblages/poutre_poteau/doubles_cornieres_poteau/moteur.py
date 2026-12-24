@@ -188,6 +188,7 @@ def compute(u0=None, materiau=None):
     R.N_ty = u.N_Ed if R.tying else 0.0       # force de chaînage, seule
     NEd = R.N_elu
     NT = R.N_ty if R.tying else mx(0.0, R.N_elu)   # effort de traction vérifié
+    n_ame = bool(R.ame and u.N_Ed != 0)       # cas (b), NEd à l'ELU ou chaînage : l'âme hors de son plan, non vérifiée
     gT = gMu if R.tying else gM2n                  # γ des sections nettes
     gB = gMu if R.tying else gM2                   # γ des boulons et cordons
     R.g_T = gT; R.g_B = gB
@@ -386,7 +387,7 @@ def compute(u0=None, materiau=None):
         *TR.alertes(R, bo, boulons),
         *FR.alertes(u),
         dict(id="ame_hp", c=R.ame, b=0,
-             m=TXT.m_ame_hp("la force de chaînage et sous la traction des boulons",
+             m=TXT.m_ame_hp("NEd et sous la traction des boulons",
                             "raidisseurs entre ailes"),
              f=["appui"] + prP, d=["libreP"], e=["col", "colWeb"], w=""),
         dict(id="n2P_T", c=R.bolt_P and R.aile and R.n2_P > 1 and NT > 0, b=0,
@@ -395,8 +396,9 @@ def compute(u0=None, materiau=None):
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
-        dict(id="NEd", c=u.N_Ed > 0 and not R.tying, b=0,
-             m="NEd de traction à l'ELU fondamental : repris en cisaillement horizontal des boulons S, en traction des boulons P, par le tronçon en T des ailes A et — en cas (a) — par celui de l'aile du poteau. En cas (b), la flexion hors plan de l'âme du poteau n'est PAS vérifiée.",
+        # cas (b) seulement, et pour les deux signes de NEd (24/12/2026) : sur l'aile, son tronçon en T est vérifié
+        dict(id="NEd", c=n_ame, b=0,
+             m="NEd : la flexion hors plan de l'âme du poteau n'est PAS vérifiée par la méthode (à justifier séparément).",
              f=["N_Ed", "nat_N"], d=[], e=[], w=""),
         dict(id="N_tying", c=R.tying, b=0,
              m="NEd en TYING (situation accidentelle) : la force de chaînage est vérifiée SEULE, sans VEd, avec les résistances ultimes et γMu (MSB Part 5 §2.3). En cas (a), le tronçon en T de l'aile du poteau et l'âme du poteau en traction transversale s'ajoutent.",
@@ -890,18 +892,17 @@ def compute(u0=None, materiau=None):
     R.verified = bool(R.all_ok and R.geo_ok and R.dist_ok)
     R.reserve = bool(R.cas_g > 0 and R.val_N.startswith("NON VALIDE"))
     # ---- statut (lot de clôture du 27/11/2026) : ce que le calcul ne PROUVE pas se lit dans le verdict — « À
-    # VÉRIFIER (raison) », jamais « VÉRIFIÉ » en vert. En cas (b), l'âme du poteau sous une traction (ELU ou
-    # chaînage) n'a pas de modèle pour des cornières : elle reste à justifier.
+    # VÉRIFIER (raison) », jamais « VÉRIFIÉ » en vert. En cas (b), l'âme du poteau sous NEd (traction,
+    # compression ou chaînage) n'a pas de modèle pour des cornières : elle reste à justifier.
     SCI.poser_statut(R, [
         SCI.donnee((not R.bolt_P and not R.bolt_S) and "articulation à justifier : cornières soudées des deux côtés"),
         SCI.donnee((H > 0.1 * V and H > 0) and "flexion hors plan des cornières sous HEd non couverte"),
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
-        SCI.donnee((R.ame and u.N_Ed > 0) and ("âme du poteau sous " + ("le chaînage" if R.tying else "la traction ELU")
-                                    + " : flexion hors plan non vérifiée")),
+        SCI.donnee(n_ame and SCI.AME_SOUS_N),
         *TR.raisons(R, SCI.donnee),
     ])
-    SCI.une_fois(R, TR.AVIS)
+    SCI.une_fois(R, TR.AVIS | ({"NEd", "ame_hp"} if n_ame else set()))
     return R
 
 

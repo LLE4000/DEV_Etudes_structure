@@ -20,6 +20,7 @@ import re
 
 from acier.formats import F
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
 
@@ -114,7 +115,7 @@ TITRES_ALERTES = {
     **TR.TITRES,
     **FR.TITRES,
     "MEd": "MEd ≠ 0 : traité comme moment parasite",
-    "NEd": "NEd de traction : flexion hors plan de l'âme porteuse non vérifiée",
+    "NEd": SCI.TITRE_AME_SOUS_N,
     "HEd": "HEd > 10 % de VEd : flexion hors plan des cornières non couverte",
     "soude2": "Soudée des deux côtés : capacité de rotation à justifier (§5.2)",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",

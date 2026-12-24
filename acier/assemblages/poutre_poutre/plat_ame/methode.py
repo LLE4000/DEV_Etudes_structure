@@ -97,8 +97,9 @@ HEM / IPE ; « Personnalisé » = dimensions h, b, tw, tf, r saisies.
 #### Limites du modèle (à justifier séparément le cas échéant)
 
 - flexion **hors plan** de l'âme porteuse sous le moment `VEd·z` (attache
-  d'un seul côté) et sous NEd de traction — négligée par les guides pour
-  les détails courants, à examiner pour une âme mince ou un z inhabituel ;
+  d'un seul côté) — négligée par les guides pour les détails courants, à
+  examiner pour une âme mince ou un z inhabituel — et sous `NEd`, traction ou
+  compression : statut « À VÉRIFIER » ;
 - cisaillement global, flexion et déversement de la poutre porteuse ;
 - torsion induite par une attache d'un seul côté ;
 - deux poutres en vis-à-vis sur la même âme (interaction non traitée) ;

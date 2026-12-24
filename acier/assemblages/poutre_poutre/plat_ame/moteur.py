@@ -295,8 +295,8 @@ def compute(u0=None, materiau=None):
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
-        dict(id="NEd", c=NEd > 0, b=0,
-             m="NEd de traction : repris en cisaillement horizontal des boulons et pressions diamétrales ; la flexion hors plan de l'âme porteuse sous NEd n'est PAS vérifiée (à justifier séparément).",
+        dict(id="NEd", c=NEd != 0, b=0,
+             m="NEd est repris en cisaillement horizontal des boulons et pressions diamétrales ; la flexion hors plan de l'âme porteuse sous NEd n'est PAS vérifiée (à justifier séparément).",
              f=["N_Ed"], d=[], e=[], w=""),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
@@ -595,10 +595,10 @@ def compute(u0=None, materiau=None):
         and ("section ABCD de l'âme portée à " + F(100 * R.eta_abcd_msb, 0) + " % selon le MSB P5 (plat court pour le SCI)"),
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
-        SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
+        SCI.donnee((NEd != 0) and SCI.AME_SOUS_N),
         *TR.raisons(R, SCI.donnee),
     ])
-    SCI.une_fois(R, TR.AVIS)
+    SCI.une_fois(R, TR.AVIS | {"NEd"})
     return R
 
 

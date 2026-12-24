@@ -299,6 +299,11 @@ def gorge_detail_platine(k_plein, tw):
 DONNEE = "donnée"
 # platines d'about, NEd < 0 : la raison du statut, et l'avis ``N_comp`` quand le statut n'en porte pas
 COMPRESSION = "compression NEd transmise par contact, non vérifiée"
+# plats d'âme et doubles cornières attachés à une ÂME : le plat (ou les cornières) la pousse hors de son plan comme il la
+# tire — la même réserve pour les deux signes de NEd (relecture du 24/12/2026 : à NEd < 0, rien ne le disait). La raison
+# du statut, et l'avis ``NEd`` quand le statut n'en porte pas
+AME_SOUS_N = "âme porteuse sous NEd : flexion hors plan non vérifiée"
+TITRE_AME_SOUS_N = "Â" + AME_SOUS_N[1:]
 
 
 def donnee(raison):

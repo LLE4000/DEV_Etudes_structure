@@ -80,8 +80,9 @@ def segments_hypotheses(R):
     # segment vers le premier, et c'est lui qu'il faut garder en entier
     if R.ame:
         # la flexion hors plan de l'âme est AUSSI dite par l'alerte « ame_hp »
-        # imprimée sous le bandeau : la forme courte peut donc la lâcher
-        seg.append(("appui dans l'âme : cisaillement local un seul côté, flexion hors plan NON vérifiée",
+        # imprimée sous le bandeau : la forme courte peut donc la lâcher ; sous
+        # NEd, c'est le statut qui la porte, une fois (``sci.AME_SOUS_N``)
+        seg.append(("appui dans l'âme : cisaillement local un seul côté" + (", flexion hors plan NON vérifiée" if not N(u.N_Ed) else ""),
                     "appui dans l'âme : cisaillement local un seul côté",
                     "appui dans l'âme (cisaillement local)",
                     "appui dans l'âme du poteau"))

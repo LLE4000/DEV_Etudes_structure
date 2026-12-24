@@ -440,3 +440,13 @@ est en tête des deux suites).
 Rien d'autre ne bouge : 9 137 états (défauts, exemples publiés, calculs manuels, cas figés et 1 500 tirages par attache)
 rejoués avant et après ; chaque état qui change est dans le domaine d'une correction, et seules les lignes qu'elle vise
 changent.
+
+### 10.4 Après la relecture indépendante (24/12/2026)
+
+Un relecteur a refait les calculs par un autre chemin (6 961 taux sur 1 560 états tirés) : justes. Ses constats portent sur
+ce que l'attache DIT ; aucun taux ne change ci-dessous. Tests : `tests/test_assemblages_reserves.py`, et les deux suites du
+§10.3.
+
+| N° | Où | Avant | Après | État mesuré |
+|---|---|---|---|---|
+| **B10** | plats d'âme et cornières attachés à une ÂME : `NEd` | la réserve « flexion hors plan non vérifiée » n'existait qu'en traction ; en compression : « conforme » | la même réserve pour les deux signes, dans le statut : « À VÉRIFIER (âme porteuse sous NEd : flexion hors plan non vérifiée) » ; en chaînage, le plat sur poteau la vérifie (SCI P358, Check 14) ; sur l'AILE du poteau, sans objet | IPE 300 sur IPE 330, `NEd` = −140 kN : « conforme » 95,0 % → « à vérifier », 95,0 % (ordre de grandeur de l'âme, par la forme du Check 14 à `fy/γM0` : 94 kN) |
