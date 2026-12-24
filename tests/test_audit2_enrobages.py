@@ -452,10 +452,12 @@ chk("R-beton-03 · l'état du constat : c_min,b = 17 mm, « max(Ø_étrier ; Ø 
 
 
 def refait(regle):
-    """Le calcul écrit en tête d'une règle, « symboles = valeurs[ = résultat mm] », refait : la valeur de ses nombres."""
-    valeurs = re.split(r" = |, | : | — ", regle.split(" = ", 1)[1])[0]
+    """Le calcul écrit en tête d'une règle, « symboles = valeurs[ = résultat mm] », refait : la valeur de ses nombres ; None quand la règle
+    ne commence pas par un calcul (un contrôle rouge, pas un arrêt de la suite)."""
+    valeurs = re.split(r" = |, | : | — ", regle.split(" = ", 1)[1])[0] if " = " in regle else ""
     t = valeurs.replace(",", ".").replace(" ; ", ", ").replace("−", "-").replace("·", "*").replace("^", "**").replace("[", "(").replace("]", ")")
-    assert re.fullmatch(r"(max|[0-9().,+\-*/ ])+", t), valeurs
+    if not re.fullmatch(r"(max|[0-9().,+\-*/ ])+", t):
+        return None
     return eval(t, {"__builtins__": {}, "max": max})          # noqa: S307 — des nombres, des opérateurs et max, rien d'autre
 
 
@@ -474,9 +476,11 @@ for x in ETATS3:
         if li["symbole"] not in doivent:
             continue
         # (« a » à la formule : la valeur calculée, arrondie ensuite ; ses termes sont écrits au dixième)
-        brut = float(re.search(r"= ([\d,]+) mm, arrondi", li["regle"]).group(1).replace(",", ".")) if li["symbole"] == "a" else li["valeur"]
+        a_brut = re.search(r"= ([\d,]+) mm, arrondi", li["regle"]) if li["symbole"] == "a" else None
+        brut = float(a_brut.group(1).replace(",", ".")) if a_brut else li["valeur"]
         n3[li["symbole"]] += 1
-        if " = " not in li["regle"] or abs(refait(li["regle"]) - brut) > (0.2 if li["symbole"] == "a" else 0.006 * brut if li["symbole"] == "R" else 0.051):
+        ecrit = refait(li["regle"])
+        if ecrit is None or abs(ecrit - brut) > (0.2 if li["symbole"] == "a" else 0.006 * brut if li["symbole"] == "R" else 0.051):
             faux3.append((x, li["symbole"], li["valeur"], li["regle"]))
 chk(f"R-beton-03 · {len(ETATS3)} fiches (quatre éléments, avec et sans étrier ou nappe, granulat 20 et 40, tableaux et formule (5.7)) : {sum(n3.values())} calculs écrits, chacun refait "
     "depuis son texte, rend le nombre de sa ligne — c_min,b, c_nom,feu, et les termes de la formule d'un poteau (avant : « R_b 31,5 » sans un mot de calcul)",
