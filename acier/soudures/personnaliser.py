@@ -87,7 +87,7 @@ def _c1(p: Dict) -> Tuple[List[Dict], Dict]:
     if p.get("lateraux", True):
         els += [_seg("latéral haut", (0, b / 2), (L, b / 2), a, -1, ret, tr), _seg("latéral bas", (0, -b / 2), (L, -b / 2), a, +1, ret, tr)]
     nf = int(p.get("frontaux", 1))
-    # (``frontal`` : en travers de l'effort, il ne compte pas dans la longueur L_j du recouvrement — la règle de C1, §4.11)
+    # (``frontal`` : en travers de N, il ne compte dans la longueur L_j du recouvrement que chargé le long de lui — la règle de C1, §4.11)
     if nf >= 1:
         els.append(_seg("frontal (bout de B)", (0, -b / 2), (0, b / 2), a, -1, ret, frontal=True))
     if nf >= 2:

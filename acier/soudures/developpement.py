@@ -389,7 +389,7 @@ def _axes(res: Dict) -> List[str]:
 
 # ------------------------------------------------------------------ le flux au point qui gouverne
 def lignes_flux(R: Resultat) -> List:
-    """X, Y ; q = q,F + q,M composante par composante ; |q| ; f = q/βLw d'un joint long (§4.11)."""
+    """X, Y ; q = q,F + q,M composante par composante ; |q| ; f = q/βLw d'un joint long (§4.11), ses composantes et |f|."""
     g, res = R.g, R.res
     if g is None or "q" not in g:
         return []
@@ -438,7 +438,9 @@ def lignes_flux(R: Resultat) -> List:
     if blw < 1.0:
         jl = g["joint_long"]
         out.append(sub("βLw", "1,2 − 0,2·Lj/(150·a)", "1.2 - 0.2*L/(150*a)", {"L": ("Lj", float(jl["L_j"])), "a": ("a", float(jl["a"]))}, blw, "", 3))
-        out.append(sub("|f|", "|q|/βLw", "q/b", {"q": ("|q|", float(g["q_n"])), "b": ("βLw", blw, 3)}, float(g["f"]), "N/mm"))
+        for i in comps:                                      # (les composantes que la gorge projette : ``lignes_gorge``)
+            out.append(sub(f"f{ax[i]}", f"q{ax[i]}/βLw", "q/b", {"q": (f"q{ax[i]}", float(g["q"][i])), "b": ("βLw", blw)}, float(g["f_vec"][i]), "N/mm"))
+        out.append(sub("|f|", "|q|/βLw", "q/b", {"q": ("|q|", float(g["q_n"])), "b": ("βLw", blw)}, float(g["f"]), "N/mm"))
     return out
 
 

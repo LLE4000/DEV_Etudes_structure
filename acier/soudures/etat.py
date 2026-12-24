@@ -449,10 +449,12 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
     n_non_pleins = sum(1 for c in cordons if not c.pleine)
     out["controles"] = (CT.gorge_et_longueur(exclus, n_utiles, n_non_pleins) + ctl_disc + CT.efforts_nuls(built["efforts"])
                         + RF.controles(ref) + (CT.arcs_sur_tube(cas["params"]) if cas["config"] == "C8" else []))
-    if cas["config"] == "C8":
-        # un cordon libre plus long que 150·a : recouvrement ou non ? (§4.11 ; un gabarit personnalisé porte sa réponse)
-        rec = cas["params"].get("recouvrement")
-        out["controles"] += CT.joint_long((built.get("pieces") or {}).get("longs") or [], None if rec is None else bool(rec))
+    if cas["config"] in ("C4", "C8"):
+        # un cordon plus long que 150·a : recouvrement ou non ? (§4.11 ; un gabarit, « personnalisé » ou non, porte sa réponse)
+        g = {"config": "C4"} if cas["config"] == "C4" else cas["params"].get("gabarit")
+        rec = False if cas["config"] == "C4" else cas["params"].get("recouvrement")
+        out["controles"] += CT.joint_long((built.get("pieces") or {}).get("longs") or [], None if rec is None else bool(rec),
+                                          g.get("config") if isinstance(g, dict) else g)
     pleins_saisis = [c for c in cordons if c.pleine and c.utile]
     if pleins_saisis and acier["fy_min"] is None:
         # (04/12/2026) une pleine pénétration vaut la pièce la plus faible (§4.7.1) : sa limite est f_y, qui dépend de
@@ -494,7 +496,7 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
             # βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 dès L_j ≥ 900·a : la résistance des cordons est nulle. Avant (audit du
             # 28/11/2026, SDR-02), le groupe divisait par βLw = 0, tous les taux valaient NaN et le statut rendait « ok ».
             pc = built.get("pieces") or {}
-            L, a = float(pc.get("L") or 0.0), float(pc.get("a") or 0.0)
+            L, a = float(pc.get("L_j") or 0.0), float(pc.get("a") or 0.0)
             out["messages"].append(f"Refus : assemblage par recouvrement trop long, L_j = {ecart(L, 900 * a)} mm ≥ 900·a = {saisie(900 * a)} mm : "
                                    "βLw,1 = 1,2 − 0,2·L_j/(150·a) ≤ 0 (EN 1993-1-8 §4.11), les cordons ne transmettent plus aucun effort ; "
                                    "raccourcir le recouvrement ou augmenter la gorge")
@@ -539,7 +541,7 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
                "taux_bureau": ev["bureau"]["taux"], "taux_bureau_equiv": equiv["taux"], "beta_Lw": g.beta(p["cordon"])}
         if rec["beta_Lw"] < 1.0:
             # le recouvrement long (§4.11) : L_j et la gorge de CE cordon, que les formules de l'écran et de la note écrivent
-            rec["joint_long"] = {"L_j": float(out["pieces"]["L"]), "a": p["cordon"].gorge}
+            rec["joint_long"] = {"L_j": float(out["pieces"]["L_j"]), "a": p["cordon"].gorge}
         out["points"].append(rec)
         lim["directionnelle"] = max(lim["directionnelle"], rec["taux_directionnelle"])
         lim["simplifiee"] = max(lim["simplifiee"], rec["taux_simplifiee"])

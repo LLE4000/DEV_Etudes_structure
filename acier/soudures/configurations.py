@@ -47,8 +47,8 @@ from .groupe import Efforts
 from . import trace as TR
 # les cordons libres (C8) vivent dans ``libres.py`` depuis le 04/12/2026 : leurs noms restent lisibles ici (CF.CONTINU,
 # CF.ELEMENT_SEGMENT, CF.elements_c8… : l'écran, le garde-corps et les tests les lisent par ce module)
-from .libres import (CONTINU, ELEMENT_ARC, ELEMENT_SEGMENT, _kn, _knm, _tr, balayage_element, c8, elements_c8, face_partielle,  # noqa: F401
-                     morceau_element, point_haut as _point_haut)
+from .libres import (CONTINU, ELEMENT_ARC, ELEMENT_SEGMENT, _kn, _knm, _tr, balayage_element, c8, cordons_longs, elements_c8,  # noqa: F401
+                     face_partielle, morceau_element, point_haut as _point_haut)
 
 CONFIGS: Dict[str, Dict] = {
     "C1": {"libelle": "Recouvrement", "vue": "plan",
@@ -259,11 +259,15 @@ def c1(p: Dict, e: Dict) -> Dict:
         # 23/12/2026, SOUD-14), le côté +1 donnait (z − x)/√2 : σ⊥ de signe contraire, et σ⊥ et τ⊥ échangés dès qu'un effort sort
         # du plan (« Personnaliser », puis N, M_x, M_y)
         cs.append(cordon_angle("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, cote=-1, retours=ret, dessous=True))
-    blw = beta_Lw(L, a) if p.get("lateraux", True) else 1.0
     eff = Efforts(Vx=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), reference=(L / 2, 0.0, 0.0))
+    # L_j, la longueur du recouvrement DANS LE SENS de l'effort (§4.11(3)) : L_rec pour N, que les latéraux portent sur leur longueur ; b pour
+    # V, que les frontaux portent sur la leur. Avant (relecture du 24/12/2026), V ne lisait que L_rec : b 800, L_rec 100, a 3, V 1 000 kN :
+    # 90,3 % « Conforme » au lieu de 106,9 %
+    L_j = max(L if p.get("lateraux", True) else 0.0, b if nf >= 1 and eff.Vy else 0.0)
+    blw = beta_Lw(L_j, a)
     pieces = {"vue": "plan", "A": [(-L * 0.6, -b * 0.75), (L, -b * 0.75), (L, b * 0.75), (-L * 0.6, b * 0.75)],
               "B": [(0, -b / 2), (L * 1.6, -b / 2), (L * 1.6, b / 2), (0, b / 2)], "tA": float(p["tA"]), "tB": float(p["tB"]),
-              "L": L, "b": b, "t_min": min(float(p["tA"]), float(p["tB"])), "a": a, "frontaux": nf, "lateraux": bool(p.get("lateraux", True))}
+              "L": L, "L_j": L_j, "b": b, "t_min": min(float(p["tA"]), float(p["tB"])), "a": a, "frontaux": nf, "lateraux": bool(p.get("lateraux", True))}
     return {"cordons": cs, "efforts": eff, "beta_Lw": blw, "pieces": pieces, "discontinu": disc, "notes": []}
 
 
@@ -316,9 +320,11 @@ def c4(p: Dict, e: Dict) -> Dict:
     cotes = p.get("cotes", ["gauche"])
     cs: List[Cordon] = []
     disc = []
+    longueurs = []                                               # (un gousset posé à plat, sans βLw : ``controles.joint_long`` le dit)
     for nom, p1, p2, cote, L in (("gauche", (0, 0), (0, by), -1, by), ("droite", (bx, 0), (bx, by), +1, by),
                                  ("bas", (0, 0), (bx, 0), +1, bx), ("haut", (0, by), (bx, by), -1, bx)):
         if nom in cotes:
+            longueurs.append(([{"nom": nom, "a": a}], L))
             cs += _droit(nom, p1, p2, a, cote, ret, tr)
             if tr["n"] >= 1:
                 disc.append({"nom": f"côté {nom}", "cordons": nom, "n": tr["n"], "l": tr["l"],
@@ -330,7 +336,8 @@ def c4(p: Dict, e: Dict) -> Dict:
     # l'appui A couvre la zone soudée ; le plat B déborde jusqu'au point d'application (porte-à-faux)
     pieces = {"vue": "plan", "A": [(-25, -30), (bx + 25, -30), (bx + 25, by + 30), (-25, by + 30)],
               "B": [(0, 0), (max(bx, xV + 20), 0), (max(bx, xV + 20), by), (0, by)], "bx": bx, "by": by,
-              "t": float(p["t"]), "xV": xV, "yV": yV, "t_min": min(float(p["t"]), t_sup), "poteau": pot, "a": a, "cotes": list(cotes)}
+              "t": float(p["t"]), "xV": xV, "yV": yV, "t_min": min(float(p["t"]), t_sup), "poteau": pot, "a": a, "cotes": list(cotes),
+              "longs": cordons_longs(longueurs)}
     return {"cordons": cs, "efforts": eff, "beta_Lw": 1.0, "pieces": pieces, "discontinu": disc, "notes": []}
 
 

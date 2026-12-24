@@ -57,7 +57,7 @@ SOUDURES = {
 # l'élément devenait un bord entier de la longueur soudée : le dessin montrait un trapèze, la phrase « dessous » au lieu
 # de « 40 mm sur le bord bas », et la dimension suivante soudait l'arête ENTIÈRE (vu au navigateur, tablette paysage :
 # la toile qui change de taille relance le calcul).
-# (24/12/2026) « frontal » : un cordon en travers de l'effort dans le recouvrement C1 dont il vient (``longueurs_recouvrement``).
+# (24/12/2026) « frontal » : le bout d'un plat dans le recouvrement C1 dont il vient, en travers de N (``longueurs_recouvrement``).
 CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete",
            "frontal", "p", "t_propre", "dessous")
 TEXTES_V2 = ("passe", "piece", "face", "paire", "id")          # des étiquettes (du texte)
@@ -551,12 +551,22 @@ def _prolonge(m: Dict, n: Dict) -> bool:
     return False
 
 
-def longueurs_recouvrement(runs: List[Run]) -> List[Tuple[List[Dict], float]]:
+def _en_travers(m: Dict, eff: Optional[Efforts]) -> bool:
+    """Le cordon frontal ``m`` d'un recouvrement est-il en travers de l'effort ? Sans effort du plan le long de lui, ni torsion :
+    chargé dans sa longueur, il en est un cordon latéral (§4.11(3) : L_j se mesure dans le sens de l'effort)."""
+    if eff is None or m["type"] == "arc":
+        return True
+    p, q = TR.debut(m), TR.fin(m)
+    F, L = math.hypot(eff.Vx, eff.Vy), TR.longueur(m) or 1.0
+    return abs(eff.Mz) <= 1e-9 and abs(eff.Vx * (float(q[0]) - float(p[0])) + eff.Vy * (float(q[1]) - float(p[1]))) <= 1e-9 * L * max(F, 1.0)
+
+
+def longueurs_recouvrement(runs: List[Run], eff: Optional[Efforts] = None) -> List[Tuple[List[Dict], float]]:
     """[(éléments, L)] : les LONGUEURS que regarde le §4.11 (EN 1993-1-8) dans des cordons libres — celle de chaque élément
     soudé en cordon d'angle ou à pénétration partielle, avec les éléments qui le PROLONGENT en ligne droite (une arête saisie
     en deux morceaux reste une arête). Jamais la passe : un C 500/300/500 soudé d'un trait recouvre 500 mm, pas 1 300
     (audit du 23/12/2026, SOUD-16). N'en sont pas : un contour fermé qui porte un arc (un tube, un profilé) ; un cordon
-    frontal d'un recouvrement C1 (``frontal`` : en travers de l'effort, « Personnaliser »)."""
+    frontal d'un recouvrement C1 (``frontal``, « Personnaliser ») tant que les efforts ``eff`` sont en travers de lui (``_en_travers``)."""
     out: List[Tuple[List[Dict], float]] = []
     droits: List[Tuple[Dict, Dict]] = []
     for run in runs:
@@ -565,7 +575,7 @@ def longueurs_recouvrement(runs: List[Run]) -> List[Tuple[List[Dict], float]]:
         if tour or (len(ms) > 1 and proche(TR.fin(ms[-1]), TR.debut(ms[0])) and any(m["type"] == "arc" for m in ms)):
             continue
         for el, m, _ in run:
-            if soudure_de(el) not in ("angle", "partielle") or el.get("frontal"):
+            if soudure_de(el) not in ("angle", "partielle") or (el.get("frontal") and _en_travers(m, eff)):
                 continue
             if m["type"] == "arc":
                 out.append(([el], TR.longueur(m)))
@@ -608,10 +618,11 @@ def soude(p: Dict) -> Tuple[float, List[float]]:
 
 def reduire(cs: List, elements: List[Dict], longueurs: List[Tuple[List[Dict], float]]) -> Dict:
     """Le recouvrement déclaré : chaque cordon porte SA réduction βLw,1 = 1,2 − 0,2·L_j/(150·a) (§4.11(3)) — L_j la longueur
-    du recouvrement (la plus grande des ``longueurs``, relues à ce calcul), a la gorge de ce cordon. Rend {L, a (la plus
+    du recouvrement (la plus grande des ``longueurs``, relues à ce calcul), a la gorge de ce cordon. Rend {L_j, a (la plus
     petite gorge), gorges [(a, βLw)]} pour le résultat, {} sans aucune longueur. Avant (SOUD-05, SOUD-16), un seul βLw pour
     le groupe, celui du plus long cordon AU MOMENT de la réponse : deux parallèles de 1 000 mm, a 5, portées à 3 000 mm,
-    V_x 1 200 kN : 20,7 % au lieu de 48,3 %."""
+    V_x 1 200 kN : 20,7 % au lieu de 48,3 %. Un cordon qui ne compte pas (§4.5.1(2)) n'a pas de réduction : avant la relecture du
+    24/12/2026, un bout de 25 mm, a 3, faisait refuser un recouvrement de 2 700 mm (« L_j ≥ 900·a »)."""
     if not longueurs:
         return {}
     L_j = max(L for _, L in longueurs)
@@ -619,10 +630,10 @@ def reduire(cs: List, elements: List[Dict], longueurs: List[Tuple[List[Dict], fl
     for c in cs:
         el = elements[c.element]
         c.beta_Lw = 1.0
-        if soudure_de(el) in ("angle", "partielle") and not c.pleine:
+        if soudure_de(el) in ("angle", "partielle") and c.utile and not c.pleine:
             a = float(el["a"])
             c.beta_Lw = gorges[a] = beta_Lw(L_j, a)
-    return {"L": L_j, "a": min(gorges), "gorges": sorted(gorges.items(), reverse=True)} if gorges else {}
+    return {"L_j": L_j, "a": min(gorges), "gorges": sorted(gorges.items(), reverse=True)} if gorges else {}
 
 
 # ------------------------------------------------------------------ la pose (un tube, un profilé posé dans l'espace)
@@ -706,12 +717,12 @@ def c8(p: Dict, e: Dict) -> Dict:
             L = TR.longueur(m)
             disc.append({"nom": el["nom"], "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"]),
                          "ferme": ferme, "L": L, "bouts": _aux_bouts(el, actifs)})
-    longueurs = longueurs_recouvrement(runs)
+    eff, repere = efforts_joint(p, e)
+    longueurs = longueurs_recouvrement(runs, eff)
     joint = reduire(cs, elements, longueurs) if p.get("recouvrement") else {}
     for el in elements:
         del el["_index"]
     pieces = {"vue": "plan", "elements": elements}
-    eff, repere = efforts_joint(p, e)
     if repere is not None:
         pieces["repere"] = repere
     if p.get("gabarit"):

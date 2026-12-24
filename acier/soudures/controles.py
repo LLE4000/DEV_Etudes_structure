@@ -368,16 +368,22 @@ def ambiance(discontinus: List[Dict]) -> List[Dict]:
                      court="soudure discontinue : ambiance non corrosive à confirmer (§4.3.2.2(1))")]
 
 
-def joint_long(longs: List[Dict], reponse: Optional[bool]) -> List[Dict]:
+def joint_long(longs: List[Dict], reponse: Optional[bool], gabarit: Optional[str] = None) -> List[Dict]:
     """Un cordon d'angle plus long que 150·a (``libres.cordons_longs``) dans des cordons libres qui ne disent pas s'ils forment
     un assemblage par RECOUVREMENT (``params["recouvrement"]``, la ``reponse`` : None) : la réduction βLw,1 (§4.11)
     s'appliquerait ou non selon le détail — la donnée MANQUE (« manquant » : à vérifier, jamais une conclusion verte). « Oui »
-    applique βLw à chaque cordon ; « non » : la question tombe, et la déclaration est dite. Avant (relecture du 04/12/2026), le
+    applique βLw à chaque cordon ; « non » : la question tombe, et l'hypothèse est dite — « déclaré » quand l'ingénieur a répondu, pas
+    quand un ``gabarit`` répond (relecture du 24/12/2026). Un gousset C4, « personnalisé » ou non, est posé à plat : βLw n'y est pas
+    appliqué, le choix écrit du bureau (docs/acier/SOUDURES.md § 10, SDR-16), et la même ligne le dit. Avant (relecture du 04/12/2026), le
     moteur se taisait : deux cordons de 1 200 mm, a 5, V_x 300 kN rendaient 12,13 % « conforme » ; en recouvrement,
     βLw,1 = 0,88 donne 13,78 % (et βLw,1 = 0,4 pour 3 m : le taux × 2,5)."""
     if reponse is not None or not longs:
-        return [] if reponse or not longs else [controle(
-            DONNEES, "recouvrement", "déclaré sans recouvrement : βLw ne réduit pas les cordons de plus de 150·a", OK, "EN 1993-1-8 §4.11")]
+        if reponse or not longs:
+            return []
+        if gabarit == "C4":
+            return [controle(DONNEES, "recouvrement", "βLw (§4.11) non appliqué", OK)]
+        return [controle(DONNEES, "recouvrement", f"{'sans' if gabarit else 'déclaré sans'} recouvrement : βLw ne réduit pas les cordons de plus de 150·a",
+                         OK, "EN 1993-1-8 §4.11")]
     out = []
     for d in longs:
         out.append(controle(DONNEES, f"recouvrement:{d['nom']}",
