@@ -547,8 +547,39 @@ def charge_courte():
         [x[:4] for x in m[0]] == [x[:4] for x in m[1]] and all(proche(a[4], b[4], 5e-3) for a, b in zip(*m)) and any(x[0] == "Appui B" and x[3] == "b" for x in m[0]), m)
 
 
+def poids_d_un_tirant():
+    """BARR-10, EN 1990 § 6.4.3.1 : le poids propre n'allège pas un tirant. HEB 300 S235, 12 m, N = −200 kN : q = 78,6·149,1·10⁻⁴ =
+    1,172 kN/m, q·L = 14,06 kN ; en tête d'une barre suspendue, 200 + 1,35·14,06 = 219,0 kN ; N_t,Rd = 14 908·225/10³ = 3 354 kN →
+    6,53 % (5,96 % sans le poids ; avant : 5,40 %) ; méthode ELS, 214,06/200·8,56 = 9,16 %."""
+    s = SE.du_catalogue("HEB 300")
+    qL = 78.6 * s["A"] * 1e-6 * 12.0
+    pp = {"N": True, "M": False}
+    vus = {}
+    for nom, k in (("sans", {}), ("avec", dict(poids_propre_efforts=pp))):
+        r = MO.verifier(imposes("HEB 300", dict(N=-200.0), dict(N=-200.0), 12.0, 12.0, **k))
+        vus[nom] = (lignes(r)["E-N"][0], lignes(r, "historique")["H-SIGMA"][0])
+    chk("efforts imposés, « dans P » coché : 6,53 % (Eurocode 3) et 9,16 % (ELS), à la main",
+        proche(vus["avec"][0], (200.0 + 1.35 * qL) * 1e3 / (s["A"] * 225.0), 1e-9) and proche(vus["avec"][0], 0.0653, 1e-3)
+        and proche(vus["avec"][1], (200.0 + qL) * 1e3 / (s["A"] * 235.0 / 1.5), 1e-9), vus)
+    rnd, faux = random.Random(10), []
+    for k in range(40):
+        p, N, L, My = rnd.choice(("HEB 300", "IPE 300", "SHS 100x100x5")), rnd.choice([-20.0, -60.0, -200.0, 60.0, 200.0]), rnd.choice([4.0, 12.0, 25.0]), rnd.choice([0.0, 5.0])
+        e = dict(N=N, My=My)
+        a, b = (MO.verifier(imposes(p, e, e, L, L, **x)) for x in ({}, dict(poids_propre_efforts=pp)))
+        c = [("G", G, [P(5.0, L / 2)] if My else [], N)]
+        d, f = (MO.verifier(chargee(p, (L,), c, position="verticale", poids_propre=x)) for x in (False, True))
+        for u, v in ((a, b), (d, f)):
+            for bloc in ("ec3", "historique"):
+                X, Y = lignes(u, bloc), lignes(v, bloc)
+                faux += [(p, N, L, My, bloc, i, X[i][0], Y.get(i)) for i in ("E-N", "H-SIGMA", "E-Nb-z", "H-N-z") if i in X and X[i][0] is not None
+                         and (i not in Y or (Y[i][0] is not None and Y[i][0] < X[i][0] * (1 - 1e-12)))]
+    chk("40 poteaux et tirants, dans les deux saisies (efforts imposés, barre chargée verticale) : le poids propre ne fait jamais baisser un taux", not faux, faux[:4])
+    r = MO.verifier(chargee("HEB 300", (12.0,), [("G", G, [], -200.0)], position="verticale", poids_propre=True))
+    chk("barre chargée verticale, −200 kN : la traction en tête, 1,35·(200 + 14,06) = 289,0 kN", proche(verif(r, "E-N")["valeur"], 1.35 * (200.0 + qL), 1e-9), verif(r, "E-N")["valeur"])
+
+
 FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre, prs_axe_dans_la_semelle, forces_rapprochees,
-             charge_courte]
+             charge_courte, poids_d_un_tirant]
 
 
 def main(noms):

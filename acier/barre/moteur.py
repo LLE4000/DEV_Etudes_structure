@@ -254,7 +254,8 @@ MOT_POIDS_PROPRE_IMPOSES = "Poids propre ajouté aux efforts saisis (× γ_G,sup
 def _efforts_avec_poids(b: Dict, s: Dict, gamma: float) -> Tuple[Dict, Dict, bool]:
     """(efforts de service, efforts de calcul, poids propre ajouté ?) : ceux saisis, plus le poids propre que les interrupteurs
     demandent (``poids_propre_imposes`` ; longueur : la plus grande des deux longueurs de flambement, À VÉRIFIER) — tel quel
-    en service, × γ_G,sup à l'ELU ; en flexion, il augmente |M| (son sens n'est pas connu : prudent)."""
+    en service, × γ_G,sup à l'ELU ; en flexion, il augmente |M| (son sens n'est pas connu : prudent) ; dans P, il augmente |N| :
+    en tête d'un tirant suspendu, il s'ajoute à la traction (24/12/2026 : il l'allégeait)."""
     sv, el = dict(b["efforts"]["service"]), dict(b["efforts"]["elu"])
     sw = b.get("poids_propre_efforts") or {}
     if not (sw.get("N") or sw.get("M")):
@@ -267,7 +268,7 @@ def _efforts_avec_poids(b: Dict, s: Dict, gamma: float) -> Tuple[Dict, Dict, boo
     dans_P, flexion = poids_propre_imposes("verticale", g, L), poids_propre_imposes("horizontale", g, L)
     for e, f in ((sv, 1.0), (el, gamma)):
         if sw.get("N"):
-            e["N"] += f * dans_P["N"]
+            e["N"] = math.copysign(abs(e["N"]) + f * dans_P["N"], e["N"] or 1.0)
         if sw.get("M"):
             e["My"] = math.copysign(abs(e["My"]) + f * flexion["M"], e["My"] or 1.0)
             e["Vz"] = math.copysign(abs(e["Vz"]) + f * flexion["V"], e["Vz"] or 1.0)

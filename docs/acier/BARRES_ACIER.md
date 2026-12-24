@@ -1612,10 +1612,13 @@ ce qu'il rend (§ 9.3, 9.4).
   l'admet (bâtiment) ou la refuse (« hors bâtiment ») — test 9 du § 11.5 : R2 0,741 et 0,891. Un tronçon n'est « entre
   appuis » que si ses deux bouts sont des appuis : le bout libre d'une console ou d'un débord n'en est pas un — une console
   au maintien négligé garde le couple par défaut (IPE 300, 3 m : 0,872 et non 0,751 ; contre-vérification du lot C).
-- **Position de la barre** : horizontale (poids propre en flexion), verticale (q·L dans N, en compression, sur toute la
-  barre — prudent, À VÉRIFIER), inclinée de α (q·cos α en flexion, q·L·sin α dans N ; sans angle : refusée). Efforts
-  imposés : les interrupteurs « dans P » (P += q·L) et « en flexion » (M += q·L²/8, V += q·L/2) ajoutent le poids propre
-  au service et, × γ_G,sup, à l'ELU — compté deux fois si les efforts saisis le contiennent (À VÉRIFIER, dit dans la note).
+- **Position de la barre** : horizontale (poids propre en flexion), verticale (q·L dans N, sur toute la barre — prudent,
+  À VÉRIFIER), inclinée de α (q·cos α en flexion, q·L·sin α dans N ; sans angle : refusée). Efforts imposés : les
+  interrupteurs « dans P » (|P| += q·L) et « en flexion » (|M| += q·L²/8, |V| += q·L/2) ajoutent le poids propre au service
+  et, × γ_G,sup, à l'ELU — compté deux fois si les efforts saisis le contiennent (À VÉRIFIER, dit dans la note).
+  **Dans N, le poids propre prend le sens de l'effort normal** (24/12/2026 ; EN 1990, 6.4.3.1), dans les deux saisies : il
+  s'ajoute à la compression d'un poteau comme à la traction d'un tirant suspendu (en tête : N + q·L) — il n'allège jamais
+  une barre tendue (`statique.SuitLeSens`, `moteur._efforts_avec_poids`).
 - **Courbe imposée par axe** : celle de la méthode ELS (forcée, dite) ; l'Eurocode 3 garde son tableau 6.2.
 - **Sections critiques** : les points demandés et les racines du moment sont des sections vérifiées, rendues pour le
   dessin (`statique["sections"]`).
@@ -1917,3 +1920,4 @@ travée, la déplacer d'un millimètre : le verdict ne change pas.*
 | BARR-04 — **majeur** (un module négatif : non conservatif) | PRS à âme de classe 3 : la formule de W_pl,eff cherchait l'axe neutre plastique dans l'âme seulement ; dès qu'il tombe dans la semelle tendue, le module était dix fois trop petit, ou négatif ; en poutre continue, la frappe d'un PRS ordinaire était refusée | § 5.10, « L'âme de classe 3 en classe 2 efficace » | PRS 200×20 / 500×8 / 400×30 S235, 300 kN·m : 140 → 2 841,5 cm³, 952 → 46,9 % ; PRS 180×30 / 410×6 / 490×25 S275, 1 500 kN·m : −429 → 2 705 cm³, « −1 318 % OK » → « nok » 209 % ; continue 5 + 5 m, PRS parti de l'IPE 300, b₁ = 600 : « math domain error » → pris. L'axe dans l'âme : rien ne bouge |
 | BARR-08 — non conservatif, mineur | La garde « forces rapprochées » (A-GR) ne comparait que des lieux qui se suivent : un appui entre deux charges la faisait taire | § 5.9, « Ce qui n'est pas fait » : semelle par semelle | HEA 700, 4 + 4 m, deux fois 640 kN (s_s 50) à 0,12 m de part et d'autre de l'appui B : âme « ok » 85,6 % → appui de 600 mm, « raidisseur » (leur somme, BARR-15) ; appui de 100 mm, A-GR « à vérifier ensemble » |
 | BARR-09 — non conservatif, mineur | Une charge répartie ou triangulaire sur quelques centimètres échappait à la vérification de l'âme sous force concentrée, sans un mot | § 5.9, « Les LIEUX » : plus courte que h_w, elle est une force | HEA 300, 290 kN sur 0,10 m : « ok » 47,5 % → « raidisseur » 87,7 %, comme la même force en ponctuelle (s_s 100) |
+| BARR-10 — non conservatif, mineur | Tirant : le poids propre s'ajoutait toujours en compression (« dans P », ou barre chargée verticale) et faisait baisser la traction | § 9.2, « Position de la barre » : il prend le sens de N | HEB 300 S235, 12 m, N −200 kN : 5,40 → 6,53 % (ELS 7,96 → 9,16 %) ; barre chargée verticale : 7,63 → 8,62 % (7,96 → 9,16 %). Poteaux : rien ne bouge |

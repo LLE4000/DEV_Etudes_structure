@@ -112,8 +112,10 @@ def reunir(ou: Sequence[Tuple[float, float]]) -> List[Tuple[float, float]]:
 
 
 def _signes_N(cas: Sequence[Dict]) -> set:
-    """Les signes (+1, −1) de l'effort normal de ces cas."""
-    vs = [v for c in cas for v in ([t["N"] for t in c["N_troncons"]] if c.get("N_troncons") else [c.get("N") or 0.0])]
+    """Les signes (+1, −1) de l'effort normal de ces cas ; les deux pour le poids propre, qui suit celui des autres
+    (statique.SuitLeSens)."""
+    vs = [v for c in cas for v in ([t["N"] for t in c["N_troncons"]] if c.get("N_troncons") else
+                                   [c.get("N") or 0.0] + ([-(c.get("N") or 0.0)] if c.get("suit_le_sens") else []))]
     return {s for s in (1, -1) if any(s * v > 0 for v in vs)}
 
 
