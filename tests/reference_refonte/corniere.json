@@ -31,6 +31,11 @@
    "date": "2026-12-20",
    "raison": "lot DH, étape 4, P8 — K2.6 (décision Q3 a : « méthode historique du bureau », sans « (P8) », « feuille P8 » ni « (C88/C90 du classeur) »), K4.7 (désignations écrites « L 120×120×15 »), K5.3a et D7 (saisie telle que saisie : « entraxe 80 mm » ; une substitution par l'arrondi des moteurs : ρ₄·Mmax = 0,9063 au lieu de round() 0,9062), reliquat 41 (« support non connu : à vérifier par ailleurs ») ; aucun taux, niveau ni statut ne change",
    "ecarts": ["cas de contrôle du classeur (R = 42,76 kN, R_ELU = 68,9, sans jeu : 88,86 % en section 3) : valeurs qui ne se voient plus [\"8\"]", "mode équilibre : valeurs qui ne se voient plus [\"8\", \"88\"]", "configuration B (aile horizontale en haut : section nette, pression sur le support) : avis changés", "configuration B (aile horizontale en haut : section nette, pression sur le support) : valeurs qui ne se voient plus [\"88\"]", "ailes inégales L 150×100×12, 150 à l'horizontale (Y = 65) : valeurs qui ne se voient plus [\"0,9062\", \"8\"]", "chargée près de 100 % (R = 40 kN) : valeurs qui ne se voient plus [\"8\"]", "charge dans l'angle refusée (X = 10) : valeurs qui ne se voient plus [\"8\"]", "cornière trop petite pour la charge refusée (L 45×45×4,5) : valeurs qui ne se voient plus [\"8\"]", "saisie libre (les dimensions de la cornière affichée) : valeurs qui ne se voient plus [\"8\"]", "ancrage bas (Y = 40, sans jeu) : la garde rougit : valeurs qui ne se voient plus [\"8\"]", "note v1 (modèle lame) rouverte : l'avis d'ouverture : valeurs qui ne se voient plus [\"8\"]", "cornière ajoutée, la première supprimée : valeurs qui ne se voient plus [\"8\"]", "ELU : R = 60 kN saisie à l'ELU (f_y/γ_M0 = 355, coef et R_ELU sans effet) : valeurs qui ne se voient plus [\"8\"]", "A sur poutre, 160 mm au-dessus et 120 au-dessous (bords de la poutre en information) : valeurs qui ne se voient plus [\"8\"]", "B sur poutre (150/150 : le contact du bout libre sur la poutre) : avis changés", "B sur poutre (150/150 : le contact du bout libre sur la poutre) : valeurs qui ne se voient plus [\"88\"]", "entraxe 80 mm, boulons traversants, deux rondelles, profondeur 200 : valeurs qui ne se voient plus [\"8\", \"80,0\"]", "entraxe 30 mm refusé (s < 2,4·d0, EN 1993-1-8 Tableau 3.3, p₂) : valeurs qui ne se voient plus [\"8\"]"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "r1 = 9 mm des L 75×75×6 et L 75×75×8 (EN 10056-1 et ISO 657-1, tableau 1) : masse 6,87 → 6,85 et 9,00 → 8,99 kg/m dans le sélecteur ; docs/acier/PROFILES.md § 11",
+   "ecarts": ["note neuve : valeurs qui ne se voient plus [\"6,87\", \"9,00\"]"]
   }
  ],
  "cas": [
@@ -615,7 +620,7 @@
       ["exclue L 70×70×6", "6,38"],
       ["exclue L 50×50×9", "6,47"],
       ["exclue L 65×65×7", "6,83"],
-      ["exclue L 75×75×6", "6,87"],
+      ["exclue L 75×75×6", "6,85"],
       ["exclue L 90×90×5", "6,97"],
       ["exclue L 60×60×8", "7,09"],
       ["exclue L 80×80×6", "7,34"],
@@ -628,7 +633,7 @@
       ["exclue L 65×65×9", "8,62"],
       ["exclue L 60×60×10", "8,69"],
       ["exclue L 100×65×7", "8,77"],
-      ["exclue L 75×75×8", "9,00"],
+      ["exclue L 75×75×8", "8,99"],
       ["exclue L 100×100×6", "9,26", "578 %"],
       ["L 70×70×9", "9,32"],
       ["exclue L 65×65×10", "9,49"],
