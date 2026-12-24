@@ -370,7 +370,7 @@ class Calcul:
         sans = bool(geo.get("sans_montant"))               # sans montant, le bloc « ancrage » dit déjà les réactions des murs
         reste = (res.get("fixation") or {}).get("reste")   # (le bloc ANCRAGE dit ce que la fixation laisse à vérifier)
         for msg in [x for x in res.get("messages", []) if not x.startswith("Refus") and not x.startswith("Sans montant") and x != reste
-                    and not x.startswith("Hauteur non saisie") and not x.startswith(ET.A_VERIFIER) and not x.startswith(FX.PLATINE_SOUPLE)     # (dits dans la conclusion, le bloc ANCRAGE)
+                    and not x.startswith("Hauteur non saisie") and not x.startswith(ET.A_VERIFIER)     # (dits dans la conclusion)
                     and not (sans and x.startswith("Ancrage de la main courante dans le mur"))][:2]:
             L.append(("Note", RI.auto(msg)))
         return L
@@ -833,10 +833,8 @@ class Note:
         self.formules(d, fr, groupes, a_cote=("F_adm", "F_v", "V_Rd/γ_F"))
         if fx.get("reste"):                              # (second audit, 23/12/2026) le plat existant et ses ancrages, à vérifier
             self.rp(d, fr, _efforts(fx["reste"]) + ".")
-        # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge ; (audit du 23/12/2026) une platine SOUPLE : son
-        # avertissement, sous les efforts qu'il concerne (les hypothèses n'impriment que les deux premiers messages)
-        for m in (fx.get("refus") or []) + [m for m in fx.get("messages") or [] if m.startswith(FX.PLATINE_SOUPLE)]:
-            self.rp(d, fr, RI.auto(m), col=S.ko if m.startswith("Refus") else S.att)
+        for m in fx.get("refus") or []:                  # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge
+            self.rp(d, fr, RI.auto(m), col=S.ko)
         fr.down(2)
 
     def recapitulatif(self, d, fr):

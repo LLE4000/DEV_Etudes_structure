@@ -90,22 +90,22 @@ SECTIONS: List[Dict] = [
     {"titre": "Ancrage",
      "paragraphes": [
          "Deux rangées de n ancrages à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction N_t : enveloppe avec "
-         "M/e_x + N_t/2), F_v = V/(2n), F_t = Z/n_t plus le levier Q d'une platine arrachée (cheville : 100 kN/mm) ; n_t : les "
-         "ancrages au droit du montant, sinon les plus proches. Platine en console du nu du montant à la rangée tendue : "
+         "M/e_x + N_t/2), F_v = V/(2n), F_t = Z/n_t plus, sous N_t, le levier F_Q (cheville : 100 kN/mm) ; sous M, "
+         "il est jugé à part ; n_t : les ancrages au droit du montant, sinon les plus proches (trois : parts selon k_0 et k_1). "
+         "Platine en console du nu du montant à la rangée tendue : "
          "m = e_x/2 − h_p/2 − 0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²) ; ses ailes, si "
          "l'ancrage est plus loin du nu latéral : torsion sous M/2, flexion sous N_t/2, σ_ailes = √((3·N_t·m_y)² + 3·M²)/(b_p·t_p²). "
-         "Soudure : cas C6 (tube), C3 (plat) ou C8 (section libre ou plat d'angle). "
-         "La fixation de CHAQUE montant (ou console) est vérifiée, le pire gouverne ; pinces ≥ 1,2·d₀ (EN 1993-1-8 Tab. 3.3), "
-         "trous hors du cordon.",
+         "Soudure : C6 (tube), C3 (plat) ou C8 (section libre, plat d'angle). "
+         "Le pire montant (ou console) gouverne ; pinces ≥ 1,2·d₀ (EN 1993-1-8 Tab. 3.3), trous hors du cordon.",
      ]},
     {"titre": "Ancrage latéral",
      "paragraphes": [
          "Platine verticale en applique sur le nez de dalle, le montant (une console de H + d_h) soudé le long d'elle par deux "
          "cordons longitudinaux (cas C8). Au centre de la platine, y_P = H + d_h + b_p/2 et M = P·y_P + N_v·(t_p + h/2) : P arrache "
          "la platine, N_v = q_v·s_trib la cisaille, dans l'axe du montant. Deux rangées horizontales de n ancrages à ±e_x/2, la haute "
-         "tendue : z = e_x, Z = M/z + P/2, F_t = Z/2 (les deux colonnes voisines du montant), F_v = V/(2n) ; un montant d'angle ajoute "
+         "tendue : z = e_x, Z = M/z + P/2, F_t = Z/2 (les deux colonnes voisines du montant) plus le levier F_Q, F_v = V/(2n) ; un montant d'angle ajoute "
          "la torsion M_z·r/Σr² à F_v et P₂·(t_p + h/2)/(2·e_y) à F_t. Platine en console du nu du montant à la colonne d'ancrages : "
-         "m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; 2·min(2πm ; 4m + 1,25e)), σ_p = 6·(2·F_t)·m/(b_eff·t_p²), épaisseur requise.",
+         "m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; 2·min(2πm ; 4m + 1,25e)), σ_p = 6·(2·F_t)·m/(b_eff·t_p²), sans F_Q ; épaisseur requise.",
      ]},
     {"titre": "Hors périmètre",
      "paragraphes": [

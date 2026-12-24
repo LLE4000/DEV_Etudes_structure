@@ -176,7 +176,8 @@ def ctl_partage_dalle():
     """Platine sur la dalle, garde-corps neuf : Z = 495000/75 = 6600 N.
     1) 150 × 260 × 8, quatre par rangée à 70 mm, N_Rd 3 kN (2 kN en service) : les deux du milieu, F_t = 3300 N, 165 % en
        traction (la plaque : 2,24 à 2,67 kN, 112 à 134 %) ; avant 1650 N.
-    2) 150 × 250 × 8, trois par rangée à 100 mm, N_Rd 3,8 kN : celui du milieu, F_t = 6600 N (la plaque : 3,53 à 4,42 kN) ; avant 2200 N.
+    2) 150 × 250 × 8, trois par rangée à 100 mm, N_Rd 3,8 kN : celui du milieu prend 89,6 % de la rangée (les raideurs, section
+       RELECTURE), F_t = 5915 N (la plaque : 3,53 à 4,42 kN) ; avant 2200 N.
     3) commerces, RHS 60x40x4 (z = 55 + 30 = 85, Z = 990000/85 = 11647 N), 160 × 380 × 10, quatre à 110 mm, N_Rd 5 kN :
        F_t = 5824 N (la plaque : 3,92 à 4,64 kN) ; avant 2912 N.
     Tous les ancrages comptent au cisaillement : F_v = 450/8 = 56 N (premier état)."""
@@ -186,8 +187,8 @@ def ctl_partage_dalle():
     p1, p2, p3 = (r["fixation"]["platine"] for r in (r1, r2, r3))
     chk("quatre par rangée : F_t = Z/4 = 1,65 kN, « Conforme » 83 % → Z/2 = 3,30 kN, traction 165 %, « Non conforme » ; F_v = V/8 inchangé",
         pres(p1["Ft"], 3300.0) and p1["n_t"] == 2 and pres(p1["taux_t"], 1.65) and pres(p1["Fv"], 450.0 / 8) and r1["statut"] == "nok", (p1["Ft"], p1["taux_t"], r1["statut"]))
-    chk("trois par rangée : F_t = Z/3 = 2,20 kN, « Conforme » 87 % → celui du milieu, Z = 6,60 kN, « Non conforme »",
-        pres(p2["Ft"], 6600.0) and p2["n_t"] == 1 and r2["statut"] == "nok", (p2["Ft"], r2["statut"]))
+    chk("trois par rangée : F_t = Z/3 = 2,20 kN, « Conforme » 87 % → celui du milieu, 0,896·Z = 5,92 kN, « Non conforme »",
+        pres(p2["Ft"], 5915.1) and p2["n_t"] == 1 and r2["statut"] == "nok", (p2["Ft"], r2["statut"]))
     chk("quatre par rangée, commerces : F_t = 2,91 → 5,82 kN, « Conforme » 87 % → « Non conforme »", pres(p3["Ft"], 990000 / 85.0 / 2) and r3["statut"] == "nok", (p3["Ft"], r3["statut"]))
 
 
@@ -211,10 +212,10 @@ def ctl_partage_laterale():
 
 def ctl_montant_large():
     """Trois ancrages à 50 mm au droit d'un SHS 100 (|y| ≤ 50) : le montant les tire ensemble, F_t = Z/3 (la plaque : 0,89·Z/3) ;
-    à 60 mm, les deux du bord sortent du montant : celui du milieu seul, F_t = Z."""
+    à 60 mm, les deux du bord sortent du montant : celui du milieu prend un peu plus que sa part, de 1/3 à 1/2 de Z."""
     a, b = dalle("SHS 100x100x4", "M", 220.0, 220.0, 10.0, 170.0, 50.0, 3), dalle("SHS 100x100x4", "M", 220.0, 220.0, 10.0, 170.0, 60.0, 3)
-    chk("trois ancrages au droit d'un montant large : F_t = Z/3 (inchangé) ; écartés au-delà de ses faces, celui du milieu", a["n_t"] == 3 and pres(a["Ft"], a["Z"] / 3)
-        and b["n_t"] == 1 and pres(b["Ft"], b["Z"]), (a["n_t"], b["n_t"]))
+    chk("trois ancrages au droit d'un montant large : F_t = Z/3 (inchangé) ; écartés au-delà de ses faces, celui du milieu en prend plus", a["n_t"] == 3 and pres(a["Ft"], a["Z"] / 3)
+        and b["n_t"] == 1 and b["Z"] / 3 < b["Ft"] < b["Z"] / 2, (a["n_t"], b["n_t"], b["Ft"] / b["Z"]))
     chk("deux par rangée : toujours les deux, un seul : lui ; jamais plus que la rangée",
         all(FX.ancrages_tendus(2, ey, b_) == 2 and FX.ancrages_tendus(1, ey, b_) == 1 for ey in (40.0, 100.0, 300.0) for b_ in (10.0, 30.0, 100.0))
         and all(FX.ancrages_tendus(n, ey, b_) <= n for n in (3, 4) for ey in (10.0, 40.0, 300.0) for b_ in (10.0, 100.0, 300.0)))
@@ -299,31 +300,38 @@ def ctl_levier_bornes():
 
 
 def ctl_souple():
-    """Sous un MOMENT, le levier se dit : « Platine souple » dès que m²/2 dépasse 3·r, avec l'épaisseur qui l'écarte.
-    Platine neuve étirée, 150 × 250, e_y 200 : m_y = 80,475, e = 25 : t³ = 4·k·e·m²/(E·b_p) = 4·10⁵·25·80,475²/(210000·150)
-    = 2056, t = 12,7 mm : dit à 8 et à 12 mm (« t_p ≥ 13 mm »), plus à 13 mm."""
+    """Sous un MOMENT, le levier n'est pas compté, il est JUGÉ : « à vérifier » quand m²/2 dépasse 3·r ET que F_t·(1 + F_Q/F) dépasse la
+    résistance (relecture du 24/12/2026 ; avant, l'avertissement paraissait à côté de « Conforme … ancrage vérifiés », et 39 fois sur
+    42 pour des ancrages sous 40 %). Platine neuve étirée, 150 × 250, e_y 200, N_Rd/γ_F = 6 kN, F_t = 3,3 kN : m_y = 80,475, e = 25.
+    t_p 11 : r = 210000·150·1331/(24·10⁵·25) = 698,8 ; F_Q/F = (3238,1 − 698,8)/(25·80,475 + 208,3 + 698,8) = 0,870 : 6,17 kN, dit ;
+    t_p 12 : r = 907,2, 0,745 : 5,76 kN, tu — « t_p ≥ 12 mm » (13 mm quand m²/2 seul jugeait)."""
     def dit(tp, **anc):
         r = ET.verifier(cas(pl={"lp": 250.0, "tp": tp}, anc={"ey": 200.0, **anc}))
         return [m for m in r["messages"] if "souple" in m]
-    chk("platine sur dalle 150 × 250, e_y 200 : « Platine souple » dite à 8 et 12 mm, avec t_p ≥ 13 mm ; plus à 13 mm ; ni pour l'état neuf",
-        len(dit(8.0)) == len(dit(12.0)) == 1 and "t_p ≥ 13 mm" in dit(8.0)[0] and not dit(13.0) and not [m for m in ET.verifier(cas())["messages"] if "souple" in m],
-        (dit(8.0), dit(13.0)))
-    fautes, n_dits = [], 0
+    chk("platine sur dalle 150 × 250, e_y 200 : « platine souple » à vérifier à 8 et 11 mm, avec t_p ≥ 12 mm ; plus à 12 mm ; ni pour l'état neuf, ni sous 14 % (N_Rd 36)",
+        len(dit(8.0)) == len(dit(11.0)) == 1 and dit(8.0)[0].startswith(ET.A_VERIFIER) and "t_p ≥ 12 mm" in dit(8.0)[0] and not dit(12.0)
+        and not [m for m in ET.verifier(cas())["messages"] if "souple" in m] and not dit(8.0, NRd=36.0, VRd=36.0), (dit(8.0), dit(12.0), dit(8.0, NRd=36.0, VRd=36.0)))
+    fautes, n_dits, n_tus = [], 0, 0
     for post in MONTANTS:
-        for bp, lp, ex, ey in ((110.0, 340.0, 80.0, 300.0), (150.0, 250.0, 100.0, 200.0), (150.0, 150.0, 110.0, 100.0), (200.0, 160.0, 150.0, 110.0)):
+        for bp, lp, ex, ey, n in ((110.0, 340.0, 80.0, 300.0, 2), (150.0, 250.0, 100.0, 200.0, 2), (150.0, 150.0, 110.0, 100.0, 2), (200.0, 160.0, 150.0, 110.0, 2), (220.0, 260.0, 180.0, 100.0, 3)):
             for tp in (5.0, 6.0, 8.0, 10.0, 12.0, 15.0):
-                p = dalle(post, "M", bp, lp, tp, ex, ey)
-                if p["taux_max"] is None:
-                    continue
-                lv, msg = p["levier"], [m for m in p["messages"] if m.startswith("Platine souple")]
-                n_dits += len(msg)
-                if (lv["m"] ** 2 / 2 > 3 * lv["r"] + 1e-6) != bool(msg):
-                    fautes.append((post, bp, lp, tp, lv, msg))
-                elif msg:
-                    t_dit = float(msg[0].split("t_p ≥ ")[1].split(" mm")[0])
-                    if [m for m in dalle(post, "M", bp, lp, t_dit, ex, ey)["messages"] if "souple" in m] or not [m for m in dalle(post, "M", bp, lp, t_dit - 1, ex, ey)["messages"] if "souple" in m]:
-                        fautes.append((post, bp, lp, tp, t_dit))
-    chk(f"« Platine souple » si et seulement si m²/2 > 3·r, et l'épaisseur dite la lève au millimètre ({n_dits} messages)", n_dits > 20 and not fautes, (n_dits, fautes[:3]))
+                for NRd in (6.0, 9.0, 15.0):
+                    p = dalle(post, "M", bp, lp, tp, ex, ey, n, NRd=NRd)
+                    if p["taux_max"] is None:
+                        continue
+                    lv = p["levier"]
+                    g_l = 1 + max(0.0, (lv["m"] ** 2 / 2 - lv["r"]) / (lv["e"] * lv["m"] + lv["e"] ** 2 / 3 + lv["r"]))
+                    T, R = p["Ft"] * g_l * 1.5, NRd * 1e3
+                    attendu = lv["m"] ** 2 / 2 > 3 * lv["r"] + 1e-6 and max(T / R, (T / R) ** 1.5 + (p["Fv"] / p["FvRd"]) ** 1.5) > 1
+                    n_dits, n_tus = n_dits + attendu, n_tus + (lv["m"] ** 2 / 2 > 3 * lv["r"] and not attendu)
+                    if attendu != bool(p.get("t_souple")):
+                        fautes.append((post, bp, lp, tp, NRd, lv, p.get("t_souple")))
+                    elif attendu:
+                        a_t, avant = (dalle(post, "M", bp, lp, float(x), ex, ey, n, NRd=NRd).get("t_souple") for x in (p["t_souple"], p["t_souple"] - 1))
+                        if a_t or not avant:
+                            fautes.append((post, bp, lp, tp, NRd, p["t_souple"], a_t, avant))
+    chk(f"« platine souple » si et seulement si m²/2 > 3·r et F_t·(1 + F_Q/F) dépasse la résistance ; l'épaisseur dite la lève au millimètre ({n_dits} dites, {n_tus} platines minces sans objet)",
+        n_dits > 40 and n_tus > 20 and not fautes, (n_dits, n_tus, fautes[:3]))
 
 
 ctl_levier()
@@ -339,20 +347,32 @@ def ctl_ecritures():
         "ailes en torsion": (cas(pl={"lp": 250.0, "tp": 8.0}, anc={"ey": 200.0}), {"η_ailes": "σ_ailes/σ_adm", "σ_ailes": "√3·M/(b_p·t_p²)", "t_req": "√(√3·M/(b_p·σ_adm))", "F_t": "Z/n"}),
         "quatre par rangée": (cas(pl={"lp": 260.0, "tp": 8.0}, anc={"n_par_rangee": 4, "ey": 70.0}), {"F_t": "Z/n_t", "b_eff": "min(l_p, n_t·"}),
         "arrachée": (cas(pl={"lp": 250.0, "tp": 6.0}, anc={"ey": 200.0}, **MURALE_C5),
-                     {"Q": "N_t/2·(m_y²/2 − r)/(e_Q·m_y + e_Q²/3 + r)", "r": "E·b_p·t_p³/(24·k_a·e_Q)", "F_t": "Z/n + Q/2", "σ_ailes": "3·N_t·m_y/(b_p·t_p²)", "m_y": "e_y/2 − b/2 − 0,8·a·√2"}),
-        "arrachée, boulons": (cas(pl={"lp": 250.0, "tp": 6.0}, anc={"ey": 200.0, "type": "boulon"}, **MURALE_C5), {"Q": "N_t/2·(m_y²/2)/(e_Q·m_y + e_Q²/3)"}),
-        "arrachée de face": (cas(pl={"bp": 200.0, "lp": 100.0, "tp": 6.0}, anc={"ex": 150.0, "ey": 60.0}, **MURALE_C5), {"r": "E·l_p·t_p³/(12·n·k_a·e_Q)", "F_t": "(Z + Q)/n"}),
+                     {"F_Q": "N_t/2·(m_y²/2 − r_Q)/(e_Q·m_y + e_Q²/3 + r_Q)", "r_Q": "E·b_p·t_p³/(24·k_a·e_Q)", "F_t": "Z/n + F_Q/2", "σ_ailes": "3·N_t·m_y/(b_p·t_p²)", "m_y": "e_y/2 − b/2 − 0,8·a·√2"}),
+        "arrachée, boulons": (cas(pl={"lp": 250.0, "tp": 6.0}, anc={"ey": 200.0, "type": "boulon"}, **MURALE_C5), {"F_Q": "N_t/2·(m_y²/2)/(e_Q·m_y + e_Q²/3)"}),
+        "arrachée de face": (cas(pl={"bp": 200.0, "lp": 100.0, "tp": 6.0}, anc={"ex": 150.0, "ey": 60.0}, **MURALE_C5), {"r_Q": "E·l_p·t_p³/(12·n·k_a·e_Q)", "F_t": "(Z + F_Q)/n"}),
         "arrachée et fléchie": (cas("murale", charges={"cumul": True, "categorie": "C5"}, pl={"lp": 250.0}, anc={"ey": 200.0}), {"σ_ailes": "√((3·N_t·m_y)² + 3·M²)/(b_p·t_p²)"}),
         "Eurocode": (cas(methode={"mode": "eurocode"}, pl={"lp": 250.0}, anc={"ey": 200.0}), {"η_ailes": "σ_ailes/σ_lim"}),
         "latérale": (cas(fix="laterale", pl={"lp": 290.0}, anc={"n_par_rangee": 4, "ey": 80.0}), {"F_t": "Z/n_t", "b_eff": "min(b_p, n_t·"}),
+        "latérale mince": (cas(fix="laterale", pl={"bp": 250.0, "lp": 230.0, "tp": 6.0}, anc={"ex": 200.0, "ey": 180.0}),
+                           {"r_Q": "E·b_p·t_p³/(24·k_a·e_Q)", "F_Q": "Z/n·(m²/2 − r_Q)/(e_Q·m + e_Q²/3 + r_Q)", "F_t": "Z/n + F_Q", "M_p": "Z·m"}),
+        "latérale mince, boulons, à l'angle": (cas(fix="laterale", pl={"bp": 250.0, "lp": 230.0, "tp": 6.0}, anc={"ex": 200.0, "ey": 180.0, "type": "boulon"},
+                                                   geometrie={"forme": "L"}, charges={"mode": "P", "P": 1.0}),
+                                               {"T": "Z/n + M_y/(2·e_y)", "F_Q": "T·(m²/2)/(e_Q·m + e_Q²/3)", "F_t": "T + F_Q", "M_p": "n·T·m"}),
+        "trois par rangée": (cas(anc={"n_par_rangee": 3, "ey": 50.0}),
+                             {"ℓ_1": "√(m² + (e_y − b/2 − 0,8·a·√2)²)", "k_0": "1/(4·m³/(E·min(b_p/2, m + 25)·t_p³) + 1/k_a)",
+                              "k_1": "1/(4·ℓ_1³/(E·min(b_p/2, ℓ_1 + 25)·t_p³) + 1/k_a)", "F_t": "Z·k_0/(k_0 + 2·k_1)"}),
+        "trois par rangée, au mur": (cas(pl={"lp": 250.0, "tp": 5.0, "bp": 200.0}, anc={"n_par_rangee": 3, "ey": 100.0, "ex": 150.0}, **MURALE_C5),
+                                     {"r_Q": "E·l_p·t_p³/(12·n·k_a·e_Q)", "F_t": "(Z + F_Q)·k_0/(k_0 + 2·k_1)"}),
+        "trois par rangée, boulons": (cas(anc={"n_par_rangee": 3, "ey": 50.0, "type": "boulon"}), {"k_0": "1/(4·m³/(E·min(b_p/2, m + 25)·t_p³))"}),
     }
     for nom, (c, attendu) in etats.items():
         r = ET.verifier(c)
         lignes, fausses = ecrites(r)
         manque = [(k, v, FO.rendre(lignes[k]) if k in lignes else None) for k, v in attendu.items() if k not in lignes or v not in FO.rendre(lignes[k]).replace(" ", " ")]
         eta = lignes.get("η_ailes") or lignes.get("η_p")
-        chk(f"{nom} : {len(lignes)} lignes ré-évaluées, les formules attendues, le taux de la platine écrit", not fausses and not manque and eta is not None
-            and pres(eta.res, taux(r, "platine")), (fausses[:2], manque[:2]))
+        noms = [s.nom for s in FO.platine(r)["subs"]]
+        chk(f"{nom} : {len(lignes)} lignes ré-évaluées, les formules attendues, chaque ligne une fois, le taux de la platine écrit", not fausses and not manque and eta is not None
+            and pres(eta.res, taux(r, "platine")) and len(noms) == len(set(noms)), (fausses[:2], manque[:2], [x for x in set(noms) if noms.count(x) > 1]))
 
 
 ctl_ecritures()
@@ -380,15 +400,16 @@ def saisir(*pas):
 
 def ctl_vu_partout():
     """La vérification nouvelle et l'avertissement se voient à l'écran (la ligne du résultat, la fenêtre de calcul) et dans la
-    note (le bloc ANCRAGE, le récapitulatif) — l'avertissement une seule fois, sous les ancrages qu'il concerne."""
+    note (le bloc ANCRAGE, le récapitulatif) — l'avertissement une seule fois, avec ce qui reste à vérifier : sous le verdict à
+    l'écran, dans la conclusion de la note, dont le bandeau dit « À VÉRIFIER »."""
     e = saisir(("fixation/platine/lp", "250"), ("fixation/platine/tp", "8"), ("fixation/ancrage/ey", "200"))
     ec, p1 = ecran(e), note(e)[0]
     chk("à l'écran : « Platine … Ailes 89,3 ≤ 156,7 N/mm² », la fenêtre de calcul nomme « Platine · ailes » et écrit σ ailes, l'avertissement est dit",
         "Platine 150 × 250 × 8" in ec["resultat"] and "Ailes 89,3 ≤ 156,7 N/mm²" in ec["resultat"] and "Platine · ailes" in ec["volets"] and "57,0" in ec["volets"]
-        and ec["resultat"].count("Platine souple : son bord fait levier") == 1, ec["resultat"][-700:])
+        and ec["resultat"].count("À vérifier — platine souple : son bord fait levier") == 1 and ec["resultat"].count("souple") == 1, ec["resultat"][-700:])
     chk("dans la note : le groupe « ailes en torsion », ηailes = 57,0 %, « · torsion » au récapitulatif, l'avertissement une fois",
-        "ηailes = σailes/σadm = 89,3/156,7 = 57,0 %" in p1 and "Platine 150 × 250 × 8 · torsion" in p1 and p1.count("Platine souple : son bord fait levier") == 1
-        and p1.index("ηailes = σailes") < p1.index("Platine souple"), p1[-900:])
+        "ηailes = σailes/σadm = 89,3/156,7 = 57,0 %" in p1 and "Platine 150 × 250 × 8 · torsion" in p1 and p1.count("souple") == 1
+        and "À vérifier — charge ponctuelle en tête non prise ; platine souple : son bord fait levier" in p1 and "À VÉRIFIER" in p1, p1[-900:])
 
 
 ctl_vu_partout()
@@ -435,7 +456,7 @@ def ctl_equilibre():
                 r = ET.verifier(cas(fix="laterale", montant=post, charges={"cumul": True, "qv": qv}, pl={"tp": tp, "lp": 180.0}, anc={"ey": 120.0}))
                 p = r["fixation"]["platine"]
                 n_etats += 1
-                if not (pres(p["M"], 450.0 * 1225 + 900 * qv * (tp + h / 2)) and pres(p["Ft"], (p["M"] / 100 + 225) / 2) and p["Ft"] >= prec - 1e-9
+                if not (pres(p["M"], 450.0 * 1225 + 900 * qv * (tp + h / 2)) and pres(p["T"], (p["M"] / 100 + 225) / 2) and p["Ft"] >= max(prec, p["T"]) - 1e-9
                         and pres(r["fixation"]["soudure"]["cas"]["params"]["zR"], h / 2)):
                     fautes.append((post, tp, qv, p["M"], p["Ft"], prec))
                 prec = p["Ft"]
@@ -644,6 +665,147 @@ def ctl_trou_ecrit():
 
 ctl_trou()
 ctl_trou_ecrit()
+
+print("\n=== Relecture du 24/12/2026 · le levier en latérale, trois ancrages par rangée, la platine souple, une lettre par grandeur ===")
+LATERALE_MINCE = dict(fix="laterale", pl={"bp": 250.0, "lp": 230.0, "tp": 6.0})
+# (montant : b ; par rangée, b_p, l_p, t_p, e_x, e_y ; traction de l'ancrage le plus tendu rapportée à T, dans la plaque du relecteur — béton en
+# appui simple, chevilles de 100 kN/mm)
+PLAQUES_LATERALES = ((12.0, 2, 160.0, 195.0, 6.0, 110.0, 155.0, 1.57), (48.3, 2, 255.0, 230.0, 6.0, 205.0, 180.0, 1.56), (40.0, 2, 180.0, 265.0, 8.0, 140.0, 185.0, 1.32),
+                     (40.0, 2, 224.0, 205.0, 5.0, 190.0, 125.0, 1.29), (12.0, 2, 245.0, 245.0, 10.0, 205.0, 165.0, 1.29), (40.0, 2, 239.0, 185.0, 6.0, 205.0, 125.0, 1.27),
+                     (40.0, 4, 175.0, 295.0, 15.0, 125.0, 85.0, 0.77))
+# (montant : h, b ; b_p, l_p, t_p, e_x, e_y ; part de l'ancrage du milieu dans la rangée, la même plaque)
+PLAQUES_A_TROIS = ((60.0, 40.0, 160.0, 290.0, 8.0, 110.0, 120.0, 0.708), (50.0, 30.0, 150.0, 250.0, 10.0, 100.0, 100.0, 0.596), (60.0, 40.0, 160.0, 200.0, 10.0, 110.0, 75.0, 0.519),
+                   (50.0, 30.0, 150.0, 150.0, 8.0, 100.0, 50.0, 0.468), (50.0, 30.0, 150.0, 130.0, 8.0, 100.0, 40.0, 0.393), (60.0, 40.0, 160.0, 150.0, 10.0, 110.0, 50.0, 0.378),
+                   (50.0, 30.0, 150.0, 150.0, 15.0, 100.0, 50.0, 0.289))
+
+
+def ctl_levier_lateral():
+    """Latérale neuve, platine 230 × 250 × 6, e_x 200, e_y 180, N_Rd 2,5 kN (1,667 en service) : M = 450·(1100 + 50 + 125) = 573750 N·mm,
+    Z = 573750/200 + 225 = 3093,75 N, T = Z/2 = 1546,9 N, 92,8 %, « Conforme » avant. m = 90 − 15 − 4,525 = 70,475, e = 25 ;
+    r = 210000·250·216/(24·10⁵·25) = 189 mm² ; F_Q = 1546,9·(70,475²/2 − 189)/(25·70,475 + 208,3 + 189) = 1643,7 N ; F_t = 3190,6 N, 191,4 % en
+    traction (deux plaques : 127 à 129 % avec des chevilles de 30 kN/mm, 159 à 165 % à 100). La platine garde Z·m : le levier la soulage au nu."""
+    r = ET.verifier(cas(**LATERALE_MINCE, anc={"ex": 200.0, "ey": 180.0, "NRd": 2.5}))
+    p, m = r["fixation"]["platine"], 90.0 - 15.0 - D_H
+    rr = 210000.0 * 250.0 * 216.0 / (24 * 1e5 * 25.0)
+    Q = 1546.875 * (m * m / 2 - rr) / (25 * m + 625 / 3 + rr)
+    chk("latérale 230 × 250 × 6, N_Rd 2,5 : F_t = 1,55 kN, « Conforme » 93 % → levier F_Q = 1,64 kN, F_t = 3,19 kN, traction 191 %, « Non conforme » ; platine 92,8 % inchangée",
+        pres(rr, 189.0) and pres(Q, 1643.7) and pres(p["T"], 1546.875) and pres(p["Ft"], 1546.875 + Q) and pres(p["taux_t"], 1.9144) and r["statut"] == "nok"
+        and pres(taux(r, "platine"), 6 * 3093.75 * m / (250 * 36) / S_ADM), (p["levier"], p["Ft"], r["statut"], taux(r, "platine")))
+    r = ET.verifier(cas(fix="laterale"))
+    chk("la latérale neuve (150 × 150 × 10) ne bouge pas : pas de levier (m²/2 < r), pas une ligne de plus",
+        r["fixation"]["platine"]["levier"]["Q"] == 0.0 and pres(taux(r, "ancrage"), 0.47813) and "F_Q" not in ecrites(r)[0], r["fixation"]["platine"]["levier"])
+    trop_bas = []
+    for b, n, bp, lp, tp, ex, ey, plaque in PLAQUES_LATERALES:
+        a = {**FX.fixation_defaut()["ancrage"], "ex": ex, "ey": ey, "n_par_rangee": n}
+        p = FX.platine_laterale(1.225e6, 1e3, 0.0, 0.0, b, {"bp": bp, "lp": lp, "tp": tp}, a, 4.0, ME.methode_defaut(), 235.0)
+        if p["Ft"] < plaque * p["T"]:
+            trop_bas.append((b, bp, lp, tp, p["Ft"] / p["T"], plaque))
+    chk(f"jamais moins que la plaque ({len(PLAQUES_LATERALES)} platines latérales, jusqu'à 1,57·T)", not trop_bas, trop_bas)
+    fautes, n_etats, nuls = [], 0, 0
+    for post in MONTANTS:
+        for bp, lp, ex, ey, n in ((250.0, 230.0, 200.0, 180.0, 2), (150.0, 220.0, 100.0, 170.0, 2), (200.0, 420.0, 150.0, 130.0, 4)):
+            prec = float("inf")
+            for tp in (5.0, 6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 30.0):
+                p, pb = laterale(post, 450.0, bp, lp, tp, ex, ey, n), laterale(post, 450.0, bp, lp, tp, ex, ey, n, type="boulon")
+                if p["taux_max"] is None:
+                    continue
+                n_etats, q, qb = n_etats + 1, p["levier"]["Q"], pb["levier"]["Q"]
+                nuls += q == 0.0
+                if not (0.0 <= q <= prec + 1e-9 and qb >= q - 1e-9 and qb > 0 and pres(p["Ft"], p["Z"] / 2 + q) and pres(p["Mp"], p["Z"] * p["m"]) and p["taux_platine"] == pb["taux_platine"]):
+                    fautes.append((post, bp, lp, tp, q, prec, qb))
+                prec = q
+    chk(f"en latérale aussi, le levier baisse quand la platine épaissit, jusqu'à zéro ({nuls} états) ; un boulon rigide en a plus ; la platine, elle, n'en dépend pas ({n_etats} états)",
+        n_etats > 60 and nuls > 10 and not fautes, (n_etats, nuls, fautes[:3]))
+
+
+def ctl_a_trois():
+    """Garde-corps neuf auquel on AJOUTE un ancrage au milieu de chaque rangée (e_y 100 → 50) : Z = 6600 N. m = 50 − 25 − 4,525 = 20,475 ;
+    ℓ₁ = √(20,475² + (50 − 15 − 4,525)²) = 36,713. k₀ = 1/(4·20,475³/(210000·45,475·1000) + 10⁻⁵) = 73,6 kN/mm ;
+    k₁ = 1/(4·36,713³/(210000·61,713·1000) + 10⁻⁵) = 39,6 kN/mm ; F_t = 6600·73,6/(73,6 + 2·39,6) = 3179 N : 53,0 %
+    (deux par rangée : 55,0 ; la rangée entière sur celui du milieu : 110 ; la plaque : 32 à 44)."""
+    r = ET.verifier(cas(anc={"n_par_rangee": 3, "ey": 50.0}))
+    p = r["fixation"]["ancrage"]
+    k0, k1 = (1 / (4 * l ** 3 / (210000.0 * (l + 25.0) * 1000.0) + 1e-5) for l in (20.4745, 36.7126))
+    chk("garde-corps neuf, un ancrage ajouté au milieu de chaque rangée : ancrages 55 → 115 %, « Non conforme » → 53,0 %, « Conforme » ; la platine garde Z entier (45,7 %)",
+        pres(k0, 73560.0) and pres(k1, 39570.0) and pres(p["Ft"], 6600.0 * k0 / (k0 + 2 * k1)) and pres(taux(r, "ancrage"), 0.5299) and pres(taux(r, "platine"), 0.45739) and r["statut"] == "attention",
+        (p["partage"], p["Ft"], taux(r, "ancrage"), taux(r, "platine"), r["statut"]))
+    trop_bas = []
+    for h, b, bp, lp, tp, ex, ey, plaque in PLAQUES_A_TROIS:
+        part = FX.partage_a_trois(ex / 2 - h / 2 - D_H, ey - b / 2 - D_H, bp, tp, 210000.0, FX.K_CHEVILLE)["part"]
+        if not plaque <= part <= 2 * plaque:
+            trop_bas.append((h, bp, lp, tp, ey, part, plaque))
+    chk(f"jamais moins que la plaque, ni plus du double ({len(PLAQUES_A_TROIS)} platines à trois par rangée)", not trop_bas, trop_bas)
+    # la part du milieu : 1/3 quand les trois sont au droit du montant (sans saut avec Z/3), elle monte quand ceux du bord s'écartent, baisse quand la
+    # platine épaissit ; et la platine, vérifiée avec Z entier sur l'ancrage du milieu, couvre ses ailes sous ce que ceux du bord prennent
+    fautes, ailes, n_etats, n_tient = [], [], 0, 0
+    for post in MONTANTS:
+        hp, b = MONTANTS[post]
+        for eff in EFFORTS:
+            for bp, ex in ((150.0, 110.0), (220.0, 170.0)):
+                par_tp = {}
+                for tp in (5.0, 8.0, 12.0, 20.0):
+                    prec = 1 / 3
+                    for ey in (30.0, 40.0, 50.5, 60.0, 80.0, 120.0, 200.0):
+                        p = dalle(post, eff, bp, 2 * ey + 60.0, tp, ex, ey, 3)
+                        if p["taux_max"] is None:
+                            continue
+                        part = p["Ft"] / (p["Z"] + p["levier"]["Q"])
+                        n_etats += 1
+                        if part < prec - 1e-9 or part > 1 or part > par_tp.get(ey, 1.0) + 1e-9 or (ey <= b / 2 + D_H and not pres(part, 1 / 3)):
+                            fautes.append((post, eff, bp, tp, ey, part, prec, par_tp.get(ey)))
+                        prec, par_tp[ey] = part, part
+                        if p["taux_platine"] <= 1:
+                            n_tient += 1
+                            bord, Nt = (1 - part) * p["Z"] and (1 - part), max(0.0, -p["N"])
+                            s = math.hypot(3 * bord * Nt * max(0.0, ey - b / 2 - D_H), math.sqrt(3) * bord * p["M"]) / (bp * tp ** 2)
+                            if s > p["lim_sigma"]:
+                                ailes.append((post, eff, bp, tp, ey, s))
+    chk(f"la part du milieu va de 1/3 à 1, sans saut au droit du montant ; elle monte avec e_y et baisse avec t_p ({n_etats} états)", n_etats > 500 and not fautes, (n_etats, fautes[:3]))
+    chk(f"une platine à trois par rangée dite tenir tient aussi dans ses ailes, sous la part des ancrages du bord ({n_tient} états)", n_tient > 200 and not ailes, (n_tient, ailes[:3]))
+
+
+def ctl_souple_verdict():
+    """Une cheville que son levier mène trop loin n'est jamais dite « Conforme » : platine 180 × 250 × 6, e_x 130, e_y 200, N_Rd 5 kN (3,333 en service),
+    Q = 0,5 kN posée à part : F_t = 550000/90/2 = 3056 N, 91,7 % ; m_y = 80,475, r = 210000·180·216/(24·10⁵·25) = 136,1 ;
+    F_t·(1 + F_Q/F) = 3056·2,3165 = 7078 N (la plaque : 3,45 à 4,69 kN, 103 à 141 %).
+    Au mur, console murale D de 120 mm, q_v 1 kN/m, 150 × 250 × 5, N_Rd 2 kN : l'arrachement gouverne (67,9 %, son levier compté), mais la charge
+    verticale mène à 1,86 kN sur 1,33 — l'avertissement, lu dans le seul cas affiché, s'y perdait."""
+    c = cas(pl={"bp": 180.0, "lp": 250.0, "tp": 6.0}, anc={"ex": 130.0, "ey": 200.0, "NRd": 5.0}, charges={"Q": 0.5}, methode={"comb": "max"})
+    r, e = ET.verifier(c), G.nouvel_etat()
+    e["cas"][0] = c
+    p, ec, p1 = r["fixation"]["ancrage"], ecran(e), note(e)[0]
+    chk("platine 180 × 250 × 6, N_Rd 5 : bandeau « CONFORME η max 92 % » au-dessus de « les ancrages peuvent tirer plus que F_t » → « À vérifier », à l'écran, dans la note et son bandeau",
+        pres(p["Ft"], 3055.6) and pres(taux(r, "ancrage"), 0.91667) and r["statut"] == "attention" and r["fixation"]["statut"] == "attention" and len(r["a_verifier"]) == 1
+        and "platine souple" in r["a_verifier"][0] and G.resume_note(e, [r])["statut"] == "À vérifier" and "À VÉRIFIER" in p1 and "À vérifier — platine souple" in p1
+        and "CONFORME η" not in p1, (r["statut"], r["a_verifier"], p1[:400]))
+    r = ET.verifier(cas("murale", lisse="RHS 60x40x4", charges={"categorie": "D", "qv": 1.0, "Q": 0.5}, console={"e": 120.0}, pl={"lp": 250.0, "tp": 5.0}, anc={"ey": 200.0, "NRd": 2.0}))
+    chk("au mur, l'arrachement affiché (cas 1) ne cache plus la charge verticale : 68 %, « Conforme » → « À vérifier », platine souple",
+        r["fixation"]["ancrage"]["cas_charge"] == "1+Q" and pres(taux(r, "ancrage"), 0.679) and [x for x in r["a_verifier"] if "souple" in x] and r["statut"] == "attention",
+        (r["fixation"]["ancrage"]["cas_charge"], taux(r, "ancrage"), r["a_verifier"], r["statut"]))
+
+
+def ctl_lettres():
+    """Une lettre, une valeur, sur la page d'un montant et de sa fixation : la charge ponctuelle Q et le levier s'appelaient tous deux « Q » (1 kN et
+    1,326 kN), et r disait deux grandeurs en latérale à l'angle. Hors M, V, N (chaque pièce sous son cas) et e (la longueur d'une console au mur ;
+    la distance au bord de la platine, le symbole du tableau 6.6)."""
+    etats = {"murale avec Q": cas("murale", charges={"Q": 1.0, "categorie": "D"}, pl={"lp": 250.0, "tp": 8.0}, anc={"ey": 200.0}),
+             "latérale mince, à l'angle": cas(**LATERALE_MINCE, anc={"ex": 200.0, "ey": 180.0}, geometrie={"forme": "L"}, charges={"mode": "P", "P": 1.0}),
+             "trois par rangée, Q": cas(anc={"n_par_rangee": 3, "ey": 50.0}, charges={"Q": 1.0})}
+    for nom, c in etats.items():
+        r, vus = ET.verifier(c), {}
+        for s in (x for bloc in (FO.montant, FO.console, FO.platine) for x in bloc(r)["subs"]):
+            for sym, v in [(s.nom, s.res)] + [x[:2] for x in s.vals.values()]:
+                vus.setdefault(sym, []).append(v)
+        doubles = {k: sorted(set(v)) for k, v in vus.items() if k not in ("M", "V", "N", "e") and not all(pres(x, v[0], 1e-2) for x in v)}
+        chk(f"{nom} : aucune lettre ne dit deux grandeurs ({len(vus)} symboles)", len(vus) > 25 and not doubles, doubles)
+    q = [s for s in FO.platine(ET.verifier(etats["murale avec Q"]))["subs"] if s.nom == "F_Q"]
+    chk("murale D, Q = 1 kN, platine 150 × 250 × 8 : le levier s'écrit F_Q = 1,326 kN", len(q) == 1 and pres(q[0].res, 1.3262), q and q[0].res)
+
+
+ctl_levier_lateral()
+ctl_a_trois()
+ctl_souple_verdict()
+ctl_lettres()
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

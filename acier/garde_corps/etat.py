@@ -950,6 +950,9 @@ def _garder_platine(res: Dict, r: Dict, refus: List[Dict]) -> None:
     if r.get("taux_max") is None:
         refus.append(r)
         return
+    # (relecture du 24/12/2026) la platine souple se juge dans CHAQUE cas, pas dans le seul cas affiché : au mur, l'arrachement (le levier
+    # y est compté) cachait la charge verticale, qui tirait presque autant ; l'épaisseur qui les évite toutes
+    res["t_souple"] = max(res.get("t_souple") or 0, r.get("t_souple") or 0)
     for cle, taux_cle in (("platine", "taux_max"), ("ancrage", "taux_boulons"), ("flexion", "taux_platine")):
         _garder(res, cle, r, taux_cle, refus)
     if res["ancrage"]["taux_platine"] >= res["flexion"]["taux_platine"]:
@@ -970,7 +973,7 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
         refus += [m for m in pl.get("messages", []) if m.startswith("Refus")]
     for r in (res.get("soudure"), res.get("ancrage"), res.get("flexion")):
         for m in (r or {}).get("messages", []):
-            if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m or m.startswith(FX.PLATINE_SOUPLE)):
+            if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m):
                 msgs.append(("Soudure : " if r is res.get("soudure") else "") + m)
     # les RÉSERVES de la soudure (ses contrôles qui ne sont pas « ok » : une disposition à vérifier, une donnée qui manque —
     # acier.soudures.controles, 03/12/2026), dites comme ses messages ; avant, seul « DÉPASSÉ » passait
@@ -986,10 +989,11 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
     if taux and (res["soudure"] or {}).get("regle_violee"):
         # une règle applicable de la soudure est violée (son statut « non conforme ») : jamais une fixation conforme
         res["statut"] = NOK
-    if (res["soudure"] or {}).get("hors_domaine"):
-        # (SOUD-11) une pièce soudée plus mince que le domaine de la norme : le taux reste, jamais « ok » tout court
-        res["a_verifier"] = ["Soudure : " + x for x in res["soudure"]["hors_domaine"]]
-        res["statut"] = ATTENTION if res["statut"] == OK else res["statut"]
+    # (SOUD-11) une pièce soudée plus mince que le domaine de la norme, (relecture du 24/12/2026) des ancrages que le levier d'une platine
+    # souple mène au-delà de leur résistance : le taux reste, jamais « ok » tout court
+    res["a_verifier"] = ["Soudure : " + x for x in (res["soudure"] or {}).get("hors_domaine") or []] + ([FX.texte_souple(res["t_souple"])] if res.get("t_souple") else [])
+    if res["a_verifier"] and res["statut"] == OK:
+        res["statut"] = ATTENTION
     return res
 
 

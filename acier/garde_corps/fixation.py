@@ -11,8 +11,9 @@ BOULONS ou CHEVILLES qui tiennent la platine, et la PLATINE elle-même, comme à
   compression soulage, ≥ 0) ; sous traction N_t, l'enveloppe des deux modèles
   Z = max((M + N_t·h_p/2)/z ; M/e_x + N_t/2) (les deux rangées tirent quand l'appui se décolle) ;
   traction par boulon F_t = Z/n_t, n_t les ancrages de la rangée VOISINS du montant
-  (``ancrages_tendus`` ; à deux par rangée, les deux), plus le LEVIER de la platine arrachée par
-  N_t (``levier``) ; cisaillement par boulon F_v = V/(2n), tous comptent ; refus des ancrages trop près
+  (``ancrages_tendus`` ; à deux par rangée, les deux ; à TROIS, selon les raideurs, ``partage_a_trois``), plus le
+  LEVIER F_Q de la platine arrachée par N_t (``levier``) ; sous un moment, ce levier est jugé, pas compté (« à
+  vérifier », ``texte_souple``) ; cisaillement par boulon F_v = V/(2n), tous comptent ; refus des ancrages trop près
   du bord (pince < 1,2·d₀, EN 1993-1-8 Tab. 3.3) et des trous qui mordent le cordon du montant ;
 - boulon (EN 1993-1-8 Tab. 3.4) : F_t,Rd = 0,9·f_ub·A_s/γ_M2, F_v,Rd = α_v·f_ub·A_s/γ_M2
   (filetage dans le plan de cisaillement), interaction F_v/F_v,Rd + F_t/(1,4·F_t,Rd) ≤ 1 ;
@@ -34,7 +35,8 @@ platine : M = P·(H + d_h + b_p/2) + N_v·(t_p + h/2) (d_h la descente du dessus
 platine ; la charge verticale N_v agit dans l'axe du montant), l'arrachement P (normal à la platine) et le
 cisaillement V (vertical, et horizontal à l'angle, P₂, qui agit au même bras t_p + h/2).
 Couple d'ancrages : z = e_x, Z = M/z + P/2, F_t = Z/2 (les deux colonnes voisines du montant ; à
-quatre par rangée, les deux autres ne comptent qu'au cisaillement) ; F_v = V/(2n) ; la platine fléchit en
+quatre par rangée, les deux autres ne comptent qu'au cisaillement) plus le levier F_Q de la platine
+(``levier``, dès que m²/2 dépasse r) ; F_v = V/(2n) ; la platine fléchit en
 console HORIZONTALE du nu du montant à la colonne tendue : m = e_y/2 − b/2 − 0,8·a·√2,
 b_eff = min(b_p ; 2·min(2πm ; 4m + 1,25e)), e la distance de la rangée haute au bord.
 Le montant lui-même est vérifié sur H + d_h (console jusqu'au haut de la platine).
@@ -340,13 +342,37 @@ def ancrages_tendus(n: int, ey: float, b: float) -> int:
     return min(n, max(2 - n % 2, droit))
 
 
+LARGEUR_ANCRAGE = 25.0          # mm : la largeur de platine tenue au droit d'un ancrage (sa rondelle) ; la bande s'ouvre ensuite avec sa longueur
+
+
+def partage_a_trois(m: float, m_bord: float, bp: float, tp: float, E: float, k: Optional[float]) -> Dict:
+    """TROIS ancrages par rangée, ceux du bord au-delà du montant : la part de l'ancrage du milieu, selon les raideurs (relecture du
+    24/12/2026 : lui donner toute la rangée faisait passer de 55 à 115 % un garde-corps auquel on AJOUTE un ancrage ; la plaque
+    lui en donne 23 à 71 %). Chacun est au bout d'une bande de platine en console, longue de ``m`` au milieu et de
+    l₁ = √(m² + m_bord²) au bord (``m_bord`` du nu latéral à l'ancrage du bord), large de min(b_p/2 ; l + 25 mm), puis tient par sa
+    propre raideur k (N/mm ; None : un boulon, rigide) : k_i = 1/(4·l³/(E·largeur·t_p³) + 1/k). part = k₀/(k₀ + 2·k₁), de 1/3
+    (les trois au droit du montant) à 1 (le bord ne prend rien)."""
+    def raideur(l: float) -> float:
+        return 1.0 / (4.0 * l ** 3 / (E * min(bp / 2, l + LARGEUR_ANCRAGE) * tp ** 3) + (1.0 / k if k else 0.0))
+    l1 = math.hypot(m, max(0.0, m_bord))
+    k0, k1 = raideur(m), raideur(l1)
+    return {"m_bord": m_bord, "l1": l1, "k0": k0, "k1": k1, "part": k0 / (k0 + 2.0 * k1)}
+
+
 # (audit du 23/12/2026, CORN-17) LE LEVIER DE LA PLATINE (la force Q de l'EN 1993-1-8 §6.2.4, tableau 6.2) : une platine arrachée
 # fléchit, son bord s'appuie sur le support et charge les ancrages EN PLUS de l'effort. La raideur d'une cheville est prise à
 # 100 kN/mm, du côté sûr (une cheville courante fait 15 à 60) ; un boulon (M12 : 500 kN/mm environ) est pris rigide.
 K_CHEVILLE = 100e3
-# Sous un MOMENT, le levier n'entre pas dans F_t, il est dit : le bras court z = e_x/2 + h_p/2 garde 20 à 35 % de réserve sur une
-# platine raide, que des chevilles de 100 kN/mm ne mangent qu'à partir de m²/2 = 3·r (150 platines tirées, plaque sur béton)
-SOUPLE, PLATINE_SOUPLE = 3.0, "Platine souple"
+# Sous un MOMENT, sur la dalle ou au mur, le levier n'entre pas dans F_t : le bras court z = e_x/2 + h_p/2 garde 20 à 35 % de réserve
+# sur une platine raide, que des chevilles de 100 kN/mm ne mangent qu'à partir de m²/2 = 3·r (150 platines tirées, plaque sur béton).
+# Au-delà, il est JUGÉ (relecture du 24/12/2026) : F_t·(1 + F_Q/F), 1,06 à 3,14 fois la plaque, et « à vérifier » s'il dépasse la
+# résistance — avant, l'avertissement se lisait à côté de « Conforme … ancrage vérifiés », et 39 fois sur 42 pour des ancrages sous 40 %.
+SOUPLE = 3.0
+
+
+def texte_souple(t: float) -> str:
+    """Ce qui reste à vérifier d'une platine souple, et l'épaisseur (mm) qui l'évite."""
+    return f"platine souple : son bord fait levier, les ancrages peuvent dépasser leur résistance (t_p ≥ {t:g} mm l'évite)"
 
 
 def levier(F: float, m: float, e: float, largeur: float, tp: float, n_f: int, E: float, k: Optional[float]) -> Tuple[float, float]:
@@ -515,24 +541,39 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, b: float, pl: Dic
     deduc = 0.8 * a_cordon * S2 if jonction == "angle" else 0.0
     m, my = ex / 2 - hp / 2 - deduc, (nt - 1) * ey / 2 - b / 2 - deduc
     ailes = my > m
-    # le levier de la platine arrachée, dans ce sens : (bras, distance de l'ancrage au bord, largeur, ancrages de la file)
-    m_l, e_l, larg, nf = (my, (lp - (nt - 1) * ey) / 2, bp, 2) if ailes else (m, (bp - ex) / 2, lp, nt)
-    E = float(meth.get("E") or E_ACIER)
-    Q, r = levier(max(0.0, -Nd) / 2, m_l, e_l, larg, tp, nf, E, None if anc.get("type") == "boulon" else K_CHEVILLE)
-    Ft, Fv = Z / nt + Q / nf, Vd / (2 * n)
-    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "M": Md, "N": Nd, "V": Vd, "deduc": deduc, "ailes": ailes, "levier": {"Q": Q, "r": r, "m": m_l, "e": e_l}})
+    # le levier de la platine, dans ce sens : (bras, distance de l'ancrage au bord, largeur, ancrages de la file)
+    trois = n == 3 and nt == 1
+    m_l, e_l, larg, nf = (my, (lp - (nt - 1) * ey) / 2, bp, 2) if ailes else (m, (bp - ex) / 2, lp, n if trois else nt)
+    E, k = float(meth.get("E") or E_ACIER), None if anc.get("type") == "boulon" else K_CHEVILLE
+
+    def partage(t: float) -> Optional[Dict]:
+        return partage_a_trois(m, ey - b / 2 - deduc, bp, t, E, k) if trois else None
+
+    def part(t: float) -> float:                        # la part de l'ancrage le plus tendu dans la traction de sa rangée
+        return partage(t)["part"] if trois else 1.0 / nt
+    Q, r = levier(max(0.0, -Nd) / 2, m_l, e_l, larg, tp, nf, E, k)
+    Ft, Fv = (Z + Q) * part(tp), Vd / (2 * n)
+    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "M": Md, "N": Nd, "V": Vd, "deduc": deduc, "ailes": ailes, "levier": {"Q": Q, "r": r, "m": m_l, "e": e_l},
+                "partage": partage(tp)})
     out.update(_resistances(anc, meth, gF, Ft, Fv))
     # la platine : bande en console du nu du montant à la rangée tendue, puis ses ailes
     lim_de = (lambda t: limites(meth, fy_de(t))) if fy_de else None
     _flexion_platine(out, Z, m, nt, lp, (lp - (n - 1) * ey) / 2, tp, lim, lim_de)
     if ailes:
         _ailes_platine(out, Md, max(0.0, -Nd), my, bp, tp, lim, lim_de)
-    if Md > 0:
-        # sous le moment, le levier n'est pas dans F_t : dit quand il dépasse la réserve du modèle (m²/2 > SOUPLE·r), avec
-        # l'épaisseur qui l'écarte
-        t_raide = (6.0 / SOUPLE * nf * K_CHEVILLE * e_l * m_l ** 2 / (E * larg)) ** (1.0 / 3.0)
-        if tp < t_raide - 1e-9:
-            out["messages"].append(f"{PLATINE_SOUPLE} : son bord fait levier, les ancrages peuvent tirer plus que F_t (t_p ≥ {math.ceil(t_raide - 1e-9)} mm l'évite)")
+
+    def souple(t: float) -> bool:
+        """Sous un moment, une platine d'épaisseur t mange la réserve du modèle (m²/2 > SOUPLE·r), et le levier compté sur toute la
+        traction mène les ancrages au-delà de leur résistance."""
+        if m_l ** 2 / 2 <= SOUPLE * levier(1.0, m_l, e_l, larg, t, nf, E, K_CHEVILLE)[1] + 1e-9:
+            return False
+        g_l = 1.0 + levier(1.0, m_l, e_l, larg, t, nf, E, k)[0]
+        return _resistances(anc, meth, gF, Z * part(t) * g_l, Fv)["taux_boulons"] > 1.0
+    if Md > 0 and souple(tp):
+        t = math.floor(tp) + 1
+        while souple(t):                                 # (r croît comme t³ : la boucle finit)
+            t += 1
+        out.update({"t_souple": t, "a_verifier": [texte_souple(t)]})
     return _conclure(out, lim)
 
 
@@ -582,13 +623,18 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
     r2 = sum(x * x + (ex / 2) ** 2 for x in xs) * 2
     r_max = math.hypot(max(abs(x) for x in xs), ex / 2)
     Fv_tors = Mzd * r_max / r2 if r2 > 0 else 0.0
-    Ft, Fv = Z / nt + Myd / (2 * ey), Vd / (2 * n) + Fv_tors
-    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "Fv_tors": Fv_tors, "M": Md, "N": -Pd, "P": Pd, "V": Vd, "Mz": Mzd, "My": Myd, "r_max": r_max, "r2": r2})
-    out.update(_resistances(anc, meth, gF, Ft, Fv))
     deduc = 0.8 * a_cordon * S2 if jonction == "angle" else 0.0
-    out["deduc"] = deduc
-    # (CORN-18) à un angle, la platine fléchit du côté de l'ancrage le plus tendu : n_t·F_t, qui vaut Z sans M_y
-    _flexion_platine(out, nt * Ft, ey / 2 - b_post / 2 - deduc, nt, bp, (bp - ex) / 2, tp, lim,
+    # (relecture du 24/12/2026) T, la traction de l'ancrage le plus tendu, PLUS le levier de la platine : le bras z = e_x n'a pas la réserve
+    # de la platine sur la dalle, et une platine mince tirait 1,4 à 1,8 fois F_t sans un mot (« Conforme » 93 %, la plaque 127 à 165 %).
+    # Une bande de b_p/2 par ancrage, de la colonne au bord ; 1,02 à 2,02 fois la plaque sur 60 platines
+    T, m, e_Q = Z / nt + Myd / (2 * ey), ey / 2 - b_post / 2 - deduc, (lp - (nt - 1) * ey) / 2
+    Q, r = levier(T, m, e_Q, bp, tp, 2, float(meth.get("E") or E_ACIER), None if anc.get("type") == "boulon" else K_CHEVILLE)
+    Ft, Fv = T + Q, Vd / (2 * n) + Fv_tors
+    out.update({"z": z, "Z": Z, "T": T, "Ft": Ft, "Fv": Fv, "Fv_tors": Fv_tors, "M": Md, "N": -Pd, "P": Pd, "V": Vd, "Mz": Mzd, "My": Myd, "r_max": r_max, "r2": r2,
+                "deduc": deduc, "levier": {"Q": Q, "r": r, "m": m, "e": e_Q}})
+    out.update(_resistances(anc, meth, gF, Ft, Fv))
+    # (CORN-18) à un angle, la platine fléchit du côté de l'ancrage le plus tendu : n_t·T, qui vaut Z sans M_y (le levier, lui, la soulage au nu)
+    _flexion_platine(out, nt * T, m, nt, bp, (bp - ex) / 2, tp, lim,
                      (lambda t: limites(meth, fy_de(t))) if fy_de else None)
     return _conclure(out, lim)
 
