@@ -116,7 +116,7 @@ du § 10 ; 130 le 16/11/2026, 114 le 07/11/2026 — aucun test ne tient ce compt
 7. **Pureté** : le moteur se charge et calcule sous Python 3.12 et 3.13 (celui de Pyodide) dans un processus où
    streamlit, pandas, matplotlib, scipy, reportlab, PIL et fitz sont refusés.
 
-`python3.12 tests/test_api_web_flambement.py` — **238 contrôles, 0 échec** (mesuré le 24/12/2026 ; 213 le 16/11/2026) : l'écran du site affiche ce que le moteur
+`python3.12 tests/test_api_web_flambement.py` — **240 contrôles, 0 échec** (mesuré le 24/12/2026 ; 213 le 16/11/2026) : l'écran du site affiche ce que le moteur
 calcule, et surtout **les chiffres AFFICHÉS** (N_b,Rd et N_c,Rd, λ̄, χ, courbe, f_y, classe, taux du résumé) de
 **23 barres variées** — chaque famille (I/H laminés, U, cornières égales et inégales, tubes ronds, carrés et
 rectangulaires finis à chaud et formés à froid), chaque nuance, classes 1 à 4, courbes a0 à c, k = 0,5 / 0,7 / 1 / 2,
@@ -186,7 +186,8 @@ et la f_y selon l'épaisseur de la table unique (option a de l'ANB, tableaux 3.3
   la ligne « Section » ouvre le **sélecteur** (trié par masse, ✓ retenu, ★ le plus léger qui tient, familles en
   puces, creux formés à froid ; un taux de plus de 999 % s'y écrit « > 999 % », la valeur exacte au survol), les
   avertissements du moteur, la masse de la barre. N_Ed s'écrit avec ses milliers séparés, comme les résistances
-  (« 12 500 kN »). Le résumé de la note (liste des notes, accueil) porte le taux de sa barre la plus chargée et le
+  (« 12 500 kN »). Une résistance s'écrit au dixième, et plus finement quand N_Ed la touche (`_Rd`, 24/12/2026) : l'écran
+  écrivait « 564,36 kN > 564,4 kN » pour une résistance de 564,353 kN, il écrit « > 564,35 kN ». Le résumé de la note (liste des notes, accueil) porte le taux de sa barre la plus chargée et le
   niveau le moins bon de ses barres (« Calcul impossible » dès qu'une barre l'est), comme son statut.
 - **Fenêtre de calcul** : hypothèses, tableau des vérifications, puis chaque formule **substituée** (f_y, ε,
   c/t et classe de chaque paroi, λ̄_p, ρ, A_eff, N_c,Rd, puis par axe L_cr, N_cr, λ̄ (deux façons), α et sa règle,

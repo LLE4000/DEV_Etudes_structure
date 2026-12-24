@@ -702,6 +702,44 @@ chk("« le plus léger qui tient » suit la torsion : 2 500 kN, 10 m, trois main
     and modif(dict(eb, barres=[dict(eb["barres"][0], profil="HEA 200")]), ["famille"], "IPE")["etat"]["barres"][0]["profil"] not in ("IPE 500", "IPE 550"),
     [n for c_, n in lp if "opt" in c_])
 
+# ------------------------------------------------------------------ 16. N_Ed tout contre une résistance (24/12/2026)
+# N_Ed s'écrit tel que saisi, une résistance à une décimale : entre la valeur calculée et son arrondi, l'écran écrivait une relation que ses
+# deux nombres contredisent (IPE A 300 : N_b,T,Rd = 564,353 kN ; « 564,36 kN > 564,4 kN »). La résistance prend alors les décimales
+# qui la disent (F._Rd : commun.ecart). Lu comme la garde des relations écrites (tests/test_relations_ecrites.py).
+from outils_gardes import regle_relation as RR  # noqa: E402
+from outils_gardes import rejeu as RJ  # noqa: E402
+
+CONTRE = (("IPE A 300", 8.0, 3), ("HEA 200", 4.0, 0), ("HEB 400", 6.0, 2), ("CHS 168.3x4", 3.0, 0), ("HEA 120", 0.3, 0), ("L 100x100x10", 2.0, 0))
+
+
+def tout_contre():
+    """(relations fausses, vérifications essayées) : N_Ed au millième de kN juste au-dessous, puis juste au-dessus de CHAQUE résistance."""
+    fausses, n = [], 0
+    for p_, L_, m_ in CONTRE:
+        e_ = etat_barr03(maintiens=m_)
+        e_["barres"][0].update(profil=p_, L=L_)
+        for v_ in MO.verifier(e_["barres"][0])["verifications"]:
+            n += 1
+            for N_ in (math.floor(v_["limite"] * 1e3) / 1e3, math.ceil(v_["limite"] * 1e3) / 1e3):
+                e_["barres"][0]["N"] = N_
+                for _c, surface, t_ in RJ.lus(req(action="calculer", etat=e_)):
+                    fausses += [(p_, v_["cle"], N_, t_[max(0, i - 20):j]) for i, j, _x in RR.fausses(t_) if surface in ("écran", "infobulle", "message")]
+    return fausses, n
+
+
+f16, n16 = tout_contre()
+r16 = req(action="calculer", etat=dict(etat_barr03(), barres=[dict(etat_barr03()["barres"][0], N=564.36)]))
+chk(f"N_Ed au millième près de chacune des {n16} résistances de six barres, au-dessous puis au-dessus : aucune relation écrite que ses nombres "
+    "contredisent ; IPE A 300, 564,36 kN : « N_Ed 564,36 > N_b,T,Rd 564,35 kN » (avant : « > 564,4 »), la fenêtre aussi",
+    not f16 and n16 == 22 and "NEd 564,36 > Nb,T,Rd 564,35 kN" in plat(r16["resultat"]) and "564,36 / 564,35" in plat(r16["volets"]), (n16, f16[:3]))
+vrai16 = F._Rd
+F._Rd = lambda r, x: F._kN(x)
+try:
+    m16 = tout_contre()[0]
+finally:
+    F._Rd = vrai16
+chk(f"mutation : la résistance toujours à une décimale → {len(m16)} relations fausses", m16)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

@@ -227,6 +227,13 @@ def _kN(x: float) -> str:
     return C.fr(x, 1)
 
 
+def _Rd(r: Dict, x: float) -> str:
+    """Une RÉSISTANCE (kN) du résultat ``r``, écrite à côté de N_Ed saisi : une décimale, et plus quand il en faut pour que les
+    deux nombres disent la relation du calcul (``commun.ecart`` ; 24/12/2026). Avant, l'écran écrivait « 564,36 kN > 564,4 kN »
+    pour une résistance de 564,353 kN."""
+    return C.ecart(x, r["N"], 1)
+
+
 def _nEd(x: float) -> str:
     """N_Ed SAISI écrit dans un texte (en-têtes, données, vérifications, liste) : tel que saisi, par l'écrivain commun
     des saisies (``commun.saisie(x, 0)`` : « 500 », « 500,125 », les milliers séparés par l'espace fine comme les
@@ -510,9 +517,9 @@ def _classe_lignes(r: Dict) -> List[Dict]:
     else:
         out.append(_li(["A", "catalogue", f"{C.fr(sec['A'] / 100, 2)} cm²"], f"{C.fr(sec['A'], 0)} mm²"))
     sA = _symb_A(sec)
-    out.append(_li(["N_c,Rd", f"{sA}·f_y / γ_M0", f"{C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M0'])}"], f"{_kN(sec['NcRd'])} kN"))
+    out.append(_li(["N_c,Rd", f"{sA}·f_y / γ_M0", f"{C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M0'])}"], f"{_Rd(r, sec['NcRd'])} kN"))
     t_s = next(v for v in r["verifications"] if v["cle"] == "section")["taux"]
-    out.append(_li(["η_N", "N_Ed / N_c,Rd", f"{_nEd(r['N'])} / {_kN(sec['NcRd'])}"], f"{C.pc(C.pct(t_s, 1))} %", C.niveau(t_s)))
+    out.append(_li(["η_N", "N_Ed / N_c,Rd", f"{_nEd(r['N'])} / {_Rd(r, sec['NcRd'])}"], f"{C.pc(C.pct(t_s, 1))} %", C.niveau(t_s)))
     return out
 
 
@@ -542,8 +549,8 @@ def _axe_lignes(r: Dict, a: str) -> List[Dict]:
     ph = _n3(ax["phi"])
     out.append(_li([f"χ_{ia}", "1 / (φ + √(φ² − λ̄²)) ≤ 1", f"1 / ({ph} + √({ph}² − {lb}²))"], _n3(ax["chi"])))
     out.append(_li([f"N_b,{ia},Rd", f"χ_{ia}·{sA}·f_y / γ_M1", f"{_n3(ax['chi'])} × {C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M1'])}"],
-                   f"{_kN(ax['NbRd'])} kN"))
-    out.append(_li([f"η_{ia}", f"N_Ed / N_b,{ia},Rd", f"{_nEd(r['N'])} / {_kN(ax['NbRd'])}"], f"{C.pc(C.pct(ax['taux'], 1))} %", C.niveau(ax["taux"])))
+                   f"{_Rd(r, ax['NbRd'])} kN"))
+    out.append(_li([f"η_{ia}", f"N_Ed / N_b,{ia},Rd", f"{_nEd(r['N'])} / {_Rd(r, ax['NbRd'])}"], f"{C.pc(C.pct(ax['taux'], 1))} %", C.niveau(ax["taux"])))
     del i
     return out
 
@@ -564,8 +571,8 @@ def _torsion_lignes(r: Dict) -> List[Dict]:
     out.append(_li(["α_T", f"courbe {T['courbe']} · celle de l'axe {az['nom']}"], C.nb(T["alpha"], 2)))
     out.append(_li(["φ_T", "½·[1 + α(λ̄ − 0,2) + λ̄²]", f"½·[1 + {C.nb(T['alpha'], 2)}·({lb} − 0,2) + {lb}²]"], ph))
     out.append(_li(["χ_T", "1 / (φ + √(φ² − λ̄²)) ≤ 1", f"1 / ({ph} + √({ph}² − {lb}²))"], _n3(T["chi"])))
-    out.append(_li(["N_b,T,Rd", f"χ_T·{sA}·f_y / γ_M1", f"{_n3(T['chi'])} × {aire} × {fy} / {_g(r['gamma_M1'])}"], f"{_kN(T['NbRd'])} kN"))
-    out.append(_li(["η_T", "N_Ed / N_b,T,Rd", f"{_nEd(r['N'])} / {_kN(T['NbRd'])}"], f"{C.pc(C.pct(T['taux'], 1))} %", C.niveau(T["taux"])))
+    out.append(_li(["N_b,T,Rd", f"χ_T·{sA}·f_y / γ_M1", f"{_n3(T['chi'])} × {aire} × {fy} / {_g(r['gamma_M1'])}"], f"{_Rd(r, T['NbRd'])} kN"))
+    out.append(_li(["η_T", "N_Ed / N_b,T,Rd", f"{_nEd(r['N'])} / {_Rd(r, T['NbRd'])}"], f"{C.pc(C.pct(T['taux'], 1))} %", C.niveau(T["taux"])))
     return out
 
 
@@ -584,16 +591,16 @@ def _tableau(r: Dict) -> List[Dict]:
         ia = ax["nom"][0]
         out.append({"nom": f"Flambement {ax['nom']}", "sous": f"courbe {ax['courbe']} · {BARRE} = {_n3(ax['lambdabar'])} · χ = {_n3(ax['chi'])}",
                     "formule": f"N<sub>Ed</sub> ≤ χ<sub>{ia}</sub>·{sA}·f<sub>y</sub> / γ<sub>M1</sub>", "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN",
-                    "limite": f"N<sub>b,{ia},Rd</sub> = {_kN(ax['NbRd'])} kN", "taux": C.pct(ax["taux"], 1), "niveau": C.niveau(ax["taux"]), "gov": g == a})
+                    "limite": f"N<sub>b,{ia},Rd</sub> = {_Rd(r, ax['NbRd'])} kN", "taux": C.pct(ax["taux"], 1), "niveau": C.niveau(ax["taux"]), "gov": g == a})
     T = r["torsion"]
     if T:
         out.append({"nom": "Flambement par torsion", "sous": f"courbe {T['courbe']} · {BARRE} = {_n3(T['lambdabar'])} · χ = {_n3(T['chi'])}",
                     "formule": f"N<sub>Ed</sub> ≤ χ<sub>T</sub>·{sA}·f<sub>y</sub> / γ<sub>M1</sub>", "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN",
-                    "limite": f"N<sub>b,T,Rd</sub> = {_kN(T['NbRd'])} kN", "taux": C.pct(T["taux"], 1), "niveau": C.niveau(T["taux"]), "gov": g == "T"})
+                    "limite": f"N<sub>b,T,Rd</sub> = {_Rd(r, T['NbRd'])} kN", "taux": C.pct(T["taux"], 1), "niveau": C.niveau(T["taux"]), "gov": g == "T"})
     t_s = next(v for v in r["verifications"] if v["cle"] == "section")["taux"]
     cl = "classe 1 à 3" if sec["fabrication"] == "L" and sec["classe"] < 4 else f"classe {sec['classe']}"
     out.append({"nom": "Section", "sous": f"{C.esc(_nom(r['profil']))} · {cl}", "formule": f"N<sub>Ed</sub> ≤ {sA}·f<sub>y</sub> / γ<sub>M0</sub>",
-                "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN", "limite": f"N<sub>c,Rd</sub> = {_kN(sec['NcRd'])} kN", "taux": C.pct(t_s, 1),
+                "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN", "limite": f"N<sub>c,Rd</sub> = {_Rd(r, sec['NcRd'])} kN", "taux": C.pct(t_s, 1),
                 "niveau": C.niveau(t_s), "gov": g == "section"})
     return out
 
@@ -639,7 +646,7 @@ def _vue_note(etat: Dict, resultats: List[Dict]) -> str:
             lcr = "—"
         else:
             chip = C.chip(C.pct(t), C.niveau(t))
-            nb = _kN(min(v["limite"] for v in r["verifications"]))
+            nb = _Rd(r, min(v["limite"] for v in r["verifications"]))
             gv = r["axes"][r["gouvernant"]]["nom"] if r["gouvernant"] in ("y", "z") else ("torsion" if r["gouvernant"] == "T" else "section")
             lcr = " / ".join(_lcr(r["axes"][a]["Lcr"]) for a in ("y", "z"))
         lignes += (f'<tr class="{"on" if i == etat["actif"] else ""}"><td class="nm">{C.esc(b.get("nom") or f"Barre {i + 1}")}</td>'
@@ -723,16 +730,16 @@ def resultat(etat: Dict) -> Dict:
             signe = "≤" if v["taux"] <= 1 else "&gt;"
             if v["cle"] in ("y", "z"):
                 ax = r["axes"][v["cle"]]
-                cmp_ = f"{n_ed} {signe} N<sub>b,{ax['nom'][0]},Rd</sub> {_kN(ax['NbRd'])} kN · courbe {ax['courbe']}"
+                cmp_ = f"{n_ed} {signe} N<sub>b,{ax['nom'][0]},Rd</sub> {_Rd(r, ax['NbRd'])} kN · courbe {ax['courbe']}"
                 rows += C.ligne_verif(f"Flambement {ax['nom']}", cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0",
                                       piece=f"L<sub>cr</sub> {_lcr(ax['Lcr'])}{C.NBSP}m", gov=g == v["cle"])
             elif v["cle"] == "T":
                 T = r["torsion"]
-                cmp_ = f"{n_ed} {signe} N<sub>b,T,Rd</sub> {_kN(T['NbRd'])} kN · courbe {T['courbe']}"
+                cmp_ = f"{n_ed} {signe} N<sub>b,T,Rd</sub> {_Rd(r, T['NbRd'])} kN · courbe {T['courbe']}"
                 rows += C.ligne_verif(v["nom"], cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0",
                                       piece=f"L<sub>T</sub> {_lcr(T['Lcr'])}{C.NBSP}m", gov=g == "T")
             else:
-                cmp_ = f"{n_ed} {signe} N<sub>c,Rd</sub> {_kN(sec['NcRd'])} kN · {_classe_txt(sec)}"
+                cmp_ = f"{n_ed} {signe} N<sub>c,Rd</sub> {_Rd(r, sec['NcRd'])} kN · {_classe_txt(sec)}"
                 rows += C.ligne_verif("Section", cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0", pk="profil", piece=C.esc(_nom(r["profil"])),
                                       gov=g == "section", leger=leger)
         efforts = f"f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · {_classe_txt(sec)} en compression · γ<sub>M1</sub> = {_g(b['gamma_M1'])}"
