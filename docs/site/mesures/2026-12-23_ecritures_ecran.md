@@ -79,13 +79,17 @@ fichier JSON répondait « Expecting value: line 1 column 1 »).
 - « -200 mm », « -37,1 mm » au trait d'union : assemblages 63 lieux, catalogue 2, sol 1, une bibliothèque → 0.
 - « 0,500000 m ≥ 0,50 m » (SAF, un châssis tourné de 90° : le bruit d'un calcul) → « 0,500 m ≥ 0,50 m ».
 - Les désignations brutes des menus des assemblages (« L90x90x10 ») : 4 428 → 0 (le cliquet descend).
+- Les refus, provoqués champ par champ (24/12/2026) : 12 345 678,9 et son opposée, un exposant, un texte, tapés dans chaque champ de nombre de douze
+  écrans (âge, armatures, bois, catalogue, choix de profilé, dalle, enrobage, flambement, poutre, sol, soudures, taux) — 141 champs, 530 saisies,
+  311 messages lus. Vus, et corrigés : bois « (reçu : 1,23457e+07) », et « (reçu : 30) » pour 30,0000001 refusé ; enrobage « reçu 7000000000 mm » ;
+  âge « 12345678,9 dépasse le maximum 60 ». Après : 0. (Un texte cité entre « » l'est tel que tapé.)
 
 ## Les registres du moteur
 
 Aucune entrée neuve. « À retirer », par l'outil, à la réunion des parts :
 - `saisies_relues` : 5 entrées sur 5 (7 occurrences) — l'acier requis de l'armature s'écrit tel que tapé ; les quatre autres (la SAF, la note du
   garde-corps) sont nommées une à une dans la garde ;
-- `formats_lus` : 91 entrées sur 191 (467 lieux avant), disparues ou diminuées ;
+- `formats_lus` : 93 entrées sur 191 (467 lieux avant), disparues ou diminuées ;
 - le cliquet des désignations brutes : 4 428 → 0.
 
 ## Les mutations
@@ -97,7 +101,8 @@ chacune. Sans la mutation : aucune faute ; avec : la garde rougit. Elles sont da
 - `tests/test_reperes_ecrans.py`, six : « le module « Poutres bois » », « Convention de l'écran », « Pages de l'outil », « (décision du bureau) »,
   « beton_classes.json », « acier/donnees/bibliotheques.json » ;
 - `tests/test_etats_anciens.py`, deux : la table des anciens textes ôtée ; la retenue d'une longueur hors du millimètre ôtée ;
-- `tests/test_point_decimal.py`, une : un refus qui répète « -20,5 » au trait d'union ; `tests/test_notation_fleche.py`, une : la feuille de la
-  flèche sans le calcul de son rapport.
+- `tests/test_point_decimal.py`, deux : un refus qui répète « -20,5 » au trait d'union ; un refus à la façon de Python (« 1,23457e+06 », « 'abc' ») ;
+  `tests/test_api_web_ecritures.py`, une : l'écriture à six chiffres rendue au bois ; `tests/test_notation_fleche.py`, une : la feuille de la flèche
+  sans le calcul de son rapport.
 Et deux défauts que la garde des écritures a vus en vrai, rouge avant leur correction : « RB max » dans une fenêtre de la grue, « Ic » à côté de
 I_c sous un tableau du sol.
