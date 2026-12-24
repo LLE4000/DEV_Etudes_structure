@@ -237,6 +237,8 @@ hp < 1,36·p3 de la platine d'about le garde deux fois sur sa ligne 2, faute de 
   appui : bande c = 59 mm (EC3 §6.2.5). » · « Platine rigide, lit sans traction (kc 109 N/mm³, kb 454 kN/mm) ;
   bras m à l'appui, cordon 9,1 mm déduit. » · « Leff ≤ L/2 + m ; tiges, appui : information ; γM0 1,00 (ANB) ·
   γM2 1,25 · γc 1,50 (αcc 0,85). »
+  *Révision du 24/12/2026 (raideur d'une tige, `PIED_POTEAU.md` § 11.2) : ΣT = 32 kN en vérification complète, kb = 227 kN/mm
+  en calcul manuel.*
 
 Le paquetage (`note_kit.empaqueter`) prend le PREMIER jeu de formes dans l'ordre lexicographique (les
 segments du début gardent leur forme longue, les courtes sont prises du dernier au premier) ; l'ancien

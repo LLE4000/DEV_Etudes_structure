@@ -239,8 +239,8 @@ ET.fromstring(schemas.domaine(R0).svg(identifiant="d"))
 chk("SVG valides (3 vues × écran/fabrication + domaine)", True)
 sp = schemas.plan(R0, schemas.options_ecran(R0)).svg()
 chk("vue en plan écran : zone comprimée (ct), axe neutre (an), résultante (pt), aire efficace (ae), "
-    "effort de la tige tendue « T = 43 kN », « C = 343 kN »",
-    all(x in sp for x in ('class="ct"', 'class="an"', 'class="pt"', 'class="ae"', ">T = 43 kN<", ">C = 343 kN<")))
+    "effort des tiges tendues « T = 30 kN » et « T = 2 kN », « C = 332 kN »",     # (24/12/2026, la suite SUIT la raideur d'une tige)
+    all(x in sp for x in ('class="ct"', 'class="an"', 'class="pt"', 'class="ae"', ">T = 30 kN<", ">T = 2 kN<", ">C = 332 kN<")))
 chk("vue en plan écran : poignées des rangées et des files (data-action), pièces cliquables",
     all(x in sp for x in ('data-action="n_ay:+1"', 'data-action="n_ay:-1"', 'data-action="n_ax:+1"',
                           'data-group="col"', 'data-group="plate"', 'data-group="anchors"',
@@ -503,7 +503,7 @@ chk("le rédacteur saisi est imprimé au cartouche du plan (p. 2) et dans l'expo
 chk("HYPOTHÈSES du défaut : trois lignes exactes (charte §11), ≤ 110 caractères ; « Aire efficace EC3 §6.2.5 » gardé",
     note.lignes_hypotheses(R) == [
         "Périmètre EN 1993-1-8 : platine, tiges, poteau, cordons, appui fjd ; béton d'ancrage EN 1992-4 en information.",
-        "Aire efficace EC3 §6.2.5 : c = 59 mm, Aeff = 1294 cm², fjd = 20,4 MPa (βj 2/3) ; platine rigide, ΣT = 43 kN.",
+        "Aire efficace EC3 §6.2.5 : c = 59 mm, Aeff = 1294 cm², fjd = 20,4 MPa (βj 2/3) ; platine rigide, ΣT = 32 kN.",
         "Verdict niveau 1 ; tiges coulées (ψM,N = 1) ; γM0 1,00 · γM2 1,25 · γc 1,50 · γMc 1,50."],
     str(note.lignes_hypotheses(R)))
 chk("variantes : périmètre complet (ligne 1), crosse et scellée (ligne 3)",
