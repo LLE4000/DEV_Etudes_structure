@@ -713,12 +713,16 @@ for k in SW.ETABLI_COMPACT:
             and "data-chemin" not in _out["resultat"], _out.get("erreur"))
         continue
     _compact = k in SW.ARBRE_COMPACT
+    # (24/12/2026, le contrôle SUIT) la note neuve du garde-corps dit sous son verdict la charge ponctuelle en tête non prise, avec le BOUTON qui la
+    # pose : lui seul est admis dans la tête, qui reste sans champ
+    _tete = re.sub(r'<button type="button" class="btn sm" data-agir data-chemin="charges/poser_Q" data-valeur="1">[^<]*</button>', "",
+                   _out["resultat"].split('<div class="et-blocs">')[0]) if k == "garde_corps" else _out["resultat"].split('<div class="et-blocs">')[0]
     chk(f"{k} : le moteur rend {'la colonne compacte (et-arbre-c ; la ligne .et-elsel, le nom en champ) et la tête des résultats sans champ' if _compact else 'l arbre d avant (en-tête de liste, ligne d élément) et la tête des résultats sans champ'}"
         " — comme ARBRE_COMPACT le dit",
         _out.get("ok") and ('class="et-arbre et-arbre-c"' in _out["donnees"]) == _compact and ('class="et-arbre-h"' in _out["donnees"]) == (not _compact)
         and (re.search(r'<div class="et-elsel(?: et-elsel-d)?" data-elements="1"><input data-chemin="nom" data-sorte="texte" value="[^"]*" '
                        r'class="et-elt-nom(?: et-n-\w+)?"', _out["donnees"]) is not None) == _compact
-        and '<input data-chemin="nom"' in _out["donnees"] and "data-chemin" not in _out["resultat"].split('<div class="et-blocs">')[0]
+        and '<input data-chemin="nom"' in _out["donnees"] and "data-chemin" not in _tete
         and 'class="et-rp-nom"' not in _out["resultat"], _out.get("erreur"))
 # … et l'écran la déplace : js/etabli.js cherche l'emplacement dans l'en-tête du panneau de gauche, y pose la ligne .et-elsel
 # que le moteur a rendue dans #donnees (à chaque réponse, un nom en cours de frappe survit), et lui passe ses clics
