@@ -654,6 +654,76 @@ essai("13 · étançon de 53 kN poussé de 0,22 m hors de l'axe d'une HEB 140 : 
       "que son axe quitte la semelle (0,07 m), et où le régler", b13_etat)
 essai("13 · 150 charges tirées autour d'une filière, dans les deux sens : acceptée si et seulement si son axe est sur le profilé", b13_relation)
 
+# ------------------------------------------------------------------ BOIS-15 · l'effet, la résistance et le taux d'une ligne se tiennent
+print("\n=== 15 · taux = effet / résistance, dans le moteur comme dans la note ===")
+NB = r"(?<![\w,])(\d{1,3}(?: \d{3})*(?:,\d+)?)"
+
+
+def quotients(page) -> list:
+    """Les lignes chiffrées de la page 1 : (effet, résistance, taux) imprimés — le tableau des vérifications et celui des éléments."""
+    x = lambda s: float(s.replace(" ", "").replace(",", "."))  # noqa: E731
+    p = re.sub(r"HEB 140|\| H\d", "·", page)               # (les nombres d'un nom, devant une valeur)
+    vus = [(a, r, t) for a, _, r, t in re.findall(NB + r" (kN·m/m|kN·m|kN/m|kN|N/mm²) " + NB + r" \2 (\d+) %", p)]
+    for li in re.findall(r"\b[HB]\d+ " + NB + " " + NB + r" (\d+) % " + NB + " " + NB + r" (\d+) %", p):
+        vus += [li[:3], li[3:]]
+    return [(x(a), x(r), int(t), a, r) for a, r, t in vus]
+
+
+def tenus(q) -> bool:
+    """Le quotient des deux nombres imprimés redonne le taux imprimé, à leur arrondi près."""
+    E, R, t, a, r = q
+    d = lambda s: 0.5 * 10 ** -len(s.partition(",")[2])  # noqa: E731
+    return abs(100 * E / R - t) <= 0.5 + 100 * E / R * (d(a) / max(E, 1e-9) + d(r) / R) + 1e-9
+
+
+def b15_note():
+    """Note d'exemple « hourdis » : la filière F1 porte M = 10,7 kN·m en service, γQ·M = 16,0 en calcul ; 16,0/50,7 = 32 %. Un étançon de 60 kN
+    sur une HEB 140, annexe C 0:0,5 ; 1:0,25, joint 10 kN/m sur 2 m : 25,1/50,7 = 49 % et, au joint H3 | H4, 17,3/20,0 = 86 %."""
+    ex = W.exemple("hourdis")
+    e = note(*hourdis("7,2", "SP 265-6X"), (["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25"), (["params", "joint_adm_kN_m"], "10"),
+             (["params", "joint_longueur_m"], "2"), *etancon("60", "3,6", "4,2"), *pose("3,6", "3,6", "4,2", "HEB 140"))
+    p, q = pages(ex)[0], pages(e)[0]
+    fil, joint = lignes_de(e, "filiere")[""], next(v for v in calc(e)["verifications"] if v["objet"] == "joint H3 | H4")
+    return (re.search(r"F1 · HEB 140 16,0 kN·m 50,7 kN·m 32 %", p) and re.search(r"F1 · HEB 140 25,1 kN·m 50,7 kN·m 49 %", q)
+            and re.search(r"joint H3 \| H4 17,3 kN 20,0 kN 86 %", q) and pres(fil["E"], 1.5 * fil["E_service"], 1e-12) and pres(joint["E"], 1.5 * joint["E_service"], 1e-12)
+            and all(tenus(x) for x in quotients(p) + quotients(q)) and len(quotients(q)) >= 18, (p[-700:], [x for x in quotients(p) + quotients(q) if not tenus(x)]))
+
+
+def b15_relation(n=120):
+    """Sur ``n`` états tirés (hourdis de calcul et de service, dalles, plateaux, plaques rigides, filières d'acier et de bois, joints) : toute
+    ligne chiffrée du moteur a taux = E/R ; dans la note d'un état sur douze, les nombres imprimés aussi."""
+    rnd, ko, vues, lues = random.Random(15), [], {}, 0
+    fr = lambda x: str(round(x, 2)).replace(".", ",")  # noqa: E731
+    for i in range(n):
+        s = [(["params", "gamma_Q"], rnd.choice(["1,5", "1,5", "1,35", "1"]))]
+        if rnd.random() < 0.3:
+            s += DALLE20 + [(["params", "k_flexion_heft240"], "2,5")]
+        else:
+            s += hourdis(fr(rnd.uniform(5, 8)), rnd.choice(["SP 265-6X", "SP 320-11", "SP 200-6X"])) + rnd.choice([[], [(["plancher", "hourdis", "p_loc_adm"], "1,2")]])
+            s += rnd.choice([[], [(["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25"), (["params", "joint_adm_kN_m"], "10"), (["params", "joint_longueur_m"], "2")]])
+        rep = rnd.choice(["sans", "tôle", "plaque", "acier", "bois"])
+        s += fiche_rigide(fr(rnd.uniform(0.02, 0.5))) if rep == "plaque" else fiche("filiere", "Bois C24", "16,6", "100", "300", E="11000") if rep == "bois" else []
+        s += etancon(str(rnd.randint(5, 90)), "2,5", "4,2")
+        s += {"sans": [], "tôle": [tole("600 × 600 × 20")], "plaque": [(["appuis", 0, "repartiteur"], "plateau:Plaque fournisseur")],
+              "acier": pose("3,6", "2,5", "4,2", "HEB 140"), "bois": pose("3,6", "2,5", "4,2")}[rep]
+        e = note(*s)
+        for v in calc(e)["verifications"]:
+            if v["taux"] is not None and v["R"] is not None:
+                k = (v["famille"], v.get("critere", ""))
+                vues[k] = vues.get(k, 0) + 1
+                if not pres(v["taux"], v["E"] / v["R"], 1e-9):
+                    ko.append((k, v["objet"], v["E"], v["R"], v["taux"]))
+        if i % 12 == 0:
+            qs = quotients(pages(e)[0])
+            lues += len(qs)
+            ko += [("note", rep, *q) for q in qs if not tenus(q)]
+    return not ko and len(vues) >= 8 and lues >= 100, (vues, lues, ko[:4])
+
+
+essai("15 · la note d'exemple : avant « 10,7 kN·m · 50,7 kN·m · 32 % » (10,7/50,7 = 21 %) → après « 16,0 · 50,7 · 32 % » ; un joint, avant « 11,5 · 20 · "
+      "86 % » → après « 17,3 · 20,0 · 86 % »", b15_note)
+essai("15 · 120 états tirés : taux = E/R de toute ligne chiffrée du moteur, et des nombres imprimés dans la note", b15_relation)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, "|", str(info)[:400])

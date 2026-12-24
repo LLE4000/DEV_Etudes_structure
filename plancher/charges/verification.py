@@ -197,9 +197,10 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
         methode = ("poutre d'Euler sur appuis élastiques, un ressort par élément k = 3·E·I·L/(a²(L − a)²), "
                    "méthode des déplacements ; les réactions sont les charges des éléments")
         vf = RP.verifier_filiere(res, fil.W_el, fil.fy, fil.gamma_M0, p.gamma_Q)
-        verifs.append(_verif("filiere", fil.nom, vf["M_Ed_service"], vf["M_Rd"], vf["taux"],
+        # (E est l'effort de CALCUL, γQ compris, comme partout : taux = E/R ; la valeur de service, à part — 24/12/2026)
+        verifs.append(_verif("filiere", fil.nom, p.gamma_Q * vf["M_Ed_service"], vf["M_Rd"], vf["taux"],
                              f"flexion de la filière (ELU) : γQ·M_max ≤ W_el·fy/γM0, γQ = {nb(p.gamma_Q)} sur les charges de "
-                             "chantier ; poids propre de la filière négligé", p, unite="kN·m",
+                             "chantier ; poids propre de la filière négligé", p, unite="kN·m", E_service=vf["M_Ed_service"],
                              reactions=[(round(s + s0, 4), R) for s, R in res["reactions"]], souleve=[
                                  e.nom for (e, _, _), (_, R) in zip(infos, res["reactions"]) if R < -1e-9]))
         if any(R < -1e-9 for _, R in res["reactions"]):
@@ -383,16 +384,16 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
                                  statut=INFO, unite="kN·m", R_saisie=True))
     # joints (P-15)
     for j, Fj in sorted(joints.items()):
-        objet = f"joint {els[j].nom} | {els[j + 1].nom}"
+        objet, Fd = f"joint {els[j].nom} | {els[j + 1].nom}", p.gamma_Q * Fj
         if p.joint_adm_kN_m is not None and p.joint_longueur_m is not None:
             cap = p.joint_adm_kN_m * p.joint_longueur_m
-            verifs.append(_verif("joint", objet, Fj, cap, p.gamma_Q * Fj / cap if cap > 0 else math.inf,
+            verifs.append(_verif("joint", objet, Fd, cap, Fd / cap if cap > 0 else math.inf,
                                  f"effort transmis par le joint (parts annexe C) ≤ résistance admissible × longueur mobilisée, γQ = {nb(p.gamma_Q)} sur l'effort",
-                                 p, unite="kN"))
+                                 p, unite="kN", E_service=Fj))
         else:
-            verifs.append(_verif("joint", objet, Fj, None, None,
+            verifs.append(_verif("joint", objet, Fd, None, None,
                                  "effort transmis par le joint (parts annexe C) : résistance du joint de l'EN 1168 à transcrire",
-                                 p, statut=NON_VERIFIE, unite="kN"))
+                                 p, statut=NON_VERIFIE, unite="kN", E_service=Fj))
     if res_h["note"]:
         verifs.append(_verif("hypothese", h.nom, None, None, None, res_h["note"], p, statut=INFO))
     if n_entier:

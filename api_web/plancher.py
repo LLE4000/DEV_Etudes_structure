@@ -1565,10 +1565,10 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
     if fam == "filiere":
         if E is None:
             return "—", "—", "—"
-        return ("γ<sub>Q</sub>·M<sub>max</sub> ≤ W<sub>el</sub>·f<sub>y</sub>/γ<sub>M0</sub>", f"γ<sub>Q</sub>·M = {_r(gQ * E, 'kN·m')}",
+        return ("γ<sub>Q</sub>·M<sub>max</sub> ≤ W<sub>el</sub>·f<sub>y</sub>/γ<sub>M0</sub>", f"γ<sub>Q</sub>·M = {_r(E, u)}",
                 f"M<sub>Rd</sub> = {wR(R, 'kN·m')}")
     if fam == "joint":
-        return ("γ<sub>Q</sub>·F ≤ R<sub>j</sub>·ℓ<sub>j</sub>", f"γ<sub>Q</sub>·F = {_r(gQ * E, 'kN')}",
+        return ("γ<sub>Q</sub>·F ≤ R<sub>j</sub>·ℓ<sub>j</sub>", f"γ<sub>Q</sub>·F = {_r(E, u)}",
                 f"R<sub>j</sub>·ℓ<sub>j</sub> = {wR(R, 'kN')}" if R is not None else "à transcrire")
     return "—", _r(E, u), wR(R, u)
 
@@ -1990,10 +1990,10 @@ def _fen_filiere(cas: Dict, calc: Dict) -> str:
         souleves = v.get("souleve") or []
         apres = tab + (f'<div class="hint">Élément(s) soulevé(s) : {C.esc(", ".join(souleves))} — le modèle linéaire n\'est plus exact.</div>' if souleves else "")
         detail += _groupe(f"{C.esc(f.nom)} · L = {_d(f.longueur, 3)} m", [
-            _fx("M_max", "poutre sur ressorts k = 3·E·I·L/(a²·(L − a)²)", "", _r(v["E"], "kN·m")),
+            _fx("M_max", "poutre sur ressorts k = 3·E·I·L/(a²·(L − a)²)", "", _r(v["E_service"], "kN·m")),
             _fx("M_Rd", "W_el·f_y / γ_M0", f"{_d(f.W_el, 1)} × 10³ × {_d(f.fy)} / {_d(f.gamma_M0)} / 10⁶", _r(v["R"], "kN·m")),
-            _fx("M_Ed", "γ_Q·M_max", f"{_d(p.gamma_Q)} × {_r(v['E'])}", _r(p.gamma_Q * v["E"], "kN·m")),
-            _eta("η", p.gamma_Q * v["E"], v["R"], "kN·m")], apres)
+            _fx("M_Ed", "γ_Q·M_max", f"{_d(p.gamma_Q)} × {_r(v['E_service'])}", _r(v["E"], "kN·m")),
+            _eta("η", v["E"], v["R"], "kN·m")], apres)
     hyps = ["poutre d'Euler sur appuis élastiques · un ressort par élément", f"ELU : γ<sub>Q</sub> = {_d(p.gamma_Q)} sur les charges de chantier",
             "poids propre de la filière négligé"]
     return _fenetre("filiere", "Filières", f"cas {C.esc(cas['nom'])} · réactions sur les éléments et flexion", hyps, lignes, detail)
@@ -2005,7 +2005,7 @@ def _fen_joint(cas: Dict, calc: Dict) -> str:
     lignes = [_ligne_tab(v, "Rd", p.gamma_Q, nom="Joint") for v in vs]
     fx = []
     for v in vs[:6]:
-        fx.append(_fx("F", C.esc(v["objet"]), "", _r(v["E"], "kN")))
+        fx.append(_fx("γ_Q·F", C.esc(v["objet"]), f"{_d(p.gamma_Q)} × {_r(v['E_service'])}", _r(v["E"], "kN")))
     if p.joint_adm_kN_m is not None and p.joint_longueur_m is not None:
         cap = p.joint_adm_kN_m * p.joint_longueur_m
         fx.append(_fx("R_j·ℓ_j", "", f"{_d(p.joint_adm_kN_m)} × {_d(p.joint_longueur_m)}", _r(cap, "kN")))

@@ -231,7 +231,7 @@ fil2 = M.Filiere("fil", EI=1.0, W_el=100.0, fy=235.0, longueur=3.6, x=3.0, y=3.0
 rf2 = V.verifier(H, [e], {"E": fil2})
 chk("filière très souple : la charge reste sur H3", next(x["M_Q"] for x in rf2["elements"] if x["nom"] == "H3") > 29.0)
 chk("filière : flexion vérifiée à l'ELU (γQ·M ≤ W·fy/γM0)", verif(rf, "filiere")[0]["taux"] is not None
-    and pres(verif(rf, "filiere")[0]["taux"], 1.5 * verif(rf, "filiere")[0]["E"] / verif(rf, "filiere")[0]["R"]))
+    and pres(verif(rf, "filiere")[0]["taux"], 1.5 * verif(rf, "filiere")[0]["E_service"] / verif(rf, "filiere")[0]["R"]))
 # annexe C et joints
 Ha = M.Hourdis(**{**H.__dict__, "parts_annexe_C": {0: 0.5, 1: 0.25}})
 ra = V.verifier(Ha, [e], {})
@@ -243,7 +243,7 @@ chk("tranchant : 100 % de la réaction sur l'élément chargé, rien aux voisins
     and "sans partage par les joints" in verif(ra, "tranchant")[0]["methode"])
 js = verif(ra, "joint")
 chk("joints : effort transmis = part du voisin, non vérifié sans paramètre (P-15)",
-    len(js) == 2 and all(pres(j["E"], 5.0) and j["statut"] == "non_verifie" for j in js), str(js))
+    len(js) == 2 and all(pres(j["E_service"], 5.0) and pres(j["E"], 1.5 * 5.0) and j["statut"] == "non_verifie" for j in js), str(js))
 raj = V.verifier(Ha, [e], {}, Parametres(joint_adm_kN_m=5.0, joint_longueur_m=1.0))
 chk("joints : vérifiés avec paramètres, taux = γQ·F/(adm·l)", all(pres(j["taux"], 1.5 * 5.0 / 5.0) for j in verif(raj, "joint")))
 Hp = M.Hourdis(**{**H.__dict__, "parts_annexe_C": {0: 0.5, 1: 0.25}, "etat": M.POSES})
