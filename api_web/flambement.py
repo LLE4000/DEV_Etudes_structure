@@ -331,7 +331,7 @@ def _axe_form(a: str, ax: Dict, r: Optional[Dict], nom_axe: str, fab: str, L: fl
     # k et L_cr rappelés sous le menu : sur une tablette en portrait, le libellé du menu est coupé avant « k = … »
     s += C.aide(f"k = {_k(EN.coefficient(ax, L))} · L<sub>cr</sub> = {_lcr(lcr)} m"
                 + (f" · courbe <b>{r['axes'][a]['courbe']}</b>" if r and r.get("axes") else "")
-                + (f" · torsion : L<sub>T</sub> = {_lcr(r['torsion']['Lcr'])} m" if torsion and r and r.get("torsion") else ""))
+                + (f" · torsion : L<sub>T</sub>{C.NBSP}={C.NBSP}{_lcr(r['torsion']['Lcr'])}{C.NBSP}m" if torsion and r and r.get("torsion") else ""))
     return s
 
 

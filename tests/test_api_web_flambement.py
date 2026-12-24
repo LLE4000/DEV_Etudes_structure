@@ -61,8 +61,9 @@ chk("le verdict nomme la vérification gouvernante et sa comparaison N_Ed ≤ N_
     "Flambement autour de z-z" in res and "794,0" in texte(res.split('class="et-blocs"')[0]))
 for v in m0["verifications"]:
     chk(f"ligne « {v['nom']} » : taux {C.pct(v['taux'])} % du moteur, sa couleur", f'<span class="pct {C.niveau(v["taux"])}">{C.pc(C.pct(v["taux"]))}' in res)
-chk("trois lignes de résultat (deux lignes chacune : la comparaison, la jauge), chacune ouvre la fenêtre de calcul",
-    res.count('class="el vc') == 3 and len(re.findall(r'class="el vc[^"]*" data-calcul="s0"', res)) == 3 and 'id="ck-s0"' in r0["volets"])
+# (BARR-03, 24/12/2026 — le harnais suit : un I ou un H a une ligne de plus, son flambement par torsion)
+chk("quatre lignes de résultat (deux lignes chacune : la comparaison, la jauge), chacune ouvre la fenêtre de calcul",
+    res.count('class="el vc') == 4 and len(re.findall(r'class="el vc[^"]*" data-calcul="s0"', res)) == 4 and 'id="ck-s0"' in r0["volets"])
 chk("le profilé est sur la ligne « Section » et ouvre le sélecteur (★ : un plus léger tient)", 'data-pk="profil"' in res and "Plus léger qui tient : HEA 180" in res)
 # (25/11/2026 : le cadre du pied — nom du module, code couleur — est retiré de tous les modules ; la masse de la barre, qui ne
 #  se lisait que là, est la dernière ligne du corps du résultat)
@@ -84,7 +85,7 @@ for frag in ("Acier S235", "fy = 235 N/mm²", "E = 210 000 N/mm²", "γM0 = 1,0 
     chk(f"fenêtre de calcul : « {frag} »", frag in vol, frag)
 chk("fenêtre : λ̄ surligné et les indices des lettres grecques (χ_z, φ_z, λ̄_z) en <sub>", 'class="fl-barre"' in r0["volets"]
     and "χ<sub>z</sub>" in r0["volets"] and "φ<sub>z</sub>" in r0["volets"] and "λ_" not in r0["volets"] and "χ_" not in r0["volets"])
-chk("fenêtre : le tableau des trois vérifications, la gouvernante marquée", r0["volets"].count("<tr class=") == 3 and r0["volets"].count('<tr class="gov">') == 1)
+chk("fenêtre : le tableau des quatre vérifications, la gouvernante marquée", r0["volets"].count("<tr class=") == 4 and r0["volets"].count('<tr class="gov">') == 1)
 
 # les parois d'un I n'ont pas la même f_y (HEB 300 S235 : semelle 19 mm, 225 ; âme 11 mm, 235) : la fenêtre écrit chacune,
 # la f_y de calcul (la plus petite), l'ε de chaque paroi et la classe de chaque paroi avec SON ε (brief § 7.1)
@@ -256,8 +257,8 @@ sv = v["section"]["svg"]
 chk("la section : contour, hachures, axes y et z avec leur courbe, cotes h et b, fiche du calcul", "y · courbe b" in sv and "z · courbe c" in sv
     and "h = 190" in sv and "b = 200" in sv and "LE CALCUL" in sv and sv.count("<line") > 40)
 sv = v["courbes"]["svg"]
-chk("les courbes χ : cinq courbes, Euler, le point de chaque axe", sv.count("α = ") == 5 and "Euler" in sv and sv.count('r="7"') == 2
-    and "0,878" in sv and "0,628" in sv)
+chk("les courbes χ : cinq courbes, Euler, le point de chaque axe et celui de la torsion", sv.count("α = ") == 5 and "Euler" in sv and sv.count('r="7"') == 3
+    and "0,878" in sv and "0,628" in sv and C.fr(m0["torsion"]["chi"], 3) in sv and "torsion · courbe c" in sv)
 chk("les courbes χ ne se disent pas « à l'échelle » (« echelle »: false, lu par site/web/js/etabli.js) ; la barre et la section si",
     v["courbes"].get("echelle") is False and v["barre"].get("echelle", True) and v["section"].get("echelle", True)
     and "v.echelle !== false" in open(os.path.join(RACINE, "site", "web", "js", "etabli.js"), encoding="utf-8").read())
@@ -368,6 +369,16 @@ def a_la_main(nom, nu, N, L, ky, kz):
         chi = min(1, 1 / (ph + math.sqrt(ph ** 2 - lb ** 2)))
         out[a] = {"courbe": crb, "Lcr": Lcr / 1000, "I": I, "lb": lb, "chi": chi, "Nb": chi * Aeff * fy / 1000}
     out["taux"] = max(N / out["y"]["Nb"], N / out["z"]["Nb"], N / out["NcRd"])
+    if f in LAMINES_I:
+        # le flambement par torsion (EN 1993-1-1 § 6.3.1.4) sur L_T = la plus grande de L et de L_cr,z : N_cr,T = (G·I_t + π²·E·I_w /
+        # L_T²) / i₀², G = 81 000 N/mm², i₀² = i_y² + i_z² ; la courbe de l'axe z (BARR-03, 24/12/2026)
+        i02 = (p["iy"] ** 2 + p["iz"] ** 2) * 100
+        Ncr = (81000 * p["It"] * 1e4 + math.pi ** 2 * 210000 * p["Iw"] * 1e6 / (max(kz, 1.0) * L * 1000) ** 2) / i02
+        lb = math.sqrt(Aeff * fy / Ncr)
+        ph = .5 * (1 + ALPHA_MAIN[cz] * (lb - .2) + lb ** 2)
+        chi = min(1, 1 / (ph + math.sqrt(ph ** 2 - lb ** 2)))
+        out["T"] = {"courbe": cz, "lb": lb, "chi": chi, "Nb": chi * Aeff * fy / 1000}
+        out["taux"] = max(out["taux"], N / out["T"]["Nb"])
     return out
 
 
@@ -414,7 +425,8 @@ for cas in CAS_MAIN:
     vol, tab = texte(r["volets"]), texte(r["volets"].split("ck-sub")[0])
     attendu = [f"{C.fr(ref[a]['Nb'], 1)} kN" for a in ("y", "z")] + [f"{C.fr(ref['NcRd'], 1)} kN", f"courbe {ref['y']['courbe']}",
                                                                       f"courbe {ref['z']['courbe']}", f"fy = {ref['fy']} N/mm²"]
-    attendu += [f"λ = {C.fr(ref[a]['lb'], 3)} · χ = {C.fr(ref[a]['chi'], 3)}" for a in ("y", "z")]
+    attendu += [f"λ = {C.fr(ref[a]['lb'], 3)} · χ = {C.fr(ref[a]['chi'], 3)}" for a in ("y", "z", "T") if a in ref]
+    attendu += [f"Nb,T,Rd = {C.fr(ref['T']['Nb'], 1)} kN"] if "T" in ref else []
     attendu = [x.replace("\u202f", " ") for x in attendu]
     manque = [x for x in attendu if x not in tab and x not in vol]
     # ec3_buckling_chi de l'écran Streamlit, avec la même aire (A_eff), la même inertie, la même courbe, le même f_y
@@ -500,9 +512,10 @@ chk("un bloc « Vérifications » : son état et son taux (ceux du verdict), le 
     BLOC and BLOC.group(1) == "ok" and "Vérifications" in BLOC.group(0) and "Conforme · 63 %" in texte(BLOC.group(0))
     and "fy = 235 N/mm² · classe 1 en compression · γM1 = 1,0" in texte(BLOC.group(0)) and 'class="et-tout" data-calcul="s0"' in BLOC.group(0))
 CMP = [texte(x) for x in re.findall(r'<span class="cmp">(.*?)</span>', res)]
-chk("chaque ligne dit ce qu'elle compare : N_Ed face à la résistance de l'axe et sa courbe, puis à la résistance de la section",
-    CMP == [f"NEd 500 ≤ Nb,{a},Rd {texte(C.fr(m0['axes'][a]['NbRd'], 1))} kN · courbe {m0['axes'][a]['courbe']}" for a in ("y", "z")]
-    + [f"NEd 500 ≤ Nc,Rd {texte(C.fr(m0['section']['NcRd'], 1))} kN · classe 1"] and "794,0 kN · courbe c" in CMP[1] and "1 265,1" in CMP[2], CMP)
+chk("chaque ligne dit ce qu'elle compare : N_Ed face à la résistance de l'axe et sa courbe, à celle de la torsion, puis de la section",
+    CMP == [f"NEd 500 ≤ Nb,{a},Rd {texte(C.fr(x['NbRd'], 1))} kN · courbe {x['courbe']}"
+            for a, x in (("y", m0["axes"]["y"]), ("z", m0["axes"]["z"]), ("T", m0["torsion"]))]
+    + [f"NEd 500 ≤ Nc,Rd {texte(C.fr(m0['section']['NcRd'], 1))} kN · classe 1"] and "794,0 kN · courbe c" in CMP[1] and "1 265,1" in CMP[3], CMP)
 chk("la longueur de flambement de chaque axe est sur sa ligne ; la ligne gouvernante est marquée",
     res.count('<span class="prof"><span>L<sub>cr</sub> 4,00') == 2 and res.count('class="el vc gov"') == 1
     and re.search(r'class="el vc gov"[^>]*><div class="l1"><b>Flambement z-z</b>', res))
@@ -530,7 +543,7 @@ n5 = req(action="supprimer", etat=req(action="activer", etat=n3["etat"], index=3
 chk("supprimer la dernière, ouverte : la précédente s'ouvre", n5["etat"]["actif"] == 2 and len(n5["etat"]["barres"]) == 3)
 rx = req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], N=5000.0)]))
 CMPX = [texte(x) for x in re.findall(r'<span class="cmp">(.*?)</span>', rx["resultat"])]
-chk("une vérification dépassée s'écrit « > », jamais « ≤ »", all(" > " in x and "≤" not in x for x in CMPX) and len(CMPX) == 3, CMPX)
+chk("une vérification dépassée s'écrit « > », jamais « ≤ »", all(" > " in x and "≤" not in x for x in CMPX) and len(CMPX) == 4, CMPX)
 
 # ------------------------------------------------------------------ 14. la saisie relue telle que saisie (lot DH, étape 4, P11)
 # L et N_Ed sont des SAISIES : écrites telles que saisies (commun.saisie) ; L_cr est une longueur, écrite par
@@ -606,6 +619,88 @@ for nom, cible, faux in (("L_cr à deux décimales (C.fr)", "_lcr", lambda x: C.
     finally:
         setattr(F, cible, vrai)
     chk(f"témoin de mutation — {nom} : la sonde le voit", not all(vu.values()), vu)
+
+# ------------------------------------------------------------------ 15. le flambement par torsion d'un I ou d'un H (BARR-03, 24/12/2026)
+# L'état de l'audit : IPE A 300 S235, N_Ed = 849 kN, L = 8 m, trois maintiens d'axe faible — l'écran disait « Conforme » 94 %
+# (N_b,z,Rd = 894,1 kN). La torsion n'est tenue qu'aux appuis : N_cr,T = 852,7 kN sur 8 m, N_b,T,Rd = 564,4 kN, 150,4 % (le
+# recalcul à la main est dans tests/test_flambement_moteur.py, controles_torsion).
+AXE_Z = ["axes", "z"]
+
+
+def etat_barr03(**plus):
+    e = req(action="nouveau")["etat"]
+    e["barres"][0].update(profil="IPE A 300", N=849.0, L=8.0)
+    e["barres"][0]["axes"]["z"].update(dict(maintiens=3), **plus)
+    return e
+
+
+def evaluer(expr):
+    """La valeur d'une substitution IMPRIMÉE (« √(124,17² + 33,40²) »), telle qu'un lecteur la refait à la machine."""
+    s = re.sub(r"[\s\u202f\xa0]", "", expr)
+    for a, b in ((",", "."), ("·10⁴", "*1e4"), ("·10⁶", "*1e6"), ("·10³", "*1e3"), ("²", "**2"), ("×", "*"), ("−", "-"), ("π", "pi"),
+                 ("√", "sqrt"), ("½·[", "0.5*("), ("]", ")"), ("·(", "*(")):
+        s = s.replace(a, b)
+    return eval(s, {"__builtins__": {}}, {"pi": math.pi, "sqrt": math.sqrt})          # noqa: S307 — l'expression vient du moteur
+
+
+rt = req(action="calculer", etat=etat_barr03())
+haut = plat(rt["resultat"].split('class="et-blocs"')[0])
+chk("IPE A 300 S235, 849 kN, 8 m, trois maintiens d'axe faible : « Non conforme », 150 %, « Flambement par torsion » au verdict et au "
+    "résumé (avant : « Conforme » 94 %, le mot « torsion » absent de la colonne)",
+    rt["resume"] == {"taux": 150, "niveau": "r", "statut": "Non conforme", "gouvernant": "P1 · IPE A 300 · flambement par torsion"}
+    and "Flambement par torsion" in haut and "NEd = 849 kN > Nb,T,Rd = 564,4 kN" in haut, (rt["resume"], haut))
+lg = plat(next(x for x in re.findall(r'<div class="el vc.*?</div></div></div>', rt["resultat"], re.S) if "par torsion" in x))
+chk("sa ligne : L_T 8,00 m, 150 %, « N_Ed 849 > N_b,T,Rd 564,4 kN · courbe b », la gouvernante", "LT 8,00 m" in lg and "150 %" in lg
+    and "NEd 849 > Nb,T,Rd 564,4 kN · courbe b" in lg and re.search(r'class="el vc gov"[^>]*><div class="l1"><b>Flambement par torsion</b>', rt["resultat"]), lg)
+dz = rt["donnees"]
+CASE = 'data-chemin="axes/z/torsion" data-sorte="case"'
+chk("la case « ces maintiens tiennent aussi la torsion » et L_T, dans la rubrique de l'axe faible seulement ; décochée", dz.count(CASE) == 1
+    and f"{CASE}>" in dz and "ces maintiens tiennent aussi la torsion" in dz and "torsion : LT = 8,00 m" in plat(dz) and 'axes/y/torsion' not in dz)
+grp = rt["volets"].split("Flambement par torsion (§6.3.1.4)</div>")[1].split('class="ck-g"')[0]
+FXT = [plat(x) for x in re.findall(r'<div class="fx">(.*?)</div>', grp, re.S)]
+chk("la fenêtre écrit L_T, i_0, N_cr,T, λ̄_T, α_T, φ_T, χ_T, N_b,T,Rd et η_T, substitués ; l'hypothèse G = 81 000 N/mm²",
+    [x.split("=")[0].strip() for x in FXT] == ["LT", "i0", "Ncr,T", "λT", "αT", "φT", "χT", "Nb,T,Rd", "ηT"] and "L, entre les appuis d'extrémité" in FXT[0]
+    and "(81 000 × 13,11·10⁴ + π² × 210 000 × 107 465·10⁶ / 8 000²) / 128,58²" in FXT[2] and "852,7 kN" in FXT[2] and "G = 81 000 N/mm²" in plat(rt["volets"]), FXT)
+refaites = {}
+for x in FXT:
+    sym, *milieu, res_ = [t.strip() for t in x.split("=")]
+    if sym not in ("LT", "αT"):                                   # (leur valeur se lit : une longueur, un facteur du Tableau 6.1)
+        lu = float(re.sub(r"[^\d,]", "", res_).replace(",", ".")) / (100 if "%" in res_ else 1)
+        refaites[sym] = evaluer(milieu[-1]) / (1e3 if "kN" in res_ else 1) / lu - 1
+chk("chaque substitution imprimée se refait à la main (i_0, N_cr,T, λ̄_T, φ_T, χ_T, N_b,T,Rd, η_T : à 0,15 %, les facteurs sont arrondis)",
+    list(refaites) == ["i0", "Ncr,T", "λT", "φT", "χT", "Nb,T,Rd", "ηT"] and all(abs(x) < 1.5e-3 for x in refaites.values()), refaites)
+chk("au pied, la torsion n'est plus « non vérifiée ici » pour un I ou un H ; elle le reste pour un U",
+    "torsion" not in plat(rt["volets"].split('class="ck-autres"')[1]).lower()
+    and "flambement par torsion et flexion-torsion (§6.3.1.4)" in plat(req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], profil="UPN 200")]))["volets"]))
+sv = {x["cle"]: x for x in rt["vues"]}
+chk("les dessins la portent : sous la barre, au graphique (son point, courbe b), dans l'en-tête des vues, I_t et I_w dans la fiche",
+    "torsion : LT = 8,00 m · Nb,T,Rd = 564,4 kN · η = 150 %" in plat(sv["barre"]["svg"]) and "torsion · courbe b" in plat(sv["courbes"]["svg"])
+    and "torsion : LT 8,00 m" in plat(sv["section"]["entete"]) and "107 465" in plat(sv["section"]["svg"]))
+rc = modif(etat_barr03(), AXE_Z + ["torsion"], True)
+chk("la case cochée : L_T = L_cr,z = 2,00 m, « Conforme », 94 %, z-z gouverne ; la fenêtre dit pourquoi", rc["resume"]["niveau"] == "p"
+    and rc["resume"]["taux"] == 94 and rc["resume"]["gouvernant"].endswith("flambement z-z") and rc["etat"]["barres"][0]["axes"]["z"]["torsion"] is True
+    and "LT=L_cr,z, tenue en torsion aux mêmes points=2,00 m".replace("_", "") in plat(rc["volets"]).replace(" = ", "=") and f"{CASE} checked>" in rc["donnees"],
+    (rc["resume"], rc.get("message")))
+chk("la case ne survit pas à ce qu'elle décrit : plus de maintien, ou d'autres appuis, elle tombe ; « longueur saisie » la garde (L_cr en cours)",
+    "torsion" not in modif(rc["etat"], AXE_Z + ["maintiens"], "0")["etat"]["barres"][0]["axes"]["z"]
+    and "torsion" not in modif(rc["etat"], AXE_Z + ["appuis"], "EE")["etat"]["barres"][0]["axes"]["z"]
+    and modif(rc["etat"], AXE_Z + ["appuis"], "L")["etat"]["barres"][0]["axes"]["z"].get("torsion") is True)
+rf = modif(etat_barr03(), AXE_Z + ["torsion"], "peut-être")
+chk("une case illisible est refusée avec un message, la note intacte", rf.get("message") and rf["etat"] == etat_barr03(), rf.get("message"))
+rl = req(action="calculer", etat=etat_barr03(appuis="L", Lcr=2.0, maintiens=0))
+chk("L_cr saisie plus courte que L : la case « L_cr vaut aussi pour la torsion » ; sans elle, 150 %", CASE in rl["donnees"]
+    and "Lcr vaut aussi pour la torsion" in plat(rl["donnees"]) and rl["resume"]["taux"] == 150, rl["resume"])
+chk("sans maintien, pour un U, une cornière ou un tube : pas de case ; une note d'avant se relit et se réécrit à l'identique",
+    CASE not in r0["donnees"] and all(CASE not in req(action="calculer", etat=dict(e0, barres=[dict(
+        e0["barres"][0], profil=p_, axes={"y": e0["barres"][0]["axes"]["y"], "z": dict(e0["barres"][0]["axes"]["z"], maintiens=2)})]))["donnees"]
+        for p_ in ("UPN 200", "L 100x100x10", "CHS 168.3x4")) and req(action="calculer", etat=copy.deepcopy(e0))["etat"] == e0)
+eb = etat_barr03()
+eb["barres"][0].update(profil="IPE 300", N=2500.0, L=10.0)
+lp = re.findall(r'<button class="pk-row([^"]*)"[^>]*data-choix="([^"]+)"', req(action="selecteur", etat=eb, role="profil", familles=["IPE"])["html"])
+chk("« le plus léger qui tient » suit la torsion : 2 500 kN, 10 m, trois maintiens — l'IPE 550 (149 % en torsion) ne porte plus l'étoile, "
+    "ni un clic sur la famille", [n for c_, n in lp if "opt" in c_] != ["IPE 550"]
+    and modif(dict(eb, barres=[dict(eb["barres"][0], profil="HEA 200")]), ["famille"], "IPE")["etat"]["barres"][0]["profil"] not in ("IPE 500", "IPE 550"),
+    [n for c_, n in lp if "opt" in c_])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

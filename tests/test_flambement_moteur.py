@@ -19,8 +19,11 @@ retire ce qu'il protège (§6, mutations).
      maintiens, k et L_cr saisis) ; γ_M1 ; f_y des profilés épais ; ε de CHAQUE paroi avec la f_y de son épaisseur
      (HEB 300 S235, IPE 600 S460 de classe 4 : brief § 7.1, EN 1993-1-1 Tableau 5.2), pour la classe comme pour λ̄_p
      (IPE 600 et IPE 550 S235 : âme de classe 4 avec son ε, de classe 3 avec celui de la section).
+     Le flambement par TORSION d'un I ou d'un H (§ 6.3.1.4 ; audit du 23/12/2026, BARR-03) : IPE A 300 S235, 849 kN, 8 m, trois
+     maintiens d'axe faible = 150,4 % à la main ; la règle de L_T ; les U, cornières et tubes inchangés.
   4. Parité : ec3_buckling_chi de l'écran Streamlit (faux « st ») sur plus de 600 cas (profilés du catalogue, longueurs,
-     nuances, courbes) — χ, λ̄, N_cr et N_b,Rd ÉGAUX (==) à ceux du moteur.
+     nuances, courbes) — χ, λ̄, N_cr et N_b,Rd ÉGAUX (==) à ceux du moteur. Et le choix de profilé (acier/barre) : la même barre
+     en I ou en H y a le même taux, vérification par vérification (200 tirages).
   5. Domaine : saisies refusées avec un message (traction, longueurs nulles ou absurdes, k et N démesurés, γ < 1,
      maintiens) — le calcul aboutit aux bornes du domaine, sans débordement ; hors du domaine du module
      (t > 80 mm), tube rond de classe 4 ; couverture (chaque courbe, chaque classe atteintes par le catalogue).
@@ -316,6 +319,60 @@ def controles():
     c("HEM 1000 (t_f = 40 mm) : f_y = 345 (16 < t ≤ 40) ; HL 920x588 (t_f = 55,9 mm) : f_y = 335 (40 < t ≤ 63, tableau 3.3 ANB), "
       "courbes b / c", r["section"]["fy"] == 345 and r2["section"]["fy"] == 335 and (r2["axes"]["y"]["courbe"], r2["axes"]["z"]["courbe"]) == ("b", "c"),
       (r["section"]["fy"], r2["section"]["fy"]))
+    return out + controles_torsion()
+
+
+def torsion_a_la_main(nom, nuance, L_T, courbe):
+    """N_cr,T, λ̄_T, χ_T et N_b,T,Rd (kN) d'un I ou d'un H de classe 1 à 3, écrits sans le moteur (EN 1993-1-1 § 6.3.1.4) :
+    N_cr,T = (G·I_t + π²·E·I_w / L_T²) / i₀², i₀² = i_y² + i_z², G = 81 000 N/mm² (§ 3.2.6) ; χ sur la courbe de l'axe z."""
+    p = CAT.par_nom()[nom]
+    fy = {"S235": 235.0}[nuance]                                # (paroi de 16 mm au plus)
+    i02 = (p["iy"] * 10.0) ** 2 + (p["iz"] * 10.0) ** 2
+    Ncr = (81000.0 * p["It"] * 1e4 + math.pi ** 2 * 210000.0 * p["Iw"] * 1e6 / (L_T * 1e3) ** 2) / i02
+    lb = math.sqrt(p["A"] * 1e2 * fy / Ncr)
+    ph = 0.5 * (1 + {"b": 0.34, "c": 0.49}[courbe] * (lb - 0.2) + lb ** 2)
+    chi = min(1.0, 1 / (ph + math.sqrt(ph ** 2 - lb ** 2)))
+    return Ncr / 1e3, lb, chi, chi * p["A"] * 1e2 * fy / 1e3
+
+
+def controles_torsion():
+    """3 bis. Le flambement par TORSION d'un I ou d'un H (EN 1993-1-1 § 6.3.1.4 ; audit du 23/12/2026, BARR-03). À la main,
+    IPE A 300 S235 (A 4 653 mm², I_t 13,11 cm⁴, I_w 107 465 cm⁶, i_y 124,17 mm, i_z 33,40 mm), 8 m, trois maintiens d'axe
+    faible : i₀ = 128,58 mm ; N_cr,T = (81 000 × 13,11·10⁴ + π² × 210 000 × 107 465·10⁶ / 8 000²) / 128,58² = 852,7 kN ;
+    λ̄_T = √(4 653 × 235 / 852 700) = 1,132 ; χ (courbe b) = 0,516 ; N_b,T,Rd = 564,4 kN : 849 kN = 150,4 %, non conforme."""
+    out = []
+
+    def c(nom, cond, info=""):
+        out.append((nom, bool(cond), info))
+    b = barre(profil="IPE A 300", nuance="S235", N=849.0, L=8.0, axes={"z": {"maintiens": 3}})
+    r = MO.verifier(b)
+    T, main = r["torsion"] or {}, torsion_a_la_main("IPE A 300", "S235", 8.0, "b")
+    c("IPE A 300 S235, 849 kN, 8 m, trois maintiens d'axe faible : N_cr,T = 852,7 kN, λ̄_T = 1,132, N_b,T,Rd = 564,4 kN recalculés à la "
+      "main ; 150,4 %, NON CONFORME, la torsion gouverne (avant : « conforme », 95,0 %, autour de z-z)",
+      T and all(proche(T[k], v) for k, v in zip(("Ncr", "lambdabar", "chi", "NbRd"), main)) and (round(T["Ncr"], 1), round(T["NbRd"], 1)) == (852.7, 564.4)
+      and r["statut"] == MO.NOK and r["gouvernant"] == "T" and round(100 * r["taux_max"], 1) == 150.4 and T["courbe"] == r["axes"]["z"]["courbe"],
+      (r["statut"], r["gouvernant"], r["taux_max"], main))
+    r = MO.verifier(dict(b, axes={"y": b["axes"]["y"], "z": dict(b["axes"]["z"], torsion=True)}))
+    c("… la case « ces maintiens tiennent aussi la torsion » : L_T = L_cr,z = 2,00 m, 95,0 %, conforme, z-z gouverne",
+      r["torsion"] and r["torsion"]["Lcr"] == 2.0 and r["statut"] == MO.OK and r["gouvernant"] == "z" and round(100 * r["taux_max"], 1) == 95.0
+      and proche(r["torsion"]["NbRd"], torsion_a_la_main("IPE A 300", "S235", 2.0, "b")[3]), (r["taux_max"], r["gouvernant"]))
+    LT = [((r_["torsion"] or {}).get("Lcr"), nom) for nom, ax in
+          (("sans maintien", {}), ("deux maintiens", {"maintiens": 2}), ("encastrée–articulée", {"appuis": "EA"}), ("encastrée–encastrée", {"appuis": "EE"}),
+           ("console", {"appuis": "EL"}), ("k = 0,25", {"appuis": "k", "k": 0.25}), ("L_cr = 2 m", {"appuis": "L", "Lcr": 2.0}),
+           ("L_cr = 2 m, case", {"appuis": "L", "Lcr": 2.0, "torsion": True}), ("console, case", {"appuis": "EL", "torsion": True}))
+          for r_ in [MO.verifier(barre(profil="HEA 200", L=6.0, axes={"z": ax}))]]
+    c("L_T : la longueur entre appuis (6 m), quels que soient les maintiens et les encastrements de l'axe faible ; jamais moins que L_cr,z "
+      "(console : 12 m) ; L_cr,z quand la case est cochée", [x for x, _ in LT] == [6.0, 6.0, 6.0, 6.0, 12.0, 6.0, 6.0, 2.0, 12.0], LT)
+    autres = {n: MO.verifier(barre(profil=n)) for n in ("UPN 200", "L 100x100x10", "CHS 168.3x4", "SHS 160x160x5 (froid)")}
+    c("U, cornière, tubes : aucune ligne de torsion, trois vérifications (inchangé)",
+      all(r_["torsion"] is None and [v["cle"] for v in r_["verifications"]] == ["y", "z", "section"] for r_ in autres.values()),
+      {n: [v["cle"] for v in r_["verifications"]] for n, r_ in autres.items()})
+    n_max = [min(v["limite"] for v in MO.verifier(barre(profil="IPE A 300", L=8.0, axes={"z": {"maintiens": m}}))["verifications"]) for m in range(10)]
+    c("ajouter des maintiens d'axe faible ne fait pas dépasser la résistance à la torsion sur 8 m (564,4 kN), et ne la fait jamais baisser",
+      all(x <= main[3] * (1 + 1e-12) for x in n_max) and n_max == sorted(n_max) and proche(n_max[-1], main[3]), n_max)
+    ligne = [x["nom"] for x in MO.candidats(barre(profil="IPE 300", N=2500.0, L=10.0, axes={"z": {"maintiens": 3}}), ["IPE"]) if x["taux"] and x["taux"] <= 1.0]
+    c("les candidats suivent : sous 2 500 kN (10 m, trois maintiens) l'IPE 550 n'est plus proposé (149 % en torsion, dit à 99,5 % avant)",
+      "IPE 550" not in ligne and "IPE 750x196" in ligne, ligne)
     return out
 
 
@@ -383,6 +440,52 @@ def parite_menu(m):
     return menu
 
 
+# ------------------------------------------------------------------ 4 bis. le module et le choix de profilé disent le même taux
+def accord_choix_profil(tirages=200):
+    """La MÊME barre — un I ou un H comprimé, tenu ou non sur l'axe faible, la torsion tenue ou non aux mêmes points — par ce
+    module et par le choix de profilé (acier/barre/moteur : efforts imposés, N seul, L_c = la distance entre sections tenues en
+    torsion) : le même taux, vérification par vérification (E-Nb-y, E-Nb-z, E-Nb-T, E-N), et le même verdict. N est réglé à 0,99 fois
+    la résistance SANS la torsion : c'est là que l'oublier dit « conforme ». Rend (barres, bascules, écarts, axes refaits)."""
+    from acier.barre import moteur as MB
+    alea = random.Random(20261224)
+    noms = [n for n in SE.noms() if SE.FABRICATION[SE.profil(n)["famille"]] == "lamine_I" and SE.epaisseur(SE.profil(n)) <= 80.0]
+    n = bascules = 0
+    ecarts, refaits = [], []
+    ajouter = MO.BF.ajouter
+
+    def espion(J, d):
+        ajouter(J, d)
+        refaits.append(J.G["flambement"])
+    for _ in range(tirages):
+        nom, nuance = alea.choice(noms), alea.choice(list(NO.NUANCES))
+        L, m, tenue = round(alea.uniform(2.0, 12.0), 2), alea.choice((0, 1, 2, 3, 4)), alea.random() < 0.3
+        b = barre(profil=nom, nuance=nuance, L=L, axes={"z": {"maintiens": m, "torsion": tenue}})
+        r = MO.verifier(b)
+        N = round(0.99 * min(v["limite"] for v in r["verifications"] if v["cle"] != "T"), 1)
+        MO.BF.ajouter = espion
+        try:
+            r = MO.verifier(dict(b, N=N))
+        finally:
+            MO.BF.ajouter = ajouter
+        F = refaits[-1] if refaits else {}
+        if any((F.get(a) or {}).get(k) != r["axes"][a][q] for a in ("y", "z") for k, q in (("chi", "chi"), ("N_b_Rd", "NbRd_N"), ("N_cr", "Ncr_N"))):
+            ecarts.append((nom, nuance, L, m, "axe refait"))
+        Lz = L / (m + 1)
+        x = MB.verifier({"profil": nom, "nuance": nuance, "mode": "efforts", "efforts": {"elu": {"N": N}}, "Lc": Lz if tenue else L,
+                         "flambement": {"y": {"L": L, "u": 1.0}, "z": {"L": Lz, "u": 1.0}}})["methodes"]["ec3"]
+        n += 1
+        bascules += r["statut"] == MO.NOK
+        t = {v["cle"]: v["taux"] for v in r["verifications"]}
+        q = {v["id"]: v["taux"] for v in x["verifications"]}
+        for cle, ident in (("y", "E-Nb-y"), ("z", "E-Nb-z"), ("section", "E-N"), ("T", "E-Nb-T")):
+            # (le choix de profilé ne rend E-Nb-T que si N_cr,T < N_cr,z : sinon la torsion ne peut pas gouverner)
+            if not (proche(t[cle], q[ident], 1e-12) if ident in q else ident == "E-Nb-T" and t["T"] <= t["z"] * (1 + 1e-12)):
+                ecarts.append((nom, nuance, L, m, tenue, cle, t[cle], q.get(ident)))
+        if not proche(r["taux_max"], x["taux_max"], 1e-12) or (r["statut"] == MO.OK) != (x["statut"] == "ok"):
+            ecarts.append((nom, nuance, L, m, tenue, r["statut"], r["taux_max"], x["statut"], x["taux_max"]))
+    return n, bascules, ecarts, len(refaits)
+
+
 # ------------------------------------------------------------------ 6. mutations
 def mutations():
     """Chaque altération plausible du moteur doit faire rougir au moins un contrôle de référence."""
@@ -390,7 +493,7 @@ def mutations():
             "rho": NO.rho, "K_APPUIS": dict(EN.K_APPUIS), "longueur_flambement": EN.longueur_flambement, "euler": NO.euler,
             "classe_paroi": NO.classe_paroi, "LIMITES_CLASSE": dict(NO.LIMITES_CLASSE), "parois": SE.parois, "elancement_paroi": NO.elancement_paroi,
             "classe_corniere": NO.classe_corniere, "t_fy": MO._t_fy, "produit": SE.produit, "section": MO._section,
-            "f_ecart": NO.f_ecart, "mm_fr": NO.mm_fr}
+            "f_ecart": NO.f_ecart, "mm_fr": NO.mm_fr, "torsion": MO._torsion, "longueur_torsion": EN.longueur_torsion}
     _axe = MO._axe
     src_section = textwrap.dedent(inspect.getsource(MO._section))
 
@@ -425,6 +528,7 @@ def mutations():
         MO._axe = _axe
         MO._t_fy = sauf["t_fy"]
         MO._section = sauf["section"]
+        MO._torsion, EN.longueur_torsion = sauf["torsion"], sauf["longueur_torsion"]
 
     def phi_02(lb, alpha):
         phi = 0.5 * (1.0 + alpha * (lb - 0.25) + lb ** 2)
@@ -530,6 +634,10 @@ def mutations():
         ("cornière : critère (b + h)/2t oublié", lambda: setattr(NO, "classe_corniere", corniere_15)),
         ("lot B · l'épaisseur au-delà de 80 mm écrite par f0 seul (« 80 mm > 80 mm »)", lambda: setattr(NO, "f_ecart", lambda x, ref: NO.f0(x))),
         ("lot B · le refus de la table relayé tel quel (« 40.5 mm »)", lambda: setattr(NO, "mm_fr", str)),
+        ("BARR-03 · la torsion d'un I ou d'un H retirée", lambda: setattr(MO, "_torsion", lambda *a: None)),
+        ("BARR-03 · L_T = L_cr,z sans la case (les maintiens d'axe faible tiendraient la torsion)",
+         lambda: setattr(EN, "longueur_torsion", lambda b: EN.longueur_flambement(b["axes"]["z"], b["L"]))),
+        ("BARR-03 · L_T = L sans la borne L_cr,z (une console)", lambda: setattr(EN, "longueur_torsion", lambda b: b["L"])),
     ]
     res = []
     for nom, appliquer in cas:
@@ -575,6 +683,11 @@ def main():
     chk("le menu des courbes de l'écran (« a0 (0.13) » … « d (0.76) ») = le Tableau 6.1 du moteur", menu == NO.ALPHA, menu)
     chk("ec3_buckling_chi rend None pour L_cr ≤ 0 ; le moteur REFUSE L ≤ 0 avec un message (pas de résultat muet)",
         m.ec3_buckling_chi(10, 100, 0, 235) is None and EN.verifier_valeur("L", 0) and EN.verifier_valeur("Lcr", -1))
+    n, bascules, ecarts, refaits = accord_choix_profil()
+    chk(f"BARR-03 · {n} I et H comprimés (0 à 4 maintiens d'axe faible, torsion tenue ou non) : le taux de chaque vérification et le verdict "
+        f"sont ceux du choix de profilé (efforts imposés, N seul), à 10⁻¹² ; {bascules} que la seule flexion laissait à 99 % sont non conformes ; "
+        f"les axes y et z que le calcul appelé refait sont ceux du module, au bit près ({refaits})",
+        n == 200 and refaits == n and bascules >= 60 and not ecarts, ecarts[:3])
 
     print("5. Domaine, refus, couverture")
     for cle, x in (("N", -1), ("L", 0), ("k", 0), ("Lcr", 0), ("maintiens", 10), ("maintiens", -1), ("gamma_M1", 0.95), ("gamma_M0", 1.6),

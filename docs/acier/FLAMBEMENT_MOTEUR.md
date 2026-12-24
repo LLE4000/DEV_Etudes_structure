@@ -1,4 +1,4 @@
-# Flambement par flexion — moteur `acier/flambement` et module du site
+# Flambement — moteur `acier/flambement` et module du site
 
 > **NOUVEAU CALCUL, À VALIDER PAR LE BUREAU.** L'écran Streamlit `modules/flambement.py` n'a aucun calcul : il
 > affiche « Page en construction ». Ce moteur n'est donc pas extrait d'un écran existant, il est **écrit** ici,
@@ -26,13 +26,15 @@ les tests `tests/test_flambement_moteur.py` et `tests/test_api_web_flambement.py
 
 Une note contient **une ou plusieurs barres**. Chaque barre : un profilé du catalogue (`acier/donnees/profiles.json`,
 source unique), une nuance (S235, S275, S355, S460), un effort de compression N_Ed (kN), une longueur L (m) et, **pour
-chacun des deux axes**, ses appuis. Trois vérifications, la plus chargée gouverne — c'est celle de la plus petite
-résistance (les trois comparent le même N_Ed) ; à égalité (barre très courte, χ = 1), la résistance de la section :
+chacun des deux axes**, ses appuis. Trois vérifications — quatre pour un I ou un H, dont la torsion (§ 10) —, la plus
+chargée gouverne : c'est celle de la plus petite résistance (toutes comparent le même N_Ed) ; à égalité (barre très courte,
+χ = 1), la résistance de la section :
 
 | Vérification | Formule | Référence |
 |---|---|---|
 | Flambement autour de y-y (u-u) | N_Ed ≤ N_b,y,Rd = χ_y·A·f_y / γ_M1 | §6.3.1.1 éq. 6.46–6.47 |
 | Flambement autour de z-z (v-v) | N_Ed ≤ N_b,z,Rd = χ_z·A·f_y / γ_M1 | idem |
+| Flambement par torsion (I et H) | N_Ed ≤ N_b,T,Rd = χ_T·A·f_y / γ_M1, N_cr,T sur L_T (§ 10) | §6.3.1.4 |
 | Résistance de la section | N_Ed ≤ N_c,Rd = A·f_y / γ_M0 | §6.2.4 éq. 6.10 |
 
 En classe 4, A_eff remplace A partout (éq. 6.11 et 6.48, λ̄ par éq. 6.51).
@@ -44,7 +46,8 @@ En classe 4, A_eff remplace A partout (éq. 6.11 et 6.48, λ̄ par éq. 6.51).
 | A, I_y, I_z, i_y, i_z, I_u, I_v, i_u, i_v, masse | catalogue `acier/donnees/profiles.json` (propriétés recalculées sur le contour exact, voir `docs/acier/PROFILES.md`) |
 | c/t des parois | catalogue (`cf_tf` : semelle, grande aile ; `cw_tw` : âme, petite aile), définitions du Tableau 5.2 ; **tubes rectangulaires : c = b − 3t et h − 3t** (EN 1993-1-5 §4.4(2)), finis à chaud comme formés à froid — voir l'encadré en tête |
 | f_y | La table unique du site `acier/materiaux.py` : NBN EN 1993-1-1 ANB:2018 3.2.1(1), **option a** (tableaux 3.3 à 3.12 ANB, la norme de produit), selon le produit (laminé : tableaux 3.3 ANB et 3.4 ANB ; creux fini à chaud : 3.8 ANB et 3.9 ANB ; formé à froid : 3.10 ANB et 3.11 ANB) et l'épaisseur nominale. **f_y de calcul** : celle de la paroi la plus épaisse (t_f, t_w ou t), la plus petite. Laminés, t ≤ 16 / 16–40 / 40–63 / 63–80 mm : S235 235 / 225 / 215 / 215 ; S275 275 / 265 / 255 / 245 ; S355 355 / 345 / 335 / 325 ; S460 (S460N) 460 / 440 / 430 / 410 N/mm². Le module s'arrête à 80 mm (`normes.T_MAX_TABLEAU`) ; un creux formé à froid à 40 mm, un creux S460 fini à chaud à 65 mm (les tableaux s'y arrêtent). Au-delà : **refusé**. |
-| E | 210 000 N/mm² (§3.2.6) |
+| I_t, I_w (torsion d'un I ou d'un H) | catalogue `acier/donnees/profiles.json` |
+| E, G | 210 000 et 81 000 N/mm² (§3.2.6) ; G : `acier/barre/parametres.py` |
 | ε | √(235 / f_y) ; pour la classe et λ̄_p, l'ε de **chaque paroi** avec la f_y de SON épaisseur (Tableau 5.2) |
 | Classe en compression pure | Tableau 5.2 : parois internes 33 / 38 / 42·ε, en console 9 / 10 / 14·ε, tubes ronds 50 / 70 / 90·ε², cornières h/t ≤ 15·ε **et** (b + h)/2t ≤ 11,5·ε (classe 3, sinon 4) |
 | A_eff (classe 4) | EN 1993-1-5 §4.4, compression uniforme ψ = 1 : λ̄_p = (b̄/t)/(28,4·ε·√k_σ), k_σ = 4 (interne), 0,43 (console) ; ρ = (λ̄_p − 0,22)/λ̄_p² au-delà de 0,673 (interne), (λ̄_p − 0,188)/λ̄_p² au-delà de 0,748 (console) ; A_eff = A − Σ n·(1 − ρ)·c·t. **Cornières** : b̄ = h (la grande aile) pour les deux ailes, comme le prescrit §4.4(2) pour les cornières à ailes égales et inégales. |
@@ -77,8 +80,8 @@ t_f > 100 mm sont hors du domaine du module (t > 80 mm), donc refusés avant.
 
 ## 3. La preuve
 
-`/usr/bin/python3.12 tests/test_flambement_moteur.py` — **130 contrôles, 0 échec** (mesuré le 16/11/2026, troisième passe
-du lot A ; 114 le 07/11/2026 — aucun test ne tient ce compte : la dernière ligne de la suite fait foi) :
+`/usr/bin/python3.12 tests/test_flambement_moteur.py` — **143 contrôles, 0 échec** (mesuré le 24/12/2026, avec la torsion
+du § 10 ; 130 le 16/11/2026, 114 le 07/11/2026 — aucun test ne tient ce compte : la dernière ligne de la suite fait foi) :
 
 1. **La norme** : f_y selon l'épaisseur (tableaux 3.3, 3.4 et 3.8 à 3.11 ANB, valeurs écrites dans le test), ε, λ₁ = 93,9·ε, Tableau 6.1, chaque ligne du Tableau 6.2, les limites du Tableau 5.2
    (bornes incluses), les deux formules de ρ.
@@ -104,7 +107,8 @@ du lot A ; 114 le 07/11/2026 — aucun test ne tient ce compte : la dernière li
 5. **Domaine** : saisies refusées avec un message (y compris les valeurs démesurées), le calcul aboutit aux bornes
    du domaine sans débordement, hors du domaine du module (t > 80 mm), tubes ronds de classe 4, couverture (courbes
    a0, a, b, c ; classes 1 à 4 ; f_y réduit), tri et « plus léger qui tient » des candidats, avertissements.
-6. **Mutations** : 26 altérations plausibles (16/11/2026 ; α, φ, χ ≤ 1, seuil h/b, S460, axes permutés, f_y épais et ses
+6. **Mutations** : 29 altérations plausibles (24/12/2026 : la torsion d'un I retirée, L_T = L_cr,z sans la case, L_T d'une
+   console sans 2·L ; les 26 du 16/11/2026 : α, φ, χ ≤ 1, seuil h/b, S460, axes permutés, f_y épais et ses
    paliers, ε et produit de chaque paroi, ρ, N_cr, k, L/n, b̄ des cornières, largeur plate des tubes formés à froid, γ_M1,
    limite de classe, critère des cornières, écriture du refus de 80 mm ; lot B : la décimale qui départage entre 80 et
    80,05 mm, « épaisseur 80,04 mm > 80 mm » (`formats.f_ecart`), et le refus de la table à la virgule, « 40,5 mm »
@@ -112,7 +116,7 @@ du lot A ; 114 le 07/11/2026 — aucun test ne tient ce compte : la dernière li
 7. **Pureté** : le moteur se charge et calcule sous Python 3.12 et 3.13 (celui de Pyodide) dans un processus où
    streamlit, pandas, matplotlib, scipy, reportlab, PIL et fitz sont refusés.
 
-`python3.12 tests/test_api_web_flambement.py` — **213 contrôles, 0 échec** (mesuré le 16/11/2026 ; 183 auparavant) : l'écran du site affiche ce que le moteur
+`python3.12 tests/test_api_web_flambement.py` — **238 contrôles, 0 échec** (mesuré le 24/12/2026 ; 213 le 16/11/2026) : l'écran du site affiche ce que le moteur
 calcule, et surtout **les chiffres AFFICHÉS** (N_b,Rd et N_c,Rd, λ̄, χ, courbe, f_y, classe, taux du résumé) de
 **23 barres variées** — chaque famille (I/H laminés, U, cornières égales et inégales, tubes ronds, carrés et
 rectangulaires finis à chaud et formés à froid), chaque nuance, classes 1 à 4, courbes a0 à c, k = 0,5 / 0,7 / 1 / 2,
@@ -123,8 +127,8 @@ courbe et le même f_y. Saisies absurdes refusées proprement ; dessins lisibles
 
 ## 4. Ce qui n'est PAS couvert
 
-- le flambement par **torsion** et par **flexion-torsion** (§6.3.1.4) : il peut gouverner pour les U, les cornières et
-  les sections ouvertes courtes ; le module le **dit** sur les U et les cornières ;
+- le flambement par **torsion** et par **flexion-torsion** (§6.3.1.4) des U et des cornières : il peut gouverner ; le module
+  le **dit**. Un I ou un H, à deux axes de symétrie, n'a que la torsion : elle est vérifiée (§ 10) ;
 - l'**excentricité des attaches** des cornières (annexe BB.1.2, λ̄_eff) : dit sur les cornières ;
 - le **déversement** (§6.3.2) et la **flexion composée** (§6.3.3) : effort normal seul ;
 - les **tubes ronds de classe 4** (EN 1993-1-6) : refusés ;
@@ -184,9 +188,9 @@ et la f_y selon l'épaisseur de la table unique (option a de l'ANB, tableaux 3.3
   avertissements du moteur, la masse de la barre. N_Ed s'écrit avec ses milliers séparés, comme les résistances
   (« 12 500 kN »). Le résumé de la note (liste des notes, accueil) porte le taux de sa barre la plus chargée et le
   niveau le moins bon de ses barres (« Calcul impossible » dès qu'une barre l'est), comme son statut.
-- **Fenêtre de calcul** : hypothèses, tableau des trois vérifications, puis chaque formule **substituée** (f_y, ε,
+- **Fenêtre de calcul** : hypothèses, tableau des vérifications, puis chaque formule **substituée** (f_y, ε,
   c/t et classe de chaque paroi, λ̄_p, ρ, A_eff, N_c,Rd, puis par axe L_cr, N_cr, λ̄ (deux façons), α et sa règle,
-  φ, χ, N_b,Rd, η).
+  φ, χ, N_b,Rd, η ; pour un I ou un H, la torsion : L_T, i_0, N_cr,T, λ̄_T, α_T, φ_T, χ_T, N_b,T,Rd, η_T).
 - **Dessins** : la **barre** dans ses deux plans de flambement, à l'échelle (largeur réelle du profilé dans le plan ;
   pour une cornière, l'étendue du contour exact selon v autour de u-u et selon u autour de v-v ; textes à l'échelle de
   la barre ou de six largeurs de section pour une barre courte),
@@ -292,3 +296,44 @@ Même étape : la désignation affichée par `designation.ecrite` (en-têtes, me
 dessin, résumé : « CHS 114,3×6,3 ») ; le refus d'une paroi de plus de 80 mm dit « hors du domaine de calcul », comme
 celui d'un tube rond de classe 4 (« d/t = 52,6 > 90·ε² : EN 1993-1-6, hors du domaine de calcul » — il disait « hors du
 champ du module », d/t écrit « :.1f » au pair puis « . » → « , » après coup ; désormais acier.formats.F).
+
+## 10. Le flambement par torsion des I et des H (24/12/2026)
+
+**DÉFAUT NON CONSERVATIF, corrigé.** Le module vérifiait y-y, z-z et la section ; la torsion n'était citée qu'au pied de la
+fenêtre de calcul. Or un maintien de l'axe faible raccourcit L_cr,z sans empêcher la barre de se vriller : dès un maintien,
+la torsion gouverne souvent. Le « Choix de profilé » du même site la vérifiait déjà.
+
+**La règle** (EN 1993-1-1 § 6.3.1.4, sections à deux axes de symétrie : N_cr = N_cr,T) :
+
+- N_cr,T = (G·I_t + π²·E·I_w / L_T²) / i_0², avec i_0² = i_y² + i_z² ; λ̄_T = √(A·f_y / N_cr,T) (A_eff en classe 4) ;
+  courbe de l'axe z ; puis φ, χ et N_b,T,Rd comme pour un axe. Le calcul est celui du choix de profilé,
+  `acier/barre/ec3_flambement.py`, **appelé** par `moteur._torsion`, pas recopié.
+- **L_T**, la distance entre deux sections tenues en torsion (`entree.longueur_torsion`) : la longueur **entre appuis** par
+  défaut, quels que soient les maintiens et le coefficient k ; L_cr,z quand elle est plus longue (barre encastrée–libre : 2·L,
+  le bout libre n'est pas tenu). L'encastrement d'un bout n'est pas compté comme un blocage du gauchissement (côté sûr).
+- La case **« ces maintiens tiennent aussi la torsion »** (rubrique 4, « L_cr vaut aussi pour la torsion » quand la longueur est
+  donnée par k ou saisie) prend L_T = L_cr,z. Elle n'existe que pour un I ou un H dont L_cr,z < L ; elle se vide quand les
+  maintiens disparaissent. Un maintien qui tient une seule semelle ne tient pas la torsion : c'est à l'utilisateur de le dire.
+- Les U et les cornières flambent par **flexion-torsion** : non vérifiée, dite sous leur résultat (§ 4). Les tubes ne sont pas
+  concernés.
+
+**Où elle se voit** : la ligne « Flambement par torsion » des résultats et du verdict, sa part de la fenêtre de calcul, le
+sélecteur et « le plus léger qui tient » (même moteur), la vue « Toutes les barres », la note, la longueur L_T sous la barre et
+le troisième point des courbes χ.
+
+**L'effet mesuré** (avant → après) :
+
+| État | Avant | Après |
+|---|---|---|
+| IPE A 300 S235, N_Ed = 849 kN, L = 8 m, trois maintiens d'axe faible | 94 %, « Conforme » (N_b,z,Rd = 894,1 kN) | **150 %, « Non conforme »** (N_cr,T = 852,7 kN, λ̄_T = 1,132, χ_T = 0,516, N_b,T,Rd = 564,4 kN) |
+| la même, la case cochée (L_T = 2 m) | — | 94 %, « Conforme » : z-z gouverne |
+| tous les I et H, 1 à 12 m, un, deux ou trois maintiens : résistance surestimée | 62, 72 et 75 % des barres (jusqu'à × 1,35, × 1,97, × 2,39) | aucune |
+| « le plus léger qui tient » (IPE, HEA, HEB ; 5 à 10 m ; un à trois maintiens ; 180 cas) | 55 profilés à plus de 100 % | aucun |
+| sans maintien d'axe faible | — | la ligne s'ajoute ; elle ne gouverne que des barres très courtes (× 1,01 au plus) |
+
+Photo de référence `tests/reference_refonte/flambement.json` regelée : la ligne s'ajoute à chaque I et H ; un seul taux
+change, « IPE 400, S355, maintiens z » : 19 % (z-z, 2 629,6 kN) → 26 % (torsion, 1 918,1 kN).
+
+**Contrôles** : `tests/test_flambement_moteur.py` (le cas refait à la main, ses bornes, l'accord avec le choix de profilé à
+10⁻¹² sur 200 barres tirées au sort, trois mutations) ; `tests/test_api_web_flambement.py` § 15 (l'écran, la case, la fenêtre
+dont chaque ligne se refait, le sélecteur, les dessins).

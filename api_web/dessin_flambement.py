@@ -296,18 +296,19 @@ def barre(ident: str, r: Dict, extents: Dict[str, float], nom: str) -> str:
         t = ax["taux"]
         parts.append(_txt(cx, yb + 10.6 * u, f"N_b,Rd = {_nb(ax['NbRd'], 1)} kN · η = {C.pc(C.pct(t))} %", 3.4 * u, gras=True,
                           couleur=NIVEAU.get(niv, ENCRE)))
-    T = r.get("torsion")
+    T, bas = r.get("torsion"), 0.0
     if T:                                         # un I ou un H : la torsion n'est pas un mode plan, son résultat sous les deux plans
-        parts.append(_txt(pas / 2, L_mm + 29.4 * u, f"torsion : L_T = {C.metres(T['Lcr'])} m · N_b,T,Rd = {_nb(T['NbRd'], 1)} kN · "
+        bas = 5.0 * u
+        parts.append(_txt(pas / 2, L_mm + 31.4 * u, f"torsion : L_T = {C.metres(T['Lcr'])} m · N_b,T,Rd = {_nb(T['NbRd'], 1)} kN · "
                           f"η = {C.pc(C.pct(T['taux']))} %", 3.4 * u, gras=True, couleur=NIVEAU.get(C.niveau(T["taux"]), ENCRE)))
     # la longueur de la barre, cotée à gauche du premier plan
     xg = -max(larg["y"] / 2, 0.085 * L_mm) - 12 * u
     parts.append(_attache(-larg["y"] / 2 - 0.8 * u, 0, xg - 1.2 * u, 0, u) + _attache(-larg["y"] / 2 - 0.8 * u, L_mm, xg - 1.2 * u, L_mm, u))
     parts.append(_cote_v(xg, 0, L_mm, f"L = {_nb(L_mm, 0)}", u))
-    parts.append(_txt(pas / 2, L_mm + 33 * u, "déformées du mode de flambement amplifiées · barre à l'échelle (mm)", 2.9 * u, couleur=MUET))
+    parts.append(_txt(pas / 2, L_mm + 33 * u + bas, "déformées du mode de flambement amplifiées · barre à l'échelle (mm)", 2.9 * u, couleur=MUET))
     x0 = xg - 8 * u
     x1 = pas + max(larg["z"] / 2, 0.085 * L_mm) + 26 * u
-    y0, y1 = -36 * u, L_mm + 36 * u
+    y0, y1 = -36 * u, L_mm + 36 * u + bas
     vb = f"{_f(x0)} {_f(y0)} {_f(x1 - x0)} {_f(y1 - y0)}"
     return (f'<svg id="{escape(ident)}" xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="100%" role="img" '
             f'aria-label="Barre {escape(nom)} : appuis et déformée de flambement par axe">{"".join(parts)}</svg>')
