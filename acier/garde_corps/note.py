@@ -48,6 +48,7 @@ from reportlab.lib.pagesizes import A4, landscape
 
 from ndc_pdf import data as ndc_data
 from ndc_pdf import kit as KIT
+from ndc_pdf import mathx as MX
 from ndc_pdf import riche as RI
 from ndc_pdf import releve_textes as RT
 from ndc_pdf.kit import Doc, Frame, chip, hx, mix
@@ -369,7 +370,7 @@ class Calcul:
         sans = bool(geo.get("sans_montant"))               # sans montant, le bloc « ancrage » dit déjà les réactions des murs
         reste = (res.get("fixation") or {}).get("reste")   # (le bloc ANCRAGE dit ce que la fixation laisse à vérifier)
         for msg in [x for x in res.get("messages", []) if not x.startswith("Refus") and not x.startswith("Sans montant") and x != reste
-                    and not x.startswith("Hauteur non saisie") and not x.startswith(ET.A_VERIFIER)     # (la conclusion le dit)
+                    and not x.startswith("Hauteur non saisie") and not x.startswith(ET.A_VERIFIER) and not x.startswith(FX.PLATINE_SOUPLE)     # (dits dans la conclusion, le bloc ANCRAGE)
                     and not (sans and x.startswith("Ancrage de la main courante dans le mur"))][:2]:
             L.append(("Note", RI.auto(msg)))
         return L
@@ -537,18 +538,24 @@ class Note:
         fr.down(8)
         KIT.table(d, fr, cols, lignes, self.S, self.s_tab, self.lead, S_TAB_H, ms=self.ms, note=note, barre=self.barre)
 
-    def formules(self, d, fr, groupes, indent=4, ecrire_taux=None):
+    def formules(self, d, fr, groupes, indent=4, ecrire_taux=None, a_cote=()):
         """Les formules par groupe : l'étiquette du groupe, puis chaque substitution « nom = littéral =
         numérique » avec son résultat calé à droite (les taux η en vert ou en rouge). ``ecrire_taux`` : l'écriture d'un
-        taux quand ce n'est pas celle du kit (la soudure : ``affichage.taux_texte`` du module Soudures, comme sa carte)."""
+        taux quand ce n'est pas celle du kit (la soudure : ``affichage.taux_texte`` du module Soudures, comme sa carte).
+        ``a_cote`` : les noms des lignes courtes qui se posent à côté de la ligne d'avant, à mi-colonne, quand les deux y
+        tiennent (F_adm près de τ_adm, F_v près de F_t, V_Rd près de N_Rd : les lignes gagnées logent les vérifications de l'audit du
+        23/12/2026)."""
         S = self.S
         size = self.s_txt
         ms = self.ms(S.ink, op=S.mut)
+        demi = fr.w / 2 - indent - 4
         for lib, subs in groupes:
             if not subs:
                 continue
             if lib:
                 self.etiquette(d, fr, lib)
+            courte = False                                  # la ligne d'avant tient dans la demi-colonne
+            empiles = False                                 # elle a des indices SOUS un exposant (« √(f_x² + f_y² + f_z²) »), qui descendent plus bas
             for sub in subs:
                 parts, res = FO.morceaux(sub)
                 if ecrire_taux is not None and sub.nd == -1 and sub.res is not None and math.isfinite(sub.res):
@@ -556,8 +563,17 @@ class Note:
                 col_res = None
                 if sub.nom.startswith("η") and sub.res is not None and math.isfinite(sub.res):
                     col_res = S.ok if sub.res <= 1.0 else S.ko
-                RI.formule_calee(d, fr, [RI.tex(p) for p in parts], self.res_tex(sub, res), ms, size, ms_res=self.ms(S.ink, op=S.mut, res=col_res),
-                                 indent=indent, retrait=10, lead=1.38, min_size=4.8, cale="droite" if col_res is not None else "suite")
+                txt, r_txt, ms_res = [RI.tex(p) for p in parts], self.res_tex(sub, res), self.ms(S.ink, op=S.mut, res=col_res)
+                tient = bool(a_cote) and MX.width(RI.noeud(" = ".join([*txt, r_txt])), ms_res, size) <= demi
+                cote = tient and courte and sub.nom in a_cote
+                if cote:
+                    fr.down(-size * 1.38)
+                if empiles and any(r"\sqrt" in t for t in txt):
+                    fr.down(size * 0.2)                     # en Eurocode, la barre de √ de σ_c passait sur les indices de |f|
+                empiles = any(r"\sqrt" in t and "}^{" in t for t in txt)
+                RI.formule_calee(d, fr, txt, r_txt, ms, size, ms_res=ms_res, indent=indent + (fr.w / 2 if cote else 0.0), retrait=10, lead=1.38, min_size=4.8,
+                                 cale="droite" if col_res is not None else "suite")
+                courte = tient and not cote
 
     @staticmethod
     def res_tex(sub, res: str) -> str:
@@ -792,11 +808,16 @@ class Note:
         fr.down(0.5)
         ou = "au centre de la platine latérale" if typ == FX.LATERALE else ("à la platine de la console" if self.C.systeme() == "mur" else "en pied du montant")
         # (audit du 28/11/2026, GC-10) une ligne PAR PIÈCE : la soudure et la platine peuvent gouverner sous deux cas, et sur deux
-        # éléments différents (GC-01) — chacune avec SES efforts ; avant, le cas de la platine portait les efforts de la soudure
-        lignes = ([("Soudure", s)] if s.get("taux") is not None else []) + ([("Platine", pl)] if pl and pl.get("taux_max") is not None else [])
-        if len(lignes) == 2 and (s.get("cas_charge"), s.get("element"), s.get("efforts_txt")) == (pl.get("cas_charge"), pl.get("element"), pl.get("efforts_txt")):
-            lignes = [("", s)]                       # les deux pièces sous le même cas, au même élément : une ligne
-        for piece, r in lignes:
+        # éléments différents (GC-01) — chacune avec SES efforts ; avant, le cas de la platine portait les efforts de la soudure ;
+        # (audit du 23/12/2026, CORN-10) les ancrages aussi, quand ils ne gouvernent pas au même montant que la platine
+        pieces = [("Soudure", s)] if s.get("taux") is not None else []
+        if pl and pl.get("taux_max") is not None:
+            pieces += [("Platine", pl)] if fx["ancrage"] is fx["flexion"] else [("Ancrages", fx["ancrage"]), ("Platine", fx["flexion"])]
+        lignes: Dict[Tuple, List] = {}               # les pièces sous le même cas, au même élément : une ligne
+        for nom, r in pieces:
+            lignes.setdefault((r.get("cas_charge"), r.get("element"), r.get("efforts_txt")), []).append((nom, r))
+        for memes in lignes.values():
+            piece, r = " et ".join([nom for nom, _ in memes]).replace(" et P", " et p") if len(lignes) > 1 else "", memes[0][1]
             elt = f" {r['element']}" if r.get("element") else ""
             cas_r = r.get("cas_charge")
             self.rp(d, fr, f"{piece + ' — g' if piece else 'G'}ouverne : {_cas(CH.CAS_LIBELLES.get(cas_r, cas_r))} · {ou}{elt} : {_efforts(r.get('efforts_txt', ''))}",
@@ -809,12 +830,13 @@ class Note:
             groupes = [(lib_s, (fos["point"][:1] if fos["point"] else []) + fos["critere"])]
         if pl and pl.get("taux_max") is not None:
             groupes += C.fo["platine"]["groupes"]
-        self.formules(d, fr, groupes)
+        self.formules(d, fr, groupes, a_cote=("F_adm", "F_v", "V_Rd/γ_F"))
         if fx.get("reste"):                              # (second audit, 23/12/2026) le plat existant et ses ancrages, à vérifier
             self.rp(d, fr, _efforts(fx["reste"]) + ".")
-        # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge
-        for m in fx.get("refus") or []:
-            self.rp(d, fr, RI.auto(m), col=S.ko)
+        # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge ; (audit du 23/12/2026) une platine SOUPLE : son
+        # avertissement, sous les efforts qu'il concerne (les hypothèses n'impriment que les deux premiers messages)
+        for m in (fx.get("refus") or []) + [m for m in fx.get("messages") or [] if m.startswith(FX.PLATINE_SOUPLE)]:
+            self.rp(d, fr, RI.auto(m), col=S.ko if m.startswith("Refus") else S.att)
         fr.down(2)
 
     def recapitulatif(self, d, fr):
@@ -892,7 +914,7 @@ class Note:
             if res.get("masse"):
                 txt += f" Masse indicative de l'acier : {_fmt(res['masse'], 0)} kg."
         lignes = RI.envelopper(txt, S.f_b, 6.6, self.ms(S.ink), w - 16)
-        h = 13 + 9 + len(lignes) * 6.6 * 1.3 + 8
+        h = 13 + 9 + (len(lignes) - 1) * 6.6 * 1.3 + 8          # (24/12/2026 : sans la ligne vide sous le texte ; le bloc ANCRAGE la prend)
         y0 = BAS
         d.box(x, y0, w, h, fill=mix(S.panel, "#FFFFFF", 0.3), stroke=col, lw=0.8, r=3)
         d.t(x + 8, y0 + h - 11, "CONCLUSION", S.f_v, 6.2, col, track=1.3)

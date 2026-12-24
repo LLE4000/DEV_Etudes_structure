@@ -290,9 +290,12 @@ chk("platine sous le cas 1 (N = 0) : z = e_x/2 + h_p/2 = 75, Z = M/z = 6,6 kN, F
     pl["cas_charge"] == "1" and pres(pl["z"], 75.0) and pres(pl["Z"], 495000 / 75.0) and pres(pl["Ft"], pl["Z"] / 2) and pres(pl["Fv"], 450 / 4))
 chk("cheville ETA en ELS : N_Rd/γ_F = 9/1,5 = 6 kN, interaction (β_N)^1,5 + (β_V)^1,5",
     pres(pl["FtRd"], 6000.0) and pres(pl["inter"], (pl["Ft"] / 6000) ** 1.5 + (pl["Fv"] / 8000) ** 1.5))
-chk("flexion de la platine : m = e_x/2 − h_p/2 − 0,8·a·√2 = 20,5, b_eff = min(l_p ; 2·min(2πm ; 4m + 1,25e)) = 150, σ_p = 6·Z·m/(b·t²), t_req",
+# (la suite suit, audit du 23/12/2026, CORN-01) les ailes de la platine, tordues par M/2 chacune, gouvernent : t_req 5,87 → 6,04 mm
+chk("flexion de la platine : m = e_x/2 − h_p/2 − 0,8·a·√2 = 20,5, b_eff = min(l_p ; 2·min(2πm ; 4m + 1,25e)) = 150, σ_p = 6·Z·m/(b·t²) ; "
+    "ses ailes (m_y = 30,5 > m) : √3·M/(b_p·t_p²), t_req",
     pres(pl["m"], 50 - 25 - 0.8 * 4 * math.sqrt(2)) and pres(pl["b_eff"], 150.0) and pres(pl["sigma_p"], 6 * pl["Z"] * pl["m"] / (150 * 100))
-    and pres(pl["tp_req"], math.sqrt(6 * pl["Z"] * pl["m"] / (150 * 235 / 1.5))))
+    and pres(pl["my"], 50 - 15 - 0.8 * 4 * math.sqrt(2)) and pres(pl["sigma_ailes"], math.sqrt(3) * 495000 / (150 * 100))
+    and pres(pl["tp_req"], math.sqrt(math.sqrt(3) * 495000 / (150 * 235 / 1.5))))
 plK = rK["fixation"]["platine"]
 # (le harnais suit, GC-E08) en cumul, la platine garde AUSSI le cas 1 seul : la compression de q_v, favorable aux ancrages, se retire —
 # avant, seul le cas 1+2 était joué, Z = (495000 − 450·25)/75 = 6450 N, moins que les cas distincts (6600 N)
@@ -485,8 +488,9 @@ def ctl_pieces() -> bool:
     pl, pl0 = rp["fixation"]["platine"], r0["fixation"]["platine"]
     return (pres(vm["fy"], 225.0) and pres(vm["lim_sigma"], 150.0) and pres(vl["fy"], 235.0) and pres(r["acier"]["fy"], 225.0)
             and pres(r["limites"]["sigma"], 150.0) and "16 < t ≤ 40 mm" in ET.origine_retenue(r["acier"])
-            and pres(pl["fy"], 225.0) and pres(pl["lim_sigma"], 150.0) and pres(pl["taux_platine"], pl["sigma_p"] / 150.0)
-            and pres(pl0["fy"], 235.0) and pres(pl0["taux_platine"], pl0["sigma_p"] / (235.0 / 1.5))
+            # (la suite suit, audit du 23/12/2026, CORN-01) les ailes gouvernent la platine par défaut : σ_ailes au lieu de σ_p
+            and pres(pl["fy"], 225.0) and pres(pl["lim_sigma"], 150.0) and pres(pl["taux_platine"], pl["sigma_ailes"] / 150.0)
+            and pres(pl0["fy"], 235.0) and pres(pl0["taux_platine"], pl0["sigma_ailes"] / (235.0 / 1.5))
             and pres(r0["acier"]["fy"], 235.0) and ET.origine_retenue(r0["acier"]) == "")
 
 
@@ -546,10 +550,11 @@ from acier.flambement import section as SEC  # noqa: E402
 from acier.garde_corps import methode as MTH  # noqa: E402
 
 
-def platine_tp(qh: float, tp: float):
+def platine_tp(qh: float, tp: float, ey: float = 80.0):
+    """La platine jouée à l'épaisseur t_p, ses ancrages à e_y (80 mm : elle travaille de face, m = m_y ; 100 : ses ailes gouvernent)."""
     c = cas()
     c["charges"].update(categorie="perso", qh=qh)
-    c["fixation"] = {**FX.fixation_defaut(), "platine": {**FX.fixation_defaut()["platine"], "tp": tp}}
+    c["fixation"] = {**FX.fixation_defaut(), "platine": {**FX.fixation_defaut()["platine"], "tp": tp}, "ancrage": {**FX.fixation_defaut()["ancrage"], "ey": ey}}
     return ET.verifier(c)["fixation"]["platine"]
 
 
@@ -557,13 +562,16 @@ def ctl_tp_requis() -> bool:
     """S4 : l'épaisseur requise se lit à la f_y de SON épaisseur. Platine S235 de 15 mm (f_y 235) sous q_h = 4,2 kN/m :
     à 235, t_req = 17,02 mm — mais à 17 mm f_y = 225 (tableau 3.3 ANB, 16 < t ≤ 40) : t_req = 17,02·√(235/225) = 17,40 mm
     (σ_adm 150). Le taux de la platine (sa propre f_y) ne change pas ; une platine de 20 mm (déjà à 225) et une de 10 mm
-    sous la charge par défaut (t_req 5,87 mm) non plus."""
-    p15, p20, p10 = platine_tp(4.2, 15.0), platine_tp(4.2, 20.0), platine_tp(0.5, 10.0)
+    sous la charge par défaut (t_req 5,87 mm) non plus.
+    (La suite suit, audit du 23/12/2026, CORN-01) Ces platines-là travaillent de face : leurs ancrages à e_y = 80 mm. À 100 mm, leurs
+    ailes gouvernent, à la même règle : M = 4,2·0,9·1,1 = 4,158 kN·m, √(√3·M/(150 × 156,7)) = 17,51 → √(√3·M/(150 × 150)) = 17,89 mm."""
+    p15, p20, p10, pa = platine_tp(4.2, 15.0), platine_tp(4.2, 20.0), platine_tp(0.5, 10.0), platine_tp(4.2, 15.0, 100.0)
     t235 = math.sqrt(6 * p15["Mp"] / (p15["b_eff"] * 235.0 / 1.5))
     return (16.0 < t235 < 17.1 and pres(p15["tp_req"], math.sqrt(6 * p15["Mp"] / (p15["b_eff"] * 225.0 / 1.5))) and pres(p15["lim_req"], 150.0)
             and abs(p15["tp_req"] - 17.40) < 0.005 and pres(p15["taux_platine"], p15["sigma_p"] / (235.0 / 1.5))
             and pres(p20["tp_req"], p15["tp_req"]) and pres(p20["lim_req"], 150.0)
-            and pres(p10["tp_req"], math.sqrt(6 * p10["Mp"] / (p10["b_eff"] * 235.0 / 1.5))) and pres(p10["lim_req"], 235.0 / 1.5))
+            and pres(p10["tp_req"], math.sqrt(6 * p10["Mp"] / (p10["b_eff"] * 235.0 / 1.5))) and pres(p10["lim_req"], 235.0 / 1.5)
+            and abs(pa["tp_req"] - math.sqrt(math.sqrt(3) * 4.158e6 / (150 * 150.0))) < 0.005 and abs(pa["tp_req"] - 17.89) < 0.005 and pres(pa["lim_req"], 150.0))
 
 
 def ctl_limite_commune() -> bool:

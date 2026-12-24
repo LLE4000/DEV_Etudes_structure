@@ -145,12 +145,19 @@ restent des cas séparés. Sans remplissage (main courante seule, murale), il n'
 du module Soudures : tube sur platine (C6) pour un tube du catalogue, console fléchie (C3) pour
 un plat, cordons libres sur le contour (C8) pour un rond plein, un plat d'angle ou une section
 libre — avec la jonction choisie (angle, pénétration partielle, pleine : § 14) et la méthode du
-garde-corps. La platine est rigide,
-deux rangées de n chevilles à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction
-N_t : l'enveloppe max(… ; M/e_x + N_t/2), les deux rangées tirent quand l'appui se décolle), F_t = Z/n,
-F_v = V/(2n) ; boulon (Tab. 3.4) ou cheville (N_Rd, V_Rd de l'ETA, interaction (β)^1,5) ;
-bande de platine en console du nu du montant à la rangée tendue (m, b_eff, σ_p, t_req) : la
-platine, son épaisseur comprise, EST vérifiée (σ_p ≤ σ_lim, t_p face à t_req). La soudure et la
+garde-corps. Les ancrages : deux rangées
+de n chevilles à ±e_x/2, z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction N_t :
+l'enveloppe max(… ; M/e_x + N_t/2), les deux rangées tirent quand l'appui se décolle) ;
+F_t = Z/n_t, n_t les chevilles de la rangée au droit du montant (|y| ≤ b/2), sinon les plus
+proches de lui (une de chaque côté, ou celle du milieu) ; sous N_t, plus le LEVIER Q de la
+platine arrachée ; F_v = V/(2n), toutes comptent ; boulon (Tab. 3.4) ou cheville (N_Rd, V_Rd de
+l'ETA, interaction (β)^1,5). La platine, son épaisseur comprise, EST vérifiée dans ses deux
+sens, le plus grand taux gardé, avec son épaisseur requise face à t_p : DE FACE, une bande en
+console du nu du montant à la rangée tendue (m, b_eff, σ_p ≤ σ_lim) ; SES AILES, de part et
+d'autre du montant, quand l'ancrage tendu est plus loin du nu latéral que du nu de face
+(m_y = e_y/2 − b/2 − 0,8·a·√2 > m) : chacune tordue par M/2 et fléchie par N_t/2,
+σ_ailes = √((3·N_t·m_y)² + 3·M²)/(b_p·t_p²) ≤ σ_lim. Le modèle, ses limites et ce qu'il a
+changé : § 13. La soudure et la
 platine sont vérifiées pour CHAQUE montant (ou console) et sous chaque cas : le pire de chaque pièce
 gouverne, et la note nomme son montant (« en pied du montant M2 »). Refus nommés : pince sous
 1,2·d₀ (EN 1993-1-8 Tab. 3.3 : ancrages trop près du bord ou hors de la platine), trous qui
@@ -163,10 +170,14 @@ vérifier, avec les efforts qu'ils reçoivent (N, V, M : le plus grand de chacun
 nez de dalle, descendue de d_h sous le dessus de dalle ; le montant est soudé LE LONG d'elle par
 deux cordons longitudinaux de la hauteur b_p (cas C8 du module Soudures, torseur transporté au
 centre des cordons). Le montant est une console de H + d_h ; au centre de la platine,
-M = P·(H + d_h + b_p/2), P ARRACHE la platine (N = −P), N_v = q_v·s_trib la cisaille. Deux
+M = P·y_P + N_v·(t_p + h/2), y_P = H + d_h + b_p/2 : P ARRACHE la platine (N = −P), N_v = q_v·s_trib
+la cisaille, dans l'axe du montant, à t_p + h/2 du nez de dalle (§ 13). Deux
 rangées horizontales de n ancrages à ±e_x/2, la haute tendue : z = e_x, Z = M/z + P/2,
-F_t = Z/n, F_v = V/(2n) + la torsion M_z·r/Σr² d'un montant d'angle. Platine en console du nu
-du montant à la colonne d'ancrages : m = e_y/2 − b/2 − 0,8·a·√2, b_eff sur b_p, σ_p, t_req.
+F_t = Z/2 (les deux colonnes voisines du montant ; à quatre par rangée, les deux autres ne
+comptent qu'au cisaillement, § 13), F_v = V/(2n) ; un montant d'angle ajoute la torsion M_z·r/Σr² à F_v
+et P₂·(t_p + h/2)/(2·e_y) à F_t.
+Platine en console du nu du montant à la colonne d'ancrages : m = e_y/2 − b/2 − 0,8·a·√2,
+b_eff sur b_p (deux motifs, ceux des deux colonnes), M_p = 2·F_t·m (= Z·m sans P₂), σ_p, t_req.
 Refus explicites : chevilles par paires (une colonne de chaque côté du montant), colonnes qui
 tombent dans le montant, rangées hors de la platine.
 
@@ -210,7 +221,7 @@ Le cas par défaut (barreaudage, RHS 50x30x3, H = 1,10 m, 0,45 kN en tête du mo
 donne 78 % en ELS, gouverné par les barreaux Plat 30x8 au DÉVERSEMENT (cas 3, Q_r : σ = 99,0
 N/mm² pour χ_LT·σ_adm = 0,811 × 156,7 ; 63 % sur σ_eq seule, avant l'audit du 28/11/2026) ; le
 montant M2 est à 64 % (flèche 7,0 mm pour 11 admissibles, cas 1), la soudure à 59 %, les
-chevilles à 55 %, la platine à 35 %. Le même garde-corps en fixation latérale (d_h = 50,
+chevilles à 55 %, la platine à 36 % (ses ailes ; 35 % avant le § 13). Le même garde-corps en fixation latérale (d_h = 50,
 platine 150 × 150 × 10) : les barreaux 78 %, le montant 70 % (une console de 1150 mm), la
 soudure 21 %, les chevilles 48 %, la platine 45 %.
 
@@ -371,7 +382,9 @@ gouvernant et les autres cas avec leur taux, une ligne de données (H, s_trib, L
 ses formules développées par GROUPE dans l'ordre de lecture — charges → sollicitations →
 contraintes (chaque taux sous sa contrainte, avec la limite) → flèche → taux. L'ancrage enchaîne
 soudure (résultante et critère du module Soudures), ancrages — efforts, ancrages — résistances
-et taux, platine en flexion (σ_p, puis t_p face à t_req). En latéral : « ANCRAGE — platine
+et taux (traction, cisaillement, interaction), platine en flexion (σ_p et σ_ailes, puis t_p face à
+t_req) ; quand les ancrages et la platine ne gouvernent pas au même montant, chaque titre nomme le
+sien. En latéral : « ANCRAGE — platine
 latérale en nez de dalle », P (arrachement), z = e_x, Z = M/z + P/2, m = e_y/2 − b/2 − 0,8·a·√2.
 Sans montant : « 1 · MAIN COURANTE » porteuse sur L de mur à mur, puis « ANCRAGE — main
 courante ancrée dans les murs » avec H et V de chaque mur.
@@ -390,6 +403,8 @@ l'échelle de l'élévation.
 - `tests/test_audit_garde_corps.py` (59, audit du 28/11/2026) : une section par constat corrigé, l'ancien et le nouveau
   résultat dans l'intitulé de chaque contrôle, sur un cas chiffré ; chaque contrôle rougit quand on retire sa correction
   (essai fait sur une copie des fichiers) ;
+- `tests/test_garde_corps_ancrages.py` (second audit du 23/12/2026, § 13) : la platine et ses ancrages, le recalcul à la
+  main de chaque constat, puis les relations balayées (écarter les ancrages, en ajouter, épaissir la platine) ;
 - `tests/test_garde_corps_moteur.py` (110) : types, charges nommées et cas, géométrie (entraxes
   saisis, angles, mur, sans montant, pente), mécanique (console, poutre sur deux appuis et
   continue, limites), bibliothèque, vérification complète sous chaque cas, fixation sur la dalle
@@ -531,8 +546,11 @@ la décision à prendre.
    élastique en console reste bien plus sévère que le tronçon en T. *Décision* : écrire la simplification, ou adopter
    les motifs du Tab. 6.6.
 4. **Platine latérale, une bande pour toute la rangée (GC-E22).** Les chevilles vont par paires, une colonne de chaque
-   côté du montant ; le moteur met les n tendues dans UNE bande : σ_p = 69,9 N/mm² (44,6 %) au latéral par défaut,
-   35,0 (22,3 %) côté par côté. Sûr ; peut faire épaissir une platine. *Décision* (P-10).
+   côté du montant ; le moteur met les tendues dans UNE bande : σ_p = 69,9 N/mm² (44,6 %) au latéral par défaut,
+   35,0 (22,3 %) côté par côté. Du côté sûr À DEUX PAR RANGÉE seulement (mesuré le 23/12/2026 : le pic de la plaque vaut
+   0,49 à 0,78 fois ce taux ; divisé par deux, il ne le couvrirait plus, 0,98 à 1,57 fois) ; à quatre, ce paragraphe disait
+   « sûr » à tort : les colonnes éloignées étaient comptées au bras de la plus proche (corrigé, § 13). *Décision* (P-10),
+   toujours à prendre pour deux par rangée.
 5. **Couverture : géométrie et vent (GC-E24).** H = 500 mm sort « Conforme » (27 %) sans un mot ; l'ouverture entre
    barreaux n'est pas comparée à un maximum ; le vent sur un panneau plein n'est pas compté. C'est désormais écrit au §9
    (« Non calculé ») et dans la page Méthode. *Décision* : ajouter des avertissements (H < 1 000 mm, ouverture
@@ -568,7 +586,8 @@ Et les hypothèses que les corrections ont dû prendre, du côté sûr, à confi
    N·mm (0,184·q·L²) quand le module en écrit 48 800 : 12 % de sa résistance au lieu de 8 %.
 10. **Travées inégales en continue (GC-07)** : prises sur deux appuis (côté sûr) plutôt que résolues par les trois
     moments. *Décision* : la résolution exacte, si l'option sert.
-11. **Pince des chevilles (GC-09)** : 1,2·d₀ (d₀ = 14 mm) pour la platine d'acier ; la distance au bord du BÉTON
+11. **Pince des chevilles (GC-09)** : 1,2·d₀ pour la platine d'acier, d₀ tiré du nom de la cheville (§ 13 ; d₀ = 14 mm
+    quel que soit le nom, que ce point disait « du côté sûr », ne l'était plus dès M16) ; la distance au bord du BÉTON
     (c_min de l'ETA) n'est pas contrôlée. *Décision* : un champ c_min.
 12. **Flèche à la bascule L/x ↔ mm (GC-E15)** : la valeur est convertie pour garder la flèche admise du montant, à la longueur
     que le moteur emploie pour sa limite (24/12/2026, § 11 point 1). En mm, la même valeur vaut pour toutes les pièces : sur
@@ -647,7 +666,9 @@ ci-dessous).
 11. **Ce qui reste au registre des textes de dessin** (corpus complet du 23/12/2026) : 93 entrées, un seul lieu : l'indice
     z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
-    plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
+    plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides. Corrigé le 24/12/2026 (§ 13
+    déplaçait ces lignes, et une note de plus tombait dans ce cas) : un cinquième de ligne sous |f| (`note.formules`), plus aucun
+    indice caché ; les 93 entrées sortent du registre par leur outil, sur le corpus complet.
 
 ## 12 · Second audit du 23/12/2026 — charges, main courante, pièce d'angle, saisies, conclusion
 
@@ -680,6 +701,57 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
    moins au plus (deux travées de 0,97·s à côté de trois travées de s). Non changé.
 3. **L'ancien écran** (`modules/garde_corps.py`, la référence de parité) garde trois textes de l'ancienne règle : écarts
    assumés, nommés avec leur raison dans `tests/test_garde_corps_ecran.py` § 10.
+
+## 13 · Second audit du 23/12/2026 — la platine et ses ancrages
+
+Un second audit a recalculé la platine et ses ancrages par une plaque en éléments finis posée sur le béton (contact d'un
+seul côté, chacun des ancrages à sa raideur), puis à la main. Corrigé le 24/12/2026. Chaque constat a sa section, son
+recalcul à la main et sa relation générale dans `tests/test_garde_corps_ancrages.py`.
+
+### 13.1 · Ce qui change
+
+| Constat | La règle et sa clause | Avant → après |
+|---|---|---|
+| **Les ailes de la platine** (CORN-01, non conservatif) : la platine n'était vérifiée que de face ; écarter les ancrages d'un montant étroit faisait BAISSER son taux | dès que l'ancrage tendu est plus loin du nu latéral que du nu de face (m_y > m) : √(σ² + 3τ²) = √((3·N_t·m_y)² + 3·M²)/(b_p·t_p²) ≤ σ_lim ; le plus grand des deux taux. Équilibre de la platine au-delà du nu du montant ; EN 1993-1-8 §6.2.6.11 et Tab. 6.6 | 110 × 340 × 5, e_x 76, e_y 300 : « Conforme » 96 % → 199 % ; commerces, 120 × 340 × 7 : 84 → 186 % ; console murale C5, 150 × 250 × 6, e_y 200 : platine 17 → 115 % ; e_y de 100 à 300 mm (150 × (e_y + 50) × 8) : 54 à 36 % → 57 % partout |
+| **Quatre ancrages par rangée en latérale** (CORN-02, non conservatif) : partage égal Z/4, mais tous au bras de la colonne proche | F_t = Z/2, les deux colonnes voisines du montant ; b_eff sur ces deux-là ; les autres au cisaillement | C5, RHS 100×50×5, 200 × 290 × 8, N_Rd 10 : « Conforme » 89 % → 239 % (F_t 5,96 → 11,93 kN) |
+| **Trois ou quatre par rangée sur la dalle** (CORN-16, non conservatif) : partage égal Z/n sur une platine qui plie | F_t = Z/n_t, n_t les ancrages au droit du montant, sinon les plus proches de lui. EN 1992-4 §6.2.1 : le partage linéaire demande une platine rigide | 150 × 260 × 8, quatre à 70 mm, N_Rd 3 : 83 → 212 % ; trois à 100 mm, N_Rd 3,8 : 87 → 421 % ; commerces, quatre à 110 mm, N_Rd 5 : 87 → 231 % |
+| **Le levier d'une platine arrachée** (CORN-17, non conservatif) : consoles au mur | par côté F = N_t/2 et Q = F·(m²/2 − r)/(e·m + e²/3 + r) ≥ 0, r = E·b_p·t_p³/(24·k·e), k = 100 kN/mm par cheville ; F_t = Z/n + Q/2. EN 1993-1-8 §6.2.4 et Tab. 6.2 | murale C5, 150 × 250 × 6, e_y 200, N_Rd 2 : « Conforme » 68 % → 225 % (F_t 0,90 → 2,29 kN) ; platine neuve : F_t + 17 % |
+| **Le levier sous un moment** (CORN-17) : il n'était ni compté ni dit | « Platine souple … t_p ≥ … » quand m²/2 > 3·r, avec l'épaisseur qui l'écarte ; à l'écran et sous les ancrages dans la note | 150 × 250 × 8, e_y 200 : rien → « t_p ≥ 13 mm » |
+| **Le bras de la charge verticale en latérale** (CORN-18, non conservatif) : le cisaillement agit dans l'axe du montant, pas dans le plan du béton ; ce moment manquait | N_v·(t_p + h/2) au moment des ancrages et de la platine, N_v·h/2 à celui des cordons (z_R = h/2) ; même statique pour P₂ à un angle : P₂·(t_p + h/2)/(2·e_y) sur l'ancrage le plus tendu, et la platine fléchit sous lui (M_p = 2·F_t·m) | latéral neuf en cumul : ancrages 47,8 → 49,1 %, platine 44,6 → 45,9 % ; q_v 1 kN/m, N_Rd 4,5 : 95,6 → 101,8 % ; angle en mode P, RHS 100×60×5 : F_t + 6,2 %, platine 37,4 → 39,7 % |
+| **Le taux d'un autre montant** (CORN-10) : « Ancrages » et « Platine » lisaient un seul résultat, celui du plus fort des deux taux ; quand ils gouvernent à deux montants, l'un des deux était trop bas | deux résultats, `ancrage` et `flexion`, chacun avec son montant, son cas et ses efforts (`etat._garder_platine` ; au même taux, la platine garde le cas de ses ancrages) ; la fenêtre de calcul et la note nomment les deux montants | L latérale, commerces, N_Rd 15, V_Rd 4 : ancrages 57,4 % (M2) → 72,9 % (M5, l'angle) ; L, P = 1 kN : 14,3 → 35,8 % ; verdict inchangé |
+| **Le cisaillement seul** (CORN-12) : quand il gouverne les ancrages, son taux s'affichait sans la ligne qui le donne | η_v = F_v/V_Rd (F_v,Rd pour un boulon) écrit avec η_t et l'interaction, dès que F_v > 0. EN 1992-4 §7.2.2 ; EN 1993-1-8 Tab. 3.4 | console de 60 mm, q_v 2 kN/m, V_Rd 3 : « 23 % — 0,13 ≤ 1,00 » → « Cisaillement 0,45 ≤ 2,0 kN », 22,5 % ; aucun taux ne change |
+| **Le trou d'une cheville** (CORN-14, non conservatif) : 14 mm quel que soit le nom saisi | d₀ tiré du diamètre écrit dans le nom (M8 à M36) : d + 2 mm (EN 1992-4 tableau 6.1), jamais moins que le jeu normal de la bibliothèque ; sans diamètre lisible, M12 et 14 mm. Les pinces, les trous qui mordent le cordon et les dessins le lisent (`fixation.percage`) ; « trou de 14 mm » s'écrit à côté du nom, à l'écran et dans la note | « cheville M16 », pince de 17 mm : acceptée → refusée (17 < 21,6 mm) ; M20 : < 26,4 mm ; M12 inchangé |
+
+Le garde-corps neuf : la platine passe de 34,5 à 36,5 % (ses ailes ; t_req 5,87 → 6,04 mm) ; sa soudure (59 %), ses
+ancrages (55 %) et son verdict (78 %, les barreaux) ne bougent pas. En latérale à deux par rangée, rien ne bouge
+(ancrages 48 %, platine 45 %). Murale neuve : platine 3,1 → 3,3 %.
+
+La note écrit ces vérifications sans s'allonger : les efforts « (service) » en un mot, F_adm, F_v et V_Rd/γ_F à mi-colonne.
+Sur les 240 états de la grille, 152 tiennent en deux pages (147 avant) ; aucun ne passe de deux à trois.
+
+### 13.2 · Le modèle et ses limites
+
+1. **Les ailes se tordent, elles ne fléchissent presque pas.** Sous un moment, le béton équilibre l'ancrage à la même
+   distance du montant : la plaque montre 71 à 95 % de M/2 en TORSION dans chaque aile. τ = M/(b_p·t_p²) est la torsion
+   plastique d'un rectangle mince sous M/2. « F_t × bras » (la flexion vers l'ancrage) donnerait jusqu'à 3,5 fois la
+   contrainte de la coupe : écartée. Sur 45 platines ordinaires, la règle refuse les six dont toute la coupe est dépassée,
+   n'en refuse aucune de juste, et les pics locaux qu'elle laisse (deux sur onze) restent en coin de montant.
+2. **Une platine arrachée fléchit pour de bon** : σ = 6·(N_t/2)·m_y/(b_p·t_p²), sans compter l'appui de son bord, qui la
+   soulage (115 % annoncés pour 58 à 67 % dans la plaque) : du côté sûr.
+3. **Les ancrages qui tirent.** Montant étroit : la plaque donne 0,67 à 0,81 fois l'effort de la règle (0,90 à 0,93 en
+   latérale). Trois ancrages au droit d'un montant de 100 mm se partagent Z (la plaque : 0,89·Z/3) : le partage égal, juste
+   là, est gardé. Un équilibre complet : ce que les ancrages éloignés prendraient en plus est de la réserve.
+4. **La raideur k = 100 kN/mm par cheville** est du côté sûr (une cheville courante en fait 15 à 60) et n'est pas saisie. Sur
+   les platines arrachées essayées, la règle vaut 0,98 à 1,35 fois la plaque avec des chevilles de 30 kN/mm, 0,85 à 1,1 fois
+   avec des chevilles de 100 kN/mm. Un BOULON est plus raide encore : pris rigide (r = 0), 1,07 à 1,4 fois la plaque.
+5. **Sous un moment, le levier n'est pas dans F_t.** Le bras court z = e_x/2 + h_p/2 garde 20 à 35 % de réserve sur une
+   platine raide ; au-delà de m²/2 = 3·r, le levier la mange. Sur 150 platines tirées au sort : 77 averties, dont 59 où la
+   cheville la plus tendue dépasse F_t (jusqu'à 2,5 fois) ; 73 non averties, la pire à 1,13·F_t (chevilles de 100 kN/mm).
+   Une console au mur fléchie ET arrachée : jusqu'à 1,25 fois la règle, et l'avertissement le dit.
+6. Une seule platine, deux sens : le levier se prend dans le sens où l'ancrage est le plus loin du montant (vers ses ailes
+   ou de face, F_t = (Z + Q)/n). Dans l'autre sens, la formule rate une platine haute et étroite (la plaque : 1,9 à 3,1 fois).
+7. **Le bras du cisaillement SUR LA DALLE n'est pas ajouté** : H se mesure du dessus de la platine, P·t_p manque donc au
+   moment des ancrages (0,9 % au garde-corps neuf, 10 mm sur 1 100). Au mur, e se mesure du mur : rien ne manque.
 
 ## 14 · Second audit du 23/12/2026 — la soudure du montant
 

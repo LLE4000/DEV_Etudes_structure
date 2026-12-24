@@ -845,13 +845,13 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         s = fx["soudure"]
         elements.append(("soudure", f"Soudure · {FX.texte_soudure(cas['fixation']['soudure'])}", s["taux"], s["critere"], s))
     if fx.get("platine"):
-        pl = fx["platine"]
+        an, pl = fx["ancrage"], fx["flexion"]           # chacun sur SON montant et sous SON cas (``_garder_platine``)
         if pl.get("taux_max") is not None:
-            elements.append(("ancrage", f"{LIBELLES['ancrage']} · {FX.texte_ancrage(cas['fixation']['ancrage'], court=True)}", pl["taux_boulons"],
-                             "traction" if pl["taux_t"] >= max(pl["taux_v"], pl["inter"]) else ("cisaillement" if pl["taux_v"] >= pl["inter"] else "interaction"), pl))
+            elements.append(("ancrage", f"{LIBELLES['ancrage']} · {FX.texte_ancrage(cas['fixation']['ancrage'], court=True)}", an["taux_boulons"],
+                             "traction" if an["taux_t"] >= max(an["taux_v"], an["inter"]) else ("cisaillement" if an["taux_v"] >= an["inter"] else "interaction"), an))
             nom_pl = (f"Platine latérale {AF.saisie(pl['lp'])} × {AF.saisie(pl['bp'])} × {AF.saisie(pl['tp'])}" if pl.get("mode") == FX.LATERALE
                       else f"Platine {AF.saisie(pl['bp'])} × {AF.saisie(pl['lp'])} × {AF.saisie(pl['tp'])}")
-            elements.append(("platine", nom_pl + " · flexion", pl["taux_platine"], "flexion", pl))
+            elements.append(("platine", f"{nom_pl} · {pl['critere_platine']}", pl["taux_platine"], pl["critere_platine"], pl))
     # les messages de la fixation (refus de la soudure ou de la platine, avertissements), une fois chacun (GC-E01, GC-E05, GC-E18)
     for msg in fx.get("messages", []):
         if msg not in out["messages"]:
@@ -923,8 +923,13 @@ def _cas_fixation(v: Dict, systeme: str, cumul: bool, sec: Dict):
 # écrit ses composantes signées dans SON repère (M_x = −…), le même nombre.
 def _txt_efforts(N_trac: float, V: float, M: float, g: float) -> str:
     n_txt = (f"N = {AF.effort(abs(_kn(N_trac)) * g, 2)} kN (" + ("traction" if N_trac > 0 else "compression") + ")") if abs(N_trac) > 0.5 else "N = 0,00 kN"
-    return (f"{n_txt}, V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m"
-            + (" (efforts de calcul)" if g != 1.0 else " (efforts de service)"))
+    return f"{n_txt}, V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m" + _nature(g)
+
+
+def _nature(g: float) -> str:
+    """« (service) » ou « (calcul) » après des efforts : en un mot, la ligne de la note tient sur UNE ligne (24/12/2026 :
+    « (efforts de service) » en prenait une de plus, et une vérification ajoutée au bloc ANCRAGE l'aurait passé en page 3)."""
+    return " (calcul)" if g != 1.0 else " (service)"
 
 
 def _garder(res: Dict, cle: str, r: Dict, taux_cle: str, refus: List[Dict]) -> None:
@@ -934,6 +939,19 @@ def _garder(res: Dict, cle: str, r: Dict, taux_cle: str, refus: List[Dict]) -> N
         refus.append(r)
     elif res[cle] is None or r[taux_cle] > (res[cle].get(taux_cle) or 0):
         res[cle] = r
+
+
+def _garder_platine(res: Dict, r: Dict, refus: List[Dict]) -> None:
+    """La platine et ses ancrages, chacun à SON pire montant et SON pire cas : ``ancrage`` (le plus grand taux des ancrages),
+    ``flexion`` (le plus grand taux de la platine) ; ``platine``, le plus chargé des deux, pour les dessins (audit du
+    23/12/2026, CORN-10 : ce seul résultat servait aux deux lignes, « Ancrages 14 % » affichés pour 36 % au montant d'angle)."""
+    if r.get("taux_max") is None:
+        refus.append(r)
+        return
+    for cle, taux_cle in (("platine", "taux_max"), ("ancrage", "taux_boulons"), ("flexion", "taux_platine")):
+        _garder(res, cle, r, taux_cle, refus)
+    if res["ancrage"]["taux_platine"] >= res["flexion"]["taux_platine"]:
+        res["flexion"] = res["ancrage"]           # au même taux (q_v ne change pas les ailes), le cas des ancrages : UN gouvernant dans la note
 
 
 def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> Dict:
@@ -946,11 +964,11 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
             if m.startswith("Refus"):
                 refus.append("Refus : soudure — " + m[len("Refus : "):] if m.startswith("Refus : ") else "Refus : soudure — " + m)
     for pl in refus_p[:1]:
-        res["platine"] = pl
+        res["platine"] = res["ancrage"] = res["flexion"] = pl
         refus += [m for m in pl.get("messages", []) if m.startswith("Refus")]
-    for r in (res.get("soudure"), res.get("platine")):
+    for r in (res.get("soudure"), res.get("ancrage"), res.get("flexion")):
         for m in (r or {}).get("messages", []):
-            if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m):
+            if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m or m.startswith(FX.PLATINE_SOUPLE)):
                 msgs.append(("Soudure : " if r is res.get("soudure") else "") + m)
     # les RÉSERVES de la soudure (ses contrôles qui ne sont pas « ok » : une disposition à vérifier, une donnée qui manque —
     # acier.soudures.controles, 03/12/2026), dites comme ses messages ; avant, seul « DÉPASSÉ » passait
@@ -996,7 +1014,7 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
     fx = cas["fixation"]
     typ = fx.get("type", "platine")
     systeme = out["geometrie"]["systeme"]
-    res: Dict = {"type": typ, "libelle": piece_fixee(FX.TYPES[typ], systeme), "soudure": None, "platine": None, "taux_max": None, "statut": None,
+    res: Dict = {"type": typ, "libelle": piece_fixee(FX.TYPES[typ], systeme), "soudure": None, "platine": None, "ancrage": None, "flexion": None, "taux_max": None, "statut": None,
                  "messages": [], "reste": None}
     if typ == "scellee" and not out["geometrie"].get("sans_montant"):
         res["reste"] = piece_fixee(RESTE_SCELLE, systeme)
@@ -1034,10 +1052,10 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
             s.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": _txt_efforts(N_trac, V, M, g), "V_cas": V * g, "N_cas": -N_trac * g, "M_cas": M * g})
             _garder(res, "soudure", s, "taux", refus_s)
             if typ == "platine":
-                pl = FX.platine_boulonnee(M, -N_trac, V, hp, fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy, soud.get("jonction", "angle"),
-                                          fy_platine(meth))
+                pl = FX.platine_boulonnee(M, -N_trac, V, hp, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
+                                          soud.get("jonction", "angle"), fy_platine(meth))
                 pl.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": _txt_efforts(N_trac, V, M, g)})
-                _garder(res, "platine", pl, "taux_max", refus_p)
+                _garder_platine(res, pl, refus_p)
     _conclure_fixation(res, refus_s, refus_p)
     if typ == "soudee":
         res["reste"] = (f"Plat existant et ses ancrages à vérifier séparément : ils reçoivent au plus, par {'console' if systeme == 'mur' else 'montant'}, "
@@ -1050,9 +1068,13 @@ def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, so
     """La platine latérale de CHAQUE montant (GC-01) : la soudure longitudinale (C8) et le couple d'ancrages sous chaque cas
     de charge — l'arrachement P₁ (normal à la platine) à y_P au-dessus du centre de la platine (y_P = H_post + b_p/2 pour les
     charges de la main courante ; la hauteur de leur résultante + b_p/2 pour celles du remplissage), le cisaillement vertical
-    N_v et horizontal P₂ (angle)."""
+    N_v et horizontal P₂ (angle).
+    (Audit du 23/12/2026, CORN-18) Ces deux cisaillements agissent dans l'AXE du montant, à h/2 du plan des cordons et à
+    t_p + h/2 du nez de dalle : N_v·(t_p + h/2) s'ajoute au moment des ancrages et de la platine, P₂·(t_p + h/2) tire une
+    colonne d'ancrages, et la soudure reçoit les deux par son point d'application (z_R = h/2) — ils n'étaient pas comptés."""
     fx = cas["fixation"]
     bp = float(fx["platine"].get("bp") or 150.0)
+    h2 = float(sec["h"] or sec["d"]) / 2
     refus_s, refus_p = [], []
     for v in elements:
         H_post = v["H"]
@@ -1060,17 +1082,18 @@ def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, so
             p1, p2, nv = e["P1"], e["P2"], e["N"]
             y_P = (e["M1"] / p1 if p1 > 0 else (e["M2"] / p2 if p2 > 0 else H_post)) + bp / 2
             lab = e["cas"]
-            M, Mz, V = p1 * y_P, p2 * y_P, math.hypot(nv, p2)
+            M, My, Mz, V = p1 * y_P + nv * (tp + h2), p2 * (tp + h2), p2 * y_P, math.hypot(nv, p2)
             cas_s = FX.cas_soudure_laterale(sec, _kn(p1) * g, _kn(p2) * g, _kn(nv) * g, y_P, soud, bp, tp, meth, ac["nuance"])
+            cas_s["params"]["zR"] = h2
             s = FX.verifier_soudure(cas_s)
             txt = (f"P = {AF.effort(_kn(p1) * g, 2)} kN (arrachement), V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m"
-                   + (" (efforts de calcul)" if g != 1.0 else " (efforts de service)"))
+                   + _nature(g))
             s.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": txt, "V_cas": V * g, "N_cas": -p1 * g, "M_cas": M * g})
             _garder(res, "soudure", s, "taux", refus_s)
             pl = FX.platine_laterale(M, p1, V, Mz, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
-                                     soud.get("jonction", "angle"), fy_platine(meth))
-            pl.update({"cas_charge": lab, "element": v["nom"], "y_P": y_P, "efforts_txt": txt})
-            _garder(res, "platine", pl, "taux_max", refus_p)
+                                     soud.get("jonction", "angle"), fy_platine(meth), My)
+            pl.update({"cas_charge": lab, "element": v["nom"], "y_P": y_P, "h_post": 2 * h2, "N_v": nv * g, "P2": p2 * g, "efforts_txt": txt})
+            _garder_platine(res, pl, refus_p)
     return _conclure_fixation(res, refus_s, refus_p)
 
 

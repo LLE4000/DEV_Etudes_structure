@@ -151,8 +151,9 @@ chk("… ACIER (S235, fy = 235, fu = 360, E = 210 000), VÉRIFICATION (à l'ELS,
     "ACIERS235·fy=235N/mm²·fu=360N/mm²·E=210000N/mm²" in s1 and "MÉTHODE" not in s1
     and "VÉRIFICATIONàl'ELS,chargesdeservicesanscoefficient:σ≤σadm=fy/1,5=156,7N/mm²·τ≤τadm=σadm/3=90,5N/mm²·σeq=σ2+3τ2≤σadm·flèche≤H/100(montants),L/100(lisses,barreaux)·soudurek=100kg/(mm·cm)·ancrages:résistancesdecalcul/γF=1,5" in s1
     and "=160N/mm²" not in s1 and "=90N/mm²" not in s1)
-chk("… FIXATION : platine boulonnée, cordon a = 4 mm, platine 150 × 150 × 10, 2 × 2 chevilles M12, ex = 100, ey = 100",
-    "FIXATIONplatineboulonnée·soudurecordond'anglea=4mm·platine150×150×10mm·2×2chevillesM12(NRd9kN,VRd12kN),rangéesàex=100mm,ey=100mm" in s1)
+# (la suite suit, audit du 23/12/2026, CORN-14) le trou de la platine, tiré du nom de la cheville, s'écrit à côté : « M12, trou de 14 mm »
+chk("… FIXATION : platine boulonnée, cordon a = 4 mm, platine 150 × 150 × 10, 2 × 2 chevilles M12, trou de 14 mm, ex = 100, ey = 100",
+    "FIXATIONplatineboulonnée·soudurecordond'anglea=4mm·platine150×150×10mm·2×2chevillesM12,troude14mm(NRd9kN,VRd12kN),rangéesàex=100mm,ey=100mm" in s1)
 chk("tableau des QUATRE CHARGES : le symbole et la valeur sur la première ligne, le nom DESSOUS, l'origine en dessous",
     "qh 0,50 kN/m charge linéaire horizontale sur la main courante A · habitation — Tab. 6.12 EN 1991-1-1, valeur recommandée" in p1
     # (second audit, 23/12/2026 — suit : « Qkv, à confirmer » était le nom d'une charge ponctuelle, et « Qkh,2 » s'écrit Qk,h2)
@@ -214,17 +215,23 @@ chk("3 · BARREAUX — Plat 30×8, η 78 % (déversement, GC-13 : 99/(0,811 × 1
 # (03/12/2026, constat 3 du cahier — le harnais suit : les coins du tube soudé sont EXACTS, quatre quarts de cercle au lieu
 # de seize cordes : 233,2/392,4 = 59,4 % → 232,5/392,4 = 59,3 %)
 chk("4 · ANCRAGE — platine boulonnée, η 59 %, le cas et les efforts en pied (virgules françaises), SOUDURE — C6, θ = 270,0°, DÉTAIL P. 2 (K2.6 : avant « C6 DU MODULE SOUDURES, Θ »), η = |f|/Fadm = 59,3 %",
-    "η59%4·ANCRAGE—platineboulonnée" in s1 and "Gouverne : cas 1 · qh seule · en pied du montant M2 : N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (efforts de service)" in p1
+    # (la suite suit, audit du 23/12/2026) la nature des efforts en un mot, « (service) » au lieu de « (efforts de service) » : la ligne tient
+    "η59%4·ANCRAGE—platineboulonnée" in s1 and "Gouverne : cas 1 · qh seule · en pied du montant M2 : N = 0,00 kN, V = 0,45 kN, M = 0,495 kN·m (service)" in p1
     # (le harnais suit, GC-01 / GC-10) la fixation est vérifiée sur chaque montant : la ligne nomme celui qui gouverne (M2)
     and "SOUDURE—C6,θ=270,0°,DÉTAILP.2" in s1 and "MODULE" not in s1 and "η = |f|/Fadm = 232,5/392,4 = 59,3 %" in p1)
 i_a = s1.index("4·ANCRAGE")
 bloc_a = s1[i_a:]
-chk("… puis ANCRAGES — EFFORTS (z, Z, Ft = Z/n, Fv), ANCRAGES — RÉSISTANCES ET TAUX (NRd/γF, ηinter, ηt), PLATINE EN FLEXION (m, beff, Mp, σp, treq, ηp), dans cet ordre",
+# (la suite suit, audit du 23/12/2026, CORN-01) les ailes de la platine s'écrivent sous σp (σailes = √3·M/(bp·tp²) = 57,2 N/mm²) et gouvernent :
+# treq = √(√3·M/(bp·σadm)) = 6,0 mm (avant 5,9, de face), ηailes = 36,5 % (avant ηp = 54,1/156,7 = 34,5 %)
+chk("… puis ANCRAGES — EFFORTS (z, Z, Ft = Z/n, Fv), ANCRAGES — RÉSISTANCES ET TAUX (NRd/γF, ηinter, ηt), PLATINE EN FLEXION, AILES EN TORSION (m, beff, Mp, σp, σailes, treq, ηailes), "
+    "dans cet ordre",
     bloc_a.index("SOUDURE—") < bloc_a.index("ANCRAGES—EFFORTS") < bloc_a.index("ANCRAGES—RÉSISTANCESETTAUX") < bloc_a.index("PLATINEENFLEXION")
-    and all(k in p1 for k in ("z = ex/2 + hp/2 = 100/2 + 50/2 = 75 mm", "Ft = Z/n = 6,6/2 = 3,3 kN", "NRd/γF = 6 kN", "σp = 6·Mp/ beff·t2p = 6 × 0,1351 × 106/ 150 × 102 = 54,1 N/mm²", "treq = 6·Mp/ beff·σadm", "ηp = σp/σadm = 54,1/156,7")) and "σlim" not in p1)
+    and all(k in p1 for k in ("z = ex/2 + hp/2 = 100/2 + 50/2 = 75 mm", "Ft = Z/n = 6,6/2 = 3,3 kN", "NRd/γF = 6 kN", "σp = 6·Mp/ beff·t2p = 6 × 0,1351 × 106/ 150 × 102 = 54,1 N/mm²", "ηailes = σailes/σadm = 57,2/156,7 = 36,5 %"))
+    and "PLATINEENFLEXION,AILESENTORSION" in bloc_a and "σailes=3·M/bp·t2p=3×0,495×106/150×102=57,2N/mm²" in bloc_a and "treq=√3·M/bp·σadm=" in bloc_a and "σlim" not in p1)
 chk("l'ordre 1, 2, 3, 4 est celui de la lecture", s1.index("1·MONTANT") < s1.index("2·MAINCOURANTE") < s1.index("3·BARREAUX") < s1.index("4·ANCRAGE"))
 chk("RÉCAPITULATIF : montant, main courante, barreaux, soudure, chevilles (sans la parenthèse des résistances), platine, chacun avec son cas", "RÉCAPITULATIF" in s1
-    and all(k in p1 for k in ("Main courante · RHS 50×30×3", "Barreaux · Plat 30×8", "Soudure · cordon d'angle a = 4 mm", "Ancrages · 2 × 2 chevilles M12", "Platine 150 × 150 × 10 · flexion"))
+    # (la suite suit, CORN-01) le critère qui gouverne la platine : « torsion » (de ses ailes), avant « flexion »
+    and all(k in p1 for k in ("Main courante · RHS 50×30×3", "Barreaux · Plat 30×8", "Soudure · cordon d'angle a = 4 mm", "Ancrages · 2 × 2 chevilles M12", "Platine 150 × 150 × 10 · torsion"))
     and "Chevilles / boulons" not in p1 and p1.count("qh seule") >= 7 and "3 · Qr seule" in p1)
 chk("CONCLUSION : taux maximal 78 % (GC-13 : les barreaux au déversement), le cas gouvernant, porte les charges, masse indicative", "CONCLUSION" in s1 and "Taux maximal 78 %" in p1
     and "(déversement, cas 3 · Qr seule)" in p1

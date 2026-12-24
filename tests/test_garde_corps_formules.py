@@ -138,7 +138,12 @@ chk("les limites de l'ELS sont DÉRIVÉES de la nuance (σ_adm = f_y/1,5 = 156,7
 chk("en ELS les limites s'appellent σ_adm et τ_adm ; en Eurocode σ_lim et τ_lim (σ_eq/σ_lim, et la ligne σ_lim = f_y/γ_M0)",
     "τ/τ_adm" in txt and "σ_eq/σ_adm" in txt and "σ_eq/σ_lim" in txtE and "σ_lim = f_y/γ_M0" in txtE)
 libs_p = [lib for lib, _ in t["platine"]["groupes"]]
-chk("platine : trois groupes — ancrages (efforts), ancrages (résistances et taux), platine en flexion", libs_p == [FO.ANCRAGES_EFFORTS, FO.ANCRAGES_RESISTANCES, FO.PLATINE_FLEXION], str(libs_p))
+# (la suite suit, audit du 23/12/2026, CORN-01) la platine par défaut travaille aussi par ses ailes : le titre du groupe le dit
+chk("platine : trois groupes — ancrages (efforts), ancrages (résistances et taux), platine en flexion, ailes en torsion",
+    libs_p == [FO.ANCRAGES_EFFORTS, FO.ANCRAGES_RESISTANCES, FO.PLATINE_FLEXION + ", ailes en torsion"], str(libs_p))
+tF = FO.toutes(ET.verifier(cas(fixation={"ancrage": {**FX.fixation_defaut()["ancrage"], "ey": 80.0}})))
+chk("platine aux ancrages serrés (e_y 80 : m_y = m) : de face seulement, le groupe « Platine en flexion » et η_p",
+    [lib for lib, _ in tF["platine"]["groupes"]] == [FO.ANCRAGES_EFFORTS, FO.ANCRAGES_RESISTANCES, FO.PLATINE_FLEXION] and tF["platine"]["subs"][-1].nom == "η_p")
 chk("les autres cas sont aussi donnés en liste (libellé, taux)", t["montant"]["cas_taux"] and t["montant"]["cas_taux"][0][0] == "cas 2 · q_v seule" and 0 < t["montant"]["cas_taux"][0][1] < 0.1)
 tL = FO.toutes(ET.verifier(cas(geometrie={"forme": "L"})))
 chk("montant d'angle : P₂ et M₂ sans mention entre parenthèses (le titre du bloc dit l'angle), V₁ et V₂ nommés, τ sur la direction qui gouverne (V₂/A_v,y), f₁, f₂ et f_rés",
@@ -172,18 +177,26 @@ chk("barreau : M, V, σ = M/W_el, τ = V/A_v, σ_eq, f — V et τ écrits (ils 
 tLi = FO.toutes(ET.verifier(cas("lisses", geometrie={"forme": "L"}, montant={"section": {"nom": "RHS 60x40x3"}}, lisse={"appuis": "continue"})))
 txtLi = "\n".join(FO.rendre(s) for s in tLi["barre"]["subs"])
 chk("lisse intermédiaire : σ = M/W_el,z, τ = V/A_v,y, f sur I_z (axe faible, h vertical)", "σ = M/W_el,z = " in txtLi and "τ = V/A_v,y = " in txtLi and "48·E·I_z" in txtLi)
+# (la suite suit, audit du 23/12/2026, CORN-01) le taux de la platine par défaut est celui de ses ailes ; de face (e_y 80), η_p comme avant
 chk("la limite de la platine porte le nom de la méthode : σ_adm à l'ELS, σ_lim en Eurocode",
-    "η_p = σ_p/σ_adm = " in "\n".join(FO.rendre(s) for s in tB["platine"]["subs"]) and "η_p = σ_p/σ_lim = " in "\n".join(FO.rendre(s) for s in FO.toutes(ET.verifier(cas(methode={"mode": "eurocode"})))["platine"]["subs"]))
+    "η_ailes = σ_ailes/σ_adm = " in "\n".join(FO.rendre(s) for s in tB["platine"]["subs"])
+    and "η_ailes = σ_ailes/σ_lim = " in "\n".join(FO.rendre(s) for s in FO.toutes(ET.verifier(cas(methode={"mode": "eurocode"})))["platine"]["subs"])
+    and "η_p = σ_p/σ_adm = " in "\n".join(FO.rendre(s) for s in tF["platine"]["subs"]))
 
 # ---- lot A, deuxième passe (S4) : l'épaisseur requise de la platine, à la limite de SA f_y
-c15 = cas(charges={"categorie": "perso", "qh": 4.2}, fixation={**FX.fixation_defaut(), "platine": {**FX.fixation_defaut()["platine"], "tp": 15.0}})
-r15 = ET.verifier(c15)
-s15 = next(s for s in FO.toutes(r15)["platine"]["subs"] if s.nom == "t_req")
+def t_req_ecrit(ey, **kw):
+    r = ET.verifier(cas(fixation={"platine": {**FX.fixation_defaut()["platine"], "tp": 15.0}, "ancrage": {**FX.fixation_defaut()["ancrage"], "ey": ey}}, **kw))
+    return next(s for s in FO.toutes(r)["platine"]["subs"] if s.nom == "t_req")
+
+
+# (la suite suit, audit du 23/12/2026, CORN-01) de face (ancrages à e_y 80) : 17,40 mm comme avant ; à 100, les ailes gouvernent : 17,89 mm
+s15, s15a = (t_req_ecrit(ey, charges={"categorie": "perso", "qh": 4.2}) for ey in (80.0, 100.0))
 s10 = next(s for s in FO.toutes(ET.verifier(cas()))["platine"]["subs"] if s.nom == "t_req")
-chk("S4 · platine de 15 mm, t_req = 17,4 mm : la formule écrit σ_adm(t_req) = 150 (f_y 225 à 17 mm) et redonne le moteur ; "
+chk("S4 · platine de 15 mm, t_req = 17,4 mm (de face), 17,9 mm (ses ailes) : la formule écrit σ_adm(t_req) = 150 (f_y 225 à 17 mm) et redonne le moteur ; "
     "la platine par défaut garde σ_adm (156,7)",
-    FO.verifier(s15)[0] and s15.vals["lim"] == ("σ_adm(t_req)", 150.0) and abs(s15.res - 17.40) < 0.005
-    and s10.vals["lim"][0] == "σ_adm" and FO.verifier(s10)[0], (FO.rendre(s15), FO.rendre(s10)))
+    FO.verifier(s15)[0] and s15.vals["lim"] == ("σ_adm(t_req)", 150.0) and abs(s15.res - 17.40) < 0.005 and "6·M_p/(b_eff" in FO.rendre(s15)
+    and FO.verifier(s15a)[0] and s15a.vals["lim"] == ("σ_adm(t_req)", 150.0) and abs(s15a.res - 17.89) < 0.005 and "√3·M/(b_p" in FO.rendre(s15a)
+    and s10.vals["lim"][0] == "σ_adm" and FO.verifier(s10)[0], (FO.rendre(s15), FO.rendre(s15a), FO.rendre(s10)))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

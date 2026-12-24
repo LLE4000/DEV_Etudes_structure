@@ -439,7 +439,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
                 s5 += L2(("boulon", C.choix(["fixation", "ancrage", "boulon"], an.get("boulon"), [(b, b) for b in FX.boulons()]), ""),
                          ("classe", C.choix(["fixation", "ancrage", "classe"], an.get("classe"), [(c, c) for c in FX.classes()]), ""))
             else:
-                s5 += (L("Cheville", C.texte(["fixation", "ancrage", "nom"], an.get("nom"), "désignation"), full=True)
+                # (audit du 23/12/2026, CORN-14) le trou de la platine vient du diamètre écrit dans le nom : il se lit à côté
+                s5 += (L(f"Cheville, {FX.texte_trou(an)}", C.texte(["fixation", "ancrage", "nom"], an.get("nom"), "désignation"), full=True)
                        + L("traction, par cheville", C.num(["fixation", "ancrage", "NRd"], an.get("NRd"), "kN"), "N<sub>Rd</sub>",
                            "Valeur de calcul en traction de l'ETA, pour le béton et la profondeur du projet.")
                        + L("cisaillement, par cheville", C.num(["fixation", "ancrage", "VRd"], an.get("VRd"), "kN"), "V<sub>Rd</sub>"))
@@ -540,7 +541,8 @@ def _blocs(res: Dict) -> Dict:
 
 
 NOMS_TAUX = {"η_eq": "Contrainte équivalente", "η_τ": "Cisaillement", "η_f": "Flèche", "η_σ": "Contrainte", "η_t": "Ancrages · traction",
-             "η_v": "Ancrages · cisaillement", "η_inter": "Ancrages · traction et cisaillement", "η_p": "Platine · flexion", "η_LT": "Déversement"}
+             "η_v": "Ancrages · cisaillement", "η_inter": "Ancrages · traction et cisaillement", "η_p": "Platine · flexion", "η_ailes": "Platine · ailes",
+             "η_LT": "Déversement"}
 UNITES = {"σ": "N/mm²", "τ": "N/mm²", "f": "mm", "F": "kN", "N": "kN", "V": "kN", "|": "N/mm"}
 
 
@@ -627,8 +629,8 @@ def _optimaux(cas: Dict) -> Dict[str, Dict]:
 # le critère d'une ligne du résultat, en court (le tableau de la fenêtre de calcul garde le nom entier)
 CRITERES_COURTS = {"Contrainte équivalente": "σ<sub>éq</sub>", "Cisaillement": "τ", "Flèche": "Flèche", "Contrainte": "σ",
                    "Ancrages · traction": "Traction", "Ancrages · cisaillement": "Cisaillement",
-                   "Ancrages · traction et cisaillement": "Traction et cisaillement", "Platine · flexion": "Flexion", "Cordons de soudure": "Cordons",
-                   "Déversement": "Déversement"}
+                   "Ancrages · traction et cisaillement": "Traction et cisaillement", "Platine · flexion": "Flexion", "Platine · ailes": "Ailes",
+                   "Cordons de soudure": "Cordons", "Déversement": "Déversement"}
 TITRES_CALCUL = {"montant": "Montant principal", "lisse": "Main courante", "barreau": "Remplissage", "console": "Console",
                  "platine": "Fixation · platine et ancrages", "soudure": "Soudure du montant sur la platine"}
 

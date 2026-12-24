@@ -278,11 +278,14 @@ finally:
 chk("mutation « la page de suite oubliée dans la note entière » : la note est refusée (le débordement est relevé), jamais tronquée",
     not r_sans["ok"] and "ne tient pas" in r_sans["erreur"], r_sans.get("erreur"))
 vrai_disp = NC.disposition
+# (la suite suit, audit du 23/12/2026) la mutation « toujours serrée » ne se voyait que par la page de suite de G3, perdue avec elle ;
+# G3 tient désormais en deux pages : un quatrième garde-corps, scellé, dont la note est en taille NORMALE (aucun des trois ne l'est)
+e4 = faire(("+", None), (["nom"], "G4 Scellé"), (["fixation", "type"], "scellee"), base=e)
 for k, nom_k in NT.VARIANTES:
     NC.disposition = lambda NT_, calc, doc_meta, brouillon, k=k: (k, (), [])
     try:
-        _, mut, ks = O.note_et_tailles(G, e, INFOS)
-        rouge = O.controle_identite(G, e, INFOS, mut, ks) != []
+        _, mut, ks = O.note_et_tailles(G, e4, INFOS)
+        rouge = O.controle_identite(G, e4, INFOS, mut, ks) != []
     except AssertionError as err:      # la taille normale fait déborder G3 : la note est refusée — rouge aussi
         rouge, ks = "ne tient pas" in str(err), str(err)[:80]
     finally:

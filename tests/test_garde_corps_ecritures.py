@@ -75,9 +75,10 @@ def tout(e) -> str:
 print("\n=== 1. K4.4/K5.3b · la saisie relue telle que saisie (écran, dessins, note) ===")
 e = etat(("fixation/platine/tp", "10,5"))
 ec, nt = ecran(e), note(e)
+# (la suite suit, audit du 23/12/2026, CORN-01) la torsion des ailes gouverne la platine par défaut : « · torsion » au récapitulatif
 chk("t_p = 10,5 : « Platine 150 × 150 × 10.5 » (écran, dessin, note) et « t p = 11 mm » → « 10,5 », partout",
     "Platine 150 × 150 × 10,5" in ec["resultat"] and "Platine 150 × 150 × 10,5 · 4 chevilles M12" in ec["vues"]
-    and "t p = 10,5 mm" in ec["volets"] and "Platine 150 × 150 × 10,5 · flexion" in nt[0] and "tp = 10,5 mm" in nt[0]
+    and "t p = 10,5 mm" in ec["volets"] and "Platine 150 × 150 × 10,5 · torsion" in nt[0] and "tp = 10,5 mm" in nt[0]
     and "Platine 150 × 150 × 10,5 · 4 chevilles M12" in nt[1] and "10.5" not in " ".join(list(ec.values()) + nt)
     and "t p = 11 mm" not in ec["volets"] and "tp = 11 mm" not in nt[0], (ec["resultat"][:300], nt[0][:200]))
 e = etat(("geometrie/pente", "30,5"))

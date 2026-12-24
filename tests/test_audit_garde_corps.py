@@ -136,8 +136,11 @@ print("\n=== GC-03 / GC-E02 · la platine tirée : l'enveloppe M/e_x + N_t/2 (no
 r03 = ET.verifier(cas("murale", charges={"categorie": "C5"}))
 p03 = r03["fixation"]["platine"]
 z03 = next(s for s in FO.platine(r03)["subs"] if s.nom == "Z")
-chk("GC-03 · murale C5, cas 1 (M = 0, N_t = 2,7 kN) : Z = 900 → 1350 N (N_t/2), F_t = 450 → 675 N, η_t 7,5 → 11,25 % ; la ligne Z de la note se ré-évalue (False → True)",
-    p03["cas_charge"] == "1" and pres(p03["Z"], 1350.0) and pres(p03["Ft"], 675.0) and pres(p03["taux_t"], 0.1125) and FO.verifier(z03)[0], (p03["Z"], FO.verifier(z03)))
+# (la suite suit, audit du 23/12/2026, CORN-17) la platine arrachée fait levier : Q = 1350·(40,475²/2 − 525)/(25·40,475 + 25²/3 + 525) = 227 N,
+# F_t = 675 + 227/2 = 789 N, 13,1 % (Z ne change pas)
+chk("GC-03 · murale C5, cas 1 (M = 0, N_t = 2,7 kN) : Z = 900 → 1350 N (N_t/2), F_t = 450 → 675 N + Q/2 = 789 N, η_t 7,5 → 13,1 % ; la ligne Z de la note se ré-évalue (False → True)",
+    p03["cas_charge"] == "1" and pres(p03["Z"], 1350.0) and pres(p03["levier"]["Q"], 227.44) and pres(p03["Ft"], 788.72) and pres(p03["taux_t"], 0.13145) and FO.verifier(z03)[0],
+    (p03["Z"], p03["levier"], p03["Ft"], FO.verifier(z03)))
 p03k = ET.verifier(cas("murale", charges={"categorie": "C5", "cumul": True}))["fixation"]["platine"]
 chk("GC-E02 · murale C5 cumulée : Z = (45000 + 2700·25)/75 = 1500 → max(1500 ; 45000/100 + 1350) = 1800 N", pres(p03k["Z"], 1800.0), p03k["Z"])
 
@@ -194,8 +197,10 @@ chk("GC-13 · le moteur du déversement (membres) ne charge pas numpy : la note 
 
 print("\n=== GC-E08 · « cumul » côté sûr : la fixation garde q_h seule (non conservatif, mineur) ===")
 r_e08 = ET.verifier(cas(charges={"cumul": True, "qv": 2.0}))
-chk("GC-E08 · cumul, q_v = 2 kN/m : ancrages 50,0 → 55,0 %, platine 31,4 → 34,5 % (autant qu'en cas distincts)",
-    pres(taux(r_e08, "ancrage"), 0.55) and pres(taux(r_e08, "platine"), 0.345) and r_e08["fixation"]["platine"]["cas_charge"] == "1", (taux(r_e08, "ancrage"), taux(r_e08, "platine")))
+# (la suite suit, audit du 23/12/2026, CORN-01) la torsion des ailes gouverne la platine par défaut : 34,5 → 36,5 %, en cas distincts aussi
+chk("GC-E08 · cumul, q_v = 2 kN/m : ancrages 50,0 → 55,0 %, platine 31,4 → 36,5 % (autant qu'en cas distincts)",
+    pres(taux(r_e08, "ancrage"), 0.55) and pres(taux(r_e08, "platine"), 0.3648) and pres(taux(ET.verifier(cas()), "platine"), 0.3648)
+    and r_e08["fixation"]["platine"]["cas_charge"] == "1", (taux(r_e08, "ancrage"), taux(r_e08, "platine")))
 
 print("\n=== GC-07 / GC-E10 · main courante continue : par tronçon, travées égales (non conservatif, mineur) ===")
 li07 = ET.verifier(cas(lisse={"appuis": "continue"}, geometrie={"troncons": troncons((1800.0, 1000.0, (1200.0, 600.0)))}))
@@ -256,8 +261,9 @@ chk("GC-11 · « 1200, 900 » reste [1200, 900] ; « 1,2 1,5 » (des mètres) es
 
 print("\n=== GC-12 · main courante murale + « Latérale » : la console garde sa platine, vérifiée ===")
 r12 = ET.verifier(cas("murale", charges={"categorie": "C5"}, fixation={"type": "laterale"}))
-chk("GC-12 · murale C5 en « laterale » : rien de vérifié (lisse, console seules) → soudure 13,8 %, ancrages 11,25 %, platine 7,1 %",
-    pres(taux(r12, "soudure"), 0.1381) and pres(taux(r12, "ancrage"), 0.1125) and pres(taux(r12, "platine"), 0.0706)
+# (la suite suit, audit du 23/12/2026) ancrages 11,25 → 13,1 % (CORN-17, le levier), platine 7,1 → 14,0 % (CORN-01, ses ailes : 3·2700·40,475/(150 × 100) = 21,9 N/mm²)
+chk("GC-12 · murale C5 en « laterale » : rien de vérifié (lisse, console seules) → soudure 13,8 %, ancrages 13,1 %, platine 14,0 %",
+    pres(taux(r12, "soudure"), 0.1381) and pres(taux(r12, "ancrage"), 0.13145) and pres(taux(r12, "platine"), 0.1395)
     and any("vérifiée sur sa platine boulonnée" in m for m in r12["messages"]), [e["cle"] for e in r12["elements"]])
 
 print("\n=== GC-15 · lisses intermédiaires : n × e_l face à la hauteur ===")
