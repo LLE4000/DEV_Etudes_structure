@@ -135,7 +135,7 @@ par le site comme indiqué :
 1. **« Parts annexe C » à la virgule décimale** : « 0:0,5 » est coupé à la virgule et lu `{0: 0.0}` (le « 5 » est ignoré
    en silence) ; des parts nulles provoquent ensuite une **division par zéro** (`diffusion.parts_voisins`) et l'écran
    s'arrête sur une exception. Le site **refuse** la saisie (« écrire 0:0.5 ; 1:0.25 ») et, si un fichier apporte des
-   parts nulles, affiche « Calcul impossible » au lieu de planter.
+   parts nulles, le dit (« À corriger avant le calcul : Parts annexe C… ») au lieu de planter.
 2. **Plateau plus étroit que l'empreinte** (une fiche ajoutée, par exemple un madrier 600 × 200 sous un pied 300 × 300) :
    `repartiteurs.aire_efficace` lève `ValueError` (et non un refus du moteur) ; l'écran Streamlit **s'arrête**. Le site
    écrit « Calcul impossible : Empreinte plus grande que le plateau. ».

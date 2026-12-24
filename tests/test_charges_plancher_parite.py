@@ -379,7 +379,8 @@ for nom, etat in CAS:
     stats["engins"] += sum(1 for c in cas["charges"] if c["type"] == "engin")
     if exc is not None:
         stats["plante"] += 1
-        if "res" in site or str(exc) not in site.get("erreur", ""):
+        # (24/12/2026, recalcul 19 — le contrôle SUIT : une valeur que la saisie refuse, venue d'un fichier, se dit AVANT tout calcul)
+        if "res" in site or not (site.get("a_corriger") or str(exc) in site.get("erreur", "")):
             ecarts.append((nom, "l'écran s'arrête", repr(exc), site.get("erreur")))
         continue
     if not vus["verifier"]:
@@ -405,7 +406,9 @@ chk("défaut de l'écran : un madrier plus étroit que le pied ARRÊTE l'écran 
     isinstance(exc, ValueError) and "Empreinte plus grande que le plateau" in site.get("erreur", ""), (exc, site.get("erreur")))
 f, vus, exc, site = memo["parts annexe C « 0:0,5 » lues {0: 0} par l'écran (division par zéro)"]
 chk("défaut de l'écran : des parts nulles ({0: 0}, ce que l'écran lit dans « 0:0,5 ») ARRÊTENT l'écran (division par zéro) ; le site l'écrit",
-    isinstance(exc, ZeroDivisionError) and "Calcul impossible" in site.get("erreur", ""), (exc, site.get("erreur")))
+    # (24/12/2026, recalcul 19 — SUIT : avant « Calcul impossible : … », sur l'exception → après la valeur nommée, comme à la saisie)
+    isinstance(exc, ZeroDivisionError) and "res" not in site and site.get("erreur", "").startswith("À corriger avant le calcul : Parts annexe C : "),
+    (exc, site.get("erreur")))
 e = W.nouvel_etat()
 # (lot DH, K4.2 : le site lit « 0:0,5 » à la française — la part 0,5 —, là où l'écran lisait {0: 0} en silence ; un rang 0
 #  seul à 0,5 reste refusé par le site, la somme des parts n'y fait pas 1)
@@ -533,9 +536,9 @@ W._faire(e, *[(["charges", 0, "P", j], P) for j, P in enumerate(("45", "45", "5"
 cas = ET.cas_actif(e)
 calc_ = W._calculer(e, cas)
 lu, lignes = tableau_appuis(e, "E1"), OP.appuis_engin(cas, calc_["res"], calc_["plancher"], calc_["index"], "E1")
-chk("écart nommé, le tableau des appuis : un pied sur le bord y = B, « — » sans taux à l'écran d'origine, « H8 · 94 % » au site ; le reste au bit près",
+chk("écart nommé, le tableau des appuis : un pied sur le bord y = B, « — » sans taux à l'écran d'origine, H8 et son taux au site ; le reste au bit près",
     lu == appuis_d_avant(lignes, calc_["plancher"], calc_["index"]) and [x[3:] for x in lu[:2]] == [("—", "—")] * 2
-    and [(li["element"], round(li["taux"], 3)) for li in lignes[:2]] == [("H8", 0.938)] * 2, (lu, lignes))
+    and [(li["element"], li["taux"]) for li in lignes[:2]] == [("H8", calc_["res"]["elements"][-1]["taux"])] * 2, (lu, lignes))
 
 
 # ÉCART NOMMÉ (24/12/2026, constat 16) : « Proposer une filière ». L'écran d'origine pose une filière par appui en défaut, même deux au même

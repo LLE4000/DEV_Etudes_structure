@@ -70,9 +70,17 @@ def lu(h) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t)).replace("\u00a0", " ").replace("\u202f", " ")).strip()
 
 
+def neuve():
+    """Une note neuve où les tôles de la bibliothèque et la HEB 140 sont des fiches SANS MASSE, sous leur nom : le poids d'un répartiteur, une charge
+    du plancher (CHARGES_PLANCHER.md § 13), n'entre pas dans les recalculs d'ici."""
+    e = W.nouvel_etat()
+    e["fiches"]["repartiteurs"] = [dict(d, masse=0.0) for n, d in ET.repartiteurs_disponibles(e).items() if d["type"] == "plateau" or n == "HEB 140"]
+    return e
+
+
 def note(*saisies):
     """Une note neuve et les saisies de l'écran ; une saisie refusée fait lever (l'état d'essai est faux)."""
-    return W._faire(W.nouvel_etat(), *saisies)
+    return W._faire(neuve(), *saisies)
 
 
 def cas(e):
@@ -90,6 +98,12 @@ def etancon(P, x, y, sem="150", k=0):
 
 def hourdis(L, typ):
     return [(["plancher", "L"], L), (["plancher", "hourdis", "type_cat"], typ + E18)]
+
+
+# le M_cr du fabricant, au-dessus de tout moment d'ici : aucune charge ne fissure l'élément (la « zone fissurée » du § 13 a ses contrôles)
+NON_FISSURE = (["plancher", "hourdis", "M_cr"], "999")
+# dalle h 0,20, d 0,17, L 5 : M_adm = 64,0 kN·m/m, celui du béton (l'acier, A_s·f_yk/γ_s·0,9·d = 68,3, ne le règle pas)
+DALLE20 = [(["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1340"), (["plancher", "dalle", "gamma_s"], "1,5")]
 
 
 def tole(n, k=0):
@@ -320,7 +334,7 @@ def b14_bord():
     """SP 200-5-2X, L 7,2, MRT 2150 en x 3,6, y 7,08 ; tôles 600 × 600 × 30. P1 et P2 (45 kN, x = 1,25 et 5,95 m) sont en y = 7,08 + 2,52 =
     9,60, le bord : leurs tôles ne chargent que H8. w_Ed = 6,3036 kN/m ; V = 6,3036 × 3,6 + 1,5 × 45 × (5,95 + 1,25)/7,2 = 22,69 + 67,5 =
     90,19 kN pour 96 → 94 % ; M = 40,85 + 1,5 × 45 × 1,25 = 125,2 kN·m pour 134 → 93 %."""
-    e = engin(MRT, "5", "7,2", "SP 200-5-2X", tole("600 × 600 × 30"), (["appuis", 0, "idem"], "1"))
+    e = engin(MRT, "5", "7,2", "SP 200-5-2X", NON_FISSURE, tole("600 × 600 × 30"), (["appuis", 0, "idem"], "1"))
     W._faire(e, (["charges", 0, "P", 0], "45"), (["charges", 0, "P", 1], "45"), (["charges", 0, "x"], "3,6"), (["charges", 0, "y"], "7,08"))
     t, niv, texte = blocs(e)["Appuis de E1"]
     main = (6.3036 * 3.6 + 1.5 * 45 * (5.95 + 1.25) / 7.2) / 96
@@ -348,6 +362,16 @@ def b14_effet_local():
     return pres(t, 60e3 / 150 ** 2 / 1.2) and niv == "r" and "222 % porté par H4 · effet local" in texte, (t, niv, texte)
 
 
+def b14_reserve():
+    """Une ligne « non vérifiée » qui empêche de conclure sur l'ÉLÉMENT (posée ici sur H1) : l'appui garde le taux de l'élément qui le porte, et
+    son bloc dit « À vérifier »."""
+    e = note(*hourdis("7,2", "SP 200-6X"), *etancon("5", "3,6", "0,6"), tole("600 × 600 × 20"))
+    avant = blocs(e)["Étançons"]
+    with remplace(V, "_efforts_hourdis", avec_ligne(a_verifier=True)):
+        apres = blocs(e)["Étançons"]
+    return avant[1] == "p" and apres == (avant[0], "v", avant[2]) and "porté par H1" in avant[2], (avant, apres)
+
+
 def b14_relation(n=150):
     """Sur ``n`` états tirés (engins et étançons n'importe où, bords compris, avec ou sans tôle, filière, p_adm) : chaque pied a son élément,
     et la couleur du bloc est celle de la pire vérification que ses pieds sollicitent, relue sur les lignes du moteur ; un appui dont
@@ -357,7 +381,7 @@ def b14_relation(n=150):
     noms = [g for g in ET.gabarits(W.nouvel_etat())]
     for _ in range(n):
         typ, x, y = rnd.choice(["SP 200-6X", "SP 265-8X", "SP 320-11", "SP 200-4X"]), rnd.uniform(2.5, 4.7), rnd.choice([0.0, 9.6, rnd.uniform(0, 9.6)])
-        plus = [(["plancher", "hourdis", "p_loc_adm"], fr(rnd.uniform(0.5, 3)))] if rnd.random() < 0.5 else []
+        plus = [NON_FISSURE] + ([(["plancher", "hourdis", "p_loc_adm"], fr(rnd.uniform(0.5, 3)))] if rnd.random() < 0.5 else [])
         rep = rnd.choice([None, "tôle", "filière"])
         if rnd.random() < 0.5:
             g = rnd.choice(noms)
@@ -392,6 +416,7 @@ essai("14 · deux pieds sur le bord y = B : avant « — » sans élément ni ta
 essai("14 · sans répartiteur, SP 320-11 : avant « Conforme · 29 % » (nacelle) et « Conforme · 52 % » (étançon) à côté du verdict « Non conforme » → "
       "après « Non conforme · 29 % » et « Non conforme · 52 % », « répartiteur exigé » dans la ligne", b14_repartiteur_exige)
 essai("14 · un effet local non conforme (222 %) sous un élément à 52 % : le bloc le dit", b14_effet_local)
+essai("14 · une réserve sur l'élément porteur : le taux de l'appui reste, son bloc dit « À vérifier »", b14_reserve)
 essai("14 · 150 états tirés, bords compris : chaque pied a son élément, le bloc a l'état de la pire vérification de ses pieds", b14_relation)
 
 # ------------------------------------------------------------------ BOIS-06 · un répartiteur en bois : écrasement et cisaillement
@@ -444,7 +469,8 @@ def b06_plateau():
     """Plateau C24 600 × 600 × 75, 60 kN, semelle 150 × 150 : 1,5 × 60 000/(150 × 210) = 2,857 N/mm² pour 2,161 → 132 %. Le choix se voit
     aussi dans le sélecteur de l'appui (le plateau n'y « tient » pas)."""
     e = note(*fiche("plateau", "Bois C24", "16,6", "600", "600"), (["plancher", "type"], "dalle"), (["plancher", "dalle", "h"], "0,3"),
-             (["plancher", "dalle", "d"], "0,26"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "2000"), (["params", "k_flexion_heft240"], "2,5"),
+             (["plancher", "dalle", "d"], "0,26"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "2600"), (["plancher", "dalle", "gamma_s"], "1,5"),
+             (["params", "k_flexion_heft240"], "2,5"),
              *etancon("60", "2,5", "4,8"), (["appuis", 0, "repartiteur"], "plateau:Répartiteur bois"))
     ec, t = lignes_de(e, "plateau")["écrasement"], lu(W.resultat(e)["resultat"])
     choix = re.search(r"Répartiteur bois.*?(\d+) %", lu(W.selecteur(e, "rep-0")))
@@ -525,7 +551,6 @@ essai("06 · 120 filières en bois tirées : jamais une flexion seule ; écrasem
 # ------------------------------------------------------------------ BOIS-09 · une plaque déclarée rigide sans pression publiée
 print("\n=== 09 · une plaque « déclarée rigide » se prend avec la pression que son fournisseur publie ===")
 PLAQUE = "Plaque de grue composite · 1000 × 1000 · déclarée rigide"
-DALLE20 = [(["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1005")]      # h 0,20, d 0,17
 MOTIF_PLAQUE = "pression sous la plaque non vérifiée, valeur du fournisseur à renseigner"
 
 
@@ -567,7 +592,7 @@ def b09_saisie():
 def b09_fichier():
     """Les deux champs : une pression négative est refusée ; la fiche relue d'un fichier garde ses valeurs ; un fichier d'avant (sans ces deux
     clés dans le brouillon) s'ouvre ; une pression écrite en texte est refusée à l'ouverture, nommée."""
-    e = note(*fiche_rigide("0,15"))
+    e = W._faire(W.nouvel_etat(), *fiche_rigide("0,15"))
     f, relue = e["fiches"]["repartiteurs"][0], W.normaliser(json.loads(json.dumps(e)))
     vieux = json.loads(json.dumps(e))
     for k in ("rigide_declare", "p_adm_declare"):
@@ -639,6 +664,7 @@ def b13_relation(n=150):
     for _ in range(n):
         nom, travers, sem = rnd.choice(sorted(prof)), rnd.random() < 0.5, rnd.choice(["150", "300", "500"])
         d, s = round(rnd.uniform(-0.3, 0.3), 3), round(rnd.uniform(-1.5, 1.5), 3)       # l'écart en travers du profilé, puis le long
+        d += 0.003 if abs(abs(d) - prof[nom] / 2) < 0.002 else 0.0                       # (jamais juste sur le bord : rien ne l'y porte)
         x, y = (3.0 + d, 4.2 + s) if travers else (3.0 + s, 4.2 + d)
         e = note(*hourdis("7,2", "SP 400-11"), *etancon("10", f"{x:.3f}".replace(".", ","), f"{y:.3f}".replace(".", ","), sem), *pose("2,4", "3", "4,2", nom),
                  *([] if travers else [(["filieres", 0, "orientation"], "x")]))
@@ -678,15 +704,18 @@ def tenus(q) -> bool:
 
 def b15_note():
     """Note d'exemple « hourdis » : la filière F1 porte M = 10,7 kN·m en service, γQ·M = 16,0 en calcul ; 16,0/50,7 = 32 %. Un étançon de 60 kN
-    sur une HEB 140, annexe C 0:0,5 ; 1:0,25, joint 10 kN/m sur 2 m : 25,1/50,7 = 49 % et, au joint H3 | H4, 17,3/20,0 = 86 %."""
+    sur une HEB 140 : 25,1/50,7 = 49 %. Un étançon de 46,1 kN sur H4, annexe C 0:0,5 ; 1:0,25, joint 10 kN/m sur 2 m : le joint H3 | H4 passe
+    0,25 × 46,1 = 11,5 kN en service, 17,3 en calcul ; 17,3/20,0 = 86 %."""
     ex = W.exemple("hourdis")
+    sur_fil = note(*hourdis("7,2", "SP 265-6X"), *etancon("60", "3,6", "4,2"), *pose("3,6", "3,6", "4,2", "HEB 140"))
     e = note(*hourdis("7,2", "SP 265-6X"), (["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25"), (["params", "joint_adm_kN_m"], "10"),
-             (["params", "joint_longueur_m"], "2"), *etancon("60", "3,6", "4,2"), *pose("3,6", "3,6", "4,2", "HEB 140"))
-    p, q = pages(ex)[0], pages(e)[0]
-    fil, joint = lignes_de(e, "filiere")[""], next(v for v in calc(e)["verifications"] if v["objet"] == "joint H3 | H4")
-    return (re.search(r"F1 · HEB 140 16,0 kN·m 50,7 kN·m 32 %", p) and re.search(r"F1 · HEB 140 25,1 kN·m 50,7 kN·m 49 %", q)
+             (["params", "joint_longueur_m"], "2"), *etancon("46,1", "3,6", "4,2"), tole("600 × 600 × 30"))
+    p, q, f = pages(ex)[0], pages(e)[0], pages(sur_fil)[0]
+    fil, joint = lignes_de(sur_fil, "filiere")[""], next(v for v in calc(e)["verifications"] if v["objet"] == "joint H3 | H4")
+    qs = quotients(p) + quotients(q) + quotients(f)
+    return (re.search(r"F1 · HEB 140 16,0 kN·m 50,7 kN·m 32 %", p) and re.search(r"F1 · HEB 140 25,1 kN·m 50,7 kN·m 49 %", f)
             and re.search(r"joint H3 \| H4 17,3 kN 20,0 kN 86 %", q) and pres(fil["E"], 1.5 * fil["E_service"], 1e-12) and pres(joint["E"], 1.5 * joint["E_service"], 1e-12)
-            and all(tenus(x) for x in quotients(p) + quotients(q)) and len(quotients(q)) >= 18, (p[-700:], [x for x in quotients(p) + quotients(q) if not tenus(x)]))
+            and pres(joint["E"], 1.5 * 0.25 * 46.1, 1e-9) and all(tenus(x) for x in qs) and len(quotients(q)) >= 18, (p[-700:], [x for x in qs if not tenus(x)]))
 
 
 def b15_relation(n=120):
@@ -789,7 +818,9 @@ def b16_relation(n=48):
     noms = list(ET.gabarits(W.nouvel_etat()))
     for i in range(n):
         plus = [tole(rnd.choice(["600 × 600 × 20", "800 × 800 × 20"])), (["appuis", 0, "idem"], "1")] if rnd.random() < 0.5 else []
-        if i % 2:
+        if i % 8 == 1:                                                            # deux essieux, leurs roues à 1,95 m l'une de l'autre
+            e = engin(MT, str(rnd.randint(70, 90)), "6,5", "SPN 200-4-6x", (["charges", 0, "x"], fr(rnd.uniform(2.6, 3))))
+        elif i % 2:
             e = engin(rnd.choice(noms), str(rnd.randint(20, 90)), fr(rnd.uniform(6, 8)), rnd.choice(["SP 200-6X", "SP 265-8X", "SPN 200-4-6x"]), *plus)
         else:
             y = rnd.uniform(1.5, 6)
@@ -855,10 +886,10 @@ def b17_part_annexe_c():
 
 
 def b17_k():
-    """Dalle h 0,20, d 0,17, L 5, A_s 1 005, étançon de 100 kN au milieu, semelle 150, k = 2,5 : b_m = 0,15 + 0,20 + 2,5 × 2,5 × (1 − 2,5/5) = 3,475 m ;
+    """Dalle h 0,20, d 0,17, L 5, étançon de 100 kN au milieu, semelle 150, k = 2,5 : b_m = 0,15 + 0,20 + 2,5 × 2,5 × (1 − 2,5/5) = 3,475 m ;
     en service, M = (5,0 + 1,0) × 25/8 + 100 × 5/4 / 3,475 = 18,75 + 35,97 = 54,7 kN·m/m, à 85 % du moment admissible. Avec 25, b_m était toute la
     dalle (9,60 m) et le taux passait à 59 %."""
-    e = note((["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1005"), *etancon("100", "2,5", "4,8"), (K, "2,5"))
+    e = note(*DALLE20, *etancon("100", "2,5", "4,8"), (K, "2,5"))
     r = calc(e)
     f = next(v for v in r["verifications"] if v["famille"] == "flexion")
     M = (5.0 + 1.0) * 25 / 8 + 100 * 5 / 4 / (0.15 + 0.20 + 2.5 * 2.5 * 0.5)
@@ -938,7 +969,7 @@ def riche(t):
           (["appuis", 0, "repartiteur"], "plateau:Tôle d'essai"), *pose("2,4", "4", "6", "Poutre d'essai", k=1),
           (["charges", "+"], "lineaire"), (["charges", "+"], "surfacique"), (["charges", 3, "q"], "1"), (["charges", "+engin"], "Chariot"),
           (["charges", 4, "x"], "3,6"), (["charges", 4, "y"], "4,8"), (["charges", 4, "P", 0], "3")]
-    return note(*s)
+    return W._faire(W.nouvel_etat(), *s)
 
 
 def champs_de(e):
@@ -1011,7 +1042,7 @@ def b19_etats():
     """γ_Q = 0,5 : 125 % devenait « Conforme · 67 % » ; d = 0,35 pour h = 0,20 : 146 % devenait 68 % ; −2 kN/m² de charges présentes ; L = −5 ;
     des parts dont la somme est 1,4 ; φ = 0,1 d'une fiche d'engin ; ce que l'écran ne montre pas (γ_c, φ d'un étançon)."""
     h = note(*hourdis("7,2", "SP 200-6X"), *etancon("40", "3,6", "4,8"), tole("600 × 600 × 30"))
-    d = note((["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1005"), *etancon("30", "2,5", "4,8", "300"))
+    d = note(*DALLE20, *etancon("30", "2,5", "4,8", "300"))
     r = riche("hourdis")
     c = ["cas", 0]
     essais = [(h, [(c + ["params", "gamma_Q"], 0.5)], "γQ : au moins 1 (saisi : 0,5)"),
@@ -1033,6 +1064,7 @@ def b19_ancien_fichier():
     e = ET.nouvel_etat()
     h = note(*hourdis("7,2", "SP 200-6X"), *etancon("40", "3,6", "4,8"), tole("600 × 600 × 30"))
     e["cas"] = [{k: v for k, v in cas(h).items() if k != "site"}]
+    e["fiches"] = copy.deepcopy(h["fiches"])
     e["cas"][0]["params"]["gamma_Q"] = 0.5
     n = W.nouvel_etat()
     m = W.modifier(n, ["note", "ouvrir"], {"nom": "ancien.json", "texte": json.dumps(ET.payload(e))})
@@ -1078,9 +1110,8 @@ print("\n=== 18 · plateau en bois massif : la bande c vaut au plus son épaisse
 
 
 def dalle_sous_plateau(mat, f, A="800", B="800", t="80", P="30", sem="300"):
-    """Dalle h 0,20, d 0,17, L 5, A_s 1 340 ; un étançon au milieu, sur un plateau de la fiche."""
-    return note(*fiche("plateau", mat, f, A, B, t=t), (["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1340"),
-                *etancon(P, "2,5", "4,8", sem), (["appuis", 0, "repartiteur"], "plateau:Répartiteur bois"))
+    """Dalle h 0,20, d 0,17, L 5 ; un étançon au milieu, sur un plateau de la fiche."""
+    return note(*fiche("plateau", mat, f, A, B, t=t), *DALLE20, *etancon(P, "2,5", "4,8", sem), (["appuis", 0, "repartiteur"], "plateau:Répartiteur bois"))
 
 
 def b18_etat():
@@ -1181,10 +1212,12 @@ def b10_autres():
     stock = note(*d, (["charges", "+"], "surfacique"), (["charges", 0, "q"], "90"))
     vide = note(*hourdis("9", "SP 200-4X"), (["plancher", "q_presentes"], "30"))
     ta, tb, tf, ts, tv = (lu(W._messages(cas(x), W._calculer(x, cas(x)))) for x in (nu, deux, file_, stock, vide))
+    boutons = ["Proposer une filière" in lu(W.resultat(x)["donnees"]) for x in (nu, deux, file_, stock, vide)]
     return (ta == CONSEIL_APPUI + "." and tb == f"{CONSEIL_APPUI} ; {CONSEIL_FILE}"
             and tf.endswith("File d'étais : décrire chaque étai comme un étançon (section 3 « Charges »), puis proposer une filière dessous.") and CONSEIL_FILIERE not in tf + ts + tv
+            and boutons == [True, True, False, False, False]
             and ts.endswith("Section 3 « Charges » : un stock plus léger, ou à une autre place.") and all(calc(x)["statut"] == "nok" for x in (nu, deux, file_, stock, vide)),
-            (ta, tb, tf, ts, tv))
+            (ta, tb, tf, ts, tv, boutons))
 
 
 def b10_relation(n=80):

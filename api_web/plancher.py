@@ -1334,7 +1334,7 @@ def _sec_repartiteurs(etat: Dict, cas: Dict, calc: Dict) -> str:
     s = ""
     prop = cas["site"].get("proposition")
     frais = prop if prop and prop.get("empreinte") == _empreinte(cas) else None
-    if res.get("statut") == "nok" or frais:
+    if refs and (res.get("statut") == "nok" or frais):
         s += _bouton(["proposition", "+"], "Proposer une filière sous les appuis en défaut", "sparkles")
         if frais:
             s += C.aide(C.esc(OP.phrase_proposition(frais)))
@@ -2218,6 +2218,8 @@ def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Opt
             v = _pire_appui(res, cas, ref, el)
             if v and v["famille"] == "element":
                 niv, taux, porte, cal = _niv(v), v["taux"], f"{porte}, {C.esc(v['objet'])}", _calcul_de("flexion", v, calc)
+            elif v and v["taux"] is None and v["objet"] in [e["nom"] for e in res["elements"]]:
+                niv = _niv(v)                       # une réserve sur l'élément lui-même : son taux reste, l'état la dit
             elif v:
                 niv, texte, cal = _niv(v), _texte_taux(v), _calcul_de(v["famille"], v, calc)
                 taux = taux if texte else v["taux"]
