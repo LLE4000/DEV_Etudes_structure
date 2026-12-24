@@ -199,6 +199,27 @@ def torsion_els():
       "note « À vérifier » — jamais « Conforme »", e0["resume"]["statut"] == "À vérifier" and "Flambement par torsion bloqué N de calcul (ELU) à saisir."
       in cartes(e0["resultat"])["Contrôles complémentaires"][1] and b0[2] == "À vérifier" and ccl0.verdict.startswith("BARRE À VÉRIFIER")
       and any("Flambement par torsion : N de calcul (ELU) à saisir." in str(x) for x in ccl0.reserves), (e0["resume"], ccl0))
+    # (relecture du 24/12/2026) le poids propre ajouté « dans P » donne un effort au calcul : 1,35 × 0,365 × 8 = 3,95 kN. Il n'est pas le N de
+    # calcul que l'on a oublié de saisir : 3,95 / 564,4 = 0,7 % était dit « conforme » pour 600 kN en service (849 kN saisis : 151 %)
+    pp = {q: imposes(N=N_, Ns=Ns_, poids_propre_efforts={"N": True, "M": False}) for q, N_, Ns_ in
+          (("oublié", 0.0, 600.0), ("saisi", 849.0, 600.0), ("seul", 0.0, 0.0))}
+    vus = {q: P.vue(P.calculer(e_), "historique") for q, e_ in pp.items()}
+    lus = {q: (v_["statut"], ((v_["ame"].get("torsion") or {}).get("verification") or {"taux": 0.0})["taux"]) for q, v_ in vus.items()}
+    ppn = note(pp["oublié"], "historique")
+    c("… même quand le poids propre est ajouté « dans P » (3,95 kN) : « bloquée », jamais 0,7 % « conforme » ; N de calcul saisi : 151 % ; le poids "
+      "propre seul, en service comme au calcul : vérifié",
+      lus["oublié"] == (RE.BLOQUE, None) and (lus["saisi"][0], round(100 * (lus["saisi"][1] or 0.0))) == (RE.NOK, 151)
+      and (lus["seul"][0], round(100 * (lus["seul"][1] or 0.0), 1)) == (RE.OK, 0.7) and ppn[1].verdict.startswith("BARRE À VÉRIFIER"), (lus, ppn[1].verdict))
+    # une barre chargée, deux charges variables dont une d'exécution, sans ψ₀ : l'Eurocode 3 refuse, l'âme n'a rien à vérifier (« par l'âme »)
+    sans_psi = chargee((8.0,), [[{"type": "q", "v": 0.3, "a": 0.0, "b": 8.0}]] + [[{"type": "q", "v": 0.05, "a": 0.0, "b": 8.0}]] * 2, profil="IPE A 300",
+                       appuis={"mode": "ame", "ss": None, "c": None}, flambement={"y": {"L": None, "u": 1.0}, "z": {"L": 2.0, "u": 1.0}})
+    sans_psi["cas"][0]["N"] = 380.0
+    sans_psi["cas"][2]["nature"] = "execution"
+    r_ = P.vue(P.calculer(P._completer(sans_psi)), "historique")
+    t_ = (r_["ame"].get("torsion") or {}).get("verification") or {}
+    c("l'Eurocode 3 refuse la barre (un ψ₀ à saisir) : la ligne est là, « bloquée », avec sa raison — la méthode ELS la disait « conforme »",
+      r_["methodes"]["historique"]["statut"] == RE.OK and r_["statut"] == RE.BLOQUE and t_.get("statut") == RE.BLOQUE
+      and t_["messages"][0].startswith("ψ₀ à fournir"), (r_["statut"], t_))
     passe = imposes(N=540.0, Ns=360.0)
     r_ = P.vue(P.calculer(passe), "historique")
     c("la torsion qui passe compte dans le taux de la barre : N 540 et 360 kN, ELS 59 %, torsion 96 % → 96 %, « Conforme, attention »",
@@ -245,7 +266,10 @@ def torsion_els():
 
 MUTATIONS_TORSION = (
     ("la torsion n'est pas jointe à la méthode ELS affichée seule", P, "vue", ('if garde == ("historique",):', "if False:")),
-    ("la ligne bloquée sans N de calcul oubliée", P, "_torsion_sans_elu", ('    if b["mode"] != "efforts"', '    if True or b["mode"] != "efforts"')),
+    ("la ligne bloquée sans N de calcul oubliée", P, "_torsion_non_verifiee", ('elif b["mode"] == "efforts" and', "elif False and")),
+    ("le poids propre pris pour le N de calcul", P, "_avec_torsion",
+     ("    v = _torsion_non_verifiee(r)\n", "    v = None if any(x[\"id\"] == M.TORSION_EC3 for x in ec[\"verifications\"]) else _torsion_non_verifiee(r)\n")),
+    ("l'Eurocode 3 refusé : la torsion tue", P, "_torsion_non_verifiee", ('if ec.get("refus"):', "if False:")),
     ("une torsion qui passe ne compte pas dans le taux de la barre", R, "pire", ('elif t.get("taux") is not None:', "elif False:")),
     ("les formules de la torsion ne suivent pas sa ligne", P, "_avec_torsion", ('calcul=[par[k] for k in v["formules"]] + a["calcul"]', 'calcul=a["calcul"]')),
 )

@@ -158,18 +158,19 @@ def _avec_torsion(r: Dict) -> Dict:
     de l'âme et, en tête, le flambement par TORSION d'un I ou d'un H (EN 1993-1-1 § 6.3.1.4) — cette méthode ne connaît que
     le flambement dans un plan, et disait « conforme » une barre tenue sur l'axe faible mais libre de se vriller. C'est la
     ligne E-Nb-T de l'Eurocode 3, déjà calculée (il la rend dès que la torsion peut gouverner), avec ses formules, ses
-    hypothèses et ses réserves (la clé ``torsion``) ; « bloquée » quand l'effort de calcul n'est pas saisi. Sans elle : le
-    bloc de l'âme, tel quel."""
+    hypothèses et ses réserves (la clé ``torsion``) ; dite et « bloquée » quand il n'a pas pu la vérifier
+    (``_torsion_non_verifiee``). Sans elle : le bloc de l'âme, tel quel."""
     a, ec = r["ame"], r["methodes"]["ec3"]
-    v = next((x for x in ec["verifications"] if x["id"] == M.TORSION_EC3), None)
+    v = _torsion_non_verifiee(r)
     if v:
-        reserves = [x for x in ec["alertes"] if x["message"] in v["messages"]]
-        hyp = [h for h in ec["hypotheses"] if h.startswith(HYPOTHESES_TORSION)]
+        reserves, hyp = [{"code": "torsion_non_verifiee", "niveau": "bloquant" if v["statut"] == RE.BLOQUE else "attention",
+                          "message": f"{v['titre']} : {v['messages'][0]}"}], []
     else:
-        v = _torsion_sans_elu(r)
+        v = next((x for x in ec["verifications"] if x["id"] == M.TORSION_EC3), None)
         if v is None:
             return a
-        reserves, hyp = [{"code": "torsion_elu", "niveau": "bloquant", "message": f"{v['titre']} : {v['messages'][0]}"}], []
+        reserves = [x for x in ec["alertes"] if x["message"] in v["messages"]]
+        hyp = [h for h in ec["hypotheses"] if h.startswith(HYPOTHESES_TORSION)]
     par = {f["cle"]: f for f in ec["calcul"]}
     vs = [v] + a["verifications"]
     s = RE.synthese(vs)
@@ -178,17 +179,27 @@ def _avec_torsion(r: Dict) -> Dict:
                 torsion={"verification": v, "reserves": reserves, "hypotheses": hyp})
 
 
-def _torsion_sans_elu(r: Dict) -> Optional[Dict]:
-    """La ligne « bloquée » du flambement par torsion : des efforts imposés, une compression de service sans effort normal de
-    calcul, et une torsion qui peut gouverner (le moteur le nomme sans effort ; un PRS monosymétrique : toujours). None sinon."""
-    b = r["barre"]
-    if b["mode"] != "efforts" or b["efforts"]["elu"]["N"] or not b["efforts"]["service"]["N"] > 0:
+def _torsion_non_verifiee(r: Dict) -> Optional[Dict]:
+    """La ligne du flambement par torsion d'un I ou d'un H que la méthode ELS compare en compression et que l'Eurocode 3 n'a PAS
+    vérifié — dite, avec ce qui manque ; None quand il l'a pu, ou qu'elle est sans objet. Deux cas :
+    - il REFUSE la barre (un ψ₀ à saisir) : son statut, sa raison ;
+    - efforts imposés, un N de service sans N de CALCUL : « bloquée », quand la torsion peut gouverner (le moteur le nomme sans
+      effort ; un PRS monosymétrique : toujours). Le poids propre ajouté « dans P » n'est pas un N de calcul : la ligne le
+      comparait seul (3,95 kN pour 600 kN en service, 1 %, « conforme »)."""
+    b, ec = r["barre"], r["methodes"]["ec3"]
+    if not any(v["id"].startswith("H-N-") for v in r["methodes"]["historique"]["verifications"]) or S.forme(b) != "I":
         return None
-    T = ((r["methodes"]["ec3"].get("grandeurs") or {}).get("flambement") or {}).get("T")
-    if not (T["gouverne"] if T else PR.monosymetrique(MO.section_de(b))):
+    if ec.get("refus"):
+        statut, manque = ec["statut"], ec["refus"]
+    elif b["mode"] == "efforts" and b["efforts"]["service"]["N"] > 0 and not b["efforts"]["elu"]["N"]:
+        T = ((ec.get("grandeurs") or {}).get("flambement") or {}).get("T")
+        if not (T["gouverne"] if T else PR.monosymetrique(MO.section_de(b))):
+            return None
+        statut, manque = RE.BLOQUE, M.MOT_TORSION_ELU
+    else:
         return None
-    J = RE.Journal("ec3", r["methodes"]["ec3"]["norme"])
-    return J.verif(M.TORSION_EC3, "Flambement par torsion", f"{EF.REF}.4", "", None, None, "", [], statut=RE.BLOQUE, messages=[M.MOT_TORSION_ELU])
+    J = RE.Journal("ec3", ec["norme"])
+    return J.verif(M.TORSION_EC3, "Flambement par torsion", f"{EF.REF}.4", "", None, None, "", [], statut=statut, messages=[manque])
 
 
 def methodes_imprimees(impression: str) -> Tuple[str, ...]:
