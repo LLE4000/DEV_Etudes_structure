@@ -498,7 +498,8 @@ def _blocs(res: Dict) -> Dict:
 
 
 NOMS_TAUX = {"η_eq": "Contrainte équivalente", "η_τ": "Cisaillement", "η_f": "Flèche", "η_σ": "Contrainte", "η_t": "Ancrages · traction",
-             "η_v": "Ancrages · cisaillement", "η_inter": "Ancrages · traction et cisaillement", "η_p": "Platine · flexion", "η_LT": "Déversement"}
+             "η_v": "Ancrages · cisaillement", "η_inter": "Ancrages · traction et cisaillement", "η_p": "Platine · flexion", "η_ailes": "Platine · ailes",
+             "η_LT": "Déversement"}
 UNITES = {"σ": "N/mm²", "τ": "N/mm²", "f": "mm", "F": "kN", "N": "kN", "V": "kN", "|": "N/mm"}
 
 
@@ -584,8 +585,8 @@ def _optimaux(cas: Dict) -> Dict[str, Dict]:
 # le critère d'une ligne du résultat, en court (le tableau de la fenêtre de calcul garde le nom entier)
 CRITERES_COURTS = {"Contrainte équivalente": "σ<sub>éq</sub>", "Cisaillement": "τ", "Flèche": "Flèche", "Contrainte": "σ",
                    "Ancrages · traction": "Traction", "Ancrages · cisaillement": "Cisaillement",
-                   "Ancrages · traction et cisaillement": "Traction et cisaillement", "Platine · flexion": "Flexion", "Cordons de soudure": "Cordons",
-                   "Déversement": "Déversement"}
+                   "Ancrages · traction et cisaillement": "Traction et cisaillement", "Platine · flexion": "Flexion", "Platine · ailes": "Ailes",
+                   "Cordons de soudure": "Cordons", "Déversement": "Déversement"}
 TITRES_CALCUL = {"montant": "Montant principal", "lisse": "Main courante", "barreau": "Remplissage", "console": "Console",
                  "platine": "Fixation · platine et ancrages", "soudure": "Soudure du montant sur la platine"}
 

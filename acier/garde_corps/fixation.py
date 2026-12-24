@@ -4,22 +4,26 @@ la platine par le moteur des soudures (``acier.soudures`` — tube du catalogue 
 platine ; plat : C3 console fléchie ; section libre : C8 cordons libres sur le contour), les
 BOULONS ou CHEVILLES qui tiennent la platine, et la PLATINE elle-même, comme à la main :
 
-- platine rigide, deux rangées de n boulons à ±e_x/2 de l'axe du montant dans le sens de
+- deux rangées de n boulons à ±e_x/2 de l'axe du montant dans le sens de
   l'effort ; le moment M est repris par la traction Z de la rangée tendue et l'appui au nu
   comprimé du montant : bras de levier z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (N > 0 en
   compression soulage, ≥ 0) ; sous traction N_t, l'enveloppe des deux modèles
   Z = max((M + N_t·h_p/2)/z ; M/e_x + N_t/2) (les deux rangées tirent quand l'appui se décolle) ;
-  traction par boulon F_t = Z/n, cisaillement par boulon F_v = V/(2n) ; refus des ancrages trop près
+  traction par boulon F_t = Z/n_t, n_t les ancrages de la rangée VOISINS du montant
+  (``ancrages_tendus`` ; à deux par rangée, les deux), plus le LEVIER de la platine arrachée par
+  N_t (``levier``) ; cisaillement par boulon F_v = V/(2n), tous comptent ; refus des ancrages trop près
   du bord (pince < 1,2·d₀, EN 1993-1-8 Tab. 3.3) et des trous qui mordent le cordon du montant ;
 - boulon (EN 1993-1-8 Tab. 3.4) : F_t,Rd = 0,9·f_ub·A_s/γ_M2, F_v,Rd = α_v·f_ub·A_s/γ_M2
   (filetage dans le plan de cisaillement), interaction F_v/F_v,Rd + F_t/(1,4·F_t,Rd) ≤ 1 ;
   cheville : N_Rd, V_Rd de l'ETA (valeurs de calcul saisies), interaction
   (F_t/N_Rd)^1,5 + (F_v/V_Rd)^1,5 ≤ 1 (EN 1992-4 §7.2.3, du côté sûr pour tous les modes) ;
   en méthode ELS (efforts de service), les résistances de calcul sont divisées par γ_F ;
-- platine : bande en console du nu du montant à l'axe des boulons tendus, bras
-  m = e_x/2 − h_p/2 − 0,8·a·√2 (EN 1993-1-8 §6.2.6.5, cordon d'angle), largeur efficace
-  b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)) (Tab. 6.6, motifs circulaire et non circulaire),
-  M_p = Z·m, σ_p = 6·M_p/(b_eff·t_p²) ≤ σ_lim, d'où l'épaisseur requise.
+- platine, le plus grand de deux taux : DE FACE, bande en console du nu du montant à l'axe des
+  boulons tendus, bras m = e_x/2 − h_p/2 − 0,8·a·√2 (EN 1993-1-8 §6.2.6.5, cordon d'angle), largeur
+  efficace b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)) sur les boulons tendus (Tab. 6.6, motifs
+  circulaire et non circulaire), M_p = Z·m, σ_p = 6·M_p/(b_eff·t_p²) ≤ σ_lim ; SES AILES (la platine
+  au-delà du nu latéral du montant, ``_ailes_platine``), quand l'ancrage tendu est plus loin de ce nu
+  que du nu de face (m_y > m) : chacune tordue par M/2 et fléchie par N_t/2 ; d'où l'épaisseur requise.
 
 PLATINE LATÉRALE (en applique sur le nez de dalle, le cas des balcons) : la platine est
 verticale, le montant est soudé LE LONG de sa face par deux cordons longitudinaux (C8 du
@@ -27,9 +31,10 @@ module Soudures), deux rangées horizontales de n chevilles à e_x l'une de l'au
 tendue, la basse en appui), les colonnes à e_y de part et d'autre du montant. Au centre de la
 platine : M = P·(H + d_h + b_p/2) (d_h la descente du dessus de dalle au haut de la platine),
 l'arrachement P (normal à la platine) et le cisaillement V (vertical, et horizontal à l'angle).
-Couple d'ancrages : z = e_x, Z = M/z + P/2, F_t = Z/n ; F_v = V/(2n) ; la platine fléchit en
+Couple d'ancrages : z = e_x, Z = M/z + P/2, F_t = Z/2 (les deux colonnes voisines du montant ; à
+quatre par rangée, les deux autres ne comptent qu'au cisaillement) ; F_v = V/(2n) ; la platine fléchit en
 console HORIZONTALE du nu du montant à la colonne tendue : m = e_y/2 − b/2 − 0,8·a·√2,
-b_eff = min(b_p ; n·min(2πm ; 4m + 1,25e)), e la distance de la rangée haute au bord.
+b_eff = min(b_p ; 2·min(2πm ; 4m + 1,25e)), e la distance de la rangée haute au bord.
 Le montant lui-même est vérifié sur H + d_h (console jusqu'au haut de la platine).
 
 Le béton sous la platine n'est pas vérifié (jamais dimensionnant pour un garde-corps ; le
@@ -49,7 +54,7 @@ from acier.soudures import controles as SCT
 from acier.soudures import etat as SET
 
 from . import bibliotheque as BI
-from .membres import ELS, EUROCODE, limites, statut
+from .membres import E_ACIER, ELS, EUROCODE, limites, statut
 
 TYPES = {"platine": "platine boulonnée (chevilles ou boulons)", "laterale": "platine latérale en nez de dalle (chevilles ou boulons)",
          "soudee": "montant soudé sur un plat existant", "scellee": "montant scellé (sans vérification)"}
@@ -220,6 +225,35 @@ def _resistances(anc: Dict, meth: Dict, gF: float, Ft: float, Fv: float) -> Dict
     return out
 
 
+def ancrages_tendus(n: int, ey: float, b: float) -> int:
+    """n_t, les ancrages d'une rangée de n qui comptent en TRACTION : ceux au droit du montant (|y| ≤ b/2), et toujours les plus
+    proches de lui, un de chaque côté (n pair) ou celui du milieu (n impair) ; les autres ne comptent qu'au cisaillement.
+
+    (Audit du 23/12/2026, CORN-02 et CORN-16) Le partage à parts égales F_t = Z/n suppose une platine rigide : sur une platine
+    ordinaire, les ancrages voisins du montant prennent 70 à 100 % de la traction (plaque sur béton en appui simple), et
+    n'en compter que 33 ou 50 % rendait « Conforme » une cheville à 175 %. Un équilibre complet, du côté sûr. Trois ancrages
+    au droit d'un montant large restent à parts égales, comme avant : la plaque le confirme (0,89·Z/3 au plus)."""
+    droit = sum(1 for k in range(n) if abs(k - (n - 1) / 2) * ey <= b / 2 + 1e-9)
+    return min(n, max(2 - n % 2, droit))
+
+
+# (audit du 23/12/2026, CORN-17) LE LEVIER DE LA PLATINE (la force Q de l'EN 1993-1-8 §6.2.4, tableau 6.2) : une platine arrachée
+# fléchit, son bord s'appuie sur le support et charge les ancrages EN PLUS de l'effort. La raideur d'une cheville est prise à
+# 100 kN/mm, du côté sûr (une cheville courante fait 15 à 60) ; un boulon (M12 : 500 kN/mm environ) est pris rigide.
+K_CHEVILLE = 100e3
+# Sous un MOMENT, le levier n'entre pas dans F_t, il est dit : le bras court z = e_x/2 + h_p/2 garde 20 à 35 % de réserve sur une
+# platine raide, que des chevilles de 100 kN/mm ne mangent qu'à partir de m²/2 = 3·r (150 platines tirées, plaque sur béton)
+SOUPLE, PLATINE_SOUPLE = 3.0, "Platine souple"
+
+
+def levier(F: float, m: float, e: float, largeur: float, tp: float, n_f: int, E: float, k: Optional[float]) -> Tuple[float, float]:
+    """(Q, r) : l'appui Q (N) du bord d'une platine arrachée par F (N) à la distance m du nu du montant à ses ancrages, e de ces
+    ancrages au bord : une bande de ``largeur``, guidée au nu, tenue par n_f ancrages de raideur k (N/mm ; None : rigides) —
+    Q = F·(m²/2 − r)/(e·m + e²/3 + r) ≥ 0, r = E·largeur·t_p³/(12·n_f·k·e)."""
+    r = E * largeur * tp ** 3 / (12.0 * n_f * k * e) if k else 0.0
+    return max(0.0, F * (m ** 2 / 2 - r) / (e * m + e ** 2 / 3 + r)), r
+
+
 def tp_requis(Mp: float, b_eff: float, lim: Dict, lim_de: Optional[Callable[[float], Dict]] = None) -> Tuple[float, Dict]:
     """(t_req, limites employées) : l'épaisseur requise √(6·M_p/(b_eff·σ_lim)) À LA f_y DE CETTE ÉPAISSEUR (NBN EN
     1993-1-1 ANB:2018 3.2.1(1), option a : f_y baisse au-delà de 16, 40… mm). Elle part de la f_y de la platine actuelle
@@ -246,11 +280,13 @@ def tp_requis(Mp: float, b_eff: float, lim: Dict, lim_de: Optional[Callable[[flo
 def _flexion_platine(out: Dict, Z: float, m: float, n: int, largeur: float, e_bord: float, tp: float, lim: Dict,
                      lim_de: Optional[Callable[[float], Dict]] = None) -> None:
     """La platine en console du nu du montant à la rangée tendue : b_eff = min(largeur ; n·min(2πm ;
-    4m + 1,25e)), M_p = Z·m, σ_p = 6·M_p/(b_eff·t_p²), épaisseur requise (``tp_requis`` : à la f_y de SON épaisseur ;
-    ``lim_req`` la limite qu'elle emploie), taux."""
+    4m + 1,25e)), n les ancrages TENDUS de la rangée (ceux de F_t : un seul équilibre), M_p = Z·m, σ_p = 6·M_p/(b_eff·t_p²),
+    épaisseur requise (``tp_requis`` : à la f_y de SON épaisseur ; ``lim_req`` la limite qu'elle emploie), taux."""
+    out["critere_platine"] = "flexion"
     if m <= 0:
         out["messages"].append("Boulons au nu du montant : pas de flexion de la platine (bras m ≤ 0)")
-        out.update({"m": 0.0, "b_eff": largeur, "Mp": 0.0, "sigma_p": 0.0, "tp_req": 0.0, "lim_req": lim["sigma"], "taux_platine": 0.0, "e_bord": e_bord})
+        out.update({"m": 0.0, "b_eff": largeur, "Mp": 0.0, "sigma_p": 0.0, "tp_req": 0.0, "lim_req": lim["sigma"], "taux_platine": 0.0, "taux_face": 0.0,
+                    "e_bord": e_bord})
         return
     leff = n * min(2 * math.pi * m, 4 * m + 1.25 * e_bord)
     b_eff = min(largeur, leff)
@@ -258,7 +294,24 @@ def _flexion_platine(out: Dict, Z: float, m: float, n: int, largeur: float, e_bo
     sigma_p = 6 * Mp / (b_eff * tp ** 2) if b_eff > 0 and tp > 0 else float("inf")
     tp_req, lim_req = tp_requis(Mp, b_eff, lim, lim_de) if b_eff > 0 else (float("inf"), lim)
     out.update({"m": m, "b_eff": b_eff, "leff": leff, "Mp": Mp, "sigma_p": sigma_p, "tp_req": tp_req, "lim_req": lim_req["sigma"], "e_bord": e_bord,
-                "taux_platine": sigma_p / lim["sigma"]})
+                "taux_platine": sigma_p / lim["sigma"], "taux_face": sigma_p / lim["sigma"]})
+
+
+def _ailes_platine(out: Dict, M: float, Nt: float, my: float, bp: float, tp: float, lim: Dict, lim_de: Optional[Callable[[float], Dict]] = None) -> None:
+    """Les AILES de la platine, de part et d'autre du montant, quand l'ancrage tendu est plus loin du nu latéral que du nu de
+    face (m_y > m) : la coupe au nu latéral, de largeur b_p. Sous le moment M du pied, chaque aile est TORDUE par M/2 (le
+    béton équilibre l'ancrage à la même distance du montant) : τ = 2·(M/2)/(b_p·t_p²), torsion plastique d'un rectangle
+    mince ; sous l'arrachement N_t (N, ≥ 0), elle fléchit : σ = 6·(N_t/2)·m_y/(b_p·t_p²) — sans compter l'appui du bord, qui
+    la soulage ; σ_ailes = √(σ² + 3τ²) = √((3·N_t·m_y)² + 3·M²)/(b_p·t_p²). Le plus grand des deux taux est gardé, avec SON
+    épaisseur requise (audit du 23/12/2026, CORN-01 : la platine n'était vérifiée que de face, et écarter les ancrages
+    faisait BAISSER son taux ; modèle et limites : docs/acier/GARDE_CORPS.md § 2 et § 10.2)."""
+    K = math.hypot(3.0 * Nt * my, math.sqrt(3.0) * M)
+    taux = K / (bp * tp ** 2) / lim["sigma"]
+    out.update({"my": my, "sigma_ailes": K / (bp * tp ** 2), "taux_ailes": taux})
+    if taux > out["taux_platine"]:
+        tp_req, lim_req = tp_requis(K / 6, bp, lim, lim_de)
+        out.update({"taux_platine": taux, "tp_req": tp_req, "lim_req": lim_req["sigma"], "ailes_gouvernent": True,
+                    "critere_platine": "torsion" if math.sqrt(3.0) * M >= 3.0 * Nt * my else "flexion"})
 
 
 def _conclure(out: Dict, lim: Dict) -> Dict:
@@ -266,7 +319,7 @@ def _conclure(out: Dict, lim: Dict) -> Dict:
     out["taux_max"] = max(out["taux_boulons"], out["taux_platine"])
     out["statut"] = statut(out["taux_max"])
     out["critere"] = max((("boulons · traction", out["taux_t"]), ("boulons · cisaillement", out["taux_v"]), ("boulons · interaction", out["inter"]),
-                          ("platine · flexion", out["taux_platine"])), key=lambda kv: kv[1])[0]
+                          ("platine · " + out["critere_platine"], out["taux_platine"])), key=lambda kv: kv[1])[0]
     return out
 
 
@@ -303,10 +356,10 @@ def _pinces(out: Dict, e1: float, e2: float, d0: float, sens1: str, sens2: str) 
     return None
 
 
-def platine_boulonnee(M: float, N: float, V: float, hp: float, pl: Dict, anc: Dict, a_cordon: float, meth: Dict, fy: float,
+def platine_boulonnee(M: float, N: float, V: float, hp: float, b: float, pl: Dict, anc: Dict, a_cordon: float, meth: Dict, fy: float,
                       jonction: str = "angle", fy_de: Optional[Callable[[float], float]] = None) -> Dict:
-    """M (N·mm) à la platine dans le sens de b_p, N (N, > 0 compression), V (N) ; h_p (mm)
-    la dimension du montant dans le sens de l'effort ; ``pl`` {bp, lp, tp}, ``anc`` {type,
+    """M (N·mm) à la platine dans le sens de b_p, N (N, > 0 compression), V (N) ; h_p et b (mm)
+    les dimensions du montant dans le sens de l'effort et le long de l_p ; ``pl`` {bp, lp, tp}, ``anc`` {type,
     n_par_rangee, ex, ey, boulon, classe, NRd, VRd} ; ``fy_de(t)`` : la f_y de la platine à l'épaisseur t (l'épaisseur
     requise se lit à SA f_y). Rend efforts, résistances, taux."""
     lim = limites(meth, fy)
@@ -315,8 +368,10 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, pl: Dict, anc: Di
     n = int(anc.get("n_par_rangee") or 2)
     ex, ey = float(anc.get("ex") or 0.0), float(anc.get("ey") or 0.0)
     bp, lp, tp = float(pl.get("bp") or 0.0), float(pl.get("lp") or 0.0), float(pl.get("tp") or 0.0)
-    out: Dict = {"mode": "platine", "n_total": 2 * n, "n_tendus": n, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": hp, "messages": [], "gamma": g, "gamma_F": gF,
-                 "fy": fy}
+    nt = ancrages_tendus(n, ey, b)
+    # n_tendus : les ancrages de la rangée tendue (les dessins) ; n_t : ceux qui comptent en traction (F_t, b_eff)
+    out: Dict = {"mode": "platine", "n_total": 2 * n, "n_tendus": n, "n_t": nt, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": hp, "b_post": b, "messages": [],
+                 "gamma": g, "gamma_F": gF, "fy": fy}
     if tp <= 0:
         return _refus(out, f"épaisseur de platine nulle ou négative (t_p = {AF.saisie(tp)} mm)")
     if ex <= hp:
@@ -339,13 +394,30 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, pl: Dict, anc: Di
         # décolle (sa réaction serait négative) et les deux rangées tirent — Z = M/e_x + N_t/2. L'enveloppe des deux modèles
         # (le plus grand est toujours celui dont l'équilibre est valable), écrite dans l'étude §2.4, la méthode et la note
         Z = max(Z, Md / ex - Nd / 2)
-    Ft, Fv = Z / n, Vd / (2 * n)
-    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "M": Md, "N": Nd, "V": Vd})
-    out.update(_resistances(anc, meth, gF, Ft, Fv))
-    # la platine : bande en console du nu du montant à la rangée tendue
+    # les bras de l'ancrage tendu au nu de FACE (m) et au nu LATÉRAL du montant (m_y) ; le plus grand dit dans quel sens la
+    # platine travaille : ses ailes (m_y > m), ou la bande de face
     deduc = 0.8 * a_cordon * S2 if jonction == "angle" else 0.0
-    _flexion_platine(out, Z, ex / 2 - hp / 2 - deduc, n, lp, (lp - (n - 1) * ey) / 2, tp, lim,
-                     (lambda t: limites(meth, fy_de(t))) if fy_de else None)
+    m, my = ex / 2 - hp / 2 - deduc, (nt - 1) * ey / 2 - b / 2 - deduc
+    ailes = my > m
+    # le levier de la platine arrachée, dans ce sens : (bras, distance de l'ancrage au bord, largeur, ancrages de la file)
+    m_l, e_l, larg, nf = (my, (lp - (nt - 1) * ey) / 2, bp, 2) if ailes else (m, (bp - ex) / 2, lp, nt)
+    E = float(meth.get("E") or E_ACIER)
+    Q, r = levier(max(0.0, -Nd) / 2, m_l, e_l, larg, tp, nf, E, None if anc.get("type") == "boulon" else K_CHEVILLE)
+    Ft, Fv = Z / nt + Q / nf, Vd / (2 * n)
+    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "M": Md, "N": Nd, "V": Vd, "deduc": deduc, "ailes": ailes, "levier": {"Q": Q, "r": r, "m": m_l, "e": e_l}})
+    out.update(_resistances(anc, meth, gF, Ft, Fv))
+    # la platine : bande en console du nu du montant à la rangée tendue, puis ses ailes
+    lim_de = (lambda t: limites(meth, fy_de(t))) if fy_de else None
+    _flexion_platine(out, Z, m, nt, lp, (lp - (n - 1) * ey) / 2, tp, lim, lim_de)
+    if ailes:
+        _ailes_platine(out, Md, max(0.0, -Nd), my, bp, tp, lim, lim_de)
+    if Md > 0:
+        # sous le moment, le levier n'est pas dans F_t : dit quand il dépasse la réserve du modèle (m²/2 > SOUPLE·r), avec
+        # l'épaisseur qui l'écarte
+        t_raide = (6.0 / SOUPLE * nf * K_CHEVILLE * e_l * m_l ** 2 / (E * larg)) ** (1.0 / 3.0)
+        if tp < t_raide - 1e-9:
+            out["messages"].append(f"{PLATINE_SOUPLE} : son bord fait levier, les ancrages peuvent tirer plus que F_t — t_p ≥ {math.ceil(t_raide - 1e-9)} mm, "
+                                   "ou des ancrages moins écartés")
     return _conclure(out, lim)
 
 
@@ -365,7 +437,8 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
     ex, ey = float(anc.get("ex") or 0.0), float(anc.get("ey") or 0.0)
     bp, lp, tp = float(pl.get("bp") or 0.0), float(pl.get("lp") or 0.0), float(pl.get("tp") or 0.0)
     d_h = float(pl.get("d_h") or 0.0)
-    out: Dict = {"mode": LATERALE, "n_total": 2 * n, "n_tendus": n, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": b_post, "b_post": b_post, "d_h": d_h,
+    nt = ancrages_tendus(n, ey, b_post)            # les deux colonnes voisines du montant : à quatre par rangée, les deux autres au cisaillement seul
+    out: Dict = {"mode": LATERALE, "n_total": 2 * n, "n_tendus": n, "n_t": nt, "ex": ex, "ey": ey, "bp": bp, "lp": lp, "tp": tp, "hp": b_post, "b_post": b_post, "d_h": d_h,
                  "messages": [], "gamma": g, "gamma_F": gF, "fy": fy}
     d0 = 14.0 if anc.get("type") != "boulon" else _boulon(anc.get("boulon", "M12"), anc.get("classe", "8.8"))["d0"]
     if n % 2:
@@ -393,11 +466,11 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
     r2 = sum(x * x + (ex / 2) ** 2 for x in xs) * 2
     r_max = math.hypot(max(abs(x) for x in xs), ex / 2)
     Fv_tors = Mzd * r_max / r2 if r2 > 0 else 0.0
-    Ft, Fv = Z / n, Vd / (2 * n) + Fv_tors
+    Ft, Fv = Z / nt, Vd / (2 * n) + Fv_tors
     out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "Fv_tors": Fv_tors, "M": Md, "N": -Pd, "P": Pd, "V": Vd, "Mz": Mzd})
     out.update(_resistances(anc, meth, gF, Ft, Fv))
     deduc = 0.8 * a_cordon * S2 if jonction == "angle" else 0.0
-    _flexion_platine(out, Z, ey / 2 - b_post / 2 - deduc, n, bp, (bp - ex) / 2, tp, lim,
+    _flexion_platine(out, Z, ey / 2 - b_post / 2 - deduc, nt, bp, (bp - ex) / 2, tp, lim,
                      (lambda t: limites(meth, fy_de(t))) if fy_de else None)
     return _conclure(out, lim)
 

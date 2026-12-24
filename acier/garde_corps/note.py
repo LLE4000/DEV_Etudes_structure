@@ -854,7 +854,7 @@ class Note:
             if res.get("masse"):
                 txt += f" Masse indicative de l'acier : {_fmt(res['masse'], 0)} kg."
         lignes = RI.envelopper(txt, S.f_b, 6.6, self.ms(S.ink), w - 16)
-        h = 13 + 9 + len(lignes) * 6.6 * 1.3 + 8
+        h = 13 + 9 + (len(lignes) - 1) * 6.6 * 1.3 + 8          # (24/12/2026 : sans la ligne vide sous le texte ; le bloc ANCRAGE la prend)
         y0 = BAS
         d.box(x, y0, w, h, fill=mix(S.panel, "#FFFFFF", 0.3), stroke=col, lw=0.8, r=3)
         d.t(x + 8, y0 + h - 11, "CONCLUSION", S.f_v, 6.2, col, track=1.3)

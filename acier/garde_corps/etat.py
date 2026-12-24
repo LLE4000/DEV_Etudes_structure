@@ -793,7 +793,7 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
                              "traction" if pl["taux_t"] >= max(pl["taux_v"], pl["inter"]) else ("cisaillement" if pl["taux_v"] >= pl["inter"] else "interaction"), pl))
             nom_pl = (f"Platine latérale {AF.saisie(pl['lp'])} × {AF.saisie(pl['bp'])} × {AF.saisie(pl['tp'])}" if pl.get("mode") == FX.LATERALE
                       else f"Platine {AF.saisie(pl['bp'])} × {AF.saisie(pl['lp'])} × {AF.saisie(pl['tp'])}")
-            elements.append(("platine", nom_pl + " · flexion", pl["taux_platine"], "flexion", pl))
+            elements.append(("platine", f"{nom_pl} · {pl['critere_platine']}", pl["taux_platine"], pl["critere_platine"], pl))
     # les messages de la fixation (refus de la soudure ou de la platine, avertissements), une fois chacun (GC-E01, GC-E05, GC-E18)
     for msg in fx.get("messages", []):
         if msg not in out["messages"]:
@@ -843,8 +843,13 @@ def _cas_fixation(v: Dict, systeme: str, cumul: bool):
 # écrit ses composantes signées dans SON repère (M_x = −…), le même nombre.
 def _txt_efforts(N_trac: float, V: float, M: float, g: float) -> str:
     n_txt = (f"N = {AF.effort(abs(_kn(N_trac)) * g, 2)} kN (" + ("traction" if N_trac > 0 else "compression") + ")") if abs(N_trac) > 0.5 else "N = 0,00 kN"
-    return (f"{n_txt}, V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m"
-            + (" (efforts de calcul)" if g != 1.0 else " (efforts de service)"))
+    return f"{n_txt}, V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m" + _nature(g)
+
+
+def _nature(g: float) -> str:
+    """« (service) » ou « (calcul) » après des efforts : en un mot, la ligne de la note tient sur UNE ligne (24/12/2026 :
+    « (efforts de service) » en prenait une de plus, et une vérification ajoutée au bloc ANCRAGE l'aurait passé en page 3)."""
+    return " (calcul)" if g != 1.0 else " (service)"
 
 
 def _garder(res: Dict, cle: str, r: Dict, taux_cle: str, refus: List[Dict]) -> None:
@@ -870,7 +875,7 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
         refus += [m for m in pl.get("messages", []) if m.startswith("Refus")]
     for r in (res.get("soudure"), res.get("platine")):
         for m in (r or {}).get("messages", []):
-            if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m):
+            if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m or m.startswith(FX.PLATINE_SOUPLE)):
                 msgs.append(("Soudure : " if r is res.get("soudure") else "") + m)
     # les RÉSERVES de la soudure (ses contrôles qui ne sont pas « ok » : une disposition à vérifier, une donnée qui manque —
     # acier.soudures.controles, 03/12/2026), dites comme ses messages ; avant, seul « DÉPASSÉ » passait
@@ -932,8 +937,8 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
             s.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": _txt_efforts(N_trac, V, M, g), "V_cas": V * g, "N_cas": -N_trac * g, "M_cas": M * g})
             _garder(res, "soudure", s, "taux", refus_s)
             if typ == "platine":
-                pl = FX.platine_boulonnee(M, -N_trac, V, hp, fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy, soud.get("jonction", "angle"),
-                                          fy_platine(meth))
+                pl = FX.platine_boulonnee(M, -N_trac, V, hp, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
+                                          soud.get("jonction", "angle"), fy_platine(meth))
                 pl.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": _txt_efforts(N_trac, V, M, g)})
                 _garder(res, "platine", pl, "taux_max", refus_p)
     return _conclure_fixation(res, refus_s, refus_p)
@@ -957,7 +962,7 @@ def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, so
             cas_s = FX.cas_soudure_laterale(sec, _kn(p1) * g, _kn(p2) * g, _kn(nv) * g, y_P, soud, bp, tp, meth, ac["nuance"])
             s = FX.verifier_soudure(cas_s)
             txt = (f"P = {AF.effort(_kn(p1) * g, 2)} kN (arrachement), V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m"
-                   + (" (efforts de calcul)" if g != 1.0 else " (efforts de service)"))
+                   + _nature(g))
             s.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": txt, "V_cas": V * g, "N_cas": -p1 * g, "M_cas": M * g})
             _garder(res, "soudure", s, "taux", refus_s)
             pl = FX.platine_laterale(M, p1, V, Mz, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
