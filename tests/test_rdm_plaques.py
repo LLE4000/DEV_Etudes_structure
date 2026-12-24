@@ -234,10 +234,11 @@ def fleche(a, b):
         return None
 
 
-# (3 / 0,3 vaut 10,000000000000002 en binaire : la plaque de 0,30 × 3,00 m était refusée, celle de 3,00 × 0,30 m calculée)
-bornes = [(x, 10 * x if x != 0.15 else 1.5) for x in (0.15, 0.3, 0.6, 0.7)]
+# (3 / 0,3 vaut 10,000000000000002 en binaire : la plaque de 0,30 × 3,00 m était refusée, celle de 3,00 × 0,30 m calculée ; 10 × 0,36 vaut
+#  3,5999999999999996, moins que 3,6 : la borne a donc une tolérance)
+bornes = [(0.3, 3.0), (0.36, 3.6), (0.57, 5.7), (0.7, 7.0)]
 couples = [(fleche(a, b), fleche(b, a)) for a, b in bornes]
-chk("rapport des côtés 1 à 10, bornes comprises et dans les deux sens : 0,15 × 1,5, 0,3 × 3, 0,6 × 6 et 0,7 × 7 m, la même flèche ; 1 × 10,01 m refusé dans les deux sens",
+chk("rapport des côtés 1 à 10, bornes comprises et dans les deux sens : 0,3 × 3, 0,36 × 3,6, 0,57 × 5,7 et 0,7 × 7 m, la même flèche ; 1 × 10,01 m refusé dans les deux sens",
     all(u and v and abs(u / v - 1) < 1e-6 for u, v in couples) and fleche(1.0, 10.01) is None and fleche(10.01, 1.0) is None, (bornes, couples))
 compte = {"levy": 0, "superposition": 0, "refus": 0}
 for c in (x + y + z + t for x in "AEL" for y in "AEL" for z in "AEL" for t in "AEL"):
