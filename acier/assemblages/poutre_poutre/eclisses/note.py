@@ -4,7 +4,8 @@ statut, en-tête compact en trois lignes, dessins à gauche, calcul à droite, p
 
 - page 1 : bandeau (statut, η max, dimensionnante, taux par pièce, alertes), en-tête (objets · boulons · efforts),
   élévation et vue en plan, hypothèses ; un tableau par pièce (Ed / Rd / η / réf.), le tableau des combinaisons
-  (N, V, M, effort de chaque semelle, taux), le Tableau 3.3, la conclusion (statut, résistance du joint en flexion) ;
+  (N, V, M, effort des couvre-joints de chaque semelle, taux), le Tableau 3.3, la conclusion (statut, résistance du
+  joint en flexion) ;
 - page 2 : « EFFORTS DANS LES BOULONS » — l'effort de chaque boulon d'âme sur les éclisses (flèche à l'échelle, le
   plus chargé cerclé), l'effort de chaque couvre-joint, le tableau des efforts par boulon, la coupe ; à droite les
   formules et leurs substitutions numériques ;
@@ -109,14 +110,21 @@ def segments_hypotheses(R):
     """Les SEGMENTS du bloc HYPOTHÈSES (charte du 31/10/2026, §11) : le partage des efforts entre semelles et âme, le
     moment des sections, les boulons précontraints, les coefficients — chaque segment écrit en entier, avec sa forme
     courte ; le kit (``note_kit.empaqueter``) les range en ≤ 3 lignes de ≤ 110 caractères."""
-    u, w = R.u, R.ame
-    seg = [("modèle prudent : les semelles reprennent tout le moment, F = M/(h − tf) + N·(1 − Aw/A)/2 (P398 §4.1)",
-            "semelles : tout le moment, F = M/(h − tf) + N·(1 − Aw/A)/2 (P398 §4.1)"),
-           # (la part de l'âme en RAPPORT, pas en « % » : la note sans les taux ne garde aucun pourcentage)
-           ("âme : V, Mw = M·Iw/I (Iw/I = " + F(R.kM_w, 3) + "), V·e (e = " + F(w.e, 1) + " mm) et N·Aw/A ; groupe élastique",
-            "âme : V, Mw = M·Iw/I, V·e (e = " + F(w.e, 1) + " mm), N·Aw/A"),
-           (("sections vérifiées à leur position (M + V·x)", "sections sous M + V·x") if str(u.opt_mx) == "Oui"
-            else ("sections vérifiées sous le moment de l'axe du joint", "sections sous le moment de l'axe"))]
+    u, w, b = R.u, R.ame, R.bras
+    # le modèle est celui du guide ; F, l'effort des couvre-joints d'une semelle (``modele.effort_plats``), vient de l'équilibre
+    # à l'axe du joint quand leur bras n'est pas h − tf ou que N ne se partage pas par moitié — le calcul écrit z, zsup et zinf
+    semelles = ("modèle prudent : les semelles reprennent tout le moment (P398 §4.1)", "semelles : tout le moment (P398 §4.1)")
+    if b.inegal and any(c.N for c in R.cas):
+        seg = [semelles, "couvre-joints : F équilibre M et N à l'axe du joint (§2.5), zsup et zinf leurs distances à l'axe de la poutre"]
+    elif b.court:
+        seg = [semelles, "couvre-joints : F = ±M/z + N·(1 − Aw/A)/2, z leur bras à l'axe du joint (§2.5)"]
+    else:
+        seg = [tuple(x + ", F = ±M/(h − tf) + N·(1 − Aw/A)/2" for x in semelles)]
+    # (la part de l'âme en RAPPORT, pas en « % » : la note sans les taux ne garde aucun pourcentage)
+    seg += [("âme : V, Mw = M·Iw/I (Iw/I = " + F(R.kM_w, 3) + "), V·e (e = " + F(w.e, 1) + " mm) et N·Aw/A ; groupe élastique",
+             "âme : V, Mw = M·Iw/I, V·e (e = " + F(w.e, 1) + " mm), N·Aw/A"),
+            (("sections vérifiées à leur position (M + V·x)", "sections sous M + V·x") if str(u.opt_mx) == "Oui"
+             else ("sections vérifiées sous le moment de l'axe du joint", "sections sous le moment de l'axe"))]
     if str(u.cat) != "A":
         seg.append("précontraints cat. " + str(u.cat) + " : μ " + ES.saisie(N(u.mu_s), 2) + " · ks " + ES.saisie(N(u.k_s), 2)
                    + " · γM3 " + ES.saisie(N(u.g_M3), 2))
@@ -249,8 +257,8 @@ class Note(_np.Note):
         return bloc
 
     def bloc_combinaisons(self, d, fr):
-        """Les combinaisons : leurs efforts à l'axe du joint, l'effort de chaque semelle, le boulon d'âme le plus
-        chargé et le taux de la combinaison."""
+        """Les combinaisons : leurs efforts à l'axe du joint, l'effort des couvre-joints de chaque semelle, le boulon d'âme
+        le plus chargé et le taux de la combinaison."""
         R = self.R
         if not R.cas:
             return

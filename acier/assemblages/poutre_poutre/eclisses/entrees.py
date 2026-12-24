@@ -20,6 +20,8 @@ Vocabulaire (le même sur l'écran, les dessins et la note) :
 Coefficients partiels : ceux des autres assemblages du site (NBN EN 1993-1-1 ANB : γM0 = 1,00 ; γM1 = 1,10 ; EN
 1993-1-8 : valeurs recommandées), modifiables.
 """
+import math
+
 from acier.bibliotheques import DB, PERSO, noms
 
 EXT, INT, DEUX = "Extérieur", "Intérieur", "Extérieur + intérieur"
@@ -246,15 +248,25 @@ def champ_visible(u, k):
 
 # ------------------------------------------------------------------ le tableau des combinaisons
 def _nombre(x):
+    """Un effort relu : un nombre fini, ou None. Une case vide, un texte qui ne se lit pas (« 88 kN »), NaN ou un infini ne
+    sont pas un effort NUL (``efforts_manquants``)."""
+    s = str(x).strip().replace(",", ".")
     try:
-        v = float(str(x).strip().replace(",", ".")) if x not in (None, "") else 0.0
-    except (TypeError, ValueError):
-        return 0.0
-    return v if v == v and abs(v) != float("inf") else 0.0
+        v = math.nan if "_" in s else float(s)                  # (float lit « 1_5 » comme 15 : une faute de frappe)
+    except ValueError:
+        return None
+    return v if math.isfinite(v) else None
+
+
+def efforts_manquants(combis):
+    """[(rang, nom écrit, « N », « V » ou « M »)] : les efforts vides ou illisibles des combinaisons relues. Leur
+    combinaison n'est pas calculée et le joint n'est pas vérifié ; l'écran nomme le champ à corriger."""
+    return [(i, nom, k) for i, (c, nom) in enumerate(zip(combis, noms_ecrits(combis))) for k in ("N", "V", "M") if c[k] is None]
 
 
 def combinaison(c, rang=1):
-    """Une ligne du tableau des efforts, relue : son nom (« ELU n » à défaut), N (traction +), V et M (kN, kN·m)."""
+    """Une ligne du tableau des efforts, relue : son nom (« ELU n » à défaut), N (traction +), V et M (kN, kN·m ; None :
+    ``_nombre``)."""
     if not isinstance(c, dict):
         raise ValueError("combinaison illisible")
     nom = str(c.get("nom") or "").strip() or f"ELU {rang}"
@@ -268,6 +280,14 @@ def combinaisons(liste):
     if len(liste) > COMBIS_MAXI:
         raise ValueError(f"tableau des combinaisons trop long : {len(liste)} lignes, {COMBIS_MAXI} au plus")
     return [combinaison(c, i + 1) for i, c in enumerate(liste)]
+
+
+def noms_ecrits(combis):
+    """Les noms des combinaisons tels qu'on les ÉCRIT : deux noms égaux — le même mot tapé deux fois, deux noms longs coupés au
+    même endroit — portent leur rang (« ELU 3 (n° 2) », « ELU 3 (n° 3) »). Le calcul, lui, range les combinaisons par leur
+    RANG, jamais par leur nom."""
+    lus = [c["nom"] for c in combis]
+    return [nom if lus.count(nom) == 1 else f"{nom} (n° {i + 1})" for i, nom in enumerate(lus)]
 
 
 def charger_json(objet):

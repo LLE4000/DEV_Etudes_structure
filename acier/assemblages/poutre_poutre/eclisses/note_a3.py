@@ -7,9 +7,9 @@ Ce fichier ne fait que NOMMER ce que la note A3 lit de ce type : son développem
 que le moteur écrit), sa synthèse, ses schémas (élévation et vue en plan d'une semelle dans la colonne du dessin ; la
 coupe reste au plan de principe), sa notation, de sa note A4 le bandeau, la conclusion (avec la résistance du joint
 en flexion), les hypothèses et le plan de principe — et ses COMBINAISONS, un chapitre de données quand il y en a
-plusieurs : les efforts de chacune à l'axe du joint, l'effort de chaque semelle et son taux (que la note sans les taux
-tait), tels que le moteur les pose (``R.cas``), après les pinces. Chaque vérification nomme la combinaison qui la
-gouverne."""
+plusieurs : les efforts de chacune à l'axe du joint, celui des couvre-joints de chaque semelle et son taux (que la note
+sans les taux tait), tels que le moteur les pose (``R.cas``), après les pinces. Chaque vérification nomme la combinaison
+qui la gouverne."""
 from acier.formats import F
 from acier.assemblages import note_a3 as A3
 from acier.assemblages import ed_saisi as ES
@@ -23,7 +23,7 @@ from .note import Note, PlanPrincipeEC, TITRE, _Synthese, segments_hypotheses
 from .notation import ref_courte, LEGENDE_REFERENCES, NOTATIONS
 
 TITRE_COMBINAISONS = "Combinaisons"
-REF_COMBINAISONS = "efforts à l'axe du joint (kN, kNm) ; F : effort d'une semelle"
+REF_COMBINAISONS = "efforts à l'axe du joint (kN, kNm) ; F : effort des couvre-joints d'une semelle"
 
 
 def combinaisons(R, sans):
@@ -33,7 +33,7 @@ def combinaisons(R, sans):
         return []
     ent = ["Combinaison", "NEd", "VEd", "MEd", "F sup.", "F inf."] + ([] if sans else ["taux"])
     # (lot DH, étape 4, K5.3a) N, V, M d'une combinaison sont des SAISIES : écrites telles que saisies (« 300,125 ») ;
-    # les efforts des semelles, calculés, gardent leur règle
+    # les efforts des couvre-joints, calculés, gardent leur règle
     lignes = [[c.nom] + [ES.saisie(v, nd) for v, nd in ((c.N, 1), (c.V, 1), (c.M, 2))]
               + [signe(F(v, nd)) for v, nd in ((c.F_s, 1), (c.F_i, 1))]
               + ([] if sans else [pct_vu(c.eta, c.eta <= 1 + 1e-9, DECIMALES)]) for c in R.cas]

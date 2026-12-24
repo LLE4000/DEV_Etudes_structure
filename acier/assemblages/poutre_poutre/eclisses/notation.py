@@ -8,8 +8,8 @@ from ..doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
 
 NOTATIONS = ("Notations : EN 1993-1-8 Tab. 3.3 (e1, p1, e2, p2) ; g : jeu ; e1,b, e2,b : pinces à l'about ; w : entraxe des "
-             "files voisines de l'âme ; tp, bp, hp : plats ; F : effort d'une semelle (traction +) ; Mw, Mg : moments de "
-             "l'âme et du groupe ; e : axe du joint → centre du groupe.")
+             "files voisines de l'âme ; tp, bp, hp : plats ; F : effort des couvre-joints d'une semelle ; Ff : effort de la "
+             "semelle (traction +) ; Mw, Mg : moments de l'âme et du groupe ; e : axe du joint → centre du groupe.")
 
 # (les titres des formules portent la NATURE d'une vérification qui n'est pas l'Eurocode seul — « [COMP] », « [INT] » :
 # la légende les explique sur la page qui les imprime)
@@ -33,6 +33,7 @@ TITRES_ALERTES = {
     "ecl_cj": "Impossible — éclisse contre un demi-plat intérieur",
     "un_boulon": "Impossible — un seul boulon d'âme",
     "combis": "Aucune combinaison d'efforts",
+    "effort": "Impossible — un effort manque ou ne se lit pas",
     "gamma": "Coefficient partiel nul ou négatif",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
     "glisse": "Boulons non précontraints : le joint peut glisser (avis)",

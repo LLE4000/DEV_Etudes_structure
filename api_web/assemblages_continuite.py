@@ -12,6 +12,8 @@ semelle) · Éclisses d'âme (plats et boulons) · Boulons (diamètre, classe, c
 Efforts ELU (le tableau des combinaisons) · Options. Rien n'est calculé ici (R3) : ce fichier lit ce que le moteur a
 nommé et le met en forme.
 """
+import re
+
 from acier.assemblages.poutre_poutre.eclisses import (benchmark as BEC, entrees as EEC, formules as FEC, moteur as MEC,
                                                       notation as NEC, predim as PEC, schemas as SEC, synthese as YEC,
                                                       texte as TEC, verifs as VEC)
@@ -46,6 +48,10 @@ RETOUCHABLES = frozenset([k + "_" + X for X in "si" for k in ("tpe", "bpe", "tpi
                          + ["tp_w", "hp_w", "nr_w", "nc_w", "p1_w", "p2_w", "e2b_w", "e2_w"])
 # … et leur grille : une épaisseur suit la série des tôles courantes de la recherche (une cote avance de 5 mm)
 GRILLES = {k: tuple(PEC.EPAISSEURS) for k in ("tpe_s", "tpi_s", "tpe_i", "tpi_i", "tp_w")}
+# les mots français des formules de ce joint, ajoutés à ceux que la règle des indices laisse tels quels
+# (``assemblages.indices``) : elle les écrivait comme des symboles, « section n » indice « ette » (24/12/2026)
+MOTS = frozenset({"about", "axe", "bloc", "brute", "droit", "jusqu", "long", "nette", "part", "pire", "rive", "rives", "seule", "trous"})
+A._STOP.update(MOTS)
 
 
 # ------------------------------------------------------------------ libellés courts (symbole, libellé)
@@ -77,7 +83,10 @@ SEGMENTS = frozenset({"dis_s", "dis_i", "nf_s", "nf_i", "cat"})
 
 # ------------------------------------------------------------------ le tableau des combinaisons
 def _combinaison_neuve(u):
-    return {"nom": f"ELU {len(u['combis']) + 1}", "N": 0.0, "V": 0.0, "M": 0.0}
+    """« ELU n », n le premier numéro LIBRE : « ELU 2 · soulèvement » occupe le 2. Le rang de la ligne n'en était pas un —
+    ajouter, retirer, ajouter donnait deux « ELU 3 »."""
+    pris = {int(m.group(1)) for m in (re.match(r"ELU\s*(\d+)(?!\d)", c["nom"]) for c in u["combis"]) if m}
+    return {"nom": f"ELU {next(n for n in range(1, len(pris) + 2) if n not in pris)}", "N": 0.0, "V": 0.0, "M": 0.0}
 
 
 def _modifier_combis(u, reste, valeur):
@@ -116,6 +125,12 @@ def _modifier_combis(u, reste, valeur):
 LISTES = {"combis": {"normaliser": EEC.combinaisons, "modifier": _modifier_combis}}
 
 
+def _efforts_refuses(u):
+    """Les efforts vides ou illisibles d'une note relue, comme ses autres champs (``assemblages.saisies_refusees``) : le champ est
+    nommé, la vérification suspendue jusqu'à sa correction."""
+    return [(f"combis/{i}/{k}", f"{nom}, {k} : une valeur est attendue") for i, nom, k in EEC.efforts_manquants(u["combis"])]
+
+
 def _cas_vu(x):
     """L'indice de la combinaison dont on dessine les efforts ; −1 : la plus chargée."""
     try:
@@ -151,7 +166,7 @@ def table_combinaisons(u, el) -> str:
     if len(u["combis"]) > 1:
         vu = _cas_vu(el.get("cas_vu"))
         vu = vu if vu < len(u["combis"]) else CAS_GOUVERNANT
-        opts = [(str(CAS_GOUVERNANT), "la plus chargée")] + [(str(i), c["nom"]) for i, c in enumerate(u["combis"])]
+        opts = [(str(CAS_GOUVERNANT), "la plus chargée")] + [(str(i), nom) for i, nom in enumerate(EEC.noms_ecrits(u["combis"]))]
         out += C.ligne("Efforts dessinés", C.choix(["cas_vu"], str(vu), opts), "",
                        "La combinaison dont la vue « Efforts » dessine les boulons.", full=True)
     return out
@@ -237,12 +252,14 @@ def _parametres(R):
                     + " mm"])
     out += [["Éclisses d'âme", f"2 × {nb(w.hp)} × {nb(w.tp)} mm – longueur déduite {nb(w.Lp)} mm ; pince verticale e1 = {F(w.e1, 1)} mm"],
             ["Part de l'âme : moment Iw/I, effort normal Aw/A", F(100 * R.kM_w, 1) + " % ; " + F(100 * R.kN_w, 1) + " %"],
-            ["Excentricité e : axe du joint → centre du groupe d'âme", F(w.e, 1) + " mm"],
-            ["Inertie polaire du groupe d'âme (un côté)", F(w.J, 0) + " mm²"],
+            ["Excentricité e : axe du joint → centre du groupe d'âme", F(w.e, 1) + " mm"]]
+    if R.bras.court:                              # (des plats plus près de l'axe que les semelles ; sinon h − tf)
+        out.append(["Bras de levier z des couvre-joints", F(R.bras.z, 1) + " mm"])
+    out += [["Inertie polaire du groupe d'âme (un côté)", F(w.J, 0) + " mm²"],
             ["Résistance du joint en flexion Mj,Rd (âme négligée)",
              (F(cl.Mj, 1) + " kNm = " + F(100 * cl.rapport, 0) + " % de Mpl,Rd = " + F(cl.Mpl, 1) + " kNm – joint " + cl.nom)
              if cl.get("defini", True) else cl.non_defini + " – joint " + cl.nom],
-            ["… limitée par", cl.pos.limite + " (semelle " + cl.pos.semelle + ")"]]
+            ["… limitée par", cl.pire.limite + " (semelle " + cl.pire.semelle + ")"]]
     return out
 
 
@@ -286,8 +303,7 @@ def _blocs(R, grp):
     """Le tableau des efforts par boulon dans la fenêtre des boulons d'âme : la combinaison qui les charge le plus."""
     if grp != VEC.G_BA or not R.cas:
         return ""
-    i = next((k for k, c in enumerate(R.cas) if c.nom == R.cas_de.get("bv_w")), R.cas_gouv)
-    return _table_efforts(R, i)
+    return _table_efforts(R, R.cas_de.get("bv_w", R.cas_gouv))
 
 
 def _formules(R, c):
@@ -321,9 +337,8 @@ def _entete(u, R):
     bande = None
     if combis:
         c = combis[min(i, len(combis) - 1)]
-        bande = [("V", "Ed", A.effort_saisi(c["V"]), "kN")] + [(s, "Ed", A.effort_saisi(c[k]), un)
-                                                               for s, k, un in (("N", "N", "kN"), ("M", "M", "kN·m"))
-                                                               if A._nombre(c[k])]
+        lu = {k: "—" if c[k] is None else A.effort_saisi(c[k]) for k in ("N", "V", "M")}            # (None : à corriger)
+        bande = [("V", "Ed", lu["V"], "kN")] + [(k, "Ed", lu[k], un) for k, un in (("N", "kN"), ("M", "kN·m")) if c[k] != 0]
     return C.esc(cfg.court), lignes, bande
 
 
@@ -351,8 +366,8 @@ def _vues(R, niveau, hl, el=None):
 SOUS_TITRE_SOLUTIONS = "un clic recopie boulons, couvre-joints et éclisses · efforts, profilé et aciers gardés"
 GARDE_SOLUTIONS = "efforts, profilé et aciers gardés"
 AIDE_REGLES = ("Les règles des solutions proposées : le taux à tenir, les pinces et entraxes de détail (k · d0). Tous les "
-               "diamètres du catalogue sont essayés. Une solution ne change jamais un effort, le profilé, un acier, le jeu "
-               "ni la disposition choisie des couvre-joints.")
+               "diamètres du catalogue sont essayés, aux cotes multiples de 5 mm (au millimètre si aucun ne convient). Une "
+               "solution ne change jamais un effort, le profilé, un acier, le jeu ni la disposition choisie des couvre-joints.")
 
 
 def _groupe_txt(v, X) -> str:
@@ -375,9 +390,9 @@ def detail_solution(v) -> str:
 
 
 def _aucune_solution(cfg, X, court: bool = False) -> str:
-    """Ce que l'écran dit quand aucune disposition ne passe (HTML) : la vérification qui reste au-delà de 100 % dans
-    le meilleur candidat, nommée, puis quoi changer — la POUTRE elle-même quand c'est sa semelle ou son âme percée qui
-    ne suffit pas (aucun boulon de plus n'y change rien)."""
+    """Ce que l'écran dit quand aucune disposition ne passe (HTML) : le meilleur joint essayé, la vérification qui y reste
+    au-delà de 100 %, puis quoi changer — la POUTRE elle-même quand c'est sa semelle ou son âme percée qui ne suffit pas
+    (aucun boulon de plus n'y change rien). ``court`` — le bloc « À corriger » du résultat : sans le joint essayé."""
     b = X.blocage
     if b is None and X.get("geometrie") is not None:
         R = X.geometrie
@@ -390,15 +405,13 @@ def _aucune_solution(cfg, X, court: bool = False) -> str:
                 "couvre-joints : la rondelle porterait sur le congé, ou la pince de rive manque. Changer la disposition des "
                 "couvre-joints, ou prendre un profilé à semelle plus large.")
     g = b.gov
-    reste = (f"<b>{C.esc(g.grp)} · {C.esc(A._minuscule(A._court(cfg, g)))}</b> reste à "
+    dit = ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else f"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : ")
+           + f"<b>{C.esc(g.grp)} · {C.esc(A._minuscule(A._court(cfg, g)))}</b> reste à "
              f"{C.pc(A.taux(min(b.R.eta_max, 9.99)))}{C.NBSP}% ({A._comparaison(cfg, g)}). ")
     if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith(("els_se", "els_am")):
-        return ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else "Tous les diamètres ont été essayés : au mieux, ")
-                + reste + "C'est la POUTRE qui ne suffit pas au droit du joint (ses trous) : déplacer le joint vers une "
-                "section moins sollicitée, ou changer de profilé.")
-    return ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else "Tous les diamètres ont été essayés, jusqu'à huit "
-            "rangées sur quatre files et les tôles les plus épaisses : au mieux, ") + reste
-            + "Revoir les efforts, déplacer le joint ou changer de profilé.")
+        return dit + ("C'est la POUTRE qui ne suffit pas au droit du joint (ses trous) : déplacer le joint vers une "
+                      "section moins sollicitée, ou changer de profilé.")
+    return dit + "Revoir les efforts, déplacer le joint ou changer de profilé."
 
 
 def _piece_en_cause(X):
@@ -426,7 +439,7 @@ def _dimensions():
 A.enregistrer(A.Config(
     cle=CLE, E=EEC, calculer=MEC.compute, S=YEC, N=NEC, bench=BEC, vues=_vues, vues_avec_etat=True, sections=_sections,
     libelles=_libelles(), affichage=AFFICHAGE, segments=SEGMENTS, formules=_formules, parametres=_parametres, piece=_piece,
-    non_reverifies=NON_REVERIFIES, dimensions=_dimensions(), entiers=frozenset(EEC.ENTIERS), listes=LISTES, blocs=_blocs,
+    non_reverifies=NON_REVERIFIES, dimensions=_dimensions(), entiers=frozenset(EEC.ENTIERS), listes=LISTES, refus=_efforts_refuses, blocs=_blocs,
     lignes_resultat=_lignes_resultat, hypotheses=_hypotheses, entete=_entete, garde=GARDE,
     etat={"cas_vu": _cas_vu}, actions={"cas_vu": _choisir_cas}, visserie_defaut=EEC.VISSERIE_DEFAUT, exemples=_exemples,
     predim=dict(moteur=PEC, genre="eclisses", nom=nom_solution, detail=detail_solution, chercher=PEC.chercher,
