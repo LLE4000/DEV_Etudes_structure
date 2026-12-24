@@ -345,6 +345,16 @@ STATUTS = {"p": ("p", "Conforme"), "f": ("f", "Conforme, attention"), "r": ("r",
 # la pastille de l'en-tête du téléphone n'a la place que d'un mot (à 360 px, « Données incomplètes » y prenait 152 px et
 # coupait l'état de l'enregistrement) : la forme courte d'un statut trop long pour elle, le statut entier au survol
 STATUTS_COURTS = {"n": "Incomplet"}
+# du plus grave au moins grave : « i » (une consultation) ne dit rien d'une note qui vérifie autre chose
+GRAVITE = ("x", "c", "r", "n", "v", "f", "p", "i")
+
+
+def pire_niveau(niveaux: Iterable[str]) -> str:
+    """Le niveau d'une NOTE de plusieurs éléments : le PIRE des leurs (``GRAVITE``). La seule règle, lue par le résumé (l'accueil, la
+    liste des notes, l'en-tête du téléphone) et par la pastille de l'en-tête de tous les modules : un élément impossible, à compléter,
+    non conforme, incomplet ou à vérifier ne laisse jamais la note au vert. Décision du 24/12/2026 (second audit, CROI-02) :
+    docs/site/MODULES_SITE.md ; tests/test_niveau_note.py la tient pour tous les modules."""
+    return min(niveaux, key=GRAVITE.index)
 
 
 def statut(niv: str) -> str:
