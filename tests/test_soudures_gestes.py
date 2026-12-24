@@ -434,6 +434,14 @@ for cfg in ("C2", "C3", "C7"):
                 if a["statut"] != b["statut"] or (a["taux_max"] is not None and not pres(a["taux_max"], b["taux_max"], 1e-9)):
                     faux.append((cfg, jon, deux_, t0, t1, a["statut"], pct(a), b["statut"], pct(b)))
 chk(f"{n} états C2, C3, C7 en angle, partielle et pleine, une et deux faces, personnalisés puis t changé : le gabarit à cette épaisseur, à 10⁻⁹ près", not faux, faux[:5])
+# un support « plat » d'épaisseur non saisie (C3) est pris égal à la pièce, et le reste : t_B vidé, puis 12 ; une autre hypothèse n'y touche pas
+e = jeu(("prereglage", "perso"), ("params/tB", ""), ("params/tB", "12"), etat={"cas": [dict(gabarit("C3", 20.0, 5, True, EFF["C3"], "pleine"), nom="S1")], "actif": 0})
+autre = {"tA": 5.0, "tB": 5.0, "hypothese_epaisseur": "une autre hypothèse", "elements": []}
+PS.changer_epaisseur(autre, "tB", 8.0)
+chk("C3 sur un support « plat », t_B vidé puis 12 : t_A 12, l'hypothèse le dit, le gabarit à 12 ; une autre hypothèse, une autre t_A : gardées",
+    cas(e)["params"]["tA"] == 12.0 and res(e)["acier"]["hypothese"].endswith("prise égale à t = 12 mm")
+    and pres(res(e)["taux_max"], ET.verifier(gabarit("C3", 12.0, 5, True, EFF["C3"], "pleine"))["taux_max"], 1e-9)
+    and autre["tA"] == 5.0 and autre["hypothese_epaisseur"] == "une autre hypothèse", (cas(e)["params"].get("tA"), cas(e)["params"].get("hypothese_epaisseur"), autre))
 # les deux cordons d'angle d'un T suivent aussi les faces : C2 a 5, t_B 20 → 10, N 200, M 2 : I = 2·5·190·5² = 47 500 mm⁴,
 # f_z = 200 000/1 900 + 2·10⁶·5/47 500 = 315,8 N/mm² ; σ_c = 2·315,8/√2 = 446,6 : 124,1 % (avant, les cordons à ±10 : 82,7 % « Conforme »)
 e = jeu(("config", "C2"), ("params/l", "200"), ("params/tB", "20"), ("params/tA", "20"), ("params/a", "5"), ("efforts/N", "200"), ("efforts/M", "2"),

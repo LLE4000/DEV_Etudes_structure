@@ -289,10 +289,10 @@ def changer_epaisseur(p: Dict, cle: str, t: Optional[float]) -> None:
     épaisseur saisie sur sa ligne) la garde, sans jamais dépasser sa pièce. Un support « plat » pris égal à la pièce (C3) la
     suit. Avant, seule la phrase changeait : C2 pleine de 20 mm, t_B ramené à 10, N 600 : 66,7 % « Conforme » au lieu de
     133,3 %."""
-    A0, B0 = LB._lire_t(p.get("tA")), LB._lire_t(p.get("tB"))
-    if p.get("hypothese_epaisseur"):
-        if cle == "tB" and t and A0 == B0:
-            p.update(tA=float(t), hypothese_epaisseur=f"pièce A (plat support) : épaisseur non saisie, prise égale à t = {saisie(float(t))} mm")
+    hyp = str(p.get("hypothese_epaisseur") or "")
+    if hyp.startswith("pièce A"):               # (« pièce A (plat support) : épaisseur non saisie, prise égale à t = … » : C3, C4)
+        if cle == "tB" and t:
+            p.update(tA=float(t), hypothese_epaisseur=hyp.rsplit("t = ", 1)[0] + f"t = {saisie(float(t))} mm")
         elif cle == "tA":
             p.pop("hypothese_epaisseur")
     if t is None:
