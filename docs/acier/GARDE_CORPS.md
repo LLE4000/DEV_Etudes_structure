@@ -605,3 +605,15 @@ ci-dessous).
     z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
+
+## 12 · Second audit du 23/12/2026 — charges, main courante, pièce d'angle, saisies, conclusion
+
+Un second audit indépendant a recalculé le module depuis la norme ; chaque constat a été contre-vérifié. Ceux de cette section
+sont corrigés à leur source et tenus par `tests/test_garde_corps_charges.py` (un recalcul à la main en tête de chaque section,
+l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quand on retire sa correction).
+
+### 12.1 · Ce qui a changé
+
+| Constat | Ce qui change | Avant → après (cas chiffré) |
+|---|---|---|
+| Charge négative | q_h, q_v, Q, P, Q_r, q_r négatives sont REFUSÉES par leur nom, à la saisie et au calcul d'un fichier (`etat.POSITIFS_OU_NULS`) ; `charges.normaliser` ne les ramène plus à 0. La même règle pour la longueur d'un tronçon (un tronçon de L < 0 disparaissait), le renfort d'une soudure, N_Rd et V_Rd. Un coefficient de sécurité inférieur à 1 est accepté, et dit | catégorie D, « valeur libre », q_h = −1 : 127 % « Non conforme » → 78 % « Conforme », le champ gardant « −1 » → refus « la charge q_h = −1 kN/m — la valeur ne peut pas être négative » ; γ_adm = 0,15 : « Conforme » 64 % sans un mot → le message « γ_adm = 0,15 : coefficient inférieur à 1, à vérifier » |

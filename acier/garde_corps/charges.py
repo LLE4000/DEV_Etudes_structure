@@ -85,11 +85,13 @@ def normaliser(ch: Dict) -> Dict:
     q_cat = qh_de_categorie(cat)
     if q_cat is not None:
         d["qh"] = q_cat
-    d["qh"] = max(0.0, float(d.get("qh") or 0.0))
+    # (second audit, 23/12/2026) une charge négative est gardée telle quelle : etat.controle_cas la REFUSE par son nom — comptée 0
+    # ici, une poussée saisie « −1 kN/m » (vers l'intérieur) rendait « Conforme » 78 % un garde-corps à 127 %, sans un mot
+    d["qh"] = float(d.get("qh") or 0.0)
     d["mode"] = "P" if d.get("mode") == "P" else "q"
     d["cumul"] = bool(d.get("cumul", False))
     for k in ("P", "qv", "Q", "qr", "Qr"):
-        d[k] = max(0.0, float(d.get(k) or 0.0))
+        d[k] = float(d.get(k) or 0.0)
     return d
 
 

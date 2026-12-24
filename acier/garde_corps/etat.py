@@ -454,7 +454,13 @@ POSITIFS = {("methode", "E"): ("le module d'élasticité E", "N/mm²"), ("method
             ("fixation", "ancrage", "ex"): ("l'entraxe des rangées e_x", "mm"), ("fixation", "ancrage", "ey"): ("l'entraxe dans la rangée e_y", "mm"),
             ("fixation", "console", "e"): ("la console e", "mm"), ("remplissage", "entraxe"): ("l'entraxe des barreaux e_b", "mm"),
             ("remplissage", "entraxe_lisses"): ("l'entraxe des lisses e_l", "mm"), ("geometrie", "troncons", "s_max"): ("l'entraxe maximal s", "mm")}
-POSITIFS_OU_NULS = {("fixation", "platine", "d_h"): ("la descente d_h", "mm"), ("remplissage", "h_bas"): ("h_bas", "mm")}
+# (second audit, 23/12/2026) les CHARGES aussi : négatives, elles étaient comptées 0 sans un mot, le champ gardant la valeur tapée ;
+# de même la longueur d'un tronçon (un tronçon de L < 0 disparaissait), le renfort d'une soudure et les résistances d'une cheville
+POSITIFS_OU_NULS = {("fixation", "platine", "d_h"): ("la descente d_h", "mm"), ("remplissage", "h_bas"): ("h_bas", "mm"),
+                    ("charges", "qh"): ("la charge q_h", "kN/m"), ("charges", "qv"): ("la charge q_v", "kN/m"), ("charges", "Q"): ("la charge Q", "kN"),
+                    ("charges", "P"): ("la charge P", "kN"), ("charges", "Qr"): ("la charge Q_r", "kN"), ("charges", "qr"): ("la charge q_r", "kN/m²"),
+                    ("geometrie", "troncons", "L"): ("la longueur du tronçon L", "mm"), ("fixation", "soudure", "renfort"): ("le renfort a_r", "mm"),
+                    ("fixation", "ancrage", "NRd"): ("N_Rd", "kN"), ("fixation", "ancrage", "VRd"): ("V_Rd", "kN")}
 ENTIERS_BORNES = {("remplissage", "n_lisses"): ("le nombre de lisses n", 1, None), ("fixation", "ancrage", "n_par_rangee"): ("le nombre d'ancrages par rangée n", 1, 4)}
 
 
@@ -508,15 +514,23 @@ def _valeur(cas: Dict, cle) -> Optional[float]:
 
 def controle_cas(cas: Dict) -> List[str]:
     """Les refus nommés des saisies hors domaine d'un cas (normalisé), là où elles servent au calcul : la méthode toujours ;
+    les charges qui agissent (q_h ou P, q_v, Q ; Q_r et q_r avec un remplissage) ;
     la platine et ses ancrages pour une fixation sur platine (t_p aussi pour un montant soudé sur un plat) ; d_h en latéral ;
-    le remplissage de son type ; la console au mur ; l'entraxe maximal d'un tronçon réparti régulièrement."""
+    le remplissage de son type ; la console au mur ; la longueur et l'entraxe maximal d'un tronçon réparti régulièrement."""
     g, rp, fx = cas["geometrie"], cas["remplissage"], cas["fixation"]
     typ_fx, typ_rp, mur = fx.get("type"), rp.get("type"), g.get("systeme") == "mur"
     cles = [k for k in POSITIFS if k[0] == "methode"] + [("methode", "fleche_val")]
+    cles += [("charges", "P" if cas["charges"].get("mode") == "P" else "qh"), ("charges", "qv"), ("charges", "Q")]
+    if typ_rp in ("barreaux", "lisses", "panneau"):
+        cles += [("charges", "Qr"), ("charges", "qr")]
     if typ_fx in ("platine", FX.LATERALE, "soudee") or (mur and typ_fx != "scellee"):
         cles.append(("fixation", "platine", "tp"))
+        if fx["soudure"].get("jonction") == "partielle":
+            cles.append(("fixation", "soudure", "renfort"))
     if typ_fx in ("platine", FX.LATERALE) or (mur and typ_fx != "scellee"):
         cles += [("fixation", "platine", "bp"), ("fixation", "platine", "lp"), ("fixation", "ancrage", "ex"), ("fixation", "ancrage", "ey")]
+        if fx["ancrage"].get("type") == "cheville":
+            cles += [("fixation", "ancrage", "NRd"), ("fixation", "ancrage", "VRd")]
     if typ_fx == FX.LATERALE and not mur:
         cles.append(("fixation", "platine", "d_h"))
     if typ_rp in ("barreaux", "panneau"):
@@ -534,11 +548,26 @@ def controle_cas(cas: Dict) -> List[str]:
         if m:
             out.append(m)
     for tr in GE.troncons_actifs(g):
-        if float(tr.get("L") or 0.0) > 0 and not [v for v in (tr.get("entraxes") or []) if v]:
-            m = controle_saisie(cas, ("geometrie", "troncons", "s_max"), float(tr.get("s_max") or 0.0))
+        if not [v for v in (tr.get("entraxes") or []) if v]:
+            L = float(tr.get("L") or 0.0)
+            m = (controle_saisie(cas, ("geometrie", "troncons", "L"), L) or
+                 (controle_saisie(cas, ("geometrie", "troncons", "s_max"), float(tr.get("s_max") or 0.0)) if L > 0 else None))
             if m and m not in out:
                 out.append(m)
     return out
+
+
+def coefficients_sous_un(cas: Dict) -> List[str]:
+    """(second audit, 23/12/2026) Un coefficient de sécurité inférieur à 1 est ACCEPTÉ — le bureau choisit les siens — mais
+    DIT : γ_adm = 0,15, une faute de frappe pour 1,5, rendait « Conforme » 64 % sans un mot. Les coefficients qui servent à
+    ce cas : γ_adm et γ_F à l'ELS (γ_M2 aussi pour des boulons), γ_Q, γ_M0 et γ_M2 en Eurocode."""
+    meth, fx = cas["methode"], cas["fixation"]
+    if meth.get("mode") == ME.EUROCODE:
+        cles = ["gamma_Q", "gamma_M0", "gamma_M2"]
+    else:
+        cles = ["gamma_adm", "gamma_F"] + (["gamma_M2"] if fx["ancrage"].get("type") == "boulon" else [])
+    vals = [(POSITIFS[("methode", k)][0], _valeur(cas, ("methode", k))) for k in cles]
+    return [f"{lib} = {_nb(x)} : coefficient inférieur à 1, à vérifier" for lib, x in vals if x is not None and 0 < x < 1]
 
 
 # ------------------------------------------------------------------ vérification complète
@@ -677,6 +706,7 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     if hors:
         out["messages"].extend(hors)
         return out
+    out["messages"].extend(coefficients_sous_un(cas))
     if H > CH.H_MAX_APPLICATION:
         # (GC-E19) les nombres à la française
         out["messages"].append(f"La charge linéaire s'applique au plus à {metres(CH.H_MAX_APPLICATION / 1000)} m (EN 1991-1-1 §6.4) : "
