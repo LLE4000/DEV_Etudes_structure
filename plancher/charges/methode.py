@@ -91,7 +91,8 @@ SECTIONS: List[Dict] = [
          "ne sont admises que si la chape est collaborante et a atteint la classe et l'épaisseur exigées par le "
          "fabricant — M et V séparément, une valeur non publiée restant nue —, sinon la chape ne compte "
          "que comme poids. La pression sur la membrure supérieure, diffusée à "
-         "45° dans la chape, est comparée à la pression locale admissible du fabricant ; sans cette donnée, un "
+         "45° dans la chape (Σ P sur l'aire commune quand des aires se recouvrent), est comparée à la pression locale "
+         "admissible du fabricant ; sans cette donnée, un "
          "répartiteur efficace est exigé. L'effort transmis par un joint longitudinal est vérifié quand "
          "sa résistance est transcrite de l'EN 1168. Le moment de fissuration, s'il est renseigné, donne "
          "une ligne d'information en service.",
@@ -107,7 +108,9 @@ SECTIONS: List[Dict] = [
          "M_adm = min(αb·μ·b·d² ; As·fyd·0,9·d) et V_adm = τadm,I·0,75·b·h, sur la classe de béton saisie ou sur "
          "la classe arrondie vers le bas que fck(t) autorise ; flexion et tranchant par mètre en charges de "
          "service, coefficients 1. Effets locaux à l'ELU avec γQ sur la charge : pression localisée "
-         "EN 1992-1-1 §6.7 (6.63), poinçonnement §6.4 sur le contour u1 à 2d avec v_Rd,c (6.47) et v_min.",
+         "EN 1992-1-1 §6.7 (6.63), poinçonnement §6.4 sur le contour u1 à 2d avec v_Rd,c (6.47) et v_min ; des semelles à "
+         "moins de 4d l'une de l'autre se jugent aussi ensemble, Σ P sur le contour de leur enveloppe (§6.4.2(1)), une file "
+         "d'étais et une filière sur leur emprise.",
          "Prédalle : largeur efficace plafonnée à la prédalle quand les joints ne sont pas armés ou qu'une charge "
          "est à cheval sur un joint ; étais en place = portée réduite avec avertissement, le report sur "
          "l'étage inférieur n'étant pas modélisé ; avant durcissement de la chape, pas de calcul : voir les tables "

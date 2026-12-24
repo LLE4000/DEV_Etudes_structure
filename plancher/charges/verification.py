@@ -32,6 +32,7 @@ from .parametres import Parametres, DEFAUT
 
 OK, ATTENTION, NOK, INFO, NON_VERIFIE, REFUS = "ok", "attention", "nok", "info", "non_verifie", "refus"
 ORDRE = {OK: 0, INFO: 0, NON_VERIFIE: 1, ATTENTION: 2, NOK: 3, REFUS: 4}
+LOCAL_DALLE = ("pression localisée", "poinçonnement", "poinçonnement au nu")      # les effets locaux d'une dalle, dans l'ordre de leurs lignes
 
 
 class Refus(Exception):
@@ -304,11 +305,12 @@ def _poids_filiere(fil: Filiere, pts: List[Dict], plancher, p: Parametres) -> Li
 
 
 def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=frozenset(), filieres: Sequence[Dict] = (),
-                     poids: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
+                     poids: Sequence[Dict] = (), groupes: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
     """Efforts et taux de chaque élément d'un plancher de hourdis. ``repartis`` : les références des charges
     SURFACIQUES (stocks), dont les morceaux ne sont pas des charges locales au sens de P-5 ; ``filieres`` : celles qui
     portent une charge (``_appliquer_filiere``) ; ``poids`` : celui des répartiteurs, une part permanente (γG) qui reste sur
-    l'élément qu'ils touchent (second audit, 24/12/2026, BOIS-22 : il n'était jamais compté)."""
+    l'élément qu'ils touchent (second audit, 24/12/2026, BOIS-22 : il n'était jamais compté) ; ``groupes`` : les charges dont les
+    pressions sur la membrure se recouvrent (``_groupes``)."""
     els = h.elements()
     n = len(els)
     charges_el: Dict[int, List[Tuple[float, float, str]]] = {e.index: [] for e in els}     # (x, P, origine) flexion
@@ -325,6 +327,8 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         """L'écart signé (m) à l'axe de l'élément ``i`` du centre de ce qu'il porte : la partie de l'empreinte qui le recouvre."""
         centre = 0.5 * (max(els[i].y0, y - b / 2) + min(els[i].y1, y + b / 2)) if b > 0 else y
         return centre - els[i].y_centre
+    texte_membrure = ("pression sur la membrure supérieure ≤ pression locale admissible du fabricant"
+                      + (" (diffusion à 45° dans la chape)" if h.chape else ""))
     n_partage = n_entier = 0              # P-3 : charges dont une part du tranchant est partie aux voisins, ou non
     for pt in patches:
         parts = DF.parts_levier(pt["y"], pt["b"], els)
@@ -368,9 +372,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
             b_mm += 2 * h.chape.epaisseur * 1e3
         pres = pt["P"] * 1e3 / (a_mm * b_mm)
         if h.p_loc_adm is not None:
-            locaux.append(_verif("local", f"membrure sous {pt['ref']}", pres, h.p_loc_adm, pres / h.p_loc_adm,
-                                 "pression sur la membrure supérieure ≤ pression locale admissible du fabricant"
-                                 + (" (diffusion à 45° dans la chape)" if h.chape else ""), p, unite="N/mm²",
+            locaux.append(_verif("local", f"membrure sous {pt['ref']}", pres, h.p_loc_adm, pres / h.p_loc_adm, texte_membrure, p, unite="N/mm²",
                                  R_saisie=True))
         elif pt["via"] in ("plateau", "filiere") and pt["complet"]:
             locaux.append(_verif("local", f"membrure sous {pt['ref']}", pres, None, None,
@@ -384,6 +386,9 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
             locaux.append(_verif("local", f"membrure sous {pt['ref']}", pres, None, None,
                                  "pression locale admissible non renseignée et pas de répartiteur efficace : "
                                  "répartiteur exigé", p, statut=NOK, unite="N/mm²"))
+    for g in groupes:
+        locaux.append(_verif("local", f"membrure sous {g['ref']}", g["pression"], h.p_loc_adm, g["pression"] / h.p_loc_adm, texte_membrure, p,
+                             unite="N/mm²", R_saisie=True, groupe=g["groupe"]))
     for g in poids:
         for i, part in DF.parts_levier(g["y"], g["b"], els).items():
             poids_el[i].append((g["x"], g["G"] * part, g["nom"]))
@@ -522,30 +527,148 @@ def geometrie_locale(d: DalleBA, pt: Dict) -> Tuple[float, float, Tuple[float, f
     return pt["a"] * 1e3, b * 1e3, (lo * 1e3, (d.B - hi) * 1e3)
 
 
+def _aires_mm(d: DalleBA, g: Dict) -> List[Tuple[float, float, float, float]]:
+    """Les aires chargées d'un groupe, en mm, coupées aux bords libres comme celle d'une charge (``geometrie_locale``)."""
+    return [(x0 * 1e3, x1 * 1e3, max(y0, 0.0) * 1e3, min(y1, d.B) * 1e3) for x0, x1, y0, y1 in g["aires"]]
+
+
 def effets_locaux_dalle(d: DalleBA, pt: Dict, p: Parametres) -> Tuple[Dict, Dict]:
-    """Pression localisée (§6.7) et poinçonnement (§6.4) d'une charge (``pt`` : un morceau du moteur) sur une dalle,
-    à l'ELU — la source unique de la ligne du moteur et de la fenêtre « Effets locaux » de l'écran."""
+    """Pression localisée (§6.7) et poinçonnement (§6.4) d'une charge (``pt`` : un morceau du moteur, ou plusieurs charges voisines
+    ensemble, ``_ensemble``) sur une dalle, à l'ELU — la source unique de la ligne du moteur et de la fenêtre « Effets locaux »
+    de l'écran."""
     a0, b0, bords = geometrie_locale(d, pt)
     fck = RS.resistance_dalle(d)["fck"]
-    pl = RS.pression_localisee_Rd(a0, b0, d.h * 1e3, fck, p.gamma_c, p.alpha_cc, bord_mm=min(bords))
+    aire = contour = None
+    if len(pt.get("aires", ())) > 1:
+        aires = _aires_mm(d, pt)
+        aire, contour = RS.aire_union(aires), RS.contour_groupe(aires, d.d * 1e3, d.B * 1e3)
+    pl = RS.pression_localisee_Rd(a0, b0, d.h * 1e3, fck, p.gamma_c, p.alpha_cc, bord_mm=min(bords), aire_mm2=aire)
     pl["borne_bord"] = pl["b1"] < min(3.0 * b0, b0 + d.h * 1e3) - 1e-9
     po = RS.poinconnement(p.gamma_Q * pt["P"], a0, b0, d.d * 1e3, fck, d.rho_l, p.gamma_c, p.alpha_cc,
-                          p.beta_poinconnement, p.coef_vrd_max, bords_mm=bords)
+                          p.beta_poinconnement, p.coef_vrd_max, bords_mm=bords, contour=contour)
     return pl, po
 
 
-def _locaux_dalle(patches: List[Dict], filieres: Sequence[Dict]) -> List[Dict]:
-    """Les charges que jugent les effets locaux d'une dalle : chaque morceau. Une filière DANS LE SENS PORTEUR rend un seul
-    morceau par charge, long de ce que le profilé peut étaler (``_appliquer_filiere``) — audit du 28/11/2026 (F7 : chaque
-    morceau de 0,25 m avait son contour u1 complet, le taux du poinçonnement était divisé par trois), puis second audit
-    (24/12/2026, BOIS-02 : son emprise ENTIÈRE était comptée, même au-delà de ce que le profilé porte)."""
-    return list(patches)
+# ---------------------------------------------------------------- effets locaux : les charges voisines, ensemble
+def _unites(patches: List[Dict], charges: Sequence) -> List[List[Dict]]:
+    """Ce que les effets locaux réunissent : une file d'étais posée sur le plancher, ENTIÈRE (ses morceaux ne sont que son découpage) ;
+    chaque autre morceau, seul. Une charge nulle n'en est pas une, ni un stock : charge répartie (P-5), jugée par mètre."""
+    files = {c.ref for c in charges if isinstance(c, ChargeLineaire)}
+    stocks = {c.ref for c in charges if isinstance(c, ChargeSurfacique)}
+    out: Dict[str, List[Dict]] = {}
+    for pt in patches:
+        if pt["P"] > 0.0 and pt["origine"] not in stocks:
+            out.setdefault(pt["origine"] if pt["via"] == "direct" and pt["origine"] in files else pt["ref"], []).append(pt)
+    return list(out.values())
 
 
-def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Sequence[Dict] = (),
+def _aire(unite: List[Dict], marge: float = 0.0) -> Tuple[float, float, float, float]:
+    """L'aire chargée d'une unité (x0, x1, y0, y1), en m, élargie de ``marge``."""
+    return (min(pt["x"] - pt["a"] / 2 for pt in unite) - marge, max(pt["x"] + pt["a"] / 2 for pt in unite) + marge,
+            min(pt["y"] - pt["b"] / 2 for pt in unite) - marge, max(pt["y"] + pt["b"] / 2 for pt in unite) + marge)
+
+
+def _ecart(r: Tuple, s: Tuple) -> float:
+    """La distance entre deux aires (x0, x1, y0, y1) ; 0 si elles se touchent ou se recouvrent."""
+    return math.hypot(max(r[0] - s[1], s[0] - r[1], 0.0), max(r[2] - s[3], s[2] - r[3], 0.0))
+
+
+def _ensemble(unites: List[List[Dict]]) -> Dict:
+    """Des unités jugées ensemble : Σ P sur leur enveloppe a × b ; ``aires`` celles des semelles."""
+    aires = [_aire(u) for u in unites]
+    x0, x1, y0, y1 = min(r[0] for r in aires), max(r[1] for r in aires), min(r[2] for r in aires), max(r[3] for r in aires)
+    return {"x": (x0 + x1) / 2, "y": (y0 + y1) / 2, "a": x1 - x0, "b": y1 - y0, "P": sum(pt["P"] for u in unites for pt in u), "aires": aires}
+
+
+def _nommer(unites: List[List[Dict]], patches: List[Dict]) -> Dict:
+    """Le nom d'un groupe et les charges qu'il réunit : « T1 + T2 », une file ou une filière par son nom, une partie de filière par ses
+    morceaux (« F1 · HEB 140→B4 à B6 »)."""
+    noms: Dict[str, List[str]] = {}
+    for u in unites:
+        for pt in u:
+            noms.setdefault(pt["origine"] if len(u) > 1 or "→" in pt["ref"] else pt["ref"], []).append(pt["ref"])
+    dits = [o if len(refs) == sum(pt["origine"] == o for pt in patches) or "→" not in refs[0] else
+            refs[0] + (f" à {refs[-1].split('→')[-1]}" if len(refs) > 1 else "") for o, refs in noms.items()]
+    return {"ref": " + ".join(dits) if len(dits) <= 4 else f"{dits[0]} … {dits[-1]} ({len(dits)} charges)",
+            "groupe": [pt["ref"] for u in unites for pt in u]}
+
+
+def _groupes_voisins(unites: List[List[Dict]], distance: float, marge: float, taux) -> List[Tuple[int, List[List[Dict]]]]:
+    """Les charges voisines à juger ENSEMBLE (second audit, 24/12/2026, BOIS-23, et le reste de F7 de l'audit du 28/11/2026 : chaque
+    morceau avait son contour complet, une charge saisie en deux moitiés voyait son taux divisé par deux). Voisines : leurs aires,
+    élargies de ``marge``, sont à moins de ``distance``. ``taux(unités)`` rend le taux de chaque vérification ; pour chacune, dans chaque
+    voisinage, le groupe le plus défavorable : (rang de la vérification, unités), s'il dépasse la pire des charges seules. On part de
+    chaque charge et on ajoute, à chaque pas, la voisine qui monte le plus le taux (l'essai de tous les sous-ensembles, sur 1 515
+    voisinages de 2 à 7 charges tirés au sort, n'a jamais trouvé pire)."""
+    aires = [_aire(u, marge) for u in unites]
+    pres = [{j for j, s in enumerate(aires) if j != i and _ecart(r, s) < distance} for i, r in enumerate(aires)]
+    reste, out = set(range(len(unites))), []
+    while reste:
+        voisinage = [min(reste)]
+        for i in voisinage:
+            voisinage += sorted(pres[i] - set(voisinage))
+        reste -= set(voisinage)
+        if len(voisinage) == 1 and len(unites[voisinage[0]]) == 1:
+            continue
+        memo: Dict[frozenset, Tuple] = {}
+
+        def t(g):
+            if g not in memo:
+                memo[g] = taux([unites[i] for i in sorted(g)])
+            return memo[g]
+        for k in range(len(t(frozenset(voisinage[:1])))):
+            seule = max((t(frozenset([i]))[k] for i in voisinage if len(unites[i]) == 1), default=0.0)
+            pire, vus = (seule * (1.0 + 1e-9), None), set()
+            for i in voisinage:
+                g = frozenset([i])
+                while g not in vus:
+                    vus.add(g)
+                    if t(g)[k] > pire[0]:
+                        pire = (t(g)[k], g)
+                    suites = [g | {j} for j in sorted(set().union(*(pres[m] for m in g)) - g)]
+                    g = max(suites, key=lambda s: t(s)[k]) if suites else g
+            if pire[1]:
+                out.append((k, [unites[i] for i in sorted(pire[1])]))
+    return out
+
+
+def _groupes(plancher, patches: List[Dict], unites: List[List[Dict]], p: Parametres) -> List[Dict]:
+    """Les groupes que jugent les effets locaux, en plus de chaque charge ; ``pour`` : les vérifications dont le groupe est le plus
+    défavorable. Dalle : pour le poinçonnement, les semelles à moins de 4d l'une de l'autre, leurs contours à 2d se recouvrent ; pour la
+    pression localisée et le nu des semelles, à moins de h, leurs aires de diffusion se recouvrent (§6.7(2)). Hourdis : les aires de
+    pression sur la membrure, diffusées dans la chape, qui se recouvrent — Σ P sur l'aire qu'elles couvrent ensemble."""
+    if plancher.type == HOURDIS:
+        if plancher.p_loc_adm is None:
+            return []
+        e = plancher.chape.epaisseur if plancher.chape else 0.0
+
+        def pression(us):
+            return sum(pt["P"] for u in us for pt in u) * 1e-3 / RS.aire_union([_aire(u, e) for u in us])
+        return [{**_nommer(us, patches), **_ensemble(us), "pour": ["membrure"], "pression": pression(us)}
+                for _, us in _groupes_voisins(unites, 1e-9, e, lambda us: (pression(us) / plancher.p_loc_adm,))]
+
+    def au_contour(us):          # v_Ed suit Σ P/u1, tout le reste est commun à la dalle
+        g = _ensemble(us)
+        return (g["P"] / RS.contour_groupe(_aires_mm(plancher, g), plancher.d * 1e3, plancher.B * 1e3)[0],)
+
+    def au_nu(us):
+        g = _ensemble(us)
+        pl, po = effets_locaux_dalle(plancher, g, p)
+        return g["P"] / pl["F_Rdu_kN"], po.get("taux_u0", 0.0)
+    out: Dict[str, Dict] = {}
+    for familles, distance, taux in ((LOCAL_DALLE[1:2], 4.0 * plancher.d, au_contour), (LOCAL_DALLE[::2], plancher.h, au_nu)):
+        for k, us in _groupes_voisins(unites, distance, 0.0, taux):
+            nom = _nommer(us, patches)
+            pour = out.setdefault(" + ".join(nom["groupe"]), {**nom, **_ensemble(us), "pour": []})["pour"]
+            pour[:] = sorted([*pour, familles[k]], key=LOCAL_DALLE.index)
+    return list(out.values())
+
+
+def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, groupes: Sequence[Dict] = (),
                    poids: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
-    """Efforts et taux par mètre d'une dalle, en service. ``poids`` : celui des répartiteurs, une charge de plus à la place et sur
-    la largeur de ce qu'ils transmettent (BOIS-22) — flexion et tranchant ; les effets locaux jugent la charge concentrée seule."""
+    """Efforts et taux par mètre d'une dalle, en service. ``groupes`` : les charges voisines que les effets locaux jugent aussi ensemble
+    (``_groupes``) ; ``poids`` : celui des répartiteurs, une charge de plus à la place et sur la largeur de ce qu'ils transmettent
+    (BOIS-22) — flexion et tranchant ; les effets locaux jugent la charge concentrée seule."""
     res_d = RS.resistance_dalle(d)
     L = d.portee_calcul()
     verifs, locaux, notes_all = [], [], []
@@ -601,21 +724,25 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Seq
         elements.append({"nom": e.nom, "index": e.index, "y0": e.y0, "y1": e.y1, "M_max": mb, "x_M": x_M,
                          "M_adm": res_d["M_adm"], "taux_M": tMb, "V_max": vb, "V_adm": res_d["V_adm"], "taux_V": tVb,
                          "taux": max(tMb, tVb), "gouverne": "flexion" if tMb >= tVb else "tranchant"})
-    # effets locaux EN 1992-1-1 : vérifications ELU, γQ sur la charge concentrée (charge de chantier, P-2 et P-9)
-    for pt in _locaux_dalle(patches, filieres):
+    # effets locaux EN 1992-1-1 : vérifications ELU, γQ sur la charge concentrée (charge de chantier, P-2 et P-9) ; chaque charge, puis
+    # les charges voisines ensemble, pour les vérifications où leur groupe est le plus défavorable
+    for pt in [*patches, *groupes]:
         pl, po = effets_locaux_dalle(d, pt, p)
-        locaux.append(_verif("local", f"pression localisée sous {pt['ref']}", p.gamma_Q * pt["P"], pl["F_Rdu_kN"],
-                             p.gamma_Q * pt["P"] / pl["F_Rdu_kN"], f"EN 1992-1-1 §6.7 (6.63), ELU, γQ = {nb(p.gamma_Q)} sur la charge"
-                             + (" ; aire de diffusion bornée par le bord libre" if pl.get("borne_bord") else ""),
-                             p, unite="kN"))
-        locaux.append(_verif("local", f"poinçonnement sous {pt['ref']}", po["v_Ed"], po["v_Rd_c"], po["taux"],
-                             f"EN 1992-1-1 §6.4, contour u1 à 2d, v_Rd,c (6.47) ≥ v_min, ELU, γQ = {nb(p.gamma_Q)} sur la charge"
-                             + ("" if po["contour"] == "intérieur" else
-                                f" ; contour de {'bord' if po['contour'] == 'bord' else 'deux bords'}, plus court que l'intérieur (§6.4.2(4))"),
-                             p, unite="N/mm²"))
-        if "taux_u0" in po:
+        pour, plus = pt.get("pour", LOCAL_DALLE), {"groupe": pt["groupe"]} if "groupe" in pt else {}
+        if "pression localisée" in pour:
+            locaux.append(_verif("local", f"pression localisée sous {pt['ref']}", p.gamma_Q * pt["P"], pl["F_Rdu_kN"],
+                                 p.gamma_Q * pt["P"] / pl["F_Rdu_kN"], f"EN 1992-1-1 §6.7 (6.63), ELU, γQ = {nb(p.gamma_Q)} sur la charge"
+                                 + (" ; aire de diffusion bornée par le bord libre" if pl.get("borne_bord") else ""),
+                                 p, unite="kN", **plus))
+        if "poinçonnement" in pour:
+            locaux.append(_verif("local", f"poinçonnement sous {pt['ref']}", po["v_Ed"], po["v_Rd_c"], po["taux"],
+                                 f"EN 1992-1-1 §6.4, contour u1 à 2d, v_Rd,c (6.47) ≥ v_min, ELU, γQ = {nb(p.gamma_Q)} sur la charge"
+                                 + ("" if po["contour"] == "intérieur" else
+                                    f" ; contour de {'bord' if po['contour'] == 'bord' else 'deux bords'}, plus court que l'intérieur (§6.4.2(4))"),
+                                 p, unite="N/mm²", **plus))
+        if "taux_u0" in po and "poinçonnement au nu" in pour:
             locaux.append(_verif("local", f"poinçonnement au nu sous {pt['ref']}", po["v_Ed0"], po["v_Rd_max"], po["taux_u0"],
-                                 "EN 1992-1-1 §6.4.5(3), v_Rd,max = coef·ν·fcd (coefficient à confirmer sur l'ANB)", p, unite="N/mm²"))
+                                 "EN 1992-1-1 §6.4.5(3), v_Rd,max = coef·ν·fcd (coefficient à confirmer sur l'ANB)", p, unite="N/mm²", **plus))
     for n_ in sorted(set(notes_all)):
         verifs.append(_verif("hypothese", d.nom, None, None, None, n_, p, statut=INFO))
     if p.k_flexion_heft240 is None and patches:
@@ -696,11 +823,12 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
                     raise Refus(f"Charge « {pt['ref']} » en x = {F(pt['x'], 2)} m, au-delà de l'entraxe des étais (L_ét = "
                                 f"{EC.saisie(L_et, 2)} m) : seule la travée de l'appui A au premier étai est calculée — y placer "
                                 "les charges, ou vérifier chaque travée à part.")
+        groupes = _groupes(plancher, patches, _unites(patches, charges), p)
         if plancher.type == HOURDIS:
             repartis = frozenset(c.ref for c in charges if isinstance(c, ChargeSurfacique))
-            elements, vs, locaux = _efforts_hourdis(plancher, patches, p, repartis, filieres, poids)
+            elements, vs, locaux = _efforts_hourdis(plancher, patches, p, repartis, filieres, poids, groupes)
         else:
-            elements, vs, locaux = _efforts_dalle(plancher, patches, p, filieres, poids)
+            elements, vs, locaux = _efforts_dalle(plancher, patches, p, groupes, poids)
         verifs.extend(vs)
         verifs.extend(locaux)
     except Refus as r:
@@ -722,7 +850,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
             "gouverne": {k: pire[k] for k in ("famille", "objet", "taux")} if pire else None,
             "elements": elements, "verifications": verifs, "patches": patches, "filieres": filieres,
             "hypotheses": _hypotheses(plancher, p), "non_verifies": [v for v in verifs if v["statut"] == NON_VERIFIE],
-            "a_verifier": a_verifier, **({"poids": poids} if poids else {})}
+            "a_verifier": a_verifier, **({"poids": poids} if poids else {}), **({"groupes": groupes} if groupes else {})}
 
 
 def _hypotheses(plancher, p: Parametres) -> List[str]:

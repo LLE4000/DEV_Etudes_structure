@@ -20,7 +20,7 @@
 import json
 import math
 import os
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.formats import nb
 
@@ -189,21 +189,65 @@ def f_cd(fck: float, gamma_c: float = 1.5, alpha_cc: float = 1.0) -> float:
     return alpha_cc * fck / gamma_c
 
 
-def pression_localisee_Rd(a0_mm: float, b0_mm: float, h_mm: float, fck: float,
-                          gamma_c: float = 1.5, alpha_cc: float = 1.0, bord_mm: Optional[float] = None) -> Dict:
+def enveloppe(aires: Sequence[Tuple[float, float, float, float]]) -> float:
+    """Le plus court tour de plusieurs rectangles (x0, x1, y0, y1) : le périmètre de leur enveloppe convexe."""
+    bas: Dict[float, float] = {}
+    haut: Dict[float, float] = {}
+    for x0, x1, y0, y1 in aires:
+        for x in (x0, x1):                       # à chaque abscisse, seuls comptent le point le plus bas et le plus haut
+            bas[x], haut[x] = min(bas.get(x, y0), y0), max(haut.get(x, y1), y1)
+
+    def chaine(suite):
+        out: List[Tuple[float, float]] = []
+        for q in suite:
+            while len(out) > 1 and ((out[-1][0] - out[-2][0]) * (q[1] - out[-2][1]) <= (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0])):
+                out.pop()
+            out.append(q)
+        return sum(math.dist(a, b) for a, b in zip(out, out[1:]))
+    xs = sorted(bas)
+    return (chaine([(x, bas[x]) for x in xs]) + chaine([(x, haut[x]) for x in reversed(xs)])
+            + haut[xs[0]] - bas[xs[0]] + haut[xs[-1]] - bas[xs[-1]])
+
+
+def aire_union(aires: Sequence[Tuple[float, float, float, float]]) -> float:
+    """L'aire que couvrent ensemble des rectangles (x0, x1, y0, y1) : un recouvrement ne compte qu'une fois."""
+    if not any(r[0] < s[1] and s[0] < r[1] and r[2] < s[3] and s[2] < r[3] for i, r in enumerate(aires) for s in aires[:i]):
+        return sum((r[1] - r[0]) * (r[3] - r[2]) for r in aires)
+    xs, ys = (sorted({v for r in aires for v in r[k:k + 2]}) for k in (0, 2))
+    return sum((x1 - x0) * (y1 - y0) for x0, x1 in zip(xs, xs[1:]) for y0, y1 in zip(ys, ys[1:])
+               if any(r[0] <= x0 and x1 <= r[1] and r[2] <= y0 and y1 <= r[3] for r in aires))
+
+
+def contour_groupe(aires: Sequence[Tuple[float, float, float, float]], d_mm: float, B_mm: float) -> Tuple[float, str, float]:
+    """(u1, genre, u0) de plusieurs aires chargées jugées ENSEMBLE, (x0, x1, y0, y1) en mm : u0 le tour de leur enveloppe, u1 ce
+    tour à 2d, le plus court (EN 1992-1-1 §6.4.2(1)) ; près d'un bord libre (y = 0 ou y = ``B_mm``), le contour de bord et celui
+    entre deux bords de ``contour_u1``, dont une seule aire rend les valeurs (second audit, 24/12/2026, BOIS-23)."""
+    u0, x0, x1 = enveloppe(aires), min(r[0] for r in aires), max(r[1] for r in aires)
+    cands = [(u0 + 4.0 * math.pi * d_mm, "intérieur"), (2.0 * B_mm, "deux bords")]
+    for y_bord, ecart in ((0.0, min(r[2] for r in aires)), (B_mm, B_mm - max(r[3] for r in aires))):
+        if ecart < x1 - x0 + math.pi * d_mm:          # plus loin, le contour de bord est toujours le plus long
+            cands.append((enveloppe([*aires, (x0, x1, y_bord, y_bord)]) - (x1 - x0) + 2.0 * math.pi * d_mm, "bord"))
+    return (*min(cands, key=lambda c: c[0]), u0)
+
+
+def pression_localisee_Rd(a0_mm: float, b0_mm: float, h_mm: float, fck: float, gamma_c: float = 1.5, alpha_cc: float = 1.0,
+                          bord_mm: Optional[float] = None, aire_mm2: Optional[float] = None) -> Dict:
     """EN 1992-1-1 §6.7, éq. (6.63) : F_Rdu = A_c0·f_cd·√(A_c1/A_c0) ≤ 3·f_cd·A_c0,
     l'aire de diffusion A_c1 ayant la forme de A_c0 avec b2 ≤ 3·b1 et
     h ≥ b2 − b1 (diffusion dans l'épaisseur disponible). Résultat en kN.
     ``bord_mm`` : distance du nu de l'aire chargée au bord libre le plus
     proche (côté b, en travers ; None = loin des bords) — A_c1 reste centrée
     sur la charge et DANS le béton : b1 ≤ b0 + 2·bord (§6.7(2) ; audit du
-    28/11/2026, F6 : elle débordait de la dalle près d'une rive)."""
+    28/11/2026, F6 : elle débordait de la dalle près d'une rive).
+    ``aire_mm2`` : plusieurs charges ensemble — A_c0 est l'aire que couvrent
+    leurs semelles, a0 × b0 leur enveloppe (les aires de diffusion ne se
+    recouvrent pas, §6.7(2))."""
     fcd = f_cd(fck, gamma_c, alpha_cc)
     a1 = min(3.0 * a0_mm, a0_mm + h_mm)
     b1 = min(3.0 * b0_mm, b0_mm + h_mm)
     if bord_mm is not None:
         b1 = min(b1, b0_mm + 2.0 * max(bord_mm, 0.0))
-    Ac0, Ac1 = a0_mm * b0_mm, a1 * b1
+    Ac0, Ac1 = a0_mm * b0_mm if aire_mm2 is None else aire_mm2, a1 * b1
     F = min(Ac0 * fcd * math.sqrt(Ac1 / Ac0), 3.0 * fcd * Ac0)
     return {"F_Rdu_kN": F / 1e3, "A_c0": Ac0, "A_c1": Ac1, "f_cd": fcd, "a1": a1, "b1": b1}
 
@@ -227,7 +271,8 @@ def contour_u1(a0_mm: float, b0_mm: float, d_mm: float, bords_mm: Optional[Tuple
 
 def poinconnement(V_Ed_kN: float, a0_mm: float, b0_mm: float, d_mm: float, fck: float, rho_l: float,
                   gamma_c: float = 1.5, alpha_cc: float = 1.0, beta: float = 1.0,
-                  coef_vrd_max: Optional[float] = 0.4, bords_mm: Optional[Tuple[float, float]] = None) -> Dict:
+                  coef_vrd_max: Optional[float] = 0.4, bords_mm: Optional[Tuple[float, float]] = None,
+                  contour: Optional[Tuple[float, str, float]] = None) -> Dict:
     """EN 1992-1-1 §6.4 pour une charge concentrée sur une dalle :
     v_Ed = β·V_Ed/(u1·d) sur le contour u1 à 2d de l'aire chargée (contour de
     bord si plus court, ``contour_u1``) ;
@@ -235,10 +280,10 @@ def poinconnement(V_Ed_kN: float, a0_mm: float, b0_mm: float, d_mm: float, fck: 
     C_Rd,c = 0,18/γc, k = 1 + √(200/d) ≤ 2, v_min = 0,035·k^(3/2)·fck^(1/2) ;
     au nu de l'aire chargée (u0), v_Ed ≤ coef·ν·f_cd avec ν = 0,6·(1 − fck/250)
     (§6.4.5(3), coefficient à confirmer sur l'ANB : ``None`` = non vérifié).
+    ``contour`` : celui de plusieurs charges jugées ensemble (``contour_groupe``).
     Contraintes en MPa, V en kN, longueurs en mm."""
     d = d_mm
-    u1, genre = contour_u1(a0_mm, b0_mm, d, bords_mm)
-    u0 = 2.0 * (a0_mm + b0_mm)
+    u1, genre, u0 = contour or (*contour_u1(a0_mm, b0_mm, d, bords_mm), 2.0 * (a0_mm + b0_mm))
     v_Ed = beta * V_Ed_kN * 1e3 / (u1 * d)
     k = min(1.0 + math.sqrt(200.0 / d), 2.0)
     C = 0.18 / gamma_c

@@ -113,7 +113,8 @@ EN 1992-1-1 §6.7 et §6.4 à l'ELU avec γQ sur la charge concentrée (P-9) —
 minimum que garantit la case « armature transversale ≥ 20 % », 0 sans elle : v_Rd,c = v_min) ; près d'un bord libre
 (y = 0, y = B) l'aire chargée est coupée au bord, le contour de bord de la fig. 6.15 est retenu s'il est plus court que
 l'intérieur et A_c1 reste dans le béton ; une filière dans le sens porteur est jugée sous chaque charge sur ce que le
-profilé étale, a + 2c (audit du 28/11/2026, F5, PL-E07, F6, F7 ; 24/12/2026, § 13) ; la flexion et le tranchant
+profilé étale, a + 2c (audit du 28/11/2026, F5, PL-E07, F6, F7 ; 24/12/2026, § 13) ; des semelles à moins de 4d l'une de
+l'autre se jugent aussi ensemble, sur le contour de leur enveloppe (24/12/2026, § 13) ; la flexion et le tranchant
 par mètre restent en service (coefficients 1), méthode de l'application. Prédalle : largeur plafonnée à la prédalle si
 joints non armés ou charge à cheval sur un joint (P-16) ; étais en place = portée de CALCUL réduite à l'entraxe des
 étais — statique, largeurs efficaces et ressorts des filières (`portee_calcul`) — avec avertissement, et refus d'une
@@ -518,13 +519,13 @@ effet mesuré sur le code du 28/11/2026.
   contraire au catalogue est, elle, dite en rouge depuis F11.)
 - **PL-E17 · Proposition de filière : la plus courte d'abord** (P-14, ordre écrit). SP 265-6X, étançon de 60 kN au
   centre de H4 (201,8 %) : IPE 750x196 × 2,40 m proposée (472,5 kg, pire taux 99,99 %) alors qu'une IPE 400 × 4,80 m
-  (environ 318 kg, 89 %) tient. À décider : trier par masse totale toutes longueurs confondues.
-- **F7 (le reste) · Poinçonnement des morceaux d'une filière EN TRAVERS et d'une file d'étais.** Le même défaut que la
-  filière dans le sens porteur (un contour complet par morceau), mais le juger sur l'emprise change le cas gelé
-  `predalle_etais_filiere` (ses lignes de poinçonnement). Mesure : HEB 140 de 3 m en travers sous 250 kN, dalle 200/170,
-  As 785 : 39,7 % par morceau → 48,3 % sur l'emprise. Pour une file d'étais, la semelle réelle de chaque étai disparaît
-  dans la ligne : saisir l'entraxe et la semelle des étais est une décision d'écran. À décider : juger les deux sur
-  l'emprise (réactions non uniformes en travers : le plus grand de l'emprise et du morceau le plus chargé) et regeler.
+  (environ 318 kg, 89 %) tient. À décider : trier par masse totale toutes longueurs confondues. (Depuis le 24/12/2026 le poids
+  de la filière compte : la proposition est une IPE 330 × 4,80 m, 97,3 %, § 13 ; l'ordre, lui, n'a pas changé.)
+- **F7 (le reste) · Poinçonnement des morceaux d'une filière EN TRAVERS et d'une file d'étais — CORRIGÉ le 24/12/2026 (§ 13,
+  BOIS-23).** Le même défaut que la filière dans le sens porteur (un contour complet par morceau). Mesure du 28/11/2026 :
+  HEB 140 de 3 m en travers sous 250 kN, dalle 200/170, As 785 : 39,7 % par morceau → 48,3 % sur l'emprise. Reste une
+  décision d'écran : pour une file d'étais, la semelle réelle de chaque étai disparaît dans la ligne ; saisir l'entraxe et
+  la semelle des étais.
 - **F8 · Prédalle à joints non armés (P-16) : la largeur plafonnée reste centrée sur la charge et franchit le joint.**
   Tronquer au joint comme à une rive change le cas gelé `predalle_etais_filiere`, et la lecture de P-16 est à confirmer.
   Mesure : prédalle L 6, joints non armés, étai de 50 kN en x = 3, y = 2,30 (à 0,10 m du joint) : 236,79 → 295,23
@@ -701,3 +702,21 @@ conforme ; la proposition devient une IPE 330 de 4,80 m, 97,3 %. Sur 40 proposit
 poids : 0 aujourd'hui. Cas gelés : `hourdis_mrt_plateaux` 101,7 → 102,5 %, `predalle_etais_filiere` 229,0 → 230,2 %,
 `hourdis_mrt_filiere` H7 105,7 → 106,4 % (le taux du cas, 109 % en H2, ne bouge pas), `dalle_etai` (sans répartiteur) inchangé.
 Avec le poids de la tôle, les états ci-dessus passent de 148 à 150 % et de 131 à 132 % (BOIS-08), de 97 à 98 % (BOIS-03).
+
+**BOIS-23, et le reste de F7 (§ 11.2) · Des charges voisines se jugent aussi ensemble (EN 1992-1-1 §6.4.2(1) et §6.7(2)).**
+Chaque charge, et chaque morceau d'une filière en travers ou d'une file d'étais, avait son contour de poinçonnement complet :
+la même charge saisie en deux moitiés voyait son taux divisé par deux. Des semelles à moins de 4d l'une de l'autre (leurs
+contours à 2d se recouvrent) sont désormais jugées une par une ET ensemble : Σ P sur le plus court contour qui les entoure,
+u1 = le tour de leur enveloppe convexe + 4π·d, ou celui de bord (`resistances.contour_groupe`). Dans chaque voisinage, le
+groupe le plus défavorable a sa ligne (« poinçonnement sous T1 + T2 ») s'il dépasse la pire des charges seules ; le nu des
+semelles et la pression localisée suivent la même règle, à moins de h (leurs aires de diffusion se recouvrent). La recherche
+part de chaque charge et ajoute la voisine qui monte le plus le taux (`verification._groupes_voisins`) : sur 1 500 dalles
+tirées au sort, le pire de tous les sous-ensembles, recalculé par une autre route, à 10⁻⁶ près. Une file d'étais est jugée
+entière, quel que soit le pas de son découpage (la semelle réelle de chaque étai n'est pas saisie : elle reste à vérifier à
+part) ; une filière en travers, sur ses morceaux réunis. Un stock n'entre dans aucun groupe : charge répartie (P-5), son
+tranchant est jugé par mètre. Même règle sous la membrure d'un hourdis : Σ P sur l'aire que couvrent des pressions qui se
+recouvrent. Dalle h 0,20, d 0,17, L 5 m, As 2 000 : 2 × 70 kN au même point, 37 → 75 % (comme 140 kN) ; quatre fois 60 kN en
+carré de 0,20 m, 32 → 99 % ; deux fois 80 kN à 0,30 m, 43 → 70 % ; file de 2 m à 60 kN/m, 8 → 28 % ; HEB 140 de 3 m en travers
+sous 250 kN (L 6 m, As 785), 31 → 48 %. Aucun verdict ne bascule sur les 1 500 dalles : la flexion ou l'effort tranchant
+gouvernent avant. Cas gelés : des lignes en plus dans `dalle_etai` (la file) et `predalle_etais_filiere` (la filière), aucun taux
+ne bouge.

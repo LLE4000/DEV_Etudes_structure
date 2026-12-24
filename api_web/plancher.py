@@ -1912,10 +1912,8 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
     tries = sorted(vs, key=cle, reverse=True)
     MAX_LIGNES = 8
     lignes = [_ligne_tab(v, nature, p.gamma_Q, gov=v is pire, nom="Local") for v in tries[:MAX_LIGNES]]
-    patches = {pt["ref"]: pt for pt in res.get("patches", [])}
-    if pl.type != "hourdis":
-        # les charges que le moteur juge (une filière dans le sens porteur sur son emprise entière, F7)
-        patches = {pt["ref"]: pt for pt in V._locaux_dalle(res.get("patches", []), res.get("filieres", []))}
+    # chaque charge, et les charges voisines que le moteur juge aussi ensemble (24/12/2026)
+    patches = {pt["ref"]: pt for pt in res.get("patches", []) + res.get("groupes", [])}
     detail = ""
     vus = []
     for v in sorted(vs, key=cle, reverse=True):
@@ -1928,7 +1926,9 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
         if pl.type == "hourdis":
             e = pl.chape.epaisseur * 1e3 if pl.chape else 0.0
             fx = [_fx("p", "P / ((a + 2e)·(b + 2e))" if e else "P / (a·b)",
-                      f"{_r(pt['P'])} × 10³ / ({_d(a + 2 * e, 1)} × {_d(b + 2 * e, 1)})", _r(v["E"], "N/mm²"))]
+                      f"{_r(pt['P'])} × 10³ / ({_d(a + 2 * e, 1)} × {_d(b + 2 * e, 1)})", _r(v["E"], "N/mm²")) if "groupe" not in pt else
+                  _fx("p", "Σ P / A, l'aire que ces charges couvrent ensemble", f"{_r(pt['P'])} × 10³ / {_v(pt['P'] * 1e3 / pt['pression'], 'mm²')}",
+                      _r(v["E"], "N/mm²"))]
             fx.append(_eta("η", v["E"], v["R"], "N/mm²", saisie=v.get("R_saisie", False)) if v["R"] else
                       _fx("p_adm", "", "", "répartiteur exigé" if v["statut"] == "nok" else "non renseignée", "r" if v["statut"] == "nok" else "c"))
             detail += _groupe(f"Membrure sous {C.esc(ref)}" + (f" · via {C.esc(_court(pt['repartiteur'] or '', 26))}" if pt.get("repartiteur") else ""), fx)
@@ -1939,7 +1939,17 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
             u1_txt = {"intérieur": ("2·(a + b) + 2π·2d", f"2 × ({_d(a, 1)} + {_d(b, 1)}) + 4π × {_d(pl.d * 1e3, 1)}"),
                       "bord": ("2·(e + b) + a + 2π·d", f"2 × ({_d(min(e1, e2), 1)} + {_d(b, 1)}) + {_d(a, 1)} + 2π × {_d(pl.d * 1e3, 1)}"),
                       "deux bords": ("2·(e_1 + b + e_2)", f"2 × ({_d(e1, 1)} + {_d(b, 1)} + {_d(e2, 1)})")}[po["contour"]]
-            fx = [_fx("f_cd", "α_cc·f_ck / γ_c", f"{_d(p.alpha_cc)} × {_d(fck)} / {_d(p.gamma_c)}", _r(plr["f_cd"], "N/mm²")),
+            # des charges voisines jugées ensemble : a × b est leur enveloppe ; en biais, leur plus court tour est plus court qu'elle
+            ensemble = len(pt.get("aires", ())) > 1
+            biais = ensemble and po["u0_mm"] < 2 * (a + b) - 0.05
+            if biais and po["contour"] != "deux bords":
+                u1_txt = ("u_0 + 2π·2d", f"{_v(po['u0_mm'], 'mm')} + 4π × {_d(pl.d * 1e3, 1)}") if po["contour"] == "intérieur" else ("contour de bord", "")
+            tour = _fx("u_0", "le plus court tour des semelles", "", _r(po["u0_mm"], "mm"))
+            charges = [x["P"] for x in res["patches"] if x["ref"] in pt.get("groupe", ())]
+            fx = ([_fx("P", "Σ P", " + ".join(_r(P) for P in charges) if len(charges) <= 6 else f"{len(charges)} charges", _r(pt["P"], "kN"))]
+                  if len(charges) > 1 else []) + [
+                  _fx("f_cd", "α_cc·f_ck / γ_c", f"{_d(p.alpha_cc)} × {_d(fck)} / {_d(p.gamma_c)}", _r(plr["f_cd"], "N/mm²")),
+                  _fx("A_c0", "l'aire que couvrent les semelles", "", _r(plr["A_c0"], "mm²")) if ensemble else
                   _fx("A_c0", "a·b", f"{_d(a, 1)} × {_d(b, 1)}", _r(plr["A_c0"], "mm²")),
                   _fx("A_c1", "min(3a ; a + h)·min(3b ; b + h ; b + 2e)" if plr.get("borne_bord") else "min(3a ; a + h)·min(3b ; b + h)",
                       f"{_d(plr['a1'], 1)} × {_d(plr['b1'], 1)}", _r(plr["A_c1"], "mm²")),
@@ -1947,6 +1957,7 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
                       f"min({_v(plr['A_c0'], 'mm²')} × {_v(plr['f_cd'], 'N/mm²')} × √({_v(plr['A_c1'], 'mm²')} / {_v(plr['A_c0'], 'mm²')}) ; "
                       f"3 × {_v(plr['f_cd'], 'N/mm²')} × {_v(plr['A_c0'], 'mm²')}) / 10³", _r(plr["F_Rdu_kN"], "kN")),
                   _eta("η_loc", p.gamma_Q * pt["P"], plr["F_Rdu_kN"], "kN"),
+                  *([tour] if biais else []),
                   _fx("u_1", u1_txt[0], u1_txt[1], _r(po["u1_mm"], "mm")),
                   _fx("k", "1 + √(200/d) ≤ 2", f"1 + √(200 / {_d(pl.d * 1e3, 1)})", _d(po["k"], 3)),
                   _fx("v_Rd,c", "max(0,18/γ_c·k·(100·ρ_l·f_ck)^(1/3) ; 0,035·k^1,5·√f_ck)",
@@ -1957,13 +1968,13 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
                   _eta("η_p", po["v_Ed"], po["v_Rd_c"], "N/mm²")]
             if "v_Rd_max" in po:
                 nu = 0.6 * (1 - fck / 250)                    # ν de l'EN 1992-1-1 (6.6N), écrit avec la valeur que le moteur a prise
-                fx += [_fx("u_0", "2·(a + b)", f"2 × ({_d(a, 1)} + {_d(b, 1)})", _r(po["u0_mm"], "mm")),
+                fx += [*([] if biais else [_fx("u_0", "2·(a + b)", f"2 × ({_d(a, 1)} + {_d(b, 1)})", _r(po["u0_mm"], "mm"))]),
                        _fx("v_Ed,0", "β·γ_Q·P / (u_0·d)", f"{_d(p.beta_poinconnement)} × {_d(p.gamma_Q)} × {_v(pt['P'], 'kN')} × 10³ / "
                            f"({_v(po['u0_mm'], 'mm')} × {_d(pl.d * 1e3, 1)})", _r(po["v_Ed0"], "N/mm²")),
                        _fx("v_Rd,max", "c·ν·f_cd, ν = 0,6·(1 − f_ck/250)", f"{_d(p.coef_vrd_max)} × {_d(nu, 4)} × {_v(plr['f_cd'], 'N/mm²')}",
                            _r(po["v_Rd_max"], "N/mm²")),
                        _eta("η_0", po["v_Ed0"], po["v_Rd_max"], "N/mm²")]
-            detail += _groupe(f"Sous {C.esc(ref)} · a × b = {_d(a, 1)} × {_d(b, 1)} mm", fx)
+            detail += _groupe(f"Sous {C.esc(ref)} · {'enveloppe ' if ensemble else ''}a × b = {_d(a, 1)} × {_d(b, 1)} mm", fx)
     if pl.type == "hourdis":
         hyps = [f"p<sub>adm</sub> du fabricant : {_s(pl.p_loc_adm, 'N/mm²') if pl.p_loc_adm else 'non renseignée'}",
                 ("diffusion à 45° dans la chape de " + _s(pl.chape.epaisseur * 1e3, "mm")) if pl.chape else "sans chape",
@@ -1977,6 +1988,8 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
                                                    "≥ 20 % »" if pl.armature_transversale_ok else "0, sans la case : v<sub>Rd,c</sub> = v<sub>min</sub>"),
                 "près d'un bord libre (y = 0, y = B) : aire coupée au bord, contour de bord s'il est plus court (§6.4.2(4)), "
                 "A<sub>c1</sub> dans le béton (§6.7)"]
+        if res.get("groupes"):
+            hyps.append(f"semelles à moins de 4d = {_s(4e3 * pl.d, 'mm')} l'une de l'autre : jugées aussi ensemble, Σ P sur leur enveloppe (§6.4.2(1))")
     reste = tries[MAX_LIGNES:]
     t_reste = max((v["taux"] for v in reste if v["taux"] is not None), default=None)
     pied = (f'<div class="ck-autres">{len(vs)} vérification(s) locale(s), les plus défavorables d\'abord'
@@ -2522,7 +2535,7 @@ def _taux_cible(res: Dict, cas: Dict, ref: Optional[str] = None, fid: Optional[s
                 ts.append(e["taux"])
                 if e["nom"] not in els:
                     els.append(e["nom"])
-    locaux = [v for v in res["verifications"] if v["famille"] == "local" and v["objet"].split(" sous ", 1)[-1] in refs]
+    locaux = [v for v in res["verifications"] if v["famille"] == "local" and (v["objet"].split(" sous ", 1)[-1] in refs or refs & set(v.get("groupe", ())))]
     for v in locaux + propres:
         nok = nok or v["statut"] == "nok"
         if v["taux"] is not None and v["statut"] in CHIFFRES:

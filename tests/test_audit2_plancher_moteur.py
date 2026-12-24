@@ -963,6 +963,168 @@ def b22_ecran():
 essai("BOIS-22 · la fenêtre de H4 (poids, M_G, M_Ed, V_A) se refait à la main ; la méthode et la note le disent", b22_ecran)
 
 
+# ------------------------------------------------------------------ BOIS-23 · poinçonnement de charges voisines
+print("\n=== BOIS-23 · des charges voisines se jugent aussi ensemble, sur le contour de leur enveloppe ===")
+DALLE23 = ((["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "2000"), (["params", "k_flexion_heft240"], "2,5"))
+D200 = dict(nom="D", L=5.0, largeur=16.0, h=0.20, d=0.17, As_inf=2000.0)
+K25 = Parametres(k_flexion_heft240=2.5)
+
+
+def pire_local(res, tete):
+    """(taux, objet) de la plus défavorable des lignes « <tete> sous … »."""
+    return max(((v["taux"], v["objet"]) for v in lignes(res, "local") if v["objet"].startswith(tete + " sous ")), default=(0.0, ""))
+
+
+def b23_etats():
+    """Dalle h 0,20, d 0,17, As 2 000, C30/37 : ρl = 0,01176 × √0,2 = 0,00526, k = 2, v_Rd,c = 0,12 × 2 × (0,526 × 30)^(1/3) = 0,602 N/mm².
+    (a) 140 kN sur 150 × 150 : u1 = 600 + 4π × 170 = 2 736 mm, v_Ed = 210 000/(2 736 × 170) = 0,4515 : 75,0 % — et autant en 2 × 70 kN
+    au même point. (b) quatre fois 60 kN en carré de 0,20 m : 240 kN sur 350 × 350, u1 = 3 536, 0,5988 : 99,5 %. (c) deux fois 80 kN à
+    0,30 m : 160 kN sur 450 × 150, u1 = 3 336, 0,4232 : 70,3 %."""
+    vus = {}
+    for nom, charges in (("a", [(140, 2.5, 4.8)]), ("a2", [(70, 2.5, 4.8)] * 2), ("b", [(60, x, y) for x in (2.4, 2.6) for y in (4.7, 4.9)]),
+                         ("c", [(80, 2.35, 4.8), (80, 2.65, 4.8)])):
+        plus = [s for k, (P, x, y) in enumerate(charges) for s in etancon(str(P), str(x), str(y), "150", k)]
+        vus[nom] = pire_local(calc(note(*DALLE23, *plus)), "poinçonnement")
+    return (pres(vus["a"][0], 0.750, 1e-3) and pres(vus["a2"][0], vus["a"][0], 1e-9) and pres(vus["b"][0], 0.995, 1e-3) and pres(vus["c"][0], 0.703, 1e-3)
+            and [v[1].split(" sous ")[1] for v in vus.values()] == ["T1", "T1 + T2", "T1 + T2 + T3 + T4", "T1 + T2"]), vus
+
+
+essai("BOIS-23 · 140 kN, puis 2 × 70 kN au même point : avant 75 et 37 % → après 75 % ; quatre de 60 kN en carré de 0,20 m : 32 → 99 % ; "
+      "deux de 80 kN à 0,30 m : 43 → 70 %", b23_etats)
+
+
+def b23_biais():
+    """Le contour est le plus court (§6.4.2(1)). Deux fois 80 kN, semelles 150, décalées de 0,40 m en x ET en y : le tour des semelles est
+    2 × √(400² + 400²) + 600 = 1 731 mm et non 4 × 550 = 2 200 ; u1 = 1 731 + 2 136 = 3 868, v_Ed = 240 000/(3 868 × 170) = 0,3650 :
+    60,6 %. Au bord libre (y = 0,075, x = 2,4 et 2,7) : 2 × 150 + 450 + 2π × 170 = 1 818 mm, 0,7765 : 129 %."""
+    paire = lambda *pts: V.verifier(M.DalleBA(**D200), [M.Empreinte(f"T{i}", x, y, 0.15, 0.15, 80.0) for i, (x, y) in enumerate(pts, 1)], {}, K25)  # noqa: E731
+    biais, bord = pire_local(paire((2.3, 7.8), (2.7, 8.2)), "poinçonnement"), pire_local(paire((2.4, 0.075), (2.7, 0.075)), "poinçonnement")
+    return pres(biais[0], 0.6063, 1e-3) and pres(bord[0], 1.290, 1e-3) and biais[1] == bord[1] == "poinçonnement sous T1 + T2", (biais, bord)
+
+
+essai("BOIS-23 · deux charges en biais, deux charges au bord libre : le plus court tour de leurs semelles, refait à la main", b23_biais)
+
+
+def b23_couper():
+    """La relation que le défaut violait : couper une charge ne change AUCUN taux — en deux ou trois parts au même point, en deux moitiés de
+    semelle côte à côte —, au milieu, au bord libre, sur une dalle, une prédalle, et sous la membrure d'un hourdis (nu ou chapé)."""
+    h = dict(nom="H", L=7.2, n_elements=8, g=2.78, q_presentes=1.0, M_Rd=134.0, V_Rd=96.0, I=6.99e-4, E=38000.0, p_loc_adm=9.0)
+    planchers = (M.DalleBA(**D200), M.Predalle(nom="P", L=5.0, largeur=9.6, h=0.25, d=0.21, As_inf=1570.0), M.Hourdis(**h),
+                 M.Hourdis(chape=M.Chape(epaisseur=0.05, fck_t=30.0), etat=M.CHAPES, **h))
+    ecarts = []
+    for pl in planchers:
+        for y in (4.2, 0.1):
+            entiere = V.verifier(pl, [M.Empreinte("T", 2.0, y, 0.2, 0.2, 60.0)], {}, K25)
+            parts = {f"{n} parts": [M.Empreinte(f"T{i}", 2.0, y, 0.2, 0.2, 60.0 / n) for i in range(n)] for n in (2, 3)}
+            parts["deux moitiés"] = [M.Empreinte(f"T{i}", 2.0 + s, y, 0.1, 0.2, 30.0) for i, s in enumerate((-0.05, 0.05))]
+            for nom, ch in parts.items():
+                r = V.verifier(pl, ch, {}, K25)
+                for tete in ("pression localisée", "poinçonnement", "poinçonnement au nu", "membrure"):
+                    if not pres(pire_local(r, tete)[0], pire_local(entiere, tete)[0], 1e-9):
+                        ecarts.append((pl.nom, y, nom, tete, pire_local(r, tete), pire_local(entiere, tete)))
+                if nom != "deux moitiés" and not pres(r["taux_max"], entiere["taux_max"], 1e-9):
+                    ecarts.append((pl.nom, y, nom, r["taux_max"], entiere["taux_max"]))
+    return not ecarts, ecarts[:4]
+
+
+essai("BOIS-23 · relation : une charge coupée en deux ou trois garde ses taux (pression localisée, poinçonnement, nu, membrure), sur dalle, "
+      "prédalle et hourdis, au milieu et au bord", b23_couper)
+
+
+def b23_sous_ensembles():
+    """Le groupe retenu est le pire de TOUS les sous-ensembles de voisines (semelles à moins de 4d), recalculés ici par une autre route : le
+    tour d'un ensemble convexe est π fois sa largeur moyenne (Cauchy, 720 directions) ; et une charge de plus ne baisse jamais le taux."""
+    import itertools
+    import random
+    rnd, ecarts, groupes = random.Random(24), [], 0
+
+    def tour(s):
+        pts = [(c.x + i * c.a / 2, c.y + j * c.b / 2) for c in s for i in (-1, 1) for j in (-1, 1)]
+        return math.pi / 720 * sum(max(x * c + y * z for x, y in pts) - min(x * c + y * z for x, y in pts)
+                                   for c, z in ((math.cos(math.pi * k / 720), math.sin(math.pi * k / 720)) for k in range(720)))
+    for _ in range(40):
+        d = M.DalleBA(**{**D200, "h": (h := rnd.choice((0.15, 0.20, 0.30))), "d": h - 0.03})
+        ch = [M.Empreinte(f"T{k}", 2.5 + rnd.uniform(-0.8, 0.8), 8.0 + rnd.uniform(-0.8, 0.8), *rnd.choice(((0.15, 0.15), (0.3, 0.2))), rnd.choice((2.0, 20.0, 40.0)))
+              for k in range(rnd.randint(2, 5))]
+        r = V.verifier(d, ch, {}, K25)
+        v_Rd, pire = lignes(r, "local", "poinçonnement sous")[0]["R"], 0.0
+        for n in range(1, len(ch) + 1):
+            for s in itertools.combinations(ch, n):
+                chaine, reste = [s[0]], list(s[1:])
+                for a in chaine:
+                    proches = [b for b in reste if math.hypot(max(abs(a.x - b.x) - (a.a + b.a) / 2, 0), max(abs(a.y - b.y) - (a.b + b.b) / 2, 0)) < 4 * d.d]
+                    chaine.extend(proches)
+                    reste = [b for b in reste if b not in proches]
+                if not reste:
+                    pire = max(pire, 1.5e-3 * sum(c.P for c in s) / ((tour(s) + 4 * math.pi * d.d) * d.d) / v_Rd)
+        t = pire_local(r, "poinçonnement")[0]
+        groupes += "groupes" in r
+        if not pres(t, pire, 1e-5) or pire_local(V.verifier(d, ch[:-1], {}, K25), "poinçonnement")[0] > t + 1e-12:
+            ecarts.append((t, pire, len(ch), h))
+    return not ecarts and groupes >= 20, (groupes, ecarts[:4])
+
+
+essai("BOIS-23 · relation : 40 dalles, 2 à 5 étançons serrés — le groupe retenu est le pire de tous les sous-ensembles ; une charge de plus ne "
+      "baisse jamais le taux", b23_sous_ensembles)
+
+
+def b23_morceaux():
+    """Le reste de F7 (28/11/2026) : une file d'étais et une filière en travers se jugent sur leur emprise, quel que soit le découpage. File de
+    2 m × 0,10 m, 60 kN/m : 120 kN, u1 = 2 × 2 100 + 2 136 = 6 336 mm, v_Ed = 180 000/(6 336 × 170) = 0,1671 : 27,8 % (avant : un morceau de
+    0,25 m, 15 kN sur 700 + 2 136 = 2 836 mm, 7,8 %). HEB 140 de 3 m en travers sous 250 kN, As 785 : 375 000/((6 280 + 2 136) × 170) =
+    0,2621 pour 0,542 : 48,3 % (avant 31,2 % sous son morceau le plus chargé, un mètre de filière)."""
+    d, vus = M.DalleBA(**D200), {}
+    for pas in (0.25, 0.10, 0.40):
+        p = Parametres(k_flexion_heft240=2.5, pas_lineaire=pas)
+        file_ = V.verifier(d, [M.ChargeLineaire("L1", 2.5, 8.0, 2.0, 0.10, 60.0, M.EN_TRAVERS)], {}, p)
+        vus[pas] = (pire_local(file_, "poinçonnement"), pire_local(file_, "pression localisée")[0])
+    f = BIB.filiere_profil("HEB 140", 3.0, 3.0, 3.0, refs=["E"])
+    trav = V.verifier(M.DalleBA(nom="D", L=6.0, largeur=6.0, h=0.20, d=0.17, As_inf=785.0), [M.Empreinte("E", 3.0, 3.0, 0.3, 0.3, 250.0)], {"E": f}, K25)
+    po = pire_local(trav, "poinçonnement")
+    morceau = max(v["taux"] for v in lignes(trav, "local", "poinçonnement sous") if "groupe" not in v)
+    return (all(pres(v[0][0], 0.2777, 1e-3) and v[0][1] == "poinçonnement sous L1" and pres(v[1], vus[0.25][1], 1e-9) for v in vus.values())
+            and pres(po[0], 0.4834, 1e-3) and po[1] == "poinçonnement sous HEB 140 · 3,00 m" and pres(morceau, 0.3117, 1e-3)), (vus, po, morceau)
+
+
+essai("BOIS-23 · file d'étais de 2 m, 60 kN/m : 7,8 → 27,8 % quel que soit le pas ; HEB 140 de 3 m en travers sous 250 kN : 31,2 → 48,3 %", b23_morceaux)
+
+
+def b23_sans():
+    """Ce qui ne bouge pas : des charges à 4d ou plus l'une de l'autre (0,68 m entre semelles : pas de groupe, 0,67 m : un groupe), un stock
+    (charge répartie : son tranchant est jugé par mètre), une charge nulle, des hourdis sans p_adm."""
+    d = M.DalleBA(**D200)
+    paire = lambda e, P2=40.0: V.verifier(d, [M.Empreinte("T1", 2.0, 8.0, 0.15, 0.15, 40.0), M.Empreinte("T2", 2.0 + 0.15 + e, 8.0, 0.15, 0.15, P2)], {}, K25)  # noqa: E731
+    stock_ = V.verifier(d, [M.ChargeSurfacique("S1", 1.0, 7.0, 1.2, 1.2, 10.0)], {}, K25)
+    h = V.verifier(M.Hourdis(nom="H", L=7.2, n_elements=8, g=2.78, M_Rd=134.0, V_Rd=96.0),
+                   [M.Empreinte("T1", 2.0, 4.2, 0.15, 0.15, 10.0), M.Empreinte("T2", 2.0, 4.2, 0.15, 0.15, 10.0)])
+    vus = ["groupes" in r for r in (paire(0.681), paire(0.679, 40.0), paire(0.1, 0.0), stock_, h)]
+    return vus == [False, True, False, False, False], vus
+
+
+essai("BOIS-23 · bornes : 4d d'écart, un groupe en deçà, aucun au-delà ; ni un stock, ni une charge nulle, ni une membrure sans p_adm", b23_sans)
+
+
+def b23_ecran():
+    """La liste, la fenêtre refaite à la main (240 kN, 350 × 350, u1 = 3 536 mm, 0,599 pour 0,602), la note (une ligne), le sélecteur d'un
+    répartiteur (l'effet local de T1 est celui du groupe), la méthode."""
+    e = note(*DALLE23, *[s for k, (x, y) in enumerate((x, y) for x in ("2,4", "2,6") for y in ("4,7", "4,9")) for s in etancon("60", x, y, "150", k)])
+    s = W.resultat(e)
+    v, (p1, p2) = nu(s["volets"]), pages(e)
+    res = calc(e)
+    seul = W._taux_cible(dict(res, elements=[dict(x, taux=0.0) for x in res["elements"]]), W._cas(e), ref="T1")[0]
+    biais = nu(W.resultat(note(*DALLE23, *etancon("80", "2,3", "4,6", "150"), *etancon("80", "2,7", "5", "150", 1)))["volets"])
+    dits = {"fenêtre": "Sous T1 + T2 + T3 + T4 · enveloppe a × b = 350 × 350 mm P = Σ P = 60,00 + 60,00 + 60,00 + 60,00 = 240,00 kN" in v,
+            "u1": "u 1 = 2·(a + b) + 2π·2d = 2 × (350 + 350) + 4π × 170 = 3 536 mm" in v, "η": "η p = 0,599 N/mm² / 0,602 N/mm² = 99 %" in v,
+            "hypothèse": "semelles à moins de 4d = 680 mm l'une de l'autre : jugées aussi ensemble" in v,
+            "biais": "u 0 = le plus court tour des semelles = 1 731 mm u 1 = u 0 + 2π·2d = 1 731 + 4π × 170 = 3 868 mm" in biais,
+            "note": "poinçonnement sous T1 + T2 + T3 + T4" in p1 and "Σ P sur le contour de leur enveloppe (§6.4.2(1))" in p2,
+            "sélecteur": pres(seul, 0.995, 1e-3)}
+    return all(dits.values()), (dits, seul, biais[biais.find("Sous T1 + T2"):][:700], p1[:200])
+
+
+essai("BOIS-23 · la fenêtre « Effets locaux » se refait à la main (enveloppe, biais) ; la note, la méthode et le sélecteur suivent le groupe", b23_ecran)
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])
