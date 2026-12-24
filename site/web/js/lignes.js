@@ -35,11 +35,16 @@ const REPRISES = 5;                    // une boîte dont le texte n'a pas chang
 const CALME_MS = 80;                   // une largeur qui s'anime (un panneau qui se replie) : on attend qu'elle se pose
 const SAUTES = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "TEXTAREA", "SELECT", "OPTION", "DATALIST", "INPUT", "IFRAME", "CANVAS", "OBJECT",
   "VIDEO", "IMG", "svg", "HEAD"]);
+const RANGEES = new Set(["TR", "TBODY", "THEAD", "TFOOT"]);
+// ce qui fait paraître un cadre caché, dans les feuilles du site : la passe a lieu dans la même image. Un autre moyen : la largeur du cadre
+// le dit (ResizeObserver), une image plus tard
+const PARAITRE = ["class", "hidden", "open", "data-tab", "data-fam"];
 const BLANC = /[ \t\n\r\f]/, SANS_LARGEUR = /[\u2060\u200b]/g;
-// un texte qu'aucune règle ne concerne n'est jamais mesuré : il lui faut une place où couper (une espace, un trait) ET un signe,
-// un chiffre, une ponctuation haute ou un mot qui désigne un numéro
-const PLACE = /[ \t\n\r\f][^ \t\n\r\f]|[-–—/?][^ \t\n\r\f]/;
-const RISQUE = /[\p{N}=≤≥<>≈≠→×+−±§«»:;?!()[\]·°–—]|(?:^|[^\p{L}])(?:annexe|tableau|tab\.|figure|fig\.|classe|art\.|eurocode)(?![\p{L}])/iu;
+// un texte qu'aucune règle ne concerne n'est jamais mesuré : il lui faut une place où couper (une espace, un trait) ET un signe, un trait
+// (« y-y », « kN/m »), un chiffre, une ponctuation haute ou un mot qui désigne un numéro. Aucune condition sur les voisins d'un signe : le
+// texte d'un cadre est celui de ses boîtes bout à bout, il doit dire « à risque » dès que l'une d'elles l'est
+const PLACE = /[ \t\n\r\f][^ \t\n\r\f]|[-\u2010–—/?][^ \t\n\r\f]/;
+const RISQUE = /[\p{N}=≤≥<>≈≠→×+−±§«»:;?!()[\]·°–—/\u2010-]|annexe|tableau|tab\.|figure|fig\.|classe|art\.|eurocode/iu;
 
 let veilleur = null;
 // (pour les contrôles) ce que l'observateur a fait depuis son départ
@@ -60,16 +65,19 @@ export function veillerLignes(racine) {
 
   // ---------------------------------------------------------------- les flux d'une boîte, leurs mots, leurs lignes
   const saute = (e) => SAUTES.has(e.tagName) || SAUTES.has(e.localName) || e.hasAttribute("contenteditable");
+  const visible = (e) => (e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0);       // (le premier n'exige pas la mise en page)
   function endormir(e) { if (!dormeurs.has(e)) { dormeurs.add(e); veille.observe(e); } }
   function oublier(e) { if (boites.delete(e)) veille.unobserve(e); alargir.delete(e); reportees.delete(e); }
 
   // Les flux à risque de ``e`` (ses suites de textes en ligne : [{ n: texte } | { a: élément atomique }]) ; ``dedans`` reçoit ses
-  // boîtes intérieures. Dans une boîte flexible, chaque suite de textes est sa propre boîte (anonyme).
+  // boîtes intérieures ([élément, son style]). Dans une boîte flexible, chaque suite de textes est sa propre boîte (anonyme).
+  // Un cadre dont rien ne peut mal se couper (« Hauteur », un champ, « mm ») ne s'ouvre pas : son texte entier le dit déjà.
+  const risque = (t) => PLACE.test(t) && RISQUE.test(t);
   function fluxDe(e, style, dedans) {
     const suite = [], replie = !/nowrap|pre|break-spaces/.test(style.whiteSpace);
     let f = null;
     const clore = () => {
-      if (f && replie) { let t = ""; for (const p of f) t += p.n ? p.n.data : "\u25a3"; if (PLACE.test(t) && RISQUE.test(t)) suite.push(f); }
+      if (f && replie) { let t = ""; for (const p of f) t += p.n ? p.n.data : "\u25a3"; if (risque(t)) suite.push(f); }
       f = null;
     };
     const enfants = (p) => {
@@ -77,11 +85,15 @@ export function veillerLignes(racine) {
         if (n.nodeType === 3) { if (n.data) { f = f || []; f.push({ n }); } continue; }
         if (n.nodeType !== 1) continue;
         if (n.tagName === "BR") { clore(); continue; }
+        // (les tableaux d'une bibliothèque ont des milliers de cases : une rangée n'a pas de texte à elle, on va droit à ses cases ; une case
+        //  est toujours sa propre boîte, sans rien à couper elle ne se regarde pas)
+        if (RANGEES.has(n.tagName) && !n.hidden) { clore(); enfants(n); continue; }
+        if (n.tagName === "TD" && !risque(n.textContent)) { clore(); continue; }
         const s = getComputedStyle(n), d = s.display;
-        if (d === "none") { if (!saute(n)) endormir(n); continue; }
+        if (d === "none") { if (!saute(n) && risque(n.textContent)) endormir(n); continue; }
         const hors = s.position === "absolute" || s.position === "fixed" || s.cssFloat !== "none";
         if (saute(n)) { if (!hors) { f = f || []; f.push({ a: n }); } continue; }
-        if (hors) { dedans.push(n); continue; }
+        if (hors) { if (risque(n.textContent)) dedans.push([n, s]); continue; }
         if (d === "inline" || d === "contents") {
           const liste = n.tagName === "LI";       // (un point de liste posé en ligne est son propre texte : la feuille de style écrit ce qui les sépare)
           if (liste) clore();
@@ -89,7 +101,7 @@ export function veillerLignes(racine) {
           if (liste) clore();
           continue;
         }
-        dedans.push(n);
+        if (risque(n.textContent)) dedans.push([n, s]);
         if (d.startsWith("inline-")) { f = f || []; f.push({ a: n }); } else clore();
       }
     };
@@ -110,8 +122,11 @@ export function veillerLignes(racine) {
   // il est tout entier dessous (un « = » seul sur la ligne, la suite en retrait)
   const nouvelle = (p, r) => (r.left < p.right - 1 && r.top + r.bottom > p.top + p.bottom + 4) || r.top > p.bottom - 3;
   function uneLigne(f) {
+    const a = f[0], z = f[f.length - 1];
+    if (a.n) plage.setStart(a.n, 0); else plage.setStartBefore(a.a);
+    if (z.n) plage.setEnd(z.n, z.n.data.length); else plage.setEndAfter(z.a);
     let prec = null;
-    for (const p of f) for (const r of rectsDe(p)) { if (prec && nouvelle(prec, r)) return false; prec = r; }
+    for (const r of plage.getClientRects()) if (r.width > 0 && r.height > 0) { if (prec && nouvelle(prec, r)) return false; prec = r; }
     return true;
   }
   // les mots d'un flux, mesurés : t (son texte), fr (ses fragments : { n, i, j, k : son rang dans le mot } ou { a, k }), l (sa
@@ -329,12 +344,12 @@ export function veillerLignes(racine) {
   // ---------------------------------------------------------------- une passe
   const choisie = () => { const s = document.getSelection(); return s && !s.isCollapsed && s.rangeCount ? s : null; };
   function lireNeufs() {
-    for (const d of dormeurs) if (!d.isConnected || d.getClientRects().length) { dormeurs.delete(d); veille.unobserve(d); if (d.isConnected) neufs.add(d); }
-    const vues = new Set(), aFaire = [], pile = [...neufs];
-    const regarder = (e, dedans) => {
-      if (vues.has(e) || !e.isConnected || !racine.contains(e) || saute(e) || e.closest("svg")) return;
+    for (const d of dormeurs) if (!d.isConnected || visible(d)) { dormeurs.delete(d); veille.unobserve(d); if (d.isConnected) neufs.add(d); }
+    const vues = new Set(), aFaire = [], pile = [];
+    const entrer = (e) => { if (e.isConnected && racine.contains(e) && !saute(e) && !e.closest("svg")) return [e, getComputedStyle(e)]; return null; };
+    const regarder = ([e, style], dedans) => {
+      if (vues.has(e)) return;
       vues.add(e);
-      const style = getComputedStyle(e);
       if (style.display === "none") { oublier(e); endormir(e); return; }
       const flux = fluxDe(e, style, dedans);
       if (/^(inline|contents)$/.test(style.display)) return;           // (un élément en ligne : son texte est celui de sa boîte, relue avec « repris »)
@@ -346,9 +361,10 @@ export function veillerLignes(racine) {
       b.flexible = /flex|grid/.test(style.display);
       aFaire.push(e);
     };
+    for (const e of neufs) { const x = entrer(e); if (x) pile.push(x); }
     neufs.clear();
     while (pile.length) regarder(pile.pop(), pile);
-    for (const e of repris) regarder(e, []);
+    for (const e of repris) { const x = entrer(e); if (x) regarder(x, []); }
     repris.clear();
     return aFaire;
   }
@@ -418,10 +434,11 @@ export function veillerLignes(racine) {
   // ---------------------------------------------------------------- ce qui le réveille
   // un texte arrivé ou changé ; une classe, « hidden », « open » : quelque chose a pu paraître (la passe regarde ses dormeurs)
   const boiteDe = (e) => { let x = e; while (x !== racine && x.parentElement && /^(inline|contents)$/.test(getComputedStyle(x).display)) x = x.parentElement; return x; };
+  const cache = (e) => { for (const d of dormeurs) if (e.contains(d)) return true; return false; };      // (un cadre caché, dedans ou lui-même)
   const mutations = new MutationObserver((l) => {
     let utile = false;
     for (const m of l) {
-      if (m.type === "attributes") { utile = utile || dormeurs.size > 0; continue; }
+      if (m.type === "attributes") { utile = utile || cache(m.target); continue; }
       const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
       if (!e || !e.isConnected || e.closest("svg, select, textarea")) continue;
       utile = true;
@@ -436,7 +453,7 @@ export function veillerLignes(racine) {
     let tout = false, bouge = false;
     for (const { target: e } of l) {
       const b = boites.get(e);
-      if (!b) { if (dormeurs.has(e) && e.getClientRects().length) tout = true; continue; }
+      if (!b) { if (dormeurs.has(e) && visible(e)) tout = true; continue; }
       if (e.clientWidth === b.largeur || !e.clientWidth) continue;
       if (b.largeur) bouge = true; else tout = true;
       alargir.add(e);
@@ -459,6 +476,6 @@ export function veillerLignes(racine) {
 
   veilleur = { compte, boites, dormeurs };
   neufs.add(racine);
-  mutations.observe(racine, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
+  mutations.observe(racine, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: PARAITRE });
   demander();
 }

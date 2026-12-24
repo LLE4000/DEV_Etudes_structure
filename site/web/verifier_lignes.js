@@ -525,6 +525,8 @@ const EPREUVE = [
   'EN 1993-1-8:2005, § 6.2.4.1(6), tableau 6.2, figure 6.11 : boulons de classe 10.9, 2 rangées de 4 boulons M20.',
   'état du classeur : « PAS OK » (le classeur dirait « OK ») · Ø12 e 150 mm · garde-corps de 3,60 m en 4 travées de 0,90 m',
   'Contrainte <b>σ<sub>éq</sub> = 177,8 N/mm²</b> ≤ 235 N/mm², de 40,85 / 55,20 &lt; 1 : l\'assemblage tient <span class="chip p">74 %</span>',
+  'Flambement par flexion autour de l\'axe y-y du profilé et autour de l\'axe z-z',
+  'Charges réparties en kN/m sur la travée et moments repris en kN·m aux appuis et/ou au droit des charges',
 ];
 // (un tableau de calcul : une vérification et son sous-titre, une valeur, une limite)
 const TABLEAU = [
