@@ -402,7 +402,10 @@ des nuances ne change pas ; la rubrique Boulons est refaite dans un module à pa
   le lien vers Assemblages). Un effort vide ou illisible : « En attente », jamais un zéro implicite ; un zéro écrit est
   un effort. η en précision complète (η ≤ 1 sans tolérance), écrit avec trois décimales, davantage tant qu'un taux
   supérieur à 1 s'écrirait 1,000.
-- **Précontraints.** Systèmes HR (EN 14399-3) et HV (EN 14399-4), classes 8.8 et 10.9, le texte d'introduction
+- **Précontraints.** Systèmes HR (EN 14399-3 : classes 8.8 et 10.9) et HV (EN 14399-4 : 10.9 seulement). *Le 24/12/2026 :
+  chaque système ne propose que les classes de sa norme, et le moteur refuse les autres. Avant, « HV, 8.8 » passait sans un mot et
+  la référence nommait un ensemble EN 14399-4 de classe 8.8, qui n'existe pas. Choisir HV avec la 8.8 retient désormais la 10.9 et le
+  dit (F_p,C du M20 : 137,20 → 171,50 kN).* Le texte d'introduction
   imposé (« Un boulon précontraint est serré de façon contrôlée… »). La résistance au glissement (§3.9) : catégorie B
   (ELS, γ_M3,ser = 1,10) ou C (ELU, γ_M3 = 1,25), type de trou (normal : k_s = 1,0 ; surdimensionné ou oblong : k_s du
   tableau 3.6 à saisir — ses autres lignes ne sont pas transcrites, faute de seconde source), μ, nombre de plans de

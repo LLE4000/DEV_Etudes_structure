@@ -9,10 +9,10 @@ L'écran :
 - la barre : « Classiques | Précontraints » (Classiques au départ), le plan de cisaillement (dans le filetage ou dans
   la tige : il change F_v,Rd), le tableau montré (« Résistances » : la matrice ; « Dimensions » ; « Classes ») ;
 - le cadre : la MATRICE diamètre × classe (le diamètre en ligne, la classe 4.6 · 5.6 · 8.8 · 10.9 en colonne ; en
-  précontraint, 8.8 et 10.9) — un clic sur une case choisit le boulon ET la classe, js/biblio.js surligne la ligne, la
-  colonne et la case (``axes="lc"``) ; à côté, la FICHE de la case : la vue de côté cotée et la vue de tête, les deux
-  résistances et leurs hypothèses, A, A_s, f_yb, f_ub, la référence produit, puis l'outil « Vérifier un boulon »
-  (classiques : les trois contrôles du tableau 3.4) ou « Résistance au glissement » (précontraints : §3.9) ;
+  précontraint, celles du système : 8.8 et 10.9 en HR, 10.9 en HV) — un clic sur une case choisit le boulon ET la
+  classe, js/biblio.js surligne la ligne, la colonne et la case (``axes="lc"``) ; à côté, la FICHE de la case : la vue de
+  côté cotée et la vue de tête, les deux résistances et leurs hypothèses, A, A_s, f_yb, f_ub, la référence produit, puis
+  l'outil « Vérifier un boulon » (classiques : les trois contrôles du tableau 3.4) ou « Résistance au glissement » (précontraints : §3.9) ;
 - « Agrandir la fiche » (le volet) : les deux vues en grand, TOUTES les cotes avec leur source ou la raison d'un
   « non renseignée », les résistances et leurs formules, les contrôles, les sources.
 
@@ -45,7 +45,7 @@ TEXTE_PRECONTRAINT = ("Un boulon précontraint est serré de façon contrôlée 
                       "leurs faces reprend le cisaillement jusqu'au glissement. On le choisit notamment lorsqu'un glissement "
                       "de l'assemblage est à limiter en service ou à l'ELU.")
 APTITUDE = ("L'aptitude à la précontrainte dépend de l'ensemble vis-écrou-rondelles et de sa mise en œuvre, en plus de la "
-            "classe mécanique 8.8 ou 10.9.")
+            "classe mécanique {}.")            # (les classes du système choisi : « 8.8 ou 10.9 », « 10.9 »)
 LEVIER = "F<sub>t,Ed</sub> inclut l'effet de levier quand il existe (§6.2.4)."
 LIEN_ASSEMBLAGES = "assemblages"
 # les vérifications que le module Assemblages fait et que ce verdict ne couvre pas (ses contrôles, ses règles)
@@ -142,12 +142,17 @@ def lire(params: Optional[Dict]) -> Tuple[BB.Lecture, Dict]:
     mode = L.choix("mode", tuple(k for k, _ in MODES), "classiques")
     pre = mode == "precontraints"
     boulon = L.choix("boulon", noms, BOULON_DEFAUT)
-    # une classe de la bibliothèque qui n'est pas précontraignable (4.6, 5.6), en mode précontraint : dite, 8.8 retenue
-    brut = L.brut.get("classe")
-    if pre and brut in classes and brut not in BO.CLASSES_PRECONTRAINTES:
-        L._dit("classe", f"{brut} n'est pas précontraignable (8.8 ou 10.9, EN 1993-1-8 §3.1.2) : {CLASSE_DEFAUT} retenue")
-        L.brut = dict(L.brut, classe=CLASSE_DEFAUT)
-    classe = L.choix("classe", list(BO.CLASSES_PRECONTRAINTES) if pre else classes, CLASSE_DEFAUT)
+    systeme = L.choix("systeme", tuple(BO.SYSTEMES_PRECONTRAINTS), BO.SYSTEME_DEFAUT)
+    # en mode précontraint, les classes du système choisi (HR : 8.8 et 10.9 ; HV : 10.9 seulement) ; une autre classe de la
+    # bibliothèque est dite, et celle qui est retenue avec elle — de 8.8 à 10.9, F_p,C monte de 25 %
+    brut, permises = L.brut.get("classe"), list(BO.CLASSES_PRECONTRAINTES[systeme]) if pre else classes
+    defaut = CLASSE_DEFAUT if CLASSE_DEFAUT in permises else permises[0]
+    if brut in classes and brut not in permises:
+        norme, sys_ = BO.SYSTEMES_PRECONTRAINTS[systeme]
+        L._dit("classe", (f"{brut} n'existe pas en {sys_} ({norme} : {' ou '.join(permises)})" if brut in BO.CLASSES_PRECONTRAINTES[BO.SYSTEME_DEFAUT]
+                          else f"{brut} n'est pas précontraignable (8.8 ou 10.9, EN 1993-1-8 §3.1.2)") + f" : {defaut} retenue")
+        L.brut = dict(L.brut, classe=defaut)
+    classe = L.choix("classe", permises, defaut)
     vue = L.choix("vue", tuple(k for k, _ in VUES), "boulons")
     plan = L.choix("plan", tuple(k for k, _ in PLANS), "filet")
     vis = L.choix("vis", tuple(BO.VIS), BO.VIS_DEFAUT)
@@ -162,7 +167,6 @@ def lire(params: Optional[Dict]) -> Tuple[BB.Lecture, Dict]:
     nf = L.nombre("nf", 1, 1, 4, entier=True)
     Fvg, Fvg_t = _effort(L, "Fvg")
     Ftg, Ftg_t = _effort(L, "Ftg")
-    systeme = L.choix("systeme", tuple(BO.SYSTEMES_PRECONTRAINTS), BO.SYSTEME_DEFAUT)
     r = {"mode": mode, "pre": pre, "boulon": boulon, "classe": classe, "vue": vue, "plan": plan, "vis": vis, "longueur": float(longueur),
          "Fv": Fv, "Ft": Ft, "Fv_t": Fv_t, "Ft_t": Ft_t, "categorie": categorie, "trou": trou, "ks": ks, "ks_saisi": ks_saisi,
          "mu": mu, "nf": nf, "Fvg": Fvg, "Ftg": Ftg, "Fvg_t": Fvg_t, "Ftg_t": Ftg_t, "systeme": systeme}
@@ -216,7 +220,7 @@ def _matrice(r: Dict, classes: Sequence[str]) -> str:
             sel = {"boulon": n, "classe": c}
             cur = "cur" if (n == r["boulon"] and c == r["classe"]) else ""
             if pre:
-                fp = BO.precontrainte(n, c)
+                fp = BO.precontrainte(n, c, r["systeme"])
                 g = BO.glissement(r["categorie"], fp, r["ks"], r["nf"], r["mu"], None, r["Ftg"])
                 bas = kn(g["Fs_Rd"]) if g["Fs_Rd"] is not None else "—"
                 cases += BB._td(f'<b>{kn(fp)}</b><small>{bas}</small>', sel, cur, f"{n} {c} : F_p,C = {kn(fp)} kN ; F_s,Rd = {bas} kN")
@@ -266,15 +270,16 @@ def _dimensions(r: Dict) -> str:
 
 def _classes(r: Dict) -> str:
     """Le tableau des classes : f_yb, f_ub, α_v dans le filetage et dans la tige ; un clic choisit la classe (le boulon
-    reste). En précontraint, seules 8.8 et 10.9 se choisissent."""
+    reste). En précontraint, seules celles du système choisi se choisissent (HR : 8.8 et 10.9 ; HV : 10.9)."""
     th = ('<tr><th class="nm">Classe</th>' + BB._th("f_yb", "MPa", "limite d'élasticité du boulon") + BB._th("f_ub", "MPa", "résistance ultime du boulon")
           + BB._th("α_v", "filetage", "coefficient du cisaillement, plan dans le filetage (tableau 3.4)")
           + BB._th("α_v", "tige", "coefficient du cisaillement, plan dans la tige lisse (tableau 3.4) : 0,6 pour toute classe") + "</tr>")
     corps = ""
     for x in BQ.DB["classes"]:
         n = x["n"]
-        if r["pre"] and n not in BO.CLASSES_PRECONTRAINTES:
-            corps += (f'<tr class="hors"><th class="nm">{C.esc(n)}<small>non précontraignable</small></th>'
+        if r["pre"] and n not in BO.CLASSES_PRECONTRAINTES[r["systeme"]]:
+            pourquoi = f"pas en {BO.SYSTEMES_PRECONTRAINTS[r['systeme']][1]}" if n in BO.CLASSES_PRECONTRAINTES[BO.SYSTEME_DEFAUT] else "non précontraignable"
+            corps += (f'<tr class="hors"><th class="nm">{C.esc(n)}<small>{pourquoi}</small></th>'
                       + "".join(f'<td class="vide">{v}</td>' for v in (C.fr(x["fyb"], 0), C.fr(x["fub"], 0), C.nb(x["av"], 2), C.nb(BO.ALPHA_V_TIGE, 2))) + "</tr>")
             continue
         on = ' class="on"' if n == r["classe"] else ""
@@ -463,7 +468,8 @@ def _fiche_html(r: Dict, x: Dict, cotes: List[Dict], outil: str, fp: Optional[fl
         avert = (f'<div class="bib-av">{C.icon("triangle-alert")}<span>Une vis ISO 4017 est filetée jusque sous la tête : son plan de '
                  "cisaillement passe dans le filetage. F<sub>v,Rd</sub> est calculé ici pour un plan dans la tige, comme demandé.</span></div>")
     # (précontraints) le texte imposé et l'aptitude de l'ensemble, en tête de la fiche, sur toute sa largeur
-    intro = (f'<div class="bbl-intro"><p class="bbl-txt">{TEXTE_PRECONTRAINT}</p><p class="bbl-note">{APTITUDE}</p></div>'
+    aptitude = APTITUDE.format(" ou ".join(BO.CLASSES_PRECONTRAINTES[r["systeme"]]))
+    intro = (f'<div class="bbl-intro"><p class="bbl-txt">{TEXTE_PRECONTRAINT}</p><p class="bbl-note">{aptitude}</p></div>'
              if r["pre"] else "")
     nr = list(dict.fromkeys(c["symbole"] for c in cotes if c["valeur"] is None and c["cle"] != "b"))
     note = (f'<p class="bbl-schema">Schéma : {", ".join(C.symb_math(s) for s in nr)} non renseignée{"s" if len(nr) > 1 else ""} '
@@ -522,10 +528,10 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     L, r = lire(params)
     p = L.out
     nom, classe = r["boulon"], r["classe"]
-    classes = list(BO.CLASSES_PRECONTRAINTES) if r["pre"] else [c["n"] for c in BQ.DB["classes"]]
+    classes = list(BO.CLASSES_PRECONTRAINTES[r["systeme"]]) if r["pre"] else [c["n"] for c in BQ.DB["classes"]]
     x = _resistances(r, nom, classe)
     cotes = BO.cotes(nom, r["vis"], r["pre"])
-    fp = BO.precontrainte(nom, classe) if r["pre"] else None
+    fp = BO.precontrainte(nom, classe, r["systeme"]) if r["pre"] else None
     # la barre : le mode, le plan de cisaillement (classiques : il change F_v,Rd), le tableau montré
     barre = BB._barre(BA._bloc("Boulons", BB._segments("mode", r["mode"], MODES))
                       + ("" if r["pre"] else BA._bloc("Plan de cisaillement", BB._segments("plan", r["plan"], PLANS),
