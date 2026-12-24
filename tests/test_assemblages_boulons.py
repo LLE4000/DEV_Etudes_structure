@@ -159,6 +159,13 @@ for _ in range(400):
 chk(f"sur 400 états de chaque attache : n = min(e2 ; pince de l'aile du poteau ; 1,25·m) sur l'aile, min(e2 ; 1,25·m) dans "
     f"l'âme, et FT,Rd est la plus petite des trois du Tableau 6.2 avec ce n ({commande} fois, le bout de l'aile commande ; "
     f"modes 1, 2, 3 : {modes})", not fautes and commande >= 60 and min(modes[:2]) >= 40, fautes[:2])
+hausse = {}                                          # pièce mince : la même formule, avec un n plus petit, relève FT,1
+for b in DB["boulons"]:
+    n, ew = 1.2 * b["d0"], b["dw"] / 4
+    hausse[b["n"]] = max(troncon_T(1e6, 1e6, 1, m, n, ew)[0] / troncon_T(1e6, 1e6, 1, m, 1.25 * m, ew)[0]
+                         for m in [n / 1.25 + 5 * i for i in range(200)]) - 1
+chk("mode 1 (pièce mince) : une pince admise, 1,2·d0 au moins, relève FT,1 de 12 % au plus, pour tout m et tout boulon (registre, B3)",
+    0.10 < max(hausse.values()) <= 0.12, hausse)
 fautes = []
 for tp in (8.0, 12.0, 20.0, 25.0):
     suite = [calcul("platine_about_poteau", **dict(PLAT, tp_u=tp, bp_u=bp)) for bp in (160.0, 170.0, 186.0, 200.0, 230.0, 260.0, 300.0)]
