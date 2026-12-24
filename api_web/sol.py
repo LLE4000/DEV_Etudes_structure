@@ -1931,7 +1931,6 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
     lab = ST.POSITIONS[pos]
     # deux familles de messages : les GRAVES (``_graves`` : ce qui met k en doute) se lisent sous le verdict, avant les lignes,
     # sans défiler ; les autres viennent après les lignes
-    graves = "".join(C.message(t, g) for x in c["graves"] for t, g in x["messages"])
     msgs = []
     if p["echange"]:
         msgs.append(C.message("B est le petit côté par convention : B et L ont été échangés."))
@@ -1958,6 +1957,7 @@ def _resultat_profil(f: Dict, c: Dict) -> Dict:
         verdict = _verdict("—", "Calcul impossible", f"k nul : {_conv(conv)}", "c", "")
     # ce qui fait comprendre le résultat, lu juste après les blocs : le rapport M / qc retenu, et où se fait le tassement
     lecture = (_hypothese_modules(f, rs) + _lecture_tassement(res, pos)) if env else ""
+    graves = "".join(C.message(t, g) for x in c["graves"] for t, g in x["messages"])
     for r in rs:
         h0 = r["detail"].get("h_sans_module", 0)
         if h0 > 0 and r["nom"] not in res["incalculables"]:
