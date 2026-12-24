@@ -23,6 +23,12 @@ BETO-05 · l'étoile du sélecteur d'armatures : la plus petite section qui tien
       → 6Ø20 (1 885 ; 38 ≥ 30, 54,0 + 6,0 = 60,0) ;
     40 × 60, c 2,5, M 226, 6Ø20 déjà posées et conformes : 1 382 mm² → 5Ø20 (avant : 3Ø25, « Non conforme »).
 
+BETO-11 · « Ajouter une poutre » reprend les options de la poutre ouverte (docs/site/MODELES_DIMENSIONNEMENT.md § 7). À la main,
+  jeu de pose 2 cm, arrondi 1 cm, c 3 cm, étrier Ø10 : y = ⌈3 + 1,0 + Ø/2 + 2⌉ ; A_s = M / (500/γ_s · 0,9·d) :
+    40 × 60, 4Ø20 (1 256,6 mm²), M 200 : y = 7, d = 53, 1 257,9 mm² → 100,1 %, V2 comme V1 (avant V2 : d = 54, 98,2 %, conforme) ;
+    30 × 50, 3Ø16 (603,2), M 78 : d = 43, 604,7 → 100,2 % ; 30 × 40, 3Ø16, M 60 : d = 33, 606,1 → 100,5 % ;
+    γ_s 1,6, jeu 1,5, arrondi 1, 30 × 60, 4Ø20, M 175 : f_yd = 312,5, d = 53, 1 174,0 mm² → 93,4 % (avant V2 : 86,0 %).
+
     /usr/bin/python3.12 tests/test_audit2_poutre.py
 """
 import copy
@@ -242,6 +248,68 @@ chk(f"BETO-05 · {n5} poutres tirées au sort, dont la disposition retenue est d
     not faux5 and sans5 >= 20 and len(retenues) >= 8, (len(faux5), faux5[:3]))
 chk(f"BETO-05 · … et le clic sur l'étoile ne laisse rien de non conforme ({conformes5} poutres), hors ce qu'aucune disposition ne lève : la hauteur d'une "
     "section trop petite, l'enrobage des étriers ou celui que commandent les barres du haut", not clics5 and conformes5 >= 100, (len(clics5), clics5[:3]))
+
+
+# ====================================================================== BETO-11
+print("\n=== BETO-11 · la poutre ajoutée reprend les options de la poutre ouverte ===")
+
+
+def acier_main(h, m, n, d, jeu, arrondi, gs, c=3.0, etr=10):
+    """(le taux de l'acier inférieur en %, la hauteur utile en cm), à la main."""
+    y = c + etr / 10 + d / 20 + jeu
+    y = math.ceil(round(y / arrondi, 6)) * arrondi if arrondi else y
+    return 100 * m * 1e6 / (500 / gs * 0.9 * (h - y) * 10) / (n * math.pi * d * d / 4), h - y
+
+
+def acier(p):
+    g = MB.verifier({k: v for k, v in p.items() if k != "verrou"})["sections"][0]["grandeurs"]
+    return 100 * g["besoin_inf"] / g["As_inf"], g["d_inf"]
+
+
+def remplir(e, b, h, n, d, m):
+    return saisie((["b"], str(b)), (["h"], str(h)), (S + ["inf", 0, "n"], str(n)), (S + ["inf", 0, "d"], str(d)), (S + ["pas"], "15"), (S + ["M_inf"], str(m)), etat=e)
+
+
+vus11 = []
+for gab, cas in (({"jeu_premier_lit": 2.0, "arrondi": 1.0}, (40, 60, 4, 20, 200)), ({"jeu_premier_lit": 2.0, "arrondi": 1.0}, (30, 50, 3, 16, 78)),
+                 ({"jeu_premier_lit": 2.0, "arrondi": 1.0}, (30, 40, 3, 16, 60)), ({"jeu_premier_lit": 1.5, "arrondi": 1.0, "gamma_s": 1.6}, (30, 60, 4, 20, 175))):
+    e11 = remplir(req(module="poutre", action="nouveau", gabarit=gab)["etat"], *cas)
+    e11 = remplir(req(module="poutre", action="ajouter", etat=e11)["etat"], *cas)
+    main11 = acier_main(cas[1], cas[4], cas[2], cas[3], gab["jeu_premier_lit"], gab["arrondi"], gab.get("gamma_s", 1.5))
+    vus11.append(tuple(round(t, 1) for t, _ in (acier(e11["poutres"][0]), acier(e11["poutres"][1]), main11)) + (e11["poutres"][1]["nom"],)
+                 + tuple(proche(acier(p)[1], main11[1]) for p in e11["poutres"]))
+chk("BETO-11 · sous le gabarit du bureau (jeu 2 cm, arrondi 1 cm ; ou γ_s 1,6), V2 saisie comme V1 a le même taux : 100,1 %, 100,2 %, 100,5 % et 93,4 % "
+    "(avant V2 : 98,2, 98,0, 97,5 et 86,0 %)", vus11 == [(t, t, t, "V2", True, True) for t in (100.1, 100.2, 100.5, 93.4)], vus11)
+OPTIONS = {"jeu_premier_lit": (0, 0.5, 1, 1.5, 2), "jeu_entre_lits": (1, 2.5, 3), "arrondi": (0, 0.5, 1), "gamma_s": (1.15, 1.5, 1.6), "dg": (16, 20, 40),
+           "peau_d": (8, 10, 12), "peau_smax": (20, 30), "taux/actif": (True, False), "taux/note": (True, False), "taux/majoration": (5, 10, 15),
+           "taux/retour": (10, 25), "taux/arrondi": (1, 5)}
+rnd = random.Random(1111)
+faux11, neuves11 = [], []
+for _ in range(200):
+    e11 = PO.nouvel_etat()
+    for _ in range(rnd.choice((1, 2))):                               # (la poutre ouverte n'est pas toujours la première)
+        for cle, choix in OPTIONS.items():
+            if rnd.random() < 0.7:
+                saisie((cle.split("/"), rnd.choice(choix)), etat=e11)
+        saisie((["b"], str(rnd.choice((25, 30, 40)))), (["h"], str(rnd.choice((50, 60, 80)))), (["enrobage"], "4"), (S + ["M_inf"], "120"), (S + ["inf", 0, "n"], "4"), etat=e11)
+        if rnd.random() < 0.5:
+            PO.gerer_elements(e11, "dupliquer")
+    PO.gerer_elements(e11, "activer", rnd.randrange(len(e11["poutres"])))
+    ouverte, voulues = copy.deepcopy(e11["poutres"][e11["actif"]]), PO.lire_gabarit(e11)
+    PO.gerer_elements(e11, "ajouter")
+    neuve = e11["poutres"][e11["actif"]]
+    if PO.lire_gabarit(e11) != voulues:
+        faux11.append((voulues, PO.lire_gabarit(e11)))
+    usine = EP.nouvelle_poutre()
+    if any(neuve[k] != usine[k] for k in ("b", "h", "beton", "fyk", "enrobage", "sections")) or ouverte not in e11["poutres"]:
+        neuves11.append(neuve)
+chk(f"BETO-11 · 200 notes aux options tirées au sort : les {len(PO.GABARIT)} options de la poutre ajoutée sont celles de la poutre ouverte", set(OPTIONS) == set(PO.GABARIT) and not faux11, faux11[:1])
+chk("BETO-11 · … ses dimensions, ses matériaux, ses lits et ses efforts restent ceux d'une poutre neuve, et la poutre ouverte ne bouge pas", not neuves11, neuves11[:1])
+e11 = saisie((["taux", "actif"], True), (["taux", "majoration"], "15"), (["jeu_premier_lit"], "2"))
+PO.gerer_elements(e11, "ajouter")
+saisie((["taux", "majoration"], "20"), (["jeu_premier_lit"], "0"), etat=e11)
+chk("BETO-11 · les options de la poutre ajoutée sont les siennes : les changer ne touche pas la première",
+    [(p["taux"]["majoration"], p["jeu_premier_lit"]) for p in e11["poutres"]] == [(15, 2), (20, 0)], [(p["taux"], p["jeu_premier_lit"]) for p in e11["poutres"]])
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

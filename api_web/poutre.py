@@ -143,13 +143,17 @@ def _poutre(etat: Dict) -> Dict:
 
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les poutres de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte), en supprimer
-    une (jamais la dernière)."""
+    une (jamais la dernière). Une poutre ajoutée reprend les OPTIONS de la poutre ouverte (les clés de ``GABARIT`` : γs, les
+    jeux, l'arrondi…), qui les tient du gabarit du bureau ou de la note ; ses dimensions, ses lits et ses efforts sont ceux
+    d'une poutre neuve. (Audit du 23/12/2026, BETO-11 : elle repartait des options d'usine — au jeu de pose de 2 cm et à
+    l'arrondi de 1 cm, la même poutre était à 100,1 % en V1 et à 98,2 % en V2, sans un mot.)"""
     ps = etat["poutres"]
     v = verrous(etat)                     # (les verrous suivent leurs poutres : la copie d'une poutre verrouillée l'est aussi)
     if action == "activer":
         etat["actif"] = min(max(0, int(index or 0)), len(ps) - 1)
     elif action == "ajouter":
-        p = EN.nouvelle_poutre()
+        p, ouverte = EN.nouvelle_poutre(), _poutre(etat)
+        p.update({k: copy.deepcopy(ouverte[k]) for k in dict.fromkeys(c.split("/")[0] for c in GABARIT) if k in ouverte})
         p["nom"] = f"V{len(ps) + 1}"
         ps.append(p)
         v.append(False)
@@ -782,7 +786,8 @@ def _longueur(i: int, s: Dict) -> str:
 # ------------------------------------------------------------------ le gabarit du bureau (lot 6, 14/11/2026)
 # Les OPTIONS d'une poutre que le gabarit du bureau fixe (page « Paramètres », api_web/gabarit.py) : celles de la
 # rubrique Options — les jeux, l'arrondi, γs, le granulat, les armatures de peau, l'option « Taux d'armature ». Une note
-# NEUVE les reçoit (sa première poutre) ; une note existante ne bouge jamais.
+# NEUVE les reçoit (sa première poutre) ; une poutre ajoutée reprend celles de la poutre ouverte (``gerer_elements``) ;
+# une note existante ne bouge jamais.
 GABARIT = ("jeu_premier_lit", "jeu_entre_lits", "arrondi", "gamma_s", "dg", "peau_d", "peau_smax",
            "taux/actif", "taux/note", "taux/majoration", "taux/retour", "taux/arrondi")
 

@@ -98,6 +98,12 @@ du BUREAU avec les comptes.*
   (« … — gabarit du bureau : la valeur d'usine est gardée »). L'aperçu d'un calcul neuf (calculé aux valeurs d'usine) n'est
   pas montré quand un gabarit s'applique. Une note **existante** ne bouge jamais (« calculer », « modifier » ignorent le
   gabarit) ; dans sa rubrique Options, chaque valeur se change au cas par cas.
+- **Un élément AJOUTÉ à la note reprend les options de la note**, donc du gabarit par la première : une dalle depuis le
+  14/11/2026 (γs, jeu de pose, arrondi, pas de couture), une **poutre** depuis le 24/12/2026 (toutes les clés de `GABARIT`
+  de la poutre ouverte ; dimensions, matériaux, lits et efforts restent ceux d'une poutre neuve — audit du 23/12/2026,
+  BETO-11). Elle repartait des options d'usine : jeu de pose 2 cm, arrondi 1 cm, 40 × 60, 4Ø20, M = 200 kN·m, V1 était à
+  100,1 % (d = 53 cm, non conforme) et V2, saisie à l'identique, à 98,2 % (d = 54), sans un mot ; sur 200 gabarits et
+  sections au hasard, la poutre ajoutée était moins sévère dans 158. Contrôle : `tests/test_audit2_poutre.py`.
 - **Le moteur ne lit pas le gabarit pour calculer** : il choisit des données, vérifiées comme toutes les autres (§ 1).
 - **Les contrôles** : `tests/test_gabarit.py` (l'usine LUE des tables du moteur, la note neuve et son calcul, les refus,
   la note existante intacte, l'action « gabarit », 5 mutations) ; `tests/test_site_bureau.py` (le registre joué dans
