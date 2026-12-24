@@ -1696,7 +1696,7 @@ les règles qui valent encore : les trois options, le statut imprimé, la métho
   quatre trous de 22 mm, A_net = 4 440 mm² et N_u,Rd = 1 502 kN : 123 %. Et, pour un U ou une cornière, la flexion-torsion
   (§ 4.6). Cas de référence du module : les 23 gagnent la phrase, aucun nombre ni taux ne change ; aucune note ne gagne de
   page (deux resserrent leurs espaces d'un dixième ou deux).
-- **La longueur de torsion, dite même quand elle est celle de l'axe faible** (24/12/2026, `profil._torsion_tenue` ; aucun calcul
+- **La longueur de torsion, dite même quand elle est celle de l'axe faible** (24/12/2026, `profil._avec_longueur_de_torsion` ; aucun calcul
   ne change). Aux efforts imposés, l'Eurocode 3 n'écrit L_T que si elle n'est pas L_cr,z. La barre du § 4.6, avec L_c = 2 m,
   L_c = 0, ou L_c vide devant L_z = 2 m, est vérifiée en torsion sur 2 m (99 %) au lieu de 8 (150 %), et ni l'écran ni la note
   ne le disaient. Sa phrase paraît maintenant dès que L_T est plus courte que la barre (la plus grande de L_y, L_z et L_c), à

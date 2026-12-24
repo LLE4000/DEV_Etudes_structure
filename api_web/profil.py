@@ -136,25 +136,22 @@ def vue(r: Dict, impression: str) -> Dict:
     et la note) : les méthodes affichées, leur comparaison quand ce sont les deux, les enveloppes de leur statique, et le
     statut — le plus défavorable des méthodes affichées et de l'âme (``resultat.pire_statut``). Le moteur les a toujours
     calculées toutes les deux (lot C, C0d) ; une vue, pas un second calcul. La méthode ELS seule : le flambement par
-    torsion de l'Eurocode 3 rejoint l'âme (``_avec_torsion``). Une longueur de torsion plus courte que la barre se dit
-    (``_torsion_tenue`` : la clé ``torsion_tenue``)."""
-    garde = methodes_imprimees(impression)
-    tenue = _torsion_tenue(r)
+    torsion de l'Eurocode 3 rejoint l'âme (``_avec_torsion``). Partout, une longueur de torsion plus courte que la barre se dit
+    (``_avec_longueur_de_torsion``)."""
+    garde, entier = methodes_imprimees(impression), r
     if "methodes" in r and len(garde) == 2:
         # (audit du 28/11/2026, F15) les deux méthodes montrées : celle dont les efforts sont tous nuls quand l'autre en a est
         # « bloqué » (un oubli de saisie) — la règle est nommée par le moteur
         r = MO.bloquer_sans_efforts(r)
-    if tenue:
-        r = dict(r, torsion_tenue=tenue)
     if "methodes" not in r or tuple(r["methodes"]) == garde:
-        return r
+        return _avec_longueur_de_torsion(r, entier)
     v = dict(r, methodes={k: x for k, x in r["methodes"].items() if k in garde}, comparaison=r["comparaison"] if len(garde) == 2 else [])
     if r.get("statique"):
         v["statique"] = dict(r["statique"], enveloppes={k: e for k, e in r["statique"]["enveloppes"].items() if k in garde})
     if garde == ("historique",):
         v["ame"] = _avec_torsion(r)
     v["statut"] = RE.pire_statut([x["statut"] for x in v["methodes"].values()] + [v["ame"]["statut"]])
-    return v
+    return _avec_longueur_de_torsion(v, entier)
 
 
 def _avec_torsion(r: Dict) -> Dict:
@@ -206,21 +203,23 @@ def _torsion_non_verifiee(r: Dict) -> Optional[Dict]:
     return J.verif(M.TORSION_EC3, "Flambement par torsion", f"{EF.REF}.4", "", None, None, "", [], statut=statut, messages=[manque])
 
 
-def _torsion_tenue(r: Dict) -> Optional[str]:
-    """L'hypothèse que l'Eurocode 3 ne dit pas, un I ou un H comprimé aux efforts imposés : sa torsion vérifiée sur une longueur plus
-    COURTE que la barre, celle de l'axe faible — L_c saisie ainsi (0 compris), ou vide devant une L_z plus courte que L_y. Elle décide
-    du verdict (IPE A 300, 849 kN, 8 m tenus tous les 2 m : 95 % à L_T = 2 m, 150 % à 8 m) et n'était écrite nulle part. La phrase
-    du moteur, avec la longueur qu'il a prise ; None quand il la dit, ou qu'elle est sans objet."""
+def _avec_longueur_de_torsion(v: Dict, r: Dict) -> Dict:
+    """La vue ``v`` du résultat ``r``, avec l'hypothèse que ce qu'elle montre ne dit pas (la clé ``torsion_tenue``) : la torsion d'un I ou
+    d'un H comprimé, aux efforts imposés, vérifiée sur une longueur plus COURTE que la barre — L_c saisie ainsi (0 compris), ou vide
+    devant une L_z plus courte que L_y. Elle décide du verdict (IPE A 300, 849 kN, 8 m tenus tous les 2 m : 95 % à L_T = 2 m, 150 % à
+    8 m). C'est la phrase de l'Eurocode 3, avec la longueur qu'il a prise : il ne l'écrit que si elle n'est pas celle de l'axe faible, et
+    la méthode ELS affichée seule ne la montre qu'avec la ligne qu'elle lui prend (``_avec_torsion``)."""
     b, ec = r.get("barre") or {}, (r.get("methodes") or {}).get("ec3") or {}
     F = (ec.get("grandeurs") or {}).get("flambement")
     if not F or b["mode"] != "efforts" or S.forme(b) != "I" or not any(e["N"] > 0 for e in b["efforts"].values()):
-        return None
+        return v
+    montrees = [h for x in v["methodes"].values() for h in x["hypotheses"]] + ((v["ame"].get("torsion") or {}).get("hypotheses") or [])
     T = F.get("T")                               # absente : une longueur nulle, ou un PRS monosymétrique (« non couvert », dit)
-    if any(h.startswith(HYPOTHESES_TORSION[0]) for h in ec["hypotheses"]) or (not T and PR.monosymetrique(MO.section_de(b))):
-        return None
+    if any(h.startswith(HYPOTHESES_TORSION[0]) for h in montrees) or (not T and PR.monosymetrique(MO.section_de(b))):
+        return v
     LT = T["Lcr"] / 1e3 if T else 0.0
     barre = max(b["flambement"]["y"]["L"], b["flambement"]["z"]["L"], b["Lc"] or 0.0)
-    return M.torsion_tenue(LT) if LT < barre - 1e-9 else None
+    return dict(v, torsion_tenue=M.torsion_tenue(LT)) if LT < barre - 1e-9 else v
 
 
 def methodes_imprimees(impression: str) -> Tuple[str, ...]:

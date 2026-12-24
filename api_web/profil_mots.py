@@ -209,7 +209,7 @@ def non_verifies(el: Dict, forme: Optional[str] = None) -> str:
 
 
 def torsion_tenue(LT: float) -> str:
-    """La longueur de TORSION (m) que l'Eurocode 3 a prise et ne dit pas lui-même (``profil._torsion_tenue``) : sa phrase
+    """La longueur de TORSION (m) que l'Eurocode 3 a prise et ne dit pas lui-même (``profil._avec_longueur_de_torsion``) : sa phrase
     (acier/barre/ec3_flambement) ; nulle : « tenues en continu », comme il l'écrit d'un axe."""
     return "Flambement par torsion : " + (f"L_T = {m(LT)} m, distance entre sections tenues en torsion." if LT > 0 else
                                           "L_T = 0, sections tenues en torsion en continu, non vérifié.")

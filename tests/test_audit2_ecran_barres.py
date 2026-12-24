@@ -565,19 +565,37 @@ def limites():
     # (relecture du 24/12/2026) la même barre, 849 kN, vérifiée en torsion sur 2 m au lieu de 8 : 95 % au lieu de 150 %, et rien ne disait cette longueur. La
     # phrase attendue est celle que le moteur écrit pour L_c = 8 m, avec la longueur qu'il a prise
     dit8 = next(h for h in P.calculer(imposes())["methodes"]["ec3"]["hypotheses"] if h.startswith("Flambement par torsion"))
-    dit2, dit0 = dit8.replace("8,00", "2,00"), "Flambement par torsion : L_T = 0, sections tenues en torsion en continu, non vérifié."
+    dit2, dit4, dit0 = dit8.replace("8,00", "2,00"), dit8.replace("8,00", "4,00"), "Flambement par torsion : L_T = 0, sections tenues en torsion en continu, non vérifié."
     attendu = {"L_c 2 m": (imposes(Lc=2.0), dit2), "L_c = 0": (imposes(Lc=0.0), dit2), "L_c vide, L_z 2 m": (imposes(Lz=2.0, uz=1.0, Lc=None), dit2),
                "L_z = 0, L_c vide": (imposes(Lz=0.0, uz=1.0, Lc=None), dit0), "L_c 8 m, le moteur la dit": (imposes(), dit8),
+               "L_c 4 m, L_z 3 m : la torsion ne gouverne pas, aucune ligne en ELS seule": (imposes(N=650.0, Ns=460.0, Lz=3.0, uz=1.0, Lc=4.0), dit4),
                "axe faible libre": (imposes(uz=1.0), None), "tirant": (imposes(N=-849.0, Ns=-600.0, Lc=2.0), None), "tube": (imposes(profil="CHS 219.1x8", Lc=2.0), None),
                "barre chargée, maintien complet": (tapee(None, maintiens=[(4.0, "complet")]), None)}
     lus = {}
     for q, (e_, _) in attendu.items():
         for imp in ("deux", "ec3", "historique"):
             t_ = texte(req(action="calculer", etat=P.etat_de([e_], 0, imp))["volets"])
-            lus[q, imp] = ([d for d in (dit8, dit2, dit0) for _n in range(t_.count(texte(M.sub(d))))], [h for h in note(e_, imp)[0].hypotheses if "par torsion :" in h])
+            lus[q, imp] = ([d for d in (dit8, dit4, dit2, dit0) for _n in range(t_.count(texte(M.sub(d))))], [h for h in note(e_, imp)[0].hypotheses if "par torsion :" in h])
     faux = {k: v for k, v in lus.items() if v != (([], []) if attendu[k[0]][1] is None else ([attendu[k[0]][1]], [PG.notation("Eurocode 3 — " + attendu[k[0]][1])]))}
-    c("la longueur de torsion plus courte que la barre (L_c 2 m, 0, ou vide devant L_z 2 m) est dite, une fois, à l'écran et dans la note, aux trois affichages ; "
+    c("la longueur de torsion plus courte que la barre (L_c 4 m, 2 m, 0, ou vide devant L_z 2 m) est dite, une fois, à l'écran et dans la note, aux trois affichages ; "
       "un axe faible libre, un tirant, un tube, une barre chargée : rien de plus", dit8 != dit2 and not faux, faux)
+    # ---- la relation générale : la longueur que le moteur a prise, plus courte que la barre, est écrite une fois et une seule ; sinon, au plus une fois
+    rng, tues, n = random.Random(29), [], 0
+    for _i in range(70):
+        Ly, Lz, uz, Lc = rng.choice((4.0, 8.0)), rng.choice((0.0, 2.0, 3.0, 8.0)), rng.choice((1.0, 0.5, 0.25)), rng.choice((None, 0.0, 1.5, 4.0, 8.0, 9.0))
+        e_ = imposes(rng.choice(("IPE A 300", "HEB 200", "HEA 300")), "S235", rng.choice((0.0, 300.0)), rng.choice((0.0, 200.0)), Ly, Lz, uz, Lc,
+                     poids_propre_efforts={"N": rng.random() < 0.3, "M": False})
+        r_ = P.calculer(e_)
+        T_ = ((r_["methodes"]["ec3"].get("grandeurs") or {}).get("flambement") or {}).get("T")
+        LT_ = T_["Lcr"] / 1e3 if T_ else 0.0
+        courte = any(x["N"] > 0 for x in e_["efforts"].values()) and LT_ < max(Ly, Lz, Lc or 0.0) - 1e-9
+        for imp in ("deux", "ec3", "historique"):
+            h_ = [h for h in PG.hypotheses(e_, P.vue(r_, imp)) if "par torsion : LT" in h]
+            n += courte
+            if len(h_) > 1 or (courte and (not h_ or (f"LT = {M.m(LT_)} m" if LT_ else "LT = 0,") not in h_[0])):
+                tues.append((Ly, Lz, uz, Lc, e_["efforts"]["elu"]["N"], imp, LT_, h_))
+    c(f"70 barres comprimées tirées au sort (L_y, L_z, u_z, L_c, un N oublié, le poids propre dans P), trois affichages : une longueur de torsion plus courte que "
+      f"la barre ({n} fois) est écrite une fois, à sa valeur ; jamais deux", n > 60 and not tues, tues[:4])
     return out
 
 
@@ -586,7 +604,9 @@ MUTATIONS_LIMITES = (
     ("« Tout le calcul » sans ce que le module ne vérifie pas", R, "volets", ("tout + _combinaisons(x) + info, _non_verifies(el))", "tout + _combinaisons(x) + info)")),
     ("la barre tenue sur une seule semelle n'est pas dite", M, "axe_faible_raccourci", ("return comprimee and", "return False and")),
     ("L_c vide : L_z n'est comparée qu'à elle-même", M, "axe_faible_raccourci", ('max(y["L"] or 0.0, z["L"] or 0.0)', '(z["L"] or 0.0)')),
-    ("la longueur de torsion plus courte que la barre n'est pas dite", P, "_torsion_tenue", ("if LT < barre - 1e-9 else None", "if False else None")),
+    ("la longueur de torsion plus courte que la barre n'est pas dite", P, "_avec_longueur_de_torsion", ("if LT < barre - 1e-9 else v", "if False else v")),
+    ("l'Eurocode 3 la dit, la méthode ELS affichée seule ne montre pas l'Eurocode 3", P, "_avec_longueur_de_torsion",
+     ('for x in v["methodes"].values()', 'for x in r["methodes"].values()')),
 )
 
 
