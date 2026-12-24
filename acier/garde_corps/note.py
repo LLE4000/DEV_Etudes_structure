@@ -718,7 +718,9 @@ class Note:
         quelle = "le tronçon qui gouverne" if cont else "l'entraxe le plus grand"
         donnees = f"$L$ = {EC.saisie(v['L'])} mm ({quelle}) · {ME.APPUIS['continue'] if cont else ME.APPUIS['deux']}"
         if cont and v.get("kM"):
-            donnees += f" · {li['n_travees']} travées : $k_M$ = {_g(v['kM'])}, $k_V$ = {_g(v['kV'])}, $k_f$ = {_g(v['kf'])}"
+            # (second audit, 23/12/2026) la disposition de la charge est dite ; sur des montants, la flèche est celle de deux appuis
+            donnees += (f" · {li['n_travees']} travées, charge sur les plus défavorables : $k_M$ = {_g(v['kM'])}, $k_V$ = {_g(v['kV'])}"
+                        + (f", $k_f$ = {_g(v['kf'])}" if v.get("kf") is not None else " ; flèche comme sur deux appuis (montants souples)"))
         if C.res["geometrie"].get("sans_montant"):
             donnees = f"$L$ = {EC.saisie(v['L'])} mm de mur à mur · {ME.APPUIS['deux']} · la main courante est l'élément porteur"
         self.bloc(d, fr, f"{self.numero()}MAIN COURANTE — {ecrite(li['section']['nom'])}", C.fo["lisse"], C.taux_de("lisse"), donnees)

@@ -315,7 +315,8 @@ def lisse(res: Dict) -> Dict:
     qh_t = _s("q_h", v["qh"]) if ch["mode"] != "P" else ("q_h", v["qh"])     # (en mode P, q_h = P/s : calculée)
     if ch["mode"] == "P":
         charges.append(Sub("q_h", "P/s*1000", {"P": _s("P", ch["P"]), "s": _s("s", L)}, v["qh"], "kN/m", 3))
-    kM, kV, kf = (v["kM"], v["kV"], v["kf"]) if cont else (1 / 8.0, 0.5, 5 / 384.0)
+    cont_f = cont and v.get("kf") is not None      # (second audit, 23/12/2026) sur des montants, appuis souples : la flèche de deux appuis
+    kM, kV, kf = (v["kM"], v["kV"], v["kf"] if cont_f else 5 / 384.0) if cont else (1 / 8.0, 0.5, 5 / 384.0)
     if cas == "4":
         # (audit du 28/11/2026, GC-05) la part de la pression q_r du remplissage que la main courante reprend : q₄ = q_r·h_r
         # (barreaux, panneau : la moitié de leur hauteur ; lisses : la demi-bande du haut), horizontale, sur l'axe faible
@@ -325,11 +326,11 @@ def lisse(res: Dict) -> Dict:
         if cont:
             sollic.append(Sub("M_h", "kM*q*L**2/1e6", {"kM": ("k_M", kM), "q": ("q₄", v["q4"]), "L": _s("L", L)}, v["M4"] / 1e6, "kN·m", 3))
             sollic.append(Sub("V", "kV*q*L/1000", {"kV": ("k_V", kV), "q": ("q₄", v["q4"]), "L": _s("L", L)}, v["V4"] / 1e3, "kN", 3))
-            fleches.append(Sub("f", "kf*q*L**4/(E*I)", {"kf": ("k_f", kf), "q": ("q₄", v["q4"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["fleche"], "mm", 2))
         else:
             sollic.append(Sub("M_h", "q*L**2/8/1e6", {"q": ("q₄", v["q4"]), "L": _s("L", L)}, v["M4"] / 1e6, "kN·m", 3))
             sollic.append(Sub("V", "q*L/2/1000", {"q": ("q₄", v["q4"]), "L": _s("L", L)}, v["V4"] / 1e3, "kN", 3))
-            fleches.append(Sub("f", "5*q*L**4/(384*E*I)", {"q": ("q₄", v["q4"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4)}, v["fleche"], "mm", 2))
+        fleches.append(Sub("f", "kf*q*L**4/(E*I)" if cont_f else "5*q*L**4/(384*E*I)", {"kf": ("k_f", kf, 5), "q": ("q₄", v["q4"]), "L": _s("L", L), "E": _s("E", E),
+                                                                                       "I": ("I_z", sec["Iz"] * 1e4)}, v["fleche"], "mm", 2))
         sigma = Sub("σ", f"{pref}Mh*1e6/Wz", {**gq, "Mh": ("M_h", v["M4"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["V4"] / 1e3), "Av": ("A_v,y", sec["Avy"] * 1e2)}, v["tau"], "N/mm²", 2)
         lim = _limites(v, meth, v["fy"])
@@ -351,18 +352,18 @@ def lisse(res: Dict) -> Dict:
         sigma = Sub("σ", f"{pref}Mh*1e6/Wz", {**gq, "Mh": ("M_h", v["Mh"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
         sollic.append(Sub("V", ("kV*qh*L/1000" if cont else "qh*L/2/1000") + (" + Q/2" if v["Q"] > 0 else ""), {"kV": ("k_V", kV), "qh": qh_t, "L": _s("L", L), "Q": _s("Q", v["Q"] / 1e3)}, v["Vh"] / 1e3, "kN", 3))
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["Vh"] / 1e3), "Av": ("A_v,y", sec["Avy"] * 1e2)}, v["tau"], "N/mm²", 2)
-        fleches.append(Sub("f", ("kf*qh*L**4/(E*I)" if cont else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
-                           {"kf": ("k_f", kf), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fleche"], "mm", 2))
+        fleches.append(Sub("f", ("kf*qh*L**4/(E*I)" if cont_f else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
+                           {"kf": ("k_f", kf, 5), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fleche"], "mm", 2))
     elif cas == "2":
         sigma = Sub("σ", f"{pref}Mv*1e6/Wy", {**gq, "Mv": ("M_v", v["Mv"] / 1e6), "Wy": ("W_el,y", v["Wy"])}, v["sigma"], "N/mm²", 1)
         sollic.append(Sub("V", "kV*qv*L/1000" if cont else "qv*L/2/1000", {"kV": ("k_V", kV), "qv": _s("q_v", v["qv"]), "L": _s("L", L)}, v["Vv"] / 1e3, "kN", 3))
         tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["Vv"] / 1e3), "Av": ("A_v,z", sec["Avz"] * 1e2)}, v["tau"], "N/mm²", 2)
-        fleches.append(Sub("f", "kf*qv*L**4/(E*I)" if cont else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf), "qv": _s("q_v", v["qv"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fleche"], "mm", 2))
+        fleches.append(Sub("f", "kf*qv*L**4/(E*I)" if cont_f else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf, 5), "qv": _s("q_v", v["qv"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fleche"], "mm", 2))
     else:
         sigma = Sub("σ", f"{pref}Mv*1e6/Wy + {pref}Mh*1e6/Wz", {**gq, "Mv": ("M_v", v["Mv"] / 1e6), "Wy": ("W_el,y", v["Wy"]), "Mh": ("M_h", v["Mh"] / 1e6), "Wz": ("W_el,z", v["Wz"])}, v["sigma"], "N/mm²", 1)
-        fleches.append(Sub("f_h", ("kf*qh*L**4/(E*I)" if cont else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
-                           {"kf": ("k_f", kf), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fh"], "mm", 2))
-        fleches.append(Sub("f_v", "kf*qv*L**4/(E*I)" if cont else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf), "qv": _s("q_v", v["qv"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fv"], "mm", 2))
+        fleches.append(Sub("f_h", ("kf*qh*L**4/(E*I)" if cont_f else "5*qh*L**4/(384*E*I)") + (" + Q*1000*L**3/(48*E*I)" if v["Q"] > 0 else ""),
+                           {"kf": ("k_f", kf, 5), "qh": qh_t, "L": _s("L", L), "E": _s("E", E), "I": ("I_z", sec["Iz"] * 1e4), "Q": _s("Q", v["Q"] / 1e3)}, v["fh"], "mm", 2))
+        fleches.append(Sub("f_v", "kf*qv*L**4/(E*I)" if cont_f else "5*qv*L**4/(384*E*I)", {"kf": ("k_f", kf, 5), "qv": _s("q_v", v["qv"]), "L": _s("L", L), "E": _s("E", E), "I": ("I_y", sec["Iy"] * 1e4)}, v["fv"], "mm", 2))
         fleches.append(Sub("f", "sqrt(fh**2 + fv**2)", {"fh": ("f_h", v["fh"]), "fv": ("f_v", v["fv"])}, v["fleche"], "mm", 2))
     lim = _limites(v, meth, v["fy"])            # l'élément à l'acier de SON épaisseur
     return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))

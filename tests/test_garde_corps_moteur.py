@@ -9,8 +9,8 @@ rougit si on la retire :
      charges nommées (q_h, q_v, Q_r, q_r) avec leur origine ; catégories du Tableau 6.12 ;
      valeur libre ; mode P ; cas distincts par défaut, cumul en option.
   3. MÉCANIQUE : console (M = P·H, V = P, f = PH³/3EI), poutre sur deux appuis (qL²/8, QL/4,
-     5qL⁴/384EI, somme / max), poutre continue (coefficients des tables : 0,125 / 0,100 /
-     0,107 qL²), vérification de section, limites ELS et Eurocode, statuts.
+     5qL⁴/384EI, somme / max), poutre continue (travées les plus défavorables : 0,125 / 0,1167 /
+     0,1206 qL²), vérification de section, limites ELS et Eurocode, statuts.
   4. BIBLIOTHÈQUE : creux du catalogue, plats et ronds de stock, sections libres, axe fort =
      sens de h, aire de cisaillement entière pour un plein, spécifications, refus.
   5. VÉRIFICATION COMPLÈTE : le montant sous q_h seule (cas 1) gouverne, le cas 2 (q_v seule)
@@ -142,9 +142,11 @@ chk("poutre sur deux appuis : qL²/8 + QL/4, V = qL/2 + Q/2, f = 5qL⁴/384EI + 
 pm = ME.poutre(0.5, 300.0, 900.0, E, 76200.0, "max")
 chk("combinaison « max » : le plus grand des deux cas", pres(pm["M"], 67500.0) and pres(pm["V"], 225.0))
 pc2, pc3, pc5 = (ME.poutre_continue(0.5, 0.0, 900.0, n, E, 76200.0) for n in (2, 3, 5))
-chk("poutre continue : 2 travées 0,125 qL², 0,625 qL, 0,00541 qL⁴/EI ; 3 travées 0,100 ; ≥ 4 travées 0,107 (tables)",
-    pres(pc2["M"], 0.125 * 0.5 * 900 ** 2) and pres(pc2["V"], 0.625 * 0.5 * 900) and pres(pc2["f"], 0.00541 * 0.5 * 900 ** 4 / (E * 76200))
-    and pres(pc3["M"], 0.100 * 0.5 * 900 ** 2) and pres(pc5["M"], 0.107 * 0.5 * 900 ** 2))
+# (second audit, 23/12/2026 — le harnais suit) la charge sur les travées les plus défavorables : 0,00541 → 0,00916 ; 0,100 → 0,1167 ;
+# 0,107 → 0,1206 (toutes les travées chargées à la fois avant ; recalcul : tests/test_garde_corps_charges.py § 2)
+chk("poutre continue : 2 travées 0,125 qL², 0,625 qL, 0,00916 qL⁴/EI ; 3 travées 0,1167 ; ≥ 4 travées 0,1206 (charge sur les travées les plus défavorables)",
+    pres(pc2["M"], 0.125 * 0.5 * 900 ** 2) and pres(pc2["V"], 0.625 * 0.5 * 900) and pres(pc2["f"], 0.00916 * 0.5 * 900 ** 4 / (E * 76200))
+    and pres(pc3["M"], 0.1167 * 0.5 * 900 ** 2) and pres(pc5["M"], 0.1206 * 0.5 * 900 ** 2))
 pcQ = ME.poutre_continue(0.0, 300.0, 900.0, 3, E, 76200.0)
 chk("continue : une charge ponctuelle garde QL/4 et QL³/48EI (côté sûr) ; une travée = deux appuis", pres(pcQ["M"], 300 * 900 / 4) and pres(pcQ["f"], 300 * 900 ** 3 / (48 * E * 76200))
     and pres(ME.poutre_continue(0.5, 0.0, 900.0, 1, E, 76200.0)["M"], 0.5 * 900 ** 2 / 8))
@@ -236,8 +238,8 @@ chk("les éléments : montant, main courante, barreaux, soudure, chevilles, plat
     [e["cle"] for e in r["elements"]] == ["montant", "lisse", "barreau", "soudure", "ancrage", "platine"] and 50 < r["masse"] < 200)
 rC = ET.verifier(cas(lisse={"appuis": "continue"}))
 lc = rC["lisse"]["verif"]
-chk("main courante continue sur 4 travées : M_h = 0,107 qL², η plus faible que sur deux appuis", lc["appuis"] == "continue" and lc["n_travees"] == 4 and pres(lc["kM"], 0.107)
-    and pres(lc["Mh"], 0.107 * 0.5 * 900 ** 2) and lc["taux_max"] < li["taux_max"])
+chk("main courante continue sur 4 travées : M_h = 0,1206 qL² (0,107 avant le second audit), η plus faible que sur deux appuis", lc["appuis"] == "continue" and lc["n_travees"] == 4
+    and pres(lc["kM"], 0.1206) and pres(lc["Mh"], 0.1206 * 0.5 * 900 ** 2) and lc["taux_max"] < li["taux_max"])
 rK = ET.verifier(cas(charges={"cumul": True}))
 mk, lk = rK["montant"]["verif"], rK["lisse"]["verif"]
 chk("cumul : montant sous q_h et q_v (cas 1+2 : σ = M/W + N/A), main courante biaxiale (σ = M_v/W_y + M_h/W_z)",

@@ -112,21 +112,32 @@ def console_etagee(forces1: Sequence[Tuple[float, float]], forces2: Sequence[Tup
 
 
 def reactions_continue(travees: Sequence[float]) -> List[float]:
-    """Les réactions d'une poutre CONTINUE sur appuis rigides de même niveau (EI constant) sous une charge répartie
-    unité, par l'équation des trois moments (Clapeyron) : M_{i−1}·L_i + 2·M_i·(L_i + L_{i+1}) + M_{i+1}·L_{i+1}
-    = −(L_i³ + L_{i+1}³)/4, M_0 = M_n = 0 ; la réaction de chaque appui, en mm (×q : N/mm → N). Travées égales :
-    0,375 / 1,25 / 0,375·L (deux travées), 0,40 / 1,10·L (trois), 0,393 / 1,143 / 0,929·L (quatre) — audit du
-    28/11/2026, GC-06 : un montant sous une main courante continue reçoit cette réaction, pas la demi-somme des
-    entraxes. Python seul (bibliothèque standard), système tridiagonal."""
+    """La plus grande réaction de chaque appui d'une poutre CONTINUE (appuis rigides de même niveau, EI constant) sous une
+    charge répartie unité, en mm (×q : N/mm → N) — la charge posée sur les travées LES PLUS DÉFAVORABLES pour cet appui : une
+    charge d'exploitation est une action variable LIBRE (EN 1991-1-1 §2.2(1), EN 1990 §1.5.3.9). Par linéarité, c'est la somme
+    des réactions positives des travées chargées une à une (``_reactions_travee``). Travées égales : 1,25·L à l'appui central de
+    deux travées, 1,20·L (trois), 1,223 / 1,143·L (quatre) ; au plus 0,45·L aux extrémités. Un montant sous une main courante
+    continue reçoit cette réaction, pas la demi-somme des entraxes (audit du 28/11/2026, GC-06 — toutes les travées chargées à
+    la fois donnaient encore 1,10 et 1,143·L : second audit du 23/12/2026)."""
     L = [float(x) for x in travees]
     n = len(L)
     if n <= 1:
         return [x / 2 for x in L] + ([L[0] / 2] if n else [])
+    parts = [_reactions_travee(L, k) for k in range(n)]
+    return [sum(max(p[j], 0.0) for p in parts) for j in range(n + 1)]
+
+
+def _reactions_travee(L: List[float], k: int) -> List[float]:
+    """Les réactions quand la SEULE travée k porte la charge unité, par l'équation des trois moments (Clapeyron) :
+    M_{i−1}·L_i + 2·M_i·(L_i + L_{i+1}) + M_{i+1}·L_{i+1} = −(q_i·L_i³ + q_{i+1}·L_{i+1}³)/4, M_0 = M_n = 0. Python seul
+    (bibliothèque standard), système tridiagonal."""
+    n = len(L)
+    q = [1.0 if i == k else 0.0 for i in range(n)]
     # les moments sur les n − 1 appuis intérieurs : a·M_{i−1} + b·M_i + c·M_{i+1} = d
     a = [L[i] for i in range(n - 1)]
     b = [2.0 * (L[i] + L[i + 1]) for i in range(n - 1)]
     c = [L[i + 1] for i in range(n - 1)]
-    d = [-(L[i] ** 3 + L[i + 1] ** 3) / 4.0 for i in range(n - 1)]
+    d = [-(q[i] * L[i] ** 3 + q[i + 1] * L[i + 1] ** 3) / 4.0 for i in range(n - 1)]
     for i in range(1, n - 1):                        # élimination (Thomas)
         w = a[i] / b[i - 1]
         b[i] -= w * c[i - 1]
@@ -137,8 +148,8 @@ def reactions_continue(travees: Sequence[float]) -> List[float]:
     M = [0.0] + Mi + [0.0]
     R = [0.0] * (n + 1)
     for j in range(n):                               # la travée j entre les appuis j et j + 1
-        R[j] += L[j] / 2 + (M[j + 1] - M[j]) / L[j]
-        R[j + 1] += L[j] / 2 - (M[j + 1] - M[j]) / L[j]
+        R[j] += q[j] * L[j] / 2 + (M[j + 1] - M[j]) / L[j]
+        R[j + 1] += q[j] * L[j] / 2 - (M[j + 1] - M[j]) / L[j]
     return R
 
 
@@ -166,11 +177,13 @@ def deversement_plat(sec: Dict, L: float, C1: float, E: float, fy: float) -> Dic
     return {"Mcr": Mcr, "lambda_LT": lam, "Phi_LT": Phi, "chi_LT": chi, "C1": C1, "G": G, "alpha_LT": alpha, "L": L}
 
 
-# Poutre CONTINUE à travées égales sous charge répartie (tables classiques des poutres continues,
-# EI constant) : (moment maximal / qL², effort tranchant maximal / qL, flèche maximale × EI / qL⁴)
-# — deux travées : appui central ; trois travées : premier appui intermédiaire et travée de rive ;
-# quatre travées et plus : les valeurs de quatre travées, du côté sûr.
-COEF_CONTINUE = {2: (0.125, 0.625, 0.00541), 3: (0.100, 0.600, 0.0069), 4: (0.107, 0.607, 0.0065)}
+# Poutre CONTINUE à travées égales (EI constant, appuis rigides), la charge répartie sur les travées LES PLUS DÉFAVORABLES
+# (action variable libre — second audit du 23/12/2026 ; avant, toutes les travées chargées à la fois : 0,100 et 0,107·qL²,
+# flèches 0,0054 à 0,0069) : (moment maximal / qL², effort tranchant maximal / qL, flèche maximale × EI / qL⁴), arrondis
+# au-dessus. Exact : 1/8, 7/60 et 27/224·qL² sur le premier appui intérieur, ses deux travées chargées puis une sur deux ;
+# V = qL/2 + M/L ; flèche de la travée de rive, chargée avec une sur deux. Quatre travées et plus : le plus grand, k_M et k_V
+# de quatre travées, k_f de cinq.
+COEF_CONTINUE = {2: (0.125, 0.625, 0.00916), 3: (0.1167, 0.6167, 0.00992), 4: (0.1206, 0.6206, 0.00976)}
 APPUIS = {"deux": "sur deux appuis (une travée)", "continue": "continue sur plusieurs appuis"}
 
 
@@ -178,19 +191,21 @@ def coef_continue(n: int):
     return COEF_CONTINUE[2 if n <= 2 else (3 if n == 3 else 4)]
 
 
-def poutre_continue(q: float, Q: float, L: float, n: int, E: float, I: float) -> Dict:
-    """Poutre continue sur n travées égales de portée L (mm) sous q (N/mm) : M, V et f par les
-    coefficients des tables ; une charge ponctuelle Q à mi-portée garde ses valeurs sur deux
-    appuis (QL/4, QL³/48EI), du côté sûr."""
+def poutre_continue(q: float, Q: float, L: float, n: int, E: float, I: float, souples: bool = False) -> Dict:
+    """Poutre continue sur n travées égales de portée L (mm) sous q (N/mm) posée sur les travées les plus défavorables :
+    M, V et f par ``coef_continue`` ; une charge ponctuelle Q à mi-portée garde ses valeurs sur deux
+    appuis (QL/4, QL³/48EI), du côté sûr. ``souples`` : des MONTANTS la portent — des appuis souples (k = 3·E·I/H³) ;
+    l'équilibre des appuis rigides suffit aux contraintes, pas à la flèche, prise alors comme sur deux appuis (5qL⁴/384EI :
+    aucun état accepté n'y dépasse sa limite, docs/acier/GARDE_CORPS.md § 10.2, point 9 ; ``kf`` : None)."""
     if n <= 1:
         return poutre(q, Q, L, E, I, "somme")
     kM, kV, kf = coef_continue(n)
     Mq, MQ = kM * q * L ** 2, Q * L / 4.0
     Vq, VQ = kV * q * L, Q / 2.0
-    fq = kf * q * L ** 4 / (E * I) if I > 0 else float("inf")
+    fq = (5.0 / 384.0 if souples else kf) * q * L ** 4 / (E * I) if I > 0 else float("inf")
     fQ = Q * L ** 3 / (48.0 * E * I) if I > 0 else (float("inf") if Q else 0.0)
     return {"M": Mq + MQ, "V": Vq + VQ, "f": fq + fQ, "Mq": Mq, "MQ": MQ, "fq": fq, "fQ": fQ, "comb": "somme", "n": n,
-            "kM": kM, "kV": kV, "kf": kf, "continue": True}
+            "kM": kM, "kV": kV, "kf": None if souples else kf, "continue": True}
 
 
 def poutre(q: float, Q: float, L: float, E: float, I: float, comb: str = "somme") -> Dict:

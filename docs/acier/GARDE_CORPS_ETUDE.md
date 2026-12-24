@@ -338,6 +338,10 @@ largeurs, mesure du non-chevauchement), GC9c docs, batterie, fusion dans `main`.
   1,10 / 1,143), qui charge son montant ou sa console (GC-06). Les coefficients sont ceux d'appuis
   RIGIDES ; sur des montants (appuis souples) le moment est sous-estimé (au défaut, 52 500 N·mm
   sur appuis élastiques contre 43 335 calculés) — question au bureau, GARDE_CORPS.md §10.2 (point 9).
+  *Révision du 24/12/2026 (second audit)* : ces coefficients supposaient toutes les travées chargées à la fois ; la charge
+  d'exploitation est une action variable libre (EN 1991-1-1 §2.2(1)) et se pose sur les travées les plus défavorables :
+  0,125 / 0,1167 / 0,1206 qL², réactions 1,25 / 1,20 / 1,223·q·L. Sur des montants, l'option reste permise (équilibre), la
+  flèche prise comme sur deux appuis : le balayage qui le justifie est au §10.2 (point 9) de GARDE_CORPS.md.
 - **P-7 · Cas de charge distincts (version 2).** Les quatre charges (q_h, q_v, Q_r, q_r)
   agissent séparément : c'est la pratique des normes de garde-corps (charges de service qui ne
   se cumulent pas), demandée par le bureau et à confirmer contre la NBN B 03-004 §6 ; l'option

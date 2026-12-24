@@ -62,9 +62,10 @@ SECTIONS: List[Dict] = [
          "au droit du montant, s'ajoute à P ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
          "continue (k_R·q_h·L) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
          "basse, ou chaque lisse) : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI).",
-         "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue "
-         f"(coefficients des tables : M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 travées "
-         "égales d'un même tronçon ; des travées inégales sont prises sur deux appuis). "
+         "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue, la "
+         f"charge sur les travées les plus défavorables (M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 "
+         "travées égales d'un même tronçon ; des travées inégales sont prises sur deux appuis ; sur des montants, appuis souples, la flèche "
+         "est celle de deux appuis). "
          "La charge horizontale fléchit l'axe faible (h vertical), la charge verticale l'axe fort ; elle reprend aussi sa part de q_r (cas 4).",
          "Barreaux : poutre sur deux appuis entre la lisse basse et la main courante (portée déduite de H, h_bas et des sections) ; "
          "lisses intermédiaires : poutre entre montants, posée h vertical comme la main courante (la charge horizontale fléchit l'axe faible). Charge ponctuelle Q_r à mi-portée (cas 3) ou pression q_r × entraxe (cas 4). "
@@ -142,7 +143,7 @@ def sections(mode: str, fixation: str = "platine", sans_montant: bool = False, n
     return out
 
 REFERENCES = [
-    "EN 1991-1-1 §6.4, Tab. 6.12 ; NBN EN 1991-1-1 ANB",
+    "EN 1991-1-1 §2.2, §6.4, Tab. 6.12 ; NBN EN 1991-1-1 ANB",
     "NBN B 03-004 : garde-corps de bâtiments (Q_kh,1, Q_kh,2, Q_kv)",
     "EN 1993-1-1 §6.2, §6.2.6 ; EN 1993-1-8 Tab. 3.4, §4.5.3, §6.2.6.5, Tab. 6.6 ; EN 1992-4 §7.2.3",
     "Pratique du bureau : σ_adm = f_y/1,5, τ_adm = σ_adm/√3, σ_eq ≤ σ_adm en service ; k = 100 kg/(mm·cm) ; tables des poutres continues",

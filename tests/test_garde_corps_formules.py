@@ -85,8 +85,12 @@ txt_l = "\n".join(FO.rendre(s) for s in t["lisse"]["subs"])
 chk("la main courante : cas 1 (q_h seule), M_h = q_h·L²/8, σ = M_h/W_el,z, f = 5·q_h·L⁴/(384·E·I_z) ; exposants ² ⁴ (jamais « ** »)",
     t["lisse"]["cas"].startswith("cas 1") and "M_h = q_h·L²/8" in txt_l and "σ = M_h/W_el,z" in txt_l and "L⁴/(384·E·I_z)" in txt_l and "**" not in txt_l)
 tc = FO.toutes(ET.verifier(cas(lisse={"appuis": "continue"})))
-chk("main courante continue : M_h = k_M·q_h·L² avec k_M = 0,107, V = k_V·q_h·L, f = k_f·q_h·L⁴/(E·I_z)", "M_h = k_M·q_h·L² = 0,107" in "\n".join(FO.rendre(s) for s in tc["lisse"]["subs"])
-    and "V = k_V·q_h·L" in "\n".join(FO.rendre(s) for s in tc["lisse"]["subs"]) and "f = k_f·q_h·L⁴/(E·I_z)" in "\n".join(FO.rendre(s) for s in tc["lisse"]["subs"]))
+# (second audit, 23/12/2026 — le harnais suit) k_M = 0,107 → 0,1206 (travées les plus défavorables) ; la flèche k_f·q_h·L⁴/(E·I_z) reste
+# celle d'appuis rigides, au mur (console) ; sur des montants, souples, elle s'écrit comme sur deux appuis
+tcm = FO.toutes(ET.verifier(cas("murale", lisse={"appuis": "continue"})))
+chk("main courante continue : M_h = k_M·q_h·L² avec k_M = 0,1206, V = k_V·q_h·L ; f = k_f·q_h·L⁴/(E·I_z) au mur, 5·q_h·L⁴/(384·E·I_z) sur des montants",
+    all("M_h = k_M·q_h·L² = 0,1206" in "\n".join(FO.rendre(s) for s in x["lisse"]["subs"]) and "V = k_V·q_h·L" in "\n".join(FO.rendre(s) for s in x["lisse"]["subs"]) for x in (tc, tcm))
+    and "f = k_f·q_h·L⁴/(E·I_z)" in "\n".join(FO.rendre(s) for s in tcm["lisse"]["subs"]) and "f = 5·q_h·L⁴/(384·E·I_z)" in "\n".join(FO.rendre(s) for s in tc["lisse"]["subs"]))
 tk = FO.toutes(ET.verifier(cas(charges={"cumul": True})))
 chk("cumul : bloc « cas 1 + 2 », σ = M₁/W_el,y + N/A au montant, σ = M_v/W_el,y + M_h/W_el,z à la main courante",
     tk["montant"]["cas"].startswith("cas 1 + 2") and "σ = M₁/W_el,y + N/A" in "\n".join(FO.rendre(s) for s in tk["montant"]["subs"])

@@ -64,7 +64,7 @@ les saisies hors domaine sont refusées par leur nom. Les choix de modèle qui r
 | `acier/garde_corps/charges.py` | les quatre charges nommées : q_h (Tab. 6.12 par catégorie — dont « plateforme industrielle », EN ISO 14122-3 —, ou valeur libre, ou P direct), q_v, Q_r (NBN B 03-004 Q_kh,2), q_r ; les cas de charge (distincts, ou cumul 1 + 2) ; le tableau des hypothèses avec l'origine de chaque valeur |
 | `acier/garde_corps/geometrie.py` | la forme en plan (droit, L, U), les tronçons à entraxes libres (réguliers ou saisis), les extrémités (montant, mur), les MONTANTS avec leur longueur tributaire par direction (angles compris) ; SANS MONTANT quand les deux bouts sont ancrés et qu'il n'y a qu'une travée ; la PENTE d'un rampant |
 | `acier/garde_corps/bibliotheque.py` | les sections : 879 creux du catalogue, 56 plats et 8 ronds de stock, sections libres (tube, caisson, plat, rond) par `familles.calculer` ; axe fort = sens de h |
-| `acier/garde_corps/membres.py` | la mécanique : console (M = P·H, f = PH³/3EI), poutre sur deux appuis (qL²/8 + QL/4, 5qL⁴/384EI) ou CONTINUE (coefficients des tables 0,125 / 0,100 / 0,107 qL²), vérification σ = M/W + N/A, τ = V/A_v, flèche ; limites ELS et Eurocode |
+| `acier/garde_corps/membres.py` | la mécanique : console (M = P·H, f = PH³/3EI), poutre sur deux appuis (qL²/8 + QL/4, 5qL⁴/384EI) ou CONTINUE (charge sur les travées les plus défavorables : 0,125 / 0,1167 / 0,1206 qL²), vérification σ = M/W + N/A, τ = V/A_v, flèche ; limites ELS et Eurocode |
 | `acier/garde_corps/fixation.py` | la soudure sur la platine comme cas du module Soudures (C6 tube, C3 plat, C8 section libre ; C8 à deux cordons longitudinaux pour la platine latérale) ; la platine boulonnée sur la dalle (bras de levier, rangée tendue, boulons EN 1993-1-8 ou chevilles ETA, flexion de la platine, épaisseur requise) ; la PLATINE LATÉRALE en nez de dalle (couple d'ancrages z = e_x, arrachement P, torsion d'un montant d'angle, platine en console du nu du montant à la colonne d'ancrages) |
 | `acier/garde_corps/etat.py` | les cas, les défauts (RHS 50x30x3), le JSON (version 3), la vérification complète sous chaque cas de charge (montants un à un — sur H + d_h en latéral —, main courante, barreaux ou lisses, consoles, soudure et platine ; sans montant : la main courante porte de mur à mur et ses réactions sont nommées), les CANDIDATS par rôle et le plus léger qui tient |
 | `acier/garde_corps/formules.py` | les formules écrites comme à la main, par BLOC (cas gouvernant, autres cas et leur taux, substitutions testées contre le moteur) : montant, console, main courante (deux appuis ou continue), barreaux, platine ; la soudure reprend celles du module Soudures |
@@ -87,8 +87,9 @@ voisins) et N = q_v × s_trib ; un montant d'angle reçoit une demi-travée de c
 dans deux directions perpendiculaires, et une section rectangulaire y est vérifiée dans les
 deux orientations. Depuis l'audit du 28/11/2026 (§10) : la charge ponctuelle Q de la main
 courante, posée au droit du montant, s'ajoute à P₁ (« somme ») ou forme un cas à part (« max ») ;
-sous une main courante CONTINUE, un appui intérieur reçoit la réaction de la poutre continue
-(k_R·q·L : 1,25 / 1,10 / 1,143 pour 2 / 3 / 4 travées égales) ; la pression q_r du remplissage
+sous une main courante CONTINUE, un appui intérieur reçoit la réaction de la poutre continue, la
+charge sur les travées les plus défavorables
+(k_R·q·L : 1,25 / 1,20 / 1,223 pour 2 / 3 / 4 travées égales) ; la pression q_r du remplissage
 (cas 4) arrive par ses réactions à leur hauteur (barreaux et panneau : la moitié à la main courante,
 la moitié à la lisse basse ; lisses : chacune sa bande). Une extrémité ancrée dans un mur n'a pas de montant : le mur reprend la
 demi-travée, et la note dit l'effort à justifier avec la cheville.
@@ -111,8 +112,11 @@ hors du mur, cas 1) ; leur platine est tirée (enveloppe des deux modèles).
 
 **Main courante, remplissage.** La main courante est une poutre entre montants fléchie dans
 deux plans (q_h horizontal → axe faible, q_v vertical → axe fort), sur deux appuis (défaut :
-les lisses sont rarement continues d'un montant à l'autre) ou continue sur n travées
-(coefficients des tables). Un barreau est une poutre entre le dessus de la lisse basse (axe à
+les lisses sont rarement continues d'un montant à l'autre) ou continue sur n travées. **La règle de la continue**
+(second audit du 23/12/2026) : la charge d'exploitation est une action variable LIBRE (EN 1991-1-1 §2.2(1), EN 1990
+§1.5.3.9) ; elle se pose sur les travées les plus défavorables pour chaque grandeur — k_M 0,125 / 0,1167 / 0,1206, k_V 0,625
+/ 0,6167 / 0,6206, k_f 0,00916 / 0,00992 / 0,00976 pour 2 / 3 / ≥ 4 travées égales, arrondis au-dessus. Sur des MONTANTS,
+appuis souples, la flèche se prend comme sur deux appuis (5qL⁴/384EI : § 10.2, point 9). Un barreau est une poutre entre le dessus de la lisse basse (axe à
 h_bas) et le dessous de la main courante — sa portée se DÉDUIT de H, de h_bas et des sections ;
 une lisse intermédiaire est une poutre entre montants ; chacun sous Q_r à mi-portée (cas 3) OU
 q_r × entraxe (cas 4), le pire des deux. Un barreau PLAT posé de champ est aussi vérifié au
@@ -524,10 +528,22 @@ Et les hypothèses que les corrections ont dû prendre, du côté sûr, à confi
 8. **Le chemin de q_r (GC-05)** : barreaux et panneau, la moitié à la main courante, la moitié à la lisse basse (un
    panneau tenu par ses montants chargerait moins la main courante) ; lisses, chacune sa bande. *Décision* : le maintien
    du panneau.
-9. **Continue sur appuis rigides (GC-06)** : les coefficients des tables et les réactions sont ceux d'appuis rigides ;
-   un montant est un appui souple (k = 3EI/H³) : sur appuis élastiques, la main courante du défaut en continue porte
-   52 500 N·mm, et non 43 335 (le moment « continue » reste optimiste sur montants). *Décision* (P-6) : réserver
-   « continue » à la murale (consoles raides) ou calculer sur appuis élastiques.
+9. **Continue sur appuis rigides (GC-06)** — RÉGLÉ le 24/12/2026 (second audit). Les coefficients et les réactions sont ceux
+   d'appuis rigides ; un montant est un appui souple (k = 3EI/H³). L'option reste permise sur des montants, parce que la
+   répartition des appuis rigides est en ÉQUILIBRE avec chaque disposition de la charge (théorème statique). Vérifié sur 3,1
+   millions d'états acceptés par le module (toutes les sections du catalogue en main courante, le montant accepté le plus
+   souple ; q_h de 0,3 à 5 kN/m, L de 0,40 à 3,00 m, H de 0,90 à 1,30 m, 2 à 8 travées, S235 et S355), par le calcul élastique
+   sur appuis souples, la charge sur les travées les plus défavorables :
+   - *contraintes* : la contrainte élastique vraie reste sous σ_adm partout, sauf dans 26 états, tous des ronds pleins Ø12 à Ø20
+     sur 0,40 m (113 % au plus, soit 0,75·f_y en service : section de classe 1, l'équilibre suffit) — tous les tubes et tous les
+     plats sont donc couverts, quelle que soit leur classe ;
+   - *réaction du montant* : la vraie reste sous celle du module (0,996 fois au plus) ;
+   - *flèche* : l'équilibre n'y dit rien. Avec le k_f d'appuis rigides, 3 309 états acceptés dépassaient leur limite (117 % au
+     plus : Plat 70x6, 2 travées de 0,40 m). Sur des montants, la flèche se prend donc comme sur deux appuis (5/384) : plus
+     aucun état accepté ne dépasse sa limite (88 % au plus).
+   Réserver l'option à la murale aurait rendu aux montants d'une main courante continue la demi-somme des entraxes, moins que
+   leur vraie réaction (1,03 à 1,14·q·L) : la faute de GC-06. Au défaut (4 × 900 mm), la main courante porte en réalité 74 400
+   N·mm (0,184·q·L²) quand le module en écrit 48 800 : 12 % de sa résistance au lieu de 8 %.
 10. **Travées inégales en continue (GC-07)** : prises sur deux appuis (côté sûr) plutôt que résolues par les trois
     moments. *Décision* : la résolution exacte, si l'option sert.
 11. **Pince des chevilles (GC-09)** : 1,2·d₀ (d₀ = 14 mm) pour la platine d'acier ; la distance au bord du BÉTON
@@ -617,3 +633,4 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 | Constat | Ce qui change | Avant → après (cas chiffré) |
 |---|---|---|
 | Charge négative | q_h, q_v, Q, P, Q_r, q_r négatives sont REFUSÉES par leur nom, à la saisie et au calcul d'un fichier (`etat.POSITIFS_OU_NULS`) ; `charges.normaliser` ne les ramène plus à 0. La même règle pour la longueur d'un tronçon (un tronçon de L < 0 disparaissait), le renfort d'une soudure, N_Rd et V_Rd. Un coefficient de sécurité inférieur à 1 est accepté, et dit | catégorie D, « valeur libre », q_h = −1 : 127 % « Non conforme » → 78 % « Conforme », le champ gardant « −1 » → refus « la charge q_h = −1 kN/m — la valeur ne peut pas être négative » ; γ_adm = 0,15 : « Conforme » 64 % sans un mot → le message « γ_adm = 0,15 : coefficient inférieur à 1, à vérifier » |
+| Main courante « Continue » | la charge se pose sur les travées LES PLUS DÉFAVORABLES (action variable libre : EN 1991-1-1 §2.2(1), EN 1990 §1.5.3.9), et non sur toutes à la fois : coefficients et réactions du § 2 (`membres.COEF_CONTINUE`, `membres.reactions_continue`) ; sur des montants, la flèche est celle de deux appuis (§ 10.2, point 9). La note, la méthode et l'aide du champ le disent. « Choix de profilé » prenait déjà cette disposition : la même poutre y donne le même moment | neuf, 3 travées de 1 200 mm : montant 93,5 % « Conforme » → 102,0 % « Non conforme » (R = 1,10 → 1,20·q·L) ; murale, foules, 3 × 2,00 m, RHS 60x40x4 : main courante 91,0 % « Conforme » → 105,9 %, flèche 9,3 → 13,3 mm ; neuf, 4 × 900 : montant 72,8 → 78,0 %. 1 200 états tirés : seuls ceux en « Continue » bougent, tous vers le haut |

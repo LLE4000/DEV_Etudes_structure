@@ -162,13 +162,15 @@ chk("GC-05 · la main courante reprend sa part q₄ = q_r·L_b/2 = 0,7125 N/mm (
 chk("GC-05 · q_r = 0,5 (défaut) : le cas 4 ne gouverne pas, le montant reste à 63,7 %", pres(ET.verifier(cas())["montant"]["verif"]["taux_max"], 0.6373))
 
 print("\n=== GC-06 · main courante continue : la réaction de la poutre continue sur les montants (non conservatif, majeur) ===")
+# (second audit, 23/12/2026 — le harnais suit) la réaction se prend la charge sur les travées LES PLUS DÉFAVORABLES : 1,143 → 1,223·q·L
+# (137/112) sur quatre travées, 1,10 → 1,20 sur trois (recalcul : tests/test_garde_corps_charges.py § 2)
 m06 = ET.verifier(cas(lisse={"appuis": "continue"}))["montant"]["verif"]
-chk("GC-06 · défaut en continue (4 × 900) : M2 P₁ = 450 → 514,3 N (1,143·q·L), η 63,7 % → 72,8 %", pres(m06["P1"], 514.29) and pres(m06["taux_max"], 0.7283) and pres(m06["kR"], 8 / 7),
-    (m06["P1"], m06["taux_max"]))
+chk("GC-06 · défaut en continue (4 × 900) : M2 P₁ = 450 → 550,4 N (1,223·q·L ; 514,3 avant le second audit), η 63,7 % → 78,0 %", pres(m06["P1"], 550.45) and pres(m06["taux_max"], 0.7795)
+    and pres(m06["kR"], 137 / 112), (m06["P1"], m06["taux_max"]))
 c06w = ET.verifier(cas("murale", lisse={"appuis": "continue"}))
-chk("GC-06 · murale en continue : la console C2 R_v = 450 → 514,3 N", pres(max(v["Rv"] for v in c06w["consoles"]), 514.29), [v["Rv"] for v in c06w["consoles"]])
+chk("GC-06 · murale en continue : la console C2 R_v = 450 → 550,4 N", pres(max(v["Rv"] for v in c06w["consoles"]), 550.45), [v["Rv"] for v in c06w["consoles"]])
 R06 = ME.reactions_continue([1.0] * 3)
-chk("GC-06 · trois moments, travées égales : 0,4 / 1,1 / 1,1 / 0,4 qL ; deux travées 1,25 qL", [round(x, 4) for x in R06] == [0.4, 1.1, 1.1, 0.4]
+chk("GC-06 · trois moments, travées égales, la pire disposition : 0,45 / 1,2 / 1,2 / 0,45 qL ; deux travées 1,25 qL", [round(x, 4) for x in R06] == [0.45, 1.2, 1.2, 0.45]
     and pres(ME.reactions_continue([1.0, 1.0])[1], 1.25))
 
 print("\n=== GC-13 · le déversement des barreaux plats de champ (non conservatif, majeur) ===")

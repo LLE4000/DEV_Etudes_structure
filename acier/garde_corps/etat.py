@@ -286,29 +286,30 @@ def verifier_montant(sec: Dict, ch: Dict, m: Dict, H: float, meth: Dict, fy: flo
     return meilleur
 
 
-def _flexion(q: float, Q: float, L: float, n: int, appuis: str, E: float, I: float, comb: str) -> Dict:
+def _flexion(q: float, Q: float, L: float, n: int, appuis: str, E: float, I: float, comb: str, souples: bool = False) -> Dict:
     if appuis == "continue" and n >= 2:
-        return ME.poutre_continue(q, Q, L, n, E, I)
+        return ME.poutre_continue(q, Q, L, n, E, I, souples)
     return ME.poutre(q, Q, L, E, I, comb)
 
 
 def verifier_lisse(sec: Dict, qh: float, qv: float, Q: float, L: float, n: int, appuis: str, meth: Dict, fy: float, comb: str, cumul: bool,
-                   q4: float = 0.0) -> Dict:
+                   q4: float = 0.0, souples: bool = False) -> Dict:
     """La main courante (ou une lisse principale) de portée L (mm), sur deux appuis ou continue
     sur n travées : la charge horizontale (q_h + Q) fléchit l'axe faible (h vertical), la charge
     verticale q_v l'axe fort — cas distincts (le pire gouverne) ou cumulés. ``q4`` (N/mm) : la part
     de la pression q_r du remplissage que la main courante reprend (cas 4, horizontal, axe faible —
-    audit du 28/11/2026, GC-05), toujours un cas séparé."""
+    audit du 28/11/2026, GC-05), toujours un cas séparé. ``souples`` : des montants la portent
+    (``membres.poutre_continue`` : la flèche d'une main courante continue comme sur deux appuis)."""
     E = float(meth.get("E") or ME.E_ACIER)
     Iy, Iz = sec["Iy"] * 1e4, sec["Iz"] * 1e4
-    ph = _flexion(qh, Q, L, n, appuis, E, Iz, comb)
-    pv = _flexion(qv, 0.0, L, n, appuis, E, Iy, "somme")
+    ph = _flexion(qh, Q, L, n, appuis, E, Iz, comb, souples)
+    pv = _flexion(qv, 0.0, L, n, appuis, E, Iy, "somme", souples)
     base = {"qh": qh, "qv": qv, "Q": Q, "Mh": ph["M"], "Mv": pv["M"], "Vh": ph["V"], "Vv": pv["V"], "fh": ph["f"], "fv": pv["f"],
             "Mq": ph["Mq"], "MQ": ph["MQ"], "comb": comb, "L": L, "appuis": appuis, "n_travees": n, "kM": ph.get("kM"), "kV": ph.get("kV"), "kf": ph.get("kf"),
             "q4": q4}
     v4 = None
     if q4 > 0:
-        p4 = _flexion(q4, 0.0, L, n, appuis, E, Iz, "somme")
+        p4 = _flexion(q4, 0.0, L, n, appuis, E, Iz, "somme", souples)
         v4 = ME.verifier_section(sec, 0.0, p4["M"], 0.0, 0.0, p4["V"], p4["f"], L, meth, fy)
         base.update({"M4": p4["M"], "V4": p4["V"], "f4": p4["f"]})
     if cumul:
@@ -601,7 +602,8 @@ def montants_portes(ana: Dict, appuis: str) -> List[Dict]:
     """Les montants (ou les consoles) avec la longueur de main courante qu'ils portent : la longueur tributaire (demi-somme
     des entraxes voisins, la réaction d'une poutre sur deux appuis) ; sous une main courante CONTINUE (travées égales d'un
     tronçon, deux au moins), la réaction de la poutre continue sur chaque appui INTÉRIEUR quand elle la dépasse
-    (``membres.reactions_continue`` : 1,25 / 1,10 / 1,143·L… — audit du 28/11/2026, GC-06 : l'option prenait le moment
+    (``membres.reactions_continue`` : 1,25 / 1,20 / 1,223·L… la charge sur les travées les plus défavorables — audit du
+    28/11/2026, GC-06 : l'option prenait le moment
     réduit de la continuité sans sa réaction plus forte). Les extrémités et les angles gardent la demi-travée (la poutre
     continue leur en donne moins : du côté sûr). ``trib1_geo`` : la longueur tributaire, ``kR`` : la réaction / L."""
     ms = [dict(m) for m in ana["montants"]]
@@ -755,7 +757,8 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     fy_l = fy_de(sec_lisse, piece=f"main courante {ecrite(sec_lisse['nom'])}")
     vl, L_l, n_l, ap_l = None, s_max, 1, "deux"
     for L_i, n_i, ap_i, _i in travees_main_courante(ana, appuis):
-        v_i = verifier_lisse(sec_lisse, qh_lisse, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy_l, comb, bool(ch.get("cumul")), q4)
+        v_i = verifier_lisse(sec_lisse, qh_lisse, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy_l, comb, bool(ch.get("cumul")), q4,
+                             souples=systeme == "montants")
         if vl is None or v_i["taux_max"] > vl["taux_max"]:
             vl, L_l, n_l, ap_l = v_i, L_i, n_i, ap_i
     if appuis == "continue" and any(n_i >= 2 and ap_i == "deux" for _L, n_i, ap_i, _i in travees_main_courante(ana, appuis)):
@@ -1072,7 +1075,8 @@ def _verifier_role(sec: Dict, role: str, cas: Dict, res: Dict) -> Dict:
         return max((verifier_montant(sec, ch, m, ana.get("H_post", H), meth, fy, pf) for m in montants_portes(ana, appuis)), key=lambda v: v["taux_max"])
     if role == "lisse":
         _pf, h4 = profil(sec)
-        return max((verifier_lisse(sec, qh, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy, meth.get("comb", "somme"), bool(ch.get("cumul")), qr * h4)
+        return max((verifier_lisse(sec, qh, ch["qv"], ch["Q"] * 1e3, L_i, n_i, ap_i, meth, fy, meth.get("comb", "somme"), bool(ch.get("cumul")), qr * h4,
+                                   souples=ana.get("systeme", "montants") == "montants")
                     for L_i, n_i, ap_i, _i in travees_main_courante(ana, appuis)), key=lambda v: v["taux_max"])
     if role == "barreau":
         Lb = (res.get("remplissage") or {}).get("L") or portee_barreaux(H, rp, res["lisse"]["section"], sec_lb)
