@@ -348,7 +348,7 @@ f20 = G.formulaire(saisir((["fixation", "type"], "laterale")))
 chk("GC-E20 · latéral : l'aide de H « au-dessus de la platine » → « au-dessus du dessus de la dalle »", "main courante au-dessus du dessus de la dalle" in f20
     and "main courante au-dessus de la platine" not in f20)
 f20p = G.formulaire(saisir((["charges", "mode_P"], True), (["charges", "P"], "1,2")))
-chk("GC-E20 · mode P = 1,2 kN : résumé « A · habitation · q_h 0,5 kN/m » → « P 1,2 kN par montant »", "P 1,2 kN par montant" in f20p)
+chk("GC-E20 · mode P = 1,2 kN : résumé « A · habitation · q_h 0,5 kN/m » → « P 1,20 kN par montant » (les décimales de son champ)", "P 1,20 kN par montant" in f20p)
 
 print("\n=== GC-16 · sans remplissage, ni Q_r ni q_r ===")
 rW16 = ET.verifier(cas("murale", charges={"categorie": "C5"}))

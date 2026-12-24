@@ -168,7 +168,7 @@ chk("deux blocs : « Profilés » (les pièces qui se choisissent) et « Fixatio
 cmps = re.findall(r'<span class="cmp">(.*?)</span><div class="bar"', res_h)
 dm = ref["elements"][0]["detail"]
 chk("chaque vérification dit ce qu'elle compare, en clair : pour le montant, sa flèche face à sa limite (les nombres du moteur) et son cas de charge",
-    len(cmps) == len(ref["elements"]) and cmps[0] == f"Flèche {C.fr(dm['fleche'], 2)} ≤ {C.fr(dm['fleche_lim'], 1)} mm · cas 1" and cmps[1].startswith("σ<sub>eq</sub> ")
+    len(cmps) == len(ref["elements"]) and cmps[0] == f"Flèche {C.fr(dm['fleche'], 2)} ≤ {C.saisie(dm['fleche_lim'], 0, 1)} mm · cas 1" and cmps[1].startswith("σ<sub>eq</sub> ")
     and all(" ≤ " in c for c in cmps),
     cmps[:2])
 fen = re.findall(r'id="ck-(s\d)".*?<tbody>(.*?)</tbody>', r["volets"], re.S)
