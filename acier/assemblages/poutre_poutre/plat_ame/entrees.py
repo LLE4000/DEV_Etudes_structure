@@ -24,6 +24,7 @@ EC3) — texte NBN payant non consulté ici, valeurs modifiables. Pour l'EN
 1993-1-8, aucune divergence belge relevée : valeurs recommandées.
 """
 from acier.bibliotheques import DB, PERSO, noms
+from acier.assemblages import trous as TR
 from acier.assemblages import ductilite as DU
 
 MODE_VERIF = "VÉRIFICATION"
@@ -159,7 +160,7 @@ GROUPES = [
     dict(t="Boulons",
          f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
             _c("trou", "Type de trou", "s", ["Normal", "Surdimensionné"],
-               h="Surdimensionné : Fb,Rd × 0,8 (EN 1993-1-8 Tableau 3.4) et d0 à saisir."),
+               h=TR.AIDE),
             _c("d0_u", "Diamètre de trou d0 imposé (vide = trou normal)", un="mm"),
             _c("filet", "Plan de cisaillement dans la partie filetée", "s", OUI_NON),
             _c("cat", "Catégorie d'assemblage en cisaillement", "s", ["A", "B", "C"],

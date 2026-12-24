@@ -1023,8 +1023,10 @@
   },
   "gov": "stN",
   "verified": true,
-  "alerts": [],
-  "a_verifier": ""
+  "alerts": [
+   "trou_cis"
+  ],
+  "a_verifier": "trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable"
  },
  "S235_mince": {
   "inp": {

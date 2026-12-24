@@ -20,6 +20,7 @@ import re
 
 from acier.formats import F
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import trous as TR
 
 # --- notation ---------------------------------------------------------
 _REGLES = [
@@ -109,6 +110,7 @@ TITRES_ALERTES = {
     "fillet": "Impossible — trou de boulon dans le congé de la cornière",
     "one_bolt": "Impossible — un seul boulon côté poutre secondaire",
     "d0_manq": "Trou surdimensionné : saisir d0",
+    **TR.TITRES,
     "MEd": "MEd ≠ 0 : traité comme moment parasite",
     "NEd": "NEd de traction : flexion hors plan de l'âme porteuse non vérifiée",
     "HEd": "HEd > 10 % de VEd : flexion hors plan des cornières non couverte",

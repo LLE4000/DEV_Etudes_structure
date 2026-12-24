@@ -4662,8 +4662,10 @@
   "verified": true
  },
  "trou_surdim": {
-  "a_verifier": "",
-  "alerts": [],
+  "a_verifier": "trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable",
+  "alerts": [
+   "trou_cis"
+  ],
   "checks": {
    "bv_P": [
     25.0,

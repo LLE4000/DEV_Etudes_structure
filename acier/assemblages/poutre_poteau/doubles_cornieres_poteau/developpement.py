@@ -18,6 +18,7 @@ from acier.js import AttrDict, mn
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages import developpement_briques as B
+from acier.assemblages import trous as TR
 from acier.assemblages.developpement_briques import gamma_net
 from acier.assemblages.poutre_poutre.doubles_cornieres import developpement as FAMILLE
 from acier.assemblages import ed_saisi as ES
@@ -162,8 +163,9 @@ def _tb(R, c):
 def _bvT_S(R, c):
     u = R.u
     gm = dict(gM2=("γM2", u.g_M2), gMu=("γMu", u.g_Mu))
-    lignes = [Sub("2·Fv,Rd,u", "2*av*fub*A/gMu/1000", dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
-                                                            gMu=("γMu", u.g_Mu)), 2 * R.Fv_Rd_u, "kN"),
+    kj, vj = TR.terme(R, "v")
+    lignes = [Sub("2·Fv,Rd,u", "2*av*fub*A/gMu/1000" + kj, dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
+                                                                 gMu=("γMu", u.g_Mu), **vj), 2 * R.Fv_Rd_u, "kN"),
               B.reprise("Fb,hor,Rd (âme)", R.Fbh_S, "kN", "pdS"),
               Sub("Fb,hor,u (âme)", "Fbh*gM2/gMu", dict(gm, Fbh=("Fb,hor,Rd", R.Fbh_S)), R.FbT_S, "kN"),
               B.reprise("Fb,hor,Rd (aile B)", R.Fbh_B, "kN", "pdB"),

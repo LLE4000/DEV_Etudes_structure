@@ -60,6 +60,7 @@ from acier import projet as PJ
 from acier.profiles.designation import ecrite
 from acier import registre as RG
 from acier.assemblages import propositions as PR
+from acier.assemblages import trous as TR
 # le TAUX d'un assemblage (son η max, porté au rapport d'une pince non conforme) : une source pour l'écran, le
 # document du site, le rapport de Streamlit et la note A3 (relecture NA3 du 13/12/2026)
 from acier.assemblages.taux_assemblage import (alerte_gouverne, eta_vu, eta_assemblage as eta_R,  # noqa: F401
@@ -640,13 +641,24 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     if k in cfg.sur_saisie:                       # pied : la bascule de mode reprend la disposition
         return cfg.sur_saisie[k](cfg, el, x)
     ancien = u.get(k)
-    u[k] = x
+    u.update(avec_boulon(u, x) if k == "boulon_u" else {k: x})      # (le trou imposé suit le boulon)
     if x == PERSO and ancien != PERSO:
         if k in PERSO_PROFIL or k == "corn_u":
             _reprendre_profil(cfg, u, k, ancien)
         elif k.startswith("nu_"):
             _reprendre_acier(cfg, u, k, ancien)
     return None
+
+
+def avec_boulon(u: Dict, nom: str) -> Dict:
+    """Ce que le choix du boulon ``nom`` écrit dans les saisies ``u`` : le boulon, et son trou quand un trou est IMPOSÉ —
+    celui du boulon qu'on quitte, reporté (``trous.suivi`` : il garde son écart au trou normal). Une seule règle pour le
+    menu « Boulon », la liste des boulons et le calcul de chacune de ses lignes : avant le 24/12/2026, le trou restait
+    celui de l'ancien boulon (« M27 · d0 = 30 mm · vérifié », calculé avec un trou de 18)."""
+    out = {"boulon_u": nom}
+    if (u.get("d0_u") or 0) > 0:
+        out["d0_u"] = float(TR.diametre(u, find(DB["boulons"], nom), DB["boulons"]))
+    return out
 
 
 def _d0_impose(cfg: Config, u: Dict, oui: bool) -> Optional[str]:
@@ -1619,9 +1631,10 @@ def _debut(rows: List[Dict]) -> int:
 def sel_boulon(cfg: Config, u: Dict, familles=None) -> str:
     rows = []
     for b in DB["boulons"]:
-        R = _avec(cfg, u, boulon_u=b["n"])
-        rows.append(_ligne_sel(b["n"], C.fr(b["As"], 0), R, b["n"] == u.get("boulon_u"),
-                               f"{b['n']} · d<sub>0</sub> = {C.nb(b['d0'])} mm · A<sub>s</sub> = {C.fr(b['As'], 1)} mm²"))
+        choix = avec_boulon(u, b["n"])             # ce que le clic écrira : le d0 affiché est celui du calcul
+        rows.append(_ligne_sel(b["n"], C.fr(b["As"], 0), _avec(cfg, u, **choix), b["n"] == u.get("boulon_u"),
+                               f"{b['n']} · d<sub>0</sub> = {C.nb(choix.get('d0_u', b['d0']))} mm · "
+                               f"A<sub>s</sub> = {C.fr(b['As'], 1)} mm²"))
     _marquer_optimal(rows)
     return C.selecteur("boulon", f"Boulons · classe {C.esc(u.get('classe') or '')}", "triés par diamètre · un clic retient le boulon",
                        "", rows, _debut(rows), "A<sub>s</sub> mm²", etoile="le plus petit qui tient")
@@ -1655,7 +1668,8 @@ def sel_profil(cle: str, titre: str):
 def _choisir_liste(cle: str, liste: str):
     def choisir(cfg: Config, u: Dict, nom: str) -> None:
         find(DB[liste], nom)                      # un nom inconnu lève ValueError
-        u[cle] = valeur_widget(cfg, cle, nom)
+        x = valeur_widget(cfg, cle, nom)
+        u.update(avec_boulon(u, x) if cle == "boulon_u" else {cle: x})
     return choisir
 
 

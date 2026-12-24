@@ -26,6 +26,7 @@ import math
 
 from acier import ecriture as EC
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import trous as TR
 from acier.note_a3.developpement import (Directions, Limite, Sub, SubFixe, SubLit, Texte, colonnes, fmt, renvoi,
                                          valeur)
 from acier.bibliotheques import PERSO
@@ -75,9 +76,10 @@ def limite_boulons(R, piece, traction=False):
     """Les boulons : αv·fub/γM2 (cisaillement, par plan) et, s'ils sont tendus, 0,9·fub/γM2."""
     u = R.u
     g2 = coef("γM2", u.g_M2)
-    out = [Limite(piece, "cisaillement, par plan", SubFixe("αv·fub/γM2", "av*fub/gM2",
-                                                            dict(av=("αv", R.a_v), fub=("fub", R.f_ub), gM2=g2),
-                                                            R.a_v * R.f_ub / u.g_M2, "N/mm²", 1))]
+    kj, vj = TR.terme(R, "v")                      # (M12 à 2 mm de jeu : × 0,85, §3.6.1(5))
+    out = [Limite(piece, "cisaillement, par plan", SubFixe("αv·fub/γM2" + ("·0,85" if kj else ""), "av*fub/gM2" + kj,
+                                                            dict(av=("αv", R.a_v), fub=("fub", R.f_ub), gM2=g2, **vj),
+                                                            TR.fv(R.a_v * R.f_ub / u.g_M2, R.get("k_jeu", 1)), "N/mm²", 1))]
     if traction:
         out.append(Limite(piece, "traction", SubFixe("0,9·fub/γM2", "0.9*fub/gM2", dict(fub=("fub", R.f_ub), gM2=g2),
                                                      0.9 * R.f_ub / u.g_M2, "N/mm²", 1)))
@@ -101,9 +103,10 @@ def boulon_le_plus_sollicite(tab):
 
 
 def fv_rd(R, g=None, g_sym="γM2", nom="Fv,Rd", res=None):
-    """Fv,Rd = αv·fub·A/γM2 (Tableau 3.4), par plan."""
+    """Fv,Rd = αv·fub·A/γM2 (Tableau 3.4), par plan — × 0,85 pour un M12 à 2 mm de jeu (§3.6.1(5), ``trous``)."""
     g = R.u.g_M2 if g is None else g
-    return Sub(nom, "av*fub*A/g/1000", dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis), g=(g_sym, g)),
+    kj, vj = TR.terme(R, "v")
+    return Sub(nom, "av*fub*A/g/1000" + kj, dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis), g=(g_sym, g), **vj),
                R.Fv_Rd if res is None else res, "kN")
 
 
@@ -203,10 +206,8 @@ def portance(R, K, t_sym, t, fu, e1, p1, n1, e2, p2, n2, p3=None, fu_sym="fu", e
     k1h = ([] if e1 is None else ["2.8*e1/d0 - 1.7"]) + (["1.4*p1/d0 - 1.7"] if n1 > 1 else []) + ["2.5"]
 
     base = dict(fu=(fu_sym, fu), d=("d", R.d_b), t=(t_sym, t), gM2=("γM2", u.g_M2))
-    kt = ""
-    if R.k_trou != 1:
-        kt = "*kt"
-        base["kt"] = ("0,8 (trou)", R.k_trou)
+    kt, vt = TR.terme(R, "b")
+    base.update(vt)
 
     def fb(sens, k1, ab, res):
         return Sub("Fb," + sens + ",Rd", "k1*ab*fu*d*t/gM2/1000" + kt,

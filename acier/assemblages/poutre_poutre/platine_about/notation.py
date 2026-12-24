@@ -8,6 +8,7 @@ import re
 from acier.formats import F
 from ..doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import trous as TR
 
 # Commentaires internes que le moteur porte dans ses références (« — même modèle que les deux
 # autres assemblages ») : retirés de la VUE (écran, note, export), le moteur ne change pas.
@@ -42,6 +43,7 @@ TITRES_ALERTES = {
     "gap_neg": "Hors domaine — la poutre secondaire descend sous la principale",
     "dnb_min": "Grugeage inférieur nécessaire ou insuffisant",
     "d0_manq": "Trou surdimensionné : saisir d0",
+    **TR.TITRES,
     "w_court": "Impossible — cordon trop court pour porter un effort (§4.5.1(2))",
     "tp_duct": "Platine trop épaisse : articulation à justifier",
     "tp_min": "Platine < 8 mm : déconseillée (recommandation)",

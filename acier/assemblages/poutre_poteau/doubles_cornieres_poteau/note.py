@@ -50,7 +50,7 @@ def lignes_entete(R):
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
           + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C + " · hc " + nb(R.L_C))
     l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
-          + (" surdim." if u.trou != "Normal" else "")
+          + (" surdim." if R.k_trou != 1 else "")
           + "    |    Groupe S " + js_str(R.n1_S) + " × " + js_str(R.n2_S) + " (2 plans) · "
           + str(u.fix_S).lower()
           + "    |    Groupe P " + js_str(R.n1_P) + " × " + js_str(R.n2_P) + " par cornière · "

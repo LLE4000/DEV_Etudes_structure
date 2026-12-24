@@ -31,6 +31,7 @@ from acier.resultats import Verification, Alerte, Pince, EffortBoulon
 from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import sci as SCI
+from acier.assemblages import trous as TR
 from acier.assemblages import materiau as MT
 from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE
 
@@ -46,6 +47,11 @@ def _first_ge(liste, v):
     """Indice du premier élément ≥ v (nombre d'éléments < v), borné."""
     c = sum(1 for x in liste if x < v)
     return min(c, len(liste) - 1)
+
+
+def _k_mot(u):
+    """Le facteur du trou sur Fb,Rd du CORRIGÉ de référence : le mot choisi (partout ailleurs, ``trous`` : le jeu)."""
+    return 1 if u.trou == TR.TROU_NORMAL else TR.K_GRAND
 
 
 # =========================================================================
@@ -86,7 +92,8 @@ def compute(u0=None, materiau=None):
     cor = not getattr(materiau or MT.table_du_site, "formules_du_corrige", False)
     R = AttrDict()
     if cor:
-        R.corrections = "C1-C7"                 # C6 et C7 : lot de clôture du 27/11/2026 (grugeage court, statut)
+        R.corrections = "C1-C8"                 # C6 et C7 : lot de clôture du 27/11/2026 (grugeage court, statut) ;
+        #                                         C8 : le trou des boulons, par son jeu (24/12/2026, ``trous``)
         R.V_inverse = v_inverse
     R.u = u
     R.checks = []
@@ -112,7 +119,6 @@ def compute(u0=None, materiau=None):
     cl = find(DB["classes"], u.classe)
     R.f_ub = cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
-    R.k_trou = 1 if u.trou == "Normal" else 0.8
     pd = R.pd = predim(u, R, Mabs)
 
     # ---- paramètres retenus
@@ -144,7 +150,12 @@ def compute(u0=None, materiau=None):
     else:
         R.corn_txt = u.corn_u
     bo = find(DB["boulons"], R.boulon)
-    R.d_b = bo["d"]; R.d_0 = N(u.d0_u) if N(u.d0_u) > 0 else bo["d0"]
+    R.d_b = bo["d"]
+    boulons = (["boltsS"] if R.bolt_S else []) + (["boltsP"] if R.bolt_P else [])
+    if cor:                                     # C8 — d0, et ce que son jeu change à Fv,Rd et Fb,Rd (24/12/2026)
+        TR.poser(R, u, bo, DB["boulons"], bool(boulons))
+    else:                                       # le corrigé de référence : le mot choisi, sans le jeu
+        R.d_0 = N(u.d0_u) if N(u.d0_u) > 0 else bo["d0"]; R.k_trou = _k_mot(u)
     R.As_b = bo["As"]; R.A_cis = bo["As"] if u.filet == "Oui" else bo["A"]
     R.d_m = bo["dm"]; R.d_w = bo["dw"]
     d0 = R.d_0; d = R.d_b; V = u.V_Ed; NEd = u.N_Ed; H = abs(u.H_Ed)
@@ -320,6 +331,7 @@ def compute(u0=None, materiau=None):
     ]
     if cor:
         AL += [
+            *TR.alertes(R, bo, boulons),
             dict(id="V_inv", c=v_inverse, b=0,
                  m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
                  f=["V_Ed"], d=[], e=[], w=""),
@@ -350,6 +362,8 @@ def compute(u0=None, materiau=None):
 
     # ---- boulons
     R.Fv_Rd = RS.Fv_Rd(R.a_v, R.f_ub, R.A_cis, gM2); R.Ft_Rd = RS.Ft_Rd(R.f_ub, R.As_b, gM2)
+    if cor:
+        R.Fv_Rd = TR.fv(R.Fv_Rd, R.k_jeu)
     R.Bp_Rd = RS.Bp_Rd(R.d_m, mn(R.t_C * R.fu_C, R.tw_P * R.fu_P), gM2); R.Fp_C = RS.Fp_C(R.f_ub, R.As_b)
     for X in ("S", "P"):
         Lj = (R["n1_" + X] - 1) * R["p1_" + X]
@@ -384,11 +398,18 @@ def compute(u0=None, materiau=None):
     bearing("S", R.tw_S, R.fu_S, mn(R.e1b_S, R.h_e) if u.d_nb > 0 else R.e1b_S, R.p1_S, R.n1_S, R.e2b_S, u.p2_S, R.n2_S, R.Fz_S, R.Fx_S, 1)
     bearing("P", R.tw_P, R.fu_P, None, R.p1_P, R.n1_P, None, u.p2_P, R.n2_P, R.Fz_P, R.Fx_P, 1,
             1.4 * R.p_3 / d0 - 1.7, R.p_3 / (3 * d0) - 0.25)
+    if cor:
+        TR.condition_m12(R, (
+            [(mn(TR.portance(R.F_S, R.ipd_B, 2 * R.Fbv_B), TR.portance(R.F_S, R.ipd_S, R.Fbv_S)), 2 * R.Fv_Rd * R.bLf_S)]
+            if R.bolt_S else []) + (
+            [(mn(TR.portance(R.F_P, R.ipd_A, R.Fbv_A), TR.portance(R.F_P, R.ipd_P, R.Fbv_P)), R.Fv_Rd * R.bLf_P)]
+            if R.bolt_P else []), elems=boulons)
 
     def bvals(key):
         return ("αb,ver = " + F(R["abv_" + key], 3) + " ; k1,ver = " + F(R["k1v_" + key], 2)
                 + " → Fb,ver,Rd = " + F(R["Fbv_" + key], 1) + " kN ; αb,hor = " + F(R["abh_" + key], 3)
-                + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN")
+                + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN"
+                + TR.mention(R, "b"))
 
     # ---- aires et résistances cornières
     R.Ant_B = R.t_C * (R.e2a_S + (R.n2_S - 1) * u.p2_S - (R.n2_S - 0.5) * d0)
@@ -503,11 +524,13 @@ def compute(u0=None, materiau=None):
     ck("bv_S", "Boulons", "Cisaillement des boulons – groupe S (2 plans), boulon le plus sollicité", R.F_S, 2 * R.Fv_Rd * R.bLf_S, "kN",
        T34 + " ; groupe excentré : " + MSB + " §4.2.1.1", "EC + COMP", R.bolt_S,
        "Fv,Rd = αv·fub·A/γM2 (× 2 plans) ; F,Ed = √(Fz² + Fx²) avec Fz = VEd/n + MS·xmax/Ip et Fx = |NEd|/n + MS·ymax/Ip",
-       "z = " + F(R.z_S, 1) + " mm ; MS = " + F(R.M_S, 2) + " kNm ; Ip = " + F(R.Ip_S, 0) + " mm² ; Fz = " + F(R.Fz_S, 2) + " kN ; Fx = " + F(R.Fx_S, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN/plan ; βLf = " + F(R.bLf_S, 3), 1)
+       "z = " + F(R.z_S, 1) + " mm ; MS = " + F(R.M_S, 2) + " kNm ; Ip = " + F(R.Ip_S, 0) + " mm² ; Fz = " + F(R.Fz_S, 2) + " kN ; Fx = " + F(R.Fx_S, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN/plan"
+       + TR.mention(R, "v") + " ; βLf = " + F(R.bLf_S, 3), 1)
     ck("bv_P", "Boulons", "Cisaillement des boulons – groupe P (1 plan)", R.F_P, u.k_rot * R.Fv_Rd * R.bLf_P, "kN",
        T34 + " ; facteur " + ES.saisie(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
        "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·Fv,Rd (traction parasite due à la rotation)",
-       "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = " + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN", 1)
+       "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = " + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN"
+       + TR.mention(R, "v"), 1)
     ck("bt_P", "Boulons", "Traction des boulons – groupe P", R.Ft_P, mn(R.Ft_Rd, R.Bp_Rd), "kN", T34, "EC", R.bolt_P and R.Ft_P > 0,
        "Ft,Rd = 0,9·fub·As/γM2 ; Bp,Rd = 0,6·π·dm·tp·fu/γM2",
        "Ft,Ed = NEd/(2n) + MEd·ymax/Σy² + HEd·z/(p3·n) = " + F(R.Ft_P, 2) + " kN ; Ft,Rd = " + F(R.Ft_Rd, 1) + " kN ; Bp,Rd = " + F(R.Bp_Rd, 1) + " kN")
@@ -633,6 +656,7 @@ def compute(u0=None, materiau=None):
             SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
             SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
             SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
+            *TR.raisons(R, SCI.donnee),
         ])
     return R
 
@@ -672,23 +696,26 @@ def predim(u, R, Mabs):
     V = u.V_Ed; H = abs(u.H_Ed)
     i1 = idx(DB["boulons"], u.pd_dmin); i2 = idx(DB["boulons"], u.pd_dmax)
     imin = min(i1, i2); imax = max(i1, i2)
+    cor = "corrections" in R                     # faux : le corrigé de référence rejoué (``compute``)
     for i, b in enumerate(DB["boulons"]):
         for n in range(2, 9):
-            d = b["d"]; d0 = b["d0"]; A = b["As"] if u.filet == "Oui" else b["A"]
+            d = b["d"]; A = b["As"] if u.filet == "Oui" else b["A"]
+            # le trou que la solution écrira ; le corrigé : le trou normal, et le mot choisi
+            d0, k_v, k_b = TR.ligne(u, b, DB["boulons"]) if cor else (b["d0"], 1, _k_mot(u))
             e1 = ceil5(u.k_e1 * d0); p1 = ceil5(u.k_p1 * d0); e2 = ceil5(u.k_e2 * d0)
             Lc = 2 * e1 + (n - 1) * p1
             geom = bool(Lc <= hav and imin <= i <= imax)
-            Fv = dv(R.a_v * R.f_ub * A, u.g_M2) / 1000; Lj = (n - 1) * p1
+            Fv = TR.fv(dv(R.a_v * R.f_ub * A, u.g_M2) / 1000, k_v); Lj = (n - 1) * p1
             bLf = mx(0.75, 1 - (Lj - 15 * d) / (200 * d)) if (u.opt_blf == "Oui" and Lj > 15 * d) else 1
             Mz = V * (u.g_h + e2) / 1000 + Mabs; Fz = V / n
             Fx = abs(u.N_Ed) / n + dv(Mz * 1000 * 6, p1 * n * (n + 1)); Fs = hyp(Fz, Fx)
             e1b = u.z_C + e1 - u.d_nt
             Fbv = (mn(2.8 * e2 / d0 - 1.7, 2.5) * mn(e1b / (3 * d0), p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * R.k_trou) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
             Fbh = (mn(2.8 * e1b / d0 - 1.7, 1.4 * p1 / d0 - 1.7, 2.5) * mn(e2 / (3 * d0), dv(R.f_ub, R.fu_S), 1)
-                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * R.k_trou) if u.g_M2 != 0 else math.nan
+                   * R.fu_S * d * R.tw_S / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
             FP = hyp(V / 2 / n, H / 2 / n)
-            FbP = (2.5 * mn(p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_P), 1) * R.fu_P * d * R.tw_P / u.g_M2 / 1000 * R.k_trou) if u.g_M2 != 0 else math.nan
+            FbP = (2.5 * mn(p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_P), 1) * R.fu_P * d * R.tw_P / u.g_M2 / 1000 * k_b) if u.g_M2 != 0 else math.nan
             e = AttrDict(
                 bS=dv(Fs, 2 * Fv * bLf) if R.bolt_S else 0,
                 pdS=hyp(dv(Fz, Fbv), dv(Fx, Fbh)) if R.bolt_S else 0,
@@ -696,7 +723,7 @@ def predim(u, R, Mabs):
                 pdP=dv(FP, FbP) if R.bolt_P else 0,
                 vt=(dv(FP, Fv * bLf) + dv(u.N_Ed / (2 * n), dv(1.4 * 0.9 * R.f_ub * b["As"], u.g_M2) / 1000)) if (R.bolt_P and u.N_Ed > 0) else 0)
             eta = mx(e.bS, e.pdS, e.bP, e.pdP, e.vt); ok = bool(geom and eta <= u.eta_c)
-            rows.append(AttrDict(b=b, i=i, n=n, e1=e1, p1=p1, e2=e2, Lc=Lc, geom=geom, Fz=Fz, Fx=Fx,
+            rows.append(AttrDict(b=b, i=i, n=n, d0=d0, k_b=k_b, e1=e1, p1=p1, e2=e2, Lc=Lc, geom=geom, Fz=Fz, Fx=Fx,
                                  e=e, eta=eta, ok=ok, score=(n * 100 + i + 1) if ok else 9999,
                                  etag=eta if geom else 99, prop=None))
     found = any(r.ok for r in rows); key = "score" if found else "etag"; pick = rows[0]
@@ -707,11 +734,11 @@ def predim(u, R, Mabs):
     legs = [a[0] for a in DB["ailes"]]
 
     def cleat_for(pk):
-        d0 = pk.b["d0"]; d = pk.b["d"]; n = pk.n; Lc = pk.Lc
+        d0 = pk.d0; d = pk.b["d"]; n = pk.n; Lc = pk.Lc
         fbv = mn(2.8 * pk.e2 / d0 - 1.7, 2.5) * mn(pk.e1 / (3 * d0), pk.p1 / (3 * d0) - 0.25, dv(R.f_ub, R.fu_C), 1) * R.fu_C * d
-        fbv = dv(fbv, u.g_M2) / 1000 * R.k_trou
+        fbv = dv(fbv, u.g_M2) / 1000 * pk.k_b
         fbh = mn(2.8 * pk.e1 / d0 - 1.7, 1.4 * pk.p1 / d0 - 1.7, 2.5) * mn(pk.e2 / (3 * d0), dv(R.f_ub, R.fu_C), 1) * R.fu_C * d
-        fbh = dv(fbh, u.g_M2) / 1000 * R.k_trou
+        fbh = dv(fbh, u.g_M2) / 1000 * pk.k_b
         reqs = [["Pression diamétrale ailes B (effort par cornière = F/2)", hyp(dv(pk.Fz / 2, fbv), dv(pk.Fx / 2, fbh)) if R.bolt_S else 0],
                 ["Pression diamétrale ailes A", hyp(dv(V / 2 / n, fbv), dv(H / 2 / n, fbh)) if R.bolt_P else 0],
                 ["Cisaillement section brute", dv(V * 1000 * 1.27 * S3 * gM0, 2 * Lc * R.fy_C)],
@@ -761,6 +788,7 @@ def apply_solution(u0, r):
         u["corn_u"] = c["n"]
     else:
         u["corn_u"] = PERSO; u["k1_u"] = p.leg; u["k2_u"] = p.leg; u["kt_u"] = p.tC; u["kr_u"] = p.rC
+    TR.reporter(u, r)
     return u
 
 

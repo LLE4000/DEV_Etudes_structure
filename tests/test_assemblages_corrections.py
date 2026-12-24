@@ -20,6 +20,10 @@ Lot de clôture du 27/11/2026 (même registre, §8) :
   C7  statut « À VÉRIFIER (raison) » : ce que le calcul ne prouve pas (cornières soudées des deux côtés, HEd, poutre
       grugée non maintenue, VEd de sens inversé, traction sur l'âme porteuse) se lit dans le verdict.
 
+Le 24/12/2026 (même registre, §10) :
+
+  C8  le trou des boulons : son jeu décide des résistances, jamais le mot choisi (tests/test_assemblages_trous.py).
+
 Lancement : python3 tests/test_assemblages_corrections.py
 """
 import json
@@ -65,10 +69,11 @@ def nouveau(u):
 print("=== 0. Le corrigé reste rejoué tel quel ===")
 A0, N0 = ancien({}), nouveau({})
 chk("mode corrigé : aucune correction, aucun scalaire de plus (l'instantané garde sa forme)",
-    "corrections" not in A0 and N0.get("corrections") == "C1-C7"
+    "corrections" not in A0 and N0.get("corrections") == "C1-C8"
     # LE HARNAIS SUIT (27/11/2026) : C6 et C7 posent leurs scalaires, en mode corrigé SEULEMENT du moteur corrigé
+    # … et C8 (24/12/2026) les siens : le cas du trou, son facteur sur Fv,Rd, la condition du M12
     and set(N0) - set(A0) == {"corrections", "V_inverse", "xN", "court_N", "bras_N", "a_verifier", "justifier",
-                              "justifier_detail"}
+                              "justifier_detail", "cas_trou", "k_jeu", "m12_ko"}
     and "a_verifier" not in A0 and A0.statut == "ASSEMBLAGE VÉRIFIÉ", str(sorted(set(N0) - set(A0))))
 chk("cas par défaut (boulonné, pinces égales, sans NEd ni MEd) : les corrections ne changent AUCUNE vérification",
     all(pres(a.Ed, n.Ed) and pres(a.Rd, n.Rd) and a.active == n.active for a, n in zip(A0.checks, N0.checks))

@@ -8,6 +8,7 @@ import re
 from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import trous as TR
 
 # Commentaires internes que le moteur porte dans ses références (« — même
 # modèle que … ») : retirés de la VUE (écran, note, export), le moteur ne
@@ -42,6 +43,7 @@ TITRES_ALERTES = {
     "aile_poutre": "Impossible — la semelle ne passe pas entre les ailes du poteau",
     "one_bolt": "Impossible — un seul boulon",
     "d0_manq": "Trou surdimensionné : saisir d0",
+    **TR.TITRES,
     "w_court": "Impossible — cordon trop court pour porter un effort (§4.5.1(2))",
     "pince_2d": "Pince < 2·d : articulation à justifier",
     "boul_det": "Boulons hors du détail éprouvé (8.8 non précontraints)",

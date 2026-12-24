@@ -1165,7 +1165,8 @@
   "dist_ok": true,
   "alerts": [
    "pince_2d",
-   "tp_duct"
+   "tp_duct",
+   "trou_cis"
   ],
   "checks": {
    "bv": [

@@ -85,7 +85,7 @@ def lignes_entete(R):
           + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C)
     if R.bolt_S or R.bolt_P:
         b = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
-             + (" surdim." if u.trou != "Normal" else ""))
+             + (" surdim." if R.k_trou != 1 else ""))
     else:
         b = "Cornières soudées"
     l2 = (b + "    |    Groupe S " + (js_str(R.n1_S) + " × " + js_str(R.n2_S) if R.bolt_S

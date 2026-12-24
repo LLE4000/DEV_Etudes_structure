@@ -62,6 +62,7 @@ from acier import resistances as RS
 from acier.assemblages import mecanique as MEC
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
+from acier.assemblages import trous as TR
 from .. import textes as TXT
 from .entrees import defaults, NUM, MODE_PREDIM, APPUI_AME, NAT_TYING
 
@@ -152,7 +153,6 @@ def compute(u0=None, materiau=None):
     cl = find(DB["classes"], u.classe)
     R.f_ub = cl["fub"]
     R.a_v = cl["av"] if u.filet == "Oui" else 0.6
-    R.k_trou = 1 if u.trou == "Normal" else 0.8
     pd = R.pd = predim(u, R)
 
     # ---- paramètres retenus (◆ en prédimensionnement)
@@ -168,7 +168,7 @@ def compute(u0=None, materiau=None):
     R.b_p = ret(u.bp_u, pd.bp); R.a_w = ret(u.a_w, pd.a)
     R.n_1 = max(1, js_round(R.n_1)); R.n_2 = 2
     bo = find(DB["boulons"], R.boulon)
-    R.d_b = bo["d"]; R.d_0 = N(u.d0_u) if N(u.d0_u) > 0 else bo["d0"]
+    R.d_b = bo["d"]; TR.poser(R, u, bo, DB["boulons"])     # d0, et ce que son jeu change à Fv,Rd et Fb,Rd
     R.As_b = bo["As"]; R.A_cis = bo["As"] if u.filet == "Oui" else bo["A"]
     R.d_m = bo["dm"]; R.d_w = bo["dw"]
     d0 = R.d_0; d = R.d_b; V = u.V_Ed
@@ -330,6 +330,7 @@ def compute(u0=None, materiau=None):
              w=TXT.w_aile_poutre(f0(R.b_S), f0(R.libre_ailes), "tp", F(R.rec_min, 1), f0(u.rec_S)) + "."),
         dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0, b=1,
              m="Trou surdimensionné : saisir le diamètre d0.", f=["trou", "d0_u"], d=[], e=[], w=""),
+        *TR.alertes(R, bo),
         dict(id="w_court", c=R.Lw1 < mx(30, 6 * R.a_w), b=1,
              m="Cordon trop court pour porter un effort : longueur efficace hp − 2a inférieure à max(30 mm ; 6·a) (EN 1993-1-8 §4.5.1(2)).",
              f=["hp_u", "a_w"], d=["hp", "aw"], e=["weld"],
@@ -398,7 +399,7 @@ def compute(u0=None, materiau=None):
                                block=True, fields=list(x.fields), dims=list(x.dims), elems=[], covers=[], why=why))
 
     # ---- boulons (1 plan de cisaillement, groupe centré)
-    R.Fv_Rd = RS.Fv_Rd(R.a_v, R.f_ub, R.A_cis, gM2)
+    R.Fv_Rd = TR.fv(RS.Fv_Rd(R.a_v, R.f_ub, R.A_cis, gM2), R.k_jeu)
     R.Ft_Rd = RS.Ft_Rd(R.f_ub, R.As_b, gM2)
     R.Ft_Rd_u = RS.Ft_Rd(R.f_ub, R.As_b, gMu)              # tying (γMu)
     R.Fp_C = RS.Fp_C(R.f_ub, R.As_b)
@@ -429,6 +430,7 @@ def compute(u0=None, materiau=None):
     # §2.2.4 plafonnées (``mecanique.groupe_boulons``), sans le poteau.
     R.Fb_min = mn(R.Fbb_L, R.Fbi_L if n_int else INF, R.Fb_P)
     R.FRd_g, R.branche_g = SCI.groupe_boulons(R.Fv_Rd * R.bLf, [R.Fb_min], R.n_b)
+    TR.condition_m12(R, [(R.Fb_min, R.Fv_Rd * R.bLf)])
 
     # ---- platine : aires (deux plans de cisaillement, un par côté de l'âme)
     R.Av_p = R.h_p * R.t_p
@@ -524,9 +526,11 @@ def compute(u0=None, materiau=None):
        T34 + " ; " + SCI_GRP, "EC + COMP", True,
        "FRd = n·Fb,Rd si Fb,Rd ≤ 0,8·Fv,Rd ; 0,8·n·Fv,Rd sinon ; Fb,Rd = min(platine en extrémité ; platine en "
        "partie courante ; poteau), Fb,Rd = k1·αb·fu·d·t/γM2",
-       "Fv,Rd = " + F(R.Fv_Rd, 2) + " kN ; Fb,Rd platine : extrémité = " + F(R.Fbb_L, 1) + " kN (αb = " + F(R.abb_L, 3)
+       "Fv,Rd = " + F(R.Fv_Rd, 2) + " kN" + TR.mention(R, "v")
+       + " ; Fb,Rd platine : extrémité = " + F(R.Fbb_L, 1) + " kN (αb = " + F(R.abb_L, 3)
        + ")" + ((" ; intérieur = " + F(R.Fbi_L, 1) + " kN (αb = " + F(R.abi_L, 3) + ")") if n_int else "")
-       + " ; k1 = " + F(R.k1_L, 3) + " ; poteau = " + F(R.Fb_P, 1) + " kN ; n = " + js_str(R.n_b) + " → " + R.branche_g, 1)
+       + " ; k1 = " + F(R.k1_L, 3) + " ; poteau = " + F(R.Fb_P, 1) + " kN" + TR.mention(R, "b")
+       + " ; n = " + js_str(R.n_b) + " → " + R.branche_g, 1)
     ck("gl", "Boulons", "Glissement (1 surface de frottement)", R.Fv_Ed * ks,
        dv(u.k_s * u.mu_s * mx(0, R.Fp_C - 0.8 * R.Ft_Ed), g3), "kN",
        "EN 1993-1-8 §3.9.1 ; §3.9.2 (traction)", "EC", u.cat != "A",
@@ -607,7 +611,7 @@ def compute(u0=None, materiau=None):
        + (" ; k1 = min(2,8·e/d0 − 1,7 ; 1,4·p3/d0 − 1,7 ; 2,5) avec e = (bP − p3)/2" if R.aile
           else " ; k1 = min(1,4·p3/d0 − 1,7 ; 2,5) — aucun bord libre"),
        "t = " + F(R.t_appui, 1) + " mm (" + cas_P + ") ; αb = " + F(R.ab_P, 3) + " ; k1 = " + F(R.k1_P, 2)
-       + " ; Fb,Rd = " + F(R.Fb_P, 1) + " kN par boulon ; ns = " + js_str(R.n_b), 1)
+       + " ; Fb,Rd = " + F(R.Fb_P, 1) + " kN par boulon" + TR.mention(R, "b") + " ; ns = " + js_str(R.n_b), 1)
     ck("vlP", "Poteau porteur", "Âme du poteau – cisaillement local brut (un seul côté chargé)", V / 2,
        dv(R.Av_P * R.fy_P / S3, gM0) / 1000, "kN", P358_SUP, "COMP", R.ame,
        "VEd/2 ≤ Av·fy,P/(√3·γM0) ; Av = twP·(et + (n1 − 1)·p1 + eb), et = min(e1,t ; 5d) = 5d (le poteau continue), "
@@ -674,6 +678,7 @@ def compute(u0=None, materiau=None):
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
         SCI.donnee((R.ame and R.N_elu > 0) and "âme du poteau sous la traction ELU : flexion hors plan non vérifiée"),
+        *TR.raisons(R, SCI.donnee),
     ])
     return R
 
@@ -769,7 +774,8 @@ def predim(u, R):
     # recalculent ici (même expression, étude §5.3)
     libre_droit = MEC.geometrie_poteau(_profil_P(R))["libre_droit"]
     for i, b in enumerate(DB["boulons"]):
-        d = b["d"]; d0 = b["d0"]; A = b["As"] if u.filet == "Oui" else b["A"]
+        d = b["d"]; A = b["As"] if u.filet == "Oui" else b["A"]
+        d0, k_v, k_b = TR.ligne(u, b, DB["boulons"])       # le trou que la solution écrira
         e1 = ceil5(u.k_e1 * d0); p1 = ceil5(u.k_p1 * d0); e2 = ceil5(u.k_e2 * d0)
         # p3 : minima cumulés (guide, Tableau 3.3, cordon, congé du poteau)
         p3 = mx(90, ceil5(R.tw_S + 2 * a_s * math.sqrt(2) + b["dw"]), ceil5(2.4 * d0),
@@ -785,20 +791,20 @@ def predim(u, R):
             hp = mx(2 * e1 + (n - 1) * p1, ceil5(0.6 * R.h_S))
             geom = bool(hp <= hav and imin <= i <= imax and not etroit)
             nb = 2 * n
-            Fv = dv(R.a_v * R.f_ub * A, gM2) / 1000
+            Fv = TR.fv(dv(R.a_v * R.f_ub * A, gM2) / 1000, k_v)
             # poteau : aucune pince d'extrémité verticale (il continue)
             abP = mn((p1 / (3 * d0) - 0.25) if n > 1 else 1, dv(R.f_ub, R.fu_P), 1)
             eP = (R.b_P - p3) / 2
             k1P = mn(INF if ame else 2.8 * eP / d0 - 1.7, 1.4 * p3 / d0 - 1.7, 2.5)
             t_ap = R.tw_P if ame else R.tf_P
-            FbP = dv(k1P * abP * R.fu_P * d * t_ap, gM2) / 1000 * R.k_trou
+            FbP = dv(k1P * abP * R.fu_P * d * t_ap, gM2) / 1000 * k_b
             # âme du poteau (cas b) : les longueurs cisaillées du SCI (Check 10, le poteau continue)
             et_, eb_ = SCI.longueurs_ame_porteuse(None, None, p3, d, poteau=True)
             e = AttrDict(bg=dv(V, MEC.K_ROT * nb * Fv), pdP=dv(V, nb * FbP),
                          vwS=dv(V * 1000 * S3 * gM0, SCI.K_AV * R.tw_S * hp * R.fy_S),
                          vlP=dv(V / 2 * 1000 * S3 * gM0, R.tw_P * (et_ + (n - 1) * p1 + eb_) * R.fy_P) if ame else 0.0)
             eta = mx(e.bg, e.pdP, e.vwS, e.vlP); ok = bool(geom and eta <= u.eta_c)
-            rows.append(AttrDict(b=b, i=i, n=n, e1=e1, p1=p1, e2=e2, p3=p3, hp=hp,
+            rows.append(AttrDict(b=b, i=i, n=n, d0=d0, k_b=k_b, e1=e1, p1=p1, e2=e2, p3=p3, hp=hp,
                                  geom=geom, e=e, eta=eta, ok=ok,
                                  score=(n * 100 + i + 1) if ok else 9999,
                                  etag=eta if geom else 99, etroit=etroit, prop=None))
@@ -808,10 +814,10 @@ def predim(u, R):
             pick = r
 
     def plate_for(pk):
-        d0 = pk.b["d0"]; d = pk.b["d"]; n = pk.n; hp = pk.hp; nb = 2 * n
+        d0 = pk.d0; d = pk.b["d"]; n = pk.n; hp = pk.hp; nb = 2 * n
         ab = mn(pk.e1 / (3 * d0), (pk.p1 / (3 * d0) - 0.25) if n > 1 else INF, dv(R.f_ub, R.fu_L), 1)
         k1 = mn(2.8 * pk.e2 / d0 - 1.7, 1.4 * pk.p3 / d0 - 1.7, 2.5)
-        fb1 = dv(k1 * ab * R.fu_L * d, gM2) / 1000 * R.k_trou          # Fb,Rd par mm d'épaisseur
+        fb1 = dv(k1 * ab * R.fu_L * d, gM2) / 1000 * pk.k_b            # Fb,Rd par mm d'épaisseur
         kb = 1.0 if (hp >= 1.36 * pk.p3 or n == 1) else 0.5
         reqs = [["Pression diamétrale de la platine", dv(V, nb * fb1)],
                 ["Cisaillement section brute", dv(V * 1000 * K_CIS * S3 * gM0, 2 * hp * R.fy_L)],
@@ -861,6 +867,7 @@ def apply_solution(u0, r):
     u["mode_calc"] = "VÉRIFICATION"; u["boulon_u"] = r.b["n"]; u["n1_u"] = r.n
     u["p1_u"] = r.p1; u["e1_u"] = r.e1; u["p3_u"] = r.p3; u["hp_u"] = r.hp
     u["tp_u"] = p.tp; u["bp_u"] = p.bp; u["a_w"] = p.a
+    TR.reporter(u, r)
     return u
 
 
