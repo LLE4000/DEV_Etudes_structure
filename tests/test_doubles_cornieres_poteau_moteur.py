@@ -559,6 +559,9 @@ chk("HEB 220 + L150×150×12, deux files : la file extérieure sort de l'aile �
     f"{Rc6h.e_P_fl} {Rc6h.verified}")
 
 print("\n=== 9. Régression figée (tests/ref_dcc.json) ===")
+# (24/12/2026, le harnais SUIT : « trou_surdim » porte l'avis du §3.6.1(4) — trou surdimensionné en catégorie A — et
+#  devient « à vérifier » ; ses vérifications et ses taux ne changent pas ; « deux_files » : le bras n du tronçon en T de
+#  l'aile A prend la pince du bout de l'aile du poteau, 30,7 mm au lieu de 35 — ligne sans objet ici, NEd = 0)
 with open("tests/ref_dcc.json", encoding="utf-8") as fh:
     REF = json.load(fh)
 ndiff = 0

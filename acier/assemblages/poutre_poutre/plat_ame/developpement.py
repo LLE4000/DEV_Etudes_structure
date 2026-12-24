@@ -12,6 +12,7 @@ from acier.formats import F
 from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
 from acier.assemblages import materiau as MT
+from acier.assemblages import une_rangee as UR
 from acier.assemblages import sci as SCI
 from acier.note_a3.developpement import Sub, SubLit, Texte, fmt, renvoi
 from acier.assemblages.developpement_briques import gamma_net
@@ -81,7 +82,7 @@ def _pd(R, c, K, piece, t_sym, t, fu, e1, e2, e1_sym, e2_sym):
     tab = B.portance(R, K, t_sym, t, fu, e1, R.p_1, R.n_1, e2, u.p2_u, R.n_2, e1_sym=e1_sym, e2_sym=e2_sym)
     lignes = [Sub("FEd", "sqrt(Fz**2 + Fx**2)", dict(Fz=("Fz", R.Fz_b), Fx=("Fx", R.Fx_b)), R.F_b, "kN"), tab,
               B.portance_equivalente(c, "FEd", R.Fz_b, R.Fx_b, R["Fbv_" + K], R["Fbh_" + K], R["ipd_" + K])]
-    ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + _charge_boulon(R)
+    ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + _charge_boulon(R) + UR.ou(R, K)
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Pression diamétrale", "FEd", "Fb,Rd"))
 
 

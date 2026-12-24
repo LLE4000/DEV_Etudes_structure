@@ -10,6 +10,8 @@ les lit ici). Elles sont celles de l'étude, `POUTRE_POTEAU.md` §8.4."""
 from .. import textes
 from .notation import NOTATIONS
 from acier.assemblages import materiau as MT
+from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 
 # Les neuf limites du §8.4 ont UNE SOURCE, ``..textes`` (consolidation du
 # 02/11/2026) : les six premières et les deux dernières sont celles de la
@@ -82,8 +84,9 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
   dans le plan du plat : elle **cisaille** les boulons et les **appuie** à
   l'horizontale sur le plat et sur l'âme portée —
   `NEd/n ≤ min(αv·fub·A ; Fb,hor du plat ; Fb,hor de l'âme)/γMu`.
+{TROU}
 - **Plat** : pression diamétrale (Tab. 3.4, directions ver/hor et interaction
-  quadratique — MSB P5 §3.2) ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
+  quadratique — MSB P5 §3.2) ; {UNE_RANGEE} ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
   (le 1,27 couvre l'interaction avec la flexion — MSB P5 §3.2 / ECCS) ; net ;
   rupture de bloc §3.10.2(3) ; **flexion** sans objet si `hp ≥ 2,73·z`, sinon
   `Wel·fy/γM0` (MSB P5 §3.2.3) ; **déversement du plat LONG** — au sens du
@@ -97,7 +100,7 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
   plat long sur une poutre NON maintenue : « À VÉRIFIER » (le guide ne
   l'admet pas sans essais) ; traction section nette EC3-1-1 §6.2.3(2) et rupture
   de bloc en traction §3.10.2(2).
-- **Âme portée** : pression diamétrale ; cisaillement brut / net ; rupture de
+- **Âme portée** : pression diamétrale (comme le plat) ; cisaillement brut / net ; rupture de
   bloc avec `(n1 − 1)·d0` si la poutre n'est **pas** grugée, `(n1 − 0,5)·d0`
   sinon (MSB P5 §3.2.5.1) ; traction nette et bloc en traction ; grugeage
   (facultatif sur un poteau, 0 par défaut) : flexion + cisaillement et
@@ -168,7 +171,7 @@ sort du périmètre (autre composant, EN 1993-1-8 §7).
 
 #### Limites du modèle (à justifier séparément le cas échéant)
 
-""".replace("{NUANCES}", MT.texte_nuances()) + _liste(limites(True)) + """
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE) + _liste(limites(True)) + """
 
 #### Points TRANCHÉS SANS SOURCE FRANCHE — à relire par le bureau
 

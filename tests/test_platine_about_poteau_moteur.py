@@ -469,6 +469,8 @@ chk("charger_json ignore les clés inconnues et complète les absentes",
 
 # ================================================================
 print("\n=== 10. Régression figée (tests/ref_pac.json) ===")
+# (24/12/2026, le harnais SUIT : « trou_surdim » porte l'avis du §3.6.1(4) — trou surdimensionné en catégorie A — et
+#  devient « à vérifier » ; ses vérifications et ses taux ne changent pas)
 with open("tests/ref_pac.json", encoding="utf-8") as fh:
     REF = json.load(fh)
 ndiff = 0

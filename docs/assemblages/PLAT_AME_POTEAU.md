@@ -205,3 +205,9 @@ Mêmes règles que le plat d'âme poutre–poutre (`ECARTS_ET_CORRECTIONS.md` §
 Notation (L20) : comme au plat d'âme poutre–poutre, `zp` (SCI, première file) et `z` (centre du groupe) ; la position verticale du plat s'écrit **`zc`**. Hypothèses de la note (L19) : « cordons sur hp − 2a » ; appui dans l'âme : « flexion hors plan au chaînage (SCI P358 Check 14) », sous une traction ELU « NON vérifiée », sans traction rien ; poutre grugée « maintenue au déversement ».
 
 Verdict de la note (L22, arbitrage A1) : quand le détail éprouvé est tenu, la conclusion l'écrit — « Articulation : détail éprouvé tenu (plus petite pince ≥ 2d ; a ≥ pleine résistance ; 8.8 non précontraints) », en valeurs (`note_kit.phrase_articulation` : `rec_2d`, `pince_2d`, `rec_a`, `a_plein`, `rec_boul`). Non tenu, le statut « À VÉRIFIER (articulation à justifier : …) » le dit déjà.
+
+---
+
+## Corrections du 24/12/2026 — les boulons
+
+Le trou des boulons décide par son JEU, un trou imposé suit le boulon choisi, `d0 ≤ d` est refusé ; μ, ks, kser et krot restent dans ]0 ; 1] (`ECARTS_ET_CORRECTIONS.md` §10, B1, B2 et B8). À UNE rangée (`n1 = 1`), la pression diamétrale verticale du plat et de l'âme portée est plafonnée à `1,5·fu·d·t/γM2`, rondelles sous la tête et sous l'écrou (EN 1993-1-8 §3.6.1(10) ; B6) : 97,8 → 114,9 % sur le même assemblage qu'en poutre–poutre. À deux rangées ou plus, rien ne change.

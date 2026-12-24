@@ -43,7 +43,8 @@ class Porteur:
     quoi » : « l'âme porteuse »), ``piece`` (en tête de la ligne « où / quoi » de ses chapitres : « âme de la poutre
     principale ») et ``bord`` (ce qui borde ses boulons : « sans bord libre »), la pression diamétrale d'un boulon sur
     lui (``bearing`` : ses lignes, la dernière est « Fb,P,Rd » ; ``fb`` : sa valeur), le symbole et l'épaisseur que le
-    poinçonnement lit (``t``), les longueurs cisaillées de son âme (``longueurs`` : jusqu'à et, eb)."""
+    poinçonnement lit (``t``), les longueurs cisaillées de son âme (``longueurs`` : jusqu'à et, eb), sa pince quand il a
+    un bord libre à côté des boulons (``pince`` : (symbole, valeur) — le bout d'aile d'un poteau —, ou None)."""
     nom: Callable
     piece: Callable
     bord: Callable
@@ -51,6 +52,7 @@ class Porteur:
     fb: Callable
     t: Callable
     longueurs: Callable
+    pince: Callable = lambda R: None
 
 
 # --- utilitaires ------------------------------------------------------------------------------------------------------
@@ -145,8 +147,11 @@ def _gl(R, c):
     v = dict(ks=("ks", u.k_s), mu=("μ", u.mu_s), FpC=("Fp,C", R.Fp_C), gM3=g3)
     lignes = [Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN")]
     if R.Ft_Ed > 0:
+        vt = dict(v, FtEd=("Ft,Ed", R.Ft_Ed))
+        if catB:                                  # à l'ELS, la traction aussi (§3.9.2 : Ft,Ed,ser)
+            vt["kser"] = ("kser", u.k_ser)
         lignes += [_ft_ed(R, R.N_elu, R.Ft_Ed),
-                   Sub("Fs,Rd", "ks*mu*max(0, FpC - 0.8*FtEd)/gM3", dict(v, FtEd=("Ft,Ed", R.Ft_Ed)), c.Rd, "kN")]
+                   Sub("Fs,Rd", "ks*mu*max(0, FpC - 0.8*FtEd" + ("*kser" if catB else "") + ")/gM3", vt, c.Rd, "kN")]
     else:
         lignes.append(Sub("Fs,Rd", "ks*mu*FpC/gM3", v, c.Rd, "kN"))
     lignes.append(_fv_ed(R))
@@ -163,9 +168,10 @@ def _bvt(R, c):
     lignes.append(Sub("Ft,Rd", "0.9*fub*As/gM2/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), gM2=("γM2", u.g_M2)),
                       R.Ft_Rd, "kN"))
     if R.Fv_Rd > 0 and R.Ft_Rd > 0:
-        lignes.append(Sub("Σ", "FvEd/FvRd + FtEd/(1.4*FtRd)", dict(FvEd=("Fv,Ed", R.Fv_Ed), FvRd=("Fv,Rd", R.Fv_Rd),
-                                                                    FtEd=("Ft,Ed", R.Ft_Ed), FtRd=("Ft,Rd", R.Ft_Rd)),
-                          c.Ed, "", 3))
+        vs = dict(FvEd=("Fv,Ed", R.Fv_Ed), FvRd=("Fv,Rd", R.Fv_Rd), FtEd=("Ft,Ed", R.Ft_Ed), FtRd=("Ft,Rd", R.Ft_Rd))
+        if R.bLf < 1:                             # βLf (assemblage long) est écrit par le groupe de boulons
+            vs["bLf"] = ("βLf", R.bLf)
+        lignes.append(Sub("Σ", ("FvEd/(bLf*FvRd)" if R.bLf < 1 else "FvEd/FvRd") + " + FtEd/(1.4*FtRd)", vs, c.Ed, "", 3))
     else:
         lignes.append(Texte("Fv,Rd ou Ft,Rd nul : l'interaction n'est pas calculable"))
     ou = "Boulon le plus sollicité : VEd/n et NEd/n (l'effet de levier est dans le tronçon en T de la platine)"
@@ -346,14 +352,17 @@ def ft_boulons(R):
     return lignes, ("ΣFt,Rd", sft)
 
 
-def _ptT(R, c):
+def _ptT(R, c, P):
     u = R.u
     ty = R.tying
     f = ("fu", R.fu_L) if ty else ("fy", R.fy_L)
     g = ("γMu", u.g_Mu) if ty else ("γM0", u.g_M0)
     m, n, e = R.m_T, R.nT, R.e_2
+    vn, eP = dict(e2=("e2", e), m=("m", m)), P.pince(R)      # emin : la plus petite pince des DEUX pièces (Figure 6.8)
+    if eP:
+        vn["e"] = eP
     lignes = [bras("m", "(p3 - tw)/2 - 0.8*a*sqrt(2)", dict(p3=("p3", R.p_3), tw=("tw", R.tw_S), a=("a", R.a_w)), m),
-              bras("n", "min(e2, 1.25*m)", dict(e2=("e2", e), m=("m", m)), n),
+              bras("n", "min(e2, e, 1.25*m)" if eP else "min(e2, 1.25*m)", vn, n),
               Sub("ew", "dw/4", dict(dw=("dw", R.d_w)), R.ew_T, "mm")]
     if m <= BORNE:
         lignes += [bras_nul(m), valeur("Σleff,1", R.leff_T, "mm"), valeur("Σleff,2", R.leff2_T, "mm")]
@@ -540,7 +549,8 @@ def developpements(P, g_pp):
     chaînage, (symbole, valeur) — en chaînage, γMu."""
     def pp(R, c):
         return _pp(R, c, P, ("γMu", R.u.g_Mu) if R.tying else g_pp(R))
-    return dict(bg=lambda R, c: _bg(R, c, P), gl=_gl, bvt=_bvt, pcg=_pcg, pcn=_pcn, pcb=_pcb, pip=_pip, ptT=_ptT, pp=pp,
+    return dict(bg=lambda R, c: _bg(R, c, P), gl=_gl, bvt=_bvt, pcg=_pcg, pcn=_pcn, pcb=_pcb, pip=_pip,
+                ptT=lambda R, c: _ptT(R, c, P), pp=pp,
                 vwS=_vwS, vgS=_vgS, mN=_mN, stN=_stN, stD=_stD, tnS=_tnS, pdP=lambda R, c: _pdP(R, c, P),
                 vlP=lambda R, c: _vlP(R, c, P), vnP=lambda R, c: _vnP(R, c, P), w=_w, wT=_wT, wa=_wa)
 

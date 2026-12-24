@@ -49,7 +49,7 @@ def lignes_entete(R):
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
           + "    |    Plat " + nb(R.h_p) + "×" + nb(R.b_p) + "×" + nb(R.t_p) + " " + u.nu_pl)
     l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
-          + (" surdim." if u.trou != "Normal" else "")
+          + (" surdim." if R.k_trou != 1 else "")
           + "    |    Groupe " + js_str(R.n_1) + " × " + js_str(R.n_2) + " (1 plan)"
           + "    |    Soudure double a " + ES.saisie(R.a_w, 0))
     l3 = ("VEd " + ES.saisie(u.V_Ed, 1) + " kN    |    NEd " + ES.saisie(u.N_Ed, 1) + " kN"

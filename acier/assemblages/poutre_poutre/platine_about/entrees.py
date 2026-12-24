@@ -25,6 +25,7 @@ guide MSB P5 §2.3 / SCI P358 — l'EN 1993-1-8 ne la fixe pas.
 """
 from acier.assemblages import materiau as MT
 from acier.bibliotheques import DB, PERSO, noms
+from acier.assemblages import trous as TR
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -188,7 +189,7 @@ GROUPES = [
     dict(t="Boulons",
          f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
             _c("trou", "Type de trou", "s", ["Normal", "Surdimensionné"],
-               h="Surdimensionné : Fb,Rd × 0,8 (EN 1993-1-8 Tableau 3.4) et d0 à saisir."),
+               h=TR.AIDE),
             _c("d0_u", "Diamètre de trou d0 imposé (vide = trou normal)", un="mm"),
             _c("filet", "Plan de cisaillement dans la partie filetée", "s", OUI_NON),
             _c("cat", "Catégorie d'assemblage en cisaillement", "s", ["A", "B", "C"],

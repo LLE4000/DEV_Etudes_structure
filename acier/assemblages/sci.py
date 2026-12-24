@@ -297,6 +297,8 @@ def gorge_detail_platine(k_plein, tw):
 #  10. Le statut « à vérifier » : ce que le calcul ne couvre pas
 # =========================================================================
 DONNEE = "donnée"
+# platines d'about, NEd < 0 : la raison du statut, et l'avis ``N_comp`` quand le statut n'en porte pas
+COMPRESSION = "compression NEd transmise par contact, non vérifiée"
 
 
 def donnee(raison):
@@ -305,6 +307,13 @@ def donnee(raison):
     peut la lever. Une raison non marquée tient au DÉTAIL de l'attache (épaisseur, gorge, pinces, plat long…).
     ``raison`` faux (False, None, "") : rendu tel quel."""
     return (raison, DONNEE) if raison else raison
+
+
+def une_fois(R, avis):
+    """Un point se lit UNE fois : quand le statut « à vérifier » porte les raisons, les ``avis`` (identifiants d'alertes)
+    qui les redisent quittent la liste. Une attache NON vérifiée, dont le statut n'a pas de raison, les garde."""
+    if R.a_verifier:
+        R.alerts = [a for a in R.alerts if a.id not in avis]
 
 
 def poser_statut(R, raisons, nom="ASSEMBLAGE"):

@@ -2771,7 +2771,7 @@
   "verified": true
  },
  "trou_surdim": {
-  "a_verifier": "",
+  "a_verifier": "trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable (§3.6.1(4))",
   "alerts": [],
   "checks": {
    "bg": [

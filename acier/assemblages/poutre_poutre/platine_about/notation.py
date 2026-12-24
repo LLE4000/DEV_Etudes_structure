@@ -8,6 +8,9 @@ import re
 from acier.formats import F
 from ..doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import sci as SCI
+from acier.assemblages import trous as TR
+from acier.assemblages import frottement as FR
 
 # Commentaires internes que le moteur porte dans ses références (« — même modèle que les deux
 # autres assemblages ») : retirés de la VUE (écran, note, export), le moteur ne change pas.
@@ -42,6 +45,8 @@ TITRES_ALERTES = {
     "gap_neg": "Hors domaine — la poutre secondaire descend sous la principale",
     "dnb_min": "Grugeage inférieur nécessaire ou insuffisant",
     "d0_manq": "Trou surdimensionné : saisir d0",
+    **TR.TITRES,
+    **FR.TITRES,
     "w_court": "Impossible — cordon trop court pour porter un effort (§4.5.1(2))",
     "tp_duct": "Platine trop épaisse : articulation à justifier",
     "tp_min": "Platine < 8 mm : déconseillée (recommandation)",
@@ -49,6 +54,7 @@ TITRES_ALERTES = {
     "a_rec": "Gorge sous le détail éprouvé : articulation à justifier",
     "V_inv": "VEd négatif : calculé en valeur absolue, chemin de l'effort à justifier",
     "blf_off": "Assemblage long (Lj > 15·d) : βLf non appliqué (option)",
+    "N_comp": "C" + SCI.COMPRESSION[1:],
     "NEd": "NEd de traction : flexion transversale de l'âme porteuse non vérifiée",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",
 }

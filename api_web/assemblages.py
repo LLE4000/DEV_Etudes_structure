@@ -60,6 +60,7 @@ from acier import projet as PJ
 from acier.profiles.designation import ecrite
 from acier import registre as RG
 from acier.assemblages import propositions as PR
+from acier.assemblages import trous as TR
 # le TAUX d'un assemblage (son η max, porté au rapport d'une pince non conforme) : une source pour l'écran, le
 # document du site, le rapport de Streamlit et la note A3 (relecture NA3 du 13/12/2026)
 from acier.assemblages.taux_assemblage import (alerte_gouverne, eta_vu, eta_assemblage as eta_R,  # noqa: F401
@@ -97,6 +98,10 @@ COMPTES_MAXI = {"n1_u": 50, "n1S_u": 50, "n1P_u": 50, "n_ax": 20, "n_ay": 20,
 SIGNEES = {"V_Ed", "N_Ed", "M_Ed", "H_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", "xN", "yN", "d_top"}
 # les coefficients et résistances strictement positifs (une division par zéro donnerait des taux absurdes)
 POSITIVES = re.compile(r"^(g_M\w*|g_c|g_Mc|fy_u|fu_u|bw_u|eta_c|k_e1|k_p1|k_e2|k_rot|a_cc)$")
+# … et ceux qui, en plus, ne dépassent pas 1 : μ (Tableau 3.7 : 0,2 à 0,5 ; au-delà, sur essais — le moteur le dit), k_s
+# (Tableau 3.6), le rapport des efforts ELS / ELU, la réduction du groupe P. « 3 » tapé pour « 0,3 » rendait « Conforme »
+# un joint à 177 % (24/12/2026) ; une seule table pour toutes les attaches, à la saisie et à l'ouverture d'une note
+MAXI_UN = frozenset({"mu_s", "k_s", "k_ser", "k_rot"})
 # les dimensions saisies d'un profil, d'une cornière, d'un acier personnalisés, reprises de la pièce qu'on quitte
 PERSO_PROFIL = {"prof_P": "P", "prof_S": "S"}
 PERSO_ACIER = (("fy_u", "fy"), ("fu_u", "fu"), ("bw_u", "bw"))
@@ -554,6 +559,11 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
     x = C.lire_nombre(valeur)
     if x is None:
         return None, f"Nombre illisible : « {valeur} »"
+    if not math.isfinite(x):                      # une note abîmée (« NaN », « Infinity ») : le moteur la lirait 0
+        return None, f"{_nom_champ(cfg, k)} : un nombre est attendu (« {valeur} »)"
+    if k == "d0_u" and x > 0 and x <= (_diametre(u) or 0):
+        return None, (f"{_nom_champ(cfg, k)} : un diamètre plus grand que celui du boulon ({u.get('boulon_u')}) est attendu "
+                      f"(« {valeur} »)")
     if k in COMPTES or k in cfg.entiers:
         if x < 1 or abs(x - round(x)) > 1e-9:
             return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {valeur} » ; un arrondi "
@@ -561,11 +571,18 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
         if x > COMPTES_MAXI.get(k, x):
             return None, f"{_nom_champ(cfg, k)} : {COMPTES_MAXI[k]} au plus (« {valeur} »)"
         return float(round(x)), None
+    if k in MAXI_UN and not 0 < x <= 1:
+        return None, f"{_nom_champ(cfg, k)} : une valeur entre 0 (exclu) et 1 est attendue (« {valeur} »)"
     if POSITIVES.match(k) and x <= 0:
         return None, f"{_nom_champ(cfg, k)} : une valeur strictement positive est attendue"
     if x < 0 and k not in SIGNEES:
         return None, f"{_nom_champ(cfg, k)} : une valeur positive ou nulle est attendue (« {valeur} »)"
     return x, None
+
+
+def _diametre(u: Dict) -> Optional[float]:
+    """Le diamètre du boulon choisi, None s'il n'est pas au catalogue."""
+    return next((b["d"] for b in DB["boulons"] if b["n"] == u.get("boulon_u")), None)
 
 
 def _nom_champ(cfg: Config, k: str) -> str:
@@ -640,13 +657,24 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     if k in cfg.sur_saisie:                       # pied : la bascule de mode reprend la disposition
         return cfg.sur_saisie[k](cfg, el, x)
     ancien = u.get(k)
-    u[k] = x
+    u.update(avec_boulon(u, x) if k == "boulon_u" else {k: x})      # (le trou imposé suit le boulon)
     if x == PERSO and ancien != PERSO:
         if k in PERSO_PROFIL or k == "corn_u":
             _reprendre_profil(cfg, u, k, ancien)
         elif k.startswith("nu_"):
             _reprendre_acier(cfg, u, k, ancien)
     return None
+
+
+def avec_boulon(u: Dict, nom: str) -> Dict:
+    """Ce que le choix du boulon ``nom`` écrit dans les saisies ``u`` : le boulon, et son trou quand un trou est IMPOSÉ —
+    celui du boulon qu'on quitte, reporté (``trous.suivi`` : il garde son écart au trou normal). Une seule règle pour le
+    menu « Boulon », la liste des boulons et le calcul de chacune de ses lignes : avant le 24/12/2026, le trou restait
+    celui de l'ancien boulon (« M27 · d0 = 30 mm · vérifié », calculé avec un trou de 18)."""
+    out = {"boulon_u": nom}
+    if (u.get("d0_u") or 0) > 0:
+        out["d0_u"] = float(TR.diametre(u, find(DB["boulons"], nom), DB["boulons"]))
+    return out
 
 
 def _d0_impose(cfg: Config, u: Dict, oui: bool) -> Optional[str]:
@@ -1619,9 +1647,10 @@ def _debut(rows: List[Dict]) -> int:
 def sel_boulon(cfg: Config, u: Dict, familles=None) -> str:
     rows = []
     for b in DB["boulons"]:
-        R = _avec(cfg, u, boulon_u=b["n"])
-        rows.append(_ligne_sel(b["n"], C.fr(b["As"], 0), R, b["n"] == u.get("boulon_u"),
-                               f"{b['n']} · d<sub>0</sub> = {C.nb(b['d0'])} mm · A<sub>s</sub> = {C.fr(b['As'], 1)} mm²"))
+        choix = avec_boulon(u, b["n"])             # ce que le clic écrira : le d0 affiché est celui du calcul
+        rows.append(_ligne_sel(b["n"], C.fr(b["As"], 0), _avec(cfg, u, **choix), b["n"] == u.get("boulon_u"),
+                               f"{b['n']} · d<sub>0</sub> = {C.nb(choix.get('d0_u', b['d0']))} mm · "
+                               f"A<sub>s</sub> = {C.fr(b['As'], 1)} mm²"))
     _marquer_optimal(rows)
     return C.selecteur("boulon", f"Boulons · classe {C.esc(u.get('classe') or '')}", "triés par diamètre · un clic retient le boulon",
                        "", rows, _debut(rows), "A<sub>s</sub> mm²", etoile="le plus petit qui tient")
@@ -1655,7 +1684,8 @@ def sel_profil(cle: str, titre: str):
 def _choisir_liste(cle: str, liste: str):
     def choisir(cfg: Config, u: Dict, nom: str) -> None:
         find(DB[liste], nom)                      # un nom inconnu lève ValueError
-        u[cle] = valeur_widget(cfg, cle, nom)
+        x = valeur_widget(cfg, cle, nom)
+        u.update(avec_boulon(u, x) if cle == "boulon_u" else {cle: x})
     return choisir
 
 

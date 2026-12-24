@@ -119,3 +119,9 @@ La platine d'about suit désormais la procédure du **SCI P358** dans son domain
 βLf (L21) : « Non » par défaut, et la condition est écrite (avis, aide, méthode) — l'âme portée est soudée sur toute la hauteur de la platine : transfert uniforme, l'exception du §3.8(2) de l'EN 1993-1-8. Hypothèses de la note (L19) : « cordons sur hp − 2a » ; poutre grugée « maintenue au déversement (donnée de la saisie) », en dernier segment (la note garde ses trois lignes).
 
 Verdict de la note (L22, arbitrage A1) : quand le détail éprouvé est tenu, la conclusion l'écrit — « Articulation : détail éprouvé tenu (tp = 10 ≤ 15,9 mm ; a = 9 ≥ 6,7 mm) » pour A1 (`note_kit.phrase_articulation`, valeurs nommées par le moteur : `rec_tp`, `tp_max`, `rec_a`, `a_detail`). Non tenu, le statut « À VÉRIFIER (articulation à justifier : …) » le dit déjà.
+
+---
+
+## Corrections du 24/12/2026 — les boulons
+
+Le trou des boulons décide par son JEU, un trou imposé suit le boulon choisi, `d0 ≤ d` est refusé ; μ, ks, kser et krot restent dans ]0 ; 1] (`ECARTS_ET_CORRECTIONS.md` §10, B1, B2 et B8). βLf réduit aussi l'interaction cisaillement + traction (§3.8(1) ; B4) ; en catégorie B, le glissement prend la traction de l'ELS comme le cisaillement (§3.9.2 ; B5) ; une compression `NEd < 0` met l'attache « À VÉRIFIER » : elle passe par contact et n'est pas vérifiée (B9). Aucun plafond à une rangée : la procédure du SCI P358 traite `n1 = 1` sans lui.

@@ -18,6 +18,7 @@ from acier.js import AttrDict, mn
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages import developpement_briques as B
+from acier.assemblages import trous as TR
 from acier.assemblages.developpement_briques import gamma_net
 from acier.assemblages.poutre_poutre.doubles_cornieres import developpement as FAMILLE
 from acier.assemblages import ed_saisi as ES
@@ -94,6 +95,9 @@ def _tsA(R, c):
         autres = {"Mpl": Sub("Mpl", "0.25*leff*tc**2*f/g/1e6", dict(leff=("Σleff", R.leff_T), tc=("tc", R.t_C), f=f, g=g),
                              R.Mpl_T, "kNm"),
                   "ΣFt,Rd": Sub("ΣFt,Rd", "2*n1*FtRd", dict(n1=("n1", R.n1_P), FtRd=("Ft,Rd", R.Ft_Rd_g)), R.SFt_T, "kN")}
+        if R.aile:                        # emin : la plus petite pince des DEUX pièces (e : le bout de l'aile du poteau)
+            autres["n"] = Sub("n", "min(e2, e, 1.25*m)", dict(e2=("e2", R.e2a_P), e=("e", R.e_P_fl), m=("m", R.m_T)), R.n_T,
+                              "mm")
         dev.lignes = [autres.get(x.nom, x) if isinstance(x, Sub) else x for x in dev.lignes]
         if R.tying:
             dev.ou += " — chaînage : fu/γMu"
@@ -162,8 +166,9 @@ def _tb(R, c):
 def _bvT_S(R, c):
     u = R.u
     gm = dict(gM2=("γM2", u.g_M2), gMu=("γMu", u.g_Mu))
-    lignes = [Sub("2·Fv,Rd,u", "2*av*fub*A/gMu/1000", dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
-                                                            gMu=("γMu", u.g_Mu)), 2 * R.Fv_Rd_u, "kN"),
+    kj, vj = TR.terme(R, "v")
+    lignes = [Sub("2·Fv,Rd,u", "2*av*fub*A/gMu/1000" + kj, dict(av=("αv", R.a_v), fub=("fub", R.f_ub), A=("A", R.A_cis),
+                                                                 gMu=("γMu", u.g_Mu), **vj), 2 * R.Fv_Rd_u, "kN"),
               B.reprise("Fb,hor,Rd (âme)", R.Fbh_S, "kN", "pdS"),
               Sub("Fb,hor,u (âme)", "Fbh*gM2/gMu", dict(gm, Fbh=("Fb,hor,Rd", R.Fbh_S)), R.FbT_S, "kN"),
               B.reprise("Fb,hor,Rd (aile B)", R.Fbh_B, "kN", "pdB"),

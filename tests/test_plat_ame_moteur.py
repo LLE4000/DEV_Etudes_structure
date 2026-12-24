@@ -280,6 +280,8 @@ for i in range(200):
 chk("aucune exception sur 200 tirages", nerr == 0, str(nerr))
 
 print("\n=== 7. Régression figée (tests/ref_plat_ame.json, 13 cas, 215 vérifications) ===")
+# (24/12/2026, le harnais SUIT : « trou_surdim » porte l'avis du §3.6.1(4) — trou surdimensionné en catégorie A — et reste non vérifié ;
+#  ses vérifications et ses taux ne changent pas)
 import json  # noqa: E402
 with open("tests/ref_plat_ame.json", encoding="utf-8") as fh:
     REF = json.load(fh)

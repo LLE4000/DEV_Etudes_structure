@@ -85,12 +85,12 @@ def _groupes(S):
 
 
 def _p2(u, r):
-    return ceil5(mx(K_P2_MINI, N(u.get("k_p1"))) * r.b["d0"])
+    return ceil5(mx(K_P2_MINI, N(u.get("k_p1"))) * r.d0)
 
 
-def _detail(u, b):
-    """(e1, p1, e2) de détail d'un boulon : k·d0 des règles, au multiple de 5 supérieur (la règle des six moteurs)."""
-    d0 = b["d0"]
+def _detail(u, d0):
+    """(e1, p1, e2) de détail d'un boulon : k·d0 des règles, au multiple de 5 supérieur (la règle des six moteurs) —
+    ``d0`` : le trou de la ligne du prédimensionnement (``r.d0`` : normal, ou imposé et suivi, ``trous.ligne``)."""
     return ceil5(N(u.get("k_e1")) * d0), ceil5(N(u.get("k_p1")) * d0), ceil5(N(u.get("k_e2")) * d0)
 
 
@@ -286,7 +286,7 @@ def _etirer(R, r, s):
         return False
     s.etire = True
     libre = s.limite - _hauteur(s.e1, s.p1, r.n)
-    p1 = min(ceil5(K_P1_SATURE * r.b["d0"]), s.p1 + 5 * math.floor(libre / (5 * (r.n - 1)) + 1e-9))
+    p1 = min(ceil5(K_P1_SATURE * r.d0), s.p1 + 5 * math.floor(libre / (5 * (r.n - 1)) + 1e-9))
     if p1 <= s.p1:
         return False
     s.p1 = p1
@@ -360,7 +360,7 @@ def _etat_initial(G, base, r, de_detail, hav):
     s = AttrDict(e1=r.e1, p1=r.p1, e2=r.e2, fS=1, fP=1, t=None, a=None, gorges={}, etire=False, limite=G.limite(r, hav),
                  plafond=INF)
     if not de_detail:
-        e1d, p1d, e2d = _detail(base, r.b)
+        e1d, p1d, e2d = _detail(base, r.d0)
         s.e2 = mx(s.e2, e2d)
         while s.p1 + 5 <= p1d and _hauteur(s.e1, s.p1 + 5, r.n) <= s.limite + 1e-9:
             s.p1 += 5
