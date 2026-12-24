@@ -517,6 +517,14 @@ button.addrow { justify-content: flex-start; width: max-content; }
 .casse { text-transform: none; }
 .sheet .stitle b { text-transform: uppercase; }
 
+/* ---------------------------------------------------------------- partout : un nom TAPÉ d'un seul mot tient dans sa boîte */
+/* « POUTRE_B12_NIVEAU_1 » n'a aucune espace où passer à la ligne : plus large que la sienne, il s'y coupe au lieu de sortir de sa boîte.
+   Les éléments où l'écran redit un nom (d'une note, d'une section, d'un sondage, d'un cas), et eux seuls ; un mot du site, un nombre y
+   tiennent toujours (le harnais, blocs « boites » et « lignes »). « .nt » : dans une case de tableau (commun.nom_tape) */
+.et-rp b, .et-bloc-t .n, .fl-h, .et-ent-t, .sechd .tt, .sechd .sum, .ni .t, .row > label, .el .l1, .msg, .ck-hyp span, .field.select[data-lu]::before { overflow-wrap: break-word; }
+.nt { white-space: normal; overflow-wrap: anywhere; }
+td:has(> .nt) { min-width: 96px; }
+
 /* ---------------------------------------------------------------- partout : un cadre qui défile de côté le montre */
 /* « data-bords » (js/commun.js, veillerBoites) dit de quel côté est la suite : « d », « g », « gd ». Une bande (onglets, pastilles)
    s'estompe de ce côté. Un TABLEAU garde sa première et sa dernière colonne à l'écran — le nom et le taux —, leur bord intérieur

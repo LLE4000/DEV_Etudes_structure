@@ -148,6 +148,8 @@ chk("dans une fenêtre étroite (conteneur « calcul »), une valeur trop large 
     and any(sel == ".ck-body" and "container" in d and "calcul" in d for sel, d, _ in regles(CSS["charte.css"])), _conteneurs)
 _fige = [(s, m) for s, d, m in VTAB if re.search(r"table-layout:\s*fixed|overflow-wrap:\s*anywhere|word-break:\s*break-all|nth-child\(\d+\)[^{]*$", d) or (re.search(r"nth-child\(\d+\)", s) and re.search(r"(?<![\w-])width:\s*\d+px", d))]
 chk("aucune colonne d'un tableau de calcul n'a sa largeur figée, aucun mot ne s'y coupe en deux", not _fige, _fige)
+chk("au téléphone, la première colonne d'un tableau dont l'information passe sous sa ligne ne descend pas sous son titre (« VÉRIFICATION »)",
+    any(s == ".vtab:has(td.inf)" and "minmax(min-content, 1fr)" in d for s, d, _m in VTAB), [(s, d) for s, d, _m in VTAB if s == ".vtab:has(td.inf)"])
 
 # ================================================================ 4. un seul observateur, pour toutes les pages
 COMMUN, APP = lire(WEB, "js", "commun.js"), lire(WEB, "js", "app.js")
@@ -195,6 +197,11 @@ chk("des segments ne descendent jamais sous leur mot le plus long : à côté du
     [(n, s, d) for n, s, d, _m in _partout if s.endswith(".seg.full button") and "#donnees" in s and "min-width" in d])
 chk("« Sans projet », un mot du site dans une place faite pour un nom tapé, ne se coupe pas (#fil-chantier[data-vide], js/etabli.js)",
     any(s == "#fil-chantier[data-vide]" and "flex: none" in d for _n, s, d, _m in _partout) and any(s == ".mtop #fil-m[data-vide]" and "flex: 0 0 auto" in d for _n, s, d, _m in _partout) and 'toggleAttribute("data-vide", !fil)' in JS["etabli.js"])
+chk("un nom tapé d'un seul mot, sans espace où passer à la ligne, se coupe au bout de sa ligne : dans une case de tableau (nom_tape, .nt), et là "
+    "où l'écran le redit ; un nom ordinaire sort tel quel",
+    C.nom_tape("Poutre P12 <a>") == "Poutre P12 &lt;a&gt;" and C.nom_tape("POUTRE_B12_NIVEAU_PLUS_1") == '<bdi class="nt">POUTRE_B12_NIVEAU_PLUS_1</bdi>'
+    and any(s == ".nt" and "overflow-wrap: anywhere" in d for s, d, _ in _site)
+    and any(".et-rp b" in s and ".et-bloc-t .n" in s and "overflow-wrap: break-word" in d for s, d, _ in _site))
 _retirer = [(n, s, d.strip()[:120]) for n in CSS for s, d, _m in regles(CSS[n]) if re.search(r"grid-template-columns:[^;]*\b24px\s*(;|$)", d)]
 chk("la colonne du bouton « retirer » a sa largeur (--moins : 24 px, 44 px au doigt) : aucune grille ne la fige à 24 px",
     len([1 for _n, s, d, _m in _partout if s == ":root" and "--moins:" in d]) == 3 and not _retirer, _retirer)

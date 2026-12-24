@@ -296,6 +296,15 @@ def esc(s) -> str:
     return html.escape(str(s), quote=True)
 
 
+MOT_LONG = 18        # au-delà, un mot tapé (« POUTRE_B12_NIVEAU_1 ») impose sa longueur à la colonne d'un tableau
+
+
+def nom_tape(nom) -> str:
+    """Un nom TAPÉ, dans une case de tableau. D'un seul mot très long, sans espace où passer à la ligne, il élargissait sa colonne
+    jusqu'à chasser les autres de l'écran : il se coupe où la ligne finit (css/site.css, ``.nt``). Un nom ordinaire sort tel quel."""
+    return f'<bdi class="nt">{esc(nom)}</bdi>' if any(len(m) > MOT_LONG for m in str(nom).split()) else esc(nom)
+
+
 _GRECQUES = "Α-Ωα-ωϐϑϕϖϰϱϵ"
 _CAR_INDICE = rf"A-Za-z0-9éèàùêç{_GRECQUES}⊥∥"
 # (le diamètre Ø porte son indice comme une lettre — Ø_Y, Ø_étr, Ø_l : la règle de position du 13/11/2026 écrit
