@@ -347,7 +347,8 @@ export function montrerChoisi(bande) {
   const on = bande && bande.querySelector(".on");
   if (!on || bande.scrollWidth <= bande.clientWidth + 1) return;
   const b = bande.getBoundingClientRect(), o = on.getBoundingClientRect(), marge = ESTOMPE + 4;
-  if (o.left < b.left + marge) bande.scrollLeft -= b.left + marge - o.left;
+  if (o.width + 2 * marge > b.width) bande.scrollLeft += (o.left + o.right - b.left - b.right) / 2;      // (trop large pour ses deux marges : au milieu)
+  else if (o.left < b.left + marge) bande.scrollLeft -= b.left + marge - o.left;
   else if (o.right > b.right - marge) bande.scrollLeft += o.right - b.right + marge;
 }
 

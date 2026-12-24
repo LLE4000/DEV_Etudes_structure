@@ -113,11 +113,14 @@ harnais (`docs/TESTS.md`) ; les nombres d'avant et d'après : `docs/site/mesures
    sous sa ligne, avec son titre (`commun.colonne_texte`) ; elle y était cachée.
 2. **S'il doit quand même défiler, l'écran le montre** : sa première et sa dernière colonne restent en place, leur bord intérieur
    ombré ; une bande (onglets, pastilles) s'estompe du côté où elle continue, et son choix allumé s'y voit entier
-   (`montrerChoisi`). Un seul code le pose, pour toutes les pages (`js/commun.js`, `veillerBoites` ; `css/site.css`, « data-bords »). Entre ces deux colonnes, la plus large des autres se lit
-   entière : c'est le nom de la première colonne qui se replie, pas une colonne qu'on ne voit jamais.
+   (`montrerChoisi`). Un seul code le pose, pour toutes les pages (`js/commun.js`, `veillerBoites` ; `css/site.css`,
+   « data-bords »). Entre ces deux colonnes, la plus large des autres se lit entière : c'est le nom de la première colonne qui se
+   replie, pas une colonne qu'on ne voit jamais. Rien d'autre qu'un tableau ou une bande ne défile de côté : un texte ou une
+   pastille plus large que son panneau se replie, il n'emporte pas le panneau avec lui.
 3. **Un texte écrit par le site se lit en entier** aux trois formats : il passe à la ligne. « … » ne finit que les noms TAPÉS
    (la note, le chantier, le dossier, un élément, un membre, un fichier) — la liste fermée est dans `tests/test_feuilles_boites.py`. Un
-   mot du site mis à la place d'un nom tapé (« Sans projet ») se lit entier, lui aussi. Le Python n'écourte rien non plus. Au
+   mot du site mis à la place d'un nom tapé (« Sans projet ») se lit entier, lui aussi ; une pastille ou une icône qui suit un nom
+   (« vous », l'écusson d'un administrateur) passe à la ligne au lieu de disparaître sous ses points. Le Python n'écourte rien non plus. Au
    téléphone, la 2ᵉ ligne de l'en-tête dit l'indice et le projet, comme la barre du PC ; le nom du module, toujours coupé, n'y est
    plus (la note le porte tant qu'on ne la renomme pas).
 4. **La valeur d'un champ tient dans son champ** : sa place suit son nombre de chiffres (`commun._place`), la colonne des champs
