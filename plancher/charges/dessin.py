@@ -94,26 +94,39 @@ def facteur(ctx: Dict, v: "Vue") -> float:
     return max(1.0, v.largeur_svg / LARGEUR_REF, ctx.get("texte", 0.0) / FS_S)
 
 
+def _rangs(places: List[Optional[Tuple[float, float]]], jeu: float) -> List[int]:
+    """Le rang de chaque texte (centre, largeur) d'une file de gauche à droite : le premier où il laisse ``jeu`` à son voisin.
+    None : pas de texte, rang 0."""
+    droites, rangs = [], []
+    for p in places:
+        if p is None:
+            rangs.append(0)
+            continue
+        c, w = p
+        r = next((i for i, d in enumerate(droites) if c - w / 2 >= d + jeu), len(droites))
+        droites[r:r + 1] = [c + w / 2]
+        rangs.append(r)
+    return rangs
+
+
 def rangees_taux(ctx: Dict, v: "Vue", k: float) -> Tuple[List[float], float]:
     """En sens 2, les taux s'écrivent sous les bandes : la hauteur de chacun sous le plancher, et le bas de la dernière
     rangée. Un taux plus large que sa bande va une rangée plus bas que son voisin (« 325 % » et « flexion » de seize éléments se
     chevauchaient) ; la première est sous la lettre de l'appui B, à leur taille."""
-    att, droites, rangs, mots = ctx.get("seuils", (0.85, 1.0))[0], [], [], False
+    att, places, mots = ctx.get("seuils", (0.85, 1.0))[0], [], False
     for e in ctx["elements"]:
         t = e.get("taux")
         if v.sens == 1 or t is None or not ctx.get("options", {}).get("taux", True):
-            rangs.append(0)
+            places.append(None)
             continue
         w = PL.largeur_prudente(f"{t * 100:.0f} %", FS * k, t >= att) + (240 * k if t >= att else 0)
         if t >= att and e.get("gouverne"):
             w, mots = max(w, PL.largeur_prudente(e["gouverne"], FS_S * k)), True
-        c = (e["y0"] + e["y1"]) / 2 * 1e3
-        r = next((i for i, d in enumerate(droites) if c - w / 2 >= d + 60 * k), len(droites))
-        droites[r:r + 1] = [c + w / 2]
-        rangs.append(r)
+        places.append(((e["y0"] + e["y1"]) / 2 * 1e3, w))
+    rangs = _rangs(places, 60 * k)
     sous = (400 + 0.25 * FS_S) * k if mots else 160 * k
-    haut, pas = max(420.0, 105 + 193 * k), sous + 220 * k
-    return [haut + r * pas for r in rangs], haut + max(0, len(droites) - 1) * pas + sous
+    haut, pas = max(420.0, 105 + 210 * k), sous + 220 * k
+    return [haut + r * pas for r in rangs], haut + max(rangs, default=0) * pas + sous
 
 
 def y_echelle(ctx: Dict, v: "Vue", k: float) -> float:
@@ -162,10 +175,11 @@ class _Etiquettes:
     filière (« F1 · 4,0 kN/m », « E1 · Télescopique… », « HEB 140 »). Ici, chacune prend la première place LIBRE — la règle
     commune, ``rdm/placement.py`` — parmi celles que son objet préfère, puis la plus proche du plan ; un trait la relie à son
     objet quand elle s'en écarte. Ordre : les appuis (contre leur semelle), les charges, les filières, les engins."""
-    PT = 0.02                    # pt imprimés d'un mm du plan, au moins : l'écart « l'un sur l'autre » de la règle
+    PT = 0.02                    # pt imprimés d'un mm du plan : l'écart « l'un sur l'autre » de la règle ; un grand plan s'imprime plus
+    #                              petit, ses textes grossis d'autant (``k``) : 6,1 pt pour 200·k mm
 
     def __init__(self, k: float, largeur: float, hauteur: float, monte: float = 0.0):
-        self.P = PL.Placeur(PL.largeur_prudente, self.PT)
+        self.P = PL.Placeur(PL.largeur_prudente, min(self.PT, 0.03 / k))
         self.k, self.vue = k, PL.Boite(60, 60 - monte, largeur - 60, hauteur - 60)
         self.svg: List[str] = []
         self.liens: List[str] = []             # les traits de renvoi, peints AVANT les étiquettes
@@ -299,21 +313,33 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
     fs, fs_s, fs_l = FS * k, FS_S * k, FS_L * k
     px_min = int(min(440, v.largeur_svg * 0.04))      # 440 px tient dans la colonne d'une tablette (1024)
     hauteur = hauteur_0 = max(v.hauteur_svg, y_appuis(ctx, v, k) + 0.3 * fs_s)       # la légende du bas, à sa taille
-    # la cote de gauche : au-delà des noms des bandes, à leur taille (à dix bandes, « B10 » la touchait)
-    x_cote = OX - max(520.0, 200 + max((PL.largeur_prudente(e["nom"], fs_s) for e in ctx["elements"]), default=0.0) if v.sens == 1 else 0.0)
+    # la cote de gauche : au-delà des noms des bandes (ou des lettres des appuis), à leur taille (à dix bandes, « B10 » la touchait),
+    # son texte écarté d'elle de même
+    x_cote = OX - max(520.0, 120 + max((PL.largeur_prudente(e["nom"], fs_s) for e in ctx["elements"]), default=0.0) + max(80.0, 0.3 * fs_s) if v.sens == 1
+                      else 150 + PL.largeur_prudente("B", fs, True) + max(80.0, 0.3 * fs))
+    x_texte = x_cote - max(80.0, 0.3 * fs)
     # en haut : les lettres des appuis (ou les noms des bandes), la ligne de cote au-dessus d'elles, son texte au-dessus d'elle —
     # chacun à sa taille ; sur un grand plan la feuille monte d'autant (``monte``) : la cote traversait les noms des bandes
-    y_ab, y_nom = OY - 150 + 0.4 * (fs - FS), OY - 90
-    y_ligne = OY - max(420.0, OY - (y_ab - 0.72 * fs if v.sens == 1 else y_nom - 0.75 * fs_s) + 45 + 0.1 * fs)
+    y_ab, y_nom = OY - max(90.0, 150 - 0.4 * (fs - FS)), OY - 90
+    if v.sens == 1 and ctx["elements"]:        # (« A » au-dessus du nom de la première bande, qui grandit vers lui)
+        y_ab = min(y_ab, OY + (ctx["elements"][0]["y0"] + ctx["elements"][0]["y1"]) * 500 + 55 - PL.ASCENDANTE * fs_s - PL.DESCENDANTE * fs - 60)
+    # en sens 2, les noms des bandes sont au-dessus d'elles : un nom plus large que sa bande va une ligne plus haut que son voisin
+    noms = _rangs([None if v.sens == 1 else ((e["y0"] + e["y1"]) * 500, PL.largeur_prudente(e["nom"], fs_s, True)) for e in ctx["elements"]], 0.2 * fs_s)
+    haut_noms = y_nom - 1.2 * fs_s * max(noms, default=0) - 0.75 * fs_s
+    y_ligne = OY - max(420.0, OY - (y_ab - 0.72 * fs if v.sens == 1 else haut_noms) + 45 + 0.2 * fs)
     y_haut = y_ligne - 4 - 0.2 * fs
     monte = max(0.0, 0.75 * fs + 20 - y_haut) if opt.get("cotes", True) else 0.0
-    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {0 - monte:.0f} {largeur:.0f} {hauteur + monte:.0f}" width="100%" '
-         f'style="max-width:{int(largeur / 11)}px;min-width:{px_min}px;display:block;margin:0 auto">', STYLE, DEFS]
+    # à gauche : la cote qui se lit de bas en haut, ses lettres vers la gauche de sa ligne — la feuille s'élargit de même
+    # (``gauche``) : au téléphone, à 16 éléments sur 14,5 m, elles sortaient de la feuille
+    gauche = max(0.0, 0.8 * fs + 20 - x_texte) if opt.get("cotes", True) else 0.0
+    boite = lambda h: f'viewBox="{0 - gauche:.0f} {0 - monte:.0f} {largeur + gauche:.0f} {h + monte:.0f}"'  # noqa: E731
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" {boite(hauteur)} width="100%" '
+         f'style="max-width:{int((largeur + gauche) / 11)}px;min-width:{px_min}px;display:block;margin:0 auto">', STYLE, DEFS]
     a = s.append
     E = _Etiquettes(k, largeur, hauteur, monte)
     taux: List[str] = []                       # (les taux se peignent après les engins : une fourche qui dépasse les couvrait)
     # bandes
-    for e, sous in zip(ctx["elements"], rangees_taux(ctx, v, k)[0]):
+    for e, sous, rang in zip(ctx["elements"], rangees_taux(ctx, v, k)[0], noms):
         fill, col, w = _couleurs(e.get("taux"), att, nok)
         x, y, wd, ht = v.bande(e["y0"], e["y1"])
         a(f'<rect x="{x:.0f}" y="{y:.0f}" width="{wd:.0f}" height="{ht:.0f}" fill="{fill}" stroke="#9ca3af" stroke-width="0.8" {NS}/>')
@@ -322,8 +348,9 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
             a(_texte(OX - 120, y + ht / 2 + 55, e["nom"], fs_s, col, "end", w))
             E.fixe(OX - 120, y + ht / 2 + 55, e["nom"], fs_s, "end", w > 400)
         else:
-            a(_texte(x + wd / 2, y_nom, e["nom"], fs_s, col, "middle", w))
-            E.fixe(x + wd / 2, y_nom, e["nom"], fs_s, "middle", w > 400)
+            yn = y_nom - 1.2 * fs_s * rang
+            a(_texte(x + wd / 2, yn, e["nom"], fs_s, col, "middle", w))
+            E.fixe(x + wd / 2, yn, e["nom"], fs_s, "middle", w > 400)
         # taux, hors du plancher
         if opt.get("taux", True) and e.get("taux") is not None:
             t = e["taux"]
@@ -387,7 +414,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         E.fixe(OX + v.W / 2, y_haut, haut, fs, "middle")
         E.forme(OX, y_ligne - 20, OX + v.W, y_ligne + 20)
         lg = PL.largeur_prudente(cote, fs)
-        E.forme(x_cote - 80 - fs, OY + v.H / 2 - lg / 2, x_cote - 80 + 0.25 * fs, OY + v.H / 2 + lg / 2)
+        E.forme(x_texte - fs, OY + v.H / 2 - lg / 2, x_texte + 0.25 * fs, OY + v.H / 2 + lg / 2)
         E.forme(x_cote - 20, OY, x_cote + 20, OY + v.H)
         if v.sens == 1:
             a(f'<line x1="{OX}" y1="{y_ligne:.0f}" x2="{OX + v.W:.0f}" y2="{y_ligne:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
@@ -395,7 +422,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
               f'<rect x="{OX + v.W / 2 - 700:.0f}" y="{OY - 680}" width="1400" height="300" fill="white" opacity="0"/>'
               + _texte(OX + v.W / 2, y_haut, f"L = {EC.saisie(v.L, 2)} m", fs, "#374151", "middle") + '</g>')
             a(f'<line x1="{x_cote:.0f}" y1="{OY}" x2="{x_cote:.0f}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
-            a(f'<text transform="translate({x_cote - 80:.0f} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">{ctx["cote_largeur"]}</text>')
+            a(f'<text transform="translate({x_texte:.0f} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">{ctx["cote_largeur"]}</text>')
             if ctx["type"] == "hourdis" and not imp:
                 for d, xx in (("-1", OX - 1000), ("+1", OX - 620)):
                     yy = OY + v.H + 120
@@ -405,7 +432,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         else:
             a(f'<line x1="{x_cote:.0f}" y1="{OY}" x2="{x_cote:.0f}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(f'<g class="ed" data-key="L" data-sym="L"><title>Portée : clic pour saisir (mm)</title>'
-              f'<text transform="translate({x_cote - 80:.0f} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">L = {EC.saisie(v.L, 2)} m</text></g>')
+              f'<text transform="translate({x_texte:.0f} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">L = {EC.saisie(v.L, 2)} m</text></g>')
             a(f'<line x1="{OX}" y1="{y_ligne:.0f}" x2="{OX + v.W:.0f}" y2="{y_ligne:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(_texte(OX + v.W / 2, y_haut, ctx["cote_largeur"], fs, "#374151", "middle"))
             if ctx["type"] == "hourdis" and not imp:
@@ -539,7 +566,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         a(_texte(OX, y_leg + i * 1.3 * fs_s, t, fs_s, col))
     if E.renvois:
         hauteur = max(hauteur, y_leg + (len(E.renvois) - 1) * 1.3 * fs_s + 0.4 * fs_s)
-        s[0] = s[0].replace(f'viewBox="0 {0 - monte:.0f} {largeur:.0f} {hauteur_0 + monte:.0f}"', f'viewBox="0 {0 - monte:.0f} {largeur:.0f} {hauteur + monte:.0f}"')
+        s[0] = s[0].replace(boite(hauteur_0), boite(hauteur))
     REFUS.extend(E.refus)
     s += E.liens + E.svg
     a("</svg>")

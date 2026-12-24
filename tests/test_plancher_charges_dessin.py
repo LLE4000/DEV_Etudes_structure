@@ -40,24 +40,29 @@ def chk(nom, bon, info=""):
     print(("  OK    " if bon else "  ECHEC ") + nom + ("" if bon or info == "" else f"   [{str(info)[:900]}]"), flush=True)
 
 
-# les textes droits du plan (``dessin._texte``) ; les deux cotes tournées sont des formes prises par la règle
+# les textes droits du plan (``dessin._texte``) et sa cote de gauche, qui se lit de bas en haut
 TEXTE = re.compile(r'<text x="([-\d.]+)" y="([-\d.]+)" font-size="([\d.]+)" fill="[^"]*" text-anchor="(\w+)" font-weight="(\d+)"[^>]*>([^<]+)</text>')
+TOURNE = re.compile(r'<text transform="translate\(([-\d.]+) ([-\d.]+)\) rotate\(-90\)" font-size="([\d.]+)" fill="[^"]*" text-anchor="middle">([^<]+)</text>')
 
 
 def boites(svg):
-    return [(t, float(fs), PL.boite(float(x), float(y), t, float(fs), a, PL.largeur_prudente, int(w) >= 600))
-            for x, y, fs, a, w, t in TEXTE.findall(svg)]
+    B = [(t, float(fs), PL.boite(float(x), float(y), t, float(fs), a, PL.largeur_prudente, int(w) >= 600))
+         for x, y, fs, a, w, t in TEXTE.findall(svg)]
+    for x, y, fs, t in TOURNE.findall(svg):
+        b = PL.boite(0.0, 0.0, t, float(fs), "middle", PL.largeur_prudente)
+        B.append((t, float(fs), PL.Boite(float(x) + b.y0, float(y) - b.x1, float(x) + b.y1, float(y) - b.x0)))
+    return B
 
 
-def fautes(svg):
-    """Les textes qui se touchent (la règle commune), et ceux qui sortent de la feuille."""
+def fautes(svg, pt=DS._Etiquettes.PT):
+    """Les textes qui se touchent (la règle commune, à l'échelle ``pt``), et ceux qui sortent de la feuille."""
     B = boites(svg)
-    y0, larg, h = (float(x) for x in re.search(r'viewBox="0 (-?[\d.]+) ([\d.]+) ([\d.]+)"', svg).groups())
-    haut = y0 + h
+    x0, y0, larg, h = (float(x) for x in re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+    droite, haut = x0 + larg, y0 + h
     # (deux lignes d'un même nom replié : même corps, même axe, l'une sous l'autre au pas du texte)
     suite = lambda a, b: a[1] == b[1] and abs(a[2].x0 + a[2].x1 - b[2].x0 - b[2].x1) < 3 and abs(b[2].y0 - a[2].y0 - 1.15 * a[1]) < 2  # noqa: E731
-    out = [(a[0], b[0]) for i, a in enumerate(B) for b in B[i + 1:] if PL.gene(a[2], a[1], b[2], b[1], DS._Etiquettes.PT) and not suite(a, b)]
-    return out + [(t, "hors de la feuille") for t, fs, b in B if b.x0 < 0 or b.x1 > larg or b.y1 > haut or b.y0 < y0 - 0.15 * fs]
+    out = [(a[0], b[0]) for i, a in enumerate(B) for b in B[i + 1:] if PL.gene(a[2], a[1], b[2], b[1], pt) and not suite(a, b)]
+    return out + [(t, "hors de la feuille") for t, fs, b in B if b.x0 < x0 - 0.15 * fs or b.x1 > droite or b.y1 > haut or b.y0 < y0 - 0.15 * fs]
 
 
 def durs():
@@ -133,14 +138,19 @@ def main():
     chk("chaque appui, charge, filière et engin a son nom sur le plan", not absents, absents[:8])
     svg = DS.plan(next(c for c in ecran if c["L"] == 14.5 and c.get("sens", 1) == 1))[0]
     chk("14,5 m, seize éléments : « flexion » entière à droite des taux", sum(t == "flexion" for t, _f, _b in boites(svg)) == 16, svg[:200])
-    petits = []
-    for i, ctx in enumerate(note):
-        for w, h in ((330.0, 420.0), (240.0, 300.0)):
-            s = PT.a_la_taille(lambda t, c=ctx: DS.plan({**c, "texte": t})[0], w, h)
-            vb = [float(x) for x in re.search(r'viewBox="([^"]+)"', s).group(1).split()]
-            e = min(w / vb[2], h / vb[3])
-            petits += [(i, w, t, round(f * e, 2)) for t, f, _b in boites(s) if f * e < 6.0]
-    chk("la note, colonnes de 330 et 240 pt : aucun texte du plan sous 6 pt", not petits, petits[:4])
+    petits, ko, n = [], {}, 0
+    for quoi, ctxs in (("écran", ecran), ("note", note)):
+        for i, ctx in enumerate(ctxs):
+            for w, h in ((330.0, 420.0), (240.0, 300.0), (240.0, 1e6)):
+                s = PT.a_la_taille(lambda t, c=ctx: DS.plan({**c, "texte": t})[0], w, h)
+                vb = [float(x) for x in re.search(r'viewBox="([^"]+)"', s).group(1).split()]
+                e = min(w / vb[2], h / vb[3])
+                petits += [(quoi, i, w, t, round(f * e, 2)) for t, f, _b in boites(s) if f * e < 6.0]
+                x, n = fautes(s, e), n + 1
+                if x:
+                    ko[f"{quoi} {i} · {w:.0f}×{h:.0f}"] = x[:3]
+    chk(f"{n} plans aux tailles de la note (colonnes de 330 et 240 pt) et du téléphone (la même échelle, hauteur libre) : aucun texte sous "
+        "6 pt, aucun sur un autre, aucun hors de la feuille — la cote de gauche comprise", not petits and not ko, (petits[:4], dict(list(ko.items())[:6])))
     place = DS._Etiquettes._place
     DS._Etiquettes._place = lambda self, fs, w, h, places, rayon: places[0]
     ko, _r, _a = balayer(ecran, note)

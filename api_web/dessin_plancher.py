@@ -122,9 +122,9 @@ def _legende_plan(svg: str, ctx: Dict) -> str:
         cx += len(t.replace("&gt;", ">")) * fs * 0.56 + esp
     out.append("</g>")
     h_neuf = y + 260 * k
-    # (l'origine de la feuille : au-dessus de 0 quand le dessin monte — ``dessin.plan``)
-    svg = re.sub(r'viewBox="0 (-?[\d.]+) ([\d.]+) ([\d.]+)"',
-                 lambda m: f'viewBox="0 {m.group(1)} {m.group(2)} {max(float(m.group(3)), h_neuf - float(m.group(1))):.0f}"', svg, count=1)
+    # (l'origine de la feuille : au-dessus de 0 quand le dessin monte, à gauche de 0 quand sa cote grandit — ``dessin.plan``)
+    svg = re.sub(r'viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"',
+                 lambda m: f'viewBox="{m.group(1)} {m.group(2)} {m.group(3)} {max(float(m.group(4)), h_neuf - float(m.group(2))):.0f}"', svg, count=1)
     return svg.replace("</svg>", "".join(out) + "</svg>", 1)
 
 
