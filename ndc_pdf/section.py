@@ -265,7 +265,8 @@ def _leader(c, x0, y0, x1, y1, x2, st, color=None):
 # s'écrivait sur « 785 mm²/m », et les lignes de rappel se croisaient. Ici, un libellé par pièce, de haut en bas dans l'ORDRE de
 # ce qu'il nomme, chacun à sa hauteur réelle (une ou deux lignes), au plus près de sa place : la somme des carrés des écarts la
 # plus petite (régression monotone), dans la hauteur du cadre.
-ECART_LIBELLES = 0.55           # pt entre deux libellés, l'un sous l'autre
+ECART_LIBELLES = 0.55           # pt entre deux libellés, l'un sous l'autre, au moins
+ECART_AISE = 2.6                # pt, quand la hauteur le permet : la valeur d'un libellé se lit avec LUI, pas avec le suivant
 
 
 def _hauteurs_libelle(st, deux_lignes):
@@ -277,9 +278,11 @@ def _ranger_libelles(libelles, bas, haut):
     """L'ordonnée de chacun des ``libelles`` — [(ordonnée souhaitée, au-dessus, au-dessous)], de HAUT en BAS."""
     if not libelles:
         return []
+    reste = haut - bas - sum(a + b for _y, a, b in libelles)
+    ecart = max(ECART_LIBELLES, min(ECART_AISE, reste / max(1, len(libelles) - 1)))
     cumul = [0.0]
     for (_y, _a, sous), (_y1, dessus, _b) in zip(libelles, libelles[1:]):
-        cumul.append(cumul[-1] + sous + ECART_LIBELLES + dessus)
+        cumul.append(cumul[-1] + sous + ecart + dessus)
     blocs = []                                  # [somme, nombre] : des voisins qui se gêneraient bougent ensemble
     for (y, _a, _b), d in zip(libelles, cumul):
         blocs.append([y + d, 1])
