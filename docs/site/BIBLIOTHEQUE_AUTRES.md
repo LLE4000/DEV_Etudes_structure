@@ -5,7 +5,8 @@ saisir) et « Calculer » (l'outil des §§ 1 à 8, inchangé). Les §§ 1 à 8 
 *Révision du 16/12/2026 (lot DH) : § 10 — le rapport de flèche d'une poutre est le plus petit L/… travée par travée, sa
 base est écrite (une continue rapportait sa plus grande flèche à sa plus grande travée : NON CONSERVATIF, corrigé).*
 *Révision du 24/12/2026 : § 12 — plaques, le moment de torsion et le plus grand moment principal ; § 13 — poutres, une cornière
-libre latéralement fléchit aussi de côté. Les deux étaient NON CONSERVATIFS, corrigés.*
+libre latéralement fléchit aussi de côté (les deux étaient NON CONSERVATIFS, corrigés) ; § 14 — section quelconque, le contrôle de
+la note d'un tube largement ouvert.*
 
 Demande de l'ingénieur du 11/11/2026 : « créer la bibliothèque « Autres » de Stab Méthodes. Elle doit réunir trois
 outils : 1. Formulaire de RDM (poutres) ; 2. Calcul de plaques ; 3. Calcul des caractéristiques de sections
@@ -616,3 +617,27 @@ réglage « Latéralement : libre | tenue », LIBRE par défaut (aussi pour une 
 écrite dans la suite, à 0,5 %) et `tests/test_api_web_bibliotheque_autres.py` (un calcul fait avec I_y seul porte toujours la mention
 « tenue latéralement »). Au passage, E·I et W s'écrivent avec quatre décimales dans les lignes d'une petite section (moins de 50) :
 « 0,5 » pour 0,46 kN·m² ne se refaisait pas à la main.
+
+## 14 · Section quelconque : le contrôle de la note, sur un tube largement ouvert (24/12/2026)
+
+**Le défaut.** Pour un tube ouvert d'environ un demi-tour ou plus, la note écrivait « Le contrôle NE TIENT PAS : à signaler au
+bureau » alors que ses valeurs étaient justes (19 fois sur 46 tubes essayés). Deux causes, toutes deux dans le CONTRÔLE :
+
+- la forme fermée du tube entaillé prenait R·cos Δ au bord de l'entaille ; au-delà d'un quart de tour, le coin le plus avancé est
+  INTÉRIEUR, r·cos Δ ;
+- le polygone fin ne donnait pas les mêmes sommets au tube et à son entaille : au bord de l'entaille, un copeau déplaçait la fibre
+  extrême (W faux de 4·10⁻⁴ à 3·10⁻², pour un seuil de 10⁻⁴).
+
+**La règle** (`rdm/section_formes_fermees.py`, `rdm/section_controle.py`) : la fibre au bord d'une entaille se cherche sur les deux
+rayons ; un cercle n'a qu'UNE liste de sommets — les angles de la grille et les bouts de tous ses arcs —, la même pour toutes les
+formes qui le touchent. Les seuils ne changent pas (10⁻⁴ pour le polygone, 10⁻⁹ pour la forme fermée), les valeurs calculées non plus.
+
+| Tube, entaille radiale en haut | W haut de la note (cm³) | Contrôle avant | Contrôle après |
+|---|---|---|---|
+| Ø 100 × 10, 200 mm | 3,687 (la main : 3,687) | ne tient pas (forme fermée 27 %, polygone 1,1 %) | tient (2·10⁻¹⁴ ; 2,1·10⁻⁵) |
+| Ø 100 × 10, 157 mm | 9,720 | ne tient pas (polygone 0,7 %) | tient (1,7·10⁻⁵) |
+| Ø 168,3 × 8, 280 mm | 20,194 | ne tient pas (1,6 % ; 0,14 %) | tient (1,8·10⁻⁵) |
+| les 46 tubes | | 19 alertes | 0, écart du polygone au plus 4,3·10⁻⁵ |
+
+**Les contrôles** (`tests/test_rdm_section_operations.py` § 3 et § 4) : le calcul à la main de l'état du constat ; les 46 tubes, seuils
+inchangés ; et le contraire — A, I ou l'un des quatre W faussé exprès de 10⁻³, le contrôle dit « ne tient pas ».

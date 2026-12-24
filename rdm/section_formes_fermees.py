@@ -171,7 +171,9 @@ def _tube_entaille(doc: Dict) -> Optional[Dict]:
         s = _secteur(r, R, a0, a0 + th)
         loc = [x - y for x, y in zip(loc, s)]
     tot = _transport(loc, C[0], C[1])
-    # fibres : sur les arcs extérieurs qui restent (une direction dans une entaille : le bord de l'entaille le plus avancé)
+    # fibres : sur les arcs extérieurs qui restent ; une direction dans une entaille : le coin le plus avancé de ses bords, extérieur
+    # (R·cos Δ) ou, au-delà d'un quart de tour, INTÉRIEUR (r·cos Δ, moins négatif) — (24/12/2026) l'intérieur était oublié, et
+    # la note d'un tube ouvert d'un demi-tour ou plus disait « à signaler au bureau » d'un calcul juste
     ext = []
     for uy, uz, sg in ((1.0, 0.0, 1), (-1.0, 0.0, -1), (0.0, 1.0, 1), (0.0, -1.0, -1)):
         phi = math.atan2(uz, uy) % (2.0 * math.pi)
@@ -179,7 +181,7 @@ def _tube_entaille(doc: Dict) -> Optional[Dict]:
         if not dedans:
             best = R
         else:
-            best = max(math.cos(b - phi) * R for a0, th in intervalles for b in (a0, a0 + th))
+            best = max(math.cos(b - phi) * x for a0, th in intervalles for b in (a0, a0 + th) for x in (R, r))
         ext.append((C[0] if uy else C[1]) + sg * best)
     out = _resultat(tot, [ext[1], ext[0], ext[3], ext[2]])
     out.update({"cas": "tube_entaille", "description": f"anneau R = {R:g}, r = {r:g} mm moins {len(intervalles)} secteur(s) de couronne "

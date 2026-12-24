@@ -13,9 +13,11 @@ deux fois, un arc discrétisé dans le calcul exact — chacune doit faire rougi
 import json
 import math
 import os
+import random
 import subprocess
 import sys
 import time
+import types
 
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, RACINE)
@@ -315,6 +317,61 @@ for angle_, n_, pas_ in ((90, 4, 90), (-90, 4, 90), (90, 12, 30)):
         "ont les MÊMES sommets — pas de copeau qui déplace la fibre de droite ; le polygone converge à 10⁻⁴, le contrôle tient",
         c["polygone"]["converge"] and c["tenu"] and c["polygone"]["lignes"][-1]["ecarts"]["Wel_z_droite"] < 1e-4,
         (c["polygone"]["ecart_max"], c["polygone"]["lignes"][-1]["ecarts"]))
+
+
+# (24/12/2026) UN TUBE LARGEMENT OUVERT. La note disait « Le contrôle NE TIENT PAS : à signaler au bureau » d'un calcul juste. À la main,
+# tube Ø 100 × 10 (R = 50, r = 40), entaille radiale de 200 mm d'arc centrée en haut : θ = 200/50 = 4 rad, il reste un secteur de
+# demi-ouverture α = π − 2 = 1,1416 autour du bas.
+#   A = (R² − r²)·α = 900·1,1416 = 1 027,4 mm² ; z_G = −(2/3)·(R³ − r³)·sin α/A = −40 667·0,9093/1 027,4 = −35,99 mm
+#   I à l'axe = (R⁴ − r⁴)/4·(α + sin α·cos α) = 922 500·1,5200 = 1 402 195 mm⁴ ; I_y = 1 402 195 − 1 027,4·35,99² = 71 380 mm⁴
+#   le bord de l'entaille est à 2 rad du haut, au-delà d'un quart de tour : le coin le plus haut est INTÉRIEUR, 40·cos 2 = −16,65 mm
+#   (extérieur : 50·cos 2 = −20,81) ; W_haut = 71 380/(35,99 − 16,65) = 3 690 mm³ = 3,69 cm³. La formule de contrôle prenait −20,81 : 4,70.
+def ouvert(d, t, *trous):
+    """Un tube et ses entailles radiales [(angle °, arc extérieur mm)]."""
+    return doc(plein(1, {"type": "tube", "d": d, "t": t}),
+               *[trou(k + 2, {"type": "entaille", "hote": 1, "angle": a_, "largeur": l_, "mesure": "arc", "rayon": "ext", "flancs": "radiaux"}, cibles=[1])
+                 for k, (a_, l_) in enumerate(trous)])
+
+
+def w_haut_main(R, r, arc):
+    """W du haut (mm³) d'un tube à une entaille radiale centrée en haut, intégrales polaires écrites ici."""
+    al = math.pi - arc / R / 2.0
+    A = (R * R - r * r) * al
+    zg = -2.0 / 3.0 * (R ** 3 - r ** 3) * math.sin(al) / A
+    Iy = (R ** 4 - r ** 4) / 4.0 * (al + math.sin(al) * math.cos(al)) - A * zg * zg
+    c_ = math.cos(math.pi - al)
+    return Iy / (max(R * c_, r * c_) - zg)
+
+
+for d_, t_, arc_, w_ in ((100.0, 10.0, 200.0, 3.687), (100.0, 10.0, 157.0, 9.720), (168.3, 8.0, 280.0, 20.194)):
+    r_ = SL.calculer(ouvert(d_, t_, (90, arc_)), controle=True)
+    chk(f"tube Ø {d_:g} × {t_:g}, entaille de {arc_:g} mm en haut : W_haut = {w_:g} cm³ à la main, et le contrôle TIENT (forme fermée à 10⁻⁹, polygone à 10⁻⁴)",
+        pres(r_["Wel_y_haut"], w_haut_main(d_ / 2, d_ / 2 - t_, arc_), 1e-12) and abs(r_["Wel_y_haut"] / 1000 - w_) < 6e-4
+        and r_["controle"]["tenu"] and r_["controle"]["forme_fermee"]["cas"] == "tube_entaille",
+        (r_["Wel_y_haut"], w_haut_main(d_ / 2, d_ / 2 - t_, arc_), r_["controle"]["polygone"]["ecart_max"], r_["controle"]["forme_fermee"]["ecart_max"]))
+alea = random.Random(5)
+OUVERTS = [ouvert(100, 10, (a_, math.radians(g_) * 50)) for g_ in (150, 178, 179, 179.9, 180.1, 200, 260, 320) for a_ in (90, 37, 0)]
+for _ in range(16):
+    d_, t_ = alea.choice([60.3, 100, 168.3, 273]), alea.choice([4, 8, 10])
+    OUVERTS.append(ouvert(d_, t_, (round(alea.uniform(0, 360), 1), round(alea.uniform(0.2, 0.9) * math.pi * d_, 1))))
+OUVERTS += [ouvert(168.3, 8, (round(alea.uniform(0, 80), 1), 60), (round(alea.uniform(150, 300), 1), round(alea.uniform(40, 160), 1))) for _ in range(6)]
+
+
+def alertes(docs):
+    """Les sections, justes, dont le contrôle dit « ne tient pas » ; (combien, pire écart du polygone, pire écart de la forme fermée)."""
+    cs = [SCO.controler(x) for x in docs]
+    return sum(not c_["tenu"] for c_ in cs), max(c_["polygone"]["ecart_max"] for c_ in cs), max(c_["forme_fermee"]["ecart_max"] for c_ in cs)
+
+
+n_al, p_al, f_al = alertes(OUVERTS)
+chk(f"{len(OUVERTS)} tubes entaillés de 72° à 324° (huit ouvertures × trois orientations, seize au hasard, six à deux entailles) : le contrôle TIENT pour "
+    f"tous, seuils inchangés (10⁻⁴ ; 10⁻⁹)", len(OUVERTS) == 46 and n_al == 0 and SCO.SEUIL_POLYGONE == 1e-4 and SCO.FF.SEUIL_FERMEE == 1e-9, (n_al, p_al, f_al))
+DOC_OUVERT = ouvert(100, 10, (90, 200))
+vrai_r = SL.calculer(DOC_OUVERT)
+passe = [k for k in ("A", "Iy", "Iz", "Wel_y_haut", "Wel_y_bas", "Wel_z_droite", "Wel_z_gauche")
+         if SCO.controler(DOC_OUVERT, dict(vrai_r, **{k: vrai_r[k] * 1.001}))["tenu"]
+         or SCO.convergence(SL.Modele(DOC_OUVERT), dict({x: vrai_r[x] for x in SCO.GRANDEURS}, taille=100.0, **{k: vrai_r[k] * 1.001}))["converge"]]
+chk("et le contraire : A, I ou l'un des quatre W faussé exprès de 10⁻³, le contrôle dit « ne tient pas » — les deux ensemble, et le polygone seul", not passe, passe)
 vrai = GF.Arrangement.matiere
 
 
@@ -396,11 +453,18 @@ try:
 finally:
     GP.Arc.integrales = vrai_arc
 chk("mutation « arc discrétisé dans le calcul exact » : le contrôle indépendant ne tient plus (forme fermée et polygone le voient)", vu)
-vrai_anneau = SCO._anneau
+vrai_anneau, vrais_cercles, tour = SCO._anneau, SCO._cercles, []
 
 
-def mut_anneau(contour, n_tour, o):
+def cercles_notes(contours, n_tour, tol):
+    """(le nombre de côtés par tour, que les deux mutations ci-dessous relisent)"""
+    tour[:] = [n_tour]
+    return vrais_cercles(contours, n_tour, tol)
+
+
+def mut_anneau(contour, o, cercles, tol):
     """Mutation : les sommets d'un arc aux angles k·2π/n NON ramenés dans le tour (le contrôle d'avant le 04/12/2026)."""
+    n_tour = tour[0]
     pas = 2.0 * math.pi / n_tour
     pts = []
     for e in contour:
@@ -415,13 +479,34 @@ def mut_anneau(contour, n_tour, o):
     return pts
 
 
+SCO._cercles = cercles_notes
 SCO._anneau = mut_anneau
 try:
     vu = not SCO.controler(entailles(90, 4, 90))["tenu"]
+    # (24/12/2026) chaque contour ne connaît que ses propres bouts : le contrôle d'avant, un copeau au bord de l'entaille
+    SCO._anneau = lambda contour, o, cercles, tol: vrai_anneau(contour, o, vrais_cercles([contour], tour[0], tol), tol)
+    propre = alertes([ouvert(100, 10, (90, 157)), ouvert(100, 10, (90, math.radians(179.9) * 50))])
 finally:
-    SCO._anneau = vrai_anneau
+    SCO._anneau, SCO._cercles = vrai_anneau, vrais_cercles
 chk("mutation « les sommets d'un arc pris hors du tour » : un copeau de 10⁻¹³ mm déplace la fibre de droite, le contrôle ne tient plus", vu)
-chk("le moteur est rétabli après les mutations", controles() and SCO.controler(DOC_CHS)["tenu"] and SCO.controler(entailles(90, 4, 90))["tenu"])
+chk("mutation « chaque forme a ses propres sommets sur le cercle commun » : deux tubes ouverts d'un demi-tour redeviennent de fausses alertes",
+    propre[0] == 2 and propre[1] > 1e-3 and propre[2] < 1e-9, propre)
+with open(SCO.FF.__file__, encoding="utf-8") as fh:
+    src_ff = fh.read()
+assert src_ff.count(" for x in (R, r))") == 1, "le correctif a changé de forme : la mutation doit suivre"
+mut_ff = types.ModuleType("rdm._formes_fermees_mutantes")
+mut_ff.__package__ = "rdm"
+exec(compile(src_ff.replace(" for x in (R, r))", " for x in (R,))"), SCO.FF.__file__, "exec"), mut_ff.__dict__)
+vraie_ff = SCO.FF.forme_fermee
+SCO.FF.forme_fermee = mut_ff.forme_fermee
+try:
+    ext_seul = SCO.controler(DOC_OUVERT)
+finally:
+    SCO.FF.forme_fermee = vraie_ff
+chk("mutation « seul le rayon extérieur au bord d'une entaille » : la forme fermée du tube ouvert de 229° s'écarte de plus de 10 %, le contrôle ne tient plus",
+    not ext_seul["tenu"] and ext_seul["forme_fermee"]["ecart_max"] > 0.1 and ext_seul["polygone"]["converge"], ext_seul["forme_fermee"])
+chk("le moteur est rétabli après les mutations", controles() and SCO.controler(DOC_CHS)["tenu"] and SCO.controler(entailles(90, 4, 90))["tenu"]
+    and SCO.controler(DOC_OUVERT)["tenu"])
 
 # ================================================================================================ 5 · utilitaires de l'éditeur
 print("\n=== 5 · Entraxe, médiatrice, symétrie rompue")
