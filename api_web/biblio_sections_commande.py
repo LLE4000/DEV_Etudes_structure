@@ -5,13 +5,17 @@ ouvre un champ ; Entrée exécute, Échap ferme ; rien n'est affiché au repos. 
 (api_web/biblio_sections_phrases.phrase : R2).
 
     tube 1100 10,2        Tube Ø 1 100 × 10,2              hea 200 (toute famille du catalogue)   HEA 200
-    plat 220 12           Plat 220 × 12                    rond 30                                Rond Ø 30
+    plat 220 12 z 101     Plat 220 × 12 à z = 101          rond 30                                Rond Ø 30
     entaille 150 x3       Entaille 150 arc ext. à 90° · ×3 autour du centre (sur le dernier tube posé)
-    trou 22 20 y 89       Trou 22 × 20 à y = 89            trou 30 (z 40)                         Trou Ø 30
+    trou 22 20 y 89       Trou 22 × 20 à y = 89            trou 30                                Trou Ø 30
     coupe z 50            Coupe horizontale à z = 50 (le haut est enlevé ; ⇄ l'inverse)
 
-C'est une FAÇON DE SAISIR, pas une fonction : tout ce qu'elle fait se fait aussi aux gestes, aux trois formats (R1). Les
-longueurs sont dans l'unité de l'affichage (le document parle en mm). Une commande incomprise est dite, rien ne change.
+« y … » et « z … » donnent la position de toute pièce et d'un trou. C'est une FAÇON DE SAISIR, pas une fonction : tout ce qu'elle
+fait se fait aussi aux gestes, aux trois formats (R1). Les longueurs sont dans l'unité de l'affichage (le document parle en mm).
+
+La commande se lit MOT À MOT : un mot de trop, une cote qui manque, un « y » ou un « z » sans son nombre — elle est dite « non
+comprise », et le document ne change pas. (24/12/2026) Avant, les mots non lus étaient jetés : « plat 220 12 z 101 » posait le plat
+à z = 0, « plat 220 z 101 » un plat 220 × 101, sans un mot.
 
     executer(document, texte) -> (document, ouvrir, message)
     completer(texte, document) -> [{texte, phrase}]
@@ -20,13 +24,20 @@ import copy
 import re
 from typing import Dict, List, Optional, Tuple
 
+from acier.profiles.designation import ecrite
 from rdm import section_profils as PR
 
 from . import biblio_sections_phrases as PH
+from . import commun as C
 
 PROPOSITIONS = (("tube", "tube 1100 10,2"), ("hea", "hea 200"), ("plat", "plat 220 12"), ("rond", "rond 30"),
                 ("entaille", "entaille 150 x3"), ("trou", "trou 22 20 y 89"), ("coupe", "coupe z 50"))
 COMPLETIONS_MAX = 6
+# les pièces et le trou : combien de cotes, et la forme
+FORMES = {("tube", 2): lambda d, t: {"type": "tube", "d": d, "t": t}, ("plat", 2): lambda b, h: {"type": "plat", "b": b, "h": h},
+          ("rond", 1): lambda d: {"type": "rond", "d": d}, ("trou", 1): lambda d: {"type": "rond", "d": d},
+          ("trou", 2): lambda b, h: {"type": "rect", "b": b, "h": h}}
+FOIS_MAX = 360
 
 
 def _familles() -> Dict[str, str]:
@@ -39,97 +50,97 @@ def _familles() -> Dict[str, str]:
     return out
 
 
-def _nombres(mots: List[str]) -> List[float]:
-    out = []
-    for m in mots:
-        try:
-            out.append(float(m.replace(",", ".").replace(PH.MOINS, "-")))
-        except ValueError:
-            pass
-    return out
-
-
-def _apres(mots: List[str], cle: str) -> Optional[float]:
-    """La valeur qui suit un mot (« y 89 », « z 40 »)."""
-    for i, m in enumerate(mots[:-1]):
-        if m == cle:
-            v = _nombres([mots[i + 1]])
-            if v:
-                return v[0]
-    return None
+def _positions(mots: List[str]) -> Optional[Tuple[List[str], Dict[str, float]]]:
+    """(les autres mots dans l'ordre, {« y » : nombre, « z » : nombre}) ; None si un « y » ou un « z » n'a pas son nombre, ou
+    s'il vient deux fois. Un nombre se lit comme dans les champs du site (``commun.lire_nombre`` : ni « 1_0 », ni « inf »)."""
+    autres: List[str] = []
+    ou: Dict[str, float] = {}
+    reste = iter(mots)
+    for m in reste:
+        if m not in ("y", "z"):
+            autres.append(m)
+            continue
+        v = C.lire_nombre(next(reste, None))
+        if v is None or m in ou:
+            return None
+        ou[m] = v
+    return autres, ou
 
 
 def _nouvel_id(doc: Dict) -> int:
     return max([o["id"] for o in doc.get("objets") or ()] + [0]) + 1
 
 
-def _profil(famille: str, taille: float) -> Tuple[Optional[str], Optional[str]]:
-    """(nom du profilé, message) : le nom exact du catalogue, sinon la taille la plus proche proposée."""
+def _sans_blanc(t: str) -> str:
+    return re.sub(r"\s", "", t.lower().replace(",", ".").replace("×", "x"))
+
+
+def _profil(famille: str, nom_tape: str, taille: List[str]) -> Tuple[Optional[str], Optional[str]]:
+    """(nom du profilé, message) : le nom du catalogue tel qu'il est tapé (« hl 1000 a »), ou sa taille dans la famille nommée
+    (« hea 200 », « li 150x90x10 ») ; sinon, pour une taille d'un seul nombre, la plus proche est proposée. (None, None) : ni
+    l'un, ni l'autre."""
     noms = [n for n, p in PR._catalogue().items() if p.get("famille") == famille]
-    t = PH.longueur(taille).replace(PH.FINE, "").replace(" ", "")
-    for n in noms:
-        if n.replace(" ", "").lower() == f"{famille}{t}".replace(" ", "").lower():
-            return n, None
-    proches = sorted(noms, key=lambda n: abs(float((_nombres([n.split(" ")[-1].split("x")[0]]) or [0.0])[0]) - taille))
-    return None, f"« {famille} {t} » n'est pas au catalogue" + (f" : {proches[0]} ?" if proches else "")
+    court = lambda n: n[len(famille):] if n.startswith(famille + " ") else n.split(" ", 1)[-1].replace(" (froid)", "")   # noqa: E731
+    x = C.lire_nombre(taille[0]) if len(taille) == 1 else None
+    t = _sans_blanc(PH.longueur(x) if x is not None else "".join(taille))
+    nom = next((n for n in PR._catalogue() if _sans_blanc(n) == _sans_blanc(nom_tape)), None) or next((n for n in noms if _sans_blanc(court(n)) == t), None)
+    if nom is not None or x is None or not noms:
+        return nom, None
+    proche = min(noms, key=lambda n: abs(float(re.search(r"\d+(?:\.\d+)?", court(n)).group(0)) - x))
+    ecrit = PH.longueur(x).replace(PH.FINE, "").replace(" ", "")                    # (une désignation : « HL 1000 », sans blanc de milliers)
+    return None, f"« {famille} {ecrit} » n'est pas au catalogue : {ecrite(proche)} ?"
 
 
 def executer(document: Dict, texte: str) -> Tuple[Dict, Optional[str], Optional[str]]:
-    """Le document après la commande, la cote à ouvrir ensuite (ou None) et un message (une commande incomprise)."""
+    """Le document après la commande, la cote à ouvrir ensuite (ou None) et un message : la commande se lit mot à mot, et le
+    moindre mot qui n'est pas compris la fait refuser (le document rendu est alors celui qui est venu)."""
     doc = copy.deepcopy(document)
     mots = str(texte or "").strip().lower().replace(PH.MOINS, "-").split()
     if not mots:
         return doc, None, None
+    non = (document, None, f"Commande non comprise : « {texte} »")
+    lu = _positions(mots[1:])
+    if lu is None:
+        return non
+    k, (args, ou) = mots[0], lu
     f = PH.UNITES.get(doc.get("unite", "mm"), PH.UNITES["mm"])[0]
-    k, args = mots[0], mots[1:]
-    nums = [x * f for x in _nombres(args)]
+    pos = [ou.get("y", 0.0) * f, ou.get("z", 0.0) * f]
     i = _nouvel_id(doc)
     objets = doc.setdefault("objets", [])
-    if k == "tube" and len(nums) >= 2:
-        objets.append({"id": i, "role": "plein", "forme": {"type": "tube", "d": nums[0], "t": nums[1]}, "pos": [0.0, 0.0]})
+    nums = [C.lire_nombre(a) for a in args]
+    forme = FORMES.get((k, len(args)))
+    if forme and None not in nums:
+        objets.append({"id": i, "role": "trou" if k == "trou" else "plein", "forme": forme(*[x * f for x in nums]), "pos": pos})
         return doc, None, None
-    if k == "plat" and len(nums) >= 2:
-        objets.append({"id": i, "role": "plein", "forme": {"type": "plat", "b": nums[0], "h": nums[1]}, "pos": [0.0, 0.0]})
-        return doc, None, None
-    if k == "rond" and nums:
-        objets.append({"id": i, "role": "plein", "forme": {"type": "rond", "d": nums[0]}, "pos": [0.0, 0.0]})
-        return doc, None, None
-    if k == "entaille" and nums:
+    if k == "entaille" and len(args) in (1, 2) and nums[0] is not None and not ou:
+        n = None
+        if len(args) == 2:
+            fois = re.fullmatch(r"[x×](\d{1,3})", args[1])
+            n = int(fois.group(1)) if fois else 0
+            if not 2 <= n <= FOIS_MAX:
+                return non
         h = next((o for o in reversed(objets) if o["role"] == "plein" and (o["forme"].get("type") == "tube" or (
             o["forme"].get("type") == "profil" and str(o["forme"].get("famille", "")).startswith("CHS")))), None)
         if h is None:
             return document, None, "Entaille : il faut d'abord un tube."
-        o = {"id": i, "role": "trou", "forme": {"type": "entaille", "hote": h["id"], "angle": 90.0, "largeur": nums[0], "mesure": "arc",
+        o = {"id": i, "role": "trou", "forme": {"type": "entaille", "hote": h["id"], "angle": 90.0, "largeur": nums[0] * f, "mesure": "arc",
                                                  "rayon": "ext", "flancs": "radiaux"}, "cibles": [h["id"]]}
-        x = next((a for a in args if re.fullmatch(r"[x×]\d+", a)), None)
-        if x:
-            n = max(2, min(int(x[1:]), 360))
+        if n is not None:
             o["repeter"] = {"type": "polaire", "n": n, "centre": [0.0, 0.0], "pas": 360.0 / n}
         objets.append(o)
         return doc, None, None
-    if k == "trou" and nums:
-        y, z = _apres(args, "y"), _apres(args, "z")
-        pos = [(y or 0.0) * f, (z or 0.0) * f]
-        dims = [x * f for x in _nombres([a for j, a in enumerate(args) if a not in ("y", "z") and (j == 0 or args[j - 1] not in ("y", "z"))])]
-        forme = {"type": "rect", "b": dims[0], "h": dims[1]} if len(dims) >= 2 else {"type": "rond", "d": dims[0]} if dims else None
-        if forme is None:
-            return document, None, f"Commande non comprise : « {texte} »"
-        objets.append({"id": i, "role": "trou", "forme": forme, "pos": pos})
-        return doc, None, None
-    if k == "coupe" and len(args) >= 2 and args[0] in ("y", "z") and _nombres(args[1:2]):
-        v = _nombres(args[1:2])[0] * f
-        horiz = args[0] == "z"
-        objets.append({"id": i, "role": "coupe", "forme": {"type": "demi_plan", "point": [0.0, v] if horiz else [v, 0.0],
-                                                          "angle": 0.0 if horiz else 90.0, "enleve": "gauche"}})
+    if k == "coupe" and not args and len(ou) == 1:
+        horiz = "z" in ou
+        objets.append({"id": i, "role": "coupe", "forme": {"type": "demi_plan", "point": pos, "angle": 0.0 if horiz else 90.0, "enleve": "gauche"}})
         return doc, None, None
     fam = _familles().get(re.sub(r"[^a-z0-9]", "", k))
-    if fam and nums:
-        nom, msg = _profil(fam, nums[0] / f)
+    if fam and args:
+        nom, msg = _profil(fam, k + "".join(args), args)
         if nom is None:
-            return document, None, msg
-        objets.append({"id": i, "role": "plein", "forme": {"type": "profil", "famille": fam, "nom": nom}, "pos": [0.0, 0.0]})
+            return (document, None, msg) if msg else non
+        objets.append({"id": i, "role": "plein", "forme": {"type": "profil", "famille": PR._catalogue()[nom]["famille"], "nom": nom}, "pos": pos})
         return doc, None, None
-    return document, None, f"Commande non comprise : « {texte} »"
+    return non
 
 
 def _phrase(doc: Dict) -> str:

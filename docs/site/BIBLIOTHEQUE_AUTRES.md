@@ -6,7 +6,7 @@ saisir) et « Calculer » (l'outil des §§ 1 à 8, inchangé). Les §§ 1 à 8 
 base est écrite (une continue rapportait sa plus grande flèche à sa plus grande travée : NON CONSERVATIF, corrigé).*
 *Révision du 24/12/2026 : § 12 — plaques, le moment de torsion et le plus grand moment principal ; § 13 — poutres, une cornière
 libre latéralement fléchit aussi de côté (les deux étaient NON CONSERVATIFS, corrigés) ; § 14 — section quelconque, le contrôle de
-la note d'un tube largement ouvert.*
+la note d'un tube largement ouvert ; § 15 — la ligne de commande se lit mot à mot.*
 
 Demande de l'ingénieur du 11/11/2026 : « créer la bibliothèque « Autres » de Stab Méthodes. Elle doit réunir trois
 outils : 1. Formulaire de RDM (poutres) ; 2. Calcul de plaques ; 3. Calcul des caractéristiques de sections
@@ -641,3 +641,28 @@ formes qui le touchent. Les seuils ne changent pas (10⁻⁴ pour le polygone, 1
 
 **Les contrôles** (`tests/test_rdm_section_operations.py` § 3 et § 4) : le calcul à la main de l'état du constat ; les 46 tubes, seuils
 inchangés ; et le contraire — A, I ou l'un des quatre W faussé exprès de 10⁻³, le contrôle dit « ne tient pas ».
+
+## 15 · Section quelconque : la ligne de commande se lit mot à mot (24/12/2026)
+
+**Le défaut.** La lecture jetait les mots qu'elle ne comprenait pas, sans rien dire. « hea 200 » puis « plat 220 12 z 101 » posait le
+plat à z = 0 (I_y = 3 695 cm⁴ au lieu de 5 502) ; « plat 220 z 101 » posait un plat 220 × 101 ; « coupe y 10 z 20 » ne faisait
+qu'une des deux coupes ; « plat 1_0 1_2 » un plat 10 × 12.
+
+**La règle** (`api_web/biblio_sections_commande.py`) :
+
+- « y … » et « z … » se lisent pour toutes les pièces (tube, plat, rond, profilé) comme pour un trou ;
+- la commande se lit mot à mot : un mot ou un nombre de trop, une cote qui manque, un « y » ou un « z » sans son nombre, une
+  répétition hors de 2 à 360 — « Commande non comprise : « … » », et le document ne change pas ;
+- un nombre se lit comme dans les champs du site (`commun.lire_nombre`) : « 1_0 », « inf » et « nan » sont refusés ;
+- un profilé se nomme par sa taille (« hea 200 ») ou par son nom entier (« hl 1000 a », « chs 168,3x8 ») : chaque complétion
+  proposée s'exécute (avant, 66 des 128 essayées étaient refusées : les creux, les cornières, les HL).
+
+| Commande | Avant | Après |
+|---|---|---|
+| « hea 200 », « plat 220 12 z 101 » | le plat à z = 0 : I_y 3 695 cm⁴, W haut 389 cm³ | à z = 101 : 5 502 cm⁴, 746 cm³ (la main : 5 502 ; 746) |
+| « trou 30 z abc » | percé à z = 0 | refusée |
+| « coupe y 10 z 20 » | une coupe sur deux | refusée |
+| « ipe 300 plat 100 10 » | l'IPE seul | refusée |
+
+**Les contrôles** (`tests/test_api_web_biblio_sections_editeur.py` § 4) : l'état du constat à la main ; les sept commandes, chacune avec
+neuf fins fausses, rendent un message et le même document ; chaque complétion s'exécute ; deux mutations.
