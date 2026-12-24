@@ -703,14 +703,26 @@ r80s = verif("C5", {"profil": "IPE 80", "a_f": 3.0, "ame": False}, {"N": 10.0})
 chk("SOUD-11 · un tube se compare à 2,5 mm (SHS 40×40×2 : dit ; CHS 48,3 × 2,5 : rien) ; IPE 80 : l'âme de 3,8 mm, quand elle est soudée",
     "t = 2 mm < 2,5 mm (profil creux)" in (m6["SHS 40x40x2 (froid)"] or "") and m6["CHS 48.3x2.5"] is None and m6["SHS 100x100x5"] is None
     and "t_w = 3,8 mm < 4 mm" in (mince(r80) or "") and mince(r80s) is None, (m6, mince(r80), mince(r80s)))
-e11, g11 = garde_corps("SHS 40x40x2 (froid)", "angle")
-s11 = soudure(g11)
-carte11 = texte(GW.resultat(e11)["resultat"])
-chk("SOUD-11 · garde-corps, montant SHS 40×40×2 (froid) : dit dans ses avertissements (écran et note), sans changer de taux ni de statut ; un tube de 3 mm, saisi par ses "
-    "dimensions ou pris au catalogue : rien", any("t = 2 mm < 2,5 mm (profil creux)" in m for m in g11["messages"]) and "t = 2 mm < 2,5 mm" in carte11
-    and g11["statut"] == ME.statut(g11["taux_max"]) and pres(s11["taux"], 0.28373, 2e-4)
-    and not any("4 mm" in m or "2,5 mm" in m for s_ in ({"famille": "TUBE", "dims": {"d": 48.3, "t": 3.0}}, "RHS 50x30x3") for m in garde_corps(s_, "angle")[1]["messages"]),
-    (g11["messages"], g11["statut"], s11["taux"], carte11[:300]))
+MINCE = "À vérifier — Soudure : paroi t = 2 mm < 2,5 mm (profil creux) : hors du domaine de l'EN 1993-1-8 (§4.1(1)), voir l'EN 1993-1-3"
+e11, g11 = garde_corps("SHS 40x40x2 (froid)", "angle", smax="500")                      # (5 travées de 420 ; les barreaux gouvernent, à 77,9 %)
+r11 = GW.resultat(e11)
+carte11 = texte(r11["resultat"])
+with pymupdf.open(stream=GN.generer_note(e11), filetype="pdf") as d11:
+    note11 = serre("".join(p.get_text() for p in d11))
+chk("SOUD-11 · garde-corps, montant SHS 40×40×2 (froid), travées de 500 — avant : « Conforme » sans un mot ; après : la réserve, et l'état « attention » là où se lit le résultat "
+    "(moteur, bloc FIXATION et résumé de l'écran, bandeau de la note), sans changer aucun taux", MINCE in g11["messages"] and MINCE in carte11
+    and ME.statut(g11["taux_max"]) == GE.OK and g11["statut"] == g11["fixation"]["statut"] == GE.ATTENTION and pres(g11["taux_max"], 0.77928, 2e-4)
+    and pres(soudure(g11)["taux"], 0.28373 * 420 / 700, 2e-4) and "Conforme, attention · 17" in carte11 and r11["resume"]["statut"] == "Conforme, attention"
+    and serre("CONFORME · ATTENTION") in note11 and serre(MINCE[:60]) in note11, (g11["messages"], g11["statut"], g11["taux_max"], soudure(g11)["taux"], r11["resume"], carte11[-420:]))
+chk("SOUD-11 · garde-corps, un tube de 3 mm, saisi par ses dimensions ou pris au catalogue : rien, « ok »",
+    not any("à vérifier" in m.lower() or x["statut"] != ME.statut(x["taux_max"]) for s_ in ({"famille": "TUBE", "dims": {"d": 48.3, "t": 3.0}}, "RHS 50x30x3")
+            for x in [garde_corps(s_, "angle", smax="500")[1]] for m in x["messages"] + [""]))
+e11, g11 = garde_corps("Plat 80x20", "angle", smax="500", troncons={"n": 1, "l": 60.0})
+r11 = GW.resultat(e11)
+chk("SOUD-11 · l'ensemble n'est jamais dit meilleur que sa fixation : une règle de la soudure violée à faible taux (Plat 80×20, un seul tronçon centré, 37,8 %, "
+    "§4.3.2.2(4)) — avant : fixation « non conforme », ensemble « Conforme » 77,9 % ; après : non conforme", g11["fixation"]["statut"] == g11["statut"] == GE.NOK
+    and pres(g11["taux_max"], 0.77928, 2e-4) and r11["resume"]["statut"] == "Non conforme" and "Non conforme · 38" in texte(r11["resultat"]),
+    (g11["fixation"]["statut"], g11["statut"], g11["taux_max"], r11["resume"], texte(r11["resultat"])[:300]))
 
 
 # ====================================================================== SOUD-17 — les tubes à coins formés à froid
