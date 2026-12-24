@@ -211,7 +211,7 @@ def montant(res: Dict) -> Dict:
     s1, s2 = (v["trib2"], v["trib1"]) if inv else (v["trib1"], v["trib2"])    # la longueur tributaire de chaque direction
     if v.get("forces1") is not None:
         return _montant_remplissage(res, m, v, s1, s2, coin)
-    kR = v.get("kR")                       # sous une main courante continue : la réaction de la poutre continue (k_R·L)
+    kR = v.get("kR")                       # sous une main courante continue : la réaction de la poutre continue (k_R·L ; k_R·s_trib, travées inégales)
     hg, hv = hauteur_console(res, v)       # « H », ou « (H + d_h) » en fixation latérale (Traitement de l'étape 4)
     if v["P1"] > 0 or v["P2"] > 0:
         Qv = {"Q": _s("Q", (ch.get("Q") or 0.0))}
@@ -219,7 +219,7 @@ def montant(res: Dict) -> Dict:
             q1 = ("P", {"P": _s("P", ch["P"])}) if v["P1_q"] > 0 else None
             q2 = ("P", {"P": _s("P", ch["P"])}) if v["P2_q"] > 0 else None
         else:
-            q1 = (("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s("L", v["L_cont"])}) if kR
+            q1 = (("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s(v["kR_sym"], v["L_cont"])}) if kR
                   else ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s("s_trib,1" if coin else "s_trib", s1)})) if v["P1_q"] > 0 else None
             q2 = ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s("s_trib,2", s2)}) if v["P2_q"] > 0 else None
         if ch["mode"] == "P" and not v["P1_Q"]:
@@ -242,7 +242,7 @@ def montant(res: Dict) -> Dict:
         if coin:
             charges.append(Sub("N", "qv*(s1 + s2)/1000", {"qv": _s("q_v", ch["qv"]), "s1": _s("s_trib,1", s1), "s2": _s("s_trib,2", s2)}, v["N"] / 1e3, "kN", 3))
         elif kR:
-            charges.append(Sub("N", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": _s("q_v", ch["qv"]), "L": _s("L", v["L_cont"])}, v["N"] / 1e3, "kN", 3))
+            charges.append(Sub("N", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": _s("q_v", ch["qv"]), "L": _s(v["kR_sym"], v["L_cont"])}, v["N"] / 1e3, "kN", 3))
         else:
             charges.append(Sub("N", "qv*s/1000", {"qv": _s("q_v", ch["qv"]), "s": _s("s_trib", trib)}, v["N"] / 1e3, "kN", 3))
     termes, vals = [], dict(gq)
@@ -473,12 +473,12 @@ def console(res: Dict) -> Dict:
         part = None
         if q > 0:
             part = (("P", {"P": _s("P", ch["P"])}) if ch["mode"] == "P" else
-                    ("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s("L", v["L_cont"])}) if kR else
+                    ("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s(v["kR_sym"], v["L_cont"])}) if kR else
                     ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s(sym_s, s)}))
         return _effort(sym, [part, ("Q", {"Q": _s("Q", ch.get("Q") or 0.0)}) if Q > 0 else None], val / 1e3)
     if base in ("2", "1+2"):
         if kR:
-            charges.append(Sub("R_v", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": _s("q_v", ch["qv"]), "L": _s("L", v["L_cont"])}, v["Rv"] / 1e3, "kN", 3))
+            charges.append(Sub("R_v", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": _s("q_v", ch["qv"]), "L": _s(v["kR_sym"], v["L_cont"])}, v["Rv"] / 1e3, "kN", 3))
         elif coin:
             charges.append(Sub("R_v", "qv*(s1 + s2)/1000", {"qv": _s("q_v", ch["qv"]), "s1": _s("s_trib,1", s1), "s2": _s("s_trib,2", s2)}, v["Rv"] / 1e3, "kN", 3))
         else:

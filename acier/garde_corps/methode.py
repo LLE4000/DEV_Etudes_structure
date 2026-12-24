@@ -55,7 +55,7 @@ SECTIONS: List[Dict] = [
          "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, section et fixation "
          "vérifiées dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q, si elle est prise, agit "
          "au droit du montant, avec P ou à part ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
-         "continue (k_R·q_h·L) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
+         "continue (k_R·q_h·L ; travées inégales : k_R·q_h·s_trib) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
          "basse, ou chaque lisse) : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI).",
          "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue, chargée "
          f"sur les travées les plus défavorables (M = {' / '.join(EC.saisie(COEF_CONTINUE[n][0], dec=4) for n in (2, 3, 4))} qL² pour 2 / 3 / ≥ 4 "

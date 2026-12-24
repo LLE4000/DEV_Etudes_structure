@@ -262,6 +262,39 @@ chk("… au mur, consoles raides : k_f d'appuis rigides (0,00992), écrit dans l
 rB = ET.candidats(eM["cas"][0], "lisse", ["creux"])
 chk("le tableau des profilés suit : le RHS 60x40x4 y est au même taux (105,9 %), et le plus léger proposé tient sous la pire disposition",
     any(c["section"]["nom"] == "RHS 60x40x4" and pres(c["taux"], 1.0589) for c in rB) and ET.plus_leger(rB)["taux"] <= 1.0)
+p2 = saisir(("charges/categorie", "D"), ("geometrie/troncons/0/L", "4000"), ("geometrie/troncons/0/s_max", "2000"), ("methode/fleche_val", "300"), ("lisse/appuis", "continue"))
+b2 = ET.plus_leger(ET.candidats(p2["cas"][0], "lisse", ["creux"]))
+G.choisir_section(p2, "lisse", b2["section"]["nom"])
+chk("… sur des montants aussi (2 travées de 2,00 m, 1 kN/m, L/300 : la flèche de deux appuis) : le plus léger proposé garde son taux une fois posé (au k_f d'appuis rigides : "
+    "RHS 60x40x2.5 proposé à 87 %, vérifié à 123 %)", b2["taux"] <= 1.0 and pres(taux(calcul(p2))["lisse"], b2["taux"], 1e-9), (b2["section"]["nom"], b2["taux"], taux(calcul(p2))["lisse"]))
+
+# Travées INÉGALES (relecture du 24/12/2026) : la main courante est prise sur deux appuis, du côté sûr — ses montants gardaient la demi-somme des entraxes, qui ne l'est pas.
+# À LA MAIN — au mur, 1 800 + 1 600 mm, q_v = 1 kN/m : M₂ = −(1,8³ + 1,6³)/(8·3,4) = −0,365 kN·m ; R₂ = 1,7 + 0,365·(1/1,8 + 1/1,6) = 2,131 kN pour 1,700.
+# Neuf, 1 200 + 1 185 + 1 215 mm : la réaction de M3 = 721,7 N (« Choix de profilé », même poutre) ; f = 721,7·1100³/(3·210000·135 622) = 11,24 mm pour 11 : 102,2 %.
+r2i = calcul(saisir(("lisse/appuis", "continue"), ("geometrie/troncons/0/entraxes", "1200 ; 1185 ; 1215")))
+chk("neuf, « Continue », 1 200 + 1 185 + 1 215 mm : M3 reçoit 600 → 721,7 N, 85,0 → 102,2 %, « nok » comme trois travées de 1 200 (102,0 %)",
+    pres(r2i["montants"][2]["P_h"], 721.7) and pres(taux(r2i)["montant"], 1.0224) and r2i["statut"] == ET.NOK, ([m["P_h"] for m in r2i["montants"]], taux(r2i)["montant"]))
+e2m = saisir(("type", "murale"), ("charges/categorie", "D"), ("charges/qv", "1"), ("lisse/appuis", "continue"), ("geometrie/troncons/0/entraxes", "1800 ; 1600"))
+G.choisir_section(e2m, "console", "Plat 40x10")
+G.choisir_section(e2m, "lisse", "RHS 60x40x4")
+r2m = calcul(e2m)
+chk("murale, 1 kN/m, 1 800 + 1 600 mm, console Plat 40x10 : R_v de C2 1 700 → 2 131 N, soudure 81,4 → 102,0 %, « nok »",
+    pres(r2m["consoles"][1]["Rv"], 2130.9) and pres(taux(r2m)["soudure"], 1.0197, 5e-3) and r2m["statut"] == ET.NOK, (r2m["consoles"][1]["Rv"], taux(r2m)))
+faux, n2 = [], 0
+for L in inegales + [[1200.0, 1185.0, 1215.0], [1800.0, 1600.0], [900.0, 1200.0, 700.0, 1100.0]]:
+    for pas in ([], [("type", "murale")], [("geometrie/forme", "L"), ("geometrie/troncons/1/entraxes", "900 ; 900")]):
+        e = saisir(*pas, ("lisse/appuis", "continue"), ("geometrie/troncons/0/entraxes", " ; ".join(f"{x:g}" for x in L)))
+        r, n2 = calcul(e), n2 + 1
+        R = [L[0] / 2] + pires(L, pas=2)[3][1:-1] + [L[-1] / 2] + ([1.25 * 900, 450] if len(pas) == 2 else [])
+        recus = [m["trib1"] for m in r["montants"] or r["consoles"]]
+        lignes = (NT.FO.montant(r) if r["montants"] else NT.FO.console(r))["subs"]
+        if not (len(recus) == len(R) and all(pres(a, b, 1e-9) for a, b in zip(recus, R)) and all(NT.FO.verifier(s)[0] for s in lignes)
+                and any("sont pas égales" in m and "reçoivent la réaction de la poutre continue" in m for m in r["messages"]) and not any("côté sûr" in m for m in r["messages"])):
+            faux.append((L, pas, recus, R, [m for m in r["messages"] if "égales" in m]))
+chk(f"{n2} mains courantes « Continue » à travées inégales (droites, au mur, en L) : chaque appui intérieur reçoit la plus grande réaction de la poutre continue (trois moments écrits ici), "
+    "les bouts leur demi-travée ; la fenêtre l'écrit k_R·q_h·s_trib et se refait ; le message ne dit plus « côté sûr »", n2 == 18 and not faux
+    and NT.FO.rendre(NT.FO.montant(r2i)["subs"][0]).startswith("P₁ = k_R·q_h·s_trib = 1,203 × 0,5 × 1200/10³") and NT.FO.rendre(NT.FO.montant(r3)["subs"][0]).startswith("P₁ = k_R·q_h·L = 1,2 × 0,5 × 1200/10³"),
+    faux[:1])
 
 # ======================================================================
 print("\n=== 3. La pièce d'angle dans ses deux orientations : le même ouvrage saisi par un bout ou par l'autre (non conservatif, majeur) ===")

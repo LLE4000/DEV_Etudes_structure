@@ -742,7 +742,7 @@ class Note:
             s1, s2 = (v["trib2"], v["trib1"]) if v.get("orientation_inversee") else (v["trib1"], v["trib2"])
             return f"$s_{{trib,1}}$ = {EC.saisie(s1)} mm · $s_{{trib,2}}$ = {EC.saisie(s2)} mm"
         return (f"$s_{{trib}}$ = {EC.saisie(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
-                + (f" (main courante continue : réaction $k_R$·$L$ = {_g(round(v['kR'], 3))} × {EC.saisie(v['L_cont'])} mm)" if v.get("kR") else ""))
+                + (f" (main courante continue : réaction $k_R$·{'$L$' if v['kR_sym'] == 'L' else '$s_{trib}$'} = {_g(round(v['kR'], 3))} × {EC.saisie(v['L_cont'])} mm)" if v.get("kR") else ""))
 
     def main_courante(self, d, fr):
         C = self.C

@@ -93,7 +93,8 @@ mur). La saisie par un bout ou par l'autre rend donc les mêmes taux. Depuis l'a
 courante, posée au droit du montant, s'ajoute à P₁ (« somme ») ou forme un cas à part (« max ») ;
 sous une main courante CONTINUE, un appui intérieur reçoit la réaction de la poutre continue, la
 charge sur les travées les plus défavorables
-(k_R·q·L : 1,25 / 1,20 / 1,223 pour 2 / 3 / 4 travées égales) ; la pression q_r du remplissage
+(k_R·q·L : 1,25 / 1,20 / 1,223 pour 2 / 3 / 4 travées égales ; travées inégales : k_R·q·s_trib, la même réaction rapportée à la
+demi-somme des entraxes) ; la pression q_r du remplissage
 (cas 4) arrive par ses réactions à leur hauteur (barreaux et panneau : la moitié à la main courante,
 la moitié à la lisse basse ; lisses : chacune sa bande). Une extrémité ancrée dans un mur n'a pas de montant : le mur reprend la
 demi-travée, et la note dit l'effort à justifier avec la cheville.
@@ -126,7 +127,8 @@ une lisse intermédiaire est une poutre entre montants ; chacun sous Q_r à mi-p
 q_r × entraxe (cas 4), le pire des deux. Un barreau PLAT posé de champ est aussi vérifié au
 déversement (EN 1993-1-1 §6.3.2.2, courbe d, appuis à fourche, η_LT = σ/(χ_LT·σ_adm) ; audit
 GC-13). La main courante continue se calcule tronçon par tronçon, sur les travées égales d'un
-tronçon (des travées inégales sont prises sur deux appuis) ; elle reprend sa part de q_r. Orientation (version 3.1) : un barreau a sa hauteur h
+tronçon (des travées inégales sont prises sur deux appuis ; leurs montants reçoivent la réaction de la poutre continue) ; elle
+reprend sa part de q_r. Orientation (version 3.1) : un barreau a sa hauteur h
 dans le sens de la poussée (plat de champ : W_el = b·h²/6), une lisse intermédiaire est posée
 h vertical comme la main courante, la poussée horizontale fléchit donc son AXE FAIBLE (W_el,z,
 I_z) — jusqu'à la version 3 elle était prise sur l'axe fort, côté optimiste. Un panneau n'est
@@ -579,15 +581,17 @@ Et les hypothèses que les corrections ont dû prendre, du côté sûr, à confi
    - *contraintes* : la contrainte élastique vraie reste sous σ_adm partout, sauf dans 26 états, tous des ronds pleins Ø12 à Ø20
      sur 0,40 m (113 % au plus, soit 0,75·f_y en service : section de classe 1, l'équilibre suffit) — tous les tubes et tous les
      plats sont donc couverts, quelle que soit leur classe ;
-   - *réaction du montant* : la vraie reste sous celle du module (0,996 fois au plus) ;
+   - *réaction du montant* : la vraie reste sous celle du module pour un montant INTÉRIEUR (0,996 fois au plus) ; aux bouts, elle va
+     jusqu'à deux fois la demi-travée, sans effet : la même section y reste moins chargée qu'à l'intérieur ;
    - *flèche* : l'équilibre n'y dit rien. Avec le k_f d'appuis rigides, 3 309 états acceptés dépassaient leur limite (117 % au
      plus : Plat 70x6, 2 travées de 0,40 m). Sur des montants, la flèche se prend donc comme sur deux appuis (5/384) : plus
      aucun état accepté ne dépasse sa limite (88 % au plus).
    Réserver l'option à la murale aurait rendu aux montants d'une main courante continue la demi-somme des entraxes, moins que
    leur vraie réaction (1,03 à 1,14·q·L) : la faute de GC-06. Au défaut (4 × 900 mm), la main courante porte en réalité 74 400
    N·mm (0,184·q·L²) quand le module en écrit 48 800 : 12 % de sa résistance au lieu de 8 %.
-10. **Travées inégales en continue (GC-07)** : prises sur deux appuis (côté sûr) plutôt que résolues par les trois
-    moments. *Décision* : la résolution exacte, si l'option sert.
+10. **Travées inégales en continue (GC-07)** : la MAIN COURANTE est prise sur deux appuis (q·L²/8, du côté sûr) plutôt que résolue par
+    les trois moments. Ses montants et ses consoles reçoivent la réaction de la poutre continue (24/12/2026, § 12.1 : ils gardaient la
+    demi-somme des entraxes, 1,17 à 1,33 fois trop peu). *Décision* : la résolution exacte de la main courante, si l'option sert.
 11. **Pince des chevilles (GC-09)** : 1,2·d₀ pour la platine d'acier, d₀ tiré du nom de la cheville (§ 13 ; d₀ = 14 mm
     quel que soit le nom, que ce point disait « du côté sûr », ne l'était plus dès M16) ; la distance au bord du BÉTON
     (c_min de l'ETA) n'est pas contrôlée. *Décision* : un champ c_min.
@@ -684,6 +688,7 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 |---|---|---|
 | Charge négative | q_h, q_v, Q, P, Q_r, q_r négatives sont REFUSÉES par leur nom, à la saisie et au calcul d'un fichier (`etat.POSITIFS_OU_NULS`) ; `charges.normaliser` ne les ramène plus à 0. La même règle pour la longueur d'un tronçon (un tronçon de L < 0 disparaissait), le renfort d'une soudure, N_Rd et V_Rd. Un coefficient de sécurité inférieur à 1 est accepté, et dit | catégorie D, « valeur libre », q_h = −1 : 127 % « Non conforme » → 78 % « Conforme », le champ gardant « −1 » → refus « la charge q_h = −1 kN/m — la valeur ne peut pas être négative » ; γ_adm = 0,15 : « Conforme » 64 % sans un mot → « À vérifier — γ_adm = 0,15 : coefficient inférieur à 1 » |
 | Main courante « Continue » | la charge se pose sur les travées LES PLUS DÉFAVORABLES (action variable libre : EN 1991-1-1 §2.2(1), EN 1990 §1.5.3.9), et non sur toutes à la fois : coefficients et réactions du § 2 (`membres.COEF_CONTINUE`, `membres.reactions_continue`) ; sur des montants, la flèche est celle de deux appuis (§ 10.2, point 9). La note, la méthode et l'aide du champ le disent. « Choix de profilé » prenait déjà cette disposition : la même poutre y donne le même moment | neuf, 3 travées de 1 200 mm : montant 93,5 % « Conforme » → 102,0 % « Non conforme » (R = 1,10 → 1,20·q·L) ; murale, foules, 3 × 2,00 m, RHS 60x40x4 : main courante 91,0 % « Conforme » → 105,9 %, flèche 9,3 → 13,3 mm ; neuf, 4 × 900 : montant 72,8 → 78,0 %. 1 200 états tirés : seuls ceux en « Continue » bougent, tous vers le haut |
+| … à travées INÉGALES (relecture du 24/12/2026) | la main courante y est prise sur deux appuis, du côté sûr ; ses montants et ses consoles, eux, gardaient la demi-somme des entraxes, qui ne l'est pas : chaque appui intérieur reçoit la plus grande réaction de la poutre continue, travées égales ou non (`etat.montants_portes`, écrite k_R·q·s_trib). Le message le dit, il ne dit plus « côté sûr » | 1 200 + 1 185 + 1 215 mm : M3 600 → 722 N, 85,0 % → 102,2 % « Non conforme » (trois travées de 1 200 : 102,0 %) ; murale, 1 kN/m, 1 800 + 1 600, console Plat 40x10 : R_v 1 700 → 2 131 N, soudure 81,4 → 102,0 % |
 | Pièce d'angle (L, U) | vérifiée dans ses DEUX orientations, la pire gardée (§ 2) : la console d'angle — section, soudure, platine, ancrages —, la soudure d'un montant ni carré ni rond, la platine latérale ; avant, seule la section du montant l'était, et le même ouvrage saisi par l'autre bout changeait de verdict (`etat.verifier_console`, `etat._orientations`). La console d'angle écrit sa part latérale (R_h,2, M₂, V₂, f₂) | murale en L 1 200 + 600, foules, Plat 50x10 : console 71,2 % « Conforme » (saisie dans ce sens) ou 139,1 % « Non conforme » (dans l'autre) → 139,1 % dans les deux ; montants RHS 60x40x4 en L 1 550 + 600, 1 kN/m : soudure 91,1 ou 101,3 % → 101,3 %. 1 200 états tirés : 70 bougent, tous des angles, tous vers le haut |
 | « Soudé » sur un plat existant | le plat et ses ancrages, que le module ne calcule pas, sont DITS à vérifier (écran, bloc ANCRAGE et conclusion de la note, « Hors périmètre » de la méthode), avec les efforts N, V, M qu'ils reçoivent (`etat._fixation`, clé `reste`). La règle GC-E01 / GC-E05 (« ancrage » vérifié seulement si toutes ses pièces le sont) vaut pour toutes les fixations, au mur aussi ; une console scellée le dit dans la conclusion | neuf, « Soudé » : aucun message, « montant, main courante, barreaux et ancrage vérifiés » → « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) » ; N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant. Aucun taux ne change |
 | Câbles tendus | « câbles » sort du nom du type et de la note : la tension de câbles tire sur les montants d'extrémité et d'angle, ce que le module ne calcule pas. L'aide des types « panneau » et « lisses » dit « câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité » (`types.CABLES`). Une note enregistrée s'ouvre sans changement | « panneau (verre, tôle, câbles) » → « panneau (verre, tôle) » ; 10 câbles à 1 kN sur le RHS 50x30x3 du défaut : 1 389 N/mm², 887 %, quand l'écran disait « Conforme » 64 % sans un mot. Aucun taux ne change |

@@ -278,7 +278,7 @@ def verifier_montant(sec: Dict, ch: Dict, m: Dict, H: float, meth: Dict, fy: flo
         if meilleur is None or v["taux_max"] > meilleur["taux_max"]:
             meilleur = v
     meilleur.update({"nom": m["nom"], "coin": m["coin"], "trib1": m["trib1"], "trib2": m["trib2"], "x": m["x"], "H": H, "cas_taux": cas_taux,
-                     "P_h": p["P1"], "P_h2": p["P2"], "N_v": p["N"], "efforts_pied": pied, "kR": m.get("kR"), "L_cont": m.get("L_cont"),
+                     "P_h": p["P1"], "P_h2": p["P2"], "N_v": p["N"], "efforts_pied": pied, "kR": m.get("kR"), "kR_sym": m.get("kR_sym"), "L_cont": m.get("L_cont"),
                      "trib1_geo": m.get("trib1_geo", m["trib1"])})
     return meilleur
 
@@ -406,7 +406,7 @@ def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: flo
                      "Rv": Rv, "Rh": meilleur["Rh_cas"] if meilleur["cas_charge"] != "2" else Rh1,
                      "Rh_q": meilleur["Rh_q"] if meilleur["cas_charge"] != "2" else Rh1,
                      "Rh2": meilleur["P2"] if meilleur["cas_charge"] != "2" else Rh2, "e": e, "H": e, "cas_taux": cas_taux,
-                     "efforts_fixation": pied, "kR": m.get("kR"), "L_cont": m.get("L_cont"), "trib1_geo": m.get("trib1_geo", m["trib1"])})
+                     "efforts_fixation": pied, "kR": m.get("kR"), "kR_sym": m.get("kR_sym"), "L_cont": m.get("L_cont"), "trib1_geo": m.get("trib1_geo", m["trib1"])})
     return meilleur
 
 
@@ -619,25 +619,27 @@ def travees_main_courante(ana: Dict, appuis: str) -> List[Tuple[float, int, str,
 
 def montants_portes(ana: Dict, appuis: str) -> List[Dict]:
     """Les montants (ou les consoles) avec la longueur de main courante qu'ils portent : la longueur tributaire (demi-somme
-    des entraxes voisins, la réaction d'une poutre sur deux appuis) ; sous une main courante CONTINUE (travées égales d'un
-    tronçon, deux au moins), la réaction de la poutre continue sur chaque appui INTÉRIEUR quand elle la dépasse
+    des entraxes voisins, la réaction d'une poutre sur deux appuis) ; sous une main courante CONTINUE (deux travées au moins),
+    la réaction de la poutre continue sur chaque appui INTÉRIEUR quand elle la dépasse
     (``membres.reactions_continue`` : 1,25 / 1,20 / 1,223·L… la charge sur les travées les plus défavorables — audit du
     28/11/2026, GC-06 : l'option prenait le moment
-    réduit de la continuité sans sa réaction plus forte). Les extrémités et les angles gardent la demi-travée (la poutre
-    continue leur en donne moins : du côté sûr). ``trib1_geo`` : la longueur tributaire, ``kR`` : la réaction / L."""
+    réduit de la continuité sans sa réaction plus forte). Travées égales ou NON (relecture du 24/12/2026 : 1 200, 1 185 et 1 215 mm
+    rendaient la demi-somme, 85 % au lieu de 102 % — « côté sûr » n'était vrai que pour la main courante). Les extrémités et les
+    angles gardent la demi-travée (la poutre continue leur en donne moins : du côté sûr). ``trib1_geo`` : la longueur tributaire,
+    ``kR`` : la réaction / la longueur tributaire, qui est L (``kR_sym``) quand les travées sont égales."""
     ms = [dict(m) for m in ana["montants"]]
     if appuis != "continue":
         return ms
     x0 = 0.0
     for i, ent in enumerate(ana["entraxes"]):
-        if len(ent) >= 2 and _egales(ent):
-            s, R = ent[0], ME.reactions_continue(ent)
-            for m in ms:
-                if m["troncon"] != i or m["coin"]:
-                    continue
-                j = int(round((m["x"] - x0) / s))
-                if 0 < j < len(ent) and abs(m["x"] - x0 - j * s) <= 1e-6 * max(1.0, s) and R[j] > m["trib1"] + 1e-9:
-                    m.update({"trib1_geo": m["trib1"], "trib1": R[j], "kR": R[j] / s, "L_cont": s})
+        if len(ent) >= 2:
+            R = ME.reactions_continue(ent)
+            for j in range(1, len(ent)):                                # l'appui intérieur j, à son abscisse
+                x = x0 + sum(ent[:j])
+                m = next((m for m in ms if m["troncon"] == i and not m["coin"] and abs(m["x"] - x) <= 1e-6 * max(1.0, ent[j])), None)
+                if m is not None and R[j] > m["trib1"] + 1e-9:
+                    m.update({"trib1_geo": m["trib1"], "trib1": R[j], "kR": R[j] / m["trib1"], "L_cont": m["trib1"],
+                              "kR_sym": "L" if _egales(ent) else "s_trib"})
                     m["trib"] = m["trib1"] + m["trib2"]
         x0 += sum(ent)
     return ms
@@ -786,8 +788,8 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         if vl is None or v_i["taux_max"] > vl["taux_max"]:
             vl, L_l, n_l, ap_l = v_i, L_i, n_i, ap_i
     if appuis == "continue" and any(n_i >= 2 and ap_i == "deux" for _L, n_i, ap_i, _i in travees_main_courante(ana, appuis)):
-        out["messages"].append("Main courante continue : les travées d'un tronçon ne sont pas égales — ce tronçon est calculé sur deux appuis "
-                               "(les coefficients des tables valent pour des travées égales ; côté sûr)")
+        out["messages"].append("Main courante continue : les travées d'un tronçon ne sont pas égales — elle y est calculée sur deux appuis, "
+                               f"et ses {'consoles' if systeme == 'mur' else 'montants'} reçoivent la réaction de la poutre continue")
     out["lisse"] = {"section": sec_lisse, "verif": vl, "L": L_l, "appuis": ap_l, "n_travees": n_l, "appuis_saisi": appuis,
                     "role": "principal" if systeme == "mur" or sans else "secondaire"}
     elements.append(("lisse", f"Main courante · {ecrite(sec_lisse['nom'])} · portée {metres(L_l / 1000)} m, {ME.APPUIS[ap_l]}", vl["taux_max"], vl["critere"], vl))

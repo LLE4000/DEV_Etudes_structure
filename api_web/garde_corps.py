@@ -356,7 +356,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
            # (audit du 28/11/2026, GC-E11) le modèle de la main courante, celui de l'écran Streamlit : un fichier « continue »
            # se calculait continu sur le site sans qu'on le voie, et sans retour possible à deux appuis
            + L("Main courante", C.segments(["lisse", "appuis"], cas["lisse"].get("appuis", "deux"), [("deux", "2 appuis"), ("continue", "Continue")]), full=True,
-               aide="Continue : travées égales d'un tronçon, la charge sur les plus défavorables ; les montants intérieurs reçoivent la réaction de la poutre continue."))
+               aide="Continue : la charge sur les travées les plus défavorables d'un tronçon ; les montants intérieurs reçoivent la réaction de la poutre "
+                    "continue. Travées inégales : la main courante elle-même reste sur deux appuis."))
     if geo.get("sans_montant"):
         s2 += C.aide("Sans montant : la main courante porte de mur à mur (les deux bouts ancrés, une seule travée).")
     # 3 · le remplissage
