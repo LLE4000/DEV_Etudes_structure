@@ -404,7 +404,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
     nivs = [_niv(_taux(x)) for x in resultats]
-    niv = next((n for n in ("x", "r", "f") if n in nivs), C.niveau(t))
+    niv = C.pire_niveau(nivs)
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
             "gouvernant": f"{etat['barres'][i].get('nom') or 'Barre'} · {_nom(resultats[i]['profil'])} · {_gov_txt(resultats[i])}"}
 
@@ -723,7 +723,7 @@ def resultat(etat: Dict) -> Dict:
     pied = C.infos((f'Masse de la barre · {C.fr(p["masse"], 1)} kg/m × {_L(b["L"])} m', f'{C.fr(p["masse"] * b["L"], 0)}{C.NBSP}kg'))
     # le statut de la NOTE (dès deux barres) : le moins bon de ses éléments ; seule, le verdict le dit déjà
     nivs = [_niv(_taux(x)) for x in resultats]
-    statut = C.statut(next((n_ for n_ in ("x", "r", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(nivs)) if len(resultats) > 1 else ""
     return {"resultat": f'<div class="pbody">{corps}{pied}</div>', "volets": volets, "vues": vues, "phrase": "", "statut_html": statut,
             "resume": resume_note(etat, resultats), "donnees": arbre(etat, r), "elements": elements(etat, resultats)}
 

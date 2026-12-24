@@ -836,22 +836,14 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
 
 
 def resume_note(etat: Dict, synth: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : sa fondation la plus chargée face à la limite. Une fondation sans réaction (le poids propre
-    seul) n'a pas de taux : la note est alors « Données incomplètes », jamais « Conforme » ; un calcul impossible passe
-    devant tout."""
-    def nom(i):
-        return etat["fondations"][i].get("nom") or "Fondation"
-    for niv in ("x", "n"):
-        i = next((i for i, s in enumerate(synth) if s["niveau"] == niv), None)
-        if i is not None:
-            return {"taux": None, "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": f"{nom(i)} · {synth[i]['phrase']}"}
-    t, i = max(((s["taux"], -i) for i, s in enumerate(synth)))     # à taux égal, la première de la note
-    i = -i
-    niv = C.niveau(t)
-    j = next((j for j, s in enumerate(synth) if s["niveau"] == "v"), None)
-    if niv in ("p", "f") and j is not None:                        # (une bande « à vérifier » : jamais « Conforme »)
-        return {"taux": C.pct(t), "niveau": "v", "statut": C.STATUTS["v"][1], "gouvernant": f"{nom(j)} · {synth[j]['phrase']}"}
-    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": f"{nom(i)} · {synth[i]['phrase']}"}
+    """Le résumé de la NOTE : la PIRE de ses fondations (``C.pire_niveau``), la plus chargée à niveau égal, et le taux de la plus
+    chargée. Une fondation sans réaction (le poids propre seul) n'a pas de taux : la note est alors « Données incomplètes »,
+    jamais « Conforme » ; un calcul impossible passe devant tout."""
+    niv = C.pire_niveau(s["niveau"] for s in synth)
+    _, i = max((s["taux"] or 0.0, -i) for i, s in enumerate(synth) if s["niveau"] == niv)      # à taux égal, la première de la note
+    t = None if niv in ("x", "n") else max(s["taux"] or 0.0 for s in synth)
+    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
+            "gouvernant": f"{etat['fondations'][-i].get('nom') or 'Fondation'} · {synth[-i]['phrase']}"}
 
 
 def arbre(etat: Dict, calc: Dict, s: Dict, carnet: List[Dict]) -> str:
@@ -894,8 +886,7 @@ def resultat(etat: Dict) -> Dict:
     vues = [{"cle": "plan", "titre": "Plan", "court": "Plan", "entete": SR.entete(el, calc, s), "echelle": False, "svg": svg}]
     # (le résumé de la note et sa pastille : le sol ET les armatures de chaque fondation)
     synth_note = [synthese_note(f, calc if i == etat["actif"] else calculer(f), x) for i, (f, x) in enumerate(zip(etat["fondations"], synth))]
-    nivs = [x["niveau"] for x in synth_note]
-    statut = C.statut(next((n for n in ("x", "r", "n", "v", "f") if n in nivs), "p")) if len(synth) > 1 else ""
+    statut = C.statut(C.pire_niveau(x["niveau"] for x in synth_note)) if len(synth) > 1 else ""
     return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, synth_note),
             "donnees": donnees, "elements": ""}
 

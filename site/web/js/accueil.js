@@ -123,11 +123,11 @@ export function ouvrirAccueil(hote, ctx) {
     $("#recentes").innerHTML = rec.length ? rec.map((n) => {
       const r = n.resume || {};
       // le taux est déjà arrondi par le moteur : on l'écrit à la française (63,7 et non 63.7) ; « > 999 % » au-delà
-      const tx = texteTaux(r.taux);
+      const etat = N.etatSansVerdict(r), tx = etat || texteTaux(r.taux);
       // (une saisie s'enregistre encore : ni l'ancien taux, ni sa pastille — la pastille neutre le dit)
       const vol = enCours(n.id);
       const chip = vol ? `<span class="chip c et-enr-chip" title="La dernière saisie de cette note s'enregistre">${TEXTE_ENREGISTREMENT}</span>`
-        : tx.texte ? `<span class="chip ${esc(r.niveau)}"${tx.titre ? ` title="${esc(tx.titre)}"` : ""}>${esc(tx.texte)}</span>` : "";
+        : tx.texte ? `<span class="chip ${etat ? "c" : esc(r.niveau)}"${tx.titre ? ` title="${esc(tx.titre)}"` : ""}>${esc(tx.texte)}</span>` : "";
       const lieu = [n.chantier, n.dossier].filter(Boolean).join(" › ") || "Sans projet";
       // la pastille de qui y a travaillé en dernier (rien tant que personne ne s'est présenté)
       const par = n.par || n.auteur ? E.pastille(n.par || n.auteur, "sm") : "";

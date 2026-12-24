@@ -205,8 +205,10 @@ défauts, premier repère libre « A2… » — `projet.repere_libre`), Copier (
 l'original, ouverte), Supprimer (jamais le dernier). Un assemblage neuf a les valeurs de « Créer » de la page projet
 (`entrees.defaults()` mis en forme des widgets — un pied de poteau neuf s'ouvre donc sur le calcul à la main, comme
 dans Streamlit ; ce n'est PAS la lecture d'un fichier vide, que `charger_json` lit comme un fichier d'avant le calcul
-à la main). Le résumé de la note est son assemblage le plus chargé (un assemblage non conforme sous 100 % passe
-devant). Changer de configuration repart des valeurs par défaut et garde le repère, le cartouche, la visserie et les
+à la main). Le résumé de la note a le niveau du PIRE de ses assemblages — impossible, à compléter, non conforme (même sous
+100 %), à vérifier —, le nomme, et garde le taux du plus chargé (24/12/2026 : `C.pire_niveau`, la règle de tous les modules,
+docs/site/MODULES_SITE.md § 3 ; avant, un assemblage sans taux ou « à vérifier » laissait la note « Conforme 80 % »).
+Changer de configuration repart des valeurs par défaut et garde le repère, le cartouche, la visserie et les
 saisies qui gardent leur SENS (`assemblages.GARDEES` : profilés, grugeage, boulon et classe, efforts et nature de
 N<sub>Ed</sub>, coefficients, prédimensionnement ; dans la famille poutre–poteau, le cas d'appui et le jeu latéral) —
 jamais la géométrie de la pièce (la largeur d'un plat d'âme, 100 mm, donnerait à une platine d'about une pince e₂ de

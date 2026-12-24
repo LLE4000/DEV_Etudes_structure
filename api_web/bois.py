@@ -387,6 +387,9 @@ def _niv(v: Dict) -> str:
 
 
 def _niv_res(r: Dict) -> str:
+    """La couleur d'une poutre ; « x » (calcul impossible) sans résultat (``_calculer``)."""
+    if "taux_max" not in r:
+        return "x"
     return "r" if r["statut"] == MO.NOK else C.niveau(r["taux_max"])
 
 
@@ -570,13 +573,13 @@ def _calculer(p: Dict) -> Dict:
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE (l'accueil, la liste des notes) : sa poutre la plus chargée."""
+    """Le résumé de la NOTE (l'accueil, la liste des notes) : sa poutre la plus chargée, le niveau de la pire (``C.pire_niveau``)."""
     vals = [(x["taux_max"], i) for i, x in enumerate(resultats) if "taux_max" in x]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
     x = resultats[i]
-    niv = _niv_res(x)
+    niv = C.pire_niveau(map(_niv_res, resultats))
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
             "gouvernant": f"{etat['poutres'][i].get('nom') or 'Poutre'} · {COURTS[x['gouvernant']['cle']].lower()}"}
 
@@ -859,8 +862,7 @@ def resultat(etat: Dict) -> Dict:
     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos`` ; la masse de la pièce ne se lit que là)
     pied = C.infos((f'Masse · {C.qte(geo["longueur"] / 1000, "m", 2)} de pièce',
                     f'{C.qte(r["masse"], "kg", 1)} · {C.qte(r["masse_lineique"], "kg/m", 2)}'), ("Poids propre", pp))
-    nivs = [_niv_res(x) if "taux_max" in x else "x" for x in resultats]
-    statut = C.statut(next((n for n in ("x", "r") if n in nivs), max(nivs, key=lambda n: {"p": 0, "f": 1}.get(n, 0)))) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(map(_niv_res, resultats))) if len(resultats) > 1 else ""
     corps = (f'<div class="pbody">{tete}{"".join(C.message(C.esc(a)) for a in avis)}{_verdict(r)}<div class="et-blocs">{_blocs(r, leger)}</div>'
              f'{messages}{_hypotheses_html(r)}{pied}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"bo{etat['actif']}"),

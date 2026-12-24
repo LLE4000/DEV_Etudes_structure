@@ -979,8 +979,8 @@ def _resume_k(f: Dict, c: Dict) -> str:
 def resume_note(etat: Dict, calculs: List[Dict]) -> Dict:
     """Le résumé de la NOTE : une consultation (pas de taux) ; « à compléter » ou « calcul impossible » dès qu'une
     fondation l'est, la fondation nommée."""
-    ordre = {"x": 0, "c": 1, "i": 2}
-    i = min(range(len(calculs)), key=lambda j: (ordre.get(calculs[j]["niveau"], 2), j != etat["actif"]))
+    niv = C.pire_niveau(x["niveau"] for x in calculs)
+    i = min(range(len(calculs)), key=lambda j: (calculs[j]["niveau"] != niv, j != etat["actif"]))
     f, c = etat["fondations"][i], calculs[i]
     pos = ""
     if c["mode"] in ("cpt", "profil") and c["k"]:
@@ -2136,8 +2136,7 @@ def resultat(etat: Dict) -> Dict:
     #  dernier message du résultat, une seule fois)
     pied = ""
     # le statut de la NOTE (dès deux fondations) : le moins bon de ses éléments ; seule, le résultat le dit déjà
-    ordre = {"x": 0, "c": 1, "i": 2}
-    statut = C.statut(min((x["niveau"] for x in calculs), key=lambda n: ordre.get(n, 2))) if len(calculs) > 1 else ""
+    statut = C.statut(C.pire_niveau(x["niveau"] for x in calculs)) if len(calculs) > 1 else ""
     return {"resultat": f'<div class="pbody">{tete}{html}{C.message(PIED)}</div>{pied}', "volets": volets, "vues": vues, "phrase": "",
             "statut_html": statut, "resume": resume_note(etat, calculs), "donnees": arbre(etat, c, calculs),
             "elements": elements(etat, calculs)}

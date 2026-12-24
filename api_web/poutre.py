@@ -1200,8 +1200,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     i = max(gouv, key=lambda k: (_cle_gouv(gouv[k][1]), k))          # (à égalité, la dernière : comme avant)
     r = resultats[i]
     s_g, v_g = gouv[i]
-    nivs = [_niveau_note(x) for x in resultats]
-    niv = next((n for n in ("x", "r", "n", "v") if n in nivs), _niveau_note(r))
+    niv = C.pire_niveau(map(_niveau_note, resultats))
     quoi = f"section {s_g['nom']} · {v_g['nom']}"
     if v_g["etat"] != MO.NOK:
         # aucune vérification non conforme : une section l'est-elle par ses dispositions ?
@@ -1528,18 +1527,13 @@ def resultat(etat: Dict) -> Dict:
         volets += _ta_volets(ta, p, nom_p)
     pied = ""                                     # (25/11/2026 : plus de cadre au pied du résultat — ``commun.infos``)
     # l'état de la NOTE (toutes ses poutres) dans l'en-tête du panneau : utile dès deux poutres ; seule, chaque section dit le sien
-    statut = C.statut(_niveau_note_note(resultats)) if len(etat["poutres"]) > 1 else ""
+    statut = C.statut(C.pire_niveau(map(_niveau_note, resultats))) if len(etat["poutres"]) > 1 else ""
     fiches_ = etat.get("fiches") or []
     # sous les blocs, ce que le calcul ne vérifie pas, en une phrase (la même que la dalle coulée en place, E15)
     return {"resultat": f'<div class="pbody">{tete}<div class="et-blocs">{blocs}</div>{messages}{C.aide(NON_VERIFIEES_POUTRE)}</div>{pied}',
             "volets": volets,
             "vues": _vues(p, r) + FI.vues(fiches_), "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
             "donnees": arbre(etat, r, [_niveau_note(x) for x in resultats]) + FI.bloc(fiches_), "elements": elements(etat, resultats)}
-
-
-def _niveau_note_note(resultats: List[Dict]) -> str:
-    nivs = [_niveau_note(x) for x in resultats]
-    return next((n for n in ("x", "r", "n", "v") if n in nivs), max(nivs, key=lambda n: {"p": 0, "f": 1}.get(n, 0)))
 
 
 # ------------------------------------------------------------------ la bibliothèque de la note (docs/site/BIBLIOTHEQUES.md § 2.4, § 2.5)
