@@ -419,7 +419,7 @@ def plan(ctx: Dict) -> Tuple[str, Dict, Dict]:
         if v.sens == 1:
             a(f'<line x1="{OX}" y1="{y_ligne:.0f}" x2="{OX + v.W:.0f}" y2="{y_ligne:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(f'<g class="ed" data-key="L" data-sym="L"><title>Portée : clic pour saisir (mm)</title>'
-              f'<rect x="{OX + v.W / 2 - 700:.0f}" y="{OY - 680}" width="1400" height="300" fill="white" opacity="0"/>'
+              f'<rect x="{OX + v.W / 2 - 700 * k:.0f}" y="{y_haut - 210 * k:.0f}" width="{1400 * k:.0f}" height="{300 * k:.0f}" fill="white" opacity="0"/>'
               + _texte(OX + v.W / 2, y_haut, f"L = {EC.saisie(v.L, 2)} m", fs, "#374151", "middle") + '</g>')
             a(f'<line x1="{x_cote:.0f}" y1="{OY}" x2="{x_cote:.0f}" y2="{OY + v.H:.0f}" stroke="#374151" stroke-width="1" marker-start="url(#chp_tk)" marker-end="url(#chp_tk)" {NS}/>')
             a(f'<text transform="translate({x_texte:.0f} {OY + v.H / 2:.0f}) rotate(-90)" font-size="{fs}" fill="#374151" text-anchor="middle">{ctx["cote_largeur"]}</text>')

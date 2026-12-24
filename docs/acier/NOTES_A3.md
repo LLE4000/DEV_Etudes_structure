@@ -791,7 +791,7 @@ du 19/12/2026) et la règle « jamais a < a » d'`acier.formats.f_ecart`.
 
 ## Lot du 23/12/2026 (lot DH, étape 5, E2) : les étiquettes d'un dessin, rangées ensemble à leur taille finale
 
-Décision du bureau du 23/12/2026 pour les dessins des notes : « Textes lisibles à l'impression, placés sans chevauchement ».
+Décision du bureau du 19/12/2026 pour les dessins des notes : « Textes lisibles à l'impression, placés sans chevauchement ».
 
 - **Le défaut.** Chaque schéma posait ses étiquettes une à une, à leur place d'écran, sans les connaître toutes ; la note
   grandissait les plus petites APRÈS les avoir posées (jamais sous 6 pt), et une pièce peinte après une étiquette la

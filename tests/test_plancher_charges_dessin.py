@@ -138,6 +138,15 @@ def main():
     chk("chaque appui, charge, filière et engin a son nom sur le plan", not absents, absents[:8])
     svg = DS.plan(next(c for c in ecran if c["L"] == 14.5 and c.get("sens", 1) == 1))[0]
     chk("14,5 m, seize éléments : « flexion » entière à droite des taux", sum(t == "flexion" for t, _f, _b in boites(svg)) == 16, svg[:200])
+    # (la portée se saisit au clic : sa zone, invisible, suit son texte — à la taille du téléphone, elle restait à la place du PC)
+    zone = re.compile(r'data-key="L".*?<rect x="[-\d.]+" y="([-\d.]+)" width="[\d.]+" height="([\d.]+)"[^>]*/><text x="[-\d.]+" y="([-\d.]+)" font-size="([\d.]+)"', re.S)
+    loin, vues = [], 0
+    for ctx in (c for c in ecran if c.get("sens", 1) == 1):
+        for t in (0.0, 400.0, 900.0):
+            for y, h, base, fs in ([float(x) for x in m] for m in zone.findall(DS.plan({**ctx, "texte": t})[0])):
+                vues += 1
+                loin += [(t, y, h, base, fs)] if not (y <= base - 0.72 * fs and base <= y + h) else []
+    chk(f"la zone où la portée se saisit couvre la hauteur de son texte, à toute taille ({vues} plans)", vues >= 20 and not loin, loin[:4])
     petits, ko, n = [], {}, 0
     for quoi, ctxs in (("écran", ecran), ("note", note)):
         for i, ctx in enumerate(ctxs):

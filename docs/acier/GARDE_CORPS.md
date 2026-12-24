@@ -607,7 +607,7 @@ ci-dessous).
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
 
-## 12 · Lot DH, étape 5 — les dessins de la note, lisibles à l'impression (décision du bureau du 23/12/2026)
+## 12 · Lot DH, étape 5 — les dessins de la note, lisibles à l'impression (décision du bureau du 19/12/2026)
 
 « Textes lisibles à l'impression, placés sans chevauchement. » Aucun calcul, aucun taux ne change : la place et la taille des
 dessins, et l'écriture de leurs symboles.
@@ -631,7 +631,8 @@ dessins, et l'écriture de leurs symboles.
 7. **À l'écran**, les vues gardent leur dessin ; deux étiquettes qui s'y touchaient (« b 30 » sur « P » en fixation latérale, une
    chaîne d'entraxes sur « L = 12300 ») se dégagent par la même passe. Aucun trait ne barre plus le nom d'une charge : la cote e_b
    se prend entre deux barreaux dont les attaches montent à l'écart des noms, et « q_h », « q_v » s'écrivent sur la première charge
-   que ni le repère A-A ni l'axe d'un angle ne traverse.
+   que ni le repère A-A ni l'axe d'un angle ne traverse. Un écran étroit compose ses vues sur le même papier que la note ; il n'a pas
+   son tableau CHARGES à côté : `Papier(…, page=False)` écrit sous la vue les valeurs des charges et la règle des cas.
 8. **Les contrôles** : `tests/test_garde_corps_schemas.py` § 9 bis (chaque vue sur son papier : la taille, aucun
    chevauchement), `tests/test_garde_corps_note.py` (6 pt au moins, lus sur le PDF), la grille regelée une fois (son en-tête dit
    la raison et la date), `tests/test_etiquettes.py`.

@@ -209,7 +209,7 @@ node site/web/verifier_site.js http://127.0.0.1:8813 /tmp/captures_plancher modu
 
 ## 8. Les dessins, lisibles à toute taille (lot DH, étape 5, 23/12/2026)
 
-Décision du bureau du 23/12/2026 : « Textes lisibles à l'impression, placés sans chevauchement ». `plancher/charges/dessin.py`
+Décision du bureau du 19/12/2026 : « Textes lisibles à l'impression, placés sans chevauchement ». `plancher/charges/dessin.py`
 sert l'écran et la note.
 
 - **Le plan** range ses étiquettes ENSEMBLE, après toutes ses formes (`_Etiquettes`, la règle commune `rdm/placement.py`) :

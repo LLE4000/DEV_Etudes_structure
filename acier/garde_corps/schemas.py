@@ -1105,6 +1105,7 @@ REFUS_PLAN: List[str] = []
 
 
 def plan(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessin:
+    """La vue en plan : la ligne, ses montants et leurs noms contre eux, les charges perpendiculaires, le repère de la coupe."""
     geo = res["geometrie"]
     systeme = geo.get("systeme", "montants")
     segs = _points_plan(geo)
