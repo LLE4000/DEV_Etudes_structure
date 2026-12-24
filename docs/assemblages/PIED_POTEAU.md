@@ -51,7 +51,8 @@ latérales) portent la mention « modèle d'ingénieur ».
 
 Sans effet de levier si Lb > Lb* (Lb = 8d + tg + tp + 0,6d), et toujours au
 périmètre « EC3 + EC2-4 » (section 11.4). La résistance
-par tige est celle de sa rangée divisée par le nombre de tiges ; la demande
+par tige est celle de sa rangée divisée par le nombre de tiges ; une tige du
+milieu n'y compte que la moitié de chaque entraxe (section 11.11) ; la demande
 est l'effort élastique de la tige.
 
 ## 3 · Ce qui est volontairement conservatif
@@ -524,3 +525,26 @@ infinie → 13,5 mm pour ces critères (17,0 mm pour la section au nu des tiges 
 
 **Contrôle.** L'état à la main ; pas de saut du taux ni de l'épaisseur entre N = −351 et −353, ni entre Mx = 0 et 0,01 ; 300
 grilles au hasard : jamais au-dessus du domaine exact.
+
+### 11.11 Trois tiges et plus par rangée : la tige du milieu
+
+**Avant.** Chaque tige recevait `m + 0,3125·ex + s/4`, la part d'une tige de RIVE dans une rangée de deux. Une tige du milieu n'a
+que la moitié de chaque entraxe : la rangée dépassait le mécanisme de groupe de 30 % (trois tiges), 39 % (quatre).
+
+**Règle.** Tige du milieu : au plus la moitié de la somme de ses deux entraxes en circulaire, le quart en non circulaire
+(convention demi-longueur). La somme redonne le mécanisme de groupe, `2·m + 0,625·ex + Σs/2` (circulaire : `π·m + Σs`) ; une et
+deux tiges par rangée : inchangé.
+
+**Calcul manuel, même défaut au critère plastique.** Un boulon du milieu devant une face suit la même règle ; un boulon d'une
+couronne autour d'un rond ne compte que son secteur du cône qui va du nu au bord de la platine (`ΣT·m = 2π·r_bord·m_pl`). Au
+critère élastique, le défaut du module, la bande et la section au nu restent toujours en deçà du mécanisme : inchangé.
+
+**Clause.** EN 1993-1-8 Tableaux 6.4 et 6.6 (une rangée intérieure d'un groupe vaut l'entraxe) ; théorème cinématique : tout
+mécanisme borne la résistance par le haut.
+
+**Effet mesuré.** HEB 600, trois M30 par rangée à 80 mm, platine 600 × 820 × 20 : `Σleff` 249 → 206 mm, FT,Rd 374,5 → 309,8 kN,
+99,6 % « Conforme » → 113,7 %. Calcul manuel, critère plastique : jusqu'à 1,16 fois le mécanisme pour une rangée, 1,18 pour une
+couronne de douze boulons, sans effet de levier.
+
+**Contrôle.** 3 000 rangées d'une à cinq tiges : jamais au-dessus d'un mécanisme, et loin des bords exactement le plus petit ; les
+deux modes ; la couronne.

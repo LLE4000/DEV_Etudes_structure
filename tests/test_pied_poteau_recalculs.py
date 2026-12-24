@@ -23,6 +23,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                équilibre ; EN 1992-4 section 6
   deux_cotes   niveau 1 : les tiges des deux côtés tendues, quand une rangée ne retient plus l'arrachement
                EN 1993-1-8 § 6.2.8.3, Tableau 6.7
+  groupe       trois tiges et plus par rangée : la tige du milieu n'a que la moitié de chaque entraxe
+               EN 1993-1-8 § 6.2.4, Tableaux 6.4 et 6.6 ; théorème cinématique
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -767,8 +769,86 @@ def ch_deux_cotes():
         not haut and not bas and not sauts, f"{haut[:2]} {bas[:2]} {sauts[:2]}")
 
 
+# =====================================================================================================================
+def ch_groupe():
+    """À la main (HEB 600, platine 600 × 820 × 20 S355, trois M30 devant l'aile à −80, 0 et 80, N = 500 kN, Mx = 361 kNm) : m = 45,95,
+    ex = 55, a = m + 0,3125·ex = 63,1 mm. Les trois tiges plient ensemble la platine le long de l'aile : deux demi-motifs de rive et les
+    entraxes, Σleff = 2·63,1 + (80 + 80)/2 = 206,3 mm, FT,Rd = 2·206,3·20²·345/(4·45,95) = 309,8 kN pour 352 : refusé (« Conforme » 99,6 %
+    avec 3·(63,1 + 20) = 249 mm). Tout mécanisme borne la résistance par le haut."""
+    print("\n=== groupe : la tige du milieu d'une rangée ===")
+
+    def rangee(n, m, e, s, bord=1e9, droite=None):
+        return CP.tstub_rangee([dict(e_lat=bord + min(k, n - 1 - k) * s, s_min=s if n > 1 else CP.INF, s_deux=2 * s if 0 < k < n - 1 else CP.INF)
+                                for k in range(n)], m, e, 20, 345, 1.0, 1e9, 353, 1e12, None, droite)
+    r = {n: rangee(n, 40, 50, 90) for n in (1, 2, 3, 4)}
+    chk("m = 40, ex = 50, entraxe 90 : non circulaire 201 mm pour trois tiges (234 avant), 246 pour quatre (313) ; circulaire π·m + Σs ; une "
+        "et deux tiges inchangées",
+        pres(r[3]["leff_nc"], 2 * 55.625 + 90, 1e-12) and pres(r[4]["leff_nc"], 2 * 55.625 + 135, 1e-12)
+        and pres(r[3]["leff_cp"], math.pi * 40 + 180, 1e-12) and pres(r[2]["leff_nc"], 2 * (55.625 + 22.5), 1e-12)
+        and pres(r[2]["leff_cp"], math.pi * 40 + 90, 1e-12) and pres(r[1]["leff_nc"], 111.25, 1e-12), str({n: (x["leff_nc"], x["leff_cp"])
+                                                                                                       for n, x in r.items()}))
+    R = complet(prof_c="HEB 600", n_ax=3, n_ay=2, w_x=160, w_y=710, bp_u=600, lp_u=820, tp_u=20, ancr="M30", N_Ed=500, Mx_Ed=361, My_Ed=0, hef=700,
+                d_h=80, bc_u=3000, lc_u=3000, hc_u=1500, **NU)
+    rg = next(x for x in R.rangees if x["cle"].startswith("y-"))
+    m = 55 - 0.8 * 8 * S2
+    leff = 2 * (m + 0.3125 * 55) + 80
+    F = 2 * 0.25 * leff * 400 * 345 / m / 1e3
+    T = sum(R.tiges[k]["T"] for k in rg["idx"])
+    chk("l'état du constat : Σleff,1 = 206 mm, FT,Rd = 309,8 kN pour trois tiges, dépassée : refusé", pres(rg["leff1"], leff, 1e-9)
+        and pres(rg["FT_Rd"] / 1e3, F, 1e-9) and pres(F, 309.75, 1e-3) and T > 1.1 * F and R.ck["pt"].ok is False and not R.verified,
+        f"{rg['leff1']} / {leff} ; {rg['FT_Rd'] / 1e3} / {F} ; T {T}")
+    rnd, fautes = random.Random(29), []
+    for _ in range(3000):
+        n, m, e, s, b = rnd.choice([1, 2, 3, 4, 5]), rnd.uniform(15, 150), rnd.uniform(30, 120), rnd.uniform(50, 260), rnd.choice([1e9, rnd.uniform(30, 150)])
+        a, x = m + 0.3125 * e, rangee(n, m, e, s, b, 0.5 * (2 * b + (n - 1) * s))
+        nc = min(n * 2 * a, 2 * a + (n - 1) * s / 2, 2 * b / 2 + (n - 1) * s / 2, (2 * min(a, b / 2) + 2 * a) if n == 2 else 1e9)
+        cp = min(n * math.pi * m, math.pi * m + (n - 1) * s)
+        if x["leff_nc"] > nc * (1 + 1e-9) or x["leff_cp"] > cp * (1 + 1e-9) or (b == 1e9 and n > 1 and not (pres(x["leff_nc"], nc, 1e-9)
+                                                                                                          and pres(x["leff_cp"], cp, 1e-9))):
+            fautes.append((n, m, e, s, b, x["leff_nc"], nc, x["leff_cp"], cp))
+    chk("3 000 rangées d'une à cinq tiges : jamais au-dessus d'un mécanisme (tiges séparées, groupe, charnière droite) ; loin des bords, "
+        "exactement le plus petit", not fautes, f"{len(fautes)} : {fautes[:1]}")
+    # le calcul manuel, même classe au critère plastique
+    fautes, vus = [], 0
+    with rapide():
+        for _ in range(40):
+            n, s, dx = rnd.choice([3, 4, 5]), rnd.choice([75, 90, 120]), rnd.choice([80, 90, 110])
+            v = dict(NU, elems=[element("HEB 600")], bp_u=max(320, (n - 1) * s + 110), lp_u=600 + 2 * dx, tp_u=30, ancr="M24", N_Ed=0, Mx_Ed=100, My_Ed=0,
+                     tiges=[dict(x=(k - (n - 1) / 2) * s, y=y * (300 + dx - 45)) for k in range(n) for y in (-1, 1)], **LARGE)
+            P, E = manuel(crit=EN.CRIT_EC3, **v), manuel(crit=EN.CRIT_ELAS, **v)
+            devant = [t for t in P.tiges if t["y"] < 0 and not t["coin"]]
+            if len(devant) < 3 or len(devant) != n:
+                continue
+            vus += 1
+            a = devant[0]["m"] + 0.3125 * 45
+            groupe = 2 * a + (n - 1) * s / 2
+            som = sum(t["leff1"] for t in devant)
+            seul = [min(2 * a, a + s / 4, math.pi * devant[0]["m"], math.pi * devant[0]["m"] / 2 + s / 2, a + t["e_lat"] / 2, t["cap"],
+                        math.pi * devant[0]["m"] / 2 + t["e_lat"]) for t in E.tiges if t["y"] < 0]
+            if som > groupe * (1 + 1e-9) or any(abs(x - t["leff1"]) > 1e-6 for x, t in zip(seul, [t for t in E.tiges if t["y"] < 0])):
+                fautes.append((n, s, dx, som, groupe))
+    chk("calcul manuel, critère plastique : la somme des boulons d'une rangée ne dépasse pas le mécanisme de groupe ; critère élastique "
+        "inchangé", vus >= 15 and not fautes, f"{vus} ; {fautes[:2]}")
+
+    # une couronne autour d'un rond : le tube arraché plie la platine en cône, du nu au bord — ΣT·m = 2π·r_bord·m_pl (sans levier)
+    def couronne(n, crit, d=168.3, r=135.0, e=50.0, tp=30):
+        tiges = [dict(x=r * math.cos(2 * math.pi * k / n), y=r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+        return manuel(crit=crit, elems=[element(type=EN.TYPE_CHS, d=d, t=10)], tiges=tiges, bp_u=2 * (r + e), lp_u=2 * (r + e), tp_u=tp, ancr="M20",
+                      N_Ed=-200, Mx_Ed=0, My_Ed=0, **LARGE, **NU)
+    fautes = []
+    for n in (4, 8, 12):
+        K, E = couronne(n, EN.CRIT_EC3), couronne(n, EN.CRIT_ELAS)
+        t = K.tiges[0]
+        cone = math.pi * (135 + 50) / n                                      # par boulon, demi-longueur : 2·leff·m_pl/m
+        seul = min(2 * (t["m"] + 0.3125 * 50), t["m"] + 0.3125 * 50 + t["s_min"] / 4, t["cap"], math.pi * t["m"] / 2 + t["s_min"] / 2)
+        if not pres(t["leff1"], min(seul, cone), 1e-9) or not pres(E.tiges[0]["leff1"], seul, 1e-9) or (n >= 8) != (cone < seul):
+            fautes.append((n, t["leff1"], cone, seul))
+    chk("couronne de 4, 8 et 12 boulons autour d'un tube, critère plastique : chacun au plus son secteur du cône qui va du nu au bord ; "
+        "quatre boulons, et le critère élastique : inchangés", not fautes, str(fautes))
+
+
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
-             "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes}
+             "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes, "groupe": ch_groupe}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

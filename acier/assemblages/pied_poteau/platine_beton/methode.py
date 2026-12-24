@@ -133,7 +133,8 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   sollicitée (EC3 §6.2.4, Tab. 6.2 : modes 1-2-3, sans effet de levier si
   `Lb > Lb*` ou au périmètre complet), longueurs efficaces **par tige** dérivées
   des Tab. 6.4 / 6.6
-  (la somme sur deux tiges redonne la rangée extérieure à l'aile), bornées
+  (la somme sur deux tiges redonne la rangée extérieure à l'aile ; une tige du
+  milieu n'a que la moitié de chaque entraxe), bornées
   par la **charnière droite** qui traverse la platine le long de l'aile
   (`0,5·bp`, Tab. 6.6). Le trou d'une tige doit rester à `a·√2 + d0/2` de
   l'acier du profilé (refus sinon) ; sa rondelle à `a·√2 + dw/2` (avis). Tiges

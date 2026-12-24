@@ -16,7 +16,8 @@ On lit l'effort T de chaque boulon, la résultante C, la pression maximale.
 
 **2. Côté tendu, boulon par boulon** — l'appui le plus proche (paroi, raidisseur, cercle), le bras
 m jusqu'à lui (cordon déduit ; la diagonale jusqu'à l'angle pour un boulon d'angle), le moment pris
-M = T·m, la longueur efficace des lignes de rupture (Tableau 6.6, par boulon) plafonnée à ce que la
+M = T·m, la longueur efficace des lignes de rupture (Tableau 6.6, par boulon ; au critère plastique, la
+moitié de chaque entraxe pour un boulon du milieu, son secteur du cône en couronne) plafonnée à ce que la
 face offre (L/2 + m ; m dans un angle), puis le tronçon en T du Tableau 6.2 : avec effet de levier
 quand Lb ≤ Lb* (platine mince sur tiges longues — la platine s'appuie sur le béton au-delà du boulon
 et le boulon reprend l'effort de levier Q, d'où FT,Rd = 4·Mpl/m), sans effet de levier sinon

@@ -27,7 +27,9 @@ kn = TG.kn
 def _rangee(t):
     """Le tronçon en T d'un boulon (``moteur.etat`` : ``tstub_rangee`` sur une rangée d'un boulon), au format d'une
     rangée de la vérification complète (``PC.longueurs``, ``PC.troncon``)."""
-    return dict(t["ts"], liste=[dict(e_lat=t["e_lat"], s_min=t["s_min"])], cap=t["cap"])
+    return dict(t["ts"], liste=[dict(e_lat=t["e_lat"], s_min=t["s_min"], s_deux=t["s_deux"])], cap=t["cap"],
+                dit_s="Σs : les arcs jusqu'aux deux boulons voisins, au bord de la platine (cône autour du rond)" if t["cercle"]
+                else "Σs : les entraxes de part et d'autre, boulon du milieu")
 
 
 def _ptl(R, c):

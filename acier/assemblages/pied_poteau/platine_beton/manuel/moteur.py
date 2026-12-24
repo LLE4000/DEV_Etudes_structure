@@ -324,6 +324,31 @@ def compute(u0=None, materiau=None):
             h = (t["x"] - px) * fnx + (t["y"] - py) * fny
             if h > 1e-9 and f["L"] > 0:
                 t["faces"].append((f, max(1.0, h - cord)))
+    # critère plastique, boulon du MILIEU (deux voisins de part et d'autre) : devant une face, sur sa ligne, il ne dispose que de
+    # la moitié de chaque entraxe, comme en vérification complète ; en couronne autour d'un rond, que de son secteur du cône qui
+    # va du nu au bord de la platine, l'arc y tient lieu d'entraxe (24/12/2026 : le tronçon en T dépassait ces mécanismes de
+    # groupe jusqu'à 1,2 fois). Au critère élastique, la bande et la section au nu restent en deçà : inchangé
+    for t in R.tiges:
+        t["s_deux"], cotes = CP.INF, {True: [], False: []}
+        a = t["appui"]
+        if elastique or t["coin"]:
+            continue
+        cx, cy = a["px"] - 0.5 * a["L"] * a["nx"], a["py"] - 0.5 * a["L"] * a["ny"]          # le centre du rond
+        for o in R.tiges:
+            if o is t or o["coin"] or o["appui"]["face"] != a["face"]:
+                continue
+            dx, dy = o["x"] - t["x"], o["y"] - t["y"]
+            if t["cercle"]:
+                ang = (math.atan2(o["y"] - cy, o["x"] - cx) - math.atan2(a["ny"], a["nx"])) % (2 * math.pi)
+                bord = math.hypot(t["x"] - cx, t["y"] - cy) + t["e_perp"]
+                cotes[True].append(ang * bord)
+                cotes[False].append((2 * math.pi - ang) * bord)
+                continue
+            long_ = -a["ny"] * dx + a["nx"] * dy
+            if abs(a["nx"] * dx + a["ny"] * dy) < R.d0 and abs(long_) > 1e-9:
+                cotes[long_ > 0].append(abs(long_))
+        if cotes[True] and cotes[False]:
+            t["s_deux"] = min(cotes[True]) + min(cotes[False])
     # R13 (lot de clôture) : le TROU d'un boulon ne peut pas mordre sur le cordon d'un élément soudé (refus) ; une
     # RONDELLE qui le chevauche gêne la pose (avis). Avant, un boulon posé sur le cordon gardait m = 1 mm et un
     # tronçon en T d'autant plus résistant. (L'emprise de l'acier lui-même est déjà refusée : « bin », « brd ».)
@@ -461,7 +486,7 @@ def compute(u0=None, materiau=None):
 
     # ----------------------------------------- l'état pour une épaisseur tp
     def tstub(t, tp, fy):
-        return CP.tstub_rangee([dict(e_lat=t["e_lat"], s_min=t["s_min"])], t["m"], t["e_perp"], tp, fy, gM0,
+        return CP.tstub_rangee([dict(e_lat=t["e_lat"], s_min=t["s_min"], s_deux=t["s_deux"])], t["m"], t["e_perp"], tp, fy, gM0,
                                8 * R.d_a + u.t_g + tp + 0.6 * R.d_a, R.As, R.Ft_anc, t["cap"])
 
     def etat(tp, final=False):

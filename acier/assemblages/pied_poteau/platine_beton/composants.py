@@ -95,8 +95,10 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
     """Résistance d'une rangée de tiges tendues contre une ligne d'appui.
 
     ``tiges_rangee`` : liste de dicts ``e_lat`` (pince latérale, le long de
-    la ligne d'appui) et ``s_min`` (entraxe minimal avec une voisine de la
-    rangée, ∞ si seule) ; ``m`` : distance à l'appui, cordon déduit ; ``e_x``
+    la ligne d'appui), ``s_min`` (entraxe minimal avec une voisine de la
+    rangée, ∞ si seule) et ``s_deux`` (tige du MILIEU : la somme des entraxes
+    de part et d'autre ; absent ou ∞ sinon) ; ``m`` : distance à l'appui,
+    cordon déduit ; ``e_x``
     : pince perpendiculaire (au-delà de la tige) ; ``Lb`` : longueur
     d'allongement de la tige (Tableau 6.2 : 8d + mortier + platine + rondelle
     + ½ écrou) ; ``As`` : section résistante d'une tige ; ``Ft_anc`` :
@@ -116,6 +118,11 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
     — la somme sur deux tiges redonne le Tableau 6.6 (rangée extérieure à
     l'aile : 2πmx ; πmx + w ; πmx + 2e ; 4mx + 1,25ex ; e + 2mx + 0,625ex ;
     0,5w + 2mx + 0,625ex), et ``l_droite`` y ajoute 0,5·bp.
+    Une tige du milieu n'a que la moitié de chaque entraxe (Tableau 6.4,
+    rangée intérieure : 2p et p) : circulaire ≤ s_deux/2, non circulaire ≤
+    s_deux/4 — la somme redonne le mécanisme de groupe, π·m + Σs et 2·m +
+    0,625·e_x + Σs/2. Jusqu'au 24/12/2026 elle était comptée comme une tige
+    de rive : jusqu'à 1,39 fois trop pour quatre tiges.
     Modes du Tableau 6.2 (méthode 1) ; sans effet de levier si Lb > Lb*, et
     toujours sans lui quand ``levier_admis`` est faux : la platine qui
     s'appuie au-delà de la tige lui ajoute la force de levier Q, et le béton
@@ -124,9 +131,9 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
     n_b = len(tiges_rangee)
     cp = nc = 0.0
     for t in tiges_rangee:
-        e_lat, s = max(t["e_lat"], 0.0), t.get("s_min", INF)
-        cpi = min(math.pi * m, 0.5 * math.pi * m + 0.5 * s, 0.5 * math.pi * m + e_lat)
-        nci = min(2 * m + 0.625 * e_x, 0.5 * e_lat + m + 0.3125 * e_x, 0.25 * s + m + 0.3125 * e_x)
+        e_lat, s, d = max(t["e_lat"], 0.0), t.get("s_min", INF), t.get("s_deux", INF)
+        cpi = min(math.pi * m, 0.5 * math.pi * m + 0.5 * s, 0.5 * math.pi * m + e_lat, 0.5 * d)
+        nci = min(2 * m + 0.625 * e_x, 0.5 * e_lat + m + 0.3125 * e_x, 0.25 * s + m + 0.3125 * e_x, 0.25 * d)
         if cap is not None:
             cpi, nci = min(cpi, cap), min(nci, cap)
         cp += cpi

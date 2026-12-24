@@ -96,7 +96,11 @@ Pour chaque boulon tendu :
    circulaire `min(π·m ; π·m/2 + s/2 ; π·m/2 + e_lat)`, non circulaire
    `min(2·m + 0,625·e ; e_lat/2 + m + 0,3125·e ; s/4 + m + 0,3125·e)` —
    `e` la pince dans la direction du bras, `e_lat` la pince le long de la
-   face, `s` l'entraxe avec le boulon le plus proche — **plafonnée à ce que
+   face, `s` l'entraxe avec le boulon le plus proche ; au critère plastique,
+   un boulon du **milieu** (deux voisins sur sa ligne devant la face) n'a que
+   la moitié de chaque entraxe, et un boulon d'une couronne autour d'un rond
+   que son secteur du cône qui va du nu au bord (24/12/2026,
+   `PIED_POTEAU.md` § 11.11) — **plafonnée à ce que
    la face offre** : `L/2 + m` (la face de longueur L, plus la diffusion à
    45° sur le bras) ; `m` dans un angle (mécanisme en éventail autour de
    l'angle — modèle d'ingénieur, signalé) ; `R + m` sur un rond ;

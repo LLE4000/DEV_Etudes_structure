@@ -225,16 +225,19 @@ def longueurs(rg, quoi=""):
     circulaires, plafonnées ; la charnière droite 0,5·b de la rangée) jusqu'à Σleff,1 ; ``quoi`` : le suffixe des
     symboles."""
     m, ex, n_b = rg["m"], rg["e_x"], rg["n"]
-    liste = rg["liste"]
     cap = rg["cap"]
     q = quoi
     lignes = [Texte("m" + q + " = " + D.fmt(m) + " mm (de la tige à l'appui, cordon déduit) ; ex" + q + " = " + D.fmt(ex)
                     + " mm (pince au-delà de la tige)")]
-    egales = len({(round(t["e_lat"], 6), round(min(t["s_min"], 1e12), 6)) for t in liste}) == 1
+    groupes = {}                                   # les tiges de même pince et de mêmes entraxes font un seul terme
+    for t in rg["liste"]:
+        x = (max(t["e_lat"], 0.0), t["s_min"], t.get("s_deux", math.inf))
+        groupes.setdefault(tuple(round(min(y, 1e12), 6) for y in x), []).append(x)
+    egales = len(groupes) == 1
     v = dict(m=("m" + q, m), ex=("ex" + q, ex))
     cp_t, nc_t = [], []
-    for i, t in enumerate(liste if not egales else liste[:1]):
-        e, s = max(t["e_lat"], 0.0), t["s_min"]
+    for i, ts in enumerate(groupes.values()):
+        e, s, d = ts[0]
         k = str(i + 1) if not egales else ""
         v["e" + k] = ("elat" + q, e) if egales else ("elat," + k + q, e)
         cp = ["pi*m", "pi*m/2 + e" + k]
@@ -243,12 +246,21 @@ def longueurs(rg, quoi=""):
             v["s" + k] = ("s" + q, s) if egales else ("s" + k + q, s)
             cp.insert(1, "pi*m/2 + s" + k + "/2")
             nc.append("s" + k + "/4 + m + 0.3125*ex")
+        if d != math.inf and abs(d - 2 * s) < 1e-6:                     # tige du milieu : la moitié de chaque entraxe
+            cp.append("s" + k)
+            nc.append("s" + k + "/2")
+        elif d != math.inf:
+            lignes.append(Texte(rg.get("dit_s") or "Σs : les entraxes de part et d'autre, tige du milieu"))
+            v["d" + k] = ("Σs" + ("" if egales else "," + k) + q, d)
+            cp.append("d" + k + "/2")
+            nc.append("d" + k + "/4")
         if cap is not None:
             v["cap"] = ("plafond" + q, cap)
             cp.append("cap")
             nc.append("cap")
-        cp_t.append("min(" + ", ".join(cp) + ")")
-        nc_t.append("min(" + ", ".join(nc) + ")")
+        nb_ = str(len(ts)) + "*" if len(ts) > 1 and not egales else ""
+        cp_t.append(nb_ + "min(" + ", ".join(cp) + ")")
+        nc_t.append(nb_ + "min(" + ", ".join(nc) + ")")
     nb = ("n" + q, n_b)
     if egales and n_b > 1:
         v["n"] = nb

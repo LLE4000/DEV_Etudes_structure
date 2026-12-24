@@ -390,8 +390,9 @@ def compute(u0=None, materiau=None):
         liste = []
         for t in ts:
             cte = along(t)
-            voisins = [abs(cte - c2) for c2 in coords if abs(c2 - cte) > 1e-9]
-            liste.append(dict(e_lat=lat_demi - abs(cte), s_min=min(voisins) if voisins else CP.INF))
+            avant, apres = [cte - c2 for c2 in coords if cte - c2 > 1e-9], [c2 - cte for c2 in coords if c2 - cte > 1e-9]
+            liste.append(dict(e_lat=lat_demi - abs(cte), s_min=min(avant + apres) if avant or apres else CP.INF,
+                              s_deux=min(avant) + min(apres) if avant and apres else CP.INF))
         m = max(t["m"] for t in ts)
         e_x = (u.lp_u / 2 - abs(ts[0]["y"])) if axe == "y" else (u.bp_u / 2 - abs(ts[0]["x"]))
         cap = None
