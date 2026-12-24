@@ -26,10 +26,12 @@ import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.barre import combinaisons as CO
+from acier.barre import ec3_flambement as EF
 from acier.barre import entree as EN
 from acier.barre import moteur as MO
 from acier.barre import nuances as NU
 from acier.barre import parametres as PA
+from acier.barre import prs as PR
 from acier.barre import resultat as RE
 from acier.barre import section as SE
 from acier.barre import statique as ST
@@ -99,7 +101,7 @@ MEMOIRE, MEMOIRE_CANDIDATS = 48, 6000
 # garde dans ce navigateur) — jamais dans la note : la barre garde une copie de ses plats (clé « prs »). api_web/profil_prs.py
 CARNET = True
 _RESULTATS: Dict[str, Dict] = {}                    # la barre (sans son nom) → son résultat
-_CANDIDATS: Dict[Tuple[str, str], Tuple] = {}       # (la barre sans nom ni profilé, un profilé) → (taux, statut)
+_CANDIDATS: Dict[Tuple, Tuple] = {}                 # (l'affichage, la barre sans nom ni profilé, un profilé) → (taux, statut)
 
 
 @functools.lru_cache(maxsize=1)
@@ -125,25 +127,99 @@ def etat_de(elements: List[Dict], actif: int = 0, impression: str = IMPRESSIONS[
 
 
 DECISIONS_ECRAN = ("ame_classe_3", "mcr_retenu")      # (mise à jour 1, § 1.3) les décisions que la rubrique « Méthodes » règle
+# les hypothèses de l'Eurocode 3 que la torsion emporte avec elle (``_avec_torsion``) : sa longueur, la courbe, la classe (A ou A_eff)
+HYPOTHESES_TORSION = ("Flambement par torsion", "Courbes de flambement", "Section de classe")
 
 
 def vue(r: Dict, impression: str) -> Dict:
     """Le résultat d'une barre tel que la MÉTHODE AFFICHÉE le montre (``IMPRESSION`` ; mise à jour 1, § 1.3 et 1.4 : l'écran
     et la note) : les méthodes affichées, leur comparaison quand ce sont les deux, les enveloppes de leur statique, et le
     statut — le plus défavorable des méthodes affichées et de l'âme (``resultat.pire_statut``). Le moteur les a toujours
-    calculées toutes les deux (lot C, C0d) ; une vue, pas un second calcul."""
-    garde = methodes_imprimees(impression)
-    if "methodes" in r and len(garde) == 2:
-        # (audit du 28/11/2026, F15) les deux méthodes montrées : celle dont les efforts sont tous nuls quand l'autre en a est
-        # « bloqué » (un oubli de saisie) — la règle est nommée par le moteur
+    calculées toutes les deux (lot C, C0d) ; une vue, pas un second calcul. La méthode ELS seule : le flambement par
+    torsion de l'Eurocode 3 rejoint l'âme (``_avec_torsion``). Partout, une longueur de torsion plus courte que la barre se dit
+    (``_avec_longueur_de_torsion``)."""
+    garde, entier = methodes_imprimees(impression), r
+    if "methodes" in r:
+        # (audit du 28/11/2026, F15) une méthode montrée dont les efforts saisis sont tous nuls quand l'autre en a est « bloqué »
+        # (un oubli de saisie) — la règle est nommée par le moteur
         r = MO.bloquer_sans_efforts(r)
     if "methodes" not in r or tuple(r["methodes"]) == garde:
-        return r
+        return _avec_longueur_de_torsion(r, entier)
     v = dict(r, methodes={k: x for k, x in r["methodes"].items() if k in garde}, comparaison=r["comparaison"] if len(garde) == 2 else [])
     if r.get("statique"):
         v["statique"] = dict(r["statique"], enveloppes={k: e for k, e in r["statique"]["enveloppes"].items() if k in garde})
-    v["statut"] = RE.pire_statut([x["statut"] for x in v["methodes"].values()] + [r["ame"]["statut"]])
-    return v
+    if garde == ("historique",):
+        v["ame"] = _avec_torsion(entier)
+    v["statut"] = RE.pire_statut([x["statut"] for x in v["methodes"].values()] + [v["ame"]["statut"]])
+    return _avec_longueur_de_torsion(v, entier)
+
+
+def _avec_torsion(r: Dict) -> Dict:
+    """(24/12/2026, docs/acier/BARRES_ACIER.md § 4.6) Les contrôles complémentaires de la méthode ELS affichée SEULE : le bloc
+    de l'âme et, en tête, le flambement par TORSION d'un I ou d'un H (EN 1993-1-1 § 6.3.1.4) — cette méthode ne connaît que
+    le flambement dans un plan, et disait « conforme » une barre tenue sur l'axe faible mais libre de se vriller. C'est la
+    ligne E-Nb-T de l'Eurocode 3, déjà calculée (il la rend dès que la torsion peut gouverner), avec ses formules, ses
+    hypothèses et ses réserves (la clé ``torsion``) ; dite et « bloquée » quand il n'a pas pu la vérifier
+    (``_torsion_non_verifiee``). Sans elle : le bloc de l'âme, tel quel."""
+    a, ec = r["ame"], r["methodes"]["ec3"]
+    v = _torsion_non_verifiee(r)
+    if v:
+        reserves, hyp = [{"code": "torsion_non_verifiee", "niveau": "bloquant" if v["statut"] == RE.BLOQUE else "attention",
+                          "message": f"{v['titre']} : {v['messages'][0]}"}], []
+    else:
+        v = next((x for x in ec["verifications"] if x["id"] == M.TORSION_EC3), None)
+        if v is None:
+            return a
+        reserves = [x for x in ec["alertes"] if x["message"] in v["messages"]]
+        hyp = [h for h in ec["hypotheses"] if h.startswith(HYPOTHESES_TORSION)]
+    par = {f["cle"]: f for f in ec["calcul"]}
+    vs = [v] + a["verifications"]
+    s = RE.synthese(vs)
+    return dict(a, verifications=vs, calcul=[par[k] for k in v["formules"]] + a["calcul"], statut=s["statut"], taux_max=s["taux_max"],
+                gouvernant=s["gouvernant"], norme=" · ".join([ec["norme"]] + ([a["norme"]] if a["verifications"] else [])),
+                torsion={"verification": v, "reserves": reserves, "hypotheses": hyp})
+
+
+def _torsion_non_verifiee(r: Dict) -> Optional[Dict]:
+    """La ligne du flambement par torsion d'un I ou d'un H que la méthode ELS compare en compression et que l'Eurocode 3 n'a PAS
+    vérifié — dite, avec ce qui manque ; None quand il l'a pu, ou qu'elle est sans objet. Deux cas :
+    - il REFUSE la barre (un ψ₀ à saisir) : son statut, sa raison ;
+    - efforts imposés, un N de service sans N de CALCUL : « bloquée », quand la torsion peut gouverner (le moteur le nomme sans
+      effort ; un PRS monosymétrique : toujours). Le poids propre ajouté « dans P » n'est pas un N de calcul : la ligne le
+      comparait seul (3,95 kN pour 600 kN en service, 1 %, « conforme »)."""
+    b, ec = r["barre"], r["methodes"]["ec3"]
+    if not any(v["id"].startswith("H-N-") for v in r["methodes"]["historique"]["verifications"]) or S.forme(b) != "I":
+        return None
+    if ec.get("refus"):
+        statut, manque = ec["statut"], ec["refus"]
+    elif b["mode"] == "efforts" and b["efforts"]["service"]["N"] > 0 and not b["efforts"]["elu"]["N"]:
+        T = ((ec.get("grandeurs") or {}).get("flambement") or {}).get("T")
+        if not (T["gouverne"] if T else PR.monosymetrique(MO.section_de(b))):
+            return None
+        statut, manque = RE.BLOQUE, M.MOT_TORSION_ELU
+    else:
+        return None
+    J = RE.Journal("ec3", ec["norme"])
+    return J.verif(M.TORSION_EC3, "Flambement par torsion", f"{EF.REF}.4", "", None, None, "", [], statut=statut, messages=[manque])
+
+
+def _avec_longueur_de_torsion(v: Dict, r: Dict) -> Dict:
+    """La vue ``v`` du résultat ``r``, avec l'hypothèse que ce qu'elle montre ne dit pas (la clé ``torsion_tenue``) : la torsion d'un I ou
+    d'un H comprimé, aux efforts imposés, vérifiée sur une longueur plus COURTE que la barre — L_c saisie ainsi (0 compris), ou vide
+    devant une L_z plus courte que L_y. Elle décide du verdict (IPE A 300, 849 kN, 8 m tenus tous les 2 m : 95 % à L_T = 2 m, 150 % à
+    8 m). C'est la phrase de l'Eurocode 3, avec la longueur qu'il a prise : il ne l'écrit que si elle n'est pas celle de l'axe faible, et
+    la méthode ELS affichée seule ne la montre qu'avec la ligne qu'elle lui prend (``_avec_torsion``)."""
+    b, ec = r.get("barre") or {}, (r.get("methodes") or {}).get("ec3") or {}
+    F = (ec.get("grandeurs") or {}).get("flambement")
+    if not F or b["mode"] != "efforts" or S.forme(b) != "I" or not any(e["N"] > 0 for e in b["efforts"].values()):
+        return v
+    montrees = [h for x in v["methodes"].values() for h in x["hypotheses"]] + ((v["ame"].get("torsion") or {}).get("hypotheses") or [])
+    T = F.get("T")                               # absente : une longueur nulle, ou un PRS monosymétrique (« non couvert », dit)
+    if any(h.startswith(HYPOTHESES_TORSION[0]) for h in montrees) or (not T and PR.monosymetrique(MO.section_de(b))):
+        return v
+    LT = T["Lcr"] / 1e3 if T else 0.0
+    barre = max(b["flambement"]["y"]["L"], b["flambement"]["z"]["L"], b["Lc"] or 0.0)
+    return dict(v, torsion_tenue=M.torsion_tenue(LT)) if LT < barre - 1e-9 else v
 
 
 def methodes_imprimees(impression: str) -> Tuple[str, ...]:
@@ -438,16 +514,23 @@ def _noms(familles: Sequence[str]) -> List[str]:
     return [p["nom"] for p in sorted(ps, key=lambda p: (p.get("masse") or 0.0, p["nom"]))]
 
 
-def _candidat(el: Dict, sig: str, nom: str) -> Tuple[Optional[float], str]:
-    """(taux le plus fort, statut) de la barre avec ce profilé — gardé."""
-    cle = (sig, nom)
+def _statut_vu(r: Dict, impression: Optional[str]) -> str:
+    """Le statut d'un CANDIDAT de la liste : celui des deux méthodes et de l'âme, jamais meilleur que celui que l'écran donnerait à la
+    barre dans son affichage (``vue`` ; 24/12/2026 : un N de calcul oublié laissait l'étoile à un profilé que l'écran dit « à vérifier »).
+    Sans ``impression`` : celui du moteur."""
+    return RE.pire_statut([r["statut"]] + ([vue(r, impression)["statut"]] if impression else []))
+
+
+def _candidat(el: Dict, sig: str, nom: str, impression: Optional[str] = None) -> Tuple[Optional[float], str]:
+    """(taux le plus fort, statut : ``_statut_vu``) de la barre avec ce profilé — gardé."""
+    cle = (impression, sig, nom)
     c = _CANDIDATS.get(cle)
     if c is None:
         if len(_CANDIDATS) >= MEMOIRE_CANDIDATS:
             _CANDIDATS.clear()
         try:
             r = MO.verifier(dict(el, profil=nom))
-            c = (_taux(r), r["statut"])
+            c = (_taux(r), _statut_vu(r, impression))
         except ValueError:                   # un profilé que le moteur refuse d'entrée (une donnée du catalogue manque)
             c = (None, RE.NON_COUVERT)
         _CANDIDATS[cle] = c
@@ -507,8 +590,12 @@ def _rang(texte: str, liste: Sequence, quoi: str) -> int:
     return i
 
 
+RAMENES = "Charges et maintiens ramenés dans la barre."
+
+
 def _ajuster(el: Dict, L_avant: float) -> bool:
-    """Après un changement de portée ou de modèle : une charge qui allait jusqu'au bout de la barre la suit ; ce qui
+    """Après un changement de la longueur d'une CONSOLE (les autres barres : ``_suivre``) : les abscisses se mesurent depuis
+    l'encastrement, une charge ponctuelle garde la sienne ; une charge qui allait jusqu'au bout de la barre la suit ; ce qui
     dépasse est ramené dans la barre (une charge ou un maintien entièrement dehors est retiré). Vrai si quelque chose a
     été ramené ou retiré."""
     L = float(ST.longueur(el))            # la BARRE : débords compris (intégration du lot C)
@@ -532,10 +619,8 @@ def _ajuster(el: Dict, L_avant: float) -> bool:
         c["charges"] = gardees
         nt = c.get("N_troncons")
         if nt:                               # (lot C) N par tronçon : le dernier va jusqu'au bout ; ceux qui sortent sont retirés
-            gardes = [dict(t) for t in nt[:-1] if t["x2"] < L - 1e-9]
-            gardes.append(dict(nt[-1], x2=L))
-            touche = touche or len(gardes) != len(nt)
-            c["N_troncons"] = gardes
+            c["N_troncons"] = _troncons(nt, L)
+            touche = touche or len(c["N_troncons"]) != len(nt)
     dedans = [mt for mt in el["maintiens"] if mt["x"] <= L]
     touche = touche or len(dedans) != len(el["maintiens"])
     el["maintiens"] = dedans
@@ -545,20 +630,111 @@ def _ajuster(el: Dict, L_avant: float) -> bool:
     return touche
 
 
-def _decaler(el: Dict, dx: float) -> None:
-    """(lot C) Un débord GAUCHE allongé de ``dx`` (m) : les abscisses partent du bout gauche de la barre (rdm/poutres.py) —
-    charges, maintiens, points vérifiés et fins des tronçons de N glissent d'autant et restent où ils étaient sur la barre
-    (jamais une charge qui changerait de travée en silence)."""
+EPS_X = 1e-6                    # m : deux abscisses égales (elles se saisissent au millimètre)
+
+
+def _troncons(nt: List[Dict], L: float) -> List[Dict]:
+    """N par tronçon : le dernier va jusqu'au bout de la barre (``L``) ; un tronçon que la barre ne contient plus est ôté."""
+    out, debut = [], 0.0
+    for t in [dict(t, x2=min(t["x2"], L)) for t in nt[:-1]] + [dict(nt[-1], x2=L)]:
+        if t["x2"] > debut + EPS_X:
+            out.append(t)
+            debut = t["x2"]
+    return out
+
+
+def _bouts(el: Dict) -> List[float]:
+    """Les bouts des travées (m, depuis le bout gauche de la barre) : ses appuis ; une console, l'encastrement et le bout libre."""
+    return [0.0, float(el["travees"][0])] if el["modele"] == "console" else ST.appuis_x(el)
+
+
+def _et(mots: Sequence[str]) -> str:
+    return " et ".join([", ".join(mots[:-1])] * (len(mots) > 1) + list(mots[-1:]))
+
+
+def _suivre(el: Dict, L0: float, X0: List[float], retiree: Optional[int] = None) -> Optional[str]:
+    """(24/12/2026, docs/acier/BARRES_ACIER.md § 9.2) Une portée, une travée, un débord ou le modèle vient de changer : tout ce
+    que porte la barre — charges, maintiens, points vérifiés, tronçons de N — reste où il était SUR elle ; jamais une charge
+    qui changerait de travée en silence. ``L0``, ``X0`` : la longueur et les bouts des travées d'avant (``_bouts``) ;
+    ``retiree`` : le rang de la travée que l'on retire.
+
+    - Sur un appui : il le suit. Au bout de la barre : au bout (une répartie ; le reste, au bout libre d'un débord).
+    - Dans une travée : à la même distance de son appui gauche ; dans un débord, de l'appui du débord.
+    - Ce qui sort d'une travée raccourcie ou disparue : une force ou un couple est ramené à son bout, une répartie coupée, un
+      maintien ou un point ôté ; ce que portait la travée ``retiree`` part avec elle.
+    Rend la ligne qui le dit (``commun.Info`` ; un texte, comme un refus, quand quelque chose a été ramené), ou None."""
+    L1, n, X = float(ST.longueur(el)), len(X0), _bouts(el)
+    # où est maintenant chacun des bouts d'avant : ceux d'une travée disparue (retirée, ou que le modèle n'a plus), au même point
+    X1 = X[:retiree + 1] + X[retiree:] if retiree is not None else (X + X[-1:] * n)[:n]
+    # les segments, avant et maintenant : le débord gauche (0), les travées (1 à n − 1), le débord droit (n)
+    B0 = list(zip([0.0] + X0, X0 + [L0]))
+    B1 = [(0.0, X1[0])] + list(zip(X1, X1[1:])) + [(X[-1], L1)]
+    glisse = X1[0] - X0[0]                       # un débord gauche change l'origine des abscisses : rien ne bouge sur la barre
+    decales: Dict[int, set] = {}
+    sortis, pas = set(), []
+
+    def vide(k: int) -> bool:
+        return B1[k][1] - B1[k][0] < EPS_X < B0[k][1] - B0[k][0]
+
+    def aller(x: float, quoi: str, cote: str = "point", ramener: bool = True) -> Optional[float]:
+        """Où va l'abscisse ``x`` — d'un « point », du « debut » d'une répartie (elle est dans le segment à sa droite) ou de sa
+        « fin » (à sa gauche) — ; None : ôtée. Note au passage ce qu'il faudra dire."""
+        j = next((j for j, a in enumerate(X0) if abs(x - a) < EPS_X), None)
+        gauche, droite = x < EPS_X and (cote == "debut" or j is None), x > L0 - EPS_X and (cote == "fin" or j is None)
+        if gauche or droite:
+            y, k = (0.0, 0) if gauche else (L1, n)
+            tient = cote != "point" or not vide(k)
+        elif j is not None and cote == "point":
+            y, k = X1[j], j + 1 if B0[j + 1][1] - B0[j + 1][0] > EPS_X else j
+            tient = retiree is not None or j == 0 or not vide(j)
+        elif j is not None:
+            y, k = (B1[j][1], j) if cote == "fin" else (B1[j + 1][0], j + 1)
+            tient = not vide(k)
+        else:
+            k = next((k for k in range(n) if x < B0[k][1]), n)
+            (a0, b0), (a1, b1) = B0[k], B1[k]
+            y = b1 - (b0 - x) if k == 0 else a1 + (x - a0)
+            tient = a1 - EPS_X < y < b1 + EPS_X
+            y = min(max(y, a1), b1)
+        if not tient:
+            sortis.add(quoi)
+            if cote == "point" and (retiree is not None or not ramener):
+                return None
+        elif abs(y - x - glisse) > EPS_X and (cote == "point" or not (gauche or droite or (j is not None and cote == "fin"))):
+            decales.setdefault(k, set()).add(quoi)      # (le bout d'une répartie qui suit un appui ou le bout de la barre : tu)
+            pas.append(round(y - x - glisse, 6))
+        return round(y, 6)
+
     for c in el["cas"]:
         for ch in c["charges"]:
-            for k in ("a", "b"):
-                if k in ch:
-                    ch[k] = round(max(0.0, ch[k] + dx), 6)
-        for t in (c.get("N_troncons") or [])[:-1]:
-            t["x2"] = round(max(0.0, t["x2"] + dx), 6)
-    for mt in el["maintiens"]:
-        mt["x"] = round(max(0.0, mt["x"] + dx), 6)
-    el["points"] = [round(max(0.0, x + dx), 6) for x in el.get("points") or []]
+            repartie = ch["type"] in ("q", "tri")
+            ch["a"] = aller(ch.get("a", 0.0), "charges", "debut" if repartie else "point")
+            if repartie:
+                ch["b"] = aller(ch.get("b", L0), "charges", "fin")
+        gardees = [ch for ch in c["charges"] if ch["a"] is not None and ("b" not in ch or ch["b"] - ch["a"] > EPS_X)]
+        nt = c.get("N_troncons")
+        if nt:
+            c["N_troncons"] = _troncons([dict(t, x2=aller(t["x2"], "charges", "fin")) for t in nt], L1)
+        if len(gardees) < len(c["charges"]) or len(c.get("N_troncons") or ()) < len(nt or ()):
+            sortis.add("charges")
+        c["charges"] = gardees
+    xs = [aller(mt["x"], "maintiens", ramener=False) for mt in el["maintiens"]]
+    el["maintiens"] = list({(x, mt["genre"]): dict(mt, x=x) for x, mt in zip(xs, el["maintiens"]) if x is not None}.values())
+    el["points"] = sorted({x for x in (aller(p, "points vérifiés", ramener=False) for p in el.get("points") or []) if x is not None})
+    if not (sortis or decales):
+        return None
+    suite = ""
+    if decales:
+        quoi, ks = sorted(set().union(*decales.values())), [str(k) for k in sorted(decales) if 0 < k < n]
+        e = "e" if quoi == ["charges"] else ""
+        ou = [f"de la travée {ks[0]}" if len(ks) == 1 else f"des travées {_et(ks)}"] * bool(ks)
+        ou += [f"du débord {cote}" for k, cote in ((0, "gauche"), (n, "droit")) if k in decales]
+        suite = f"{_et(quoi)} {_et(ou) if retiree is None else f'suivant{e}s'} décalé{e}s de {M.m(pas[0])}{C.NBSP}m."
+    if retiree is not None:
+        tete = f"Travée {retiree + 1} retirée" + (f" avec ses {_et(sorted(sortis))}" if sortis else "")
+        return C.Info(f"{tete} ; {suite}" if suite else f"{tete}.")
+    suite = suite[:1].upper() + suite[1:]
+    return f"{RAMENES} {suite}".rstrip() if sortis else C.Info(suite)
 
 
 def _milieu_libre(L: float, pris) -> float:
@@ -690,7 +866,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
             el["angle"] = M.ANGLE_DEFAUT
     elif cle == "angle":
         el["angle"] = _lire(valeur, "angle de la barre")
-    elif k == "combinaisons" and len(cles) == 2 and cles[1] in ("expression", "geotechnique", "regle_courte_duree"):
+    elif k == "combinaisons" and len(cles) == 2 and cles[1] in ("expression", "geotechnique", "regle_courte_duree", "exploitation_bloc"):
         el["combinaisons"][cles[1]] = str(valeur) if cles[1] == "expression" else _oui(valeur)
     elif k == "points":                          # (lot C) les sections vérifiées en plus
         pts = el["points"]
@@ -708,35 +884,37 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         if el["modele"] not in PO.MODELES_DEBORDS:
             raise ValueError("débords : seulement pour une barre sur deux appuis ou continue")
         x = _au_mm(C.lire_auto(valeur), "débord", valeur)
-        x = 0.0 if x is None else x
-        if cles[1] == "0":                       # un débord gauche : les abscisses glissent avec la barre
-            _decaler(el, x - el["debords"][0])
-        el["debords"][int(cles[1])] = x
+        X0 = _bouts(el)
+        el["debords"][int(cles[1])] = 0.0 if x is None else x
+        return _suivre(el, L, X0)
     elif k == "poids_propre_efforts" and len(cles) == 2 and cles[1] in ("N", "M"):
         el[k][cles[1]] = _oui(valeur)
     elif cle == "modele":
         if valeur not in PO.MODELES:
             raise ValueError(f"modèle inconnu : « {valeur} »")
+        X0 = _bouts(el)
         if valeur == "continue" and len(el["travees"]) < 2:
             el["travees"] = [el["travees"][0], el["travees"][0]]
         elif valeur != "continue":
             el["travees"] = el["travees"][:1]
         el["modele"] = valeur
-        if valeur not in PO.MODELES_DEBORDS and any(el["debords"]):     # (lot C) un débord n'existe que pour ces deux modèles
-            _decaler(el, -el["debords"][0])
+        if valeur not in PO.MODELES_DEBORDS:                             # (lot C) un débord n'existe que pour ces deux modèles
             el["debords"] = [0.0, 0.0]
         _detail_ajuste(el)
-        return "Charges et maintiens ramenés dans la barre." if _ajuster(el, L) else None
+        return _suivre(el, L, X0)
     elif k == "travees":
+        X0, retiree = _bouts(el), None
         if cle == "travees/+":
             if el["modele"] != "continue" or len(el["travees"]) >= PO.TRAVEES_MAX:
                 raise ValueError(f"une poutre continue a de 2 à {PO.TRAVEES_MAX} travées")
             el["travees"].append(el["travees"][-1])
         elif len(cles) == 3 and cles[2] == "-":
-            i = _rang(cles[1], el["travees"], "travée")
+            i = retiree = _rang(cles[1], el["travees"], "travée")
             if el["modele"] != "continue" or len(el["travees"]) <= 2:
                 raise ValueError("une poutre continue garde au moins deux travées")
             del el["travees"][i]
+            # l'appui qui part avec elle : le sien, à droite — celui de gauche pour la première (les données un par un le suivent)
+            del (el["appuis"].get("detail") or [])[i + 1 if i else 0:i + 2 if i else 1]
         elif len(cles) == 2:
             i = _rang(cles[1], el["travees"], "travée")
             el["travees"][i] = _lire_m(valeur, "portée")
@@ -745,7 +923,9 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         else:
             raise KeyError(cle)
         _detail_ajuste(el)
-        return "Charges et maintiens ramenés dans la barre." if _ajuster(el, L) else None
+        if el["modele"] == "console":
+            return RAMENES if _ajuster(el, L) else None
+        return _suivre(el, L, X0, retiree)
     elif k == "cas":
         cas = el["cas"]
         if cle == "cas/+":
@@ -1119,7 +1299,7 @@ def _vues(el: Dict, r: Dict, ident: str) -> List[Dict]:
         leg = "le taux de chaque vérification ; la limite de 100 % en tireté"
         ms = [(f"{M.METHODES[k]}", x) for k, x in r["methodes"].items() if x["verifications"]]
         if r["ame"]["verifications"]:
-            ms.append((M.TITRE_AME, _ame_en_lieux(r["ame"])))
+            ms.append((M.titre_ame(r["ame"]), _ame_en_lieux(r["ame"])))
         vues.append({"cle": "taux", "titre": "Taux des vérifications", "court": "Taux", "svg": DB.taux(f"{ident}_taux", ms), "legende": leg,
                      "entete": _entete(el, r, "Taux des vérifications", leg)})
     return vues
@@ -1146,6 +1326,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     t, i, x = max(avec, key=lambda a: a[0])
     k, m = R.pire(x)
     g = R.gouvernante(m)
+    k = "ec3" if g and g["id"] == M.TORSION_EC3 else k          # (la torsion que porte aussi le bloc de l'âme : _avec_torsion)
     ou = "âme" if k == M.AME else M.minuscule(M.METHODES_COURT[k])
     quoi = f" · {g['titre'][:1].lower() + g['titre'][1:]} ({ou})" if g else ""
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
@@ -1194,16 +1375,16 @@ def _proprietes(nom: str, taux: Optional[float]) -> str:
             f"W<sub>pl,y</sub> = {M.n(p.get('Wpl_y'), 1)} cm³{eta}")
 
 
-def _candidat_prs(el: Dict, sig: str, plats: Dict, nuance: str) -> Tuple[Optional[float], str]:
-    """(taux le plus fort, statut) de la barre avec ce PRS de la bibliothèque — gardé."""
-    cle = (sig, json.dumps([plats, nuance], sort_keys=True))
+def _candidat_prs(el: Dict, sig: str, plats: Dict, nuance: str, impression: str) -> Tuple[Optional[float], str]:
+    """(taux le plus fort, statut : ``_statut_vu``) de la barre avec ce PRS de la bibliothèque — gardé."""
+    cle = (impression, sig, json.dumps([plats, nuance], sort_keys=True))
     c = _CANDIDATS.get(cle)
     if c is None:
         if len(_CANDIDATS) >= MEMOIRE_CANDIDATS:
             _CANDIDATS.clear()
         try:
             r = MO.verifier(dict(el, prs=plats, nuance=nuance))
-            c = (_taux(r), r["statut"])
+            c = (_taux(r), _statut_vu(r, impression))
         except ValueError:
             c = (None, RE.NON_COUVERT)
         _CANDIDATS[cle] = c
@@ -1219,7 +1400,7 @@ def _selecteur_prs(etat: Dict, el: Dict) -> str:
     sien = PP.enregistrement(el)                # (le retenu : le MÊME enregistrement — plats, gorge, bords, nuance —, pas le seul nom)
     for e in PP.lire_carnet(etat.get("carnet")):
         s, plats = PP.plats_entree(e, el["nuance"])
-        t, statut = _candidat_prs(el, sig, plats, s["nuance"])
+        t, statut = _candidat_prs(el, sig, plats, s["nuance"], etat.get(IMPRESSION, IMPRESSIONS[0]))
         row = {"nom": s["nom"], "libelle": ecrite(s["nom"]), "col": C.fr(s["masse"], 1), "taux": None, "niveau": "c", "cur": e == sien,
                "opt": False, "prop": PP.ligne_selecteur(s, t), "masse": s["masse"]}
         if statut in M.STATUTS_A_VERIFIER:
@@ -1259,7 +1440,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     sig = _signature(el, ("nom", "profil"))
     rows, vu_leger = [], False
     for nom in _noms(fams):
-        t, statut = _candidat(el, sig, nom)
+        t, statut = _candidat(el, sig, nom, etat.get(IMPRESSION, IMPRESSIONS[0]))
         tient = statut == RE.OK
         row = {"nom": nom, "libelle": ecrite(nom), "col": C.fr(CAT.par_nom()[nom]["masse"], 1), "taux": None, "niveau": "c", "cur": nom == el["profil"],
                "opt": tient and not vu_leger, "prop": _proprietes(nom, t)}

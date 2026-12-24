@@ -65,6 +65,7 @@ from rdm.poutres import FACTEUR_BOUT_LIBRE          # (K6.0) une console, un dé
 from . import ame as AME
 from . import combinaisons as CO
 from . import comparaison as CP
+from . import dispositions as DI
 from . import ec3 as EC
 from . import ec3_deversement as DV
 from . import ec3_section as ES
@@ -253,7 +254,8 @@ MOT_POIDS_PROPRE_IMPOSES = "Poids propre ajouté aux efforts saisis (× γ_G,sup
 def _efforts_avec_poids(b: Dict, s: Dict, gamma: float) -> Tuple[Dict, Dict, bool]:
     """(efforts de service, efforts de calcul, poids propre ajouté ?) : ceux saisis, plus le poids propre que les interrupteurs
     demandent (``poids_propre_imposes`` ; longueur : la plus grande des deux longueurs de flambement, À VÉRIFIER) — tel quel
-    en service, × γ_G,sup à l'ELU ; en flexion, il augmente |M| (son sens n'est pas connu : prudent)."""
+    en service, × γ_G,sup à l'ELU ; en flexion, il augmente |M| (son sens n'est pas connu : prudent) ; dans P, il augmente |N| :
+    en tête d'un tirant suspendu, il s'ajoute à la traction (24/12/2026 : il l'allégeait)."""
     sv, el = dict(b["efforts"]["service"]), dict(b["efforts"]["elu"])
     sw = b.get("poids_propre_efforts") or {}
     if not (sw.get("N") or sw.get("M")):
@@ -266,7 +268,7 @@ def _efforts_avec_poids(b: Dict, s: Dict, gamma: float) -> Tuple[Dict, Dict, boo
     dans_P, flexion = poids_propre_imposes("verticale", g, L), poids_propre_imposes("horizontale", g, L)
     for e, f in ((sv, 1.0), (el, gamma)):
         if sw.get("N"):
-            e["N"] += f * dans_P["N"]
+            e["N"] = math.copysign(abs(e["N"]) + f * dans_P["N"], e["N"] or 1.0)
         if sw.get("M"):
             e["My"] = math.copysign(abs(e["My"]) + f * flexion["M"], e["My"] or 1.0)
             e["Vz"] = math.copysign(abs(e["Vz"]) + f * flexion["V"], e["Vz"] or 1.0)
@@ -282,11 +284,12 @@ def section_de(b: Dict) -> Dict:
 
 def _torsion(axes: Dict, tenu: Optional[float]) -> Optional[Dict]:
     """La longueur du flambement par TORSION (mm) : la distance entre sections tenues en TORSION — ``tenu`` : L_c en
-    efforts imposés (« sections tenues latéralement et en torsion »), le tronçon de M_cr en barre chargée (appuis et
-    maintiens complets) —, jamais moins que u_z·L_z (la longueur d'axe faible reste un minimum du côté sûr : L_c = 0, ou
-    plus court qu'elle, ne la raccourcit pas). None (``tenu`` absent ou nul) : la torsion garde u_z·L_z (ec3.lire).
-    (Audit du 28/11/2026, BSF-01 : la torsion prenait toujours u_z·L_z — un poteau tenu sur l'axe faible tous les 2 m, libre
-    en torsion sur 8 m, sortait « ok » à 95 % au lieu de 150 %.)"""
+    efforts imposés (« sections tenues latéralement et en torsion » ; laissée vide, L_z sans u_z : ce que l'écran y écrit en
+    « auto » et ce que prend le déversement), le tronçon de M_cr en barre chargée (appuis et maintiens complets) —, jamais
+    moins que u_z·L_z (la longueur d'axe faible reste un minimum du côté sûr : L_c = 0, ou plus court qu'elle, ne la
+    raccourcit pas). None (``tenu`` nul) : la torsion garde u_z·L_z (ec3.lire). (Audit du 28/11/2026, BSF-01 : la torsion
+    prenait toujours u_z·L_z — un poteau tenu sur l'axe faible tous les 2 m, libre en torsion sur 8 m, sortait « ok » à 95 %
+    au lieu de 150 % ; second audit du 24/12/2026 : L_c vide, elle le prenait encore.)"""
     if not tenu or not tenu > 0:
         return None
     return {"L": max(axes["z"]["u"] * axes["z"]["L"], tenu), "u": 1.0}
@@ -297,17 +300,18 @@ MOT_SERVICE_NULS = "Efforts de service nuls, efforts de calcul (ELU) saisis : m�
 
 
 def bloquer_sans_efforts(r: Dict) -> Dict:
-    """(audit du 28/11/2026, F15) Le résultat d'une barre aux efforts imposés MONTRÉE AVEC SES DEUX MÉTHODES (l'écran et la
-    note « les deux » le demandent) : une méthode qui n'a rien à vérifier — ses efforts tous nuls — quand l'autre a des
-    efforts est un OUBLI de saisie, pas une barre conforme : elle devient « bloqué », la raison en une ligne, et le statut
-    et la comparaison suivent (une COPIE ; avant : 0 vérification, « ok », et la note disait « Conforme »). Une note qui
-    n'imprime qu'une méthode ne saisit que ses efforts : ce n'est pas demandé, et le moteur rend ses deux méthodes telles
-    quelles (le sélecteur, la relecture des anciennes notes les lisent)."""
-    ms = r.get("methodes") or {}
-    if (r.get("barre") or {}).get("mode") != "efforts" or set(ms) != {"historique", "ec3"}:
+    """(audit du 28/11/2026, F15) Le résultat d'une barre aux efforts imposés, tel que l'écran et la note le MONTRENT
+    (``api_web/profil.vue``) : une méthode dont tous les efforts SAISIS sont nuls quand l'autre en a est un OUBLI de saisie, pas
+    une barre conforme : elle devient « bloqué », la raison en une ligne, et le statut et la comparaison suivent (une COPIE ;
+    avant : 0 vérification, « ok », et la note disait « Conforme »). Le poids propre que les interrupteurs ajoutent n'est pas une
+    saisie (24/12/2026 : 600 kN en service, N de calcul oublié, l'Eurocode 3 vérifiait 3,95 kN, le poids propre seul : « conforme »).
+    Le moteur rend ses deux méthodes telles quelles (le sélecteur, la relecture des anciennes notes les lisent)."""
+    ms, b = r.get("methodes") or {}, r.get("barre") or {}
+    if b.get("mode") != "efforts" or set(ms) != {"historique", "ec3"}:
         return r
     mots = {"ec3": (EC.NORME, MOT_ELU_NULS), "historique": (HI.NORME, MOT_SERVICE_NULS)}
-    vides = [k for k, x in ms.items() if not x["verifications"] and not x.get("refus")]
+    saisis = {"ec3": b["efforts"]["elu"], "historique": b["efforts"]["service"]}
+    vides = [k for k, x in ms.items() if not x.get("refus") and not (x["verifications"] and any(saisis[k].values()))]
     if len(vides) != 1 or not ms["historique" if vides[0] == "ec3" else "ec3"]["verifications"]:
         return r
     methodes = dict(ms, **{vides[0]: _refusee(vides[0], *mots[vides[0]], RE.BLOQUE)})
@@ -382,7 +386,7 @@ def _efforts_imposes(b: Dict, s: Dict) -> Dict:
                    "VzEd": e["Vz"] * 1e3, "VyEd": e["Vy"] * 1e3, "axes": axes, "parametres": b["parametres"], "voilement": False,
                    "flexion": {a: {"diagramme": b["diagramme"][a]["forme"], "psi": b["diagramme"][a]["psi"]} for a in ("y", "z")},
                    "deversement": {"Lc": None if Lc is None else Lc * 1e3, "niveau": b["niveau"]}, "ouvrage": b["ouvrage"]}
-        torsion = _torsion(axes, None if Lc is None else Lc * 1e3)
+        torsion = _torsion(axes, axes["z"]["L"] if Lc is None else Lc * 1e3)
         if torsion:
             donnees["torsion"] = torsion
         r = EC.verifier(donnees)
@@ -401,7 +405,8 @@ def _efforts_imposes(b: Dict, s: Dict) -> Dict:
         nommer_ed_saisi(methodes[nom].get("verifications"), service if nom == "historique" else elu, saisis)
     ame = AME.efforts(dict(b, efforts={"service": service, "elu": elu}), s)
     nommer_ed_saisi(ame.get("verifications"), elu, saisis)
-    return {"statique": None, "methodes": methodes, "ame": ame, "longueurs": _longueurs_rendues(b, axes)}
+    return {"statique": None, "methodes": methodes, "ame": ame, "longueurs": _longueurs_rendues(b, axes),
+            "avec_poids_propre": {"service": service, "elu": elu} if avec_pp else None}
 
 
 # ------------------------------------------------------------------ barre chargée
@@ -434,6 +439,16 @@ def _moment_extreme(comb: ST.Combinaison, tr: Dict, xs: Sequence[float]) -> Tupl
             if abs(v) > abs(m):
                 m, xm = v, x
     return m, xm
+
+
+def _porte_troncon(comb: ST.Combinaison, tr: Dict, xs: Sequence[float]) -> bool:
+    """La combinaison est-elle à vérifier sur le tronçon ? Une disposition des charges d'exploitation (``Combinaison.porte``) :
+    quand elle y donne, à son plus grand ou à son plus petit moment, la situation la plus défavorable — les deux, parce que le
+    déversement dépend du diagramme entier : un moment d'appui un peu plus faible avec une travée plus fléchie peut gouverner."""
+    if comb.ou is None:
+        return True
+    ms = [(m, x) for x, g, d in _moments_troncon(comb, tr, xs) for m in (g, d)]
+    return comb.porte(max(ms)[1]) or comb.porte(min(ms)[1])
 
 
 def plans_moyens(s: Dict) -> Tuple[float, float]:
@@ -677,9 +692,11 @@ def _libres(b: Dict, trs: List[Dict]) -> Dict[int, float]:
 
 def _chargee(b: Dict, s: Dict) -> Dict:
     P = PA.jeu(b["parametres"])
-    cas = ST.cas_complets(b, s)
+    entiers = ST.cas_complets(b, s)
+    cas, morceaux = DI.couper(b, entiers)                      # chaque charge d'exploitation, travée par travée (24/12/2026)
     EI = P["E"] * s["Iy"] / 1e9                                # kN·m²
     sols = ST.resoudre(b, cas, EI)
+    dispositions = DI.chercher(b, cas, sols)
     N_cas = [ST.N_du_cas(c) for c in cas]
     pts = ST.ruptures(sols)
     trs = ST.troncons(b, s)                                    # flambement, L_d de la méthode ELS : TOUS les maintiens
@@ -702,8 +719,9 @@ def _chargee(b: Dict, s: Dict) -> Dict:
     statique: Dict = {"L": Lt, "x": grille, "troncons": [{"x1": t["x1"], "x2": t["x2"], "appuis": list(t["appuis"]),
                                                            "maintiens": [[t["x1"] + x / 1e3, z] for x, z in t["maintiens"]]} for t in trs],
                       "cas": [{"nom": c["nom"], "nature": c["nature"], "N": c.get("N", 0.0),
-                               "reactions": [{"nom": a["nom"], "x": a["x"], "R": a["R"], "M": a.get("M", 0.0)} for a in sol.appuis]}
-                              for c, sol in zip(cas, sols)], "enveloppes": {}}
+                               "reactions": [{"nom": a[0]["nom"], "x": a[0]["x"], "R": sum(y["R"] for y in a), "M": sum(y.get("M", 0.0) for y in a)}
+                                             for a in zip(*(sols[i].appuis for i in rangs))]}
+                              for c, rangs in zip(entiers, morceaux)], "enveloppes": {}}
     methodes = {}
     comprimee: Dict[str, bool] = {}          # une combinaison de la méthode a-t-elle N > 0 ? (alors elle lit L_cr,z)
     racines: set = set()
@@ -720,10 +738,11 @@ def _chargee(b: Dict, s: Dict) -> Dict:
         vertical ; aux deux bouts de la barre, seule la lecture du côté de la barre compte (dehors, il n'y a rien). Lues sur
         la grille du tracé ET aux sections de CHAQUE combinaison (ruptures, racines et sommets de V, racines de M : le
         chercheur d'extrêmes, lot DH, K7.1) : le plus grand et le plus petit de chaque enveloppe — ceux que le dessin cote et
-        que l'en-tête des vues écrit — sont EXACTS, chacun étant l'extrême d'une combinaison, lu là où il tombe."""
+        que l'en-tête des vues écrit — sont EXACTS, chacun étant l'extrême d'une combinaison, lu là où il tombe. Une disposition des
+        charges d'exploitation se lit là où elle est la plus défavorable (``Combinaison.porte``)."""
         xs, M_max, M_min, V_max, V_min = [], [], [], [], []
-        for x in sorted(set(grille).union(*(ST.sections(b, c, pts) for c in combs))):
-            es = [c.lire(x) for c in combs]
+        for x in sorted(set(grille).union(*([x for x in ST.sections(b, c, pts) if c.porte(x)] for c in combs))):
+            es = [c.lire(x) for c in combs if c.porte(x)]
             cotes = ("d",) if x <= EPS else (("g",) if x >= Lt - EPS else ("g", "d"))
             if len(cotes) == 2 and all(abs(e[k + "_g"] - e[k + "_d"]) <= SAUT * max(1.0, abs(e[k + "_g"]), abs(e[k + "_d"]))
                                        for e in es for k in ("M", "V")):
@@ -739,12 +758,12 @@ def _chargee(b: Dict, s: Dict) -> Dict:
     def ec3() -> Dict:
         env = Enveloppe(EC.METHODE, EC.NORME)
         combs = []
-        for co in CO.elu(cas, P, b["combinaisons"]):
-            C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas)
+        for co in CO.elu(cas, P, b["combinaisons"], dispositions):
+            C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas, co["ou"])
             combs.append(C)
-            xs = ST.sections(b, C, pts, racines)
+            xs = ST.sections(b, C, pts, racines if C.ou is None else None)
             for x in xs:                                         # la SECTION, là où les efforts sont ensemble (N de la section)
-                for M, V, N in ST.cotes_n(C, x, EPS):
+                for M, V, N in ST.cotes_n(C, x, EPS) if C.porte(x) else ():
                     if abs(M) < EPS and abs(V) < EPS and abs(N) < EPS:
                         continue
                     r = ES.verifier({"section": s, "nuance": b["nuance"], "norme_produit": b.get("norme_produit"), "NEd": N * 1e3, "MyEd": M * 1e6, "VzEd": V * 1e3,
@@ -753,6 +772,8 @@ def _chargee(b: Dict, s: Dict) -> Dict:
             for i, tr in enumerate(trs_mcr):                     # la BARRE, tronçon par tronçon (ceux de M_cr)
                 Mmax = _moment_max(C, tr, xs)
                 if Mmax < EPS and C.N <= EPS:
+                    continue
+                if not _porte_troncon(C, tr, xs):
                     continue
                 rep, pon = ST.charges_du_troncon(cas, co["facteurs"], tr, zg_de)
                 a = tr["x1"]
@@ -833,8 +854,8 @@ def _chargee(b: Dict, s: Dict) -> Dict:
         hors_libre = []                                  # un tronçon à bout libre hors domaine (H-DEV) : le verdict le garde
         # le message de C_d > 1 sous une charge sur la semelle haute (brief § 6.4) : dès qu'UNE charge y est posée
         niveau_els = "haut" if "haut" in niveaux else niveaux[0]
-        for co in CO.service(cas, b["combinaisons"]):
-            C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas)
+        for co in CO.service(cas, b["combinaisons"], dispositions):
+            C = ST.Combinaison(co["nom"], sols, co["facteurs"], N_cas, co["ou"])
             combs.append(C)
             xs = ST.sections(b, C, pts)
             seuil = ST.NEGLIGEABLE * _echelle_M(C)       # un M de l'ordre du bruit n'a pas de signe (semelle_els)
@@ -842,6 +863,8 @@ def _chargee(b: Dict, s: Dict) -> Dict:
             # (lot DH, K7.3) chaque section avec SON moment et le L_d de SA semelle comprimée : les sections de la combinaison,
             # les bouts des tronçons et les maintiens d'une seule semelle (_sections_els) ; à un point tenu, ses deux côtés
             for x in _sections_els(xs, trs):
+                if not C.porte(x):
+                    continue
                 Ns = _N_historique(C, x)                 # (N par tronçon : la section à SON N, et au plus grand de la barre)
                 for tr, cote, (M, V) in _cotes_historique(C.lire(x), x, trs):
                     i = trs.index(tr)
@@ -861,9 +884,11 @@ def _chargee(b: Dict, s: Dict) -> Dict:
                             if i in libres and any(v["id"] == "H-DEV" and v["statut"] == RE.HORS_DOMAINE for v in r["verifications"]):
                                 hors_libre.append(tr)
             R = C.recherche()
-            for z in zones:                                      # la flèche de service, à titre d'information : la plus grande de
+            for k, z in enumerate(zones):                        # la flèche de service, à titre d'information : la plus grande de
                 # chaque zone, EXACTE (le chercheur d'extrêmes, lot DH, K7.1 : la grille, les sections et les racines de la rotation,
                 # même quand elle s'annule au bout d'un intervalle) ; à égalité, la plus à gauche
+                if co["fleche"] is not None and k not in co["fleche"]:      # (une disposition : les zones dont elle donne la flèche)
+                    continue
                 fz, xz, f = R.max_abs("f", z["x1"], z["x2"], grille)
                 if f:                                            # (nulle sur toute la zone : rien à rapporter)
                     lus.append((z["L_ref"] / fz, xz, len(combs), f, co["nom"], z))
@@ -881,9 +906,12 @@ def _chargee(b: Dict, s: Dict) -> Dict:
 
     avis = _avis_longueurs(b, trs)               # une donnée commune : dite UNE fois, sous la première méthode qui la lit
     avis_d = _avis_debord(b, trs)                # (la méthode ELS lit L_d du débord ; l'Eurocode 3, L_cr sous compression)
+    d_un_bloc = b["combinaisons"]["exploitation_bloc"] and DI.d_un_bloc(b)
     for nom, calcul, norme in (("historique", historique, HI.NORME), ("ec3", ec3, EC.NORME)):     # TOUJOURS les deux (brief § 0, § 9)
         try:
             methodes[nom] = calcul()
+            if d_un_bloc:
+                methodes[nom]["hypotheses"].append(DI.MOT_BLOC)
             if comprimee[nom]:
                 methodes[nom]["alertes"] += avis
                 avis = []                        # (l'autre méthode lit la même longueur : pas de redite)
@@ -895,7 +923,7 @@ def _chargee(b: Dict, s: Dict) -> Dict:
     # les sections critiques pour le dessin : les points demandés et les racines du moment (combinaisons ELU)
     statique["sections"] = sorted([{"x": x, "genre": "point"} for x in b.get("points") or []]
                                   + [{"x": x, "genre": "racine"} for x in sorted(racines)], key=lambda p_: p_["x"])
-    return {"statique": statique, "methodes": methodes, "ame": AME.chargee(b, s, cas, sols, N_cas, pts),
+    return {"statique": statique, "methodes": methodes, "ame": AME.chargee(b, s, cas, sols, N_cas, pts, dispositions),
             "longueurs": _longueurs_rendues(b, axes)}
 
 
@@ -921,7 +949,9 @@ def nommer_dimensions_saisies(out: Dict, s: Dict) -> None:
 
 def verifier(barre: Dict) -> Dict:
     """La barre vérifiée : {"barre" (relue), "profil", "masse" (kg/m), "poids_propre" (kN/m : celui que la barre chargée
-    compte — acier/barre/statique.poids_propre ; l'écran le lit, il ne le recalcule pas), "statique" (None en efforts imposés),
+    compte — acier/barre/statique.poids_propre ; l'écran le lit, il ne le recalcule pas), "avec_poids_propre" (efforts imposés
+    seulement : les efforts vérifiés, de service et de calcul, quand un interrupteur y ajoute le poids propre ; sinon None),
+    "statique" (None en efforts imposés),
     "longueurs" (de flambement, celles qui sont prises), "methodes": {"historique": …, "ec3": …} (la forme de
     acier/barre/resultat.py ; en barre chargée, chaque vérification dit sa combinaison et son lieu), "ame" (la même
     forme : l'âme selon l'EN 1993-1-5, toujours calculée, avec la décision de chaque raidisseur — acier/barre/ame.py),

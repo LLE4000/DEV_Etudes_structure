@@ -395,7 +395,7 @@ Le site ne reproduit plus cet écran depuis le 10/11/2026 (docs/site/LOT_Q_QUATR
 ### Flambement
 
 - Rien de l'écran Streamlit ne manque : modules/flambement.py n'a aucun calcul (« Page en construction »). Tout ce que le cahier des charges demande est présent : deux axes, longueurs par axe (cas types, k ou L_cr saisis, maintiens), S235 à S460, I/H, U, tubes et cornières, sélecteur trié par masse avec ★, dessins barre, déformée, section et courbes, fenêtre substituée, plusieurs barres par note, avertissement « nouveau calcul ».
-- Hors du champ, et dit dans la doc et à l'écran : le flambement par torsion et par flexion-torsion (§6.3.1.4), l'excentricité des attaches des cornières (annexe BB.1.2), le déversement et la flexion composée, les tubes ronds de classe 4 (refusés avec leur motif), le moment dû au décalage e_N, les PRS et caissons soudés.
+- Hors du champ, et dit dans la doc et à l'écran : le flambement par torsion et par flexion-torsion (§6.3.1.4) des U et des cornières (la torsion des I et des H est vérifiée depuis le 24/12/2026), l'excentricité des attaches des cornières (annexe BB.1.2), le déversement et la flexion composée, les tubes ronds de classe 4 (refusés avec leur motif), le moment dû au décalage e_N, les PRS et caissons soudés.
 
 ### Prédalles
 

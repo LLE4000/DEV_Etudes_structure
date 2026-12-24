@@ -34,7 +34,7 @@ from . import resultat as RE
 SUJETS = (
     ("Flambement, axe faible", ("H-N-z",), ("E-Nb-z", "E-Nb-T"), ()),
     ("Flambement, axe fort", ("H-N-y",), ("E-Nb-y",), ()),
-    ("Flexion composée", ("H-SIGMA",), ("E-N", "E-My", "E-Mz", "E-MV", "E-NM", "E-661", "E-662"), ()),
+    ("Flexion composée", ("H-SIGMA", "H-SEC"), ("E-N", "E-My", "E-Mz", "E-MV", "E-NM", "E-661", "E-662"), ()),
     ("Déversement", ("H-DEV",), ("E-Mb",), ()),
     ("Cisaillement", ("H-EQ",), ("E-Vz", "E-Vy"), ("A-Vb", "A-Vb-y", "A-VbM")),
     ("Âme sous charges", (), (), ("A-AME", "A-GR", "A-S", r"A-L\d+-F", r"A-L\d+-B", r"A-L\d+-FM", r"A-L\d+-EL")),

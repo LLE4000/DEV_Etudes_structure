@@ -2096,11 +2096,16 @@ def selecteur_c3():
 
 def debords_integ():
     """[(nom, vrai ?, info)] : (intégration du lot C, revue C8 : NON CONSERVATIF) l'écran mesure la BARRE, débords compris — une charge
-    neuve la couvre, une charge qui allait au bout la suit quand la portée change, un maintien neuf se pose au milieu de la travée."""
+    neuve la couvre, une charge qui allait au bout la suit quand la portée change, un maintien neuf se pose au milieu de la travée.
+    (24/12/2026, BARR-07 — le harnais SUIT : une charge qui couvre la barre la couvre encore quand un débord s'ajoute, 0 à 7,5 m ; elle
+    glissait à gauche, 0,5 m, et s'arrêtait à l'appui à droite, 6,5 m, le débord nu. La charge de la seule travée, 0,5 à 6,5 m, est
+    donc saisie ; portée changée, elle couvre encore sa travée, 0,5 à 7,5 m — elle s'arrêtait à 6,5 m, à 1 m de l'appui)"""
     P._RESULTATS.clear()
     e_ = P.etat_de([barre(poids_propre=False, maintiens=[],
                           cas=[{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0}]}])])
     refus_ = _jouer(e_, [("debords/0", "0,5"), ("debords/1", "1"), ("cas/+", "1")])
+    couvre_ = [e_["elements"][0]["cas"][0]["charges"][0][k_] for k_ in ("a", "b")]
+    refus_ += _jouer(e_, [("cas/0/charges/0/a", "0,5"), ("cas/0/charges/0/b", "6,5")])
     b1_ = _relu(e_)["elements"][0]
     neuve_ = b1_["cas"][1]["charges"][0]
     refus_ += _jouer(e_, [("travees/0", "7"), ("maintiens/+", "1")])
@@ -2109,13 +2114,13 @@ def debords_integ():
         r_ = MO.verifier(b2_)
     except Exception as err_:  # noqa: BLE001 — un refus du moteur est un rouge
         r_ = {"refus": str(err_)}
-    return [("intégration C — débords 0,5 et 1 m d'une portée de 6 m : la charge du cas neuf couvre la barre (0 à 7,5 m) ; la portée passée à "
-             "7 m, elle va au bout (8,5 m) et celle de la travée glissée (0,5 à 6,5 m) reste ; le maintien neuf au milieu de la travée (4 m) ; "
-             "le moteur l'accepte (barre de 8,5 m)",
-             not refus_ and (neuve_["a"], neuve_["b"]) == (0.0, 7.5) and b1_["cas"][0]["charges"][0]["a"] == 0.5
-             and b2_["cas"][1]["charges"][0]["b"] == 8.5 and b2_["cas"][0]["charges"][0]["b"] == 6.5 and [m_["x"] for m_ in b2_["maintiens"]] == [4.0]
+    return [("intégration C — débords 0,5 et 1 m d'une portée de 6 m : la charge du cas neuf couvre la barre (0 à 7,5 m), celle qui la couvrait "
+             "déjà aussi ; la portée passée à 7 m, elle va au bout (8,5 m) et celle de la travée (0,5 à 6,5 m) la couvre encore (0,5 à 7,5 m) ; le "
+             "maintien neuf au milieu de la travée (4 m) ; le moteur l'accepte (barre de 8,5 m)",
+             not refus_ and (neuve_["a"], neuve_["b"]) == (0.0, 7.5) == tuple(couvre_) and b1_["cas"][0]["charges"][0]["a"] == 0.5
+             and b2_["cas"][1]["charges"][0]["b"] == 8.5 and b2_["cas"][0]["charges"][0]["b"] == 7.5 and [m_["x"] for m_ in b2_["maintiens"]] == [4.0]
              and "refus" not in r_ and r_["statique"]["L"] == 8.5,
-             (refus_, neuve_, b2_["cas"], b2_["maintiens"], r_.get("refus")))]
+             (refus_, couvre_, neuve_, b2_["cas"], b2_["maintiens"], r_.get("refus")))]
 
 
 PARTIES_C3 = {"champs": champs_c3, "anciennes": anciennes_c3, "conditions": conditions_c3, "reguliers": reguliers_c3, "selecteur": selecteur_c3,
@@ -2135,7 +2140,7 @@ MUTATIONS_C3 = (     # (nom, partie rejouée, module, attribut, (ancien, nouveau
      ("        if valeur not in NU.AVEC_NORME:", "        if False:")),
     ("n maintiens réguliers au pas (b − a)/n", "reguliers", P, "maintiens_reguliers", ("(min(b, L) - a) / (n + 1)", "(min(b, L) - a) / n")),
     ("le ★ jugé par l'Eurocode 3 seul", "selecteur", P, "_candidat",
-     ('            r = MO.verifier(dict(el, profil=nom))\n            c = (_taux(r), r["statut"])',
+     ('            r = MO.verifier(dict(el, profil=nom))\n            c = (_taux(r), _statut_vu(r, impression))',
       '            r = MO.verifier(dict(el, profil=nom))\n            c = (_taux(r), r["methodes"]["ec3"]["statut"])')),
     ("le contact montré partout", "conditions", P, "S", ("        if contacts:", "        if True:")),
     ("la règle de courte durée montrée sans neige ni vent", "conditions", P, "S",
@@ -2182,28 +2187,35 @@ print("=== 24. (NA8) la flèche de service au pied : chaque zone à sa longueur,
 # plus. Le survol : « la plus défavorable ». Avant : D1 « 10,5 mm · L/574 » et DG « 10,0 mm · L/602 » (NON CONSERVATIF).
 CIP24 = (("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"), ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "7.5"),
          ("cas/1/charges/1/v", "120"))
+# (24/12/2026, BARR-07 — le harnais SUIT : les charges qui couvraient la barre couvrent aussi le débord qui s'ajoute ; un débord NU se
+# saisit, les deux charges ramenées à la travée : les barres et leurs flèches sont celles d'avant)
+NU24 = tuple((f"cas/{i_}/charges/0/b", "6") for i_ in (0, 1))
 FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combinaison et x du survol)
     "la barre neuve": ((), "10,0 mm · L/599", "G + Q, à 3,00 m"),
-    "D1, 6 m + débord droit de 2 m": ((("debords/1", "2"),), "10,5 mm · L/383, L = 2 × 2,00 m", "G + Q, à 8,00 m"),
-    "DG, débord gauche de 1,50 m": ((("debords/0", "1.5"),), "7,9 mm · L/379, L = 2 × 1,50 m", "G + Q, à 0,00 m"),
+    "D1, 6 m + débord droit de 2 m": ((("debords/1", "2"),) + NU24, "10,5 mm · L/383, L = 2 × 2,00 m", "G + Q, à 8,00 m"),
+    "DG, débord gauche de 1,50 m": ((("debords/0", "1.5"), ("cas/0/charges/0/a", "1.5"), ("cas/1/charges/0/a", "1.5")),
+                                    "7,9 mm · L/379, L = 2 × 1,50 m", "G + Q, à 0,00 m"),
     "K1, console de 3 m sous N = 50 kN": ((("modele", "console"), ("travees/0", "3"), ("maintiens/0/-", "1"), ("cas/0/N", "50")),
                                           "6,0 mm · L/998, L = 2 × 3,00 m", "G + Q, à 3,00 m"),
     # (lot DH, K7.1, le harnais suit : la flèche EXACTE de chaque zone — CIP L/1 135 → L/1 134 (L/1 134,30), x à la racine de θ :
     # CIP 7,58 → 7,60 m, CI 2,70 → 2,71 m, C3 2,70 → 2,68 m, D1q 2,85 → 2,86 m ; la grille de 40 points par travée les lisait)
-    "CIP, continue 6 + 3 m, 120 kN à 7,50 m": (CIP24, "2,6 mm · L/1 134, L = L2 = 3,00 m", "G + Q, à 7,60 m"),
-    "CI, continue 6 + 3 m": (CIP24[:3], "5,6 mm · L/1 074, L = L1 = 6,00 m", "G + Q, à 2,71 m"),
-    "C3, continue 3 × 6 m (une seule portée : pas de base)": ((("modele", "continue"), ("travees/+", 1)), "5,3 mm · L/1 132", "G + Q, à 2,68 m"),
-    "D1q, débord de 2 m chargé jusqu'au bout (la travée gouverne)": ((("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8")),
+    # (second audit, 24/12/2026, le harnais suit : Q placée travée par travée — CIP L/1 134 → L/963, CI L/1 074 → L/1 031, C3 L/1 132 →
+    # L/936, les valeurs de l'énumération d'un cas par travée ; D1q porte « Q d'un bloc », sa travée gouverne encore)
+    "CIP, continue 6 + 3 m, 120 kN à 7,50 m": (CIP24, "3,1 mm · L/963, L = L2 = 3,00 m", "G + Q (L2), à 7,57 m"),
+    "CI, continue 6 + 3 m": (CIP24[:3], "5,8 mm · L/1 031, L = L1 = 6,00 m", "G + Q (L1), à 2,73 m"),
+    "C3, continue 3 × 6 m (une seule portée : pas de base)": ((("modele", "continue"), ("travees/+", 1)), "6,4 mm · L/936", "G + Q (L1, L3), à 2,78 m"),
+    "D1q, débord de 2 m chargé jusqu'au bout (la travée gouverne)": ((("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8"),
+                                                                       ("combinaisons/exploitation_bloc", True)),
                                                                       "7,4 mm · L/814, L = 6,00 m", "G + Q, à 2,86 m"),
     # (lot DH, K5.2 — le contrôle suit : l'abscisse d'une flèche au bout d'un débord tombe sur le millimètre, elle s'écrit comme la
     #  saisie, ``C.metres`` : « à 6,13 m » à côté de « L = 2 × 0,125 m » → « à 6,125 m »)
-    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),), "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
-    "un débord de 0,05 m": ((("debords/1", "0.05"),), "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
+    "un débord de 0,125 m (un millimètre saisi)": ((("debords/1", "0.125"),) + NU24, "0,7 mm · L/374, L = 2 × 0,125 m", "G + Q, à 6,125 m"),
+    "un débord de 0,05 m": ((("debords/1", "0.05"),) + NU24, "0,3 mm · L/374, L = 2 × 0,05 m", "G + Q, à 6,05 m"),
     # (lot DH, étape 4, P11, reliquat 37 — le harnais SUIT : un débord de 0,1234 m est REFUSÉ, l'état inchangé ; voir plus bas)
     # (relecture NA8) l'extrême de la règle acceptée le 15/12/2026 : un débord de 1 mm gouverne encore (L/f ≈ 2/θ) ; la valeur
     # s'arrondit à 0,0 mm ; x, au bout du débord, s'écrit au millimètre (« 6,001 m » — lot DH, K5.2 ; avant, au centimètre, il tombait
     # sur l'appui, « 6,00 m ») — écrit dans docs/acier/BARRES_ACIER.md
-    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),), "0,0 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,001 m"),
+    "un débord de 1 mm (l'extrême accepté le 15/12/2026)": ((("debords/1", "0.001"),) + NU24, "0,0 mm · L/374, L = 2 × 0,001 m", "G + Q, à 6,001 m"),
 }
 ETATS24 = {n_: enchainer(e0, *s_)["etat"] if s_ else e0 for n_, (s_, _g, _s) in FLECHE24.items()}
 AX24 = enchainer(e0, ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50"))["etat"]
@@ -2229,14 +2241,14 @@ def fleche_ecran():
     return [
         (f"le pied de {len(FLECHE24)} barres : la zone la plus défavorable et la base de son L — la barre neuve « 10,0 mm · L/599 » (une "
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
-         "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 2,6 mm · L/1 134, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
+         "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 3,1 mm · L/963, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
          "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m » ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
          "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m »)", not faux_, faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
         ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
          "repliait en « L = 2 × » / « 3,00 m » ; il ne peut plus se replier qu'après « mm », « · » ou la virgule",
          d1_ is not None and lies_.get("D1, 6 m + débord droit de 2 m") == "L/383, L\u00a0=\u00a02\u00a0×\u00a02,00\u00a0m"
-         and lies_.get("CIP, continue 6 + 3 m, 120 kN à 7,50 m") == "L/1\u202f134, L\u00a0=\u00a0L2\u00a0=\u00a03,00\u00a0m"
+         and lies_.get("CI, continue 6 + 3 m") == "L/1\u202f031, L\u00a0=\u00a0L1\u00a0=\u00a06,00\u00a0m"
          and len(lies_) == len(FLECHE24) and not coupables_, (d1_, coupables_)),
         ("une barre sans flèche (N seul, sans poids propre) : aucune ligne au pied", pied24(AX24) is None, pied24(AX24)),
     ]

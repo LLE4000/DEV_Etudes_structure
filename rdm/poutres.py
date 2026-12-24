@@ -483,8 +483,8 @@ class Solution:
 
 # ================================================================================================ le chercheur d'extrêmes
 # (lot DH, K7.1 — décision du bureau du 16/12/2026 : l'extrême EXACT, pas une meilleure approximation)
-RUPTURE, SOMMET_V, RACINE_V, RACINE_M, RACINE_ROT = "rupture", "sommet_V", "racine_V", "racine_M", "racine_rot"
-NIVEAU = {RUPTURE: 0, SOMMET_V: 0, RACINE_V: 1, RACINE_M: 2, RACINE_ROT: 3}     # le niveau de la cascade qui trouve un point
+RUPTURE, SOMMET_V, RACINE_V, RACINE_M, RACINE_ROT, RACINE_F = "rupture", "sommet_V", "racine_V", "racine_M", "racine_rot", "racine_f"
+NIVEAU = {RUPTURE: 0, SOMMET_V: 0, RACINE_V: 1, RACINE_M: 2, RACINE_ROT: 3, RACINE_F: 4}     # le niveau de la cascade qui trouve un point
 ARRONDI_X = 9                    # les abscisses rendues, arrondies à 10⁻⁹ m : celles de la grille et des sections des barres
 PRECISION = 1e-12                # une racine resserrée par dichotomie jusqu'à 10⁻¹²·max(1, |x|)
 NEGLIGEABLE = 1e-9               # une valeur sous cette part de la plus grande de sa grandeur, sur la barre, n'a pas de signe
@@ -545,7 +545,8 @@ class Recherche:
       0. aux ruptures et aux ZÉROS DE p (forme fermée : p est affine) — entre deux de ces points, V est monotone ;
       1. aux RACINES DE V — entre deux points, M est monotone (M y garde le signe de sa pente) ;
       2. aux RACINES DE M — entre deux points, θ est monotone ;
-      3. aux RACINES DE θ.
+      3. aux RACINES DE θ — entre deux points, f est monotone ;
+      4. aux RACINES DE f (24/12/2026 : les changements de signe de la flèche, pour acier/barre/dispositions.py).
     Monotone entre deux points du niveau précédent, une grandeur y a AU PLUS UNE racine : cherchée quand ses deux bouts sont
     de signes contraires, par dichotomie jusqu'à PRECISION. Une valeur sous NEGLIGEABLE fois la plus grande de sa grandeur sur
     la barre n'a pas de signe : sa racine est ce bout, déjà un point. Les EXTRÊMES s'en lisent : V à ses sommets (niveau 0 :
@@ -570,8 +571,10 @@ class Recherche:
                 self._racines(lambda t, s, d: t.V(s, d), RACINE_V)
             elif self.niveau == 2:
                 self._racines(lambda t, s, d: t.M(s, d), RACINE_M)
-            else:
+            elif self.niveau == 3:
                 self._racines(lambda t, s, d: t.EIrot(s), RACINE_ROT)
+            else:
+                self._racines(lambda t, s, d: t.EIf(s), RACINE_F)
 
     def _racines(self, valeur, genre: str, affine: bool = False) -> None:
         """Les racines de ``valeur(tronçon, s, à droite ?)`` entre deux points consécutifs de chaque tronçon (lue à droite du
@@ -592,7 +595,7 @@ class Recherche:
     # -- les points
     def points(self, *genres: str) -> List[float]:
         """Les abscisses GLOBALES (arrondies, triées, sans doublon) des points de ces genres (RUPTURE, SOMMET_V, RACINE_V,
-        RACINE_M, RACINE_ROT ; tous à défaut)."""
+        RACINE_M, RACINE_ROT, RACINE_F ; tous à défaut)."""
         genres = genres or tuple(NIVEAU)
         self._monter(max(NIVEAU[g] for g in genres))
         return sorted({round(t.x0 + s, ARRONDI_X) for t, d in zip(self.travees, self.pts) for s, g in d.items() if g in genres})

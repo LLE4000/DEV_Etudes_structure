@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Le module « Flambement » du site : une note de barres comprimées (une ou plusieurs), chacune vérifiée au flambement
-par flexion autour de ses deux axes (EN 1993-1-1 §6.3.1) et en résistance de section (§6.2.4) — les champs de saisie,
-le résultat, la grande fenêtre de calcul (chaque formule substituée), le sélecteur de profilés trié par masse et les
-dessins (la barre et sa déformée par axe, la section, les courbes χ(λ̄)), rendus en fragments HTML.
+par flexion autour de ses deux axes (EN 1993-1-1 §6.3.1), un I ou un H au flambement par torsion (§6.3.1.4), et en
+résistance de section (§6.2.4) — les champs de saisie, le résultat, la grande fenêtre de calcul (chaque formule
+substituée), le sélecteur de profilés trié par masse et les dessins (la barre et sa déformée par axe, la section, les
+courbes χ(λ̄)), rendus en fragments HTML.
 
 NOUVEAU CALCUL : l'écran Streamlit (modules/flambement.py) affiche « Page en construction » ; il n'y a donc aucune
 parité à tenir, et l'avertissement « nouveau calcul, à valider par le bureau » est posé en tête du résultat. Le calcul
@@ -11,8 +12,8 @@ est celui du moteur ``acier/flambement`` ; ce fichier MET EN FORME, il ne calcul
 L'écran est l'établi COMPACT (api_web/etabli_compact.py, la mise en forme des poutres — 11/11/2026) : à gauche la ligne
 de la barre ouverte (son nom, la liste, copier, supprimer) et cinq rubriques en accordéon, la dernière (« Hypothèses »)
 secondaire ; au centre les vues sous leur en-tête technique ; à droite la tête, le verdict et le bloc « Vérifications »
-— le flambement autour de chaque axe et la résistance de la section, chacune disant ce qu'elle compare (N_Ed face à sa
-résistance) ; chaque ligne ouvre la fenêtre de calcul.
+— le flambement autour de chaque axe, par torsion pour un I ou un H, et la résistance de la section, chacune disant ce
+qu'elle compare (N_Ed face à sa résistance) ; chaque ligne ouvre la fenêtre de calcul.
 """
 import copy
 import math
@@ -43,6 +44,7 @@ PARCOURS = [
     {"action": "modifier", "chemin": ["profil"], "valeur": "UPN 200"},
     {"action": "modifier", "chemin": ["profil"], "valeur": "HD 400x1086.0"},
     {"action": "modifier", "chemin": ["axes", "z", "maintiens"], "valeur": "2"},
+    {"action": "modifier", "chemin": ["axes", "z", "torsion"], "valeur": True},
     {"action": "modifier", "chemin": ["N"], "valeur": "-5"},
     {"action": "modifier", "chemin": ["L"], "valeur": "0"},
     {"action": "modifier", "chemin": ["gamma_M1"], "valeur": "0,9"},
@@ -64,6 +66,9 @@ NUANCES = list(NO.NUANCES)
 PLANS = {"y": "la barre fléchit dans le plan de l'âme (axe fort)", "z": "la barre fléchit hors du plan de l'âme (axe faible)"}
 PLANS_L = {"y": "axe principal fort de la cornière", "z": "axe principal faible de la cornière (il gouverne d'ordinaire)"}
 PLANS_CREUX = {"y": "axe parallèle au côté b", "z": "axe parallèle au côté h"}
+# (24/12/2026) le flambement par torsion d'un I suppose les maintiens de l'axe faible au milieu de l'âme. Sur une seule semelle, la barre flambe
+# autour d'elle, sous un effort plus petit (IPE A 300 sur 8 m : N_cr = 472 kN au lieu de 853) : dit, pas vérifié (FLAMBEMENT_MOTEUR.md § 10)
+AIDE_SEMELLE = "fixés sur une seule semelle, la barre peut flamber autour d'elle : non vérifié (EN 1993-1-1, annexe BB.3.3.1)."
 
 
 # ------------------------------------------------------------------ l'état de la note : des barres
@@ -181,8 +186,15 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
                 return f"Saisie refusée : {msg}"
             if chemin[0] == "axes":
                 b["axes"][chemin[1]][cle] = x
+                if cle == "maintiens" and x == 0:              # plus de maintien : la case qui parlait d'eux tombe
+                    b["axes"][chemin[1]].pop(EN.TORSION, None)
             else:
                 b[cle] = x
+        elif chemin == ["axes", "z", EN.TORSION]:
+            tenue = C.lire_bool(valeur)
+            if tenue is None:
+                return f"Case illisible : « {valeur} »"
+            b["axes"]["z"][EN.TORSION] = tenue
         elif len(chemin) == 3 and chemin[0] == "axes" and chemin[1] in ("y", "z") and chemin[2] == "appuis":
             if valeur not in EN.K_APPUIS:
                 return f"Appuis inconnus : « {valeur} »"
@@ -193,6 +205,8 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
                     ax["k"] = round(EN.coefficient(ax, b["L"]), 4)
                 elif valeur == "L":
                     ax["Lcr"] = round(EN.longueur_flambement(ax, b["L"]), 4)
+                else:                                          # d'autres appuis : la case « torsion » ne vaut plus pour eux
+                    ax.pop(EN.TORSION, None)
                 ax["appuis"] = valeur
         else:
             return f"Champ inconnu : {'/'.join(chemin)}"
@@ -214,6 +228,13 @@ def choisir_section(etat: Dict, role: str, nom: str) -> None:
 # ------------------------------------------------------------------ les nombres
 def _kN(x: float) -> str:
     return C.fr(x, 1)
+
+
+def _Rd(r: Dict, x: float) -> str:
+    """Une RÉSISTANCE (kN) du résultat ``r``, écrite à côté de N_Ed saisi : une décimale, et plus quand il en faut pour que les
+    deux nombres disent la relation du calcul (``commun.ecart`` ; 24/12/2026). Avant, l'écran écrivait « 564,36 kN > 564,4 kN »
+    pour une résistance de 564,353 kN."""
+    return C.ecart(x, r["N"], 1)
 
 
 def _nEd(x: float) -> str:
@@ -305,17 +326,25 @@ def _axe_form(a: str, ax: Dict, r: Optional[Dict], nom_axe: str, fab: str, L: fl
     if ax["appuis"] not in ("AA", "k", "L"):
         plan += " Le coefficient est celui d'Euler ; un coefficient de pratique se saisit avec « Coefficient k saisi »."
     s = L_("Appuis", C.choix(["axes", a, "appuis"], ax["appuis"], [(k, t) for k, t, _ in EN.APPUIS]), aide=plan, full=True)
+    torsion = a == "z" and fab == "lamine_I"
     if ax["appuis"] == "AA":
         s += L_("maintiens", C.num(["axes", a, "maintiens"], ax["maintiens"], "", entier=True, mini=0, maxi=EN.MAINTIENS_MAX), "n",
-                "Maintiens latéraux intermédiaires, équidistants, dans ce plan (lisses, butons) : L_cr = L / (n + 1).")
+                "Maintiens latéraux intermédiaires, équidistants, dans ce plan (lisses, butons) : L_cr = L / (n + 1)."
+                + (f" Supposés au milieu de l'âme ; {AIDE_SEMELLE}" if torsion else ""))
     elif ax["appuis"] == "k":
         s += L_("coefficient", C.num(["axes", a, "k"], ax["k"], "", dec=4), "k", "L_cr = k·L (0,85 de pratique pour encastrée–articulée…).")
     elif ax["appuis"] == "L":
         s += L_("longueur", C.num(["axes", a, "Lcr"], ax["Lcr"], "m", dec=4), "L<sub>cr</sub>", "Saisie directement, en mètres.")
     lcr = EN.longueur_flambement(ax, L)
+    if torsion and lcr < L:                      # (24/12/2026) la case n'est offerte que là où elle change L_T
+        s += C.case(["axes", a, EN.TORSION], bool(ax.get(EN.TORSION)),
+                    "ces maintiens tiennent aussi la torsion" if ax["appuis"] == "AA" else "L<sub>cr</sub> vaut aussi pour la torsion")
+    milieu = ax["appuis"] == "AA" and ax["maintiens"] and not ax.get(EN.TORSION)          # (l'hypothèse de L_T, dite là où elle compte)
     # k et L_cr rappelés sous le menu : sur une tablette en portrait, le libellé du menu est coupé avant « k = … »
     s += C.aide(f"k = {_k(EN.coefficient(ax, L))} · L<sub>cr</sub> = {_lcr(lcr)} m"
-                + (f" · courbe <b>{r['axes'][a]['courbe']}</b>" if r and r.get("axes") else ""))
+                + (f" · courbe <b>{r['axes'][a]['courbe']}</b>" if r and r.get("axes") else "")
+                + (f" · torsion : L<sub>T</sub>{C.NBSP}={C.NBSP}{_lcr(r['torsion']['Lcr'])}{C.NBSP}m" + ", maintiens au milieu de l'âme" * bool(milieu)
+                   if torsion and r and r.get("torsion") else ""))
     return s
 
 
@@ -391,7 +420,7 @@ def _gov_txt(r: Dict) -> str:
     g = r.get("gouvernant")
     if g in ("y", "z"):
         return f"flambement {r['axes'][g]['nom']}"
-    return "résistance de la section" if g == "section" else ""
+    return {"T": "flambement par torsion", "section": "résistance de la section"}.get(g, "")
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
@@ -494,9 +523,9 @@ def _classe_lignes(r: Dict) -> List[Dict]:
     else:
         out.append(_li(["A", "catalogue", f"{C.fr(sec['A'] / 100, 2)} cm²"], f"{C.fr(sec['A'], 0)} mm²"))
     sA = _symb_A(sec)
-    out.append(_li(["N_c,Rd", f"{sA}·f_y / γ_M0", f"{C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M0'])}"], f"{_kN(sec['NcRd'])} kN"))
+    out.append(_li(["N_c,Rd", f"{sA}·f_y / γ_M0", f"{C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M0'])}"], f"{_Rd(r, sec['NcRd'])} kN"))
     t_s = next(v for v in r["verifications"] if v["cle"] == "section")["taux"]
-    out.append(_li(["η_N", "N_Ed / N_c,Rd", f"{_nEd(r['N'])} / {_kN(sec['NcRd'])}"], f"{C.pc(C.pct(t_s, 1))} %", C.niveau(t_s)))
+    out.append(_li(["η_N", "N_Ed / N_c,Rd", f"{_nEd(r['N'])} / {_Rd(r, sec['NcRd'])}"], f"{C.pc(C.pct(t_s, 1))} %", C.niveau(t_s)))
     return out
 
 
@@ -526,9 +555,30 @@ def _axe_lignes(r: Dict, a: str) -> List[Dict]:
     ph = _n3(ax["phi"])
     out.append(_li([f"χ_{ia}", "1 / (φ + √(φ² − λ̄²)) ≤ 1", f"1 / ({ph} + √({ph}² − {lb}²))"], _n3(ax["chi"])))
     out.append(_li([f"N_b,{ia},Rd", f"χ_{ia}·{sA}·f_y / γ_M1", f"{_n3(ax['chi'])} × {C.fr(sec['A_eff'], 0)} × {C.fr(sec['fy'], 0)} / {_g(r['gamma_M1'])}"],
-                   f"{_kN(ax['NbRd'])} kN"))
-    out.append(_li([f"η_{ia}", f"N_Ed / N_b,{ia},Rd", f"{_nEd(r['N'])} / {_kN(ax['NbRd'])}"], f"{C.pc(C.pct(ax['taux'], 1))} %", C.niveau(ax["taux"])))
+                   f"{_Rd(r, ax['NbRd'])} kN"))
+    out.append(_li([f"η_{ia}", f"N_Ed / N_b,{ia},Rd", f"{_nEd(r['N'])} / {_Rd(r, ax['NbRd'])}"], f"{C.pc(C.pct(ax['taux'], 1))} %", C.niveau(ax["taux"])))
     del i
+    return out
+
+
+def _torsion_lignes(r: Dict) -> List[Dict]:
+    """Le flambement par torsion d'un I ou d'un H, chaque formule substituée : L_T, i_0, N_cr,T, puis la chaîne des axes."""
+    T, sec, az = r["torsion"], r["section"], r["axes"]["z"]
+    sA, aire, fy = _symb_A(sec), C.fr(sec["A_eff"], 0), C.fr(sec["fy"], 0)
+    d_ou = ("L_cr,z, tenue en torsion aux mêmes points" if T["Lcr"] < r["L"] else        # (la case cochée)
+            "L_cr,z, plus longue que L" if T["Lcr"] > r["L"] else "L, entre les appuis d'extrémité")
+    out = [_li(["L_T", d_ou], f"{_lcr(T['Lcr'])} m")]
+    out.append(_li(["i_0", "√(i_y² + i_z²)", f"√({C.fr(T['iy'] * 10, 2)}² + {C.fr(T['iz'] * 10, 2)}²)"], f"{C.fr(T['i0'], 2)} mm"))
+    out.append(_li(["N_cr,T", "(G·I_t + π²·E·I_w / L_T²) / i_0²",
+                    f"({C.fr(T['G'], 0)} × {C.fr(T['It'], 2)}·10⁴ + π² × 210 000 × {C.fr(T['Iw'], 0)}·10⁶ / {C.fr(T['Lcr'] * 1000, 0)}²) / {C.fr(T['i0'], 2)}²"],
+                   f"{_kN(T['Ncr'])} kN"))
+    lb, ph = _n3(T["lambdabar"]), _n3(T["phi"])
+    out.append(_li(["λ̄_T", f"√({sA}·f_y / N_cr,T)", f"√({aire} × {fy} / ({_kN(T['Ncr'])}·10³))"], lb))
+    out.append(_li(["α_T", f"courbe {T['courbe']} · celle de l'axe {az['nom']}"], C.nb(T["alpha"], 2)))
+    out.append(_li(["φ_T", "½·[1 + α(λ̄ − 0,2) + λ̄²]", f"½·[1 + {C.nb(T['alpha'], 2)}·({lb} − 0,2) + {lb}²]"], ph))
+    out.append(_li(["χ_T", "1 / (φ + √(φ² − λ̄²)) ≤ 1", f"1 / ({ph} + √({ph}² − {lb}²))"], _n3(T["chi"])))
+    out.append(_li(["N_b,T,Rd", f"χ_T·{sA}·f_y / γ_M1", f"{_n3(T['chi'])} × {aire} × {fy} / {_g(r['gamma_M1'])}"], f"{_Rd(r, T['NbRd'])} kN"))
+    out.append(_li(["η_T", "N_Ed / N_b,T,Rd", f"{_nEd(r['N'])} / {_Rd(r, T['NbRd'])}"], f"{C.pc(C.pct(T['taux'], 1))} %", C.niveau(T["taux"])))
     return out
 
 
@@ -547,11 +597,16 @@ def _tableau(r: Dict) -> List[Dict]:
         ia = ax["nom"][0]
         out.append({"nom": f"Flambement {ax['nom']}", "sous": f"courbe {ax['courbe']} · {BARRE} = {_n3(ax['lambdabar'])} · χ = {_n3(ax['chi'])}",
                     "formule": f"N<sub>Ed</sub> ≤ χ<sub>{ia}</sub>·{sA}·f<sub>y</sub> / γ<sub>M1</sub>", "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN",
-                    "limite": f"N<sub>b,{ia},Rd</sub> = {_kN(ax['NbRd'])} kN", "taux": C.pct(ax["taux"], 1), "niveau": C.niveau(ax["taux"]), "gov": g == a})
+                    "limite": f"N<sub>b,{ia},Rd</sub> = {_Rd(r, ax['NbRd'])} kN", "taux": C.pct(ax["taux"], 1), "niveau": C.niveau(ax["taux"]), "gov": g == a})
+    T = r["torsion"]
+    if T:
+        out.append({"nom": "Flambement par torsion", "sous": f"courbe {T['courbe']} · {BARRE} = {_n3(T['lambdabar'])} · χ = {_n3(T['chi'])}",
+                    "formule": f"N<sub>Ed</sub> ≤ χ<sub>T</sub>·{sA}·f<sub>y</sub> / γ<sub>M1</sub>", "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN",
+                    "limite": f"N<sub>b,T,Rd</sub> = {_Rd(r, T['NbRd'])} kN", "taux": C.pct(T["taux"], 1), "niveau": C.niveau(T["taux"]), "gov": g == "T"})
     t_s = next(v for v in r["verifications"] if v["cle"] == "section")["taux"]
     cl = "classe 1 à 3" if sec["fabrication"] == "L" and sec["classe"] < 4 else f"classe {sec['classe']}"
     out.append({"nom": "Section", "sous": f"{C.esc(_nom(r['profil']))} · {cl}", "formule": f"N<sub>Ed</sub> ≤ {sA}·f<sub>y</sub> / γ<sub>M0</sub>",
-                "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN", "limite": f"N<sub>c,Rd</sub> = {_kN(sec['NcRd'])} kN", "taux": C.pct(t_s, 1),
+                "valeur": f"N<sub>Ed</sub> = {_nEd(r['N'])} kN", "limite": f"N<sub>c,Rd</sub> = {_Rd(r, sec['NcRd'])} kN", "taux": C.pct(t_s, 1),
                 "niveau": C.niveau(t_s), "gov": g == "section"})
     return out
 
@@ -560,7 +615,8 @@ def _hypotheses(r: Dict) -> List[str]:
     sec = r["section"]
     cl = "classe 1 à 3" if sec["fabrication"] == "L" and sec["classe"] < 4 else f"classe {sec['classe']}"
     aire = (f"A<sub>eff</sub> = {C.fr(sec['A_eff'] / 100, 2)} cm²" if sec["classe"] == 4 else f"A = {C.fr(sec['A'] / 100, 2)} cm²")
-    return [f"Acier <b>{r['nuance']}</b> · f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · E = 210 000 N/mm²",
+    G = f" · G = {C.fr(r['torsion']['G'], 0)} N/mm²" if r["torsion"] else ""
+    return [f"Acier <b>{r['nuance']}</b> · f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · E = 210 000 N/mm²{G}",
             f"<b>{C.esc(_nom(r['profil']))}</b> · {aire} · {cl}",
             f"N<sub>Ed</sub> = <b>{_nEd(r['N'])} kN</b> · L = {_L(r['L'])} m",
             f"γ<sub>M0</sub> = {_g(r['gamma_M0'])} · γ<sub>M1</sub> = {_g(r['gamma_M1'])} (ANB)"]
@@ -577,6 +633,8 @@ def _fiche(p: Dict, r: Dict) -> List[tuple]:
     for cle, ax in SE.axes(p).items():
         ia = ax["nom"][0]
         out.append((f"i_{ia}", C.fr(ax["i"], 2), "cm"))
+    if r.get("torsion"):
+        out += [("I_t", C.fr(p["It"], 2), "cm⁴"), ("I_w", C.fr(p["Iw"], 0), "cm⁶")]
     out.append(("masse", C.fr(p["masse"], 1), "kg/m"))
     if sec:
         out.append(("f_y", C.fr(sec["fy"], 0), "N/mm²"))
@@ -594,8 +652,8 @@ def _vue_note(etat: Dict, resultats: List[Dict]) -> str:
             lcr = "—"
         else:
             chip = C.chip(C.pct(t), C.niveau(t))
-            nb = _kN(min(v["limite"] for v in r["verifications"]))
-            gv = r["axes"][r["gouvernant"]]["nom"] if r["gouvernant"] in ("y", "z") else "section"
+            nb = _Rd(r, min(v["limite"] for v in r["verifications"]))
+            gv = r["axes"][r["gouvernant"]]["nom"] if r["gouvernant"] in ("y", "z") else ("torsion" if r["gouvernant"] == "T" else "section")
             lcr = " / ".join(_lcr(r["axes"][a]["Lcr"]) for a in ("y", "z"))
         lignes += (f'<tr class="{"on" if i == etat["actif"] else ""}"><td class="nm">{C.esc(b.get("nom") or f"Barre {i + 1}")}</td>'
                    f'<td>{C.esc(_nom(b["profil"]))} · {b["nuance"]}</td><td class="n">{_nEd(b["N"])}</td><td class="n">{_L(b["L"])}</td>'
@@ -637,7 +695,8 @@ def _entete(titre: str, r: Dict, b: Dict, legende: str = "") -> str:
     courbe de chaque axe ; à droite, l'effort de compression. Les lignes sont du TEXTE : « Lcr », sans indice."""
     lignes = [f"L = {_L(b['L'])} m"]
     if r.get("axes"):
-        lignes.append(" · ".join(f"{ax['nom']} : Lcr {_lcr(ax['Lcr'])} m, courbe {ax['courbe']}" for ax in (r["axes"]["y"], r["axes"]["z"])))
+        lignes.append(" · ".join(f"{ax['nom']} : Lcr {_lcr(ax['Lcr'])} m, courbe {ax['courbe']}" for ax in (r["axes"]["y"], r["axes"]["z"]))
+                      + (f" · torsion : LT {_lcr(r['torsion']['Lcr'])} m" if r["torsion"] else ""))
     return E.entete(titre.upper(), f"{C.esc(_nom(r['profil']))} · {r['nuance']}", lignes, [("N", "Ed", _nEd_bande(b["N"]), "kN")], legende)
 
 
@@ -677,11 +736,16 @@ def resultat(etat: Dict) -> Dict:
             signe = "≤" if v["taux"] <= 1 else "&gt;"
             if v["cle"] in ("y", "z"):
                 ax = r["axes"][v["cle"]]
-                cmp_ = f"{n_ed} {signe} N<sub>b,{ax['nom'][0]},Rd</sub> {_kN(ax['NbRd'])} kN · courbe {ax['courbe']}"
+                cmp_ = f"{n_ed} {signe} N<sub>b,{ax['nom'][0]},Rd</sub> {_Rd(r, ax['NbRd'])} kN · courbe {ax['courbe']}"
                 rows += C.ligne_verif(f"Flambement {ax['nom']}", cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0",
                                       piece=f"L<sub>cr</sub> {_lcr(ax['Lcr'])}{C.NBSP}m", gov=g == v["cle"])
+            elif v["cle"] == "T":
+                T = r["torsion"]
+                cmp_ = f"{n_ed} {signe} N<sub>b,T,Rd</sub> {_Rd(r, T['NbRd'])} kN · courbe {T['courbe']}"
+                rows += C.ligne_verif(v["nom"], cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0",
+                                      piece=f"L<sub>T</sub> {_lcr(T['Lcr'])}{C.NBSP}m", gov=g == "T")
             else:
-                cmp_ = f"{n_ed} {signe} N<sub>c,Rd</sub> {_kN(sec['NcRd'])} kN · {_classe_txt(sec)}"
+                cmp_ = f"{n_ed} {signe} N<sub>c,Rd</sub> {_Rd(r, sec['NcRd'])} kN · {_classe_txt(sec)}"
                 rows += C.ligne_verif("Section", cmp_, C.pct(v["taux"]), C.niveau(v["taux"]), calcul="s0", pk="profil", piece=C.esc(_nom(r["profil"])),
                                       gov=g == "section", leger=leger)
         efforts = f"f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · {_classe_txt(sec)} en compression · γ<sub>M1</sub> = {_g(b['gamma_M1'])}"
@@ -692,14 +756,18 @@ def resultat(etat: Dict) -> Dict:
         corps = f'{tete}{_nouveau()}{verdict}<div class="et-blocs">{bloc}</div>{messages}'
         detail = (f'<div class="ck-g"><div class="ck-t">Matériau et section</div>{_fx(_classe_lignes(r))}</div>'
                   + "".join(f'<div class="ck-g"><div class="ck-t">Flambement autour de {r["axes"][a]["nom"]}</div>{_fx(_axe_lignes(r, a))}</div>'
-                            for a in ("y", "z")))
-        pied_ck = ('<div class="ck-autres">Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : flambement par '
-                   'torsion et flexion-torsion (§6.3.1.4), déversement, flexion composée (§6.3.3).</div>')
+                            for a in ("y", "z"))
+                  + (f'<div class="ck-g"><div class="ck-t">Flambement par torsion (§6.3.1.4)</div>{_fx(_torsion_lignes(r))}</div>' if r["torsion"] else ""))
+        # (24/12/2026) la torsion d'un I ou d'un H est vérifiée ; il ne flambe par flexion-torsion que tenu sur une seule semelle
+        torsion = "barre tenue sur une seule semelle (annexe BB.3.3.1), " if r["torsion"] else "flambement par torsion et flexion-torsion (§6.3.1.4), "
+        pied_ck = (f'<div class="ck-autres">Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : {torsion}'
+                   'déversement, flexion composée (§6.3.3).</div>')
         volets = C.fenetre_calcul("s0", f"{C.esc(nom)} · {C.esc(_nom(r['profil']))} · {r['nuance']}",
                                   f"N<sub>Ed</sub> = {_nEd(r['N'])} kN · L = {_L(r['L'])} m · EN 1993-1-1 §6.3.1",
                                   _hypotheses(r), _tableau(r), detail, pied_ck)
         ay, az = r["axes"]["y"], r["axes"]["z"]
         regle = r["courbes"]["regle"]
+        pt = " et de la torsion" if r["torsion"] else ""
         # (titre de l'en-tête, ce qu'on lit sur le dessin — en texte, sans indice : « tf », pas « t_f »)
         for cle, titre, court, svg, legende, ent, lu, echelle in (
                 ("barre", f"Barre {nom}", "Barre", DF.barre("fl_barre", r, _extents(p), nom), f"{_nom(r['profil'])} · L = {_L(r['L'])} m",
@@ -709,8 +777,8 @@ def resultat(etat: Dict) -> Dict:
                  "Section", f"{_classe_txt(sec)} en compression · {regle.replace('_', '')}", True),
                 # un graphique : pas de « mm · à l'échelle » (site/web/js/etabli.js)
                 ("courbes", "Courbes de flambement", "Courbes χ", DF.courbes("fl_courbes", r),
-                 "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe",
-                 "Courbes de flambement", "χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe", False)):
+                 f"χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe{pt}",
+                 "Courbes de flambement", f"χ selon l'élancement réduit, courbes a0 à d (Tableau 6.1), et le point de chaque axe{pt}", False)):
             v = {"cle": cle, "titre": titre, "court": court, "svg": svg, "legende": legende, "entete": _entete(ent, r, b, lu)}
             if not echelle:
                 v["echelle"] = False

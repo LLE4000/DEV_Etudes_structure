@@ -81,7 +81,8 @@ print("\n=== FC-01 · à égalité de taux, la plus petite résistance gouverne 
 r = MO.verifier(barre(N=0.0))
 lim = {v["cle"]: round(v["limite"], 1) for v in r["verifications"]}
 chk("FC-01 · HEA 200 S235 de 4 m, N_Ed = 0 : gouvernante z-z, N_b,z,Rd = 794,0 kN (avant : y-y, la première des trois taux nuls, "
-    "1 110,6 kN)", r["gouvernant"] == "z" and lim == {"y": 1110.6, "z": 794.0, "section": 1265.1}, (r["gouvernant"], lim))
+    # (BARR-03, 24/12/2026 — le harnais suit : la ligne du flambement par torsion, N_b,T,Rd = 977,2 kN sur 4 m, ne gouverne pas ici)
+    "1 110,6 kN)", r["gouvernant"] == "z" and lim == {"y": 1110.6, "z": 794.0, "T": 977.2, "section": 1265.1}, (r["gouvernant"], lim))
 e = ecran(barre(N=0.0))
 verdict = texte(re.search(r'<div class="verdict".*?</div></div>', e["resultat"], re.S).group(0))
 chk("FC-01 · … et l'écran : « Flambement autour de z-z · N_Ed = 0 kN ≤ N_b,z,Rd = 794,0 kN », résumé « flambement z-z » (avant : "

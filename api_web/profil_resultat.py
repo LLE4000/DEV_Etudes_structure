@@ -25,6 +25,7 @@ from acier.profiles.designation import ecrite
 from . import commun as C
 from . import etabli_compact as E
 from . import profil_mots as M
+from . import profil_saisie as S
 
 ROLE = "profil"
 N = C.NBSP
@@ -72,11 +73,15 @@ def tete(k: str, x: Dict) -> Optional[Dict]:
 def pire(r: Dict) -> Tuple[Optional[str], Optional[Dict]]:
     """(la clé, le résultat) du bloc qui porte le taux le plus fort d'une barre : une de ses méthodes ; ou l'âme (clé
     ``profil_mots.AME``) quand elle NE PASSE PAS et dépasse les méthodes. Une âme qui passe ne compte pas : un raidisseur
-    dimensionné au plus juste est souvent à 95 % et plus — il ne dit rien du profilé. (None, None) sans aucun taux."""
+    dimensionné au plus juste est souvent à 95 % et plus — il ne dit rien du profilé. La torsion qui s'y joint (la méthode
+    ELS affichée seule : ``profil._avec_torsion``) compte toujours : elle parle du profilé. (None, None) sans aucun taux."""
     blocs = [(k, x) for k, x in r["methodes"].items() if x.get("taux_max") is not None]
     a = r.get("ame") or {}
+    t = (a.get("torsion") or {}).get("verification") or {}
     if a.get("statut") == RE.NOK and a.get("taux_max") is not None:
         blocs.append((M.AME, a))
+    elif t.get("taux") is not None:
+        blocs.append((M.AME, dict(a, taux_max=t["taux"], gouvernant=t["id"])))
     return max(blocs, key=lambda kx: kx[1]["taux_max"]) if blocs else (None, None)
 
 
@@ -140,10 +145,11 @@ def bloc_ame(r: Dict) -> Optional[int]:
 
 def etat_ame(a: Dict) -> str:
     """L'état du bloc de l'âme, pour son en-tête (du texte) : « Sans raidisseur · 77 % », « 2 raidisseurs · 97 % »,
-    « Non conforme · 110 % », « À vérifier », « Bloqué » (une donnée manque : le mot des méthodes, ``mot_methode``)."""
+    « Non conforme · 110 % », « À vérifier », « Bloqué » (une donnée manque : le mot des méthodes, ``mot_methode``) ; avec la
+    torsion (``profil._avec_torsion``), « Conforme · 88 % » : la décision de chaque lieu se lit à sa ligne."""
     niv = niveau_methode(a)
     k = len(M.raidis(a))
-    if niv in ("r", "v") or not a["verifications"]:
+    if niv in ("r", "v") or not a["verifications"] or a.get("torsion"):
         mot = mot_methode(a) if a["verifications"] else "Non vérifiée"
     elif k:
         mot = f"{k} raidisseur{'s' if k > 1 else ''}"
@@ -209,7 +215,8 @@ def _ligne_lieu(a: Dict, L: Dict, gov: bool) -> str:
 
 
 def _bloc_ame(el: Dict, r: Dict) -> str:
-    """Le bloc de l'âme : le voilement par cisaillement (une âme élancée), puis une ligne par lieu ; ses avertissements."""
+    """Le bloc de l'âme : le voilement par cisaillement (une âme élancée), puis une ligne par lieu ; ses avertissements. La
+    méthode ELS seule : la torsion en tête, et le bloc se nomme « Contrôles complémentaires » (``profil_mots.titre_ame``)."""
     a, i = r["ame"], bloc_ame(r)
     if i is None:
         return ""
@@ -218,7 +225,7 @@ def _bloc_ame(el: Dict, r: Dict) -> str:
     rows = "".join(_ligne(M.AME, v, v["id"] == g) for v in a["verifications"] if v["id"] not in des_lieux)
     rows += "".join(_ligne_lieu(a, L, g in L["verifications"]) for L in a["lieux"])
     pied = "".join(C.message(M.sub(x["message"]), x.get("niveau") != "info") for x in a["alertes"])
-    return E.bloc(i, M.TITRE_AME, M.CLASSE_BLOC.get(niveau_methode(a), "inc") if a["verifications"] else "inc", etat_ame(a),
+    return E.bloc(i, M.titre_ame(a), M.CLASSE_BLOC.get(niveau_methode(a), "inc") if a["verifications"] else "inc", etat_ame(a),
                   _efforts_bloc(el, M.AME, a), rows, f'<div class="pf-msgs">{pied}</div>' if pied else "", theme=True)
 
 
@@ -560,13 +567,19 @@ def valeur_param(v) -> str:
     return str(v).replace("_", " ")
 
 
+def _non_verifies(el: Dict) -> str:
+    """Le pied de « Tout le calcul » d'une méthode : ce que le module ne vérifie pas pour cette barre, la phrase de la note."""
+    return f'<div class="ck-autres">{M.sub(M.non_verifies(el, S.forme(el)))}</div>'
+
+
 def volets(el: Dict, r: Dict, nom: str) -> str:
     """Les fenêtres de calcul : une par vérification, « tout le calcul » de chaque méthode, la comparaison, les
     paramètres à confirmer."""
     out = ""
     sous = dims(el)
+    tenue = r.get("torsion_tenue")                       # (24/12/2026) à la suite de l'Eurocode 3, ou de la méthode ELS affichée seule
     for i, k, x in methodes(r):
-        hyps = _hyps(el, r, x)
+        hyps = _hyps(el, r, x) + ([M.sub(tenue)] if tenue and k == list(r["methodes"])[-1] else [])
         g = (tete(k, x) or {}).get("id")
         tout = ""
         for v in x["verifications"]:
@@ -582,7 +595,7 @@ def volets(el: Dict, r: Dict, nom: str) -> str:
         info = "".join(f'<div class="pf-msg">{M.sub(t)}</div>' for t in pour_information(x)) if k == "ec3" else ""
         info = f'<div class="ck-g"><div class="ck-t">Pour information</div>{info}</div>' if info else ""
         out += C.fenetre_calcul(f"s{i}", f"{nom} · {M.minuscule(M.METHODES[k])}", f"{norme}{sous} · tout le calcul", hyps, lignes,
-                                tout + _combinaisons(x) + info)
+                                tout + _combinaisons(x) + info, _non_verifies(el))
     out += _fenetres_ame(el, r, nom)
     if comparable(r):
         out += _fenetre_comparaison(el, r, nom)
@@ -599,7 +612,9 @@ def _fenetres_ame(el: Dict, r: Dict, nom: str) -> str:
         return ""
     out = ""
     sous = dims(el)
-    hyps = _hyps(el, r, a)
+    t = a.get("torsion")                                  # (la méthode ELS seule : ses hypothèses d'abord, celles de l'âme si elle a une ligne)
+    hyps = _hyps(el, r, dict(a, hypotheses=t["hypotheses"] + (a["hypotheses"] if len(a["verifications"]) > 1 else [])) if t else a)
+    titre = M.titre_ame(a)
     g = a.get("gouvernant")
     par_id = {v["id"]: v for v in a["verifications"]}
     des_lieux = {k for L in a["lieux"] for k in L["verifications"]}
@@ -611,7 +626,7 @@ def _fenetres_ame(el: Dict, r: Dict, nom: str) -> str:
             continue
         ou = " · ".join(t for t in (v.get("combinaison") or "", M.lieu(v)) if t)
         out += C.fenetre_calcul(fenetre(M.AME, v["id"]), f"{nom} · {C.esc(v['titre'][:1].lower() + v['titre'][1:])}",
-                                f"{M.TITRE_AME} · {sous}" + (f" · {C.esc(ou)}" if ou else ""), [], [_ligne_tableau(v, True)], grp)
+                                f"{titre} · {sous}" + (f" · {C.esc(ou)}" if ou else ""), [], [_ligne_tableau(v, True)], grp)
     for L in a["lieux"]:
         vs = [par_id[k] for k in L["verifications"]]
         quoi = M.sub(M.decision_lieu(L))
@@ -619,9 +634,9 @@ def _fenetres_ame(el: Dict, r: Dict, nom: str) -> str:
         # les hypothèses du bloc restent dans « Tout le calcul »
         ap = avant_apres(L)
         out += C.fenetre_calcul(fenetre(M.AME, L["base"]), f"{nom} · {C.esc(L['nom'][:1].lower() + L['nom'][1:])}",
-                                f"{M.TITRE_AME} · {sous} · x = {M.m(L['x'])} m · {quoi}", [ap] if ap else [],
+                                f"{titre} · {sous} · x = {M.m(L['x'])} m · {quoi}", [ap] if ap else [],
                                 [_ligne_tableau(v, v["id"] == L["gouvernant"]) for v in vs], "".join(_groupe(a, v) for v in vs))
     lignes = [_ligne_tableau(v, v["id"] == g) for v in a["verifications"]]
-    out += C.fenetre_calcul(f"s{i}", f"{nom} · {M.TITRE_AME.lower()}", f"{C.esc(a['norme'])} · {sous} · tout le calcul", hyps, lignes,
+    out += C.fenetre_calcul(f"s{i}", f"{nom} · {titre.lower()}", f"{C.esc(a['norme'])} · {sous} · tout le calcul", hyps, lignes,
                             tout + _combinaisons(a))
     return out

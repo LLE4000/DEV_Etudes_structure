@@ -14,7 +14,12 @@ Pour chaque axe (y fort, z faible) :
 puis, pour la barre :
 
     σ = P/(A·φ_min) + C_y·M_y/(φ_ed·W_y·PE_y) + C_z·M_z/(W_z·PE_z) ≤ f_y / s                    (doc p. 20, 26)
+    σ_sec = |P|/A + M_y/W_y + M_z/W_z ≤ f_y / s, quand C réduit un moment                       (équilibre de la section)
     τ = |V_z|/A_âme + |V_y|/A_ailes        σ_eq = √(σ² + 3·τ²) ≤ f_y / s                        (classeurs)
+
+C < 1 (« Coefficient C : Selon la norme ») pondère l'effet du second ordre ENTRE les bouts : il ne réduit pas la contrainte de
+la section la plus fléchie, vérifiée à part au premier ordre — sans C, ni φ, ni PE (24/12/2026) ; σ_eq prend la plus grande des
+deux. C = 1 : φ ≤ 1 et PE ≤ 1, σ couvre σ_sec, qui n'est pas rendue.
 
 φ_ed, le déversement (acier/barre/historique_deversement.py) : PAR DÉFAUT la méthode des classeurs « Déversement »
 (NBN B 51-002) — λ_e,d = 3,9·√(l·h/(b·t_f·C_d)), φ_d, σ_adm,d = f_y/s × φ_d, la vérification M/W ≤ σ_adm,d, et φ_ed = φ_d
@@ -557,7 +562,7 @@ def verifier(barre: Dict) -> Dict:
     instable = comprime and ((My > 0 and G["y"]["PE"] <= 0) or (Mz > 0 and G["z"]["PE"] <= 0))
     forme_nc = (flechi or cisaille) and not couvert
     non_couvert = forme_nc or dev["cas"] == "a_fournir"   # (une classe de déversement à fournir : la flexion n'est pas jugée)
-    sigma = sigma_eq = tau = None
+    sigma = sigma_sec = sigma_eq = tau = None
     if not instable and not non_couvert:
         manque = [n for n, v, m in (("W_el,y", s.get("Wel_y"), My), ("W_el,z", s.get("Wel_z"), Mz), ("A_âme", aires["ame"], Vz),
                                     ("A_ailes", aires["ailes"], Vy)) if m > 0 and not v]
@@ -567,11 +572,14 @@ def verifier(barre: Dict) -> Dict:
         sMy = Cy * My / (phi_ed * s["Wel_y"] * G["y"]["PE"]) if My > 0 else 0.0
         sMz = Cz * Mz / (s["Wel_z"] * G["z"]["PE"]) if Mz > 0 else 0.0
         sigma = sP + sMy + sMz
+        if (My > 0 and Cy < 1.0) or (Mz > 0 and Cz < 1.0):        # (C réduit un moment : la section au premier ordre)
+            sigma_sec = abs(P) / A + (My / s["Wel_y"] if My > 0 else 0.0) + (Mz / s["Wel_z"] if Mz > 0 else 0.0)
+        pire = ("sigma_sec", "σ_sec", sigma_sec) if (sigma_sec or 0.0) > sigma else ("sigma", "σ", sigma)
         tz = Vz / aires["ame"] if Vz > 0 else 0.0
         ty = Vy / aires["ailes"] if Vy > 0 else 0.0
         tau = tz + ty
-        sigma_eq = math.sqrt(sigma * sigma + 3.0 * tau * tau)
-        G.update({"sigma_P": sP, "sigma_My": sMy, "sigma_Mz": sMz, "sigma": sigma, "tau_z": tz, "tau_y": ty, "tau": tau,
+        sigma_eq = math.sqrt(pire[2] * pire[2] + 3.0 * tau * tau)
+        G.update({"sigma_P": sP, "sigma_My": sMy, "sigma_Mz": sMz, "sigma": sigma, "sigma_sec": sigma_sec, "tau_z": tz, "tau_y": ty, "tau": tau,
                   "sigma_eq": sigma_eq,
                   # les sommes « par axe » des classeurs (φ de l'axe, sans déversement) : gardées pour la comparaison
                   "sigma_axe_y": abs(P) / (A * (G["y"]["phi"] if comprime else 1.0)) + (Cy * My / (s["Wel_y"] * G["y"]["PE"]) if My > 0 else 0.0),
@@ -585,12 +593,16 @@ def verifier(barre: Dict) -> Dict:
             calcul.append(_f("sigma_Mz", "σ_Mz", [_t("C_z", Cz), _t("M_z", Mz / 1e6, "kN·m"), _t("W_z", s["Wel_z"] / 1e3, "cm³"),
                                                   _t("PE_z", G["z"]["PE"])], sMz, "N/mm²"))
         calcul.append(_f("sigma", "σ", [_t("σ_P", sP, "N/mm²"), _t("σ_My", sMy, "N/mm²"), _t("σ_Mz", sMz, "N/mm²")], sigma, "N/mm²"))
+        if sigma_sec is not None:
+            parts = [x for v, x in ((P, [_t("P", abs(P) / 1e3, "kN"), _t("A", A, "mm²")]), (My, [_t("M_y", My / 1e6, "kN·m"), _t("W_y", s["Wel_y"] / 1e3, "cm³")]),
+                                    (Mz, [_t("M_z", Mz / 1e6, "kN·m"), _t("W_z", (s.get("Wel_z") or 0.0) / 1e3, "cm³")])) if v]
+            calcul.append(_f("sigma_sec", "σ_sec", sum(parts, []), sigma_sec, "N/mm²", {1: "sigma_M", 2: "sigma_sec2", 3: "sigma_sec3"}[len(parts)]))
         if cisaille:
             if Vz > 0:
                 calcul.append(_f("tau_z", "τ_z", [_t("V_z", Vz / 1e3, "kN"), _t("A_âme", aires["ame"], "mm²")], tz, "N/mm²", "tau"))
             if Vy > 0:
                 calcul.append(_f("tau_y", "τ_y", [_t("V_y", Vy / 1e3, "kN"), _t("A_ailes", aires["ailes"], "mm²")], ty, "N/mm²", "tau"))
-            calcul.append(_f("sigma_eq", "σ_eq", [_t("σ", sigma, "N/mm²"), _t("τ", tau, "N/mm²")], sigma_eq, "N/mm²"))
+            calcul.append(_f("sigma_eq", "σ_eq", [_t(pire[1], pire[2], "N/mm²"), _t("τ", tau, "N/mm²")], sigma_eq, "N/mm²"))
     if P < 0:
         # (audit du 28/11/2026, F6) le texte dit le calcul : φ = 1 et PE = 1 pour l'effort normal, φ_ed garde le déversement
         alerte("traction", "info", MOT_TRACTION)
@@ -651,6 +663,8 @@ def verifier(barre: Dict) -> Dict:
         cles = ["sigma_adm"] + [k for k in (cles_axes if P >= 0 else []) + cles_dev + ["sigma_P", "sigma_My", "sigma_Mz", "sigma"]
                                 if k in presentes]
         verif("H-SIGMA", titre, ref, "σ ≤ σ_adm", sigma, limite, "N/mm²", cles, section=grandeurs_section(sigma))
+    if sigma_sec is not None and not (dev["cas"] == "classeurs" and P == 0 and Mz == 0):       # (alors σ_M ≤ σ_adm,d la couvre)
+        verif("H-SEC", "Contrainte de la section", f"{NORME} · doc p. 20", "σ_sec ≤ σ_adm", sigma_sec, limite, "N/mm²", ["sigma_adm", "sigma_sec"])
     if dev["cas"] == "classeurs" and dev["sigma_M"] is not None:
         verif("H-DEV", "Déversement", "NBN B 51-002 · § 4.3.3.5.3 (classeurs Déversement)", "σ_M ≤ σ_adm,d", dev["sigma_M"],
               phi_ed * limite, "N/mm²", ["sigma_adm", "lambda_E"] + [k for k in ("lambda_ed_d", "lambda_bar_d", "Phi_d", "phi_d", "sigma_adm_d",
@@ -660,8 +674,8 @@ def verifier(barre: Dict) -> Dict:
         # (le repère du cisaillement du dessin : σ_adm/√3, la valeur de τ pour laquelle σ_eq atteint σ_adm quand σ = 0 — un repère,
         #  pas une vérification)
         verif("H-EQ", "Contrainte équivalente", f"{NORME} · classeur", "σ_eq ≤ σ_adm", sigma_eq, limite, "N/mm²",
-              ["sigma_adm"] + [k for k in ("sigma", "tau_z", "tau_y", "sigma_eq") if k in presentes],
-              section=grandeurs_section(sigma, repere_tau=limite / math.sqrt(3.0)))
+              ["sigma_adm"] + [k for k in (pire[0], "tau_z", "tau_y", "sigma_eq") if k in presentes],
+              section=grandeurs_section(pire[2], repere_tau=limite / math.sqrt(3.0)))
 
     # ---- les corrections des classeurs qui jouent sur le cas : NOMMÉES, et dites dans leur vérification
     par_id = {v["id"]: v for v in verifs}

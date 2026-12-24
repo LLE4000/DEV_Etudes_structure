@@ -541,7 +541,9 @@ def controles(M=None):
     axes = {"y": {"L": 7200.0, "u": 1.0}, "z": {"L": 7200.0, "u": 0.9}}
     hd = HI.verifier({"section": sh, "fy": 235.0, "s": 1.5, "P": 432.72e3, "My": 10e6, "Vz": 5e3, "axes": axes})
     ed = EC.verifier({"section": sh, "nuance": "S235", "NEd": 600e3, "MyEd": 20e6, "MzEd": 4e6, "axes": axes,
-                      "flexion": {"y": {"diagramme": "reparti"}}, "deversement": {"niveau": "haut"}, "parametres": SOLVEUR_ELASTIQUE})
+                      "flexion": {"y": {"diagramme": "reparti"}}, "deversement": {"niveau": "haut"}, "parametres": SOLVEUR_ELASTIQUE,
+                      # (second audit, 24/12/2026, le harnais suit : L_c vide, la torsion prend L_z sans u_z)
+                      "torsion": {"L": 7200.0, "u": 1.0}})
     c("efforts imposés (le mode des classeurs) : les efforts de SERVICE vont à la méthode historique, ceux de CALCUL à l'Eurocode 3 ; chacune "
       "= son appel direct ; pas de statique",
       r["statique"] is None and [(x["id"], x["taux"]) for x in r["methodes"]["historique"]["verifications"]] == [(x["id"], x["taux"]) for x in hd["verifications"]]
@@ -585,12 +587,14 @@ def controles(M=None):
                "P": en.normaliser(barre(cas=[dict(G, charges=[P_(5.0, 3.0)])]))["cas"][0]["charges"][0].get("introduction"),
                "maintien": en.normaliser(barre(maintiens=[{"x": 3.0}]))["maintiens"][0].get("neglige"), "detail": b0["appuis"].get("detail", "absent"),
                "courbe": b0["flambement"]["z"].get("courbe", "absent"), "tolerance": b0["historique"]["tolerance"], "MAINTIENS_MAX": en.MAINTIENS_MAX}
-    attendus = {"prs": None, "norme_produit": None, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": False, "regle_courte_duree": True},
+    # (second audit, 24/12/2026, le harnais suit : « Q d'un bloc », éteinte — une charge d'exploitation se place travée par travée)
+    attendus = {"prs": None, "norme_produit": None, "ouvrage": "batiment",
+                "combinaisons": {"expression": "6.10", "geotechnique": False, "regle_courte_duree": True, "exploitation_bloc": False},
                 "position": "horizontale", "angle": None, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": False, "M": False},
                 "cas": {"courte_duree": False, "psi0": None, "N_troncons": None}, "charge": None, "P": "auto", "maintien": False, "detail": None,
                 "courbe": None, "tolerance": False, "MAINTIENS_MAX": 24}
     c("(lot C, C0e) le contrat des entrées : chaque clé du lot C a son défaut, relu par entree.normaliser — prs None, norme produit None "
-      "(EN 10025-2), ouvrage « batiment », combinaisons (6.10) sans géotechnique et règle de courte durée, position horizontale, aucun point, "
+      "(EN 10025-2), ouvrage « batiment », combinaisons (6.10) sans géotechnique, règle de courte durée, exploitation travée par travée, position horizontale, aucun point, "
       "débords nuls, poids propre des efforts imposés éteint, cas (courte durée non, ψ₀ et N par tronçon vides), niveau d'une charge et "
       "introduction d'une ponctuelle (« auto »), maintien non négligé, appuis un par un vides, courbe de la norme ; la tolérance de 5 % retirée ; "
       "24 maintiens au plus", defauts == attendus, {k: v for k, v in defauts.items() if attendus.get(k) != v})
@@ -715,14 +719,15 @@ def charger(mutation=None):
 
 MUTATIONS = [
     # (lot C, C0d) le moteur ne calcule que la méthode « cochée » (le défaut d'avant : la note décidait du calcul)
-    ("moteur", "lot C — le moteur ne calcule que la méthode imprimée (barre chargée)", "            methodes[nom] = calcul()\n            if comprimee[nom]:",
-     "            if nom not in b[\"methodes\"]:\n                continue\n            methodes[nom] = calcul()\n            if comprimee[nom]:"),
+    # (second audit, 24/12/2026 : réancrées, le harnais suit — l'hypothèse « d'un bloc », les morceaux d'une charge)
+    ("moteur", "lot C — le moteur ne calcule que la méthode imprimée (barre chargée)", "            methodes[nom] = calcul()\n            if d_un_bloc:",
+     "            if nom not in b[\"methodes\"]:\n                continue\n            methodes[nom] = calcul()\n            if d_un_bloc:"),
     ("moteur", "lot C — le moteur ne calcule que la méthode imprimée (efforts imposés)", "            methodes[nom] = calcul()\n            if avec_pp:",
      "            if nom not in b[\"methodes\"]:\n                continue\n            methodes[nom] = calcul()\n            if avec_pp:"),
     # lot C, C2 : « γ_Q sans ψ₀ », « ψ₁ au lieu de ψ₀ », « deux cas de même nature : un seul en tête » et « G favorable
     # (1,00) oublié » sont rejouées par tests/test_barre_combinaisons.py, sur le texte neuf de combinaisons.py
     ("combinaisons", "lot C — plus aucune limite des natures d'actions variables", "    if n > VARIABLES_MAX:", "    if False:"),
-    ("combinaisons", "un seul arrangement : tous les cas variables présents", "    for k in range(len(var) + 1):", "    for k in (len(var),):"),
+    ("combinaisons", "un seul arrangement : tous les cas variables présents", "    for k in range(len(groupes) + 1):", "    for k in (len(groupes),):"),
     ("combinaisons", "méthode historique pondérée (1,35)", "            f[i] = 1.0\n", "            f[i] = 1.35\n"),
     ("statique", "lot A — poids volumique de la masse × 9,81 (77,0 kN/m³)", "POIDS_VOLUMIQUE = 78.6 ", "POIDS_VOLUMIQUE = 77.0 "),
     ("statique", "lot A — poids propre en kg/m pris pour des kN/m (sans 10⁻⁶)", '    return POIDS_VOLUMIQUE * s["A"] * 1e-6', '    return POIDS_VOLUMIQUE * s["A"] * 1e-5'),
@@ -798,8 +803,9 @@ MUTATIONS = [
     # (lot DH, K7.3 : la règle section par section — le maintien d'une semelle tient CETTE semelle, moteur.points_tenus ; la
     # mutation y est réancrée, le harnais suit)
     ("moteur", "méthode historique : un maintien d'une semelle tendue compté", "if (z > 0.0 if haute else z < 0.0)}", "if True}"),
-    ("moteur", "méthode historique sur les combinaisons pondérées", '        for co in CO.service(cas, b["combinaisons"]):', "        for co in CO.elu(cas, P):"),
-    ("moteur", "Eurocode 3 sur les combinaisons de service", '        for co in CO.elu(cas, P, b["combinaisons"]):\n            C = ST.Combinaison', "        for co in CO.service(cas):\n            C = ST.Combinaison"),
+    # (second audit, 24/12/2026 : les combinaisons reçoivent les dispositions des charges d'exploitation ; réancrées, le harnais suit)
+    ("moteur", "méthode historique sur les combinaisons pondérées", '        for co in CO.service(cas, b["combinaisons"], dispositions):', "        for co in CO.elu(cas, P):"),
+    ("moteur", "Eurocode 3 sur les combinaisons de service", '        for co in CO.elu(cas, P, b["combinaisons"], dispositions):\n            C = ST.Combinaison', "        for co in CO.service(cas):\n            C = ST.Combinaison"),
     ("moteur", "une méthode qui refuse fait tomber toute la barre", "        except RE.Refus as e:                    # (un ψ₀ à fournir",
      "        except ZeroDivisionError as e:  # (un ψ₀ à fournir"),
     ("moteur", "une méthode « non couverte » rend la barre « ok »", "    statut = RE.pire_statut(statuts)\n", "    statut = RE.NOK if RE.NOK in statuts else RE.OK\n"),
@@ -1509,7 +1515,7 @@ MUTATIONS_C1 = [
      '"entre_appuis": round(tr["x1"], 9) in bouts and round(tr["x2"], 9) in bouts,', '"entre_appuis": True,'),
     ("moteur", "C1 — le bout libre d'une console compté comme un appui", "    bouts = set(ST.appuis_x(b))\n", "    bouts = set(ST.appuis_x(b)) | {round(Lt, 9)}\n"),
     ("moteur", "C1 — poids propre imposé : rien dans N pour un poteau", 'return {"N": fN * q * L, "M": fM * q * L * L / 8.0', 'return {"N": 0.0, "M": fM * q * L * L / 8.0'),
-    ("moteur", "C1 — interrupteur « dans P » sans effet", '            e["N"] += f * dans_P["N"]', "            pass"),
+    ("moteur", "C1 — interrupteur « dans P » sans effet", '            e["N"] = math.copysign(abs(e["N"]) + f * dans_P["N"], e["N"] or 1.0)', "            pass"),
     ("moteur", "C1 — poids propre imposé : sans γ_G,sup à l'ELU", "    for e, f in ((sv, 1.0), (el, gamma)):", "    for e, f in ((sv, 1.0), (el, 1.0)):"),
     # (contre-vérification du lot C) l'interrupteur « en flexion » : aucun contrôle ne le figeait
     ("moteur", "C1 — interrupteur « en flexion » sans effet", '        if sw.get("M"):', "        if False:"),
@@ -1525,7 +1531,8 @@ MUTATIONS_C1 = [
     ("statique", "C1 — la torsion des appuis ignorée (fourche partout)", '    return MC.ENCASTRE if (d or {}).get("torsion") == "encastre" else MC.FOURCHE',
      "    return MC.FOURCHE"),
     ("statique", "C1 — N par tronçon ignoré (N constant du cas)", '    if nt:\n        return [(t["x2"], t["N"]) for t in nt]', "    if False:\n        return []"),
-    ("statique", "C1 — N d'une section : le plus grand de la barre", "        return sum(f * _N_en(n, x, droite) for f, n in self.N_cas)", "        return self.N"),
+    ("statique", "C1 — N d'une section : le plus grand de la barre", "        return self._avec_poids(sum(f * _N_en(n, x, droite) for f, n in self.N_cas))",
+     "        return self.N"),
     ("moteur", "C1 — méthode ELS : la section vérifiée au seul plus grand N de la barre (une traction plus forte oubliée, NON CONSERVATIF)",
      "    for n in (C.N, C.N_en(x, False), C.N_en(x, True)):", "    for n in (C.N,):"),
     ("statique", "C1 — les débords non passés au formulaire", 'c.get("charges") or [], EI, debords=debords)', 'c.get("charges") or [], EI)'),
@@ -1581,6 +1588,12 @@ PORTEE_FLECHE = {"defaut": True, "C3": True, "C5": True, "CA1": True,
 EX_AEQUO_FLECHE = ("C3", "C3S", "C5", "CA1", "DD", "AL")      # des zones ex aequo : la plus à gauche, comme l'oracle
 with open(REF_FLECHE, encoding="utf-8") as _f:
     REF_FL = json.load(_f)
+
+
+def d_un_bloc(b):
+    """La barre de l'oracle, ses charges d'exploitation d'UN BLOC : sa règle — chaque cas présent ou absent, en entier (second
+    audit, 24/12/2026 : sans cette option, le moteur les place travée par travée ; tests/test_audit2_barres.py)."""
+    return dict(b, combinaisons=dict(b.get("combinaisons") or {}, exploitation_bloc=True))
 
 
 def canon_fleche(d):
@@ -1713,7 +1726,7 @@ def controles_fleche(M=None, arret=False):
     def pct3(e):
         return f"{100 * e:.3f}".replace(".", ",")
     for nom, o in REF_FL["cas"].items():
-        fl = mo.verifier(o["barre"])["statique"]["fleche"]
+        fl = mo.verifier(d_un_bloc(o["barre"]))["statique"]["fleche"]
         lus[nom] = fl
         e_ = ecarts_fleche(nom, o, fl)
         if e_:

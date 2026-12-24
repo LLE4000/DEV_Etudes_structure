@@ -946,12 +946,17 @@ def controles_lot_b(H, MO_, c):
         lb_cible = (lo + hi) / 2
         lo, hi = (lb_cible, hi) if DE.phi_d(lb_cible, "c") > 0.99 else (lo, lb_cible)
     Ld = (lb_cible * H.lambda_E(235.0) / 3.9) ** 2 * cat["b"] * cat["tf"] / cat["h"]
+    # (second audit, 24/12/2026, le harnais suit : le taux hérité se relit sur σ et τ ; le module vérifie en plus la section sans C)
     t2, r2 = herite(1.02, 0.10, "charges", Ld)
+    g2 = r2["grandeurs"]
+    t_herite = math.sqrt(g2["sigma"] ** 2 + 3.0 * g2["tau"] ** 2) / g2["sigma_adm"]
     c("test 12 du § 11.5 — hors domaine (contre-exemple) : HEB 200, C_y = 0,85, φ_ed = 0,99 (a_eff = 1,0326), v = 0,10, M/M_pl,y = 1,02 : "
-      "taux hérité 0,9929 (passe) quand l'EC3 donne 1,02 : le module ne dit nulle part « plus sévère que l'EC3 »",
-      round(r2["grandeurs"]["deversement"]["phi"], 6) == 0.99 and abs(a_ * 0.99 / 0.85 - 1.0326) <= 1e-4 and round(t2, 4) == 0.9929
+      "taux hérité 0,9929 (passait) quand l'EC3 donne 1,02 ; la section, elle, se vérifie sans C : √((1,02/a)² + v²) = 1,1549, elle ne passe plus ; "
+      "le module ne dit nulle part « plus sévère que l'EC3 »",
+      round(r2["grandeurs"]["deversement"]["phi"], 6) == 0.99 and abs(a_ * 0.99 / 0.85 - 1.0326) <= 1e-4 and round(t_herite, 4) == 0.9929
+      and proche(t2, math.sqrt((1.02 / a_) ** 2 + 0.10 ** 2), 1e-9) and round(t2, 4) == 1.1549
       and not any("plus sévère" in m for v in r2["verifications"] for m in v["messages"])
-      and not any("plus sévère" in t for t in list(DE.CORRECTIONS.values()) + [DE.MESSAGE_CD, DE.MESSAGE_PRS, DE.MESSAGE_3_9]), (t2,))
+      and not any("plus sévère" in t for t in list(DE.CORRECTIONS.values()) + [DE.MESSAGE_CD, DE.MESSAGE_PRS, DE.MESSAGE_3_9]), (t2, t_herite))
     az = cat["Wel_z"] / cat["Wpl_z"]
     f_ = 2 * cat["tf"] * cat["b"] ** 2 / 4 / cat["Wpl_z"]
     Vply, Mplz = 2 * cat["b"] * cat["tf"] * 235.0 / math.sqrt(3), cat["Wpl_z"] * 235.0
@@ -1154,6 +1159,8 @@ def cas_formules():
          "deversement": {"facteur_doc": True}},
         {"section": SE.du_catalogue("HEB 200"), "fy": 235.0, "My": 60e6, "axes": {"y": {"L": 300.0}, "z": {"L": 300.0}}},
         {"section": section_prs(**PRS_C), "fy": 235.0, "nuance": "S235", "My": 2853e6, "Vz": 400e3, "axes": {"y": {"L": 28000.0}, "z": {"L": 3111.0}}},
+        # (second audit, 24/12/2026 : la section la plus fléchie, sans C — N et M_y ; N, M_y et M_z au premier cas ajouté)
+        barre_classeur(heb, P=200e3, My=50e6, C={"y": {"mode": "charges"}}),
     ]
 
 
@@ -1189,7 +1196,7 @@ def mutations():
          "    phi_ed = 1.0 if (comprime and P / (A * phi_min) <= 0.15 * sigma_adm) else dev[\"phi\"]\n"),
         ("second ordre oublié (PE = 1)", "PE = 1.0 if (Pcr is None or not comprime) else 1.0 - sec * P / Pcr", "PE = 1.0"),
         ("C oublié dans le terme de moment fort", "sMy = Cy * My / (phi_ed", "sMy = My / (phi_ed"),
-        ("σ_eq avec τ² au lieu de 3·τ²", "sigma_eq = math.sqrt(sigma * sigma + 3.0 * tau * tau)", "sigma_eq = math.sqrt(sigma * sigma + tau * tau)"),
+        ("σ_eq avec τ² au lieu de 3·τ²", "sigma_eq = math.sqrt(pire[2] * pire[2] + 3.0 * tau * tau)", "sigma_eq = math.sqrt(pire[2] * pire[2] + tau * tau)"),
         ("aires de cisaillement échangées", 'tz = Vz / aires["ame"] if Vz > 0 else 0.0', 'tz = Vz / aires["ailes"] if Vz > 0 else 0.0'),
         ("tolérance de 5 % allumée par défaut", '"tolerance": bool(d.get("tolerance", False))', '"tolerance": bool(d.get("tolerance", True))'),
         ("déversement éteint par défaut", '"actif": bool(dev.get("actif", True))', '"actif": bool(dev.get("actif", False))'),
