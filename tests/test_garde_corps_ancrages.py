@@ -98,7 +98,7 @@ def ctl_ailes():
     main = math.sqrt(3.0) * 495000.0 / (110.0 * 25.0)
     chk("platine 110 × 340 × 5, e_x 76, e_y 300 : « Conforme » 96 % (de face seulement) → « Non conforme », torsion des ailes 311,8 N/mm² = 199,0 %, "
         "t_req 7,05 mm",
-        pres(p["my"], 150.0 - 15.0 - D_H) and pres(p["sigma_ailes"], main) and pres(main, 311.77) and pres(taux(r, "platine"), 1.9900) and pres(p["taux_face"], 0.9578)
+        pres(p.get("my"), 150.0 - 15.0 - D_H) and pres(p.get("sigma_ailes"), main) and pres(main, 311.77) and pres(taux(r, "platine"), 1.9900) and pres(p["taux_face"], 0.9578)
         and pres(p["tp_req"], math.sqrt(math.sqrt(3.0) * 495000.0 / (110.0 * S_ADM))) and p["critere_platine"] == "torsion" and r["statut"] == "nok",
         (taux(r, "platine"), p.get("sigma_ailes"), p["tp_req"], r["statut"]))
     r = ET.verifier(cas(montant="RHS 60x40x4", charges={"categorie": "D"}, pl={"bp": 120.0, "lp": 340.0, "tp": 7.0}, anc={"ex": 86.0, "ey": 300.0, "NRd": 18.0}))
@@ -118,12 +118,12 @@ def ctl_ailes_tirees():
                         pl={"lp": 250.0, "tp": 6.0}, anc={"ey": 200.0}))
     p = r["fixation"]["platine"]
     chk("console murale C5, platine 150 × 250 × 6, e_y 200 : platine 17 % → 6·1800·90,475/(150 × 36) = 180,9 N/mm², 115,5 %",
-        p["cas_charge"] == "1" and pres(p["my"], 90.475) and pres(p["sigma_ailes"], 6 * 1800 * 90.4745 / 5400.0) and pres(taux(r, "platine"), 1.1549)
+        p["cas_charge"] == "1" and pres(p.get("my"), 90.475) and pres(p.get("sigma_ailes"), 6 * 1800 * 90.4745 / 5400.0) and pres(taux(r, "platine"), 1.1549)
         and p["critere_platine"] == "flexion", (taux(r, "platine"), p.get("sigma_ailes")))
     # les deux à la fois : √((3·N_t·m_y)² + 3·M²)/(b_p·t_p²)
     p = dalle("RHS 50x30x3", "M + N_t", 150.0, 250.0, 8.0, 100.0, 200.0)
     chk("moment et arrachement ensemble : σ_ailes = √((3·N_t·m_y)² + 3·M²)/(b_p·t_p²), le plus grand des deux taux gardé",
-        pres(p["sigma_ailes"], math.hypot(3 * 2700 * (100 - 15 - D_H), math.sqrt(3) * 0.12e6) / (150 * 64)) and pres(p["taux_platine"], max(p["taux_face"], p["taux_ailes"])),
+        pres(p.get("sigma_ailes"), math.hypot(3 * 2700 * (100 - 15 - D_H), math.sqrt(3) * 0.12e6) / (150 * 64)) and pres(p["taux_platine"], max(p["taux_face"], p["taux_ailes"])),
         (p.get("sigma_ailes"), p["taux_platine"]))
 
 
