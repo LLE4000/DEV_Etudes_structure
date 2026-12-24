@@ -1,6 +1,4 @@
 [
-{"document": "ref:saf:contour : le dernier sommet de trop ne se retire pas (trois au moins):note_pdf", "motif": "étiquette de dessin cachée à plus de 15 %", "texte": "« BX1 »", "correction": "hors plan", "page": 2, "genre": "saf", "origine": "cas:None#7"},
-{"document": "ref:saf:contour : le dernier sommet de trop ne se retire pas (trois au moins):note_pdf", "motif": "étiquette de dessin cachée à plus de 15 %", "texte": "« BY2 »", "correction": "hors plan", "page": 2, "genre": "saf", "origine": "cas:None#7"},
 {"document": "subst:cornière:A équilibre, pivot y_c = 20, Δy = 5, u_V = 10 · avec taux", "motif": "encre commune à deux textes", "texte": "« R = 90 kN » / « dy = 5 »", "correction": "K1.2", "page": 2, "genre": "corniere", "origine": "test_note_a3_substitutions:None#255"},
 {"document": "subst:cornière:A équilibre, pivot y_c = 20, Δy = 5, u_V = 10 · avec taux", "motif": "étiquette de dessin cachée à plus de 15 %", "texte": "« dx = 5 »", "correction": "K1.2", "page": 2, "genre": "corniere", "origine": "test_note_a3_substitutions:None#255"},
 {"document": "subst:cornière:A équilibre, pivot y_c = 20, Δy = 5, u_V = 10 · sans taux", "motif": "encre commune à deux textes", "texte": "« R = 90 kN » / « dy = 5 »", "correction": "K1.2", "page": 2, "genre": "corniere", "origine": "test_note_a3_substitutions:None#255"},

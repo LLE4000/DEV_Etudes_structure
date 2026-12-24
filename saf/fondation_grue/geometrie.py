@@ -64,6 +64,30 @@ def diffusion_45(surface: Sequence[Point], h_plot: float, a_plot: float, b_plot:
     return rectangle(xc, yc, min(c, a_plot), min(c, b_plot), beta_deg)
 
 
+def cotes_paralleles(poly: Sequence[Point], beta_deg: float = 0.0, tol: float = 1e-6) -> bool:
+    """Tous les côtés du polygone sont-ils parallèles aux axes d'un châssis tourné de β (donc aux bandes) ?"""
+    t = math.radians(beta_deg)
+    c, s = math.cos(t), math.sin(t)
+    for (x1, y1), (x2, y2) in zip(poly, list(poly[1:]) + [poly[0]]):
+        ex, ey = x2 - x1, y2 - y1
+        u, v = ex * c + ey * s, -ex * s + ey * c
+        if min(abs(u), abs(v)) > tol:
+            return False
+    return True
+
+
+def nu_charge(surface: Sequence[Point], beta_deg: float = 0.0) -> List[Point]:
+    """LE NU d'une zone chargée, d'où se compte « V à d » (EN 1992-1-1 § 6.2.1(8)). Des côtés parallèles aux bandes : la
+    surface elle-même. Sinon — une platine à 45°, un octogone, une platine ronde en 48 côtés —, le carré de MÊME AIRE, au même
+    centre de gravité, côtés parallèles au châssis : la règle déjà prise pour une platine ronde (``chassis.lire``). La pointe
+    d'une platine à 45° n'est pas son nu : V s'y lisait 6 à 12 cm trop loin et manquait de 6 à 14,5 % (audit du 24/12/2026,
+    GRUE-11)."""
+    if cotes_paralleles(surface, beta_deg):
+        return [tuple(p) for p in surface]
+    c = math.sqrt(aire(surface))
+    return rectangle(*centre_gravite(surface), c, c, beta_deg)
+
+
 def aire_signee(poly: Sequence[Point]) -> float:
     """L'aire signée (formule du lacet) : positive dans le sens trigonométrique."""
     n = len(poly)
@@ -173,8 +197,10 @@ def se_chevauchent(p: Sequence[Point], q: Sequence[Point], tol: float = TOLERANC
     return True
 
 
-def couper_droite(contour: Sequence[Point], p0: Point, d: Point, t_plaques: Sequence[float]) -> Optional[Tuple[Point, Point]]:
-    """Le segment de la droite p0 + t·d qui est dans le contour et qui contient les plaques (t moyen de ``t_plaques``)."""
+def morceaux_droite(contour: Sequence[Point], p0: Point, d: Point, axe: bool = False) -> List[Tuple[float, float]]:
+    """Les morceaux [(t1, t2)] de la droite p0 + t·d qui sont dans le contour, dans l'ordre des t. ``axe`` : la droite est l'axe d'une
+    bande — un bord qui la longe ne la coupe pas (il y a du béton d'un côté), et deux morceaux qui se touchent n'en font qu'un (la
+    pointe d'une entaille posée sur elle)."""
     ts = []
     n = len(contour)
     for i in range(n):
@@ -189,21 +215,27 @@ def couper_droite(contour: Sequence[Point], p0: Point, d: Point, t_plaques: Sequ
         if -1e-9 <= s <= 1 + 1e-9:
             ts.append(t)
     ts = sorted(set(round(t, 9) for t in ts))
-    tm = sum(t_plaques) / len(t_plaques)
+    out: List[Tuple[float, float]] = []
     for t1, t2 in zip(ts[:-1], ts[1:]):
         mx, my = p0[0] + d[0] * (t1 + t2) / 2, p0[1] + d[1] * (t1 + t2) / 2
-        if t1 <= tm <= t2 and dans_polygone(mx, my, contour):
-            return (p0[0] + d[0] * t1, p0[1] + d[1] * t1), (p0[0] + d[0] * t2, p0[1] + d[1] * t2)
-    return None
+        if not any(dans_polygone(mx - e * d[1], my + e * d[0], contour) for e in ((0.0, 1e-6, -1e-6) if axe else (0.0,))):
+            continue
+        if axe and out and t1 - out[-1][1] < 1e-8:
+            out[-1] = (out[-1][0], t2)
+        else:
+            out.append((t1, t2))
+    return out
 
 
 NOMS_BANDES = (("BX1", (0, 1), "x"), ("BX2", (3, 2), "x"), ("BY1", (0, 3), "y"), ("BY2", (1, 2), "y"))
 
 
 def bandes_integration(contour: Sequence[Point], centres: Sequence[Point], beta_deg: float = 0.0, largeur: float = 1.0) -> List[dict]:
-    """Les 4 bandes d'intégration qui passent par les centres des surfaces d'appui (P1 à P4), le long des axes du
-    châssis, limitées à la dalle : BX1 (P1-P2), BX2 (P4-P3), BY1 (P1-P4), BY2 (P2-P3). Largeur totale symétrique.
-    Chaque bande : {nom, debut, fin, largeur, pieds (les deux pieds traversés, indices 0 à 3)}."""
+    """Les bandes d'intégration qui passent par les centres des surfaces d'appui (P1 à P4), le long des axes du châssis, limitées à la
+    dalle : BX1 (P1-P2), BX2 (P4-P3), BY1 (P1-P4), BY2 (P2-P3). Largeur totale symétrique. Quand l'axe sort de la dalle entre les deux
+    pieds (une encoche), chaque morceau de béton qui porte un pied est une bande, nommée avec lui : BX1-P1, BX1-P2 (audit du
+    24/12/2026, GRUE-13 : la bande disparaissait du calcul sans un mot).
+    Chaque bande : {nom, debut, fin, largeur, pieds (ceux qu'elle porte, indices 0 à 3)}."""
     t = math.radians(beta_deg)
     axes = {"x": (math.cos(t), math.sin(t)), "y": (-math.sin(t), math.cos(t))}
     out = []
@@ -211,10 +243,24 @@ def bandes_integration(contour: Sequence[Point], centres: Sequence[Point], beta_
         u = axes[axe]
         p0 = centres[i]
         tj = (centres[j][0] - p0[0]) * u[0] + (centres[j][1] - p0[1]) * u[1]
-        seg = couper_droite(contour, p0, u, (0.0, tj))
-        if seg:
-            out.append({"nom": nom, "debut": seg[0], "fin": seg[1], "largeur": largeur, "pieds": (i, j)})
+        for t1, t2 in morceaux_droite(contour, p0, u, axe=True):
+            pieds = tuple(k for k, tk in ((i, 0.0), (j, tj)) if t1 <= tk <= t2)
+            if pieds:
+                out.append({"nom": nom if len(pieds) == 2 else f"{nom}-P{pieds[0] + 1}", "debut": (p0[0] + u[0] * t1, p0[1] + u[1] * t1),
+                            "fin": (p0[0] + u[0] * t2, p0[1] + u[1] * t2), "largeur": largeur, "pieds": pieds})
     return out
+
+
+def nom_axe(nom: str) -> str:
+    """« BX1 » pour la bande BX1 et pour ses morceaux BX1-P1 et BX1-P2."""
+    return nom.split("-")[0]
+
+
+def pieds_sans_bande(bandes: Sequence[dict]) -> List[Tuple[str, int]]:
+    """[(la bande, le pied)] : les pieds qu'une de leurs deux bandes ne porte pas — aucun quand les quatre pieds sont dans la dalle.
+    La garde de « ce qui n'est pas vérifié se dit » : ``armatures.calculer`` en fait une alerte, jamais « Conforme »."""
+    return [(nom, k) for nom, pieds, _ in NOMS_BANDES for k in pieds
+            if not any(nom_axe(b["nom"]) == nom and k in b["pieds"] for b in bandes)]
 
 
 def decaler(contour: Sequence[Point], e: float) -> List[Point]:
@@ -244,6 +290,20 @@ def decaler(contour: Sequence[Point], e: float) -> List[Point]:
 def boite(poly: Sequence[Point]) -> Tuple[float, float, float, float]:
     xs, ys = [p[0] for p in poly], [p[1] for p in poly]
     return min(xs), min(ys), max(xs), max(ys)
+
+
+def petit_grand(poly: Sequence[Point]) -> Tuple[float, float]:
+    """(le petit, le grand côté) de la plus petite boîte autour d'un polygone, parallèle à l'un de ses côtés : 7,40 × 8,00 m pour une
+    dalle de 8,00 × 7,40 m, droite ou tournée."""
+    boites = []
+    for (x1, y1), (x2, y2) in zip(poly, list(poly[1:]) + [poly[0]]):
+        e = math.hypot(x2 - x1, y2 - y1)
+        if e > 1e-9:
+            c, s = (x2 - x1) / e, (y2 - y1) / e
+            u, v = [x * c + y * s for x, y in poly], [-x * s + y * c for x, y in poly]
+            boites.append(sorted((max(u) - min(u), max(v) - min(v))))
+    a, b = min(boites, key=lambda z: z[0] * z[1])
+    return a, b
 
 
 def perimetre(poly: Sequence[Point]) -> float:

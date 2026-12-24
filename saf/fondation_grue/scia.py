@@ -26,6 +26,7 @@ Revue du 15/11/2026 (trois défauts NON CONSERVATIFS, chacun figé par tests/tes
     signature(el) -> str                        ce dont dépendent les efforts (le modèle SCIA) — pas le nom, la limite, les
                                                 treillis, la vue
     perime(el) -> bool                          des valeurs tapées pour un AUTRE modèle
+    v_a_relire(el) -> [champs]                  les V à d lus à une AUTRE place que celle d'aujourd'hui (le nu d'une platine tournée)
     symetrique(el) -> bool                      la dalle, les appuis, les plots et le sol inchangés par l'échange x ↔ y
     sym(el) -> bool                             la case « x = y » (cochée par défaut quand la dalle est symétrique)
     module(ef, par_k) -> {ligne: valeur}        les valeurs grises du module (T14)
@@ -39,6 +40,7 @@ from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe 
 
 ECART = 0.15                    # r hors de 1 ± 0,15 : écart à vérifier (§ 8.2)
 PERIME = "Valeurs SCIA tapées pour un autre modèle (les données ont changé depuis) : non utilisées — à ressaisir"
+V_A_RELIRE = "V à d SCIA lu depuis la pointe des platines (l'aide d'avant le 24/12/2026) : non utilisé — le relire à la place que donne « Dans SCIA »"
 # les lignes du tableau (§ 8.1) : (clé, libellé, unité, ce que le module en lit)
 LIGNES = (("bx_m", "Bandes BX : M+ le plus fort", "kN·m"), ("by_m", "Bandes BY : M+ le plus fort", "kN·m"),
           ("bx_v", "Bandes BX : V à d le plus fort", "kN"), ("by_v", "Bandes BY : V à d le plus fort", "kN"),
@@ -72,6 +74,22 @@ def perime(el: Dict) -> bool:
     """Des valeurs SCIA tapées pour un AUTRE modèle (les données ont changé depuis) : elles ne servent plus."""
     base = el["scia"].get("base")
     return bool(base) and _valeurs(el) and base != signature(el)
+
+
+def nu_de_v(el: Dict) -> float:
+    """Le nu d'où se compte V à d (``efforts.zones_chargees``) : le côté (m, au millimètre) du carré de même aire d'une platine tournée
+    par rapport aux bandes ; 0 quand le nu est la surface elle-même, ou un plot."""
+    from . import efforts as EF, projet as PR
+    return round(EF.carre_du_nu(PR.modele(el)) or 0.0, 3)
+
+
+def v_a_relire(el: Dict) -> List[str]:
+    """Les V à d SCIA tapés (« bx_v », « by_v ») dont la PLACE a changé : une note d'avant le 24/12/2026 les a lus depuis la pointe d'une
+    platine à 45°, trop loin ; ils effaçaient sans un mot la correction du nu (GRUE-11) — V SCIA 97,2 kN remplaçait 110,2, « Conforme »
+    92 % au lieu de « Non conforme » 104 %. Rien pour une surface parallèle aux bandes : sa place n'a pas bougé."""
+    lus = [c for c in ("bx_v", "by_v") if el["scia"].get(c) is not None]
+    nu = nu_de_v(el) if lus else 0.0
+    return [c for c in lus if nu and (el["scia"].get("nu") or {}).get(c) != nu]
 
 
 def _echange(cx: float, cy: float, poly) -> List:
@@ -145,10 +163,12 @@ def rapports(el: Dict, ef: Dict, par_k: Optional[List[Dict]] = None) -> Dict:
                  "sup_y"} (r > 0, ou 1 sans valeur SCIA), "V": {"x", "y"} (kN SCIA, ou None), "sigma": [{"k", "module",
                  "scia", "r", "ecart", "alerte"}], "saisi" (au moins une valeur, σ compris), "complet" (toutes les valeurs à
                  taper le sont ; σ est facultatif), "sym",
-     "alertes": [textes], "perime" (valeurs d'un autre modèle : aucune n'est utilisée)}"""
+     "alertes": [textes], "perime" (valeurs d'un autre modèle : aucune n'est utilisée)}. Un V à d lu à une autre place que celle
+    d'aujourd'hui (``v_a_relire``) ne sert pas non plus."""
     mod = module(ef, par_k)
     vieux = perime(el)
-    sc = {c: None for c, _, _ in LIGNES} if vieux else saisie(el)
+    ailleurs = [] if vieux else v_a_relire(el)
+    sc = {c: None for c, _, _ in LIGNES} if vieux else saisie(dict(el, scia=dict(el["scia"], **{c: None for c in ailleurs})))
     lignes = []
     for cle, lib, unite in LIGNES:
         m, s = mod[cle], sc[cle]
@@ -195,6 +215,8 @@ def rapports(el: Dict, ef: Dict, par_k: Optional[List[Dict]] = None) -> Dict:
     # (σ max : comparaison seule, mais un écart hors de 0,85 à 1,15 se dit aussi — revue du 15/11/2026)
     alertes += [f"Écart calcul / SCIA : {_pct((x['r'] - 1) * 100)} % sur σ max, k = {_k_fr(x['k'])} MN/m³ — vérifier le modèle SCIA "
                 "(k, bandes, unités)" for x in sigma if x["alerte"]]
+    if ailleurs:
+        alertes.insert(0, V_A_RELIRE)
     if vieux:
         alertes.insert(0, PERIME)
     return {"lignes": lignes, "echelle": echelle, "V": {"x": sc["bx_v"], "y": sc["by_v"]}, "sigma": sigma,

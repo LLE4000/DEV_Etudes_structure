@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Les DIAGRAMMES ENVELOPPES des bandes d'intégration de la note du « Générateur SAF — Fondation de grue » (lot 5, cahier des
 charges du 15/11/2026, § 10.5, page Efforts) : M(s) avec M+ et M−, et en trait interrompu ce que reprend le treillis en bas
-et en haut (m_Rd × largeur de la bande) ; V(s) avec son signe (V max au-dessus de l'axe, V min en dessous) et les abscisses
-où V se lit (à d des zones chargées). Les valeurs les plus fortes sont écrites sur le diagramme.
+et en haut (m_Rd × la largeur de béton sous la bande : ``b["beton"]``) ; V(s) avec son signe (V max au-dessus de l'axe, V min
+en dessous) et les abscisses où V se lit (à d du nu des zones chargées). Les valeurs les plus fortes PAR MÈTRE DE BÉTON sont
+écrites sur le diagramme.
 
 Le dessin est fait EN POINTS : la note le pose à sa largeur exacte (une colonne), son texte fait donc 7,5 pt imprimé (§ 10.3 :
 7 pt au moins). Ce fichier ne calcule rien : il dessine l'enveloppe des efforts (``saf.fondation_grue.efforts.enveloppe``)."""
@@ -108,7 +109,7 @@ def _zones(c: _Cadre, b: Dict) -> str:
     s = b["s"]
     for i0, i1 in _troncons(np.asarray(b["dans_plot"], bool)):
         out.append(f'<rect x="{c.X(s[i0]):.1f}" y="{c.y0:.1f}" width="{c.X(s[i1]) - c.X(s[i0]):.1f}" height="{c.y1 - c.y0:.1f}" fill="{PLOT}"/>')
-    pieds = EF.PIEDS.get(b["nom"], ())
+    pieds = b["pieds"]
     for k, (s1, s2) in enumerate(b["charge"]):
         a, z = max(0.0, s1), min(b["L"], s2)
         out.append(f'<rect x="{c.X(a):.1f}" y="{c.y1 - 3:.1f}" width="{max(c.X(z) - c.X(a), 0.8):.1f}" height="3" fill="{M_MOINS}" fill-opacity="0.55"/>')
@@ -129,35 +130,45 @@ def _etiquette(c: _Cadre, s: float, v: float, txt: str, couleur: str, dessus: bo
             f'fill="#ffffff" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round">{C.esc(txt)}</text>' + _t(x + dx, yy, txt, TXT, couleur, ancre, True))
 
 
+def _au_beton(c: _Cadre, b: Dict, v: float, couleur: str) -> str:
+    """Le trait interrompu d'une résistance ``v`` (kN·m par mètre) le long de la bande : × la largeur de BÉTON sous elle — une
+    droite, sauf devant une encoche ou un bord oblique."""
+    lb, s = np.asarray(b["beton"], float), np.asarray(b["s"], float)
+    pts = [(0.0, lb[0]), (b["L"], lb[0])] if float(lb.max() - lb.min()) < 1e-9 else list(zip(s, lb))
+    return (f'<polyline points="{" ".join(f"{c.X(x):.1f},{c.Y(v * l):.1f}" for x, l in pts)}" fill="none" stroke="{couleur}" '
+            'stroke-width="0.9" stroke-dasharray="4 2.5"/>')
+
+
 def moments(b: Dict, mrd_inf: Optional[float], mrd_sup: Optional[float], ech_inf: float = 1.0, ech_sup: float = 1.0, w: float = 380.0,
             h: float = 150.0) -> str:
-    """M(s) de la bande ``b`` (kN·m sur la largeur) : M+ et M− en enveloppe (× l'échelle SCIA de la face, § 8.2), le treillis du
-    bas (+ m_Rd × b) et du haut (− m_Rd × b) en trait interrompu — sans m_Rd (hors du moteur Dalles), pas de trait —, M+ et M−
-    les plus forts écrits (hors des plots coulés)."""
-    s = np.asarray(b["s"], float)
-    lb = b["largeur"]
+    """M(s) de la bande ``b`` (kN·m sur sa largeur de béton) : M+ et M− en enveloppe (× l'échelle SCIA de la face, § 8.2), le
+    treillis du bas (+ m_Rd × b) et du haut (− m_Rd × b) en trait interrompu — sans m_Rd (hors du moteur Dalles), pas de trait —,
+    M+ et M− les plus forts par mètre écrits (hors des plots coulés)."""
+    s, lb = np.asarray(b["s"], float), np.asarray(b["beton"], float)
     mp, mn = np.asarray(b["Mmax"], float) * ech_inf, np.asarray(b["Mmin"], float) * ech_sup
-    traits = [] if mrd_inf is None or mrd_sup is None else [(mrd_inf * lb, "treillis bas"), (-mrd_sup * lb, "treillis haut")]
-    tb, th = (traits[0][0], traits[1][0]) if traits else (0.0, 0.0)
+    pm, nm = EF.par_metre(b, "Mmax") * ech_inf, EF.par_metre(b, "Mmin") * ech_sup
+    traits = [] if mrd_inf is None or mrd_sup is None else [(mrd_inf, "treillis bas"), (-mrd_sup, "treillis haut")]
+    tb, th = (traits[0][0] * float(lb.max()), traits[1][0] * float(lb.max())) if traits else (0.0, 0.0)
     ymax = max(float(mp.max()), tb, 0.0) * 1.18 or 1.0
     ymin = min(float(mn.min()), th, 0.0) * 1.18 or -1.0
     c = _Cadre(w, h, b["L"], ymin, ymax)
     out = [_zones(c, b), _axes(c, "kN·m"), _courbe(c, s, mp, M_PLUS), _courbe(c, s, mn, M_MOINS)]
     hors = ~np.asarray(b["dans_plot"], bool)
-    ip = int(np.argmax(np.where(hors, mp, -np.inf))) if hors.any() else None
-    im = int(np.argmin(np.where(hors, mn, np.inf))) if hors.any() else None
-    for v, mot in traits:
-        y = c.Y(v)
-        out.append(f'<line x1="{c.x0:.1f}" y1="{y:.1f}" x2="{c.x1:.1f}" y2="{y:.1f}" stroke="{TREILLIS}" stroke-width="0.9" stroke-dasharray="4 2.5"/>')
+    ip = int(np.argmax(np.where(hors, pm, -np.inf))) if hors.any() else None
+    im = int(np.argmin(np.where(hors, nm, np.inf))) if hors.any() else None
+    for t, mot in traits:
+        out.append(_au_beton(c, b, t, TREILLIS))
         # (le texte du treillis du côté OPPOSÉ à la valeur écrite de sa face : à droite tous les deux, ils se recouvraient
         #  — revue du 15/11/2026)
-        i_ = ip if v > 0 else im
+        i_ = ip if t > 0 else im
         gauche = i_ is not None and s[i_] > b["L"] / 2
+        v = t * float(lb[len(lb) // 8 if gauche else -1 - len(lb) // 8])
+        y = c.Y(v)
         out.append(_t(c.x0 + 2 if gauche else c.x1 - 2, y - 2.5 if v > 0 else y + 8.5, f"{mot} {C.fr(v, 1)}", TXT, TREILLIS,
                       "start" if gauche else "end"))
     if hors.any():
-        out.append(_etiquette(c, s[ip], mp[ip], f"M+ {C.fr(mp[ip], 1)} ({C.fr(mp[ip] / lb, 1)}/m)", M_PLUS, True))
-        out.append(_etiquette(c, s[im], mn[im], f"M− {C.fr(mn[im], 1)} ({C.fr(mn[im] / lb, 1)}/m)", M_MOINS, False))
+        out.append(_etiquette(c, s[ip], mp[ip], f"M+ {C.fr(mp[ip], 1)} ({C.fr(pm[ip], 1)}/m)", M_PLUS, True))
+        out.append(_etiquette(c, s[im], mn[im], f"M− {C.fr(mn[im], 1)} ({C.fr(nm[im], 1)}/m)", M_MOINS, False))
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}">{"".join(out)}</svg>'
 
 
@@ -184,16 +195,33 @@ def _resistance(L: float, mrd: float, renforts: Sequence[Dict]) -> List[Tuple[fl
     return pts
 
 
+def _au_pas(pts: List[Tuple[float, float]], b: Dict) -> List[Tuple[float, float]]:
+    """La ligne brisée (s, kN·m/m) coupée à chaque abscisse où la largeur de béton sous la bande change (rien, quand elle est
+    partout la même)."""
+    lb = np.asarray(b["beton"], float)
+    if float(lb.max() - lb.min()) < 1e-9:
+        return pts
+    s = np.asarray(b["s"], float)
+    coupes = [float(x) for x in s[1:-1][(np.diff(lb)[1:] != 0) | (np.diff(lb)[:-1] != 0)]]
+    out = []
+    for (x1, v1), (x2, v2) in zip(pts, pts[1:]):
+        out.append((x1, v1))
+        out += [(x, v1 + (v2 - v1) * (x - x1) / (x2 - x1)) for x in coupes if x1 < x < x2]
+    return out + [pts[-1]]
+
+
 def couverture(b: Dict, cov: Dict, ech_inf: float = 1.0, ech_sup: float = 1.0, w: float = 380.0, h: float = 160.0,
                barres: Optional[Dict[str, str]] = None) -> str:
     """La COUVERTURE de M(s) de la bande ``b`` (lot 6) : M+ et M− en enveloppe (× l'échelle SCIA de la face), et ce que ses
-    armatures reprennent (``saf.fondation_grue.sections.couverture``, × la largeur) — le treillis, et sur chaque renfort le
-    treillis + le renfort, en rampe sur l'ancrage. Là où la courbe des moments passe au-delà, les armatures ne la couvrent
+    armatures reprennent (``saf.fondation_grue.sections.couverture``, × la largeur de béton) — le treillis, et sur chaque renfort
+    le treillis + le renfort, en rampe sur l'ancrage. Là où la courbe des moments passe au-delà, les armatures ne la couvrent
     pas. ``barres`` : {repère: « 4 Ø12 »}, écrit sur chaque renfort."""
     s = np.asarray(b["s"], float)
-    lb = b["largeur"]
     mp, mn = np.asarray(b["Mmax"], float) * ech_inf, np.asarray(b["Mmin"], float) * ech_sup
-    lignes = {face: [(x, v * lb * (1.0 if face == "inf" else -1.0)) for x, v in _resistance(b["L"], cov[face]["mRd"], cov[face]["renforts"])]
+
+    def beton(x: float) -> float:
+        return float(np.interp(x, s, b["beton"]))
+    lignes = {face: [(x, v * beton(x) * (1.0 if face == "inf" else -1.0)) for x, v in _au_pas(_resistance(b["L"], cov[face]["mRd"], cov[face]["renforts"]), b)]
               for face in ("inf", "sup")}
     ymax = max(float(mp.max()), max(v for _, v in lignes["inf"]), 0.0) * 1.22 or 1.0
     ymin = min(float(mn.min()), min(v for _, v in lignes["sup"]), 0.0) * 1.22 or -1.0
@@ -203,11 +231,11 @@ def couverture(b: Dict, cov: Dict, ech_inf: float = 1.0, ech_sup: float = 1.0, w
         pts = " ".join(f"{c.X(x):.1f},{c.Y(v):.1f}" for x, v in lignes[face])
         out.append(f'<polyline points="{pts}" fill="none" stroke="{COUVERT}" stroke-width="1.0" stroke-dasharray="4 2.5" stroke-linejoin="round"/>')
         haut = face == "inf"
-        mrd = cov[face]["mRd"] * lb * (1.0 if haut else -1.0)
+        mrd = cov[face]["mRd"] * beton(0.0) * (1.0 if haut else -1.0)
         # (le treillis écrit au bord gauche, les renforts sur leur palier : rien ne se recouvre)
         out.append(_t(c.x0 + 2, c.Y(mrd) - 2.5 if haut else c.Y(mrd) + 8.5, f"treillis {C.fr(mrd, 1)}", TXT, COUVERT, "start"))
         for r in cov[face]["renforts"]:
-            T = r["mRd_pose"] * lb * (1.0 if haut else -1.0)
+            T = r["mRd_pose"] * beton((r["s0"] + r["s1"]) / 2) * (1.0 if haut else -1.0)
             x = c.X((r["s0"] + r["s1"]) / 2)
             mot = f"{r['rep']}" + (f" {barres[r['rep']]}" if barres and r["rep"] in barres else "") + f" : {C.fr(T, 1)}"
             y = c.Y(T) - 2.5 if haut else c.Y(T) + 8.5
@@ -236,10 +264,10 @@ def legende_couverture(w: float = 380.0, plot: bool = False) -> str:
 
 
 def tranchant(b: Dict, w: float = 380.0, h: float = 130.0, d_v: Optional[float] = None) -> str:
-    """V(s) de la bande ``b`` (kN sur la largeur) AVEC SON SIGNE, comme M(s) : l'enveloppe V max au-dessus de l'axe, V min en
-    dessous (V a le signe de dM/ds : positif avant un pied, négatif après) ; les abscisses où V se lit (à d des zones
-    chargées : bords des tronçons « ok_v ») ; « V à d » écrit sur la courbe où il est lu (le plus grand de |V max| et
-    |V min| à ces abscisses)."""
+    """V(s) de la bande ``b`` (kN sur sa largeur de béton) AVEC SON SIGNE, comme M(s) : l'enveloppe V max au-dessus de l'axe, V min
+    en dessous (V a le signe de dM/ds : positif avant un pied, négatif après) ; les abscisses où V se lit (à d du nu des
+    zones chargées : bords des tronçons « ok_v ») ; « V à d » écrit sur la courbe où il est lu (``i_V_d`` : le plus grand
+    de |V max| et |V min| par mètre de béton à ces abscisses)."""
     s = np.asarray(b["s"], float)
     vp, vn = np.asarray(b["Vmax"], float), np.asarray(b["Vmin"], float)
     ok = np.asarray(b["ok_v"], bool)
@@ -254,10 +282,9 @@ def tranchant(b: Dict, w: float = 380.0, h: float = 130.0, d_v: Optional[float] 
                 out.append(f'<line x1="{x:.1f}" y1="{c.y0:.1f}" x2="{x:.1f}" y2="{c.y1:.1f}" stroke="{LECTURE}" stroke-width="0.8" stroke-dasharray="2 2"/>')
                 out.append(_t(x, c.y0 + 7.5, "d", TXT, LECTURE, "middle"))
     if b.get("V_d") is not None and ok.any():
-        va = np.maximum(vp, -vn)
-        iv = int(np.argmax(np.where(ok, va, -np.inf)))
+        iv = b["i_V_d"]
         haut = vp[iv] >= -vn[iv]                          # (la courbe où la valeur est lue : V max, ou V min)
-        out.append(_etiquette(c, s[iv], vp[iv] if haut else vn[iv], f"V à d {C.fr(va[iv], 1)} ({C.fr(va[iv] / b['largeur'], 1)}/m)",
+        out.append(_etiquette(c, s[iv], vp[iv] if haut else vn[iv], f"V à d {C.fr(b['V_d'], 1)} ({C.fr(b['V_d'] / b['b_V_d'], 1)}/m)",
                               LECTURE, haut))
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}">{"".join(out)}</svg>'
 

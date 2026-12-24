@@ -316,6 +316,31 @@ def _c(x: float) -> str:
     return C.saisie(x, 2, DS.SAISIE)
 
 
+LECTURE = 2            # la lecture d'un tableau collé (sol/lecture.py) : à relever quand sa règle change
+
+
+def _relire_colles(brut: Dict, f: Dict) -> None:
+    """Un essai collé et encore EN ATTENTE dans une note enregistrée est gardé avec son texte : s'il a été lu par une version d'avant
+    (l'unité écrite y était effacée), il se relit, une fois ; ce que la lecture refuse aujourd'hui ne reste pas en attente — le
+    refus s'écrit sous la zone de collage."""
+    for avant, s in zip(brut["sondages"], f["sondages"]):
+        imp = s["import"]
+        if imp is None or imp["origine"] != "colle" or not s["colle"].strip():
+            continue
+        imp["lecture"] = LECTURE
+        if avant["import"].get("lecture") == LECTURE:
+            continue
+        try:
+            neuf = _lire_colle(s["colle"], imp["nom"], imp["nappe"])
+        except ValueError:
+            s["import"] = None
+            f["cotes"]["attente"].pop(str(s["id"]), None)
+            continue
+        if neuf["points"] != imp["points"]:
+            s["import"] = dict(neuf, lecture=LECTURE)
+            _terrain_colle(f, s, s["colle"])
+
+
 def normaliser(etat: Dict) -> Dict:
     """L'état reçu (navigateur, fichier .stab) relu par le moteur ; une fondation illisible lève une erreur claire."""
     fs = etat.get("fondations") if isinstance(etat, dict) else None
@@ -324,6 +349,8 @@ def normaliser(etat: Dict) -> Dict:
     if not isinstance(fs, list):
         raise ValueError("note abîmée : la liste des fondations est illisible")
     out = {"version": 1, "fondations": [_relire(f) for f in fs]}
+    for brut, f in zip(fs, out["fondations"]):
+        _relire_colles(brut, f)
     a = etat.get("actif", 0)
     a = int(a) if isinstance(a, (int, float)) and not isinstance(a, bool) else 0
     out["actif"] = min(max(0, a), len(out["fondations"]) - 1)
@@ -547,9 +574,11 @@ def _avis_mesures(points) -> List[str]:
 
 
 def _dit_lecture(lu: Dict, points) -> str:
-    """Comment l'essai a été lu, quand cela ne va pas de soi : « qc en kg/cm², converti en MPa », « qc pris en MPa, fs en kPa »
-    (aucune unité n'est écrite), « fs = Rf × qc ». '' pour un essai écrit dans les unités du module."""
-    dits = [f"{NOMS_LUS[g]} en {u}, converti{'e' if g == 'z' else ''} en {base}" for g, u, base in lu["converties"]]
+    """Comment l'essai a été lu, quand cela ne va pas de soi : « qc : colonne « Pression » » (un titre que la lecture ne connaît pas),
+    « qc en kg/cm², converti en MPa », « qc pris en MPa, fs en kPa » (aucune unité n'est écrite), « fs = Rf × qc ». '' pour un
+    essai écrit dans les unités du module."""
+    dits = [f"{NOMS_LUS[g]} : colonne «{C.NBSP}{titre[:40]}{C.NBSP}»" for g, titre in lu["places"]]
+    dits += [f"{NOMS_LUS[g]} en {u}, converti{'e' if g == 'z' else ''} en {base}" for g, u, base in lu["converties"]]
     pris = [(g, u) for g, u in lu["supposees"] if g != "fs" or not _sans_fs(points)]
     if pris:
         dits.append(f"{NOMS_LUS[pris[0][0]]} pris en {pris[0][1]}" + "".join(f", {NOMS_LUS[g]} en {u}" for g, u in pris[1:]))
@@ -580,7 +609,7 @@ def _lire_fichier(nom: str, texte: str, nappe: float) -> Dict:
     """Un fichier d'essai, lu par l'analyseur de l'écran APRÈS sol/lecture.py (l'unité de chaque colonne : le titre d'un CSV,
     #COLUMNINFO d'un GEF). Une nappe mesurée à 0,00 m est une MESURE : sol/rigidite._attente la prend pour une absence
     (« nappe_m or nappe_defaut ») et rendait celle de la fondation — on lui donne donc 0 comme nappe par défaut."""
-    bas, lu = nom.lower(), {"texte": texte, "converties": [], "supposees": [], "rf": False}
+    bas, lu = nom.lower(), dict(LE.RIEN, texte=texte)
     if bas.endswith((".gef", ".csv", ".txt", ".asc")):
         lu = LE.preparer_gef(texte) if bas.endswith(".gef") else LE.preparer(texte, libre=False)
     au_sol = R.SI.importer(lu["texte"].encode("utf-8"), nom)["nappe_m"] == 0
@@ -644,10 +673,11 @@ def _ecart_tableau(f: Dict, s: Dict) -> Optional[float]:
     changent, il peut ne plus tenir. Un essai SANS frottement : sur les épaisseurs et les pointes du tableau
     (sol/qc_seul.ecart_k). Un essai À frottement : sur ses seules LIMITES de couches, chacune prise au module de ses
     mesures (sol/frottement.ecart_limites) — ses modules ont pu être retouchés à la main, ce n'est pas un écart.
-    None si cela ne se mesure pas : pas d'essai gardé, un essai en attente, une couche sans module sous la fondation.
+    Un essai revenu à l'aperçu (« Redécouper l'essai ») n'y change rien : k reste celui du tableau tant qu'il n'est pas versé.
+    None si cela ne se mesure pas : pas d'essai gardé, une couche sans module sous la fondation.
     Gardé d'une requête à l'autre : le niveau de CHAQUE fondation de la note le lit, et il coûte huit fois le calcul du
     sondage pour un essai au pas de 2 cm."""
-    if s["import"] is not None or not s["points"]:
+    if not s["points"]:
         return None
     lus = [lv for lv in (R.lire_couche(c) for c in s["couches"]) if lv["h"] > 0]
     if not lus:
@@ -809,7 +839,7 @@ def _ecrire_sondage(f: Dict, ch: List, valeur) -> Optional[str]:
                 f["cotes"]["attente"].pop(str(s["id"]), None)
             return None
         try:
-            s["import"] = _lire_colle(texte, s["nom"] or "Tableau", f["nappe"])
+            s["import"] = dict(_lire_colle(texte, s["nom"] or "Tableau", f["nappe"]), lecture=LECTURE)
             _terrain_colle(f, s, texte)
         except ValueError:
             if en_attente:
@@ -1017,11 +1047,20 @@ def _k_lus(res: Dict, pos: str) -> List[Dict]:
 def _sur_k_calcules(res: Dict) -> Dict:
     """Le résultat du moteur, l'enveloppe et le zonage lus sur les seuls k calculés (second audit du 23/12/2026). Le moteur ne
     compte à part que les couches sans module : un sondage qui s'arrête au-dessus de l'assise, ou dont la pression nette est
-    nulle, sortait de l'« Enveloppe tous sondages » sans être nommé, et son zéro ouvrait chaque zone (« 0,00–22,64 »)."""
-    n, m = len(_k_lus(res, res["position"])), len(res["resultats"]) + len(res["ecartes"])
-    env = res["enveloppe"]
-    if env:
-        env = dict(env, libelle="Enveloppe tous sondages" if n == m else f"Enveloppe des {n} sondages calculés sur {m}")
+    nulle, sortait de l'« Enveloppe tous sondages » sans être nommé, et son zéro ouvrait chaque zone (« 0,00–22,64 »).
+    Un k dont seule la borne HAUTE se calcule — le module M d'une couche effacé, son « module haut » resté — n'est pas calculé :
+    ses deux bornes valent zéro (« 0,00–2,83 » se lisait comme une raideur, et ouvrait l'enveloppe)."""
+    def deux(d, bas, haut):
+        return d if d[bas] > 0 else dict(d, **{haut: 0.0})
+
+    res = dict(res, scia=[deux(x, "k_bas", "k_haut") for x in res["scia"]],
+               resultats=[dict(deux(r, "k_bas", "k_haut"), zones={p: deux(z, "k_bas_MNm3", "k_haut_MNm3") for p, z in r["zones"].items()}) for r in res["resultats"]])
+    lus, m, env = _k_lus(res, res["position"]), len(res["resultats"]) + len(res["ecartes"]), None
+    if lus:
+        ks = [r["zones"][res["position"]][b] for b in ("k_bas_MNm3", "k_haut_MNm3") for r in lus]
+        unique = max(ks) - min(ks) <= 1e-6
+        env = {"libelle": "Enveloppe tous sondages" if len(lus) == m else f"Enveloppe des {len(lus)} sondages calculés sur {m}",
+               "unique": unique, "k_min": ks[0] if unique else min(ks), "k_max": ks[0] if unique else max(ks)}
     zones = []
     for z in res["zonage"]:
         ks = [r["zones"][z["position"]] for r in _k_lus(res, z["position"])]
@@ -1645,7 +1684,7 @@ def _section_sondage(n: int, f: Dict, i: int, s: Dict, r: Optional[Dict]) -> str
                   f'title="Revoir le découpage de l’essai gardé (ses mesures), pour la fondation du moment">'
                   f'{C.icon("layers")}Redécouper l’essai</button>') if s["points"] and s["import"] is None else ""
     # la fondation a changé depuis le découpage (ou les couches ont été retouchées) : elles ne résument plus l'essai
-    e = _ecart_tableau(f, s)
+    e = _ecart_tableau(f, s) if s["import"] is None else None              # (à l'aperçu, le geste est déjà fait : la réserve reste au résultat)
     if e is not None and abs(e) > ECART_ALERTE:
         corps += (C.message(f"Ces couches ne résument plus l'essai pour cette fondation : k y sort {_signe(e)} par rapport au calcul "
                             "mesure par mesure. Le découpage a été fait pour une autre assise ou une autre taille.", True)

@@ -254,7 +254,7 @@ def lignes_tableau(couches: list) -> list:
     Un essai dit un COMPORTEMENT, pas une géologie : le type se choisit en connaissant le terrain."""
     out = []
     for c in couches:
-        h = round(round(c["z1"], 2) - round(c["z0"], 2), 2)
+        h = round(Q.au_cm(c["z1"]) - Q.au_cm(c["z0"]), 2)
         if h <= 0:
             continue
         if not c.get("mesure", True):

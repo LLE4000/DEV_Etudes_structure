@@ -246,8 +246,8 @@ def rapides():
         and re.search(r"Effort tranchant BX1 = BX2 \d+ % τ = [\d,]+ ≤ τ adm,I = [\d,]+ N/mm² · V à d = 94,0 kN", res_a) is not None and "Zones rouges · bas" in res_a and "valeurs SCIA à saisir" in res_a
         and 'id="ck-a0"' in r["volets"], res_a[res_a.find("Armatures"):][:600])
     chk("U4 la ligne « Non vérifiés » : le poinçonnement (le moteur Dalles ne le vérifie pas), la fissuration, les efforts horizontaux et les "
-        "moments aux pieds de la grue, la torsion, les ancrages et les recouvrements (le principe n'est pas un plan d'exécution)",
-        "Non vérifiés : le poinçonnement, la fissuration, les efforts horizontaux et les moments aux pieds de la grue, la torsion, les ancrages et "
+        "moments aux pieds de la grue, la stabilité sous charges majorées, la torsion, les ancrages et les recouvrements (le principe n'est pas un plan d'exécution)",
+        "Non vérifiés : le poinçonnement, la fissuration, les efforts horizontaux et les moments aux pieds de la grue, la stabilité sous charges majorées (un pied qui s'arrache), la torsion, les ancrages et "
         "les recouvrements (le principe n'est pas un plan d'exécution)." in res_a, res_a[res_a.find("Non vérifiés"):][:300])
     rc8 = mod(type_, ["grue", "plots", "type"], "coule")
     res8 = txt(rc8["resultat"])
@@ -793,9 +793,9 @@ MUTATIONS = [
     #  l'export sans cas dit « aucun jeu » ou « réactions toutes nulles »)
     ("saf.py", '''        if p.get("signature") != _signature_proposition(base):
             relu["proposition"] = None''', '''        pass''', "une proposition périmée gardée"),
-    ("saf.py", '''    if not m["cas"]:
+    ("saf.py", '''    elif not m["cas"]:
         # (quatre zéros saisis ne sont pas « aucun jeu » — audit du 28/11/2026, SAF-E14)
-        bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")''', '''    pass''',
+        bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")''', '''''',
      "l'export permis sans réaction"),
     ("saf.py", '''        g["chassis"], g["appuis"] = ident, "reels"''', '''        g["chassis"] = ident''', "un châssis de la bibliothèque choisi sans ses appuis réels"),
     ("saf.py", '''            g["repere"] = None if i == g.get("repere") else i''', '''            g["repere"] = i''', "le repère au bord qui ne se relâche plus"),
@@ -814,8 +814,8 @@ MUTATIONS = [
      '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
      "la page reprise du sol qui ne dit plus les k de son écran"),
     ("saf.py", '''        if len(nom) > PR.NOM_MAX:''', '''        if len(nom) > 10 ** 6:''', "un nom trop long coupé en silence au lieu d'être refusé"),
-    ("saf_resultat.py", '''        rows += C.ligne_verif(nom, texte, None, niv, calcul="s1", etat_txt=mot)''',
-     '''        rows += C.ligne_verif(nom, texte, None, niv, etat_txt=mot)''', "une ligne de contrôle qui n'ouvre plus son détail"),
+    ("saf_resultat.py", '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, calcul="s1", etat_txt=mot)''',
+     '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, etat_txt=mot)''', "une ligne de contrôle qui n'ouvre plus son détail"),
     ("saf.py", '''legende=el["vue"]["carte"] != "aucune")''', '''legende=False)''', "la place de la légende perdue quand le calcul est impossible"),
     ("dessin_saf.py", '''            (x1, y1), (x2, y2) = (x2, y2), (x1, y1)
         ux, uy''', '''            pass

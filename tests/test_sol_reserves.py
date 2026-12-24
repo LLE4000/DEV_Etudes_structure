@@ -338,7 +338,71 @@ chk("« semelle carrée » sur les deux lignes élastiques dès que L ≠ B — 
     compte == {"2 × 2": [0, 0, 0], "2 × 10": [2, 2, 2]} and all(f"{k} MN/m³" in texte(rl["resultat"]) for k in ("15,61", "12,26"))
     and texte(rl["resultat"]).count("massif homogène semi-infini · semelle carrée") == 2, compte)
 
-print("\n=== 6. Mutations : chaque règle retirée fait rougir son contrôle")
+print("\n=== 6. La relecture du 24/12/2026 : un k à une seule borne, un geste qui ne change pas k, l'arrondi d'une limite")
+# à la main : le module M d'une couche mis à 0, son « module haut » resté : le tassement au module bas n'existe pas — k non plus. CPT01 seul : 15,44 MN/m³
+QCS = "Profondeur (m);qc (MPa)\n" + "\n".join(f"{0.2 * i:.1f};{2 + 0.02 * i:.2f}".replace(".", ",") for i in range(1, 76))
+SANS_BAS = [(["sondages", 1, "colle"], QCS), (["sondages", 1, "import", "valider"], 1), (["sondages", 1, "couches", 2, "M"], "0")]
+deux_, un_ = note([PLUS] + SANS_BAS), note([([c[0], 0] + list(c[2:]), v) for c, v in SANS_BAS])
+mk = k_main(profil(deux_["etat"]["fondations"][0]["sondages"][0]), 2, 2, 150, 1, nappe=3.0)      # (l'essai versé dans CPT02 coche la nappe de la fondation, à 3 m)
+p2, p1 = M.page_resultats(deux_["etat"]), M.page_resultats(un_["etat"])
+lignes = [li[1:] for b in p2["blocs"] for li in b["lignes"]]
+chk(f"une couche de CPT02 sans module bas, son « module haut » resté : CPT02 n'a pas de k — « k non calculable », « — » —, l'enveloppe et le zonage sont ceux de CPT01 ({mk:.2f} MN/m³, refait "
+    "à la main) (R-sol-07 : « Enveloppe tous sondages », k = 2,83 à 15,44, zones ouvertes par un zéro)", p2["k"] == [round(mk, 2)] * 2 and lignes[1] == ["k non calculable", "—"]
+    and "Enveloppe des 1 sondages calculés sur 2" in texte(deux_["resultat"]) and not any(re.search(r"(?<![\d,])0,00(?!\d)", li[1]) for li in lignes) and p2["statut"] == "À compléter", (p2["k"], lignes))
+chk("… seul, il n'a aucun k : pas de « valeur unique, à encoder dans SCIA » tirée de la seule borne haute", p1["k"] == [] and "valeur unique" not in texte(un_["resultat"]) and "2,83" not in texte(un_["resultat"]), p1["k"])
+fautes, n = [], 0
+for _ in range(40):                                       # la relation générale : une borne à zéro, deux bornes à zéro — partout où k se lit
+    fr = lambda x: f"{x:.2f}".replace(".", ",")            # noqa: E731
+    mods = [PLUS, (["q"], fr(rng.uniform(120, 300))), (["position"], rng.choice(("centre", "angle", "bord_long")))]
+    for i_ in (0, 1):
+        for j_ in range(3):
+            mods += [(["sondages", i_, "couches", j_, "M"], "0" if rng.random() < 0.25 else fr(rng.uniform(3, 60))), (["sondages", i_, "couches", j_, "M_haut"], fr(rng.uniform(61, 90)))]
+    f_ = note(mods)["etat"]["fondations"][0]
+    res = M.calculer(f_)["res"]
+    for r_ in res["resultats"]:
+        n += 1
+        fautes += [(z_, v) for z_, v in r_["zones"].items() if (v["k_bas_MNm3"] > 0) != (v["k_haut_MNm3"] > 0)]
+    lus = [r_["zones"][f_["position"]] for r_ in res["resultats"] if r_["zones"][f_["position"]]["k_bas_MNm3"] > 0]
+    att = (min(z_["k_bas_MNm3"] for z_ in lus), max(z_["k_haut_MNm3"] for z_ in lus)) if lus else None
+    fautes += [] if (res["enveloppe"] is None) == (att is None) and (att is None or max(abs(a_ - b_) for a_, b_ in zip(att, (res["enveloppe"]["k_min"], res["enveloppe"]["k_max"]))) < 1e-9) else [att]
+chk(f"{n} sondages aux modules tirés (un quart sans module bas, tous avec un module haut) : les deux bornes de k existent ou aucune, et l'enveloppe est celle des k complets", not fautes and n > 60, fautes[:3])
+
+r = REP["couches qui ne résument plus l'essai"][0]
+avant = M.page_resultats(r["etat"])
+i_per = next(i_ for i_, s_ in enumerate(r["etat"]["fondations"][0]["sondages"]) if s_["points"])
+apres = req(action="modifier", etat=r["etat"], chemin=["sondages", str(i_per), "redecouper"], valeur=1)
+pa = M.page_resultats(apres["etat"])
+chk("« Redécouper l'essai » cliqué, rien versé : k n'a pas bougé, la réserve « ne résument plus l'essai » et « À compléter » restent (R-sol-08 : elles tombaient, et le Générateur SAF disait "
+    "« Conforme ») ; la rubrique du sondage, où l'aperçu est ouvert, ne le redit pas", pa["k"] == avant["k"] and pa["reserves"] == avant["reserves"] and any("résument plus" in x for x in pa["reserves"])
+    and pa["statut"] == "À compléter" and "Le découpage a été fait pour une autre assise" in texte(r["donnees"]) and "Le découpage a été fait pour une autre assise" not in texte(apres["donnees"]), (pa["statut"], pa["reserves"]))
+chk("… versé, l'essai résume de nouveau ses mesures : la réserve tombe", not any("résument plus" in x for x in M.page_resultats(
+    req(action="modifier", etat=apres["etat"], chemin=["sondages", str(i_per), "import", "valider"], valeur=1)["etat"])["reserves"]))
+f_ = copy.deepcopy(r["etat"]["fondations"][0])
+s_ = f_["sondages"][i_per]
+e1 = M._ecart_tableau(f_, s_)
+s_["points"] = [[z_, q_ * (1.6 if z_ > f_["D"] + 1.0 else 1.0), fs_] for z_, q_, fs_ in s_["points"]]
+e2 = M._ecart_tableau(f_, s_)
+chk("deux essais aux MÊMES couches et aux mesures différentes : chacun son écart (l'écart gardé d'une requête à l'autre ne passe pas de l'un à l'autre)",
+    e1 is not None and e2 is not None and abs(e1 - e2) > 0.02, (e1, e2))
+
+fausses, n = [], 0
+for pas in (0.05, 0.25):
+    for _ in range(40):                                   # des couches franches, coupées au milieu de deux mesures : la limite tombe à 3,125 m, 2,075 m…
+        zs, q_, qs = [round(pas * (i + 1), 2) for i in range(int(rng.uniform(8, 11) / pas))], rng.uniform(1, 12), []
+        for z_ in zs:
+            q_ = rng.choice((0.6, 1.2, 3.0, 8.0, 14.0)) if rng.random() < pas / 1.6 else q_
+            qs.append(q_)
+        e_ = M.nouvel_etat()
+        for c_, v_ in ((["B"], rng.choice(("0,6", "0,8", "1"))), (["L"], rng.choice(("1", "1,2"))), (["D"], rng.choice(("0,8", "1,5"))), (["sondages", "0", "colle"], "Profondeur (m);qc (MPa)\n"
+                       + "\n".join(f"{z_};{x_:.3f}" for z_, x_ in zip(zs, qs)).replace(".", ",")), (["sondages", "0", "import", "valider"], 1)):
+            M.modifier(e_, c_, v_)
+        n += 1
+        x = M._ecart_tableau(e_["fondations"][0], e_["fondations"][0]["sondages"][0])
+        fausses += [(pas, x)] if x is not None and abs(x) > M.ECART_ALERTE else []
+chk(f"{n} essais au pas de 5 et de 25 cm sous une petite semelle, à peine versés : aucun n'est dit « ne résument plus l'essai » (R-sol-11 : la limite à 3,125 m, arrondie à 3,12, faisait passer une "
+    "tranche d'une couche à l'autre ; k 17 % trop petit, sans geste pour en sortir)", not fausses, fausses[:4])
+
+print("\n=== 7. Mutations : chaque règle retirée fait rougir son contrôle")
 e_rien, e_cote, e_per = (REP[k][0]["etat"] for k in ("rien sous l'assise d'un sondage", "terrain sous l'assise", "couches qui ne résument plus l'essai"))
 
 
@@ -354,6 +418,23 @@ with mute(M, "_sur_k_calcules", lambda res: res):
 with mute(M, "_graves", lambda f_, res: []):
     chk("mutation « pas de liste des messages graves » : les huit notes redeviennent « Consultation », sans réserve",
         all(etat_de(r_["etat"])[:2] == ("Consultation", []) for r_, _p in REP.values()), [etat_de(r_["etat"])[:2] for r_, _p in REP.values()])
+with mute(M, "_k_lus", lambda res, pos: [r_ for r_ in res["resultats"] if r_["zones"][pos]["k_haut_MNm3"] > 0]), mute(M, "_sur_k_calcules", lambda res: res):
+    chk("mutation « une seule borne suffit » : k = 2,83 à 15,44 pour l'ensemble", M.page_resultats(deux_["etat"])["k"][0] < 3.0, M.page_resultats(deux_["etat"])["k"])
+ecart_ = M._ecart_tableau
+with mute(M, "_ecart_tableau", lambda f1_, s1_: ecart_(f1_, s1_) if s1_["import"] is None else None):
+    chk("mutation « un essai à l'aperçu ne se mesure pas » : « Redécouper » cliqué, la réserve tombe", M.page_resultats(apres["etat"])["reserves"] == [], M.page_resultats(apres["etat"])["reserves"])
+sans_mesures = json.dumps
+with mute(M.json, "dumps", lambda x, **k: sans_mesures(x[:-1] if isinstance(x, list) and len(x) == 6 and isinstance(x[-1], list) else x, **k)):
+    s_["points"] = [[z_, q_ * 1.7, fs_] for z_, q_, fs_ in s_["points"]]
+    m1 = M._ecart_tableau(f_, s_)
+    s_["points"] = [[z_, q_ * (0.4 if z_ > f_["D"] + 1.0 else 1.0), fs_] for z_, q_, fs_ in s_["points"]]
+    chk("mutation « l'écart gardé sans les mesures » : le second essai prend l'écart du premier", M._ecart_tableau(f_, s_) == m1)
+with mute(M.Q, "au_cm", lambda z_: round(z_, 2)):
+    e_ = M.nouvel_etat()
+    for c_, v_ in ((["B"], "0,8"), (["L"], "0,8"), (["D"], "1,5"), (["sondages", "0", "colle"], "Profondeur (m);qc (MPa)\n" + "\n".join(f"{0.25 * i:.2f};{12.0 if i <= 12 else 0.6}" for i in range(1, 41)).replace(".", ",")),
+                   (["sondages", "0", "import", "valider"], 1)):
+        M.modifier(e_, c_, v_)
+    chk("mutation « la limite arrondie au pair » : l'essai à peine versé redevient « ne résument plus l'essai »", any("résument plus" in x for x in M.page_resultats(e_)["reserves"]))
 with mute(M, "_hors_sol", lambda f_: []):
     chk("mutation « le terrain sous l'assise ne dit rien » : « Consultation », sans réserve", etat_de(e_cote)[:2] == ("Consultation", []), etat_de(e_cote))
 with mute(M, "ECART_ALERTE", 9.0):

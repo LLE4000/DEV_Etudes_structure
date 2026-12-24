@@ -141,6 +141,9 @@ RAISON_SUBSTITUTION = (
     "refait à la main retombe sur le résultat écrit ; y écrire la seule saisie à sa précision mélangerait deux précisions "
     "sur une ligne (décision du 17/12/2026, étendue à tous les modules le 18/12/2026)")
 JUSTIFIES = [
+    # (second audit, 24/12/2026) la note du Générateur SAF : ses blocs qui COMMENCENT par un nombre sont comptés ensemble ; un bloc de plus en page 7,
+    # et le rang du côté a d'un plot tombe sur celui de b. La note écrit « 2,005 × 2,00 × 0,35 » : a tel que saisi
+    ("saf", "grue/plots/a", r"^$", "le côté b du plot, écrit après a (« 2,005 × 2,00 × 0,35 ») : la saisie a est relue telle quelle, juste avant", r"\d,\d+ × ⟦⟧ × "),
     # (lot DH, étape 4, P11 — décision du bureau du 19/12/2026) l'entrée « flambement · L · cr / k·L / Lcr » est SORTIE :
     # la longueur de flambement s'écrit par commun.metres, la saisie quand elle tombe sur le millimètre (« L cr = 1,0 ×
     # 4,005 = 4,005 m ») ; elle excusait « 4,00 m » à côté de « L = 4,005 m ».

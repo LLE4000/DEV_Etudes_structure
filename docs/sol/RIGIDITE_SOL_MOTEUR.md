@@ -702,13 +702,23 @@ du § 13.2.
 **Ce que le site fait maintenant.** L'essai est RÉÉCRIT aux colonnes et aux unités de l'analyseur, qui le lit ensuite comme
 avant :
 
-- *La colonne* : le titre le plus LONG de la table l'emporte (« friction ratio » avant « friction »), puis l'unité tranche :
-  une colonne en % n'est jamais fs, un effort en kN n'est jamais qc, un total n'est ni l'un ni l'autre.
-- *L'unité* se lit dans le titre (« qc (kg/cm²) », « qc_MPa »), dans la ligne d'unités sous les titres, ou dans `#COLUMNINFO`.
-  Converties : MPa, MN/m², N/mm², kPa, kN/m², bar, daN/cm², kg/cm² (0,0980665 MPa), t/m² ; m, cm, mm. L'aperçu puis la source
-  du sondage le disent : « qc en kg/cm², converti en MPa ».
-- *Une unité inconnue est refusée* avec son nom (« unité de qc non reconnue : « psi » ») : la supposer rendait un k plausible
-  et faux. Exception : fs dans une unité inconnue à côté de Rf en %, qui suffit.
+- *Un en-tête se lit MOT PAR MOT* (relecture du 24/12/2026 ; `sol/lecture.titre`). Un mot est un NOM — une seule table, `_NOMS`, en français,
+  anglais, néerlandais et allemand : ce qui se lit (profondeur, pointe, frottement et son rapport) et ce qui ne se lit JAMAIS (l'eau u, u2,
+  la température, l'inclinaison, un effort total, une cote, un numéro) —, une UNITÉ connue, ou un mot sans valeur (« moyen », « (M2) », la
+  section d'un cône). Le premier motif de la table qui se trouve dans le titre nomme la colonne ; l'unité tranche entre fs et son rapport ;
+  une colonne en kN n'est jamais qc, « Qt » sans unité non plus : seul, il est refusé (« sans unité peut être un effort »).
+- *L'unité* se lit dans le titre (« qc (kg/cm²) », « qc_MPa », « qc (en bar) », « qc [kg.cm⁻², moyenne] »), dans la ligne d'unités sous les
+  titres, au-dessus d'eux ou sans eux, ou dans `#COLUMNINFO`. Converties : MPa, MN/m², N/mm², kPa, kN/m², bar, daN/cm², kg/cm²
+  (0,0980665 MPa), t/m² ; m, cm, mm, en toutes lettres aussi. L'aperçu puis la source du sondage le disent : « qc en kg/cm², converti en MPa ».
+- *Un mot qui a la FORME d'une unité et que le module ne connaît pas est refusé* avec son nom (« unité de qc non reconnue : « psi » »), où
+  qu'il soit écrit : un nom d'unité connu ailleurs (tsf, dbar, atm…), « x/y² », « cm² », un multiple (« 10^5 Pa »), deux unités à la fois, et,
+  entre parenthèses ou dans une ligne d'unités, tout mot court inconnu. La supposer rendait un k plausible et faux. Exception : fs dans une
+  unité inconnue à côté de Rf en %, qui suffit.
+- *Un titre que la table ne connaît pas* (un tableau collé seulement) : les colonnes dans l'ordre de l'écran — profondeur (la première qui croît,
+  d'abord parmi celles écrites en m, cm ou mm), qc, fs —, et l'aperçu dit lesquelles : « qc : colonne « Opór (MPa) » ». Si la première ne
+  fait que numéroter les lignes d'un tableau où une autre croît aussi, il est refusé : ses titres sont à écrire.
+- *Un séparateur douteux est refusé* : des colonnes séparées par des espaces (un tableau copié d'un PDF), une virgule qui sépare aussi les décimales
+  (l'analyseur lisait « 0,20,2,02 » z = 0, qc = 20). Dans un nombre, un espace ne sépare que des milliers.
 - *Aucune unité écrite* : l'aperçu dit ce qui est supposé, « qc pris en MPa, fs en kPa » (fs en MPa dans un GEF, sa norme).
 - *Ce qu'un cône ne mesure pas* : la moitié des qc au-dessus de 60 MPa, ou un rapport de frottement médian hors de 0,05 à
   12 % (les bornes que `sol/imports.py` annonçait sans les employer). L'aperçu le dit en rouge, et l'avis reste avec le résultat
@@ -722,10 +732,14 @@ De la même classe, corrigé avec : une profondeur en cm ; un tableau de laborat
 (il le perdait) ; l'inclinaison du cône ou une colonne « Zone » prises pour qc ou pour la profondeur ; un frottement TOTAL pris
 pour fs.
 
-**Vérifié contre la vérité** : 3 600 tableaux tirés au hasard, dont on sait ce qu'ils contiennent (titres français, anglais ou
-néerlandais, neuf unités dans le titre ou sous lui, colonnes mélangées, effort total, cote, pression interstitielle) — 3 600
-lus, aucune mesure fausse ; l'analyseur seul en lisait un sur dix. La suite en garde 260. Et 1 200 fichiers GEF (unités,
-séparateurs, mesures vides, nappe) : 1 200 lus, aucune mesure ni aucune nappe fausse.
+**Vérifié contre la vérité** : les 2 994 tableaux du relecteur, dont on sait ce qu'ils contiennent (quinze titres de profondeur et seize de pointe en
+quatre langues, neuf unités, colonnes mélangées, effort total, cote, eau, inclinaison, numéro) : 2 994 lus justes (la première version : 1 606,
+dont 40 que l'analyseur lisait juste ; l'analyseur seul : 553). La suite en tire 2 400 autres, avec sept unités inconnues, cinq séparateurs et des
+colonnes séparées par des espaces : lus justes, ou refusés pour une raison ; aucun de travers. Et 1 200 fichiers GEF : aucune mesure fausse.
+
+**Un essai collé encore EN ATTENTE dans une note enregistrée** se relit à l'ouverture, une fois (`api_web/sol.LECTURE`) : son texte y est gardé.
+Un essai déjà VERSÉ au tableau garde ses k : son titre n'est plus dans la note. **Une note de sol faite avant le 24/12/2026 d'un essai qui n'était
+pas en MPa est donc à refaire** — k y est dix fois trop grand en bar ou en kg/cm², mille fois en kPa.
 
 **Ce qui ne bouge pas** : 144 essais aux unités du module (CSV, TXT, GEF, export du site, avec ou sans colonne de cotes) rendent
 les mêmes mesures au bit près, la même source et les mêmes avertissements que l'analyseur seul ; un fichier sans titres de
@@ -748,6 +762,7 @@ le Générateur SAF. Il n'y en a plus qu'UNE, `api_web/sol._graves`, que les tro
 | ses couches ne résument plus l'essai (écart de plus de 5 %) | Consultation, Conforme | « Les couches de CPT01 ne résument plus l'essai pour cette fondation : k y sort 23 % trop grand. » |
 | des mesures qu'un cône ne fait pas (§ 13.1) | Consultation, Conforme | « CPT01 : la moitié des qc dépasse 60 MPa : vérifier l'unité de qc. » |
 | une couche sans module sous l'assise | À compléter, À vérifier | inchangé ; « au centre » quand k est calculé à la position lue |
+| une couche sans module M, son « module haut » resté | À compléter, À vérifier, mais « 0,00–2,83 » compté comme un k | k non calculé : « — », hors de l'enveloppe et du zonage (relecture) |
 | aucune couche avec un module | À compléter, À vérifier | inchangé |
 | le profil épuisé avant l'influence | À compléter, À vérifier | inchangé |
 
@@ -766,7 +781,14 @@ Trois choix, écrits ici :
 - **Un arrêt au plafond 6·B** garde « Consultation » avec sa réserve, comme avant : le calcul est allé aussi loin qu'il va, il
   n'y a rien à compléter.
 - **Un essai collé mais pas encore versé au tableau** n'est pas un message grave : le k affiché est celui du tableau, et la carte
-  de l'essai en attente est ouverte sous les yeux.
+  de l'essai en attente est ouverte sous les yeux. Mais « Redécouper l'essai » ne lève pas la réserve du tableau : k n'a pas bougé tant que
+  l'essai n'est pas versé (relecture : la réserve tombait au clic, et le Générateur SAF disait « Conforme »).
+
+**La limite d'une couche s'arrondit au centimètre, le demi vers le bas** (`sol/qc_seul.au_cm` ; relecture) : 3,125 m donne 3,13, plus 3,12. Le moteur lit
+le sol au milieu de tranches de 5 cm ; l'arrondi au pair faisait passer une tranche entière d'une couche à l'autre, et un essai à peine versé
+était dit « ne résume plus l'essai », sans geste pour en sortir. *Effet* : k des essais NEUFS au pas de 5 ou 25 cm (les limites tombent alors sur un
+demi-centimètre) sous une petite semelle — 0,8 × 0,8 m à 1,50 m, 12 puis 0,6 MPa à 3 m : 17,79 → 19,74 MN/m³ pour 20,76 mesure par mesure.
+Aux pas de 2, 10 et 20 cm, rien ne bouge ; une note enregistrée garde ses couches.
 
 ### 13.3 · Ce que reprend le Générateur SAF
 
@@ -799,6 +821,8 @@ fenêtre de calcul et dans le dessin. La valeur retenue n'est pas touchée : ell
   source d'un essai collé sans unité (« … · qc pris en MPa ») ; deux passent de « Consultation » à « À compléter », leurs couches ne
   résumant plus l'essai ; trois écrivent « — » au lieu de 0,00. Aucun k calculé, aucun tassement ne change. Regel accepté avec sa
   raison, écrite dans la photo. La photo du Générateur SAF ne change pas.
+- *suit* — la même photo, après la relecture du 24/12/2026 : deux cas. « Redécouper l'essai » garde la réserve et « À compléter » tant que
+  l'essai n'est pas versé ; un essai collé en attente porte la version de sa lecture. Aucun k ne change.
 
 ### 13.6 · Ce qui reste ouvert
 
@@ -806,5 +830,7 @@ fenêtre de calcul et dans le dessin. La valeur retenue n'est pas touchée : ell
   à trancher avec lui.
 - **Les deux correctifs du moteur** écrits aux § 13.1 (la nappe) et 13.2 (l'enveloppe et le zonage).
 - **La nappe d'un GEF** est lue en valeur absolue (« −1,50 » vaut 1,50 m), comme à l'écran d'origine.
-- **« Sleeve friction »**, le titre anglais de fs, n'est pas dans la table de l'analyseur : l'essai se lit sans frottement, et
-  l'aperçu le dit. L'ajouter changerait la méthode de calcul de ces essais (Robertson au lieu de M = a · qc) : à décider.
+- **Le frottement d'un titre anglais, allemand ou néerlandais** (« Sleeve friction », « Mantelreibung », « Plaatselijke wrijving ») se lit
+  maintenant : ces essais passent de M = a · qc à la méthode de Robertson, comme « Frottement latéral » (relecture : l'analyseur les lisait déjà
+  ainsi quand la profondeur avait un titre inconnu).
+- **Un fichier d'essai gardé en attente** par une note d'avant n'a pas son texte : il ne se relit pas, il est à redonner.

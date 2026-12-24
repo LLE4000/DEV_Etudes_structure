@@ -489,7 +489,7 @@ MUTATIONS = [
      "un titre de chapitre laissé seul en bas d'une colonne"),
     ("note_saf.py", '''            besoin = max(58.0, S.title_gap + S.s_tit + self.hauteur_premier(fr, v))''', '''            besoin = 0.0''',
      "un titre laissé seul en bas d'une colonne"),
-    ("dessin_efforts_saf.py", '''    for v, mot in traits:''', '''    for v, mot in ():''', "les diagrammes sans le treillis"),
+    ("dessin_efforts_saf.py", '''    for t, mot in traits:''', '''    for t, mot in ():''', "les diagrammes sans le treillis"),
     # (revue du 15/11/2026)
     ("dessin_efforts_saf.py", '''font-weight="600" text-anchor="{ancre}" '
             f'fill="#ffffff" stroke="#ffffff"''', '''text-anchor="{ancre}" '
