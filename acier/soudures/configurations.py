@@ -12,7 +12,8 @@ Repère de chaque cas (plan de joint z = 0) :
 - C5 platine d'about : plan de joint = face de la platine ; profilé centré, semelles le long de x
   (axe fort de l'EN 1993 = x), âme le long de y ;
 - C6 tube sur platine : idem, tube centré ;
-- C7 bout à bout : plan de joint = plan du plat ; cordon le long de y (largeur b), effort N le long de x ;
+- C7 bout à bout : plan de joint = plan du plat ; cordon le long de y (largeur b), effort N le long de x — soudé
+  partiellement d'UNE seule face, plan de joint = section du plat : x dans l'épaisseur, y le long du cordon, z le long de N ;
 - C8 cordons libres : tel que saisi — segments et arcs.
 
 TYPE DE JONCTION d'une pièce rapportée posée en T (C2, C3, C5, C6) — ``jonction`` :
@@ -28,7 +29,8 @@ TYPE DE JONCTION d'une pièce rapportée posée en T (C2, C3, C5, C6) — ``jonc
 
 Soudure DISCONTINUE : chaque configuration accepte ``troncons = {"n": k, "l": mm}`` (n = 0 :
 cordon continu) ; les cordons droits et les pourtours deviennent k tronçons de l mm
-régulièrement répartis (``trace.py``). Les efforts se saisissent en kN et kN·m dans le sens
+régulièrement répartis (``trace.py``) — refusés quand la pénétration partielle traverse la
+pièce (``refuser_troncons``). Les efforts se saisissent en kN et kN·m dans le sens
 du dessin ; ``efforts`` les convertit en N et N·mm au point de référence. ``pieces`` décrit
 les pièces pour le dessin (polygones dans le plan de joint, mm, profilés du catalogue).
 """
@@ -169,6 +171,19 @@ def note_traversante(nom: str, p: float, t: float) -> str:
             "pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
 
 
+def refuser_troncons(nom: str, p: float, t: float, deux_faces: bool, tr: Dict) -> None:
+    """Des tronçons sur une pénétration qui TRAVERSE la pièce (p₁ + p₂ ≥ t, ou p = t d'une face) sont REFUSÉS (audit du
+    23/12/2026, SOUD-10) : c'est une soudure bout à bout, qui ne se pose pas par tronçons (EN 1993-1-8 §4.3.4) — la règle
+    des cordons libres (``libres.cordons_element``). Avant, ils étaient oubliés et la pièce comptée soudée sur toute sa
+    longueur : C2 l 600, t 10, p 6, 3 × 60, N 450 kN, 600 mm comptés au lieu de 180, 31,9 % au lieu de 106,4 %."""
+    if tr["n"] < 1:
+        return
+    p, t = float(p), float(t)
+    quoi = f"p₁ + p₂ = {ecart(2 * p, t)} mm ≥ t = {saisie(t)} mm" if deux_faces else f"p = t = {saisie(t)} mm"
+    raise ValueError(f"{nom} : {quoi}, la pénétration traverse la pièce — une soudure bout à bout ne se pose pas par tronçons "
+                     "(EN 1993-1-8 §4.3.4) : souder en continu, ou réduire p")
+
+
 def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, renfort: float, deux_faces: bool,
                retours: bool, tr: Dict, notes: List[str], faces: Tuple[str, str] = ("1", "2")) -> List[Cordon]:
     """Les cordons du bord d'une pièce rapportée d'épaisseur t, debout sur la face
@@ -179,7 +194,8 @@ def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, re
       renfort a_r ⇒ gorge p + a_r en cordon d'angle à pénétration profonde (§4.5.2(3)) ;
       sans renfort, la bande [face − p ; face] dans la pièce (``face_partielle``) ;
       règle du T (§4.7.3) : deux faces, 2p ≥ t et t − 2p ≤ min(t/5 ; 3) ⇒ pleine ;
-      une face avec p = t : la soudure traverse la pièce ⇒ pleine (§4.7.1) ;
+      une face avec p = t : la soudure traverse la pièce ⇒ pleine (§4.7.1) ; par
+      tronçons, ces deux-là sont refusées (``refuser_troncons``) ;
     - pleine : trois lignes de gorge (bords ±t/2 à t/6, milieu à 2t/3) vérifiées au
       métal de base (§4.7.1)."""
     P1 = np.array([float(p1[0]), float(p1[1]), 0.0])
@@ -195,11 +211,13 @@ def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, re
         p = float(p)
         borne_penetration(nom, p, t)
         if deux_faces and 2.0 * p >= t - 1e-9 and (t - 2.0 * p) <= min(t / 5.0, 3.0) + 1e-9:
+            refuser_troncons(nom, p, t, True, tr)
             notes.append(f"{nom} : pénétration partielle des deux faces avec p₁ + p₂ = {ecart(2 * p, t)} ≥ t = {saisie(t)} mm et "
                          f"c = {ecart(max(0.0, t - 2 * p), min(t / 5.0, 3.0))} ≤ min(t/5 ; 3 mm) → traitée comme pleine pénétration "
                          "(EN 1993-1-8 §4.7.3)")
             return lignes_pleine_penetration(nom, tuple(P1[:2]), tuple(P2[:2]), t, cote=-1)   # bord 1 du côté de la face 1 (à gauche du parcours)
         if not deux_faces and p >= t - 1e-9:
+            refuser_troncons(nom, p, t, False, tr)
             notes.append(note_traversante(nom, p, t))
             return lignes_pleine_penetration(nom, tuple(P1[:2]), tuple(P2[:2]), t, cote=-1)
         out = []
@@ -229,12 +247,16 @@ def c1(p: Dict, e: Dict) -> Dict:
         cs += _droit("latéral haut", (0, b / 2), (L, b / 2), a, -1, ret, tr)
         cs += _droit("latéral bas", (0, -b / 2), (L, -b / 2), a, +1, ret, tr)
         if tr["n"] >= 1:
-            disc.append({"nom": "cordons latéraux", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, False, tr["n"], tr["l"])})
+            disc.append({"nom": "cordons latéraux", "cordons": "latéral", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, False, tr["n"], tr["l"])})
     nf = int(p.get("frontaux", 1))
     if nf >= 1:    # le bout du plat B (dessus) soudé sur A : visible de dessus
         cs.append(cordon_angle("frontal (bout de B)", (0, -b / 2), (0, b / 2), a, cote=-1, retours=ret))
-    if nf >= 2:    # le bout du plat A (dessous) soudé sous B
-        cs.append(cordon_angle("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, cote=+1, retours=ret))
+    if nf >= 2:
+        # le bout du plat A (dessous) soudé SOUS B, à x > L : ses ailes suivent B (+x) et le bout de A (−z). Tiré par N > 0, B s'en
+        # va vers +x et A vers −x : la gorge est tendue, n_t = (x + z)/√2, celle du bout de B (côté −1). Avant (audit du
+        # 23/12/2026, SOUD-14), le côté +1 donnait (z − x)/√2 : σ⊥ de signe contraire, et σ⊥ et τ⊥ échangés dès qu'un effort sort
+        # du plan (« Personnaliser », puis N, M_x, M_y)
+        cs.append(cordon_angle("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, cote=-1, retours=ret, dessous=True))
     blw = beta_Lw(L, a) if p.get("lateraux", True) else 1.0
     eff = Efforts(Vx=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), reference=(L / 2, 0.0, 0.0))
     pieces = {"vue": "plan", "A": [(-L * 0.6, -b * 0.75), (L, -b * 0.75), (L, b * 0.75), (-L * 0.6, b * 0.75)],
@@ -252,7 +274,7 @@ def c2(p: Dict, e: Dict) -> Dict:
     jon = p.get("jonction", "angle")
     cs = jonction_T("cordon", (0, 0), (l, 0), tB, jon, a, float(p.get("p", 6.0)), float(p.get("renfort", 0.0)),
                     bool(p.get("deux_cordons", True)), ret, tr, notes)
-    disc = [{"nom": "cordons de la jonction", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(l, False, tr["n"], tr["l"])}] \
+    disc = [{"nom": "cordons de la jonction", "cordons": "cordon", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(l, False, tr["n"], tr["l"])}] \
         if tr["n"] >= 1 and jon != "pleine" else []
     eff = Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Va", 0)), Vy=_kn(e.get("Vp", 0)), Mx=_knm(e.get("M", 0)),
                   reference=(l / 2, 0.0, 0.0))
@@ -273,7 +295,7 @@ def c3(p: Dict, e: Dict) -> Dict:
     # (à gauche du parcours) est la face DROITE (x = +t/2) : « cordon droit »
     cs = jonction_T("cordon", (0, h / 2), (0, -h / 2), t, jon, a, float(p.get("p", 6.0)), float(p.get("renfort", 0.0)),
                     bool(p.get("deux_cordons", True)), ret, tr, notes, faces=("droit", "gauche"))
-    disc = [{"nom": "cordons verticaux", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(h, False, tr["n"], tr["l"])}] \
+    disc = [{"nom": "cordons verticaux", "cordons": "cordon", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(h, False, tr["n"], tr["l"])}] \
         if tr["n"] >= 1 and jon != "pleine" else []
     eff = Efforts(Vy=-_kn(e.get("V", 0)), N=_kn(e.get("N", 0)), reference=(0.0, 0.0, ex))
     pot = _poteau(p)
@@ -297,7 +319,8 @@ def c4(p: Dict, e: Dict) -> Dict:
         if nom in cotes:
             cs += _droit(nom, p1, p2, a, cote, ret, tr)
             if tr["n"] >= 1:
-                disc.append({"nom": f"côté {nom}", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, False, tr["n"], tr["l"])})
+                disc.append({"nom": f"côté {nom}", "cordons": nom, "n": tr["n"], "l": tr["l"],
+                             "espacement": TR.espacement_troncons(L, False, tr["n"], tr["l"])})
     xV, yV = float(p.get("xV", bx)), float(p.get("yV", by / 2))
     eff = Efforts(Vy=-_kn(e.get("V", 0)), Vx=_kn(e.get("H", 0)), N=_kn(e.get("N", 0)), reference=(xV, yV, 0.0))
     pot = _poteau(p)
@@ -326,8 +349,6 @@ def c5(p: Dict, e: Dict) -> Dict:
     if jf == "angle":
         cs += _droit("semelle sup. ext.", (-b / 2, h / 2), (b / 2, h / 2), af, -1, ret, trf)
         cs += _droit("semelle inf. ext.", (-b / 2, -h / 2), (b / 2, -h / 2), af, +1, ret, trf)
-        if trf["n"] >= 1:
-            disc.append({"nom": "semelles", "n": trf["n"], "l": trf["l"], "espacement": TR.espacement_troncons(b, False, trf["n"], trf["l"])})
         if deux:
             x0 = tw / 2 + r
             for nom, p1, p2, cote in (("semelle sup. int. droite", (x0, h / 2 - tf), (b / 2, h / 2 - tf), +1),
@@ -356,19 +377,23 @@ def c5(p: Dict, e: Dict) -> Dict:
         # semelle : plan moyen à ±(h/2 − tf/2)
         for nom, y, sens in (("semelle sup.", h / 2 - tf / 2, +1), ("semelle inf.", -h / 2 + tf / 2, -1)):
             cs += jonction_T(nom, (-b / 2 * sens, y), (b / 2 * sens, y), tf, jf, af, pf, rf, deux, ret, trf, notes, faces=("ext.", "int."))
+    # la soudure discontinue se DÉCLARE quelle que soit la jonction, comme en C2 et C3 (audit du 23/12/2026, SOUD-07 : avant, en
+    # pénétration partielle, ni l'espacement, ni le tronçon à chaque bout, ni l'ambiance n'étaient contrôlés — « Conforme »)
+    if trf["n"] >= 1 and jf != "pleine":
+        disc.append({"nom": "semelles", "cordons": "semelle", "n": trf["n"], "l": trf["l"], "espacement": TR.espacement_troncons(b, False, trf["n"], trf["l"])})
     if p.get("ame", True):
         d = h / 2 - tf - r
         if jw == "angle":
             cs += _droit("âme droite", (tw / 2, -d), (tw / 2, d), aw, +1, ret, trw)
             cs += _droit("âme gauche", (-tw / 2, -d), (-tw / 2, d), aw, -1, ret, trw)
-            if trw["n"] >= 1:
-                disc.append({"nom": "âme", "n": trw["n"], "l": trw["l"], "espacement": TR.espacement_troncons(2 * d, False, trw["n"], trw["l"])})
         else:   # parcourue de haut en bas : la face 1 (à gauche du parcours) est la face droite (x = +tw/2)
             cs += jonction_T("âme", (0, d), (0, -d), tw, jw, aw, pw, rw, True, ret, trw, notes, faces=("droite", "gauche"))
+        if trw["n"] >= 1 and jw != "pleine":
+            disc.append({"nom": "âme", "cordons": "âme", "n": trw["n"], "l": trw["l"], "espacement": TR.espacement_troncons(2 * d, False, trw["n"], trw["l"])})
     eff = Efforts(N=_kn(e.get("N", 0)), Vy=_kn(e.get("Vz", 0)), Vx=_kn(e.get("Vy", 0)),
                   Mx=_knm(e.get("My", 0)), My=_knm(e.get("Mz", 0)), Mz=_knm(e.get("T", 0)), reference=(0.0, 0.0, 0.0))
     pieces = {"vue": "face", "profil": rec, "platine": [(-b / 2 - 40, -h / 2 - 40), (b / 2 + 40, -h / 2 - 40), (b / 2 + 40, h / 2 + 40), (-b / 2 - 40, h / 2 + 40)],
-              "t_min": min(tw, tf), "tp": float(p.get("tp", 15.0)),
+              "t_min": min(tw, tf, float(p.get("tp", 15.0))), "tp": float(p.get("tp", 15.0)),
               "jonction_semelles": _desc_jonction(jf, af, pf, rf, deux, tf), "jonction_ame": _desc_jonction(jw, aw, pw, rw, True, tw),
               "t_rapporte": tf}
     return {"cordons": cs, "efforts": eff, "beta_Lw": 1.0, "pieces": pieces, "discontinu": disc, "notes": notes}
@@ -568,6 +593,7 @@ def c6(p: Dict, e: Dict) -> Dict:
     if jon == "partielle" and t > 0:
         borne_penetration("pourtour", pen, t)
         if pen >= t - 1e-9:                                  # la pénétration traverse la paroi : pleine pénétration
+            refuser_troncons("pourtour", pen, t, False, tr)
             notes.append(note_traversante("pourtour", pen, t))
             calc = "pleine"
     if calc == "pleine" and t > 0:
@@ -597,8 +623,17 @@ def c6(p: Dict, e: Dict) -> Dict:
 
 # ------------------------------------------------------------------ C7 bout à bout
 def c7(p: Dict, e: Dict) -> Dict:
+    """Deux plats bout à bout, la soudure le long de y, N le long de x ; pleine pénétration, ou une soudure de gorge p par face.
+
+    Pénétration partielle d'UNE SEULE face (audit du 23/12/2026, SOUD-01) : le métal fondu n'occupe que [t/2 − p ; t/2] de
+    l'épaisseur, à (t − p)/2 du plan moyen où passent les efforts (EN 1993-1-8 §4.3.4, §4.12). C'est la soudure d'une pièce
+    debout soudée d'une seule face : la bande de C2 et de C3 (``face_partielle``), avec leurs règles, dans LEUR repère — le
+    plan de joint est la section du plat : x dans l'épaisseur (la face soudée à +t/2), y le long de la soudure (le même),
+    z le long de N ; N, V et M y sont N, V_y et −M_x. Avant, une ligne de gorge p au plan moyen : b 200, t 10, p 4,
+    N 40 kN : σ⊥ = N/(b·p) = 50 N/mm², 19,3 %, au lieu de 50 + 6·N·3/(b·p²) = 275 N/mm², 106,1 %."""
     b, t = float(p["b"]), float(p["t"])
     pleine = p.get("penetration", "pleine") == "pleine"
+    une_face = False
     notes: List[str] = []
     cs: List[Cordon] = []
     if pleine:
@@ -616,11 +651,18 @@ def c7(p: Dict, e: Dict) -> Dict:
             notes.append(note_traversante("soudure bout à bout", pen, t))
             cs.append(cordon_bout_a_bout("soudure bout à bout", (0, -b / 2), (0, b / 2), t, cote=+1, retours=True, pleine=True, t_piece=t))
             pleine = True
+        elif not deux:
+            une_face = True
+            notes.append(f"une seule face soudée : les efforts passent au plan moyen du plat, à (t − p)/2 = {saisie((t - pen) / 2)} mm du métal fondu "
+                         "(EN 1993-1-8 §4.12) ; repère du joint : x dans l'épaisseur, y le long de la soudure, z le long de N")
+            cs += face_partielle("pénétration face 1", (t / 2, -b / 2), (t / 2, b / 2), +1, pen, 0.0, True, dict(CONTINU))
         else:
             cs.append(cordon_bout_a_bout("pénétration face 1", (0, -b / 2), (0, b / 2), pen, cote=+1, retours=True))
-            if deux:
-                cs.append(cordon_bout_a_bout("pénétration face 2", (0, -b / 2), (0, b / 2), pen, cote=+1, retours=True))
-    eff = Efforts(Vx=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), Mz=_knm(e.get("M", 0)), reference=(0.0, 0.0, 0.0))
+            cs.append(cordon_bout_a_bout("pénétration face 2", (0, -b / 2), (0, b / 2), pen, cote=+1, retours=True))
+    if une_face:
+        eff = Efforts(N=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), Mx=-_knm(e.get("M", 0)), reference=(0.0, 0.0, 0.0))
+    else:
+        eff = Efforts(Vx=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), Mz=_knm(e.get("M", 0)), reference=(0.0, 0.0, 0.0))
     pieces = {"vue": "plan", "b": b, "t": t, "pleine": pleine, "A": [(-b, -b / 2), (0, -b / 2), (0, b / 2), (-b, b / 2)],
               "B": [(0, -b / 2), (b, -b / 2), (b, b / 2), (0, b / 2)], "t_min": t, "p": float(p.get("p", t / 2)),
               "deux_faces": bool(p.get("deux_faces", True)), "t_rapporte": t}
@@ -644,6 +686,12 @@ def _paroi_profil(nom: str) -> Tuple[float, str]:
 
 
 PRODUITS = MA.PRODUITS                 # les produits de ``acier/materiaux.py`` (f_y, f_u selon le produit), sans copie
+
+# Un tube carré ou rectangulaire FORMÉ À FROID se soude jusqu'à ses coins (audit du 23/12/2026, SOUD-17) : à moins de 5·t d'un coin, le
+# §4.14 demande un rayon et une paroi du tableau 4.2, ou un acier dont l'aptitude est établie. L'acier du tube n'est pas saisi : une
+# hypothèse dite, jamais un verdict (``etat.texte_hypothese`` : l'écran et la note)
+COINS_A_FROID = ("SHS-F", "RHS-F")
+HYPOTHESE_FROID = "tube formé à froid : acier apte au soudage près de ses coins, à confirmer (EN 1993-1-8 §4.14)"
 
 
 def epaisseurs(config: Optional[str], p: Dict) -> Dict:
@@ -684,11 +732,14 @@ def epaisseurs(config: Optional[str], p: Dict) -> Dict:
         if p.get("tA"):
             return {"A": lam(p["tA"]), "B": lam(p["t"])}
         B = lam(p["t"])
-        return {"A": B, "B": B, "hypothese": f"pièce A (plat support) : épaisseur non saisie, prise égale à t = {saisie(B[0])} mm"}
+        return {"A": B, "B": B, "hypothese": f"pièce A (plat support) : épaisseur non saisie, prise égale à t = {saisie(B[0])} mm", "hypothese_A": True}
     if config == "C5":
         return {"A": lam(p.get("tp", 15.0)), "B": _paroi_profil(p["profil"])}
     if config == "C6":
-        return {"A": lam(p.get("tp", 15.0)), "B": _paroi_profil(p["profil"])}
+        out = {"A": lam(p.get("tp", 15.0)), "B": _paroi_profil(p["profil"])}
+        if _profil(p["profil"])["famille"] in COINS_A_FROID:
+            out["hypothese"] = HYPOTHESE_FROID
+        return out
     if config == "C7":
         return {"A": lam(p["t"]), "B": lam(p["t"])}
     if config == "C8":

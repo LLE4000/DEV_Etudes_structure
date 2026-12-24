@@ -12,15 +12,17 @@ GAUCHE du sens de parcours) ; ``retours`` ; ``troncons`` {n, l}. La version 2 de
   pénétration, la borne d'une partielle (``penetrations``) ; ``p`` : la profondeur p₁ + p₂ d'une pleine pénétration qui vient
   de pénétrations partielles d'un gabarit — elle ne l'est plus sur une pièce plus épaisse ; ``t_propre`` : cette épaisseur est
   celle du cordon, elle ne suit pas t_B (l'âme d'un C5 ; une épaisseur saisie sur sa ligne) ;
+- ``dessous`` : le cordon est sous la pièce rapportée, contre le bout de la pièce support (C1, « bout de A ») : sa bande se
+  dessine du côté de la pièce rapportée (24/12/2026, SOUD-14) ;
 - l'IDENTITÉ physique (``doublons.py``) : ``piece`` (la pièce rapportée — ses deux bouts, quand elle est soudée par tronçons :
   ``_aux_bouts``), ``face`` (sa face), ``paire`` (deux faces d'un même plat, déclarées) ; ``id`` : le bord d'un préréglage
   (``prereglages.py``).
 Les réglages d'une passe entière (``params["passes"][étiquette]``) : ``troncons`` {n, l}, répartis sur toute la passe
 (un tube carré soudé par tronçons, comme C6). L'assemblage par RECOUVREMENT (``params["recouvrement"]`` : oui, non, ou absent —
 la question se pose alors pour un cordon plus long que 150·a) ne garde que la réponse : βLw (§4.11) se relit à chaque calcul,
-cordon par cordon (``cordons_longs``, ``reduire`` ; une note d'avant le 24/12/2026 portait {L_j, a} : « oui »). L'épaisseur la
-plus mince des pièces (``t_min`` : les limites de la fig. 4.1) et le gabarit d'origine (``gabarit`` : ses pièces pour le
-dessin) viennent de « Personnaliser ».
+cordon par cordon (``cordons_longs``, ``reduire`` ; une note d'avant le 24/12/2026 portait {L_j, a} : « oui »). Le gabarit d'origine
+(``gabarit`` : ses pièces pour le dessin) vient de « Personnaliser ». Les limites de la fig. 4.1 lisent t_A et t_B au moment du
+calcul (``controles.epaisseur_jointe`` ; une clé ``t_min`` d'une note d'avant est ignorée).
 
 Avant le 04/12/2026, ce code était dans ``configurations.py`` (qui le reprend tel quel). Unités : mm, degrés saisis.
 """
@@ -57,7 +59,7 @@ SOUDURES = {
 # la toile qui change de taille relance le calcul).
 # (24/12/2026) « frontal » : un cordon en travers de l'effort dans le recouvrement C1 dont il vient (``longueurs_recouvrement``).
 CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete",
-           "frontal", "p", "t_propre")
+           "frontal", "p", "t_propre", "dessous")
 TEXTES_V2 = ("passe", "piece", "face", "paire", "id")          # des étiquettes (du texte)
 
 
@@ -304,6 +306,7 @@ def _passe_continue(lab: str, run: List[Tuple[Dict, Dict, int]], notes: List[str
         c = TR._cordon(TR.sous_morceau(m, u0, u1), cordon_angle, el["nom"], float(el["a"]), cote, continu=True,
                        chaine=el["nom"], ferme=ferme, l_chaine=d, exclu=exclu, passe=lab, l_passe=L)
         c.element = int(el.get("_index", -1))
+        c.dessous = bool(el.get("dessous"))
         cs.append(c)
     return cs
 
@@ -698,6 +701,7 @@ def c8(p: Dict, e: Dict) -> Dict:
         nouveaux = cordons_element(el, m, cote)
         for c in nouveaux:
             c.element = el["_index"]
+            c.dessous = bool(el.get("dessous"))
         cs += nouveaux
         if tr["n"] >= 1:
             ferme = m["type"] == "arc" and TR.est_tour(math.degrees(m["dt"]))
@@ -708,8 +712,7 @@ def c8(p: Dict, e: Dict) -> Dict:
     joint = reduire(cs, elements, longueurs) if p.get("recouvrement") else {}
     for el in elements:
         del el["_index"]
-    t_min = p.get("t_min")
-    pieces = {"vue": "plan", "elements": elements, "t_min": float(t_min) if isinstance(t_min, (int, float)) and t_min > 0 else None}
+    pieces = {"vue": "plan", "elements": elements}
     eff, repere = efforts_joint(p, e)
     if repere is not None:
         pieces["repere"] = repere

@@ -75,11 +75,15 @@ contigus »). Les retours d'angle d'un arc comptent comme ceux d'un cordon droit
 trois passes : l_eff = 130 + 180 + 130 = 440 mm (le défaut, comme la note du bureau) ; en
 une passe continue autour des angles : 480 mm. Recouvrement long : βLw,1 (§4.11).
 
-**Soudure discontinue (par tronçons).** Toute configuration accepte « n tronçons de l mm » :
+**Soudure discontinue (par tronçons).** Toute configuration accepte « n tronçons de l mm » —
+sauf une pénétration qui traverse la pièce, refusée (§ 16, SOUD-10) :
 aux deux bouts et régulièrement entre sur un cordon droit, régulièrement à partir du haut
-sur un pourtour ou un cercle. Chaque tronçon est une chaîne ouverte (l − 2a) ; l'espacement
+sur un pourtour ou un cercle. Une pénétration partielle par tronçons est une soudure bout à bout
+discontinue, que le §4.3.4 écarte : admise dans le calcul, dite « à vérifier » (§ 16, SOUD-07).
+Chaque tronçon est une chaîne ouverte (l − 2a) ; l'espacement
 est rappelé avec la limite de l'EN 1993-1-8 §4.3.2.2 (≤ min(200 mm ; 12 t en compression ou
-cisaillement ; 16 t en traction)) et marqué « DÉPASSÉ » au-delà de 16 t, « DÉPASSÉ en
+cisaillement ; 16 t en traction), t la plus mince des deux pièces que ces cordons assemblent :
+§ 16, SOUD-12) et marqué « DÉPASSÉ » au-delà de 16 t, « DÉPASSÉ en
 compression ou en cisaillement » entre 12 t et 16 t (audit du 28/11/2026, SDR-07). On n'est
 donc pas obligé de souder partout — un CHS sur platine par quatre tronçons se calcule comme
 le reste.
@@ -127,9 +131,10 @@ posée en T sur une face se soude de trois façons, choisies à l'écran :
   de la paroi à son épaisseur : 0,44·t et 0,54·t de 16 à 40 mm).
 
 Bout à bout coplanaire (C7) : pleine pénétration → une soudure de gorge t vérifiée au métal
-de base (σ = N/(b·t) + 6M/(t·b²), τ = V/(b·t)) ; pénétration partielle → une soudure de
-gorge p par face, gorge perpendiculaire à l'effort normal ; p₁ + p₂ ≥ t → pénétration
-complète, la pièce gouverne.
+de base (σ = N/(b·t) + 6M/(t·b²), τ = V/(b·t)) ; pénétration partielle des deux faces → une
+soudure de gorge p par face, gorge perpendiculaire à l'effort normal ; p₁ + p₂ ≥ t → pénétration
+complète, la pièce gouverne ; pénétration partielle d'UNE seule face → la bande de C2 et de C3,
+à (t − p)/2 du plan moyen où passent les efforts (§4.12 ; § 16, SOUD-01).
 
 ## 3 · Les deux méthodes et le switch
 
@@ -363,7 +368,8 @@ s'introduit pas ; la console (C3) et la platine (C5) ont le même choix de jonct
 |---|---|
 | groupes de cordons dans PLUSIEURS plans (une soudure sur les quatre faces d'un tube ET sur une platine perpendiculaire) | un cas par plan, les efforts partagés à la main |
 | soudures en bouchon et en entaille (§4.3.3), cordons sur bords arrondis de profilés creux dans les nœuds de treillis (EN 1993-1-8 §7) | hors outil |
-| fatigue (EN 1993-1-9), aciers au-delà du S460, acier inoxydable (EN 1993-1-4), tôles minces | hors outil, dits dans « ce que l'outil ne fait pas » |
+| fatigue (EN 1993-1-9), aciers au-delà du S460, acier inoxydable (EN 1993-1-4) | hors outil, dits dans « ce que l'outil ne fait pas » |
+| pièces de moins de 4 mm, parois de profil creux de moins de 2,5 mm (EN 1993-1-3) | calculées par l'EN 1993-1-8, « à vérifier » (§ 16, SOUD-11) |
 | vérification des PIÈCES assemblées hors de la pleine pénétration (section nette du gousset, voilement d'une platine, pression diamétrale) | les modules d'assemblage ou le calcul à la main |
 | répartition plastique entre cordons | non : élastique (du côté sûr pour N et M ; pour l'effort tranchant de C5 et C6, réparti sur tous les cordons comme une pièce rigide, ce ne l'est pas toujours : § 10, SDR-05) |
 
@@ -492,7 +498,7 @@ garde l'état de chaque bord ; une tuile garde la charge (le torseur du joint, a
 `personnaliser(cas)` : C1 … C7 → C8, mêmes G, J et quatre lectures à 10⁻⁹ près (28 gabarits et variantes testés ;
 refus nommé : la pleine pénétration d'un tube carré). Les cordons libres savent pour cela les types de soudure des
 gabarits (`soudure` : angle, partielle, pleine, bout, bout_pleine ; `t`, l'épaisseur de la pièce : § 17, SOUD-02 et 06), les tronçons d'une passe entière
-(`params["passes"]`), le recouvrement long (`recouvrement` : oui ou non, § 17), `t_min`, les produits
+(`params["passes"]`), le recouvrement long (`recouvrement` : oui ou non, § 17), les produits
 des pièces (`produit_A`, `produit_B`) et le gabarit d'origine (`gabarit`, pour le dessin). Une pleine pénétration de
 cordons libres sans l'épaisseur des pièces (`tA`, `tB`) est REFUSÉE en le nommant : sa limite f_y dépend de l'épaisseur
 (avant ce refus, une exception sans verdict). L'étiquette d'une chaîne dit la gorge de la SOUDURE
@@ -744,6 +750,27 @@ Décision du bureau du 19/12/2026 (reliquats 32, 40 et 47 du lot DH).
 La légende du croquis écrit G comme la page (Traitement de l'étape 4, 22/12/2026 — constat de relecture
 « écritures » 11) : « G = (100 ; 0) mm » (`developpement.texte_g`, la même écriture que la ligne du transport en G),
 et non plus « G (100,00 ; 0,00) », deux décimales sans unité.
+
+## 16 · Second audit (23/12/2026) : les gabarits, les contrôles, la soudure du garde-corps
+
+Un second audit indépendant a recalculé le module depuis la norme ; chaque constat a été contre-vérifié, puis rejoué ici avant
+d'être corrigé (24/12/2026). `tests/test_audit_soudures_gabarits.py` : une section par constat, le recalcul à la main écrit dans le test, la
+relation générale balayée sur plusieurs états. Unités : mm, kN, N/mm².
+
+| Constat | La règle | Effet mesuré (avant → après) |
+|---|---|---|
+| **SOUD-01** (critique) | **Bout à bout (C7) partiel d'UNE seule face, p < t.** Le métal fondu occupe [t/2 − p ; t/2] de l'épaisseur, à e = (t − p)/2 du plan moyen où passent les efforts : l'excentricité se compte (EN 1993-1-8 §4.3.4, §4.12). C'est la soudure d'une pièce debout soudée d'une seule face : la même bande et les mêmes règles que C2 et C3 (traction, compression, moment), dans leur repère — le plan de joint est la section du plat, x dans l'épaisseur, y le long de la soudure, z le long de N. À la racine : σ⊥ = N/(b·p) + 6·N·e/(b·p²). « Personnaliser » reprend la bande, et une note enregistrée avant, déjà personnalisée, est relue avec elle (`migration.reprendre`) ; la phrase dit « une face » ; les dessins gardent les plats. Dans les cordons libres, un bout à bout partiel sans la même pénétration en face (un C7 des deux faces « personnalisé », dont une est retirée) est une ligne du plan des plats, qui ne sait pas où est le métal dans l'épaisseur : « à vérifier » (§4.12(2), `controles.une_seule_face`). | b 200, t 10, p 4, N 40 : 19,3 % « Conforme » → 275 N/mm², 106,1 % (= C2) ; 173 tirages contre le métal maillé : jusqu'à −93 %, 20 verdicts inversés → écart ≤ 3·10⁻⁴. Deux faces, pleine : inchangées. « Personnalisé » des deux faces, une retirée : 19,3 % « Conforme » → « à vérifier » |
+| **SOUD-10** (critique) | **Des tronçons sur une pénétration partielle qui TRAVERSE la pièce** (p₁ + p₂ ≥ t des deux faces, ou p = t d'une face) : refus nommé dans C2, C3, C5 et C6 (`configurations.refuser_troncons`), la règle que les cordons libres avaient déjà (`libres.cordons_element`). La soudure vaut alors la pièce sur la longueur soudée seulement (§4.7.1), et une soudure bout à bout ne se pose pas par tronçons (§4.3.4). « Personnaliser » refuse aussi ; le sélecteur ne propose plus ces pénétrations. « Pleine » choisie telle quelle reste continue : son champ « par tronçons » n'est pas montré. | C2 l 600, t 10, p 6 (les valeurs par défaut), 3 × 60, N 450 : 600 mm comptés, 31,9 % → refus (attendu 106,4 %) ; C5 HEB 200, p_f 7,5, 2 × 60, N 900 : 63,8 % « Conforme » → refus ; C6 CHS 168,3 × 5, p 5, 3 × 40 : 24,9 % → refus. 290 états : refusé si et seulement si la pénétration traverse |
+| **SOUD-08** (majeur) | **La soudure du garde-corps** (GARDE_CORPS.md § 14) : un rond plein, un plat d'angle, une section saisie par ses dimensions passent par les cordons libres avec leur vrai type (« partielle », « pleine »), plus un cordon d'angle posé sur la face ; p > t refusé. Pour cela, la bande d'une pénétration partielle se rentre à l'ONGLET aux angles vifs d'un chemin soudé d'un trait (`cordon._onglets`) : un rectangle h × b rentré de d mesure 2(h + b) − 8d, Simpson rend l'aire et l'inertie exactes de l'anneau ; une simple translation comptait deux fois le métal des coins. | Rond Ø30, p 5 : 64,0 → 104,7 % ; Plat 80 × 20 d'angle, p 5 : 42,4 → 53,7 % (900 mm², et non 1 000) ; « pleine » : le taux de la section. Les cordons d'angle et les gabarits C1 à C7 ne changent pas |
+| **SOUD-14** (majeur) | **Recouvrement C1 à deux frontaux : le signe du « bout de A ».** Ce cordon est SOUS la pièce rapportée B, contre le bout de A : ses ailes suivent B (+x) et A (−z). Tiré, il est tendu comme celui du bout de B : même normale de gorge, (x + z)/√2, donc le côté −1 (`configurations.c1`, `personnaliser._c1`). Une marque du cordon (`dessous`) garde sa bande dessinée à x > L. Une note enregistrée avant, « personnalisée », est relue au bon côté (`migration.reprendre`). | N +100, b 100, a 5 : σ⊥ au bout de A −78,6 → +78,6 N/mm² ; aucun taux de C1 ne change (400 états). « Personnaliser », puis M_y 2, 4, 6, 8 kN·m : 40,4 / 50,5 / 60,6 / 70,7 → 52,5 / 63,4 / 75,6 / 88,5 % (la statique de la gorge, et le joint retourné) |
+| **SOUD-07** (majeur) | **Une pénétration partielle par tronçons se déclare partout.** Décision : elle reste admise dans le calcul ; C5 (semelles, âme) dit ce que C2, C3 et C6 disaient — espacement, tronçon à chaque bout, ambiance — et un contrôle nomme le §4.3.4, qui écarte les soudures bout à bout discontinues : « à vérifier » (`controles.bout_a_bout_discontinu`). Avec un cordon de renfort, le calcul est celui d'un cordon d'angle à pénétration profonde : ses règles seules. | HEB 300, semelles p 6, 3 × 60 : 26,6 % « Conforme » → « à vérifier » ; HEB 400, 1 × 60 : 9,6 % « Conforme » → « non conforme » (§4.3.2.2(4)). Aucun taux ne change |
+| **SOUD-13** (majeur) | **Une seule face, tirée hors du plan (§4.12(2)).** Semelles d'une platine d'about soudées « Extérieur seul » quand une semelle est tendue ; un cordon d'angle seul (C2, C3, C4, cordons libres), tiré hors du plan : l'effort passe à côté du cordon et tend sa racine. Décision : cette excentricité locale n'est pas calculée (l'âme retient la semelle en partie), elle est dite, « à vérifier » : souder les deux faces, ou la justifier (`controles.une_seule_face`). « Personnaliser » garde la réserve. | HEB 200, a 6, M_y 20 : 32,7 % « Conforme » → « à vérifier » ; partielle p 5 : 40,6 %, de même. Deux faces, semelles comprimées, pleine pénétration : rien. Aucun taux ne change |
+| **SOUD-12** (mineur) | **L'espacement des tronçons se compare à la plus mince des DEUX pièces assemblées** (fig. 4.1), soudure par soudure (`controles.epaisseur_jointe`) : semelle min(t_f ; t_p), âme min(t_w ; t_p), tube min(t ; t_p). Les cordons libres lisent t_A et t_B au moment du calcul ; `t_min` n'est plus gardé. | HEB 300 sur platine de 6, 2 × 100 : 12 t = 132 mm « ok » → 72 mm, « à vérifier » ; C2 12/12 « personnalisé », puis t_A 6 : 144 → 72 mm |
+| **SOUD-11** (mineur) | **Une pièce sous 4 mm, une paroi de profil creux sous 2,5 mm** (§4.1(1)) est hors du domaine de la norme : « à vérifier », avec le renvoi à l'EN 1993-1-3 (`controles.pieces_minces`). Le garde-corps le dit sous son résultat, et son état devient « attention » (GARDE_CORPS.md § 14). | C2 de 2 mm : 6,7 % « Conforme » → « à vérifier » ; C1 de 1,5 mm : 19,9 %, de même ; garde-corps, SHS 40 × 40 × 2 : « ok » → « attention ». Aucun taux ne change |
+| **SOUD-17** (mineur) | **Un tube carré ou rectangulaire formé à froid** se soude jusqu'à ses coins : à moins de 5·t d'un coin, le §4.14 demande un acier apte au soudage. L'acier du tube n'est pas saisi : une ligne d'hypothèse à l'écran et dans la note, « à confirmer », sans verdict (`configurations.HYPOTHESE_FROID`). Les valeurs du tableau 4.2 ne sont pas reprises. | SHS 100 × 100 × 5 (froid) : 55,1 % « Conforme », inchangé, l'hypothèse en plus ; tubes finis à chaud, CHS : rien |
+
+**Mutations** (24/12/2026, dans une copie détachée) : 28 corrections retirées une à une, 28 rouges, chacune dans la section de son
+constat — 01 : 4 ; 10 : 1 ; 08 : 6 ; 14 : 4 ; 07 : 2 ; 13 : 3 ; 12 : 2 ; 11 : 5 ; 17 : 1.
 
 ## 17 · Second audit (23/12/2026) : les gestes, les cordons libres, la phrase
 

@@ -107,6 +107,7 @@ def depuis_json(texte: str) -> Dict:
         if c["config"] == "C8" and "elements" not in c["params"] and "cordons" in c["params"]:
             c["params"]["elements"] = CF.elements_c8(c["params"])      # ancien fichier : segments seuls
             del c["params"]["cordons"]
+        MG.reprendre(c)
         for k, v in CF.PARAMS_DEFAUT[c["config"]].items():
             c["params"].setdefault(k, copy.deepcopy(v))
         for k, v in CF.EFFORTS_DEFAUT[c["config"]].items():
@@ -259,6 +260,25 @@ def _message_discontinu(d: Dict, t_min: Optional[float]) -> str:
             f"{ecart(esp, CT.limites_espacement(t_min)[0])} mm ; EN 1993-1-8 §4.3.2.2 : espacement{lim}")
 
 
+def _bout_a_bout(d: Dict, cordons: List) -> bool:
+    """La soudure discontinue ``d`` est-elle une pénétration partielle sans cordon d'angle ? Ses cordons : ceux dont la chaîne (« nom ·
+    tronçon k ») commence par le mot du gabarit (``d["cordons"]`` : « semelle »), ou porte exactement le nom d'un cordon libre."""
+    mot = d.get("cordons")
+    siens = [c for c in cordons if ((c.chaine or c.nom).startswith(mot) if mot else (c.chaine or c.nom).split(" · tronçon ")[0] == d["nom"])]
+    return any(c.bout_a_bout and not c.pleine for c in siens)
+
+
+def _fiche_profil(cas: Dict) -> Optional[Dict]:
+    """La fiche du profilé d'une platine d'about (C5), « personnalisée » ou non ; None ailleurs."""
+    g = cas["params"].get("gabarit") if cas["config"] == "C8" else cas
+    if not isinstance(g, dict) or g.get("config") != "C5":
+        return None
+    try:
+        return CF._profil(g["params"]["profil"])
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 def _chaines(cordons: List[Dict]) -> List[Dict]:
     """Les cordons tels que l'utilisateur les nomme : un cordon droit, ou une
     chaîne (pourtour, arc, tronçon) regroupant ses segments de calcul. Une
@@ -309,12 +329,14 @@ def _geometrie_arc(c) -> Dict:
 def _ligne_cordon(c, pire: Optional[Dict] = None) -> Dict:
     """La ligne d'un cordon de calcul dans le résultat — UNE source pour les deux usages : calculé (``cordons``), sa
     géométrie et son taux au point le plus chargé (``pire``) ; saisi d'un verdict interrompu (``cordons_saisis``), la
-    même géométrie sans taux — le dessin y lit les mêmes bandes (gorge, bande, pleine, chaîne, aile, arc)."""
+    même géométrie sans taux — le dessin y lit les mêmes bandes (gorge, bande, pleine, chaîne, aile, arc). ``u_A`` : le
+    côté où la bande se dessine ; un cordon SOUS la pièce rapportée (``dessous``, C1 « bout de A ») est du côté de celle-ci."""
+    sens = -1.0 if c.dessous else 1.0
     out = {"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "l": c.longueur, "l_eff": c.l_eff,
            "retours": c.retours, "continu": c.continu, "ferme": c.ferme, "l_chaine": c.l_chaine,
            "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
            "bande": c.bande, "ligne_bande": c.ligne_bande,
-           "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2], "u_A": [float(v) for v in c.u_A]}
+           "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2], "u_A": [sens * float(v) for v in c.u_A]}
     if pire is not None:
         out.update({"taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
     out.update({"passe": c.passe, "element": int(getattr(c, "element", -1))}, **_geometrie_arc(c))
@@ -370,6 +392,10 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
         ref = RF.du_cas(cas)
         acier = out["acier"] = acier_cordon(cas["params"], cas["config"])
         out["referentiel"] = RF.bloc(cas, acier, meth)
+        if cas.get("refus"):
+            # une donnée impossible que l'APPELANT a vue en posant le cas (le garde-corps : une pénétration plus grande que la
+            # paroi de son montant, que des cordons libres ne connaissent pas) : le refus du moteur, avec ses mots
+            raise ValueError(cas["refus"])
         built = CF.construire(cas["config"], cas["params"], cas["efforts"])
     except (ValueError, KeyError) as e:
         out["messages"].append(f"Refus : {mm_fr(e)}")              # « 260,5 mm » (lot B, brief v12 § 19.2)
@@ -407,13 +433,17 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
                        f"a = {ecart(c.gorge, A_MIN)}, l_eff = {ecart(c.l_eff, max(30.0, 6.0 * c.gorge))} mm)")
             out["messages"].append(msg)
             exclus.append({"nom": nom, "a": c.gorge, "pleine": c.pleine, "message": msg})
-    t_min = (built.get("pieces") or {}).get("t_min")
     ctl_disc: List[Dict] = []
     for d in built.get("discontinu", []):
-        msg = _message_discontinu(d, t_min)
+        # t : la plus mince des DEUX pièces que CES cordons assemblent (fig. 4.1 ; audit du 23/12/2026, SOUD-12 : avant, un seul t pour
+        # tous, sans la platine en C5 et C6, et celui d'avant « Personnaliser » dans des cordons libres dont l'épaisseur change)
+        t = CT.epaisseur_jointe(cas["config"], cas["params"], built["pieces"], d.get("cordons") or d["nom"], _fiche_profil(cas))
+        msg = _message_discontinu(d, t)
         out["messages"].append(msg)
-        ctl_disc += CT.discontinu(dict(d, message=msg), t_min)
+        ctl_disc += CT.discontinu(dict(d, message=msg), t)
+    ctl_disc += CT.bout_a_bout_discontinu([d["nom"] for d in built.get("discontinu", []) if _bout_a_bout(d, cordons)])
     ctl_disc += CT.ambiance(built.get("discontinu", []))
+    ctl_disc += CT.pieces_minces(cas["config"], cas["params"], CF.epaisseurs(cas["config"], cas["params"]), _fiche_profil(cas))
     n_utiles = sum(1 for c in cordons if c.utile)
     # les contrôles qui ne demandent pas le calcul du groupe : ils sont dits même si le calcul ne peut pas aboutir
     n_non_pleins = sum(1 for c in cordons if not c.pleine)
@@ -535,7 +565,8 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
     out["gouvernant"] = gouv
     out["taux_max"] = gouv["taux"]
     # le statut : tous les contrôles, sur les valeurs BRUTES (controles.statut) — jamais le seul taux, jamais son arrondi
-    out["controles"] = CT.resistance(out["points"], {c["nom"]: c["chaine"] for c in out["cordons"]}) + out["controles"]
+    out["controles"] = (CT.resistance(out["points"], {c["nom"]: c["chaine"] for c in out["cordons"]}) + out["controles"]
+                        + CT.une_seule_face(cas["config"], cas["params"], out["cordons"], out["points"], _fiche_profil(cas)))
     out["statut"] = CT.statut(out["controles"], True)
     out["libelle"] = CT.LIBELLES[out["statut"]]
     out["taux_texte"], out["bande"] = taux_texte(out["taux_max"]), bande(out["taux_max"])

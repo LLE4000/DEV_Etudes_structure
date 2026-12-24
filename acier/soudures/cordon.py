@@ -30,6 +30,8 @@ from typing import Dict, Optional, Tuple
 
 import numpy as np
 
+from .affichage import saisie
+
 A_MIN = 3.0            # gorge minimale (EN 1993-1-8 §4.5.2)
 L_MIN_ABS = 30.0       # longueur efficace minimale : max(30 mm ; 6a) (§4.5.1)
 
@@ -82,6 +84,8 @@ class Cordon:
     note: str = ""
     element: int = -1                     # l'élément saisi (cordons libres) dont il vient ; −1 : un gabarit
     beta_Lw: Optional[float] = None       # SA réduction dans un recouvrement long (§4.11, ``libres.reduire``) ; None : celle du groupe
+    dessous: bool = False                 # posé contre le BOUT de la pièce support, sous la pièce rapportée (C1, « bout de A ») :
+                                          # le dessin met sa bande du côté de la pièce rapportée (``etat._ligne_cordon``)
     _cache: Dict = field(default_factory=dict, repr=False)
 
     est_arc = False                       # un segment ; l'arc de cordon est ``arc.CordonArc``
@@ -258,6 +262,29 @@ def lignes_pleine_penetration(nom: str, p1, p2, t: float, cote: int = +1, **kw) 
 BANDE = (("face", 0.0, 1.0 / 6.0), ("milieu", 0.5, 2.0 / 3.0), ("racine", 1.0, 1.0 / 6.0))
 
 
+def _onglets(cordons: list) -> dict:
+    """Le déplacement, par millimètre de profondeur, des bouts qui sont un ANGLE VIF d'une chaîne : {(rang du cordon, 0 au
+    début ou 1 à la fin): vecteur}. Deux cordons droits qui se touchent, d'une même chaîne, se rentrent jusqu'à
+    l'intersection de leurs deux lignes rentrées : m·n₁ = m·n₂ = 1 (n : la normale unitaire vers la pièce), soit
+    m = (n₁ + n₂)/(1 + n₁·n₂). Un rectangle h × b rentré de d mesure alors 2(h + b) − 8d : Simpson est exact sur l'aire et
+    l'inertie de l'anneau. Une simple translation compterait deux fois les coins (24/12/2026, SOUD-08 : Plat 80 × 20, p 5,
+    1000 mm² au lieu de 900). Deux côtés dans le prolongement l'un de l'autre, un arc : rien (la translation est juste)."""
+    out: dict = {}
+    premier: dict = {}                                                # la première place de chaque chaîne (une chaîne fermée y revient)
+    for i, a in enumerate(cordons):
+        premier.setdefault(a.chaine, i)
+        j = i + 1 if i + 1 < len(cordons) and cordons[i + 1].chaine == a.chaine else premier[a.chaine]
+        b = cordons[j]
+        if i == j or not (a.continu and b.continu) or getattr(a, "est_arc", False) or getattr(b, "est_arc", False) \
+                or float(np.linalg.norm(a.P2 - b.P1)) > 1e-6:
+            continue
+        n1, n2 = -np.asarray(a.t_perp, float), -np.asarray(b.t_perp, float)
+        c12 = float(np.dot(n1, n2))
+        if -1.0 + 1e-6 < c12 < 1.0 - 1e-9:
+            out[i, 1] = out[j, 0] = (n1 + n2) / (1.0 + c12)
+    return out
+
+
 def lignes_bande(cordons: list, p: float, reporter=None) -> list:
     """Une soudure à pénétration PARTIELLE sans renfort, dans l'ÉPAISSEUR de la pièce rapportée (audit du 28/11/2026,
     SDR-01) : le chanfrein est taillé dans la pièce, le métal fondu occupe la bande [face − p ; face] (le dessin de la
@@ -268,11 +295,13 @@ def lignes_bande(cordons: list, p: float, reporter=None) -> list:
     d'un T valait 2·p·l·(t/2)², jusqu'à trois fois celle du plat entier (C2, t = 10, p = 4,99 : 49 900 mm⁴ contre
     l·t³/12 = 16 667 mm⁴), et une partielle était jugée trois fois plus résistante que la pleine pénétration.
     ``reporter(P, δ)`` : le point P de la face reporté à la profondeur δ dans la pièce (pourtour d'un tube : le contour
-    rentré de δ) ; par défaut, une translation de δ vers la pièce (droite d'un plat). Les lignes gardent le nom de leur
-    soudure comme chaîne (``etat._chaines`` en montre UNE, de gorge p) et ses attributs (tronçon, exclusion)."""
+    rentré de δ) ; par défaut, une translation de δ vers la pièce (droite d'un plat), et à un ANGLE VIF d'une même chaîne
+    l'intersection des deux côtés rentrés (``_onglets`` : le métal du coin compté une fois). Les lignes gardent le nom de
+    leur soudure comme chaîne (``etat._chaines`` en montre UNE, de gorge p) et ses attributs (tronçon, exclusion)."""
     out = []
     p = float(p)
-    for c in cordons:
+    onglets = _onglets(cordons) if reporter is None else {}
+    for k, c in enumerate(cordons):
         if getattr(c, "est_arc", False):                       # un arc : le pourtour rentré de d (même centre, rayon réduit)
             for lib, frac, part in BANDE:
                 q = c.decaler(frac * p)
@@ -285,6 +314,13 @@ def lignes_bande(cordons: list, p: float, reporter=None) -> list:
             d = frac * p
             if reporter is None:
                 q1, q2 = c.P1 - vers_ext * d, c.P2 - vers_ext * d
+                if (k, 0) in onglets:
+                    q1 = c.P1 + onglets[k, 0] * d
+                if (k, 1) in onglets:
+                    q2 = c.P2 + onglets[k, 1] * d
+                if d > 0.0 and ((k, 0) in onglets or (k, 1) in onglets) and float(np.dot(q2 - q1, c.e_a)) <= 1e-9:
+                    raise ValueError(f"{c.chaine or c.nom} : pénétration p = {saisie(p)} mm plus grande que la moitié d'un côté "
+                                     f"({saisie(c.longueur)} mm) — la soudure traverse la pièce : pleine pénétration")
             else:
                 q1, q2 = np.asarray(reporter(c.P1, d), float), np.asarray(reporter(c.P2, d), float)
             out.append(replace(c, nom=f"{c.nom} ({lib})", p1=tuple(float(v) for v in q1), p2=tuple(float(v) for v in q2), a=p * part,

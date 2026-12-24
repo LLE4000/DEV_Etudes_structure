@@ -9,7 +9,8 @@ la version 2 » et pourquoi un ancien résultat a pu changer. Seules les convent
 arc, un tube rond, des tronçons, un doublon, un groupe en ligne oblique), plus les trois qui touchent tout cas.
 
 La migration n'ôte AUCUNE clé (elle ajoute ``origine`` et ``referentiel``) ; la seule conversion est celle, plus ancienne,
-de la clé « cordons » des cordons libres (des segments) en « elements », que ``etat.depuis_json`` faisait déjà.
+de la clé « cordons » des cordons libres (des segments) en « elements », que ``etat.depuis_json`` faisait déjà. À part, et
+quelle que soit la version, ``reprendre`` corrige un gabarit « personnalisé » qui garde dans ses cordons une erreur trouvée depuis.
 Une note d'une version plus récente que le moteur est refusée (elle pourrait porter des clés qu'il ne comprend pas).
 Bibliothèque standard seule.
 """
@@ -144,6 +145,55 @@ def version_de(d: Dict) -> int:
         raise ValueError(f"note de soudures de version {v}, plus récente que ce moteur (version {VERSION}) : ouvrir la note avec "
                          "la version du site qui l'a écrite")
     return v
+
+
+def reprendre(cas: Dict) -> None:
+    """Un gabarit « personnalisé » avant le 24/12/2026, dont les cordons libres gardent une erreur corrigée depuis : relu comme
+    « Personnaliser » le pose aujourd'hui, en place. Le gabarit d'origine (``params["gabarit"]``) le reconnaît ; un cas déjà relu,
+    ou tout autre, est laissé tel quel."""
+    p = cas.get("params") or {}
+    g = p.get("gabarit")
+    els = p.get("elements")
+    if cas.get("config") != "C8" or not isinstance(g, dict) or not isinstance(els, list) or not all(isinstance(el, dict) for el in els):
+        return
+    if g.get("config") == "C1":
+        _reprendre_c1(els)
+    elif g.get("config") == "C7" and isinstance(g.get("params"), dict):
+        _reprendre_c7(cas, g["params"], els)
+
+
+def _reprendre_c1(els: List[Dict]) -> None:
+    """Un recouvrement à deux frontaux (SOUD-14) : le frontal « bout de A » avait le côté +1, la gorge d'une pièce qui s'en irait du mauvais
+    côté ; il est au côté −1, sous la pièce rapportée (``configurations.c1``)."""
+    for el in els:
+        if el.get("nom") == "frontal (bout de A)" and el.get("cote") == 1 and "dessous" not in el:
+            el.update({"cote": -1, "dessous": True})
+
+
+def _reprendre_c7(cas: Dict, gp: Dict, els: List[Dict]) -> None:
+    """Un bout à bout soudé d'UNE SEULE face (SOUD-01) : sa soudure était une ligne au plan moyen, sans l'excentricité (t − p)/2. Elle devient la
+    bande [t/2 − p ; t/2] de l'épaisseur, au repère de la section du plat (``configurations.c7``) : x' = −z, y' = y, z' = x, une rotation — la
+    même charge, au même point (le plan moyen quand elle était donnée au centre de la soudure). Seulement si cette ligne est encore le
+    seul cordon du cas : un assemblage complété à la main garde son repère."""
+    if gp.get("penetration") != "partielle" or gp.get("deux_faces", True) or len(els) != 1:
+        return
+    el, p, e = els[0], cas["params"], cas.get("efforts") or {}
+    try:
+        x1, y1, x2, y2 = (float(el[k]) for k in ("x1", "y1", "x2", "y2"))
+        t = float(p.get("tB") or gp["t"])
+        F = [float(e.get(k, 0.0) or 0.0) for k in ("Vx", "Vy", "N")]
+        M = [float(e.get(k, 0.0) or 0.0) for k in ("Mx", "My", "Mz")]
+        R = [float(p.get(k, 0.0) or 0.0) for k in ("xR", "yR", "zR")]
+    except (KeyError, TypeError, ValueError):
+        return
+    if el.get("soudure") != "bout" or el.get("type", "segment") != "segment" or abs(x1) > 1e-9 or abs(x2) > 1e-9 or not t > 0.0:
+        return
+    el.update({"x1": t / 2, "x2": t / 2, "soudure": "partielle", "cote": 1 if y2 > y1 else -1, "t": t})
+    el.pop("face", None)
+    if p.get("efforts_en") == "G":
+        R = [0.0, (y1 + y2) / 2, 0.0]
+    p.update({"xR": -R[2], "yR": R[1], "zR": R[0], "efforts_en": "R"})
+    cas["efforts"] = dict(e, Vx=-F[2], Vy=F[1], N=F[0], Mx=-M[2], My=M[1], Mz=M[0])
 
 
 def migrer(d: Dict) -> Dict:

@@ -100,12 +100,13 @@ def methode_du_point(res: Dict, g: Dict) -> str:
 
 
 def groupe(res: Dict) -> List[Sub]:
-    """A_w = Σ a·l_eff (regroupé par gorge et longueur), I_x, I_y, J : les propriétés du groupe."""
+    """A_w = Σ a·l_eff (regroupé par gorge et longueur), I_x, I_y, J : les propriétés du groupe. Une ligne sans longueur (le
+    centre d'un rond plein à pleine pénétration) n'écrit pas de terme."""
     pr = res.get("proprietes") or {}
     cordons = res.get("cordons") or []
     if not pr or not cordons:
         return []
-    groupes = Counter((round(c["a"], 3), round(c["l_eff"], 3)) for c in cordons)
+    groupes = Counter((round(c["a"], 3), round(c["l_eff"], 3)) for c in cordons if round(c["l_eff"], 3) > 0)
     termes, vals = [], {}
     for i, ((a, l), n) in enumerate(sorted(groupes.items(), key=lambda kv: (-kv[0][0], -kv[0][1])), 1):
         vals[f"a{i}"] = ("a", a)

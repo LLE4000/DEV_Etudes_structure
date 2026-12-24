@@ -87,6 +87,7 @@ class CordonArc:
     note: str = ""
     element: int = -1                      # l'élément saisi (cordons libres) dont il vient ; −1 : un gabarit
     beta_Lw: Optional[float] = None        # SA réduction dans un recouvrement long (§4.11, ``libres.reduire``) ; None : celle du groupe
+    dessous: bool = False                  # (``cordon.Cordon``)
     _cache: Dict = field(default_factory=dict, repr=False)
 
     est_arc = True

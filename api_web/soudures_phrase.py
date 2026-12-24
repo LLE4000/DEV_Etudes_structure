@@ -523,7 +523,8 @@ def _texte_soudure(cas: Dict) -> str:
     if cfg == "C6":
         return "pourtour " + jon("jonction", "a", "p", "renfort")
     if cfg == "C7":
-        return "pleine pénétration" if p.get("penetration", "pleine") == "pleine" else f"partielle p {nb(p.get('p'))}"
+        return ("pleine pénétration" if p.get("penetration", "pleine") == "pleine" else
+                f"partielle p {nb(p.get('p'))} · " + ("deux faces" if p.get("deux_faces", True) else "une face"))
     return ""
 
 

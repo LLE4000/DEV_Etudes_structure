@@ -356,6 +356,9 @@ class Calcul:
                                       f"$τ$ ≤ $f_y/(\\sqrt{{3}}·γ_{{M0}})$ = {_fmt(lim['tau'])} N/mm² · $σ_{{eq}}$ = $\\sqrt{{σ^2 + 3τ^2}}$ ≤ $f_y/γ_{{M0}}$ · flèche ≤ {fl} sous charges de service · "
                                       f"soudure EN 1993-1-8 {m.get('ec', 'directionnelle')}, $γ_{{M2}}$ = {EC.saisie(m.get('gamma_M2', 1.25))}"))
         L.append(("Fixation", self.hyp_fixation()))
+        hyp = FX.hypothese_soudure(res.get("fixation"))
+        if hyp:
+            L.append(("Soudure", RI.auto(hyp)))
         sans = bool(geo.get("sans_montant"))               # sans montant, le bloc « ancrage » dit déjà les réactions des murs
         for msg in [x for x in res.get("messages", []) if not x.startswith("Refus") and not x.startswith("Sans montant") and not x.startswith("Montant scellé")
                     and not x.startswith("Hauteur non saisie")

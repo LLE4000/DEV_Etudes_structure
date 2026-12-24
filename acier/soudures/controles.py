@@ -186,6 +186,16 @@ def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
                      court=f"{nom} : espacement {ecart(esp, lim_c)} mm au-delà de la fig. 4.1, détail à vérifier")]
 
 
+def bout_a_bout_discontinu(noms: List[str]) -> List[Dict]:
+    """Une pénétration PARTIELLE sans cordon d'angle posée par tronçons (audit du 23/12/2026, SOUD-07) : c'est une soudure bout à bout,
+    et la norme n'emploie pas de soudures bout à bout discontinues (§4.3.4). Le module la calcule (choix écrit de la méthode,
+    docs/acier/SOUDURES.md § 2 et 4) : le détail reste « à vérifier ». Une pénétration qui traverse la pièce est, elle, refusée
+    par tronçons (``configurations.refuser_troncons``)."""
+    return [controle(CONSTRUCTIF, f"bout_a_bout:{nom}", f"{nom} : pénétration partielle par tronçons, une soudure bout à bout discontinue — écartée par le "
+                     "§4.3.4 : souder en continu, ou justifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.3.4",
+                     court=f"{nom} : soudure bout à bout discontinue, écartée par le §4.3.4") for nom in noms]
+
+
 def _tour_complet(els: List[Dict]) -> bool:
     """Les cordons ``els`` du pourtour d'un tube en font le tour : une passe fermée (un cercle, un contour carré), ou des arcs
     qui couvrent ensemble 360°."""
@@ -229,6 +239,116 @@ def arcs_sur_tube(params: Dict) -> List[Dict]:
                             "dispense du §4.12(3) vaut pour un cordon sur tout le pourtour)", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12",
                             court="secteur unique sur tube : justification propre (§4.12)"))
     return out
+
+
+# Le domaine de l'EN 1993-1-8 pour les soudures (§4.1(1)) : des pièces d'au moins 4 mm, des parois de profil creux d'au moins 2,5 mm ; en
+# dessous, l'EN 1993-1-3 (tôles minces formées à froid)
+T_MIN, T_MIN_CREUX = 4.0, 2.5
+
+
+def pieces_minces(config: str, params: Dict, ep: Dict, profil: Optional[Dict] = None) -> List[Dict]:
+    """Une pièce soudée plus mince que le domaine de la norme (audit du 23/12/2026, SOUD-11) : « à vérifier », le calcul reste celui de
+    l'EN 1993-1-8. ``ep`` : l'épaisseur et le produit de chaque pièce (``configurations.epaisseurs``) ; ``profil`` : la fiche d'un
+    profilé sur platine, dont chaque paroi soudée compte ; ``params["creux_B"]`` : la pièce B des cordons libres est un profil creux
+    (le garde-corps). Rien quand les épaisseurs sont inconnues, ou suffisent."""
+    A, B = ep.get("A"), ep.get("B")
+    creux = bool(params.get("creux_B")) or bool(B and B[1] in ("creux_chaud", "creux_froid"))
+    ts = []
+    if A and config != "C7" and not ep.get("hypothese_A"):
+        ts.append(("t_p" if "tp" in params else "t_A", float(A[0]), T_MIN))
+    if config == "C5" and profil:
+        ts.append(("t_f", float(profil["tf"]), T_MIN))
+    elif B:
+        ts.append(("paroi t" if creux else "t" if config in ("C3", "C4", "C7") else "t_B", float(B[0]), T_MIN_CREUX if creux else T_MIN))
+    if profil and (params.get("ame", True) if config == "C5" else any(str(el.get("nom", "")).startswith("âme") for el in params.get("elements") or [])):
+        ts.append(("t_w", float(profil["tw"]), T_MIN))
+    minces = [(s, t, lim) for s, t, lim in ts if t < lim - 1e-9]
+    if not minces:
+        return []
+    quoi = " ; ".join(" et ".join(f"{s} = {saisie(t)} mm" for s, t, x in minces if x == lim) + f" < {saisie(lim)} mm" + (" (profil creux)" if lim == T_MIN_CREUX else "")
+                      for lim in (T_MIN, T_MIN_CREUX) if any(x == lim for _, _, x in minces))
+    return [controle(CONSTRUCTIF, "epaisseur", f"{quoi} : pièce plus mince que le domaine de l'EN 1993-1-8 (§4.1(1)) — tôles minces : EN 1993-1-3", A_VERIFIER_DETAIL,
+                     "EN 1993-1-8 §4.1(1)", court=f"{quoi} : hors du domaine de l'EN 1993-1-8 (§4.1(1)), voir l'EN 1993-1-3")]
+
+
+def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[Dict], profil: Optional[Dict] = None) -> List[Dict]:
+    """Une pièce TIRÉE hors du plan de joint et soudée d'UNE SEULE face (audit du 23/12/2026, SOUD-13) : l'effort passe à son plan
+    moyen, à côté du cordon ; cette excentricité locale fléchit le cordon autour de son axe et tend sa racine (§4.12(2)). Elle n'est
+    pas dans le calcul : « à vérifier ».
+    - Platine d'about (C5, et ses cordons libres), semelles « Extérieur seul » : une semelle tendue (M_y, M_z ou N). L'âme retient la
+      semelle en partie : le calcul ne compte pas la flexion locale (décision écrite, docs/acier/SOUDURES.md § 16), il la DIT ;
+    - jonction, console, gousset (C2, C3, C4) et cordons libres : une seule ligne de cordon d'angle (ses tronçons, un arc ouvert), tirée
+      hors du plan, même d'un seul bout (un moment le long de la ligne) ;
+    - cordons libres, un bout à bout PARTIEL dans le plan des plats sans la même pénétration en face (SOUD-01 : un C7 des deux faces
+      « personnalisé », dont une est retirée) : une ligne du plan ne sait pas où est le métal fondu dans l'épaisseur.
+    Une pénétration partielle d'une face compte l'excentricité d'un effort normal (C2, C3, C7), un cordon d'angle le refuse ; un
+    pourtour fermé en est dispensé (§4.12(3)) ; un secteur de tube a sa réserve (``discontinu``, ``arcs_sur_tube``)."""
+    if config in ("C1", "C6", "C7"):                                # dans le plan ; un pourtour ; une excentricité comptée
+        return []
+    if config == "C8" and _bout_a_bout_d_une_face(cordons, points):
+        return _excentree("bout", "bout à bout partiel sans la même pénétration en face", "au plan moyen du plat, à côté du métal fondu")
+    tendus = {p["cordon"] for p in points if p["f_vec"][2] > 1e-6}
+    chaines = [c for c in cordons if c["nom"] in tendus and not c["pleine"]]
+    if not chaines:
+        return []
+    if profil:
+        cotes = [s for s, mot in ((1.0, "semelle sup"), (-1.0, "semelle inf"))
+                 if any(c["chaine"].startswith(mot) for c in chaines) and _une_face(config, params, cordons, profil, s)]
+        if cotes:
+            return _excentree("semelles", "semelles soudées d'une seule face, une semelle tendue", "au milieu de t_f, à côté du cordon")
+    # (un secteur du pourtour d'un tube a la sienne : l'``id`` de ses cordons le nomme, dans la tuile « cercle et arcs » comme « personnalisée »)
+    if config in ("C2", "C3", "C4", "C8") and _seule_ligne(cordons) \
+            and not pourtour_tube(params):
+        return _excentree("cordon", "cordon d'angle seul, tendu hors du plan de joint", "à côté du cordon")
+    return []
+
+
+def _excentree(cle: str, quoi: str, ou: str) -> List[Dict]:
+    """La réserve d'une soudure d'une seule face : ``quoi`` est soudé, ``ou`` passe l'effort."""
+    return [controle(CONSTRUCTIF, f"une_face:{cle}", f"{quoi} : l'effort passe {ou} ; cette excentricité locale n'est pas comptée (§4.12(2)) — souder les deux "
+                     "faces, ou la justifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.12(2)", court=f"{quoi} : excentricité locale à justifier (§4.12(2))")]
+
+
+def _bout_a_bout_d_une_face(cordons: List[Dict], points: List[Dict]) -> bool:
+    """Un bout à bout partiel dans le plan des plats est-il chargé en travers sans une pénétration au moins égale en face, sur toute sa
+    longueur ? (Deux cordons au même endroit sont deux faces : une même face soudée deux fois est arrêtée avant, ``doublons``.)"""
+    bouts = [c for c in cordons if c["bout_a_bout"] and not c["pleine"] and not c["bande"]]
+    charges = {p["cordon"] for p in points if abs(p["sigma_perp"]) > 1e-6}
+    for c in (x for x in bouts if x["nom"] in charges):
+        (x1, y1), (x2, y2) = c["p1"][:2], c["p2"][:2]
+        L = math.hypot(x2 - x1, y2 - y1)
+        ex, ey = (x2 - x1) / L, (y2 - y1) / L
+        s, face = 0.0, []                                        # (jusqu'où, depuis le début, la face opposée est soudée ; ses morceaux)
+        for o in bouts:
+            if o is not c and o["a"] >= c["a"] - 1e-9 and all(abs(ex * (q[1] - y1) - ey * (q[0] - x1)) < 1.0 for q in (o["p1"], o["p2"])):
+                face.append(sorted(ex * (q[0] - x1) + ey * (q[1] - y1) for q in (o["p1"], o["p2"])))
+        for deb, fin in sorted(face):
+            s = max(s, fin) if deb <= s + 1.0 else s
+        if s < L - 1.0:
+            return True
+    return False
+
+
+def _une_face(config: str, params: Dict, cordons: List[Dict], profil: Dict, sens: float) -> bool:
+    """La semelle du côté ``sens`` (+1 : en haut) d'une platine d'about n'est-elle soudée que de l'extérieur ? En cordons libres : aucun
+    cordon de cette semelle (``piece``, « Personnaliser ») tourné vers l'intérieur, aucun posé sur sa face intérieure, y = ±(h/2 − t_f) —
+    qu'ils comptent dans le calcul ou non, comme le réglage du gabarit."""
+    if config == "C5":
+        return params.get("semelles", "deux faces") != "deux faces"
+    y, semelle = sens * (float(profil["h"]) / 2.0 - float(profil["tf"])), "semelle sup." if sens > 0 else "semelle inf."
+    return not any((el.get("piece") == semelle and LB.dehors(el)[1] * sens < 0) or max(abs(float(el["y1"]) - y), abs(float(el["y2"]) - y)) < 1.0
+                   for el in LB.elements_c8(params) if LB.est_actif(el) and el["type"] == "segment")
+
+
+def _seule_ligne(cordons: List[Dict]) -> bool:
+    """Les cordons d'angle du groupe sont-ils une seule ligne ouverte : des segments sur une même droite, ou un arc ouvert seul ?"""
+    if any(c["pleine"] or c["bout_a_bout"] or c["ferme"] for c in cordons):
+        return False
+    if any(c.get("arc") for c in cordons):
+        return len({c["chaine"] for c in cordons}) == 1
+    (x1, y1), (x2, y2) = cordons[0]["p1"][:2], cordons[0]["p2"][:2]
+    L = math.hypot(x2 - x1, y2 - y1)
+    return L > 0.0 and all(abs((x2 - x1) * (q[1] - y1) - (y2 - y1) * (q[0] - x1)) / L < 0.01 for c in cordons for q in (c["p1"], c["p2"]))
 
 
 def ambiance(discontinus: List[Dict]) -> List[Dict]:
@@ -286,20 +406,21 @@ def portee(config: str, pleine: bool = False) -> str:
 def epaisseur_jointe(config: str, params: Dict, pieces: Dict, chaine: str, profil: Optional[Dict] = None) -> Optional[float]:
     """La plus mince des deux pièces que la chaîne ``chaine`` assemble (mm) ; None quand une épaisseur manque (cordons
     libres sans t_A ni t_B) ou pour une soudure bout à bout (C7). Un profilé sur platine (C5) : la semelle t_f pour les
-    cordons de semelle, l'âme t_w pour ceux de l'âme (``profil`` : sa fiche du catalogue)."""
+    cordons de semelle, l'âme t_w pour ceux de l'âme (``profil`` : sa fiche du catalogue) ; de même pour un C5
+    « personnalisé », dont t_B est la paroi la plus épaisse."""
     pieces = pieces or {}
+    # la paroi du profilé que la chaîne soude, d'après le mot qui commence son nom
+    paroi = next(((profil or {}).get(k) for mot, k in (("semelle", "tf"), ("âme", "tw")) if chaine.startswith(mot)), None)
     if config == "C7":
         return None
-    if config == "C5" and profil:
-        tp = float(params.get("tp", 15.0))
-        t = profil.get("tf") if chaine.startswith("semelle") else profil.get("tw")
-        return min(float(t), tp) if t else None
+    if config == "C5" and paroi:
+        return min(float(paroi), float(params.get("tp", 15.0)))
     if config == "C6":
         t, tp = pieces.get("t_min"), pieces.get("tp")
         return min(float(t), float(tp)) if t and tp else (float(t) if t else None)
     if config == "C8":
         ts = [float(params[k]) for k in ("tA", "tB") if isinstance(params.get(k), (int, float)) and params[k] > 0]
-        return min(ts) if len(ts) == 2 else None
+        return min(ts + ([float(paroi)] if paroi else [])) if len(ts) == 2 else None
     t = pieces.get("t_min")
     return float(t) if t else None
 

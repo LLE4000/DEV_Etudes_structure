@@ -65,7 +65,7 @@ les saisies hors domaine sont refusées par leur nom. Les choix de modèle qui r
 | `acier/garde_corps/geometrie.py` | la forme en plan (droit, L, U), les tronçons à entraxes libres (réguliers ou saisis), les extrémités (montant, mur), les MONTANTS avec leur longueur tributaire par direction (angles compris) ; SANS MONTANT quand les deux bouts sont ancrés et qu'il n'y a qu'une travée ; la PENTE d'un rampant |
 | `acier/garde_corps/bibliotheque.py` | les sections : 879 creux du catalogue, 56 plats et 8 ronds de stock, sections libres (tube, caisson, plat, rond) par `familles.calculer` ; axe fort = sens de h |
 | `acier/garde_corps/membres.py` | la mécanique : console (M = P·H, f = PH³/3EI), poutre sur deux appuis (qL²/8 + QL/4, 5qL⁴/384EI) ou CONTINUE (coefficients des tables 0,125 / 0,100 / 0,107 qL²), vérification σ = M/W + N/A, τ = V/A_v, flèche ; limites ELS et Eurocode |
-| `acier/garde_corps/fixation.py` | la soudure sur la platine comme cas du module Soudures (C6 tube, C3 plat, C8 section libre ; C8 à deux cordons longitudinaux pour la platine latérale) ; la platine boulonnée sur la dalle (bras de levier, rangée tendue, boulons EN 1993-1-8 ou chevilles ETA, flexion de la platine, épaisseur requise) ; la PLATINE LATÉRALE en nez de dalle (couple d'ancrages z = e_x, arrachement P, torsion d'un montant d'angle, platine en console du nu du montant à la colonne d'ancrages) |
+| `acier/garde_corps/fixation.py` | la soudure sur la platine comme cas du module Soudures (C6 tube, C3 plat, C8 rond plein, plat d'angle et section libre ; C8 à deux cordons longitudinaux pour la platine latérale) ; la platine boulonnée sur la dalle (bras de levier, rangée tendue, boulons EN 1993-1-8 ou chevilles ETA, flexion de la platine, épaisseur requise) ; la PLATINE LATÉRALE en nez de dalle (couple d'ancrages z = e_x, arrachement P, torsion d'un montant d'angle, platine en console du nu du montant à la colonne d'ancrages) |
 | `acier/garde_corps/etat.py` | les cas, les défauts (RHS 50x30x3), le JSON (version 3), la vérification complète sous chaque cas de charge (montants un à un — sur H + d_h en latéral —, main courante, barreaux ou lisses, consoles, soudure et platine ; sans montant : la main courante porte de mur à mur et ses réactions sont nommées), les CANDIDATS par rôle et le plus léger qui tient |
 | `acier/garde_corps/formules.py` | les formules écrites comme à la main, par BLOC (cas gouvernant, autres cas et leur taux, substitutions testées contre le moteur) : montant, console, main courante (deux appuis ou continue), barreaux, platine ; la soudure reprend celles du module Soudures |
 | `acier/garde_corps/methode.py` | les textes de méthode, courts (volet « Méthode et sources » de l'écran et page 2 de la note), les références |
@@ -135,8 +135,9 @@ restent des cas séparés. Sans remplissage (main courante seule, murale), il n'
 
 **Fixation sur la dalle.** La soudure du montant (ou de la console) sur la platine est un cas
 du module Soudures : tube sur platine (C6) pour un tube du catalogue, console fléchie (C3) pour
-un plat, cordons libres sur le contour (C8) pour une section libre — avec la jonction choisie
-(angle, pénétration partielle, pleine) et la méthode du garde-corps. La platine est rigide,
+un plat, cordons libres sur le contour (C8) pour un rond plein, un plat d'angle ou une section
+libre — avec la jonction choisie (angle, pénétration partielle, pleine : § 14) et la méthode du
+garde-corps. La platine est rigide,
 deux rangées de n chevilles à ±e_x/2 : z = e_x/2 + h_p/2, Z = (M − N·h_p/2)/z (sous traction
 N_t : l'enveloppe max(… ; M/e_x + N_t/2), les deux rangées tirent quand l'appui se décolle), F_t = Z/n,
 F_v = V/(2n) ; boulon (Tab. 3.4) ou cheville (N_Rd, V_Rd de l'ETA, interaction (β)^1,5) ;
@@ -605,3 +606,45 @@ ci-dessous).
     z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
     plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
+
+## 14 · Second audit du 23/12/2026 — la soudure du montant
+
+**La règle (24/12/2026).** Un rond plein, un plat d'angle et une section saisie par ses dimensions sont soudés en cordons libres
+(C8) : la jonction choisie y garde son vrai type, avec les règles des gabarits du module Soudures (`fixation._jonction_libre`).
+- **Pénétration partielle, sans renfort** (EN 1993-1-8 §4.7.2) : le métal fondu est l'anneau [face − p ; face] DANS la section,
+  soudé d'un trait comme le pourtour d'un tube ; aux angles vifs d'un plat ou d'un caisson, les côtés se rentrent à l'onglet et
+  le métal du coin compte une fois. Avec un renfort a_r : cordon d'angle de gorge p + a_r (§4.5.2(3)), inchangé.
+- **La borne** : p plus grand que la paroi du tube (que l'épaisseur du plat, que le diamètre du rond) est refusé, avec les mots
+  des gabarits. Une pénétration qui traverse (p = t d'un tube ; 2p ≥ l'épaisseur d'une section pleine) est une pleine
+  pénétration ; par tronçons, elle est refusée (§4.3.4).
+- **Pleine pénétration** (§4.7.1) : la soudure vaut la section du montant, son taux est celui de ses contraintes,
+  √(σ² + 3τ²)/(f_y/γ_M0), M₂ d'un montant d'angle compris (avant, un plat d'angle en pleine pénétration passait en C3, sans M₂).
+- **Platine latérale** : les mêmes règles sur les deux soudures longitudinales — deux bandes de p mm en dedans des bords du
+  contact, les deux parois d'un tube, ou toute la largeur d'une section pleine.
+- La coupe sur la fixation et la ligne « m » de la note lisent la soudure choisie : pour ces sections, elles lisaient « a 4 »
+  (et un cordon nul) quelle que soit la saisie.
+- **Dit, sans changer aucun taux** : une paroi de montant de moins de 2,5 mm, un plat, un rond ou une platine de moins de 4 mm sont
+  hors du domaine de l'EN 1993-1-8 (§4.1(1), SOUDURES.md § 16, SOUD-11) — la raison se lit sous le résultat (« À vérifier — Soudure :
+  … ») et l'état de la fixation et de l'ensemble n'est plus « ok » mais « attention » (bloc FIXATION et résumé de l'écran, bandeau
+  de la note) ; un montant carré ou rectangulaire formé à froid : une ligne d'hypothèse, l'acier apte au soudage près des coins
+  est à confirmer (§4.14, SOUD-17).
+- **L'ensemble n'est jamais dit meilleur que sa fixation** : une règle de la soudure violée à faible taux (un seul tronçon centré,
+  §4.3.2.2(4), dans une note enregistrée) rendait la fixation « non conforme » et l'ensemble « Conforme ».
+
+Avant, la partielle et la pleine de ces sections étaient un cordon d'angle de gorge p, ou t, posé SUR la face.
+
+| Cas (Eurocode) | Avant → après |
+|---|---|
+| Rond Ø30, H 1100, travées de 700, p 5 (W de l'anneau 2127 mm³, σ⊥ 271,5 N/mm²) | 64,0 % « conforme » → 104,7 % |
+| le même, « pleine » (σ = M/W_el = 217,9 N/mm², f_y 225) | 10,7 % → 96,8 % = le taux de contrainte du montant |
+| le même, travées de 300, p 6 | 22,8 % → 41,4 % |
+| Plat 80 × 20 d'angle (L 2400 + 2400, travées de 1200, q_h 1), p 5 (anneau de 900 mm²) | 42,4 % → 53,7 % |
+| Plat 60 × 12 d'angle, « pleine » | 34,1 % → 102,4 % = le montant |
+| Plat 60 × 15 d'angle, H 1000, travées de 1000, p 3, flèche 25 mm | ensemble 95,3 % « Conforme, attention » → 108,4 %, non conforme |
+| Tube 48,3 × 3,2 saisi par ses dimensions, travées de 1000, p 3 | 58,6 % → 69,9 % (le tube du catalogue) |
+| le même, p 6 dans la paroi de 3,2 | 29,3 % → refus |
+
+3 000 soudures tirées au hasard (sections, jonctions, efforts, deux méthodes) : aucun des 1 508 cordons d'angle ne change ;
+les tubes du catalogue ne changent pas (sauf le refus des tronçons sur une pénétration qui traverse, SOUDURES.md § 16).
+Preuves : `tests/test_audit_soudures_gabarits.py`, section SOUD-08 — toutes les sections pleines du stock, p de 3 mm à t, le
+taux refait à la main à 10⁻⁵ près.

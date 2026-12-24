@@ -12,8 +12,7 @@ doublon). Les efforts sont ceux du joint (le torseur ``Efforts`` du gabarit, au 
 produits des pièces, ceux que le gabarit prend (``configurations.epaisseurs``) ; la réponse « recouvrement » du gabarit (C1 :
 oui, βLw relu à chaque calcul ; les autres : non) ; chaque cordon d'une pièce debout ou bout à bout garde l'épaisseur ``t`` de
 SA pièce (la section d'une pleine pénétration, la borne d'une partielle : ``libres.penetrations``), qui suit t_A et t_B
-(``changer_epaisseur``) ;
-``t_min`` garde les limites de la fig. 4.1 ; ``gabarit`` garde la configuration d'origine (ses pièces, pour le dessin).
+(``changer_epaisseur``) ; ``gabarit`` garde la configuration d'origine (ses pièces, pour le dessin).
 
 Ce qui ne se reprend pas est REFUSÉ en le nommant (ValueError) : la pleine pénétration d'un tube carré ou rectangulaire
 (trois contours rentrés dont les coins dégénèrent). Bibliothèque standard seule.
@@ -92,7 +91,7 @@ def _c1(p: Dict) -> Tuple[List[Dict], Dict]:
     if nf >= 1:
         els.append(_seg("frontal (bout de B)", (0, -b / 2), (0, b / 2), a, -1, ret, frontal=True))
     if nf >= 2:
-        els.append(_seg("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, +1, ret, frontal=True))
+        els.append(_seg("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, -1, ret, dessous=True, frontal=True))    # (SOUD-14 : ``configurations.c1``)
     return els, {"recouvrement": True}
 
 
@@ -235,11 +234,11 @@ def _c7(p: Dict) -> Tuple[List[Dict], Dict]:
     CF.borne_penetration("soudure bout à bout", pen, t)
     if not deux and pen >= t - 1e-9:
         return [dict(pleine[0], p=pen)], {}
+    if not deux:    # une seule face : la bande dans l'épaisseur, au repère de la section du plat (``configurations.c7``)
+        return [_seg("pénétration face 1", (t / 2, -b / 2), (t / 2, b / 2), pen, +1, True, soudure="partielle", t=t)], {}
     # les deux faces d'un bout à bout : deux soudures au même tracé, des faces DISTINCTES déclarées (pas un doublon)
-    els = [_seg("pénétration face 1", p1, p2, pen, +1, True, soudure="bout", face="face 1", t=t)]
-    if deux:
-        els.append(_seg("pénétration face 2", p1, p2, pen, +1, True, soudure="bout", face="face 2", t=t))
-    return els, {}
+    return [_seg("pénétration face 1", p1, p2, pen, +1, True, soudure="bout", face="face 1", t=t),
+            _seg("pénétration face 2", p1, p2, pen, +1, True, soudure="bout", face="face 2", t=t)], {}
 
 
 ELEMENTS = {"C1": _c1, "C2": _c2, "C3": _c3, "C4": _c4, "C5": _c5, "C6": _c6, "C7": _c7}
@@ -257,7 +256,7 @@ def efforts_c8(cas: Dict) -> Tuple[Dict, Dict]:
 
 def pieces_c8(cas: Dict) -> Dict:
     """Les pièces que le calcul prend du gabarit : nuances, épaisseurs et produits (A le support, B la pièce rapportée),
-    l'hypothèse d'une épaisseur non saisie, la plus mince (``t_min``) et la configuration d'origine (``gabarit``)."""
+    l'hypothèse d'une épaisseur non saisie et la configuration d'origine (``gabarit``)."""
     cfg, p = cas["config"], cas["params"]
     ep = CF.epaisseurs(cfg, p)
     out = {"nuance_A": p.get("nuance_A", "S235"), "nuance_B": p.get("nuance_B", "S235"),
@@ -267,9 +266,6 @@ def pieces_c8(cas: Dict) -> Dict:
             out["t" + k], out["produit_" + k] = float(ep[k][0]), ep[k][1]
     if ep.get("hypothese"):
         out["hypothese_epaisseur"] = ep["hypothese"]
-    t_min = CF.construire(cfg, p, cas["efforts"])["pieces"].get("t_min")
-    if t_min:
-        out["t_min"] = float(t_min)
     return out
 
 

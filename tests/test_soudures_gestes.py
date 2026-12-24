@@ -752,6 +752,10 @@ for cfg, var in (("C1", ()), ("C1", (("params/L_rec", "1400"),)), ("C1", (("para
                  ("C5", (("params/jonction_semelles", "partielle"), ("params/p_f", "4"))), ("C5", (("params/jonction_semelles", "partielle"), ("params/p_f", "6"))),
                  ("C6", ()), ("C6", (("params/profil", "CHS 88.9x4"), ("params/jonction", "pleine"))), ("C6", (("params/profil", "CHS 88.9x4"), ("params/troncons/on", True), ("params/troncons/n", "4"), ("params/troncons/l", "45"))),
                  ("C7", ()), ("C7", (("params/penetration", "partielle"), ("params/p", "4"))), ("C7", (("params/penetration", "partielle"), ("params/p", "7"))),
+                 ("C7", (("params/penetration", "partielle"), ("params/deux_faces", False), ("params/p", "4"))),
+                 ("C5", (("params/profil", "HEB 200"), ("params/jonction_semelles", "partielle"), ("params/p_f", "3")) + TRONCONS("troncons_semelles", 3, 40)),
+                 ("C5", (("params/semelles", "extérieur"),)), ("C5", (("params/a_f", "7,5"), ("params/ame", False))),
+                 ("C2", (("params/jonction", "partielle"), ("params/p", "3")) + TRONCONS("troncons", 2, 60)),
                  ("C1", TRONCONS("troncons", 3, 40)), ("C3", TRONCONS("troncons", 2, 60)), ("C4", (("params/cotes/droite", True),) + TRONCONS("troncons", 2, 50)),
                  ("C5", (("params/profil", "HEB 200"),) + TRONCONS("troncons_semelles", 2, 45)), ("C5", (("params/profil", "HEB 200"),) + TRONCONS("troncons_semelles", 4, 40) + TRONCONS("troncons_ame", 2, 45)),
                  ("C5", (("params/profil", "HEB 200"), ("params/semelles", "extérieur")) + TRONCONS("troncons_semelles", 3, 40)), ("C6", (("params/profil", "SHS 100x100x5"),) + TRONCONS("troncons", 4, 60))):

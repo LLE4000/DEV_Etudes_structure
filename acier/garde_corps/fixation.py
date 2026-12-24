@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """La fixation d'un montant (ou d'une console) sur une platine : la SOUDURE du montant sur
 la platine par le moteur des soudures (``acier.soudures`` — tube du catalogue : C6 tube sur
-platine ; plat : C3 console fléchie ; section libre : C8 cordons libres sur le contour), les
+platine ; plat : C3 console fléchie ; rond plein, plat d'angle, section libre : C8 cordons libres
+sur le contour, avec le type de soudure choisi — ``_jonction_libre``), les
 BOULONS ou CHEVILLES qui tiennent la platine, et la PLATINE elle-même, comme à la main :
 
 - platine rigide, deux rangées de n boulons à ±e_x/2 de l'axe du montant dans le sens de
@@ -90,6 +91,78 @@ def classes() -> List[str]:
 
 
 # ------------------------------------------------------------------ soudure : le cas du module Soudures
+def _jonction_libre(nom: str, soud: Dict, t: float, deux_faces: bool) -> Dict:
+    """La jonction choisie, posée en CORDONS LIBRES (C8) avec les règles des gabarits à pénétration (``CF.jonction_T``, ``CF.c6``) :
+    {"soudure", "a", "t", "troncons"}. t (mm) : l'épaisseur que la pénétration traverse — la paroi d'un tube, soudée de l'extérieur ;
+    le diamètre ou l'épaisseur d'une section pleine, soudée des deux côtés (``deux_faces``).
+    - angle : cordon d'angle de gorge a ;
+    - partielle : p ≤ t, sinon refus ; elle traverse (p = t, ou 2p ≥ t des deux côtés) : pleine pénétration, sans tronçons ;
+      avec un renfort a_r, gorge p + a_r en cordon d'angle à pénétration profonde (§4.5.2(3)) ; sans renfort, la bande
+      [face − p ; face] DANS la pièce (§4.7.2) ;
+    - pleine : la soudure vaut la section du montant (§4.7.1).
+    Avant (audit du 23/12/2026, SOUD-08), la partielle et la pleine étaient un cordon d'angle de gorge p ou t posé SUR la face :
+    Rond Ø30, travées de 700, p 5 : 64,0 % au lieu de 104,7 ; « pleine » : 10,7 % au lieu de 96,8, le taux de la section."""
+    jon, tr = soud.get("jonction", "angle"), dict(soud.get("troncons") or CF.CONTINU)
+    if jon == "partielle":
+        p, renfort = float(soud.get("p", 3.0)), float(soud.get("renfort", 0.0))
+        CF.borne_penetration(nom, p, t)
+        if (2.0 * p if deux_faces else p) < t - 1e-9:
+            return {"soudure": "angle" if renfort > 0 else "partielle", "a": p + renfort, "troncons": tr}
+        CF.refuser_troncons(nom, p, t, deux_faces, tr)
+    if jon != "angle":
+        return {"soudure": "pleine", "a": t, "t": t, "troncons": dict(CF.CONTINU)}
+    return {"soudure": "angle", "a": float(soud.get("a", 4.0)), "troncons": tr}
+
+
+def _pourtour_libre(sec: Dict, soud: Dict) -> Tuple[List[Dict], Dict]:
+    """(éléments, passes) des cordons libres du POURTOUR d'une section sur sa platine : un arc fermé (rond) ; les quatre côtés d'un
+    rectangle h × b (x le long de b, y le long de h), à angles vifs."""
+    t, plein = BI.epaisseur(sec)[0], not BI.est_creux(sec)
+    j = _jonction_libre("pourtour", soud, t, plein)
+    if sec["forme"] in ("creux_rond", "plein_rond"):
+        r = float(sec["d"]) / 2
+        if j["soudure"] == "pleine" and plein:
+            # un rond plein est un tube de paroi r : la ligne intérieure, de rayon nul, n'a pas de longueur (r/6, 2r/3, r/6 : l'aire et
+            # l'inertie du disque)
+            j["a"] = j["t"] = r * (1.0 - 1e-6)
+        return [dict({"type": "arc", "nom": "pourtour", "xc": 0.0, "yc": 0.0, "r": r, "ang1": 0.0, "ang2": 360.0, "cote": 1}, **j)], {}
+    h, b = float(sec["h"]), float(sec["b"])
+
+    def cote(nom, x1, y1, x2, y2, **kw):
+        return dict({"type": "segment", "nom": nom, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "cote": 1, "retours": True}, **dict(j, **kw))
+    if j["soudure"] == "pleine":
+        if plein:
+            return [cote("section", 0.0, h / 2, 0.0, -h / 2, a=b, t=b)], {}    # le plan moyen du plat, d'épaisseur b
+        # une paroi est posée sur son plan moyen, à t/2 de sa face ; celles du haut et du bas entre les deux autres
+        x, y, lx = (b - t) / 2, (h - t) / 2, b / 2 - t
+        return [cote("bas", -lx, -y, lx, -y), cote("droite", x, -h / 2, x, h / 2), cote("haut", lx, y, -lx, y), cote("gauche", -x, h / 2, -x, -h / 2)], {}
+    coins = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, h / 2), (-b / 2, h / 2)]
+    els = [cote(("bas", "droite", "haut", "gauche")[i], *coins[i], *coins[(i + 1) % 4]) for i in range(4)]
+    if j["soudure"] != "partielle":
+        return els, {}
+    # l'anneau [face − p ; face], soudé d'un trait (§4.5.1) comme le pourtour d'un tube : les côtés se rentrent à l'onglet, le métal des
+    # coins compte une fois (``cordon._onglets``) ; les tronçons se répartissent sur tout le pourtour
+    for el in els:
+        el.update({"passe": "pourtour", "troncons": dict(CF.CONTINU)})
+    return els, {"pourtour": {"troncons": j["troncons"]}}
+
+
+def _poser_libre(cas: Dict, soud: Dict, poser: Callable[[], Tuple[List[Dict], Dict]]) -> None:
+    """Pose les éléments de ``poser()`` dans le cas C8, avec la jonction CHOISIE telle que la coupe sur la fixation et la ligne « m »
+    de la note la lisent (C8 ne calcule que ses éléments ; avant, elles lisaient « a 4 » quelle que soit la soudure). Une
+    pénétration impossible est REFUSÉE par le moteur des soudures avec ces mots (``cas["refus"]``)."""
+    jon = soud.get("jonction", "angle")
+    champs = {"angle": ("a",), "partielle": ("p", "renfort")}.get(jon, ())
+    cas["params"].update({"jonction": jon, **{k: float(soud[k]) for k in champs if soud.get(k) is not None}})
+    try:
+        els, passes = poser()
+    except ValueError as err:
+        els, passes, cas["refus"] = [], {}, str(err)
+    cas["params"]["elements"] = els
+    if passes:
+        cas["params"]["passes"] = passes
+
+
 def cas_soudure(sec: Dict, N_kN: float, P1_kN: float, P2_kN: float, L_mm: float, soud: Dict, tp: float, meth: Dict, nuance: str) -> Dict:
     """Le cas ``acier.soudures`` de la soudure d'une section sur sa platine, sous un effort
     axial N (kN, > 0 traction), un effort P₁ (kN) dans le sens de h et P₂ dans le sens de b
@@ -105,11 +178,12 @@ def cas_soudure(sec: Dict, N_kN: float, P1_kN: float, P2_kN: float, L_mm: float,
         cas["params"].update(base)
         cas["params"]["profil"] = sec["nom"]
         cas["efforts"] = {"N": N_kN, "Vz": P1_kN, "Vy": P2_kN, "My": -M1, "Mz": M2, "T": 0.0}
-    elif sec["forme"] == "plein_rect" and (abs(P2_kN) < 1e-12 or jon == "pleine"):
+    elif sec["forme"] == "plein_rect" and abs(P2_kN) < 1e-12:
         # (audit du 28/11/2026, GC-04 / GC-E12) le C3 « console fléchie » ne connaît que V (sens de h) et N : il ne sert
         # qu'à un plat SANS effort P₂ ; un plat d'angle (P₂ > 0) passe par les cordons du contour (C8, ci-dessous), qui
         # portent aussi M₂ = P₂·L sur l'axe faible — le couple des cordons au bras de l'épaisseur, le terme dominant. En
-        # pleine pénétration la soudure vaut la pièce : M₂ est porté par la vérification de la section du montant
+        # pleine pénétration aussi (24/12/2026, SOUD-08) : la soudure vaut la section du montant, sous les mêmes efforts
+        # (avant, un C3 sans M₂ : Plat 60 × 12 d'angle, 34,1 % à côté d'un montant à 389,3 %)
         cas = SET.nouveau_cas("C3")
         cas["params"].update(base)
         # le support est la platine : son épaisseur t_A fixe SON f_y et SON f_u (soudures.configurations.epaisseurs)
@@ -119,22 +193,10 @@ def cas_soudure(sec: Dict, N_kN: float, P1_kN: float, P2_kN: float, L_mm: float,
         cas["efforts"] = {"V": abs(P1_kN), "N": N_kN}
     else:
         cas = SET.nouveau_cas("C8")
-        cas["params"].update({k: v for k, v in base.items() if k not in ("a", "troncons", "jonction", "p", "renfort")})
-        a = base["a"] if jon == "angle" else (base["p"] + base["renfort"] if jon == "partielle" else float(sec.get("t") or sec.get("b") or base["a"]))
-        tr = base["troncons"]
-        if sec["forme"] in ("creux_rond", "plein_rond"):
-            els = [{"type": "arc", "nom": "pourtour", "xc": 0.0, "yc": 0.0, "r": float(sec["d"]) / 2, "ang1": 0.0, "ang2": 360.0, "a": a, "cote": 1, "troncons": tr}]
-        else:
-            h, b = float(sec["h"]), float(sec["b"])
-            coins = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, h / 2), (-b / 2, h / 2)]
-            els = []
-            for i in range(4):
-                (x1, y1), (x2, y2) = coins[i], coins[(i + 1) % 4]
-                els.append({"type": "segment", "nom": ("bas", "droite", "haut", "gauche")[i], "x1": x1, "y1": y1, "x2": x2, "y2": y2, "a": a, "cote": 1,
-                            "retours": True, "troncons": tr})
-        cas["params"]["elements"] = els
+        cas["params"].update({k: v for k, v in base.items() if k in ("tp", "nuance_A", "nuance_B")})
+        _poser_libre(cas, soud, lambda: _pourtour_libre(sec, soud))
         # cordons libres : l'épaisseur de chaque pièce, que le garde-corps connaît (la platine A, le montant B)
-        cas["params"].update({"xR": 0.0, "yR": 0.0, "zR": 0.0, "tA": float(tp), "tB": BI.epaisseur(sec)[0]})
+        cas["params"].update({"xR": 0.0, "yR": 0.0, "zR": 0.0, "tA": float(tp), "tB": BI.epaisseur(sec)[0], "creux_B": BI.est_creux(sec)})
         cas["efforts"] = {"N": N_kN, "Vx": P2_kN, "Vy": P1_kN, "Mx": -M1, "My": M2, "Mz": 0.0}
     if meth.get("mode") == EUROCODE:
         cas["methode"].update({"mode": "eurocode", "ec": meth.get("ec", "directionnelle"), "gamma_M2": float(meth.get("gamma_M2", 1.25))})
@@ -144,6 +206,22 @@ def cas_soudure(sec: Dict, N_kN: float, P1_kN: float, P2_kN: float, L_mm: float,
     return cas
 
 
+def _longitudinaux(sec: Dict, soud: Dict, lw: float) -> List[Dict]:
+    """Les deux soudures longitudinales d'un montant contre une platine latérale, à ±b/2 (b la largeur du contact), pièce en dedans :
+    une paroi de tube soudée d'une face, une section pleine soudée des deux côtés (``_jonction_libre``). Pleine pénétration :
+    les deux parois sur leur plan moyen, ou toute la largeur d'une section pleine."""
+    b, plein = largeur_contact(sec), not BI.est_creux(sec)
+    j = _jonction_libre("soudures longitudinales", soud, b if plein else BI.epaisseur(sec)[0], plein)
+    pleine = j["soudure"] == "pleine"
+
+    def droite(nom, x, sens):
+        return dict({"type": "segment", "nom": nom, "x1": x, "y1": -sens * lw / 2, "x2": x, "y2": sens * lw / 2, "cote": 1, "retours": False}, **j)
+    if pleine and plein:
+        return [droite("section", 0.0, -1)]
+    x = b / 2 - (j["t"] / 2 if pleine else 0.0)
+    return [droite("cordon gauche", -x, -1), droite("cordon droit", x, 1)]
+
+
 def cas_soudure_laterale(sec: Dict, P_kN: float, P2_kN: float, Nv_kN: float, y_P: float, soud: Dict, lw: float, tp: float, meth: Dict, nuance: str) -> Dict:
     """Le cas C8 du montant soudé LE LONG d'une platine latérale : deux cordons longitudinaux de
     longueur l_w (la hauteur de la platine) aux deux bords du contact, à ±b/2 (b la largeur du
@@ -151,16 +229,13 @@ def cas_soudure_laterale(sec: Dict, P_kN: float, P2_kN: float, Nv_kN: float, y_P
     centre des cordons : l'arrachement P (normal au plan de joint, > 0), le cisaillement horizontal
     P₂ (dans le plan, à l'angle) et le cisaillement vertical N_v — le moteur transporte le torseur au
     centre des gorges (M_x = P·y_P, torsion M_z = −P₂·y_P)."""
-    jon = soud.get("jonction", "angle")
-    a = float(soud.get("a", 4.0)) if jon == "angle" else (float(soud.get("p", 3.0)) + float(soud.get("renfort", 0.0)) if jon == "partielle"
-                                                          else float(sec.get("t") or sec.get("b") or soud.get("a", 4.0)))
-    b = largeur_contact(sec)
-    tr = dict(soud.get("troncons") or CF.CONTINU)
-    els = [{"type": "segment", "nom": "cordon gauche", "x1": -b / 2, "y1": lw / 2, "x2": -b / 2, "y2": -lw / 2, "a": a, "cote": 1, "retours": False, "troncons": tr},
-           {"type": "segment", "nom": "cordon droit", "x1": b / 2, "y1": -lw / 2, "x2": b / 2, "y2": lw / 2, "a": a, "cote": 1, "retours": False, "troncons": tr}]
     cas = SET.nouveau_cas("C8")
-    cas["params"].update({"elements": els, "xR": 0.0, "yR": float(y_P), "zR": 0.0, "tp": float(tp), "nuance_A": nuance, "nuance_B": nuance,
-                          "tA": float(tp), "tB": BI.epaisseur(sec)[0]})     # l'épaisseur de chaque pièce : la platine A, le montant B
+    cas["params"].update({"xR": 0.0, "yR": float(y_P), "zR": 0.0, "tp": float(tp), "nuance_A": nuance, "nuance_B": nuance,
+                          "tA": float(tp), "tB": BI.epaisseur(sec)[0],      # l'épaisseur de chaque pièce : la platine A, le montant B
+                          "creux_B": BI.est_creux(sec)})
+    if sec["famille"] in CF.COINS_A_FROID:
+        cas["params"]["hypothese_epaisseur"] = CF.HYPOTHESE_FROID             # les deux soudures suivent les coins du tube
+    _poser_libre(cas, soud, lambda: (_longitudinaux(sec, soud, lw), {}))
     cas["efforts"] = {"N": P_kN, "Vx": P2_kN, "Vy": -Nv_kN, "Mx": 0.0, "My": 0.0, "Mz": 0.0}
     if meth.get("mode") == EUROCODE:
         cas["methode"].update({"mode": "eurocode", "ec": meth.get("ec", "directionnelle"), "gamma_M2": float(meth.get("gamma_M2", 1.25))})
@@ -179,14 +254,23 @@ def largeur_contact(sec: Dict) -> float:
 def verifier_soudure(cas: Dict) -> Dict:
     """Le résultat du moteur des soudures, et son résumé (taux, statut, cordon gouvernant). ``reserves`` : les textes des
     contrôles de la soudure qui ne sont pas « ok » (hors résistance, que le taux dit) — une disposition à vérifier, une
-    donnée qui manque (``acier.soudures.controles``) ; ``regle_violee`` : une règle APPLICABLE de la soudure est violée
+    donnée qui manque (``acier.soudures.controles``) ; ``hors_domaine`` : celui d'une pièce plus mince que le domaine de la norme
+    (§4.1(1)), que l'ÉTAT du garde-corps dit aussi ; ``regle_violee`` : une règle APPLICABLE de la soudure est violée
     (une gorge < 3 mm, un tronçon seul centré…) alors que son taux peut passer — la fixation n'est pas conforme."""
     res = SET.verifier(cas)
     g = res.get("gouvernant") or {}
     rs = [c for c in SCT.reserves(res.get("controles", [])) if c["famille"] not in (SCT.RESISTANCE, SCT.PIECE)]
     return {"res": res, "taux": res.get("taux_max"), "statut": res["statut"], "critere": g.get("critere", ""),
             "position": g.get("position", ""), "messages": list(res.get("messages", [])), "cas": cas,
-            "reserves": [c["texte"] for c in rs], "regle_violee": any(c["etat"] == SCT.DEPASSE for c in rs)}
+            "reserves": [c["texte"] for c in rs if c["cle"] != "epaisseur"], "hors_domaine": [c["court"] for c in rs if c["cle"] == "epaisseur"],
+            "regle_violee": any(c["etat"] == SCT.DEPASSE for c in rs)}
+
+
+def hypothese_soudure(fixation: Optional[Dict]) -> Optional[str]:
+    """L'hypothèse d'acier de la soudure du montant, telle que le module Soudures l'écrit (« tube formé à froid : … », §4.14) ; None sans
+    soudure vérifiée, ou sans hypothèse. Lue par l'écran et par la note."""
+    s = (fixation or {}).get("soudure") or {}
+    return SET.texte_hypothese((s.get("res") or {}).get("acier"))
 
 
 # ------------------------------------------------------------------ boulons, chevilles, platine
