@@ -566,7 +566,9 @@ Et les hypothèses que les corrections ont dû prendre, du côté sûr, à confi
     moments. *Décision* : la résolution exacte, si l'option sert.
 11. **Pince des chevilles (GC-09)** : 1,2·d₀ (d₀ = 14 mm) pour la platine d'acier ; la distance au bord du BÉTON
     (c_min de l'ETA) n'est pas contrôlée. *Décision* : un champ c_min.
-12. **Flèche à la bascule L/x ↔ mm (GC-E15)** : la valeur est convertie (H/x) pour garder la flèche admise du montant.
+12. **Flèche à la bascule L/x ↔ mm (GC-E15)** : la valeur est convertie pour garder la flèche admise du montant, à la longueur
+    que le moteur emploie pour sa limite (24/12/2026, § 11 point 1). En mm, la même valeur vaut pour toutes les pièces : sur
+    des montants, la main courante et les barreaux, plus courts, y gagnent (9 → 11 mm) — l'aide du champ le dit.
 13. **Lisses qui descendent sous la platine (GC-15)** : refus (et non avertissement).
 
 À confirmer (incertain) : **GC-E23** — le temps de la note de dix garde-corps (≈ 7 à 10 s en CPython) et du premier
@@ -581,7 +583,10 @@ ci-dessous).
 1. **La flèche admise à la bascule « L/x » → « mm » (non conservatif).** La valeur dérivée H/x s'arrondit VERS LE BAS au
    dixième de mm (H = 1 100, x = 300 : 3,6 mm, et non 3,7 — 3,67 arrondi au plus proche donnait une flèche admise PLUS
    GRANDE que H/x) ; dans l'autre sens, x s'arrondit vers le haut (``api_web/garde_corps.fleche_derivee`` ;
-   tests/test_audit_garde_corps.py : 60 couples (H, valeur), dans les deux sens, jamais au-dessus).
+   tests/test_audit_garde_corps.py : 60 couples (H, valeur), dans les deux sens, jamais au-dessus). Depuis le 24/12/2026, la
+   longueur est celle du MOTEUR, lue dans son résultat (``longueur_fleche``), et non H partout : le montant (H + d_h en
+   latéral), la main courante sans montant ; au mur, où la valeur vaut pour la console (e) et la main courante, la plus
+   courte vers « mm », la plus longue vers « longueur / x » (sous 1 mm, l'arrondi se fait au centième).
 2. **Une saisie se relit telle que saisie** (K4.4/K5.3b, D1–D4 a) : « 10,5 », « 30,5° », « 110,125 », « 4,125 » partout —
    écran, dessins, note ; une LIMITE saisie dans une ligne de vérification (N_Rd, V_Rd en Eurocode, f_adm en mm) aussi ;
    les substitutions des formules sans milliers (« 1100/100 »), la prose et les tableaux avec (« 1 100 mm »). Les efforts
@@ -656,3 +661,4 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 | « Soudé » sur un plat existant | le plat et ses ancrages, que le module ne calcule pas, sont DITS à vérifier (écran, bloc ANCRAGE et conclusion de la note, « Hors périmètre » de la méthode), avec les efforts N, V, M qu'ils reçoivent (`etat._fixation`, clé `reste`). La règle GC-E01 / GC-E05 (« ancrage » vérifié seulement si toutes ses pièces le sont) vaut pour toutes les fixations, au mur aussi ; une console scellée le dit dans la conclusion | neuf, « Soudé » : aucun message, « montant, main courante, barreaux et ancrage vérifiés » → « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) » ; N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant. Aucun taux ne change |
 | Câbles tendus | « câbles » sort du nom du type et de la note : la tension de câbles tire sur les montants d'extrémité et d'angle, ce que le module ne calcule pas. L'aide des types « panneau » et « lisses » dit « câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité » (`types.CABLES`). Une note enregistrée s'ouvre sans changement | « panneau (verre, tôle, câbles) » → « panneau (verre, tôle) » ; 10 câbles à 1 kN sur le RHS 50x30x3 du défaut : 1 389 N/mm², 887 %, quand l'écran disait « Conforme » 64 % sans un mot. Aucun taux ne change |
 | Charge ponctuelle en tête (NBN B 03-004 : Q_k,h1) | dite quand elle n'est pas prise (§ 4) : le moteur la nomme (`etat.a_verifier`), l'état est « À vérifier » (statut « ok » → « attention »), l'écran et la note écrivent la ligne, un bouton la pose en cas séparé. Un coefficient de sécurité inférieur à 1 est dit de même. Les noms justes : q_h → q_k,h, Q_r → Q_k,h2, q_v → usage du bureau. Chaque cas où Q agit porte son nom. « Q et q_h : Séparées » vaut aussi en main courante « Continue » (`membres.poutre_continue` : la somme y était prise, toujours). La réaction d'un mur nomme la charge qui la donne | neuf : « Conforme » 78 % sans un mot → « À vérifier » 78 %. La charge posée : bureaux (1 kN) montant 63,7 → 141,6 %, « Non conforme » ; logement (0,5 kN) 70,8 %, « Conforme ». Aucun taux ne change à Q = 0 ; avec Q, seules les mains courantes « Continue » et « Séparées » baissent |
+| Bascule de la flèche | la conversion « en mm » ↔ « longueur / x » prend la longueur que le moteur emploie pour sa limite (§ 11, point 1) ; une flèche admise ne grandit plus, en latéral ni au mur. La limite de la latérale, (H + d_h)/100, ne change pas. Une flèche saisie sous 0,1 mm est la limite (elle était portée à 0,1 mm) | latéral, d_h = 200, 11 mm → « longueur / x » : x = 100, 13 mm admis, « Conforme » 89,0 % → x = 119, 10,92 mm, « Non conforme » 105,9 % ; au mur, L/100 → « en mm », console de 100 mm : 11 mm → 1 mm |

@@ -191,29 +191,47 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     if chemin == ["charges", "categorie"]:
         cas["charges"].update(CH.normaliser(cas["charges"]))
     if chemin == ["methode", "fleche_mode"] and valeur != ancien:
-        # (GC-E15) au changement de mode, la flèche admise du MONTANT ne change pas : x (L/x) devient H/x en mm, et inversement
-        # — avant, la valeur 100 (pensée L/100) restait, et donnait 100 mm admissibles
-        m, H = cas["methode"], float(cas["geometrie"].get("H") or GE.H_DEFAUT)
+        # (GC-E15) au changement de mode, la flèche admise du MONTANT ne change pas : x (L/x) devient L/x en mm, et inversement
+        # — avant, la valeur 100 (pensée L/100) restait, et donnait 100 mm admissibles ; L : la longueur que le moteur emploie
+        m = cas["methode"]
+        L = longueur_fleche({**cas, "methode": {**m, "fleche_mode": ancien}}, valeur)
         v = float(m.get("fleche_val") or ME.FLECHE_X_DEFAUT)
-        if H > 0 and v > 0:
-            m["fleche_val"] = fleche_derivee(H, v, valeur)
+        if L > 0 and v > 0:
+            m["fleche_val"] = fleche_derivee(L, v, valeur)
     return None
 
 
-def fleche_derivee(H: float, v: float, mode: str) -> float:
+def longueur_fleche(cas: Dict, vers: str) -> float:
+    """La longueur à laquelle la flèche admise se convertit au changement de mode : celle que le MOTEUR emploie pour sa limite, lue dans
+    son résultat (second audit, 23/12/2026 : H partout, et la flèche admise grandissait en latéral et au mur) — le montant (H + d_h
+    en latéral) ; sans montant, la main courante. Au MUR, une valeur en mm vaut pour deux pièces, la console (e) et la main courante
+    (son plus grand entraxe) : la plus courte vers « mm », la plus longue vers « longueur / x » — aucune des deux limites ne grandit."""
+    r = ET.verifier(cas)
+    if r.get("montant"):
+        return r["montant"]["verif"]["L"]
+    if r.get("console"):
+        return (min if vers == "mm" else max)(r["console"]["verif"]["L"], r["geometrie"]["s_max"])
+    if r.get("lisse"):
+        return r["lisse"]["verif"]["L"]
+    return float(cas["geometrie"].get("H") or GE.H_DEFAUT)           # (calcul refusé avant ses pièces)
+
+
+def fleche_derivee(L: float, v: float, mode: str) -> float:
     """La valeur de la flèche admissible dans l'autre mode, DU CÔTÉ SÛR (lot DH, étape 4, P9 — décision du bureau du
-    19/12/2026) : jamais une flèche admise plus grande qu'avant le changement. Vers « mm » : H/x arrondi VERS LE BAS au
-    dixième de mm (H = 1 100, x = 300 : 3,6 mm, et non 3,7 — l'arrondi au plus proche admettait 0,03 mm de trop) ; vers
-    « L/x » : H/f arrondi VERS LE HAUT à l'entier (f = 3,7 mm : x = 298, H/298 = 3,69 mm ≤ 3,7, et non 297 — 3,70 > 3,7).
+    19/12/2026) : jamais une flèche admise plus grande qu'avant le changement. Vers « mm » : L/x arrondi VERS LE BAS au
+    dixième de mm (L = 1 100, x = 300 : 3,6 mm, et non 3,7 — l'arrondi au plus proche admettait 0,03 mm de trop ; sous 1 mm,
+    une console au mur, au centième, puis au millième) ; vers
+    « L/x » : L/f arrondi VERS LE HAUT à l'entier (f = 3,7 mm : x = 298, L/298 = 3,69 mm ≤ 3,7, et non 297 — 3,70 > 3,7).
     La comparaison se fait sur les flottants écrits, après coup : l'arrondi ne peut pas repasser au-dessus."""
-    r = H / v
+    r = L / v
     if mode == "mm":
-        f = math.floor(r * 10.0) / 10.0
-        while f > r:                                  # (un dixième de trop par l'arrondi binaire de r × 10)
-            f = (round(f * 10.0) - 1) / 10.0
+        pas = 10.0 if r >= 1.0 else 100.0 if r >= 0.1 else 1000.0
+        f = math.floor(r * pas) / pas
+        while f > r:                                  # (un pas de trop par l'arrondi binaire de r × pas)
+            f = (round(f * pas) - 1) / pas
         return f
     x = float(math.ceil(r))
-    while H / x > v:                                  # (H/x reste ≤ la flèche admise d'avant)
+    while L / x > v:                                  # (L/x reste ≤ la flèche admise d'avant)
         x += 1.0
     return x
 
@@ -423,7 +441,8 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
           + L("Flèche", C.segments(["methode", "fleche_mode"], m.get("fleche_mode"), [("L/x", "longueur / x"), ("mm", "en mm")]), full=True)
           + L("x, ou la valeur en mm", C.num(["methode", "fleche_val"], m.get("fleche_val"), ""), "",
               f"x = {C.nb(ME.FLECHE_X_DEFAUT)} par défaut : {FL.limite(ME.FLECHE_X_DEFAUT, lettre='H')} pour un montant, "
-              f"{FL.limite(ME.FLECHE_X_DEFAUT, lettre='e')} pour une console au mur, {FL.limite(ME.FLECHE_X_DEFAUT)} pour une lisse ou un barreau."))
+              f"{FL.limite(ME.FLECHE_X_DEFAUT, lettre='e')} pour une console au mur, {FL.limite(ME.FLECHE_X_DEFAUT)} pour une lisse ou un barreau. "
+              "En mm : la même valeur pour toutes les pièces."))
     if m.get("mode") == ME.ELS:
         s6 += (L("σ<sub>adm</sub> = f<sub>y</sub> /", C.num(["methode", "gamma_adm"], m.get("gamma_adm"), ""), "γ<sub>adm</sub>",
                  "σ_adm = f_y/1,5 (156,7 N/mm² en S235), τ_adm = σ_adm/√3, σ_eq = √(σ² + 3τ²) ≤ σ_adm.")

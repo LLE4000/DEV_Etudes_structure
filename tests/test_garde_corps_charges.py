@@ -533,6 +533,54 @@ murs6 = {k: calcul(saisir(("geometrie/debut", "mur"), ("geometrie/fin", "mur"), 
 chk("de mur à mur, la réaction H nomme la charge qui la donne : q_h (0,375 kN), Q à part (0,5), q_h et Q (0,875), ou la pression q_r (3 × 0,475 × 0,75 = 1,07)",
     {k: m["de"] for k, m in murs6.items()} == {k: k for k in murs6} and [round(m["H"]) for m in murs6.values()][:3] == [375, 500, 875] and pres(murs6["q_r"]["H"], 1068.75, 1e-3), murs6)
 
+# ======================================================================
+print("\n=== 7. La bascule de la flèche « en mm » ↔ « longueur / x » prend la longueur du moteur (non conservatif, mineur) ===")
+# À LA MAIN — latéral, d_h = 200 : la console du montant fait 1 100 + 200 = 1 300 mm. f = 450·1300³/(3·210000·135 622) = 11,57 mm : pour 11 mm admis,
+# 105,2 %. Vers « L/x » : 1 300/11 = 118,2 → x = 119, 1 300/119 = 10,92 mm : 105,9 %, toujours « Non conforme » (avant : 1 100/11 = 100, 13 mm, 89 %).
+# Au mur, console e = 100 mm, L/100 : 1,0 mm (avant 11) ; de 11 mm vers « L/x » : main courante de 900 mm, 900/11 → x = 82 : 10,98 mm, console 1,22 mm.
+
+
+def limites(r):
+    """La flèche admise que le moteur emploie : chaque montant ou console, et la main courante là où elle est une pièce principale."""
+    lim = [round(v["fleche_lim"], 12) for v in (r["montants"] or r["consoles"])]
+    return lim + ([round(r["lisse"]["verif"]["fleche_lim"], 12)] if r["geometrie"]["systeme"] == "mur" or r["geometrie"]["sans_montant"] else [])
+
+
+lat7 = saisir(("fixation/type", "laterale"), ("fixation/platine/d_h", "200"), ("methode/fleche_mode", "mm"), ("methode/fleche_val", "11"))
+av7 = calcul(lat7)
+G.modifier(lat7, ["methode", "fleche_mode"], "L/x")
+ap7 = calcul(lat7)
+chk("latéral, d_h = 200, 11 mm → « longueur / x » : x = 100 (13 mm admis, 105,2 → 89,0 %, « Conforme ») → x = 119 (10,92 mm, 105,9 %), « Non conforme » avant et après",
+    lat7["cas"][0]["methode"]["fleche_val"] == 119.0 and pres(limites(ap7)[0], 1300 / 119) and pres(taux(av7)["montant"], 1.0519) and pres(taux(ap7)["montant"], 1.0592)
+    and av7["statut"] == ap7["statut"] == ET.NOK, (lat7["cas"][0]["methode"], taux(av7), taux(ap7)))
+mur7 = saisir(("type", "murale"), ("methode/fleche_mode", "mm"))
+rm7 = calcul(mur7)
+G.modifier(mur7, ["methode", "fleche_val"], "11")
+G.modifier(mur7, ["methode", "fleche_mode"], "L/x")
+chk("au mur, L/100 → « en mm » : 11 mm pour une console de 100 mm (1 mm admis) → 1 mm ; de 11 mm à « longueur / x » : x = 82 (main courante 10,98 mm, console 1,22 mm)",
+    limites(rm7)[0] == 1.0 and mur7["cas"][0]["methode"]["fleche_val"] == 82.0 and pres(limites(calcul(mur7))[-1], 900 / 82), (limites(rm7), mur7["cas"][0]["methode"]))
+ETATS7 = ([[("geometrie/H", str(H))] for H in (900, 1100, 1300)] + [[("fixation/type", "laterale"), ("fixation/platine/d_h", str(dh))] for dh in (0, 50, 120, 200)]
+          + [[("type", "murale"), ("fixation/console/e", str(e)), ("geometrie/troncons/0/s_max", str(s))] for e, s in ((40, 600), (75, 900), (100, 1200), (150, 1800))]
+          + [[("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("geometrie/troncons/0/L", "2400"), ("geometrie/troncons/0/s_max", "2400")]])
+hausses, n7 = [], 0
+for pas in ETATS7:
+    for avant, vers, vals in (("L/x", "mm", ("50", "100", "150", "333", "500")), ("mm", "L/x", ("0,35", "3,7", "5", "11", "20,25"))):
+        for v in vals:
+            e = saisir(*pas, *([("methode/fleche_mode", "mm")] if avant == "mm" else []), ("methode/fleche_val", v))
+            a = limites(calcul(e))
+            G.modifier(e, ["methode", "fleche_mode"], vers)
+            r7 = calcul(e)
+            b = limites(r7)
+            n7 += 1
+            # jamais plus grande, pour aucune pièce ; et la pièce qui fixe la conversion ne perd pas plus d'un pas (0,1 mm, 0,01 sous 1 mm ; un x entier)
+            serre = max(y / x for x, y in zip(a, b))
+            if len(a) != len(b) or any(y > x * (1 + 1e-9) for x, y in zip(a, b)) or serre < (0.85 if min(a) < 2 else 0.95) or r7["statut"] == ET.REFUS:
+                hausses.append((pas, avant, v, vers, a, b))
+chk(f"{n7} bascules (sur la dalle, en latéral de d_h = 0 à 200, au mur de e = 40 à 150, de mur à mur ; dans les deux sens) : la flèche admise de chaque montant, console ou main courante "
+    "porteuse, relue dans le résultat, ne grandit jamais (avant : 19 sur 55 en latéral, 43 sur 75 au mur), et se perd de moins d'un pas", not hausses, hausses[:3])
+chk("l'aide du champ le dit : en mm, la même valeur pour toutes les pièces ; une valeur saisie sous 0,1 mm est la limite (avant : portée à 0,1 mm sans un mot)",
+    "En mm : la même valeur pour toutes les pièces." in G.formulaire(G.nouvel_etat()) and ME.fleche_limite({"fleche_mode": "mm", "fleche_val": 0.08}, 40.0) == 0.08)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

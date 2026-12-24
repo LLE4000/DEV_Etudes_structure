@@ -78,7 +78,7 @@ def fleche_limite(meth: Dict, L: float) -> float:
     """La flèche admissible (mm) d'une longueur L (mm) : L/x ou une valeur en mm."""
     val = float(meth.get("fleche_val") or FLECHE_X_DEFAUT)
     if meth.get("fleche_mode") == "mm":
-        return max(val, 0.1)
+        return val                                    # (la valeur saisie, > 0 : etat.controle_saisie — jamais portée à 0,1 mm sans le dire)
     return L / max(val, 1.0)
 
 
