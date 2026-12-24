@@ -320,7 +320,10 @@ const outilsDePage = (NOMS_TAPES) => {
       let g = 0, d = W, def = null;
       for (const c of coupeurs(tb)) { if (c.x === 'visible') continue; if (!def && (c.x === 'auto' || c.x === 'scroll') && c.e.scrollWidth > c.e.clientWidth + 1) def = c.e; g = Math.max(g, c.g); d = Math.min(d, c.d); }
       const sort = (c) => Math.max(br(c).right - d, g - br(c).left), dehors = cel.filter((c) => sort(c) > 1);
-      if (def && montre(def) && sort(cel[0]) <= 1 && sort(cel[cel.length - 1]) <= 1) {
+      // (les deux colonnes qui restent : leur titre ET leurs cases — un titre peut tenir seul, posé en haut du tableau, sans elles)
+      const rang = def && [...tb.tBodies].flatMap((x) => [...x.rows]).find((r) => vu(r) && r.cells.length === cel.length && [...r.cells].every((c) => c.colSpan === 1 && vu(c)));
+      const bouts = [cel[0], cel[cel.length - 1], ...(rang ? [rang.cells[0], rang.cells[cel.length - 1]] : [])];
+      if (def && montre(def) && bouts.every((c) => sort(c) <= 1)) {
         // (entre la première et la dernière colonne, qui restent en place, la plus large des autres doit tenir : sinon le défilement
         //  ne la montre jamais entière — la grille des fondations de grue y perdait « Dalle sur sol » au téléphone)
         const mil = cel.slice(1, -1).sort((a, b) => br(b).width - br(a).width)[0], fen = d - g - br(cel[0]).width - br(cel[cel.length - 1]).width;
@@ -331,7 +334,11 @@ const outilsDePage = (NOMS_TAPES) => {
         if (raide) F.colonnes.push({ t: bref(raide.textContent), ou: chemin(raide), px: def.scrollWidth - def.clientWidth, quoi: 'il défile, et cette colonne de texte ne se replie pas' });
         continue;
       }
-      if (!dehors.length) continue;
+      if (!dehors.length) {
+        const c = bouts.find((x) => sort(x) > 1);
+        if (c) F.colonnes.push({ t: bref(c.textContent, 40), ou: chemin(c), px: Math.round(sort(c)), quoi: 'son titre reste, pas ses cases' });
+        continue;
+      }
       F.colonnes.push({ t: dehors.map((c) => `${bref(c.textContent, 26) || '(sans titre)'} (+${Math.round(sort(c))} px)`).join(', '), ou: chemin(tb), px: Math.round(Math.max(...dehors.map(sort))), quoi: `dernière colonne : ${bref(cel[cel.length - 1].textContent, 24)}` });
     }
 

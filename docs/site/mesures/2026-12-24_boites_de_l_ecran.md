@@ -63,9 +63,24 @@ La mesure de l'étape 4 (chaque fenêtre de calcul, cinq largeurs, 530 tableaux)
 fenêtre, dans 13 modules, la colonne TAUX 85 fois : 70 à 1 024 px, 20 à 1 180, 18 à 820, 5 à 1 280. La première ligne ci-dessus dit la
 même chose, colonne par colonne, sur tous les tableaux de l'écran.
 
-## Après : 0
+## Après : 0 sur chaque écran, ou corrigé depuis son dernier relevé
 
-@APRES@
+Chaque écran a été relu pendant la correction, jusqu'à 0. Le dernier relevé de chacun, et sur quel état du code :
+
+| Écrans | Relevé | Largeurs | Fautes |
+|---|---|---|---|
+| cornières ; fondations de grue | 24/12, b54ae49 et b1768f5 | 1 024 et 390 | 0 |
+| maturité du béton ; armatures ; les trois bibliothèques | 24/12, ce44774 | les six | 0 |
+| poutre ; dalle | 24/12, ce44774 | les six | 3, à 1 280 : un nom d'un seul mot coupé net dans son champ. Corrigé (bf88d4b) |
+| accueil, projets, équipe, paramètres | 24/12, ce44774 | les six | 16, à 390 : les cartes de « Reprendre », rangées en colonnes, que le bloc prenait pour un panneau. Règle du bloc précisée (540f924) |
+| soudures ; SAF ; flambement ; plancher ; taux d'armature ; enrobage ; données du béton | 23/12, b303baa | les six | 0 |
+| prix des grues | 23/12, b303baa | les six | 4, à 1 280 : une colonne de la base, 6 px. Corrigé (dd4b6e5) |
+| garde-corps ; bois ; rigidité du sol ; catalogue ; choix de profilé | 23/12, df8ad8b et c7df665 | les six | 0 |
+| assemblages | 23/12, df8ad8b | les six | 1, à 390 : un bouton de la visserie. Corrigé (c7df665) |
+
+Reste à relire, sur le code réuni de l'étape 5 (la police livrée change les largeurs) : tout le bloc, une fois.
+
+À 320 px (mesuré, non bloquant ; treize modules et les bibliothèques) : 0 à 7 fautes chacun ; 22 sur les pages communes.
 
 ## Ce qui a été corrigé, à la source commune d'abord
 
@@ -92,7 +107,12 @@ les bibliothèques, l'indice d'un symbole se détachait de sa lettre dans le lib
 
 ## Rien n'a disparu, aucun calcul n'a changé
 
-@PREUVES@
+- **Le contenu et les gestes** : les photos de référence (`tests/test_reference_refonte.py` : 348 cas, 20 modules — les messages, le
+  résultat, chaque fenêtre de calcul, chaque champ, chaque action, les nombres de chaque vue, l'état de la note). 17 modules, 307 cas :
+  identiques à l'avant, sans un regel. Deux refaites, un seul écart chacune : l'enrobage (9 cas : « XD3/XS3 » a une place de coupure),
+  les cornières (18 cas : les titres de la fenêtre « efforts », remis au-dessus de leur colonne). Le générateur SAF : @SAF@.
+- **Les calculs, les notes PDF** : aucun fichier qui calcule ni aucun fichier qui écrit une note n'a changé ; de `api_web/commun.py`, les
+  notes n'emploient que des fonctions restées telles quelles.
 
 ## Le temps
 
@@ -101,4 +121,18 @@ Pas mesuré : la machine était partagée entre une dizaine de travaux. L'observ
 
 ## Chaque compte rougit quand on remet le défaut (copie détachée)
 
-@MUTATIONS@
+| Le défaut remis | Où | Le compte qui rougit |
+|---|---|---|
+| le tableau de calcul ne se replie plus (la règle d'avant) | cornières, 1 024 | colonnes, 3 |
+| la grille des fondations garde 210 px au nom | prix des grues, 390 | colonnes, 1 |
+| la table des fiches garde ses quatre colonnes | plancher, 390 | colonnes, 1 |
+| une comparaison du résultat finit par « … » | cornières, 390 | étiquettes, 13 |
+| les points d'un nom avalent « vous » | équipe, 390 | étiquettes, 1 |
+| la vue choisie reste hors de sa bande | garde-corps, 390 | étiquettes, 5 |
+| un menu au long libellé redevient un menu ordinaire | fondations de grue, 390 | champs, 1 |
+| le menu « Affichage » poussé hors de l'écran | bibliothèque Acier, 390 | boîtes, 2 |
+| une pastille qui ne se replie pas fait défiler le volet | soudures, 1 024 | boîtes, 1 |
+| le résultat sans marge | prix des grues, 390 | bords, 3 |
+| l'observateur (`veillerBoites`) retiré | catalogue, 390 | capitales, 7 |
+| un cadre qui défile ne le montre plus | garde-corps, 1 024 | muets, 1 |
+@MUTATIONS_F@
