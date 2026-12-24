@@ -49,7 +49,8 @@ l'EN 1992-4.
 3. **Résistance, niveau 1 — le verdict** : capacités uniaxiales `Mx,Rd(N)`,
    `My,Rd(N)` au modèle de la **Table 6.7** (EC3 §6.2.8.3 : résultante
    comprimée au centre de la bande de la paroi comprimée, tiges opposées à
-   leur résistance ou en équilibre), puis interaction **linéaire**
+   leur résistance ou en équilibre ; arrachement au-delà de ce qu'elles
+   retiennent : tiges des deux côtés tendues), puis interaction **linéaire**
    `|Mx|/Mx,Rd + |My|/My,Rd ≤ 1` — conservative parce que le domaine
    résistant est convexe (théorème statique).
 4. **Résistance, niveau 2 — information** : le domaine **exact** `(Mx, My)`

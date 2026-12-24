@@ -21,6 +21,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1992-4 § 7.2.1.6
   souleve      un pied soulevé avec un petit moment a son équilibre : toutes les tiges tirent
                équilibre ; EN 1992-4 section 6
+  deux_cotes   niveau 1 : les tiges des deux côtés tendues, quand une rangée ne retient plus l'arrachement
+               EN 1993-1-8 § 6.2.8.3, Tableau 6.7
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -716,8 +718,57 @@ def ch_souleve():
         f"{vide['iter']} ; {ligne['ok']} {ligne['T']} {ligne['C']}")
 
 
+# =====================================================================================================================
+def ch_deux_cotes():
+    """À la main (défaut : quatre tiges à (±200 ; ±200), FT,Rd = 176,0 kN par tige, N = −400 kN, Mx = 5 kNm) : la rangée la plus
+    chargée porte 400/2 + 5/0,4 = 212,5 kN pour 352,0 : 0,604. Au plus grand moment, elle est à 352,0 et l'autre à 400 − 352 = 48 :
+    M,Rd = (352 − 48)·0,2 = 60,8 kNm (0 avant : « > 999 % », « aucune épaisseur ne suffit »). Tableau 6.7, deux côtés tendus."""
+    print("\n=== deux_cotes : niveau 1, les tiges des deux côtés tendues ===")
+    d = dict(NU, My_Ed=0)
+    A = complet(N_Ed=-400, Mx_Ed=5, **d)
+    F = A.FtRd[0] / 1e3
+    M = (2 * F - (400 - 2 * F)) * 0.2
+    P = A.plaque
+    tS = math.sqrt(4 * 212.5e3 * (55 - 0.8 * 8 * S2) / ((300 + 2 * (55 - 0.8 * 8 * S2)) * 345))
+    chk("N = −400, Mx = 5 : Mx,Rd = (352 − 48)·0,2 = 60,8 kNm, tiges à 0,604, 13,5 mm pour le niveau 1 et le tronçon en T, 17,0 mm pour "
+        "la section au nu des tiges de coin ; pied vérifié",
+        pres(A.MRd1["x+"], M, 1e-9) and pres(M, 60.8, 2e-3) and pres(A.ck["pt"].eta, 212.5 / (2 * F), 1e-9) and pres(A.ck["pt"].eta, 0.604, 1e-3)
+        and pres(max(P["t_M"], P["t_T"], P["t_c"], P["t_N"]), 13.5, 5e-3) and pres(P["t_req"], tS, 1e-3) and pres(tS, 17.0, 2e-3) and A.verified
+        and A.branche1["x+"] == EQ.DEUX_COTES, f"{A.MRd1} {A.eta_max} {P} {tS}")
+    s = lambda N, Mx: complet(N_Ed=N, Mx_Ed=Mx, **d)  # noqa: E731
+    t = {(N, Mx): s(N, Mx) for N, Mx in ((-351, 5), (-353, 5), (-400, 0), (-400, 0.01), (-350, 0), (-350, 0.01))}
+    chk("pas de saut : du taux entre N = −351 et −353, ni entre Mx = 0 et 0,01 ; de l'épaisseur requise non plus (12,3 → 24,9 mm avant)",
+        abs(t[-351, 5].eta_max - t[-353, 5].eta_max) < 0.005 and all(abs(t[N, 0].eta_max - t[N, 0.01].eta_max) < 1e-3
+                                                                    and abs(t[N, 0].plaque["t_req"] - t[N, 0.01].plaque["t_req"]) < 0.05
+                                                                    for N in (-400, -350)), str({k: (R.eta_max, R.plaque["t_req"]) for k, R in t.items()}))
+    rnd, haut, bas, sauts = random.Random(23), [], [], []
+    for _ in range(300):
+        n = rnd.choice([2, 3, 4])
+        w = rnd.choice([200, 300, 420, 600])
+        ys = [-w / 2 + k * w / (n - 1) for k in range(n)]
+        tiges = [(x, y) for x in (-150, 150) for y in ys]
+        par_rang = {y: rnd.choice([80e3, 120e3, 176e3]) for y in ys} if rnd.random() < 0.4 else dict.fromkeys(ys, rnd.choice([80e3, 120e3, 176e3]))
+        Ft = [par_rang[y] for _x, y in tiges]
+        rects = [(-150, w / 2 - 80, 150, w / 2 - 20), (-150, 20 - w / 2, 150, 80 - w / 2)]
+        zC, FC = w / 2 - 50, 20 * 300 * 60
+        S, q = sum(Ft), rnd.random() * 1.05
+        M1, br = EQ.capacite_niveau1((0, 1), zC, FC, tiges, Ft, -q * S)
+        p2 = EQ.capacite_direction(rects, tiges, Ft, -q * S, 20.0, 0.0)
+        M2 = max(0.0, p2["Mx"]) if p2 else 0.0
+        if M1 > M2 * (1 + 1e-6) + 1.0:
+            haut.append((q, n, w, M1 / 1e6, M2 / 1e6))
+        if len(set(Ft)) == 1 and (M1 <= 0) != (q >= 1 - 1e-12):
+            bas.append((q, n, w, M1 / 1e6, br))
+        dM = EQ.capacite_niveau1((0, 1), zC, FC, tiges, Ft, -q * S - 10.0)[0] - M1
+        if abs(dM) > 10.0 * (zC + w / 2) + 1.0 and 0 < q < 1 - 1e-6:
+            sauts.append((q, n, w, dM))
+    chk("300 grilles de deux à quatre rangées, arrachement de 0 à 105 % de la somme des tiges : le niveau 1 ne dépasse jamais le domaine "
+        "exact ; il ne tombe à 0 que quand toutes les tiges ne suffisent plus ; il ne saute pas (10 N de plus : moins de 10 N·bras)",
+        not haut and not bas and not sauts, f"{haut[:2]} {bas[:2]} {sauts[:2]}")
+
+
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
-             "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve}
+             "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

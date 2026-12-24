@@ -31,6 +31,7 @@ import math
 from .geometrie import clip, moments
 
 TWO_PI = 2 * math.pi
+DEUX_COTES = "tiges des deux côtés tendues"          # la branche du niveau 1, nommée aussi par la note
 
 
 # ------------------------------------------------------------ élastique
@@ -313,12 +314,28 @@ def capacite_direction(rects, tiges, FtRd, N, fjd, phi, n=180):
 
 
 # --------------------------------------------------------------- niveau 1
+def deux_cotes(proj, FtRd, F):
+    """Toutes les tiges tirent, sans contact : la traction de chacune (N) quand la
+    somme vaut ``F``, pour le plus grand moment — les plus opposées au côté
+    comprimé d'abord, à leur résistance, le reste sur les suivantes. ``proj`` :
+    la position de chaque tige vers le côté comprimé. None : elles ne suffisent
+    pas."""
+    T, reste = [0.0] * len(proj), F
+    for i in sorted(range(len(proj)), key=lambda i: proj[i]):
+        T[i] = min(reste, FtRd[i])
+        reste -= T[i]
+    return T if reste <= 1e-9 * F else None
+
+
 def capacite_niveau1(sens, zC, FC_Rd, tiges, FtRd, N):
     """Capacité uniaxiale au modèle de la Table 6.7 (EN 1993-1-8 §6.2.8.3),
     généralisé à plusieurs rangées : résultante comprimée au centre de la
     bande comprimée (bras ``zC``, résistance ``FC_Rd``), tiges du côté opposé
     réparties linéairement depuis ce centre, la plus éloignée plafonnée à sa
-    résistance ; si N > FC,Rd, les deux parois comprimées se partagent N.
+    résistance ; si N > FC,Rd, les deux parois comprimées se partagent N ; si
+    l'arrachement dépasse ce que retient le côté opposé, les tiges des deux
+    côtés tirent (``deux_cotes`` : le cas du tableau que le modèle ignorait
+    jusqu'au 24/12/2026, M_Rd = 0), sans dépasser le moment du bord de ce cas.
     ``sens`` = (nx, ny) du côté comprimé. Retourne ``(M_Rd, branche)`` en N·mm."""
     nx, ny = sens
     proj = [nx * x + ny * y for (x, y) in tiges]
@@ -336,7 +353,10 @@ def capacite_niveau1(sens, zC, FC_Rd, tiges, FtRd, N):
         lam_max = 1.0 if S_T <= 0 else min(1.0, (FC_Rd - N) / S_T)
         lam_min = 0.0 if N >= 0 else (float("inf") if S_T <= 0 else -N / S_T)
         if lam_min > lam_max + 1e-12:
-            return 0.0, "tiges insuffisantes pour le soulèvement"
+            T = deux_cotes(proj, FtRd, -N)
+            if T is None:
+                return 0.0, "tiges insuffisantes pour le soulèvement"
+            return max(0.0, min(M_T, -sum(t * p for t, p in zip(T, proj)))), DEUX_COTES
         lam = lam_max
         M = (N + lam * S_T) * zC + lam * M_T
         return M, ("tiges à leur résistance" if lam >= 1 - 1e-9 else "béton comprimé (une paroi)")

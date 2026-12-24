@@ -24,7 +24,7 @@ coefficients partiels.
 |---|---|---|---|
 | fjd, bande c, aire efficace | `composants.beton_comprime`, `c_bande`, `geometrie.aire_efficace` | Ac0 = platine, Ac1 concentrique limitée par le massif, 3·Ac0 et la hauteur (2:1) ; union exacte de rectangles | EN 1993-1-8 §6.2.5 (6.4)–(6.6) ; EN 1992-1-1 §6.7 (6.63) |
 | Répartition | `equilibre.elastique` | platine rigide, lit sans traction sur Aeff (kc = E·k13/(beff·leff)), tiges tendues (kb = E·As/Lb par tige, 0,8 fois avec effet de levier : la moitié de E·k16, section 11.2), minimum d'une énergie convexe (Newton, section 11.9) + intégrales de Green | EN 1992-4 section 6 ; EN 1993-1-8 §6.3.4 |
-| Résistance, niveau 1 | `equilibre.capacite_niveau1` | résultante au centre de la bande comprimée, tiges opposées linéaires plafonnées, interaction linéaire des deux axes | EN 1993-1-8 §6.2.8.3 (Table 6.7) ; convexité |
+| Résistance, niveau 1 | `equilibre.capacite_niveau1` | résultante au centre de la bande comprimée, tiges opposées linéaires plafonnées ; arrachement au-delà : tiges des deux côtés tendues (section 11.10) ; interaction linéaire des deux axes | EN 1993-1-8 §6.2.8.3 (Table 6.7) ; convexité |
 | Résistance, niveau 2 | `equilibre.domaine`, `capacite_direction` | bloc fjd, tiges du côté tendu à leur résistance (champ extrémal → frontière convexe), balayage de l'axe neutre | théorème statique — **modèle d'ingénieur** |
 | Platine comprimée | moteur, `pc` | moment élastique du débord sous la répartition réelle, ≤ tp²·fy/(6·γM0) | §6.2.5 (élastique par construction) |
 | Platine tendue | `composants.tstub_rangee` | longueurs efficaces par tige (convention demi-longueur des tableaux), modes 1-2-3, Lb* | §6.2.4, Tableau 6.2, 6.4, 6.6 |
@@ -505,3 +505,22 @@ linéaire : aucun équilibre inventé ; un seul refus sur 213 où des forces de 
 
 **Contrôle.** Les deux états à la main ; 200 pieds arrachés au hasard, dans les deux modes : contact et tiges rendent N, Mx et My
 à 10⁻⁶, et `T = |N|/4 ± M/(2·w)` quand la platine est décollée.
+
+### 11.10 Niveau 1 : les deux rangées tendues
+
+**Avant.** Dès que l'arrachement dépassait ce que retient la rangée opposée au moment, le niveau 1 rendait `M,Rd = 0` :
+« > 999 % », « aucune épaisseur ne suffit », alors que le Tableau 6.7 a ce cas. N = −400 kN avec Mx = 0 passait à 56,8 %, avec
+Mx = 0,01 kNm était refusé.
+
+**Règle.** Quand N < −ΣFt,Rd du côté opposé, les tiges des deux côtés tirent, sans contact : les plus opposées au moment à leur
+résistance, le reste sur les suivantes, `M,Rd = ΣT·bras` ; 0 seulement quand toutes les tiges ne suffisent plus. Avec quatre
+rangées, `M,Rd` ne dépasse pas sa valeur au bord du cas (où les rangées intermédiaires ne sont comptées qu'en partie) : pas de
+saut, et la capacité ne remonte pas quand l'arrachement grandit. L'épaisseur `tM` suit la même fonction.
+
+**Clause.** EN 1993-1-8 § 6.2.8.3, Tableau 6.7 (côté gauche et côté droit en traction).
+
+**Effet mesuré.** Défaut, N = −400, Mx = 5 : `Mx,Rd` 0 → 60,8 kNm (niveau 2 : 60,9), refusé → tiges à 60,4 %, épaisseur requise
+infinie → 13,5 mm pour ces critères (17,0 mm pour la section au nu des tiges de coin, § 11.1).
+
+**Contrôle.** L'état à la main ; pas de saut du taux ni de l'épaisseur entre N = −351 et −353, ni entre Mx = 0 et 0,01 ; 300
+grilles au hasard : jamais au-dessus du domaine exact.

@@ -25,6 +25,7 @@ from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Limite, Sub, SubFixe, Texte, valeur
 from acier.assemblages import developpement_briques as B
 from . import developpement_tiges as TG
+from . import equilibre as EQ
 from .composants import segments_cordons
 from .moteur import TP_MIN, TP_MAX
 from acier.assemblages import ed_saisi as ES
@@ -37,6 +38,48 @@ def _dir(R):
     """Les deux directions du niveau 1 (``moteur.compute`` : kx, ky) et leurs moments."""
     u = R.u
     return (("x+" if u.Mx_Ed >= 0 else "x-", "x", u.Mx_Ed), ("y+" if u.My_Ed >= 0 else "y-", "y", u.My_Ed))
+
+
+def _deux_cotes(R, proj, a, w, M_T, M):
+    """Les lignes de M,Rd quand les tiges des deux côtés tirent (``equilibre.deux_cotes``) : la traction de chaque rangée, de la
+    plus opposée au moment à la plus proche, et leur moment autour de l'axe ; ``w`` : l'entraxe des rangées extrêmes."""
+    T, rangs = EQ.deux_cotes(proj, R.FtRd, -R.u.N_Ed * 1e3), {}
+    for i, p in enumerate(proj):
+        rangs.setdefault(round(p, 6), []).append(i)
+    lignes = [Texte("Arrachement au-delà de ce que retient le côté opposé au moment : les tiges des deux côtés tirent, les plus "
+                    "opposées à leur résistance, les autres pour le reste")]
+    vals, termes, avant = {}, [], {}
+    for j, p in enumerate(sorted(rangs), 1):
+        ids, q = rangs[p], str(j)
+        Tj, Fj = sum(T[i] for i in ids), [R.FtRd[i] for i in ids]
+        if Tj <= 1e-6:
+            break
+        s = "T" + q + "," + a
+        if Tj >= sum(Fj) - 1e-6 and len({round(f, 6) for f in Fj}) == 1:
+            lignes.append(Sub(s, "n*F", dict(n=("n", len(ids)), F=("Ft,Rd", kn(Fj[0]))), kn(Tj), "kN"))
+        elif Tj >= sum(Fj) - 1e-6:
+            lignes.append(Texte(s + " = " + D.fmt(kn(Tj)) + " kN (somme des Ft,Rd des tiges de la rangée, inégales)"))
+        else:
+            lignes.append(Sub(s, " - ".join(["abs(N)"] + list(avant)), dict(N=("NEd", R.u.N_Ed), **avant), kn(Tj), "kN"))
+        avant["T" + q] = vals["T" + q] = (s, kn(Tj))
+        if abs(p) > 1e-9:
+            vals["z" + q] = ("z" + q + "," + a, abs(p))
+            termes.append((" + " if p < 0 else " - ") + "T" + q + "*z" + q)
+        else:
+            del vals["T" + q]
+    if len(rangs) == 2:
+        lignes.append(Sub("z1," + a, "w/2", dict(w=w), vals["z1"][1], "mm"))
+        if "z2" in vals:
+            vals["z2"] = ("z1," + a, vals["z1"][1])
+    else:
+        lignes.append(Texte("z : la distance de chaque rangée à l'axe"))
+    M_L = -sum(t * p for t, p in zip(T, proj)) / 1e6
+    f = "(" + "".join(termes).strip(" +") + ")/1000"
+    if M_L <= M_T / 1e6 + 1e-9:
+        return lignes + [Sub("M" + a + ",Rd", f, vals, M, "kNm")]
+    return lignes + [Sub("M1," + a, f, vals, M_L, "kNm"),
+                     Texte("sans dépasser le moment quand le côté opposé retient seul l'arrachement (tiges réparties linéairement "
+                           "depuis zC) : M" + a + ",Rd = " + D.fmt(M) + " kNm")]
 
 
 def _niveau1(R, k, a):
@@ -88,6 +131,8 @@ def _niveau1(R, k, a):
         lignes.append(Sub("M" + sym, "F*z/1000 + l*MT", dict(F=fc, z=zc, l=("λ" + a, lam), MT=mt), M, "kNm"))
     elif br == "béton comprimé (deux parois)":
         lignes.append(Sub("M" + sym, "(2*F - N)*z/1000", dict(F=fc, N=("NEd", N), z=zc), M, "kNm"))
+    elif br == EQ.DEUX_COTES and M > 0:
+        lignes += _deux_cotes(R, proj, a, ("wy", u.w_y) if a == "x" else ("wx", u.w_x), M_T, M)
     else:
         lignes.append(Texte(br + " : M" + sym + " = 0"))
     return lignes

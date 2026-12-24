@@ -507,7 +507,9 @@ def compute(u0=None, materiau=None):
     ck("fc1", "Pied", "Flexion composée N + Mx + My — niveau 1 : interaction linéaire des capacités "
        "uniaxiales (modèle Table 6.7)", eta1, 1.0, "-", REF_67, "EC + INT", True,
        "|Mx|/Mx,Rd(N) + |My|/My,Rd(N) ≤ 1 ; Mx,Rd, My,Rd : résultante comprimée au centre de la bande de la "
-       "paroi comprimée, tiges opposées réparties linéairement, plafonnées ; N seul : N ≤ fjd·Aeff",
+       "paroi comprimée, tiges opposées réparties linéairement, plafonnées"
+       + (" — arrachement au-delà de ce qu'elles retiennent : tiges des deux côtés tendues"
+          if M_res > 1e-6 and EQ.DEUX_COTES in (R.branche1[kx], R.branche1[ky]) else "") + " ; N seul : N ≤ fjd·Aeff",
        f"Mx,Rd = {F(R.MRd1[kx], 1)} kNm ({R.branche1[kx]}) ; My,Rd = {F(R.MRd1[ky], 1)} kNm "
        f"({R.branche1[ky]}) ; zC = {F(R.zC.get(kx, 0), 0)} / {F(R.zC.get(ky, 0), 0)} mm ; "
        f"FC,Rd = {F(R.FC_Rd.get(kx, 0) / 1e3, 0)} / {F(R.FC_Rd.get(ky, 0) / 1e3, 0)} kN", 1)
