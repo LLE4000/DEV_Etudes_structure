@@ -463,3 +463,14 @@ ce que l'attache DIT ; aucun taux ne change ci-dessous. Tests : `tests/test_asse
 | **B14** | fenêtres de calcul : les facteurs | βLf manquait au groupe des platines (`0,8·n·Fv,Rd`) et au groupe P des cornières (`krot·Fv,Rd`) ; en catégorie B, l'effort du glissement s'écrivait déjà réduit, sans kser | tout facteur dont dépend une ligne y est écrit avec sa valeur : `βLf`, `krot`, `ks`, `μ`, `kser` et l'effort de l'ELU (`frottement.formule`, `frottement.valeurs` ; `sci.groupe_boulons` nomme βLf) | 6 rangées M12 à 90 mm : 0,8 × 12 × 0,8875 × 32,37 = 275,8 kN ; plat, catégorie B : 0,7 × 56,37 = 39,46 kN |
 | **B15** | plats d'âme à UNE FILE sous `NEd` (ELU, les deux signes) | « conforme » ; le registre ne justifiait l'absence de plafond qu'à deux files | le calcul ne change pas (SCI P358) ; quand le plafond du §3.6.1(10) ferait dépasser 100 % : « À VÉRIFIER (une seule file sous NEd : 115,7 % avec le plafond du §3.6.1(10)) » (`une_rangee.raison_file`) ; le prédimensionnement ne propose pas une telle solution | IPE 300 S355, 3 × 1 M20, `NEd` = ± 265 kN : « conforme » 98,5 % → « à vérifier », 98,5 % |
 | **B16** | les six, catégorie C : trou plus grand que le trou surdimensionné de l'EN 1090-2 | « conforme », sans un mot | la réserve des catégories A et B : « À VÉRIFIER (trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable (§3.6.1(4))) » | cornières sur poteau, M20 dans 30 mm : « conforme » 29,8 % → « à vérifier », 29,8 % |
+
+### 10.5 À la réunion des attaches, des éclisses et du pied (24/12/2026)
+
+Aucun taux ne change. Tests : `tests/test_assemblages_boulons.py` § 6, `tests/test_eclisses_moteur.py` § 31.
+
+| N° | Où | Avant | Après |
+|---|---|---|---|
+| **B17** | l'épaisseur et la largeur d'un plat ou d'une platine (`tp`, `bp`), au pied aussi `lp`, `hef` et `hc`, à 0 ou négatives | aux quatre attaches, 0 était admis : « non conforme », sans nommer le champ ; au pied, une cote négative demandait une valeur « positive ou nulle », alors que 0 y est refusé | le même mot partout, avec le nom du champ : « une valeur strictement positive est attendue », à la saisie et à la relecture d'une note (`api_web/assemblages.py`, `POSITIVES`) |
+| **B18** | joint par éclisses, catégories B et C : μ entre 0,5 et 1 | admis sans un mot | l'avis du B8, « essais à fournir » (`frottement.py`) |
+
+Le joint par éclisses prend aussi dans `une_rangee.py` le facteur 1,5 et les mots du §3.6.1(10), qu'il recopiait.
