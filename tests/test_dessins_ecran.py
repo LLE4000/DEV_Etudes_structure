@@ -7,6 +7,8 @@
 2. LA TAILLE : aucun texte sous 9 px, au PC, à la tablette et au téléphone, sur chaque dessin des cas de référence et des cas
    construits (tests/etats_dessins_ecran.py), ceux des fenêtres de calcul et des cadres compris ; les cas construits sont acceptés par
    le moteur.
+   LES BOÎTES DES LETTRES (tests/boites_dessin.py) : chaque texte de chaque composition, à sa place — aucun n'en touche un autre, ne sort
+   du dessin, n'est couvert par une forme peinte après lui.
 3. LES COMPOSITIONS d'un dessin : le même dessin (les mêmes pièces cliquables, les mêmes cotes), des identifiants à elles, chaque
    motif trouvé dans la sienne ; la vignette n'en garde qu'une.
 4. LES CAS QUI ONT COÛTÉ : la poutre continue 8 + 2 m (« R_B » sur « R_C »), le gousset par défaut (le taux sur le nom de la charge),
@@ -17,18 +19,18 @@
     /usr/bin/python3.12 tests/test_dessins_ecran.py bois sol        (la section 2 et la section 3 sur ces modules)
 
 Les dessins partagés avec une note (cornière, assemblages, garde-corps, plancher) tiennent leur taille par ``acier/etiquettes.py`` et
-``plancher/charges/dessin.py`` (part E2 de la même étape) : absents, ces modules sont dits et sautés à la section 2."""
+``plancher/charges/dessin.py``, la carte du Générateur SAF ses étiquettes par ``api_web/dessin_saf.Etiquettes`` (part E2 de la même étape) :
+absents, ces modules sont dits et sautés à la section 2."""
 import json
 import os
 import re
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
-from html.parser import HTMLParser
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
 
+import boites_dessin as BD  # noqa: E402
 import compositions_dessin as CD  # noqa: E402
 import etats_dessins_ecran as ETATS  # noqa: E402
 from acier.soudures import schemas as SCH  # noqa: E402
@@ -38,6 +40,7 @@ from api_web import dessin_biblio_enrobage as DBE  # noqa: E402
 from api_web import dessin_formats as DF  # noqa: E402
 from api_web import dessin_kit as DK  # noqa: E402
 from api_web import dessin_plancher as DP  # noqa: E402
+from api_web import dessin_saf as DSAF  # noqa: E402
 from api_web import soudures_dessin as SD  # noqa: E402
 from outils_notes import juge_dessins as JN  # noqa: E402
 from rdm import placement as PL  # noqa: E402
@@ -154,50 +157,6 @@ def serrees(svgs):
     return ko
 
 
-class _Lecteur(HTMLParser):
-    """Un dessin se lit comme la page le lit : du HTML (« & » seul, « data-sd-g » sans valeur) ; ses balises doivent se fermer."""
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.racine, self.pile = None, []
-
-    def handle_starttag(self, balise, attributs):
-        if self.racine is not None and not self.pile:
-            raise ValueError(f"<{balise}> après la fin du dessin")
-        e = ET.Element(balise, {k: v or "" for k, v in attributs})
-        if self.pile:
-            self.pile[-1].append(e)
-        else:
-            self.racine = e
-        self.pile.append(e)
-
-    def handle_startendtag(self, balise, attributs):
-        self.handle_starttag(balise, attributs)
-        self.pile.pop()
-
-    def handle_endtag(self, balise):
-        if not self.pile or self.pile[-1].tag != balise:
-            raise ValueError(f"</{balise}> ne ferme pas <{self.pile[-1].tag if self.pile else '?'}>")
-        self.pile.pop()
-
-    def handle_data(self, texte):
-        if self.pile:
-            e = self.pile[-1]
-            if len(e):
-                e[-1].tail = (e[-1].tail or "") + texte
-            else:
-                e.text = (e.text or "") + texte
-
-
-def _arbre(svg):
-    x = _Lecteur()
-    x.feed(svg)
-    x.close()
-    if x.racine is None or x.pile:
-        raise ValueError(f"dessin sans fin : <{x.pile[-1].tag if x.pile else '?'}> reste ouvert")
-    return x.racine
-
-
 def tailles(svg, places=None):
     """[(px, texte)] de chaque texte de chaque composition, à sa place la plus serrée (``places`` : { composition : ses places }, hors de
     la toile). Une taille donnée par la feuille de style de la page (les bibliothèques) n'est pas lue ici."""
@@ -216,12 +175,23 @@ def tailles(svg, places=None):
                 return
             for c in e:
                 va(c, fs)
-        va(_arbre(morceau), None)
+        va(BD.arbre(morceau), None)
     return out
 
 
 def petits(svg, seuil=DF.PETIT - 0.05, places=None):
     return sorted({(round(px, 1), t) for px, t in tailles(svg, places) if px < seuil})
+
+
+def genes(svg, places=None, vus={}):
+    """[ce que le juge des boîtes trouve] dans chaque composition d'un dessin, à ses places ; un même dessin n'est jugé qu'une fois."""
+    out = []
+    for p, morceau in compositions(svg) if places is None else [(places[n], m) for n, m in CD.compositions(svg).items()]:
+        cle = (re.sub(r'id="[^"]*"|url\(#[^)]*\)', "", morceau), tuple(p))
+        if cle not in vus:
+            vus[cle] = BD.juger(morceau, p)
+        out += vus[cle]
+    return out
 
 
 def hors_toile(rep):
@@ -324,10 +294,18 @@ def main(modules):
             print(f"..   {cle} : {len(l)} dessins, {len(faux)} textes sous 9 px — la composition attend la part E2 (acier/etiquettes.py, plancher/charges/dessin.py)")
         else:
             chk(f"{cle} : aucun texte sous 9 px, au PC, à la tablette, au téléphone ({len(l)} dessins)", not faux, faux[:10])
+            faux = sorted({f"{n} : {f}" for n, s, places in (toiles if cle == "soudures" else [(n, s, None) for n, s in l]) for f in genes(s, places)})
+            dit = f"{cle} : aucun texte n'en touche un autre, ne sort du dessin, n'est couvert — les boîtes des lettres, chaque composition à sa place"
+            if cle == "saf" and not hasattr(DSAF, "Etiquettes"):
+                print(f"..   {dit} : {len(faux)} — les étiquettes de la carte attendent la part E2 (api_web/dessin_saf.py)")
+            else:
+                chk(dit, not faux, "\n".join(faux[:12]))
         hors = ailleurs.get(cle, {})
         if hors:
             faux = [f"{n} : « {t} » {px} px" for s, (n, places) in hors.items() for px, t in petits(s, places=places)[:2]]
             chk(f"{cle} : aucun texte sous 9 px dans un dessin d'une fenêtre ou d'un cadre ({len(hors)} dessins)", not faux, faux[:10])
+            faux = sorted({f"{n} : {f}" for s, (n, places) in hors.items() for f in genes(s, places)})
+            chk(f"{cle} : … ni aucun texte qui en touche un autre, sorte du dessin ou soit couvert", not faux, "\n".join(faux[:12]))
             l = l + [(n, s) for s, (n, _p) in hors.items()]
         mal = [f"{n} : {'; '.join(m)}" for n, s in l for m in [mal_composees(s)] if m]
         chk(f"{cle} : les compositions d'un dessin portent les mêmes pièces, des identifiants à elles", not mal, mal[:6])
@@ -339,7 +317,7 @@ def main(modules):
     for s, v in zip(tous, vus):
         try:
             for morceau in freres(v):
-                _arbre(morceau)
+                BD.arbre(morceau)
         except ValueError as e:
             mal.append(f"{e} : {v[:90]}")
             continue
@@ -366,6 +344,9 @@ def main(modules):
     chk("mutation : le seuil du téléphone déplacé dans la feuille de style du dessin → rouge", bool(copies(style=DF.STYLE.replace("480px", "400px"))))
     s = next(x for x in tous if 'class="dx' in x[:200])
     chk("mutation : les textes de la composition du téléphone à 80 % → rouge", bool(petits(rapetisser(s, 0.8))), "aucun texte sous 9 px")
+    large = CD.compositions(s)["l"]
+    for nom, faute in fautives(large).items():
+        chk(f"mutation : {nom} → rouge (les boîtes des lettres)", bool(BD.juger(faute, DF.PC)) and not BD.juger(large, DF.PC), BD.juger(large, DF.PC)[:3])
     chk("mutation : la composition du PC servie au téléphone (celle d'avant l'étape 5) → rouge", bool(petits(servir_large(tous))), "aucun texte sous 9 px")
     chk("mutation : une cote cliquable retirée d'une composition → rouge", any(bool(mal_composees(sans_une_piece(x))) for x in tous if 'data-sel="' in x and 'class="dx' in x[:200]))
     libre, SCH._libre = SCH._libre, lambda prims, txt, fs, candidats: candidats[0]
@@ -379,6 +360,19 @@ def main(modules):
     finally:
         PL.Placeur.libre = placer
     chk("mutation : un identifiant commun à deux compositions → rouge", bool(mal_composees(s.replace('<svg class="dx-e"', '<svg id="commun" class="dx-e"').replace('<svg class="dx-l"', '<svg id="commun" class="dx-l"'))))
+
+
+def fautives(svg):
+    """{la faute : la composition où elle est faite} — sur son premier texte droit d'au moins trois lettres."""
+    m = next(m for m in re.finditer(r"<text\b[^>]*>.*?</text>", svg, re.S) if "transform" not in m.group(0).split(">")[0]
+             and 'font-size="' in m.group(0).split(">")[0] and len(re.sub(r"<[^>]*>", "", m.group(0)).strip()) > 2)
+    t = m.group(0)
+    corps = float(re.search(r'font-size="([\d.]+)"', t).group(1))
+    (x0, y0, x1, y1) = BD.relever(f'<svg viewBox="0 0 1 1">{t}</svg>')[0][0][3]
+    pousse = lambda dx: t.replace("<text", f'<text transform="translate({dx:.2f} 0)"', 1)      # noqa: E731
+    return {"un texte cloné et décalé de 0,3 em": svg[:m.end()] + pousse(0.3 * corps) + svg[m.end():],
+            "un fond blanc peint après un texte": svg[:m.end()] + f'<rect x="{x0:.2f}" y="{y0:.2f}" width="{(x1 - x0) / 2:.2f}" height="{y1 - y0:.2f}" fill="#ffffff"/>' + svg[m.end():],
+            "un texte poussé hors du dessin": svg[:m.start()] + pousse(-3e4) + svg[m.end():]}
 
 
 def rapetisser(svg, k):
@@ -427,7 +421,7 @@ def boites(svg, taille=0.0):
             return
         for c in e:
             va(c, dx, dy, fs)
-    va(_arbre(svg), 0.0, 0.0, taille)
+    va(BD.arbre(svg), 0.0, 0.0, taille)
     return out
 
 

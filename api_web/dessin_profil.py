@@ -258,7 +258,10 @@ def section(ident: str, nom: str, sous_titre: str, famille: str, dims: Dict[str,
     if fiche and a_droite:
         # à droite, l'une sous l'autre, centrées sur la hauteur du dessin
         textes = [f"x{t_}" for _xp, _yp, t_ in reperes] or ["x"]
-        xf = max(xr + 1.6 * u + max(largeur_ecran(t_, 4.2 * u) for t_ in textes), x1 + 12 * u) + 6 * u
+        # (le nom de la famille est plus large qu'un profilé haut et mince : il a sa place des deux côtés — « Poutrelles IPE · EN 10365… »
+        #  sortait de la feuille à gauche)
+        demi = largeur_ecran(sous_titre, 3.9 * u) / 2 + 1.5 * u
+        xf = max(xr + 7.6 * u + max(largeur_ecran(t_, 4.2 * u) for t_ in textes), x1 + 18 * u, xc + demi + 3 * u)
         dessin_bas = yb + (18 * u if efforts else 8 * u)
         h_tab = lambda n: (2.0 + 6.4 * (n + 1)) * u               # noqa: E731
         total = h_tab(len(dimensions)) + 5 * u + h_tab(len(proprietes))
@@ -266,7 +269,7 @@ def section(ident: str, nom: str, sous_titre: str, famille: str, dims: Dict[str,
         t1, h1 = _tableau(xf, yt_, "Dimensions", dimensions, u, petit)
         t2, h2 = _tableau(xf, yt_ + h1 + 5 * u, "Propriétés", proprietes, u, petit)
         g += [t1, t2]
-        gauche, droite, bas = xh - 8 * u, xf + 52 * u, max(dessin_bas, yt_ + h1 + 5 * u + h2 - 4 * u)
+        gauche, droite, bas = min(xh - 8 * u, xc - demi), xf + 52 * u, max(dessin_bas, yt_ + h1 + 5 * u + h2 - 4 * u)
     elif fiche:
         t1, h1 = _tableau(xf, yf, "Dimensions", dimensions, u, petit)
         t2, h2 = _tableau(xf + 62 * u, yf, "Propriétés", proprietes, u, petit)
