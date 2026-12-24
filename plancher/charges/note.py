@@ -39,6 +39,7 @@ from . import dessin as DS
 from . import ecriture as EC
 from . import etat as ET
 from . import methode as ME
+from . import operations as OP
 from . import resistances as RS
 from . import verification as V
 from .peintre import peindre_svg
@@ -53,6 +54,7 @@ TYPES = {"hourdis": "Hourdis", "dalle": "Dalle coulée en place", "predalle": "P
 STATUTS = {"ok": ("CONFORME", "ok"), "attention": ("CONFORME · ATTENTION", "att"), "nok": ("NON CONFORME", "ko"),
            "refus": ("DONNÉES MANQUANTES", "mut")}
 HORS_PERIMETRE = ("HORS PÉRIMÈTRE", "mut")
+A_VERIFIER = ("À VÉRIFIER", "att")
 ETATS_H = {"poses": "posés", "clavetes": "clavetés", "chapes": "chapés"}
 _MANQUE = ("à renseigner", "non renseignée", "absente", "Donnée manquante")
 
@@ -63,6 +65,8 @@ def libelle_statut(res: Dict):
     hors du plancher, de sa filière, au-delà des étais…) dit « HORS PÉRIMÈTRE » (audit du 28/11/2026, PL-E14)."""
     if res["statut"] == "refus" and not any(m in (res.get("message") or "") for m in _MANQUE):
         return HORS_PERIMETRE
+    if res["statut"] != "nok" and res.get("a_verifier"):
+        return A_VERIFIER                # une ligne non vérifiée empêche de conclure : jamais « CONFORME »
     return STATUTS[res["statut"]]
 
 
@@ -542,12 +546,13 @@ class Note:
         elif res.get("gouverne"):
             g = res["gouverne"]
             txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.a_la_francaise(g['objet'])}. "
-                   + ("Le plancher porte les charges posées, avec les répartiteurs décrits." if res["statut"] != "nok" else
-                      "Le plancher ne porte pas les charges posées en l'état : répartiteur, filière, déplacement de l'engin ou "
-                      "réduction de charge à étudier."))
+                   + ("Le plancher ne porte pas les charges posées en l'état : répartiteur, filière, déplacement de l'engin ou "
+                      "réduction de charge à étudier." if res["statut"] == "nok" else
+                      "À vérifier avant de conclure — " + " ".join(ME.a_la_francaise(x) for x in OP.a_verifier(res)) if res.get("a_verifier") else
+                      "Le plancher porte les charges posées, avec les répartiteurs décrits."))
         else:
             txt = "Aucune charge posée."
-        nv = res.get("non_verifies") or []
+        nv = [v for v in res.get("non_verifies") or [] if res["statut"] == "nok" or not v.get("a_verifier")]
         if nv:
             txt += f" {len(nv)} ligne(s) restent non vérifiées (paramètre à transcrire ou donnée absente) : la conformité est sous cette réserve."
         lignes = d.wrap(txt, S.f_b, 6.6, w - 16)
