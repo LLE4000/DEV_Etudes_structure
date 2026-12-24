@@ -195,7 +195,9 @@ def hors_plan(ch: Champ, etendue: float) -> Optional[Dict]:
         return None
     n = math.hypot(b, c)
     out = {"s0": s0, "b": b, "c": c, "axe_neutre": None, "vers_traction": None}
-    if n > 0.0:
+    if n * max(etendue, 1.0) > 1e-9 * abs(s0):
+        # (24/12/2026) un effort normal centré laisse, par l'arrondi, une flexion de 10⁻¹⁷ : elle n'a pas d'axe neutre (la note d'un tube
+        # refusé en traçait un à 10¹⁷ mm, et le nommait dans sa légende)
         X0, Y0 = -s0 * b / n ** 2, -s0 * c / n ** 2                # le point de l'axe neutre le plus proche de G
         tx, ty = -c / n, b / n
         gx, gy = ch.G
