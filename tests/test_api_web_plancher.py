@@ -368,7 +368,11 @@ chk("code couleur du site dans le plan : l'orange de l'écran d'origine (seuil 8
     and "#ffedd5" not in vues["plan"]["svg"].lower())
 chk("la méthode porte les textes PARTAGÉS (plancher/charges/methode.py), comme l'onglet de l'écran d'origine et la note",
     all(C.esc(s_["titre"]) in vues["methode"]["svg"] for s_ in MET.SECTIONS) and C.esc(MET.A_TRANSCRIRE[0]) in vues["methode"]["svg"])
-chk("le balayage dit les positions admissibles (phrase de l'écran d'origine)", "Positions admissibles" in vues["balayage"]["svg"] or "Aucune position" in vues["balayage"]["svg"])
+pts_ = OP.balayage(W.exemple("hourdis"), W.exemple("hourdis")["cas"][0], W._calculer(W.exemple("hourdis"), W.exemple("hourdis")["cas"][0])["res"], "E1")["balayage"]
+chk("le balayage dit les positions, la phrase partagée avec la note (ici les seules positions à vérifier : de 3,45 à 3,75 m, aucune admissible telle quelle)",
+    C.esc(OP.legende_balayage(pts_)) in vues["balayage"]["svg"]
+    and C.esc("Positions à vérifier du centre de l'engin : de 3,45 à 3,75 m par pas de 10 cm (4 positions sur 26) ; aucune n'est admissible telle quelle.") in vues["balayage"]["svg"],
+    OP.legende_balayage(pts_))
 
 # ------------------------------------------------------------------ 6. l'échappement, les cas, la relecture
 print("\n=== 6. Échappement, cas multiples, relecture ===")
