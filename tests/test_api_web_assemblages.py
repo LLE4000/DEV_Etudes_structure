@@ -648,6 +648,8 @@ chk("doubles cornières : la fenêtre Cornières porte la matrice aile A · aile
     "Cornières — aile A / aile B" in vol and all(f"{x['A']['Ed']} / {x['A']['Rd']}" in vol for x in mat if x["A"]))
 e = etat_de("platine_beton")
 A.modifier(e, ["v", "mode"], A.CONFIGS["platine_beton"].E.CHAMPS["mode"]["o"][1])        # la vérification complète
+# (24/12/2026, le harnais SUIT la raideur des tiges : sous Mx = 50, le défaut, le béton d'ancrage passe de 107,7 à 95,9 %)
+A.modifier(e, ["v", "Mx_Ed"], 55)
 Rp = r_de(e)
 cfg = A.pour(A.CONFIGS["platine_beton"], Rp)
 res = A.resultat(e)["resultat"]
@@ -655,7 +657,7 @@ anc = [x for x in RX_EL.findall(res) if x[2] == "Ancrages"]
 pire = cfg.S.pire_information(Rp)
 # (petits chantiers, 10/11/2026 : la ligne ne porte plus de taux — un « 108 % » gris sous « Conforme » se lisait comme un
 # dépassement ignoré ; elle dit « hors périmètre » et « hors verdict ») ; lot B (brief v12 § 19.1 point 4) : au-delà de
-# 100 %, le chiffre est dans le verdict « à vérifier : béton d'ancrage à 107,7 % » et la phrase d'information ne le redit
+# 100 %, le chiffre est dans le verdict « à vérifier : béton d'ancrage à 105,1 % » et la phrase d'information ne le redit
 # plus (le harnais suit : une seule fois à l'écran)
 chk("pied de poteau (périmètre EN 1993-1-8) : le béton d'ancrage EN 1992-4 est une ligne d'INFORMATION grise, « hors "
     "périmètre », « hors verdict » à la place du taux ; au-delà de 100 %, le verdict dit « à vérifier » et son chiffre, "
@@ -664,8 +666,8 @@ chk("pied de poteau (périmètre EN 1993-1-8) : le béton d'ancrage EN 1992-4 es
     and "hors périmètre" in res.split("Ancrages")[1][:200]
     # (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête — l'en-tête du bloc dit « À vérifier »,
     #  et le message « À vérifier — … » la nomme, une seule fois)
-    and "<b>À vérifier</b> — béton d&#x27;ancrage à 107,7 %" in res.replace("\u202f", " ").replace("\xa0", " ")
-    and len(re.findall(r"107,7", res)) == 1
+    and "<b>À vérifier</b> — béton d&#x27;ancrage à 105,1 %" in res.replace("\u202f", " ").replace("\xa0", " ")
+    and len(re.findall(r"105,1", res)) == 1
     and "en information, hors verdict" not in res
     and re.search(r'<span class="n">Vérifications</span><span class="e">À vérifier · ', res) is not None, anc)
 chk("doubles cornières : la répartition élastique par boulon (groupe S) est dans la fenêtre Boulons",
@@ -1113,7 +1115,8 @@ chk("p₁ = 48,4 mm = 2,2·d₀ (conforme pour le moteur, à 10⁻¹⁴ près) :
     R.dist_ok and geo[0] != "r" and "101" not in geo[1], geo)
 
 # (e) le cadre Données des trois attaches poutre–poutre = les champs que l'écran Streamlit montre (champ_visible), ni
-# plus ni moins — les deux ailes des cornières soudées cachaient le bloc BOULONS, que le moteur lit encore
+# plus ni moins. (24/12/2026, le harnais SUIT : des cornières soudées des deux côtés n'ont plus de bloc BOULONS, à aucun
+# écran — le moteur ne juge plus des boulons qui n'existent pas, tests/test_assemblages_reserves.py §3)
 # (26/11/2026, le harnais SUIT : plus de plage de diamètres « Ø min – Ø max » dans les Options — la recherche parcourt
 #  tout le catalogue des boulons)
 REGLES_PREDIM = {"eta_c", "k_e1", "k_p1", "k_e2"}
@@ -1143,8 +1146,7 @@ rep = _calc_note("platine_beton", {"elems": [{"type": ELP.TYPES_ELEM[3], "b": -2
 chk("pied de poteau : une note relue dont un élément soudé a une dimension négative (Streamlit la garde) : « À corriger »",
     rep["ok"] and rep["resume"]["niveau"] == "c" and "Élément soudé 1 : b = −200 mm" in rep["resultat"], rep.get("resume"))
 chk("poutre–poutre : le cadre Données porte exactement les champs de l'écran Streamlit — sans la bascule « Mode », avec les "
-    "règles du prédimensionnement (10 variantes, dont les deux ailes soudées avec un trou surdimensionné : le champ Trou, qui "
-    "bloque le verdict, reste atteignable)", not ecarts_cd, ecarts_cd[:3])
+    "règles du prédimensionnement (10 variantes, dont les deux ailes soudées : aucun champ de boulon)", not ecarts_cd, ecarts_cd[:3])
 
 # =====================================================================================================================
 print("\n=== L'établi compact (la mise en forme des poutres, 12/11/2026) ===")

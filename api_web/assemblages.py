@@ -61,6 +61,7 @@ from acier.profiles.designation import ecrite
 from acier import registre as RG
 from acier.assemblages import propositions as PR
 from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 # le TAUX d'un assemblage (son η max, porté au rapport d'une pince non conforme) : une source pour l'écran, le
 # document du site, le rapport de Streamlit et la note A3 (relecture NA3 du 13/12/2026)
 from acier.assemblages.taux_assemblage import (alerte_gouverne, eta_vu, eta_assemblage as eta_R,  # noqa: F401
@@ -78,7 +79,7 @@ CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok", "v": "warn"}
 # la rubrique SECONDAIRE des sept configurations : « Options » (coefficients, modèle, prédimensionnement, note, cartouche)
 SECONDAIRES = frozenset({"op"})
 
-VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
+VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT
 NIVEAUX_COTATION = (("0", "Simple"), ("1", "Édition"), ("2", "Toutes"))   # « Vue simple », « Complète » : rognés à 1024 px
 MODE_VERIF = "VÉRIFICATION"                # le seul mode de calcul de l'écran du site (``sans_mode_predim``)
 UNITES = {"kNm": "kN·m", "MPa": "N/mm²", "-": ""}
@@ -96,8 +97,9 @@ COMPTES_MAXI = {"n1_u": 50, "n1S_u": 50, "n1P_u": 50, "n_ax": 20, "n_ay": 20,
                 "nr_s": 8, "nr_i": 8, "nr_w": 8, "nc_w": 5}
 # les grandeurs qui peuvent être négatives (signe = sens) ; les autres dimensions sont ≥ 0
 SIGNEES = {"V_Ed", "N_Ed", "M_Ed", "H_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", "xN", "yN", "d_top"}
-# les coefficients et résistances strictement positifs (une division par zéro donnerait des taux absurdes)
-POSITIVES = re.compile(r"^(g_M\w*|g_c|g_Mc|fy_u|fu_u|bw_u|eta_c|k_e1|k_p1|k_e2|k_rot|a_cc)$")
+# les coefficients et résistances strictement positifs (une division par zéro donnerait des taux absurdes), et l'épaisseur et la
+# largeur d'un plat ou d'une platine, la longueur, le massif et l'ancrage d'un pied : à 0, la pièce n'existe pas
+POSITIVES = re.compile(r"^(g_M\w*|g_c|g_Mc|fy_u|fu_u|bw_u|eta_c|k_e1|k_p1|k_e2|k_rot|a_cc|tp_u|bp_u|lp_u|hc_u|hef)$")
 # … et ceux qui, en plus, ne dépassent pas 1 : μ (Tableau 3.7 : 0,2 à 0,5 ; au-delà, sur essais — le moteur le dit), k_s
 # (Tableau 3.6), le rapport des efforts ELS / ELU, la réduction du groupe P. « 3 » tapé pour « 0,3 » rendait « Conforme »
 # un joint à 177 % (24/12/2026) ; une seule table pour toutes les attaches, à la saisie et à l'ouverture d'une note
@@ -754,8 +756,15 @@ _STOP = {"max", "min", "avec", "et", "si", "sinon", "ou", "sur", "sous", "par", 
          "aucun", "aucune", "libre", "paroi", "mode", "plan", "plans", "bande", "zone", "pince", "ligne", "due", "son",
          "ne", "qu", "exact", "effet", "plus", "gauge", "tige", "tiges", "seul", "coin", "pry", "out", "objet", "bout",
          "se", "sa", "raidie", "donc",
-         # pied de poteau : les profilés nommés (HEA 300 s'écrivait H_EA 300) et « au nu de la paroi »
-         "HEA", "HEB", "HEM", "HEAA", "IPE", "RHS", "SHS", "CHS", "UPN", "UPE", "nu", "plat", "rond"}
+         # … et ceux des formules et des valeurs des sept attaches (« jeu » s'écrivait j_eu, « avant » a_vant) ; un mot
+         # coupé de plus fait rougir tests/test_assemblages_trous.py §7
+         "jeu", "avant", "que", "qui", "forme", "bloc", "lui", "elle", "long", "rive", "rives", "axe", "seule", "trous",
+         "droit", "guide", "admet", "force", "appui", "passe", "post", "place", "jusqu", "about", "bras",
+         # les différentielles (« ∫p·t dt », « ∫p dA ») et l'indice de « λ̄LT »
+         "dt", "dA", "LT",
+         # pied de poteau : les profilés nommés (HEA 300 s'écrivait H_EA 300), « au nu de la paroi », et la classe d'une rangée
+         # de tiges (« (ext) » s'écrivait e_xt)
+         "HEA", "HEB", "HEM", "HEAA", "IPE", "RHS", "SHS", "CHS", "UPN", "UPE", "nu", "plat", "rond", "ext", "lat", "int"}
 _JETON = re.compile(r"(?<![\w.,])([A-Za-zσητγαμ])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?![\w(])")
 
 
@@ -1035,6 +1044,8 @@ def formulaire(etat: Dict, R=None) -> str:
     out = ""
     # (l'option de la NOTE que la rubrique « Options » montre : passée aux sections avec l'assemblage, sans y être écrite)
     vu = dict(el, _note_taux=etat.get("note_taux", True) is not False)
+    if R is not None and UR.active(R):            # (la visserie par défaut du cartouche : à une rangée, deux rondelles)
+        vu["visserie"] = UR.visserie(R, el.get("visserie"))
     for n, (cle, titre, resume, items, _ouvert) in enumerate(cfg.sections(u, R, vu), start=1):
         corps = champs(cfg, u, [k for k in items if k != "id_rep"])
         if n == 1:
@@ -1108,10 +1119,11 @@ def section_options(cfg: Config, u: Dict, el: Dict, coefficients: Sequence = (),
 
 
 def d0_items(u: Dict) -> List:
-    """La case du trou imposé, puis d0 s'il est imposé (Streamlit : un champ vide = trou normal)."""
+    """La case du trou imposé, puis d0 s'il est imposé (Streamlit : un champ vide = trou normal) — un d0 que l'écran refuse
+    à l'ouverture d'une note (négatif, « NaN ») compris : il se corrige dans son champ."""
     if "d0_u" not in u:
         return []
-    oui = (u.get("d0_u") or 0) > 0
+    oui = bool(u.get("d0_u"))
     out = [("html", C.case(["d0_impose"], oui, "Trou de diamètre d<sub>0</sub> imposé (sinon trou normal, Tab. 3.3)"))]
     if oui:
         out.append("d0_u")
@@ -1321,6 +1333,8 @@ def _bilan(cfg: Config, el: Dict) -> Dict:
     """Le calcul d'un assemblage et son résumé (liste, note)."""
     refus = saisies_refusees(cfg, el["values"])
     R, vides, err = calculer(cfg, el)
+    if R is not None:
+        UR.avis_visserie(R, el.get("visserie"))        # (la visserie est au cartouche : le moteur ne la connaît pas)
     if err:
         return {"R": None, "taux": None, "niveau": "x", "statut": "Calcul impossible", "erreur": err, "vides": vides,
                 "refus": refus}

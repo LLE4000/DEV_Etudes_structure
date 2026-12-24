@@ -1,9 +1,7 @@
 {
  "N_elu": {
   "a_verifier": "",
-  "alerts": [
-   "NEd"
-  ],
+  "alerts": [],
   "checks": {
    "bi_P": [
     0.3163467768059605,
@@ -457,10 +455,9 @@
   "verified": true
  },
  "N_tying_ame": {
-  "a_verifier": "âme du poteau sous le chaînage : flexion hors plan non vérifiée",
+  "a_verifier": "âme porteuse sous NEd : flexion hors plan non vérifiée",
   "alerts": [
-   "N_tying",
-   "ame_hp"
+   "N_tying"
   ],
   "checks": {
    "bt_P": [
@@ -908,7 +905,6 @@
  "WE_tying": {
   "a_verifier": "",
   "alerts": [
-   "NEd",
    "blf_off"
   ],
   "checks": {

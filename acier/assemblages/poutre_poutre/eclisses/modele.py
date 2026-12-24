@@ -5,7 +5,7 @@ et âme, le groupe de boulons d'âme. Fonctions pures (bibliothèque standard), 
 Répartition retenue — celle de la note du bureau, que le guide SCI P398 (§4.1, p. 52) admet comme la variante
 PRUDENTE (« or, conservatively, ignoring the contribution of the web ») :
 
-- les SEMELLES reprennent TOUT le moment : F = M/(h − t_f), plus leur part de l'effort normal ; à l'AXE du joint, où
+- les SEMELLES reprennent TOUT le moment : F_f = M/(h − t_f), plus leur part de l'effort normal ; à l'AXE du joint, où
   seuls les plats passent, leurs COUVRE-JOINTS : F = M/z, z = min(h − t_f ; vrai bras des plats) (``bras_plats``) ;
 - l'ÂME reprend l'effort tranchant, SA part élastique du moment M_w = M·I_w/I (comptée une seconde fois : c'est le
   côté sûr), le moment d'excentricité V·e et sa part de l'effort normal ;
@@ -21,8 +21,8 @@ semelle elle-même, au droit de sa dernière rangée, porte le moment qui règne
 Le bras h − t_f du SCI P398 (§4.2) suppose des plats dehors, ou dehors et dedans : il y est prudent. Des demi-plats
 intérieurs SEULS sont plus près de l'axe (h − 2·t_f − t_i) : h − t_f n'équilibrait que 72 à 90 % du moment demandé
 (audit du 23/12/2026, ECLI-01). Pour la même raison, quand les plats du haut et du bas ne sont pas à la même distance de
-l'axe (dehors en haut, dedans en bas), N se partage par la règle du levier (``part_plats``), pas par moitié : les plats les
-plus proches de l'axe en portent plus. Deux couvre-joints extérieurs gardent la règle du guide, pour M et pour N.
+l'axe (dehors en haut et dedans en bas, ou deux plats dehors d'épaisseurs différentes), N se partage par la règle du
+levier (``part_plats``), pas par moitié : les plats les plus proches de l'axe en portent plus.
 
 Signes : N > 0 en traction ; M > 0 tend la semelle inférieure ; x se compte depuis l'axe du joint.
 Unités : mm, mm², mm⁴, kN, kN·m.
@@ -70,14 +70,14 @@ def part_plats(X, zs, zi):
 
 
 def effort_plats(X, N, M, kN_w, z, zs, zi):
-    """L'effort que les couvre-joints de la semelle ``X`` transmettent À L'AXE du joint, traction positive (kN) :
+    """L'effort F que les couvre-joints de la semelle ``X`` transmettent À L'AXE du joint, traction positive (kN) :
     ±M/z + N·(1 − A_w/A)·``part_plats`` (``z`` : ``bras_plats``). Avec l'effort normal de l'âme, ces efforts équilibrent N
     et, au moins, M autour de l'axe de la poutre."""
     return dv(SIGNE[X] * M * 1000, z) + N * ((1 - kN_w) * part_plats(X, zs, zi))
 
 
 def effort_semelle(X, N, M, h, tf, kN_w, V=0.0, x=0.0):
-    """L'effort dans la semelle ``X`` (« s » ou « i ») de la poutre, traction positive (kN) :
+    """L'effort F_f dans la semelle ``X`` (« s » ou « i ») de la poutre, traction positive (kN) :
     ±M/(h − t_f) + N·(1 − A_w/A)/2.
 
     ``x`` > 0 : la section à la distance ``x`` de l'axe, du côté DÉFAVORABLE — le moment y vaut M ± V·x, on retient

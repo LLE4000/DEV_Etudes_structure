@@ -40,10 +40,10 @@ from acier.js import js_str, mx
 from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, sans_taux, verdict, masquer_taux, segment_maintien, fmt_echelle
 from acier.note_a3.cartouche import peindre_cartouche
 from . import schemas, synthese, formules
-from .entrees import VISSERIE_DEFAUT
 from .notation import ec, ligne_alerte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from .rapport import peindre, peindre_echelle
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import une_rangee as UR
 from acier.profiles.designation import ecrite
 
 A4L = landscape(A4)
@@ -728,8 +728,7 @@ class PlanPrincipe:
             fix = "Soudures : ailes A a " + ES.saisie(N(u.a_P), 0) + " · ailes B a " + ES.saisie(N(u.a_S), 0) + " (retours " + ES.saisie(N(u.lh_S), 0) + ")"
         # visserie (rondelles, écrous) : annotation de fabrication saisie à
         # l'écran, une par boulon — seulement s'il y a des boulons
-        vis = ("par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
-               if (R.bolt_S or R.bolt_P) else "")
+        vis = "par boulon : " + UR.visserie(R, doc.get("visserie")) if (R.bolt_S or R.bolt_P) else ""
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poutre – doubles cornières d'âme", ident or "—", 0.185),
                  ("POUTRES", "P : " + _prof(R, "P") + " " + u.nu_P, "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),

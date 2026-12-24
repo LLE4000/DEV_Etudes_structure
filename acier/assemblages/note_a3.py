@@ -32,6 +32,7 @@ from acier.note_a3 import document as DOC
 from acier.note_a3.mise_en_page import NoteA3
 from acier.assemblages import note_a3_textes as TX
 from acier.assemblages import note_a3_verdict as VD
+from acier.assemblages import une_rangee as UR
 from acier.assemblages.note_a3_plan import plan_a3
 
 # les types dont la note est en A3 (clés du registre) : les huit, depuis le lot NA3 (12/12/2026)
@@ -122,6 +123,7 @@ def generer(T, R, infos=None, chemin=None):
     infos = infos or {}
     doc_meta = DOC.doc_meta(infos)
     doc_meta["visserie"] = infos.get("visserie", "")
+    UR.avis_visserie(R, doc_meta["visserie"])      # (le cartouche et la note disent la même chose : §3.6.1(10))
     pp = plan_a3(T.plan)(R, doc_meta)
     octets, n, warn = DOC.ecrire(TX.page(T, R, doc_meta), lambda d, _n: pp.construire(d), titre=doc_meta["titre"])
     if chemin:

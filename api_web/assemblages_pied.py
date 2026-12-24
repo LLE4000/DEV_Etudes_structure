@@ -75,8 +75,8 @@ AIDES_CO = {
     "visserie": "Rondelles, écrou et contre-écrou par tige, portés au cartouche du plan de principe.",
     "EFFORTS ELU": "N > 0 compression ; Mx > 0 comprime le côté y > 0, My > 0 comprime x > 0 ; T = torsion. "
                    "Appliqués en (xN ; yN), (0 ; 0) = centre de la platine.",
-    "ETA": "Valeurs de l'ETA de la tige scellée (état du béton, classe) ; k1 = kcr ou kucr (7,7 / 11,0 à défaut) ; "
-           "NRk,s et VRk,s : 0 = calculé par l'outil.",
+    "ETA": "Valeurs de l'ETA (état du béton, classe). τRk,ucr : non fissuré C20/25, 0 = non donnée. k1 = kcr ou kucr "
+           "(7,7 / 11,0 à défaut). NRk,s, VRk,s : 0 = calculés.",
     "COEFF. γ": "γM0 1,00 et γM2 1,25 (ANB belge) ; γc = γMc 1,50 ; αcc 0,85 (fcd = αcc·fck/γc) — hypothèse à "
                 "confirmer sur le texte NBN.",
 }
@@ -111,13 +111,11 @@ LEGENDE_33 = ("e ≥ 1,2·d0 au bord de la platine (Tableau 3.3) ; les distances
 LEGENDE_PLAN_CO = "Vue en plan : aire efficace (bleu), zone comprimée (rouge), axe neutre, C et T des tiges."
 LEGENDE_PLAN_MA = ("Vue en plan : aire d'appui (bleu), zone comprimée (rouge), C, axe neutre, T et bras m de chaque "
                    "boulon, bande comprimée (mEd).")
-# Les quatre critères de l'épaisseur requise : calcul manuel (manuel/ecran.CRITERES_NOMS) et vérification complète
-# (ecran_resultats.bloc_platine, « crit »).
+# Les quatre critères de l'épaisseur requise du calcul manuel (manuel/ecran.CRITERES_NOMS) ; ceux de la vérification
+# complète : synthese.criteres (la même source que l'écran Streamlit).
 CRITERES_NOMS = {"T": "tronçon en T du boulon", "S": "section au nu d'une paroi", "c": "bande comprimée",
                  "b": "pression diamétrale"}
-CRITERES_CO = {"c": "console comprimée", "N": "appui N ≤ fjd·Aeff", "M": "flexion composée (niveau 1)",
-               "T": "tronçon en T"}
-ORDRE_MA, ORDRE_CO = ("T", "S", "c", "b"), ("c", "N", "M", "T")
+ORDRE_MA = ("T", "S", "c", "b")
 # Le vocabulaire par mode (ecran_saisie.LIBELLE_MODE) : la même clé « ancr » est une tige ou un boulon.
 LIBELLE_MODE = {E.MODE_COMPLET: {"ancr": "Tige", "visserie": "Visserie par tige"},
                 E.MODE_MANUEL: {"ancr": "Boulon", "visserie": "Visserie par boulon"}}
@@ -170,19 +168,19 @@ def _pression(pmax: float, fjd: float) -> str:
 
 
 def platine_complet(R) -> dict:
-    """ecran_resultats.bloc_platine : l'épaisseur requise (le plus grand des quatre critères), puis de chaque côté le
+    """ecran_resultats.bloc_platine : l'épaisseur requise (le plus grand de ses critères), puis de chaque côté le
     moment pris, sa résistance et l'épaisseur qu'il demande, et la comparaison de Navier."""
     P, u, c = R.plaque, R.u, R.ck["tpq"]
     if not c.active:
         return {"actif": False, "note": "Géométrie non valide : pas d'épaisseur requise."}
-    pire = max(("c", "N", "M", "T"), key=lambda k: P["t_" + k])
+    crit = YCO.criteres(R)
+    pire = max(crit, key=lambda k: P["t_" + k[0]])[1]
     req = "∞ (aucune épaisseur ne suffit : agrandir la platine ou les tiges)" if c.Ed == INF else F(c.Ed, 1) + " mm"
     out = {"actif": True, "ok": bool(c.ok),
            "titre": "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + C.saisie(u.tp_u) + " mm",
-           "complement": "— " + pct(c.eta, 1) + " · critère : " + CRITERES_CO[pire] + " · fy = " + F(R.fy_p, 0)
+           "complement": "— " + pct(c.eta, 1) + " · critère : " + pire + " · fy = " + F(R.fy_p, 0)
                          + " MPa (épaisseur retenue)",
-           "criteres": [(CRITERES_CO[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
-                        for k in ("c", "N", "M", "T")]}
+           "criteres": [(nom, P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9) for k, nom in crit]}
     out["comprime"] = ("Côté comprimé — console au nu de l'aile", [
         # (lot DH, étape 4, Traitement — constat de relecture « écritures » 2) la relation de ses nombres, jamais « ≤ » en dur
         _lig("Pression sous la platine (répartition élastique)", _pression(P["p_max"], R.fjd)),
@@ -203,12 +201,10 @@ def platine_complet(R) -> dict:
             _lig("Longueur efficace", "Σleff,1 = " + F(T["leff1"], 0) + " mm"
                  + (" (plafond de coin 0,25·b par tige)" if T["classe"] == "coin" else "")),
             _lig("Résistance plastique", "Mpl,1 = 0,25·Σleff,1·tp²·fy/γM0 = " + F(T["Mpl1"], 2) + " kNm"),
-            _lig("Effet de levier", ("Lb = " + F(T["Lb"], 0) + (" ≤ " if T["levier"] else " > ") + "Lb* = "
-                 + F(min(T["Lb_star"], 9999), 0) + " mm : " + ("avec" if T["levier"] else "sans")
-                 + " → FT,Rd = " + ("4" if T["levier"] else "2") + "·Mpl,1/m… = " + F(T["FT_Rd"], 0)
-                 + " kN (mode " + str(T["mode"]) + ")")),
+            _lig("Effet de levier", YCO.effet_de_levier(T)),
             _lig("Épaisseur pour ce moment", "tp ≥ √(" + ("1" if T["levier"] else "2") + "·T·m·γM0/(Σleff,1·fy)) = "
-                 + F(T["t_formule"], 1) + " mm ; tous modes : tT = " + F(P["t_T"], 1) + " mm")]
+                 + F(T["t_formule"], 1) + " mm ; tous modes : tT = " + F(P["t_T"], 1) + " mm")] \
+            + [_lig(*l) for l in YCO.lignes_section(R)]
     else:
         lignes = [_lig("Rangée tendue", "aucune tige tendue : la platine ne fléchit pas en traction"),
                   _lig("Épaisseur pour ce côté", "tT = " + F(P["t_T"], 1) + " mm (minimum du balayage)")]
@@ -490,7 +486,7 @@ def _table_kv(lignes) -> str:
 
 
 def _etat_html(d) -> str:
-    """L'épaisseur requise et ses quatre critères : la ligne d'état, puis une pastille par critère (t / tp)."""
+    """L'épaisseur requise et ses critères : la ligne d'état, puis une pastille par critère (t / tp)."""
     if not d["actif"]:
         return C.message(C.esc(d["note"]))
     crit = "".join(f'<span>{C.esc(nom)} <b class="pct {"r" if not ok else C.niveau(A.eta_vu(r))}">{C.pc(A.taux(A.eta_vu(r, ok)))}{C.NBSP}%</b></span>'
@@ -634,7 +630,8 @@ LIBELLES = {
     "w_x": ("w<sub>x</sub>", "entraxe (x)"), "w_y": ("w<sub>y</sub>", "entraxe (y)"),
     "ancr": ("", "Tige"), "classe": ("", "Classe"), "typ_a": ("", "Ancrage"),
     "hef": ("h<sub>ef</sub>", "profondeur"), "d_h": ("d<sub>h</sub>", "tête / plaque"),
-    "eta_tau": ("τ<sub>Rk</sub>", "adhérence"), "eta_k1": ("k<sub>1</sub>", "cône de béton"),
+    "eta_tau": ("τ<sub>Rk</sub>", "adhérence"), "eta_tau_ucr": ("τ<sub>Rk,ucr</sub>", "non fissuré C20/25"),
+    "eta_k1": ("k<sub>1</sub>", "cône de béton"),
     "eta_nrks": ("N<sub>Rk,s</sub>", "traction"), "eta_vrks": ("V<sub>Rk,s</sub>", "cisaillement"),
     "beton": ("", "Béton"), "fiss": ("", "Béton fissuré"), "a_cc": ("α<sub>cc</sub>", "f<sub>cd</sub> = α<sub>cc</sub>·f<sub>ck</sub>/γ<sub>c</sub>"),
     "bc_u": ("b<sub>c</sub>", "largeur (x)"), "lc_u": ("l<sub>c</sub>", "longueur (y)"), "hc_u": ("h<sub>c</sub>", "hauteur"),
@@ -798,7 +795,8 @@ def _sections_manuel(u, R, el):
 def _sections_complet(u, R, el):
     cfg = A.CONFIGS["platine_beton"]
     prof = u.get("prof_c") if E.forme_I(u) else "tube RHS / SHS"
-    eta = [("grp", "Valeurs de l'ETA", AIDES_CO["ETA"]), "eta_tau", "eta_k1", "eta_nrks", "eta_vrks"] if E.eta(u) else []
+    eta = [("grp", "Valeurs de l'ETA", AIDES_CO["ETA"]), "eta_tau", "eta_tau_ucr", "eta_k1", "eta_nrks", "eta_vrks"] \
+        if E.eta(u) else []
     return [
         ("as", "Assemblage", f"vérification complète · {C.esc(AFFICHAGE['perim'].get(u.get('perim'), ''))}",
          ["id_rep", "mode", "perim"], True),
@@ -943,7 +941,8 @@ def _action_grille(cfg, el, reste, valeur):
 
 def _changer_mode(cfg, el, x):
     """La bascule de mode (ecran_saisie.changer_mode) : la disposition est reprise d'un mode à l'autre ; vers la
-    vérification complète seulement si elle est régulière — sinon le mode reste manuel et la raison est dite."""
+    vérification complète seulement si elle est régulière — sinon le mode reste manuel et la raison est dite ; des efforts
+    posés hors de l'axe y sont ramenés, et l'écran le dit (``commun.Info`` : une action réussie)."""
     u = el["values"]
     if x == u.get("mode"):
         return None
@@ -954,6 +953,8 @@ def _changer_mode(cfg, el, x):
     else:
         v = CV.vers_manuel(dict(u, mode=E.MODE_COMPLET))
     el["values"] = A.valeurs_normales(cfg, v)
+    if x == E.MODE_COMPLET and v["axe_N"]:
+        return C.Info(f"Efforts ramenés à l'axe de la platine : Mx = {C.saisie(v['Mx_Ed'])} kNm, My = {C.saisie(v['My_Ed'])} kNm")
     return None
 
 
@@ -981,25 +982,24 @@ def _piece(R, u, grp):
 
 
 def lignes_resultat(R, u) -> dict:
-    """Les quatre critères de l'épaisseur requise, SOUS la ligne Platine (les pastilles du bandeau de l'écran
+    """Les critères de l'épaisseur requise, SOUS la ligne Platine (les pastilles du bandeau de l'écran
     Streamlit : t / t_p de chaque critère) ; chacun ouvre la fenêtre Platine."""
     c = R.ck.get("tpq")
     tp = N(u.get("tp_u")) or 0.0
     if c is None or not c.active or tp <= 0:
         return {}
     P = R.plaque
-    manuel = CA.est_manuel_R(R)
-    noms, ordre = (CRITERES_NOMS, ORDRE_MA) if manuel else (CRITERES_CO, ORDRE_CO)
+    crit = [(k, CRITERES_NOMS[k]) for k in ORDRE_MA] if CA.est_manuel_R(R) else YCO.criteres(R)
     out = ""
-    for k in ordre:
+    for k, nom in crit:
         t = P["t_" + k]
         r = t / tp
         ok = t <= tp + 1e-9
         # (établi compact : ce que le critère compare — l'épaisseur qu'il demande face à celle de la platine)
         quoi = f't<sub>{k}</sub> = {"∞" if t == INF else C.fr(t, 1)} mm {"≤" if ok else "&gt;"} t<sub>p</sub> = {C.fr(tp, 1)} mm'
-        out += C.ligne_verif(noms[k][0].upper() + noms[k][1:], quoi, A.taux(A.eta_vu(r, ok)), "r" if not ok else C.niveau(A.eta_vu(r)),
+        out += C.ligne_verif(nom[0].upper() + nom[1:], quoi, A.taux(A.eta_vu(r, ok)), "r" if not ok else C.niveau(A.eta_vu(r)),
                              calcul="platine")
-    return {"Platine": f'<div class="asm-sous" title="Épaisseur requise : les quatre critères (t / t_p)">{out}</div>'}
+    return {"Platine": f'<div class="asm-sous" title="Épaisseur requise : ses critères (t / t_p)">{out}</div>'}
 
 
 def hypotheses(R, u) -> list:
@@ -1047,11 +1047,23 @@ def sel_tige(cfg, u, familles=None) -> str:
 
 def _dimensions():
     """Les valeurs PROVISOIRES des dimensions vides du poteau personnalisé (``ecran_saisie.DIMENSIONS`` — copie
-    nommée, liée par tests/test_api_web_assemblages.py) : celles du profilé par défaut, la paroi d'un tube = t_f."""
+    nommée, liée par tests/test_api_web_assemblages.py) : celles du profilé par défaut, la paroi d'un tube = t_f ; celles de
+    la platine, de la tige et du massif (``entrees.A_SAISIR``), vides ou nulles dans une note relue : les défauts."""
     p = find(DB["profils"], E.defaults()["prof_c"])
     d = {"h_u": p["h"], "b_u": p["b"], "tw_u": p["tw"], "tf_u": p["tf"]}
     d["t_u"] = d["tf_u"]
+    d.update({k: E.defaults()[k] for k in E.A_SAISIR})
     return d
+
+
+def _dimension(k):
+    """La saisie d'une dimension de ``entrees.A_SAISIR`` : vide, nulle ou négative, elle est refusée et l'ancienne reste."""
+    def ecrire(cfg, el, x):
+        if x is None or x <= 0:
+            return f"{A._nom_champ(cfg, k)} : une valeur {'' if x is None else 'strictement positive '}est attendue"
+        el["values"][k] = x
+        return None
+    return ecrire
 
 
 def refus_tables(u):
@@ -1110,7 +1122,8 @@ COMMUN = dict(E=E, calculer=CA.compute, N=NO, formules=lambda R, c: A.lignes_tex
               entiers=ENTIERS, listes=LISTES, dimensions=_dimensions(), note_information=note_information,
               mot_information=mot_information, entete=entete_pied,
               visserie_defaut=E.VISSERIE_DEFAUT, exemples=exemples, etat={"grille": _grille},
-              actions={"grille": _action_grille}, sur_saisie={"mode": _changer_mode}, aides=aides, refus=refus_tables,
+              actions={"grille": _action_grille}, sur_saisie={"mode": _changer_mode, **{k: _dimension(k) for k in E.A_SAISIR}},
+              aides=aides, refus=refus_tables,
               hypotheses=hypotheses, blocs_tete=blocs_tete, blocs=blocs, lignes_resultat=lignes_resultat,
               legende_33=C.esc(LEGENDE_33),
               selecteurs={"ancr": {"rendre": sel_tige, "choisir": A._choisir_liste("ancr", "boulons")},

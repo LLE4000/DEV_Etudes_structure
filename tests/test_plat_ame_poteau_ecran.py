@@ -388,7 +388,7 @@ chk("cas (b) : 2 pages, la table « Poteau porteur » EST imprimée, le cartouch
 chk("cas (b) : l'appui dans l'âme et le cisaillement local sont dits dans les hypothèses, "
     "et ce que la flexion hors plan devient dans l'alerte du bandeau",
     "Appui dans l'âme : cisaillement local un seul côté" in tb1
-    and "poinçonnement et chaînage vérifiés, traction ELU à justifier" in tb1)
+    and "poinçonnement et chaînage vérifiés, NEd à l'ELU à justifier" in tb1)
 with open("tests/ref_fpc.json", encoding="utf-8") as fh:
     REF = json.load(fh)
 nb = 0

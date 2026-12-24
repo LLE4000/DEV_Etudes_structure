@@ -378,7 +378,7 @@ chk("pression diamétrale du poteau : αb, k1 et Fb identiques à mecanique.bear
 # LE HARNAIS SUIT (27/11/2026) : le groupe est celui du SCI P358 Check 8 (``sci.groupe_boulons``), la plus petite
 # pression diamétrale — platine (extrémité, courante) et POTEAU — comparée à 0,8·Fv,Rd ; le double grugeage prend 0,9
 from acier.assemblages import sci as SCI  # noqa: E402
-gb = SCI.groupe_boulons(R0.Fv_Rd * R0.bLf, [min(R0.Fbb_L, R0.Fbi_L, R0.Fb_P)], R0.n_b)
+gb = SCI.groupe_boulons(R0.Fv_Rd, [min(R0.Fbb_L, R0.Fbi_L, R0.Fb_P)], R0.n_b, R0.bLf)
 chk("groupe de fixations : FRd et la branche identiques à sci.groupe_boulons (platine ET poteau dans le minimum)",
     gb[0] == R0.FRd_g and gb[1] == R0.branche_g and R0.Fb_min == min(R0.Fbb_L, R0.Fbi_L, R0.Fb_P))
 sg = MEC.section_grugee(dict(h=Rg.h_S, b=Rg.b_S, tw=Rg.tw_S, tf=Rg.tf_S, r=Rg.r_S),

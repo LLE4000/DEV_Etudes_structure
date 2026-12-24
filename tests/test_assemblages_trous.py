@@ -24,6 +24,14 @@ zp = 60, filetage dans le plan de cisaillement, γM2 = 1,25 ; fu de la platine :
        αb = min(25/90 ; 60/90 − 0,25) = 0,2778 ; k1 = 2,8 × 25/30 − 1,7 = 0,6333
        Fb,Rd = 0,6333 × 0,2778 × 470 × 27 × 12/1,25 = 21,43 kN ; FRd = 10 × 21,43 = 214,3 kN ; η = 182,0 %, et trois
        distances sous le Tableau 3.3 (25 < 36 deux fois, 60 < 66)     (avant, avec le trou du M16 : « vérifié », 84,8 %)
+  e) Chaînage (γMu = 1,10), M12 8.8 dans 14 mm : Fv,Rd,u = 0,85 × 0,6 × 800 × 84,3/1,10 = 31,268 kN par plan.
+     Plat d'âme sur HEB 300, 4 boulons à un plan, NEd = 100 kN : 25/31,268 = 80,0 % ; doubles cornières, 4 boulons à deux
+     plans, NEd = 150 kN : 37,5/62,535 = 60,0 %                            (sans les 0,85 : 68,0 et 51,0 %)
+  f) Plat d'âme, IPE 200 S235 (tw = 5,6) grugée de 40 sur IPE 400 ; plat 114 × 100 × 10, 3 rangées M12 8.8 dans 14 mm,
+     p1 = 32, e1 = 25, e2,b = 35, VEd = 20 kN. L'âme portée porte 24,3 kN par boulon sous 27,515 (le plat : 65,5) : la
+     condition du §3.6.1(5) manque, l'attache reste « À VÉRIFIER ».
+  g) M20 dans 30 mm, catégorie C (ks = 0,85) : 10 mm de jeu, quand le trou surdimensionné de l'EN 1090-2 en a 4 (3 pour le
+     M12, 6 pour le M24, 8 au-delà) : ni les 0,8 ni ks = 0,85 ne le couvrent, l'attache reste « À VÉRIFIER ».
 
 Mutations (20, jouées dans une copie détachée le 24/12/2026, chacune rougit ici) : le cas du trou rendu sur le mot ; 0,85
 retiré ; 0,8 retiré ; un M12 au-delà de 2 mm qui reprend Fv,Rd entier ; le refus de d0 ≤ d retiré ; ``trous.diametre`` qui
@@ -141,11 +149,46 @@ Rn = calcul("platine_about", saisies(etat("platine_about", d0_u=24.0, V_Ed=2000.
 chk("… le même trou, attache NON VÉRIFIÉE (2 000 kN) : le statut ne porte pas de raison, l'avis donne d0 et le trou normal",
     not Rn.verified and [a.why for a in Rn.alerts if a.id == "trou_cis"] == ["d0 = 24 mm (trou normal du M20 : 22 mm)."]
     and dit(Rn, "trou_cis", TR.RAISON_CIS) == 1, (Rn.statut, [a.id for a in Rn.alerts]))
+M12_14 = dict(boulon_u="M12", classe="8.8", d0_u=14.0)
+fvu = 0.85 * 0.6 * 800 * 84.3 / 1.10 / 1000
+Re = calcul("plat_ame_poteau", saisies(etat("plat_ame_poteau", **M12_14, prof_S="IPE 400", n1_u=4.0, p1_u=60.0, e1_u=40.0, hp_u=260.0,
+                                             e2b_u=45.0, tp_u=10.0, V_Ed=60.0, N_Ed=100.0, nat_N=A.CONFIGS["plat_ame_poteau"].E.NAT_TYING)))
+Re2 = calcul("doubles_cornieres_poteau", saisies(etat(
+    "doubles_cornieres_poteau", **M12_14, corn_u="L150x150x12", LC_u=260.0, n1S_u=4.0, n1P_u=4.0, p1S_u=60.0, p1P_u=60.0, e1S_u=40.0,
+    e1P_u=40.0, V_Ed=60.0, N_Ed=150.0, nat_N=A.CONFIGS["doubles_cornieres_poteau"].E.NAT_TYING)))
+chk("e) chaînage, M12 dans 14 mm : Fv,Rd,u porte ses 0,85 — 25/31,268 = 80,0 % (plat), 37,5/62,535 = 60,0 % (cornières)",
+    pres(Re.ck["bvT"].Rd, fvu) and round(100 * Re.ck["bvT"].eta, 1) == 80.0 and pres(Re2.ck["bvT_S"].Rd, 2 * fvu)
+    and round(100 * Re2.ck["bvT_S"].eta, 1) == 60.0, (Re.ck["bvT"].Rd, Re2.ck["bvT_S"].Rd))
+Rf = calcul("plat_ame", saisies(etat("plat_ame", **M12_14, prof_S="IPE 200", nu_S="S235", prof_P="IPE 400", d_nt=40.0, z_C=45.0, n1_u=3.0,
+                                      p1_u=32.0, e1_u=25.0, e2b_u=35.0, hp_u=114.0, bp_u=100.0, tp_u=10.0, V_Ed=20.0)))
+chk("f) M12 dans 14 mm, l'âme portée seule sous le cisaillement (24,3 kN pour 27,5 ; le plat : 65,5) : « À VÉRIFIER »",
+    Rf.statut == "ASSEMBLAGE À VÉRIFIER (" + TR.RAISON_M12 + ")" and [round(Rf.F_b / Rf["ipd_" + K], 1) for K in "SL"] == [24.3, 65.5], Rf.statut)
 for cat, attendu in (("A", True), ("B", True), ("C", False)):
     R = calcul("platine_about", saisies(etat("platine_about", d0_u=24.0, cat=cat, k_s=0.85)))
     Rk = calcul("platine_about", saisies(etat("platine_about", d0_u=24.0, cat=cat, k_s=0.85, V_Ed=2000.0)))
     chk(f"… catégorie {cat} : le point sur Fv,Rd est dit, une fois, quand la catégorie la vérifie (A et B, Tableau 3.2)",
         [dit(x, "trou_cis", TR.RAISON_CIS) for x in (R, Rk)] == [int(attendu)] * 2, [(x.statut, [a.id for a in x.alerts]) for x in (R, Rk)])
+
+Rg = calcul("doubles_cornieres_poteau", saisies(etat("doubles_cornieres_poteau", boulon_u="M20", d0_u=30.0, cat="C", k_s=0.85, mu_s=0.5, V_Ed=40.0)))
+chk("g) M20 dans 30 mm, catégorie C : 29,8 %, « À VÉRIFIER » avec la même raison — l'EN 1090-2 arrête le trou surdimensionné du M20 à 24 mm",
+    Rg.statut == "ASSEMBLAGE À VÉRIFIER (" + TR.RAISON_CIS + ")" and round(100 * Rg.eta_max, 1) == 29.8 and dit(Rg, "trou_cis", TR.RAISON_CIS) == 1,
+    (Rg.statut, Rg.eta_max))
+# relation générale : la raison sur Fv,Rd selon le JEU et la catégorie (EN 1090-2 Tableau 11 : jeu normal, jeu surdimensionné, en mm)
+EN_1090 = {"M12": (1, 3), "M16": (2, 4), "M20": (2, 4), "M22": (2, 4), "M24": (2, 6), "M27": (3, 8), "M30": (3, 8), "M36": (3, 8)}
+fautes, vus = [], [0, 0]
+for cle in SIX:
+    for b in BOULONS:
+        normal, surdim = EN_1090[b["n"]]
+        normal = 2 if b["n"] == "M12" else normal                          # (M12 à 2 mm : le cas du §3.6.1(5), qui a sa raison)
+        for jeu in (normal, normal + 0.5, surdim, surdim + 0.5, surdim + 4):
+            for cat in "ABC":
+                R = calcul(cle, saisies(etat(cle, boulon_u=b["n"], d0_u=float(b["d"] + jeu), cat=cat, k_s=0.85, V_Ed=20.0)))
+                attendu = jeu > (surdim if cat == "C" else normal)
+                vus[attendu] += 1
+                if dit(R, "trou_cis", TR.RAISON_CIS) != int(attendu) or (attendu and TR.RAISON_CIS not in R.justifier):
+                    fautes.append((cle, b["n"], jeu, cat, R.statut, [a.id for a in R.alerts]))
+chk(f"Fv,Rd hors du Tableau 3.4 : dit une fois au-delà du trou normal en catégories A et B, au-delà du trou surdimensionné en C, et "
+    f"seulement là ({sum(vus)} états, {vus[1]} dits)", not fautes and min(vus) >= 200, (vus, fautes[:3]))
 
 print("=== 2. Le jeu décide, jamais le mot — les six attaches, tous les boulons ===")
 ecarts, facteurs, refus, monotone, nb = [], [], [], [], 0
@@ -180,6 +223,16 @@ chk("d0 ≤ d : refusé par les six moteurs (alerte bloquante, jamais vérifié)
 chk("Fv,Rd × 0,85 pour le M12 au-delà de 13 mm, × 1 ailleurs ; Fb,Rd × 0,8 au-delà du trou normal (M12 : au-delà de 14)",
     not facteurs, facteurs[:3])
 chk("un trou plus grand n'augmente jamais Fv,Rd ni une pression diamétrale", not monotone, monotone[:2])
+fautes, vus = [], 0                              # le chaînage prend les mêmes résistances, à γMu
+for cle, k, plans, pieces in (("plat_ame_poteau", "bvT", 1, dict(L=1, S=1)), ("doubles_cornieres_poteau", "bvT_S", 2, dict(B=2, S=1))):
+    for b in BOULONS:
+        for d0 in (b["d"] + 1.0, b["d"] + 2.0, b["d"] + 4.0):
+            R = calcul(cle, saisies(etat(cle, boulon_u=b["n"], d0_u=d0, N_Ed=100.0, nat_N=A.CONFIGS[cle].E.NAT_TYING)))
+            vus += 1
+            attendu = min([plans * R.Fv_Rd] + [m * R["Fbh_" + K] for K, m in pieces.items()]) * R.u.g_M2 / R.u.g_Mu
+            if not R.ck[k].active or not pres(R.ck[k].Rd, attendu):
+                fautes.append((cle, b["n"], d0, R.ck[k].Rd, attendu))
+chk(f"chaînage : par boulon, la plus petite de Fv,Rd et des Fb,hor,Rd de l'ELU, au même trou, × γM2/γMu ({vus} états)", not fautes, fautes[:3])
 cls = {c: calcul("plat_ame", saisies(etat("plat_ame", boulon_u="M12", d0_u=14.0, classe=c))).k_jeu for c in ("4.6", "5.6", "8.8", "10.9")}
 chk("les 0,85 du §3.6.1(5) : classes 8.8 et 10.9 ; ni 4.6 ni 5.6", cls == {"4.6": 1, "5.6": 1, "8.8": 0.85, "10.9": 0.85}, cls)
 
@@ -208,6 +261,49 @@ for cle in SIX:
 chk(f"le point est dit une fois (raison « à vérifier », ou avis) quand la condition manque, et seulement alors ({manques} manques, "
     f"{tenues} tenues)",
     not faux and manques >= 6 and tenues >= 6, faux[:3])
+
+# … chaque pièce serrée compte : un état où ELLE SEULE passe sous le cisaillement, dans chaque attache
+AME_POTEAU = A.CONFIGS["platine_about_poteau"].E.APPUI_AME
+
+
+def piece_plate(t, **v):
+    return dict(M12_14, V_Ed=40.0, tp_u=t, n1_u=3.0, p1_u=32.0, e1_u=30.0, hp_u=124.0, **v)
+
+
+def cornieres(t, S=(3.0, 32.0, 30.0), P=(3.0, 32.0, 30.0), **v):
+    return dict(M12_14, V_Ed=40.0, corn_u=PERSO, k1_u=100.0, k2_u=100.0, kt_u=t, kr_u=12.0, LC_u=124.0, n1S_u=S[0], p1S_u=S[1], e1S_u=S[2],
+                n1P_u=P[0], p1P_u=P[1], e1P_u=P[2], **v)
+
+
+LARGE, MINCE = (2.0, 44.0, 40.0), dict(prof_S="IPE 200", nu_S="S235")
+FAIBLES = dict(plat_ame=dict(L=piece_plate(4.0), S=piece_plate(12.0, **MINCE)), plat_ame_poteau=dict(L=piece_plate(4.0), S=piece_plate(12.0, **MINCE)),
+               platine_about=dict(L=piece_plate(4.0), P=piece_plate(12.0, prof_P="IPE 200", nu_P="S235")),
+               platine_about_poteau=dict(L=piece_plate(4.0), P=piece_plate(12.0, prof_P="HEA 100", nu_P="S235", appui=AME_POTEAU)))
+for cle, porteur in (("doubles_cornieres", dict(prof_P="IPE 200", nu_P="S235")),
+                     ("doubles_cornieres_poteau", dict(prof_P="HEA 100", nu_P="S235", appui=AME_POTEAU))):
+    FAIBLES[cle] = dict(B=cornieres(4.0, P=LARGE, prof_S="HEM 200"), A=cornieres(4.0, S=LARGE, prof_S="HEM 200"), S=cornieres(12.0, **MINCE),
+                        P=cornieres(12.0, prof_S="HEM 200", **porteur))
+
+
+def sous_le_cisaillement(cle, R):
+    """Les pièces serrées dont la pression diamétrale (un boulon) reste sous le cisaillement de leur groupe."""
+    if "platine" in cle:
+        P = [(dict(L=min(R.Fbb_L, R.Fbi_L), P=R.Fb_P if "poteau" in cle else R.Fbi_P), R.Fv_Rd * R.bLf)]
+    elif "plat_" in cle:
+        P = [({K: R.F_b / R["ipd_" + K] for K in "LS"}, R.Fv_Rd * R.bLf)]
+    else:
+        P = [({K: R.F_S / R["ipd_" + K] for K in "BS"}, 2 * R.Fv_Rd * R.bLf_S), ({K: R.F_P / R["ipd_" + K] for K in "AP"}, R.Fv_Rd * R.bLf_P)]
+    return [K for d, f in P for K, x in d.items() if x < f * (1 - 1e-9)]
+
+
+fautes, vus = [], 0
+for cle, pieces in FAIBLES.items():
+    for K, v in pieces.items():
+        R = calcul(cle, saisies(etat(cle, **{k: x for k, x in v.items() if k in A.CONFIGS[cle].E.CHAMPS})))
+        vus += 1
+        if sous_le_cisaillement(cle, R) != [K] or dit(R, "trou_m12", TR.RAISON_M12) != 1:
+            fautes.append((cle, K, sous_le_cisaillement(cle, R), R.statut, [a.id for a in R.alerts]))
+chk(f"§3.6.1(5) : une seule pièce trop faible suffit, quelle qu'elle soit ({vus} pièces des six attaches)", not fautes and vus == 16, fautes[:3])
 
 print("=== 4. ks d'un trou surdimensionné (Tableau 3.6 : 0,85) ===")
 ks = {}
@@ -280,6 +376,19 @@ chk("« trou imposé » coché sans rien changer : les mêmes vérifications que
 chk("un trou surdimensionné le reste quand le boulon change", not fautes["ecart"], fautes["ecart"][:3])
 chk("chaque ligne de la liste : le d0, le taux, la couleur et la phrase écrits sont ceux du calcul après le choix",
     not fautes["ligne"], fautes["ligne"][:3])
+fautes = []                                      # l'exception du M12 (14 mm) n'est pas un écart à reporter ; 15 mm en est un
+for cle in SIX:
+    for b in BOULONS:
+        for d0_u, attendu in ((14.0, b["d0"]), (15.0, b["d0"] + 2)):
+            for geste in ("menu", "liste"):
+                e = etat(cle, boulon_u="M12", d0_u=d0_u)
+                if geste == "menu":
+                    A.modifier(e, ["v", "boulon_u"], b["n"])
+                else:
+                    A.choisir_section(e, "boulon", b["n"])
+                if saisies(e)["d0_u"] != (d0_u if b["n"] == "M12" else attendu):
+                    fautes.append((cle, b["n"], d0_u, geste, saisies(e)["d0_u"]))
+chk("M12 dans 14 mm, puis un autre boulon : son trou normal (M20 : 22 mm) ; dans 15 mm, le trou garde ses 2 mm d'écart", not fautes, fautes[:3])
 e = etat("platine_about_poteau", **CAS_D)
 A.modifier(e, ["d0_impose"], True)
 liste = lignes_liste(e)["M27"]
@@ -339,6 +448,14 @@ chk("ÉCART ASSUMÉ : rejoué sur le corrigé, le facteur suit le MOT (1 et 0,8 
 print("=== 7. L'écran et la note : la réduction s'écrit, et le calcul se refait ===")
 CAS = {"M12 à 2 mm": dict(boulon_u="M12", d0_u=14.0), "M12 au-delà": dict(boulon_u="M12", d0_u=15.0),
        "M20 dans 24": dict(d0_u=24.0), "M20 dans 24, chaînage": dict(d0_u=24.0, N_Ed=100.0)}
+
+
+def fenetres(cle, e):
+    """Les fenêtres de calcul de l'écran (HTML), pour la note ``e``."""
+    R = calcul(cle, saisies(e))
+    return A.volets(A.pour(A.CONFIGS[cle], R), R, saisies(e), e["assemblages"][0])
+
+
 for cle in SIX:
     cas = []
     for nom, v in CAS.items():
@@ -353,6 +470,15 @@ for cle in SIX:
     chk(cle + " : la limite « par plan » s'écrit une fois, avec ses 0,85 et leur raison",
         len(plan) == len(cas) and all(x.count("αv·fub/γM2") == 1 for x in plan)
         and plan[0].startswith("αv·fub/γM2·0,85 (jeu 2 mm) = 0,6 × 800/1,25 × 0,85") and "0,85" not in plan[2], plan)
+    lus = {}
+    for d0_u in (13.5, 14.0, 15.0, 16.0):
+        e = etat(cle, boulon_u="M12", d0_u=d0_u)
+        R = calcul(cle, saisies(e))
+        ecrits = [repr(DV[cle].developpement(R, c)) for c in R.checks if c.active] + [repr(DV[cle].limites(R)),
+                                                                                 re.sub(r"<[^>]+>", "", fenetres(cle, e))]
+        lus[d0_u] = {x for t in ecrits for x in re.findall(r"0,85 \(jeu ([\d,]+) mm\)", t)}
+    chk(cle + " : le jeu écrit à côté du 0,85 est celui du trou calculé, dans la note comme dans la fenêtre",
+        lus == {13.5: {"1,5"}, 14.0: {"2"}, 15.0: {"3"}, 16.0: {"4"}}, lus)
     textes = {nom: " ".join(c.vals for c in R.checks if c.active) for nom, R in cas}
     chk(cle + " : la fenêtre de calcul nomme le trou et son facteur",
         "réduction de Fv,Rd = 0,85 (trou de 14 mm, §3.6.1(5))" in textes["M12 à 2 mm"]
@@ -366,6 +492,26 @@ for cle in SIX:
     chk(cle + " : le refus se lit (titre et chiffres)",
         N.ligne_alerte(a, R) == ("Impossible — trou plus petit que le boulon", "d0 = 18 mm pour un M27 (trou normal du M27 : 30 mm)"),
         N.ligne_alerte(a, R))
+
+# un mot français n'est pas un symbole : « jeu » s'écrivait « j » indice « eu ». Tout ce que les fenêtres de calcul des sept
+# attaches mettent en indice, en minuscules, est un symbole de la méthode — un mot (ou un symbole) nouveau se range ici ou dans
+# ``assemblages._STOP``
+SYMBOLES = frozenset("""beff bp dc dh dm dn eb ew fcd fck fjd fu fub fuk fy fyb fyk gh hb hc hef hp hw kc krot ks kser leff lf nc np ns
+    ntrous qn qx qz rc tb tc tf tg tp tw wmax xg xmax ymax zb zp zt""".split())
+VARIANTES = ({}, dict(cat="B", classe="10.9", N_Ed=60.0, k_ser=0.7), dict(boulon_u="M12", d0_u=16.0, opt_blf="Oui"), dict(n1_u=1.0, n1P_u=1.0),
+             dict(fix_P="Soudée", fix_S="Soudée", N_Ed=30.0), dict(appui="Âme du poteau", N_Ed=60.0, nat_N="Tying (accidentel)"),
+             dict(d_nt=50.0, l_n=150.0, n2_u="2", n2S_u="2"))
+vus, faits = {}, set()
+for cle in A.ordre():
+    for v in VARIANTES:
+        v = {k: x for k, x in v.items() if k in A.CONFIGS[cle].E.CHAMPS}
+        if (cle, str(v)) in faits:
+            continue
+        faits.add((cle, str(v)))
+        for m in re.finditer(r"(?<![\w.,>])([a-z])<sub>([a-zà-ü]+)</sub>", fenetres(cle, etat(cle, **v))):
+            vus.setdefault(m.group(1) + m.group(2), (cle, v))
+chk(f"aucun mot français n'est coupé en symbole indicé dans les fenêtres de calcul ({len(faits)} états, {len(vus)} symboles)",
+    not set(vus) - SYMBOLES and len(set(vus) & SYMBOLES) >= 40, {k: x for k, x in vus.items() if k not in SYMBOLES} or sorted(SYMBOLES - set(vus)))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

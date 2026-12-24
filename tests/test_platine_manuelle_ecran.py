@@ -112,12 +112,13 @@ at.button(key="asm_btn_open_platine_beton").click(); run(at)
 t = md(at)
 chk("« Créer » ouvre l'écran en CALCUL MANUEL (mode par défaut)", at.session_state["ppb_mode"] == MODE_MANUEL
     and at.session_state["asm_courant"] == "platine_beton")
-# Défaut ÉLASTIQUE depuis le 31/10/2026 (charte §12) : 19,8 mm au lieu de 15,6, et le bandeau dit le critère
-# gouvernant sans répéter « Épaisseur requise de la platine » (charte §9).
-chk("bandeau : PLATINE VÉRIFIÉE (calcul manuel) — épaisseur requise 19,8 ≤ tp 25 mm · 79,3 % · tronçon en T du boulon",
-    "PLATINE VÉRIFIÉE (calcul manuel)" in t and "— épaisseur requise 19,8 ≤ tp 25 mm · 79,3 % · tronçon en T du boulon" in t
+# Défaut ÉLASTIQUE depuis le 31/10/2026 (charte §12), et le bandeau dit le critère gouvernant sans répéter « Épaisseur
+# requise de la platine » (charte §9). (24/12/2026, le harnais SUIT la raideur d'une tige, E·As/Lb et non celle de deux :
+# 19,8 mm et 79,3 % → 17,4 mm et 69,5 %)
+chk("bandeau : PLATINE VÉRIFIÉE (calcul manuel) — épaisseur requise 17,4 ≤ tp 25 mm · 69,5 % · tronçon en T du boulon",
+    "PLATINE VÉRIFIÉE (calcul manuel)" in t and "— épaisseur requise 17,4 ≤ tp 25 mm · 69,5 % · tronçon en T du boulon" in t
     and "Épaisseur requise de la platine" not in t)
-chk("bandeau : à côté de « Platine 79 % », les quatre critères tT · tS · tc · tb",
+chk("bandeau : à côté de « Platine 70 % », les quatre critères tT · tS · tc · tb",
     all(x in t for x in (">tT <b", ">tS <b", ">tc <b", ">tb <b")) and t.index("Platine <b") < t.index(">tT <b"))
 chk("le calcul à la main en tête : boulon par boulon, section au nu, bande comprimée, trous",
     all(x in t for x in ("Épaisseur de la platine — le calcul à la main", "boulon par boulon", "section au nu de chaque paroi",
@@ -132,8 +133,8 @@ chk("la vérification complète est annoncée disponible (grille régulière)",
     "disponible pour cette disposition" in t)
 R0 = compute(lu(at))
 chk("le moteur appelé par l'écran est le calcul manuel (R.mode) et retrouve l'épaisseur du bandeau (élastique, "
-    "19,81 mm mesurés le 31/10/2026)",
-    R0.mode == "manuel" and R0.elastique and abs(R0.plaque["t_req"] - 19.81) < 0.05)
+    "17,38 mm mesurés le 24/12/2026)",
+    R0.mode == "manuel" and R0.elastique and abs(R0.plaque["t_req"] - 17.375) < 0.05)
 
 # ================================================================
 print("\n=== 2. Source unique ===")
@@ -189,7 +190,8 @@ print("\n=== 3. Bascule de mode ===")
 at.segmented_control(key="ppb_mode").set_value(MODE_COMPLET); run(at)
 chk("vers la vérification complète : grille 2 × 2 de 400 et HEA 300 repris, bandeau PIED DE POTEAU",
     at.session_state["ppb_mode"] == MODE_COMPLET and float(at.session_state["ppb_w_x"]) == 400.0
-    and at.session_state["ppb_prof_c"] == "HEA 300" and "PIED DE POTEAU À VÉRIFIER" in md(at))   # lot B : béton d'ancrage à 107,7 %
+    and at.session_state["ppb_prof_c"] == "HEA 300"
+    and "PIED DE POTEAU VÉRIFIÉ (EC3 — béton d'ancrage en information)" in md(at))   # (24/12/2026, suit : ancrage à 95,9 %)
 chk("le choix du mode est aussi dans l'en-tête de l'écran complet (segmented_control)",
     any(x.key == "ppb_mode" for x in at.segmented_control) and not any(x.key == "ppb_crit" for x in at.segmented_control))
 # Dans l'écran complet, wy est une COTE du dessin (jamais un champ de la carte) : le message du composant,
@@ -407,6 +409,9 @@ chk("onglet Vérifications : bloc d'état et table des quatre critères en tête
 # Sous le défaut élastique, la table « boulon par boulon » montrait « FT,Rd 149 » suivi de « η 54,4 % » (σvm/fy,
 # pas T/FT,Rd = 26 %) et la table des sections « Mpl 5,17 » suivi de « η 46,9 % » (M/Mpl = 31 %). La colonne qui
 # précède η est désormais la grandeur du critère retenu : σvm en élastique, FT,Rd / Mpl en plastique.
+# (suit, 24/12/2026 : avec la raideur d'UNE tige — la moitié de k16, qui vaut pour deux —, le boulon 1 du pied par défaut tire 26,7 kN et non
+# 38,9. À la main : σvm = 3·T/tp² = 3 × 26 800/625 = 129 MPa (leff = m), 129/345 = 37,4 % ; section 1,09·10⁶/(96 × 625/6) = 111 MPa, 32,2 % ;
+# en plastique 26,7/149 = 18,0 % et 1,09/5,17 = 21,2 %)
 def table_detail(at, marque):
     """(en-têtes, rangées) de la table de détail dont l'en-tête contient ``marque`` ; texte des cellules."""
     import html
@@ -429,12 +434,12 @@ eb, rb = table_detail(at, "T·m<br>(kNm)")
 es, rs = table_detail(at, "ΣT·m<br>(kNm)")
 lb = next((r for r in rb if r and r[0] == str(pt0["i"] + 1)), [])
 ls_ = next((r for r in rs if r and r[0] == ps0["nom"].replace("élément ", "É")), [])
-chk("écran, élastique (défaut) : boulon 1 — σvm 188 MPa puis η 54,4 % (= σvm / 345), plus de colonne FT,Rd ; section "
-    "au nu — σvm 162 puis η 46,9 % ; FT,Rd et Mpl en information plastique dans les légendes",
+chk("écran, élastique (défaut) : boulon 1 — σvm 129 MPa puis η 37,4 % (= σvm / 345), plus de colonne FT,Rd ; section "
+    "au nu — σvm 111 puis η 32,2 % ; FT,Rd et Mpl en information plastique dans les légendes",
     R0.elastique and eb[6:8] == ["σvm (MPa)", "η"] and not any("FT,Rd" in x for x in eb)
-    and lb[6:8] == [_F(pt0["svm"], 0), _pct(pt0["eta"], 1)] and _pct(pt0["eta"], 1) == "54,4 %"
+    and lb[6:8] == [_F(pt0["svm"], 0), _pct(pt0["eta"], 1)] and _pct(pt0["eta"], 1) == "37,4 %"
     and es[5:7] == ["σvm (MPa)", "η"] and not any("Mpl" in x for x in es)
-    and ls_[5:7] == [_F(ps0["svm"], 0), _pct(ps0["eta"], 1)] and _pct(ps0["eta"], 1) == "46,9 %"
+    and ls_[5:7] == [_F(ps0["svm"], 0), _pct(ps0["eta"], 1)] and _pct(ps0["eta"], 1) == "32,2 %"
     and f"FT,Rd = {_F(pt0['FT_Rd'], 0)} kN, mode {pt0['mode_ts']} (plastique, information)" in md(at)
     and f"Mpl = 0,25·b·tp²·fy/γM0 = {_F(ps0['Mpl'], 2)} kNm pour" in md(at)
     and "Critère élastique retenu : η = σvm / (fy/γM0), fy/γM0 = 345 MPa" in md(at)
@@ -448,10 +453,10 @@ ebp, rbp = table_detail(at, "T·m<br>(kNm)")
 esp, rsp = table_detail(at, "ΣT·m<br>(kNm)")
 lbp = next((r for r in rbp if r and r[0] == str(ptp["i"] + 1)), [])
 lsp = next((r for r in rsp if r and r[0] == psp["nom"].replace("élément ", "É")), [])
-chk("écran, plastique : boulon 1 — FT,Rd 149 (mode 2) puis η 26,1 % = T/FT,Rd ; section au nu — Mpl 5,17 puis η 30,8 %",
+chk("écran, plastique : boulon 1 — FT,Rd 149 (mode 2) puis η 18,0 % = T/FT,Rd ; section au nu — Mpl 5,17 puis η 21,2 %",
     not Rp0.elastique and ebp[6:8] == ["FT,Rd (kN)", "η"] and lbp[6:8] == [_F(ptp["FT_Rd"], 0) + " (m" + str(ptp["mode_ts"]).split(" ")[0] + ")", _pct(ptp["eta"], 1)]
-    and _pct(ptp["T"] / ptp["FT_Rd"], 1) == _pct(ptp["eta"], 1) == "26,1 %"
-    and esp[5:7] == ["Mpl (kNm)", "η"] and lsp[5:7] == [_F(psp["Mpl"], 2), _pct(psp["eta"], 1)] and _pct(psp["eta"], 1) == "30,8 %"
+    and _pct(ptp["T"] / ptp["FT_Rd"], 1) == _pct(ptp["eta"], 1) == "18,0 %"
+    and esp[5:7] == ["Mpl (kNm)", "η"] and lsp[5:7] == [_F(psp["Mpl"], 2), _pct(psp["eta"], 1)] and _pct(psp["eta"], 1) == "21,2 %"
     and "Critère élastique retenu" not in md(at), str([ebp, lbp, esp, lsp]))
 at.segmented_control(key="ppb_crit").set_value(CRIT_ELAS); run(at)
 # (lot DH, étape 4, P8 — K2.6, le contrôle SUIT) « Ce que l'outil vérifie » → « Ce que la méthode vérifie »
@@ -468,7 +473,7 @@ chk("le rédacteur saisi est imprimé au cartouche du plan (p. 2) et dans l'expo
 hyp = NM.lignes_hypotheses(R0)
 chk("HYPOTHÈSES du défaut : trois lignes exactes (charte §11, CHARTE_decisions), ≤ 110 caractères",
     hyp == ["Calcul manuel — critère élastique (Von Mises ≤ fy/γM0) ; appui : bande c = 59 mm (EC3 §6.2.5).",
-            "Platine rigide, lit sans traction (kc 109 N/mm³, kb 454 kN/mm) ; bras m à l'appui, cordon 9,1 mm déduit.",
+            "Platine rigide, lit sans traction (kc 109 N/mm³, kb 227 kN/mm) ; bras m à l'appui, cordon 9,1 mm déduit.",
             "Leff ≤ L/2 + m ; tiges, appui : information ; γM0 1,00 (ANB) · γM2 1,25 · γc 1,50 (αcc 0,85)."], str(hyp))
 v_pl = NM.lignes_hypotheses(compute(dict(u0, crit=CRIT_EC3)))[0]
 v_plein = NM.lignes_hypotheses(compute(dict(u0, appui=APPUI_PLEIN)))[0]
@@ -525,19 +530,19 @@ def sans_esp(x):
 pt0, ps0 = R0.pire_tige, R0.pire_section
 nb_el = segment(s_el, f"Boulon{pt0['i'] + 1}T=")
 ns_el = segment(s_el, "Section" + sans_esp(ps0["nom"].replace("élément ", "É")) + ":")
-chk("note, élastique : la ligne Boulon 1 dit « σvm = 188 MPa ≤ fy/γM0 = 345 MPa → 54 % » (plus « → 26 % ») et la "
-    "ligne Section « σvm = 162 MPa ≤ 345 MPa → 47 % » (plus « Mpl = 5,17 kNm → »)",
+chk("note, élastique : la ligne Boulon 1 dit « σvm = 129 MPa ≤ fy/γM0 = 345 MPa → 37 % » (plus « → 18 % ») et la "
+    "ligne Section « σvm = 111 MPa ≤ 345 MPa → 32 % » (plus « Mpl = 5,17 kNm → »)",
     sans_esp(f"σvm = {_F(pt0['svm'], 0)} MPa ≤ fy/γM0 = {_F(R0.ck['ptl'].Rd, 0)} MPa → {_pct(pt0['eta'], 0)}") in nb_el
     and sans_esp(f"→ {_pct(pt0['T'] / pt0['FT_Rd'], 0)}") not in nb_el and "(plastique,information)" in nb_el
     and sans_esp(f"σvm = {_F(ps0['svm'], 0)} MPa ≤ {_F(R0.ck['pts'].Rd, 0)} MPa → {_pct(ps0['eta'], 0)}") in ns_el
     and sans_esp(f"Mpl = {_F(ps0['Mpl'], 2)} kNm →") not in ns_el
-    and _pct(pt0["eta"], 0) == "54 %" and _pct(ps0["eta"], 0) == "47 %", nb_el + " | " + ns_el)
+    and _pct(pt0["eta"], 0) == "37 %" and _pct(ps0["eta"], 0) == "32 %", nb_el + " | " + ns_el)
 Rpl0 = compute(dict(u0, crit=CRIT_EC3))
 ptl0 = Rpl0.pire_tige
 nb_pl = segment(s_pl, f"Boulon{ptl0['i'] + 1}T=")
-chk("note, plastique : la ligne Boulon 1 porte T/FT,Rd — « FT,Rd = 149 kN (mode 2) → 26 % »",
+chk("note, plastique : la ligne Boulon 1 porte T/FT,Rd — « FT,Rd = 149 kN (mode 2) → 18 % »",
     sans_esp(f"FT,Rd = {_F(ptl0['FT_Rd'], 0)} kN (mode {str(ptl0['mode_ts']).split(' ')[0]}) → {_pct(ptl0['eta'], 0)}") in nb_pl
-    and _pct(ptl0["T"] / ptl0["FT_Rd"], 0) == _pct(ptl0["eta"], 0) == "26 %" and "σvm" not in nb_pl, nb_pl)
+    and _pct(ptl0["T"] / ptl0["FT_Rd"], 0) == _pct(ptl0["eta"], 0) == "18 %" and "σvm" not in nb_pl, nb_pl)
 
 # --- rien ne se perd (mode manuel)
 variantes = [u0, dict(u0, typ_a=TYPE_CROSSE), dict(u0, nu_pl="Personnalisé", fy_u=355, fu_u=510, bw_u=0.9),
@@ -549,8 +554,9 @@ for v in variantes:
                     | set(ecran_resultats.cotes_panneau(v)) | set(ecran_resultats.CLES_TETE_DESSIN) | set(EM.CLES_TABLES))
     manquantes |= {k for k in CHAMPS if champ_visible(v, k)} - atteignables
 chk("rien ne se perd (manuel) : chaque clé visible en calcul manuel a une destination (carte, avancés, cartouche, "
-    "tables, fenêtres, panneau Cotes, tête du dessin)", not manquantes and len(CHAMPS) == 62, str(sorted(manquantes)))
-# (62 depuis le lot de clôture : « contact », l'appui direct du poteau — vérification complète seulement)
+    "tables, fenêtres, panneau Cotes, tête du dessin)", not manquantes and len(CHAMPS) == 63, (len(CHAMPS), sorted(manquantes)))
+# (62 depuis le lot de clôture : « contact », l'appui direct du poteau ; 63 depuis le 24/12/2026 : « τRk,ucr » de la tige scellée —
+# tous deux en vérification complète seulement)
 
 
 # ================================================================

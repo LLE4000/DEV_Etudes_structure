@@ -26,7 +26,8 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      2 × 77 × 40 S355, 4 rangées de 2 M20 8.8, M = 144 kN·m : z = 220 − 2 × 25 − 40 = 130 mm ; F = 144 000/130 =
      1 107,7 kN ; 8 boulons × 94,08 = 752,6 kN, soit 147,2 % (98,1 % « Conforme » avec h − tf = 195 mm). Et M = 172
      kN·m, 2 × 77 × 25, 6 rangées : z = 145 mm, F = 1 186,2 kN pour 0,9 × 2 × 55 × 25 × 470/1,25 = 930,6 kN : 127,5 %.
-     Même cause pour N : des plats dehors en haut et dedans en bas se partagent N par la règle du levier, pas par moitié.
+     Même cause pour N : des plats à des distances différentes de l'axe (dehors en haut et dedans en bas, ou deux plats dehors
+     d'épaisseurs différentes) se partagent N par la règle du levier, pas par moitié.
  24. UNE SEULE RANGÉE, UN SEUL PLAN (ECLI-02) : recouvrement simple, Fb,Rd ≤ 1,5·fu·d·t/γM2 (EN 1993-1-8 §3.6.1(10), (3.2)). À
      la main, HEA 200 S235, plat 200 × 8, 2 M20 8.8 par côté, M = 31 kN·m : F = 31 000/180 = 172,2 kN, 86,1 kN par boulon ;
      plat : 1,5 × 360 × 20 × 8/1,25 = 69,1 kN, soit 124,6 % (75,9 % sans le plafond) ; semelle : 86,4 kN, 99,7 %.
@@ -42,6 +43,10 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      Anv = 2 × 2 × 67 × 8 = 2 144 mm² : 466,0 kN (650,3 kN par le bloc entre les rangées).
  28. UN EFFORT QUI NE SE LIT PAS N'EST PAS UN EFFORT NUL (ECLI-09) : « 88 kN », une case vide, NaN d'une note relue — la
      combinaison n'est pas calculée, le joint n'est pas vérifié, l'effort est nommé ; un vrai 0 reste un 0.
+ 29. « PROPOSER » TROUVE CE QUE L'ÉCRAN VÉRIFIE : la file s'écarte pour laisser 1,2·d0 au bord intérieur des demi-plats. À la
+     main, IPE 360, demi-plats de (170 − 8)/2 − 18 = 63 → 60 mm, M20 : w ≥ 170 − 2 × 60 + 2 × 26,4 = 102,8 → 105 mm.
+ 30. UN NOM PAR EFFORT : F, l'effort des couvre-joints d'une semelle à l'axe du joint ; Ff, celui de la semelle ; Fp = |F|/2 quand il y a
+     des plats dehors et dedans ; Fi pour un demi-plat. Chaque nom écrit est défini sur place, dans les fenêtres comme dans la note.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -59,9 +64,9 @@ os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
 from acier.bibliotheques import DB, PERSO  # noqa: E402
-from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, entrees as E, formules as FO, modele as MO,  # noqa: E402
-                                                      moteur as M, notation as NT, pieces as PI, predim as PR, synthese as Y,
-                                                      texte as T, verifs as VE)
+from acier.assemblages.poutre_poutre.eclisses import (benchmark as B, developpement as DV, entrees as E, formules as FO,  # noqa: E402
+                                                      modele as MO, moteur as M, notation as NT, note as NO, note_a3 as N3,
+                                                      pieces as PI, predim as PR, synthese as Y, texte as T, verifs as VE)
 from acier.assemblages import note_kit as NK  # noqa: E402
 
 PAQUET = "acier.assemblages.poutre_poutre.eclisses"
@@ -210,6 +215,47 @@ def joint_admis(rng, admis=lambda u: True, **fixe):
                 return u, R
 
 
+def places(p, dis, b, files, pas=5):
+    """Les écarts w (multiples de ``pas`` mm) où ``files`` files du boulon ``b`` logent sur la semelle du profilé ``p``, relus sur le
+    Tableau 3.3 sans predim.py : la rondelle hors du congé, 1,2·d0 aux rives de la semelle et aux bords des plats."""
+    d0, be, bi = b["d0"], p["b"] // pas * pas, ((p["b"] - p["tw"]) / 2 - p["r"]) // pas * pas
+    lo = max(p["tw"] + 2 * p["r"] + b["dw"], p["b"] - 2 * bi + 2.4 * d0 if dis != E.EXT else 0)
+    hi = (be if dis != E.INT else p["b"]) - 2.4 * d0 - (2 * PR.ceil5(2.7 * d0) if files == 4 else 0)
+    return [w for w in range(0, 400, pas) if lo - 1e-9 <= w <= hi + 1e-9]
+
+
+def joint_a_trouver(rng, p, dis_s, dis_i=None):
+    """Un joint du profilé ``p`` tel que la recherche en essaie (files, rangées, tôles de la série, cotes de détail de l'écran ; ``dis_i`` :
+    semelles réglées à part), amené à 98 % par ses efforts et vérifié par le moteur : (boulon, saisies, calcul) ; None si rien ne loge."""
+    c5, dis, ac = PR.ceil5, {"s": dis_s, "i": dis_i or dis_s}, rng.choice(("S235", "S355"))
+    for pas in (5, 1):                             # au millimètre : seulement quand aucun boulon ne loge au pas de 5 mm
+        genres = [(b, f) for b in DB["boulons"] for f in (2, 4) if all(places(p, x, b, f, pas) for x in dis.values())]
+        if genres:
+            break
+    be, bi, hp = p["b"] // pas * pas, ((p["b"] - p["tw"]) / 2 - p["r"]) // pas * pas, (p["h"] - 2 * (p["tf"] + p["r"])) // 10 * 10
+    while genres:
+        b, f = rng.choice(genres)
+        d0, e, pp = b["d0"], c5(1.8 * b["d0"]), c5(2.7 * b["d0"])
+        nr, tp = rng.randint(1, 8), rng.choice([t for t in PR.EPAISSEURS if t >= max(8, p["tw"])])
+        p1 = min((hp - 2.4 * d0) // (nr - 1) // 5 * 5, min(14 * p["tw"], 200) // 5 * 5) if nr > 1 else 0
+        u = dict(E.defaults(), prof_P=p["n"], nu_P=ac, nu_s=ac, nu_i=ac, nu_w=ac, sym="Non" if dis_i else "Oui", boulon_u=b["n"], hp_w=hp, tp_w=tp,
+                 nr_w=nr, nc_w=rng.randint(1, 5), p1_w=p1, p2_w=pp, e2b_w=e, e2_w=e)
+        for X, x in dis.items():
+            larg = (be if x != E.INT else 0) + (2 * bi if x != E.EXT else 0)
+            t = rng.choice([t for t in PR.EPAISSEURS if t >= max(8, min(40, p["b"] * p["tf"] / larg))][:4])
+            u.update({"dis_" + X: x, "nf_" + X: str(f), "nr_" + X: rng.randint(3, 8), "w_" + X: rng.choice(places(p, x, b, f, pas)), "p2_" + X: pp,
+                      "e1_" + X: e, "e1b_" + X: e, "p1_" + X: pp, "tpe_" + X: t, "bpe_" + X: be, "tpi_" + X: t, "bpi_" + X: bi})
+        n_, v_ = rng.choice((0, 0, 1, -1)) * rng.uniform(0, 3), rng.uniform(0.02, 0.6)
+        R = M.compute(dict(u, combis=cas(n_, v_, 1)))
+        if R.geo_ok and R.dist_ok and R.eta_max < 1e6:
+            k = 0.98 / R.eta_max
+            u["combis"] = cas(n_ * k, v_ * k, k)
+            R = M.compute(u)
+            if R.verified:
+                return b["n"], u, R
+    return None
+
+
 def ecarts_mjrd(rng, n, **fixe):
     """``n`` joints admis tirés au sort : ceux dont Mj,Rd n'est pas le moment sous lequel la plus chargée des lignes de semelle
     vaut 100 % ; les dispositions vues ; les limites de Mj,Rd rencontrées."""
@@ -217,6 +263,8 @@ def ecarts_mjrd(rng, n, **fixe):
     for _ in range(n):
         u, R = joint_admis(rng, **fixe)
         vus_[(R.sym, R.grp.s.dis)] += 1
+        if R.classe.pire.M != R.classe.Mj:         # (le sens nommé est celui qui donne Mj,Rd : sa limite s'écrit à côté)
+            faux_.append((u["prof_P"], "Mj,Rd d'un sens, limite de l'autre", R.classe.pire.M, R.classe.Mj))
         for sens, sg in (("pos", 1), ("neg", -1)):
             limites_[R.classe[sens].limite.split(" – ")[0]] += 1
             Rm = M.compute(dict(u, combis=cas(0, 0, sg * R.classe[sens].M)))
@@ -624,18 +672,19 @@ def _bras_des_plats(c):
       all(x in L["cti_f"] for x in ("z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm", "F = MEd/z = 144 × 10³/130 = 1107,69 kN"))
       and "z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm" in L["bv_f"], L["cti_f"][:2])
     # la relation générale : à l'axe du joint, les efforts des couvre-joints, chacun à sa VRAIE distance de l'axe, équilibrent N
-    # et au moins M — chaque profilé du catalogue avec quatre des neuf couples de dispositions, cinq efforts. Deux plats
-    # extérieurs : la règle du guide (M/(h − tf), N par moitié)
+    # et au moins M — chaque profilé du catalogue avec quatre des neuf couples de dispositions, cinq efforts ; une fois sur deux
+    # les plats du bas ont d'autres épaisseurs que ceux du haut (deux plats dehors compris)
     couples, plats = list(itertools.product(E.DISPOSITIONS, repeat=2)), [(10, 15), (20, 8), (35, 8), (15, 15)]
     efforts_ = [(0, 50), (0, -50), (300, 50), (-300, 50), (300, 0)]
     manque, n_rel, gab, vus_ = [], 0, set(), set()
     for i_, p in enumerate(DB["profils"]):
         for j_, (ti, te) in enumerate(plats):
             ds_, di_ = couples[(i_ + 2 * j_) % 9]
+            bas = dict(sym="Non", tpi_i=plats[j_ - 1][0], tpe_i=plats[j_ - 1][1]) if j_ % 2 else {}
             R = joint_du_profil(p, ds_, di_, ti, te, [dict(nom=f"c{k}", N=float(n), V=0.0, M=float(m)) for k, (n, m) in enumerate(efforts_)],
-                                t_fo=8 if (i_ + j_) % 3 == 0 else 0)
+                                t_fo=8 if (i_ + j_) % 3 == 0 else 0, **bas)
             n_rel += 1
-            vus_.add((ds_, di_))
+            vus_.add((ds_, di_, bool(bas)))
             gab |= {k for k in ("court", "inegal") if R.bras[k]}
             d_ = {X: sum(q * y for q, y in v.values()) for X, v in distances(R).items()}
             guide, vrai = R.h_P - R.tf_P, d_["s"] + d_["i"]
@@ -644,15 +693,12 @@ def _bras_des_plats(c):
                 continue
             for cc in R.cas:
                 somme = pres(cc.F_s + cc.F_i + cc.N_w, cc.N)
-                if (ds_, di_) == (E.EXT, E.EXT):
-                    juste = pres(cc.F_i - cc.F_s, 2000 * cc.M / guide) and pres(cc.F_s + cc.F_i, cc.N * (1 - R.kN_w))
-                else:
-                    juste = abs(moment_des_plats(R, cc) - cc.M * vrai / min(guide, vrai)) <= 1e-9 * 300
+                juste = abs(moment_des_plats(R, cc) - cc.M * vrai / min(guide, vrai)) <= 1e-9 * 300
                 if not (somme and juste) or (cc.N == 0 and abs(cc.F_i) < abs(cc.M) * 1000 / guide * (1 - 1e-9)):
                     manque.append((p["n"], ds_, di_, ti, te, cc.N, cc.M, moment_des_plats(R, cc)))
     c(f"23 · équilibre à l'axe du joint : les efforts des couvre-joints, à leurs vraies distances, équilibrent N et au moins M — {n_rel} joints (tout "
-      "le catalogue, neuf couples de dispositions, fourrure, cinq efforts) ; et sous M seul jamais moins que M/(h − tf)",
-      n_rel == 4 * len(DB["profils"]) and len(vus_) == 9 and gab == {"court", "inegal"} and not manque, (n_rel, len(vus_), gab, manque[:2]))
+      "le catalogue, neuf couples de dispositions, épaisseurs pareilles ou non, fourrure, cinq efforts) ; et sous M seul jamais moins que M/(h − tf)",
+      n_rel == 4 * len(DB["profils"]) and len(vus_) == 18 and gab == {"court", "inegal"} and not manque, (n_rel, len(vus_), gab, manque[:2]))
     # N seul, un plat dehors en haut (20 mm), des demi-plats dedans en bas (40 mm). À la main : A = 2 × 206 × 25 + 170 × 15 + (4 − π) × 18²
     # = 13 128 mm² ; N·(1 − Aw/A) = 1 800 × (1 − 2 550/13 128) = 1 450,4 kN ; zsup = 110 + 10 = 120, zinf = 110 − 25 − 20 = 65 mm ;
     # les plats du bas : 1 450,4 × 120/185 = 940,8 kN pour 752,6 : 125,0 % (par moitié : 725,2 kN, 96,4 % « vérifié »)
@@ -666,6 +712,20 @@ def _bras_des_plats(c):
     c("23 · … et la part se refait à la main : zsup, zinf, z, puis « F = MEd/z + NEd·(1 − Aw/A)·zsup/(zsup + zinf) = … + 1800 × 0,5227 = 940,78 kN »",
       L[:3] == ["zsup = h/2 + tp/2 = 220/2 + 20/2 = 120 mm", "zinf = h/2 − tf − tp,i/2 = 220/2 − 25 − 40/2 = 65 mm", "z = zsup + zinf = 120 + 65 = 185 mm"]
       and L[3] == "F = MEd/z + NEd·(1 − Aw/A)·zsup/(zsup + zinf) = 0 × 10³/185 + 1800 × 0,5227 = 940,78 kN", L[:4])
+    L = [FO.rendre(s_) for ligne in FO.lignes(R, R.ck["bv_s"]) for s_ in ligne]
+    c("23 · … en haut aussi, à la distance de l'autre semelle : « F = −MEd/z + NEd·(1 − Aw/A)·zinf/(zsup + zinf) = … + 1800 × 0,2831 = 509,59 kN »",
+      L[3] == "F = −MEd/z + NEd·(1 − Aw/A)·zinf/(zsup + zinf) = 0 × 10³/185 + 1800 × 0,2831 = 509,59 kN" and pres(1800 * 0.2831, N1 * 65 / 185, 1e-4), L[:4])
+    # deux plats dehors, 160 × 10 en haut et 160 × 40 en bas (relecture, R-01). À la main, HEA 160 : A = 2 × 160 × 9 + 134 × 6 + (4 − π) × 15²
+    # = 3 877 mm² ; 600 × (1 − 804/3 877) = 475,6 kN ; zsup = 76 + 5 = 81, zinf = 76 + 20 = 96 mm ; en haut 475,6 × 96/177 = 257,9 kN
+    N2 = 600 * (1 - 804 / (2 * 160 * 9 + 134 * 6 + (4 - math.pi) * 15 ** 2))
+    HEA160 = dict(E.defaults(), prof_P="HEA 160", boulon_u="M16", sym="Non", hp_w=100, tp_w=8, nr_w=2, nc_w=2, p1_w=50, p2_w=50, e2b_w=40, e2_w=40, combis=cas(600, 0, 0),
+                  **{k + "_" + X: v for X in "si" for k, v in dict(tpe=10, bpe=160, w=90, nr=2, e1=35, e1b=35, p1=50).items()})
+    R, R0 = M.compute(dict(HEA160, tpe_i=40)), M.compute(HEA160)
+    c("23 · HEA 160, plats dehors de 10 en haut et 40 en bas, N = 600 : le plat mince porte 257,9 kN pour 241,2 — 107,0 %, NON VÉRIFIÉ (237,8 par "
+      "moitié : 98,6 % « Conforme ») ; épaisseurs égales : exactement la moitié",
+      not R.verified and R.gov.key == "bv_s" and pres(R.cas[0].F_s, N2 * 96 / 177) and pres(R.cas[0].F_i, N2 * 81 / 177) and pres(R.eta_max, N2 * 96 / 177 / 241.152)
+      and R0.verified and R0.cas[0].F_s == R0.cas[0].F_i == M.compute(dict(HEA160, sym="Oui")).cas[0].F_s and pres(R0.cas[0].F_s, N2 / 2),
+      (R.eta_max, R.cas[0].F_s, R0.cas[0].F_s, R0.eta_max))
     p_ = next(q for q in DB["profils"] if q["n"] == "HEM 200")
     zs = {(d_, ti, te): joint_du_profil(p_, d_, d_, ti, te, cas(0, 0, 50)).bras.z
           for d_, ti, te in ((E.EXT, 40, 25), (E.INT, 25, 25), (E.DEUX, 40, 15), (E.DEUX, 15, 40), (E.DEUX, 15, 15))}
@@ -676,7 +736,8 @@ def _bras_des_plats(c):
     c("23 · Mj,Rd, dans les deux sens, est le moment qui porte la plus chargée des lignes de semelle à 100 % — 60 joints, les trois "
       "dispositions, semelles pareilles ou réglées à part", len(vus_) == 6 and not faux_, (vus_, faux_[:2]))
     # le prédimensionnement en « Intérieur » : HEB 300 S355 sous M = 380 (une solution sur cinq à 103 % réels avant), HEM 200
-    # sous M = 170 (la seule, un M16 dit à 94 %, en valait 127) — l'effort refait à la main : M/(h − 2·tf − tp,i)
+    # sous M = 170 (la seule, un M16 dit à 94 %, en valait 127) — l'effort refait à la main : M/(h − 2·tf − tp,i). Qu'il y ait
+    # des solutions sur le HEM 200 : contrôle 29
     ouverts = {"HEB 300": (380, 300 - 2 * 19), "HEM 200": (170, 220 - 2 * 25)}
     sol = {}
     for nom_, (Md, h2) in ouverts.items():
@@ -684,7 +745,7 @@ def _bras_des_plats(c):
             g, r = s_.R.grp.s, s_.R.grp.s.res_i
             sol[(nom_, s_.boulon)] = Md * 1000 / (h2 - g.ti) / min(g.nb * g.Fv_b, r["Npl"], r["Nu"], r["Nc"])
     c("23 · le prédimensionnement ne propose plus de joint « Intérieur » que ce bras refuse : HEB 300 et HEM 200, chaque solution refaite à la main",
-      len(sol) >= 4 and all(v <= 1 for v in sol.values()) and not [k for k in sol if k[0] == "HEM 200"], sol)
+      {k[0] for k in sol} == set(ouverts) and len(sol) >= 7 and all(v <= 1 for v in sol.values()), sol)
 
 
 def _une_rangee(c):
@@ -831,7 +892,110 @@ def _effort_illisible(c):
       list(lus.values()) == [88, 88, 88.5, -35, 0, 0] and R.verified and R.eta_max == 0 and not any(a.id == "effort" for a in R.alerts), (lus, R.eta_max))
 
 
-AUDIT = {"23 ·": _bras_des_plats, "24 ·": _une_rangee, "25 ·": _noms_egaux, "26 ·": _mjrd_categorie_c, "27 ·": _contours_de_bloc, "28 ·": _effort_illisible}
+def _recherche_complete(c):
+    """29. Le prédimensionnement trouve ce que l'écran vérifie (relecture de la part, R-02)."""
+    X = PR.chercher(dict(E.defaults(), prof_P="IPE 360", dis_s=E.DEUX, combis=cas(0, 12, 72)))
+    sol = {s_.boulon: (s_.u["w_s"], s_.u["bpi_s"], round(s_.eta, 3), s_.R.verified) for s_ in X.solutions}
+    c("29 · IPE 360, « Extérieur + intérieur », V = 12, M = 72 : M12, M16, M20 et M22 vérifiés — demi-plats de 60, la file du M20 à 170 − 2 × 60 + "
+      "2 × 1,2 × 22 = 102,8 → 105 mm (« aucun boulon ne loge » avant, la file à 85)",
+      set(sol) == {"M12", "M16", "M20", "M22"} and sol["M20"][:2] == (105, 60) and all(x[3] and x[2] <= 0.9 for x in sol.values()), sol)
+    X = PR.chercher(dict(HEM, combis=cas(0, 20, 170)))
+    c("29 · HEM 200 S355, demi-plats intérieurs, M = 170 : M20, M22 et M24 vérifiés (« aucune solution » avant, seuls M12 et M16 essayés)",
+      {s_.boulon for s_ in X.solutions} == {"M20", "M22", "M24"} and all(s_.R.verified for s_ in X.solutions), [(s_.boulon, s_.eta) for s_ in X.solutions])
+    petits = {(p_, d_): [(s_.boulon, s_.u["w_s"], s_.u["bpe_s" if d_ == E.EXT else "bpi_s"]) for s_ in
+                         PR.chercher(dict(E.defaults(), prof_P=p_, dis_s=d_, combis=cas(0, 5, 5))).solutions]
+              for p_, d_ in (("IPE 160", E.EXT), ("IPE 180", E.INT), ("IPE 180", E.DEUX))}
+    c("29 · IPE 160 et IPE 180 : la seule place d'un M12 est au millimètre — w = 50 sur un plat de 82 (rive 16 ≥ 15,6), w = 59 et des demi-plats de 33",
+      petits == {("IPE 160", E.EXT): [("M12", 50, 82)], ("IPE 180", E.INT): [("M12", 59, 33)], ("IPE 180", E.DEUX): [("M12", 59, 33)]}, petits)
+    # la place d'un boulon : tout le catalogue, relu sur le Tableau 3.3 ; le moteur juge une disposition posée sur cinq
+    rng, faux_, vus_ = random.Random(29), [], collections.Counter()
+    for p in DB["profils"]:
+        P = PR._profil(M.compute(dict(E.defaults(), prof_P=p["n"])))
+        for dis, b, files in itertools.product(E.DISPOSITIONS, DB["boulons"], (2, 4)):
+            u = dict(E.defaults(), prof_P=p["n"], dis_s=dis)
+            s_, ws = PR._semelle(u, P, b, "s", files), places(p, dis, b, files)
+            vus_[(dis, files, bool(ws))] += 1
+            if (s_ is not None) != bool(ws) or (ws and s_["w_s"] not in ws):
+                faux_.append((p["n"], dis, b["n"], files, ws, s_))
+            elif ws and rng.random() < 0.2:
+                R = M.compute(dict(u, boulon_u=b["n"], **s_))
+                if [x.id for x in R.dist if x.id.endswith("_s") and not x.ok and x.val < x.min] or [a.id for a in R.alerts if a.block and a.id in ("conge_s", "bi_s")]:
+                    faux_.append((p["n"], dis, b["n"], files, "refusée par le moteur", s_))
+    c(f"29 · la place d'un boulon : {sum(vus_.values())} cas (tout le catalogue, trois dispositions, M12 à M36, deux et quatre files) — la recherche pose le boulon dès que "
+      "le Tableau 3.3 lui laisse une place, et là seulement", len(vus_) == 12 and min(vus_.values()) >= 100 and not faux_, (vus_, faux_[:3]))
+    # la relation générale : un joint que l'écran vérifie à 98 %, d'un genre que la recherche essaie — elle rend ce boulon, ou mieux
+    rng, faux_, vus_ = random.Random(291), [], collections.Counter()
+    for i_, p in enumerate(DB["profils"]):
+        dis = (E.DISPOSITIONS[i_ % 3], E.DISPOSITIONS[i_ // 3 % 3] if i_ % 5 == 0 else None)
+        J = joint_a_trouver(rng, p, *dis)
+        X = PR.chercher(J[1] if J else dict(E.defaults(), prof_P=p["n"], dis_s=dis[0], sym="Non" if dis[1] else "Oui", dis_i=dis[1] or E.EXT, combis=cas(0, 1, 1)))
+        if J is None:
+            genre = "rien ne loge" if not X.solutions and X.graines == 0 else "FAUX"
+        else:
+            b_, u, R = J
+            lui = types.SimpleNamespace(a_verifier="", cible=False, eta=R.eta_max, taux_cible=0.9, plage=b_ in PR.PLAGE, deux_files="4" in (u["nf_s"], u["nf_i"]),
+                                        reserves=PR._reserves(R, CHANGEABLES), boulons=PR.boulons(u), i=[b["n"] for b in DB["boulons"]].index(b_))
+            genre = "trouvé" if b_ in {s_.boulon for s_ in X.solutions} else "battu" if X.solutions and PR.rang(X.solutions[0]) <= PR.rang(lui) else "FAUX"
+        vus_[genre] += 1
+        if genre == "FAUX":
+            faux_.append((p["n"], dis, J and (J[0], J[1]["nf_s"], J[1]["nr_s"], J[1]["w_s"]), [s_.boulon for s_ in X.solutions]))
+    c("29 · la relation : sur chaque profilé du catalogue, un joint que l'écran vérifie à 98 % (dispositions, boulon, files, rangées, plats et efforts tirés au "
+      "sort) est trouvé — son boulon est dans la liste — ou battu", sum(vus_.values()) == len(DB["profils"]) and vus_["trouvé"] >= 80 and not faux_, (vus_, faux_[:3]))
+
+
+def _un_nom_par_effort(c):
+    """30. Un nom par effort, chaque nom défini (relecture de la part, R-04)."""
+    a144 = M.compute(dict(HEM, combis=cas(0, 0, 144)))
+    L = {k: [FO.rendre(s_) for ligne in FO.lignes(a144, a144.ck[k]) for s_ in ligne] for k in ("cti_f", "stn_f", "cbi_f")}
+    c("30 · HEM 200, M = 144 : F = 1 107,7 kN est l'effort des couvre-joints (bras 130), Ff = 738,5 kN celui de la semelle (bras 195), Fi celui d'un demi-plat — les "
+      "mêmes noms dans les lignes, la note A3, ses combinaisons et ses notations (« effort de la semelle F » avant)",
+      "F = MEd/z = 144 × 10³/130 = 1107,69 kN" in L["cti_f"] and "Ff = MEd/(h − tf) = 144 × 10³/(220 − 25) = 738,46 kN" in L["stn_f"] and "Fi = |F|/2 = 1107,69/2 = 553,85 kN" in L["cbi_f"]
+      and "effort F des couvre-joints partagé entre les n boulons" in DV.developpement(a144, a144.ck["bv_f"]).ou and N3.REF_COMBINAISONS.endswith("F : effort des couvre-joints d'une semelle")
+      and "F : effort des couvre-joints d'une semelle ; Ff : effort de la semelle" in NT.NOTATIONS, (L, NT.NOTATIONS))
+    mixte = dict(HEM, sym="Non", dis_s=E.EXT, tpe_s=20, bpe_s=206, dis_i=E.INT, **{k + "_i": HEM[k + "_s"] for k in ("tpi", "bpi", "w", "nr", "e1", "e1b", "p1")})
+    H = [" ; ".join(x if isinstance(x, str) else x[0] for x in NO.segments_hypotheses(R)) for R in (calc(), a144, M.compute(dict(mixte, combis=cas(1200, 20, 30))))]
+    c("30 · les hypothèses de la note : « les semelles reprennent tout le moment » vient du guide (P398 §4.1), le bras z et le partage de N de l'équilibre à l'axe "
+      "(§2.5) ; z, zsup et zinf y sont définis (« z' » ne l'était pas, z était attribué au P398)",
+      all(x.startswith("modèle prudent : les semelles reprennent tout le moment (P398 §4.1)") and "z'" not in x and x.count("P398") == 1 for x in H)
+      and "F = ±M/(h − tf) + N·(1 − Aw/A)/2" in H[0] and "§2.5" not in H[0] and "F = ±M/z + N·(1 − Aw/A)/2, z leur bras à l'axe du joint (§2.5)" in H[1]
+      and "F équilibre M et N à l'axe du joint (§2.5), zsup et zinf leurs distances à l'axe de la poutre" in H[2], H)
+    rng, faux_, vus_ = random.Random(30), [], collections.Counter()
+    for _ in range(120):
+        u, R = joint_admis(rng, cat=rng.choice("ABC"), els="Oui", combis=cas(rng.choice((0, 300, -200)), 60, rng.choice((40, -40))))
+        for k in [x.key for x in R.checks if x.active]:
+            valeurs, dits = collections.defaultdict(set), set()
+            for s_ in (s_ for ligne in FO.lignes(R, R.ck[k]) for s_ in ligne):
+                dits.add(s_.nom)
+                for nom_, v in [(s_.nom, s_.res)] + [x[:2] for x in s_.vals.values()]:
+                    if re.fullmatch(r"\|?F(f|p|i|Ed)?\|?|z(sup|inf)?", nom_):
+                        valeurs[nom_.strip("|")].add(round(abs(v), 6))
+            for nom_, vs in valeurs.items():
+                vus_[nom_] += 1
+                if len(vs) > 1 or nom_ not in dits:
+                    faux_.append((u["prof_P"], u["dis_s"], u["cat"], k, nom_, sorted(vs), "défini" if nom_ in dits else "jamais défini"))
+        ls = NO.lignes_hypotheses(R)
+        if len(ls) > 4 or max(len(x) for x in ls) > 110:
+            faux_.append((u["prof_P"], ls))
+    c("30 · la relation : dans une même fenêtre de calcul, un nom d'effort ou de distance (F, Ff, Fp, Fi, FEd, z, zsup, zinf) a UNE valeur, et une ligne qui la donne — "
+      "120 joints tirés, service compris", not faux_ and min(vus_[k] for k in ("F", "Ff", "Fp", "Fi", "FEd", "z", "zsup", "zinf")) >= 8, (vus_, faux_[:3]))
+
+
+def _frottement(c):
+    """31. μ au-dessus du Tableau 3.7 (ECLI-14) : l'avis des six attaches, au joint par éclisses aussi."""
+    R_, faux_ = {}, []
+    for cat in "ABC":
+        for mu in (0.3, 0.5, 0.51, 0.6, 1.0):
+            R = R_[cat, mu] = calc(cat=cat, mu_s=mu)
+            if [a.block for a in R.alerts if a.id == "mu_haut"] != ([False] if cat != "A" and mu > 0.5 else []):
+                faux_.append((cat, mu, [a.id for a in R.alerts]))
+    lignes_ = [NT.ligne_alerte(a, R_["C", 0.6]) for a in R_["C", 0.6].alerts if a.id == "mu_haut"]
+    c("31 · μ au-dessus de 0,5 en catégorie B ou C : « essais à fournir », avec sa valeur ; jusqu'à 0,5, ou en catégorie A, rien ; le calcul ne change pas",
+      not faux_ and lignes_ == [("μ au-dessus du Tableau 3.7 (0,5) : essais à fournir", "μ = 0,6")]
+      and pres(R_["C", 0.6].ck["gl_f"].Rd, 1.2 * R_["C", 0.5].ck["gl_f"].Rd, 1e-12), (faux_, lignes_))
+
+
+AUDIT = {"23 ·": _bras_des_plats, "24 ·": _une_rangee, "25 ·": _noms_egaux, "26 ·": _mjrd_categorie_c, "27 ·": _contours_de_bloc, "28 ·": _effort_illisible,
+         "29 ·": _recherche_complete, "30 ·": _un_nom_par_effort, "31 ·": _frottement}
 
 
 def controles_audit(parties=tuple(AUDIT)):
@@ -922,6 +1086,10 @@ MUTATIONS_AUDIT = [
      "Mj,Rd au bras h − tf quand les vérifications ont pris z", "23 ·"),
     ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return 0.5\n", "N partagé par moitié entre des plats à des distances différentes", "23 ·"),
     ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return dv(zs if X == \"s\" else zi, zs + zi)\n", "la règle du levier à l'envers", "23 ·"),
+    ("moteur", "    z = MO.bras_plats(h, tf, zs, zi)\n",
+     "    zs, zi = ((h - tf) / 2,) * 2 if R.grp.s.dis == R.grp.i.dis == EXT else (zs, zi)\n    z = MO.bras_plats(h, tf, zs, zi)\n",
+     "N par moitié entre deux plats dehors d'épaisseurs différentes", "23 ·"),
+    ("verifs", "        part = (\"·zinf\" if haut else \"·zsup\") ", "        part = \"·zsup\" ", "la part de N de la semelle supérieure écrite avec zsup", "23 ·"),
     ("pieces", "    k = mn(k1 * ab, K_UNE_RANGEE) if une_rangee(nr, plans) else k1 * ab\n", "    k = k1 * ab\n", "le plafond d'une seule rangée oublié", "24 ·"),
     ("pieces", "    return nr == 1 and plans == 1\n", "    return nr == 1\n", "le plafond appliqué aussi à deux plans de cisaillement", "24 ·"),
     ("moteur", "    for i, c in enumerate(u.combis):\n", "    for i, c in (([x[\"nom\"] for x in u.combis].index(y[\"nom\"]), y) for y in u.combis):\n",
@@ -944,6 +1112,14 @@ MUTATIONS_AUDIT = [
     ("entrees", "    return v if math.isfinite(v) else None\n", "    return v if math.isfinite(v) else 0.0\n", "un effort NaN lu 0", "28 ·"),
     ("moteur", "        dict(id=\"effort\", c=bool(manquants), b=1,", "        dict(id=\"effort\", c=bool(manquants), b=0,", "un joint vérifié sans une de ses combinaisons", "28 ·"),
     ("moteur", "V.par_cas.get(i, (INF, \"\"))", "V.par_cas.get(i, (0.0, \"\"))", "une combinaison non calculée à 0 %", "28 ·"),
+    ("predim", "        w_min = max(w_min, P.b - 2 * bi + 2 * K_E_MINI * d0)\n", "        pass\n", "la file jamais écartée du bord intérieur des demi-plats", "29 ·"),
+    ("predim", "PAS = (5.0, 1.0) ", "PAS = (5.0,) ", "un petit profilé jamais essayé au millimètre", "29 ·"),
+    ("verifs", "[[S(\"Fi\", \"Fp/2\", Fbl,", "[[S(\"F\", \"Fp/2\", Fbl,", "l'effort d'un demi-plat écrit F, comme celui des couvre-joints", "30 ·"),
+    ("verifs", "effort=\"Fi\" if p == \"i\" else \"F\" if part == 1 else \"Fp\")", "effort=\"F\")", "la part des boulons d'un bloc prise de F au lieu de Fp ou Fi", "30 ·"),
+    ("verifs", "F=(nom_Fp, Fp, 2), k=(\"kELS\"", "F=(\"Fp\", Fp, 2), k=(\"kELS\"", "Fp écrit en service sans être défini", "30 ·"),
+    ("developpement", "\"bv\": \"effort F des couvre-joints partagé", "\"bv\": \"effort de la semelle F partagé", "F nommé « effort de la semelle » dans la note", "30 ·"),
+    ("note", ", z leur bras à l'axe du joint (§2.5)\"", ", z = \" + F(b.z, 1) + \" mm (P398 §4.1)\"", "le bras z attribué au SCI P398", "30 ·"),
+    ("moteur", "        *FR.alertes(u),\n", "", "un μ au-dessus du Tableau 3.7 sans un mot", "31 ·"),
 ]
 
 

@@ -103,6 +103,18 @@ def union_rectangles(rects):
     return [(xa, y0, xb, y1) for xa, xb, iv in out for (y0, y1) in iv]
 
 
+def longueur_reunie(intervalles):
+    """La longueur que des intervalles ``(a, b)`` couvrent ensemble : ce que deux d'entre eux ont en commun ne compte qu'une fois."""
+    total, vus = 0.0, []
+    for a, b in intervalles:
+        reste = [(a, b)]
+        for c, d in vus:
+            reste = [(x, y) for p, q in reste for x, y in ((p, min(q, c)), (max(p, d), q)) if y > x]
+        total += sum(y - x for x, y in reste)
+        vus.append((a, b))
+    return total
+
+
 def aire_rects(rects):
     return sum((x1 - x0) * (y1 - y0) for (x0, y0, x1, y1) in rects)
 

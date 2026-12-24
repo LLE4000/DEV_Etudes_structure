@@ -295,8 +295,8 @@ def compute(u0=None, materiau=None):
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est ajouté au moment d'excentricité VEd·z. Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
-        dict(id="NEd", c=NEd > 0, b=0,
-             m="NEd de traction : repris en cisaillement horizontal des boulons et pressions diamétrales ; la flexion hors plan de l'âme porteuse sous NEd n'est PAS vérifiée (à justifier séparément).",
+        dict(id="NEd", c=NEd != 0, b=0,
+             m="NEd est repris en cisaillement horizontal des boulons et pressions diamétrales ; la flexion hors plan de l'âme porteuse sous NEd n'est PAS vérifiée (à justifier séparément).",
              f=["N_Ed"], d=[], e=[], w=""),
         dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
@@ -471,7 +471,6 @@ def compute(u0=None, materiau=None):
         R.ck[key] = c
 
     catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
-    g3n = "γM3,ser" if catB else "γM3"          # le γ écrit est celui du calcul (catégorie B : à l'ELS)
     W445 = "EN 1993-1-8 §4.5.3.3 (méthode simplifiée)"
     ck("bv", "Boulons", "Cisaillement des boulons (1 plan), boulon le plus sollicité", R.F_b, R.Fv_Rd * R.bLf, "kN",
        T34 + " ; groupe excentré : " + MSB3, "EC + COMP", True,
@@ -480,7 +479,7 @@ def compute(u0=None, materiau=None):
        + TR.mention(R, "v") + " ; βLf = " + F(R.bLf, 3), 1)
     ck("gl", "Boulons", "Glissement (1 surface de frottement)", R.F_b * ks, dv(u.k_s * u.mu_s * R.Fp_C, g3), "kN",
        "EN 1993-1-8 §3.9.1", "EC", u.cat != "A",
-       "Fs,Rd = ks·n·μ·Fp,C/" + g3n + " ; Fp,C = 0,7·fub·As", "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
+       FR.formule(u, "FEd"), FR.valeurs(u, "FEd", R.F_b, R.Fp_C))
     ck("pdL", "Plat d'âme", "Pression diamétrale – plat", R.F_b, dv(R.F_b, R.ipd_L) if R.ipd_L > 0 else R.Fbv_L, "kN",
        T34 + " ; interaction : " + MSB3, "EC + COMP", True,
        "Fb,Rd = k1·αb·fu·d·tp/γM2" + UR.formule(R, "L", "tp") + " ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²]", bvals("L"), 1)
@@ -595,10 +594,11 @@ def compute(u0=None, materiau=None):
         and ("section ABCD de l'âme portée à " + F(100 * R.eta_abcd_msb, 0) + " % selon le MSB P5 (plat court pour le SCI)"),
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
-        SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
+        SCI.donnee((NEd != 0) and SCI.AME_SOUS_N),
+        UR.raison_file(R, NEd),
         *TR.raisons(R, SCI.donnee),
     ])
-    SCI.une_fois(R, TR.AVIS)
+    SCI.une_fois(R, TR.AVIS | {"NEd"})
     return R
 
 

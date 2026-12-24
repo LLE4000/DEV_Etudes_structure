@@ -94,6 +94,8 @@ def description(values):
             morceaux.append(f"{prof} · platine {_n('bp_u')}×{_n('lp_u')}×{_n('tp_u')} · {n_b} boulons {u.get('ancr') or ''}")
         else:
             prof = u.get("prof_c") if u.get("prof_c") and u.get("prof_c") != "Personnalisé" else "Poteau"
+            if str(u.get("forme") or "").startswith("Profil creux"):        # (``prof_c`` garde le profilé d'avant)
+                prof = f"RHS {_n('h_u')}×{_n('b_u')}×{_n('t_u')}"
             morceaux.append(f"{prof} · platine {_n('bp_u')}×{_n('lp_u')}×{_n('tp_u')} · massif {_n('bc_u')}×{_n('lc_u')}")
     for cle, lab in (("V_Ed", "V"), ("N_Ed", "N"), ("M_Ed", "M"), ("Mx_Ed", "Mx"), ("My_Ed", "My"),
                      ("Vx_Ed", "Vx"), ("Vy_Ed", "Vy")):

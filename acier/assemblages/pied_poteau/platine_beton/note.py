@@ -166,9 +166,14 @@ class Note(_np.Note):
                             + F(T["M"], 2) + " kNm ; Σleff,1 = " + F(T["leff1"], 0) + " mm, Mpl,1 = " + F(T["Mpl1"], 2)
                             + " kNm, " + ("avec" if T["levier"] else "sans") + " effet de levier → FT,Rd = "
                             + F(T["FT_Rd"], 0) + " kN → tT = " + mm(P["t_T"]) + " mm")])
+        s = R.pire_section if R.ck["pts"].active else None
+        if s:
+            lignes.append([("lab", "Section au nu"),
+                           ("lab", "poteau, face " + s["nom"] + " : M = ΣT·m = " + F(s["M"], 2) + " kNm ; b = min(platine ; L + "
+                            "2·m) = " + F(s["b"], 0) + " mm, Mpl = " + F(s["Mpl"], 2) + " kNm → tS = " + mm(P["t_S"]) + " mm")])
         lignes.append([("lab", "Épaisseur requise", "gov"),
-                       ("lab", "max(tc ; tN ; tM ; tT) = " + mm(P["t_req"]) + " mm pour tp = " + ES.saisie(u.tp_u, 0) + " mm ("
-                        + pct(R.ck["tpq"].eta, 0) + ")", "gov")])
+                       ("lab", "max(tc ; tN ; tM ; tT" + (" ; tS" if s else "") + ") = " + mm(P["t_req"]) + " mm pour tp = "
+                        + ES.saisie(u.tp_u, 0) + " mm (" + pct(R.ck["tpq"].eta, 0) + ")", "gov")])
         NV = P["navier"]
         if NV["applicable"]:
             lignes.append([("lab", "Repère Navier"),

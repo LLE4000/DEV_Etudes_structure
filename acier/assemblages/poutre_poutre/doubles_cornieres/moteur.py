@@ -155,6 +155,7 @@ def compute(u0=None, materiau=None):
     bo = find(DB["boulons"], R.boulon)
     R.d_b = bo["d"]
     boulons = (["boltsS"] if R.bolt_S else []) + (["boltsP"] if R.bolt_P else [])
+    juge = bool(boulons) or not cor             # sans boulon, rien ne juge leurs saisies (le corrigé de référence, si)
     if cor:                                     # C8 — d0, et ce que son jeu change à Fv,Rd et Fb,Rd (24/12/2026)
         TR.poser(R, u, bo, DB["boulons"], bool(boulons))
     else:                                       # le corrigé de référence : le mot choisi, sans le jeu
@@ -314,13 +315,14 @@ def compute(u0=None, materiau=None):
         dict(id="one_bolt", c=R.bolt_S and R.n_S == 1, b=1,
              m="Configuration impossible : un seul boulon côté poutre secondaire ne peut pas reprendre le moment d'excentricité VEd·z.",
              f=["n1S_u", "n2S_u"], d=[], e=["boltsS"], w="n1 × n2 = 1 boulon : ajouter au moins une rangée ou une file."),
-        dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0, b=1,
+        dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0 and juge, b=1,
              m="Trou surdimensionné : saisir le diamètre d0.", f=["trou", "d0_u"], d=[], e=[], w=""),
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
-        dict(id="NEd", c=NEd > 0, b=0,
-             m="NEd de traction : la flexion hors plan de l'âme de la poutre principale n'est PAS vérifiée par la méthode (à justifier séparément).",
+        # (le corrigé de référence garde sa condition et ses mots : la traction seule ; ici, les deux signes, 24/12/2026)
+        dict(id="NEd", c=NEd != 0 if cor else NEd > 0, b=0,
+             m=("NEd" if cor else "NEd de traction") + " : la flexion hors plan de l'âme de la poutre principale n'est PAS vérifiée par la méthode (à justifier séparément).",
              f=["N_Ed"], d=[], e=[], w=""),
         dict(id="HEd", c=H > 0.1 * V and H > 0, b=0,
              m="HEd > 10 % de VEd : la flexion hors plan des cornières sous HEd n'est pas couverte par le modèle – étude spécifique à prévoir.",
@@ -328,14 +330,14 @@ def compute(u0=None, materiau=None):
         dict(id="soude2", c=not R.bolt_P and not R.bolt_S, b=0,
              m="Cornières soudées des deux côtés : capacité de rotation réduite, à justifier vis-à-vis de l'hypothèse d'articulation (EN 1993-1-8 §5.2).",
              f=["fix_P", "fix_S"], d=[], e=[], w=""),
-        dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
+        dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800 and juge, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
     ]
     if cor:
         AL += [
             *TR.alertes(R, bo, boulons),
-            *FR.alertes(u),
+            *(FR.alertes(u) if boulons else []),
             dict(id="V_inv", c=v_inverse, b=0,
                  m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
                  f=["V_Ed"], d=[], e=[], w=""),
@@ -527,7 +529,7 @@ def compute(u0=None, materiau=None):
 
     shr = MSB + " §4.2.2 (d'après ECCS n°126)"; catB = u.cat == "B"
     ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
-    g3n = "γM3,ser" if (cor and catB) else "γM3"    # le γ écrit est celui du calcul (catégorie B : à l'ELS) ; le corrigé garde son texte
+    long_P = cor and R.bLf_P < 1                 # la formule du groupe P porte βLf quand il réduit (le corrigé garde son texte)
     P10 = "SCI P358 Check 10 (un seul côté chargé)"
     W = "EN 1993-1-8 §4.5.3.3 ; répartition élastique du groupe de cordons : modèle complémentaire"
     ck("bv_S", "Boulons", "Cisaillement des boulons – groupe S (2 plans), boulon le plus sollicité", R.F_S, 2 * R.Fv_Rd * R.bLf_S, "kN",
@@ -537,19 +539,22 @@ def compute(u0=None, materiau=None):
        + TR.mention(R, "v") + " ; βLf = " + F(R.bLf_S, 3), 1)
     ck("bv_P", "Boulons", "Cisaillement des boulons – groupe P (1 plan)", R.F_P, u.k_rot * R.Fv_Rd * R.bLf_P, "kN",
        T34 + " ; facteur " + ES.saisie(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
-       "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·Fv,Rd (traction parasite due à la rotation)",
+       "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·" + ("βLf·" if long_P else "") + "Fv,Rd (traction parasite due à la rotation)",
        "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = " + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN"
-       + TR.mention(R, "v"), 1)
+       + TR.mention(R, "v") + (" ; k_rot = " + ES.saisie(u.k_rot, 2) if cor else "") + (" ; βLf = " + F(R.bLf_P, 3) if long_P else ""), 1)
     ck("bt_P", "Boulons", "Traction des boulons – groupe P", R.Ft_P, mn(R.Ft_Rd, R.Bp_Rd), "kN", T34, "EC", R.bolt_P and R.Ft_P > 0,
        "Ft,Rd = 0,9·fub·As/γM2 ; Bp,Rd = 0,6·π·dm·tp·fu/γM2",
        "Ft,Ed = NEd/(2n) + MEd·ymax/Σy² + HEd·z/(p3·n) = " + F(R.Ft_P, 2) + " kN ; Ft,Rd = " + F(R.Ft_Rd, 1) + " kN ; Bp,Rd = " + F(R.Bp_Rd, 1) + " kN")
     ck("bi_P", "Boulons", "Interaction cisaillement + traction – groupe P", dv(R.F_P, R.Fv_Rd * R.bLf_P) + dv(R.Ft_P, 1.4 * R.Ft_Rd), 1, "-", T34, "EC",
-       R.bolt_P and R.Ft_P > 0, "Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1", "Fv,Ed = " + F(R.F_P, 2) + " kN ; Ft,Ed = " + F(R.Ft_P, 2) + " kN")
+       R.bolt_P and R.Ft_P > 0, ("Fv,Ed/(βLf·Fv,Rd)" if long_P else "Fv,Ed/Fv,Rd") + " + Ft,Ed/(1,4·Ft,Rd) ≤ 1",
+       "Fv,Ed = " + F(R.F_P, 2) + " kN" + (" ; βLf = " + F(R.bLf_P, 3) if long_P else "") + " ; Ft,Ed = " + F(R.Ft_P, 2) + " kN")
     ck("gl_S", "Boulons", "Glissement – groupe S (2 surfaces de frottement)", R.F_S * ks, dv(u.k_s * 2 * u.mu_s * R.Fp_C, g3), "kN", "EN 1993-1-8 §3.9.1", "EC",
-       R.bolt_S and u.cat != "A", "Fs,Rd = ks·n·μ·Fp,C/" + g3n + " ; Fp,C = 0,7·fub·As", "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
+       R.bolt_S and u.cat != "A", FR.formule(u, "FEd") if cor else "Fs,Rd = ks·n·μ·Fp,C/γM3 ; Fp,C = 0,7·fub·As",
+       FR.valeurs(u, "FEd", R.F_S, R.Fp_C) if cor else "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
     ck("gl_P", "Boulons", "Glissement – groupe P (1 surface de frottement)", R.F_P * ks, dv(u.k_s * u.mu_s * (R.Fp_C - 0.8 * R.Ft_P * ks), g3), "kN",
-       "EN 1993-1-8 §3.9.1 et §3.9.2", "EC", R.bolt_P and u.cat != "A", "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if cor and catB else "") + ")/" + g3n,
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_P, 2) + " kN")
+       "EN 1993-1-8 §3.9.1 et §3.9.2", "EC", R.bolt_P and u.cat != "A",
+       FR.formule(u, "FEd", traction=True) if cor else "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed)/γM3",
+       FR.valeurs(u, "FEd", R.F_P, R.Fp_C, R.Ft_P) if cor else "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_P, 2) + " kN")
     ck("pdB", "Cornières", "Pression diamétrale – ailes B des cornières (groupe S)", R.F_S / 2, dv(R.F_S / 2, R.ipd_B) if R.ipd_B > 0 else R.Fbv_B, "kN",
        T34 + " ; interaction : " + MSB + " §4.2.1.1", "EC + COMP", R.bolt_S,
        "Fb,Rd = k1·αb·fu·d·t/γM2 ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²] ; effort par cornière = F/2", bvals("B"), 1)
@@ -669,10 +674,10 @@ def compute(u0=None, materiau=None):
             SCI.donnee((H > 0.1 * V and H > 0) and "flexion hors plan des cornières sous HEd non couverte"),
             SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
             SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
-            SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
+            SCI.donnee((NEd != 0) and SCI.AME_SOUS_N),
             *TR.raisons(R, SCI.donnee),
         ])
-        SCI.une_fois(R, TR.AVIS)
+        SCI.une_fois(R, TR.AVIS | {"NEd"})
     return R
 
 

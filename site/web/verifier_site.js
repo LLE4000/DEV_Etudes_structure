@@ -5372,8 +5372,8 @@ const principal = async () => {
 
   // ---------------------------------------------------------------- les ASSEMBLAGES : ce que le lot B y a changé (17/11/2026)
   // (brief v12 § 19.1 points 3 et 4 — B5 485826f, ee7e1dc, 38c8db4, 156170e) Aux trois formats (R1), dans des notes neuves :
-  //  - le PIED DE POTEAU en vérification complète : un contrôle d'ancrage hors périmètre EC3 au-delà de 100 % (le béton
-  //    d'ancrage, 107,7 %) le fait passer « À vérifier » — la pastille du verdict, celle de l'en-tête et la bande du bloc en
+  //  - le PIED DE POTEAU en vérification complète, sous Mx = 55 kNm : un contrôle d'ancrage hors périmètre EC3 au-delà de 100 % (le
+  //    béton d'ancrage, 105,1 %) le fait passer « À vérifier » — la pastille du verdict, celle de l'en-tête et la bande du bloc en
   //    ORANGE (lues : leurs couleurs sont --vrf et --vrf-fond), la raison dans le verdict, dite UNE fois dans le résultat,
   //    sans la phrase « en information, hors verdict » ; en calcul manuel, N_Ed = 1 770 kN : « appui fjd à 107,4 %, hors
   //    calcul manuel » ;
@@ -5451,21 +5451,25 @@ const principal = async () => {
       };
       const court = (a) => JSON.stringify({ ...a, texte: undefined }).slice(0, 700);
       try {
-        // ---- le pied de poteau : vérification complète (note neuve), puis calcul manuel à 1 770 kN
+        // ---- le pied de poteau : vérification complète (note neuve, Mx = 55 kNm), puis calcul manuel à 1 770 kN
+        // (24/12/2026, le harnais SUIT la raideur corrigée d'une tige : sous Mx = 50, le défaut, le béton d'ancrage passe de 107,7 à
+        //  95,9 % et la note neuve est « Conforme » ; sous 55, il est à 105,1 % : l'état que ce contrôle montre)
         await neuveA(`Pied lot B · ${fmt}`);
         await menuA('#donnees select[data-chemin="type"]', 'platine_beton');
         await boutonA(`#donnees button[data-chemin="v/mode"][data-valeur="${COMPLET}"]`);
+        await champA('#donnees input[data-chemin="v/Mx_Ed"]', '55');
         const a1 = await lireA();
         // (26/11/2026, le harnais SUIT : la raison n'est plus dans un verdict de tête — c'est UN message « À vérifier — … »)
-        verif(`assemblages · pied de poteau · ${fmt} : en vérification complète, la note neuve est « À VÉRIFIER », en ORANGE — la pastille de l'en-tête et la bande du bloc (« À vérifier · 56 % ») ; plus de gros taux en tête ; la raison dans UN message (« À vérifier — béton d'ancrage à 107,7 %, hors périmètre EC3 »), dite UNE fois, sans « en information, hors verdict »`,
-          !a1.gros && a1.msgs.filter((x) => /^À vérifier — béton d'ancrage à 107,7 %, hors périmètre EC3$/.test(x)).length === 1
+        verif(`assemblages · pied de poteau · ${fmt} : en vérification complète, Mx = 55 kNm — « À VÉRIFIER », en ORANGE — la pastille de l'en-tête et la bande du bloc (« À vérifier · 60 % ») ; plus de gros taux en tête ; la raison dans UN message (« À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3 »), dite UNE fois, sans « en information, hors verdict »`,
+          !a1.gros && a1.msgs.filter((x) => /^À vérifier — béton d'ancrage à 105,1 %, hors périmètre EC3$/.test(x)).length === 1
           && !!a1.entete && a1.entete.niveau === 'v' && a1.entete.fond === a1.vrf
-          && !!a1.bloc && a1.bloc.orange && /^À vérifier · 56 %$/.test(a1.bloc.etat) && a1.bloc.fond === a1.vrfFond && !a1.corriger
-          && (a1.texte.match(/107,7 %/g) || []).length === 1 && !/en information, hors verdict/i.test(a1.texte), court(a1));
+          && !!a1.bloc && a1.bloc.orange && /^À vérifier · 60 %$/.test(a1.bloc.etat) && a1.bloc.fond === a1.vrfFond && !a1.corriger
+          && (a1.texte.match(/105,1 %/g) || []).length === 1 && !/en information, hors verdict/i.test(a1.texte), court(a1));
         await onglet('resultat');
         await pg.screenshot({ path: path.join(OUT, `site_assemblages_pied_a_verifier_${fmt}.png`) });
         await onglet('donnees');
         await boutonA(`#donnees button[data-chemin="v/mode"][data-valeur="${MANUEL}"]`);
+        await champA('#donnees input[data-chemin="v/Mx_Ed"]', '50');
         await champA('#donnees input[data-chemin="v/N_Ed"]', '1770');
         const a2 = await lireA();
         verif(`assemblages · pied de poteau · ${fmt} : en calcul manuel, N_Ed = 1 770 kN — « À VÉRIFIER », en orange (« À vérifier · 100 % ») ; la raison dans un message (« À vérifier — appui fjd à 107,4 %, hors calcul manuel »)`,

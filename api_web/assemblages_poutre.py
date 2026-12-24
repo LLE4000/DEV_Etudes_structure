@@ -318,16 +318,8 @@ def _sections_dc(u, R, el):
         ("cn", "Cornières", f"2 {C.esc(ecrite(u.get('corn_u') or ''))} · h<sub>c</sub> {C.nb(N(u.get('LC_u')))}",
          [("profil", "Cornière", "corn_u", "nu_C"), "orient", ("duo", "k1_u", "k2_u"), ("duo", "kt_u", "kr_u"), ("duo", "LC_u", "z_C")], False),
     ]
-    if bolt_S or bolt_P:
+    if bolt_S or bolt_P:                          # (les deux ailes soudées : aucun boulon, rien ne les juge — entrees.un_boulon)
         secs.append(("bo", "Boulons", f"{u.get('boulon_u')} {u.get('classe')}", boulons_items(u) + groupes, True))
-    else:
-        # les deux ailes soudées : l'écran Streamlit garde son bloc BOULONS (entrees.champ_visible), et le moteur les
-        # lit encore — « Surdimensionné » sans d0 bloque le verdict (alerte d0_manq) ; cachés, on ne pouvait plus le
-        # corriger. La section reste, repliée, avec ce qu'elle veut dire.
-        secs.append(("bo", "Boulons", "sans objet (ailes soudées)",
-                     boulons_items(u) + [("aide", "Les deux ailes sont soudées : aucun boulon n'est vérifié. Ces champs "
-                                                 "restent ceux de l'écran Streamlit (un trou « Surdimensionné » sans "
-                                                 "d<sub>0</sub> y bloque encore le verdict).")], False))
     if not (bolt_S and bolt_P):
         secs.append(("so", "Soudures", "cordons d'angle", [("duo", "a_P", "lh_P"), ("duo", "a_S", "lh_S")], True))
     secs += [

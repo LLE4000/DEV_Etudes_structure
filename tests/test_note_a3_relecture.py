@@ -349,12 +349,20 @@ chk("pied de poteau à la main sous un soulèvement (NEd = −400 kN) : aucun ch
 SCH_PB = importlib.import_module("acier.assemblages.pied_poteau.platine_beton.manuel.schemas")
 SCH_SC = importlib.import_module("acier.assemblages.pied_poteau.platine_beton.schemas")
 numero0 = SCH_PB._numero
-with Muter(SCH_SC, "compression_etiquetee", lambda R: R.C > 1e-6,
-           SCH_PB, "_numero", lambda t, rw, fs: (1e9, 1e9, numero0(t, rw, fs)[2])):
+with Muter(SCH_SC, "compression_etiquetee", lambda R: R.C > 1e-6):
     d_m, _r = note("platine_beton", R_SOUL)
-    ch_m = chevauchements(d_m[0])
-chk("mutation — les étiquettes d'avant (« C = 0 kN » posée, le numéro d'une tige qui n'est pas un obstacle) : « C = 0 "
-    "kN » couvre le numéro « 4 », le contrôle rougit", bool(ch_m) and "C = 0 kN" in d_m[0].get_text(), ch_m[:2])
+chk("mutation — « C = 0 kN » posée comme avant : elle se lit sur la page, le contrôle rougit", "C = 0 kN" in d_m[0].get_text())
+# le numéro d'une tige est un obstacle : une résultante de 12 kN posée à côté du numéro « 2 » (suit, 24/12/2026 : avec la raideur juste d'une
+# tige, la résultante du soulèvement a bougé et son étiquette ne tombait plus sur le numéro « 4 » — la mutation ne montrait plus rien)
+R_NUM = copy.copy(R_SOUL)
+R_NUM.C, R_NUM.xC, R_NUM.yC = 12.0, 225, -215
+d_n, _r = note("platine_beton", R_NUM)
+chk("une résultante à côté du numéro d'une tige : « C = 12 kN » se lit et ne le couvre pas", "C = 12 kN" in d_n[0].get_text() and not chevauchements(d_n[0]),
+    chevauchements(d_n[0])[:2])
+with Muter(SCH_PB, "_numero", lambda t, rw, fs: (1e9, 1e9, numero0(t, rw, fs)[2])):
+    d_m, _r = note("platine_beton", R_NUM)
+chk("mutation — le numéro d'une tige qui n'est pas un obstacle : « C = 12 kN » couvre le numéro « 2 », le contrôle rougit",
+    bool(chevauchements(d_m[0])), chevauchements(d_m[0])[:2])
 # des tirages à graine fixe, géométries que le moteur accepte (une géométrie refusée — « Configuration impossible » —
 # se dessine telle quelle, NON VÉRIFIÉE : ses pièces sortent de la poutre)
 TIRES = {"doubles_cornieres": dict(V_Ed=(40, 400), p1S_u=(55, 90)), "plat_ame": dict(V_Ed=(40, 400), p1_u=(55, 90)),

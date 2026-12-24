@@ -58,21 +58,23 @@ compose les phrases et formate les nombres.
 C'est celui de la note du bureau, que le guide SCI P398 (§4.1) admet comme la variante **prudente** : la part de
 flexion de l'âme n'est pas retirée aux semelles.
 
-- Les **semelles** reprennent **tout** le moment : F = ±M/(h − t<sub>f</sub>) + N·(1 − A<sub>w</sub>/A)/2.
-- À l'**axe du joint**, les abouts ne se touchent pas : seuls les **plats** passent. L'effort des couvre-joints se calcule
-  donc avec LEUR bras z = min(h − t<sub>f</sub> ; vrai bras des plats) — F = ±M/z + N·(1 − A<sub>w</sub>/A)/2 (équilibre
-  de la coupe, EN 1993-1-8 §2.5) :
+- Les **semelles** reprennent **tout** le moment : F<sub>f</sub> = ±M/(h − t<sub>f</sub>) + N·(1 − A<sub>w</sub>/A)/2.
+- À l'**axe du joint**, les abouts ne se touchent pas : seuls les **plats** passent. L'effort F des couvre-joints se
+  calcule donc avec LEUR bras z = min(h − t<sub>f</sub> ; vrai bras des plats) — F = ±M/z + N·(1 − A<sub>w</sub>/A)/2
+  (équilibre de la coupe, EN 1993-1-8 §2.5) :
   - des plats dehors, ou dehors et dedans d'épaisseurs égales : z = h − t<sub>f</sub>, la règle du guide (SCI P398 §4.2),
     prudente ;
   - des demi-plats **intérieurs seuls** : z = h − 2·t<sub>f</sub> − t<sub>p,i</sub> (moins deux fourrures s'il y en a) ;
   - dehors et dedans, le plat du dehors plus mince : z = h − t<sub>f</sub> − (t<sub>p,i</sub> − t<sub>p</sub>)/2 ;
   - deux semelles différentes : z = z<sub>sup</sub> + z<sub>inf</sub>, les distances des plats à l'axe de la poutre. L'effort
-    normal se partage alors par la règle du levier — F prend N·(1 − A<sub>w</sub>/A)·z'/(z<sub>sup</sub> + z<sub>inf</sub>), z' la
-    distance des plats de l'AUTRE semelle — : par moitié, un N centré laisserait un moment à l'axe. Deux couvre-joints
-    extérieurs gardent la règle du guide (N par moitié), même d'épaisseurs différentes.
+    normal se partage alors par la règle du levier — N·(1 − A<sub>w</sub>/A)·z<sub>inf</sub>/(z<sub>sup</sub> + z<sub>inf</sub>) en
+    haut, ·z<sub>sup</sub>/(z<sub>sup</sub> + z<sub>inf</sub>) en bas — : par moitié, un N centré laisserait un moment à l'axe.
+    Deux couvre-joints extérieurs d'épaisseurs différentes aussi ; d'épaisseurs égales, c'est exactement la moitié.
 
-  C'est l'effort des couvre-joints, de leurs boulons et du bloc que ces boulons arrachent à la semelle. La semelle
-  elle-même garde h − t<sub>f</sub>, au droit de sa dernière rangée : la poutre y est entière.
+  F est l'effort des couvre-joints, de leurs boulons et du bloc que ces boulons arrachent à la semelle. La semelle
+  elle-même garde h − t<sub>f</sub>, au droit de sa dernière rangée : la poutre y est entière, et son effort s'écrit
+  F<sub>f</sub>. L'écran et la note gardent ces deux noms, F<sub>p</sub> = |F|/2 pour un jeu de plats quand il y en a dehors
+  et dedans, F<sub>i</sub> pour un demi-plat.
 - L'**âme** reprend l'effort tranchant V, sa part élastique du moment M<sub>w</sub> = M·I<sub>w</sub>/I (comptée
   une seconde fois : c'est le côté sûr), le moment d'excentricité V·e (e : de l'axe du joint au centre du groupe de
   boulons) et sa part de l'effort normal N·A<sub>w</sub>/A.
@@ -138,7 +140,8 @@ du joint inférieure au quart de celle de la poutre (SCI P398 §4.3 étape 6).
 
 M<sub>j,Rd</sub> est le moment, sans N ni V, sous lequel la plus chargée des vérifications de semelle atteint 100 %, dans
 les deux sens du moment : la résistance des boulons, des couvre-joints et des blocs × z, celle de la section nette de la
-semelle × (h − t<sub>f</sub>). En catégorie **C**, le glissement des boulons (n·F<sub>s,Rd</sub>) et les sections nettes à
+semelle × (h − t<sub>f</sub>). La fenêtre Géométrie nomme la limite du sens le plus faible, celui qui donne
+M<sub>j,Rd</sub>. En catégorie **C**, le glissement des boulons (n·F<sub>s,Rd</sub>) et les sections nettes à
 f<sub>y</sub> (N<sub>net,Rd</sub>) en font partie : ce sont des limites à l'ELU. En catégorie B, le glissement est une
 limite de service : il n'y entre pas. Il est comparé à M<sub>pl,Rd</sub> de la poutre : joint **à pleine résistance** ou **à
 résistance partielle** (EN 1993-1-8 §5.2.3). Modèle prudent : la part de l'âme est négligée. Le joint de la note du bureau
@@ -157,20 +160,23 @@ vérifié sous ces mêmes efforts de service.
 départ, puis la retouche que désigne la vérification qui gouverne (une rangée, une colonne, une épaisseur). Deux
 parcours : les rangées d'abord, puis les colonnes d'abord si le premier n'atteint pas le taux cible. Une solution
 garde les efforts, le profilé, les aciers et la disposition choisie des couvre-joints. Au moins deux rangées par
-semelle.
+semelle. La file la plus proche de l'âme laisse passer la rondelle hors du congé et garde 1,2·d<sub>0</sub> au bord
+intérieur des demi-plats. Les cotes sont des multiples de 5 mm ; un boulon qui ne loge qu'au millimètre est essayé si
+aucun autre ne convient.
 
 Le classement met en tête les diamètres courants (M16 à M24) au taux cible, sans réserve, avec le moins de boulons.
-Quand rien ne convient, l'écran nomme ce qui bloque ; si c'est la poutre (semelle en section nette, âme percée), il
-propose « Profilés qui conviennent ». Quand l'assemblage saisi est refusé, le résultat s'ouvre sur « À corriger » :
-chaque défaut de géométrie avec sa retouche vérifiée, ou la solution qui garde les boulons choisis et la conseillée.
+Quand rien ne convient, l'écran nomme le meilleur joint essayé et ce qui y bloque ; si c'est la poutre (semelle en
+section nette, âme percée), il propose « Profilés qui conviennent ». Quand l'assemblage saisi est refusé, le résultat
+s'ouvre sur « À corriger » : chaque défaut de géométrie avec sa retouche vérifiée, ou la solution qui garde les boulons
+choisis et la conseillée.
 
 ## 7. L'écran
 
 Sept rubriques : Assemblage · Poutres · Couvre-joints de semelle · Éclisses d'âme · Boulons · Efforts ELU · Options.
 Quatre vues : **Élévation**, **Plan**, **Coupe**, **Efforts** (cinq quand les semelles diffèrent : un plan par
 semelle). Les dessins se manipulent : une cote se tape, une pièce mène à son champ ou à son sélecteur, « + » et « − »
-règlent les rangées. La vue Efforts montre l'effort de chaque semelle et la flèche de chaque boulon d'âme, pour la
-combinaison la plus chargée ou celle que l'on choisit (« Efforts dessinés »).
+règlent les rangées. La vue Efforts montre l'effort des couvre-joints de chaque semelle et la flèche de chaque boulon
+d'âme, pour la combinaison la plus chargée ou celle que l'on choisit (« Efforts dessinés »).
 
 Le résultat porte une ligne par pièce, une ligne par combinaison (ses efforts, la vérification qu'elle charge le plus,
 son taux), la résistance du joint et la géométrie. La fenêtre « Boulons d'âme » donne le tableau signé des efforts
@@ -245,19 +251,24 @@ le joint aux trois formats.
 ## 11. Les corrections du second audit (24/12/2026)
 
 Un second audit a recalculé le joint depuis la norme. Chaque correction est gardée par un contrôle de
-`tests/test_eclisses_moteur.py` (§ 23 à 28) : l'état qui l'a montrée, puis la relation générale balayée sur le catalogue
+`tests/test_eclisses_moteur.py` (§ 23 à 31) : l'état qui l'a montrée, puis la relation générale balayée sur le catalogue
 ou sur des joints tirés au sort ; retirée, elle fait rougir son contrôle. La note du bureau et les trois exemples publiés n'en
 changent aucun taux publié.
 
 | Ce qui était faux | La règle | Effet mesuré |
 |---|---|---|
 | Couvre-joints **intérieurs seuls** : l'effort des plats au bras h − t<sub>f</sub>, qui n'équilibre que 72 à 90 % du moment | Équilibre de la coupe à l'axe du joint, EN 1993-1-8 §2.5 : F = M/z, z = min(h − t<sub>f</sub> ; vrai bras des plats) (§3.1) ; M<sub>j,Rd</sub> au même bras | HEM 200 S355, 2 × 77 × 40, M = 144 : 98,1 % « Conforme » → 147,2 % « Non conforme » ; 2 × 77 × 25, M = 172 : 94,8 → 127,5 % ; HEB 200, M = 78 : 98,6 → 117,7 %. Prédimensionnement « Intérieur » : 2 solutions sur 13 dépassaient 100 % en vrai, plus aucune |
-| Même cause : N partagé par **moitié** entre des plats dehors d'un côté et dedans de l'autre | Équilibre des moments à l'axe : la règle du levier (§3.1). Seulement si une semelle a des plats dedans | HEM 200 S355, plat dehors de 20 en haut, 2 × 77 × 40 dedans en bas, N = 1 800 kN : 96,4 % « Vérifié » → 125,0 % |
+| Même cause : N partagé par **moitié** entre des plats à des distances différentes de l'axe — dehors d'un côté et dedans de l'autre, ou deux plats dehors d'épaisseurs différentes | Équilibre des moments à l'axe : la règle du levier (§3.1). À la même distance, la moitié, comme avant | HEM 200 S355, plat dehors de 20 en haut, 2 × 77 × 40 dedans en bas, N = 1 800 kN : 96,4 % « Vérifié » → 125,0 %. HEA 160, plats dehors de 10 en haut et 40 en bas, N = 600 kN : 98,6 % « Conforme » → 107,0 % |
 | **Une seule rangée** de boulons par côté et un seul plan de cisaillement : la pression diamétrale sans son plafond | Recouvrement simple, EN 1993-1-8 §3.6.1(10), éq. (3.2) : F<sub>b,Rd</sub> ≤ 1,5·f<sub>u</sub>·d·t/γ<sub>M2</sub>, une rondelle sous la tête et une sous l'écrou. Rien ne change à deux rangées ou à deux plans | HEA 200, plat 200 × 8, 2 M20 8.8, M = 31 : 91,5 % « Conforme » → 124,6 % ; IPE 300, plat de 8, 2 M20 10.9, M = 52 : 93,5 → 130,0 %. Le prédimensionnement ne propose jamais une seule rangée |
 | Deux combinaisons de **même nom** (ajouter, retirer, ajouter ; deux noms longs coupés au 40<sup>e</sup> caractère) : leurs taux et leurs efforts se mélangeaient | Rangées par leur rang (§2) | Trois « ELU 3 », V 88, 15 et 185 : la ligne V 15 disait 97,4 % (vrai : 8,9 %), l'en-tête et la note écrivaient V 15 comme « la plus chargée », le tableau des boulons 6,22 kN pour 68,04 vérifiés → chacune à sa place. Le verdict, lui, était juste |
 | M<sub>j,Rd</sub> en **catégorie C** sans le glissement ni N<sub>net,Rd</sub> : jusqu'à 5,5 fois trop grand, l'avis « sous le quart de la poutre » absent | EN 1993-1-8 §3.4.1(1)c et §3.9.1 (F<sub>v,Ed</sub> ≤ F<sub>s,Rd</sub> et N<sub>net,Rd</sub> à l'ELU), §5.2.3. M<sub>j,Rd</sub> = le moment qui porte la plus chargée des lignes de semelle à 100 % (§4) | Note neuve en catégorie C : 96,7 kN·m (37 % de la poutre) → 4 × 32,9 × 0,257 = 33,8 kN·m (13 %), et l'avis sort ; exemple SSB05 : 150,6 → 145,6 kN·m. Aucun taux de vérification ne change ; en catégorie C, le prédimensionnement ajoute les rangées qui lèvent cet avis (note neuve, M22 : 2 → 4 rangées par côté) |
+| Même cause, dans les **mots** : F, devenu l'effort des couvre-joints, encore appelé « effort de la semelle » ; le bras z attribué au guide ; z' et F<sub>p</sub> jamais définis ; F écrit aussi pour un demi-plat | Un nom par grandeur : F, F<sub>f</sub>, F<sub>p</sub>, F<sub>i</sub> (§3.1). Dans une fenêtre de calcul, un nom d'effort ou de distance a une valeur et une ligne qui la donne | HEM 200, M = 144 : F = 1 108 kN (couvre-joints, bras 130) et F<sub>f</sub> = 738,5 kN (semelle, bras 195) portaient le même nom dans la note. Aucun nombre ne change |
+| Fenêtre Géométrie : « … limitée par » nommait la limite sous M > 0, même quand M<sub>j,Rd</sub> vient de M < 0 | La limite du sens qui donne M<sub>j,Rd</sub> (§4) | HEA 280, plats de 10 en haut et 20 en bas, 5 rangées : 157,2 kN·m « limitée par compression », qui en donne 169,1 → « traction – couvre-joint extérieur (semelle supérieure) » |
 | **Rupture de bloc** : des contours manquaient — à quatre files, les deux bandes entre les files (couvre-joint extérieur, semelle) ; sous une traction N, les deux rives des éclisses d'âme et les bandes de deux rangées (éclisses, âme) | EN 1993-1-8 §3.10.2(2) : le pire de tous les contours du groupe, chacun avec la part de ses boulons. Un contrôle les énumère tous | HEA 300, plat 300 × 8, 4 files (95 ; 55) × 2 rangées M16 8.8, M = 128 : 422,3 kN pour 463,8, 98,1 % « Conforme » → 109,8 % « Non conforme ». Sous N, la ligne du bloc d'âme monte (jusqu'à 2 fois) sans jamais gouverner sur 1 500 joints tirés ; exemple SSB05, éclisses : 47,8 → 53,7 % (à l'écran, avec l'acier du site : 50,4 → 55,6 %) |
 | Un **effort illisible** dans une note relue (« 88 kN », vide, NaN) lu 0 sans un mot | Une valeur absente n'est pas un zéro : la combinaison n'est pas calculée (alerte bloquante du moteur), l'écran demande le champ et la note n'est pas produite, comme pour tout autre champ (§2) | Joint neuf, V illisible : « Conforme » 23,7 % (vrai : 50,3 %) → « À corriger » ; M illisible : 45,7 % → « À corriger » |
+| Coefficient de frottement μ entre 0,5 et 1 (catégories B et C) : admis sans un mot | EN 1993-1-8 §3.9.1(1) : μ vient du Tableau 3.7 (0,5 au plus) ou d'essais. L'avis des six attaches, une seule source (`acier/assemblages/frottement.py`) | « μ au-dessus du Tableau 3.7 (0,5) : essais à fournir ». Aucun taux ne change |
+| Fenêtres de calcul : quatorze mots écrits comme des symboles (« section n<sub>ette</sub> », « les deux r<sub>ives</sub> ») | Un mot s'écrit comme un mot, un symbole garde son indice | Vu en regardant les fenêtres au téléphone et au PC : rien d'autre à reprendre, aucune valeur coupée |
+| **Prédimensionnement** avec des demi-plats intérieurs : « aucune solution », « aucun boulon ne loge », alors que l'écran vérifie un joint | La file s'écarte pour garder 1,2·d<sub>0</sub> au bord intérieur du demi-plat (§6). Tout joint que l'écran vérifie avec un boulon et une disposition que la recherche essaie est trouvé, ou battu : contrôlé sur chaque profilé du catalogue | IPE 360, dehors et dedans, M = 72 : rien → M16 (88 %), M20 (76 %), M22, M12. HEM 200 S355, dedans, M = 170 : rien → M22 (94 %), M20, M24. S235 sous 0,3·M<sub>pl</sub>, dans chacune des deux dispositions : 21 profilés sur 90 sans solution → 5, les IPE 80 à 160 où rien ne loge. Couvre-joints extérieurs seuls : mêmes listes, un M12 en plus sur l'IPE 160 |
 
 ## 12. Points ouverts
 

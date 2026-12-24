@@ -188,6 +188,7 @@ def compute(u0=None, materiau=None):
     R.N_ty = u.N_Ed if R.tying else 0.0       # force de chaînage, seule
     NEd = R.N_elu
     NT = R.N_ty if R.tying else mx(0.0, R.N_elu)   # effort de traction vérifié
+    n_ame = bool(R.ame and u.N_Ed != 0)       # cas (b), NEd à l'ELU ou chaînage : l'âme hors de son plan, non vérifiée
     gT = gMu if R.tying else gM2n                  # γ des sections nettes
     gB = gMu if R.tying else gM2                   # γ des boulons et cordons
     R.g_T = gT; R.g_B = gB
@@ -381,12 +382,12 @@ def compute(u0=None, materiau=None):
         dict(id="one_bolt", c=R.bolt_S and R.n_S == 1, b=1,
              m="Configuration impossible : un seul boulon côté poutre portée ne peut pas reprendre le moment d'excentricité VEd·z.",
              f=["n1S_u", "n2S_u"], d=[], e=["boltsS"], w="n1 × n2 = 1 boulon : ajouter au moins une rangée ou une file."),
-        dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0, b=1,
+        dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0 and bool(boulons), b=1,
              m="Trou surdimensionné : saisir le diamètre d0.", f=["trou", "d0_u"], d=[], e=[], w=""),
         *TR.alertes(R, bo, boulons),
-        *FR.alertes(u),
+        *(FR.alertes(u) if boulons else []),
         dict(id="ame_hp", c=R.ame, b=0,
-             m=TXT.m_ame_hp("la force de chaînage et sous la traction des boulons",
+             m=TXT.m_ame_hp("NEd et sous la traction des boulons",
                             "raidisseurs entre ailes"),
              f=["appui"] + prP, d=["libreP"], e=["col", "colWeb"], w=""),
         dict(id="n2P_T", c=R.bolt_P and R.aile and R.n2_P > 1 and NT > 0, b=0,
@@ -395,8 +396,9 @@ def compute(u0=None, materiau=None):
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de la méthode.",
              f=["M_Ed"], d=["z"], e=[], w="MS = VEd·z + |MEd| = " + F(R.M_S, 2) + " kNm."),
-        dict(id="NEd", c=u.N_Ed > 0 and not R.tying, b=0,
-             m="NEd de traction à l'ELU fondamental : repris en cisaillement horizontal des boulons S, en traction des boulons P, par le tronçon en T des ailes A et — en cas (a) — par celui de l'aile du poteau. En cas (b), la flexion hors plan de l'âme du poteau n'est PAS vérifiée.",
+        # cas (b) seulement, et pour les deux signes de NEd (24/12/2026) : sur l'aile, son tronçon en T est vérifié
+        dict(id="NEd", c=n_ame, b=0,
+             m="NEd : la flexion hors plan de l'âme du poteau n'est PAS vérifiée par la méthode (à justifier séparément).",
              f=["N_Ed", "nat_N"], d=[], e=[], w=""),
         dict(id="N_tying", c=R.tying, b=0,
              m="NEd en TYING (situation accidentelle) : la force de chaînage est vérifiée SEULE, sans VEd, avec les résistances ultimes et γMu (MSB Part 5 §2.3). En cas (a), le tronçon en T de l'aile du poteau et l'âme du poteau en traction transversale s'ajoutent.",
@@ -408,7 +410,7 @@ def compute(u0=None, materiau=None):
         dict(id="soude2", c=not R.bolt_P and not R.bolt_S, b=0,
              m="Cornières soudées des deux côtés : capacité de rotation réduite, à justifier vis-à-vis de l'hypothèse d'articulation (EN 1993-1-8 §5.2).",
              f=["fix_P", "fix_S"], d=[], e=[], w=""),
-        dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
+        dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800 and bool(boulons), b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
         dict(id="V_inv", c=R.V_inverse, b=0,
@@ -623,7 +625,6 @@ def compute(u0=None, materiau=None):
 
     shr = MSB + " §4.2.2 (d'après ECCS n°126)"; catB = u.cat == "B"
     ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
-    g3n = "γM3,ser" if catB else "γM3"          # le γ écrit est celui du calcul (catégorie B : à l'ELS)
     W = "EN 1993-1-8 §4.5.3.3 ; répartition élastique du groupe de cordons : modèle complémentaire"
     ty = " (tying : fu/γMu)" if R.tying else ""
     nomP = "aile" if R.aile else "âme"
@@ -639,9 +640,11 @@ def compute(u0=None, materiau=None):
     ck("bv_P", "Boulons", "Cisaillement des boulons – groupe P sur le poteau (1 plan par cornière)",
        R.F_P, u.k_rot * R.Fv_Rd * R.bLf_P, "kN",
        T34 + " ; facteur " + ES.saisie(u.k_rot, 2) + " : " + MSB + " §4.2.1.2", "EC + COMP", R.bolt_P,
-       "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·Fv,Rd (traction parasite due à la rotation)",
+       "F,Ed = (VEd/2)/n par boulon ; FRd = k_rot·" + ("βLf·" if R.bLf_P < 1 else "") + "Fv,Rd (traction parasite due à la "
+       "rotation)",
        "n = " + js_str(R.n_P) + " boulons par cornière ; Fz = " + F(R.Fz_P, 2) + " kN ; Fx = "
-       + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN" + TR.mention(R, "v"), 1)
+       + F(R.Fx_P, 2) + " kN ; Fv,Rd = " + F(R.Fv_Rd, 2) + " kN" + TR.mention(R, "v") + " ; k_rot = " + ES.saisie(u.k_rot, 2)
+       + (" ; βLf = " + F(R.bLf_P, 3) if R.bLf_P < 1 else ""), 1)
     ck("bt_P", "Boulons", "Traction des boulons – groupe P" + ty, R.Ft_P, mn(R.Ft_Rd_g, R.Bp_Rd), "kN",
        T34 + (" avec γMu ; " + MSB_TY if R.tying else ""), "EC", R.bolt_P and R.Ft_P > 0,
        "Ft,Rd = 0,9·fub·As/γ ; Bp,Rd = 0,6·π·dm·tc·fu,C/γ (poinçonnement de l'aile A ; le poteau a sa ligne ppP)",
@@ -655,14 +658,11 @@ def compute(u0=None, materiau=None):
        + F(R.Ft_elu, 2) + " kN")
     ck("gl_S", "Boulons", "Glissement – groupe S (2 surfaces de frottement)", R.F_S * ks,
        dv(u.k_s * 2 * u.mu_s * R.Fp_C, g3), "kN", "EN 1993-1-8 §3.9.1", "EC",
-       R.bolt_S and u.cat != "A", "Fs,Rd = ks·n·μ·Fp,C/" + g3n + " ; Fp,C = 0,7·fub·As",
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; catégorie " + u.cat)
+       R.bolt_S and u.cat != "A", FR.formule(u, "FEd"), FR.valeurs(u, "FEd", R.F_S, R.Fp_C))
     ck("gl_P", "Boulons", "Glissement – groupe P (1 surface de frottement)", R.F_P * ks,
        dv(u.k_s * u.mu_s * (R.Fp_C - 0.8 * R.Ft_elu * ks), g3), "kN",
        "EN 1993-1-8 §3.9.1 et §3.9.2", "EC", R.bolt_P and u.cat != "A",
-       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/" + g3n,
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_elu, 2) + " kN"
-       + (" ; kser = " + ES.saisie(u.k_ser, 2) if catB else ""))
+       FR.formule(u, "FEd", traction=True), FR.valeurs(u, "FEd", R.F_P, R.Fp_C, R.Ft_elu))
     # La force de chaînage est dans le PLAN de l'âme portée : elle CISAILLE le
     # groupe S (étude §7.2) — ligne ajoutée à la liste du §8.2, qui ne la
     # portait pas (voir docs/assemblages/DOUBLES_CORNIERES_POTEAU.md).
@@ -890,18 +890,17 @@ def compute(u0=None, materiau=None):
     R.verified = bool(R.all_ok and R.geo_ok and R.dist_ok)
     R.reserve = bool(R.cas_g > 0 and R.val_N.startswith("NON VALIDE"))
     # ---- statut (lot de clôture du 27/11/2026) : ce que le calcul ne PROUVE pas se lit dans le verdict — « À
-    # VÉRIFIER (raison) », jamais « VÉRIFIÉ » en vert. En cas (b), l'âme du poteau sous une traction (ELU ou
-    # chaînage) n'a pas de modèle pour des cornières : elle reste à justifier.
+    # VÉRIFIER (raison) », jamais « VÉRIFIÉ » en vert. En cas (b), l'âme du poteau sous NEd (traction,
+    # compression ou chaînage) n'a pas de modèle pour des cornières : elle reste à justifier.
     SCI.poser_statut(R, [
         SCI.donnee((not R.bolt_P and not R.bolt_S) and "articulation à justifier : cornières soudées des deux côtés"),
         SCI.donnee((H > 0.1 * V and H > 0) and "flexion hors plan des cornières sous HEd non couverte"),
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
-        SCI.donnee((R.ame and u.N_Ed > 0) and ("âme du poteau sous " + ("le chaînage" if R.tying else "la traction ELU")
-                                    + " : flexion hors plan non vérifiée")),
+        SCI.donnee(n_ame and SCI.AME_SOUS_N),
         *TR.raisons(R, SCI.donnee),
     ])
-    SCI.une_fois(R, TR.AVIS)
+    SCI.une_fois(R, TR.AVIS | ({"NEd", "ame_hp"} if n_ame else set()))
     return R
 
 

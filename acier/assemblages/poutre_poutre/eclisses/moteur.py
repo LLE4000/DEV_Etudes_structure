@@ -11,7 +11,7 @@ chaque vérification la combinaison la plus chargée est gardée, et nommée.
 
 ``compute(u0)`` rend ``R`` : ``u`` (saisies), la géométrie retenue (``grp`` : les deux groupes de semelle, ``ame``),
 ``checks`` / ``ck`` / ``subs`` (vérifications et leurs substitutions), ``alerts``, ``dist`` (Tableau 3.3), ``cas`` (les
-combinaisons : efforts des semelles, groupe d'âme, taux), ``classe`` (résistance du joint, §5.2.3), ``gov``,
+combinaisons : efforts des couvre-joints, groupe d'âme, taux), ``classe`` (résistance du joint, §5.2.3), ``gov``,
 ``eta_max``, ``verified``, ``statut``.
 
 Unités : mm, mm², MPa, kN, kN·m.
@@ -50,7 +50,7 @@ def _groupe_semelle(u, R, X, sym, perso, materiau):
     g.qui = "" if sym else dict(SEMELLES)[X]
     g.a_e, g.a_i = g.dis in (EXT, DEUX), g.dis in (INT, DEUX)
     g.plans = int(g.a_e) + int(g.a_i)
-    g.part = 1.0 / g.plans                          # la part de l'effort de la semelle par jeu de plats (P357 : moitié)
+    g.part = 1.0 / g.plans                          # la part de l'effort des couvre-joints par jeu de plats (P357 : moitié)
     g.m = g.nf // 2
     g.ys = [g.w / 2] + ([g.w / 2 + g.p2] if g.m == 2 else [])
     g.nb = g.nf * g.nr                              # boulons d'un côté du joint
@@ -145,10 +145,7 @@ def compute(u0=None, materiau=None):
                  fy_P=R.fy_P, fu_P=R.fu_P, fyn_P=mP["nominale"], gM0=u.g_M0, gM1=u.g_M1, gM2=u.g_M2, gM2n=u.g_M2n,
                  g3=u.g_M3s if u.cat == "B" else u.g_M3, mx=u.opt_mx != "Non", els=u.els == "Oui",
                  k_els=u.k_els if u.k_els > 0 else 1.0)
-    if R.grp.s.dis == EXT and R.grp.i.dis == EXT:
-        zs = zi = (h - tf) / 2                                     # des plats dehors : la règle du guide (SCI P398 §4.2)
-    else:
-        zs, zi = (MO.distance_plats(h, tf, g.te if g.a_e else None, g.ti if g.a_i else None, u.t_fo) for g in R.grp.values())
+    zs, zi = (MO.distance_plats(h, tf, g.te if g.a_e else None, g.ti if g.a_i else None, u.t_fo) for g in R.grp.values())
     z = MO.bras_plats(h, tf, zs, zi)
     # le bras des couvre-joints : ``court`` — plus court que h − tf ; ``inegal`` — haut et bas à des distances différentes
     R.bras = K.bras = AttrDict(z=z, s=zs, i=zi, court=z < h - tf, inegal=abs(zs - zi) > 1e-9)
@@ -338,14 +335,14 @@ def _classement(R, K):
         M_, lim, ou = (Mt, lt, tendue) if Mt <= Mc else (Mc, lc, comprimee)
         out[sens] = AttrDict(M=M_, limite=lim, semelle=dict(SEMELLES)[ou])
     out.Mj = mn(out.pos.M, out.neg.M)
+    out.pire = out.pos if out.pos.M <= out.neg.M else out.neg       # le sens qui donne Mj,Rd : sa limite et sa semelle
     out.rapport = dv(out.Mj, out.Mpl)
     # (lot DH, étape 4, reliquat 14 — décision D14 a) une résistance nulle ou NÉGATIVE (une section nette ou un bloc qui
     # n'existe pas : des trous trop grands pour la pièce) n'est pas un moment résistant : le moteur NOMME le cas
     # (``non_defini``) et ne classe pas le joint — « Mj,Rd = −34,8 kNm < Mpl,Rd … à résistance partielle » écrivait une
     # résistance négative comme un résultat, et un classement faux
-    pire = out.pos if out.pos.M <= out.neg.M else out.neg
     out.defini = bool(out.Mj > 0)
-    out.non_defini = "" if out.defini else ("Mj,Rd non défini : " + pire.limite + " (semelle " + pire.semelle
+    out.non_defini = "" if out.defini else ("Mj,Rd non défini : " + out.pire.limite + " (semelle " + out.pire.semelle
                                             + ") nulle ou négative")
     out.pleine = bool(out.defini and out.rapport >= 1 - 1e-9)
     out.nom = ("à pleine résistance" if out.pleine else "à résistance partielle") if out.defini else "non classé"

@@ -61,6 +61,10 @@ CLE = "eclisses"
 CFG = A.CONFIGS[CLE]
 from acier.assemblages.poutre_poutre.eclisses import formules as FEC_M  # noqa: E402
 MUTABLES = {"continuite": AC, "carte": A, "corriger": CR, "note": NO, "formules": FEC_M}
+# les mots que la règle des indices de la carte laisse tels quels, SANS ceux que ce joint lui ajoute ; les symboles de ce joint dont
+# l'indice est un mot
+STOP_SEULS = frozenset(A._STOP) - AC.MOTS
+SYMBOLES = {"fub", "tfo", "zsup", "zinf", "nrive", "ntrous", "xmax", "ymax", "Ant", "Anv", "Anet", "Inet", "Wnet", "Lcr"}
 
 
 def net(h):
@@ -96,6 +100,25 @@ def avec_combi(N, V, Md):
     for k, x in (("N", N), ("V", V), ("M", Md)):
         A.modifier(etat, ["v", "combis", 0, k], str(x).replace(".", ","))
     return etat
+
+
+def mots_abimes(mots):
+    """Les mots français que les fenêtres de calcul écrivent comme des symboles (« r » indice « ive »), la règle des indices
+    connaissant ``mots`` : le joint neuf ; un HEB 500 en traction, des plats dehors et dedans, fourrure, sept rangées d'âme, service
+    vérifié ; quatre files."""
+    garde, out = set(A._STOP), set()
+    A._STOP.clear()
+    A._STOP.update(STOP_SEULS | mots)
+    try:
+        for chg in ({}, {"v/prof_P": "HEB 500", "v/boulon_u": "M12", "v/dis_s": E.DEUX, "v/bpi_s": "110", "v/els": "Oui", "v/t_fo": "6", "v/hp_w": "390",
+                         "v/nr_w": "7", "v/p1_w": "58", "v/combis/0/N": "300"},
+                    {"v/dis_s": E.DEUX, "v/bpi_s": "110", "v/boulon_u": "M16", "v/nf_s": "4", "v/w_s": "95", "v/p2_s": "50", "v/combis/0/N": "300"}):
+            v = A.resultat(neuf(**chg))["volets"]
+            out |= {b_ + s_ for b_, s_ in re.findall(r"([A-Za-zÀ-ÿ])<sub>([a-zà-ÿ]{2,})</sub>", v)}
+    finally:
+        A._STOP.clear()
+        A._STOP.update(garde)
+    return out - SYMBOLES
 
 
 def gestes(svg, attribut):
@@ -300,11 +323,21 @@ def controles():
                                 and re.search(r"(?<![\w,])" + re.escape(sym) + r"(?![\w])", lit)]
     c("4 · aucune formule de l'écran (défaut et exemples publiés) ne nomme deux nombres d'un même symbole", not doubles,
       doubles[:4])
+    abimes_, restent_ = mots_abimes(frozenset()), mots_abimes(AC.MOTS)
+    c("4 · les mots des formules s'écrivent comme des mots : « section nette », « assemblage long », « les deux rives » — quatorze s'écrivaient comme des symboles "
+      "(« n » indice « ette »), aucun autre ne reste", not restent_ and abimes_ == AC.MOTS, (sorted(restent_), sorted(abimes_ ^ AC.MOTS)))
     c("4 · la fenêtre des boulons d'âme porte le tableau SIGNÉ des efforts par boulon (12 boulons, côté · rangée / colonne, Fx, Fz, F), le plus chargé en gras : 35,16 kN",
       "Effort de chaque boulon d'âme sur les éclisses · ELU 1 · gravitaire" in tv and vol.count("à gauche · ") == 6 and vol.count("à droite · ") == 6
       and "<b>35,16</b>" in vol and abs(max(b["f"] for b in R.cas[0].tab) - 35.16) < 0.01)
     c("4 · les paramètres retenus : longueurs déduites, part de l'âme (7,1 % du moment, 20,1 % de l'effort normal), excentricité e = 75,0 mm, Mj,Rd",
       all(x in tv for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm", "96,7 kNm = 37 % de Mpl,Rd = 261,4 kNm")), [x for x in ("longueur déduite 290 mm", "7,1 % ; 20,1 %", "75,0 mm") if x not in tv])
+    # (relecture, R-03) un plat de 10 en haut, de 20 en bas : le sens le plus faible est M < 0, qui tend le plat du haut — à la main :
+    # 0,9 × (280 − 2 × 22) × 10 × 360/1,25 = 611,7 kN × 0,257 = 157,2 kN·m ; sous M > 0, sa compression : 280 × 10 × 235 = 658 kN, 169,1 kN·m
+    Rg = R_de(neuf(**{"v/sym": "Non", "v/tpe_s": "10", "v/nr_s": "5", "v/tpe_i": "20", "v/nr_i": "5", "v/combis/0/V": "20", "v/combis/0/M": "40"}))
+    P_ = dict(CFG.parametres(Rg))
+    c("4 · « Mj,Rd = 157,2 kNm … limitée par » nomme la limite du sens qui donne Mj,Rd (M < 0 : la traction du couvre-joint supérieur), pas celle de M > 0",
+      P_["Résistance du joint en flexion Mj,Rd (âme négligée)"].startswith("157,2 kNm = ") and P_["… limitée par"] == "traction – couvre-joint extérieur (semelle supérieure)"
+      and abs(Rg.classe.Mj - 0.9 * 236 * 10 * 360 / 1.25 / 1000 * 0.257) < 1e-9 and Rg.classe.pos.limite.startswith("compression"), P_)
     c("4 · ce que la vérification ne couvre pas est écrit au pied des fenêtres (résistance des poutres, hors plan, second ordre, raideur, fatigue)",
       all(x in tv for x in ("Non revérifiés ici", "déversement", "hors du plan", "second ordre", "fatigue")))
     c("4 · les hypothèses : l'acier des poutres et des plats, les boulons, les coefficients, le modèle prudent",
@@ -389,6 +422,17 @@ def controles():
       not R_de(avec_combi(0, 150, 120)).verified and Rs.verified and u_de(e)["boulon_u"] == "M20" and Rs.n_boulons == 36
       and u_de(e)["combis"] == [{"nom": "ELU 1 · gravitaire", "N": 0.0, "V": 150.0, "M": 120.0}] and u_de(e)["prof_P"] == "HEA 280", (Rs.statut, Rs.n_boulons))
     c("6 · une solution inconnue est refusée", "Solution refusée" in (A.modifier(neuf(), ["solution"], "999 M99") or ""))
+    # (relecture, R-02) des demi-plats intérieurs : la file écartée de leur bord, « Proposer » trouve ce que l'écran vérifie
+    e = neuf(**{"v/prof_P": "IPE 360", "v/dis_s": E.DEUX, "v/combis/0/V": "12", "v/combis/0/M": "72"})
+    sel, X = net(A.selecteur(e, "solution")), A.propositions(CFG, u_de(e))
+    A.modifier(e, ["solution"], AC.nom_solution(X.solutions[0].u) if X.solutions else "aucune")
+    c("6 · IPE 360, « Extérieur + intérieur », M = 72 : quatre solutions, « 22 M16 · semelles 2 × 2 · âme 3 × 1 » d'abord (« aucun boulon ne loge » avant) ; "
+      "« Appliquer » donne un joint conforme", "22 M16 · semelles 2 × 2 · âme 3 × 1" in sel and "Aucune solution" not in sel and len(X.solutions) == 4 and R_de(e).verified,
+      (sel[:300], R_de(e).statut))
+    e = neuf(**{"v/prof_P": "HEM 200", "v/nu_P": "S355", "v/nu_s": "S355", "v/nu_w": "S355", "v/dis_s": E.INT, "v/combis/0/V": "20", "v/combis/0/M": "260"})
+    sel = net(A.selecteur(e, "solution"))
+    c("6 · HEM 200, M = 260 : aucune solution — le meilleur joint essayé est nommé, avec ce qui y reste au-delà de 100 % (2 × 75 × 40 à 260/0,13 = 2 000 kN)",
+      "Aucune solution avec ce profilé. Au mieux, avec 68 M20 · semelles 2 × 8 · âme 2 × 1 : Couvre-joints · intérieurs – traction reste à 139 % (2000,0 kN > 1434,8 kN)." in sel, sel[:420])
     e = neuf(**{"v/e1_s": "20"})
     rc = A.resultat(e)
     boutons = re.findall(r'class="asm-ret[^"]*" data-agir data-chemin="([^"]+)" data-valeur="([^"]+)"', rc["resultat"])
@@ -414,8 +458,9 @@ def controles():
     rs = net(A.resultat(e)["resultat"])
     c("6 · IPE 80 : aucun boulon ne loge dans la semelle — c'est dit, sans proposer de profilé de la même famille",
       "Aucun boulon (M12 à M36) ne loge dans la semelle" in rs and 'data-pk="profil_solution"' not in A.resultat(e)["resultat"], rs[:300])
-    c("6 · les règles du prédimensionnement sont dans Options, avec ce qu'une solution ne change jamais (« la disposition choisie des couvre-joints »)",
-      all(f'data-chemin="v/{k}"' in d for k in ("eta_c", "k_e1", "k_p1", "k_e2")) and "la disposition choisie des couvre-joints" in html.unescape(d))
+    c("6 · les règles du prédimensionnement sont dans Options, avec le pas des cotes et ce qu'une solution ne change jamais (« la disposition choisie des "
+      "couvre-joints »)", all(f'data-chemin="v/{k}"' in d for k in ("eta_c", "k_e1", "k_p1", "k_e2")) and "la disposition choisie des couvre-joints" in html.unescape(d)
+      and "essayés, aux cotes multiples de 5 mm (au millimètre si aucun ne convient)" in html.unescape(d) and PR.PAS == (5.0, 1.0))
 
     # ============================================================== 7. les exemples
     ex = A.exemples(CFG)
@@ -702,8 +747,11 @@ MUTATIONS = [
     ("continuite", "    retouchables=RETOUCHABLES, grilles=GRILLES,", "    retouchables=frozenset(), grilles=GRILLES,", "aucune retouche proposée", "6 ·"),
     ("continuite", "    return \"prof_P\" if (b is not None and b.gov is not None) else None\n", "    return None\n", "« Profilés qui conviennent » jamais offert", "6 ·"),
     ("continuite", "    if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith((\"els_se\", \"els_am\")):\n", "    if False:\n", "la poutre jamais nommée quand elle bloque", "6 ·"),
+    ("continuite", "f\"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : \"", "\"Tous les diamètres ont été essayés : au mieux, \"", "le meilleur joint essayé jamais nommé", "6 ·"),
     ("continuite", "    out = [(\"BUREAU\", \"Note du bureau · HEA 280, V 88 · M 22,88\", dict(d, **BEC.BUREAU))]\n", "    out = []\n", "la note du bureau absente des exemples", "7 ·"),
     ("continuite", "    if len(R.cas) > 1:\n        for i, c in enumerate(R.cas):\n", "    if False:\n        for i, c in enumerate(R.cas):\n", "les lignes par combinaison retirées", "4 ·"),
+    ("continuite", "\"nette\", ", "", "« section nette » écrite comme un symbole", "4 ·"),
+    ("continuite", "cl.pire.limite + \" (semelle \" + cl.pire.semelle + \")\"", "cl.pos.limite + \" (semelle \" + cl.pos.semelle + \")\"", "la limite de M > 0 écrite sous un Mj,Rd de M < 0", "4 ·"),
     ("continuite", "    if grp != VEC.G_BA or not R.cas:\n        return \"\"\n", "    if True:\n        return \"\"\n", "le tableau des efforts par boulon retiré", "4 ·"),
     ("continuite", "[\"id_rep\", (\"aide\", C.esc(DOMAINE))]", "[\"id_rep\"]", "le domaine d'emploi effacé", "2 ·"),
     ("continuite", "\"g_M2n\", \"g_M3\", \"g_M3s\", \"expo\", \"fy_u\", \"fu_u\", \"bw_u\", \"eta_c\"})", "\"g_M2n\", \"g_M3\", \"g_M3s\", \"expo\", \"fy_u\", \"fu_u\", \"bw_u\", \"eta_c\", \"k_e1\", \"k_p1\", \"k_e2\"})",

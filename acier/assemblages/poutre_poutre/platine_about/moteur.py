@@ -383,7 +383,7 @@ def compute(u0=None, materiau=None):
     # platine en partie courante, élément porteur — comparée à 0,8·Fv,Rd. Avant : les trois branches du MSB P5
     # §2.2.4 plafonnées (``groupe_boulons``), sans l'élément porteur.
     R.Fb_min = mn(R.Fbb_L, R.Fbi_L if n_int else INF, R.Fbi_P)
-    R.FRd_g, R.branche_g = SCI.groupe_boulons(R.Fv_Rd * R.bLf, [R.Fb_min], R.n_b)
+    R.FRd_g, R.branche_g = SCI.groupe_boulons(R.Fv_Rd, [R.Fb_min], R.n_b, R.bLf)
     TR.condition_m12(R, [(R.Fb_min, R.Fv_Rd * R.bLf)])
 
     # ---- platine : aires (deux plans de cisaillement, un par côté de l'âme)
@@ -484,14 +484,14 @@ def compute(u0=None, materiau=None):
         R.ck[key] = c
 
     catB = u.cat == "B"; ks = u.k_ser if catB else 1; g3 = u.g_M3s if catB else u.g_M3
-    g3n = "γM3,ser" if catB else "γM3"          # le γ écrit est celui du calcul (catégorie B : à l'ELS)
+    fv_g = "βLf·Fv,Rd" if R.bLf < 1 else "Fv,Rd"       # la formule du groupe porte βLf quand il réduit
     W445 = "EN 1993-1-8 §4.5.3.3 (méthode simplifiée)"
     ty = " (tying : fu/γMu)" if R.tying else ""
     ck("bg", "Boulons", "Groupe de boulons – cisaillement et pression diamétrale", V, R.FRd_g, "kN",
        T34 + " ; " + SCI_GRP, "EC + COMP", True,
-       "FRd = n·Fb,Rd si Fb,Rd ≤ 0,8·Fv,Rd ; 0,8·n·Fv,Rd sinon ; Fb,Rd = min(platine en extrémité ; platine en "
+       "FRd = n·Fb,Rd si Fb,Rd ≤ 0,8·" + fv_g + " ; 0,8·n·" + fv_g + " sinon ; Fb,Rd = min(platine en extrémité ; platine en "
        "partie courante ; élément porteur), Fb,Rd = k1·αb·fu·d·t/γM2",
-       "Fv,Rd = " + F(R.Fv_Rd, 2) + " kN" + TR.mention(R, "v")
+       "Fv,Rd = " + F(R.Fv_Rd, 2) + " kN" + TR.mention(R, "v") + (" ; βLf = " + F(R.bLf, 3) if R.bLf < 1 else "")
        + " ; Fb,Rd platine : extrémité = " + F(R.Fbb_L, 1) + " kN (αb = " + F(R.abb_L, 3)
        + ")" + ((" ; intérieur = " + F(R.Fbi_L, 1) + " kN (αb = " + F(R.abi_L, 3) + ")") if n_int else "")
        + " ; k1 = " + F(R.k1_L, 3) + " ; porteur = " + F(R.Fbi_P, 1) + " kN" + TR.mention(R, "b")
@@ -501,9 +501,7 @@ def compute(u0=None, materiau=None):
        # du 24/12/2026 (audit : la traction restait celle de l'ELU)
        dv(u.k_s * u.mu_s * mx(0, R.Fp_C - 0.8 * R.Ft_Ed * ks), g3), "kN",
        "EN 1993-1-8 §3.9.1 ; §3.9.2 (traction)", "EC", u.cat != "A",
-       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/" + g3n + " ; Fp,C = 0,7·fub·As",
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_Ed, 2) + " kN"
-       + (" ; kser = " + ES.saisie(u.k_ser, 2) if catB else "") + " ; catégorie " + u.cat)
+       FR.formule(u, "Fv,Ed", traction=True), FR.valeurs(u, "Fv,Ed", R.Fv_Ed, R.Fp_C, R.Ft_Ed))
     ck("bvt", "Boulons", "Cisaillement + traction ELU (interaction)",
        # βLf réduit Fv,Rd de TOUS les boulons (§3.8(1)) : ici comme dans la ligne du groupe (correction du 24/12/2026)
        (R.Fv_Ed / (R.Fv_Rd * R.bLf) + R.Ft_Ed / (1.4 * R.Ft_Rd)) if R.Fv_Rd > 0 and R.Ft_Rd > 0 else INF,

@@ -16,7 +16,7 @@ Les logiciels d'ancrage (Spit, Hilti) donnent les efforts des tiges et
 vérifient le béton ; ils ne vérifient pas la platine, ou la cachent dans un
 calcul par éléments finis. Ici le verdict porte sur la **platine** ; les tiges
 (acier) et l'appui (fjd) sont donnés en information, pour comparer — mais au-delà de 100 %, ils ne laissent plus
-« Conforme » : la platine est « À VÉRIFIER », avec la raison courte (« tiges à 324,6 %, hors calcul manuel » ;
+« Conforme » : la platine est « À VÉRIFIER », avec la raison courte (« tiges à 237,9 %, hors calcul manuel » ;
 `manuel/moteur.a_verifier_manuel`, brief v12 § 19.1 point 4). L'appui fjd compte ses deux contrôles, la pression
 maximale élastique et la compression N ≤ fjd·Aeff : hypothèse prudente, **À VÉRIFIER** par le propriétaire (le calcul
 manuel n'a aucun contrôle d'appui dans son verdict). Quand elle change le résultat (un seul des deux au-delà de 100 % :
@@ -46,7 +46,9 @@ Repère : origine au centre de la platine, x et y du dessin en plan (à l'écran
 le « ? » de x (mm) dans l'en-tête de la table des boulons). Un
 élément excentré par rapport aux boulons, ou des efforts appliqués hors du
 centre, créent leur moment N·e tout seuls : `Mx = Mx,Ed + N·yN`,
-`My = My,Ed + N·xN`.
+`My = My,Ed + N·xN`. Vers la vérification complète, qui n'a pas ces deux champs,
+les efforts sont ramenés à l'axe et le point remis à zéro (`PIED_POTEAU.md`
+§ 11.6).
 
 ## 2 · Le modèle, étape par étape
 
@@ -65,8 +67,10 @@ c'est celui des logiciels d'ancrage.
   option toute la platine (platine rigide, comme les logiciels d'ancrage :
   moins de pression, plus de bras, tiges un peu moins tendues).
 - **Raideurs** : `kc = Ecm/(1,275·√A)` (k13 d'EN 1993-1-8 §6.3.4, A = la plus
-  grande bande, ou la platine), `kb = (1,6 ou 2,0)·E·As/Lb` (k16 ; 1,6 avec
-  effet de levier, 2,0 sans), `Lb = 8d + tg + tp + 0,6d`.
+  grande bande, ou la platine), `kb = (0,8 ou 1,0)·E·As/Lb` par tige (0,8 avec
+  effet de levier, 1,0 sans : la moitié de `E·k16`, qui vaut pour une rangée
+  de DEUX tiges — corrigé le 24/12/2026, `PIED_POTEAU.md` § 11.2),
+  `Lb = 8d + tg + tp + 0,6d`.
 - **Cisaillement** : V partagé entre les boulons, torsion T autour du centre
   du groupe (V appliqué hors du centre du groupe en ajoute), frottement
   `Cf,d·Nc` déduit (EN 1993-1-8 §6.2.2).
@@ -92,7 +96,11 @@ Pour chaque boulon tendu :
    circulaire `min(π·m ; π·m/2 + s/2 ; π·m/2 + e_lat)`, non circulaire
    `min(2·m + 0,625·e ; e_lat/2 + m + 0,3125·e ; s/4 + m + 0,3125·e)` —
    `e` la pince dans la direction du bras, `e_lat` la pince le long de la
-   face, `s` l'entraxe avec le boulon le plus proche — **plafonnée à ce que
+   face, `s` l'entraxe avec le boulon le plus proche ; au critère plastique,
+   un boulon du **milieu** (deux voisins sur sa ligne devant la face) n'a que
+   la moitié de chaque entraxe, et un boulon d'une couronne autour d'un rond
+   que son secteur du cône qui va du nu au bord (24/12/2026,
+   `PIED_POTEAU.md` § 11.11) — **plafonnée à ce que
    la face offre** : `L/2 + m` (la face de longueur L, plus la diffusion à
    45° sur le bras) ; `m` dans un angle (mécanisme en éventail autour de
    l'angle — modèle d'ingénieur, signalé) ; `R + m` sur un rond ;
@@ -116,6 +124,13 @@ sous tous les boulons qui tirent devant elle.
   perpendiculaire (la platine fléchit autour de chacune des deux lignes) ;
 - moment `M = Σ T·m⊥`, largeur `b = min(platine ; L + 2·m)` (diffusion à
   45° depuis les bouts de la face) ;
+- la platine ne se compte qu'**une fois** (24/12/2026) : quand les boulons
+  d'un même côté tirent sur plusieurs sections (les abouts des deux parois
+  d'un tube ou des deux ailes d'un I, deux tangentes d'un rond), une section
+  de plus coupe la platine au nu de tout l'acier soudé, sous tous ces
+  boulons, `L` étant le côté de cet ensemble. Avant, un tube 250 × 150 × 8
+  sur une platine de 410 mm prenait deux fois 310 mm : « vérifiée » à
+  92,7 %, elle est à 124,4 % ;
 - `M ≤ Mpl = 0,25·b·tp²·fy/γM0`, ou élastique `σ = 6·M/(b·tp²)` composée
   avec `τ = ΣT/(b·tp)`.
 
@@ -131,7 +146,8 @@ le modèle le dit, c'est voulu (tests, § 4).
 ### 2.4 Côté comprimé, bande par bande
 
 Au nu de chaque face (enveloppe de l'élément, faces intérieures des ailes et
-des parois d'un tube, quatre faces d'un raidisseur, cercle d'un rond), une
+des parois d'un tube, les deux faces de l'âme d'un I quand toute la platine
+porte, quatre faces d'un raidisseur, cercle d'un rond), une
 bande de largeur unité part en **console**, perpendiculaire à la face, et
 porte la pression `p(x, y)` de la répartition sur ce qu'elle traverse de la
 zone de contact : `m = ∫ p·t dt`. Autour d'un rond la bande est radiale et
@@ -140,13 +156,20 @@ s'élargit : `m = (1/R)·∫ p·t·(R + t) dt`.
 **Règle de partage** : chaque paroi reprend la pression qui lui est plus
 proche qu'à toute autre paroi (cellule de Voronoï). La bande s'arrête donc
 au bord de la platine ou là où un autre appui devient plus proche : entre
-deux ailes, chacune porte sa moitié en console ; près d'un raidisseur, c'est
+deux ailes, chacune porte ce qui lui est plus proche que l'autre et que
+l'âme, et l'âme porte le reste jusqu'au bord ; près d'un raidisseur, c'est
 lui qui porte ; dans le vide d'un tube, chaque côté porte jusqu'au centre.
 Cette règle est du côté de la sécurité (une bande tenue aux deux bouts porte
 moins : p·L²/12 contre p·L²/8), et elle est cohérente avec la bande c : en
 mode bande c, le moment d'une bande ne dépasse jamais `p·c²/2`, et
 l'épaisseur requise côté comprimé est celle pour laquelle la bande c porte
-N à fjd — exactement la dérivation de c dans l'EN 1993-1-8.
+N à fjd — exactement la dérivation de c dans l'EN 1993-1-8 (quand la platine
+coupe la bande des ailes, elle peut être plus petite : c'est alors le
+contrôle `N ≤ fjd·Aeff` qui le dit, « À vérifier »).
+
+**L'âme d'un I, appui « Toute la platine »** (24/12/2026, `PIED_POTEAU.md`
+§ 11.7) : ses deux faces manquaient dans la liste des bandes. Et `N ≤
+fjd·Aeff` de la bande c, en information, reste calculé dans ce mode.
 
 On échantillonne la face (41 bandes) ou le cercle (72 rayons) et on garde la
 bande la plus sollicitée — la bande d'un mètre « au point le plus comprimé »
@@ -205,10 +228,11 @@ Les cas du tableau sont des calculs PLASTIQUES : leurs données écrivent le
 critère (`crit = CRIT_EC3`, dans le test comme dans le benchmark de l'onglet).
 
 Le cas par défaut (N = 300, Mx = 50, My = 30, Vy = 40) donne, au critère
-EN 1993-1-8, une épaisseur requise de 15,6 mm (about d'aile du boulon d'angle)
-contre 14,0 mm dans la vérification complète (console moyenne à l'épaisseur
-retenue) : deux conventions voisines, la manuelle recalculant tout à chaque
-épaisseur. Au critère élastique (le défaut), 19,8 mm : voir « Écarts assumés ».
+EN 1993-1-8, une épaisseur requise de 14,3 mm (console comprimée ; 13,7 mm à
+l'about d'aile du boulon d'angle) contre 14,4 mm dans la vérification complète
+(console moyenne à l'épaisseur retenue) : deux conventions voisines, la
+manuelle recalculant tout à chaque épaisseur. Au critère élastique (le
+défaut), 17,4 mm : voir « Écarts assumés ».
 
 ## 5 · Ce que le calcul manuel ne couvre pas
 
@@ -247,6 +271,10 @@ HEA 300, platine 500×500×25 S355, 4 × M24 8.8, N 300 / Mx 50 / My 30 / Vy 40)
 | η platine | 62,25 % | 79,25 % |
 | Verdict (tp = 25 mm) | VÉRIFIÉE | VÉRIFIÉE |
 
+*(Raideur des tiges corrigée le 24/12/2026 : 14,28 mm — tT 10,97 · tS 13,69 ·
+tc 14,28 —, 57,1 %, et 17,38 mm — tT 17,38 · tS 16,34 · tc 14,28 —, 69,5 % ;
+C = 328,9 kN, pmax = 13,96 MPa, ΣT = 28,9 kN.)*
+
 C, pmax, ΣT et la bande c ne changent pas (338,9 kN ; 12,22 MPa ; 38,9 kN ;
 59,4 mm) : la répartition ne dépend pas du critère. Rapport tT élastique /
 plastique = 1,59, entre √1,5 (sans levier, au nu : `t_el = √(6·M·γM0/(b·fy))`
@@ -274,7 +302,7 @@ rougit si l'un l'oublie.
 `compute(crit=CRIT_EC3).t_req < compute().t_req` ; les valeurs du tableau
 ci-dessus figées ; `charger_json` sans `crit` → `CRIT_EC3` ; chaque VAL-M
 porte son critère (`tests/test_platine_manuelle.py` §6 et §8) ; l'écran
-(bandeau « épaisseur requise 19,8 ≤ tp 25 mm · 79,3 % · tronçon en T du
+(bandeau « épaisseur requise 17,4 ≤ tp 25 mm · 69,5 % · tronçon en T du
 boulon », bascule « Plastique » puis retour au défaut) :
 `tests/test_platine_manuelle_ecran.py`.
 

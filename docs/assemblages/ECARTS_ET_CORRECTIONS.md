@@ -362,7 +362,7 @@ le cordon). **Aucun exemple ne devient plus favorable.**
 | βw d'un cordon entre aciers différents (§4.5.3.2(6)) | les attaches de poutre prennent le βw de la pièce de plus faible fu, le pied le plus grand des deux | sur un acier personnalisé (fu 430, βw 1,0) : résistance − 11 à − 15 % selon la lecture, aucun verdict ne change — une convention à fixer |
 | cordons du pied : Vx | porté par les seuls cordons parallèles (§4.9(2) l'admet) | la répartition élastique classique donne σ⊥ + 7,6 % (PP-12, sous la résistance) |
 | bras de levier de l'EN 1992-4 (tiges au cisaillement) | αM = 2 (platine encastrant la tige) et e1 = tg | αM = 1 : PP-8 de 0,647 à 0,786 ; e1 au plan moyen de la platine : PP-19 à 1,87 — texte de l'EN 1992-4 à lire |
-| tronçons en T non codifiés du pied (tige latérale, boulon de coin) | modèles du moteur prudents d'après des mécanismes de lignes de rupture (411 à 423 kN contre 234 ; 243 contre 131) | bornes supérieures : une indication, pas une preuve ; aucune règle publiée |
+| tronçons en T non codifiés du pied (tige latérale, boulon de coin) | modèles du moteur prudents d'après des mécanismes de lignes de rupture (411 à 423 kN contre 234 ; 243 contre 131) — vrai près de l'angle du poteau, FAUX loin de lui (24/12/2026) : aucune paroi n'est alors devant la tige | bornes supérieures : une indication, pas une preuve ; aucune règle publiée. La platine est désormais aussi coupée au nu du poteau sous les tiges de coin (`PIED_POTEAU.md` § 11.1) |
 | Lb* d'une rangée d'une seule tige (Tableau 6.2, nb) | As/leff par tige : le double de la lecture « rangées de deux boulons » | sens non sûr possible si Lb est entre Lb*/2 et Lb* ; aucun des 92 exemples n'est dans ce cas — définition à lire |
 | cornières sur poteau : bras de flA et wP ; effet de levier dans bi_P | 66,5 mm contre 70 mm ; Ft,Ed sans effet de levier (§3.11) | sans conséquence sur les exemples (flA à 0,22 ; bi_P couvert par la répartition prudente, non démontré) |
 | A1 : maintien réel au déversement, seconde poutre | la note révisée écrit le maintien dans ses hypothèses et l'articulation justifiée à son verdict (L22) ; le verdict (vérifié, 87,8 %) vaut sous ces hypothèses | données du projet à confirmer par le bureau : si la poutre n'est pas maintenue, la saisie « Non » rend « À VÉRIFIER » ; une seconde poutre sur la même âme se vérifie avec les deux réactions |
@@ -408,7 +408,7 @@ corrections (C8 à C10) restent à côté, comme au §7.
 |---|---|---|---|---|
 | **B1** | les six : trou IMPOSÉ | `d0` restait celui de l'ancien boulon après un choix au menu, dans la liste ou dans une solution ; la liste écrivait « M27 · d0 = 30 mm · vérifié » et calculait avec 18 mm | le trou imposé garde son écart au trou normal quand le boulon change ; chaque ligne de la liste et chaque solution est calculée avec le `d0` qu'elle écrit ; `d0 ≤ d` est refusé | platine sur HEB 300, M16 → M27 : « conforme » 84,8 % → « non conforme » 182,0 % ; lignes de la liste dites vérifiées à tort : 50 sur 143 → 0 |
 | **B2** | les six : le JEU du trou | le mot « Surdimensionné » décidait des réductions ; un M12 dans 14 mm n'en avait aucune | le jeu `d0 − d` décide. M12 à 2 mm : `Fv,Rd` × 0,85 (EN 1993-1-8 §3.6.1(5)), avis si la portance du groupe reste sous son cisaillement ; au-delà du trou normal (EN 1090-2) : `Fb,Rd` × 0,8 (Tableau 3.4, note 1) ; `Fv,Rd` ne vaut que pour un trou normal (§3.6.1(4)) : en catégories A et B, qui la vérifient, statut « À VÉRIFIER » ; `ks > 0,85` signalé (Tableau 3.6) | M12 dans 14 mm : 94,6 → 111,3 % ; M20 dans 26 mm dit « Normal » : 94,5 → 118,1 % ; M20 dans 24 mm dit « Surdimensionné », catégorie A : « conforme » → « à vérifier », 52,5 % inchangé |
-| **B3** | sur l'aile du poteau : bras `n` du tronçon en T de la platine et des ailes A | `n = min(e2 ; 1,25·m)`, la pince de la seule pièce d'attache | `n = min(e2 ; e ; 1,25·m)`, `e` jusqu'au bout de l'aile du poteau : `emin` est la plus petite pince des DEUX pièces serrées (Tableau 6.2, Figure 6.8) — K13 le faisait déjà pour l'aile du poteau | doubles cornières sur HEM 160 : 99,8 → 111,7 % (`FT,Rd` 321,6 → 287,5 kN) ; platine sur HEM 180 : 93,4 → 116,3 % (589,0 → 473,0 kN) ; pièce mince (mode 1, méthode 2) : le même `n` relève la résistance, de 7 % au plus quand les pinces sont admises — la formule du Tableau 6.2, telle quelle |
+| **B3** | sur l'aile du poteau : bras `n` du tronçon en T de la platine et des ailes A | `n = min(e2 ; 1,25·m)`, la pince de la seule pièce d'attache | `n = min(e2 ; e ; 1,25·m)`, `e` jusqu'au bout de l'aile du poteau : `emin` est la plus petite pince des DEUX pièces serrées (Tableau 6.2, Figure 6.8) — K13 le faisait déjà pour l'aile du poteau | doubles cornières sur HEM 160 : 99,8 → 111,7 % (`FT,Rd` 321,6 → 287,5 kN) ; platine sur HEM 180 : 93,4 → 116,3 % (589,0 → 473,0 kN) ; pièce mince (mode 1, méthode 2) : le même `n` relève la résistance, de 12 % au plus quand la pince est admise (≥ 1,2·d0) — la formule du Tableau 6.2, telle quelle |
 | **B4** | platines d'about : interaction cisaillement + traction | `Fv,Ed/Fv,Rd`, sans βLf | `Fv,Ed/(βLf·Fv,Rd)` : βLf réduit `Fv,Rd` de TOUS les boulons (§3.8(1)), ici comme dans la ligne du groupe | 6 rangées M12 à 90 mm : 97,1 → 105,9 % ; `NEd → 0` : la ligne rejoint celle du cisaillement (78,3 %) |
 | **B5** | platines d'about, catégorie B : glissement à l'ELS | cisaillement × kser, traction de l'ELU | les deux × kser (§3.9.2 : `Ft,Ed,ser`) | 105,0 → 97,7 % |
 | **B6** | recouvrement simple à UNE rangée : plats d'âme (plat et âme portée), groupe P des cornières (aile A et porteur) | Tableau 3.4 seul | `Fb,ver,Rd ≤ 1,5·fu·d·t/γM2`, rondelles sous la tête et sous l'écrou (§3.6.1(10), éq. (3.2)) | plat sur IPE 300 S235 : 79,5 → 130,4 % ; sur poteau : 98,5 → 135,8 % ; IPE 300 S355 sur IPE 500 : 97,4 → 114,5 %, sur poteau 97,8 → 114,9 % ; deux rangées ou plus : rien ne change |
@@ -420,12 +420,19 @@ corrections (C8 à C10) restent à côté, comme au §7.
 
 - **Trou surdimensionné : aucune valeur inventée pour `Fv,Rd`.** L'EN 1993-1-8 ne donne pas de réduction hors du cas des
   M12 et M14 (§3.6.1(5)) : le taux reste celui du Tableau 3.4 et le statut dit qu'il ne s'applique pas. Un M12 au-delà de
-  2 mm de jeu garde ses 0,85 — un trou plus grand ne rend pas de résistance.
+  2 mm de jeu garde ses 0,85 — un trou plus grand ne rend pas de résistance. Au-delà du trou SURDIMENSIONNÉ de l'EN 1090-2
+  (Tableau 11, jeu de 3 mm pour les M12 et M14, 4 du M16 au M22, 6 pour le M24, 8 au-delà), ni les 0,8 ni `ks` = 0,85 ne
+  le couvrent : la même réserve vaut en catégorie C.
 - **Le trou qui suit** : il garde son ÉCART AU TROU NORMAL (M20/24 → M24/28), pas son jeu ; l'exception du M12 à 2 mm et
   un trou où l'ancien boulon n'entrait pas rendent le trou normal du nouveau boulon.
 - **Une rangée : le plafond ne porte que sur la direction verticale.** À l'horizontale (`NEd`), une rangée de deux boulons
   en compte deux. La platine d'about n'est pas plafonnée : son âme soudée la tient, et la procédure du SCI P358 que le
   module suit traite `n1 = 1` sans ce plafond. Le groupe S des cornières non plus : deux plans de cisaillement.
+- **Une seule file sous `NEd`** (plats d'âme, ELU) : dans ce sens, le recouvrement n'a qu'une rangée, et le §3.6.1(10)
+  plafonnerait `Fb,hor,Rd` à `1,5·fu·d·t/γM2`. Le guide que le bureau suit (SCI P358) vérifie ce cas sans plafond : le
+  calcul le suit. Quand le plafond, posé sur tout l'effort horizontal du boulon le plus chargé (`NEd` et le moment
+  `VEd·z`), ferait dépasser 100 %, le statut devient « À VÉRIFIER » et donne ce taux ; rien en chaînage. Sous `HEd`, le groupe P des cornières à une file n'en a pas besoin : au-delà de `0,1·VEd`, l'attache est déjà
+  « À VÉRIFIER » ; en deçà, le plafond déplace le taux de 0,2 % au plus (3 000 états tirés).
 - **Compression sur une platine** : aucun modèle n'est ajouté ; le statut dit ce qui n'est pas vérifié. La raison tient à
   la donnée : le prédimensionnement garde ses solutions.
 - **Un point se lit une fois** : le statut « à vérifier » porte la raison et sa clause (trou, compression) ; l'avis de même
@@ -446,3 +453,30 @@ est en tête des deux suites).
 Rien d'autre ne bouge : 9 137 états (défauts, exemples publiés, calculs manuels, cas figés et 1 500 tirages par attache)
 rejoués avant et après ; chaque état qui change est dans le domaine d'une correction, et seules les lignes qu'elle vise
 changent.
+
+### 10.4 Après la relecture indépendante (24/12/2026)
+
+Un relecteur a refait les calculs par un autre chemin (6 961 taux sur 1 560 états tirés) : justes. Ses constats portent sur
+ce que l'attache DIT ; aucun taux ne change ci-dessous. Tests : `tests/test_assemblages_reserves.py`, et les deux suites du
+§10.3.
+
+| N° | Où | Avant | Après | État mesuré |
+|---|---|---|---|---|
+| **B10** | plats d'âme et cornières attachés à une ÂME : `NEd` | la réserve « flexion hors plan non vérifiée » n'existait qu'en traction ; en compression : « conforme » | la même réserve pour les deux signes, dans le statut : « À VÉRIFIER (âme porteuse sous NEd : flexion hors plan non vérifiée) » ; en chaînage, le plat sur poteau la vérifie (SCI P358, Check 14) ; sur l'AILE du poteau, sans objet | IPE 300 sur IPE 330, `NEd` = −140 kN : « conforme » 95,0 % → « à vérifier », 95,0 % (ordre de grandeur de l'âme, par la forme du Check 14 à `fy/γM0` : 94 kN) |
+| **B11** | recouvrement simple à une rangée (B6) : la visserie du cartouche | la note exigeait « rondelles sous la tête et sous l'écrou », son cartouche commandait « 1 rondelle + 1 écrou » | dès qu'une pièce est plafonnée, la visserie par défaut s'écrit « 2 rondelles + 1 écrou », au cartouche et dans son champ ; une visserie SAISIE est gardée, un avis le dit si elle compte moins de deux rondelles (`une_rangee.visserie`, `avis_visserie`) | plat d'âme et groupe P des cornières, n1 = 1 : une seule prescription |
+| **B12** | cornières SOUDÉES des deux côtés | les saisies de boulon, sans objet, étaient encore jugées : un `d0` caché suspendait la vérification d'une note rouverte et refusait son PDF ; avis sur μ, trou ou classe bloquants ; sur poteau, l'en-tête de la note décrivait des boulons | aucun boulon : aucune de ces saisies n'est montrée, refusée ni jugée (`entrees.un_boulon`) ; la note dit « Cornières soudées » | note rouverte avec M20 et `d0` = 18 : « à corriger » → « à vérifier », 60 % ; sur les six attaches, un champ refusé à l'ouverture d'une note est toujours visible |
+| **B13** | le 0,85 d'un M12, écrit ; les mots des formules à l'écran | « 0,85 (jeu 2 mm) » pour un trou de 14, 15 ou 16 mm ; la règle des indices coupait des mots français (« jeu », « avant », « que ») en symboles indicés | le jeu écrit est `d0 − d` ; les mots relevés sur 365 écrans des sept attaches restent entiers (`api_web/assemblages.py`, `_STOP`) | M12 dans 16 mm : « 0,85 (jeu 4 mm) » |
+| **B14** | fenêtres de calcul : les facteurs | βLf manquait au groupe des platines (`0,8·n·Fv,Rd`) et au groupe P des cornières (`krot·Fv,Rd`) ; en catégorie B, l'effort du glissement s'écrivait déjà réduit, sans kser | tout facteur dont dépend une ligne y est écrit avec sa valeur : `βLf`, `krot`, `ks`, `μ`, `kser` et l'effort de l'ELU (`frottement.formule`, `frottement.valeurs` ; `sci.groupe_boulons` nomme βLf) | 6 rangées M12 à 90 mm : 0,8 × 12 × 0,8875 × 32,37 = 275,8 kN ; plat, catégorie B : 0,7 × 56,37 = 39,46 kN |
+| **B15** | plats d'âme à UNE FILE sous `NEd` (ELU, les deux signes) | « conforme » ; le registre ne justifiait l'absence de plafond qu'à deux files | le calcul ne change pas (SCI P358) ; quand le plafond du §3.6.1(10) ferait dépasser 100 % : « À VÉRIFIER (une seule file sous NEd : 115,7 % avec le plafond du §3.6.1(10)) » (`une_rangee.raison_file`) ; le prédimensionnement ne propose pas une telle solution | IPE 300 S355, 3 × 1 M20, `NEd` = ± 265 kN : « conforme » 98,5 % → « à vérifier », 98,5 % |
+| **B16** | les six, catégorie C : trou plus grand que le trou surdimensionné de l'EN 1090-2 | « conforme », sans un mot | la réserve des catégories A et B : « À VÉRIFIER (trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable (§3.6.1(4))) » | cornières sur poteau, M20 dans 30 mm : « conforme » 29,8 % → « à vérifier », 29,8 % |
+
+### 10.5 À la réunion des attaches, des éclisses et du pied (24/12/2026)
+
+Aucun taux ne change. Tests : `tests/test_assemblages_boulons.py` § 6, `tests/test_eclisses_moteur.py` § 31.
+
+| N° | Où | Avant | Après |
+|---|---|---|---|
+| **B17** | l'épaisseur et la largeur d'un plat ou d'une platine (`tp`, `bp`), au pied aussi `lp`, `hef` et `hc`, à 0 ou négatives | aux quatre attaches, 0 était admis : « non conforme », sans nommer le champ ; au pied, une cote négative demandait une valeur « positive ou nulle », alors que 0 y est refusé | le même mot partout, avec le nom du champ : « une valeur strictement positive est attendue », à la saisie et à la relecture d'une note (`api_web/assemblages.py`, `POSITIVES`) |
+| **B18** | joint par éclisses, catégories B et C : μ entre 0,5 et 1 | admis sans un mot | l'avis du B8, « essais à fournir » (`frottement.py`) |
+
+Le joint par éclisses prend aussi dans `une_rangee.py` le facteur 1,5 et les mots du §3.6.1(10), qu'il recopiait.

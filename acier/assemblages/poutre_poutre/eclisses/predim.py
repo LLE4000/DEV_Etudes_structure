@@ -15,13 +15,17 @@ La disposition de départ (``depart``), pour un boulon de trou d0 :
 
 - pinces et entraxes « de détail » des règles de l'écran : e = k_e1·d0, p = k_p1·d0, e2 = k_e2·d0, au multiple de
   5 mm supérieur ;
-- semelles : deux files, à w = b/2 arrondi (au moins t_w + 2·r + d_w : la rondelle ne porte pas sur le congé ; au plus
-  ce que la pince de rive et l'entraxe maximal 14·t permettent) ; DEUX rangées par côté (jamais une seule) ; un
-  couvre-joint extérieur de la largeur de la semelle ; des demi-plats intérieurs aussi larges que la demi-semelle le
-  permet ; ensemble, des plats d'une section au moins égale à celle de la semelle (SCI P398 §4.1 : des plats
-  « semblables »), assez épais pour leurs entraxes (p ≤ 14·t) ;
+- semelles : deux files, à w = b/2 arrondi — au moins t_w + 2·r + d_w (la rondelle ne porte pas sur le congé) et, avec
+  des demi-plats intérieurs, assez pour 1,2·d0 à leur bord intérieur ; au plus ce que la pince de rive et l'entraxe
+  maximal 14·t permettent ; DEUX rangées par côté (jamais une seule) ; un couvre-joint extérieur de la largeur de la
+  semelle ; des demi-plats intérieurs aussi larges que la demi-semelle le permet ; ensemble, des plats d'une section au
+  moins égale à celle de la semelle (SCI P398 §4.1 : des plats « semblables »), assez épais pour leurs entraxes
+  (p ≤ 14·t) ;
 - âme : deux éclisses de la hauteur droite de l'âme, d'une épaisseur au moins égale à la sienne ; deux rangées
   écartées au mieux (l'inertie polaire du groupe), une colonne.
+
+Ces cotes sont des multiples de 5 mm. Un petit profilé peut n'avoir de place pour un boulon qu'au millimètre : ces
+boulons-là ne sont essayés que si aucun autre ne donne de joint vérifié (``PAS``).
 
 Une disposition de départ dont un ENTRAXE dépasse son maximum (un plat mince, une semelle large) est reprise avant
 d'être jugée (``_ajuster``) : la file ramenée sous 14·t, ou le plat épaissi — c'est le tableau des distances du moteur
@@ -61,7 +65,7 @@ from .verifs import G_BS, G_CJ, G_SE, G_BA, G_EC, G_AM, G_ELS
 # la série des tôles courantes (mm) : l'épaisseur d'un couvre-joint ou d'une éclisse avance sur elle
 EPAISSEURS = (6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0)
 EPAISSEUR_MINI = 8.0           # un plat boulonné : jamais plus mince (usage)
-BUDGET = 400                   # calculs complets d'une recherche, au plus (au-delà : ``complet`` faux)
+BUDGET = 600                   # calculs complets d'une recherche, au plus (au-delà : ``complet`` faux) ; au pire vu : 378
 RETOUCHES = 48                 # retouches d'un diamètre, au plus
 AJUSTEMENTS = 10               # reprises de la géométrie de départ, au plus
 RANGEES_MINI = 2               # rangées d'un groupe de semelle, de chaque côté du joint : jamais une seule
@@ -71,10 +75,20 @@ MARGE_PALIER = 0.05            # au-dessus du taux cible : les solutions à moin
 K_E_MINI, K_P1_MINI, K_P2_MINI = 1.2, 2.2, 2.4      # EN 1993-1-8 Tableau 3.3 : les planchers
 AVIS_RESISTANCE = "res_min"
 FILES = (2, 4)
+PAS = (5.0, 1.0)               # le pas (mm) des cotes posées sur le profilé : au millimètre seulement à défaut
 
 
-def _floor5(x):
-    return math.floor(x / 5 + 1e-9) * 5.0
+def _bas(x, pas=5.0):
+    """Le multiple de ``pas`` inférieur ou égal."""
+    return math.floor(x / pas + 1e-9) * pas
+
+
+def _haut(x, pas=5.0):
+    """Le multiple de ``pas`` supérieur ou égal."""
+    return math.ceil(x / pas - 1e-9) * pas
+
+
+_floor5 = _bas
 
 
 def _premiere(x):
@@ -100,29 +114,27 @@ def _suffixes(u):
 
 # ------------------------------------------------------------------ la disposition de départ
 def _semelle(u, P, b, X, files):
-    """Les saisies du groupe de semelle ``X`` pour le boulon ``b`` sur ``files`` files (2 ou 4), deux rangées par
-    côté ; None quand ces files ne logent pas dans la semelle (la rondelle sur le congé, ou la pince de rive sous
-    1,2·d0)."""
-    d0, dw = b["d0"], b["dw"]
+    """Les saisies du groupe de semelle ``X`` pour le boulon ``b`` sur ``files`` files (2 ou 4), deux rangées par côté, les
+    cotes au pas ``P.pas`` ; None quand ces files ne logent pas. La file voisine de l'âme va de la rondelle hors du congé —
+    avec des demi-plats intérieurs, de 1,2·d0 à leur bord intérieur s'il faut plus — à 1,2·d0 des rives (semelle et plats)."""
+    d0, dis = b["d0"], u.get("dis_" + X)
     e, p, e2 = ceil5(N(u.get("k_e1")) * d0), ceil5(N(u.get("k_p1")) * d0), ceil5(N(u.get("k_e2")) * d0)
     p2 = ceil5(max(K_P2_MINI, N(u.get("k_p1"))) * d0) if files == 4 else 0.0
-    w_min = ceil5(P.tw + 2 * P.r + dw)
-    w_max = _floor5(P.b - 2 * (p2 + e2))
+    be, bi = _bas(P.b, P.pas), _bas((P.b - P.tw) / 2 - P.r, P.pas)
+    w_min = P.tw + 2 * P.r + b["dw"]
+    if dis in (INT, DEUX):
+        w_min = max(w_min, P.b - 2 * bi + 2 * K_E_MINI * d0)
+    w_min, rive = _haut(w_min, P.pas), be if dis in (EXT, DEUX) else P.b
+    w_max = _bas(rive - 2 * (p2 + e2), P.pas)
     if w_max < w_min:                              # la pince de rive resserrée au plancher du Tableau 3.3
-        w_max = _floor5(P.b - 2 * (p2 + math.ceil(K_E_MINI * d0)))
+        w_max = _bas(rive - 2 * (p2 + K_E_MINI * d0), P.pas)
     if w_max < w_min:
         return None
-    w = w_min if files == 4 else min(max(w_min, 10.0 * round(P.b / 20)), w_max)
-    dis = u.get("dis_" + X)
-    be = _floor5(P.b)
-    bi = _floor5((P.b - P.tw) / 2 - P.r)
+    w = min(_haut(w_min if files == 4 else max(w_min, 10.0 * round(P.b / 20))), w_max)
     v = {"nf_" + X: str(files), "nr_" + X: RANGEES_MINI, "e1_" + X: e, "e1b_" + X: e, "p1_" + X: p, "w_" + X: w}
     if files == 4:
         v["p2_" + X] = p2
     if dis in (INT, DEUX):
-        # le demi-plat doit porter ses files, la première à 1,2·d0 au moins de son bord intérieur
-        if bi <= 0 or w / 2 - (P.b / 2 - bi) < K_E_MINI * d0 - 1e-9:
-            return None
         v["bpi_" + X] = bi
     if dis in (EXT, DEUX):
         v["bpe_" + X] = be
@@ -300,8 +312,9 @@ def _pire(R):
     return max(on, key=lambda c: c.eta) if on else None
 
 
-def _profil(R):
-    return AttrDict(h=R.h_P, b=R.b_P, tw=R.tw_P, tf=R.tf_P, r=R.r_P)
+def _profil(R, pas=5.0):
+    """Les cotes du profilé, et le pas (mm) des cotes que la recherche pose dessus."""
+    return AttrDict(h=R.h_P, b=R.b_P, tw=R.tw_P, tf=R.tf_P, r=R.r_P, pas=pas)
 
 
 def _reserves(R, changees):
@@ -380,18 +393,15 @@ def chercher(u0, nb_max=None, budget=BUDGET, calculer=None):
     def au_taux(g):
         return g is not None and g[1].eta_max <= cible + 1e-9
 
-    trouve, graines = {}, 0
-    for i, b in enumerate(DB["boulons"]):
-        if depart(base, P, b) is None:
-            continue
-        graines += 1
+    def proposer(i, b):
+        """La solution du boulon ``b``, le ``i``-ième du catalogue ; None sans joint vérifié."""
         garde = dimensionner(b, False)
         if not au_taux(garde):                     # les colonnes d'abord : moins de trous dans l'âme de la poutre
             autre = dimensionner(b, True)
             if autre is not None and (garde is None or au_taux(autre) or autre[1].eta_max < garde[1].eta_max):
                 garde = autre
         if garde is None:
-            continue
+            return None
         v, R, k = garde
         # l'avis de résistance minimale : jusqu'à trois rangées de semelle de plus pour le lever (le calcul juge)
         if R.eta_max <= cible + 1e-9 and _a_avis(R, AVIS_RESISTANCE):
@@ -407,16 +417,24 @@ def chercher(u0, nb_max=None, budget=BUDGET, calculer=None):
                     break
         changees = {x for x in v if v.get(x) != base.get(x)}
         quatre = any(str(v.get("nf_" + X)) == "4" for X in _suffixes(base))
-        trouve[i] = AttrDict(u=v, R=R, boulon=b["n"], i=i, n=int(N(v.get("nr_s"))), boulons=boulons(v), eta=R.eta_max,
-                             cible=bool(R.eta_max <= cible + 1e-9), plage=b["n"] in PLAGE, deux_files=quatre, taux_cible=cible,
-                             reserves=_reserves(R, changees), retouches=k, a_verifier=str(R.get("a_verifier") or ""))
-    sols = sorted(trouve.values(), key=rang)
+        return AttrDict(u=v, R=R, boulon=b["n"], i=i, n=int(N(v.get("nr_s"))), boulons=boulons(v), eta=R.eta_max,
+                        cible=bool(R.eta_max <= cible + 1e-9), plage=b["n"] in PLAGE, deux_files=quatre, taux_cible=cible,
+                        reserves=_reserves(R, changees), retouches=k, a_verifier=str(R.get("a_verifier") or ""))
+
+    sols, essayes = [], set()
+    for pas in PAS:                                # au millimètre : ce qui ne logeait pas, et seulement si rien n'a convenu
+        P.pas = pas
+        logent = [(i, b) for i, b in enumerate(DB["boulons"]) if i not in essayes and depart(base, P, b) is not None]
+        essayes |= {i for i, _b in logent}
+        sols = sorted((s for s in (proposer(i, b) for i, b in logent) if s is not None), key=rang)
+        if sols:
+            break
     if nb_max:
         sols = sols[:nb_max]
     refus, invalide = etat.refus, etat.invalide
     return AttrDict(solutions=sols, blocage=None if sols else refus,
                     geometrie=invalide[1] if (not sols and refus is None and invalide is not None) else None,
-                    graines=graines, essais=essais[0], complet=bool(essais[0] < budget), cible=cible, hav=None)
+                    graines=len(essayes), essais=essais[0], complet=bool(essais[0] < budget), cible=cible, hav=None)
 
 
 def rang(x):

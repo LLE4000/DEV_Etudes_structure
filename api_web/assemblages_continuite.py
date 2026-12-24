@@ -48,6 +48,10 @@ RETOUCHABLES = frozenset([k + "_" + X for X in "si" for k in ("tpe", "bpe", "tpi
                          + ["tp_w", "hp_w", "nr_w", "nc_w", "p1_w", "p2_w", "e2b_w", "e2_w"])
 # … et leur grille : une épaisseur suit la série des tôles courantes de la recherche (une cote avance de 5 mm)
 GRILLES = {k: tuple(PEC.EPAISSEURS) for k in ("tpe_s", "tpi_s", "tpe_i", "tpi_i", "tp_w")}
+# les mots français des formules de ce joint, ajoutés à ceux que la règle des indices laisse tels quels
+# (``assemblages.indices``) : elle les écrivait comme des symboles, « section n » indice « ette » (24/12/2026)
+MOTS = frozenset({"about", "axe", "bloc", "brute", "droit", "jusqu", "long", "nette", "part", "pire", "rive", "rives", "seule", "trous"})
+A._STOP.update(MOTS)
 
 
 # ------------------------------------------------------------------ libellés courts (symbole, libellé)
@@ -255,7 +259,7 @@ def _parametres(R):
             ["Résistance du joint en flexion Mj,Rd (âme négligée)",
              (F(cl.Mj, 1) + " kNm = " + F(100 * cl.rapport, 0) + " % de Mpl,Rd = " + F(cl.Mpl, 1) + " kNm – joint " + cl.nom)
              if cl.get("defini", True) else cl.non_defini + " – joint " + cl.nom],
-            ["… limitée par", cl.pos.limite + " (semelle " + cl.pos.semelle + ")"]]
+            ["… limitée par", cl.pire.limite + " (semelle " + cl.pire.semelle + ")"]]
     return out
 
 
@@ -362,8 +366,8 @@ def _vues(R, niveau, hl, el=None):
 SOUS_TITRE_SOLUTIONS = "un clic recopie boulons, couvre-joints et éclisses · efforts, profilé et aciers gardés"
 GARDE_SOLUTIONS = "efforts, profilé et aciers gardés"
 AIDE_REGLES = ("Les règles des solutions proposées : le taux à tenir, les pinces et entraxes de détail (k · d0). Tous les "
-               "diamètres du catalogue sont essayés. Une solution ne change jamais un effort, le profilé, un acier, le jeu "
-               "ni la disposition choisie des couvre-joints.")
+               "diamètres du catalogue sont essayés, aux cotes multiples de 5 mm (au millimètre si aucun ne convient). Une "
+               "solution ne change jamais un effort, le profilé, un acier, le jeu ni la disposition choisie des couvre-joints.")
 
 
 def _groupe_txt(v, X) -> str:
@@ -386,9 +390,9 @@ def detail_solution(v) -> str:
 
 
 def _aucune_solution(cfg, X, court: bool = False) -> str:
-    """Ce que l'écran dit quand aucune disposition ne passe (HTML) : la vérification qui reste au-delà de 100 % dans
-    le meilleur candidat, nommée, puis quoi changer — la POUTRE elle-même quand c'est sa semelle ou son âme percée qui
-    ne suffit pas (aucun boulon de plus n'y change rien)."""
+    """Ce que l'écran dit quand aucune disposition ne passe (HTML) : le meilleur joint essayé, la vérification qui y reste
+    au-delà de 100 %, puis quoi changer — la POUTRE elle-même quand c'est sa semelle ou son âme percée qui ne suffit pas
+    (aucun boulon de plus n'y change rien). ``court`` — le bloc « À corriger » du résultat : sans le joint essayé."""
     b = X.blocage
     if b is None and X.get("geometrie") is not None:
         R = X.geometrie
@@ -401,15 +405,13 @@ def _aucune_solution(cfg, X, court: bool = False) -> str:
                 "couvre-joints : la rondelle porterait sur le congé, ou la pince de rive manque. Changer la disposition des "
                 "couvre-joints, ou prendre un profilé à semelle plus large.")
     g = b.gov
-    reste = (f"<b>{C.esc(g.grp)} · {C.esc(A._minuscule(A._court(cfg, g)))}</b> reste à "
+    dit = ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else f"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : ")
+           + f"<b>{C.esc(g.grp)} · {C.esc(A._minuscule(A._court(cfg, g)))}</b> reste à "
              f"{C.pc(A.taux(min(b.R.eta_max, 9.99)))}{C.NBSP}% ({A._comparaison(cfg, g)}). ")
     if g.grp in (VEC.G_SE, VEC.G_AM) or g.key.startswith(("els_se", "els_am")):
-        return ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else "Tous les diamètres ont été essayés : au mieux, ")
-                + reste + "C'est la POUTRE qui ne suffit pas au droit du joint (ses trous) : déplacer le joint vers une "
-                "section moins sollicitée, ou changer de profilé.")
-    return ("<b>Aucune solution avec ce profilé.</b> " + ("" if court else "Tous les diamètres ont été essayés, jusqu'à huit "
-            "rangées sur quatre files et les tôles les plus épaisses : au mieux, ") + reste
-            + "Revoir les efforts, déplacer le joint ou changer de profilé.")
+        return dit + ("C'est la POUTRE qui ne suffit pas au droit du joint (ses trous) : déplacer le joint vers une "
+                      "section moins sollicitée, ou changer de profilé.")
+    return dit + "Revoir les efforts, déplacer le joint ou changer de profilé."
 
 
 def _piece_en_cause(X):

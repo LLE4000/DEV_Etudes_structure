@@ -26,13 +26,13 @@ from acier.formats import F, pct, nb
 from acier.js import N, js_str
 from acier.bibliotheques import PERSO
 from . import schemas, synthese, formules
-from .entrees import VISSERIE_DEFAUT
 from acier.assemblages.note_kit import (empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, sans_taux, verdict, masquer_taux,
                                        segment_maintien, phrase_articulation)
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ..doubles_cornieres.rapport import peindre
 from ..doubles_cornieres.note import PlanPrincipe, TEXTE_MM
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import une_rangee as UR
 
 A4L = landscape(A4)
 M = 22
@@ -604,7 +604,7 @@ class PlanPrincipeFP(PlanPrincipe):
         u = R.u
         fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
                + " – " + js_str(R.n_1) + " × " + js_str(R.n_2) + " · soudure double a " + ES.saisie(R.a_w, 0))
-        vis = "par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
+        vis = "par boulon : " + UR.visserie(R, doc.get("visserie"))
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poutre – plat d'âme soudé", ident or "—", 0.185),
                  ("POUTRES", "P : " + _prof(R, "P") + " " + u.nu_P, "S : " + _prof(R, "S") + " " + u.nu_S, 0.165),
