@@ -210,7 +210,7 @@ de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnem
   l'ancien `profiles_test.json`, écarts ≤ 0,1 % ; le 24/12/2026 sur les corrections du second audit, § 13), pureté.
 - `test_audit2_plancher_moteur.py` (second audit, 24/12/2026) : une section par constat du § 13 — l'état du constat et son
   recalcul à la main (la docstring), ses bornes, une relation balayée sur plusieurs états, ce que l'écran, la fenêtre de
-  calcul et la note en disent ; chaque contrôle rougit quand on retire sa correction.
+  calcul et la note en disent ; chaque contrôle rougit quand on retire sa correction (59 mutations).
 - `test_audit_plancher.py` (69, audit du 28/11/2026) : une section par constat corrigé (§ 11), l'ancien et le nouveau
   résultat dans l'intitulé de chaque contrôle ; chaque contrôle rougit quand on retire sa correction (44 mutations).
 - `test_charges_plancher_validation.py` (6, lot 4) : le script de validation croisée rend VALIDÉ en
