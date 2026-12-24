@@ -722,9 +722,13 @@ De la même classe, corrigé avec : une profondeur en cm ; un tableau de laborat
 (il le perdait) ; l'inclinaison du cône ou une colonne « Zone » prises pour qc ou pour la profondeur ; un frottement TOTAL pris
 pour fs.
 
-**Ce qui ne bouge pas** : 108 essais aux unités du module (CSV, TXT, GEF, export du site) rendent les mêmes mesures au bit
-près et les mêmes avertissements que l'analyseur seul ; un fichier sans titres de profondeur et de qc reste refusé ; un tableau
-collé sans titre se lit toujours dans l'ordre profondeur, qc, fs.
+**Vérifié contre la vérité** : 3 600 tableaux tirés au hasard, dont on sait ce qu'ils contiennent (titres français, anglais ou
+néerlandais, neuf unités dans le titre ou sous lui, colonnes mélangées, effort total, cote, pression interstitielle) — 3 600
+lus, aucune mesure fausse ; l'analyseur seul en lisait un sur dix. La suite en garde 260.
+
+**Ce qui ne bouge pas** : 144 essais aux unités du module (CSV, TXT, GEF, export du site, avec ou sans colonne de cotes) rendent
+les mêmes mesures au bit près, la même source et les mêmes avertissements que l'analyseur seul ; un fichier sans titres de
+profondeur et de qc reste refusé ; un tableau collé sans titre se lit toujours dans l'ordre profondeur, qc, fs.
 
 ### 13.2 · Un k qui n'est pas calculé, et UNE liste des messages graves
 
@@ -799,3 +803,5 @@ fenêtre de calcul et dans le dessin. La valeur retenue n'est pas touchée : ell
   à trancher avec lui.
 - **Les deux correctifs du moteur** écrits aux § 13.1 (la nappe) et 13.2 (l'enveloppe et le zonage).
 - **La nappe d'un GEF** est lue en valeur absolue (« −1,50 » vaut 1,50 m), comme à l'écran d'origine.
+- **« Sleeve friction »**, le titre anglais de fs, n'est pas dans la table de l'analyseur : l'essai se lit sans frottement, et
+  l'aperçu le dit. L'ajouter changerait la méthode de calcul de ces essais (Robertson au lieu de M = a · qc) : à décider.

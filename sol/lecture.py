@@ -89,7 +89,8 @@ def unite(texte, g=None, seule: bool = False):
     if connue:
         return connue
     for c in ecrits:
-        if _norme(c) in AUTRES or FORME.fullmatch(_norme(c)) or (seule and _norme(c) and _grandeur(c) is None):
+        n = _norme(c)
+        if n and (seule or n in AUTRES or FORME.fullmatch(n)) and _grandeur(c) is None:      # (« Rf (fs/qc) » : une formule, pas une unité)
             return ("inconnue", c.strip()[:20], None)
     return ("inconnue", mots[-1][:20], None) if len(fin) > 2 and fin in AUTRES else None
 
@@ -260,6 +261,7 @@ def preparer(texte: str, libre: bool = True) -> dict:
     Rend ``texte``, ``reconnu`` et ``surface`` (le tableau d'un laboratoire et la cote de son terrain :
     qc_seul.preparer_colle), et ce que l'aperçu doit dire (``_dires``). ValueError : une unité inconnue, ou aucune colonne de
     qc (« Qt (kN) » est un effort)."""
+    texte = re.sub(r"\r\n?", "\n", texte)                                # (un « \r » seul, d'un vieux Mac, faisait tomber le lecteur CSV)
     lab = Q.preparer_colle(texte)
     grilles = _grilles(texte)
     lu, sans_qc = _par_titres(grilles, lab.get("cote"), libre)
@@ -272,7 +274,7 @@ def preparer(texte: str, libre: bool = True) -> dict:
         return dict(lab, converties=[], supposees=[("qc", "MPa"), ("fs", "kPa")], rf=False)
     lignes, debut, cols = lu[0], lu[1], _verifier(lu[2])
     facteurs = {g: u[2] / FACTEURS[g] if u else 1.0 for g, (_j, u) in cols.items()}
-    if lab["reconnu"] and set(cols) == {"z", "qc"} and cols["qc"][0] == lab["qc"] and set(facteurs.values()) == {1.0}:
+    if libre and lab["reconnu"] and set(cols) == {"z", "qc"} and cols["qc"][0] == lab["qc"] and set(facteurs.values()) == {1.0}:
         return dict(lab, **_dires(cols))                                 # le tableau courant d'un laboratoire, en MPa : déjà prêt
     noms = [g for g in ("z", "qc", "fs", "rf") if g in cols]
     propre = [";".join({"z": "Profondeur (m)", "qc": "qc (MPa)", "fs": "fs (kPa)", "rf": "Rf (%)"}[g] for g in noms)]

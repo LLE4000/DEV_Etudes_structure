@@ -263,7 +263,7 @@ LIMON, RF3 = [2.0] * 60, [3.0] * 60
 B8 = ((["B"], "8"), (["L"], "8"), (["D"], "1"), (["q"], "100"))
 k_l = k_de(tableau(["Profondeur (m)", "qc (MPa)", "fs (kPa)"], [Z, LIMON, [60.0] * 60]), None, B8)
 TITRES_RF = ["Rf (%)", "Friction ratio (%)", "Rapport de frottement (%)", "Wrijvingsgetal (%)", "friction_ratio", "frictionRatio", "Friction ratio Rf [%]", "Frottement (%)", "Wrijving (%)",
-             "fs/qc (%)", "Rf_pct"]
+             "fs/qc (%)", "Rf_pct", "Rf (fs/qc)", "Rapport de frottement fs/qc [%]"]
 TITRES_FS = ["fs (kPa)", "Friction (kPa)", "Frottement latéral fs (kPa)", "Wrijvingsweerstand (kPa)", "Wrijving [kPa]", "fs_kPa", "Rf (kPa)"]
 TITRES_QC = ["qc (MPa)", "Conusweerstand (MPa)", "Cone resistance (MPa)", "Résistance de pointe qc (MPa)", "qc_MPa", "qt (MPa)", "QC [MPa]"]
 TITRES_Z = ["Profondeur (m)", "Depth (m)", "Diepte (m)", "Sondeerlengte (m)", "z", "Prof. (m)", "profondeur_m", "Profondeur (m sous TN)"]
@@ -306,6 +306,32 @@ chk("un tableau de laboratoire qui porte AUSSI fs le garde (la colonne des cotes
     labo_fs[1]["points"][10] == [2.2, 2.0, 60.0] and "Tableau du laboratoire reconnu" in labo_fs[1]["avertissements"][0]
     and labo_fs[0]["etat"]["fondations"][0]["cotes"]["attente"] == {"1": 52.4}, labo_fs[1]["points"][10])
 
+# la relation générale : un tableau titré dont on SAIT ce qu'il contient se lit juste, quels que soient ses titres, ses unités, l'ordre de ses colonnes et ce qu'il porte d'autre
+FS_UN = ("fs", "Frottement latéral", "Friction", "Wrijvingsweerstand")
+rng, fautes, seul, n = random.Random(17), [], 0, 260
+for _ in range(n):
+    qcs, r_ = [round(rng.uniform(0.3, 20.0), 3) for _z in Z[:12]], [round(rng.uniform(0.3, 8.0), 2) for _z in Z[:12]]
+    vrai, uz, u, uf, ou = [q * a * 10.0 for q, a in zip(qcs, r_)], rng.choice(("m", "m", "cm")), rng.choice(list(UNITES)), rng.choice(list(UNITES)), rng.choice(("({})", "[{}]", ""))
+    autres = [(rng.choice(("qc", "Cone resistance", "Conusweerstand", "Résistance de pointe", "qt")), u, [q / UNITES[u] for q in qcs])]
+    x = rng.random()
+    if x < 0.4:
+        autres.append((rng.choice(FS_UN), uf, [f / 1000.0 / UNITES[uf] for f in vrai]))
+    elif x < 0.75:
+        autres.append((rng.choice(("Rf", "Friction ratio", "Rapport de frottement", "Wrijvingsgetal")), "%", r_))
+    autres += [c for c, p in (((rng.choice(("Qt", "Effort total")), "kN", QT[:12]), 0.35), ((rng.choice(("Cote", "TAW", "Niveau")), "m", COTE[:12]), 0.3), (("u2", "kPa", RF3[:12]), 0.3)) if rng.random() < p]
+    rng.shuffle(autres)
+    cols = [(rng.choice(("Profondeur", "Depth", "Diepte", "z")), uz, [z / (0.01 if uz == "cm" else 1.0) for z in Z[:12]])] + autres
+    t_ = tableau([f"{c[0]} {ou.format(c[1])}".strip() for c in cols], [c[2] for c in cols], rng.choice((";", "\t")), None if ou else [c[1] for c in cols])
+    juste = lambda ps: len(ps) == 12 and all(abs(p[0] - z) < 2e-3 and abs(p[1] - q) < 1e-3 + 1e-4 * q and ((p[2] is None) if x >= 0.75 else p[2] is not None and abs(p[2] - f) < 0.02 + 2e-3 * f)      # noqa: E731
+                                             for p, z, q, f in zip(ps, Z, qcs, vrai))
+    e_, nom = M.nouvel_etat(), rng.choice((None, "s.csv"))                                            # (la saisie seule : l'écran n'a pas à se dessiner 260 fois)
+    M.modifier(e_, ["sondages", "0", "fichier" if nom else "colle"], {"nom": nom, "texte": t_} if nom else t_)
+    i = e_["fondations"][0]["sondages"][0]["import"]
+    fautes += [] if i is not None and juste(i["points"]) else [(t_[:160], i and (i["points"][1], i["source"]), (qcs[1], vrai[1]))]
+    seul += juste(R.lire_tableau_colle(t_, "S", 3.0)["points"])
+chk(f"{n} tableaux tirés au hasard (titres français, anglais ou néerlandais, unités dans le titre ou sous lui, colonnes mélangées, effort total, cote, u2) : chaque mesure est celle "
+    f"qu'on y a écrite — l'analyseur seul en lisait {seul}", not fautes and seul < 60, fautes[:3])
+
 print("\n=== 5. Rien d'autre ne bouge : ce que l'analyseur lisait juste se lit à l'identique")
 
 
@@ -322,6 +348,9 @@ def fichiers():
         yield f"d{i}.csv", "depth,qc,Rf\n" + "\n".join(f"{z},{q},{f / q / 10.0:.3f}" for z, q, f in zip(zs, qcs, fss)) + "\n"
         yield f"e{i}.csv", tableau(["Profondeur (m)", "qc (MPa)", "fs (kPa)"], [zs, qcs, fss]) + "fin de l'essai;;\n"
         yield f"f{i}.csv", R.csv_mesures("S", list(zip(zs, qcs, fss)))
+        cotes = [round(52.4 - z, 3) for z in zs]
+        yield f"g{i}.csv", tableau(["Profondeur (m)", "Cote (m)", "qc (MPa)"], [zs, cotes, qcs])
+        yield f"h{i}.txt", tableau(["Depth (m)", "qc (MPa)", "fs (kPa)", "TAW"], [zs, qcs, fss, cotes], "\t").replace("\n", "\r\n")
 
 
 fautes, n = [], 0
@@ -331,12 +360,14 @@ for nom, t_ in fichiers():
     apres = M._lire_fichier(nom, t_, 3.0)
     if avant["points"] != apres["points"] or avant["avertissements"] != apres["avertissements"] or avant["source"] != apres["source"].split(" · ")[0] or avant["nappe"] != apres["nappe"]:
         fautes.append((nom, avant["source"], apres["source"], avant["points"][:2], apres["points"][:2]))
-    if nom.endswith((".csv", ".txt")):
+    if nom.endswith((".csv", ".txt")) and nom[0] not in "gh":      # (une colonne de cotes : le tableau COLLÉ est celui d'un laboratoire, § 1 et § 4)
         avant, apres = R.lire_tableau_colle(t_, "S", 3.0), M._lire_colle(t_, "S", 3.0)
         if avant["points"] != apres["points"] or avant["avertissements"] != apres["avertissements"]:
             fautes.append(("collé " + nom, avant["points"][:2], apres["points"][:2]))
-chk(f"{n} essais aux unités du module (CSV, TXT, GEF, export du site ; Rf, valeur vide, ligne de texte), en fichier puis collés : les mêmes mesures AU BIT PRÈS, les mêmes "
-    "avertissements, la même source que l'analyseur seul", not fautes and n == 108, fautes[:3])
+chk(f"{n} essais aux unités du module (CSV, TXT, GEF, export du site ; Rf, valeur vide, ligne de texte, une colonne de cotes), en fichier puis collés : les mêmes mesures AU BIT "
+    "PRÈS, les mêmes avertissements, la même source que l'analyseur seul", not fautes and n == 144, fautes[:3])
+mac = [lire(tableau(["Profondeur (m)", "qc (MPa)"], [Z, QC]).replace("\n", fin), "mac.csv")[1] for fin in ("\n", "\r\n", "\r")]
+chk("un CSV dont les lignes finissent par « \\r » (vieux Mac) se lit comme les autres (l'écran rendait une erreur du lecteur CSV)", mac[0] == mac[1] == mac[2] and len(mac[0]["points"]) == 60)
 labo = PORTEURS["laboratoire"]("MPa")[0]
 from sol import qc_seul as Q  # noqa: E402
 chk("le tableau courant d'un laboratoire (profondeur, cote, qc en MPa, effort) : le texte rendu à l'analyseur est celui d'avant, à l'octet",
