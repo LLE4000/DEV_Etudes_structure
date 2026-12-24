@@ -304,6 +304,94 @@ essai("04 · une filière partagée avec une autre charge : les positions refus�
 essai("05 et 04 · 60 engins tirés : une position annoncée admissible est conforme au calcul direct, et réciproquement ; le bandeau de même",
       b04_relation)
 
+# ------------------------------------------------------------------ BOIS-14 · les blocs « Appuis de E1 » et « Étançons »
+print("\n=== 14 · un bloc d'appuis a l'état du pire de ses appuis ===")
+MRT = "Télescopique rotatif (type MRT 2150) · levage sur stabilisateurs"
+
+
+def blocs(e):
+    """{titre : (son taux, sa couleur, le texte lu de ses lignes)} des blocs d'appuis de l'écran."""
+    return {b[0]: (b[2], b[5], lu(b[1])) for b in W._blocs_appuis(e, cas(e), W._calculer(e, cas(e)))}
+
+
+def b14_bord():
+    """SP 200-5-2X, L 7,2, MRT 2150 en x 3,6, y 7,08 ; tôles 600 × 600 × 30. P1 et P2 (45 kN, x = 1,25 et 5,95 m) sont en y = 7,08 + 2,52 =
+    9,60, le bord : leurs tôles ne chargent que H8. w_Ed = 6,3036 kN/m ; V = 6,3036 × 3,6 + 1,5 × 45 × (5,95 + 1,25)/7,2 = 22,69 + 67,5 =
+    90,19 kN pour 96 → 94 % ; M = 40,85 + 1,5 × 45 × 1,25 = 125,2 kN·m pour 134 → 93 %."""
+    e = engin(MRT, "5", "7,2", "SP 200-5-2X", tole("600 × 600 × 30"), (["appuis", 0, "idem"], "1"))
+    W._faire(e, (["charges", 0, "P", 0], "45"), (["charges", 0, "P", 1], "45"), (["charges", 0, "x"], "3,6"), (["charges", 0, "y"], "7,08"))
+    t, niv, texte = blocs(e)["Appuis de E1"]
+    main = (6.3036 * 3.6 + 1.5 * 45 * (5.95 + 1.25) / 7.2) / 96
+    return (pres(t, main) and pres(main, 0.9395) and niv == "p" and texte.count("94 % porté par H8") == 2 and "—" not in texte
+            and "Appuis de E1 Conforme · 94 %" in lu(W.resultat(e)["resultat"]), (t, niv, texte))
+
+
+def b14_repartiteur_exige():
+    """Sans répartiteur sur SP 320-11 (pas de p_adm) : le verdict est « Non conforme, répartiteur exigé », les blocs aussi — la
+    nacelle 4 × 8 kN à 29 %, un étançon de 60 kN à 52 % ; la ligne dit pourquoi, à la place du taux de l'élément."""
+    vus = {}
+    for titre, e, t in (("Appuis de E1", engin(NACELLE, "8", "7,2", "SP 320-11"), 0.295),
+                        ("Étançons", note(*hourdis("7,2", "SP 320-11"), *etancon("60", "3,6", "4,2")), 0.519)):
+        b, s = blocs(e)[titre], lu(W.resultat(e)["resultat"])
+        vus[titre] = (pres(b[0], t, 5e-3) and b[1] == "r" and "répartiteur exigé porté par H4" in b[2] and "%" not in b[2]
+                      and re.search(titre + r" Non conforme · \d+ %", s) is not None and "Conforme ·" not in s.replace("Non conforme ·", ""), b)
+    return all(v[0] for v in vus.values()), vus
+
+
+def b14_effet_local():
+    """p_adm du fabricant 1,2 N/mm² : l'étançon de 60 kN sur 150 × 150 presse 2,67 N/mm² → 222 % ; l'élément qui le porte est à 52 % : la
+    ligne et le bloc prennent l'effet local, et le disent."""
+    e = note(*hourdis("7,2", "SP 320-11"), (["plancher", "hourdis", "p_loc_adm"], "1,2"), *etancon("60", "3,6", "4,2"))
+    t, niv, texte = blocs(e)["Étançons"]
+    return pres(t, 60e3 / 150 ** 2 / 1.2) and niv == "r" and "222 % porté par H4 · effet local" in texte, (t, niv, texte)
+
+
+def b14_relation(n=150):
+    """Sur ``n`` états tirés (engins et étançons n'importe où, bords compris, avec ou sans tôle, filière, p_adm) : chaque pied a son élément,
+    et la couleur du bloc est celle de la pire vérification que ses pieds sollicitent, relue sur les lignes du moteur ; un appui dont
+    rien n'est plus grave garde le taux de l'élément qui le porte."""
+    rnd, ordre, ko, vus = random.Random(14), "cpfvr", [], {}
+    fr = lambda x: str(round(x, 2)).replace(".", ",")  # noqa: E731
+    noms = [g for g in ET.gabarits(W.nouvel_etat())]
+    for _ in range(n):
+        typ, x, y = rnd.choice(["SP 200-6X", "SP 265-8X", "SP 320-11", "SP 200-4X"]), rnd.uniform(2.5, 4.7), rnd.choice([0.0, 9.6, rnd.uniform(0, 9.6)])
+        plus = [(["plancher", "hourdis", "p_loc_adm"], fr(rnd.uniform(0.5, 3)))] if rnd.random() < 0.5 else []
+        rep = rnd.choice([None, "tôle", "filière"])
+        if rnd.random() < 0.5:
+            g = rnd.choice(noms)
+            dy = max(abs(a["dy"]) for a in ET.gabarits(W.nouvel_etat())[g]["appuis"])
+            y = min(max(y, dy), 9.6 - dy)
+            e = engin(g, str(rnd.randint(3, 40)), "7,2", typ, *plus, (["charges", 0, "x"], fr(x)), (["charges", 0, "y"], fr(y)))
+        else:
+            e = note(*hourdis("7,2", typ), *plus, *etancon(str(rnd.randint(5, 90)), fr(x), fr(y)))
+        W._faire(e, *([tole("600 × 600 × 20")] if rep == "tôle" else [(["appuis", 0, "repartiteur"], "filiere:nouvelle")] if rep == "filière" else []))
+        r = calc(e)
+        if r["statut"] == "refus":
+            continue
+        rps, fils = cas(e)["repartiteurs"], {f["id"]: f"{f['id']} · {f['nom']}" for f in cas(e)["filieres"]}
+        for titre, (t, niv, texte) in blocs(e).items():
+            pire = "c"
+            for ref in [ref for ref in W._calculer(e, cas(e))["index"]["empreintes"] if (ref == "T1") == (titre == "Étançons")]:
+                rp = rps.get(ref) or {}
+                fil = fils.get(rp.get("id"))
+                pts = [p for p in r["patches"] if (p["origine"] == fil if fil else p["ref"] == ref)]
+                taux = [el["taux"] for p in pts for el in r["elements"] if min(el["y1"], p["y"] + p["b"] / 2) - max(el["y0"], p["y"] - p["b"] / 2) > 1e-9]
+                les = [v for v in r["verifications"] if v["objet"] == fil or v["objet"].split(" sous ")[-1] in {p["ref"] for p in pts} | {ref}]
+                nok = any(v["statut"] == "nok" for v in les) or max(taux) > 1
+                taux += [v["taux"] for v in les if v["taux"] is not None]
+                pire = max(pire, "r" if nok else "f" if max(taux) >= 0.95 else "p", key=ordre.index)
+            vus[(titre, pire)] = vus.get((titre, pire), 0) + 1
+            if niv != pire or "—" in texte or texte.count("porté par") != texte.count(" kN "):
+                ko.append((typ, titre, niv, pire, texte[:120]))
+    return not ko and len(vus) >= 5, (vus, ko[:3])
+
+
+essai("14 · deux pieds sur le bord y = B : avant « — » sans élément ni taux, bloc « Conforme · 37 % » → après « porté par H8 », bloc 94 %", b14_bord)
+essai("14 · sans répartiteur, SP 320-11 : avant « Conforme · 29 % » (nacelle) et « Conforme · 52 % » (étançon) à côté du verdict « Non conforme » → "
+      "après « Non conforme · 29 % » et « Non conforme · 52 % », « répartiteur exigé » dans la ligne", b14_repartiteur_exige)
+essai("14 · un effet local non conforme (222 %) sous un élément à 52 % : le bloc le dit", b14_effet_local)
+essai("14 · 150 états tirés, bords compris : chaque pied a son élément, le bloc a l'état de la pire vérification de ses pieds", b14_relation)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, "|", str(info)[:400])

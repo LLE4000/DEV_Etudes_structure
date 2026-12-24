@@ -2033,47 +2033,67 @@ def _lignes_familles(calc: Dict) -> Tuple[str, List[str]]:
     return out, fenetres
 
 
-def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Optional[float], str, str]]:
+GRAVITE = "cpfvr"                        # de la moins grave à la plus grave : sans taux, conforme, attention, à vérifier, non conforme
+MOTS_APPUI = {"local": "effet local", "plateau": "plateau", "filiere": "filière"}
+
+
+def _pire_appui(res: Dict, cas: Dict, ref: str, el: Dict) -> Optional[Dict]:
+    """La vérification qu'un appui sollicite quand elle est plus GRAVE que le taux de l'élément qui le porte : un autre élément
+    que chargent ses morceaux, l'effet local, son plateau ou sa filière. None : le taux de l'élément dit l'état de l'appui (24/12/2026 :
+    « Conforme · 29 % » à côté de « répartiteur exigé »)."""
+    els, lignes = _cible(res, cas, ref=ref)
+    noms = [e["nom"] for e in els]
+    vs = [{"famille": "element", "objet": e["nom"], "taux": e["taux"], "statut": "ok"} for e in els] + lignes + [
+        v for v in res["verifications"] if v["objet"] in noms]
+    if not vs:
+        return None
+    pire = max(vs, key=lambda v: (GRAVITE.index(_niv(v)), v["taux"] or 0.0))
+    return pire if GRAVITE.index(_niv(pire)) > GRAVITE.index(C.niveau(el["taux"])) else None
+
+
+def _blocs_appuis(etat: Dict, cas: Dict, calc: Dict) -> List[Tuple[str, str, Optional[float], str, str, str]]:
     """Par engin, puis pour les étançons : (titre du bloc, ses lignes, son taux le plus fort, la fenêtre de son bouton, ce
-    qu'il porte) — chaque appui, sa charge, son répartiteur (un clic ouvre le sélecteur), l'élément qui le porte et le
-    taux de cet élément : le tableau « Appuis de E1 » de l'écran d'origine."""
+    qu'il porte, sa couleur) — chaque appui, sa charge, son répartiteur (un clic ouvre le sélecteur), l'élément qui le porte
+    et le taux de cet élément : le tableau « Appuis de E1 » de l'écran d'origine. Une vérification de l'appui plus grave que
+    ce taux prend sa place (``_pire_appui``), et le bloc a l'état de sa pire ligne."""
     res, index = calc["res"], calc["index"]
     refs = list(index["empreintes"])
-    hourdis = calc["plancher"].type == "hourdis"
-    els = {e["nom"]: e for e in res.get("elements", [])}
     out = []
 
-    def ligne(ref, nom, P, phi, el_nom, taux):
+    def ligne(ref, nom, P, phi, el):
         rp = cas["repartiteurs"].get(ref)
         piece = SANS if not rp else (_court(rp["nom"], 22) if rp["type"] == "plateau" else f"Filière {rp['id']}")
-        el = els.get(el_nom)
-        cal = (f"el-{el['index']}" if hourdis else "dalle") if el else ""
-        niv = C.niveau(taux) if taux is not None else "c"
-        porte = f"porté par {C.esc(el_nom)}" if el_nom else ""
+        taux = el["taux"] if el else None
+        niv, porte, texte, cal = C.niveau(taux), f"porté par {C.esc(el['nom'])}" if el else "", "", ""
+        if el:
+            cal = _calcul_de("flexion", {"objet": el["nom"]}, calc)
+            v = _pire_appui(res, cas, ref, el)
+            if v and v["famille"] == "element":
+                niv, taux, porte, cal = _niv(v), v["taux"], f"{porte}, {C.esc(v['objet'])}", _calcul_de("flexion", v, calc)
+            elif v:
+                niv, texte, cal = _niv(v), _texte_taux(v), _calcul_de(v["famille"], v, calc)
+                taux = taux if texte else v["taux"]
+                porte += "" if v["statut"] == "nok" and texte else f" · {MOTS_APPUI.get(v['famille'], LIB_FAM.get(v['famille'], '').lower())}"
         # (lot DH, K5.3c) la charge P·φ : la saisie P relue telle que saisie quand φ = 1, le produit sinon (un résultat)
         return (_ligne(f"{nom} · {EC.charge(P, phi)}{C.NBSP}kN", porte, C.esc(piece), C.pct(taux) if taux is not None else None, niv, calcul=cal,
-                       pk=f"rep-{refs.index(ref)}", texte="" if taux is not None else "—"), cal, taux)
+                       pk=f"rep-{refs.index(ref)}", texte=texte if taux is not None else "—"), cal, taux, niv)
+
+    def bloc(titre, ls, quoi):
+        ts = [t for _, _, t, _ in ls if t is not None]
+        out.append((titre, "".join(h for h, _, _, _ in ls), max(ts) if ts else None, next((k for _, k, _, _ in ls if k), ""), quoi,
+                    max((n for _, _, _, n in ls), key=GRAVITE.index)))
     gabs = ET.gabarits(etat)
+    els = {e["nom"]: e for e in res.get("elements", [])}
     for c in cas["charges"]:
         if c["type"] != "engin" or c["ref"] not in index["engins"]:
             continue
-        ls = [ligne(li["ref"], li["appui"], li["P"], li["phi"], li["element"], li["taux"]) for li in OP.appuis_engin(cas, res, index, c["ref"])]
-        ts = [t for _, _, t in ls if t is not None]
         nom_engin = gabs[c["gabarit"]]["nom"].split(" · ")[0].split(" (")[0] if c.get("gabarit") in gabs else ""
-        out.append((f"Appuis de {c['ref']}", "".join(h for h, _, _ in ls), max(ts) if ts else None, next((k for _, k, _ in ls if k), ""),
-                    C.esc(_court(nom_engin, 40))))
-    tours = [c for c in cas["charges"] if c["type"] == "ponctuel" and c["ref"] in index["empreintes"]]
+        bloc(f"Appuis de {c['ref']}", [ligne(li["ref"], li["appui"], li["P"], li["phi"], els.get(li["element"]))
+                                       for li in OP.appuis_engin(cas, res, calc["plancher"], index, c["ref"])], C.esc(_court(nom_engin, 40)))
+    tours = [index["empreintes"][c["ref"]] for c in cas["charges"] if c["type"] == "ponctuel" and c["ref"] in index["empreintes"]]
     if tours:
-        ls = []
-        for c in tours:
-            e = index["empreintes"][c["ref"]]
-            # audit du 28/11/2026 (PL-E13) : l'élément du moteur (element_de inclut le bord y = B), comme la coupe
-            el_obj = calc["plancher"].element_de(e.y)
-            el = next((x for x in res.get("elements", []) if el_obj is not None and x["index"] == el_obj.index), None)
-            ls.append(ligne(c["ref"], c["ref"], e.P, e.phi, el["nom"] if el else None, el["taux"] if el else None))
-        ts = [t for _, _, t in ls if t is not None]
-        out.append(("Étançons", "".join(h for h, _, _ in ls), max(ts) if ts else None, next((k for _, k, _ in ls if k), ""),
-                    f"{len(tours)} étançon{'s' if len(tours) > 1 else ''}"))
+        bloc("Étançons", [ligne(e.ref, e.ref, e.P, e.phi, OP.element_porteur(res, calc["plancher"], e.y)) for e in tours],
+             f"{len(tours)} étançon{'s' if len(tours) > 1 else ''}")
     return out
 
 
@@ -2289,8 +2309,7 @@ def resultat(etat: Dict) -> Dict:
                      else "valeurs admissibles de service · coefficients 1")
             blocs += E.bloc(k, "Vérifications", CLASSES_BLOC.get(niv, "inc"), _etat_bloc(t, niv), regle, fam, theme=True, calcul=f_g)
             k += 1
-        for titre, rows, tb, cal, quoi in _blocs_appuis(etat, cas, calc):
-            nb = C.niveau(tb) if tb is not None else "c"
+        for titre, rows, tb, cal, quoi, nb in _blocs_appuis(etat, cas, calc):
             blocs += E.bloc(k, titre, CLASSES_BLOC.get(nb, "inc"), _etat_bloc(tb, nb), quoi, rows, theme=True, calcul=cal or f_g)
             k += 1
         # l'écran d'origine passe tout le cas en « attention » quand une HYPOTHÈSE l'est (P-8 : étais en place, charges
@@ -2388,10 +2407,9 @@ def _essayer(etat: Dict, chemin: List, valeur) -> Tuple[Dict, Dict]:
     return (r.get("res") or {"statut": "refus", "message": r.get("erreur", "")}), _cas(e)
 
 
-def _taux_cible(res: Dict, cas: Dict, ref: Optional[str] = None, fid: Optional[str] = None) -> Tuple[Optional[float], bool, List[str]]:
-    """Ce que le choix d'un répartiteur GOUVERNE, lu dans le résultat du moteur : les éléments que chargent les
-    charges de l'appui ``ref`` (ou de la filière ``fid``) après répartition, l'effet local sous ces charges, la flexion
-    du plateau ou de la filière. Rend (le plus grand taux, une ligne déclarée non conforme sans taux, les éléments)."""
+def _cible(res: Dict, cas: Dict, ref: Optional[str] = None, fid: Optional[str] = None) -> Tuple[List[Dict], List[Dict]]:
+    """Ce que l'appui ``ref`` (ou la filière ``fid``) sollicite, lu dans le résultat du moteur : (les éléments que chargent ses
+    charges après répartition, les lignes de l'effet local sous ces charges puis celles du plateau ou de la filière)."""
     if ref is not None:
         rp = cas["repartiteurs"].get(ref) or {}
         fid = rp.get("id") if rp.get("type") == "filiere" else None
@@ -2404,19 +2422,21 @@ def _taux_cible(res: Dict, cas: Dict, ref: Optional[str] = None, fid: Optional[s
         pts = [pt for pt in res.get("patches", []) if pt["ref"] == ref]
         propres = [v for v in res["verifications"] if v["famille"] == "plateau" and v["objet"].endswith(" sous " + str(ref))]
     refs = {pt["ref"] for pt in pts}
-    ts, nok, els = [], False, []
+    els = {}
     for pt in pts:
         for e in res.get("elements", []):
             if min(e["y1"], pt["y"] + pt["b"] / 2) - max(e["y0"], pt["y"] - pt["b"] / 2) > 1e-9 or e["y0"] <= pt["y"] < e["y1"]:
-                ts.append(e["taux"])
-                if e["nom"] not in els:
-                    els.append(e["nom"])
+                els[e["nom"]] = e
     locaux = [v for v in res["verifications"] if v["famille"] == "local" and v["objet"].split(" sous ", 1)[-1] in refs]
-    for v in locaux + propres:
-        nok = nok or v["statut"] == "nok"
-        if v["taux"] is not None and v["statut"] in CHIFFRES:
-            ts.append(v["taux"])
-    return (max(ts) if ts else None), nok, els
+    return list(els.values()), locaux + propres
+
+
+def _taux_cible(res: Dict, cas: Dict, ref: Optional[str] = None, fid: Optional[str] = None) -> Tuple[Optional[float], bool, List[str]]:
+    """Ce que le choix d'un répartiteur GOUVERNE (``_cible``) : les éléments chargés, l'effet local, la flexion du plateau ou de la
+    filière. Rend (le plus grand taux, une ligne déclarée non conforme sans taux, les éléments)."""
+    els, lignes = _cible(res, cas, ref, fid)
+    ts = [e["taux"] for e in els] + [v["taux"] for v in lignes if v["taux"] is not None and v["statut"] in CHIFFRES]
+    return (max(ts) if ts else None), any(v["statut"] == "nok" for v in lignes), [e["nom"] for e in els]
 
 
 def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:

@@ -447,6 +447,28 @@ def phrase_paritaire(b, legendes) -> bool:
     return phrase_d_avant(b) in legendes and (a_l_ecran(OP.legende_balayage(b)) == phrase_d_avant(b)) != ecart
 
 
+# ÉCART NOMMÉ (24/12/2026, constat 14) : le tableau « Appuis de E1 ». L'écran d'origine cherche l'élément d'un pied par y0 ≤ y < y1 :
+# un pied posé sur le bord y = B du plancher n'y a ni élément ni taux (« — », « — »). Le site lit le dernier élément, qui le porte
+# (plancher.element_de), comme il le faisait déjà d'un étançon. Tout le reste du tableau : au bit près.
+def appuis_d_avant(lignes, plancher, index):
+    y = {e.ref: e.y for e in index["empreintes"].values()}
+    lignes = [dict(li, element=None, taux=None) if y[li["ref"]] >= plancher.elements()[-1].y1 else li for li in lignes]
+    return [(li["appui"], repr(float(li["charge"])), li["repartiteur"], li["element"] or "—",
+             f"{li['taux'] * 100:.0f} %" if li["taux"] is not None else "—") for li in lignes]
+
+
+def tableau_appuis(etat, ref):
+    """Le tableau « Appuis de <ref> » que l'écran d'origine compose, l'engin sélectionné et son format remplacé par repr."""
+    e2 = copy.deepcopy(etat)
+    ET.cas_actif(e2)["selection"] = f"engin:{ref}"
+    CP._fmt = repr_fmt
+    try:
+        f2 = ecran(e2)[0]
+    finally:
+        CP._fmt = fmt0
+    return RE_APPUI.findall(next((b for b in textes(f2, "markdown") if "<th>Appui</th>" in b), ""))
+
+
 for nom, etat in CAS:
     f, vus, exc, site = memo[nom]
     if exc is not None or not vus["verifier"]:
@@ -470,18 +492,8 @@ for nom, etat in CAS:
         mauvais["nv"].append(nom)
     # le tableau « Appuis de E1 » : l'écran, son format remplacé par repr (au bit près)
     for c in [c for c in cas["charges"] if c["type"] == "engin"][:1]:
-        e2 = copy.deepcopy(etat)
-        ET.cas_actif(e2)["selection"] = f"engin:{c['ref']}"
-        CP._fmt = repr_fmt
-        try:
-            f2, vus2, exc2, _ = ecran(e2)
-        finally:
-            CP._fmt = fmt0
-        tab = next((b for b in textes(f2, "markdown") if "<th>Appui</th>" in b), "")
-        lu = RE_APPUI.findall(tab)
-        attendu = [(li["appui"], repr(float(li["charge"])), li["repartiteur"], li["element"] or "—",
-                    f"{li['taux'] * 100:.0f} %" if li["taux"] is not None else "—")
-                   for li in OP.appuis_engin(cas, res, index, c["ref"])]
+        lu = tableau_appuis(etat, c["ref"])
+        attendu = appuis_d_avant(OP.appuis_engin(cas, res, plancher, index, c["ref"]), plancher, index)
         n_app += 1
         if lu != attendu:
             mauvais["appuis"].append((nom, lu[:2], attendu[:2]))
@@ -513,6 +525,17 @@ chk("écart nommé, la phrase du balayage : « de 0,00 à 7,20 m » à l'écran 
     "« répartiteur exigé » au site seulement",
     all(x[0] for x in ecart_bal.values()) and "de 0,00 à 7,20 m par" in ecart_bal["deux zones"][1] and "de 0,00 à 1,00 m et de 6,20 à 7,20 m"
     in ecart_bal["deux zones"][2] and "répartiteur exigé" in ecart_bal["répartiteur exigé partout"][2], ecart_bal)
+# l'écart nommé du tableau des appuis : P1 et P2 à 45 kN sur le bord y = 9,60 m (tôles 600 × 600 × 30)
+e = W._faire(W.nouvel_etat(), (["plancher", "hourdis", "type_cat"], "SP 200-5-2X · Ergon 2018"),
+             (["charges", "+engin"], next(g for g in ET.gabarits(W.nouvel_etat()) if "MRT 2150" in g)))
+W._faire(e, *[(["charges", 0, "P", j], P) for j, P in enumerate(("45", "45", "5", "5"))], (["charges", 0, "x"], "3,6"), (["charges", 0, "y"], "7,08"),
+         (["appuis", 0, "repartiteur"], "plateau:Tôle acier S235 · 600 × 600 × 30"), (["appuis", 0, "idem"], "1"))
+cas = ET.cas_actif(e)
+calc_ = W._calculer(e, cas)
+lu, lignes = tableau_appuis(e, "E1"), OP.appuis_engin(cas, calc_["res"], calc_["plancher"], calc_["index"], "E1")
+chk("écart nommé, le tableau des appuis : un pied sur le bord y = B, « — » sans taux à l'écran d'origine, « H8 · 94 % » au site ; le reste au bit près",
+    lu == appuis_d_avant(lignes, calc_["plancher"], calc_["index"]) and [x[3:] for x in lu[:2]] == [("—", "—")] * 2
+    and [(li["element"], round(li["taux"], 3)) for li in lignes[:2]] == [("H8", 0.938)] * 2, (lu, lignes))
 
 # la proposition de filière : l'écran (_proposer, le bouton « Proposer… ») contre operations.proposer_filiere
 props, n_prop, n_trouve = [], 0, 0
@@ -745,8 +768,8 @@ def parite(op) -> bool:
         if [(lab, int(p)) for lab, p in RE_BARRE.findall(carte)] != [(lab, int(f"{t * 100:.0f}")) for _, lab, t in op.barres(res)]:
             return False
         for c in [c for c in cas["charges"] if c["type"] == "engin"]:
-            vu = op.appuis_engin(cas, res, index, c["ref"])
-            ref_ = OP.appuis_engin(cas, res, index, c["ref"])
+            vu = op.appuis_engin(cas, res, plancher, index, c["ref"])
+            ref_ = OP.appuis_engin(cas, res, plancher, index, c["ref"])
             if js(vu) != js(ref_):
                 return False
     # la proposition : celle que l'écran a faite (section 2), sur les premières notes non conformes
@@ -788,7 +811,8 @@ MUTATIONS = [
     ("résumé : la chape en cm", "EC.saisie(h['chape']['epaisseur'] * 1e3)} mm", "EC.saisie(h['chape']['epaisseur'] * 1e2)} mm"),
     ("annexe C : la virgule décimale refusée (l'ancienne lecture)", 'parts[int(m.group(1))] = float(m.group(2).replace(",", "."))',
      'parts[int(m.group(1))] = float(m.group(2))'),
-    ("appuis : l'élément pris à droite (y0 < y ≤ y1)", 'if x["y0"] <= e.y < x["y1"]', 'if x["y0"] < e.y <= x["y1"]'),
+    ("appuis : l'élément pris à droite (y0 < y ≤ y1)", "    el = plancher.element_de(y)\n",
+     "    el = next((x for x in plancher.elements() if x.y0 < y <= x.y1), None)\n"),
     ("répartiteur : plateau seul pris en compte", 'or (el and el.nom in defauts and cas["repartiteurs"].get(ref, {}).get("type") == "plateau")', ''),
 ]
 for desc, ancien, neuf in MUTATIONS:

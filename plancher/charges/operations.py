@@ -118,13 +118,20 @@ def total_charges(cas: Dict) -> float:
     return sum(sum((c.get("P") or {}).values()) if c["type"] == "engin" else c.get("P", 0.0) for c in cas["charges"])
 
 
-def appuis_engin(cas: Dict, res: Dict, index: Dict, ref_engin: str) -> List[Dict]:
+def element_porteur(res: Dict, plancher, y: float) -> Optional[Dict]:
+    """L'élément du RÉSULTAT qui porte une charge posée en ``y``, le bord y = B compris (``plancher.element_de``)."""
+    el = plancher.element_de(y)
+    return next((x for x in res.get("elements", []) if el is not None and x["index"] == el.index), None)
+
+
+def appuis_engin(cas: Dict, res: Dict, plancher, index: Dict, ref_engin: str) -> List[Dict]:
     """Le tableau « Appuis de E1 » de l'étape Charges : par appui, la charge P·φ (et ses deux facteurs, P saisi et φ :
-    l'écran relit P tel que saisi quand φ = 1, ``ecriture.charge``), le répartiteur, l'élément qui le porte (bande
-    [y0, y1[ du résultat) et son taux."""
+    l'écran relit P tel que saisi quand φ = 1, ``ecriture.charge``), le répartiteur, l'élément qui le porte et son taux.
+    ÉCART NOMMÉ avec l'écran d'origine (24/12/2026) : il cherche l'élément par y0 ≤ y < y1, et un pied posé sur le bord y = B
+    n'y a ni élément ni taux ; tenu par tests/test_charges_plancher_parite.py."""
     lignes = []
     for e in index["engins"][ref_engin].empreintes():
-        el = next((x for x in res.get("elements", []) if x["y0"] <= e.y < x["y1"]), None)
+        el = element_porteur(res, plancher, e.y)
         rp = cas["repartiteurs"].get(e.ref)
         rtxt = "—" if not rp else (rp["nom"] if rp["type"] == "plateau" else f"filière {rp['id']}")
         lignes.append({"ref": e.ref, "appui": e.ref.split(".")[-1], "charge": e.P * e.phi, "P": e.P, "phi": e.phi, "repartiteur": rtxt,
