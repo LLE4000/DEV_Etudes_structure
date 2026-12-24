@@ -552,8 +552,12 @@ def _rang(texte: str, liste: Sequence, quoi: str) -> int:
     return i
 
 
+RAMENES = "Charges et maintiens ramenés dans la barre."
+
+
 def _ajuster(el: Dict, L_avant: float) -> bool:
-    """Après un changement de portée ou de modèle : une charge qui allait jusqu'au bout de la barre la suit ; ce qui
+    """Après un changement de la longueur d'une CONSOLE (les autres barres : ``_suivre``) : les abscisses se mesurent depuis
+    l'encastrement, une charge ponctuelle garde la sienne ; une charge qui allait jusqu'au bout de la barre la suit ; ce qui
     dépasse est ramené dans la barre (une charge ou un maintien entièrement dehors est retiré). Vrai si quelque chose a
     été ramené ou retiré."""
     L = float(ST.longueur(el))            # la BARRE : débords compris (intégration du lot C)
@@ -577,10 +581,8 @@ def _ajuster(el: Dict, L_avant: float) -> bool:
         c["charges"] = gardees
         nt = c.get("N_troncons")
         if nt:                               # (lot C) N par tronçon : le dernier va jusqu'au bout ; ceux qui sortent sont retirés
-            gardes = [dict(t) for t in nt[:-1] if t["x2"] < L - 1e-9]
-            gardes.append(dict(nt[-1], x2=L))
-            touche = touche or len(gardes) != len(nt)
-            c["N_troncons"] = gardes
+            c["N_troncons"] = _troncons(nt, L)
+            touche = touche or len(c["N_troncons"]) != len(nt)
     dedans = [mt for mt in el["maintiens"] if mt["x"] <= L]
     touche = touche or len(dedans) != len(el["maintiens"])
     el["maintiens"] = dedans
@@ -590,20 +592,103 @@ def _ajuster(el: Dict, L_avant: float) -> bool:
     return touche
 
 
-def _decaler(el: Dict, dx: float) -> None:
-    """(lot C) Un débord GAUCHE allongé de ``dx`` (m) : les abscisses partent du bout gauche de la barre (rdm/poutres.py) —
-    charges, maintiens, points vérifiés et fins des tronçons de N glissent d'autant et restent où ils étaient sur la barre
-    (jamais une charge qui changerait de travée en silence)."""
+EPS_X = 1e-6                    # m : deux abscisses égales (elles se saisissent au millimètre)
+
+
+def _troncons(nt: List[Dict], L: float) -> List[Dict]:
+    """N par tronçon : le dernier va jusqu'au bout de la barre (``L``) ; un tronçon que la barre ne contient plus est ôté."""
+    out, debut = [], 0.0
+    for t in [dict(t, x2=min(t["x2"], L)) for t in nt[:-1]] + [dict(nt[-1], x2=L)]:
+        if t["x2"] > debut + EPS_X:
+            out.append(t)
+            debut = t["x2"]
+    return out
+
+
+def _bouts(el: Dict) -> List[float]:
+    """Les bouts des travées (m, depuis le bout gauche de la barre) : ses appuis ; une console, l'encastrement et le bout libre."""
+    return [0.0, float(el["travees"][0])] if el["modele"] == "console" else ST.appuis_x(el)
+
+
+def _et(mots: Sequence[str]) -> str:
+    return " et ".join([", ".join(mots[:-1])] * (len(mots) > 1) + list(mots[-1:]))
+
+
+def _suivre(el: Dict, L0: float, X0: List[float], X1: List[float], retiree: Optional[int] = None) -> Optional[str]:
+    """(24/12/2026, docs/acier/BARRES_ACIER.md § 9.2) Une portée, une travée, un débord ou le modèle vient de changer : tout ce
+    que porte la barre — charges, maintiens, points vérifiés, tronçons de N — reste où il était SUR elle ; jamais une charge
+    qui changerait de travée en silence. ``L0``, ``X0`` : la longueur et les bouts des travées d'avant ; ``X1`` : où chacun
+    de ces bouts est maintenant (ceux d'une travée disparue, au même point) ; ``retiree`` : le rang de la travée retirée.
+
+    - Sur un appui : il le suit. Au bout de la barre : au bout (une répartie ; le reste, au bout libre d'un débord).
+    - Dans une travée : à la même distance de son appui gauche ; dans un débord, de l'appui du débord.
+    - Ce qui sort d'une travée raccourcie ou disparue : une force ou un couple est ramené à son bout, une répartie coupée, un
+      maintien ou un point ôté ; ce que portait la travée ``retiree`` part avec elle.
+    Rend la ligne qui le dit (``commun.Info`` ; un texte, comme un refus, quand quelque chose a été ramené), ou None."""
+    L1, n = float(ST.longueur(el)), len(X0)
+    # les segments, avant et maintenant : le débord gauche (0), les travées (1 à n − 1), le débord droit (n)
+    B0 = list(zip([0.0] + X0, X0 + [L0]))
+    B1 = [(0.0, X1[0])] + list(zip(X1, X1[1:])) + [(_bouts(el)[-1], L1)]
+    glisse = X1[0] - X0[0]                       # un débord gauche change l'origine des abscisses : rien ne bouge sur la barre
+    decales: Dict[int, set] = {}
+    sortis, pas = set(), []
+
+    def aller(x: float, quoi: str, cote: str = "point", ramener: bool = True) -> Optional[float]:
+        """Où va l'abscisse ``x`` — d'un « point », du « debut » d'une répartie (elle est dans le segment à sa droite) ou de sa
+        « fin » (à sa gauche) — ; None : ôtée. Note au passage ce qu'il faudra dire."""
+        j = next((j for j, a in enumerate(X0) if abs(x - a) < EPS_X), None)
+        tient, muet = True, cote == "fin" and j is not None
+        if x < EPS_X and (cote == "debut" or j is None):
+            y, k, muet, tient = 0.0, 0, cote == "debut", cote == "debut" or X1[0] > EPS_X      # (un point au bout d'un débord
+        elif x > L0 - EPS_X and (cote == "fin" or j is None):                                  # qui disparaît est ramené)
+            y, k, muet, tient = L1, n, cote == "fin", cote == "fin" or L1 - B1[n][0] > EPS_X
+        elif j is not None and cote == "point":
+            y, k = X1[j], j + 1 if B0[j + 1][1] - B0[j + 1][0] > EPS_X else j
+            tient = retiree is not None or j == 0 or X1[j] - X1[j - 1] > EPS_X      # (l'appui d'une travée que le modèle n'a plus)
+        else:
+            k = next((k for k in range(n) if x < B0[k][1]), n) if j is None else j if cote == "fin" else j + 1
+            (a0, b0), (a1, b1) = B0[k], B1[k]
+            y = b1 - (b0 - x) if k == 0 else a1 + (x - a0)
+            tient = a1 - EPS_X < y < b1 + EPS_X
+            y = min(max(y, a1), b1)
+        if not tient:
+            sortis.add(quoi)
+            if cote == "point" and (retiree is not None or not ramener):
+                return None
+        elif not muet and abs(y - x - glisse) > EPS_X:
+            decales.setdefault(k, set()).add(quoi)
+            pas.append(round(y - x - glisse, 6))
+        return round(y, 6)
+
     for c in el["cas"]:
         for ch in c["charges"]:
-            for k in ("a", "b"):
-                if k in ch:
-                    ch[k] = round(max(0.0, ch[k] + dx), 6)
-        for t in (c.get("N_troncons") or [])[:-1]:
-            t["x2"] = round(max(0.0, t["x2"] + dx), 6)
-    for mt in el["maintiens"]:
-        mt["x"] = round(max(0.0, mt["x"] + dx), 6)
-    el["points"] = [round(max(0.0, x + dx), 6) for x in el.get("points") or []]
+            ch["a"] = aller(ch["a"], "charges", "debut" if "b" in ch else "point")
+            if "b" in ch:
+                ch["b"] = aller(ch["b"], "charges", "fin")
+        gardees = [ch for ch in c["charges"] if ch["a"] is not None and ("b" not in ch or ch["b"] - ch["a"] > EPS_X)]
+        nt = c.get("N_troncons")
+        if nt:
+            c["N_troncons"] = _troncons([dict(t, x2=aller(t["x2"], "charges", "fin")) for t in nt], L1)
+        if len(gardees) < len(c["charges"]) or len(c.get("N_troncons") or ()) < len(nt or ()):
+            sortis.add("charges")
+        c["charges"] = gardees
+    xs = [aller(mt["x"], "maintiens", ramener=False) for mt in el["maintiens"]]
+    el["maintiens"] = list({(x, mt["genre"]): dict(mt, x=x) for x, mt in zip(xs, el["maintiens"]) if x is not None}.values())
+    el["points"] = sorted({x for x in (aller(p, "points vérifiés", ramener=False) for p in el.get("points") or []) if x is not None})
+    if not (sortis or decales):
+        return None
+    suite = ""
+    if decales:
+        quoi, ks = sorted(set().union(*decales.values())), [str(k) for k in sorted(decales) if 0 < k < n]
+        e = "e" if quoi == ["charges"] else ""
+        ou = [f"de la travée {ks[0]}" if len(ks) == 1 else f"des travées {_et(ks)}"] * bool(ks)
+        ou += [f"du débord {cote}" for k, cote in ((0, "gauche"), (n, "droit")) if k in decales]
+        suite = f"{_et(quoi)} {_et(ou) if retiree is None else f'suivant{e}s'} décalé{e}s de {M.m(pas[0])}{C.NBSP}m."
+    if retiree is not None:
+        tete = f"Travée {retiree + 1} retirée" + (f" avec ses {_et(sorted(sortis))}" if sortis else "")
+        return C.Info(f"{tete} ; {suite}" if suite else f"{tete}.")
+    suite = suite[:1].upper() + suite[1:]
+    return f"{RAMENES} {suite}".rstrip() if sortis else C.Info(suite)
 
 
 def _milieu_libre(L: float, pris) -> float:
@@ -753,35 +838,38 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         if el["modele"] not in PO.MODELES_DEBORDS:
             raise ValueError("débords : seulement pour une barre sur deux appuis ou continue")
         x = _au_mm(C.lire_auto(valeur), "débord", valeur)
-        x = 0.0 if x is None else x
-        if cles[1] == "0":                       # un débord gauche : les abscisses glissent avec la barre
-            _decaler(el, x - el["debords"][0])
-        el["debords"][int(cles[1])] = x
+        X0 = _bouts(el)
+        el["debords"][int(cles[1])] = 0.0 if x is None else x
+        return _suivre(el, L, X0, _bouts(el))
     elif k == "poids_propre_efforts" and len(cles) == 2 and cles[1] in ("N", "M"):
         el[k][cles[1]] = _oui(valeur)
     elif cle == "modele":
         if valeur not in PO.MODELES:
             raise ValueError(f"modèle inconnu : « {valeur} »")
+        X0 = _bouts(el)
         if valeur == "continue" and len(el["travees"]) < 2:
             el["travees"] = [el["travees"][0], el["travees"][0]]
         elif valeur != "continue":
             el["travees"] = el["travees"][:1]
         el["modele"] = valeur
-        if valeur not in PO.MODELES_DEBORDS and any(el["debords"]):     # (lot C) un débord n'existe que pour ces deux modèles
-            _decaler(el, -el["debords"][0])
+        if valeur not in PO.MODELES_DEBORDS:                             # (lot C) un débord n'existe que pour ces deux modèles
             el["debords"] = [0.0, 0.0]
         _detail_ajuste(el)
-        return "Charges et maintiens ramenés dans la barre." if _ajuster(el, L) else None
+        X = _bouts(el)                           # (les appuis des travées que le modèle n'a plus : au dernier qui reste)
+        return _suivre(el, L, X0, (X + X[-1:] * len(X0))[:len(X0)])
     elif k == "travees":
+        X0, retiree = _bouts(el), None
         if cle == "travees/+":
             if el["modele"] != "continue" or len(el["travees"]) >= PO.TRAVEES_MAX:
                 raise ValueError(f"une poutre continue a de 2 à {PO.TRAVEES_MAX} travées")
             el["travees"].append(el["travees"][-1])
         elif len(cles) == 3 and cles[2] == "-":
-            i = _rang(cles[1], el["travees"], "travée")
+            i = retiree = _rang(cles[1], el["travees"], "travée")
             if el["modele"] != "continue" or len(el["travees"]) <= 2:
                 raise ValueError("une poutre continue garde au moins deux travées")
             del el["travees"][i]
+            # l'appui qui part avec elle : le sien, à droite — celui de gauche pour la première (les données un par un le suivent)
+            del (el["appuis"].get("detail") or [])[i + 1 if i else 0:i + 2 if i else 1]
         elif len(cles) == 2:
             i = _rang(cles[1], el["travees"], "travée")
             el["travees"][i] = _lire_m(valeur, "portée")
@@ -790,7 +878,10 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         else:
             raise KeyError(cle)
         _detail_ajuste(el)
-        return "Charges et maintiens ramenés dans la barre." if _ajuster(el, L) else None
+        if el["modele"] == "console":
+            return RAMENES if _ajuster(el, L) else None
+        X = _bouts(el)                           # (les deux bouts de la travée retirée : au même point)
+        return _suivre(el, L, X0, X if retiree is None else X[:retiree + 1] + X[retiree:], retiree)
     elif k == "cas":
         cas = el["cas"]
         if cle == "cas/+":
