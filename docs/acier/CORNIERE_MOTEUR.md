@@ -971,3 +971,12 @@ historique (classeur P8) » remise le fait rougir.
   rabattue » (42) ou sur « dy = 5 » et « r = 6 », les cotes « dx » et « dy » cachées ; à l'étape 5 : la taille finale donnée
   aux vues avant le placement, une légende sous la vue pour une étiquette sans place. Les trois autres registres sont
   vides.
+
+### Second audit du 23/12/2026
+
+- **Une épaisseur à plus de 9 décimales** (saisie libre, valeur collée d'un tableur : 25/3 = 8,3333333333) faisait planter
+  tout affichage (TypeError ; 106 épaisseurs sur 200 à 12 décimales). Les abscisses des ailes s'arrondissent à 9 décimales :
+  l'une d'elles tombait juste sous e, où `statique.t_conge` ne rend pas d'épaisseur (le bloc d'angle). Une abscisse à moins
+  de 1e-8 mm sous e est désormais lue e — un seul lieu, qui couvre les trois arrondis (`statique.abscisses_exploration`,
+  le maillage et l'enveloppe du moteur). Le résultat est celui de l'épaisseur arrondie à 6 décimales ; aucun autre ne change.
+  Contrôle : `tests/test_corniere_moteur.py` § 10, et sa mutation § 14.
