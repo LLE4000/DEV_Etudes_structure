@@ -416,8 +416,7 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, b: float, pl: Dic
         # l'épaisseur qui l'écarte
         t_raide = (6.0 / SOUPLE * nf * K_CHEVILLE * e_l * m_l ** 2 / (E * larg)) ** (1.0 / 3.0)
         if tp < t_raide - 1e-9:
-            out["messages"].append(f"{PLATINE_SOUPLE} : son bord fait levier, les ancrages peuvent tirer plus que F_t — t_p ≥ {math.ceil(t_raide - 1e-9)} mm, "
-                                   "ou des ancrages moins écartés")
+            out["messages"].append(f"{PLATINE_SOUPLE} : son bord fait levier, les ancrages peuvent tirer plus que F_t (t_p ≥ {math.ceil(t_raide - 1e-9)} mm l'évite)")
     return _conclure(out, lim)
 
 

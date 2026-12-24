@@ -134,7 +134,9 @@ prime (décision écrite ici).
   cordon du montant, t_p ≤ 0 (GC-09, GC-E07, GC-E18).
 - **Platine** : bande en console du nu du montant à la rangée tendue, m = e_x/2 − h_p/2 −
   0,8·a·√2, b_eff = min(l_p ; Σ min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²) ≤ σ_lim,
-  épaisseur requise.
+  épaisseur requise. Depuis le second audit (23/12/2026), trois choses que cette étude ne voyait pas : les ailes de la
+  platine (torsion sous M/2, flexion sous N_t/2), les seuls ancrages voisins du montant en traction (F_t = Z/n_t et non
+  Z/n) et le levier d'une platine arrachée — `GARDE_CORPS.md`, § 2 et § 13.
 - **Platine latérale en nez de dalle (version 3)** : platine verticale l_p × b_p (largeur ×
   hauteur) en applique, descendue de d_h sous le dessus de dalle ; le montant la longe et y est
   soudé par deux cordons longitudinaux de hauteur b_p (cas C8 libre du module Soudures, repère

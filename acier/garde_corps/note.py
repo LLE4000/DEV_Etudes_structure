@@ -358,7 +358,7 @@ class Calcul:
         L.append(("Fixation", self.hyp_fixation()))
         sans = bool(geo.get("sans_montant"))               # sans montant, le bloc « ancrage » dit déjà les réactions des murs
         for msg in [x for x in res.get("messages", []) if not x.startswith("Refus") and not x.startswith("Sans montant") and not x.startswith("Montant scellé")
-                    and not x.startswith("Hauteur non saisie")
+                    and not x.startswith("Hauteur non saisie") and not x.startswith(FX.PLATINE_SOUPLE)      # (dite dans le bloc ANCRAGE)
                     and not (sans and x.startswith("Ancrage de la main courante dans le mur"))][:2]:
             L.append(("Note", RI.auto(msg)))
         return L
@@ -786,9 +786,10 @@ class Note:
         if pl and pl.get("taux_max") is not None:
             groupes += C.fo["platine"]["groupes"]
         self.formules(d, fr, groupes)
-        # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge
-        for m in fx.get("refus") or []:
-            self.rp(d, fr, RI.auto(m), col=S.ko)
+        # (GC-E01, GC-E05) une soudure ou une platine REFUSÉE : son motif, en rouge ; (audit du 23/12/2026) une platine SOUPLE : son
+        # avertissement, sous les efforts qu'il concerne (les hypothèses n'impriment que les deux premiers messages)
+        for m in (fx.get("refus") or []) + [m for m in fx.get("messages") or [] if m.startswith(FX.PLATINE_SOUPLE)]:
+            self.rp(d, fr, RI.auto(m), col=S.ko if m.startswith("Refus") else S.att)
         fr.down(2)
 
     def recapitulatif(self, d, fr):
