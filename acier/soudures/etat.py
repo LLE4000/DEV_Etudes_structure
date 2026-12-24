@@ -443,6 +443,7 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
         ctl_disc += CT.discontinu(dict(d, message=msg), t)
     ctl_disc += CT.bout_a_bout_discontinu([d["nom"] for d in built.get("discontinu", []) if _bout_a_bout(d, cordons)])
     ctl_disc += CT.ambiance(built.get("discontinu", []))
+    ctl_disc += CT.pieces_minces(cas["config"], cas["params"], CF.epaisseurs(cas["config"], cas["params"]), _fiche_profil(cas))
     n_utiles = sum(1 for c in cordons if c.utile)
     # les contrôles qui ne demandent pas le calcul du groupe : ils sont dits même si le calcul ne peut pas aboutir
     n_non_pleins = sum(1 for c in cordons if not c.pleine)

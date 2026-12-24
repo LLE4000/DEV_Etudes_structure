@@ -628,6 +628,43 @@ _, carte = ecran(cas("C5", EXT, {"My": 40.0}))
 chk("SOUD-13 · la réserve se lit sur la carte et dans la note", UNE in carte and serre(UNE.replace("(§", "(EN 1993-1-8 §")) in note_de(cas("C5", EXT, {"My": 40.0})), carte[:500])
 
 
+# ====================================================================== SOUD-11 — les pièces minces
+print("\n=== SOUD-11 — une pièce sous 4 mm (2,5 mm pour un profil creux) est hors du domaine de la norme : « à vérifier » ===")
+# EN 1993-1-8 §4.1(1) ; en dessous, l'EN 1993-1-3. Le calcul et le taux ne changent pas.
+
+
+def mince(r_):
+    return next((x["texte"] for x in r_["controles"] if x["cle"] == "epaisseur"), None)
+
+
+faux = []
+for t in (1.5, 2.0, 3.9, 4.0, 10.0):
+    for nom, r_, sym in (("C1", verif("C1", {"tA": t, "tB": 10.0, "a": 3.0}, {"N": 40.0}), "t_A"), ("C1", verif("C1", {"tA": 10.0, "tB": t, "a": 3.0}, {"N": 40.0}), "t_B"),
+                         ("C2", verif("C2", {"tA": 10.0, "tB": t, "a": 3.0}, {"N": 20.0}), "t_B"), ("C3", verif("C3", {"t": t, "a": 3.0}, {"V": 5.0}), "t"),
+                         ("C4", verif("C4", {"t": t, "a": 3.0}, {"V": 5.0}), "t"), ("C5", verif("C5", {"tp": t, "a_f": 3.0, "a_w": 3.0}, {"N": 20.0}), "t_p"),
+                         ("C6", verif("C6", {"tp": t, "a": 3.0}, {"N": 20.0}), "t_p"), ("C7", verif("C7", {"t": t}, {"N": 20.0}), "t"),
+                         ("C8", ET.verifier(PZ.personnaliser(cas("C2", {"tA": 10.0, "tB": t, "a": 3.0}, {"N": 20.0}))), "t_B")):
+        m = mince(r_)
+        ecrit = f"{sym} = {t:g} mm < 4 mm".replace(".", ",")
+        if (m is not None) != (t < 4.0) or (m and (ecrit not in m or "§4.1(1)" not in m or "EN 1993-1-3" not in m or r_["statut"] == ET.OK)):
+            faux.append((nom, t, m, r_["statut"]))
+chk("SOUD-11 · C1 à C8, t de 1,5 à 10 : la réserve apparaît sous 4 mm seulement, avec son symbole et le renvoi (45 états) — avant : « Conforme » sans un mot", not faux, faux[:3])
+m6 = {n: mince(verif("C6", {"profil": n, "a": 3.0}, {"N": 10.0})) for n in ("SHS 40x40x2 (froid)", "CHS 48.3x2.5", "SHS 100x100x5")}
+r80 = verif("C5", {"profil": "IPE 80", "a_f": 3.0, "a_w": 3.0}, {"N": 10.0})
+r80s = verif("C5", {"profil": "IPE 80", "a_f": 3.0, "ame": False}, {"N": 10.0})
+chk("SOUD-11 · un tube se compare à 2,5 mm (SHS 40×40×2 : dit ; CHS 48,3 × 2,5 : rien) ; IPE 80 : l'âme de 3,8 mm, quand elle est soudée",
+    "t = 2 mm < 2,5 mm (profil creux)" in (m6["SHS 40x40x2 (froid)"] or "") and m6["CHS 48.3x2.5"] is None and m6["SHS 100x100x5"] is None
+    and "t_w = 3,8 mm < 4 mm" in (mince(r80) or "") and mince(r80s) is None, (m6, mince(r80), mince(r80s)))
+e11, g11 = garde_corps("SHS 40x40x2 (froid)", "angle")
+s11 = soudure(g11)
+carte11 = texte(GW.resultat(e11)["resultat"])
+chk("SOUD-11 · garde-corps, montant SHS 40×40×2 (froid) : dit dans ses avertissements (écran et note), sans changer de taux ni de statut ; un tube de 3 mm, saisi par ses "
+    "dimensions ou pris au catalogue : rien", any("t = 2 mm < 2,5 mm (profil creux)" in m for m in g11["messages"]) and "t = 2 mm < 2,5 mm" in carte11
+    and g11["statut"] == ME.statut(g11["taux_max"]) and pres(s11["taux"], 0.28373, 2e-4)
+    and not any("4 mm" in m or "2,5 mm" in m for s_ in ({"famille": "TUBE", "dims": {"d": 48.3, "t": 3.0}}, "RHS 50x30x3") for m in garde_corps(s_, "angle")[1]["messages"]),
+    (g11["messages"], g11["statut"], s11["taux"], carte11[:300]))
+
+
 # ====================================================================== bilan
 print(f"\nDurée : {time.time() - T0:.1f} s")
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

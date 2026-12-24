@@ -726,7 +726,7 @@ def epaisseurs(config: Optional[str], p: Dict) -> Dict:
         if p.get("tA"):
             return {"A": lam(p["tA"]), "B": lam(p["t"])}
         B = lam(p["t"])
-        return {"A": B, "B": B, "hypothese": f"pièce A (plat support) : épaisseur non saisie, prise égale à t = {saisie(B[0])} mm"}
+        return {"A": B, "B": B, "hypothese": f"pièce A (plat support) : épaisseur non saisie, prise égale à t = {saisie(B[0])} mm", "hypothese_A": True}
     if config == "C5":
         return {"A": lam(p.get("tp", 15.0)), "B": _paroi_profil(p["profil"])}
     if config == "C6":

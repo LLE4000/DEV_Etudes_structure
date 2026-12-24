@@ -196,7 +196,7 @@ def cas_soudure(sec: Dict, N_kN: float, P1_kN: float, P2_kN: float, L_mm: float,
         cas["params"].update({k: v for k, v in base.items() if k in ("tp", "nuance_A", "nuance_B")})
         _poser_libre(cas, soud, lambda: _pourtour_libre(sec, soud))
         # cordons libres : l'épaisseur de chaque pièce, que le garde-corps connaît (la platine A, le montant B)
-        cas["params"].update({"xR": 0.0, "yR": 0.0, "zR": 0.0, "tA": float(tp), "tB": BI.epaisseur(sec)[0]})
+        cas["params"].update({"xR": 0.0, "yR": 0.0, "zR": 0.0, "tA": float(tp), "tB": BI.epaisseur(sec)[0], "creux_B": BI.est_creux(sec)})
         cas["efforts"] = {"N": N_kN, "Vx": P2_kN, "Vy": P1_kN, "Mx": -M1, "My": M2, "Mz": 0.0}
     if meth.get("mode") == EUROCODE:
         cas["methode"].update({"mode": "eurocode", "ec": meth.get("ec", "directionnelle"), "gamma_M2": float(meth.get("gamma_M2", 1.25))})
@@ -231,7 +231,8 @@ def cas_soudure_laterale(sec: Dict, P_kN: float, P2_kN: float, Nv_kN: float, y_P
     centre des gorges (M_x = P·y_P, torsion M_z = −P₂·y_P)."""
     cas = SET.nouveau_cas("C8")
     cas["params"].update({"xR": 0.0, "yR": float(y_P), "zR": 0.0, "tp": float(tp), "nuance_A": nuance, "nuance_B": nuance,
-                          "tA": float(tp), "tB": BI.epaisseur(sec)[0]})     # l'épaisseur de chaque pièce : la platine A, le montant B
+                          "tA": float(tp), "tB": BI.epaisseur(sec)[0],      # l'épaisseur de chaque pièce : la platine A, le montant B
+                          "creux_B": BI.est_creux(sec)})
     _poser_libre(cas, soud, lambda: (_longitudinaux(sec, soud, lw), {}))
     cas["efforts"] = {"N": P_kN, "Vx": P2_kN, "Vy": -Nv_kN, "Mx": 0.0, "My": 0.0, "Mz": 0.0}
     if meth.get("mode") == EUROCODE:

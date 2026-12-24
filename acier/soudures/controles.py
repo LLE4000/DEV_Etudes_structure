@@ -215,6 +215,36 @@ def arcs_sur_tube(params: Dict) -> List[Dict]:
     return out
 
 
+# Le domaine de l'EN 1993-1-8 pour les soudures (§4.1(1)) : des pièces d'au moins 4 mm, des parois de profil creux d'au moins 2,5 mm ; en
+# dessous, l'EN 1993-1-3 (tôles minces formées à froid)
+T_MIN, T_MIN_CREUX = 4.0, 2.5
+
+
+def pieces_minces(config: str, params: Dict, ep: Dict, profil: Optional[Dict] = None) -> List[Dict]:
+    """Une pièce soudée plus mince que le domaine de la norme (audit du 23/12/2026, SOUD-11) : « à vérifier », le calcul reste celui de
+    l'EN 1993-1-8. ``ep`` : l'épaisseur et le produit de chaque pièce (``configurations.epaisseurs``) ; ``profil`` : la fiche d'un
+    profilé sur platine, dont chaque paroi soudée compte ; ``params["creux_B"]`` : la pièce B des cordons libres est un profil creux
+    (le garde-corps). Rien quand les épaisseurs sont inconnues, ou suffisent."""
+    A, B = ep.get("A"), ep.get("B")
+    creux = bool(params.get("creux_B")) or bool(B and B[1] in ("creux_chaud", "creux_froid"))
+    ts = []
+    if A and config != "C7" and not ep.get("hypothese_A"):
+        ts.append(("t_p" if "tp" in params else "t_A", float(A[0]), T_MIN))
+    if config == "C5" and profil:
+        ts.append(("t_f", float(profil["tf"]), T_MIN))
+    elif B:
+        ts.append(("paroi t" if creux else "t" if config in ("C3", "C4", "C7") else "t_B", float(B[0]), T_MIN_CREUX if creux else T_MIN))
+    if profil and (params.get("ame", True) if config == "C5" else any(str(el.get("nom", "")).startswith("âme") for el in params.get("elements") or [])):
+        ts.append(("t_w", float(profil["tw"]), T_MIN))
+    minces = [(s, t, lim) for s, t, lim in ts if t < lim - 1e-9]
+    if not minces:
+        return []
+    quoi = " ; ".join(" et ".join(f"{s} = {saisie(t)} mm" for s, t, x in minces if x == lim) + f" < {saisie(lim)} mm" + (" (profil creux)" if lim == T_MIN_CREUX else "")
+                      for lim in (T_MIN, T_MIN_CREUX) if any(x == lim for _, _, x in minces))
+    return [controle(CONSTRUCTIF, "epaisseur", f"{quoi} : pièce plus mince que le domaine de l'EN 1993-1-8 (§4.1(1)) — tôles minces : EN 1993-1-3", A_VERIFIER_DETAIL,
+                     "EN 1993-1-8 §4.1(1)", court=f"{quoi} : hors du domaine de l'EN 1993-1-8 (§4.1(1)), voir l'EN 1993-1-3")]
+
+
 def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[Dict], profil: Optional[Dict] = None) -> List[Dict]:
     """Une pièce TIRÉE hors du plan de joint et soudée d'UNE SEULE face (audit du 23/12/2026, SOUD-13) : l'effort passe à son plan
     moyen, à côté du cordon ; cette excentricité locale fléchit le cordon autour de son axe et tend sa racine (§4.12(2)). Elle n'est
