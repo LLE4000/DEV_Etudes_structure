@@ -9,6 +9,8 @@ GAUCHE du sens de parcours) ; ``retours`` ; ``troncons`` {n, l}. La version 2 de
 - ``soudure`` : le type de soudure (``SOUDURES`` ; « angle » par défaut) — ce que « Personnaliser » reprend d'un
   gabarit à pénétration (C2, C3, C5, C6, C7) sans rien perdre ;
 - ``t`` : l'épaisseur de la pièce d'une pleine pénétration ;
+- ``dessous`` : le cordon est sous la pièce rapportée, contre le bout de la pièce support (C1, « bout de A ») : sa bande se
+  dessine du côté de la pièce rapportée (24/12/2026, SOUD-14) ;
 - l'IDENTITÉ physique (``doublons.py``) : ``piece`` (la pièce rapportée), ``face`` (sa face), ``paire`` (deux faces d'un
   même plat, déclarées) ; ``id`` : le bord d'un préréglage (``prereglages.py``).
 Les réglages d'une passe entière (``params["passes"][étiquette]``) : ``troncons`` {n, l}, répartis sur toute la passe
@@ -49,7 +51,7 @@ SOUDURES = {
 # l'élément devenait un bord entier de la longueur soudée : le dessin montrait un trapèze, la phrase « dessous » au lieu
 # de « 40 mm sur le bord bas », et la dimension suivante soudait l'arête ENTIÈRE (vu au navigateur, tablette paysage :
 # la toile qui change de taille relance le calcul).
-CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete")
+CLES_V2 = ("actif", "passe", "piece", "face", "paire", "longueur", "balayage", "soudure", "t", "id", "retours", "portion", "arete", "dessous")
 TEXTES_V2 = ("passe", "piece", "face", "paire", "id")          # des étiquettes (du texte)
 
 
@@ -292,6 +294,7 @@ def _passe_continue(lab: str, run: List[Tuple[Dict, Dict, int]], notes: List[str
         c = TR._cordon(TR.sous_morceau(m, u0, u1), cordon_angle, el["nom"], float(el["a"]), cote, continu=True,
                        chaine=el["nom"], ferme=ferme, l_chaine=d, exclu=exclu, passe=lab, l_passe=L)
         c.element = int(el.get("_index", -1))
+        c.dessous = bool(el.get("dessous"))
         cs.append(c)
     return cs
 
@@ -479,6 +482,7 @@ def c8(p: Dict, e: Dict) -> Dict:
         nouveaux = cordons_element(el, m, cote)
         for c in nouveaux:
             c.element = el["_index"]
+            c.dessous = bool(el.get("dessous"))
         cs += nouveaux
         if tr["n"] >= 1:
             ferme = m["type"] == "arc" and TR.est_tour(math.degrees(m["dt"]))

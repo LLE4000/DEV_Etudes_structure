@@ -251,8 +251,12 @@ def c1(p: Dict, e: Dict) -> Dict:
     nf = int(p.get("frontaux", 1))
     if nf >= 1:    # le bout du plat B (dessus) soudé sur A : visible de dessus
         cs.append(cordon_angle("frontal (bout de B)", (0, -b / 2), (0, b / 2), a, cote=-1, retours=ret))
-    if nf >= 2:    # le bout du plat A (dessous) soudé sous B
-        cs.append(cordon_angle("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, cote=+1, retours=ret))
+    if nf >= 2:
+        # le bout du plat A (dessous) soudé SOUS B, à x > L : ses ailes suivent B (+x) et le bout de A (−z). Tiré par N > 0, B s'en
+        # va vers +x et A vers −x : la gorge est tendue, n_t = (x + z)/√2, celle du bout de B (côté −1). Avant (audit du
+        # 23/12/2026, SOUD-14), le côté +1 donnait (z − x)/√2 : σ⊥ de signe contraire, et σ⊥ et τ⊥ échangés dès qu'un effort sort
+        # du plan (« Personnaliser », puis N, M_x, M_y)
+        cs.append(cordon_angle("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, cote=-1, retours=ret, dessous=True))
     blw = beta_Lw(L, a) if p.get("lateraux", True) else 1.0
     eff = Efforts(Vx=_kn(e.get("N", 0)), Vy=_kn(e.get("V", 0)), reference=(L / 2, 0.0, 0.0))
     pieces = {"vue": "plan", "A": [(-L * 0.6, -b * 0.75), (L, -b * 0.75), (L, b * 0.75), (-L * 0.6, b * 0.75)],

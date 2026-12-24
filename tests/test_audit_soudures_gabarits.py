@@ -32,6 +32,7 @@ from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402
 from acier.soudures import personnaliser as PZ  # noqa: E402
+from acier.soudures import scene as SN  # noqa: E402
 from acier.soudures import schemas as SC  # noqa: E402
 from api_web import garde_corps as GW  # noqa: E402
 from api_web import soudures as S  # noqa: E402
@@ -400,6 +401,89 @@ with pymupdf.open(stream=GN.generer_note(garde_corps("Rond Ø30", "pleine")[0]),
 chk("SOUD-08 · la note l'écrit et se refait : A_w = π·(15² − 10²) = 393 mm², σ⊥ = 271,5, 104,7 % ; en pleine pénétration A_w = π·15² = 707 mm² (deux termes, "
     "le centre n'a pas de longueur), 217,9/225 = 96,8 %", all(x in pdf for x in ("=393mm²", "271,5N/mm²", "104,7%")) and all(x in pdf2 for x in ("=707mm²", "217,9/225", "96,8%"))
     and "×0=707" not in pdf2, (pdf[1500:2300], pdf2[1500:2300]))
+
+
+# ====================================================================== SOUD-14 — C1 à deux frontaux : le signe du « bout de A »
+print("\n=== SOUD-14 — recouvrement à deux frontaux : le cordon « bout de A » est tendu comme celui du bout de B ===")
+# Recalcul (EN 1993-1-8 fig. 4.5) : b 100, a 5, l_eff = 90 mm, L 120, N +100 kN : f_x = 100e3/(2 × 90) = 555,6 N/mm. B s'en va vers +x, A vers
+# −x : chaque gorge est tendue, σ⊥ = f_x/(√2·a) = +78,6 N/mm² au bout de B (x = 0) COMME au bout de A (x = L, sous B, normale (x + z)/√2).
+# « Personnaliser », puis M_y : f_z = M_y/(L·l) au bout de B, −f_z au bout de A ; au bout de A σ⊥ = (f_x − f_z)/(√2·a) et
+# |τ⊥| = (f_x + f_z)/(√2·a). M_y 4 kN·m : f_z = 370,4 ; σ⊥ 26,2, τ⊥ 131,0 : √(26,2² + 3 × 131,0²)/360 = 63,4 % (le moteur échangeait les
+# deux au bout de A : 50,5 % pour l'ensemble).
+C1F = {"b": 100.0, "L_rec": 120.0, "tA": 10.0, "tB": 10.0, "a": 5.0, "frontaux": 2, "lateraux": False}
+
+
+def sigma_tau(r_, nom):
+    p_ = next(x for x in r_["points"] if nom in x["cordon"] and x["position"] == "milieu")
+    return p_["sigma_perp"], p_["tau_perp"]
+
+
+def frontaux_main(Vx, My, a=5.0, l=90.0, L=120.0):
+    fx, fz, out = 1e3 * Vx / (2.0 * l), 1e6 * My / (L * l), 0.0
+    for z in (fz, -fz):                                          # le bout de B, puis le bout de A : la même normale (x + z)/√2
+        s, tau = (fx + z) / (math.sqrt(2.0) * a), (z - fx) / (math.sqrt(2.0) * a)
+        out = max(out, math.sqrt(s * s + 3.0 * tau * tau) / LIM_C, s / LIM_P)
+    return out
+
+
+r14 = [verif("C1", C1F, {"N": N}) for N in (100.0, -100.0)]
+v14 = 100e3 / 180.0 / (5.0 * math.sqrt(2.0))
+chk("SOUD-14 · C1 b 100, a 5, deux frontaux, N ±100 — avant : bout de B +78,6 et bout de A −78,6 N/mm² ; après : +78,6 sur les deux en traction, −78,6 en "
+    "compression ; le taux ne change pas (43,6 %)", all(pres(sigma_tau(r_, n)[0], sg * v14) and pres(abs(sigma_tau(r_, n)[1]), v14)
+                                                       for r_, sg in zip(r14, (1.0, -1.0)) for n in ("bout de B", "bout de A"))
+    and [r_["taux_texte"] for r_ in r14] == ["43,6 %", "43,6 %"], [(sigma_tau(r_, "bout de A"), r_["taux_texte"]) for r_ in r14])
+lus = [verif("C1", dict(C1F, lateraux=True), {"N": 100.0, "V": V})["taux_texte"] for V in (0.0, 40.0)] + [verif("C1", {}, {"N": 100.0})["taux_texte"]]
+chk("SOUD-14 · en C1, aucun taux ne change : quatre cordons 24,1 %, avec V 40 25,3 %, le défaut 31,0 %", lus == ["24,1 %", "25,3 %", "31,0 %"], lus)
+
+
+def libre14(effs, lateraux=False, b=100.0, L=120.0, a=5.0):
+    """Le recouvrement à deux frontaux « personnalisé » (N 100), sous les six composantes ``effs`` au milieu du recouvrement."""
+    c_ = PZ.personnaliser(cas("C1", dict(C1F, b=b, L_rec=L, a=a, tA=20.0, tB=20.0, lateraux=lateraux), {"N": 100.0}))
+    c_["efforts"].update({k: 0.0 for k in c_["efforts"]})
+    c_["efforts"].update(effs)
+    return c_
+
+
+lus = [ET.verifier(libre14({"Vx": 100.0, "My": M}))["taux_max"] for M in (2.0, 4.0, 6.0, 8.0, -4.0)]
+chk("SOUD-14 · « Personnaliser », puis M_y 2, 4, 6, 8 — avant : 40,4, 50,5, 60,6, 70,7 % ; après : 52,5, 63,4, 75,6, 88,5 %, la statique des deux gorges à la main",
+    all(pres(x, frontaux_main(100.0, M)) for x, M in zip(lus, (2.0, 4.0, 6.0, 8.0, -4.0))) and [f"{100 * x:.1f}" for x in lus[:4]] == ["52.5", "63.4", "75.6", "88.5"], lus)
+# la relation générale : le joint RETOURNÉ (A et B échangés, un demi-tour autour de y : x → L − x, z → −z) est le même joint
+random.seed(14)
+ecarts = []
+for _ in range(200):
+    e_ = {"Vx": random.uniform(-150, 150), "Vy": random.uniform(-50, 50), "N": random.uniform(-100, 100), "Mx": random.uniform(-3, 3),
+          "My": random.uniform(-6, 6), "Mz": random.uniform(-3, 3)}
+    kw = {"b": random.choice((100.0, 150.0)), "L": random.choice((120.0, 200.0)), "a": random.choice((4.0, 6.0))}
+    t1 = ET.verifier(libre14(e_, **kw))["taux_max"]
+    t2 = ET.verifier(libre14(dict(e_, Vy=-e_["Vy"], My=-e_["My"]), **kw))["taux_max"]
+    ecarts.append((abs(t1 / t2 - 1.0), kw, e_, t1, t2))
+    if _ % 2:                                                    # avec les latéraux : chaque point des deux frontaux, depuis sa force f
+        for p_ in ET.verifier(libre14(e_, lateraux=True, **kw))["points"]:
+            if "frontal" in p_["cordon"]:
+                fx, fy, fz = p_["f_vec"]
+                s, tau, tl = (fx + fz) / (math.sqrt(2.0) * p_["a"]), (fz - fx) / (math.sqrt(2.0) * p_["a"]), fy / p_["a"]
+                ecarts.append((abs(p_["taux_directionnelle"] - max(math.sqrt(s * s + 3.0 * (tau * tau + tl * tl)) / LIM_C, s / LIM_P)), kw, e_, p_["cordon"], s))
+chk(f"SOUD-14 · six composantes au hasard : le joint retourné (A et B échangés) a le même taux (200 tirages), et chaque point des deux frontaux a "
+    f"σ⊥ = (f_x + f_z)/(√2·a) ({len(ecarts) - 200} points) — avant : jusqu'à −39 %", max(ecarts, key=lambda x: x[0])[0] < 1e-9, max(ecarts, key=lambda x: x[0]))
+# le dessin garde la bande dehors (x > L), dans le gabarit, dans les cordons libres, et après la relecture de l'écran
+c14 = libre14({"Vx": 100.0})
+e14 = S.nouvel_etat()
+e14["cas"][0] = copy.deepcopy(c14)
+relu = S.normaliser(e14)["cas"][0]
+cotes = []
+for c_ in (cas("C1", C1F, {"N": 100.0}), c14, relu):
+    row = next(x for x in ET.verifier(c_)["cordons"] if "bout de A" in x["nom"])
+    cotes.append((row["u_A"][0], min(x for x, _ in SN.bande(SN.geo_depose(row), SN._cote_de(row), 7.0)[2:]) > 120.0))
+chk("SOUD-14 · la bande du « bout de A » se dessine toujours à x > L : gabarit, cordons libres, note relue par l'écran", cotes == [(1.0, True)] * 3, cotes)
+vieux = copy.deepcopy(c14)
+for el in vieux["params"]["elements"]:
+    if el["nom"] == "frontal (bout de A)":
+        el.update({"cote": 1})
+        del el["dessous"]
+vieux["efforts"]["My"] = 4.0
+e14["cas"][0] = vieux
+chk("SOUD-14 · une note enregistrée avant la correction (C1 personnalisé, côté +1) est relue au bon côté : M_y 4 rend 63,4 %",
+    pres(ET.verifier(S.normaliser(e14)["cas"][0])["taux_max"], frontaux_main(100.0, 4.0)), ET.verifier(S.normaliser(e14)["cas"][0])["taux_max"])
 
 
 # ====================================================================== bilan

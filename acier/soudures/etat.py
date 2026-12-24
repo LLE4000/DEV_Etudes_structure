@@ -107,6 +107,7 @@ def depuis_json(texte: str) -> Dict:
         if c["config"] == "C8" and "elements" not in c["params"] and "cordons" in c["params"]:
             c["params"]["elements"] = CF.elements_c8(c["params"])      # ancien fichier : segments seuls
             del c["params"]["cordons"]
+        MG.reprendre_c1(c)
         for k, v in CF.PARAMS_DEFAUT[c["config"]].items():
             c["params"].setdefault(k, copy.deepcopy(v))
         for k, v in CF.EFFORTS_DEFAUT[c["config"]].items():
@@ -309,12 +310,14 @@ def _geometrie_arc(c) -> Dict:
 def _ligne_cordon(c, pire: Optional[Dict] = None) -> Dict:
     """La ligne d'un cordon de calcul dans le résultat — UNE source pour les deux usages : calculé (``cordons``), sa
     géométrie et son taux au point le plus chargé (``pire``) ; saisi d'un verdict interrompu (``cordons_saisis``), la
-    même géométrie sans taux — le dessin y lit les mêmes bandes (gorge, bande, pleine, chaîne, aile, arc)."""
+    même géométrie sans taux — le dessin y lit les mêmes bandes (gorge, bande, pleine, chaîne, aile, arc). ``u_A`` : le
+    côté où la bande se dessine ; un cordon SOUS la pièce rapportée (``dessous``, C1 « bout de A ») est du côté de celle-ci."""
+    sens = -1.0 if c.dessous else 1.0
     out = {"nom": c.nom, "chaine": c.chaine or c.nom, "a": c.a, "l": c.longueur, "l_eff": c.l_eff,
            "retours": c.retours, "continu": c.continu, "ferme": c.ferme, "l_chaine": c.l_chaine,
            "bout_a_bout": c.bout_a_bout, "pleine": c.pleine, "t_piece": c.t_piece,
            "bande": c.bande, "ligne_bande": c.ligne_bande,
-           "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2], "u_A": [float(v) for v in c.u_A]}
+           "p1": [float(v) for v in c.P1], "p2": [float(v) for v in c.P2], "u_A": [sens * float(v) for v in c.u_A]}
     if pire is not None:
         out.update({"taux": pire["taux"], "position": pire["position"], "f_max": pire["f"]})
     out.update({"passe": c.passe, "element": int(getattr(c, "element", -1))}, **_geometrie_arc(c))

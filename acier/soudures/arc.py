@@ -86,6 +86,7 @@ class CordonArc:
     l_passe: float = 0.0                   # la longueur déposée de cette passe
     note: str = ""
     element: int = -1                      # l'élément saisi (cordons libres) dont il vient ; −1 : un gabarit
+    dessous: bool = False                  # (``cordon.Cordon``)
     _cache: Dict = field(default_factory=dict, repr=False)
 
     est_arc = True

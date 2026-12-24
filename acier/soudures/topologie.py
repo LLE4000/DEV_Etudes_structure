@@ -66,7 +66,8 @@ def bords(params: Dict, cordons: Optional[List[Dict]] = None) -> List[Dict]:
             continue
         noms = [c["nom"] for c in (cordons or []) if c.get("element") == i]
         b = {"index": i, "id": str(el.get("id") or el.get("nom") or i), "nom": el.get("nom", ""), "geo": geo,
-             "soude": LB.est_actif(el), "a": float(el.get("a", 0.0) or 0.0), "cote": int(el.get("cote", 1)),
+             "soude": LB.est_actif(el), "a": float(el.get("a", 0.0) or 0.0),
+             "cote": int(el.get("cote", 1)) * (-1 if el.get("dessous") else 1),    # le côté du DESSIN (``etat._ligne_cordon``)
              "passe": str(el.get("passe") or ""), "l_depose": longueur(geo), "cordons": noms}
         ar = el.get("arete")
         if ar:                                   # (un bord soudé sur une partie : l'arête entière, et où la partie commence)

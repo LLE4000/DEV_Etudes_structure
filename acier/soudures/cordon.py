@@ -83,6 +83,8 @@ class Cordon:
     l_passe: float = 0.0                  # la longueur déposée de cette passe
     note: str = ""
     element: int = -1                     # l'élément saisi (cordons libres) dont il vient ; −1 : un gabarit
+    dessous: bool = False                 # posé contre le BOUT de la pièce support, sous la pièce rapportée (C1, « bout de A ») :
+                                          # le dessin met sa bande du côté de la pièce rapportée (``etat._ligne_cordon``)
     _cache: Dict = field(default_factory=dict, repr=False)
 
     est_arc = False                       # un segment ; l'arc de cordon est ``arc.CordonArc``

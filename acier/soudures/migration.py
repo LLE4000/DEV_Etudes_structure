@@ -146,6 +146,19 @@ def version_de(d: Dict) -> int:
     return v
 
 
+def reprendre_c1(cas: Dict) -> None:
+    """Un recouvrement C1 à deux frontaux « personnalisé » avant le 24/12/2026 (SOUD-14) : son frontal « bout de A » y a le côté +1,
+    la gorge d'une pièce qui s'en irait du mauvais côté. Relu au côté −1, sous la pièce rapportée, comme « Personnaliser » le pose
+    aujourd'hui (``configurations.c1``) ; le cas est modifié en place, tout autre cas est laissé tel quel."""
+    p = cas.get("params") or {}
+    g = p.get("gabarit")
+    if cas.get("config") != "C8" or not isinstance(g, dict) or g.get("config") != "C1":
+        return
+    for el in p.get("elements") or []:
+        if isinstance(el, dict) and el.get("nom") == "frontal (bout de A)" and el.get("cote") == 1 and "dessous" not in el:
+            el.update({"cote": -1, "dessous": True})
+
+
 def migrer(d: Dict) -> Dict:
     """La note ``d`` (un dictionnaire, modifié en place et rendu) portée à la version courante : chaque cas d'une version
     plus ancienne reçoit son ``origine`` (version, conventions) et son référentiel d'alors (l'édition 2005)."""

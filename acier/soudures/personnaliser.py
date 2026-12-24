@@ -86,7 +86,7 @@ def _c1(p: Dict) -> Tuple[List[Dict], Dict]:
     if nf >= 1:
         els.append(_seg("frontal (bout de B)", (0, -b / 2), (0, b / 2), a, -1, ret))
     if nf >= 2:
-        els.append(_seg("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, +1, ret))
+        els.append(_seg("frontal (bout de A)", (L, -b / 2), (L, b / 2), a, -1, ret, dessous=True))    # (SOUD-14 : ``configurations.c1``)
     return els, extra
 
 

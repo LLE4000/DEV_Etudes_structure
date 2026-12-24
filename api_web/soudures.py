@@ -316,7 +316,7 @@ def controler_v2(el: Dict, refus, nom: str) -> None:
     """Les clés de la version 2 d'un élément des cordons libres (``libres.CLES_V2``) : des valeurs que l'écran saurait
     écrire — une case (actif, retours), une étiquette courte (passe, pièce, face, paire, id), un type de soudure connu, des
     nombres (t, longueur, balayage)."""
-    for k in ("actif", "retours"):
+    for k in ("actif", "retours", "dessous"):
         if k in el and not isinstance(el[k], bool):
             refus(f"cordon « {nom} » : {k} = « {_lu(el[k])} » (oui ou non)")
     for k in LB.TEXTES_V2:
