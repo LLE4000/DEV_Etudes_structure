@@ -30,12 +30,14 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1993-1-8 Tableau 3.4 ; EN 1992-4 § 7.2.3.1, § 7.2.2.3
   domaine      une tige cisaillée d'un acier de plus de 640 MPa : à vérifier, dit ; une dimension nulle : refusée
                EN 1993-1-8 § 3.3, § 6.2.2(7)
+  ecriture     les textes de calcul se lisent dans la fenêtre du site : une ligne par valeur, aucun mot pris pour un symbole
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
 import math
 import os
 import random
+import re
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -990,9 +992,41 @@ def ch_domaine():
         "avec le nom de la dimension, sans taux, et la note de calcul ne part pas", not fautes, fautes[:3])
 
 
+# =====================================================================================================================
+# les symboles des textes de calcul écrits en minuscules seules (« fub ») ; ext, lat, int : les classes de rangée du moteur
+SYMBOLES = frozenset("beff dh dt fbd fcd fck fctd fjd fu fub fuk fy fyb fyk hef kc leff lf pmax tb tc tf tg tp tw wmax ext lat int".split())
+
+
+def ch_ecriture():
+    """La fenêtre de calcul du site coupe le texte des valeurs à chaque « ; », et met en indice une lettre suivie d'une à quatre autres
+    (« fub ») : « tige (200 ; −200) » y tombait en deux lignes, « ce qu'elles » s'y lisait c_e qu'e_lles (vu sur l'écran, 24/12/2026)."""
+    print("\n=== ecriture : les textes de calcul, dans la fenêtre du site ===")
+    from api_web import assemblages as A
+    from api_web import registre
+    registre.module("assemblages")
+    eta = dict(typ_a=EN.TYPE_ETA, eta_tau=5)
+    etats = [complet(), complet(perim=EN.PERIM_TOUT, tp_u=14), complet(N_Ed=-400, Mx_Ed=5, My_Ed=3), complet(T_Ed=15, Vx_Ed=40, Vy_Ed=100),
+             complet(typ_a=EN.TYPE_CROSSE, classe="4.6"), complet(**eta), complet(eta_tau_ucr=10, **eta), complet(n_ax=3, N_Ed=0, Mx_Ed=90),
+             manuel(), manuel(appui=EN.APPUI_PLEIN, crit=EN.CRIT_EC3, T_Ed=5),
+             manuel(elems=[element(type=EN.TYPE_CHS, d=168.3, t=8)], crit=EN.CRIT_EC3)]
+    n, mots, coupes = 0, set(), []
+    for R in etats:
+        cfg = A.pour(A.CONFIGS["platine_beton"], R)
+        for c in R.checks:
+            if c.active:
+                formule, lignes = cfg.formules(R, c)
+                for t in [A.indices(formule)] + [x["parts"][0] for x in lignes]:
+                    n += 1
+                    mots |= {a + b for a, b in re.findall(r"(?<!\w)([a-z])_([a-z]{1,4})(?![\w,])", t)} - SYMBOLES
+                coupes += [(c.key, x["parts"][0], x["res"]) for x in lignes if (x["parts"][0] + x["res"]).count("(")
+                           != (x["parts"][0] + x["res"]).count(")")]
+    chk("aucun mot français écrit comme un symbole, aucune parenthèse coupée d'une ligne à l'autre", n > 300 and not mots and not coupes,
+        f"{n} textes ; {sorted(mots)} ; {coupes[:6]}")
+
+
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
              "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes, "groupe": ch_groupe,
-             "interaction": ch_interaction, "domaine": ch_domaine}
+             "interaction": ch_interaction, "domaine": ch_domaine, "ecriture": ch_ecriture}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

@@ -711,7 +711,7 @@ def compute(u0=None, materiau=None):
            if pire_s else "", 1)
     ck("pc", "Platine", "Côté comprimé — bande la plus sollicitée au nu d'une face : flexion élastique", m_Ed / 1e3,
        m_el / 1e3, "kNm/m", REF_65 + " (contrôle élastique de la bande)", "EC + INT", R.eq_ok and pire_c is not None,
-       "mEd = ∫p·t dt sur la bande en console (chaque paroi reprend la pression qui lui est la plus proche) "
+       "mEd = ∫p·t dt sur la bande en console (chaque paroi reprend la pression la plus proche) "
        "≤ tp²·fy/(6·γM0)",
        (f"{pire_c['nom']} : p au nu = {F(pire_c['p0'], 2)} MPa, console de {F(pire_c['L'], 0)} mm") if pire_c else "", 1)
     ck("pb", "Trous", "Pression diamétrale du boulon le plus cisaillé sur la platine", pire_b["Fv"] if pire_b else 0.0,

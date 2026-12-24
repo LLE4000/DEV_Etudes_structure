@@ -510,7 +510,7 @@ def compute(u0=None, materiau=None):
        "uniaxiales (modèle Table 6.7)", eta1, 1.0, "-", REF_67, "EC + INT", True,
        "|Mx|/Mx,Rd(N) + |My|/My,Rd(N) ≤ 1 ; Mx,Rd, My,Rd : résultante comprimée au centre de la bande de la "
        "paroi comprimée, tiges opposées réparties linéairement, plafonnées"
-       + (" — arrachement au-delà de ce qu'elles retiennent : tiges des deux côtés tendues"
+       + (" — au-delà, tiges des deux côtés tendues"
           if M_res > 1e-6 and EQ.DEUX_COTES in (R.branche1[kx], R.branche1[ky]) else "") + " ; N seul : N ≤ fjd·Aeff",
        f"Mx,Rd = {F(R.MRd1[kx], 1)} kNm ({R.branche1[kx]}) ; My,Rd = {F(R.MRd1[ky], 1)} kNm "
        f"({R.branche1[ky]}) ; zC = {F(R.zC.get(kx, 0), 0)} / {F(R.zC.get(ky, 0), 0)} mm ; "
@@ -530,7 +530,7 @@ def compute(u0=None, materiau=None):
        REF_65 + " — répartition élastique (EN 1992-4 section 6)", "INT", R.eq_ok,
        "pmax = kc·wmax sur la zone de contact ; kc = E·k13/(beff·leff)",
        f"kc = {F(R.k_c, 0)} N/mm³ ; zone de contact {F(R.A_c / 100, 0)} cm² sur {F(R.A_eff / 100, 0)} ; "
-       f"C = {F(R.C, 1)} kN en ({F(R.xC, 0)} ; {F(R.yC, 0)}) mm")
+       f"C = {F(R.C, 1)} kN en x = {F(R.xC, 0)}, y = {F(R.yC, 0)} mm")
 
     # platine comprimée : moment élastique du débord sous la répartition réelle
     m_el = u.tp_u ** 2 * R.fy_p / (6.0 * gM0)                                          # N·mm/mm
@@ -578,7 +578,7 @@ def compute(u0=None, materiau=None):
        pire[1]["T"] if pire else 0.0, (rg["FT_tige"] / 1e3) if rg else None, "kN",
        REF_T62 + (" ; tiges de coin / latérales : longueur plafonnée (modèle d'ingénieur)" if nat_pt == "INT" else ""),
        nat_pt, R.soulevement and rg is not None,
-       "FT,Rd = min(2·Mpl,1/m ; mode 3)/n par tige, sans effet de levier (sa force s'ajouterait à la traction des ancrages)"
+       "FT,Rd = min(2·Mpl,1/m ; mode 3)/n par tige, sans effet de levier (béton d'ancrage dans le verdict)"
        if rg and rg["levier_exclu"] else
        "FT,Rd = min(mode 1 ; mode 2 ; mode 3)/n par tige ; mode 1 sans effet de levier si Lb > Lb*",
        (f"rangée {rg['cle']} ({rg['classe']}) : m = {F(rg['m'], 1)} mm, Σleff,1 = {F(rg['leff1'], 0)} mm, "
@@ -733,7 +733,7 @@ def compute(u0=None, materiau=None):
        REF_924 + " §7.2.1.4", "EC", bool(tend),
        "NRk,c = N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N·ψre,N·ψec,N·ψM,N ; N⁰Rk,c = k1·√fck·hef^1,5 ; NRd,c = NRk,c/γMc",
        (f"k1 = {F(cone['k1'], 1)} ({'fissuré' if R.fiss else 'non fissuré'}"
-        + (" ; valeur de l'ETA" if k1_eta else " ; valeur des fixations post-installées, prudente pour une tige "
+        + (", valeur de l'ETA" if k1_eta else ", valeur des fixations post-installées, prudente pour une tige "
            "coulée en place") + f") ; hef = {ES.saisie(u.hef, 0)} mm ; "
         f"Ac,N/A⁰c,N = {F(cone['Ac'] / cone['Ac0'], 2)} ; ψs = {F(cone['psi_s'], 2)} ; ψre = {F(cone['psi_re'], 2)} ; "
         f"ψec = {F(cone['psi_ec'], 2)} ; ψM = 1 (conservatif) ; NRk,c = {F(cone['NRk'] / 1e3, 1)} kN") if cone["actif"] else "", 1)
