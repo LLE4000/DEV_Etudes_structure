@@ -14,12 +14,12 @@ import copy
 import math
 from typing import Dict, List, Optional, Tuple
 
+from beton import refus as RF
 from beton.dalle import moteur as DALLE
 
 from . import chassis as CH
 from . import geometrie as G
 from . import positions as PO
-from .signe import signe as _signe  # (lot DH, étape 4, reliquat 38 : le signe « − » du moteur, copie nommée)
 
 BETONS = ("C20/25", "C25/30", "C30/37", "C35/45", "C40/50", "C45/55", "C50/60")
 NU = 0.2
@@ -115,7 +115,9 @@ def _nombre(v, nom: str, mini: float, maxi: float, strict: bool = False, unite: 
 
 
 def _fr(x: float) -> str:
-    return _signe(f"{x:.3f}".rstrip("0").rstrip(".").replace(".", ","))
+    """Une borne, une cote d'un message : trois décimales au plus, sans zéros inutiles, les milliers à l'espace fine (« une
+    réaction doit être entre 0 et 100 000 » ; lot DH, étape 5 — avant : « 100000 »), le signe « − »."""
+    return RF.nombre(round(x, 3))
 
 
 def _texte(v, maxi: int = 120) -> str:
