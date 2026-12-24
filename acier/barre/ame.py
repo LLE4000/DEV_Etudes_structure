@@ -42,9 +42,9 @@ vérifié à la borne. Tout passe → « pas de raidisseur », borne dite, taux 
 saisir », le taux à la borne sur la même ligne (À VÉRIFIER : lecture du point 5) — n'y sont demandées que les données
 dont dépend ce qui ne passe pas (le critère 6.2.1(5) ne lit que s_s) ; s_s saisie et le critère seul en cause : le
 raidisseur est sûr. Le MAINTIEN latéral de la semelle chargée (§ 6.1(1)) n'a pas de borne — tenue à un appui (fourche)
-ou par un maintien « complet » ou de cette semelle au droit de la force (sous sa longueur chargée) ; quand elle n'est pas comprimée partout, l'autre
-aussi ; pour un raidisseur sous une charge, les DEUX semelles (longueur 0,75·h_w, § 9.4(2)) : sans lui, « décision
-impossible ». Le lieu impossible est « non couvert », jamais « pas de raidisseur ».
+ou par un maintien « complet » ou de cette semelle au droit de la force (sous sa longueur chargée) ; quand elle n'est pas
+comprimée partout, l'autre aussi ; pour un raidisseur sous une charge, les DEUX semelles (longueur 0,75·h_w, § 9.4(2)) :
+sans lui, « décision impossible ». Le lieu impossible est « non couvert », jamais « pas de raidisseur ».
 
 Ce que ce bloc ne fait pas (v1), et dit : la charge concentrée sur un profil creux (EN 1993-1-8) ; les raidisseurs
 intermédiaires d'une âme élancée (elle est vérifiée sans eux) ; les soudures des raidisseurs (EN 1993-1-8) ; DEUX FORCES
@@ -78,6 +78,7 @@ AUTRE = {"haut": "bas", "bas": "haut"}
 BORNE_HYPOTHESE = "s_s ou c non saisi : calculé à sa borne 0 (À VÉRIFIER)."
 # le critère 6.2.1(5), s_s non saisie, pris au bout h_w (le pire des deux) : la fenêtre imprime s_s = h_w, elle le dit
 MOT_PIRE_HW = "s_s non saisie : le pire de 0 et h_w."
+MOT_VOISINE = " de la charge voisine"             # la longueur d'une charge posée sur l'appui, dite à la ligne de l'appui
 # la semelle chargée sans maintien au droit de la force : la section 6 la suppose tenue latéralement (EN 1993-1-5, 6.1(1)) —
 # règle prudente gardée (À VÉRIFIER, à trancher : brief § 11.3, R2 « pas de raidisseur ») ; le fait, le taux, le remède
 REF_MAINTIEN = f"{AM.REF}, § 6.1(1)"          # (lot DH, étape 4, P11, C19 : le § à la source — « 6.1(1) » seul se lisait un décimal)
@@ -444,8 +445,9 @@ def forces(L: Dict, niveau: str, sols: Sequence, facteurs: Sequence[float]) -> D
 
 def resistances(L: Dict, s: Dict, fy: float, P: Dict, fyw: Optional[float] = None) -> Dict[str, Dict]:
     """La résistance de l'âme SEULE au lieu ``L``, par semelle chargée (« haut », « bas ») et, quand les deux le sont — ou
-    qu'une charge voisine est posée sur la longueur de l'appui —, pour la force transmise de l'une à l'autre (« b ») — acier/barre/ec3_ame.resistance, contact d'extrémité non établi
-    (le verdict du type (c) ; la variante avec contact y est donnée pour information) ; ``fyw`` : la f_y de l'âme.
+    qu'une charge voisine est posée sur la longueur de l'appui —, pour la force transmise de l'une à l'autre (« b » ;
+    « voisine » : seule la longueur de cette charge n'est pas saisie) — acier/barre/ec3_ame.resistance, contact d'extrémité non
+    établi (le verdict du type (c) ; la variante avec contact y est donnée pour information) ; ``fyw`` : la f_y de l'âme.
     Chaque résistance garde l'âme qui l'a donnée (« ame » : b_f et t_f de la semelle chargée, brief § 8.2) ; la force
     transmise d'un PRS à semelles inégales prend la semelle qui donne la plus petite F_Rd (choix prudent déclaré).
     Chacune dit aussi ses données non saisies qui COMPTENT (« manque » : « s_s », « c » ; « rive » : celles de l'appui de
@@ -470,7 +472,8 @@ def resistances(L: Dict, s: Dict, fy: float, P: Dict, fyw: Optional[float] = Non
     T = L.get("transmise") or {}
     if len(out) == 2 or T:
         manque = ["s_s"] if T.get("manque") or any("s_s" in r["manque"] for r in out.values()) else []     # le type (b) ne lit pas c
-        essais = [dict(AM.resistance(AM.ame_de(s, k), fy, P, _saisie(L, "b"), "b", fy_ame=fyw, borne=bool(manque)),
+        voisine = bool(manque) and not any("s_s" in r["manque"] for r in out.values())
+        essais = [dict(AM.resistance(AM.ame_de(s, k), fy, P, _saisie(L, "b"), "b", fy_ame=fyw, borne=bool(manque)), voisine=voisine,
                        ame=AM.ame_de(s, k), manque=manque, rive=[]) for k in ("haut", "bas")]
         out["b"] = min(essais, key=lambda r: r["FRd"])
     return out
@@ -478,7 +481,7 @@ def resistances(L: Dict, s: Dict, fy: float, P: Dict, fyw: Optional[float] = Non
 
 def borne(r: Dict) -> Optional[str]:
     """Ce que la borne prend pour la force vérifiée ``r`` (``resistances``) : « s_s = 0, c = 0 » ; None quand rien ne manque."""
-    parts = [f"{m} = 0" for m in r.get("manque") or []] + ([f"{_et(r['rive'])} de l'appui de rive = 0"] if r.get("rive") else [])
+    parts = [f"{m}{MOT_VOISINE if r.get('voisine') else ''} = 0" for m in r.get("manque") or []] + ([f"{_et(r['rive'])} de l'appui de rive = 0"] if r.get("rive") else [])
     return ", ".join(parts) or None
 
 
@@ -816,7 +819,7 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
         # seul le maintien manque : le taux des vérifications (faites comme si la semelle était tenue) est dit, avec le remède
         tenu = max(pire["eta2"], pire["inter"] or 0.0, pire["crit"] or 0.0)
         # (la longueur d'appui saisie, celle d'une charge posée sur elle non : c'est elle qu'il faut)
-        noms = ["s_s de la charge voisine" if m == "s_s" and not any(m in res[k]["manque"] for k in charges_) else m for m in donnees]
+        noms = [m + MOT_VOISINE if m == "s_s" and "b" in lues and res["b"]["voisine"] else m for m in donnees]
         manque = (None if certain or not (a_saisir or maintiens) else
                   impossible(noms, maintiens, bout) if a_saisir else sans_maintien(maintiens, tenu))
         # la ligne du lieu, sa fenêtre -F et le tableau de la note : la même raison, sans le taux que leur pastille donne déjà

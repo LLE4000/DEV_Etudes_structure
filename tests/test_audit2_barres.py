@@ -539,6 +539,9 @@ def charge_deplacee():
     chk("… même quand la force transmise passe (593 kN, 85 %) : à la borne, le critère 6.2.1(5) ne passe pas, à 1 et 50 mm comme sur l'axe", pres == ["bloque"] * 3, pres)
     chk("… et quand c'est celle de la charge, la ligne de l'appui le dit", vus[0.001, None, 300.0][1] == "Décision impossible : s_s de la charge voisine à saisir."
         and vus[0.001, None, None][1] == "Décision impossible : s_s à saisir.", vus)
+    bornes = [next(L["borne"] for L in MO.verifier(_sur_appui(0.1, 60.0, ss=a_, ss_appui=b_))["ame"]["lieux"] if L["nom"] == "Appui B") for a_, b_ in ((None, 300.0), (100.0, None))]
+    chk("… comme la borne d'une force qui passe : « s_s de la charge voisine = 0 : borne prudente »",
+        bornes == ["s_s de la charge voisine = 0 : borne prudente", "s_s = 0 : borne prudente"], bornes)
     r = MO.verifier(_sur_appui(0.3, 1300.0, ss=None, ss_appui=300.0))
     B = next(L for L in r["ame"]["lieux"] if L["nom"] == "Appui B")
     chk("… l'appui, 300 mm saisis, échoue déjà sous sa seule réaction (1 300 kN, type (a)) : le raidisseur est dû, la longueur de la charge voisine n'y change rien",
