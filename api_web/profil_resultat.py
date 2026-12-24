@@ -348,7 +348,7 @@ def _fx(bloc: Dict, symboles=None) -> str:
     """Une formule : « symbole = formule = valeurs = résultat » (acier/barre/ecriture)."""
     parts, res = W.morceaux(bloc, symboles)
     # un effort, un moment, une contrainte au dixième, comme au tableau de la fenêtre (« F_Rd = 58,0 kN » : le détail écrivait « 58 kN »)
-    res = _ENTIER.sub(r"\1,0", C.milliers(res))
+    res = _ENTIER.sub(lambda m: C.fr(C.lire_nombre(m.group(1)), 1), C.milliers(res))
     h = f'<span class="s">{M.sub(parts[0])}</span>' + "".join(f'<span class="eq">=</span><span>{M.sub(C.milliers(p))}</span>' for p in parts[1:])
     return f'<div class="fx">{h}<span class="eq">=</span><span class="r">{C.esc(res)}</span></div>'
 
