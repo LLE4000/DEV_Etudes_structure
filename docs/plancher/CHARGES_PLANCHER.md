@@ -751,7 +751,7 @@ conservatif sous charge concentrée »).
 | Cas | Avant → après | Constats |
 |---|---|---|
 | exemple « hourdis » | « Conforme, attention · 96 % » → « À vérifier · 96 % » (H2 en zone fissurée, comme H3 et H7 ; tranchant 95,6 → 96,2 %) ; H3 et H6 66 → 65 % et 61 → 59 %, H4 et H5 59 → 60 % | 03, 20, 22 |
-| exemple « dalle » | « Conforme, attention · 96 % » → « Non conforme · 127 % » (γs = 1,5 : 95,6 → 124,6 % ; le poids de quatre tôles de 100 kg : 127,1 %) ; poinçonnement 9 → 12 % (deux roues et la file d'étais, ensemble) | CROI-10, 22, 23 |
+| exemple « dalle » | « Conforme, attention · 96 % » → « Non conforme · 127 % » (γs = 1,5 : 95,6 → 124,6 % ; le poids de quatre tôles de 100 kg : 127,1 %) ; enregistré avant (γs = 1,15) et rouvert : « À vérifier · 97 % » ; poinçonnement 9 → 12 % (deux roues et la file d'étais, ensemble) | CROI-10, 22, 23 |
 | hourdis en valeurs de service | « Conforme », 65 → 66 % | 20, 22 |
 | hourdis non conforme, sa filière retirée | trois lignes « zone fissurée » de plus ; le verdict reste « Non conforme » | 03, 22 |
 | exemple « prédalle » (chape non durcie) | le refus reste, son texte change | 01 |
