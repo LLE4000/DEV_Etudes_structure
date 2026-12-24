@@ -32,6 +32,7 @@ from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 from acier.assemblages import materiau as MT
 from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE
 
@@ -391,6 +392,10 @@ def compute(u0=None, materiau=None):
         R["abv_" + key] = abv; R["k1v_" + key] = k1v; R["abh_" + key] = abh; R["k1h_" + key] = k1h
         R["Fbv_" + key] = dv(k1v * abv * fu * d * t, gM2) / 1000 * R.k_trou
         R["Fbh_" + key] = dv(k1h * abh * fu * d * t, gM2) / 1000 * R.k_trou
+        if cor and key in "AP" and R.bolt_P and n1 == 1:
+            # C9 — groupe P (aile A et âme porteuse), un seul plan : à une seule rangée, Fb,ver,Rd ≤ 1,5·fu·d·t/γM2
+            # (EN 1993-1-8 §3.6.1(10) ; 24/12/2026)
+            UR.poser(R, key, fu, d, t, gM2)
         R["ipd_" + key] = hyp(dv(Fz / div, R["Fbv_" + key]), dv(Fx / div, R["Fbh_" + key]))
 
     bearing("B", R.t_C, R.fu_C, mn(R.e1_S, R.e1bot_S), R.p1_S, R.n1_S, R.e2a_S, u.p2_S, R.n2_S, R.Fz_S, R.Fx_S, 2)
@@ -409,7 +414,7 @@ def compute(u0=None, materiau=None):
         return ("αb,ver = " + F(R["abv_" + key], 3) + " ; k1,ver = " + F(R["k1v_" + key], 2)
                 + " → Fb,ver,Rd = " + F(R["Fbv_" + key], 1) + " kN ; αb,hor = " + F(R["abh_" + key], 3)
                 + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN"
-                + TR.mention(R, "b"))
+                + UR.valeur(R, key) + TR.mention(R, "b"))
 
     # ---- aires et résistances cornières
     R.Ant_B = R.t_C * (R.e2a_S + (R.n2_S - 1) * u.p2_S - (R.n2_S - 0.5) * d0)
@@ -545,7 +550,7 @@ def compute(u0=None, materiau=None):
        T34 + " ; interaction : " + MSB + " §4.2.1.1", "EC + COMP", R.bolt_S,
        "Fb,Rd = k1·αb·fu·d·t/γM2 ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²] ; effort par cornière = F/2", bvals("B"), 1)
     ck("pdA", "Cornières", "Pression diamétrale – ailes A des cornières (groupe P)", R.F_P, dv(R.F_P, R.ipd_A) if R.ipd_A > 0 else R.Fbv_A, "kN", T34,
-       "EC + COMP", R.bolt_P, "Fb,Rd = k1·αb·fu·d·t/γM2", bvals("A"), 1)
+       "EC + COMP", R.bolt_P, "Fb,Rd = k1·αb·fu·d·t/γM2" + UR.formule(R, "A", "t"), bvals("A"), 1)
     VgC = dv(2 * R.L_C * R.t_C * R.fy_C, 1.27 * S3 * gM0) / 1000
     WC = dv(R.t_C * R.L_C * R.L_C / 6 * R.fy_C, gM0) / 1e6
     ck("cgB", "Cornières", "Ailes B – cisaillement section brute", V, VgC, "kN", shr, "COMP", True, "VRd,g = 2·Lc·tc·fy/(1,27·√3·γM0)",
@@ -622,7 +627,8 @@ def compute(u0=None, materiau=None):
     ck("tbS", "Poutre secondaire", "Âme – rupture de bloc en traction", NEd, mn(R.Vt1_S, R.Vt2_S if R.cas_g > 0 else INF), "kN",
        "EN 1993-1-8 §3.10.2(2) ; aires : " + MSB + " §4.3.2.3", "EC", R.bolt_S and NEd > 0, "Veff,1,Rd = fu·Ant/γM2 + fy·Anv/(√3·γM0)", "")
     ck("pdP", "Poutre principale", "Pression diamétrale – âme de la poutre principale", R.F_P, dv(R.F_P, R.ipd_P) if R.ipd_P > 0 else R.Fbv_P, "kN",
-       T34 + " ; SCI P358 Check 8", "EC", R.bolt_P, "Fb,Rd = k1·αb·fu·d·tw/γM2 (pas de bord libre : boulons intérieurs)", bvals("P"), 1)
+       T34 + " ; SCI P358 Check 8", "EC", R.bolt_P, "Fb,Rd = k1·αb·fu·d·tw/γM2 (pas de bord libre : boulons intérieurs)"
+       + UR.formule(R, "P", "tw"), bvals("P"), 1)
     ck("vlP", "Poutre principale", "Cisaillement local de l'âme porteuse – section brute", V / 2, dv(R.Av_P * R.fy_P / S3, gM0) / 1000, "kN", P10, "COMP", True,
        "VEd/2 ≤ Av·fy/(√3·γM0) ; Av = tw·(et + (n1 − 1)·p1 + eb)", "Av = " + F(R.Av_P, 0) + " mm²", 1)
     ck("vnP", "Poutre principale", "Cisaillement local de l'âme porteuse – section nette", V / 2, dv((R.Av_P - R.n1_P * d0 * R.tw_P) * R.fu_P / S3, gM2n) / 1000, "kN", P10, "COMP",

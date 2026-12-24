@@ -52,6 +52,7 @@ from acier.assemblages import mecanique as MEC
 from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 from .. import textes as TXT
 from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE, APPUI_AME, NAT_TYING
 
@@ -468,8 +469,11 @@ def compute(u0=None, materiau=None):
     R.N_par_S = dv(NT, R.n_S)
 
     def bearing(key, t, fu, e1, p1, n1, e2, p2, n2, Fz, Fx, div, exV=None, exH=None):
+        if key in "AP" and R.bolt_P and n1 == 1:
+            # groupe P (aile A et poteau), un seul plan : à une seule rangée, Fb,ver,Rd ≤ 1,5·fu·d·t/γM2 (§3.6.1(10))
+            R["Fb1_" + key] = UR.plafond(fu, d, t, gM2)
         b = MEC.bearing(t, fu, R.f_ub, d, d0, e1, p1, n1, e2, p2, n2, gM2, R.k_trou,
-                        exV=exV, exH=exH, Fz=Fz / div, Fx=Fx / div)
+                        exV=exV, exH=exH, Fz=Fz / div, Fx=Fx / div, plafond=R.get("Fb1_" + key))
         for nom in ("abv", "k1v", "abh", "k1h", "Fbv", "Fbh", "ipd"):
             R[nom + "_" + key] = b[nom]
 
@@ -500,7 +504,7 @@ def compute(u0=None, materiau=None):
         return ("αb,ver = " + F(R["abv_" + key], 3) + " ; k1,ver = " + F(R["k1v_" + key], 2)
                 + " → Fb,ver,Rd = " + F(R["Fbv_" + key], 1) + " kN ; αb,hor = " + F(R["abh_" + key], 3)
                 + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN"
-                + TR.mention(R, "b"))
+                + UR.valeur(R, key) + TR.mention(R, "b"))
 
     # ---- aires et résistances des cornières
     R.Ant_B = R.t_C * (R.e2a_S + (R.n2_S - 1) * u.p2_S - (R.n2_S - 0.5) * d0)
@@ -682,7 +686,7 @@ def compute(u0=None, materiau=None):
        bvals("B"), 1)
     ck("pdA", "Cornières", "Pression diamétrale – ailes A des cornières (groupe P)", R.F_P,
        dv(R.F_P, R.ipd_A) if R.ipd_A > 0 else R.Fbv_A, "kN", T34, "EC + COMP", R.bolt_P,
-       "Fb,Rd = k1·αb·fu·d·tc/γM2", bvals("A"), 1)
+       "Fb,Rd = k1·αb·fu·d·tc/γM2" + UR.formule(R, "A", "tc"), bvals("A"), 1)
     VgC = dv(2 * R.L_C * R.t_C * R.fy_C, 1.27 * S3 * gM0) / 1000
     WC = dv(R.t_C * R.L_C * R.L_C / 6 * R.fy_C, gM0) / 1e6
     ck("cgB", "Cornières", "Ailes B – cisaillement section brute", V, VgC, "kN", shr, "COMP", True,
@@ -811,7 +815,7 @@ def compute(u0=None, materiau=None):
        dv(R.F_P, R.ipd_P) if R.ipd_P > 0 else R.Fbv_P, "kN",
        T34 + " ; " + P358_SUP, "EC", R.bolt_P,
        "Fb,Rd = k1·αb·fu,P·d·t/γM2 avec t = tfP (aile) ou twP (âme) ; AUCUNE pince d'extrémité verticale "
-       "(le poteau continue) ; k1 du gauge p3" + (" et de la pince au bout d'aile" if R.aile else ""),
+       "(le poteau continue) ; k1 du gauge p3" + (" et de la pince au bout d'aile" if R.aile else "") + UR.formule(R, "P", "t"),
        "t = " + F(R.t_appui, 1) + " mm ; p3 = " + F(R.p_3, 1) + " mm"
        + (" ; e = (bP − p3)/2" + (" − p2" if R.n2_P > 1 else "") + " = " + F(R.e_P_fl, 1) + " mm" if R.aile
           else " ; aucun bord libre")

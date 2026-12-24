@@ -15,6 +15,7 @@ from acier.formats import F
 from acier.js import mn
 from acier.note_a3 import developpement as D
 from acier.assemblages import developpement_briques as B
+from acier.assemblages import une_rangee as UR
 from acier.assemblages import materiau as MT
 from acier.note_a3.developpement import Sub, Texte, fmt
 from acier.assemblages.developpement_briques import gamma_net
@@ -149,7 +150,7 @@ def portance(R, c, K, X, piece, t_sym, t, fu, e1, e2, e1_sym, e2_sym, p3=None, d
     else:
         lignes.append(Sub("FEd", "F", dict(F=("F", Fb)), c.Ed, "kN"))
     lignes += [tab, B.portance_equivalente(c, "FEd", Fz, Fx, R["Fbv_" + K], R["Fbh_" + K], R["ipd_" + K], div)]
-    ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + _charge(R.get("tab" + X), Fz, Fx, div)
+    ou = piece + ", " + t_sym + " = " + fmt(t) + " mm · " + _charge(R.get("tab" + X), Fz, Fx, div) + UR.ou(R, K)
     return _dev(c, ou, lignes, "Pression diamétrale", "FEd", "Fb,Rd")
 
 

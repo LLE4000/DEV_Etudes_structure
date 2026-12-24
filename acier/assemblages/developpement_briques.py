@@ -27,6 +27,7 @@ import math
 from acier import ecriture as EC
 from acier.assemblages import ed_saisi as ES
 from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 from acier.note_a3.developpement import (Directions, Limite, Sub, SubFixe, SubLit, Texte, colonnes, fmt, renvoi,
                                          valeur)
 from acier.bibliotheques import PERSO
@@ -184,7 +185,8 @@ def portance(R, K, t_sym, t, fu, e1, p1, n1, e2, p2, n2, p3=None, fu_sym="fu", e
              p3_sym="p3"):
     """Le tableau des deux directions de la pression diamétrale de la pièce ``K`` (Tableau 3.4) : αb, k1 et Fb,Rd,
     vertical et horizontal — les termes que le moteur prend (``e1``/``e2`` à None : pas de bord libre dans cette
-    direction ; ``p3`` : le « gauge » des deux files d'un groupe P), ses coefficients ``R["abv_" + K]``…"""
+    direction ; ``p3`` : le « gauge » des deux files d'un groupe P), ses coefficients ``R["abv_" + K]``… ; à une seule
+    rangée, le plafond de Fb,ver,Rd (``une_rangee``)."""
     u = R.u
     d0, fub = R.d_0, R.f_ub
     v = dict(d0=("d0", d0), fub=("fub", fub), fu=(fu_sym, fu))
@@ -210,8 +212,8 @@ def portance(R, K, t_sym, t, fu, e1, p1, n1, e2, p2, n2, p3=None, fu_sym="fu", e
     base.update(vt)
 
     def fb(sens, k1, ab, res):
-        return Sub("Fb," + sens + ",Rd", "k1*ab*fu*d*t/gM2/1000" + kt,
-                   dict(k1=("k1," + sens, k1), ab=("αb," + sens, ab), **base), res, "kN")
+        gabarit = UR.gabarit(R, K, "k1", "ab", kt) if sens == "ver" else "k1*ab*fu*d*t/gM2/1000" + kt
+        return Sub("Fb," + sens + ",Rd", gabarit, dict(k1=("k1," + sens, k1), ab=("αb," + sens, ab), **base), res, "kN")
 
     return Directions(("vertical", "horizontal"), [
         ("αb", _mini("αb,ver", abv, v, R["abv_" + K]), _mini("αb,hor", abh, v, R["abh_" + K])),

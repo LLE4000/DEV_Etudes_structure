@@ -52,6 +52,7 @@ from acier import resistances as RS
 from acier.assemblages import mecanique as MEC
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 from acier.assemblages import materiau as MT
 from acier.assemblages import ductilite as DU
 from .. import textes as TXT
@@ -397,8 +398,10 @@ def compute(u0=None, materiau=None):
     R.N_par_boulon = dv(NT, R.n_b)
 
     def bearing(key, t, fu, e1, p1, n1, e2, p2, n2):
+        if n1 == 1:                             # recouvrement simple à une seule rangée : ≤ 1,5·fu·d·t/γM2 (§3.6.1(10))
+            R["Fb1_" + key] = UR.plafond(fu, d, t, gM2)
         b = MEC.bearing(t, fu, R.f_ub, d, d0, e1, p1, n1, e2, p2, n2, gM2,
-                        R.k_trou, Fz=R.Fz_b, Fx=R.Fx_b)
+                        R.k_trou, Fz=R.Fz_b, Fx=R.Fx_b, plafond=R.get("Fb1_" + key))
         for nom in ("abv", "k1v", "abh", "k1h", "Fbv", "Fbh", "ipd"):
             R[nom + "_" + key] = b[nom]
 
@@ -412,7 +415,7 @@ def compute(u0=None, materiau=None):
         return ("αb,ver = " + F(R["abv_" + key], 3) + " ; k1,ver = " + F(R["k1v_" + key], 2)
                 + " → Fb,ver,Rd = " + F(R["Fbv_" + key], 1) + " kN ; αb,hor = " + F(R["abh_" + key], 3)
                 + " ; k1,hor = " + F(R["k1h_" + key], 2) + " → Fb,hor,Rd = " + F(R["Fbh_" + key], 1) + " kN"
-                + TR.mention(R, "b"))
+                + UR.valeur(R, key) + TR.mention(R, "b"))
 
     # ---- plat : aires, flexion, déversement, traction
     R.Av_p = R.h_p * R.t_p
@@ -542,7 +545,7 @@ def compute(u0=None, materiau=None):
     # --- Plat d'âme
     ck("pdL", "Plat d'âme", "Pression diamétrale – plat", R.F_b, dv(R.F_b, R.ipd_L) if R.ipd_L > 0 else R.Fbv_L, "kN",
        T34 + " ; interaction : " + MSB3, "EC + COMP", True,
-       "Fb,Rd = k1·αb·fu·d·tp/γM2 ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²]", bvals("L"), 1)
+       "Fb,Rd = k1·αb·fu·d·tp/γM2" + UR.formule(R, "L", "tp") + " ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²]", bvals("L"), 1)
     ck("pcg", "Plat d'âme", "Cisaillement section brute", V, dv(R.h_p * R.t_p * R.fy_L, 1.27 * S3 * gM0) / 1000, "kN",
        MSB3 + " (d'après ECCS n°126)", "COMP", True, "VRd,g = hp·tp·fy/(1,27·√3·γM0) — 1,27 : interaction flexion",
        "hp = " + ES.saisie(R.h_p, 0) + " mm ; tp = " + ES.saisie(R.t_p, 0) + " mm ; fy = " + F(R.fy_L, 0) + " MPa", 1)
@@ -577,7 +580,7 @@ def compute(u0=None, materiau=None):
     ck("pdS", "Poutre portée", "Pression diamétrale – âme de la poutre portée", R.F_b,
        dv(R.F_b, R.ipd_S) if R.ipd_S > 0 else R.Fbv_S, "kN",
        T34 + " ; interaction : " + MSB3, "EC + COMP", True,
-       "Fb,Rd = k1·αb·fu·d·tw/γM2 ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²]", bvals("S"), 1)
+       "Fb,Rd = k1·αb·fu·d·tw/γM2" + UR.formule(R, "S", "tw") + " ; η = √[(Fz/Fb,ver)² + (Fx/Fb,hor)²]", bvals("S"), 1)
     ck("vgS", "Poutre portée", "Âme – cisaillement section brute (section réduite si grugée)", V, R.VRd_gS, "kN",
        "EN 1993-1-1 §6.2.6 ; MSB Part 5 §3.2.5.1", "EC", True,
        "VRd,g = Av·fy/(√3·γM0)", "Av = " + F(R.Av_S, 0) + " mm²", 1)
