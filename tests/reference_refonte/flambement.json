@@ -139,7 +139,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
      ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
      ["η T = N Ed / N b,T,Rd =", "500", "/", "977,2", "=", "51,2 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -395,7 +395,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(1,016", "+", "√(1,016²", "−", "0,893²))", "=", "0,666 N"],
      ["b,T,Rd = χ T ·A eff ·f y / γ M1 =", "0,666", "×", "8 115", "×", "355", "/", "1,0", "=", "1 918,1 kN"],
      ["η T = N Ed / N b,T,Rd =", "500", "/", "1 918,1", "=", "26,1 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Section de classe 4 en compression : l'aire efficace A eff (EN 1993-1-5 §4.4) remplace A dans λ , N b,Rd et N c,Rd .", "Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -570,7 +570,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
      ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
      ["η T = N Ed / N b,T,Rd =", "780", "/", "977,2", "=", "79,8 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -742,7 +742,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,975", "+", "√(0,975²", "−", "0,808²))", "=", "0,657 N"],
      ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,657", "×", "5 383", "×", "235", "/", "1,0", "=", "831,6 kN"],
      ["η T = N Ed / N b,T,Rd =", "500", "/", "831,6", "=", "60,1 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -914,7 +914,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
      ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
      ["η T = N Ed / N b,T,Rd =", "500", "/", "977,2", "=", "51,2 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -1088,7 +1088,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
      ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
      ["η T = N Ed / N b,T,Rd =", "0", "/", "977,2", "=", "0 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -1262,7 +1262,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
      ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
      ["η T = N Ed / N b,T,Rd =", "500", "/", "977,2", "=", "51,2 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -1436,7 +1436,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
      ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
      ["η T = N Ed / N b,T,Rd =", "500", "/", "977,2", "=", "51,2 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
@@ -1756,7 +1756,7 @@
      ["(φ + √(φ² − λ ²)) ≤", "1", "=", "1", "/", "(0,797", "+", "√(0,797²", "−", "0,622²))", "=", "0,772 N"],
      ["b,T,Rd = χ T ·A·f y / γ M1 =", "0,772", "×", "5 383", "×", "235", "/", "1,0", "=", "977,2 kN"],
      ["η T = N Ed / N b,T,Rd =", "300", "/", "977,2", "=", "30,7 %"],
-     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : déversement, flexion composée (§6.3.3)."]
+     ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée (§6.3.3)."]
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {

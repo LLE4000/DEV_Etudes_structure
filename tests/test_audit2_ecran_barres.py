@@ -523,12 +523,35 @@ def limites():
     c("l'écran et la note écrivent la même phrase, sans ce que la barre ne laisse pas croire couvert (les tassements : une continue seulement)",
       all(b == texte(M.sub(a)) and "tassements" not in a for a, b in bandes.values())
       and "tassements" in PG.non_verifies(chargee((5.0, 5.0), [[]])) and "tassements" in texte(R._non_verifies(chargee((5.0, 5.0), [[]]))), bandes["I"])
+    # (relecture du 24/12/2026) la torsion suppose les maintiens de l'axe faible au milieu de l'âme. Fixés sur une semelle, a = (297 − 9,2)/2 = 143,9 mm :
+    #   N_cr = [π²·E·(I_z·a² + I_w)/L² + G·I_t]/(i₀² + a²) = [π² × 210 000 × (519·10⁴ × 143,9² + 107 465·10⁶)/8 000² + 81 000 × 13,109·10⁴]/(16 534 + 20 707)
+    #        = 472 kN au lieu de 852,7 ; N_b,Rd = 365,5 kN, 849 kN : 232 % au lieu de 150 % (EN 1993-1-1, annexe BB.3.3.1)
+    p_ = CAT.par_nom()["IPE A 300"]
+    a2, i02 = ((p_["h"] - p_["tf"]) / 2) ** 2, (p_["Iy"] + p_["Iz"]) / p_["A"] * 1e2
+    Ncr = (math.pi ** 2 * 210000.0 * (p_["Iz"] * 1e4 * a2 + p_["Iw"] * 1e6) / 8000.0 ** 2 + 81000.0 * p_["It"] * 1e4) / (i02 + a2)
+
+    def tapee(Lz, uz=1.0, N=300.0, **k):
+        e_ = chargee((8.0,), [[]], profil="IPE A 300", flambement={"y": {"L": None, "u": 1.0}, "z": {"L": Lz, "u": uz}}, **k)
+        e_["cas"][0]["N"] = N
+        return P._completer(e_)
+    oui = {"u_z 0,25 (L_c 8 m)": imposes(), "u_z 0,5, L_c vide": imposes(uz=0.5, Lc=None), "barre chargée, L_z 2 m tapé": tapee(2.0),
+           "barre chargée, u_z 0,5": tapee(None, 0.5)}
+    non = {"u_z 1": imposes(uz=1.0), "torsion tenue aux mêmes points (L_c 2 m)": imposes(Lc=2.0), "tirant": imposes(N=-849.0, Ns=-600.0), "tube": imposes(profil="CHS 219.1x8"),
+           "barre chargée, longueurs automatiques": tapee(None), "un maintien « semelle haute » posé (il ne raccourcit pas l'axe faible)": tapee(
+               None, maintiens=[{"x": 4.0, "genre": "haut"}]), "sans compression": tapee(2.0, N=0.0)}
+    semelle = "Non vérifiés : une barre comprimée dont une seule semelle est tenue (EN 1993-1-1, annexe BB.3.3.1) ; "
+    c("un I ou un H comprimé dont on raccourcit l'axe faible par une saisie : la note et « Tout le calcul » disent qu'il est supposé tenu au milieu de "
+      "l'âme (sur une seule semelle : 472 kN au lieu de 853) ; ailleurs, rien",
+      abs(Ncr / 1e3 - 472.0) < 0.1 and all(PG.non_verifies(e_).startswith(semelle) and texte(R._non_verifies(e_)).startswith(semelle) for e_ in oui.values())
+      and not any("semelle est tenue" in PG.non_verifies(e_) for e_ in non.values()),
+      (Ncr, [q for q, e_ in oui.items() if not PG.non_verifies(e_).startswith(semelle)], [q for q, e_ in non.items() if "semelle est tenue" in PG.non_verifies(e_)]))
     return out
 
 
 MUTATIONS_LIMITES = (
     ("la section nette n'est pas dite", M, "LIMITES", None),
     ("« Tout le calcul » sans ce que le module ne vérifie pas", R, "volets", ("tout + _combinaisons(x) + info, _non_verifies(el))", "tout + _combinaisons(x) + info)")),
+    ("la barre tenue sur une seule semelle n'est pas dite", M, "axe_faible_raccourci", ("return comprimee and", "return False and")),
 )
 
 

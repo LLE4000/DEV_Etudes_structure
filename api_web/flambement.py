@@ -66,6 +66,9 @@ NUANCES = list(NO.NUANCES)
 PLANS = {"y": "la barre fléchit dans le plan de l'âme (axe fort)", "z": "la barre fléchit hors du plan de l'âme (axe faible)"}
 PLANS_L = {"y": "axe principal fort de la cornière", "z": "axe principal faible de la cornière (il gouverne d'ordinaire)"}
 PLANS_CREUX = {"y": "axe parallèle au côté b", "z": "axe parallèle au côté h"}
+# (24/12/2026) le flambement par torsion d'un I suppose les maintiens de l'axe faible au milieu de l'âme. Sur une seule semelle, la barre flambe
+# autour d'elle, sous un effort plus petit (IPE A 300 sur 8 m : N_cr = 472 kN au lieu de 853) : dit, pas vérifié (FLAMBEMENT_MOTEUR.md § 10)
+AIDE_SEMELLE = "fixés sur une seule semelle, la barre peut flamber autour d'elle : non vérifié (EN 1993-1-1, annexe BB.3.3.1)."
 
 
 # ------------------------------------------------------------------ l'état de la note : des barres
@@ -323,22 +326,25 @@ def _axe_form(a: str, ax: Dict, r: Optional[Dict], nom_axe: str, fab: str, L: fl
     if ax["appuis"] not in ("AA", "k", "L"):
         plan += " Le coefficient est celui d'Euler ; un coefficient de pratique se saisit avec « Coefficient k saisi »."
     s = L_("Appuis", C.choix(["axes", a, "appuis"], ax["appuis"], [(k, t) for k, t, _ in EN.APPUIS]), aide=plan, full=True)
+    torsion = a == "z" and fab == "lamine_I"
     if ax["appuis"] == "AA":
         s += L_("maintiens", C.num(["axes", a, "maintiens"], ax["maintiens"], "", entier=True, mini=0, maxi=EN.MAINTIENS_MAX), "n",
-                "Maintiens latéraux intermédiaires, équidistants, dans ce plan (lisses, butons) : L_cr = L / (n + 1).")
+                "Maintiens latéraux intermédiaires, équidistants, dans ce plan (lisses, butons) : L_cr = L / (n + 1)."
+                + (f" Supposés au milieu de l'âme ; {AIDE_SEMELLE}" if torsion else ""))
     elif ax["appuis"] == "k":
         s += L_("coefficient", C.num(["axes", a, "k"], ax["k"], "", dec=4), "k", "L_cr = k·L (0,85 de pratique pour encastrée–articulée…).")
     elif ax["appuis"] == "L":
         s += L_("longueur", C.num(["axes", a, "Lcr"], ax["Lcr"], "m", dec=4), "L<sub>cr</sub>", "Saisie directement, en mètres.")
     lcr = EN.longueur_flambement(ax, L)
-    torsion = a == "z" and fab == "lamine_I"
     if torsion and lcr < L:                      # (24/12/2026) la case n'est offerte que là où elle change L_T
         s += C.case(["axes", a, EN.TORSION], bool(ax.get(EN.TORSION)),
                     "ces maintiens tiennent aussi la torsion" if ax["appuis"] == "AA" else "L<sub>cr</sub> vaut aussi pour la torsion")
+    milieu = ax["appuis"] == "AA" and ax["maintiens"] and not ax.get(EN.TORSION)          # (l'hypothèse de L_T, dite là où elle compte)
     # k et L_cr rappelés sous le menu : sur une tablette en portrait, le libellé du menu est coupé avant « k = … »
     s += C.aide(f"k = {_k(EN.coefficient(ax, L))} · L<sub>cr</sub> = {_lcr(lcr)} m"
                 + (f" · courbe <b>{r['axes'][a]['courbe']}</b>" if r and r.get("axes") else "")
-                + (f" · torsion : L<sub>T</sub>{C.NBSP}={C.NBSP}{_lcr(r['torsion']['Lcr'])}{C.NBSP}m" if torsion and r and r.get("torsion") else ""))
+                + (f" · torsion : L<sub>T</sub>{C.NBSP}={C.NBSP}{_lcr(r['torsion']['Lcr'])}{C.NBSP}m" + ", maintiens au milieu de l'âme" * bool(milieu)
+                   if torsion and r and r.get("torsion") else ""))
     return s
 
 
@@ -752,8 +758,8 @@ def resultat(etat: Dict) -> Dict:
                   + "".join(f'<div class="ck-g"><div class="ck-t">Flambement autour de {r["axes"][a]["nom"]}</div>{_fx(_axe_lignes(r, a))}</div>'
                             for a in ("y", "z"))
                   + (f'<div class="ck-g"><div class="ck-t">Flambement par torsion (§6.3.1.4)</div>{_fx(_torsion_lignes(r))}</div>' if r["torsion"] else ""))
-        # (24/12/2026) la torsion d'un I ou d'un H est vérifiée ; leurs deux axes de symétrie excluent la flexion-torsion
-        torsion = "" if r["torsion"] else "flambement par torsion et flexion-torsion (§6.3.1.4), "
+        # (24/12/2026) la torsion d'un I ou d'un H est vérifiée ; il ne flambe par flexion-torsion que tenu sur une seule semelle
+        torsion = "barre tenue sur une seule semelle (annexe BB.3.3.1), " if r["torsion"] else "flambement par torsion et flexion-torsion (§6.3.1.4), "
         pied_ck = (f'<div class="ck-autres">Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau. Non vérifiés ici : {torsion}'
                    'déversement, flexion composée (§6.3.3).</div>')
         volets = C.fenetre_calcul("s0", f"{C.esc(nom)} · {C.esc(_nom(r['profil']))} · {r['nuance']}",

@@ -182,14 +182,29 @@ def limites(prs: bool = False, forme: Optional[str] = None) -> tuple:
 # chargée — la torsion le dit —, les raidisseurs intermédiaires — l'âme le dit)
 NON_VERIFIES_ECRAN = ("la torsion", "les raidisseurs intermédiaires", "la flexion d'axe faible", "un appui intermédiaire")
 TASSEMENTS = "les tassements d'appui"        # une barre continue seulement
+# le flambement par torsion suppose les maintiens de l'axe faible au milieu de l'âme : fixés sur une seule semelle (des lisses), un I ou un H
+# comprimé flambe autour d'elle, sous un effort plus petit (IPE A 300 sur 8 m : N_cr = 472 kN au lieu de 853)
+UNE_SEMELLE = "une barre comprimée dont une seule semelle est tenue (EN 1993-1-1, annexe BB.3.3.1)"
+
+
+def axe_faible_raccourci(el: Dict) -> bool:
+    """La barre est-elle comprimée, sa longueur d'axe faible raccourcie par une SAISIE (u_z, L_z) ? Les maintiens posés sur la barre ne la
+    raccourcissent que s'ils sont « complets » : ils tiennent aussi la torsion."""
+    z = el["flambement"]["z"]
+    if el["mode"] == "efforts":
+        comprimee, libre = any((e.get("N") or 0.0) > 0 for e in el["efforts"].values()), el.get("Lc") or z["L"]
+    else:
+        comprimee = any((c.get("N") or 0.0) > 0 or any(t["N"] > 0 for t in c.get("N_troncons") or ()) for c in el["cas"])
+        libre = max(el["travees"])
+    return comprimee and libre is not None and z["u"] * (libre if z["L"] is None else z["L"]) < libre - 1e-9
 
 
 def non_verifies(el: Dict, forme: Optional[str] = None) -> str:
     """« Non vérifiés : … » : les limites du module (``limites``) que cette barre pourrait laisser croire couvertes. La même
     phrase dans la note et au pied de « Tout le calcul » (24/12/2026)."""
     continue_ = el["mode"] == "chargee" and len(el.get("travees") or ()) > 1
-    return "Non vérifiés : " + " ; ".join(t for t in limites(bool(el.get("prs")), forme) if not t.startswith(NON_VERIFIES_ECRAN)
-                                          and (t != TASSEMENTS or continue_)) + "."
+    dites = [t for t in limites(bool(el.get("prs")), forme) if not t.startswith(NON_VERIFIES_ECRAN) and (t != TASSEMENTS or continue_)]
+    return "Non vérifiés : " + " ; ".join([UNE_SEMELLE] * (forme == "I" and axe_faible_raccourci(el)) + dites) + "."
 
 
 _PRIME = re.compile(r"([A-Za-zΑ-Ωα-ω])([′'])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")      # A′_ed : l'indice derrière la prime

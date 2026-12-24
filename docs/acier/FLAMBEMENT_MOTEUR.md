@@ -116,7 +116,7 @@ du § 10 ; 130 le 16/11/2026, 114 le 07/11/2026 — aucun test ne tient ce compt
 7. **Pureté** : le moteur se charge et calcule sous Python 3.12 et 3.13 (celui de Pyodide) dans un processus où
    streamlit, pandas, matplotlib, scipy, reportlab, PIL et fitz sont refusés.
 
-`python3.12 tests/test_api_web_flambement.py` — **240 contrôles, 0 échec** (mesuré le 24/12/2026 ; 213 le 16/11/2026) : l'écran du site affiche ce que le moteur
+`python3.12 tests/test_api_web_flambement.py` — **241 contrôles, 0 échec** (mesuré le 24/12/2026 ; 213 le 16/11/2026) : l'écran du site affiche ce que le moteur
 calcule, et surtout **les chiffres AFFICHÉS** (N_b,Rd et N_c,Rd, λ̄, χ, courbe, f_y, classe, taux du résumé) de
 **23 barres variées** — chaque famille (I/H laminés, U, cornières égales et inégales, tubes ronds, carrés et
 rectangulaires finis à chaud et formés à froid), chaque nuance, classes 1 à 4, courbes a0 à c, k = 0,5 / 0,7 / 1 / 2,
@@ -129,6 +129,7 @@ courbe et le même f_y. Saisies absurdes refusées proprement ; dessins lisibles
 
 - le flambement par **torsion** et par **flexion-torsion** (§6.3.1.4) des U et des cornières : il peut gouverner ; le module
   le **dit**. Un I ou un H, à deux axes de symétrie, n'a que la torsion : elle est vérifiée (§ 10) ;
+- un I ou un H tenu sur une **seule semelle** (annexe BB.3.3.1 : il flambe autour d'elle) : le module le **dit** (§ 10) ;
 - l'**excentricité des attaches** des cornières (annexe BB.1.2, λ̄_eff) : dit sur les cornières ;
 - le **déversement** (§6.3.2) et la **flexion composée** (§6.3.3) : effort normal seul ;
 - les **tubes ronds de classe 4** (EN 1993-1-6) : refusés ;
@@ -314,7 +315,13 @@ la torsion gouverne souvent. Le « Choix de profilé » du même site la vérifi
   le bout libre n'est pas tenu). L'encastrement d'un bout n'est pas compté comme un blocage du gauchissement (côté sûr).
 - La case **« ces maintiens tiennent aussi la torsion »** (rubrique 4, « L_cr vaut aussi pour la torsion » quand la longueur est
   donnée par k ou saisie) prend L_T = L_cr,z. Elle n'existe que pour un I ou un H dont L_cr,z < L ; elle se vide quand les
-  maintiens disparaissent. Un maintien qui tient une seule semelle ne tient pas la torsion : c'est à l'utilisateur de le dire.
+  maintiens disparaissent.
+- **Case décochée, les maintiens sont supposés AU MILIEU DE L'ÂME.** Fixés sur une seule semelle (des lisses de bardage), ils ne
+  tiennent pas la torsion et la barre peut flamber AUTOUR de cette semelle (EN 1993-1-1, annexe BB.3.3.1) :
+  N_cr = [π²·E·(I_z·a² + I_w)/L_T² + G·I_t] / (i_0² + a²), a la distance de la semelle tenue au centre. C'est moins que N_cr,T : la
+  barre du tableau, 472 kN au lieu de 853, 232 % au lieu de 150 %. Le module ne le vérifie PAS et le dit : sous la case
+  (« maintiens au milieu de l'âme »), à l'infobulle des maintiens et au pied du calcul. **À TRANCHER PAR LE BUREAU** : une saisie « sur
+  une semelle » et cette vérification.
 - Les U et les cornières flambent par **flexion-torsion** : non vérifiée, dite sous leur résultat (§ 4). Les tubes ne sont pas
   concernés.
 

@@ -242,7 +242,14 @@ complémentaires, à l'écran et dans la note (`profil._avec_torsion`) :
 - la barre prend son statut et son taux, qu'elle passe ou non (un raidisseur dimensionné au plus juste, lui, ne compte que
   s'il ne passe pas : il ne dit rien du profilé) ;
 - elle se vérifie sous les efforts de CALCUL : en efforts imposés, un N de service sans N de calcul la rend « bloquée »
-  (« N de calcul (ELU) à saisir ») au lieu de la taire ;
+  (« N de calcul (ELU) à saisir ») au lieu de la taire — même quand le poids propre est ajouté « dans P » : il ne remplace pas
+  l'effort oublié (3,95 kN, 1 % « conforme » pour 600 kN en service) ; quand l'Eurocode 3 refuse la barre (un ψ₀ à saisir), elle
+  prend son statut et sa raison ;
+- elle suppose les maintiens de l'axe faible AU MILIEU DE L'ÂME. Une barre comprimée dont l'axe faible est raccourci par une
+  saisie (u_z, L_z) et qui n'est tenue que sur une semelle flambe autour d'elle, sous un effort plus petit (EN 1993-1-1, annexe
+  BB.3.3.1 ; la barre ci-dessous : 472 kN au lieu de 853, 232 % au lieu de 150 %) : non vérifié, dit dans « Non vérifiés »
+  (§ 9.4), À TRANCHER PAR LE BUREAU. Un maintien « semelle haute » ou « semelle basse » POSÉ sur une barre chargée ne raccourcit
+  pas l'axe faible : là, le calcul est du côté sûr ;
 - un PRS monosymétrique comprimé : « non couvert », comme dans l'Eurocode 3 ; un U ou une cornière : la flexion-torsion n'est
   vérifiée par aucune des deux méthodes, la note et « Tout le calcul » le disent (§ 9.4).
 
@@ -1679,7 +1686,8 @@ les règles qui valent encore : les trois options, le statut imprimé, la métho
   (`profil_mots.limites`, la torsion comprise) n'était lue que par la note ; depuis le 24/12/2026 (second audit), « Tout le
   calcul » de chaque méthode écrit à son pied la phrase « Non vérifiés » de la note, la même : ce que cette barre pourrait
   laisser croire couvert (`profil_mots.non_verifies`, une source pour les deux).
-- **Deux limites tues, dites depuis le 24/12/2026** (aucun calcul ne change). Les trous de boulons dans la barre : N_t,Rd et
+- **Trois limites tues, dites depuis le 24/12/2026** (aucun calcul ne change). Une barre comprimée, son axe faible raccourci par une
+  saisie, tenue sur une seule semelle (§ 4.6 ; `profil_mots.axe_faible_raccourci` : dite à cette barre-là seulement). Les trous de boulons dans la barre : N_t,Rd et
   M_c,Rd sont ceux de la section BRUTE ; la section nette (EN 1993-1-1 § 6.2.3(2)b, § 6.2.5(4)) est à vérifier à part, comme le
   traînage de cisaillement d'une semelle large (EN 1993-1-5 § 3). IPE 300 S355 tendu à 1 850 kN : « Conforme » 97 % ; avec
   quatre trous de 22 mm, A_net = 4 440 mm² et N_u,Rd = 1 502 kN : 123 %. Et, pour un U ou une cornière, la flexion-torsion

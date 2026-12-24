@@ -672,6 +672,24 @@ chk("chaque substitution imprimée se refait à la main (i_0, N_cr,T, λ̄_T, φ
 chk("au pied, la torsion n'est plus « non vérifiée ici » pour un I ou un H ; elle le reste pour un U",
     "torsion" not in plat(rt["volets"].split('class="ck-autres"')[1]).lower()
     and "flambement par torsion et flexion-torsion (§6.3.1.4)" in plat(req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], profil="UPN 200")]))["volets"]))
+# (relecture du 24/12/2026) la torsion suppose les maintiens de l'axe faible au milieu de l'âme. Sur une seule semelle (des lisses), la barre flambe
+# autour d'elle (EN 1993-1-1, annexe BB.3.3.1) : N_cr = [π²·E·(I_z·a² + I_w)/L² + G·I_t]/(i₀² + a²), a = (297 − 9,2)/2 = 143,9 mm : 472 kN au lieu de
+# 852,7 ; 232 % au lieu de 150 %. Le module ne le vérifie pas, il le DIT : là où l'on saisit les maintiens, et au pied du calcul
+import html as html_  # noqa: E402
+
+pb = SE.profil("IPE A 300")
+a_ = (pb["h"] - pb["tf"]) / 2
+N_semelle = ((math.pi ** 2 * 210000.0 * (pb["Iz"] * 1e4 * a_ ** 2 + pb["Iw"] * 1e6) / 8000.0 ** 2 + 81000.0 * pb["It"] * 1e4)
+             / ((pb["Iy"] + pb["Iz"]) / pb["A"] * 1e2 + a_ ** 2)) / 1e3
+sous = "torsion : LT = 8,00 m, maintiens au milieu de l'âme"
+sans_m = plat(req(action="calculer", etat=etat_barr03(maintiens=0))["donnees"])
+coche = plat(modif(etat_barr03(), AXE_Z + ["torsion"], True)["donnees"])
+chk("l'hypothèse se lit sous les maintiens (« maintiens au milieu de l'âme ») tant que la case est décochée ; sans maintien, ou la case cochée, "
+    "elle est sans objet ; l'infobulle et le pied disent le reste (une seule semelle tenue : 472 kN au lieu de 852,7, non vérifié)",
+    abs(N_semelle - 472.0) < 0.1 and sous in plat(dz) and "maintiens au milieu de l'âme" not in sans_m + coche
+    and "fixés sur une seule semelle, la barre peut flamber autour d'elle : non vérifié (EN 1993-1-1, annexe BB.3.3.1)" in html_.unescape(dz)
+    and "Non vérifiés ici : barre tenue sur une seule semelle (annexe BB.3.3.1), déversement, flexion composée" in plat(rt["volets"].split('class="ck-autres"')[1])
+    and "BB.3.3.1" not in req(action="calculer", etat=dict(e0, barres=[dict(e0["barres"][0], profil="CHS 168.3x4")]))["volets"], (N_semelle, plat(dz)[-300:]))
 sv = {x["cle"]: x for x in rt["vues"]}
 chk("les dessins la portent : sous la barre, au graphique (son point, courbe b), dans l'en-tête des vues, I_t et I_w dans la fiche",
     "torsion : LT = 8,00 m · Nb,T,Rd = 564,4 kN · η = 150 %" in plat(sv["barre"]["svg"]) and "torsion · courbe b" in plat(sv["courbes"]["svg"])
