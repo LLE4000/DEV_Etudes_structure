@@ -129,7 +129,7 @@ s'annule (dichotomie sur l'expression, à 10⁻⁹·L) ; aucune intégration num
 ### 3.4 Rigidité
 
 Sans rigidité : réactions, V, M. Pour la flèche, au choix : un **profilé acier** du catalogue (E = 210 000 MPa,
-EN 1993-1-1 §3.2.6 ; I_y ou I_z selon le sens de pose ; σ = M/W_el affiché) ; une **section bois** du module bois
+EN 1993-1-1 §3.2.6 ; I_y ou I_z selon le sens de pose ; σ = M/W_el affiché ; une cornière : § 13) ; une **section bois** du module bois
 (classe → E_0,mean ; b × h → I = b·h³/12, W = b·h²/6, sur chant ou à plat) ; ou E et I saisis. La flèche bois est la
 flèche instantanée élastique (ni fluage k_def ni effort tranchant : le module « Poutres bois » les traite).
 
@@ -584,3 +584,33 @@ dépasse le M_max écrit, sur tous les jeux de bords.
 *Le temps.* Le moteur cherche trois à cinq maximums de plus. Le champ s'écrit désormais en facteur (`Famille.derivees` : la même
 somme, quatre à cinq fois moins d'opérations) : le calcul d'une plaque prend à peu près le temps d'avant (quatre encastrements :
 0,9 → 0,6 s de processeur ; trois appuis et un libre : 0,11 → 0,13 s).
+
+## 13 · Poutres : une cornière libre latéralement (24/12/2026)
+
+**Le défaut, NON CONSERVATIF.** Une cornière était calculée avec I_y et W_el,y comme si son aile était un axe principal, et y
+s'appelait « axe fort ». Ce n'est vrai que si elle est tenue de côté sur toute sa longueur, ce que rien ne disait. Libre, elle
+part aussi de côté : flèche 1,39 à 1,54 fois et contrainte 1,14 à 1,30 fois plus grandes (les 233 cornières, les deux axes).
+
+**La règle** (`rdm/flexion_deviee.py`) : pour un profilé dont I_yz n'est pas nul — les familles L et LI, et elles seules —, un
+réglage « Latéralement : libre | tenue », LIBRE par défaut (aussi pour une ancienne adresse).
+
+- *Libre*, flexion autour de y : I = I_y − I_yz²/I_z ; σ = M·(I_z·z − I_yz·y)/(I_y·I_z − I_yz²) lue à tous les points du contour,
+  donc W = (I_y·I_z − I_yz²)/max|I_z·z − I_yz·y| ; la flèche latérale vaut |I_yz|/I_z fois l'autre. Autour de z, y et z échangent
+  leurs rôles. La somme M_u/W_u + M_v/W_v n'est pas employée : les deux fibres extrêmes ne sont pas au même point, elle dépasse la
+  contrainte de 1 à 67 %.
+- *Tenue* : I_y et W_el,y, le calcul d'avant ; l'hypothèse écrit « tenue latéralement sur toute sa longueur ».
+- Dans les deux cas, la charge est supposée passer par le centre de cisaillement (pas de torsion), et les appuis tenir la barre
+  de la même façon dans les deux plans.
+- Les axes d'une cornière se nomment par l'aile à laquelle ils sont parallèles (« y (parallèle à l'aile de 90) »).
+
+| Deux appuis, charge répartie | Avant | Après (libre) | Fibres indépendantes |
+|---|---|---|---|
+| L 100×100×10, 3 m, 3 kN/m | 8,53 mm ; 137,1 MPa | 13,01 mm ; latérale 7,63 ; 170,5 MPa | 13,01 ; 7,63 ; 170,4 |
+| L 150×90×10, 4 m, 3 kN/m, axe y | 8,93 ; 112,6 | 13,33 ; latérale 14,64 ; 142,8 | 13,34 ; 14,64 ; 142,5 |
+| L 150×90×10, 3 m, 1,5 kN/m, axe z | 5,16 ; 80,5 | 7,70 ; latérale 2,32 ; 96,7 | 7,70 ; 2,32 ; 96,7 |
+| L 200×100×10, 5 m, 4 kN/m, axe y | 12,72 ; 134,1 | 18,64 ; latérale 25,28 ; 168,2 | 18,64 ; 25,28 ; 168,2 |
+
+**Les contrôles** : `tests/test_rdm_flexion_deviee.py` (le calcul à la main ; les 466 calculs contre une intégration par fibres
+écrite dans la suite, à 0,5 %) et `tests/test_api_web_bibliotheque_autres.py` (un calcul fait avec I_y seul porte toujours la mention
+« tenue latéralement »). Au passage, E·I et W s'écrivent avec quatre décimales dans les lignes d'une petite section (moins de 50) :
+« 0,5 » pour 0,46 kN·m² ne se refaisait pas à la main.

@@ -163,6 +163,9 @@ CAS_POUTRES = [
     {"modele": "continue", "nt": 4, "L1": 4, "L2": 5, "L3": 3.5, "L4": 6, "n": 4, "t1": "q", "a1": 1, "b1": 11, "t2": "P", "v2": 25, "a2": 6.5, "t3": "C", "v3": 15,
      "a3": 4, "t4": "tri", "v4": 8, "a4": 9, "s4": "decroissante", "x": 7.3},
     {"modele": "continue", "nt": 5, "L1": 3, "rig": "acier", "fam": "HEA", "axe": "z"}, {"n": 0},
+    # (24/12/2026) des cornières, libres (la flexion déviée) et tenues latéralement
+    {"fam": "L", "profil": "L 100x100x10", "L1": 3, "v1": 3}, {"fam": "LI", "profil": "L 150x90x10", "axe": "z", "modele": "continue", "nt": 2, "L1": 3, "v1": 1.5},
+    {"fam": "L", "profil": "L 20x20x3", "L1": 1, "v1": 0.1, "n": 2, "t2": "P", "v2": 0.05}, {"fam": "LI", "lat": "tenue", "modele": "enc_app", "t1": "P", "a1": 1.5},
 ]
 total, pb = 0, []
 for p in CAS_POUTRES:
@@ -202,6 +205,56 @@ chk("poutre continue : la bande nomme le moment SUR APPUI quand c'est lui le plu
 os_ = A.consulter("poutres", {"rig": "sans", "g": "f"})
 chk("sans rigidité : aucune donnée E ou I demandée, la flèche est donnée × E·I (kN·m³) et l'écran le dit",
     valeur(os_)[1] == "kN·m³" and 'data-param="E"' not in os_["barre"] and 'data-param="profil"' not in os_["barre"] and "choisir une rigidité" in texte(os_["bande"]))
+# (24/12/2026) une CORNIÈRE libre latéralement fléchit aussi de côté (rdm/flexion_deviee ; à la main et par fibres dans
+# tests/test_rdm_flexion_deviee.py) ; l'écran la calculait avec I_y et W_el,y, sans dire qu'il la supposait tenue
+CORN = {"vue": "calculer", "L1": 3, "v1": 3, "fam": "L", "profil": "L 100x100x10"}
+ocl = {g: A.consulter("poutres", dict(CORN, g=g)) for g in ("f", "M")}
+oct_ = {g: A.consulter("poutres", dict(CORN, g=g, lat="tenue")) for g in ("f", "M")}
+chk("L 100×100×10, 3 m, 3 kN/m : LIBRE par défaut — flèche 13,01 mm, latérale 7,63 mm, σ = 170,5 MPa ; I = I_y − I_yz²/I_z = 115,84 cm⁴ et W = 19,80 cm³ "
+    "sont dans la feuille, l'hypothèse dit « libre latéralement » et le centre de cisaillement",
+    valeur(ocl["f"]) == ("13,01", "mm") and "flèche latérale 7,63 mm" in texte(ocl["f"]["bande"]) and "σ = 170,5 MPa" in texte(ocl["M"]["bande"])
+    and ocl["f"]["params"]["lat"] == "libre" and {c: v for c, _f, _v, v, _u in lignes(ocl["f"])}.get("Idev") == "115,84"
+    and "libre latéralement" in texte(ocl["f"]["tableau"]) and "centre de cisaillement" in texte(ocl["f"]["tableau"]), (texte(ocl["f"]["bande"])[:140], texte(ocl["M"]["bande"])[:140]))
+chk("… TENUE latéralement : le calcul d'avant (8,53 mm ; 137,1 MPa), dit comme tel dans l'hypothèse, sans flèche latérale",
+    valeur(oct_["f"]) == ("8,53", "mm") and "σ = 137,1 MPa" in texte(oct_["M"]["bande"]) and "tenue latéralement sur toute sa longueur" in texte(oct_["f"]["tableau"])
+    and "flèche latérale" not in texte(oct_["f"]["tableau"] + oct_["f"]["bande"]), texte(oct_["f"]["bande"])[:140])
+b150 = texte(A.consulter("poutres", dict(CORN, fam="LI", profil="L 150x90x10"))["barre"])
+chk("les axes d'une cornière ne sont ni « fort » ni « faible » : « parallèle à l'aile de … » ; un IPE garde les siens et n'a pas ce réglage",
+    "axe fort" not in texte(ocl["f"]["barre"]) and "y (parallèle à l'aile de 90)" in b150 and "z (parallèle à l'aile de 150)" in b150
+    and "y (parallèle à une aile)" in texte(ocl["f"]["barre"]) and "y (axe fort)" in texte(o["barre"]) and 'data-param="lat"' not in o["barre"], b150[-200:])
+
+
+def tenues_non_dites(rendre=A.consulter):
+    """Les profilés à I_yz ≠ 0 que l'écran calcule avec I_y ou W_el,y seuls SANS dire qu'il les suppose tenus latéralement :
+    la classe de l'erreur, sur toutes les cornières du catalogue, les deux axes et les deux réglages."""
+    faux = []
+    for p in KA.profils():
+        if abs(p["Iyz"]) <= 1e-9 * (p["Iy"] + p["Iz"]):
+            continue
+        for axe in ("y", "z"):
+            for lat in ("libre", "tenue"):
+                _L, oo = BPO.lire({"rig": "acier", "fam": p["famille"], "profil": p["nom"], "axe": axe, "lat": lat})
+                sol_ = P.resoudre("appuis", [6.0], [{"type": "q", "v": 1.0, "a": 0.0, "b": 6.0}], oo["EI"])
+                dit = "tenue latéralement" in texte(" ".join(rendre_hyp(sol_, oo)))
+                seul = abs(oo["I"] / p["I" + axe] - 1.0) < 1e-6 or abs(oo["W"] / p["Wel_" + axe] - 1.0) < 1e-6
+                if seul != dit or dit != (lat == "tenue"):
+                    faux.append((p["nom"], axe, lat, oo["I"], dit))
+    return faux
+
+
+from acier.profiles import catalogue as KA  # noqa: E402
+
+rendre_hyp = BPO._hypotheses
+faux = tenues_non_dites()
+chk("les 233 cornières × 2 axes × 2 réglages : un calcul fait avec I_y et W_el,y seuls porte toujours la mention « tenue latéralement », un calcul libre jamais",
+    not faux, faux[:3])
+memo_libre = BPO.FD.libre
+try:
+    BPO.FD.libre = lambda p, axe: {"I": p["I" + axe], "W": p["Wel_" + axe], "lateral": 0.0, "y": 0.0, "z": 0.0}
+    faux = tenues_non_dites()
+    chk(f"mutation « une cornière libre calculée avec I_y et W_el,y » : vue ({len(faux)} cas)", len(faux) == 466, faux[:2])
+finally:
+    BPO.FD.libre = memo_libre
 ob = A.consulter("poutres", {"rig": "bois"})
 chk("section bois : classe et section du module bois (C24, E_0,mean = 11 000 MPa), I = b·h³/12 écrit, flèche instantanée dite",
     "E_0,mean = 11000 MPa" in texte(ob["tableau"]) and "b·h³/12" in texte(ob["tableau"]) and "ni fluage" in texte(ob["tableau"]), texte(ob["tableau"])[:0])
