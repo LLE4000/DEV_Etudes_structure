@@ -137,18 +137,23 @@ chk(f"le balayage voit des étiquettes : {n_t} tiges tendues, BM2 et VAL-M2 comp
 
 # ================================================================
 print("\n=== 2. Une étiquette qui ne gêne rien reste où elle était ===")
-R0 = PAR_NOM["défaut (vérification complète)"]
-d0 = SC.plan(R0, SC.options_ecran(R0))
-fs0 = d0.fs
-pos = {p["enfants"][1]["txt"]: (p["x"], p["y"]) for p in d0.corps
-       if p["t"] == "g" and "calc" in p["cls"] and p["enfants"][1].get("txt", "")[:4] in ("C = ", "T = ")}
-tg = [t for t in R0.tiges if t["T"] > 1e-6]
-rw = R0.d_w / 2
-attendu = {"C = 343 kN": (R0.xC, -R0.yC - 0.75 * fs0)}
-attendu.update({"T = " + SC.F(t["T"], 0) + " kN": (t["x"], -t["y"] + rw + 1.25 * fs0) for t in tg})
-chk("défaut complet : « C = 343 kN » au-dessus de la résultante, « T = 43 kN » sous sa tige — les places d'avant",
-    set(pos) == set(attendu) and all(abs(pos[k][0] - attendu[k][0]) < 1e-9 and abs(pos[k][1] - attendu[k][1]) < 1e-9
-                                     for k in attendu), f"{pos} ≠ {attendu}")
+# (24/12/2026, la suite SUIT la raideur d'une tige : au défaut, C 343 → 332 kN et sa résultante s'écarte de l'axe ; au-dessus d'elle,
+#  l'étiquette toucherait la rondelle de la tige (200 ; 200) et passe dessous. Rien ne gêne à N = 350 kN : tout y garde sa place.)
+for quoi, R0, textes, dyC in (("N = 350 kN : « C = 375 kN » au-dessus de la résultante, « T = 25 kN » sous sa tige — les places d'avant",
+                               MC.compute(dict(N_Ed=350)), {"C = 375 kN", "T = 25 kN"}, -0.75),
+                              ("défaut complet : « C = 332 kN » sous la résultante — au-dessus, elle toucherait une tige —, « T = 30 kN » et "
+                               "« T = 2 kN » sous les leurs", PAR_NOM["défaut (vérification complète)"],
+                               {"C = 332 kN", "T = 30 kN", "T = 2 kN"}, 1.55)):
+    d0 = SC.plan(R0, SC.options_ecran(R0))
+    fs0 = d0.fs
+    pos = {p["enfants"][1]["txt"]: (p["x"], p["y"]) for p in d0.corps
+           if p["t"] == "g" and "calc" in p["cls"] and p["enfants"][1].get("txt", "")[:4] in ("C = ", "T = ")}
+    tg = [t for t in R0.tiges if t["T"] > 1e-6]
+    rw = R0.d_w / 2
+    attendu = {"C = " + SC.F(R0.C, 0) + " kN": (R0.xC, -R0.yC + dyC * fs0)}
+    attendu.update({"T = " + SC.F(t["T"], 0) + " kN": (t["x"], -t["y"] + rw + 1.25 * fs0) for t in tg})
+    chk(quoi, set(pos) == set(attendu) == textes and all(abs(pos[k][0] - attendu[k][0]) < 1e-9 and abs(pos[k][1] - attendu[k][1]) < 1e-9
+                                                         for k in attendu), f"{pos} ≠ {attendu}")
 places = []
 for nom in ("défaut (platine à la main)", "défaut (vérification complète)"):
     R = PAR_NOM[nom]
@@ -166,9 +171,11 @@ try:
     mut = balayer([(n, PAR_NOM[n]) for n in ("exemple BM2", "exemple VAL-M2")])
 finally:
     SC._place = SM._place = place
-chk("sans la correction, BM2 (4 « T = 166 kN » et « C = 1015 kN ») et VAL-M2 (« T = 25 kN ») rougissent",
+# (24/12/2026, la suite SUIT la raideur d'une tige : BM2, T 166 → 157 kN et C 1015 → 978 kN)
+chk("sans la correction, BM2 (4 « T = 157 kN » et « C = 978 kN ») et VAL-M2 (« T = 25 kN ») rougissent",
     any(k.startswith("exemple BM2") for k in mut) and any(k.startswith("exemple VAL-M2") for k in mut)
-    and any("C = 1015 kN" in f for k, v in mut.items() for f in v), " ; ".join(mut)[:300])
+    and any("C = 978 kN" in f for k, v in mut.items() for f in v) and any("T = 157 kN" in f for k, v in mut.items() for f in v),
+    " ; ".join(mut)[:300])
 poser = SC.poser_efforts
 try:
     SC.poser_efforts = SM.poser_efforts = lambda S, u, fs, y, *a: SC.etiquette_efforts(S, u, fs, 0, y)
