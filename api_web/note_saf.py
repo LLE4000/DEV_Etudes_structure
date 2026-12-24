@@ -854,7 +854,10 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
     cols = [("BANDE", w[0], "left"), ("GRANDEUR", w[1], "left"), ("VALEUR", w[2], "right"), ("PAR MÈTRE", w[3], "right"), ("CAS · k", largeur - sum(w), "left")]
     lignes = []
     for b in ef["bandes"]:
-        for nom, v, vm, unite, cas in (("M+", b["M_plus"], b["m_plus"], "kN·m", "cas_M_plus"), ("M−", b["M_moins"], b["m_moins"], "kN·m", "cas_M_moins"),
+        # (M et M par mètre de béton au MÊME endroit, celui du dessin : le plus fort par mètre — devant une encoche, le plus grand M est ailleurs)
+        ip, im = b["i_m_plus"], b["i_m_moins"]
+        for nom, v, vm, unite, cas in (("M+", b["Mmax"][ip] if ip is not None else None, b["m_plus"], "kN·m", "cas_M_plus"),
+                                       ("M−", b["Mmin"][im] if im is not None else None, b["m_moins"], "kN·m", "cas_M_moins"),
                                        ("V à d", b["V_d"], b["V_d"] / b["b_V_d"] if b["V_d"] is not None else None, "kN", "cas_V_d")):
             lignes.append([("lab", b["nom"], nom == "M+"), ("lab", nom), ("num", f"{_n(v, 1)} {unite}" if v is not None else "ne se lit pas"),
                            ("num", f"{_n(vm, 1)} {unite}/m" if vm is not None else "—"), ("lab", _cas_k(b[cas]))])

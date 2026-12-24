@@ -552,26 +552,41 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
   *Effet* : dalle 8 × 8 × 0,50, platine 0,50 × 0,50, réactions 665/836/836/665 : à 45°, V à d 97,2 → 110,2 kN, « Conforme » 92 % →
   « Non conforme » 104 %, comme à 0°. 132 HC (0,58 × 0,40 à 45°), dalle de 6,6 m : 98,2 → 112,9 kN, 93 → 107 %. Les 19 châssis à
   platine connue : + 6 à + 14,5 % sur 17, rien sur 2.
-- **Près d'un bord libre** (GRUE-16, `efforts.tranchant`). La plaque mince laisse passer AU BORD un effort concentré, égal au
-  moment de torsion m_sn ; l'intégrale de v_x, v_y sur la bande ne le voit pas. Dans la dalle, il passe sur une couche de
-  l'ordre de h/2 (plaque épaisse : m_sn s'annule au bord en exp(−√10·x/h)). Désormais :
+- **Près d'un bord libre** (GRUE-16, `efforts.tranchant`). La plaque mince laisse courir, LE LONG DU BORD, un effort concentré égal
+  au moment de torsion m_τν pris dans le repère de ce bord (τ le long, ν en travers) ; l'intégrale de v_x, v_y sur la bande ne le voit
+  pas. Dans la dalle, il passe sur une couche de l'ordre de h/2 (plaque épaisse : la torsion s'annule au bord en exp(−√10·x/h)), que la
+  coupe de la bande traverse tout entière, quel que soit l'angle. Désormais :
 
-      V(s) = ∫ (v_x·u_x + v_y·u_y) dt − (1 − f₁)·m_sn(+b/2) + (1 − f₂)·m_sn(−b/2)
-           = [M(s + δ) − M(s − δ)] ÷ 2δ + f₁·m_sn(+b/2) − f₂·m_sn(−b/2)
-      f = (1 − e^(−√10·x/h)) ÷ (1 − e^(−√10)), 1 au-delà de h ; x : du côté de la bande au bord libre ; f = 0 hors de la dalle
+      V(s) = ∫ (v_x·u_x + v_y·u_y) dt − (1 − f₁)·m_τν(+b/2) + (1 − f₂)·m_τν(−b/2)
+      ∫ (v_x·u_x + v_y·u_y) dt = [M(s + δ) − M(s − δ)] ÷ 2δ + m₁ − m₂         (l'équilibre d'une tranche de bande, δ = une maille)
+      f = (1 − e^(−√10·x/h)) ÷ (1 − e^(−√10)), 1 au-delà de h ; x : du côté de la bande au bord libre, en travers du bord ; f = 0 hors de la dalle
+      m₁, m₂ : m_sn (le repère de la bande) sur un côté qui est dans la dalle, m_τν sur un côté qui est au bord
 
-  Les deux lignes sont le même effort (l'équilibre d'une tranche de bande, δ = une maille). *Effet* : appuis à 0,15 m du bord
+  Pour un bord parallèle à la bande, m_τν = m_sn. *Effet* : appuis à 0,15 m du bord
   (e_y = 0,6) : 90,9 → 113,5 kN, « Conforme » 86 % → « Non conforme » 107 % ; à 0,05 m : 84,1 → 134,5 kN, 80 → 127 % ; dalle
   6,7 × 6,7 × 0,90, appuis à 0,10 m : 167,0 → 317,6 kN, 88 → 167 %. Contre la plaque épaisse, 17 dalles : − 2,4 à + 3,0 % (avant :
   jusqu'à − 49 %). La somme des V d'une coupe entière équilibre les charges à 0,3 % près (avant : il manquait 7 à 84 %).
+- **Un châssis tourné dans une dalle droite** (relecture du 24/12/2026) : le bord n'est pas parallèle à la bande, et prendre m_sn au lieu de
+  m_τν laissait V à d trop bas de 20 à 39 % entre 20 et 45°, un appui à moins de 0,80 m du bord. *Effet* : dalle 8 × 8 × 0,50, châssis 5 × 5 à
+  30°, e_y = 0,19 (appui à 0,05 m du bord) : 171 → 262 kN/m (plaque épaisse du relecteur : 282), « Conforme » 81 % → « Non conforme » 124 %.
+  Contre cette plaque, 232 bandes de 0 à 45°, h 0,50 et 1,00 : − 6 à + 5 %. Une coupe entière inclinée de 0 à 60° équilibre les charges à 4 %.
+- **Une encoche au ras des appuis** (même relecture) : (1) quand le fond maillé de l'encoche tombe sur l'axe de la bande, la torsion se lisait
+  nulle et V à d perdait la moitié — l'état même de GRUE-12, 221 → 451 kN/m pour 445 ; elle se lit maintenant au premier point maillé, au-delà
+  de l'axe s'il le faut ; (2) à un angle rentrant, une plaque mince fait un creux et une pointe qui montent quand la maille s'affine, alors
+  que V (en kN) y passe sans saut : V se lit à une maille (ou h/2) de part et d'autre, et va en ligne droite jusqu'à sa valeur au coin, celle
+  de la section réduite prolongée (`efforts._au_coin`) ; (3) l'échelle béton ÷ largeur maillée ne porte plus que sur l'intégrale : ce qui court
+  au bord ne dépend pas de la largeur. *Effet*, 30 dalles entaillées tirées au hasard, V à d de BX1 contre la plaque épaisse, mailles de 0,20 et
+  0,10 m : − 50 à + 116 % et − 39 à + 176 % → − 13 à + 19 % et − 9 à + 9 %. Dalle 7,5 × 8 × 0,60 en U, fond à 0,20 m de l'axe : « épaissir la dalle »
+  137 % → 59 % (64). *Ce qui reste* : ces ± 15 à 20 % d'une bande entaillée à la maille de 0,20 m ; les moments M(s), eux, gardent au coin un pic
+  de quelques kN·m, du côté sûr (+ 30 % au plus sur M⁻).
 - **La même formule partout, et T14 ne bouge pas.** Le cahier ne donne aucune tolérance à T14 ; la suite le fige au dixième.
   Tirer V des moments PARTOUT aurait déplacé T14 de + 1,1 à + 2,5 % (94,0 → 96,2 kN ; 172,8 → 177,2 en bandes de 1,00 m) — une
   différence de calcul, pas de statique : loin des bords, V de l'annexe A est à + 0,4 % de la plaque épaisse, V tiré des moments
-  à + 2 %. Le module garde donc l'intégrale de l'annexe A (première ligne) quand les bords suivent la grille : à h ou plus d'un
+  à + 2 %. Le module garde donc l'intégrale de l'annexe A quand les bords suivent la grille : à h ou plus d'un
   bord, f = 1 et V est inchangé au chiffre près (T14, T19 sans plot coulé, la dalle type) ; plus près, seuls les deux termes de
   bord s'ajoutent, sans saut (un pied qui s'approche d'un bord ne fait jamais baisser V à d).
 - **Les bords obliques** (GRUE-07). Un bord oblique est maillé en escalier ; les dérivées troisièmes de w n'y convergent pas et
-  V « à d », lu jusqu'au bord, y prenait n'importe quelle valeur. V s'y tire des moments (seconde ligne) à moins d'une demi-maille
+  V « à d », lu jusqu'au bord, y prenait n'importe quelle valeur. V s'y tire des moments (l'équilibre d'une tranche) à moins d'une demi-maille
   d'un bord oblique, de l'intégrale au-delà d'une maille et demie, sans saut ; au bout d'une bande sur un bord oblique, il descend
   en ligne droite à 0, sa valeur au bord libre, sur deux mailles. *Effet* : la dalle 8,0 × 7,4 du constat, tournée de 45° avec son
   châssis : 160,1 → 82,3 kN dans BY1 (80,3 droite), « Non conforme » 151 % → « Conforme » 79 % (77 % droite). Dalles tournées au
@@ -601,8 +616,21 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
   conforme » 115 et 133 % → « Conforme » ; 0,50 m, 2,00 × 2,00 × 0,35, 150/300/1200/300 : 236 et 266 → 129 et 130 (128). Dalle type, plots
   coulés (T14) : 199,6 / −169,0 → 117,8 / −143,7 kN·m/m ; T19, zones rouges du bas 1,28 → 0,32 m². Angle rentrant d'une dalle en L :
   258 et 311 → 199 et 205 (198).
+- *Un châssis tourné* : la relecture tenait cette lecture pour 34 à 52 % trop sévère à 45°. Elle comparait aux appuis de β = 0 ; à 45°, chaque
+  appui est à 1,66 m du bord et non à 2,70 m. Sa plaque épaisse, les appuis à leur vraie place, donne 372, 240, 365 (30°) et 158 kN·m/m là où le
+  module lit 325 à 356, 177 à 195, 337 à 365 et 137 : rien n'est trop sévère, et rien ne change.
 - *Ce qui reste* : un plot dont le bord tombe entre deux lignes de la grille est maillé à une demi-maille près : m au nu varie de
   ± 15 % entre 0,20 et 0,10 m (moins de 3 % quand les bords suivent la grille). M(s) et V à d des bandes, eux, ne changent pas.
+
+**V à d SCIA d'une note d'avant (`scia.v_a_relire`)**
+
+- Un V à d recopié de SCIA remplace celui du module. Dans une note d'avant le 24/12/2026 à platine tournée (45°, octogone), il a été lu depuis la
+  pointe de la platine, à la place que donnait l'ancienne aide : rouverte, la note disait « Conforme » 92 % sans un mot, alors que le nu corrigé
+  donne « Non conforme » 104 %. Ce V ne sert plus ; l'écran et la note disent de le relire « à la place que donne « Dans SCIA » ». Un V tapé
+  aujourd'hui garde le nu d'où il se lit (`scia.nu`). Une surface d'appui parallèle aux bandes, un plot : rien ne change.
+
+**Le tableau des bandes de la note** : M et M par mètre de béton se lisent au même endroit, celui du dessin de M(s) — le plus fort par mètre. Devant
+une encoche, le plus grand M (là où la bande est entière) était écrit à côté du plus grand M par mètre (là où elle est réduite).
 
 **Une bande que le contour coupe (GRUE-13, `geometrie.bandes_integration`)**
 
@@ -660,6 +688,9 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
 - **Une note « À compléter » n'est jamais reprise en silence** (GRUE-03) : quand la page reprise est « À compléter » ou au calcul
   impossible et ne porte aucune réserve, une réserve générale « note de sol à compléter » — la garde de toute la classe, y compris des
   pages déjà enregistrées. Assise en cote au-dessus du terrain d'un sondage : « Conforme » 51 % → « À vérifier ».
+- **Une page reprise AVANT le 24/12/2026 dont un sondage n'a pas de k** (il s'arrête au-dessus de l'assise, sa pression nette est nulle) sortait de
+  la note de sol en « Consultation », sans réserve : sa ligne « CPT02 · k non calculable · — » donne maintenant « k non calculable pour CPT02 »,
+  et la fondation est « À vérifier », sans qu'il faille reprendre la note de sol.
 
 **σ sans C2, quand la dalle se soulève (GRUE-08, `verification.sans_c2`)**
 

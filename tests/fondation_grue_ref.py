@@ -496,26 +496,33 @@ def _rot_moments(M, u):
 
 # ---------------------------------------------------------------- bords de la dalle (corrections du 24/12/2026)
 def coupe_bande(contour, p0, u, L, b, s):
-    """Beton sous une bande d'axe p0 + s.u et de largeur b, pour chaque abscisse s : (largeur de beton, t1, t2, x1, x2). La
-    droite perpendiculaire a l'axe est coupee par chaque cote du contour ; entre deux coupures (1re-2e, 3e-4e...) il y a du
-    beton. t1, t2 : ou il commence et finit dans la bande ; x1 (x2) : distance du bord +b/2 (-b/2) de la bande au bord libre
-    le plus proche, 0 s'il est hors de la dalle. Dalle de 6,60 m, bande de 1,00 m a 0,30 m du bord : 0,80 m de beton."""
+    """Beton sous une bande d'axe p0 + s.u et de largeur b, pour chaque abscisse s : (largeur de beton, t1, t2, x1, x2, tx1, ty1, tx2,
+    ty2). La droite perpendiculaire a l'axe est coupee par chaque cote du contour ; entre deux coupures (1re-2e, 3e-4e...) il y a du
+    beton. t1, t2 : ou il commence et finit dans la bande ; x1 (x2) : distance, en travers du bord, du cote +b/2 (-b/2) de la bande
+    au bord libre le plus proche que la coupe traverse, 0 s'il est hors de la dalle ; (tx, ty) : la direction de ce bord, dans le sens
+    de u. Dalle de 6,60 m, bande de 1,00 m a 0,30 m du bord : 0,80 m de beton."""
     n = np.array([-u[1], u[0]])
-    out = np.zeros((len(s), 5))
+    out = np.zeros((len(s), 9))
     for i, si in enumerate(s):
         p = np.asarray(p0) + min(max(si, 1e-6), L - 1e-6)*u
         ts = []
         for q, r in zip(contour, list(contour[1:]) + [contour[0]]):
             aq, ar = (np.asarray(q, float) - p) @ u, (np.asarray(r, float) - p) @ u      # de part et d'autre de la coupe
             if (aq > 0) != (ar > 0):
-                ts.append((np.asarray(q, float) - p) @ n + aq/(aq - ar)*((np.asarray(r, float) - np.asarray(q, float)) @ n))
+                e = np.asarray(r, float) - np.asarray(q, float)
+                ts.append(((np.asarray(q, float) - p) @ n + aq/(aq - ar)*(e @ n), tuple(e/np.hypot(*e)*np.sign(e @ u))))
         ts.sort()
+        murs = [(A, B) for A, B in zip(ts[0::2], ts[1::2])]
+        ts = [t for t, _ in ts]
         dedans = [(max(A, -b/2), min(B, b/2)) for A, B in zip(ts[0::2], ts[1::2]) if min(B, b/2) > max(A, -b/2) + 1e-9]
         if dedans:
             out[i, 0] = sum(B - A for A, B in dedans)
             out[i, 1], out[i, 2] = dedans[0][0], dedans[-1][1]
-        for j, t in ((3, b/2), (4, -b/2)):
-            out[i, j] = max([min(t - A, B - t) for A, B in zip(ts[0::2], ts[1::2]) if A < t < B] + [0.0])
+            bouts = {5: [B for A, B in murs if min(B[0], b/2) > max(A[0], -b/2) + 1e-9][-1], 7: [A for A, B in murs if min(B[0], b/2) > max(A[0], -b/2) + 1e-9][0]}
+        for j, k, t in ((3, 5, b/2), (4, 7, -b/2)):
+            pres = [(abs(t - tb)*abs(np.dot(e, u)), e) for A, B in murs if A[0] < t < B[0] for tb, e in (A, B)]
+            out[i, j] = min(x for x, _ in pres) if pres else 0.0
+            out[i, k:k + 2] = min(pres)[1] if pres else bouts[k][1] if dedans else u
     return out.T
 
 
@@ -542,7 +549,7 @@ def _dist(P, q, r):
 def bord_et_maille(contour, d, p0, u, L, b, s, coupe, zones):
     """Ce que la grille change pres d'un bord : (echelle, c1, c2, part, bouts).
     echelle : beton / largeur maillee sous la bande, en moyenne glissante sur 2,5 mailles de chaque cote (bord maille a une
-    demi-maille pres) ; c1, c2 : ou m_sn se lit pour chaque bord de la bande, au premier point maille en rentrant vers l'axe ;
+    demi-maille pres) ; c1, c2 : ou la torsion se lit pour chaque bord de la bande, au premier point maille en rentrant dans la bande ;
     part : 1 a moins d'une demi-maille d'un bord oblique, 0 au-dela d'une et demie (V se tire alors des moments : pres d'un bord maille en
     escalier les derivees troisiemes ne convergent pas) ; bouts : longueurs de bande, a chaque extremite sur un bord oblique, ou
     V descend a 0 (deux mailles, sans depasser le nu interieur du premier pied)."""
@@ -562,7 +569,7 @@ def bord_et_maille(contour, d, p0, u, L, b, s, coupe, zones):
         ci = np.array(bord, float)
         for i in range(len(s)):
             for r in np.linspace(1e-6, 1.5*a, 13):        # (1e-6 : un bord exactement sur celui d'un element est dedans)
-                t = bord[i] - sg*min(r, max(sg*bord[i], 0.0))
+                t = bord[i] - sg*min(r, max(sg*bord[i] + b/2, 0.0))
                 P = np.asarray(p0) + s[i]*u + t*n
                 if _interp(d, un, [P[0]], [P[1]])[0] > 0.5:
                     ci[i] = t
@@ -580,21 +587,27 @@ def bord_et_maille(contour, d, p0, u, L, b, s, coupe, zones):
     return ech, c[0], c[1], part, bouts
 
 
-def tranchant_bande(d, V, mun, Mi, p0, u, L, b, s, d_v, f1, f2, grille):
-    """Effort tranchant d'une bande. Une plaque mince laisse passer, au bord libre, un effort concentre egal au moment de torsion
-    m_sn ; l'integrale des vx, vy ne le voit pas (dalle de 6,70 x 6,70 x 0,90, pieds a 0,10 m du bord : 167 kN lus, 325 en
-    plaque epaisse). V = integrale - (1 - f1).m_sn(+b/2) + (1 - f2).m_sn(-b/2) ; pres d'un bord oblique, l'integrale vient des
-    moments : [M(s + dl) - M(s - dl)]/(2 dl) + m_sn(+b/2) - m_sn(-b/2), dl = une maille, au plus d."""
+def tranchant_bande(d, V, M, mun, Mi, p0, u, L, b, s, d_v, f1, f2, grille, coupe, coins):
+    """Effort tranchant d'une bande. Une plaque mince laisse courir, le long d'un bord libre, un effort concentre egal au moment de
+    torsion m_tn (t le long du bord, n en travers) ; l'integrale des vx, vy ne le voit pas (dalle de 6,70 x 6,70 x 0,90, pieds a 0,10 m
+    du bord : 167 kN lus, 325 en plaque epaisse). La coupe de la bande traverse la couche ou il passe, quel que soit l'angle :
+    V = integrale - (1 - f1).m_tn(+b/2) + (1 - f2).m_tn(-b/2) ; pres d'un bord oblique, l'integrale vient des moments :
+    [M(s + dl) - M(s - dl)]/(2 dl) + m(+b/2) - m(-b/2), dl = une maille, au plus d ; m : m_sn dans la dalle, m_tn au bord.
+    Chassis tourne de 30 deg, pied a 0,05 m du bord : 171 kN/m avec m_sn, 266 avec m_tn, 282 en plaque epaisse."""
     ech, c1, c2, part, bouts = grille
     n = np.array([-u[1], u[0]])
-    lu = lambda c: _interp(d, mun, p0[0] + s*u[0] + c*n[0], p0[1] + s*u[1] + c*n[1])
-    m1, m2 = lu(c1), lu(c2)
+    m, bord = [], []
+    for c, x, t in ((c1, coupe[3], coupe[5:7]), (c2, coupe[4], coupe[7:9])):
+        X, Y = p0[0] + s*u[0] + c*n[0], p0[1] + s*u[1] + c*n[1]
+        mx, my, mxy = (_interp(d, M[:, k], X, Y) for k in range(3))
+        bord.append(-t[0]*t[1]*mx + t[0]*t[1]*my + (t[0]**2 - t[1]**2)*mxy)            # t.M.n, n = (-ty, tx)
+        m.append(np.where(x > 0, _interp(d, mun, X, Y), bord[-1]))
     Vi = integrer_bande(d, V[:, 0]*u[0] + V[:, 1]*u[1], p0, u, -b/2, b/2, s)
     if part.max() > 0:
         k = max(1, min(4, int(d_v/(s[1] - s[0]) + 1e-9)))
         i = np.arange(len(s)); g, dr = np.maximum(i - k, 0), np.minimum(i + k, len(s) - 1)
-        Vi = (1 - part)*Vi + part*((Mi[dr] - Mi[g])/(s[dr] - s[g]) + m1 - m2)
-    Vi = (Vi - (1 - f1)*m1 + (1 - f2)*m2)*ech
+        Vi = (1 - part)*Vi + part*((Mi[dr] - Mi[g])/(s[dr] - s[g]) + m[0] - m[1])
+    Vi = au_coin(s, Vi*ech - (1 - f1)*bord[0] + (1 - f2)*bord[1], coins)
     if bouts[0] > 0:
         z = s < bouts[0]
         Vi[z] = np.interp(bouts[0], s, Vi)*s[z]/bouts[0]
@@ -602,6 +615,42 @@ def tranchant_bande(d, V, mun, Mi, p0, u, L, b, s, d_v, f1, f2, grille):
         z = s > L - bouts[1]
         Vi[z] = np.interp(L - bouts[1], s, Vi)*np.maximum(L - s[z], 0.0)/bouts[1]
     return Vi
+
+
+def coins_sous_la_bande(contour, d, h, p0, u, L, b, s, beton):
+    """Les angles rentrants du contour sous une bande : [(s du coin, demi-longueur w, sens)]. w = une maille, ou h/2 ; sens = +1 si le
+    beton se retrecit apres le coin, -1 avant, 0 s'il ne change pas (coin hors de la bande)."""
+    a, n = max(d.a, d.b), np.array([-u[1], u[0]])
+    P = [np.asarray(q, float) for q in contour]
+    aire2 = sum(p[0]*q[1] - q[0]*p[1] for p, q in zip(P, P[1:] + P[:1]))
+    out, w = [], max(a, h/2)
+    for i, q in enumerate(P):
+        e, f = q - P[i - 1], P[(i + 1) % len(P)] - q
+        if (e[0]*f[1] - e[1]*f[0])*np.sign(aire2) >= -1e-9:
+            continue
+        sc, tc = (q - p0) @ u, (q - p0) @ n
+        if abs(tc) < b/2 + a/2 and -w < sc < L + w:
+            db = np.interp(min(max(sc + w, 0), L), s, beton) - np.interp(min(max(sc - w, 0), L), s, beton)
+            out.append((float(sc), w, 0 if abs(tc) > b/2 or abs(db) < 1e-6 else int(-np.sign(db))))
+    return sorted(out)
+
+
+def au_coin(s, V, coins):
+    """V (kN) passe sans saut un angle rentrant ; une plaque mince en fait un creux et une pointe qui montent quand la maille s'affine.
+    Entre deux lectures a w du coin : deux droites jusqu'a la valeur au coin, prolongee du cote de la section reduite si V y monte."""
+    out = np.array(V, float)
+    v = lambda x: float(np.interp(min(max(x, s[0]), s[-1]), s, V))
+    for i, (sc, w, sens) in enumerate(coins):
+        a0 = max([s[0], sc - w] + [q + r/2 for q, r, _ in coins[:i] if q + r > sc - w])
+        a1 = min([s[-1], sc + w] + [q - r/2 for q, r, _ in coins[i + 1:] if q - r < sc + w])
+        if sens == 0:
+            vc = v(a0) + (v(a1) - v(a0))*(min(max(sc, a0), a1) - a0)/(a1 - a0)
+        else:
+            pres, loin = (v(a1), v(a1 + w)) if sens > 0 else (v(a0), v(a0 - w))
+            vc = 2*pres - loin if pres*loin > 0 and abs(pres) > abs(loin) else pres
+        for j in np.flatnonzero((s > a0) & (s < a1)):
+            out[j] = v(a0) + (vc - v(a0))*(s[j] - a0)/(sc - a0) if s[j] <= sc else vc + (v(a1) - vc)*(s[j] - sc)/(a1 - sc)
+    return out
 
 
 class AuPoint:
@@ -755,7 +804,8 @@ def efforts(contour, h, k_liste, chassis, plaque, R_jeux, centre=None, beta=0.0,
             coupe = coupe_bande(contour, p0, u, L, largeur, s)
             porte = coupe[0] >= largeur/4 - 1e-9          # (assez de beton pour y lire un effort par metre)
             bord = (coupe[0], porte, part_torsion(coupe[3], h), part_torsion(coupe[4], h),
-                    bord_et_maille(contour, d, p0, u, L, largeur, s, coupe, inter))
+                    bord_et_maille(contour, d, p0, u, L, largeur, s, coupe, inter), coupe,
+                    coins_sous_la_bande(contour, d, h, p0, u, L, largeur, s, coupe[0]))
             geo.append((bd, p0, u, s, ok_v & porte, dans_pl, L, bord))
         nnx, nny = d.nx + 1, d.ny + 1
         au_point = AuPoint(contour, d, coules)
@@ -777,10 +827,10 @@ def efforts(contour, h, k_liste, chassis, plaque, R_jeux, centre=None, beta=0.0,
         noms = noms_cas(m["cas"])
         for ic, sl in enumerate(sol):
             M, V = champs_noeuds(d, sl["x"])
-            for rb, (bd, p0, u, s, ok_v, dans_pl, L, (beton, porte, f1, f2, grille)) in zip(res["bandes"], geo):
+            for rb, (bd, p0, u, s, ok_v, dans_pl, L, (beton, porte, f1, f2, grille, coupe, coins)) in zip(res["bandes"], geo):
                 muu, mnn, mun = _rot_moments(M, u)
                 Mi = integrer_bande(d, muu, p0, u, -bd["largeur"]/2, bd["largeur"]/2, s)
-                Vi = tranchant_bande(d, V, mun, Mi, p0, u, L, bd["largeur"], s, d_v, f1, f2, grille)
+                Vi = tranchant_bande(d, V, M, mun, Mi, p0, u, L, bd["largeur"], s, d_v, f1, f2, grille, coupe, coins)
                 Mi = Mi*grille[0]
                 rb["Mmax"] = np.maximum(rb["Mmax"], Mi); rb["Mmin"] = np.minimum(rb["Mmin"], Mi)
                 rb["Vabs"] = np.maximum(rb["Vabs"], np.abs(Vi))

@@ -143,6 +143,12 @@ def reserves_sol(el: Dict) -> List[str]:
         out = [str(t) for t in page.get("messages") or [] if any(m in str(t) for m in MOTS_RESERVE)]
     if not out and page.get("niveau") in ("c", "x"):
         out = ["note de sol à compléter"]
+    # (avant le 24/12/2026, une page dont un sondage n'a pas de k — il s'arrête au-dessus de l'assise, sa pression nette est nulle — sortait
+    #  « Consultation », sans réserve : sa ligne le dit, « k non calculable », « — »)
+    if not out and "B" not in page:
+        sans = [str(li[0]) for b in page.get("blocs") or [] if isinstance(b, dict) for li in b.get("lignes") or []
+                if isinstance(li, (list, tuple)) and len(li) > 2 and str(li[2]).strip() == "—" and "non calculable" in str(li[1])]
+        out = [f"k non calculable pour {et(dict.fromkeys(sans))}"] if sans else []
     return out + _semelle_reprise(el, page)
 
 

@@ -421,6 +421,7 @@ def _ecrire_scia(el: Dict, ch: List[str], valeur) -> Optional[str]:
         for c in PR.CHAMPS_SCIA:
             sc[c] = None
         sc["sigma"] = {}
+        sc.pop("nu", None)
         message = "Valeurs SCIA de l'ancien modèle effacées : ressaisir les autres"
     if ch == ["sym"]:
         # (la case « x = y » cochée comme le module la coche de lui-même : elle reste automatique — réécrire la case
@@ -429,6 +430,10 @@ def _ecrire_scia(el: Dict, ch: List[str], valeur) -> Optional[str]:
         sc["sym"] = None if v == SC.symetrique(el) else v
     elif len(ch) == 1 and ch[0] in PR.CHAMPS_SCIA:
         sc[ch[0]] = None if vide else _nombre(valeur, "la valeur SCIA")
+        if ch[0] in ("bx_v", "by_v"):                           # (V à d est lié à la place où il se lit : ``scia.v_a_relire``)
+            nu = {c: v for c, v in {**(sc.get("nu") or {}), ch[0]: None if vide else SC.nu_de_v(el)}.items() if v}
+            sc.pop("nu", None)
+            sc.update({"nu": nu} if nu else {})
     elif len(ch) == 2 and ch[0] == "sigma":
         if vide:
             sc["sigma"].pop(ch[1], None)

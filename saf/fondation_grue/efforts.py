@@ -159,16 +159,18 @@ def lecture_v(s: np.ndarray, charge: Sequence[Tuple[float, float]], d_v: float) 
 def beton_de_bande(contour: Sequence, p0, u, L: float, b: float, s: np.ndarray) -> Dict[str, np.ndarray]:
     """Le BÉTON sous une bande, à chaque abscisse s, le long de sa normale n = (−u_y, u_x) : {"beton" (sa largeur, m), "t1", "t2"
     (où il commence et où il finit, m depuis l'axe), "x1", "x2" (la distance du côté +b/2, du côté −b/2 au bord libre le plus
-    proche, comptée le long de la normale ; 0 : ce côté est hors de la dalle), "porte" (assez de béton pour y lire un effort par
+    proche de ceux que la coupe traverse, perpendiculairement à lui ; 0 : ce côté est hors de la dalle), "pente1", "pente2" (celle de
+    ce bord sur l'axe de la bande, dt/ds : 0 pour un bord parallèle), "porte" (assez de béton pour y lire un effort par
     mètre : le quart de la bande — l'axe est dans la dalle, il ne manque qu'à la pointe d'un angle aigu)}. La largeur qui
     RÉSISTE est celle du béton (EN 1992-1-1 § 6.2.2), jamais celle d'une bande qui déborde (audit du 24/12/2026, GRUE-12)."""
     x = np.clip(np.asarray(s, float), 1e-6, L - 1e-6)
     q = [((c[0] - p0[0]) * u[0] + (c[1] - p0[1]) * u[1], -(c[0] - p0[0]) * u[1] + (c[1] - p0[1]) * u[0]) for c in contour]
-    coupes = [np.where((sa > x) != (sb > x), ta + (x - sa) * (tb - ta) / (sb - sa), np.nan)
-              for (sa, ta), (sb, tb) in zip(q, q[1:] + q[:1]) if abs(sb - sa) > 1e-12]
-    T = np.sort(np.array(coupes), axis=0)                 # (les NaN à la fin ; un contour fermé est coupé un nombre pair de fois)
+    bords = [(sa, ta, sb, (tb - ta) / (sb - sa)) for (sa, ta), (sb, tb) in zip(q, q[1:] + q[:1]) if abs(sb - sa) > 1e-12]
+    coupes = np.array([np.where((sa > x) != (sb > x), ta + (x - sa) * pente, np.nan) for sa, ta, sb, pente in bords])
+    rang = np.argsort(coupes, axis=0)                     # (les NaN à la fin ; un contour fermé est coupé un nombre pair de fois)
+    T, P = np.take_along_axis(coupes, rang, 0), np.array([pente for *_, pente in bords])[rang]
     k = 2 * (len(T) // 2)
-    A, B = T[0:k:2], T[1:k:2]                             # les morceaux de béton [A, B] le long de la normale
+    A, B, PA, PB = T[0:k:2], T[1:k:2], P[0:k:2], P[1:k:2]  # les morceaux de béton [A, B] le long de la normale, la pente de leurs bords
     a, z = np.maximum(A, -b / 2), np.minimum(B, b / 2)
     il_y_en_a = z > a + 1e-9
     rien = ~il_y_en_a.any(axis=0)
@@ -176,9 +178,13 @@ def beton_de_bande(contour: Sequence, p0, u, L: float, b: float, s: np.ndarray) 
     beton = np.where(np.abs(beton - b) < 1e-9, b, beton)  # (toute la bande : sa largeur, au bit près)
     out = {"beton": beton, "porte": beton >= b / 4 - 1e-9, "t1": np.where(rien, 0.0, np.where(il_y_en_a, a, np.inf).min(axis=0)),
            "t2": np.where(rien, 0.0, np.where(il_y_en_a, z, -np.inf).max(axis=0))}
-    for cle, t in (("x1", b / 2), ("x2", -b / 2)):
+    ici = np.arange(len(x))
+    for i, t, bout, hors in ((1, b / 2, PB, np.where(il_y_en_a, z, -np.inf).argmax(axis=0)), (2, -b / 2, PA, np.where(il_y_en_a, a, np.inf).argmin(axis=0))):
         dans = (A < t) & (t < B)
-        out[cle] = np.where(dans, np.minimum(t - A, B - t), 0.0).max(axis=0)
+        xa, xb = np.where(dans, (t - A) / np.hypot(1.0, PA), 0.0), np.where(dans, (B - t) / np.hypot(1.0, PB), 0.0)
+        j, la = dans.argmax(axis=0), dans.any(axis=0)
+        out[f"x{i}"] = np.minimum(xa, xb).max(axis=0)
+        out[f"pente{i}"] = np.where(la, np.where(xa < xb, PA, PB)[j, ici], np.where(rien, 0.0, bout[hors, ici]))
     return out
 
 
@@ -225,12 +231,16 @@ def sur_la_maille(modele: Dict, d, geo: List[Dict]) -> List[Dict]:
         "echelle" : la largeur de béton ÷ celle des éléments gardés sous la bande, en moyenne sur 2,5 mailles de part et d'autre (un
                     bord hors de la grille est maillé à une demi-maille près : l'effort par mètre est celui des éléments, la
                     largeur celle du béton) ;
-        "c1", "c2": où m_sn se lit pour le côté +b/2, pour le côté −b/2 (m depuis l'axe) : sur le côté, ou au premier point maillé
-                    en rentrant vers l'axe quand il est hors des éléments (donc au bord, pour une bande qui déborde) ;
+        "c1", "c2": où la torsion se lit pour le côté +b/2, pour le côté −b/2 (m depuis l'axe) : sur le côté, ou au premier point
+                    maillé en rentrant dans la bande quand il est hors des éléments (donc au bord, pour une bande qui déborde ; au-delà
+                    de l'axe quand le bord maillé y tombe : le fond d'une encoche à quelques centimètres des appuis) ;
         "part"    : la part de V qui se tire des MOMENTS près d'un bord OBLIQUE, maillé en escalier : les dérivées troisièmes de w
                     n'y convergent pas. 1 à moins d'une demi-maille du bord, 0 au-delà d'une maille et demie, sans saut ;
         "bouts"   : (au début, à la fin) la longueur où V descend en ligne droite à 0, sa valeur au bord libre, quand la bande
-                    finit sur un bord oblique : deux mailles, jamais au-delà du nu intérieur du premier pied."""
+                    finit sur un bord oblique : deux mailles, jamais au-delà du nu intérieur du premier pied ;
+        "coins"   : [(s, demi-longueur, sens)] des angles RENTRANTS sous la bande (le bout d'une encoche), où ``_au_coin`` lit V :
+                    la demi-longueur est une maille, ou h/2 ; sens : +1 si la section se réduit après le coin, −1 avant, 0 si elle
+                    ne change pas."""
     c = modele["contour"]
     obliques = [(np.asarray(p, float), np.asarray(q, float)) for p, q in zip(c, list(c[1:]) + [c[0]])
                 if abs(p[0] - q[0]) > 1e-9 and abs(p[1] - q[1]) > 1e-9]
@@ -243,7 +253,7 @@ def sur_la_maille(modele: Dict, d, geo: List[Dict]) -> List[Dict]:
         n = np.array([-u[1], u[0]])
         cotes = []
         for signe, bord in ((1.0, g["t2"]), (-1.0, g["t1"])):
-            T = bord[:, None] - signe * np.minimum(rentre[None, :], np.maximum(signe * bord, 0.0)[:, None])
+            T = bord[:, None] - signe * np.minimum(rentre[None, :], np.maximum(signe * bord + b / 2, 0.0)[:, None])
             dans = _interp(d, un, p0[0] + s[:, None] * u[0] + T * n[0], p0[1] + s[:, None] * u[1] + T * n[1]) > 0.5
             cotes.append(np.where(dans.any(axis=1), T[np.arange(len(s)), dans.argmax(axis=1)], bord))
         ech, part, bouts = np.ones(len(s)), np.zeros(len(s)), [0.0, 0.0]
@@ -261,7 +271,13 @@ def sur_la_maille(modele: Dict, d, geo: List[Dict]) -> List[Dict]:
             for i, (bout, nu) in enumerate(zip((p0, p0 + L * u), nus)):
                 if min(float(_distance(bout[None, :], p, q)[0]) for p, q in obliques) < 1e-6:
                     bouts[i] = max(0.0, min(BOUT * a, nu))
-        out.append(dict(g, echelle=ech, part=part, bouts=tuple(bouts), c1=cotes[0], c2=cotes[1]))
+        coins, w = [], max(a, modele["h"] / 2)
+        for q in angles_rentrants(c):
+            sq, tq = float((np.asarray(q) - p0) @ u), float((np.asarray(q) - p0) @ n)
+            if abs(tq) < b / 2 + a / 2 and -w < sq < L + w:
+                avant, apres = (float(np.interp(np.clip(sq + e, 0.0, L), s, g["beton"])) for e in (-w, w))
+                coins.append((sq, w, 0 if abs(tq) > b / 2 or abs(apres - avant) < 1e-6 else 1 if apres < avant else -1))
+        out.append(dict(g, echelle=ech, part=part, bouts=tuple(bouts), c1=cotes[0], c2=cotes[1], coins=sorted(coins)))
     return out
 
 
@@ -272,32 +288,67 @@ def _distance(P: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.hypot(*(P - (a + t[:, None] * e)).T)
 
 
-def tranchant(d, V: np.ndarray, g: Dict, mun: np.ndarray, Mi: np.ndarray) -> np.ndarray:
+def tranchant(d, V: np.ndarray, M: np.ndarray, g: Dict, mun: np.ndarray, Mi: np.ndarray) -> np.ndarray:
     """V(s) d'une bande (kN, sur son béton), avec son signe : l'intégrale de l'effort de la plaque mince sur la largeur (annexe A),
-    moins ce que la plaque mince concentre au bord libre. Elle y laisse passer un effort égal au moment de torsion m_sn, que
-    l'intégrale ne voit pas ; dans la dalle il passe sur une couche de l'ordre de h/2 (``torsion_passee`` : f) :
+    moins ce que la plaque mince concentre au bord libre. Elle y laisse courir, LE LONG DU BORD, un effort égal au moment de torsion
+    m_τν pris dans le repère de ce bord (τ le long, ν en travers), que l'intégrale ne voit pas ; dans la dalle il passe sur une couche
+    de l'ordre de h/2 (``torsion_passee`` : f), que la coupe traverse tout entière, quel que soit l'angle du bord et de la bande :
 
-        V(s) = ∫ (vx·ux + vy·uy) dt − (1 − f₁)·m_sn(+b/2) + (1 − f₂)·m_sn(−b/2)
-             = [M(s + δ) − M(s − δ)] ÷ 2δ + f₁·m_sn(+b/2) − f₂·m_sn(−b/2)
+        V(s) = ∫ (vx·ux + vy·uy) dt − (1 − f₁)·m_τν(+b/2) + (1 − f₂)·m_τν(−b/2)
+             = [M(s + δ) − M(s − δ)] ÷ 2δ + m₁ − m₂ − (1 − f₁)·m_τν(+b/2) + (1 − f₂)·m_τν(−b/2)
 
-    Les deux lignes sont le même effort (l'équilibre d'une tranche de la bande) : la première quand les bords suivent la grille —
-    à h ou plus d'un bord, V est celui de l'annexe A, inchangé —, la seconde près d'un bord oblique (``g["part"]``), où les
-    dérivées troisièmes ne convergent pas ; δ : une maille (d si d est plus petit : la différence ne mord pas sur la zone chargée).
-    Hors de la dalle, f = 0. Une coupe entière partagée en bandes équilibre la statique : le terme d'un côté commun s'annule entre
-    les deux bandes (audit du 24/12/2026, GRUE-07, GRUE-12 et GRUE-16)."""
+    m₁, m₂ : la torsion m_sn dans le repère de la bande sur un côté qui est dans la dalle, m_τν sur un côté qui est au bord. Pour un bord
+    parallèle à la bande, m_τν = m_sn. Les deux lignes sont le même effort (l'équilibre d'une tranche de la bande) : la première quand
+    les bords suivent la grille — à h ou plus d'un bord, V est celui de l'annexe A, inchangé —, la seconde près d'un bord oblique
+    (``g["part"]``), où les dérivées troisièmes ne convergent pas ; δ : une maille (d si d est plus petit : la différence ne mord pas
+    sur la zone chargée). L'échelle béton ÷ maille ne porte que sur l'intégrale : ce qui court au bord ne dépend pas de la largeur.
+    Une coupe entière partagée en bandes équilibre la statique : le terme d'un côté commun s'annule entre les deux bandes (audit du
+    24/12/2026, GRUE-07, GRUE-12, GRUE-16 ; relecture : le bord traversé de biais, l'encoche)."""
     u, p0, b, s, part = g["u"], g["p0"], g["bande"]["largeur"], g["s"], g["part"]
     n = np.array([-u[1], u[0]])
-    m1, m2 = (_interp(d, mun, p0[0] + s * u[0] + t * n[0], p0[1] + s * u[1] + t * n[1]) for t in (g["c1"], g["c2"]))
+    m, bord = [], []
+    for i in ("1", "2"):
+        X, Y = (p0[k] + s * u[k] + g["c" + i] * n[k] for k in (0, 1))
+        m.append(_interp(d, mun, X, Y))
+        bord.append(_torsion_au_bord(d, M, u, g["pente" + i], X, Y, m[-1]))
+        m[-1] = np.where(g["x" + i] > 0, m[-1], bord[-1])
     Vi = integrer_bande(d, V[:, 0] * u[0] + V[:, 1] * u[1], p0, u, -b / 2, b / 2, s)
     if (part > 0).any() and len(s) > 2:
         k = max(1, min(int(round(1.0 / PAS_S)), int(g["d_v"] / (s[1] - s[0]) + 1e-9)))
         i1, i2 = np.maximum(np.arange(len(s)) - k, 0), np.minimum(np.arange(len(s)) + k, len(s) - 1)
-        Vi = (1.0 - part) * Vi + part * ((Mi[i2] - Mi[i1]) / (s[i2] - s[i1]) + m1 - m2)
-    Vi = (Vi - (1.0 - g["f1"]) * m1 + (1.0 - g["f2"]) * m2) * g["echelle"]
+        Vi = (1.0 - part) * Vi + part * ((Mi[i2] - Mi[i1]) / (s[i2] - s[i1]) + m[0] - m[1])
+    Vi = _au_coin(s, Vi * g["echelle"] - (1.0 - g["f1"]) * bord[0] + (1.0 - g["f2"]) * bord[1], g["coins"])
     for l, x in zip(g["bouts"], (s, g["L"] - s)):            # (V est nul au bord libre où la bande finit)
         if l > 0:
             Vi = np.where(x < l, np.interp(l if x is s else g["L"] - l, s, Vi) * np.maximum(x, 0.0) / l, Vi)
     return Vi
+
+
+def _torsion_au_bord(d, M: np.ndarray, u, pente: np.ndarray, X: np.ndarray, Y: np.ndarray, msn: np.ndarray) -> np.ndarray:
+    """m_τν aux points (X, Y), dans le repère du bord de pente ``pente`` sur l'axe u de la bande ; ``msn`` pour un bord parallèle."""
+    biais = np.abs(pente) > 1e-9
+    if not biais.any():
+        return msn
+    r = np.hypot(1.0, pente)
+    c, s_ = (u[0] - pente * u[1]) / r, (u[1] + pente * u[0]) / r
+    mx, my, mxy = (_interp(d, M[:, k], X, Y) for k in range(3))
+    return np.where(biais, (my - mx) * c * s_ + mxy * (c * c - s_ * s_), msn)
+
+
+def _au_coin(s: np.ndarray, Vi: np.ndarray, coins: Sequence) -> np.ndarray:
+    """V près d'un angle rentrant. Dans la dalle, V (en kN) y passe sans saut, et la section se réduit d'un coup : l'effort par mètre y
+    est le plus fort. Une plaque mince en fait un pic qui monte sans fin quand la maille s'affine (un creux d'un côté, une pointe de
+    l'autre). V se lit donc à une demi-longueur w du coin, de part et d'autre, et va en ligne droite jusqu'à sa valeur au coin : celle de
+    la section RÉDUITE, prolongée jusqu'à lui si elle y monte ; la droite entre les deux lectures si la section ne change pas."""
+    out = Vi.copy()
+    for i, (sc, w, sens) in enumerate(coins):
+        a0 = max(s[0], sc - w, *(q + r / 2 for q, r, _ in coins[:i] if q + r > sc - w))
+        a1 = min(s[-1], sc + w, *(q - r / 2 for q, r, _ in coins[i + 1:] if q - r < sc + w))
+        v0, v1 = np.interp([a0, a1], s, Vi)
+        pres, loin = (v1, float(np.interp(min(s[-1], a1 + w), s, Vi))) if sens > 0 else (v0, float(np.interp(max(s[0], a0 - w), s, Vi)))
+        vc = pres + (pres - loin if abs(pres) > abs(loin) and pres * loin > 0 else 0.0) if sens else np.interp(sc, [a0, a1], [v0, v1])
+        out = np.where((s > a0) & (s < a1), np.interp(s, [a0, sc, a1], [v0, vc, v1]), out)
+    return out
 
 
 def angles_rentrants(contour: Sequence) -> List[Tuple[float, float]]:
@@ -439,10 +490,11 @@ def enveloppe(modele: Dict, resultats: Sequence[Dict], d_v: float) -> Optional[D
            positif avant un pied, négatif après), "Vabs" (kN : max(Vmax, −Vmin), l'enveloppe de |V|),
            "ok_v", "dans_plot", "charge", "largeur", "p0", "u", "L", "pieds" ; "beton" (la largeur de BÉTON sous la bande, m),
            "porte", "t1", "t2" (``beton_de_bande``) ; "M_plus", "M_moins" (hors des plots coulés : au nu du plot), "m_plus", "m_moins" (les
-           plus forts PAR MÈTRE DE BÉTON, kNm/m), "M_plus_plot", "M_moins_plot" (dans les plots coulés, pour information, ou
+           plus forts PAR MÈTRE DE BÉTON, kNm/m ; "i_m_plus", "i_m_moins" : leur rang dans "s" — devant une encoche, ce n'est pas celui de
+           M_plus, M_moins), "M_plus_plot", "M_moins_plot" (dans les plots coulés, pour information, ou
            None), "V_d" (le plus grand |V| par mètre de béton à d_v ou plus du nu des zones chargées, en kN ; None quand AUCUNE
            abscisse n'y est — V à d ne se lit pas, ce qui n'est pas « V = 0 »), "b_V_d" (la largeur de béton où il est lu),
-           "i_V_d" (son rang dans "s"), "cas_M_plus", "cas_M_moins", "cas_V_d" ((nom du cas, k) de chaque valeur, ou None)],
+           "i_V_d" (son rang dans "s"), "cas_M_plus", "cas_M_moins", "cas_V_d" ((nom du cas, k) de chaque valeur par mètre, ou None)],
           "noeuds": {"inf_x" (mx maxi), "sup_x" (mx mini), "inf_y", "sup_y"} (kNm/m, nny × nnx : les moments au point, comme
                     la carte 2D de SCIA — au bord d'un plot coulé et à un angle rentrant, ``lecture_au_point``),
           "extremes": {"inf_x", "inf_y" (maxi), "sup_x", "sup_y" (mini)} (hors des plots coulés), "cas_extremes" (idem :
@@ -482,7 +534,7 @@ def enveloppe(modele: Dict, resultats: Sequence[Dict], d_v: float) -> Optional[D
                 u, p0, b = g["u"], g["p0"], g["bande"]["largeur"]
                 muu, _, mun = rot_moments(M, u)
                 Mi = integrer_bande(d, muu, p0, u, -b / 2, b / 2, g["s"])
-                Vi = tranchant(d, V, g, mun, Mi)
+                Vi = tranchant(d, V, M, g, mun, Mi)
                 Mi = Mi * g["echelle"]
                 rb["Mmax"] = np.maximum(rb["Mmax"], Mi)
                 rb["Mmin"] = np.minimum(rb["Mmin"], Mi)
@@ -491,10 +543,11 @@ def enveloppe(modele: Dict, resultats: Sequence[Dict], d_v: float) -> Optional[D
                 rb["Vmax"] = np.maximum(rb["Vmax"], Vi)
                 rb["Vmin"] = np.minimum(rb["Vmin"], Vi)
                 rb["Vabs"] = np.maximum(rb["Vabs"], np.abs(Vi))
-                hp = ~g["dans_plot"]
-                if hp.any():
-                    _mieux(rb, "M_plus", float(Mi[hp].max()), True, c["nom"], r["k"])
-                    _mieux(rb, "M_moins", float(Mi[hp].min()), False, c["nom"], r["k"])
+                hp = ~g["dans_plot"] & g["porte"]
+                if hp.any():                                       # (par mètre de BÉTON, comme V)
+                    par_m = Mi[hp] * (b / g["beton"][hp])
+                    _mieux(rb, "M_plus", float(par_m.max()), True, c["nom"], r["k"])
+                    _mieux(rb, "M_moins", float(par_m.min()), False, c["nom"], r["k"])
                 if g["ok_v"].any():                            # (V par mètre de BÉTON : ramené à la largeur entière de la bande)
                     _mieux(rb, "V_d", float((np.abs(Vi)[g["ok_v"]] * (b / g["beton"][g["ok_v"]])).max()), True, c["nom"], r["k"])
             mx, my = moments_au_point(d, M, x, lecture)
@@ -513,8 +566,9 @@ def enveloppe(modele: Dict, resultats: Sequence[Dict], d_v: float) -> Optional[D
         hp, dp = ~rb["dans_plot"], rb["dans_plot"]
         rb["M_plus"] = float(rb["Mmax"][hp].max()) if hp.any() else None
         rb["M_moins"] = float(rb["Mmin"][hp].min()) if hp.any() else None
-        rb["m_plus"] = float(par_metre(rb, "Mmax")[hp].max()) if hp.any() else None
-        rb["m_moins"] = float(par_metre(rb, "Mmin")[hp].min()) if hp.any() else None
+        ip, im = int(np.argmax(np.where(hp, par_metre(rb, "Mmax"), -np.inf))), int(np.argmin(np.where(hp, par_metre(rb, "Mmin"), np.inf)))
+        rb["i_m_plus"], rb["m_plus"] = (ip, float(par_metre(rb, "Mmax")[ip])) if hp.any() else (None, None)
+        rb["i_m_moins"], rb["m_moins"] = (im, float(par_metre(rb, "Mmin")[im])) if hp.any() else (None, None)
         rb["M_plus_plot"] = float(rb["Mmax"][dp].max()) if dp.any() else None
         rb["M_moins_plot"] = float(rb["Mmin"][dp].min()) if dp.any() else None
         i = int(np.argmax(np.where(rb["ok_v"], par_metre(rb, "Vabs"), -np.inf))) if rb["ok_v"].any() else None

@@ -30,9 +30,11 @@ sys.path.insert(0, MOTEUR)
 import numpy as np  # noqa: E402
 
 from api_web import commun as C  # noqa: E402
+from api_web import dessin_efforts_saf as DE  # noqa: E402
 from api_web import note_saf as NS  # noqa: E402
 from api_web import saf as M  # noqa: E402
 from api_web import saf_armatures as SA  # noqa: E402
+from api_web import saf_saisie as SS  # noqa: E402
 from api_web import sol as SOL  # noqa: E402
 from saf.fondation_grue import armatures as AR  # noqa: E402
 from saf.fondation_grue import chassis as CH  # noqa: E402
@@ -188,7 +190,7 @@ def _coupe_entiere(el, R):
     somme = 0.0
     for g in geo:
         muu, _, mun = EF.rot_moments(Mn, g["u"])
-        somme = somme + EF.tranchant(d, Vn, g, mun, EF.integrer_bande(d, muu, g["p0"], g["u"], -larg / 2, larg / 2, g["s"]))
+        somme = somme + EF.tranchant(d, Vn, Mn, g, mun, EF.integrer_bande(d, muu, g["p0"], g["u"], -larg / 2, larg / 2, g["s"]))
     x = x0 + (np.arange(d.nx) + 0.5) * d.a                   # (entre deux lignes de nœuds : les surfaces des nœuds de gauche, au complet)
     z = [(min(p[0] for p in q) - h + 0.06, max(p[0] for p in q) + h - 0.06) for q in m["plaques"]]
     x = x[np.all([(x <= a) | (x >= b) for a, b in z], axis=0) & (x > x0 + d.a) & (x < x1 - d.a)]
@@ -857,14 +859,212 @@ def croi_13():
     chk(f"{len(saisies)} saisies qui entrent dans le calcul, toutes changées : chacune se lit dans la note, et aucune n'y était avant", not absentes and not deja, (absentes, deja))
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08, "GRUE-13": grue_13, "GRUE-14": grue_14, "CROI-13": croi_13}
+# ------------------------------------------------------------------ relecture du 24/12/2026 : le bord traversé de biais
+# V à d par mètre de béton (kN/m) de chaque bande (BX1, BX2, BY1, BY2), dans une plaque ÉPAISSE écrite par le relecteur (Reissner-Mindlin, éléments
+# de degré 4, l'effort tranchant est une inconnue du calcul) : dalle de 8 × 8 m, appuis 0,50 × 0,50, C2 = k/10, toutes les positions —
+# (β, entraxe, h, e_x, e_y, largeur des bandes, réactions, k)
+BIAIS = {
+    (15, 5, 0.5, 0, 0.582, 0.5, (300, 500, 700, 500), 5): (225, 153, 152, 170),
+    (20, 5, 0.5, 0, 0.4253, 0.5, (300, 500, 700, 500), 5): (245, 155, 160, 165),
+    (20, 5, 0.5, 0, 0.3253, 0.5, (300, 500, 700, 500), 5): (200, 156, 162, 163),
+    (30, 5, 0.5, 0, 0.1934, 0.5, (300, 500, 700, 500), 5): (282, 163, 182, 197),
+    (30, 5, 0.5, 0, 0.1934, 1, (300, 500, 700, 500), 5): (213, 149, 156, 158),
+    (30, 5, 0.5, 0, 0.0934, 0.5, (300, 500, 700, 500), 5): (229, 166, 187, 194),
+    (30, 5, 0.5, 0, -0.0566, 0.5, (300, 500, 700, 500), 5): (170, 213, 190, 189),
+    (45, 5, 0.5, 0, -0.0391, 0.5, (300, 500, 700, 500), 5): (226, 168, 168, 226),
+    (45, 5, 0.5, 0, -0.0391, 1, (300, 500, 700, 500), 5): (187, 154, 154, 187),
+    (30, 4.6, 1, 0, 0, 0.5, (300, 500, 700, 500), 5): (105, 105, 105, 105),
+    (45, 4, 1, 0, 0, 0.5, (300, 500, 700, 500), 5): (80, 80, 80, 80),
+}
+
+
+def _coupe_de_biais(beta, R=(0, 0, 900, 500)):
+    """(l'écart entre la somme des V des bandes d'une coupe ENTIÈRE inclinée de β sur les bords d'une dalle rectangle et les charges d'un côté, ces charges
+    sous V), là où V se lit et à plus de h d'un coin de la dalle (une plaque mince y concentre une force) : la dalle couverte de bandes parallèles côte à
+    côte, d'un bout à l'autre ; d'un côté de la coupe, le sol, le poids propre et les pieds."""
+    el = carree(8.0, a=5.0, beta=float(beta), ey=0.19)
+    m, r, _ = moteur(el, R, k=5.0, c2=False)
+    d, h, t = r["dalle"], 0.5, math.radians(beta)
+    u, n = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
+    c, dem, larg = np.array([4.0, 4.0]), 6.0, 0.5
+    bandes = [{"nom": f"T{i}", "debut": tuple(c + (i + .5) * larg * n - dem * u), "fin": tuple(c + (i + .5) * larg * n + dem * u), "largeur": larg, "pieds": ()} for i in range(-12, 12)]
+    geo = EF.sur_la_maille(dict(m, bandes=bandes), d, EF.geometrie_bandes(dict(m, bandes=bandes), h - 0.06))
+    Mn, Vn = EF.champs_noeuds(d, r["deplacements"][0])
+    somme = 0.0
+    for g in geo:
+        muu, _, mun = EF.rot_moments(Mn, u)
+        somme = somme + EF.tranchant(d, Vn, Mn, g, mun, EF.integrer_bande(d, muu, g["p0"], u, -larg / 2, larg / 2, g["s"]))
+    s = geo[0]["s"]
+    q = (np.arange(6) + .5) / 6                           # le sol et le poids propre, sur 36 carreaux par élément (w aux nœuds, interpolé)
+    X, Y = (np.add.outer(np.arange(k), q).ravel() * p for k, p in ((d.nx, d.a), (d.ny, d.b)))
+    X, Y = (z.ravel() for z in np.meshgrid(X, Y))
+    # (la réaction du sol k·w − le poids propre)
+    net = d.k * np.maximum(EF._interp(d, r["deplacements"][0][0::3], X, Y), 0.0) - m["gamma"] * h
+    pos, cen = (np.column_stack([X, Y]) - (c - dem * u)) @ u, [np.asarray(G.centre(p)) for p in m["plaques"]]
+    pas = d.a / 6 * (abs(u[0]) + abs(u[1]))                # (un carreau que la coupe traverse compte pour sa part)
+    st = np.array([float((net * np.clip((x - pos) / pas + 0.5, 0.0, 1.0)).sum()) * d.a * d.b / 36 - sum(R[i] for i in range(4) if (cen[i] - (c - dem * u)) @ u < x) for x in s])
+    z = [(min(v) - h + 0.06, max(v) + h - 0.06) for v in ([float((np.asarray(p) - (c - dem * u)) @ u) for p in q_] for q_ in m["plaques"])]
+    z += [(x - h, x + h) for x in (float((np.asarray(q_) - (c - dem * u)) @ u) for q_ in m["contour"])]
+    lit = np.all([(s <= a) | (s >= b) for a, b in z], axis=0)
+    return np.abs(somme - st)[lit], np.abs(st)[lit]
+
+
+def biais():
+    """Un châssis tourné dans une dalle droite : le bord n'est pas parallèle à la bande. La plaque mince y laisse courir, LE LONG DU BORD, un effort
+    égal au moment de torsion pris dans le repère de ce bord, m_τν — pas m_sn, celui de la bande. Une coupe de la bande traverse la couche où il
+    passe, quel que soit l'angle : V = ∫v − (1 − f₁)·m_τν(+b/2) + (1 − f₂)·m_τν(−b/2), f comptée perpendiculairement au bord.
+
+    À la main, un bord incliné de δ sur la bande : au bord, m_νν = 0, donc ∫v = dM/ds + m_τν (l'équilibre d'une tranche dont la largeur varie) ;
+    dans la dalle rien ne court au bord : V = dM/ds. Avec m_sn il restait m_τν − m_sn = 2·sin δ·(…) : 24 à 28 % de la coupe à 30 et 45°."""
+    pire = {}
+    for (beta, a, h, ex, ey, bande, R, k), vals in BIAIS.items():
+        _, _, ef = moteur(carree(8.0, h, bande, a=a, beta=float(beta), ex=ex, ey=ey), R, k=k)
+        for b, ve in zip(ef["bandes"], vals):
+            pire[beta, a, h, ey, bande, b["nom"]] = v_metre(b) / ve - 1
+    chk(f"{len(BIAIS)} châssis tournés de 15 à 45° dans une dalle de 8 × 8 m, un appui à 0,05 m du bord et plus, h 0,50 et 1,00 : V à d de la plaque épaisse à 7 % près sur "
+        f"{len(pire)} bandes ({100 * min(pire.values()):+.1f} à {100 * max(pire.values()):+.1f} % ; il en manquait jusqu'à 39 %)", max(abs(x) for x in pire.values()) < 0.07,
+        {k_: round(v, 3) for k_, v in pire.items() if abs(v) >= 0.07})
+    s, _, _, ef, _ = lu(etat((300, 500, 700, 500), [(["grue", "a"], "5"), (["grue", "b"], "5"), (["grue", "beta"], "30"), (["grue", "dmin"], "0,05"), (["grue", "ey"], "0,19"), (["limite"], "4")]))
+    v = max(v_metre(b) for b in ef["bandes"])
+    chk(f"dalle 8 × 8 × 0,50, châssis 5 × 5 à 30°, e_y = 0,19 : V à d = {v:.0f} kN/m (était 171 ; plaque épaisse 282), « Non conforme » {s['taux']} % (était « Conforme » 81 %)",
+        s["statut"] == "Non conforme" and abs(v / 282 - 1) < 0.08, (v, s["statut"], s["taux"]))
+    # la relation générale : une coupe entière, de biais, équilibre les charges
+    ec = {b: _coupe_de_biais(b) for b in (0, 15, 30, 45, 60)}
+    faux = {b: float(e.max() / st.max()) for b, (e, st) in ec.items()}
+    chk("une coupe ENTIÈRE inclinée de 0, 15, 30, 45 et 60° sur les bords, partagée en bandes : la somme des V équilibre les charges d'un côté — au pire "
+        + " ; ".join(f"{100 * x:.1f} %" for x in faux.values()) + " (24 à 28 % à 30 et 45° avec m_sn)", max(faux.values()) < 0.04, faux)
+    vals = [max(v_metre(b) for b in moteur(carree(8.0, a=5.0, beta=float(x), ey=0.1), (300, 500, 700, 500), k=5.0)[2]["bandes"]) for x in (0.0, 0.01, 1.0, 2.0)]
+    chk(f"β = 0 ; 0,01 ; 1 ; 2° : V à d passe sans saut du bord parallèle au bord traversé de biais ({' ; '.join(f'{x:.1f}' for x in vals)} kN/m)",
+        all(abs(y / x - 1) < 0.05 for x, y in zip(vals, vals[1:])) and abs(vals[1] / vals[0] - 1) < 1e-3, vals)
+
+
+# ------------------------------------------------------------------ relecture du 24/12/2026 : l'encoche au ras des appuis
+# la même plaque épaisse, V à d par mètre de béton de BX1 : une dalle L × l entaillée en haut de x₁ à x₂ jusqu'à y — (L, l, x₁, x₂, y, h, entraxe,
+# e_y, largeur des bandes, réactions, k)
+ENTAILLES = {
+    (8, 7.5, 3.4, 4.6, 6.65, 0.5, 5.5, 0.1, 0.5, (600, 200, 600, 200), 2): 348,
+    (8, 8, 2.3, 4.6, 6.35, 0.6, 5, -0.2, 0.5, (200, 200, 600, 600), 10): 285,
+    (8.6, 8.4, 3.3, 5.7, 6.7, 0.4, 5, -0.2, 1, (600, 600, 200, 600), 2): 160,
+    (7.5, 8, 2.35, 5.45, 7.25, 0.6, 6, 0.1, 1, (400, 400, 400, 200), 2): 145,
+    (7.5, 8.4, 2.75, 5.15, 6.75, 0.4, 5, 0, 0.5, (600, 200, 400, 400), 5): 241,
+    (7.5, 8, 2.35, 4.75, 7.2, 0.6, 6, 0, 0.5, (600, 600, 600, 600), 10): 149,
+    (8, 8.4, 2.3, 5.7, 7.35, 0.4, 6, 0, 0.5, (400, 600, 400, 200), 2): 193,
+    (7.5, 8, 3.15, 4.35, 6.42, 0.4, 5, -0.2, 1, (600, 200, 600, 200), 5): 141,
+    (8, 8, 3, 4.6, 6.8, 0.6, 5.5, 0, 0.5, (400, 600, 400, 400), 10): 156,
+    (8.6, 8, 3.7, 5.7, 6.9, 0.5, 5.5, 0.1, 0.5, (400, 200, 600, 600), 5): 288,
+    (8.6, 8, 3.7, 5.3, 6.65, 0.5, 5.5, -0.2, 1, (200, 400, 200, 400), 10): 85,
+    (8.6, 8.4, 2.9, 6, 6.85, 0.4, 5, 0.1, 0.5, (600, 200, 200, 200), 5): 317,
+    (7.5, 8.4, 3.15, 5.45, 7.1, 0.5, 5.5, 0.1, 1, (600, 600, 600, 600), 2): 213,
+}
+FONDS = {7.02: 479, 7.05: 445, 7.08: 408, 7.12: 369, 7.2: 315, 7.3: 217}                 # l'état de GRUE-12 (8 × 8 m, encoche de 2 à 6 m, axe de BX1 à y = 7,00), le fond déplacé
+
+
+def _entaillee(L, l, x1, x2, y, h, a, ey, bande, maille=0.2):
+    el = carree(L, h, bande, a=a, ey=ey)
+    el["dalle"].update(Ly=l, forme="contour", sommets=[[0.0, 0.0], [L, 0.0], [L, l], [x2, l], [x2, y], [x1, y], [x1, l], [0.0, l]])
+    el["options"]["maille"] = maille
+    return el
+
+
+def encoches():
+    """Une encoche à quelques centimètres de l'axe des appuis. Quatre causes, dont une dangereuse : quand le fond maillé tombe sur l'axe de la bande,
+    m_sn se lisait NUL (la lecture ne passait jamais l'axe) et V à d perdait la moitié ; au coin rentrant, une plaque mince fait un creux et une
+    pointe qui montent quand la maille s'affine, alors que V (en kN) y passe sans saut ; l'effort qui court au bord était multiplié par la largeur de
+    béton ÷ la largeur maillée, dont il ne dépend pas.
+
+    À la main, le fond à 0,05 m de l'axe, bande de 0,50 m : 0,30 m de béton ; la plaque épaisse donne 445 kN/m au coin, donc 133,5 kN ; les bords
+    du calcul sont à 0,05 m près (maille de 0,20 m) : le même effort à quelques pour cent, jamais la moitié."""
+    v = {f: v_metre(moteur(_entaillee(8.0, 8.0, 2.0, 6.0, f, 0.5, 6.0, 0.0, 0.5), (560, 704, 704, 560))[2]["bandes"][0]) for f in FONDS}
+    e = {f: v[f] / FONDS[f] - 1 for f in FONDS}
+    chk(f"l'état de GRUE-12, le fond de l'encoche de 7,02 à 7,30 m : V à d de BX1 = {' ; '.join(f'{x:.0f}' for x in v.values())} kN/m (plaque épaisse "
+        f"{' ; '.join(str(x) for x in FONDS.values())}), à 12 % près (il en manquait 55, 50 et 45 % à 7,02 ; 7,05 et 7,08 m)", max(abs(x) for x in e.values()) < 0.12, e)
+    e, fin = {}, {}
+    for (L, l, x1, x2, y, h, a, ey, bande, R, k), ve in ENTAILLES.items():
+        e[L, l, x1, x2, y] = v_metre(moteur(_entaillee(L, l, x1, x2, y, h, a, ey, bande), R, k=k)[2]["bandes"][0]) / ve - 1
+        if (x1, y) in ((2.35, 7.2), (3.0, 6.8)):         # (les deux pires faux pics, et la maille moitié)
+            fin[x1, y] = v_metre(moteur(_entaillee(L, l, x1, x2, y, h, a, ey, bande, 0.1), R, k=k)[2]["bandes"][0]) / ve - 1
+    chk(f"{len(ENTAILLES)} dalles entaillées, le fond de 0,05 à 0,40 m de l'axe : V à d de la plaque épaisse entre {100 * min(e.values()):+.0f} et {100 * max(e.values()):+.0f} % "
+        "(était − 50 à + 116 %)", -0.15 < min(e.values()) and max(e.values()) < 0.20, {k_: round(x, 2) for k_, x in e.items() if not -0.15 < x < 0.20})
+    chk(f"… et le pic ne monte plus quand la maille s'affine : à la maille de 0,10 m, {' et '.join(f'{100 * x:+.0f} %' for x in fin.values())} (était + 176 et + 125 %)",
+        len(fin) == 2 and max(abs(x) for x in fin.values()) < 0.12, fin)
+    ev = etat((600, 600, 600, 600), [(["limite"], "4"), (["dalle", "Lx"], "7,5"), (["dalle", "Ly"], "8"), (["dalle", "h"], "0,6"), (["grue", "a"], "6"), (["grue", "b"], "6")])
+    M._f(ev)["dalle"].update(forme="contour", sommets=_entaillee(7.5, 8.0, 2.35, 4.75, 7.2, 0.6, 6.0, 0.0, 0.5)["dalle"]["sommets"])
+    s, _, _, ef, fer = lu(M.normaliser(ev))
+    x, al = fer["tranchant"]["BX1"]["taux"], [t for t, _ in fer["alertes"]]
+    chk(f"dalle 7,5 × 8 × 0,60 en U, fond à 0,20 m de l'axe : effort tranchant de BX1 à {100 * x:.0f} % (était 137 %, « épaissir la dalle » : un faux pic au coin ; plaque "
+        "épaisse 64 %)", abs(x / 0.64 - 1) < 0.15 and not any("τ > τ_adm" in t for t in al), (x, al))
+
+
+def moments_du_tableau():
+    """Devant une encoche, le plus grand M d'une bande et le plus grand M par mètre de béton ne sont pas au même endroit : le tableau de la note écrivait
+    l'un à côté de l'autre, et leur rapport n'était la largeur de rien."""
+    el = _entaillee(8.0, 8.0, 2.0, 6.0, 7.05, 0.5, 6.0, 0.0, 0.5)
+    _, _, ef = moteur(el, (560, 704, 704, 560))
+    b = ef["bandes"][0]
+    larg = [b[c][b[i]] / b[m] for c, i, m in (("Mmax", "i_m_plus", "m_plus"), ("Mmin", "i_m_moins", "m_moins"))]
+    chk(f"BX1 au ras d'une encoche : M ÷ m du tableau = {larg[0]:.2f} et {larg[1]:.2f} m, la largeur de béton là où ils sont lus (0,50 et 0,30 m)",
+        abs(larg[0] - 0.5) < 1e-9 and abs(larg[1] - 0.3) < 1e-9 and all(abs(b["beton"][b[i]] - x) < 1e-9 for i, x in (("i_m_plus", 0.5), ("i_m_moins", 0.3))), larg)
+    e = etat((560, 704, 704, 560), [(["limite"], "4")])
+    M._f(e)["dalle"].update(forme="contour", sommets=el["dalle"]["sommets"])
+    b = lu(M.normaliser(e))[3]["bandes"][0]
+    dit = f"{C.fr(b['Mmin'][b['i_m_moins']], 1)}"
+    chk("… et le dessin de M(s) écrit le même couple que le tableau", dit.replace("-", "−") in re.sub(r"<[^>]+>", " ", DE.moments(b, None, None)).replace("-", "−"), dit)
+
+
+def v_scia_ancien():
+    """V à d SCIA tapé dans une note d'AVANT la correction du nu (GRUE-11) : lu depuis la pointe de la platine à 45°, trop loin. Il remplaçait celui du
+    module, corrigé : la note rouverte disait « Conforme » 92 % sans un mot."""
+    e = etat((665, 836, 836, 665), [(["limite"], "3"), (["grue", "rect", "angle"], "45")])
+    for c, v in (("bx_m", "60,2"), ("bx_v", "97,2"), ("mx", "-227,8")):
+        assert not M.modifier(e, ["scia", c], v)
+    neuf = lu(e)[0]
+    lui = M._f(e)["scia"].pop("nu")                      # la note d'avant ne dit pas d'où V a été lu
+    e = M.normaliser(e)
+    s, el, calc, ef, fer = lu(e)
+    al = M.scia(el, calc)["alertes"]
+    chk(f"V SCIA 97,2 kN d'une note d'avant : pas utilisé, « Non conforme » {s['taux']} % (était « Conforme » 92 %) ; l'écran dit de le relire", s["statut"] == "Non conforme" and s["taux"] == 104
+        and all(not t["scia"] for t in fer["tranchant"].values()) and any("à relire" in a or "le relire" in a for a in al) and "le relire à la place" in txt(s["donnees"] + s["html"] + s["volets"]), (s["taux"], al))
+    M.modifier(e, ["scia", "bx_v"], "110,2")
+    s, el, calc, _, fer = lu(e)
+    chk("… retapé à la bonne place, il sert de nouveau, sans alerte ; les autres valeurs SCIA n'ont pas bougé", all(t["scia"] for t in fer["tranchant"].values()) and M.scia(el, calc)["alertes"] == []
+        and el["scia"]["bx_m"] == 60.2 and lui == {"bx_v": 0.5} and M.normaliser(copy.deepcopy(e)) == e, (el["scia"], M.scia(el, calc)["alertes"]))
+    e = etat((665, 836, 836, 665), [(["limite"], "3")])
+    M.modifier(e, ["scia", "bx_v"], "108")
+    M._f(e)["scia"].pop("nu", None)
+    chk("… et une platine parallèle aux bandes, dont la place n'a pas changé, garde le V SCIA de sa note d'avant", all(t["scia"] for t in lu(M.normaliser(e))[4]["tranchant"].values()) and neuf["statut"] == "Conforme",
+        neuf["statut"])
+
+
+# une page de sol telle que la version du 23/12/2026 l'a donnée au Générateur SAF : CPT02 n'a rien sous l'assise ; et la même, deux sondages calculés
+def page_ancienne(sans=True):
+    ligne2 = ["CPT02", "k non calculable", "—"] if sans else ["CPT02", "w = 24,2 mm", "6,49 MN/m³"]
+    return {"k": [6.49, 6.49], "niveau": "i", "statut": "Consultation", "mode": "cpt", "messages": [], "phrase": "Semelle 8,00 × 8,00 m · q = 250 kPa", "reserves": [],
+            "blocs": [{"titre": "À encoder dans SCIA", "sous": "Centre · enveloppe", "lignes": [["CPT01", "w = 24,2 mm", "6,49 MN/m³"], ligne2]},
+                      {"titre": "Zonage de la dalle", "sous": "", "lignes": [["Centre", "0 à 6 489 kN/m³" if sans else "6 489 kN/m³", "0,00–6,49 MN/m³" if sans else "6,49 MN/m³"]]}]}
+
+
+def sol_ancien():
+    """Une note SAF qui a DÉJÀ repris, avant le 24/12/2026, un ensemble où un sondage n'a pas de k : sa page n'a pas de réserve, mais sa ligne le dit."""
+    dit = {}
+    for sans in (True, False):
+        e = etat((350, 440, 440, 350), [(["limite"], "3"), (["sol", "k", "0", "k"], "6,49")])
+        el = M._f(e)
+        el["sol"]["reprise"] = {"nom": "sol", "page": page_ancienne(sans)}
+        s = lu(M.normaliser(e))[0]
+        dit[sans] = (s["statut"], SS.reserves_sol(M._f(M.normaliser(e))))
+    chk("la vieille page reprise : « À vérifier », « k non calculable pour CPT02 » (était « Conforme ») ; deux sondages calculés : « Conforme », rien à dire",
+        dit == {True: ("À vérifier", ["k non calculable pour CPT02"]), False: ("Conforme", [])}, dit)
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08, "GRUE-13": grue_13, "GRUE-14": grue_14, "CROI-13": croi_13,
+            "BIAIS": biais, "ENCOCHES": encoches, "TABLEAU": moments_du_tableau, "V-SCIA": v_scia_ancien, "SOL-ANCIEN": sol_ancien}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
 MUTATIONS = [
     ("GRUE-11", "saf/fondation_grue/efforts.py", '    return [G.nu_charge(p, modele.get("beta", 0.0)) for p in modele["plaques"]]', '    return modele["plaques"]',
      "V lu depuis la pointe d'une platine à 45°"),
-    ("GRUE-16", "saf/fondation_grue/efforts.py", '    Vi = (Vi - (1.0 - g["f1"]) * m1 + (1.0 - g["f2"]) * m2) * g["echelle"]', '    Vi = Vi * g["echelle"]',
+    ("GRUE-16", "saf/fondation_grue/efforts.py", 'Vi * g["echelle"] - (1.0 - g["f1"]) * bord[0] + (1.0 - g["f2"]) * bord[1]', 'Vi * g["echelle"]',
      "l'effort concentré au bord libre oublié"),
     ("GRUE-16", "saf/fondation_grue/efforts.py", "    return np.minimum(1.0, (1.0 - np.exp(-RACINE_10 * np.maximum(x, 0.0) / h)) / (1.0 - math.exp(-RACINE_10)))",
      "    return np.where(x > 0, 1.0, 0.0)", "la couche de bord d'une plaque épaisse oubliée"),
@@ -906,6 +1106,18 @@ MUTATIONS = [
     ("GRUE-13", "api_web/saf_armatures.py", "        g = groupe_bandes(fer, ef, sens)\n        if g is None:\n            continue\n", "        g = groupe_bandes(fer, ef, sens)\n", "une direction sans bande : l'écran plante"),
     ("GRUE-14", "api_web/saf_resultat.py", '                "la stabilité sous charges majorées (un pied qui s\'arrache)", "la torsion",\n', '                "la torsion",\n', "la stabilité sous charges majorées oubliée"),
     ("CROI-13", "api_web/note_saf.py", '    items, verdicts = [("pr", f"{SA.lits(el, res)}.")], []', "    items, verdicts = [], []", "la note sans l'enrobage saisi"),
+    ("BIAIS", "saf/fondation_grue/efforts.py", '    biais = np.abs(pente) > 1e-9\n', '    biais = np.zeros(len(pente), bool)\n', "le moment de torsion pris dans le repère de la bande"),
+    ("BIAIS", "saf/fondation_grue/efforts.py", 'np.where(dans, (t - A) / np.hypot(1.0, PA), 0.0), np.where(dans, (B - t) / np.hypot(1.0, PB), 0.0)', 'np.where(dans, t - A, 0.0) * 9.0, np.where(dans, B - t, 0.0) * 9.0',
+     "la distance au bord comptée neuf fois trop loin"),
+    ("ENCOCHES", "saf/fondation_grue/efforts.py", "np.maximum(signe * bord + b / 2, 0.0)[:, None])", "np.maximum(signe * bord, 0.0)[:, None])", "la torsion lue nulle quand le fond maillé tombe sur l'axe"),
+    ("ENCOCHES", "saf/fondation_grue/efforts.py", "    out = Vi.copy()\n    for i, (sc, w, sens) in enumerate(coins):", "    out = Vi.copy()\n    for i, (sc, w, sens) in enumerate([]):", "le faux pic au coin rentrant"),
+    ("ENCOCHES", "saf/fondation_grue/efforts.py", "        vc = pres + (pres - loin if abs(pres) > abs(loin) and pres * loin > 0 else 0.0) if sens else np.interp(sc, [a0, a1], [v0, v1])",
+     "        vc = np.interp(sc, [a0, a1], [v0, v1])", "V au coin lu sur la droite, pas sur la section réduite"),
+    ("ENCOCHES", "saf/fondation_grue/efforts.py", 'Vi * g["echelle"] - (1.0 - g["f1"]) * bord[0] + (1.0 - g["f2"]) * bord[1]', '(Vi - (1.0 - g["f1"]) * bord[0] + (1.0 - g["f2"]) * bord[1]) * g["echelle"]',
+     "l'effort qui court au bord multiplié par la largeur"),
+    ("TABLEAU", "saf/fondation_grue/efforts.py", 'rb["i_m_moins"], rb["m_moins"] = (im,', 'rb["i_m_moins"], rb["m_moins"] = (int(np.argmin(rb["Mmin"])),', "M et m du tableau lus à deux endroits"),
+    ("V-SCIA", "saf/fondation_grue/scia.py", '    return [c for c in lus if nu and (el["scia"].get("nu") or {}).get(c) != nu]', "    return []", "un V à d SCIA lu depuis la pointe, gardé sans un mot"),
+    ("SOL-ANCIEN", "api_web/saf_saisie.py", '    if not out and "B" not in page:\n        sans = ', '    if False:\n        sans = ', "une vieille page de sol sans k pour un sondage, « Conforme »"),
 ]
 
 
