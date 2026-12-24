@@ -543,9 +543,11 @@ def courbes(ident: str, r: Dict, etroit: bool = False) -> str:
     pts = [(lb, min(1.0 / lb ** 2, 1.1)) for lb in [0.05 * i for i in range(19, int(lmax / 0.05) + 1)]]
     g.append(f'<path d="{" ".join(("M" if i == 0 else "L") + f"{_f(X(a))},{_f(Y(b))}" for i, (a, b) in enumerate(pts))}" fill="none" '
              f'stroke="{GRIS}" stroke-width="1.4" stroke-dasharray="6 5"/>')
-    g.append(_txt(X(min(1.25, lmax)) + 8, Y(1 / 1.25 ** 2) - 8, "Euler 1/λ̄²", 16, ancre="start", couleur=MUET))
+    xe, ye = X(min(1.25, lmax)) + 8, Y(1 / 1.25 ** 2) - 8
+    g.append(_txt(xe, ye, "Euler 1/λ̄²", 16, ancre="start", couleur=MUET))
     utilisees = {a["courbe"]: cle for cle, a in axes.items()}
     lab, P = [], PL.Placeur(C.largeur_ecran)                      # (la règle de place libre : le nom d'un point hors des courbes)
+    P.occuper(PL.Boite(xe, ye - 14, xe + C.largeur_ecran("Euler 1/λ²", 16), ye + 4), 16, "Euler 1/λ²")
     DF.barrer(P, [(X(a), Y(b)) for a, b in pts], pas=8.0)
     for nom, alpha in NO.ALPHA.items():
         pts = []

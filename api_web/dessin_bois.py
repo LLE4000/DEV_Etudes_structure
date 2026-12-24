@@ -301,7 +301,8 @@ def poutre(ident: str, r: Dict, F: Feuille = LARGE) -> str:
                 13, "start", ARDOISE, True, halo=True)
     y_r = y_a + 48
     reac = _sub("R", "d", f" = {_v(ef['R'])} kN")
-    out += _txt(x1, y_r, reac, 14.5, couleur=ROUGE, gras=True) + _txt(x2, y_r, reac, 14.5, couleur=ROUGE, gras=True)
+    demi = C.largeur_ecran(f"Rd = {_v(ef['R'])} kN", 14.5, True) / 2 + 4            # (une grande réaction ne sort pas de la feuille : au téléphone, elle s'écarte de l'appui)
+    out += "".join(_txt(min(max(x, demi), F.largeur - demi), y_r, reac, 14.5, couleur=ROUGE, gras=True) for x in (x1, x2))
     # V(x)
     cb = DG.courbes(r, 75)
     xs = [x1 + LARGEUR * x / geo["L"] for x in cb["x"]]

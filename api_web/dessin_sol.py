@@ -404,7 +404,7 @@ def diffusion(ident: str, d: Dict, titre: str, F: Feuille = LARGE) -> str:
         out.append(f'<rect x="{_f(xp - 26)}" y="{_f(fouille.y - 14)}" width="52" height="18" rx="3" fill="#fff" fill-opacity=".85"/>'
                    + _txt(xp, fouille.y, "fouille", 11.5, couleur=DOUX))
     out.append(_txt(prof.x0 + prof.l - 4, y_ass - 5, "assise", 11.5, "end", gras=True))
-    out.append(cad.axes(gx, gy, "Contrainte [kPa]", "", etiquettes_y=False))
+    out.append(cad.axes(gx, gy, "Contrainte [kPa]", "", etiquettes_y=False, bords=e))        # (« 1 500 » sortait de la feuille du téléphone)
     clip = f"{ident}_clip"
     corps = []
     if d["z"]:
@@ -633,6 +633,12 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
     P = _placeur()                                                # (la règle de place libre : tout ce qui s'écrit s'y déclare)
     zone_l, zone_h = (204.0 if e else 400.0), HW - marge_h - marge_b
     ech = min(zone_l / larg_m, zone_h / z_bas)
+    ep = min(max(0.25 * B, 0.3), 0.8)                             # (l'épaisseur dessinée de la semelle, en m)
+    if D <= 0:
+        # posée sur le terrain, elle et sa pression montent au-dessus de lui : la marge les suit (« q = … » s'écrivait sur la ligne du titre)
+        haut = max(0.0, yt + 66.0 + ep * ech - marge_h)
+        marge_h, zone_h = marge_h + haut, zone_h if e else zone_h - haut
+        ech = min(zone_l / larg_m, zone_h / z_bas)
     if e:                                                         # (au téléphone, la feuille s'arrête au bas du profil)
         HW = marge_h + z_bas * ech + marge_b
     xc = marge_g + zone_l / 2
@@ -695,7 +701,6 @@ def coupe(ident: str, c: Dict, F: Feuille = LARGE) -> str:
                    f'<polyline points="{zig}" fill="none" stroke="{ENCRE}" stroke-width="1.2"/>'
                    + _txt(LW / 2 if e else (xg + xd) / 2, yb_ + 24, f"profil saisi jusqu'à {nombre(H_prof, SAISIE)} m sous le TN (coupé ici)", 11, couleur=DOUX))
     # le terrain naturel, la fouille et la semelle
-    ep = min(max(0.25 * B, 0.3), 0.8)
     fx0, fx1 = X(-B / 2), X(B / 2)
     jeu = 0.12 * B * ech
     if D > 0:

@@ -23,6 +23,7 @@ import html
 import math
 
 from acier import ecriture as EC
+from rdm import placement as PL
 
 from . import ecarts as X
 from . import entree as E
@@ -372,6 +373,16 @@ def diagrammes(res: dict, cle: str, feuille: Feuille = FEUILLE_NOTE) -> Scene:
             larg, xt, yt = len(texte) * FS * 0.56, X(x) + (7 if ancre == "start" else -7), Y(val) + (FS + 4 if dessous else -7)
             pris.append((xt if ancre == "start" else xt - larg, xt + larg if ancre == "start" else xt, yt))
             sc.texte(xt, yt, texte, FS, ancre, ENCRE, True)
+        place = None
+        if feuille is not FEUILLE_NOTE:                         # l'écran : la règle de place libre — ni le titre, ni un extremum coté, ni l'enveloppe
+            place = PL.Placeur(lambda t, taille, gras: len(t) * taille * (0.6 if gras else 0.57))
+            place.placer(titre, FS, [(4, y_haut - 7, "start")], gras=True)
+            for a, b, y in pris:
+                place.occuper(PL.Boite(a, y - 0.85 * FS, b, y + 0.25 * FS), FS)
+            for serie in enveloppes:
+                pts = [(X(x), Y(v)) for x, v in zip(env["x"], serie)]
+                for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+                    place.occuper(PL.Boite(min(xa, xb), min(ya, yb) - 1.2, max(xa, xb), max(ya, yb) + 1.2))
         for nom, val, ecrit in reperes:                         # ce que le classeur retient : un tireté, du côté libre
             if val is None or abs(val) < 0.02 * etendue or not vmin - 0.15 * etendue <= val <= vmax + 0.15 * etendue:
                 continue
@@ -382,9 +393,14 @@ def diagrammes(res: dict, cle: str, feuille: Feuille = FEUILLE_NOTE) -> Scene:
                 return all(x1 < a - 6 or x0 > b + 6 or abs(yt - y) > FS + 1 for a, b, y in pris)
 
             a_droite = libre(X(xmax) - 4 - larg, X(xmax) - 4) or not libre(X(xmin) + 4, X(xmin) + 4 + larg)
-            if feuille is not FEUILLE_NOTE and not (libre(X(xmax) - 4 - larg, X(xmax) - 4) or libre(X(xmin) + 4, X(xmin) + 4 + larg)):
-                yt += (FS + 3) * (1 if yt > Y(val) else -1)     # (l'extremum tient la ligne au téléphone : une ligne plus loin)
             sc.ligne(X(xmin), Y(val), X(xmax), Y(val), GRIS, 0.9, "5 4")
+            if place:                                           # (l'extremum tient la ligne au téléphone : l'autre côté du tireté, ou une ligne plus loin)
+                sens = 1 if yt > Y(val) else -1
+                lignes = (yt, Y(val) + (FS + 1 if sens < 0 else -5), yt + sens * (FS + 3), yt + sens * 1.4 * (FS + 3))
+                q = place.placer(texte, FS - 1.5, [(X(xmax) - 4, y, "end") if d else (X(xmin) + 4, y, "start") for y in lignes for d in (a_droite, not a_droite)])
+                x_, y_, ancre = (q.x, q.y, q.ancre) if q else (X(xmax) - 4, lignes[-1], "end")
+                sc.texte(x_, y_, texte, FS - 1.5, ancre, GRIS)
+                continue
             sc.texte(X(xmax) - 4 if a_droite else X(xmin) + 4, yt, texte, FS - 1.5, "end" if a_droite else "start", GRIS)
 
     ym = y_app + 32
