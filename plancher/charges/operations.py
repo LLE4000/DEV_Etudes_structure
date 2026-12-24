@@ -52,7 +52,7 @@ APPUIS_FICHE_DEFAUT = [
     {"nom": "P4", "dx": -2.3, "dy": 2.3, "a": 0.30, "b": 0.30, "P": 0.0, "phi": 1.0}]
 FICHE_ENGIN_DEFAUT = {"longueur": 5.0, "largeur": 2.4, "fleche": 3.0}
 FICHE_REP_DEFAUT = {"type": "plateau", "nom": "", "materiau": "S235", "f": 0.0, "E": 210000.0, "masse": 0.0, "source": "",
-                    "A": 600.0, "B": 600.0, "t": 20.0, "profil": RECTANGLE}
+                    "A": 600.0, "B": 600.0, "t": 20.0, "profil": RECTANGLE, "rigide_declare": False, "p_adm_declare": None}
 
 
 def fmt(x, nd=2) -> str:
@@ -229,20 +229,33 @@ def fy_materiau(materiau: str, typ: str, A: float, B: float, t: float, profil: s
 
 
 def fiche_repartiteur(typ: str, nom: str, materiau: str, f: float, E: float, masse: float, source: str, A: float, B: float,
-                      t: float, profil: str) -> Dict:
+                      t: float, profil: str, rigide_declare: bool = False, p_adm_declare: Optional[float] = None) -> Dict:
     """La fiche du formulaire « Nouvel élément de répartition » : f = f saisi, sinon fy de la nuance S235/S355 à
     l'épaisseur de l'élément (``fy_materiau``), sinon None (à renseigner) ; plateau : t, A, Bp ; filière : un profilé
-    du catalogue ou un rectangle b × h sur champ."""
+    du catalogue ou un rectangle b × h sur champ. Un plateau que son fournisseur déclare rigide n'a pas de f : il a la
+    pression admissible publiée (N/mm² ; deux champs du site, 24/12/2026)."""
     if not nom.strip():
         raise ValueError("Un nom est nécessaire.")
+    rigide = typ == "plateau" and rigide_declare
     fy = None if f else fy_materiau(materiau, typ, A, B, t, profil)
     fiche = {"nom": nom.strip(), "type": typ, "materiau": materiau, "f": (f or fy or None), "E": float(E), "masse": float(masse),
              "source": source}
+    if rigide:
+        fiche.update({"f": None, "rigide_declare": True, "p_adm_declare": p_adm_declare or None})
     if typ == "plateau":
         fiche.update({"t": float(t), "A": float(A), "Bp": float(B)})
     else:
         fiche["section"] = {"profil": profil} if profil != RECTANGLE else {"b": float(A), "h": float(B)}
     return fiche
+
+
+def resistance_plateau(d: Dict, ecrire_f) -> str:
+    """Ce qui fait la résistance d'une fiche de plateau, en mots — le sélecteur, la bibliothèque de l'écran et la note : « f = 225 MPa »
+    (``ecrire_f``), « déclarée rigide, pression admissible 0,10 N/mm² », ou ce qui reste à renseigner."""
+    if d.get("rigide_declare"):
+        p = d.get("p_adm_declare")
+        return "déclarée rigide, pression admissible " + (f"{EC.saisie(p, 2)}{EC.NBSP}N/mm²" if p else "à renseigner")
+    return ecrire_f(d["f"]) if d.get("f") else "f à renseigner"
 
 
 # ---------------------------------------------------------------- proposition d'une filière

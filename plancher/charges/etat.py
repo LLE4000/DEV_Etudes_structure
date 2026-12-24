@@ -233,7 +233,7 @@ def avis_f_enregistre(d: Dict, ep: float) -> Optional[str]:
 
 # les données numériques d'une fiche de répartiteur (plateau, filière) que le calcul lit comme des nombres
 CHAMPS_NUMERIQUES = (("f", "résistance f"), ("E", "module E"), ("t", "épaisseur t"), ("A", "dimension A"),
-                     ("Bp", "dimension Bp"), ("masse", "masse"))
+                     ("Bp", "dimension Bp"), ("masse", "masse"), ("p_adm_declare", "pression admissible"))
 
 
 def fiches_illisibles(etat: Dict, cas: Dict) -> List[str]:

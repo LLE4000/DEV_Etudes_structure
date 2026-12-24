@@ -11,5 +11,5 @@
    "source": "f_m à renseigner depuis la fiche du fournisseur (EN 12369-1) — f absent bloque le calcul."},
   {"nom": "Plaque de grue composite · 1000 × 1000 · déclarée rigide", "f": null, "t": 40.0, "A": 1000.0, "Bp": 1000.0,
    "rigide_declare": true, "p_adm_declare": null, "masse": 35.0,
-   "source": "Plaque de fournisseur déclarée rigide : renseigner la pression admissible publiée (p_adm_declare) ; sans elle, l'aire efficace est la plaque entière et la pression est comparée au plancher seulement."}
+   "source": "Plaque de fournisseur déclarée rigide : sa pression admissible publiée se donne dans une fiche de plateau ; sans elle, la plaque n'est pas vérifiée."}
 ]

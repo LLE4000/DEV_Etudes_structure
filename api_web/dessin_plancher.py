@@ -23,6 +23,7 @@ from typing import Dict, List, Optional
 from plancher.charges import bibliotheque as BIB
 from plancher.charges import dessin as DS
 from plancher.charges import methode as MET
+from plancher.charges import operations as OP
 from plancher.charges import symboles as SY
 
 from . import commun as C
@@ -180,7 +181,7 @@ def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hou
         if d.get("type") == "plateau":
             # lot B (brief v12 § 19.2) : une donnée illisible d'une fiche (fichier modifié à la main : f = « abc ») est écrite
             # telle quelle, entre guillemets — la vue s'affiche (elle levait ValueError et l'écran entier tombait)
-            f = f"f = {_nombre(d['f'], C.nb)} MPa" if d.get("f") else "f à renseigner"
+            f = OP.resistance_plateau(d, lambda v: f"f = {_nombre(v, C.nb)} MPa")
             dims = " × ".join(_nombre(d.get(k, 0), C.saisie) for k in ("A", "Bp", "t"))
             lignes.append(("", nom, f"plateau · {d.get('origine', '')}", f"{dims} mm · {f}", d.get("source") or "—"))
         elif d.get("origine") == "fiche":

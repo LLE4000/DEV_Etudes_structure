@@ -522,6 +522,95 @@ essai("06 · la longueur de contact au bout d'une filière et entre deux charges
 essai("06 · une filière d'un matériau sans classe (OSB, Autre) : « À vérifier », jamais « Conforme » ; chaque matériau du menu a sa règle", b06_sans_classe)
 essai("06 · 120 filières en bois tirées : jamais une flexion seule ; écrasement et cisaillement refaits par l'équilibre, au millimètre", b06_relation)
 
+# ------------------------------------------------------------------ BOIS-09 · une plaque déclarée rigide sans pression publiée
+print("\n=== 09 · une plaque « déclarée rigide » se prend avec la pression que son fournisseur publie ===")
+PLAQUE = "Plaque de grue composite · 1000 × 1000 · déclarée rigide"
+DALLE20 = [(["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "1005")]      # h 0,20, d 0,17
+MOTIF_PLAQUE = "pression sous la plaque non vérifiée, valeur du fournisseur à renseigner"
+
+
+def fiche_rigide(p, A="1000", B="1000", nom="Plaque fournisseur"):
+    """La fiche d'une plaque déclarée rigide, par les deux champs du formulaire ; ``p`` vide : pression non renseignée."""
+    return [(["note", "fiche_rep", "nom"], nom), (["note", "fiche_rep", "materiau"], "Autre"), (["note", "fiche_rep", "A"], A),
+            (["note", "fiche_rep", "B"], B), (["note", "fiche_rep", "t"], "40"), (["note", "fiche_rep", "rigide_declare"], True),
+            (["note", "fiche_rep", "p_adm_declare"], p), (["note", "fiche_rep", "enregistrer"], "1")]
+
+
+def sous(rep, *plus):
+    return note(*plus, (["appuis", 0, "repartiteur"], f"plateau:{rep}"))
+
+
+def b09_livree():
+    """La plaque livrée n'a pas de pression publiée. Dalle h 0,20, 40 kN : la flexion reste à 94 % (aire comptée entière, comme déclaré), mais
+    le cas dit « À vérifier » et nomme la plaque, à l'écran et dans la note. Hourdis SPZ 500, 150 kN : elle n'est pas un répartiteur efficace
+    (P-5) — « répartiteur exigé », comme sous la tôle qui ne travaille pas entière."""
+    d, h = sous(PLAQUE, *DALLE20, *etancon("40", "2,5", "4,8")), sous(PLAQUE, *hourdis("5", "SPZ 500-14-2Y"), *etancon("150", "2,5", "4,2"))
+    sd, sh, p1 = W.resultat(d), W.resultat(h), pages(d)[0]
+    td = lu(sd["resultat"])
+    return (sd["resume"] == {"taux": 94, "niveau": "v", "statut": "À vérifier", "gouvernant": sd["resume"]["gouvernant"]} and "Conforme" not in td
+            and f"À vérifier — {PLAQUE} sous T1 : {MOTIF_PLAQUE}." in td and "sa pression admissible publiée" in td and "À VÉRIFIER" in p1
+            and MOTIF_PLAQUE in p1 and "CONFORME" not in p1 and sh["resume"]["statut"] == "Non conforme" and "répartiteur exigé" in lu(sh["resultat"]),
+            (sd["resume"], sh["resume"], td[:300], p1[-300:]))
+
+
+def b09_saisie():
+    """La même plaque, sa pression saisie dans une fiche : 150 kN sur 1,00 × 1,00 m pressent 0,150 N/mm² — 150 % de 0,10 (non conforme), 75 % de
+    0,20 (conforme) ; sur la dalle, 40 kN : 0,040, 40 %, et la flexion gouverne à 94 %."""
+    e10, e20 = (sous("Plaque fournisseur", *fiche_rigide(p), *hourdis("5", "SPZ 500-14-2Y"), *etancon("150", "2,5", "4,2")) for p in ("0,1", "0,2"))
+    d = sous("Plaque fournisseur", *fiche_rigide("0,1"), *DALLE20, *etancon("40", "2,5", "4,8"))
+    li = [next(v for v in calc(e)["verifications"] if v["famille"] == "plateau") for e in (e10, e20, d)]
+    p2 = pages(e10)[1]
+    return ([pres(v["taux"], t, 1e-9) for v, t in zip(li, (1.5, 0.75, 0.4))] == [True] * 3 and [W.resultat(e)["resume"]["statut"] for e in (e10, e20, d)]
+            == ["Non conforme", "Conforme", "Conforme"] and "déclarée rigide, pression admissible 0,10 N/mm²" in p2, ([v["taux"] for v in li], p2[-600:]))
+
+
+def b09_fichier():
+    """Les deux champs : une pression négative est refusée ; la fiche relue d'un fichier garde ses valeurs ; un fichier d'avant (sans ces deux
+    clés dans le brouillon) s'ouvre ; une pression écrite en texte est refusée à l'ouverture, nommée."""
+    e = note(*fiche_rigide("0,15"))
+    f, relue = e["fiches"]["repartiteurs"][0], W.normaliser(json.loads(json.dumps(e)))
+    vieux = json.loads(json.dumps(e))
+    for k in ("rigide_declare", "p_adm_declare"):
+        del vieux["site"]["fiche_rep"][k]
+    neg = W.modifier(note(), ["note", "fiche_rep", "p_adm_declare"], "-1")
+    abc = json.loads(json.dumps(e))
+    abc["fiches"]["repartiteurs"][0]["p_adm_declare"] = "abc"
+    try:
+        W.normaliser(abc)
+        refus = ""
+    except ValueError as ex:
+        refus = str(ex)
+    return ((f["rigide_declare"], f["p_adm_declare"], f["f"]) == (True, 0.15, None) and relue["fiches"]["repartiteurs"][0] == f and neg is not None
+            and W.normaliser(vieux)["site"]["fiche_rep"]["rigide_declare"] is False and "pression admissible" in refus, (f, neg, refus))
+
+
+def b09_relation(n=80):
+    """Sur ``n`` plaques tirées (dimensions, charge, décalage, avec ou sans pression) : sans pression, jamais « conforme » et la ligne est
+    là ; avec, le taux est P/(aire de la plaque symétrique autour de la charge)/p_adm."""
+    rnd, ko = random.Random(9), []
+    fr = lambda x, k=2: str(round(x, k)).replace(".", ",")  # noqa: E731
+    for _ in range(n):
+        A, B, P, p = rnd.randint(4, 12) * 100, rnd.randint(4, 12) * 100, rnd.randint(5, 200), rnd.choice(["", "", "0,05", "0,1", "0,4"])
+        dx = rnd.choice([0, 0, 0.05, 0.1])
+        fond = rnd.choice([DALLE20, hourdis("5", "SPZ 500-14-2Y")])
+        e = note(*fiche_rigide(p, str(A), str(B)), *fond, *etancon(str(P), "2,5", "4,2"), (["appuis", 0, "repartiteur"], "plateau:Plaque fournisseur"),
+                 *([(["appuis", 0, "dx"], fr(dx))] if dx else []))
+        r = calc(e)
+        li = [v for v in r["verifications"] if v["famille"] == "plateau"]
+        t = P * 1e3 / ((A - 2e3 * dx) * B) / float(p.replace(",", ".")) if p else None
+        bon = (len(li) == 1 and (li[0]["taux"] is None and li[0]["a_verifier"] and r["statut"] in ("attention", "nok") and r["a_verifier"] == li if t is None
+                                 else pres(li[0]["taux"], t, 1e-9) and not r["a_verifier"] and (r["statut"] == "nok" or t <= 1)))
+        if not bon:
+            ko.append((A, B, P, p, dx, [(v["taux"], v["statut"]) for v in li], t, r["statut"]))
+    return not ko, ko[:3]
+
+
+essai("09 · la plaque livrée, sans pression publiée : avant « Conforme · 94 % » (dalle, 40 kN) et « Conforme · 36 % » (hourdis, 150 kN) → après « À vérifier · "
+      "94 % », la plaque nommée, et « Non conforme, répartiteur exigé »", b09_livree)
+essai("09 · la pression du fournisseur saisie dans une fiche : 0,10 N/mm² sous 150 kN → 150 %, non conforme ; 0,20 → 75 %, conforme", b09_saisie)
+essai("09 · les deux champs de la fiche : bornes, relecture d'un fichier, fichier d'avant", b09_fichier)
+essai("09 · 80 plaques déclarées rigides tirées : jamais conforme sans sa pression ; avec elle, le taux est P/(A·B)/p_adm", b09_relation)
+
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

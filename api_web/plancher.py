@@ -178,6 +178,7 @@ def _relire_fiches(f) -> Dict:
         if d["type"] == "plateau":
             for c in ("t", "A", "Bp"):
                 _nombre(d.get(c), f"{ou}, {c}")
+            _nombre(d.get("p_adm_declare"), f"{ou}, pression admissible", nul=True)
         else:
             sec = d.get("section")
             if not isinstance(sec, dict) or not (sec.get("profil") in BIB.profils() or ("b" in sec and "h" in sec)):
@@ -333,6 +334,8 @@ def _relire_site(s) -> Dict:
             _texte(fr_[k], "")
         for k in ("f", "E", "masse", "A", "B", "t"):
             _nombre(fr_[k], "")
+        _nombre(fr_["p_adm_declare"], "", nul=True)
+        _parmi(fr_["rigide_declare"], (True, False), "")
         d["fiche_rep"] = fr_
     except (ValueError, KeyError, TypeError):
         pass
@@ -493,7 +496,8 @@ CHAMPS_FICHE_REP = {"nom": _S("texte"), "source": _S("texte"), "type": _S("choix
                     "materiau": _S("choix", options=[(m, m) for m in OP.MATERIAUX]),
                     "f": _S("nombre", "f", "MPa", mini=0.0), "E": _S("nombre", "E", "MPa", mini=0.0, strict=True),
                     "masse": _S("nombre", "Masse", "", mini=0.0), "A": _S("nombre", "A ou b", "mm", mini=0.0, strict=True),
-                    "B": _S("nombre", "B ou h", "mm", mini=0.0, strict=True), "t": _S("nombre", "Épaisseur t", "mm", mini=0.0, strict=True)}
+                    "B": _S("nombre", "B ou h", "mm", mini=0.0, strict=True), "t": _S("nombre", "Épaisseur t", "mm", mini=0.0, strict=True),
+                    "rigide_declare": _S("case"), "p_adm_declare": _S("nul", "Pression admissible", "N/mm²", mini=0.0, strict=True)}
 
 
 def _lire(spec: Dict, valeur, actuel):
@@ -912,7 +916,7 @@ def _enregistrer_rep(etat: Dict, fr_: Dict) -> Optional[str]:
     if autre:
         return f"« {nom} » est déjà une fiche d'un autre type : choisir un autre nom"
     fiche = OP.fiche_repartiteur(fr_["type"], fr_["nom"], fr_["materiau"], fr_["f"], fr_["E"], fr_["masse"], fr_["source"],
-                                 fr_["A"], fr_["B"], fr_["t"], fr_["profil"])
+                                 fr_["A"], fr_["B"], fr_["t"], fr_["profil"], fr_["rigide_declare"], fr_["p_adm_declare"])
     etat["fiches"]["repartiteurs"].append(fiche)
     etat["site"]["fiche_rep"] = dict(OP.FICHE_REP_DEFAUT, type=fr_["type"])
     return None
@@ -1281,8 +1285,12 @@ def _sec_bibliotheque(etat: Dict) -> str:
     rep = (L("Type", C.segments(["note", "fiche_rep", "type"], fr_["type"], [("plateau", "Plateau sous un appui"), ("filiere", "Filière")]), full=True)
            + L("Nom", C.texte(["note", "fiche_rep", "nom"], fr_["nom"], "ex. Plateau azobé 800 × 800 × 80"), full=True)
            + L("Matériau", C.choix(["note", "fiche_rep", "materiau"], fr_["materiau"], [(m, m) for m in OP.MATERIAUX]), full=True)
-           + L("résistance", _num(["note", "fiche_rep", "f"], fr_["f"], "MPa", mini=0), "f",
-               "f_y/γ_M0 (acier) ou f_m,d (bois, OSB) ; 0 : f_y de la nuance (S235, S355) à l'épaisseur de l'élément (tableau 3.3 ANB), sinon à renseigner — sans elle, l'élément ne se calcule pas.")
+           + (C.case(["note", "fiche_rep", "rigide_declare"], fr_["rigide_declare"], "Plaque déclarée rigide par le fournisseur") if plateau else "")
+           + (L("pression admissible", _num(["note", "fiche_rep", "p_adm_declare"], fr_["p_adm_declare"], "N/mm²"), "p<sub>adm</sub>",
+                "Pression admissible sous la plaque, publiée par le fournisseur ; vide : la plaque n'est pas vérifiée.")
+              if plateau and fr_["rigide_declare"] else
+              L("résistance", _num(["note", "fiche_rep", "f"], fr_["f"], "MPa", mini=0), "f",
+                "f_y/γ_M0 (acier) ou f_m,d (bois, OSB) ; 0 : f_y de la nuance (S235, S355) à l'épaisseur de l'élément (tableau 3.3 ANB), sinon à renseigner — sans elle, l'élément ne se calcule pas."))
            + L("module d'Young", _num(["note", "fiche_rep", "E"], fr_["E"], "MPa"), "E", "Filière : raideur EI ; plateau : sans effet.")
            + L("masse", _num(["note", "fiche_rep", "masse"], fr_["masse"], "kg" if plateau else "kg/m", mini=0), "")
            + (L("dimension A", _num(["note", "fiche_rep", "A"], fr_["A"], "mm"), "A") + L("dimension B", _num(["note", "fiche_rep", "B"], fr_["B"], "mm"), "B")
@@ -1553,7 +1561,7 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
     if fam == "plateau":
         if u == "mm":
             return "c = t·√(f / (3·p<sub>Ed</sub>)) ≤ c<sub>max</sub>", f"c = {_r(E, u)}", f"c<sub>max</sub> = {wR(R, u)}"
-        return "p ≤ p<sub>adm</sub> (déclarée)", f"p = {_r(E, u)}", f"p<sub>adm</sub> = {wR(R, u)}"
+        return "p ≤ p<sub>adm</sub> (déclarée)", f"p = {_r(E, u)}", (f"p<sub>adm</sub> = {wR(R, u)}" if R is not None else "non renseignée")
     if fam == "filiere":
         if E is None:
             return "—", "—", "—"
@@ -1950,7 +1958,8 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
                   _fx("a_eff", "a + 2·min(c ; c_max)", f"{_d(a)} + 2 × {_r(v['E'])}", _r(v["a_eff"], "mm")),
                   _fx("b_eff", "b + 2·min(c ; c_max)", f"{_d(b)} + 2 × {_r(v['E'])}", _r(v["b_eff"], "mm")),
                   _fx("p", "P / (a_eff·b_eff)", f"{_r(pt['P'])} × 10³ / ({_v(v['a_eff'], 'mm')} × {_v(v['b_eff'], 'mm')})", _r(pt["pression"], "N/mm²"))]
-        etat = "le plateau travaille en entier" if pt["complet"] else f"part efficace {C.pc(C.pct(v.get('part_efficace') or 0))} %"
+        etat = ("le plateau travaille en entier" if pt["complet"] else "pression admissible du fournisseur à renseigner" if pla.rigide_declare
+                else f"part efficace {C.pc(C.pct(v.get('part_efficace') or 0))} %")
         if pla.dx or pla.dy:
             etat += (" ; plateau décalé : la charge reste sous la semelle, l'aire efficace est centrée sur elle dans la partie du "
                      "plateau symétrique autour d'elle")
@@ -2171,6 +2180,10 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
     ("dépasse le plancher", "Section 4 « Répartiteurs » : la position, la longueur ou l'orientation de la filière."),
     ("résistance f absente (fy/γM0", "Section 4 : un autre élément pour cette filière, ou section 5 une fiche de filière avec sa résistance f."),
     ("résistance de flexion f absente","Section 3 : un autre répartiteur sous cet appui, ou section 5 une fiche de plateau avec sa résistance f."),
+    ("valeur du fournisseur à renseigner", "Section 5 « Bibliothèque et fiches » : une fiche de cette plaque, déclarée rigide, avec sa "
+                                           "pression admissible publiée."),
+    ("sans classe de résistance", "Section 5 « Bibliothèque et fiches » : une fiche en Bois C24 ou en Azobé si c'est l'un d'eux ; sinon, à "
+                                  "vérifier à part."),
     ("Empreinte plus grande que le plateau", "Section 3 : un plateau plus grand que la semelle de l'appui."),
     ("même référence", "Section 3 : deux charges portent la même référence (fichier modifié à la main) : en retirer une."),
     ("enregistré ; pour", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément, f vide (la f<sub>y</sub> de son "
@@ -2241,7 +2254,7 @@ def _messages(cas: Dict, calc: Dict) -> str:
         return C.message(C.symb_math(calc.get("erreur", "Calcul impossible")) + _ou_completer(calc.get("erreur", "")), grave=True)
     if res["statut"] == "refus":
         return C.message(C.symb_math(res["message"]) + _ou_completer(res["message"]), grave=True)
-    nv = OP.non_verifies(res)
+    nv = [v for v in OP.non_verifies(res) if not v.get("a_verifier")]          # (celles-là se lisent déjà sous le verdict)
     if nv:
         out += C.message(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — voir le détail.")
     for v in res["verifications"]:
@@ -2401,8 +2414,7 @@ def _options_selecteur(etat: Dict, cas: Dict, role: str) -> List[Tuple[str, str,
         courts = [_court(n, 26) for n, _ in noms]
         for (n, d), c in zip(noms, courts):
             # une donnée illisible d'une fiche (f = « abc ») s'écrit telle quelle (DP._nombre) : le sélecteur s'ouvre
-            f = (f"f = {DP._nombre(d['f'], _d)} MPa" if d.get("f")
-                 else ("déclaré rigide" if d.get("rigide_declare") else "f à renseigner"))
+            f = OP.resistance_plateau(d, lambda v: f"f = {DP._nombre(v, _d)} MPa")
             dims = " × ".join(C.esc(DP._nombre(d.get(k, 0), lambda x: C.saisie(x, 0, 3))) for k in ("A", "Bp", "t"))
             out.append((c if courts.count(c) == 1 else n, f"plateau:{n}", _masse(d),
                         f"{dims} mm · {C.esc(f)} · {C.esc(d.get('origine', ''))}"))

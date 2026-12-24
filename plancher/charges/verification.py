@@ -122,12 +122,18 @@ def _appliquer_plateau(e: Empreinte, pl: Plateau, p: Parametres) -> Tuple[Dict, 
     if pl.rigide_declare:
         a_eff, b_eff = A_u, B_u
         pres = e.P_dyn * 1e3 / (a_eff * b_eff)
-        detail = {"c": None, "part_efficace": 1.0, "complet": True, "p": pres}
+        # une plaque déclarée rigide se prend AVEC la pression que son fournisseur publie (étude § 5.1) : sans elle, rien ne dit
+        # qu'elle étale la charge — la ligne le dit, le cas n'est pas conforme, et elle n'est pas un répartiteur efficace d'un
+        # hourdis (24/12/2026 : elle comptait entière sans un mot, la règle que suivent un madrier ou un panneau sans f)
+        detail = {"c": None, "part_efficace": 1.0, "complet": pl.p_adm_declare is not None, "p": pres}
         methode = "plaque déclarée rigide par le fournisseur : aire efficace = plaque entière"
         if pl.p_adm_declare is not None:
             verifs.append(_verif("plateau", f"{pl.nom} sous {e.ref}", pres, pl.p_adm_declare,
                                  pres / pl.p_adm_declare, "pression sous la plaque ≤ pression admissible publiée", p,
                                  unite="N/mm²", R_saisie=True))
+        else:
+            verifs.append(_verif("plateau", f"{pl.nom} sous {e.ref}", pres, None, None, "pression sous la plaque non vérifiée, "
+                                 "valeur du fournisseur à renseigner", p, statut=NON_VERIFIE, unite="N/mm²", a_verifier=True))
     else:
         if pl.f is None:
             raise Refus(f"Plateau « {pl.nom} » : résistance de flexion f absente — à renseigner avec sa source "

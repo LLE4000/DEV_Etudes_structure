@@ -645,9 +645,8 @@ class Methode:
             if rp["type"] == "plateau" and rp["nom"] not in vus:
                 vus.add(rp["nom"])
                 dd = dispo.get(rp["nom"], {})
-                f_ = dd.get("f")
-                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {EC.dimension((dd.get('A', 0), dd.get('Bp', 0), dd.get('t', 0)), 'mm')}, "
-                                       f"f {_valeur_unite(f_, 'MPa', lambda v: _val(v, True))}"
+                f_ = OP.resistance_plateau(dd, lambda f: f"f {_valeur_unite(f, 'MPa', lambda v: _val(v, True))}")
+                self.paragraphe(d, fr, f"Plateau {rp['nom']} : {EC.dimension((dd.get('A', 0), dd.get('Bp', 0), dd.get('t', 0)), 'mm')}, {f_}"
                                        + (f", {dd['materiau']}" if dd.get("materiau") else "") + f" — source : {_src(dd.get('source'))}.")
         for f in C.cas.get("filieres", []):
             dd = dispo.get(f["nom"], {})

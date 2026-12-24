@@ -62,7 +62,8 @@ SECTIONS: List[Dict] = [
          "Plateau : la charge se diffuse sur l'aire efficace (a + 2c)·(b + 2c), avec la bande plastique "
          "c = t·√(f/(3·p_Ed)) de chaque côté de la semelle (EN 1993-1-8 §6.2.5), p_Ed = γQ·P / aire, itérée "
          "jusqu'à cohérence et plafonnée par le bord du plateau ; une plaque déclarée rigide par son fournisseur "
-         "compte entière, sa pression de service est comparée à la valeur publiée.",
+         "compte entière, sa pression de service est comparée à la valeur publiée ; sans cette valeur, elle n'est pas "
+         "vérifiée.",
          "Filière en travers des éléments : poutre d'Euler libre sur un ressort par élément croisé, de raideur "
          "k = 3·E·I·L/(a²·(L − a)²) à l'abscisse de la filière (flèche d'un élément sur deux appuis sous une charge "
          "ponctuelle) ; les réactions des ressorts sont les charges des éléments ; la filière est vérifiée en "
