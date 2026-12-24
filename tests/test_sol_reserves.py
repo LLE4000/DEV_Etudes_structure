@@ -31,6 +31,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
 from api_web import commun as C  # noqa: E402
+from api_web import note_saf as NS  # noqa: E402
 from api_web import routeur as RT  # noqa: E402
 from api_web import sol as M  # noqa: E402
 from sol import theorie as ST  # noqa: E402
@@ -220,14 +221,26 @@ chk(f"une couche sans module que la diffusion n'atteint qu'au CENTRE, k lu à l'
     and pi["blocs"][1]["lignes"][0][2] == "15,71 MN/m³".replace("15,71", C.fr(k_main(profil(f["sondages"][0]), 2, 2, 62, 1), 2)), (mk, pi["blocs"], pi["reserves"]))
 
 print("\n=== 2. Le Générateur SAF ne conclut jamais « Conforme » sur un tel sol")
+
+
+def textes(x):
+    """Tous les textes des planches de la note du Générateur SAF."""
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, (dict, list, tuple)):
+        for v in (x.values() if isinstance(x, dict) else x):
+            yield from textes(v)
+
+
 R4 = tuple((["reactions", 0, "P", i], v) for i, v in enumerate(("350", "440", "440", "350")))
 etats = {}
 for cause, (r, p) in REP.items():
     s = note((*R4, (["limite"], "3"), (["sol", "reprise"], {"nom": "Sol", "etat": r["etat"]})), "saf")
-    etats[cause] = (s["resume"]["statut"], p["reserves"][0] in texte(s["donnees"]), p["reserves"][0] in texte(s["resultat"]))
+    etats[cause] = (s["resume"]["statut"], p["reserves"][0] in texte(s["donnees"]), p["reserves"][0] in texte(s["resultat"]),
+                    any("k repris de la note" in t and p["reserves"][0] in t for t in textes(NS.sections(s["etat"]))))
 saine = note((*R4, (["limite"], "3"), (["sol", "reprise"], {"nom": "Sol", "etat": note(((["B"], "8"), (["L"], "8")))["etat"]})), "saf")["resume"]["statut"]
-chk("les huit notes reprises : « À vérifier », la réserve écrite sous « Repris de » et dans la carte SOL (avant : « Conforme », sans un mot, pour cinq d'entre elles) ; une note saine : "
-    f"« {saine} »", all(e == ("À vérifier", True, True) for e in etats.values()) and saine.startswith("Conforme"), etats)
+chk("les huit notes reprises : « À vérifier », la réserve écrite sous « Repris de », dans la carte SOL et dans la note (avant : « Conforme », sans un mot, pour cinq d'entre elles) ; une "
+    f"note saine : « {saine} »", all(e == ("À vérifier", True, True, True) for e in etats.values()) and saine.startswith("Conforme"), etats)
 
 print("\n=== 3. La relation générale, sur des états tirés au hasard")
 rng = random.Random(24122026)
