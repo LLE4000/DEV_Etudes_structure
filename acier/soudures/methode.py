@@ -47,13 +47,16 @@ SECTIONS: List[Dict] = [
          "et a ≥ 3 mm (§4.5.2). Bout à bout à pénétration partielle : cordon de gorge égale à la pénétration (§4.7.2), gorge "
          "perpendiculaire à l'effort normal. En T, sans cordon de renfort, la soudure occupe la bande de pénétration dans "
          "l'épaisseur de la pièce, de la face à la racine (trois lignes de gorge, comme la pleine pénétration) ; une pénétration "
-         "ne dépasse pas l'épaisseur (p ≤ t), et p = t d'une seule face est une pleine pénétration.",
+         "ne dépasse pas l'épaisseur (p ≤ t), et p = t d'une seule face est une pleine pénétration. Soudés d'une seule face, une pièce "
+         "debout et un bout à bout comptent l'excentricité entre l'effort et le métal fondu (§4.12).",
          "Soudure discontinue : un cordon droit, un arc ou un pourtour peut être posé par tronçons (n tronçons de l mm, aux deux "
          "bouts et régulièrement entre ; sur un pourtour, régulièrement à partir du haut) — on n'est pas obligé de souder partout. "
          "Chaque tronçon est raccourci de a à chaque bout et doit respecter l − 2a ≥ max(30 mm ; 6a) ; un tronçon est exigé à "
          "chaque bout de la pièce (§4.3.2.2(4)) ; pas de soudure discontinue en ambiance corrosive (§4.3.2.2(1)), ambiance à "
          "confirmer. Les limites d'espacement de la fig. 4.1 (≤ min(200 mm ; 12 t en compression ou cisaillement ; 16 t en "
-         "traction)) visent les éléments composés : au-delà, le détail est « à vérifier », pas « dépassé ». Un secteur unique sur "
+         "traction), t la plus mince des deux pièces) visent les éléments composés : au-delà, le détail est « à vérifier », pas "
+         "« dépassé ». Une pénétration partielle par tronçons est une soudure bout à bout discontinue, que le §4.3.4 écarte : « à "
+         "vérifier » ; elle est refusée quand elle traverse la pièce. Un secteur unique sur "
          "le pourtour d'un tube demande sa propre justification (excentricité locale, §4.12(2) ; la dispense du §4.12(3) vaut "
          "pour un cordon sur tout le pourtour). Un arc est intégré exactement (longueur r·Δ, centre et inertie en formes fermées) "
          "et son repère de gorge tourne avec lui ; le pourtour d'un tube est fait d'arcs et de côtés droits exacts. Une passe "
@@ -105,6 +108,10 @@ SECTIONS: List[Dict] = [
          "pas de pièce flexible. Ni la borne 0,25·b ni la longueur d'au moins 0,75·b des tronçons d'extrémité d'un élément composé "
          "(fig. 4.1) ne sont contrôlées. L'excentricité des plats d'un recouvrement simple n'est pas prise en compte (pratique "
          "usuelle). Les gorges proposées restent sous la borne de bonne pratique a ≤ 0,7·t_min (ce n'est pas une clause de l'EC3).",
+         "Trois cas restent « à vérifier » ou à confirmer : une pièce de moins de 4 mm (2,5 mm pour la paroi d'un profil creux), qui "
+         "relève de l'EN 1993-1-3 (§4.1(1)) ; les semelles d'une platine d'about soudées de l'extérieur seul, ou un cordon d'angle "
+         "seul, tirés hors du plan : leur excentricité locale n'est pas comptée (§4.12(2)) ; un tube carré ou rectangulaire formé à "
+         "froid : l'aptitude de son acier au soudage près des coins (§4.14).",
      ]},
 ]
 
