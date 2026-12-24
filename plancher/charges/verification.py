@@ -27,7 +27,7 @@ from . import repartiteurs as RP
 from . import resistances as RS
 from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
                      Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD, POSES, TOLERANCE_LARGEUR,
-                     KN_PAR_KG)
+                     KN_PAR_KG, GAMMA_S)
 from .parametres import Parametres, DEFAUT
 
 OK, ATTENTION, NOK, INFO, NON_VERIFIE, REFUS = "ok", "attention", "nok", "info", "non_verifie", "refus"
@@ -743,6 +743,10 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, groupes: Sequ
         if "taux_u0" in po and "poinçonnement au nu" in pour:
             locaux.append(_verif("local", f"poinçonnement au nu sous {pt['ref']}", po["v_Ed0"], po["v_Rd_max"], po["taux_u0"],
                                  "EN 1992-1-1 §6.4.5(3), v_Rd,max = coef·ν·fcd (coefficient à confirmer sur l'ANB)", p, unite="N/mm²", **plus))
+    if d.gamma_s < GAMMA_S - 1e-9:
+        # second audit (24/12/2026, CROI-10) : une note enregistrée avec le 1,15 de l'ELU garde sa valeur, mais ne conclut plus seule
+        verifs.append(_verif("hypothese", d.nom, None, None, None, f"coefficient acier γs = {EC.saisie(d.gamma_s)} sous des moments de service, "
+                             f"{nb(GAMMA_S)} dans la méthode", p, statut=ATTENTION, a_verifier=True))
     for n_ in sorted(set(notes_all)):
         verifs.append(_verif("hypothese", d.nom, None, None, None, n_, p, statut=INFO))
     if p.k_flexion_heft240 is None and patches:
@@ -862,7 +866,9 @@ def _hypotheses(plancher, p: Parametres) -> List[str]:
                      "(charges présentes, engins × φ, étais, stocks)")
         else:
             h.append("hourdis, valeurs ADMISSIBLES de service du catalogue : efforts de service, coefficients 1 sur G et Q")
-        h.append("flexion : " + ("parts de la figure C.1 de l'EN 1168 fournies par le bureau (joints clavetés ou plancher chapé)"
+        # (second audit, 24/12/2026, CROI-12 : la note se refait avec ce qu'elle écrit — les parts C.1, k et αcc saisis n'y étaient pas)
+        parts = " ; ".join(f"{k} : {nb(v)}" for k, v in sorted((plancher.parts_annexe_C or {}).items()))
+        h.append("flexion : " + (f"parts de la figure C.1 de l'EN 1168 fournies par le bureau ({parts} ; joints clavetés ou plancher chapé)"
                                  if plancher.repartition_active() else "aucune répartition entre éléments, l'élément chargé porte tout")
                  + (f" ; tranchant : {_pc(p.part_tranchant_element)} de la réaction d'appui de chaque charge concentrée reste sur "
                     "l'élément chargé, sans partage par les joints — prudent, l'annexe C répartit la flexion à mi-portée, pas "
@@ -880,7 +886,9 @@ def _hypotheses(plancher, p: Parametres) -> List[str]:
             h.append(f"couche de compression {EC.saisie(plancher.chape.epaisseur * 1e3)} mm, fck(t) = {EC.saisie(plancher.chape.fck_t)} MPa : {quoi}")
     else:
         h.append("béton armé : méthode aux contraintes admissibles (αb, μ, τadm,I) sur les charges de SERVICE, "
-                 f"coefficients 1 sur G et Q ; effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU avec γQ = {nb(p.gamma_Q)} sur la charge")
+                 f"coefficients 1 sur G et Q ; effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU avec γQ = {nb(p.gamma_Q)} sur la charge, "
+                 f"γc = {nb(p.gamma_c)} et αcc = {nb(p.alpha_cc)}"
+                 + (f" ; largeur efficace en flexion b_m = t_y + k·x·(1 − x/l), k = {nb(p.k_flexion_heft240)}" if p.k_flexion_heft240 is not None else ""))
         if plancher.h1 > 0:
             h.append(f"revêtement h1 = {EC.saisie(plancher.h1 * 1e3)} mm : compté dans la diffusion (t_y) ET dans le poids propre, à "
                      f"{nb(plancher.gamma_revetement)} kN/m³")

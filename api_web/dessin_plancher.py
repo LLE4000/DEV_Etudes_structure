@@ -145,12 +145,12 @@ def pictogramme(gabarit: Dict, w: int = 84, h: int = 54) -> str:
 
 # ------------------------------------------------------------------ les vues en tableau
 def vue_methode(gabarits: Optional[Dict[str, Dict]] = None, dispo: Optional[Dict[str, Dict]] = None,
-                hourdis: Optional[Dict[str, Dict]] = None) -> str:
+                hourdis: Optional[Dict[str, Dict]] = None, params=None) -> str:
     """La méthode : les sections de plancher/charges/methode.py (les MÊMES textes que l'onglet Méthode de l'écran
     d'origine et la page 2 de la note), les références, ce qui reste à transcrire, puis — comme dans l'onglet Méthode
-    de l'écran d'origine — la bibliothèque livrée et ajoutée avec ses sources."""
+    de l'écran d'origine — la bibliothèque livrée et ajoutée avec ses sources. ``params`` : ceux du cas (ses γG et γQ)."""
     out = '<div class="chp-doc chp-large"><p class="chp-chap">Ce que le calcul vérifie, et la référence de chaque règle.</p>'
-    for sec in MET.SECTIONS:
+    for sec in MET.sections(params) if params is not None else MET.SECTIONS:
         out += f'<h4>{C.esc(sec["titre"])}</h4>' + "".join(f"<p>{C.symb_math(_fr_txt(p))}</p>" for p in sec["paragraphes"])
     out += f'<h4>Références</h4><p>{C.esc(" · ".join(MET.REFERENCES))}</p>'
     out += '<h4>À transcrire avant un usage en production</h4><ul>' + "".join(f"<li>{C.esc(_fr_txt(x))}</li>" for x in MET.A_TRANSCRIRE) + "</ul>"

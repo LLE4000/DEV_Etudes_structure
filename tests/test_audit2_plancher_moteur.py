@@ -9,6 +9,7 @@ Un calcul qui lève fait rougir le contrôle qui l'appelle, nommé.
     /usr/bin/python3.12 tests/test_audit2_plancher_moteur.py
 """
 import copy
+import json
 import math
 import os
 import re
@@ -1123,6 +1124,183 @@ def b23_ecran():
 
 
 essai("BOIS-23 · la fenêtre « Effets locaux » se refait à la main (enveloppe, biais) ; la note, la méthode et le sélecteur suivent le groupe", b23_ecran)
+
+
+# ------------------------------------------------------------------ CROI-10 · le coefficient acier d'une dalle et d'une prédalle
+print("\n=== CROI-10 · dalle et prédalle : γs = 1,5 sous des moments de service, comme aux Dalles et aux Poutres ===")
+from beton.dalle import moteur as MD  # noqa: E402
+from beton.poutre import entree as EP  # noqa: E402
+
+
+def dalle_neuve(type_="dalle", L="5,2", q="4", *plus):
+    return ((["plancher", "type"], type_), (["plancher", "L"], L), (["plancher", "q_presentes"], q)) + plus
+
+
+def gamma(v, type_="dalle"):
+    return ((["plancher", type_, "gamma_s"], v),)
+
+
+def aux_dalles(M_, h=20, d=17.0, beton="C30/37", dia=10, esp=150):
+    """Au module Dalles, une dalle NEUVE de la même section sous le même moment (kN·m/m) : (acier nécessaire / posé, (hu,min/d)²)."""
+    dalle = MD.nouvelle_dalle()
+    dalle.update(h=h, beton=beton)
+    s = dalle["sections"][0]
+    s["My_inf"], s["faces"]["inf_y"] = M_, {"couches": [{"type": "barres", "d": dia, "esp": esp}], "yG": h - d}
+    g = MD.verifier(dalle)["sections"][0]["grandeurs"]
+    return g["As_req_inf_y"] / g["As_inf_y"], (g["hu_min"] / g["d_inf_y"]) ** 2
+
+
+def c10_source():
+    """UNE source : le γs d'une dalle neuve du module Dalles, égal à celui des Poutres. Et plus aucun « 1.15 » écrit dans le code du plancher."""
+    import glob
+    import tokenize
+    e = W.nouvel_etat()["cas"][0]["plancher"]
+    vus = [e["dalle"]["gamma_s"], e["predalle"]["gamma_s"], M.DalleBA(nom="D", L=5.0).gamma_s, M.Predalle(nom="P", L=5.0).gamma_s,
+           MD.nouvelle_dalle()["gamma_s"], EP.DEFAUTS_POUTRE["gamma_s"]]
+    ecrits = []
+    for f in sorted(glob.glob("plancher/charges/*.py")) + ["api_web/plancher.py", "api_web/dessin_plancher.py"]:
+        with open(f, "rb") as fh:
+            ecrits += [(f, t.start[0]) for t in tokenize.tokenize(fh.readline) if t.type == tokenize.NUMBER and t.string in ("1.15", "434.8", "434.78")]
+    return vus == [1.5] * 6 and not ecrits, (vus, ecrits)
+
+
+essai("CROI-10 · une source : le γs d'une dalle et d'une prédalle neuves est celui du module Dalles (avant 1,15, écrit trois fois) → 1,5", c10_source)
+
+
+def c10_etat():
+    """Dalle neuve (C30/37, h 0,20, d 0,17, As 524 mm²/m, B500), L = 5,20 m, 4 kN/m² : w = 25 × 0,20 + 4 = 9 kN/m², M = 9 × 5,2²/8 = 30,42 kN·m/m.
+    M_adm = min(64,0 ; 524 × 500/1,5 × 0,9 × 170 / 10⁶) = 26,72 : 113,8 % (avec 1,15 : 34,86, 87,3 %). Le contrôle à l'ELU, EN 1992-1-1 :
+    M_Ed = (1,35 × 5 + 1,5 × 4) × 5,2²/8 = 43,10 ; Fs = 524 × 500/1,15 = 227,8 kN, z = 170 − 227 800/(2 × 1000 × 20) = 164,3 mm,
+    M_Rd = 37,43 : 115 %. Le module Dalles, Ø10/150 (523,6 mm²/m), même moment : 113,9 %."""
+    vus = {}
+    for t in ("dalle", "predalle"):
+        e = note(*dalle_neuve(t))
+        r = calc(e)
+        vus[t] = (lignes(r, "flexion")[0]["E"], r["taux_max"], ecran(e), "NON CONFORME" in pages(e)[0])
+    dalles, fs = aux_dalles(30.42)[0], 524 * 500 / 1.15
+    elu = (1.35 * 5 + 1.5 * 4) * 5.2 ** 2 / 8 / (fs * (170 - fs / 40000) / 1e6)
+    return (all(pres(v[0], 30.42, 1e-9) and pres(v[1], 1.1384, 1e-4) and v[2] == (114, "Non conforme") and v[3] for v in vus.values())
+            and pres(dalles, 1.139, 1e-3) and pres(elu, 1.1515, 1e-3)), (vus, dalles, elu)
+
+
+essai("CROI-10 · dalle et prédalle neuves, L 5,20 m, 4 kN/m² : avant « Conforme · 87 % » → après « Non conforme · 114 % », comme aux Dalles (114 %) "
+      "et comme à l'ELU (115 %)", c10_etat)
+
+
+def c10_relation():
+    """Les relations : sur 40 dalles tirées au sort sous charge répartie, le taux de flexion du plancher est celui du module Dalles sous le même
+    moment, max(As,req/As ; (hu,min/d)²), aux valeurs par défaut des deux. Et la méthode de service garde sa marge : le taux à l'ELU
+    (bloc rectangulaire, γs 1,15, γc 1,5) ne dépasse jamais 1,15 fois le taux affiché — il allait à 1,40 fois avec γs = 1,15."""
+    import random
+    rnd, ecarts, marge = random.Random(10), [], 0.0
+    for _ in range(40):
+        h, dia, esp, beton = rnd.choice((16, 18, 20, 25, 30)), rnd.choice((8, 10, 12, 16)), rnd.choice((100, 150, 200)), rnd.choice(("C25/30", "C30/37", "C35/45"))
+        d, As, L, q = h - 3.0, math.pi * dia ** 2 / 4 * 1000 / esp, rnd.uniform(2.5, 7.0), rnd.uniform(0.0, 10.0)
+        r = V.verifier(M.DalleBA(nom="D", L=L, largeur=6.0, h=h / 100, d=d / 100, beton=beton, As_inf=As, q_presentes=q), [])
+        f = lignes(r, "flexion")[0]
+        if not pres(f["taux"], max(aux_dalles(f["E"], h, d, beton, dia, esp)), 1e-6):
+            ecarts.append((h, dia, esp, beton, f["taux"], aux_dalles(f["E"], h, d, beton, dia, esp)))
+        Fs, fcd = As * 500 / 1.15, float(beton[1:3]) / 1.5
+        elu = (1.35 * 25 * h / 100 + 1.5 * q) * L ** 2 / 8 / (Fs * (10 * d - Fs / (2000 * fcd)) / 1e6)
+        marge = max(marge, elu / f["taux"])
+    return not ecarts and marge <= 1.15, (marge, ecarts[:3])
+
+
+essai("CROI-10 · relation : 40 dalles — le taux de flexion est celui du module Dalles sous le même moment, et l'ELU ne le dépasse pas de plus de 15 %",
+      c10_relation)
+
+
+def c10_enregistree():
+    """Une note enregistrée avec γs = 1,15 garde SA valeur (87,3 %), mais ne conclut plus : « À vérifier », le message rouge sous le verdict, une fois,
+    et où le régler ; la note imprimée aussi. La borne : 1,49 le dit, 1,5 et 1,6 non. Un hourdis, dont le M_Rd vient du catalogue,
+    n'est pas concerné ; un cas non conforme le reste, et le dit."""
+    e = W.normaliser(json.loads(json.dumps(note(*dalle_neuve(), *gamma("1,15")))))
+    s, dit = W.resultat(e), "coefficient acier γs = 1,15 sous des moments de service, 1,5 dans la méthode"
+    h, p1 = nu(s["resultat"]).replace("γ s", "γs"), pages(e)[0]
+    etats = {v: ecran(note(*dalle_neuve("dalle", "4,4"), *gamma(v)))[1] for v in ("1,15", "1,49", "1,5", "1,6")}
+    hourdis_ = note(*hourdis("7,2", "SP 200-6X"))
+    hourdis_["cas"][0]["plancher"]["dalle"]["gamma_s"] = 1.15
+    nok = note(*dalle_neuve("predalle", "6", "8"), *gamma("1,15", "predalle"))
+    return (e["cas"][0]["plancher"]["dalle"]["gamma_s"] == 1.15 and pres(calc(e)["taux_max"], 0.8727, 1e-4) and ecran(e)[1] == "À vérifier"
+            and h.count(dit) == 1 and "Où compléter · Section 2 : γs = 1,5" in h and "À VÉRIFIER" in p1 and "CONFORME" not in p1 and dit in p1
+            and etats == {"1,15": "À vérifier", "1,49": "À vérifier", "1,5": "Conforme", "1,6": "Conforme"}
+            and not calc(hourdis_)["a_verifier"] and ecran(nok)[1] == "Non conforme" and dit in nu(W.resultat(nok)["resultat"]).replace("γ s", "γs")), \
+        (h[:700], etats, ecran(e), ecran(nok))
+
+
+essai("CROI-10 · note rouverte à γs = 1,15 : valeur gardée (87 %), « À vérifier » et un message rouge, à l'écran et dans la note ; 1,5 : rien ; "
+      "hourdis non concernés", c10_enregistree)
+
+
+# ------------------------------------------------------------------ CROI-12 · la note écrit les coefficients du calcul
+print("\n=== CROI-12 · la note écrit le γs de la dalle, et les γG et γQ du cas ===")
+
+
+def c12_gamma_s():
+    """La ligne de données d'une dalle et d'une prédalle : γs tel que saisi, et fyd = 500/γs qu'il donne — 500,0, 434,8, 333,3."""
+    vus = {}
+    for t in ("dalle", "predalle"):
+        for v, fyd in (("1", "500,0"), ("1,15", "434,8"), ("1,5", "333,3"), ("1,35", "370,4")):
+            p1, p2 = pages(note(*dalle_neuve(t), *gamma(v, t)))
+            vus[(t, v)] = f"fyk 500 MPa, γs {v} (fyd {fyd} MPa)" in p1 and "fyd = fyk/γs" in p2
+    return all(vus.values()), vus
+
+
+essai("CROI-12 · dalle et prédalle : la note écrit γs et fyd (avant : ni l'un ni l'autre, les notes à 1,15 et à 1,5 se lisaient pareil)", c12_gamma_s)
+
+
+def c12_gammas():
+    """Un cas à γG = 1,2 et γQ = 1,3 : ces valeurs partout, dans l'hypothèse, dans la règle de la page 2 et dans la vue « Méthode » ; plus jamais
+    1,35 et 1,5. Au cas par défaut, la règle reste celle de l'ancien écran, mot pour mot."""
+    e = note(*hourdis("7,2", "SP 200-6X"), (["params", "gamma_G"], "1,2"), (["params", "gamma_Q"], "1,3"))
+    textes = {"note": " ".join(pages(e)), "écran": next(nu(v["svg"]) for v in W.resultat(e)["vues"] if v["cle"] == "methode").replace("γ G", "γG").replace("γ Q", "γQ")}
+    regles = {k: re.findall(r"γG = ([\d,]+)|γQ = ([\d,]+)", t) for k, t in textes.items()}
+    valeurs = {k: {a or b for a, b in v} for k, v in regles.items()}
+    return (all("avec γG = 1,2 et γQ = 1,3" in t for t in textes.values()) and valeurs == {"note": {"1,2", "1,3"}, "écran": {"1,2", "1,3"}}
+            and ME.sections(Parametres()) == ME.SECTIONS), (valeurs, len(regles["note"]))
+
+
+essai("CROI-12 · hourdis à γG = 1,2 et γQ = 1,3 : la note et la vue « Méthode » écrivent ces valeurs, et elles seules (avant 1,35 et 1,5 en page 2)",
+      c12_gammas)
+
+
+def nombres(t) -> set:
+    """Les nombres écrits dans un texte, les milliers réunis."""
+    t = re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))", "", t)
+    return {round(float(x.replace(",", ".")), 6) for x in re.findall(r"\d+(?:,\d+)?", t)}
+
+
+def c12_saisies():
+    """La relation : une note se refait avec ce qu'elle écrit. Chaque nombre saisi qui change un effort, une résistance ou un taux est parmi les
+    nombres de la note (en m, en mm, ou en % pour la part du tranchant) — dalle, prédalle, hourdis, hypothèses. Elle a trouvé aussi k (Heft 240),
+    αcc et les parts C.1."""
+    charge, parts = etancon("40", "2,1", "4,8", "300"), (["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25")
+    nus = (*hourdis("7,2", "SP 200-6X", parts), *etancon("20", "3,6", "4,2", "300"), *TOLE)
+    champs = [((*dalle_neuve(t), (["plancher", t, "As_inf"], "1570"), *charge), chemin, v) for t in ("dalle", "predalle") for chemin, v in (
+        (["plancher", "L"], "5,3"), (["plancher", "q_presentes"], "2,3"), (["params", "gamma_Q"], "1,43"), (["params", "alpha_cc"], "0,87"),
+        (["params", "k_flexion_heft240"], "2,3"), *((["plancher", t, k], x) for k, x in (
+            ("h", "0,213"), ("d", "0,173"), ("As_inf", "1023"), ("gamma_s", "1,45"), ("h1", "0,03"), ("fck_t", "27"))))]
+    champs += [(nus, chemin, v) for chemin, v in (
+        (["plancher", "L"], "7,3"), (["plancher", "q_presentes"], "1,7"), (["params", "gamma_G"], "1,27"), (["params", "gamma_Q"], "1,43"),
+        (["params", "part_tranchant_element"], "0,73"), (["plancher", "hourdis", "parts_annexe_C"], "0:0,46 ; 1:0,27"),
+        *((["plancher", "hourdis", k], x) for k, x in (("g", "3,1"), ("M_Rd", "81"), ("V_Rd", "93"), ("p_loc_adm", "2,7"), ("M_cr", "31"))))]
+    muets, influents = [], 0
+    for depart, chemin, v in champs:
+        a, b = note(*depart), note(*depart, (chemin, v))
+        cle = [[(x["famille"], x["E"], x["R"], x["taux"]) for x in calc(e)["verifications"]] for e in (a, b)]
+        if cle[0] == cle[1]:
+            continue
+        influents += 1
+        ecrits = nombres(" ".join(pages(b)))
+        for x in re.findall(r"(?<!\d)\d+(?:,\d+)?", v) if ":" not in v else re.findall(r":(\d+,\d+)", v):
+            x = float(x.replace(",", "."))
+            if not any(abs(y - z) < 1e-6 for y in ecrits for z in (x, 1000 * x, 100 * x)):
+                muets.append(("/".join(map(str, chemin)), v))
+    return not muets and influents >= 28, (influents, muets)
+
+
+essai("CROI-12 · relation : chaque nombre saisi qui change le calcul d'une dalle, d'une prédalle ou d'un hourdis se lit dans la note — avec γs, k, "
+      "αcc et les parts C.1, qui n'y étaient pas", c12_saisies)
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

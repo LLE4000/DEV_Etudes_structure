@@ -97,7 +97,8 @@ briques existantes** plus trois choses neuves : le modèle de répartition
 La méthode de `poutre.py` et `dalle.py` est l'ancienne méthode belge aux
 **charges de service** et **contraintes admissibles** : pas de coefficient
 sur les charges, des seuils déjà minorés côté matériau (αb et μ par classe
-de béton, fyd = fyk/γs avec le « coefficient acier ELS » = 1,15, τadm,I =
+de béton, fyd = fyk/γs avec le « coefficient acier ELS » = 1,5 — l'étude
+écrivait 1,15, une erreur de copie corrigée le 24/12/2026 —, τadm,I =
 0,016·fck,cube/1,05). Elle **dimensionne** une section : on lui donne M et
 V, elle rend hᵤ,min, As,req et un verdict sur τ.
 
@@ -110,12 +111,12 @@ l'armature est connue. Les mêmes formules la donnent sans rien inventer :
 - *M*adm = min des deux ; *V*adm = τadm,I·0,75·b·h.
 
 Exemple, formules de l'application : bande de 1 m, h = 20 cm, d = 17 cm,
-C30/37 (αb = 12,96 ; μ = 0,1709), As = 524 mm²/m (Ø10/150), fyd = 500/1,15.
+C30/37 (αb = 12,96 ; μ = 0,1709), As = 524 mm²/m (Ø10/150), fyd = 500/1,5.
 
 | Grandeur | Formule | Valeur |
 |---|---|---|
 | *M*adm,béton | 12,96·0,1709·1000·170² | 64,0 kN·m/m |
-| *M*adm,acier | 524·434,8·0,9·170 | 34,9 kN·m/m |
+| *M*adm,acier | 524·333,3·0,9·170 | 26,7 kN·m/m |
 | τadm,I | 0,016·37/1,05 | 0,564 N/mm² |
 | *V*adm | 0,564·0,75·1000·200 | 84,6 kN/m |
 

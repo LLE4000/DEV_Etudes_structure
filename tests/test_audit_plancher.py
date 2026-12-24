@@ -234,14 +234,15 @@ essai("PL-E01 · L = 5, étais à 2,5, étançon de 40 kN en x = 3,75 : avant 80
 essai("PL-E01 · … en x = 2,4, à 0,1 m de l'étai : V avant 29,52 kN/m (34,9 %) → après 102,25 kN/m (120,9 %), b_v,B = 0,40 m",
       lambda: (lambda v: (pres(v.get("E"), 38.4 / 0.40 + 6.25, 1e-6), v.get("E")))(
           ligne(V.verifier(P5, [M.Empreinte("E", 2.4, 1.2, 0.15, 0.15, 40.0)], {}), "tranchant")))
-essai("PL-E01 · … k = 2,5 saisi, x = 1,25 : b_m sur la portée de calcul ; taux avant 39,4 % → après 48,7 %",
-      lambda: (lambda r: (pres(r.get("taux_max"), 0.4871), r.get("taux_max")))(
+# (24/12/2026, CROI-10, les deux contrôles SUIVENT : γs = 1,5 par défaut, l'acier gouverne, × 1,5/1,15 ; 48,71 → 63,53 % et 118,24 → 154,22 %)
+essai("PL-E01 · … k = 2,5 saisi, x = 1,25 : b_m sur la portée de calcul ; taux avant 39,4 % → après 63,5 % (γs = 1,5)",
+      lambda: (lambda r: (pres(r.get("taux_max"), 0.6353), r.get("taux_max")))(
           V.verifier(P5, [M.Empreinte("E", 1.25, 1.2, 0.15, 0.15, 40.0)], {}, Parametres(k_flexion_heft240=2.5))))
 # (24/12/2026, BOIS-22, le test SUIT : le poids de la HEB 200 compté, 61,3 kg/m × 3 m = 1,804 kN, réparti sur ses morceaux ;
 #  116,44 → 118,24 %)
-essai("PL-E01 · … HEB 200 de 3 m sous 80 kN : ressorts sur la portée de calcul ; avant 90,8 % « attention » → après 118,2 % non "
+essai("PL-E01 · … HEB 200 de 3 m sous 80 kN : ressorts sur la portée de calcul ; avant 90,8 % « attention » → après 154,2 % non "
       "conforme (= la travée isolée de 2,5 m)",
-      lambda: (lambda r: (pres(r.get("taux_max"), 1.1824) and r.get("statut") == "nok", r.get("taux_max")))(
+      lambda: (lambda r: (pres(r.get("taux_max"), 1.5422) and r.get("statut") == "nok", r.get("taux_max")))(
           V.verifier(P5, [M.Empreinte("E", 1.25, 4.8, 0.15, 0.15, 80.0)], {"E": BIB.filiere_profil("HEB 200", 3.0, 1.25, 4.8, refs=["E"])})))
 
 # ------------------------------------------------------------------ F4 · P-3 : la réaction reste entière sans voisin qui reçoive

@@ -191,7 +191,8 @@ class Calcul:
         extra = f" · prédalle {EC.saisie(d['b_predalle'], 2)} m, joints {'armés' if d.get('joints_armes') else 'non armés'}" if pl["type"] == "predalle" else ""
         return (f"{TYPES[pl['type']]} · L {EC.saisie(pl['L'], 2)} m · largeur {EC.saisie(d['largeur'], 2)} m · h {EC.saisie(d['h'] * 1e3)} mm, "
                 f"d {EC.saisie(d['d'] * 1e3)} mm · {d['beton']}" + (f" (fck(t) {EC.saisie(d['fck_t'])} MPa)" if d.get("fck_t") else "")
-                + f" · As {EC.saisie(d['As_inf'])} mm²/m, fyk {EC.saisie(d['fyk'])} MPa"
+                + f" · As {EC.saisie(d['As_inf'])} mm²/m, fyk {EC.saisie(d['fyk'])} MPa, γs {EC.saisie(d['gamma_s'])} "
+                  f"(fyd {EC.resultat(RS.fyd(p.fyk, p.gamma_s), 1)} MPa)"
                 + extra + f" · présentes {EC.saisie(pl['q_presentes'], 2)} kN/m²")
 
     def ligne_charges(self) -> str:
@@ -725,7 +726,7 @@ class Methode:
         frames = [Frame(M + i * (wc + GAP), top, wc, bas) for i in range(3)]
         for i in (1, 2):
             d.line(frames[i].x - GAP / 2, top, frames[i].x - GAP / 2, bas, S.rule, 0.45)
-        secs = ME.SECTIONS
+        secs = ME.sections(self.C.params)
         for sec in secs[:2]:
             self.section(d, frames[0], sec)
         for sec in secs[2:4]:

@@ -56,9 +56,9 @@ def _plancher_generique() -> Dict:
                     "M_Rd_chape": None, "V_Rd_chape": None, "e_chape": None, "M_cr": None, "p_loc_adm": None,
                     "chape": {"oui": False, "epaisseur": 0.05, "fck_t": 20.0, "collaborante": True, "fck_exigee": 25.0},
                     "parts_annexe_C": None, "source": ""},
-        "dalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": None, "As_inf": 524.0, "fyk": 500.0, "gamma_s": 1.15,
+        "dalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": None, "As_inf": 524.0, "fyk": 500.0, "gamma_s": M.GAMMA_S,
                   "armature_transversale_ok": True, "h1": 0.0, "largeur": 9.6},
-        "predalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": None, "As_inf": 524.0, "fyk": 500.0, "gamma_s": 1.15,
+        "predalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": None, "As_inf": 524.0, "fyk": 500.0, "gamma_s": M.GAMMA_S,
                      "armature_transversale_ok": True, "h1": 0.0, "largeur": 9.6, "b_predalle": 2.4, "joints_armes": True,
                      "chape_durcie": True, "portee_etayee": None},
     }

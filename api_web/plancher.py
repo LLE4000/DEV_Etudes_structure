@@ -40,6 +40,7 @@ from plancher.charges import operations as OP
 from plancher.charges import repartiteurs as RP
 from plancher.charges import resistances as RS
 from plancher.charges import verification as V
+from plancher.charges.modele import GAMMA_S
 from plancher.charges.parametres import DEFAUT as PAS
 
 from . import commun as C
@@ -1115,7 +1116,8 @@ def _sec_dalle(cas: Dict) -> str:
          + L("hauteur utile", _num(b + ["d"], d["d"], "m"), "d")
          + L("armatures", _num(b + ["As_inf"], d["As_inf"], "mm²/m", mini=0), "A<sub>s</sub>", "Dans le sens porteur.")
          + L("limite élastique", _num(b + ["fyk"], d["fyk"], "MPa"), "f<sub>yk</sub>", "μ de B500 sauf f_yk = 400 (μ de B400).")
-         + L("coefficient acier", _num(b + ["gamma_s"], d["gamma_s"], ""), "γ<sub>s</sub>")
+         + L("coefficient acier", _num(b + ["gamma_s"], d["gamma_s"], ""), "γ<sub>s</sub>",
+             f"f_yd = f_yk / γ_s, {C.nb(GAMMA_S)} pour des moments de service, comme aux Dalles et aux Poutres ; le 1,15 de l'EN 1992-1-1 vaut à l'ELU.")
          + L("résistance à l'âge", _num(b + ["fck_t"], d["fck_t"], "MPa"), "f<sub>ck</sub>(t)",
              "Résistance à l'âge du calcul : la classe retenue est arrondie vers le bas ; vide : la classe saisie.")
          + L("revêtement", _num(b + ["h1"], d["h1"], "m", mini=0), "h<sub>1</sub>",
@@ -1876,7 +1878,7 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
                       + (" et de son revêtement h<sub>1</sub>" if pl.h1 > 0 else "") + ' (25 kN/m³) et charges présentes, par mètre carré.</div>')
     detail += _groupe("Largeurs efficaces des charges concentrées (Heft 240)", [],
                       '<div class="hint">t<sub>y</sub> = b<sub>0</sub> + 2·h<sub>1</sub> + h ≤ 0,8·L ; '
-                      'b<sub>m</sub> = t<sub>y</sub>' + (" + k·x·(1 − x/L)" if p.k_flexion_heft240 is not None else " (k non transcrit)") +
+                      'b<sub>m</sub> = t<sub>y</sub>' + (f" + k·x·(1 − x/L), k = {_d(p.k_flexion_heft240)}" if p.k_flexion_heft240 is not None else " (k non transcrit)") +
                       ' ; b<sub>v</sub> = t<sub>y</sub> + 0,5·a (a : distance à l\'appui)</div>' + tab, large=True)
     fl = next((v for v in vs if v["famille"] == "flexion"), None)
     if fl:
@@ -2257,6 +2259,7 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
                              "les âmes sont connues."),
     ("zone fissurée", "Section 2 « Hourdis » : M<sub>cr</sub> du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, "
                       "une filière en travers."),
+    ("coefficient acier γs", f"Section 2 : γ<sub>s</sub> = {C.nb(GAMMA_S)}, comme aux Dalles et aux Poutres."),
     ("enregistré ; pour", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément, f vide (la f<sub>y</sub> de son "
                           "épaisseur est lue dans la table), ou garder f s'il a été saisi à dessein."),
     # la variante « hors table » du même avis (etat.avis_f_enregistre : « … enregistré ; S235 laminé de 300 mm : le tableau
@@ -2282,7 +2285,7 @@ def _alertes(etat: Dict, cas: Dict, calc: Dict) -> str:
     avis = "".join(C.message(C.symb_math(_txt(a)) + _ou_completer(a), grave=True)
                    for a in [f"À vérifier — {x}" for x in OP.a_verifier(res)] + calc.get("avis", []))
     return avis + _alerte_nature(etat, cas, calc) + "".join(C.message(C.symb_math(_txt(v["methode"])), grave=True) for v in res["verifications"]
-                                                 if v["famille"] == "hypothese" and v["statut"] == "attention")
+                                                 if v["famille"] == "hypothese" and v["statut"] == "attention" and not v.get("a_verifier"))
 
 
 def _alerte_nature(etat: Dict, cas: Dict, calc: Dict) -> str:
@@ -2376,7 +2379,7 @@ def _vues(etat: Dict, cas: Dict, calc: Dict) -> List[Dict]:
         vues.append({"cle": "detail", "titre": "Détail des vérifications", "court": "Détail", "svg": DP.vue_detail(res, calc["plancher"].type, getattr(calc["plancher"], "nature", "service")),
                      "legende": "par élément, puis chaque vérification avec sa méthode"})
     vues.append({"cle": "methode", "titre": "Méthode et bibliothèque", "court": "Méthode",
-                 "svg": DP.vue_methode(ET.gabarits(etat), ET.repartiteurs_disponibles(etat), ET.types_hourdis(etat)),
+                 "svg": DP.vue_methode(ET.gabarits(etat), ET.repartiteurs_disponibles(etat), ET.types_hourdis(etat), calc.get("params")),
                  "legende": "les mêmes textes que la note · engins, plateaux, hourdis, profilés et leurs sources"})
     return vues
 

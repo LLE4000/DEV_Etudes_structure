@@ -17,8 +17,13 @@ from typing import Dict, List, Optional
 import math
 
 from acier.formats import nb
+from beton.dalle.entree import DEFAUTS_DALLE
 
 # ---------------------------------------------------------------- constantes nommées
+# le « coefficient acier ELS » du bureau, lu à sa SOURCE, la dalle neuve du module Dalles : 1,5 pour des moments de service. Le
+# 1,15 de l'EN 1992-1-1 §2.4.2.4 vaut à l'ELU ; il était écrit ici depuis l'étude du 02/11/2026, une erreur de copie qui donnait
+# 30 % de résistance en trop (second audit, 24/12/2026, CROI-10)
+GAMMA_S = DEFAUTS_DALLE["gamma_s"]
 HOURDIS, DALLE, PREDALLE = "hourdis", "dalle", "predalle"
 POSES, CLAVETES, CHAPES = "poses", "clavetes", "chapes"
 RD, SERVICE = "Rd", "service"          # nature d'une valeur de catalogue (P-1)
@@ -231,7 +236,7 @@ class DalleBA(Plancher):
     fck_t: Optional[float] = None
     As_inf: float = 524.0            # mm²/m
     fyk: float = 500.0
-    gamma_s: float = 1.15
+    gamma_s: float = GAMMA_S
     armature_transversale_ok: bool = True
     h1: float = 0.0
     b_bande: float = 1.0

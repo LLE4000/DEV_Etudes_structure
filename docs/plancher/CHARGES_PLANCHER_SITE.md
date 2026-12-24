@@ -155,7 +155,8 @@ par le site comme indiqué :
    tranchant > 1…) qui passent au moteur. Le site les **refuse** avec leur raison et laisse la note intacte ; il refuse
    aussi un fck(t) sous la plus petite classe (l'écran s'arrêtait alors sur « Donnée manquante »).
 6. **Observation sur les défauts** : la dalle par défaut de l'écran (h = 200 mm, As = 524 mm²/m, C30/37, L = 7,20 m)
-   dépasse M_adm sous son seul poids propre et les charges présentes (111 %) avec la méthode de l'application ; ce n'est
+   dépasse M_adm sous son seul poids propre et les charges présentes (145 % ; 111 % avec le γs = 1,15 d'avant le
+   24/12/2026, `CHARGES_PLANCHER.md` § 13) avec la méthode de l'application ; ce n'est
    pas un défaut de calcul, mais la note neuve « Dalle BA » est non conforme avant toute charge.
 7. **Part du tranchant P-3 < 1 sans répartition active — NON CONSERVATIF** (relecture du 07/11/2026) : voir l'encadré en
    tête. Corrigé dans le moteur le 28/11/2026 (l'écran Streamlit, qui partage le moteur, l'est aussi) ; `_texte_p3` dit

@@ -12,7 +12,7 @@ from typing import Dict, List, Tuple
 from acier import formats as FMT
 
 from . import resistances as RS
-from .parametres import DEFAUT
+from .parametres import DEFAUT, Parametres
 
 _DECIMALE = re.compile(r"(= ?-?\d+)\.(\d+)")
 _POURCENT = re.compile(r"(\d)%")
@@ -33,6 +33,19 @@ def libelles_efforts(typ: str, nature: str) -> Tuple[str, str, str, str]:
         return "M_Ed", "M_Rd", "V_Ed", "V_Rd"
     return "M", "M_adm", "V", "V_adm"
 
+
+def _combinaisons(p: Parametres) -> str:
+    """La règle des combinaisons, avec les γG et γQ de ``p``."""
+    # (lot DH, K4.2 : γG et γQ écrits à la virgule au moment où la phrase se compose — « 1.35 » s'imprimait tel quel
+    #  en page 2 de la note ; la phrase est retouchée UNE fois, et sa référence interne en sort, sans changer le
+    #  sens : la décision du bureau qui fixe ces deux valeurs est écrite dans docs/plancher/CHARGES_PLANCHER.md)
+    return ("Quand la résistance est une valeur de CALCUL (M_Rd, V_Rd d'un catalogue, EN 1992-1-1 pour les effets "
+            f"locaux, EN 1993 pour une filière ou un plateau) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, avec γG = {FMT.nb(p.gamma_G)} "
+            f"et γQ = {FMT.nb(p.gamma_Q)}. Quand elle est une valeur "
+            "ADMISSIBLE de service (catalogue en service, méthode aux contraintes admissibles αb, μ, τadm,I "
+            "pour les dalles) : coefficients 1 sur G et Q.")
+
+
 SECTIONS: List[Dict] = [
     {"titre": "Charges et combinaisons",
      "paragraphes": [
@@ -43,14 +56,7 @@ SECTIONS: List[Dict] = [
          "Les efforts sollicitants comptent les poids propres. G = poids propres de l'élément, de la couche de "
          "compression et des répartiteurs (la masse de leur fiche, sur les éléments qu'ils touchent) ; Q = charges "
          "présentes et charges concentrées multipliées par φ.",
-         # (lot DH, K4.2 : γG et γQ écrits à la virgule au moment où la phrase se compose — « 1.35 » s'imprimait tel quel
-         #  en page 2 de la note ; la phrase est retouchée UNE fois, et sa référence interne en sort, sans changer le
-         #  sens : la décision du bureau qui fixe ces deux valeurs est écrite dans docs/plancher/CHARGES_PLANCHER.md)
-         f"Quand la résistance est une valeur de CALCUL (M_Rd, V_Rd d'un catalogue, EN 1992-1-1 pour les effets "
-         f"locaux, EN 1993 pour une filière ou un plateau) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd, avec γG = {FMT.nb(DEFAUT.gamma_G)} "
-         f"et γQ = {FMT.nb(DEFAUT.gamma_Q)}. Quand elle est une valeur "
-         "ADMISSIBLE de service (catalogue en service, méthode aux contraintes admissibles αb, μ, τadm,I "
-         "pour les dalles) : coefficients 1 sur G et Q.",
+         _combinaisons(DEFAUT),
      ]},
     {"titre": "Répartiteurs : plateaux et filières",
      "paragraphes": [
@@ -105,7 +111,7 @@ SECTIONS: List[Dict] = [
          "(EN 1992-1-1 §9.3.1.1), pas de largeur au-delà de t_y. Les charges voisines se superposent en "
          "créneaux et le maximum est pris sur la largeur.",
          "Résistances par mètre : les formules du béton armé aux contraintes admissibles, inversées, "
-         "M_adm = min(αb·μ·b·d² ; As·fyd·0,9·d) et V_adm = τadm,I·0,75·b·h, sur la classe de béton saisie ou sur "
+         "M_adm = min(αb·μ·b·d² ; As·fyd·0,9·d), fyd = fyk/γs, et V_adm = τadm,I·0,75·b·h, sur la classe de béton saisie ou sur "
          "la classe arrondie vers le bas que fck(t) autorise ; flexion et tranchant par mètre en charges de "
          "service, coefficients 1. Effets locaux à l'ELU avec γQ sur la charge : pression localisée "
          "EN 1992-1-1 §6.7 (6.63), poinçonnement §6.4 sur le contour u1 à 2d avec v_Rd,c (6.47) et v_min ; des semelles à "
@@ -125,6 +131,13 @@ SECTIONS: List[Dict] = [
          "ligne dit quel paramètre manque.",
      ]},
 ]
+
+def sections(p: Parametres) -> List[Dict]:
+    """Les sections de la méthode d'UN cas : les mêmes que ``SECTIONS``, la règle des combinaisons écrite avec SES γG et γQ (second
+    audit, 24/12/2026, CROI-12 : la note d'un cas à 1,2 et 1,3 les écrivait en hypothèse, puis « avec γG = 1,35 et γQ = 1,5 »)."""
+    regle = _combinaisons(DEFAUT)
+    return [dict(s, paragraphes=[_combinaisons(p) if t == regle else t for t in s["paragraphes"]]) for s in SECTIONS]
+
 
 A_TRANSCRIRE = [
     "le coefficient k de la largeur efficace en flexion (Heft 240) ;",

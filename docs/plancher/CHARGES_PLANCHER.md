@@ -501,13 +501,14 @@ leur correction change les cas gelés `tests/ref_chp.json` (une référence : la
 effet mesuré sur le code du 28/11/2026.
 
 - **PL-E06 · Dalle : moment de SERVICE comparé à As·fyd·0,9d.** La méthode de l'application (P-10) compare M_G + M_Q
-  (coefficients 1) à une résistance de type ELU côté acier, alors que la même note juge les hourdis à l'ELU (P-2).
-  Exemple « dalle » du site (L 5 m, As 785, MT 1840 4 × 20 kN, φ 1,4) : 49,90 ≤ 52,22 kN·m/m, **95,6 % conforme** ; à
-  l'ELU avec le même bras de levier, 1,35 × 15,56 + 1,5 × (3,11 + 31,23) = 72,52 kN·m/m, **139 %**. À décider : garder
-  P-10, ou comparer γG·M_G + γQ·M_Q à As·fyd·0,9d (comme les hourdis Rd), ou une contrainte d'acier de service ; le
-  module Poutre / Dalle partage sans doute ce choix.
+  (coefficients 1) à As·fyd·0,9d, alors que la même note juge les hourdis à l'ELU (P-2). Le défaut mesuré le 28/11/2026
+  (exemple « dalle » du site, 49,90 ≤ 52,22 kN·m/m, 95,6 % conforme, pour 139 % à l'ELU) venait du γs = 1,15 : le
+  « coefficient acier ELS » des Dalles, des Poutres, des SAF et des grues est 1,5, et le plancher le prend depuis le
+  24/12/2026 (§ 13, CROI-10). Le même exemple, poids des tôles compté : 50,90 pour 40,03 kN·m/m, **127 % non conforme** ; à
+  l'ELU avec le même bras de levier, 1,35 × 16,56 + 1,5 × 34,34 = 73,87 pour 52,22, **141 %**. Reste à décider : garder
+  P-10 (service, comme ces quatre modules), ou comparer γG·M_G + γQ·M_Q à As·(fyk/1,15)·z, comme les hourdis Rd.
 - **F9 · αcc = 1,0 pour le §6.7 et v_Rd,max**, alors que `beton/bibliotheque/feu.py` déclare 0,85 « de l'annexe belge ».
-  Exemple « dalle » : F_Rdu 15 100 → 12 835 kN (−15 %), v_Rd,max 4,22 → 3,59 N/mm² ; le taux du cas (flexion, 95,6 %) ne
+  Exemple « dalle » : F_Rdu 15 100 → 12 835 kN (−15 %), v_Rd,max 4,22 → 3,59 N/mm² ; le taux du cas, celui de la flexion, ne
   bouge pas. À décider : la valeur de l'ANB, puis UNE source pour tout le dépôt, liée par un test.
 - **PL-E10 · Écran « Conforme », note PDF « CONFORME · ATTENTION » entre 85 et 95 %.** Étançon de 40 kN en (0 ; 4,2) sur
   une tôle 600 : moteur « attention » à 92,9 %, écran du site « Conforme » (seuil du site, 95 %), note « CONFORME ·
@@ -608,6 +609,25 @@ un autre chemin. Les corrections ci-dessous sont du 24/12/2026 ; chacune est ten
 `tests/test_audit2_plancher_moteur.py` (l'état du constat, son recalcul à la main, une relation balayée sur plusieurs états),
 qui rougit quand on retire la correction.
 
+**CROI-10 · Dalle et prédalle : le coefficient acier est 1,5, celui des moments de service (méthode du bureau, P-10 ; le 1,15 de
+l'EN 1992-1-1 §2.4.2.4 vaut à l'ELU). CRITIQUE.** L'étude avait copié 1,15 à la place du « coefficient acier ELS » qu'elle
+citait ; toute dalle neuve dont l'acier limite le moment avait 30 % de résistance en trop, et le module Dalles jugeait
+autrement la même dalle. γs se lit désormais à UNE source, la dalle neuve du module Dalles
+(`beton.dalle.entree.DEFAUTS_DALLE`, par `modele.GAMMA_S`) ; plus aucun 1,15 n'est écrit au plancher, et un test lie la
+VALEUR, plus seulement la formule. Une note enregistrée avec moins de 1,5 garde sa valeur, mais ne conclut plus seule : une ligne
+rouge sous le verdict (« coefficient acier γs = 1,15 sous des moments de service, 1,5 dans la méthode »), l'état « À vérifier »,
+et la même phrase dans la conclusion de la note. Les hourdis, au M_Rd du catalogue, ne sont pas concernés.
+C30/37, h 0,20, d 0,17, As 524, L 5,20 m, 4 kN/m² : « Conforme · 87 % » → « Non conforme · 114 % », comme aux Dalles (114 %) et comme
+à l'ELU (43,1 pour 37,4 kN·m/m, 115 %). Sur 40 dalles au hasard, le taux de flexion est celui du module Dalles à 10⁻⁶ près, et le
+taux à l'ELU ne le dépasse pas de plus de 15 % (40 % avec 1,15). Cas gelés : `dalle_etai` 582 → 759 %, `predalle_etais_filiere`
+230 → 300 % (la flexion seule, × 1,5/1,15) ; les hourdis inchangés.
+
+**CROI-12 · La note se refait avec ce qu'elle écrit.** La ligne de données d'une dalle ou d'une prédalle écrit γs et le fyd
+qu'il donne (« γs 1,5 (fyd 333,3 MPa) ») : les notes à 1,15 et à 1,5 se lisaient pareil. La règle des combinaisons (page 2 et vue
+« Méthode ») écrit les γG et γQ du CAS (`methode.sections`), plus ceux par défaut. En cherchant chaque nombre saisi qui
+change le calcul dans le texte de la note, trois autres manquaient, écrits désormais dans les hypothèses : k de la largeur
+efficace, αcc (avec γc) des effets locaux, et les parts C.1 fournies par le bureau.
+
 **BOIS-01 · Prédalle dont la chape n'est pas durcie : pas de calcul (P-7, étude § 3.3).** Avant le durcissement, seule la peau
 préfabriquée travaille ; le moteur jugeait un stock, ou le seul poids propre, avec la résistance de la dalle FINIE. C'est un
 refus quelles que soient les charges, avec le renvoi aux tables d'étaiement du fabricant ; le message ne conseille plus de
@@ -656,8 +676,8 @@ La règle est écrite dans la méthode et dans la bibliothèque des hourdis. Cas
 **BOIS-08 · Hourdis « posés » : la torsion d'une charge hors de l'axe s'ajoute à l'effort tranchant (EN 1168 §4.3.3.2.2).**
 Aux joints non remplis, rien ne retient un élément chargé hors de son axe ; le résultat était celui de la même charge posée
 sur l'axe. Une ligne « torsion » par élément tordu : V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd, à l'appui le plus chargé, avec
-T_Ed = γ_Q·|Σ R·e| — R la réaction de chaque charge à cet appui, e l'écart SIGNÉ à l'axe du centre de ce que l'élément
-porte (deux charges symétriques s'annulent, un stock sur toute la largeur ne tord rien). b_w est l'âme extrême, Σb_w la somme
+T_Ed = |Σ γ·R·e| — R la réaction de chaque charge à cet appui (γ_Q ; γ_G pour le poids d'un répartiteur), e l'écart SIGNÉ à l'axe
+du centre de ce que l'élément porte (deux charges symétriques s'annulent, un stock sur toute la largeur ne tord rien). b_w est l'âme extrême, Σb_w la somme
 des âmes, b la largeur, à l'axe neutre, lues sur la coupe du catalogue (`beton.hourdis.catalogue.ames`) : 34,4, 264,6 et
 1 157,2 mm pour un SP 200, dont la clé du joint creuse l'âme de rive (53,5 mm à la cote). La relation est refaite par le flux
 de Bredt ; le texte de l'EN 1168 n'a pas été relu, et b y est pris à l'axe neutre (avec la largeur totale de 1 196 mm, 146 % au lieu
@@ -725,3 +745,14 @@ ne bouge.
 sa propre largeur efficace, les largeurs voisines se recouvrent et s'ajoutent : sans k, un stock posé sur toute la dalle pèse 1,17 fois
 (h = 0,30 m) à 1,47 fois (h = 0,15 m) la même valeur saisie en « charges présentes », ce que la méthode annonce déjà (« très
 conservatif sous charge concentrée »).
+
+**Effet sur les cas de référence du site** (`tests/reference_refonte/plancher.json`, chaque écart classé) :
+
+| Cas | Avant → après | Constats |
+|---|---|---|
+| exemple « hourdis » | « Conforme, attention · 96 % » → « À vérifier · 96 % » (H2 en zone fissurée, comme H3 et H7 ; tranchant 95,6 → 96,2 %) ; H3 et H6 66 → 65 % et 61 → 59 %, H4 et H5 59 → 60 % | 03, 20, 22 |
+| exemple « dalle » | « Conforme, attention · 96 % » → « Non conforme · 127 % » (γs = 1,5 : 95,6 → 124,6 % ; le poids de quatre tôles de 100 kg : 127,1 %) ; poinçonnement 9 → 12 % (deux roues et la file d'étais, ensemble) | CROI-10, 22, 23 |
+| hourdis en valeurs de service | « Conforme », 65 → 66 % | 20, 22 |
+| hourdis non conforme, sa filière retirée | trois lignes « zone fissurée » de plus ; le verdict reste « Non conforme » | 03, 22 |
+| exemple « prédalle » (chape non durcie) | le refus reste, son texte change | 01 |
+| les cinq autres | aucun nombre du calcul ; la page « Méthode » seule | — |

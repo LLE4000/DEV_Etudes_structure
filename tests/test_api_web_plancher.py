@@ -467,9 +467,10 @@ W._faire(e, (["plancher", "type"], "predalle"), (["plancher", "predalle", "porte
 r = W.resultat(e)
 chk("prédalle sur étais à 2,5 m, roues en x = 4,035 m : REFUS nommé (au-delà de l'entraxe des étais) et « Où compléter »",
     r["resume"]["taux"] is None and "au-delà de l'entraxe des étais" in r["resultat"] and "Où compléter" in r["resultat"])
+# (24/12/2026, CROI-10, le contrôle SUIT : γs = 1,5 et non 1,15 ; l'armature est portée de 785 à 1 024 mm²/m, × 1,5/1,15, pour rester au même taux)
 e = W.exemple("dalle")
 W._faire(e, (["plancher", "type"], "predalle"), (["plancher", "predalle", "portee_etayee"], "4,2"), (["plancher", "predalle", "joints_armes"], False),
-         *[(["charges", 0, "P", k], "15") for k in range(4)])
+         (["plancher", "predalle", "As_inf"], "1024"), *[(["charges", 0, "P", k], "15") for k in range(4)])
 r = W.resultat(e)
 chk("prédalle sur étais (P-8, hypothèse « attention » du moteur) : « Conforme, attention » comme l'écran d'origine, même à 88 %",
     r["resume"]["taux"] < 95 and "Conforme, attention" in r["statut_html"] and "étais en place" in r["resultat"])
