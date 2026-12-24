@@ -7,7 +7,7 @@ Les grandeurs sont celles du moteur (``R.MRd1``, ``R.FC_Rd``, ``R.zC``, ``R.rang
 Ce qui vient d'un ALGORITHME et non d'une formule s'écrit par sa valeur, avec ce qui l'a produit : la répartition
 élastique (effort de chaque tige, pression maximale, moment du débord ∫p·s dA, effort de la bande comprimée du poteau),
 l'aire efficace et les bandes comprimées (union de rectangles découpés par la platine), le domaine exact du niveau 2,
-les épaisseurs requises (balayage de tp, la répartition recalculée à chaque épaisseur), la distance m d'une tige à son
+les épaisseurs requises (balayage de tp, c et fy recalculés à chaque épaisseur), la distance m d'une tige à son
 appui, le point le plus sollicité des cordons.
 
 COPIES NOMMÉES (ce que ``R`` ne garde pas, avec la formule du moteur, tenues par la ligne qui les emploie) :
@@ -366,6 +366,7 @@ def _pts(R, c):
                            D.fin(c, "Section au nu du poteau", "M", "Mpl"))
 
 
+# (calcul manuel ; la vérification complète garde les efforts de la répartition à tp, ``_tpq``)
 OU_EPAISSEUR = ("Balayage de tp de " + D.fmt(TP_MIN) + " à " + D.fmt(TP_MAX) + " mm, la répartition, c et fy "
                 "recalculés à chaque épaisseur ; ∞ : aucune épaisseur ne suffit")
 
@@ -389,7 +390,9 @@ def _tpq(R, c):
             ("t_T", "tT", "tronçon en T")]
     if R.ck["pts"].active:
         crit.append(("t_S", "tS", "section au nu du poteau"))
-    return D.Developpement(c.key, OU_EPAISSEUR, epaisseurs(R.plaque, crit), D.fin(c, "Platine", "treq", "tp"))
+    ou = ("Balayage de tp de " + D.fmt(TP_MIN) + " à " + D.fmt(TP_MAX) + " mm, c et fy recalculés à chaque épaisseur, les efforts ceux de la "
+          "répartition à tp ; ∞ : aucune épaisseur ne suffit")
+    return D.Developpement(c.key, ou, epaisseurs(R.plaque, crit), D.fin(c, "Platine", "treq", "tp"))
 
 
 def _cfc(R, c):

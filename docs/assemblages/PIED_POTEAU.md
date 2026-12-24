@@ -639,3 +639,17 @@ l'ancienne valeur reste. Dans une note relue, ces dimensions rejoignent celles q
   l'étiquette des efforts de l'écran peut passer sous la platine ; là où rien ne gêne, chacune reste où elle était. Contrôle :
   `tests/test_pied_poteau_etiquettes.py`, qui regarde aussi la vue du calcul de la note A3 (au calcul manuel, il ne voyait que le plan
   de principe, sans étiquette).
+
+### 11.17 La console comprimée : une longueur pressée comptée une fois
+
+**Avant.** Le moment par mm au nu d'une face, `mEd = ∫p·s dA/l`, se divisait par la somme des longueurs pressées des morceaux de l'aire
+efficace. Quand la bande `c` de l'âme dépasse aussi l'about des ailes (`c > (b − tw)/2` : petit profilé, platine épaisse), elle y est
+derrière les bandes des ailes et la même longueur comptait deux fois : `mEd` jusqu'à 1,7 fois trop petit, et l'épaisseur `tc` avec.
+
+**Règle.** `l` = la réunion des longueurs pressées le long de la face (`geometrie.longueur_reunie`). Rien ne change quand la bande de
+l'âme reste entre les abouts.
+
+**Effet mesuré.** IPE 200, platine 300 × 400 × 40, N = 300 kN, My = 20 kNm : `mEd` 13,8 → 22,1 kNm/m, `tc` 15,2 → 19,6 mm. Sur 1 500 pieds
+à petit profilé, 333 sont touchés ; aucun des 807 « vérifiés » ne dépassait `mRd` : la bande `c` y veille.
+
+**Contrôle.** Trois pieds recomptés tranche par tranche le long de chaque face (chapitre `console`).

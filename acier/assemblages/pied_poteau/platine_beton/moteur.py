@@ -544,7 +544,7 @@ def compute(u0=None, materiau=None):
                   ("x = +b/2", 1, 0, dims["b"] / 2), ("x = −b/2", -1, 0, dims["b"] / 2)]
         a_, bx_, by_ = R.axe
         for nom, nx, ny, dist in lignes:
-            mom, long = 0.0, 0.0
+            mom, etendues = 0.0, []
             for poly in R.contact:
                 part = GE.clip(poly, nx, ny, dist)
                 if len(part) < 3:
@@ -555,8 +555,10 @@ def compute(u0=None, materiau=None):
                 Mn = a_ * (nx * sx + ny * sy) + bx_ * (nx * ixx + ny * ixy) + by_ * (nx * ixy + ny * iyy)
                 mom += R.k_c * (Mn - dist * Fn)
                 xs = [p[0] for p in part]; ys = [p[1] for p in part]
-                # longueur d'appui = somme des étendues des parties (deux bandes d'aile au-delà d'un about)
-                long += (max(xs) - min(xs)) if ny else (max(ys) - min(ys))
+                etendues.append((min(xs), max(xs)) if ny else (min(ys), max(ys)))
+            # longueur d'appui le long de la face : les étendues réunies (deux bandes d'aile au-delà d'un about ; la bande de l'âme,
+            # quand elle dépasse aussi l'about, y est derrière elles : sommées, la même longueur comptait deux fois)
+            long = GE.longueur_reunie(etendues)
             if long > 0 and mom / long > m_Ed:
                 m_Ed, ligne_m = mom / long, nom
                 L_geo = (u.lp_u - dims["h"]) / 2 if ny else (u.bp_u - dims["b"]) / 2
@@ -605,7 +607,8 @@ def compute(u0=None, materiau=None):
     ck("pts", "Platine", "Platine tendue — section au nu du poteau sous " + sous + " : M ≤ Mpl",
        nu["M"] if nu else 0.0, nu["Mpl"] if nu else None, "kNm", REF_SEC, "INT", nu is not None,
        "M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0, b = min(platine ; L + 2·m) ; toutes les tiges tendues au-delà de la face",
-       f"face {nu['nom']} : ΣT = {F(nu['V'], 1)} kN, b = {F(nu['b'], 0)} mm" if nu else "", 1)
+       f"face {nu['nom']} ; ΣT = {F(nu['V'], 1)} kN ; m = " + ("" if max(nu["m"]) - min(nu["m"]) < 0.05 else F(min(nu["m"]), 1) + " à ")
+       + f"{F(max(nu['m']), 1)} mm ; b = {F(nu['b'], 0)} mm" if nu else "", 1)
 
     # ------------------------------------- ÉPAISSEUR REQUISE de la platine
     # Le calcul à la main : d'un côté la console comprimée au nu de l'aile

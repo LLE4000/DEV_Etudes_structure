@@ -19,6 +19,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                équilibre
   ame          calcul manuel, appui sur toute la platine : l'âme d'un I porte la pression la plus proche d'elle
                EN 1993-1-8 § 6.2.5, § 6.2.8.2
+  console      la platine comprimée au nu du poteau : la longueur pressée ne se compte qu'une fois
+               EN 1993-1-8 § 6.2.5 ; équilibre
   scellee      tige scellée : l'entraxe critique vient de l'adhérence en béton NON fissuré C20/25 ; le pry-out prend la plus
                petite des deux ruines, cône ou arrachement combiné
                EN 1992-4 § 7.2.1.6, § 7.2.2.4
@@ -715,6 +717,55 @@ def ch_ame():
 
 
 # =====================================================================================================================
+def console_comptee(R, pas=0.5):
+    """Le plus grand moment par mm au nu des quatre faces du poteau, compté tranche par tranche le long de la face : la pression de la platine
+    rigide (linéaire) sur les trois parois du profilé élargies de c et coupées par la platine, son bras jusqu'à la face ; la longueur est
+    celle des tranches qui appuient."""
+    u, d, c = R.u, R.dims, R.c
+    b, h, tw, tf = d["b"] / 2, d["h"] / 2, d["tw"] / 2, d["tf"]
+    bandes = [(-b, h - tf, b, h), (-b, -h, b, -h + tf), (-tw, -h + tf, tw, h - tf)]
+    bandes = [(max(x0 - c, -u.bp_u / 2), max(y0 - c, -u.lp_u / 2), min(x1 + c, u.bp_u / 2), min(y1 + c, u.lp_u / 2)) for x0, y0, x1, y1 in bandes]
+    a, bx, by = R.axe
+    pire = 0.0
+    for nx, ny, dist, fond, demi in ((1, 0, b, u.bp_u / 2, u.lp_u / 2), (-1, 0, b, u.bp_u / 2, u.lp_u / 2), (0, 1, h, u.lp_u / 2, u.bp_u / 2),
+                                     (0, -1, h, u.lp_u / 2, u.bp_u / 2)):
+        M = L = 0.0
+        for i in range(int(2 * demi / pas)):
+            s = -demi + (i + 0.5) * pas
+            p0, k = (a + bx * nx * dist + by * s, bx * nx) if nx else (a + bx * s + by * ny * dist, by * ny)          # p = kc·(p0 + k·e)
+            bouts, fin, appuie = [], 0.0, False
+            for x0, y0, x1, y1 in bandes:
+                if (y0 < s < y1) if nx else (x0 < s < x1):
+                    bouts.append(sorted((nx * v if nx else ny * v) - dist for v in ((x0, x1) if nx else (y0, y1))))
+            for e0, e1 in sorted(bouts):
+                e0, fin, e1 = max(e0, fin), max(fin, e1), e1
+                if p0 + k * e0 < 0 < p0 + k * e1:
+                    e0 = -p0 / k
+                elif p0 + k * e1 < 0 < p0 + k * e0:
+                    e1 = -p0 / k
+                if e1 > e0 and p0 + k * (e0 + e1) / 2 > 0:
+                    M, appuie = M + R.k_c * (p0 * (e1 ** 2 - e0 ** 2) / 2 + k * (e1 ** 3 - e0 ** 3) / 3) * pas, True
+            L += pas if appuie else 0.0
+        pire = max(pire, M / L if L else 0.0)
+    return pire
+
+
+def ch_console():
+    """À la main (IPE 200, platine de 40 S355, massif large, fjd = 34 MPa) : c = 40·√(345/102) = 73,6 mm, plus que les (100 − 5,6)/2 =
+    47,2 mm qui séparent l'âme de l'about : la bande de l'âme dépasse aussi l'about, derrière celles des ailes. Au nu x = b/2 la platine
+    appuie sur toute sa hauteur, une fois ; la somme des étendues la comptait presque deux fois, et le moment par mm était trop petit."""
+    print("\n=== console : la longueur pressée au nu du poteau ne se compte qu'une fois ===")
+    commun = dict(NU, bp_u=300, lp_u=400, w_x=200, w_y=300, ancr="M20", bc_u=2000, lc_u=2000, hc_u=1000, hef=400, d_h=60)
+    for v in (dict(prof_c="IPE 200", tp_u=40, N_Ed=300, Mx_Ed=0, My_Ed=20), dict(prof_c="IPE 200", tp_u=30, N_Ed=600, Mx_Ed=5, My_Ed=25),
+              dict(prof_c="HEA 300", tp_u=25, bp_u=500, lp_u=500, w_x=400, w_y=400, N_Ed=400, Mx_Ed=20, My_Ed=60)):
+        R = complet(**dict(commun, **v))
+        m = console_comptee(R)
+        chk(f"{v['prof_c']}, platine de {v['tp_u']}, N = {v['N_Ed']}, My = {v['My_Ed']} : mEd = {R.ck['pc'].Ed:.2f} kNm/m, celui qu'on compte tranche "
+            "par tranche" + (" (la bande de l'âme dépasse l'about)" if R.c > (R.dims["b"] - R.dims["tw"]) / 2 else ""),
+            pres(R.ck["pc"].Ed * 1e3, m, 4e-3), f"{R.ck['pc'].Ed} / {m / 1e3} ; c = {R.c}")
+
+
+# =====================================================================================================================
 def ch_scellee():
     """À la main (4 M24 8.8 scellées à (±200 ; ±200), hef = 160, τRk = 5 MPa en béton fissuré, 10 en non fissuré C20/25, N = −150) :
     scr,Np = 7,3·24·√10 = 554 mm, borné à 3·160 = 480 ; Ap,N/A⁰p,N = (400 + 480)²/480² = 3,361 ; N⁰Rk,p = π·24·160·5 = 60,3 kN,
@@ -1109,7 +1160,7 @@ def ch_ecriture():
 
 
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
-             "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes, "groupe": ch_groupe,
+             "ame": ch_ame, "console": ch_console, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes, "groupe": ch_groupe,
              "interaction": ch_interaction, "domaine": ch_domaine, "ecriture": ch_ecriture}
 
 if __name__ == "__main__":
