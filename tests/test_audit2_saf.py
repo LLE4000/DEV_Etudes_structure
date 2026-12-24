@@ -31,6 +31,7 @@ import numpy as np  # noqa: E402
 
 from api_web import commun as C  # noqa: E402
 from api_web import dessin_efforts_saf as DE  # noqa: E402
+from api_web import dessin_saf as DS  # noqa: E402
 from api_web import note_saf as NS  # noqa: E402
 from api_web import saf as M  # noqa: E402
 from api_web import saf_armatures as SA  # noqa: E402
@@ -805,6 +806,37 @@ def grue_13():
     chk("300 dalles à deux encoches tirées au hasard, droites ou tournées : chaque pied porté par sa bande BX et par sa bande BY, une fois, chaque morceau dans le béton", not fautes, (len(fautes), fautes[:2]))
 
 
+    # le nom d'une bande, au bout de son axe : jamais sous l'appui ou le plot qui passe ce bord (les gardes des notes l'ont vu : BX2 et BY1,
+    # morceaux d'un seul pied, s'ajoutaient à BX1 et BY2)
+    triangle = carree(8.0)
+    triangle["dalle"].update(forme="contour", sommets=[[8.0, 0.0], [8.0, 8.0], [0.0, 8.0]])
+    larges = carree(8.0, plots={"type": "coule", "a": 2.6, "b": 2.6, "h": 0.3})
+    lus = {}
+    for nom, el in (("dalle en triangle", triangle), ("plots qui débordent", larges), ("dalle type", carree(8.0))):
+        lus[nom] = noms_caches(DS.plan(el, PR.modele(PR.lire(el)), interactif=False))
+    chk("dalle en triangle (deux pieds sur son bord oblique), plots qui débordent, dalle type : les quatre noms BX1 à BY2, chacun hors des appuis et des plots",
+        all(noms == ["BX1", "BX2", "BY1", "BY2"] and not caches for noms, caches in lus.values()), lus)
+
+
+def noms_caches(svg):
+    """(les noms de bandes du plan, ceux dont le texte passe sous un appui ou un plot), lus dans le dessin."""
+    polys = [[tuple(map(float, p.split(","))) for p in pts.split()] for pts in re.findall(r'<polygon class="sf-(?:appui|plot)" points="([^"]+)"', svg)]
+    assert len(polys) >= 4, len(polys)
+    noms, caches = [], []
+    for attrs, nom in re.findall(r'<text ([^>]*fill="#[^>]*)>([^<]+)</text>', re.search(r'<g class="sf-bandes">.*?</g>', svg, re.S).group(0)):
+        lu_ = dict(re.findall(r'([a-z-]+)="([^"]*)"', attrs))
+        x, y, taille = (float(lu_[k]) for k in ("x", "y", "font-size"))
+        a = math.radians(float((re.search(r"rotate\((\S+)", lu_.get("transform", "")) or [0, "0"])[1]))
+        sens = -1.0 if lu_["text-anchor"] == "end" else 1.0
+        # (le milieu des lettres, tous les dixièmes de lettre, sur les 1,5 cadratin de « BX1 »)
+        points = [(x + 0.38 * taille * math.sin(a) + sens * s * taille * math.cos(a), y - 0.38 * taille * math.cos(a) + sens * s * taille * math.sin(a))
+                  for s in np.linspace(0.0, 1.5, 31)]
+        noms.append(nom)
+        if any(G.dans_polygone(*p, q) for p in points for q in polys):
+            caches.append(nom)
+    return sorted(noms), caches
+
+
 # ------------------------------------------------------------------ GRUE-14 : la stabilité sous charges majorées
 def grue_14():
     """Ce que le module ne vérifie pas se dit. Dalle de 6,70 × 6,70 × 0,90 m, 0 / 0 / 1700 / 1700 kN, pieds à 6 m — à la main : N = 25 × 0,90 × 6,70² +
@@ -1112,6 +1144,7 @@ MUTATIONS = [
      "        vc = np.interp(sc, [a0, a1], [v0, v1])", "V au coin lu sur la droite, pas sur la section réduite"),
     ("ENCOCHES", "saf/fondation_grue/efforts.py", 'Vi * g["echelle"] - (1.0 - g["f1"]) * bord[0] + (1.0 - g["f2"]) * bord[1]', '(Vi - (1.0 - g["f1"]) * bord[0] + (1.0 - g["f2"]) * bord[1]) * g["echelle"]',
      "l'effort qui court au bord multiplié par la largeur"),
+    ("GRUE-13", "api_web/dessin_saf.py", "        hors = max([0.0] + [", "        hors = 0.0 * max([0.0] + [", "le nom d'une bande peint sous l'appui posé au bord"),
     ("TABLEAU", "saf/fondation_grue/efforts.py", 'rb["i_m_moins"], rb["m_moins"] = (im,', 'rb["i_m_moins"], rb["m_moins"] = (int(np.argmin(rb["Mmin"])),', "M et m du tableau lus à deux endroits"),
     ("V-SCIA", "saf/fondation_grue/scia.py", '    return [c for c in lus if nu and (el["scia"].get("nu") or {}).get(c) != nu]', "    return []", "un V à d SCIA lu depuis la pointe, gardé sans un mot"),
     ("SOL-ANCIEN", "api_web/saf_saisie.py", '    if not out and "B" not in page:\n        sans = ', '    if False:\n        sans = ', "une vieille page de sol sans k pour un sondage, « Conforme »"),

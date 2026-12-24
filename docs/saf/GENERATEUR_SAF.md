@@ -643,7 +643,8 @@ une encoche, le plus grand M (là où la bande est entière) était écrit à c�
   out of range »), le sommet était refusé et la note de toutes les fondations tombait avec.
 - *Effet* : en U, BX1-P1 et BX1-P2 à 42 % (la bande retirée n'aurait pas gouverné : 61 %, BY1 et BY2) ; en H, « Conforme » 64 %. Les noms des
   morceaux sont partout où les bandes le sont : la fenêtre de calcul, l'aide « Dans SCIA » (« Créer 5 bandes »), la note, les arêtes internes et
-  la feuille « bandes » du fichier SAF ; la carte ARMATURES garde « BX1 · BX2 », le plan écrit « BX1 » une fois, au bout de l'axe.
+  la feuille « bandes » du fichier SAF ; la carte ARMATURES garde « BX1 · BX2 », le plan écrit « BX1 » une fois, au bout de l'axe,
+  au-delà d'un appui ou d'un plot qui passe ce bord (il se peignait sur le nom).
 - Un morceau trop court pour y lire V à d (la zone chargée à moins de d des deux bouts) est nommé : « V à d ne se lit pas sur BX1-P1 (à moins
   de d d'un bord ou d'une autre zone chargée) : effort tranchant non vérifié », et la fondation est au mieux « À vérifier ».
 - *La garde* : si un pied n'est porté par aucune de ses bandes (`geometrie.pieds_sans_bande` ; aucun cas connu), « Armatures : non vérifiées

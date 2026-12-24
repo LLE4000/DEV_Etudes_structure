@@ -821,6 +821,8 @@ fenêtre de calcul et dans le dessin. La valeur retenue n'est pas touchée : ell
   source d'un essai collé sans unité (« … · qc pris en MPa ») ; deux passent de « Consultation » à « À compléter », leurs couches ne
   résumant plus l'essai ; trois écrivent « — » au lieu de 0,00. Aucun k calculé, aucun tassement ne change. Regel accepté avec sa
   raison, écrite dans la photo. La photo du Générateur SAF ne change pas.
+- *suit* — la même photo, après la relecture du 24/12/2026 : deux cas. « Redécouper l'essai » garde la réserve et « À compléter » tant que
+  l'essai n'est pas versé ; un essai collé en attente porte la version de sa lecture. Aucun k ne change.
 
 ### 13.6 · Ce qui reste ouvert
 

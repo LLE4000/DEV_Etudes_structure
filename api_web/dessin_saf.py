@@ -516,7 +516,10 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
             (x1, y1), (x2, y2) = (x2, y2), (x1, y1)
         ux, uy = (x2 - x1) / L, (y2 - y1) / L
         ang = _lisible(-math.degrees(math.atan2(uy, ux)))
-        px, py = v.X(x1) - ux * t * 0.45, v.Y(y1) + uy * t * 0.45
+        # (un appui ou un plot à cheval sur ce bord se peint après, sur le nom : il se pose au-delà)
+        poses = [q for k in b["pieds"] for q in (*m["plaques"][k], *(plots["polys"][k] if plots else ()))]
+        hors = max([0.0] + [(x1 - q[0]) * ux + (y1 - q[1]) * uy for q in poses])
+        px, py = v.X(x1 - ux * hors) - ux * t * 0.45, v.Y(y1 - uy * hors) + uy * t * 0.45
         vers_droite = (ux * math.cos(math.radians(ang)) - uy * math.sin(math.radians(ang))) > 0
         bandes.append(_texte(px + math.sin(math.radians(ang)) * t * -0.3, py + math.cos(math.radians(ang)) * t * 0.3, G.nom_axe(b["nom"]), t * 0.78, BANDE,
                              "end" if vers_droite else "start", gras=True, angle=ang))
