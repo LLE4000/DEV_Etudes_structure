@@ -678,3 +678,15 @@ qu'une des deux coupes ; « plat 1_0 1_2 » un plat 10 × 12.
 
 **Les contrôles** (`tests/test_api_web_biblio_sections_editeur.py` § 4) : l'état du constat à la main ; les sept commandes, chacune avec
 neuf fins fausses, rendent un message et le même document ; chaque complétion s'exécute ; deux mutations.
+
+## 16 · Section quelconque : quatre cornières dont l'arrondi dépasse l'épaisseur (24/12/2026)
+
+**Le défaut.** Pour L 45×45×3, 65×65×4, 75×75×4 et 90×90×5, l'arrondi du bout de l'aile, r₂, est plus grand que l'épaisseur t : l'arc
+traversait la face extérieure et revenait par une boucle de 0,5 mm hors de la cornière. La boîte faisait 45,5 mm pour 45, les
+modules du côté du talon étaient 2 à 4 % trop petits (45×45×3 : 3,99 cm³ au lieu de 4,16), et la note d'une de ces cornières, seule et
+entière, disait « à signaler au bureau ».
+
+**La règle** (`rdm/section_profils._corniere_mince`) : l'arc s'arrête à la face extérieure, à r₂ − √(r₂² − (r₂ − t)²) du bout de l'aile
+(0,02 à 0,04 mm). A, I et G restent ceux du catalogue (à 2·10⁻⁴) ; W du côté du bout de l'aile, 0,04 à 0,13 % de plus que lui. Le
+catalogue ne change pas, une cornière de la rubrique Poutres non plus. Tenu par `tests/test_rdm_section_libre.py` § 4 (le calcul à la main ;
+la boucle du polygone nominal, seule différence avec le catalogue).

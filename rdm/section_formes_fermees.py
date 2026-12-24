@@ -304,9 +304,15 @@ def _profil_entier(doc: Dict) -> Optional[Dict]:
     d = fi["dims"]
     centre = {"U": (float(d["b"]) / 2.0, 0.0), "U_conique": (float(d["b"]) / 2.0, 0.0),
               "L": (float(d["b"]) / 2.0, float(d["h"]) / 2.0)}.get(forme, (0.0, 0.0))
-    g = p.point((fi["yc"] - centre[0], fi["zc"] - centre[1]))
     Iy, Iz = fi["Iy"] * 1e4, fi["Iz"] * 1e4
     wy, wz = fi.get("Wel_y"), fi.get("Wel_z")
+    if forme == "L" and float(d["r2"]) > float(d["t"]):
+        # (24/12/2026) une cornière où r2 > t (rdm/section_profils._corniere_mince) : l'arrondi atteint la face extérieure à
+        # r2 − √(r2² − (r2 − t)²) du bout de l'aile, 0,02 à 0,04 mm ; le catalogue compte l'aile entière
+        moins = float(d["r2"]) - math.sqrt(float(d["r2"]) ** 2 - (float(d["r2"]) - float(d["t"])) ** 2)
+        centre = (centre[0] - moins / 2.0, centre[1] - moins / 2.0)
+        wy, wz = Iy / (float(d["h"]) - moins - fi["zc"]) / 1e3, Iz / (float(d["b"]) - moins - fi["yc"]) / 1e3
+    g = p.point((fi["yc"] - centre[0], fi["zc"] - centre[1]))
     if tourne:
         Iy, Iz, wy, wz = Iz, Iy, wz, wy
     out = {"A": fi["A"] * 100.0, "yG": g[0], "zG": g[1], "Iy": Iy, "Iz": Iz,
