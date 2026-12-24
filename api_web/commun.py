@@ -255,17 +255,18 @@ def ecart(x: Optional[float], ref: Optional[float], nd: int = 1, nd_ref: int = 0
     """``x`` (calculé) écrit à ``nd`` décimales (``fr`` : la règle de sa ligne), sauf quand cette écriture, lue à côté de
     ``ref`` écrite telle que saisie (``saisie(ref, nd_ref, dec_ref)``), ne dit plus la relation de ``x`` à ``ref`` —
     l'égalité d'écriture de deux valeurs différentes (« 0,50 m < 0,50 m »), ou l'ordre inversé (« 150 » pour 150,4 contre
-    la saisie 150,2) : alors avec les décimales qui la disent, jusqu'à ``ECART_DECIMALES_MAX``. « — » si ``x`` manque."""
+    la saisie 150,2) : alors avec les décimales qui la disent, jusqu'à ``ECART_DECIMALES_MAX``. Deux valeurs que ces décimales ne
+    séparent pas sont ÉGALES et s'écrivent égales : leur écart est celui de l'arithmétique (0,49999999999 contre 0,5 : « 0,50 » ; un
+    châssis de grue tourné de 90° écrivait « 0,500000 m ≥ 0,50 m » — lot DH, étape 5). « — » si ``x`` manque."""
     t = fr(x, nd)
     if x is None or ref is None or not _fini(x) or not _fini(ref) or t == "—":
         return t
-    vrai = (x > ref) - (x < ref)
+    vrai = 0 if fr(x, ECART_DECIMALES_MAX) == fr(ref, ECART_DECIMALES_MAX) else (x > ref) - (x < ref)
     lu_ref = lire_nombre(saisie(ref, nd_ref, dec_ref))
     for n in range(nd, ECART_DECIMALES_MAX + 1):
-        t = fr(x, n)
-        v = lire_nombre(t)
+        v = lire_nombre(fr(x, n))
         if v is not None and lu_ref is not None and ((v > lu_ref) - (v < lu_ref)) == vrai:
-            return t
+            return fr(x, n)
     return t
 
 

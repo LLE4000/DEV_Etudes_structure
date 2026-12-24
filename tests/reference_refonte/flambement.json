@@ -117,15 +117,15 @@
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "500",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "0",
      "famille": "HEA",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S235",
      "profil": "HEA 200"
@@ -145,7 +145,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 110,6 1,0 1,0 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
      },
      {
       "cle": "section",
@@ -352,15 +352,15 @@
     ],
     "avis": ["Section de classe 4 en compression : l'aire efficace A eff (EN 1993-1-5 §4.4) remplace A dans λ , N b,Rd et N c,Rd .", "Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "500",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "2",
      "famille": "IPE",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S355",
      "profil": "IPE 400"
@@ -380,7 +380,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "IPE 400 · L = 4,00 m",
-      "nombres": "0,310 0,333 0,433 0,913 0,975 1 1 1 333 1,0 1,33 18 19 2 2 629,6 2 809,3 4 000 4 000 4,00 4,00 4,00 500 500"
+      "nombres": "0,310 0,333 0,433 0,913 0,975 1 333 1,0 1,0 1,0 1,33 18 19 2 2 629,6 2 809,3 4 000 4 000 4,00 4,00 4,00 500 500"
      },
      {
       "cle": "section",
@@ -505,15 +505,15 @@
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "780",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "0",
      "famille": "HEA",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S235",
      "profil": "HEA 200"
@@ -533,7 +533,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 70 780 780 794,0 98"
+      "nombres": "0,514 0,628 0,855 0,878 1 110,6 1,0 1,0 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 70 780 780 794,0 98"
      },
      {
       "cle": "section",
@@ -656,13 +656,13 @@
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "6",
+     "L": "6,00",
      "N": "500",
      "axes/y/appuis": "EL",
      "axes/z/appuis": "EL",
      "famille": "HEA",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S235",
      "profil": "HEA 200"
@@ -682,7 +682,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 6,00 m",
-      "nombres": "0,126 0,327 1,543 12,00 12,00 121 160,0 2 2 2,0 2,0 2,565 313 413,6 500 500 6 000 6,00 6,00"
+      "nombres": "0,126 0,327 1,543 12,00 12,00 121 160,0 2,0 2,0 2,0 2,0 2,565 313 413,6 500 500 6 000 6,00 6,00"
      },
      {
       "cle": "section",
@@ -807,15 +807,15 @@
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "500",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "0",
      "famille": "HEA",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S235",
      "profil": "HEA 200"
@@ -835,7 +835,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 110,6 1,0 1,0 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
      },
      {
       "cle": "section",
@@ -960,15 +960,15 @@
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "0",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "0",
      "famille": "HEA",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S235",
      "profil": "HEA 200"
@@ -988,7 +988,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0 0 0,0 0,0 0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 794,0"
+      "nombres": "0 0 0,0 0,0 0,514 0,628 0,855 0,878 1 110,6 1,0 1,0 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 794,0"
      },
      {
       "cle": "section",
@@ -1113,15 +1113,15 @@
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "500",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "0",
      "famille": "HEA",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S235",
      "profil": "HEA 200"
@@ -1141,7 +1141,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 110,6 1,0 1,0 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
      },
      {
       "cle": "section",
@@ -1266,15 +1266,15 @@
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "500",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "0",
      "famille": "HEA",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S235",
      "profil": "HEA 200"
@@ -1294,7 +1294,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 110,6 1,0 1,0 1,0 1,0 4 000 4 000 4 000 4,00 4,00 4,00 4,00 45 500 500 63 794,0"
      },
      {
       "cle": "section",
@@ -1412,15 +1412,15 @@
     ],
     "avis": ["Section de classe 4 au sens du Tableau 5.2, mais aucune paroi n'est réduite par l'EN 1993-1-5 §4.4 (ρ = 1) : A eff = A.", "Cornière : flambement autour des axes principaux u-u et v-v ; le flambement par torsion et flexion-torsion (§6.3.1.4) et l'excentricité des attaches (annexe BB.1.2) ne sont pas pris en compte.", "Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "500",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "0",
      "famille": "L",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P1",
      "nuance": "S235",
      "profil": "L 180x180x13"
@@ -1440,7 +1440,7 @@
       "titre": "Barre P1",
       "court": "Barre",
       "legende": "L 180×180×13 · L = 4,00 m",
-      "nombres": "0,479 0,610 0,832 1 1 1,0 1,0 1,198 4 000 4 000 4 000 4,00 4,00 4,00 4,00 500 500 511,7 56 888,9 98"
+      "nombres": "0,479 0,610 0,832 1,0 1,0 1,0 1,0 1,198 4 000 4 000 4 000 4,00 4,00 4,00 4,00 500 500 511,7 56 888,9 98"
      },
      {
       "cle": "section",
@@ -1565,15 +1565,15 @@
     ],
     "avis": ["Nouveau calcul EN 1993-1-1 §6.3.1, à valider par le bureau"],
     "champs": {
-     "L": "4",
+     "L": "4,00",
      "N": "300",
      "axes/y/appuis": "AA",
      "axes/y/maintiens": "0",
      "axes/z/appuis": "AA",
      "axes/z/maintiens": "0",
      "famille": "HEA",
-     "gamma_M0": "1",
-     "gamma_M1": "1",
+     "gamma_M0": "1,0",
+     "gamma_M1": "1,0",
      "nom": "P2",
      "nuance": "S235",
      "profil": "HEA 200"
@@ -1593,7 +1593,7 @@
       "titre": "Barre P2",
       "court": "Barre",
       "legende": "HEA 200 · L = 4,00 m",
-      "nombres": "0,514 0,628 0,855 0,878 1 1 1 110,6 1,0 1,0 27 300 300 38 4 000 4 000 4 000 4,00 4,00 4,00 4,00 794,0"
+      "nombres": "0,514 0,628 0,855 0,878 1 110,6 1,0 1,0 1,0 1,0 27 300 300 38 4 000 4 000 4 000 4,00 4,00 4,00 4,00 794,0"
      },
      {
       "cle": "section",

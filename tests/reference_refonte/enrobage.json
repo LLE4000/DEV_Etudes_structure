@@ -16,6 +16,11 @@
    "date": "2026-12-22",
    "raison": "Traitement de l'étape 4 (22/12/2026), T2 (décision du bureau du 19/12/2026) : un refus de l'enrobage répète la valeur avec le signe « − » (« reçu −2 » ; avant « -2 ») ; aucun calcul ne change",
    "ecarts": ["étrier négatif refusé (PARCOURS) : messages changé"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "lot DH, étape 5, les écritures de l'écran : aucun calcul ne change ; aucun repère interne à l'écran (nom de fichier, de fonction, « module », « moteur », « l'écran ») ; une grandeur, une écriture par écran (son symbole avec son indice, une unité, la saisie telle que tapée) ; un refus écrit en français, le nombre à la française",
+   "ecarts": ["barre Ø4 refusée (PARCOURS) : messages changé", "étrier négatif refusé (PARCOURS) : messages changé"]
   }
  ],
  "cas": [
@@ -46,7 +51,7 @@
      ["Durabilité S1 / X0 ·", "30 mm", "100 %"],
      ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
      ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E1 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
@@ -78,8 +83,8 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "30 mm"],
@@ -92,7 +97,7 @@
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "10", "+", "0", ";", "10)", "=", "20 mm"],
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
-     ["Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
@@ -120,15 +125,15 @@
       "cle": "coupe",
       "titre": "Détail d'angle de la poutre",
       "court": "Coupe",
-      "legende": "c_nom = 30 mm",
+      "legende": "enrobage nominal 30 mm",
       "nombres": "10 10 20 30 30 30 48 8 Ø20 Ø8"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "1 10 10 10 10 10 10 10/11/2026. 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N) 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "1 10 10 10 10 10 10 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Poutre", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 10, "classe_expo": "X0", "classe_struct": "S1", "feu": false, "r": "R60", "b_min": 120}], "actif": 0},
@@ -162,7 +167,7 @@
      ["Δc dev · tolérance", "10 mm"],
      ["Durabilité S4 / XC4 ·", "40 mm", "100 %"],
      ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
-     ["pour l'inclure. Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["pour l'inclure. Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E1 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Poteau · extérieur Exposition XC4 · classe structurale S4 (proposée) Ø", "20 mm", "·"],
@@ -194,8 +199,8 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Poteau · extérieur Exposition XC4 · classe structurale S4 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Poteau · extérieur Exposition XC4 · classe structurale S4 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "40 mm"],
@@ -208,7 +213,7 @@
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "30", "+", "0", ";", "10)", "=", "30 mm"],
      ["c nom,dur = c min + Δc dev =", "30", "+", "10", "=", "40 mm"],
-     ["Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure."],
     "champs": {
@@ -236,15 +241,15 @@
       "cle": "coupe",
       "titre": "Détail d'angle du poteau",
       "court": "Coupe",
-      "legende": "c_nom = 40 mm",
+      "legende": "enrobage nominal 40 mm",
       "nombres": "10 10 30 40 40 40 58 8 Ø20 Ø8"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "0,7, 1 10 10 10 10 10 10 10/11/2026. 15 15 15 15 1992-1-1 1992-1-2:2004 2 20 20 20 20 20 200 25 25 25 25 25 25 250 27 30 30 30 30 30 30 300 32 35 35 35 35 35 350 350 350 4.4N) 40 40 40 40 40 40 45 45 45 450 450 450 46 5.2a 5.2a) 5.4) 50 50 51 53 55 57 70 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "0,7, 1 10 10 10 10 10 10 15 15 15 15 1992-1-1 1992-1-2:2004 2 20 20 20 20 20 200 25 25 25 25 25 25 250 27 30 30 30 30 30 30 300 32 35 35 35 35 35 350 350 350 4.4N 40 40 40 40 40 40 45 45 45 450 450 450 46 5.2a 5.2a) 5.4) 50 50 51 53 55 57 70 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Poteau", "position": "Extérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 10, "classe_expo": "XC4", "classe_struct": "S4", "feu": false, "r": "R60", "b_min": 250}], "actif": 0}
@@ -279,7 +284,7 @@
      ["Durabilité S6 / XD3/XS3 ·", "65 mm", "100 %"],
      ["Feu · R60 b ≥", "300", "·"],
      ["a", "25", "·", "17 mm", "26 %"],
-     ["Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E1 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Poutre · intérieur Exposition XD3/XS3 · classe structurale S6 (proposée) Ø", "20 mm", "·"],
@@ -312,34 +317,34 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E1 · feu R60 EN 1992-1-2 §5.6 · méthode tabulée Poutre · intérieur Exposition XD3/XS3 · classe structurale S6 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E1 · feu R60 EN 1992-1-2 §5.6 · méthode tabulée Poutre · intérieur Exposition XD3/XS3 · classe structurale S6 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0 Feu"],
      ["R60 · tab. 5.5 · b ≥", "300 mm"],
      ["Vérification Formule Valeur Limite Taux a distance à l'axe · R60 lue pour R60 · b ≥", "300 mm", "25 mm"],
      ["EC2-1-2 tab. 5.5 — c feu,min au nu de l'étrier max(a − Ø/2 − Ø e ;", "0)", "7 mm"],
-     ["convention de l'écran", "11 %"],
+     ["convention", "11 %"],
      ["c nom,feu nominal · feu c feu,min + Δc dev", "17 mm"],
-     ["convention de l'écran", "26 %"],
+     ["convention", "26 %"],
      ["Le détail du calcul Feu · EN 1992-1-2 §5.6, méthode tabulée a = tab. 5.5 [R60 ; b ≥", "300]", "=", "25 mm"],
      ["c feu,min = max(a − Ø/2 − Ø étrier ;", "0)", "="],
      ["max(25 −", "10", "−", "8", ";", "0)", "=", "7 mm"],
      ["c nom,feu = c feu,min + Δc dev =", "7", "+", "10", "=", "17 mm"],
      ["Poutre sur appuis simples, b min =", "300 mm"],
-     ["(tab. 5.5). Les règles a — EN 1992-1-2 §5.6, tab. 5.5 : distance à l'axe des armatures principales (méthode tabulée) c feu,min — Convention de l'écran : c feu,min = a − Ø/2 − Ø étrier (au nu de l'étrier), borné à", "0 c"],
-     ["nom,feu — Convention de l'écran : c nom,feu = c feu,min + Δc dev E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Poutre · intérieur Exposition XD3/XS3 · classe structurale S6 (proposée) Ø", "20 mm", "·"],
+     ["(tab. 5.5). Les règles a — EN 1992-1-2 §5.6, tab. 5.5 : distance à l'axe des armatures principales (méthode tabulée) c feu,min — Convention : c feu,min = a − Ø/2 − Ø étrier (au nu de l'étrier), borné à", "0 c"],
+     ["nom,feu — Convention : c nom,feu = c feu,min + Δc dev E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Poutre · intérieur Exposition XD3/XS3 · classe structurale S6 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0 Feu"],
      ["R60 · tab. 5.5 · b ≥", "300 mm"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "65 mm"],
      ["EC2 éq. (4.1)", "100 %"],
      ["c nom,feu nominal · feu c feu,min + Δc dev", "17 mm"],
-     ["convention de l'écran", "26 %"],
+     ["convention", "26 %"],
      ["c nom retenu · la durabilité max(c nom,dur ; c nom,feu )", "65 mm"],
      ["le plus grand", "100 %"],
      ["Le détail du calcul Enrobage nominal retenu c nom = max(c nom,dur ; c nom,feu ) = max(65 ;", "17)", "=", "65 mm"],
-     ["Gouverné par la durabilité (à égalité, la durabilité, comme l'écran). Durabilité · EN 1992-1-1 §4.4.1 c min,dur = tab. 4.4N [S6 ; XD3/XS3] =", "55 mm"],
+     ["Gouverné par la durabilité (à égalité, la durabilité). Durabilité · EN 1992-1-1 §4.4.1 c min,dur = tab. 4.4N [S6 ; XD3/XS3] =", "55 mm"],
      ["c min,b = Ø =", "20 mm"],
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "55", "+", "0", ";", "10)", "=", "55 mm"],
@@ -349,7 +354,7 @@
      ["max(25 −", "10", "−", "8", ";", "0)", "=", "7 mm"],
      ["c nom,feu = c feu,min + Δc dev =", "7", "+", "10", "=", "17 mm"],
      ["Poutre sur appuis simples, b min =", "300 mm"],
-     ["(tab. 5.5). Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["(tab. 5.5). Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles)."],
     "champs": {
@@ -381,15 +386,15 @@
       "cle": "coupe",
       "titre": "Détail d'angle de la poutre",
       "court": "Coupe",
-      "legende": "c_nom = 65 mm",
+      "legende": "enrobage nominal 65 mm",
       "nombres": "10 10 25 55 65 65 65 8 83 R60 Ø20 Ø8"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "1 10 10 10 10 10 10 10/11/2026. 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N) 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "1 10 10 10 10 10 10 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Poutre", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 10, "classe_expo": "XD3/XS3", "classe_struct": "S6", "feu": true, "r": "R60", "b_min": 300}], "actif": 0}
@@ -422,7 +427,7 @@
      ["Durabilité S1 / X0 ·", "20 mm", "100 %"],
      ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
      ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E1 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Voile · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
@@ -454,8 +459,8 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Voile · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Voile · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "0 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "20 mm"],
@@ -468,7 +473,7 @@
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "10", "+", "0", ";", "10)", "=", "20 mm"],
      ["c nom,dur = c min + Δc dev =", "20", "+", "0", "=", "20 mm"],
-     ["Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
@@ -496,15 +501,15 @@
       "cle": "coupe",
       "titre": "Coupe horizontale du voile",
       "court": "Coupe",
-      "legende": "c_nom = 20 mm",
+      "legende": "enrobage nominal 20 mm",
       "nombres": "/2 10 20 20 20 30 30 Ø20"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "0,7, 10 10 10 10 10 10 10 10 10/11/2026. 15 15 15 15 1992-1-1 1992-1-2:2004 20 20 20 20 20 25 25 25 25 25 25 25 30 30 30 30 30 30 35 35 35 35 35 35 4.4N) 40 40 40 40 45 45 45 5.2a) 5.4 5.4) 50 50 50 55 60 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "0,7, 10 10 10 10 10 10 10 10 15 15 15 15 1992-1-1 1992-1-2:2004 20 20 20 20 20 25 25 25 25 25 25 25 30 30 30 30 30 30 35 35 35 35 35 35 4.4N 40 40 40 40 45 45 45 5.2a) 5.4 5.4) 50 50 50 55 60 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Voile", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 0, "classe_expo": "X0", "classe_struct": "S1", "feu": false, "r": "R60", "b_min": null}], "actif": 0}
@@ -518,7 +523,7 @@
    },
    "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["diam_barre"], "valeur": "4"}],
    "photo": {
-    "messages": [null, "Ø max des armatures principales : au moins 6 mm (le minimum du champ de l'écran ; reçu 4)"],
+    "messages": [null, "Ø max des armatures principales : au moins 6 mm (reçu 4)"],
     "resume": {
      "taux": null,
      "niveau": "i",
@@ -539,7 +544,7 @@
      ["Durabilité S1 / X0 ·", "30 mm", "100 %"],
      ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
      ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E1 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
@@ -571,8 +576,8 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "30 mm"],
@@ -585,7 +590,7 @@
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "10", "+", "0", ";", "10)", "=", "20 mm"],
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
-     ["Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
@@ -613,15 +618,15 @@
       "cle": "coupe",
       "titre": "Détail d'angle de la poutre",
       "court": "Coupe",
-      "legende": "c_nom = 30 mm",
+      "legende": "enrobage nominal 30 mm",
       "nombres": "10 10 20 30 30 30 48 8 Ø20 Ø8"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "1 10 10 10 10 10 10 10/11/2026. 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N) 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "1 10 10 10 10 10 10 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Poutre", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 10, "classe_expo": "X0", "classe_struct": "S1", "feu": false, "r": "R60", "b_min": 120}], "actif": 0}
@@ -656,7 +661,7 @@
      ["Durabilité S1 / X0 ·", "30 mm", "100 %"],
      ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
      ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E1 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
@@ -688,8 +693,8 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "30 mm"],
@@ -702,7 +707,7 @@
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "10", "+", "0", ";", "10)", "=", "20 mm"],
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
-     ["Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
@@ -730,15 +735,15 @@
       "cle": "coupe",
       "titre": "Détail d'angle de la poutre",
       "court": "Coupe",
-      "legende": "c_nom = 30 mm",
+      "legende": "enrobage nominal 30 mm",
       "nombres": "10 10 20 30 30 30 48 8 Ø20 Ø8"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "1 10 10 10 10 10 10 10/11/2026. 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N) 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "1 10 10 10 10 10 10 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Poutre", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 10, "classe_expo": "X0", "classe_struct": "S1", "feu": false, "r": "R60", "b_min": 120}], "actif": 0}
@@ -773,7 +778,7 @@
      ["Durabilité S1 / X0 ·", "30 mm", "100 %"],
      ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
      ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E1 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
@@ -805,8 +810,8 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø0 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "30 mm"],
@@ -819,7 +824,7 @@
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "10", "+", "0", ";", "10)", "=", "20 mm"],
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
-     ["Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
@@ -847,15 +852,15 @@
       "cle": "coupe",
       "titre": "Détail d'angle de la poutre",
       "court": "Coupe",
-      "legende": "c_nom = 30 mm",
+      "legende": "enrobage nominal 30 mm",
       "nombres": "10 10 20 30 30 30 40 Ø20"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "1 10 10 10 10 10 10 10/11/2026. 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N) 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "1 10 10 10 10 10 10 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Poutre", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 0, "delta_dev": 10, "classe_expo": "X0", "classe_struct": "S1", "feu": false, "r": "R60", "b_min": 120}], "actif": 0}
@@ -869,7 +874,7 @@
    },
    "pas": [{"action": "nouveau"}, {"action": "modifier", "chemin": ["diam_etrier"], "valeur": "-2"}],
    "photo": {
-    "messages": [null, "Ø de l'étrier ou du cadre : au moins 0 mm (le minimum du champ de l'écran ; reçu −2)"],
+    "messages": [null, "Ø de l'étrier ou du cadre : au moins 0 mm (reçu −2)"],
     "resume": {
      "taux": null,
      "niveau": "i",
@@ -890,7 +895,7 @@
      ["Durabilité S1 / X0 ·", "30 mm", "100 %"],
      ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
      ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E1 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
@@ -922,8 +927,8 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E1 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Poutre · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "30 mm"],
@@ -936,7 +941,7 @@
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "10", "+", "0", ";", "10)", "=", "20 mm"],
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
-     ["Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
@@ -964,15 +969,15 @@
       "cle": "coupe",
       "titre": "Détail d'angle de la poutre",
       "court": "Coupe",
-      "legende": "c_nom = 30 mm",
+      "legende": "enrobage nominal 30 mm",
       "nombres": "10 10 20 30 30 30 48 8 Ø20 Ø8"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "1 10 10 10 10 10 10 10/11/2026. 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N) 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "1 10 10 10 10 10 10 120 120 15 15 15 15 15 15 150 160 160 1992-1-1 2 20 20 20 20 20 20 200 200 200 200 240 240 25 25 25 25 25 25 25 25 280 3 30 30 30 30 30 30 30 300 300 300 300 35 35 35 35 35 35 35 350 4 4.4N 40 40 40 40 40 40 400 400 45 45 45 45 5.2a) 5.4) 5.5 50 50 50 500 500 55 55 55 60 60 600 65 65 70 70 700 75 80 80 80 90 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Poutre", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 10, "classe_expo": "X0", "classe_struct": "S1", "feu": false, "r": "R60", "b_min": 120}], "actif": 0}
@@ -1007,7 +1012,7 @@
      ["Durabilité S1 / X0 ·", "30 mm", "100 %"],
      ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
      ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+     ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
     ],
     "calculs": [
      ["E2 · durabilité EN 1992-1-1 §4.4.1 · taux : part de l'enrobage retenu Dalle · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
@@ -1039,8 +1044,8 @@
      ["Δc dev ≥", "5 mm"],
      ["avec contrôle de la qualité, jusqu'à", "0"],
      ["avec mesure précise c nom,dur — EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c nom = c min + Δc dev Δc dur — EN 1992-1-1 §4.4.1.2(6) à", "(8)", ":"],
-     ["Δc dur,γ , Δc dur,st , Δc dur,add — laissés à", "0"],
-     ["par l'écran (valeurs recommandées) E2 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) · comme l'écran Streamlit Dalle · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
+     ["Δc dur,γ , Δc dur,st , Δc dur,add — pris à", "0"],
+     ["(valeurs recommandées) E2 · enrobage nominal retenu max(durabilité EN 1992-1-1 ; feu EN 1992-1-2) Dalle · intérieur Exposition X0 · classe structurale S1 (proposée) Ø", "20 mm", "·"],
      ["étrier Ø8 mm Δc dev =", "10 mm", "·"],
      ["Δc dur,γ = Δc dur,st = Δc dur,add =", "0"],
      ["Vérification Formule Valeur Limite Taux c nom,dur nominal · durabilité c min + Δc dev", "30 mm"],
@@ -1053,7 +1058,7 @@
      ["c min = max(c min,b ; c min,dur + Δc dur ;", "10)", "="],
      ["max(20 ;", "10", "+", "0", ";", "10)", "=", "20 mm"],
      ["c nom,dur = c min + Δc dev =", "20", "+", "10", "=", "30 mm"],
-     ["Les règles c nom — Écran : c nom = max(c nom,dur ; c nom,feu )"]
+     ["Les règles c nom — c nom = max(c nom,dur ; c nom,feu )"]
     ],
     "avis": ["Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages › Calcul — ouvrir le calcul complet (les quatre éléments, le feu selon l'EN 1992-1-2 : poteaux, voiles, poutres, dalles).", "Feu non vérifié : cochez « Vérifier la résistance au feu » (section 4) pour l'inclure.", "Classe structurale S1, sous S4 (référence 50 ans) : la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité)."],
     "champs": {
@@ -1081,15 +1086,15 @@
       "cle": "coupe",
       "titre": "Coupe de la dalle",
       "court": "Coupe",
-      "legende": "c_nom = 30 mm",
+      "legende": "enrobage nominal 30 mm",
       "nombres": "/2 10 10 20 30 30 40 40 Ø20"
      },
      {
       "cle": "tableaux",
-      "titre": "Tableaux de l'écran",
+      "titre": "Tableaux",
       "court": "Tableaux",
-      "legende": "c_min,dur et distances à l'axe au feu · la case retenue marquée",
-      "nombres": "10 10 10 10 10 10 10 10/11/2026. 15 15 15 15 1992-1-1 20 20 20 20 20 20 25 25 25 25 25 25 30 30 30 30 30 30 30 35 35 35 35 35 4.4N) 40 40 40 40 40 45 45 45 5.2a) 5.4) 5.8 50 50 55 55 65 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
+      "legende": "enrobage minimal de durabilité, distances à l'axe au feu · la case retenue marquée",
+      "nombres": "10 10 10 10 10 10 10 15 15 15 15 1992-1-1 20 20 20 20 20 20 25 25 25 25 25 25 30 30 30 30 30 30 30 35 35 35 35 35 4.4N 40 40 40 40 40 45 45 45 5.2a) 5.4) 5.8 50 50 55 55 65 R120 R180 R240 R30 R60 R90 S1 S2 S3 S4 S5 S6 X0 XC1 XC2/XC3 XC4 XD1/XS1 XD2/XS2 XD3/XS3"
      }
     ],
     "etat": {"version": 1, "elements": [{"nom": "E1", "type": "Poutre", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 10, "classe_expo": "X0", "classe_struct": "S1", "feu": false, "r": "R60", "b_min": 120}, {"nom": "E2", "type": "Dalle", "position": "Intérieur", "diam_barre": 20, "diam_etrier": 8, "delta_dev": 10, "classe_expo": "X0", "classe_struct": "S1", "feu": false, "r": "R60", "b_min": null}], "actif": 1},
@@ -1108,7 +1113,7 @@
        ["Durabilité S1 / X0 ·", "30 mm", "100 %"],
        ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
        ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-       ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+       ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
       ]
      },
      {
@@ -1125,7 +1130,7 @@
        ["Durabilité S1 / X0 ·", "30 mm", "100 %"],
        ["Feu non vérifié : cochez « Vérifier la résistance au feu » (section", "4)"],
        ["pour l'inclure. Classe structurale S1, sous S4 (référence", "50 ans)", ":"],
-       ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB de l'écran, à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
+       ["la réduction se justifie par le tableau 4.3N (classe de résistance, élément plan, contrôle de la qualité). Barres : part de c nom retenu · valeurs ANB à valider par l'ingénieur · EN 1992-1-1 §4.4.1 · EN 1992-1-2 §5"]
       ]
      }
     ]

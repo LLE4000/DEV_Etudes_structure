@@ -517,7 +517,7 @@ cas("taux", "deux zones qui se recouvrent refusées", LIM, [calc(TX._note(**TX._
 cas("taux", "type employé par une zone : retrait refusé (PARCOURS)", LIM, [neuf(), mod("types/0/-", "1")], {"message": True})
 cas("taux", "toutes les zones retirées : sans étriers", LIM, [neuf(), mod("zones/0/-", "1"), mod("zones/0/-", "1"), mod("zones/0/-", "1")],
     {"texte": "Sans étriers sur toute la longueur"})
-cas("taux", "ancienne note (v1) : noms gardés, avis", LIM, [calc(TX.NOTE_V1)], {"texte": "ancien module"})
+cas("taux", "ancienne note (v1) : noms gardés, avis", LIM, [calc(TX.NOTE_V1)], {"texte": "Ancienne note"})
 cas("taux", "poutre ajoutée (PARCOURS)", LIM, [neuf(), act("ajouter")], {"elements": 2})
 
 # ====================================================================== assemblages : huit configurations, deux modes du pied

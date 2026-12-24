@@ -122,7 +122,7 @@ def controles():
       and NU.norme_effective("S420", "M") == "M" and NU.norme_effective("S460", None) is None
       and g355["norme_produit"] is None and g355["fy"] == 345.0 and "S355JR" in g355["fy_source"], {k: g355.get(k) for k in ("norme_produit", "fy", "fy_source")})
     c("refus : une nuance inconnue (les cinq nuances dites), une norme produit inconnue, S420 formé à froid N/NL (valeur à fournir)",
-      refus(NU.fy, "S690", 10.0) == "nuance inconnue : 'S690' (S235, S275, S355, S420 ou S460)"
+      refus(NU.fy, "S690", 10.0) == "nuance inconnue : « S690 » (S235, S275, S355, S420 ou S460)"
       and (refus(NU.fy, "S420", 10.0, "lamine", "N") or "").startswith("norme produit")
       and refus(NU.fy, "S420", 10.0, "creux_froid") == "S420 creux formé à froid : aucune ligne dans les tableaux de l'ANB (valeur à fournir)",
       (refus(NU.fy, "S690", 10.0), refus(NU.fy, "S420", 10.0, "creux_froid")))
@@ -172,7 +172,7 @@ def controles():
       (r460.get("fy"), r460.get("fu"), r460.get("norme_produit"), r460.get("fu_ref")) == (440.0, 540.0, "M", "tableau 3.5 ANB"),
       {k: r460.get(k) for k in ("fy", "fu", "norme_produit", "fu_ref")})
     c("refus de la section : une nuance hors du module (les cinq dites), une norme produit inconnue",
-      (refus(ES.verifier, {"section": hl, "nuance": "S690", "NEd": 1e3}) or "").startswith("nuance inconnue : 'S690' (S235, S275, S355, S420 ou S460")
+      (refus(ES.verifier, {"section": hl, "nuance": "S690", "NEd": 1e3}) or "").startswith("nuance inconnue : « S690 » (S235, S275, S355, S420 ou S460")
       and (refus(ES.verifier, {"section": hl, "nuance": "S420", "norme_produit": "N", "NEd": 1e3}) or "").startswith("norme produit"))
     rs = MO.verifier(efforts("IPE 300", "S420", N=100.0))
     hs, es = rs["methodes"]["historique"], rs["methodes"]["ec3"]
@@ -274,7 +274,7 @@ def controles():
       and gp.get("fy") == 400.0 and gp.get("fy_source") == "tableau 3.4 ANB (EN 10025-3:2004, S420N), 16 < t ≤ 40 mm"
       and (gp.get("fy_parois") or {}).get("ame") == 420.0, err or err2 or {k: gp.get(k) for k in ("fy", "fy_source", "fy_parois")})
     c("PRS : une nuance hors du module refusée en une ligne qui dit les cinq nuances",
-      refus(PR.section_prs, **plats, nuance="S690") == "PRS : nuance inconnue 'S690' (S235, S275, S355, S420 ou S460)",
+      refus(PR.section_prs, **plats, nuance="S690") == "PRS : nuance inconnue « S690 » (S235, S275, S355, S420 ou S460)",
       refus(PR.section_prs, **plats, nuance="S690"))
     rp, err = essai(MO.verifier, efforts(None, "S420", N=500.0, My=100.0, Ly=4.0, Lz=4.0, prs=dict(plats)))
     c("PRS S420 en efforts imposés : Eurocode 3 à f_y 400, méthode ELS « hors domaine » (nuance hors AE235 à AE355)",
