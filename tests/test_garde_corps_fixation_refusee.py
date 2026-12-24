@@ -97,8 +97,9 @@ for quoi, saisies, refusees in REFUS:
     fen = re.search(r'id="ck-s1".*?(?=<div class="flyout calcul"|$)', rep["volets"], re.S)
     motifs = [m.split("Refus : ")[-1].split("soudure — ")[-1] for m in r["fixation"]["refus"]]
     lu = texte(fen.group(0)) if fen else ""
-    chk(f"{quoi} : « tout le calcul » du bloc porte la pièce refusée et son motif, en entier",
-        all(n in lu for n, _, _ in refusees) and all(texte(C.symb_math(m)) in lu for m in motifs), (motifs, lu[:400]))
+    chk(f"{quoi} : « tout le calcul » du bloc porte la pièce refusée et son motif, en entier, « Refus » dans la case du taux (étroite au téléphone)",
+        all(n in lu for n, _, _ in refusees) and all(texte(C.symb_math(m)) in lu for m in motifs)
+        and fen.group(0).count('<span class="chip r">Refus</span>') == len(refusees), (motifs, lu[:400]))
 
 print("\n=== 2. Le bloc porte l'état du moteur : 60 fixations ===")
 fautes, vus = [], set()

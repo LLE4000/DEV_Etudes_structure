@@ -70,10 +70,10 @@ plus grave au moins grave (`C.GRAVITE`) :
 
 | niveau | l'état | la pastille de la note (accueil, liste des notes, téléphone) |
 |---|---|---|
-| `x` | calcul impossible | l'état, en gris |
-| `c` | à compléter, à corriger | l'état, en gris |
+| `x` | calcul impossible | « Impossible », en gris |
+| `c` | à compléter, à corriger | « À compléter », en gris |
 | `r` | non conforme | le taux, rouge |
-| `n` | données incomplètes (aucun effort) | l'état, en gris |
+| `n` | données incomplètes (aucun effort) | « Incomplet », en gris |
 | `v` | à vérifier | le taux, ambre |
 | `f` | conforme, attention (95 à 100 %) | le taux, vert foncé |
 | `p` | conforme | le taux, vert |
@@ -82,7 +82,7 @@ plus grave au moins grave (`C.GRAVITE`) :
 Le `taux` reste celui de l'élément le plus chargé ; le `statut` est celui du pire. Un élément SANS taux compte : c'est lui qui
 manquait. Aux Assemblages, au Plancher et aux Soudures, il était écarté, et la note restait « Conforme 80 % », en vert ; au
 Plancher, l'en-tête disait le seul cas ouvert. La page (`js/notes.js`, `etatSansVerdict`) n'écrit pas le taux d'une note sans verdict :
-il est celui d'un autre élément.
+il est celui d'un autre élément. Elle écrit l'état en un mot qui tient dans la pastille d'une carte, le statut entier au survol.
 
 Deux ordres ont bougé en les réunissant : au Choix de profilé, une note avec une barre « à vérifier » et une barre sans effort dit
 « Données incomplètes » (avant « À vérifier ») ; au Générateur SAF, le résumé d'une note avec une fondation sans réactions et une

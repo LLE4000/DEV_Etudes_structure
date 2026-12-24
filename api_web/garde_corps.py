@@ -675,7 +675,7 @@ def _refusees(res: Dict, saisie: Dict) -> List[tuple]:
         motif = " ; ".join(m.removeprefix("Refus : ") for m in r.get("messages", []) if m.startswith("Refus"))
         out.append((C.ligne_verif(nom, "", None, "r", piece=C.esc(piece), etat_txt=etat_txt),
                     {"nom": f"{nom}<span>{C.esc(piece)}</span>", "formule": C.symb_math(motif), "valeur": "—", "limite": "—", "niveau": "r",
-                     "etat_txt": etat_txt.capitalize()}))
+                     "etat_txt": "Refus"}))                      # (un mot court : la case du taux est étroite au téléphone)
     return out
 
 

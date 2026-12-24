@@ -205,9 +205,10 @@ for module in [m for m in CONSULTATIONS if len(sys.argv) < 2 or m in sys.argv[1:
 # ====================================================================== 4. la page
 print("\n=== 4. La pastille d'une note sans verdict dit son état ===")
 notes_js = open(os.path.join(RACINE, "site", "web", "js", "notes.js"), encoding="utf-8").read()
-lus = re.findall(r'"(\w)"', next(iter(re.findall(r"const SANS_VERDICT = \[(.*?)\];", notes_js)), ""))
-chk("js/notes.js : les niveaux sans verdict (« x », « c », « n ») sont ceux de l'écran moins les verdicts (p, f, v, r) et la consultation",
-    sorted(lus) == sorted(set(C.STATUTS) - set("pfvri")), lus)
+lus = dict(re.findall(r'(\w): "([^"]*)"', next(iter(re.findall(r"const SANS_VERDICT = \{(.*?)\};", notes_js)), "")))
+chk("js/notes.js : les niveaux sans verdict (« x », « c », « n ») sont ceux de l'écran moins les verdicts (p, f, v, r) et la consultation ; leurs "
+    "formes courtes sont celles de l'écran (STATUTS_COURTS)",
+    sorted(lus) == sorted(set(C.STATUTS) - set("pfvri")) and all(lus[k] == t for k, t in C.STATUTS_COURTS.items() if k in lus), lus)
 for f in ("accueil.js", "vues_bureau.js", "etabli.js"):
     chk(f"js/{f} : la pastille d'une note passe par N.etatSansVerdict", "N.etatSansVerdict(" in open(os.path.join(RACINE, "site", "web", "js", f), encoding="utf-8").read())
 
