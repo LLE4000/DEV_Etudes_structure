@@ -789,7 +789,7 @@ def lignes_texte(R, c, textes: Callable) -> (str, List[Dict]):
     t = textes(R, c)
     formule, vals, eta = (t[0] if t else ""), (t[1] if len(t) > 2 else ""), (t[-1] if t else "")
     lignes = []
-    for morceau in re.split(r"\s+;\s+|\s+→\s+", vals or ""):
+    for morceau in couper(vals, ";→"):
         morceau = morceau.strip().rstrip(".")
         if not morceau:
             continue
@@ -1167,16 +1167,24 @@ def _comparaison(cfg: Config, c) -> str:
     return f"{ed}{u} {'≤' if c.ok else '&gt;'} {rd}{u}"
 
 
+def couper(t, signes: str) -> List[str]:
+    """Les morceaux d'un texte du moteur, coupé à chacun des ``signes`` écrits entre deux espaces et HORS des parenthèses :
+    « Vpl,N,Rd = min(1062,1 ; 266,5) kN » reste entier (coupé, la plus petite des deux valeurs quittait la fenêtre)."""
+    t = t or ""
+    out, prof, debut = [], 0, 0
+    for m in re.finditer(rf"[()]|\s+[{signes}]\s+", t):
+        if m.group(0) in "()":
+            prof += 1 if m.group(0) == "(" else -1
+        elif prof <= 0:
+            out.append(t[debut:m.start()])
+            debut = m.end()
+    return out + [t[debut:]]
+
+
 def premiere_formule(f) -> str:
     """La formule principale d'une vérification : son texte jusqu'au premier « ; » ou « — » HORS parenthèses (« tp ≥
     max(tT ; tS ; tc ; tb) — … » garde sa parenthèse entière)."""
-    f = f or ""
-    prof = 0
-    for i, ch in enumerate(f):
-        prof += (ch == "(") - (ch == ")")
-        if prof <= 0 and (f.startswith(" ; ", i) or f.startswith(" — ", i)):
-            return f[:i]
-    return f
+    return couper(f, ";—")[0]
 
 
 def _ligne_vtab(cfg: Config, c, gov: bool, R=None) -> Dict:

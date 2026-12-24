@@ -396,10 +396,11 @@ Un second audit indépendant a recalculé chaque attache depuis la norme ; un au
 Les erreurs confirmées sont corrigées ici. Chacune a son recalcul à la main (dans l'en-tête de la suite), ses bornes, et
 la relation générale qui l'aurait trouvée, balayée sur les attaches qui ont la ligne.
 
-**Où vit chaque règle** — le trou : `acier/assemblages/trous.py` ; la rangée unique : `une_rangee.py` ; l'avis sur μ :
-`frottement.py` ; les bornes de saisie : `api_web/assemblages.py` (`_lire_saisie`, la même porte à la saisie et à la
-relecture d'une note, pour les sept assemblages boulonnés). Les doubles cornières poutre–poutre rejouées sur le corrigé de
-référence gardent ses règles : leurs corrections (C8 à C10) restent à côté, comme au §7.
+**Où vit chaque règle** — le trou : `acier/assemblages/trous.py` ; la rangée unique : `une_rangee.py`, où le joint par
+éclisses lit aussi la valeur du plafond et ses mots ; l'avis sur μ : `frottement.py`, pour les sept assemblages boulonnés ;
+les bornes de saisie : `api_web/assemblages.py` (`_lire_saisie`, la même porte à la saisie et à la relecture d'une note,
+pour les sept). Les doubles cornières poutre–poutre rejouées sur le corrigé de référence gardent ses règles : leurs
+corrections (C8 à C10) restent à côté, comme au §7.
 
 ### 10.1 Corrections appliquées
 
@@ -430,10 +431,15 @@ référence gardent ses règles : leurs corrections (C8 à C10) restent à côt�
 - **Un point se lit une fois** : le statut « à vérifier » porte la raison et sa clause (trou, compression) ; l'avis de même
   objet ne se lit que sur une attache non vérifiée, dont le statut n'a pas de raison (`sci.une_fois`).
 - **La formule écrite est celle du calcul** : en catégorie B, la fenêtre écrit `γM3,ser` au glissement (elle écrivait `γM3`).
+- **Une valeur entre parenthèses se lit entière** : la fenêtre de calcul coupait les valeurs à chaque point-virgule, même
+  entre parenthèses. Le grugeage court à deux files montrait « Vpl,N,Rd = min(483,4 » au lieu de « min(483,4 ; 390,2) kN »
+  (la plus petite des deux, celle du calcul, manquait) ; le pied de poteau, « C = 343,2 kN en (62 » au lieu de
+  « (62 ; 121) mm ». Aucun calcul ne change (`api_web/assemblages.py`, `couper`).
 
 ### 10.3 Tests
 
-`tests/test_assemblages_trous.py` (B1, B2) et `tests/test_assemblages_boulons.py` (B3 à B9) ; les suites des six moteurs,
+`tests/test_assemblages_trous.py` (B1, B2), `tests/test_assemblages_boulons.py` (B3 à B9) et
+`tests/test_api_web_assemblages.py` § 5 (les valeurs entre parenthèses) ; les suites des six moteurs,
 la parité et le corrigé de référence restent verts. 49 mutations retirent chaque correction une à une : 49 vues (la liste
 est en tête des deux suites).
 
