@@ -410,10 +410,14 @@ La garde `tests/test_textes_dessins.py` lit l'encre de chaque texte sur le PDF d
   la FAMILLE des vues de la cornière, du garde-corps, des soudures et des assemblages, à l'écran et à l'échelle de la note : 0
   refus, 0 chevauchement ; les copies de la notation d'un indice liées à `ndc_pdf/mathx.py`.
 - `tests/test_plancher_charges_dessin.py` et `tests/test_dessins_saf.py` : les plans du plancher et de la SAF (états du parcours et
-  états durs), et le liseré d'un texte, imprimé dans sa couleur.
+  états durs, à la taille de la note et du téléphone ; la zone où la portée se saisit suit son texte ; rien hors de la feuille), et le
+  liseré d'un texte, imprimé dans sa couleur.
+- `tests/test_garde_corps_schemas.py`, § 9 bis : chaque vue sur son papier ; aucun trait sur le nom d'une charge ; un écran étroit écrit
+  tout ce que l'écran large écrit (les charges, la règle des cas).
 
 Chacun joue ses mutations en mémoire (la règle de place éteinte, la recherche de place qui échoue, les surfaces d'appui oubliées,
-le liseré peint en noir…).
+le liseré peint en noir…). Ce que la garde a mesuré, avant et après, et les mutations qui la font rougir :
+`docs/site/mesures/2026-12-24_dessins_des_notes.md`.
 
     /usr/bin/python3.12 tests/test_etiquettes.py
     /usr/bin/python3.12 tests/test_plancher_charges_dessin.py
