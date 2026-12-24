@@ -414,7 +414,8 @@ Décisions du bureau du 23/12/2026. Chaque classe a son motif au juge des notes,
     « 1 028,571 »), une valeur d'au moins quatre chiffres sans l'espace de ses milliers (« = 1057,8 kN »). Les écritures voulues
     à autant de chiffres sont nommées avec leur raison (`VOULUES`) ; le jeu d'essai figé du kit est exclu par son genre.
 - **`tests/test_ecritures_kit.py`** (neuf, quelques secondes) fige à l'octet les écrivains du kit des formules — trois chiffres
-  utiles, les milliers à l'espace fine — et leurs lecteurs, avec leurs mutations.
+  utiles, les milliers à l'espace fine, les arguments d'un min ou d'un max séparés par « ; » (la virgule est décimale), une valeur
+  que seul le bruit du calcul sépare de sa limite — et leurs lecteurs, avec leurs mutations.
 - **`tests/test_sans_taux_valeurs.py`** lit aussi les deux motifs d'un **chemin du dépôt** (`tests/motifs_chemins.py`) et le code
   d'un essai du cahier des charges (« (T14 : … »).
 - **Les listes d'attente** (`PAS_ENCORE_INDICE`, `PAS_ENCORE_NOMBRES`, `PAS_ENCORE_MILLIERS`) nomment ce qu'une autre part de l'étape corrige en
