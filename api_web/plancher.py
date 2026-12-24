@@ -1827,24 +1827,42 @@ def _fx_torsion(pl, v: Dict, ou: str = "") -> Dict:
                _r(v["V_ET"], "kN"))
 
 
+def _fx_tranchant_en(pl, e: Dict, cote: str, x: float, V_x: float) -> Dict:
+    """V_Ed à la section ``x``, depuis l'appui ``cote`` : sa réaction, moins les charges réparties et concentrées posées entre les deux."""
+    gG, gQ = e["gamma_G"], e["gamma_Q"]
+    a, V_app = (x, e["V_A"]) if cote == "A" else (pl.L - x, e["V_B"])
+    entre = V_app - (gG * e["w_g"] + gQ * e["w_q"]) * a - V_x           # γ·P des charges posées entre l'appui et la section
+    return _fx("V_Ed(x)", f"V_{cote} − (γ_G·w_G + γ_Q·w_Q)·a" + (" − Σ γ·P" if entre > 5e-3 else ""),
+               f"{_r(V_app)} − ({_d(gG)} × {_r(e['w_g'])} + {_d(gQ)} × {_r(e['w_q'])}) × {_d(a, 3)}" + (f" − {_r(entre)}" if entre > 5e-3 else ""), _r(V_x, "kN"))
+
+
 def _groupe_torsion(cas: Dict, res: Dict, pl, e: Dict, v: Dict, rd: str) -> str:
-    """Le détail de la ligne « torsion » d'un hourdis posé, à l'appui qu'elle retient : l'écart e de chaque charge à l'axe et sa
-    part de T_Ed (le poids d'un répartiteur avec γ_G), puis l'effort tranchant qui s'ajoute dans l'âme extrême."""
-    k, a = "AB".index(v["cote"]), pl.ames
+    """Le détail de la ligne « torsion » d'un hourdis posé, à l'appui ou à la section qu'elle retient : l'écart e de chaque charge à l'axe et
+    sa part de T_Ed (le poids d'un répartiteur avec γ_G), puis l'effort tranchant qui s'ajoute dans l'âme extrême."""
+    k, a, x_s = "AB".index(v["cote"]), pl.ames, v.get("x")
+    en_x, V_x = x_s is not None, v["E"] - v["V_ET"]
+
+    def entre(x: float) -> bool:
+        """La charge en ``x`` est-elle entre l'appui et la section ?"""
+        return en_x and (abs(x - x_s) < 1e-9 and v["apres"] == (k == 0) or (x < x_s - 1e-9 if k == 0 else x > x_s + 1e-9))
     b, bw, somme = a["b"] * 1e3, a["b_w"] * 1e3, a["somme"] * 1e3
     lignes, T = [], []
     for cle, morceaux in _par_origine(cas, res, v["charges"]).items():
-        R = [DF.reactions_ponctuelle(m[2], m[1], pl.L)[k] for m in morceaux]
+        R = [DF.reactions_ponctuelle(m[2], m[1], pl.L)[k] - (m[2] if entre(m[1]) else 0.0) for m in morceaux]     # ce que la section en reçoit
         RE, g = sum(r * m[3] for r, m in zip(R, morceaux)), morceaux[0][4]              # Σ R·e, kN·m
         T.append(g * RE)
-        lignes.append((C.esc(cle), _r(sum(R), "kN"), _r(RE / sum(R) * 1e3 if sum(R) else 0.0, "mm"), _d(g), _r(g * RE, "kN·m")))
-    tab = _mini_table(("charge", f"R<sub>{v['cote']}</sub>", "e", "γ", f"γ·R<sub>{v['cote']}</sub>·e"), lignes)
+        tete, _, sous = cle.partition(" sous ")
+        lignes.append((C.esc(f"{_court(tete, 26)} sous {sous}" if sous else cle), _r(sum(R), "kN"), _r(RE / sum(R) * 1e3 if sum(R) else 0.0, "mm"), _d(g), _r(g * RE, "kN·m")))
+    r_ = "V<sub>P</sub>(x)" if en_x else f"R<sub>{v['cote']}</sub>"
+    tab = _mini_table(("charge", r_, "e", "γ", f"γ·{r_}·e"), lignes)
     termes = "|" + _r(T[0]) + "".join(f" {'+' if t >= 0 else '−'} {_r(abs(t))}" for t in T[1:]) + "|"
-    return _groupe(f"Torsion · hourdis posé, appui {v['cote']}", [
-        _fx("T_Ed", "|Σ γ·R·e|", termes if len(T) <= 4 else "", _r(v["T_Ed"], "kN·m")), _fx_torsion(pl, v),
-        _fx(f"V_{v['cote']} + V_ET", "", f"{_r(e['V_' + v['cote']])} + {_r(v['V_ET'])}", _r(v["E"], "kN")),
+    return _groupe("Torsion · hourdis posé, " + (f"{'après' if v['apres'] else 'avant'} la charge en x = {_d(x_s, 3)} m" if en_x else f"appui {v['cote']}"), [
+        _fx("T_Ed(x)" if en_x else "T_Ed", "|Σ γ·V_P(x)·e|" if en_x else "|Σ γ·R·e|", termes if len(T) <= 4 else "", _r(v["T_Ed"], "kN·m")),
+        _fx_torsion(pl, v, "(x)" if en_x else ""), *([_fx_tranchant_en(pl, e, v["cote"], x_s, V_x)] if en_x else []),
+        _fx("V_Ed(x) + V_ET(x)" if en_x else f"V_{v['cote']} + V_ET", "", f"{_r(V_x)} + {_r(v['V_ET'])}", _r(v["E"], "kN")),
         _eta("η_T", v["E"], v["R"], "kN", saisie=True)],
-        tab + f'<div class="hint">e : l\'écart à l\'axe de l\'élément du centre de ce qu\'il porte. À l\'axe neutre, sur la coupe du fabricant : largeur '
+        tab + (f'<div class="hint">V<sub>P</sub>(x) : ce que la charge donne à la section, sa réaction à l\'appui {v["cote"]}, moins elle-même si elle est entre '
+               'les deux.</div>' if en_x else "") + f'<div class="hint">e : l\'écart à l\'axe de l\'élément du centre de ce qu\'il porte. À l\'axe neutre, sur la coupe du fabricant : largeur '
         f'b = {_d(b, 1)} mm, âme extrême b<sub>w</sub> = {_d(bw, 1)} mm, Σb<sub>w</sub> = {_d(somme, 1)} mm (EN 1168 § 4.3.3.2.2).</div>')
 
 
@@ -1852,19 +1870,15 @@ def _groupe_zone_fissuree(pl, e: Dict, v: Dict, mp: List[Tuple[str, float, float
     """Le détail de la ligne « zone fissurée » d'un élément : sous la charge concentrée en x, M_Ed et V_Ed (celui du côté de
     l'appui qui le donne), et les deux limites au-delà desquelles la V_Rd du catalogue ne vaut plus (``resistances``)."""
     x, L, cote, gG, gQ = v["x"], pl.L, v["cote"], e["gamma_G"], e["gamma_Q"]
+    a, V_x = x if cote == "A" else L - x, v["E"] - v.get("V_ET", 0.0)            # (V_ET : la torsion d'un hourdis posé sous une charge hors de l'axe)
     m_g = DF.moment_uniforme(e["w_g"], x, L) + sum(DF.moment_ponctuel(G, xg, x, L) for xg, G, _ in e.get("poids", []))
     m_q = DF.moment_uniforme(e["w_q"], x, L) + sum(DF.moment_ponctuel(P, xp, x, L) for _, xp, P, _ in mp)
-    a, V_app = (x, e["V_A"]) if cote == "A" else (L - x, e["V_B"])
-    V_x = v["E"] - v.get("V_ET", 0.0)                                   # (V_ET : la torsion d'un hourdis posé sous une charge hors de l'axe)
-    entre = V_app - (gG * e["w_g"] + gQ * e["w_q"]) * a - V_x           # γ·P des charges posées entre l'appui et la section
-    f_v = (f"V_{cote} − (γ_G·w_G + γ_Q·w_Q)·a" + (" − Σ γ·P" if entre > 5e-3 else ""),
-           f"{_r(V_app)} − ({_d(gG)} × {_r(e['w_g'])} + {_d(gQ)} × {_r(e['w_q'])}) × {_d(a, 3)}" + (f" − {_r(entre)}" if entre > 5e-3 else ""))
     pM, pV = _d(RS.PART_M_FISSURE), _d(RS.PART_V_FISSURE)
     lim = (_fx("M_cr", "", "", _s(v["M_lim"], "kN·m")) if pl.M_cr is not None else
            _fx("M_lim", f"{pM}·M_{rd}", f"{pM} × {_s(e['M_adm'])}", _r(v["M_lim"], "kN·m")))
     return _groupe(f"Zone fissurée · sous la charge, x = {_d(x, 3)} m (a = {_d(a, 3)} m de l'appui {cote})", [
         _fx("M_Ed(x)", "γ_G·M_G + γ_Q·M_Q", f"{_d(gG)} × {_r(m_g)} + {_d(gQ)} × {_r(m_q)}", _r(v["M_Ed"], "kN·m")), lim,
-        _fx("V_Ed(x)", *f_v, _r(V_x, "kN")),
+        _fx_tranchant_en(pl, e, cote, x, V_x),
         *([_fx_torsion(pl, v, "(x)"), _fx("V_Ed + V_ET", "", f"{_r(V_x)} + {_r(v['V_ET'])}", _r(v["E"], "kN"))] if v.get("V_ET") else []),
         _fx("V_lim", f"{pV}·V_{rd}", f"{pV} × {_s(e['V_adm'])}", _r(v["V_lim"], "kN"))],
         f'<div class="hint">Les deux limites sont dépassées : l\'élément est fissuré sous la charge, la V<sub>{rd}</sub> du catalogue, donnée pour la '
@@ -2451,6 +2465,7 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
                              "les âmes sont connues."),
     ("zone fissurée", "Section 2 « Hourdis » : M<sub>cr</sub> du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, "
                       "une filière en travers."),
+    ("sous l'armature minimale", "Section 2 : A<sub>s</sub>, l'armature inférieure dans le sens porteur ; sinon, la dalle à vérifier à part."),
     ("coefficient acier γs", f"Section 2 : γ<sub>s</sub> = {C.nb(GAMMA_S)}, comme aux Dalles et aux Poutres."),
     ("enregistré ; pour", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément, f vide (la f<sub>y</sub> de son "
                           "épaisseur est lue dans la table), ou garder f s'il a été saisi à dessein."),

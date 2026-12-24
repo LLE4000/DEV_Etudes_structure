@@ -23,6 +23,7 @@ import os
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from acier.formats import nb
+from beton.dalle import moteur as MD
 
 from .modele import Hourdis, DalleBA, Chape, RD, SERVICE
 
@@ -119,6 +120,13 @@ def resistance_dalle(dalle: DalleBA) -> Dict:
         "tau_adm_I": tau1, "V_adm": v_adm_kN(tau1, b_cm, h_cm),
         "methode": "contraintes admissibles (αb, μ, τadm,I), charges de service",
     }
+
+
+def As_min(dalle: DalleBA) -> float:
+    """L'armature minimale (mm²/m) d'une dalle dans le sens porteur, celle du module Dalles, ses coefficients lus chez lui : max(0,26·f_ctm/f_yk ;
+    0,0013)·b·h (EN 1992-1-1 §9.3.1.1(1), §9.2.1.1(1) ; h et non d, la méthode du bureau), sur la classe saisie."""
+    fctm = MD.K_FCTM * fck_de_classe(dalle.beton) ** (2.0 / 3.0)
+    return max(MD.K_AS_MIN_EC * fctm / dalle.fyk, MD.K_AS_MIN_PLANCHER) * 1000.0 * dalle.h * 1e3
 
 
 # ---------------------------------------------------------------- hourdis

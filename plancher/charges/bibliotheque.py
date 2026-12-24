@@ -130,7 +130,7 @@ def selon_la_fiche(h: Hourdis, fiche: Optional[Dict]) -> Hourdis:
     if fiche.get("catalogue") and abs(h.h - fiche["h"]) < 1e-9 and abs(h.b_element - fiche["b_element"]) <= TOLERANCE_LARGEUR:
         h.ames = KH.ames(fiche["catalogue"], fiche["profil"])
     employees = {"M_Rd": "M_Rd_chape" if RS.valeurs_avec_chape(h)[0] else "M_Rd", "V_Rd": "V_Rd_chape" if RS.valeurs_avec_chape(h)[1] else "V_Rd"}
-    valeurs = [nom for nom, k in employees.items() if fiche.get(k) and getattr(h, k) == fiche[k]]
+    valeurs = [nom + (" avec chape" if k != nom else "") for nom, k in employees.items() if fiche.get(k) and getattr(h, k) == fiche[k]]
     h.fiche = {"nom": fiche["nom"], "largeur": float(fiche["b_element"]), "valeurs": valeurs} if valeurs else None
     return h
 

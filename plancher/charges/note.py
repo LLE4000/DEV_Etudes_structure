@@ -421,6 +421,8 @@ class Note:
         for v in C.res.get("verifications", []):          # notes du moteur (P-4, P-8, P-16, chape…), une fois chacune
             if v["famille"] == "hypothese" and v["methode"] not in textes:
                 textes.append(v["methode"])
+        tordus = [v for v in C.res.get("verifications", []) if v["famille"] == "torsion" and v["taux"] is not None]
+        textes += [ME.phrase_torsion(max(tordus, key=lambda v: v["taux"]))] if tordus else []
         for h in textes:
             lignes.extend(d.wrap("• " + ME.a_la_francaise(h), S.f_b, self.s_hyp, fr.w))
         h_hyp = 13 + len(lignes) * self.s_hyp * 1.3 + 4
@@ -593,6 +595,12 @@ class Note:
         return self.warnings
 
 
+def _masse(d: Dict, unite: str) -> str:
+    """La masse de la fiche d'un répartiteur, son poids étant une charge du plancher (24/12/2026) ; rien si elle n'en donne pas (l'hypothèse
+    « poids de … non compté » le dit)."""
+    return f", masse {EC.saisie(d['masse'])} {unite}" if d.get("masse") else ""
+
+
 CART_H = 40
 
 
@@ -650,7 +658,7 @@ class Methode:
                 dd = dispo.get(rp["nom"], {})
                 f_ = OP.resistance_plateau(dd, lambda f: f"f {_valeur_unite(f, 'MPa', lambda v: _val(v, True))}")
                 self.paragraphe(d, fr, f"Plateau {rp['nom']} : {EC.dimension((dd.get('A', 0), dd.get('Bp', 0), dd.get('t', 0)), 'mm')}, {f_}"
-                                       + (f", {dd['materiau']}" if dd.get("materiau") else "") + f" — source : {_src(dd.get('source'))}.")
+                                       + (f", {dd['materiau']}" if dd.get("materiau") else "") + _masse(dd, "kg") + f" — source : {_src(dd.get('source'))}.")
         for f in C.cas.get("filieres", []):
             dd = dispo.get(f["nom"], {})
             sec = dd.get("section", {})
@@ -659,7 +667,7 @@ class Methode:
             self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {EC.saisie(ET.module_filiere(dd) if dd else 0)} MPa, "
                                    f"f {_valeur_unite(f_, 'MPa', lambda v: _val(v, True))}, "
                                    + (f"{dd['materiau']}, " if dd.get("origine") == "fiche" and dd.get("materiau") else "")
-                                   + f"{EC.saisie(f['longueur'], 2)} m — source : {_src(dd.get('source'))}.")
+                                   + f"{EC.saisie(f['longueur'], 2)} m{_masse(dd, 'kg/m')} — source : {_src(dd.get('source'))}.")
 
     def balayage(self, d, fr):
         C = self.C

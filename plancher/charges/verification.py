@@ -317,32 +317,39 @@ def _zone_fissuree(h: Hourdis, nom: str, concentrees: Sequence[float], w: float,
                   **({"V_ET": V_ET, "T_Ed": T_x} if V_ET > 0 else {}))
 
 
-def _torsion_posee(h: Hourdis, nom: str, hors_axe: List[Tuple[str, float, float, float, float]], VA: float, VB: float, res_h: Dict,
-                   p: Parametres) -> Optional[Dict]:
+def _torsion_posee(h: Hourdis, nom: str, hors_axe: List[Tuple[str, float, float, float, float]], w: float, tranchant: List[Tuple[float, float]],
+                   res_h: Dict, p: Parametres) -> Optional[Dict]:
     """La ligne « torsion » d'un hourdis POSÉ (joints non remplis) : une charge hors de l'axe de l'élément le tord, et l'effort
     tranchant de cette torsion s'ajoute à V_Ed dans l'âme extrême — EN 1168 §4.3.3.2.2, V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd
     (le flux de Bredt), b_w l'âme extrême, Σb_w la somme des âmes, b la largeur, à l'axe neutre. ``hors_axe`` : [(ref, x, P, e, γ)],
     e l'écart SIGNÉ (m) à l'axe du centre de ce que l'élément porte, γ le coefficient de cette charge (γQ ; γG pour le poids d'un
-    répartiteur). Clavetés ou chapés, les joints reprennent la torsion : pas de ligne. None si rien ne tord l'élément (second
-    audit, 24/12/2026, BOIS-08)."""
-    L = h.L
-    au_droit = [[g * DF.reactions_ponctuelle(P, x, L)[k] for _, x, P, _, g in hors_axe] for k in (0, 1)]      # γ·R de chaque charge
-    T = [abs(sum(R * ec for R, (_, _, _, ec, _) in zip(Rs, hors_axe))) for Rs in au_droit]
+    répartiteur) ; ``w``, ``tranchant`` [(x, γP)] : les charges de calcul de V_Ed. Jugée aux appuis ET des deux côtés de chaque charge : entre deux
+    charges d'écarts opposés, la torsion est plus forte qu'aux appuis (relecture du 24/12/2026) ; ``x``, ``apres`` : la section, quand ce n'est pas
+    un appui. Clavetés ou chapés, les joints reprennent la torsion : pas de ligne. None si rien ne tord l'élément (second audit,
+    24/12/2026, BOIS-08)."""
+    L, torsion = h.L, [(x, g * P * ec) for _, x, P, ec, g in hors_axe]
+    sections = [(0.0, 0), (L, 1)] + [(x, k) for x in sorted({x for x, _ in torsion if 0.0 < x < L}) for k in (0, 1)]        # k : juste avant, juste après
+    T = [abs(DF.tranchants_au_droit(0.0, torsion, x, L)[k]) for x, k in sections]
     if h.ames is None:
-        ecart = max((t / sum(Rs) for t, Rs in zip(T, au_droit) if sum(Rs) > 0), default=0.0)
+        # l'écart moyen des charges, chacune comptée pour ce que la section en reçoit
+        recu = [sum(abs(DF.tranchants_au_droit(0.0, [(xj, g * P)], x, L)[k]) for _, xj, P, _, g in hors_axe) for x, k in sections]
+        ecart = max((t / r for t, r in zip(T, recu) if r > 0), default=0.0)
         if ecart <= ECART_TORSION + 1e-9:
             return None
         return _verif("torsion", nom, None, None, None, "torsion non vérifiée (hourdis posé, charge hors de son axe), épaisseurs des âmes à "
                       "demander au fabricant", p, statut=NON_VERIFIE, a_verifier=True, ecart=ecart)
     if max(T) < 1e-6:
         return None
+    V_ = [DF.tranchants_au_droit(w, tranchant, x, L)[k] for x, k in sections]
     V_ET = [_tranchant_de_torsion(h, t) for t in T]
-    k = 0 if VA + V_ET[0] >= VB + V_ET[1] else 1
-    E = (VA, VB)[k] + V_ET[k]
-    return _verif("torsion", nom, E, res_h["V_adm"], E / res_h["V_adm"], "tranchant et torsion d'un hourdis posé (EN 1168 §4.3.3.2.2) : "
-                  "V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd, T_Ed = Σ γ·P·e·(L − x)/L, e l'écart de la charge à l'axe de l'élément, "
-                  "b_w l'âme extrême et Σb_w la somme des âmes à l'axe neutre", p, unite="kN", R_saisie=True, cote="AB"[k], T_Ed=T[k],
-                  V_ET=V_ET[k], charges=hors_axe)
+    E = [abs(v) + t for v, t in zip(V_, V_ET)]
+    i, pire = 0 if E[0] >= E[1] else 1, max(range(len(E)), key=E.__getitem__)
+    i = pire if E[pire] > E[i] * (1.0 + 1e-9) else i                    # (à égalité, l'appui)
+    x, k = sections[i]
+    return _verif("torsion", nom, E[i], res_h["V_adm"], E[i] / res_h["V_adm"], "tranchant et torsion d'un hourdis posé (EN 1168 §4.3.3.2.2) : "
+                  "V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd, aux appuis et de part et d'autre de chaque charge, T_Ed = Σ γ·P·e·(L − x)/L à l'appui, e "
+                  "l'écart de la charge à l'axe de l'élément, b_w l'âme extrême et Σb_w la somme des âmes à l'axe neutre", p, unite="kN", R_saisie=True,
+                  cote="A" if V_[i] >= 0 else "B", T_Ed=T[i], V_ET=V_ET[i], charges=hors_axe, **({"x": x, "apres": bool(k)} if i > 1 else {}))
 
 
 def par_filiere_en_travers(pt: Dict, filieres: Sequence[Dict]) -> bool:
@@ -458,7 +465,9 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         for i, part in DF.parts_levier(g["y"], g["b"], els).items():
             poids_el[i].append((g["x"], g["G"] * part, g["nom"]))
             if h.etat == POSES:
-                hors_axe[i].append((g["nom"], g["x"], g["G"] * part, ecart_axe(i, g["y"], g["b"]), gG))
+                # (deux tôles de même nom sont deux charges : chacune se nomme par l'appui qu'elle porte)
+                dessus = next((pt["ref"] for pt in patches if pt["via"] == "plateau" and (pt["repartiteur"], pt["x"], pt["y"]) == (g["nom"], g["x"], g["y"])), None)
+                hors_axe[i].append((f"{g['nom']} sous {dessus}" if dessus else g["nom"], g["x"], g["G"] * part, ecart_axe(i, g["y"], g["b"]), gG))
     elements = []
     for e in els:
         # P-2 : les efforts SOLLICITANTS comptent les poids propres (G : hourdis + chape + répartiteurs) et les
@@ -495,7 +504,9 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         tM = M_max / res_h["M_adm"] if res_h["M_adm"] > 0 else math.inf
         tV = V_max / res_h["V_adm"] if res_h["V_adm"] > 0 else math.inf
         gouverne = "flexion" if tM >= tV else "tranchant"
-        torsion = _torsion_posee(h, e.nom, hors_axe[e.index], VA, VB, res_h, p) if hors_axe[e.index] else None
+        g_d = [(xj, gG * G) for xj, G in g_e]
+        w_d, tranchant_d = gG * w_g + gQ * w_q, [(xj, gQ * P) for xj, P in tranchant_el[e.index]] + g_d          # les charges de calcul de V_Ed
+        torsion = _torsion_posee(h, e.nom, hors_axe[e.index], w_d, tranchant_d, res_h, p) if hors_axe[e.index] else None
         if torsion and torsion["taux"] is not None and torsion["taux"] > max(tM, tV):
             gouverne = "torsion"
         elements.append({"nom": e.nom, "index": e.index, "y0": e.y0, "y1": e.y1, "M_max": M_max, "x_M": x_M,
@@ -516,9 +527,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
                              p, unite="kN", gamma_G=gG, gamma_Q=gQ, R_saisie=True))
         if torsion:
             verifs.append(torsion)
-        g_d = [(xj, gG * G) for xj, G in g_e]
-        fissuree = _zone_fissuree(h, e.nom, concentrees[e.index], gG * w_g + gQ * w_q, [(xj, gQ * P) for xj, P in ch_e] + g_d,
-                                  [(xj, gQ * P) for xj, P in tranchant_el[e.index]] + g_d,
+        fissuree = _zone_fissuree(h, e.nom, concentrees[e.index], w_d, [(xj, gQ * P) for xj, P in ch_e] + g_d, tranchant_d,
                                   [(xj, g * P * ec) for _, xj, P, ec, g in hors_axe[e.index]] if h.ames else [], res_h, p)
         if fissuree:
             verifs.append(fissuree)
@@ -812,6 +821,10 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, groupes: Sequ
         # second audit (24/12/2026, CROI-10) : une note enregistrée avec le 1,15 de l'ELU garde sa valeur, mais ne conclut plus seule
         verifs.append(_verif("hypothese", d.nom, None, None, None, f"coefficient acier γs = {EC.saisie(d.gamma_s)} sous des moments de service, "
                              f"{nb(GAMMA_S)} dans la méthode", p, statut=ATTENTION, a_verifier=True))
+    if d.As_inf < RS.As_min(d) - 1e-9:
+        # (relecture du 24/12/2026 : le module Dalles dit la même dalle « non conforme »)
+        verifs.append(_verif("hypothese", d.nom, None, None, None, f"A_s = {EC.saisie(d.As_inf)} mm²/m, sous l'armature minimale de {nb(math.ceil(RS.As_min(d)))} "
+                             "mm²/m (EN 1992-1-1 §9.3.1.1) : la dalle peut rompre dès qu'elle fissure", p, statut=ATTENTION, a_verifier=True))
     for n_ in sorted(set(notes_all)):
         verifs.append(_verif("hypothese", d.nom, None, None, None, n_, p, statut=INFO))
     if p.k_flexion_heft240 is None and patches:
@@ -951,6 +964,10 @@ def _hypotheses(plancher, p: Parametres) -> List[str]:
                     "V_Rd catalogue avec chape, M_Rd nu (valeur avec chape non publiée)" if rh["V_avec_chape"] else
                     "valeurs nues, chape en poids")
             h.append(f"couche de compression {EC.saisie(plancher.chape.epaisseur * 1e3)} mm, fck(t) = {EC.saisie(plancher.chape.fck_t)} MPa : {quoi}")
+        if plancher.etat == POSES and plancher.ames:
+            b, bw, somme = (nb(round(plancher.ames[k] * 1e3, 1)) for k in ("b", "b_w", "somme"))
+            h.append(f"hourdis posés : torsion d'une charge hors de l'axe, avec les âmes de la coupe du fabricant à l'axe neutre, b = {b} mm, b_w = {bw} mm, "
+                     f"Σb_w = {somme} mm")
     else:
         h.append("béton armé : méthode aux contraintes admissibles (αb, μ, τadm,I) sur les charges de SERVICE, "
                  f"coefficients 1 sur G et Q ; effets locaux EN 1992-1-1 §6.4 et §6.7 à l'ELU avec γQ = {nb(p.gamma_Q)} sur la charge, "

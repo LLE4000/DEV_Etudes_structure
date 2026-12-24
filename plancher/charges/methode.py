@@ -36,6 +36,13 @@ def nom_ligne(v: Dict) -> str:
 SANS_TAUX = {"nok": "répartiteur exigé", "non_verifie": "non vérifié", "info": "information"}
 
 
+def phrase_torsion(v: Dict) -> str:
+    """La ligne « torsion » d'un hourdis posé, avec les nombres qui la refont (``verification._torsion_posee``)."""
+    ou = f"appui {v['cote']}" if "x" not in v else f"{'après' if v['apres'] else 'avant'} la charge en x = {FMT.F(v['x'], 2)} m"
+    return (f"torsion de {v['objet']}, {ou} : T_Ed = {FMT.F(v['T_Ed'], 2)} kN·m, soit V_ET = {FMT.F(v['V_ET'], 2)} kN ajoutés à V_Ed = "
+            f"{FMT.F(v['E'] - v['V_ET'], 2)} kN")
+
+
 def libelles_efforts(typ: str, nature: str) -> Tuple[str, str, str, str]:
     """Les noms des efforts et des résistances selon ce qui est comparé (audit du 28/11/2026, F12) : un hourdis à
     résistances de CALCUL compare M_Ed, V_Ed à M_Rd, V_Rd ; un hourdis en valeurs admissibles et une dalle (méthode de

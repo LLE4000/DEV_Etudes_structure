@@ -618,7 +618,8 @@ essai("BOIS-08 · relations : sept profils — V_ET refait sur la coupe, symétr
 
 def b08_inconnues():
     """Sans les âmes (fiche libre, ou section changée), pas de calcul : au-delà de 5 cm la ligne « torsion non vérifiée » et l'état « À
-    vérifier » ; en deçà, rien. Deux charges opposées à deux abscisses ne s'annulent pas : l'écart se lit à chaque appui."""
+    vérifier » ; en deçà, rien. Deux charges opposées à deux abscisses ne s'annulent pas : l'écart se lit à chaque appui et entre elles — là, il est
+    de 0,30 m, celui des deux charges (0,217 aux appuis ; relecture du 24/12/2026)."""
     libre = ((["plancher", "L"], "7,2"), (["plancher", "hourdis", "M_Rd"], "76"), (["plancher", "hourdis", "V_Rd"], "92"),
              (["plancher", "hourdis", "type_cat"], "SP 200-6X" + ERGON), (["plancher", "hourdis", "h"], "0,22"))
     vus = {}
@@ -629,10 +630,69 @@ def b08_inconnues():
     h = M.Hourdis(nom="H", L=7.2, n_elements=3, M_Rd=200.0, V_Rd=200.0, etat=M.POSES, p_loc_adm=9.0)
     croisees = V.verifier(h, [M.Empreinte("A", 1.0, 2.1, 0.2, 0.2, 40.0), M.Empreinte("B", 6.2, 1.5, 0.2, 0.2, 40.0)])
     return (vus["3,9"] == (["non_verifie"], "À vérifier", True) and vus["4,14"][0] == ["non_verifie"] and vus["4,16"][0] == []
-            and len(croisees["a_verifier"]) == 1 and pres(croisees["a_verifier"][0]["ecart"], 0.3 * 5.2 / 7.2, 1e-9)), (vus, croisees["a_verifier"])
+            and len(croisees["a_verifier"]) == 1 and pres(croisees["a_verifier"][0]["ecart"], 0.3, 1e-9)), (vus, croisees["a_verifier"])
 
 
 essai("BOIS-08 · âmes inconnues : « À vérifier », la torsion à demander au fabricant, au-delà de 5 cm d'écart ; rien en deçà", b08_inconnues)
+
+
+def b08_travee():
+    """Entre deux charges d'écarts opposés, la torsion est plus forte qu'aux appuis (relecture du 24/12/2026). SP 150-9X posés, L 4,5 m, 28 kN en
+    (0,4 ; 4,5) et 32 kN en (1,1 ; 3,9), à ± 0,30 m de l'axe de H4. V_A = 5,769 × 2,25 + 42 × 4,1/4,5 + 48 × 3,4/4,5 = 87,51 kN. À l'appui A, les deux torsions
+    se compensent : 42 × 0,3 × 4,1/4,5 − 48 × 0,3 × 3,4/4,5 = 0,60 kN·m, 90,9 kN pour 101. Juste après la première charge : V = 87,51 − 2,31 − 42 = 43,21 kN,
+    T = 0,60 − 12,60 = −12,00 kN·m, qui ajoute 12 000 × 367,04/(2 × 28,97 × 1 120,6) = 67,8 kN : 111,0 kN, 110 % (avant 90 %)."""
+    s = hourdis("4,5", "SP 150-9X", *POSES, (["plancher", "hourdis", "p_loc_adm"], "9"))
+    e = note(*s, *etancon("28", "0,4", "4,5", "300"), *etancon("32", "1,1", "3,9", "300", k=1))
+    t, fen = lignes(calc(e), "torsion")[0], nu(W.resultat(e)["volets"])
+    w = 1.35 * 2.45 * 1.2 + 1.5 * 1.2
+    VA, TA = w * 2.25 + 42 * 4.1 / 4.5 + 48 * 3.4 / 4.5, 0.3 * (42 * 4.1 - 48 * 3.4) / 4.5
+    # la même chose vue de l'autre bout : la section est juste avant la charge, l'effort vient de l'appui B
+    m = lignes(calc(note(*s, *etancon("28", "4,1", "4,5", "300"), *etancon("32", "3,4", "3,9", "300", k=1))), "torsion")[0]
+    # deux tôles de même nom sont deux charges : chacune sa ligne, son écart, son signe
+    deux = nu(W.resultat(note(*s, *etancon("28", "0,4", "4,5", "300"), *etancon("32", "1,1", "3,9", "300", k=1), *TOLE,
+                              (["appuis", 1, "repartiteur"], "plateau:Tôle acier S235 · 600 × 600 × 30")))["volets"])
+    return ((t["x"], t["apres"], t["cote"]) == (0.4, True, "A") and pres(t["T_Ed"], abs(TA - 12.6), 1e-9) and pres(t["E"], VA - w * 0.4 - 42 + 67.83, 1e-3)
+            and pres(VA + TA * 5.6523, 90.9, 1e-3) and ecran(e) == (110, "Non conforme") and (pres(m["x"], 4.1), m["apres"], m["cote"]) == (True, False, "B")
+            and pres(m["E"], t["E"], 1e-9) and "Torsion · hourdis posé, après la charge en x = 0,4 m" in fen and "|−1,12 − 10,88| = 12,00 kN·m" in fen
+            and "× 0,4 − 42,00 = 43,21 kN" in fen and "43,21 + 67,83 = 111,03 kN" in fen
+            and "Tôle 600 × 600 × 30 sous T1 −0,07 kN 300 mm" in deux and "Tôle 600 × 600 × 30 sous T2 0,63 kN −300 mm" in deux), \
+        (t, m, ecran(e), fen[fen.find("Torsion · hourdis"):][:600], deux[deux.find("charge V P"):][:300])
+
+
+essai("BOIS-08 · posés, SP 150-9X, 28 et 32 kN à ± 0,30 m de l'axe, en x 0,4 et 1,1 : avant 90 % (la torsion lue aux seuls appuis, où elles se compensent) → "
+      "après 110 %, juste après la première charge", b08_travee)
+
+
+def b08_travee_relation(n=120):
+    """Sur ``n`` états posés tirés (sept profils, une à trois charges n'importe où, dans l'axe ou non) : le taux est le plus grand, tous les 5 mm et des deux
+    côtés de chaque charge, de |V(x)| + |T(x)|·Σb_w/(2·b_w·(b − b_w)) sur V_Rd ; V et T par l'équilibre du tronçon de gauche."""
+    import random
+    from beton.hourdis import catalogue as K
+    rnd, cat, ko, vus = random.Random(12), K.catalogue("ergon_2018"), [], {"appui": 0, "travée": 0}
+    for _ in range(n):
+        p = rnd.choice(cat["profils"])
+        L = round(p["h"] / 1e3 * rnd.uniform(20, 32), 1)
+        h = BIB.hourdis_depuis(K.fiche_plancher("ergon_2018", rnd.choice(p["variantes"])["nom"]), L=L, n_elements=3, etat=M.POSES, p_loc_adm=99.0, q_presentes=1.0)
+        ch = [(round(rnd.uniform(0.2, L - 0.2), 2), rnd.uniform(10, 60), rnd.choice((-0.4, -0.3, 0.0, 0.3, 0.4))) for _ in range(rnd.randint(1, 3))]
+        if len(ch) > 1 and rnd.random() < 0.7:                            # deux ou trois charges proches, d'un côté puis de l'autre de l'axe
+            x0 = rnd.uniform(0.2, L / 2)
+            ch = [(round(x0 + i * rnd.uniform(0.2, L / 6), 2), rnd.uniform(30, 60), 0.4 * (-1) ** i) for i in range(len(ch))]
+        t = [v for v in lignes(V.verifier(h, [M.Empreinte(f"E{i}", x, 1.8 + ec, 0.2, 0.2, P) for i, (x, P, ec) in enumerate(ch)]), "torsion") if v["objet"] == "H2"]
+        if not any(ec for _, _, ec in ch):
+            if t:
+                ko.append((ch, "une ligne sans rien qui torde"))
+            continue
+        w, k = (1.35 * h.g + 1.5) * 1.2, h.ames["somme"] / (2 * h.ames["b_w"] * (h.ames["b"] - h.ames["b_w"]))
+        VA, TA = (sum(1.5 * P * (ec if s else 1.0) * (L - x) / L for x, P, ec in ch) for s in (0, 1))
+        xs = [i * 0.005 for i in range(int(L / 0.005) + 1)] + [L] + [x + d for x, _, _ in ch for d in (-1e-9, 1e-9)]
+        E = max(abs(w * L / 2 + VA - w * x - sum(1.5 * P for xj, P, _ in ch if xj < x)) + k * abs(TA - sum(1.5 * P * ec for xj, P, ec in ch if xj < x)) for x in xs)
+        vus["travée" if t and "x" in t[0] else "appui"] += 1
+        if not t or not pres(t[0]["taux"], E / h.V_Rd, 1e-6):
+            ko.append((p["nom"], L, ch, t and t[0]["taux"], E / h.V_Rd))
+    return not ko and min(vus.values()) >= 15, (vus, ko[:3])
+
+
+essai("BOIS-08 · relation : 120 états posés — le taux est le plus grand de V_Ed + V_ET sur toute la portée, aux appuis comme entre les charges", b08_travee_relation)
 
 
 def b08_zone_fissuree():
@@ -872,7 +932,8 @@ def b21_bornes():
         ("M seul", SP + q5 + largeur("0,89", "8") + M56), ("chape", SP + q5 + chape + largeur("0,89", "8") + M56 + V68),
         ("fiche", gardee + largeur("0,6", "8")))}
     return (not messages["1,196"] and not messages["saisies"] and not messages["libre"] and " : V_Rd de « SP 200-6X" in messages["M seul"]
-            and " : M_Rd de « SP 200-6X" in messages["chape"] and "M_Rd et V_Rd de « Le mien » valent" in messages["fiche"]), messages
+            # (relecture du 24/12/2026 : le message nommait « M_Rd », déjà saisi, quand c'est la valeur avec chape qui reste à renseigner)
+            and " : M_Rd avec chape de « SP 200-6X" in messages["chape"] and "M_Rd et V_Rd de « Le mien » valent" in messages["fiche"]), messages
 
 
 essai("BOIS-21 · bornes : 1,196 m, des valeurs saisies ou la fiche générique se calculent ; une valeur gardée, M_Rd avec chape, une fiche du "
@@ -1015,6 +1076,21 @@ def b22_absente():
 
 
 essai("BOIS-22 · fiche sans masse : « poids … non compté », à l'écran et dans la note ; sans répartiteur, rien de plus", b22_absente)
+
+
+def b22_souleve():
+    """Un élément SOULEVÉ ne porte pas la filière : son poids est tout entier sur ceux qui en reçoivent une réaction. HEB 300 de 6,0 m (de y = 1,2 à
+    7,2, 117 kg/m : 6,887 kN), 40 kN en y = 1,5, loin de son axe : H5 et H6 se soulèvent, H2, H3 et H4 se partagent le poids selon la largeur
+    couverte (relecture du 24/12/2026 : rien ne tenait cette règle)."""
+    e = note(*hourdis("7,2", "SP 265-6X"), *etancon("40", "3,6", "1,5"), *filiere("HEB 300", "6", "3,6", "4,2"))
+    r = calc(e)
+    souleves = lignes(r, "filiere")[0]["souleve"]
+    G = {x["nom"]: sum(g for _, g, _ in x["poids"]) for x in r["elements"] if x.get("poids")}
+    return (souleves == ["H5", "H6"] and sorted(G) == ["H2", "H3", "H4"] and all(pres(g, BIB.profils()["HEB 300"]["masse"] * 6 * 9.81e-3 / 3, 1e-9) for g in G.values())), \
+        (souleves, G)
+
+
+essai("BOIS-22 · une filière dont un bout se soulève : son poids n'est que sur les éléments qu'elle presse, et en entier", b22_souleve)
 
 
 def b22_ecran():
@@ -1195,6 +1271,28 @@ def b23_sans():
 essai("BOIS-23 · bornes : 4d d'écart, un groupe en deçà, aucun au-delà ; ni un stock, ni une charge nulle, ni une membrure sans p_adm", b23_sans)
 
 
+def b23_deux_bords():
+    """Dalle étroite, B = 1,00 m, d 170 : deux semelles de 150 au milieu de la largeur, x = 2,4 et 2,6 m, 60 kN chacune. Enveloppe 350 × 150 : le contour
+    intérieur fait 1 000 + 4π × 170 = 3 136 mm, celui d'un bord 2 × (425 + 150) + 350 + 2π × 170 = 2 568, celui qui va d'un bord à l'autre, deux
+    fois la largeur, 2 000 : c'est lui. v_Ed = 1,5 × 120 000/(2 000 × 170) = 0,529 N/mm² (0,412 par le bord, 0,338 à l'intérieur ; relecture du 24/12/2026 :
+    rien ne tenait ce contour pour un groupe). Et sur 60 dalles étroites, deux charges : jamais un contour plus long que 2·B."""
+    import random
+    rnd, ko = random.Random(5), []
+    r = V.verifier(M.DalleBA(**{**D200, "largeur": 1.0}), [M.Empreinte("A", 2.4, 0.5, 0.15, 0.15, 60.0), M.Empreinte("B", 2.6, 0.5, 0.15, 0.15, 60.0)], None, K25)
+    v = next(x for x in lignes(r, "local") if x["objet"] == "poinçonnement sous A + B")
+    for _ in range(60):
+        B, P = round(rnd.uniform(0.6, 1.4), 2), rnd.uniform(20, 80)
+        x, y, dx, dy = 2.0, rnd.uniform(0.1, B - 0.1), rnd.uniform(0.0, 0.5), rnd.uniform(-0.2, 0.2)
+        r = V.verifier(M.DalleBA(**{**D200, "largeur": B}), [M.Empreinte("A", x, y, 0.15, 0.15, P), M.Empreinte("B", x + dx, min(max(y + dy, 0.0), B), 0.15, 0.15, P)], None, K25)
+        pire = max((x["E"] for x in lignes(r, "local") if x["objet"].startswith("poinçonnement sous A")), default=0.0)
+        if pire < 1.5 * 2 * P * 1e3 / (2 * B * 1e3 * 170.0) - 1e-9:
+            ko.append((B, P, y, dx, dy, pire))
+    return pres(v["E"], 1.5 * 120e3 / (2000 * 170), 1e-9) and "deux bords" in v["methode"] and not ko, (v["E"], v["methode"], ko[:3])
+
+
+essai("BOIS-23 · dalle de 1,00 m de large : le contour d'un groupe qui va d'un bord à l'autre, 0,529 N/mm², et jamais un contour plus long que 2·B", b23_deux_bords)
+
+
 def b23_ecran():
     """La liste, la fenêtre refaite à la main (240 kN, 350 × 350, u1 = 3 536 mm, 0,599 pour 0,602), la note (une ligne), le sélecteur d'un
     répartiteur (l'effet local de T1 est celui du groupe), la méthode."""
@@ -1322,6 +1420,34 @@ essai("CROI-10 · note rouverte à γs = 1,15 : valeur gardée (87 %), « À vé
       "hourdis non concernés", c10_enregistree)
 
 
+def c10_armature_minimale():
+    """Une dalle sous l'armature minimale est « non conforme » au module Dalles ; elle n'est plus « Conforme » ici (relecture du 24/12/2026). C30/37,
+    h 0,20 : f_ctm = 0,30 × 30^(2/3) = 2,896 N/mm², As,min = 0,26 × 2,896/500 × 1 000 × 200 = 301,2 mm²/m (0,0013·b·h = 260). As 251 (Ø 8 tous les
+    200) sous 1 kN/m², L 3 m : M = 6 × 9/8 = 6,75 pour 251 × 333,3 × 0,9 × 170/10⁶ = 12,8 kN·m/m, 53 % : « À vérifier », et où le régler."""
+    e = note(*dalle_neuve("dalle", "3", "1"), (["plancher", "dalle", "As_inf"], "251"))
+    h, p1 = nu(W.resultat(e)["resultat"]), pages(e)[0]
+    dit = "= 251 mm²/m, sous l'armature minimale de 302 mm²/m (EN 1992-1-1 §9.3.1.1) : la dalle peut rompre dès qu'elle fissure"
+    import random
+    rnd, ko, vus = random.Random(9), [], [0, 0]
+    for _ in range(60):
+        h_, dia, esp, beton = rnd.choice((15, 20, 25, 30, 40)), rnd.choice((8, 10, 12)), rnd.choice((100, 150, 200)), rnd.choice(("C20/25", "C30/37", "C40/50"))
+        d, As = h_ - 3.0, math.pi * dia ** 2 / 4 * 1000 / esp
+        r = V.verifier(M.DalleBA(nom="D", L=2.0, largeur=6.0, h=h_ / 100, d=d / 100, beton=beton, As_inf=As, q_presentes=1.0), [])
+        dalle = MD.nouvelle_dalle()
+        dalle.update(h=h_, beton=beton)
+        dalle["sections"][0]["My_inf"], dalle["sections"][0]["faces"]["inf_y"] = 1.0, {"couches": [{"type": "barres", "d": dia, "esp": esp}], "yG": h_ - d}
+        sous = As < MD.verifier(dalle)["sections"][0]["grandeurs"]["As_min_inf_y"]
+        vus[sous] += 1
+        if bool(r["a_verifier"]) != sous or (sous and r["statut"] != "attention"):
+            ko.append((h_, dia, esp, beton, sous, r["statut"]))
+    return (ecran(e) == (53, "À vérifier") and dit in h and "Où compléter · Section 2 : A s" in h and dit in p1 and "À VÉRIFIER" in p1
+            and ecran(note(*dalle_neuve("dalle", "3", "1"), (["plancher", "dalle", "As_inf"], "302")))[1] == "Conforme" and not ko and min(vus) >= 15), (ecran(e), h[:500], ko[:3], vus)
+
+
+essai("CROI-10 · dalle sous l'armature minimale (251 pour 302 mm²/m) : avant « Conforme · 53 % », « Non conforme » aux Dalles → après « À vérifier », et 60 dalles "
+      "tirées : la même limite que le module Dalles", c10_armature_minimale)
+
+
 # ------------------------------------------------------------------ CROI-12 · la note écrit les coefficients du calcul
 print("\n=== CROI-12 · la note écrit le γs de la dalle, et les γG et γQ du cas ===")
 
@@ -1358,6 +1484,29 @@ def nombres(t) -> set:
     """Les nombres écrits dans un texte, les milliers réunis."""
     t = re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))", "", t)
     return {round(float(x.replace(",", ".")), 6) for x in re.findall(r"\d+(?:,\d+)?", t)}
+
+
+def c12_poids_et_torsion():
+    """Deux grandeurs que les corrections du 24/12/2026 ont mises dans le calcul (relecture) : la masse d'un répartiteur, et les âmes, T_Ed et V_ET de la
+    torsion d'un hourdis posé. SP 400-5 posés, L 10 m, 58 kN en (2,3 ; 4,5) sur une tôle de 84,8 kg ; une HEB 140 (33,722 kg/m). La note les écrit
+    toutes, et un nombre que l'on change y change."""
+    def fiche(m):
+        return note(*hourdis("7,2", "SP 265-6X"), *[(["note", "fiche_rep", k], v) for k, v in (("nom", "Ma plaque"), ("A", "1000"), ("B", "1000"), ("t", "50"),
+                    ("masse", m), ("enregistrer", "1"))], *etancon("30", "3,6", "4,2"), (["appuis", 0, "repartiteur"], "plateau:Ma plaque"))
+    vus = {m: (f"masse {ecrit} kg" in pages(fiche(m))[1], calc(fiche(m))["taux_max"]) for m, ecrit in (("393", "393"), ("1500", "1 500"))}
+    fil = pages(note(*hourdis("7,2", "SP 265-6X"), *etancon("30", "3,6", "4,2"), *filiere("HEB 140", "3,6", "3,6", "4,2")))[1]
+    e = note(*hourdis("10", "SP 400-5"), *POSES, *etancon("58", "2,3", "4,5", "300"), *TOLE)
+    t, p1 = lignes(calc(e), "torsion")[0], pages(e)[0]
+    a = W._calculer(e, W._cas(e))["plancher"].ames
+    fr = lambda x, n: f"{x:.{n}f}".replace(".", ",")  # noqa: E731
+    dits = [f"b = {fr(a['b'] * 1e3, 1)} mm", f"b_w = {fr(a['b_w'] * 1e3, 1)} mm", f"Σb_w = {fr(a['somme'] * 1e3, 1)} mm",
+            f"torsion de H4, appui A : T_Ed = {fr(t['T_Ed'], 2)} kN·m, soit V_ET = {fr(t['V_ET'], 2)} kN ajoutés à V_Ed = {fr(t['E'] - t['V_ET'], 2)} kN"]
+    cles = pages(note(*hourdis("10", "SP 400-5"), *etancon("58", "2,3", "4,5", "300"), *TOLE))[0]
+    return (all(v[0] for v in vus.values()) and vus["393"][1] < vus["1500"][1] and "3,60 m, masse 33,722 kg/m" in fil and "masse 84,8 kg" in pages(e)[1]
+            and all(x.replace(",0 mm", " mm") in p1 for x in dits) and "Σb_w" not in cles), (vus, [x for x in dits if x.replace(",0 mm", " mm") not in p1], p1[-900:])
+
+
+essai("CROI-12 · la masse des répartiteurs, et les âmes, T_Ed et V_ET d'un hourdis posé, se lisent dans la note (avant : ni l'une ni les autres)", c12_poids_et_torsion)
 
 
 def c12_saisies():

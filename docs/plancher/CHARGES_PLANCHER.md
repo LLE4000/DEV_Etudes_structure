@@ -625,12 +625,17 @@ C30/37, h 0,20, d 0,17, As 524, L 5,20 m, 4 kN/m² : « Conforme · 87 % » → 
 à l'ELU (43,1 pour 37,4 kN·m/m, 115 %). Sur 40 dalles au hasard, le taux de flexion est celui du module Dalles à 10⁻⁶ près, et le
 taux à l'ELU ne le dépasse pas de plus de 15 % (40 % avec 1,15). Cas gelés : `dalle_etai` 582 → 759 %, `predalle_etais_filiere`
 230 → 300 % (la flexion seule, × 1,5/1,15) ; les hourdis inchangés.
+Une dalle ou une prédalle sous l'armature minimale est « À vérifier » (relecture du 24/12/2026) : le module Dalles la dit non conforme, le plancher la
+disait « Conforme ». La limite est la sienne, ses coefficients lus chez lui (`resistances.As_min` : max(0,26·f_ctm/f_yk ; 0,0013)·b·h, EN 1992-1-1
+§9.3.1.1). C30/37, h 0,20, As 251 mm²/m, L 3 m, 1 kN/m² : « Conforme · 53 % » → « À vérifier · 53 % », « sous l'armature minimale de 302 mm²/m ».
 
 **CROI-12 · La note se refait avec ce qu'elle écrit.** La ligne de données d'une dalle ou d'une prédalle écrit γs et le fyd
 qu'il donne (« γs 1,5 (fyd 333,3 MPa) ») : les notes à 1,15 et à 1,5 se lisaient pareil. La règle des combinaisons (page 2 et vue
 « Méthode ») écrit les γG et γQ du CAS (`methode.sections`), plus ceux par défaut. En cherchant chaque nombre saisi qui
 change le calcul dans le texte de la note, trois autres manquaient, écrits désormais dans les hypothèses : k de la largeur
-efficace, αcc (avec γc) des effets locaux, et les parts C.1 fournies par le bureau.
+efficace, αcc (avec γc) des effets locaux, et les parts C.1 fournies par le bureau. La relecture en a trouvé d'autres, que les corrections
+ci-dessous avaient mis dans le calcul : la masse de chaque répartiteur (page 2, avec sa fiche), et, de hourdis posés, les âmes b, b_w, Σb_w, T_Ed et
+V_ET de la torsion la plus forte (hypothèses ; `methode.phrase_torsion`).
 
 **BOIS-01 · Prédalle dont la chape n'est pas durcie : pas de calcul (P-7, étude § 3.3).** Avant le durcissement, seule la peau
 préfabriquée travaille ; le moteur jugeait un stock, ou le seul poids propre, avec la résistance de la dalle FINIE. C'est un
@@ -691,6 +696,9 @@ elle n'est pas chiffrée. Le taux de l'élément (plan, étançons, proposition 
 SP 200-6X posés, L 7,2 m : 40 kN en (0,5 ; 3,9), 85 → 148 % ; 55 kN sur le joint, la position proposée par défaut, 68 → 131 % ;
 SP 200-5-2X, 45 kN en (0,6 ; 5,1), 88 → 154 % ; SP 265-6X, 80 kN sur le joint, 67 → 114 %. Sur 250 états « posés » dits
 conformes tirés par la contre-vérification, 55 dépassaient V_Rd : 0 aujourd'hui. Aucun cas gelé n'a de hourdis posés.
+Elle se juge aux appuis ET des deux côtés de chaque charge (relecture du 24/12/2026) : deux charges posées de part et d'autre de l'axe se
+compensent aux appuis, pas entre elles. SP 150-9X posés, L 4,5 m, 28 kN en (0,4 ; 4,5) et 32 kN en (1,1 ; 3,9) : 90 % aux appuis, 110 % juste après la
+première charge, où la ligne et la fenêtre se lisent alors ; de même pour l'écart de 5 cm quand les âmes ne sont pas connues.
 La torsion compte aussi en zone fissurée (BOIS-03 ; relecture du 24/12/2026) : l'effort comparé à 0,43·V_Rd, de chaque côté d'une charge, est
 V_Ed + V_ET, plus V_Ed seul. SP 150-7X posés, L 4,2 m, 28 kN en (1,01 ; 4,5) : 38 kN sous la limite de 43, mais 92 avec la torsion —
 « Conforme, attention · 99 % » → « À vérifier · 99 % ». Sur 300 états posés dits conformes, 10 dépassaient (6.2.a) avec la torsion : 0 aujourd'hui.
@@ -710,7 +718,7 @@ Sur 200 filières en bois à E laissé, dites conformes, 27 dépassaient 100 % a
 1 200 mm).** Changer « largeur d'élément » divisait la charge de chaque hourdis et gardait la résistance entière. Aucun
 prorata n'est inventé : tant que M_Rd ou V_Rd EMPLOYÉS (avec chape si elle est admise) sont ceux de la fiche du type et que la
 largeur n'est pas la sienne, c'est un refus nommé (« M_Rd et V_Rd de « SP 200-6X · Ergon 2018 » valent pour un élément de 1,20 m ;
-à renseigner pour 0,60 m »), état « À compléter », sans taux. Saisir les valeurs de l'élément rétréci lève le refus. L'élément de
+à renseigner pour 0,60 m » ; « M_Rd avec chape » quand c'est elle qui sert), état « À compléter », sans taux. Saisir les valeurs de l'élément rétréci lève le refus. L'élément de
 1 196 mm et son module de 1 200 mm sont la même largeur (tolérance 5 mm, `modele.TOLERANCE_LARGEUR`) ; une fiche du fichier a la
 sienne aussi ; la fiche générique n'en a pas (`bibliotheque.selon_la_fiche`). L'inertie de la fiche, qui ne sert qu'à la raideur
 sous une filière, reste à ressaisir avec elles. SP 200-6X, L 7,2 m, 5 kN/m² en 16 × 0,60 m : « Conforme · 58 % » (115 % en
