@@ -524,7 +524,8 @@ def ctl_pire_de_chaque_piece():
                 geometrie={"forme": h.choice(("droit", "L", "U"))}, charges={"cumul": h.random() < 0.4, "categorie": h.choice(("A", "C5", "D")), "qr": h.choice((0.5, 3.0)), "qv": h.choice((0.5, 2.0))},
                 pl={"bp": h.choice((160.0, 220.0)), "lp": h.choice((260.0, 420.0)), "tp": h.choice((8.0, 12.0, 20.0))},
                 anc={"ex": h.choice((110.0, 125.0)), "ey": h.choice((90.0, 120.0)), "n_par_rangee": h.choice((2, 2, 4)), "NRd": h.choice((9.0, 30.0)), "VRd": h.choice((3.0, 12.0)),
-                     "type": h.choice(("cheville", "cheville", "boulon"))})
+                     "type": h.choice(("cheville", "cheville", "boulon"))},
+                soud={"jonction": h.choice(("angle", "angle", "partielle"))})
         r, toutes = joues(c)
         toutes = [p for p in toutes if p.get("taux_max") is not None]
         if not toutes or taux(r, "platine") is None:
@@ -538,11 +539,12 @@ def ctl_pire_de_chaque_piece():
         # (CORN-12) le taux affiché des ancrages est celui d'une ligne écrite : traction, cisaillement ou interaction
         subs = {s.nom: s.res for s in FO.platine(r)["subs"]}
         n_cis += subs.get("η_v", 0.0) > max(subs["η_t"], subs["η_inter"])
-        if max(subs.get(k, 0.0) for k in ("η_t", "η_v", "η_inter")) != taux(r, "ancrage"):
-            muets.append((c["geometrie"]["forme"], c["fixation"]["type"], taux(r, "ancrage"), {k: v for k, v in subs.items() if k.startswith("η")}))
+        if max(subs.get(k, 0.0) for k in ("η_t", "η_v", "η_inter")) != taux(r, "ancrage") or subs.get("η_ailes", subs.get("η_p", 0.0)) != taux(r, "platine"):
+            muets.append((c["geometrie"]["forme"], c["fixation"]["type"], taux(r, "ancrage"), taux(r, "platine"), {k: v for k, v in subs.items() if k.startswith("η")}))
     chk(f"chaque taux affiché est le plus grand de sa pièce, chaque ligne écrite se refait ({n_etats} états tirés, dont {n_autres} où la platine et ses ancrages gouvernent à deux endroits)",
         n_etats > 100 and n_autres > 5 and not fautes, (n_etats, n_autres, fautes[:3]))
-    chk(f"CORN-12 · le taux affiché des ancrages est toujours celui d'une ligne écrite ({n_cis} états où le cisaillement seul gouverne)", n_cis > 5 and not muets, (n_cis, muets[:3]))
+    chk(f"CORN-12 · le taux affiché des ancrages, et celui de la platine, est toujours celui d'une ligne écrite ({n_cis} états où le cisaillement seul gouverne)",
+        n_cis > 5 and not muets, (n_cis, muets[:3]))
 
 
 def ctl_deux_pires_ecrits(c):
