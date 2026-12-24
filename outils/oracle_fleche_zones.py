@@ -66,6 +66,15 @@ TOL_EX = 1e-7           # deux rapports (ou deux |f|) à 10⁻⁷ près sont ex 
 # ------------------------------------------------------------------------------------------- les cas (des saisies du site)
 # (nom : (titre, saisies)) — les chemins de ``api_web.profil.modifier`` sur ``P.nouvel_etat()`` (« profil » : par
 # ``P.choisir_section``) ; R2 : la construction de tests/test_note_profil.py (``barre_r2``)
+
+
+def _nu(k: str, x: str) -> list:
+    """Les deux charges de la barre neuve, de la travée seule : leur début (« a ») ou leur fin (« b ») ramené à l'appui ``x`` —
+    depuis le 24/12/2026, une charge qui couvre la barre couvre aussi le débord qu'on lui ajoute (profil._suivre) ; un débord NU
+    se saisit donc, les barres de cet oracle restent celles de NA8."""
+    return [(f"cas/{i}/charges/0/{k}", x) for i in (0, 1)]
+
+
 CAS = {
     "defaut": ("La barre neuve : IPE 300 S235, deux appuis, 6,00 m, G 5 + Q 5 kN/m, poids propre", []),
     "K1": ("Console de 3,00 m, N = 50 kN", [("nom", "K1"), ("modele", "console"), ("travees/0", "3"), ("maintiens/0/-", "1"),
@@ -74,14 +83,16 @@ CAS = {
     "K2P": ("Console de 3,00 m, Q = 20 kN au bout", [("nom", "K2"), ("modele", "console"), ("travees/0", "3"),
                                                       ("cas/1/charges/0/type", "P"), ("cas/1/charges/0/v", "20"),
                                                       ("cas/1/charges/0/a", "3")]),
-    "D1": ("6,00 m + débord droit de 2,00 m", [("nom", "D1"), ("debords/1", "2")]),
-    "D2": ("4,00 m + débord droit de 3,00 m", [("nom", "D2"), ("travees/0", "4"), ("debords/1", "3")]),
-    "D35": ("6,00 m + débord droit de 3,50 m", [("nom", "D35"), ("debords/1", "3.5")]),
-    "DG": ("Débord gauche de 1,50 m + 6,00 m", [("nom", "DG"), ("debords/0", "1.5")]),
-    "DG2": ("Débord gauche de 2,00 m + 6,00 m", [("nom", "DG"), ("debords/0", "2")]),
-    "DGD": ("Débords de 1,50 m (gauche) et 2,00 m (droit)", [("nom", "DGD"), ("debords/0", "1.5"), ("debords/1", "2")]),
-    "DD": ("Débords de 2,00 m des deux côtés", [("nom", "DD"), ("debords/0", "2"), ("debords/1", "2")]),
-    "DD2": ("Débords de 1,50 m (gauche) et 2,50 m (droit)", [("nom", "DD2"), ("debords/0", "1.5"), ("debords/1", "2.5")]),
+    "D1": ("6,00 m + débord droit de 2,00 m", [("nom", "D1"), ("debords/1", "2")] + _nu("b", "6")),
+    "D2": ("4,00 m + débord droit de 3,00 m", [("nom", "D2"), ("travees/0", "4"), ("debords/1", "3")] + _nu("b", "4")),
+    "D35": ("6,00 m + débord droit de 3,50 m", [("nom", "D35"), ("debords/1", "3.5")] + _nu("b", "6")),
+    "DG": ("Débord gauche de 1,50 m + 6,00 m", [("nom", "DG"), ("debords/0", "1.5")] + _nu("a", "1.5")),
+    "DG2": ("Débord gauche de 2,00 m + 6,00 m", [("nom", "DG"), ("debords/0", "2")] + _nu("a", "2")),
+    "DGD": ("Débords de 1,50 m (gauche) et 2,00 m (droit)",
+            [("nom", "DGD"), ("debords/0", "1.5"), ("debords/1", "2")] + _nu("a", "1.5") + _nu("b", "7.5")),
+    "DD": ("Débords de 2,00 m des deux côtés", [("nom", "DD"), ("debords/0", "2"), ("debords/1", "2")] + _nu("a", "2") + _nu("b", "8")),
+    "DD2": ("Débords de 1,50 m (gauche) et 2,50 m (droit)",
+            [("nom", "DD2"), ("debords/0", "1.5"), ("debords/1", "2.5")] + _nu("a", "1.5") + _nu("b", "7.5")),
     "D1q": ("6,00 m + débord droit de 2,00 m chargé jusqu'au bout", [("nom", "D1q"), ("debords/1", "2"), ("cas/0/charges/0/b", "8"),
                                                                       ("cas/1/charges/0/b", "8")]),
     "C3": ("Continue, 3 × 6,00 m", [("nom", "C1"), ("modele", "continue"), ("travees/+", 1)]),
@@ -95,8 +106,8 @@ CAS = {
                                                               ("travees/1", "3"), ("cas/1/charges/+", "P"),
                                                               ("cas/1/charges/1/a", "7.5"), ("cas/1/charges/1/v", "120")]),
     "CID": ("Continue, débord gauche de 0,50 m + 6,00 + 3,00 m", [("nom", "CID"), ("modele", "continue"), ("travees/0", "6"),
-                                                                   ("travees/1", "3"), ("debords/0", "0.5")]),
-    "C2D": ("Continue, 6,00 + 6,00 m + débord droit de 2,00 m", [("nom", "C2D"), ("modele", "continue"), ("debords/1", "2")]),
+                                                                   ("travees/1", "3"), ("debords/0", "0.5")] + _nu("a", "0.5")),
+    "C2D": ("Continue, 6,00 + 6,00 m + débord droit de 2,00 m", [("nom", "C2D"), ("modele", "continue"), ("debords/1", "2")] + _nu("b", "12")),
     "CA1": ("Continue HEA 200, 5,00 + 5,00 m, G = 20 kN sur l'appui central",
             [("nom", "CA1"), ("profil", "HEA 200"), ("modele", "continue"), ("travees/0", "5"), ("travees/1", "5"),
              ("appuis/ss", "80"), ("appuis/c", "20"), ("cas/0/charges/+", "P"), ("cas/0/charges/1/a", "5"),
@@ -120,7 +131,7 @@ CAS = {
 }
 for _a in ("0.05", "0.1", "0.25", "0.5", "1", "3"):              # la série des débords courts, sur la barre neuve
     CAS[f"DC{_a.replace('.', '_')}"] = (f"6,00 m + débord droit de {_a.replace('.', ',')} m, non chargé",
-                                        [("nom", f"DC{_a}"), ("debords/1", _a)])
+                                        [("nom", f"DC{_a}"), ("debords/1", _a)] + _nu("b", "6"))
 CAS["DC0_1q"] = ("6,00 m + débord droit de 0,10 m chargé jusqu'au bout", [("nom", "DCq"), ("debords/1", "0.1"),
                                                                           ("cas/0/charges/0/b", "6.1"), ("cas/1/charges/0/b", "6.1")])
 

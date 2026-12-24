@@ -1040,8 +1040,11 @@ chk("un L/… de plus de 999 s'écrit comme à l'écran, l'espace fine des milli
 # (NA8, 15/12/2026) Quatre barres de plus pour la BASE du L (décisions des 14/12 et 15/12/2026 : chaque zone à sa longueur, le
 # plus petit L/…) : un débord gauche, une travée numérotée, la travée d'une barre à débord, la règle d'égalité.
 D1_9, AX9 = "un débord droit de 2 m (flèche négative)", "une barre chargée sans charge transversale (flèche nulle)"
+# (24/12/2026, BARR-07 — le harnais SUIT : les charges qui couvraient la barre couvrent aussi le débord qui s'ajoute ; un débord NU
+# se saisit, les deux charges ramenées à la travée : les barres DG, D1 et LONG10D et leurs flèches sont celles d'avant)
+NU9 = lambda k_, v_: [(f"cas/{i_}/charges/0/{k_}", v_) for i_ in (0, 1)]          # noqa: E731
 BASE9 = {
-    "DG, un débord gauche de 1,50 m": (note(("nom", "DG"), ("debords/0", "1.5")),
+    "DG, un débord gauche de 1,50 m": (note(("nom", "DG"), ("debords/0", "1.5"), *NU9("a", "1.5")),
                                        "Flèche de service, en information : 7,9 mm (L/379, L = 2 × 1,50 m) sous G + Q, x = 0,00 m"),
     "CIP, une continue de 6 + 3 m, 120 kN à 7,50 m": (note(("nom", "CIP"), ("modele", "continue"), ("travees/0", "6"), ("travees/1", "3"),
                                                           ("cas/1/charges/+", "P"), ("cas/1/charges/1/a", "7.5"), ("cas/1/charges/1/v", "120")),
@@ -1053,7 +1056,7 @@ BASE9 = {
                                                      ("cas/0/charges/1/a", "5"), ("cas/0/charges/1/v", "20"), ("cas/0/charges/1/ss", "100")),
                                                 "Flèche de service, en information : 4,6 mm (L/1 099) sous G + Q, x = 2,11 m"),
 }
-SIGNE9 = {D1_9: note(("nom", "D1"), ("debords/1", "2")),
+SIGNE9 = {D1_9: note(("nom", "D1"), ("debords/1", "2"), *NU9("b", "6")),
           AX9: note(("nom", "AX"), ("poids_propre", False), ("cas/0/charges/0/-", ""), ("cas/1/charges/0/-", ""), ("cas/0/N", "50")),
           **{n_: e_ for n_, (e_, _l) in BASE9.items()}}
 DEB9, NUL9 = SIGNE9[D1_9], SIGNE9[AX9]
@@ -1361,6 +1364,7 @@ c10s = {n_: coupes10(ETATS[n_], SORTIES_SANS[n_]) for n_ in SORTIES_SANS}
 # entre dans la ligne qui se replie
 LONG10D = copy.deepcopy(LONG9)
 assert P.modifier(LONG10D, ["debords", "1"], "2") is None
+assert all(P.modifier(LONG10D, ["cas", str(i_), "charges", "0", "b"], "6") is None for i_ in range(4))
 S10D = (faire(LONG10D), faire(LONG10D, dict(INFOS, sans_taux=True)))
 c10l = [coupes10(LONG9, faire(LONG9)), coupes10(LONG9, faire(LONG9, dict(INFOS, sans_taux=True)))] + [coupes10(LONG10D, s_) for s_ in S10D]
 K1 = "une console comprimée (N + M non couvert)"

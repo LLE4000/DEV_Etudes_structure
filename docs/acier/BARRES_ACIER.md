@@ -229,8 +229,27 @@ poutre de 28 m : 18 maintiens selon les classeurs, 8 selon l'Eurocode 3). Une se
 
 ### 4.6 Hors de la méthode ELS
 
-La doc ne traite ni le voilement local, ni l'âme sous charge concentrée, ni les raidisseurs. Dans une note « méthode
-ELS seule », ces contrôles paraissent dans un bloc séparé « Contrôles complémentaires EN 1993-1-5 » (§ 5.9).
+La doc ne traite ni le voilement local, ni l'âme sous charge concentrée, ni les raidisseurs, ni le flambement par torsion.
+Dans une note « méthode ELS seule », ces contrôles paraissent dans un bloc séparé « Contrôles complémentaires EN 1993-1-5 »
+(§ 5.9), avec la torsion quand elle peut gouverner.
+
+**Le flambement par torsion d'un I ou d'un H** (EN 1993-1-1 § 6.3.1.4 ; 24/12/2026, second audit). Le fascicule ne connaît
+que le flambement dans un plan. Affichée seule, la méthode ELS disait donc « Conforme » une barre tenue sur l'axe faible mais
+libre de se vriller — un défaut NON CONSERVATIF. Comme pour l'âme, la ligne « Flambement par torsion » de l'Eurocode 3, déjà
+calculée (E-Nb-T, § 5.5 : L_T, la courbe de l'axe z ; elle n'existe que quand N_cr,T < N_cr,z), rejoint les contrôles
+complémentaires, à l'écran et dans la note (`profil._avec_torsion`) :
+
+- la barre prend son statut et son taux, qu'elle passe ou non (un raidisseur dimensionné au plus juste, lui, ne compte que
+  s'il ne passe pas : il ne dit rien du profilé) ;
+- elle se vérifie sous les efforts de CALCUL : en efforts imposés, un N de service sans N de calcul la rend « bloquée »
+  (« N de calcul (ELU) à saisir ») au lieu de la taire ;
+- un PRS monosymétrique comprimé : « non couvert », comme dans l'Eurocode 3 ; un U ou une cornière : la flexion-torsion n'est
+  vérifiée par aucune des deux méthodes, la note et « Tout le calcul » le disent (§ 9.4).
+
+Affichage « Les deux » ou « Eurocode 3 » : rien ne change, la ligne y était. Le sélecteur non plus : il vérifie toujours par
+les deux méthodes. IPE A 300 S235, N = 849 kN (ELU) et 600 kN (service), L_y = L_z = 8 m, u_z = 0,25, L_c = 8 m, ELS seule :
+« Conforme, attention » 99 % (P_adm,z = 607,2 kN) → **« Non conforme » 150 %** (N_b,T,Rd = 564,4 kN). Contrôles :
+`tests/test_audit2_ecran_barres.py`, `torsion_els`.
 
 ## 5. L'Eurocode 3 (EN 1993-1-1:2005 + AC:2009 + A1:2014, ANB:2018 ; EN 1993-1-5:2006)
 
@@ -1560,6 +1579,33 @@ ce qu'il rend (§ 9.3, 9.4).
   barre — prudent, À VÉRIFIER), inclinée de α (q·cos α en flexion, q·L·sin α dans N ; sans angle : refusée). Efforts
   imposés : les interrupteurs « dans P » (P += q·L) et « en flexion » (M += q·L²/8, V += q·L/2) ajoutent le poids propre
   au service et, × γ_G,sup, à l'ELU — compté deux fois si les efforts saisis le contiennent (À VÉRIFIER, dit dans la note).
+  La position ne sert QU'AU poids propre : une charge saisie reste perpendiculaire à la barre, quel que soit l'angle. C'est un
+  choix écrit, il ne change pas ; depuis le 24/12/2026, l'écran le dit sous « Position » dès que la barre n'est pas
+  horizontale (« L'angle ne sert qu'au poids propre. Les charges saisies restent perpendiculaires à la barre ; leur effort
+  normal se saisit dans N. »). IPE 300, 8 m, 60°, q = 10 kN/m : M_Ed = 110,3 kN·m avant comme après.
+- **Changer une portée, une travée, un débord ou le modèle** (24/12/2026, second audit ; `profil._suivre`). Les abscisses se
+  mesurent depuis le bout gauche de la barre : une portée changée laissait les charges à leur abscisse, elles changeaient de
+  travée sans un mot — défaut NON CONSERVATIF. La règle : tout ce que porte la barre (charges, maintiens, points vérifiés,
+  tronçons de N) reste où il était SUR elle.
+  - Sur un appui, il suit cet appui ; dans une travée, il garde sa distance à l'appui gauche ; dans un débord, sa distance à
+    l'appui du débord ; au bout de la barre, il reste au bout — une charge répartie qui couvrait la barre la couvre encore,
+    débord ajouté compris, à droite comme à gauche.
+  - Ce qu'une travée raccourcie ne contient plus est ramené à son bout (une force), coupé (une répartie) ou ôté (un maintien).
+  - Une travée retirée part avec ses charges et avec SON appui : celui de droite ; pour la première, celui de gauche (rien
+    n'est plus à sa gauche). Les données des appuis « un par un » (s_s, c, torsion) suivent.
+  - Une ligne le dit : « Charges et maintiens de la travée 2 décalés de 2,00 m. », « Travée 1 retirée avec ses charges ;
+    charges suivantes décalées de −4,00 m. ». Rien n'est dit quand rien n'a bougé sur la barre.
+  - La CONSOLE garde sa règle : une force garde sa distance à l'encastrement, une répartie qui allait au bout la suit.
+
+  | État | Avant | Après |
+  |---|---|---|
+  | continue 5 + 5 m, P 60 kN et maintien au milieu de la travée 2, q 15 kN/m sur elle ; travée 1 → 7 m | 63 kN·m, 79,6 %, « Conforme » | 141,1 kN·m, 110,7 %, « Non conforme », et la ligne |
+  | continue 4 + 5 + 5 m, s_s 100, 200, 300, 400 mm ; travée 1 retirée | s_s 100, 200, 300 | s_s 200, 300, 400 |
+  | barre neuve de 6 m (G et Q de 0 au bout), débord droit de 2 m | débord nu, −1,1 kN·m à l'appui | −29,6 kN·m |
+  | HEA 700, 4 + 4 m, 1 000 kN sur l'appui B, « Non conforme » 136 % ; première portée → 3,95 m | la charge à 5 cm de l'appui : « Conforme » 94 % | la charge sur l'appui : « Non conforme » 136 % |
+
+  Contrôles : `tests/test_audit2_ecran_barres.py`, `portees` — dont 400 barres dites par ce qui porte chaque charge, changées
+  puis comparées à la barre écrite d'emblée.
 - **Courbe imposée par axe** : celle de la méthode ELS (forcée, dite) ; l'Eurocode 3 garde son tableau 6.2.
 - **Sections critiques** : les points demandés et les racines du moment sont des sections vérifiées, rendues pour le
   dessin (`statique["sections"]`).
@@ -1629,7 +1675,13 @@ les règles qui valent encore : les trois options, le statut imprimé, la métho
 - **À l'écran** (R1), « Tout le calcul » de l'âme dit les soudures des raidisseurs proposés (`ame.HYP_SOUDURES`, dans les
   hypothèses de l'âme) et le calcul sans raidisseur intermédiaire ; la note dit les soudures une fois, dans « Ce que la
   note ne vérifie pas » (`tests/test_note_profil.py`, « soudures : écran et note »). La liste entière
-  (`profil_mots.limites`, la torsion comprise) n'est lue que par la note.
+  (`profil_mots.limites`, la torsion comprise) n'était lue que par la note ; depuis le 24/12/2026 (second audit), « Tout le
+  calcul » de chaque méthode l'écrit aussi, entière, à son pied (`profil_resultat._non_verifies`).
+- **Deux limites tues, dites depuis le 24/12/2026** (aucun calcul ne change). Les trous de boulons dans la barre : N_t,Rd et
+  M_c,Rd sont ceux de la section BRUTE ; la section nette (EN 1993-1-1 § 6.2.3(2)b, § 6.2.5(4)) est à vérifier à part, comme le
+  traînage de cisaillement d'une semelle large (EN 1993-1-5 § 3). IPE 300 S355 tendu à 1 850 kN : « Conforme » 97 % ; avec
+  quatre trous de 22 mm, A_net = 4 440 mm² et N_u,Rd = 1 502 kN : 123 %. Et, pour un U ou une cornière, la flexion-torsion
+  (§ 4.6).
 - **Le statut imprimé** est le plus défavorable des méthodes IMPRIMÉES et de l'âme ; la méthode non imprimée, quand elle
   est plus défavorable, est dite en une ligne au bloc 1 (« Eurocode 3, non imprimé : non conforme, 110 % »).
 - **PRS** : le croquis coté sous la barre, dans le même dessin du panneau (seul en efforts imposés) ; dimensions et
