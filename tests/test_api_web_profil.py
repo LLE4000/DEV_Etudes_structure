@@ -2190,10 +2190,13 @@ FLECHE24 = {          # nom : (saisies, ce qu'on lit en gras au pied, la combina
                                           "6,0 mm · L/998, L = 2 × 3,00 m", "G + Q, à 3,00 m"),
     # (lot DH, K7.1, le harnais suit : la flèche EXACTE de chaque zone — CIP L/1 135 → L/1 134 (L/1 134,30), x à la racine de θ :
     # CIP 7,58 → 7,60 m, CI 2,70 → 2,71 m, C3 2,70 → 2,68 m, D1q 2,85 → 2,86 m ; la grille de 40 points par travée les lisait)
-    "CIP, continue 6 + 3 m, 120 kN à 7,50 m": (CIP24, "2,6 mm · L/1 134, L = L2 = 3,00 m", "G + Q, à 7,60 m"),
-    "CI, continue 6 + 3 m": (CIP24[:3], "5,6 mm · L/1 074, L = L1 = 6,00 m", "G + Q, à 2,71 m"),
-    "C3, continue 3 × 6 m (une seule portée : pas de base)": ((("modele", "continue"), ("travees/+", 1)), "5,3 mm · L/1 132", "G + Q, à 2,68 m"),
-    "D1q, débord de 2 m chargé jusqu'au bout (la travée gouverne)": ((("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8")),
+    # (second audit, 24/12/2026, le harnais suit : Q placée travée par travée — CIP L/1 134 → L/963, CI L/1 074 → L/1 031, C3 L/1 132 →
+    # L/936, les valeurs de l'énumération d'un cas par travée ; D1q porte « Q d'un bloc », sa travée gouverne encore)
+    "CIP, continue 6 + 3 m, 120 kN à 7,50 m": (CIP24, "3,1 mm · L/963, L = L2 = 3,00 m", "G + Q (L2), à 7,57 m"),
+    "CI, continue 6 + 3 m": (CIP24[:3], "5,8 mm · L/1 031, L = L1 = 6,00 m", "G + Q (L1), à 2,73 m"),
+    "C3, continue 3 × 6 m (une seule portée : pas de base)": ((("modele", "continue"), ("travees/+", 1)), "6,4 mm · L/936", "G + Q (L1, L3), à 2,78 m"),
+    "D1q, débord de 2 m chargé jusqu'au bout (la travée gouverne)": ((("debords/1", "2"), ("cas/0/charges/0/b", "8"), ("cas/1/charges/0/b", "8"),
+                                                                       ("combinaisons/exploitation_bloc", True)),
                                                                       "7,4 mm · L/814, L = 6,00 m", "G + Q, à 2,86 m"),
     # (lot DH, K5.2 — le contrôle suit : l'abscisse d'une flèche au bout d'un débord tombe sur le millimètre, elle s'écrit comme la
     #  saisie, ``C.metres`` : « à 6,13 m » à côté de « L = 2 × 0,125 m » → « à 6,125 m »)
@@ -2229,14 +2232,14 @@ def fleche_ecran():
     return [
         (f"le pied de {len(FLECHE24)} barres : la zone la plus défavorable et la base de son L — la barre neuve « 10,0 mm · L/599 » (une "
          "seule portée : pas de base) ; D1 « 10,5 mm · L/383, L = 2 × 2,00 m » (avant : L/574) ; DG « 7,9 mm · L/379, L = 2 × 1,50 m » (avant : "
-         "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 2,6 mm · L/1 134, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
+         "10,0 mm · L/602) ; K1 « L/998, L = 2 × 3,00 m » ; CIP « 3,1 mm · L/963, L = L2 = 3,00 m » ; (C4) D1q « 7,4 mm · L/814, L = 6,00 m » ; "
          "(C7) « L = 2 × 0,125 m », « L = 2 × 0,05 m » ; l'extrême accepté le 15/12/2026, un débord de 1 mm : "
          "« 0,0 mm · L/374, L = 2 × 0,001 m », x au bout du débord (« à 6,001 m »)", not faux_, faux_),
         ("le survol : « Flèche de service la plus défavorable (G + Q, à 8,00 m) : une information, elle n'est pas vérifiée »", not survols_, survols_),
         ("(relecture NA8) « L/… » et sa base, chacun d'un tenant (leurs espaces insécables, les octets de la note) : à 320 px, le pied se "
          "repliait en « L = 2 × » / « 3,00 m » ; il ne peut plus se replier qu'après « mm », « · » ou la virgule",
          d1_ is not None and lies_.get("D1, 6 m + débord droit de 2 m") == "L/383, L\u00a0=\u00a02\u00a0×\u00a02,00\u00a0m"
-         and lies_.get("CIP, continue 6 + 3 m, 120 kN à 7,50 m") == "L/1\u202f134, L\u00a0=\u00a0L2\u00a0=\u00a03,00\u00a0m"
+         and lies_.get("CI, continue 6 + 3 m") == "L/1\u202f031, L\u00a0=\u00a0L1\u00a0=\u00a06,00\u00a0m"
          and len(lies_) == len(FLECHE24) and not coupables_, (d1_, coupables_)),
         ("une barre sans flèche (N seul, sans poids propre) : aucune ligne au pied", pied24(AX24) is None, pied24(AX24)),
     ]
