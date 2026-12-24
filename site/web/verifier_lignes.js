@@ -25,7 +25,8 @@
 //   - dans une ligne qui se replie par morceaux (boîte flexible : la ligne de formule), aucun « = » ni relation en fin ;
 //   - une ligne plus large que sa boîte, quand une espace pouvait la couper (le repli de secours oublié) ;
 //   - un MOT ou un NOMBRE coupé en deux (« 5, » ⏎ « 5 », « RÉSULT » ⏎ « AT »), sauf au trait d'union d'un mot composé
-//     (« garde- » ⏎ « corps » ; pas « y- » ⏎ « y ») et, dans une formule plus large que sa boîte, à un signe de produit ou de division (R3).
+//     (« garde- » ⏎ « corps » ; pas « y- » ⏎ « y »), dans une formule plus large que sa boîte à un signe de produit ou de division (R3), et
+//     devant un bloc posé dans la ligne, qui passe d'un seul tenant (« = max(16 ; 10 ; 10) » sous sa formule, dans une bibliothèque).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -418,7 +419,7 @@ const outilsDePage = () => {
     const compte = { flux: 0, lignes: 0, ecrans: 0 }, main = document.querySelector('main') || document.body, attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const L = await import(new URL('js/lignes.js', document.baseURI).href).catch(() => null), passes = () => (L && L.bilan() ? L.bilan().passes : -1);
     // l'observateur a fini : une tournée d'images et de minuterie sans qu'il repasse (une machine chargée met ses images où elle peut)
-    const calmer = async () => { for (let p = null, k = 0; k < 40 && passes() !== p; k++) { p = passes(); await image(3); await attendre(110); await image(1); } };
+    const calmer = async () => { for (let p = null, k = 0; k < 12 && passes() !== p; k++) { p = passes(); await image(3); await attendre(110); await image(1); } };
     const plat = (t) => t.replace(/[\u2060\u200b]/g, '').replace(/[ \u00a0]+/g, ' ').trim();
     const hote = document.createElement('div');
     hote.style.cssText = 'position:absolute;left:0;top:0;width:900px;background:#fff;font-size:13px;line-height:1.45;color:#111';
@@ -495,8 +496,13 @@ const outilsDePage = () => {
     hote.append(d.e); await image(3);
     r.remise = rendue && d.e.textContent === tenue;
     // --- une fenêtre fermée, la page tournée, puis rouverte : corrigée à sa nouvelle largeur ; revenue à la première, comme avant
-    const p = cache.firstElementChild, premiere = p.textContent, etats = [];
-    for (const w of ['96px', '890px', '118px']) { cache.hidden = true; await image(2); p.style.width = w; await image(2); cache.hidden = false; await image(3); etats.push({ t: p.textContent, flux: lire(cache, compte) }); }
+    // (les minuteries éteintes le temps de l'essai : la reprise vient des images qui suivent l'ouverture, pas d'une attente)
+    const p = cache.firstElementChild, premiere = p.textContent, etats = [], minuterie = window.setTimeout;
+    await calmer();
+    window.setTimeout = () => 0;
+    try {
+      for (const w of ['96px', '890px', '118px']) { cache.hidden = true; await image(2); p.style.width = w; await image(2); cache.hidden = false; await image(3); etats.push({ t: p.textContent, flux: lire(cache, compte) }); }
+    } finally { window.setTimeout = minuterie; }
     r.rouverte = { large: etats[1].t === boites[0].ecrit, pareille: etats[2].t === premiere, flux: etats.flatMap((x) => x.flux) };
     // --- la police du site arrive après le texte : les mots s'élargissent, la boîte garde sa largeur ; rien d'autre ne le dit
     hote.style.letterSpacing = '.4px';

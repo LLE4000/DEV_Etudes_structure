@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """LA LIGNE DE CALCUL ET LES AVERTISSEMENTS DE L'ÉCRAN, à la source (lot DH, étape 5, E1 — le défaut « une valeur coupée de
-son “ = ” en fin de ligne », à l'écran ; tests/test_lignes_ecran… : le bloc « lignes » du harnais, lui, lit les boîtes).
+son “ = ” en fin de ligne », à l'écran ; le bloc « lignes » du harnais, site/web/verifier_lignes.js, lui, lit les boîtes).
 
 1. UN COMPOSITEUR. « symbole = formule = valeurs = résultat » s'écrit par ``commun.ligne_fx``, et par lui seul : aucun autre
    fichier de l'écran n'écrit un « = » de cette ligne (``class="eq"``) ni sa boîte (``class="fx"``), sauf deux lignes NOMMÉES
