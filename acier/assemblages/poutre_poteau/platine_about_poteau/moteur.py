@@ -532,15 +532,21 @@ def compute(u0=None, materiau=None):
        + " ; k1 = " + F(R.k1_L, 3) + " ; poteau = " + F(R.Fb_P, 1) + " kN" + TR.mention(R, "b")
        + " ; n = " + js_str(R.n_b) + " → " + R.branche_g, 1)
     ck("gl", "Boulons", "Glissement (1 surface de frottement)", R.Fv_Ed * ks,
-       dv(u.k_s * u.mu_s * mx(0, R.Fp_C - 0.8 * R.Ft_Ed), g3), "kN",
+       # catégorie B : le glissement se vérifie à l'ELS, la traction comme le cisaillement (§3.9.2, Ft,Ed,ser) — correction
+       # du 24/12/2026 (audit : la traction restait celle de l'ELU)
+       dv(u.k_s * u.mu_s * mx(0, R.Fp_C - 0.8 * R.Ft_Ed * ks), g3), "kN",
        "EN 1993-1-8 §3.9.1 ; §3.9.2 (traction)", "EC", u.cat != "A",
-       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed)/γM3 ; Fp,C = 0,7·fub·As",
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_Ed, 2) + " kN ; catégorie " + u.cat)
+       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/γM3 ; Fp,C = 0,7·fub·As",
+       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_Ed, 2) + " kN"
+       + (" ; kser = " + ES.saisie(u.k_ser, 2) if catB else "") + " ; catégorie " + u.cat)
     ck("bvt", "Boulons", "Cisaillement + traction ELU (interaction)",
-       (R.Fv_Ed / R.Fv_Rd + R.Ft_Ed / (1.4 * R.Ft_Rd)) if R.Fv_Rd > 0 and R.Ft_Rd > 0 else INF,
+       # βLf réduit Fv,Rd de TOUS les boulons (§3.8(1)) : ici comme dans la ligne du groupe (correction du 24/12/2026)
+       (R.Fv_Ed / (R.Fv_Rd * R.bLf) + R.Ft_Ed / (1.4 * R.Ft_Rd)) if R.Fv_Rd > 0 and R.Ft_Rd > 0 else INF,
        1, "-", T34, "EC", R.N_elu > 0,
-       "Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1 ; Ft,Ed = NEd/n (effet de levier : couvert par le tronçon en T)",
-       "Fv,Ed = " + F(R.Fv_Ed, 2) + " kN ; Ft,Ed = " + F(R.Ft_Ed, 2) + " kN ; Ft,Rd = " + F(R.Ft_Rd, 2) + " kN")
+       ("Fv,Ed/(βLf·Fv,Rd)" if R.bLf < 1 else "Fv,Ed/Fv,Rd") + " + Ft,Ed/(1,4·Ft,Rd) ≤ 1 ; Ft,Ed = NEd/n (effet de levier : "
+       "couvert par le tronçon en T)",
+       "Fv,Ed = " + F(R.Fv_Ed, 2) + " kN" + (" ; βLf = " + F(R.bLf, 3) if R.bLf < 1 else "") + " ; Ft,Ed = "
+       + F(R.Ft_Ed, 2) + " kN ; Ft,Rd = " + F(R.Ft_Rd, 2) + " kN")
     # --- Platine d'about
     ck("pcg", "Platine d'about", "Cisaillement section brute (2 plans)", V,
        2 * dv(R.Av_p * R.fy_L, K_CIS * S3 * gM0) / 1000, "kN",

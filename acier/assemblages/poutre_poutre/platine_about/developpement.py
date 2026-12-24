@@ -147,8 +147,11 @@ def _gl(R, c):
     v = dict(ks=("ks", u.k_s), mu=("μ", u.mu_s), FpC=("Fp,C", R.Fp_C), gM3=g3)
     lignes = [Sub("Fp,C", "0.7*fub*As/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b)), R.Fp_C, "kN")]
     if R.Ft_Ed > 0:
+        vt = dict(v, FtEd=("Ft,Ed", R.Ft_Ed))
+        if catB:                                  # à l'ELS, la traction aussi (§3.9.2 : Ft,Ed,ser)
+            vt["kser"] = ("kser", u.k_ser)
         lignes += [_ft_ed(R, R.N_elu, R.Ft_Ed),
-                   Sub("Fs,Rd", "ks*mu*max(0, FpC - 0.8*FtEd)/gM3", dict(v, FtEd=("Ft,Ed", R.Ft_Ed)), c.Rd, "kN")]
+                   Sub("Fs,Rd", "ks*mu*max(0, FpC - 0.8*FtEd" + ("*kser" if catB else "") + ")/gM3", vt, c.Rd, "kN")]
     else:
         lignes.append(Sub("Fs,Rd", "ks*mu*FpC/gM3", v, c.Rd, "kN"))
     lignes.append(_fv_ed(R))
@@ -165,9 +168,10 @@ def _bvt(R, c):
     lignes.append(Sub("Ft,Rd", "0.9*fub*As/gM2/1000", dict(fub=("fub", R.f_ub), As=("As", R.As_b), gM2=("γM2", u.g_M2)),
                       R.Ft_Rd, "kN"))
     if R.Fv_Rd > 0 and R.Ft_Rd > 0:
-        lignes.append(Sub("Σ", "FvEd/FvRd + FtEd/(1.4*FtRd)", dict(FvEd=("Fv,Ed", R.Fv_Ed), FvRd=("Fv,Rd", R.Fv_Rd),
-                                                                    FtEd=("Ft,Ed", R.Ft_Ed), FtRd=("Ft,Rd", R.Ft_Rd)),
-                          c.Ed, "", 3))
+        vs = dict(FvEd=("Fv,Ed", R.Fv_Ed), FvRd=("Fv,Rd", R.Fv_Rd), FtEd=("Ft,Ed", R.Ft_Ed), FtRd=("Ft,Rd", R.Ft_Rd))
+        if R.bLf < 1:                             # βLf (assemblage long) est écrit par le groupe de boulons
+            vs["bLf"] = ("βLf", R.bLf)
+        lignes.append(Sub("Σ", ("FvEd/(bLf*FvRd)" if R.bLf < 1 else "FvEd/FvRd") + " + FtEd/(1.4*FtRd)", vs, c.Ed, "", 3))
     else:
         lignes.append(Texte("Fv,Rd ou Ft,Rd nul : l'interaction n'est pas calculable"))
     ou = "Boulon le plus sollicité : VEd/n et NEd/n (l'effet de levier est dans le tronçon en T de la platine)"
@@ -354,13 +358,13 @@ def _ptT(R, c, P):
     f = ("fu", R.fu_L) if ty else ("fy", R.fy_L)
     g = ("γMu", u.g_Mu) if ty else ("γM0", u.g_M0)
     m, n, e = R.m_T, R.nT, R.e_2
+    vn, eP = dict(e2=("e2", e), m=("m", m)), P.pince(R)      # emin : la plus petite pince des DEUX pièces (Figure 6.8)
+    if eP:
+        vn["e"] = eP
     lignes = [bras("m", "(p3 - tw)/2 - 0.8*a*sqrt(2)", dict(p3=("p3", R.p_3), tw=("tw", R.tw_S), a=("a", R.a_w)), m),
               bras("n", "min(e2, e, 1.25*m)" if eP else "min(e2, 1.25*m)", vn, n),
               Sub("ew", "dw/4", dict(dw=("dw", R.d_w)), R.ew_T, "mm")]
     if m <= BORNE:
-    vn, eP = dict(e2=("e2", e), m=("m", m)), P.pince(R)      # emin : la plus petite pince des DEUX pièces (Figure 6.8)
-    if eP:
-        vn["e"] = eP
         lignes += [bras_nul(m), valeur("Σleff,1", R.leff_T, "mm"), valeur("Σleff,2", R.leff2_T, "mm")]
     else:
         mec, c1, vals, c2 = leff_platine(R, m, e)

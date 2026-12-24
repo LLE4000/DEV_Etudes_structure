@@ -642,8 +642,10 @@ def compute(u0=None, materiau=None):
        + F(R.Bp_Rd, 1) + " kN ; γ = " + ES.saisie(gB, 2))
     ck("bi_P", "Boulons", "Interaction cisaillement + traction – groupe P",
        dv(R.F_P, R.Fv_Rd * R.bLf_P) + dv(R.Ft_elu, 1.4 * R.Ft_Rd), 1, "-", T34, "EC",
-       R.bolt_P and R.Ft_elu > 0 and not R.tying, "Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1",
-       "Fv,Ed = " + F(R.F_P, 2) + " kN ; Ft,Ed = " + F(R.Ft_elu, 2) + " kN")
+       R.bolt_P and R.Ft_elu > 0 and not R.tying,
+       ("Fv,Ed/(βLf·Fv,Rd)" if R.bLf_P < 1 else "Fv,Ed/Fv,Rd") + " + Ft,Ed/(1,4·Ft,Rd) ≤ 1",
+       "Fv,Ed = " + F(R.F_P, 2) + " kN" + (" ; βLf = " + F(R.bLf_P, 3) if R.bLf_P < 1 else "") + " ; Ft,Ed = "
+       + F(R.Ft_elu, 2) + " kN")
     ck("gl_S", "Boulons", "Glissement – groupe S (2 surfaces de frottement)", R.F_S * ks,
        dv(u.k_s * 2 * u.mu_s * R.Fp_C, g3), "kN", "EN 1993-1-8 §3.9.1", "EC",
        R.bolt_S and u.cat != "A", "Fs,Rd = ks·n·μ·Fp,C/γM3 ; Fp,C = 0,7·fub·As",
@@ -651,8 +653,9 @@ def compute(u0=None, materiau=None):
     ck("gl_P", "Boulons", "Glissement – groupe P (1 surface de frottement)", R.F_P * ks,
        dv(u.k_s * u.mu_s * (R.Fp_C - 0.8 * R.Ft_elu * ks), g3), "kN",
        "EN 1993-1-8 §3.9.1 et §3.9.2", "EC", R.bolt_P and u.cat != "A",
-       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed)/γM3",
-       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_elu, 2) + " kN")
+       "Fs,Rd = ks·n·μ·(Fp,C − 0,8·Ft,Ed" + ("·kser" if catB else "") + ")/γM3",
+       "Fp,C = " + F(R.Fp_C, 1) + " kN ; Ft,Ed = " + F(R.Ft_elu, 2) + " kN"
+       + (" ; kser = " + ES.saisie(u.k_ser, 2) if catB else ""))
     # La force de chaînage est dans le PLAN de l'âme portée : elle CISAILLE le
     # groupe S (étude §7.2) — ligne ajoutée à la liste du §8.2, qui ne la
     # portait pas (voir docs/assemblages/DOUBLES_CORNIERES_POTEAU.md).
