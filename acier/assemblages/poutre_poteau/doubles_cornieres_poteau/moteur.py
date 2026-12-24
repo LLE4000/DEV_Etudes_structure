@@ -788,9 +788,12 @@ def compute(u0=None, materiau=None):
                                                + F(R.VRd_bS, 1) + ") kN") if R.court_N else
                                               ("Vpl,N,Rd = " + F(R.VRd_gS, 1) + " kN ; réduction = " + F(R.rho_N, 3))), 1)
     ck("m2", "Poutre portée", "Poutre grugée – interaction à la 2e file de boulons (n2 = 2)",
-       V * (u.g_h + R.e2b_S + u.p2_S) / 1000, R.Mc_2, "kNm", MSB + " §4.2.3.2", "COMP",
+       # le moment MEd saisi s'ajoute à la 2e file comme à l'extrémité du grugeage (mN) et comme au plat d'âme sur poteau
+       # (correction du 24/12/2026, audit)
+       V * (u.g_h + R.e2b_S + u.p2_S) / 1000 + Mabs, R.Mc_2, "kNm", MSB + " §4.2.3.2", "COMP",
        R.cas_g > 0 and R.bolt_S and R.n2_S == 2 and u.l_n > R.e2b_S + u.p2_S,
-       "MEd = VEd·(gh + e2,b + p2)", "")
+       "MEd = VEd·(gh + e2,b + p2) + |MEd|", "gh + e2,b + p2 = " + F(u.g_h + R.e2b_S + u.p2_S, 0) + " mm"
+       + (" ; |MEd| = " + ES.saisie(Mabs, 2) + " kNm" if Mabs > 0 else ""))
     ck("stN", "Poutre portée", "Stabilité locale du grugeage – longueur c", u.l_n, R.ln_max, "mm",
        MSB + " §4.2.5 ; SCI P358 Check 6", "COMP", R.cas_g > 0,
        "c ≤ h si h/tw ≤ limite ; sinon c ≤ K·h/(h/tw)³",

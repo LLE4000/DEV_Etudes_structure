@@ -93,8 +93,9 @@ def compute(u0=None, materiau=None):
     cor = not getattr(materiau or MT.table_du_site, "formules_du_corrige", False)
     R = AttrDict()
     if cor:
-        R.corrections = "C1-C8"                 # C6 et C7 : lot de clôture du 27/11/2026 (grugeage court, statut) ;
-        #                                         C8 : le trou des boulons, par son jeu (24/12/2026, ``trous``)
+        R.corrections = "C1-C10"                # C6 et C7 : lot de clôture du 27/11/2026 (grugeage court, statut) ;
+        # 24/12/2026 : C8, le trou des boulons par son jeu (``trous``) ; C9, une seule rangée du groupe P
+        # (``une_rangee``) ; C10, le moment MEd saisi à la 2e file (m2)
         R.V_inverse = v_inverse
     R.u = u
     R.checks = []
@@ -616,8 +617,12 @@ def compute(u0=None, materiau=None):
            MSB + " §4.2.4 ; SCI P358 Check 5", "COMP", R.cas_g > 0,
            "MEd = VEd·(gh + ln) ; Mv,N,Rd = fy·Wel,N/γM0·[1 − (2VEd/Vpl,N,Rd − 1)²] si VEd > 0,5·Vpl,N,Rd",
            "Wel,N = " + F(R.W_N, 0) + " mm³ ; Vpl,N,Rd = " + F(R.VRd_gS, 1) + " kN ; réduction = " + F(R.rho_N, 3), 1)
-    ck("m2", "Poutre secondaire", "Poutre grugée – interaction à la 2e file de boulons (n2 = 2)", V * (u.g_h + R.e2b_S + u.p2_S) / 1000, R.Mc_2, "kNm", MSB + " §4.2.3.2", "COMP",
-       R.cas_g > 0 and R.bolt_S and R.n2_S == 2 and u.l_n > R.e2b_S + u.p2_S, "MEd = VEd·(gh + e2,b + p2)", "")
+    # C10 — le moment MEd saisi s'ajoute à la 2e file comme à l'extrémité du grugeage (mN) et comme aux plats d'âme
+    # (24/12/2026) ; le corrigé de référence ne le compte pas
+    ck("m2", "Poutre secondaire", "Poutre grugée – interaction à la 2e file de boulons (n2 = 2)",
+       V * (u.g_h + R.e2b_S + u.p2_S) / 1000 + (Mabs if cor else 0), R.Mc_2, "kNm", MSB + " §4.2.3.2", "COMP",
+       R.cas_g > 0 and R.bolt_S and R.n2_S == 2 and u.l_n > R.e2b_S + u.p2_S,
+       "MEd = VEd·(gh + e2,b + p2)" + (" + |MEd|" if cor else ""), "")
     ck("stN", "Poutre secondaire", "Stabilité locale du grugeage – longueur ln", u.l_n, R.ln_max, "mm", MSB + " §4.2.5 ; SCI P358 Check 6", "COMP", R.cas_g > 0,
        "ln ≤ h si h/tw ≤ limite ; sinon ln ≤ K·h/(h/tw)³", "h/tw = " + F(R.el_N, 1) + " ; limite = " + F(R.lim_N, 1) + " ; domaine : " + R.val_N, 1)
     ck("stD", "Poutre secondaire", "Stabilité locale du grugeage – profondeur", mx(u.d_nt, u.d_nb), R.h_S / 2 if R.cas_g == 1 else R.h_S / 5, "mm", MSB + " §4.2.5", "COMP", R.cas_g > 0,

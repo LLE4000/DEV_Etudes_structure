@@ -22,7 +22,9 @@ Lot de clôture du 27/11/2026 (même registre, §8) :
 
 Le 24/12/2026 (même registre, §10) :
 
-  C8  le trou des boulons : son jeu décide des résistances, jamais le mot choisi (tests/test_assemblages_trous.py).
+  C8  le trou des boulons : son jeu décide des résistances, jamais le mot choisi (tests/test_assemblages_trous.py) ;
+  C9  le groupe P à une seule rangée : Fb,ver,Rd ≤ 1,5·fu·d·t/γM2 (tests/test_assemblages_boulons.py §4) ;
+  C10 la 2e file d'une poutre grugée : le moment MEd saisi s'ajoute (même suite, §4 bis).
 
 Lancement : python3 tests/test_assemblages_corrections.py
 """
@@ -69,7 +71,7 @@ def nouveau(u):
 print("=== 0. Le corrigé reste rejoué tel quel ===")
 A0, N0 = ancien({}), nouveau({})
 chk("mode corrigé : aucune correction, aucun scalaire de plus (l'instantané garde sa forme)",
-    "corrections" not in A0 and N0.get("corrections") == "C1-C8"
+    "corrections" not in A0 and N0.get("corrections") == "C1-C10"
     # LE HARNAIS SUIT (27/11/2026) : C6 et C7 posent leurs scalaires, en mode corrigé SEULEMENT du moteur corrigé
     # … et C8 (24/12/2026) les siens : le cas du trou, son facteur sur Fv,Rd, la condition du M12
     and set(N0) - set(A0) == {"corrections", "V_inverse", "xN", "court_N", "bras_N", "a_verifier", "justifier",

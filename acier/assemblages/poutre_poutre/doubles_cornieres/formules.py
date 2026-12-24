@@ -293,7 +293,11 @@ def lignes(R, c):
             mrd = Sub("Mv,N,Rd", "Wel*fy/gM0/1e6", dict(Wel=("Wel,N", R.W_N), fy=("fy", R.fy_S), gM0=("γM0", u.g_M0)), c.Rd, "kNm")
         L = [[med] + subs, [mrd, _eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("Mv,N,Rd", c.Rd)))]]
     elif k == "m2":
-        med = Sub("MEd", "V*(gh + e2b + p2)/1000", dict(V=("VEd", V), gh=("gh", u.g_h), e2b=("e2,b", R.e2b_S), p2=("p2", u.p2_S)), c.Ed, "kNm")
+        v2 = dict(V=("VEd", V), gh=("gh", u.g_h), e2b=("e2,b", R.e2b_S), p2=("p2", u.p2_S))
+        moment = R.get("corrections") and Mabs > 0       # C10 : le moment saisi s'ajoute à la 2e file
+        if moment:
+            v2["M"] = ("|MEd,parasite|", Mabs)
+        med = Sub("MEd", "V*(gh + e2b + p2)/1000" + (" + M" if moment else ""), v2, c.Ed, "kNm")
         L = [[med, Sub("Mc,2,Rd", None, {}, c.Rd, "kNm")], [_eta(c, "MEd/MRd", dict(MEd=("MEd", c.Ed), MRd=("Mc,2,Rd", c.Rd)))]]
     elif k == "stN":
         el = Sub("h/tw", "h/tw", dict(h=("h", R.h_S), tw=("tw", R.tw_S)), R.el_N, "", 1)
