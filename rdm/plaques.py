@@ -550,7 +550,7 @@ def calculer(a: float, b: float, bords: Dict[str, str], q: float, E: float, nu: 
         raise ErreurDonnees("q : nombre attendu")
     if isinstance(nu, bool) or not isinstance(nu, (int, float)) or not 0.0 <= nu < 0.5:
         raise ErreurDonnees("ν hors du domaine (0 à 0,5 exclu)")
-    if not 0.1 <= a / b <= 10.0:
+    if max(a, b) > 10.0 * min(a, b) * (1.0 + 1e-9):               # (3 / 0,3 vaut 10,000000000000002 en binaire : 1 à 10 est admis)
         raise ErreurDonnees("rapport des côtés hors du domaine (0,1 à 10) : au-delà, la plaque porte dans un seul sens — une poutre")
     S = _resoudre_plaque(a, b, bords, nu, K, N)
     S.q, S.D = q, rigidite(E, t, nu)

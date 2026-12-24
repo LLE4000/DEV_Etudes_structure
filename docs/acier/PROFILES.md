@@ -285,7 +285,8 @@ I_t à moins de 0,5 % quand le pas change de ± 3 %, l'outil refait le fichier �
   (`tools/transcrire_profiles.dims_hl`). A 1 121,0 → 1 125,3 et 1 237,1 → 1 241,4 cm² ; 880,0 → 883,4 et 971,1 → 974,5 kg/m ;
   d 888 → 868 mm.
 - **L 75 × 75 × 6 et × 8** : r₁ = 9 mm au lieu de 10 (EN 10056-1, ISO 657-1 tableau 1), r₂ = 4,5 ; A 8,747 → 8,727 et
-  11,467 → 11,447 cm² (publié 8,73 et 11,4).
+  11,467 → 11,447 cm² (publié 8,73 et 11,4). Dans le module Cornière d'appui, r₁ entre dans le bras de levier de l'aile
+  (X + dx − e − r₁) : le taux de ces deux cornières monte de 0 à 3,8 % (81 cas essayés, un verdict change : 97,4 → 100,7 %).
 - **La règle de contrôle** (`tests/test_profiles_catalogue.py` § 4 bis) : dans chacune des 57 séries en I et H, un seul r et un seul
   d = h − 2·t_f − 2·r (à 2 mm) ; dans chaque série de cornières, un seul r₁ et un seul r₂. Restent cinq cornières à relire sur
   l'EN 10056-1, gardées telles quelles : L 70x70x8 (r₁ = 10, la série 9), L 110x110x10, x11, x12 et x14 (13, la série 12) ; effet

@@ -874,8 +874,10 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     g = o["g"]
     av = []
     fz = info["fleche"]
-    if fz and fz["rapport"] < 100:
-        av.append(f"Flèche supérieure à {FL.limite(100, fz, o['Ls'])} : hors du domaine des petites déformations, le résultat n'est qu'indicatif.")
+    # (une cornière libre fléchit aussi de côté, en proportion : sa plus grande flèche peut être celle-là)
+    if fz and fz["rapport"] < 100 * max(1.0, o["dev"]["lateral"] if "dev" in o else 0.0):
+        av.append(f"Flèche {'' if fz['rapport'] < 100 else 'latérale '}supérieure à {FL.limite(100, fz, o['Ls'])} : hors du domaine des petites déformations, "
+                  "le résultat n'est qu'indicatif.")
     if g == "V":
         bande = A.bande(r(abs(info["V"][0])), "kN", "V_max", "effort tranchant maximal (valeur absolue)", f"en x = {r(info['V'][1])} m", av)
     elif g == "f":

@@ -601,6 +601,8 @@ réglage « Latéralement : libre | tenue », LIBRE par défaut (aussi pour une 
   donc W = (I_y·I_z − I_yz²)/max|I_z·z − I_yz·y| ; la flèche latérale vaut |I_yz|/I_z fois l'autre. Autour de z, y et z échangent
   leurs rôles. La somme M_u/W_u + M_v/W_v n'est pas employée : les deux fibres extrêmes ne sont pas au même point, elle dépasse la
   contrainte de 1 à 67 %.
+- L'avertissement « hors du domaine des petites déformations » (L/100) regarde les deux flèches et nomme celle qui dépasse. L 200×100×10,
+  10 m, 1,3 kN/m : 96,9 mm (L/103), mais 131,5 mm de côté (L/76) — « Flèche latérale supérieure à L/100 ».
 - *Tenue* : I_y et W_el,y, le calcul d'avant ; l'hypothèse écrit « tenue latéralement sur toute sa longueur ».
 - Dans les deux cas, la charge est supposée passer par le centre de cisaillement (pas de torsion), et les appuis tenir la barre
   de la même façon dans les deux plans.
@@ -617,6 +619,9 @@ réglage « Latéralement : libre | tenue », LIBRE par défaut (aussi pour une 
 écrite dans la suite, à 0,5 %) et `tests/test_api_web_bibliotheque_autres.py` (un calcul fait avec I_y seul porte toujours la mention
 « tenue latéralement »). Au passage, E·I et W s'écrivent avec quatre décimales dans les lignes d'une petite section (moins de 50) :
 « 0,5 » pour 0,46 kN·m² ne se refaisait pas à la main.
+
+**Une seule charge, de valeur 0** (relecture du 24/12/2026) : tout est nul. Avant, le calcul s'arrêtait sur la comparaison des formules à la
+résolution générale (« x_M (3 ≠ 6) ») : l'abscisse d'un maximum nul n'a pas de sens (`rdm/poutres.cas_ecole`).
 
 ## 14 · Section quelconque : le contrôle de la note, sans fausse alerte (24/12/2026)
 

@@ -224,6 +224,21 @@ for nom, args in (("a nul", (0.0, 1.0, B("AAAA"), 1.0, 210000.0, 0.3, 10.0)), ("
         chk(f"refus : {nom}", False, "accepté")
     except PL.ErreurDonnees as ex:
         chk(f"refus : {nom} ({ex})", True)
+
+
+def fleche(a, b):
+    """La flèche maximale (mm) d'une plaque sur quatre appuis, 5 kN/m² et 10 mm ; None quand elle est refusée."""
+    try:
+        return PL.calculer(a, b, B("AAAA"), 5.0, 210000.0, 0.3, 10.0)["w_max"]["valeur"]
+    except PL.ErreurDonnees:
+        return None
+
+
+# (3 / 0,3 vaut 10,000000000000002 en binaire : la plaque de 0,30 × 3,00 m était refusée, celle de 3,00 × 0,30 m calculée)
+bornes = [(x, 10 * x if x != 0.15 else 1.5) for x in (0.15, 0.3, 0.6, 0.7)]
+couples = [(fleche(a, b), fleche(b, a)) for a, b in bornes]
+chk("rapport des côtés 1 à 10, bornes comprises et dans les deux sens : 0,15 × 1,5, 0,3 × 3, 0,6 × 6 et 0,7 × 7 m, la même flèche ; 1 × 10,01 m refusé dans les deux sens",
+    all(u and v and abs(u / v - 1) < 1e-9 for u, v in couples) and fleche(1.0, 10.01) is None and fleche(10.01, 1.0) is None, (bornes, couples))
 compte = {"levy": 0, "superposition": 0, "refus": 0}
 for c in (x + y + z + t for x in "AEL" for y in "AEL" for z in "AEL" for t in "AEL"):
     try:

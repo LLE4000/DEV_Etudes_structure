@@ -283,6 +283,14 @@ chk("le volet dit les conventions de signe, les hypothèses, la méthode et ce q
     all(k in texte(o["pourquoi"]) for k in ("Conventions de signe", "fibre inférieure", "Euler-Bernoulli", "trois moments", "Porte-à-faux", "aucune intégration numérique")))
 of_ = A.consulter("poutres", {"v1": 400, "g": "f"})
 chk("flèche au-delà de L/100 : l'écran avertit que l'on sort des petites déformations", "L/100" in texte(of_["bande"]) and "bib-av" in of_["bande"])
+# (relecture du 24/12/2026) une cornière libre peut fléchir PLUS de côté que dans le plan de la charge. L 200×100×10, 10 m, axe y : à 1,3 kN/m,
+# 96,9 mm (L/103) et 131,5 mm de côté (L/76). La flèche de côté atteint L/100 = 100 mm à 1,3·100/131,46 = 0,989 kN/m
+coin = lambda q, lat="libre": texte(A.consulter("poutres", {"L1": 10, "v1": q, "fam": "LI", "profil": "L 200x100x10", "axe": "y", "lat": lat, "g": "f"})["bande"])          # noqa: E731
+DEHORS = "supérieure à L/100 : hors du domaine des petites déformations"
+chk("cornière libre : l'avertissement regarde aussi la flèche latérale — 1,3 et 0,99 kN/m : « Flèche latérale supérieure à L/100 » ; 0,98 : rien ; 1,4 (104,4 mm) : « Flèche supérieure à L/100 » ; "
+    "tenue latéralement à 1,3 : rien (66,2 mm)",
+    [("Flèche latérale " + DEHORS in coin(q), "Flèche " + DEHORS in coin(q)) for q in (0.98, 0.99, 1.3, 1.4)] == [(False, False), (True, False), (True, False), (False, True)]
+    and "flèche latérale 131,46 mm" in coin(1.3) and DEHORS not in coin(1.3, "tenue"), coin(1.3))
 
 # ================================================================================================ 3 · plaques
 print("\n=== 3 · Plaques")
