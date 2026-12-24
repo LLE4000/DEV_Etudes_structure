@@ -314,7 +314,9 @@ valeur par valeur par `tests/test_api_web_ecritures.py` § 1 ter.
 
 ## 14 · Lot DH, étape 5 — les écritures de l'écran (décision du bureau du 23/12/2026)
 
-- Plus de mention de l'écran d'origine ni de module dans les aides ; les refus répètent la saisie telle que tapée.
+- Plus de mention de l'écran d'origine ni de module dans les aides ; les refus répètent la saisie telle que tapée, avec ses milliers
+  (« reçu 7 000 000 000 mm ») : le moteur charge `beton.refus`, la copie `entier_ecrit` du § 13 a disparu. `tests/test_enrobage_moteur.py`
+  § 9 compare les résultats des deux interprètes (la liste des modules de la bibliothèque standard n'est pas la même de l'un à l'autre).
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

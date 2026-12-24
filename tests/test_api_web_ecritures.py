@@ -163,18 +163,50 @@ try:
 except ValueError as e:
     _msg_bois = str(e)
 chk("… et un refus du bois répète la valeur avec « − » (« (reçu : −20) », jamais « -20 »)", f"(reçu : {M_}20)" in _msg_bois, _msg_bois)
-# (même Traitement) la COPIE NOMMÉE du moteur de l'enrobage pour un entier refusé (ce moteur ne charge que la bibliothèque
-# standard, les mêmes modules sous Python 3.12 et 3.13), liée valeur par valeur ; et son refus l'écrit (« reçu −20 »)
-from beton.enrobage import entree as ENR  # noqa: E402
-_ecarts_enr = [n for n in (-20, -1, 0, 1, 6, 1234, -987654) if ENR.entier_ecrit(n) != EC.signe(str(n))]
-chk("la COPIE NOMMÉE de l'enrobage (beton/enrobage/entree.entier_ecrit) écrit un entier comme acier/ecriture.signe",
-    not _ecarts_enr, _ecarts_enr)
+# (lot DH, étape 5) ses COPIES NOMMÉES de la valeur qu'un refus répète (``exacte``, ``repete``), liées de même ; et ses refus la
+# répètent exacte, jamais à la façon de Python (avant : « (reçu : 1,23457e+07) », « (reçu : 30) » pour 30,0000001, « (reçu : list) »)
+_REPETES = ([x for x in _GRILLE_S if x is not None and x == x and abs(x) != float("inf")]
+            + [30.0000001, 355.0000001, 99.99999999999, 999999999999.95, 123456789012.5, 1 / 3, 1e30, -4e-7, 4e-13, 10 ** 30, -(10 ** 30)])
+_ecarts_bx = [(x, BE.exacte(x), EC.exacte(x)) for x in _REPETES if BE.exacte(x) != EC.exacte(x)]
+_ecarts_bx += [(str(x)[:40], BE.repete(x), EC.repete(x)) for x in _REPETES + [None, True, False, float("nan"), float("inf"), "abc", "", "x" * 80,
+                                                                             [1, 2], (), {"a": 1}, object()] if BE.repete(x) != EC.repete(x)]
+chk(f"les COPIES NOMMÉES du bois (bois/poutre/entree.exacte et repete) écrivent les mêmes octets que acier/ecriture sur {len(_REPETES)} valeurs, "
+    "et sur douze saisies de toute sorte", not _ecarts_bx, _ecarts_bx[:6])
+
+
+def _refus_bois(**champs):
+    try:
+        BE.normaliser(dict(BE.nouvelle_poutre(), **champs))
+    except ValueError as e_:
+        return str(e_)
+    return ""
+
+
+_REFUS_BOIS = [(dict(L=12345678), f"entre 0,5 et 30 m (reçu : 12{F}345{F}678)"), (dict(L=30.0000001), "entre 0,5 et 30 m (reçu : 30,0000001)"),
+               (dict(h=3000, standard=False), f"entre 40 et 2{F}500 mm (reçu : 3{F}000)"), (dict(charges=[1]), "(reçu : une liste)"),
+               (dict(b="abc"), "La largeur b (« abc ») contredit")]
+_mal_dits = [(att, _refus_bois(**k)) for k, att in _REFUS_BOIS if att not in _refus_bois(**k)]
+chk("… un refus du bois répète la saisie exacte : « (reçu : 12 345 678) », « (reçu : 30,0000001) », « (reçu : une liste) »", not _mal_dits, _mal_dits)
+_vraie_e = BE.exacte
+BE.exacte = lambda x: f"{x:.6g}".replace(".", ",")
 try:
-    ENR._entier(-20, "Ø max des armatures principales", 6, 50)
-    _msg_enr = ""
-except ValueError as e:
-    _msg_enr = str(e)
-chk("… et un refus de l'enrobage répète la valeur avec « − » (« reçu −20 », jamais « -20 »)", f"reçu {M_}20)" in _msg_enr, _msg_enr)
+    _rouge_e = [att for k, att in _REFUS_BOIS if att not in _refus_bois(**k)]
+finally:
+    BE.exacte = _vraie_e
+chk(f"mutation — l'écriture à six chiffres rendue au bois : {len(_rouge_e)} refus sur {len(_REFUS_BOIS)} rougissent", len(_rouge_e) >= 3, _rouge_e)
+# (même Traitement) l'entier que l'enrobage refuse : « reçu −20 ». Étape 5 : sa copie à lui (``entier_ecrit``) a disparu — la copie des
+# moteurs béton, ``beton.refus.nombre``, liée valeur par valeur par tests/test_saisies_beton.py (K4.5), l'écrit, milliers compris
+from beton.enrobage import entree as ENR  # noqa: E402
+_msgs_enr = []
+for _x in (-20, 7000000000, 10 ** 400, -(10 ** 400)):
+    try:
+        ENR._entier(_x, "Ø max des armatures principales", 6, 50)
+        _msgs_enr.append("")
+    except ValueError as e:
+        _msgs_enr.append(str(e))
+chk("un refus de l'enrobage répète la valeur avec « − » et ses milliers (« reçu −20 », « reçu 7 000 000 000 mm » ; 10⁴⁰⁰ : « un nombre démesuré »), "
+    "par l'écrivain des moteurs béton", f"reçu {M_}20)" in _msgs_enr[0] and f"reçu 7{F}000{F}000{F}000 mm)" in _msgs_enr[1]
+    and all("reçu un nombre démesuré)" in m for m in _msgs_enr[2:]) and not hasattr(ENR, "entier_ecrit"), _msgs_enr)
 # (même Traitement, constat « écritures » 4) les autres écrivains du moteur que le signe touchait : la cornière (ses textes et
 # ses refus : « Y − dy − d0/2 = −34 mm »), le taux d'armature (« lit : −20 hors du domaine »), un maintien hors de la barre
 from acier.corniere import entree as CNE  # noqa: E402

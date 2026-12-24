@@ -39,6 +39,8 @@ INDICATIF des champs, les infobulles (title) et le <title> des dessins, les mess
 LE SIGNE MOINS (lot DH, étape 5, reliquat 57) : dans tout ce que la garde lit de l'écran — texte visible, infobulles,
 messages, options des menus ; jamais la VALEUR d'un champ, que le clavier écrit « - » —, un nombre négatif porte le signe
 « − » : la règle de tests/outils_gardes/regle_signe.py (la même que celle des notes), sans registre : aucune faute.
+LA FAÇON DE PYTHON (lot DH, étape 5) : l'exposant (« 1,23457e+06 », la virgule posée après coup le cachait à la règle du point) et la
+valeur reçue telle que Python l'écrit (« 'abc' », « list ») — ``FACON_PYTHON``, champs compris, sans registre.
 LE JUGE : la règle du point de tests/outils_gardes/regle_point.py — ses marqueurs (§, tableau, fig., expression, classe
 de boulon, produit nommé) écrits UNE fois ; tout autre « chiffres.chiffres » est une faute. Les fautes de 38a8e33 sont au
 registre (tests/donnees/registres/point_decimal.json) : chacune y porte la correction du plan qui la retirera.
@@ -86,6 +88,9 @@ def cle_faute(module: str, surface: str, ctx: str) -> str:
 # (T4, K4.7) une désignation écrite brute : la lettre « x » entre deux chiffres (« 750x134 », « 114.3x6.3 ») — l'écriture
 # du site est « × » (acier.profiles.designation.ecrite)
 X_ENTRE_CHIFFRES = re.compile(r"(?<=\d)x(?=\d)")
+# (lot DH, étape 5) la FAÇON DE PYTHON que la règle du point ne voit pas : l'exposant (« 1,23457e+06 », la virgule posée après
+# coup) et la valeur reçue répétée telle que Python l'écrit (« (reçu : 'abc') », « (reçu : list) »)
+FACON_PYTHON = re.compile(r"\d(?:[.,]\d+)?e[+-]\d+|\((?:reçu|saisi)e? ?:? ?(?:'[^']*'|list|dict|str|int|float|bool|NoneType|None|True|False|nan|inf)\)")
 
 
 class Releve:
@@ -98,10 +103,15 @@ class Releve:
         self.x_ex = {}                                # module → le premier lieu où il se lit
         self.sections = []                            # la Section quelconque : (provoqué, attendu, lu ?, texte)
         self.signes = {}                              # (module, surface, contexte en mots) → le premier lieu (trait d'union)
+        self.python = {}                              # (module, surface, contexte en mots) → le premier lieu (``FACON_PYTHON``)
 
     def signer(self, module: str, ou: str, items):
-        """Le signe moins des textes de l'écran (``regle_signe``) : ni la valeur d'un champ, ni la note (son juge la lit)."""
+        """Le signe moins des textes de l'écran (``regle_signe``) : ni la valeur d'un champ, ni la note (son juge la lit) ; et la
+        façon de Python (``FACON_PYTHON``), la valeur des champs comprise."""
         for _ch, surface, t in items:
+            for m in FACON_PYTHON.finditer(t or "") if surface != "note" else ():
+                ctx = t[max(0, m.start() - 40):m.end() + 20]
+                self.python.setdefault((module, surface, re.sub(r"\d+", "#", ctx)), f"{ou} · « …{ctx}… »")
             if surface in ("champ", "note"):
                 continue
             for i, j in RS.fautes(t):
@@ -502,6 +512,15 @@ def main(argv) -> int:
     _s.lire("sol", "essai", [("m", "message", "Largeur B : au moins 0,2 (saisi : -20,5)"), ("c", "champ", "-20,5"), ("n", "note", "x = -3")])
     chk("témoin — un refus qui répète « -20,5 » au trait d'union est vu ; la valeur d'un champ et la note ne sont pas lues ici",
         len(_s.signes) == 1 and next(iter(_s.signes))[1] == "message", _s.signes)
+    # témoins : la façon de Python — ce que le bois répétait avant l'étape 5, et ce qu'il répète depuis
+    _p = Releve()
+    _p.lire("bois", "essai", [("m", "message", "La portée L doit rester entre 0,5 et 30 m (reçu : 1,23457e+06)"), ("n", "message", "Le nom (reçu : 'abc')"),
+                              ("g", "message", "Les charges : un groupe de champs est attendu (reçu : list)"), ("p", "note", "x = 1e+06")])
+    _q = Releve()
+    _q.lire("bois", "essai", [("m", "message", "La portée L doit rester entre 0,5 et 30 m (reçu : 1\u202f234\u202f567,5)"), ("n", "message", "Le nom (reçu : « abc »)"),
+                              ("g", "message", "un groupe de champs est attendu (reçu : une liste)"), ("e", "écran", "E = 210 000 MPa · 3e couche")])
+    chk("témoin — un refus à la façon de Python (« 1,23457e+06 », « 'abc' », « list ») est vu ; « 1 234 567,5 », « « abc » », « une liste » "
+        "et « 3e couche » ne le sont pas ; la note a son juge", len(_p.python) == 3 and not _q.python, (_p.python, _q.python))
     R = Releve()
     modules = [a for a in argv if not a.startswith("-")] or None
     releve_complet(R, modules)
@@ -513,6 +532,8 @@ def main(argv) -> int:
     chk("LE SIGNE MOINS (reliquat 57) : aucun trait d'union devant un nombre négatif dans un texte de l'écran — texte visible, "
         "infobulles, messages, options —, refus provoqués compris (la règle des notes, tests/outils_gardes/regle_signe.py)",
         not R.signes, "\n".join(f"{k[0]} · {k[1]} · {v}" for k, v in list(R.signes.items())[:40]))
+    chk("LA FAÇON DE PYTHON (lot DH, étape 5) : ni exposant (« 1,23457e+06 »), ni valeur reçue telle que Python l'écrit (« 'abc' », « list »), "
+        "refus provoqués compris", not R.python, "\n".join(f"{k[0]} · {k[1]} · {v}" for k, v in list(R.python.items())[:40]))
     if modules is None or "bibliotheques" in modules:
         faux = [(q, a, x) for q, a, ok, x in R.sections if not ok]
         chk(f"la Section quelconque (reliquat 52) : ses {len(R.sections)} refus provoqués disent la saisie à la française "

@@ -841,7 +841,8 @@ def controles(m):
             ENm.normaliser({"temperature": {"T": -25}})
         except ValueError as x:
             msg = str(x)
-        v("8 · le message d'un refus nomme le champ et la borne (« temperature/T : -25 est sous le minimum -20 »)", msg == "temperature/T : -25 est sous le minimum -20", msg)
+        # (lot DH, étape 5 : le signe « − » à la source, et les milliers — ``beton.refus.nombre`` ; l'écran posait le signe après coup)
+        v("8 · le message d'un refus nomme le champ et la borne (« temperature/T : −25 est sous le minimum −20 »)", msg == "temperature/T : \u221225 est sous le minimum \u221220", msg)
         v("8 · une date se lit JJ/MM/AAAA ou AAAA-MM-JJ et se garde AAAA-MM-JJ ; vide = sans date",
           ENm.normaliser({"date": "02/11/2026"})["date"] == "2026-11-02" and ENm.normaliser({"date": "2026-11-02"})["date"] == "2026-11-02"
           and ENm.normaliser({"date": "  "})["date"] is None and ENm.normaliser({"date": None})["date"] is None)

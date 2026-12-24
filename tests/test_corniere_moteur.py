@@ -1256,7 +1256,10 @@ for f in sorted(os.listdir(os.path.join(RACINE, "acier", "corniere"))):
     if f in MODULES_MOTEUR:
         arbre = ast.parse(lire("acier", "corniere", f))
         for n in ast.walk(arbre):
-            noms = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module] if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module else []
+            # (« from acier import ecriture » se lit « acier.ecriture » : le même module, l'autre façon de l'écrire)
+            noms = [a.name for a in n.names] if isinstance(n, ast.Import) else \
+                [f"acier.{a.name}" for a in n.names] if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module == "acier" else \
+                [n.module] if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module else []
             non_std += [f"{f}: {x}" for x in noms if x.split(".")[0] not in sys.stdlib_module_names
                         and not x.startswith(("acier.profiles", "acier.flambement")) and x not in ("acier.materiaux", "acier.ecriture")]
 # (lot DH, étape 4, Traitement — T2 : le signe « − » d'un nombre que le moteur écrit vient de l'écrivain UNIQUE du moteur,
