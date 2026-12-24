@@ -64,6 +64,30 @@ def diffusion_45(surface: Sequence[Point], h_plot: float, a_plot: float, b_plot:
     return rectangle(xc, yc, min(c, a_plot), min(c, b_plot), beta_deg)
 
 
+def cotes_paralleles(poly: Sequence[Point], beta_deg: float = 0.0, tol: float = 1e-6) -> bool:
+    """Tous les côtés du polygone sont-ils parallèles aux axes d'un châssis tourné de β (donc aux bandes) ?"""
+    t = math.radians(beta_deg)
+    c, s = math.cos(t), math.sin(t)
+    for (x1, y1), (x2, y2) in zip(poly, list(poly[1:]) + [poly[0]]):
+        ex, ey = x2 - x1, y2 - y1
+        u, v = ex * c + ey * s, -ex * s + ey * c
+        if min(abs(u), abs(v)) > tol:
+            return False
+    return True
+
+
+def nu_charge(surface: Sequence[Point], beta_deg: float = 0.0) -> List[Point]:
+    """LE NU d'une zone chargée, d'où se compte « V à d » (EN 1992-1-1 § 6.2.1(8)). Des côtés parallèles aux bandes : la
+    surface elle-même. Sinon — une platine à 45°, un octogone, une platine ronde en 48 côtés —, le carré de MÊME AIRE, au même
+    centre de gravité, côtés parallèles au châssis : la règle déjà prise pour une platine ronde (``chassis.lire``). La pointe
+    d'une platine à 45° n'est pas son nu : V s'y lisait 6 à 12 cm trop loin et manquait de 6 à 14,5 % (audit du 24/12/2026,
+    GRUE-11)."""
+    if cotes_paralleles(surface, beta_deg):
+        return [tuple(p) for p in surface]
+    c = math.sqrt(aire(surface))
+    return rectangle(*centre_gravite(surface), c, c, beta_deg)
+
+
 def aire_signee(poly: Sequence[Point]) -> float:
     """L'aire signée (formule du lacet) : positive dans le sens trigonométrique."""
     n = len(poly)

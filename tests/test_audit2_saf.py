@@ -1,0 +1,406 @@
+# -*- coding: utf-8 -*-
+"""Second audit (24/12/2026) — Générateur SAF : les constats CORRIGÉS, une section par identifiant.
+
+Chaque section porte le recalcul qui fait foi (à la main, ou la plaque épaisse de la contre-vérification), l'état du constat (l'ancien
+et le nouveau résultat dans l'intitulé), ses bornes, et la RELATION GÉNÉRALE balayée sur plusieurs états — celle qui aurait trouvé
+l'erreur. Les règles sont écrites dans docs/saf/GENERATEUR_SAF.md § 14.
+
+    /usr/bin/python3.12 tests/test_audit2_saf.py [ID …]            (sans identifiant : toutes les sections)
+    /usr/bin/python3.12 tests/test_audit2_saf.py --mutations [ID …] (chaque correction retirée sur un arbre miroir : sa section rougit)
+"""
+import html as H
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(ICI)
+ARGS = sys.argv[1:]
+MOTEUR = ARGS[ARGS.index("--racine") + 1] if "--racine" in ARGS else RACINE
+FILTRE = [a for i, a in enumerate(ARGS) if not a.startswith("-") and (i == 0 or ARGS[i - 1] != "--racine")]
+os.chdir(MOTEUR)
+sys.path.insert(0, MOTEUR)
+
+import numpy as np  # noqa: E402
+
+from api_web import commun as C  # noqa: E402
+from api_web import note_saf as NS  # noqa: E402
+from api_web import saf as M  # noqa: E402
+from api_web import saf_armatures as SA  # noqa: E402
+from saf.fondation_grue import chassis as CH  # noqa: E402
+from saf.fondation_grue import efforts as EF  # noqa: E402
+from saf.fondation_grue import geometrie as G  # noqa: E402
+from saf.fondation_grue import projet as PR  # noqa: E402
+from saf.fondation_grue import verification as V  # noqa: E402
+
+OK, KO = [], []
+
+
+def chk(nom, cond, info=""):
+    (OK if cond else KO).append((nom, info))
+    print(("  OK    " if cond else "  ECHEC ") + nom + (f"   [{str(info)[:600]}]" if info != "" and not cond else ""), flush=True)
+
+
+def section(ident):
+    joue = not FILTRE or ident in FILTRE
+    if joue:
+        print(f"== {ident}", flush=True)
+    return joue
+
+
+# ------------------------------------------------------------------ les outils
+def txt(h):
+    """Un fragment de l'écran en texte (sans balises, espaces simples)."""
+    return " ".join(H.unescape(re.sub(r"<[^>]+>", " ", h or "")).replace(C.NBSP, " ").split())
+
+
+def etat(R, mods=(), jeux=()):
+    """Une note NEUVE saisie comme à l'écran : le jeu 1, puis les ``mods`` (chemin, valeur tapée) et les autres ``jeux`` (None : case
+    vide)."""
+    e = M.nouvel_etat()
+    refus = [M.modifier(e, ["reactions", "0", "P", str(i)], str(v)) for i, v in enumerate(R)]
+    for j, r in enumerate(jeux, 1):
+        refus.append(M.modifier(e, ["reactions", "+"], 1))
+        refus += [M.modifier(e, ["reactions", str(j), "P", str(i)], str(v)) for i, v in enumerate(r) if v is not None]
+    refus += [M.modifier(e, c, v) for c, v in mods]
+    assert not [x for x in refus if x], [str(x) for x in refus if x]
+    return e
+
+
+def lu(e):
+    """(le résumé, la fondation, son calcul, ses efforts, son principe) d'un état."""
+    el = M._f(e)
+    calc = M.calculer(el)
+    r = M.resultat(e)
+    ef, fer = M.efforts(el, calc), M.armatures(el, calc)
+    V.vider_cache()
+    return dict(r["resume"], html=r["resultat"], volets=r["volets"], donnees=r["donnees"]), el, calc, ef, fer
+
+
+def carree(L, h=0.5, bande=0.5, a=6.0, **grue):
+    """Le moteur seul : dalle L × L, châssis a × a, appuis 0,50 × 0,50."""
+    el = PR.nouveau()
+    el["dalle"].update(Lx=L, Ly=L, h=h)
+    el["grue"].update(a=a, b=a, dmin=0.01, **grue)
+    el["bandes"]["largeur"] = bande
+    return el
+
+
+def moteur(el, R, k=2.0, c2=True, contour=None):
+    """(le modèle, son calcul, ses efforts) pour un jeu de réactions et un k."""
+    el["reactions"] = [{"nom": "", "P": [float(x) for x in R]}]
+    m = PR.modele(PR.lire(el))
+    r = V.calculer(m, k, 0.1 * k if c2 else 0.0, 0.1 * k if c2 else 0.0)
+    ef = EF.enveloppe(m, [r], el["dalle"]["h"] - 0.06)
+    V.vider_cache()
+    return m, r, ef
+
+
+def v_metre(b):
+    return b["V_d"] / b["b_V_d"]
+
+
+# ------------------------------------------------------------------ GRUE-11 : le nu d'une platine à 45°
+def grue_11():
+    """V à d se compte du nu de l'appui (EN 1992-1-1 § 6.2.1(8)) ; un appui oblique : le carré de même aire.
+
+    À la main, platine 0,50 × 0,50 m : le nu est à 0,25 m du centre, droite ou à 45° (0,50 = √(0,50 × 0,50)) ; la pointe, à
+    0,50·√2/2 = 0,354 m, n'en est pas un. BX1 passe par P1 (x = 1,00) : V se lit à x = 1,00 + 0,25 + 0,44 = 1,69 m.
+    Platine 0,58 × 0,40 à 45° (132 HC) : √0,232 = 0,482 m, nu à 0,241 m ; la pointe était à (0,58 + 0,40)/2·√2/2 = 0,346 m."""
+    R, mods = (665, 836, 836, 665), [(["limite"], "3")]
+    s0, _, _, e0, _ = lu(etat(R, mods))
+    s45, el, calc, e45, f45 = lu(etat(R, mods + [(["grue", "rect", "angle"], "45")]))
+    v0, v45 = max(b["V_d"] for b in e0["bandes"]), max(b["V_d"] for b in e45["bandes"])
+    chk(f"platine 0,50 × 0,50 : à 45°, V à d = {v45:.1f} kN (était 97,2) comme à 0° ({v0:.1f}), « Non conforme » 104 % (était « Conforme » 92 %)",
+        abs(v45 / v0 - 1) < 0.02 and s0["statut"] == s45["statut"] == "Non conforme" and s0["taux"] == s45["taux"] == 104, (v0, v45, s0["taux"], s45["taux"]))
+    xs = [round(x + s * 0.44, 2) for s1, s2 in e45["bandes"][0]["charge"] for x, s in ((s1, -1), (s2, 1))]
+    aide = txt(SA.aide_scia(el, calc["modele"], e45, f45))
+    chk("… lu à 0,31 ; 1,69 ; 6,31 ; 7,69 m, et l'aide « Dans SCIA » donne les mêmes abscisses",
+        xs == [0.31, 1.69, 6.31, 7.69] and "à x = 0,31 ; 1,69 ; 6,31 ; 7,69 m" in aide, (xs, aide[:600]))
+    # la relation générale : sur chaque châssis de la bibliothèque à platine connue, V à d est celui du carré de même aire, à 0°
+    ecarts, tournes = {}, 0
+    for c in CH.liste():
+        el = PR.nouveau()
+        el["grue"].update(chassis=c["id"], appuis="reels", dmin=0.01)
+        ch = CH.lire(el["grue"])
+        if ch["platine"] is None:
+            continue
+        L = round(max(ch["a"], ch["b"]) + 2.0, 1)
+        el["dalle"].update(Lx=L, Ly=L)
+        _, _, a = moteur(el, (400, 500, 500, 400))
+        cote = math.sqrt(ch["aire"])
+        el["grue"].update(appuis="rectangle", rect={"a": cote, "b": cote, "angle": 0})
+        _, _, b = moteur(el, (400, 500, 500, 400))
+        ecarts[c["id"]] = max(abs(x["V_d"] / y["V_d"] - 1) for x, y in zip(a["bandes"], b["bandes"]))
+        tournes += ch["angle"] == 45
+    chk(f"les {len(ecarts)} châssis à platine connue ({tournes} à 45°) : V à d des quatre bandes = celui du carré de même aire droit, à 2 % près "
+        f"(au pire {100 * max(ecarts.values()):.1f} % ; il manquait 6 à 14,5 %)", len(ecarts) >= 19 and tournes >= 16 and max(ecarts.values()) < 0.02, ecarts)
+    # la règle se lit, à l'écran et dans la note — et seulement quand elle sert
+    s, el, calc, ef, _ = lu(etat((717, 902, 902, 717), [(["limite"], "4"), (["dalle", "Lx"], "6,6"), (["dalle", "Ly"], "6,6"),
+                                                       (["grue", "chassis"], "liebherr-132hc-chassis-4600")]))
+    regle = "d = h − 6 cm = 0,44 m du nu des zones chargées (surface d'appui : son carré de même aire, 0,482 m de côté)"
+    chk("132 HC, platine 0,58 × 0,40 à 45° : « Non conforme » 107 % (était « Conforme » 93 %), la règle dite dans la fenêtre de calcul et dans la note",
+        s["statut"] == "Non conforme" and s["taux"] == 107 and regle in txt(s["volets"]) and regle in txt(SA.lecture_v(ef)), (s["taux"], SA.lecture_v(ef)))
+    chk("… platine droite, plot préfabriqué ou coulé : pas un mot de plus (« … du nu des zones chargées »)",
+        SA.lecture_v(e0).replace(C.NBSP, " ").endswith("du nu des zones chargées") and all(
+            moteur(dict(carree(8.0), grue=dict(carree(8.0)["grue"], rect={"a": 0.5, "b": 0.5, "angle": 45}, plots={"type": t, "a": 2.0, "b": 2.0, "h": 0.35})),
+                   (400, 500, 500, 400))[2]["nu_carre"] is None for t in ("prefabrique", "coule")))
+
+
+# ------------------------------------------------------------------ GRUE-16 : l'effort concentré au bord libre
+# V à d de la bande la plus chargée (kN), calculé DIRECTEMENT dans une plaque épaisse (Reissner-Mindlin) par la contre-vérification :
+# (côté de la dalle, h, bande, e_y, réactions) → V ; k = 2, châssis 6 × 6, appuis 0,50
+EPAISSE = {(6.6, .5, .5): 209.8, (6.6, .5, 1.): 309.0, (6.8, .5, .5): 151.6, (6.8, .5, 1.): 303.6, (7., .5, .5): 126.5, (7., .5, 1.): 298.7,
+           (7.2, .5, .5): 114.6, (7.2, .5, 1.): 240.1, (7.5, .5, .5): 107.2, (7.5, .5, 1.): 206.2, (8., .5, .5): 98.5, (8., .5, 1.): 183.0,
+           (7.5, 1., .5): 71.7, (7.5, 1., 1.): 147.0}
+
+
+def _statique(m, r, h, x):
+    """V total de la dalle coupée en x (kN), par les seules CHARGES (C2 = 0) : le sol à gauche de la coupe (σ aux nœuds × leur
+    surface), moins le poids propre et les pieds de gauche — aucun moment, aucune dérivée."""
+    d = r["dalle"]
+    (x0, y0, x1, y1), R = G.boite(m["contour"]), m["cas"][0]["R"]
+    xn = d.x0 + (np.arange(len(d.area)) % d.nnx) * d.a
+    pieds = [G.centre(p)[0] for p in m["plaques"]]
+    return np.array([float((r["champs"][0][0] * d.area)[xn < c].sum()) - m["gamma"] * h * (c - x0) * (y1 - y0) - sum(R[i] for i in range(4) if pieds[i] < c)
+                     for c in x])
+
+
+def _coupe_entiere(el, R):
+    """(le plus grand écart entre la somme des V des bandes d'une coupe entière et la statique, le plus grand V de la statique, là où
+    V se lit) : la dalle partagée en bandes d'environ 0,50 m côte à côte, d'un bord à l'autre."""
+    m, r, _ = moteur(el, R, c2=False)
+    d, h = r["dalle"], el["dalle"]["h"]
+    x0, y0, x1, y1 = G.boite(m["contour"])
+    nb = int(round((y1 - y0) / 0.5))
+    larg = (y1 - y0) / nb
+    m2 = dict(m, bandes=[{"nom": f"T{i}", "debut": (x0, y0 + (i + .5) * larg), "fin": (x1, y0 + (i + .5) * larg), "largeur": larg, "pieds": ()} for i in range(nb)])
+    geo = EF.sur_la_maille(m2, d, EF.geometrie_bandes(m2, h - 0.06)) if hasattr(EF, "sur_la_maille") else EF.geometrie_bandes(m2, h - 0.06)
+    Mn, Vn = EF.champs_noeuds(d, r["deplacements"][0])
+    somme = 0.0
+    for g in geo:
+        muu, _, mun = EF.rot_moments(Mn, g["u"])
+        somme = somme + EF.tranchant(d, Vn, g, mun, EF.integrer_bande(d, muu, g["p0"], g["u"], -larg / 2, larg / 2, g["s"]))
+    x = x0 + (np.arange(d.nx) + 0.5) * d.a                   # (entre deux lignes de nœuds : les surfaces des nœuds de gauche, au complet)
+    z = [(min(p[0] for p in q) - h + 0.06, max(p[0] for p in q) + h - 0.06) for q in m["plaques"]]
+    x = x[np.all([(x <= a) | (x >= b) for a, b in z], axis=0) & (x > x0 + d.a) & (x < x1 - d.a)]
+    st = _statique(m, r, h, x)
+    return float(np.abs(np.interp(x - x0, geo[0]["s"], somme) - st).max()), float(np.abs(st).max())
+
+
+def grue_16():
+    """Près d'un bord libre, la plaque mince (Kirchhoff) laisse passer AU BORD un effort concentré égal au moment de torsion m_sn ;
+    ∫ (vx·ux + vy·uy) ne le voit pas. Dans la dalle il passe sur une couche en exp(−√10·x/h) (Reissner). Équilibre d'une tranche
+    de bande : V = dM/ds + f₁·m_sn(+b/2) − f₂·m_sn(−b/2), f = (1 − e^(−√10·x/h)) / (1 − e^(−√10)), 1 au-delà de h.
+
+    À la main, dalle de 6,60 m, bande de 0,50 m dont le côté est à 0,05 m du bord, h = 0,50 m : f = (1 − e^(−0,316)) / 0,958 = 0,283 :
+    72 % de m_sn passent dans la bande. Contre-vérification : plaque épaisse, V calculé directement (``EPAISSE``)."""
+    for nom, mods, R, avant, epaisse in (
+            ("e_y = 0,6 (appuis à 0,15 m du bord)", [(["grue", "ey"], "0,6"), (["limite"], "4")], (490, 616, 616, 490), "90,9 kN, « Conforme » 86 %", 114.8),
+            ("e_y = 0,7 (appuis à 0,05 m)", [(["grue", "ey"], "0,7"), (["limite"], "4"), (["grue", "dmin"], "0,05")], (440, 553, 553, 440), "84,1 kN, « Conforme » 80 %", 137.2),
+            ("6,7 × 6,7 × 0,90 (appuis à 0,10 m)", [(["dalle", "Lx"], "6,7"), (["dalle", "Ly"], "6,7"), (["dalle", "h"], "0,9"), (["grue", "dmin"], "0,1"), (["limite"], "5")]
+             + [(["armatures", f, s, c], v) for f in ("inf", "sup") for s in "xy" for c, v in (("d", "20"), ("e", "150"))],
+             (0, 0, 1700, 1700), "167,0 kN, « Conforme » 88 %", 325.4)):
+        s, _, _, ef, _ = lu(etat(R, mods))
+        v = max(b["V_d"] for b in ef["bandes"])
+        chk(f"{nom} : V à d = {v:.1f} kN (était {avant} ; plaque épaisse {epaisse:.1f}, à 5 % près), « Non conforme » {s['taux']} %",
+            abs(v / epaisse - 1) < 0.05 and s["statut"] == "Non conforme", (v, epaisse, s["statut"], s["taux"]))
+    pire = {}
+    for (L, h, b), ve in EPAISSE.items():
+        _, _, ef = moteur(carree(L, h, b), (600, 754, 754, 600))
+        pire[L, h, b] = max(x["V_d"] for x in ef["bandes"]) / ve - 1
+    chk(f"14 dalles de 6,60 à 8,00 m, h 0,50 et 1,00, bandes 0,50 et 1,00 : V à d de la plaque épaisse à 5 % près ({100 * min(pire.values()):+.1f} à "
+        f"{100 * max(pire.values()):+.1f} % ; il manquait jusqu'à 43 %)", max(abs(x) for x in pire.values()) < 0.05, pire)
+    # la relation générale 1 : la somme des V d'une coupe entière équilibre la statique
+    ecarts = {}
+    for nom, el, R in (("8 m", carree(8.0), (600, 754, 754, 600)), ("e_y 0,6", carree(8.0, ey=0.6), (490, 616, 616, 490)), ("e_y 0,7", carree(8.0, ey=0.7), (440, 553, 553, 440)),
+                       ("6,7 × 0,9", carree(6.7, 0.9), (0, 0, 1700, 1700)), ("6,6", carree(6.6), (600, 754, 754, 600))):
+        e, ref = _coupe_entiere(el, R)
+        ecarts[nom] = e / ref
+    chk(f"la somme des V d'une coupe entière (bandes côte à côte, d'un bord à l'autre) équilibre les charges à 1 % près, partout où V se lit : "
+        f"au pire {100 * max(ecarts.values()):.2f} % (il manquait 7 à 84 %)", max(ecarts.values()) < 0.01, ecarts)
+    # la relation générale 2 : approcher un pied du bord ne fait jamais baisser V à d
+    baisses = {}
+    for h in (0.4, 0.5, 1.0):
+        for b in (0.5, 1.0):
+            v = [max(v_metre(x) for x in moteur(carree(8.0, h, b, ey=round(ey, 2)), (400, 500, 500, 400))[2]["bandes"]) for ey in np.arange(0.0, 0.751, 0.125)]
+            baisses[h, b] = min(y / x - 1 for x, y in zip(v, v[1:]))
+    chk(f"un pied qui s'approche du bord, de 0,75 m à rien, h de 0,40 à 1,00 m : V à d ne baisse jamais (au pire {100 * min(baisses.values()):+.1f} %) et passe "
+        "sans saut d'une écriture à l'autre", min(baisses.values()) > -0.005, baisses)
+    f = EF.torsion_passee(np.array([0.0, 0.05, 0.25, 0.4999, 0.5, 2.0]), 0.5)
+    chk("f = 0 au bord ; 0,283 à 0,05 m ; 0,829 à 0,25 m ; 1 à h et au-delà (V de l'annexe A, inchangé), sans saut",
+        [round(float(x), 3) for x in f] == [0.0, 0.283, 0.829, 1.0, 1.0, 1.0] and f[3] > 0.9999, list(f))
+
+
+# ------------------------------------------------------------------ GRUE-12 : le béton sous la bande
+def encoche(fond, bas=None, x1=2.0, x2=6.0):
+    """Une dalle de 8 × 8 m entaillée en haut de x1 à x2 jusqu'à y = ``fond`` (et en bas jusqu'à ``bas``)."""
+    s = [[0.0, 8.0], [x1, 8.0], [x1, fond], [x2, fond], [x2, 8.0], [8.0, 8.0], [8.0, 0.0]]
+    if bas is not None:
+        s += [[x2, 0.0], [x2, bas], [x1, bas], [x1, 0.0]]
+    return s + [[0.0, 0.0]]
+
+
+def grue_12():
+    """La largeur qui résiste est celle du béton (EN 1992-1-1 § 6.2.2).
+
+    À la main, dalle de 6,60 m, pieds à 0,30 m du bord, bandes de 1,00 m : 0,30 + 0,50 = 0,80 m de béton. V à d = 305 kN (plaque
+    épaisse 309) ÷ 0,80 = 382 kN/m ; τ = 382·10³ ÷ (0,75 × 500 × 1000) = 1,02 N/mm² pour τ_adm = 0,016 × 37 ÷ 1,05 = 0,564 : 181 %.
+    Encoche dont le fond passe à 0,05 m de l'axe de BX1 : 0,25 + 0,05 = 0,30 m de béton sous 0,50 ; M⁻ = −62,5 kN·m ÷ 0,30 = 208
+    kN·m/m (contre-vérification : 209 ; le module divisait 50,8 par 0,50 : 102)."""
+    taux = {}
+    for b in ("1", "0.5"):
+        for L in ("8", "7", "6,8", "6,6"):
+            s, el, calc, ef, fer = lu(etat((600, 754, 754, 600), [(["dalle", "Lx"], L), (["dalle", "Ly"], L), (["bandes", "largeur"], b), (["limite"], "4"), (["grue", "dmin"], "0,05")]))
+            taux[b, L] = (s["taux"], s["statut"], max(v_metre(x) for x in ef["bandes"]))
+    ordre = [[taux[b, L][2] for L in ("8", "7", "6,8", "6,6")] for b in ("1", "0.5")]
+    chk("dalle de 8,0 ; 7,0 ; 6,8 ; 6,6 m : V par mètre de béton ne baisse jamais, bandes de 1,00 m (" + " ; ".join(f"{x:.0f}" for x in ordre[0]) + " kN/m ; était 184, 218, "
+        "205, 182) et de 0,50 m (" + " ; ".join(f"{x:.0f}" for x in ordre[1]) + ")", all(y > x for o in ordre for x, y in zip(o, o[1:])), ordre)
+    chk("… « Non conforme » à 7,0 ; 6,8 et 6,6 m avec les deux largeurs (bandes de 1,00 m : 140, 159, 181 % ; était 103, « Conforme, attention » 97 et « Conforme » 89 %)",
+        [taux["1", L][0] for L in ("7", "6,8", "6,6")] == [140, 159, 181] and all(taux[b, L][1] == "Non conforme" for b in ("1", "0.5") for L in ("7", "6,8", "6,6")), taux)
+    # la même largeur partout : les efforts, la section du moteur Dalles, les barres ; rien hors du contour
+    e = etat((600, 754, 754, 600), [(["dalle", "Lx"], "6,6"), (["dalle", "Ly"], "6,6"), (["bandes", "largeur"], "1"), (["limite"], "4"), (["grue", "dmin"], "0,05")])
+    s, el, calc, ef, fer = lu(e)
+    rb = [r for r in fer["renforts"] if r["type"] == "bande"]
+    dedans = all(-1e-6 <= x <= 6.6 + 1e-6 and -1e-6 <= y <= 6.6 + 1e-6 for r in rb for x, y in r["coins"])
+    chk("dalle de 6,6 m : 0,80 m de béton partout — V à d ÷ 0,80, la section du moteur Dalles (b = 80 cm), les barres — et les renforts R1 à R4 dans la dalle",
+        rb and dedans and {round(r["largeur"], 6) for r in rb} == {0.8} and {x["b"] for x in fer["sections"]} == {80}
+        and all(abs(t["v"] - t["V"] / 0.8) < 1e-9 for t in fer["tranchant"].values()), ([(r["rep"], r["largeur"], r["coins"]) for r in rb], [x["b"] for x in fer["sections"]]))
+    chk("… « V à d = 305,4 kN sur 0,80 m » sur la carte, « béton sous la bande » dans la fenêtre ; une bande entière dans la dalle : rien de plus",
+        "V à d = 305,4 kN sur 0,80 m" in txt(s["html"]) and "béton sous la bande : BX1, BX2, BY1 et BY2 0,80 m" in txt(s["volets"])
+        and SA.beton_txt(moteur(carree(8.0), (600, 754, 754, 600))[2]) == "", txt(s["volets"])[:300])
+    # une encoche au ras des pieds : M par mètre de béton, une section par largeur
+    e = etat((560, 704, 704, 560), [(["limite"], "4")])
+    M._f(e)["dalle"].update(forme="contour", sommets=encoche(7.05))
+    s, el, calc, ef, fer = lu(M.normaliser(e))
+    bx1 = ef["bandes"][0]
+    secs = [(x["b"], x["lues"], round(x["faces"]["sup"]["M"], 1)) for x in fer["sections"] if x["bande"] == "BX1"]
+    chk(f"encoche au ras des pieds : M⁻ de BX1 = {bx1['m_moins']:.0f} kN·m par mètre de béton (était −102 ; contre-vérification 209), sur 0,30 m ; la section de M⁻ "
+        "fait 30 cm, celle de M⁺ et de V à d 50 cm", abs(-bx1["m_moins"] / 209 - 1) < 0.05 and [x[0] for x in secs] == [50, 30] and "sup" in secs[1][1]
+        and abs(secs[1][2] + bx1["M_moins"]) < 0.2, (bx1["m_moins"], secs))
+    hors = [r["rep"] for r in fer["renforts"] if r["type"] == "bande" and not all(G.dans_polygone(x + (bx - x) * 1e-6, y + (by - y) * 1e-6, calc["modele"]["contour"])
+                                                                                 for x, y in r["coins"] for bx, by in [G.centre(r["coins"])])]
+    chk("… et aucun coin de renfort de bande hors de la dalle", not hors, hors)
+
+
+# ------------------------------------------------------------------ GRUE-07 : les bords obliques
+def tournee(ang, Lx=8.0, Ly=7.4, a=5.0, ex=0.3, ey=-0.2, h=0.5, b=None, bande=0.5):
+    """Une dalle rectangulaire et son châssis, tournés ensemble de ``ang`` degrés (saisie en contour ; 0 : le rectangle)."""
+    el = PR.nouveau()
+    el["dalle"].update(Lx=Lx, Ly=Ly, h=h)
+    el["grue"].update(a=a, b=b or a, ex=ex, ey=ey, beta=float(ang), dmin=0.01)
+    el["bandes"]["largeur"] = bande
+    if ang:
+        som = G.tourner(0, 0, [(0, 0), (Lx, 0), (Lx, Ly), (0, Ly)], ang)
+        xs, ys = zip(*som)
+        c = G.tourner(0, 0, [(Lx / 2 + ex, Ly / 2 + ey)], ang)[0]
+        el["dalle"].update(forme="contour", sommets=[[round(x, 3), round(y, 3)] for x, y in som])
+        el["grue"].update(ex=c[0] - (min(xs) + max(xs)) / 2, ey=c[1] - (min(ys) + max(ys)) / 2)
+    return el
+
+
+def grue_07():
+    """Tourner la dalle avec son châssis ne change rien à ses efforts. Contre-vérification (élément BFS, 12 positions × 3 k) : V à d
+    des quatre bandes de 85,5 à 88,5 kN, et au plus 60,9 kN à moins de 0,60 m d'un bord — les 160 kN lus à 0,15 m du bord étaient
+    faux (dérivées troisièmes sur un bord maillé en escalier) ; admis : 0,564 × 0,75 × 0,50 × 0,50 × 10³ = 105,7 kN."""
+    res = {}
+    for ang in (0, 10, 30, 45):
+        e = etat((350, 440, 440, 350), [(["limite"], "2")], [(150, 150, 700, 400)])
+        t = tournee(ang)
+        M._f(e)["dalle"].update(t["dalle"])
+        M._f(e)["grue"].update(t["grue"])
+        s, _, _, ef, _ = lu(M.normaliser(e))
+        res[ang] = (s["statut"], s["taux"], {b["nom"]: b["V_d"] for b in ef["bandes"]}, max(b["M_plus"] for b in ef["bandes"]))
+    ecart = max(abs(res[a][2][n] / res[0][2][n] - 1) for a in (10, 30, 45) for n in res[0][2])
+    chk(f"la même fondation tournée de 10, 30 et 45° : V à d de chaque bande à 5 % près de la dalle droite (au pire {100 * ecart:.1f} % ; était 160,1 kN au lieu de 80,3), "
+        f"« Conforme » à {', '.join(str(res[a][1]) for a in (0, 10, 30, 45))} % (était « Non conforme » 151 % à 45°)",
+        ecart < 0.05 and all(res[a][0] == "Conforme" and abs(res[a][1] - 77) <= 2 for a in res) and all(abs(res[a][3] / res[0][3] - 1) < 0.05 for a in res), res)
+    pire = {}
+    for ang, Lx, Ly, a, h, R in ((17, 7.7, 7.9, 5.0, 0.4, (500, 300, 600, 200)), (20, 5.5, 7.0, 3.8, 0.6, (300, 600, 200, 500)), (45, 7.1, 6.9, 5.0, 0.4, (400, 150, 700, 300)),
+                                 (58, 9.9, 8.5, 6.0, 0.5, (300, 500, 650, 250)), (80, 6.4, 6.6, 4.5, 0.8, (600, 200, 450, 350))):
+        d0 = moteur(tournee(0, Lx, Ly, a, h=h), R, k=10.0)[2]["bandes"]
+        dt = moteur(tournee(ang, Lx, Ly, a, h=h), R, k=10.0)[2]["bandes"]
+        pire[ang] = max(v_metre(b) for b in dt) / max(v_metre(b) for b in d0) - 1
+    chk(f"cinq autres dalles tournées de 17 à 80° (des appuis à 0,30 m d'un bord oblique) : V à d à 8 % près de la dalle droite ({100 * min(pire.values()):+.1f} à {100 * max(pire.values()):+.1f} % ; "
+        "l'audit : 27 dalles sur 60 à plus de 5 %, jusqu'à + 133 %)", max(abs(x) for x in pire.values()) < 0.08, pire)
+    # un pied à 0,05 ou 0,15 m d'un bord oblique : l'effort du bord ET le bord en escalier ; V s'y tire des moments
+    pire = {}
+    for k in (dict(ang=45, Lx=7.26, Ly=7.4, a=5.06, b=6.35, ex=-0.35, ey=0.225, h=0.6, bande=1.0, R=(900, 100, 500, 100)),
+              dict(ang=45, Lx=7.93, Ly=5.73, a=5.43, b=4.68, ex=-0.2, ey=-0.225, h=0.5, bande=0.5, R=(900, 300, 900, 100)),
+              dict(ang=30, Lx=7.73, Ly=7.83, a=6.58, b=6.23, ex=0.175, ey=-0.25, h=0.6, bande=0.5, R=(300, 900, 300, 300))):
+        ang, R = k.pop("ang"), k.pop("R")
+        d0, dt = (moteur(tournee(x, **k), R, k=5.0)[2]["bandes"] for x in (0, ang))
+        pire[k["Lx"]] = max(v_metre(b) for b in dt) / max(v_metre(b) for b in d0) - 1
+    chk(f"trois dalles dont un pied est à 0,05 ou 0,15 m d'un bord oblique : à 10 % près de la dalle droite ({100 * min(pire.values()):+.1f} à "
+        f"{100 * max(pire.values()):+.1f} % ; sans les moments, + 20 à + 30 %)", max(abs(x) for x in pire.values()) < 0.10, pire)
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07}
+
+
+# ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
+MUTATIONS = [
+    ("GRUE-11", "saf/fondation_grue/efforts.py", '    return [G.nu_charge(p, modele.get("beta", 0.0)) for p in modele["plaques"]]', '    return modele["plaques"]',
+     "V lu depuis la pointe d'une platine à 45°"),
+    ("GRUE-16", "saf/fondation_grue/efforts.py", '    Vi = (Vi - (1.0 - g["f1"]) * m1 + (1.0 - g["f2"]) * m2) * g["echelle"]', '    Vi = Vi * g["echelle"]',
+     "l'effort concentré au bord libre oublié"),
+    ("GRUE-16", "saf/fondation_grue/efforts.py", "    return np.minimum(1.0, (1.0 - np.exp(-RACINE_10 * np.maximum(x, 0.0) / h)) / (1.0 - math.exp(-RACINE_10)))",
+     "    return np.where(x > 0, 1.0, 0.0)", "la couche de bord d'une plaque épaisse oubliée"),
+    ("GRUE-12", "saf/fondation_grue/armatures.py", '        largeur = bd["b_V_d"] if bd["b_V_d"] is not None else float(bd["beton"][bd["porte"]].min())', '        largeur = bd["largeur"]',
+     "V divisé par la largeur entière d'une bande qui déborde"),
+    ("GRUE-12", "saf/fondation_grue/efforts.py", '    return np.where(rb["porte"], rb[cle] / np.maximum(rb["beton"], 1e-9), 0.0)', '    return rb[cle] / rb["largeur"]',
+     "M divisé par la largeur entière d'une bande qui déborde"),
+    ("GRUE-12", "saf/fondation_grue/armatures.py", '                r = bande_dans_dalle(r, par_nom[r["bande"]], contour)\n', '                r = dict(r, largeur=ef["largeur"])\n',
+     "les renforts posés hors du béton"),
+    ("GRUE-07", "saf/fondation_grue/efforts.py", "            part = np.clip((PRES_OBLIQUE[1] - loin / a) / (PRES_OBLIQUE[1] - PRES_OBLIQUE[0]), 0.0, 1.0)", "            part = np.zeros(len(s))",
+     "V tiré des dérivées troisièmes sur un bord oblique"),
+    ("GRUE-07", "saf/fondation_grue/efforts.py", "                    bouts[i] = max(0.0, min(BOUT * a, nu))", "                    bouts[i] = 0.0", "V lu au bout d'une bande, sur un bord oblique"),
+]
+
+
+def muter(ident, fichier, ancien, nouveau, dossier):
+    """La section ``ident`` rejouée sur l'arbre miroir ``dossier`` où ``ancien`` est remplacé : (texte trouvé, code de sortie)."""
+    cible = os.path.join(dossier, fichier)
+    src = open(cible, encoding="utf-8").read()
+    if src.count(ancien) != 1:
+        return False, None
+    open(cible, "w", encoding="utf-8").write(src.replace(ancien, nouveau))
+    p = subprocess.run([sys.executable, os.path.abspath(__file__), ident, "--racine", dossier], capture_output=True, text=True, cwd=RACINE,
+                       env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    open(cible, "w", encoding="utf-8").write(src)
+    return True, p.returncode
+
+
+def mutations():
+    """Chaque correction retirée, l'une après l'autre, dans une copie du dépôt."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for x in sorted(os.listdir(RACINE)):
+            if x in ("saf", "api_web"):
+                shutil.copytree(os.path.join(RACINE, x), os.path.join(tmp, x), ignore=shutil.ignore_patterns("__pycache__"))
+            elif not x.startswith("."):
+                os.symlink(os.path.join(RACINE, x), os.path.join(tmp, x))
+        for ident, fichier, ancien, nouveau, nom in MUTATIONS:
+            if section(ident) if FILTRE else True:
+                trouve, code = muter(ident, fichier, ancien, nouveau, tmp)
+                chk(f"{ident} · mutation « {nom} » ({fichier}) : sa section rougit", trouve and code == 1, "texte absent ou répété" if not trouve else f"code {code}")
+
+
+def main():
+    if "--mutations" in ARGS:
+        mutations()
+    else:
+        for ident, f in SECTIONS.items():
+            if section(ident):
+                f()
+    print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+    for nom, info in KO:
+        print("   -", nom[:200], "|", str(info)[:400])
+    return 1 if KO else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

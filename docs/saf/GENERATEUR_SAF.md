@@ -50,7 +50,8 @@ Depuis le lot 5, le module est une **vérification complémentaire de SCIA, par 
 | `site/web/css/modules/saf.css` | la feuille du module |
 
 Le moteur n'utilise que la bibliothèque standard et numpy (pas de scipy : le navigateur ne l'a pas). Le calcul de
-référence indépendant, avec scipy, est `tests/fondation_grue_ref.py` (l'annexe A du cahier des charges, à l'identique).
+référence indépendant, avec scipy, est `tests/fondation_grue_ref.py` (l'annexe A du cahier des charges, avec les corrections
+du second audit : § 14).
 
 ## 3. Le calcul
 
@@ -140,14 +141,15 @@ Mêmes fonctions aux trois formats (PC, tablette, téléphone) ; au doigt, chaqu
 
 | Suite | Ce qu'elle prouve |
 |---|---|
-| `tests/fondation_grue_ref.py` | le calcul de référence de l'annexe A, joué tel quel : sa sortie est celle du cahier des charges (seules les durées changent) |
+| `tests/fondation_grue_ref.py` | le calcul de référence de l'annexe A, corrigé par le second audit (§ 14) : sa sortie reste celle du cahier des charges, sauf les lignes « plots coulés en place » |
 | `tests/test_saf_grue_moteur.py` | T1 à T13, le moteur face au calcul de référence cas par cas, la pureté (aucun scipy chargé), des mutations |
 | `tests/test_saf_grue_export.py` | S1 (non-régression du fichier du bureau), S1b (plots), les règles d'écriture, les options, B1 à B5 côté moteur, la bibliothèque (Python face au moteur d'origine joué par node, sur les 21 châssis, et son propre test), des mutations |
 | `tests/test_api_web_saf.py` | l'écran : la saisie et ses refus, la colonne de droite égale au moteur, le plan et ses gestes, B1 à B5 à l'écran, Proposer appliqué et Annuler, le lien sol, le carnet, S0 (le SAF à l'octet du moteur), U1 à U11, T18, les étapes, le collage, E1 à E4 à l'écran (lot 5), des mutations |
-| `tests/test_saf_grue_efforts.py` | T14, T15, les règles des efforts (sans torsion), la parité avec le calcul de référence (6 cas), des mutations |
+| `tests/test_saf_grue_efforts.py` | T14, T15, les règles des efforts (sans torsion), la parité avec le calcul de référence (10 cas), des mutations |
 | `tests/test_saf_grue_armatures.py` | lot 5 : T19 (la sortie de l'annexe A, 8 cas), A1 à A4, E1 à E4 côté moteur, la parité avec `principe_armatures` (scipy), A2 (le sol jamais recalculé), la pureté, des mutations |
 | `tests/test_saf_grue_note.py` | lot 5 : NC1 à NC8, A3 dans la note, la taille du texte des dessins, les données, des mutations |
 | `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 12) : une section par constat corrigé, l'ancien et le nouveau résultat dans l'intitulé, sur un cas chiffré |
+| `tests/test_audit2_saf.py` | le second audit (24/12/2026, § 14) : une section par constat — le recalcul à la main, l'état du constat avant et après, la relation générale balayée — et ses mutations (`--mutations`) |
 | harnais, filtre « saf » | dans le vrai navigateur, aux trois formats : la page égale au moteur du dépôt après chaque pas, les gestes mesurés (souris et doigt), la carte peinte, Proposer, le SAF et la note téléchargés (les étapes cochées), les notes SCIA jointes, la carte Armatures, le collage d'Excel, Reprendre, les grues enregistrées, le contour, 44 px au doigt |
 
 Les essais S2 à S7 se font dans SCIA, par le bureau ; leurs fichiers SAF sont produits par le module lui-même.
@@ -161,8 +163,8 @@ Les essais S2 à S7 se font dans SCIA, par le bureau ; leurs fichiers SAF sont p
   trait noir sur la légende et en ligne noire sur le plan ; l'unité des contraintes de sol (kg/cm² par défaut) partout.
 - **Les efforts** (`efforts.py`) se LISENT dans les solutions de la contrainte de contact (aucun calcul de plus) : moments
   aux coins moyennés aux nœuds, V au centre moyenné ; M(s) et V(s) intégrés sur la largeur EXACTE de chaque bande (bords
-  interpolés, pas maille / 4), en enveloppe des cas et des k cochés ; V à d du bord des zones chargées (surface d'appui,
-  carré de diffusion, plot coulé), d étant celui du moteur poutre ; moments de calcul m ± |mxy| au centre des éléments ;
+  interpolés, pas maille / 4), en enveloppe des cas et des k cochés ; V à d du nu des zones chargées (surface d'appui,
+  carré de diffusion, plot coulé ; platine tournée, effort près d'un bord : § 14), d étant celui du moteur poutre ; moments de calcul m ± |mxy| au centre des éléments ;
   zones de renfort prolongées jusqu'au bord quand la lisière restante est plus étroite qu'une bande.
 - **Le ferraillage** (`ferraillage.py`) appelle `beton.poutre.moteur.verifier` sans le modifier (une bande = une poutre
   b × h, h + plot au droit d'un plot coulé en face inférieure ; le treillis et les renforts locaux par mètre). Treillis
@@ -286,7 +288,7 @@ Le cahier des charges version 4 est le seul du lot 5 (il remplace les versions 1
 **Points signalés (choix faits seul, cahier « prends la solution la plus simple qui respecte le document »)**
 
 1. L'écran du module est celui du site (établi compact), pas un écran Streamlit : l'audit du § 3 a été fait sur lui.
-2. V à d se lit à d = h − 6 cm des zones chargées (l'annexe A) ; le moteur Dalles, lui, calcule d = 43 cm (Ø12, enrobage
+2. V à d se lit à d = h − 6 cm du nu des zones chargées (l'annexe A ; le nu d'une platine à 45° : § 14) ; le moteur Dalles, lui, calcule d = 43 cm (Ø12, enrobage
    5 cm) pour la flexion : les deux valeurs coexistent, chacune là où le cahier la met.
 3. Les champs γs, jeu et arrondi (options du moteur poutre) sont retirés : le moteur Dalles prend ses valeurs par défaut
    (γs = 1,5 ; jeu 1 cm ; arrondi 0,5 cm). h est passé au moteur arrondi au cm inférieur (d plus petit : côté sécurité).
@@ -341,8 +343,8 @@ Demande du propriétaire : « une note de calcul au droit des bandes, aux appuis
 les renforts inférieurs et supérieurs. Le principe d'armatures (§ 10) calculait déjà les renforts ; le lot 6 les ÉCRIT.
 
 - **La section de calcul de chaque bande** (`saf/fondation_grue/sections.py`) : le moteur du module Dalles
-  (`beton/dalle/moteur.verifier`, sans le modifier) calcule la bande comme UNE section b × h (b = 50 ou 100 cm, h au cm
-  inférieur), avec ce que le principe y pose : le treillis de chaque face et le renfort qui gouverne (« n barres » dans la
+  (`beton/dalle/moteur.verifier`, sans le modifier) calcule la bande comme UNE section b × h (b = 50 ou 100 cm, ou la largeur
+  de béton d'une bande qui déborde de la dalle : § 14 ; h au cm inférieur), avec ce que le principe y pose : le treillis de chaque face et le renfort qui gouverne (« n barres » dans la
   bande, à l'axe du treillis de sa direction) ; ses moments M⁺ (celui du renfort, le plus fort de son tronçon) et M⁻ (le
   plus fort de la bande, ou celui de son renfort) pris ENSEMBLE — ils ne sont pas au même endroit de la bande : côté
   sécurité —, V à d. Ses vérifications : la hauteur, les deux faces de la direction de la bande, τ.
@@ -519,3 +521,54 @@ Contrôles : `tests/test_saisies_beton.py` (la SAF, les milliers des notes) et l
 Ce qui reste au registre des textes de dessin (corpus complet du 23/12/2026) : 2 entrées, dans une note
 (« hors plan ») — « BX1 » et « BY2 » cachés sur le plan de la page 2 d'un contour à trois sommets ; à l'étape 5, avec les
 dessins.
+
+## 14. Second audit (24/12/2026)
+
+Un second audit indépendant a recalculé le module depuis la norme ; un autre a contre-vérifié chaque constat, avec deux
+calculs à lui : une plaque mince (élément de Bogner-Fox-Schmit) et une plaque ÉPAISSE (Reissner-Mindlin, où V est calculé
+directement). Ce qui est corrigé est figé par `tests/test_audit2_saf.py`, une section par identifiant. **Les notes déjà faites
+sont à recalculer quand elles ont : une platine à 45° sans plot (16 des 19 châssis à platine connue), un pied à moins de h d'un
+bord de la dalle, un contour à bords obliques, des plots coulés en place.**
+
+**L'effort tranchant (GRUE-11, 16, 12 et 07)**
+
+- **Le nu d'où se compte d** (GRUE-11, `geometrie.nu_charge` ; EN 1992-1-1 § 6.2.1(8)). Une surface d'appui dont les côtés
+  sont parallèles aux bandes : ses côtés. Sinon — une platine à 45°, un octogone, un cercle en 48 côtés — le CARRÉ DE MÊME
+  AIRE, au même centre, côtés parallèles au châssis : la règle déjà prise pour la platine ronde. Avant, V se lisait depuis la
+  pointe de la platine, 6 à 12 cm trop loin. Une seule fonction, lue par le calcul, l'aide « Dans SCIA », le dessin de V(s) et la
+  note (« … du nu des zones chargées (surface d'appui : son carré de même aire, 0,482 m de côté) »).
+  *Effet* : dalle 8 × 8 × 0,50, platine 0,50 × 0,50, réactions 665/836/836/665 : à 45°, V à d 97,2 → 110,2 kN, « Conforme » 92 % →
+  « Non conforme » 104 %, comme à 0°. 132 HC (0,58 × 0,40 à 45°), dalle de 6,6 m : 98,2 → 112,9 kN, 93 → 107 %. Les 19 châssis à
+  platine connue : + 6 à + 14,5 % sur 17, rien sur 2.
+- **Près d'un bord libre** (GRUE-16, `efforts.tranchant`). La plaque mince laisse passer AU BORD un effort concentré, égal au
+  moment de torsion m_sn ; l'intégrale de v_x, v_y sur la bande ne le voit pas. Dans la dalle, il passe sur une couche de
+  l'ordre de h/2 (plaque épaisse : m_sn s'annule au bord en exp(−√10·x/h)). Désormais :
+
+      V(s) = ∫ (v_x·u_x + v_y·u_y) dt − (1 − f₁)·m_sn(+b/2) + (1 − f₂)·m_sn(−b/2)
+           = [M(s + δ) − M(s − δ)] ÷ 2δ + f₁·m_sn(+b/2) − f₂·m_sn(−b/2)
+      f = (1 − e^(−√10·x/h)) ÷ (1 − e^(−√10)), 1 au-delà de h ; x : du côté de la bande au bord libre ; f = 0 hors de la dalle
+
+  Les deux lignes sont le même effort (l'équilibre d'une tranche de bande, δ = une maille). *Effet* : appuis à 0,15 m du bord
+  (e_y = 0,6) : 90,9 → 113,5 kN, « Conforme » 86 % → « Non conforme » 107 % ; à 0,05 m : 84,1 → 134,5 kN, 80 → 127 % ; dalle
+  6,7 × 6,7 × 0,90, appuis à 0,10 m : 167,0 → 317,6 kN, 88 → 167 %. Contre la plaque épaisse, 17 dalles : − 2,4 à + 3,0 % (avant :
+  jusqu'à − 49 %). La somme des V d'une coupe entière équilibre les charges à 0,3 % près (avant : il manquait 7 à 84 %).
+- **La même formule partout, et T14 ne bouge pas.** Le cahier ne donne aucune tolérance à T14 ; la suite le fige au dixième.
+  Tirer V des moments PARTOUT aurait déplacé T14 de + 1,1 à + 2,5 % (94,0 → 96,2 kN ; 172,8 → 177,2 en bandes de 1,00 m) — une
+  différence de calcul, pas de statique : loin des bords, V de l'annexe A est à + 0,4 % de la plaque épaisse, V tiré des moments
+  à + 2 %. Le module garde donc l'intégrale de l'annexe A (première ligne) quand les bords suivent la grille : à h ou plus d'un
+  bord, f = 1 et V est inchangé au chiffre près (T14, T19 sans plot coulé, la dalle type) ; plus près, seuls les deux termes de
+  bord s'ajoutent, sans saut (un pied qui s'approche d'un bord ne fait jamais baisser V à d).
+- **Les bords obliques** (GRUE-07). Un bord oblique est maillé en escalier ; les dérivées troisièmes de w n'y convergent pas et
+  V « à d », lu jusqu'au bord, y prenait n'importe quelle valeur. V s'y tire des moments (seconde ligne) à moins d'une demi-maille
+  d'un bord oblique, de l'intégrale au-delà d'une maille et demie, sans saut ; au bout d'une bande sur un bord oblique, il descend
+  en ligne droite à 0, sa valeur au bord libre, sur deux mailles. *Effet* : la dalle 8,0 × 7,4 du constat, tournée de 45° avec son
+  châssis : 160,1 → 82,3 kN dans BY1 (80,3 droite), « Non conforme » 151 % → « Conforme » 79 % (77 % droite). Dalles tournées au
+  hasard : V à d à 5 % près de la dalle droite dans 118 cas sur 120, 7,9 % au plus (avant : 33 sur 60). *Ce qui reste* : un pied à
+  5 à 15 cm d'un bord oblique, − 10 à + 18 % à la maille de 0,20 m (0,10 m : la moitié) ; la distance mini l'annonce.
+- **Le béton sous la bande** (GRUE-12, `efforts.beton_de_bande` ; EN 1992-1-1 § 6.2.2). M et V par mètre sont divisés par la
+  largeur de BÉTON sous la bande à l'abscisse lue, la même partout : le principe, la section du moteur Dalles, le nombre de
+  barres. Un renfort de bande s'arrête au contour (`armatures.bande_dans_dalle`). Quand M⁺, M⁻ et V à d se lisent sur des
+  largeurs différentes (une encoche), la bande a une section de calcul par largeur. *Effet*, bandes de 1,00 m, dalle de 7,0 ;
+  6,8 ; 6,6 m : 103, 97, 89 % → 140, 159, 181 % (« Non conforme » trois fois) ; bandes de 0,50 m : 108, 112, 113 → 120, 145, 197 %.
+  Encoche au ras des pieds : M⁻ de BX1, 102 → 208 kN·m par mètre de béton. L'écran et la note ne le disent que quand une bande
+  déborde : « V à d = 305,4 kN sur 0,80 m », « béton sous la bande : BX1 et BX2 0,80 m ».

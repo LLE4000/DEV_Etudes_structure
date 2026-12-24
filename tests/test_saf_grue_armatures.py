@@ -689,7 +689,7 @@ MUTATIONS = [
     ("armatures.py", '''    nv = ["le poinçonnement"] + (["le ferraillage des plots coulés en place"] if coule else [])''',
      '''    nv = ["le poinçonnement"]''', "le ferraillage des plots coulés dit vérifié"),
     ("armatures.py", '''    if h_plafond(el) > H_MAX_MOTEUR:''', '''    if False:''', "une dalle de plus de 1,00 m passée au moteur Dalles"),
-    ("armatures.py", '''        v = V / bd["largeur"]''', '''        v = V''', "l'effort tranchant de la bande entière pris pour un mètre"),
+    ("armatures.py", '''        v = V / largeur''', '''        v = V''', "l'effort tranchant de la bande entière pris pour un mètre"),
     ("scia.py", '''    echelle = {"inf_x": ech(r["bx_m"]), "inf_y": ech(r["by_m"]), "sup_x": ech(r["mx"]), "sup_y": ech(r["my"])}''',
      '''    echelle = {"inf_x": ech(r["bx_m"]), "inf_y": ech(r["by_m"]), "sup_x": ech(r["bx_m"]), "sup_y": ech(r["by_m"])}''',
      "le haut recalé sur les bandes au lieu de la carte"),
@@ -744,7 +744,7 @@ MUTATIONS = [
     ("sections.py", '''    if hc != h:''', '''    if False:''', "A_s,min de la section au cm inférieur"),
     ("sections.py", '''    return pose_pm(r) * fer["res"]["mRd"][cs] / fer["res"]["As"][cs]''', '''    return r["As_tr"] * fer["res"]["mRd"][cs] / fer["res"]["As"][cs]''',
      "la couverture sans le renfort"),
-    ("sections.py", '''        e_ = ech.get(f"sup_{AR.axe_bande(bd)}", 1.0)''', '''        e_ = 1.0''', "M⁻ de la section sans le rapport SCIA"),
+    ("sections.py", ''' if face == "inf" else ech.get(f"sup_{AR.axe_bande(bd)}", 1.0)''', ''' if face == "inf" else 1.0''', "M⁻ de la section sans le rapport SCIA"),
     ("armatures.py", '''    alertes += SB.alerte(out["sections"])''', '''    pass''', "le principe sans les alertes de la section"),
 ]
 TEMOIN = ("armatures.py", "CLES = (", "CLES = (")

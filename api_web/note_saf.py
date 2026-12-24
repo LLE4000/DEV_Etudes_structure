@@ -827,7 +827,8 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
     leg = _figure_en_pt(DE.legende(largeur), "Efforts : légende", largeur)
     rapport = any(abs(ech.get(c, 1.0) - 1.0) > 1e-9 for c in ech)
     intro = [("pr", f"Enveloppe de tous les cas et des k cochés « SCIA » ({' ; '.join(C.nb(k) for k in ef['ks'])} MN/m³), intégrée sur la largeur de "
-                    f"chaque bande ({_n(ef['largeur'])} m), sans torsion ; V se lit à d = h − 6 cm = {_n(ef['d_v'])} m du bord des zones chargées."
+                    f"chaque bande ({_n(ef['largeur'])} m" + (f" ; béton sous {_texte(SA.beton_txt(ef))}" if SA.beton_txt(ef) else "")
+                    + f"), sans torsion ; V se lit à {_texte(SA.lecture_v(ef))}."
                     + (" Les moments sont ceux du calcul × le rapport SCIA ÷ calcul de leur face." if rapport else "")
                     + (f" Treillis non vérifié ({fer['hors_domaine']}) : pas de trait m_Rd." if fer.get("hors_domaine") else "")), ("fig", leg, None)]
     for i, b in enumerate(ef["bandes"]):
@@ -842,10 +843,10 @@ def page_efforts(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Plan
     cols = [("BANDE", w[0], "left"), ("GRANDEUR", w[1], "left"), ("VALEUR", w[2], "right"), ("PAR MÈTRE", w[3], "right"), ("CAS · k", largeur - sum(w), "left")]
     lignes = []
     for b in ef["bandes"]:
-        for nom, cle, unite, cas in (("M+", "M_plus", "kN·m", "cas_M_plus"), ("M−", "M_moins", "kN·m", "cas_M_moins"), ("V à d", "V_d", "kN", "cas_V_d")):
-            v = b[cle]
+        for nom, v, vm, unite, cas in (("M+", b["M_plus"], b["m_plus"], "kN·m", "cas_M_plus"), ("M−", b["M_moins"], b["m_moins"], "kN·m", "cas_M_moins"),
+                                       ("V à d", b["V_d"], b["V_d"] / b["b_V_d"] if b["V_d"] is not None else None, "kN", "cas_V_d")):
             lignes.append([("lab", b["nom"], nom == "M+"), ("lab", nom), ("num", f"{_n(v, 1)} {unite}" if v is not None else "ne se lit pas"),
-                           ("num", f"{_n(v / b['largeur'], 1)} {unite}/m" if v is not None else "—"), ("lab", _cas_k(b[cas]))])
+                           ("num", f"{_n(vm, 1)} {unite}/m" if vm is not None else "—"), ("lab", _cas_k(b[cas]))])
     verifs.append({"titre": "Tableau des bandes (T14 : le cas et le k de chaque valeur)", "items": [
         ("pr", "Valeurs calculées, hors des plots coulés en place (au nu du plot)."), ("tab", cols, lignes)], "verdicts": []})
     items = []
@@ -911,7 +912,7 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
         if g["hauteur"] is not None:
             ver(f"Hauteur de béton {g['nom']} : {_texte(SA.ligne_hauteur(g['hauteur']))} ({C.pct(g['hauteur']['taux'])} %)",
                 "ok" if g["hauteur"]["etat"] == "ok" else "ko")
-        txt, taux, niv, mot = SA.ligne_tranchant(g["tranchant"])
+        txt, taux, niv, mot = SA.ligne_tranchant(g["tranchant"], ef["largeur"])
         ver(f"Effort tranchant {g['nom']} : {_texte(txt)}" + (f" ({C.pct(taux)} %)" if taux is not None else " — non vérifié"),
             "att" if taux is None else ("ok" if g["tranchant"]["etat"] == "ok" else "ko"))
     if not any(r["type"] == "bande" for r in fer["renforts"]):

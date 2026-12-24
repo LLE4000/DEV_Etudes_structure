@@ -99,14 +99,37 @@ def effort(x, saisi: bool = False) -> str:
     return C.saisie(x, 1) if saisi else C.fr(x, 1)
 
 
-def ligne_tranchant(t: Dict) -> Tuple[str, Optional[float], str, str]:
-    """(la comparaison, le taux ou None, le niveau, l'état en mots) de l'effort tranchant d'une bande."""
+def sur_beton(largeur: Optional[float], bande: float) -> str:
+    """« sur 0,80 m » : la largeur de béton là où un effort de bande est lu, quand la bande déborde de la dalle (rien sinon)."""
+    return "" if largeur is None or largeur > bande - 1e-6 else f" sur {C.fr(largeur, 2)}{N}m"
+
+
+def beton_txt(ef: Dict) -> str:
+    """« BX1 et BX2 0,80 m ; BY1 0,30 à 0,50 m » : le béton sous les bandes qui débordent de la dalle ; "" quand aucune."""
+    par_largeur: Dict[str, List[str]] = {}
+    for b in ef["bandes"]:
+        lb = b["beton"][b["porte"]]
+        if len(lb) and float(lb.min()) < b["largeur"] - 1e-6:
+            a, z = C.fr(float(lb.min()), 2), C.fr(float(lb.max()), 2)
+            par_largeur.setdefault(f"{a}{N}m" if a == z else f"{a} à {z}{N}m", []).append(b["nom"])
+    return " ; ".join((", ".join(noms[:-1]) + " et " if len(noms) > 1 else "") + f"{noms[-1]} {larg}" for larg, noms in par_largeur.items())
+
+
+def lecture_v(ef: Dict) -> str:
+    """Où V se lit : « d = h − 6 cm = 0,44 m du nu des zones chargées » ; une surface d'appui tournée par rapport aux bandes, ou
+    qui n'est pas un rectangle, porte sur son carré de même aire (``geometrie.nu_charge``) : sa taille est dite."""
+    return (f"d = h − 6{N}cm = {C.fr(ef['d_v'], 2)}{N}m du nu des zones chargées"
+            + (f" (surface d'appui : son carré de même aire, {C.fr(ef['nu_carre'], 3)}{N}m de côté)" if ef["nu_carre"] else ""))
+
+
+def ligne_tranchant(t: Dict, bande: float) -> Tuple[str, Optional[float], str, str]:
+    """(la comparaison, le taux ou None, le niveau, l'état en mots) de l'effort tranchant d'une bande (de largeur ``bande``)."""
     if t["etat"] == "non_verifie":
         return "V à d ne se lit pas (zones chargées trop proches)", None, "v", "non vérifié"
     signe = "≤" if t["etat"] == "ok" else "&gt;"
     src = " (SCIA)" if t.get("scia") else ""
     txt = (f"τ{N}={N}{C.fr(t['tau'], 2)} {signe} τ<sub>adm,I</sub>{N}={N}{C.fr(t['tau_adm'], 2)}{N}N/mm² · "
-           f"V{N}à{N}d{N}={N}{effort(t['V'], bool(t.get('scia')))}{N}kN{src}")
+           f"V{N}à{N}d{N}={N}{effort(t['V'], bool(t.get('scia')))}{N}kN{src}{sur_beton(t['largeur'], bande)}")
     return txt, t["taux"], C.niveau(t["taux"]), ""
 
 
@@ -117,10 +140,9 @@ def groupe_bandes(fer: Dict, ef: Dict, sens: str) -> Dict:
     pref = "BX" if sens == "x" else "BY"
     bds = [b for b in ef["bandes"] if b["nom"].startswith(pref)]
     ech = fer.get("echelle") or {}
-    m_inf = [max(b["Mmax"][~b["dans_plot"]].max() if (~b["dans_plot"]).any() else 0.0, 0.0) / b["largeur"] * ech.get(f"inf_{sens}", 1.0) for b in bds]
+    m_inf = [max(b["m_plus"] or 0.0, 0.0) * ech.get(f"inf_{sens}", 1.0) for b in bds]
     # (en haut, l'échelle SCIA du sens des barres de la bande — celui du principe, ``armatures.axe_bande``)
-    m_sup = [max(-b["Mmin"][~b["dans_plot"]].min() if (~b["dans_plot"]).any() else 0.0, 0.0) / b["largeur"] * ech.get(f"sup_{AR.axe_bande(b)}", 1.0)
-             for b in bds]
+    m_sup = [max(-(b["m_moins"] or 0.0), 0.0) * ech.get(f"sup_{AR.axe_bande(b)}", 1.0) for b in bds]
     tr = [fer["tranchant"][b["nom"]] for b in bds]
     pareil = (len(bds) == 2 and abs(m_inf[0] - m_inf[1]) < 0.05 and abs(m_sup[0] - m_sup[1]) < 0.05
               and all(t["V"] is not None for t in tr) and abs(tr[0]["V"] - tr[1]["V"]) < 0.05)
@@ -178,7 +200,7 @@ def carte(el: Dict, fer: Dict, ef: Dict, sc: Optional[Dict]) -> str:
         if g["hauteur"] is not None:
             rows += C.ligne_verif(f"Hauteur {g['nom']}", ligne_hauteur(g["hauteur"]), C.pct(g["hauteur"]["taux"]),
                                   C.niveau(g["hauteur"]["taux"]) if g["hauteur"]["etat"] == "ok" else "r", calcul=ck)
-        txt, taux, niv, mot = ligne_tranchant(g["tranchant"])
+        txt, taux, niv, mot = ligne_tranchant(g["tranchant"], ef["largeur"])
         rows += C.ligne_verif(f"Effort tranchant {g['nom']}", txt, C.pct(taux) if taux is not None else None,
                               niv if taux is None or g["tranchant"]["etat"] == "ok" else "r", calcul=ck, etat_txt=mot)
     h = fer["hauteur"]
@@ -243,13 +265,14 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
                        "valeur": m_txt(r["m_dim"]), "limite": barres(r), "taux": None, "niveau": "v" if r["serre"] else "c",
                        "etat_txt": "serré" if r["serre"] else "posé"})
     for nom, t in fer["tranchant"].items():
-        txt, taux, niv, mot = ligne_tranchant(t)
+        txt, taux, niv, mot = ligne_tranchant(t, ef["largeur"])
         lignes.append({"nom": f"V {nom}", "formule": txt, "valeur": f"{C.fr(t['v'], 1)}{N}kN/m" if t["v"] is not None else "—",
                        "limite": "", "taux": C.pct(taux) if taux is not None else None, "niveau": niv if t["etat"] != "nok" else "r",
                        "etat_txt": mot})
     hyps = [f"Moteur des dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
             f"Lits : x contre l'enrobage ({C.nb(el['armatures']['enrobage'] * 100)}{N}cm), y posé dessus · jeu de pose {C.nb(res['jeu'])}{N}cm, arrondi {C.nb(res['arrondi'])}{N}cm",
             f"Renfort = A<sub>s</sub>(m<sub>dim</sub>) − A<sub>s</sub> treillis · n = ⌈renfort × largeur ÷ aire d'une barre⌉ · ancrage {C.nb(el['armatures']['ancrage'])}{N}Ø",
+            f"V à d : lu à {lecture_v(ef)}" + (f" · béton sous la bande : {beton_txt(ef)}" if beton_txt(ef) else ""),
             "Pas de torsion, pas d'armatures d'effort tranchant · principe d'armatures, pas un plan d'exécution"]
     return C.fenetre_calcul("a0", "Principe d'armatures", "renforts des bandes, zones rouges, renforts locaux", hyps, lignes, "",
                             colonnes=("Élément", "Calcul", "m", "Barres", "État"))

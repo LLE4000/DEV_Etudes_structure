@@ -13,6 +13,9 @@ L'ingénieur CHOISIT les treillis (Ø et espacement, en bas et en haut, en x et 
   4. fait contrôler par le moteur Dalles la hauteur de béton (h_min ≤ h pour m_dim) et l'effort tranchant (V à d ÷ largeur :
      τ ≤ τ_adm,I, la dalle ne reçoit pas d'étriers) — les deux seuls cas, avec le sol, où le module dit d'épaissir.
 
+La LARGEUR est partout celle du BÉTON sous la bande (``efforts.beton_de_bande``) : le mètre de M et de V, la section du moteur
+Dalles, le nombre de barres ; une bande qui déborde de la dalle n'y pose aucune barre (audit du 24/12/2026, GRUE-12).
+
 Rien d'autre n'est dimensionné (§ 2) : pas de torsion, pas d'armatures d'effort tranchant, pas de cage de plot, pas de
 recouvrements ni de longueur maxi des barres, pas de bordereau. « Principe d'armatures, pas un plan d'exécution. »
 
@@ -38,6 +41,7 @@ from beton.dalle import moteur as DM
 from beton.poutre import dispositions as DI
 from beton.poutre.entree import DEFAUTS_DETAIL
 
+from . import efforts as EF
 from . import geometrie as G
 from . import projet as PR
 from . import scia as SC
@@ -236,15 +240,16 @@ def principe(ef: Dict, contour: Sequence, mRd: Dict[str, float], ancrage: float 
     ``mRd`` : ce que reprend le treillis (kNm/m) par face et direction ; ``mRd_bandes`` : celui des bandes s'il diffère (une
     bande d'un châssis tourné prend le plus faible des deux directions, § 7.2) ; ``echelle`` : le rapport SCIA ÷ module par
     face et direction (1 par défaut, § 8.2) ; ``ancrage`` (m).
-    1. Bandes : là où M ÷ largeur dépasse mRd (hors des plots coulés), renfort de bande sur toute la largeur, de la limite +
-       ancrage de chaque côté, sans sortir de la bande ; m_dim = le plus grand M ÷ largeur du tronçon.
+    1. Bandes : là où M ÷ largeur de BÉTON dépasse mRd (hors des plots coulés), renfort de bande sur toute la largeur, de la
+       limite + ancrage de chaque côté, sans sortir de la bande ; m_dim = le plus grand M ÷ largeur de béton du tronçon ;
+       "t1", "t2" : où ce béton commence et finit (m depuis l'axe ; ``bande_dans_dalle`` y borne le renfort).
     2. Hors des bandes : là où le moment au point dépasse mRd (mx pour les barres en x, my en y), zone rouge ; chaque
        groupe de nœuds voisins donne un renfort local (une demi-maille autour + l'ancrage dans le sens des barres, sans
        sortir de la dalle ; fusionnés s'ils se chevauchent ; m_dim = le plus grand moment du groupe). Une bande ne couvre
        que ses barres (celles de sa direction, ``axe_bande``) ; les nœuds des plots coulés sont exclus.
     L'échelle SCIA : en bas, celle du NOM de la bande (r des bandes BX pour les bandes BX) ; en haut, celle du sens de
     ses barres ; au point, ``echelle_carte``.
-    Rend {"bandes": [{"bande", "cle", "s0", "s1", "x0", "x1", "y0", "y1", "m_dim", "coins"}], "locaux": {cle: [{"x0", "x1",
+    Rend {"bandes": [{"bande", "cle", "s0", "s1", "t1", "t2", "x0", "x1", "y0", "y1", "m_dim", "coins"}], "locaux": {cle: [{"x0", "x1",
     "y0", "y1", "aire" (m² de nœuds rouges), "m_dim"}]}, "rouge": {cle: masque nny × nnx}}."""
     echelle = echelle or {}
     ech_pt = echelle_carte(ef, echelle)
@@ -271,12 +276,13 @@ def principe(ef: Dict, contour: Sequence, mRd: Dict[str, float], ancrage: float 
         for face in ("inf", "sup"):
             cle = f"{face}_{sens}"
             r_ = echelle.get(f"inf_{nom_sens}", 1.0) if face == "inf" else echelle.get(cle, 1.0)
-            m = (bd["Mmax"] if face == "inf" else -bd["Mmin"]) / b * r_
+            m = (EF.par_metre(bd, "Mmax") if face == "inf" else -EF.par_metre(bd, "Mmin")) * r_
             dep = (m > mRd_b[cle] + 1e-9) & ~bd["dans_plot"]
             for i0, i1 in _troncons(dep):
                 s0, s1 = max(0.0, float(s[i0]) - ancrage), min(L, float(s[i1]) + ancrage)
                 c = [p0 + s0 * u + n * b / 2, p0 + s1 * u + n * b / 2, p0 + s1 * u - n * b / 2, p0 + s0 * u - n * b / 2]
                 out["bandes"].append({"bande": bd["nom"], "cle": cle, "s0": s0, "s1": s1,
+                                      "t1": float(bd["t1"][i0:i1 + 1].min()), "t2": float(bd["t2"][i0:i1 + 1].max()),
                                       "x0": min(v[0] for v in c), "x1": max(v[0] for v in c),
                                       "y0": min(v[1] for v in c), "y1": max(v[1] for v in c),
                                       "m_dim": float(m[i0:i1 + 1].max()), "coins": [tuple(map(float, v)) for v in c]})
@@ -286,6 +292,7 @@ def principe(ef: Dict, contour: Sequence, mRd: Dict[str, float], ancrage: float 
         if fus and fus[-1]["bande"] == r["bande"] and fus[-1]["cle"] == r["cle"] and r["s0"] <= fus[-1]["s1"] + 1e-9:
             f = fus[-1]
             f["s1"] = max(f["s1"], r["s1"])
+            f["t1"], f["t2"] = min(f["t1"], r["t1"]), max(f["t2"], r["t2"])
             f["m_dim"] = max(f["m_dim"], r["m_dim"])
             for k_, fn in (("x0", min), ("y0", min), ("x1", max), ("y1", max)):
                 f[k_] = fn(f[k_], r[k_])
@@ -433,6 +440,34 @@ def dans_dalle(r: Dict, cle: str, contour: Sequence) -> Dict:
     return dict(r, **{lo: min(debut), hi: max(fin)})
 
 
+def bande_dans_dalle(r: Dict, bd: Dict, contour: Sequence) -> Dict:
+    """Un renfort de bande borné au BÉTON (audit du 24/12/2026, GRUE-12 : une bande qui déborde de la dalle y posait des barres hors
+    du béton ; l'annexe A a le même défaut : son principe garde la bande entière, la coupe se fait ici, comme ``dans_dalle``).
+    En largeur : le béton sous la bande là où le moment dépasse le treillis (``t1`` à ``t2``) ; en longueur : chacun de ses deux
+    côtés s'arrête au contour. Rend le renfort, ses coins, sa boîte et "largeur" (m) : celle du béton, au cm supérieur et 20 cm
+    au moins (la section du moteur Dalles compte ainsi) — les barres se comptent sur elle. Une bande entière : inchangé."""
+    b, p0, u = bd["largeur"], np.asarray(bd["p0"], float), np.asarray(bd["u"], float)
+    n = np.array([-u[1], u[0]])
+    cotes = []
+    for t, rentre in ((r["t2"], -1e-6), (r["t1"], 1e-6)):
+        parts = [(max(a_, r["s0"]), min(b_, r["s1"])) for a_, b_ in _intervalles(contour, p0 + (t + rentre) * n, u)
+                 if min(b_, r["s1"]) > max(a_, r["s0"]) + 1e-9]
+        cotes.append((min(x[0] for x in parts), max(x[1] for x in parts)) if parts else (r["s0"], r["s1"]))
+    entier = abs(r["t1"] + b / 2) < 1e-6 and abs(r["t2"] - b / 2) < 1e-6
+    if entier and all(abs(a_ - r["s0"]) < 1e-5 and abs(b_ - r["s1"]) < 1e-5 for a_, b_ in cotes):
+        return dict(r, largeur=b)
+    (a2, b2), (a1, b1) = cotes
+    c = [p0 + a2 * u + r["t2"] * n, p0 + b2 * u + r["t2"] * n, p0 + b1 * u + r["t1"] * n, p0 + a1 * u + r["t1"] * n]
+    return dict(r, largeur=largeur_section(r["t2"] - r["t1"], b), coins=[tuple(map(float, v)) for v in c],
+                x0=min(float(v[0]) for v in c), x1=max(float(v[0]) for v in c), y0=min(float(v[1]) for v in c), y1=max(float(v[1]) for v in c))
+
+
+def largeur_section(beton: float, largeur: float) -> float:
+    """La largeur (m) d'une section de ``beton`` (m) de large pour le moteur Dalles : au cm supérieur, 20 cm au moins (sa plus
+    petite section), celle de la bande au plus."""
+    return min(largeur, max(DE.B_MIN, math.ceil(beton * 100 - 1e-6)) / 100)
+
+
 def _ancrage(el: Dict, d_mm: float) -> float:
     return el["armatures"]["ancrage"] * d_mm / 1000.0
 
@@ -465,6 +500,7 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
     a = el["armatures"]
     contour = modele["contour"]
     choix_d = DIAMETRES_RENFORT if a["renfort"] == "auto" else (int(a["renfort"]),)
+    par_nom = {bd["nom"]: bd for bd in ef["bandes"]}
     # un principe par Ø candidat (l'ancrage = n × Ø dépend du Ø), puis, face par face, le Ø le plus léger
     essais = {d: principe(ef, contour, mRd, _ancrage(el, d), echelle, mRd_b) for d in choix_d}
     retenus: Dict[str, Tuple[int, List[Dict]]] = {}
@@ -476,7 +512,8 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
             for r in pa["bandes"]:
                 if r["cle"] != cle:
                     continue
-                largeur, longueur = ef["largeur"], r["s1"] - r["s0"]
+                r = bande_dans_dalle(r, par_nom[r["bande"]], contour)
+                largeur, longueur = r["largeur"], r["s1"] - r["s0"]
                 cs = _cle_section(el, cle, tourne_, mRd)
                 ev = _evaluer(el, cle, cs, r["m_dim"], largeur, longueur, d, res["As"][cs])
                 liste.append(dict(r, type="bande", largeur=largeur, longueur=longueur, As_tr=res["As"][cs], cle_section=cs, **ev))
@@ -512,7 +549,8 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
     zones = {cle: {"n": sum(1 for r in retenus[cle][1] if r["type"] == "local"),
                    "aire": float(rouge[cle].sum() * g["a"] * g["b"]),
                    "max": max([r["m_dim"] for r in retenus[cle][1] if r["type"] == "local"], default=None)} for cle in CLES}
-    # l'effort tranchant : V à d ÷ largeur, contrôlé par le moteur Dalles (τ ≤ τ_adm,I) ; V à d illisible : non vérifié
+    # l'effort tranchant : V à d ÷ la largeur de béton là où il se lit, contrôlé par le moteur Dalles (τ ≤ τ_adm,I) ; V à d
+    # illisible : non vérifié
     tranchant = {}
     for bd in ef["bandes"]:
         V = bd["V_d"]
@@ -520,13 +558,15 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
         if V_s is not None:                                       # (§ 8.2 : la valeur SCIA va directement au moteur)
             V = abs(V_s)
         if V is None:
-            tranchant[bd["nom"]] = {"V": None, "v": None, "tau": None, "tau_adm": None, "taux": None, "etat": "non_verifie"}
+            tranchant[bd["nom"]] = {"V": None, "v": None, "tau": None, "tau_adm": None, "taux": None, "etat": "non_verifie", "largeur": None}
             continue
-        v = V / bd["largeur"]
+        # (V à d du module ne se lit pas mais celui de SCIA est saisi : la plus petite largeur de béton de la bande)
+        largeur = bd["b_V_d"] if bd["b_V_d"] is not None else float(bd["beton"][bd["porte"]].min())
+        v = V / largeur
         sec = section(el, {}, v)
         gg = sec["grandeurs"]
         tranchant[bd["nom"]] = {"V": V, "v": v, "tau": gg["tau"], "tau_adm": gg["tau_adm"], "taux": gg["tau"] / gg["tau_adm"],
-                                "etat": gg["etat_tau"], "cas": bd["cas_V_d"], "scia": V_s is not None}
+                                "etat": gg["etat_tau"], "cas": bd["cas_V_d"], "scia": V_s is not None, "largeur": largeur}
     # le treillis seul : A_s,min et la hauteur pour le plus fort moment qu'il porte (au plus mRd)
     ex = ef["extremes"]
     ech_pt = echelle_carte(ef, echelle)

@@ -40,39 +40,39 @@ def _D():
 # ------------------------------------------------------------------ ce qui est écrit
 def groupes(fer: Dict, ef: Dict) -> List[Dict]:
     """Par direction (BX, puis BY) : {"sens", "ident" (la fenêtre), "nom" (« BX1 = BX2 », « BX1 · BX2 »), "sections":
-    [(le nom écrit, la section)]} — deux bandes pareilles : une section, la plus chargée."""
-    secs = {s["bande"]: s for s in fer.get("sections") or []}
+    [(le nom écrit, la section)]} — deux bandes pareilles : une section, la plus chargée ; une bande lue sur plusieurs largeurs
+    de béton (``sections.bande``) : une section par largeur, nommée avec elle (« BX1 (30 cm) »)."""
     out = []
     for sens, _ in SA.SENS:
         g = SA.groupe_bandes(fer, ef, sens)
-        ss = [secs[b["nom"]] for b in g["bandes"] if b["nom"] in secs]
+        noms = [b["nom"] for b in g["bandes"]]
+        ss = [s for s in fer.get("sections") or [] if s["bande"] in noms]
         if not ss:
             continue
-        if " = " in g["nom"] and not any(s.get("hors") for s in ss):
+        if " = " in g["nom"] and not any(s.get("hors") for s in ss) and len(ss) == len(noms):
             # (la plus chargée, la première à 1e-6 près : deux bandes pareilles ne diffèrent que d'un bruit de calcul — qui
             #  n'est pas le même dans Pyodide et dans CPython, ``sections.EGAUX``)
             haut = max(s["taux_max"] for s in ss)
             paires = [(g["nom"], next(s for s in ss if s["taux_max"] >= haut * (1.0 - SBM.EGAUX)))]
         else:
-            paires = [(s["bande"], s) for s in ss]
+            paires = [(s["bande"] if [x["bande"] for x in ss].count(s["bande"]) == 1 else f"{s['bande']} ({s['b']}{N}cm)", s) for s in ss]
         out.append({"sens": sens, "ident": SA.ident_bandes(sens), "nom": g["nom"], "sections": paires})
     return out
 
 
 def efforts_txt(s: Dict) -> str:
-    """« M⁺ = 93,4 kN·m · M⁻ = 17,3 kN·m · V à d = 84,1 kN » : les efforts de la section, sur la largeur de la bande."""
-    fi, fs = s["faces"]["inf"], s["faces"]["sup"]
-    if s["V"] is None:
-        v = f"V{N}à{N}d : ne se lit pas (non vérifié)"
-    else:
-        v = f"V{N}à{N}d{N}={N}{SA.effort(s['V'], s['scia_V'])}{N}kN" + (" (SCIA)" if s["scia_V"] else "")
-    return f"M⁺{N}={N}{SA.effort(fi['M'])}{N}kN·m · M⁻{N}={N}{SA.effort(fs['M'])}{N}kN·m · {v}"
+    """« M⁺ = 93,4 kN·m · M⁻ = 17,3 kN·m · V à d = 84,1 kN » : les efforts lus dans la section, sur sa largeur."""
+    out = [f"{sym}{N}={N}{SA.effort(s['faces'][face]['M'])}{N}kN·m" for face, sym in (("inf", "M⁺"), ("sup", "M⁻")) if face in s["lues"]]
+    if "V" in s["lues"]:
+        out.append(f"V{N}à{N}d : ne se lit pas (non vérifié)" if s["V"] is None
+                   else f"V{N}à{N}d{N}={N}{SA.effort(s['V'], s['scia_V'])}{N}kN" + (" (SCIA)" if s["scia_V"] else ""))
+    return " · ".join(out)
 
 
 def armatures_txt(s: Dict) -> str:
     """« bas Ø12/150 + 4 Ø12 (R1) · haut Ø12/150 » : ce que la section porte, face par face."""
     out = []
-    for face in ("inf", "sup"):
+    for face in [x for x in ("inf", "sup") if x in s["lues"]] or ("inf", "sup"):
         f = s["faces"][face]
         lib = s["section"]["faces"][f["cle"]]["libelle"]
         out.append(f"{FACES_TXT[face]} {lib}" + (f" ({f['renfort']['rep']})" if f["renfort"] else ""))
@@ -83,6 +83,8 @@ def origine_txt(s: Dict) -> str:
     """D'où vient chaque moment de la section."""
     out = []
     for face, sym in (("inf", "M⁺"), ("sup", "M⁻")):
+        if face not in s["lues"]:
+            continue
         f = s["faces"][face]
         if f["renfort"]:
             n = len(f["renforts"])
@@ -90,7 +92,7 @@ def origine_txt(s: Dict) -> str:
             out.append(f"{sym} : celui du renfort {f['renfort']['rep']}{autres}, le plus fort de son tronçon")
         else:
             out.append(f"{sym} : le plus fort de la bande, sans renfort")
-    return " ; ".join(out) + "."
+    return " ; ".join(out) + "." if out else ""
 
 
 def _vue(s: Dict) -> Dict:
@@ -157,7 +159,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
     D = _D()
     out = ""
     for gr in groupes(fer, ef):
-        lignes, detail, hyps = [], "", []
+        lignes, detail, hyps, dessinees = [], "", [], set()
         plusieurs = len(gr["sections"]) > 1
         for nom, s in gr["sections"]:
             if s.get("hors"):
@@ -174,8 +176,10 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
                     li = dict(li, nom=f"{C.esc(nom)} · {li['nom']}")
                 lignes.append(li)
             detail += (f'<div class="ck-g sf-pleine"><div class="ck-t">Bande {C.esc(nom)} · b × h = {s["b"]}{C.NBSP}×{C.NBSP}{s["h"]}{C.NBSP}cm · '
-                       f'{efforts_txt(s)}</div><div class="hint">{C.esc(armatures_txt(s))} · {C.esc(origine_txt(s))}</div>'
-                       f'<div class="sf-couv">{_legende(ef)}{_figure(_bande(ef, s["bande"]), s, fer)}</div></div>')
+                       f'{efforts_txt(s)}</div><div class="hint">{C.esc(" · ".join(x for x in (armatures_txt(s), origine_txt(s)) if x))}</div>'
+                       + ("" if s["bande"] in dessinees else f'<div class="sf-couv">{_legende(ef)}{_figure(_bande(ef, s["bande"]), s, fer)}</div>')
+                       + "</div>")
+            dessinees.add(s["bande"])                     # (la couverture d'une bande : une fois, avec sa première section)
             for v in s["verifications"]:
                 detail += (f'<div class="ck-g"><div class="ck-t">{C.esc((nom + " · ") if plusieurs else "")}{C.esc(titre_verif(v))}</div>'
                            f'{C.lignes_fx(lignes_verif(s, v))}</div>')
@@ -195,7 +199,8 @@ def verifs_note(el: Dict, fer: Dict, ef: Dict, largeur: float, figure: Callable[
     """Les blocs du chapitre « Calcul des bandes » de la note : une section écrite par bloc — ses efforts, ses armatures, le
     diagramme de couverture, puis chaque vérification (ses formules, son verdict). ``figure(svg, nom)`` pose un dessin à la
     largeur de la colonne, ``riche(html)`` rend un texte riche de la note (ses indices composés), ``tex(s)`` une formule."""
-    out = []
+    out: List[Dict] = []
+    dessinees = set()
     intro = riche("Chaque bande est calculée par le moteur des dalles comme une section b × h — ses formules sont "
                   "celles de la note des dalles. " + PIED.split(". ", 1)[1])
     leg = figure(_legende(ef, largeur), "Couverture : légende")
@@ -208,10 +213,14 @@ def verifs_note(el: Dict, fer: Dict, ef: Dict, largeur: float, figure: Callable[
             items: List[tuple] = []
             if not out:
                 items.append(("pr", intro))
-            items += [("pr", riche(f"{efforts_txt(s)} · {armatures_txt(s)}.")), ("pr", riche(origine_txt(s))),
-                      ("fig", leg, None),
-                      ("fig", figure(_figure(_bande(ef, s["bande"]), s, fer, largeur), f"Couverture : {s['bande']}"),
-                       f"M(s) [kN·m] ET CE QUE REPRENNENT LES ARMATURES · BANDE {s['bande']}")]
+            items.append(("pr", riche(f"{efforts_txt(s)} · {armatures_txt(s)}.")))
+            if origine_txt(s):
+                items.append(("pr", riche(origine_txt(s))))
+            if s["bande"] not in dessinees:               # (la couverture d'une bande : une fois, avec sa première section)
+                dessinees.add(s["bande"])
+                items += [("fig", leg, None),
+                          ("fig", figure(_figure(_bande(ef, s["bande"]), s, fer, largeur), f"Couverture : {s['bande']}"),
+                           f"M(s) [kN·m] ET CE QUE REPRENNENT LES ARMATURES · BANDE {s['bande']}")]
             verdicts = []
             for v in s["verifications"]:
                 items.append(("s", titre_verif(v)))
@@ -220,5 +229,5 @@ def verifs_note(el: Dict, fer: Dict, ef: Dict, largeur: float, figure: Callable[
                 items.append(("k", len(verdicts)))
                 verdicts.append({"texte": riche(comparaison_txt(s, v)), "etat": "ok" if v["etat"] == "ok" else "ko",
                                  "cale": f"{C.pct(v['taux'])} %", "riche": True})
-            out.append({"titre": f"Bande {nom} — section {s['b']}{C.NBSP}×{C.NBSP}{s['h']}{C.NBSP}cm", "items": items, "verdicts": verdicts})
+            out.append({"titre": f"Bande {nom if ' = ' in nom else s['bande']} — section {s['b']}{C.NBSP}×{C.NBSP}{s['h']}{C.NBSP}cm", "items": items, "verdicts": verdicts})
     return out
