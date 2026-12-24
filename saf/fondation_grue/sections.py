@@ -3,8 +3,10 @@
 bandes, aux appuis »). numpy seul, par ``armatures``.
 
 Le moteur du module Dalles (``beton/dalle/moteur.verifier``, sans le modifier) calcule la bande comme UNE SECTION b × h :
-b la largeur de la bande (50 ou 100 cm), h celle du principe (``armatures.h_moteur`` : au cm inférieur), ses moments
-M⁺ et M⁻ (kN·m sur la largeur de la bande) et V à d (kN), avec ce que le principe y a posé — le treillis de chaque face
+b la largeur de la bande (50 ou 100 cm) — celle du BÉTON quand la bande déborde de la dalle : M⁺, M⁻ et V à d y sont lus à des
+largeurs différentes devant une encoche, il y a alors une section par largeur (audit du 24/12/2026, GRUE-12) —, h celle du
+principe (``armatures.h_moteur`` : au cm inférieur), ses moments
+M⁺ et M⁻ (kN·m sur cette largeur) et V à d (kN), avec ce que le principe y a posé — le treillis de chaque face
 et le renfort de la bande (« n barres » dans la bande, à l'axe du treillis de sa direction : ``armatures``, § 7.3). Ses
 formules sont celles du module Dalles, écrites par lui (``verifications`` → ``formules``) : l'écran et la note les
 mettent en mots par le module Dalles (``api_web/dalle._formule``), une seule écriture.
@@ -25,16 +27,19 @@ bande ; les prendre ensemble est du côté de la sécurité — c'est l'usage d'
 h n'est pas toujours un nombre entier de cm : d est lu au cm inférieur (``h_moteur``), A_s,min au cm SUPÉRIEUR comme le
 principe (``armatures.as_min``) — la section le dit (``plafond``) et le compte dans son verdict.
 
-    bande(el, fer, ef, bd)  -> la section de calcul d'une bande (ou {"bande", "hors": raison})
-    bandes(el, fer, ef)     -> [la section de chaque bande], dans l'ordre des bandes
+    bande(el, fer, ef, bd)  -> [les sections de calcul d'une bande] (une par largeur de béton), ou [{"bande", "hors": raison}]
+    bandes(el, fer, ef)     -> [les sections de chaque bande], dans l'ordre des bandes
     alerte(sections)        -> les alertes que la section ajoute au principe (texte, "r")
 """
-from typing import Dict, List
+from typing import Dict, List, Tuple
+
+import numpy as np
 
 from beton import position as POS
 from beton.dalle import entree as DE
 
 from . import armatures as AR
+from . import efforts as EF
 
 CLE_MOMENT = {"inf_x": "Mx_inf", "sup_x": "Mx_sup", "inf_y": "My_inf", "sup_y": "My_sup"}
 FACES = ("inf", "sup")
@@ -57,27 +62,24 @@ def _gouverne(renforts: List[Dict]) -> Dict:
     return next(r for r, x in zip(renforts, t) if x >= haut * (1.0 - EGAUX))
 
 
-def _moment_bande(fer: Dict, bd: Dict, face: str) -> float:
-    """Le plus fort moment de la bande sur une face (kN·m/m, ≥ 0), hors des plots coulés, × l'échelle SCIA — celle du
-    principe : en bas celle du NOM de la bande, en haut celle du sens de ses barres (``armatures.principe``)."""
+def _moment_bande(fer: Dict, bd: Dict, face: str) -> Tuple[float, float]:
+    """(le plus fort moment de la bande sur une face (kN·m par mètre de béton, ≥ 0), hors des plots coulés, × l'échelle SCIA —
+    celle du principe : en bas celle du NOM de la bande, en haut celle du sens de ses barres (``armatures.principe``) —, la
+    largeur de béton (m) là où il est lu)."""
     ech = fer.get("echelle") or {}
-    hors = ~bd["dans_plot"]
-    if face == "inf":
-        e_ = ech.get(f"inf_{AR._sens_bande(bd['nom'])}", 1.0)
-        v = bd["Mmax"][hors]
-    else:
-        e_ = ech.get(f"sup_{AR.axe_bande(bd)}", 1.0)
-        v = -bd["Mmin"][hors]
-    return max(float(v.max()) if v.size else 0.0, 0.0) / bd["largeur"] * e_
+    e_ = ech.get(f"inf_{AR._sens_bande(bd['nom'])}", 1.0) if face == "inf" else ech.get(f"sup_{AR.axe_bande(bd)}", 1.0)
+    v = np.where(bd["dans_plot"], 0.0, EF.par_metre(bd, "Mmax") if face == "inf" else -EF.par_metre(bd, "Mmin"))
+    i = int(np.argmax(v))
+    return (float(v[i]) * e_, float(bd["beton"][i])) if v[i] > 0 else (0.0, bd["largeur"])
 
 
-def _couches(el: Dict, faces: Dict) -> Dict:
+def _couches(el: Dict, faces: List[Dict]) -> Dict:
     """Les quatre faces de la section : le treillis (``armatures._couches``) et, sur la face d'un renfort, ses n barres à
     l'axe du treillis de sa direction (la position RÉELLE du treillis : le calcul y ajoute le même jeu et le même arrondi,
     l'axe de calcul est le sien)."""
     out = AR._couches(el)
     c = el["armatures"]["enrobage"] * 100.0
-    for f in faces.values():
+    for f in faces:
         r = f["renfort"]
         if r is None or not r["n"]:
             continue
@@ -87,13 +89,16 @@ def _couches(el: Dict, faces: Dict) -> Dict:
     return out
 
 
-def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> Dict:
-    """La section de calcul d'une bande ``bd`` (``ef["bandes"]``) par le moteur Dalles — voir l'en-tête. Rend
-    {"bande", "sens" (x | y : ses barres), "b" (cm), "h" (cm), "largeur" (m),
+def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> List[Dict]:
+    """Les sections de calcul d'une bande ``bd`` (``ef["bandes"]``) par le moteur Dalles — voir l'en-tête : UNE, sauf quand M⁺,
+    M⁻ et V à d se lisent sur des largeurs de béton différentes (une encoche, un bord oblique sous la bande) : une par largeur, la
+    plus grande d'abord, chacune pour ce qui s'y lit. Une section :
+    {"bande", "sens" (x | y : ses barres), "b" (cm), "h" (cm), "largeur" (m), "lues" (ce qui s'y lit : "inf", "sup", "V" ; et
+     "hauteur", avec la face qui la gouverne),
      "faces": {"inf" | "sup": {"cle" (la face de la section), "renfort" (celui qui gouverne, ou None), "renforts" (ceux de
-              la bande sur cette face), "m" (kN·m/m), "M" (kN·m)}},
-     "V" (kN, ou None : V à d ne se lit pas), "scia_V" (bool), "entree" (l'entrée du moteur), "resultat" (sa sortie),
-     "section" (la section calculée), "verifications" (hauteur, les deux faces, τ : celles que la note écrit),
+              la bande sur cette face), "m" (kN·m/m), "M" (kN·m, sur la largeur de la section)}},
+     "V" (kN sur la largeur de la section, ou None : V à d ne se lit pas), "scia_V" (bool), "entree" (l'entrée du moteur),
+     "resultat" (sa sortie), "section" (la section calculée), "verifications" (hauteur, les faces lues, τ : celles que la note écrit),
      "plafond" (None, ou {"h", "As_min": {cle: mm²}} : A_s,min au cm supérieur ; la vérification de la face dit alors ce
      besoin), "besoin" {cle: mm²}, "taux" {cle: besoin ÷ A_s}, "taux_max" (de toutes les vérifications), "etat" ("ok" |
      "nok"), "nok" (les faces non conformes), "causes" {cle: ``cause``}}
@@ -101,11 +106,11 @@ def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> Dict:
     nom = bd["nom"]
     hd = fer.get("hors_domaine")
     if hd:
-        return {"bande": nom, "hors": hd}
+        return [{"bande": nom, "hors": hd}]
     largeur = bd["largeur"]
     b_cm = int(round(largeur * 100))
     if abs(b_cm - largeur * 100) > 1e-6 or not DE.B_MIN <= b_cm <= DE.B_MAX:
-        return {"bande": nom, "hors": f"largeur de bande {largeur:g} m hors du moteur Dalles".replace(".", ",")}
+        return [{"bande": nom, "hors": f"largeur de bande {largeur:g} m hors du moteur Dalles".replace(".", ",")}]
     ax = AR.axe_bande(bd)
     faces = {}
     for face in FACES:
@@ -114,16 +119,35 @@ def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> Dict:
         if rs:
             r = _gouverne(rs)
             if r["n"] > DE.N_MAX:
-                return {"bande": nom, "hors": f"{r['n']} barres dans la bande : plus que le moteur Dalles n'en compte ({DE.N_MAX})"}
-            cs, m = r["cle_section"], r["m_dim"]
+                return [{"bande": nom, "hors": f"{r['n']} barres dans la bande : plus que le moteur Dalles n'en compte ({DE.N_MAX})"}]
+            cs, m, l_ = r["cle_section"], r["m_dim"], r["largeur"]
         else:
             r = None
-            cs, m = AR._cle_section(el, cle, fer["tourne"], fer["res"]["mRd"]), _moment_bande(fer, bd, face)
-        faces[face] = {"cle": cs, "renfort": r, "renforts": rs, "m": m, "M": m * largeur}
+            cs = AR._cle_section(el, cle, fer["tourne"], fer["res"]["mRd"])
+            m, l_ = _moment_bande(fer, bd, face)
+        faces[face] = {"cle": cs, "renfort": r, "renforts": rs, "m": m, "largeur": AR.largeur_section(l_, largeur)}
     t = fer["tranchant"][nom]
-    V = t["V"]
+    lu = {face: f["largeur"] for face, f in faces.items()}
+    # (V à d ne se lit pas : la première section le dit, avec V = 0)
+    lu["V"] = AR.largeur_section(t["largeur"], largeur) if t["V"] is not None else max(lu.values())
+    lu["hauteur"] = max(lu.values())
+    if len(set(lu.values())) > 1:                         # (la même par mètre partout : écrite avec la face qui la gouverne)
+        haut = _section(el, fer, bd, faces, t, lu["hauteur"], ["hauteur"])["verifications"][0]
+        lu["hauteur"] = lu[(haut.get("face") or "inf_x").split("_")[0]]
+    out = [_section(el, fer, bd, faces, t, l_, [q for q in lu if lu[q] == l_]) for l_ in sorted(set(lu.values()), reverse=True)]
+    for x in out:
+        x["couverture"] = couverture(fer, bd, faces)
+    return out
+
+
+def _section(el: Dict, fer: Dict, bd: Dict, faces: Dict, t: Dict, largeur: float, lues: List[str]) -> Dict:
+    """UNE section de ``bande`` : ``largeur`` (m), les efforts PAR MÈTRE de la bande sur elle (les deux moments : le minimum
+    0,25·A_s,req d'une face vient de la face opposée), les vérifications de ce qui s'y lit (``lues``)."""
+    nom, b_cm = bd["nom"], int(round(largeur * 100))
+    faces = {face: dict(f, M=f["m"] * largeur) for face, f in faces.items()}
+    V = t["V"] if t["V"] is None or t["largeur"] == largeur else t["v"] * largeur
     s = {"nom": nom, "Mx_inf": 0.0, "Mx_sup": 0.0, "My_inf": 0.0, "My_sup": 0.0, "V": float(V) if V is not None else 0.0,
-         "faces": _couches(el, faces)}
+         "faces": _couches(el, [f for face, f in faces.items() if face in lues])}
     for f in faces.values():
         s[CLE_MOMENT[f["cle"]]] = max(0.0, float(f["M"]))
     h = AR.h_moteur(el)
@@ -132,8 +156,9 @@ def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> Dict:
               "sections": [s]}
     res = AR._moteur(entree)
     sec = res["sections"][0]
-    cles = [faces["inf"]["cle"], faces["sup"]["cle"]]
-    verifs = [v for v in sec["verifications"] if v["cle"] in ("hauteur", "tau", *cles)]
+    cles = [f["cle"] for face, f in faces.items() if face in lues]
+    veut = [*cles] + [c for q, c in (("hauteur", "hauteur"), ("V", "tau")) if q in lues]
+    verifs = [v for v in sec["verifications"] if v["cle"] in veut]
     # A_s,min au cm SUPÉRIEUR de h (comme le principe) : la section au cm inférieur l'écrit, la section au cm supérieur le donne
     plafond = None
     besoin = {v["cle"]: v["valeur"] for v in verifs if v["cle"] in cles}
@@ -163,10 +188,9 @@ def bande(el: Dict, fer: Dict, ef: Dict, bd: Dict) -> Dict:
                 nok.append(c)
                 causes[c] = cause(g, c, v)
     etat = "nok" if any(v["etat"] != "ok" for v in verifs) else "ok"
-    return {"bande": nom, "sens": ax, "b": b_cm, "h": h, "largeur": largeur, "faces": faces, "V": V, "scia_V": bool(t.get("scia")),
-            "entree": entree, "resultat": res, "section": sec, "verifications": verifs, "plafond": plafond, "besoin": besoin,
-            "taux": taux, "taux_max": max(v["taux"] for v in verifs), "etat": etat, "nok": nok, "causes": causes,
-            "couverture": couverture(fer, bd, faces)}
+    return {"bande": nom, "sens": AR.axe_bande(bd), "b": b_cm, "h": h, "largeur": largeur, "lues": lues, "faces": faces, "V": V,
+            "scia_V": bool(t.get("scia")), "entree": entree, "resultat": res, "section": sec, "verifications": verifs, "plafond": plafond,
+            "besoin": besoin, "taux": taux, "taux_max": max(v["taux"] for v in verifs), "etat": etat, "nok": nok, "causes": causes}
 
 
 def m_rd_pose(fer: Dict, r: Dict) -> float:
@@ -209,8 +233,8 @@ def cause(g: Dict, c: str, v: Dict) -> str:
 
 
 def bandes(el: Dict, fer: Dict, ef: Dict) -> List[Dict]:
-    """La section de calcul de chaque bande (``bande``), dans l'ordre des bandes."""
-    return [bande(el, fer, ef, bd) for bd in ef["bandes"]]
+    """Les sections de calcul de chaque bande (``bande``), dans l'ordre des bandes."""
+    return [s for bd in ef["bandes"] for s in bande(el, fer, ef, bd)]
 
 
 MOTS_CAUSE = {"excessif": "plus que 0,04·b·h d'acier", "opposee": "sous le minimum 0,25·A_s,req de la face opposée",

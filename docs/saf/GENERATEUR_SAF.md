@@ -50,14 +50,16 @@ Depuis le lot 5, le module est une **vérification complémentaire de SCIA, par 
 | `site/web/css/modules/saf.css` | la feuille du module |
 
 Le moteur n'utilise que la bibliothèque standard et numpy (pas de scipy : le navigateur ne l'a pas). Le calcul de
-référence indépendant, avec scipy, est `tests/fondation_grue_ref.py` (l'annexe A du cahier des charges, à l'identique).
+référence indépendant, avec scipy, est `tests/fondation_grue_ref.py` (l'annexe A du cahier des charges, avec les corrections
+du second audit : § 14).
 
 ## 3. Le calcul
 
 - **Plaque** : élément rectangle ACM (w, ∂w/∂x, ∂w/∂y), grille régulière (maille 0,20 m par défaut depuis le lot 4) ; un élément est
   gardé si son centre est dans le contour ; un plot coulé en place épaissit les éléments dont le centre est dedans.
 - **Sol** : un ressort k × surface tributaire à chaque nœud, plus C2 (Pasternak, k/10 par défaut, décision 2) ; en
-  **compression seule** — les nœuds qui se soulèvent sont libérés, et on recalcule jusqu'à stabilité.
+  **compression seule** — les nœuds qui se soulèvent sont libérés, et on recalcule jusqu'à stabilité. Dès qu'un nœud se
+  soulève, σ est aussi calculé avec C2 = 0 (« σ sans C2 », § 14).
 - **Résolution** : matrice bande résolue par blocs (LDLᵀ tridiagonale par blocs) et formule de Woodbury pour les nœuds
   libérés ; une dalle déjà factorisée est gardée en cache (déplacer la grue ne refactorise rien).
 - **Charges** (ELS caractéristiques, comme les combinaisons du SAF) : poids propre γ·h, poids des plots, chaque réaction
@@ -140,14 +142,15 @@ Mêmes fonctions aux trois formats (PC, tablette, téléphone) ; au doigt, chaqu
 
 | Suite | Ce qu'elle prouve |
 |---|---|
-| `tests/fondation_grue_ref.py` | le calcul de référence de l'annexe A, joué tel quel : sa sortie est celle du cahier des charges (seules les durées changent) |
+| `tests/fondation_grue_ref.py` | le calcul de référence de l'annexe A, corrigé par le second audit (§ 14) : sa sortie reste celle du cahier des charges, sauf les lignes « plots coulés en place » |
 | `tests/test_saf_grue_moteur.py` | T1 à T13, le moteur face au calcul de référence cas par cas, la pureté (aucun scipy chargé), des mutations |
 | `tests/test_saf_grue_export.py` | S1 (non-régression du fichier du bureau), S1b (plots), les règles d'écriture, les options, B1 à B5 côté moteur, la bibliothèque (Python face au moteur d'origine joué par node, sur les 21 châssis, et son propre test), des mutations |
 | `tests/test_api_web_saf.py` | l'écran : la saisie et ses refus, la colonne de droite égale au moteur, le plan et ses gestes, B1 à B5 à l'écran, Proposer appliqué et Annuler, le lien sol, le carnet, S0 (le SAF à l'octet du moteur), U1 à U11, T18, les étapes, le collage, E1 à E4 à l'écran (lot 5), des mutations |
-| `tests/test_saf_grue_efforts.py` | T14, T15, les règles des efforts (sans torsion), la parité avec le calcul de référence (6 cas), des mutations |
+| `tests/test_saf_grue_efforts.py` | T14, T15, les règles des efforts (sans torsion), la parité avec le calcul de référence (11 cas), des mutations |
 | `tests/test_saf_grue_armatures.py` | lot 5 : T19 (la sortie de l'annexe A, 8 cas), A1 à A4, E1 à E4 côté moteur, la parité avec `principe_armatures` (scipy), A2 (le sol jamais recalculé), la pureté, des mutations |
 | `tests/test_saf_grue_note.py` | lot 5 : NC1 à NC8, A3 dans la note, la taille du texte des dessins, les données, des mutations |
 | `tests/test_audit_saf_sol.py` | l'audit du 28/11/2026 (§ 12) : une section par constat corrigé, l'ancien et le nouveau résultat dans l'intitulé, sur un cas chiffré |
+| `tests/test_audit2_saf.py` | le second audit (24/12/2026, § 14) : une section par constat — le recalcul à la main, l'état du constat avant et après, la relation générale balayée — et ses mutations (`--mutations`) |
 | harnais, filtre « saf » | dans le vrai navigateur, aux trois formats : la page égale au moteur du dépôt après chaque pas, les gestes mesurés (souris et doigt), la carte peinte, Proposer, le SAF et la note téléchargés (les étapes cochées), les notes SCIA jointes, la carte Armatures, le collage d'Excel, Reprendre, les grues enregistrées, le contour, 44 px au doigt |
 
 Les essais S2 à S7 se font dans SCIA, par le bureau ; leurs fichiers SAF sont produits par le module lui-même.
@@ -161,8 +164,8 @@ Les essais S2 à S7 se font dans SCIA, par le bureau ; leurs fichiers SAF sont p
   trait noir sur la légende et en ligne noire sur le plan ; l'unité des contraintes de sol (kg/cm² par défaut) partout.
 - **Les efforts** (`efforts.py`) se LISENT dans les solutions de la contrainte de contact (aucun calcul de plus) : moments
   aux coins moyennés aux nœuds, V au centre moyenné ; M(s) et V(s) intégrés sur la largeur EXACTE de chaque bande (bords
-  interpolés, pas maille / 4), en enveloppe des cas et des k cochés ; V à d du bord des zones chargées (surface d'appui,
-  carré de diffusion, plot coulé), d étant celui du moteur poutre ; moments de calcul m ± |mxy| au centre des éléments ;
+  interpolés, pas maille / 4), en enveloppe des cas et des k cochés ; V à d du nu des zones chargées (surface d'appui,
+  carré de diffusion, plot coulé ; platine tournée, effort près d'un bord : § 14), d étant celui du moteur poutre ; moments de calcul m ± |mxy| au centre des éléments ;
   zones de renfort prolongées jusqu'au bord quand la lisière restante est plus étroite qu'une bande.
 - **Le ferraillage** (`ferraillage.py`) appelle `beton.poutre.moteur.verifier` sans le modifier (une bande = une poutre
   b × h, h + plot au droit d'un plot coulé en face inférieure ; le treillis et les renforts locaux par mètre). Treillis
@@ -286,7 +289,7 @@ Le cahier des charges version 4 est le seul du lot 5 (il remplace les versions 1
 **Points signalés (choix faits seul, cahier « prends la solution la plus simple qui respecte le document »)**
 
 1. L'écran du module est celui du site (établi compact), pas un écran Streamlit : l'audit du § 3 a été fait sur lui.
-2. V à d se lit à d = h − 6 cm des zones chargées (l'annexe A) ; le moteur Dalles, lui, calcule d = 43 cm (Ø12, enrobage
+2. V à d se lit à d = h − 6 cm du nu des zones chargées (l'annexe A ; le nu d'une platine à 45° : § 14) ; le moteur Dalles, lui, calcule d = 43 cm (Ø12, enrobage
    5 cm) pour la flexion : les deux valeurs coexistent, chacune là où le cahier la met.
 3. Les champs γs, jeu et arrondi (options du moteur poutre) sont retirés : le moteur Dalles prend ses valeurs par défaut
    (γs = 1,5 ; jeu 1 cm ; arrondi 0,5 cm). h est passé au moteur arrondi au cm inférieur (d plus petit : côté sécurité).
@@ -341,8 +344,8 @@ Demande du propriétaire : « une note de calcul au droit des bandes, aux appuis
 les renforts inférieurs et supérieurs. Le principe d'armatures (§ 10) calculait déjà les renforts ; le lot 6 les ÉCRIT.
 
 - **La section de calcul de chaque bande** (`saf/fondation_grue/sections.py`) : le moteur du module Dalles
-  (`beton/dalle/moteur.verifier`, sans le modifier) calcule la bande comme UNE section b × h (b = 50 ou 100 cm, h au cm
-  inférieur), avec ce que le principe y pose : le treillis de chaque face et le renfort qui gouverne (« n barres » dans la
+  (`beton/dalle/moteur.verifier`, sans le modifier) calcule la bande comme UNE section b × h (b = 50 ou 100 cm, ou la largeur
+  de béton d'une bande qui déborde de la dalle : § 14 ; h au cm inférieur), avec ce que le principe y pose : le treillis de chaque face et le renfort qui gouverne (« n barres » dans la
   bande, à l'axe du treillis de sa direction) ; ses moments M⁺ (celui du renfort, le plus fort de son tronçon) et M⁻ (le
   plus fort de la bande, ou celui de son renfort) pris ENSEMBLE — ils ne sont pas au même endroit de la bande : côté
   sécurité —, V à d. Ses vérifications : la hauteur, les deux faces de la direction de la bande, τ.
@@ -471,12 +474,22 @@ parité avec SCIA) : ils ne sont pas codés.
    (+11 %). Le SAF envoyé à SCIA porte le même carré : SCIA ne le rattrape pas. *À décider* : (A) prescrire sur chantier une
    plaque de répartition ≥ 0,50 × 0,50 m et alerter quand la platine est plus petite, ou (B) diffuser depuis max(platine ;
    plaque posée) — l'annexe A (T16), la mutation de `test_saf_grue_moteur.py` et le moteur embarqué changeraient.
-3. **SAF-E03 — σ = k·w sans la réaction de bord de Pasternak** (non conservatif, mineur). Dalle 4 × 4 × 3,00 m, châssis 3 × 3,
-   P = (1000 ; 600 ; 300 ; 600), k = 2 (N/A + M/W = 428,1 kPa) : σ max 427,15 (C2 = 0), 413,55 (C2 = k/10, −3,4 %), 401,71
-   (C2 = k/5, −6,2 %) ; dalle type −1,2 % ; dalle qui se soulève −4,3 à −5,2 % ; « Proposer », h = 0,30 m, 11 × 11 m : 48,75
-   kPa (sous la limite de 49,03) contre 49,08 avec C2 = 0. C'est le modèle de l'annexe A et de SCIA (décision 2). *À
-   décider* : contrôler le plus grand de σ(C2) et σ(C2 = 0) (une factorisation de plus par k, « Proposer » ≈ ×2), ou
-   écrire dans la note la part du moment reprise par la couche C2.
+3. **SAF-E03 — σ = k·w ne compte pas ce que porte la couche de Pasternak** (non conservatif ; majeur sous une petite dalle qui
+   se soulève : second audit du 24/12/2026, GRUE-08).
+   - *Dalle qui porte partout* : −0,3 à −6 %. Dalle 4 × 4 × 3,00 m, châssis 3 × 3, P = (1000 ; 600 ; 300 ; 600), k = 2 (N/A + M/W
+     = 428,1 kPa) : σ max 427,15 (C2 = 0), 413,55 (C2 = k/10, −3,4 %), 401,71 (C2 = k/5, −6,2 %) ; dalle type −0,3 à −1,4 %.
+   - *Dalle qui se soulève* : **−2 à −29 %**, et non −4,3 à −5,2 % comme il était écrit ici. σ avec C2 = k/10 contre σ avec C2 = 0,
+     sur 42 calculs (k = 5, 10, 30) : dalle de 5 × 5 m, −5 à −29 % ; 7 × 7 m, −3 à −12 % ; 8 × 8 m, −2 à −4 %. Au plus fort, 5 × 5 ×
+     0,50 m, 0 / 0 / 1500 / 0 kN, k = 10 : 566 kPa au lieu de 786. La statique d'une semelle rigide (N et M sur l'aire en contact)
+     donne la valeur sans C2.
+   - *La cause* : la couche C2 agit aussi sous la partie DÉCOLLÉE (seuls les ressorts k y sont libérés), et σ = k·w ne compte pas ce
+     qu'elle porte. La retirer des seuls éléments décollés ne suffit pas (il reste 4 à 14 %) : seul le plus grand de σ(C2) et σ(C2 = 0)
+     redonne la statique. La surface décollée est aussi sous-estimée (59 au lieu de 73 % dans le même état). M et V, eux, ne le sont
+     pas : ils baissent sans C2.
+   - C'est le modèle de l'annexe A et de SCIA (décision 2) ; ce que SCIA fait de C2 sous une zone décollée n'a pas pu être vérifié.
+
+   *Depuis le 24/12/2026*, sans changer σ : dès qu'un nœud se soulève, « σ sans C2 » est calculé et écrit à côté (§ 14). *Reste à
+   décider* : retenir le plus grand des deux comme σ du module (« Proposer » compris, ≈ 2 fois plus long).
 4. **SAFSOL-07 — l'effort tranchant à d** : τ ≤ τ_adm,I à l'ELS (méthode du bureau, moteur Dalles, cahier v4 § 7). Dalle
    type : τ = 0,501 ≤ 0,564 N/mm² (89 %) ; l'EC2 6.2.2 sans majoration (de mémoire, V_Ed = 1,35 à 1,5 × V_ELS) donnerait
    141 à 157 %, avec la majoration 2d/a des semelles 71 à 78 %. *À décider* : garder la méthode du bureau et l'écrire dans
@@ -519,3 +532,193 @@ Contrôles : `tests/test_saisies_beton.py` (la SAF, les milliers des notes) et l
 Ce qui reste au registre des textes de dessin (corpus complet du 23/12/2026) : 2 entrées, dans une note
 (« hors plan ») — « BX1 » et « BY2 » cachés sur le plan de la page 2 d'un contour à trois sommets ; à l'étape 5, avec les
 dessins.
+
+## 14. Second audit (24/12/2026)
+
+Un second audit indépendant a recalculé le module depuis la norme ; un autre a contre-vérifié chaque constat, avec deux
+calculs à lui : une plaque mince (élément de Bogner-Fox-Schmit) et une plaque ÉPAISSE (Reissner-Mindlin, où V est calculé
+directement). Ce qui est corrigé est figé par `tests/test_audit2_saf.py`, une section par identifiant. **Les notes déjà faites
+sont à recalculer quand elles ont : une platine à 45° sans plot (16 des 19 châssis à platine connue), un pied à moins de h d'un
+bord de la dalle, une bande qui déborde de la dalle, un contour à bords obliques ou à encoche, des plots (coulés en place, ou mal
+posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol faite pour une autre semelle, une dalle qui se soulève.**
+
+**L'effort tranchant (GRUE-11, 16, 12 et 07)**
+
+- **Le nu d'où se compte d** (GRUE-11, `geometrie.nu_charge` ; EN 1992-1-1 § 6.2.1(8)). Une surface d'appui dont les côtés
+  sont parallèles aux bandes : ses côtés. Sinon — une platine à 45°, un octogone, un cercle en 48 côtés — le CARRÉ DE MÊME
+  AIRE, au même centre, côtés parallèles au châssis : la règle déjà prise pour la platine ronde. Avant, V se lisait depuis la
+  pointe de la platine, 6 à 12 cm trop loin. Une seule fonction, lue par le calcul, l'aide « Dans SCIA », le dessin de V(s) et la
+  note (« … du nu des zones chargées (surface d'appui : son carré de même aire, 0,482 m de côté) »).
+  *Effet* : dalle 8 × 8 × 0,50, platine 0,50 × 0,50, réactions 665/836/836/665 : à 45°, V à d 97,2 → 110,2 kN, « Conforme » 92 % →
+  « Non conforme » 104 %, comme à 0°. 132 HC (0,58 × 0,40 à 45°), dalle de 6,6 m : 98,2 → 112,9 kN, 93 → 107 %. Les 19 châssis à
+  platine connue : + 6 à + 14,5 % sur 17, rien sur 2.
+- **Près d'un bord libre** (GRUE-16, `efforts.tranchant`). La plaque mince laisse courir, LE LONG DU BORD, un effort concentré égal
+  au moment de torsion m_τν pris dans le repère de ce bord (τ le long, ν en travers) ; l'intégrale de v_x, v_y sur la bande ne le voit
+  pas. Dans la dalle, il passe sur une couche de l'ordre de h/2 (plaque épaisse : la torsion s'annule au bord en exp(−√10·x/h)), que la
+  coupe de la bande traverse tout entière, quel que soit l'angle. Désormais :
+
+      V(s) = ∫ (v_x·u_x + v_y·u_y) dt − (1 − f₁)·m_τν(+b/2) + (1 − f₂)·m_τν(−b/2)
+      ∫ (v_x·u_x + v_y·u_y) dt = [M(s + δ) − M(s − δ)] ÷ 2δ + m₁ − m₂         (l'équilibre d'une tranche de bande, δ = une maille)
+      f = (1 − e^(−√10·x/h)) ÷ (1 − e^(−√10)), 1 au-delà de h ; x : du côté de la bande au bord libre, en travers du bord ; f = 0 hors de la dalle
+      m₁, m₂ : m_sn (le repère de la bande) sur un côté qui est dans la dalle, m_τν sur un côté qui est au bord
+
+  Pour un bord parallèle à la bande, m_τν = m_sn. *Effet* : appuis à 0,15 m du bord
+  (e_y = 0,6) : 90,9 → 113,5 kN, « Conforme » 86 % → « Non conforme » 107 % ; à 0,05 m : 84,1 → 134,5 kN, 80 → 127 % ; dalle
+  6,7 × 6,7 × 0,90, appuis à 0,10 m : 167,0 → 317,6 kN, 88 → 167 %. Contre la plaque épaisse, 17 dalles : − 2,4 à + 3,0 % (avant :
+  jusqu'à − 49 %). La somme des V d'une coupe entière équilibre les charges à 0,3 % près (avant : il manquait 7 à 84 %).
+- **Un châssis tourné dans une dalle droite** (relecture du 24/12/2026) : le bord n'est pas parallèle à la bande, et prendre m_sn au lieu de
+  m_τν laissait V à d trop bas de 20 à 39 % entre 20 et 45°, un appui à moins de 0,80 m du bord. *Effet* : dalle 8 × 8 × 0,50, châssis 5 × 5 à
+  30°, e_y = 0,19 (appui à 0,05 m du bord) : 171 → 262 kN/m (plaque épaisse du relecteur : 282), « Conforme » 81 % → « Non conforme » 124 %.
+  Contre cette plaque, 232 bandes de 0 à 45°, h 0,50 et 1,00 : − 6 à + 5 %. Une coupe entière inclinée de 0 à 60° équilibre les charges à 4 %.
+- **Une encoche au ras des appuis** (même relecture) : (1) quand le fond maillé de l'encoche tombe sur l'axe de la bande, la torsion se lisait
+  nulle et V à d perdait la moitié — l'état même de GRUE-12, 221 → 451 kN/m pour 445 ; elle se lit maintenant au premier point maillé, au-delà
+  de l'axe s'il le faut ; (2) à un angle rentrant, une plaque mince fait un creux et une pointe qui montent quand la maille s'affine, alors
+  que V (en kN) y passe sans saut : V se lit à une maille (ou h/2) de part et d'autre, et va en ligne droite jusqu'à sa valeur au coin, celle
+  de la section réduite prolongée (`efforts._au_coin`) ; (3) l'échelle béton ÷ largeur maillée ne porte plus que sur l'intégrale : ce qui court
+  au bord ne dépend pas de la largeur. *Effet*, 30 dalles entaillées tirées au hasard, V à d de BX1 contre la plaque épaisse, mailles de 0,20 et
+  0,10 m : − 50 à + 116 % et − 39 à + 176 % → − 13 à + 19 % et − 9 à + 9 %. Dalle 7,5 × 8 × 0,60 en U, fond à 0,20 m de l'axe : « épaissir la dalle »
+  137 % → 59 % (64). *Ce qui reste* : ces ± 15 à 20 % d'une bande entaillée à la maille de 0,20 m ; les moments M(s), eux, gardent au coin un pic
+  de quelques kN·m, du côté sûr (+ 30 % au plus sur M⁻).
+- **La même formule partout, et T14 ne bouge pas.** Le cahier ne donne aucune tolérance à T14 ; la suite le fige au dixième.
+  Tirer V des moments PARTOUT aurait déplacé T14 de + 1,1 à + 2,5 % (94,0 → 96,2 kN ; 172,8 → 177,2 en bandes de 1,00 m) — une
+  différence de calcul, pas de statique : loin des bords, V de l'annexe A est à + 0,4 % de la plaque épaisse, V tiré des moments
+  à + 2 %. Le module garde donc l'intégrale de l'annexe A quand les bords suivent la grille : à h ou plus d'un
+  bord, f = 1 et V est inchangé au chiffre près (T14, T19 sans plot coulé, la dalle type) ; plus près, seuls les deux termes de
+  bord s'ajoutent, sans saut (un pied qui s'approche d'un bord ne fait jamais baisser V à d).
+- **Les bords obliques** (GRUE-07). Un bord oblique est maillé en escalier ; les dérivées troisièmes de w n'y convergent pas et
+  V « à d », lu jusqu'au bord, y prenait n'importe quelle valeur. V s'y tire des moments (l'équilibre d'une tranche) à moins d'une demi-maille
+  d'un bord oblique, de l'intégrale au-delà d'une maille et demie, sans saut ; au bout d'une bande sur un bord oblique, il descend
+  en ligne droite à 0, sa valeur au bord libre, sur deux mailles. *Effet* : la dalle 8,0 × 7,4 du constat, tournée de 45° avec son
+  châssis : 160,1 → 82,3 kN dans BY1 (80,3 droite), « Non conforme » 151 % → « Conforme » 79 % (77 % droite). Dalles tournées au
+  hasard : V à d à 5 % près de la dalle droite dans 118 cas sur 120, 7,9 % au plus (avant : 33 sur 60). *Ce qui reste* : un pied à
+  5 à 15 cm d'un bord oblique, − 10 à + 18 % à la maille de 0,20 m (0,10 m : la moitié) ; la distance mini l'annonce.
+- **Le béton sous la bande** (GRUE-12, `efforts.beton_de_bande` ; EN 1992-1-1 § 6.2.2). M et V par mètre sont divisés par la
+  largeur de BÉTON sous la bande à l'abscisse lue, la même partout : le principe, la section du moteur Dalles, le nombre de
+  barres. Un renfort de bande s'arrête au contour (`armatures.bande_dans_dalle`). Quand M⁺, M⁻ et V à d se lisent sur des
+  largeurs différentes (une encoche), la bande a une section de calcul par largeur. *Effet*, bandes de 1,00 m, dalle de 7,0 ;
+  6,8 ; 6,6 m : 103, 97, 89 % → 140, 159, 181 % (« Non conforme » trois fois) ; bandes de 0,50 m : 108, 112, 113 → 120, 145, 197 %.
+  Encoche au ras des pieds : M⁻ de BX1, 102 → 208 kN·m par mètre de béton. L'écran et la note ne le disent que quand une bande
+  déborde : « V à d = 305,4 kN sur 0,80 m », « béton sous la bande : BX1 et BX2 0,80 m ».
+
+**Les moments au point au bord d'un plot coulé (GRUE-18, `efforts.lecture_au_point`)**
+
+- Au coin d'un plot coulé en place (une partie plus épaisse), le moment d'une plaque est un pic qui monte sans fin quand la maille
+  s'affine ; la moyenne au nœud y mélangeait en plus la dalle et le plot, et un nœud du bord tombé dans le plot était perdu. Les
+  zones rouges, les renforts locaux et la hauteur de béton en dépendaient : trop peu d'acier ou « Non conforme » à tort, selon la
+  maille. La maille de 0,20 m, tenue pour juste au § 12 (SAFSOL-01), ne l'est pas à cet endroit.
+- **La règle** : à moins de 0,50 m d'un plot coulé, m_x et m_y au point se lisent dans les éléments de la DALLE seulement, en MOYENNE sur
+  0,50 m en travers des barres (la largeur des bandes), une fenêtre qui s'arrête au coin (le long du bord du plot). La même lecture
+  sert à l'angle rentrant d'un contour (une dalle en L, une encoche), de l'angle vers l'intérieur de la dalle. Ailleurs, rien ne
+  change. L'écran et la note le disent en une ligne, avec des plots coulés ou un angle rentrant seulement ; l'aide « Dans SCIA » aussi.
+- *Effet* (h, plots, réactions ; m au nu du plot aux mailles 0,20 et 0,10 m ; sa valeur par une plaque dont les lignes suivent les bords
+  des plots) : 0,40 m, 1,50 × 1,50 × 0,50, 100/200/1400/200 : 130 et 365 → 182 et 191 kN·m/m (173), « Conforme » 92 % et « Non
+  conforme » 127 % → « Conforme » aux deux mailles ; 0,35 m, 1,30 × 1,30 × 0,50, 100/200/1000/200 : 212 et 284 → 123 et 139 (126), « Non
+  conforme » 115 et 133 % → « Conforme » ; 0,50 m, 2,00 × 2,00 × 0,35, 150/300/1200/300 : 236 et 266 → 129 et 130 (128). Dalle type, plots
+  coulés (T14) : 199,6 / −169,0 → 117,8 / −143,7 kN·m/m ; T19, zones rouges du bas 1,28 → 0,32 m². Angle rentrant d'une dalle en L :
+  258 et 311 → 199 et 205 (198).
+- *Un châssis tourné* : la relecture tenait cette lecture pour 34 à 52 % trop sévère à 45°. Elle comparait aux appuis de β = 0 ; à 45°, chaque
+  appui est à 1,66 m du bord et non à 2,70 m. Sa plaque épaisse, les appuis à leur vraie place, donne 372, 240, 365 (30°) et 158 kN·m/m là où le
+  module lit 325 à 356, 177 à 195, 337 à 365 et 137 : rien n'est trop sévère, et rien ne change.
+- *Ce qui reste* : un plot dont le bord tombe entre deux lignes de la grille est maillé à une demi-maille près : m au nu varie de
+  ± 15 % entre 0,20 et 0,10 m (moins de 3 % quand les bords suivent la grille). M(s) et V à d des bandes, eux, ne changent pas.
+
+**V à d SCIA d'une note d'avant (`scia.v_a_relire`)**
+
+- Un V à d recopié de SCIA remplace celui du module. Dans une note d'avant le 24/12/2026 à platine tournée (45°, octogone), il a été lu depuis la
+  pointe de la platine, à la place que donnait l'ancienne aide : rouverte, la note disait « Conforme » 92 % sans un mot, alors que le nu corrigé
+  donne « Non conforme » 104 %. Ce V ne sert plus ; l'écran et la note disent de le relire « à la place que donne « Dans SCIA » ». Un V tapé
+  aujourd'hui garde le nu d'où il se lit (`scia.nu`). Une surface d'appui parallèle aux bandes, un plot : rien ne change.
+
+**Le tableau des bandes de la note** : M et M par mètre de béton se lisent au même endroit, celui du dessin de M(s) — le plus fort par mètre. Devant
+une encoche, le plus grand M (là où la bande est entière) était écrit à côté du plus grand M par mètre (là où elle est réduite).
+
+**Une bande que le contour coupe (GRUE-13, `geometrie.bandes_integration`)**
+
+- *Règle* : quand l'axe de deux pieds sort de la dalle entre eux (une encoche, une dalle en U ou en H), chaque morceau de BÉTON qui porte un
+  pied est une bande, nommée avec lui : BX1-P1 et BX1-P2. M, V à d, les renforts et la section de calcul s'y lisent comme dans les autres. Un
+  morceau sans pied n'est pas une bande. Un bord qui longe l'axe, la pointe d'une entaille qui le touche ne le coupent pas : la bande
+  reste entière (sa largeur de béton compte seule).
+- *Avant* : la bande était cherchée au milieu des deux pieds ; dans une encoche, il n'y a rien. Dalle en U (encoche de 2,60 à 5,40 m, fond à
+  y = 6), 350 / 440 / 440 / 350 kN : BX1 n'était ni calculée ni dite nulle part, « Conforme » 67 % ; en H, l'écran plantait (« list index
+  out of range »), le sommet était refusé et la note de toutes les fondations tombait avec.
+- *Effet* : en U, BX1-P1 et BX1-P2 à 42 % (la bande retirée n'aurait pas gouverné : 61 %, BY1 et BY2) ; en H, « Conforme » 64 %. Les noms des
+  morceaux sont partout où les bandes le sont : la fenêtre de calcul, l'aide « Dans SCIA » (« Créer 5 bandes »), la note, les arêtes internes et
+  la feuille « bandes » du fichier SAF ; la carte ARMATURES garde « BX1 · BX2 », le plan écrit « BX1 » une fois, au bout de l'axe.
+- Un morceau trop court pour y lire V à d (la zone chargée à moins de d des deux bouts) est nommé : « V à d ne se lit pas sur BX1-P1 (à moins
+  de d d'un bord ou d'une autre zone chargée) : effort tranchant non vérifié », et la fondation est au mieux « À vérifier ».
+- *La garde* : si un pied n'est porté par aucune de ses bandes (`geometrie.pieds_sans_bande` ; aucun cas connu), « Armatures : non vérifiées
+  pour la bande BX1 sous P1 », la bande est nommée dans « Non vérifiés », et la fondation est au mieux « À vérifier ».
+
+**Une faute de pose n'est jamais « Conforme » (GRUE-05 et CROI-05)**
+
+- La carte CONTRÔLES disait « Non conforme » (un appui déborde de son plot, deux plots se chevauchent), l'export était refusé, mais le
+  résumé et la garde du PDF disaient « Conforme ». Une seule liste désormais (`saf_resultat.controles_de_pose`), lue par la carte,
+  l'export, le résumé, la garde et la page Sol de la note : une faute grave (un plot sort, en chevauche un autre, ne porte pas toute sa
+  surface d'appui) rend la fondation « Non conforme » avec sa phrase, avant le taux ; un appui sous la distance mini, « À vérifier »
+  (l'export reste possible, avec son avertissement). Le taux écrit reste celui du calcul : rien n'est inventé. Un k non coché « SCIA »
+  bloque l'export sans rien dire de la dalle : il n'entre pas dans le résumé.
+- `saf.resume_note` relisait le niveau sur le seul taux : une fondation « Non conforme » à 56 % y redevenait « Conforme ». Le niveau de
+  chaque fondation est gardé.
+- *Effet* : platine 0,80 sur plot 0,60 : « Conforme » 56 % → « Non conforme » 56 % ; appui 0,50 sur plot coulé 0,40 : 50 % ; un appui à
+  0,35 m du bord pour 0,50 m : « Conforme » → « À vérifier ».
+- *Le taux écrit est toujours celui d'un calcul.* Quand les armatures ne passaient pas sans qu'un taux dépasse 100 % (un treillis sous le
+  minimum), le résumé écrivait 101 %, un taux inventé pour forcer « Non conforme ». Le niveau ne se lit plus sur le taux
+  (`commun.pire_niveau`) : le résumé écrit le plus grand taux de ce qui ne passe pas (`armatures.calculer`, « taux_defaut »). Treillis Ø12 e 25
+  dans 50 cm : 101 → 166 % (A_s,min 753 mm²/m pour 452 posés).
+
+**Un jeu de réactions à moitié saisi (GRUE-01)**
+
+- Un jeu dont une à trois cases sont vides était écarté du calcul sans un mot : « Conforme » 55 % avec 150 / 150 / 1900 / (vide), au lieu
+  de « Non conforme » 205 % une fois P4 saisi ; le fichier SAF et « Proposer » l'ignoraient aussi. `projet.jeux_complets` écarte toujours
+  ce jeu (le moteur ne calcule que des jeux complets), mais `projet.jeux_incomplets` le nomme : la fondation est « Données incomplètes »,
+  avec la phrase « jeu 2 : P4 à saisir » (`saf_saisie.jeux_a_finir`, une fois) dans la rubrique Réactions, la carte SOL, le résumé, la garde
+  et la page Données de la note ; l'export et « Proposer » sont refusés avec elle. Un jeu entièrement vide reste sans effet.
+
+**Le k repris d'une note de sol (GRUE-06 et GRUE-03, `saf_saisie.reserves_sol`)**
+
+- **La semelle de la note n'est pas la dalle** (GRUE-06). k = q/w dépend de la taille de la fondation et du point de calcul : une note de sol
+  laissée à sa semelle de départ (2 × 2 m) donne k = 17,6 MN/m³ là où la dalle de 8 × 8 m a 5,9 (« Conforme, attention » 98 % au lieu de
+  « Non conforme » 104 %) ; à l'angle, 59,9 (87 %). Désormais, À CHAQUE CALCUL (donc aussi quand la dalle change après la reprise, ou par
+  « Proposer »), la semelle est comparée à la dalle, petit côté avec petit côté, grand avec grand (`geometrie.petit_grand` : les côtés
+  d'une dalle tournée sont les siens) : au-delà de 10 % de la dalle, « k calculé pour une semelle de 2,00 × 2,00 m ; la dalle fait
+  8,00 × 8,00 m » ; k lu ailleurs qu'au centre, « k lu à l'angle de la semelle, pas au centre ». La réserve se dit comme les autres et la
+  fondation est au mieux « À vérifier ». Les nombres viennent de `sol.page_resultats` (« B », « L », « position ») ; une page reprise avant le
+  24/12/2026 ne les a pas : ils se lisent dans son texte, « taille de la semelle non connue » à défaut. Une méthode sans semelle (« k = q / w »,
+  un tassement calculé ailleurs) n'a pas de réserve de taille : sa condition reste dans l'annexe (§ 12, SAF-E10).
+- **Une note « À compléter » n'est jamais reprise en silence** (GRUE-03) : quand la page reprise est « À compléter » ou au calcul
+  impossible et ne porte aucune réserve, une réserve générale « note de sol à compléter » — la garde de toute la classe, y compris des
+  pages déjà enregistrées. Assise en cote au-dessus du terrain d'un sondage : « Conforme » 51 % → « À vérifier ».
+- **Une page reprise AVANT le 24/12/2026 dont un sondage n'a pas de k** (il s'arrête au-dessus de l'assise, sa pression nette est nulle) sortait de
+  la note de sol en « Consultation », sans réserve : sa ligne « CPT02 · k non calculable · — » donne maintenant « k non calculable pour CPT02 »,
+  et la fondation est « À vérifier », sans qu'il faille reprendre la note de sol.
+
+**σ sans C2, quand la dalle se soulève (GRUE-08, `verification.sans_c2`)**
+
+- *Règle* : dès qu'un nœud se soulève (surface décollée > 0 pour l'un des k cochés « SCIA ») et que C2 n'est pas nul, le même calcul est
+  refait avec C2 = 0 pour chacun de ces k, ceux que σ lit ; sa plus grande contrainte s'écrit sur la ligne « σ sans C2 » de la carte SOL, face à la limite, et dans la page Sol de la note. **σ, lui, ne change pas** : c'est
+  le modèle du bureau et de SCIA, et le choix reste ouvert (§ 12, choix 3). Quand σ tient la limite et que σ sans C2 la dépasse, la
+  fondation est « À vérifier » (carte SOL, résumé, garde) — jamais « Conforme ». M, V, le tassement et la surface décollée restent ceux du
+  calcul avec C2 ; la fenêtre de calcul donne, par k, la surface décollée sans C2.
+- *À la main*, 5 × 5 × 1,00 m, pieds à 3,8 m, 0 / 0 / 700 / 700 kN : N = 2 025 kN, e = 1,314 m, contact 3,559 m, σ = 2N ÷ (3·(L/2 − e)·L) = 2,32 kg/cm².
+- *Effet* : cet état, limite 2,30 : « Conforme, attention » 95 % → « À vérifier », σ sans C2 = 2,32 ; 5 × 5 × 0,80 m, 0 / 0 / 800 / 0, limite 2,60 : 96 %
+  → « À vérifier », 2,81. Une dalle qui porte partout : rien de plus, ni ligne, ni durée. Une dalle qui se soulève : un calcul de plus par
+  k coché, gardé (changer la limite ou un treillis ne le refait pas) — le recalcul de la dalle type à trois jeux, 0,8 → 1,2 s de processeur.
+- « Proposer » cherche toujours sa dalle avec σ (le choix ouvert) : la dalle proposée peut donc être « À vérifier » une fois appliquée.
+
+**La stabilité sous charges majorées, nommée (GRUE-14)**
+
+- La ligne « Non vérifiés » (l'écran et la note) nomme désormais « la stabilité sous charges majorées (un pied qui s'arrache) ». Rien d'autre
+  ne change : la surface décollée reste une valeur, sans seuil. La note d'un béton hors du moteur des dalles (C45/55) écrit aussi la ligne ;
+  elle ne l'avait pas.
+- *Pourquoi pas une vérification* : le module refuse une réaction négative ; quatre réactions positives posées dans la dalle ont
+  toujours leur résultante entre les pieds, même avec 1,5 sur elles et 0,9 sur le poids. (L/2)/e n'est donc pas ici une sécurité au
+  renversement. Ce qui renverse une grue, c'est un pied qui s'arrache sous les charges majorées, et ces réactions-là ne sont pas saisies.
+- *Resté ouvert* : un seuil sur l'excentricité (EN 1997-1 § 6.5.4 : précautions au-delà du tiers de la largeur) ou sur la surface
+  décollée, à calculer alors sans C2 (§ 12, choix 3).
+
+**L'enrobage saisi, dans la note (CROI-13)**
+
+- L'enrobage fixe la hauteur utile et change les armatures (5 cm : m_Rd = 97,3 kN·m/m, treillis suffisant ; 9 cm : 88,2, deux renforts), et
+  la note ne l'écrivait nulle part. La page « Principe d'armatures » l'écrit devant d, par la phrase de la fenêtre de calcul
+  (`saf_armatures.lits`, une seule source) : « Lits : x contre l'enrobage (9 cm), y posé dessus · jeu de pose 1 cm, arrondi 0,5 cm. »
+- Le contrôle change 25 saisies qui entrent dans le calcul et les cherche une à une dans la note : c'était la seule absente.

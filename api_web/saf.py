@@ -421,6 +421,7 @@ def _ecrire_scia(el: Dict, ch: List[str], valeur) -> Optional[str]:
         for c in PR.CHAMPS_SCIA:
             sc[c] = None
         sc["sigma"] = {}
+        sc.pop("nu", None)
         message = "Valeurs SCIA de l'ancien modèle effacées : ressaisir les autres"
     if ch == ["sym"]:
         # (la case « x = y » cochée comme le module la coche de lui-même : elle reste automatique — réécrire la case
@@ -429,6 +430,10 @@ def _ecrire_scia(el: Dict, ch: List[str], valeur) -> Optional[str]:
         sc["sym"] = None if v == SC.symetrique(el) else v
     elif len(ch) == 1 and ch[0] in PR.CHAMPS_SCIA:
         sc[ch[0]] = None if vide else _nombre(valeur, "la valeur SCIA")
+        if ch[0] in ("bx_v", "by_v"):                           # (V à d est lié à la place où il se lit : ``scia.v_a_relire``)
+            nu = {c: v for c, v in {**(sc.get("nu") or {}), ch[0]: None if vide else SC.nu_de_v(el)}.items() if v}
+            sc.pop("nu", None)
+            sc.update({"nu": nu} if nu else {})
     elif len(ch) == 2 and ch[0] == "sigma":
         if vide:
             sc["sigma"].pop(ch[1], None)
@@ -596,6 +601,9 @@ _CALCULS: "OrderedDict[str, Dict]" = OrderedDict()
 CALCULS_MAX = 12
 
 
+MEMOIRE = "La mémoire ne suffit pas pour ce calcul : agrandir la maille dans les options"
+
+
 def _signature_calcul(el: Dict) -> str:
     g = {k: v for k, v in el["grue"].items() if k not in HORS_CALCUL}
     o = el["options"]
@@ -612,7 +620,7 @@ def calculer(el: Dict) -> Dict:
     sig = _signature_calcul(el)
     if sig in _CALCULS:
         _CALCULS.move_to_end(sig)
-        return {"modele": m, **_CALCULS[sig]}
+        return _sans_c2(el, m, _CALCULS[sig])
     par_k, refus = None, None
     if not all(ctl["plaques_dedans"]):
         refus = "Une surface d'appui sort de la dalle."
@@ -625,11 +633,23 @@ def calculer(el: Dict) -> Dict:
         except ValueError as e:
             refus = SS.phrase(str(e))
         except MemoryError:                                       # (le navigateur : audit du 28/11/2026, SAF-E07)
-            refus = "La mémoire ne suffit pas pour ce calcul : agrandir la maille dans les options"
+            refus = MEMOIRE
     _CALCULS[sig] = {"par_k": par_k, "refus": refus}
     while len(_CALCULS) > CALCULS_MAX:
         _CALCULS.popitem(last=False)
-    return {"modele": m, "par_k": par_k, "refus": refus}
+    return _sans_c2(el, m, _CALCULS[sig])
+
+
+def _sans_c2(el: Dict, m: Dict, garde: Dict) -> Dict:
+    """Le calcul gardé, avec « σ sans C2 » des k cochés « SCIA » (tous, si aucun n'est coché) quand la dalle se soulève
+    (``verification.sans_c2``) : gardé avec leur résultat, cocher un autre k ne calcule que lui."""
+    if garde["par_k"]:
+        scia, o = set(PR.k_scia(el)), el["options"]
+        try:
+            V.sans_c2(m, [r for r in garde["par_k"] if r["k"] in scia] or garde["par_k"], (o["c2x"], o["c2y"]))
+        except MemoryError:
+            return {"modele": m, "par_k": None, "refus": MEMOIRE}
+    return {"modele": m, **garde}
 
 
 # ------------------------------------------------------------------ les efforts ELS et le principe d'armatures (lot 5, § 7)
@@ -712,6 +732,8 @@ def _proposer(el: Dict, h_txt: str) -> str:
     if h is None or round(h, 3) not in PR.epaisseurs(el):
         raise ValueError("épaisseur hors de la liste")
     h = round(h, 3)
+    if SS.jeux_a_finir(el):
+        raise ValueError(SS.jeux_a_finir(el))
     if not PR.jeux_complets(el):
         raise ValueError("aucun jeu de réactions")
     if not PR.k_scia(el):
@@ -815,43 +837,47 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
     d'armatures, le plus défavorable des deux — une hauteur de béton insuffisante, un effort tranchant qui ne passe pas,
     un treillis sous le minimum la rendent non conforme ; ce que le module ne peut pas conclure (V à d illisible, renforts
     serrés, béton hors du moteur Dalles) la rend « À vérifier », jamais « Conforme » — de même un k repris d'une note de sol
-    avec une RÉSERVE (« À compléter » : k surestimé ; un ordre de grandeur — audit du 28/11/2026, SAF-E10 et SAFSOL-02). Sans
-    réaction (le poids propre seul) ou sans calcul : le sol seul."""
+    avec une RÉSERVE (« À compléter » : k surestimé ; un ordre de grandeur — audit du 28/11/2026, SAF-E10 et SAFSOL-02), et une dalle
+    qui se soulève et ne tient la limite qu'avec C2 (audit du 24/12/2026, GRUE-08). Et la POSE
+    (``SR.fautes_de_pose`` ; audit du 24/12/2026, GRUE-05) : un plot qui sort, en chevauche un autre ou ne porte pas son appui la
+    rend « Non conforme », avant le taux, qui reste celui du calcul ; un appui trop près du bord, « À vérifier ». Un jeu de réactions
+    commencé et pas fini : « Données incomplètes » (GRUE-01). Sans réaction (le poids propre seul) ou sans calcul : le sol seul."""
+    if s["niveau"] != "x" and SS.jeux_a_finir(el):
+        return dict(s, niveau="n", phrase=SS.jeux_a_finir(el))
     if s["niveau"] in ("x", "n") or s.get("r_vue") is None:
         return s
     fer = armatures(el, calc)
     out = dict(s)
     if fer is not None:
         if fer["etat"] == "nok":
-            t = max(fer["taux"] or 1.01, 1.01)
-            out = dict(s, niveau="r", taux=max(t, s["taux"]), phrase=fer["alertes"][0][0] if fer["alertes"] else s["phrase"])
+            # (le taux de ce qui ne passe pas : jamais 101 % inventés pour forcer le niveau — audit du 24/12/2026, CROI-05)
+            out = dict(s, niveau="r", taux=max(fer["taux_defaut"], s["taux"]), phrase=fer["alertes"][0][0] if fer["alertes"] else s["phrase"])
         elif fer.get("taux") is not None and fer["taux"] > s["taux"] and s["niveau"] != "r":
             out = dict(s, niveau=C.niveau(fer["taux"]), taux=fer["taux"], phrase=f"armatures {C.pct(fer['taux'])} %")
         if fer["etat"] == "v" and out["niveau"] in ("p", "f"):
             out = dict(out, niveau="v", phrase=(fer["alertes"][0][0] if fer["alertes"] else "armatures à vérifier"))
+    if s["sans_c2"] and s["sans_c2"]["depasse"] and out["niveau"] in ("p", "f"):
+        out = dict(out, niveau="v", phrase=f"σ sans C2 = {SR.comparaison_sans_c2(el, s)}")
     reserves = SS.reserves_sol(el)
     if reserves and out["niveau"] in ("p", "f"):
         out = dict(out, niveau="v", phrase=f"k repris avec une réserve : {reserves[0]}")
+    graves, alertes = SR.fautes_de_pose(el, calc)
+    if graves:
+        out = dict(out, niveau="r", phrase=graves[0])
+    elif alertes and out["niveau"] in ("p", "f"):
+        out = dict(out, niveau="v", phrase=alertes[0])
     return out
 
 
 def resume_note(etat: Dict, synth: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : sa fondation la plus chargée face à la limite. Une fondation sans réaction (le poids propre
-    seul) n'a pas de taux : la note est alors « Données incomplètes », jamais « Conforme » ; un calcul impossible passe
-    devant tout."""
-    def nom(i):
-        return etat["fondations"][i].get("nom") or "Fondation"
-    for niv in ("x", "n"):
-        i = next((i for i, s in enumerate(synth) if s["niveau"] == niv), None)
-        if i is not None:
-            return {"taux": None, "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": f"{nom(i)} · {synth[i]['phrase']}"}
-    t, i = max(((s["taux"], -i) for i, s in enumerate(synth)))     # à taux égal, la première de la note
-    i = -i
-    niv = C.niveau(t)
-    j = next((j for j, s in enumerate(synth) if s["niveau"] == "v"), None)
-    if niv in ("p", "f") and j is not None:                        # (une bande « à vérifier » : jamais « Conforme »)
-        return {"taux": C.pct(t), "niveau": "v", "statut": C.STATUTS["v"][1], "gouvernant": f"{nom(j)} · {synth[j]['phrase']}"}
-    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": f"{nom(i)} · {synth[i]['phrase']}"}
+    """Le résumé de la NOTE : la PIRE de ses fondations (``C.pire_niveau``), la plus chargée à niveau égal, et le taux de la plus
+    chargée. Une fondation sans réaction (le poids propre seul) n'a pas de taux : la note est alors « Données incomplètes »,
+    jamais « Conforme » ; un calcul impossible passe devant tout."""
+    niv = C.pire_niveau(s["niveau"] for s in synth)
+    _, i = max((s["taux"] or 0.0, -i) for i, s in enumerate(synth) if s["niveau"] == niv)      # à taux égal, la première de la note
+    t = None if niv in ("x", "n") else max(s["taux"] or 0.0 for s in synth)
+    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
+            "gouvernant": f"{etat['fondations'][-i].get('nom') or 'Fondation'} · {synth[-i]['phrase']}"}
 
 
 def arbre(etat: Dict, calc: Dict, s: Dict, carnet: List[Dict]) -> str:
@@ -894,8 +920,7 @@ def resultat(etat: Dict) -> Dict:
     vues = [{"cle": "plan", "titre": "Plan", "court": "Plan", "entete": SR.entete(el, calc, s), "echelle": False, "svg": svg}]
     # (le résumé de la note et sa pastille : le sol ET les armatures de chaque fondation)
     synth_note = [synthese_note(f, calc if i == etat["actif"] else calculer(f), x) for i, (f, x) in enumerate(zip(etat["fondations"], synth))]
-    nivs = [x["niveau"] for x in synth_note]
-    statut = C.statut(next((n for n in ("x", "r", "n", "v", "f") if n in nivs), "p")) if len(synth) > 1 else ""
+    statut = C.statut(C.pire_niveau(x["niveau"] for x in synth_note)) if len(synth) > 1 else ""
     return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, synth_note),
             "donnees": donnees, "elements": ""}
 
@@ -904,25 +929,14 @@ def resultat(etat: Dict) -> Dict:
 def controles_export(el: Dict, calc: Dict) -> Tuple[List[str], List[str]]:
     """(ce qui EMPÊCHE l'export, ce qui l'accompagne d'un avertissement) — cahier des charges § 8."""
     m = calc["modele"]
-    ctl = m["controles"]
-    bloque, avertit = [], []
-    if not all(ctl["plaques_dedans"]):
-        bloque.append("une surface d'appui sort de la dalle")
-    if m["plots"] and not ctl["plots_ok"]:
-        if not all(ctl["plots_dedans"]):
-            bloque.append("un plot sort de la dalle")
-        if not ctl["plots_separes"]:
-            bloque.append("deux plots se chevauchent")
-        if not all(ctl["plots_couvrent"]):
-            bloque.append("une surface d'appui sort de son plot")
-    if not m["cas"]:
+    bloque, avertit = SR.fautes_de_pose(el, calc)
+    if SS.jeux_a_finir(el):
+        bloque.append(SS.jeux_a_finir(el))
+    elif not m["cas"]:
         # (quatre zéros saisis ne sont pas « aucun jeu » — audit du 28/11/2026, SAF-E14)
         bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")
     if not PR.k_scia(el):
         bloque.append("aucun k coché « SCIA »")
-    if all(ctl["plaques_dedans"]) and not ctl["distance_ok"]:
-        avertit.append(f"une plaque est à {C.ecart(ctl['distance'], el['grue']['dmin'], 2, 2)} m du bord, sous la distance mini de "
-                       f"{C.saisie(el['grue']['dmin'], 2)} m")
     return bloque, avertit
 
 

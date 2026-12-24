@@ -11,7 +11,8 @@ Ce que la suite prouve :
      type de plot, M+ lu hors des plots coulés, leurs nœuds exclus des extrêmes, PAS DE TORSION, la rotation des moments.
   3. LA PARITÉ AVEC LE CALCUL DE RÉFÉRENCE — tests/fondation_grue_ref.py (``efforts``, numpy + scipy), indépendant : mêmes
      M(s), V(s), mêmes abscisses lues, mêmes cas dimensionnants, mêmes moments aux nœuds, cas par cas (dalle type avec et sans
-     plots, bandes de 1,00 m, dalle en L avec châssis tourné de 30°, grue décalée).
+     plots, bandes de 1,00 m, dalle en L avec châssis tourné de 30°, grue décalée ; et, depuis l'audit du 24/12/2026, platines à
+     45°, pieds à 0,15 m d'un bord, bande qui déborde de la dalle, dalle à bords obliques).
   4. MUTATIONS — chaque altération plausible d'une règle fait rougir un contrôle (arbre miroir, contrôles rapides).
 
     /usr/bin/python3.12 tests/test_saf_grue_efforts.py
@@ -118,9 +119,10 @@ def rapides():
     mc, ec = efforts(projet(plots=COULE))
     s = resume(ec)
     chk("T14 plots coulés en place : M+ = 8,2 ; M− = −64,7 kNm ; V à d = 51,2 kN au nu du plot ; dans le plot (information) 46,4 / −42,0 ; "
-        "4 bandes égales ; M+ 3.g, M− 2.c, V 3.c ; mx = 199,6 / −169,0 kNm/m (hors des plots)",
+        "4 bandes égales ; M+ 3.g, M− 2.c, V 3.c ; mx = 117,8 / −143,7 kNm/m (côté dalle, en moyenne sur 0,50 m au bord des plots : le pic "
+        "au coin, 199,6 / −169,0, dépendait de la maille — audit du 24/12/2026, GRUE-18)",
         (s["M+"], s["M-"], s["Vd"], s["ecart"]) == (8.2, -64.7, 51.2, 0.0) and s["plot"] == (46.4, -42.0)
-        and cas_ok(s, ("3.g", "2.c", "3.c")) and s["mx"] == (199.6, -169.0), s)
+        and cas_ok(s, ("3.g", "2.c", "3.c")) and s["mx"] == (117.8, -143.7), s)
     _, e1 = efforts(projet(largeur=1.0))
     s = resume(e1)
     chk("T14 bandes de 1,00 m, sans plot : M+ = 127,1 ; M− = −126,5 kNm ; V à d = 172,8 kN ; mx = 153,1 / −140,8 (les moments au point ne "
@@ -169,8 +171,9 @@ def rapides():
         abs(bec["M_plus"] - float(bec["Mmax"][~bec["dans_plot"]].max())) < 1e-12
         and abs(bec["M_plus_plot"] - float(bec["Mmax"][bec["dans_plot"]].max())) < 1e-12 and bec["M_plus_plot"] > bec["M_plus"] + 10)
     a = ec["grille"]["actif"]
-    chk("plots coulés : les nœuds STRICTEMENT dans un plot sont exclus des extrêmes (4 × 9 × 9 = 324 nœuds : le plot de 2,00 m, maille "
-        "0,20, son bord gardé)", int((~a).sum()) == 4 * 9 * 9, int((~a).sum()))
+    chk("plots coulés : les nœuds qui ne touchent AUCUN élément de la dalle sont exclus des extrêmes (4 × 10 × 10 = 400 nœuds : le plot de "
+        "2,00 m, maille 0,20, ses deux bords côté dalle gardés ; ses deux bords au nu de la dalle ne touchent que le plot)",
+        int((~a).sum()) == 4 * 10 * 10, int((~a).sum()))
     # l'enveloppe des k : chaque k seul est sous l'enveloppe, et l'enveloppe EST le plus grand (le plus petit) des k
     seuls = [EF.enveloppe(m0, [V.calculer(m0, k, k / 10, k / 10)], D_V) for k in KS]
     chk("l'enveloppe des k = 2 ; 5 ; 10 est le plus grand (le plus petit) des trois calculs séparés, en chaque abscisse et chaque nœud",
@@ -258,7 +261,7 @@ def complets():
                 if a[c] is None or tuple(a[c]) != tuple(b[c]):
                     egalites += 1
                     meme = meme and a[c] is not None and abs(valeur_du_cas(i, cle, b[c]) - a[cle]) < 1e-6 * max(1.0, abs(a[cle]))
-            for q in ("Mmax", "Mmin", "Vabs"):
+            for q in ("Mmax", "Mmin", "Vabs", "beton"):
                 pire = max(pire, float(np.abs(a[q] - b[q]).max()))
             for q in ("M_plus", "M_moins", "V_d"):
                 pire = max(pire, abs(a[q] - b[q]))
@@ -269,7 +272,7 @@ def complets():
         for q in ("inf_x", "inf_y", "sup_x", "sup_y"):
             pire = max(pire, float(np.abs(mien["noeuds"][q] - ref["noeuds"][q]).max()), abs(mien["extremes"][q] - ref["extremes"][q]))
         meme = meme and bool(np.array_equal(mien["grille"]["actif"], ref["grille"]["actif"]))
-        chk(f"parité · {nom} : 4 bandes, M(s), V(s), abscisses lues, tronçons dans les plots, cas dimensionnants (les mêmes, ou à égalité "
+        chk(f"parité · {nom} : {len(ref['bandes'])} bandes, M(s), V(s), abscisses lues, tronçons dans les plots, cas dimensionnants (les mêmes, ou à égalité "
             f"dans le module : {egalites}), moments au point, extrêmes — plus grand écart {pire:.1e} (kNm, kN)", meme and pire < 1e-6, (meme, pire))
 
     t = time.time()
@@ -283,7 +286,27 @@ def complets():
                 grue={"a": 4.5, "b": 4.5, "rect": {"a": 0.6, "b": 0.6, "angle": None}, "ex": -1.8, "ey": -1.8, "beta": 30.0})
     paire("dalle en L, châssis tourné de 30°, k = 5 ; 12", t7,
           REF.efforts(L_T7, H, (5.0, 12.0), (4.5, 4.5), (0.6, 0.6), JEUX, centre=(4.2, 4.2), beta=30.0, d_v=D_V), ks=(5.0, 12.0))
-    print(f"     (six parités en {time.time() - t:.1f} s)")
+    # (audit du 24/12/2026 : GRUE-11, le nu d'une platine à 45° ; GRUE-16 et 12, un pied près d'un bord, une bande qui déborde ;
+    #  GRUE-07, les bords obliques d'une dalle tournée)
+    e45 = projet(grue={"rect": {"a": 0.58, "b": 0.40, "angle": 45}})
+    paire("platines 0,58 × 0,40 à 45°, k = 2 (V à d du carré de même aire)", e45,
+          REF.efforts(rect(8, 8), H, (2.0,), (6, 6), (0.5, 0.5), JEUX, plaques=PR.modele(e45)["plaques"], d_v=D_V), ks=(2.0,))
+    paire("pieds à 0,15 m du bord haut, k = 2 (l'effort concentré au bord)", projet(grue={"ey": 0.6, "dmin": 0.05}),
+          REF.efforts(rect(8, 8), H, (2.0,), (6, 6), (0.5, 0.5), JEUX, centre=(4.0, 4.6), d_v=D_V), ks=(2.0,))
+    paire("dalle de 6,60 m, bandes de 1,00 m, k = 2 (0,80 m de béton sous la bande)",
+          projet(largeur=1.0, dalle={"Lx": 6.6, "Ly": 6.6}, grue={"dmin": 0.05}),
+          REF.efforts(rect(6.6, 6.6), H, (2.0,), (6, 6), (0.5, 0.5), JEUX, largeur=1.0, d_v=D_V), ks=(2.0,))
+    tr = [(round(x, 3), round(y, 3)) for x, y in REF._rot(0.0, 0.0, rect(8, 7.4), 30.0)]
+    cx, cy = (max(p[0] for p in tr) + min(p[0] for p in tr)) / 2, (max(p[1] for p in tr) + min(p[1] for p in tr)) / 2
+    c0 = REF._rot(0.0, 0.0, [(4.0, 3.7)], 30.0)[0]
+    paire("dalle 8,00 × 7,40 m tournée de 30° avec son châssis, k = 2 (bords maillés en escalier)",
+          projet(dalle={"forme": "contour", "sommets": [list(p) for p in tr]}, grue={"a": 5.0, "b": 5.0, "beta": 30.0, "ex": c0[0] - cx, "ey": c0[1] - cy}),
+          REF.efforts(tr, H, (2.0,), (5, 5), (0.5, 0.5), JEUX, centre=c0, beta=30.0, d_v=D_V), ks=(2.0,))
+    # (GRUE-13 : l'encoche qui coupe l'axe de P1 et P2 — deux morceaux, un par pied)
+    U = [(0, 0), (8, 0), (8, 8), (5.4, 8), (5.4, 6), (2.6, 6), (2.6, 8), (0, 8)]
+    paire("dalle en U, BX1 coupée par l'encoche, k = 2", projet(dalle={"forme": "contour", "sommets": [list(p) for p in U]}),
+          REF.efforts(U, H, (2.0,), (6, 6), (0.5, 0.5), JEUX, d_v=D_V), ks=(2.0,))
+    print(f"     (onze parités en {time.time() - t:.1f} s)")
 
 
 # ------------------------------------------------------------------ mutations (arbre miroir, contrôles rapides)
@@ -298,17 +321,17 @@ MUTATIONS = [
     ("efforts.py", '    if pl:\n        return pl["diffusion"]\n', '    if pl:\n        return pl["polys"]\n', "V lu à d du plot préfabriqué (au lieu du carré de diffusion)"),
     ("efforts.py", "    return np.all([(s <= s1 - d_v + 1e-9) | (s >= s2 + d_v - 1e-9) for s1, s2 in charge], axis=0)",
      "    return np.all([(s <= s1 + 1e-9) | (s >= s2 - 1e-9) for s1, s2 in charge], axis=0)", "V lu au bord de la zone chargée (et non à d)"),
-    ("efforts.py", '        rb["V_d"] = float(rb["Vabs"][rb["ok_v"]].max()) if rb["ok_v"].any() else None', '        rb["V_d"] = float(rb["Vabs"].max())',
-     "V à d lu sans les abscisses à d (le pic sous le pied)"),
+    ("efforts.py", '        i = int(np.argmax(np.where(rb["ok_v"], par_metre(rb, "Vabs"), -np.inf))) if rb["ok_v"].any() else None',
+     '        i = int(np.argmax(par_metre(rb, "Vabs")))', "V à d lu sans les abscisses à d (le pic sous le pied)"),
     ("efforts.py", '        rb["M_plus"] = float(rb["Mmax"][hp].max()) if hp.any() else None', '        rb["M_plus"] = float(rb["Mmax"].max())',
      "M+ lu dans le plot coulé (la section plus haute)"),
     ("efforts.py", "PAS_S = 0.25 ", "PAS_S = 0.5 ", "le pas en s de maille / 2"),
     ("efforts.py", "    for r in resultats:\n", "    for r in resultats[-1:]:\n", "l'enveloppe réduite au dernier k"),
-    ("efforts.py", "    vx = -d.De * (ue @ ((pxxx + pxyy) @ d.Ci))", "    vx = -d.De * (ue @ (pxxx @ d.Ci))", "vx sans le terme w,xyy"),
+    ("efforts.py", "    vx = -De * (ue @ ((pxxx + pxyy) @ d.Ci))", "    vx = -De * (ue @ (pxxx @ d.Ci))", "vx sans le terme w,xyy"),
     ("efforts.py", '            no["inf_x"] = np.maximum(no["inf_x"], mx)', '            no["inf_x"] = np.maximum(no["inf_x"], mx + np.abs(M[:, 2].reshape(nny, nnx)))',
      "la torsion remise dans les moments au point (m + |mxy|)"),
-    ("efforts.py", '            actif &= ~dans_polygone(X, Y, G.rectangle(*G.centre_gravite(q), pl["a"] - 1e-6, pl["b"] - 1e-6, modele.get("beta", 0.0)))',
-     "            pass", "les nœuds des plots coulés gardés dans les extrêmes"),
+    ("efforts.py", "    minces = d.De <= d.D * (1 + 1e-9) if coules else np.ones(len(d.De), bool)", "    minces = np.ones(len(d.De), bool)",
+     "les nœuds des plots coulés gardés dans les extrêmes"),
     ("efforts.py", "    if (v > ref + tol) if plus else (v < ref - tol):", "    if (v >= ref - tol) if plus else (v <= ref + tol):",
      "le cas dimensionnant : le DERNIER à égalité"),
     ("efforts.py", "EGALITE_CAS = 1e-6 ", "EGALITE_CAS = 0.0 ", "le cas dimensionnant départagé par le bruit du calcul (« 3.h » au lieu de « 3.c »)"),
