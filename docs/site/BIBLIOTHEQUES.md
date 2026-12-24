@@ -633,6 +633,9 @@ fournir).
   étrier 8 ») ; il change avec la durée au feu ; un Ø changé à la main prime. Le jour où la dalle ou la prédalle ouvrira
   sa bibliothèque, elle donnera de même un couple par nappe, jamais « le plus gros Ø » : au feu, c'est la barre la plus
   fine qui commande.
+- **Chaque élément garde les siens** (relecture du 24/12/2026, § 9) : regarder « Dalle », « Voile » ou « Poteau » dans le
+  panneau, y taper un Ø, une largeur, un béton, puis revenir à « Poutre » rend la poutre telle qu'on l'avait laissée.
+  L'exposition, la durée au feu et les hypothèses restent communes aux quatre.
 - Rien du calcul ne change tant qu'on ne clique pas « Utiliser cette valeur » : le routeur nomme la **cible**
   (`bibliotheque_cibles` : le chemin `modifier`, la valeur, le libellé — c_nom en cm dans « c enrobage », la classe
   dans « Béton », la nuance dans « Acier ») ; le bouton dit ce qu'il écrira (« Utiliser cette valeur · c = 2,6 cm »,
@@ -923,3 +926,19 @@ l'enrobage de toutes ses sections. Poutre b 300, R 120, A 2Ø25 / étrier 12 et 
 B à 54,5 mm du parement pour 65 exigés ; après **51 mm**. A Ø20 et B Ø12, étriers 8, R 90 : 32 → **36** ; une section,
 Ø12 en bas et Ø25 en haut, R 90 : 35 → **36**. Sur 133 poutres tirées au sort, 64 avaient un lit trop près du parement ;
 plus aucune.
+
+**Un détour par un autre type d'élément (R-beton-01, relecture du 24/12/2026).** La rubrique ne relit que les paramètres de
+l'élément choisi : regarder une dalle faisait oublier l'étrier et la largeur de la poutre, et le Ø ou le béton tapés pour la
+dalle lui restaient au retour. Le panneau recollait alors le premier étrier de la note à un Ø venu d'ailleurs, sans un mot.
+Règle : chaque élément garde les siens (`biblio_enrobages.PROPRES` : barres, étrier ou nappe, dimension, lecture de son
+tableau ; dans le panneau d'une note, son béton et son granulat), portés par le paramètre `memoire` — jamais dans l'adresse ni
+dans la fiche. À sa première visite, un élément part de ce qui est à l'écran.
+
+| Avant le détour | au retour, avant | au retour, après |
+|---|---|---|
+| la poutre ci-dessus (51 mm), « Dalle » | 47 mm | **51** |
+| la même, « Poteau », un côté de 500 tapé | 36 | **51** |
+| la même, étrier 6 tapé à la main (53 mm), « Dalle » | 47 | **53** |
+| poutre C25/30, XC1, Ø12, étrier 8 (25 mm), « Voile », C50/60 tapé | 20 | **25** |
+| page seule : plancher-dalle, nappes 12 et 12, REI 120 (29 mm), « Voile » | 22 | **29** |
+| page seule : voile à deux faces exposées, REI 180 (45 mm), « Poutre » | 40 | **45** |

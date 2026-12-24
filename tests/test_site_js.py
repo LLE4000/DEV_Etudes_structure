@@ -10,6 +10,7 @@ Celle-ci reste non suivie (node), et courte.
   allumé ;
 - js/commun.js : un nom de fichier venu du moteur nettoyé ; le taux écrit comme la pastille du moteur ; une saisie refusée
   qui dit pourquoi ;
+- js/bibliotheque.js : l'adresse ne porte que l'écran ouvert ;
 - js/notes.js : la mémoire des notes abîmée n'est jamais écrasée en silence ;
 - js/meteo.js (fetch simulé) : ce qui part vers Open-Meteo, ce qui revient, chaque panne en message ;
 - verifier_site.js : les fonctions pures de la décision du passage complet (sous-filtres du démarrage, bilan, code de sortie).
@@ -328,6 +329,19 @@ chk(f"une saisie refusée par la page DIT POURQUOI ({len(SAISIES)} champs : « V
 chk("la page des notes et celle des paramètres disent le refus par la même fonction (motRefus) — jamais un message écrit à la main",
     all("toast(motRefus(el, v), true)" in open(os.path.join(WEB, "js", f), encoding="utf-8").read()
         and "Valeur refusée" not in open(os.path.join(WEB, "js", f), encoding="utf-8").read() for f in ("etabli.js", "ecran_parametres.js")))
+
+# 5 quater ter. L'ADRESSE d'une bibliothèque (js/bibliotheque.js, parametresDe — joué par node) ne porte que l'écran ouvert : ce que
+# la rubrique garde des autres éléments regardés (« memoire », relecture du 24/12/2026, R-beton-01) reste dans la page
+essai = ("const m = await import(" + json.dumps("file://" + os.path.join(WEB, "js", "bibliotheque.js")) + ");"
+         "console.log(JSON.stringify(String(m.parametresDe(" + json.dumps({"rubrique": "enrobages", "params": {
+             "element": "dalle", "h": 200, "porteur": False, "h_grand": None, "feu": "", "memoire": {"vu": "dalle", "poutre": {"phi": 12}}, "classe": "C30/37"}}) + "))));")
+try:
+    sortie = subprocess.run(["node", "--input-type=module", "-e", essai], capture_output=True, text=True, timeout=60)
+    adresse = json.loads(sortie.stdout.strip().split("\n")[-1])
+except Exception as e:  # noqa: BLE001
+    adresse = str(e)
+chk("l'adresse d'une bibliothèque : la rubrique et les paramètres de l'écran ouvert, sans les vides ni ce qu'elle garde des autres éléments",
+    adresse == "rubrique=enrobages&element=dalle&h=200&porteur=false&classe=C30%2F37", adresse)
 
 # 5 quinquies. la mémoire des notes ABÎMÉE n'est jamais écrasée en silence (js/notes.js, joué par node, localStorage
 # simulé). Une mémoire illisible n'est pas une mémoire vide : son texte brut est copié une fois à part

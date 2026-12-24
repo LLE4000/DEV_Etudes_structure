@@ -1589,14 +1589,15 @@ def bibliotheque_prefill(etat: Dict) -> Dict:
     passaient un seuil du feu — audit du 23/12/2026, BETO-06), et les barres de ses sections (``_couples`` : la rubrique
     montre celle qui gouverne) ; les ancrages, les bétons, les aciers et les sections reçoivent aussi leurs
     paramètres. L'écran peut tout changer ensuite (ses paramètres priment, api_web/routeur.bibliotheque) ; rien n'est
-    écrit dans la poutre."""
+    écrit dans la poutre. Ce qu'elle sait est à la POUTRE (``memoire``, biblio_enrobages.PROPRES) : regarder une dalle ou un
+    poteau dans le panneau ne le change pas."""
     p = _poutre(etat)
     phi = max(_phi_max(p, "inf"), _phi_max(p, "sup"))
     couples = _couples(etat, p)
     d, e, _ = couples[0]
+    siens = {"classe": p["beton"], "phi": d, "phi_etrier": e, "couple": f"{d}/{e}", "b": _entier(round(p["b"] * 10, 3))}
     return {"bibliotheque": "beton", "rubrique": "enrobages",
-            "params": {"enrobages": {"element": "poutre", "classe": p["beton"], "phi": d, "phi_etrier": e, "couples": couples, "couple": f"{d}/{e}",
-                                     "b": _entier(round(p["b"] * 10, 3))},
+            "params": {"enrobages": {"element": "poutre", "couples": couples, **siens, "memoire": {"poutre": siens}},
                        "ancrages": {"classe": p["beton"], "fyk": p["fyk"], "phi": phi},
                        "betons": {"classe": p["beton"]}, "aciers": {"nuance": f"B{p['fyk']}B"}, "sections": {"d": phi}}}
 
