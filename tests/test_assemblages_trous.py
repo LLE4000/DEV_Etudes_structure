@@ -95,6 +95,11 @@ def fv_rd(R):
     return R.Fv_Rd
 
 
+def dit(R, avis, raison):
+    """Combien de fois l'attache dit le point : la raison dans son statut (« à vérifier »), l'avis dans sa liste."""
+    return (raison in R.statut) + sum(a.id == avis for a in R.alerts)
+
+
 def fb_rd(cle, R):
     """Les pressions diamétrales d'un boulon que l'attache nomme."""
     if cle == "platine_about":
@@ -127,13 +132,18 @@ fb_b = 0.8 * 2.5 * (40 / 78) * 360 * 20 * 8 / 1.25 / 1000
 chk("b) M20 dans 26 mm, dit « Normal » : Fb,Rd × 0,8 = 47,26 kN, groupe 6 × Fb,Rd = 283,57 kN, 118,1 %",
     pres(Rb.Fbb_L, fb_b) and pres(Rb.FRd_g, 6 * fb_b) and round(100 * Rb.ck["bg"].eta, 1) == 118.1, (Rb.Fbb_L, Rb.FRd_g))
 Rc = calcul("platine_about", saisies(etat("platine_about", trou="Surdimensionné", d0_u=24.0)))
-chk("c) M20 dans 24 mm en catégorie A : « À VÉRIFIER », la raison nomme Fv,Rd, l'avis donne d0 et le trou normal",
-    Rc.verified and Rc.statut == "ASSEMBLAGE À VÉRIFIER (" + TR.RAISON_CIS + ")"
-    and [a.why for a in Rc.alerts if a.id == "trou_cis"] == ["d0 = 24 mm (trou normal du M20 : 22 mm)."], Rc.statut)
+chk("c) M20 dans 24 mm en catégorie A : « À VÉRIFIER », la raison nomme Fv,Rd et sa clause ; l'avis ne la redit pas",
+    Rc.verified and Rc.statut == "ASSEMBLAGE À VÉRIFIER (" + TR.RAISON_CIS + ")" and dit(Rc, "trou_cis", TR.RAISON_CIS) == 1
+    and "§3.6.1(4)" in TR.RAISON_CIS, (Rc.statut, [a.id for a in Rc.alerts]))
+Rn = calcul("platine_about", saisies(etat("platine_about", d0_u=24.0, V_Ed=2000.0)))
+chk("… le même trou, attache NON VÉRIFIÉE (2 000 kN) : le statut ne porte pas de raison, l'avis donne d0 et le trou normal",
+    not Rn.verified and [a.why for a in Rn.alerts if a.id == "trou_cis"] == ["d0 = 24 mm (trou normal du M20 : 22 mm)."]
+    and dit(Rn, "trou_cis", TR.RAISON_CIS) == 1, (Rn.statut, [a.id for a in Rn.alerts]))
 for cat, attendu in (("A", True), ("B", True), ("C", False)):
     R = calcul("platine_about", saisies(etat("platine_about", d0_u=24.0, cat=cat, k_s=0.85)))
-    chk(f"… catégorie {cat} : l'avis sur Fv,Rd est là quand la catégorie la vérifie (A et B, Tableau 3.2)",
-        any(a.id == "trou_cis" for a in R.alerts) is attendu, [a.id for a in R.alerts])
+    Rk = calcul("platine_about", saisies(etat("platine_about", d0_u=24.0, cat=cat, k_s=0.85, V_Ed=2000.0)))
+    chk(f"… catégorie {cat} : le point sur Fv,Rd est dit, une fois, quand la catégorie la vérifie (A et B, Tableau 3.2)",
+        [dit(x, "trou_cis", TR.RAISON_CIS) for x in (R, Rk)] == [int(attendu)] * 2, [(x.statut, [a.id for a in x.alerts]) for x in (R, Rk)])
 
 print("=== 2. Le jeu décide, jamais le mot — les six attaches, tous les boulons ===")
 ecarts, facteurs, refus, monotone, nb = [], [], [], [], 0
@@ -189,11 +199,12 @@ for cle in SIX:
                 paires = [(min(R.F_S / R.ipd_B, R.F_S / R.ipd_S), 2 * R.Fv_Rd * R.bLf_S),
                           (min(R.F_P / R.ipd_A, R.F_P / R.ipd_P), R.Fv_Rd * R.bLf_P)]
             manque = any(p < v_ * (1 - 1e-9) for p, v_ in paires)
-            avis = any(x.id == "trou_m12" for x in R.alerts)
+            avis = dit(R, "trou_m12", TR.RAISON_M12)
             manques, tenues = manques + manque, tenues + (not manque)
-            if avis != manque or (manque and R.verified and TR.RAISON_M12 not in R.statut) or (manque and TR.RAISON_M12 not in R.justifier):
+            if avis != int(manque) or (manque and R.verified and TR.RAISON_M12 not in R.statut) or (manque and TR.RAISON_M12 not in R.justifier):
                 faux.append((cle, t, c, e1_, manque, avis, R.statut))
-chk(f"l'avis et la raison « à vérifier » sont là quand la condition manque, et seulement alors ({manques} manques, {tenues} tenues)",
+chk(f"le point est dit une fois (raison « à vérifier », ou avis) quand la condition manque, et seulement alors ({manques} manques, "
+    f"{tenues} tenues)",
     not faux and manques >= 6 and tenues >= 6, faux[:3])
 
 print("=== 4. ks d'un trou surdimensionné (Tableau 3.6 : 0,85) ===")
@@ -201,10 +212,11 @@ ks = {}
 for cat in ("A", "B", "C"):
     for k in (1.0, 0.85, 0.7):
         for d0 in (22.0, 24.0):
-            R = calcul("platine_about_poteau", saisies(etat("platine_about_poteau", cat=cat, k_s=k, d0_u=d0)))
-            ks[(cat, k, d0)] = any(a.id == "trou_ks" for a in R.alerts) and TR.RAISON_KS in R.justifier
-chk("ks > 0,85 avec un trou surdimensionné : avis et « à vérifier » en catégories B et C, et seulement là",
-    {k for k, v in ks.items() if v} == {("B", 1.0, 24.0), ("C", 1.0, 24.0)}, ks)
+            for V in (100.0, 5000.0):                      # vérifiée : la raison du statut ; non vérifiée : l'avis
+                R = calcul("platine_about_poteau", saisies(etat("platine_about_poteau", cat=cat, k_s=k, d0_u=d0, V_Ed=V)))
+                ks[(cat, k, d0, V)] = dit(R, "trou_ks", TR.RAISON_KS)
+chk("ks > 0,85 avec un trou surdimensionné : dit une fois en catégories B et C, vérifiée ou non, et seulement là",
+    {k: v for k, v in ks.items() if v} == {(c, 1.0, 24.0, V): 1 for c in "BC" for V in (100.0, 5000.0)}, ks)
 
 print("=== 5. L'écran : le trou imposé suit le boulon (menu, liste, solution) ===")
 

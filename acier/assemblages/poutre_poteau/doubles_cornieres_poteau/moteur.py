@@ -900,6 +900,7 @@ def compute(u0=None, materiau=None):
                                     + " : flexion hors plan non vérifiée")),
         *TR.raisons(R, SCI.donnee),
     ])
+    SCI.une_fois(R, TR.AVIS)
     return R
 
 

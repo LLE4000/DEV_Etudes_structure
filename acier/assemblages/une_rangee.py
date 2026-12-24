@@ -18,7 +18,7 @@ from acier.formats import F
 from acier.js import dv, mn
 
 K = 1.5
-MOT = "une seule rangée, rondelles sous la tête et sous l'écrou : §3.6.1(10)"
+MOT = "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'écrou"       # (les mots du joint par éclisses)
 # la règle dans l'onglet Méthode des quatre attaches qui l'ont (« {UNE_RANGEE} » dans leurs ``methode.py``)
 METHODE = """à UNE seule rangée (recouvrement simple), `Fb,ver,Rd ≤ 1,5·fu·d·t/γM2` et des
   rondelles sous la tête et sous l'écrou (§3.6.1(10))"""
@@ -43,7 +43,7 @@ def plafonnee(R, piece):
 # ---- ce que l'écran et la note en écrivent ----------------------------------------------------------------------------
 def formule(R, piece, t):
     """La suite de la formule de Fb,Rd (``t`` : le symbole de l'épaisseur), ou rien."""
-    return (" ; Fb,ver,Rd ≤ 1,5·fu·d·" + t + "/γM2 (" + MOT + ")") if plafonnee(R, piece) else ""
+    return (" ; Fb,ver,Rd ≤ 1,5·fu·d·" + t + "/γM2 ; " + MOT) if plafonnee(R, piece) else ""
 
 
 def valeur(R, piece):

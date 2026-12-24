@@ -690,6 +690,7 @@ def compute(u0=None, materiau=None):
         SCI.donnee((R.ame and R.N_elu > 0) and "âme du poteau sous la traction ELU : flexion hors plan non vérifiée"),
         *TR.raisons(R, SCI.donnee),
     ])
+    SCI.une_fois(R, TR.AVIS)
     return R
 
 

@@ -9,6 +9,7 @@ import re
 from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
 
@@ -58,7 +59,7 @@ TITRES_ALERTES = {
     "V_inv": "VEd négatif : calculé en valeur absolue, chemin de l'effort à justifier",
     "blf_off": "Assemblage long (Lj > 15·d) : βLf non appliqué (option)",
     "ame_hp": "Appui dans l'âme : flexion hors plan vérifiée en chaînage seulement",
-    "N_comp": "Compression NEd transmise par contact, non vérifiée",
+    "N_comp": "C" + SCI.COMPRESSION[1:],
     "NEd": "NEd de traction à l'ELU : les deux tronçons en T sont vérifiés",
     "N_tying": "NEd en tying : force de chaînage vérifiée seule (γMu)",
     "cat_cl": "Catégorie B ou C : boulons 8.8 ou 10.9 requis (§3.4.1)",

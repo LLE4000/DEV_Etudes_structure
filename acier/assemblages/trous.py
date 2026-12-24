@@ -124,12 +124,18 @@ METHODE = """- **Trou des boulons** : le jeu `d0 − d` décide, jamais le mot c
   A et B, statut « À VÉRIFIER » ; en catégories B et C, `ks ≤ 0,85`
   (Tab. 3.6). M12 à 2 mm de jeu : `Fv,Rd` × 0,85 (§3.6.1(5)), si la portance du
   groupe atteint son cisaillement. Un trou imposé suit le boulon choisi."""
+# les raisons « à vérifier » du statut ; l'avis de même objet a les mêmes mots, et ne se lit que quand le statut ne porte
+# pas la raison (``sci.une_fois`` : une attache non vérifiée)
+RAISON_CIS = "trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable (§3.6.1(4))"
+RAISON_KS = "trou surdimensionné : ks ≤ 0,85 (Tab. 3.6)"
+RAISON_M12 = "M12 à 2 mm de jeu : portance du groupe inférieure à son cisaillement (§3.6.1(5))"
 TITRES = {
     "d0_petit": "Impossible — trou plus petit que le boulon",
-    "trou_cis": "Trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable (§3.6.1(4))",
-    "trou_ks": "Trou surdimensionné : ks ≤ 0,85 (Tab. 3.6)",
-    "trou_m12": "M12 à 2 mm de jeu : portance du groupe inférieure à son cisaillement (§3.6.1(5))",
+    "trou_cis": "T" + RAISON_CIS[1:],
+    "trou_ks": "T" + RAISON_KS[1:],
+    "trou_m12": RAISON_M12,
 }
+AVIS = frozenset({"trou_cis", "trou_ks", "trou_m12"})
 
 
 def mention(R, sur):
@@ -150,11 +156,6 @@ def terme(R, sur):
     if k == 1:
         return "", {}
     return ("*kj", {"kj": ("0,85 (jeu 2 mm)", k)}) if sur == "v" else ("*kt", {"kt": ("0,8 (trou)", k)})
-
-
-RAISON_CIS = "trou surdimensionné : Fv,Rd du Tableau 3.4 non applicable"
-RAISON_KS = "trou surdimensionné : ks > 0,85"
-RAISON_M12 = "M12 à 2 mm de jeu : portance du groupe inférieure à son cisaillement"
 
 
 def _hors_cis(R):

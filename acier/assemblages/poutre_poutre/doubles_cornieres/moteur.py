@@ -671,6 +671,7 @@ def compute(u0=None, materiau=None):
             SCI.donnee((NEd > 0) and "âme porteuse sous la traction non vérifiée"),
             *TR.raisons(R, SCI.donnee),
         ])
+        SCI.une_fois(R, TR.AVIS)
     return R
 
 

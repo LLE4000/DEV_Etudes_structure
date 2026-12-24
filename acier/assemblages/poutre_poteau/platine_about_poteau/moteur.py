@@ -691,9 +691,10 @@ def compute(u0=None, materiau=None):
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
         SCI.donnee((R.ame and R.N_elu > 0) and "âme du poteau sous la traction ELU : flexion hors plan non vérifiée"),
-        SCI.donnee((u.N_Ed < 0) and "compression NEd transmise par contact, non vérifiée"),
+        SCI.donnee((u.N_Ed < 0) and SCI.COMPRESSION),
         *TR.raisons(R, SCI.donnee),
     ])
+    SCI.une_fois(R, TR.AVIS | {"N_comp"})
     return R
 
 

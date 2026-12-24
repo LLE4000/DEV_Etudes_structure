@@ -58,6 +58,7 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 from acier.bibliotheques import DB, find  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 import note_a3_evaluateur as EV  # noqa: E402
+from acier.assemblages import sci as SCI  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import developpement as DV_DC  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import developpement as DV_PA  # noqa: E402
 from acier.assemblages.poutre_poutre.platine_about import developpement as DV_PL  # noqa: E402
@@ -329,22 +330,27 @@ chk("les quatre attaches grugées à deux files : MEd saisi = m donne m kNm de p
 
 # ================================================================================================ 5 · la compression
 print("=== 5. Platines d'about sous une compression NEd : dite, jamais calculée (choix du bureau) ===")
-MOT = "compression NEd transmise par contact, non vérifiée"
+MOT = SCI.COMPRESSION
 fautes = []
 for cle in ("platine_about", "platine_about_poteau"):
     R0 = calcul(cle, V_Ed=100.0, N_Ed=0.0)
     for N_ in (-0.1, -80.0, -800.0, -5000.0):
         R = calcul(cle, V_Ed=100.0, N_Ed=N_)
-        a = [x for x in R.alerts if x.id == "N_comp"]
         if ([(c.key, c.Ed, c.Rd) for c in R.checks if c.active] != [(c.key, c.Ed, c.Rd) for c in R0.checks if c.active]
-                or len(a) != 1 or a[0].block or MOT not in R.statut or R.a_verifier != MOT or not R.verified
-                or A.niveau_R(R) != "v" or R.justifier_detail):
+                or R.a_verifier != MOT or MOT not in R.statut or not R.verified or A.niveau_R(R) != "v" or R.justifier_detail
+                or any(x.id == "N_comp" for x in R.alerts)):                      # (le statut le dit : pas une fois de plus)
             fautes.append((cle, N_, R.statut, [x.id for x in R.alerts]))
+        R = calcul(cle, V_Ed=5000.0, N_Ed=N_)                                     # non vérifiée : l'avis, avec l'effort
+        a = [x for x in R.alerts if x.id == "N_comp"]
+        titre, detail = A.CONFIGS[cle].N.ligne_alerte(a[0], R) if a else ("", "")
+        if R.verified or MOT in R.statut or len(a) != 1 or a[0].block or titre.lower() != MOT.lower() or "NEd = −" not in detail:
+            fautes.append((cle, N_, R.statut, titre, detail))
     for N_ in (0.0, 60.0):
         R = calcul(cle, V_Ed=100.0, N_Ed=N_)
         if any(x.id == "N_comp" for x in R.alerts) or MOT in R.justifier:
             fautes.append((cle, N_, R.statut))
-chk("NEd < 0 : les mêmes vérifications qu'à NEd = 0, l'attache est « à vérifier » avec sa raison, un avis — et rien à NEd ≥ 0",
+chk("NEd < 0 : les mêmes vérifications qu'à NEd = 0 ; le point est dit une fois — la raison du statut, ou l'avis d'une attache non "
+    "vérifiée — et rien à NEd ≥ 0",
     not fautes, fautes[:3])
 
 # ================================================================================================ 6 · μ, ks, kser, krot
@@ -457,7 +463,7 @@ chk("la note écrit les formules corrigées (n, l'interaction, le glissement, le
     all(re.sub(r"\s", "", motif) in re.sub(r"\s", "", x[3]) for (_c, _R, _k, _n, motif), x in zip(LUES, lus)), lus)
 FENETRES = [(R1, "tsA", ("n = min(e2 ; e ; 1,25·m)", "e = 15,8 mm", "n = 15,8 mm")), (R2, "ptT", ("n = min(e2 ; e ; 1,25·m)", "e = 28,0 mm", "n = 28,0 mm")),
             (R3, "bvt", ("Fv,Ed/(βLf·Fv,Rd)", "βLf = 0,887")), (R4, "gl", ("0,8·Ft,Ed·kser", "kser = 0,70")),
-            (R5, "pdS", ("Fb,ver,Rd ≤ 1,5·fu·d·tw/γM2", "rondelles sous la tête et sous l'écrou : §3.6.1(10)", "1,5·fu·d·t/γM2 = 61,3 kN")),
+            (R5, "pdS", ("Fb,ver,Rd ≤ 1,5·fu·d·tw/γM2", "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'écrou", "1,5·fu·d·t/γM2 = 61,3 kN")),
             (R5P, "pdS", ("Fb,ver,Rd ≤ 1,5·fu·d·tw/γM2", "1,5·fu·d·t/γM2 = 73,6 kN")),
             (R6P, "m2", ("+ |MEd|", "|MEd| = 8,00 kNm", "gh + e2,b + p2 = 110 mm"))]
 manque = [(k, m) for R, k, motifs in FENETRES for m in motifs if m not in R.ck[k].formula + " | " + R.ck[k].vals]
