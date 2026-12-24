@@ -56,6 +56,17 @@ C'est celui de la note du bureau, que le guide SCI P398 (§4.1) admet comme la v
 flexion de l'âme n'est pas retirée aux semelles.
 
 - Les **semelles** reprennent **tout** le moment : F = ±M/(h − t<sub>f</sub>) + N·(1 − A<sub>w</sub>/A)/2.
+- À l'**axe du joint**, les abouts ne se touchent pas : seuls les **plats** passent. L'effort des couvre-joints se calcule
+  donc avec LEUR bras z = min(h − t<sub>f</sub> ; vrai bras des plats) — F = ±M/z + N·(1 − A<sub>w</sub>/A)/2 (équilibre
+  de la coupe, EN 1993-1-8 §2.5) :
+  - des plats dehors, ou dehors et dedans d'épaisseurs égales : z = h − t<sub>f</sub>, la règle du guide (SCI P398 §4.2),
+    prudente ;
+  - des demi-plats **intérieurs seuls** : z = h − 2·t<sub>f</sub> − t<sub>p,i</sub> (moins deux fourrures s'il y en a) ;
+  - dehors et dedans, le plat du dehors plus mince : z = h − t<sub>f</sub> − (t<sub>p,i</sub> − t<sub>p</sub>)/2 ;
+  - deux semelles différentes : z = z<sub>sup</sub> + z<sub>inf</sub>, les distances des plats à l'axe de la poutre.
+
+  C'est l'effort des couvre-joints, de leurs boulons et du bloc que ces boulons arrachent à la semelle. La semelle
+  elle-même garde h − t<sub>f</sub>, au droit de sa dernière rangée : la poutre y est entière.
 - L'**âme** reprend l'effort tranchant V, sa part élastique du moment M<sub>w</sub> = M·I<sub>w</sub>/I (comptée
   une seconde fois : c'est le côté sûr), le moment d'excentricité V·e (e : de l'axe du joint au centre du groupe de
   boulons) et sa part de l'effort normal N·A<sub>w</sub>/A.
@@ -119,9 +130,11 @@ du joint inférieure au quart de celle de la poutre (SCI P398 §4.3 étape 6).
 
 ### Le classement du joint
 
-M<sub>j,Rd</sub> = F<sub>Rd</sub>·(h − t<sub>f</sub>), dans les deux sens du moment, comparé à M<sub>pl,Rd</sub> de
-la poutre : joint **à pleine résistance** ou **à résistance partielle** (EN 1993-1-8 §5.2.3). Modèle prudent : la
-part de l'âme est négligée. Le joint de la note du bureau vaut 96,7 kN·m, soit 37 % de M<sub>pl,Rd</sub> : partiel.
+M<sub>j,Rd</sub> est le moment, sans N ni V, sous lequel la plus chargée des vérifications de semelle atteint 100 %, dans
+les deux sens du moment : la résistance des boulons, des couvre-joints et des blocs × z, celle de la section nette de la
+semelle × (h − t<sub>f</sub>). Il est comparé à M<sub>pl,Rd</sub> de la poutre : joint **à pleine résistance** ou **à
+résistance partielle** (EN 1993-1-8 §5.2.3). Modèle prudent : la part de l'âme est négligée. Le joint de la note du bureau
+vaut 96,7 kN·m, soit 37 % de M<sub>pl,Rd</sub> : partiel.
 
 ## 5. La vérification en service (option)
 
@@ -169,7 +182,7 @@ plus chargée de chaque pièce — ne tiennent pas. L'option « sans les taux »
 
 | Source | Ce qui est comparé | Résultat |
 |---|---|---|
-| Note de calcul du bureau — HEA 280 S235, N = 0, V = 88 kN, M = 22,88 kN·m, 28 M20 8.8 | les dix taux et le maximum | neuf taux à l'arrondi près ; un point ouvert (§11) |
+| Note de calcul du bureau — HEA 280 S235, N = 0, V = 88 kN, M = 22,88 kN·m, 28 M20 8.8 | les dix taux et le maximum | neuf taux à l'arrondi près ; un point ouvert (§12) |
 | SCI P398 (2013), annexe D, exemple D.1, feuilles 1 à 12 (p. 129-140) — joint d'une poutre 457 × 191 × 67 UKB S275 | 22 valeurs | concordantes ; trois écarts expliqués |
 | SCI P358 (2014), §6.9, exemple 3, feuilles 1 à 10 (p. 217-226) — joint de poteau sans contact | 10 valeurs | concordantes ; un arrondi de la source |
 | Steel Buildings in Europe, Single-Storey Steel Buildings, Part 5, annexe A (p. 5-54 à 5-77) — membrure IPE 330 tendue, catégorie C | 11 valeurs | concordantes ; trois erreurs d'impression de la source |
@@ -221,7 +234,18 @@ le joint aux trois formats.
 10. Diamètres M12 à M36, classes 4.6 à 10.9 : la bibliothèque du site, plus large que la liste du cahier des charges.
 11. Pas d'export texte : le site n'en offre pour aucun assemblage. La note PDF et le fichier .stab sont les exports.
 
-## 11. Points ouverts
+## 11. Les corrections du second audit (24/12/2026)
+
+Un second audit a recalculé le joint depuis la norme. Chaque correction est gardée par `controles_audit` de
+`tests/test_eclisses_moteur.py` : l'état qui l'a montrée, puis la relation générale balayée sur le catalogue ou sur des
+joints tirés au sort ; retirée, elle fait rougir son contrôle. La note du bureau et les trois exemples publiés n'en
+changent aucun taux publié.
+
+| Ce qui était faux | La règle | Effet mesuré |
+|---|---|---|
+| Couvre-joints **intérieurs seuls** : l'effort des plats au bras h − t<sub>f</sub>, qui n'équilibre que 72 à 90 % du moment | Équilibre de la coupe à l'axe du joint, EN 1993-1-8 §2.5 : F = M/z, z = min(h − t<sub>f</sub> ; vrai bras des plats) (§3.1) ; M<sub>j,Rd</sub> au même bras | HEM 200 S355, 2 × 77 × 40, M = 144 : 98,1 % « Conforme » → 147,2 % « Non conforme » ; 2 × 77 × 25, M = 172 : 94,8 → 127,5 % ; HEB 200, M = 78 : 98,6 → 117,7 %. Prédimensionnement « Intérieur » : 2 solutions sur 13 dépassaient 100 % en vrai, plus aucune |
+
+## 12. Points ouverts
 
 - **Éclisses d'âme : 49,2 % calculé, 47 % dans la note du bureau.** La page de la note qui détaille cette ligne
   n'a pas été lue. Il faut cette page pour trancher ; d'ici là la ligne reste « Point ouvert » au banc.

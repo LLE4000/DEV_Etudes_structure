@@ -237,8 +237,10 @@ def _parametres(R):
                     + " mm"])
     out += [["Éclisses d'âme", f"2 × {nb(w.hp)} × {nb(w.tp)} mm – longueur déduite {nb(w.Lp)} mm ; pince verticale e1 = {F(w.e1, 1)} mm"],
             ["Part de l'âme : moment Iw/I, effort normal Aw/A", F(100 * R.kM_w, 1) + " % ; " + F(100 * R.kN_w, 1) + " %"],
-            ["Excentricité e : axe du joint → centre du groupe d'âme", F(w.e, 1) + " mm"],
-            ["Inertie polaire du groupe d'âme (un côté)", F(w.J, 0) + " mm²"],
+            ["Excentricité e : axe du joint → centre du groupe d'âme", F(w.e, 1) + " mm"]]
+    if R.bras.court:                              # (des plats plus près de l'axe que les semelles ; sinon h − tf)
+        out.append(["Bras de levier z des couvre-joints", F(R.bras.z, 1) + " mm"])
+    out += [["Inertie polaire du groupe d'âme (un côté)", F(w.J, 0) + " mm²"],
             ["Résistance du joint en flexion Mj,Rd (âme négligée)",
              (F(cl.Mj, 1) + " kNm = " + F(100 * cl.rapport, 0) + " % de Mpl,Rd = " + F(cl.Mpl, 1) + " kNm – joint " + cl.nom)
              if cl.get("defini", True) else cl.non_defini + " – joint " + cl.nom],

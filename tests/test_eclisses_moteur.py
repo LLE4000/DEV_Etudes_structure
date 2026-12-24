@@ -21,9 +21,15 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
  20. PIÈCES SANS RÉSISTANCE (section nette ou pince négative) : refusées, jamais un petit taux « vérifié ».
  21. PRÉDIMENSIONNEMENT (predim.py) : une solution par diamètre qui convient, chacune vérifiée par le calcul complet ;
      ce qu'elle change et ce qu'elle garde ; le classement ; quand c'est la POUTRE qui bloque ; quand rien ne loge.
+ 23. LE BRAS DES COUVRE-JOINTS (second audit, ECLI-01) : dans le jeu entre les abouts seuls les plats passent ; leur effort
+     se calcule avec leur vrai bras quand il est plus court que h − tf. À la main, HEM 200 S355, demi-plats intérieurs
+     2 × 77 × 40 S355, 4 rangées de 2 M20 8.8, M = 144 kN·m : z = 220 − 2 × 25 − 40 = 130 mm ; F = 144 000/130 =
+     1 107,7 kN ; 8 boulons × 94,08 = 752,6 kN, soit 147,2 % (98,1 % « Conforme » avec h − tf = 195 mm). Et M = 172
+     kN·m, 2 × 77 × 25, 6 rangées : z = 145 mm, F = 1 186,2 kN pour 0,9 × 2 × 55 × 25 × 470/1,25 = 930,6 kN : 127,5 %.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
+import collections
 import itertools
 import math
 import os
@@ -73,6 +79,42 @@ def subs_ko(R):
     return [(k, FO.rendre(s)) for k, s in FO.toutes(R) if not FO.verifier(s)[0]]
 
 
+# les cotes de l'audit (HEM 200 S355, demi-plats intérieurs seuls), sous M seul
+HEM = dict(E.defaults(), prof_P="HEM 200", nu_P="S355", nu_s="S355", nu_i="S355", nu_w="S355", dis_s=E.INT, tpi_s=40, bpi_s=77,
+           w_s=110, nr_s=4, e1_s=45, e1b_s=45, p1_s=60, hp_w=130, tp_w=12, nr_w=2, nc_w=2, p1_w=70, p2_w=60, e2b_w=45, e2_w=45)
+
+
+def distances(R):
+    """Les couvre-joints un par un, relus sur la géométrie (sans le modèle du moteur) : pour chaque semelle, {jeu : (part de
+    l'effort de la semelle, distance du centre du plat à l'axe de la poutre)}."""
+    out, tfo = {}, R.u.t_fo
+    for X, g in R.grp.items():
+        d = {}
+        if g.dis in (E.EXT, E.DEUX):
+            d["e"] = R.h_P / 2 + tfo + g.te / 2
+        if g.dis in (E.INT, E.DEUX):
+            d["i"] = R.h_P / 2 - R.tf_P - tfo - g.ti / 2
+        out[X] = {k: (1 / len(d), y) for k, y in d.items()}
+    return out
+
+
+def moment_des_plats(R, c):
+    """Le moment, autour de l'axe de la poutre, des efforts que le moteur donne aux couvre-joints sous la combinaison ``c``
+    (kN·m) : chaque plat à sa vraie distance."""
+    d = distances(R)
+    return (sum(c.F_i * p * y for p, y in d["i"].values()) - sum(c.F_s * p * y for p, y in d["s"].values())) / 1000
+
+
+def joint_du_profil(p, dis_s, dis_i, ti, te, combis, **k):
+    """Un joint sur le profilé ``p``, ses demi-plats intérieurs aussi larges que la demi-semelle le permet (la géométrie n'est
+    pas forcément admise : seul le partage des efforts est lu)."""
+    bi = math.floor((p["b"] - p["tw"]) / 2 - p["r"])
+    u = dict(E.defaults(), prof_P=p["n"], sym="Oui" if dis_s == dis_i else "Non", combis=combis)
+    for X, dis in (("s", dis_s), ("i", dis_i)):
+        u.update({"dis_" + X: dis, "tpe_" + X: te, "bpe_" + X: p["b"], "tpi_" + X: ti, "bpi_" + X: max(bi, 1)})
+    return M.compute(dict(u, **k))
+
+
 def tirage(rng):
     """Un joint à géométrie VALIDE par construction, sur un profilé du catalogue."""
     p = rng.choice([q for q in DB["profils"] if q["b"] >= 150 and q["h"] >= 220])
@@ -95,6 +137,39 @@ def tirage(rng):
              combis=[{"nom": f"c{i}", "N": rng.uniform(-150, 150), "V": rng.uniform(-120, 120), "M": rng.uniform(-80, 80)}
                      for i in range(rng.randint(1, 3))])
     return u
+
+
+def joint_admis(rng, admis=lambda u: True, **fixe):
+    """Un joint tiré au sort dont la géométrie est ADMISE (Tableau 3.3 et alertes), son calcul compris : (saisies, R). Les
+    trois dispositions, semelles pareilles ou réglées à part, 2 ou 4 files, 1 à 8 rangées, avec ou sans fourrure ;
+    ``fixe`` : les saisies imposées ; ``admis(u)`` : un tirage à garder."""
+    cinq = lambda x: 5 * math.ceil(x / 5)                                     # noqa: E731
+    while True:
+        p = rng.choice([q for q in DB["profils"] if q["b"] >= 120 and q["h"] >= 140])
+        bo = rng.choice([b for b in DB["boulons"] if b["d"] <= 24])
+        d0, nu, asym = bo["d0"], rng.choice(["S235", "S275", "S355"]), rng.random() < 0.35
+        u = dict(E.defaults(), prof_P=p["n"], nu_P=nu, nu_w=nu, g_j=rng.choice([0, 5, 10, 20]), sym="Non" if asym else "Oui",
+                 boulon_u=bo["n"], classe=rng.choice(["8.8", "10.9"]), filet=rng.choice(["Oui", "Non"]), mu_s=rng.choice([0.2, 0.3, 0.5]),
+                 t_fo=rng.choice([0, 0, 0, 6, 12]), opt_mx="Non", combis=cas(0, 0, 10))
+        for X in "si":
+            w = cinq(p["tw"] + 2 * p["r"] + bo["dw"]) + 5 * rng.randint(0, 3)
+            p2, nf = cinq(2.4 * d0) + 5 * rng.randint(0, 4), rng.choice(["2", "4"])
+            u.update({"dis_" + X: rng.choice(E.DISPOSITIONS), "tpe_" + X: rng.choice([8, 10, 12, 15, 20, 30]), "bpe_" + X: p["b"],
+                      "tpi_" + X: rng.choice([8, 10, 12, 15, 20, 30, 40]), "bpi_" + X: math.floor((p["b"] - p["tw"]) / 2 - p["r"]),
+                      "nu_" + X: rng.choice([nu, "S235", "S355"]), "nf_" + X: nf, "nr_" + X: rng.choice([1, 1, 2, 2, 3, 4, 6, 8]),
+                      "e1_" + X: cinq(rng.uniform(1.2, 2.6) * d0), "e1b_" + X: cinq(rng.uniform(1.2, 2.6) * d0),
+                      "p1_" + X: cinq(rng.uniform(2.2, 3.8) * d0), "w_" + X: w, "p2_" + X: p2})
+        ew, p1w = cinq(rng.uniform(1.2, 2.2) * d0), cinq(rng.uniform(2.2, 4.2) * d0)
+        nrw = min(rng.randint(2, 8), int((p["h"] - 2 * (p["tf"] + p["r"]) - 2 * ew) // p1w) + 1)
+        if nrw < 2:
+            continue
+        u.update(tp_w=rng.choice([6, 8, 10, 12, 15]), nr_w=nrw, nc_w=rng.randint(1, 3), p1_w=p1w, hp_w=(nrw - 1) * p1w + 2 * ew,
+                 p2_w=cinq(2.4 * d0), e2b_w=cinq(rng.uniform(1.2, 2.4) * d0), e2_w=cinq(rng.uniform(1.2, 2.4) * d0))
+        u.update(fixe)
+        if admis(u):
+            R = M.compute(u)
+            if R.geo_ok and R.dist_ok:
+                return u, R
 
 
 def controles():
@@ -205,9 +280,10 @@ def controles():
     ext, inte, deux = (calc(dis_s=d, tpi_s=12, bpi_s=110) for d in E.DISPOSITIONS)
     c("7 · un plan de cisaillement en extérieur ou en intérieur, deux avec les deux", (ext.grp.s.plans, inte.grp.s.plans, deux.grp.s.plans) == (1, 1, 2))
     c("7 · deux plans : la résistance des boulons double", pres(deux.ck["bv_f"].Rd, 2 * ext.ck["bv_f"].Rd) and pres(deux.ck["bv_f"].Ed, ext.ck["bv_f"].Ed))
+    # (24/12/2026, SUIT — ECLI-01 : « deux plans » était comparé à « intérieur seul », qui a désormais son propre bras)
     c("7 · deux plans : chaque jeu de plats reprend la moitié de l'effort (traction et pression diamétrale)",
       pres(deux.ck["cte_f"].Ed, ext.ck["cte_f"].Ed / 2) and pres(deux.ck["pde_f"].Ed, ext.ck["pde_f"].Ed / 2)
-      and pres(deux.ck["cti_f"].Ed, inte.ck["cti_f"].Ed / 2))
+      and pres(deux.ck["cti_f"].Ed, ext.ck["cte_f"].Ed / 2) and pres(deux.ck["pdi_f"].Ed, ext.ck["pde_f"].Ed / 2))
     c("7 · la semelle porte tout l'effort du boulon, quelle que soit la disposition", pres(deux.ck["pdf_f"].Ed, ext.ck["pdf_f"].Ed))
     c("7 · intérieur seul : pas de vérification du couvre-joint extérieur, et l'inverse",
       not inte.ck["cte_f"].active and inte.ck["cti_f"].active and ext.ck["cte_f"].active and not ext.ck["cti_f"].active)
@@ -472,8 +548,90 @@ def controles():
     return out
 
 
-def muter(nom, ancien, nouveau):
-    """Les contrôles qui rougissent quand le texte ``ancien`` du fichier ``nom`` du moteur devient ``nouveau`` ; None si
+def controles_audit():
+    """Les constats du second audit (23/12/2026), chacun avec l'état qui l'a montré et la relation générale balayée sur le
+    catalogue ou sur des joints tirés au sort. À part de ``controles`` : ses mutations se jouent sur lui seul."""
+    out = []
+
+    def c(nom, cond, info=""):
+        out.append((nom, bool(cond), info))
+
+    # ============================================================== 23. le bras des couvre-joints (ECLI-01)
+    a144 = M.compute(dict(HEM, combis=cas(0, 0, 144)))
+    a172 = M.compute(dict(HEM, tpi_s=25, nr_s=6, combis=cas(0, 0, 172)))
+    c("23 · HEM 200, demi-plats intérieurs seuls 2 × 77 × 40, M = 144 : F = 144 000/130 = 1 107,7 kN, les boulons à 147,2 % — "
+      "NON VÉRIFIÉ (98,1 % « Conforme » au bras h − tf)",
+      not a144.verified and pres(a144.ck["bv_f"].Ed * 8, 144e3 / 130) and pres(a144.ck["bv_f"].eta, 144e3 / 130 / (8 * 94.08))
+      and a144.gov.key == "bv_f" and pres(a144.ck["cti_f"].Ed, 144e3 / 130), (a144.gov.key, a144.eta_max))
+    c("23 · … 2 × 77 × 25, 6 rangées, M = 172 : F = 172 000/145 = 1 186,2 kN pour 930,6 kN, 127,5 % — NON VÉRIFIÉ (94,8 % avant)",
+      not a172.verified and pres(a172.gov.eta, 172e3 / 145 / (0.9 * 2 * 55 * 25 * 470 / 1.25 / 1000)) and a172.gov.key == "cti_f",
+      (a172.gov.key, a172.eta_max))
+    c("23 · … la semelle de la poutre, au droit de sa dernière rangée, garde h − tf (la poutre y est entière) ; le bloc que les "
+      "boulons lui arrachent prend leur effort",
+      pres(a144.ck["stn_f"].Ed, 144e3 / 195) and pres(a144.ck["sbl_f"].Ed, 144e3 / 130), (a144.ck["stn_f"].Ed, a144.ck["sbl_f"].Ed))
+    L = {k: [FO.rendre(s_) for ligne in FO.lignes(a144, a144.ck[k]) for s_ in ligne] for k in ("bv_f", "cti_f")}
+    c("23 · le bras se lit et se refait : « z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm », « F = MEd/z = 144 × 10³/130 = 1107,69 kN »",
+      all(x in L["cti_f"] for x in ("z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm", "F = MEd/z = 144 × 10³/130 = 1107,69 kN"))
+      and "z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm" in L["bv_f"], L["cti_f"][:2])
+    # la relation générale : à l'axe du joint, sous M seul, les efforts des couvre-joints × leurs VRAIS bras ≥ M — chaque
+    # profilé du catalogue avec quatre des neuf couples de dispositions, les deux signes ; jamais moins que la règle h − tf
+    couples, plats = list(itertools.product(E.DISPOSITIONS, repeat=2)), [(10, 15), (20, 8), (35, 8), (15, 15)]
+    manque, moins, n_rel, gab, vus_ = [], [], 0, set(), set()
+    for i_, p in enumerate(DB["profils"]):
+        for j_, (ti, te) in enumerate(plats):
+            ds_, di_ = couples[(i_ + 2 * j_) % 9]
+            R = joint_du_profil(p, ds_, di_, ti, te, cas(0, 0, 50.0) + cas(0, 0, -50.0, "inverse"), t_fo=8 if (i_ + j_) % 3 == 0 else 0)
+            n_rel += 1
+            vus_.add((ds_, di_, ti))
+            gab |= {k for k in ("court", "inegal") if R.bras[k]}
+            if R.bras.z <= 0:                              # des demi-plats qui se rejoignent : aucun moment ne passe
+                manque += [(p["n"], ds_, di_, "bras nul vérifié")] if R.verified else []
+                continue
+            for cc in R.cas:
+                if abs(moment_des_plats(R, cc)) < abs(cc.M) * (1 - 1e-9) or not pres(cc.F_s, -cc.F_i):
+                    manque.append((p["n"], ds_, di_, ti, te, cc.M, moment_des_plats(R, cc)))
+                if abs(cc.F_i) < abs(cc.M) * 1000 / (R.h_P - R.tf_P) * (1 - 1e-9):
+                    moins.append((p["n"], ds_, di_, ti, te, cc.M))
+    c(f"23 · équilibre à l'axe du joint, sous M seul : l'effort des couvre-joints × leur vrai bras vaut au moins M — {n_rel} joints (tout le "
+      "catalogue, neuf couples de dispositions, fourrure, deux signes) — et jamais moins que M/(h − tf)",
+      n_rel == 4 * len(DB["profils"]) and len({v[:2] for v in vus_}) == 9 and gab == {"court", "inegal"} and not manque and not moins,
+      (n_rel, len(vus_), gab, manque[:2], moins[:2]))
+    p_ = next(q for q in DB["profils"] if q["n"] == "HEM 200")
+    zs = {(d_, ti, te): joint_du_profil(p_, d_, d_, ti, te, cas(0, 0, 50)).bras.z
+          for d_, ti, te in ((E.EXT, 40, 25), (E.INT, 25, 25), (E.DEUX, 40, 15), (E.DEUX, 15, 40), (E.DEUX, 15, 15))}
+    c("23 · HEM 200 (h − tf = 195 mm) : dehors 195 ; dedans 220 − 50 − 25 = 145 ; dehors 15 et dedans 40 : 195 − (40 − 15)/2 = 182,5 ; "
+      "le plat du dehors au moins aussi épais : 195", list(zs.values()) == [195, 145, 182.5, 195, 195], zs)
+    # Mj,Rd : le moment sous lequel la plus chargée des lignes de semelle atteint 100 %, à ces bras-là
+    def ecarts_mjrd(rng, n, **fixe):
+        """Les joints tirés dont Mj,Rd n'est pas le moment sous lequel la plus chargée des lignes de semelle vaut 100 %."""
+        faux_, vus_ = [], collections.Counter()
+        for _ in range(n):
+            u, R = joint_admis(rng, **fixe)
+            vus_[(R.sym, R.grp.s.dis)] += 1
+            for sens, sg in (("pos", 1), ("neg", -1)):
+                Rm = M.compute(dict(u, combis=cas(0, 0, sg * R.classe[sens].M)))
+                t_ = max(x.eta for x in Rm.checks if x.active and x.grp in (VE.G_BS, VE.G_CJ, VE.G_SE))
+                if not pres(t_, 1.0, 1e-9):
+                    faux_.append((u["prof_P"], R.sym, u["dis_s"], u["dis_i"], sens, R.classe[sens].limite, t_))
+        return faux_, vus_
+    faux_, vus_ = ecarts_mjrd(random.Random(231), 60, cat="A")
+    c("23 · Mj,Rd, dans les deux sens, est le moment qui porte la plus chargée des lignes de semelle à 100 % — 60 joints, les trois "
+      "dispositions, semelles pareilles ou réglées à part", len(vus_) == 6 and not faux_, (vus_, faux_[:2]))
+    # le prédimensionnement en « Intérieur » : HEB 300 S355 sous M = 380 (une solution sur cinq à 103 % réels avant), HEM 200
+    # sous M = 170 (la seule, un M16 dit à 94 %, en valait 127) — l'effort refait à la main : M/(h − 2·tf − tp,i)
+    ouverts = {"HEB 300": (380, 300 - 2 * 19), "HEM 200": (170, 220 - 2 * 25)}
+    sol = {}
+    for nom_, (Md, h2) in ouverts.items():
+        for s_ in PR.chercher(dict(E.defaults(), prof_P=nom_, nu_P="S355", nu_s="S355", nu_w="S355", dis_s=E.INT, combis=cas(0, 20, Md))).solutions:
+            g, r = s_.R.grp.s, s_.R.grp.s.res_i
+            sol[(nom_, s_.boulon)] = Md * 1000 / (h2 - g.ti) / min(g.nb * g.Fv_b, r["Npl"], r["Nu"], r["Nc"])
+    c("23 · le prédimensionnement ne propose plus de joint « Intérieur » que ce bras refuse : HEB 300 et HEM 200, chaque solution refaite à la main",
+      len(sol) >= 4 and all(v <= 1 for v in sol.values()) and not [k for k in sol if k[0] == "HEM 200"], sol)
+    return out
+
+
+def muter(nom, ancien, nouveau, jeu=controles):
+    """Les contrôles (``jeu``) qui rougissent quand le texte ``ancien`` du fichier ``nom`` du moteur devient ``nouveau`` ; None si
     le texte n'y est pas une seule fois. Le module muté remplace l'original chez ceux qui le tiennent, puis l'original
     est remis, quoi qu'il arrive."""
     orig = sys.modules[PAQUET + "." + nom]
@@ -496,7 +654,7 @@ def muter(nom, ancien, nouveau):
     try:
         for x, k, _v, neuf in poses:
             setattr(x, k, neuf)
-        rouges = [n for n, ok, _ in controles() if not ok]
+        rouges = [n for n, ok, _ in jeu() if not ok]
     except Exception as e:  # noqa: BLE001 — une mutation qui fait planter un contrôle le fait rougir
         rouges = [f"exception {type(e).__name__}: {e}"]
     finally:
@@ -545,20 +703,28 @@ MUTATIONS = [
 ]
 
 
+# (jouées sur ``controles_audit`` seul) chaque correction du second audit retirée
+MUTATIONS_AUDIT = [
+    ("modele", "    return h - tf if z >= h - tf - 1e-9 else max(0.0, z)\n", "    return h - tf\n", "le bras h − tf pour des demi-plats intérieurs seuls", "23 ·"),
+    ("verifs", "    lim = [(F * K.bras.z / 1000, nom) for F, nom in lim]\n", "    lim = [(F * (K.h - K.tf) / 1000, nom) for F, nom in lim]\n",
+     "Mj,Rd au bras h − tf quand les vérifications ont pris z", "23 ·"),
+]
+
+
 if __name__ == "__main__":
     OK, KO = [], []
-    for nom, ok, info in controles():
+    for nom, ok, info in controles() + controles_audit():
         (OK if ok else KO).append((nom, info))
         print(("  OK    " if ok else "  ECHEC ") + nom + (f"   [{info}]" if info and not ok else ""))
     print("\n=== 18 · Mutations : chaque règle abîmée fait rougir son contrôle")
-    for fichier, ancien, nouveau, quoi, attendu in MUTATIONS:
-        rouges = muter(fichier, ancien, nouveau)
+    for jeu, (fichier, ancien, nouveau, quoi, attendu) in [(controles, m_) for m_ in MUTATIONS] + [(controles_audit, m_) for m_ in MUTATIONS_AUDIT]:
+        rouges = muter(fichier, ancien, nouveau, jeu)
         # (un CONTRÔLE doit rougir : une exception du harnais n'est pas une preuve)
         ok = bool(rouges) and any(r.startswith(attendu) for r in rouges)
         nom = f"18 · mutation « {quoi} » ({fichier}.py) : un contrôle « {attendu} » rougit"
         (OK if ok else KO).append((nom, "texte introuvable" if rouges is None else rouges[:3]))
         print(("  OK    " if ok else "  ECHEC ") + nom + ("" if ok else f"   [{'texte introuvable' if rouges is None else rouges[:3]}]"))
-    apres = [n for n, ok, _ in controles() if not ok]
+    apres = [n for n, ok, _ in controles() + controles_audit() if not ok]
     ok = not apres or apres == [n for n, _i in KO if not n.startswith("18")]
     (OK if ok else KO).append(("18 · après les mutations, le moteur est revenu", apres[:3]))
     print(("  OK    " if ok else "  ECHEC ") + "18 · après les mutations, le moteur est revenu")

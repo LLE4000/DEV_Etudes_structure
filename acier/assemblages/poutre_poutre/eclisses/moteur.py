@@ -144,6 +144,14 @@ def compute(u0=None, materiau=None):
                  fy_P=R.fy_P, fu_P=R.fu_P, fyn_P=mP["nominale"], gM0=u.g_M0, gM1=u.g_M1, gM2=u.g_M2, gM2n=u.g_M2n,
                  g3=u.g_M3s if u.cat == "B" else u.g_M3, mx=u.opt_mx != "Non", els=u.els == "Oui",
                  k_els=u.k_els if u.k_els > 0 else 1.0)
+    if R.grp.s.dis == EXT and R.grp.i.dis == EXT:
+        zs = zi = (h - tf) / 2                                     # des plats dehors : la règle du guide (SCI P398 §4.2)
+    else:
+        zs, zi = (MO.distance_plats(h, tf, g.te if g.a_e else None, g.ti if g.a_i else None, u.t_fo) for g in R.grp.values())
+    z = MO.bras_plats(h, tf, zs, zi)
+    # le bras des couvre-joints : ``court`` — plus court que h − tf ; ``inegal`` — haut et bas à des distances différentes
+    R.bras = K.bras = AttrDict(z=z, s=zs, i=zi, court=z < h - tf, inegal=abs(zs - zi) > 1e-9)
+    K.grp, K.tfo = R.grp, u.t_fo
     for g in R.grp.values():
         VE.resistances_semelle(R, K, g)
     VE.resistances_ame(R, K, w)
@@ -162,8 +170,7 @@ def compute(u0=None, materiau=None):
                 VE.semelle(V, R, K, g, X, nom, Nd, Vd, Md)
         G, N_w, M_w = VE.ame(V, R, K, w, nom, Nd, Vd, Md)
         R.cas.append(AttrDict(nom=nom, N=Nd, V=Vd, M=Md, N_w=N_w, M_w=M_w, Mg=G["Mg"], Fz=G["Fz"], Fx=G["Fx"], Fb=G["F"],
-                              F_s=MO.effort_semelle("s", Nd, Md, h, tf, sec["kN_w"]),
-                              F_i=MO.effort_semelle("i", Nd, Md, h, tf, sec["kN_w"]),
+                              F_s=MO.effort_plats("s", Nd, Md, sec["kN_w"], z), F_i=MO.effort_plats("i", Nd, Md, sec["kN_w"], z),
                               tab=MO.efforts_boulons_ame(w.nr, w.nc, w.p1, w.p2, w.e, N_w, Vd, M_w)))
     V.conclure(R, plusieurs=len(u.combis) > 1)
     for c in R.cas:
@@ -311,16 +318,16 @@ def _geometrie(R, K):
 #  résistance du joint et classement
 # =========================================================================
 def _classement(R, K):
-    """Le moment résistant du joint en flexion simple, M_j,Rd = F_Rd·(h − t_f), dans les deux sens, comparé au moment
-    plastique de la poutre : joint « à pleine résistance » ou « à résistance partielle » (EN 1993-1-8 §5.2.3). Modèle
-    prudent : la part de l'âme est négligée."""
-    bras = (K.h - K.tf) / 1000
+    """Le moment résistant du joint en flexion simple, dans les deux sens, comparé au moment plastique de la poutre : joint
+    « à pleine résistance » ou « à résistance partielle » (EN 1993-1-8 §5.2.3). C'est le moment sous lequel la plus
+    chargée des vérifications de semelle atteint 100 % (``verifs.moment_semelle``). Modèle prudent : la part de l'âme est
+    négligée."""
     out = AttrDict(Mpl=dv(R.Wpl_P * K.fy_P, K.gM0) / 1e6)
     for sens, tendue, comprimee in (("pos", "i", "s"), ("neg", "s", "i")):
-        Ft, lt = VE.resistance_semelle(K, R.grp[tendue], True)
-        Fc, lc = VE.resistance_semelle(K, R.grp[comprimee], False)
-        F_, lim, ou = (Ft, lt, tendue) if Ft <= Fc else (Fc, lc, comprimee)
-        out[sens] = AttrDict(M=F_ * bras, F=F_, limite=lim, semelle=dict(SEMELLES)[ou])
+        Mt, lt = VE.moment_semelle(K, R.grp[tendue], True)
+        Mc, lc = VE.moment_semelle(K, R.grp[comprimee], False)
+        M_, lim, ou = (Mt, lt, tendue) if Mt <= Mc else (Mc, lc, comprimee)
+        out[sens] = AttrDict(M=M_, limite=lim, semelle=dict(SEMELLES)[ou])
     out.Mj = mn(out.pos.M, out.neg.M)
     out.rapport = dv(out.Mj, out.Mpl)
     # (lot DH, étape 4, reliquat 14 — décision D14 a) une résistance nulle ou NÉGATIVE (une section nette ou un bloc qui

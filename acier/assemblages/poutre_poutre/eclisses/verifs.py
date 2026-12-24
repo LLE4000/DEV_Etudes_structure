@@ -11,6 +11,7 @@ Natures : ``EC`` formule directe de l'EN 1993-1-8 ou de l'EN 1993-1-1 ; ``COMP``
 ``INT`` usage du bureau ou interprétation de la méthode, nommée comme telle.
 """
 import math
+import re
 
 from acier.js import INF, dv, hyp, mn
 from acier.assemblages import mecanique as MEC
@@ -19,6 +20,7 @@ from acier import resistances as RS
 from acier.resultats import Verification
 from . import modele as MO
 from . import pieces as PI
+from .entrees import DEUX, EXT, INT
 
 S3 = math.sqrt(3)
 T34 = "EN 1993-1-8 Tableau 3.4"
@@ -28,6 +30,10 @@ G_BA, G_EC, G_AM, G_ELS = "Boulons d'âme", "Éclisses d'âme", "Âme", "Service
 GROUPES_VERIF = (G_BS, G_CJ, G_SE, G_BA, G_EC, G_AM, G_ELS)
 K_BRUT = 1.27                # cisaillement brut d'un plat fléchi : A_v = h·t/1,27 (SCI P398 étape 5 ; ECCS n°126)
 LIMITE_ELS = 1.5             # usage du bureau : f_y/1,5 en service
+# les couvre-joints d'une semelle à l'axe de la poutre (``modele.distance_plats``) : leur distance, et leur bras quand
+# les deux semelles ont les mêmes — les gabarits des lignes imprimées
+Z_PLATS = {EXT: ("h/2 + tfo + te/2", ""), INT: ("h/2 - tf - tfo - ti/2", "h - 2*tf - 2*tfo - ti"),
+           DEUX: ("h/2 - tf/2 + (te - ti)/4", "h - tf - (ti - te)/2")}
 
 
 def S(nom, gab, res, unit="", nd=None, **vals):
@@ -81,19 +87,43 @@ class Registre:
 
 
 # ====================================================================== les semelles et leurs couvre-joints
-def _lignes_effort(K, X, N, M, F, V=0.0, x=0.0, nom="F"):
-    """La ligne de l'effort d'une semelle (traction +) : à l'axe du joint, ou à la distance ``x`` (M + V·x).
+def _ligne_z(K, nom, g, gab, z):
+    """La ligne d'une distance ou d'un bras des couvre-joints du groupe ``g`` (``Z_PLATS``), sans la fourrure quand il n'y
+    en a pas."""
+    if not K.tfo:
+        gab = re.sub(r" [+-] (2\*)?tfo", "", gab)
+    vals = dict(h=("h", K.h), tf=("tf", K.tf), tfo=("tfo", K.tfo), te=("tp", g.te), ti=("tp,i", g.ti))
+    return S(nom, gab, z, "mm", **{k: v for k, v in vals.items() if re.search(rf"\b{k}\b", gab)})
+
+
+def _lignes_plats(K, X, N, M, F):
+    """Les lignes de l'effort des couvre-joints de la semelle ``X`` à l'axe du joint : leur bras z s'il est plus court que
+    h − tf — de leurs deux distances à l'axe si elles diffèrent —, puis F."""
+    b, gs, gi = K.bras, K.grp.s, K.grp.i
+    out = []
+    if b.court and b.inegal:
+        out.append([_ligne_z(K, "zsup", gs, Z_PLATS[gs.dis][0], b.s), _ligne_z(K, "zinf", gi, Z_PLATS[gi.dis][0], b.i)])
+    if b.court:
+        out.append([S("z", "zs + zi", b.z, "mm", zs=("zsup", b.s), zi=("zinf", b.i)) if b.inegal
+                    else _ligne_z(K, "z", gs, Z_PLATS[gs.dis][1], b.z)])
+    return out + [[_lignes_effort(K, X, N, M, F, plats=True)]]
+
+
+def _lignes_effort(K, X, N, M, F, V=0.0, x=0.0, nom="F", plats=False):
+    """La ligne de l'effort d'une semelle (traction +) : de ses couvre-joints à l'axe du joint (``plats``, au bras z), ou de
+    la semelle elle-même à la distance ``x`` (M + V·x, au bras h − tf).
 
     Les signes sont portés par les VALEURS, jamais par un opérateur devant une valeur signée : « −MEd » (semelle
     supérieure) vaut −M, et un effort normal de compression s'écrit « − |NEd|·… » — un moment négatif s'imprimait
     « −−30,51 × 10³ », une compression « + −70 × 0,3997 »."""
-    haut = X == "s"
-    vals = dict(M=("−MEd" if haut else "MEd", -M if haut else M), h=("h", K.h), tf=("tf", K.tf))
+    haut, court = X == "s", plats and K.bras.court
+    vals = dict(M=("−MEd" if haut else "MEd", -M if haut else M))
+    vals.update(dict(z=("z", K.bras.z)) if court else dict(h=("h", K.h), tf=("tf", K.tf)))
     corps = "M"
     if x > 0 and V:
         corps = "(M + V*x/1000)"
         vals.update(V=("|VEd|", abs(V)), x=("x", x))
-    gab = f"{corps}*1000/(h - tf)"
+    gab = f"{corps}*1000/" + ("z" if court else "(h - tf)")
     if N:
         gab += (" + " if N > 0 else " - ") + "N*kf"
         vals.update(N=("NEd" if N > 0 else "|NEd|", abs(N)), kf=("(1 − Aw/A)/2", (1 - K.kN_w) / 2, 4))
@@ -206,11 +236,11 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
     """Propose les vérifications du groupe ``g`` pour la semelle ``X`` (« s » ou « i ») sous une combinaison."""
     u, c = R.u, g.cle
     ou = "" if g.qui else "semelle " + dict(s="supérieure", i="inférieure")[X]
-    F0 = MO.effort_semelle(X, N, M, K.h, K.tf, K.kN_w)
+    F0 = MO.effort_plats(X, N, M, K.kN_w, K.bras.z)              # à l'axe : les couvre-joints, leurs boulons, le bloc
     x_fin = g.x_fin if K.mx else 0.0
     Ff = MO.effort_semelle(X, N, M, K.h, K.tf, K.kN_w, Vd, x_fin)
     Fa, Fb_Ed = abs(F0), dv(abs(F0), g.nb)
-    tete = lambda: [[_lignes_effort(K, X, N, M, F0)]]                       # noqa: E731
+    tete = lambda: _lignes_plats(K, X, N, M, F0)                            # noqa: E731
     l_fb = lambda: S("Fv,Ed", "F/n", Fb_Ed, "kN", 2, F=("|F|", Fa, 2), n=("n", g.nb))   # noqa: E731
 
     def l_fv():
@@ -324,10 +354,11 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
                        ou + (" · " if ou else "") + b_["nom"])
 
 
-def resistance_semelle(K, g, traction):
-    """La résistance d'un groupe de semelle, ramenée à l'effort TOTAL de la semelle (kN), en traction ou en
-    compression : le plus petit de ses boulons, de ses pressions diamétrales, de ses couvre-joints et — en traction —
-    de la semelle elle-même (section et bloc) ; avec le nom de ce qui la limite. Sert au moment résistant du joint."""
+def moment_semelle(K, g, traction):
+    """Le moment résistant que donne un groupe de semelle au joint en flexion simple (kN·m), sa semelle tendue ou comprimée,
+    avec le nom de ce qui le limite. Chaque résistance, ramenée à l'effort TOTAL de la semelle, prend le bras de SA
+    vérification (``semelle``) : z pour les boulons, les pressions diamétrales, les couvre-joints et les blocs ; h − tf
+    pour la section nette de la semelle."""
     lim = [(g.nb * g.Fv_b, "cisaillement des boulons"), (g.nb * g.pf["Fb"], "pression diamétrale dans la semelle")]
     for p, nom in (("e", "couvre-joint extérieur"), ("i", "demi-plats intérieurs")):
         if not g["a_" + p]:
@@ -341,9 +372,11 @@ def resistance_semelle(K, g, traction):
         else:
             lim.append((r["Nc"] / g.part, f"compression – {nom}"))
     if traction:
-        lim.append((mn(g.Npl_f, g.Nu_f), "section nette de la semelle"))
         for b in g.blocs_f:
             lim.append((b["Veff"] / b["part"], "rupture de bloc de la semelle"))
+    lim = [(F * K.bras.z / 1000, nom) for F, nom in lim]
+    if traction:
+        lim.append((mn(g.Npl_f, g.Nu_f) * (K.h - K.tf) / 1000, "section nette de la semelle"))
     return min(lim, key=lambda x: x[0])
 
 
