@@ -179,36 +179,35 @@ def distance_plaques_bord(contour, plaques):
     return d, dedans
 
 
-def _clip_ligne(contour, p0, d, t_plaques):
-    """Segment de la droite p0 + t.d a l'interieur du contour, qui contient les plaques."""
+def _morceaux_ligne(contour, p0, d):
+    """Morceaux [t1, t2] de la droite p0 + t.d a l'interieur du contour, dans le repere (d, n) de la droite. Un bord
+    qui la longe compte comme dedans (du beton d'un cote) ; deux morceaux qui se touchent n'en font qu'un."""
     p0, d = np.asarray(p0, float), np.asarray(d, float)
-    ts = []
-    n = len(contour)
-    for i in range(n):
-        a, b = np.asarray(contour[i], float), np.asarray(contour[(i+1) % n], float)
-        e = b - a
-        den = d[0]*(-e[1]) - d[1]*(-e[0])
-        if abs(den) < 1e-12:
-            continue
-        r = a - p0
-        t = (r[0]*(-e[1]) - r[1]*(-e[0]))/den
-        s = (d[0]*r[1] - d[1]*r[0])/den
-        if -1e-9 <= s <= 1+1e-9:
-            ts.append(t)
-    ts = sorted(set(round(t, 9) for t in ts))
-    tm = float(np.mean(t_plaques))
+    n = np.array([-d[1], d[0]])
+    q = np.asarray(contour, float) - p0
+    s, v = q @ d, q @ n
+    ts = set()
+    for i in range(len(q)):
+        j = (i + 1) % len(q)
+        if abs(v[j] - v[i]) > 1e-12 and min(v[i], v[j]) <= 1e-9 and max(v[i], v[j]) >= -1e-9:
+            ts.add(round(float(s[i] + (s[j] - s[i])*v[i]/(v[i] - v[j])), 9))
+    ts, out = sorted(ts), []
     for t1, t2 in zip(ts[:-1], ts[1:]):
-        mid = p0 + d*(t1+t2)/2
-        if t1 <= tm <= t2 and in_poly([mid[0]], [mid[1]], contour)[0]:
-            return tuple(p0 + d*t1), tuple(p0 + d*t2)
-    return None
+        m = p0 + d*(t1 + t2)/2
+        if in_poly([m[0], m[0] + 1e-6*n[0], m[0] - 1e-6*n[0]], [m[1], m[1] + 1e-6*n[1], m[1] - 1e-6*n[1]], contour).any():
+            if out and t1 - out[-1][1] < 1e-8:
+                out[-1][1] = t2
+            else:
+                out.append([t1, t2])
+    return out
 
 
 def bandes_integration(contour, cx, cy, a, b, beta_deg=0.0, largeur=1.0, centres=None):
     """4 bandes d'integration passant par les plaques, le long des axes du chassis, limitees a la
     dalle : BX1 (P1-P2), BX2 (P4-P3), BY1 (P1-P4), BY2 (P2-P3). Largeur totale symetrique.
+    Une bande que le contour coupe entre ses deux pieds (une encoche) : un morceau par pied, BX1-P1 et BX1-P2.
     centres : centres des 4 surfaces d'appui (P1..P4) s'ils different des axes d'appui
-    (excentrement radial de la bibliotheque des chassis)."""
+    (excentrement radial de la bibliotheque des chassis). pieds : les pieds de chaque bande (0 a 3)."""
     P = centres if centres is not None else legs(cx, cy, a, b, beta_deg)
     t = np.radians(beta_deg)
     ux, uy = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
@@ -216,9 +215,11 @@ def bandes_integration(contour, cx, cy, a, b, beta_deg=0.0, largeur=1.0, centres
     for nom, (i, j), u in (("BX1", (0, 1), ux), ("BX2", (3, 2), ux), ("BY1", (0, 3), uy), ("BY2", (1, 2), uy)):
         p0 = np.asarray(P[i])
         tj = float(np.dot(np.asarray(P[j]) - p0, u))
-        seg = _clip_ligne(contour, p0, u, (0.0, tj))
-        if seg:
-            out.append({"nom": nom, "debut": seg[0], "fin": seg[1], "largeur": largeur})
+        for t1, t2 in _morceaux_ligne(contour, p0, u):
+            la = [q for q, tq in ((i, 0.0), (j, tj)) if t1 <= tq <= t2]
+            if la:
+                out.append({"nom": nom + ("" if len(la) == 2 else f"-P{la[0] + 1}"), "debut": tuple(p0 + u*t1), "fin": tuple(p0 + u*t2),
+                            "largeur": largeur, "pieds": tuple(la)})
     return out
 
 
@@ -738,14 +739,13 @@ def efforts(contour, h, k_liste, chassis, plaque, R_jeux, centre=None, beta=0.0,
         a, b = m["chassis"]
         bandes = bandes_integration(contour, m["centre"][0], m["centre"][1], a, b, beta, largeur, centres=cen)
         coules = m["plots"] if m["type_plot"] == "coule" else []
-        pieds = {"BX1": (0, 1), "BX2": (3, 2), "BY1": (0, 3), "BY2": (1, 2)}
         geo = []
         for bd in bandes:
             p0, p1 = np.asarray(bd["debut"], float), np.asarray(bd["fin"], float)
             L = np.linalg.norm(p1 - p0); u = (p1 - p0)/L
             s = np.arange(0.0, L + 1e-9, maille/4)
             inter = []
-            for i in pieds[bd["nom"]]:
+            for i in bd["pieds"]:
                 proj = [(np.asarray(v, float) - p0) @ u for v in m["zones_chargees"][i]]
                 inter.append((min(proj), max(proj)))
             ok_v = np.all([(s <= s1 - d_v + 1e-9) | (s >= s2 + d_v - 1e-9) for s1, s2 in inter], axis=0)

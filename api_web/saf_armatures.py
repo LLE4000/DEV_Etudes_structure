@@ -6,10 +6,11 @@ la carte ARMATURES de la colonne de droite et sa fenêtre de calcul, le tableau 
 
 Ce fichier ne calcule rien : il met en mots le principe d'armatures (``saf.fondation_grue.armatures.calculer``) et le
 tableau module / SCIA (``saf.fondation_grue.scia.rapports``)."""
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from saf.fondation_grue import armatures as AR
 from saf.fondation_grue import efforts as EF
+from saf.fondation_grue import geometrie as G
 from saf.fondation_grue import scia as SC
 
 from . import commun as C
@@ -142,20 +143,32 @@ def ligne_tranchant(t: Dict, bande: float) -> Tuple[str, Optional[float], str, s
     return txt, t["taux"], C.niveau(t["taux"]), ""
 
 
-def groupe_bandes(fer: Dict, ef: Dict, sens: str) -> Dict:
-    """Les bandes d'une direction (BX1, BX2 ou BY1, BY2), dites ensemble quand elles sont pareilles (« BX1 = BX2 », § 10.5) :
-    {"nom", "bandes", "m_inf", "m_sup" (kN·m/m, le plus fort), "renforts_inf", "renforts_sup", "tranchant" (le plus
-    défavorable), "hauteur"}."""
+def bandes_coupees(bandes: Sequence[Dict]) -> str:
+    """« BX1 coupée par le contour : BX1-P1 et BX1-P2, un morceau par pied » ; "" quand aucune ne l'est (la fenêtre de calcul, la note)."""
+    par = {}
+    for b in bandes:
+        if len(b["pieds"]) < 2:
+            par.setdefault(G.nom_axe(b["nom"]), []).append(b["nom"])
+    return " ; ".join(f"{nom} coupée par le contour : {SS.et(noms)}, un morceau par pied" for nom, noms in par.items())
+
+
+def groupe_bandes(fer: Dict, ef: Dict, sens: str) -> Optional[Dict]:
+    """Les bandes d'une direction (BX1, BX2 ou BY1, BY2 — ou leurs morceaux : BX1-P1, BX1-P2), dites ensemble quand elles sont pareilles
+    (« BX1 = BX2 », § 10.5) : {"nom", "bandes", "m_inf", "m_sup" (kN·m/m, le plus fort), "renforts_inf", "renforts_sup", "tranchant" (le
+    plus défavorable), "hauteur"} ; None quand la direction n'a aucune bande (``armatures.calculer`` le dit)."""
     pref = "BX" if sens == "x" else "BY"
     bds = [b for b in ef["bandes"] if b["nom"].startswith(pref)]
+    if not bds:
+        return None
     ech = fer.get("echelle") or {}
     m_inf = [max(b["m_plus"] or 0.0, 0.0) * ech.get(f"inf_{sens}", 1.0) for b in bds]
     # (en haut, l'échelle SCIA du sens des barres de la bande — celui du principe, ``armatures.axe_bande``)
     m_sup = [max(-(b["m_moins"] or 0.0), 0.0) * ech.get(f"sup_{AR.axe_bande(b)}", 1.0) for b in bds]
     tr = [fer["tranchant"][b["nom"]] for b in bds]
-    pareil = (len(bds) == 2 and abs(m_inf[0] - m_inf[1]) < 0.05 and abs(m_sup[0] - m_sup[1]) < 0.05
-              and all(t["V"] is not None for t in tr) and abs(tr[0]["V"] - tr[1]["V"]) < 0.05)
-    nom = f"{bds[0]['nom']} = {bds[1]['nom']}" if pareil else " · ".join(b["nom"] for b in bds)
+    axes = list(dict.fromkeys(G.nom_axe(b["nom"]) for b in bds))
+    pareil = (len(axes) == 2 and all(t["V"] is not None for t in tr)
+              and all(max(v) - min(v) < 0.05 for v in (m_inf, m_sup, [t["V"] or 0.0 for t in tr])))
+    nom = (" = " if pareil else " · ").join(axes)
     noms = {b["nom"] for b in bds}
     ri = [r for r in fer["renforts"] if r["type"] == "bande" and r["bande"] in noms and r["face"] == "inf"]
     rs = [r for r in fer["renforts"] if r["type"] == "bande" and r["bande"] in noms and r["face"] == "sup"]
@@ -200,6 +213,8 @@ def carte(el: Dict, fer: Dict, ef: Dict, sc: Optional[Dict]) -> str:
     rows = C.ligne_verif("Treillis", C.esc(treillis(el)), None, "c", calcul="a0", etat_txt="choisi")
     for sens, _ in SENS:
         g = groupe_bandes(fer, ef, sens)
+        if g is None:
+            continue
         mrd_i, mrd_s = fer["mRd_bandes"][f"inf_{sens}"], fer["mRd_bandes"][f"sup_{sens}"]
         # (lot 6 : les lignes d'une direction ouvrent le calcul de ses bandes — la section b × h du moteur Dalles)
         ck = ident_bandes(sens) if fer.get("sections") else "a0"
@@ -281,6 +296,7 @@ def fenetre(el: Dict, fer: Dict, ef: Dict) -> str:
     hyps = [f"Moteur des dalles · méthode du bureau, ELS · f<sub>yd</sub>{N}={N}f<sub>yk</sub>/γ<sub>s</sub>{N}={N}{C.fr(res['fyd'], 1)}{N}N/mm²",
             f"Lits : x contre l'enrobage ({C.nb(el['armatures']['enrobage'] * 100)}{N}cm), y posé dessus · jeu de pose {C.nb(res['jeu'])}{N}cm, arrondi {C.nb(res['arrondi'])}{N}cm",
             f"Renfort = A<sub>s</sub>(m<sub>dim</sub>) − A<sub>s</sub> treillis · n = ⌈renfort × largeur ÷ aire d'une barre⌉ · ancrage {C.nb(el['armatures']['ancrage'])}{N}Ø",
+            *([f"Bande {bandes_coupees(ef['bandes'])}"] if bandes_coupees(ef["bandes"]) else []),
             f"V à d : lu à {lecture_v(ef)}" + (f" · béton sous la bande : {beton_txt(ef)}" if beton_txt(ef) else ""),
             *([f"Moments au point (zones rouges) : {moments_moyens(ef)}"] if moments_moyens(ef) else []),
             "Pas de torsion, pas d'armatures d'effort tranchant · principe d'armatures, pas un plan d'exécution"]
@@ -352,7 +368,7 @@ def aide_scia(el: Dict, m: Dict, ef: Optional[Dict], fer: Optional[Dict]) -> str
     else:
         mrd = "m_Rd du treillis"
     etapes = ["Ouvrir le SAF, lancer le calcul.",
-              f"Créer 4 bandes d'intégration de {lg}{N}m : {bandes}. L'option « arêtes internes » met leurs axes dans le modèle.",
+              f"Créer {len(m['bandes'])} bandes d'intégration de {lg}{N}m : {bandes}. L'option « arêtes internes » met leurs axes dans le modèle.",
               "Lire M+ le plus fort des bandes x et des bandes y.",
               f"Lire V à d : {pos}." if pos else "Lire V à d à d du nu des zones chargées.",
               "Lire m<sub>x</sub> et m<sub>y</sub> les plus négatifs sur la carte 2D (efforts de base)"

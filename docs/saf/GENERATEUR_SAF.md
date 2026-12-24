@@ -603,6 +603,21 @@ bord de la dalle, un contour à bords obliques, des plots coulés en place.**
 - *Ce qui reste* : un plot dont le bord tombe entre deux lignes de la grille est maillé à une demi-maille près : m au nu varie de
   ± 15 % entre 0,20 et 0,10 m (moins de 3 % quand les bords suivent la grille). M(s) et V à d des bandes, eux, ne changent pas.
 
+**Une bande que le contour coupe (GRUE-13, `geometrie.bandes_integration`)**
+
+- *Règle* : quand l'axe de deux pieds sort de la dalle entre eux (une encoche, une dalle en U ou en H), chaque morceau de BÉTON qui porte un
+  pied est une bande, nommée avec lui : BX1-P1 et BX1-P2. M, V à d, les renforts et la section de calcul s'y lisent comme dans les autres. Un
+  morceau sans pied n'est pas une bande. Un bord qui longe l'axe, la pointe d'une entaille qui le touche ne le coupent pas : la bande
+  reste entière (sa largeur de béton compte seule).
+- *Avant* : la bande était cherchée au milieu des deux pieds ; dans une encoche, il n'y a rien. Dalle en U (encoche de 2,60 à 5,40 m, fond à
+  y = 6), 350 / 440 / 440 / 350 kN : BX1 n'était ni calculée ni dite nulle part, « Conforme » 67 % ; en H, l'écran plantait (« list index
+  out of range »), le sommet était refusé et la note de toutes les fondations tombait avec.
+- *Effet* : en U, BX1-P1 et BX1-P2 à 42 % (la bande retirée n'aurait pas gouverné : 61 %, BY1 et BY2) ; en H, « Conforme » 64 %. Les noms des
+  morceaux sont partout où les bandes le sont : la fenêtre de calcul, l'aide « Dans SCIA » (« Créer 5 bandes »), la note, les arêtes internes et
+  la feuille « bandes » du fichier SAF ; la carte ARMATURES garde « BX1 · BX2 », le plan écrit « BX1 » une fois, au bout de l'axe.
+- *La garde* : si un pied n'est porté par aucune de ses bandes (`geometrie.pieds_sans_bande` ; aucun cas connu), « Armatures : non vérifiées
+  pour la bande BX1 sous P1 », la bande est nommée dans « Non vérifiés », et la fondation est au mieux « À vérifier ».
+
 **Une faute de pose n'est jamais « Conforme » (GRUE-05 et CROI-05)**
 
 - La carte CONTRÔLES disait « Non conforme » (un appui déborde de son plot, deux plots se chevauchent), l'export était refusé, mais le

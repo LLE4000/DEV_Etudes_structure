@@ -488,7 +488,12 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
                f'<line x1="{v.X(v.x0) - t:.1f}" y1="{v.Y(by):.1f}" x2="{v.X(v.x1) + t:.1f}" y2="{v.Y(by):.1f}" stroke="{SCHEMA}" stroke-width="{t * 0.045:.2f}" stroke-dasharray="{t * 0.9:.1f} {t * 0.3:.1f} {t * 0.12:.1f} {t * 0.3:.1f}"/></g>')
     # ---- les bandes d'intégration : la largeur (voile), l'axe, le nom
     sec = ' data-plan-sec="bandes"' if interactif else ""
-    bandes = []
+    bandes, nommees = [], {}
+    for b in m["bandes"]:                                         # (une bande coupée par une encoche : son nom une fois, au bout de l'axe)
+        (x1, y1), (x2, y2) = b["debut"], b["fin"]
+        bout = min(x1, x2) if abs(x2 - x1) > 0.1 * abs(y2 - y1) else min(y1, y2)
+        nommees.setdefault(G.nom_axe(b["nom"]), []).append((bout, b["nom"]))
+    nommees = {min(lus)[1] for lus in nommees.values()}
     for b in m["bandes"]:
         (x1, y1), (x2, y2) = b["debut"], b["fin"]
         L = math.hypot(x2 - x1, y2 - y1)
@@ -504,6 +509,8 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
         # jamais du côté de la légende des couleurs, à droite du plan (un châssis tourné de 90° inversait le sens des
         # bandes : « BY2 » passait sous la barre de la légende, vu sur une capture du harnais) ; une bande en diagonale
         # dont le bout gauche est sur le bord du haut y garde son nom (loin de la légende)
+        if b["nom"] not in nommees:
+            continue
         verticale = abs(x2 - x1) <= 0.1 * abs(y2 - y1)
         if (not verticale and x2 < x1) or (verticale and y2 < y1):
             (x1, y1), (x2, y2) = (x2, y2), (x1, y1)
@@ -511,7 +518,7 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
         ang = _lisible(-math.degrees(math.atan2(uy, ux)))
         px, py = v.X(x1) - ux * t * 0.45, v.Y(y1) + uy * t * 0.45
         vers_droite = (ux * math.cos(math.radians(ang)) - uy * math.sin(math.radians(ang))) > 0
-        bandes.append(_texte(px + math.sin(math.radians(ang)) * t * -0.3, py + math.cos(math.radians(ang)) * t * 0.3, b["nom"], t * 0.78, BANDE,
+        bandes.append(_texte(px + math.sin(math.radians(ang)) * t * -0.3, py + math.cos(math.radians(ang)) * t * 0.3, G.nom_axe(b["nom"]), t * 0.78, BANDE,
                              "end" if vers_droite else "start", gras=True, angle=ang))
     out.append(f'<g class="sf-bandes">{"".join(bandes)}</g>')
     # ---- le châssis : tout ce qui le suit quand on le déplace (les plots, les axes d'appui, les surfaces, les repères)

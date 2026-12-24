@@ -8,9 +8,11 @@ l'erreur. Les règles sont écrites dans docs/saf/GENERATEUR_SAF.md § 14.
     /usr/bin/python3.12 tests/test_audit2_saf.py [ID …]            (sans identifiant : toutes les sections)
     /usr/bin/python3.12 tests/test_audit2_saf.py --mutations [ID …] (chaque correction retirée sur un arbre miroir : sa section rougit)
 """
+import copy
 import html as H
 import math
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -657,7 +659,117 @@ def grue_08():
         f"deux contraintes vaut {min(lus.values()):.2f} à {max(lus.values()):.2f} fois la statique — jamais moins de 0,99", justes and min(lus.values()) > 0.99, lus)
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08}
+# ------------------------------------------------------------------ GRUE-13 : une encoche coupe l'axe de deux pieds
+U13 = ((5.4, 8, 2), (5.4, 6, 3), (2.6, 6, 4), (2.6, 8, 5))
+H13 = ((2.6, 0, 0), (2.6, 2, 1), (5.4, 2, 2), (5.4, 0, 3), (5.4, 8, 6), (5.4, 6, 7), (2.6, 6, 8), (2.6, 8, 9))
+QUATRE = ("BX1", "BX2", "BY1", "BY2")
+
+
+def sommet_par_sommet(ajouts, R=(350, 440, 440, 350), limite="1,5"):
+    """La dalle « Contour », ses sommets ajoutés un à un comme à l'écran : [l'état après chaque ajout]."""
+    e, out = etat(R, [(["limite"], limite), (["dalle", "forme"], "contour")]), []
+    for x, y, apres in ajouts:
+        refus = M.modifier(e, ["dalle", "sommet", "+"], {"x": x, "y": y, "apres": apres})
+        assert not refus, refus
+        out.append(copy.deepcopy(e))
+    return out
+
+
+def portees(ef):
+    """[(bande, pied)] : ce que chaque bande porte, sous le nom de son axe."""
+    return sorted((G.nom_axe(b["nom"]), k) for b in ef["bandes"] for k in b["pieds"])
+
+
+def grue_13():
+    """Chaque pied est porté par sa bande BX et par sa bande BY, sur un morceau de BÉTON d'un seul tenant : une encoche qui coupe l'axe
+    fait deux morceaux, un par pied — jamais une bande de moins.
+
+    À la main, dalle en U (encoche de 2,60 à 5,40 m, fond à y = 6), pieds à 1 et 7 m : l'axe de BX1 (y = 7) est dans le béton de 0 à 2,60 et de
+    5,40 à 8 m. V s'y lit à d = 0,44 m du nu, donc à x ≤ 0,31 et ≥ 1,69 m sous P1, ≤ 6,31 et ≥ 7,69 m sous P2."""
+    tous = {(nom, k) for nom, pieds, _ in G.NOMS_BANDES for k in pieds}
+    vus = {}
+    for nom, ajouts in (("U", U13), ("H", H13)):
+        for e in sommet_par_sommet(ajouts):                  # (chaque état passe par l'écran : aucun ne plante)
+            s, el, calc, ef, fer = lu(e)
+            if calc["refus"]:                                # (un contour à moitié tracé peut couper un appui : le refus est écrit)
+                assert calc["refus"] == "Une surface d'appui sort de la dalle.", calc["refus"]
+            else:
+                assert set(portees(ef)) == tous and len(portees(ef)) == 8, (nom, portees(ef))
+        vus[nom] = (e, s, el, calc, ef, fer)
+    e, s, el, calc, ef, fer = vus["U"]
+    morceaux = {b["nom"]: tuple(round(float(x), 6) + 0.0 for x in (*b["debut"], *b["fin"])) for b in ef["bandes"]}
+    chk("dalle en U : BX1 en deux morceaux de béton, BX1-P1 de x = 0 à 2,60 et BX1-P2 de 5,40 à 8 (la bande disparaissait sans un mot) ; les trois autres entières",
+        morceaux == {"BX1-P1": (0, 7, 2.6, 7), "BX1-P2": (5.4, 7, 8, 7), "BX2": (0, 1, 8, 1), "BY1": (1, 0, 1, 8), "BY2": (7, 0, 7, 8)}, morceaux)
+    lus = {}
+    for nom, x0 in (("BX1-P1", 0.0), ("BX1-P2", 5.4)):
+        b = next(b for b in ef["bandes"] if b["nom"] == nom)
+        x = x0 + b["s"][b["ok_v"]]
+        lus[nom] = (round(float(x[x < x0 + 1.3].max()), 2), round(float(x[x > x0 + 1.3].min()), 2))
+    chk("… V s'y lit à d de part et d'autre de chaque pied : x ≤ 0,31 et ≥ 1,69 sous P1, ≤ 6,31 et ≥ 7,69 sous P2 (au quart de maille)",
+        all(a <= x + 1e-9 and x - a <= 0.05 + 1e-9 and z >= y - 1e-9 and z - y <= 0.05 + 1e-9 for (a, z), (x, y) in zip(lus.values(), ((0.31, 1.69), (6.31, 7.69)))), lus)
+    note = note_textes(e)
+    chk("… les deux morceaux à l'écran (fenêtre de calcul), dans l'aide « Dans SCIA » et dans la note, avec leur raison",
+        all(m in t for m in ("BX1-P1", "BX1-P2") for t in (txt(s["volets"]), txt(SA.aide_scia(el, calc["modele"], ef, fer)), note))
+        and all("BX1 coupée par le contour : BX1-P1 et BX1-P2, un morceau par pied" in t for t in (txt(s["volets"]), note)) and "Créer 5 bandes" in txt(SA.aide_scia(el, calc["modele"], ef, fer)),
+        txt(s["volets"])[:900])
+    chk(f"dalle en U : « {s['statut']} » {s['taux']} %, l'effort tranchant de chaque morceau vérifié ({100 * fer['tranchant']['BX1-P1']['taux']:.0f} %)",
+        s["statut"] == "Conforme" and all(t["taux"] is not None for t in fer["tranchant"].values()), (s["statut"], fer["tranchant"]))
+    e, s, el, calc, ef, fer = vus["H"]
+    chk(f"dalle en H (deux encoches) : un résultat (était « IndexError : list index out of range »), « {s['statut']} » {s['taux']} %, six bandes, dites « BX1 · BX2 » dans la carte",
+        [b["nom"] for b in ef["bandes"]] == ["BX1-P1", "BX1-P2", "BX2-P4", "BX2-P3", "BY1", "BY2"] and s["statut"] == "Conforme" and "Effort tranchant BX1 · BX2" in txt(s["html"]), txt(s["html"])[:900])
+    egaux = dict(ef, bandes=[dict(b, m_plus=70.0, m_moins=-10.0) for b in ef["bandes"]])
+    chk("… et « BX1 = BX2 » quand les quatre morceaux sont pareils", SA.groupe_bandes(fer, egaux, "x")["nom"] == "BX1 = BX2", SA.groupe_bandes(fer, egaux, "x")["nom"])
+    octets, _ = NS.pdf(e, {})
+    chk("… et sa note PDF sort", octets[:4] == b"%PDF")
+    e2 = sommet_par_sommet([(8, 2.6, 1), (6, 2.6, 2), (6, 5.4, 3), (8, 5.4, 4)])[-1]
+    s, el, calc, ef2, fer = lu(e2)
+    chk("la même encoche sur le bord droit : BY2 en deux morceaux", [b["nom"] for b in ef2["bandes"]] == ["BX1", "BX2", "BY1", "BY2-P3", "BY2-P2"], [b["nom"] for b in ef2["bandes"]])
+    # une entaille dont la pointe touche l'axe, un fond d'encoche exactement sur l'axe : la bande reste entière
+    cen = G.pieds(4, 4, 6, 6)
+    pointe = [(0, 0), (8, 0), (8, 8), (5, 8), (4, 7), (3, 8), (0, 8)]
+    fond = [(0, 0), (8, 0), (8, 8), (6, 8), (6, 7), (2, 7), (2, 8), (0, 8)]
+    ent = {nom: [(b["nom"], round(b["debut"][0], 6) + 0.0, round(b["fin"][0], 6)) for b in G.bandes_integration(c, cen, 0.0, 0.5) if b["nom"].startswith("BX1")] for nom, c in (("pointe", pointe), ("fond", fond))}
+    chk("une entaille dont la pointe touche l'axe, un fond d'encoche sur l'axe : BX1 d'un seul tenant, 0 à 8 m (était coupée à la pointe : un seul pied)",
+        ent == {"pointe": [("BX1", 0.0, 8.0)], "fond": [("BX1", 0.0, 8.0)]}, ent)
+    # la garde : une bande que rien ne porte se dit, et la fondation n'est jamais « Conforme »
+    entiere, mots = G.bandes_integration, {}
+    for retire in (("BX1",), ("BX1", "BX2"), QUATRE):
+        G.bandes_integration = lambda *a, **k: [b for b in entiere(*a, **k) if b["nom"] not in retire]
+        try:
+            M._CALCULS.clear(), M._EFFORTS.clear(), M._ARMATURES.clear()
+            e = etat((350, 440, 440, 350), [(["limite"], "1,5"), (["dalle", "Lx"], "8,2")])
+            s, el, calc, ef, fer = lu(e)
+            phrase = "la bande BX1 sous P1 ; la bande BX1 sous P2"
+            mots[retire] = (s["statut"], NS._pastille(e)[0], all(phrase in t for t in (txt(s["html"]), note_textes(e))), "la bande BX1 sous P1, la bande BX1 sous P2" in txt(s["html"]))
+        finally:
+            G.bandes_integration = entiere
+            M._CALCULS.clear(), M._EFFORTS.clear(), M._ARMATURES.clear()
+    chk("une, deux, quatre bandes retirées de force : aucun plantage, « À vérifier », la bande nommée dans la carte ARMATURES, dans « Non vérifiés » et dans la note",
+        all(v == ("À vérifier", "À vérifier", True, True) for v in mots.values()), mots)
+    # la relation générale : des encoches tirées au hasard — chaque pied porté par ses deux bandes, chaque morceau tout entier dans la dalle
+    alea, fautes = random.Random(13), []
+    for _ in range(300):
+        c = [(0.0, 0.0), (8.0, 0.0), (8.0, 8.0), (0.0, 8.0)]
+        x1, x2 = sorted(round(alea.uniform(1.6, 6.4), 2) for _ in range(2))
+        z1, z2 = sorted(round(alea.uniform(1.6, 6.4), 2) for _ in range(2))
+        p, q = round(alea.uniform(0.2, 3.0), 2), round(alea.uniform(0.2, 3.0), 2)
+        if x2 - x1 < 0.1 or z2 - z1 < 0.1:
+            continue
+        c = [(0.0, 0.0), (8.0, 0.0), (8.0, z1), (8.0 - q, z1), (8.0 - q, z2), (8.0, z2), (8.0, 8.0), (x2, 8.0), (x2, 8.0 - p), (x1, 8.0 - p), (x1, 8.0), (0.0, 8.0)]
+        if 8.0 - q < x2 and z2 > 8.0 - p:                    # (les deux encoches se rejoignent : le coin serait détaché)
+            continue
+        beta = alea.choice((0.0, 0.0, 10.0, 20.0))
+        pieds = G.pieds(4, 4, 6, 6, beta) if beta else cen
+        if not all(G.dans_dalle(c, G.rectangle(x, y, 0.3, 0.3, beta)) for x, y in pieds):
+            continue
+        bs = G.bandes_integration(c, pieds, beta, 0.5)
+        dedans = all(G.dans_polygone(b["debut"][0] + (b["fin"][0] - b["debut"][0]) * t, b["debut"][1] + (b["fin"][1] - b["debut"][1]) * t, c) for b in bs for t in (0.001, 0.27, 0.5, 0.73, 0.999))
+        if G.pieds_sans_bande(bs) or not dedans or sorted((G.nom_axe(b["nom"]), k) for b in bs for k in b["pieds"]) != sorted(tous):
+            fautes.append((c, beta, [b["nom"] for b in bs]))
+    chk("300 dalles à deux encoches tirées au hasard, droites ou tournées : chaque pied porté par sa bande BX et par sa bande BY, une fois, chaque morceau dans le béton", not fautes, (len(fautes), fautes[:2]))
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08, "GRUE-13": grue_13}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
@@ -697,6 +809,10 @@ MUTATIONS = [
     ("GRUE-08", "saf/fondation_grue/verification.py", '    z = calculer(modele, r["k"])', '    z = calculer(modele, r["k"], r["k"] * rapport_c2[0], r["k"] * rapport_c2[1])', "« σ sans C2 » calculé avec C2"),
     ("GRUE-08", "api_web/saf.py", '    if s["sans_c2"] and s["sans_c2"]["depasse"] and out["niveau"] in ("p", "f"):', "    if False:", "σ sans C2 au-dessus de la limite, oublié au résumé"),
     ("GRUE-08", "api_web/saf_resultat.py", '    if sans and sans["depasse"] and cls in ("ok", "warn"):', "    if False:", "σ sans C2 au-dessus de la limite, la carte SOL « Conforme »"),
+    ("GRUE-13", "saf/fondation_grue/geometrie.py", "            if pieds:\n", "            if len(pieds) == 2:\n", "une bande coupée par l'encoche sort du calcul sans un mot"),
+    ("GRUE-13", "saf/fondation_grue/geometrie.py", "        if axe and out and t1 - out[-1][1] < 1e-8:", "        if False:", "une bande coupée par la pointe d'une entaille qui touche son axe"),
+    ("GRUE-13", "saf/fondation_grue/armatures.py", '    absentes = [f"la bande {nom} sous P{k + 1}" for nom, k in G.pieds_sans_bande(ef["bandes"])]', "    absentes = []", "une bande absente, passée sous silence"),
+    ("GRUE-13", "api_web/saf_armatures.py", "        g = groupe_bandes(fer, ef, sens)\n        if g is None:\n            continue\n", "        g = groupe_bandes(fer, ef, sens)\n", "une direction sans bande : l'écran plante"),
 ]
 
 

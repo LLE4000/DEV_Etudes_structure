@@ -408,7 +408,7 @@ MUTATIONS = [
     ("verification.py", '            Fg = Fg + d.charge_unitaire(q) * (gamma * pl["hauteur"] * G.aire(q))', "            pass", "le poids des plots oublié"),
     ("verification.py", '    lourd = max(cas, key=lambda c: sum(c["R"])) if cas else None', '    lourd = cas[-1] if cas else None', "σ moyen sur un autre jeu que le plus lourd"),
     ("geometrie.py", "        f = 1 - tol / max(d, tol)", "        f = 1.0", "le bord sur bord refusé (plus de tolérance de 1 mm)"),
-    ("geometrie.py", '        if t1 <= tm <= t2 and dans_polygone(mx, my, contour):', '        if dans_polygone(mx, my, contour):',
+    ("geometrie.py", '        for t1, t2 in morceaux_droite(contour, p0, u, axe=True):', '        for t1, t2 in morceaux_droite(contour, p0, u, axe=True)[:1]:',
      "la bande d'un contour non convexe : le premier morceau au lieu de celui des plaques"),
     ("geometrie.py", 'NOMS_BANDES = (("BX1", (0, 1), "x"), ("BX2", (3, 2), "x"), ("BY1", (0, 3), "y"), ("BY2", (1, 2), "y"))',
      'NOMS_BANDES = (("BX1", (3, 2), "x"), ("BX2", (0, 1), "x"), ("BY1", (0, 3), "y"), ("BY2", (1, 2), "y"))', "BX1 et BX2 échangées"),

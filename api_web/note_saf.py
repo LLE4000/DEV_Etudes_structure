@@ -14,7 +14,7 @@ Les pages (§ 10.2), le kit des notes du site (``ndc_pdf.styles``) :
      DU SAF (``ecriture.feuilles``) : une seule source ;
   4. Sol — trois lignes d'hypothèses, la carte enveloppe, le tableau par k, le tableau de TOUS les cas pour chaque k coché,
      σ moyen, l'équilibre ;
-  5. Efforts — les diagrammes enveloppes M(s) et V(s) des quatre bandes (le treillis en trait interrompu), le tableau des
+  5. Efforts — les diagrammes enveloppes M(s) et V(s) de chaque bande (le treillis en trait interrompu), le tableau des
      bandes (le cas et le k de chaque valeur), les deux cartes enveloppes des moments au point avec la ligne à m_Rd ;
   6. Principe d'armatures — les plans du bas et du haut, le tableau des renforts, les contrôles du moteur Dalles (une
      ligne par direction quand la dalle est symétrique), « Principe d'armatures, pas un plan d'exécution. » ;
@@ -562,7 +562,8 @@ def page_donnees(el: Dict, calc: Dict, F: Dict, style: Planche) -> Dict:
                ("num", f"{_s(b['largeur'])} m")] for b in m["bandes"]]
     verifs.append({"titre": "Bandes d'intégration", "items": [
         ("pr", "Par les centres des surfaces d'appui, le long des axes du châssis : BX1 par P1 et P2, BX2 par P4 et P3, BY1 par P1 et P4, "
-               "BY2 par P2 et P3. Dans SCIA : dalle D1, « Constant symmetric »."), ("tab", cols, lignes)], "verdicts": []})
+               "BY2 par P2 et P3. Dans SCIA : dalle D1, « Constant symmetric »."
+         + (f" {SA.bandes_coupees(m['bandes'])}." if SA.bandes_coupees(m["bandes"]) else "")), ("tab", cols, lignes)], "verdicts": []})
     vol = G.aire(m["contour"]) * d["h"]
     items = [_v("Dalle", f"{_n(G.aire(m['contour']), 2)} m² × {_s(d['h'])} m = {_n(vol, 2)}", "m³")]
     if pl["type"] == "coule" and m["plots"]:
@@ -918,6 +919,8 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
         verdicts.append({"texte": texte, "etat": etat})
     for s_, _ in SA.SENS:
         g = SA.groupe_bandes(fer, ef, s_)
+        if g is None:
+            continue
         mrd_i, mrd_s = fer["mRd_bandes"][f"inf_{s_}"], fer["mRd_bandes"][f"sup_{s_}"]
         ver(f"Flexion {g['nom']} : bas {_texte(SA.ligne_flexion(g['m_inf'], mrd_i, g['renforts_inf']))} ; haut "
             f"{_texte(SA.ligne_flexion(g['m_sup'], mrd_s, g['renforts_sup']))}", "ok")

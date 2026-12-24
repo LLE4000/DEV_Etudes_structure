@@ -349,7 +349,7 @@ def espacement_ok(largeur: float, n: int, d_mm: float, treillis: Optional[Dict] 
 
 
 def _sens_bande(nom: str) -> str:
-    return "x" if nom.startswith("BX") else "y"
+    return "x" if nom.startswith("BX") else "y"               # (« BX1-P1 », un morceau de BX1, compris)
 
 
 def tourne(el: Dict) -> bool:
@@ -396,26 +396,6 @@ def _evaluer(el: Dict, cle: str, cle_sec: str, m_dim: float, largeur: float, lon
             "yG": g["yG_hauteur"], "etat_hauteur": g["etat_hauteur"], "d_utile": g[f"d_{cle_sec}"]}
 
 
-def _intervalles(contour: Sequence, p0, d) -> List[Tuple[float, float]]:
-    """Les morceaux de la droite p0 + t·d qui sont dans le contour : [(t1, t2)]."""
-    ts = []
-    n = len(contour)
-    for i in range(n):
-        a_, b_ = contour[i], contour[(i + 1) % n]
-        ex, ey = b_[0] - a_[0], b_[1] - a_[1]
-        den = d[0] * (-ey) - d[1] * (-ex)
-        if abs(den) < 1e-12:
-            continue
-        rx, ry = a_[0] - p0[0], a_[1] - p0[1]
-        t = (rx * (-ey) - ry * (-ex)) / den
-        u = (d[0] * ry - d[1] * rx) / den
-        if -1e-9 <= u <= 1 + 1e-9:
-            ts.append(t)
-    ts = sorted(set(round(t, 9) for t in ts))
-    return [(t1, t2) for t1, t2 in zip(ts[:-1], ts[1:])
-            if G.dans_polygone(p0[0] + d[0] * (t1 + t2) / 2, p0[1] + d[1] * (t1 + t2) / 2, contour)]
-
-
 def dans_dalle(r: Dict, cle: str, contour: Sequence) -> Dict:
     """Un renfort local coupé par le CONTOUR réel, pas par sa boîte (revue du 15/11/2026 : sur une dalle en L, l'ancrage
     entrait dans l'encoche, hors du béton — la longueur, le poids et le choix du Ø en étaient faux ; l'annexe A a le même
@@ -430,7 +410,7 @@ def dans_dalle(r: Dict, cle: str, contour: Sequence) -> Dict:
     debut, fin = [], []
     for v in lignes:
         p0 = (0.0, v) if c == 0 else (v, 0.0)
-        for t1, t2 in _intervalles(contour, p0, d):
+        for t1, t2 in G.morceaux_droite(contour, p0, d):
             a_, b_ = max(t1, r[lo]), min(t2, r[hi])
             if b_ > a_ + 1e-9:
                 debut.append(a_)
@@ -450,7 +430,7 @@ def bande_dans_dalle(r: Dict, bd: Dict, contour: Sequence) -> Dict:
     n = np.array([-u[1], u[0]])
     cotes = []
     for t, rentre in ((r["t2"], -1e-6), (r["t1"], 1e-6)):
-        parts = [(max(a_, r["s0"]), min(b_, r["s1"])) for a_, b_ in _intervalles(contour, p0 + (t + rentre) * n, u)
+        parts = [(max(a_, r["s0"]), min(b_, r["s1"])) for a_, b_ in G.morceaux_droite(contour, p0 + (t + rentre) * n, u)
                  if min(b_, r["s1"]) > max(a_, r["s0"]) + 1e-9]
         cotes.append((min(x[0] for x in parts), max(x[1] for x in parts)) if parts else (r["s0"], r["s1"]))
     entier = abs(r["t1"] + b / 2) < 1e-6 and abs(r["t2"] - b / 2) < 1e-6
@@ -600,6 +580,11 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
         alertes.append(("Renforts serrés : l'espacement libre est sous le minimum — à revoir", "v"))
     if any(t["etat"] == "non_verifie" for t in tranchant.values()):
         alertes.append(("V à d ne se lit pas (zones chargées trop proches) : effort tranchant non vérifié", "v"))
+    # (audit du 24/12/2026, GRUE-13 : une bande que rien ne porte se dit — moments et V à d d'un pied hors du calcul)
+    absentes = [f"la bande {nom} sous P{k + 1}" for nom, k in G.pieds_sans_bande(ef["bandes"])]
+    if absentes:
+        alertes.append((f"Armatures : non vérifiées pour {' ; '.join(absentes)}", "v"))
+        nv = nv + absentes
     taux = max([hauteur["taux"]] + [t["taux"] for t in tranchant.values() if t["taux"] is not None])
     # le U de fermeture : le treillis le plus FORT des deux faces (la plus grande section au mètre du moteur ; à égalité, le
     # plus gros Ø — revue du 15/11/2026 : le plus gros Ø très espacé l'emportait), sur tout le pourtour

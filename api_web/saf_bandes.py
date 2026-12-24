@@ -45,7 +45,7 @@ def groupes(fer: Dict, ef: Dict) -> List[Dict]:
     out = []
     for sens, _ in SA.SENS:
         g = SA.groupe_bandes(fer, ef, sens)
-        noms = [b["nom"] for b in g["bandes"]]
+        noms = [b["nom"] for b in g["bandes"]] if g is not None else []
         ss = [s for s in fer.get("sections") or [] if s["bande"] in noms]
         if not ss:
             continue

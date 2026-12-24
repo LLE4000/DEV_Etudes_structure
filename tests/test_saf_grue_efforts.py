@@ -272,7 +272,7 @@ def complets():
         for q in ("inf_x", "inf_y", "sup_x", "sup_y"):
             pire = max(pire, float(np.abs(mien["noeuds"][q] - ref["noeuds"][q]).max()), abs(mien["extremes"][q] - ref["extremes"][q]))
         meme = meme and bool(np.array_equal(mien["grille"]["actif"], ref["grille"]["actif"]))
-        chk(f"parité · {nom} : 4 bandes, M(s), V(s), abscisses lues, tronçons dans les plots, cas dimensionnants (les mêmes, ou à égalité "
+        chk(f"parité · {nom} : {len(ref['bandes'])} bandes, M(s), V(s), abscisses lues, tronçons dans les plots, cas dimensionnants (les mêmes, ou à égalité "
             f"dans le module : {egalites}), moments au point, extrêmes — plus grand écart {pire:.1e} (kNm, kN)", meme and pire < 1e-6, (meme, pire))
 
     t = time.time()
@@ -302,7 +302,11 @@ def complets():
     paire("dalle 8,00 × 7,40 m tournée de 30° avec son châssis, k = 2 (bords maillés en escalier)",
           projet(dalle={"forme": "contour", "sommets": [list(p) for p in tr]}, grue={"a": 5.0, "b": 5.0, "beta": 30.0, "ex": c0[0] - cx, "ey": c0[1] - cy}),
           REF.efforts(tr, H, (2.0,), (5, 5), (0.5, 0.5), JEUX, centre=c0, beta=30.0, d_v=D_V), ks=(2.0,))
-    print(f"     (dix parités en {time.time() - t:.1f} s)")
+    # (GRUE-13 : l'encoche qui coupe l'axe de P1 et P2 — deux morceaux, un par pied)
+    U = [(0, 0), (8, 0), (8, 8), (5.4, 8), (5.4, 6), (2.6, 6), (2.6, 8), (0, 8)]
+    paire("dalle en U, BX1 coupée par l'encoche, k = 2", projet(dalle={"forme": "contour", "sommets": [list(p) for p in U]}),
+          REF.efforts(U, H, (2.0,), (6, 6), (0.5, 0.5), JEUX, d_v=D_V), ks=(2.0,))
+    print(f"     (onze parités en {time.time() - t:.1f} s)")
 
 
 # ------------------------------------------------------------------ mutations (arbre miroir, contrôles rapides)
