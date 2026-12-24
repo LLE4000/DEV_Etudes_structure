@@ -79,7 +79,8 @@ def aplatir(h: str) -> str:
         if re.search(r'type="(?:checkbox|radio|file|hidden|range)"', m.group(1)):
             return " "
         v = _VALEUR.search(m.group(1))
-        return f" | {v.group(1) if v else ''} {re.sub(r'<[^>]+>', '', m.group(2) or '')} | "
+        v = re.sub(r"^-(?=[\d,])", "\u2212", v.group(1)) if v else ""          # (un champ garde le « - » du clavier : la même valeur)
+        return f" | {v} {re.sub(r'<[^>]+>', '', m.group(2) or '')} | "
     h = _CHAMP.sub(champ, h)
     h = _CELLULE.sub(" | ", h)
     h = re.sub(r"</?tspan\b[^>]*>", "", h)

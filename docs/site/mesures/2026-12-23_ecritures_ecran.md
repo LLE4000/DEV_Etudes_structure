@@ -84,6 +84,20 @@ fichier JSON répondait « Expecting value: line 1 column 1 »).
   311 messages lus. Vus, et corrigés : bois « (reçu : 1,23457e+07) », et « (reçu : 30) » pour 30,0000001 refusé ; enrobage « reçu 7000000000 mm » ;
   âge « 12345678,9 dépasse le maximum 60 ». Après : 0. (Un texte cité entre « » l'est tel que tapé.)
 
+## Les bibliothèques hors de leur page d'arrivée (24/12/2026)
+
+La garde ne lisait que la page d'arrivée de chaque rubrique (13 écrans). Vingt et un états de plus — des saisies au-delà de mille, à virgule, négatives,
+chaque élément au feu — en ont montré d'autres, sur les mêmes règles :
+
+| bibliothèque | avant | après |
+|---|---|---:|
+| Béton (barres, enrobages et feu, hourdis) | « N_Ed,fi / N_Rd », « M_0Ed,fi », « e_max », « A_s < 0,04·A_c » sans indices ; « b = 1250 mm » à côté de « 1 250 mm » ; « M_Ed = 1250 kN·m » | 0 |
+| Acier (profilés, boulons, barres filetées) | « 1000 ≤ I_y ≤ 20000,5 cm⁴ » ; « F_v,Ed / F_v,Rd = 1250 / 60,29 » ; « 0,7 × 800 × 157 / 1000 » | 0 |
+| Autres (poutres, plaques) | « E 35000 MPa » dans le champ, « 35 000 MPa » dans la feuille ; « L 6 m » et « 6,00 m » ; « I = 83 560,0 cm⁴ » pour 83 560 saisi ; « L = L2 » | 0 |
+
+Et un champ des bibliothèques n'avait que deux décimales : 6,005 gardé se montrait « 6,01 ». Les champs ont maintenant l'écrivain de ceux des modules
+(`commun.valeur_champ`) ; dans chaque champ de nombre de la page (36), « −20,5 » et « 1234567,5 » : 72 saisies, 0 faute.
+
 ## Les registres du moteur
 
 Aucune entrée neuve. « À retirer », par l'outil, à la réunion des parts :
@@ -96,7 +110,7 @@ Aucune entrée neuve. « À retirer », par l'outil, à la réunion des parts :
 
 Jouées en mémoire (la fonction corrigée rendue à sa forme d'avant dans le seul processus du contrôle ; aucun fichier n'est touché), un écran
 chacune. Sans la mutation : aucune faute ; avec : la garde rougit. Elles sont dans les suites, donc rejouées à chaque passage :
-- `tests/test_ecritures_ecran.py`, six : la bande des assemblages à une décimale fixe (« V_Ed 125,0 ») ; « 0,04 × 1000 × 200 » de la dalle ;
+- `tests/test_ecritures_ecran.py`, huit : le champ d'une bibliothèque sans ses milliers, ses avertissements du feu sans leurs indices ; la bande des assemblages à une décimale fixe (« V_Ed 125,0 ») ; « 0,04 × 1000 × 200 » de la dalle ;
   « q_h 0,5 kN/m » du garde-corps ; « Mmax » de la cornière ; « 18,964 kg/m » de l'armature ; « max(σ⊥, 0) » des soudures ;
 - `tests/test_reperes_ecrans.py`, six : « le module « Poutres bois » », « Convention de l'écran », « Pages de l'outil », « (décision du bureau) »,
   « beton_classes.json », « acier/donnees/bibliotheques.json » ;

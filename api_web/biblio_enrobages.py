@@ -45,8 +45,8 @@ NBSP = C.NBSP
 
 
 def _fr(x) -> str:
-    """Un nombre de la feuille : au dixième au plus, sans zéro inutile (30 ; 29,5 ; 24,9)."""
-    return C.nb(float(x), 1)
+    """Un nombre de la feuille : au dixième au plus, sans zéro inutile (30 ; 29,5 ; 24,9 ; 1 250)."""
+    return C.saisie(float(x), 0, 1)
 
 
 def _q(x, unite: str) -> str:
@@ -582,14 +582,14 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     extrait = ex_feu if ex_feu is not None else ex_dur
     avert_tous = [a["message"] for a in res["avertissements"]]
     # la bande : ce qui se lit à côté de la valeur ; les conditions d'emploi sont sous le dessin et sous le tableau
-    avert = [C.esc(a["message"]) for a in res["avertissements"] if a["code"] not in A_SOUS_DESSIN]
+    avert = [C.phrase(a["message"]) for a in res["avertissements"] if a["code"] not in A_SOUS_DESSIN]
     sources = [EN.SOURCE_DUR] + ([f["source"]] if f else []) + [EN.NOTE_XA]
     gouv = EN.GOUVERNANTS[res["gouvernant"]]
     s = res["durabilite"]["classe_structurale"]
     ext = res["phi_ext"]
     sym_ext = "étrier" if element in EN.ELEMENTS_A_ETRIER else "nappe ext."
     cle_dim = DIMENSIONS[element][0]
-    phrase = (f"{NOMS[element]} {C.esc(cle_dim)}{NBSP}={NBSP}{C.nb(p[cle_dim], 2)}{NBSP}mm · {p['exposition']} ({EN.LIBELLES_BELGES[EN.colonne(p['exposition'])]}) · "
+    phrase = (f"{NOMS[element]} {C.esc(cle_dim)}{NBSP}={NBSP}{C.saisie(p[cle_dim])}{NBSP}mm · {p['exposition']} ({EN.LIBELLES_BELGES[EN.colonne(p['exposition'])]}) · "
               f"{p['classe']} · {p['duree']}{NBSP}ans · {s['retenue']} · Ø{NBSP}{p['phi']}" + (f" / {sym_ext} {ext}" if ext else "")
               + f" · Δc<sub>dev</sub>{NBSP}{p['delta_dev']}" + (f" · {C.esc(f['duree'])}" if f else "") + f" — {gouv}")
     nom = NOMS[element].lower()
@@ -612,7 +612,7 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     return {"titre": "Enrobages et feu", "barre": barre, "tableau": tableau,
             "bande": bande,
             "pourquoi": B._pourquoi(f"Enrobage nominal · {NOMS[element]} {p['exposition']} {p['classe']}",
-                                    "EN 1992-1-1 §4.4.1 ; EN 1992-1-2 §5 (feu)", res["termes"], sources, [C.esc(a) for a in avert_tous], nd=1),
+                                    "EN 1992-1-1 §4.4.1 ; EN 1992-1-2 §5 (feu)", res["termes"], sources, [C.phrase(a) for a in avert_tous], nd=1),
             "sources": B._sources(*sources),
             "fiche": B._fiche(f"Enrobage {nom} {p['exposition']} {p['classe']}" + (f" {f['duree']}" if f else ""), "c_nom", res["c_nom"], "mm", p,
                               res["termes"], sources, extrait, avert_tous, texte=_fr(res["c_nom"]), phrase=phrase, nd=1),

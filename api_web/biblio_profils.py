@@ -225,7 +225,7 @@ def _texte(cle: str, valeur: str, vide: str = "") -> str:
 
 
 def _borne(cle: str, valeur: Optional[float], unite: str) -> str:
-    v = "" if valeur is None else C.nb(valeur, 6)
+    v = C.valeur_champ(valeur)
     u = f'<span class="u">{C.esc(unite)}</span>' if unite else ""
     return f'<div class="field bib-borne"><input data-param="{C.esc(cle)}" inputmode="decimal" value="{C.esc(v)}" placeholder="—">{u}</div>'
 
@@ -266,10 +266,10 @@ def _texte_filtre(f: Dict) -> str:
     s, u = _symbole_unite(f["cle"])
     u = f"{NBSP}{u}" if u else ""
     if f["min"] is not None and f["max"] is not None:
-        return f"{C.nb(f['min'], 6)} ≤ {s} ≤ {C.nb(f['max'], 6)}{u}"
+        return f"{C.saisie(f['min'], 0, 6)} ≤ {s} ≤ {C.saisie(f['max'], 0, 6)}{u}"
     if f["min"] is not None:
-        return f"{s} ≥ {C.nb(f['min'], 6)}{u}"
-    return f"{s} ≤ {C.nb(f['max'], 6)}{u}"
+        return f"{s} ≥ {C.saisie(f['min'], 0, 6)}{u}"
+    return f"{s} ≤ {C.saisie(f['max'], 0, 6)}{u}"
 
 
 def _pastilles_posees(r: Dict) -> str:

@@ -387,8 +387,9 @@ _UNITES_MOTS = frozenset(("kN", "kNm", "kNmm", "MPa", "GPa", "kPa", "daN", "MN",
 _GREC = "σητγαμβφχψλτρεξκℓ"
 # les efforts et les résistances (« VEd », « MRd », « FEd ») : deux capitales puis une minuscule, la forme d'un sigle (« HEa »)
 _EFFORT = re.compile(r"[FNVMTHRQGPmnvqpsE](?:Ed|Rd|Rk|Ek)|F[CT](?=,)")
-# (un symbole peut porter son argument, « Mw(x) », « FT,Rd(rangée) » ; « ln( », « max( » sont des fonctions)
-_JETON = re.compile(rf"(?<![^\W\dΣΔ])(?<![.,²³⁰])(?<!\.\d)(?!ex(?:\.| æquo)|(?:ln|log|exp|sin|cos|tan|min|max|abs|sqrt)\()"
+# (un symbole peut porter son argument, « Mw(x) », « FT,Rd(rangée) » ; « ln( », « max( » sont des fonctions ; « M_0Ed,fi » a déjà son
+# indice : « Ed,fi » n'y commence pas un symbole)
+_JETON = re.compile(rf"(?<![^\W\dΣΔ])(?<![.,²³⁰])(?<!\.\d)(?<!_\d)(?!ex(?:\.| æquo)|(?:ln|log|exp|sin|cos|tan|min|max|abs|sqrt)\()"
                     rf"([A-Za-z{_GREC}])([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)(?!\w)")
 _SIGLE = re.compile(r"[A-Z]{2,}\d*[A-Za-z]?|[A-Z]\d+[A-Za-z]?[A-Z0-9]*")   # EC3, COMP, HEA, ELU, GL24h, BE500S ; M20, S355J0H, C30, P358, A1
 
@@ -811,6 +812,19 @@ def ligne2(*paires: Tuple[str, str, str]) -> str:
     return f'<div class="row2 n{len(paires)}">{out}</div>'
 
 
+def valeur_champ(valeur, dec: int = 3, entier: bool = False, nd: int = 0) -> str:
+    """La valeur écrite DANS un champ de nombre — ceux des modules (``num``) et ceux des bibliothèques (étape 5 du lot DH : les leurs
+    avaient deux écrivains, sans milliers, l'un à deux décimales : 6,005 gardé se montrait « 6,01 ») : la valeur gardée, ``nd`` décimales
+    au moins, jusqu'à ``DECIMALES_CHAMP`` ; les milliers à l'espace fine ; le « - » du clavier ; « » sans valeur."""
+    if valeur is None or not _fini(float(valeur)):
+        return ""
+    v = _fixe(float(valeur), 0) if entier else _saisie_seule(valeur, nd, max(dec, DECIMALES_CHAMP))
+    if v and not entier and abs(float(valeur)) >= 1000:
+        ent, _, dec_ = v.partition(",")
+        v = f"{int(ent):,}".replace(",", FINE) + ("," + dec_ if dec_ else "")
+    return v
+
+
 def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = False, desactive: bool = False, mini=None, maxi=None,
         auto: str = "", nd: int = 0) -> str:
     """Un champ numérique lié à un CHEMIN de l'état (« geometrie/H ») : l'écran renvoie le texte tapé, le moteur le lit.
@@ -828,15 +842,7 @@ def num(chemin: Sequence, valeur, unite: str = "", dec: int = 3, entier: bool = 
     d'être VIDÉ. Il part comme un texte (l'écran refuse un nombre vide) et le module le lit par ``lire_auto`` : None
     pour un champ vidé (il prend l'automatique), le nombre sinon, un message pour tout autre texte. ``valeur`` None :
     le champ s'affiche vide, le texte indicatif en clair."""
-    if valeur is None or not _fini(float(valeur)):
-        v = ""
-    elif entier:
-        v = _fixe(float(valeur), 0)
-    else:
-        v = _saisie_seule(valeur, nd, max(dec, DECIMALES_CHAMP))
-    if v and not entier and abs(float(valeur)) >= 1000:
-        ent, _, dec_ = v.partition(",")
-        v = f"{int(ent):,}".replace(",", FINE) + ("," + dec_ if dec_ else "")
+    v = valeur_champ(valeur, dec, entier, nd)
     lim = (f' data-min="{mini}"' if mini is not None else "") + (f' data-max="{maxi}"' if maxi is not None else "")
     u = f'<span class="u">{unite}</span>' if unite else ""
     lk = icon("lock") if desactive else ""

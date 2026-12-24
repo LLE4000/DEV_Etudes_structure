@@ -71,6 +71,7 @@ EXPRESSIONS_NOMMEES = {
     "6.41": "EN 1993-1-1 § 6.2.9.1, la flexion déviée avec effort normal",
     "6.42": "EN 1993-1-1 § 6.2.9.2, le critère des sections de classe 3",
     "6.63": "EN 1992-1-1 § 6.7, la force de compression localisée",
+    "5.7": "EN 1992-1-2 § 5.3.2, la durée de résistance au feu d'un poteau",
     **{e: "EN 1990, une combinaison d'actions" for e in EXPRESSIONS_EN1990},
 }
 # une UNITÉ juste après un nombre : il n'est pas un renvoi (une liste de renvois s'arrête là)

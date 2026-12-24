@@ -15,7 +15,8 @@ INDICATIF des champs, les infobulles (title) et le <title> des dessins, les mess
    première saisie de chaque champ ; le Prix des grues avec son carnet (sans lui, aucun champ) ;
 4. les REFUS provoqués : « −20,5 » et « 1234567,5 » dans chaque champ numérique, « 2,5 », « −3 » et « 1234567 » dans
    chaque champ entier (lot DH, étape 5 : « −20 » n'avait pas de décimale, un refus qui répète la saisie au point se
-   lisait juste ; une valeur au-delà d'un maximum n'était jamais tapée) ;
+   lisait juste ; une valeur au-delà d'un maximum n'était jamais tapée) ; et « −20,5 », « 1234567,5 » dans chaque champ de nombre
+   des bibliothèques (24/12/2026) ;
 5. les états PROVOQUÉS (``PROVOQUES``) : soudures (plan K4.1) — « ELS bureau k = … » (« C1 en ELS », bouton « k Eurocode » :
    la ligne des lectures comparées), une gorge de 2,5 mm, des tronçons de 37,5 mm, une pénétration de 6,125 mm (écran et
    note), une note abîmée (g = 9,8 N/kg) ; et (vérification du plan de l'étape 3, constat C1) les états que les cas
@@ -286,6 +287,23 @@ def releve_designations(R: Releve, modules=None) -> None:
             R.lire(cle, ou, [(c, "note", t) for c, t in RJ.note(cle, etat)], point=False)
 
 
+# (les champs qui n'existent qu'avec un choix : le poteau au feu par la formule, les précontraints, le calcul d'une poutre et d'une plaque)
+CHOIX_BIBLIOTHEQUES = {("beton", "enrobages"): {"element": "poteau", "feu": "R120", "methode": "formule"}, ("acier", "boulons"): {"mode": "precontraints"},
+                       ("autres", "poutres"): {"vue": "calculer", "rig": "libre"}, ("autres", "plaques"): {"vue": "calculer", "mat": "autre"}}
+
+
+def champs_bibliotheque(bib: str, rub: str, rep) -> list:
+    """[(les autres paramètres, le champ)] : chaque champ de nombre d'une rubrique, à sa page d'arrivée et avec ``CHOIX_BIBLIOTHEQUES``."""
+    out, vus = [], set()
+    for prm in ({}, CHOIX_BIBLIOTHEQUES.get((bib, rub), {})):
+        r = RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub, "params": prm}) if prm else rep
+        for ch in re.findall(r'<input data-param="([^"]+)" inputmode="decimal"', "".join(v for v in r.values() if isinstance(v, str))):
+            if ch not in vus:
+                vus.add(ch)
+                out.append((prm, ch))
+    return out
+
+
 def releve_complet(R: Releve, modules=None, progres=print) -> None:
     from api_web import registre as REG
     M = RJ.cas_reference()
@@ -391,6 +409,14 @@ def releve_complet(R: Releve, modules=None, progres=print) -> None:
         for rub in importlib.import_module(mod).CLES:
             r = RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub})
             R.lire_reponse(f"bibliothèque {bib}", f"bibliothèque {bib} · {rub}", r, rub)
+            # (lot DH, étape 5) … et ses REFUS : « −20,5 » et « 1234567,5 » dans chaque champ de nombre (« ramené dans 20 à 5000 »)
+            for prm, ch in champs_bibliotheque(bib, rub, r):
+                for valeur in ("-20,5", "1234567,5"):
+                    x = RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub, "params": dict(prm, **{ch: valeur})})
+                    ou = f"bibliothèque {bib} · {rub} · saisie {ch} = « {valeur} »"
+                    R.lire_reponse(f"bibliothèque {bib}", ou, {"message": x.get("message"), "erreur": x.get("erreur")}, rub)
+                    # (la page : le signe et la façon de Python ; ses renvois de norme en cellules — « 5.2a » — ne se lisent pas au point)
+                    R.lire_reponse(f"bibliothèque {bib}", ou, {k: v for k, v in x.items() if k not in ("params", "fiche", "message")}, rub, point=False)
     with open(os.path.join(RACINE, "tests", "donnees", "barre_extremes_exacts.json"), encoding="utf-8") as f:
         ex = json.load(f)["cas"]
     for k, c in ex.items():

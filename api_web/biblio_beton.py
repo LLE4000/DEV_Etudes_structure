@@ -50,6 +50,25 @@ NBSP = C.NBSP
 
 
 # ================================================================================================ les paramètres
+# le nom d'un paramètre dans un message : celui que son champ porte, jamais la clé de l'adresse (« « As_req » ramené dans… », « « phi » » ;
+# lot DH, étape 5) — le bandeau de la page pose l'indice, comme pour un refus
+NOMS_PARAMETRES = {"As_req": "A_s requis", "alpha_cc": "α_cc", "gamma_c": "γ_c", "gamma_s": "γ_s", "fyk": "f_yk", "rho1": "ρ_1", "phi": "Ø",
+                   "phi_etrier": "Ø étrier", "phi_ext": "Ø nappe ext.", "dg": "Granulat", "delta_dev": "Δc_dev", "mu_fi": "μ_fi", "mu_voile": "μ_fi",
+                   "l0_fi": "l_0,fi", "h_grand": "Grand côté h", "duree": "Durée", "taux": "σ_sd / f_yd", "p": "Pression p", "Fv": "F_v,Ed",
+                   "Ft": "F_t,Ed", "Fvg": "F_v,Ed,ser", "Ftg": "F_t,Ed,ser", "ks": "k_s", "mu": "μ", "longueur": "L", "bw": "b", "hw": "h", "nu": "ν",
+                   "nt": "Travées"}
+_RANG = re.compile(r"([A-Za-z]+)(\d)")
+RANGS = {"L": "L_{}", "v": "charge {}", "a": "charge {}, début", "b": "charge {}, fin", "min": "filtre {}, min", "max": "filtre {}, max",
+         "t": "charge {}, type", "s": "charge {}, sens", "f": "filtre {}"}
+
+
+def nom_parametre(cle: str) -> str:
+    m = _RANG.fullmatch(cle)
+    if m and m.group(1) in RANGS:
+        return RANGS[m.group(1)].format(m.group(2))
+    return NOMS_PARAMETRES.get(cle, cle)
+
+
 class Lecture:
     """La relecture des paramètres d'une rubrique : chaque paramètre illisible reprend son défaut, et le dit."""
 
@@ -59,7 +78,7 @@ class Lecture:
         self.out: Dict = {}
 
     def _dit(self, cle: str, pourquoi: str) -> None:
-        self.messages.append(f"« {cle} » {pourquoi}")
+        self.messages.append(f"« {nom_parametre(cle)} » {pourquoi}")
 
     def choix(self, cle: str, permis: Sequence, defaut):
         v = self.brut.get(cle, defaut)
@@ -92,7 +111,7 @@ class Lecture:
             # frappe deviendrait un nombre ; elle est refusée, comme tout texte qui n'est pas un nombre
             if isinstance(v, bool) or "_" in str(v):
                 raise ValueError
-            x = float(str(v).replace(",", ".").replace(NBSP, "").replace(" ", ""))
+            x = float(str(v).replace(",", ".").replace(NBSP, "").replace(C.FINE, "").replace(" ", "").replace("\u2212", "-"))
             if not math.isfinite(x):
                 raise ValueError
         except (ValueError, TypeError):
@@ -100,7 +119,7 @@ class Lecture:
             self.out[cle] = defaut if defaut is not None else vide
             return self.out[cle]
         if x < mini or x > maxi:
-            self._dit(cle, f"ramené dans {C.nb(mini, 2)} à {C.nb(maxi, 2)}")
+            self._dit(cle, f"ramené dans {C.saisie(mini, 0, 2)} à {C.saisie(maxi, 0, 2)}")
             x = min(maxi, max(mini, x))
         if entier:
             # (audit du 28/11/2026, PBA-07) un champ entier (nombre de barres, de charges, de sommets) arrondit au plus
@@ -171,8 +190,10 @@ def _segments(cle: str, valeur, options: Sequence[Tuple]) -> str:
     return f'<div class="seg" data-param="{C.esc(cle)}">{bt}</div>'
 
 
-def _num(cle: str, valeur, unite: str = "", vide: str = "") -> str:
-    v = "" if valeur is None else (C.nb(valeur, 2) if isinstance(valeur, float) and valeur != int(valeur) else str(int(valeur)) if isinstance(valeur, (int, float)) else str(valeur))
+def _num(cle: str, valeur, unite: str = "", vide: str = "", nd: int = 0) -> str:
+    """Un champ de nombre : la valeur GARDÉE, par l'écrivain des champs du site (``commun.valeur_champ`` : ses décimales, ``nd`` au
+    moins, ses milliers) ; un texte illisible gardé tel que tapé."""
+    v = valeur if isinstance(valeur, str) else C.valeur_champ(valeur, nd=nd)
     u = f'<span class="u">{unite}</span>' if unite else ""
     ph = f' placeholder="{C.esc(vide)}"' if vide else ""
     return f'<div class="field"><input data-param="{C.esc(cle)}" inputmode="decimal" value="{C.esc(v)}"{ph}>{u}</div>'

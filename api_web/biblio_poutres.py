@@ -155,9 +155,9 @@ def _barre(o: Dict) -> str:
     modele = B._champ("modele", "Modèle", B._segments("modele", o["modele"], MODELES))
     if o["modele"] == "continue":
         portees = B._champ("nt", "Travées", B._select("nt", len(o["Ls"]), [(k, str(k)) for k in range(2, P.TRAVEES_MAX + 1)]))
-        portees += "".join(B._champ(f"L{i + 1}", f"L<sub>{i + 1}</sub>", B._num(f"L{i + 1}", x, "m")) for i, x in enumerate(o["Ls"]))
+        portees += "".join(B._champ(f"L{i + 1}", f"L<sub>{i + 1}</sub>", B._num(f"L{i + 1}", x, "m", nd=2)) for i, x in enumerate(o["Ls"]))
     else:
-        portees = B._champ("L1", "Portée L", B._num("L1", o["Ls"][0], "m"))
+        portees = B._champ("L1", "Portée L", B._num("L1", o["Ls"][0], "m", nd=2))
     l1 = B._groupe("Modèle", modele) + B._groupe("Portées", portees)
     rig = B._champ("rig", "Pour la flèche", B._segments("rig", o["rig"], RIGIDITES),
                    "Les efforts d'une poutre de rigidité constante ne dépendent pas de E·I : la rigidité ne sert qu'à la flèche (et à la contrainte).")
@@ -195,7 +195,7 @@ def _charges(o: Dict, params: Dict) -> str:
     lignes = ""
     for i, (c, nom) in enumerate(zip(ch, noms), 1):
         t = c["type"]
-        cases = A.menu_champ(f"t{i}", t, TYPES) + A.champ(f"v{i}", c["v"], UNITE[t], m(nom))
+        cases = A.menu_champ(f"t{i}", t, TYPES) + A.champ(f"v{i}", c["v"], UNITE[t], m(nom), nd=2)
         if t in ("P", "C"):
             cases += A.champ(f"a{i}", c["a"], "m", "en x =")
         else:
@@ -387,7 +387,7 @@ def _groupe_iso(sol, noms: Sequence[str]) -> List:
                           r(t.wA0, 3), "kN·m²", "formulaire", False, f"wA0{suf}"),
                   A.ligne(f"E·I·ω_B{suf}", f"rotation isostatique en {t.nom_B}", _joindre([x["wB"][0] for x in tt]), _joindre([x["wB"][1] for x in tt]),
                           r(t.wB0, 3), "kN·m²", "formulaire", False, f"wB0{suf}")]
-        sous = (f"L = {r(t.L)} m · abscisses locales depuis {t.nom_A}" if len(sol.travees) > 1 else "chaque charge seule, puis la somme")
+        sous = (f"L = {C.saisie(t.L, 2)} m · abscisses locales depuis {t.nom_A}" if len(sol.travees) > 1 else "chaque charge seule, puis la somme")
         if any(("F(" in x["wA"][0]) for x in tt):
             sous += " · F(ξ) = L²ξ² − Lξ³ + ξ⁴/4 ; G(ξ) = L²ξ²/2 − ξ⁴/4"
         if any(("F_1" in x["wA"][0]) for x in tt):
@@ -691,7 +691,7 @@ def _resultats(sol, o: Dict) -> Tuple[str, Dict]:
     info = {"M": Mg, "V": Vg, "f": fg, "sigma": None, "fleche": fleche_rapportee(sol, o["EI"])}
     if o["EI"]:
         fmm = fg[0] / o["EI"] * 1000.0
-        ratio = f" · {rapport_txt(info['fleche'], sol)}" if info["fleche"] else ""
+        ratio = f" · {FL.html(rapport_txt(info['fleche'], sol))}" if info["fleche"] else ""
         N = C.NBSP                        # (« x = 4,62 m » d'un tenant : la remarque se replie avant le rapport, pas dans x)
         corps += lig("f", "f_max", "flèche", r(fmm), "mm", f"x{N}={N}{r(fg[1])}{N}m{ratio}")
     else:
@@ -723,7 +723,7 @@ def _lecture(sol, o: Dict, x: float) -> str:
 
 
 def _hypotheses(sol, o: Dict) -> List[str]:
-    h = [f"{TITRES_MODELE[sol.modele]} · " + (" + ".join(f"{r(t.L)} m" for t in sol.travees) + (f" = {r(sol.L)} m" if len(sol.travees) > 1 else "")),
+    h = [f"{TITRES_MODELE[sol.modele]} · " + (" + ".join(f"{C.saisie(t.L, 2)} m" for t in sol.travees) + (f" = {C.saisie(sol.L, 2)} m" if len(sol.travees) > 1 else "")),
          "Poutre droite de rigidité E·I constante, matériau élastique linéaire, petites déformations (Euler-Bernoulli : la déformation d'effort tranchant est négligée).",
          "Conventions : x depuis A ; charge vers le bas positive ; V = somme des forces à gauche ; M positif s'il tend la fibre inférieure (dessiné du côté tendu) ; "
          "flèche positive vers le bas ; couple positif dans le sens horaire."]
@@ -731,11 +731,11 @@ def _hypotheses(sol, o: Dict) -> List[str]:
         h.append(f"Rigidité : {C.esc(o['profil'])}, flexion autour de {o['axe']} — E = 210 000 MPa, I<sub>{o['axe']}</sub> = {r(o['I'], 1)} cm⁴"
                  + (f", W<sub>el,{o['axe']}</sub> = {r(o['W'], 1)} cm³" if o["W"] else "") + f" → E·I = {r(o['EI'], 1)} kN·m².")
     elif o["rig"] == "bois":
-        h.append(f"Rigidité : bois {C.esc(o['classe'])}, {r(o['bw'], 0)} × {r(o['hw'], 0)} mm {'sur chant' if o['pose'] == 'chant' else 'à plat'} — E<sub>0,mean</sub> = "
+        h.append(f"Rigidité : bois {C.esc(o['classe'])}, {C.saisie(o['bw'])} × {C.saisie(o['hw'])} mm {'sur chant' if o['pose'] == 'chant' else 'à plat'} — E<sub>0,mean</sub> = "
                  f"{r(o['E'], 0)} MPa, I = b·h³/12 = {r(o['I'], 1)} cm⁴, W = b·h²/6 = {r(o['W'], 1)} cm³ → E·I = {r(o['EI'], 1)} kN·m². "
                  "Flèche instantanée élastique : ni fluage (k<sub>def</sub>) ni effort tranchant.")
     elif o["rig"] == "libre":
-        h.append(f"Rigidité saisie : E = {r(o['E'], 0)} MPa, I = {r(o['I'], 1)} cm⁴ → E·I = {r(o['EI'], 1)} kN·m².")
+        h.append(f"Rigidité saisie : E = {C.saisie(o['E'])} MPa, I = {C.saisie(o['I'])} cm⁴ → E·I = {r(o['EI'], 1)} kN·m².")
     else:
         h.append("Sans rigidité : réactions, V et M (qui n'en dépendent pas) ; la flèche est donnée multipliée par E·I.")
     return h
@@ -802,7 +802,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
             groupes.append(_groupe_section(sol, o, noms, xf, f"Flèche extrême · x = {r(xf)} m (rotation nulle)", ("f",), "f" if o["g"] == "f" else None, "_f"))
             fz = info["fleche"]
             if fz and not fz["meme"]:          # (K6.1) la flèche de la travée qui gouverne le rapport, que la ligne f_max cite
-                groupes.append(_groupe_section(sol, o, noms, fz["x"], f"Flèche de la travée L{fz['travee']}, qui gouverne le rapport · x = {r(fz['x'])} m "
+                groupes.append(_groupe_section(sol, o, noms, fz["x"], f"Flèche de la travée {fz['travee']}, qui gouverne le rapport · x = {r(fz['x'])} m "
                                                                       "(rotation nulle)", ("f",), None, "_fz"))
         if info["fleche"]:
             groupes.append(_groupe_rapport(sol, info["fleche"]))
@@ -820,12 +820,12 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     av = []
     fz = info["fleche"]
     if fz and fz["rapport"] < 100:
-        av.append(f"Flèche supérieure à {FL.limite(100, fz, o['Ls'])} : hors du domaine des petites déformations, le résultat n'est qu'indicatif.")
+        av.append(f"Flèche supérieure à {FL.html(FL.limite(100, fz, o['Ls']))} : hors du domaine des petites déformations, le résultat n'est qu'indicatif.")
     if g == "V":
         bande = A.bande(r(abs(info["V"][0])), "kN", "V_max", "effort tranchant maximal (valeur absolue)", f"en x = {r(info['V'][1])} m", av)
     elif g == "f":
         if o["EI"]:
-            ratio = f" · {rapport_txt(fz, sol)}" if fz else ""
+            ratio = f" · {FL.html(rapport_txt(fz, sol))}" if fz else ""
             bande = A.bande(r(info["f"][0] / o["EI"] * 1000.0), "mm", "f_max", "flèche maximale", f"en x = {r(info['f'][1])} m{ratio} · E·I = {r(o['EI'], 1)} kN·m²", av)
         else:
             bande = A.bande(r(info["f"][0]), "kN·m³", "E·I·f_max", "flèche maximale × rigidité", f"en x = {r(info['f'][1])} m · choisir une rigidité pour la flèche en mm", av)
