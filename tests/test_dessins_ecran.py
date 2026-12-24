@@ -104,6 +104,8 @@ def copies(juge=JUGE, soud=SOUD, autres=AUTRES, style=DF.STYLE):
     for nom in ("COTE_A_COTE", "DESSUS", "VISIBLE"):
         if abs((constante(juge, nom) or 0) - getattr(JN, nom)) > 1e-12:
             ko.append(f"{nom} : juge de l'écran {constante(juge, nom)}, juge des notes {getattr(JN, nom)}")
+    if (BD.COTE_A_COTE, BD.DESSUS, BD.COUVERT) != (JN.COTE_A_COTE, JN.DESSUS, round(1 - JN.VISIBLE, 9)):
+        ko.append(f"les seuils du juge des boîtes : {BD.COTE_A_COTE, BD.DESSUS, BD.COUVERT}")
     if constante(juge, "PETIT") != DF.PETIT or SCH.PX_TEXTE != DF.PETIT:
         ko.append(f"PETIT : juge {constante(juge, 'PETIT')}, dessin_formats {DF.PETIT}, soudures/schemas {SCH.PX_TEXTE}")
     for nom in ("SEUIL", "SERREE"):
@@ -350,6 +352,7 @@ def main(modules):
     chk("bibliothèque, poutre continue 8 + 2 m : « R_B » et « R_C », « M_B » et « M_C » ne se touchent pas", not poutre_huit_deux(), poutre_huit_deux())
     chk("soudures, gousset par défaut : le taux ne couvre pas le nom de la charge", not gousset(), gousset())
     chk("soudures, profilé sur platine : la vue de face écrit les efforts sous le nom et la valeur de leur champ", not profile(), profile())
+    chk("flambement, la légende des courbes : « λ̄ = … » ne touche pas le nom de l'axe au-dessus de lui (la barre du λ compte)", not surligne(), surligne())
     chk("dessins du kit : un titre sur deux lignes garde son interligne quand il grandit, et s'écarte de l'échelle qu'il surmonte", not titre_kit(), titre_kit())
     chk("dessins du kit : l'attache d'une cote passe sous le nombre d'une autre ; chaque nombre garde ses groupes et ses gestes", not cotes_kit(), cotes_kit())
 
@@ -379,7 +382,18 @@ def main(modules):
         chk("mutation : les cotes du kit peintes dans l'ordre de leur schéma → rouge", bool(cotes_kit()))
     finally:
         DK.noms_dessus = dessus
+    chk("mutation : « λ̄ = … » à sa place d'avant, trois points plus haut → rouge", bool(surligne(3.0)))
     chk("mutation : un identifiant commun à deux compositions → rouge", bool(mal_composees(re.sub(r'<svg class="dx-([le])', r'<svg id="commun" class="dx-\1', s))))
+
+
+def surligne(remonte=0.0):
+    """La légende des courbes de flambement (HL 1100 de 20 m) : « λ̄ = … » sous « y-y · courbe a » ; ``remonte`` : sa ligne plus haut."""
+    _e, vues, refus = ETATS._jouer("flambement", ETATS.DURS["flambement"][1][1])
+    if refus:
+        raise RuntimeError(refus)
+    svg, n = re.subn(r'(<text\b[^>]*\sy=")([\d.]+)("[^>]*><tspan text-decoration="overline">λ</tspan> = )',
+                     lambda m: f"{m.group(1)}{float(m.group(2)) - remonte:.2f}{m.group(3)}", CD.pc(next(v["svg"] for v in vues if v["cle"] == "courbes")))
+    return BD.juger(svg, DF.PC) if n == 2 else [f"« λ̄ = … » : {n} lignes lues"]
 
 
 def titre_kit():
@@ -420,6 +434,7 @@ def fautives(svg):
     xm = (x0 + x1) / 2
     trait = f'<line x1="{xm:.2f}" y1="{y0 - corps:.2f}" x2="{xm:.2f}" y2="{y1 + corps:.2f}" stroke="#15181F" stroke-width="{0.06 * corps:.2f}"/>'
     return {"un texte cloné et décalé de 0,3 em": svg[:m.end()] + pousse(0.3 * corps) + svg[m.end():],
+            "un texte cloné juste sous lui, à 0,02 em": svg[:m.end()] + t.replace("<text", f'<text transform="translate(0 {y1 - y0 + 0.02 * corps:.2f})"', 1) + svg[m.end():],
             "un fond blanc peint après un texte": svg[:m.end()] + f'<rect x="{x0:.2f}" y="{y0:.2f}" width="{(x1 - x0) / 2:.2f}" height="{y1 - y0:.2f}" fill="#ffffff"/>' + svg[m.end():],
             "un trait fin peint après un texte, en travers": svg[:m.end()] + trait + svg[m.end():],
             "un texte poussé hors du dessin": svg[:m.start()] + pousse(-3e4) + svg[m.end():]}

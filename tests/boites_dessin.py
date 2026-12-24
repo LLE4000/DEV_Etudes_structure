@@ -4,7 +4,8 @@ docs/site/DESSINS_ECRAN.md, § 4). Le juge au pixel est au harnais (« dessins:<
 état et CHAQUE composition (tests/test_dessins_ecran.py), au moment où le moteur dessine.
 
 LES FAUTES, en px de l'écran, à la place la plus serrée de la composition :
-  « touchent »  les cadres d'encre de deux textes se recouvrent de plus de TOLERANCE dans les deux sens ;
+  « touchent »  les cadres d'encre de deux textes se recouvrent de plus de TOLERANCE dans les deux sens ; ou ils sont trop proches (la règle du
+                juge au pixel) : l'un sur l'autre à moins de DESSUS, côte à côte à moins de COTE_A_COTE de la plus petite taille ;
   « hors »      l'encre d'un texte sort du cadre du dessin (le navigateur la coupe) ;
   « couvert »   une forme PLEINE (un rectangle, un disque) ou des TRAITS (une courbe, une ligne) peints après le texte en couvrent plus de
                 COUVERT ;
@@ -12,7 +13,8 @@ LES FAUTES, en px de l'écran, à la place la plus serrée de la composition :
                 « L/300 = 13,3 mm », la ligne d'attache d'une cote sur « N = 40 kN ». Peint AVANT, le trait passe derrière le texte ou son détour.
 Ce qu'il ne voit pas : une lettre perdue sur sa couleur, un texte oblique contre un autre, un bouton de la page — au juge au pixel.
 
-LES LETTRES : tests/donnees/inter_lettres.json, l'avance et le cadre d'encre de chaque caractère dans les quatre graisses d'Inter. La règle
+LES LETTRES : tests/donnees/inter_lettres.json, l'avance et le cadre d'encre de chaque caractère dans les quatre graisses d'Inter ; une lettre
+surlignée (le λ d'un élancement réduit) porte sa barre, à SURLIGNE de sa taille au-dessus de sa ligne. La règle
 qui PLACE les textes les mesure autrement (``api_web.commun.largeur_ecran``, une largeur prudente) : la règle et la mesure restent deux
 sources."""
 import json
@@ -24,6 +26,8 @@ from html.parser import HTMLParser
 
 TOLERANCE = 0.6          # px
 COUVERT = 0.15           # la part de la boîte du texte (copie nommée : site/web/outils/juge_dessins.js, 1 − VISIBLE)
+COTE_A_COTE, DESSUS = 1 / 6, 0.5     # une part de la plus petite taille ; px (copies nommées : site/web/outils/juge_dessins.js)
+SURLIGNE = 1.07          # em : le haut de la barre « overline », au-dessus de la montante (deux photos du 24/12/2026 : 1,07 et 1,07)
 TRAVERSE, TRAIT_VU = 0.35, 0.25     # la part de la petite dimension du texte ; px : un trait plus fin ne se voit pas
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "donnees", "inter_lettres.json"), encoding="utf-8") as _f:
     LETTRES = json.load(_f)
@@ -137,25 +141,25 @@ def _texte(e, h):
     lignes = [[_longueur(e.get("x"), 0, 0.0), []]]
     dy = 0.0
 
-    def bout(t, corps, graisse):
+    def bout(t, corps, graisse, barre):
         t = re.sub(r"\s+", " ", t or "")
         if t:
-            lignes[-1][1].append((t, corps, graisse, dy))
+            lignes[-1][1].append((t, corps, graisse, dy, barre))
 
-    def va(n, corps, graisse):
+    def va(n, corps, graisse, barre=False):
         nonlocal dy
-        bout(n.text, corps, graisse)
+        bout(n.text, corps, graisse, barre)
         for c in n:
             f, g = _longueur(_propriete(c, "font-size"), corps, corps), _graisse(_propriete(c, "font-weight"), graisse)
             if c.get("x") is not None:
                 lignes.append([_longueur(c.get("x"), 0, 0.0), []])
             dy += _longueur(c.get("dy"), f, 0.0)
             if c.get("dx"):
-                lignes[-1][1].append(("", _longueur(c.get("dx"), f, 0.0), None, 0.0))
+                lignes[-1][1].append(("", _longueur(c.get("dx"), f, 0.0), None, 0.0, False))
             avant, dy = dy, dy + (0.25 * f if _propriete(c, "baseline-shift") == "sub" else 0.0)
-            va(c, f, g)
+            va(c, f, g, barre or "overline" in (_propriete(c, "text-decoration") or ""))
             dy = avant if _propriete(c, "baseline-shift") == "sub" else dy
-            bout(c.tail, corps, graisse)
+            bout(c.tail, corps, graisse, barre)
     va(e, h["corps"], h["graisse"])
     out, y = [], _longueur(e.get("y"), 0, 0.0) + (0.36 * h["corps"] if h["base"] in ("central", "middle") else 0.0)
     for x, bouts in lignes:
@@ -163,14 +167,15 @@ def _texte(e, h):
             continue
         bouts[0] = (bouts[0][0].lstrip(), *bouts[0][1:])
         bouts[-1] = (bouts[-1][0].rstrip(), *bouts[-1][1:])
-        avance = sum(f if g is None else encre(t, g)[0] * f for t, f, g, _d in bouts)
+        avance = sum(f if g is None else encre(t, g)[0] * f for t, f, g, _d, _b in bouts)
         px, cadre = {"end": x - avance, "middle": x - avance / 2}.get(h["ancre"], x), None
-        for t, f, g, d in bouts:
+        for t, f, g, d, barre in bouts:
             if g is None:
                 px += f
                 continue
             a, q = encre(t, g)
             if q:
+                q = (min(q[0], 0.0), -SURLIGNE, max(q[2], a), q[3]) if barre else q
                 q = (px + q[0] * f, y + d + q[1] * f, px + q[2] * f, y + d + q[3] * f)
                 cadre = q if cadre is None else (min(cadre[0], q[0]), min(cadre[1], q[1]), max(cadre[2], q[2]), max(cadre[3], q[3]))
             px += a * f
@@ -268,13 +273,18 @@ def juger(svg: str, places, tolerance: float = TOLERANCE) -> list:
             out.append(f"« {t} » hors du dessin ({d:.1f} px)")
         if not droit:
             continue
-        for _r, u, _c, b, droit2, e2 in textes[i + 1:]:
+        for _r, u, corps2, b, droit2, e2 in textes[i + 1:]:
             # (un texte doublé — son halo, puis lui — en est un seul)
             if not droit2 or e == e2 or (t == u and abs(a[0] - b[0]) < 0.1 * corps and abs(a[1] - b[1]) < 0.1 * corps):
                 continue
             dx, dy = (min(a[2], b[2]) - max(a[0], b[0])) * k, (min(a[3], b[3]) - max(a[1], b[1])) * k
+            em = min(corps, corps2) * k
             if dx > tolerance and dy > tolerance:
                 out.append(f"« {t} » / « {u} » se touchent ({dx:.1f} × {dy:.1f} px)")
+            elif dx > tolerance and dy > -DESSUS:
+                out.append(f"« {t} » / « {u} » se touchent (l'un sur l'autre : {max(0.0, -dy):.1f} px)")
+            elif dy > 0.25 * em and dx > -COTE_A_COTE * em:
+                out.append(f"« {t} » / « {u} » se touchent (côte à côte : {max(0.0, -dx):.1f} px)")
         aire = (a[2] - a[0]) * (a[3] - a[1])
         for r, b, quoi in formes:
             dx, dy = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
