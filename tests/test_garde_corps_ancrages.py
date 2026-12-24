@@ -536,7 +536,7 @@ def ctl_pire_de_chaque_piece():
         an, pl = r["fixation"]["ancrage"], r["fixation"]["flexion"]
         n_autres += an is not pl
         if an is not pl and an["taux_platine"] >= pl["taux_platine"]:
-            fautes.append(("deux gouvernants au même taux", an["element"], an["cas"], pl["element"], pl["cas"]))
+            fautes.append(("deux gouvernants au même taux", an["element"], an["cas_charge"], pl["element"], pl["cas_charge"]))
         if not (taux(r, "ancrage") == max(p["taux_boulons"] for p in toutes) and taux(r, "platine") == max(p["taux_platine"] for p in toutes)):
             fautes.append((c["geometrie"]["forme"], c["fixation"]["type"], taux(r, "ancrage"), taux(r, "platine")))
         if ecrites(r)[1]:
