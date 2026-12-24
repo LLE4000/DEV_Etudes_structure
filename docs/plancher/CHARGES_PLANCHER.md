@@ -210,7 +210,7 @@ de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnem
   l'ancien `profiles_test.json`, écarts ≤ 0,1 % ; le 24/12/2026 sur les corrections du second audit, § 13), pureté.
 - `test_audit2_plancher_moteur.py` (second audit, 24/12/2026) : une section par constat du § 13 — l'état du constat et son
   recalcul à la main (la docstring), ses bornes, une relation balayée sur plusieurs états, ce que l'écran, la fenêtre de
-  calcul et la note en disent ; chaque contrôle rougit quand on retire sa correction (59 mutations).
+  calcul et la note en disent ; chaque contrôle rougit quand on retire sa correction (61 mutations).
 - `test_audit_plancher.py` (69, audit du 28/11/2026) : une section par constat corrigé (§ 11), l'ancien et le nouveau
   résultat dans l'intitulé de chaque contrôle ; chaque contrôle rougit quand on retire sa correction (44 mutations).
 - `test_charges_plancher_validation.py` (6, lot 4) : le script de validation croisée rend VALIDÉ en
@@ -737,7 +737,7 @@ part) ; une filière en travers, sur ses morceaux réunis. Un stock n'entre dans
 tranchant est jugé par mètre. Même règle sous la membrure d'un hourdis : Σ P sur l'aire que couvrent des pressions qui se
 recouvrent. Dalle h 0,20, d 0,17, L 5 m, As 2 000 : 2 × 70 kN au même point, 37 → 75 % (comme 140 kN) ; quatre fois 60 kN en
 carré de 0,20 m, 32 → 99 % ; deux fois 80 kN à 0,30 m, 43 → 70 % ; file de 2 m à 60 kN/m, 8 → 28 % ; HEB 140 de 3 m en travers
-sous 250 kN (L 6 m, As 785), 31 → 48 %. Aucun verdict ne bascule sur les 1 500 dalles : la flexion ou l'effort tranchant
+sous 250 kN (L 6 m, As 785), 31 → 48 %. Aucun verdict ne bascule sur 4 500 dalles tirées au sort, du C25/30 au C40/50 : la flexion ou l'effort tranchant
 gouvernent avant. Cas gelés : des lignes en plus dans `dalle_etai` (la file) et `predalle_etais_filiere` (la filière), aucun taux
 ne bouge.
 

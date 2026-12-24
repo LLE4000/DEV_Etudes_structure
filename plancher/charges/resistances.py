@@ -189,13 +189,9 @@ def f_cd(fck: float, gamma_c: float = 1.5, alpha_cc: float = 1.0) -> float:
     return alpha_cc * fck / gamma_c
 
 
-def enveloppe(aires: Sequence[Tuple[float, float, float, float]]) -> float:
-    """Le plus court tour de plusieurs rectangles (x0, x1, y0, y1) : le périmètre de leur enveloppe convexe."""
-    bas: Dict[float, float] = {}
-    haut: Dict[float, float] = {}
-    for x0, x1, y0, y1 in aires:
-        for x in (x0, x1):                       # à chaque abscisse, seuls comptent le point le plus bas et le plus haut
-            bas[x], haut[x] = min(bas.get(x, y0), y0), max(haut.get(x, y1), y1)
+def enveloppe(points: Sequence[Tuple[float, float]]) -> List[Tuple[float, float]]:
+    """Les sommets, dans l'ordre, du plus petit polygone convexe qui contient des points (x, y)."""
+    pts = sorted(set(points))
 
     def chaine(suite):
         out: List[Tuple[float, float]] = []
@@ -203,10 +199,13 @@ def enveloppe(aires: Sequence[Tuple[float, float, float, float]]) -> float:
             while len(out) > 1 and ((out[-1][0] - out[-2][0]) * (q[1] - out[-2][1]) <= (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0])):
                 out.pop()
             out.append(q)
-        return sum(math.dist(a, b) for a, b in zip(out, out[1:]))
-    xs = sorted(bas)
-    return (chaine([(x, bas[x]) for x in xs]) + chaine([(x, haut[x]) for x in reversed(xs)])
-            + haut[xs[0]] - bas[xs[0]] + haut[xs[-1]] - bas[xs[-1]])
+        return out[:-1]
+    return chaine(pts) + chaine(pts[::-1])
+
+
+def tour(sommets: List[Tuple[float, float]]) -> float:
+    """Le périmètre d'un polygone, par ses sommets dans l'ordre."""
+    return sum(math.dist(a, b) for a, b in zip(sommets, sommets[1:] + sommets[:1]))
 
 
 def aire_union(aires: Sequence[Tuple[float, float, float, float]]) -> float:
@@ -218,15 +217,16 @@ def aire_union(aires: Sequence[Tuple[float, float, float, float]]) -> float:
                if any(r[0] <= x0 and x1 <= r[1] and r[2] <= y0 and y1 <= r[3] for r in aires))
 
 
-def contour_groupe(aires: Sequence[Tuple[float, float, float, float]], d_mm: float, B_mm: float) -> Tuple[float, str, float]:
-    """(u1, genre, u0) de plusieurs aires chargées jugées ENSEMBLE, (x0, x1, y0, y1) en mm : u0 le tour de leur enveloppe, u1 ce
-    tour à 2d, le plus court (EN 1992-1-1 §6.4.2(1)) ; près d'un bord libre (y = 0 ou y = ``B_mm``), le contour de bord et celui
-    entre deux bords de ``contour_u1``, dont une seule aire rend les valeurs (second audit, 24/12/2026, BOIS-23)."""
-    u0, x0, x1 = enveloppe(aires), min(r[0] for r in aires), max(r[1] for r in aires)
+def contour_groupe(sommets: List[Tuple[float, float]], d_mm: float, B_mm: float) -> Tuple[float, str, float]:
+    """(u1, genre, u0) de plusieurs aires chargées jugées ENSEMBLE, par les sommets de leur enveloppe (mm, ``enveloppe``) : u0 son
+    tour, u1 ce tour à 2d, le plus court (EN 1992-1-1 §6.4.2(1)) ; près d'un bord libre (y = 0 ou y = ``B_mm``), le contour de bord
+    et celui entre deux bords de ``contour_u1``, dont une seule aire rend les valeurs (second audit, 24/12/2026, BOIS-23)."""
+    xs, ys = [x for x, _ in sommets], [y for _, y in sommets]
+    u0, x0, x1 = tour(sommets), min(xs), max(xs)
     cands = [(u0 + 4.0 * math.pi * d_mm, "intérieur"), (2.0 * B_mm, "deux bords")]
-    for y_bord, ecart in ((0.0, min(r[2] for r in aires)), (B_mm, B_mm - max(r[3] for r in aires))):
+    for y_bord, ecart in ((0.0, min(ys)), (B_mm, B_mm - max(ys))):
         if ecart < x1 - x0 + math.pi * d_mm:          # plus loin, le contour de bord est toujours le plus long
-            cands.append((enveloppe([*aires, (x0, x1, y_bord, y_bord)]) - (x1 - x0) + 2.0 * math.pi * d_mm, "bord"))
+            cands.append((tour(enveloppe([*sommets, (x0, y_bord), (x1, y_bord)])) - (x1 - x0) + 2.0 * math.pi * d_mm, "bord"))
     return (*min(cands, key=lambda c: c[0]), u0)
 
 

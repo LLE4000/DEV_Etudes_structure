@@ -1085,6 +1085,21 @@ essai("BOIS-23 · relation : 40 dalles, 2 à 5 étançons serrés — le groupe 
       "baisse jamais le taux", b23_sous_ensembles)
 
 
+def b23_proposition():
+    """La proposition d'une filière écarte ses candidats sans juger les charges voisines ensemble (elles ne font qu'ajouter des lignes : un système
+    refusé le reste, et 24 étançons voisins la rendaient dix fois plus longue), mais celui qu'elle REND est jugé en entier : son résultat est
+    celui du moteur, lignes des groupes comprises."""
+    d, ch = M.DalleBA(**D200), [M.Empreinte(f"T{i}", 2.5, y, 0.15, 0.15, 60.0) for i, y in enumerate((7.7, 8.3), 1)]
+    prop = V.dimensionner_filiere(d, ch, {}, [["T1", "T2"]], [(n, 0.0, 0.0) for n in ("HEB 100", "HEB 140", "HEB 200", "HEB 300")],
+                                  lambda n, l, x, y, refs: BIB.filiere_profil(n, l, x, y, refs=refs), K25)
+    entier, tri = (V.verifier(d, ch, prop.get("repartiteurs", {}), K25, voisines=v) for v in (True, False))
+    return (prop["trouve"] and prop["resultat"]["verifications"] == entier["verifications"] and any("groupe" in v for v in entier["verifications"])
+            and tri["verifications"] == [v for v in entier["verifications"] if "groupe" not in v]), (prop["trouve"], len(entier["verifications"]), len(tri["verifications"]))
+
+
+essai("BOIS-23 · la filière proposée est jugée en entier, charges voisines comprises ; le premier tri n'ôte que ces lignes-là", b23_proposition)
+
+
 def b23_morceaux():
     """Le reste de F7 (28/11/2026) : une file d'étais et une filière en travers se jugent sur leur emprise, quel que soit le découpage. File de
     2 m × 0,10 m, 60 kN/m : 120 kN, u1 = 2 × 2 100 + 2 136 = 6 336 mm, v_Ed = 180 000/(6 336 × 170) = 0,1671 : 27,8 % (avant : un morceau de

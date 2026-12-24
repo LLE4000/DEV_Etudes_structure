@@ -527,9 +527,14 @@ def geometrie_locale(d: DalleBA, pt: Dict) -> Tuple[float, float, Tuple[float, f
     return pt["a"] * 1e3, b * 1e3, (lo * 1e3, (d.B - hi) * 1e3)
 
 
-def _aires_mm(d: DalleBA, g: Dict) -> List[Tuple[float, float, float, float]]:
-    """Les aires chargées d'un groupe, en mm, coupées aux bords libres comme celle d'une charge (``geometrie_locale``)."""
-    return [(x0 * 1e3, x1 * 1e3, max(y0, 0.0) * 1e3, min(y1, d.B) * 1e3) for x0, x1, y0, y1 in g["aires"]]
+def _aires_mm(d: DalleBA, aires: Sequence[Tuple[float, float, float, float]]) -> List[Tuple[float, float, float, float]]:
+    """Des aires chargées (x0, x1, y0, y1) en mm, coupées aux bords libres comme celle d'une charge (``geometrie_locale``)."""
+    return [(x0 * 1e3, x1 * 1e3, max(y0, 0.0) * 1e3, min(y1, d.B) * 1e3) for x0, x1, y0, y1 in aires]
+
+
+def _coins(r: Tuple[float, float, float, float]) -> List[Tuple[float, float]]:
+    """Les quatre coins d'une aire (x0, x1, y0, y1)."""
+    return [(x, y) for x in r[:2] for y in r[2:]]
 
 
 def effets_locaux_dalle(d: DalleBA, pt: Dict, p: Parametres) -> Tuple[Dict, Dict]:
@@ -540,8 +545,8 @@ def effets_locaux_dalle(d: DalleBA, pt: Dict, p: Parametres) -> Tuple[Dict, Dict
     fck = RS.resistance_dalle(d)["fck"]
     aire = contour = None
     if len(pt.get("aires", ())) > 1:
-        aires = _aires_mm(d, pt)
-        aire, contour = RS.aire_union(aires), RS.contour_groupe(aires, d.d * 1e3, d.B * 1e3)
+        aires = _aires_mm(d, pt["aires"])
+        aire, contour = RS.aire_union(aires), RS.contour_groupe(RS.enveloppe([c for r in aires for c in _coins(r)]), d.d * 1e3, d.B * 1e3)
     pl = RS.pression_localisee_Rd(a0, b0, d.h * 1e3, fck, p.gamma_c, p.alpha_cc, bord_mm=min(bords), aire_mm2=aire)
     pl["borne_bord"] = pl["b1"] < min(3.0 * b0, b0 + d.h * 1e3) - 1e-9
     po = RS.poinconnement(p.gamma_Q * pt["P"], a0, b0, d.d * 1e3, fck, d.rho_l, p.gamma_c, p.alpha_cc,
@@ -593,14 +598,14 @@ def _nommer(unites: List[List[Dict]], patches: List[Dict]) -> Dict:
             "groupe": [pt["ref"] for u in unites for pt in u]}
 
 
-def _groupes_voisins(unites: List[List[Dict]], distance: float, marge: float, taux) -> List[Tuple[int, List[List[Dict]]]]:
+def _groupes_voisins(unites: List[List[Dict]], aires: List[Tuple], distance: float, taux) -> List[Tuple[int, List[List[Dict]]]]:
     """Les charges voisines à juger ENSEMBLE (second audit, 24/12/2026, BOIS-23, et le reste de F7 de l'audit du 28/11/2026 : chaque
-    morceau avait son contour complet, une charge saisie en deux moitiés voyait son taux divisé par deux). Voisines : leurs aires,
-    élargies de ``marge``, sont à moins de ``distance``. ``taux(unités)`` rend le taux de chaque vérification ; pour chacune, dans chaque
-    voisinage, le groupe le plus défavorable : (rang de la vérification, unités), s'il dépasse la pire des charges seules. On part de
-    chaque charge et on ajoute, à chaque pas, la voisine qui monte le plus le taux (l'essai de tous les sous-ensembles, sur 1 515
-    voisinages de 2 à 7 charges tirés au sort, n'a jamais trouvé pire)."""
-    aires = [_aire(u, marge) for u in unites]
+    morceau avait son contour complet, une charge saisie en deux moitiés voyait son taux divisé par deux). Voisines : leurs ``aires``
+    sont à moins de ``distance``. ``taux(Σ P, sommets de l'enveloppe, aire couverte)`` rend le taux de chaque vérification ; pour
+    chacune, dans chaque voisinage, le groupe le plus défavorable : (rang de la vérification, unités), s'il dépasse la pire des
+    charges seules. On part de chaque charge et on ajoute, à chaque pas, la voisine qui monte le plus le taux (l'essai de tous les
+    sous-ensembles, sur 1 515 voisinages de 2 à 7 charges tirés au sort, n'a jamais trouvé pire)."""
+    P = [sum(pt["P"] for pt in u) for u in unites]
     pres = [{j for j, s in enumerate(aires) if j != i and _ecart(r, s) < distance} for i, r in enumerate(aires)]
     reste, out = set(range(len(unites))), []
     while reste:
@@ -610,23 +615,28 @@ def _groupes_voisins(unites: List[List[Dict]], distance: float, marge: float, ta
         reste -= set(voisinage)
         if len(voisinage) == 1 and len(unites[voisinage[0]]) == 1:
             continue
-        memo: Dict[frozenset, Tuple] = {}
+        vide, memo = frozenset(), {frozenset(): (None, 0.0, [], 0.0)}      # un groupe : ses taux, Σ P, les sommets de son enveloppe, l'aire couverte
 
-        def t(g):
-            if g not in memo:
-                memo[g] = taux([unites[i] for i in sorted(g)])
-            return memo[g]
-        for k in range(len(t(frozenset(voisinage[:1])))):
-            seule = max((t(frozenset([i]))[k] for i in voisinage if len(unites[i]) == 1), default=0.0)
+        def avec(g: frozenset, j: int) -> frozenset:
+            """Le groupe ``g`` et la charge ``j`` : déduit de ``g``, sans reprendre toutes ses semelles."""
+            if (suite := g | {j}) not in memo:
+                (_, S, sommets, A), r = memo[g], aires[j]
+                communes = [(max(r[0], s[0]), min(r[1], s[1]), max(r[2], s[2]), min(r[3], s[3])) for s in (aires[i] for i in g & pres[j])]
+                S, sommets = S + P[j], RS.enveloppe(sommets + _coins(r))
+                A += (r[1] - r[0]) * (r[3] - r[2]) - RS.aire_union([c for c in communes if c[0] < c[1] and c[2] < c[3]])
+                memo[suite] = (taux(S, sommets, A), S, sommets, A)
+            return suite
+        seules = [avec(vide, i) for i in voisinage]
+        for k in range(len(memo[seules[0]][0])):
+            seule = max((memo[g][0][k] for g, i in zip(seules, voisinage) if len(unites[i]) == 1), default=0.0)
             pire, vus = (seule * (1.0 + 1e-9), None), set()
-            for i in voisinage:
-                g = frozenset([i])
+            for g in seules:
                 while g not in vus:
                     vus.add(g)
-                    if t(g)[k] > pire[0]:
-                        pire = (t(g)[k], g)
-                    suites = [g | {j} for j in sorted(set().union(*(pres[m] for m in g)) - g)]
-                    g = max(suites, key=lambda s: t(s)[k]) if suites else g
+                    if memo[g][0][k] > pire[0]:
+                        pire = (memo[g][0][k], g)
+                    suites = [avec(g, j) for j in sorted(set().union(*(pres[m] for m in g)) - g)]
+                    g = max(suites, key=lambda s: memo[s][0][k]) if suites else g
             if pire[1]:
                 out.append((k, [unites[i] for i in sorted(pire[1])]))
     return out
@@ -641,23 +651,22 @@ def _groupes(plancher, patches: List[Dict], unites: List[List[Dict]], p: Paramet
         if plancher.p_loc_adm is None:
             return []
         e = plancher.chape.epaisseur if plancher.chape else 0.0
+        groupes = [us for _, us in _groupes_voisins(unites, [_aire(u, e) for u in unites], 1e-9, lambda S, sommets, A: (S / A,))]
+        return [{**_nommer(us, patches), **(g := _ensemble(us)), "pour": ["membrure"],
+                 "pression": g["P"] * 1e-3 / RS.aire_union([_aire(u, e) for u in us])} for us in groupes]
+    aires, d, h, B = _aires_mm(plancher, [_aire(u) for u in unites]), plancher.d * 1e3, plancher.h * 1e3, plancher.B * 1e3
+    fck = RS.resistance_dalle(plancher)["fck"]
 
-        def pression(us):
-            return sum(pt["P"] for u in us for pt in u) * 1e-3 / RS.aire_union([_aire(u, e) for u in us])
-        return [{**_nommer(us, patches), **_ensemble(us), "pour": ["membrure"], "pression": pression(us)}
-                for _, us in _groupes_voisins(unites, 1e-9, e, lambda us: (pression(us) / plancher.p_loc_adm,))]
+    def au_contour(S, sommets, A):          # v_Ed suit Σ P/u1, tout le reste est commun à la dalle
+        return (S / RS.contour_groupe(sommets, d, B)[0],)
 
-    def au_contour(us):          # v_Ed suit Σ P/u1, tout le reste est commun à la dalle
-        g = _ensemble(us)
-        return (g["P"] / RS.contour_groupe(_aires_mm(plancher, g), plancher.d * 1e3, plancher.B * 1e3)[0],)
-
-    def au_nu(us):
-        g = _ensemble(us)
-        pl, po = effets_locaux_dalle(plancher, g, p)
-        return g["P"] / pl["F_Rdu_kN"], po.get("taux_u0", 0.0)
+    def au_nu(S, sommets, A):               # Σ P/F_Rdu ; v_Ed0 suit Σ P/u0
+        xs, ys = [x for x, _ in sommets], [y for _, y in sommets]
+        pl = RS.pression_localisee_Rd(max(xs) - min(xs), max(ys) - min(ys), h, fck, p.gamma_c, p.alpha_cc, bord_mm=min(min(ys), B - max(ys)), aire_mm2=A)
+        return S / pl["F_Rdu_kN"], 0.0 if p.coef_vrd_max is None else S / RS.tour(sommets)
     out: Dict[str, Dict] = {}
-    for familles, distance, taux in ((LOCAL_DALLE[1:2], 4.0 * plancher.d, au_contour), (LOCAL_DALLE[::2], plancher.h, au_nu)):
-        for k, us in _groupes_voisins(unites, distance, 0.0, taux):
+    for familles, distance, taux in ((LOCAL_DALLE[1:2], 4.0 * d, au_contour), (LOCAL_DALLE[::2], h, au_nu)):
+        for k, us in _groupes_voisins(unites, aires, distance, taux):
             nom = _nommer(us, patches)
             pour = out.setdefault(" + ".join(nom["groupe"]), {**nom, **_ensemble(us), "pour": []})["pour"]
             pour[:] = sorted([*pour, familles[k]], key=LOCAL_DALLE.index)
@@ -762,9 +771,11 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, groupes: Sequ
 
 # ---------------------------------------------------------------- pipeline
 def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, object]] = None,
-             params: Parametres = DEFAUT) -> Dict:
+             params: Parametres = DEFAUT, voisines: bool = True) -> Dict:
     """Vérifie un plancher sous ses charges et répartiteurs. Ne lève jamais :
-    un refus devient un résultat de statut ``refus`` avec son message."""
+    un refus devient un résultat de statut ``refus`` avec son message.
+    ``voisines=False`` : sans les groupes de charges voisines, qui ne font
+    qu'ajouter des lignes — le premier tri d'une proposition."""
     p = params
     repartiteurs = dict(repartiteurs or {})
     try:
@@ -827,7 +838,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
                     raise Refus(f"Charge « {pt['ref']} » en x = {F(pt['x'], 2)} m, au-delà de l'entraxe des étais (L_ét = "
                                 f"{EC.saisie(L_et, 2)} m) : seule la travée de l'appui A au premier étai est calculée — y placer "
                                 "les charges, ou vérifier chaque travée à part.")
-        groupes = _groupes(plancher, patches, _unites(patches, charges), p)
+        groupes = _groupes(plancher, patches, _unites(patches, charges), p) if voisines else []
         if plancher.type == HOURDIS:
             repartis = frozenset(c.ref for c in charges if isinstance(c, ChargeSurfacique))
             elements, vs, locaux = _efforts_hourdis(plancher, patches, p, repartis, filieres, poids, groupes)
@@ -987,7 +998,9 @@ def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupe
                 fils.append(fil)
                 for r in refs:
                     rep[r] = fil
-            res = verifier(plancher, charges, rep, p)
+            res = verifier(plancher, charges, rep, p, voisines=False)
+            if res["statut"] in (OK, ATTENTION):          # (tout le reste tient : les charges voisines, ensemble, aussi ?)
+                res = verifier(plancher, charges, rep, p)
             essais.append({"profil": nom, "longueur": longueur, "taux_max": res["taux_max"], "statut": res["statut"]})
             if res["statut"] in (OK, ATTENTION):
                 trouve = {"trouve": True, "filieres": fils, "repartiteurs": rep, "resultat": res,
