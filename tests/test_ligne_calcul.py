@@ -281,7 +281,8 @@ for c in json.loads(lire("tests/reference_refonte/fondation_grue.json"))["cas"]:
         continue
     et = FG.normaliser(json.loads(json.dumps(et)))
     res = MO.verifier(et["fondations"][et.get("actif", 0)])
-    regard = FG._a_regarder(res)
+    # (chaque point par l'écrivain de l'écran : la part « écritures » y met les indices, « RB max » → « R_B,max » ; les mêmes mots)
+    regard = [mots_de(getattr(FG, "_ecart_html", C.esc)(t)) for t in FG._a_regarder(res)]
     vu = re.search(r'<div class="fg-reg">(.*?)</div></div>', FG._verdict(res), re.S)
     ecrit = mots_de(vu.group(1)) if vu else ""
     if (ecrit != attendu_liste("À regarder", regard)) if regard else bool(vu):
