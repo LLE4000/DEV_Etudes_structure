@@ -158,10 +158,12 @@ mordent le cordon, soudure sans cordon utile ; une pièce refusée rend le statu
 nez de dalle, descendue de d_h sous le dessus de dalle ; le montant est soudé LE LONG d'elle par
 deux cordons longitudinaux de la hauteur b_p (cas C8 du module Soudures, torseur transporté au
 centre des cordons). Le montant est une console de H + d_h ; au centre de la platine,
-M = P·(H + d_h + b_p/2), P ARRACHE la platine (N = −P), N_v = q_v·s_trib la cisaille. Deux
+M = P·y_P + N_v·(t_p + h/2), y_P = H + d_h + b_p/2 : P ARRACHE la platine (N = −P), N_v = q_v·s_trib
+la cisaille, dans l'axe du montant, à t_p + h/2 du nez de dalle (§ 13). Deux
 rangées horizontales de n ancrages à ±e_x/2, la haute tendue : z = e_x, Z = M/z + P/2,
 F_t = Z/2 (les deux colonnes voisines du montant ; à quatre par rangée, les deux autres ne
-comptent qu'au cisaillement, § 13), F_v = V/(2n) + la torsion M_z·r/Σr² d'un montant d'angle.
+comptent qu'au cisaillement, § 13), F_v = V/(2n) ; un montant d'angle ajoute la torsion M_z·r/Σr² à F_v
+et P₂·(t_p + h/2)/(2·e_y) à F_t.
 Platine en console du nu du montant à la colonne d'ancrages : m = e_y/2 − b/2 − 0,8·a·√2,
 b_eff sur b_p (deux motifs, ceux des deux colonnes), σ_p, t_req.
 Refus explicites : chevilles par paires (une colonne de chaque côté du montant), colonnes qui
@@ -635,6 +637,7 @@ recalcul à la main et sa relation générale dans `tests/test_garde_corps_ancra
 | **Trois ou quatre par rangée sur la dalle** (CORN-16, non conservatif) : partage égal Z/n sur une platine qui plie | F_t = Z/n_t, n_t les ancrages au droit du montant, sinon les plus proches de lui. EN 1992-4 §6.2.1 : le partage linéaire demande une platine rigide | 150 × 260 × 8, quatre à 70 mm, N_Rd 3 : 83 → 212 % ; trois à 100 mm, N_Rd 3,8 : 87 → 421 % ; commerces, quatre à 110 mm, N_Rd 5 : 87 → 231 % |
 | **Le levier d'une platine arrachée** (CORN-17, non conservatif) : consoles au mur | par côté F = N_t/2 et Q = F·(m²/2 − r)/(e·m + e²/3 + r) ≥ 0, r = E·b_p·t_p³/(24·k·e), k = 100 kN/mm par cheville ; F_t = Z/n + Q/2. EN 1993-1-8 §6.2.4 et Tab. 6.2 | murale C5, 150 × 250 × 6, e_y 200, N_Rd 2 : « Conforme » 68 % → 225 % (F_t 0,90 → 2,29 kN) ; platine neuve : F_t + 17 % |
 | **Le levier sous un moment** (CORN-17) : il n'était ni compté ni dit | « Platine souple … t_p ≥ … » quand m²/2 > 3·r, avec l'épaisseur qui l'écarte ; à l'écran et sous les ancrages dans la note | 150 × 250 × 8, e_y 200 : rien → « t_p ≥ 13 mm » |
+| **Le bras de la charge verticale en latérale** (CORN-18, non conservatif) : le cisaillement agit dans l'axe du montant, pas dans le plan du béton ; ce moment manquait | N_v·(t_p + h/2) au moment des ancrages et de la platine, N_v·h/2 à celui des cordons (z_R = h/2) ; même statique pour P₂ à un angle : P₂·(t_p + h/2)/(2·e_y) sur l'ancrage le plus tendu | latéral neuf en cumul : ancrages 47,8 → 49,1 %, platine 44,6 → 45,9 % ; q_v 1 kN/m, N_Rd 4,5 : 95,6 → 101,8 % ; angle en mode P, RHS 100×60×5 : F_t + 6,2 % |
 
 Le garde-corps neuf : la platine passe de 34,5 à 36,5 % (ses ailes ; t_req 5,87 → 6,04 mm) ; sa soudure (59 %), ses
 ancrages (55 %) et son verdict (78 %, les barreaux) ne bougent pas. En latérale à deux par rangée, rien ne bouge
@@ -661,3 +664,5 @@ ancrages (55 %) et son verdict (78 %, les barreaux) ne bougent pas. En latérale
    Une console au mur fléchie ET arrachée : jusqu'à 1,25 fois la règle, et l'avertissement le dit.
 6. Une seule platine, deux sens : le levier se prend dans le sens où l'ancrage est le plus loin du montant (vers ses ailes
    ou de face, F_t = (Z + Q)/n). Dans l'autre sens, la formule rate une platine haute et étroite (la plaque : 1,9 à 3,1 fois).
+7. **Le bras du cisaillement SUR LA DALLE n'est pas ajouté** : H se mesure du dessus de la platine, P·t_p manque donc au
+   moment des ancrages (0,9 % au garde-corps neuf, 10 mm sur 1 100). Au mur, e se mesure du mur : rien ne manque.

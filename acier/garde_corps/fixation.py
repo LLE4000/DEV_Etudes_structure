@@ -421,10 +421,11 @@ def platine_boulonnee(M: float, N: float, V: float, hp: float, b: float, pl: Dic
 
 
 def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl: Dict, anc: Dict, a_cordon: float, meth: Dict, fy: float,
-                     jonction: str = "angle", fy_de: Optional[Callable[[float], float]] = None) -> Dict:
-    """Platine LATÉRALE : M (N·mm) au centre de la platine (axe horizontal le long du garde-corps),
+                     jonction: str = "angle", fy_de: Optional[Callable[[float], float]] = None, My: float = 0.0) -> Dict:
+    """Platine LATÉRALE : M (N·mm) au centre de la platine, à la face du béton (axe horizontal le long du garde-corps),
     P (N, > 0) l'arrachement normal à la platine, V (N) le cisaillement dans son plan (vertical,
-    et horizontal à l'angle), M_z (N·mm) la torsion autour de la normale (montant d'angle) ;
+    et horizontal à l'angle), M_z (N·mm) la torsion autour de la normale (montant d'angle), M_y (N·mm) le moment hors plan
+    de son cisaillement horizontal, autour de la verticale : il tire les deux ancrages d'une colonne, au bras e_y ;
     b_post (mm) la largeur du montant le long de la platine ; ``pl`` {bp (hauteur), lp (largeur),
     tp}, ``anc`` {type, n_par_rangee (les colonnes, par paires de part et d'autre du montant), ex
     (entraxe vertical des deux rangées), ey (entraxe horizontal), …} ; ``fy_de(t)`` : la f_y de la platine à
@@ -458,17 +459,18 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
     if ey / 2 - b_post / 2 < d0 / 2 + pied - 1e-9:
         return _refus(out, f"platine latérale : les trous (d₀ = {AF.saisie(d0)} mm) mordent le montant ou ses cordons : e_y/2 − b/2 = "
                            f"{f_ecart(ey / 2 - b_post / 2, d0 / 2 + pied)} mm < d₀/2 + a·√2 = {f0(d0 / 2 + pied)} mm")
-    Md, Pd, Vd, Mzd = g * abs(M), g * max(P, 0.0), g * abs(V), g * abs(Mz)
+    Md, Pd, Vd, Mzd, Myd = g * abs(M), g * max(P, 0.0), g * abs(V), g * abs(Mz), g * abs(My)
     z = ex
     Z = Md / z + Pd / 2
     xs = [(k - (n - 1) / 2) * ey for k in range(n)]
     r2 = sum(x * x + (ex / 2) ** 2 for x in xs) * 2
     r_max = math.hypot(max(abs(x) for x in xs), ex / 2)
     Fv_tors = Mzd * r_max / r2 if r2 > 0 else 0.0
-    Ft, Fv = Z / nt, Vd / (2 * n) + Fv_tors
-    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "Fv_tors": Fv_tors, "M": Md, "N": -Pd, "P": Pd, "V": Vd, "Mz": Mzd})
+    Ft, Fv = Z / nt + Myd / (2 * ey), Vd / (2 * n) + Fv_tors
+    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "Fv_tors": Fv_tors, "M": Md, "N": -Pd, "P": Pd, "V": Vd, "Mz": Mzd, "My": Myd})
     out.update(_resistances(anc, meth, gF, Ft, Fv))
     deduc = 0.8 * a_cordon * S2 if jonction == "angle" else 0.0
+    out["deduc"] = deduc
     _flexion_platine(out, Z, ey / 2 - b_post / 2 - deduc, nt, bp, (bp - ex) / 2, tp, lim,
                      (lambda t: limites(meth, fy_de(t))) if fy_de else None)
     return _conclure(out, lim)

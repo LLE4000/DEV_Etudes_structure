@@ -619,10 +619,22 @@ def _flexion_platine(res: Dict, p: Dict, bras: Sub, largeur_sym: str, largeur: f
 
 def _platine_laterale(res: Dict, p: Dict, meth: Dict) -> Dict:
     """La platine latérale : couple d'ancrages (z = e_x, Z = M/z + P/2), F_t, F_v (avec la part de
-    torsion à l'angle), résistances et taux, la platine en console horizontale (m = e_y/2 − b/2 − 0,8·a·√2)."""
-    efforts = [Sub("z", "ex", {"ex": _s("e_x", p["ex"])}, p["z"], "mm", 1),
-               Sub("Z", "M*1e6/z/1000 + P/2", {"M": ("M", p["M"] / 1e6), "z": ("z", p["z"]), "P": ("P", p["P"] / 1e3)}, p["Z"] / 1e3, "kN", 3),
-               Sub("F_t", "Z/n", {"Z": ("Z", p["Z"] / 1e3), "n": _n_t(p)}, p["Ft"] / 1e3, "kN", 3)]
+    torsion à l'angle), résistances et taux, la platine en console horizontale (m = e_y/2 − b/2 − 0,8·a·√2).
+    (Audit du 23/12/2026, CORN-18) Avec une charge verticale (cumul, cas 2), M s'écrit avec sa part N_v·(t_p + h/2) ; à
+    l'angle, M_y = P₂·(t_p + h/2) et ce qu'il ajoute à F_t."""
+    axe = {"tp": _s("t_p", p["tp"]), "h": ("h", p["h_post"])}                # l'axe du montant, à t_p + h/2 du béton
+    P, Z = ("P", p["P"] / 1e3), {"Z": ("Z", p["Z"] / 1e3), "n": _n_t(p)}
+    efforts = []
+    if p["N_v"] > 0:
+        efforts.append(Sub("M", ("P*yP/1000 + " if p["P"] > 0 else "") + "Nv*(tp + h/2)/1000", {"P": P, "yP": ("y_P", p["y_P"]), "Nv": ("N_v", p["N_v"] / 1e3), **axe},
+                           p["M"] / 1e6, "kN·m", 4))
+    efforts.append(Sub("z", "ex", {"ex": _s("e_x", p["ex"])}, p["z"], "mm", 1))
+    efforts.append(Sub("Z", "M*1e6/z/1000 + P/2", {"M": ("M", p["M"] / 1e6), "z": ("z", p["z"]), "P": P}, p["Z"] / 1e3, "kN", 3))
+    if p["My"] > 0:
+        efforts.append(Sub("M_y", "P2*(tp + h/2)/1000", {"P2": ("P₂", p["P2"] / 1e3), **axe}, p["My"] / 1e6, "kN·m", 4))
+        efforts.append(Sub("F_t", "Z/n + My*1000/(2*ey)", {**Z, "My": ("M_y", p["My"] / 1e6), "ey": _s("e_y", p["ey"])}, p["Ft"] / 1e3, "kN", 3))
+    else:
+        efforts.append(Sub("F_t", "Z/n", Z, p["Ft"] / 1e3, "kN", 3))
     if p.get("Fv_tors", 0.0) > 0:
         efforts.append(Sub("F_v", "V/n + Ft", {"V": ("V", p["V"] / 1e3), "n": ("2n", p["n_total"]), "Ft": ("F_v,tors", p["Fv_tors"] / 1e3)}, p["Fv"] / 1e3, "kN", 3))
     else:

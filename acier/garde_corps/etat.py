@@ -948,9 +948,13 @@ def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, so
     """La platine latérale de CHAQUE montant (GC-01) : la soudure longitudinale (C8) et le couple d'ancrages sous chaque cas
     de charge — l'arrachement P₁ (normal à la platine) à y_P au-dessus du centre de la platine (y_P = H_post + b_p/2 pour les
     charges de la main courante ; la hauteur de leur résultante + b_p/2 pour celles du remplissage), le cisaillement vertical
-    N_v et horizontal P₂ (angle)."""
+    N_v et horizontal P₂ (angle).
+    (Audit du 23/12/2026, CORN-18) Ces deux cisaillements agissent dans l'AXE du montant, à h/2 du plan des cordons et à
+    t_p + h/2 du nez de dalle : N_v·(t_p + h/2) s'ajoute au moment des ancrages et de la platine, P₂·(t_p + h/2) tire une
+    colonne d'ancrages, et la soudure reçoit les deux par son point d'application (z_R = h/2) — ils n'étaient pas comptés."""
     fx = cas["fixation"]
     bp = float(fx["platine"].get("bp") or 150.0)
+    h2 = float(sec["h"] or sec["d"]) / 2
     refus_s, refus_p = [], []
     for v in elements:
         H_post = v["H"]
@@ -958,16 +962,17 @@ def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, so
             p1, p2, nv = e["P1"], e["P2"], e["N"]
             y_P = (e["M1"] / p1 if p1 > 0 else (e["M2"] / p2 if p2 > 0 else H_post)) + bp / 2
             lab = e["cas"]
-            M, Mz, V = p1 * y_P, p2 * y_P, math.hypot(nv, p2)
+            M, My, Mz, V = p1 * y_P + nv * (tp + h2), p2 * (tp + h2), p2 * y_P, math.hypot(nv, p2)
             cas_s = FX.cas_soudure_laterale(sec, _kn(p1) * g, _kn(p2) * g, _kn(nv) * g, y_P, soud, bp, tp, meth, ac["nuance"])
+            cas_s["params"]["zR"] = h2
             s = FX.verifier_soudure(cas_s)
             txt = (f"P = {AF.effort(_kn(p1) * g, 2)} kN (arrachement), V = {AF.effort(_kn(V) * g, 2)} kN, M = {AF.effort(M * g / 1e6, 2)} kN·m"
                    + _nature(g))
             s.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": txt, "V_cas": V * g, "N_cas": -p1 * g, "M_cas": M * g})
             _garder(res, "soudure", s, "taux", refus_s)
             pl = FX.platine_laterale(M, p1, V, Mz, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
-                                     soud.get("jonction", "angle"), fy_platine(meth))
-            pl.update({"cas_charge": lab, "element": v["nom"], "y_P": y_P, "efforts_txt": txt})
+                                     soud.get("jonction", "angle"), fy_platine(meth), My)
+            pl.update({"cas_charge": lab, "element": v["nom"], "y_P": y_P, "h_post": 2 * h2, "N_v": nv * g, "P2": p2 * g, "efforts_txt": txt})
             _garder(res, "platine", pl, "taux_max", refus_p)
     return _conclure_fixation(res, refus_s, refus_p)
 

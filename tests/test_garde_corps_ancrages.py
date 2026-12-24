@@ -23,6 +23,7 @@ from acier.garde_corps import fixation as FX  # noqa: E402
 from acier.garde_corps import formules as FO  # noqa: E402
 from acier.garde_corps import membres as ME  # noqa: E402
 from acier.garde_corps import note as NT  # noqa: E402
+from acier.garde_corps import schemas as SC  # noqa: E402
 from api_web import garde_corps as G  # noqa: E402
 
 OK, KO = [], []
@@ -390,6 +391,88 @@ def ctl_vu_partout():
 
 
 ctl_vu_partout()
+
+print("\n=== CORN-18 · en latérale, la charge verticale agit dans l'axe du montant, à t_p + h/2 du béton (non conservatif, mineur) ===")
+
+
+def ctl_excentricite():
+    """Latéral neuf (RHS 50x30x3, t_p 10, d_h 50, b_p 150, e_x 100), q_h et q_v cumulées, q_v = 1 kN/m, N_Rd 4,5 kN (3,0 en
+    service) : P = 0,45 kN à y_P = 1100 + 50 + 75 = 1225 mm, N_v = 1 × 0,9 = 0,90 kN dans l'axe du tube, à 10 + 25 = 35 mm du
+    nez de dalle : M = 551,25 + 31,5 = 582,75 kN·mm ; Z = 5827,5 + 225 = 6052,5 N, F_t = 3026 N (avant 2869) ;
+    (3026/3000)^1,5 + (225/8000)^1,5 = 1,0131 + 0,0047 = 101,8 %.
+    La soudure, au plan des cordons (à h/2 = 25 mm) : M_x = 551,25 + 22,5 = 573,75 kN·mm sur deux cordons verticaux de
+    150 − 2·4 = 142 mm, a 4 : W = 2·4·142²/6 = 26885 mm³, A = 1136 mm² ; σ = 21,34 + 0,40, τ = 0,79 N/mm² ;
+    |f| = 4·√(21,74² + 0,79²) = 87,0 N/mm sur 392,4 : 22,2 % (21,3 sans le bras)."""
+    r = ET.verifier(cas(fix="laterale", charges={"cumul": True, "qv": 1.0}, anc={"NRd": 4.5}))
+    p, s = r["fixation"]["platine"], r["fixation"]["soudure"]
+    chk("latéral neuf, cumul, q_v 1 kN/m, N_Rd 4,5 : F_t = 2,87 → 3,03 kN, ancrages 95,6 → 101,8 %, « Conforme, attention » → « Non conforme »",
+        p["cas_charge"] == "1+2" and pres(p["M"], 582750.0) and pres(p["Ft"], 3026.25) and pres(taux(r, "ancrage"), 1.0179) and r["statut"] == "nok",
+        (p["cas_charge"], p["M"], p["Ft"], taux(r, "ancrage"), r["statut"]))
+    f = 4 * math.hypot(573750.0 / (8 * 142 ** 2 / 6) + 450 / 1136.0, 900 / 1136.0)
+    chk("la soudure reçoit N_v·h/2 : 21,3 → 22,2 %", pres(s["taux"], f / (100 * 9.81 / 10 * 4), 5e-3) and pres(f, 87.0, 2e-3), (s["taux"], f / 392.4))
+    r = ET.verifier(cas(fix="laterale", charges={"cumul": True}))
+    chk("latéral neuf en cumul : ancrages 47,8 → 49,1 %, platine 44,6 → 45,9 % (+ 2,9 %)", pres(taux(r, "ancrage"), 0.47813 + 0.45 * 35 / 100 / 2 / 6) and pres(taux(r, "platine"), 0.45867),
+        (taux(r, "ancrage"), taux(r, "platine")))
+    r = ET.verifier(cas(fix="laterale", montant="RHS 100x50x5", charges={"cumul": True, "categorie": "D", "qv": 1.0}, pl={"tp": 15.0}, anc={"NRd": 9.5, "ey": 110.0}))
+    chk("RHS 100x50x5, t_p 15, commerces, q_v 1 : + 5,1 % — ancrages 90,6 → 95,2 %, « attention »", pres(r["fixation"]["platine"]["Ft"], (0.9 * 1225 + 0.9 * 65) / 100 * 500 + 225)
+        and pres(taux(r, "ancrage"), 0.9521) and r["statut"] == "attention", (r["fixation"]["platine"]["Ft"], taux(r, "ancrage")))
+    r = ET.verifier(cas(fix="laterale"))
+    chk("sans cumul, sous q_h seule : rien ne bouge (47,8 et 44,6 %, soudure 21,3 %)", pres(taux(r, "ancrage"), 0.47813) and pres(taux(r, "platine"), 0.44642) and pres(taux(r, "soudure"), 0.21305),
+        (taux(r, "ancrage"), taux(r, "platine"), taux(r, "soudure")))
+
+
+def ctl_equilibre():
+    """La relation : le couple des ancrages équilibre TOUTES les charges par rapport au plan du béton, M = P·y_P + N_v·(t_p + h/2),
+    quels que soient le montant, l'épaisseur et q_v ; et plus de charge verticale ne soulage jamais une platine latérale.
+    À l'angle, P₂ agit au même bras : M_y = P₂·(t_p + h/2), qui tire une colonne, F_t = Z/2 + M_y/(2·e_y)."""
+    fautes, n_etats = [], 0
+    for post, h, b in (("RHS 50x30x3", 50.0, 30.0), ("RHS 100x50x5", 100.0, 50.0), ("CHS 48.3x3.2", 48.3, 48.3), ("Plat 80x15", 80.0, 15.0)):
+        for tp in (8.0, 15.0):
+            prec = 0.0
+            for qv in (0.0, 0.5, 1.0, 2.0):
+                r = ET.verifier(cas(fix="laterale", montant=post, charges={"cumul": True, "qv": qv}, pl={"tp": tp, "lp": 180.0}, anc={"ey": 120.0}))
+                p = r["fixation"]["platine"]
+                n_etats += 1
+                if not (pres(p["M"], 450.0 * 1225 + 900 * qv * (tp + h / 2)) and pres(p["Ft"], (p["M"] / 100 + 225) / 2) and p["Ft"] >= prec - 1e-9
+                        and pres(r["fixation"]["soudure"]["cas"]["params"]["zR"], h / 2)):
+                    fautes.append((post, tp, qv, p["M"], p["Ft"], prec))
+                prec = p["Ft"]
+    chk(f"M = P·y_P + N_v·(t_p + h/2) et la soudure à z = h/2 ({n_etats} états) ; F_t ne baisse jamais quand q_v augmente", n_etats == 32 and not fautes, fautes[:3])
+    a = {**FX.fixation_defaut()["ancrage"], "ex": 200.0, "ey": 140.0}
+    args = (1000.0 * 1275, 1000.0, 1000.0, 1000.0 * 1275, 60.0, {"bp": 250.0, "lp": 200.0, "tp": 10.0, "d_h": 50.0}, a, 4.0, ME.methode_defaut(), 235.0, "angle", None)
+    p0, p = FX.platine_laterale(*args), FX.platine_laterale(*args, 1000.0 * 60)
+    chk("montant d'angle, P₂ = 1 kN à 10 + 50 = 60 mm du béton : M_y = 60 kN·mm, F_t = 3,44 → 3,44 + 60/(2 × 140)·10³ = 3,65 kN (+ 6,2 %)",
+        pres(p0["Ft"], 3437.5) and pres(p["Ft"], 3437.5 + 60000 / 280.0) and pres(p["taux_platine"], p0["taux_platine"]) and pres(p["Fv"], p0["Fv"]), (p0["Ft"], p["Ft"]))
+
+
+def ctl_excentricite_ecrite():
+    """La fenêtre de calcul et la note écrivent M et M_y ; le bras m se cote jusqu'à la colonne voisine du montant (à quatre par
+    rangée, il était tracé jusqu'à la plus lointaine, avec la valeur de la plus proche)."""
+    r = ET.verifier(cas(fix="laterale", charges={"cumul": True}))
+    lignes, fausses = ecrites(r)
+    chk("en cumul : « M = P·y_P + N_v·(t_p + h/2) = 0,45 × 1225/10³ + 0,45 × (10 + 50/2)/10³ = 0,567 kN·m »",
+        not fausses and FO.rendre(lignes["M"]) == "M = P·y_P + N_v·(t_p + h/2) = 0,45 × 1225/10³ + 0,45 × (10 + 50/2)/10³ = 0,567 kN·m", (FO.rendre(lignes["M"]) if "M" in lignes else None, fausses))
+    r = ET.verifier(cas(fix="laterale", geometrie={"forme": "L"}, charges={"mode": "P", "P": 1.0}, anc={"VRd": 4.0}))
+    lignes, fausses = ecrites(r)
+    chk("à l'angle : M_y = P₂·(t_p + h/2) et F_t = Z/n + M_y/(2·e_y) écrits, chaque ligne ré-évaluée",
+        not fausses and "M_y = P₂·(t_p + h/2) = 1 × (10 + 50/2)/10³" in FO.rendre(lignes.get("M_y", lignes["Z"])) and "F_t = Z/n + M_y/(2·e_y)" in FO.rendre(lignes["F_t"]),
+        ([FO.rendre(s) for s in lignes.values()][:6], fausses))
+    r = ET.verifier(cas(fix="laterale", pl={"lp": 290.0}, anc={"n_par_rangee": 4, "ey": 80.0}))
+    m, longueurs = r["fixation"]["platine"]["m"], []
+    for cle, _, d in SC.vues(r):
+        for g in d.cotes if cle in ("platine", "pied") else []:
+            ext = next((x["lignes"] for x in g.get("enfants", []) if x.get("cls") == ["ext"]), None) if "calc" in g.get("cls", []) else None
+            if ext and cle == "platine" and ext[0][0][0] > 0:
+                longueurs.append(ext[1][0][0] - ext[0][0][0])                      # la vue de face : m court le long de l_p
+            elif ext and cle == "pied":
+                longueurs.append(ext[1][0][1] - ext[0][0][1])                      # la coupe horizontale
+    chk("quatre par rangée : la cote m se trace à sa valeur, jusqu'à la colonne voisine (avant : jusqu'à la dernière), sur les deux vues",
+        len(longueurs) == 2 and all(pres(x, m) for x in longueurs), (m, longueurs))
+
+
+ctl_excentricite()
+ctl_equilibre()
+ctl_excentricite_ecrite()
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

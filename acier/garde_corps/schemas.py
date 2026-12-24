@@ -1249,7 +1249,7 @@ def _platine_laterale(res: Dict, opt: Options) -> Dessin:
     if pl.get("z", 0) > 0:
         S.dim(dict(id="z", side="L", a=-ex / 2, b=ex / 2, o1=vs[0] if vs else 0.0, o2=vs[0] if vs else 0.0, sym="z", val=pl["z"], lvl=2, calc=True))
     if pl.get("m", 0) > 0 and vs:
-        S.dim(dict(id="m", side="B", a=wb / 2 + 0.8 * z, b=vs[-1], o1=-ex / 2, o2=-ex / 2, sym="m", val=pl["m"], lvl=2, calc=True))
+        S.dim(dict(id="m", side="B", a=wb / 2 + 0.8 * z, b=vs[n // 2], o1=-ex / 2, o2=-ex / 2, sym="m", val=pl["m"], lvl=2, calc=True))
     S.tag(wb / 2 + z + 0.4 * fs, bp / 2 - 0.4 * fs, dict(id="a", sym="a", val=a, lvl=1))
     _etendre(S, s, fs)
     _nom(S, "T", 0.0, f"Platine latérale {AF.saisie(lp)} × {AF.saisie(bp)} × {AF.saisie(tp)} · {2 * n} {pl.get('nom_ancrage') or 'chevilles'} · vue de face")
@@ -1445,7 +1445,7 @@ def _pied_lateral(res: Dict, opt: Options) -> Dessin:
     if n > 1:
         S.dim(dict(id="ey", side="L", a=xs[-2], b=xs[-1], o1=0.0, o2=0.0, sym="e_y", val=ey, lvl=2))
     if pl.get("m", 0) > 0:
-        S.dim(dict(id="m", side="R", a=b / 2 + 0.8 * z, b=xs[-1], o1=tp + 0.8 * d, o2=tp, sym="m", val=pl["m"], lvl=2, calc=True))
+        S.dim(dict(id="m", side="R", a=b / 2 + 0.8 * z, b=xs[n // 2], o1=tp + 0.8 * d, o2=tp, sym="m", val=pl["m"], lvl=2, calc=True))
     S.dim(dict(id="tp", side="T", a=0.0, b=tp, o1=-lp / 2, o2=-lp / 2, sym="t_p", val=tp, lvl=1, out="hi"))
     S.dim(dict(id="hp", side="T", a=tp, b=tp + hp, o1=-b / 2, o2=-b / 2, sym="h", val=hp, lvl=2))
     S.tag(tp + hp + 0.4 * fs, -b / 2 - 0.2 * fs, dict(id="b", sym="b", val=b, lvl=2))
