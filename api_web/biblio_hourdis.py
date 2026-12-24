@@ -270,7 +270,8 @@ def _termes(cat: Dict, p: Dict, v: Dict) -> List[Dict]:
         {"symbole": "M_Rd", "nom": "MOMENT RÉSISTANT DE CALCUL", "valeur": v["M_Rd"], "unite": "kN·m",
          "regle": f"par élément, ELU : M_Ed ≤ M_Rd (p. {p['page']})"},
         {"symbole": "V_Rd,c", "nom": "effort tranchant résistant de calcul", "valeur": v["V_Rd"], "unite": "kN",
-         "regle": f"par élément, ELU : V_Ed ≤ V_Rd,c (p. {p['page']}) ; avec couche collaborante : non publié"},
+         "regle": f"par élément, ELU, zone non fissurée : V_Ed ≤ V_Rd,c (p. {p['page']}) ; zone fissurée sous une charge concentrée "
+                  "(EN 1168 §4.3.3.2.2) : à demander au fabricant ; avec couche collaborante : non publié"},
     ]
     if v.get("M_Rd_chape") is not None:
         out.append({"symbole": "M_Rd", "nom": "avec couche collaborante", "valeur": v["M_Rd_chape"], "unite": "kN·m",

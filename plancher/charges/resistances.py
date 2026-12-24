@@ -165,6 +165,20 @@ def resistance_hourdis(h: Hourdis, gamma_G: float = 1.35, gamma_Q: float = 1.5) 
             "M_cr": h.M_cr, "p_loc_adm": h.p_loc_adm}
 
 
+# Le domaine de la V_Rd,c d'un catalogue (EN 1992-1-1 §6.2.2, repris par l'EN 1168 §4.3.3.2.2) : la zone NON fissurée, expression
+# (6.4). Là où une charge concentrée a fissuré l'élément en flexion vaut (6.2.a), qui demande la précontrainte — le fabricant ne la
+# publie pas. Deux rapports disent où V_Rd suffit encore : les plus petits des 53 variantes Ergon 2018 (sections relevées sur leurs
+# coupes, pertes de 25 %). Sous 0,54·M_Rd l'élément n'est pas fissuré ; sous 0,43·V_Rd l'expression (6.2.a) tient aussi.
+PART_M_FISSURE, PART_V_FISSURE = 0.54, 0.43
+
+
+def limites_fissuration(res_h: Dict) -> Tuple[float, float]:
+    """(M, V) au-delà desquels, ENSEMBLE sous une charge concentrée, la V_Rd,c du catalogue ne vaut plus (second audit,
+    24/12/2026, BOIS-03) : M_cr du fabricant s'il est saisi, 0,54·M_Rd sinon ; 0,43·V_Rd. ``res_h`` : ``resistance_hourdis``."""
+    M_cr = res_h["M_cr"]
+    return M_cr if M_cr is not None else PART_M_FISSURE * res_h["M_adm"], PART_V_FISSURE * res_h["V_adm"]
+
+
 # ---------------------------------------------------------------- effets locaux EN 1992-1-1
 def f_cd(fck: float, gamma_c: float = 1.5, alpha_cc: float = 1.0) -> float:
     return alpha_cc * fck / gamma_c

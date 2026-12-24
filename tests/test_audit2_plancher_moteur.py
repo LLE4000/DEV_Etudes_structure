@@ -346,6 +346,165 @@ essai("BOIS-20 · une charge sur filière et une charge directe se superposent (
       b20_melange)
 
 
+# ------------------------------------------------------------------ BOIS-03 · tranchant d'un hourdis en zone fissurée
+print("\n=== BOIS-03 · la V_Rd du catalogue ne vaut qu'en zone non fissurée : une ligne le dit sous une charge concentrée ===")
+TOLE = ((["appuis", 0, "repartiteur"], "plateau:Tôle acier S235 · 600 × 600 × 30"),)
+
+
+def b03_etats():
+    """SP 320-6 (g 4,12, M_Rd 233, V_Rd 173), L = 9 m, 1 kN/m² : w_Ed = (1,35 × 4,12 + 1,5) × 1,2 = 8,474 kN/m. Étançon de 95 kN en
+    x = 1,5 m : R_A = 95 × 7,5/9 = 79,17 kN. Sous la charge, M_Ed = 8,474 × 1,5 × 7,5/2 + 1,5 × 79,17 × 1,5 = 47,67 + 178,13 =
+    225,8 kN·m > 0,54 × 233 = 125,8 ; V_Ed = 8,474 × (4,5 − 1,5) + 1,5 × 79,17 = 25,42 + 118,75 = 144,2 kN > 0,43 × 173 = 74,4. La
+    résistance (6.2.a) n'y est que de 97 à 104 kN (pertes de 25 à 10 %) : 139 à 149 %. Même chose sur SP 400-7, 120 kN en x = 1,8 m."""
+    vus = {}
+    for type_, L, P, x in (("SP 320-6", "9", "95", "1,5"), ("SP 400-7", "10", "120", "1,8")):
+        e = note(*hourdis(L, type_), *etancon(P, x, "4,2", "300"), *TOLE)
+        r, p1 = calc(e), pages(e)[0]
+        zf = lignes(r, "zone_fissuree")
+        vus[type_] = ([v["objet"] for v in zf], round(r["taux_max"], 3), ecran(e), round(zf[0]["E"], 1) if zf else None,
+                      round(zf[0]["M_Ed"], 1) if zf else None, "À VÉRIFIER" in p1 and "CONFORME" not in p1 and "tranchant en zone fissurée non vérifié" in p1)
+    a, b = vus["SP 320-6"], vus["SP 400-7"]
+    return (a[0] == b[0] == ["H4"] and a[2][1] == b[2][1] == "À vérifier" and a[1] <= 1 and b[1] <= 1 and a[5] and b[5]
+            and pres(a[3], 144.2, 1e-3) and pres(a[4], 225.8, 1e-3)), vus
+
+
+essai("BOIS-03 · SP 320-6 (95 kN en x 1,5) et SP 400-7 (120 kN en x 1,8) : avant « Conforme, attention · 97 % », sans un mot → après « À "
+      "vérifier », à l'écran et dans la note", b03_etats)
+
+
+def b03_sans():
+    """Pas de ligne sous une charge répartie seule (charges présentes, ou un stock sur toute la portée), ni sous la même charge à
+    mi-portée : là, V_Ed = 1,5 × 41/2 = 30,8 kN < 74,4 ; ni quand l'élément n'est pas fissuré (85 kN à 0,30 m de l'appui :
+    M_Ed = 8,474 × 0,3 × 8,7/2 + 1,5 × 85 × 0,3 × 8,7/9 = 11,1 + 37,0 = 48,0 kN·m < 125,8), ni en dalle."""
+    vus = {}
+    for nom, plus in (("répartie", ((["plancher", "q_presentes"], "8,5"),)),
+                      ("stock", ((["charges", "+"], "surfacique"), (["charges", 0, "x0"], "0"), (["charges", 0, "lx"], "9"), (["charges", 0, "y0"], "3,6"),
+                                 (["charges", 0, "ly"], "1,2"), (["charges", 0, "q"], "7"))),
+                      ("mi-portée", etancon("41", "4,5", "4,2", "300") + TOLE), ("près de l'appui", etancon("85", "0,3", "4,2", "300") + TOLE)):
+        r = calc(note(*hourdis("9", "SP 320-6"), *plus))
+        vus[nom] = (round(r["taux_max"], 2), r["statut"], [v["objet"] for v in lignes(r, "zone_fissuree")])
+    d = calc(note((["plancher", "type"], "dalle"), (["plancher", "dalle", "As_inf"], "2000"), *etancon("60", "1,5", "4,8")))
+    return all(not v[2] and v[1] == "attention" and v[0] > 0.9 for v in vus.values()) and not d["a_verifier"], vus
+
+
+essai("BOIS-03 · même hourdis sous charge répartie seule, sous un stock sur toute la portée, à mi-portée, ou tout près de l'appui : pas de ligne",
+      b03_sans)
+
+
+def b03_bornes():
+    """Les deux limites, à leur valeur exacte : M_cr saisi remplace 0,54·M_Rd (225,8 kN·m sous la charge : une ligne avec M_cr = 225,
+    aucune avec 227) ; V_Ed > 0,43·V_Rd (144,2 kN : une ligne avec V_Rd = 335, 0,43 × 335 = 144,05 ; aucune avec 336, 144,5)."""
+    def nb_lignes(**k):
+        h = M.Hourdis(**{**dict(nom="H", L=9.0, n_elements=8, h=0.32, g=4.12, q_presentes=1.0, M_Rd=233.0, V_Rd=173.0, p_loc_adm=9.0), **k})
+        return len(lignes(V.verifier(h, [M.Empreinte("E", 1.5, 4.2, 0.3, 0.3, 95.0)]), "zone_fissuree"))
+    vus = [nb_lignes(M_cr=225.0), nb_lignes(M_cr=227.0), nb_lignes(V_Rd=335.0), nb_lignes(V_Rd=336.0), nb_lignes(M_Rd=418.0), nb_lignes(M_Rd=419.0)]
+    miroir = V.verifier(M.Hourdis(nom="H", L=9.0, n_elements=8, h=0.32, g=4.12, q_presentes=1.0, M_Rd=233.0, V_Rd=173.0, p_loc_adm=9.0),
+                        [M.Empreinte("E", 7.5, 4.2, 0.3, 0.3, 95.0)])
+    v = lignes(miroir, "zone_fissuree")
+    return vus == [1, 0, 1, 0, 1, 0] and len(v) == 1 and v[0]["cote"] == "B" and pres(v[0]["E"], 144.17, 1e-4), (vus, v)
+
+
+essai("BOIS-03 · bornes : M_cr saisi, ou 0,54·M_Rd ; 0,43·V_Rd ; et la symétrie (95 kN à 1,5 m de l'appui B : le même effort tranchant)", b03_bornes)
+
+
+def tranches(profil):
+    """Aire, largeur la plus faible de l'âme (mm) d'une section du catalogue : sa coupe, tranchée tous les 2 mm."""
+    def largeur(pol, y):
+        xs = sorted(x0 + (y - y0) * (x1 - x0) / (y1 - y0) for (x0, y0), (x1, y1) in zip(pol, pol[1:] + pol[:1]) if (y0 <= y) != (y1 <= y))
+        return sum(b - a for a, b in zip(xs[::2], xs[1::2]))
+    d, h = profil["dessin"], profil["h"]
+    ys = [i + 1.0 for i in range(0, h, 2)]
+    ws = {y: largeur(d["contour"], y) - sum(largeur(a, y) for a in d["alveoles"]) for y in ys}
+    return sum(ws.values()) * 2.0, min(w for y, w in ws.items() if 0.2 * h < y < 0.8 * h)
+
+
+def b03_oracle():
+    """L'oracle : EN 1992-1-1 (6.2.a) sur les 53 variantes Ergon 2018 (f_ck 55, torons de la désignation à 0,75·1 860 MPa, pertes de
+    25 %, d = h − 40 mm, largeur d'âme lue sur la coupe) : V = [max(0,12·k·(100·ρ_l·f_ck)^(1/3) ; 0,035·k^1,5·√f_ck) + 0,15·σ_cp]·b_w·d,
+    dans les sections où M_Ed > M_cr,d = W_inf·(P/A + P·e/W_inf + f_ctd). Tout état que l'écran dit conforme et où V_Ed dépasse cette
+    résistance porte la ligne ; aucun état sous charge répartie seule ne la porte ni ne la dépasse."""
+    from beton.hourdis import catalogue as K
+    aire = {12.5: 93.0, 9.3: 52.0, 15.2: 139.0}
+    cat = K.catalogue("ergon_2018")
+    fck, fctd = 55.0, 0.7 * 2.12 * math.log(1 + 63 / 10) / 1.5
+    n = faux = lignes_ = 0
+    manques = []
+    for p in cat["profils"]:
+        A, bw = tranches(p)
+        for v in p["variantes"]:
+            Ap, d = sum(k * aire[phi] for k, phi in K.torons(cat, v["nom"])), p["h"] - 40.0
+            P0 = Ap * 0.75 * 1860 * 0.75
+            scp, k_, rho = min(P0 / p["A"], 0.2 * fck / 1.5), min(2.0, 1 + math.sqrt(200 / d)), min(0.02, Ap / bw / d)
+            V62 = (max(0.12 * k_ * (100 * rho * fck) ** (1 / 3), 0.035 * k_ ** 1.5 * fck ** 0.5) + 0.15 * scp) * bw * d / 1e3
+            Mcr = p["W_inf"] * (P0 / p["A"] + P0 * (p["Ix"] / p["W_inf"] - 40) / p["W_inf"] + fctd) / 1e6
+            for elancement in (24, 32):
+                L = round(p["h"] / 1e3 * elancement, 1)
+                w = (1.35 * p["poids_kN_m2"] + 1.5) * 1.2
+                for x in (0.8, 1.2, 1.8, 2.6, 0.45 * L):
+                    # la charge qui mène l'élément à 98 % (flexion sous la charge ou tranchant à l'appui)
+                    P = min((0.98 * v["M_Rd"] - w * x * (L - x) / 2) / (1.5 * x * (L - x) / L), (0.98 * v["V_Rd"] - w * L / 2) / (1.5 * (L - x) / L))
+                    h = M.Hourdis(nom="H", L=L, n_elements=1, h=p["h"] / 1e3, g=p["poids_kN_m2"], q_presentes=1.0, M_Rd=float(v["M_Rd"]),
+                                  V_Rd=float(v["V_Rd"]), p_loc_adm=99.0)
+                    if P <= 0:
+                        continue
+                    r = V.verifier(h, [M.Empreinte("E", x, 0.6, 0.3, 0.3, P)])
+                    if r["statut"] == "nok":
+                        continue
+                    sections = [d / 1e3 + (x - d / 1e3) * j / 60 for j in range(61)]
+                    fissure = [y for y in sections if y > 0 and w * y * (L - y) / 2 + 1.5 * P * (L - x) / L * y > Mcr]
+                    mauvais = any(w * (L / 2 - y) + 1.5 * P * (L - x) / L > V62 for y in fissure)
+                    n, faux, lignes_ = n + 1, faux + mauvais, lignes_ + bool(r["a_verifier"])
+                    if mauvais and not r["a_verifier"]:
+                        manques.append((v["nom"], L, x, round(P)))
+                q = (0.98 * min(8 * v["M_Rd"] / L ** 2, 2 * v["V_Rd"] / L) / 1.2 - 1.35 * p["poids_kN_m2"]) / 1.5
+                if q > 0 and V.verifier(M.Hourdis(nom="H", L=L, n_elements=1, h=p["h"] / 1e3, g=p["poids_kN_m2"], q_presentes=q, M_Rd=float(v["M_Rd"]),
+                                                  V_Rd=float(v["V_Rd"])), [])["a_verifier"]:
+                    manques.append((v["nom"], L, "charge répartie seule"))
+    return not manques and faux > 100 and lignes_ < n, (n, faux, lignes_, manques[:4])
+
+
+essai("BOIS-03 · relation : 53 variantes × deux portées × cinq places — tout état dit conforme où V_Ed dépasse (6.2.a) dans une section "
+      "fissurée porte la ligne ; aucune sous charge répartie seule", b03_oracle)
+
+
+def b03_textes():
+    e = note(*hourdis("9", "SP 320-6"), *etancon("95", "1,5", "4,2", "300"), *TOLE)
+    s = W.resultat(e)
+    r_, v, p2 = nu(s["resultat"]), nu(s["volets"]), pages(e)[1]
+    from api_web import biblio_hourdis as BH
+    bib = nu(" ".join(str(x) for x in BH.rendre({"vue": "profil", "profil": "SP 320"}, "bib").values()))
+    dits = {"écran": "À vérifier — H4 : tranchant en zone fissurée non vérifié, V Rd,c à demander au fabricant." in r_ and "Où compléter" in r_
+            and "Zone fissurée H4 non vérifié V Ed = 144,17 kN" in r_,
+            "fenêtre": "V Ed (x) = V A − (γ G ·w G + γ Q ·w Q )·a = 156,88 − (1,35 × 4,94 + 1,5 × 1,20) × 1,5 = 144,17 kN" in v
+            and "V lim = 0,43·V Rd = 0,43 × 173,00 = 74,39 kN" in v and "M lim = 0,54·M Rd = 0,54 × 233,00 = 125,82 kN·m" in v,
+            "méthode": "La V_Rd du catalogue vaut en zone non fissurée" in p2 and "0,54·M_Rd" in p2 and "0,43·V_Rd" in p2,
+            "bibliothèque": "zone fissurée sous une charge concentrée" in bib}
+    return all(dits.values()), (dits, r_[:500], v[v.find("Zone fissurée · "):][:600])
+
+
+essai("BOIS-03 · l'écran (verdict, liste, fenêtre de H4 refaite à la main), la méthode et la bibliothèque des hourdis le disent", b03_textes)
+
+
+def b03_proposition():
+    """Une filière proposée, ou étoilée, ne laisse pas l'élément « à vérifier » quand une autre lève la réserve : SP 320-6, 110 kN en
+    x = 1,5 m (non conforme) ; et sous 95 kN, aucun plateau n'a l'étoile (il laisse H4 porter toute la charge en zone fissurée)."""
+    from plancher.charges import operations as OP
+    e = note(*hourdis("9", "SP 320-6"), *etancon("110", "1,5", "4,2", "300"), *TOLE)
+    cas = W._cas(e)
+    c = W._calculer(e, cas)
+    prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
+    OP.appliquer_proposition(cas, prop)
+    r = calc(e)
+    e2 = note(*hourdis("9", "SP 320-6"), *etancon("95", "1,5", "4,2", "300"), *TOLE)
+    lignes_sel = re.findall(r'<button class="pk-row([^"]*)"', W.selecteur(e2, "rep-0"))
+    return (prop["trouve"] and r["statut"] in ("ok", "attention") and not r["a_verifier"] and lignes_sel and not any("opt" in x for x in lignes_sel)
+            ), (prop.get("texte"), r["statut"], len(r["a_verifier"]), lignes_sel)
+
+
+essai("BOIS-03 · la proposition d'une filière lève la réserve ; l'étoile « le plus léger qui tient » n'est pas donnée à un choix qui la laisse",
+      b03_proposition)
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])

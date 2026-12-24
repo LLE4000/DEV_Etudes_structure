@@ -11,6 +11,7 @@ from typing import Dict, List, Tuple
 
 from acier import formats as FMT
 
+from . import resistances as RS
 from .parametres import DEFAUT
 
 _DECIMALE = re.compile(r"(= ?-?\d+)\.(\d+)")
@@ -77,8 +78,11 @@ SECTIONS: List[Dict] = [
          "flexion à mi-portée, où les joints ont toute la portée pour transmettre ; près de l'appui, le joint "
          "n'a que quelques dizaines de centimètres et l'annexe ne dit rien de l'effort tranchant : garder tout "
          "sur l'élément chargé est prudent.",
-         "M est cherché aux abscisses des charges, à mi-portée et sur une grille au pas L/60 — son maximum "
-         "tombe entre la charge et la mi-portée ; V aux deux appuis. Les résistances sont celles "
+         "M est cherché aux abscisses des charges et là où l'effort tranchant s'annule — son maximum "
+         "tombe entre la charge et la mi-portée ; V aux deux appuis. La V_Rd du catalogue vaut en zone non "
+         "fissurée (EN 1992-1-1 §6.2.2, EN 1168 §4.3.3.2.2) : sous une charge concentrée où M_Ed dépasse M_cr "
+         f"(sans M_cr : {FMT.nb(RS.PART_M_FISSURE)}·M_Rd) et V_Ed {FMT.nb(RS.PART_V_FISSURE)}·V_Rd, le tranchant est "
+         "« non vérifié », à demander au fabricant. Les résistances sont celles "
          "du catalogue, dans leur nature (calcul ou service) ; les valeurs « avec couche de compression » "
          "ne sont admises que si la chape est collaborante et a atteint la classe et l'épaisseur exigées par le "
          "fabricant — M et V séparément, une valeur non publiée restant nue —, sinon la chape ne compte "

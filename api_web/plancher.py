@@ -1067,7 +1067,8 @@ def _sec_hourdis(etat: Dict, cas: Dict) -> str:
           + L("pression locale", _num(["plancher", "hourdis", "p_loc_adm"], h["p_loc_adm"], "N/mm²"), "p<sub>adm</sub>",
               "Pression locale admissible sur la membrure, du fabricant ; vide : non renseignée.")
           + L("fissuration", _num(["plancher", "hourdis", "M_cr"], h["M_cr"], "kN·m"), "M<sub>cr</sub>",
-              "Moment de fissuration du fabricant : ligne d'information ; vide : non renseigné.")
+              "Moment de fissuration du fabricant : ligne d'information, et début de la zone fissurée ; vide : "
+              f"{C.nb(RS.PART_M_FISSURE)}·M<sub>Rd</sub>.")
           + '<div class="grp">Couche de compression</div>'
           + C.case(["plancher", "hourdis", "chape", "oui"], h["chape"]["oui"], "Couche de compression"))
     if h["chape"]["oui"]:
@@ -1418,8 +1419,8 @@ def arbre(etat: Dict, calc: Dict) -> str:
 
 
 # ------------------------------------------------------------------ le résultat : nombres et couleurs
-LIB_FAM = dict(OP.FAMILLES, fissuration="Fissuration")
-ORDRE_FAM = [f for f, _ in OP.FAMILLES] + ["fissuration"]
+LIB_FAM = dict(OP.FAMILLES_SITE, fissuration="Fissuration")
+ORDRE_FAM = [f for f, _ in OP.FAMILLES_SITE] + ["fissuration"]
 CHIFFRES = ("ok", "attention", "nok")
 ND = {"kN·m": 2, "kN": 2, "kN/m": 2, "kN·m/m": 2, "N/mm²": 2, "mm": 0, "mm²": 0, "mm²/m": 0, "m": 2, "kN/m²": 2, "MPa": 1, "kg": 1}
 TEXTES_SANS_TAUX = {"nok": "répartiteur exigé", "non_verifie": "non vérifié", "info": "information"}
@@ -1529,6 +1530,8 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
     if fam == "tranchant" and u == "kN":
         return (f"V<sub>Ed</sub> = max(V<sub>A</sub> ; V<sub>B</sub>) ≤ V<sub>{rd}</sub>", f"V<sub>Ed</sub> = {_r(E, u)}",
                 f"V<sub>{rd}</sub> = {wR(R, u)}")
+    if fam == "zone_fissuree":
+        return "V<sub>Ed</sub> ≤ V<sub>Rd,c</sub> (6.2.a)", f"V<sub>Ed</sub> = {_r(E, u)}", "V<sub>Rd,c</sub> : au fabricant"
     if fam == "flexion":
         return ("M = M<sub>w</sub> + max Σ M<sub>P</sub>/b<sub>m</sub> ≤ M<sub>adm</sub>", f"M = {_r(E, u)}", f"M<sub>adm</sub> = {wR(R, u)}")
     if fam == "tranchant":
@@ -1674,6 +1677,26 @@ def _hyps_communes(cas: Dict, calc: Dict) -> List[str]:
             f"L = {_d(L)} m" + (" (étais en place)" if L != pl.L else "") + f" · contraintes admissibles, charges de service"]
 
 
+def _groupe_zone_fissuree(pl, e: Dict, v: Dict, mp: List[Tuple[str, float, float, float]], rd: str) -> str:
+    """Le détail de la ligne « zone fissurée » d'un élément : sous la charge concentrée en x, M_Ed et V_Ed (celui du côté de
+    l'appui qui le donne), et les deux limites au-delà desquelles la V_Rd du catalogue ne vaut plus (``resistances``)."""
+    x, L, cote, gG, gQ = v["x"], pl.L, v["cote"], e["gamma_G"], e["gamma_Q"]
+    m_g = DF.moment_uniforme(e["w_g"], x, L)
+    m_q = DF.moment_uniforme(e["w_q"], x, L) + sum(DF.moment_ponctuel(P, xp, x, L) for _, xp, P, _ in mp)
+    a, V_app = (x, e["V_A"]) if cote == "A" else (L - x, e["V_B"])
+    entre = V_app - (gG * e["w_g"] + gQ * e["w_q"]) * a - v["E"]        # γ_Q·P des charges posées entre l'appui et la section
+    f_v = (f"V_{cote} − (γ_G·w_G + γ_Q·w_Q)·a" + (" − γ_Q·Σ P" if entre > 5e-3 else ""),
+           f"{_r(V_app)} − ({_d(gG)} × {_r(e['w_g'])} + {_d(gQ)} × {_r(e['w_q'])}) × {_d(a, 3)}" + (f" − {_r(entre)}" if entre > 5e-3 else ""))
+    pM, pV = _d(RS.PART_M_FISSURE), _d(RS.PART_V_FISSURE)
+    lim = (_fx("M_cr", "", "", _s(v["M_lim"], "kN·m")) if pl.M_cr is not None else
+           _fx("M_lim", f"{pM}·M_{rd}", f"{pM} × {_s(e['M_adm'])}", _r(v["M_lim"], "kN·m")))
+    return _groupe(f"Zone fissurée · sous la charge, x = {_d(x, 3)} m (a = {_d(a, 3)} m de l'appui {cote})", [
+        _fx("M_Ed(x)", "γ_G·M_G + γ_Q·M_Q", f"{_d(gG)} × {_r(m_g)} + {_d(gQ)} × {_r(m_q)}", _r(v["M_Ed"], "kN·m")), lim,
+        _fx("V_Ed(x)", *f_v, _r(v["E"], "kN")), _fx("V_lim", f"{pV}·V_{rd}", f"{pV} × {_s(e['V_adm'])}", _r(v["V_lim"], "kN"))],
+        f'<div class="hint">Les deux limites sont dépassées : l\'élément est fissuré sous la charge, la V<sub>{rd}</sub> du catalogue, donnée pour la '
+        'zone non fissurée, n\'y vaut plus (EN 1992-1-1 § 6.2.2, EN 1168 § 4.3.3.2.2).</div>')
+
+
 def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     """La fenêtre d'un élément de hourdis : ses charges, sa flexion et son tranchant, comme une note faite à la main —
     chaque grandeur est celle du moteur (verification._efforts_hourdis), chaque formule écrite avec ses valeurs."""
@@ -1682,7 +1705,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     nature = rh["nature"]
     rd = "Rd" if nature == "Rd" else "adm"
     gG, gQ, L, b, x = e["gamma_G"], e["gamma_Q"], pl.L, e["y1"] - e["y0"], e["x_M"]
-    vs = [v for v in res["verifications"] if v["objet"] == e["nom"] and v["famille"] in ("flexion", "tranchant", "fissuration")]
+    vs = [v for v in res["verifications"] if v["objet"] == e["nom"] and v["famille"] in ("flexion", "tranchant", "zone_fissuree", "fissuration")]
     t_max = max((v["taux"] for v in vs if v["statut"] in CHIFFRES), default=None)
     lignes = [_ligne_tab(v, nature, gQ, gov=v["taux"] == t_max and v["statut"] in CHIFFRES) for v in vs]
     # audit du 28/11/2026 (F13) : « γ_c » est le coefficient partiel du béton (1,5) ; le poids volumique de la chape est noté
@@ -1727,6 +1750,9 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
               + _groupe(f"Par mètre de largeur (b = {_d(b)} m)", par_m,
                         '<div class="hint">Les valeurs du fabricant et le calcul ci-dessus sont par élément ; divisées par la '
                         'largeur de l\'élément, elles se comparent à un calcul fait par mètre de plancher. Les taux ne changent pas.</div>'))
+    zf = next((v for v in vs if v["famille"] == "zone_fissuree"), None)
+    if zf:
+        detail += _groupe_zone_fissuree(pl, e, zf, mp, rd)
     fis = next((v for v in vs if v["famille"] == "fissuration"), None)
     if fis:
         # (lot DH, 16/12/2026 : le moment de service a SON maximum, à SA section — pas celle du maximum de calcul)
@@ -2032,7 +2058,7 @@ def _cle_famille(v: Dict):
 
 def _calcul_de(fam: str, v: Dict, calc: Dict) -> str:
     """La fenêtre qu'ouvre une ligne : l'élément (hourdis), la dalle, ou la famille."""
-    if fam in ("flexion", "tranchant", "fissuration"):
+    if fam in ("flexion", "tranchant", "zone_fissuree", "fissuration"):
         if calc["plancher"].type == "hourdis":
             el = next((e for e in calc["res"]["elements"] if e["nom"] == v["objet"]), None)
             return f"el-{el['index']}" if el else ""
@@ -2149,6 +2175,8 @@ OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — le
     ("résistance de flexion f absente","Section 3 : un autre répartiteur sous cet appui, ou section 5 une fiche de plateau avec sa résistance f."),
     ("Empreinte plus grande que le plateau", "Section 3 : un plateau plus grand que la semelle de l'appui."),
     ("même référence", "Section 3 : deux charges portent la même référence (fichier modifié à la main) : en retirer une."),
+    ("zone fissurée", "Section 2 « Hourdis » : M<sub>cr</sub> du fabricant ; ou section 3, la charge plus loin de l'appui ; ou section 4, "
+                      "une filière en travers."),
     ("enregistré ; pour", "Section 5 « Bibliothèque et fiches » : une nouvelle fiche de cet élément, f vide (la f<sub>y</sub> de son "
                           "épaisseur est lue dans la table), ou garder f s'il a été saisi à dessein."),
     # la variante « hors table » du même avis (etat.avis_f_enregistre : « … enregistré ; S235 laminé de 300 mm : le tableau
@@ -2447,6 +2475,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
         ref = _refs(etat, cas)[k]
         cur = _choix_repartiteur(cas, ref)
         chemin = ["appuis", k, "repartiteur"]
+        a_lui = lambda objet: objet.endswith(f" sous {ref}")  # noqa: E731
         opts = _options_selecteur(etat, cas, role)
         titre, sous, filtres, unite = (f"Répartiteur sous {C.esc(ref)}", "triés par masse · taux des éléments chargés et de l'effet local sous l'appui",
                                        "", "kg")
@@ -2454,6 +2483,7 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
         f = cas["filieres"][k]
         cur = f["nom"]
         chemin = ["filieres", k, "nom"]
+        a_lui = lambda objet: objet.startswith(f"{f['id']} · ")  # noqa: E731
         fams = tuple(familles) if familles else FAM_FIL
         opts = [o for o in _options_selecteur(etat, cas, role) if _famille_profil(o[0], dispo.get(o[0], {})) in fams]
         titre, unite = f"Filière {C.esc(f['id'])} · profilé", "kg/m"
@@ -2465,15 +2495,17 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
         ok = r.get("statut") in CHIFFRES and r.get("taux_max") is not None
         t, nok, els = _taux_cible(r, c2, ref=ref) if sorte == "rep" and ok else (_taux_cible(r, c2, fid=cas["filieres"][k]["id"]) if ok else (None, False, []))
         ok = ok and t is not None
-        niv = ("r" if nok else C.niveau(t)) if ok else "c"
+        # un choix qui laisse « à vérifier » l'élément qu'il charge (ou lui-même) ne « tient » pas : jamais l'étoile (24/12/2026)
+        reserve = ok and any(v["objet"] in els or a_lui(v["objet"]) for v in r["a_verifier"])
+        niv = ("r" if nok else "v" if reserve and C.niveau(t) != "r" else C.niveau(t)) if ok else "c"
         if not ok:
             textes.append("refusé" if r.get("statut") == "refus" else "—")
         g = r.get("gouverne") or {}
         prop2 = prop + (f" · charge {C.esc(', '.join(els))}" if els else "") + (
             f" · plancher entier {C.pc(C.pct(r['taux_max']))} % ({C.esc(g.get('famille', ''))} · {C.esc(_txt(g.get('objet', '')))})" if ok and g else
-            (f" · {C.esc(r.get('message', ''))}" if r.get("statut") == "refus" else ""))
+            (f" · {C.esc(r.get('message', ''))}" if r.get("statut") == "refus" else "")) + (" · à vérifier" if reserve else "")
         lignes.append({"nom": nom, "col": C.fr(masse, 1), "taux": C.pct(min(t, 9.99)) if ok else 0, "niveau": niv, "cur": val == cur,
-                       "opt": False, "prop": prop2, "_tient": ok and not nok and t <= 1.0})
+                       "opt": False, "prop": prop2, "_tient": ok and not nok and t <= 1.0 and not reserve})
     opt = next((li for li in lignes if li["_tient"]), None)
     if opt:
         opt["opt"] = True

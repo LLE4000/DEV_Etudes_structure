@@ -77,8 +77,7 @@ def legende(part_tranchant: float) -> str:
           f"tranchant {part_tranchant * 100:.0f} % sur l'élément chargé, le reste aux voisins qui reçoivent une part de "
           "l'annexe C, sinon 100 %")
     return LEGENDE.replace("tranchant 100 % sur l'élément chargé", p3)
-FAMILLES = [("flexion", "Flexion"), ("tranchant", "Tranchant"), ("local", "Local"), ("plateau", "Plateaux"),
-            ("filiere", "Filières"), ("joint", "Joints")]
+FAMILLES = OP.FAMILLES_SITE
 LEGENDE = ("Flexion et tranchant : efforts de calcul γG·G + γQ·Q contre les résistances de calcul du catalogue (nature Rd), "
            "ou efforts de service contre les valeurs admissibles (nature service) ; tranchant 100 % sur l'élément chargé.")
 NOTATIONS = ("M_Ed, V_Ed : efforts sollicitants · M_Rd, V_Rd : résistances · η : taux · E, R : effet et résistance d'une ligne · "
@@ -394,7 +393,8 @@ class Note:
         if nv:
             y -= 10
             d.box(M + 1, y - 0.5, 4.2, 4.2, fill=S.att)
-            objets = [ME.a_la_francaise(v["objet"]) + (f" (×{n})" if n > 1 else "") for v, n in _grouper(nv)]
+            objets = [("zone fissurée " if v["famille"] == "zone_fissuree" else "") + ME.a_la_francaise(v["objet"])
+                      + (f" (×{n})" if n > 1 else "") for v, n in _grouper(nv)]
             d.t(M + 9, y, d.fit(f"{len(nv)} ligne(s) non vérifiée(s) : paramètre à transcrire ou donnée absente — "
                                  + " ; ".join(objets), S.f_b, 6.8, W - 2 * M - 12), S.f_b, 6.8, S.ink)
         for a in C.avis:            # une fiche d'acier au f enregistré au-dessus de la table (etat.avis_materiau)
@@ -516,7 +516,7 @@ class Note:
         for v, n in _grouper([v for v in C.res.get("verifications", [])
                               if v["famille"] != "hypothese" and not (v["famille"] in ("flexion", "tranchant") and C.plancher.type == "hourdis")]):
             fam = {"flexion": "flexion", "tranchant": "tranchant", "local": "local", "plateau": "plateau", "filiere": "filière",
-                   "joint": "joint", "fissuration": "fissuration"}.get(v["famille"], v["famille"])
+                   "joint": "joint", "fissuration": "fissuration", "zone_fissuree": "zone fissurée"}.get(v["famille"], v["famille"])
             if n > 1:
                 fam += f" ×{n}"
             u = v.get("unite", "")

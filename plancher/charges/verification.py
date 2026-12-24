@@ -263,6 +263,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
     n = len(els)
     charges_el: Dict[int, List[Tuple[float, float, str]]] = {e.index: [] for e in els}     # (x, P, origine) flexion
     tranchant_el: Dict[int, List[Tuple[float, float]]] = {e.index: [] for e in els}
+    concentrees: Dict[int, set] = {e.index: set() for e in els}       # abscisses des charges concentrées (un stock n'en est pas une)
     joints: Dict[int, float] = {}         # joint j (entre j et j+1) : force transmise
     verifs, locaux = [], []
     n_partage = n_entier = 0              # P-3 : charges dont une part du tranchant est partie aux voisins, ou non
@@ -289,11 +290,16 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
             if p.part_tranchant_element < 1.0:
                 n_partage, n_entier = n_partage + partage, n_entier + (not partage)
             tranchant_el[i].append((pt["x"], Pi * ptr))
+            touches = {i}
             if ptr < 1.0:
                 reste = 1.0 - shares.get(i, 0.0)
                 for j, sh in shares.items():
                     if j != i and reste > 0:
                         tranchant_el[j].append((pt["x"], Pi * (1.0 - ptr) * sh / reste))
+                        touches.add(j)
+            if pt["P"] > 0.0 and pt.get("origine") not in repartis:
+                for j in touches:
+                    concentrees[j].add(pt["x"])
         # local : pression sur la membrure (P-5), à travers la chape s'il y en a une
         a_mm, b_mm = pt["a"] * 1e3, pt["b"] * 1e3
         if h.chape:
@@ -370,6 +376,20 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         verifs.append(_verif("tranchant", e.nom, V_max, res_h["V_adm"], tV,
                              res_h["methode"] + _texte_tranchant_p3(p.part_tranchant_element, n_partage, n_entier),
                              p, unite="kN", gamma_G=gG, gamma_Q=gQ, R_saisie=True))
+        # second audit (24/12/2026, BOIS-03) : V_Rd du catalogue vaut en zone NON fissurée. Sous une charge concentrée qui fissure
+        # l'élément (M_Ed > M_lim) là où l'effort tranchant compte encore (V_Ed > V_lim), il faut la valeur du fabricant
+        w_d, M_lim, V_lim = gG * w_g + gQ * w_q, *RS.limites_fissuration(res_h)
+        fissures = []
+        for x in sorted(concentrees[e.index]):
+            M_x = DF.moment_uniforme(w_d, x, h.L) + sum(DF.moment_ponctuel(gQ * P, xj, x, h.L) for xj, P in ch_e)
+            Va, Vb = DF.tranchants_au_droit(w_d, [(xj, gQ * P) for xj, P in tranchant_el[e.index]], x, h.L)
+            if M_x > M_lim and max(Va, -Vb) > V_lim:
+                fissures.append((max(Va, -Vb), x, M_x, "A" if Va >= -Vb else "B"))
+        if fissures:
+            V_x, x_f, M_x, cote = max(fissures)
+            verifs.append(_verif("zone_fissuree", e.nom, V_x, None, None, "tranchant en zone fissurée non vérifié, V_Rd,c à demander au "
+                                 "fabricant", p, statut=NON_VERIFIE, a_verifier=True, unite="kN", x=x_f, cote=cote, M_Ed=M_x, M_lim=M_lim,
+                                 V_lim=V_lim))
         if res_h["M_cr"] is not None and M_max > 0:
             verifs.append(_verif("fissuration", e.nom, M_ser, res_h["M_cr"], M_ser / res_h["M_cr"],
                                  "moment de SERVICE (coefficients 1) ≤ moment de fissuration du fabricant (information)", p,
@@ -719,12 +739,15 @@ def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupe
     refs de même x), de longueur croissante (``n_elements`` éléments) ;
     ``fabrique(nom, longueur, x, y, refs)`` construit une filière. Retient
     le premier candidat dont le système entier est ≤ 1 (P-14) et rend le
-    résultat complet, le pire taux du système et les taux qui ont monté."""
+    résultat complet, le pire taux du système et les taux qui ont monté.
+    Un candidat qui laisse un élément « à vérifier » (zone fissurée) n'est
+    rendu que si aucun autre ne lève cette réserve (24/12/2026)."""
     p = params
     avant = verifier(plancher, charges, repartiteurs, p)
     emp = {e.ref: e for e in _empreintes(charges, p)}
     larg = plancher.elements()[0].largeur
-    essais = []
+    essais, reserve = [], None
+    noms_el = {e.nom for e in plancher.elements()}
     for n_el in n_elements:
         longueur = n_el * larg
         for nom, EI, W in candidats:
@@ -742,10 +765,13 @@ def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupe
             res = verifier(plancher, charges, rep, p)
             essais.append({"profil": nom, "longueur": longueur, "taux_max": res["taux_max"], "statut": res["statut"]})
             if res["statut"] in (OK, ATTENTION):
-                return {"trouve": True, "filieres": fils, "repartiteurs": rep, "resultat": res,
-                        "taux_max": res["taux_max"], "gouverne": res["gouverne"],
-                        "taux_montes": _taux_montes(avant, res), "essais": essais, "avant": avant["taux_max"]}
-    return {"trouve": False, "essais": essais, "avant": avant["taux_max"]}
+                trouve = {"trouve": True, "filieres": fils, "repartiteurs": rep, "resultat": res,
+                          "taux_max": res["taux_max"], "gouverne": res["gouverne"],
+                          "taux_montes": _taux_montes(avant, res), "essais": essais, "avant": avant["taux_max"]}
+                if not any(v["objet"] in noms_el for v in res["a_verifier"]):
+                    return trouve
+                reserve = reserve or trouve
+    return reserve or {"trouve": False, "essais": essais, "avant": avant["taux_max"]}
 
 
 def _taux_montes(avant: Dict, apres: Dict) -> List[Dict]:

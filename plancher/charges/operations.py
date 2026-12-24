@@ -38,6 +38,8 @@ TYPES = {"hourdis": "Hourdis", "dalle": "Dalle BA", "predalle": "Prédalle"}
 ETATS_H = {"poses": "Posés", "clavetes": "Clavetés", "chapes": "Chapés"}
 FAMILLES = [("flexion", "Flexion"), ("tranchant", "Tranchant"), ("local", "Local"), ("plateau", "Plateaux"),
             ("filiere", "Filières"), ("joint", "Joints")]
+# les familles du site et de la note, dans leur ordre : celles de l'écran d'origine, et celles du second audit (24/12/2026)
+FAMILLES_SITE = FAMILLES[:2] + [("zone_fissuree", "Zone fissurée")] + FAMILLES[2:]
 RECTANGLE = "— rectangle b × h —"
 MATERIAUX = ["S235", "S355", "Bois C24", "Azobé", "OSB", "Autre"]
 # les aciers du menu : leur f_y se lit selon l'épaisseur (``fy_materiau``) — l'écran d'origine écrivait {"S235": 235.0,

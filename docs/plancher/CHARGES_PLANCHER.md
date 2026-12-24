@@ -91,7 +91,9 @@ concentrées × φ, part Q). **Résistances de calcul** (nature Rd) : M_Ed = γG
 propre à 1,5) ; **valeurs admissibles de service** : M_G + M_Q ≤ M_adm, coefficients 1 ; valeurs
 « avec chape » seulement si la chape est collaborante, la classe exigée atteinte et l'épaisseur exigée par le fabricant
 tenue (P-17, révisée le 11/11/2026 : M et V **séparément** — le catalogue Ergon ne publie que M_Rd avec chape, le
-moteur juge alors M_Rd avec chape et V_Rd nu, et l'hypothèse le dit). La ligne de fissuration
+moteur juge alors M_Rd avec chape et V_Rd nu, et l'hypothèse le dit). La V_Rd du catalogue vaut en zone non fissurée :
+là où une charge concentrée fissure l'élément, une ligne « zone fissurée » non vérifiée le dit et le cas est « À vérifier »
+(24/12/2026, § 13). La ligne de fissuration
 (M_cr) compare le moment de service à SON maximum — au zéro de l'effort tranchant de service (coefficients 1), pas au
 droit du maximum de calcul (lot DH, 16/12/2026 : sur l'exemple hourdis, M_G + M_Q lu en x_M passait de 39,0 à 38,9 kN·m
 quand le maximum de calcul devint exact ; c'était le moment de service d'une autre section). Membrure : pression P/(aire efficace
@@ -628,3 +630,20 @@ une charge posée directement, ou sur une filière dans le sens porteur (qui la 
 avant (`verification.par_filiere_en_travers`, que la fenêtre d'un élément emploie aussi). SP 200-6X, 34 kN sur une HEB 140
 de 3,6 m, parts 0,5 et 0,25 : H4 porte 12,2 → 14,9 kN, « 97 % » → 107 %. Cas gelé `hourdis_mrt_filiere` : l'élément le
 plus chargé sous la filière passe de 93 à 106 % (le taux du cas, 109 %, est celui de H2, hors de la filière : inchangé).
+
+**BOIS-03 · Tranchant d'un hourdis en zone fissurée : « non vérifié, à demander au fabricant » (EN 1992-1-1 §6.2.2, EN 1168
+§4.3.3.2.2).** Les 53 V_Rd,c du catalogue suivent la formule de la zone NON fissurée, (6.4). Une charge concentrée posée à
+1 ou 2 m d'un appui fissure l'élément avant ; là vaut (6.2.a), qui demande la précontrainte, que le fabricant ne publie
+pas : rien n'est calculé, une ligne `zone_fissuree` le dit et le cas est « À vérifier », jamais « Conforme » tout court.
+La règle, sous chaque charge concentrée (étançon, pied d'engin, file, réaction d'une filière ; pas un stock) :
+M_Ed(x) > M_cr du fabricant, ou 0,54·M_Rd s'il n'est pas saisi, **et** V_Ed(x) > 0,43·V_Rd (`resistances.limites_fissuration`).
+Ce sont les plus petits rapports M_cr,d/M_Rd et (6.2.a)/V_Rd des 53 variantes Ergon 2018, sections relevées sur leurs coupes,
+pertes de 25 %. La limite sur l'effort tranchant remplace la distance à l'appui (« entre d et 2,5 m environ ») : à 2,5 m un
+hourdis de 400 ou de 500 mm peut encore être en défaut, et sans elle la ligne sortait aussi là où (6.2.a) tient.
+Mesures : les 300 états de la contre-vérification (dits conformes de 55 à 100 %, charge à 0,6–2,5 m) — 30 en défaut avec 15 %
+de pertes, 54 avec 25 % : tous portent la ligne ; elle paraît sur 149 états, au lieu de 223 sans la limite sur V_Ed.
+200 états sous charge répartie seule : aucune ligne (V_Rd y est dans son domaine : pire rapport 0,95 sur 1 232 cas).
+SP 320-6, L 9 m, 95 kN en x 1,5 et SP 400-7, L 10 m, 120 kN en x 1,8 : « Conforme, attention · 97 % » → « À vérifier · 97 % ».
+Une filière proposée lève la réserve quand une autre le peut, et l'étoile du sélecteur ne va plus à un choix qui la laisse.
+La règle est écrite dans la méthode et dans la bibliothèque des hourdis. Cas gelés `hourdis_mrt_plateaux` et
+`hourdis_mrt_filiere` : deux lignes de plus (H2 et H7), aucun taux ne bouge.

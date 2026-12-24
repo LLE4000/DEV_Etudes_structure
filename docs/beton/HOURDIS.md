@@ -56,7 +56,7 @@ les siens (contrôlé par une mutation, § 8).
 | Non publié | Conséquence |
 |---|---|
 | **V_Rd,c avec couche collaborante** | Charges sur plancher juge le tranchant sur **V_Rd,c nu** (la plus faible des deux : P-17 révisée, § 6.1) ; la bibliothèque le dit dans la bande et dans « Pourquoi ? » |
-| moment de fissuration M_cr | la ligne « fissuration » de Charges sur plancher n'apparaît pas (information, P-11) |
+| moment de fissuration M_cr, précontrainte | la ligne « fissuration » de Charges sur plancher n'apparaît pas (information, P-11). La V_Rd,c publiée suit la formule de la zone NON fissurée (EN 1992-1-1 (6.4), EN 1168 §4.3.3.2.2) : sous une charge concentrée qui fissure l'élément, Charges sur plancher dit « tranchant en zone fissurée non vérifié » (24/12/2026, `docs/plancher/CHARGES_PLANCHER.md` § 13), et la bibliothèque l'écrit dans la règle de V_Rd,c |
 | pression locale admissible sur la membrure supérieure | la membrure est « non vérifiée » sous un répartiteur efficace, « répartiteur exigé » sinon (P-5) |
 | courbes de performance (charge utile admissible selon la portée, p. 21-22 et 29-35) | graphiques : non transcrits |
 
