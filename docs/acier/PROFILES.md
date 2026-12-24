@@ -273,7 +273,8 @@ contour de torsion d'une cornière borne l'arrondi r₂ à l'épaisseur (`famill
 90×90×5 : le contour se recoupait) ; A, I et W gardent le r₂ nominal.
 
 **L'effet.** Le SEUL I_t de 22 lignes change, seize de 0,2 à 4,6 %, six au cinquième chiffre ; rien d'autre. Les quinze profilés en I
-encadrés par deux énergies sont entre leurs bornes à 0,1 % près. Le tableau : `docs/validation/profiles_torsion_2026-12-24.md` ;
+encadrés par deux énergies sont entre leurs bornes à 0,1 % près ; M_cr d'un IPE 360 (cas L17a) : 221,09 kN·m pour 221,1 par
+LTBeamN (avant : 223,33). Le tableau : `docs/validation/profiles_torsion_2026-12-24.md` ;
 tenu par `tests/test_profiles_torsion.py` (le calcul à la main du HEB 160, aucun nœud sur une arête pour les 540 profilés ouverts,
 I_t à moins de 0,5 % quand le pas change de ± 3 %, l'outil refait le fichier à l'octet).
 

@@ -56,3 +56,9 @@ IPE 300 (19,7665 ; 19,7634 à 19,7637).
 
 HEB 160 par la formule fermée d'El Darwish et Johnston : 31,27 cm⁴ (le calcul est dans l'en-tête de la suite) ; les tableaux publiés
 donnent 31,2 à 31,3.
+
+## 4. Un logiciel extérieur : LTBeamN, cas L17a
+
+IPE 360 de 6 m, 23,1 kN/m sur la semelle haute, −103,95 kN·m au bout droit (`docs/validation/barres_cas_ltbeam_scia.md` § 7) :
+LTBeamN donne M_cr = 221,1 kN·m. Le solveur du site, avec les propriétés de son catalogue : 223,33 kN·m avant (+ 1,0 %, un écart
+resté « à expliquer »), 221,09 kN·m après. Gardé par `tests/test_barre_benchmarks.py`.
