@@ -233,7 +233,7 @@ COUVERTURE.update({
         ("compression seule", M_PB, dict(Mx_Ed=0, My_Ed=0, N_Ed=2000), "compression-seule"),
         ("torsion", M_PB, dict(T_Ed=5, Vx_Ed=20, Vy_Ed=30), "torsion"),
         ("torsion, les deux interactions sur deux tiges, bras de levier", M_PB,
-         dict(ancr="M20", t_g=12, N_Ed=0, Mx_Ed=30, My_Ed=10, T_Ed=30, Vx_Ed=40, Vy_Ed=10), "deux-tiges"),
+         dict(ancr="M20", t_g=12, N_Ed=-100, Mx_Ed=5, My_Ed=15, T_Ed=30, Vx_Ed=20, Vy_Ed=40), "deux-tiges"),
         ("appui direct", M_PB, dict(contact="Oui"), "appui-direct"),
         ("quatre rangées", M_PB, dict(n_ay=4, w_y=430, lp_u=600, N_Ed=100, Mx_Ed=150, My_Ed=0), "rangées-réparties"),
         ("arrachement, les deux côtés tendus, deux axes", M_PB, dict(N_Ed=-400, Mx_Ed=5, My_Ed=3, Vy_Ed=0), "deux-cotes"),
