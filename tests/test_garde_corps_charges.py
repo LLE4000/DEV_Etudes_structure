@@ -626,10 +626,12 @@ r8 = calcul(saisir(("charges/Q", "1"), ("methode/comb", "max")))
 txt8 = {s.nom: FO.rendre(s) for s in FO.lisse(r8)["subs"]}
 chk("neuf, Q = 1 kN « Séparées » : « V = q_h·L/2 + Q/2 = 0,5 kN » (la ligne valait 0,725) → « V = max(q_h·L/2 ; Q/2) » ; f de même (1,56 écrit pour 1,22 mm)",
     "max(" in txt8["V"] and txt8["V"].endswith("= 0,5 kN") and "max(" in txt8["f"] and txt8["f"].endswith("= 1,22 mm") and not lignes_fausses(r8)[0], (txt8["V"], txt8["f"]))
-r8p = calcul(saisir(("geometrie/forme", "L"), ("lisse/appuis", "continue"), ("charges/mode_P", True), ("geometrie/troncons/0/entraxes", "1000 ; 1000 ; 1000"),
-                    ("geometrie/troncons/1/entraxes", "950 ; 950")))
-chk("mode P, travées 3 × 1 000 puis 2 × 950 mm : q_h = P/s = 1/950 (la portée du tronçon qui gouverne) = 1 kN/m → 1/1 000, l'entraxe le plus grand",
-    any(s.nom == "q_h" and s.vals["s"][1] == 1000.0 for s in FO.lisse(r8p)["subs"]) and not lignes_fausses(r8p)[0], [FO.rendre(s) for s in FO.lisse(r8p)["subs"][:2]])
+# (la charge sur les travées les plus défavorables : 2 × 950 ne gouverne plus, 0,125 × 950² < 0,1167 × 1 000² ; 2 × 980, oui : 120 050 > 116 700)
+r8p = {k: calcul(saisir(("geometrie/forme", "L"), ("lisse/appuis", "continue"), ("charges/mode_P", True), ("geometrie/troncons/0/entraxes", "1000 ; 1000 ; 1000"),
+                        ("geometrie/troncons/1/entraxes", f"{k} ; {k}"))) for k in ("950", "980")}
+chk("mode P, travées 3 × 1 000 puis 2 × 950 mm (ou 2 × 980, qui gouvernent) : q_h = P/s = 1/950 (la portée du tronçon qui gouverne) = 1 kN/m → 1/1 000, l'entraxe le plus grand",
+    r8p["980"]["lisse"]["verif"]["L"] == 980.0 and all(any(s.nom == "q_h" and s.vals["s"][1] == 1000.0 for s in FO.lisse(r)["subs"]) and not lignes_fausses(r)[0] for r in r8p.values()),
+    [FO.rendre(s) for r in r8p.values() for s in FO.lisse(r)["subs"][:2]])
 r8c = calcul(saisir(("charges/cumul", True), ("charges/Q", "1")))
 t8c = {s.nom: FO.rendre(s) for s in FO.lisse(r8c)["subs"]}
 chk("q_h, Q et q_v cumulées : le cisaillement qui gouverne s'écrit (V_h, τ), avec son taux (avant : η_τ sans V ni τ)", "V_h" in t8c and "τ" in t8c and "A_v,y" in t8c["τ"], list(t8c))
