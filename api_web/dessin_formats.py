@@ -18,7 +18,6 @@ La mécanique vient du taux d'armature (dessin_taux, 07/11/2026), qui la portait
 fois, sa feuille de style avec elle (``STYLE`` : un dessin se pose aussi dans une vignette, une bibliothèque, un aperçu).
 
 Bibliothèque standard seule ; rien n'est calculé ici."""
-import math
 import re
 from html import escape
 from typing import Callable, Sequence, Tuple
@@ -85,17 +84,20 @@ def assez_grand(dessiner: Callable[[float], str], places: Sequence[Tuple[float, 
     """Le dessin ``dessiner(k)`` (``k`` multiplie la taille de ses textes), au plus petit ``k`` — depuis celui qu'on donne —
     où son plus petit texte fait ``PETIT`` px sur chaque place ; ``k_max`` borne la recherche : le dessin d'un cas extrême
     (dix cas de charge) garde alors ses textes plus petits à la tablette, où il s'agrandit."""
-    svg = dessiner(k)
-    avant = None                                                  # (k, taille) de l'essai d'avant : la pente (un texte plus gros élargit
-    for _ in range(10):                                           # aussi le dessin : deux fois plus gros, il ne se lit pas deux fois mieux)
+    svg, avant, vise = dessiner(k), None, 1.01 * PETIT
+    for _ in range(10):
         t = taille(svg, places)
         if t >= PETIT or k >= k_max:
             break
-        pente = 1.0
+        suivant = k * vise / t
         if avant is not None and t > avant[1]:
-            pente = min(1.0, max(0.2, math.log(t / avant[1]) / math.log(k / avant[0])))
+            # un texte plus gros élargit aussi le dessin (à peu près a + b·k) : la taille à l'écran est k / (a + b·k), son inverse une
+            # droite en 1/k — les deux derniers essais la donnent
+            pente = (1 / avant[1] - 1 / t) / (1 / avant[0] - 1 / k)
+            reste = 1 / vise - (1 / t - pente / k)
+            suivant = pente / reste if reste > 0 else k_max
         avant = (k, t)
-        k = min(k_max, k * max(1.03, (1.01 * PETIT / t) ** (1.0 / pente)))
+        k = min(k_max, max(1.03 * k, suivant))
         svg = dessiner(k)
     return svg
 
@@ -128,18 +130,20 @@ def deux(ident: str, titre: str, large: str, etroit: str, classe: str = "", attr
 FEUILLES = (PC, DEBOUT, ETROITES)                                 # les places des trois compositions, dans l'ordre de ``composer``
 
 
-def composer(ident: str, titre: str, dessiner: Callable[[str, float], str], feuilles=FEUILLES, k_max: float = 5.0, **mots) -> str:
+def composer(ident: str, titre: str, dessiner: Callable[[str, float], str], feuilles=FEUILLES, k_max: float = 5.0,
+             departs: Sequence[float] = (1.0, 1.0, 1.0), **mots) -> str:
     """Les trois compositions (PC, tablette debout, téléphone) d'un même dessin dont seuls les textes grossissent :
-    ``dessiner(identifiant, k)``. Un dessin où tout se lit déjà partout reste seul."""
-    large, debout, etroit = (assez_grand(lambda k, n=n: dessiner(f"{ident}{n}", k), places, k_max=k_max) for n, places in zip("lme", feuilles))
+    ``dessiner(identifiant, k)``. Un dessin où tout se lit déjà partout reste seul. ``departs`` : le premier ``k`` essayé pour chacune
+    (un dessin long à peindre — la carte du Générateur SAF — part près du but)."""
+    large, debout, etroit = (assez_grand(lambda k, n=n: dessiner(f"{ident}{n}", k), places, k0, k_max) for n, places, k0 in zip("lme", feuilles, departs))
     return deux(ident, titre, large, etroit, moyen="" if debout.replace(f"{ident}m", "") == large.replace(f"{ident}l", "") else debout, **mots)
 
 
-def barrer(placeur: PL.Placeur, points: Sequence[Tuple[float, float]], ep: float = 1.5) -> None:
+def barrer(placeur: PL.Placeur, points: Sequence[Tuple[float, float]], ep: float = 1.5, pas: float = 3.0) -> None:
     """Un TRAIT du dessin (une courbe, une cote, le bord d'une pièce) déclaré à la règle de place libre (``rdm.placement``) :
-    aucun texte ne se pose dessus. Un trait oblique s'y déclare par petits rectangles, le long de lui."""
+    aucun texte ne se pose dessus. Un trait oblique s'y déclare par petits rectangles, le long de lui (``pas`` : leur plus petit côté)."""
     for (xa, ya), (xb, yb) in zip(points, points[1:]):
-        n = max(1, int(min(abs(xb - xa), abs(yb - ya)) / 3.0) + 1)
+        n = max(1, int(min(abs(xb - xa), abs(yb - ya)) / pas) + 1)
         for i in range(n):
             x0, x1 = sorted((xa + (xb - xa) * i / n, xa + (xb - xa) * (i + 1) / n))
             y0, y1 = sorted((ya + (yb - ya) * i / n, ya + (yb - ya) * (i + 1) / n))

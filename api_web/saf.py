@@ -891,8 +891,10 @@ def resultat(etat: Dict) -> Dict:
         champ, mots = None, {"armatures": {"ef": ef, "fer": fer, "face": el["vue"]["face"]}}
     else:
         champ, mots = SR.champ(el, calc, s), {"legende": el["vue"]["carte"] != "aucune"}
-    # (lot DH, étape 5) le plan, ses trois compositions : au téléphone, ses textes faisaient 5 px (docs/site/DESSINS_ECRAN.md)
-    svg = DF.composer("saf", "Plan de la fondation", lambda ident, k: DS.plan(el, calc["modele"], champ, ident=ident, texte=k, **mots))
+    # (lot DH, étape 5) le plan, ses trois compositions : au téléphone, ses textes faisaient 5 px (docs/site/DESSINS_ECRAN.md) ; une carte
+    # est longue à peindre : chaque composition part près de la taille qu'il lui faut
+    svg = DF.composer("saf", "Plan de la fondation", lambda ident, k: DS.plan(el, calc["modele"], champ, ident=ident, texte=k, **mots),
+                      departs=(1.04, 1.46, 2.7))
     vues = [{"cle": "plan", "titre": "Plan", "court": "Plan", "entete": SR.entete(el, calc, s), "echelle": False, "svg": svg}]
     # (le résumé de la note et sa pastille : le sol ET les armatures de chaque fondation)
     synth_note = [synthese_note(f, calc if i == etat["actif"] else calculer(f), x) for i, (f, x) in enumerate(zip(etat["fondations"], synth))]

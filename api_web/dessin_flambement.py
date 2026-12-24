@@ -546,13 +546,13 @@ def courbes(ident: str, r: Dict, etroit: bool = False) -> str:
     g.append(_txt(X(min(1.25, lmax)) + 8, Y(1 / 1.25 ** 2) - 8, "Euler 1/λ̄²", 16, ancre="start", couleur=MUET))
     utilisees = {a["courbe"]: cle for cle, a in axes.items()}
     lab, P = [], PL.Placeur(C.largeur_ecran)                      # (la règle de place libre : le nom d'un point hors des courbes)
-    DF.barrer(P, [(X(a), Y(b)) for a, b in pts])
+    DF.barrer(P, [(X(a), Y(b)) for a, b in pts], pas=8.0)
     for nom, alpha in NO.ALPHA.items():
         pts = []
         for i in range(0, int(lmax / 0.02) + 1):
             lb = 0.02 * i
             pts.append((lb, NO.phi_chi(lb, alpha)[1]))
-        DF.barrer(P, [(X(a), Y(b)) for a, b in pts[::4]])
+        DF.barrer(P, [(X(a), Y(b)) for a, b in pts[::4]], pas=8.0)
         cle = utilisees.get(nom)
         coul = COUL_AXE[cle] if cle else GRIS
         lw = 3.0 if cle else 1.3
