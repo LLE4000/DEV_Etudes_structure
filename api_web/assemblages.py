@@ -1306,7 +1306,8 @@ def resume_note(etat: Dict, bilans: List[Dict]) -> Dict:
     cfg = pour(_cfg(el), b["R"])
     t = b["taux"] if niv == "r" else max((x["taux"] for x in bilans if x["taux"] is not None), default=None)
     if b["taux"] is None:                         # rien n'est calculé pour lui : aucune vérification ne le gouverne
-        return {"taux": t if t is None else taux(t), "niveau": niv, "statut": b["statut"], "gouvernant": f"{_repere(el, i)} · {cfg.court}"}
+        return {"taux": t if t is None else taux(t), "niveau": niv, "statut": b["statut"],
+                "gouvernant": f"{_repere(el, i)} · {cfg.court}" if len(bilans) > 1 else ""}
     g = b["R"].gov
     cause = _cause_geometrie(b["R"])
     if cause is not None:

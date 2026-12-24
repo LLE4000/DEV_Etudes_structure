@@ -61,6 +61,11 @@
    "date": "2026-12-18",
    "raison": "constat de relecture du 18/12/2026 : le refus d'une gorge sous 1 mm ne nomme plus l'écran Streamlit ; même refus, même borne",
    "ecarts": ["gorge nulle refusée : messages changé"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "second audit du 23/12/2026, CROI-02 : une note a le niveau du pire de ses cas (C.pire_niveau) ; un cas ajouté à côté d'un cas sans pièce ne rend plus la note « Conforme », elle dit « Pièce à choisir » et nomme le cas à compléter",
+   "ecarts": ["cas ajouté, configuration C5 : verdict, taux 67.8 → None", "cas ajouté, configuration C5 : verdict, niveau 'p' → 'c'", "cas ajouté, configuration C5 : verdict, statut 'Conforme' → 'Pièce à choisir'"]
   }
  ],
  "cas": [
@@ -1287,10 +1292,10 @@
    "photo": {
     "messages": [null, null, null],
     "resume": {
-     "taux": 67.8,
-     "niveau": "p",
-     "statut": "Conforme",
-     "gouvernant": "S1 · semelle sup. ext., gauche, bout libre",
+     "taux": null,
+     "niveau": "c",
+     "statut": "Pièce à choisir",
+     "gouvernant": "S1",
      "phrase": "Platine d'about de profilé C5 · IPE 200 · platine 15 · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · EC3 directionnelle · S235"
     },
     "statut": "",

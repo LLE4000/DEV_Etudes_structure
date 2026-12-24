@@ -986,8 +986,8 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     if niv != "r":
         t = max((x for x in map(_taux, resultats) if x is not None), default=None)
     g = resultats[i].get("gouverne") or {}
-    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
-            "gouvernant": f"{etat['cas'][i]['nom']} · {g.get('famille', '').capitalize()} · {_txt(g.get('objet', ''))}".rstrip(" ·")}
+    gouv = f"{etat['cas'][i]['nom']} · {g.get('famille', '').capitalize()} · {_txt(g.get('objet', ''))}".rstrip(" ·")
+    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": gouv if g or len(resultats) > 1 else ""}
 
 
 def elements(etat: Dict, resultats: List[Dict]) -> str:
