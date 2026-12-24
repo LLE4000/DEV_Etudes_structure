@@ -783,9 +783,9 @@ def page_sol(el: Dict, calc: Dict, s: Dict, F: Dict, style: Planche) -> Dict:
                                   f"{'≥' if ctl['distance_ok'] else '<'} {_s(g['dmin'])} m"
                                   + ("." if ctl["distance_ok"] else " — sous le minimum."), "etat": "ok" if ctl["distance_ok"] else "att"})
     if m["plots"]:
-        bon = ctl["plots_ok"]
-        verdicts.append({"texte": "Les plots sont dans la dalle, ne se chevauchent pas, et chaque surface d'appui est sur son plot." if bon
-                         else "Un plot sort de la dalle, en chevauche un autre, ou ne porte pas toute sa surface d'appui.", "etat": "ok" if bon else "ko"})
+        fautes = SR.fautes_de_pose(el, calc)[0]             # (la faute elle-même, comme la carte et l'export)
+        verdicts.append({"texte": SS.phrase(" ; ".join(fautes)) + "." if fautes else "Les plots sont dans la dalle, ne se chevauchent pas, et chaque "
+                         "surface d'appui est sur son plot.", "etat": "ko" if fautes else "ok"})
     items += [("k", i) for i in range(len(verdicts))]
     verifs.append({"titre": "σ moyen, équilibre, contrôles", "items": items, "verdicts": verdicts})
     sec["verifs"] = verifs

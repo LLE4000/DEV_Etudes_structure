@@ -815,8 +815,10 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
     d'armatures, le plus défavorable des deux — une hauteur de béton insuffisante, un effort tranchant qui ne passe pas,
     un treillis sous le minimum la rendent non conforme ; ce que le module ne peut pas conclure (V à d illisible, renforts
     serrés, béton hors du moteur Dalles) la rend « À vérifier », jamais « Conforme » — de même un k repris d'une note de sol
-    avec une RÉSERVE (« À compléter » : k surestimé ; un ordre de grandeur — audit du 28/11/2026, SAF-E10 et SAFSOL-02). Sans
-    réaction (le poids propre seul) ou sans calcul : le sol seul."""
+    avec une RÉSERVE (« À compléter » : k surestimé ; un ordre de grandeur — audit du 28/11/2026, SAF-E10 et SAFSOL-02). Et la POSE
+    (``SR.fautes_de_pose`` ; audit du 24/12/2026, GRUE-05) : un plot qui sort, en chevauche un autre ou ne porte pas son appui la
+    rend « Non conforme », avant le taux, qui reste celui du calcul ; un appui trop près du bord, « À vérifier ». Sans réaction (le
+    poids propre seul) ou sans calcul : le sol seul."""
     if s["niveau"] in ("x", "n") or s.get("r_vue") is None:
         return s
     fer = armatures(el, calc)
@@ -832,22 +834,31 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
     reserves = SS.reserves_sol(el)
     if reserves and out["niveau"] in ("p", "f"):
         out = dict(out, niveau="v", phrase=f"k repris avec une réserve : {reserves[0]}")
+    graves, alertes = SR.fautes_de_pose(el, calc)
+    if graves:
+        out = dict(out, niveau="r", phrase=graves[0])
+    elif alertes and out["niveau"] in ("p", "f"):
+        out = dict(out, niveau="v", phrase=alertes[0])
     return out
 
 
 def resume_note(etat: Dict, synth: List[Dict]) -> Dict:
     """Le résumé de la NOTE : sa fondation la plus chargée face à la limite. Une fondation sans réaction (le poids propre
     seul) n'a pas de taux : la note est alors « Données incomplètes », jamais « Conforme » ; un calcul impossible passe
-    devant tout."""
+    devant tout. Une fondation « Non conforme » l'est quel que soit son taux (une faute de pose à 56 % de la limite du sol —
+    audit du 24/12/2026, CROI-05) : le taux écrit reste le sien."""
     def nom(i):
         return etat["fondations"][i].get("nom") or "Fondation"
     for niv in ("x", "n"):
         i = next((i for i, s in enumerate(synth) if s["niveau"] == niv), None)
         if i is not None:
             return {"taux": None, "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": f"{nom(i)} · {synth[i]['phrase']}"}
-    t, i = max(((s["taux"], -i) for i, s in enumerate(synth)))     # à taux égal, la première de la note
-    i = -i
-    niv = C.niveau(t)
+    def premiere(rangs):                                           # la plus chargée ; à taux égal, la première de la note
+        return max(rangs, key=lambda j: (synth[j]["taux"], -j))
+    rouges = [i for i, s in enumerate(synth) if s["niveau"] == "r"]
+    i = premiere(rouges or range(len(synth)))
+    t = synth[i]["taux"]
+    niv = "r" if rouges else C.niveau(t)
     j = next((j for j, s in enumerate(synth) if s["niveau"] == "v"), None)
     if niv in ("p", "f") and j is not None:                        # (une bande « à vérifier » : jamais « Conforme »)
         return {"taux": C.pct(t), "niveau": "v", "statut": C.STATUTS["v"][1], "gouvernant": f"{nom(j)} · {synth[j]['phrase']}"}
@@ -904,25 +915,12 @@ def resultat(etat: Dict) -> Dict:
 def controles_export(el: Dict, calc: Dict) -> Tuple[List[str], List[str]]:
     """(ce qui EMPÊCHE l'export, ce qui l'accompagne d'un avertissement) — cahier des charges § 8."""
     m = calc["modele"]
-    ctl = m["controles"]
-    bloque, avertit = [], []
-    if not all(ctl["plaques_dedans"]):
-        bloque.append("une surface d'appui sort de la dalle")
-    if m["plots"] and not ctl["plots_ok"]:
-        if not all(ctl["plots_dedans"]):
-            bloque.append("un plot sort de la dalle")
-        if not ctl["plots_separes"]:
-            bloque.append("deux plots se chevauchent")
-        if not all(ctl["plots_couvrent"]):
-            bloque.append("une surface d'appui sort de son plot")
+    bloque, avertit = SR.fautes_de_pose(el, calc)
     if not m["cas"]:
         # (quatre zéros saisis ne sont pas « aucun jeu » — audit du 28/11/2026, SAF-E14)
         bloque.append("les réactions saisies sont toutes nulles" if m["jeux"] else "aucun jeu de réactions complet")
     if not PR.k_scia(el):
         bloque.append("aucun k coché « SCIA »")
-    if all(ctl["plaques_dedans"]) and not ctl["distance_ok"]:
-        avertit.append(f"une plaque est à {C.ecart(ctl['distance'], el['grue']['dmin'], 2, 2)} m du bord, sous la distance mini de "
-                       f"{C.saisie(el['grue']['dmin'], 2)} m")
     return bloque, avertit
 
 

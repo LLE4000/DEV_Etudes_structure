@@ -591,3 +591,16 @@ bord de la dalle, un contour à bords obliques, des plots coulés en place.**
   258 et 311 → 199 et 205 (198).
 - *Ce qui reste* : un plot dont le bord tombe entre deux lignes de la grille est maillé à une demi-maille près : m au nu varie de
   ± 15 % entre 0,20 et 0,10 m (moins de 3 % quand les bords suivent la grille). M(s) et V à d des bandes, eux, ne changent pas.
+
+**Une faute de pose n'est jamais « Conforme » (GRUE-05 et CROI-05)**
+
+- La carte CONTRÔLES disait « Non conforme » (un appui déborde de son plot, deux plots se chevauchent), l'export était refusé, mais le
+  résumé et la garde du PDF disaient « Conforme ». Une seule liste désormais (`saf_resultat.controles_de_pose`), lue par la carte,
+  l'export, le résumé, la garde et la page Sol de la note : une faute grave (un plot sort, en chevauche un autre, ne porte pas toute sa
+  surface d'appui) rend la fondation « Non conforme » avec sa phrase, avant le taux ; un appui sous la distance mini, « À vérifier »
+  (l'export reste possible, avec son avertissement). Le taux écrit reste celui du calcul : rien n'est inventé. Un k non coché « SCIA »
+  bloque l'export sans rien dire de la dalle : il n'entre pas dans le résumé.
+- `saf.resume_note` relisait le niveau sur le seul taux : une fondation « Non conforme » à 56 % y redevenait « Conforme ». Le niveau de
+  chaque fondation est gardé.
+- *Effet* : platine 0,80 sur plot 0,60 : « Conforme » 56 % → « Non conforme » 56 % ; appui 0,50 sur plot coulé 0,40 : 50 % ; un appui à
+  0,35 m du bord pour 0,50 m : « Conforme » → « À vérifier ».

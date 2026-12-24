@@ -803,8 +803,8 @@ MUTATIONS = [
      '''                lignes.append([x["nom"], _detail_w(f, x, r), f"{_plage_courte(x['k_bas'] * 2, x['k_haut'] * 2)} MN/m³"])''',
      "la page reprise du sol qui ne dit plus les k de son écran"),
     ("saf.py", '''        if len(nom) > PR.NOM_MAX:''', '''        if len(nom) > 10 ** 6:''', "un nom trop long coupé en silence au lieu d'être refusé"),
-    ("saf_resultat.py", '''        rows += C.ligne_verif(nom, texte, None, niv, calcul="s1", etat_txt=mot)''',
-     '''        rows += C.ligne_verif(nom, texte, None, niv, etat_txt=mot)''', "une ligne de contrôle qui n'ouvre plus son détail"),
+    ("saf_resultat.py", '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, calcul="s1", etat_txt=mot)''',
+     '''        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, etat_txt=mot)''', "une ligne de contrôle qui n'ouvre plus son détail"),
     ("saf.py", '''legende=el["vue"]["carte"] != "aucune")''', '''legende=False)''', "la place de la légende perdue quand le calcul est impossible"),
     ("dessin_saf.py", '''            (x1, y1), (x2, y2) = (x2, y2), (x1, y1)
         ux, uy''', '''            pass

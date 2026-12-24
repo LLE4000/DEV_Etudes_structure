@@ -393,7 +393,71 @@ def grue_18():
         all(max(f) / min(f) < 1.03 for f in fins), fins)
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18}
+# ------------------------------------------------------------------ GRUE-05 (et CROI-05) : une faute de pose
+def note_textes(e):
+    """Tous les textes des planches de la note PDF (sans la dessiner)."""
+    def lire(x):
+        if isinstance(x, str):
+            yield x
+        elif isinstance(x, dict):
+            for v in x.values():
+                yield from lire(v)
+        elif isinstance(x, (list, tuple)):
+            for v in x:
+                yield from lire(v)
+    return " ".join(" ".join(lire(NS.sections(e))).replace(C.NBSP, " ").split())
+
+
+def grue_05():
+    """Une fondation dont un contrôle de pose est « Non conforme » n'est jamais « Conforme » — ni au résumé, ni sur la garde de la note.
+    Son taux reste celui du calcul (56 %) : rien n'est inventé. À la main : une platine de 0,80 m sur un plot de 0,60 m déborde de
+    0,10 m de chaque côté ; des plots de 6,50 m sous des pieds à 6,00 m se recouvrent de 0,50 m."""
+    pref = (["grue", "plots", "type"], "prefabrique")
+    r1 = (350, 440, 440, 350)
+    etats = {
+        "platine 0,80 sur plot 0,60 (56 %)": (etat(r1, [(["limite"], "1,5"), (["grue", "rect", "a"], "0,8"), (["grue", "rect", "b"], "0,8"), pref, (["grue", "plots", "a"], "0,6"),
+                                                        (["grue", "plots", "b"], "0,6")]), "Non conforme", "une surface d'appui sort de son plot"),
+        "appui 0,50 sur plot coulé 0,40 (50 %)": (etat((120,) * 4, [(["grue", "plots", "type"], "coule"), (["grue", "plots", "a"], "0,4"), (["grue", "plots", "b"], "0,4")]), "Non conforme",
+                                                  "une surface d'appui sort de son plot"),
+        "plots de 2,50 m, châssis de 2,40 m": (etat(r1, [(["limite"], "1,5"), (["grue", "a"], "2,4"), (["grue", "b"], "2,4"), (["dalle", "h"], "1"), pref]), "Non conforme", "deux plots se chevauchent"),
+        "appui à 0,35 m du bord, mini 0,50 m": (etat(r1, [(["limite"], "1,5"), (["dalle", "Lx"], "7,2"), (["dalle", "Ly"], "7,2")]), "À vérifier", "une plaque est à 0,35 m du bord, sous la distance mini de 0,50 m"),
+    }
+    for nom, (e, mot, phrase) in etats.items():
+        s, el, calc, _, _ = lu(e)
+        bloque, avertit = M.controles_export(el, calc)
+        taux_calcul = max(M.SR.synthese(el, calc)["taux"], M.armatures(el, calc)["taux"])
+        V.vider_cache()
+        chk(f"{nom} : résumé et garde de la note « {mot} » (étaient « Conforme »), avec la phrase de l'export",
+            s["statut"] == NS._pastille(e)[0] == mot and phrase in s["gouvernant"] and phrase in bloque + avertit, (s, bloque, avertit))
+        if mot == "Non conforme" and "%" in nom:
+            chk(f"… le taux écrit reste celui du calcul ({s['taux']} %), rien d'inventé ; la page Sol de la note dit la faute elle-même",
+                s["taux"] == C.pct(taux_calcul) and (phrase[0].upper() + phrase[1:] + ".") in note_textes(e), (s["taux"], taux_calcul))
+    s, el, calc, _, _ = lu(etats["appui à 0,35 m du bord, mini 0,50 m"][0])
+    chk("la carte CONTRÔLES dit « À vérifier » avec un appui trop près du bord (son titre disait « Conforme »)", "Contrôles À vérifier" in txt(s["html"]), txt(s["html"])[:900])
+    # la relation générale : chaque faute de pose, une à une, retire « Conforme » ; un k non coché, qui ne dit rien de la dalle, non
+    e = etat(r1, [(["limite"], "1,5"), pref, (["grue", "plots", "a"], "1,5"), (["grue", "plots", "b"], "1,5")])
+    ok = lu(e)[0]["statut"]
+    faux = {}
+    controles = PR.modele(M._f(e))["controles"]
+    for cle, v in (("plots_couvrent", [True, True, False, True]), ("plots_separes", False), ("plots_dedans", [False, True, True, True])):
+        calc = M.calculer(M._f(e))
+        el = M._f(e)
+        m = dict(calc["modele"], controles=dict(controles, **{cle: v, "plots_ok": False}))
+        faux[cle] = M.synthese_note(el, dict(calc, modele=m), M.SR.synthese(el, calc))["niveau"]
+    V.vider_cache()
+    chk("témoin « Conforme » ; chaque contrôle de plot faux, un à un, donne « Non conforme »", ok == "Conforme" and set(faux.values()) == {"r"}, (ok, faux))
+    e = etat(r1, [(["limite"], "1,5")] + [(["sol", "k", str(i), "scia"], False) for i in range(len(M._f(M.nouvel_etat())["sol"]["k"]))])
+    s, el, calc, _, _ = lu(e)
+    chk("aucun k coché « SCIA » : l'export est refusé, le résumé reste celui du calcul", M.controles_export(el, calc)[0] == ["aucun k coché « SCIA »"] and s["statut"] == "Conforme", s)
+    # deux fondations : la faute de pose passe devant un taux plus fort (resume_note relisait le seul taux)
+    e = etat(r1, [(["limite"], "1")])
+    e["fondations"].append(dict(M._f(etats["platine 0,80 sur plot 0,60 (56 %)"][0]), nom="F2"))
+    s = M.resultat(M.normaliser(e))["resume"]
+    V.vider_cache()
+    chk("deux fondations, F1 conforme et plus chargée, F2 mal posée : « Non conforme », F2 nommée", s["statut"] == "Non conforme" and s["gouvernant"].startswith("F2"), s)
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
@@ -418,6 +482,9 @@ MUTATIONS = [
      "la moyenne au nœud mélange la dalle et le plot"),
     ("GRUE-18", "saf/fondation_grue/efforts.py", "        cy[jc, np.abs(X - X[ic]) <= MOYENNE + 1e-9] = True\n        cx[np.abs(Y - Y[jc]) <= MOYENNE + 1e-9, ic] = True\n", "        pass\n",
      "la fenêtre de 0,50 m passe le coin"),
+    ("GRUE-05", "api_web/saf.py", '        out = dict(out, niveau="r", phrase=graves[0])', "        pass", "une faute de pose grave oubliée au résumé"),
+    ("GRUE-05", "api_web/saf.py", '        out = dict(out, niveau="v", phrase=alertes[0])', "        pass", "un appui trop près du bord oublié au résumé"),
+    ("GRUE-05", "api_web/saf.py", '    niv = "r" if rouges else C.niveau(t)', "    niv = C.niveau(t)", "le résumé de la note relu sur le seul taux"),
 ]
 
 

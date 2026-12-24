@@ -33,6 +33,7 @@ CARTES = (("sigma", "Contrainte"), ("w", "Tassement"), ("armatures", "Armatures"
 MOMENT_UNITE = ("kN·m/m", 1.0, 1)
 CLASSES = {"p": "ok", "f": "warn", "r": "nok", "n": "inc", "x": "nok"}
 ETATS = {"ok": "Conforme", "warn": "Conforme", "nok": "Non conforme", "inc": "Données incomplètes"}
+CONTROLES = {"ok": "Conforme", "warn": "À vérifier", "nok": "Non conforme"}          # (la carte CONTRÔLES : sans taux)
 ENVELOPPE_CAS, ENVELOPPE_K = "Enveloppe des cas", "Enveloppe des k"
 # ce que la méthode ne vérifie pas (§ 11) : la ligne grise sous les cartes (les armatures y ajoutent les leurs)
 NON_VERIFIES = ("la fissuration", "les efforts horizontaux et les moments aux pieds de la grue", "la torsion",
@@ -216,29 +217,41 @@ def _etat_ligne(bon: bool, grave: bool = True) -> Tuple[str, str]:
     return ("r", "Non conforme") if grave else ("v", "À vérifier")
 
 
-def _controles(el: Dict, calc: Dict, s: Dict) -> Tuple[str, str]:
-    """(les lignes de la carte CONTRÔLES, la classe de la carte) : appuis dans la dalle, distance au bord, plots."""
+def controles_de_pose(el: Dict, calc: Dict) -> List[Dict]:
+    """Les contrôles de POSE des appuis et des plots, UNE liste (audit du 24/12/2026, GRUE-05) que lisent la carte CONTRÔLES,
+    l'export (``saf.controles_export`` : une faute grave le bloque, une autre l'avertit), le résumé et la garde de la note
+    (``saf.synthese_note`` : jamais « Conforme » avec une faute) et la page Sol de la note : [{"nom" et "texte" (la ligne de la
+    carte, HTML), "phrase" (la faute, en mots), "bon", "grave"}]."""
     m = calc["modele"]
     ctl, g = m["controles"], el["grue"]
-    rows, pire = "", "ok"
-
-    def ligne(nom, texte, bon, grave=True):
-        nonlocal rows, pire
-        niv, mot = _etat_ligne(bon, grave)
-        if not bon:
-            pire = "nok" if grave or pire == "nok" else "warn"
-        rows += C.ligne_verif(nom, texte, None, niv, calcul="s1", etat_txt=mot)
     dedans = all(ctl["plaques_dedans"])
-    ligne("Appuis dans la dalle", "" if dedans else "une surface d'appui sort", dedans)
+    out = [("Appuis dans la dalle", "une surface d'appui sort", "une surface d'appui sort de la dalle", dedans, True)]
     if dedans:
         # (la distance, calculée, comparée au minimum SAISI : les décimales qui l'en départagent — jamais « 0,50 m < 0,50 m »)
-        ligne("Distance au bord", f"{C.ecart(ctl['distance'], g['dmin'], 2, 2)}{N}m {'≥' if ctl['distance_ok'] else '&lt;'} "
-                                  f"{C.saisie(g['dmin'], 2)}{N}m",
-              ctl["distance_ok"], grave=False)
+        d = C.ecart(ctl["distance"], g["dmin"], 2, 2)
+        out.append(("Distance au bord", f"{d}{N}m {'≥' if ctl['distance_ok'] else '&lt;'} {C.saisie(g['dmin'], 2)}{N}m",
+                    f"une plaque est à {d} m du bord, sous la distance mini de {C.saisie(g['dmin'], 2)} m", ctl["distance_ok"], False))
     if m["plots"]:
-        ligne("Plots dans la dalle", "" if all(ctl["plots_dedans"]) else "un plot sort", all(ctl["plots_dedans"]))
-        ligne("Plots séparés", "" if ctl["plots_separes"] else "deux plots se chevauchent", ctl["plots_separes"])
-        ligne("Appuis sur leur plot", "" if all(ctl["plots_couvrent"]) else "une surface d'appui déborde", all(ctl["plots_couvrent"]))
+        out += [("Plots dans la dalle", "un plot sort", "un plot sort de la dalle", all(ctl["plots_dedans"]), True),
+                ("Plots séparés", "deux plots se chevauchent", "deux plots se chevauchent", ctl["plots_separes"], True),
+                ("Appuis sur leur plot", "une surface d'appui déborde", "une surface d'appui sort de son plot", all(ctl["plots_couvrent"]), True)]
+    return [{"nom": n, "texte": "" if bon and grave else t, "phrase": p, "bon": bool(bon), "grave": grave} for n, t, p, bon, grave in out]
+
+
+def fautes_de_pose(el: Dict, calc: Dict) -> Tuple[List[str], List[str]]:
+    """(les fautes graves, les alertes) des contrôles de pose, en mots."""
+    c = [x for x in controles_de_pose(el, calc) if not x["bon"]]
+    return [x["phrase"] for x in c if x["grave"]], [x["phrase"] for x in c if not x["grave"]]
+
+
+def _controles(el: Dict, calc: Dict, s: Dict) -> Tuple[str, str]:
+    """(les lignes de la carte CONTRÔLES, la classe de la carte) : appuis dans la dalle, distance au bord, plots."""
+    rows, pire = "", "ok"
+    for c in controles_de_pose(el, calc):
+        niv, mot = _etat_ligne(c["bon"], c["grave"])
+        if not c["bon"]:
+            pire = "nok" if c["grave"] or pire == "nok" else "warn"
+        rows += C.ligne_verif(c["nom"], c["texte"], None, niv, calcul="s1", etat_txt=mot)
     return rows, pire
 
 
@@ -423,11 +436,11 @@ def colonne(el: Dict, calc: Dict, s: Dict, carte_armatures: str = "", non_verifi
     ctl_rows, ctl_cls = _controles(el, calc, s)
     if s.get("r_vue") is None:
         rows = C.ligne_verif("Calcul", C.esc(s["phrase"]), None, "r", etat_txt="impossible")
-        blocs = E.bloc(0, "Sol", "nok", "Calcul impossible", "", rows, theme=True) + E.bloc(2, "Contrôles", ctl_cls, ETATS[ctl_cls], "", ctl_rows, theme=True, calcul="s1")
+        blocs = E.bloc(0, "Sol", "nok", "Calcul impossible", "", rows, theme=True) + E.bloc(2, "Contrôles", ctl_cls, CONTROLES[ctl_cls], "", ctl_rows, theme=True, calcul="s1")
         return (f'<div class="pbody">{tete}<div class="et-blocs">{blocs}</div>{C.aide(non_verifies(el, calc, non_verifies_extra))}'
                 f'{_boutons(el, calc, joindre=False)}</div>', _fenetre_controles(el, calc, s))
     blocs = (_carte_sol(el, calc, s) + _carte_equilibre(el, calc, s)
-             + E.bloc(2, "Contrôles", ctl_cls, ETATS[ctl_cls], "", ctl_rows, theme=True, calcul="s1") + carte_armatures)
+             + E.bloc(2, "Contrôles", ctl_cls, CONTROLES[ctl_cls], "", ctl_rows, theme=True, calcul="s1") + carte_armatures)
     html = (f'<div class="pbody">{tete}<div class="et-blocs">{blocs}</div>{C.aide(non_verifies(el, calc, non_verifies_extra))}'
             f'{_proposer(el, calc, s)}{_boutons(el, calc)}</div>')
     volets = _fenetre_k(el, calc, s) + _fenetre_controles(el, calc, s) + ("" if s["pp"] else _fenetre_positions(el, calc, s))
