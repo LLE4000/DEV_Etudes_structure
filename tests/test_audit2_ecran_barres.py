@@ -232,7 +232,7 @@ def torsion_els():
         caches += t is not None and els["statut"] == r["ame"]["statut"] == RE.OK and t["statut"] == RE.NOK
         T = v["ame"].get("torsion")
         juste = (T is None and v["ame"] is r["ame"]) if t is None else (
-            T["verification"] is t and v["ame"]["verifications"] == [t] + r["ame"]["verifications"]
+            T is not None and T["verification"] is t and v["ame"]["verifications"] == [t] + r["ame"]["verifications"]
             and v["statut"] == RE.pire_statut([els["statut"], r["ame"]["statut"], t["statut"]])
             and R.taux_barre(v) >= max(els["taux_max"] or 0.0, t["taux"]) - 1e-12
             and len({f["cle"] for f in v["ame"]["calcul"]}) == len(v["ame"]["calcul"]))
