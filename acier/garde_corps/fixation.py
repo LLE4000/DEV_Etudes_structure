@@ -485,7 +485,8 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
     out.update(_resistances(anc, meth, gF, Ft, Fv))
     deduc = 0.8 * a_cordon * S2 if jonction == "angle" else 0.0
     out["deduc"] = deduc
-    _flexion_platine(out, Z, ey / 2 - b_post / 2 - deduc, nt, bp, (bp - ex) / 2, tp, lim,
+    # (CORN-18) à un angle, la platine fléchit du côté de l'ancrage le plus tendu : n_t·F_t, qui vaut Z sans M_y
+    _flexion_platine(out, nt * Ft, ey / 2 - b_post / 2 - deduc, nt, bp, (bp - ex) / 2, tp, lim,
                      (lambda t: limites(meth, fy_de(t))) if fy_de else None)
     return _conclure(out, lim)
 

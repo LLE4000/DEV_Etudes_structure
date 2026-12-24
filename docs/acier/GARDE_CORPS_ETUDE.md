@@ -148,7 +148,8 @@ prime (décision écrite ici).
   F_t = Z/n, F_v = V/(2n) + M_z·r_max/Σr². Platine : bande en console du nu du montant à la
   colonne d'ancrages, m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; Σ min(2πm ; 4m + 1,25e)),
   σ_p = 6·Z·m/(b_eff·t_p²). Refus : n impair (les colonnes vont par paires, une de chaque côté
-  du montant), colonne dans le montant (e_y ≤ b + d_0), rangée hors de la platine.
+  du montant), colonne dans le montant (e_y ≤ b + d_0), rangée hors de la platine. Depuis le second audit : N_v et P₂ agissent
+  dans l'axe du montant, à t_p + h/2 du béton, et F_t = Z/2 quel que soit n (`GARDE_CORPS.md`, § 2 et § 13).
 - Pas de béton sous la platine ni de modes de ruine du béton d'ancrage (module Pied de poteau).
 
 ### 2.5 Statuts

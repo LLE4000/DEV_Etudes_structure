@@ -165,7 +165,7 @@ F_t = Z/2 (les deux colonnes voisines du montant ; à quatre par rangée, les de
 comptent qu'au cisaillement, § 13), F_v = V/(2n) ; un montant d'angle ajoute la torsion M_z·r/Σr² à F_v
 et P₂·(t_p + h/2)/(2·e_y) à F_t.
 Platine en console du nu du montant à la colonne d'ancrages : m = e_y/2 − b/2 − 0,8·a·√2,
-b_eff sur b_p (deux motifs, ceux des deux colonnes), σ_p, t_req.
+b_eff sur b_p (deux motifs, ceux des deux colonnes), M_p = 2·F_t·m (= Z·m sans P₂), σ_p, t_req.
 Refus explicites : chevilles par paires (une colonne de chaque côté du montant), colonnes qui
 tombent dans le montant, rangées hors de la platine.
 
@@ -623,7 +623,9 @@ ci-dessous).
 11. **Ce qui reste au registre des textes de dessin** (corpus complet du 23/12/2026) : 93 entrées, un seul lieu : l'indice
     z de f_z, dans « |f| = √(f_x² + f_y² + f_z²) » du bloc SOUDURE (page 1, ou 3), passe sous la barre du radical de la
     ligne suivante (« σ_c = √… ») — deux lignes à radical trop serrées dans la colonne ; pas un texte de dessin (« hors
-    plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides.
+    plan ») ; à l'étape 5, avec les textes de dessin agrandis. Les trois autres registres sont vides. Corrigé le 24/12/2026 (§ 13
+    déplaçait ces lignes, et une note de plus tombait dans ce cas) : un cinquième de ligne sous |f| (`note.formules`), plus aucun
+    indice caché ; les 93 entrées sortent du registre par leur outil, sur le corpus complet.
 
 ## 13 · Second audit du 23/12/2026 — la platine et ses ancrages
 
@@ -640,7 +642,7 @@ recalcul à la main et sa relation générale dans `tests/test_garde_corps_ancra
 | **Trois ou quatre par rangée sur la dalle** (CORN-16, non conservatif) : partage égal Z/n sur une platine qui plie | F_t = Z/n_t, n_t les ancrages au droit du montant, sinon les plus proches de lui. EN 1992-4 §6.2.1 : le partage linéaire demande une platine rigide | 150 × 260 × 8, quatre à 70 mm, N_Rd 3 : 83 → 212 % ; trois à 100 mm, N_Rd 3,8 : 87 → 421 % ; commerces, quatre à 110 mm, N_Rd 5 : 87 → 231 % |
 | **Le levier d'une platine arrachée** (CORN-17, non conservatif) : consoles au mur | par côté F = N_t/2 et Q = F·(m²/2 − r)/(e·m + e²/3 + r) ≥ 0, r = E·b_p·t_p³/(24·k·e), k = 100 kN/mm par cheville ; F_t = Z/n + Q/2. EN 1993-1-8 §6.2.4 et Tab. 6.2 | murale C5, 150 × 250 × 6, e_y 200, N_Rd 2 : « Conforme » 68 % → 225 % (F_t 0,90 → 2,29 kN) ; platine neuve : F_t + 17 % |
 | **Le levier sous un moment** (CORN-17) : il n'était ni compté ni dit | « Platine souple … t_p ≥ … » quand m²/2 > 3·r, avec l'épaisseur qui l'écarte ; à l'écran et sous les ancrages dans la note | 150 × 250 × 8, e_y 200 : rien → « t_p ≥ 13 mm » |
-| **Le bras de la charge verticale en latérale** (CORN-18, non conservatif) : le cisaillement agit dans l'axe du montant, pas dans le plan du béton ; ce moment manquait | N_v·(t_p + h/2) au moment des ancrages et de la platine, N_v·h/2 à celui des cordons (z_R = h/2) ; même statique pour P₂ à un angle : P₂·(t_p + h/2)/(2·e_y) sur l'ancrage le plus tendu | latéral neuf en cumul : ancrages 47,8 → 49,1 %, platine 44,6 → 45,9 % ; q_v 1 kN/m, N_Rd 4,5 : 95,6 → 101,8 % ; angle en mode P, RHS 100×60×5 : F_t + 6,2 % |
+| **Le bras de la charge verticale en latérale** (CORN-18, non conservatif) : le cisaillement agit dans l'axe du montant, pas dans le plan du béton ; ce moment manquait | N_v·(t_p + h/2) au moment des ancrages et de la platine, N_v·h/2 à celui des cordons (z_R = h/2) ; même statique pour P₂ à un angle : P₂·(t_p + h/2)/(2·e_y) sur l'ancrage le plus tendu, et la platine fléchit sous lui (M_p = 2·F_t·m) | latéral neuf en cumul : ancrages 47,8 → 49,1 %, platine 44,6 → 45,9 % ; q_v 1 kN/m, N_Rd 4,5 : 95,6 → 101,8 % ; angle en mode P, RHS 100×60×5 : F_t + 6,2 %, platine 37,4 → 39,7 % |
 | **Le taux d'un autre montant** (CORN-10) : « Ancrages » et « Platine » lisaient un seul résultat, celui du plus fort des deux taux ; quand ils gouvernent à deux montants, l'un des deux était trop bas | deux résultats, `ancrage` et `flexion`, chacun avec son montant, son cas et ses efforts (`etat._garder_platine` ; au même taux, la platine garde le cas de ses ancrages) ; la fenêtre de calcul et la note nomment les deux montants | L latérale, commerces, N_Rd 15, V_Rd 4 : ancrages 57,4 % (M2) → 72,9 % (M5, l'angle) ; L, P = 1 kN : 14,3 → 35,8 % ; verdict inchangé |
 | **Le cisaillement seul** (CORN-12) : quand il gouverne les ancrages, son taux s'affichait sans la ligne qui le donne | η_v = F_v/V_Rd (F_v,Rd pour un boulon) écrit avec η_t et l'interaction, dès que F_v > 0. EN 1992-4 §7.2.2 ; EN 1993-1-8 Tab. 3.4 | console de 60 mm, q_v 2 kN/m, V_Rd 3 : « 23 % — 0,13 ≤ 1,00 » → « Cisaillement 0,45 ≤ 2,0 kN », 22,5 % ; aucun taux ne change |
 | **Le trou d'une cheville** (CORN-14, non conservatif) : 14 mm quel que soit le nom saisi | d₀ tiré du diamètre écrit dans le nom (M8 à M36) : d + 2 mm (EN 1992-4 tableau 6.1), jamais moins que le jeu normal de la bibliothèque ; sans diamètre lisible, M12 et 14 mm. Les pinces, les trous qui mordent le cordon et les dessins le lisent (`fixation.percage`) ; « trou de 14 mm » s'écrit à côté du nom, à l'écran et dans la note | « cheville M16 », pince de 17 mm : acceptée → refusée (17 < 21,6 mm) ; M20 : < 26,4 mm ; M12 inchangé |

@@ -549,6 +549,7 @@ class Note:
             if lib:
                 self.etiquette(d, fr, lib)
             courte = False                                  # la ligne d'avant tient dans la demi-colonne
+            empiles = False                                 # elle a des indices SOUS un exposant (« √(f_x² + f_y² + f_z²) »), qui descendent plus bas
             for sub in subs:
                 parts, res = FO.morceaux(sub)
                 if ecrire_taux is not None and sub.nd == -1 and sub.res is not None and math.isfinite(sub.res):
@@ -561,6 +562,9 @@ class Note:
                 cote = tient and courte and sub.nom in a_cote
                 if cote:
                     fr.down(-size * 1.38)
+                if empiles and any(r"\sqrt" in t for t in txt):
+                    fr.down(size * 0.2)                     # en Eurocode, la barre de √ de σ_c passait sur les indices de |f|
+                empiles = any(r"\sqrt" in t and "}^{" in t for t in txt)
                 RI.formule_calee(d, fr, txt, r_txt, ms, size, ms_res=ms_res, indent=indent + (fr.w / 2 if cote else 0.0), retrait=10, lead=1.38, min_size=4.8,
                                  cale="droite" if col_res is not None else "suite")
                 courte = tient and not cote

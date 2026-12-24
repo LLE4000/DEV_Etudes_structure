@@ -425,7 +425,8 @@ def ctl_excentricite():
 def ctl_equilibre():
     """La relation : le couple des ancrages équilibre TOUTES les charges par rapport au plan du béton, M = P·y_P + N_v·(t_p + h/2),
     quels que soient le montant, l'épaisseur et q_v ; et plus de charge verticale ne soulage jamais une platine latérale.
-    À l'angle, P₂ agit au même bras : M_y = P₂·(t_p + h/2), qui tire une colonne, F_t = Z/2 + M_y/(2·e_y)."""
+    À l'angle, P₂ agit au même bras : M_y = P₂·(t_p + h/2), qui tire une colonne, F_t = Z/2 + M_y/(2·e_y) ; la platine fléchit de ce
+    côté, sous le même ancrage : M_p = 2·F_t·m."""
     fautes, n_etats = [], 0
     for post, h, b in (("RHS 50x30x3", 50.0, 30.0), ("RHS 100x50x5", 100.0, 50.0), ("CHS 48.3x3.2", 48.3, 48.3), ("Plat 80x15", 80.0, 15.0)):
         for tp in (8.0, 15.0):
@@ -442,8 +443,9 @@ def ctl_equilibre():
     a = {**FX.fixation_defaut()["ancrage"], "ex": 200.0, "ey": 140.0}
     args = (1000.0 * 1275, 1000.0, 1000.0, 1000.0 * 1275, 60.0, {"bp": 250.0, "lp": 200.0, "tp": 10.0, "d_h": 50.0}, a, 4.0, ME.methode_defaut(), 235.0, "angle", None)
     p0, p = FX.platine_laterale(*args), FX.platine_laterale(*args, 1000.0 * 60)
-    chk("montant d'angle, P₂ = 1 kN à 10 + 50 = 60 mm du béton : M_y = 60 kN·mm, F_t = 3,44 → 3,44 + 60/(2 × 140)·10³ = 3,65 kN (+ 6,2 %)",
-        pres(p0["Ft"], 3437.5) and pres(p["Ft"], 3437.5 + 60000 / 280.0) and pres(p["taux_platine"], p0["taux_platine"]) and pres(p["Fv"], p0["Fv"]), (p0["Ft"], p["Ft"]))
+    chk("montant d'angle, P₂ = 1 kN à 10 + 50 = 60 mm du béton : M_y = 60 kN·mm, F_t = 3,44 → 3,44 + 60/(2 × 140)·10³ = 3,65 kN, la platine 37,4 → 39,7 % (+ 6,2 %)",
+        pres(p0["Ft"], 3437.5) and pres(p["Ft"], 3437.5 + 60000 / 280.0) and pres(p0["taux_platine"], 0.3737) and pres(p["Mp"], 2 * p["Ft"] * p["m"])
+        and pres(p["taux_platine"], 0.3737 * p["Ft"] / 3437.5) and pres(p["Fv"], p0["Fv"]), (p0["Ft"], p["Ft"], p0["taux_platine"], p["taux_platine"]))
 
 
 def ctl_excentricite_ecrite():
@@ -455,9 +457,9 @@ def ctl_excentricite_ecrite():
         not fausses and FO.rendre(lignes["M"]) == "M = P·y_P + N_v·(t_p + h/2) = 0,45 × 1225/10³ + 0,45 × (10 + 50/2)/10³ = 0,567 kN·m", (FO.rendre(lignes["M"]) if "M" in lignes else None, fausses))
     r = ET.verifier(cas(fix="laterale", geometrie={"forme": "L"}, charges={"mode": "P", "P": 1.0}, anc={"VRd": 4.0}))
     lignes, fausses = ecrites(r)
-    chk("à l'angle : M_y = P₂·(t_p + h/2) et F_t = Z/n + M_y/(2·e_y) écrits, chaque ligne ré-évaluée",
-        not fausses and "M_y = P₂·(t_p + h/2) = 1 × (10 + 50/2)/10³" in FO.rendre(lignes.get("M_y", lignes["Z"])) and "F_t = Z/n + M_y/(2·e_y)" in FO.rendre(lignes["F_t"]),
-        ([FO.rendre(s) for s in lignes.values()][:6], fausses))
+    chk("à l'angle : M_y = P₂·(t_p + h/2), F_t = Z/n + M_y/(2·e_y) et M_p = n·F_t·m écrits, chaque ligne ré-évaluée",
+        not fausses and "M_y = P₂·(t_p + h/2) = 1 × (10 + 50/2)/10³" in FO.rendre(lignes.get("M_y", lignes["Z"])) and "F_t = Z/n + M_y/(2·e_y)" in FO.rendre(lignes["F_t"])
+        and "M_p = n·F_t·m" in FO.rendre(lignes["M_p"]), ([FO.rendre(s) for s in lignes.values()][:16], fausses))
     r = ET.verifier(cas(fix="laterale", pl={"lp": 290.0}, anc={"n_par_rangee": 4, "ey": 80.0}))
     m, longueurs = r["fixation"]["platine"]["m"], []
     for cle, _, d in SC.vues(r):
@@ -493,8 +495,9 @@ def ctl_deux_pires():
         and r["fixation"]["platine"] is pl, (an["element"], pl["element"], taux(r, "ancrage"), taux(r, "platine")))
     r2 = ET.verifier(cas(fix="laterale", montant="RHS 100x60x5", geometrie={"forme": "L"}, charges={"mode": "P", "P": 1.0}, pl={"bp": 250.0, "lp": 200.0},
                          anc={"ex": 200.0, "ey": 140.0, "NRd": 36.0}))
-    chk("L, charge P = 1 kN par montant, RHS 100x60x5 : « Ancrages 14,3 % » (M1) → 35,8 % (M5), platine 37,4 % (M1)",
-        r2["fixation"]["ancrage"]["element"] == "M5" and pres(taux(r2, "ancrage"), 0.3576) and pres(taux(r2, "platine"), 0.3737), (taux(r2, "ancrage"), taux(r2, "platine")))
+    chk("L, charge P = 1 kN par montant, RHS 100x60x5 : « Ancrages 14,3 % » (M1) → 35,8 % (M5, l'angle) ; platine 37,4 % (M1) → 39,7 % (M5, sa part de P₂, CORN-18)",
+        r2["fixation"]["ancrage"]["element"] == "M5" and pres(taux(r2, "ancrage"), 0.3576) and pres(taux(r2, "platine"), 0.3737 * (1 + 60 / 280 / 3.4375)),
+        (taux(r2, "ancrage"), taux(r2, "platine")))
     return c
 
 

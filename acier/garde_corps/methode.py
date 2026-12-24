@@ -109,7 +109,7 @@ SECTIONS: List[Dict] = [
          "la platine, N_v = q_v·s_trib la cisaille, dans l'axe du montant. Deux rangées horizontales de n ancrages à ±e_x/2, la haute "
          "tendue : z = e_x, Z = M/z + P/2, F_t = Z/2 (les deux colonnes voisines du montant), F_v = V/(2n) ; un montant d'angle ajoute "
          "la torsion M_z·r/Σr² à F_v et P₂·(t_p + h/2)/(2·e_y) à F_t. Platine en console du nu du montant à la colonne d'ancrages : "
-         "m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; 2·min(2πm ; 4m + 1,25e)), σ_p = 6·Z·m/(b_eff·t_p²), épaisseur requise.",
+         "m = e_y/2 − b/2 − 0,8·a·√2, b_eff = min(b_p ; 2·min(2πm ; 4m + 1,25e)), σ_p = 6·(2·F_t)·m/(b_eff·t_p²), épaisseur requise.",
      ]},
     {"titre": "Hors périmètre",
      "paragraphes": [
