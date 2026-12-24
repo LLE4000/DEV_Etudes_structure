@@ -19,7 +19,14 @@ NON PRIS EN CHARGE : un bord libre dont les deux bords voisins ne sont pas tous 
 libre, trois bords encastrés et un libre…) — pas de solution de Lévy, et la superposition ci-dessus ne sait pas écrire
 un bord libre. Le moteur le REFUSE (``NonPrisEnCharge``) ; il n'approche rien.
 
-Unités : a, b en m ; t en mm ; q en kN/m² ; E en MPa ; w en m ; moments en kN·m/m ; contraintes en MPa.
+LE MOMENT DE TORSION (24/12/2026, docs/site/BIBLIOTHEQUE_AUTRES.md § 12). M_x et M_y sont les moments de deux directions
+choisies ; le plus grand moment d'une plaque est un moment PRINCIPAL, M = (M_x + M_y)/2 ± √(((M_x − M_y)/2)² + M_xy²)
+(T. & W.-K. § 10). M_max et σ_max = 6·M_max/t² sont ceux-là. Avant, ils ne lisaient que |M_x| et |M_y| : trois appuis et un
+long bord libre (a ≥ 2,5·b) étaient publiés jusqu'à 3,7 fois trop faibles — la charge y descend par deux forces de coin.
+À un coin dont aucun bord n'est encastré, M_xy fait une force d'appui concentrée R = 2·|M_xy| (T. & W.-K. § 22), vers le bas
+quand le coin tend à se soulever. Pour un métal, ``von_mises`` ; pour une dalle en béton, ``armatures`` (|M| + |M_xy|).
+
+Unités : a, b en m ; t en mm ; q en kN/m² ; E en MPa ; w en m ; moments en kN·m/m ; contraintes en MPa ; force de coin en kN.
 Les fonctions de base de Y_m sont des exponentielles DÉCROISSANTES depuis chaque bord (e^{−αy}, αy·e^{−αy}, e^{−α(b−y)},
 α(b−y)·e^{−α(b−y)}) : aucune ne déborde, quel que soit l'harmonique.
 """
@@ -103,31 +110,38 @@ class Famille:
 
     def derivees(self, x: float, y: float) -> Dict[str, float]:
         """w et ses dérivées utiles en (x, y), en unités q/D = 1 : w, ws, wr, wss, wrr, wsr (s le long, r en travers),
-        et les dérivées troisièmes wrrr, wssr (effort tranchant d'un bord libre)."""
+        et les dérivées troisièmes wrrr, wssr (effort tranchant d'un bord libre). (24/12/2026) Les quatre fonctions de
+        ``_base`` et leurs dérivées, mises en facteur : Y = A·e^{−u} + B·e^{−v}, A = c1 + c2·u, B = c3 + c4·v — quatre à cinq
+        fois plus vite que terme à terme, ce que coûtent les recherches du moment de torsion et du moment principal ; la même
+        somme à 10⁻¹¹ près (tests/test_rdm_plaques.py § 7)."""
         s, r = (x, y) if self.dans_x else (y, x)
-        o = dict.fromkeys(("w", "ws", "wr", "wss", "wrr", "wsr", "wrrr", "wssr"), 0.0)
-        for al, p, c in self.termes:
-            f, d1, d2, d3 = _base(al, self.Lr, r)
-            Y = sum(c[k] * f[k] for k in range(4))
-            Y1 = sum(c[k] * d1[k] for k in range(4))
-            Y2 = sum(c[k] * d2[k] for k in range(4))
-            Y3 = sum(c[k] * d3[k] for k in range(4))
-            si, co = math.sin(al * s), math.cos(al * s)
-            pp = 0.0 if self.bande else p
-            o["w"] += (pp + Y) * si
-            o["ws"] += al * (pp + Y) * co
-            o["wr"] += Y1 * si
-            o["wss"] -= al * al * (pp + Y) * si
-            o["wrr"] += Y2 * si
-            o["wsr"] += al * Y1 * co
-            o["wrrr"] += Y3 * si
-            o["wssr"] -= al * al * Y1 * si
-        if self.bande:                         # Σ p_m·sin = (s⁴ − 2·Ls·s³ + Ls³·s)/24 : la bande sur deux appuis, exacte
+        Lr, bande = self.Lr, self.bande
+        exp, sin, cos = math.exp, math.sin, math.cos
+        w = ws = wr = wss = wrr = wsr = wrrr = wssr = 0.0
+        for al, p, (c1, c2, c3, c4) in self.termes:
+            u, v = al * r, al * (Lr - r)
+            eu, ev = exp(-u), exp(-v)
+            A, B = c1 + c2 * u, c3 + c4 * v
+            a2 = al * al
+            Y = A * eu + B * ev
+            Y1 = al * ((c2 - A) * eu + (B - c4) * ev)
+            si, co = sin(al * s), cos(al * s)
+            if not bande:
+                Y += p
+            w += Y * si
+            ws += al * Y * co
+            wr += Y1 * si
+            wss -= a2 * Y * si
+            wrr += a2 * ((A - 2.0 * c2) * eu + (B - 2.0 * c4) * ev) * si
+            wsr += al * Y1 * co
+            wrrr += a2 * al * ((3.0 * c2 - A) * eu + (B - 3.0 * c4) * ev) * si
+            wssr -= a2 * Y1 * si
+        if bande:                              # Σ p_m·sin = (s⁴ − 2·Ls·s³ + Ls³·s)/24 : la bande sur deux appuis, exacte
             Ls = self.Ls
-            o["w"] += (s ** 4 - 2 * Ls * s ** 3 + Ls ** 3 * s) / 24.0
-            o["ws"] += (4 * s ** 3 - 6 * Ls * s * s + Ls ** 3) / 24.0
-            o["wss"] += -(s * (Ls - s)) / 2.0
-        return o
+            w += (s ** 4 - 2 * Ls * s ** 3 + Ls ** 3 * s) / 24.0
+            ws += (4 * s ** 3 - 6 * Ls * s * s + Ls ** 3) / 24.0
+            wss += -(s * (Ls - s)) / 2.0
+        return {"w": w, "ws": ws, "wr": wr, "wss": wss, "wrr": wrr, "wsr": wsr, "wrrr": wrrr, "wssr": wssr}
 
 
 def _levy(Ls: float, Lr: float, c0: str, c1: str, nu: float, dans_x: bool, K: int = K_LEVY) -> Famille:
@@ -325,6 +339,8 @@ CYCLES = 12                     # cycles de l'affinage au plus (mesuré : 1 à 6
 RETRAIT = 1.0 / 32.0            # la fenêtre d'un cycle qui bouge peu : 32 fois plus étroite
 GAIN_NUL = 1e-13                # un cycle qui gagne moins (relatif) ne gagne rien : l'affinage s'arrête (la borne : 10⁻⁹)
 BORNE_RECHERCHE = 1e-9          # écart relatif à la lecture dense que la recherche ne dépasse pas (mesuré : test_rdm_plaques)
+BORNE_ARMATURES = 1e-6          # celle de |M| + |M_xy| (``armatures``) : sur un bord encastré, où M_xy est nul, la série tronquée en
+#                                 laisse jusqu'à 10⁻³·M, qui ondule deux fois plus vite que le bord n'est lu (EAEA 1 × 4 : 4,8·10⁻⁷)
 
 
 def _or(f: Callable[[float], float], u: float, v: float, it: int = 40) -> float:
@@ -444,11 +460,83 @@ def rigidite(E: float, t: float, nu: float) -> float:
     return E * t ** 3 / (12.0 * (1.0 - nu * nu)) * 1e-6
 
 
+# ---- le moment de torsion et ce qui en vient (24/12/2026, en-tête) : moment principal, von Mises, armatures, forces de coin
+def principal(c: Dict[str, float]) -> float:
+    """Le moment PRINCIPAL le plus fort en valeur absolue, signé, du champ ``c`` lu en un point : (M_x + M_y)/2 ±
+    √(((M_x − M_y)/2)² + M_xy²), la racine du signe de M_x + M_y. Jamais moins, en valeur absolue, que M_x ni que M_y."""
+    m, rac = (c["Mx"] + c["My"]) / 2.0, math.hypot((c["Mx"] - c["My"]) / 2.0, c["Mxy"])
+    return m + rac if m >= 0.0 else m - rac
+
+
+def equivalent(c: Dict[str, float]) -> float:
+    """Le moment équivalent de VON MISES, √(M_x² + M_y² − M_x·M_y + 3·M_xy²) : σ_vM = 6·M/t² sur chacune des deux faces."""
+    return math.sqrt(max(0.0, c["Mx"] ** 2 + c["My"] ** 2 - c["Mx"] * c["My"] + 3.0 * c["Mxy"] ** 2))
+
+
+def _le_long(a: float, b: float, cote: str) -> Tuple[float, Callable[[float], Tuple[float, float]]]:
+    """(longueur du bord ``cote``, le point (x, y) à l'abscisse s le long de lui)."""
+    if cote in ("y0", "yb"):
+        return a, lambda s: (s, 0.0 if cote == "y0" else b)
+    return b, lambda s: (0.0 if cote == "x0" else a, s)
+
+
+def _plus_fort(S: Solution, f: Callable[[Dict[str, float]], float], G: List[List[Dict]], points: Sequence[Tuple[float, float]]) -> Dict:
+    """Le plus grand f(champ) ≥ 0 de la plaque : {"valeur", "x", "y"} et le champ en ce point. La recherche de ``_maximum``
+    sur la grille ``G`` déjà calculée ; le long d'un bord encastré, celle de ``_maximum_ligne`` (les harmoniques du bord y
+    ondulent entre deux points de la grille) ; puis les ``points`` que le calcul a déjà nommés. Sur une plaque symétrique, des
+    points jumeaux à égalité (10⁻⁹) : le plus à gauche, puis le plus bas — l'arrondi des machines n'en décide pas."""
+    v, x, y = _maximum(lambda x_, y_: f(S.champ(x_, y_)), S.a, S.b, [[f(c) for c in li] for li in G])
+    for cote in COTES:
+        if S.bords[cote] == "E":
+            L, pt = _le_long(S.a, S.b, cote)
+            points = [*points, pt(_maximum_ligne(lambda s, p=pt: f(S.champ(*p(s))), L)[0])]
+    for px, py in points:
+        vp = f(S.champ(px, py))
+        if vp > v:
+            v, x, y = vp, px, py
+    for px, py in ((S.a - x, y), (x, S.b - y), (S.a - x, S.b - y)):
+        if (px, py) < (x, y) and f(S.champ(px, py)) >= v * (1.0 - 1e-9):
+            x, y = px, py
+    return dict(S.champ(x, y), valeur=v, x=x, y=y)
+
+
+def _points_nommes(res: Dict) -> List[Tuple[float, float]]:
+    return [(e["x"], e["y"]) for e in [res["Mx_max"], res["My_max"]] + res["encastrements"] + res["libres"]]
+
+
+def coins(S: Solution) -> List[Dict]:
+    """Les forces d'appui CONCENTRÉES aux coins : R = ±2·M_xy, positive vers le haut (elle porte la plaque), négative vers
+    le bas (le coin tend à se soulever, l'appui le tient) — le terme de coin de l'intégration par parties de l'équation
+    d'équilibre. Un coin qui touche un bord encastré n'en a pas : M_xy y est nul."""
+    out = []
+    for cx, x, sx in (("x0", 0.0, 1.0), ("xa", S.a, -1.0)):
+        for cy, y, sy in (("y0", 0.0, 1.0), ("yb", S.b, -1.0)):
+            if "E" not in (S.bords[cx], S.bords[cy]):
+                M = S.champ(x, y)["Mxy"]
+                out.append({"cotes": (cx, cy), "x": x, "y": y, "Mxy": M, "R": 2.0 * sx * sy * M})
+    return out
+
+
+def von_mises(res: Dict) -> Dict:
+    """La contrainte de VON MISES la plus forte d'une plaque calculée (un métal) : σ_vM = 6·M/t², M = √(M_x² + M_y² − M_x·M_y
+    + 3·M_xy²) (EN 1993-1-1 § 6.2.1(5), contraintes planes) : {"sigma" (MPa), "x", "y", "Mx", "My", "Mxy"}."""
+    d = _plus_fort(res["solution"], equivalent, res["champs"], _points_nommes(res))
+    return dict(d, sigma=6.0 * d["valeur"] * 1000.0 / (res["t"] * res["t"]))
+
+
+def armatures(res: Dict) -> Dict[str, Dict]:
+    """Les moments qui dimensionnent les ARMATURES d'une dalle en béton, sens par sens : |M_x| + |M_xy| et |M_y| + |M_xy| au
+    point le plus chargé (Wood-Armer ; du côté sûr quand les deux moments sont de signes contraires) : {"x": {…}, "y": {…}}."""
+    pts = _points_nommes(res)
+    return {s: _plus_fort(res["solution"], lambda c, k="M" + s: abs(c[k]) + abs(c["Mxy"]), res["champs"], pts) for s in ("x", "y")}
+
+
 def calculer(a: float, b: float, bords: Dict[str, str], q: float, E: float, nu: float, t: float, grille: int = 20,
              K: int = K_LEVY, N: int = N_SUPER) -> Dict:
-    """La plaque calculée : flèche maximale, moments au centre, aux bords encastrés et libres, contraintes, la grille
-    des flèches (lignes de niveau), les coefficients α et β (w = α·q·L⁴/D, M = β·q·L², L = min(a ; b)) et les contrôles
-    (convergence, Navier pour la plaque appuyée)."""
+    """La plaque calculée : flèche maximale, moments au centre, aux bords encastrés et libres, moment de torsion, plus grand
+    moment principal (M_max) et sa contrainte, forces de coin, la grille des flèches (lignes de niveau) et celle des champs,
+    les coefficients α et β (w = α·q·L⁴/D, M = β·q·L², L = min(a ; b)) et les contrôles (convergence, Navier pour la plaque
+    appuyée)."""
     for nom, v, lo, hi in (("a", a, 0.01, 1000.0), ("b", b, 0.01, 1000.0), ("t", t, 0.01, 5000.0), ("E", E, 1.0, 1e7)):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
             raise ErreurDonnees(f"{nom} hors du domaine ({lo:g} à {hi:g})")
@@ -479,9 +567,7 @@ def calculer(a: float, b: float, bords: Dict[str, str], q: float, E: float, nu: 
     out["encastrements"], out["libres"] = [], []
     for cote in COTES:
         le_long_x = cote in ("y0", "yb")
-        Lb = a if le_long_x else b
-        fixe = {"x0": 0.0, "xa": a, "y0": 0.0, "yb": b}[cote]
-        pt = (lambda s: (s, fixe)) if le_long_x else (lambda s: (fixe, s))
+        Lb, pt = _le_long(a, b, cote)
         comp = "My" if le_long_x else "Mx"                # le moment NORMAL au bord
         tang = "Mx" if le_long_x else "My"                # le moment le long du bord
         if bords[cote] == "E":
@@ -494,20 +580,28 @@ def calculer(a: float, b: float, bords: Dict[str, str], q: float, E: float, nu: 
             ch = S.champ(*pt(s))
             out["libres"].append({"cote": cote, "composante": tang, "w": ch["w"], "M": ch[tang], "s": s, "x": pt(s)[0], "y": pt(s)[1],
                                   "alpha": sg * ch["w"] * S.D / (kq * Lm ** 4) if q else 0.0, "beta": sg * ch[tang] / (kq * Lm ** 2)})
-    # ---- contrainte maximale σ = 6·|M|/t²
-    cand = [abs(out["Mx_max"]["valeur"]), abs(out["My_max"]["valeur"])] + [abs(e["valeur"]) for e in out["encastrements"]] + [abs(e["M"]) for e in out["libres"]]
-    out["M_abs_max"] = max(cand)
+    # ---- le plus fort moment de torsion, le plus grand moment PRINCIPAL (M_max, signé) et sa contrainte σ = 6·|M|/t²
+    out["champs"], pts = G, _points_nommes(out)
+    tors = _plus_fort(S, lambda ch: abs(ch["Mxy"]), G, pts)
+    out["Mxy_max"] = dict(tors, beta=tors["valeur"] / (kq * Lm ** 2))
+    pr = _plus_fort(S, lambda ch: abs(principal(ch)), G, pts)
+    out["M_max"] = dict(pr, valeur=principal(pr), beta=sg * principal(pr) / (kq * Lm ** 2))
+    out["M_abs_max"] = pr["valeur"]
     out["sigma_max"] = 6.0 * out["M_abs_max"] * 1000.0 / (t * t)
+    out["coins"] = coins(S)
     # ---- la grille des flèches (lignes de niveau)
     out["grille"] = [[g["w"] for g in li] for li in G]
-    # ---- contrôles : convergence (la moitié des termes), Navier pour la plaque appuyée
+    # ---- contrôles : convergence (la moitié des termes) de la flèche, des moments au centre, de M_max et de M_xy ; Navier pour
+    # la plaque appuyée
     S2 = _resoudre_plaque(a, b, bords, nu, max(4, K // 2), max(4, N // 2))
     S2.q, S2.D = S.q, S.D
     c2 = S2.champ(xw, yw)
     cm2 = S2.champ(a / 2, b / 2)
     ech_M = out["M_abs_max"] or 1.0
     out["controles"] = {"convergence_w": abs(c2["w"] - sg * wm) / (abs(wm) or 1.0),
-                        "convergence_M": max(abs(cm2["Mx"] - c["Mx"]), abs(cm2["My"] - c["My"])) / ech_M}
+                        "convergence_M": max(abs(cm2["Mx"] - c["Mx"]), abs(cm2["My"] - c["My"]),
+                                             abs(abs(principal(S2.champ(pr["x"], pr["y"]))) - pr["valeur"]),
+                                             abs(abs(S2.champ(tors["x"], tors["y"])["Mxy"]) - tors["valeur"])) / ech_M}
     if all(bords[k] == "A" for k in COTES):
         nv = navier_centre(a, b, nu)
         out["controles"]["navier"] = {"w": nv["w"] * q / S.D, "Mx": nv["Mx"] * q, "My": nv["My"] * q,

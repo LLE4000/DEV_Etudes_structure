@@ -235,7 +235,10 @@ chk("flèche au-delà de L/100 : l'écran avertit que l'on sort des petites déf
 print("\n=== 3 · Plaques")
 CAS_PLAQUES = [CALC, {"bx0": "E", "bxa": "E", "by0": "E", "byb": "E"}, {"byb": "L", "q": -3}, {"by0": "E", "byb": "L", "mat": "beton", "t": 200, "a": 5, "b": 4},
                {"bx0": "E", "by0": "E", "mat": "autre", "nu": 0.25, "E": 70000}, {"bx0": "L"}, {"bx0": "E", "bxa": "E", "mat": "alu", "t": 6, "a": 0.8, "b": 1.6},
-               {"bx0": "L", "bxa": "L"}, {"bx0": "E", "bxa": "E", "by0": "E", "a": 3, "b": 1.2}]
+               {"bx0": "L", "bxa": "L"}, {"bx0": "E", "bxa": "E", "by0": "E", "a": 3, "b": 1.2},
+               # (24/12/2026) le moment principal gouverne : trois appuis et un long bord libre, acier, béton, charge vers le haut
+               {"byb": "L", "a": 2, "b": 0.4, "t": 30, "q": 200}, {"byb": "L", "a": 4, "b": 1.2, "t": 120, "q": 10, "mat": "beton"},
+               {"bx0": "L", "a": 0.5, "b": 4, "t": 40, "q": -20, "mat": "alu"}, {"by0": "L", "byb": "L", "mat": "autre", "nu": 0, "E": 12000}]
 total, pb = 0, []
 for p in CAS_PLAQUES:
     o = A.consulter("plaques", p)
@@ -278,6 +281,67 @@ chk("flèche > t/2 : l'écran avertit (hors petites flèches) ; plaque épaisse 
 chk("la bande peut dire le plus grand moment ou la contrainte (un clic sur la ligne des résultats)",
     valeur(A.consulter("plaques", {"g": "M"}))[1] == "kN·m/m" and valeur(A.consulter("plaques", {"g": "sigma"}))[1] == "MPa"
     and abs(nombre(valeur(A.consulter("plaques", {"g": "sigma"}))[0]) - res["sigma_max"]) < 0.06)
+
+
+# (24/12/2026) le moment de TORSION : M_max est le plus grand moment PRINCIPAL. À la main (tests/test_rdm_plaques.py, en-tête) :
+# trois appuis et un bord libre, 2 × 0,4 m, t = 30 mm, 200 kN/m² → 18,11 kN·m/m et 120,7 MPa (l'écran disait 10,28 et 68,5)
+def rangs(o):
+    """[(symbole, nom, nombre, unité)] du tableau des résultats, dans l'ordre."""
+    out = []
+    for sy, nm, v in re.findall(r'<tr[^>]*class="rdm-r[^>]*><th>(.*?)</th><td class="nm">(.*?)</td><td class="v"><b>(.*?)</b>', o["tableau"], re.S):
+        out.append((texte(sy), texte(nm.replace("<br>", " · ")), nombre(texte(v)), texte(o["tableau"].split(f"<b>{v}</b>", 1)[1].split("</td>", 1)[0]).strip()))
+    return out
+
+
+LONG = {"vue": "calculer", "byb": "L", "a": 2, "b": 0.4, "t": 30, "q": 200}
+om, os2 = A.consulter("plaques", dict(LONG, g="M")), A.consulter("plaques", dict(LONG, g="sigma"))
+rg = rangs(om)
+chk("trois appuis, un bord libre, 2 × 0,4 m, 30 mm, 200 kN/m² : la bande dit M_max = 18,11 kN·m/m, « plus grand moment principal », en x = 0,21 m, "
+    "y = 0,34 m, et σ_max = 120,7 MPa (von Mises : 194,6 MPa)",
+    valeur(om) == ("18,11", "kN·m/m") and "plus grand moment principal" in texte(om["bande"]) and "en x = 0,21 m, y = 0,34 m" in texte(om["bande"])
+    and valeur(os2) == ("120,7", "MPa") and "von Mises : 194,6 MPa" in texte(os2["bande"]), (texte(om["bande"])[:140], texte(os2["bande"])[:160]))
+chk("… les résultats portent M_xy (16,85), M_max, les deux forces de coin (33,71 kN vers le bas : coin à tenir ; 31,91 kN vers le haut) et σ_vM ; pas "
+    "d'armatures pour l'acier", [x[2] for x in rg if x[0] in ("M_xy", "M_max", "R", "σ_max", "σ_vM")] == [16.85, 18.11, 33.71, 31.91, 120.7, 194.6]
+    and "vers le bas : coin à tenir · x = 0 et x = a, y = 0" in [x[1] for x in rg if x[0] == "R"][0] and "armatures" not in texte(om["tableau"]), rg)
+ob2 = A.consulter("plaques", {"vue": "calculer", "byb": "L", "a": 4, "b": 1.2, "t": 120, "q": 10, "mat": "beton", "g": "M"})
+rb = {x[0]: x for x in rangs(ob2)}
+chk("dalle en béton, bord libre de 4 m : M_max = 5,11 kN·m/m et les moments des armatures, |M_x| + |M_xy| = 6,30 et |M_y| + |M_xy| = 4,87 ; pas de von Mises",
+    rb["M_max"][2] == 5.11 and rb["|M_x| + |M_xy|"][2] == 6.30 and rb["|M_y| + |M_xy|"][2] == 4.87 and "Mises" not in texte(ob2["tableau"] + ob2["bande"]), rb)
+oa2 = A.consulter("plaques", {"mat": "autre"})
+chk("« autre » matériau : ni von Mises ni armatures (rien ne dit que c'est un métal ou une dalle)", not re.search("Mises|armatures", texte(oa2["tableau"])))
+o4 = A.consulter("plaques", CALC)
+chk("quatre appuis : la force de coin se dit « aux quatre coins », vers le bas ; quatre encastrements : aucune ; flexion cylindrique (deux bords libres, "
+    "ν = 0) : ni torsion ni force de coin",
+    [(x[1]) for x in rangs(o4) if x[0] == "R"] == ["force de coin vers le bas : coin à tenir · aux quatre coins"]
+    and not [x for x in rangs(A.consulter("plaques", {"bx0": "E", "bxa": "E", "by0": "E", "byb": "E"})) if x[0] == "R"]
+    and not [x for x in rangs(A.consulter("plaques", {"by0": "L", "byb": "L", "mat": "autre", "nu": 0})) if x[0] in ("R", "M_xy")], rangs(o4))
+
+
+def moments_au_dessus(rendre=A.consulter):
+    """Les écrans dont un moment écrit (kN·m/m, hors les sommes des armatures) dépasse le M_max écrit : la classe de l'erreur
+    corrigée le 24/12/2026, sur tous les jeux de bords calculés et trois formes de plaque."""
+    faux = []
+    for code in ("".join(x) for x in __import__("itertools").product("AEL", repeat=4)):
+        try:
+            PL.classer(dict(zip(PL.COTES, code)))
+        except PL.NonPrisEnCharge:
+            continue
+        for a_, b_ in ((4, 1), (1, 3)):
+            rr = rangs(rendre("plaques", dict(zip(("bx0", "bxa", "by0", "byb"), code), vue="calculer", a=a_, b=b_, t=20, q=30)))
+            mm = next(abs(x[2]) for x in rr if x[0] == "M_max")
+            faux += [(code, a_, b_, x[0], x[2], mm) for x in rr if x[3] == "kN·m/m" and abs(x[2]) > mm + 0.0051]
+    return faux
+
+
+faux = moments_au_dessus()
+chk("les 26 jeux de bords × 2 formes : aucun moment écrit à l'écran, torsion comprise, ne dépasse le M_max écrit", not faux, faux[:3])
+memo_pl = PL.principal
+try:
+    PL.principal = lambda c: max(c["Mx"], c["My"], key=abs)
+    faux = moments_au_dessus()
+    chk(f"mutation « M_max pris sur |M_x| et |M_y| seuls » : la torsion écrite dépasse M_max, vu ({faux[:1]})", len(faux) >= 2, faux)
+finally:
+    PL.principal = memo_pl
 chk("le volet dit les hypothèses (Kirchhoff, petites flèches, coins maintenus), la méthode et ce qui n'est pas pris en charge",
     all(k in texte(o["pourquoi"]) for k in ("Kirchhoff", "coins MAINTENUS", "Lévy", "superposition", "Non pris en charge", "éléments finis") if k != "éléments finis"))
 

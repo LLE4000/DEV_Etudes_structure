@@ -108,6 +108,17 @@ def lire(params: Optional[Dict]) -> Tuple[B.Lecture, Dict]:
     return L, o
 
 
+def calculer(o: Dict) -> Dict:
+    """La plaque calculée (rdm/plaques), et ce que son matériau demande : les moments des armatures d'une dalle en béton, la
+    contrainte de von Mises d'un métal."""
+    res = PL.calculer(o["a"], o["b"], o["bords"], o["q"], o["E"], o["nu"], o["t"])
+    if o["mat"] == "beton":
+        res["armatures"] = PL.armatures(res)
+    elif o["mat"] in MAT:
+        res["von_mises"] = PL.von_mises(res)
+    return res
+
+
 def _barre(o: Dict) -> str:
     plaque = (B._champ("a", "a (selon x)", B._num("a", o["a"], "m")) + B._champ("b", "b (selon y)", B._num("b", o["b"], "m"))
               + B._champ("t", "Épaisseur t", B._num("t", o["t"], "mm")))
@@ -245,6 +256,32 @@ def dessin(o: Dict, res: Optional[Dict], interactif: bool = True) -> str:
 
 
 # ================================================================================================ résultats, feuille
+def _pos(e: Dict) -> str:
+    """« x = 0,21 m, y = 0,34 m », chaque abscisse d'un tenant (la ligne ne se replie qu'entre les deux)."""
+    N = C.NBSP
+    return f"x{N}={N}{r(e['x'])}{N}m, y{N}={N}{r(e['y'])}{N}m"
+
+
+def a_torsion(res: Dict) -> bool:
+    """La plaque se tord-elle ? (Non en flexion cylindrique : deux bords opposés appuyés, deux libres, ν = 0.)"""
+    return res["Mxy_max"]["valeur"] > 1e-9 * res["M_abs_max"]
+
+
+def forces_de_coin(res: Dict) -> List[Tuple[str, str, float]]:
+    """(sens, coins, R) : la plus forte force de coin vers le bas (le coin tend à se soulever) et la plus forte vers le haut,
+    parmi celles que le moteur nomme (``coins``) ; les coins à égalité sont dits ensemble. Une force nulle ne s'écrit pas."""
+    ou, out = {c: t for c, _, _, t in COTES}, []
+    for sens, signe in (("vers le bas : coin à tenir", -1.0), ("vers le haut", 1.0)):
+        R = max((signe * c["R"] for c in res["coins"]), default=0.0)
+        if R <= 1e-9 * abs(res["q"]) * res["a"] * res["b"]:
+            continue
+        ici = [c["cotes"] for c in res["coins"] if signe * c["R"] >= R * (1.0 - 1e-9)]
+        xs, ys = [k for k in ("x0", "xa") if any(k == c[0] for c in ici)], [k for k in ("y0", "yb") if any(k == c[1] for c in ici)]
+        txt = "aux quatre coins" if len(ici) == 4 else f"{' et '.join(ou[k] for k in xs)}, {' et '.join(ou[k] for k in ys)}"
+        out.append((sens, txt, R))
+    return out
+
+
 def _bords_bloc(o: Dict) -> str:
     cases = "".join(A.menu_champ(cle, o["bords"][cote], BORDS, f"{nom} <small>({ou})</small>") for cote, cle, nom, ou in COTES)
     pre = "".join(A.bouton(nom, dict(zip([c[1] for c in COTES], code)), "", "btn sm") for code, nom in PREREGLAGES)
@@ -259,20 +296,33 @@ def _resultats(res: Dict, o: Dict) -> str:
         return (f'<tr{sel} class="rdm-r{" on" if on else ""}{"" if g else " fixe"}"{" tabindex=" + chr(34) + "0" + chr(34) if g else ""}><th>{m(sym)}</th>'
                 f'<td class="nm">{nom}{("<br>" + pos) if pos else ""}</td><td class="v"><b>{val}</b> {unite}</td><td class="p">{coef}</td></tr>')
     wm, ce = res["w_max"], res["centre"]
-    corps = lig("w", "w_max", "flèche maximale", r(wm["valeur"] * 1000), "mm", f"x = {r(wm['x'])} m, y = {r(wm['y'])} m", f"α = {r(wm['alpha'], 5)}")
+    corps = lig("w", "w_max", "flèche maximale", r(wm["valeur"] * 1000), "mm", _pos(wm), f"α = {r(wm['alpha'], 5)}")
     corps += lig("M", "M_x", "moment au centre, sens x", r(ce["Mx"]), "kN·m/m", "", f"β = {r(ce['beta_x'], 4)}")
     corps += lig("M", "M_y", "moment au centre, sens y", r(ce["My"]), "kN·m/m", "", f"β = {r(ce['beta_y'], 4)}")
     for cle, sym, sens in (("Mx_max", "M_x,max", "x"), ("My_max", "M_y,max", "y")):
         e = res[cle]
         if abs(e["valeur"] - ce["M" + sens]) > 1e-3 * (res["M_abs_max"] or 1.0):
-            corps += lig("M", sym, f"moment maximal en travée, sens {sens}", r(e["valeur"]), "kN·m/m", f"x = {r(e['x'])} m, y = {r(e['y'])} m", f"β = {r(e['beta'], 4)}")
+            corps += lig("M", sym, f"moment maximal en travée, sens {sens}", r(e["valeur"]), "kN·m/m", _pos(e), f"β = {r(e['beta'], 4)}")
     for e in res["encastrements"]:
         corps += lig("M", f"M_{e['composante'][1]}", f"encastrement, bord {NOM_COTE[e['cote']]}", r(e["valeur"]), "kN·m/m",
-                     f"x = {r(e['x'])} m, y = {r(e['y'])} m", f"β = {r(e['beta'], 4)}")
+                     _pos(e), f"β = {r(e['beta'], 4)}")
     for e in res["libres"]:
-        corps += lig("w", "w", f"bord libre {NOM_COTE[e['cote']]}", r(e["w"] * 1000), "mm", f"x = {r(e['x'])} m, y = {r(e['y'])} m", f"α = {r(e['alpha'], 5)}")
+        corps += lig("w", "w", f"bord libre {NOM_COTE[e['cote']]}", r(e["w"] * 1000), "mm", _pos(e), f"α = {r(e['alpha'], 5)}")
         corps += lig("M", f"M_{e['composante'][1]}", f"le long du bord libre {NOM_COTE[e['cote']]}", r(e["M"]), "kN·m/m", "", f"β = {r(e['beta'], 4)}")
-    corps += lig("sigma", "σ_max", "contrainte de flexion", r(res["sigma_max"], 1), "MPa", "", "6·M/t²")
+    # (24/12/2026) le moment de torsion, le plus grand moment PRINCIPAL et ce qui en vient ; béton : les moments des armatures ;
+    # métal : von Mises
+    mt, mm = res["Mxy_max"], res["M_max"]
+    if a_torsion(res):
+        corps += lig("M", "M_xy", "moment de torsion", r(mt["valeur"]), "kN·m/m", _pos(mt), f"β = {r(mt['beta'], 4)}")
+    corps += lig("M", "M_max", "plus grand moment principal", r(mm["valeur"]), "kN·m/m", _pos(mm), f"β = {r(mm['beta'], 4)}")
+    if "armatures" in res:
+        for sens, e in res["armatures"].items():
+            corps += lig("M", f"|M_{sens}| + |M_xy|", f"armatures, sens {sens}", r(e["valeur"]), "kN·m/m", _pos(e))
+    for sens, ou, R in forces_de_coin(res):
+        corps += lig("", "R", f"force de coin {sens}", r(R), "kN", ou, "2·|M<sub>xy</sub>|")
+    corps += lig("sigma", "σ_max", "contrainte de flexion", r(res["sigma_max"], 1), "MPa", "", "6·M<sub>max</sub>/t²")
+    if "von_mises" in res:
+        corps += lig("sigma", "σ_vM", "contrainte de von Mises", r(res["von_mises"]["sigma"], 1), "MPa", _pos(res["von_mises"]))
     return A.bloc("Résultats", f'<table class="rdm-res"><tbody>{corps}</tbody></table>'
                   f'<p class="rdm-aide">w = α·q·L⁴/D et M = β·q·L², L = {r(res["L"])} m (le petit côté) — α et β se comparent aux tableaux publiés pour ν = 0,3.</p>',
                   "rdm-resultats", bouton_formules(o))
@@ -282,15 +332,12 @@ def _feuille(res: Dict, o: Dict) -> List:
     q, L, D, t = res["q"], res["L"], res["D"], res["t"]
     nom_m, ref_m = METHODES[res["methode"]]
     g = o["g"]
-    wm, ce = res["w_max"], res["centre"]
-    Mg = max([("M_x,max", res["Mx_max"]["valeur"], res["Mx_max"]["beta"]), ("M_y,max", res["My_max"]["valeur"], res["My_max"]["beta"])]
-             + [(f"M_{e['composante'][1]} (bord {NOM_COTE[e['cote']]})", e["valeur"], e["beta"]) for e in res["encastrements"]]
-             + [(f"M_{e['composante'][1]} (bord libre {NOM_COTE[e['cote']]})", e["M"], e["beta"]) for e in res["libres"]], key=lambda x: abs(x[1]))
+    wm, ce, mt, mm = res["w_max"], res["centre"], res["Mxy_max"], res["M_max"]
     donnees = [A.ligne("D", "rigidité de flexion de la plaque", "E·t³/(12·(1 − ν²))", f"{n(res['E'], 0)} × {n(t)}³ / (12 × (1 − {n(res['nu'])}²)) / 1000000",
                        r(D, 3), "kN·m", "Kirchhoff", False, "D"),
                A.ligne("L", "petit côté", "min(a ; b)", f"min({n(res['a'])} ; {n(res['b'])})", r(L), "m", "", False, "L")]
     fle = [A.ligne("α", f"coefficient de flèche ({nom_m})", "", "", r(wm["alpha"], 5), "", ref_m, False, "alpha"),
-           A.ligne("w_max", f"flèche maximale · x = {r(wm['x'])} m, y = {r(wm['y'])} m", "α·q·L⁴/D", f"{n(wm['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {n(D, 4)} × 1000",
+           A.ligne("w_max", f"flèche maximale · {_pos(wm)}", "α·q·L⁴/D", f"{n(wm['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {n(D, 4)} × 1000",
                    r(wm["valeur"] * 1000), "mm", "", g == "w", "w_max")]
     for e in res["libres"]:
         fle.append(A.ligne("w", f"flèche du bord libre {NOM_COTE[e['cote']]}", "α·q·L⁴/D", f"{n(e['alpha'], 6)} × {n(q)} × {n(L)}⁴ / {n(D, 4)} × 1000",
@@ -298,21 +345,38 @@ def _feuille(res: Dict, o: Dict) -> List:
     mom = [A.ligne("M_x", "moment au centre, sens x", "β_x·q·L²", f"{n(ce['beta_x'], 5)} × {n(q)} × {n(L)}²", r(ce["Mx"]), "kN·m/m", ref_m, False, "Mx"),
            A.ligne("M_y", "moment au centre, sens y", "β_y·q·L²", f"{n(ce['beta_y'], 5)} × {n(q)} × {n(L)}²", r(ce["My"]), "kN·m/m", ref_m, False, "My")]
     for e in res["encastrements"]:
-        mom.append(A.ligne(f"M_{e['composante'][1]}", f"encastrement du bord {NOM_COTE[e['cote']]} · x = {r(e['x'])} m, y = {r(e['y'])} m", "β·q·L²",
+        mom.append(A.ligne(f"M_{e['composante'][1]}", f"encastrement du bord {NOM_COTE[e['cote']]} · {_pos(e)}", "β·q·L²",
                            f"{n(e['beta'], 5)} × {n(q)} × {n(L)}²", r(e["valeur"]), "kN·m/m", ref_m, False, f"Menc_{e['cote']}"))
     for e in res["libres"]:
         mom.append(A.ligne(f"M_{e['composante'][1]}", f"le long du bord libre {NOM_COTE[e['cote']]}", "β·q·L²", f"{n(e['beta'], 5)} × {n(q)} × {n(L)}²",
                            r(e["M"]), "kN·m/m", ref_m, False, f"Mlib_{e['cote']}"))
-    mom.append(A.ligne("M_max", f"le plus grand moment en valeur absolue : {Mg[0]}", "", "", r(Mg[1]), "kN·m/m", "", g == "M", "M_max"))
+    if a_torsion(res):
+        mom.append(A.ligne("M_xy", f"moment de torsion · {_pos(mt)}", f"β·{'q' if q >= 0 else '|q|'}·L²", f"{n(mt['beta'], 5)} × {n(abs(q))} × {n(L)}²",
+                           r(mt["valeur"]), "kN·m/m", ref_m, False, "Mxy"))
+    sg = "+" if mm["valeur"] >= 0 else A.MOINS
+    vx, vy, vxy = n(mm["Mx"]), n(mm["My"]), n(abs(mm["Mxy"]))
+    mom.append(A.ligne("M_max", f"plus grand moment principal · {_pos(mm)}", f"(M_x + M_y)/2 {sg} √(((M_x − M_y)/2)² + M_xy²)",
+                       f"({vx} + {vy}) / 2 {sg} √((({vx} − {vy}) / 2)² + {vxy}²)", r(mm["valeur"]), "kN·m/m", "T. & W.-K. § 10", g == "M", "M_max"))
+    for sens, e in res.get("armatures", {}).items():
+        mom.append(A.ligne(f"|M_{sens}| + |M_xy|", f"armatures, sens {sens} · {_pos(e)}", f"|M_{sens}| + |M_xy|", f"{n(abs(e['M' + sens]))} + {n(abs(e['Mxy']))}",
+                           r(e["valeur"]), "kN·m/m", "Wood-Armer", False, f"arm_{sens}"))
+    coin = [A.ligne("R", f"{sens} · {ou}", "2·|M_xy|", f"2 × {n(R / 2.0)}", r(R), "kN", "T. & W.-K. § 22", False, f"R{i}")
+            for i, (sens, ou, R) in enumerate(forces_de_coin(res), 1)]
     con = [A.ligne("σ_max", "contrainte de flexion (fibres extrêmes)", "6·M_max/t²", f"6 × {n(res['M_abs_max'], 4)} × 1000 / {n(t)}²", r(res["sigma_max"], 1), "MPa",
                    "Navier", g == "sigma", "sigma")]
+    if "von_mises" in res:
+        vm = res["von_mises"]
+        vx, vy, vxy = n(vm["Mx"]), n(vm["My"]), n(abs(vm["Mxy"]))
+        con.append(A.ligne("σ_vM", f"contrainte de von Mises · {_pos(vm)}", "6·√(M_x² + M_y² − M_x·M_y + 3·M_xy²)/t²",
+                           f"6 × √({vx}² + {vy}² − {vx} × {vy} + 3 × {vxy}²) × 1000 / {n(t)}²", r(vm["sigma"], 1), "MPa",
+                           "EN 1993-1-1 § 6.2.1(5)" if o["mat"] == "acier" else "", False, "von_mises"))
     k = res["controles"]
     ctl = [A.ligne("convergence", "écart en recalculant avec la moitié des termes", "", "", f"{max(k['convergence_w'], k['convergence_M']):.1e}".replace(".", ",").replace("e", "·10^"), "",
                    "flèche et moments", False, "conv")]
     if "navier" in k:
         ctl.append(A.ligne("Navier", "double série de sinus, au centre : écart avec Lévy", "", "", f"{max(k['navier']['ecart_w'], k['navier']['ecart_M']):.1e}".replace(".", ",").replace("e", "·10^"),
                            "", "T. & W.-K. § 28", False, "navier"))
-    return [("Données", "", donnees), ("Flèche", "w = α·q·L⁴/D", fle), ("Moments de flexion", "M = β·q·L² · par mètre de largeur", mom), ("Contrainte", "", con),
+    return [("Données", "", donnees), ("Flèche", "w = α·q·L⁴/D", fle), ("Moments", "M = β·q·L² · par mètre de largeur", mom), ("Force de coin", "", coin), ("Contrainte", "", con),
             ("Contrôles du calcul", "", ctl)]
 
 
@@ -335,7 +399,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     base = {"titre": titre, "barre": barre, "pourquoi": A.volet(titre, "charge uniforme, théorie de Kirchhoff", VOLET, SOURCES),
             "sources": A.sources(*SOURCES), "params": L.out, "message": L.message()}
     try:
-        res = PL.calculer(o["a"], o["b"], o["bords"], o["q"], o["E"], o["nu"], o["t"])
+        res = calculer(o)
     except PL.NonPrisEnCharge as ex:
         refus = A.refus("Cette combinaison de bords n'est pas prise en charge", C.esc(str(ex)[0].upper() + str(ex)[1:]) + ".",
                         ["Sont calculées : les plaques dont deux bords OPPOSÉS sont simplement appuyés (les deux autres appuyés, encastrés ou libres), "
@@ -361,11 +425,12 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
         av.append(f"Plaque épaisse (t > L/10 = {r(res['L'] * 100, 0)} mm) : la théorie des plaques minces néglige la déformation d'effort tranchant.")
     wm = res["w_max"]
     if o["g"] == "M":
-        Mg = max([res["Mx_max"]["valeur"], res["My_max"]["valeur"]] + [e["valeur"] for e in res["encastrements"]] + [e["M"] for e in res["libres"]], key=abs)
-        bande = A.bande(r(Mg), "kN·m/m", "M_max", "plus grand moment de flexion, en valeur absolue", f"σ = 6·M/t² = {r(res['sigma_max'], 1)} MPa", av)
+        mm = res["M_max"]
+        bande = A.bande(r(mm["valeur"]), "kN·m/m", "M_max", "plus grand moment principal", f"en {_pos(mm)} · σ = 6·M/t² = {r(res['sigma_max'], 1)} MPa", av)
     elif o["g"] == "sigma":
-        bande = A.bande(r(res["sigma_max"], 1), "MPa", "σ_max", "contrainte de flexion maximale", f"6·M/t² · M = {r(res['M_abs_max'])} kN·m/m, t = {r(o['t'], 1)} mm", av)
+        vm = f" · von Mises : {r(res['von_mises']['sigma'], 1)} MPa" if "von_mises" in res else ""
+        bande = A.bande(r(res["sigma_max"], 1), "MPa", "σ_max", "contrainte de flexion maximale", f"6·M/t² · M = {r(res['M_abs_max'])} kN·m/m, t = {r(o['t'], 1)} mm{vm}", av)
     else:
         rapport = f" · {FL.rapport_fleche(fleche_rapportee(res))}" if abs(wm["valeur"]) > 1e-12 else ""
-        bande = A.bande(r(wm["valeur"] * 1000), "mm", "w_max", "flèche maximale", f"en x = {r(wm['x'])} m, y = {r(wm['y'])} m{rapport} · α = {r(wm['alpha'], 5)}", av)
+        bande = A.bande(r(wm["valeur"] * 1000), "mm", "w_max", "flèche maximale", f"en {_pos(wm)}{rapport} · α = {r(wm['alpha'], 5)}", av)
     return dict(base, tableau=tableau, bande=bande)

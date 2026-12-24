@@ -44,8 +44,7 @@ def picto(code: str) -> str:
 def _exemple(code: str) -> Tuple:
     """L'exemple de la fiche (le calculateur, avec ses paramètres) : (o, résultat) — gardé : il ne change pas."""
     _L, o = BPL.lire(dict(EXEMPLE, **dict(zip((c[1] for c in BPL.COTES), code))))
-    res = PL.calculer(o["a"], o["b"], o["bords"], o["q"], o["E"], o["nu"], o["t"])
-    return o, res
+    return o, BPL.calculer(o)
 
 
 def sel_calcul(code: str) -> Dict:
@@ -68,7 +67,8 @@ def _donnees(o: Dict) -> List[Tuple[str, str, str]]:
             ("t", "épaisseur constante", "mm"), ("E", "module d'élasticité du matériau", "MPa"), ("ν", "coefficient de Poisson (du matériau)", "—"),
             ("q", "charge uniforme sur toute la plaque, vers le bas", "kN/m²"), ("D", "rigidité de flexion de la plaque", "kN·m"),
             ("L", "le PETIT côté, min(a ; b) : la dimension de référence", "m"), ("α, β", "coefficients de flèche et de moment (sans dimension)", "—"),
-            ("M_x, M_y", "moments par mètre de largeur, fléchissant les fibres parallèles à x et à y", "kN·m/m"), ("x, y", "coordonnées depuis le coin bas gauche", "m")]
+            ("M_x, M_y", "moments par mètre de largeur, fléchissant les fibres parallèles à x et à y", "kN·m/m"), ("M_xy", "moment de torsion par mètre de largeur", "kN·m/m"),
+            ("x, y", "coordonnées depuis le coin bas gauche", "m")]
 
 
 def _bords_txt(code: str) -> List[str]:
@@ -132,7 +132,9 @@ def fiche_preset(code: str) -> Tuple[str, Dict]:
                             FO.formule("L", "min(a ; b)", "m", "la dimension de référence : le petit côté"),
                             FO.formule("w_max", "α·q·L⁴/D", "m", "flèche maximale (α : table ci-dessous)"),
                             FO.formule("M", "β·q·L²", "kN·m/m", "moment par mètre de largeur (β : table ci-dessous)"),
-                            FO.formule("σ", "6·M/t²", "MPa", "contrainte de flexion aux fibres extrêmes (élastique)")])
+                            FO.formule("M_max", "(M_x + M_y)/2 ± √(((M_x − M_y)/2)² + M_xy²)", "kN·m/m", "plus grand moment principal"),
+                            FO.formule("σ_max", "6·M_max/t²", "MPa", "contrainte de flexion aux fibres extrêmes (élastique)")]
+                           + ([FO.formule("R", "2·|M_xy|", "kN", "force de coin")] if "coin" in pr else []))
     sections = FO.section("Rigidité, normalisation, contrainte", formules, "fo-gen")
     sections += FO.section("Point de lecture", f'<p class="fo-lec">{m(pr["lecture"])}</p>', "fo-gen")
     sections += FO.section("Méthode et référence", _methode(pr["methode"], pr["reference"])
@@ -179,6 +181,8 @@ def fiche_generale() -> Tuple[str, Dict]:
         FO.formule("∇⁴w", "∂⁴w/∂x⁴ + 2·∂⁴w/∂x²∂y² + ∂⁴w/∂y⁴ = q/D", "", "plaque mince de Kirchhoff-Love, petites flèches, charge uniforme q"),
         FO.formule("D", "E·t³/(12·(1 − ν²))", "kN·m", "rigidité de flexion (E en kPa, t en m)"),
         FO.formule("M_x", "−D·(∂²w/∂x² + ν·∂²w/∂y²)", "kN·m/m", "et M_y en échangeant x et y"),
+        FO.formule("M_xy", "−D·(1 − ν)·∂²w/∂x∂y", "kN·m/m", "moment de torsion"),
+        FO.formule("M_max", "(M_x + M_y)/2 ± √(((M_x − M_y)/2)² + M_xy²)", "kN·m/m", "plus grand moment principal"),
         FO.formule("w_max", "α·q·L⁴/D", "m", "α et M = β·q·L² : tables des fiches, L = min(a ; b)")]), "fo-gen")
     sections += FO.section("Quelle méthode pour quels bords", choix + _methode("levy", "Timoshenko & Woinowsky-Krieger, §§ 30, 41-48")
                           + _methode("superposition", "Timoshenko & Woinowsky-Krieger, §§ 42-45") + _methode("navier", "Timoshenko & Woinowsky-Krieger, § 28"), "fo-gen")
