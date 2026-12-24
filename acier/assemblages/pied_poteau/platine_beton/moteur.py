@@ -695,16 +695,23 @@ def compute(u0=None, materiau=None):
        f"Vt,Ed = {F(R.V_t_ec3, 1)} kN (EC3) / {F(R.V_t_en, 1)} kN (EN 1992-4) ; Ff,Rd = {F(R.Ff_Rd / 1e3, 1)} kN ; "
        f"F2,vb,Rd = {F(R.F2vb / 1e3, 1)} kN (αb = {F(R.alpha_b, 3)}) ; VRd,s = {F(R.VRd_s / 1e3, 1)} kN"
        + (f" (sans bras {F(R.VRd_s0 / 1e3, 1)}, avec bras {F(R.VRd_sM / 1e3, 1)})" if R.levier_v else ""), 1)
-    eta_int = 0.0
+    # chaque interaction sur TOUTES les tiges : avec une torsion, la plus cisaillée n'est pas la plus tendue, et les deux
+    # formules ne pèsent pas T et V de la même façon (24/12/2026 : une seule tige était essayée, celle de T/Ft,Rd + V/F2,vb,Rd)
+    eta_int, R.tige_ec3, R.tige_en, dit = 0.0, None, None, ""
     if R.soulevement and (V_res > 0 or abs(T_) > 0):
-        tmax = max(R.tiges, key=lambda t: t["T"] / max(R.Ft_anc, 1) + t["V_ec3"] / max(R.F2vb, 1))
-        i_ec3 = tmax["V_ec3"] / (R.F2vb / 1e3) + tmax["T"] / (1.4 * R.Ft_EC3 / 1e3)
-        # VRd,s peut être NUL : bras de levier avec une tige déjà à sa résistance en traction (MRk,s = 0)
-        i_en = ((tmax["T"] / (R.N_Rd_s / 1e3)) ** 2 + (tmax["V_en"] / (R.VRd_s / 1e3)) ** 2) if R.VRd_s > 0 else 1e9
-        eta_int = max(i_ec3, i_en)
+        for t in R.tiges:
+            t["i_ec3"] = t["V_ec3"] / (R.F2vb / 1e3) + t["T"] / (1.4 * R.Ft_EC3 / 1e3)
+            # VRd,s de CETTE tige, sa traction dans MRk,s ; NUL : bras de levier et tige déjà à sa résistance en traction
+            t["VRd_s"] = min(R.VRd_s0, CP.tige_cisaillement_EN1992_4(R.As, R.f_ub, R.f_yb, R.d_a, u.t_g, u.f_g, t["T"] * 1e3,
+                                                                     R.N_Rd_s)[2])
+            t["i_en"] = ((t["T"] / (R.N_Rd_s / 1e3)) ** 2 + (t["V_en"] / (t["VRd_s"] / 1e3)) ** 2) if t["VRd_s"] > 0 else 1e9
+        R.tige_ec3, R.tige_en = max(R.tiges, key=lambda t: t["i_ec3"]), max(R.tiges, key=lambda t: t["i_en"])
+        eta_int = max(R.tige_ec3["i_ec3"], R.tige_en["i_en"])
+        dit = " ; ".join(f"{nom} : tige ({ES.saisie(t['x'], 0)} ; {ES.saisie(t['y'], 0)}), T = {F(t['T'], 1)} kN, V = {F(t[v], 1)} kN"
+                         for nom, t, v in (("EC3", R.tige_ec3, "V_ec3"), ("EN 1992-4", R.tige_en, "V_en")))
     ck("tvn", "Tiges", "Interaction traction / cisaillement d'une tige (acier)", eta_int, 1.0, "-",
        "EN 1993-1-8 Tableau 3.4 ; EN 1992-4 §7.2.3.1", "EC", R.soulevement and (V_res > 0 or abs(T_) > 0),
-       "Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1 ; (NEd/NRd,s)² + (VEd/VRd,s)² ≤ 1", "")
+       "Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1 ; (NEd/NRd,s)² + (VEd/VRd,s)² ≤ 1 ; la plus grande de toutes les tiges", dit)
 
     # tiges : béton (EN 1992-4)
     tend = [t for t in R.tiges if t["T"] > 1e-9]

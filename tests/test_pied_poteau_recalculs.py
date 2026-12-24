@@ -25,6 +25,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1993-1-8 § 6.2.8.3, Tableau 6.7
   groupe       trois tiges et plus par rangée : la tige du milieu n'a que la moitié de chaque entraxe
                EN 1993-1-8 § 6.2.4, Tableaux 6.4 et 6.6 ; théorème cinématique
+  interaction  avec une torsion, chaque interaction traction / cisaillement se prend sur toutes les tiges
+               EN 1993-1-8 Tableau 3.4 ; EN 1992-4 § 7.2.3.1, § 7.2.2.3
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -847,8 +849,63 @@ def ch_groupe():
         "quatre boulons, et le critère élastique : inchangés", not fautes, str(fautes))
 
 
+# =====================================================================================================================
+def interactions(R):
+    """[(EC3, EN 1992-4)] par tige, à la main : Fv/F2,vb,Rd + Ft/(1,4·Ft,Rd) et (N/NRd,s)² + (V/VRd,s)², VRd,s avec la traction de
+    CETTE tige dans MRk,s = 1,2·Wel·fuk·(1 − N/NRd,s) quand il y a un bras de levier (l = d/2 + tg, αM = 2)."""
+    u, b, c = R.u, find(DB["boulons"], R.u.ancr), find(DB["classes"], R.u.classe)
+    d, As, fub, fyb = b["d"], b["As"], c["fub"], c["fyb"]
+    F2, Ft = (0.44 - 0.0003 * fyb) * fub * As / 1.25, 0.9 * fub * As / 1.25
+    NRd, gV = As * fub / max(1.4, 1.2 * fub / fyb), max(1.25, fub / fyb) if fub <= 800 and fyb <= 0.8 * fub else 1.5
+    V0, W = (0.6 if fub <= 500 else 0.5) * As * fub / gV, math.pi * math.sqrt(4 * As / math.pi) ** 3 / 32
+    out = []
+    for t in R.tiges:
+        T, V, Ve = t["T"] * 1e3, t["V_en"] * 1e3, t["V_ec3"] * 1e3
+        VRd = min(V0, 2 * 1.2 * W * fub * max(0, 1 - T / NRd) / (d / 2 + u.t_g) / gV) if u.t_g > d / 2 or u.f_g < 30 else V0
+        out.append((Ve / F2 + T / (1.4 * Ft), (T / NRd) ** 2 + (V / VRd) ** 2 if VRd > 0 else 1e9))
+    return out
+
+
+def ch_interaction():
+    """À la main (4 M30 4.6 à (±200 ; ±200), tp = 30, mortier de 10, N = 80, Mx = 57, My = 15 kNm, Vx = 100, Vy = 160 kN, T = 15 kNm) :
+    F2,vb,Rd = 0,368·400·561/1,25 = 66,1 kN, Ft,Rd = 161,6 kN. La tige (−200 ; −200) est la plus tendue ; la tige (200 ; −200) est la plus
+    cisaillée, 56,2 kN frottement déduit, et tire 51,0 kN : 56,2/66,1 + 51,0/(1,4·161,6) = 1,076. L'écran retenait l'autre, sous 1."""
+    print("\n=== interaction : traction et cisaillement, sur toutes les tiges ===")
+    v = dict(tp_u=30, hef=400, d_h=60, bc_u=1800, lc_u=1800, hc_u=1000)
+    A = complet(ancr="M30", classe="4.6", t_g=10, N_Ed=80, Mx_Ed=57, My_Ed=15, Vx_Ed=100, Vy_Ed=160, T_Ed=15, **v)
+    i = interactions(A)
+    t = A.tige_ec3
+    chk("torsion : la tige (200 ; −200), pas la plus tendue, gouverne l'interaction EC3 : 56,2/66,1 + 51,0/226,2 = 1,076, refusée (0,963 "
+        "sur la plus tendue) ; la note la nomme", (t["x"], t["y"]) == (200, -200) and pres(t["V_ec3"], 56.2, 2e-3) and t["T"] < A.T_max - 5
+        and pres(A.ck["tvn"].eta, max(max(x) for x in i), 1e-9) and A.ck["tvn"].eta > 1 and A.ck["tvn"].ok is False
+        and pres(A.ck["tvn"].eta, t["V_ec3"] / 66.06 + t["T"] / (1.4 * 161.6), 2e-3) and "tige (200 ; −200)" in A.ck["tvn"].vals,
+        f"{A.ck['tvn'].eta} {i} {A.ck['tvn'].vals}")
+    B = complet(ancr="M20", t_g=12, hef=400, d_h=60, tp_u=30, bc_u=1500, lc_u=1500, hc_u=1000, N_Ed=0, Mx_Ed=30, My_Ed=10, T_Ed=15, Vx_Ed=40, Vy_Ed=10)
+    j = interactions(B)
+    k = [n for n, x in enumerate(B.tiges) if x is B.tige_en][0]
+    chk("bras de levier : l'interaction EN 1992-4 prend la traction de chaque tige dans son MRk,s", B.levier_v and pres(B.ck["tvn"].eta, max(
+        max(x) for x in j), 1e-9) and pres(B.tige_en["i_en"], j[k][1], 1e-9) and j[k][1] == max(x[1] for x in j), f"{B.ck['tvn'].eta} {j}")
+    rnd, fautes, n, autre = random.Random(31), [], 0, 0
+    with rapide():
+        for _ in range(150):
+            s = dict(v, ancr=rnd.choice(["M20", "M24", "M30"]), classe=rnd.choice(["4.6", "5.6", "8.8"]), t_g=rnd.choice([8, 10, 30]),
+                     n_ay=rnd.choice([2, 2, 3]), N_Ed=rnd.choice([0, 80, 200]), Mx_Ed=rnd.uniform(20, 70), My_Ed=rnd.choice([0, 15, 30]),
+                     Vx_Ed=rnd.choice([0, 60, 100]), Vy_Ed=rnd.choice([0, 30, 160]), T_Ed=rnd.choice([0, 0, 5, 15, 25]))
+            R = complet(**s)
+            if not R.ck["tvn"].active:
+                continue
+            n += 1
+            i = interactions(R)
+            autre += R.tige_ec3["T"] < R.T_max - 1e-6
+            if not pres(R.ck["tvn"].eta, max(max(x) for x in i), 1e-9) or (not s["T_Ed"] and R.tige_ec3["T"] < R.T_max - 1e-9):
+                fautes.append((s, R.ck["tvn"].eta, i))
+    chk("au hasard, avec et sans torsion : le plus grand des deux taux sur toutes les tiges, recalculé tige par tige ; sans torsion, la "
+        "tige la plus tendue, comme avant", n >= 80 and autre >= 8 and not fautes, f"{n}, dont {autre} où une autre tige gouverne ; {fautes[:1]}")
+
+
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
-             "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes, "groupe": ch_groupe}
+             "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes, "groupe": ch_groupe,
+             "interaction": ch_interaction}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

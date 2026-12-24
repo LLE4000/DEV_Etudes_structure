@@ -22,6 +22,7 @@ import math
 from acier.note_a3 import developpement as D
 from acier.note_a3 import sans_taux as ST
 from acier.note_a3.developpement import Sub, Texte
+from acier.assemblages import ed_saisi as ES
 from . import composants as CP
 from .entrees import TYPE_CROSSE
 
@@ -159,34 +160,47 @@ def tv(R, c, complet=True):
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Tige la plus cisaillée", "Σ", "limite"))
 
 
-def _tige_interaction(R, complet):
-    """La tige qui gouverne l'interaction (``moteur.compute`` : T/Ft,anc + V/F2,vb,Rd le plus grand ; calcul manuel :
-    la plus grande interaction EC3)."""
-    if complet:
-        return max(R.tiges, key=lambda t: t["T"] / max(R.Ft_anc, 1) + t["V_ec3"] / max(R.F2vb, 1))
-    return max(R.tiges, key=lambda t: t["V_ec3"] / kn(R.F2vb) + t["T"] / (1.4 * kn(R.Ft_EC3)))
+def _vrds_tige(R, t, lignes):
+    """VRd,s d'UNE tige (``moteur.compute`` : ``t["VRd_s"]``), sa propre traction dans MRk,s quand il y a un bras de levier ;
+    rend (symbole, valeur). La tige la plus tendue : la valeur du chapitre « Cisaillement »."""
+    if not R.levier_v or abs(t["T"] - R.T_max) < 1e-9:
+        return "VRd,s", kn(t["VRd_s"])
+    wel = math.pi * math.sqrt(4 * R.As / math.pi) ** 3 / 32.0
+    mrk = 1.2 * wel * R.f_ub * max(0.0, 1.0 - t["T"] * 1e3 / R.N_Rd_s)
+    l_ = 0.5 * R.d_a + R.u.t_g
+    lignes += [Sub("MRk,s,i", "1.2*W*fu*max(0, 1 - N/NRd)/1e6", dict(W=("Wel", wel), fu=("fuk", R.f_ub), N=("Ft,Ed,i", t["T"]),
+                                                                     NRd=("NRd,s", kn(R.N_Rd_s))), mrk / 1e6, "kNm"),
+               Sub("VRd,s,i", "min(V0, 2*M*1e6/l/g/1000)", dict(V0=("VRd,s,0", kn(R.VRd_s0)), M=("MRk,s,i", mrk / 1e6), l=("l", l_),
+                                                               g=("γMs,V", R.g_Ms_V)), kn(t["VRd_s"]), "kN")]
+    return "VRd,s,i", kn(t["VRd_s"])
 
 
 def tvn(R, c, complet=True):
     """Interaction traction / cisaillement d'une tige, acier : Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1 et, en vérification
-    complète, (NEd/NRd,s)² + (VEd/VRd,s)² ≤ 1."""
-    t = _tige_interaction(R, complet)
+    complète, (NEd/NRd,s)² + (VEd/VRd,s)² ≤ 1 — chacune sur la tige où elle est la plus grande, nommée."""
+    t = R.tige_ec3 if complet else max(R.tiges, key=lambda t: t["V_ec3"] / kn(R.F2vb) + t["T"] / (1.4 * kn(R.Ft_EC3)))
     i_ec3 = t["V_ec3"] / kn(R.F2vb) + t["T"] / (1.4 * kn(R.Ft_EC3))
     lignes = [Sub("ΣEC3", "V/F2 + T/(1.4*Ft)", dict(V=("Vt,Ed", t["V_ec3"]), F2=("F2,vb,Rd", kn(R.F2vb)),
                                                     T=("Ft,Ed", t["T"]), Ft=("Ft,Rd", kn(R.Ft_EC3))), i_ec3, "", 3)]
-    if complet:
-        if R.VRd_s > 0:
-            i_en = (t["T"] / kn(R.N_Rd_s)) ** 2 + (t["V_en"] / kn(R.VRd_s)) ** 2
-            lignes.append(Sub("ΣEN", "(T/NRd)**2 + (V/VRd)**2", dict(T=("Ft,Ed", t["T"]), NRd=("NRd,s", kn(R.N_Rd_s)),
-                                                                     V=("Vt,Ed,EN", t["V_en"]), VRd=("VRd,s", kn(R.VRd_s))),
-                              i_en, "", 3))
-            lignes.append(Sub("Σ", "max(a, b)", dict(a=("ΣEC3", i_ec3), b=("ΣEN", i_en)), c.Ed, "", 3))
-        else:
-            lignes.append(Texte("VRd,s = 0 : la tige est à sa résistance en traction, (VEd/VRd,s)² hors échelle"))
-    ou = ("Tige la plus sollicitée en traction et cisaillement : Ft,Ed = " + D.fmt(t["T"]) + " kN, Vt,Ed = "
-          + D.fmt(t["V_ec3"]) + " kN" + ("" if not complet else " (EN 1992-4 : " + D.fmt(t["V_en"]) + " kN)"))
-    ed = "Σ" if (complet and R.VRd_s > 0) else "ΣEC3"
-    return D.Developpement(c.key, ou, lignes, D.fin(c, "Tige la plus sollicitée", ed, "limite"))
+
+    def dite(t_, v):
+        return ("tige (" + ES.saisie(t_["x"], 0) + " ; " + ES.saisie(t_["y"], 0) + ") : Ft,Ed = " + D.fmt(t_["T"]) + " kN, Vt,Ed = "
+                + D.fmt(t_[v]) + " kN")
+    if not complet:
+        ou = "Tige la plus sollicitée en traction et cisaillement : Ft,Ed = " + D.fmt(t["T"]) + " kN, Vt,Ed = " + D.fmt(t["V_ec3"]) + " kN"
+        return D.Developpement(c.key, ou, lignes, D.fin(c, "Tige la plus sollicitée", "ΣEC3", "limite"))
+    b = R.tige_en
+    ou = "Chaque interaction sur la tige où elle est la plus grande. EN 1993-1-8, " + dite(t, "V_ec3") + ". EN 1992-4, " + dite(b, "V_en")
+    if b["VRd_s"] > 0:
+        meme = abs(b["T"] - t["T"]) < 1e-9
+        sym, vrd = _vrds_tige(R, b, lignes)
+        lignes.append(Sub("ΣEN", "(T/NRd)**2 + (V/VRd)**2", dict(T=("Ft,Ed" if meme and sym == "VRd,s" else "Ft,Ed,i", b["T"]),
+                                                                 NRd=("NRd,s", kn(R.N_Rd_s)), V=("Vt,Ed,EN", b["V_en"]),
+                                                                 VRd=(sym, vrd)), b["i_en"], "", 3))
+        lignes.append(Sub("Σ", "max(a, b)", dict(a=("ΣEC3", i_ec3), b=("ΣEN", b["i_en"])), c.Ed, "", 3))
+    else:
+        lignes.append(Texte("VRd,s = 0 : la tige est à sa résistance en traction, (VEd/VRd,s)² hors échelle"))
+    return D.Developpement(c.key, ou, lignes, D.fin(c, "Tige la plus sollicitée", "Σ" if b["VRd_s"] > 0 else "ΣEC3", "limite"))
 
 
 # ============================================================================== béton d'ancrage (EN 1992-4)
