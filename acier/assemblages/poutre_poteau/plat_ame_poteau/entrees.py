@@ -19,14 +19,15 @@ famille poutre–poteau : ``appui`` (la clé centrale), ``nat_N``, ``g_Mu``,
 ``rec_S`` et ``j_lat`` — `docs/assemblages/POUTRE_POTEAU.md` §10.6.
 
 Coefficients partiels : défauts de l'ANNEXE NATIONALE BELGE (NBN EN
-1993-1-1 ANB : γM0 = 1,00 ; γM1 = 1,10 ; γM2 = 1,25 — γM1 diffère de la
-valeur recommandée 1,00 de l'EN). γMu = 1,1 (tying, situation
+1993-1-1 ANB:2018, 6.1(1)B : γM0 = 1,00 ; γM1 = 1,00 —
+``acier/assemblages/gamma_m1.py`` ; γM2 = 1,25). γMu = 1,1 (tying, situation
 accidentelle) est la valeur des guides (MSB P5 §2.3, SCI P358) :
 l'EN 1993-1-8 ne la fixe pas et l'ANB belge n'a pas été consultée — point
-P-9 de l'étude. Texte NBN payant non consulté ici, valeurs modifiables.
+P-9 de l'étude. Valeurs modifiables.
 """
 from acier.bibliotheques import DB, PERSO, noms
 from acier.assemblages import ductilite as DU
+from acier.assemblages import gamma_m1 as GM
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -67,7 +68,7 @@ def defaults():
         "filet": "Oui", "cat": "A", "mu_s": 0.3, "k_s": 1, "k_ser": 1,
         "n1_u": 4, "n2_u": 1, "p1_u": 70, "p2_u": 60, "e1_u": 40, "e2b_u": 40,
         "V_Ed": 200, "N_Ed": 0, "M_Ed": 0, "nat_N": NAT_ELU,
-        "g_M0": 1, "g_M1": 1.1, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25,
+        "g_M0": 1, "g_M1": GM.DEFAUT, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25,
         "g_M3s": 1.1, "g_Mu": 1.1,
         "opt_blf": "Non", "expo": "Non",
         "fy_u": None, "fu_u": None, "bw_u": None,
@@ -236,7 +237,7 @@ GROUPES = [
     dict(t="Coefficients partiels",
          f=[_c("g_M0", "γM0", un="-"),
             _c("g_M1", "γM1 – instabilités (déversement du plat long)", un="-",
-               h="NBN EN 1993-1-1 ANB : 1,10 (la valeur recommandée de l'EN est 1,00)."),
+               h=GM.AIDE),
             _c("g_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
             _c("g_M2", "γM2 – boulons, pression diamétrale, soudures", un="-"),
             _c("g_M3", "γM3 – glissement ELU", un="-"), _c("g_M3s", "γM3,ser – glissement ELS", un="-"),

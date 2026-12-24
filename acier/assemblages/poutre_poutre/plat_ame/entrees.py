@@ -17,14 +17,13 @@
                             retiré le 01/11/2026).
 
 Coefficients partiels : défauts de l'ANNEXE NATIONALE BELGE (NBN EN
-1993-1-1 ANB : γM0 = 1,00 ; γM1 = 1,10 ; γM2 = 1,25 — γM1 diffère de la
-valeur recommandée 1,00 de l'EN). Sources croisées : documentation des
-annexes nationales SCIA (Theory NA EN 1993) et Bentley STAAD (Belgian NA to
-EC3) — texte NBN payant non consulté ici, valeurs modifiables. Pour l'EN
-1993-1-8, aucune divergence belge relevée : valeurs recommandées.
+1993-1-1 ANB:2018, 6.1(1)B : γM0 = 1,00 ; γM1 = 1,00 —
+``acier/assemblages/gamma_m1.py`` ; γM2 = 1,25). Valeurs modifiables. Pour l'EN 1993-1-8,
+aucune divergence belge relevée : valeurs recommandées.
 """
 from acier.bibliotheques import DB, PERSO, noms
 from acier.assemblages import ductilite as DU
+from acier.assemblages import gamma_m1 as GM
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -51,7 +50,7 @@ def defaults():
         "filet": "Oui", "cat": "A", "mu_s": 0.3, "k_s": 1, "k_ser": 1,
         "n1_u": 3, "n2_u": 1, "p1_u": 55, "p2_u": 60, "e1_u": 40, "e2b_u": 40,
         "V_Ed": 125, "N_Ed": 0, "M_Ed": 0,
-        "g_M0": 1, "g_M1": 1.1, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25,
+        "g_M0": 1, "g_M1": GM.DEFAUT, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25,
         "g_M3s": 1.1,
         "opt_blf": "Non", "expo": "Non",
         "fy_u": None, "fu_u": None, "bw_u": None,
@@ -182,7 +181,7 @@ GROUPES = [
     dict(t="Coefficients partiels",
          f=[_c("g_M0", "γM0", un="-"),
             _c("g_M1", "γM1 – instabilités (déversement du plat long)", un="-",
-               h="NBN EN 1993-1-1 ANB : 1,10 (la valeur recommandée de l'EN est 1,00)."),
+               h=GM.AIDE),
             _c("g_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
             _c("g_M2", "γM2 – boulons, pression diamétrale, soudures", un="-"),
             _c("g_M3", "γM3 – glissement ELU", un="-"), _c("g_M3s", "γM3,ser – glissement ELS", un="-")]),

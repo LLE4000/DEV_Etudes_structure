@@ -1144,8 +1144,8 @@ si ça ne tient pas) :
    z = 50,0 mm ; le groupe reprend VEd·z + |MEd|. »
 2. « Appui sur l'aile, attache dans le plan de l'âme du poteau ; plat court
    (z ≤ tp/0,15). »
-3. « Cordons pleine hauteur, un par face (§4.5.3.3) ; γM0 1,00 · γM1 1,10
-   (ANB) · γM2 1,25. »
+3. « Cordons pleine hauteur, un par face (§4.5.3.3) ; γM0 1,00 ·
+   γM1 = 1,00 (ANB) · γM2 1,25. »
 
 Variante cas (b) : la ligne 2 devient « Appui dans l'âme du poteau ;
 cisaillement local un seul côté ; flexion hors plan de l'âme NON vérifiée. »
@@ -1168,7 +1168,8 @@ cisaillement local un seul côté ; flexion hors plan de l'âme NON vérifiée. 
   `d 20, d0 22, As 245, dm 31,8, dw 37` ; `fub 800`, `αv 0,6` →
   **`Fv,Rd = 94,08 kN`**, `Ft,Rd(γM2) = 141,12 kN`,
   **`Ft,Rd,u(γMu) = 160,364 kN`**.
-- **coefficients** : `γM0 = 1,00` ; `γM1 = 1,10` (ANB) ; `γM2 = γM2n = 1,25` ;
+- **coefficients** : `γM0 = 1,00` ; `γM1 = 1,10` (à la date de l'étude ; 1,00 depuis le
+  24/12/2026, `ECARTS_ET_CORRECTIONS.md` § 11) ; `γM2 = γM2n = 1,25` ;
   `γMu = 1,10`.
 - **`VEd = 200 kN`** sur tous les cas (a) et (b).
 

@@ -16,8 +16,8 @@ Modèles et sources, distingués vérification par vérification (champ ``nat``)
              que les deux guides écrivent de la même façon ; ECCS n°126 ;
 - ``INT``  : interprétation de la méthode, nommée comme telle.
 
-Coefficients partiels par défaut : ANB belge pour l'EN 1993-1-1 (γM1 = 1,10
-au lieu de 1,00 recommandé — il ne sert qu'au déversement du plat long) ;
+Coefficients partiels par défaut : ANB belge pour l'EN 1993-1-1 (γM1 = 1,00,
+``acier/assemblages/gamma_m1.py`` — il ne sert qu'au déversement du plat long) ;
 valeurs recommandées pour l'EN 1993-1-8. Tous modifiables.
 
 Unités : mm, mm², mm³, MPa, kN, kNm, N/mm (cordons).

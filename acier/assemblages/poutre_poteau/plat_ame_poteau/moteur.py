@@ -34,8 +34,8 @@ excentré, poutre grugée, déversement du plat long, gorge de pleine
 résistance), que ``tests/test_assemblages_mecanique.py`` lie aux moteurs
 poutre–poutre.
 
-Coefficients partiels par défaut : ANB belge pour l'EN 1993-1-1 (γM1 = 1,10
-au lieu de 1,00 recommandé — il ne sert qu'au déversement du plat long) ;
+Coefficients partiels par défaut : ANB belge pour l'EN 1993-1-1 (γM1 = 1,00,
+``acier/assemblages/gamma_m1.py`` — il ne sert qu'au déversement du plat long) ;
 valeurs recommandées pour l'EN 1993-1-8 ; γMu = 1,1 du guide pour le tying.
 Tous modifiables.
 

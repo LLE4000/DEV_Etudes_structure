@@ -311,7 +311,7 @@ def controles():
     mince = calc(tpe_s=8, e1b_s=60)
     fl = mince.grp.s.res_e["fl"]
     c("13 · couvre-joint mince (p/t = 130/8 > 9ε) : flambement entre boulons, χ < 1, γM1",
-      fl["requis"] and fl["chi"] < 1 and pres(mince.ck["cce_f"].Rd, fl["chi"] * 280 * 8 * 235 / 1.1 / 1000), fl)
+      fl["requis"] and fl["chi"] < 1 and pres(mince.ck["cce_f"].Rd, fl["chi"] * 280 * 8 * 235 / 1.0 / 1000), fl)      # (24/12/2026, CROI-04 : γM1 1,10 → 1,00)
     c("13 · l'entraxe déterminant est celui du joint, 2·e1,b + g", mince.grp.s.p_max == 130 and oui.grp.s.p_max == 90)
     c("13 · couvre-joint de 15 mm (p/t = 6 ≤ 9ε) : pas de flambement, A·f_y/γM0", not oui.grp.s.res_e["fl"]["requis"] and pres(oui.ck["cce_f"].Rd, 987.0))
 

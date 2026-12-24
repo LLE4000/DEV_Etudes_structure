@@ -153,12 +153,12 @@ _z3 = _gh3 + _e2b
 _MS3 = _V * _z3 / 1000
 _Fx3 = _MS3 * 1000 * ((_n1 - 1) * _p1 / 2) / _Ip2
 _F3 = math.hypot(_Fz2, _Fx3)
-# plat LONG selon le SCI P358 Check 3 : zp = z (une file) ; γM1 = 1,10 (ANB)
+# plat LONG selon le SCI P358 Check 3 : zp = z (une file) ; γM1 = 1,00 (ANB)
 _lam3 = 2.8 * math.sqrt(_z3 * _hp / (1.5 * _tp ** 2))
 _lamb3 = _lamb(_lam3, _fy)
 _chi3 = _chi(_lamb3)
 _Wel3 = _tp * _hp ** 2 / 6
-_Mb3 = min(_Wel3 * _chi3 * _fy / (0.6 * 1.1), _Wel3 * _fy / 1.0) / 1e6
+_Mb3 = min(_Wel3 * _chi3 * _fy / (0.6 * 1.0), _Wel3 * _fy / 1.0) / 1e6
 # section ABCD de l'âme portée (Check 4, une file) : VEd·zp ≤ Mc,BC,Rd + Vpl,AB,Rd·(n1 − 1)·p1
 _hBC3 = (_n1 - 1) * _p1
 _McBC3 = _fy * _twS * _hBC3 ** 2 / 6 / 1e6          # VBC,Ed = VEd·hBC/hb ≤ 0,5·Vpl,BC,Rd : pas de réduction
@@ -179,7 +179,7 @@ _lam4 = 2.8 * math.sqrt(_zp1_4 * _hpp / (1.5 * _tpp ** 2))
 _lamb4 = _lamb(_lam4, _fy)
 _chi4 = _chi(_lamb4)
 _Wel4 = _tpp * _hpp ** 2 / 6
-_Mb4 = min(_Wel4 * _chi4 * _fy / (0.6 * 1.1), _Wel4 * _fy / 1.0) / 1e6
+_Mb4 = min(_Wel4 * _chi4 * _fy / (0.6 * 1.0), _Wel4 * _fy / 1.0) / 1e6
 _e1b4 = _zp + _e1
 _abv_S4 = min(_e1b4 / (3 * _d04), _p1p / (3 * _d04) - 0.25, _fub / _fu, 1)
 _k1v_S4 = min(2.8 * _e2b / _d04 - 1.7, 1.4 * _p2p / _d04 - 1.7, 2.5)
@@ -207,8 +207,8 @@ SRC = dict(
           "docs/assemblages/POUTRE_POTEAU.md §11.2, recalculée à la main",
     org="ArcelorMittal / Peiner Träger / Corus – contenu technique CTICM et SCI (projet RFCS SECHALO, RFS2-CT-2008-0030)",
     annee="feuilles de calcul datées 06/2009",
-    norme="EN 1993-1-8:2005 et EN 1993-1-1:2005, valeurs recommandées (le module applique par défaut "
-          "l'ANB belge : γM1 = 1,10 — l'exemple est rejoué avec γM1 = 1,0 comme la source)",
+    norme="EN 1993-1-8:2005 et EN 1993-1-1:2005, valeurs recommandées (γM1 = 1,0, "
+          "comme l'annexe belge)",
     url="https://steelconstruction.info/images/5/53/SBE_MS5.pdf")
 
 BENCH = [
@@ -264,7 +264,7 @@ BENCH = [
              ["P358 Ch. 3", "Élancement réduit λ̄LT", _lamb3, va("lamb_LT"), "-", ""],
              ["P358 Ch. 3", "χLT (expression 6.56, αLT = 0,76)", _chi3, va("chi_LT"), "-", ""],
              ["§11.2", "Module élastique Wel = tp·hp²/6", _Wel3, va("Wel_p"), "mm³", ""],
-             ["P358 Ch. 3", "Moment résistant min(Wel·χLT·fy/(0,6·γM1) ; Wel·fy/γM0) (γM1 = 1,10 ANB)", _Mb3, rd("plt"), "kNm", ""],
+             ["P358 Ch. 3", "Moment résistant min(Wel·χLT·fy/(0,6·γM1) ; Wel·fy/γM0) (γM1 = 1,00 ANB)", _Mb3, rd("plt"), "kNm", ""],
              ["P358 Ch. 3", "Taux de déversement du plat", _MS3 / _Mb3, et("plt"), "-", ""],
              ["P358 Ch. 4", "Section ABCD de l'âme portée – moment résistant (NON VÉRIFIÉE : 39,0 kNm demandés)",
               _MRd_abcd3, rd("abS"), "kNm", ""],
@@ -369,7 +369,7 @@ VALID = [
         ["Élancement 2,8·√(zp·hp/(1,5·tp²))", _lam3, 54.36616595, va("lam_LT"), "-"],
         ["Élancement réduit λ̄LT = λ/(π·√(E/fy))", _lamb3, 0.711517, va("lamb_LT"), "-"],
         ["χLT (expression 6.56, αLT = 0,76)", _chi3, 0.635651, va("chi_LT"), "-"],
-        ["Moment résistant min(Wel·χLT·fy/(0,6·γM1) ; Wel·fy/γM0) (γM1 = 1,10 ANB)", _Mb3, 47.9231, rd("plt"), "kNm"],
+        ["Moment résistant min(Wel·χLT·fy/(0,6·γM1) ; Wel·fy/γM0) (γM1 = 1,00 ANB)", _Mb3, 49.7592, rd("plt"), "kNm"],
         ["ABCD – Mc,BC,Rd = fy·tw·((n1 − 1)·p1)²/(6·γM0)", _McBC3, 22.4396, lambda R: R.abcd.Mc_BC, "kNm"],
         ["ABCD – Vpl,AB,Rd = tw·e2,b·fy/(√3·γM0)", _VAB3, 70.5060, lambda R: R.abcd.V_AB, "kN"],
         ["ABCD – moment résistant Mc,BC,Rd + Vpl,AB,Rd·(n1 − 1)·p1", _MRd_abcd3, 37.2459, rd("abS"), "kNm"]]),

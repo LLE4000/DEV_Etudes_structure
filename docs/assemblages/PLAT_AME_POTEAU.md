@@ -93,14 +93,14 @@ de l'âme du poteau (cas b seulement — huit limites en cas a).
 
 ## Annexe nationale belge
 
-Défauts : NBN EN 1993-1-1 ANB — γM0 = 1,00, **γM1 = 1,10** (≠ 1,00 recommandé ;
-ne sert qu'au déversement du plat long), γM2 = 1,25. `γMu = 1,1` (tying) est la
-valeur des guides (MSB P5 §2.3, SCI P358) : l'EN 1993-1-8 ne la fixe pas et
-l'ANB n'a pas été consultée — **à confirmer** (point P-9). Sources croisées :
-SCIA « Theory NA EN 1993 » et Bentley STAAD « Belgian NA to EC3 » ; le texte
-NBN (payant) n'a pas pu être consulté depuis cet environnement. Toutes ces
-valeurs sont modifiables dans les paramètres avancés. Le benchmark rejoue
-l'exemple publié avec γM1 = 1,0 (comme sa source).
+Défauts : NBN EN 1993-1-1 ANB:2018, 6.1(1)B — γM0 = 1,00, **γM1 = 1,00** (ne
+sert qu'au déversement du plat long), γM2 = 1,25. γM1 est lu dans la table des
+barres (`acier/assemblages/gamma_m1.py`) : une seule valeur pour tout le site
+depuis le 24/12/2026 (1,10 avant, `ECARTS_ET_CORRECTIONS.md` § 11) ; une note
+enregistrée garde la sienne. `γMu = 1,1` (tying) est la valeur des guides (MSB P5
+§2.3, SCI P358) : l'EN 1993-1-8 ne la fixe pas et l'ANB n'a pas été consultée —
+**à confirmer** (point P-9). Toutes ces valeurs sont modifiables dans les
+paramètres avancés.
 
 ## Validation
 

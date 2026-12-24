@@ -148,12 +148,10 @@ d'ÉLÉMENT du poteau (EC3-1-1 §6.2 et §6.3), la méthode ne le vérifie pas.
 
 #### Annexe nationale belge
 
-Les coefficients par défaut suivent la **NBN EN 1993-1-1 ANB** : γM0 = 1,00,
-**γM1 = 1,10** (au lieu de 1,00 recommandé — il ne sert ici qu'au déversement
-du plat long), γM2 = 1,25. Sources croisées : documentation des annexes
-nationales de deux logiciels (SCIA « Theory NA EN 1993 », Bentley STAAD
-« Belgian NA to EC3 ») — le texte NBN, payant, n'a pas été consulté ici : à
-confirmer, valeurs modifiables dans les paramètres avancés. Pour
+Les coefficients par défaut suivent la **NBN EN 1993-1-1 ANB:2018**,
+6.1(1)B (bâtiments) : γM0 = 1,00, **γM1 = 1,00** (il ne sert ici qu'au
+déversement du plat long), γM2 = 1,25 — les valeurs de tout le site,
+modifiables dans les paramètres avancés. Pour
 l'EN 1993-1-8, aucune divergence belge relevée : valeurs recommandées
 (γM2 = 1,25 ; γM3 = 1,25 ; γM3,ser = 1,1). **γMu = 1,1** (tying) est la valeur
 des guides (MSB P5 §2.3, SCI P358) : l'EN 1993-1-8 ne la fixe pas et l'ANB

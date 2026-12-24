@@ -265,7 +265,7 @@ affiché reste celui de la vérification complète.
 | compression `NEd < 0` | transmise « par contact », non vérifiée (cordons, âme, flambement du plat) | déclaré |
 | manques | poinçonnement de l'âme porteuse par un plat épais ; interaction V–N de l'âme portée ; plat long non grugé (bloc en flexion–cisaillement) ; âme du poteau hors plan en chaînage (cas b) | périmètre |
 | conservatifs | déversement du plat long (sans le 1/0,6 du guide) ; `Σleff` de l'aile du poteau = `n1·p1` ; cordons en méthode simplifiée ; pression diamétrale en enveloppe | sûr |
-| de mémoire | MSB Part 5, SCI P358 et ECCS n°126 n'ont pas pu être relus en ligne ; `γM1` et `γMu` belges | à confirmer |
+| de mémoire | MSB Part 5, SCI P358 et ECCS n°126 n'ont pas pu être relus en ligne ; `γMu` belge (`γM1` : § 11) | à confirmer |
 
 
 ---
@@ -384,3 +384,24 @@ inchangé).
 | platine d'about sur poteau, `pp` (et les valeurs `Bp_pl`, `Bp_P` affichées) | γM2n à l'ELU | γM2 | aucun avec les coefficients belges (γM2n = γM2 = 1,25) ; γM2n = 1,10 et NEd = 80 kN : 277,9 → 244,6 kN. Les taux de 159 cas (défauts, exemples, cas gelés, couverture) sont identiques au bit |
 
 Test : `tests/test_platine_about_poteau_moteur.py` § 5 (rouge sans la correction).
+
+## 11. Correction du 24/12/2026 — γM1, une seule valeur pour l'annexe belge
+
+Trouvée par un audit croisé des modules : le site portait DEUX valeurs de γM1 sous le nom de la même annexe — 1,00 aux
+barres, au flambement et au choix de profilé, « lue sur le texte » (`acier/barre/parametres.py`) ; 1,10 au plat d'âme, au plat
+sur poteau et au joint par éclisses, de mémoire et « à confirmer ».
+
+**La règle** : NBN EN 1993-1-1 ANB:2018, 6.1(1)B (bâtiments), γM1 = 1,00. La valeur lue sur le texte l'emporte. Les trois
+assemblages la lisent dans la table des barres (`acier/assemblages/gamma_m1.py` : le défaut, l'aide du champ, le texte de la
+note). Une note enregistrée garde la valeur qu'elle porte ; la note n'écrit « (ANB) » que derrière la valeur de l'annexe.
+
+| Où | Avant | Après | Effet mesuré |
+|---|---|---|---|
+| plat d'âme LONG (sur poutre et sur poteau), `plt` | `Wel·χLT·fy/(0,6·1,10)` | `Wel·χLT·fy/(0,6·1,00)` | HEB 600 + IPE 500, plat de 300 × 6 : 22,08 → 24,28 kNm, 95,1 → 86,5 % ; HEA 700 + IPE 400, plat de 260 × 5, 50,3 kN : 104,8 % « non vérifié » → 95,3 % « vérifié » |
+| joint par éclisses, couvre-joint comprimé qui flambe entre ses boulons, `cce_f` | `χ·A·fy/1,10` | `χ·A·fy/1,00` | couvre-joint de 8 mm : 439,5 → 483,5 kN |
+| les autres vérifications, les plats courts, les couvre-joints qui ne flambent pas | | | inchangées |
+
+La résistance retirée à tort était du côté sûr (10 %).
+
+Test : `tests/test_gamma_m1_une_valeur.py` (tous les défauts du site égaux à la table, les trois assemblages qui la lisent, les
+deux exemples refaits à la main, la note enregistrée).

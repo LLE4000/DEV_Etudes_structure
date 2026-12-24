@@ -33,6 +33,7 @@ from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as
 from ..doubles_cornieres.rapport import peindre
 from ..doubles_cornieres.note import PlanPrincipe, TEXTE_MM
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import gamma_m1 as GM
 
 A4L = landscape(A4)
 M = 22
@@ -88,7 +89,7 @@ def segments_hypotheses(R):
         seg.append(("grugeage : flexion de la section réduite (MSB P5 §4.2.4)", "grugeage : section réduite (MSB P5 §4.2.4)"))
     seg.append(("cordons sur hp − 2a, un par face (§4.5.1, §4.5.3.3)", "cordons hp − 2a (§4.5.1)"))
     suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM1 = " + ES.saisie(N(u.g_M1), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2)
+    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · " + GM.texte(u.g_M1) + " · γM2 " + ES.saisie(N(u.g_M2), 2)
     seg.append(tuple(f + suffixe for f in coefficients(g, N(u.g_M2), N(u.g_M2n))))
     # L19 : la poutre grugée maintenue au déversement — en DERNIER : c'est lui que le kit raccourcit d'abord
     s_ = segment_maintien(R.cas_g > 0 and str(u.lt_ok) == "Oui")

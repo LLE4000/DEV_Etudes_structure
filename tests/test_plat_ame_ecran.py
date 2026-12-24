@@ -117,7 +117,8 @@ chk("« Dessin interactif » en tête de la colonne dessin (clé fpl_ui_composan
     <= {b.key for b in list(at.button) + list(at.get("download_button"))})
 chk("plus de bouton ❔ ni de cellule Version", not any(b.key == "fpl_btn_version" for b in at.button)
     and "Version 1.0" not in t)
-chk("γM1 (ANB belge) exposé dans les avancés, défaut 1,10", at.session_state["fpl_g_M1"] == 1.1)
+# (24/12/2026, CROI-04 : le harnais suit — 1,10 → 1,00)
+chk("γM1 (ANB belge) exposé dans les avancés, défaut 1,00", at.session_state["fpl_g_M1"] == 1.0)
 chk("onglet par défaut : Vérifications ; Tableau 3.3 replié, verdict dans le titre",
     at.session_state["fpl_ui_onglet"] == "Vérifications"
     and "Cisaillement du groupe" in t and "Pinces et entraxes (Tab. 3.3) : conforme" in expanders(at))
@@ -208,7 +209,7 @@ chk("page 1 : bandeau, en-tête compact 3 lignes, hypothèses, tableaux, conclus
     "VÉRIFIÉ" in s1 and "Plat 190×100×10 S355" in t1 and "Soudure double a 6" in t1
     and "VEd 125,0 kN" in t1 and "rotule à la face de l'âme porteuse" in t1
     and "PLAT D'ÂME" in t1.upper() and "ASSEMBLAGE VÉRIFIÉ à l'ELU" in t1)
-chk("page 1 : γM1 ANB écrit dans les hypothèses (lot DH, étape 4, P8 : avec son « = », le contrôle SUIT)", "γM1 = 1,10 (ANB)" in t1)
+chk("page 1 : γM1 ANB écrit dans les hypothèses (lot DH, étape 4, P8 : avec son « = », le contrôle SUIT ; 1,10 → 1,00 le 24/12/2026, CROI-04)", "γM1 = 1,00 (ANB)" in t1)
 chk("HYPOTHÈSES : ≤ 3 lignes de ≤ 110 caractères (note_kit.empaqueter)",
     1 <= len(note.lignes_hypotheses(R)) <= 3 and all(len(l) <= 110 for l in note.lignes_hypotheses(R)))
 t2 = doc[1].get_text(); s2 = t2.replace(" ", "").replace("\n", "")

@@ -17,9 +17,10 @@ Vocabulaire (le même sur l'écran, les dessins et la note) :
 - semelle : FILES (lignes de boulons parallèles à la poutre, 2 ou 4, par paires de part et d'autre de l'âme) ×
   RANGÉES de chaque côté du joint ; âme : RANGÉES (horizontales) × COLONNES de chaque côté du joint.
 
-Coefficients partiels : ceux des autres assemblages du site (NBN EN 1993-1-1 ANB : γM0 = 1,00 ; γM1 = 1,10 ; EN
-1993-1-8 : valeurs recommandées), modifiables.
+Coefficients partiels : ceux des autres assemblages du site (NBN EN 1993-1-1 ANB:2018, 6.1(1)B : γM0 = 1,00 ;
+γM1 = 1,00 — ``acier/assemblages/gamma_m1.py`` ; EN 1993-1-8 : valeurs recommandées), modifiables.
 """
+from acier.assemblages import gamma_m1 as GM
 from acier.bibliotheques import DB, PERSO, noms
 
 EXT, INT, DEUX = "Extérieur", "Intérieur", "Extérieur + intérieur"
@@ -53,7 +54,7 @@ def defaults():
     d.update({"tp_w": 8, "hp_w": 190, "nu_w": "S235", "nr_w": 3, "nc_w": 2, "p1_w": 65, "p2_w": 60, "e2b_w": 40, "e2_w": 40,
               "boulon_u": "M20", "classe": "8.8", "filet": "Oui", "cat": "A", "mu_s": 0.3, "k_s": 1,
               "combis": combinaisons_defaut(),
-              "g_M0": 1, "g_M1": 1.1, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25, "g_M3s": 1.1,
+              "g_M0": 1, "g_M1": GM.DEFAUT, "g_M2n": 1.25, "g_M2": 1.25, "g_M3": 1.25, "g_M3s": 1.1,
               "expo": "Non", "opt_mx": "Oui", "t_fo": 0, "els": "Non", "k_els": 1.4,
               "fy_u": None, "fu_u": None, "bw_u": None,
               "eta_c": 0.9, "k_e1": 1.8, "k_p1": 2.7, "k_e2": 1.8})
@@ -191,7 +192,7 @@ GROUPES = [
     dict(t="Coefficients partiels",
          f=[_c("g_M0", "γM0", un="-"),
             _c("g_M1", "γM1 – flambement d'un couvre-joint comprimé entre boulons", un="-",
-               h="NBN EN 1993-1-1 ANB : 1,10 (la valeur recommandée de l'EN est 1,00)."),
+               h=GM.AIDE),
             _c("g_M2n", "γM2 – sections nettes, rupture de bloc", un="-"),
             _c("g_M2", "γM2 – boulons, pression diamétrale", un="-"),
             _c("g_M3", "γM3 – glissement ELU", un="-"), _c("g_M3s", "γM3,ser – glissement ELS", un="-")]),

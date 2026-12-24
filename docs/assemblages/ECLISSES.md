@@ -44,7 +44,7 @@ compose les phrases et formate les nombres.
   joint. M > 0 tend la semelle inférieure. Une note neuve en porte deux — une gravitaire et une de soulèvement — pour
   couvrir les deux signes du moment.
 - **Options** : moment de chaque section (§3.2), fourrure, pièce exposée (Tableau 3.3), vérification en service
-  (§5), coefficients partiels (γ<sub>M0</sub> = 1,00 ; γ<sub>M1</sub> = 1,10, ANB ; γ<sub>M2</sub> = 1,25 pour les
+  (§5), coefficients partiels (γ<sub>M0</sub> = 1,00 ; γ<sub>M1</sub> = 1,00, ANB ; γ<sub>M2</sub> = 1,25 pour les
   boulons et, réglable à part, pour les sections nettes ; γ<sub>M3</sub> = 1,25 ; γ<sub>M3,ser</sub> = 1,10), règles
   du prédimensionnement.
 

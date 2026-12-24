@@ -37,6 +37,7 @@ from ..plat_ame import note as _np
 from ..doubles_cornieres.rapport import peindre
 from ..doubles_cornieres.note import PlanPrincipe, TEXTE_MM, GAP_VUES, _fmt_echelle
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import gamma_m1 as GM
 
 A4L = landscape(A4)
 M, BAS, GAP, LARG = _np.M, _np.BAS, _np.GAP, _np.LARG
@@ -120,7 +121,7 @@ def segments_hypotheses(R):
     if str(u.cat) != "A":
         seg.append("précontraints cat. " + str(u.cat) + " : μ " + ES.saisie(N(u.mu_s), 2) + " · ks " + ES.saisie(N(u.k_s), 2)
                    + " · γM3 " + ES.saisie(N(u.g_M3), 2))
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · γM1 = " + ES.saisie(N(u.g_M1), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2)
+    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " · " + GM.texte(u.g_M1) + " · γM2 " + ES.saisie(N(u.g_M2), 2)
     if abs(N(u.g_M2) - N(u.g_M2n)) > 1e-9:
         seg.append((g + " (boulons) · γM2,net " + ES.saisie(N(u.g_M2n), 2) + " (sections nettes)", g + " · γM2,net " + ES.saisie(N(u.g_M2n), 2)))
     else:
