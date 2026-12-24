@@ -377,8 +377,18 @@ def coupe(ctx: Dict) -> str:
 
 
 # ---------------------------------------------------------------- balayage
+C_ADMISSIBLE, C_A_VERIFIER, C_NON_ADMISSIBLE = "#86efac", "#fcd34d", "#fca5a5"
+
+
+def _couleur_position(p: Dict) -> str:
+    """La couleur d'une position balayée, lue sur ce que le moteur en dit (``verification.balayer``), jamais sur son seul taux :
+    « répartiteur exigé » n'a pas de taux au-delà de 100 % (24/12/2026). Ocre : conforme au calcul, une ligne à vérifier."""
+    return C_ADMISSIBLE if p["admissible"] else C_A_VERIFIER if p["a_verifier"] else C_NON_ADMISSIBLE
+
+
 def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float, seuil: float = 1.0) -> str:
-    """Bandeau : taux du système selon la position de l'engin (vert ≤ seuil, rouge au-delà), position actuelle, pire."""
+    """Bandeau : taux du système selon la position de l'engin (vert : admissible, rouge : non admissible), position actuelle, pire.
+    Chaque position est peinte sur son demi-pas de part et d'autre ; une position refusée (sans taux) au pied du bandeau."""
     W, H = 900, 150
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" style="display:block">']
     a = s.append
@@ -386,20 +396,25 @@ def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float
     def X(x): return x0 + (x1 - x0) * x / L
     tmax = max([p["taux"] for p in points if p["taux"] is not None] + [1.2])
     def Y(t): return y1 - (y1 - y0) * min(t, tmax) / tmax
-    for p0, p1 in zip(points, points[1:]):
-        if p0["taux"] is None:
-            continue
-        col = "#86efac" if p0["taux"] <= seuil else "#fca5a5"
-        a(f'<rect x="{X(p0["x"]):.1f}" y="{Y(p0["taux"]):.1f}" width="{X(p1["x"]) - X(p0["x"]) + 0.3:.1f}" height="{y1 - Y(p0["taux"]):.1f}" fill="{col}"/>')
-    pts = " ".join(f"{X(p['x']):.1f},{Y(p['taux']):.1f}" for p in points if p["taux"] is not None)
-    if pts:
-        a(f'<polyline points="{pts}" fill="none" stroke="{NOIR}" stroke-width="1.5"/>')
+    bords = [points[0]["x"]] + [0.5 * (p["x"] + q["x"]) for p, q in zip(points, points[1:])] + [points[-1]["x"]] if points else []
+    for p, g, d in zip(points, bords, bords[1:]):
+        haut = Y(p["taux"]) if p["taux"] is not None else y1 - 5
+        a(f'<rect x="{X(g):.1f}" y="{haut:.1f}" width="{X(d) - X(g) + 0.3:.1f}" height="{y1 - haut:.1f}" fill="{_couleur_position(p)}"/>')
+    morceau = []                       # la courbe du taux, coupée aux positions refusées
+    for p in points + [{"taux": None}]:
+        if p["taux"] is not None:
+            morceau.append(f"{X(p['x']):.1f},{Y(p['taux']):.1f}")
+        elif morceau:
+            a(f'<polyline points="{" ".join(morceau)}" fill="none" stroke="{NOIR}" stroke-width="1.5"/>')
+            morceau = []
     a(f'<line x1="{x0}" y1="{Y(seuil):.1f}" x2="{x1}" y2="{Y(seuil):.1f}" stroke="{ROUGE}" stroke-width="1" stroke-dasharray="5 4"/>')
     a(f'<line x1="{X(x_actuel):.1f}" y1="{y0 - 8}" x2="{X(x_actuel):.1f}" y2="{y1 + 6}" stroke="{BLEU}" stroke-width="2"/>')
     a(f'<line x1="{x0}" y1="{y1}" x2="{x1}" y2="{y1}" stroke="#374151" stroke-width="1"/>')
     for xm in range(0, int(L) + 1):
         a(f'<text x="{X(xm):.1f}" y="{y1 + 16}" font-size="10" fill="{GRIS}" text-anchor="middle">{xm}</text>')
-    a(f'<text x="{x0}" y="{y0 - 12}" font-size="11" fill="#374151">Taux du système selon la position x de l\'engin (m) — vert ≤ 100 %, rouge au-delà</text>')
+    ocre = ", ocre : à vérifier" if any(p["a_verifier"] for p in points) else ""
+    a(f'<text x="{x0}" y="{y0 - 12}" font-size="11" fill="#374151">Taux du système selon la position x de l\'engin (m) — vert : admissible, '
+      f'rouge : non admissible{ocre}</text>')
     if pire:
         a(f'<text x="{x1}" y="{y1 + 34}" font-size="11" fill="{ROUGE}" font-weight="700" text-anchor="end">pire : x = {_fmt(pire["x"])} m · {pire["taux"] * 100:.0f} %</text>')
     a(f'<text x="{x0}" y="{y1 + 34}" font-size="11" fill="{BLEU}" font-weight="700">position actuelle x = {EC.saisie(x_actuel, 2)} m</text>')

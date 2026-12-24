@@ -62,6 +62,14 @@ def tranchant_uniforme(w: float, L: float) -> float:
     return w * L / 2.0
 
 
+def tranchants_au_droit(w: float, charges: Sequence[Tuple[float, float]], x: float, L: float) -> Tuple[float, float]:
+    """L'effort tranchant juste avant et juste après l'abscisse ``x`` (côté A, côté B ; positif vers A) d'une poutre sur
+    deux appuis sous la charge uniforme ``w`` et les charges ``charges`` = [(x_j, P_j)] : une charge posée en ``x`` compte
+    au-delà de la section pour le premier, en deçà pour le second."""
+    avant = w * (L / 2.0 - x) + sum(P * (L - xj) / L if xj > x - 1e-9 else -P * xj / L for xj, P in charges)
+    return avant, avant - sum(P for xj, P in charges if abs(xj - x) < 1e-9)
+
+
 def abscisses_moment_max(L: float, w: float, charges: Sequence[Tuple[float, float]]) -> List[float]:
     """Les abscisses où le moment d'une poutre sur deux appuis (portée ``L``, charge uniforme ``w``, charges
     concentrées ``charges`` = [(x, P)]) peut être maximal. Entre deux charges voisines (ou une charge et un appui), M est

@@ -23,6 +23,7 @@ from typing import Dict, List, Optional
 from plancher.charges import bibliotheque as BIB
 from plancher.charges import dessin as DS
 from plancher.charges import methode as MET
+from plancher.charges import operations as OP
 from plancher.charges import symboles as SY
 
 from . import commun as C
@@ -145,12 +146,12 @@ def pictogramme(gabarit: Dict, w: int = 84, h: int = 54) -> str:
 
 # ------------------------------------------------------------------ les vues en tableau
 def vue_methode(gabarits: Optional[Dict[str, Dict]] = None, dispo: Optional[Dict[str, Dict]] = None,
-                hourdis: Optional[Dict[str, Dict]] = None) -> str:
+                hourdis: Optional[Dict[str, Dict]] = None, params=None) -> str:
     """La méthode : les sections de plancher/charges/methode.py (les MÊMES textes que l'onglet Méthode de l'écran
     d'origine et la page 2 de la note), les références, ce qui reste à transcrire, puis — comme dans l'onglet Méthode
-    de l'écran d'origine — la bibliothèque livrée et ajoutée avec ses sources."""
+    de l'écran d'origine — la bibliothèque livrée et ajoutée avec ses sources. ``params`` : ceux du cas (ses γG et γQ)."""
     out = '<div class="chp-doc chp-large"><p class="chp-chap">Ce que le calcul vérifie, et la référence de chaque règle.</p>'
-    for sec in MET.SECTIONS:
+    for sec in MET.sections(params) if params is not None else MET.SECTIONS:
         out += f'<h4>{C.esc(sec["titre"])}</h4>' + "".join(f"<p>{C.symb_math(_fr_txt(p))}</p>" for p in sec["paragraphes"])
     out += f'<h4>Références</h4><p>{C.esc(" · ".join(MET.REFERENCES))}</p>'
     out += '<h4>À transcrire avant un usage en production</h4><ul>' + "".join(f"<li>{C.esc(_fr_txt(x))}</li>" for x in MET.A_TRANSCRIRE) + "</ul>"
@@ -180,7 +181,7 @@ def _tableau_bibliotheque(gabarits: Dict[str, Dict], dispo: Dict[str, Dict], hou
         if d.get("type") == "plateau":
             # lot B (brief v12 § 19.2) : une donnée illisible d'une fiche (fichier modifié à la main : f = « abc ») est écrite
             # telle quelle, entre guillemets — la vue s'affiche (elle levait ValueError et l'écran entier tombait)
-            f = f"f = {_nombre(d['f'], C.nb)} MPa" if d.get("f") else "f à renseigner"
+            f = OP.resistance_plateau(d, lambda v: f"f = {_nombre(v, C.nb)} MPa")
             dims = " × ".join(_nombre(d.get(k, 0), C.saisie) for k in ("A", "Bp", "t"))
             lignes.append(("", nom, f"plateau · {d.get('origine', '')}", f"{dims} mm · {f}", d.get("source") or "—"))
         elif d.get("origine") == "fiche":
@@ -222,7 +223,8 @@ def _fr_txt(s) -> str:
 
 
 FAMILLES_TXT = {"flexion": "Flexion", "tranchant": "Tranchant", "local": "Local", "plateau": "Plateau", "filiere": "Filière",
-                "joint": "Joint", "fissuration": "Fissuration", "hypothese": "Hypothèse"}
+                "joint": "Joint", "fissuration": "Fissuration", "hypothese": "Hypothèse", "torsion": "Torsion",
+                "zone_fissuree": "Zone fissurée"}
 STATUTS_TXT = {"info": "info", "non_verifie": "non vérifié", "nok": "non conforme"}
 
 
@@ -269,7 +271,7 @@ def vue_detail(res: Dict, typ: str, nature: str = "service") -> str:
                 f'<th class="n">{lm} ({u[0]})</th><th class="n">{lmr}</th><th class="n">η<sub>M</sub></th><th class="n">{lv} ({u[1]})</th>'
                 f'<th class="n">{lvr}</th><th class="n">η<sub>V</sub></th><th>gouverne</th></tr></thead><tbody>{lignes}</tbody></table>')
     autres = [v for v in res.get("verifications", []) if not (v["famille"] in ("flexion", "tranchant") and res.get("elements") and typ == "hourdis")]
-    ordre = list(dict.fromkeys(["flexion", "tranchant", "fissuration", "local", "plateau", "filiere", "joint", "hypothese"] + [v["famille"] for v in autres]))
+    ordre = list(dict.fromkeys(["flexion", "tranchant", "torsion", "zone_fissuree", "fissuration", "local", "plateau", "filiere", "joint", "hypothese"] + [v["famille"] for v in autres]))
     for fam in ordre:
         vs = [v for v in autres if v["famille"] == fam]
         if not vs:
@@ -283,7 +285,7 @@ def vue_detail(res: Dict, typ: str, nature: str = "service") -> str:
         lignes = ""
         for v in vs:
             u = f' {v["unite"]}' if v.get("unite") and v["E"] is not None else ""
-            lignes += (f'<tr><td class="nm">{C.esc(_fr_txt(v["objet"]))}</td><td class="n">{_val(v["E"])}{C.esc(u)}</td><td class="n">{_val(v["R"], v.get("R_saisie", False))}{C.esc(u) if v["R"] is not None else ""}</td>'
+            lignes += (f'<tr><td class="nm">{C.esc(MET.nom_ligne(v))}</td><td class="n">{_val(v["E"])}{C.esc(u)}</td><td class="n">{_val(v["R"], v.get("R_saisie", False))}{C.esc(u) if v["R"] is not None else ""}</td>'
                        f'<td class="n">{_puce(v["taux"], v["statut"])}</td></tr>')
         out += (f'<table class="vtab chp-tab"><thead><tr><th>Objet</th><th class="n">E (effet)</th><th class="n">R (résistance)</th>'
                 f'<th class="n">η</th></tr></thead><tbody>{lignes}</tbody></table>')

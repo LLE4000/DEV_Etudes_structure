@@ -97,7 +97,8 @@ briques existantes** plus trois choses neuves : le modèle de répartition
 La méthode de `poutre.py` et `dalle.py` est l'ancienne méthode belge aux
 **charges de service** et **contraintes admissibles** : pas de coefficient
 sur les charges, des seuils déjà minorés côté matériau (αb et μ par classe
-de béton, fyd = fyk/γs avec le « coefficient acier ELS » = 1,15, τadm,I =
+de béton, fyd = fyk/γs avec le « coefficient acier ELS » = 1,5 — l'étude
+écrivait 1,15, une erreur de copie corrigée le 24/12/2026 —, τadm,I =
 0,016·fck,cube/1,05). Elle **dimensionne** une section : on lui donne M et
 V, elle rend hᵤ,min, As,req et un verdict sur τ.
 
@@ -110,12 +111,12 @@ l'armature est connue. Les mêmes formules la donnent sans rien inventer :
 - *M*adm = min des deux ; *V*adm = τadm,I·0,75·b·h.
 
 Exemple, formules de l'application : bande de 1 m, h = 20 cm, d = 17 cm,
-C30/37 (αb = 12,96 ; μ = 0,1709), As = 524 mm²/m (Ø10/150), fyd = 500/1,15.
+C30/37 (αb = 12,96 ; μ = 0,1709), As = 524 mm²/m (Ø10/150), fyd = 500/1,5.
 
 | Grandeur | Formule | Valeur |
 |---|---|---|
 | *M*adm,béton | 12,96·0,1709·1000·170² | 64,0 kN·m/m |
-| *M*adm,acier | 524·434,8·0,9·170 | 34,9 kN·m/m |
+| *M*adm,acier | 524·333,3·0,9·170 | 26,7 kN·m/m |
 | τadm,I | 0,016·37/1,05 | 0,564 N/mm² |
 | *V*adm | 0,564·0,75·1000·200 | 84,6 kN/m |
 
@@ -228,7 +229,10 @@ membrure (si donnée fabricant) sinon exigence de répartiteur ;
 fissuration (si *M*cr). **Impossible sans donnée fabricant** : le joint
 longitudinal (l'EN 1168 fixe une contrainte de cisaillement admissible
 dans le joint, **[à transcrire]**, V1.1), la torsion d'un élément de rive
-chargé excentré, les éléments découpés ou à réservations.
+chargé excentré, les éléments découpés ou à réservations. *Révision du
+24/12/2026 (second audit) : la torsion d'un hourdis posé est calculée quand
+son type est au catalogue (ses âmes sont lues sur la coupe) ; sinon elle est
+« non vérifiée » et le cas « À vérifier ».*
 
 ### 3.2 Dalle en béton armé coulée en place, unidirectionnelle
 
@@ -489,7 +493,7 @@ est une information de la fiche, pas une vérification du module.
 
 | Plancher porteur | Étai posé directement | Étai sur filière |
 |---|---|---|
-| dalle coulée en place | oui : bande avec largeur efficace (Heft 240), poinçonnement (petite semelle : souvent gouvernant sur une dalle mince), pression localisée ; dalle jeune → fck(t) | oui : filière **en travers** du sens porteur = poutre sur bandes-ressorts, répartit sur plusieurs bandes ; filière **dans** le sens porteur = charge linéaire sur la même bande, utile seulement pour le local |
+| dalle coulée en place | oui : bande avec largeur efficace (Heft 240), poinçonnement (petite semelle : souvent gouvernant sur une dalle mince), pression localisée ; dalle jeune → fck(t) | oui : filière **en travers** du sens porteur = poutre sur bandes-ressorts, répartit sur plusieurs bandes ; filière **dans** le sens porteur : utile seulement pour le local (*révision du 24/12/2026 : la charge garde son abscisse pour la flexion et le tranchant, au lieu d'une charge linéaire sur toute la filière*) |
 | prédalle, chape durcie | oui, comme une dalle ; semelle à cheval sur un joint de prédalle → avertissement et largeur plafonnée (**P-16**) ; avant la chape : refus (**P-7**) | oui, mêmes règles ; la filière en travers des joints est la bonne réponse à **P-16** |
 | hourdis, nus ou chapés | oui : élément chargé ou règle du levier sur un joint, part annexe C si clavetés, tranchant à 100 % ; la **membrure** sous une semelle de 150 × 150 est presque toujours le point dur → charge locale admissible du fabricant, sinon filière exigée (**P-5**) | oui, c'est le cas d'usage de la filière : en travers des hourdis, elle porte sur plusieurs éléments par leur raideur (§ 5.2) et supprime le problème de membrure |
 
@@ -773,8 +777,8 @@ qui changent les nombres).
   la résistance est une valeur de CALCUL (M_Rd d'un catalogue, EN 1992-1-1
   pour les effets locaux, EN 1993 pour une filière ou un plateau) :
   M_Ed = 1,35·M_G + 1,5·M_Q ≤ M_Rd, avec G = poids propres (hourdis, chape,
-  dalle) et Q = charges de chantier (charges présentes, engins × φ, étais,
-  stocks). Quand la résistance est une valeur ADMISSIBLE de service
+  dalle, et depuis le 24/12/2026 les répartiteurs) et Q = charges de
+  chantier (charges présentes, engins × φ, étais, stocks). Quand la résistance est une valeur ADMISSIBLE de service
   (catalogue en service, méthode aux contraintes admissibles de
   l'application pour les dalles) : coefficients 1 sur G et Q. L'ancienne
   règle « M_Rd / 1,5 contre un moment de service » pondérait le poids
@@ -799,6 +803,9 @@ qui changent les nombres).
   1,00 à l'arrêt. Confirmer la transposition d'une règle « chariot
   élévateur » aux télescopiques de chantier.
 - **P-7 · Prédalle sans chape** : refus de toute charge d'engin.
+  *Révision du 24/12/2026 (second audit) : refus quelles que soient les
+  charges, même sans charge — le « pas de calcul » du § 3.3 ; un stock était
+  jugé avec la résistance de la dalle finie.*
 - **P-8 · Étais en place** : portée réduite acceptée, report sur l'étage
   inférieur non modélisé, avertissement.
 - **P-9 · Poinçonnement et pression localisée** : EN 1992-1-1 §6.4 / §6.7
