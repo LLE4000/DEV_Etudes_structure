@@ -845,3 +845,8 @@ pas vues. Contrôles : les sections RELECTURE de `tests/test_soudures_gestes.py`
 | **Le croquis d'une pénétration** (écran et note) | Dans la pièce, à sa profondeur : p depuis la face, l'épaisseur t autour du plan moyen, la paroi d'un tube ; un cordon d'angle, a·√2 dehors (`scene.emprise`, `scene.bande_cordon`). | Plat de 20 à pleine pénétration : 28 mm de soudure d'un seul côté → la bande du plat |
 | **« Personnaliser » une tuile** | N'emporte que ses bords SOUDÉS. Dans une note d'avant, un bord non soudé dit « non soudé », avec sa case « Soudé ». | Rectangle sans son bord gauche : une quatrième carte, dont la gorge ne faisait rien → trois |
 | **La phrase** (écran, titre de la note) | Dit une soudure discontinue, « par tronçons 3 × 60 », et « extérieur seul » (C5). Trop longue, elle se replie : dans son mot à l'écran, sous sa ligne au sommaire d'un document (`note._au_sommaire`). | Sommaire, platine d'about par tronçons : coupée par le bord de la page → entière |
+
+**Mutations** (24/12/2026, dans une copie détachée) : 48 corrections retirées une à une, 48 rouges, chacune dans la section qui la garde — réunion
+(§ 18) : 5 sur les effets croisés, 4 sur la note ; relecture : 17 sur le recouvrement, le renfort, le croquis, les deux plats, le gousset, la tuile
+et la note, 2 sur la phrase, 14 sur la seule face, les notes d'avant et le contour (dont deux qui la rendaient trop sévère), le signe de M d'une
+ancienne note C7 et l'onglet d'un angle qui n'est pas droit ; et deux de chaque part (§ 16, § 17) rejouées sur le code réuni.
