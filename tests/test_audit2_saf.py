@@ -276,8 +276,8 @@ def grue_12():
     chk("dalle de 6,6 m : 0,80 m de béton partout — V à d ÷ 0,80, la section du moteur Dalles (b = 80 cm), les barres — et les renforts R1 à R4 dans la dalle",
         rb and dedans and {round(r["largeur"], 6) for r in rb} == {0.8} and {x["b"] for x in fer["sections"]} == {80}
         and all(abs(t["v"] - t["V"] / 0.8) < 1e-9 for t in fer["tranchant"].values()), ([(r["rep"], r["largeur"], r["coins"]) for r in rb], [x["b"] for x in fer["sections"]]))
-    chk("… « V à d = 305,4 kN sur 0,80 m » sur la carte, « béton sous la bande » dans la fenêtre ; une bande entière dans la dalle : rien de plus",
-        "V à d = 305,4 kN sur 0,80 m" in txt(s["html"]) and "béton sous la bande : BX1, BX2, BY1 et BY2 0,80 m" in txt(s["volets"])
+    chk("… « V à d = 306,3 kN sur 0,80 m » sur la carte (plaque épaisse 309), « béton sous la bande » dans la fenêtre ; une bande entière dans la dalle : rien de plus",
+        "V à d = 306,3 kN sur 0,80 m" in txt(s["html"]) and "béton sous la bande : BX1, BX2, BY1 et BY2 0,80 m" in txt(s["volets"])
         and SA.beton_txt(moteur(carree(8.0), (600, 754, 754, 600))[2]) == "", txt(s["volets"])[:300])
     # une encoche au ras des pieds : M par mètre de béton, une section par largeur
     e = etat((560, 704, 704, 560), [(["limite"], "4")])
@@ -997,16 +997,13 @@ def encoches():
 
 def moments_du_tableau():
     """Devant une encoche, le plus grand M d'une bande et le plus grand M par mètre de béton ne sont pas au même endroit : le tableau de la note écrivait
-    l'un à côté de l'autre, et leur rapport n'était la largeur de rien."""
-    el = _entaillee(8.0, 8.0, 2.0, 6.0, 7.05, 0.5, 6.0, 0.0, 0.5)
-    _, _, ef = moteur(el, (560, 704, 704, 560))
+    l'un à côté de l'autre, et leur rapport n'était la largeur de rien : − 59,7 kN·m (sur 0,50 m : 119 par mètre) à côté de − 152 kN·m/m (− 45,5 sur 0,30 m)."""
+    el = _entaillee(8.0, 7.5, 3.4, 4.6, 6.65, 0.5, 5.5, 0.1, 0.5)
+    _, _, ef = moteur(el, (600, 200, 600, 200))
     b = ef["bandes"][0]
     larg = [b[c][b[i]] / b[m] for c, i, m in (("Mmax", "i_m_plus", "m_plus"), ("Mmin", "i_m_moins", "m_moins"))]
     chk(f"BX1 au ras d'une encoche : M ÷ m du tableau = {larg[0]:.2f} et {larg[1]:.2f} m, la largeur de béton là où ils sont lus (0,50 et 0,30 m)",
         abs(larg[0] - 0.5) < 1e-9 and abs(larg[1] - 0.3) < 1e-9 and all(abs(b["beton"][b[i]] - x) < 1e-9 for i, x in (("i_m_plus", 0.5), ("i_m_moins", 0.3))), larg)
-    e = etat((560, 704, 704, 560), [(["limite"], "4")])
-    M._f(e)["dalle"].update(forme="contour", sommets=el["dalle"]["sommets"])
-    b = lu(M.normaliser(e))[3]["bandes"][0]
     dit = f"{C.fr(b['Mmin'][b['i_m_moins']], 1)}"
     chk("… et le dessin de M(s) écrit le même couple que le tableau", dit.replace("-", "−") in re.sub(r"<[^>]+>", " ", DE.moments(b, None, None)).replace("-", "−"), dit)
 

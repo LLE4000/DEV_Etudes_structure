@@ -598,7 +598,7 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
   largeurs différentes (une encoche), la bande a une section de calcul par largeur. *Effet*, bandes de 1,00 m, dalle de 7,0 ;
   6,8 ; 6,6 m : 103, 97, 89 % → 140, 159, 181 % (« Non conforme » trois fois) ; bandes de 0,50 m : 108, 112, 113 → 120, 145, 197 %.
   Encoche au ras des pieds : M⁻ de BX1, 102 → 208 kN·m par mètre de béton. L'écran et la note ne le disent que quand une bande
-  déborde : « V à d = 305,4 kN sur 0,80 m », « béton sous la bande : BX1 et BX2 0,80 m ».
+  déborde : « V à d = 306,3 kN sur 0,80 m », « béton sous la bande : BX1 et BX2 0,80 m ».
 
 **Les moments au point au bord d'un plot coulé (GRUE-18, `efforts.lecture_au_point`)**
 
