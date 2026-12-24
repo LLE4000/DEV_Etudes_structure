@@ -144,10 +144,7 @@ def compute(u0=None, materiau=None):
                  fy_P=R.fy_P, fu_P=R.fu_P, fyn_P=mP["nominale"], gM0=u.g_M0, gM1=u.g_M1, gM2=u.g_M2, gM2n=u.g_M2n,
                  g3=u.g_M3s if u.cat == "B" else u.g_M3, mx=u.opt_mx != "Non", els=u.els == "Oui",
                  k_els=u.k_els if u.k_els > 0 else 1.0)
-    if R.grp.s.dis == EXT and R.grp.i.dis == EXT:
-        zs = zi = (h - tf) / 2                                     # des plats dehors : la règle du guide (SCI P398 §4.2)
-    else:
-        zs, zi = (MO.distance_plats(h, tf, g.te if g.a_e else None, g.ti if g.a_i else None, u.t_fo) for g in R.grp.values())
+    zs, zi = (MO.distance_plats(h, tf, g.te if g.a_e else None, g.ti if g.a_i else None, u.t_fo) for g in R.grp.values())
     z = MO.bras_plats(h, tf, zs, zi)
     # le bras des couvre-joints : ``court`` — plus court que h − tf ; ``inegal`` — haut et bas à des distances différentes
     R.bras = K.bras = AttrDict(z=z, s=zs, i=zi, court=z < h - tf, inegal=abs(zs - zi) > 1e-9)

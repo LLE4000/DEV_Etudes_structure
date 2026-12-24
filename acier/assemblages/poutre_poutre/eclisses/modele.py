@@ -21,8 +21,8 @@ semelle elle-même, au droit de sa dernière rangée, porte le moment qui règne
 Le bras h − t_f du SCI P398 (§4.2) suppose des plats dehors, ou dehors et dedans : il y est prudent. Des demi-plats
 intérieurs SEULS sont plus près de l'axe (h − 2·t_f − t_i) : h − t_f n'équilibrait que 72 à 90 % du moment demandé
 (audit du 23/12/2026, ECLI-01). Pour la même raison, quand les plats du haut et du bas ne sont pas à la même distance de
-l'axe (dehors en haut, dedans en bas), N se partage par la règle du levier (``part_plats``), pas par moitié : les plats les
-plus proches de l'axe en portent plus. Deux couvre-joints extérieurs gardent la règle du guide, pour M et pour N.
+l'axe (dehors en haut et dedans en bas, ou deux plats dehors d'épaisseurs différentes), N se partage par la règle du
+levier (``part_plats``), pas par moitié : les plats les plus proches de l'axe en portent plus.
 
 Signes : N > 0 en traction ; M > 0 tend la semelle inférieure ; x se compte depuis l'axe du joint.
 Unités : mm, mm², mm⁴, kN, kN·m.
