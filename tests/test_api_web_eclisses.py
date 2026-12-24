@@ -211,7 +211,8 @@ def controles():
     faux_ = [(k, x, bilan(relue(k, x))) for k in ("N", "V", "M") for x in ("88 kN", "", None, float("nan"))
              if bilan(relue(k, x)) != ("À corriger", None, [f"ELU 1 · gravitaire, {k} : une valeur est attendue"])]
     e = relue("V", "88 kN")
-    r_, champ = A.resultat(e), re.search(r'data-chemin="v/combis/0/V"[^>]*value="([^"]*)"', A.resultat(e)["donnees"])
+    r_ = A.resultat(e)
+    champ = re.search(r'data-chemin="v/combis/0/V"[^>]*value="([^"]*)"', r_["donnees"])
     try:
         pdf = NA.fichier(e, {"nom": "n"})["nom"]
     except ValueError as err:

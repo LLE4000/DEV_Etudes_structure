@@ -243,9 +243,9 @@ le joint aux trois formats.
 
 ## 11. Les corrections du second audit (24/12/2026)
 
-Un second audit a recalculé le joint depuis la norme. Chaque correction est gardée par `controles_audit` de
-`tests/test_eclisses_moteur.py` : l'état qui l'a montrée, puis la relation générale balayée sur le catalogue ou sur des
-joints tirés au sort ; retirée, elle fait rougir son contrôle. La note du bureau et les trois exemples publiés n'en
+Un second audit a recalculé le joint depuis la norme. Chaque correction est gardée par un contrôle de
+`tests/test_eclisses_moteur.py` (§ 23 à 28) : l'état qui l'a montrée, puis la relation générale balayée sur le catalogue
+ou sur des joints tirés au sort ; retirée, elle fait rougir son contrôle. La note du bureau et les trois exemples publiés n'en
 changent aucun taux publié.
 
 | Ce qui était faux | La règle | Effet mesuré |
@@ -255,7 +255,7 @@ changent aucun taux publié.
 | **Une seule rangée** de boulons par côté et un seul plan de cisaillement : la pression diamétrale sans son plafond | Recouvrement simple, EN 1993-1-8 §3.6.1(10), éq. (3.2) : F<sub>b,Rd</sub> ≤ 1,5·f<sub>u</sub>·d·t/γ<sub>M2</sub>, une rondelle sous la tête et une sous l'écrou. Rien ne change à deux rangées ou à deux plans | HEA 200, plat 200 × 8, 2 M20 8.8, M = 31 : 91,5 % « Conforme » → 124,6 % ; IPE 300, plat de 8, 2 M20 10.9, M = 52 : 93,5 → 130,0 %. Le prédimensionnement ne propose jamais une seule rangée |
 | Deux combinaisons de **même nom** (ajouter, retirer, ajouter ; deux noms longs coupés au 40<sup>e</sup> caractère) : leurs taux et leurs efforts se mélangeaient | Rangées par leur rang (§2) | Trois « ELU 3 », V 88, 15 et 185 : la ligne V 15 disait 97,4 % (vrai : 8,9 %), l'en-tête et la note écrivaient V 15 comme « la plus chargée », le tableau des boulons 6,22 kN pour 68,04 vérifiés → chacune à sa place. Le verdict, lui, était juste |
 | M<sub>j,Rd</sub> en **catégorie C** sans le glissement ni N<sub>net,Rd</sub> : jusqu'à 5,5 fois trop grand, l'avis « sous le quart de la poutre » absent | EN 1993-1-8 §3.4.1(1)c et §3.9.1 (F<sub>v,Ed</sub> ≤ F<sub>s,Rd</sub> et N<sub>net,Rd</sub> à l'ELU), §5.2.3. M<sub>j,Rd</sub> = le moment qui porte la plus chargée des lignes de semelle à 100 % (§4) | Note neuve en catégorie C : 96,7 kN·m (37 % de la poutre) → 4 × 32,9 × 0,257 = 33,8 kN·m (13 %), et l'avis sort ; exemple SSB05 : 150,6 → 145,6 kN·m. Aucun taux de vérification ne change |
-| **Rupture de bloc** : des contours manquaient — à quatre files, les deux bandes entre les files (couvre-joint extérieur, semelle) ; sous une traction N, les deux rives des éclisses d'âme et les bandes de deux rangées (éclisses, âme) | EN 1993-1-8 §3.10.2(2) : le pire de tous les contours du groupe, chacun avec la part de ses boulons. Un contrôle les énumère tous | HEA 300, plat 300 × 8, 4 files (95 ; 55) × 2 rangées M16 8.8, M = 128 : 422,3 kN pour 463,8, 98,1 % « Conforme » → 109,8 % « Non conforme ». Sous N, la ligne du bloc d'âme monte (jusqu'à 2 fois) sans jamais gouverner sur 1 500 joints tirés ; exemple SSB05, éclisses : 47,8 → 53,7 % |
+| **Rupture de bloc** : des contours manquaient — à quatre files, les deux bandes entre les files (couvre-joint extérieur, semelle) ; sous une traction N, les deux rives des éclisses d'âme et les bandes de deux rangées (éclisses, âme) | EN 1993-1-8 §3.10.2(2) : le pire de tous les contours du groupe, chacun avec la part de ses boulons. Un contrôle les énumère tous | HEA 300, plat 300 × 8, 4 files (95 ; 55) × 2 rangées M16 8.8, M = 128 : 422,3 kN pour 463,8, 98,1 % « Conforme » → 109,8 % « Non conforme ». Sous N, la ligne du bloc d'âme monte (jusqu'à 2 fois) sans jamais gouverner sur 1 500 joints tirés ; exemple SSB05, éclisses : 47,8 → 53,7 % (à l'écran, avec l'acier du site : 50,4 → 55,6 %) |
 | Un **effort illisible** dans une note relue (« 88 kN », vide, NaN) lu 0 sans un mot | Une valeur absente n'est pas un zéro : la combinaison n'est pas calculée (alerte bloquante du moteur), l'écran demande le champ et la note n'est pas produite, comme pour tout autre champ (§2) | Joint neuf, V illisible : « Conforme » 23,7 % (vrai : 50,3 %) → « À corriger » ; M illisible : 45,7 % → « À corriger » |
 
 ## 12. Points ouverts

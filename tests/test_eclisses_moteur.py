@@ -210,6 +210,22 @@ def joint_admis(rng, admis=lambda u: True, **fixe):
                 return u, R
 
 
+def ecarts_mjrd(rng, n, **fixe):
+    """``n`` joints admis tirés au sort : ceux dont Mj,Rd n'est pas le moment sous lequel la plus chargée des lignes de semelle
+    vaut 100 % ; les dispositions vues ; les limites de Mj,Rd rencontrées."""
+    faux_, vus_, limites_ = [], collections.Counter(), collections.Counter()
+    for _ in range(n):
+        u, R = joint_admis(rng, **fixe)
+        vus_[(R.sym, R.grp.s.dis)] += 1
+        for sens, sg in (("pos", 1), ("neg", -1)):
+            limites_[R.classe[sens].limite.split(" – ")[0]] += 1
+            Rm = M.compute(dict(u, combis=cas(0, 0, sg * R.classe[sens].M)))
+            t_ = max(x.eta for x in Rm.checks if x.active and x.grp in (VE.G_BS, VE.G_CJ, VE.G_SE))
+            if not pres(t_, 1.0, 1e-9):
+                faux_.append((u["prof_P"], R.sym, u["dis_s"], u["dis_i"], sens, R.classe[sens].limite, t_))
+    return faux_, vus_, limites_
+
+
 def controles():
     out = []
 
@@ -586,15 +602,11 @@ def controles():
     return out
 
 
-def controles_audit():
-    """Les constats du second audit (23/12/2026), chacun avec l'état qui l'a montré et la relation générale balayée sur le
-    catalogue ou sur des joints tirés au sort. À part de ``controles`` : ses mutations se jouent sur lui seul."""
-    out = []
-
-    def c(nom, cond, info=""):
-        out.append((nom, bool(cond), info))
-
-    # ============================================================== 23. le bras des couvre-joints (ECLI-01)
+# ====================================================================== les constats du second audit (23/12/2026)
+# chacun avec l'état qui l'a montré, puis la relation générale balayée sur le catalogue ou sur des joints tirés au sort ;
+# ``c(nom, vrai, détail)`` pose un contrôle (``controles_audit``)
+def _bras_des_plats(c):
+    """23. Le bras des couvre-joints (ECLI-01)."""
     a144 = M.compute(dict(HEM, combis=cas(0, 0, 144)))
     a172 = M.compute(dict(HEM, tpi_s=25, nr_s=6, combis=cas(0, 0, 172)))
     c("23 · HEM 200, demi-plats intérieurs seuls 2 × 77 × 40, M = 144 : F = 144 000/130 = 1 107,7 kN, les boulons à 147,2 % — "
@@ -660,19 +672,6 @@ def controles_audit():
     c("23 · HEM 200 (h − tf = 195 mm) : dehors 195 ; dedans 220 − 50 − 25 = 145 ; dehors 15 et dedans 40 : 195 − (40 − 15)/2 = 182,5 ; "
       "le plat du dehors au moins aussi épais : 195", list(zs.values()) == [195, 145, 182.5, 195, 195], zs)
     # Mj,Rd : le moment sous lequel la plus chargée des lignes de semelle atteint 100 %, à ces bras-là
-    def ecarts_mjrd(rng, n, **fixe):
-        """Les joints tirés dont Mj,Rd n'est pas le moment sous lequel la plus chargée des lignes de semelle vaut 100 %."""
-        faux_, vus_, limites_ = [], collections.Counter(), collections.Counter()
-        for _ in range(n):
-            u, R = joint_admis(rng, **fixe)
-            vus_[(R.sym, R.grp.s.dis)] += 1
-            for sens, sg in (("pos", 1), ("neg", -1)):
-                limites_[R.classe[sens].limite.split(" – ")[0]] += 1
-                Rm = M.compute(dict(u, combis=cas(0, 0, sg * R.classe[sens].M)))
-                t_ = max(x.eta for x in Rm.checks if x.active and x.grp in (VE.G_BS, VE.G_CJ, VE.G_SE))
-                if not pres(t_, 1.0, 1e-9):
-                    faux_.append((u["prof_P"], R.sym, u["dis_s"], u["dis_i"], sens, R.classe[sens].limite, t_))
-        return faux_, vus_, limites_
     faux_, vus_, _l = ecarts_mjrd(random.Random(231), 60, cat="A")
     c("23 · Mj,Rd, dans les deux sens, est le moment qui porte la plus chargée des lignes de semelle à 100 % — 60 joints, les trois "
       "dispositions, semelles pareilles ou réglées à part", len(vus_) == 6 and not faux_, (vus_, faux_[:2]))
@@ -687,7 +686,9 @@ def controles_audit():
     c("23 · le prédimensionnement ne propose plus de joint « Intérieur » que ce bras refuse : HEB 300 et HEM 200, chaque solution refaite à la main",
       len(sol) >= 4 and all(v <= 1 for v in sol.values()) and not [k for k in sol if k[0] == "HEM 200"], sol)
 
-    # ============================================================== 24. une seule rangée, un seul plan (ECLI-02)
+
+def _une_rangee(c):
+    """24. Une seule rangée, un seul plan (ECLI-02)."""
     HEA = dict(E.defaults(), prof_P="HEA 200", tpe_s=8, bpe_s=200, nr_s=1, e1_s=65, e1b_s=50, w_s=110, hp_w=130, tp_w=8, nr_w=2, nc_w=2,
                p1_w=70, p2_w=60, e2b_w=45, e2_w=45)
     R = M.compute(dict(HEA, combis=cas(0, 0, 31)))
@@ -717,7 +718,9 @@ def controles_audit():
     c("24 · la relation : une rangée et un plan, Fb,Rd ≤ 1,5·fu·d·t/γM2 dans la semelle comme dans le plat ; deux rangées ou deux plans, la valeur du "
       "Tableau 3.4, au-delà de 1,5 comprise — 160 joints tirés", not faux_ and min(vus_[k] for k in ("plafonné", "une rangée", "au-delà de 1,5", "ordinaire")) >= 10, (vus_, faux_[:3]))
 
-    # ============================================================== 25. deux combinaisons de même nom (ECLI-03)
+
+def _noms_egaux(c):
+    """25. Deux combinaisons de même nom (ECLI-03)."""
     trois = [(0.0, 88.0, 22.88), (0.0, 15.0, 5.0), (0.0, 185.0, 20.0)]
     seules = {x: calc(combis=cas(*x)).eta_max for x in trois}
     faux_, noms_ = [], set()
@@ -743,7 +746,9 @@ def controles_audit():
                 faux_.append((u["prof_P"], x, l_.eta))
     c("25 · la relation : sur 40 joints tirés, le taux d'une combinaison ne dépend pas des autres, même toutes de même nom", not faux_, faux_[:2])
 
-    # ============================================================== 26. Mj,Rd en catégorie C (ECLI-04)
+
+def _mjrd_categorie_c(c):
+    """26. Mj,Rd en catégorie C (ECLI-04)."""
     R = M.compute(dict(E.defaults(), cat="C"))
     Mg_ = 4 * 0.3 * 0.7 * 800 * 245 / 1.25 / 1000 * 0.257
     c("26 · note neuve en catégorie C : Mj,Rd = 4 × 0,3 × 0,7 × 800 × 245/1,25 × 0,257 = 33,8 kN·m, « glissement à l'ELU » — 13 % de Mpl,Rd "
@@ -763,7 +768,9 @@ def controles_audit():
             faux_.append(u["prof_P"])
     c("26 · catégorie B : le glissement est une limite de service, Mj,Rd reste celui de la catégorie A", not faux_, faux_)
 
-    # ============================================================== 27. tous les contours de rupture de bloc (ECLI-05)
+
+def _contours_de_bloc(c):
+    """27. Tous les contours de rupture de bloc (ECLI-05)."""
     R = M.compute(dict(E.defaults(), prof_P="HEA 300", tpe_s=8, bpe_s=300, boulon_u="M16", nf_s="4", nr_s=2, e1_s=35, e1b_s=35, p1_s=50, w_s=95, p2_s=55,
                        hp_w=200, nr_w=3, nc_w=2, p1_w=70, p2_w=50, e2b_w=40, e2_w=40, combis=cas(0, 0, 128)))
     bloc = R.ck["cbe_f"]
@@ -806,7 +813,9 @@ def controles_audit():
       not faux_ and min(vus_[k] for k in (("plat", "deux bandes"), ("semelle", "deux bandes"), ("éclisses", "deux bandes"), ("éclisses", "deux rives"),
                                           ("éclisses", "deux rives de n"), ("âme", "deux bandes"))) >= 3, (vus_, faux_[:3]))
 
-    # ============================================================== 28. un effort qui ne se lit pas n'est pas un effort nul (ECLI-09)
+
+def _effort_illisible(c):
+    """28. Un effort qui ne se lit pas n'est pas un effort nul (ECLI-09)."""
     lus = {x: E.combinaison(dict(V=x))["V"] for x in (88, "88", "88,5", " -35 ", 0, "0")}
     seule_, faux_ = calc(combis=cas(nom="B")).eta_max, []
     for k, x in itertools.product(("N", "V", "M"), ("88 kN", "abc", "", None, float("nan"), "inf", "1_5")):
@@ -820,6 +829,16 @@ def controles_audit():
     R = calc(combis=cas(0, 0, 0))
     c("28 · un nombre se lit comme avant, un vrai 0 reste un 0 : un joint sans effort est vérifié, à 0 %",
       list(lus.values()) == [88, 88, 88.5, -35, 0, 0] and R.verified and R.eta_max == 0 and not any(a.id == "effort" for a in R.alerts), (lus, R.eta_max))
+
+
+AUDIT = {"23 ·": _bras_des_plats, "24 ·": _une_rangee, "25 ·": _noms_egaux, "26 ·": _mjrd_categorie_c, "27 ·": _contours_de_bloc, "28 ·": _effort_illisible}
+
+
+def controles_audit(parties=tuple(AUDIT)):
+    """Les contrôles des constats du second audit ; ``parties`` : ceux de quelques constats (une mutation rejoue les siens)."""
+    out = []
+    for p in parties:
+        AUDIT[p](lambda nom, cond, info="": out.append((nom, bool(cond), info)))
     return out
 
 
@@ -896,7 +915,7 @@ MUTATIONS = [
 ]
 
 
-# (jouées sur ``controles_audit`` seul) chaque correction du second audit retirée
+# chaque correction du second audit retirée (jouées sur les contrôles de leur constat : ``AUDIT``)
 MUTATIONS_AUDIT = [
     ("modele", "    return h - tf if z >= h - tf - 1e-9 else max(0.0, z)\n", "    return h - tf\n", "le bras h − tf pour des demi-plats intérieurs seuls", "23 ·"),
     ("verifs", "    lim = [(F * (K.bras.z / 1000), nom) for F, nom in lim]\n", "    lim = [(F * ((K.h - K.tf) / 1000), nom) for F, nom in lim]\n",
@@ -934,8 +953,8 @@ if __name__ == "__main__":
         (OK if ok else KO).append((nom, info))
         print(("  OK    " if ok else "  ECHEC ") + nom + (f"   [{info}]" if info and not ok else ""))
     print("\n=== 18 · Mutations : chaque règle abîmée fait rougir son contrôle")
-    for jeu, (fichier, ancien, nouveau, quoi, attendu) in [(controles, m_) for m_ in MUTATIONS] + [(controles_audit, m_) for m_ in MUTATIONS_AUDIT]:
-        rouges = muter(fichier, ancien, nouveau, jeu)
+    for fichier, ancien, nouveau, quoi, attendu in MUTATIONS + MUTATIONS_AUDIT:
+        rouges = muter(fichier, ancien, nouveau, (lambda: controles_audit([attendu])) if attendu in AUDIT else controles)
         # (un CONTRÔLE doit rougir : une exception du harnais n'est pas une preuve)
         ok = bool(rouges) and any(r.startswith(attendu) for r in rouges)
         nom = f"18 · mutation « {quoi} » ({fichier}.py) : un contrôle « {attendu} » rougit"
