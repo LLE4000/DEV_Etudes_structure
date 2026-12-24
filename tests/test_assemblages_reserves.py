@@ -11,10 +11,16 @@ RECALCULS DE RÉFÉRENCE (à la main ; γM0 = 1,00, γM2 = 1,25)
      que le SCI P358 (Check 14) donne pour le chaînage, prise à fy/γM0 :
        Mpl = 355 × 7,5²/4 = 4,992 kN ; β1 = (10 + 2 × 6/0,7)/271 = 0,1001 ; η1 = 190/271 = 0,701
        8 × 4,992/(1 − 0,1001) × (0,701 + 1,5 × √0,8999) = 94,3 kN, pour 140 : ce n'est pas « Conforme »
+  4) Une seule file sous NEd. Plat 220 × 110 × 10 sur l'aile d'un HEB 300, IPE 300 S355 (tw = 7,1), 3 × 1 M20 8.8, p1 = 70,
+     e1 = 40, e2,b = 50, VEd = 10, NEd = ± 265 kN. MS = 10 × 60 = 600 kNmm ; Ip = 2 × 70² = 9 800 mm²
+       Fz = 10/3 = 3,33 kN ; Fx = 265/3 + 600 × 70/9 800 = 92,62 kN ; Fv,Rd = 94,08 kN : 98,5 %
+       âme portée : Fb,ver,Rd = 2,5 × 0,8106 × 470 × 20 × 7,1/1,25 = 108,2 kN ; le plafond du §3.6.1(10), dans le sens de NEd :
+       1,5 × 470 × 20 × 7,1/1,25 = 80,09 kN ; √[(3,33/108,2)² + (92,62/80,09)²] = 115,7 %   (sans lui : 91,6 %)
 
 Lancement : /usr/bin/python3.12 tests/test_assemblages_reserves.py (depuis la racine).
 """
 import base64
+import math
 import os
 import random
 import re
@@ -261,6 +267,88 @@ for cle in SIX:
                     fautes += [(cle, v, q, x) for q in refus if f'data-chemin="v/{q}"' not in A.arbre(e, None)]
 chk(f"relation générale, six attaches : un champ refusé à l'ouverture d'une note est toujours un champ que l'écran montre ({vus} refus)",
     not fautes and vus >= 300, (vus, fautes[:4]))
+
+# ================================================================================================ 4 · une seule file sous NEd
+print("=== 4. Une seule file sous NEd (ELU) : le calcul ne change pas ; le statut dit quand le plafond ferait dépasser 100 % ===")
+FILE = "une seule file sous NEd : 115,7 % avec le plafond du §3.6.1(10)"
+TROIS = dict(prof_S="IPE 300", nu_S="S355", n1_u=3.0, n2_u="1", p1_u=70.0, e1_u=40.0, hp_u=220.0, e2b_u=50.0, bp_u=110.0, tp_u=10.0, z_C=40.0,
+             V_Ed=10.0)
+PLATS = {"plat_ame_poteau": TROIS, "plat_ame": dict(TROIS, prof_P="IPE 500", d_nt=40.0, l_n=110.0, z_C=45.0)}
+fautes = []
+for cle, v in PLATS.items():
+    for N in (265.0, -265.0):
+        e = etat(cle, **dict(v, N_Ed=N))
+        b = bilan(e)
+        R = b["R"]
+        if b["statut"] != "À vérifier" or R.justifier.count(FILE) != 1 or round(100 * b["taux"], 1) != 98.5 or RP.etat_de(R) != "av" \
+                or (cle == "plat_ame_poteau" and round(100 * R.ck["pdS"].eta, 1) != 91.6):
+            fautes.append((cle, N, b["statut"], R.justifier, b["taux"], R.ck["pdS"].eta))
+        res, _vol, _don = ecran(e)
+        t, nu = note(e), note(e, sans=True)
+        if res.count(FILE) != 1 or t.count(colle(FILE)) != 2 or "%" in nu or nu.count(colle(
+                "une seule file sous NEd : résistance dépassée avec le plafond du §3.6.1(10)")) != 2:
+            fautes.append((cle, N, "écran, note, note sans les taux", res.count(FILE), t.count(colle(FILE)), "%" in nu))
+chk("les deux plats d'âme, NEd = ± 265 kN : 98,5 % inchangé, « À vérifier — une seule file sous NEd : 115,7 % … » ; une fois à l'écran, au "
+    "bandeau et à la conclusion de la note ; sans les taux, « résistance dépassée »", not fautes, fautes[:3])
+
+
+def avec_plafond(R, n1):
+    """La pression diamétrale du boulon le plus chargé d'un plat à UNE file, écrite à part du moteur (Tableau 3.4) : (le taux du calcul, le
+    même avec 1,5·fu·d·t/γM2 dans le sens de NEd)."""
+    d, d0, out = R.d_b, R.d_0, []
+    for t, fu, e1, e2 in ((R.t_p, R.fu_L, min(R.e_1, R.e1bot), R.e2_p), (R.tw_S, R.fu_S, R.e1b_S, R.e2b)):
+        f = fu * d * t / R.u.g_M2 / 1e3
+        v = min([2.8 * e2 / d0 - 1.7, 2.5]) * min([e1 / 3 / d0, R.f_ub / fu, 1] + ([R.p_1 / 3 / d0 - 0.25] if n1 > 1 else [])) * f
+        h = min([2.8 * e1 / d0 - 1.7, 2.5] + ([1.4 * R.p_1 / d0 - 1.7] if n1 > 1 else [])) * min(e2 / 3 / d0, R.f_ub / fu, 1) * f
+        v = min(v, 1.5 * f) if n1 == 1 else v
+        out.append((math.hypot(R.Fz_b / v, R.Fx_b / h), math.hypot(R.Fz_b / v, R.Fx_b / min(h, 1.5 * f))))
+    return max(a for a, _b in out), max(b for _a, b in out)
+
+
+rng, fautes, vus = random.Random(24122026), [], [0, 0, 0, 0]
+for _ in range(500):
+    cle = rng.choice(list(PLATS))
+    n1, n2 = rng.choice([1, 2, 2, 3, 3]), rng.choice(["1", "1", "1", "2"])
+    e1, p1 = 40.0, rng.choice([60.0, 70.0])
+    v = dict(prof_S=rng.choice(["IPE 300", "IPE 330", "IPE 400"]), nu_S=rng.choice(["S235", "S355", "S355"]), boulon_u=rng.choice(["M16", "M20", "M20"]),
+             classe=rng.choice(["8.8", "10.9"]), n1_u=float(n1), n2_u=n2, p1_u=p1, p2_u=70.0, e1_u=e1, hp_u=2 * e1 + (n1 - 1) * p1, e2b_u=50.0,
+             tp_u=rng.choice([10.0, 15.0]), a_w=8.0, z_C=45.0, V_Ed=float(rng.choice([2, 8])), bp_u=110.0 if n2 == "1" else 180.0)
+    if cle == "plat_ame":
+        v.update(prof_P="IPE 600", d_nt=45.0, l_n=120.0)
+    R0 = calcul(cle, **v)                                                # (l'effort, en part du cisaillement des boulons)
+    v["N_Ed"] = rng.choice([-1, 1]) * rng.choice([0.0, 0.3, 0.7, 0.85, 0.9, 0.95]) * R0.n_b * R0.Fv_Rd
+    if cle == "plat_ame_poteau":
+        v["nat_N"] = rng.choice([E_PP.NAT_ELU, E_PP.NAT_ELU, E_PP.NAT_TYING])
+    R = calcul(cle, **v)
+    dites = [x for x in R.justifier if "une seule file" in x]
+    sans, avec = avec_plafond(R, n1) if n2 == "1" else (0, 0)
+    attendu = n2 == "1" and v["N_Ed"] != 0 and not R.get("tying") and avec > 1
+    vus[0 if not attendu else (1 if R.verified else 2)] += 1
+    vus[3] += n2 == "1" and v["N_Ed"] != 0 and not attendu
+    texte = f"une seule file sous NEd : {100 * max(avec, 1.001):.1f} % avec le plafond du §3.6.1(10)".replace(".", ",", 1)
+    if dites != ([texte] if attendu else []) or any("une seule file" in a.msg + a.why for a in R.alerts):
+        fautes.append((cle, v, dites, avec))
+    if n2 == "1" and abs(max(R.ck["pdL"].eta, R.ck["pdS"].eta) - sans) > 1e-9:
+        fautes.append((cle, v, "le calcul a pris le plafond", R.ck["pdL"].eta, R.ck["pdS"].eta, sans))
+chk(f"relation générale : la raison est là si et seulement si une seule file, sous NEd à l'ELU, dépasserait 100 % avec le plafond — jamais "
+    f"à deux files, à NEd = 0 ni en chaînage ({sum(vus[:3])} états ; {vus[1]} à vérifier, {vus[2]} non vérifiés de toute façon, {vus[3]} sous 100 %)",
+    not fautes and min(vus) >= 25, (vus, fautes[:2]))
+fautes = []
+for cible, dit in ((1 - 1e-6, None), (1.0003, "100,1 %"), (1.0531, "105,3 %")):         # la borne, et jamais « 100,0 % » d'un dépassement
+    fbv, plafond = 2.5 * (70 / 66 - 0.25) * 470 * 20 * 7.1 / 1.25 / 1e3, 1.5 * 470 * 20 * 7.1 / 1.25 / 1e3
+    N = 3 * (plafond * math.sqrt(cible ** 2 - (10 / 3 / fbv) ** 2) - 600 * 70 / 9800)
+    lues = [x for x in calcul("plat_ame_poteau", **dict(TROIS, N_Ed=N)).justifier if "une seule file" in x]
+    if lues != ([f"une seule file sous NEd : {dit} avec le plafond du §3.6.1(10)"] if dit else []):
+        fautes.append((cible, N, lues))
+chk("la borne : à 99,9999 %, rien ; à 100,03 %, « 100,1 % »", not fautes, fautes)
+fautes, nb = [], 0
+for cle, v in PLATS.items():
+    cfg = A.CONFIGS[cle]
+    X = A.chercher_solutions(cfg, A.valeurs_normales(cfg, dict(etat(cle, **dict(v, N_Ed=265.0))["assemblages"][0]["values"])))
+    nb += len(X.solutions)
+    fautes += [(cle, s.boulon, s.a_verifier) for s in X.solutions if "une seule file" in s.a_verifier]
+    fautes += [] if X.solutions else [(cle, "aucune solution")]
+chk(f"prédimensionnement : aucune solution proposée ne porte cette raison, elle tient au détail ({nb} solutions)", not fautes, fautes[:3])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

@@ -86,7 +86,7 @@ polaire). Modèle du guide *Steel Buildings in Europe – Part 5: Joint Design*
   `NEd/n ≤ min(αv·fub·A ; Fb,hor du plat ; Fb,hor de l'âme)/γMu`.
 {TROU}
 - **Plat** : pression diamétrale (Tab. 3.4, directions ver/hor et interaction
-  quadratique — MSB P5 §3.2) ; {UNE_RANGEE} ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
+  quadratique — MSB P5 §3.2) ; {UNE_RANGEE} ; {UNE_FILE} ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
   (le 1,27 couvre l'interaction avec la flexion — MSB P5 §3.2 / ECCS) ; net ;
   rupture de bloc §3.10.2(3) ; **flexion** sans objet si `hp ≥ 2,73·z`, sinon
   `Wel·fy/γM0` (MSB P5 §3.2.3) ; **déversement du plat LONG** — au sens du
@@ -172,7 +172,7 @@ sort du périmètre (autre composant, EN 1993-1-8 §7).
 
 #### Limites du modèle (à justifier séparément le cas échéant)
 
-""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE) + _liste(limites(True)) + """
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE).replace("{UNE_FILE}", UR.METHODE_FILE) + _liste(limites(True)) + """
 
 #### Points TRANCHÉS SANS SOURCE FRANCHE — à relire par le bureau
 

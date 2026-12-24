@@ -6,6 +6,9 @@ l'écran et la note (24/12/2026 ; docs/assemblages/ECARTS_ET_CORRECTIONS.md §10
 - OÙ : les plats d'âme à une rangée (n1 = 1 : le plat et l'âme portée) et le groupe P des doubles cornières à une rangée
   (l'aile A et l'élément porteur). L'effort VERTICAL n'y croise qu'une rangée : c'est Fb,ver,Rd qui est plafonnée. À
   l'horizontale (NEd), la même rangée de deux boulons en compte deux : Fb,hor,Rd ne change pas.
+- Une seule FILE sous NEd (plats d'âme, ELU) : dans le sens de NEd, le recouvrement n'a qu'une rangée. Le guide que le
+  bureau suit (SCI P358) vérifie ce cas sans plafond, et le calcul fait de même ; quand le plafond ferait dépasser 100 %,
+  le statut le dit avec ce taux (``raison_file``).
 - PAS la platine d'about : l'âme soudée la tient, et la procédure du SCI P358 que le bureau suit traite n1 = 1 sans ce
   plafond. PAS le groupe S des cornières : deux plans de cisaillement, l'âme y est tenue des deux côtés.
 - Un plat à deux rangées ou plus suit le Tableau 3.4 seul ; le prédimensionnement ne propose jamais une rangée.
@@ -20,8 +23,8 @@ SAISIE est gardée telle quelle, et un avis le dit si elle compte moins de deux 
 Pur : bibliothèque standard seulement."""
 import re
 
-from acier.formats import F
-from acier.js import dv, mn
+from acier.formats import F, pct
+from acier.js import dv, hyp, mn
 from acier.resultats import Alerte
 
 K = 1.5
@@ -29,6 +32,9 @@ MOT = "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'é
 # la règle dans l'onglet Méthode des quatre attaches qui l'ont (« {UNE_RANGEE} » dans leurs ``methode.py``)
 METHODE = """à UNE seule rangée (recouvrement simple), `Fb,ver,Rd ≤ 1,5·fu·d·t/γM2` et des
   rondelles sous la tête et sous l'écrou (§3.6.1(10))"""
+# … et celle des deux plats d'âme (« {UNE_FILE} »)
+METHODE_FILE = """une seule FILE sous `NEd` (ELU) : `Fb,hor,Rd` sans ce plafond, comme le
+  SCI P358 ; statut « À VÉRIFIER » quand le plafond ferait dépasser 100 %"""
 
 
 def plafond(fu, d, t, gM2):
@@ -40,6 +46,20 @@ def poser(R, piece, fu, d, t, gM2):
     """Plafonne ``R.Fbv_<piece>`` et garde le plafond (``R.Fb1_<piece>``)."""
     R["Fb1_" + piece] = plafond(fu, d, t, gM2)
     R["Fbv_" + piece] = mn(R["Fbv_" + piece], R["Fb1_" + piece])
+
+
+def raison_file(R, NEd):
+    """Plats d'âme : la raison « à vérifier » d'une seule file sous ``NEd`` (l'effort de l'ELU, dans les deux sens ; 0 en
+    chaînage), ou faux. Le taux est celui de la pression diamétrale du boulon le plus chargé, sur le plat (L) et sur l'âme
+    portée (S), avec le plafond posé sur Fb,hor,Rd aussi : la raison n'est là que s'il dépasse 100 %. Elle tient au détail
+    (files, boulon, épaisseur) : le prédimensionnement ne propose pas une solution qui la porte."""
+    if R.n_2 != 1 or not NEd:
+        return False
+    eta = max(hyp(dv(R.Fz_b, R["Fbv_" + p]), dv(R.Fx_b, mn(R["Fbh_" + p], plafond(fu, R.d_b, t, R.u.g_M2))))
+              for p, fu, t in (("L", R.fu_L, R.t_p), ("S", R.fu_S, R.tw_S)))
+    if not eta > 1 + 1e-9:
+        return False
+    return "une seule file sous NEd : " + pct(max(eta, 1.001), 1) + " avec le plafond du §3.6.1(10)"      # (jamais « 100,0 % »)
 
 
 def plafonnee(R, piece):

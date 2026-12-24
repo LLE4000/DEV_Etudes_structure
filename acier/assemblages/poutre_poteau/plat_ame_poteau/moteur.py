@@ -693,6 +693,7 @@ def compute(u0=None, materiau=None):
         SCI.donnee(R.reserve and "poutre grugée non maintenue au déversement"),
         SCI.donnee(R.V_inverse and "effort tranchant de sens inversé"),
         SCI.donnee(n_ame and SCI.AME_SOUS_N),
+        UR.raison_file(R, NEd),
         *TR.raisons(R, SCI.donnee),
     ])
     SCI.une_fois(R, TR.AVIS | ({"NEd", "ame_hp"} if n_ame else set()))

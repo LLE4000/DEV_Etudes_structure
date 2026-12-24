@@ -30,7 +30,7 @@ Design* §3 (fin plate), identique à SCI P358 et ECCS n°126.
   glissement §3.9 (catégories B et C).
 {TROU}
 - **Plat** : pression diamétrale (Tab. 3.4, directions ver/hor et interaction
-  quadratique — MSB P5 §3.2) ; {UNE_RANGEE} ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
+  quadratique — MSB P5 §3.2) ; {UNE_RANGEE} ; {UNE_FILE} ; cisaillement brut `hp·tp/1,27 · fy/√3/γM0`
   (le 1,27 couvre l'interaction avec la flexion — MSB P5 §3.2 / ECCS) ; net ;
   rupture de bloc §3.10.2 ; **flexion** sans objet si `hp ≥ 2,73·z`, sinon
   `Wel·fy/γM0` (MSB P5 §3.2.3) ; **déversement du plat LONG** — au sens du
@@ -113,7 +113,7 @@ Design* (ArcelorMittal / Peiner Träger / Corus, contenu CTICM et SCI,
 *SCI P358, Joints in Steel Construction: Simple Joints to Eurocode 3* ;
 *ECCS n°126* ; EN 1993-1-8:2005 ; EN 1993-1-1:2005 (§6.3.2.2 : χLT du plat
 long).
-""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE)     # la règle belge des nuances, une source (materiau.py)
+""".replace("{NUANCES}", MT.texte_nuances()).replace("{TROU}", TR.METHODE).replace("{UNE_RANGEE}", UR.METHODE).replace("{UNE_FILE}", UR.METHODE_FILE)     # la règle belge des nuances, une source (materiau.py)
 
 
 def _notations(texte):
