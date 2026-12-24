@@ -141,6 +141,7 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
 - **Tiges, béton** (EC2-4, tiges coulées en place) : cône du groupe tendu
   (§7.2.1.4, `k1 = 7,7 / 11` — valeurs indicatives des fixations
   post-installées, gardées par prudence pour une tige coulée en place —,
+  `Ac,N` = la réunion des carrés de `3·hef` centrés sur les tiges tendues,
   `ψM,N = 1`), arrachement de la tête (§7.2.1.5) ou adhérence de la crosse
   (EC3 §6.2.6.12 sur EC2 §8.4.2, `η1 = 0,7` ; la crosse est exclue au-delà
   de `fyb = 300 MPa`, §6.2.6.12(5)),

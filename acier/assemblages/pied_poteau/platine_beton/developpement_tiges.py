@@ -225,8 +225,8 @@ def cone(R, c):
                   kn(k["N0"]), "kN"),
               Sub("scr,N", "3*h", dict(h=("hef", u.hef)), k["scr"], "mm"),
               Sub("ccr,N", "1.5*h", dict(h=("hef", u.hef)), k["ccr"], "mm"),
-              Texte("Ac,N = " + D.fmt(k["Ac"]) + " mm² (carrés scr,N centrés sur les tiges tendues, coupés aux bords du "
-                    "massif)")]
+              Texte("Ac,N = " + D.fmt(k["Ac"]) + " mm² (réunion des carrés scr,N centrés sur les tiges tendues, coupés aux "
+                    "bords du massif)")]
     lignes += _psi(R, k, "Ac,N", "A⁰c,N", "scr,N", "ccr,N", k["ccr"])
     lignes.append(_psi_ec(R, k, "scr,N"))
     lignes.append(Sub("NRk,c", "N0*A/A0*ps*pre*pec", dict(N0=("N⁰Rk,c", kn(k["N0"])), A=("Ac,N", k["Ac"]),
@@ -257,8 +257,8 @@ def pull(R, c):
                   Sub("scr,Np", "min(7.3*d*sqrt(t), 3*h)", dict(d=("d", R.d_a), t=("τRk", u.eta_tau), h=("hef", u.hef)),
                       p["scr"], "mm"),
                   Sub("ccr,Np", "s/2", dict(s=("scr,Np", p["scr"])), p["ccr"], "mm"),
-                  Texte("Ap,N = " + D.fmt(p["Ap"]) + " mm² (carrés scr,Np centrés sur les tiges tendues, coupés aux bords "
-                        "du massif)")]
+                  Texte("Ap,N = " + D.fmt(p["Ap"]) + " mm² (réunion des carrés scr,Np centrés sur les tiges tendues, coupés "
+                        "aux bords du massif)")]
         lignes += _psi(R, p, "Ap,N", "A⁰p,N", "scr,Np", "ccr,Np", p["ccr"])
         lignes.append(_psi_ec(R, p, "scr,Np"))
         lignes.append(Sub("NRk,p", "N0*A/A0*ps*pre*pec", dict(N0=("N⁰Rk,p", kn(p["N0"])), A=("Ap,N", p["Ap"]),
@@ -335,8 +335,8 @@ def pry(R, c):
                       0.0, u.g_Mc, k1=k1)
     lignes = [Sub("N⁰Rk,c", "k1*sqrt(fck)*h**1.5/1000", dict(k1=("k1", g["k1"]), fck=("fck", R.fck), h=("hef", u.hef)),
                   kn(g["N0"]), "kN"),
-              Texte("Ac,N,g = " + D.fmt(g["Ac"]) + " mm² (carrés scr,N centrés sur toutes les tiges, coupés aux bords du "
-                    "massif)"),
+              Texte("Ac,N,g = " + D.fmt(g["Ac"]) + " mm² (réunion des carrés scr,N centrés sur toutes les tiges, coupés aux "
+                    "bords du massif)"),
               Sub("ψs,N,g", "min(1, 0.7 + 0.3*c/cc)", dict(c=("cmin,g", g["cmin"]), cc=("ccr,N", g["ccr"])), g["psi_s"], ""),
               Sub("NRk,c,g", "N0*A/s**2*ps*pre", dict(N0=("N⁰Rk,c", kn(g["N0"])), A=("Ac,N,g", g["Ac"]), s=("scr,N", g["scr"]),
                                                       ps=("ψs,N,g", g["psi_s"]), pre=("ψre,N", g["psi_re"])),

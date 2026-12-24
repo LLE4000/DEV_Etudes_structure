@@ -369,3 +369,22 @@ retrouve aussi les anciennes valeurs avec la raideur double.
 **Contrôle.** Une tige s'allonge de `T·Lb/(E·As)` ; quarante pieds fléchis autour d'un axe, dans les deux modes, contre une
 dichotomie sur la ligne neutre. `tools/validation_pied_poteau.py` recalcule désormais ses propres raideurs : il reprenait
 celles du moteur et ne pouvait pas voir l'erreur (le rapport du 31/10/2026 reste une mesure datée).
+
+### 11.3 L'aire projetée du groupe tendu : la réunion des carrés
+
+**Avant.** `Ac,N` était le rectangle qui ENTOURE les tiges tendues : juste pour une rangée ou une grille, trop grand dès que
+trois tiges sur quatre tirent (flexion des deux axes) ou que deux tiges en diagonale tirent. Le cône était surestimé de 19 %
+pour `hef = 200` et un entraxe de 400 (2,778 cônes au lieu de 2,333), de 33 % quand les cônes ne se touchent pas (4 au lieu
+de 3).
+
+**Règle.** `Ac,N` = l'aire de la réunion des carrés de côté `scr,N = 3·hef` centrés sur les tiges tendues, coupés aux bords
+du massif (`composants._aire_projetee`, somme exacte de rectangles). Même règle pour l'arrachement combiné d'une tige scellée
+(carrés de `scr,Np`) et pour le pry-out (toutes les tiges).
+
+**Clause.** EN 1992-4 § 7.2.1.4 (cône), § 7.2.1.6 (arrachement combiné), § 7.2.2.4 (pry-out).
+
+**Effet mesuré.** Pied par défaut au périmètre complet, platine 30, `hef = 200`, massif 2 500, N = −20 kN, Mx = 30, My = 40
+kNm : cône 93,3 % « Conforme » → 105,5 % « Non conforme » (raideur des tiges du § 11.2 comprise). Une rangée ou une grille
+entière ne change pas.
+
+**Contrôle.** Trois tiges sur quatre à la main ; douze groupes au hasard contre un comptage maille par maille.

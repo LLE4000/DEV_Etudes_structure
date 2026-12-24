@@ -24,6 +24,8 @@ valeurs de son ETA.
 """
 import math
 
+from . import geometrie as GE
+
 INF = float("inf")
 E_ACIER = 210000.0
 
@@ -213,16 +215,17 @@ def tige_cisaillement_EN1992_4(As, f_uk, f_yk, d, t_g, f_g, N_Ed_tige, N_Rd_s):
 
 
 # --------------------------------------------------------- tiges : béton
-def _aire_projetee(x_t, y_t, bc, lc, scr, ccr):
+def _aire_projetee(x_t, y_t, bc, lc, ccr):
     """Aire projetée d'un groupe (tiges aux coordonnées données, massif
-    centré bc × lc) pour un espacement critique ``scr`` et une distance au
-    bord critique ``ccr`` : (Ac, cmin)."""
-    xs, ys = sorted(set(x_t)), sorted(set(y_t))
-    cx1, cx2 = bc / 2 + xs[0], bc / 2 - xs[-1]
-    cy1, cy2 = lc / 2 + ys[0], lc / 2 - ys[-1]
-    wx = min(ccr, cx1) + sum(min(scr, b - a) for a, b in zip(xs, xs[1:])) + min(ccr, cx2)
-    wy = min(ccr, cy1) + sum(min(scr, b - a) for a, b in zip(ys, ys[1:])) + min(ccr, cy2)
-    return wx * wy, min(cx1, cx2, cy1, cy2)
+    centré bc × lc) pour une distance au bord critique ``ccr`` : l'aire de la
+    RÉUNION des carrés de côté 2·ccr = scr centrés sur les tiges et coupés
+    aux bords du massif (EN 1992-4 §7.2.1.4) — ``(Ac, cmin)``. Jusqu'au
+    24/12/2026 c'était le rectangle qui ENTOURE les tiges : juste pour une
+    grille, trop grand pour trois tiges tendues sur quatre."""
+    massif = (-bc / 2, -lc / 2, bc / 2, lc / 2)
+    carres = [GE.intersection((x - ccr, y - ccr, x + ccr, y + ccr), massif) for x, y in zip(x_t, y_t)]
+    return GE.aire_rects(GE.union_rectangles(carres)), min(bc / 2 + min(x_t), bc / 2 - max(x_t), lc / 2 + min(y_t),
+                                                           lc / 2 - max(y_t))
 
 
 def cone_beton(hef, fck, fiss, x_t, y_t, bc, lc, e_x, e_y, g_Mc, k1=None):
@@ -243,7 +246,7 @@ def cone_beton(hef, fck, fiss, x_t, y_t, bc, lc, e_x, e_y, g_Mc, k1=None):
     N0 = k1 * math.sqrt(fck) * hef ** 1.5
     scr, ccr = 3.0 * hef, 1.5 * hef
     Ac0 = scr ** 2
-    Ac, cmin = _aire_projetee(x_t, y_t, bc, lc, scr, ccr)
+    Ac, cmin = _aire_projetee(x_t, y_t, bc, lc, ccr)
     psi_s = min(1.0, 0.7 + 0.3 * cmin / ccr)
     psi_re = min(1.0, 0.5 + hef / 200.0)
     psi_ec = 1.0 / (1.0 + 2.0 * abs(e_x) / scr) / (1.0 + 2.0 * abs(e_y) / scr)
@@ -276,7 +279,7 @@ def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc):
     seule = N0 / g_Mc
     if not x_t:
         return dict(NRk=0.0, NRd=0.0, actif=False, N0=N0, scr=scr, ccr=ccr, seule=seule)
-    Ap, cmin = _aire_projetee(x_t, y_t, bc, lc, scr, ccr)
+    Ap, cmin = _aire_projetee(x_t, y_t, bc, lc, ccr)
     Ap0 = scr ** 2
     psi_s = min(1.0, 0.7 + 0.3 * cmin / ccr) if ccr > 0 else 1.0
     psi_re = min(1.0, 0.5 + hef / 200.0)

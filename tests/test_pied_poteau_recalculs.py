@@ -7,6 +7,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1993-1-8 § 6.2.4 ; équilibre (analyse limite, m_pl = tp²·fy/(4·γM0))
   raideur      une tige est une barre : E·As/Lb (0,8 avec effet de levier), la moitié de E·k16
                EN 1993-1-8 § 6.3.4, Tableau 6.11 (k16 : une rangée de DEUX tiges) ; § 5.2.2.5
+  cone         l'aire projetée du groupe tendu est la réunion des carrés, pas le rectangle qui les entoure
+               EN 1992-4 § 7.2.1.4 (cône), § 7.2.1.6 (tige scellée)
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -344,7 +346,61 @@ def ch_raideur():
         "avec effet de levier)", not fautes, f"{len(fautes)} : {fautes[:2]}")
 
 
-CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur}
+# =====================================================================================================================
+def aire_comptee(xs, ys, cote, bc, lc, pas=10.0):
+    """L'aire couverte par les carrés de ``cote`` centrés sur les tiges, comptée maille par maille dans le massif bc × lc
+    (exacte quand tous les bords tombent sur une ligne de la grille)."""
+    n = 0
+    for i in range(int(bc / pas)):
+        x = -bc / 2 + (i + 0.5) * pas
+        for j in range(int(lc / pas)):
+            y = -lc / 2 + (j + 0.5) * pas
+            n += any(abs(x - a) < cote / 2 and abs(y - b) < cote / 2 for a, b in zip(xs, ys))
+    return n * pas * pas
+
+
+def ch_cone():
+    """À la main (quatre tiges à (±200 ; ±200), loin des bords, trois tendues) : hef = 200, carrés de 600 centrés sur les
+    tiges ; les quatre couvriraient 1000² = 2,778·600² ; il manque à trois le coin de la quatrième, 400 × 400 = 0,444·600² :
+    Ac,N/A⁰c,N = 2,333. hef = 125, carrés de 375 : ils ne se touchent plus (entraxe 400), Ac,N/A⁰c,N = 3. L'aire
+    ENTOURANTE donnait 2,778 et 4."""
+    print("\n=== cone : l'aire projetée est la réunion des carrés des tiges tendues ===")
+    x3, y3 = [-200, 200, -200], [-200, -200, 200]
+    r = {h: CP.cone_beton(h, 30, True, x3, y3, 2500, 2500, 0, 0, 1.5) for h in (200, 125)}
+    chk("trois tiges tendues sur quatre : Ac,N/A⁰c,N = 2,333 pour hef = 200 (2,778 avant) et 3,000 pour hef = 125, cônes "
+        "séparés (4,000 avant)",
+        pres(r[200]["Ac"] / r[200]["Ac0"], 7 / 3, 1e-12) and pres(r[125]["Ac"] / r[125]["Ac0"], 3, 1e-12),
+        str([v["Ac"] / v["Ac0"] for v in r.values()]))
+    a = CP.adherence_eta(24, 300, 9.0, x3, y3, 2500, 2500, 0, 0, 1.5)
+    s = a["scr"]
+    chk("tige scellée, même aire : trois carrés de scr,Np, moins les deux bandes que deux carrés voisins partagent",
+        s > 400 and pres(a["Ap"], 3 * s * s - 2 * s * (s - 400), 1e-9), f"{a['Ap']} ; scr,Np {s}")
+    R = complet(perim=EN.PERIM_TOUT, tp_u=30, a_w=10, hef=200, bc_u=2500, lc_u=2500, hc_u=1000, N_Ed=-20, Mx_Ed=30, My_Ed=40, **NU)
+    T = [t["T"] for t in R.tiges]
+    ex = 200 * (T[1] - T[0] - T[2]) / sum(T) + 200 / 3
+    ey = 200 * (T[2] - T[0] - T[1]) / sum(T) + 200 / 3
+    N0 = 7.7 * math.sqrt(30) * 200 ** 1.5
+    NRd = N0 * 7 / 3 / (1 + 2 * abs(ex) / 600) / (1 + 2 * abs(ey) / 600) / 1.5 / 1e3
+    chk("pied par défaut, flexion des deux axes, trois tiges tendues : NRd,c recomposée à la main, cône au-delà de 100 % — "
+        "NON VÉRIFIÉ (« Conforme » à 93,3 % avec l'aire entourante)",
+        sum(1 for t in T if t > 1e-9) == 3 and pres(R.ck["cone"].Rd, NRd, 1e-9) and pres(R.ck["cone"].Ed, sum(T), 1e-12)
+        and R.ck["cone"].eta > 1 and not R.verified, f"{T} {R.ck['cone'].Rd} / {NRd} ; {R.ck['cone'].eta}")
+    rnd, faux, sup = random.Random(5), [], []
+    for _ in range(12):
+        hef, w = rnd.choice([100, 140, 200, 300]), rnd.choice([200, 300, 400])
+        g = [(x, y) for x in (-w / 2, w / 2) for y in (-w, 0, w)]
+        k = rnd.sample(g, rnd.randint(1, 6))
+        bc, lc = w + rnd.choice([200, 600, 1500]), 2 * w + rnd.choice([200, 600, 1500])
+        c = CP.cone_beton(hef, 30, True, [p[0] for p in k], [p[1] for p in k], bc, lc, 0, 0, 1.5)
+        if not pres(c["Ac"], aire_comptee([p[0] for p in k], [p[1] for p in k], 3 * hef, bc, lc), 1e-9):
+            faux.append((hef, w, k, c["Ac"]))
+        seules = sum(CP.cone_beton(hef, 30, True, [p[0]], [p[1]], bc, lc, 0, 0, 1.5)["Ac"] for p in k)
+        sup += [k] if c["Ac"] > seules + 1e-6 else []
+    chk("douze groupes au hasard, massif étroit ou large : l'aire du moteur est celle qu'on compte maille par maille, jamais plus "
+        "que la somme des cônes séparés", not faux and not sup, f"{faux[:2]} {sup[:1]}")
+
+
+CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:
