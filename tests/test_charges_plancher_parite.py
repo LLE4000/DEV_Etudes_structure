@@ -625,10 +625,10 @@ installer(FauxSt(s))
 CP._proposer(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
 vieux, neuf = s[CP.P + "proposition"], OP.proposer_filiere(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
 chk("écart nommé, la proposition sous un essieu : à l'écran d'origine quatre filières, deux à deux au même endroit ; au site une par essieu, "
-    "sous ses deux roues, à 96 %",
+    "sous ses deux roues, entre 95 et 100 % (96 % ; 98 % quand le poids des filières compte)",
     len(vieux["filieres"]) == 4 and recouvre(e, cas, vieux) and not recouvre(e, cas, neuf)
     and [sorted(r for r, rp in neuf["repartiteurs"].items() if rp["id"] == f["id"]) for f in neuf["filieres"]] == [["E1.R1", "E1.R2"], ["E1.R3", "E1.R4"]]
-    and round(neuf["taux_max"], 2) == 0.96, (vieux.get("texte"), neuf.get("texte"), neuf.get("taux_max")))
+    and 0.95 < neuf["taux_max"] <= 1.0, (vieux.get("texte"), neuf.get("texte"), neuf.get("taux_max")))
 # … et sur une filière déjà posée : SP 265-8X, L 7,2, T1 (20 kN, y 4,2) sur une HEB 140 de 3,60 m (de 2,4 à 6,0), T2 (50 kN) en y 6,6
 e = W._faire(W.nouvel_etat(), (["plancher", "L"], "7,2"), (["plancher", "hourdis", "type_cat"], "SP 265-8X · Ergon 2018"),
              *[(["charges", *c], v) for k, P_, y in ((0, "20", "4,2"), (1, "50", "6,6"))
