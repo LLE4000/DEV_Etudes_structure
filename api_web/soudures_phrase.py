@@ -355,7 +355,7 @@ def texte_gorge(cas: Dict, s: str) -> str:
 def _par_troncons(trs: List[Dict]) -> str:
     """« par tronçons 3 × 60 » (nombre × longueur, mm) ; « dont 2 par tronçons 3 × 60 » quand les autres cordons sont continus ; « » :
     tous continus (relecture du 24/12/2026 : la phrase, le titre de la note, ne disait jamais une soudure discontinue)."""
-    ns = [f"{t['n']} × {nb(t['l'])}" for t in trs if t["n"] >= 1]
+    ns = [f"{t['n']}{C.NBSP}×{C.NBSP}{nb(t['l'])}" for t in trs if t["n"] >= 1]       # (« 3 × 60 » ne se coupe pas quand le mot se replie)
     if not ns:
         return ""
     return ("" if len(ns) == len(trs) else f"dont {len(ns)} ") + "par tronçons " + " / ".join(dict.fromkeys(ns))

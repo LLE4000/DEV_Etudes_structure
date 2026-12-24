@@ -1105,7 +1105,7 @@
      "niveau": "r",
      "statut": "Non conforme",
      "gouvernant": "S1 · cordon droit · tronçon 1, haut, bout libre",
-     "phrase": "Console fléchie C3 · plat 200 × 10 sur HEB 200 · e 150 · a 5 · deux faces · V +60 kN · EC3 directionnelle · S235"
+     "phrase": "Console fléchie C3 · plat 200 × 10 sur HEB 200 · e 150 · a 5 · deux faces · par tronçons 1 × 60 · V +60 kN · EC3 directionnelle · S235"
     },
     "statut": "",
     "phrase": "",
