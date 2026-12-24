@@ -369,7 +369,7 @@ def non_verifies(el: Dict) -> str:
     """« Non vérifiés : … » : les limites du module (``profil_mots.limites``) que cette barre pourrait laisser croire
     couvertes (``NON_VERIFIES_ECRAN`` : les autres restent à l'écran)."""
     continue_ = el["mode"] == "chargee" and len(el.get("travees") or ()) > 1
-    return "Non vérifiés : " + " ; ".join(t for t in M.limites(bool(el.get("prs"))) if not t.startswith(NON_VERIFIES_ECRAN)
+    return "Non vérifiés : " + " ; ".join(t for t in M.limites(bool(el.get("prs")), P.S.forme(el)) if not t.startswith(NON_VERIFIES_ECRAN)
                                           and (t != TASSEMENTS or continue_)) + "."
 
 

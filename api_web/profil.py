@@ -614,39 +614,46 @@ def _et(mots: Sequence[str]) -> str:
     return " et ".join([", ".join(mots[:-1])] * (len(mots) > 1) + list(mots[-1:]))
 
 
-def _suivre(el: Dict, L0: float, X0: List[float], X1: List[float], retiree: Optional[int] = None) -> Optional[str]:
+def _suivre(el: Dict, L0: float, X0: List[float], retiree: Optional[int] = None) -> Optional[str]:
     """(24/12/2026, docs/acier/BARRES_ACIER.md § 9.2) Une portée, une travée, un débord ou le modèle vient de changer : tout ce
     que porte la barre — charges, maintiens, points vérifiés, tronçons de N — reste où il était SUR elle ; jamais une charge
-    qui changerait de travée en silence. ``L0``, ``X0`` : la longueur et les bouts des travées d'avant ; ``X1`` : où chacun
-    de ces bouts est maintenant (ceux d'une travée disparue, au même point) ; ``retiree`` : le rang de la travée retirée.
+    qui changerait de travée en silence. ``L0``, ``X0`` : la longueur et les bouts des travées d'avant (``_bouts``) ;
+    ``retiree`` : le rang de la travée que l'on retire.
 
     - Sur un appui : il le suit. Au bout de la barre : au bout (une répartie ; le reste, au bout libre d'un débord).
     - Dans une travée : à la même distance de son appui gauche ; dans un débord, de l'appui du débord.
     - Ce qui sort d'une travée raccourcie ou disparue : une force ou un couple est ramené à son bout, une répartie coupée, un
       maintien ou un point ôté ; ce que portait la travée ``retiree`` part avec elle.
     Rend la ligne qui le dit (``commun.Info`` ; un texte, comme un refus, quand quelque chose a été ramené), ou None."""
-    L1, n = float(ST.longueur(el)), len(X0)
+    L1, n, X = float(ST.longueur(el)), len(X0), _bouts(el)
+    # où est maintenant chacun des bouts d'avant : ceux d'une travée disparue (retirée, ou que le modèle n'a plus), au même point
+    X1 = X[:retiree + 1] + X[retiree:] if retiree is not None else (X + X[-1:] * n)[:n]
     # les segments, avant et maintenant : le débord gauche (0), les travées (1 à n − 1), le débord droit (n)
     B0 = list(zip([0.0] + X0, X0 + [L0]))
-    B1 = [(0.0, X1[0])] + list(zip(X1, X1[1:])) + [(_bouts(el)[-1], L1)]
+    B1 = [(0.0, X1[0])] + list(zip(X1, X1[1:])) + [(X[-1], L1)]
     glisse = X1[0] - X0[0]                       # un débord gauche change l'origine des abscisses : rien ne bouge sur la barre
     decales: Dict[int, set] = {}
     sortis, pas = set(), []
+
+    def vide(k: int) -> bool:
+        return B1[k][1] - B1[k][0] < EPS_X < B0[k][1] - B0[k][0]
 
     def aller(x: float, quoi: str, cote: str = "point", ramener: bool = True) -> Optional[float]:
         """Où va l'abscisse ``x`` — d'un « point », du « debut » d'une répartie (elle est dans le segment à sa droite) ou de sa
         « fin » (à sa gauche) — ; None : ôtée. Note au passage ce qu'il faudra dire."""
         j = next((j for j, a in enumerate(X0) if abs(x - a) < EPS_X), None)
-        tient, muet = True, cote == "fin" and j is not None
-        if x < EPS_X and (cote == "debut" or j is None):
-            y, k, muet, tient = 0.0, 0, cote == "debut", cote == "debut" or X1[0] > EPS_X      # (un point au bout d'un débord
-        elif x > L0 - EPS_X and (cote == "fin" or j is None):                                  # qui disparaît est ramené)
-            y, k, muet, tient = L1, n, cote == "fin", cote == "fin" or L1 - B1[n][0] > EPS_X
+        gauche, droite = x < EPS_X and (cote == "debut" or j is None), x > L0 - EPS_X and (cote == "fin" or j is None)
+        if gauche or droite:
+            y, k = (0.0, 0) if gauche else (L1, n)
+            tient = cote != "point" or not vide(k)
         elif j is not None and cote == "point":
             y, k = X1[j], j + 1 if B0[j + 1][1] - B0[j + 1][0] > EPS_X else j
-            tient = retiree is not None or j == 0 or X1[j] - X1[j - 1] > EPS_X      # (l'appui d'une travée que le modèle n'a plus)
+            tient = retiree is not None or j == 0 or not vide(j)
+        elif j is not None:
+            y, k = (B1[j][1], j) if cote == "fin" else (B1[j + 1][0], j + 1)
+            tient = not vide(k)
         else:
-            k = next((k for k in range(n) if x < B0[k][1]), n) if j is None else j if cote == "fin" else j + 1
+            k = next((k for k in range(n) if x < B0[k][1]), n)
             (a0, b0), (a1, b1) = B0[k], B1[k]
             y = b1 - (b0 - x) if k == 0 else a1 + (x - a0)
             tient = a1 - EPS_X < y < b1 + EPS_X
@@ -655,8 +662,8 @@ def _suivre(el: Dict, L0: float, X0: List[float], X1: List[float], retiree: Opti
             sortis.add(quoi)
             if cote == "point" and (retiree is not None or not ramener):
                 return None
-        elif not muet and abs(y - x - glisse) > EPS_X:
-            decales.setdefault(k, set()).add(quoi)
+        elif abs(y - x - glisse) > EPS_X and (cote == "point" or not (gauche or droite or (j is not None and cote == "fin"))):
+            decales.setdefault(k, set()).add(quoi)      # (le bout d'une répartie qui suit un appui ou le bout de la barre : tu)
             pas.append(round(y - x - glisse, 6))
         return round(y, 6)
 
@@ -840,7 +847,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         x = _au_mm(C.lire_auto(valeur), "débord", valeur)
         X0 = _bouts(el)
         el["debords"][int(cles[1])] = 0.0 if x is None else x
-        return _suivre(el, L, X0, _bouts(el))
+        return _suivre(el, L, X0)
     elif k == "poids_propre_efforts" and len(cles) == 2 and cles[1] in ("N", "M"):
         el[k][cles[1]] = _oui(valeur)
     elif cle == "modele":
@@ -855,8 +862,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         if valeur not in PO.MODELES_DEBORDS:                             # (lot C) un débord n'existe que pour ces deux modèles
             el["debords"] = [0.0, 0.0]
         _detail_ajuste(el)
-        X = _bouts(el)                           # (les appuis des travées que le modèle n'a plus : au dernier qui reste)
-        return _suivre(el, L, X0, (X + X[-1:] * len(X0))[:len(X0)])
+        return _suivre(el, L, X0)
     elif k == "travees":
         X0, retiree = _bouts(el), None
         if cle == "travees/+":
@@ -880,8 +886,7 @@ def _appliquer(el: Dict, cles: List[str], valeur, r: Dict) -> Optional[str]:
         _detail_ajuste(el)
         if el["modele"] == "console":
             return RAMENES if _ajuster(el, L) else None
-        X = _bouts(el)                           # (les deux bouts de la travée retirée : au même point)
-        return _suivre(el, L, X0, X if retiree is None else X[:retiree + 1] + X[retiree:], retiree)
+        return _suivre(el, L, X0, retiree)
     elif k == "cas":
         cas = el["cas"]
         if cle == "cas/+":

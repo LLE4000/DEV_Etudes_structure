@@ -86,6 +86,8 @@ CHOIX_METHODES = (("deux", "Les deux"), ("historique", METHODES_COURT["historiqu
 # ---- (lot C, C3) les libellés et les aides des champs neufs de la SAISIE : un mot par valeur, le sens au survol (charte E6)
 NIVEAUX_CHARGE = (("haut", "▲", "Semelle haute"), ("centre", "●", "Centre de cisaillement"), ("bas", "▼", "Semelle basse"))
 POSITIONS = (("horizontale", "Horizontale"), ("verticale", "Verticale"), ("inclinee", "Inclinée"))
+AIDE_POSITION = ("L'angle ne sert qu'au poids propre. Les charges saisies restent perpendiculaires à la barre ; leur effort normal se "
+                 "saisit dans N.")
 ANGLE_DEFAUT = 45.0             # ° : l'angle qu'écrit le clic « Inclinée » quand aucun n'est saisi — affiché, à corriger (À VÉRIFIER)
 OUVRAGES = (("batiment", "Bâtiment"), ("autre", "Autre", "Autre : hors ponts, tours, silos, chemins de roulement."))
 # (mise à jour 1, § 1.3) les deux DÉCISIONS BUREAU du bloc EUROCODE 3 : n° 11 et n° 12 (acier/barre/parametres.py)
@@ -156,6 +158,8 @@ def mot_corrections(n_: int) -> str:
 TORSION = "charges supposées dans le plan de l'âme, par le centre de cisaillement"
 HYPOTHESE_TORSION = f"Torsion non couverte (lot 8) : {TORSION}."
 LIMITES = (f"la torsion ({TORSION})",
+           # (24/12/2026) N_t,Rd et M_c,Rd sont ceux de la section brute : une barre percée se vérifie à part
+           "les trous de boulons dans la barre (section nette, EN 1993-1-1 § 6.2.3 et 6.2.5(4)) et le traînage de cisaillement",
            "les assemblages, les appuis et les soudures des raidisseurs (EN 1993-1-8)",
            # (B4 : le voilement par cisaillement se calcule sans raidisseur intermédiaire, montant d'extrémité non rigide,
            # sans la contribution des semelles — le côté sûr)
@@ -163,13 +167,15 @@ LIMITES = (f"la torsion ({TORSION})",
            "la flexion d'axe faible d'une barre chargée (M_z : en efforts imposés seulement)",
            "un appui intermédiaire encastré, une continue à rive encastrée (modèles fixes seulement)",
            "les tassements d'appui", "le feu et la fatigue")
-# un PRS ajoute les siennes (brief § 18.7)
+# un PRS ajoute les siennes (brief § 18.7) ; un U ou une cornière, que la seule méthode ELS vérifie au flambement plan, la leur
 LIMITES_PRS = ("les soudures âme-semelles du PRS", "la qualité d'acier des plats épais (EN 1993-1-10)")
+LIMITES_OUVERTES = ("le flambement par flexion-torsion (EN 1993-1-1 § 6.3.1.4)",)
 
 
-def limites(prs: bool = False) -> tuple:
-    """Ce que le module ne vérifie pas pour cette barre : ``LIMITES``, et ``LIMITES_PRS`` pour un PRS."""
-    return LIMITES + (LIMITES_PRS if prs else ())
+def limites(prs: bool = False, forme: Optional[str] = None) -> tuple:
+    """Ce que le module ne vérifie pas pour cette barre : ``LIMITES`` ; ``LIMITES_PRS`` pour un PRS ; ``LIMITES_OUVERTES``
+    pour un U ou une cornière (``forme`` : profil_saisie.forme)."""
+    return LIMITES + (LIMITES_PRS if prs else ()) + (LIMITES_OUVERTES if forme in ("U", "L") else ())
 
 _PRIME = re.compile(r"([A-Za-zΑ-Ωα-ω])([′'])_([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)")      # A′_ed : l'indice derrière la prime
 

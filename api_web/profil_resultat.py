@@ -25,6 +25,7 @@ from acier.profiles.designation import ecrite
 from . import commun as C
 from . import etabli_compact as E
 from . import profil_mots as M
+from . import profil_saisie as S
 
 ROLE = "profil"
 N = C.NBSP
@@ -566,6 +567,12 @@ def valeur_param(v) -> str:
     return str(v).replace("_", " ")
 
 
+def _non_verifies(el: Dict) -> str:
+    """Le pied de « Tout le calcul » d'une méthode : tout ce que le module ne vérifie pas pour cette barre (``profil_mots.limites`` ;
+    la note en imprime ce que cette barre-là pourrait laisser croire couvert : ``note_profil_page.non_verifies``)."""
+    return f'<div class="ck-autres">{M.sub("Non vérifiés : " + " ; ".join(M.limites(bool(el.get("prs")), S.forme(el))) + ".")}</div>'
+
+
 def volets(el: Dict, r: Dict, nom: str) -> str:
     """Les fenêtres de calcul : une par vérification, « tout le calcul » de chaque méthode, la comparaison, les
     paramètres à confirmer."""
@@ -588,7 +595,7 @@ def volets(el: Dict, r: Dict, nom: str) -> str:
         info = "".join(f'<div class="pf-msg">{M.sub(t)}</div>' for t in pour_information(x)) if k == "ec3" else ""
         info = f'<div class="ck-g"><div class="ck-t">Pour information</div>{info}</div>' if info else ""
         out += C.fenetre_calcul(f"s{i}", f"{nom} · {M.minuscule(M.METHODES[k])}", f"{norme}{sous} · tout le calcul", hyps, lignes,
-                                tout + _combinaisons(x) + info)
+                                tout + _combinaisons(x) + info, _non_verifies(el))
     out += _fenetres_ame(el, r, nom)
     if comparable(r):
         out += _fenetre_comparaison(el, r, nom)

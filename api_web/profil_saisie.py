@@ -128,6 +128,8 @@ def _rubrique_barre(el: Dict, r: Dict, carnet: Optional[List[Dict]] = None) -> s
             s += C.ligne("Position", C.segments(["position"], el["position"], M.POSITIONS), full=True)
             if el["position"] == "inclinee":
                 s += C.ligne("angle sur l'horizontale", C.num(["angle"], el["angle"], "°", dec=1, mini=0, maxi=90), "α")
+            if el["position"] != "horizontale":              # (24/12/2026) dit là où l'on croirait que l'angle décompose les charges
+                s += C.aide(M.AIDE_POSITION)
     else:                                                    # (lot C) efforts imposés : le poids propre, deux interrupteurs
         pp = f" ({C.fr(r['poids_propre'], 2)}{N}kN/m)" if r.get("poids_propre") else ""
         ppe = el["poids_propre_efforts"]
