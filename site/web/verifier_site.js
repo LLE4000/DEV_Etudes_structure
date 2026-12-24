@@ -12096,6 +12096,10 @@ const principal = async () => {
         await g.waitForFunction(() => { const r = document.getElementById('resultat'); return r && !r.querySelector('.attente') && r.textContent.trim().length > 20; }, null, { timeout: 120000 }).catch(() => {});
         if (!sansMarque) await g.waitForSelector('#resultat > .et-verif', { timeout: 120000, state: 'attached' });
         if (tel) await g.click('.mtabs [data-onglet="resultat"]');
+        else {        // (24/12/2026, le harnais SUIT) une note de soudures neuve ouvre « Où sont les cordons » PAR-DESSUS le résultat, tablette debout : on ferme le volet
+          const fermer = g.locator('button[aria-label^="Fermer"]:visible').first();
+          if (!await g.evaluate(() => document.getElementById('resultat').checkVisibility({ visibilityProperty: true })) && await fermer.count()) await fermer.click();
+        }
         await g.waitForTimeout(sansMarque ? 900 : 350);
         if (sansMarque) return g.evaluate(() => ({ n: document.querySelectorAll('#resultat .et-verif').length, pied: document.querySelectorAll('#resultat .pfoot, #resultat .legend').length,
           dit: /Module à vérifier|Module vérifié|Module à revérifier/.test(document.getElementById('resultat').textContent), resultat: document.getElementById('resultat').textContent.trim().length }));
