@@ -106,9 +106,12 @@ def _jonction_libre(nom: str, soud: Dict, t: float, deux_faces: bool) -> Dict:
     if jon == "partielle":
         p, renfort = float(soud.get("p", 3.0)), float(soud.get("renfort", 0.0))
         CF.borne_penetration(nom, p, t)
-        if (2.0 * p if deux_faces else p) < t - 1e-9:
-            return {"soudure": "angle" if renfort > 0 else "partielle", "a": p + renfort, "troncons": tr}
-        CF.refuser_troncons(nom, p, t, deux_faces, tr)
+        somme = 2.0 * p if deux_faces else p
+        if somme < t - 1e-9:
+            # (``t`` : l'épaisseur que CETTE pénétration traverse, la borne des cordons libres — ``libres.epaisseur_soudee`` ; pas t_B, la
+            #  plus mince des dimensions d'un plat soudé dans sa largeur, contre une platine latérale)
+            return {"soudure": "angle", "a": p + renfort, "troncons": tr} if renfort > 0 else {"soudure": "partielle", "a": p, "t": t, "troncons": tr}
+        CF.refuser_troncons(nom, somme, t, deux_faces, tr)
     if jon != "angle":
         return {"soudure": "pleine", "a": t, "t": t, "troncons": dict(CF.CONTINU)}
     return {"soudure": "angle", "a": float(soud.get("a", 4.0)), "troncons": tr}

@@ -363,12 +363,13 @@ def _lire_t(x) -> Optional[float]:
 
 def epaisseur_soudee(el: Dict, p: Dict) -> Optional[float]:
     """L'épaisseur t (mm) de la pièce qu'un élément pénètre : la sienne (``t``), sinon celle des pièces du cas — t_B d'une
-    pièce debout, la plus mince des deux d'un bout à bout ; None : inconnue."""
+    pièce debout, la plus mince des deux d'un bout à bout ; None : inconnue. Un C7 « personnalisé » est un bout à bout, même
+    soudé d'une seule face, quand sa bande se pose dans la section du plat (``configurations.c7``)."""
     t = _lire_t(el.get("t"))
     if t is not None:
         return t
-    ts = [x for x in ((_lire_t(p.get("tA")), _lire_t(p.get("tB"))) if soudure_de(el) in ("bout", "bout_pleine") else (_lire_t(p.get("tB")),))
-          if x is not None]
+    bout = soudure_de(el) in ("bout", "bout_pleine") or (p.get("gabarit") or {}).get("config") == "C7"
+    ts = [x for x in (_lire_t(p.get(k)) for k in (("tA", "tB") if bout else ("tB",))) if x is not None]
     return min(ts) if ts else None
 
 
@@ -425,7 +426,7 @@ def penetrations(actifs: List[Dict], p: Dict, notes: List[str]) -> List[Dict]:
     (§4.3.4), et quand deux faces ne se couvrent pas l'une l'autre. Avant, la règle n'était que dans les gabarits : C7 t 12,
     p 5 des deux faces, N 600, personnalisé puis a 8 : 16 mm de métal dans un plat de 12, 72,3 % « Conforme » au lieu
     de 106,4 %."""
-    from .configurations import borne_penetration              # (configurations importe ce fichier : à l'appel)
+    from .configurations import borne_penetration, refuser_troncons, texte_traverse      # (configurations importe ce fichier : à l'appel)
     faces = [el for el in actifs if soudure_de(el) in PENETREES]
     if not faces:
         return actifs
@@ -446,8 +447,8 @@ def penetrations(actifs: List[Dict], p: Dict, notes: List[str]) -> List[Dict]:
             if d is None or float(e1["a"]) + float(e2["a"]) < d - 1e-9:
                 continue
             if not memes:
-                raise ValueError(f"{e1['nom']} et {e2['nom']} : p₁ + p₂ = {ecart(float(e1['a']) + float(e2['a']), d)} mm ≥ t = {saisie(d)} mm, "
-                                 "la pénétration traverse la pièce sur une partie de sa longueur (EN 1993-1-8 §4.7.1) : réduire p")
+                raise ValueError(f"{e1['nom']} et {e2['nom']} : {texte_traverse(float(e1['a']) + float(e2['a']), d, True)}, la pénétration "
+                                 "traverse la pièce sur une partie de sa longueur (EN 1993-1-8 §4.7.1) : réduire p")
             entieres.append(([e1, e2], d))
     entieres += [([el], t) for el in faces for t in (epaisseurs[el["_index"]],) if t is not None and float(el["a"]) >= t - 1e-9]
     out = list(actifs)
@@ -455,11 +456,8 @@ def penetrations(actifs: List[Dict], p: Dict, notes: List[str]) -> List[Dict]:
         if not all(any(x is y for y in out) for x in els):
             continue                                            # (une face déjà prise dans une pleine pénétration)
         nom, somme = " et ".join(x["nom"] for x in els), sum(float(x["a"]) for x in els)
-        quoi = f"p₁ + p₂ = {ecart(somme, t)} mm ≥ t = {saisie(t)} mm" if len(els) == 2 else f"p = t = {saisie(t)} mm"
-        if any(_tr(x)["n"] >= 1 for x in els):
-            raise ValueError(f"{nom} : {quoi}, la pénétration traverse la pièce — une soudure bout à bout ne se pose pas par tronçons "
-                             "(EN 1993-1-8 §4.3.4) : souder en continu, ou réduire p")
-        notes.append(f"{nom} : {quoi} → pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
+        refuser_troncons(nom, somme, t, len(els) == 2, *(_tr(x) for x in els))
+        notes.append(f"{nom} : {texte_traverse(somme, t, len(els) == 2)} → pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
         k = next(i for i, x in enumerate(out) if x is els[0])
         out[k] = _entiere(els, t)
         out = [x for x in out if not any(x is y for y in els[1:])]

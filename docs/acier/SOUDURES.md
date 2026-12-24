@@ -803,3 +803,15 @@ pénétration, la note d'avant muette (06) ; des arcs sur un tube carré dans le
 (03) ; l'ancien balayage, un arc plus long que le tour, une longueur non récrite (15) ; la réserve lue sur la tuile, les coins pris pour des arcs
 (18, 04) ; la semelle d'un C5 en morceaux ; la charge d'exemple gardée, rouverte, montrée, étoilée, dessinée, un calcul impossible résumé
 « Charge à poser » (CROI-07).
+
+## 18 · Second audit (24/12/2026) : les deux parts réunies
+
+Les corrections des § 16 et 17 se croisent dans les cordons libres : une épaisseur, une pièce, un refus s'y lisent à un seul endroit.
+`tests/test_audit_soudures_gabarits.py`, section RÉUNION.
+
+| Sujet | La règle | Effet mesuré (avant → après) |
+|---|---|---|
+| **Bout à bout d'une seule face, « personnalisé »** | L'épaisseur d'un C7 reste la plus mince des DEUX pièces, même quand sa bande est posée dans la section du plat (`libres.epaisseur_soudee`) : t_A ou t_B changée, la soudure suit, et p > t est refusé. | C7 b 200, t 10, p 4, N 40, puis t_A 6 : 106,1 → 48,2 % (= C7 de 6) ; t_A 3 : calculé → refus ; t_B 20 : 250,8 → 106,1 % |
+| **Garde-corps, platine latérale** | La pénétration d'une barre pleine se mesure dans l'épaisseur que SA soudure traverse, la largeur du contact ; le cordon la porte (`fixation._jonction_libre`). | Plat 20 × 60, p 25 : « p plus grande que t = 20 », refusé → 1,1 % |
+| **Un cordon renommé** | L'épaisseur et la semelle d'un cordon libre se lisent sur son élément (`t`, `piece`), jamais sur son nom, que l'écran laisse changer (`controles.epaisseur_jointe`, `pieces_minces`, `une_seule_face`). Une épaisseur saisie sur la ligne d'un cordon se compare aux 4 mm du domaine ; un cordon éteint ne compte pas. | C5 personnalisé, âme renommée : espacement comparé à t_f → à t_w ; t 3 saisi sur sa ligne : « Conforme » → « à vérifier » |
+| **Tronçons sur une pénétration qui traverse** | Un seul refus, les mêmes mots (`configurations.refuser_troncons`) pour les gabarits, les cordons libres et le garde-corps. | — |

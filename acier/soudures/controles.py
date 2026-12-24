@@ -249,8 +249,9 @@ T_MIN, T_MIN_CREUX = 4.0, 2.5
 def pieces_minces(config: str, params: Dict, ep: Dict, profil: Optional[Dict] = None) -> List[Dict]:
     """Une pièce soudée plus mince que le domaine de la norme (audit du 23/12/2026, SOUD-11) : « à vérifier », le calcul reste celui de
     l'EN 1993-1-8. ``ep`` : l'épaisseur et le produit de chaque pièce (``configurations.epaisseurs``) ; ``profil`` : la fiche d'un
-    profilé sur platine, dont chaque paroi soudée compte ; ``params["creux_B"]`` : la pièce B des cordons libres est un profil creux
-    (le garde-corps). Rien quand les épaisseurs sont inconnues, ou suffisent."""
+    profilé sur platine, dont chaque paroi soudée compte ; dans des cordons libres, l'épaisseur propre de chaque cordon soudé
+    (``t_propre`` : l'âme d'un C5 « personnalisé », une épaisseur saisie sur sa ligne) ; ``params["creux_B"]`` : la pièce B des cordons
+    libres est un profil creux (le garde-corps). Rien quand les épaisseurs sont inconnues, ou suffisent."""
     A, B = ep.get("A"), ep.get("B")
     creux = bool(params.get("creux_B")) or bool(B and B[1] in ("creux_chaud", "creux_froid"))
     ts = []
@@ -260,8 +261,11 @@ def pieces_minces(config: str, params: Dict, ep: Dict, profil: Optional[Dict] = 
         ts.append(("t_f", float(profil["tf"]), T_MIN))
     elif B:
         ts.append(("paroi t" if creux else "t" if config in ("C3", "C4", "C7") else "t_B", float(B[0]), T_MIN_CREUX if creux else T_MIN))
-    if profil and (params.get("ame", True) if config == "C5" else any(str(el.get("nom", "")).startswith("âme") for el in params.get("elements") or [])):
-        ts.append(("t_w", float(profil["tw"]), T_MIN))
+    tw = float(profil["tw"]) if profil else None
+    propres = {tw} if tw and config == "C5" and params.get("ame", True) else set()
+    if config == "C8":
+        propres = {LB._lire_t(el.get("t")) for el in LB.elements_c8(params) if LB.est_actif(el) and el.get("t_propre")}
+    ts += [("t_w" if tw and abs(t - tw) < 1e-9 else "t", t, T_MIN_CREUX if creux else T_MIN) for t in sorted(t for t in propres if t)]
     minces = [(s, t, lim) for s, t, lim in ts if t < lim - 1e-9]
     if not minces:
         return []
@@ -292,8 +296,10 @@ def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[
     if not chaines:
         return []
     if profil:
-        cotes = [s for s, mot in ((1.0, "semelle sup"), (-1.0, "semelle inf"))
-                 if any(c["chaine"].startswith(mot) for c in chaines) and _une_face(config, params, cordons, profil, s)]
+        # (la semelle qu'un cordon soude : le nom du gabarit ; en cordons libres, la ``piece`` de son élément — un nom se change à l'écran)
+        soudee = {i: str(el.get("piece") or "") for i, el in enumerate(LB.elements_c8(params))} if config == "C8" else {}
+        cotes = [s for s, semelle in ((1.0, "semelle sup."), (-1.0, "semelle inf."))
+                 if any(soudee.get(c["element"], c["chaine"]).startswith(semelle) for c in chaines) and _une_face(config, params, cordons, profil, s)]
         if cotes:
             return _excentree("semelles", "semelles soudées d'une seule face, une semelle tendue", "au milieu de t_f, à côté du cordon")
     # (un secteur du pourtour d'un tube a la sienne : l'``id`` de ses cordons le nomme, dans la tuile « cercle et arcs » comme « personnalisée »)
@@ -406,8 +412,9 @@ def portee(config: str, pleine: bool = False) -> str:
 def epaisseur_jointe(config: str, params: Dict, pieces: Dict, chaine: str, profil: Optional[Dict] = None) -> Optional[float]:
     """La plus mince des deux pièces que la chaîne ``chaine`` assemble (mm) ; None quand une épaisseur manque (cordons
     libres sans t_A ni t_B) ou pour une soudure bout à bout (C7). Un profilé sur platine (C5) : la semelle t_f pour les
-    cordons de semelle, l'âme t_w pour ceux de l'âme (``profil`` : sa fiche du catalogue) ; de même pour un C5
-    « personnalisé », dont t_B est la paroi la plus épaisse."""
+    cordons de semelle, l'âme t_w pour ceux de l'âme (``profil`` : sa fiche du catalogue). Des cordons libres : t_A, t_B et
+    l'épaisseur que porte l'élément (``t`` : l'âme d'un C5 « personnalisé », dont t_B est la paroi la plus épaisse) — jamais son nom,
+    que l'utilisateur change."""
     pieces = pieces or {}
     # la paroi du profilé que la chaîne soude, d'après le mot qui commence son nom
     paroi = next(((profil or {}).get(k) for mot, k in (("semelle", "tf"), ("âme", "tw")) if chaine.startswith(mot)), None)
@@ -419,8 +426,10 @@ def epaisseur_jointe(config: str, params: Dict, pieces: Dict, chaine: str, profi
         t, tp = pieces.get("t_min"), pieces.get("tp")
         return min(float(t), float(tp)) if t and tp else (float(t) if t else None)
     if config == "C8":
-        ts = [float(params[k]) for k in ("tA", "tB") if isinstance(params.get(k), (int, float)) and params[k] > 0]
-        return min(ts + ([float(paroi)] if paroi else [])) if len(ts) == 2 else None
+        nom = chaine.split(" · tronçon ")[0]
+        pieces_t = [t for t in (LB._lire_t(params.get(k)) for k in ("tA", "tB")) if t is not None]
+        siens = [t for t in (LB._lire_t(el.get("t")) for el in LB.elements_c8(params) if nom in (el["nom"], el.get("passe"))) if t is not None]
+        return min(pieces_t + siens) if len(pieces_t) == 2 else None
     t = pieces.get("t_min")
     return float(t) if t else None
 

@@ -171,17 +171,19 @@ def note_traversante(nom: str, p: float, t: float) -> str:
             "pleine pénétration, la pièce gouverne (EN 1993-1-8 §4.7.1)")
 
 
-def refuser_troncons(nom: str, p: float, t: float, deux_faces: bool, tr: Dict) -> None:
-    """Des tronçons sur une pénétration qui TRAVERSE la pièce (p₁ + p₂ ≥ t, ou p = t d'une face) sont REFUSÉS (audit du
-    23/12/2026, SOUD-10) : c'est une soudure bout à bout, qui ne se pose pas par tronçons (EN 1993-1-8 §4.3.4) — la règle
-    des cordons libres (``libres.cordons_element``). Avant, ils étaient oubliés et la pièce comptée soudée sur toute sa
+def texte_traverse(p: float, t: float, deux_faces: bool) -> str:
+    """« p₁ + p₂ = 12 mm ≥ t = 10 mm » (``p`` : la somme des deux faces), « p = t = 10 mm » d'une seule : elle traverse la pièce."""
+    return f"p₁ + p₂ = {ecart(float(p), float(t))} mm ≥ t = {saisie(float(t))} mm" if deux_faces else f"p = t = {saisie(float(t))} mm"
+
+
+def refuser_troncons(nom: str, p: float, t: float, deux_faces: bool, *troncons: Dict) -> None:
+    """Des ``troncons`` sur une pénétration p (la somme des deux faces) qui TRAVERSE la pièce sont REFUSÉS (audit du 23/12/2026,
+    SOUD-10) : c'est une soudure bout à bout, qui ne se pose pas par tronçons (EN 1993-1-8 §4.3.4) — la règle des gabarits, des
+    cordons libres (``libres.penetrations``) et du garde-corps. Avant, ils étaient oubliés et la pièce comptée soudée sur toute sa
     longueur : C2 l 600, t 10, p 6, 3 × 60, N 450 kN, 600 mm comptés au lieu de 180, 31,9 % au lieu de 106,4 %."""
-    if tr["n"] < 1:
-        return
-    p, t = float(p), float(t)
-    quoi = f"p₁ + p₂ = {ecart(2 * p, t)} mm ≥ t = {saisie(t)} mm" if deux_faces else f"p = t = {saisie(t)} mm"
-    raise ValueError(f"{nom} : {quoi}, la pénétration traverse la pièce — une soudure bout à bout ne se pose pas par tronçons "
-                     "(EN 1993-1-8 §4.3.4) : souder en continu, ou réduire p")
+    if any(tr["n"] >= 1 for tr in troncons):
+        raise ValueError(f"{nom} : {texte_traverse(p, t, deux_faces)}, la pénétration traverse la pièce — une soudure bout à bout ne se pose pas "
+                         "par tronçons (EN 1993-1-8 §4.3.4) : souder en continu, ou réduire p")
 
 
 def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, renfort: float, deux_faces: bool,
@@ -211,7 +213,7 @@ def jonction_T(nom: str, p1, p2, t: float, jonction: str, a: float, p: float, re
         p = float(p)
         borne_penetration(nom, p, t)
         if deux_faces and 2.0 * p >= t - 1e-9 and (t - 2.0 * p) <= min(t / 5.0, 3.0) + 1e-9:
-            refuser_troncons(nom, p, t, True, tr)
+            refuser_troncons(nom, 2.0 * p, t, True, tr)
             notes.append(f"{nom} : pénétration partielle des deux faces avec p₁ + p₂ = {ecart(2 * p, t)} ≥ t = {saisie(t)} mm et "
                          f"c = {ecart(max(0.0, t - 2 * p), min(t / 5.0, 3.0))} ≤ min(t/5 ; 3 mm) → traitée comme pleine pénétration "
                          "(EN 1993-1-8 §4.7.3)")

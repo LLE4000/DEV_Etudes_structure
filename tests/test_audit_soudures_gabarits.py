@@ -752,6 +752,86 @@ chk("SOUD-17 · garde-corps, montant SHS 60×60×5 (froid), sur platine ou en ne
     "tube à chaud, plat : absente", not faux, faux[:2])
 
 
+# ====================================================================== RÉUNION — ce que les deux parts se demandent l'une à l'autre
+print("\n=== RÉUNION — les gabarits et les gestes de l'écran, réunis (24/12/2026) : une épaisseur, une pièce, un refus, chacun lu à un seul endroit ===")
+
+
+def gestes(base, *suite):
+    """La note après ces saisies de l'écran ; un refus s'arrête là, avec son texte."""
+    e = copy.deepcopy(base)
+    for ch, v in suite:
+        e = S.normaliser(e)
+        m = S.modifier(e, ch.split("/"), v)
+        assert type(m) is not str, (ch, v, m)
+    return S.normaliser(e)
+
+
+# Un bout à bout d'une seule face « personnalisé » : la bande [t/2 − p ; t/2] de la plus mince des DEUX pièces. b 200, p 4, N 40 kN : t 6 → e = 1 mm,
+# 50 + 6·40e3·1/(200·16) = 125 N/mm², 125/259,2 = 48,2 % ; t 10 → 275 N/mm², 106,1 %.
+e7 = gestes(S.nouvel_etat(), ("config", "C7"), ("params/b", "200"), ("params/t", "10"), ("params/penetration", "partielle"), ("params/p", "4"),
+            ("params/deux_faces", False), ("efforts/N", "40"), ("prereglage", "perso"))
+lus, faux = {}, []
+for cle in ("tA", "tB"):
+    for t in ("3", "4", "4,5", "6", "10", "20"):
+        r_ = ET.verifier(S._cas(gestes(e7, (f"params/{cle}", t))))
+        att = verif("C7", dict(C7_1, t=min(10.0, float(t.replace(",", ".")))), {"N": 40.0})
+        lus[cle, t] = r_["taux_texte"]
+        if r_["statut"] != att["statut"] or (att["taux_max"] is None) != (r_["taux_max"] is None) or (att["taux_max"] and not pres(r_["taux_max"], att["taux_max"])):
+            faux.append((cle, t, r_["taux_texte"], r_["statut"], att["taux_texte"], att["statut"]))
+chk("RÉUNION · C7 b 200, t 10, p 4, une face, N 40, « personnalisé », puis t_A ou t_B de 3 à 20 — avant : t_A oublié (t_A 6 : 106,1 % ; t_A 3 < p : calculé), t_B 20 pris seul "
+    "(250,8 %) ; après : le gabarit de la plus mince des deux (48,2 % ; refus ; 106,1 %)", not faux and lus["tA", "6"] == lus["tB", "6"] == "48,2 %"
+    and lus["tA", "20"] == lus["tB", "20"] == "106,1 %" and lus["tA", "3"] is None, (faux[:3], lus))
+# Garde-corps, platine latérale : la pénétration d'une barre pleine se mesure dans la largeur du contact b, pas dans la plus petite dimension.
+# Deux bandes de p à ±b/2, longues de l_w = 300 : σ⊥ = N/(2·p·l_w) + 6·N·y/(2·p·l_w²).
+faux, n_ = [], 0
+for h, b in ((60.0, 20.0), (20.0, 60.0), (30.0, 30.0), (12.0, 80.0)):
+    for k in range(7):
+        p_ = 3.0 + (b / 2.0 - 3.0) * k / 6.0                          # de 3 mm à b/2 compris (traverse : pleine pénétration)
+        r_ = ET.verifier(FX.cas_soudure_laterale(BI.section({"famille": "PLAT", "dims": {"h": h, "b": b}}), 1.0, 0.0, 0.0, 500.0, {"jonction": "partielle", "p": p_, "renfort": 0.0},
+                                                 300.0, 10.0, {"mode": "eurocode", "gamma_M2": 1.25}, "S235"))
+        s_ = 1000.0 / (2 * p_ * 300.0) + 6.0 * 1000.0 * 500.0 / (2 * p_ * 300.0 ** 2)
+        n_ += 1
+        if not (r_["pleine"] if 2 * p_ >= b - 1e-9 else r_["taux_max"] is not None and pres(r_["taux_max"], s_ / LIM_P, 1e-6)):
+            faux.append((h, b, p_, r_["taux_texte"], s_ / LIM_P, r_["messages"][-1:]))
+chk(f"RÉUNION · garde-corps en nez de dalle, barre pleine soudée dans sa largeur ({n_} états) : le taux du recalcul, pleine pénétration à p = b/2 — sans l'épaisseur propre du cordon, "
+    "un plat 20 × 60, p 25, était refusé (« p plus grande que t = 20 »)", not faux, faux[:3])
+refus_ = [ET.verifier(c_)["messages"][-1].split(" : ", 1)[1].split(" : ", 1)[1] for c_ in (ETATS10[0][3], PZ.personnaliser(dict(ETATS10[0][3], params=dict(ETATS10[0][3]["params"], p=4.0))))
+          for _ in [c_["params"].get("elements") and [el.update(a=6.0) for el in c_["params"]["elements"]]]]
+chk("RÉUNION · des tronçons sur une pénétration qui traverse : le même refus, mot pour mot, en C2 et dans ses cordons libres portés de p 4 à p 6", len(set(refus_)) == 1
+    and REFUS_TR in refus_[0] and "p₁ + p₂ = 12 mm ≥ t = 10 mm" in refus_[0], refus_)
+
+
+def renommer(c_):
+    """Le même cas, chaque cordon libre renommé à l'écran (« cordon A », « cordon B »…)."""
+    c_ = copy.deepcopy(c_)
+    for k, el in enumerate(c_["params"]["elements"]):
+        el["nom"] = f"cordon {chr(65 + k)}"
+    return c_
+
+
+def reserves_sans_nom(r_):
+    return sorted((x["cle"].split(":")[0], x["etat"], "".join(re.findall(r"pour t = [0-9,]+|t_w = [0-9,]+ mm", x["texte"]))) for x in r_["controles"]
+                  if x["famille"] not in (CT.RESISTANCE, CT.PIECE))
+
+
+faux = []
+for prm, eff in (({"profil": "HEB 200", "troncons_semelles": tr(2, 40.0), "troncons_ame": tr(2, 40.0)}, {"N": 20.0}), (dict(EXT), {"My": 40.0}),
+                 ({"profil": "IPE 80", "a_f": 3.0, "a_w": 3.0}, {"N": 10.0}), (dict(EXT, jonction_semelles="partielle", p_f=5.0), {"My": 40.0})):
+    p_ = PZ.personnaliser(cas("C5", prm, eff))
+    if reserves_sans_nom(ET.verifier(renommer(p_))) != reserves_sans_nom(ET.verifier(p_)):
+        faux.append((prm, reserves_sans_nom(ET.verifier(p_)), reserves_sans_nom(ET.verifier(renommer(p_)))))
+chk("RÉUNION · un C5 « personnalisé » dont les cordons sont renommés garde ses contrôles : l'espacement comparé à t_w, l'âme mince, la semelle d'une seule face — avant : lus sur le nom "
+    "(l'âme passait à t_f, les deux réserves tombaient)", not faux, faux[:2])
+p80 = PZ.personnaliser(cas("C5", {"profil": "IPE 80", "a_f": 3.0, "a_w": 3.0}, {"N": 10.0}))
+sans_ame = copy.deepcopy(p80)
+for el in sans_ame["params"]["elements"]:
+    el["actif"] = not el["nom"].startswith("âme")
+ligne3 = gestes(S.nouvel_etat(), ("config", "C2"), ("params/jonction", "pleine"), ("efforts/N", "10"), ("prereglage", "perso"), ("params/elements/0/t", "3"))
+chk("RÉUNION · IPE 80 « personnalisé » : l'âme de 3,8 mm éteinte ne compte plus, comme « âme soudée » décochée ; une épaisseur de 3 mm saisie sur la ligne d'une pleine pénétration "
+    "se compare aux 4 mm du domaine — avant : la réserve restait, la seconde manquait", "t_w = 3,8 mm < 4 mm" in (mince(ET.verifier(p80)) or "") and mince(ET.verifier(sans_ame)) is None
+    and "t = 3 mm < 4 mm" in (mince(ET.verifier(S._cas(ligne3))) or ""), (mince(ET.verifier(p80)), mince(ET.verifier(sans_ame)), mince(ET.verifier(S._cas(ligne3)))))
+
+
 # ====================================================================== bilan
 print(f"\nDurée : {time.time() - T0:.1f} s")
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
