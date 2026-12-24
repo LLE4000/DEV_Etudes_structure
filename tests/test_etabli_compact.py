@@ -476,8 +476,8 @@ chk("exporter() et ligne_export() : le bouton « Exporter » (data-menu), puis u
 _js_compact = open(os.path.join(RACINE, "site", "web", "js", "compact.js"), encoding="utf-8").read()
 chk("le menu « Exporter » vit dans la colonne des résultats : js/compact.js y ouvre et y ferme les menus comme dans les données — "
     "un fichier téléchargé le referme aussi ; "
-    "css/etabli.css garde ses lignes à deux étages (la hauteur fixe des menus tactiles ne les écrase pas) et tourne son chevron "
-    "vers le haut (il s'ouvre au-dessus)",
+    "css/etabli.css garde ses lignes à deux étages (aucune ligne d'un menu n'a de hauteur figée, au doigt non plus) et tourne son "
+    "chevron vers le haut (il s'ouvre au-dessus)",
     "const zonesMenus = [donnees, elt, resultat]" in _js_compact
     and re.search(r'if \(resultat\) resultat\.addEventListener\("click", \(ev\) => \{\s*const mb = ev\.target\.closest\("\[data-menu\]"\);'
                   r'\s*if \(mb\) \{ ev\.stopImmediatePropagation\(\); basculerMenu\(mb\); return; \}', _js_compact) is not None
@@ -485,7 +485,8 @@ chk("le menu « Exporter » vit dans la colonne des résultats : js/compact.js y
     #  l'écoute du document, à la capture, passe avant lui — le harnais « exporter » l'a trouvé le 12/11/2026)
     and re.search(r'document\.addEventListener\("click", \(ev\) => \{\s*if \(resultat && resultat\.contains\(ev\.target\) '
                   r'&& ev\.target\.closest\("\.et-mn-l button"\)\) fermerMenus\(\);\s*\}, \{ capture: true, signal \}\);', _js_compact) is not None
-    and re.search(r'\[data-etabli="compact"\]\s*\.et-exp-l\s+button\.et-exp-i\s*\{[^}]*height:\s*auto', _css_et) is not None
+    and len(re.findall(r"\.et-mn-l button\s*\{[^}]*min-height:", _css_et)) == 3
+    and re.search(r"\.et-(?:mn-l button|exp-l button\.et-exp-i)\s*\{[^}]*(?<![-\w])height:", _css_et) is None
     and re.search(r"\.et-exp-b\s*>\s*svg\.i:last-child\s*\{[^}]*rotate\(180deg\)", _css_et) is not None)
 muter("une ligne d'export éteinte reste allumée", E.ligne_export, '{"" if actif else " disabled"}', '{""}', ctl_exporter)
 muter("le texte d'une ligne d'export non échappé", E.ligne_export, "<small>{C.esc(texte)}</small>", "<small>{texte}</small>", ctl_exporter)
