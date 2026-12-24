@@ -194,8 +194,19 @@ def tige_traction_EN1992_4(As, f_uk, f_yk):
     return As * f_uk / g, g
 
 
+FYB_CISAILLEE = 640.0     # MPa — la limite d'une tige d'ancrage cisaillée (EN 1993-1-8 §3.3), et du domaine de αb
+
+
+def raison_cisaillee(mot, classe, f_yb, V):
+    """La raison « à vérifier » d'une tige (``mot`` : tige, boulon) cisaillée de ``V`` d'un acier hors de l'EN 1993-1-8 ; « »
+    sinon. αb prolongée au-delà de 640 MPa reste prudente (10.9 : 48 kN pour 56 en 8.8) : hors clause, pas refusée."""
+    if V <= 1e-9 or f_yb <= FYB_CISAILLEE + 1e-9:
+        return ""
+    return f"{mot} {classe} : fyb au-delà des 640 MPa admis au cisaillement, EN 1993-1-8 §3.3"
+
+
 def tige_cisaillement_EC3(f_yb, f_ub, As, g_M2):
-    """F2,vb,Rd = αb·fub·As/γM2, αb = 0,44 − 0,0003·fyb — EN 1993-1-8 §6.2.2."""
+    """F2,vb,Rd = αb·fub·As/γM2, αb = 0,44 − 0,0003·fyb — EN 1993-1-8 §6.2.2(7), pour 235 ≤ fyb ≤ 640 MPa."""
     ab = 0.44 - 0.0003 * f_yb
     return ab * f_ub * As / g_M2, ab
 

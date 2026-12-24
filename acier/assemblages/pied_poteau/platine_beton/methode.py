@@ -144,7 +144,8 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   en alerte.
 - **Tiges, acier** : traction `min(0,9·fub·As/γM2 ; As·fuk/γMs,N)`
   (EC3 Tab. 3.4 ; EC2-4 §7.2.1.3) ; cisaillement EC3 §6.2.2 (`αb = 0,44 −
-  0,0003·fyb`, frottement `Cf,d·N` déduit) et EC2-4 §7.2.2.3 (sans
+  0,0003·fyb`, pour `fyb ≤ 640 MPa` : une tige 10.9 cisaillée est « À
+  VÉRIFIER », §3.3 ; frottement `Cf,d·N` déduit) et EC2-4 §7.2.2.3 (sans
   frottement, bras de levier si `tg > d/2` ou `fg < 30 MPa`) ; interaction,
   la plus grande de toutes les tiges.
 - **Tiges, béton** (EC2-4, tiges coulées en place) : cône du groupe tendu

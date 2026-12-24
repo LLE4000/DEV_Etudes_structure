@@ -28,6 +28,8 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                EN 1993-1-8 § 6.2.4, Tableaux 6.4 et 6.6 ; théorème cinématique
   interaction  avec une torsion, chaque interaction traction / cisaillement se prend sur toutes les tiges
                EN 1993-1-8 Tableau 3.4 ; EN 1992-4 § 7.2.3.1, § 7.2.2.3
+  domaine      une tige cisaillée d'un acier de plus de 640 MPa : à vérifier, dit ; une dimension nulle : refusée
+               EN 1993-1-8 § 3.3, § 6.2.2(7)
 
 Lancement : python3 tests/test_pied_poteau_recalculs.py [chapitre …] (depuis la racine ; sans argument : tous).
 """
@@ -915,9 +917,25 @@ def ch_interaction():
         "tige la plus tendue, comme avant", n >= 80 and autre >= 8 and not fautes, f"{n}, dont {autre} où une autre tige gouverne ; {fautes[:1]}")
 
 
+# =====================================================================================================================
+def ch_domaine():
+    """À la main : 10.9, fyb = 900 : αb = 0,44 − 0,27 = 0,170, hors de 235 ≤ fyb ≤ 640 ; F2,vb,Rd = 0,170·1 000·353/1,25 = 48,0 kN,
+    sous les 56,0 de la 8.8 (0,248·800·353/1,25) : prudent, mais hors clause."""
+    print("\n=== domaine : ce que la clause ne couvre pas est dit ===")
+    v = dict(hef=400, d_h=60, bc_u=2000, lc_u=2000, hc_u=1000, N_Ed=0, Mx_Ed=20, My_Ed=0, Vx_Ed=0, T_Ed=0)
+    dit = lambda R: "fyb au-delà des 640 MPa" in R.a_verifier and any(a.id == "cis_fyb" and not a.block for a in R.alerts)  # noqa: E731
+    muet = lambda R: "640" not in R.a_verifier and all(a.id != "cis_fyb" for a in R.alerts)  # noqa: E731
+    for nom, calcul in (("vérification complète", complet), ("calcul manuel", manuel)):
+        A, T, Z, H = calcul(classe="10.9", Vy_Ed=80, **v), calcul(classe="10.9", Vy_Ed=0, **dict(v, T_Ed=5)), calcul(classe="10.9", Vy_Ed=0, **v), \
+            calcul(classe="8.8", Vy_Ed=80, **v)
+        chk(f"{nom}, tige 10.9 : cisaillée (V = 80 kN, ou torsion), « À VÉRIFIER » avec sa raison ; sans cisaillement, et en 8.8, rien",
+            pres(A.F2vb / 1e3, 48.0, 1e-3) and pres(H.F2vb / 1e3, 56.0, 1e-3) and A.verified and dit(A) and "À VÉRIFIER" in A.statut and dit(T)
+            and muet(Z) and muet(H) and Z.verified and H.verified, f"{A.statut} | {T.statut} | {Z.statut} | {H.statut}")
+
+
 CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier": ch_levier, "massif": ch_massif, "axe": ch_axe,
              "ame": ch_ame, "scellee": ch_scellee, "souleve": ch_souleve, "deux_cotes": ch_deux_cotes, "groupe": ch_groupe,
-             "interaction": ch_interaction}
+             "interaction": ch_interaction, "domaine": ch_domaine}
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:

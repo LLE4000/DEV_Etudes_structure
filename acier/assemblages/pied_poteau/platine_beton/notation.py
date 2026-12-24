@@ -85,6 +85,7 @@ TITRES_ALERTES = {
     "rondelle": "Rondelle d'une tige sur le cordon du profilé : pose à contrôler",
     "crosse_fyb": "Impossible — tige à crosse : fyb limité à 300 MPa (EC3 §6.2.6.12(5))",
     "tors_beton": "Torsion : bord et pry-out du béton non vérifiés (EC2-4 §7.2.2) — à justifier",
+    "cis_fyb": "Tige cisaillée : fyb limité à 640 MPa (EC3 §3.3) — classe 8.8, ou à justifier",
     "appui_direct": "Appui direct : la compression passe par le contact, à contrôler à la pose",
     "axe": "Efforts ramenés à l'axe de la platine : N·e compris dans Mx et My",
     "massif": "Impossible — la platine déborde du massif",

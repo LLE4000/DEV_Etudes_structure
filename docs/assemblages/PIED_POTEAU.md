@@ -580,3 +580,15 @@ et la fenêtre de calcul écrivent les deux valeurs. Tige à tête ou à crosse 
 (85,9 % sans `τRk,ucr`). Le bord du massif ou l'acier décidaient avant dans les groupes essayés.
 
 **Contrôle.** L'état à la main ; avec une adhérence très forte, on retrouve le cône.
+
+### 11.14 Une tige 10.9 cisaillée est hors de la clause
+
+**Avant.** `αb = 0,44 − 0,0003·fyb` était prolongée jusqu'à `fyb = 900`, sans un mot, dans les deux modes : « Conforme ».
+
+**Règle.** Tige d'un acier de plus de 640 MPa et cisaillée (effort tranchant ou torsion ; en calcul manuel, frottement déduit) :
+« À VÉRIFIER », la raison dans le verdict, et un avis (`cis_fyb`) : prendre une classe 8.8, ou justifier. Pas un refus : la formule
+prolongée reste sous la 8.8 (48,0 kN pour 56,0, M24). Sans cisaillement, rien.
+
+**Clause.** EN 1993-1-8 § 3.3 (tiges d'ancrage : `fyb ≤ 640` au cisaillement) et § 6.2.2(7) (`235 ≤ fyb ≤ 640`).
+
+**Effet mesuré.** 4 M24 10.9, Mx = 20, Vy = 80 : 62,7 % et 63,2 % « Conforme » → « À vérifier », mêmes taux.

@@ -824,6 +824,12 @@ def compute(u0=None, materiau=None):
            "justifier à part (répartition rive par rive).", False, ["T_Ed"],
            f"T = {ES.saisie(u.T_Ed, 1)} kNm → jusqu'à {F(max(t['V_en'] for t in R.tiges), 1)} kN par tige ; "
            f"résultante V = {F(V_res / 1e3, 1)} kN", elems=["efforts", "pedestal"])
+    hors_ec3 = CP.raison_cisaillee("tige", u.classe, R.f_yb, R.V_t_en)
+    if hors_ec3:
+        raisons.append(hors_ec3)
+        al("cis_fyb", "Tige cisaillée d'un acier de plus de 640 MPa de limite d'élasticité : hors du domaine de l'EN 1993-1-8 "
+           "(§3.3, et αb du §6.2.2(7)) — prendre une classe 8.8, ou justifier.", False, ["classe"],
+           f"classe {u.classe} : fyb = {F(R.f_yb, 0)} MPa > {F(CP.FYB_CISAILLEE, 0)} MPa", elems=["anchors"])
     c_min = min(cone["cmin"] if cone["actif"] else cone_all["cmin"], cone_all["cmin"])
     R.c_min = c_min
     fendage = bool(tend) and c_min < 1.5 * u.hef - 1e-9

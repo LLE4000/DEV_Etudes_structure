@@ -71,14 +71,15 @@ ED_SAISIS = {"ncp": "N_Ed"}
 
 def a_verifier_manuel(R):
     """La raison courte d'une platine « À VÉRIFIER » en calcul manuel (« tiges à 112,3 %, hors calcul manuel ») : le
-    plus fort taux de chaque groupe hors verdict (tiges, appui fjd) qui dépasse 100 % ; « » sinon. Le pourcentage par
-    ``pct``, le formateur de l'écran (« au-delà de 999 % »)."""
+    plus fort taux de chaque groupe hors verdict (tiges, appui fjd) qui dépasse 100 %, et un boulon cisaillé d'un acier
+    hors de l'EN 1993-1-8 ; « » sinon. Le pourcentage par ``pct``, le formateur de l'écran (« au-delà de 999 % »)."""
     parts = []
     for mot, cles in HORS_VERDICT:
         ko = [c for c in R.checks if c.key in cles and c.active and not c.ok]
         if ko:
             parts.append(mot + " " + a_pct(max(c.eta for c in ko), 1))
-    return (", ".join(parts) + ", hors calcul manuel") if parts else ""
+    return " ; ".join(x for x in ((", ".join(parts) + ", hors calcul manuel") if parts else "",
+                                  CP.raison_cisaillee("boulon", R.u.classe, R.f_yb, R.V_t_ec3)) if x)
 
 
 def hypothese_appui(R):
@@ -744,6 +745,10 @@ def compute(u0=None, materiau=None):
         al("tige_info", "Un boulon dépasse sa résistance en traction (acier), hors du verdict de la platine — à "
            "vérifier : les ancrages relèvent de leur logiciel.", False, ["ancr", "classe"],
            f"T max = {F(R.T_max, 1)} kN > {F(R.Ft_anc / 1e3, 1)} kN", elems=["anchors"])
+    if CP.raison_cisaillee("boulon", u.classe, R.f_yb, R.V_t_ec3):
+        al("cis_fyb", "Boulon cisaillé d'un acier de plus de 640 MPa de limite d'élasticité : hors du domaine de l'EN 1993-1-8 "
+           "(§3.3, et αb du §6.2.2(7)) — prendre une classe 8.8, ou justifier.", False, ["classe"],
+           f"classe {u.classe} : fyb = {F(R.f_yb, 0)} MPa > {F(CP.FYB_CISAILLEE, 0)} MPa", elems=["anchors"])
     if R.eq_ok and R.pmax > R.fjd + 1e-9:
         al("fjd_info", "La pression sous la platine dépasse fjd, hors du verdict de la platine — à vérifier : le "
            "béton d'appui relève de la vérification complète.", False, ["beton", "bc_u", "lc_u"],
