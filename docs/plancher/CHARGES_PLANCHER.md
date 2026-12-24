@@ -611,3 +611,7 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
 - **Un résultat** que ses décimales réduiraient à un seul chiffre utile en garde trois (`ecriture.resultat`).
 - **Les mots « f absente (fy/γM0 … »** d'un refus restent tels quels : l'écran les reconnaît pour dire quoi compléter
   (`api_web/plancher.OU_COMPLETER`).
+- **Une note sans charge** (vu à l'œil sur la note neuve) : « aucune charge posée » s'écrit d'un seul tenant sur la largeur du
+  tableau (une cellule seule d'une ligne prend toute la largeur ; avant, un mot par ligne dans la colonne « RÉF ») ; la
+  conclusion ne nomme que ce que le cas porte — « Le plancher porte son poids propre et les charges présentes », les charges
+  posées s'il y en a, les répartiteurs s'il y en a. `tests/test_charges_plancher_note.py`, § 9, avec ses mutations.

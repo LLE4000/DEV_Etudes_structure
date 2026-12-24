@@ -347,8 +347,10 @@ class Note(_Textes):
         fr.down(2.5)
         d.line(fr.x, fr.y, fr.x1, fr.y, S.acc, 0.5)
         for cells in lignes:
+            # une cellule SEULE (« aucune charge posée ») a la largeur du tableau : elle ne se replie pas dans sa 1re colonne
+            colonnes = cols if len(cells) > 1 else [("", sum(w for _e, w, _a in cols), "left")]
             rendus, n_max = [], 1
-            for (ent, w, al), cell in zip(cols, cells):
+            for (ent, w, al), cell in zip(colonnes, cells):
                 style, txt = cell[0], cell[1]
                 if style in ("lab", "ref"):
                     size = st * 0.87 if style == "ref" else st
@@ -360,7 +362,7 @@ class Note(_Textes):
             h = lead * n_max + 1.2
             fr.down(lead - 1.8)
             y = fr.y
-            for (ent, w, al), (style, ls, cell), xx in zip(cols, rendus, xs):
+            for (ent, w, al), (style, ls, cell), xx in zip(colonnes, rendus, xs):
                 if style == "lab":
                     f = "Carlito-Bold" if (len(cell) > 2 and cell[2]) else S.f_b
                     for i, l in enumerate(ls):
@@ -548,7 +550,7 @@ class Note(_Textes):
                 rows.append([("lab", c["ref"], True), ("ref", f"stock {EC.saisie(c['q'], 1)} kN/m² sur {EC.dimension((c['lx'], c['ly']), 'm', 2)}"),
                              ("num", f"{EC.saisie(c['x0'], 2)} · {EC.saisie(c['y0'], 2)}"), ("num", _fmt(c["q"] * c["lx"] * c["ly"], 0)), ("ref", "—")])
         if not rows:
-            rows = [[("ref", "aucune charge posée"), ("ref", ""), ("ref", ""), ("ref", ""), ("ref", "")]]
+            rows = [[("ref", "aucune charge posée")]]
         w = fr.w
         cols = [("RÉF", 30, "left"), ("CHARGE", w - 30 - 46 - 34 - 56, "left"), ("x · y (m)", 46, "right"), ("P (kN)", 34, "right"),
                 ("RÉPARTITEUR", 56, "left")]
@@ -591,10 +593,16 @@ class Note(_Textes):
             txt = res["message"]
         elif res.get("gouverne"):
             g = res["gouverne"]
-            txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.a_la_francaise(g['objet'])}. "
-                   + ("Le plancher porte les charges posées, avec les répartiteurs décrits." if res["statut"] != "nok" else
-                      "Le plancher ne porte pas les charges posées en l'état : répartiteur, filière, déplacement de l'engin ou "
-                      "réduction de charge à étudier."))
+            # (étape 5, vu sur la note neuve) la conclusion ne nomme que ce que le cas porte : sans charge ni répartiteur, elle
+            # disait quand même « les charges posées, avec les répartiteurs décrits »
+            posees = bool(C.cas["charges"])
+            quoi = "les charges posées" if posees else "son poids propre et les charges présentes"
+            if res["statut"] != "nok":
+                dit = f"Le plancher porte {quoi}" + (", avec les répartiteurs décrits." if C.cas["repartiteurs"] else ".")
+            else:
+                dit = f"Le plancher ne porte pas {quoi}" + (" en l'état : répartiteur, filière, déplacement de l'engin ou réduction de "
+                                                            "charge à étudier." if posees else " : portée ou élément à revoir.")
+            txt = f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.a_la_francaise(g['objet'])}. {dit}"
         else:
             txt = "Aucune charge posée."
         nv = res.get("non_verifies") or []

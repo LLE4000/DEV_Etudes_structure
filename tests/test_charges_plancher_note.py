@@ -306,6 +306,57 @@ with mutant(ET, "avis_f_enregistre", fonction_mutee(ET.avis_f_enregistre, "excep
     chk("mutation de source « float(f) sans garde » (la régression de la deuxième passe) : le contrôle de la note rougit",
         not ctl_note_f_illisible())
 
+print("\n=== 9. Étape 5 : un tableau vide dit sa phrase d'un seul tenant ===")
+
+
+def ctl_tableau_vide() -> bool:
+    """Une note sans charge (vu à l'œil sur la note neuve) : le tableau des charges écrivait « aucune / charge / posée », un
+    mot par ligne, replié dans sa colonne « RÉF » quand toute la largeur du tableau est libre."""
+    _, pages = textes(NT.generer_note(e3, c3, INFOS))
+    return "\naucune charge posée\n" in pages[0].replace(" ", " ")
+
+
+chk("sans charge : « aucune charge posée » sur une seule ligne du tableau des charges", ctl_tableau_vide())
+with mutant(NT.Note, "table_charges", fonction_mutee(NT.Note.table_charges, '[[("ref", "aucune charge posée")]]',
+                                                     '[[("ref", "aucune charge posée"), ("ref", "")]]')):
+    chk("mutation « la phrase dans la première colonne » : le contrôle rougit", not ctl_tableau_vide())
+
+
+def conclusions() -> tuple:
+    """La phrase de conclusion de quatre notes : neuve (ni charge ni répartiteur), une charge sans répartiteur, une charge et son
+    plateau, et le cas complet — la suite de « CONCLUSION », sur une ligne."""
+    def dite(e, c):
+        t = " ".join(textes(NT.generer_note(e, c, INFOS))[1][0].replace(" ", " ").replace(" ", " ").split())
+        return t[t.find("C O N C L U S I O N") if "C O N C L U S I O N" in t else t.find("CONCLUSION"):][:330]
+    sorties = []
+    for charge, plateau in ((False, False), (True, False), (True, True)):
+        e, c = cas_base()
+        # (la pression locale admissible connue : sans elle, une charge sans répartiteur reste refusée)
+        c["plancher"]["hourdis"].update({"M_Rd": 60.0, "V_Rd": 80.0, "p_loc_adm": 5.0, "source": "valeurs d'essai du harnais"})
+        if charge:
+            ET.ajouter_charge(e, c, "ponctuel")
+            c["charges"][0]["P"] = 5.0
+        if plateau:
+            ET.regler_repartiteur(e, c, c["charges"][0]["ref"], "type", "plateau")
+        sorties.append(dite(e, c))
+    return tuple(sorties) + (dite(e0, c0),)
+
+
+def ctl_conclusion() -> bool:
+    """La conclusion ne nomme que ce que le cas porte (étape 5, vu sur la note neuve : « Le plancher porte les charges posées,
+    avec les répartiteurs décrits » sans charge ni répartiteur)."""
+    neuve, seule, plateau, complet = conclusions()
+    return ("Le plancher porte son poids propre et les charges présentes." in neuve and "répartiteurs" not in neuve
+            and "Le plancher porte les charges posées." in seule
+            and "Le plancher porte les charges posées, avec les répartiteurs décrits." in plateau
+            and "Le plancher ne porte pas les charges posées en l'état : répartiteur, filière" in complet)
+
+
+chk("la conclusion ne nomme que ce que le cas porte : poids propre et charges présentes, charges posées, répartiteurs", ctl_conclusion(),
+    str(conclusions()))
+with mutant(NT.Note, "conclusion", fonction_mutee(NT.Note.conclusion, 'posees = bool(C.cas["charges"])', "posees = True")):
+    chk("mutation « les charges posées, toujours » : le contrôle rougit", not ctl_conclusion())
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, info)
