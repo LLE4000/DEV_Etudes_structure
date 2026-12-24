@@ -472,6 +472,18 @@ def degager(dessin, largeur: Largeur, pt: float):
 
 
 # ====================================================================== la légende sous la vue
+def replier(texte: str, largeur: Largeur, taille: float, vw: float) -> List[str]:
+    """Une phrase coupée aux espaces en lignes qui tiennent sous une vue large de ``vw`` : ``legender`` les pose l'une sous
+    l'autre (il ne coupe, lui, qu'entre deux de ses textes)."""
+    lignes: List[str] = []
+    for mot in texte.split(" "):
+        if lignes and largeur(lignes[-1] + " " + mot, taille, True) <= vw - 0.4 * taille:
+            lignes[-1] += " " + mot
+        else:
+            lignes.append(mot)
+    return lignes
+
+
 def legender(dessin, textes: Sequence[str], largeur: Largeur, taille: float, cls: str = "tx2", dessus: bool = False):
     """Le dessin et, SOUS lui (ou ``dessus``), des lignes de texte : ``textes`` à la suite (« dy = 2 · r = 6 »), repliés à la
     largeur de la vue, à la taille ``taille`` du dessin. Sa boîte grandit d'autant : la légende compte dans la hauteur de la

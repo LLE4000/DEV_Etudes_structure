@@ -39,6 +39,7 @@ import math
 import os
 import re
 import sys
+from collections import Counter
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
@@ -531,6 +532,36 @@ SC._portant, SC._paire_a_coter = (lambda xs, *_a: 0), (lambda xs, *_a: (xs[0], x
 chk("MUTATION : les noms sur la première charge et e_b sur les deux premiers barreaux (avant) — deux noms barrés au moins",
     len({x[0] for nom, r in (("droite", rD), longs[4]) for x in barres(vue(r, "elevation", 2))}) >= 2)
 SC._portant, SC._paire_a_coter = garde
+
+# (E2, 24/12/2026) un écran étroit compose ses vues comme la note, mais sans le tableau CHARGES à côté : ``Papier(…, page=False)``
+# écrit sous la vue tout ce que l'écran large y écrit — les valeurs des charges, la règle des cas, « angle », le titre des coupes
+def hors_dessin(d):
+    """Les mots des lignes de texte d'une vue (pas ses cotes ni ses noms), repliées ou non, comptés."""
+    motif = r"kN|charge|cas |cumul|séparé|distinct|angle|Coupe A-A|platine latérale|sans montant|perpendiculaire|en [LU]\b|droit"
+    return Counter(m for t in textes(d) if re.search(motif, t) for m in re.split(r"[ ·]+", t) if m)
+
+
+def manques(r, page):
+    """[(vue, mots)] : ce que l'écran large écrit et que la vue composée sur un papier étroit n'écrit pas ; et ce qui s'y touche."""
+    out = []
+    for cle, _t, d0 in SC.vues(r):
+        fn = {c: f for c, _x, f in SC.VUES}[cle]
+        for k in (1.0, 2.0):
+            T = k * d0.fs
+            d = fn(r, SC.options_schemas(), SC.Papier(T, 9.0 / T, SC.largeur_prudente, page=page))
+            perdus = hors_dessin(d0) - Counter(m for t in textes(d) for m in re.split(r"[ ·]+", t) if m)
+            out += [(cle, k, sorted(perdus))] if perdus else []
+            out += [(cle, k, x) for x in (ETQ.chevauchements(d, SC.largeur_prudente, 9.0 / T) + ETQ.hors_de_la_vue(d, SC.largeur_prudente))[:2]]
+    return out
+
+
+etroites = formes + (("latérale", ET.verifier(cas(fixation={"type": "laterale"}))), ("sans montant", rSM),
+                     ("rampant", ET.verifier(cas(geometrie={"pente": 32.0}))), ("mode P", ET.verifier(cas(charges={"mode": "P"}))))
+vu = [(nom, x) for nom, r in etroites for x in manques(r, False)]
+chk("l'écran étroit écrit ce que l'écran large écrit : charges, règle des cas, angle, titre des coupes (neuf garde-corps, deux tailles), "
+    "sans que rien ne se touche", not vu, vu[:4])
+chk("TÉMOIN : dans la note, ces lignes sont celles de la page (« q_h = … kN/m » n'est pas répété sous l'élévation)",
+    {"elevation", "coupe", "plan"} <= {x[0] for x in manques(rL, True)}, manques(rL, True)[:4])
 
 # les deux COPIES NOMMÉES de schemas.py et ce qu'elles copient
 from acier.assemblages.poutre_poutre.doubles_cornieres import rapport as RP  # noqa: E402

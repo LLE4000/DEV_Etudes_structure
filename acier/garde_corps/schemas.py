@@ -70,7 +70,8 @@ def options_schemas(lvl: int = 2) -> Options:
 # ses rangées de cotes serrées à la hauteur réelle d'une ligne, sa boîte tenue contre ce qu'elle montre, puis toutes ses
 # étiquettes rangées ensemble (``acier/etiquettes.py``). Les lignes de texte que la page écrit déjà (les valeurs des charges et
 # la règle des cas : le tableau CHARGES) ne se répètent pas dans les vues ; le titre d'une vue et les efforts d'une coupe se
-# replient au-dessus et au-dessous d'elle, à sa largeur. Sans ``Papier`` — l'écran —, la vue est celle d'avant, à l'octet.
+# replient au-dessus et au-dessous d'elle, à sa largeur. Un écran étroit compose ses vues de la même façon, mais il n'a pas ce
+# tableau : ``Papier(…, page=False)`` les écrit sous la vue. Sans ``Papier`` : la vue de l'écran large, avec ses rangées à elle.
 PART_SYMBOLE = 0.72
 
 
@@ -79,12 +80,14 @@ class Papier:
     """La feuille où une vue s'imprime : ``t``, la taille de ses textes (unités du dessin) ; ``pt``, les points imprimés
     d'une unité ; ``largeur(texte, taille, gras)``, la mesure de la police de la note ; ``fini`` : l'essai retenu (les
     étiquettes ne se rangent qu'une fois l'échelle trouvée) ; ``titre`` : où va le titre de la vue, « dessus » (replié à sa
-    largeur) ou « gauche » (une vue que sa hauteur limite, dans une zone large)."""
+    largeur) ou « gauche » (une vue que sa hauteur limite, dans une zone large) ; ``page`` : la page autour de la vue écrit
+    déjà les valeurs des charges, la règle des cas et l'angle des tronçons (la note) — fausse, la vue les écrit elle-même."""
     t: float
     pt: float
     largeur: Callable[[str, float, bool], float]
     fini: bool = True
     titre: str = "dessus"
+    page: bool = True
 
 
 def _symboles(papier: Optional[Papier], fs: float) -> float:
@@ -180,6 +183,8 @@ def _charge(x: float) -> str:
 #   max(3,0 ; corps × échelle)) — COPIE NOMMÉE, tests/test_garde_corps_schemas.py les lie ;
 # - ``largeur_prudente`` (``rdm/placement.py``) : la largeur qu'un texte prend AU PLUS, que la règle attend de l'appelant.
 T_MIN_KIT = 3.0
+
+
 def _placeur(t: float, papier: Optional[Papier] = None) -> "PL.Placeur":
     """La règle de place libre d'une vue dont les textes ont la taille ``t`` (unités du dessin). À l'écran, ``pt`` en déduit
     l'écart « l'un sur l'autre » (0,5 pt imprimé) en le supposant imprimé à ``T_MIN_KIT`` — le plus petit, donc l'écart le
@@ -242,8 +247,10 @@ class _Feuille(Feuille):
     def __init__(self, bb, fs, opt, papier: Optional[Papier] = None):
         super().__init__(bb, fs, opt)
         self.papier = papier
+        self.page = papier is not None and papier.page
         self.titre: List[str] = []
         self.valeurs: List[str] = []
+        self.regles: List[str] = []
         if papier is not None:
             T = papier.t
             self.gap = 1.5 * T
@@ -285,12 +292,21 @@ class _Feuille(Feuille):
         else:
             self.titre += textes
 
-    def efforts(self, textes, c):
-        """Les efforts d'une coupe : sur une rangée à l'écran, sous la vue et repliés à sa largeur dans la note."""
+    def efforts(self, textes, c, par_ligne: int = 0, side: str = "B"):
+        """Les efforts d'une vue : sur des rangées à l'écran (une seule, ou des lignes de ``par_ligne`` textes), sous la vue et
+        repliés à sa largeur dans la note."""
         if self.papier is None:
-            _bloc_efforts(self, [" · ".join(textes)], c, "B", 1)
+            _bloc_efforts(self, list(textes), c, side, par_ligne or max(1, len(textes)))
         else:
             self.valeurs += textes
+
+    def regle(self, texte: str, c):
+        """La règle des cas de charge : une rangée grise à l'écran ; sous la vue et ses efforts, repliée aux espaces, sur un
+        papier dont la page ne la dit pas."""
+        if self.papier is None:
+            _nom(self, "B", c, texte, cls="tx2")
+        else:
+            self.regles.append(texte)
 
     def finir(self, s: List[Dict], aria: str) -> Dessin:
         """La vue finie : celle du kit à l'écran ; dans la note, les tailles finales d'abord, la boîte serrée contre les
@@ -304,6 +320,8 @@ class _Feuille(Feuille):
             d = ETQ.ranger(d, P.largeur, P.pt, efforts=True)
         if self.valeurs:
             d = ETQ.legender(d, self.valeurs, P.largeur, T, "fzl")
+        for texte in self.regles:
+            d = ETQ.legender(d, ETQ.replier(texte, P.largeur, T, d.viewbox[2]), P.largeur, T)
         if P.titre == "gauche":
             return ETQ.intituler(d, self.titre, P.largeur, T)
         return ETQ.legender(d, self.titre, P.largeur, T, "tx", dessus=True)
@@ -792,11 +810,12 @@ def elevation(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessi
         else:
             S.name("T", X(m["x"]), nom)
     for i, ent in enumerate(geo["entraxes"]):
-        if i and ent and papier is None:                       # (la note : le trait mixte de l'angle, nommé par sa légende)
-            _nom(S, "T", X(sum(sum(e) for e in geo["entraxes"][:i])), "angle")
-    if papier is None:
-        _bloc_efforts(S, items, X(Lt) / 2, "B", 4)
-        _nom(S, "B", X(Lt) / 2, CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau")) + (f" · rampant, pente {AF.saisie(pente)}°, entraxes suivant la pente" if pente else ""), cls="tx2")
+        if i and ent and not S.page:                           # (la note : le trait mixte de l'angle, nommé par sa légende)
+            S.nommer("T", X(sum(sum(e) for e in geo["entraxes"][:i])), "angle")
+    if not S.page:
+        S.efforts(items, X(Lt) / 2, 4)
+        S.regle(CH.phrase_cumul(ch, rp.get("type") in ("barreaux", "lisses", "panneau"))
+                + (f" · rampant, pente {AF.saisie(pente)}°, entraxes suivant la pente" if pente and papier is None else ""), X(Lt) / 2)
     _etendre(S, s, fs)
     n_tr = sum(1 for e in geo["entraxes"] if e)
     titre = ["Élévation développée" if n_tr > 1 else "Élévation"]
@@ -922,12 +941,12 @@ def coupe(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessin:
         S.dim(dict(id="tp", side="B", a=-hp / 2 - tp, b=-hp / 2, o1=y_sol + d_h + bp, o2=y_sol + d_h + bp, sym="t_p", val=tp, lvl=2, out="hi"))
     if not sans_montant:
         S.tag(hp / 2 + 0.4 * fs, y_pl - 0.5 * H, dict(id="hp", sym="h_p", val=hp, lvl=2))
-    if papier is None:
-        _bloc_efforts(S, items, 0.0, "B", 2)
+    if papier is not None:
+        s += noms
+    if not S.page:                                             # (dans la note, le titre est celui du bloc de la page)
+        S.efforts(items, 0.0, 2)
         _etendre(S, s, fs)
-        _nom(S, "T", 0.0, "Coupe A-A" + (" · platine latérale" if lat else "") + (" · sans montant" if sans_montant else ""))
-    else:
-        s += noms                                              # (le titre est celui du bloc de la page)
+        S.titrer("T", 0.0, "Coupe A-A", *(["platine latérale"] if lat else []), *(["sans montant"] if sans_montant else []))
     return S.finir(s, "Coupe A-A : dalle, platine et chevilles, montant vu de côté, main courante et lisse basse coupées, charges")
 
 
@@ -991,12 +1010,12 @@ def _coupe_mur(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dess
     if typ_fix == "platine":
         S.dim(dict(id="ex", side="L", a=y_c - ex / 2, b=y_c + ex / 2, o1=0.0, o2=0.0, sym="e_x", val=ex, lvl=2))
     S.tag(x0 + 0.4 * fs, y_c - h_c / 2 - 0.5 * fs, dict(id="hc", sym="h", val=h_c, lvl=2))
-    if papier is None:
-        _bloc_efforts(S, items, e / 2, "B", 1)
-        _etendre(S, s, fs)
-        _nom(S, "T", e / 2, "Coupe A-A")
-    else:
+    if S.page:
         S.efforts([("P" if ch["mode"] == "P" else "q_h") + " tire la console hors du mur"], e / 2)
+    else:
+        S.efforts(items, e / 2, 1)
+        _etendre(S, s, fs)
+        S.titrer("T", e / 2, "Coupe A-A")
     return S.finir(s, "Coupe A-A au mur : mur, platine et chevilles, console vue de côté, main courante coupée, charges")
 
 
@@ -1221,8 +1240,8 @@ def plan(res: Dict, opt: Options, papier: Optional[Papier] = None) -> Dessin:
         S.nommer(cote_0, (bb0["x1"] + bb0["x2"]) / 2, " · ".join(sans_place))
     forme = "en L" if len(segs) == 2 else "en U" if len(segs) == 3 else "droit"
     cx = (bb0["x1"] + bb0["x2"]) / 2
-    if papier is None:
-        _bloc_efforts(S, [nom_q + " perpendiculaire à chaque tronçon · " + forme], cx, cote_0, 1)
+    if not S.page:
+        S.efforts([nom_q + " perpendiculaire à chaque tronçon", forme], cx, side=cote_0)
     _etendre(S, s, fs)
     S.titrer(cote_0, cx, "Vue en plan")
     return S.finir(s, "Vue en plan du garde-corps : la ligne, la main courante, les montants, les charges, le repère de coupe")
