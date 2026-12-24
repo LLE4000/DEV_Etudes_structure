@@ -28,6 +28,8 @@ from typing import Dict, Iterable, List, Optional
 
 from acier.garde_corps import membres as ME
 
+from . import libres as LB
+from . import trace as TR
 from .affichage import ecart, nombre, saisie, taux_texte
 from .cordon import A_MIN, L_MIN_ABS
 
@@ -183,19 +185,38 @@ def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
                      court=f"{nom} : espacement {ecart(esp, lim_c)} mm au-delà de la fig. 4.1, détail à vérifier")]
 
 
+def _tour_complet(els: List[Dict]) -> bool:
+    """Les cordons ``els`` du pourtour d'un tube en font le tour : une passe fermée (un cercle, un contour carré), ou des arcs
+    qui couvrent ensemble 360°."""
+    runs = LB.passes(els)
+    if any(TR.est_tour(math.degrees(run[0][1]["dt"])) if len(run) == 1 and run[0][1]["type"] == "arc" else
+           len(run) > 1 and LB.proche(TR.fin(run[-1][1]), TR.debut(run[0][1])) for run in runs):
+        return True
+    if not all(el.get("type") == "arc" for el in els):
+        return False
+    ivs = sorted((min(m["t0"], m["t0"] + m["dt"]) % (2.0 * math.pi), abs(m["dt"])) for run in runs for _, m, _ in run)
+    fin = ivs[0][0]
+    for t0, dt in ivs + [(ivs[0][0] + 2.0 * math.pi, 0.0)]:
+        if t0 > fin + 1e-9:
+            return False
+        fin = max(fin, t0 + dt)
+    return True
+
+
 def arcs_sur_tube(params: Dict) -> List[Dict]:
-    """(04/12/2026, l'écran « phrase ») des ARCS soudés sur le pourtour d'un tube rond (préréglage « tube » des cordons
-    libres) sans en faire le tour : la règle de C6 par tronçons (``discontinu``) — une soudure partielle sur un tube est un
-    détail à vérifier (la fig. 4.1 vise les éléments composés, §4.3.2.2 ; §4.12), et un secteur UNIQUE demande sa propre
-    justification (§4.12(2)). Rien pour un tube soudé tout autour."""
-    pr = params.get("prereglage") or {}
-    if pr.get("nom") != "tube":
+    """(04/12/2026, l'écran « phrase ») un tube soudé sur une PARTIE de son pourtour (la tuile « cercle et arcs », ou ses cordons
+    « personnalisés » : l'``id`` de chaque élément les nomme) : la règle de C6 par tronçons (``discontinu``) — un détail à
+    vérifier (la fig. 4.1 vise les éléments composés, §4.3.2.2 ; §4.12), et un secteur UNIQUE demande sa propre
+    justification (§4.12(2)). Rien pour un tube soudé tout autour (``_tour_complet`` ; §4.12(3)). Avant (audit du 23/12/2026),
+    la réserve ne se lisait que sur la tuile : « Personnaliser » la faisait tomber (SOUD-18), et les quatre coins arrondis
+    d'un tube carré soudé tout autour passaient pour des arcs (SOUD-04)."""
+    pourtour = ("pourtour", "arc ", "face ", "coin ")
+    arcs = [el for el in LB.elements_c8(params) if LB.est_actif(el) and str(el.get("id") or "").startswith(pourtour)]
+    if not arcs or _tour_complet(arcs):
         return []
-    arcs = [el for el in params.get("elements") or [] if el.get("type") == "arc" and el.get("actif", True) is not False]
-    if not arcs or any(str(el.get("id", "")) == "pourtour" for el in arcs):
-        return []
-    n = len(arcs)
-    out = [controle(CONSTRUCTIF, "tube_partiel", f"soudure partielle sur tube ({n} arc{'s' if n > 1 else ''}) : détail à vérifier — la fig. 4.1 "
+    n = len(LB.passes(arcs))
+    quoi = f" ({n} arc{'s' if n > 1 else ''})" if all(el["type"] == "arc" for el in arcs) else ""
+    out = [controle(CONSTRUCTIF, "tube_partiel", f"soudure partielle sur tube{quoi} : détail à vérifier — la fig. 4.1 "
                     "vise les éléments composés, un pourtour de tube n'en est pas un", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.3.2.2, §4.12",
                     court="soudure partielle sur tube : détail à vérifier (§4.3.2.2, §4.12)")]
     if n == 1:

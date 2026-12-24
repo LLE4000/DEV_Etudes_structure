@@ -16,9 +16,10 @@ d'éléments C8, une pièce posée et ses BORDS candidats (un élément chacun, 
   « separees » (le défaut, la note du bureau : trois passes, chacune raccourcie de a à ses deux bouts) ou « continue »
   (une passe autour des angles). Le C du bureau : ``c_gauche`` l 150, h 200, x_v 410, a 10 → L_eff 440 (480 d'un trait).
 - Un plat est parcouru en tournant dans le sens HORAIRE (la pièce à droite : côté −1), comme le C de la recette.
-- Un tube rond : un arc fermé, ou des ARCS (``arcs`` : départ ou centre en degrés, longueur développée en mm ou balayage
+- Un tube rond : un arc fermé, ou des ARCS (``arcs`` : départ ou centre en degrés, longueur développée en mm OU balayage
   en degrés, gorge), et « × 2 opposés » ; un tube carré ou rectangulaire : quatre faces et quatre coins exacts, une passe
-  fermée (``configurations.contour_tube``).
+  fermée (``configurations.contour_tube``) — des arcs y sont refusés (audit du 23/12/2026, SOUD-03 : la phrase écrivait
+  « 2 × 40 mm opposés », le calcul prenait tout le pourtour).
 - Un profilé I/H : son contour exact (semelles, bouts, congés de raccordement, âme), UNE passe fermée — huit passes séparées
   feraient tomber à tort les demi-semelles sous la longueur minimale.
 - ``regenerer`` : changer une dimension refait les bords et GARDE l'état de chacun (soudé, gorge, tronçons…), par ``id``.
@@ -35,7 +36,10 @@ import copy
 import math
 from typing import Dict, List, Optional, Tuple
 
+from acier.profiles.designation import ecrite
+
 from . import configurations as CF
+from .affichage import nombre
 from .libres import CONTINU
 from .personnaliser import efforts_c8
 
@@ -112,6 +116,27 @@ def _c(d: Dict, ouvert: str) -> List[Dict]:
 
 
 # ------------------------------------------------------------------ tubes
+def est_rond(profil: str) -> bool:
+    """Un tube ROND du catalogue : le seul dont le pourtour est un cercle, qui se soude par arcs."""
+    ms = CF.contour_tube(CF._profil(profil))
+    return len(ms) == 1 and ms[0]["type"] == "arc"
+
+
+def balayage_arc(ar: Dict, R: float) -> float:
+    """Le balayage (degrés) d'un arc de tube, dit par sa longueur développée (mm) OU par son balayage. Une note d'avant le
+    24/12/2026 pouvait porter les deux (SOUD-15) : la longueur, celle que la phrase écrit."""
+    if ar.get("longueur") is not None:
+        return math.degrees(float(ar["longueur"]) / R)
+    return float(ar.get("balayage") or 0.0)
+
+
+def controler(pr: Optional[Dict]) -> None:
+    """Une soudure de tube que ses cordons ne peuvent pas dire (une note d'avant : des arcs sur un tube carré, plus longs que
+    le tour) est REFUSÉE au calcul, comme à la saisie (``_tube``) — ValueError."""
+    if (pr or {}).get("nom") == "tube" and (pr.get("dims") or {}).get("arcs"):
+        _tube(pr["dims"])
+
+
 def _tube(d: Dict) -> Tuple[List[Dict], Dict]:
     rec = CF._profil(d["profil"])
     a = float(d.get("a", 4.0))
@@ -119,15 +144,19 @@ def _tube(d: Dict) -> Tuple[List[Dict], Dict]:
     extra = {}
     t, prod = CF._paroi_profil(rec["nom"])
     extra.update({"tB": float(t), "produit_B": prod})
-    if len(ms) == 1 and ms[0]["type"] == "arc":
+    arcs = d.get("arcs")
+    if arcs and not est_rond(d["profil"]):
+        raise ValueError(f"{ecrite(rec['nom'])} : des arcs se soudent sur un tube rond — un tube carré ou rectangulaire se soude tout autour")
+    if est_rond(d["profil"]):
         m = ms[0]
         R = float(m["r"])
-        arcs = d.get("arcs")
         if not arcs:
             return [_arc("pourtour", "pourtour", m["c"], R, 0.0, 360.0, a)], extra
         out = []
         for k, ar in enumerate(arcs, 1):
-            bal = float(ar["balayage"]) if ar.get("balayage") is not None else math.degrees(float(ar["longueur"]) / R)
+            bal = balayage_arc(ar, R)
+            if bal > 360.0 + 1e-6:
+                raise ValueError(f"arc {k} : {nombre(math.radians(bal) * R, 1)} mm, plus que le tour du tube ({nombre(2.0 * math.pi * R, 1)} mm)")
             ang1 = float(ar["centre"]) - bal / 2.0 if ar.get("centre") is not None else float(ar.get("depart", 0.0))
             ga = float(ar.get("a", a))
             out.append(_arc(f"arc {k}", f"arc {k}", m["c"], R, ang1, bal, ga))
@@ -238,7 +267,8 @@ def prereglage(nom: str, dims: Optional[Dict] = None, etat: Optional[List[Dict]]
 def porter(el: Dict) -> None:
     """(04/12/2026, l'écran « phrase » : « une arête de 100 mm dont 40 sont soudés ») un bord soudé sur une PARTIE seulement :
     ``portion`` = {"longueur" (mm), "debut" (mm depuis le premier bout de l'arête ; absent : centrée)} — l'élément devient
-    la partie soudée (le calcul ne voit qu'elle), l'arête entière est gardée (``arete``) pour le dessin."""
+    la partie soudée (le calcul ne voit qu'elle), l'arête entière est gardée (``arete``) pour le dessin. Une arête devenue
+    plus courte que sa partie est soudée entière, et la longueur gardée est celle qui est déposée (24/12/2026)."""
     po = el["portion"]
     a = el.get("arete") or {k: el[k] for k in ("x1", "y1", "x2", "y2")}
     dx, dy = a["x2"] - a["x1"], a["y2"] - a["y1"]
@@ -250,6 +280,7 @@ def porter(el: Dict) -> None:
     s0 = (Lb - L) / 2.0 if s0 is None else min(max(float(s0), 0.0), Lb - L)
     ux, uy = dx / Lb, dy / Lb
     el["arete"] = dict(a)
+    po["longueur"] = L
     el.update({"x1": a["x1"] + ux * s0, "y1": a["y1"] + uy * s0, "x2": a["x1"] + ux * (s0 + L), "y2": a["y1"] + uy * (s0 + L)})
     po["debut_effectif"] = s0
 

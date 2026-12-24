@@ -657,6 +657,8 @@ def efforts_joint(p: Dict, e: Dict) -> Tuple[Efforts, Optional[Dict]]:
 
 # ------------------------------------------------------------------ la configuration C8
 def c8(p: Dict, e: Dict) -> Dict:
+    from .prereglages import controler                         # (prereglages importe ce fichier : à l'appel)
+    controler(p.get("prereglage"))
     cs: List = []
     disc = []
     notes: List[str] = []

@@ -30,6 +30,7 @@ from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import deux_plats as DP  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import personnaliser as PS  # noqa: E402
+from acier.soudures import topologie as TP  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 from api_web import soudures_phrase as SP  # noqa: E402
@@ -468,6 +469,220 @@ for jon, avant, attendu in (("partielle", 64.3, 88.9), ("pleine", 44.4, 88.9)):
     n2 = S.normaliser(json.loads(json.dumps(a)))
     chk(f"une note d'avant, C2 {jon}, N 400 : relue, même taux ({avant} %) ; celle où t_B avait été ramené à 10 : {avant} % → {attendu} %, ce que rend le gabarit".replace(".", ","),
         pct(res(n1)) == avant and pct(res(n2)) == attendu, (pct(res(n1)), pct(res(n2))))
+
+
+# ==================================================================== SOUD-03 · SOUD-04 · SOUD-15 · SOUD-18
+print("\nSOUD-03, SOUD-04 · un tube carré ou rectangulaire se soude tout autour : des arcs y sont refusés, aucune réserve à tort")
+
+
+def depose(e):
+    """La longueur DÉPOSÉE que le moteur compte (mm) : la somme des passes soudées de ses éléments (``topologie``)."""
+    return sum(p["l_depose"] for p in TP.passes(cas(e)["params"]))
+
+
+def tube(profil, *suite, a="4", **ef):
+    return jeu(("prereglage", "cercle"), ("profil", profil), ("a", a), *suite, *[(f"efforts/{k}", str(v)) for k, v in ef.items()])
+
+
+for profil, h, b, t in (("SHS 100x100x5", 100, 100, 5), ("RHS 120x80x5", 120, 80, 5), ("SHS 60x60x4", 60, 60, 4)):
+    re_ = 1.5 * t                                                   # le rayon extérieur des coins (EN 10210-2)
+    tour = 2 * (h + b) - 8 * re_ + 2 * math.pi * re_                 # le pourtour, à la main : SHS 100×100×5 : 387,1 mm
+    e = tube(profil, FZ=-20)
+    r = res(e)
+    c6 = ET.nouveau_cas("C6")
+    c6["params"].update({"profil": profil, "a": 4.0})
+    c6["efforts"] = dict({k: 0.0 for k in c6["efforts"]}, N=-20.0)
+    # N/(a·L) sur les gorges, σ⊥ = τ⊥ = q/√2, σ_c = √2·q : SHS 100×100×5, 20 000/(4·387,1) = 12,9 N/mm² : 5,1 %
+    chk(f"{profil} soudé tout autour, a 4, F_z −20 : « Conforme », {100 * math.sqrt(2) * 20e3 / (4 * tour) / 360:.1f} %, sans réserve, comme le gabarit C6 (avant : « À vérifier », soudure partielle)".replace(".", ","),
+        pres(r["taux_max"], math.sqrt(2) * 20e3 / (4 * tour) / 360, 1e-9) and r["statut"] == CT.CONFORME == ET.verifier(c6)["statut"]
+        and pres(r["taux_max"], ET.verifier(c6)["taux_max"], 1e-9) and abs(depose(e) - tour) < 1e-6 and "soudé tout autour" in phrase(e), (r["statut"], pct(r), depose(e), tour))
+    h_ = S.resultat(copy.deepcopy(e))["donnees"]
+    msg = [refus(e, "soudure", k) for k in ("arc", "deux", "repartis")] + [refus(e, "arcs/+", "1")]
+    chk(f"{profil} : « un arc », « × 2 opposés », « n répartis » ne sont pas offerts, et refusés (avant : « 2 × 40 mm opposés » écrit, tout le pourtour calculé)",
+        'data-chemin="soudure"' not in h_ and all("des arcs se soudent sur un tube rond" in m for m in msg), msg)
+e = tube("CHS 88.9x4", ("soudure", "deux"), FZ=80)
+e1, notice = geste(e, "profil", "SHS 100x100x5")
+chk("un tube rond soudé par arcs devient carré : tout autour, et la notice le dit",
+    str(notice).startswith("SHS 100×100×5 : soudé tout autour") and "soudé tout autour" in phrase(e1) and abs(depose(e1) - 387.12) < 0.01 and pct(res(e1)) == 20.3,
+    (str(notice), phrase(e1)))
+a = tube("SHS 100x100x5", FZ=80)
+cas(a)["params"]["prereglage"]["dims"].update({"arcs": [{"centre": 90.0, "longueur": 40.0}], "opposes": True})
+n = S.normaliser(json.loads(json.dumps(a)))
+chk("une note d'avant (SHS « 2 × 40 mm opposés », 20,3 %) : le calcul est refusé, en le disant ; le bouton « tout autour » la répare",
+    res(n)["statut"] == CT.IMPOSSIBLE and any("des arcs se soudent sur un tube rond" in m for m in res(n)["messages"])
+    and 'data-chemin="soudure"' in S.resultat(copy.deepcopy(n))["donnees"] and pct(res(jeu(("soudure", "tout"), etat=n))) == 20.3, res(n)["messages"])
+
+print("\nSOUD-15 · un arc de tube se dit d'une seule façon : la longueur écrite est la longueur déposée")
+
+
+def main_arc(R_, a_, deb, bal, Fx, Fy):
+    """L'arc à la main : 2 000 petites cordes de sa partie efficace (− a à chaque bout), par la même règle que ``main``."""
+    d = math.degrees(a_ / R_)
+    n = 2000
+    pts = [(R_ * math.cos(math.radians(x)), R_ * math.sin(math.radians(x))) for x in (deb + d + (bal - 2 * d) * i / n for i in range(n + 1))]
+    return main([(x1, y1, x2, y2, a_, 1) for (x1, y1), (x2, y2) in zip(pts, pts[1:])], Fx, Fy)
+
+
+ARC273 = (("soudure", "arc"), ("arcs/0/depart", "0"), ("arcs/0/balayage", "270"))
+e = tube("CHS 273x6.3", *ARC273, ("arcs/0/fin", "30"), FX=20)
+att = main_arc(136.5, 4.0, 0.0, 30.0, 20e3, 0.0)
+chk("CHS 273×6,3, un arc de 270° dont la poignée de fin glisse à 30° : « 71,5 mm à 15° », 4,9 % → 133,4 % « Non conforme »",
+    "soudé 71,5 mm à 15°" in phrase(e) and abs(res(e)["taux_max"] / att - 1) < 2e-3 and pct(res(e)) == 133.4 and abs(depose(e) - 71.5) < 0.05, (phrase(e), pct(res(e)), att))
+a = tube("CHS 273x6.3", *ARC273, FX=20)
+cas(a)["params"]["prereglage"]["dims"]["arcs"][0].update({"longueur": 71.5, "centre": 15.0})
+n = S.normaliser(json.loads(json.dumps(a)))
+chk("une note d'avant qui porte les deux grandeurs : la longueur, celle que la phrase écrivait", "balayage" not in cas(n)["params"]["prereglage"]["dims"]["arcs"][0]
+    and pct(res(n)) == 133.4 and abs(depose(n) - 71.5) < 0.05, cas(n)["params"]["prereglage"]["dims"]["arcs"])
+chk("un arc plus long que le tour, un bord plus long que l'arête : refusés, la saisie dit pourquoi",
+    "plus que le tour du tube (857,7 mm)" in refus(e, "arcs/0/longueur", "900")
+    and "Au plus 100 mm" in refus(jeu(("prereglage", "ligne")), "bords/bas/longueur", "150"),
+    (refus(e, "arcs/0/longueur", "900"), refus(jeu(("prereglage", "ligne")), "bords/bas/longueur", "150")))
+e = jeu(("prereglage", "ligne"), ("bords/bas/longueur", "90"), ("efforts/Vx", "10"), ("dims/b", "80"))
+chk("une arête de 100 dont 90 soudés, ramenée à 80 : 80 mm écrits, 80 mm déposés (avant : 90 écrits)", "80 mm sur le bord bas" in phrase(e) and abs(depose(e) - 80) < 1e-9, phrase(e))
+
+
+def longueur_ecrite(e):
+    """La longueur soudée que la PHRASE écrit pour un tube rond (mm) ; None quand elle ne la dit pas (« 3 arcs »)."""
+    f = next(m["texte"] for m in SP.mots(cas(e), res(e), "S1")[0] if m["mot"] == "forme")
+    D = {"CHS 88.9x4": 88.9, "CHS 168.3x5": 168.3, "CHS 273x6.3": 273.0}[cas(e)["params"]["prereglage"]["dims"]["profil"]]
+    if f == "tout autour":
+        return math.pi * D
+    m = re.match(r"(?:(\d+) × )?([\d ,]+)( mm|°)", f)
+    if not m:
+        return None
+    x = float(m.group(2).replace(" ", "").replace(",", "."))
+    return int(m.group(1) or 1) * (x if m.group(3) == " mm" else math.pi * D * x / 360.0)
+
+
+SUITES_ARCS = [
+    [("soudure", "arc"), ("arcs/0/balayage", "120"), ("arcs/0/debut", "10"), ("arcs/0/fin", "95"), ("arcs/0/centre", "45")],
+    [("soudure", "deux"), ("arcs/0/balayage", "50"), ("arcs/0/fin", "130"), ("arcs/0/longueur", "61,5"), ("arcs/0/depart", "20")],
+    [("soudure", "repartis"), ("arcs/0/balayage", "30"), ("arcs/n", "4"), ("arcs/0/debut", "80"), ("soudure", "repartis")],
+    [("soudure", "arc"), ("arcs/0/balayage", "200"), ("arcs/+", {"debut": 230.0, "fin": 280.0}), ("arcs/1/balayage", "40"), ("arcs/1/fin", "300"), ("arcs/0/retirer", "1")],
+    [("soudure", "deux"), ("arcs/0/balayage", "70"), ("arcs/0/debut", "50"), ("arcs/+", "1"), ("arcs/2/retirer", "1"), ("soudure", "deux"), ("soudure", "tout")],
+    [("soudure", "arc"), ("arcs/0/longueur", "80"), ("arcs/0/fin", "170"), ("arcs/0/balayage", "33,3"), ("arcs/0/centre", "0"), ("soudure", "repartis"), ("arcs/n", "5")],
+]
+faux, n = [], 0
+for profil in ("CHS 88.9x4", "CHS 168.3x5", "CHS 273x6.3"):
+    for suite in SUITES_ARCS:
+        e = tube(profil, FX=5, MY=1)
+        for ch, v in suite:
+            e = jeu((ch, v), etat=e)
+            arcs = cas(e)["params"]["prereglage"]["dims"].get("arcs") or []
+            L = longueur_ecrite(e)
+            n += 1
+            if any(("longueur" in x) == ("balayage" in x) for x in arcs) or (L is not None and abs(L - depose(e)) > 0.06 * max(1, len(arcs))):
+                faux.append((profil, ch, v, L, depose(e), arcs))
+chk(f"{n} gestes d'arc (champs, poignées, départ, centre, arcs ajoutés, répartis, opposés, ôtés) : une seule grandeur par arc, et la longueur de la phrase est celle du calcul", not faux, faux[:3])
+
+print("\nSOUD-18 · « Personnaliser » un tube soudé en partie garde sa réserve (§4.12)")
+reserves = lambda r: sorted(c["court"] for c in r["controles"] if c["etat"] != CT.OK)  # noqa: E731
+for quoi, suite, taux, n_res in (("un arc de 270°", (("soudure", "arc"), ("arcs/0/depart", "0"), ("arcs/0/balayage", "270")), 10.6, 2),
+                                 ("2 × 150 mm opposés", (("soudure", "deux"), ("arcs/0/longueur", "150")), 6.9, 1),
+                                 ("3 × 100 mm", (("soudure", "repartis"), ("arcs/0/longueur", "100"), ("arcs/n", "3")), None, 1)):
+    e = tube("CHS 168.3x5", *suite, FZ=20)
+    e1 = jeu(("prereglage", "perso"), etat=e)
+    r0, r1 = res(e), res(e1)
+    chk(f"CHS 168,3×5, F_z 20, {quoi} : « À vérifier » avant et après « Personnaliser » (avant : « Conforme »), mêmes taux et réserves",
+        r0["statut"] == r1["statut"] == CT.A_VERIFIER and reserves(r0) == reserves(r1) and len(reserves(r1)) == n_res and pres(r0["taux_max"], r1["taux_max"], 1e-9)
+        and (taux is None or pct(r1) == taux), (r0["statut"], r1["statut"], reserves(r1), pct(r1)))
+e = jeu(("prereglage", "perso"), ("params/elements/0/ang2", "360"),
+        etat=tube("CHS 168.3x5", ("soudure", "arc"), ("arcs/0/depart", "0"), ("arcs/0/balayage", "270"), FZ=20))
+chk("… l'arc porté à 360° en cordons libres : le tour est complet, la réserve tombe (§4.12(3))", res(e)["statut"] == CT.CONFORME and not reserves(res(e)), reserves(res(e)))
+e = jeu(("prereglage", "perso"), ("params/elements/1/-", "1"), etat=tube("SHS 100x100x5", FZ=-20))
+chk("… un tube carré personnalisé dont on ôte une face : soudé en partie, la réserve vient", any("soudure partielle sur tube" in x for x in reserves(res(e))), reserves(res(e)))
+
+
+# ==================================================================== CLASSE
+print("\nCLASSE · la charge écrite est la charge calculée, la longueur écrite la longueur déposée ; « Personnaliser » ne change rien")
+# Pour CHAQUE nature de cas et chaque suite de gestes :
+#   1. doubler toutes les charges MONTRÉES double le taux (le modèle est linéaire) — une charge gardée ailleurs ne le ferait pas ;
+#   2. le torseur que le moteur transporte est celui que l'écran montre (celui d'UN plat, dit par la carte, à deux plats) ;
+#   3. « Personnaliser » rend le même taux (10⁻⁹), le même statut, les mêmes réserves ; et 1 et 2 tiennent après lui.
+PLANS = {"un plat": (), "2 plats symétriques": (("deux_plats/mode", "symetrie"),),
+         "2 plats, efforts par plat": (("deux_plats/mode", "par_plat"), ("plats/1/Vy", "-17"), ("plats/0/Vx", "3"))}
+NATURES = {}
+for t_, dims in (("ligne", ()), ("paralleles", (("dims/b", "180"),)), ("c_gauche", (("dims/l_haut", "150"), ("dims/l_bas", "120"))), ("c_droit", ()), ("rectangle", ())):
+    for nom, dp in PLANS.items():
+        base = (("prereglage", t_),) + dims + (("a", "6"), ("position/e", "130"), ("efforts/Vy", "-40"), ("efforts/Vx", "15"), ("efforts/Mz", "1,5"))
+        NATURES[f"{t_}, {nom}"] = base + dp
+        NATURES[f"{t_}, {nom}, torseur en G"] = base + dp + (("charge/enG", "1"),)
+    if t_ in ("c_gauche", "c_droit", "rectangle"):
+        NATURES[f"{t_}, d'un trait"] = base + (("passes", "continue"),)
+    # (une ligne seule n'a pas d'inertie autour de son axe : ses efforts restent dans le plan)
+    NATURES[f"{t_}, un bord soudé en partie"] = base + (("bords/bas/actif", "1"), ("bords/bas/longueur", "60")) + (
+        () if t_ == "ligne" else (("efforts/N", "4"), ("efforts/Mx", "0,3"), ("position/z", "20")))
+for profil, soudures_ in (("CHS 168.3x5", ("tout", "arc", "deux", "repartis")), ("SHS 100x100x5", ("tout",)), ("RHS 120x80x5", ("tout",))):
+    for so in soudures_:
+        for pose in ("debout", "paroi", "sous_face", "incline"):
+            NATURES[f"{profil}, {so}, {pose}"] = (("prereglage", "cercle"), ("profil", profil), ("pose", pose)) + ((("soudure", so), ("arcs/0/longueur", "110")) if so != "tout" else ()) + (
+                ("efforts/FX", "4"), ("efforts/FZ", "-9"), ("efforts/MY", "0,8"), ("position/z", "90"))
+NATURES["contour IPE 200"] = (("prereglage", "profile"), ("efforts/FZ", "-30"), ("efforts/MX", "5"), ("efforts/FY", "12"))
+NATURES["contour IPE 200 en G"] = NATURES["contour IPE 200"] + (("charge/enG", "1"),)
+for cfg, var in (("C1", ()), ("C1", (("params/L_rec", "1400"),)), ("C1", (("params/lateraux", False), ("params/frontaux", "2"))), ("C2", ()), ("C2", (("params/jonction", "partielle"), ("params/p", "4"))),
+                 ("C2", (("params/jonction", "partielle"), ("params/p", "5"))), ("C2", (("params/jonction", "pleine"),)), ("C2", (("params/troncons/on", True), ("params/troncons/n", "2"), ("params/troncons/l", "60"))),
+                 ("C3", ()), ("C3", (("params/jonction", "partielle"), ("params/p", "4"))), ("C3", (("params/jonction", "pleine"), ("params/poteau", "plat"))),
+                 ("C4", (("params/cotes/droite", True),)), ("C5", ()), ("C5", (("params/jonction_semelles", "pleine"), ("params/jonction_ame", "partielle"), ("params/p_w", "2"))),
+                 ("C5", (("params/jonction_semelles", "partielle"), ("params/p_f", "4"))), ("C5", (("params/jonction_semelles", "partielle"), ("params/p_f", "6"))),
+                 ("C6", ()), ("C6", (("params/profil", "CHS 88.9x4"), ("params/jonction", "pleine"))), ("C6", (("params/profil", "CHS 88.9x4"), ("params/troncons/on", True), ("params/troncons/n", "4"), ("params/troncons/l", "45"))),
+                 ("C7", ()), ("C7", (("params/penetration", "partielle"), ("params/p", "4"))), ("C7", (("params/penetration", "partielle"), ("params/p", "7")))):
+    ef = tuple((f"efforts/{k}", str(5 + 3 * i) if u == "kN" else str(0.4 + 0.2 * i).replace(".", ",")) for i, (k, _, u, _) in enumerate(CF.EFFORTS[cfg]))
+    NATURES[f"{cfg} {dict(var)}"] = (("config", cfg),) + var + ef
+
+
+def charges(e):
+    """Les champs de charge que l'écran MONTRE, et leur valeur : {chemin : nombre}."""
+    h = S.resultat(copy.deepcopy(e))["donnees"]
+    out = {}
+    for ch in sorted(set(re.findall(r'data-chemin="((?:efforts|plats/\d)/\w+)"', h))):
+        t_ = ch.split("/")
+        src = cas(e)["efforts"] if t_[0] == "efforts" else cas(e)["params"]["deux_plats"]["plats"][int(t_[1])]["efforts"]
+        out[ch] = float(src.get(t_[-1], 0.0) or 0.0)
+    return out
+
+
+def torseur_montre(e):
+    """Le torseur (V_x, V_y, N, M_x, M_y, M_z, en N et N·mm) que l'écran montre d'un cas en cordons libres sans pose : la charge
+    du cas ; à deux plats, celle du plat que la carte nomme (la moitié du total, ou le plat qui gouverne)."""
+    c, r = cas(e), res(e)
+    dp = r.get("deux_plats")
+    ef = c["efforts"]
+    if dp:
+        ef = next(p["efforts"] for p in dp["par_plat"] if p["nom"] == dp["gouverne"])
+    return [float(ef.get(k, 0) or 0) * f for k, f in (("Vx", 1e3), ("Vy", 1e3), ("N", 1e3), ("Mx", 1e6), ("My", 1e6), ("Mz", 1e6))]
+
+
+faux, n_double, n_torseur, n_perso = {"double": [], "torseur": [], "perso": []}, 0, 0, 0
+for nom, gestes in NATURES.items():
+    e = jeu(*gestes)
+    r = res(e)
+    etats = [("", e)]
+    try:
+        p = jeu(("prereglage", "perso"), etat=e)
+    except Refuse as x:                                     # (ce que « Personnaliser » ne reprend pas est refusé en le nommant)
+        if "tube carré" not in str(x):
+            faux["perso"].append((nom, str(x)))
+    else:
+        rp = res(p)
+        n_perso += 1
+        if rp["statut"] != r["statut"] or reserves(rp) != reserves(r) or not pres(rp["taux_max"], r["taux_max"], 1e-9):
+            faux["perso"].append((nom, r["statut"], pct(r), reserves(r), rp["statut"], pct(rp), reserves(rp)))
+        etats.append((" → perso", p))
+    for suf, x in etats:
+        rx, ch = res(x), charges(x)
+        d = jeu(*[(k, str(2 * v).replace(".", ",")) for k, v in ch.items() if v], etat=x)
+        n_double += 1
+        if not ch or rx["taux_max"] is None or not pres(res(d)["taux_max"], 2 * rx["taux_max"], 1e-9):
+            faux["double"].append((nom + suf, pct(rx), pct(res(d))))
+        if cas(x)["config"] == "C8" and cas(x)["params"].get("repere") != "chantier":
+            t_ = rx["efforts"]
+            n_torseur += 1
+            if any(abs(u - v) > 1e-6 * max(1.0, abs(v)) for u, v in zip((t_.Vx, t_.Vy, t_.N, t_.Mx, t_.My, t_.Mz), torseur_montre(x))):
+                faux["torseur"].append((nom + suf, torseur_montre(x)))
+chk(f"{len(NATURES)} natures (tuiles, un ou deux plats, en G, tubes ronds et carrés dans leurs poses, gabarits et leurs jonctions), {n_double} états : charges montrées doublées, taux doublé",
+    not faux["double"], faux["double"][:4])
+chk(f"{n_torseur} états sans pose : le torseur du calcul est celui que l'écran montre", not faux["torseur"], faux["torseur"][:4])
+chk(f"« Personnaliser » : {n_perso} natures, même taux à 10⁻⁹, même statut, mêmes réserves", n_perso >= len(NATURES) - 2 and not faux["perso"], faux["perso"][:4])
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s) · {time.time() - T0:.1f} s")

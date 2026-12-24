@@ -436,6 +436,15 @@ def _normaliser_c8(cas: Dict) -> None:
     p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
     p.pop("cordons", None)
     PS.completer(p)                                    # (une note d'avant : sa réponse au recouvrement, l'épaisseur de ses pièces)
+    arcs = ((p.get("prereglage") or {}).get("dims") or {}).get("arcs") or []
+    doubles = [ar for ar in arcs if isinstance(ar, dict) and ar.get("longueur") is not None and ar.get("balayage") is not None]
+    if doubles:                                        # (SOUD-15 : un arc dit deux fois — sa longueur, celle que la phrase écrit)
+        for ar in doubles:
+            ar.pop("balayage")
+        try:
+            _regenerer(cas)
+        except (ValueError, KeyError):
+            pass
 
 
 def _question_recouvrement(avant: Dict, cas: Dict) -> None:
@@ -2273,8 +2282,10 @@ def _ecrire_plat(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
                 el.pop("portion", None)
                 el.pop("arete", None)
             else:
+                ar = el.get("arete") or el
+                Lb = math.hypot(float(ar["x2"]) - float(ar["x1"]), float(ar["y2"]) - float(ar["y1"]))
                 po = el.setdefault("portion", {})
-                v = _nombre(valeur, 0.0 if k == "debut" else 1.0, unite="mm")
+                v = _nombre(valeur, 0.0 if k == "debut" else 1.0, unite="mm", maxi=round(Lb, 6))      # (au plus l'arête : ce qui est écrit est déposé)
                 po[k] = v
                 if k == "longueur":
                     po.pop("debut", None)
@@ -2348,6 +2359,9 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         fams = SP.FAMILLES_TUBE if nom == "tube" else SP.FAMILLES_PROFIL
         if rec is None or rec["famille"] not in fams:
             raise _Refus(f"Profilé inconnu ici : « {valeur} »")
+        if d.get("arcs") and not PR.est_rond(str(valeur)):
+            _regenerer(cas, {"profil": str(valeur), "arcs": None, "opposes": False})
+            return C.Info(f"{SP.nom_profil(str(valeur))} : soudé tout autour (des arcs : un tube rond seulement)")
         _regenerer(cas, {"profil": str(valeur)})
         return None
     if t == "pose":
@@ -2447,7 +2461,7 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         elif k in ("balayage", "depart"):
             # (07/12/2026) l'arc dit par son départ et son balayage (le repli de l'éditeur, à 0,1° près) : la valeur
             # affichée, reprise telle quelle, ne change rien — l'arc n'est pas déplacé d'un arrondi
-            bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r)
+            bal = PR.balayage_arc(a, r)
             dep = (float(a.get("centre", 0.0) or 0.0) - bal / 2.0) % 360.0
             v = _nombre(valeur, 1.0 if k == "balayage" else None, maxi=360.0 if k == "balayage" else None, unite="°")
             if abs(v - round(bal if k == "balayage" else dep, 1)) < 1e-9:
@@ -2461,8 +2475,7 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
         elif k == "centre":
             a["centre"] = ((_nombre(valeur) % 360.0) + 360.0) % 360.0
         elif k in ("debut", "fin"):
-            L = float(a.get("longueur") or math.radians(float(a.get("balayage") or 0)) * r)
-            demi = math.degrees(L / r) / 2.0
+            demi = PR.balayage_arc(a, r) / 2.0
             c0 = float(a.get("centre", 0.0))
             autre = c0 + demi if k == "debut" else c0 - demi
             v = _nombre(valeur)
@@ -2470,6 +2483,7 @@ def _ecrire_tube(cas: Dict, chemin: List, valeur) -> Optional[C.Info]:
             if bal < 1.0:
                 raise _Refus("Arc trop court")
             a["longueur"] = round(math.radians(bal) * r, 1)
+            a.pop("balayage", None)                         # (l'arc se dit d'une seule façon, SOUD-15)
             a["centre"] = (((v + bal / 2.0) if k == "debut" else (autre + bal / 2.0)) % 360.0 + 360.0) % 360.0
         elif k == "a":
             a["a"] = _nombre(valeur, 3.0, unite="mm")
@@ -2506,7 +2520,7 @@ def _centre_libre(arcs: List[Dict], r: float) -> float:
     """Le milieu (degrés) de la plus grande partie LIBRE du pourtour, entre les arcs posés : où poser un arc de plus."""
     bornes = []
     for a in arcs:
-        bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r)
+        bal = PR.balayage_arc(a, r)
         c = float(a.get("centre", 0.0) or 0.0)
         bornes.append(((c - bal / 2.0) % 360.0, bal))
     bornes.sort()

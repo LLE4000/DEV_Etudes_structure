@@ -844,7 +844,8 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
         c += '<div class="sdr-champs">' + "".join(champ(f"pose/axe/{n}", f"axe{n}", f"axe {n}", "", axe[i]) for i, n in enumerate("XYZ")) + "</div>"
     out.append(section("pose", "La pose", c))
     arcs = (d.get("arcs") or []) if s == "tube" else []
-    if s == "tube":
+    rond = s == "tube" and PR.est_rond(str(d.get("profil", "")))
+    if rond:
         rep = arcs_repartis(arcs) and not d.get("opposes")
         forme = "tout" if not arcs else ("deux" if d.get("opposes") else ("arc" if len(arcs) == 1 else ("repartis" if rep else "arcs")))
         # (07/12/2026, relecture) « un arc » et « × 2 opposés » rouvrent le mot sur « centré à » (la longueur, 40 mm, est
@@ -868,7 +869,7 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
             dep = ""
             for i, a in enumerate(arcs[:1] if rep else arcs):
                 r0 = (rec or {}).get("d", 100.0) / 2.0
-                bal = float(a["balayage"]) if a.get("balayage") is not None else math.degrees(float(a.get("longueur") or 0.0) / r0)
+                bal = PR.balayage_arc(a, r0)
                 suf = f" {i + 1}" if len(arcs) > 1 and not rep else ""
                 dep += (champ(f"arcs/{i}/depart", f"dep{i}", f"départ{suf}", "°", round((float(a.get("centre", 0) or 0) - bal / 2.0) % 360.0, 1), facultatif=True)
                         + champ(f"arcs/{i}/balayage", f"bal{i}", f"balayage{suf}", "°", round(bal, 1), facultatif=True))
@@ -878,7 +879,11 @@ def _editeurs_tube(cas: Dict, res: Optional[Dict], s: str) -> List[str]:
                 c += f'<p class="sdr-note">Ø {fr(rec["d"], 1)} · racine r {fr(rec["d"] / 2, 2)} · périmètre {fr(math.pi * rec["d"], 1)} mm</p>'
         out.append(section("forme", "Où est la soudure", c))
     else:
-        out.append(section("forme", "Où est la soudure", '<p class="sdr-note">tout autour, une passe fermée</p>'))
+        # (un tube carré, un profilé : tout autour ; une note d'avant qui demandait des arcs à un tube carré est refusée par le
+        #  moteur, le bouton la remet tout autour — SOUD-03)
+        out.append(section("forme", "Où est la soudure", choix("soudure", (("tout", "tout autour"),), "") if arcs else
+                           '<p class="sdr-note">tout autour, une passe fermée</p>'))
+        arcs = []
     # la gorge : une pour tous ; ou, s'il y a plusieurs arcs, « par arc » (cahier, scénario 3 : des gorges différentes)
     par_arc = len(arcs) > 1 and ((cas.get("ecran") or {}).get("gorge") == "par_cordon" or len({float(a.get("a", d.get("a", 4)) or 4) for a in arcs}) > 1)
     if par_arc:

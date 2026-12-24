@@ -187,7 +187,8 @@ def _c6(p: Dict) -> Tuple[List[Dict], Dict]:
         sd, gorge, kw = "angle", a, {}
     if rond:
         m = ms[0]
-        el = dict({"type": "arc", "nom": "pourtour", "xc": float(m["c"][0]), "yc": float(m["c"][1]), "r": float(m["r"]),
+        # (``id`` : le pourtour d'un tube, comme la tuile — la réserve d'un tour incomplet le lit, ``controles.arcs_sur_tube``)
+        el = dict({"type": "arc", "id": "pourtour", "nom": "pourtour", "xc": float(m["c"][0]), "yc": float(m["c"][1]), "r": float(m["r"]),
                    "ang1": math.degrees(m["t0"]), "ang2": math.degrees(m["t0"]) + 360.0, "a": float(gorge), "cote": 1,
                    "troncons": dict(tr) if sd != "pleine" else dict(CONTINU)}, **kw)
         return [el], {}
@@ -202,13 +203,13 @@ def _c6(p: Dict) -> Tuple[List[Dict], Dict]:
         if m["type"] == "arc":
             nom = noms_coins[k_coin % 4]
             k_coin += 1
-            els.append(dict({"type": "arc", "nom": nom, "xc": float(m["c"][0]), "yc": float(m["c"][1]), "r": float(m["r"]),
+            els.append(dict({"type": "arc", "id": nom, "nom": nom, "xc": float(m["c"][0]), "yc": float(m["c"][1]), "r": float(m["r"]),
                              "ang1": math.degrees(m["t0"]), "ang2": math.degrees(m["t0"] + m["dt"]), "balayage": math.degrees(m["dt"]),
                              "a": float(gorge), "cote": 1, "passe": "pourtour", "troncons": dict(CONTINU)}, **kw))
         else:
             nom = noms_faces[k_face % 4]
             k_face += 1
-            els.append(_seg(nom, tuple(m["p1"]), tuple(m["p2"]), gorge, 1, False, None, passe="pourtour", **kw))
+            els.append(_seg(nom, tuple(m["p1"]), tuple(m["p2"]), gorge, 1, False, None, id=nom, passe="pourtour", **kw))
     extra = {"passes": {"pourtour": {"troncons": dict(tr)}}} if tr["n"] >= 1 else {}
     return els, extra
 
