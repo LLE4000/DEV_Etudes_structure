@@ -20,6 +20,7 @@ sys.path.insert(0, RACINE)
 from acier.barre import combinaisons as CO  # noqa: E402
 from acier.barre import dispositions as DI  # noqa: E402
 from acier.barre import entree as EN  # noqa: E402
+from acier.barre import historique as HI  # noqa: E402
 from acier.barre import moteur as MO  # noqa: E402
 from acier.barre import parametres as PA  # noqa: E402
 from acier.barre import section as SE  # noqa: E402
@@ -367,7 +368,68 @@ def charge_deplacee():
     chk(f"{n} charges déplacées de 1 et 20 mm sur un appui (six profilés, trois charges) : pour l'âme, la même décision, le même verdict, le même taux", not faux, faux[:3])
 
 
-FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee]
+# ================================================================== la méthode ELS avec C selon la norme
+def _els(C, **k):
+    return dict(s=1.5, C=C, deversement=k.pop("deversement", True), tolerance=False, Cd=1.0, variante="classeurs", facteur_doc=False, classe_d=None)
+
+
+def section_au_premier_ordre():
+    """BARR-02, NBN B 51-001 (doc p. 20-21) : C pondère l'effet du second ordre entre les bouts ; la section la plus fléchie se
+    vérifie sans lui, |P|/A + M_y/W_y + M_z/W_z ≤ f_y/s = 235/1,5 = 156,7 N/mm² :
+    (1) SHS 200×200×8, 6 m, G 14 kN/m : M = 14·6²/8 = 63 kN·m, W = 370,9 cm³ → 169,9 N/mm², 108,4 % (C = 0,85 : 144,4, « ok ») ;
+    (2) HEB 200, M_y = 150 kN·m, ψ = −1 : 150/569,6 cm³ = 263,3 N/mm², 168,1 % (C = 0,447 : 75,2 %) ;
+    (3) HEB 200, P = 400 kN, M_y = 70, ψ = −1, 3 m : 400/78,08 + 70/569,6 = 51,2 + 122,9 = 174,1 N/mm², 111,1 % (98,9 %).
+    L'exemple de la doc p. 24-25 (HEA 300, 6 m, u = 1,5, P 168 kN, M 110 kN·m, C 0,85) reste conforme : 153,3 N/mm², 97,9 % ;
+    sa section : 168/112,5 + 110/1 260 = 14,9 + 87,3 = 102,2 N/mm², 65,3 %."""
+    inverse = {"forme": "lineaire", "psi": -1.0}
+    etats = [(1.0842, chargee("SHS 200x200x8", cas=[("G", G, [q(14.0, 0, 6)])], historique=_els("norme"))),
+             (1.6808, imposes("HEB 200", dict(My=210.0), dict(My=150.0), 5.0, 5.0, dy=inverse, historique=_els("norme", deversement=False))),
+             (1.1114, imposes("HEB 200", dict(N=560.0, My=98.0), dict(N=400.0, My=70.0), 3.0, 3.0, dy=inverse, historique=_els("norme")))]
+    vus = []
+    for t, b in etats:
+        r = MO.verifier(b)
+        v = verif(r, "H-SEC", "historique")
+        s = MO.section_de(b)
+        e = dict(N=0.0, My=63.0) if b["mode"] == "chargee" else b["efforts"]["service"]
+        main_ = (e["N"] * 1e3 / s["A"] + e["My"] * 1e6 / s["Wel_y"]) / (235.0 / 1.5)
+        vus.append((t, main_, v and v["taux"], r["methodes"]["historique"]["statut"], r["methodes"]["historique"]["taux_max"]))
+    chk("les trois états, C selon la norme : 108,4, 168,1 et 111,1 %, « nok », refaits à la main (avant : « ok » 92,2, 75,2 et 98,9 %)",
+        all(proche(m, t, 1e-3) and proche(x, m, 1e-9) and s_ == "nok" and proche(tm, m, 1e-9) for t, m, x, s_, tm in vus), vus)
+    doc = {"section": SE.du_catalogue("HEA 300"), "fy": 235.0, "P": 168e3, "My": 110e6, "axes": {a: {"L": 6000.0, "u": 1.5} for a in "yz"},
+           "C": {"y": {"mode": "charges"}}, "deversement": {"actif": True, "Lc": 6000.0, "variante": "fascicule"}}
+    r = HI.verifier(doc)
+    t = {v["id"]: v["taux"] for v in r["verifications"]}
+    chk("l'exemple de la doc p. 24-25 (HEA 300) reste conforme : méthode 97,9 %, section 65,3 %",
+        r["statut"] == "ok" and proche(t["H-SIGMA"], 0.979, 1e-3) and proche(t["H-SEC"], 0.653, 1e-3), t)
+    r = MO.verifier(imposes("HEB 200", None, dict(N=100.0, My=60.0, Vz=200.0), 3.0, 3.0, dy=inverse, historique=_els("norme")))
+    s = SE.du_catalogue("HEB 200")
+    sec, tau = 100e3 / s["A"] + 60e6 / s["Wel_y"], 200e3 / r["methodes"]["historique"]["grandeurs"]["A_ame"]
+    v = verif(r, "H-EQ", "historique")
+    chk("σ_eq prend la même contrainte : √(σ_sec² + 3·τ²)", proche(v["valeur"], math.sqrt(sec ** 2 + 3 * tau ** 2), 1e-9) and "sigma_sec" in v["formules"], (v["valeur"], sec, tau))
+    chk("C = 1 : la ligne n'est pas rendue (σ la couvre)", "H-SEC" not in lignes(MO.verifier(imposes("HEB 200", None, dict(N=400.0, My=70.0), 3.0, 3.0, dy=inverse)), "historique"))
+
+    rnd, faux, ecarts, n = random.Random(2), [], [], 0
+    formes = [{"forme": "lineaire", "psi": 0.0}, {"forme": "lineaire", "psi": -1.0}, {"forme": "reparti", "psi": 1.0}, CONSTANT]
+    for k in range(300):
+        p = rnd.choice(("HEB 200", "IPE 300", "HEA 240", "SHS 200x200x8", "CHS 168.3x6.3", "RHS 200x100x6.3"))
+        e = dict(N=rnd.choice([0.0, 0.0, 100.0, 300.0, -150.0]), My=rnd.choice([5.0, 20.0, 60.0, 90.0]), Mz=rnd.choice([0.0, 0.0, 8.0]))
+        k_ = dict(Ly=3.0, Lz=3.0, dy=rnd.choice(formes), dz=rnd.choice(formes))
+        dv = rnd.random() < 0.5
+        r = MO.verifier(imposes(p, None, e, historique=_els("norme", deversement=dv), **k_))["methodes"]["historique"]
+        s = SE.du_catalogue(p)
+        t = (abs(e["N"]) * 1e3 / s["A"] + e["My"] * 1e6 / s["Wel_y"] + e["Mz"] * 1e6 / s["Wel_z"]) / (235.0 / 1.5)
+        if r["statut"] == "ok" and t > 1.0 + 1e-9:
+            faux.append((p, e, k_, t, r["taux_max"]))
+        if e["N"] == 0.0 and not dv:
+            n += 1
+            u = MO.verifier(imposes(p, None, e, historique=_els("unite", deversement=False), **k_))["methodes"]["historique"]
+            if u["statut"] != r["statut"] or not proche(u["taux_max"], r["taux_max"], 1e-9):
+                ecarts.append((p, e, k_, u["taux_max"], r["taux_max"]))
+    chk("300 barres, C selon la norme : aucune « ok » dont la section dépasse f_y/s", not faux, faux[:3])
+    chk(f"{n} barres sans effort normal ni déversement : C n'a aucun effet, ni sur le taux ni sur le verdict", n > 40 and not ecarts, ecarts[:3])
+
+
+FONCTIONS = [tube_rond, valeur_auto_tapee, travee_par_travee, charge_deplacee, section_au_premier_ordre]
 
 
 def main(noms):

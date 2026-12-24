@@ -98,8 +98,9 @@ Pour chaque axe (y fort, z faible ; la doc écrit x pour le fort, y pour le faib
 | H8 | Facteur du second ordre | PE = 1 − s·P / P_cr, doit rester > 0 | doc p. 11 |
 | H9 | Flexion composée plane | σ = P/(A·φ_min) + C·M/(φ_ed·W·PE) ≤ f_y / s ; φ_ed = φ_d des classeurs (§ 4.5) | doc p. 20, formule (5) |
 | H10 | Flexion composée déviée | σ = P/(A·φ_min) + C_y·M_y/(φ_ed·W_y·PE_y) + C_z·M_z/(W_z·PE_z) ≤ f_y / s | doc p. 26 |
+| H10 bis | Section, quand C < 1 (§ 4.4) | σ_sec = \|P\|/A + M_y/W_y + M_z/W_z ≤ f_y / s | équilibre de la section ; doc p. 20 et 21 |
 | H11 | Cisaillement | τ_z = \|V_z\| / A_âme ; τ_y = \|V_y\| / A_ailes ; τ = τ_y + τ_z (PRS : A_âme = h_w·t_w, A_ailes = b₁·t₁ + b₂·t₂) | classeurs |
-| H12 | Contrainte équivalente | σ_eq = √(σ² + 3·τ²) ≤ f_y / s | classeurs |
+| H12 | Contrainte équivalente | σ_eq = √(σ² + 3·τ²) ≤ f_y / s, avec la plus grande de σ et σ_sec | classeurs |
 | H13 | Poids propre | q = 78,6 kN/m³ × A ; M = q·L²/8 ; V = q·L/2 (poutre sur deux appuis) | classeurs (E9) |
 
 Courbes (doc p. 3) : a : α = 0,514, β = 0,795 ; b : α = 0,554, β = 0,738 ; c : α = 0,532, β = 0,377.
@@ -162,6 +163,14 @@ u-u et v-v (`section.py`) : chacun prend la plus grande longueur de flambement s
 
 C = 1 par défaut (comme les classeurs). Options : moments d'extrémité seuls, C = √(0,3·(1 + ψ²) + 0,4·ψ), ψ = M₂/M₁,
 |M₂| ≤ |M₁| (de 1 pour ψ = 1 à 0,447 pour ψ = −1) ; charges appliquées sur la barre : C = 0,85.
+
+**La section la plus fléchie** (24/12/2026, « H-SEC », « Contrainte de la section ») : C pondère l'effet du second ordre
+ENTRE les bouts ; il ne réduit pas la contrainte de la section où le moment est le plus grand. Quand C < 1 sur un axe
+fléchi, cette section se vérifie au premier ordre, sans C, ni φ, ni PE : σ_sec = |P|/A + M_y/W_y + M_z/W_z ≤ f_y/s ; σ_eq
+prend la plus grande de σ et σ_sec. C = 1 : φ ≤ 1 et PE ≤ 1, σ la couvre, la ligne n'est pas rendue ; ni quand le
+déversement des classeurs compare déjà M/W à σ_adm,d (flexion simple d'axe fort). Écartée : « max(1 ; C/PE) » à la
+place de C/PE, qui refuserait (106,2 %) l'exemple de la doc p. 24-25, que la doc et le module acceptent (97,9 % ; sa
+section : 65,3 %).
 
 ### 4.5 Le déversement : la méthode des classeurs « Déversement » (lot B, brief v12 § 6.4)
 
@@ -1893,3 +1902,4 @@ travée, la déplacer d'un millimètre : le verdict ne change pas.*
 | BARR-06 — **non conservatif, critique** | Efforts imposés, L_c laissé vide, u_z < 1 : la torsion prenait u_z·L_z (la correction BSF-01 du 28/11/2026 ne valait que L_c tapé), quand l'écran écrit « auto · 8,00 » et que le déversement prend 8 m | `moteur._efforts_imposes` donne à `_torsion` la longueur prise, L_z sans u_z (§ 5.5) ; L_c = 0 tapé garde son sens | IPE A 300 S235, N 849 kN, 8 m, u_z 0,25 : « ok » 95,0 % → « nok » 150,4 % (E-Nb-T). u_z = 0,5 : 215 barres comprimées sur 400 changeaient de taux quand on tapait la valeur « auto » → aucune ; à u_z = 1 ou L_c tapé, rien ne bouge |
 | BARR-13 — **non conservatif, majeur** | Poutre continue ou à débord : une charge d'exploitation saisie d'un bloc (ce que l'écran pose de lui-même) n'était que présente ou absente partout, quand la doc annonçait « la disposition défavorable, travée par travée » | § 5.8, « Une charge d'exploitation, travée par travée » : le moteur la coupe aux appuis ; option « Q d'un bloc », éteinte par défaut, écrite dans la note | IPE 300, 6 m + débord de 2 m, G 5, Q 15 kN/m : M 104,0 → 125,0 kN·m, « ok » 92,0 % → « nok » 108,6 % (ELS 134 → 160 %). 3 × 6 m, G 6, Q 20 : 109,7 / −137,2 → 132,4 / −155,2 kN·m, 213,5 → 236,2 % (ELS 280,8 → 316,2 %), flèche 13,2 → 17,7 mm |
 | BARR-15 — **non conservatif, majeur** | Une charge ponctuelle à un millimètre de l'axe d'un appui ne partageait plus son lieu : type (a) au lieu de (b), le raidisseur disparaissait | § 5.9, « Au droit d'un appui » : jointes dès que leurs longueurs chargées se recouvrent ; une ligne jusqu'à h_w | HEA 700, 1 000 kN, s_s 100 et 300 mm, à 1, 50, 100 et 199 mm de l'axe : âme « ok » 96,8 %, sans raidisseur → « raidisseur », 136,4 %, comme sur l'axe ; à 250 mm : inchangé, avec la ligne |
+| BARR-02 — **non conservatif, majeur** | Méthode ELS, « Coefficient C : Selon la norme » : la contrainte réelle de la section n'était comparée à rien (M × 0,85, jusqu'à × 0,447), même sans effort normal | § 4.4, « La section la plus fléchie » : ligne « Contrainte de la section », et σ_eq avec elle | SHS 200×200×8, 6 m, G 14 kN/m : « ok » 92,2 → « nok » 108,4 % ; HEB 200, M_y 150, ψ −1 : 75,2 → 168,1 % ; HEB 200, P 400, M_y 70 : 98,9 → 111,1 %. 900 barres au hasard : 172 « ok » à tort → 0. C = 1 (le défaut) : rien ne bouge |

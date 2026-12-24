@@ -13,7 +13,7 @@ from . import resultat as RE
 # l'ordre des vérifications d'une méthode (les autres suivent, par identifiant)
 ORDRE = {"ec3": ("E-SECTION", "E-N", "E-My", "E-Mz", "E-Vz", "E-Vy", "E-MV", "E-NM", "E-Nb-y", "E-Nb-z", "E-Nb-T", "E-Mb",
                  "E-661", "E-662"),
-         "historique": ("H-N-z", "H-N-y", "H-SIGMA", "H-DEV", "H-EQ"),
+         "historique": ("H-N-z", "H-N-y", "H-SIGMA", "H-SEC", "H-DEV", "H-EQ"),
          "ame": ("A-AME", "A-Vb", "A-Vb-y", "A-VbM", "A-S", "A-GR")}
 IDS_BARRE = ("E-Nb", "E-Mb", "E-66")             # les vérifications de la barre (les autres sont celles de la section)
 # les lignes dont l'occurrence retenue AJOUTE ses hypothèses à celles de la gouvernante (sans doublon) : la flexion et le
