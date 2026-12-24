@@ -887,6 +887,11 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         # messages (l'écran et la note le disent) ; les taux des autres éléments restent lisibles
         out["statut"] = REFUS
         out["messages"] = list(fx["refus"]) + [m for m in out["messages"] if m not in fx["refus"]]
+    elif fx.get("statut") == NOK:
+        # (second audit du 23/12/2026, CROI-09) une RÈGLE violée de la soudure (un seul tronçon centré, EN 1993-1-8 §4.3.2.2(4))
+        # rend la fixation « nok » sous 100 % : le garde-corps ne l'est pas moins (avant : « ok », au seul taux). Le motif est
+        # déjà dans les messages (« Soudure : … ») ; aucun champ de l'écran ne pose de tronçons, un fichier le peut
+        out["statut"] = NOK
     return out
 
 

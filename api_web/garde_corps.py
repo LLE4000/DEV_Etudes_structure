@@ -290,6 +290,13 @@ def _niveau(r: Dict, taux: Optional[float]) -> str:
     return "v" if niv != "r" and r.get("a_verifier") else niv
 
 
+def _niveau_cas(r: Dict) -> str:
+    """Le niveau d'un garde-corps : « x » sans taux (calcul impossible) ; sinon la couleur de son taux — « v » quand le moteur nomme ce
+    qui empêche de conclure —, jamais meilleure que l'état que le moteur lui donne : une règle violée le rend non conforme sous 100 %."""
+    t = _taux(r)
+    return "x" if t is None else C.pire_niveau((_niveau(r, t), C.NIVEAUX.get(r["statut"], "p")))
+
+
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     """Le résumé de la NOTE (l'accueil, la liste des notes) : son élément le plus chargé, tous garde-corps confondus ; une note
     conforme dont un garde-corps reste à vérifier est « À vérifier »."""
@@ -297,24 +304,14 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
-    niv = _niveau({"a_verifier": [x for r in resultats for x in r.get("a_verifier") or []]}, t)
+    niv = C.pire_niveau(map(_niveau_cas, resultats))
     nom = etat["cas"][i].get("nom") or f"G{i + 1}"
-    for r in resultats:
-        niv = _pas_mieux(niv, r.get("statut"))
     if len(vals) < len(resultats):
         # (audit du 28/11/2026, GC-E17) un garde-corps « Calcul impossible » : la note ne se résume pas « Conforme » — le
         # moins bon passe d'abord, comme le statut de la note (``resultat``) et la poutre (api_web/poutre.resume_note)
         j = next(k for k, r in enumerate(resultats) if _taux(r) is None)
         return {"taux": C.pct(t), "niveau": "x", "statut": C.STATUTS["x"][1], "gouvernant": f"{etat['cas'][j].get('nom') or f'G{j + 1}'} · calcul impossible"}
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": f"{nom} · {resultats[i]['gouvernant']['libelle']}"}
-
-
-def _pas_mieux(niv: str, statut: Optional[str]) -> str:
-    """Le niveau d'un taux, jamais meilleur que l'ÉTAT que le moteur rend (24/12/2026, SOUD-11) : « attention » pour une pièce soudée hors du
-    domaine de la norme, « non conforme » pour une règle de la soudure violée à faible taux — il l'emporte aussi sur « à vérifier ». Le
-    résumé de la note, sa pastille, la grande pastille du taux et le bloc de la fixation y passent : un seul mot partout."""
-    plancher = {ET.ATTENTION: "f", ET.NOK: "r"}.get(statut, "p")
-    return max(niv, plancher, key="pfvr".index) if niv in ("p", "f", "v", "r") else niv
 
 
 def elements(etat: Dict, resultats: Optional[List[Dict]] = None) -> str:
@@ -713,9 +710,28 @@ def _entete(res: Dict, titre: str) -> str:
     return E.entete(titre.upper(), sous, [(res.get("geometrie") or {}).get("phrase", ""), charges], None)
 
 
-def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> str:
+def _refusees(res: Dict, saisie: Dict) -> List[tuple]:
+    """Les pièces de la fixation que le moteur REFUSE (``etat._conclure_fixation`` : elles n'ont pas de taux) : (leur ligne du bloc,
+    leur ligne de « tout le calcul », qui porte le motif). Second audit du 23/12/2026, CROI-09 : la ligne disparaissait, et le bloc
+    « Conforme · 55 % » était celui des pièces qui restent."""
+    fx = res.get("fixation") or {}
+    out = []
+    for cle, taux, nom, piece, etat_txt in (
+            ("soudure", "taux", "Soudure", FX.texte_soudure(saisie["soudure"]).replace("cordon d'angle ", "gorge "), "non vérifiée"),
+            ("platine", "taux_max", "Platine et ancrages", "", "non vérifiés")):
+        r = fx.get(cle)
+        if r is None or r.get(taux) is not None:
+            continue
+        motif = " ; ".join(m.removeprefix("Refus : ") for m in r.get("messages", []) if m.startswith("Refus"))
+        out.append((C.ligne_verif(nom, "", None, "r", piece=C.esc(piece), etat_txt=etat_txt),
+                    {"nom": f"{nom}<span>{C.esc(piece)}</span>", "formule": C.symb_math(motif), "valeur": "—", "limite": "—", "niveau": "r",
+                     "etat_txt": "Refus"}))                      # (un mot court : la case du taux est étroite au téléphone)
+    return out
+
+
+def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str], refusees: Sequence[Dict] = ()) -> str:
     """« Tout le calcul » d'un bloc (fenêtre ``s<i>``) : le tableau de toutes ses vérifications, chacune nommée par sa
-    pièce, la plus chargée en tête ; puis le détail des formules, pièce par pièce."""
+    pièce — les pièces refusées (``refusees``), puis la plus chargée — ; puis le détail des formules, pièce par pièce."""
     lignes, detail = [], ""
     for k in dict.fromkeys(cles):
         b = blocs.get(k) or {}
@@ -727,11 +743,12 @@ def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> 
             li.pop("gov", None)
             lignes.append(li)
         detail += f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div></div>{_detail(b)}'
-    if not lignes:
+    if not lignes and not refusees:
         return ""
     lignes.sort(key=lambda li: -li["t"])
-    lignes[0]["gov"] = True
-    return C.fenetre_calcul(f"s{i}", BLOCS[i], "toutes les vérifications du bloc · les formules de la note", hyps, lignes, detail)
+    if lignes:
+        lignes[0]["gov"] = True
+    return C.fenetre_calcul(f"s{i}", BLOCS[i], "toutes les vérifications du bloc · les formules de la note", hyps, [*refusees, *lignes], detail)
 
 
 def _efforts_lies(txt: str) -> str:
@@ -759,7 +776,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         niv = "x"
         verdict = f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.symb_math((res.get("messages") or ["données manquantes"])[0])}</div></div>'
     else:
-        niv = _pas_mieux(_niveau(res, res["taux_max"]), stat)
+        niv = _niveau_cas(res)
         el_g = next((e for e in res["elements"] if e["cle"] == g["cle"]), {})
         cal_g = CALCULS.get(g["cle"], "")
         ouvre = f' data-calcul="{cal_g}" title="Voir le calcul"' if cal_g and (blocs.get(cal_g) or {}).get("groupes") else ""
@@ -782,17 +799,23 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         groupes[0 if e["cle"] in ET.ROLES else 1].append((e, cal, row))
     hyps = _hypotheses(res) if stat != ET.REFUS else []
     html_blocs, volets = "", ""
+    fixation = res.get("fixation") or {}
     for i, titre in enumerate(BLOCS):
-        if not groupes[i]:
+        refusees = _refusees(res, cas["fixation"]) if i == 1 else []
+        if not groupes[i] and not refusees:
             continue
-        t = max(e["taux"] for e, _, _ in groupes[i])
+        t = max((e["taux"] for e, _, _ in groupes[i]), default=None)
         nb_ = _niveau(res, t)
-        efforts = _charges_txt(res) if i == 0 else C.esc((res.get("fixation") or {}).get("libelle", "").capitalize())
         if i == 1:
-            nb_ = _pas_mieux(nb_, (res.get("fixation") or {}).get("statut"))
-        html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(nb_, "inc"), f"{C.STATUTS[nb_][1]} · {C.pc(C.pct(t))}{C.NBSP}%", efforts,
-                             "".join(r for _, _, r in groupes[i]), theme=True)
-        volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps)
+            # la fixation porte l'état que le MOTEUR lui donne — une pièce refusée, une règle violée sous 100 % — et non la
+            # couleur des seules pièces calculées
+            sf = fixation.get("statut")
+            nb_ = "x" if sf == ET.REFUS else C.pire_niveau((nb_, C.NIVEAUX.get(sf, "p")))
+        efforts = _charges_txt(res) if i == 0 else C.esc(fixation.get("libelle", "").capitalize())
+        html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(C.STATUTS[nb_][0], "inc"),
+                             C.STATUTS[nb_][1] + ("" if nb_ == "x" else f" · {C.pc(C.pct(t))}{C.NBSP}%"), efforts,
+                             "".join(r for r, _ in refusees) + "".join(r for _, _, r in groupes[i]), theme=True)
+        volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps, [li for _, li in refusees])
     # (audit du 28/11/2026, GC-E19) les symboles des messages composés comme ailleurs (Q_r → Q<sub>r</sub>) ; GC-E21 : en refus,
     # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas ; ce qui
     # reste à vérifier est déjà dit sous le verdict
@@ -815,8 +838,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": SC.svg(d, f"gc_{k}"), "entete": _entete(res, t)}
                                         for k, t, d in SC.vues(res)]
     # le statut de la NOTE (dès deux garde-corps) : le moins bon de ses éléments ; seul, le verdict le dit déjà
-    nivs = [_pas_mieux(_niveau(r, t), r["statut"]) if (t := _taux(r)) is not None else "x" for r in resultats]
-    statut = C.statut(next((n_ for n_ in ("x", "r", "v", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(map(_niveau_cas, resultats))) if len(resultats) > 1 else ""
     return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
             "donnees": arbre(etat, res, resultats), "elements": elements(etat, resultats)}
 

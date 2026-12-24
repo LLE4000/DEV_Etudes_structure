@@ -852,3 +852,35 @@ taux refait à la main à 10⁻⁵ près.
   le métal dans la paroi, sans triangle, et « s 3 » (p, ou p + a_r et le triangle de son renfort) ; en pleine pénétration, aucune cote.
   Avant, la platine latérale montrait « a 4 » et deux cordons d'angle quelle que soit la saisie, et un plat de 60 en pleine
   pénétration « s 36 ».
+
+## 15 · Second audit du 23/12/2026 — le bloc « Fixation » porte l'état de la fixation (CROI-09)
+
+**Le défaut.** Une pièce de la fixation refusée par le moteur — une gorge de 2 mm : sous 3 mm, le cordon ne compte pas
+(EN 1993-1-8 §4.5.2(2)) — perdait sa ligne à l'écran, et le bloc prenait la couleur des pièces qui restaient. Le verdict disait
+« Calcul impossible », le bloc juste dessous « Fixation · Conforme · 55 % », en vert. Huit façons de refuser une fixation ont été
+essayées, huit blocs verts.
+
+**La règle** (24/12/2026). Le bloc « Fixation » porte l'état que le MOTEUR donne à la fixation (`res["fixation"]["statut"]`), jamais la
+couleur des seules pièces calculées :
+
+| `fixation.statut` | le bloc | ses lignes |
+|---|---|---|
+| `refus` | « Calcul impossible », rouge, sans taux | la pièce refusée d'abord, « non vérifiée » ; les pièces calculées gardent leur taux |
+| `nok` | « Non conforme · … % », rouge, même sous 100 % | les pièces et leur taux |
+| sinon | l'état du plus grand taux | les pièces et leur taux |
+
+La raison du refus se lit une fois : dans le verdict, juste au-dessus. « Tout le calcul » du bloc la porte en entier, à la ligne de la
+pièce. La note PDF n'a pas changé : elle disait déjà « CALCUL IMPOSSIBLE » et le motif.
+
+**Le moteur** (`etat._verifier`). Une règle violée de la soudure — un seul tronçon centré, quand un tronçon est exigé à chaque bout,
+§4.3.2.2(4) — rendait la fixation « nok » mais pas le garde-corps, « ok » au seul taux. Le garde-corps la suit. Aucun champ de l'écran
+ne pose de tronçons ; un fichier le peut.
+
+| Cas | Avant | Après |
+|---|---|---|
+| garde-corps neuf, gorge de 2 mm | bloc « Conforme · 55 % » | bloc « Calcul impossible », ligne « Soudure · gorge a = 2 mm · non vérifiée » |
+| platine de 60 mm (les ancrages dehors) | « Conforme · 59 % » | « Calcul impossible », ligne « Platine et ancrages · non vérifiés » |
+| soudé sur un plat, gorge de 2 mm | aucun bloc | « Calcul impossible », la soudure nommée |
+| murale, console Plat 50 × 10, un tronçon de 40 mm | « Conforme » 78 % | « Non conforme » 78 % |
+
+Aucun cas de référence ne change : aucun n'a de fixation refusée. Contrôle : `tests/test_garde_corps_fixation_refusee.py`.

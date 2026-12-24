@@ -2698,14 +2698,18 @@ def _toile(etat: Dict) -> Optional[Dict]:
 
 
 def _resume_phrase(etat: Dict, resultats: List[Optional[Dict]]) -> Dict:
-    """Le résumé de la note (son cas le plus grave) : celui de l'écran d'avant, et la PHRASE du cas ouvert (le .stab)."""
-    vals = [r for r in resultats if r is not None]
-    out = resume_note(etat, vals) if vals else {"taux": None, "niveau": "c", "statut": "Pièce à choisir", "gouvernant": ""}
+    """Le résumé de la note (son cas le plus grave) : celui de l'écran d'avant, et la PHRASE du cas ouvert (le .stab). Un cas qui
+    attend sa pièce ou sa charge (la règle de la carte : ``soudures_carte.statut_carte``) est « à compléter » (``C.pire_niveau``)
+    — second audit du 23/12/2026, CROI-02 : il passait sous silence, et la note restait « Conforme »."""
+    etats = [SCT.statut_carte(c, r) for c, r in zip(etat["cas"], resultats)]
+    juges = [i for i, s in enumerate(etats) if s not in ("neuf", "sans_charge")]
+    out = resume_note(dict(etat, cas=[etat["cas"][i] for i in juges]), [resultats[i] for i in juges]) if juges else None
+    if out is None or (len(juges) < len(etats) and C.pire_niveau((out["niveau"], "c")) != out["niveau"]):
+        i = next(i for i, s in enumerate(etats) if s in ("neuf", "sans_charge"))
+        nom = "" if len(etats) == 1 else etat["cas"][i].get("nom") or f"Cas {i + 1}"
+        out = {"taux": None, "niveau": "c", "statut": SCT.STATUTS[etats[i]], "gouvernant": nom}
     cas = _cas(etat)
-    r = resultats[etat["actif"]]
-    if len(vals) == 1 and SCT.statut_carte(cas, r) == "sans_charge":        # (la règle de la carte : un calcul impossible reste « impossible »)
-        out = {"taux": None, "niveau": "c", "statut": "Charge à poser", "gouvernant": ""}
-    out["phrase"] = SP.texte(cas, r, cas.get("nom") or "")
+    out["phrase"] = SP.texte(cas, resultats[etat["actif"]], cas.get("nom") or "")
     return out
 
 

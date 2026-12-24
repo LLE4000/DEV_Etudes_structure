@@ -66,6 +66,11 @@
    "date": "2026-12-24",
    "raison": "CROI-07 (24/12/2026) : un gabarit choisi à l'écran attend SA charge (« Charge à poser »), il ne garde plus la charge d'exemple du moteur. Ces cas la SAISISSENT : même calcul, mêmes valeurs montrées, même verdict ; l'état porte le réglage « charge posée » et la liste des messages une saisie de plus",
    "ecarts": ["C1 en ELS : etat changé", "C1 en ELS : messages changé", "chargé près de 100 % (V = 97 kN) : etat changé", "C3 sur poteau HEA, pénétration partielle : etat changé", "C3 sur poteau HEA, pénétration partielle : messages changé", "gorge nulle refusée : etat changé", "gorge nulle refusée : messages changé", "console de 10 mm : calcul impossible : etat changé", "console de 10 mm : calcul impossible : messages changé", "effort nul : etat changé", "soudure discontinue (tronçons) : etat changé", "soudure discontinue (tronçons) : messages changé", "cas ajouté, configuration C5 : etat changé", "cas ajouté, configuration C5 : messages changé"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "second audit du 23/12/2026, CROI-02 : une note a le niveau du pire de ses cas (C.pire_niveau) ; un cas ajouté à côté d'un cas sans pièce ne rend plus la note « Conforme », elle dit « Pièce à choisir » et nomme le cas à compléter",
+   "ecarts": ["cas ajouté, configuration C5 : verdict, taux 67.8 → None", "cas ajouté, configuration C5 : verdict, niveau 'p' → 'c'", "cas ajouté, configuration C5 : verdict, statut 'Conforme' → 'Pièce à choisir'"]
   }
  ],
  "cas": [
@@ -1292,10 +1297,10 @@
    "photo": {
     "messages": [null, null, null, null, null],
     "resume": {
-     "taux": 67.8,
-     "niveau": "p",
-     "statut": "Conforme",
-     "gouvernant": "S1 · semelle sup. ext., gauche, bout libre",
+     "taux": null,
+     "niveau": "c",
+     "statut": "Pièce à choisir",
+     "gouvernant": "S1",
      "phrase": "Platine d'about de profilé C5 · IPE 200 · platine 15 · semelles a 5 · âme a 4 · Vz +60 kN · My +30 kN·m · EC3 directionnelle · S235"
     },
     "statut": "",

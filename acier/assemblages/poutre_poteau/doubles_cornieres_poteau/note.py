@@ -24,6 +24,7 @@ from ndc_pdf.kit import Doc
 from ndc_pdf import data as ndc_data
 from acier.formats import F, nb
 from acier.js import N, js_str
+from acier.assemblages import gamma_m1 as GM
 from . import schemas, synthese
 from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
@@ -133,7 +134,7 @@ def segments_hypotheses(R):
                 "au poteau VEd·e = " + F(R.M_col, 1) + " kNm",
                 "au poteau VEd·e " + F(R.M_col, 1) + " kNm"))
     suffixe = " · γM3 " + ES.saisie(N(u.g_M3), 2) if u.cat != "A" else ""
-    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2)
+    g = "γM0 " + ES.saisie(N(u.g_M0), 2) + GM.mention("gamma_M0", u.g_M0) + " · γM2 " + ES.saisie(N(u.g_M2), 2)
     seg.append(tuple(f + suffixe for f in coefficients(g, N(u.g_M2), N(u.g_M2n))))
     return seg
 

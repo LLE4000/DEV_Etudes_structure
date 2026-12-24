@@ -1346,23 +1346,25 @@ def _bilan(cfg: Config, el: Dict) -> Dict:
 
 
 def resume_note(etat: Dict, bilans: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : son assemblage le plus chargé ; un assemblage non vérifié sous 100 % (géométrie)
-    passe devant un assemblage vérifié."""
-    vals = [((b["niveau"] == "r", b["taux"]), i) for i, b in enumerate(bilans) if b["taux"] is not None]
-    if not vals:
-        b0 = bilans[etat["actif"]]
-        return {"taux": None, "niveau": b0["niveau"], "statut": b0["statut"], "gouvernant": ""}
-    _, i = max(vals)
+    """Le résumé de la NOTE : le PIRE de ses assemblages (``C.pire_niveau`` : un assemblage impossible, à compléter, non
+    vérifié — géométrie, sous 100 % — ou à vérifier passe devant un assemblage vérifié), le plus chargé à niveau égal ; le
+    taux est le sien quand il n'est pas vérifié, sinon celui de l'assemblage le plus chargé."""
+    niv = C.pire_niveau(b["niveau"] for b in bilans)
+    _, i = max((b["taux"] or 0.0, i) for i, b in enumerate(bilans) if b["niveau"] == niv)
     b = bilans[i]
     el = etat["assemblages"][i]
     cfg = pour(_cfg(el), b["R"])
+    t = b["taux"] if niv == "r" else max((x["taux"] for x in bilans if x["taux"] is not None), default=None)
+    if b["taux"] is None:                         # rien n'est calculé pour lui : aucune vérification ne le gouverne
+        return {"taux": t if t is None else taux(t), "niveau": niv, "statut": b["statut"],
+                "gouvernant": f"{_repere(el, i)} · {cfg.court}" if len(bilans) > 1 else ""}
     g = b["R"].gov
     cause = _cause_geometrie(b["R"])
     if cause is not None:
         gouv = f"{_repere(el, i)} · {cfg.court} · {cause[0]}"
     else:
         gouv = f"{_repere(el, i)} · {cfg.court}" + (f" · {g.grp} · {_court(cfg, g)}" if g else "")
-    return {"taux": taux(b["taux"]), "niveau": b["niveau"], "statut": b["statut"], "gouvernant": gouv}
+    return {"taux": taux(t), "niveau": niv, "statut": b["statut"], "gouvernant": gouv}
 
 
 def elements(etat: Dict, bilans: List[Dict]) -> str:
@@ -1428,10 +1430,7 @@ def _statut_note(bilans: List[Dict], niv: str) -> str:
     """Le statut dit dans l'en-tête des résultats : celui de l'assemblage ouvert quand il est seul (une réserve, une
     géométrie non conforme ne se lisent pas dans la couleur du taux) ; dès deux assemblages, celui de la NOTE — le moins
     bon de ses éléments."""
-    if len(bilans) < 2:
-        return C.statut(niv)
-    nivs = [b["niveau"] for b in bilans]
-    return C.statut(next((n for n in ("x", "c", "r", "v", "f") if n in nivs), "p"))
+    return C.statut(niv if len(bilans) < 2 else C.pire_niveau(b["niveau"] for b in bilans))
 
 
 def resultat(etat: Dict) -> Dict:

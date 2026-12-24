@@ -23,6 +23,7 @@ from ndc_pdf.kit import Doc, mix
 from ndc_pdf import data as ndc_data
 from acier.formats import F, pct, nb
 from acier.js import N, js_str
+from acier.assemblages import gamma_m1 as GM
 from acier.assemblages.note_kit import empaqueter_au_mieux, SANS_TAUX, masquer_taux
 from . import schemas, synthese
 from . import elements as EL
@@ -89,7 +90,7 @@ def segments_hypotheses(R):
             "bras m à l'appui, cordon " + F(R.cord, 1) + " mm déduit",
             "leff ≤ L/2 + m",
             "tiges, appui : information",
-            "γM0 " + ES.saisie(N(u.g_M0), 2) + " (ANB) · γM2 " + ES.saisie(N(u.g_M2), 2) + " · γc " + ES.saisie(N(u.g_c), 2)
+            "γM0 " + ES.saisie(N(u.g_M0), 2) + GM.mention("gamma_M0", u.g_M0) + " · γM2 " + ES.saisie(N(u.g_M2), 2) + " · γc " + ES.saisie(N(u.g_c), 2)
             + " (αcc " + ES.saisie(N(u.a_cc), 2) + ")"]
 
 

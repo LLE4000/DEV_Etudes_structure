@@ -1427,7 +1427,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     k = max(range(len(resultats)), key=lambda j: _cle_gouv(gouv[j][1]))
     r, (i_s, v) = resultats[k], gouv[k]
     nivs = [PC.niveau_element(_MO(q), _M(q), x) for q, x in zip(etat["dalles"], resultats)]
-    niv = next((n for n in ("r", "n") if n in nivs), C.niveau(v["taux"]))
+    niv = C.pire_niveau(nivs)
     out = {"taux": C.pct(v["taux"]) if niv != "n" else None, "niveau": niv, "statut": C.STATUTS[niv][1],
            "gouvernant": f"{etat['dalles'][k].get('nom') or 'Dalle'} · {r['sections'][i_s]['titre']} · {nom_minuscule(v)}"}
     if niv in C.STATUTS_COURTS:
@@ -1555,7 +1555,7 @@ def resultat(etat: Dict) -> Dict:
     # l'état de la NOTE (toutes ses dalles) dans l'en-tête du panneau : utile dès deux dalles ; seule, chaque section dit le sien
     # (l'état de CHAQUE dalle colore aussi son nom, dans la ligne et dans la liste des dalles : ``arbre``)
     nivs = [PC.niveau_element(_MO(q), _M(q), x) for q, x in zip(etat["dalles"], resultats)]
-    statut = C.statut(next((n for n in ("r", "n") if n in nivs), max(nivs, key=lambda n: {"p": 0, "f": 1}.get(n, 0)))) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(nivs)) if len(resultats) > 1 else ""
     element = r["predalle"] if predalle else r["dalle"]
     return {"resultat": f'<div class="pbody">{E.tete_resultats(C.esc(nom), dims)}{"".join(C.message(a) for a in avis)}'
                         f'<div class="et-blocs">{blocs}</div>{_avertissements_de(d, r)}{C.aide(non_verifies(d))}</div>{pied}',

@@ -1079,28 +1079,34 @@ def _taux(res: Optional[Dict]) -> Optional[float]:
 def _niveau(res: Dict) -> str:
     """La couleur d'un cas : celle du taux (C.niveau) ; rouge dès que le moteur le déclare non conforme ; « à vérifier » quand
     une ligne non vérifiée empêche de conclure (``a_verifier``)."""
-    if not res or "statut" not in res:
+    if not res or res.get("statut") is None:
         return "x"
     if res["statut"] == "refus":
         return "c"
     return "r" if res["statut"] == "nok" else "v" if res.get("a_verifier") else C.niveau(res["taux_max"])
 
 
+def _niveau_entete(res: Dict) -> str:
+    """Le niveau d'un cas dans la pastille de l'en-tête. L'écran d'origine passe tout le cas en « attention » quand une HYPOTHÈSE
+    l'est (P-8 : étais en place, charges reportées sur l'étage inférieur non modélisé) : le site le dit aussi, quel que soit le
+    taux — et même pour une note d'un seul cas (le verdict, lui, ne colore que le taux)."""
+    niv = _niveau(res)
+    return "f" if niv == "p" and any(v["famille"] == "hypothese" and v["statut"] == "attention" for v in res["verifications"]) else niv
+
+
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : son cas le plus défavorable (un cas non conforme d'abord, puis un cas « à vérifier », puis les autres ;
-    dans chaque rang, le plus chargé) ; aucun taux tant qu'une valeur d'un cas est à corriger."""
+    """Le résumé de la NOTE : le PIRE de ses cas (``C.pire_niveau`` : un cas impossible, à compléter ou non conforme passe
+    devant un cas conforme), le plus chargé à niveau égal ; le taux est le sien quand il n'est pas conforme, sinon celui du
+    cas le plus chargé ; aucun taux tant qu'une valeur d'un cas est à corriger."""
     if any((r or {}).get("a_corriger") for r in resultats):
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
-    vals = [(GRAVITE.index(_niveau(r)), r["taux_max"] or 0.0, i) for i, r in enumerate(resultats) if _taux(r) is not None]
-    if not vals:
-        refus = any((r or {}).get("statut") == "refus" for r in resultats)
-        return {"taux": None, "niveau": "c" if refus else "x", "statut": "À compléter" if refus else "Calcul impossible", "gouvernant": ""}
-    _, t, i = max(vals)
-    r = resultats[i]
-    niv = _niveau(r)
-    g = r.get("gouverne") or {}
-    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
-            "gouvernant": f"{etat['cas'][i]['nom']} · {g.get('famille', '').capitalize()} · {MET.nom_ligne(g) if g else ''}".rstrip(" ·")}
+    niv = C.pire_niveau(_niveau(r) for r in resultats)
+    t, i = max((_taux(r) or 0.0, i) for i, r in enumerate(resultats) if _niveau(r) == niv)
+    if niv != "r":
+        t = max((x for x in map(_taux, resultats) if x is not None), default=None)
+    g = resultats[i].get("gouverne") or {}
+    gouv = f"{etat['cas'][i]['nom']} · {g.get('famille', '').capitalize()} · {MET.nom_ligne(g) if g else ''}".rstrip(" ·")
+    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": gouv if g or len(resultats) > 1 else ""}
 
 
 def elements(etat: Dict, resultats: List[Dict]) -> str:
@@ -2663,13 +2669,8 @@ def resultat(etat: Dict) -> Dict:
         for titre, rows, tb, cal, quoi, nb in _blocs_appuis(etat, cas, calc):
             blocs += E.bloc(k, titre, CLASSES_BLOC.get(nb, "inc"), _etat_bloc(tb, nb), quoi, rows, theme=True, calcul=cal or f_g)
             k += 1
-        # l'écran d'origine passe tout le cas en « attention » quand une HYPOTHÈSE l'est (P-8 : étais en place, charges
-        # reportées sur l'étage inférieur non modélisé) : le site le dit aussi, quel que soit le taux — et même pour une
-        # note d'un seul cas (le verdict, lui, ne colore que le taux)
-        statut = C.statut("f" if niv == "p" and any(v["famille"] == "hypothese" and v["statut"] == "attention"
-                                                      for v in res["verifications"]) else niv)
-    else:
-        statut = C.statut("c" if res else "x")
+    # l'en-tête dit l'état de la NOTE : le pire de ses cas, qu'il soit ouvert ou non
+    statut = C.statut(C.pire_niveau(_niveau_entete(r) for r in resultats))
     tete = E.tete_resultats(C.esc(cas["nom"] or "Cas"), C.esc(OP.resume_plancher(cas)))
     pied = ""         # (25/11/2026 : plus de cadre au pied du résultat ; le total des engins se lit dans l'en-tête des vues)
     vues = _vues(etat, cas, calc)

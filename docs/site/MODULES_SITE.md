@@ -57,13 +57,38 @@ def resultat(etat) -> dict                        # voir ci-dessous
 `vues` (`[{cle, titre, court, svg, legende}]` — titre, court et légende sont du TEXTE, la page les échappe ; `svg` est
 du HTML posé dans la toile : un dessin `<svg …>`, ou un bloc `<div …>` quand la vue est un tableau — catalogue,
 tableau des armatures ; `echelle` facultatif : `False` pour un dessin hors échelle — une courbe, un diagramme — sinon « mm · à l'échelle » s'écrit sur tout dessin `<svg>` et jamais sur un tableau ; la vignette de l'accueil est le premier dessin `<svg>`), `phrase` (HTML, sous le titre de la première vue), `statut_html` (`C.statut(niveau)`), `resume`
-(`{taux, niveau, statut, gouvernant}` — `taux` arrondi par `C.pct` ou None ; `niveau` parmi `p f r c x i` ; `i` =
+(`{taux, niveau, statut, gouvernant}` — `taux` arrondi par `C.pct` ou None ; `niveau` une clé de `C.STATUTS` ; `i` =
 « Consultation » pour un module sans vérification : tableau, catalogue, courbe), `donnees` (HTML du cadre Données),
 `elements` (HTML de la liste des éléments de la note, comme garde-corps et poutre).
 
 Une note contient **plusieurs éléments** (plusieurs dalles, plusieurs cornières…) : copier le schéma de
-`api_web/poutre.py` (`{"version": 1, "<éléments>": [...], "actif": 0}`, `gerer_elements`, `elements`, résumé de la
-note = son élément le plus chargé).
+`api_web/poutre.py` (`{"version": 1, "<éléments>": [...], "actif": 0}`, `gerer_elements`, `elements`).
+
+**Le niveau d'une note est le PIRE de ceux de ses éléments** (24/12/2026, second audit, CROI-02) : `C.pire_niveau(niveaux)`,
+une seule règle pour le résumé (`resume`) et la pastille de l'en-tête (`statut_html`), jamais un ordre écrit dans un module. Du
+plus grave au moins grave (`C.GRAVITE`) :
+
+| niveau | l'état | la pastille de la note (accueil, liste des notes, téléphone) |
+|---|---|---|
+| `x` | calcul impossible | « Impossible », en gris |
+| `c` | à compléter, à corriger | « À compléter », en gris |
+| `r` | non conforme | le taux, rouge |
+| `n` | données incomplètes (aucun effort) | « Incomplet », en gris |
+| `v` | à vérifier | le taux, ambre |
+| `f` | conforme, attention (95 à 100 %) | le taux, vert foncé |
+| `p` | conforme | le taux, vert |
+| `i` | consultation, aucun verdict | rien |
+
+Le `taux` reste celui de l'élément le plus chargé ; le `statut` est celui du pire. Un élément SANS taux compte : c'est lui qui
+manquait. Aux Assemblages, au Plancher et aux Soudures, il était écarté, et la note restait « Conforme 80 % », en vert ; au
+Plancher, l'en-tête disait le seul cas ouvert. La page (`js/notes.js`, `etatSansVerdict`) n'écrit pas le taux d'une note sans verdict :
+il est celui d'un autre élément. Elle écrit l'état en un mot court, le statut entier au survol ; le plus long, « À compléter », tient
+dans une carte de l'accueil et dans la colonne « Résultat » de la page des projets (mesuré par le harnais, filtre `bureau`).
+
+Deux ordres ont bougé en les réunissant : au Choix de profilé, une note avec une barre « à vérifier » et une barre sans effort dit
+« Données incomplètes » (avant « À vérifier ») ; au Générateur SAF, le résumé d'une note avec une fondation sans réactions et une
+fondation non conforme dit « Non conforme », comme son en-tête (avant « Données incomplètes »). Contrôle :
+`tests/test_niveau_note.py`, toutes les paires d'états de tous les modules.
 
 ## 4. Les briques d'écran (`api_web/commun.py`) — toujours elles, jamais du HTML refait à la main
 

@@ -31,6 +31,11 @@
    "date": "2026-12-20",
    "raison": "Lot DH, étape 4 (décision du bureau du 19/12/2026) : K2.6, « le calcul », jamais « le module » ni « le module Dalles » ; un effort CALCULÉ d'une bande (M⁺, M⁻, V à d) s'écrit dans ses formules comme dans son en-tête, au dixième (63,33 → 63,3 ; 93,96 → 94,0) — l'écriture « telle que saisie » des formules du module Dalles ne vaut que pour ses saisies. Aucun calcul ne change.",
    "ecarts": ["dalle type, trois jeux de réactions (cahier des charges § 11) : valeurs qui ne se voient plus [\"63,33\", \"93,96\"]", "dalle type sous une limite de 1,15 kg/cm² (près de 100 %) : valeurs qui ne se voient plus [\"63,33\", \"93,96\"]", "la dalle de « Proposer » pour h = 0,50 m : 10,70 × 10,70 m sous la limite : valeurs qui ne se voient plus [\"17,25\", \"84,11\", \"93,37\"]", "châssis Liebherr 132 HC de la bibliothèque, appuis réels à 45° : valeurs qui ne se voient plus [\"74,26\", \"81,65\"]", "dalle 10 × 10, plots coulés en place 2,00 × 2,00 × 0,35 : valeurs qui ne se voient plus [\"24,61\", \"27,52\", \"38,11\"]", "un jeu ajouté puis retiré, une valeur de k ajoutée : valeurs qui ne se voient plus [\"63,33\", \"93,96\"]"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "second audit du 23/12/2026, CROI-02 : une note a le niveau du pire de ses éléments (C.pire_niveau) ; une fondation non conforme passe devant une fondation aux données incomplètes, au résumé comme dans l'en-tête",
+   "ecarts": ["fondation ajoutée (deux fondations dans la note) : verdict, taux None → 225", "fondation ajoutée (deux fondations dans la note) : verdict, niveau 'n' → 'r'", "fondation ajoutée (deux fondations dans la note) : verdict, statut 'Données incomplètes' → 'Non conforme'"]
   }
  ],
  "cas": [
@@ -4182,10 +4187,10 @@
    "photo": {
     "messages": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     "resume": {
-     "taux": null,
-     "niveau": "n",
-     "statut": "Données incomplètes",
-     "gouvernant": "F2 · poids propre seul · σ 0,13 kg/cm² · réactions à saisir"
+     "taux": 225,
+     "niveau": "r",
+     "statut": "Non conforme",
+     "gouvernant": "F1 · σ 1,12 kg/cm² · cas 3.a · k = 10"
     },
     "statut": "Non conforme",
     "phrase": "",

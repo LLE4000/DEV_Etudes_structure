@@ -181,7 +181,7 @@ button.node.bu-creer-n svg.i { color: currentColor; }
 .bu-retour, .bu-tout { display: none; }
 /* la table des notes : le nom prend la place qui reste ; les autres colonnes ont leur largeur */
 .bu-table table { table-layout: fixed; }
-.bu-table th:nth-child(2) { width: 88px; }
+.bu-table th:nth-child(2) { width: 110px; }   /* la plus longue pastille d'état, « À compléter » (js/notes.js, etatSansVerdict) */
 .bu-table th:nth-child(3) { width: 62px; }
 .bu-table th:nth-child(4) { width: 112px; }
 .bu-table th:nth-child(5) { width: 52px; }

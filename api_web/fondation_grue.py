@@ -381,6 +381,9 @@ def _niv(v: Dict) -> str:
 
 
 def _niv_res(r: Dict) -> str:
+    """La couleur d'une fondation ; « x » (calcul impossible) sans résultat (``_calculer``)."""
+    if "statut" not in r:
+        return "x"
     if r["statut"] != MO.OK:
         return NIVEAUX_ETAT[r["statut"]]
     return C.niveau(r["taux_max"])
@@ -1280,14 +1283,13 @@ def _calculer(f: Dict) -> Dict:
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE (l'accueil, la liste des notes) : sa fondation la plus chargée."""
+    """Le résumé de la NOTE (l'accueil, la liste des notes) : sa fondation la plus chargée, le niveau de la pire (``C.pire_niveau``)."""
     vals = [(x["taux_max"], i) for i, x in enumerate(resultats) if x.get("taux_max") is not None]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
     x = resultats[i]
-    pire = next((k for k in (MO.NOK, MO.WARN) if any(y.get("statut") == k for y in resultats)), MO.OK)
-    niv = NIVEAUX_ETAT[pire] if pire != MO.OK else C.niveau(t)
+    niv = C.pire_niveau(map(_niv_res, resultats))
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
             "gouvernant": f"{etat['fondations'][i].get('nom') or 'Fondation'} · {x['gouvernant']['nom'].lower()}"}
 

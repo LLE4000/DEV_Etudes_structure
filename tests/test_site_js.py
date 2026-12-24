@@ -287,6 +287,24 @@ ACCUEIL_JS = open(os.path.join(WEB, "js", "accueil.js"), encoding="utf-8").read(
 chk("l'en-tête du téléphone et la carte de l'accueil écrivent le taux par texteTaux (jamais String(taux) à la main)",
     "texteTaux(res.taux)" in ETABLI_JS and "texteTaux(r.taux)" in ACCUEIL_JS
     and not re.search(r"String\((res|r)\.taux\)", ETABLI_JS + ACCUEIL_JS))
+# (second audit du 23/12/2026, CROI-02) une note SANS VERDICT — un élément impossible, à compléter, sans effort — dit son ÉTAT, jamais
+# le taux d'un autre de ses éléments : la même fonction pour l'accueil, la liste des notes et l'en-tête du téléphone (js/notes.js,
+# etatSansVerdict), jouée ici sur chaque niveau de l'écran (tests/test_niveau_note.py lie les niveaux)
+RESUMES = {k: {"taux": 80, "niveau": k, "statut": t, **({"court": CW.STATUTS_COURTS[k]} if k in CW.STATUTS_COURTS else {})} for k, (_, t) in CW.STATUTS.items()}
+RESUMES.update(piece={"niveau": "c", "statut": "Pièce à choisir"}, saf={"niveau": "n", "statut": "Données incomplètes"}, neuve={})
+essai = ("const m = await import(" + json.dumps("file://" + os.path.join(WEB, "js", "notes.js")) + ");"
+         "const r = " + json.dumps(RESUMES, ensure_ascii=False) + ";"
+         "console.log(JSON.stringify(Object.fromEntries(Object.keys(r).map((k) => [k, m.etatSansVerdict(r[k])]))));")
+try:
+    sortie = subprocess.run(["node", "--input-type=module", "-e", essai], capture_output=True, text=True, timeout=60)
+    dits = json.loads(sortie.stdout.strip().split("\n")[-1])
+except Exception as e:  # noqa: BLE001
+    dits = {"erreur": str(e)}
+INCOMPLET = {"texte": "Incomplet", "titre": "Données incomplètes"}
+chk("une note sans verdict dit son état en un mot qui tient dans la pastille d'une carte (« Impossible », « À compléter », « Incomplet »), son statut "
+    "entier au survol ; un verdict garde son taux",
+    dits == {**{k: None for k in [*CW.STATUTS, "neuve"]}, "x": {"texte": "Impossible", "titre": "Calcul impossible"}, "c": {"texte": "À compléter", "titre": ""},
+             "n": INCOMPLET, "saf": INCOMPLET, "piece": {"texte": "À compléter", "titre": "Pièce à choisir"}}, dits)
 
 # 5 quater bis. UNE SAISIE REFUSÉE PAR LA PAGE DIT POURQUOI (js/commun.js : valeurSaisie, motRefus — joués par node, sur de
 # faux champs). Un nombre hors des bornes de son champ (data-min, data-max, écrits par le moteur) n'est pas envoyé au

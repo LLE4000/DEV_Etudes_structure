@@ -68,8 +68,8 @@ SRC = dict(
           "— §3.4 Worked Example: Fin Plate",
     org="ArcelorMittal / Peiner Träger / Corus – contenu technique CTICM et SCI (projet RFCS SECHALO, RFS2-CT-2008-0030)",
     annee="feuilles de calcul datées 06/2009",
-    norme="EN 1993-1-8:2005 et EN 1993-1-1:2005, valeurs recommandées (le module applique par défaut "
-          "l'ANB belge : γM1 = 1,10 — l'exemple est rejoué avec γM1 = 1,0 comme la source)",
+    norme="EN 1993-1-8:2005 et EN 1993-1-1:2005, valeurs recommandées (γM1 = 1,0, "
+          "comme l'annexe belge)",
     url="https://steelconstruction.info/images/5/53/SBE_MS5.pdf")
 
 SRC_SCI = dict(

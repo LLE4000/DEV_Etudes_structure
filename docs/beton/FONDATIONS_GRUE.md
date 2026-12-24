@@ -159,6 +159,7 @@ seul dessin pour l'écran et pour la note).
 | `tests/test_fondation_grue_ouvrage.py` | le fichier « rbar.ouvrage » : pour Greenwood, c'est l'exemple de RBAR à ses écarts voulus près ; il tient les règles du format de RBAR (recopiées en contrôles, chaque contre-exemple vu) ; chaque option de conception change le fichier là où elle le dit et RIEN du calcul ; le contrôle avant export et les blocages ; des mutations du fichier et des options, toutes vues. Le passage dans le vrai lecteur de RBAR est une mesure : `docs/site/mesures/2026-11-12_fichier_rbar_lu_par_rbar.md` |
 | `tests/test_fondation_grue_contrat_rbar.py` | le document du fichier RBAR et le fichier disent la même chose : l'exemple du document est celui que le site produit, chaque paramètre exporté y est nommé, le tableau des 12 repères du plan Greenwood dit les cellules et les armatures du fichier, rien de la version 1 n'a disparu ; 14 mutations vues |
 | `tests/test_audit_fondation_grue.py` | les corrections de l'audit du 28/11/2026 (§ 10) : une section par constat, sur un cas chiffré, l'ancien et le nouveau résultat dans l'intitulé de chaque contrôle ; la copie nommée des règles d'état du renfort (`ecarts.etats_renfort`) redonne celles du classeur |
+| `tests/test_fondation_grue_pieces_longues.py` | une pièce trop longue pour l'entredistance de ses pieux se refuse avec sa phrase (§ 13) ; tout ce que la saisie accepte se calcule |
 | `tests/test_api_web_modules.py fondation_grue` | le contrat commun des modules du site |
 | `site/web/verifier_site.js` (`module:fondation_grue`, `formats:fondation_grue`, `note_pdf`, `exporter`) | l'écran dans le navigateur : PC, tablettes, téléphone ; la note PDF téléchargée d'un clic ; le menu « Exporter » ouvert, mesuré tel que l'œil le voit, et le fichier « rbar.ouvrage » téléchargé |
 
@@ -457,3 +458,35 @@ repère interne (cellule du classeur, « le module ») n'entre dans une phrase q
 Contrôles : `tests/test_saisies_beton.py` (la comparaison, les formules, les écrivains, le repli des messages) et
 `tests/test_note_fondation_grue.py` § 2 bis (l'exemple FGE-05 : d « 832,3 », x « 0,955 », M max,éq « 943 », Ω
 « 3 777 », chacun écrit au moins deux fois et d'une seule façon). Chacun rougit quand on retire sa correction.
+
+## 13. Une pièce trop longue pour l'entredistance de ses pieux (audit croisé du 24/12/2026)
+
+**Le défaut.** La longueur de la semelle et celle de la poutre primaire se saisissent jusqu'à 3 000 cm. Au-delà d'une
+certaine longueur, le poids des porte-à-faux rend le moment en travée négatif ; la hauteur calculée (cellules C172 et
+C93) est la racine de ce moment, et l'écran répondait « ValueError : math domain error ».
+
+**La règle.** La saisie refuse la pièce, avec sa phrase : « semelle : longueur trop grande pour l'entredistance des pieux
+(le poids des porte-à-faux rend le moment en travée négatif ou nul, ce que le classeur ne calcule pas) » — « poutre
+primaire : … » de même. Le refus vaut aussi pour l'entredistance ou une charge qu'on diminue, et pour une note relue d'un
+fichier. Aucune clause : c'est la statique du CAS B du classeur, M = P·[(s + e)/4 − c/8] + pp·[L·(s + e)/4 − L²/8] > 0
+(c = 0 pour la poutre primaire). Le code : `classeur._en_travee` (C63, C120), appelée par `entree.normaliser` dès que
+L > 2·(s + e) — en deçà, le moment est toujours positif et rien de plus n'est calculé.
+
+**L'effet mesuré.** Aucun résultat ne change ; la dernière longueur qui se calcule, au centimètre :
+
+| Entredistance des pieux | Semelle (classeur BASE) | Poutre primaire (classeur à 8 pieux) |
+|---|---|---|
+| 120 cm | 1 309 cm | 1 392 cm |
+| 150 cm | 1 485 cm | 1 552 cm |
+| 160 cm | 1 540 cm | 1 602 cm |
+| 200 cm | 1 748 cm | 1 795 cm |
+| 300 cm | 2 207 cm | 2 228 cm |
+
+**Ce qui reste hors du calcul du classeur** : le moment négatif au droit des pieux, sous le poids des porte-à-faux. Il
+dépasse la part que couvrent les armatures supérieures du classeur (25 % de Ω inf pour la semelle, 40 % pour la poutre
+primaire) à partir de L = 631 cm (BASE), 787 cm (Greenwood) et 912 cm (8 pieux) ; les longueurs de ces trois classeurs
+vont de 240 à 270 cm.
+
+Contrôle : `tests/test_fondation_grue_pieces_longues.py`. Il refait la limite à la main, puis tient la relation générale :
+la plus petite et la plus grande valeur acceptées de chaque champ des trois schémas, et 510 fondations tirées à graine
+fixe, se calculent toutes ; ce que la saisie refuse, elle le refuse en français.

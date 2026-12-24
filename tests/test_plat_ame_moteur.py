@@ -161,7 +161,8 @@ chk("cisaillement local âme porteuse : Av = tw·hp = 11 × 190 = 2090 mm², Ed 
     R0.Av_P == 2090 and R0.ck["vlP"].Ed == 62.5)
 chk("cas par défaut VÉRIFIÉ, dimensionnante = pression diamétrale de l'âme",
     R0.verified and R0.gov.key == "pdS")
-chk("γM1 par défaut = 1,10 (ANB belge)", R0.u.g_M1 == 1.1)
+# (24/12/2026, CROI-04 : le harnais suit — 1,10, de mémoire → 1,00, la valeur du texte ; tests/test_gamma_m1_une_valeur.py)
+chk("γM1 par défaut = 1,00 (ANB belge)", R0.u.g_M1 == 1.0)
 
 print("\n=== 3. Plat LONG selon le SCI P358 (Check 3 et Check 4) — règle retenue le 27/11/2026 ===")
 # LE HARNAIS SUIT : il figeait la courbe BS 5950-1 des profilés laminés (pb, E = 205 000), sans le 0,6, avec le bras z.

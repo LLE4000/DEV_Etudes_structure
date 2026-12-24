@@ -1769,7 +1769,9 @@ const principal = async () => {
       // valeur exacte au survol), comme les pastilles du moteur ; un taux de huit chiffres en sortait
       const tt = await contexte(390, 844, true);
       if (await neuve(tt, cle, 'taux énorme')) {
-        await tt.evaluate(() => { window.__retoucher = (json) => { const r = JSON.parse(json); if (r.ok && r.resume) r.resume.taux = 12345678; return JSON.stringify(r); }; });
+        // (24/12/2026, le harnais SUIT : la note retouchée est « Non conforme », comme son taux le veut — une note sans verdict
+        //  écrit son état à la place du taux, js/notes.js etatSansVerdict)
+        await tt.evaluate(() => { window.__retoucher = (json) => { const r = JSON.parse(json); if (r.ok && r.resume) { r.resume.taux = 12345678; r.resume.niveau = 'r'; } return JSON.stringify(r); }; });
         await ajouterElement(tt);
         await tt.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
         await tt.evaluate(() => { window.__retoucher = null; });
@@ -11850,6 +11852,16 @@ const principal = async () => {
         mes.page <= w && !mes.hors.length && mes.nPastilles >= 3 && !mes.pasRondes.length && !mes.debordent.length && !mes.petites.length
         && mes.auDoigt === doigt && (!doigt || (!mes.basses.length && !mes.etroites.length && mes.nCibles >= 10)), JSON.stringify(mes));
       await photo(g, `${nomF}_projet`, 'projets');
+      // (24/12/2026) la pastille d'une note sans verdict écrit son ÉTAT (js/notes.js, etatSansVerdict) : le plus long tient entier dans la
+      // colonne du résultat — elle le coupait, taillée pour un taux ; posé dans la case, mesuré, puis la case remise
+      const PASTILLE_D_ETAT = 'À compléter';           // (le plus long des états courts : tests/test_niveau_note.py lie cette copie)
+      a = await g.evaluate((t) => { const td = document.querySelector('#pj-liste tr[data-note] .bu-r'), garde = td.innerHTML;
+        td.innerHTML = '<span class="chip c"></span>'; td.firstChild.textContent = t;
+        const r = td.firstChild.getBoundingClientRect(), d = td.getBoundingClientRect();
+        td.innerHTML = garde;
+        return { pastille: [Math.round(r.left), Math.round(r.right)], case: [Math.round(d.left), Math.round(d.right)] }; }, PASTILLE_D_ETAT);
+      verif(`${dit} · la page d'un projet : la plus longue pastille d'état (« ${PASTILLE_D_ETAT} ») tient entière dans la case du résultat`,
+        a.pastille[1] - a.pastille[0] > 40 && a.pastille[0] >= a.case[0] && a.pastille[1] <= a.case[1], JSON.stringify(a));
 
       // ---- ranger la note dans un autre sous-projet : elle y passe, sans changer de date
       await g.selectOption(`.bu-ranger[data-ranger="${idNote}"]`, 's:Charpente');
@@ -12172,6 +12184,10 @@ const principal = async () => {
         await g.waitForFunction(() => { const r = document.getElementById('resultat'); return r && !r.querySelector('.attente') && r.textContent.trim().length > 20; }, null, { timeout: 120000 }).catch(() => {});
         if (!sansMarque) await g.waitForSelector('#resultat > .et-verif', { timeout: 120000, state: 'attached' });
         if (tel) await g.click('.mtabs [data-onglet="resultat"]');
+        else {        // (24/12/2026, le harnais SUIT) une note de soudures neuve ouvre « Où sont les cordons » PAR-DESSUS le résultat, tablette debout : on ferme le volet
+          const fermer = g.locator('button[aria-label^="Fermer"]:visible').first();
+          if (!await g.evaluate(() => document.getElementById('resultat').checkVisibility({ visibilityProperty: true })) && await fermer.count()) await fermer.click();
+        }
         await g.waitForTimeout(sansMarque ? 900 : 350);
         if (sansMarque) return g.evaluate(() => ({ n: document.querySelectorAll('#resultat .et-verif').length, pied: document.querySelectorAll('#resultat .pfoot, #resultat .legend').length,
           dit: /Module à vérifier|Module vérifié|Module à revérifier/.test(document.getElementById('resultat').textContent), resultat: document.getElementById('resultat').textContent.trim().length }));

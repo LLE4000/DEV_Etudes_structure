@@ -24,6 +24,18 @@ export const moduleServi = (module) => (MODULES[module] && MODULES[module].vers)
 // la page qui ouvre une note de ce module (sans « .html »)
 export const pageDe = (module) => MODULES[moduleServi(module)].page;
 
+// Une note SANS VERDICT (resume.niveau : un de ses éléments ne se calcule pas, reste à compléter ou n'a pas d'effort) : sa pastille —
+// l'accueil, la liste des notes, l'en-tête du téléphone — dit cet ÉTAT, en gris ; le taux du résumé est celui d'un AUTRE élément. null :
+// la note a un verdict, sa pastille est son taux. Un statut trop long pour la pastille d'une carte (« Calcul impossible », « Pièce à
+// choisir ») s'y écrit par sa forme courte, le statut entier au survol (l'en-tête du téléphone a la place de l'écrire). Les niveaux et
+// « Incomplet » sont ceux de api_web/commun.py (STATUTS, STATUTS_COURTS), liés par tests/test_niveau_note.py.
+const SANS_VERDICT = { x: "Impossible", c: "À compléter", n: "Incomplet" };
+export function etatSansVerdict(r) {
+  if (!(r.niveau in SANS_VERDICT)) return null;
+  const s = r.statut || "", texte = r.court || (s.length > 12 ? SANS_VERDICT[r.niveau] : s);
+  return { texte, titre: texte === s ? "" : s };
+}
+
 // Pourquoi une écriture a été refusée : le mot court de l'indicateur d'enregistrement (« Non enregistré : … »), la
 // phrase longue du message. Une seule source pour l'établi et l'accueil.
 export const RAISONS = {

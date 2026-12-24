@@ -745,7 +745,7 @@ paires sont des désaccords voulus (la règle seule). Mesuré au corpus figé de
   vérification écrit « hyp. méthode » — et la table des références courtes garde l'ancienne formule du moteur, pour
   qu'un résultat calculé avant (gelé) s'écrive comme un résultat d'aujourd'hui (`docs/assemblages/ASSEMBLAGES_MOTEUR.md`).
   Cornière : « méthode historique du bureau » au lieu de « méthode historique (classeur P8) » ; la prose de la note
-  n'écrit plus les cellules du classeur (`docs/acier/CORNIERE_MOTEUR.md`). « γM1 = 1,10 (ANB) » s'écrit avec son « = »
+  n'écrit plus les cellules du classeur (`docs/acier/CORNIERE_MOTEUR.md`). « γM1 = 1,00 (ANB) » s'écrit avec son « = »
   (plat d'âme, plat d'âme sur poteau, éclisses) : un coefficient nommé, que le juge excuse.
 - **La légende du croquis des soudures** (reliquat 32) : le centre de gravité G et le bras, sans place libre sur le
   dessin, ne sont plus posés de force par-dessus un autre texte ; la légende du croquis les nomme (« G (100,00 ; 0,00) »,

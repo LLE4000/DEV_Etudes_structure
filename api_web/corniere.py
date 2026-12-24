@@ -348,6 +348,9 @@ def _niv(v: Dict) -> str:
 
 
 def _niv_res(res: Dict) -> str:
+    """La couleur d'une cornière ; « x » (calcul impossible) sans résultat (``_calculer``)."""
+    if "taux_max" not in res:
+        return "x"
     return "r" if res["statut"] == MO.NOK else C.niveau(res["taux_max"])
 
 
@@ -908,13 +911,13 @@ def _calculer(c: Dict) -> Dict:
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE (l'accueil, la liste des notes) : sa cornière la plus chargée."""
+    """Le résumé de la NOTE (l'accueil, la liste des notes) : sa cornière la plus chargée, le niveau de la pire (``C.pire_niveau``)."""
     vals = [(r["taux_max"], i) for i, r in enumerate(resultats) if "taux_max" in r]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
     r = resultats[i]
-    niv = _niv_res(r)
+    niv = C.pire_niveau(map(_niv_res, resultats))
     g = r["gouvernant"]
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
             "gouvernant": f"{etat['cornieres'][i].get('nom') or 'Cornière'} · {COURTS.get(g['cle'], g['nom'])} · {AILES[g['aile']]}"}
@@ -1289,8 +1292,7 @@ def resultat(etat: Dict) -> Dict:
     #  masse « calculée » pour une saisie libre — se lisent à la fin du corps)
     masse = f"{C.qte(sec['masse'], 'kg/m', 2)} ({'catalogue' if sec['masse_source'] == 'catalogue' else 'calculée'})"
     pied = C.infos(("Masse de la cornière", masse))
-    nivs = [_niv_res(x) if "taux_max" in x else "x" for x in resultats]
-    statut = C.statut(next((n for n in ("x", "r") if n in nivs), max(nivs, key=lambda n: {"p": 0, "f": 1}.get(n, 0)))) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(map(_niv_res, resultats))) if len(resultats) > 1 else ""
     corps = (f'<div class="pbody">{tete}{"".join(C.message(a) for a in avis)}{_verdict(r)}<div class="et-blocs">{blocs}</div>'
              f'{_messages(r, sans=("note_v1",) if avis else ())}{_hypotheses_html(r)}{pied}</div>')
     return {"resultat": corps, **({"avis": avis} if avis else {}), "volets": _volets(r, nom), "vues": _vues(r, f"cor{etat['actif']}"),

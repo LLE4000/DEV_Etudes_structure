@@ -47,7 +47,7 @@ compose les phrases et formate les nombres.
   prend le premier « ELU n » libre, et deux noms égaux s'écrivent avec leur rang (« ELU 3 (n° 2) »). Un effort vide ou
   illisible dans une note relue (« 88 kN ») n'est pas un effort nul : le joint est « À corriger », le champ nommé.
 - **Options** : moment de chaque section (§3.2), fourrure, pièce exposée (Tableau 3.3), vérification en service
-  (§5), coefficients partiels (γ<sub>M0</sub> = 1,00 ; γ<sub>M1</sub> = 1,10, ANB ; γ<sub>M2</sub> = 1,25 pour les
+  (§5), coefficients partiels (γ<sub>M0</sub> = 1,00 ; γ<sub>M1</sub> = 1,00, ANB ; γ<sub>M2</sub> = 1,25 pour les
   boulons et, réglable à part, pour les sections nettes ; γ<sub>M3</sub> = 1,25 ; γ<sub>M3,ser</sub> = 1,10), règles
   du prédimensionnement.
 

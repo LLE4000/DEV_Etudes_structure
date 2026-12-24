@@ -387,7 +387,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     return (C.section(1, "Barre", f"{C.esc(_nom(b['profil']))} · {b['nuance']}", s1, True, "br")
             + C.section(2, "Effort et longueur", f"N<sub>Ed</sub> {_nEd(b['N'])} kN · L {_L(b['L'])} m", s2, False, "ef")
             + secs_axes
-            + C.section(5, "Hypothèses", f"γ<sub>M0</sub> {_g(b['gamma_M0'])} · γ<sub>M1</sub> {_g(b['gamma_M1'])} · ANB", s5, False, "me", secondaire=True))
+            + C.section(5, "Hypothèses", f"γ<sub>M0</sub> {_g(b['gamma_M0'])} · γ<sub>M1</sub> {_g(b['gamma_M1'])}{' · ANB' if _anb(b) else ''}", s5, False, "me", secondaire=True))
 
 
 def _dims(b: Dict) -> str:
@@ -433,7 +433,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
     nivs = [_niv(_taux(x)) for x in resultats]
-    niv = next((n for n in ("x", "r", "f") if n in nivs), C.niveau(t))
+    niv = C.pire_niveau(nivs)
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
             "gouvernant": f"{etat['barres'][i].get('nom') or 'Barre'} · {_nom(resultats[i]['profil'])} · {_gov_txt(resultats[i])}"}
 
@@ -611,6 +611,11 @@ def _tableau(r: Dict) -> List[Dict]:
     return out
 
 
+def _anb(b: Dict) -> bool:
+    """Les deux coefficients sont ceux de l'annexe belge : son nom ne suit que SES valeurs, pas une valeur saisie."""
+    return (b["gamma_M0"], b["gamma_M1"]) == (NO.GAMMA_M0, NO.GAMMA_M1)
+
+
 def _hypotheses(r: Dict) -> List[str]:
     sec = r["section"]
     cl = "classe 1 à 3" if sec["fabrication"] == "L" and sec["classe"] < 4 else f"classe {sec['classe']}"
@@ -619,7 +624,7 @@ def _hypotheses(r: Dict) -> List[str]:
     return [f"Acier <b>{r['nuance']}</b> · f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · E = 210 000 N/mm²{G}",
             f"<b>{C.esc(_nom(r['profil']))}</b> · {aire} · {cl}",
             f"N<sub>Ed</sub> = <b>{_nEd(r['N'])} kN</b> · L = {_L(r['L'])} m",
-            f"γ<sub>M0</sub> = {_g(r['gamma_M0'])} · γ<sub>M1</sub> = {_g(r['gamma_M1'])} (ANB)"]
+            f"γ<sub>M0</sub> = {_g(r['gamma_M0'])} · γ<sub>M1</sub> = {_g(r['gamma_M1'])}{' (ANB)' if _anb(r) else ''}"]
 
 
 def _fiche(p: Dict, r: Dict) -> List[tuple]:
@@ -791,7 +796,7 @@ def resultat(etat: Dict) -> Dict:
     pied = C.infos((f'Masse de la barre · {C.fr(p["masse"], 1)} kg/m × {_L(b["L"])} m', f'{C.fr(p["masse"] * b["L"], 0)}{C.NBSP}kg'))
     # le statut de la NOTE (dès deux barres) : le moins bon de ses éléments ; seule, le verdict le dit déjà
     nivs = [_niv(_taux(x)) for x in resultats]
-    statut = C.statut(next((n_ for n_ in ("x", "r", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(nivs)) if len(resultats) > 1 else ""
     return {"resultat": f'<div class="pbody">{corps}{pied}</div>', "volets": volets, "vues": vues, "phrase": "", "statut_html": statut,
             "resume": resume_note(etat, resultats), "donnees": arbre(etat, r), "elements": elements(etat, resultats)}
 

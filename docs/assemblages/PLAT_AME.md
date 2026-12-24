@@ -48,14 +48,13 @@ et NEd (attache d'un seul côté), tying, torsion, vis-à-vis.
 
 ## Annexe nationale belge
 
-Défauts : NBN EN 1993-1-1 ANB — γM0 = 1,00, **γM1 = 1,10** (≠ 1,00
-recommandé ; ne sert qu'au déversement du plat long), γM2 = 1,25. Sources
-croisées : SCIA « Theory NA EN 1993 » et Bentley STAAD « Belgian NA to
-EC3 » ; le texte NBN (payant) n'a pas pu être consulté depuis cet
-environnement — À CONFIRMER sur la norme, valeurs modifiables (paramètres
-avancés). EN 1993-1-8 : aucune divergence belge relevée, valeurs
-recommandées. Le benchmark rejoue l'exemple publié avec γM1 = 1,0 (comme sa
-source) ; l'écran et la note du cas courant utilisent l'ANB.
+Défauts : NBN EN 1993-1-1 ANB:2018, 6.1(1)B — γM0 = 1,00, **γM1 = 1,00**
+(ne sert qu'au déversement du plat long), γM2 = 1,25. γM1 est lu dans la
+table des barres (`acier/assemblages/gamma_m1.py`) : une seule valeur pour
+tout le site depuis le 24/12/2026 (1,10 avant, `ECARTS_ET_CORRECTIONS.md`
+§ 11) ; une note enregistrée garde la sienne. Valeurs modifiables
+(paramètres avancés). EN 1993-1-8 : aucune divergence belge relevée,
+valeurs recommandées.
 
 ## Validation
 

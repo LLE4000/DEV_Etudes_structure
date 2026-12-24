@@ -1084,7 +1084,8 @@ MUTATIONS_ECRAN = [
     ("les plans PDF restent proposés quand l'envoi est bloqué", '"Coffrage et armatures, dessinés par RBAR" if ctl_o["pret"] else texte_dwg, actif=ctl_o["pret"]))',
      '"Coffrage et armatures, dessinés par RBAR" if ctl_o["pret"] else texte_dwg, actif=True))', tous_resultats),
     ("le PDF des plans sans le nom de la fondation", 'nom_pdf = f"{f.get(\'nom\') or NOM_DEFAUT} - plans"', 'nom_pdf = "plans"', tous_resultats),
-    ("le résumé de la note oublie l'état « PAS OK »", "pire = next((k for k in (MO.NOK, MO.WARN) if any(y.get(\"statut\") == k for y in resultats)), MO.OK)", "pire = MO.OK", tous_resultats),
+    # (24/12/2026, CROI-02 : la mutation suit — le résumé lit C.pire_niveau, la règle de tous les modules)
+    ("le résumé de la note oublie l'état « PAS OK »", "    niv = C.pire_niveau(map(_niv_res, resultats))\n", "    niv = C.niveau(t)\n", tous_resultats),
     ("la ligne d'efforts d'un bloc oublie le tranchant", '("V<sub>max</sub>", "V_max", "kN")):', "):", tous_resultats),
     ("une saisie refusée reste dans l'état", '    except (ValueError, TypeError, IndexError) as e:\n        etat["fondations"][etat["actif"]] = avant', '    except (ValueError, TypeError, IndexError) as e:\n        pass', fautes_refus),
     ("un nombre de barres décimal est accepté", '                if not float(x).is_integer():\n                    return f"Nombre entier attendu : « {valeur} »"', "                if False:\n                    return ''", fautes_refus),

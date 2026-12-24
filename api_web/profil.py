@@ -1318,19 +1318,18 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     bons = [(i, x) for i, x in enumerate(resultats) if "methodes" in x]
     if not bons:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
-    nivs = [_niveau(x) for _, x in bons]
-    niv = next((k for k in ("r", "v", "n", "f") if k in nivs), "p")
+    niv = C.pire_niveau(_niveau(x) if "methodes" in x else "x" for x in resultats)
+    etat_note = {"niveau": niv, "statut": C.STATUTS[niv][1], **({"court": C.STATUTS_COURTS[niv]} if niv in C.STATUTS_COURTS else {})}
     avec = [(t, i, x) for i, x in bons for t in [_taux(x)] if t is not None]
     if not avec:
-        return {"taux": None, "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": ""}
+        return {"taux": None, **etat_note, "gouvernant": ""}
     t, i, x = max(avec, key=lambda a: a[0])
     k, m = R.pire(x)
     g = R.gouvernante(m)
     k = "ec3" if g and g["id"] == M.TORSION_EC3 else k          # (la torsion que porte aussi le bloc de l'âme : _avec_torsion)
     ou = "âme" if k == M.AME else M.minuscule(M.METHODES_COURT[k])
     quoi = f" · {g['titre'][:1].lower() + g['titre'][1:]} ({ou})" if g else ""
-    return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
-            "gouvernant": f"{etat['elements'][i].get('nom') or 'Barre'} · {ecrite(x['profil'])}{quoi}"}
+    return {"taux": C.pct(t), **etat_note, "gouvernant": f"{etat['elements'][i].get('nom') or 'Barre'} · {ecrite(x['profil'])}{quoi}"}
 
 
 def elements(etat: Dict, resultats: List[Dict]) -> str:
