@@ -773,9 +773,8 @@ def masse_au_metre(m, res, x):
 def fautes_depuis_poutre(m):
     f = []
     conv = m["DP"].convertir
-    # ---- 1 · une section. Latérales AUTOMATIQUES de la poutre : lits 1 à 3 + 2,0 = 5,0 cm et 3 + 1,5 = 4,5 cm des
-    #      parements (arrondis au demi-centimètre supérieur de 0,8 + 1,0 et 0,8 + 0,6) ; écart 60 − 9,5 = 50,5 cm > 30 :
-    #      ⌈50,5 / 30⌉ − 1 = 1 Ø 10 par face
+    # ---- 1 · une section. Latérales AUTOMATIQUES de la poutre, entre les axes RÉELS des lits 1 : 3 + 0,8 + 1,0 = 4,8 cm et
+    #      3 + 0,8 + 0,6 = 4,4 cm des parements ; écart 60 − 9,2 = 50,8 cm > 30 : ⌈50,8 / 30⌉ − 1 = 1 Ø 10 par face
     p = conv(*BA1, date="10/11/2026")
     attendu = poutre(nom="V1", barres=[barre("inf", 1, 3, 20), barre("sup", 1, 2, 12), barre("peau", None, 1, 10)],
                      types_etriers=[{"nom": "E1", "lignes": [cadre(8)], "cadre_talon": False}], zones=[zone(0.0, 6.0, 15.0)],
@@ -814,17 +813,19 @@ def fautes_depuis_poutre(m):
     t2 = {"nom": "E2", "lignes": [cadre(10)], "cadre_talon": False}
     if p["types_etriers"] != [t1, t2] or [z["type"] for z in p["zones"]] != ["E1", "E2", "E2", "E1"] or [z["s"] for z in p["zones"]] != [10.0, 20.0, 20.0, 10.0]:
         f.append(f"cadres + épingle + cadre intérieur : types {p['types_etriers']}, zones {p['zones']}")
-    # latérales : automatiques en A, B, D (70 − 5,0 − 5,0 = 60 cm > 30 : 1 Ø 10 par face), imposées 2 Ø 12 en C → le Ø
-    # change : des barres par tronçon ; les 2 Ø 20 de surplus de B et C réunis de 1 à 5 m
-    attendu = [barre("inf", 1, 4, 20), barre("inf", 1, 2, 20, 1.0, 5.0), barre("sup", 1, 3, 16), barre("peau", None, 1, 10, 0.0, 3.0),
-               barre("peau", None, 2, 12, 3.0, 5.0), barre("peau", None, 1, 10, 5.0, 6.0)]
+    # latérales : automatiques en A, B, D, imposées 2 Ø 12 en C → le Ø change : des barres par tronçon ; les 2 Ø 20 de
+    # surplus de B et C réunis de 1 à 5 m. Axes réels des lits 1 à 3 + 1,0 + 1,0 = 5,0 et 3 + 1,0 + 0,8 = 4,8 cm : écart
+    # 70 − 9,8 = 60,2 cm > 2 × 30 → ⌈60,2 / 30⌉ − 1 = 2 Ø 10 par face, ce que la poutre dessine et compte (audit du 23/12/2026,
+    # BETO-03 : ce contrôle attendait 1, compté entre les axes de calcul, 70 − 10,0 = 60 cm)
+    attendu = [barre("inf", 1, 4, 20), barre("inf", 1, 2, 20, 1.0, 5.0), barre("sup", 1, 3, 16), barre("peau", None, 2, 10, 0.0, 3.0),
+               barre("peau", None, 2, 12, 3.0, 5.0), barre("peau", None, 2, 10, 5.0, 6.0)]
     if p["barres"] != attendu:
         f.append(f"cadres + épingle + cadre intérieur : barres {p['barres']}")
     res = m["M"].calculer(p)
     cours1 = (2 * ((40 - 6) + (70 - 6)) / 100.0 + 0.20) * m_lin(10) + (2 * (13.6 + (70 - 6)) / 100.0 + 0.16) * m_lin(8) + ((70 - 6) / 100.0 + 0.16) * m_lin(8)
     cours2 = (2 * ((40 - 6) + (70 - 6)) / 100.0 + 0.20) * m_lin(10)
-    mbs = [4 * m_lin(20) + 3 * m_lin(16) + 2 * m_lin(10), 6 * m_lin(20) + 3 * m_lin(16) + 2 * m_lin(10), 6 * m_lin(20) + 3 * m_lin(16) + 4 * m_lin(12),
-           4 * m_lin(20) + 3 * m_lin(16) + 2 * m_lin(10)]
+    mbs = [4 * m_lin(20) + 3 * m_lin(16) + 4 * m_lin(10), 6 * m_lin(20) + 3 * m_lin(16) + 4 * m_lin(10), 6 * m_lin(20) + 3 * m_lin(16) + 4 * m_lin(12),
+           4 * m_lin(20) + 3 * m_lin(16) + 4 * m_lin(10)]
     mes = [cours1 / 0.10, cours2 / 0.20, cours2 / 0.20, cours1 / 0.10]
     for x, a, b_ in zip((0.5, 2.0, 4.0, 5.5), mbs, mes):
         lu = masse_au_metre(m, res, x)
@@ -1297,7 +1298,11 @@ MUTATIONS = (
     ("depuis une poutre : le surplus n'est pas réuni entre tronçons voisins", [("depuis_poutre", "        if out and out[-1][2] == v:", "        if False:")]),
     ("depuis une poutre : un cadre intérieur devient un cadre de toute la largeur", [("depuis_poutre", '            elif emprise["complet"]:', "            elif True:")]),
     ("depuis une poutre : une longueur nulle admise", [("depuis_poutre", "        if l <= 0:", "        if l < 0:")]),
-    ("depuis une poutre : les latérales oubliées", [("depuis_poutre", '    barres += _lignes("peau", None, laterales, xs)', "    pass")]),
+    ("depuis une poutre : les latérales oubliées", [("depuis_poutre", '    barres += _lignes("peau", None, [(lat["n"], lat["d"]) if lat["n"] else None for lat in laterales], xs)', "    pass")]),
+    ("depuis une poutre : les latérales recomptées entre les axes de calcul (avant l'audit du 23/12/2026)",
+     [("depuis_poutre", '    laterales = [s["geometrie"]["laterales"] for s in MP.verifier(pb)["sections"]]',
+       '    laterales = [GP.laterales(s, pb, pb["h"], *(GP.distances_lits(s[f], c, GP.diametre_etrier(s["etriers"]), pb["jeu_premier_lit"], '
+       'pb["jeu_entre_lits"])[0] for f in ("inf", "sup"))) for s in sections]')]),
     ("depuis une poutre : chaque section reçoit le pas de la première", [("depuis_poutre", '"s": float(s["pas"]), "type": noms[cle]', '"s": float(sections[0]["pas"]), "type": noms[cle]')]),
 )
 TEMOIN = ("témoin : un commentaire changé", [("moteur", "# ---- le béton", "# ---- le béton (témoin)")])

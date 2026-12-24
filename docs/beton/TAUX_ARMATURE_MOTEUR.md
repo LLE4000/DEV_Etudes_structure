@@ -74,9 +74,10 @@ recouvrements {actifs, l_com (m), k (× Ø)}, rho_beton, rho_acier (kg/m³), ori
 Chaque section de longueur l_i devient un tronçon [x_i ; x_i + l_i] (L = Σ l_i) ; pour chaque lit (face, rang) de même
 Ø partout : les barres COMMUNES à toutes les sections deviennent filantes, le surplus de chaque section un renfort sur
 son tronçon (tronçons voisins de même surplus réunis) ; un Ø qui change donne des barres par tronçon ; les barres
-latérales de même ; chaque composition d'étriers distincte devient un type (cadre de toute la largeur → cadre ; cadre
-entre deux barres → cadre intérieur de la largeur que la poutre calcule ; épingle), chaque section une zone à son pas.
-La largeur d'un cadre intérieur et la position des barres sont APPELÉES dans `beton/poutre/geometrie.py`. Sans
+latérales de même (leur nombre et leur Ø LUS dans le résultat de la poutre, § 10) ; chaque composition d'étriers
+distincte devient un type (cadre de toute la largeur → cadre ; cadre entre deux barres → cadre intérieur de la largeur
+que la poutre calcule ; épingle), chaque section une zone à son pas. La largeur d'un cadre intérieur et la position des
+barres sont APPELÉES dans `beton/poutre/geometrie.py`. Sans
 longueur de section : refus, qui dit où la saisir. L'`origine` (module, nom, date) est gardée ; l'écran l'écrit dans
 l'en-tête de chaque vue (« Reçue de la poutre V1, le 10/11/2026 ») et en tête du résultat.
 
@@ -150,3 +151,21 @@ arrêtés au ras des sections : ancrages et recouvrements non comptés »), et c
 
 « barres n° 1 · lit : −20 hors du domaine (de 1 à 6) » : la valeur refusée par l'écrivain des refus du béton
 (`beton/refus.nombre`, le signe « − ») ; avant, « -20 ». Témoin : `tests/test_api_web_ecritures.py`.
+
+## 10 · Audit du 23/12/2026 (corrigé le 24/12/2026)
+
+**Les armatures latérales d'une poutre reçue (BETO-03).** La règle du § 4 — les latérales sont celles que la poutre
+calcule — était recomptée ici entre les axes de CALCUL des lits (jeu de pose et arrondi compris), alors que la poutre les
+répartit depuis le 13/11/2026 entre leurs axes RÉELS, plus près du parement : il en manquait une par face quand la
+hauteur libre tombait près d'un multiple de l'écartement (30 cm). La conversion lit désormais
+`verifier(poutre)["sections"][i]["geometrie"]["laterales"]` : une seule source. Le lien de masse écrit au § 6.2 de
+`docs/site/LOT_Q_QUATRE_MODULES.md` est de nouveau tenu (à 10⁻⁹, L ≤ 12 m : au-delà, les recouvrements s'ajoutent).
+
+| Poutre de 6 m, étriers et barres par défaut | latérales par face, avant → après | acier, avant → après |
+|---|---|---|
+| 20 × 40 (la poutre par défaut), 2Ø16, étrier Ø10 | 0 → **1** Ø10 | 52,5 → **59,8 kg** |
+| 30 × 70, 3Ø20 en bas, étrier Ø8 | 1 → **2** | 85,9 → **93,3 kg** |
+| 30 × 100 | 2 → **3** | 85,3 → **92,6 kg** |
+
+Une note de taux déjà créée garde l'état qu'elle a reçu : une poutre envoyée depuis le 13/11/2026 est à **renvoyer**.
+Preuves : `tests/test_audit2_poutre.py`, `tests/test_taux_moteur.py` (la mutation « recomptées entre les axes de calcul »).

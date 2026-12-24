@@ -689,7 +689,8 @@ section, le bouton est éteint et dit pourquoi. Dans le module détaillé, l'en-
   s'arrondit au multiple supérieur ; le module détaillé arrête les barres à l'enrobage des abouts, compte l'étrier de
   fermeture et ses crochets. Sur la poutre de l'exemple (30 × 60, 4 m + 2 m) : 100 kg/m³ (97,4 avant arrondi) contre
   96,5 kg/m³. Le lien est PROUVÉ sur les barres : masse détaillée = Σ (masse au mètre de la section × longueur) −
-  c × (masse au mètre de la première section + de la dernière).
+  c × (masse au mètre de la première section + de la dernière). (Rompu du 13/11 au 24/12/2026 pour une poutre sur dix, une
+  latérale par face en moins : `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 10.)
 
 Preuves : `tests/test_api_web_commun.py` § 9 ter (la mécanique, six mutations du routeur), `tests/test_poutre_taux.py`
 § 4 bis (le bouton, la note envoyée, le lien entre les deux calculs, sept mutations), `tests/test_api_web_taux.py` § 9
