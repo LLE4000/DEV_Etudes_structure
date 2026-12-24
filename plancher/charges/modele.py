@@ -467,6 +467,7 @@ class Plateau:
     dy: float = 0.0
     source: str = ""
     masse: float = 0.0               # kg, pour le classement des candidats
+    materiau: str = ""               # celui de la fiche (« Bois C24 ») : le bois a ses vérifications (repartiteurs_bois)
 
 
 @dataclass
@@ -488,6 +489,8 @@ class Filiere:
     gamma_M0: float = 1.0
     masse: float = 0.0               # kg/m
     source: str = ""
+    materiau: str = ""               # celui de la fiche
+    hauteur: Optional[float] = None  # m, d'un rectangle b × h sur champ (None : un profilé)
 
     def axe(self):
         """Intervalle couvert le long de l'axe de la filière."""

@@ -358,7 +358,8 @@ def construire(etat: Dict, cas: Optional[Dict] = None):
         EI, W, b = _section_filiere(d)
         fil = M.Filiere(f"{f['id']} · {f['nom']}", EI, W, _f_filiere(d), float(f["longueur"]), float(f["x"]), float(f["y"]),
                         f.get("orientation", "y"), b, [r for r, rp in cas["repartiteurs"].items() if rp.get("id") == f["id"]],
-                        1.0, float(d.get("masse", 0.0)), d.get("source", ""))
+                        1.0, float(d.get("masse", 0.0)), d.get("source", ""), d.get("materiau") or "",
+                        None if d["section"].get("profil") else float(d["section"]["h"]) / 1e3)
         index["filieres"][f["id"]] = fil
     repartiteurs = {}
     for ref, rp in cas["repartiteurs"].items():
@@ -368,7 +369,7 @@ def construire(etat: Dict, cas: Optional[Dict] = None):
                 continue
             p = M.Plateau(d["nom"], d.get("f"), float(d["t"]), float(d["A"]), float(d["Bp"]), bool(d.get("rigide_declare", False)),
                           d.get("p_adm_declare"), float(rp.get("dx", 0.0)), float(rp.get("dy", 0.0)), d.get("source", ""),
-                          float(d.get("masse", 0.0)))
+                          float(d.get("masse", 0.0)), d.get("materiau") or "")
             repartiteurs[ref] = p
             index["plateaux"][ref] = p
         elif rp["type"] == "filiere" and rp.get("id") in index["filieres"]:

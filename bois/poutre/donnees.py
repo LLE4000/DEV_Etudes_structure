@@ -233,6 +233,9 @@ COEF_TAU_RECTANGLE = 1.5
 # 1,75 (lamellé-collé résineux, si l ≤ 400 mm) ; 1,0 sinon — le §6.1.5(4) ne majore que les RÉSINEUX : un feuillu garde 1,0.
 MAJORATION_APPUI = 30.0         # mm
 K_C90 = {MASSIF: 1.5, FEUILLU: 1.0, LAMELLE: 1.75}
+# … et sur un appui CONTINU, une pièce posée sur toute sa longueur (un répartiteur sur un plancher :
+# plancher/charges/repartiteurs_bois.py), même condition l_1 ≥ 2·h entre deux charges — §6.1.5(3) : 1,25 et 1,5.
+K_C90_CONTINU = {MASSIF: 1.25, FEUILLU: 1.0, LAMELLE: 1.5}
 K_C90_DEFAUT = 1.0
 L1_SUR_H_MIN = 2.0              # l_1 ≥ 2·h
 A_MAX_K_C90 = {LAMELLE: 400.0}  # mm — lamellé-collé : la majoration ne vaut que pour l ≤ 400 mm

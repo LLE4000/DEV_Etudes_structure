@@ -38,6 +38,7 @@ from plancher.charges import etat as ET
 from plancher.charges import methode as MET
 from plancher.charges import operations as OP
 from plancher.charges import repartiteurs as RP
+from plancher.charges import repartiteurs_bois as RB
 from plancher.charges import resistances as RS
 from plancher.charges import verification as V
 from plancher.charges.parametres import DEFAUT as PAS
@@ -982,7 +983,7 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     niv = _niveau(r)
     g = r.get("gouverne") or {}
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1],
-            "gouvernant": f"{etat['cas'][i]['nom']} · {g.get('famille', '').capitalize()} · {_txt(g.get('objet', ''))}".rstrip(" ·")}
+            "gouvernant": f"{etat['cas'][i]['nom']} · {g.get('famille', '').capitalize()} · {MET.nom_ligne(g) if g else ''}".rstrip(" ·")}
 
 
 def elements(etat: Dict, resultats: List[Dict]) -> str:
@@ -1543,6 +1544,12 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
         if obj.startswith("poinçonnement au nu"):
             return "v<sub>Ed,0</sub> ≤ v<sub>Rd,max</sub>", f"v<sub>Ed,0</sub> = {_r(E, u)}", f"v<sub>Rd,max</sub> = {wR(R, u)}"
         return "v<sub>Ed</sub> = β·V<sub>Ed</sub>/(u<sub>1</sub>·d) ≤ v<sub>Rd,c</sub>", f"v<sub>Ed</sub> = {_r(E, u)}", f"v<sub>Rd,c</sub> = {wR(R, u)}"
+    if v.get("critere") == RB.ECRASEMENT:
+        return ("γ<sub>Q</sub>·P/(b·l<sub>ef</sub>) ≤ k<sub>c,90</sub>·f<sub>c,90,d</sub>", f"σ<sub>c,90,d</sub> = {_r(E, u)}",
+                f"k<sub>c,90</sub>·f<sub>c,90,d</sub> = {wR(R, u)}")
+    if v.get("critere") == RB.CISAILLEMENT:
+        return (f"{_d(RB.BD.COEF_TAU_RECTANGLE)}·γ<sub>Q</sub>·V/(k<sub>cr</sub>·b·h) ≤ f<sub>v,d</sub>", f"τ<sub>d</sub> = {_r(E, u)}",
+                f"f<sub>v,d</sub> = {wR(R, u)}")
     if fam == "plateau":
         if u == "mm":
             return "c = t·√(f / (3·p<sub>Ed</sub>)) ≤ c<sub>max</sub>", f"c = {_r(E, u)}", f"c<sub>max</sub> = {wR(R, u)}"
@@ -1561,7 +1568,7 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
 def _ligne_tab(v: Dict, nature: str, gQ: float, gov: bool = False, nom: str = "") -> Dict:
     f, val, lim = _comparaison(v, nature, gQ)
     t = _texte_taux(v)
-    return {"nom": C.esc(nom or LIB_FAM.get(v["famille"], v["famille"])), "sous": C.esc(_txt(v["objet"])), "formule": f, "valeur": val,
+    return {"nom": C.esc(nom or LIB_FAM.get(v["famille"], v["famille"])), "sous": C.esc(MET.nom_ligne(v)), "formule": f, "valeur": val,
             "limite": lim, "taux": 0 if t else C.pct(v["taux"]), "niveau": "c" if t else _niv(v), "gov": gov, "_texte": t}
 
 
@@ -1893,6 +1900,27 @@ def _fen_local(cas: Dict, calc: Dict) -> str:
     return _fenetre("local", "Effets locaux", f"cas {C.esc(cas['nom'])} · sous chaque appui, après répartition", hyps, lignes, detail, pied)
 
 
+def _groupe_bois(v: Dict, gQ: float) -> str:
+    """Le détail d'une vérification propre au bois d'un répartiteur (``repartiteurs_bois``) : la résistance, réduite comme f l'est de
+    f_m,k, puis l'effet — chaque nombre est celui du moteur."""
+    b = v["bois"]
+    ecrase = v["critere"] == RB.ECRASEMENT
+    fk = "f_c,90" if ecrase else "f_v"
+    fx = [_fx("k", f"min(f/f_m,k ; {_d(b['k_max'], 3)})", f"min({_d(b['f'])}/{_d(b['fm_k'])} ; {_d(b['k_max'], 3)})", _d(b["k"], 3)),
+          _fx(f"{fk},d", f"k·{fk},k", f"{_d(b['k'], 3)} × {_d(b['fc90_k' if ecrase else 'fv_k'])}", _r(b["fc90_d" if ecrase else "fv_d"], "N/mm²"))]
+    if ecrase:
+        fx += [_fx("l_ef", f"l + 2 × {_d(RB.BD.MAJORATION_APPUI)} mm au plus", f"{_d(v['l'])} + {_d(v['l_ef'] - v['l'])}", _r(v["l_ef"], "mm")),
+               _fx("σ_c,90,d", "γ_Q·P/(b·l_ef)", f"{_d(gQ)} × {_r(v['P'])} × 10³/({_d(v['b'])} × {_d(v['l_ef'])})", _r(v["E"], "N/mm²")),
+               _fx("limite", "k_c,90·f_c,90,d", f"{_d(v['kc90'])} × {_r(b['fc90_d'], '')}", _r(v["R"], "N/mm²"))]
+    else:
+        fx += [_fx("V", f"à h = {_d(v['h'])} mm du bord de la semelle", "", _r(v["V"], "kN")),
+               _fx("τ_d", f"{_d(RB.BD.COEF_TAU_RECTANGLE)}·γ_Q·V/(k_cr·b·h)",
+                   f"{_d(RB.BD.COEF_TAU_RECTANGLE)} × {_d(gQ)} × {_r(v['V'])} × 10³/({_d(v['k_cr'])} × {_d(v['b'])} × {_d(v['h'])})", _r(v["E"], "N/mm²"))]
+    sous = v.get("sous") or v["objet"].split(" sous ", 1)[-1]
+    return _groupe(f"{v['critere'].capitalize()} sous {C.esc(sous)} · {C.esc(b['classe'])}, EN 1995-1-1 §{'6.1.5' if ecrase else '6.1.7'}",
+                   fx + [_eta("η", v["E"], v["R"], "N/mm²")])
+
+
 def _fen_plateau(cas: Dict, calc: Dict) -> str:
     """Les plateaux : la bande efficace c = t·√(f/(3·p_Ed)) de chaque côté de l'empreinte (EN 1993-1-8 §6.2.5,
     distribution plastique), plafonnée au bord du plateau ; l'aire efficace qui en résulte."""
@@ -1901,7 +1929,7 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
     lignes = [_ligne_tab(v, "Rd", p.gamma_Q, nom="Plateau") for v in vs]
     patches = {pt["ref"]: pt for pt in res.get("patches", [])}
     detail = ""
-    for v in vs[:4]:
+    for v in [v for v in vs if not v.get("critere")][:4]:
         ref = v["objet"].split(" sous ", 1)[-1]
         pt, e, pla = patches.get(ref), index["empreintes"].get(ref), index["plateaux"].get(ref)
         if not (pt and e and pla):
@@ -1927,6 +1955,7 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
             etat += (" ; plateau décalé : la charge reste sous la semelle, l'aire efficace est centrée sur elle dans la partie du "
                      "plateau symétrique autour d'elle")
         detail += _groupe(f"{C.esc(_court(pla.nom, 28))} sous {C.esc(ref)}", fx, f'<div class="hint">{etat}.</div>')
+        detail += "".join(_groupe_bois(w, p.gamma_Q) for w in vs if w.get("critere") and w["objet"] == v["objet"])
     hyps = [f"EN 1993-1-8 §6.2.5 · distribution plastique · γ<sub>Q</sub> = {_d(p.gamma_Q)} sur la pression",
             "f = f<sub>y</sub>/γ<sub>M0</sub> (acier) ou f<sub>m,d</sub> (bois, OSB), saisi avec sa source"]
     return _fenetre("plateau", "Plateaux sous les appuis", f"cas {C.esc(cas['nom'])} · aire efficace de chaque plateau", hyps, lignes, detail)
@@ -1943,6 +1972,9 @@ def _fen_filiere(cas: Dict, calc: Dict) -> str:
     for v in vs:
         f = fils.get(v["objet"])
         if f is None or v["E"] is None:
+            continue
+        if v.get("critere"):
+            detail += _groupe_bois(v, p.gamma_Q)
             continue
         reac = [(C.esc(pt["ref"].split("→")[-1]), _r(pt["P"], "kN")) for pt in res.get("patches", []) if pt.get("repartiteur") == f.nom and pt["via"] == "filiere"]
         tab = _mini_table(("élément", "réaction"), reac) if reac else ""
@@ -1997,8 +2029,8 @@ def _piece_famille(vs: List[Dict]) -> str:
 
 
 def _cle_famille(v: Dict):
-    """L'ordre des lignes d'une famille, la plus défavorable d'abord : non conforme, puis taux, puis non vérifiée."""
-    return (v["statut"] == "nok", v["taux"] if v["taux"] is not None and v["statut"] in CHIFFRES + ("info",) else -1.0,
+    """L'ordre des lignes d'une famille, la plus défavorable d'abord : non conforme, puis à vérifier, puis taux, puis non vérifiée."""
+    return (v["statut"] == "nok", bool(v.get("a_verifier")), v["taux"] if v["taux"] is not None and v["statut"] in CHIFFRES + ("info",) else -1.0,
             v["statut"] == "non_verifie")
 
 
@@ -2121,7 +2153,7 @@ def _verdict(calc: Dict) -> str:
     v = next(x for x in res["verifications"] if x["famille"] == g["famille"] and x["objet"] == g["objet"] and x["taux"] == g["taux"])
     _, val, lim = _comparaison(v, nature, p.gamma_Q)
     return (f'<div class="verdict">{C.chip(C.pct(t), niv, xl=True)}<div class="gov"><b>{LIB_FAM.get(g["famille"], g["famille"])} · '
-            f'{C.esc(_txt(g["objet"]))}</b>{val} {"≤" if t <= 1 else "&gt;"} {lim}</div></div>')
+            f'{C.esc(MET.nom_ligne(g))}</b>{val} {"≤" if t <= 1 else "&gt;"} {lim}</div></div>')
 
 
 OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — les messages parlent des étapes de l'écran d'origine
@@ -2184,12 +2216,18 @@ def _alerte_nature(etat: Dict, cas: Dict, calc: Dict) -> str:
 
 
 def _conseil(cas: Dict, res: Dict) -> str:
-    """Quoi faire d'un cas non conforme, selon ce qui l'est (HTML). Un répartiteur exigé sous un appui se règle sous cet appui :
-    aucune position de l'engin ni aucune filière proposée n'y change rien (24/12/2026 : le message envoyait au balayage)."""
+    """Quoi faire d'un cas non conforme, selon ce qui l'est (HTML). Un répartiteur exigé sous un appui, ou qui ne tient pas lui-même, se
+    règle là : aucune position de l'engin ni aucune filière proposée n'y change rien (24/12/2026 : le message envoyait au
+    balayage)."""
     nok = [v for v in res["verifications"] if v["statut"] == "nok"]
-    exiges = [v for v in nok if v["taux"] is None]
+    exiges = any(v["taux"] is None for v in nok)
+    fams = {v["famille"] for v in nok if v["taux"] is not None}
     out = ["Section 3 « Charges » : un plateau ou une filière sous chaque appui (répartiteur exigé)"] if exiges else []
-    if len(exiges) < len(nok):
+    if "plateau" in fams:
+        out.append("Section 3 « Charges » : un autre plateau sous l'appui")
+    if "filiere" in fams:
+        out.append("Section 4 « Répartiteurs » : un autre élément pour la filière")
+    if fams - {"plateau", "filiere"}:
         out.append("Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut")
         if not exiges and any(c["type"] == "engin" for c in cas["charges"]):
             out.append("vue « Balayage » : les positions admissibles de l'engin")

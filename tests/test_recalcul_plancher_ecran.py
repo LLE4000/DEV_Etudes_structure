@@ -23,9 +23,11 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
 
+from plancher.charges import bibliotheque as BIB  # noqa: E402
 from plancher.charges import etat as ET  # noqa: E402
 from plancher.charges import note as NT  # noqa: E402
 from plancher.charges import operations as OP  # noqa: E402
+from plancher.charges import repartiteurs_bois as RB  # noqa: E402
 from plancher.charges import verification as V  # noqa: E402
 import api_web.plancher as W  # noqa: E402
 
@@ -249,8 +251,8 @@ def derniere_position():
 
 
 def b04_filiere_partagee():
-    """L'engin partage sa filière (HEB 140 en x 3,6) avec un étançon : la filière reste en place, l'engin ne peut être que dessus —
-    les autres positions sont refusées, donc rouges, et la courbe du taux ne les traverse pas."""
+    """L'engin partage sa filière (HEB 140 en x 3,6, semelle ± 0,07 m) avec un étançon : la filière reste en place, l'engin ne peut être
+    que dessus, en x 3,6 — les autres positions sont refusées, donc rouges, et la courbe du taux ne les traverse pas."""
     e = engin(PIED, "10", "7,2", "SP 265-8X", *[(c[0] if c[0][1] == "+" else ["charges", 1] + c[0][2:], c[1]) for c in etancon("10", "3,6", "5,4", k=1)],
               (["appuis", 0, "repartiteur"], "filiere:nouvelle"), (["filieres", 0, "porte", 1], True))
     b = balaye(e)
@@ -391,6 +393,135 @@ essai("14 · sans répartiteur, SP 320-11 : avant « Conforme · 29 % » (nacell
       "après « Non conforme · 29 % » et « Non conforme · 52 % », « répartiteur exigé » dans la ligne", b14_repartiteur_exige)
 essai("14 · un effet local non conforme (222 %) sous un élément à 52 % : le bloc le dit", b14_effet_local)
 essai("14 · 150 états tirés, bords compris : chaque pied a son élément, le bloc a l'état de la pire vérification de ses pieds", b14_relation)
+
+# ------------------------------------------------------------------ BOIS-06 · un répartiteur en bois : écrasement et cisaillement
+print("\n=== 06 · un répartiteur en bois : l'écrasement sous la semelle et le cisaillement ===")
+BOIS_CLASSE = {"Bois C24": (24.0, 4.0, 2.5, 1.25), "Azobé": (70.0, 5.0, 12.0, 1.0)}      # f_m,k, f_v,k, f_c,90,k (EN 338), k_c,90 (§6.1.5(3))
+
+
+def fiche(typ, mat, f, A, B, t="75", E=None, nom="Répartiteur bois"):
+    """Une fiche du formulaire « Nouvel élément de répartition »."""
+    s = [(["note", "fiche_rep", "type"], typ), (["note", "fiche_rep", "nom"], nom), (["note", "fiche_rep", "materiau"], mat), (["note", "fiche_rep", "f"], f)]
+    s += [(["note", "fiche_rep", "E"], E)] if E else []
+    return s + [(["note", "fiche_rep", "A"], A), (["note", "fiche_rep", "B"], B), (["note", "fiche_rep", "t"], t), (["note", "fiche_rep", "enregistrer"], "1")]
+
+
+def pose(lon, x, y, nom="Répartiteur bois", k=0):
+    """Une filière sous l'appui ``k``, de la fiche ``nom``."""
+    return [(["appuis", k, "repartiteur"], "filiere:nouvelle"), (["filieres", 0, "nom"], nom), (["filieres", 0, "longueur"], lon),
+            (["filieres", 0, "x"], x), (["filieres", 0, "y"], y)]
+
+
+def lignes_de(e, famille):
+    """{critère : ligne} d'une famille du moteur (« » : la ligne sans critère)."""
+    return {v.get("critere", ""): v for v in calc(e)["verifications"] if v["famille"] == famille}
+
+
+def filiere_c24(mat="Bois C24", f="16,6"):
+    return note(*fiche("filiere", mat, f, "100", "300", E="11000"), (["plancher", "hourdis", "n_elements"], "2"), *hourdis("6", "SP 400-7"),
+                *etancon("80", "3", "0,75"), *pose("2,4", "3", "1,2"))
+
+
+def b06_filiere():
+    """C24 100 × 300 (f = 16,6 = 0,9 × 24/1,30), L 2,4 m sur H1 et H2, 80 kN en y 0,75, semelle 150. Réduction : 16,6/24 = 0,6917.
+    Écrasement : l_ef = 150 + 2 × 30 = 210 ; 1,5 × 80 000/(100 × 210) = 5,714 N/mm² pour 1,25 × 0,6917 × 2,5 = 2,161 → 264 % (k_c,90 = 1,25 : la
+    filière est posée sur le plancher, un appui continu, §6.1.5(3) ; le 1,5 des appuis discrets donnerait 220 %, mais il demande 2h entre
+    la charge et l'appui). Cisaillement : deux ressorts en y 0,6 et 1,8, donc R1 = 80 × (1,8 − 0,75)/1,2 = 70 kN étalés sur 1,2 m ; à 0,3 m
+    du bord de la semelle (y = 0,675 − 0,3), V = 70 × 0,375/1,2 = 21,875 kN ; 1,5 × 1,5 × 21 875/(0,67 × 100 × 300) = 2,449 pour 0,6917 × 4 =
+    2,767 → 89 %."""
+    e = filiere_c24()
+    li, r, s, p1 = lignes_de(e, "filiere"), calc(e), W.resultat(e), pages(e)[0]
+    ec, ci, t, fen = li["écrasement"], li["cisaillement"], lu(s["resultat"]), lu(s["volets"])
+    return (pres(ec["E"], 5.7143) and pres(ec["R"], 2.1615) and pres(ec["taux"], 2.6437) and pres(ci["E"], 2.4487) and pres(ci["R"], 2.7667)
+            and pres(ci["taux"], 0.8851) and pres(li[""]["taux"], 0.633, 2e-3) and r["statut"] == "nok" and pres(r["taux_max"], 2.6437)
+            and "Non conforme · 264 %" in t and "F1 · Répartiteur bois · écrasement" in t and "un autre élément pour la filière" in t
+            and "1,5 × 80,00 × 10³/(100 × 210)" in fen and "1,5 × 1,5 × 21,88 × 10³/(0,67 × 100 × 300)" in fen
+            and re.search(r"écrasement 5,71 N/mm² 2,16 N/mm² 264 %", p1) and re.search(r"cisaillement 2,45 N/mm² 2,77 N/mm² 89 %", p1),
+            ({k: (v["E"], v["R"], v["taux"]) for k, v in li.items()}, t[:200]))
+
+
+def b06_plateau():
+    """Plateau C24 600 × 600 × 75, 60 kN, semelle 150 × 150 : 1,5 × 60 000/(150 × 210) = 2,857 N/mm² pour 2,161 → 132 %. Le choix se voit
+    aussi dans le sélecteur de l'appui (le plateau n'y « tient » pas)."""
+    e = note(*fiche("plateau", "Bois C24", "16,6", "600", "600"), (["plancher", "type"], "dalle"), (["plancher", "dalle", "h"], "0,3"),
+             (["plancher", "dalle", "d"], "0,26"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "2000"), (["params", "k_flexion_heft240"], "2,5"),
+             *etancon("60", "2,5", "4,8"), (["appuis", 0, "repartiteur"], "plateau:Répartiteur bois"))
+    ec, t = lignes_de(e, "plateau")["écrasement"], lu(W.resultat(e)["resultat"])
+    choix = re.search(r"Répartiteur bois.*?(\d+) %", lu(W.selecteur(e, "rep-0")))
+    return (pres(ec["E"], 2.8571) and pres(ec["taux"], 1.3218) and calc(e)["statut"] == "nok" and "Non conforme · 132 %" in t
+            and "un autre plateau sous l'appui" in t and choix and choix.group(1) == "132" and "sous T1 · écrasement 2,86 N/mm² 2,16 N/mm² 132 %" in pages(e)[0],
+            (ec["E"], ec["taux"], t[:200], choix and choix.group(0)))
+
+
+def b06_contacts():
+    """l_ef (§6.1.5(1)) : 30 mm de chaque côté, sans dépasser le débord, la longueur du contact ni la moitié de l'espace jusqu'à la charge
+    voisine ; k_c,90 ne vaut plus que 1 quand deux charges sont à moins de 2·h. C24 100 × 200, deux étançons de 20 kN, semelle 150 : au
+    bout de la filière (débord 5 mm : 150 + 5 + 30), à 350 mm l'un de l'autre (< 400 : k = 1), puis à 450 mm (k = 1,25)."""
+    def deux(y1, y2):
+        e = note(*fiche("filiere", "Bois C24", "16,6", "100", "200", E="11000"), *hourdis("6", "SP 400-7"), *etancon("20", "3", y1),
+                 *etancon("20", "3", y2, k=1), *pose("3,6", "3", "4,2"), (["filieres", 0, "porte", 1], True))
+        return lignes_de(e, "filiere")["écrasement"]
+    vus = [deux("2,48", "4,8"), deux("4", "4,5"), deux("4", "4,6")]
+    attendu = [(1.5 * 20e3 / (100 * lef), kc * 2.5 * 16.6 / 24) for lef, kc in ((185, 1.25), (210, 1.0), (210, 1.25))]
+    return all(pres(v["E"], E) and pres(v["R"], R) for v, (E, R) in zip(vus, attendu)), [(v["E"], v["R"], v["l_ef"], v["kc90"]) for v in vus]
+
+
+def b06_sans_classe():
+    """Un matériau dont le module ne connaît pas la classe (OSB, « Autre ») : la filière reste à 63 % en flexion, le cas dit « À vérifier »
+    et nomme ce qui manque, à l'écran et dans la note ; un acier n'a pas ces lignes."""
+    e, p = filiere_c24("Autre"), "écrasement et cisaillement non vérifiés, matériau sans classe de résistance connue"
+    s, p1 = W.resultat(e), pages(e)[0]
+    acier = lignes_de(filiere_c24("S235", "0"), "filiere")
+    partage = [sum(m in x for x in (OP.ACIERS_MATERIAU, tuple(BIB.CLASSES_BOIS), RB.SANS_CLASSE)) for m in OP.MATERIAUX]
+    return (s["resume"]["statut"] == "À vérifier" and f"À vérifier — F1 · Répartiteur bois : {p}." in lu(s["resultat"]) and "À VÉRIFIER" in p1
+            and p in p1 and calc(filiere_c24("OSB"))["a_verifier"] and list(acier) == [""] and partage == [1] * len(OP.MATERIAUX),
+            (s["resume"], partage, list(acier)))
+
+
+def b06_relation(n=120):
+    """Sur ``n`` filières tirées (C24, azobé ; en travers et dans le sens porteur) : jamais une flexion seule, et les deux taux refaits sans
+    lire le moteur — V par l'équilibre de la partie de filière à gauche de chaque section, au millimètre, hors de la zone à moins de
+    h du bord de la semelle, les réactions du plancher étalées sur leur emprise."""
+    rnd, ko, vus = random.Random(6), [], [0, 0]
+    fr = lambda x: str(round(x, 2)).replace(".", ",")  # noqa: E731
+    for _ in range(n):
+        mat, (b, h), f = rnd.choice(["Bois C24", "Azobé"]), rnd.choice([(75, 225), (100, 200), (100, 300), (150, 150), (200, 200)]), rnd.choice([0.4, 0.55, 0.69])
+        fmk, fvk, fck, kc = BOIS_CLASSE[mat]
+        P, sem, travers, lon = rnd.choice([10, 25, 40, 60]), rnd.choice([150, 200, 300]), rnd.random() < 0.8, rnd.choice([2.4, 3.6])
+        s = rnd.uniform(0.2, lon - 0.2)                               # l'abscisse de la charge le long de la filière
+        x, y = (3.0, 1.2 + s) if travers else (1.2 + s, 4.2)
+        e = note(*fiche("filiere", mat, fr(f * fmk), str(b), str(h), E="11000"), *hourdis("6", "SP 400-7"), *etancon(str(P), fr(x), fr(y), str(sem)),
+                 *pose(fr(lon), "3" if travers else fr(1.2 + lon / 2), fr(1.2 + lon / 2) if travers else "4,2"),
+                 *([] if travers else [(["filieres", 0, "orientation"], "x")]))
+        r, li = calc(e), lignes_de(e, "filiere")
+        if r["statut"] == "refus" or not {"écrasement", "cisaillement"} <= set(li):
+            ko.append((mat, b, h, r.get("message"), list(li)))
+            continue
+        k = min(float(fr(f * fmk).replace(",", ".")) / fmk, 0.9 / 1.3)
+        s = float(fr(y if travers else x).replace(",", ".")) - 1.2     # (la charge telle que saisie, au centimètre)
+        c0, c1 = max(s - sem / 2e3, 0), min(s + sem / 2e3, lon)
+        lef = (c1 - c0) * 1e3 + min(30, c0 * 1e3) + min(30, (lon - c1) * 1e3)
+        ecr = 1.5 * P * 1e3 / (min(b, sem) * lef) / (kc * k * fck)
+        part = lambda t, a, c: min(max((t - a) / (c - a), 0), 1)  # noqa: E731
+        cle = ("y", "b") if travers else ("x", "a")
+        reac = [(p[cle[0]] - p[cle[1]] / 2 - 1.2, p[cle[0]] + p[cle[1]] / 2 - 1.2, p["P"]) for p in r["patches"]]
+        soul = abs(sum(R for _, _, R in reac) - P) > 1e-6            # (un élément soulevé : le modèle le dit, l'équilibre n'est plus celui-là)
+        V = max((abs(sum(R * part(t, a, c) for a, c, R in reac) - P * part(t, c0, c1)) for t in [j * 1e-3 for j in range(int(lon * 1e3) + 1)]
+                 if t < c0 - h / 1e3 or t > c1 + h / 1e3), default=0.0)
+        cis = 1.5 * 1.5 * V * 1e3 / (0.67 * b * h) / (k * fvk)
+        vus[0], vus[1] = vus[0] + (ecr > 1), vus[1] + (cis > 1)
+        if not pres(li["écrasement"]["taux"], ecr) or (not soul and not pres(li["cisaillement"]["taux"], cis, 6e-3)):
+            ko.append((mat, b, h, P, sem, round(s, 3), lon, travers, li["écrasement"]["taux"], ecr, li["cisaillement"]["taux"], cis))
+    return not ko and min(vus) >= 5, (vus, len(ko), ko[:3])
+
+
+essai("06 · filière C24 100 × 300, 80 kN sur 150 × 150 : avant « Conforme · 63 % », la flexion seule → après écrasement 264 %, cisaillement 89 %, non "
+      "conforme ; l'écran, la fenêtre de calcul et la note", b06_filiere)
+essai("06 · plateau C24 600 × 600 × 75, 60 kN : avant « Conforme · 30 % » → après écrasement 132 %, non conforme, et dans le sélecteur", b06_plateau)
+essai("06 · la longueur de contact au bout d'une filière et entre deux charges voisines, k_c,90 = 1 sous 2·h d'espace", b06_contacts)
+essai("06 · une filière d'un matériau sans classe (OSB, Autre) : « À vérifier », jamais « Conforme » ; chaque matériau du menu a sa règle", b06_sans_classe)
+essai("06 · 120 filières en bois tirées : jamais une flexion seule ; écrasement et cisaillement refaits par l'équilibre, au millimètre", b06_relation)
+
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

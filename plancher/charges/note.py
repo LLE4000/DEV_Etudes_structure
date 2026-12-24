@@ -258,7 +258,7 @@ def _grouper(verifs: List[Dict]) -> List:
                     break
             if "→" in ref:
                 ref = ref.split("→")[0]
-            cle = (v["famille"], tete, ref)
+            cle = (v["famille"], tete, ref, v.get("critere"))
             nom_groupe = f"{tete} sous {ref}"
         else:
             # sans « sous », chaque ligne est une vérification distincte (flexion d'une filière ET son
@@ -376,7 +376,7 @@ class Note:
             d.t(x, y, t1, "Carlito-Bold", 8.6, col)
             x += d.w(t1, "Carlito-Bold", 8.6) + 5
             g = res.get("gouverne")
-            t2 = f"— gouverne : {g['famille']} · {ME.a_la_francaise(g['objet'])}" if g else "— aucune charge"
+            t2 = f"— gouverne : {g['famille']} · {ME.nom_ligne(g)}" if g else "— aucune charge"
             pieces = []
             for fam, lab in FAMILLES:
                 if fam in C.taux_familles:
@@ -528,7 +528,7 @@ class Note:
             else:
                 der = ("st", {"info": "info", "non_verifie": "non vérifié"}.get(v["statut"], v["statut"]),
                        "mut" if v["statut"] == "info" else "att")
-            objet = ME.a_la_francaise(v["objet"]) + (" (la pire)" if n > 1 else "")
+            objet = ME.nom_ligne(v) + (" (la pire)" if n > 1 else "")
             rows.append([("ref", fam), ("lab", objet), ("num", e_), ("num", r_), der])
         if not rows:
             rows = [[("ref", "—"), ("ref", "aucune ligne"), ("ref", ""), ("ref", ""), ("ref", "")]]
@@ -545,7 +545,7 @@ class Note:
             txt = res["message"]
         elif res.get("gouverne"):
             g = res["gouverne"]
-            txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.a_la_francaise(g['objet'])}. "
+            txt = (f"Taux maximal {_pct(res['taux_max'])} en {g['famille']} sur {ME.nom_ligne(g)}. "
                    + ("Le plancher ne porte pas les charges posées en l'état : répartiteur, filière, déplacement de l'engin ou "
                       "réduction de charge à étudier." if res["statut"] == "nok" else
                       "À vérifier avant de conclure — " + " ".join(ME.a_la_francaise(x) for x in OP.a_verifier(res)) if res.get("a_verifier") else
@@ -656,7 +656,8 @@ class Methode:
             f_ = dd.get("f")
             self.paragraphe(d, fr, f"Filière {f['id']} : {f['nom']} ({desc}), E {EC.saisie(dd.get('E', 0))} MPa, "
                                    f"f {_valeur_unite(f_, 'MPa', lambda v: _val(v, True))}, "
-                                   f"{EC.saisie(f['longueur'], 2)} m — source : {_src(dd.get('source'))}.")
+                                   + (f"{dd['materiau']}, " if dd.get("origine") == "fiche" and dd.get("materiau") else "")
+                                   + f"{EC.saisie(f['longueur'], 2)} m — source : {_src(dd.get('source'))}.")
 
     def balayage(self, d, fr):
         C = self.C

@@ -121,7 +121,7 @@ def plateaux(extra: Optional[List[Dict]] = None) -> Dict[str, Plateau]:
     out = {}
     for d in _lire("plateaux.json") + list(extra or []):
         out[d["nom"]] = Plateau(d["nom"], d.get("f"), d["t"], d["A"], d["Bp"], bool(d.get("rigide_declare", False)),
-                                d.get("p_adm_declare"), 0.0, 0.0, d.get("source", ""), d.get("masse", 0.0))
+                                d.get("p_adm_declare"), 0.0, 0.0, d.get("source", ""), d.get("masse", 0.0), d.get("materiau") or "")
     return out
 
 
@@ -129,6 +129,9 @@ def plateaux(extra: Optional[List[Dict]] = None) -> Dict[str, Plateau]:
 def aciers() -> Dict[str, Dict]:
     """Les nuances de la bibliothèque des aciers (leurs NOMS : f_y et f_u se lisent selon l'épaisseur, ``fy_piece``)."""
     return {a["n"]: a for a in _lire_racine(os.path.join("acier", "donnees", "bibliotheques.json"))["aciers"]}
+
+
+CLASSES_BOIS = {"Bois C24": "C24", "Azobé": "D70"}    # les bois du menu et leur classe (EN 338:2016)
 
 
 def paroi_profil(p: Dict) -> float:

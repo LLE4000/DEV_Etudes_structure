@@ -283,7 +283,7 @@ def vue_detail(res: Dict, typ: str, nature: str = "service") -> str:
         lignes = ""
         for v in vs:
             u = f' {v["unite"]}' if v.get("unite") and v["E"] is not None else ""
-            lignes += (f'<tr><td class="nm">{C.esc(_fr_txt(v["objet"]))}</td><td class="n">{_val(v["E"])}{C.esc(u)}</td><td class="n">{_val(v["R"], v.get("R_saisie", False))}{C.esc(u) if v["R"] is not None else ""}</td>'
+            lignes += (f'<tr><td class="nm">{C.esc(MET.nom_ligne(v))}</td><td class="n">{_val(v["E"])}{C.esc(u)}</td><td class="n">{_val(v["R"], v.get("R_saisie", False))}{C.esc(u) if v["R"] is not None else ""}</td>'
                        f'<td class="n">{_puce(v["taux"], v["statut"])}</td></tr>')
         out += (f'<table class="vtab chp-tab"><thead><tr><th>Objet</th><th class="n">E (effet)</th><th class="n">R (résistance)</th>'
                 f'<th class="n">η</th></tr></thead><tbody>{lignes}</tbody></table>')

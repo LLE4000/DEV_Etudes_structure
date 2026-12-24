@@ -24,6 +24,7 @@ from acier.formats import F, nb
 from . import diffusion as DF
 from . import ecriture as EC
 from . import repartiteurs as RP
+from . import repartiteurs_bois as RB
 from . import resistances as RS
 from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
                      Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD)
@@ -92,6 +93,16 @@ def _dans_le_plancher(e: Empreinte, plancher) -> None:
         raise Refus(f"Charge « {e.ref} » hors du plancher (x = {F(e.x, 2)} m, y = {F(e.y, 2)} m).")
 
 
+def _verifs_bois(famille: str, objet: str, lignes: List[Dict], p: Parametres) -> List[Dict]:
+    """Les vérifications propres au bois d'un répartiteur (``repartiteurs_bois`` : écrasement, cisaillement), chacune sous son
+    ``critere`` ; sans taux, la ligne dit ce qui n'est pas vérifié."""
+    out = []
+    for li in lignes:
+        E, R = li["E"], li["R"]
+        out.append(_verif(famille, objet, E, R, E / R if R else None, p=p, unite="N/mm²", **{k: v for k, v in li.items() if k not in ("E", "R")}))
+    return out
+
+
 # ---------------------------------------------------------------- régime 1 : plateaux
 def _appliquer_plateau(e: Empreinte, pl: Plateau, p: Parametres) -> Tuple[Dict, List[Dict]]:
     """L'empreinte élargie à l'aire efficace du plateau, et les vérifications
@@ -133,6 +144,7 @@ def _appliquer_plateau(e: Empreinte, pl: Plateau, p: Parametres) -> Tuple[Dict, 
         verifs.append(_verif("plateau", f"{pl.nom} sous {e.ref}", ae["c"], ae["c_max"],
                              None, methode, p, statut=INFO, unite="mm", part_efficace=ae["part_efficace"],
                              complet=ae["complet"], a_eff=a_eff, b_eff=b_eff, pression=pres))
+        verifs.extend(_verifs_bois("plateau", f"{pl.nom} sous {e.ref}", RB.ecrasement_plateau(pl, a_mm, b_mm, e.P_dyn, p.gamma_Q), p))
     patch = {"ref": e.ref, "x": e.x, "y": e.y, "a": a_eff / 1e3, "b": b_eff / 1e3,
              "P": e.P_dyn, "P_service": e.P, "phi": e.phi, "via": "plateau", "repartiteur": pl.nom,
              "pression": pres, "complet": detail["complet"], "origine": e.origine}
@@ -568,7 +580,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
         for fil, portees in par_filiere.values():
             pts, vs, info = _appliquer_filiere(fil, portees, plancher, p)
             patches.extend(pts)
-            verifs.extend(vs)
+            verifs.extend(vs + _verifs_bois("filiere", fil.nom, RB.filiere(fil, portees, pts, p.gamma_Q), p))
             filieres.append(info)
         for pt in patches:
             if not _sur_le_plancher(pt["x"], pt["y"], plancher):
@@ -609,7 +621,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
     if a_verifier and statut == OK:
         statut = ATTENTION
     return {"statut": statut, "message": "", "taux_max": pire["taux"] if pire else 0.0,
-            "gouverne": {k: pire[k] for k in ("famille", "objet", "taux")} if pire else None,
+            "gouverne": {k: pire[k] for k in ("famille", "objet", "taux", "critere") if k in pire} if pire else None,
             "elements": elements, "verifications": verifs, "patches": patches, "filieres": filieres,
             "hypotheses": _hypotheses(plancher, p), "non_verifies": [v for v in verifs if v["statut"] == NON_VERIFIE],
             "a_verifier": a_verifier}
