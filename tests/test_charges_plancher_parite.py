@@ -429,7 +429,7 @@ def repr_fmt(x, nd=2):
     return repr(float(x))
 
 
-# ÉCART NOMMÉ (24/12/2026, constats 04 et 05 du recalcul ; docs/plancher/CHARGES_PLANCHER.md § 13) : la phrase des positions
+# ÉCART NOMMÉ (24/12/2026, constats 04 et 05 du recalcul ; docs/plancher/CHARGES_PLANCHER.md § 14) : la phrase des positions
 # admissibles. L'écran d'origine, qui n'est pas modifié, écrit le minimum et le maximum des positions d'un seul tenant — le milieu de la
 # portée, où l'engin ne passe pas, y est dit admissible — et « Aucune position admissible le long de la portée… » sans dire qu'un
 # répartiteur est exigé partout ; le site écrit chaque zone et le dit. Une seule zone, ou aucune pour une autre raison : le même texte.

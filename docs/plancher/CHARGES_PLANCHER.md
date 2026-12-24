@@ -66,8 +66,9 @@ linéaires et surfaciques discrétisées (pas 0,25 / 0,30 m) ; gabarits d'engin 
 Un gabarit sans charge par appui est un refus (P-13).
 
 **Répartiteurs.** Plateau : aire efficace (a + 2c)(b + 2c), c = t·√(f/(3·p_Ed)) itéré avec la pression
-ELU p_Ed = γQ·P / aire (vérification plastique de l'acier), c plafonné par le bord du plateau ; plaque
-déclarée rigide : plaque entière, pression de service comparée à la valeur publiée. Un plateau **décalé** (Δx, Δy)
+ELU p_Ed = γQ·P / aire (vérification plastique de l'acier), c plafonné par le bord du plateau, et par l'épaisseur
+pour un bois massif (§ 14) ; plaque déclarée rigide : plaque entière, pression de service comparée à la valeur publiée, « à
+vérifier » sans elle (§ 14) ; en bois, écrasement et cisaillement en plus (§ 14). Un plateau **décalé** (Δx, Δy)
 ne déplace pas la charge : la résultante reste sous la semelle et l'aire efficace est centrée sur elle, dans la partie
 du plateau symétrique autour d'elle, (A − 2|Δx|) × (B − 2|Δy|) ; une semelle qui sort du plateau est un refus (audit du
 28/11/2026, F2 et PL-E02). Filière en travers :
@@ -75,8 +76,8 @@ poutre d'Euler libre sur un ressort par élément croisé, k = 3·E·I·L/(a²(L
 filière (L : portée de calcul) ; réactions = charges des éléments ; flexion de la filière à l'ELU, γQ·M ≤ W·fy/γM0 ; un
 ressort qui tire est signalé. Filière dans le sens porteur : charge linéaire uniforme (hypothèse
 rigide), aucune répartition entre éléments. Une charge n'est répartie par une filière que si elle est **sur** elle
-(en travers : |x − x_fil| ≤ (b_semelle + a)/2 ; dans le sens porteur : x sur sa longueur, |y − y_fil| ≤ (b_semelle + b)/2),
-sinon refus « hors de la filière » (audit du 28/11/2026, F1) ; au balayage, une filière qui ne porte que des appuis de
+(l'AXE de la charge sur le profilé, depuis le 24/12/2026, § 14 — en travers : |x − x_fil| ≤ b_semelle/2 ; dans le sens porteur : x sur sa
+longueur, |y − y_fil| ≤ b_semelle/2), sinon refus « hors de la filière » (audit du 28/11/2026, F1) ; au balayage, une filière qui ne porte que des appuis de
 l'engin le suit (PL-E04).
 
 **Hourdis.** Par élément : règle du levier (part proportionnelle au recouvrement de l'empreinte),
@@ -227,6 +228,9 @@ de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnem
   gardée depuis l'onglet Plancher et réappliquée), onglet Méthode (sections, bibliothèque,
   identification), bouton « 📄 Note » (PDF de deux pages produit, bouton de téléchargement,
   identification portée), étanchéité des clés.
+- `test_recalcul_plancher_ecran.py` (45, second audit, 24/12/2026) : une section par constat du § 14 — l'état du constat refait à la
+  main, des états tirés au sort, ce que l'écran, la fenêtre de calcul et la note en disent ; chaque contrôle rougit quand on
+  retire sa correction.
 - `tools/captures_plancher.js` : captures et mesures aux quatre largeurs (états vide, engin,
   plateau, clic, glisser, coupe, balayage, methode, note) — aucun débordement, plan visible, calcul
   abouti, plateau hachuré, fenêtre ouverte au clic sur une semelle, position changée au glisser,
@@ -594,3 +598,83 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
   profilé (« HEB 140 ») sous une charge, « E1 · Grue araignée (…) » sur « P2 · 40 kN » — ; à l'étape 5, avec les dessins.
   Les trois autres registres sont vides : les « (P-n) » ne restent que dans l'état d'une note ENREGISTRÉE avant l'étape 4
   (le texte du gabarit y est recopié), que l'étape 5 migre.
+
+## 14 · Second audit du 23/12/2026 — états, positions admissibles, répartiteurs, saisies
+
+La suite du § 13 : ce que l'écran et la note DISENT du calcul, les répartiteurs, les saisies. Corrections du 24/12/2026, chacune
+tenue par une section de `tests/test_recalcul_plancher_ecran.py` (l'état du constat, son recalcul à la main dans la docstring, une
+relation balayée sur des états tirés au sort), qui rougit quand on retire la correction. Les états « avant → après » sont ceux des
+constats.
+
+**« À vérifier » : une ligne qui empêche de conclure.** Une vérification « non vérifiée » qui empêche de conclure porte `a_verifier` ;
+`verifier()` les rend dans `a_verifier` et le statut « ok » devient « attention ». L'écran et la note disent « À vérifier », jamais
+« Conforme », avec les objets et le motif écrits une fois (`operations.a_verifier`). Une valeur seulement à transcrire (P-4, P-11,
+P-15) garde « Conforme » et sa ligne.
+
+**BOIS-05 et BOIS-04 · Les positions admissibles d'un engin.** Une position est admissible quand le cas y est conforme, tout court : le
+balayage ne regardait que le taux, or « répartiteur exigé » n'en a pas. Les positions se rendent en ZONES d'un seul tenant
+(`verification.balayer`, `zones`), toutes écrites ; la phrase ne gardait que la première et la dernière. Le bandeau a la couleur de
+l'état de chaque position (vert, rouge, ocre pour « à vérifier ») ; la courbe du taux s'interrompt là où le moteur refuse. Quand c'est
+un répartiteur qui manque, la phrase le dit et le conseil n'envoie plus au balayage. Nacelle, 4 × 8 kN, SP 320-11, sans répartiteur :
+« de 0,85 à 6,35 m (56 positions sur 56) » → « Aucune position admissible : répartiteur exigé. » Étançon de 25 kN, SP 200-4X : « de 0,00 à
+7,20 m (22 sur 73) », 146 % au milieu → « de 0,00 à 1,00 m et de 6,20 à 7,20 m ». Nacelle sur tôles, SP 200-6X : « de 0,85 à 6,35 m » → « de
+0,85 à 1,15 m et de 6,05 à 6,35 m ». La dernière position (un pied sur l'appui B) n'est plus perdue par l'arrondi de la machine.
+
+**BOIS-14 · Le bloc « Appuis de E1 ».** Un appui se rattache à l'élément qui le porte par la règle du moteur
+(`operations.element_porteur`) ; au bord y = B, il n'en avait aucun. Le bloc a l'état de la pire vérification de ses appuis — les
+éléments qu'il charge, l'effet local, son plateau ou sa filière —, et non du seul taux de flexion. MRT 2150, deux pieds en y = B :
+« — » et « Conforme · 37 % » → « porté par H8 » et 94 %. Nacelle sans répartiteur, SP 320-11 : « Conforme · 29 % » → « Non conforme · 29 % »,
+« répartiteur exigé » dans la ligne.
+
+**BOIS-06 · Un répartiteur en bois : l'écrasement et le cisaillement (EN 1995-1-1 §6.1.5 et §6.1.7, EN 338).** La flexion seule était
+vérifiée. `repartiteurs_bois.py` ajoute, à l'ELU : l'écrasement sous la semelle, γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, l_ef = a + 30 mm de
+chaque côté (au plus le débord, a, et la moitié de l'espace jusqu'à la charge voisine) ; le cisaillement d'une filière,
+1,5·γQ·V/(k_cr·b·h) ≤ f_v,d, V lu à h du bord de la semelle. **k_c,90 = 1,25** pour un résineux massif : la pièce est posée sur le plancher,
+un appui continu (§6.1.5(3)) ; le 1,5 du §6.1.5(4) vaut pour des appuis discrets, à 2h au moins de la charge. 1,0 pour l'azobé, et quand deux
+charges sont à moins de 2h. f_c,90,k et f_v,k sont ceux de la classe (`bois/poutre/donnees.py`), réduits comme la résistance f de la fiche
+l'est de f_m,k, au plus 0,90/1,30. OSB et « Autre » : une filière rectangulaire est « À vérifier ». Un profilé d'acier ne change pas.
+C24 100 × 300, L 2,4 m, 80 kN, semelle 150 : « Conforme · 63 % » → écrasement 264 %, cisaillement 89 %. Plateau C24 600 × 600 × 75, 60 kN :
+« Conforme · 30 % » → 132 %.
+
+**BOIS-09 · Une plaque « déclarée rigide » se prend avec la pression que son fournisseur publie (étude § 5.1).** Sans elle, la plaque
+livrée comptait entière sans un mot. Elle est maintenant « À vérifier », la plaque nommée, et n'est pas un répartiteur efficace d'un
+hourdis (P-5). La fiche a deux champs de plus : « déclarée rigide » et la pression admissible, en N/mm². Dalle, 40 kN : « Conforme · 94 % »
+→ « À vérifier · 94 % » ; SPZ 500, 150 kN : « Conforme · 36 % » → « Non conforme, répartiteur exigé » ; avec 0,10 N/mm² saisis, 150 %, avec 0,20,
+75 %.
+
+**BOIS-13 · L'axe d'une charge doit être sur le profilé d'une filière.** La condition du 28/11/2026 (F1) admettait une semelle qui touche
+encore la filière, son axe dehors : la filière verserait. En travers |x − x_fil| ≤ b_semelle/2 ; dans le sens porteur |y − y_fil| ≤
+b_semelle/2 et x entre les deux bouts. Étançon de 53 kN poussé de 0,22 m hors de l'axe d'une HEB 140 : « Conforme, attention · 99 % », le
+taux figé depuis l'axe → refus dès 0,07 m.
+
+**BOIS-15 · L'effet d'une ligne est l'effort de calcul.** Le taux d'une filière et d'un joint comptait γQ, l'effet imprimé non : la note
+écrivait « 10,7 kN·m · 50,7 kN·m · 32 % ». Pour toute ligne chiffrée, taux = E/R ; la valeur de service reste dans `E_service`. La note :
+« 16,0 · 50,7 · 32 % » ; un joint : « 11,5 · 20,0 · 86 % » → « 17,3 · 20,0 · 86 % ». Aucun taux ne change ; dans `tests/ref_chp.json`, E de trois
+filières et de 26 joints (× 1,5), et leur E_service.
+
+**BOIS-16 · Deux pièces ne tiennent pas à la même place.** La proposition posait une filière par appui, sans regarder les autres. Les
+appuis de même x dont les filières se toucheraient sont réunis sous une seule (`dimensionner_filiere`, `reunir`), et deux filières, deux
+plateaux, ou l'un et l'autre dont les emprises se recouvrent de plus d'un millimètre donnent un avis nommé, à l'écran et dans la note
+(`etat.avis_recouvrement`) ; le calcul de chacune ne change pas. Engin de quatre roues de 80 kN, SPN 200-4-6x : deux IPE 450 de 4,80 m superposées sur
+2,85 m → une IPE 500 de 6,00 m sous les deux roues de chaque essieu, 96 %.
+
+**BOIS-17 · Trois saisies ont leur borne.** φ d'une fiche d'engin : au moins 1, il amplifie la charge (EN 1991-1-1 §6.3.2.3) ; k du Heft 240 :
+au plus 2,5, celui d'une poutre sur deux appuis ; part du tranchant : au moins celle de l'élément chargé dans l'annexe C, 0,5 sans parts.
+Le motif est dans le message. φ = 0,1 comptait 4 kN par roue de 40 ; k = 25 (la virgule oubliée) faisait passer 85 % à 59 % ; une part de 0,
+132 % à 79 %.
+
+**BOIS-19 · Les bornes de la saisie se lisent aussi à l'ouverture d'une note.** Une seule lecture des bornes (`_hors_borne`,
+`_coherence`), pour la saisie et pour une note ouverte (`hors_bornes`) : la note s'ouvre, l'erreur en rouge, sans aucun taux ni note PDF
+jusqu'à la correction ; une longueur fausse ne se dessine pas. Les bornes hautes qui protègent le navigateur refusent le fichier, comme
+avant. Un fichier avec γQ = 0,5 : « Conforme · 67 % » au lieu de 125 % ; d = 0,35 sous h = 0,20 : 68 % au lieu de 146 %.
+
+**BOIS-18 · Un plateau en bois massif n'étale la charge que de son épaisseur.** c = t·√(f/(3·p_Ed)) est la règle de l'acier, égal dans les
+deux sens. Le C24 et l'azobé ne portent presque pas en travers du fil, et le sens du fil n'est pas saisi : c ≤ t dans les deux sens (45° dans
+l'épaisseur). Un plateau que cette borne empêche de travailler entier n'est pas un répartiteur efficace d'un hourdis, comme une tôle trop
+mince. Azobé 800 × 800 × 80, semelle 300, 30 kN : aire comptée 800 × 800 → 460 × 460 mm, « Conforme · 88 % » → 118 %. L'OSB, « Autre » et
+l'acier ne changent pas, ni un madrier de 600 × 250 × 75 sous une semelle de 100 mm et plus.
+
+**BOIS-10 · Le conseil d'un cas non conforme nomme une action possible.** Une file d'étais sur un hourdis du catalogue reste « Non
+conforme, répartiteur exigé » (P-5) ; comme rien ne se pose sous une file, le conseil dit de décrire chaque étai comme un étançon, ou de
+saisir p_adm de la membrure. Un cas sans appui ne se voit plus proposer « une filière sous les appuis en défaut ». **À trancher par le bureau** :
+saisir l'entraxe et la semelle des étais d'une file (chaque étai deviendrait un appui qui accepte un plateau).

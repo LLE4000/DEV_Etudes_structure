@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Un répartiteur en BOIS : ce que sa flexion ne dit pas (24/12/2026 ; docs/plancher/CHARGES_PLANCHER.md § 13, BOIS-06).
+"""Un répartiteur en BOIS : ce que sa flexion ne dit pas (24/12/2026 ; docs/plancher/CHARGES_PLANCHER.md § 14, BOIS-06).
 
 - l'ÉCRASEMENT sous la semelle, une compression perpendiculaire au fil (EN 1995-1-1 §6.1.5) : σ_c,90,d = F_d/(b·l_ef) ≤
   k_c,90·f_c,90,d. La longueur de contact le long du fil est augmentée de 30 mm de chaque côté, sans dépasser le débord libre, la

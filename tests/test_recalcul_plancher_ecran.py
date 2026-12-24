@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Charges sur plancher — les états, les positions admissibles, les répartiteurs et les saisies : corrections du recalcul du
-24/12/2026 (docs/plancher/CHARGES_PLANCHER.md § 13).
+24/12/2026 (docs/plancher/CHARGES_PLANCHER.md § 14).
 
 Une section par constat. Chaque contrôle écrit dans son intitulé l'ANCIEN et le NOUVEAU résultat, sur l'état du constat ; la
 section balaie ensuite la RELATION générale sur plusieurs états, et chacune ROUGIT si l'on retire la correction (mutations jouées
