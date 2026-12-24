@@ -155,6 +155,7 @@ def compute(u0=None, materiau=None):
     bo = find(DB["boulons"], R.boulon)
     R.d_b = bo["d"]
     boulons = (["boltsS"] if R.bolt_S else []) + (["boltsP"] if R.bolt_P else [])
+    juge = bool(boulons) or not cor             # sans boulon, rien ne juge leurs saisies (le corrigé de référence, si)
     if cor:                                     # C8 — d0, et ce que son jeu change à Fv,Rd et Fb,Rd (24/12/2026)
         TR.poser(R, u, bo, DB["boulons"], bool(boulons))
     else:                                       # le corrigé de référence : le mot choisi, sans le jeu
@@ -314,7 +315,7 @@ def compute(u0=None, materiau=None):
         dict(id="one_bolt", c=R.bolt_S and R.n_S == 1, b=1,
              m="Configuration impossible : un seul boulon côté poutre secondaire ne peut pas reprendre le moment d'excentricité VEd·z.",
              f=["n1S_u", "n2S_u"], d=[], e=["boltsS"], w="n1 × n2 = 1 boulon : ajouter au moins une rangée ou une file."),
-        dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0, b=1,
+        dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0 and juge, b=1,
              m="Trou surdimensionné : saisir le diamètre d0.", f=["trou", "d0_u"], d=[], e=[], w=""),
         dict(id="MEd", c=Mabs != 0, b=0,
              m="MEd ≠ 0 : l'assemblage reste modélisé comme articulé ; MEd est traité comme moment parasite (groupe S : ajouté à VEd·z ; groupe P : traction élastique). Un moment significatif sort du domaine de la méthode.",
@@ -329,14 +330,14 @@ def compute(u0=None, materiau=None):
         dict(id="soude2", c=not R.bolt_P and not R.bolt_S, b=0,
              m="Cornières soudées des deux côtés : capacité de rotation réduite, à justifier vis-à-vis de l'hypothèse d'articulation (EN 1993-1-8 §5.2).",
              f=["fix_P", "fix_S"], d=[], e=[], w=""),
-        dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800, b=1,
+        dict(id="cat_cl", c=u.cat != "A" and R.f_ub < 800 and juge, b=1,
              m="Catégorie B ou C : boulons précontraints de classe 8.8 ou 10.9 requis (EN 1993-1-8 §3.4.1).",
              f=["cat", "classe"], d=[], e=[], w=""),
     ]
     if cor:
         AL += [
             *TR.alertes(R, bo, boulons),
-            *FR.alertes(u),
+            *(FR.alertes(u) if boulons else []),
             dict(id="V_inv", c=v_inverse, b=0,
                  m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
                  f=["V_Ed"], d=[], e=[], w=""),

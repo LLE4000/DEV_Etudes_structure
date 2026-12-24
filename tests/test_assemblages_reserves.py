@@ -207,6 +207,61 @@ for cle, n1 in (("platine_about", 1.0), ("platine_about_poteau", 1.0)):         
 chk(f"relation générale : la note demande deux rondelles dans son calcul si et seulement si son cartouche en commande deux "
     f"({vus[1]} notes avec la règle, {vus[0]} sans)", not fautes and min(vus) >= 4, (vus, fautes[:4]))
 
+# ================================================================================================ 3 · les cornières toutes soudées
+print("=== 3. Cornières soudées des deux côtés : aucun boulon, rien ne juge ce qui les décrirait ===")
+S = "Soudée"
+CORNIERES = ("doubles_cornieres", "doubles_cornieres_poteau")
+
+
+def vue(e):
+    """Ce qu'une attache dit : son statut, ses refus, ses avis, ses taux."""
+    b = bilan(e)
+    R = b["R"]
+    return b["statut"], b["refus"], None if R is None else (R.statut, sorted(a.id for a in R.alerts), {c.key: c.eta for c in R.checks if c.active})
+
+
+fautes, essais = [], 0
+for cle in CORNIERES:
+    E_ = A.CONFIGS[cle].E
+    ref = vue(etat(cle, fix_P=S, fix_S=S, V_Ed=60.0))
+    if ref[0] != "À vérifier" or "cornières soudées des deux côtés" not in ref[2][0]:
+        fautes.append((cle, ref[:2]))
+    champs = [f for g in E_.GROUPES if g["t"] == "Boulons" for f in g["f"]]
+    for f in champs:
+        for x in (f["o"] if f["t"] == "s" else (0.0, 0.6, 1.5, 18.0, 30.0, -5.0, float("nan"))):
+            e = etat(cle, fix_P=S, fix_S=S, V_Ed=60.0, **{f["k"]: x})
+            essais += 1
+            if vue(e) != ref or f'data-chemin="v/{f["k"]}"' in A.resultat(e)["donnees"]:
+                fautes.append((cle, f["k"], x, vue(e)[:2]))
+    e = etat(cle, fix_P=S, fix_S=S, V_Ed=60.0, boulon_u="M20", d0_u=18.0, cat="C", mu_s=0.6, classe="4.6", trou="Surdimensionné")
+    t = note(e)                                                           # (la note partait refusée : un d0 que l'écran ne montre pas)
+    if colle("Cornières soudées") not in t or colle("trous Ø") in t or colle("par boulon") in t or colle("μ au-dessus") in t:
+        fautes.append((cle, "note", colle("trous Ø") in t))
+chk(f"aucune saisie de boulon n'y change rien : ni statut, ni taux, ni avis, ni refus, et l'écran n'en montre aucune ({essais} valeurs, deux "
+    f"attaches) ; la note se fait et ne décrit aucun boulon", not fautes and essais >= 80, (essais, fautes[:3]))
+fautes = []
+for cle in CORNIERES:
+    for v in ({"fix_P": S}, {"fix_S": S}, {}):                            # un groupe boulonné suffit : ses saisies sont jugées
+        for k, x, dit in (("d0_u", 18.0, "refus"), ("mu_s", 0.6, "mu_haut"), ("classe", "4.6", "cat_cl"), ("trou", "Surdimensionné", "d0_manq")):
+            s = vue(etat(cle, **dict(v, V_Ed=60.0, **dict({"cat": "C"} if k in ("mu_s", "classe") else {}, **{k: x}))))
+            if (k not in dict(s[1])) if dit == "refus" else (dit not in s[2][1]):
+                fautes.append((cle, v, k, s[:2]))
+chk("un seul groupe boulonné : son trou, sa classe, μ sont jugés comme avant", not fautes, fautes[:3])
+fautes, vus = [], 0
+for cle in SIX:
+    variantes = [{}, {"cat": "B"}] + ([{"fix_P": S}, {"fix_S": S}, {"fix_P": S, "fix_S": S}] if cle in CORNIERES else [])
+    variantes += [{"appui": A.CONFIGS[cle].E.APPUI_AME}] if "poteau" in cle else []
+    for v in variantes:
+        for k, f in A.CONFIGS[cle].E.CHAMPS.items():
+            if f["t"] == "n":
+                for x in (-5.0, float("nan")):
+                    e = etat(cle, **dict(v, **{k: x}))
+                    refus = [q for q, _m in A.saisies_refusees(A.CONFIGS[cle], e["assemblages"][0]["values"])]
+                    vus += len(refus)
+                    fautes += [(cle, v, q, x) for q in refus if f'data-chemin="v/{q}"' not in A.arbre(e, None)]
+chk(f"relation générale, six attaches : un champ refusé à l'ouverture d'une note est toujours un champ que l'écran montre ({vus} refus)",
+    not fautes and vus >= 300, (vus, fautes[:4]))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:400])

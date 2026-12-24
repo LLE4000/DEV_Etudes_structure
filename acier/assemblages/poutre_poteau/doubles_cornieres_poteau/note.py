@@ -49,12 +49,17 @@ def lignes_entete(R):
           + "    |    Poutre portée " + _prof(R, "S") + " " + u.nu_S + (" · grugée" if grugee else "")
           + (" · semelles recoupées" if R.ame and N(u.rec_S) > 0 else "")
           + "    |    Cornières 2 × " + ecrite(R.corn_txt) + " " + u.nu_C + " · hc " + nb(R.L_C))
-    l2 = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
-          + (" surdim." if R.k_trou != 1 else "")
-          + "    |    Groupe S " + js_str(R.n1_S) + " × " + js_str(R.n2_S) + " (2 plans) · "
-          + str(u.fix_S).lower()
-          + "    |    Groupe P " + js_str(R.n1_P) + " × " + js_str(R.n2_P) + " par cornière · "
-          + str(u.fix_P).lower() + " · p3 " + F(R.p_3, 1))
+    # une aile soudée n'a pas de boulons : sa gorge (24/12/2026 — « Boulons M20 … Groupe S 4 × 1 · soudée » les décrivait
+    # encore ; les mots des cornières poutre–poutre)
+    if R.bolt_S or R.bolt_P:
+        b = ("Boulons " + R.boulon + " " + u.classe + " cat. " + u.cat + " · trous Ø" + ES.saisie(R.d_0, 0)
+             + (" surdim." if R.k_trou != 1 else ""))
+    else:
+        b = "Cornières soudées"
+    l2 = (b + "    |    Groupe S " + (js_str(R.n1_S) + " × " + js_str(R.n2_S) + " (2 plans) · " + str(u.fix_S).lower() if R.bolt_S
+                                      else "soudé, a " + ES.saisie(N(u.a_S), 0))
+          + "    |    Groupe P " + (js_str(R.n1_P) + " × " + js_str(R.n2_P) + " par cornière · " + str(u.fix_P).lower() + " · p3 "
+                                    + F(R.p_3, 1) if R.bolt_P else "soudé, a " + ES.saisie(N(u.a_P), 0)))
     l3 = ("VEd " + ES.saisie(u.V_Ed, 1) + " kN    |    NEd " + ES.saisie(u.N_Ed, 1) + " kN"
           + ((" (" + str(u.nat_N) + ")") if u.N_Ed > 0 else "")
           + "    |    HEd " + ES.saisie(u.H_Ed, 1) + " kN    |    MEd " + ES.saisie(u.M_Ed, 2) + " kNm")

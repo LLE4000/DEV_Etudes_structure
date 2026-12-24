@@ -1074,7 +1074,8 @@ chk("p₁ = 48,4 mm = 2,2·d₀ (conforme pour le moteur, à 10⁻¹⁴ près) :
     R.dist_ok and geo[0] != "r" and "101" not in geo[1], geo)
 
 # (e) le cadre Données des trois attaches poutre–poutre = les champs que l'écran Streamlit montre (champ_visible), ni
-# plus ni moins — les deux ailes des cornières soudées cachaient le bloc BOULONS, que le moteur lit encore
+# plus ni moins. (24/12/2026, le harnais SUIT : des cornières soudées des deux côtés n'ont plus de bloc BOULONS, à aucun
+# écran — le moteur ne juge plus des boulons qui n'existent pas, tests/test_assemblages_reserves.py §3)
 # (26/11/2026, le harnais SUIT : plus de plage de diamètres « Ø min – Ø max » dans les Options — la recherche parcourt
 #  tout le catalogue des boulons)
 REGLES_PREDIM = {"eta_c", "k_e1", "k_p1", "k_e2"}
@@ -1104,8 +1105,7 @@ rep = _calc_note("platine_beton", {"elems": [{"type": ELP.TYPES_ELEM[3], "b": -2
 chk("pied de poteau : une note relue dont un élément soudé a une dimension négative (Streamlit la garde) : « À corriger »",
     rep["ok"] and rep["resume"]["niveau"] == "c" and "Élément soudé 1 : b = −200 mm" in rep["resultat"], rep.get("resume"))
 chk("poutre–poutre : le cadre Données porte exactement les champs de l'écran Streamlit — sans la bascule « Mode », avec les "
-    "règles du prédimensionnement (10 variantes, dont les deux ailes soudées avec un trou surdimensionné : le champ Trou, qui "
-    "bloque le verdict, reste atteignable)", not ecarts_cd, ecarts_cd[:3])
+    "règles du prédimensionnement (10 variantes, dont les deux ailes soudées : aucun champ de boulon)", not ecarts_cd, ecarts_cd[:3])
 
 # =====================================================================================================================
 print("\n=== L'établi compact (la mise en forme des poutres, 12/11/2026) ===")

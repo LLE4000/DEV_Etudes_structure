@@ -90,6 +90,12 @@ def boulonne_P(u):
     return u.get("fix_P") == BOULONNEE
 
 
+def un_boulon(u):
+    """Un groupe de boulons au moins. Des cornières soudées des deux côtés n'en ont aucun : leurs champs de boulon ne se montrent
+    pas, et rien ne les juge — ni le moteur, ni la relecture d'une note (24/12/2026 : un d0 caché suspendait la vérification)."""
+    return boulonne_S(u) or boulonne_P(u)
+
+
 def perso_P(u):
     return u.get("prof_P") == PERSO
 
@@ -203,7 +209,7 @@ GROUPES = [
             _c("LC_u", "Longueur des cornières Lc (hauteur)", un="mm"),
             _c("z_C", "Dessus de la poutre secondaire → dessus des cornières zc", un="mm"),
             _c("nu_C", "Nuance d'acier", "s", ACIERS)]),
-    dict(t="Boulons",
+    dict(t="Boulons", si=un_boulon,
          f=[_c("boulon_u", "Diamètre", "s", BOULONS), _c("classe", "Classe", "s", CLASSES),
             _c("trou", "Type de trou", "s", ["Normal", "Surdimensionné"],
                h=TR.AIDE),

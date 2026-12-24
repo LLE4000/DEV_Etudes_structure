@@ -1111,10 +1111,11 @@ def section_options(cfg: Config, u: Dict, el: Dict, coefficients: Sequence = (),
 
 
 def d0_items(u: Dict) -> List:
-    """La case du trou imposé, puis d0 s'il est imposé (Streamlit : un champ vide = trou normal)."""
+    """La case du trou imposé, puis d0 s'il est imposé (Streamlit : un champ vide = trou normal) — un d0 que l'écran refuse
+    à l'ouverture d'une note (négatif, « NaN ») compris : il se corrige dans son champ."""
     if "d0_u" not in u:
         return []
-    oui = (u.get("d0_u") or 0) > 0
+    oui = bool(u.get("d0_u"))
     out = [("html", C.case(["d0_impose"], oui, "Trou de diamètre d<sub>0</sub> imposé (sinon trou normal, Tab. 3.3)"))]
     if oui:
         out.append("d0_u")
