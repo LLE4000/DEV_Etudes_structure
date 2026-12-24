@@ -636,6 +636,12 @@ chk("charge vers le haut : M_max et les forces de coin changent de signe ; plaqu
     (rn["M_max"], rt["M_max"]))
 chk("sur un bord encastré, pas de force de coin (M_xy y est nul) ; quatre bords encastrés : aucune",
     not calc("EEEE")["coins"] and [c["cotes"] for c in calc("EAEA")["coins"]] == [("xa", "yb")] and max(abs(calc("EEAA")["solution"].champ(0.0, y / 9.0)["Mxy"]) for y in range(10)) < 1e-9)
+jum = []
+for code, a, b in (("AAAA", 3.0, 1.0), ("EEEE", 2.0, 1.5), ("AAEE", 4.0, 1.2), ("AAEA", 4.0, 1.2), ("AAEL", 4.0, 1.2), ("AEEE", 1.0, 3.0), ("AAAL", 2.0, 0.4), ("ALAA", 1.0, 3.0)):
+    r = PL.calculer(a, b, B(code), 10.0, 33000.0, 0.2, 100.0)
+    jum += [(code, k, r[k]["x"], r[k]["y"]) for k in ("w_max", "Mx_max", "My_max", "Mxy_max", "M_max")
+            if (code[0] == code[1] and r[k]["x"] > a / 2 * (1 + 1e-9)) or (code[2] == code[3] and r[k]["y"] > b / 2 * (1 + 1e-9))]
+chk("plaque symétrique : de deux points jumeaux à égalité, chaque maximum nomme le plus à gauche, puis le plus bas (l'arrondi n'en décide pas)", not jum, jum[:4])
 # l'écriture FACTORISÉE du champ (Famille.derivees) contre la somme terme à terme des quatre fonctions de base (_base)
 ec = 0.0
 for code, a, b in (("AAAL", 2.0, 0.4), ("EEEE", 1.5, 1.0), ("EEEE", 10.0, 1.0), ("ELAA", 1.0, 6.0)):

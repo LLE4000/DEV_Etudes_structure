@@ -565,7 +565,9 @@ avaient le bon M_max, mais ni M_xy, ni la force des coins, ni von Mises.
   côté sûr quand les deux termes sont de signes contraires) — pas M_max, qui n'est dans aucune des deux directions des barres ;
 - « autre matériau » : ni l'un ni l'autre ;
 - l'écart de convergence (la moitié des termes) couvre aussi M_max et M_xy ; les fiches portent β_xy, le moment de torsion au
-  coin de deux bords appuyés.
+  coin de deux bords appuyés ;
+- plaque symétrique : de deux points jumeaux à égalité, chaque maximum nomme le plus à gauche, puis le plus bas (avant, l'arrondi
+  du calcul en décidait).
 
 | Trois appuis, y = b libre | Avant | Après | Éléments finis indépendants |
 |---|---|---|---|

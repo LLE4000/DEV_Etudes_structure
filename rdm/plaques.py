@@ -480,11 +480,19 @@ def _le_long(a: float, b: float, cote: str) -> Tuple[float, Callable[[float], Tu
     return b, lambda s: (0.0 if cote == "x0" else a, s)
 
 
+def _jumeau(S: Solution, f: Callable[[Dict[str, float]], float], v: float, x: float, y: float) -> Tuple[float, float]:
+    """Le point (x, y) où f(champ) vaut son maximum ``v`` ; sur une plaque symétrique, de points jumeaux à égalité (10⁻⁹) : le
+    plus à gauche, puis le plus bas — l'arrondi des machines n'en décide pas."""
+    for px, py in ((S.a - x, y), (x, S.b - y), (S.a - x, S.b - y)):
+        if (px, py) < (x, y) and f(S.champ(px, py)) >= v * (1.0 - 1e-9):
+            x, y = px, py
+    return x, y
+
+
 def _plus_fort(S: Solution, f: Callable[[Dict[str, float]], float], G: List[List[Dict]], points: Sequence[Tuple[float, float]]) -> Dict:
     """Le plus grand f(champ) ≥ 0 de la plaque : {"valeur", "x", "y"} et le champ en ce point. La recherche de ``_maximum``
     sur la grille ``G`` déjà calculée ; le long d'un bord encastré, celle de ``_maximum_ligne`` (les harmoniques du bord y
-    ondulent entre deux points de la grille) ; puis les ``points`` que le calcul a déjà nommés. Sur une plaque symétrique, des
-    points jumeaux à égalité (10⁻⁹) : le plus à gauche, puis le plus bas — l'arrondi des machines n'en décide pas."""
+    ondulent entre deux points de la grille) ; puis les ``points`` que le calcul a déjà nommés."""
     v, x, y = _maximum(lambda x_, y_: f(S.champ(x_, y_)), S.a, S.b, [[f(c) for c in li] for li in G])
     for cote in COTES:
         if S.bords[cote] == "E":
@@ -494,9 +502,7 @@ def _plus_fort(S: Solution, f: Callable[[Dict[str, float]], float], G: List[List
         vp = f(S.champ(px, py))
         if vp > v:
             v, x, y = vp, px, py
-    for px, py in ((S.a - x, y), (x, S.b - y), (S.a - x, S.b - y)):
-        if (px, py) < (x, y) and f(S.champ(px, py)) >= v * (1.0 - 1e-9):
-            x, y = px, py
+    x, y = _jumeau(S, f, v, x, y)
     return dict(S.champ(x, y), valeur=v, x=x, y=y)
 
 
@@ -555,14 +561,15 @@ def calculer(a: float, b: float, bords: Dict[str, str], q: float, E: float, nu: 
     # ---- flèche maximale (du côté de la charge), moments au centre
     G = [[S.champ(a * i / grille, b * j / grille) for i in range(grille + 1)] for j in range(grille + 1)]      # une fois, pour tout
     wm, xw, yw = _maximum(lambda x, y: sg * S.champ(x, y)["w"], a, b, [[sg * g["w"] for g in li] for li in G])
+    xw, yw = _jumeau(S, lambda ch: sg * ch["w"], wm, xw, yw)
     out["w_max"] = {"valeur": sg * wm, "x": xw, "y": yw, "alpha": wm * S.D / (kq * Lm ** 4) if q else 0.0}
     c = S.champ(a / 2, b / 2)
     out["centre"] = {"w": c["w"], "Mx": c["Mx"], "My": c["My"], "beta_x": sg * c["Mx"] / (kq * Lm ** 2), "beta_y": sg * c["My"] / (kq * Lm ** 2)}
     # ---- moments maximaux en travée (positifs du côté de la charge)
-    mx = _maximum(lambda x, y: sg * S.champ(x, y)["Mx"], a, b, [[sg * g["Mx"] for g in li] for li in G])
-    my = _maximum(lambda x, y: sg * S.champ(x, y)["My"], a, b, [[sg * g["My"] for g in li] for li in G])
-    out["Mx_max"] = {"valeur": sg * mx[0], "x": mx[1], "y": mx[2], "beta": mx[0] / (kq * Lm ** 2)}
-    out["My_max"] = {"valeur": sg * my[0], "x": my[1], "y": my[2], "beta": my[0] / (kq * Lm ** 2)}
+    for k in ("Mx", "My"):
+        v, x, y = _maximum(lambda x, y: sg * S.champ(x, y)[k], a, b, [[sg * g[k] for g in li] for li in G])
+        x, y = _jumeau(S, lambda ch: sg * ch[k], v, x, y)
+        out[k + "_max"] = {"valeur": sg * v, "x": x, "y": y, "beta": v / (kq * Lm ** 2)}
     # ---- bords : moment d'encastrement le plus fort le long de chaque bord encastré ; flèche et moment d'un bord libre
     out["encastrements"], out["libres"] = [], []
     for cote in COTES:
