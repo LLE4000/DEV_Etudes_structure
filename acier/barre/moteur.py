@@ -282,11 +282,12 @@ def section_de(b: Dict) -> Dict:
 
 def _torsion(axes: Dict, tenu: Optional[float]) -> Optional[Dict]:
     """La longueur du flambement par TORSION (mm) : la distance entre sections tenues en TORSION — ``tenu`` : L_c en
-    efforts imposés (« sections tenues latéralement et en torsion »), le tronçon de M_cr en barre chargée (appuis et
-    maintiens complets) —, jamais moins que u_z·L_z (la longueur d'axe faible reste un minimum du côté sûr : L_c = 0, ou
-    plus court qu'elle, ne la raccourcit pas). None (``tenu`` absent ou nul) : la torsion garde u_z·L_z (ec3.lire).
-    (Audit du 28/11/2026, BSF-01 : la torsion prenait toujours u_z·L_z — un poteau tenu sur l'axe faible tous les 2 m, libre
-    en torsion sur 8 m, sortait « ok » à 95 % au lieu de 150 %.)"""
+    efforts imposés (« sections tenues latéralement et en torsion » ; laissée vide, L_z sans u_z : ce que l'écran y écrit en
+    « auto » et ce que prend le déversement), le tronçon de M_cr en barre chargée (appuis et maintiens complets) —, jamais
+    moins que u_z·L_z (la longueur d'axe faible reste un minimum du côté sûr : L_c = 0, ou plus court qu'elle, ne la
+    raccourcit pas). None (``tenu`` nul) : la torsion garde u_z·L_z (ec3.lire). (Audit du 28/11/2026, BSF-01 : la torsion
+    prenait toujours u_z·L_z — un poteau tenu sur l'axe faible tous les 2 m, libre en torsion sur 8 m, sortait « ok » à 95 %
+    au lieu de 150 % ; second audit du 24/12/2026 : L_c vide, elle le prenait encore.)"""
     if not tenu or not tenu > 0:
         return None
     return {"L": max(axes["z"]["u"] * axes["z"]["L"], tenu), "u": 1.0}
@@ -382,7 +383,7 @@ def _efforts_imposes(b: Dict, s: Dict) -> Dict:
                    "VzEd": e["Vz"] * 1e3, "VyEd": e["Vy"] * 1e3, "axes": axes, "parametres": b["parametres"], "voilement": False,
                    "flexion": {a: {"diagramme": b["diagramme"][a]["forme"], "psi": b["diagramme"][a]["psi"]} for a in ("y", "z")},
                    "deversement": {"Lc": None if Lc is None else Lc * 1e3, "niveau": b["niveau"]}, "ouvrage": b["ouvrage"]}
-        torsion = _torsion(axes, None if Lc is None else Lc * 1e3)
+        torsion = _torsion(axes, axes["z"]["L"] if Lc is None else Lc * 1e3)
         if torsion:
             donnees["torsion"] = torsion
         r = EC.verifier(donnees)

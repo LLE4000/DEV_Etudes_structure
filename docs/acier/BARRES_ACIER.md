@@ -362,7 +362,9 @@ torsion, jamais moins que u_z·L_z : L_T = max(u_z·L_z ; L_c) en efforts impos�
 en torsion »), L_T = max(u_z·L_z ; le tronçon de M_cr entre appuis et maintiens complets) en barre chargée, u = 1 ; une
 hypothèse le dit quand L_T n'est pas L_cr,z (`moteur._torsion`, audit du 28/11/2026, BSF-01 : la torsion prenait
 toujours u_z·L_z — IPE A 300, L_z 2 m, L_c 8 m, N 849 kN : « ok » 95 % → E-Nb-T 150,4 %). À défaut d'indication (L_c vide),
-la torsion et le déversement prennent la longueur de l'axe faible. Une longueur NULLE (L_cr = 0, axe tenu en continu)
+la torsion et le déversement prennent L_z, la longueur de l'axe faible SANS u_z — celle que l'écran écrit sous L_c en
+« auto » : u_z < 1 dit que l'axe faible est tenu entre les bouts, pas que la torsion l'est (24/12/2026 ; avant, L_c vide,
+la torsion prenait encore u_z·L_z : § 13, BARR-06). Une longueur NULLE (L_cr = 0, axe tenu en continu)
 est dite dans les deux méthodes (« L_cr,z = 0 : axe z-z tenu en continu, flambement non vérifié » ; la ligne ELS titrée
 « Compression, axe z-z tenu » — audit du 28/11/2026, F7). Le HEB 200 du classeur (7,20 m,
 432,72 kN) : N_b,z,Rd = 569,2 kN, taux 76 % (la méthode ELS : 112 %).
@@ -1862,3 +1864,4 @@ travée, la déplacer d'un millimètre : le verdict ne change pas.*
 | Constat | Ce qui était faux | Ce qui est fait | Effet mesuré (avant → après) |
 |---|---|---|---|
 | BARR-01 — **non conservatif, critique** | Tube rond en efforts imposés : la résultante des deux moments passait pour un M_y dans (6.61) et (6.62) ; un moment M_z était vérifié avec le N_cr, le χ et le C_m de l'autre axe | § 5.7, « Tube rond » | CHS 168,3×6,3 S235, N 150 kN, M_z 15 kN·m, L_y 3 m, L_z 8 m : « ok » 79,7 % → « nok » 118,4 %, le taux de la même barre saisie en M_y. 300 tubes tournés de 90° : 278 changeaient de taux, 43 de verdict → aucun |
+| BARR-06 — **non conservatif, critique** | Efforts imposés, L_c laissé vide, u_z < 1 : la torsion prenait u_z·L_z (la correction BSF-01 du 28/11/2026 ne valait que L_c tapé), quand l'écran écrit « auto · 8,00 » et que le déversement prend 8 m | `moteur._efforts_imposes` donne à `_torsion` la longueur prise, L_z sans u_z (§ 5.5) ; L_c = 0 tapé garde son sens | IPE A 300 S235, N 849 kN, 8 m, u_z 0,25 : « ok » 95,0 % → « nok » 150,4 % (E-Nb-T). u_z = 0,5 : 215 barres comprimées sur 400 changeaient de taux quand on tapait la valeur « auto » → aucune ; à u_z = 1 ou L_c tapé, rien ne bouge |
