@@ -766,5 +766,5 @@ relation générale balayée sur plusieurs états. Unités : mm, kN, N/mm².
 | **SOUD-11** (mineur) | **Une pièce sous 4 mm, une paroi de profil creux sous 2,5 mm** (§4.1(1)) est hors du domaine de la norme : « à vérifier », avec le renvoi à l'EN 1993-1-3 (`controles.pieces_minces`). Le garde-corps le dit sous son résultat, et son état devient « attention » (GARDE_CORPS.md § 14). | C2 de 2 mm : 6,7 % « Conforme » → « à vérifier » ; C1 de 1,5 mm : 19,9 %, de même ; garde-corps, SHS 40 × 40 × 2 : « ok » → « attention ». Aucun taux ne change |
 | **SOUD-17** (mineur) | **Un tube carré ou rectangulaire formé à froid** se soude jusqu'à ses coins : à moins de 5·t d'un coin, le §4.14 demande un acier apte au soudage. L'acier du tube n'est pas saisi : une ligne d'hypothèse à l'écran et dans la note, « à confirmer », sans verdict (`configurations.HYPOTHESE_FROID`). Les valeurs du tableau 4.2 ne sont pas reprises. | SHS 100 × 100 × 5 (froid) : 55,1 % « Conforme », inchangé, l'hypothèse en plus ; tubes finis à chaud, CHS : rien |
 
-**Mutations** (24/12/2026, dans une copie détachée) : 25 corrections retirées une à une, 25 rouges, chacune dans la section de son
-constat — 01 : 4 ; 10 : 1 ; 08 : 6 ; 14 : 4 ; 07 : 2 ; 13 : 3 ; 12 : 2 ; 11 : 2 ; 17 : 1.
+**Mutations** (24/12/2026, dans une copie détachée) : 28 corrections retirées une à une, 28 rouges, chacune dans la section de son
+constat — 01 : 4 ; 10 : 1 ; 08 : 6 ; 14 : 4 ; 07 : 2 ; 13 : 3 ; 12 : 2 ; 11 : 5 ; 17 : 1.
