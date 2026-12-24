@@ -47,7 +47,7 @@ from acier.profiles import familles as F  # noqa: E402
 
 SORTIE = os.path.join("acier", "donnees", "profiles.json")
 RAPPORTS = os.path.join("docs", "validation")
-VERSION = 3                     # 2 : les cinq IPE 750 corrigés (r = 20 mm), le 01/12/2026 ; 3 : I_t de 22 profilés, le 24/12/2026
+VERSION = 3                     # 2 : les cinq IPE 750 (r = 20 mm), le 01/12/2026 ; 3 : I_t de 22 profilés, deux HL 1000, deux L 75, le 24/12/2026
 
 # ------------------------------------------------------------------ correction des dimensions publiées
 # Les cinq IPE 750 : la source des dimensions (steelsnakes 0.0.1a11) porte r = 17 mm ; le catalogue du fabricant,
@@ -83,7 +83,26 @@ CORRECTION_TORSION = {
     "cause": "Saint-Venant : un nœud de la grille posé sur le contour est le bord ; r2 borné à t dans le contour de torsion",
     "mesure": "docs/validation/profiles_torsion_2026-12-24.md",
 }
-CORRECTIONS = (CORRECTION_IPE_750, CORRECTION_TORSION)
+# HL 1000 × 883 et × 976 : la source porte r = 30 mm, comme toute la série HL 1000, et le fabricant l'imprime (r = 30, d = 868 mm).
+# La règle qui ramène les HL 1100 à r = 20 mm (``dims_laminés``) se faisait sur la hauteur (≥ 1 090 mm) et prenait ces deux-là.
+CORRECTION_HL_1000 = {
+    "date": "2026-12-24",
+    "profils": ["HL 1000x883", "HL 1000x976"],
+    "champ": "r", "avant": 20.0, "apres": 30.0,
+    "source": "ArcelorMittal, série HL 1000 : r = 30 mm, d = h − 2·t_f − 2·r = 868 mm",
+    "cause": "la règle des HL 1100 (r = 20 mm) les prenait, sur leur hauteur",
+    "mesure": "docs/validation/profiles_rayons_2026-12-24.md",
+}
+# L 75×75×6 et L 75×75×8 : structuralcodes porte r1 = 10 mm ; les tableaux de l'EN 10056-1 et de l'ISO 657-1 impriment 9, comme les
+# cinq autres épaisseurs de la série. L'aire publiée tranche : 8,73 et 11,4 cm² (8,727 et 11,447 avec 9 ; 8,747 et 11,467 avec 10).
+CORRECTION_L_75 = {
+    "date": "2026-12-24",
+    "profils": ["L 75x75x6", "L 75x75x8"],
+    "champ": "r1", "avant": 10.0, "apres": 9.0, "dims": {"r1": 9.0, "r2": 4.5},
+    "source": "EN 10056-1 et ISO 657-1, tableau 1 : r1 = 9 mm (A = 8,73 et 11,4 cm² ; 6,85 et 8,99 kg/m)",
+    "mesure": "docs/validation/profiles_rayons_2026-12-24.md",
+}
+CORRECTIONS = (CORRECTION_IPE_750, CORRECTION_TORSION, CORRECTION_HL_1000, CORRECTION_L_75)
 
 
 # ------------------------------------------------------------------ lecture des sources
@@ -130,6 +149,18 @@ def nom_ss(cle):
     return f"{fam} {'-'.join(reste)}"
 
 
+def dims_hl(nom, dims):
+    """Les dimensions d'un HL de la source, le rayon des HL 1100 corrigé.
+
+    HL 1100 : la source donne r = 30 (valeur des HE 1000), mais sa masse publiée (343 kg/m pour HL 1100 A) n'est retrouvée
+    qu'avec r = 20 : 2·400·31 + 1028·18 + (4 − π)·20² = 43 647 mm² → 342,6 kg/m, contre 346 avec r = 30. Le rayon est donc DÉDUIT
+    de la masse publiée, et la fiche le dit (``note``). La règle se fait par le NOM : jusqu'au 24/12/2026 elle prenait tout HL de
+    1 090 mm et plus, donc aussi les HL 1000 × 883 et × 976 (CORRECTION_HL_1000)."""
+    if nom.startswith("HL 1100") and dims["r"] == 30.0:
+        return dict(dims, r=20.0, _note="r = 20 mm déduit de la masse publiée (la source portait 30, incompatible avec 343 kg/m)")
+    return dims
+
+
 def dims_laminés(dossier):
     """{famille: {nom: dims}} des profilés laminés."""
     sc = os.path.join(dossier, "x_sc", "structuralcodes", "geometry", "profiles")
@@ -161,15 +192,7 @@ def dims_laminés(dossier):
         if cle.endswith("-AA"):
             out["HEAA"][nom_ss(cle)] = {k: float(d[k]) for k in cles5}
     for cle, d in json.load(open(os.path.join(ss, "HL.json"), encoding="utf-8")).items():
-        dims = {k: float(d[k]) for k in cles5}
-        if dims["h"] >= 1090.0 and dims["r"] == 30.0:
-            # HL 1100 : la source donne r = 30 (valeur des HE 1000), mais sa masse publiée
-            # (343 kg/m pour HL 1100 A) n'est retrouvée qu'avec r = 20 : 2·400·31 + 1028·18 +
-            # (4 − π)·20² = 43 647 mm² → 342,6 kg/m, contre 346 avec r = 30. Le rayon est donc
-            # DÉDUIT de la masse publiée, et la fiche le dit (``note``).
-            dims["r"] = 20.0
-            dims["_note"] = "r = 20 mm déduit de la masse publiée (la source portait 30, incompatible avec 343 kg/m)"
-        out["HL"][nom_ss(cle)] = dims
+        out["HL"][nom_ss(cle)] = dims_hl(nom_ss(cle), {k: float(d[k]) for k in cles5})
     for cle, d in json.load(open(os.path.join(ss, "IPE.json"), encoding="utf-8")).items():
         p = cle.split("-")
         if len(p) == 2 and "x" in p[1]:
@@ -193,6 +216,8 @@ def dims_laminés(dossier):
                 # lamineur, gardée mais hors « séries courantes »
                 out[fam][nom] = {"h": float(hh), "b": float(bb), "t": float(tt), "r1": float(d["r_1"]), "r2": float(d["r_2"]),
                                  "_courant": False}
+    for nom in CORRECTION_L_75["profils"]:
+        out["L"][nom].update(CORRECTION_L_75["dims"])
     return out
 
 
@@ -535,8 +560,8 @@ def corriger(chemin: str = SORTIE, correction: dict = CORRECTION_IPE_750, solveu
         else:
             if dims.get(correction["champ"]) not in (correction["avant"], correction["apres"]):
                 raise ValueError(f"{rec['nom']} : {correction['champ']} = {dims.get(correction['champ'])}, ni l'ancienne valeur ni la nouvelle")
-            dims[correction["champ"]] = correction["apres"]
-            dims["_note"] = correction["note"]
+            dims.update(correction.get("dims") or {correction["champ"]: correction["apres"]})
+            dims["_note"] = correction.get("note")
             neuf = recalculer(rec, dims, solveur=solveur)
         faits.append((rec["nom"], rec, neuf))
         cat["profils"][i] = neuf
@@ -594,7 +619,8 @@ if __name__ == "__main__":
     if sys.argv[1] == "--corriger":
         for correction in CORRECTIONS:                  # (une correction déjà faite se refait à l'octet)
             for nom, avant, apres in corriger(correction=correction, solveur=solveur_scipy()):
-                print(f"{nom} : " + (f"r {avant['dims']['r']:g} → {apres['dims']['r']:g} mm ; " if correction["champ"] == "r" else "")
+                k = correction["champ"]
+                print(f"{nom} : " + (f"{k} {avant['dims'][k]:g} → {apres['dims'][k]:g} mm ; " if k in avant["dims"] else "")
                       + f"I_y {avant['Iy']:g} → {apres['Iy']:g} cm⁴ ; I_t {avant['It']:g} → {apres['It']:g} cm⁴")
         sys.exit(0)
     main(sys.argv[1])

@@ -276,3 +276,18 @@ contour de torsion d'une cornière borne l'arrondi r₂ à l'épaisseur (`famill
 encadrés par deux énergies sont entre leurs bornes à 0,1 % près. Le tableau : `docs/validation/profiles_torsion_2026-12-24.md` ;
 tenu par `tests/test_profiles_torsion.py` (le calcul à la main du HEB 160, aucun nœud sur une arête pour les 540 profilés ouverts,
 I_t à moins de 0,5 % quand le pas change de ± 3 %, l'outil refait le fichier à l'octet).
+
+## 11 · Une série laminée a un seul congé (24/12/2026)
+
+- **HL 1000 × 883 et × 976** : r = 30 mm au lieu de 20, comme toute la série (fabricant : r = 30, d = 868 mm). La règle qui ramène
+  les HL 1100 à 20 mm se faisait sur la hauteur et prenait ces deux-là ; elle se fait par le nom
+  (`tools/transcrire_profiles.dims_hl`). A 1 121,0 → 1 125,3 et 1 237,1 → 1 241,4 cm² ; 880,0 → 883,4 et 971,1 → 974,5 kg/m ;
+  d 888 → 868 mm.
+- **L 75 × 75 × 6 et × 8** : r₁ = 9 mm au lieu de 10 (EN 10056-1, ISO 657-1 tableau 1), r₂ = 4,5 ; A 8,747 → 8,727 et
+  11,467 → 11,447 cm² (publié 8,73 et 11,4).
+- **La règle de contrôle** (`tests/test_profiles_catalogue.py` § 4 bis) : dans chacune des 57 séries en I et H, un seul r et un seul
+  d = h − 2·t_f − 2·r (à 2 mm) ; dans chaque série de cornières, un seul r₁ et un seul r₂. Restent cinq cornières à relire sur
+  l'EN 10056-1, gardées telles quelles : L 70x70x8 (r₁ = 10, la série 9), L 110x110x10, x11, x12 et x14 (13, la série 12) ; effet
+  possible 0,1 à 0,2 % sur l'aire.
+
+Les tableaux : `docs/validation/profiles_rayons_2026-12-24.md`.

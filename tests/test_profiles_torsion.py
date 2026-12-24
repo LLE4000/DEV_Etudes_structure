@@ -65,13 +65,15 @@ VIEUX = {p["nom"]: p for p in AVANT["profils"]}
 TOUCHES = T.CORRECTION_TORSION["profils"]
 OUVERTS = [p for p in CATALOGUE["profils"] if str(p.get("methode_It", "")).startswith("Saint-Venant")]
 SOLVEUR = T.solveur_scipy()
-# (borne basse, borne haute) de I_t en cm⁴, par les deux énergies, avec le congé du catalogue ; les trois dernières : des témoins
+# (borne basse, borne haute) de I_t en cm⁴, par les deux énergies, avec le congé du catalogue ; les quatre dernières : des témoins
 BORNES = {
     "HEB 160": (31.2581, 31.2587), "HEAA 1000": (384.572, 384.578), "HP 320x117": (166.123, 166.126), "HEA 900": (751.271, 751.286),
-    "IPE 360": (37.1042, 37.1049), "HL 1000x976": (23629.5, 23630.9), "HEB 650": (752.204, 752.219), "HD 400x818.0": (27673.9, 27676.8),
+    "IPE 360": (37.1042, 37.1049), "HL 1000x976": (24300.1, 24301.1), "HEB 650": (752.204, 752.219), "HD 400x818.0": (27673.9, 27676.8),
     "HD 400x900.0": (36174.1, 36178.7), "HD 400x990.0": (46577.4, 46584.5), "IPE A 160": (1.90800, 1.90804), "HEA 280": (61.4337, 61.4349),
-    "HEB 200": (59.6164, 59.6175), "HEA 200": (20.4443, 20.4447), "IPE 300": (19.7634, 19.7637)}
-TEMOINS = ("HEB 200", "HEA 200", "IPE 300")
+    "HEB 200": (59.6164, 59.6175), "HEA 200": (20.4443, 20.4447), "IPE 300": (19.7634, 19.7637), "HL 1000x883": (18446.2, 18446.9)}
+TEMOINS = ("HEB 200", "HEA 200", "IPE 300", "HL 1000x883")
+BORNES_AVANT = dict(BORNES, **{"HL 1000x976": (23629.5, 23630.9)})          # (l'ancien rayon de cette ligne : r = 20 mm)
+RAYONS = T.CORRECTION_HL_1000["profils"] + T.CORRECTION_L_75["profils"]     # (leurs autres valeurs : tests/test_profiles_catalogue.py)
 
 
 def ecart(a, b):
@@ -165,7 +167,7 @@ chk(f"El Darwish et Johnston, refait : {main:.0f} mm⁴ = 31,27 cm⁴ ; le catal
     abs(main - 312736) < 40 and abs(ecart(PAR["HEB 160"]["It"], main / 1e4)) < 3e-3 and ecart(VIEUX["HEB 160"]["It"], main / 1e4) > 0.02, main)
 hors = {n: PAR[n]["It"] for n, (lo, hi) in BORNES.items() if not lo * (1 - 1e-3) <= PAR[n]["It"] <= hi * (1 + 1e-3)}
 chk(f"les {len(BORNES)} profilés encadrés : le catalogue est entre leurs deux bornes à 0,1 % près", not hors, hors)
-sous = {n: VIEUX[n]["It"] for n, (_, hi) in BORNES.items() if n not in TEMOINS and VIEUX[n]["It"] <= hi * 1.002}
+sous = {n: VIEUX[n]["It"] for n, (_, hi) in BORNES_AVANT.items() if n not in TEMOINS and VIEUX[n]["It"] <= hi * 1.002}
 chk("les douze touchés étaient AU-DESSUS de la borne haute, de 0,2 à 4,8 %", not sous, sous)
 
 # ============================================================================================ 2. la classe
@@ -207,10 +209,12 @@ chk(f"{', '.join(ESSAIS)} : I_t change de moins de 0,5 % (au plus {max(var.value
 
 # ============================================================================================ 4. rien d'autre
 print("\n=== 4 · Le seul I_t de ces lignes a bougé")
-chk(f"{len(TOUCHES)} lignes : tout est identique à l'ancien enregistrement, sauf I_t",
-    all({k: v for k, v in PAR[n].items() if k != "It"} == {k: v for k, v in VIEUX[n].items() if k != "It"} and PAR[n]["It"] != VIEUX[n]["It"]
-        for n in TOUCHES), [n for n in TOUCHES if [k for k in PAR[n] if k != "It" and PAR[n][k] != VIEUX[n].get(k)]])
-chk("les anciennes lignes remises à leur place, les 1 419 profilés redonnent l'empreinte du catalogue d'avant",
+SEULS = [n for n in TOUCHES if n not in RAYONS]
+chk(f"{len(SEULS)} lignes : tout est identique à l'ancien enregistrement, sauf I_t (la 22e, HL 1000x976, a aussi changé de rayon)",
+    len(SEULS) == 21 and all({k: v for k, v in PAR[n].items() if k != "It"} == {k: v for k, v in VIEUX[n].items() if k != "It"}
+                             and PAR[n]["It"] != VIEUX[n]["It"] for n in SEULS),
+    [n for n in SEULS if [k for k in PAR[n] if k != "It" and PAR[n][k] != VIEUX[n].get(k)]])
+chk(f"les {len(VIEUX)} anciennes lignes remises à leur place, les 1 419 profilés redonnent l'empreinte du catalogue d'avant",
     empreinte(remis(CATALOGUE)) == AVANT["empreinte_profils"] and len(CATALOGUE["profils"]) == AVANT["nombre"])
 apres = {n: (VIEUX[n]["It"], PAR[n]["It"]) for n in ("L 65x65x4", "L 75x75x4", "L 45x45x3", "L 90x90x5")}
 chk("les cornières où r2 > t : l'aire et les inerties gardent le r2 nominal ; I_t avec r2 borné à t (0,3226 et 0,3654 cm⁴ pour 65×65×4 et "
