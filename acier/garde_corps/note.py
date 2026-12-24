@@ -571,7 +571,13 @@ class Note:
                 if empiles and any(r"\sqrt" in t for t in txt):
                     fr.down(size * 0.2)                     # en Eurocode, la barre de √ de σ_c passait sur les indices de |f|
                 empiles = any(r"\sqrt" in t and "}^{" in t for t in txt)
-                RI.formule_calee(d, fr, txt, r_txt, ms, size, ms_res=ms_res, indent=indent + (fr.w / 2 if cote else 0.0), retrait=10, lead=1.38, min_size=4.8,
+                # la même formule sur deux lignes (σ_ailes) : la barre de √ de la seconde passait sur les indices de la première, « t_p² »
+                # (24/12/2026)
+                deux = empiles and MX.width(RI.noeud(" = ".join([*txt, r_txt])), ms_res, size) > fr.w - indent
+                if deux:
+                    fr.down(-size * 0.2)
+                RI.formule_calee(d, fr, txt, r_txt, ms, size, ms_res=ms_res, indent=indent + (fr.w / 2 if cote else 0.0), retrait=10,
+                                 lead=1.58 if deux else 1.38, min_size=4.8,
                                  cale="droite" if col_res is not None else "suite")
                 courte = tient and not cote
 

@@ -335,10 +335,13 @@ def plan(R, opt):
             txtT = "T = " + F(t["T"], 0) + " kN"
             # deux tiges proches (4 files à 150 mm, BM2) : l'étiquette suivante ne couvre pas la précédente — elle
             # s'écarte d'un cran de la rangée (un cran : la hauteur de son cadre, 1,42·fs, et un jeu), puis de deux,
-            # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était
+            # puis passe de l'autre côté de sa tige (NA3 4/7) ; seule, elle reste où elle était. Quatre rangées serrées, toutes tendues : à
+            # côté de sa tige, vers le bord (24/12/2026 : « T = 16 kN » sous « T = 36 kN »)
             dyl = 1.5 * fs * (1 if t["y"] < 0 else -1)
             autre = Y + rw + 1.25 * fs if t["y"] >= 0 else Y - rw - 0.5 * fs
-            xl, yl = _place(S, [(X, yl), (X, yl + dyl), (X, yl + 2 * dyl), (X, autre)], txtT, fs, [], [], poses)
+            cote = X + (rw + S.tw(txtT) / 2 + 0.9 * fs) * (1 if X >= 0 else -1)
+            xl, yl = _place(S, [(X, yl), (X, yl + dyl), (X, yl + 2 * dyl), (X, autre), *((cote, Y + k * fs) for k in (0.35, 0.05, 0.65))],
+                            txtT, fs, [], [], poses)
             s.append(_etiquette(S, xl, yl, txtT))
     # l'étiquette de l'axe neutre après les efforts : au bout de l'axe, comme avant ; si « C = », « T = » ou une tige l'y couvre,
     # au-delà du bord de la platine, puis à l'autre bout (24/12/2026 : « AN » se lisait à moitié sous « C = 101 kN »)
