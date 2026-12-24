@@ -26,7 +26,8 @@ Une poutre (cm, m, mm — l'unité de chaque champ est écrite à côté de sa b
      "recouvrements": {"actifs": True, "l_com": 12.0, "k": 50.0},      longueur commerciale (m), recouvrement de k × Ø
      "rho_beton": 2500.0, "rho_acier": 7850.0,                         (kg/m³)
      "origine": None | {"module": "poutre", "nom": "V1", "date": "10/11/2026",      d'où la poutre a été reçue ; sa
-                        "majoration": 10.0}}                                        majoration à elle (%, facultative)
+                        "majoration": 10.0, "retour": 15.0}}                        majoration (%) et son retour d'étrier
+                                                                                    (cm), facultatifs : ils ne suivent pas
 
 Règle de ``normaliser`` : une clé ABSENTE (ou ``null``, là où ``null`` n'a pas de sens propre) prend sa valeur de
 ``DEFAUTS`` ; une clé INCONNUE, un type faux ou une valeur HORS DES BORNES lèvent ``ValueError`` avec un message en
@@ -103,7 +104,7 @@ CLES_TYPE = frozenset({"nom", "lignes", "cadre_talon"})
 CLES_LIGNE = frozenset(LIGNE_DEFAUT)
 CLES_ZONE = frozenset({"de", "a", "s", "type"})
 CLES_RECOUVREMENTS = frozenset(RECOUVREMENTS_DEFAUT)
-CLES_ORIGINE = frozenset({"module", "nom", "date", "majoration"})
+CLES_ORIGINE = frozenset({"module", "nom", "date", "majoration", "retour"})
 
 
 # ============================================================ la poutre type
@@ -329,6 +330,8 @@ def _origine(o) -> dict:
            "date": _texte(_val(o, "date", ""), "origine · date", 10)}
     if o.get("majoration") is not None:        # celle de la poutre, qui ne suit pas (depuis_poutre) : l'écran le dit
         out["majoration"] = _nombre(o["majoration"], "origine · majoration", "majoration")
+    if o.get("retour") is not None:            # son retour d'étrier, de même
+        out["retour"] = _nombre(o["retour"], "origine · retour d'étrier", "l_retour")
     return out
 
 

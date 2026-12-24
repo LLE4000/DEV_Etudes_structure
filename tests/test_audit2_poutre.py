@@ -42,6 +42,9 @@ BETO-07 · la majoration de la poutre (au forfait : chutes, ligatures, recouvrem
   0,617 = 13,0 kg, comptés une fois ; barres 13,44 · (4 · 2,466 + 2 · 1,578 + 2 · 0,617) = 191,6 ; 46 cadres de 1,76 m : 49,9. Majorée de
   5 % comme de 10 % dans la poutre, la note reçue porte 254,5 kg nets, 267,2 à 5 % (10 % repris en feraient 279,9).
 
+Après relecture (24/12/2026) · la même passerelle : le retour d'étrier réglé dans la poutre (10 cm par défaut) ne suit pas, un cadre a ici
+  deux retours de max(10 Ø ; 70 mm). À la main, 20 × 40, c = 3 cm : 2 · (14 + 34) = 96 cm, et 2 × 7, 8, 10, 12 cm en Ø6, 8, 10, 12.
+
     /usr/bin/python3.12 tests/test_audit2_poutre.py
 """
 import copy
@@ -455,6 +458,34 @@ chk("BETO-07 · la provenance fait l'aller-retour d'un fichier ; une note reçue
     lambda: TX.normaliser(json.loads(json.dumps(etat7)))["poutres"][0]["origine"]["majoration"] == 10
     and "majoration" not in TX.normaliser(copy.deepcopy(ancienne))["poutres"][0]["origine"]
     and "Majoration de la poutre" not in net(TX.resultat(TX.normaliser(copy.deepcopy(ancienne)))["resultat"]))
+
+
+# ====================================================================== la même passerelle : le retour d'étrier
+print("\n=== Après relecture (24/12/2026) · le retour d'étrier réglé dans la poutre ne suit pas non plus, et la note reçue le dit ===")
+
+
+def retour_regle(cm, d):
+    """(la note reçue, la longueur d'un cadre, son message de provenance) : la poutre par défaut, un cadre Ø``d``, un retour de ``cm`` cm."""
+    e = saisie((S + ["etriers", 0, "d"], str(d)), (["taux", "actif"], True), (["taux", "retour"], str(cm).replace(".", ",")), (S + ["longueur"], "6"))
+    etat, _, r = envoyee(e)
+    return etat, r["types"][0]["lignes"][0]["l_unitaire"], net(TX.resultat(copy.deepcopy(etat))["resultat"]).replace("\xa0", " ")
+
+
+cas8 = {(cm, d): retour_regle(cm, d) for cm in (0, 5, 7, 7.5, 8, 10, 12, 15, 20, 50) for d in (6, 8, 10, 12)}
+# ce que « Taux d'armature » compte, à la main : max(10 Ø ; 70 mm) ; la poutre 20 × 40, c = 3 cm : 2·(14 + 34) = 96 cm de contour
+ici8 = {d: max(10 * d, 70) / 10 for d in (6, 8, 10, 12)}
+chk("retour d'étrier · un réglage de la poutre qui n'est pas celui d'ici est dit, avec les deux valeurs ; 10 cm (le défaut) ou le même des deux côtés : rien",
+    all((f"Retour d'étrier de la poutre : {str(cm).replace('.', ',')} cm ; ici max(10 Ø ; 70 mm)." in x[2]) is (cm != 10 and cm != ici8[d])
+        and ("Retour d'étrier de la poutre" in x[2]) is (cm != 10 and cm != ici8[d]) for (cm, d), x in cas8.items()),
+    [k for k, x in cas8.items() if ("Retour d'étrier de la poutre" in x[2]) is not (k[0] != 10 and k[0] != ici8[k[1]])])
+chk("retour d'étrier · aucun calcul ne change : un cadre mesure 96 cm et deux retours de max(10 Ø ; 7 cm), quel que soit le réglage de la poutre",
+    all(proche(x[1], (96 + 2 * ici8[d]) / 100) for (cm, d), x in cas8.items()), {k: x[1] for k, x in cas8.items()})
+etat8 = cas8[(15, 8)][0]
+ancienne8 = copy.deepcopy(etat8)
+ancienne8["poutres"][0]["origine"].pop("retour", None)
+chk("retour d'étrier · gardé avec la provenance dans un fichier ; une note reçue avant s'ouvre et ne dit rien de plus",
+    lambda: TX.normaliser(json.loads(json.dumps(etat8)))["poutres"][0]["origine"]["retour"] == 15
+    and "Retour d'étrier de la poutre" not in net(TX.resultat(TX.normaliser(copy.deepcopy(ancienne8)))["resultat"]))
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

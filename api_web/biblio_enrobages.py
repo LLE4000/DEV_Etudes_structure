@@ -23,6 +23,12 @@ Ouverte depuis la note d'une POUTRE (audit du 23/12/2026, BETO-09), la rubrique 
 la barre, Ø de l'étrier, où], …]. Elle montre le couple qui gouverne — il change avec la durée au feu : la plus grosse
 barre à l'adhérence, la plus fine au feu — et la phrase de la bande dit où il est (« section B : Ø 12 / étrier 8 »).
 ``couple`` (« 12/8 ») garde ce que le calcul a choisi : un Ø changé à la main s'en écarte, et prime.
+
+Chaque ÉLÉMENT garde les siens (relecture du 24/12/2026, R-beton-01) : ses barres, son étrier ou sa nappe, sa dimension, la
+lecture de son tableau (``PROPRES``) — dans le panneau d'une note, son béton et son granulat aussi. ``memoire`` = {"vu": l'élément
+de la dernière réponse, élément: ses paramètres} voyage avec les autres paramètres, hors de l'adresse et de la fiche : un détour
+par « Dalle » rendait à une poutre un Ø ou une largeur qui n'étaient pas les siens (47 mm au feu pour 51, sans un mot), un
+détour par le tableau rendait à un poteau l_0,fi = 3 m pour 5 (30 mm pour 42).
 """
 from typing import Dict, List, Optional
 
@@ -44,6 +50,11 @@ DIMENSIONS = {
     "dalle": ("h", "h", "Épaisseur h", "épaisseur de la dalle, revêtement de sol incombustible compris (h_s)", 200),
     "voile": ("e", "e", "Épaisseur e", "épaisseur du voile", 200),
 }
+# les paramètres d'UN élément (les autres — exposition, durée au feu, hypothèses — sont communs aux quatre) ; dans le panneau
+# d'une note, ceux qu'elle connaît s'y ajoutent : son béton, son granulat
+PROPRES = ("phi", "phi_etrier", "phi_ext", "couple", "b", "h", "e", "appuis", "portee", "porteur", "mu_voile", "faces", "methode",
+           "expo_feu", "mu_fi", "h_grand", "l0_fi", "barres")
+DE_LA_NOTE = ("classe", "dg")
 MU_POTEAU = tuple(sorted(FEU.MU_POTEAU))                 # (0,2 ; 0,5 ; 0,7) : les colonnes du tableau 5.2a
 BARRES = (("4", "4 barres"), ("plus", "plus de 4"))
 NBSP = C.NBSP
@@ -79,11 +90,40 @@ def _entier(L, cle: str, defaut: int, mini: float, maxi: float) -> int:
     return int(v)
 
 
+def _siens(brut: Dict) -> tuple:
+    """Les paramètres qu'un élément garde pour lui (voir l'en-tête) : ``couples`` dit que la rubrique est ouverte d'une note."""
+    return PROPRES + (DE_LA_NOTE if brut.get("couples") else ())
+
+
+def _memoire(brut: Dict) -> Dict:
+    """``memoire`` relue : {"vu": un élément, élément: {paramètre: valeur}} ; ce qui n'en est pas (une adresse abîmée) est oublié."""
+    m = brut.get("memoire")
+    m = m if isinstance(m, dict) else {}
+    out = {el: {k: v for k, v in m[el].items() if k in _siens(brut) and (v is None or isinstance(v, (str, int, float)))}
+           for el in NOMS if isinstance(m.get(el), dict)}
+    return {"vu": m["vu"], **out} if m.get("vu") in tuple(NOMS) else out
+
+
+def _au_retour(params: Optional[Dict]) -> Dict:
+    """Les paramètres à lire : ceux de la page, et, au RETOUR sur un élément déjà regardé, les siens tels qu'il les avait — jamais
+    ceux de l'élément que l'on quitte, gardés pour lui (ce qu'on vient d'y taper compris : la page envoie parfois les deux gestes
+    d'un coup). De même, dans un élément, ceux que l'écran ne montrait plus (un poteau, de la formule au tableau et retour ; un
+    voile, porteur ou non). À sa première visite, un élément part de ce qui est à l'écran (le Ø…)."""
+    brut = params if isinstance(params, dict) else {}
+    m, el, siens = _memoire(brut), brut.get("element"), _siens(brut)
+    vu = m.get("vu")
+    if vu is None or el not in tuple(NOMS):
+        return {**brut, "memoire": m}
+    m[vu] = {**m.get(vu, {}), **{k: brut[k] for k in siens if k in brut}}
+    a_lire = {**{k: v for k, v in brut.items() if k not in siens}, **m[el]} if el in m else brut
+    return {**a_lire, "memoire": m}
+
+
 def lire(params: Optional[Dict]) -> tuple:
     """(lecture, paramètres du moteur, onglet, vue) : chaque paramètre relu (les absents prennent leur défaut, un
     illisible aussi — et le message le dit). Seuls les paramètres de l'élément choisi sont relus (l'adresse ne garde
-    pas la largeur d'une poutre quand on regarde un voile)."""
-    L = B.Lecture(params)
+    pas la largeur d'une poutre quand on regarde un voile ; ``memoire``, si)."""
+    L = B.Lecture(_au_retour(params))
     brut = L.brut
     if "onglet" in brut:
         onglet = L.choix("onglet", tuple(k for k, _ in ONGLETS), "calcul")
@@ -194,6 +234,7 @@ def calculer(L, moteur: Dict) -> Dict:
             L.messages.append(f"formule (5.7) refusée : {e} — le tableau 5.2a est lu")
             for k in ("h_grand", "l0_fi", "barres"):
                 L.out.pop(k, None)
+                L.brut["memoire"].get("poteau", {}).pop(k, None)      # refusés, ils ne reviennent pas avec la formule
             L.out["methode"], L.out["mu_fi"] = "tableau", col
         moteur["feu"] = f2
         return EN.calculer({**m, "feu": f2})
@@ -592,6 +633,8 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     res = calculer(L, moteur)
     p = L.out
     element = p["element"]
+    m = _memoire(L.brut)
+    p["memoire"] = {**m, "vu": element, element: {**m.get(element, {}), **{k: p[k] for k in _siens(L.brut) if k in p}}}
     f = res["feu"]
     barre = _barre(p, moteur, res, onglet, vue)
     t_dur, ex_dur = _tab_durabilite(res, p["exposition"])
@@ -642,7 +685,7 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
                                     "EN 1992-1-1 §4.4.1 ; EN 1992-1-2 §5 (feu)", res["termes"], sources, [C.esc(a) for a in avert_tous], nd=1),
             "sources": B._sources(*sources),
             "fiche": B._fiche(f"Enrobage {nom} {p['exposition']} {p['classe']}" + (f" {f['duree']}" if f else ""), "c_nom", res["c_nom"], "mm",
-                              {k: v for k, v in p.items() if k != "couple"},
+                              {k: v for k, v in p.items() if k not in ("couple", "memoire")},
                               res["termes"], sources, extrait, avert_tous, texte=_fr(res["c_nom"]), phrase=phrase, nd=1),
             "params": p, "message": L.message()}
 

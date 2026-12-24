@@ -29,7 +29,7 @@ le côté qui commande le plus d'acier**, et la règle est écrite (ici, dans le
 `{nom, forme: rectangulaire | talon_gauche | talon_droit | deux_talons, b, h (cm), L (m), enrobage (cm),
 talon_gauche {b, h}, talon_droit {b, h} (cm), barres [...], types_etriers [...], zones [...], majoration (%),
 recouvrements {actifs, l_com (m), k (× Ø)}, rho_beton, rho_acier (kg/m³), origine: null | {module, nom, date,
-majoration (%, facultative : celle de la poutre, qui ne suit pas, § 10)}}`.
+majoration (%), retour (cm), facultatifs : la majoration et le retour d'étrier de la poutre, qui ne suivent pas, § 10}}`.
 
 - une **ligne de barres** : `{famille: inf | sup | peau, lit (le rang sur sa face ; sans objet pour la peau), n (par
   face pour la peau), d (mm), de, a (m depuis l'about gauche ; null = jusqu'à l'about ; les deux null = barre FILANTE,
@@ -81,7 +81,7 @@ que la poutre calcule ; épingle), chaque section une zone à son pas. La largeu
 barres sont APPELÉES dans `beton/poutre/geometrie.py`. Sans
 longueur de section : refus, qui dit où la saisir. L'`origine` (module, nom, date) est gardée ; l'écran l'écrit dans
 l'en-tête de chaque vue (« Reçue de la poutre V1, le 10/11/2026 ») et en tête du résultat. La MAJORATION de la poutre ne
-suit pas (§ 10) ; ni son retour d'étrier, ni l'arrondi de son taux, qui ont leur règle dans chaque module.
+suit pas, ni son retour d'étrier (§ 10) ; ni l'arrondi de son taux, qui a sa règle dans chaque module.
 
 ## 5 · L'écran (`api_web/taux.py`)
 
@@ -179,4 +179,12 @@ fois (30 × 60, 4Ø20, L = 13,5 m, 10 % : 279,9 kg pour 267,2). La note repart d
 disait pas. Le pourcentage de la poutre est gardé dans `origine`, et, quand il n'est pas celui d'ici, le message de
 provenance du résultat l'écrit : « Majoration de la poutre : 10 %, forfait avec recouvrements et ancrages ; ici 5 %, chutes
 et ligatures, recouvrements comptés à part. » Aucun calcul ne change ; une note reçue avant ne dit rien de plus. Preuve :
+`tests/test_audit2_poutre.py`.
+
+**Le retour d'étrier de la poutre ne suit pas non plus, et la note reçue le dit (après relecture, 24/12/2026).** L'option
+« Taux d'armature » de la poutre a son réglage « Retour étrier » (10 cm par défaut) ; ici un cadre a deux retours de
+max(10 Ø ; 70 mm). Réglé à 15 cm, il manque environ 2 % de l'acier que la poutre annonce, à 20 cm environ 4 % (30 × 60,
+4Ø20, étriers Ø10 tous les 15 cm : 3,7 %), et rien ne le disait. La règle du § 3 reste ; le réglage, quand il n'est pas
+celui par défaut, est gardé dans `origine`, et le message de provenance l'écrit s'il diffère de ce qui est compté ici :
+« Retour d'étrier de la poutre : 15 cm ; ici max(10 Ø ; 70 mm). » Aucun calcul ne change. Preuve :
 `tests/test_audit2_poutre.py`.

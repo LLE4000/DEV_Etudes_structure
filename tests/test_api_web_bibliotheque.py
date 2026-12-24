@@ -463,8 +463,8 @@ chk("poteau exposé sur un seul côté : « Formule (5.7) » et μ_fi 0,2 / 0,5 
 
 # ---- l'adresse : les paramètres relus rouvrent le même écran ; l'ancien « vue= » est lu
 def en_adresse(p: dict) -> dict:
-    """Les paramètres tels que js/bibliotheque.js les écrit dans l'adresse puis les relit : des chaînes."""
-    return {k: ("true" if v is True else "false" if v is False else str(v)) for k, v in p.items() if v is not None and v != ""}
+    """Les paramètres tels que js/bibliotheque.js les écrit dans l'adresse puis les relit : des chaînes, sans « memoire »."""
+    return {k: ("true" if v is True else "false" if v is False else str(v)) for k, v in p.items() if v is not None and v != "" and k != "memoire"}
 
 
 def ecarts_adresse(rend=None) -> list:

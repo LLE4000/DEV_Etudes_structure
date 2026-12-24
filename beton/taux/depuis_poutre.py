@@ -19,7 +19,9 @@ La règle :
 - chaque section devient une ZONE, à son pas ;
 - la MAJORATION de la poutre ne suit PAS : elle est au forfait (chutes, ligatures, recouvrements et ancrages), celle d'ici
   ne couvre que les chutes et les ligatures, les recouvrements étant comptés barre par barre — la reprendre les compterait
-  deux fois. Elle est gardée dans ``origine``, et l'écran dit qu'elle n'a pas suivi (audit du 23/12/2026, BETO-07).
+  deux fois. Elle est gardée dans ``origine``, et l'écran dit qu'elle n'a pas suivi (audit du 23/12/2026, BETO-07) ;
+- le RETOUR D'ÉTRIER réglé dans la poutre non plus : un étrier a ici celui de l'EN 1992-1-1 §8.5(2). Un réglage autre que
+  celui par défaut est gardé dans ``origine``, et l'écran le dit de même (24/12/2026).
 
 Les fonctions du moteur des poutres sont APPELÉES, pas recopiées : la largeur d'un cadre intérieur, les latérales et la
 position des barres sont celles de sa coupe et de sa note.
@@ -135,10 +137,13 @@ def convertir(poutre_ba: dict, longueurs, date: str = "") -> dict:
             types.append({"nom": noms[cle], "lignes": lignes, "cadre_talon": False})
         zones.append({"de": xs[i], "a": xs[i + 1], "s": float(s["pas"]), "type": noms[cle]})
     p = EN.nouvelle_poutre(pb["nom"][:EN.NOM_MAX])
+    regle = TP.reglages(pb.get("taux"))
     p.update({"forme": "rectangulaire", "b": float(pb["b"]), "h": float(pb["h"]), "L": xs[-1], "enrobage": float(c), "barres": barres,
               "types_etriers": types, "zones": zones,
               "origine": {"module": "poutre", "nom": pb["nom"][:EN.NOM_MAX], "date": str(date or ""),
-                          "majoration": TP.reglages(pb.get("taux"))["majoration"]}})
+                          "majoration": regle["majoration"]}})
+    if regle["retour"] != TP.DEFAUTS["retour"]:
+        p["origine"]["retour"] = regle["retour"]
     try:
         return EN.normaliser(p)
     except ValueError as e:

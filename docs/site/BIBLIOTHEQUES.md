@@ -623,8 +623,8 @@ fournir).
   `min(1240px, 100vw − 32px)` et presque toute la hauteur ; au téléphone, une feuille plein écran) qui contient le
   **même gabarit** que la page de la bibliothèque (`construire._gabarit_bibliotheque`, câblé par le même
   `js/biblio.js` ; `js/biblio_note.js` porte ce qui est propre à la note). Le routeur (action « bibliotheque ») rend la
-  rubrique avec les **paramètres connus de la note** — pour la poutre : l'élément « poutre », le béton, b et les barres de
-  ses sections ; les ancrages, bétons, aciers et sections reçoivent les leurs — et ouvre les **Enrobages**
+  rubrique avec les **paramètres connus de la note** — pour la poutre : l'élément « poutre », le béton, le granulat, b et les
+  barres de ses sections ; les ancrages, bétons, aciers (nuance et γ_s) et sections reçoivent les leurs — et ouvre les **Enrobages**
   d'abord. Les paramètres changés à l'écran priment ; à chaque ouverture, le panneau repart de la note.
 - **Un enrobage pour toute la poutre** (audit du 23/12/2026, § 9) : « Utiliser cette valeur » l'écrit pour toutes les
   sections. Le calcul est donc refait pour chaque couple (Ø de la barre, Ø de l'étrier) d'une section — son premier lit
@@ -633,6 +633,9 @@ fournir).
   étrier 8 ») ; il change avec la durée au feu ; un Ø changé à la main prime. Le jour où la dalle ou la prédalle ouvrira
   sa bibliothèque, elle donnera de même un couple par nappe, jamais « le plus gros Ø » : au feu, c'est la barre la plus
   fine qui commande.
+- **Chaque élément garde les siens** (relecture du 24/12/2026, § 9) : regarder « Dalle », « Voile » ou « Poteau » dans le
+  panneau, y taper un Ø, une largeur, un béton, puis revenir à « Poutre » rend la poutre telle qu'on l'avait laissée.
+  L'exposition, la durée au feu et les hypothèses restent communes aux quatre.
 - Rien du calcul ne change tant qu'on ne clique pas « Utiliser cette valeur » : le routeur nomme la **cible**
   (`bibliotheque_cibles` : le chemin `modifier`, la valeur, le libellé — c_nom en cm dans « c enrobage », la classe
   dans « Béton », la nuance dans « Acier ») ; le bouton dit ce qu'il écrira (« Utiliser cette valeur · c = 2,6 cm »,
@@ -923,3 +926,33 @@ l'enrobage de toutes ses sections. Poutre b 300, R 120, A 2Ø25 / étrier 12 et 
 B à 54,5 mm du parement pour 65 exigés ; après **51 mm**. A Ø20 et B Ø12, étriers 8, R 90 : 32 → **36** ; une section,
 Ø12 en bas et Ø25 en haut, R 90 : 35 → **36**. Sur 133 poutres tirées au sort, 64 avaient un lit trop près du parement ;
 plus aucune.
+
+**Un détour par un autre type d'élément (R-beton-01, relecture du 24/12/2026).** La rubrique ne relit que les paramètres de
+l'élément choisi : regarder une dalle faisait oublier l'étrier et la largeur de la poutre, et le Ø ou le béton tapés pour la
+dalle lui restaient au retour. Le panneau recollait alors le premier étrier de la note à un Ø venu d'ailleurs, sans un mot.
+Règle : chaque élément garde les siens (`biblio_enrobages.PROPRES` : barres, étrier ou nappe, dimension, lecture de son
+tableau ; dans le panneau d'une note, son béton et son granulat), portés par le paramètre `memoire` — jamais dans l'adresse ni
+dans la fiche. À sa première visite, un élément part de ce qui est à l'écran. Même oubli, même règle dans un élément : passer un
+poteau de la formule (5.7) au tableau et revenir remettait l_0,fi à 3 m, le nombre de barres à 4 et h à b ; décocher « porteur »
+remettait un voile à une face exposée. Des valeurs que la formule refuse, elles, ne reviennent pas avec elle.
+
+| Avant le détour | au retour, avant | au retour, après |
+|---|---|---|
+| la poutre ci-dessus (51 mm), « Dalle » | 47 mm | **51** |
+| la même, « Poteau », un côté de 500 tapé | 36 | **51** |
+| la même, étrier 6 tapé à la main (53 mm), « Dalle » | 47 | **53** |
+| poutre C25/30, XC1, Ø12, étrier 8 (25 mm), « Voile », C50/60 tapé | 20 | **25** |
+| page seule : plancher-dalle, nappes 12 et 12, REI 120 (29 mm), « Voile » | 22 | **29** |
+| page seule : voile à deux faces exposées, REI 180 (45 mm), « Poutre » | 40 | **45** |
+| page seule : poteau 350, Ø20, étrier 8, R 120, formule (5.7), μ_fi 0,5, l_0,fi 5 m (42 mm), « Tableau 5.2a » | 30 | **42** |
+
+**Le granulat de la poutre (R-beton-02, relecture du 24/12/2026).** La bibliothèque calculait avec 20 mm, quel que fût le d_g réglé
+dans la poutre : au-delà de 32 mm, il manquait les 5 mm du tableau 4.2, et la poutre refusait la valeur qu'on venait d'y
+écrire. Poutre b 300, 2Ø25, étrier 8, XC1, d_g 40 : 27 → **32 mm**. Un d_g décimal y est lu au millimètre au-dessus (31,5 → 32,
+sans majoration ; 32,5 → 33, avec). Même oubli pour le γ_s de la poutre : la rubrique « Aciers » s'ouvrait à 1,15, f_yd = 434,8 MPa,
+à côté d'une note calculée à 1,5, 333,3 ; elle prend celui de la poutre, et le dit quand elle ne l'a pas (1,6).
+
+**La fiche écrit ses calculs (R-beton-03, relecture du 24/12/2026).** Dans la note et sous « Pourquoi ? », une ligne n'a que sa règle :
+c_min,b y donnait 17 mm sans dire « 25 − 8 ». La règle commence désormais par le calcul — « max(Ø_étrier ; Ø − Ø_étrier) = max(8 ;
+25 − 8) = 17 mm, au nu de l'armature la plus extérieure » —, de même pour c_nom,feu (« a_sd − Ø/2 − Ø_étrier = 65 − 6 − 8 = 51 mm »)
+et pour les termes de la formule (5.7) d'un poteau, qui n'avaient que leur référence.
