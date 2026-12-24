@@ -1007,10 +1007,13 @@ AIDE_COUTURE = ("Au joint de deux prédalles, la peau est coupée : la base seco
 
 SYMBOLES_POSE = {"h_p": "h<sub>p</sub>", "Ø/2": "½ Ø", "Ø_X": "Ø<sub>X</sub>", "Ø_Y": "Ø<sub>Y</sub>",
                  "Ø_X/2": "½ Ø<sub>X</sub>", "Ø_Y/2": "½ Ø<sub>Y</sub>"}
-# sur quoi les barres de couture reposent (beton/predalle/joint.appui_couture) — DE-12, audit du 28/11/2026 : une base
-# principale qui sort d'une peau très mince porte la couture, qui la croise
-POSE_COUTURE = {"predalle": "sur la prédalle", "renfort": "sur le renfort principal posé sur la prédalle",
-                "base": "sur la base principale, qui sort de la peau"}
+
+
+def pose_couture(x: Dict) -> str:
+    """Sur quoi les barres de couture reposent (``x`` : la couche, ou sa formule « e » — beton/predalle/joint.poser, nommé par
+    dalle_positions.annoter) : « sur la prédalle », « sur le renfort Y », ou la base principale qui sort d'une peau très
+    mince (DE-12, audit du 28/11/2026)."""
+    return "sur la base principale, qui sort de la peau" if x.get("pose_sur") == "base" else f"sur {x.get('sur') or 'la prédalle'}"
 
 
 def _couture(d: Dict, i: int, s: Dict, rs: Dict, verrou: bool = False) -> str:
@@ -1039,9 +1042,9 @@ def _couture(d: Dict, i: int, s: Dict, rs: Dict, verrou: bool = False) -> str:
     termes = c0["detail"]["termes"]
     syms = " + ".join(SYMBOLES_POSE.get(t["symbole"], C.esc(t["symbole"])) for t in termes)
     vals = " + ".join(C.nb(round(t["valeur"], 2)) for t in termes)
-    ou = POSE_COUTURE.get(c0.get("pose_sur"), POSE_COUTURE["predalle"])
+    ou = pose_couture(c0)
     det = (C.ligne("Pose", f'<span class="et-cout-pose">{syms} = {vals} = {_cm(c0["e_reel"])}{C.NBSP}cm</span>',
-                   "", "Posées au chantier SUR les prédalles, à cheval sur le joint — sur un renfort principal posé sur la prédalle "
+                   "", "Posées au chantier SUR les prédalles, à cheval sur le joint — sur le renfort principal qu'elles croisent "
                        "quand il y en a un (le côté sûr) ; le calcul y ajoute le jeu de pose et arrondit (Options).")
            + C.ligne("Longueur", f'<span class="et-cout-l">2 × {C.nb(lg["cote"])}{C.NBSP}cm · l<sub>0</sub> = {C.fr(lg["l0"], 0)}{C.NBSP}mm</span>',
                      "", "La longueur de recouvrement l₀ (EN 1992-1-1 §8.7.3 : barres droites tendues, bonnes conditions "
@@ -1280,7 +1283,7 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
         ligne = C.fx_axe(f)
         parts, r = ligne["parts"], ligne["res"]
         if f.get("couture"):
-            r += " · barres de couture, " + (POSE_COUTURE["base"] if f.get("pose_sur") == "base" else "sur la prédalle")
+            r += f" · barres de couture, {pose_couture(f)}"
         elif f.get("empilee") and f.get("sur"):
             r += f" · posée sur {f['sur']}"
         elif not f.get("auto", True):
@@ -1380,7 +1383,7 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
         if k == JP.CLE:
             # (le joint des prédalles, lot 5 : d au joint, la couture sur la prédalle, sa longueur)
             lg = s["joint"]["longueur"]
-            sous += (f" · d = {_n(s['grandeurs']['d_joint'], 'cm')} cm · couture sur la prédalle · "
+            sous += (f" · d = {_n(s['grandeurs']['d_joint'], 'cm')} cm · couture {pose_couture(s['joint']['couture'])} · "
                      f"{C.nb(lg['cote'])} cm de chaque côté")
         elif k == JP.CLE_SUP:
             sous += f" · d = {_n(s['grandeurs']['d_joint_sup'], 'cm')} cm · béton coulé en place seul"

@@ -19,11 +19,14 @@ LES RÈGLES
   section reprise en barres (un treillis Øl/Øt/el/et donne ses porteurs : Øl tous les el, le Ø relevé au premier Ø du
   moteur qui ne soit pas plus petit, si le fil n'en est pas un ; des barres Ø/e ou « n barres » sont reprises telles
   quelles) — ou ``{"d": Ø, "esp": e}``, des barres Ø/e saisies ;
-- leur position RÉELLE : sur la prédalle, h_p + Ø/2 (beton/position.py) — POSÉES SUR les renforts principaux inférieurs
-  qui reposent eux-mêmes sur la prédalle (la direction secondaire sur la principale, la règle du site : leur d en est
-  plus petit, le côté sûr), h_p + Ø_principal + Ø/2 — ou SUR la base principale quand elle sort d'une peau très mince
-  (audit du 28/11/2026, DE-12 : c + Ø_principal + Ø/2) ; le plus haut des appuis porte ; l'axe de calcul, ⌈réel + jeu
-  de pose⌉ au pas d'arrondi, comme toute couche ;
+- leur position RÉELLE : sur la prédalle, h_p + Ø/2 (beton/position.py), ou POSÉES SUR ce qu'elles couperaient sinon — les
+  barres principales inférieures qu'elles croisent (la direction secondaire sur la principale, la règle du site : leur d en
+  est plus petit, le côté sûr) : un renfort posé sur la prédalle, h_p + Ø_principal + Ø/2 ; un renfort monté ou saisi plus
+  haut, « posé » + Ø_principal/2 + Ø/2 (audit du 23/12/2026, BETO-02 : une flèche ▲ laissait la couture redescendre au
+  travers du renfort) ; la base principale quand elle sort d'une peau très mince (audit du 28/11/2026, DE-12 :
+  c + Ø_principal + Ø/2). Un renfort assez haut pour qu'elles passent dessous les laisse sur la prédalle : elles sont à la
+  plus BASSE place où elles ne coupent aucune barre principale ; l'axe de calcul, ⌈réel + jeu de pose⌉ au pas d'arrondi,
+  comme toute couche ;
 - au joint, la face inférieure secondaire = la couture + les renforts secondaires (à leur position) ; un y_G IMPOSÉ à
   la face décrit la pleine prédalle : au joint, y_G est calculé ;
 - au joint, la face supérieure secondaire, quand un moment la tend : d = h − h_p − y_G (y_G : celui de la face, calculé ou
@@ -75,7 +78,7 @@ CLE_SUP = "joint_sup"        # sa face SUPÉRIEURE, sous un moment qui la tend (
 PAS_COUTURE = (1.0, 5.0, 10.0)
 PAS_LONGUEUR = 5.0
 RHO1 = 100.0                 # % : toutes les barres de couture recouvertes dans la même section (α6 = 1,5)
-TOL = 1e-6                   # cm : un renfort principal « repose sur la prédalle » quand son dessous y est, à TOL près
+TOL = 1e-6                   # cm : deux barres au contact exact ne se coupent pas (les arrondis des flottants, rien de plus)
 CLES_COUTURE = ("d", "esp")
 
 
@@ -193,11 +196,11 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
     sec = MD.direction_secondaire(pr)
     f = f"inf_{sec}"
     jd = copy.deepcopy(figee)
-    coutures, termes = [], []
+    poses = []
     for s_j, s_p, s_r in zip(jd["sections"], p["sections"], r["sections"]):
         c = couche_couture(s_p, sec)
-        t = termes_pose(s_r["faces"][f"inf_{pr}"]["couches"], p["h_pre"], MD.couche_diametre(c), pr)
-        c["dist"] = sum(v for _, v in t)                # sur la prédalle (h_p + Ø/2), ou sur le renfort principal qui y repose
+        t, appui = poser(s_r["faces"][f"inf_{pr}"]["couches"], p["h_pre"], MD.couche_diametre(c), pr)
+        c["dist"] = sum(v for _, v in t)                # sur la prédalle (h_p + Ø/2), ou sur les barres principales qu'elle croise
         face = s_j["faces"][f]
         face["couches"] = [c] + face["couches"][1:]
         face["yG"] = None
@@ -205,11 +208,10 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
         # gravité, compté depuis le parement à travers la peau (y_G + h_p) : ses formules, une seule copie
         if not p.get("joint_rempli"):
             s_j["faces"][f"sup_{sec}"]["yG"] = s_r["grandeurs"][f"yG_sup_{sec}"] + p["h_pre"]
-        coutures.append(c)
-        termes.append(t)
+        poses.append((t, appui))
     r["pleine_predalle"] = {"statut": r["statut"], "taux_max": r["taux_max"], "gouvernant": dict(r["gouvernant"])}
     rj = MD.verifier(jd)
-    for i, (s, sj, s_p, c, t) in enumerate(zip(r["sections"], rj["sections"], p["sections"], coutures, termes)):
+    for s, sj, s_p, (t, appui) in zip(r["sections"], rj["sections"], p["sections"], poses):
         g, gj = s["grandeurs"], sj["grandeurs"]
         kh = next(n for n, x in enumerate(s["verifications"]) if x["cle"] == "hauteur")
         s["pleine_predalle"] = {"statut": s["statut"], "taux_max": s["taux_max"], "gouvernant": s["gouvernant"],
@@ -217,8 +219,8 @@ def joints(p: dict, figee: dict, r: dict, formule_axe) -> None:
         geo = sj["faces"][f]
         c0 = geo["couches"][0]
         c0.update(auto=True, pose="sur_predalle", couture=True, reel_auto=c0["e_reel"], e_auto=c0["e"],
-                  detail=P.detail(t, p["jeu_premier_lit"], p["arrondi"]), sur=appui_couture(t) != "predalle",
-                  pose_sur=appui_couture(t))
+                  detail=P.detail(t, p["jeu_premier_lit"], p["arrondi"]), appui=appui,
+                  pose_sur="predalle" if appui is None else "renfort" if appui else "base")
         # les renforts : les mêmes couches, aux mêmes positions qu'en pleine prédalle — leur lecture par le moteur prédalle
         for x, x_p in zip(geo["couches"][1:], s["faces"][f]["couches"][1:]):
             x.update({k: x_p[k] for k in ("auto", "reel_auto", "e_auto", "pose", "detail") if k in x_p})
@@ -302,42 +304,29 @@ def _face_superieure(p: dict, s: dict, sj: dict, sec: str) -> None:
                       _f("h_coule", [_t("h", g["h"], "cm"), _t("h_pre", p["h_pre"], "cm")], h_c, "cm")])
 
 
-def termes_pose(principales: list, h_pre: float, d: float, pr: str) -> list:
-    """La position réelle de la couture en termes : [(« h_p », h_p), (« Ø/2 », Ø/20)] sur la prédalle ; posée sur le
-    renfort principal inférieur le plus épais de ceux qui reposent sur la prédalle (son dessous à h_p, ``TOL`` près), [(«
-    h_p », h_p), (« Ø_Y », Ø_r/10), (« Ø/2 », Ø/20)]. ``principales`` : les couches de la face inférieure principale (le
-    calcul de pleine prédalle : positions réelles, Ø, ``detail``) ; la base est dans la peau — sauf quand elle en SORT
-    (une peau très mince : audit du 28/11/2026, DE-12) : la couture, qui la croise, repose alors sur elle, plus haut que la
-    peau, et ses termes sont ceux du dessus de la base (``_dessus_base``) suivis de Ø/2 — le plus haut des appuis porte."""
-    sur = [x["d"] for k, x in enumerate(principales) if k and abs(x["e_reel"] - x["d"] / 20.0 - float(h_pre)) <= TOL]
-    base = _dessus_base(principales[0], h_pre, pr) if principales else None
-    if base is not None and base[0] > float(h_pre) + (max(sur) / 10.0 if sur else 0.0) + TOL:
-        return base[1] + [("Ø/2", float(d) / 20.0)]
-    if not sur:
-        return [("h_p", float(h_pre)), ("Ø/2", float(d) / 20.0)]
-    return [("h_p", float(h_pre)), (f"Ø_{pr.upper()}", max(sur) / 10.0), ("Ø/2", float(d) / 20.0)]
+def poser(principales: list, h_pre: float, d: float, pr: str) -> tuple:
+    """Où la couture (Ø ``d``) se POSE : (sa position réelle en termes, le rang de la couche principale qui la porte — 0, la
+    base ; None, la prédalle). ``principales`` : les couches de la face inférieure principale du calcul de pleine prédalle
+    (positions réelles, Ø, ``detail``). Partie de la prédalle, [(« h_p », h_p), (« Ø/2 », Ø/20)], elle monte sur le dessus
+    de la plus haute des barres principales qu'elle couperait, et l'on recommence tant qu'elle en coupe une : c'est la plus
+    basse place libre. Ses termes sont ceux du dessus de cette couche (``_dessus``), puis Ø/2."""
+    bas, sous, appui = float(h_pre), [("h_p", float(h_pre))], None
+    while True:
+        coupees = [(P.dessus(x["e_reel"], x["d"]), k) for k, x in enumerate(principales)
+                   if P.dessus(x["e_reel"], x["d"]) > bas + TOL and x["e_reel"] - x["d"] / 20.0 < bas + float(d) / 10.0 - TOL]
+        if not coupees:
+            return sous + [("Ø/2", float(d) / 20.0)], appui
+        bas, appui = max(coupees)
+        sous = _dessus(principales[appui], pr)
 
 
-def _dessus_base(b: dict, h_pre: float, pr: str):
-    """(dessus, termes) de la BASE principale inférieure quand ses barres (ou ses fils) SORTENT de la peau — son dessus
-    e + Ø/2 au-dessus de h_p, ``TOL`` près —, sinon None. Les termes sont ceux de sa position (``detail`` : « c » + « Ø/2 »
-    pour une base automatique, « posé » pour une base saisie), son demi-Ø devenu son Ø entier (« c + Ø_Y ») — l'écriture
-    de dalle_positions.termes pour une couche posée sur une autre."""
-    haut = float(b["e_reel"]) + float(b["d"]) / 20.0
-    if haut <= float(h_pre) + TOL:
-        return None
-    sous = [(t["symbole"], float(t["valeur"])) for t in b["detail"]["termes"]]
+def _dessus(x: dict, pr: str) -> list:
+    """Le DESSUS d'une couche principale en termes : ceux de sa position (``detail`` : « c » ou « h_p » + « Ø/2 » pour une
+    couche automatique, « posé » pour une couche saisie), son demi-Ø devenu son Ø entier (« c + Ø_Y », « posé + Ø_Y/2 ») —
+    l'écriture de dalle_positions.termes pour une couche posée sur une autre."""
+    sous = [(t["symbole"], float(t["valeur"])) for t in x["detail"]["termes"]]
     q = pr.upper()
-    termes = sous[:-1] + [(f"Ø_{q}", float(b["d"]) / 10.0)] if sous[-1][0] == "Ø/2" else sous + [(f"Ø_{q}/2", float(b["d"]) / 20.0)]
-    return haut, termes
-
-
-def appui_couture(termes: list) -> str:
-    """Sur quoi la couture repose, lu dans ses termes (``termes_pose``) : « predalle » (h_p + Ø/2), « renfort » (un renfort
-    principal posé sur la prédalle) ou « base » (la base principale, qui sort de la peau)."""
-    if termes[0][0] != "h_p":
-        return "base"
-    return "renfort" if len(termes) > 2 else "predalle"
+    return sous[:-1] + [(f"Ø_{q}", float(x["d"]) / 10.0)] if sous[-1][0] == "Ø/2" else sous + [(f"Ø_{q}/2", float(x["d"]) / 20.0)]
 
 
 def _fr(x: float, nd: int = 1) -> str:
@@ -362,8 +351,7 @@ def _avertissements(p: dict, r: dict) -> list:
     recouvrement n'y est pas admis sans précaution), et (DF-09, audit du 28/11/2026) une couture ÉCARTÉE de la base
     qu'elle recouvre de plus de 4 Ø ou 50 mm (§8.7.2(3) : le recouvrement s'allonge alors ; la longueur l₀ du §8.7.3 ne le
     fait pas — sa lecture et son application à un écart vertical sont à trancher par le bureau : l'avertissement le dit,
-    aucun chiffre ne change). (Un renfort principal posé sur la prédalle ne la croise pas : elle est posée sur lui —
-    ``termes_pose``.)"""
+    aucun chiffre ne change). (Une barre principale inférieure ne la coupe pas : elle est posée dessus — ``poser``.)"""
     out = []
     for i, s in enumerate(r["sections"]):
         j = s["joint"]

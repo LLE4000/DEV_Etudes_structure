@@ -12,6 +12,15 @@ BETO-01 · prédalle, le joint sous un moment qui tend la face SUPÉRIEURE secon
     au joint :        d = 20 − 6 − 5,5 = 8,5 cm ; 33·10⁶ / (333,3 × 0,9 × 85) = 1 294,1 mm² → 164,8 % ;
     hauteur :         h_u,min = √(33·10⁶ / (12,96 × 1000 × 0,1709)) / 10 = 12,21 cm ; 12,21 + 5,5 = 17,71 > 14 cm → 126,5 %.
 
+BETO-02 · prédalle, la couture (Ø10, direction X) et un renfort principal inférieur (3 Ø12, direction Y) qui n'est plus
+  exactement posé sur la prédalle : les barres sont des cylindres, la couture est à la plus basse place où elle n'en coupe
+  aucun. h 22, h_p 6, M_x,inf = 31 (785,4 mm² posés au joint) :
+    automatique : renfort de 6,0 à 7,2 cm → couture 7,2 + 0,5 = 7,7 ; + 1 = 8,7 → 9,0 ; d = 13,0 ; 794,9 mm² → 101,2 % ;
+    un clic ▲ :   renfort à 7,0 cm, de 6,4 à 7,6 → couture 8,1 ; 9,1 → 9,5 ; d = 12,5 ; 826,7 mm² → 105,3 % (avant : au
+                  travers du renfort, 6,5 cm, d = 14,5, 712,6 mm², 90,7 %, « Conforme ») ;
+    « 6,5 » tapé : de 5,9 à 7,1 → couture 7,6 ; 8,6 → 9,0 ; 101,2 % ;
+    « 7,6 » tapé : de 7,0 à 8,2 : la couture passe DESSOUS, de 6,0 à 7,0 → 6,5 cm, d = 14,5, 90,7 %, conforme.
+
     /usr/bin/python3.12 tests/test_audit2_beton.py
 """
 import base64
@@ -214,6 +223,95 @@ chk("BETO-01 · le moteur seul : « joint_rempli » contrôlée (vrai ou faux), 
     lambda: "joint_rempli" not in MP.normaliser({"joint_rempli": False}) and "joint_rempli" not in MP.normaliser({"joint_rempli": None})
     and MP.normaliser({"joint_rempli": True})["joint_rempli"] is True
     and all(refus(lambda x=x: MP.normaliser({"joint_rempli": x})) for x in ("oui", 1, 0)))
+
+
+# ====================================================================== BETO-02
+print("\n=== BETO-02 · prédalle : la couture posée sur le renfort principal, où qu'il soit ===")
+R2 = S + ["faces", "inf_y", "couches", 1]
+BASE2 = ((S + ["Mx_inf"], "31"), (S + ["My_inf"], "30"), (S + ["faces", "inf_y", "couches", "+"], "1"))
+
+
+def bandes(s, face, principale):
+    """[(dessous, dessus), …] (cm, depuis le dessous) des barres d'une face principale, aux positions réelles."""
+    return [(c["e_reel"] - c["d"] / 20.0, c["e_reel"] + c["d"] / 20.0) for c in s["faces"][f"{face}_{principale}"]["couches"]]
+
+
+def place_libre(s, h_p, principale="y"):
+    """La plus basse place de la couture, À LA MAIN : sur la prédalle ou au contact du dessus d'une barre principale — la
+    première de ces places où elle ne coupe aucune barre."""
+    r = s["joint"]["couture"]["d"] / 20.0
+    bs = bandes(s, "inf", principale)
+    return min(y for y in [h_p + r] + [haut + r for _, haut in bs if haut > h_p]
+               if all(y - r >= haut - 1e-9 or y + r <= bas + 1e-9 for bas, haut in bs))
+
+
+def releve(e):
+    s = section(e)
+    j = s["joint"]
+    return round(j["couture"]["e_reel"], 6), round(j["d"], 6), j["As_req"], j["etat"], s["statut"]
+
+
+e2 = predalle(22, 6, *BASE2)
+auto2 = releve(e2)
+DL.modifier(e2, R2 + ["deplacer"], "1")
+clic2, dist2 = releve(e2), DL._actif(e2)["sections"][0]["faces"]["inf_y"]["couches"][1]["dist"]
+t2 = net(DL.resultat(copy.deepcopy(e2))["volets"]).replace("\xa0", " ")
+saisi65, saisi76 = (releve(predalle(22, 6, *BASE2, (R2 + ["dist"], v))) for v in ("6,5", "7,6"))
+As2 = math.pi * 25 * 10
+req2 = lambda d: 31e6 / (500 / 1.5 * 0.9 * d)          # noqa: E731
+chk("BETO-02 · l'état du constat : renfort automatique, couture à 7,7 cm (101,2 %) ; un clic ▲ (renfort à 7,0 cm), couture à 8,1 cm, "
+    "d = 12,5 cm, 826,7 mm², 105,3 %, NON conforme (avant : 6,5 cm, au travers du renfort, 90,7 %, « Conforme »)",
+    auto2[:2] == (7.7, 13.0) and proche(auto2[2], req2(130)) and auto2[3:] == ("nok", "nok") and dist2 == 7.0
+    and clic2[:2] == (8.1, 12.5) and proche(clic2[2], req2(125)) and clic2[2] / As2 > 1.05 and clic2[3:] == ("nok", "nok"), (auto2, clic2))
+chk("BETO-02 · les bornes : « 6,5 » tapé au lieu de l'automatique 6,6 — couture à 7,6 cm, 101,2 % ; « 7,6 » — le renfort est assez "
+    "haut, la couture passe dessous, sur la prédalle : 6,5 cm, 90,7 %, conforme",
+    saisi65[:2] == (7.6, 13.0) and saisi65[3] == "nok" and saisi76[:2] == (6.5, 14.5) and proche(saisi76[2], req2(145)) and saisi76[3] == "ok",
+    (saisi65, saisi76))
+chk("BETO-02 · la fenêtre de calcul dit la pose, terme à terme : « posé + ØY/2 + Ø/2 + jeu = 7 + 0,6 + 0,5 + 1 = 9,1 → 9,5 cm · barres de "
+    "couture, sur le renfort Y »", "posé + ØY/2 + Ø/2 + jeu=7 + 0,6 + 0,5 + 1=9,1 → 9,5 cm · barres de couture, sur le renfort Y" in t2,
+    t2[t2.find("barres de couture, sur") - 120:][:200])
+chk("BETO-02 · la note la dit aussi : « Barres de couture Ø10/100 sur le renfort Y, 2 × 55 cm : d = 22 − 9,5 = 12,5 cm »",
+    lambda: "Barres de couture Ø10/100 sur le renfort Y, 2 × 55 cm : d = 22 − 9,5 = 12,5 cm" in note_texte(DL, e2))
+miroir = DL.nouvel_etat()
+for ch, v in ((["type"], "predalle"), (["dir_principale"], "X"), (["h"], "22"), (["h_pre"], "6"), (S + ["My_inf"], "31"), (S + ["Mx_inf"], "30"),
+              (S + ["faces", "inf_x", "couches", "+"], "1"), (S + ["faces", "inf_x", "couches", 1, "deplacer"], "1")):
+    assert DL.modifier(miroir, ch, v) is None
+chk("BETO-02 · direction principale X (l'image miroir) et note relue d'un fichier : les mêmes valeurs",
+    releve(miroir) == clic2 and releve(DL.normaliser(json.loads(json.dumps(e2)))) == clic2, (releve(miroir), clic2))
+rnd = random.Random(515)
+coupees, hautes, dites, n = [], [], 0, 0
+while n < 400:
+    h, h_p = rnd.choice((18, 20, 22, 25, 30)), rnd.choice((3, 5, 6, 7, 8))
+    e = predalle(h, h_p, (S + ["Mx_inf"], C.nb(round(rnd.uniform(5, 45), 1))), (S + ["faces", "inf_y", "couches", "+"], "1"),
+                 (R2 + ["type"], rnd.choice(("n_barres", "barres"))), (R2 + ["d"], str(rnd.choice((8, 10, 12, 16, 20)))),
+                 (S + ["couture", "d"], str(rnd.choice((8, 10, 12, 16)))))
+    if rnd.random() < 0.4:                                            # un second renfort principal
+        assert DL.modifier(e, S + ["faces", "inf_y", "couches", "+"], "1") is None
+        DL.modifier(e, S + ["faces", "inf_y", "couches", 2, "dist"], C.nb(round(h_p + rnd.uniform(0.5, 4), 1)))
+    auto = section(e)["faces"]["inf_y"]["couches"][1]["e_reel"]
+    x = rnd.random()
+    if x < 0.4 and any(DL.modifier(e, R2 + ["deplacer"], "1") for _ in range(rnd.choice((1, 2, 3)))):
+        continue
+    if x >= 0.4 and DL.modifier(e, R2 + ["dist"], C.nb(round(auto + rnd.uniform(-0.6, 2.5), 1))):
+        continue
+    n += 1
+    s = section(e)
+    c0 = s["joint"]["couture"]
+    y, r = c0["e_reel"], c0["d"] / 20.0
+    if any(y - r < haut - 1e-6 and y + r > bas + 1e-6 for bas, haut in bandes(s, "inf", "y")):
+        coupees.append((h, h_p, y))
+    if not proche(y, place_libre(s, h_p)):
+        hautes.append((h, h_p, y, place_libre(s, h_p)))
+    dites += any(a["code"] == "couture_croise_inferieure" for a in DL._calculer(DL._actif(e))["avertissements"])
+chk("BETO-02 · 400 prédalles tirées au sort (un ou deux renforts principaux, automatiques, montés, descendus ou saisis ; couture Ø8 à Ø16 ; "
+    "peaux de 3 à 8 cm) : aucune barre principale ne coupe la couture (avant : 161 sur 400), et elle est à la plus basse place libre",
+    not coupees and not hautes and not dites, (coupees[:2], hautes[:2], dites))
+e2h = predalle(14, 6, (S + ["faces", "inf_y", "couches", "+"], "1"), (S + ["couture", "d"], "16"), (S + ["couture", "esp"], "150"))
+pas2 = [DL.modifier(e2h, R2 + ["deplacer"], "1") for _ in range(3)]
+chk("BETO-02 · les flèches voient la couture, qui suit son renfort : h 14, h_p 6, couture Ø16 — deux pas ▲ admis, le troisième, qui la "
+    "pousserait de 8,6 à 10,2 cm dans les fils Y du dessus (10 à 11 cm), refusé avec sa raison",
+    pas2[:2] == [None, None] and pas2[2] is not None and "les barres de couture croiseraient les fils Y du treillis de l'armature supérieure" in pas2[2]
+    and releve(e2h)[0] == 8.9, pas2)
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

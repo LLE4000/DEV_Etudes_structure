@@ -253,7 +253,7 @@ for nom, ok in controles():
 SOURCE = open(os.path.join(RACINE, "beton", "predalle", "joint.py"), encoding="utf-8").read()
 MUTATIONS = [
     ("la couture posée dans la peau (c + Ø/2) au lieu de SUR la prédalle", "2. couture automatique Ø10/100",
-     '        return [("h_p", float(h_pre)), ("Ø/2", float(d) / 20.0)]', '        return [("c", 3.0), ("Ø/2", float(d) / 20.0)]'),
+     'bas, sous, appui = float(h_pre), [("h_p", float(h_pre))], None', 'bas, sous, appui = float(h_pre), [("c", 3.0)], None'),
     ("le y_G imposé gardé au joint", "3. le y_G IMPOSÉ", 'face["yG"] = None', "pass"),
     ("la longueur arrondie au centimètre et non au pas", "2. la longueur",
      "cote = math.ceil(l0 / 10.0 / pas - 1e-9) * pas", "cote = math.ceil(l0 / 10.0 - 1e-9)"),
@@ -268,7 +268,7 @@ MUTATIONS = [
     ("ρ1 = 50 % (α6 = 1,41) au lieu de 100 %", "2. la longueur", "RHO1 = 100.0", "RHO1 = 50.0"),
     ("les renforts secondaires oubliés au joint", "3. couture saisie", 'face["couches"] = [c] + face["couches"][1:]', 'face["couches"] = [c]'),
     ("la couture posée sur la prédalle sous un renfort principal (le croisement ignoré)", "5. un renfort principal 3 Ø12",
-     "    if not sur:\n", "    if True:\n"),
+     "        if not coupees:\n", "        if True:\n"),
 ]
 vrai = M.J
 for nom, cible, ancien, nouveau in MUTATIONS:

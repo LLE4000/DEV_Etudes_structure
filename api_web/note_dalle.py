@@ -337,7 +337,7 @@ def joindre(v_pdf: Dict, rs: Dict, R: Dict) -> None:
     # (un sous-titre, la ligne des barres — « p », repliée s'il le faut —, les formules, enfin le verdict du joint : le
     #  gabarit dessine le verdict k là où il trouve (« k », k))
     items = [("s", "Au joint des prédalles"),
-             ("p", f"Barres de couture {j['geometrie']['libelle']} sur la prédalle, 2 × {fn(lg['cote'], 0)} cm : "
+             ("p", f"Barres de couture {j['geometrie']['libelle']} sur {j['couture']['sur']}, 2 × {fn(lg['cote'], 0)} cm : "
                    f"d = {ND.saisie_f(g['h'])} − {fn(j['yG'], 1)} = {fn(j['d'], 1)} cm"),
              ("f", "", rf"A_{{s,req}} = \frac{{{ND.sci_saisie(M * 1e6)}}}{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(j['d'] * 10, 0)}}}"
                        rf" = \res{{{fn(j['As_req'], 0)} \u{{mm}}^{{2}}}}")]

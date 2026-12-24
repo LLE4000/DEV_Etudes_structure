@@ -249,9 +249,9 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   ou `{"d": Ø, "esp": e}` (barres saisies). Le moteur des dalles ne la connaît pas : `normaliser` la retire avant lui et
   la contrôle à part (`sections[i].couture.d` dans le message d'un refus) ; `figer` ne la lui transmet pas.
 - **Le calcul** : les formules du moteur des dalles, une seule copie, sur une copie de la dalle figée où la face
-  inférieure secondaire reçoit la couture (posée SUR la prédalle, h_p + Ø/2 — ou sur le renfort principal inférieur qui
-  y repose, h_p + Ø_principal + Ø/2 : la direction secondaire sur la principale, le côté sûr ; l'axe de calcul
-  ⌈réel + jeu⌉ au pas) à la place de la base, les renforts secondaires gardés, le y_G imposé ignoré (il décrit la pleine
+  inférieure secondaire reçoit la couture (posée SUR la prédalle, h_p + Ø/2 — ou sur le renfort principal inférieur
+  qu'elle croise, h_p + Ø_principal + Ø/2 quand il y repose : la direction secondaire sur la principale, le côté sûr ;
+  l'axe de calcul ⌈réel + jeu⌉ au pas) à la place de la base, les renforts secondaires gardés, le y_G imposé ignoré (il décrit la pleine
   prédalle).
 - **La sortie** : la vérification `joint` (après la face inférieure secondaire ; titre « Joint des prédalles — dir. X
   (barres de couture) » ; ses formules : l'axe de chaque couche, celles de la face, puis `lb_rqd`, `l0` et `l_couture`) ;
@@ -290,7 +290,20 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   chacune de ses prédalles (`api_web/dalle.py`, une copie tenue, réalignée à la relecture) ; le gabarit du bureau peut
   la fixer pour les notes neuves (`docs/site/MODELES_DIMENSIONNEMENT.md` § 7).
 - **Les avertissements** : `joint_d_utile_negatif` (la couture hors de l'épaisseur), `joint_gros_diametre` (§8.8, repris
-  des ancrages). Un renfort principal posé sur la prédalle ne « croise » pas la couture : elle est posée sur lui.
+  des ancrages). Une barre principale inférieure ne « croise » pas la couture : elle est posée dessus.
+- **La POSE de la couture** (audit du 23/12/2026, BETO-02 ; `joint.poser`) : à la plus BASSE place où elle ne coupe aucune
+  barre principale inférieure. Partie de la prédalle (h_p + Ø/2), elle monte sur le dessus de la barre qu'elle couperait, et
+  l'on recommence — un renfort posé sur la prédalle, un renfort monté ou saisi (termes « posé + Ø_Y/2 + Ø/2 »), la base qui
+  sort de la peau (DE-12) ; un renfort dont le dessous est plus haut que h_p + Ø la laisse sur la prédalle, elle passe
+  dessous. `couture["appui"]` est le rang de la couche qui la porte (null : la prédalle) ; l'écran et la note la nomment
+  (« sur le renfort Y »). Avant, seul un renfort au contact EXACT de la prédalle la portait : une flèche ▲, ou « 6,5 » tapé
+  au lieu de 6,6, la faisait redescendre au travers du renfort, et d grandissait. Les flèches et les saisies la comparent
+  désormais aux autres couches (`dalle_positions.conflits`), et un croisement avec une barre inférieure serait dit
+  (`couture_croise_inferieure`, grave).
+  **Effet mesuré** : h 22, h_p 6, renfort Y 3 Ø12, M_x,inf = 31, un clic ▲ — avant : couture à 6,5 cm, d = 14,5 cm, 713 mm²,
+  91 %, conforme ; après : 8,1 cm, d = 12,5 cm, 827 mm², **105 %**, non conforme. 400 prédalles tirées au sort, un renfort
+  principal déplacé : d du joint surestimé dans 161 avant, aucune après. Renfort automatique, aucun renfort, base dans la
+  peau : rien ne change (les cas de référence non plus).
 - **Audit du 28/11/2026** (`tests/test_audit_dalle.py` ; le détail et les choix laissés au bureau :
   `docs/beton/DALLE_MOTEUR.md` § 9) :
   - **DE-12, la peau très mince** : quand la base principale SORT de la peau (son dessus e + Ø/2 au-dessus de h_p), la

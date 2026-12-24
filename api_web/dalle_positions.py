@@ -407,6 +407,11 @@ def annoter(r: Dict, d: Dict) -> Dict:
                 f = f"{v['face']}_{v['direction']}"
                 v["formules"] = ([formule_axe(c_r, j) for j, c_r in enumerate(s_r["faces"][f]["couches"])]
                                  + [fo for fo in v["formules"] if fo.get("cle") != "e"])
+        if s_r.get("joint"):
+            # (une prédalle : ce qui porte les barres de couture, en mots — « la prédalle », « le renfort Y »)
+            c0 = s_r["joint"]["couture"]
+            c0["sur"] = "la prédalle" if c0["appui"] is None else nom_couche(d, s_d, f"inf_{principale(d)}", c0["appui"])
+            next(v for v in s_r["verifications"] if v["cle"] == J_P.CLE)["formules"][0]["sur"] = c0["sur"]
     if type_dalle(d) == "predalle":
         _peau_secondaire(r, d)
     avertissements_positions(r, d)
@@ -447,7 +452,8 @@ def avertissements_positions(r: Dict, d: Dict) -> None:
       d = h − y_G est surestimé), au-dessus du plus grand (d sous-estimé) ;
     - une PRÉDALLE : « superieure_dans_predalle » (grave) — une couche supérieure dont le dessous descend dans la peau (un
       coulé en place trop mince pour la contenir) ; « couture_croise_superieure » — les barres de couture au niveau d'une
-      couche supérieure de l'autre direction.
+      couche supérieure de l'autre direction ; « couture_croise_inferieure » (grave) — au travers d'une inférieure (le
+      moteur les pose dessus : dit si la pose et le dessin se contredisaient ; BETO-02).
     Les flèches ▲▼ refusaient déjà ces positions (``deplacer``) ; une saisie au clavier les admettait sans un mot."""
     c = _enrobage(d)
     h = float(d["h"])
@@ -484,7 +490,7 @@ def avertissements_positions(r: Dict, d: Dict) -> None:
                                             "e": e, "grave": True, "message": txt})
             else:
                 a, b = (x[1], x[2]), (x[3], x[4])
-                if frozenset({a, b}) in dits:
+                if frozenset({a, b}) in dits or COUTURE in (a[0], b[0]):      # (la couture : _peau_superieure)
                     continue
                 (y1, r1), (y2, r2) = niv[a], niv[b]
                 txt = (f"{titre} · {nom_couche(d, s_d, *a, True)} et {nom_couche(d, s_d, *b, True)} se traversent : leurs "
@@ -533,16 +539,19 @@ def _peau_superieure(r: Dict, d: Dict, i: int, s_d: Dict, s_r: Dict, niv: Dict, 
         return
     c0 = j_["couture"]
     y_c, r_c = float(c0["e_reel"]), float(c0["d"]) / 20.0
-    autre = f"sup_{principale(d)}"                     # (la couture porte la direction secondaire : elle croise la principale)
-    for j, _ in enumerate(s_d["faces"][autre]["couches"]):
-        y, rr = niv[(autre, j)]
-        if abs(y - y_c) < rr + r_c - TOL_CONTACT:
-            r["avertissements"].append({
-                "code": "couture_croise_superieure", "section": i, "face": autre, "couche": j,
-                "message": f"{titre} · joint des prédalles : les barres de couture ({_cm(y_c)} cm du dessous de la dalle) "
-                           f"croisent {nom_couche(d, s_d, autre, j, True)} ({_cm(y)} cm du dessous) au même niveau — l'une "
-                           "passe sur l'autre. Le coulé en place est trop mince pour les deux : épaissir la dalle ou réduire "
-                           "la prédalle."})
+    # (la couture porte la direction secondaire : elle croise la principale, en haut et en bas)
+    for cote, code, suite in (("sup", "couture_croise_superieure", "Le coulé en place est trop mince pour les deux : épaissir la dalle "
+                               "ou réduire la prédalle."),
+                              ("inf", "couture_croise_inferieure", "Rendre la position saisie à l'automatique (↺).")):
+        autre = f"{cote}_{principale(d)}"
+        for j, _ in enumerate(s_d["faces"][autre]["couches"]):
+            y, rr = niv[(autre, j)]
+            if abs(y - y_c) < rr + r_c - TOL_CONTACT:
+                r["avertissements"].append({
+                    "code": code, "section": i, "face": autre, "couche": j, **({"grave": True} if cote == "inf" else {}),
+                    "message": f"{titre} · joint des prédalles : les barres de couture ({_cm(y_c)} cm du dessous de la dalle) "
+                               f"croisent {nom_couche(d, s_d, autre, j, True)} ({_cm(y)} cm du dessous) au même niveau — l'une "
+                               f"passe sur l'autre. {suite}"})
 
 
 def _peau_secondaire(r: Dict, d: Dict) -> None:
@@ -576,6 +585,7 @@ def _fr(x: float, nd: int = 1) -> str:
 
 
 # ------------------------------------------------------------------ monter, descendre une couche (DAL5c)
+COUTURE = "couture"     # la « face » des barres de couture d'une prédalle dans ``conflits`` (BETO-02)
 PAS_AXE = 0.5           # cm : le pas des flèches ▲▼ de l'axe d'une couche (charte d'ergonomie E9 et § 3 : accepté le 13/11/2026)
 TOL_CONTACT = 1e-6      # cm : deux couches au contact exact ne se traversent pas (les arrondis des flottants, rien de plus)
 
@@ -594,6 +604,19 @@ def _niveaux(d: Dict, s: Dict) -> List[tuple]:
     return out
 
 
+def _niveau_couture(d: Dict, s: Dict) -> List[tuple]:
+    """Les barres de couture d'une prédalle, à la forme de ``_niveaux`` : là où le moteur les pose (``joint.poser``), aux
+    positions du site ; une dalle coulée n'en a pas."""
+    if type_dalle(d) != "predalle":
+        return []
+    f = f"inf_{principale(d)}"
+    couches = [{"e_reel": e, "d": MO_D.couche_diametre(c), "detail": P.detail(termes(d, s, f, j))}
+               for j, (c, e) in enumerate(zip(s["faces"][f]["couches"], positions(d, s)[f]))]
+    dia = MO_D.couche_diametre(J_P.couche_couture(s, _secondaire(d)))
+    t, _ = J_P.poser(couches, float(d.get("h_pre") or MO_P.H_PRE_SI_NUL), dia, principale(d))
+    return [(COUTURE, 0, sum(v for _, v in t), dia / 20.0, _secondaire(d))]
+
+
 def conflits(d: Dict, s: Dict) -> set:
     """Ce qui se traverse dans la section ``s`` aux axes effectifs (DAL5c) : ``("enrobage", f, j)``, une couche dont le
     bord entre dans l'enrobage (c depuis chaque parement) ; ``("croise", f1, j1, f2, j2)``, deux couches de directions
@@ -601,7 +624,8 @@ def conflits(d: Dict, s: Dict) -> set:
     critère du moteur des prédalles, « croisement_sur_predalle »). Les positions et les Ø RÉELS : deux couches
     automatiques posées l'une sur l'autre sont au contact exact, qui n'est pas un croisement (``TOL_CONTACT``). Deux
     couches de la MÊME direction peuvent partager un plan (un renfort entre les barres de sa base) : elles ne se gênent
-    pas."""
+    pas. Les barres de COUTURE d'une prédalle sont du nombre (BETO-02) : elles suivent le renfort qui les porte, et les
+    flèches refusent de les pousser dans l'armature supérieure."""
     c = float(d.get("enrobage") or MO_D.ENROBAGE_SI_NUL)
     h = float(d["h"])
     niv = _niveaux(d, s)
@@ -609,6 +633,7 @@ def conflits(d: Dict, s: Dict) -> set:
     for f, j, y, r, _ in niv:
         if y - r < c - TOL_CONTACT or y + r > h - c + TOL_CONTACT:
             out.add(("enrobage", f, j))
+    niv = niv + _niveau_couture(d, s)
     for k, (f1, j1, y1, r1, d1) in enumerate(niv):
         for f2, j2, y2, r2, d2 in niv[k + 1:]:
             if d1 != d2 and abs(y1 - y2) < r1 + r2 - TOL_CONTACT:
@@ -619,6 +644,8 @@ def conflits(d: Dict, s: Dict) -> set:
 def nom_couche(d: Dict, s: Dict, f: str, j: int, nappe: bool = False) -> str:
     """La couche en mots, pour un message : « les fils Y du treillis », « la base X », « le renfort Y », « le renfort R2
     Y » (les repères de la rubrique Armatures) ; ``nappe`` : l'armature dite en plus (« … de l'armature supérieure »)."""
+    if f == COUTURE:
+        return "les barres de couture"
     cote, dk = f.split("_")
     if j == 0:
         nom = f"les fils {dk.upper()} du treillis" if treillis(d, s, cote) else f"la base {dk.upper()}"
@@ -666,9 +693,10 @@ def deplacer(d: Dict, i: int, f: str, j: int, sens: int) -> float:
             a, b = (x[1], x[2]), (x[3], x[4])
             autre = b if a == (f, j) else a
             un = "la couche" if (f, j) in (a, b) else nom_couche(essai, s2, *(a if autre == b else b))
-            e_autre = positions(essai, s2)[autre[0]][autre[1]]
-            raison = (f"{un} croiserait {nom_couche(essai, s2, autre[0], autre[1], autre[0].split('_')[0] != cote)} "
-                      f"(axe à {_fr(e_autre)} cm de son parement)")
+            y_autre = (f"à {_fr(_niveau_couture(essai, s2)[0][2])} cm du dessous" if autre[0] == COUTURE
+                       else f"axe à {_fr(positions(essai, s2)[autre[0]][autre[1]])} cm de son parement")
+            raison = (f"{un} {'croiseraient' if un == nom_couche(essai, s2, COUTURE, 0) else 'croiserait'} "
+                      f"{nom_couche(essai, s2, autre[0], autre[1], autre[0].split('_')[0] != cote)} ({y_autre})")
         raise ValueError(f"Impossible de {verbe} {nom_couche(d, s, f, j)} de {_fr(PAS_AXE)} cm : {raison}.")
     return e2
 
