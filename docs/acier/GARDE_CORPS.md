@@ -615,4 +615,5 @@ ci-dessous).
     « 1 029 » dans les formules, plus « 1028,571 », les trois décimales d'une saisie (`formules._s`). Les formules écrivent leurs
     milliers à l'espace fine, comme les phrases et les tableaux. Aucun
     calcul ne change. La note composait mal un message qui portait déjà un symbole composé (« σ_adm = f_y/1,5 » brut en
-    fixation latérale) : corrigé dans le kit (`ndc_pdf/riche.auto`).
+    fixation latérale) : corrigé dans le kit (`ndc_pdf/riche.auto`). Les arguments d'un max s'y séparent par « ; » : « η = max(0,0183 ;
+    0,5827 ; 0,6373) », plus « max(0,0183, 0,5827, 0,6373) » où la virgule est aussi décimale (`riche.arguments`).

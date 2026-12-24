@@ -189,9 +189,10 @@ chk("… ses groupes dans l'ordre CHARGES → SOLLICITATIONS → CONTRAINTES →
     and bloc_m.index("CHARGES") < bloc_m.index("SOLLICITATIONS") < bloc_m.index("CONTRAINTES") < bloc_m.index("FLÈCHE") < bloc_m.index("TAUX"))
 chk("… formules développées : P1 = qh·strib = 0,5 × 900/10³ = 0,45 kN, M1 = P1·H = 0,495 kN·m, σ = 91,2 N/mm², f = P1·H³/(3·E·Iy) = 7,01 mm, η = max(ητ, ηeq, ηf) = 63,7 %",
     # (lot DH, étape 5, S3 points 7 et 10 — le harnais SUIT : les milliers des formules à l'espace fine, « 1100/10³ », « 5425 »,
-    # « 210000 » ; un résultat garde trois chiffres utiles, « Mh = 0,051 kN·m », le nombre que la ligne suivante reprend)
+    # « 210000 » ; un résultat garde trois chiffres utiles, « Mh = 0,051 kN·m », le nombre que la ligne suivante reprend ; les
+    # arguments d'un max se séparent par « ; », la virgule est décimale : avant, « max 0,0183, 0,5827, 0,6373 »)
     "P1 = qh·strib = 0,5 × 900/103 = 0,45 kN" in p1 and "M1 = P1·H = 0,45 × 1 100/103 = 0,495 kN·m" in p1 and "σ = M1/Wel,y = 0,495 × 106/5 425 = 91,2 N/mm²" in p1
-    and "f = P1·H3/ 3·E·Iy = 0,45 × 103 × 1 1003/ 3 × 210 000 × 135 622 = 7,01 mm" in p1 and "η = max ητ, ηeq, ηf = max 0,0183, 0,5827, 0,6373 = 63,7 %" in p1)
+    and "f = P1·H3/ 3·E·Iy = 0,45 × 103 × 1 1003/ 3 × 210 000 × 135 622 = 7,01 mm" in p1 and "η = max ητ ; ηeq ; ηf = max 0,0183 ; 0,5827 ; 0,6373 = 63,7 %" in p1)
 chk("… chaque taux SOUS sa contrainte : σ, τ, ητ = τ/τadm = 1,66/90,5, σeq = √(σ² + 3τ²) = 91,3, ηeq = σeq/σadm = 91,3/156,7 = 58,3 % (pas de ησ : σeq ≥ σ, même limite), "
     "puis f, fadm, ηf, puis η",
     bloc_m.index("σ=M1/Wel,y") < bloc_m.index("τ=V/Av") < bloc_m.index("ητ=τ/τadm=1,66/90,5=1,8%") < bloc_m.index("σeq=σ2+3·τ2=91,22+3×1,662=91,3N/mm²")

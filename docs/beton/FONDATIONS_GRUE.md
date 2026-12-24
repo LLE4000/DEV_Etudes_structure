@@ -433,7 +433,8 @@ repère interne (cellule du classeur, « le module ») n'entre dans une phrase q
   « 632,1 mm »), jamais l'écriture d'une valeur exacte (« 632,069 mm »).
 - **Les milliers des termes** (étape 5, décision du bureau du 23/12/2026) : « RA,max = (1 004 × (6 + 0,45) …) = 1 057,8 kN »,
   comme le tableau des charges — les termes d'une formule restaient collés (« 1004 ») à côté de résultats groupés ; le kit
-  les groupe (`acier.substitution.fmt`), `ecriture.relire` les relisait déjà.
+  les groupe (`acier.substitution.fmt`), `ecriture.relire` les relisait déjà. Dans la note, les arguments d'un max se séparent
+  par « ; » (`ndc_pdf/riche.arguments`) : « max(69/3 ; 34/3 + …) », comme « max(|M_max| ; |M_min|) » de la même page.
 - **Le symbole et son indice d'un tenant** : R max, RA max, RB max, M max, M max éq, V max, Ω inf, Ω étriers sont des
   constantes de `ecarts.py`, l'indice attaché par une espace insécable ; un message replié ne les sépare plus.
 - **Aucun repère interne dans une phrase.** La cellule du classeur reste dans la colonne de la comparaison qui nomme la

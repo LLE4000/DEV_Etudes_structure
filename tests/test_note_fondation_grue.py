@@ -129,9 +129,11 @@ def plat(t: str) -> str:
 
 
 def formule(fx) -> str:
-    """Une formule telle qu'elle doit se relire : ses morceaux joints par « = », son résultat, puis sa cellule."""
+    """Une formule telle qu'elle doit se relire : ses morceaux joints par « = », son résultat, puis sa cellule. (Lot DH, étape 5 —
+    le harnais SUIT : les arguments d'un max se séparent par « ; », comme dans « max(|M_max| ; |M_min|) » de la même page ; le
+    moteur les écrit « max(a, b) », et la note composait cette virgule à côté des virgules décimales.)"""
     parts, res = W.morceaux(fx)
-    return plat(" = ".join(parts + [res])) + (fx.get("cellule") or "")
+    return plat(" = ".join(parts[:1] + [re.sub(r",\s+", " ; ", p) for p in parts[1:]] + [res])) + (fx.get("cellule") or "")
 
 
 def pages_de(octets):

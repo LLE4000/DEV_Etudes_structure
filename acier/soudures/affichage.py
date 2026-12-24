@@ -104,7 +104,7 @@ def ecart(x: float, limite: float) -> str:
     for n in range(d + 1, DECIMALES_ECART + 1):
         if F(x, n) != F(limite, n):
             return signe(EC.milliers(F(x, n)))
-    return EC.milliers(e)
+    return s                          # le bruit d'un calcul (8,7 − 2 × 3,48 contre 1,74) : tenues pour égales, écrites égales (étape 5)
 
 
 def _valeur_ecrite(t: str) -> float:

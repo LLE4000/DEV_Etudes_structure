@@ -905,7 +905,7 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
                ("lab", f"x {_n(r['x0'])} à {_n(r['x1'])} · y {_n(r['y0'])} à {_n(r['y1'])}" + (f" ({r['bande']})" if r["bande"] else " (local)"))]
               for r in fer["renforts"]]
     items = [("pr", f"Renforts des bandes (sur toute la largeur de la bande) et renforts locaux des zones rouges ; ancrage {C.nb(el['armatures']['ancrage'])} Ø de "
-                    "chaque côté ; n = ⌈($A_s$(m dim) − $A_s$ du treillis) × largeur ÷ aire d'une barre⌉, $A_s$ par le moteur Dalles.")]
+                    "chaque côté ; n = ⌈($A_s$($m_{dim}$) − $A_s$ du treillis) × largeur ÷ aire d'une barre⌉, $A_s$ par le calcul des dalles.")]
     items.append(("tab", cols, lignes) if lignes else ("pr", "Aucun renfort : les treillis suffisent partout."))
     verifs.append({"titre": "Renforts", "items": items, "verdicts": []})
     res = fer["res"]
@@ -914,7 +914,7 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
         f_, s_ = cle.split("_")
         items.append(_v(f"Treillis {FACES[f_]} {s_} {SA.un_treillis(el['armatures'][f_][s_]).replace(C.NBSP, ' ')}",
                         f"{_n(res['mRd'][cle], 1)}", "kN·m/m", "m_{Rd}"))
-        items.append(("pr", f"d = {_n(res['d'][cle], 1)} cm · $A_s$ = {_n(res['As'][cle], 0)} mm²/m (moteur Dalles)."))
+        items.append(("pr", f"d = {_n(res['d'][cle], 1)} cm · $A_s$ = {_n(res['As'][cle], 0)} mm²/m (calcul des dalles)."))
 
     def ver(texte, etat):
         # (lot DH, étape 5, S3 point 5) un verdict compose ses symboles, comme les lignes au-dessus de lui (« m_Rd », « d_min »,
@@ -937,13 +937,14 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
         ver(f"Hauteur de béton : {SA.ligne_hauteur(h)} ({C.pct(h['taux'])} %)", "ok" if h["etat"] == "ok" else "ko")
     for t, n in fer["alertes"]:
         ver(C.esc(t), "ko" if n == "r" else "att")
-    ver("Poinçonnement : non vérifié (le moteur Dalles ne le vérifie pas).", "att")
+    ver("Poinçonnement : non vérifié (le calcul des dalles ne le vérifie pas).", "att")
     items.append(("pr", fer["u"] + "."))
     if fer.get("plot"):
         items.append(("pr", fer["plot"] + "."))           # (§ 7.5 : un plot coulé en place)
     items.append(("pr", SR.non_verifies(el, calc, fer["non_verifies"])))
     items.append(("t", "Principe d'armatures, pas un plan d'exécution."))
-    verifs.append({"titre": "Contrôles du moteur Dalles", "items": items, "verdicts": verdicts})
+    # (lot DH, étape 5 : « le calcul des dalles », le mot de l'écran — « moteur Dalles » est un nom du code)
+    verifs.append({"titre": "Contrôles par le calcul des dalles", "items": items, "verdicts": verdicts})
     sec["verifs"] = verifs
     return sec
 
@@ -1000,7 +1001,7 @@ def page_scia(el: Dict, calc: Dict, sc: Optional[Dict], F: Dict, style: Planche,
                 lignes.append([("lab", f"σ max, k = {C.nb(x['k'])} MN/m³"), ("num", mod), ("num", _sol(el, x["scia"])), ("num", _n(x["r"], 2) if x["r"] else "—"),
                                ("num", f"{_n((x['r'] - 1) * 100, 1)} %" if x["r"] else "—"), ("eta", "à vérifier" if x["alerte"] else "concorde", not x["alerte"])])
         items = [("pr", "r = SCIA ÷ calcul. SCIA donne le niveau, le calcul la forme : les moments calculés sont multipliés par r de leur face et le "
-                        "principe d'armatures est refait ; V SCIA va directement au moteur Dalles ; σ max : comparaison seule. Un champ vide reste vide "
+                        "principe d'armatures est refait ; V SCIA va directement au calcul des dalles ; σ max : comparaison seule. Un champ vide reste vide "
                         "(r = 1 : la valeur calculée est gardée).")]
         if sc.get("perime"):
             items.append(("tab", cols, lignes))

@@ -755,7 +755,9 @@ Décisions du bureau du 23/12/2026 ; aucun calcul ne change, seule l'écriture.
 - **Les milliers à l'espace fine** partout (`affichage.nombre`, `saisie`, `effort`, `ecart` ; les formules par le kit) :
   « A_w = … = 1 900 mm² », « η = 764,4/1 039 » (avant : « 1900 », « 1039 », à côté de « 1 000 du pied » de l'en-tête).
 - **Une valeur CALCULÉE comparée à une limite s'écrit au dixième** (`affichage.ecart`) : « espacement 75,7 mm », plus
-  « 75,664 mm », les trois décimales d'une saisie ; plus de décimales seulement pour dire sa relation (« 127,96 ≤ 128 »).
+  « 75,664 mm », les trois décimales d'une saisie ; plus de décimales seulement pour dire sa relation (« 127,96 ≤ 128 »). Une valeur
+  que dix décimales ne séparent pas de sa limite (le bruit d'un calcul, que le moteur tient pour égal) s'écrit comme elle :
+  « 1,74 », jamais « 1,740000 » contre « 1,74 ».
 - **Les longueurs dans la note** (reliquat 40) : « L = 500 mm, Leff = 480 mm », comme les formules de la même note — plus
   « l_eff » avec son tiret bas ; les moments du moteur restent « Mx », « My », « Mz » (`note_calcul.ecrire`, appliquée aussi
   au récapitulatif et aux notes de construction).

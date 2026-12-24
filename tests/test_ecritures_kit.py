@@ -10,8 +10,11 @@
 2. LES MILLIERS à l'espace fine insécable, comme les tableaux (``acier.ecriture.milliers``) : le kit (``substitution.fmt``), les
    formules des barres, celles du béton (``ndc_pdf.data.fn``), les saisies des assemblages, l'écrivain des soudures et du
    garde-corps ; une constante du gabarit aussi (« 22 000·((fck + 8)/10)^0,3 »).
-3. LES LECTEURS d'un nombre imprimé relisent les milliers : chaque valeur écrite se relit à son arrondi.
-4. DES MUTATIONS : un écrivain sans milliers, un résultat à décimales fixes, un lecteur qui ne connaît pas l'espace fine.
+3. LES LECTEURS d'un nombre imprimé relisent les milliers : chaque valeur écrite se relit à son arrondi ; les arguments d'un min ou
+   d'un max se séparent par « ; » (``ndc_pdf.riche.arguments``) ; une valeur comparée que dix décimales ne départagent pas de sa
+   limite s'écrit comme elle, jamais « 30,000000 » contre « 30 ».
+4. DES MUTATIONS : un écrivain sans milliers, un résultat à décimales fixes, un lecteur qui ne connaît pas l'espace fine, des
+   arguments à la virgule.
 
     /usr/bin/python3.12 tests/test_ecritures_kit.py            (quelques secondes)
 """
@@ -28,6 +31,7 @@ from acier.barre import ecriture as BE  # noqa: E402
 from acier.note_a3 import developpement as D  # noqa: E402
 from acier.soudures import affichage as AF  # noqa: E402
 from ndc_pdf import data as ND  # noqa: E402
+from ndc_pdf import riche as RI  # noqa: E402
 
 OK, KO = [], []
 F, M = "\u202f", "\u2212"            # l'espace fine insécable (les milliers), le signe moins
@@ -120,7 +124,27 @@ _sub = SU.Sub("f", "P*H**3/(3*E*I)", dict(P=("P", 514.3), H=("H", 1100.0), E=("E
 chk("une formule imprimée, réévaluée sur ses nombres imprimés, redonne son résultat (« 514,3 × 1 100³/(3 × 210 000 × 135 622) »)",
     SU.verifier(_sub)[0] and SU.numerique(_sub) == f"514,3 × 1{F}100³/(3 × 210{F}000 × 135{F}622)", (SU.verifier(_sub), SU.numerique(_sub)))
 
+# ====================================================================== 3 bis. les arguments d'un min, d'un max ; le bruit d'un calcul
+_ARG = [(("max(0,0183, 0,5827, 0,6373)",), "max(0,0183 ; 0,5827 ; 0,6373)"),                      # (garde-corps, page 1)
+        (("max(69/3, 34/3 + 200/2/450/100)",), "max(69/3 ; 34/3 + 200/2/450/100)"),                # (fondations de grue)
+        (("max(|474 + 11,25 × 0,8 − 516,53|, |8,0948 − 11,25 × 0,8|)",), "max(|474 + 11,25 × 0,8 − 516,53| ; |8,0948 − 11,25 × 0,8|)"),
+        (("min(150, 2 × min(2 × π × 30,47, 4 × 30,47 + 1,25 × 25))",), "min(150 ; 2 × min(2 × π × 30,47 ; 4 × 30,47 + 1,25 × 25))"),
+        (("min((a + b), c)/d, puis e",), "min((a + b) ; c)/d, puis e"),                              # hors du min : la virgule reste
+        (("0,45 × 1,5",), "0,45 × 1,5"), (("min(1 ; 0,9)",), "min(1 ; 0,9)"), (("",), "")]
+table("les arguments d'un min ou d'un max dans une formule composée (riche.arguments) : « ; », la virgule est décimale", RI.arguments, _ARG)
+chk("… la même écriture que les notes A3 de l'acier (developpement._sep) sur les mêmes formules, et ``riche.tex`` l'applique",
+    all(D._sep(e[0]) == s for e, s in _ARG if "puis" not in s) and "0,0183 ; 0,5827" in RI.tex(_ARG[0][0][0]), [D._sep(e[0]) for e, _s in _ARG])
+table("une valeur comparée que dix décimales ne départagent pas de sa limite (le bruit d'un calcul) s'écrit comme elle", AF.ecart, [
+    ((30.0000000000001, 30.0), "30"), ((8.7 - 2 * 3.48, 1.74), "1,74"), ((29.996, 30.0), "29,996"), ((2.9999999, 3.0), "2,9999999")])
+
 # ====================================================================== 4. les mutations
+_vrai = RI.arguments
+try:
+    RI.arguments = lambda s: s
+    _virgules = RI.tex(_ARG[0][0][0])
+finally:
+    RI.arguments = _vrai
+chk("mutation : les arguments laissés à la virgule, « max(0,0183, 0,5827, 0,6373) » revient (rouge)", "0,0183, 0,5827" in _virgules, _virgules)
 _vrais = SU.EC.milliers, SU.EC.decimales_utiles
 try:
     SU.EC.milliers = lambda s: str(s)
