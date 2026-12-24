@@ -61,6 +61,11 @@
    "date": "2026-12-22",
    "raison": "Lot DH, étape 4, P11 (décision du bureau du 19/12/2026) : les désignations écrites (K4.7 : « IPE 750×134 », « SHS 200×200×8 ») ; la référence écrite avec son § à la source (C19 : « EN 1993-1-5, § 6.1(1) »)",
    "ecarts": ["R2 du cahier des charges (IPE 300, 6 m sans maintien, G : 2,42 kN/m et 10 kN, Q : 15 kN à mi-portée) : avis changés", "poutre de reprise HEB 300, 4 m : 675 kN de calcul à mi-portée — un raidisseur sous la charge (2 plats 140 × 15) : avis changés"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "Second audit, 24/12/2026, BARR-13 : une charge d'exploitation se place travée par travée, au plus défavorable (EN 1991-1-1, 6.2.1(1)P). Deux poutres continues changent (réactions, moments, flèche, âme aux appuis) ; dans l'état de chaque cas, une clé de plus, combinaisons/exploitation_bloc, fausse par défaut.",
+   "ecarts": ["note neuve : etat changé", "R2 du cahier des charges (IPE 300, 6 m sans maintien, G : 2,42 kN/m et 10 kN, Q : 15 kN à mi-portée) : etat changé", "chargée près de 100 % (portée de 6,2 m) : etat changé", "poteau-poutre en efforts imposés (HEB 200, 5 m : service 300 kN et 20 kN·m, ELU 420 kN et 28 kN·m) : etat changé", "poutre continue de 2 × 5 m, neige en plus, semelle haute tenue : etat changé", "poutre continue de 2 × 5 m, neige en plus, semelle haute tenue : valeurs qui ne se voient plus [\"0,812\", \"1 931\", \"12,5\", \"12,525\", \"210,66\", \"210,7\", \"32,0\", \"32,008\", \"55,2\", \"81,2\"]", "Eurocode 3 seul, tube carré en S355 : etat changé", "note de la version 1 relue (efforts de calcul, Eurocode seul) : etat changé", "poutre de reprise HEB 300, 4 m : 675 kN de calcul à mi-portée — un raidisseur sous la charge (2 plats 140 × 15) : etat changé", "charge posée au droit de l'appui du milieu d'une poutre continue (HEA 200, 2 × 5 m) : force transmise, type (b) : etat changé", "charge posée au droit de l'appui du milieu d'une poutre continue (HEA 200, 2 × 5 m) : force transmise, type (b) : valeurs qui ne se voient plus [\"0,057\", \"1 099\", \"13,9\", \"14\", \"20,8\", \"20,842\", \"27,79\", \"27,8\", \"4,6\", \"42,754\", \"42,8\", \"5,7\"]", "âme élancée (IPE 750x134 en S355, 8 m, 60 kN/m) : voilement par cisaillement vérifié, raidisseurs aux appuis : etat changé", "IPE 750x147 en S355, 8 m, 60 kN/m : âme non élancée (η = 1,00 d'un laminé), raidisseurs aux appuis : etat changé", "appuis par l'âme : rien n'appuie sur l'âme, le bloc s'efface : etat changé", "longueur d'appui négative refusée : etat changé", "longueur d'appui d'une charge ponctuelle au centre de cisaillement : gardée, sans effet : etat changé", "portée négative refusée (PARCOURS) : etat changé", "charge hors de la barre refusée : etat changé", "longueur de flambement illisible refusée (PARCOURS) : etat changé", "efforts imposés sans effort : données incomplètes : etat changé", "sans maintien : la méthode historique refuse la barre : etat changé", "charge nulle (valeur minimale admise) : etat changé", "barre ajoutée : etat changé", "S460 : la méthode historique hors de son domaine (calcul pour information) : etat changé", "console comprimée et fléchie : l'interaction (6.61)/(6.62) non couverte : etat changé"]
   }
  ],
  "cas": [
@@ -503,7 +508,7 @@
       "nombres": "100 13 13 157 157 1993-1-1 1993-1-5 3 45 51-001) 58 88"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"},
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"},
     "selecteurs": {
      "profil": [
       ["B1 · profilé triés par masse · vérifiés par : ELS et Eurocode", "3", "·"],
@@ -1061,7 +1066,7 @@
       "nombres": "100 110 144 144 1993-1-1 1993-1-5 3 3,00 43 47 51-001) 61 61 8"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 2.42, "a": 0.0, "b": 6.0, "niveau": null}, {"type": "P", "v": 10.0, "a": 3.0, "niveau": null, "introduction": "auto", "ss": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "P", "v": 15.0, "a": 3.0, "niveau": null, "introduction": "auto", "ss": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": false, "niveau": "haut", "maintiens": [], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"},
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 2.42, "a": 0.0, "b": 6.0, "niveau": null}, {"type": "P", "v": 10.0, "a": 3.0, "niveau": null, "introduction": "auto", "ss": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "P", "v": 15.0, "a": 3.0, "niveau": null, "introduction": "auto", "ss": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": false, "niveau": "haut", "maintiens": [], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"},
     "selecteurs": {
      "profil": [
       ["B1 · profilé triés par masse · vérifiés par : ELS et Eurocode", "3", "·"],
@@ -1540,7 +1545,7 @@
       "nombres": "100 13 167 167 1993-1-1 1993-1-5 3 48 51-001) 64 98 98"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.2], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.2, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.2, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.2], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.2, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.2, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -2112,7 +2117,7 @@
       "nombres": "(6.61) (6.62) 100 12 19 1993-1-1 21 23 23 28 29 3 33 45 48 51-001) 60 62 84 85"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "HEB 200", "nuance": "S235", "mode": "efforts", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 300.0, "My": 20.0, "Mz": 0.0, "Vz": 30.0, "Vy": 0.0}, "elu": {"N": 420.0, "My": 28.0, "Mz": 0.0, "Vz": 42.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": 5.0, "u": 1.0, "courbe": null}, "z": {"L": 5.0, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "HEB 200", "nuance": "S235", "mode": "efforts", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 300.0, "My": 20.0, "Mz": 0.0, "Vz": 30.0, "Vy": 0.0}, "elu": {"N": 420.0, "My": 28.0, "Mz": 0.0, "Vz": 42.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": 5.0, "u": 1.0, "courbe": null}, "z": {"L": 5.0, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -2134,7 +2139,7 @@
      ["B1 IPE", "300", "·"],
      ["S235 ·", "5,00", "+", "5,00 m"],
      ["Profilé IPE", "300 ELS"],
-     ["Non conforme NBN B 51-001 · charges de service ·", "4"],
+     ["Non conforme NBN B 51-001 · charges de service ·", "8"],
      ["combinaisons Déversement", "109 %"],
      ["σ M", "75,3", ">"],
      ["σ adm,d", "69,3 N/mm²", "·"],
@@ -2144,7 +2149,7 @@
      ["σ adm", "156,7 N/mm²", "·"],
      ["x =", "5,00 m", "1"],
      ["correction des classeurs Eurocode", "3"],
-     ["Conforme NBN EN 1993-1-1 · combinaisons ELU (6.10) ·", "19"],
+     ["Conforme NBN EN 1993-1-1 · combinaisons ELU (6.10) ·", "25"],
      ["combinaisons Flexion, axe fort", "36 %"],
      ["M y,Ed", "53,3", "≤"],
      ["M c,y,Rd", "147,7 kN·m", "·"],
@@ -2158,16 +2163,16 @@
      ["M b,Rd", "89,1 kN·m", "·"],
      ["de", "5,00"],
      ["à", "10,00 m"],
-     ["Âme et raidisseurs Sans raidisseur ·", "81 %"],
-     ["NBN EN 1993-1-5 · combinaisons ELU (6.10) ·", "19"],
-     ["combinaisons Appui A", "81 %"],
-     ["η =", "0,812", "≤", "1", "·"],
+     ["Âme et raidisseurs Sans raidisseur ·", "94 %"],
+     ["NBN EN 1993-1-5 · combinaisons ELU (6.10) ·", "25"],
+     ["combinaisons Appui A", "94 %"],
+     ["η =", "0,935", "≤", "1", "·"],
      ["s s =", "0 c,", "=", "0", ":"],
      ["borne prudente Appui B", "61 %"],
      ["η₂ + 0,8·η₁ =", "0,860", "≤", "1,4", "·"],
      ["s s =", "0", ":"],
-     ["borne prudente Appui C", "81 %"],
-     ["η =", "0,812", "≤", "1", "·"],
+     ["borne prudente Appui C", "94 %"],
+     ["η =", "0,935", "≤", "1", "·"],
      ["s s =", "0 c,", "=", "0", ":"],
      ["borne prudente Comparaison ELS Eurocode", "3"],
      ["Écart Flexion composée Eurocode", "3", ":"],
@@ -2175,9 +2180,9 @@
      ["Déversement", "109 %", "60 %", "−48,8 pts"],
      ["Cisaillement ELS : contrainte équivalente · Eurocode", "3", ":"],
      ["effort tranchant, parallèle à l'âme", "110 %", "15 %", "−94,9 pts"],
-     ["Âme sous charges", "81 %"],
-     ["Flèche de service", "2,6 mm", "·"],
-     ["L/1 931"]
+     ["Âme sous charges", "94 %"],
+     ["Flèche de service", "3,2 mm", "·"],
+     ["L/1 542"]
     ],
     "calculs": [
      ["B1 · déversement Méthode ELS (NBN B 51-001) · IPE", "300", "·"],
@@ -2246,6 +2251,10 @@
      ["G + Q contrainte équivalente", "86 %"],
      ["G + S contrainte équivalente", "69 %"],
      ["G + Q + S contrainte équivalente", "110 %"],
+     ["G + Q (L1) + S déversement", "46 %"],
+     ["G + Q (L2) déversement", "55 %"],
+     ["G + Q (L1) déversement", "37 %"],
+     ["G + Q (L2) + S déversement", "69 %"],
      ["B1 · flexion, axe fort Eurocode", "3", "·"],
      ["IPE", "300", "·"],
      ["S235 ·", "5,00", "+", "5,00 m", "·"],
@@ -2332,22 +2341,28 @@
      ["G + 1,5·S déversement", "35 %"],
      ["G + 1,5·Q + 0,75·S déversement", "53 %"],
      ["G + 1,05·Q + 1,5·S déversement", "53 %"],
+     ["1,35·G + 1,5·Q (L1) + 0,75·S déversement", "33 %"],
+     ["1,35·G + 1,05·Q (L1) + 1,5·S déversement", "35 %"],
+     ["G + 1,5·Q (L2) déversement", "43 %"],
+     ["G + 1,5·Q (L1) déversement", "25 %"],
+     ["1,35·G + 1,5·Q (L2) + 0,75·S déversement", "57 %"],
+     ["1,35·G + 1,05·Q (L2) + 1,5·S déversement", "58 %"],
      ["Pour information § 6.3.2.2 pour information : M b,Rd =", "99,3 kN·m,"],
      ["taux", "54 %", "(§", "6.3.2.3"],
      ["retenu). B1 · appui A Âme et raidisseurs · IPE", "300", "·"],
      ["S235 ·", "5,00", "+", "5,00 m", "·"],
      ["x =", "0,00 m", "·"],
      ["sans raidisseur (s s =", "0 c,", "=", "0", ":"],
-     ["borne prudente) Vérification Formule Valeur Limite Taux Appui A : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,812", "1", "81 %"],
-     ["Appui A : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "32,0 kN"],
-     ["F Rd =", "58,0 kN", "55 %"],
-     ["Le détail du calcul Appui A : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q + 0,75·S · x =", "0,00 m"],
+     ["borne prudente) Vérification Formule Valeur Limite Taux Appui A : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,935", "1", "94 %"],
+     ["Appui A : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "34,4 kN"],
+     ["F Rd =", "58,0 kN", "59 %"],
+     ["Le détail du calcul Appui A : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q (L1) + 0,75·S · x =", "0,00 m"],
      ["s e = s s + 2·t f =", "0", "+", "2", "×", "10,7", "=", "21,4 mm"],
-     ["σ z,Ed = F Ed /(s e ·t w ) =", "32,008", "×", "10³", "/", "(21,4", "×", "7,1)", "=", "210,7 N/mm²"],
+     ["σ z,Ed = F Ed /(s e ·t w ) =", "34,352", "×", "10³", "/", "(21,4", "×", "7,1)", "=", "226,1 N/mm²"],
      ["σ x = N Ed /A + M Ed ·z/I y =", "0", "×", "10³", "/", "5381,4", "+", "0", "×", "10⁶", "×", "(−139,3)", "/", "(8356,5", "×", "10⁴)", "=", "0 N/mm²"],
-     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "32,008", "×", "10³", "×", "232,16", "×", "10³", "/", "(8356,5", "×", "10⁴", "×", "7,1)", "=", "12,5 N/mm²"],
-     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(210,66", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(210,66", "/", "(235", "/", "1,0))", "+", "3", "×", "(12,525", "/", "(235", "/", "1,0))²", "=", "81,2 %"],
-     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui A : âme sous la réaction 1,35·G + 1,5·Q + 0,75·S · x =", "0,00 m"],
+     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "34,352", "×", "10³", "×", "232,16", "×", "10³", "/", "(8356,5", "×", "10⁴", "×", "7,1)", "=", "13,4 N/mm²"],
+     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(226,09", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(226,09", "/", "(235", "/", "1,0))", "+", "3", "×", "(13,442", "/", "(235", "/", "1,0))²", "=", "93,5 %"],
+     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui A : âme sous la réaction 1,35·G + 1,5·Q (L1) + 0,75·S · x =", "0,00 m"],
      ["k F =", "2", "+"],
      ["6·(s s + c)/h w =", "2", "+", "6", "×", "(0", "+", "0)", "/", "278,6", "=", "2 F"],
      ["cr = 0,9·k F ·E·t w ³/h w =", "0,9", "×", "2", "×", "210000", "×", "7,1³", "/", "278,6", "/", "10³", "=", "485,6 kN"],
@@ -2357,7 +2372,7 @@
      ["l y,3 = l e + t f ·√(m₁ + m₂) =", "0", "+", "10,7", "×", "√(21,127", "+", "0)", "=", "49,2 mm"],
      ["λ F = √(l y ·t w ·f y /F cr ) = √(34,776 ×", "7,1", "×", "235", "/", "(485,61", "×", "10³))", "=", "0,346 F"],
      ["Rd = f y ·χ F ·l y ·t w /γ M1 =", "235", "×", "1", "×", "34,776", "×", "7,1", "/", "1,0", "/", "10³", "=", "58 kN"],
-     ["η = F Ed /F Rd =", "32,008", "/", "58,025", "=", "55,2 %"],
+     ["η = F Ed /F Rd =", "34,352", "/", "58,025", "=", "59,2 %"],
      ["Non saisis : s s =", "0 c,", "=", "0"],
      ["(borne prudente). Type (c) : force près d'une extrémité non raidie ; l e plafonné à s s + c ; l y : la plus petite des trois expressions. λ F ≤", "0,5", ":"],
      ["m₂ =", "0", ";"],
@@ -2395,16 +2410,16 @@
      ["S235 ·", "5,00", "+", "5,00 m", "·"],
      ["x =", "10,00 m", "·"],
      ["sans raidisseur (s s =", "0 c,", "=", "0", ":"],
-     ["borne prudente) Vérification Formule Valeur Limite Taux Appui C : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,812", "1", "81 %"],
-     ["Appui C : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "32,0 kN"],
-     ["F Rd =", "58,0 kN", "55 %"],
-     ["Le détail du calcul Appui C : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q + 0,75·S · x =", "10,00 m"],
+     ["borne prudente) Vérification Formule Valeur Limite Taux Appui C : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,935", "1", "94 %"],
+     ["Appui C : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "34,4 kN"],
+     ["F Rd =", "58,0 kN", "59 %"],
+     ["Le détail du calcul Appui C : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q (L2) + 0,75·S · x =", "10,00 m"],
      ["s e = s s + 2·t f =", "0", "+", "2", "×", "10,7", "=", "21,4 mm"],
-     ["σ z,Ed = F Ed /(s e ·t w ) =", "32,008", "×", "10³", "/", "(21,4", "×", "7,1)", "=", "210,7 N/mm²"],
+     ["σ z,Ed = F Ed /(s e ·t w ) =", "34,352", "×", "10³", "/", "(21,4", "×", "7,1)", "=", "226,1 N/mm²"],
      ["σ x = N Ed /A + M Ed ·z/I y =", "0", "×", "10³", "/", "5381,4", "+", "0", "×", "10⁶", "×", "(−139,3)", "/", "(8356,5", "×", "10⁴)", "=", "0 N/mm²"],
-     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "32,008", "×", "10³", "×", "232,16", "×", "10³", "/", "(8356,5", "×", "10⁴", "×", "7,1)", "=", "12,5 N/mm²"],
-     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(210,66", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(210,66", "/", "(235", "/", "1,0))", "+", "3", "×", "(12,525", "/", "(235", "/", "1,0))²", "=", "81,2 %"],
-     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui C : âme sous la réaction 1,35·G + 1,5·Q + 0,75·S · x =", "10,00 m"],
+     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "34,352", "×", "10³", "×", "232,16", "×", "10³", "/", "(8356,5", "×", "10⁴", "×", "7,1)", "=", "13,4 N/mm²"],
+     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(226,09", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(226,09", "/", "(235", "/", "1,0))", "+", "3", "×", "(13,442", "/", "(235", "/", "1,0))²", "=", "93,5 %"],
+     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui C : âme sous la réaction 1,35·G + 1,5·Q (L2) + 0,75·S · x =", "10,00 m"],
      ["k F =", "2", "+"],
      ["6·(s s + c)/h w =", "2", "+", "6", "×", "(0", "+", "0)", "/", "278,6", "=", "2 F"],
      ["cr = 0,9·k F ·E·t w ³/h w =", "0,9", "×", "2", "×", "210000", "×", "7,1³", "/", "278,6", "/", "10³", "=", "485,6 kN"],
@@ -2414,7 +2429,7 @@
      ["l y,3 = l e + t f ·√(m₁ + m₂) =", "0", "+", "10,7", "×", "√(21,127", "+", "0)", "=", "49,2 mm"],
      ["λ F = √(l y ·t w ·f y /F cr ) = √(34,776 ×", "7,1", "×", "235", "/", "(485,61", "×", "10³))", "=", "0,346 F"],
      ["Rd = f y ·χ F ·l y ·t w /γ M1 =", "235", "×", "1", "×", "34,776", "×", "7,1", "/", "1,0", "/", "10³", "=", "58 kN"],
-     ["η = F Ed /F Rd =", "32,008", "/", "58,025", "=", "55,2 %"],
+     ["η = F Ed /F Rd =", "34,352", "/", "58,025", "=", "59,2 %"],
      ["Non saisis : s s =", "0 c,", "=", "0"],
      ["(borne prudente). Type (c) : force près d'une extrémité non raidie ; l e plafonné à s s + c ; l y : la plus petite des trois expressions. λ F ≤", "0,5", ":"],
      ["m₂ =", "0", ";"],
@@ -2432,23 +2447,23 @@
      ["pas de voilement par cisaillement à vérifier (§ 5.1(2)). Voilement de l'âme induit par la semelle (§", "8)", ":"],
      ["h w /t w =", "39,2", "≤", "397", "—"],
      ["sans objet. Barre posée sur ses appuis : longueur d'appui s s non saisie, débord en rive c non saisi. Force concentrée : sans raidisseur transversal voisin (a → ∞) ; η₁ élastique (§ 7.2). Semelle chargée tendue : critère 6.2.1(5) de l'EN 1993-1-1 à la jonction (§ 7.2(2)). Semelle chargée tenue à un appui ou par un maintien au droit de la force (§ 6.1(1)). Le déversement suppose des appuis en fourche : un raidisseur d'appui peut être nécessaire pour l'assurer. s s ou c non saisi : calculé à sa borne", "0"],
-     ["(À VÉRIFIER). Vérification Formule Valeur Limite Taux Appui A : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,812", "1", "81 %"],
-     ["Appui A : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "32,0 kN"],
-     ["F Rd =", "58,0 kN", "55 %"],
+     ["(À VÉRIFIER). Vérification Formule Valeur Limite Taux Appui A : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,935", "1", "94 %"],
+     ["Appui A : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "34,4 kN"],
+     ["F Rd =", "58,0 kN", "59 %"],
      ["Appui B : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "106,7 kN"],
      ["F Rd =", "199,8 kN", "53 %"],
      ["Appui B : force concentrée et flexion EN 1993-1-5 § 7.2 η₂ + 0,8·η₁ ≤", "1,4"],
      ["η₂ + 0,8·η₁ =", "0,860", "1,4", "61 %"],
-     ["Appui C : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,812", "1", "81 %"],
-     ["Appui C : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "32,0 kN"],
-     ["F Rd =", "58,0 kN", "55 %"],
-     ["Le détail du calcul Appui A : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q + 0,75·S · x =", "0,00 m"],
+     ["Appui C : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,935", "1", "94 %"],
+     ["Appui C : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "34,4 kN"],
+     ["F Rd =", "58,0 kN", "59 %"],
+     ["Le détail du calcul Appui A : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q (L1) + 0,75·S · x =", "0,00 m"],
      ["s e = s s + 2·t f =", "0", "+", "2", "×", "10,7", "=", "21,4 mm"],
-     ["σ z,Ed = F Ed /(s e ·t w ) =", "32,008", "×", "10³", "/", "(21,4", "×", "7,1)", "=", "210,7 N/mm²"],
+     ["σ z,Ed = F Ed /(s e ·t w ) =", "34,352", "×", "10³", "/", "(21,4", "×", "7,1)", "=", "226,1 N/mm²"],
      ["σ x = N Ed /A + M Ed ·z/I y =", "0", "×", "10³", "/", "5381,4", "+", "0", "×", "10⁶", "×", "(−139,3)", "/", "(8356,5", "×", "10⁴)", "=", "0 N/mm²"],
-     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "32,008", "×", "10³", "×", "232,16", "×", "10³", "/", "(8356,5", "×", "10⁴", "×", "7,1)", "=", "12,5 N/mm²"],
-     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(210,66", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(210,66", "/", "(235", "/", "1,0))", "+", "3", "×", "(12,525", "/", "(235", "/", "1,0))²", "=", "81,2 %"],
-     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui A : âme sous la réaction 1,35·G + 1,5·Q + 0,75·S · x =", "0,00 m"],
+     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "34,352", "×", "10³", "×", "232,16", "×", "10³", "/", "(8356,5", "×", "10⁴", "×", "7,1)", "=", "13,4 N/mm²"],
+     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(226,09", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(226,09", "/", "(235", "/", "1,0))", "+", "3", "×", "(13,442", "/", "(235", "/", "1,0))²", "=", "93,5 %"],
+     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui A : âme sous la réaction 1,35·G + 1,5·Q (L1) + 0,75·S · x =", "0,00 m"],
      ["k F =", "2", "+"],
      ["6·(s s + c)/h w =", "2", "+", "6", "×", "(0", "+", "0)", "/", "278,6", "=", "2 F"],
      ["cr = 0,9·k F ·E·t w ³/h w =", "0,9", "×", "2", "×", "210000", "×", "7,1³", "/", "278,6", "/", "10³", "=", "485,6 kN"],
@@ -2458,7 +2473,7 @@
      ["l y,3 = l e + t f ·√(m₁ + m₂) =", "0", "+", "10,7", "×", "√(21,127", "+", "0)", "=", "49,2 mm"],
      ["λ F = √(l y ·t w ·f y /F cr ) = √(34,776 ×", "7,1", "×", "235", "/", "(485,61", "×", "10³))", "=", "0,346 F"],
      ["Rd = f y ·χ F ·l y ·t w /γ M1 =", "235", "×", "1", "×", "34,776", "×", "7,1", "/", "1,0", "/", "10³", "=", "58 kN"],
-     ["η = F Ed /F Rd =", "32,008", "/", "58,025", "=", "55,2 %"],
+     ["η = F Ed /F Rd =", "34,352", "/", "58,025", "=", "59,2 %"],
      ["Non saisis : s s =", "0 c,", "=", "0"],
      ["(borne prudente). Type (c) : force près d'une extrémité non raidie ; l e plafonné à s s + c ; l y : la plus petite des trois expressions. λ F ≤", "0,5", ":"],
      ["m₂ =", "0", ";"],
@@ -2484,13 +2499,13 @@
      ["Seuil de résistance locale à M Ed =", "53,35 kN·m"],
      ["imposé :", "199,8 kN"],
      ["(η₁ plastique :", "199,8 kN)", "—"],
-     ["ce n'est pas la capacité de la barre. Appui C : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q + 0,75·S · x =", "10,00 m"],
+     ["ce n'est pas la capacité de la barre. Appui C : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q (L2) + 0,75·S · x =", "10,00 m"],
      ["s e = s s + 2·t f =", "0", "+", "2", "×", "10,7", "=", "21,4 mm"],
-     ["σ z,Ed = F Ed /(s e ·t w ) =", "32,008", "×", "10³", "/", "(21,4", "×", "7,1)", "=", "210,7 N/mm²"],
+     ["σ z,Ed = F Ed /(s e ·t w ) =", "34,352", "×", "10³", "/", "(21,4", "×", "7,1)", "=", "226,1 N/mm²"],
      ["σ x = N Ed /A + M Ed ·z/I y =", "0", "×", "10³", "/", "5381,4", "+", "0", "×", "10⁶", "×", "(−139,3)", "/", "(8356,5", "×", "10⁴)", "=", "0 N/mm²"],
-     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "32,008", "×", "10³", "×", "232,16", "×", "10³", "/", "(8356,5", "×", "10⁴", "×", "7,1)", "=", "12,5 N/mm²"],
-     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(210,66", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(210,66", "/", "(235", "/", "1,0))", "+", "3", "×", "(12,525", "/", "(235", "/", "1,0))²", "=", "81,2 %"],
-     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui C : âme sous la réaction 1,35·G + 1,5·Q + 0,75·S · x =", "10,00 m"],
+     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "34,352", "×", "10³", "×", "232,16", "×", "10³", "/", "(8356,5", "×", "10⁴", "×", "7,1)", "=", "13,4 N/mm²"],
+     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(226,09", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(226,09", "/", "(235", "/", "1,0))", "+", "3", "×", "(13,442", "/", "(235", "/", "1,0))²", "=", "93,5 %"],
+     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui C : âme sous la réaction 1,35·G + 1,5·Q (L2) + 0,75·S · x =", "10,00 m"],
      ["k F =", "2", "+"],
      ["6·(s s + c)/h w =", "2", "+", "6", "×", "(0", "+", "0)", "/", "278,6", "=", "2 F"],
      ["cr = 0,9·k F ·E·t w ³/h w =", "0,9", "×", "2", "×", "210000", "×", "7,1³", "/", "278,6", "/", "10³", "=", "485,6 kN"],
@@ -2500,7 +2515,7 @@
      ["l y,3 = l e + t f ·√(m₁ + m₂) =", "0", "+", "10,7", "×", "√(21,127", "+", "0)", "=", "49,2 mm"],
      ["λ F = √(l y ·t w ·f y /F cr ) = √(34,776 ×", "7,1", "×", "235", "/", "(485,61", "×", "10³))", "=", "0,346 F"],
      ["Rd = f y ·χ F ·l y ·t w /γ M1 =", "235", "×", "1", "×", "34,776", "×", "7,1", "/", "1,0", "/", "10³", "=", "58 kN"],
-     ["η = F Ed /F Rd =", "32,008", "/", "58,025", "=", "55,2 %"],
+     ["η = F Ed /F Rd =", "34,352", "/", "58,025", "=", "59,2 %"],
      ["Non saisis : s s =", "0 c,", "=", "0"],
      ["(borne prudente). Type (c) : force près d'une extrémité non raidie ; l e plafonné à s s + c ; l y : la plus petite des trois expressions. λ F ≤", "0,5", ":"],
      ["m₂ =", "0", ";"],
@@ -2524,6 +2539,12 @@
      ["G + 1,5·S appui B : force concentrée et flexion", "36 %"],
      ["G + 1,5·Q + 0,75·S appui A : critère élastique à la jonction (6.2.1(5))", "64 %"],
      ["G + 1,05·Q + 1,5·S appui A : critère élastique à la jonction (6.2.1(5))", "64 %"],
+     ["1,35·G + 1,5·Q (L1) + 0,75·S appui A : critère élastique à la jonction (6.2.1(5))", "94 %"],
+     ["1,35·G + 1,05·Q (L1) + 1,5·S appui A : critère élastique à la jonction (6.2.1(5))", "90 %"],
+     ["G + 1,5·Q (L2) appui A : âme sous la réaction", "13 %"],
+     ["G + 1,5·Q (L1) appui C : âme sous la réaction", "13 %"],
+     ["1,35·G + 1,5·Q (L2) + 0,75·S appui C : critère élastique à la jonction (6.2.1(5))", "94 %"],
+     ["1,35·G + 1,05·Q (L2) + 1,5·S appui C : critère élastique à la jonction (6.2.1(5))", "90 %"],
      ["B1 · comparaison des deux méthodes IPE", "300", "·"],
      ["S235 ·", "5,00", "+", "5,00 m"],
      ["Sujet ELS Eurocode", "3"],
@@ -2532,7 +2553,7 @@
      ["Déversement", "109 %", "60 %", "−48,8 pts"],
      ["Cisaillement ELS : contrainte équivalente · Eurocode", "3", ":"],
      ["effort tranchant, parallèle à l'âme", "110 %", "15 %", "−94,9 pts"],
-     ["Âme sous charges vaut pour les deux méthodes", "81 %", "81 %", "—"],
+     ["Âme sous charges vaut pour les deux méthodes", "94 %", "94 %", "—"],
      ["Le détail du calcul ELS : contraintes de service ≤ f y /s ; EC3 : efforts pondérés ≤ résistances. B1 · écarts avec les classeurs du bureau Méthode ELS (NBN B 51-001) · IPE", "300", "·"],
      ["S235 ·", "5,00", "+", "5,00 m", "1"],
      ["correction des classeurs Classe de la ligne « axe faible » seule (doc p.", "19),"],
@@ -2573,6 +2594,7 @@
      "cas/2/charges/0/v": "3",
      "cas/2/nature": "neige",
      "cas/2/nom": "S",
+     "combinaisons/exploitation_bloc": false,
      "combinaisons/expression": "6.10",
      "combinaisons/regle_courte_duree": true,
      "debords/0": "0",
@@ -2645,7 +2667,7 @@
       "titre": "Barre et efforts",
       "court": "Barre",
       "legende": "les cas de charge, la barre et ses maintiens, les enveloppes du moment et de l'effort tranchant",
-      "nombres": "1 2 3 30,0 5 5 5,00 5,00 53,3 −53,3 −53,3"
+      "nombres": "1 2 3 34,6 5 5 5,00 5,00 53,3 −53,3 −53,3"
      },
      {
       "cle": "section",
@@ -2666,10 +2688,10 @@
       "titre": "Taux des vérifications",
       "court": "Taux",
       "legende": "le taux de chaque vérification ; la limite de 100 % en tireté",
-      "nombres": "100 109 110 15 1993-1-1 1993-1-5 3 36 51-001) 60 61 81 81"
+      "nombres": "100 109 110 15 1993-1-1 1993-1-5 3 36 51-001) 60 61 94 94"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "continue", "travees": [5.0, 5.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 10.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 10.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "S", "nature": "neige", "N": 0.0, "charges": [{"type": "q", "v": 3.0, "a": 0.0, "b": 10.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 2.5, "genre": "haut", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "continue", "travees": [5.0, 5.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 10.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 10.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "S", "nature": "neige", "N": 0.0, "charges": [{"type": "q", "v": 3.0, "a": 0.0, "b": 10.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 2.5, "genre": "haut", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -3070,7 +3092,7 @@
       "nombres": "(6.61) (6.62) 100 13 14 19 1993-1-1 3 43 43 47 67 7"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "SHS 200x200x8", "nuance": "S355", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 200.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "ec3"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "SHS 200x200x8", "nuance": "S355", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 200.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "ec3"}
    }
   },
   {
@@ -3369,7 +3391,7 @@
       "nombres": "(6.61) (6.62) 100 1993-1-1 22 26 3 30 32 33 51 65 8"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "P1", "profil": "HEB 200", "nuance": "S355", "mode": "efforts", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 600.0, "My": 60.0, "Mz": 0.0, "Vz": 40.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": 6.0, "u": 1.0, "courbe": null}, "z": {"L": 3.0, "u": 1.0, "courbe": null}}, "Lc": 0.0, "methodes": ["ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}, "migration": {"courbe": "c"}}], "actif": 0, "impression": "ec3"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "P1", "profil": "HEB 200", "nuance": "S355", "mode": "efforts", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 600.0, "My": 60.0, "Mz": 0.0, "Vz": 40.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": 6.0, "u": 1.0, "courbe": null}, "z": {"L": 3.0, "u": 1.0, "courbe": null}}, "Lc": 0.0, "methodes": ["ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}, "migration": {"courbe": "c"}}], "actif": 0, "impression": "ec3"}
    }
   },
   {
@@ -3904,7 +3926,7 @@
       "nombres": "100 161 161 171 185 1993-1-1 1993-1-5 2,00 221 228 3 51-001) 55 91 91"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "HEB 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [4.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "P", "v": 300.0, "a": 2.0, "niveau": null, "introduction": "auto", "ss": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "P", "v": 180.0, "a": 2.0, "niveau": null, "introduction": "auto", "ss": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": 200.0, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "HEB 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [4.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "P", "v": 300.0, "a": 2.0, "niveau": null, "introduction": "auto", "ss": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "P", "v": 180.0, "a": 2.0, "niveau": null, "introduction": "auto", "ss": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": 200.0, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -3926,7 +3948,7 @@
      ["B1 HEA", "200", "·"],
      ["S235 ·", "5,00", "+", "5,00 m"],
      ["Profilé HEA", "200 ELS"],
-     ["Conforme NBN B 51-001 · charges de service ·", "2"],
+     ["Conforme NBN B 51-001 · charges de service ·", "4"],
      ["combinaisons Déversement", "90 %"],
      ["σ M", "83,8", "≤"],
      ["σ adm,d", "93,5 N/mm²", "·"],
@@ -3936,7 +3958,7 @@
      ["σ adm", "156,7 N/mm²", "·"],
      ["x =", "5,00 m", "1"],
      ["correction des classeurs Eurocode", "3"],
-     ["Conforme NBN EN 1993-1-1 · combinaisons ELU (6.10) ·", "7"],
+     ["Conforme NBN EN 1993-1-1 · combinaisons ELU (6.10) ·", "11"],
      ["combinaisons Flexion, axe fort", "46 %"],
      ["M y,Ed", "46,3", "≤"],
      ["M c,y,Rd", "100,9 kN·m", "·"],
@@ -3951,14 +3973,14 @@
      ["de", "5,00"],
      ["à", "10,00 m"],
      ["Âme et raidisseurs Sans raidisseur ·", "55 %"],
-     ["NBN EN 1993-1-5 · combinaisons ELU (6.10) ·", "7"],
-     ["combinaisons Appui A", "14 %"],
-     ["F Ed", "27,8", "≤"],
+     ["NBN EN 1993-1-5 · combinaisons ELU (6.10) ·", "11"],
+     ["combinaisons Appui A", "15 %"],
+     ["F Ed", "30,1", "≤"],
      ["F Rd", "200,0 kN"],
      ["Appui B", "55 %"],
      ["η₂ + 0,8·η₁ =", "0,777", "≤", "1,4"],
-     ["Appui C", "14 %"],
-     ["F Ed", "27,8", "≤"],
+     ["Appui C", "15 %"],
+     ["F Ed", "30,1", "≤"],
      ["F Rd", "200,0 kN"],
      ["Comparaison ELS Eurocode", "3"],
      ["Écart Flexion composée Eurocode", "3", ":"],
@@ -3967,8 +3989,8 @@
      ["Cisaillement ELS : contrainte équivalente · Eurocode", "3", ":"],
      ["effort tranchant, parallèle à l'âme", "92 %", "19 %", "−72,9 pts"],
      ["Âme sous charges", "55 %"],
-     ["Flèche de service", "4,6 mm", "·"],
-     ["L/1 099"]
+     ["Flèche de service", "6,0 mm", "·"],
+     ["L/829"]
     ],
     "calculs": [
      ["B1 · déversement Méthode ELS (NBN B 51-001) · HEA", "200", "·"],
@@ -4035,6 +4057,8 @@
      ["η = σ eq /σ adm =", "143,79", "/", "156,67", "=", "91,8 %"],
      ["Combinaisons G contrainte équivalente", "48 %"],
      ["G + Q contrainte équivalente", "92 %"],
+     ["G + Q (L1) déversement", "48 %"],
+     ["G + Q (L2) déversement", "59 %"],
      ["B1 · flexion, axe fort Eurocode", "3", "·"],
      ["HEA", "200", "·"],
      ["S235 ·", "5,00", "+", "5,00 m", "·"],
@@ -4109,21 +4133,25 @@
      ["Poids propre + 1,35·G déversement", "28 %"],
      ["Poids propre + 1,35·G + 1,5·Q déversement", "57 %"],
      ["G + 1,5·Q déversement", "50 %"],
+     ["1,35·G + 1,5·Q (L1) déversement", "35 %"],
+     ["G + 1,5·Q (L2) déversement", "41 %"],
+     ["G + 1,5·Q (L1) déversement", "32 %"],
+     ["1,35·G + 1,5·Q (L2) déversement", "48 %"],
      ["Pour information § 6.3.2.2 pour information : M b,Rd =", "86,9 kN·m,"],
      ["taux", "53 %", "(§", "6.3.2.3"],
      ["retenu). B1 · appui A Âme et raidisseurs · HEA", "200", "·"],
      ["S235 ·", "5,00", "+", "5,00 m", "·"],
      ["x =", "0,00 m", "·"],
-     ["sans raidisseur Vérification Formule Valeur Limite Taux Appui A : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,057", "1", "6 %"],
-     ["Appui A : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "27,8 kN"],
-     ["F Rd =", "200,0 kN", "14 %"],
-     ["Le détail du calcul Appui A : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q · x =", "0,00 m"],
+     ["sans raidisseur Vérification Formule Valeur Limite Taux Appui A : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,067", "1", "7 %"],
+     ["Appui A : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "30,1 kN"],
+     ["F Rd =", "200,0 kN", "15 %"],
+     ["Le détail du calcul Appui A : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q (L1) · x =", "0,00 m"],
      ["s e = s s + 2·t f =", "80", "+", "2", "×", "10", "=", "100 mm"],
-     ["σ z,Ed = F Ed /(s e ·t w ) =", "27,79", "×", "10³", "/", "(100", "×", "6,5)", "=", "42,8 N/mm²"],
+     ["σ z,Ed = F Ed /(s e ·t w ) =", "30,134", "×", "10³", "/", "(100", "×", "6,5)", "=", "46,4 N/mm²"],
      ["σ x = N Ed /A + M Ed ·z/I y =", "0", "×", "10³", "/", "5383,4", "+", "0", "×", "10⁶", "×", "(−85)", "/", "(3692,4", "×", "10⁴)", "=", "0 N/mm²"],
-     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "27,79", "×", "10³", "×", "180", "×", "10³", "/", "(3692,4", "×", "10⁴", "×", "6,5)", "=", "20,8 N/mm²"],
-     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(42,754", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(42,754", "/", "(235", "/", "1,0))", "+", "3", "×", "(20,842", "/", "(235", "/", "1,0))²", "=", "5,7 %"],
-     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui A : âme sous la réaction 1,35·G + 1,5·Q · x =", "0,00 m"],
+     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "30,134", "×", "10³", "×", "180", "×", "10³", "/", "(3692,4", "×", "10⁴", "×", "6,5)", "=", "22,6 N/mm²"],
+     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(46,359", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(46,359", "/", "(235", "/", "1,0))", "+", "3", "×", "(22,6", "/", "(235", "/", "1,0))²", "=", "6,7 %"],
+     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui A : âme sous la réaction 1,35·G + 1,5·Q (L1) · x =", "0,00 m"],
      ["k F =", "2", "+"],
      ["6·(s s + c)/h w =", "2", "+", "6", "×", "(80", "+", "20)", "/", "170", "=", "5,529 F"],
      ["cr = 0,9·k F ·E·t w ³/h w =", "0,9", "×", "5,5294", "×", "210000", "×", "6,5³", "/", "170", "/", "10³", "=", "1688,2 kN"],
@@ -4133,7 +4161,7 @@
      ["l y,3 = l e + t f ·√(m₁ + m₂) =", "100", "+", "10", "×", "√(30,769", "+", "0)", "=", "155,5 mm"],
      ["λ F = √(l y ·t w ·f y /F cr ) = √(130,94 ×", "6,5", "×", "235", "/", "(1688,2", "×", "10³))", "=", "0,344 F"],
      ["Rd = f y ·χ F ·l y ·t w /γ M1 =", "235", "×", "1", "×", "130,94", "×", "6,5", "/", "1,0", "/", "10³", "=", "200 kN"],
-     ["η = F Ed /F Rd =", "27,79", "/", "200,01", "=", "13,9 %"],
+     ["η = F Ed /F Rd =", "30,134", "/", "200,01", "=", "15,1 %"],
      ["Type (c) : force près d'une extrémité non raidie ; l e plafonné à s s + c ; l y : la plus petite des trois expressions. hypothèse de contact non établie : s s =", "0"],
      ["dans (6.10) (verdict) ; avec contact, F Rd =", "237,5 kN,"],
      ["pour information. λ F ≤", "0,5", ":"],
@@ -4188,16 +4216,16 @@
      ["ce n'est pas la capacité de la barre. B1 · appui C Âme et raidisseurs · HEA", "200", "·"],
      ["S235 ·", "5,00", "+", "5,00 m", "·"],
      ["x =", "10,00 m", "·"],
-     ["sans raidisseur Vérification Formule Valeur Limite Taux Appui C : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,057", "1", "6 %"],
-     ["Appui C : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "27,8 kN"],
-     ["F Rd =", "200,0 kN", "14 %"],
-     ["Le détail du calcul Appui C : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q · x =", "10,00 m"],
+     ["sans raidisseur Vérification Formule Valeur Limite Taux Appui C : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,067", "1", "7 %"],
+     ["Appui C : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "30,1 kN"],
+     ["F Rd =", "200,0 kN", "15 %"],
+     ["Le détail du calcul Appui C : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q (L2) · x =", "10,00 m"],
      ["s e = s s + 2·t f =", "80", "+", "2", "×", "10", "=", "100 mm"],
-     ["σ z,Ed = F Ed /(s e ·t w ) =", "27,79", "×", "10³", "/", "(100", "×", "6,5)", "=", "42,8 N/mm²"],
+     ["σ z,Ed = F Ed /(s e ·t w ) =", "30,134", "×", "10³", "/", "(100", "×", "6,5)", "=", "46,4 N/mm²"],
      ["σ x = N Ed /A + M Ed ·z/I y =", "0", "×", "10³", "/", "5383,4", "+", "0", "×", "10⁶", "×", "(−85)", "/", "(3692,4", "×", "10⁴)", "=", "0 N/mm²"],
-     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "27,79", "×", "10³", "×", "180", "×", "10³", "/", "(3692,4", "×", "10⁴", "×", "6,5)", "=", "20,8 N/mm²"],
-     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(42,754", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(42,754", "/", "(235", "/", "1,0))", "+", "3", "×", "(20,842", "/", "(235", "/", "1,0))²", "=", "5,7 %"],
-     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui C : âme sous la réaction 1,35·G + 1,5·Q · x =", "10,00 m"],
+     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "30,134", "×", "10³", "×", "180", "×", "10³", "/", "(3692,4", "×", "10⁴", "×", "6,5)", "=", "22,6 N/mm²"],
+     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(46,359", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(46,359", "/", "(235", "/", "1,0))", "+", "3", "×", "(22,6", "/", "(235", "/", "1,0))²", "=", "6,7 %"],
+     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui C : âme sous la réaction 1,35·G + 1,5·Q (L2) · x =", "10,00 m"],
      ["k F =", "2", "+"],
      ["6·(s s + c)/h w =", "2", "+", "6", "×", "(80", "+", "20)", "/", "170", "=", "5,529 F"],
      ["cr = 0,9·k F ·E·t w ³/h w =", "0,9", "×", "5,5294", "×", "210000", "×", "6,5³", "/", "170", "/", "10³", "=", "1688,2 kN"],
@@ -4207,7 +4235,7 @@
      ["l y,3 = l e + t f ·√(m₁ + m₂) =", "100", "+", "10", "×", "√(30,769", "+", "0)", "=", "155,5 mm"],
      ["λ F = √(l y ·t w ·f y /F cr ) = √(130,94 ×", "6,5", "×", "235", "/", "(1688,2", "×", "10³))", "=", "0,344 F"],
      ["Rd = f y ·χ F ·l y ·t w /γ M1 =", "235", "×", "1", "×", "130,94", "×", "6,5", "/", "1,0", "/", "10³", "=", "200 kN"],
-     ["η = F Ed /F Rd =", "27,79", "/", "200,01", "=", "13,9 %"],
+     ["η = F Ed /F Rd =", "30,134", "/", "200,01", "=", "15,1 %"],
      ["Type (c) : force près d'une extrémité non raidie ; l e plafonné à s s + c ; l y : la plus petite des trois expressions. hypothèse de contact non établie : s s =", "0"],
      ["dans (6.10) (verdict) ; avec contact, F Rd =", "237,5 kN,"],
      ["pour information. λ F ≤", "0,5", ":"],
@@ -4227,9 +4255,9 @@
      ["h w /t w =", "26,2", "≤", "266", "—"],
      ["sans objet. Barre posée sur ses appuis : longueur d'appui s s =", "80 mm,"],
      ["débord en rive c =", "20 mm."],
-     ["Charges ponctuelles posées sur la semelle haute. Force concentrée : sans raidisseur transversal voisin (a → ∞) ; η₁ élastique (§ 7.2). Semelle chargée tendue : critère 6.2.1(5) de l'EN 1993-1-1 à la jonction (§ 7.2(2)). Semelle chargée tenue à un appui ou par un maintien au droit de la force (§ 6.1(1)). Le déversement suppose des appuis en fourche : un raidisseur d'appui peut être nécessaire pour l'assurer. Vérification Formule Valeur Limite Taux Appui A : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,057", "1", "6 %"],
-     ["Appui A : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "27,8 kN"],
-     ["F Rd =", "200,0 kN", "14 %"],
+     ["Charges ponctuelles posées sur la semelle haute. Force concentrée : sans raidisseur transversal voisin (a → ∞) ; η₁ élastique (§ 7.2). Semelle chargée tendue : critère 6.2.1(5) de l'EN 1993-1-1 à la jonction (§ 7.2(2)). Semelle chargée tenue à un appui ou par un maintien au droit de la force (§ 6.1(1)). Le déversement suppose des appuis en fourche : un raidisseur d'appui peut être nécessaire pour l'assurer. Vérification Formule Valeur Limite Taux Appui A : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,067", "1", "7 %"],
+     ["Appui A : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "30,1 kN"],
+     ["F Rd =", "200,0 kN", "15 %"],
      ["Appui B : force transmise d'une semelle à l'autre EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "27,0 kN"],
      ["F Rd =", "300,2 kN", "9 %"],
      ["Appui B : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,360", "1", "36 %"],
@@ -4237,16 +4265,16 @@
      ["F Rd =", "322,2 kN", "37 %"],
      ["Appui B : force concentrée et flexion EN 1993-1-5 § 7.2 η₂ + 0,8·η₁ ≤", "1,4"],
      ["η₂ + 0,8·η₁ =", "0,777", "1,4", "55 %"],
-     ["Appui C : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,057", "1", "6 %"],
-     ["Appui C : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "27,8 kN"],
-     ["F Rd =", "200,0 kN", "14 %"],
-     ["Le détail du calcul Appui A : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q · x =", "0,00 m"],
+     ["Appui C : critère élastique à la jonction (6.2.1(5)) EN 1993-1-1 § 6.2.1(5) ; EN 1993-1-5 § 7.2(2) (σ x /f)² + (σ z /f)² − (σ x /f)·(σ z /f) + 3·(τ/f)² ≤", "1", "0,067", "1", "7 %"],
+     ["Appui C : âme sous la réaction EN 1993-1-5 § 6.2 F Ed ≤ F Rd F Ed =", "30,1 kN"],
+     ["F Rd =", "200,0 kN", "15 %"],
+     ["Le détail du calcul Appui A : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q (L1) · x =", "0,00 m"],
      ["s e = s s + 2·t f =", "80", "+", "2", "×", "10", "=", "100 mm"],
-     ["σ z,Ed = F Ed /(s e ·t w ) =", "27,79", "×", "10³", "/", "(100", "×", "6,5)", "=", "42,8 N/mm²"],
+     ["σ z,Ed = F Ed /(s e ·t w ) =", "30,134", "×", "10³", "/", "(100", "×", "6,5)", "=", "46,4 N/mm²"],
      ["σ x = N Ed /A + M Ed ·z/I y =", "0", "×", "10³", "/", "5383,4", "+", "0", "×", "10⁶", "×", "(−85)", "/", "(3692,4", "×", "10⁴)", "=", "0 N/mm²"],
-     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "27,79", "×", "10³", "×", "180", "×", "10³", "/", "(3692,4", "×", "10⁴", "×", "6,5)", "=", "20,8 N/mm²"],
-     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(42,754", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(42,754", "/", "(235", "/", "1,0))", "+", "3", "×", "(20,842", "/", "(235", "/", "1,0))²", "=", "5,7 %"],
-     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui A : âme sous la réaction 1,35·G + 1,5·Q · x =", "0,00 m"],
+     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "30,134", "×", "10³", "×", "180", "×", "10³", "/", "(3692,4", "×", "10⁴", "×", "6,5)", "=", "22,6 N/mm²"],
+     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(46,359", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(46,359", "/", "(235", "/", "1,0))", "+", "3", "×", "(22,6", "/", "(235", "/", "1,0))²", "=", "6,7 %"],
+     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui A : âme sous la réaction 1,35·G + 1,5·Q (L1) · x =", "0,00 m"],
      ["k F =", "2", "+"],
      ["6·(s s + c)/h w =", "2", "+", "6", "×", "(80", "+", "20)", "/", "170", "=", "5,529 F"],
      ["cr = 0,9·k F ·E·t w ³/h w =", "0,9", "×", "5,5294", "×", "210000", "×", "6,5³", "/", "170", "/", "10³", "=", "1688,2 kN"],
@@ -4256,7 +4284,7 @@
      ["l y,3 = l e + t f ·√(m₁ + m₂) =", "100", "+", "10", "×", "√(30,769", "+", "0)", "=", "155,5 mm"],
      ["λ F = √(l y ·t w ·f y /F cr ) = √(130,94 ×", "6,5", "×", "235", "/", "(1688,2", "×", "10³))", "=", "0,344 F"],
      ["Rd = f y ·χ F ·l y ·t w /γ M1 =", "235", "×", "1", "×", "130,94", "×", "6,5", "/", "1,0", "/", "10³", "=", "200 kN"],
-     ["η = F Ed /F Rd =", "27,79", "/", "200,01", "=", "13,9 %"],
+     ["η = F Ed /F Rd =", "30,134", "/", "200,01", "=", "15,1 %"],
      ["Type (c) : force près d'une extrémité non raidie ; l e plafonné à s s + c ; l y : la plus petite des trois expressions. hypothèse de contact non établie : s s =", "0"],
      ["dans (6.10) (verdict) ; avec contact, F Rd =", "237,5 kN,"],
      ["pour information. λ F ≤", "0,5", ":"],
@@ -4298,13 +4326,13 @@
      ["Seuil de résistance locale à M Ed =", "46,32 kN·m"],
      ["imposé :", "320,4 kN"],
      ["(η₁ plastique :", "322,2 kN)", "—"],
-     ["ce n'est pas la capacité de la barre. Appui C : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q · x =", "10,00 m"],
+     ["ce n'est pas la capacité de la barre. Appui C : critère élastique à la jonction (6.2.1(5)) 1,35·G + 1,5·Q (L2) · x =", "10,00 m"],
      ["s e = s s + 2·t f =", "80", "+", "2", "×", "10", "=", "100 mm"],
-     ["σ z,Ed = F Ed /(s e ·t w ) =", "27,79", "×", "10³", "/", "(100", "×", "6,5)", "=", "42,8 N/mm²"],
+     ["σ z,Ed = F Ed /(s e ·t w ) =", "30,134", "×", "10³", "/", "(100", "×", "6,5)", "=", "46,4 N/mm²"],
      ["σ x = N Ed /A + M Ed ·z/I y =", "0", "×", "10³", "/", "5383,4", "+", "0", "×", "10⁶", "×", "(−85)", "/", "(3692,4", "×", "10⁴)", "=", "0 N/mm²"],
-     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "27,79", "×", "10³", "×", "180", "×", "10³", "/", "(3692,4", "×", "10⁴", "×", "6,5)", "=", "20,8 N/mm²"],
-     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(42,754", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(42,754", "/", "(235", "/", "1,0))", "+", "3", "×", "(20,842", "/", "(235", "/", "1,0))²", "=", "5,7 %"],
-     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui C : âme sous la réaction 1,35·G + 1,5·Q · x =", "10,00 m"],
+     ["τ Ed = V Ed ·S f /(I y ·t w ) =", "30,134", "×", "10³", "×", "180", "×", "10³", "/", "(3692,4", "×", "10⁴", "×", "6,5)", "=", "22,6 N/mm²"],
+     ["critère = (σ x /(f y /γ M0 ))² + (σ z /(f y /γ M0 ))² − (σ x /(f y /γ M0 ))·(σ z /(f y /γ M0 )) + 3·(τ/(f y /γ M0 ))² =", "(0", "/", "(235", "/", "1,0))²", "+", "(46,359", "/", "(235", "/", "1,0))²", "−", "(0", "/", "(235", "/", "1,0))", "×", "(46,359", "/", "(235", "/", "1,0))", "+", "3", "×", "(22,6", "/", "(235", "/", "1,0))²", "=", "6,7 %"],
+     ["σ x nul ou de signes mêlés dans la semelle chargée : les deux contrôles. Appui C : âme sous la réaction 1,35·G + 1,5·Q (L2) · x =", "10,00 m"],
      ["k F =", "2", "+"],
      ["6·(s s + c)/h w =", "2", "+", "6", "×", "(80", "+", "20)", "/", "170", "=", "5,529 F"],
      ["cr = 0,9·k F ·E·t w ³/h w =", "0,9", "×", "5,5294", "×", "210000", "×", "6,5³", "/", "170", "/", "10³", "=", "1688,2 kN"],
@@ -4314,7 +4342,7 @@
      ["l y,3 = l e + t f ·√(m₁ + m₂) =", "100", "+", "10", "×", "√(30,769", "+", "0)", "=", "155,5 mm"],
      ["λ F = √(l y ·t w ·f y /F cr ) = √(130,94 ×", "6,5", "×", "235", "/", "(1688,2", "×", "10³))", "=", "0,344 F"],
      ["Rd = f y ·χ F ·l y ·t w /γ M1 =", "235", "×", "1", "×", "130,94", "×", "6,5", "/", "1,0", "/", "10³", "=", "200 kN"],
-     ["η = F Ed /F Rd =", "27,79", "/", "200,01", "=", "13,9 %"],
+     ["η = F Ed /F Rd =", "30,134", "/", "200,01", "=", "15,1 %"],
      ["Type (c) : force près d'une extrémité non raidie ; l e plafonné à s s + c ; l y : la plus petite des trois expressions. hypothèse de contact non établie : s s =", "0"],
      ["dans (6.10) (verdict) ; avec contact, F Rd =", "237,5 kN,"],
      ["pour information. λ F ≤", "0,5", ":"],
@@ -4327,6 +4355,10 @@
      ["Poids propre + 1,35·G appui B : force concentrée et flexion", "30 %"],
      ["Poids propre + 1,35·G + 1,5·Q appui B : force concentrée et flexion", "55 %"],
      ["G + 1,5·Q appui B : force concentrée et flexion", "48 %"],
+     ["1,35·G + 1,5·Q (L1) appui A : âme sous la réaction", "15 %"],
+     ["G + 1,5·Q (L2) appui A : âme sous la réaction", "4 %"],
+     ["G + 1,5·Q (L1) appui C : âme sous la réaction", "4 %"],
+     ["1,35·G + 1,5·Q (L2) appui C : âme sous la réaction", "15 %"],
      ["B1 · comparaison des deux méthodes HEA", "200", "·"],
      ["S235 ·", "5,00", "+", "5,00 m"],
      ["Sujet ELS Eurocode", "3"],
@@ -4372,6 +4404,7 @@
      "cas/1/charges/0/v": "5",
      "cas/1/nature": "exploitation_A",
      "cas/1/nom": "Q",
+     "combinaisons/exploitation_bloc": false,
      "combinaisons/expression": "6.10",
      "debords/0": "0",
      "debords/1": "0",
@@ -4442,7 +4475,7 @@
       "titre": "Barre et efforts",
       "court": "Barre",
       "legende": "les cas de charge, la barre et ses maintiens, les enveloppes du moment et de l'effort tranchant",
-      "nombres": "1 2 20 26,1 46,3 5 5 5,00 5,00 −46,3 −46,3"
+      "nombres": "1 2 20 30,6 46,3 5 5 5,00 5,00 −46,3 −46,3"
      },
      {
       "cle": "section",
@@ -4463,10 +4496,10 @@
       "titre": "Taux des vérifications",
       "court": "Taux",
       "legende": "le taux de chaque vérification ; la limite de 100 % en tireté",
-      "nombres": "100 14 14 19 1993-1-1 1993-1-5 3 46 51-001) 55 57 90 92"
+      "nombres": "100 15 15 19 1993-1-1 1993-1-5 3 46 51-001) 55 57 90 92"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "HEA 200", "nuance": "S235", "mode": "chargee", "modele": "continue", "travees": [5.0, 5.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 10.0, "niveau": null}, {"type": "P", "v": 20.0, "a": 5.0, "niveau": null, "introduction": "auto", "ss": 100.0}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 10.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": 80.0, "c": 20.0, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "HEA 200", "nuance": "S235", "mode": "chargee", "modele": "continue", "travees": [5.0, 5.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 10.0, "niveau": null}, {"type": "P", "v": 20.0, "a": 5.0, "niveau": null, "introduction": "auto", "ss": 100.0}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 10.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": 80.0, "c": 20.0, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -5042,7 +5075,7 @@
       "nombres": "10 10 100 105 105 159 170 18 1993-1-1 1993-1-5 2 2 21 3 44 51-001) 60 60 82"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 750x134", "nuance": "S355", "mode": "chargee", "modele": "appuis", "travees": [8.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 60.0, "a": 0.0, "b": 8.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 8.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 750x134", "nuance": "S355", "mode": "chargee", "modele": "appuis", "travees": [8.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 60.0, "a": 0.0, "b": 8.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 8.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -5485,7 +5518,7 @@
       "nombres": "100 135 144 17 1993-1-1 1993-1-5 3 41 51-001) 548 548 75"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 750x147", "nuance": "S355", "mode": "chargee", "modele": "appuis", "travees": [8.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 60.0, "a": 0.0, "b": 8.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 8.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 750x147", "nuance": "S355", "mode": "chargee", "modele": "appuis", "travees": [8.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 60.0, "a": 0.0, "b": 8.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 8.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -5805,7 +5838,7 @@
       "nombres": "100 13 13 1993-1-1 3 45 51-001) 58 88"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "ame", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "ame", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -6249,7 +6282,7 @@
       "nombres": "100 13 13 157 157 1993-1-1 1993-1-5 3 45 51-001) 58 88"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -6699,7 +6732,7 @@
       "nombres": "100 117 117 15 1993-1-1 1993-1-5 208 208 3 51-001) 59 72"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}, {"type": "P", "v": 10.0, "a": 3.0, "niveau": null, "introduction": "auto", "ss": 120.0}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "centre", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}, {"type": "P", "v": 10.0, "a": 3.0, "niveau": null, "introduction": "auto", "ss": 120.0}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "centre", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -7143,7 +7176,7 @@
       "nombres": "100 13 13 157 157 1993-1-1 1993-1-5 3 45 51-001) 58 88"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -7587,7 +7620,7 @@
       "nombres": "100 13 13 157 157 1993-1-1 1993-1-5 3 45 51-001) 58 88"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -8031,7 +8064,7 @@
       "nombres": "100 13 13 157 157 1993-1-1 1993-1-5 3 45 51-001) 58 88"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -8136,7 +8169,7 @@
       "nombres": "10,7 10,7 10365:2017 125,2 126 333 15 15 150 150 19,77 19-57) 25,68 300 300 300 42,2 53,81 557,1 603,8 628,4 7,1 7,1 8 356,5"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "efforts", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": 6.0, "u": 1.0, "courbe": null}, "z": {"L": 3.0, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}, "longueurs_copiees": {"y": 6.0, "z": 3.0}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "efforts", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": 6.0, "u": 1.0, "courbe": null}, "z": {"L": 3.0, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}, "longueurs_copiees": {"y": 6.0, "z": 3.0}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -8592,7 +8625,7 @@
       "nombres": "100 113 13 13 139 157 157 1993-1-1 1993-1-5 3 45 51-001)"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -9052,7 +9085,7 @@
       "nombres": "100 1993-1-1 1993-1-5 22 28 3 38 38 46 51-001) 6 7"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 0.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 0.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -9512,7 +9545,7 @@
       "nombres": "100 1993-1-1 1993-1-5 20 28 3 30 39 51-001) 70 70 9"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}, {"nom": "B2", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [4.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 4.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 4.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 1, "impression": "deux"},
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}, {"nom": "B2", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "appuis", "travees": [4.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 4.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 4.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 1, "impression": "deux"},
     "elements": [
      {
       "phrase": "",
@@ -10076,7 +10109,7 @@
       "nombres": "100 1993-1-1 1993-1-5 23 3 38 41 41 51-001) 7 7 70"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S460", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S460", "mode": "chargee", "modele": "appuis", "travees": [6.0], "cas": [{"nom": "G", "nature": "permanent", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 6.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [{"x": 3.0, "genre": "complet", "neglige": false}], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   },
   {
@@ -10640,7 +10673,7 @@
       "nombres": "(6.61), (6.62) 100 13 14 1993-1-1 20 20 23 3 48 5 51-001) 6 6 63 63 9"
      }
     ],
-    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "console", "travees": [2.0], "cas": [{"nom": "G", "nature": "permanent", "N": 50.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 2.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 2.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
+    "etat": {"version": 2, "zero_saisi": true, "elements": [{"nom": "B1", "profil": "IPE 300", "nuance": "S235", "mode": "chargee", "modele": "console", "travees": [2.0], "cas": [{"nom": "G", "nature": "permanent", "N": 50.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 2.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}, {"nom": "Q", "nature": "exploitation_A", "N": 0.0, "charges": [{"type": "q", "v": 5.0, "a": 0.0, "b": 2.0, "niveau": null}], "courte_duree": false, "psi0": null, "N_troncons": null}], "poids_propre": true, "niveau": "haut", "maintiens": [], "appuis": {"mode": "poses", "ss": null, "c": null, "detail": null}, "efforts": {"service": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}, "elu": {"N": 0.0, "My": 0.0, "Mz": 0.0, "Vz": 0.0, "Vy": 0.0}}, "diagramme": {"y": {"forme": "constant", "psi": 1.0}, "z": {"forme": "constant", "psi": 1.0}}, "flambement": {"y": {"L": null, "u": 1.0, "courbe": null}, "z": {"L": null, "u": 1.0, "courbe": null}}, "Lc": null, "methodes": ["historique", "ec3"], "historique": {"s": 1.5, "C": "unite", "deversement": true, "tolerance": false, "Cd": 1.0, "variante": "classeurs", "facteur_doc": false, "classe_d": null, "tolerance_retiree": false}, "parametres": {}, "prs": null, "norme_produit": null, "ouvrage": "batiment", "combinaisons": {"expression": "6.10", "geotechnique": false, "regle_courte_duree": true, "exploitation_bloc": false}, "position": "horizontale", "angle": null, "points": [], "debords": [0.0, 0.0], "poids_propre_efforts": {"N": false, "M": false}}], "actif": 0, "impression": "deux"}
    }
   }
  ]
