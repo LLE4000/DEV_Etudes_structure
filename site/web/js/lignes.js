@@ -172,12 +172,12 @@ export function veillerLignes(racine) {
     }
     let prec = null, ligne = 0;
     for (const w of mots) {
-      w.l = 0; w.l1 = -1; w.coupes = [];
+      w.l = 0; w.l1 = -1; w.coupes = []; w.poses = new Set();
       for (const fr of w.fr) {
         const rs = fr.a ? rectsDe(fr) : rects(fr.n, fr.i, fr.j);
         for (let k = 0; k < rs.length; k++) {
           const r = rs[k];
-          if (prec && nouvelle(prec, r)) { ligne++; if (w.l1 >= 0) w.coupes.push(k ? fr.k + rangCoupe(fr, k) : fr.k); }
+          if (prec && nouvelle(prec, r)) { ligne++; if (w.l1 >= 0) { w.coupes.push(k ? fr.k + rangCoupe(fr, k) : fr.k); if (fr.a) w.poses.add(fr.k); } }
           // (la largeur d'un mot va du bord de son premier signe à celui du dernier : la marge d'un gras, d'un indice en est)
           w.l += w.l2 === ligne ? Math.max(0, r.right - w.d) : r.width;
           if (w.l1 < 0) { w.l1 = ligne; w.g = r.left; }
@@ -220,6 +220,9 @@ export function veillerLignes(racine) {
   // référence (« 1993-1-8 ») : deux lettres au moins de chaque côté
   const compose = (t, k) => /[-\u2010–—]/.test(t[k - 1] || "") && [k - 3, k - 2, k, k + 1].every((q) => C.estLettre(t[q]));
   const auSigne = (t, k) => (C.PRODUITS + C.DIVISION).includes(t[t[k - 1] === CESURE ? k - 2 : k - 1] || " ");
+  // un bloc posé dans la ligne (« = 26 + 10 + 8 », une bibliothèque) passe à la ligne d'un seul tenant : la mise en page le veut, et le
+  // navigateur coupe là quoi qu'on écrive ; seule la fin de la ligne qu'il quitte compte
+  const bloc = (m, k) => m.poses.has(k) && m.t[k - 1] !== "=" && !C.RELATIONS.has(m.t[k - 1]);
   const atomes = (mots, i, j) => mots.slice(i, j).map((m, q) => ({ t: m.t, l: m.l, m: i + q, de: 0, a: m.t.length }));
   const tenir = (W, esp) => (as) => { let s = 0; as.forEach((a, k) => { s += a.l + (k < as.length - 1 && !a.colle ? esp : 0); }); return s <= W; };
   const parMots = (mots) => ({
@@ -237,7 +240,7 @@ export function veillerLignes(racine) {
   function fautes(mots, W) {
     let n = 0, P = null, ts, esp, dernier = 0;
     mots.forEach((m, i) => {
-      for (const k of m.coupes) if (!compose(m.t, k) && !(m.l > W - 1 && auSigne(m.t, k))) n++;
+      for (const k of m.coupes) if (!compose(m.t, k) && !(m.l > W - 1 && auSigne(m.t, k)) && !bloc(m, k)) n++;
       if (i + 1 >= mots.length || mots[i + 1].l1 === m.l2) return;
       if (!P) { P = lus(mots); ts = P.map((x) => x.t); esp = espaceDe(mots); }
       while (dernier + 1 < P.length && P[dernier + 1].m <= i) dernier++;
@@ -301,7 +304,7 @@ export function veillerLignes(racine) {
     mots.forEach((m, i) => {
       const ks = new Set(m.coupes);
       for (let k = 1; k < m.t.length; k++) if (/[-\u2010–—]/.test(m.t[k - 1]) || (m.t[k - 1] === "/" && !/[\w(]/.test(m.t[k]))) ks.add(k);
-      for (const k of ks) if (!compose(m.t, k) && !dans.some((x) => x[1] === i && x[2] === k)) gestes.push(["coller", i, k]);
+      for (const k of ks) if (!compose(m.t, k) && !m.poses.has(k) && !dans.some((x) => x[1] === i && x[2] === k)) gestes.push(["coller", i, k]);
     });
     gestes.sort((x, y) => y[1] - x[1] || y[2] - x[2]);          // (de la fin vers le début : une écriture ne déplace pas les suivantes)
     for (const [quoi, i, k] of gestes) {
@@ -335,7 +338,7 @@ export function veillerLignes(racine) {
       const long = nu(v.t).length;
       for (const k of v.coupes) {
         const q = places[n + nu(v.t.slice(0, k)).length];
-        if (q && q[1] > 0 && !mots[q[0]].coupes.includes(q[1])) mots[q[0]].coupes.push(q[1]);
+        if (q && q[1] > 0 && !v.poses.has(k) && !mots[q[0]].coupes.includes(q[1])) mots[q[0]].coupes.push(q[1]);
       }
       n += long;
     }

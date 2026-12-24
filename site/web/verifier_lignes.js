@@ -131,6 +131,7 @@ const outilsDePage = () => {
                   avant = rq || avant;
                 }
                 x.coupes.push(ou);
+                if (fr.a) (x.poses = x.poses || []).push(ou);
               }
             }
             if (x.n1 < 0) { x.n1 = ligne; x.g = r.left; }
@@ -147,7 +148,7 @@ const outilsDePage = () => {
       if (W < 8) return;                       // (un texte pour lecteur d'écran, dans une boîte d'un pixel)
       const r1 = (v) => Math.round(v * 10) / 10;
       const bord = anonyme ? Infinity : e.getBoundingClientRect().left + e.clientLeft + s.pg + W;
-      sortie.push({ lieu: lieu(e), W: r1(W), ...(bord < 1e6 ? { bord: r1(bord) } : {}), mots: lus.map((x) => ({ t: x.t, l: r1(x.l), n1: x.n1, n2: x.n2, g: r1(x.g), d: r1(x.d), ...(x.colle ? { colle: true } : {}), ...(x.coupes.length ? { coupes: x.coupes } : {}), ...(x.hors ? { hors: true } : {}) })) });
+      sortie.push({ lieu: lieu(e), W: r1(W), ...(bord < 1e6 ? { bord: r1(bord) } : {}), mots: lus.map((x) => ({ t: x.t, l: r1(x.l), n1: x.n1, n2: x.n2, g: r1(x.g), d: r1(x.d), ...(x.colle ? { colle: true } : {}), ...(x.coupes.length ? { coupes: x.coupes } : {}), ...(x.poses ? { poses: x.poses } : {}), ...(x.hors ? { hors: true } : {}) })) });
     };
 
     const ecrit = (n, ou) => { const c = getComputedStyle(n, ou).content; return !!c && c !== 'none' && c !== 'normal' && c !== '""'; };
@@ -534,6 +535,7 @@ const EPREUVE = [
   'Contrainte <b>σ<sub>éq</sub> = 177,8 N/mm²</b> ≤ 235 N/mm², de 40,85 / 55,20 &lt; 1 : l\'assemblage tient <span class="chip p">74 %</span>',
   'Flambement par flexion autour de l\'axe y-y du profilé et autour de l\'axe z-z',
   'Charges réparties en kN/m sur la travée et moments repris en kN·m aux appuis et/ou au droit des charges',
+  'c<sub>min,b</sub> = max(Ø ; d<sub>g</sub> + 5 ; 10)<span style="display:inline-block">= max(16 ; 20 ; 10)</span>',
 ];
 // (un tableau de calcul : une vérification et son sous-titre, une valeur, une limite)
 const TABLEAU = [
@@ -612,6 +614,9 @@ function jugerFlux(C, f) {
       const a = (m.t[k - 1] === '\u200b' ? m.t[k - 2] : m.t[k - 1]) || '';      // (la césure sans largeur que l'écran a pu poser après un signe)
       // un mot composé (« garde- » ⏎ « corps ») : deux lettres au moins de chaque côté du trait — pas un axe (« y-y »)
       if (/[-\u2010–—]/.test(a) && [k - 3, k - 2, k, k + 1].every((q) => C.estLettre(m.t[q]))) continue;
+      // un BLOC posé dans la ligne sans espace devant lui (« = max(16 ; 10 ; 10) » d'une bibliothèque) passe à la ligne d'un seul tenant :
+      // comme dans une ligne de calcul, seule la fin de la ligne qu'il quitte se juge
+      if (m.poses && m.poses.includes(k) && a !== '=' && !C.RELATIONS.has(a)) continue;
       if (m.l > f.W - TOLERANCE && (C.PRODUITS.includes(a) || a === C.DIVISION)) continue;        // R3 : la formule est plus large que sa boîte
       fautes.push({ motif: 'un mot ou un nombre coupé en deux', a: m.t.slice(0, k).slice(-40), b: m.t.slice(k).slice(0, 40) });
     }
@@ -704,7 +709,7 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
           const juger = (l) => l.flatMap((f) => jugerFlux(C, f).map((q) => ({ ...q, lieu: f.lieu })));
           const mal = juger(o.flux), n = EPREUVE.length * LARGEURS.length, autres = (c) => o.boites.filter((b) => !b[c]).map((b) => b.id);
           verif(`lignes · observateur : ${n} boîtes (${EPREUVE.length} phrases, une par famille de la règle, de ${LARGEURS[0]} à ${LARGEURS[LARGEURS.length - 2]} px) et un tableau de calcul à 63 largeurs : aucune ligne ne finit mal, aucun nombre coupé ; ${o.corrigees} boîtes corrigées`,
-            !mal.length && o.corrigees > n / 4, `${mal.length} faute(s) · ${mal.slice(0, 5).map((x) => `[${x.lieu}] « ${x.a} » ⏎ « ${x.b} » (${x.motif})`).join(' ; ')}`);
+            !mal.length && o.corrigees > n / 4 && !((o.bilan || {}).abandons), `${mal.length} faute(s), ${(o.bilan || {}).abandons || 0} boîte(s) reprise(s) pour rien ·${mal.slice(0, 5).map((x) => `[${x.lieu}] « ${x.a} » ⏎ « ${x.b} » (${x.motif})`).join(' ; ')}`);
           verif('lignes · observateur : chaque boîte garde ses mots, ses éléments et sa largeur ; une phrase qui tient sur une ligne garde son texte à l\'octet près',
             !autres('texte').length && !autres('elements').length && !autres('large').length && o.boites.some((b) => b.seule) && !o.boites.some((b) => b.seule && b.change),
             JSON.stringify({ seules: o.boites.filter((b) => b.seule).length, texte: autres('texte').slice(0, 4), elements: autres('elements').slice(0, 4), large: autres('large').slice(0, 4) }));

@@ -640,7 +640,8 @@ Trois pièces, et rien à faire dans un module :
 relire un texte de l'écran par une égalité (`e.textContent === …`) — garder ce qu'on a écrit dans une variable ; ne poser ni
 `overflow-wrap` ni `word-break` (liste fermée dans `tests/test_ligne_calcul.py` : un nom tapé, une adresse, un nom de fichier).
 **Ce que l'observateur ne peut pas faire** : à côté d'une pastille posée dans une phrase (`display: inline-flex`), le navigateur coupe
-quoi qu'on écrive — une pastille suit une valeur, elle ne précède jamais un « = » hors d'une ligne de calcul.
+quoi qu'on écrive — une pastille suit une valeur, elle ne précède jamais un « = » hors d'une ligne de calcul. Un bloc qui commence
+par « = » (les valeurs sous leur formule, dans une bibliothèque) passe à la ligne d'un seul tenant : c'est voulu.
 
 Se vérifier : `node site/web/verifier_site.js http://127.0.0.1:<port> <captures> lignes:<clé>` (les cinq formats, chaque écran), et
 `lignes:observateur` (l'observateur seul, sans moteur, une dizaine de secondes).

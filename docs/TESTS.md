@@ -404,7 +404,7 @@ La règle est dans `docs/site/MODULES_SITE.md`, § 4 octies ; la mesure avant et
 |---|---|---|
 | la règle en JavaScript est celle des notes, phrase par phrase (17 659 phrases, 15 mutations) | `tests/test_coupures_js.py` | 1 min |
 | la ligne de calcul a un seul compositeur ; aucun mot coupé par la feuille de style (liste fermée) ; un avertissement à plusieurs points est une liste | `tests/test_ligne_calcul.py` | 1 min |
-| l'observateur (`js/lignes.js`) seul : 10 phrases à 31 largeurs et un tableau de calcul à 63 (une case corrigée rétrécit les autres) ; élargie, resserrée, cachée puis montrée, copiée, sélectionnée, réécrite, au repos, une police arrivée après le texte | `verifier_site.js … lignes:observateur` | 10 s |
+| l'observateur (`js/lignes.js`) seul : 11 phrases à 31 largeurs et un tableau de calcul à 63 (une case corrigée rétrécit les autres) ; élargie, resserrée, cachée puis montrée, copiée, sélectionnée, réécrite, au repos, une police arrivée après le texte | `verifier_site.js … lignes:observateur` | 10 s |
 | les lignes telles qu'elles sont PEINTES, sur chaque écran que les cas de référence ouvrent, à cinq formats (320 px mesuré) ; au repos, l'observateur ne se relance pas | `verifier_site.js … lignes:<clé>` | 1 à 5 min par module |
 
     node site/web/verifier_site.js http://127.0.0.1:8770 <captures> lignes:poutre
