@@ -465,7 +465,7 @@ def cas_scia() -> List[Dict]:
                     {"nom": "Q2", "nature": "exploitation_B", "N": 0.0, "charges": [_q(10.0, 6.0, 12.0)]}])
     r = MO.verifier(b)
     out.append(_du_moteur(G6, "S3, continue IPE 360, 2 × 6 m", r, _donnees("IPE 360 (catalogue)", "S355", 12.0, "barre chargée (6.10)", "G 6 kN/m ; Q1, Q2 10 kN/m"),
-                          brief=[("EC3, taux de déversement (non-régression)", 0.7266, _taux(r["methodes"]["ec3"], "E-Mb"), 0.0005)]))
+                          brief=[("EC3, taux de déversement (non-régression)", 0.7321, _taux(r["methodes"]["ec3"], "E-Mb"), 0.0005)]))
     return out
 
 
@@ -668,11 +668,12 @@ def qualification() -> List[Dict]:
 
     def M17(x):
         return q * x * (L - x) / 2.0 + MB * x / L
-    for n, zg, att, ext in (("L17a", 180.0, 223.30, 221.1), ("L17b", 0.0, 385.37, None), ("L17c", -180.0, 650.95, None)):
+    # (24/12/2026) l'I_t de l'IPE 360 corrigé au catalogue, 37,90 → 37,09 cm⁴ : avant, 223,30 ; 385,37 ; 650,95 (docs/validation/profiles_torsion_2026-12-24.md)
+    for n, zg, att, ext in (("L17a", 180.0, 221.09, 221.1), ("L17b", 0.0, 382.91, None), ("L17c", -180.0, 649.01, None)):
         v = _mcr(L, s360, M17, reparties=[(0.0, L, q, zg)], M_max=103.95e6, G=80769.0)
         out.append({"cas": f"{n} IPE 360, répartie + moment d'appui (z_g {fr(zg, 0)} mm, G 80 769)", "exterieur": ext, "site": v, "attendu": att,
                     "source": "LTBeamN, reçu le 16/11/2026" if ext else "LTBeam au bureau",
-                    "lecture": "propriétés du catalogue du site (I_t 37,90 au lieu de 37,32 cm⁴) ; avec celles des fabricants, ligne suivante" if ext else None})
+                    "lecture": "propriétés du catalogue du site (I_t 37,09 cm⁴) ; avec celles des fabricants, ligne suivante" if ext else None})
     fab = {"Iz": 1043e4, "It": 37.32e4, "Iw": 313.6e9}
     out.append({"cas": "L17a, propriétés des fabricants (I_t 37,32 ; I_w 313,6·10³)", "exterieur": 221.1,
                 "site": _mcr(L, fab, M17, reparties=[(0.0, L, q, 180.0)], M_max=103.95e6, G=80769.0), "attendu": 221.49, "source": "LTBeamN, reçu le 16/11/2026"})
@@ -683,7 +684,7 @@ SCIA = (  # (cas, valeur de SCIA (reçue le 16/11/2026), valeur du site après l
     ("S1, semelle haute : taux de déversement", 1.08, "S1, charges sur la semelle haute", "E-Mb", "−1,7 % : M_cr approché de SCIA et son f (k_c tiré de C₁)"),
     ("S2 : (6.61)", 0.60, "S2, poteau HEB 300", "E-661", "borne de C_mi,0 retirée au lot B"),
     ("S2 : (6.62)", 0.65, "S2, poteau HEB 300", "E-662", ""),
-    ("S3, travée Q1 : taux de déversement", 0.72, "S3, continue IPE 360, 2 × 6 m", "E-Mb", "−1 % : SCIA lit le moment aux nœuds de son maillage"),
+    ("S3, travée Q1 : taux de déversement", 0.72, "S3, continue IPE 360, 2 × 6 m", "E-Mb", "−1,7 % : SCIA lit le moment aux nœuds de son maillage, et son M_cr est approché"),
 )
 ECCS = ((17, "exemple 1"), (18, "exemple 2"), (19, "exemple 3"), (20, "exemple 4"), (22, "ossature de bâtiment"))
 

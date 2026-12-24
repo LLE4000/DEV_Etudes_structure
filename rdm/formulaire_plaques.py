@@ -27,8 +27,8 @@ COTES_NOMS = {"x0": ("gauche", "x = 0"), "xa": ("droit", "x = a"), "y0": ("bas",
 PRESETS = {
     "AAAA": {"titre": "Quatre bords simplement appuyés", "court": "4 appuis", "methode": "navier",
              "reference": "Timoshenko & Woinowsky-Krieger, § 28 (Navier) et § 30 (Lévy), tableau 8",
-             "lecture": "Flèche et moments maximaux au CENTRE (x = a/2, y = b/2), par symétrie.",
-             "colonnes": ("alpha", "bx", "by")},
+             "lecture": "Flèche, M_x et M_y maximaux au CENTRE (x = a/2, y = b/2), par symétrie ; M_xy maximal aux quatre COINS.",
+             "colonnes": ("alpha", "bx", "by", "bxy"), "coin": (0.0, 0.0)},
     "EEEE": {"titre": "Quatre bords encastrés", "court": "4 encastrés", "methode": "superposition",
              "reference": "Timoshenko & Woinowsky-Krieger, § 44, tableau 35 ; valeurs modernes : Taylor & Govindjee (2004)",
              "lecture": "Flèche et moments de travée au CENTRE ; moments d'encastrement au MILIEU de chaque bord (les plus forts).",
@@ -39,18 +39,21 @@ PRESETS = {
              "colonnes": ("alpha", "bx", "by", "by0")},
     "AAAL": {"titre": "Trois bords appuyés, le bord y = b libre", "court": "3 appuis + 1 libre", "methode": "levy",
              "reference": "Timoshenko & Woinowsky-Krieger, § 46 (Lévy, un bord libre)",
-             "lecture": "Le maximum n'est PAS au centre : flèche et moment M_x maximaux au MILIEU DU BORD LIBRE (x = a/2, y = b).",
-             "colonnes": ("alpha", "bx_lib", "alpha_c", "bx", "by")},
+             "lecture": "Le maximum n'est PAS au centre : flèche et moment M_x maximaux au MILIEU DU BORD LIBRE (x = a/2, y = b) ; "
+                        "M_xy maximal aux COINS du bord appuyé (x = 0 et x = a, y = 0).",
+             "colonnes": ("alpha", "bx_lib", "alpha_c", "bx", "by", "bxy"), "coin": (0.0, 0.0)},
     "EAEA": {"titre": "Deux bords adjacents encastrés (x = 0, y = 0), les deux autres appuyés", "court": "2 encastrés adjacents",
              "methode": "superposition", "reference": "Timoshenko & Woinowsky-Krieger, §§ 42-45 (superposition) ; pas de tableau publié cité",
-             "lecture": "Le maximum n'est PAS au centre : il glisse vers le coin appuyé (x = a, y = b) ; sa position est donnée par rapport.",
-             "colonnes": ("alpha", "pos", "bx0", "by0")},
+             "lecture": "Le maximum n'est PAS au centre : il glisse vers le coin appuyé (x = a, y = b), où M_xy est maximal ; sa position est donnée "
+                        "par rapport.",
+             "colonnes": ("alpha", "pos", "bx0", "by0", "bxy"), "coin": (1.0, 1.0)},
 }
 CODES = tuple(PRESETS)
 FICHE_DEFAUT = "AAAA"
 NOMS_COLONNES = {"alpha": ("α", "flèche maximale"), "alpha_c": ("α_c", "flèche au centre"), "bx": ("β_x", "M_x au centre"),
                  "by": ("β_y", "M_y au centre"), "bx0": ("β_x,bord", "M_x d'encastrement, bord x = 0"),
                  "by0": ("β_y,bord", "M_y d'encastrement, bord y = 0"), "bx_lib": ("β_x,lib", "M_x au milieu du bord libre"),
+                 "bxy": ("β_xy", "M_xy au coin de deux bords appuyés"),
                  "pos": ("x/a ; y/b", "position de la flèche maximale")}
 METHODES = {
     "navier": ("Double série de Navier (§ 28)",
@@ -120,6 +123,9 @@ def ligne(code: str, rapport: float, nu: float = NU_TABLE) -> Dict:
                     m, s = S.champ(*((0.0, b / 2) if cote == "x0" else (a / 2, 0.0)))[comp], (b / 2 if cote == "x0" else a / 2)
                 out[cle] = m / L ** 2
                 out[cle + "_s"] = s
+    if "coin" in PRESETS[code]:
+        fx, fy = PRESETS[code]["coin"]
+        out["bxy"] = abs(S.champ(fx * a, fy * b)["Mxy"]) / L ** 2
     return out
 
 

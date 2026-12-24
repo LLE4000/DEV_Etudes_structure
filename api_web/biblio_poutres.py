@@ -24,6 +24,7 @@ from api_web import biblio_poutres_dessin as D
 from api_web import commun as C
 from api_web import fleche as FL
 from bois.poutre import donnees as BD
+from rdm import flexion_deviee as FD
 from rdm import poutres as P
 
 MODELES = (("appuis", "Deux appuis"), ("console", "Console"), ("enc_app", "Encastrée–appuyée"), ("bi_enc", "Bi-encastrée"), ("continue", "Continue"))
@@ -36,10 +37,14 @@ LETTRE = {"q": "q", "tri": "q", "P": "P", "C": "C"}
 DEFAUT_V = {"q": 10.0, "tri": 10.0, "P": 20.0, "C": 10.0}
 SENS = (("croissante", "0 → q"), ("decroissante", "q → 0"))
 RIGIDITES = (("acier", "Profilé acier"), ("bois", "Section bois"), ("libre", "E et I"), ("sans", "Sans"))
+# (24/12/2026) une CORNIÈRE n'a pas y et z pour axes principaux : libre latéralement, elle fléchit aussi de côté
+# (rdm/flexion_deviee) ; tenue sur toute sa longueur, elle ne fléchit que dans le plan de la charge (I_y, W_el,y)
+LATERAL = (("libre", "libre"), ("tenue", "tenue"))
+LATERAL_DIT = {"libre": "libre latéralement", "tenue": "tenue latéralement sur toute sa longueur"}
 GRANDEURS = ("M", "V", "f", "R")
 E_ACIER = 210000.0                     # MPa — EN 1993-1-1 §3.2.6
 # les paramètres du CALCUL (une adresse qui en porte un ouvre « Calculer » : api_web/biblio_formulaire.vue_lue)
-CLES_CALCUL = re.compile(r"^(modele|nt|n|rig|fam|profil|axe|classe|sec|bw|hw|pose|E|I|x|g|L[1-5]|[tvabs][1-8])$")
+CLES_CALCUL = re.compile(r"^(modele|nt|n|rig|fam|profil|axe|lat|classe|sec|bw|hw|pose|E|I|x|g|L[1-5]|[tvabs][1-8])$")
 FAMILLES_ACIER = [f for f, _ in KA.familles_presentes()]
 SECTIONS_BOIS = [f"{b}x{h}" for b, h in tuple(BD.SECTIONS_MASSIF) + tuple(BD.SECTIONS_LAMELLE)]
 n, r, m = A.n, A.r, A.m
@@ -99,6 +104,11 @@ def lire(params: Optional[Dict]) -> Tuple[B.Lecture, Dict]:
         axe = L.choix("axe", ("y", "z"), "y")
         p = KA.par_nom()[nom]
         o.update(fam=fam, noms=noms, profil=nom, axe=axe, E=E_ACIER, I=p[f"I{axe}"], W=p.get(f"Wel_{axe}"), p=p)
+        if FD.est_deviee(p):
+            o["lat"] = L.choix("lat", [k for k, _ in LATERAL], "libre")
+            if o["lat"] == "libre":
+                o["dev"] = FD.libre(p, axe)
+                o.update(I=o["dev"]["I"], W=o["dev"]["W"])
     elif o["rig"] == "bois":
         classe = L.choix("classe", list(BD.CLASSES), "C24")
         sec = L.choix("sec", SECTIONS_BOIS + ["libre"], "75x225" if "75x225" in SECTIONS_BOIS else SECTIONS_BOIS[0])
@@ -151,6 +161,17 @@ def fiche_du_calcul(o: Dict) -> Tuple[str, Optional[str]]:
 
 
 # ================================================================================================ la barre
+def _axes(o: Dict) -> Tuple[Tuple[str, str], ...]:
+    """Les deux axes de flexion d'un profilé, nommés : fort et faible, sauf pour une cornière (y et z n'y sont pas les axes
+    principaux) — y est parallèle à l'aile b, z à l'aile h (acier/profiles/geometrie.contour_L)."""
+    if "lat" not in o:
+        return ("y", "y (axe fort)"), ("z", "z (axe faible)")
+    d = o["p"]["dims"]
+    if d["h"] == d["b"]:
+        return ("y", "y (parallèle à une aile)"), ("z", "z (parallèle à l'autre)")
+    return ("y", f"y (parallèle à l'aile de {C.nb(d['b'])})"), ("z", f"z (parallèle à l'aile de {C.nb(d['h'])})")
+
+
 def _barre(o: Dict) -> str:
     modele = B._champ("modele", "Modèle", B._segments("modele", o["modele"], MODELES))
     if o["modele"] == "continue":
@@ -164,7 +185,11 @@ def _barre(o: Dict) -> str:
     if o["rig"] == "acier":
         rig += (B._champ("fam", "Famille", B._select("fam", o["fam"], [(f, f) for f in FAMILLES_ACIER]))
                 + B._champ("profil", "Profilé", B._select("profil", o["profil"], [(x, x) for x in o["noms"]]))
-                + B._champ("axe", "Flexion autour de", B._segments("axe", o["axe"], (("y", "y (axe fort)"), ("z", "z (axe faible)")))))
+                + B._champ("axe", "Flexion autour de", B._segments("axe", o["axe"], _axes(o))))
+        if "lat" in o:
+            rig += B._champ("lat", "Latéralement", B._segments("lat", o["lat"], LATERAL),
+                            "Libre : la cornière fléchit aussi de côté, y et z ne sont pas ses axes principaux. "
+                            "Tenue : maintenue sur toute sa longueur, elle ne fléchit que dans le plan de la charge.")
     elif o["rig"] == "bois":
         rig += (B._champ("classe", "Classe", B._select("classe", o["classe"], [(k, k) for k in BD.CLASSES]))
                 + B._champ("sec", "Section b × h", B._select("sec", o["sec"], [(s, s.replace("x", " × ") + " mm") for s in SECTIONS_BOIS] + [("libre", "autre…")])))
@@ -263,10 +288,16 @@ def _remplacer(formule: str, vals: Dict[str, float]) -> str:
     return s.replace("·", " × ").replace("/", " / ")
 
 
+def _divise(x: float) -> str:
+    """E·I ou W au dénominateur d'une ligne : une décimale, quatre pour une petite section, où une seule fausserait le
+    résultat refait à la main (24/12/2026 : L 20×20×3, E·I = 0,46 kN·m² s'écrivait « 0,5 »)."""
+    return n(x, 1 if x >= 50.0 else 4)
+
+
 def _flèche_ligne(sym: str, nom: str, formule_EI: str, valeurs_EI: str, EIf: float, o: Dict, cle: str, ref: str, on: bool = False) -> Dict:
     """Une ligne de flèche : avec rigidité, f = (…)/(E·I) en mm ; sans, E·I·f en kN·m³."""
     if o["EI"]:
-        return A.ligne(sym, nom, f"({formule_EI})/(E·I)" if formule_EI else "", f"({valeurs_EI}) / {n(o['EI'], 1)} × 1000" if valeurs_EI else "",
+        return A.ligne(sym, nom, f"({formule_EI})/(E·I)" if formule_EI else "", f"({valeurs_EI}) / {_divise(o['EI'])} × 1000" if valeurs_EI else "",
                        r(EIf / o["EI"] * 1000.0, 2), "mm", ref, on, cle)
     return A.ligne(f"E·I·{sym}", nom, formule_EI, valeurs_EI, r(EIf, 2), "kN·m³", ref, on, cle)
 
@@ -647,6 +678,37 @@ def rapport_txt(fz: Dict, sol) -> str:
 
 
 # ================================================================================================ résultats, bande
+def _W(o: Dict) -> str:
+    """Le module de la contrainte : W_el ; W tout court pour une cornière libre latéralement (``_groupe_deviee`` le définit)."""
+    return "W" if "dev" in o else "W_el"
+
+
+def _groupe_deviee(o: Dict) -> List:
+    """La rigidité et le module d'une cornière libre latéralement (rdm/flexion_deviee), depuis les I du catalogue."""
+    if "dev" not in o:
+        return []
+    p, d, axe = o["p"], o["dev"], o["axe"]
+    aut = "z" if axe == "y" else "y"                       # flexion autour de z : y et z échangent leurs rôles
+    I, J, Iyz = n(p["I" + axe]), n(p["I" + aut]), n(p["Iyz"])
+    t = [f"{J} × {n(d[aut])}", f"{Iyz} × {n(d[axe])}"]
+    if p["I" + aut] * d[aut] < p["Iyz"] * d[axe]:          # la valeur absolue : la différence écrite dans son sens positif
+        t.reverse()
+    return [("Cornière libre latéralement", "y et z ne sont pas ses axes principaux · y, z : le point le plus sollicité, depuis G",
+             [A.ligne("I", "inertie dans le plan de la charge", f"I_{axe} − I_yz²/I_{aut}", f"{I} − {Iyz}² / {J}", r(d["I"]), "cm⁴", "flexion déviée", False, "Idev"),
+              A.ligne("W", f"module en y = {r(d['y'])} cm, z = {r(d['z'])} cm", f"(I_y·I_z − I_yz²)/|I_{aut}·{aut} − I_yz·{axe}|",
+                      f"({I} × {J} − {Iyz}²) / ({t[0]} − {t[1]})", r(d["W"]), "cm³", "flexion déviée", False, "Wdev")])]
+
+
+def _ligne_laterale(info: Dict, o: Dict) -> List[Dict]:
+    """La flèche latérale d'une cornière libre, au point de sa plus grande flèche."""
+    if "dev" not in o or not o["EI"]:
+        return []
+    p, aut = o["p"], "z" if o["axe"] == "y" else "y"
+    f = abs(info["f"][0]) / o["EI"] * 1000.0
+    return [A.ligne("f_lat", f"flèche latérale · x = {r(info['f'][1])} m", f"f_max·|I_yz|/I_{aut}", f"{n(f)} × {n(abs(p['Iyz']))} / {n(p['I' + aut])}",
+                    r(f * o["dev"]["lateral"]), "mm", "flexion déviée", False, "f_lat")]
+
+
 def _resultats(sol, o: Dict) -> Tuple[str, Dict]:
     """Le bloc des résultats (un clic sur une ligne choisit la grandeur de la bande) et les valeurs clés."""
     e = sol.extremes
@@ -680,12 +742,14 @@ def _resultats(sol, o: Dict) -> Tuple[str, Dict]:
         ratio = f" · {rapport_txt(info['fleche'], sol)}" if info["fleche"] else ""
         N = C.NBSP                        # (« x = 4,62 m » d'un tenant : la remarque se replie avant le rapport, pas dans x)
         corps += lig("f", "f_max", "flèche", r(fmm), "mm", f"x{N}={N}{r(fg[1])}{N}m{ratio}")
+        if "dev" in o:
+            corps += lig("f", "f_lat", "flèche latérale", r(abs(fmm) * o["dev"]["lateral"]), "mm", f"x{N}={N}{r(fg[1])}{N}m")
     else:
         corps += lig("f", "E·I·f_max", "flèche × rigidité", r(fg[0]), "kN·m³", f"x = {r(fg[1])} m")
     if o["W"]:
         info["sigma"] = abs(Mg[0]) * 1e3 / o["W"]                        # kN·m → N·mm (×10⁶) / cm³ (×10³) = MPa × 10³/10³
         corps += (f'<tr class="rdm-r fixe"><th>{m("σ_max")}</th><td class="nm">contrainte de flexion</td><td class="v"><b>{r(info["sigma"], 1)}</b> MPa</td>'
-                  f'<td class="p">M<sub>max</sub>/W<sub>el</sub></td></tr>')
+                  f'<td class="p">{m("M_max/" + _W(o))}</td></tr>')
     # l'accès aux formules du cas actif, dès le résultat : la fiche du Formulaire (la saisie reste dans l'adresse)
     fid, var = fiche_du_calcul(o)
     formules = A.bouton("Formules de ce cas", {"vue": "formulaire", "fiche": fid, "var": var}, "book-open", "btn sm fo-cas",
@@ -713,7 +777,12 @@ def _hypotheses(sol, o: Dict) -> List[str]:
          "Poutre droite de rigidité E·I constante, matériau élastique linéaire, petites déformations (Euler-Bernoulli : la déformation d'effort tranchant est négligée).",
          "Conventions : x depuis A ; charge vers le bas positive ; V = somme des forces à gauche ; M positif s'il tend la fibre inférieure (dessiné du côté tendu) ; "
          "flèche positive vers le bas ; couple positif dans le sens horaire."]
-    if o["rig"] == "acier":
+    if o["rig"] == "acier" and "lat" in o:
+        aut = "z" if o["axe"] == "y" else "y"
+        I_, W_ = (f"I = I_{o['axe']} − I_yz²/I_{aut}", "W") if "dev" in o else (f"I_{o['axe']}", f"W_el,{o['axe']}")
+        h.append(f"Rigidité : {C.esc(o['profil'])}, flexion autour de {o['axe']}, {LATERAL_DIT[o['lat']]} — E = 210 000 MPa, {m(I_)} = {r(o['I'])} cm⁴, "
+                 f"{m(W_)} = {r(o['W'])} cm³ → E·I = {r(o['EI'], 1)} kN·m². Charge passant par le centre de cisaillement.")
+    elif o["rig"] == "acier":
         h.append(f"Rigidité : {C.esc(o['profil'])}, flexion autour de {o['axe']} — E = 210 000 MPa, I<sub>{o['axe']}</sub> = {r(o['I'], 1)} cm⁴"
                  + (f", W<sub>el,{o['axe']}</sub> = {r(o['W'], 1)} cm³" if o["W"] else "") + f" → E·I = {r(o['EI'], 1)} kN·m².")
     elif o["rig"] == "bois":
@@ -766,7 +835,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     k_f, unite_f, nd_f = (1000.0 / o["EI"], "mm", 2) if o["EI"] else (1.0, "kN·m³", 2)
     dessin = D.dessin(sol, sol.charges, noms, x, unite_f, k_f, nd_f)
     # ---- la feuille de calcul
-    groupes: List = []
+    groupes: List = _groupe_deviee(o)
     if ce:
         t_e, lignes = _lignes_ecole(sol, ce, o)
         groupes.append((f"Formulaire · {t_e}", "formule classique ; le moteur a vérifié qu'elle égale l'écriture générale ci-dessous", lignes))
@@ -791,9 +860,11 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
                 groupes.append(_groupe_section(sol, o, noms, fz["x"], f"Flèche de la travée L{fz['travee']}, qui gouverne le rapport · x = {r(fz['x'])} m "
                                                                       "(rotation nulle)", ("f",), None, "_fz"))
         groupes.append(_groupe_section(sol, o, noms, x, f"Section lue · x = {r(x)} m", ("V", "M", "f"), None, "_x"))
+    if sol.charges and _ligne_laterale(info, o):
+        groupes.append(("Flèche latérale", "dans l'autre plan, proportionnelle à la flèche", _ligne_laterale(info, o)))
     if o["W"] and sol.charges:
         groupes.append(("Contrainte de flexion", "indication élastique, sans coefficient",
-                        [A.ligne("σ_max", "contrainte (le plus grand moment, en valeur absolue)", "M_max/W_el", f"{n(abs(info['M'][0]))} × 1000 / {n(o['W'], 1)}", r(info["sigma"], 1), "MPa", "Navier", False, "sigma")]))
+                        [A.ligne("σ_max", "contrainte (le plus grand moment, en valeur absolue)", f"M_max/{_W(o)}", f"{n(abs(info['M'][0]))} × 1000 / {_divise(o['W'])}", r(info["sigma"], 1), "MPa", "Navier", False, "sigma")]))
     hyp = _hypotheses(sol, o)
     entete = A.entete_impression(titre, TITRES_MODELE[sol.modele], hyp)
     feuille = (A.bloc("Feuille de calcul", f'<ul class="rdm-hyp">{"".join(f"<li>{h}</li>" for h in hyp)}</ul>{A.feuille(groupes)}', "rdm-feuille"))
@@ -803,14 +874,18 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
     g = o["g"]
     av = []
     fz = info["fleche"]
-    if fz and fz["rapport"] < 100:
-        av.append(f"Flèche supérieure à {FL.limite(100, fz, o['Ls'])} : hors du domaine des petites déformations, le résultat n'est qu'indicatif.")
+    # (une cornière libre fléchit aussi de côté, en proportion : sa plus grande flèche peut être celle-là)
+    if fz and fz["rapport"] < 100 * max(1.0, o["dev"]["lateral"] if "dev" in o else 0.0):
+        av.append(f"Flèche {'' if fz['rapport'] < 100 else 'latérale '}supérieure à {FL.limite(100, fz, o['Ls'])} : hors du domaine des petites déformations, "
+                  "le résultat n'est qu'indicatif.")
     if g == "V":
         bande = A.bande(r(abs(info["V"][0])), "kN", "V_max", "effort tranchant maximal (valeur absolue)", f"en x = {r(info['V'][1])} m", av)
     elif g == "f":
         if o["EI"]:
             ratio = f" · {rapport_txt(fz, sol)}" if fz else ""
-            bande = A.bande(r(info["f"][0] / o["EI"] * 1000.0), "mm", "f_max", "flèche maximale", f"en x = {r(info['f'][1])} m{ratio} · E·I = {r(o['EI'], 1)} kN·m²", av)
+            f_mm = info["f"][0] / o["EI"] * 1000.0
+            lat = f" · flèche latérale {r(abs(f_mm) * o['dev']['lateral'])} mm" if "dev" in o else ""
+            bande = A.bande(r(f_mm), "mm", "f_max", "flèche maximale", f"en x = {r(info['f'][1])} m{ratio}{lat} · E·I = {r(o['EI'], 1)} kN·m²", av)
         else:
             bande = A.bande(r(info["f"][0]), "kN·m³", "E·I·f_max", "flèche maximale × rigidité", f"en x = {r(info['f'][1])} m · choisir une rigidité pour la flèche en mm", av)
     elif g == "R":

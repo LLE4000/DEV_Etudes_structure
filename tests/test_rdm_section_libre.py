@@ -315,19 +315,45 @@ def _distance(p, aretes):
     return best
 
 
-pire, n_pr = (0.0, ""), 0
+# (24/12/2026) QUATRE CORNIÈRES où l'arrondi du bout, r2, dépasse l'épaisseur t (L 45×45×3, 65×65×4, 75×75×4, 90×90×5). Le contour nominal
+# s'y recoupe : l'arc traverse la face extérieure à e = r2 − √(r2² − (r2 − t)²) du bout de l'aile, puis revient par une boucle de
+# r2 − t = 0,5 mm hors de la cornière. Le contour de l'éditeur s'arrête à cette face. À la main, L 45×45×3 (r2 = 3,5) :
+#   e = 3,5 − √(12,25 − 0,25) = 0,0359 mm ; boîte 45 − 0,0359 = 44,964 mm (la boucle : 45,5) ;
+#   W du côté du talon = I_y/z_c = 4,9258/1,18392 = 4,161 cm³ (la boucle, 0,5 mm plus loin : 3,992, 4 % trop petit).
+def bout_d_aile(d):
+    """Ce qui manque au bout de l'aile (mm) quand r2 > t ; 0 sinon."""
+    r2_, t_ = d.get("r2", 0.0), d.get("t", 0.0)
+    return r2_ - math.sqrt(r2_ * r2_ - (r2_ - t_) ** 2) if r2_ > t_ > 0 else 0.0
+
+
+pire, n_pr, boucles = (0.0, ""), 0, {}
 for p in KA.profils():
     if FA.FAMILLES[p["famille"]]["forme"] == "creux_rond":
         continue
     exact = PR.contours_famille(p["famille"], {k: float(v) for k, v in p["dims"].items()})
+    moins = bout_d_aile(p["dims"]) if FA.FAMILLES[p["famille"]]["forme"] == "L" else 0.0
     for ring, cont in zip(FA.contours(p["famille"], p["dims"]), exact):
         for q in ring:
+            if moins and (min(q[0], q[1]) < 1e-9 and max(q[0], q[1]) > p["dims"]["h"] - moins):      # (la boucle du polygone nominal)
+                boucles[p["nom"]] = boucles.get(p["nom"], 0) + 1
+                continue
             dq = _distance((float(q[0]), float(q[1])), cont)
             if dq > pire[0]:
                 pire = (dq, p["nom"])
     n_pr += 1
 chk(f"copie tenue : chaque point des polygones du catalogue ({n_pr} profilés ouverts et creux rectangulaires) est SUR le contour exact "
-    f"(pire écart {pire[0]:.1e} mm)", pire[0] < 1e-9 and n_pr > 1000, pire)
+    f"(pire écart {pire[0]:.1e} mm) — sauf la boucle des quatre cornières où r2 > t", pire[0] < 1e-9 and n_pr > 1000
+    and sorted(boucles) == ["L 45x45x3", "L 65x65x4", "L 75x75x4", "L 90x90x5"], (pire, boucles))
+faux = []
+for nom in sorted(boucles):
+    p, rp = PR.fiche(nom), SL.calculer(doc(plein(1, {"type": "profil", "nom": nom})), controle=True)
+    tourne = SL.calculer(doc(plein(1, {"type": "profil", "nom": nom}, rot=90)), controle=True)
+    large = rp["boite"][1] - rp["boite"][0]
+    if not (abs(large - (p["dims"]["b"] - bout_d_aile(p["dims"]))) < 1e-9 and abs(rp["yG"] - rp["boite"][0] - p["yc"]) < 2e-3 and pres(rp["A"], p["A"] * 100, 1e-4)
+            and pres(rp["Wel_y_bas"], p["Iy"] * 1e4 / p["zc"], 3e-4) and pres(rp["Wel_y"], p["Wel_y"] * 1e3, 1.5e-3) and rp["controle"]["tenu"] and tourne["controle"]["tenu"]):
+        faux.append((nom, large, rp["A"], rp["Wel_y_bas"], rp["Wel_y"], rp["controle"]["forme_fermee"]))
+chk("les quatre cornières où r2 > t : la boîte s'arrête au bout de l'aile (44,964 mm pour 45×45×3, avant 45,5), G, A et le module du talon "
+    "(4,161 cm³, avant 3,992) sont ceux du catalogue, et le contrôle de la note TIENT", not faux, faux)
 pire = {}
 for nom in list(PR._catalogue())[::9]:
     rp = SL.calculer(doc(plein(1, {"type": "profil", "nom": nom})))

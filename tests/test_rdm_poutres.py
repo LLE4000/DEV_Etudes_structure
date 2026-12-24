@@ -250,6 +250,21 @@ chk("cas d'école : une charge négative est reconnue aussi (les « max » suive
     pres(P.cas_ecole(P.resoudre("appuis", [6.0], [Q(-10, 0, 6)]))["valeurs"]["M_max"], -45.0))
 chk("cas d'école : deux charges → None (la feuille montre la superposition)", P.cas_ecole(P.resoudre("appuis", [6.0], [Q(1, 0, 6), F(1, 2)])) is None)
 
+
+def nulle(modele, Lx, ch):
+    """Une seule charge, de valeur 0 : aucun cas d'école, tout est nul (l'abscisse d'un maximum nul n'a pas de sens)."""
+    s = P.resoudre(modele, Lx, [ch])
+    try:
+        return P.cas_ecole(s) is None and all(s.extremes[k][0] == 0.0 for k in ("M_max", "M_min", "V_max", "V_min", "EIf_max", "EIf_min"))
+    except P.ErreurControle:
+        return False
+
+
+nulles = [nulle(m_, Lx, ch) for m_, Lx in (("appuis", [6.0]), ("console", [6.0]), ("enc_app", [6.0]), ("bi_enc", [6.0]), ("continue", [6.0] * 2), ("continue", [6.0] * 3))
+          for ch in (Q(0, 0, sum(Lx)), F(0, 2), F(0, 3), T(0, 0, sum(Lx)), T(0, 0, sum(Lx), "decroissante"))]
+chk("une seule charge, de valeur 0 : trente poutres calculées, tout est nul (avant le 24/12/2026, treize refusées : « formule de formulaire ≠ résolution générale : x_M (3 ≠ 6) »)",
+    len(nulles) == 30 and all(nulles), f"{nulles.count(False)} refusées")
+
 # ================================================================================================ 5 · mutations
 print("\n=== 5 · Mutations (le moteur abîmé doit être refusé)")
 

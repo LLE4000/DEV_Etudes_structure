@@ -111,6 +111,17 @@ def _retourner(aretes: Sequence) -> List:
     return [e.inverse() for e in reversed(aretes)]
 
 
+def _corniere_mince(h: float, b: float, t: float, r1: float, r2: float) -> List:
+    """Une cornière dont l'arrondi r2 dépasse l'épaisseur (L 45×45×3, 65×65×4, 75×75×4, 90×90×5) : l'arc du bout de chaque aile
+    s'arrête à la face extérieure. (24/12/2026) Avant, il la traversait et revenait : une boucle de r2 − t = 0,5 mm hors de la
+    cornière, une boîte de 45,5 mm pour 45, les modules du côté du talon 2 à 4 % trop petits, et la note « à signaler au bureau »."""
+    a = math.asin((r2 - t) / r2)                         # l'arc part de la face extérieure, à cet angle au-dessus de son centre
+    y, z, quart = b - r2 + r2 * math.cos(a), h - r2 + r2 * math.cos(a), math.pi / 2.0
+    bout, haut = GP.Arc((b - r2, t - r2), r2, a, quart - a, (y, 0.0), (b - r2, t)), GP.Arc((t - r2, h - r2), r2, 0.0, quart - a, (t, h - r2), (0.0, z))
+    conge = GP.Arc((t + r1, t + r1), r1, -quart, -quart, (t + r1, t), (t, t + r1))
+    return [GP.Segment((0.0, 0.0), bout.a), bout, GP.Segment(bout.b, conge.a), conge, GP.Segment(conge.b, haut.a), haut, GP.Segment(haut.b, (0.0, 0.0))]
+
+
 def contours_famille(famille: str, d: Dict[str, float]) -> List[List]:
     """Les contours exacts d'un profilé (repère de geometrie.py) : extérieur trigonométrique, trous horaires."""
     forme = FORME_FAMILLE.get(famille)
@@ -140,6 +151,8 @@ def contours_famille(famille: str, d: Dict[str, float]) -> List[List]:
         return [arrondir(pts, [0, 0, r2, r1, r1, r2, 0, 0])]
     if forme == "L":
         h, b, t, r1, r2 = d["h"], d["b"], d["t"], d.get("r1", 0.0), d.get("r2", 0.0)
+        if r2 > t:
+            return [_corniere_mince(h, b, t, r1, r2)]
         return [arrondir([(0.0, 0.0), (b, 0.0), (b, t), (t, t), (t, h), (0.0, h)], [0, 0, r2, r1, r2, 0])]
     if forme == "creux_rond":
         R = d["d"] / 2.0

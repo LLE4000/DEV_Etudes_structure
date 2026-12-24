@@ -163,6 +163,9 @@ CAS_POUTRES = [
     {"modele": "continue", "nt": 4, "L1": 4, "L2": 5, "L3": 3.5, "L4": 6, "n": 4, "t1": "q", "a1": 1, "b1": 11, "t2": "P", "v2": 25, "a2": 6.5, "t3": "C", "v3": 15,
      "a3": 4, "t4": "tri", "v4": 8, "a4": 9, "s4": "decroissante", "x": 7.3},
     {"modele": "continue", "nt": 5, "L1": 3, "rig": "acier", "fam": "HEA", "axe": "z"}, {"n": 0},
+    # (24/12/2026) des cornières, libres (la flexion déviée) et tenues latéralement
+    {"fam": "L", "profil": "L 100x100x10", "L1": 3, "v1": 3}, {"fam": "LI", "profil": "L 150x90x10", "axe": "z", "modele": "continue", "nt": 2, "L1": 3, "v1": 1.5},
+    {"fam": "L", "profil": "L 20x20x3", "L1": 1, "v1": 0.1, "n": 2, "t2": "P", "v2": 0.05}, {"fam": "LI", "lat": "tenue", "modele": "enc_app", "t1": "P", "a1": 1.5},
 ]
 total, pb = 0, []
 for p in CAS_POUTRES:
@@ -202,6 +205,56 @@ chk("poutre continue : la bande nomme le moment SUR APPUI quand c'est lui le plu
 os_ = A.consulter("poutres", {"rig": "sans", "g": "f"})
 chk("sans rigidité : aucune donnée E ou I demandée, la flèche est donnée × E·I (kN·m³) et l'écran le dit",
     valeur(os_)[1] == "kN·m³" and 'data-param="E"' not in os_["barre"] and 'data-param="profil"' not in os_["barre"] and "choisir une rigidité" in texte(os_["bande"]))
+# (24/12/2026) une CORNIÈRE libre latéralement fléchit aussi de côté (rdm/flexion_deviee ; à la main et par fibres dans
+# tests/test_rdm_flexion_deviee.py) ; l'écran la calculait avec I_y et W_el,y, sans dire qu'il la supposait tenue
+CORN = {"vue": "calculer", "L1": 3, "v1": 3, "fam": "L", "profil": "L 100x100x10"}
+ocl = {g: A.consulter("poutres", dict(CORN, g=g)) for g in ("f", "M")}
+oct_ = {g: A.consulter("poutres", dict(CORN, g=g, lat="tenue")) for g in ("f", "M")}
+chk("L 100×100×10, 3 m, 3 kN/m : LIBRE par défaut — flèche 13,01 mm, latérale 7,63 mm, σ = 170,5 MPa ; I = I_y − I_yz²/I_z = 115,84 cm⁴ et W = 19,80 cm³ "
+    "sont dans la feuille, l'hypothèse dit « libre latéralement » et le centre de cisaillement",
+    valeur(ocl["f"]) == ("13,01", "mm") and "flèche latérale 7,63 mm" in texte(ocl["f"]["bande"]) and "σ = 170,5 MPa" in texte(ocl["M"]["bande"])
+    and ocl["f"]["params"]["lat"] == "libre" and {c: v for c, _f, _v, v, _u in lignes(ocl["f"])}.get("Idev") == "115,84"
+    and "libre latéralement" in texte(ocl["f"]["tableau"]) and "centre de cisaillement" in texte(ocl["f"]["tableau"]), (texte(ocl["f"]["bande"])[:140], texte(ocl["M"]["bande"])[:140]))
+chk("… TENUE latéralement : le calcul d'avant (8,53 mm ; 137,1 MPa), dit comme tel dans l'hypothèse, sans flèche latérale",
+    valeur(oct_["f"]) == ("8,53", "mm") and "σ = 137,1 MPa" in texte(oct_["M"]["bande"]) and "tenue latéralement sur toute sa longueur" in texte(oct_["f"]["tableau"])
+    and "flèche latérale" not in texte(oct_["f"]["tableau"] + oct_["f"]["bande"]), texte(oct_["f"]["bande"])[:140])
+b150 = texte(A.consulter("poutres", dict(CORN, fam="LI", profil="L 150x90x10"))["barre"])
+chk("les axes d'une cornière ne sont ni « fort » ni « faible » : « parallèle à l'aile de … » ; un IPE garde les siens et n'a pas ce réglage",
+    "axe fort" not in texte(ocl["f"]["barre"]) and "y (parallèle à l'aile de 90)" in b150 and "z (parallèle à l'aile de 150)" in b150
+    and "y (parallèle à une aile)" in texte(ocl["f"]["barre"]) and "y (axe fort)" in texte(o["barre"]) and 'data-param="lat"' not in o["barre"], b150[-200:])
+
+
+def tenues_non_dites(rendre=A.consulter):
+    """Les profilés à I_yz ≠ 0 que l'écran calcule avec I_y ou W_el,y seuls SANS dire qu'il les suppose tenus latéralement :
+    la classe de l'erreur, sur toutes les cornières du catalogue, les deux axes et les deux réglages."""
+    faux = []
+    for p in KA.profils():
+        if abs(p["Iyz"]) <= 1e-9 * (p["Iy"] + p["Iz"]):
+            continue
+        for axe in ("y", "z"):
+            for lat in ("libre", "tenue"):
+                _L, oo = BPO.lire({"rig": "acier", "fam": p["famille"], "profil": p["nom"], "axe": axe, "lat": lat})
+                sol_ = P.resoudre("appuis", [6.0], [{"type": "q", "v": 1.0, "a": 0.0, "b": 6.0}], oo["EI"])
+                dit = "tenue latéralement" in texte(" ".join(rendre_hyp(sol_, oo)))
+                seul = abs(oo["I"] / p["I" + axe] - 1.0) < 1e-6 or abs(oo["W"] / p["Wel_" + axe] - 1.0) < 1e-6
+                if seul != dit or dit != (lat == "tenue"):
+                    faux.append((p["nom"], axe, lat, oo["I"], dit))
+    return faux
+
+
+from acier.profiles import catalogue as KA  # noqa: E402
+
+rendre_hyp = BPO._hypotheses
+faux = tenues_non_dites()
+chk("les 233 cornières × 2 axes × 2 réglages : un calcul fait avec I_y et W_el,y seuls porte toujours la mention « tenue latéralement », un calcul libre jamais",
+    not faux, faux[:3])
+memo_libre = BPO.FD.libre
+try:
+    BPO.FD.libre = lambda p, axe: {"I": p["I" + axe], "W": p["Wel_" + axe], "lateral": 0.0, "y": 0.0, "z": 0.0}
+    faux = tenues_non_dites()
+    chk(f"mutation « une cornière libre calculée avec I_y et W_el,y » : vue ({len(faux)} cas)", len(faux) == 466, faux[:2])
+finally:
+    BPO.FD.libre = memo_libre
 ob = A.consulter("poutres", {"rig": "bois"})
 chk("section bois : classe et section du module bois (C24, E_0,mean = 11 000 MPa), I = b·h³/12 écrit, flèche instantanée dite",
     "E_0,mean = 11000 MPa" in texte(ob["tableau"]) and "b·h³/12" in texte(ob["tableau"]) and "ni fluage" in texte(ob["tableau"]), texte(ob["tableau"])[:0])
@@ -230,12 +283,23 @@ chk("le volet dit les conventions de signe, les hypothèses, la méthode et ce q
     all(k in texte(o["pourquoi"]) for k in ("Conventions de signe", "fibre inférieure", "Euler-Bernoulli", "trois moments", "Porte-à-faux", "aucune intégration numérique")))
 of_ = A.consulter("poutres", {"v1": 400, "g": "f"})
 chk("flèche au-delà de L/100 : l'écran avertit que l'on sort des petites déformations", "L/100" in texte(of_["bande"]) and "bib-av" in of_["bande"])
+# (relecture du 24/12/2026) une cornière libre peut fléchir PLUS de côté que dans le plan de la charge. L 200×100×10, 10 m, axe y : à 1,3 kN/m,
+# 96,9 mm (L/103) et 131,5 mm de côté (L/76). La flèche de côté atteint L/100 = 100 mm à 1,3·100/131,46 = 0,989 kN/m
+coin = lambda q, lat="libre": texte(A.consulter("poutres", {"L1": 10, "v1": q, "fam": "LI", "profil": "L 200x100x10", "axe": "y", "lat": lat, "g": "f"})["bande"])          # noqa: E731
+DEHORS = "supérieure à L/100 : hors du domaine des petites déformations"
+chk("cornière libre : l'avertissement regarde aussi la flèche latérale — 1,3 et 0,99 kN/m : « Flèche latérale supérieure à L/100 » ; 0,98 : rien ; 1,4 (104,4 mm) : « Flèche supérieure à L/100 » ; "
+    "tenue latéralement à 1,3 : rien (66,2 mm)",
+    [("Flèche latérale " + DEHORS in coin(q), "Flèche " + DEHORS in coin(q)) for q in (0.98, 0.99, 1.3, 1.4)] == [(False, False), (True, False), (True, False), (False, True)]
+    and "flèche latérale 131,46 mm" in coin(1.3) and DEHORS not in coin(1.3, "tenue"), coin(1.3))
 
 # ================================================================================================ 3 · plaques
 print("\n=== 3 · Plaques")
 CAS_PLAQUES = [CALC, {"bx0": "E", "bxa": "E", "by0": "E", "byb": "E"}, {"byb": "L", "q": -3}, {"by0": "E", "byb": "L", "mat": "beton", "t": 200, "a": 5, "b": 4},
                {"bx0": "E", "by0": "E", "mat": "autre", "nu": 0.25, "E": 70000}, {"bx0": "L"}, {"bx0": "E", "bxa": "E", "mat": "alu", "t": 6, "a": 0.8, "b": 1.6},
-               {"bx0": "L", "bxa": "L"}, {"bx0": "E", "bxa": "E", "by0": "E", "a": 3, "b": 1.2}]
+               {"bx0": "L", "bxa": "L"}, {"bx0": "E", "bxa": "E", "by0": "E", "a": 3, "b": 1.2},
+               # (24/12/2026) le moment principal gouverne : trois appuis et un long bord libre, acier, béton, charge vers le haut
+               {"byb": "L", "a": 2, "b": 0.4, "t": 30, "q": 200}, {"byb": "L", "a": 4, "b": 1.2, "t": 120, "q": 10, "mat": "beton"},
+               {"bx0": "L", "a": 0.5, "b": 4, "t": 40, "q": -20, "mat": "alu"}, {"by0": "L", "byb": "L", "mat": "autre", "nu": 0, "E": 12000}]
 total, pb = 0, []
 for p in CAS_PLAQUES:
     o = A.consulter("plaques", p)
@@ -278,6 +342,67 @@ chk("flèche > t/2 : l'écran avertit (hors petites flèches) ; plaque épaisse 
 chk("la bande peut dire le plus grand moment ou la contrainte (un clic sur la ligne des résultats)",
     valeur(A.consulter("plaques", {"g": "M"}))[1] == "kN·m/m" and valeur(A.consulter("plaques", {"g": "sigma"}))[1] == "MPa"
     and abs(nombre(valeur(A.consulter("plaques", {"g": "sigma"}))[0]) - res["sigma_max"]) < 0.06)
+
+
+# (24/12/2026) le moment de TORSION : M_max est le plus grand moment PRINCIPAL. À la main (tests/test_rdm_plaques.py, en-tête) :
+# trois appuis et un bord libre, 2 × 0,4 m, t = 30 mm, 200 kN/m² → 18,11 kN·m/m et 120,7 MPa (l'écran disait 10,28 et 68,5)
+def rangs(o):
+    """[(symbole, nom, nombre, unité)] du tableau des résultats, dans l'ordre."""
+    out = []
+    for sy, nm, v in re.findall(r'<tr[^>]*class="rdm-r[^>]*><th>(.*?)</th><td class="nm">(.*?)</td><td class="v"><b>(.*?)</b>', o["tableau"], re.S):
+        out.append((texte(sy), texte(nm.replace("<br>", " · ")), nombre(texte(v)), texte(o["tableau"].split(f"<b>{v}</b>", 1)[1].split("</td>", 1)[0]).strip()))
+    return out
+
+
+LONG = {"vue": "calculer", "byb": "L", "a": 2, "b": 0.4, "t": 30, "q": 200}
+om, os2 = A.consulter("plaques", dict(LONG, g="M")), A.consulter("plaques", dict(LONG, g="sigma"))
+rg = rangs(om)
+chk("trois appuis, un bord libre, 2 × 0,4 m, 30 mm, 200 kN/m² : la bande dit M_max = 18,11 kN·m/m, « plus grand moment principal », en x = 0,21 m, "
+    "y = 0,34 m, et σ_max = 120,7 MPa (von Mises : 194,6 MPa)",
+    valeur(om) == ("18,11", "kN·m/m") and "plus grand moment principal" in texte(om["bande"]) and "en x = 0,21 m, y = 0,34 m" in texte(om["bande"])
+    and valeur(os2) == ("120,7", "MPa") and "von Mises : 194,6 MPa" in texte(os2["bande"]), (texte(om["bande"])[:140], texte(os2["bande"])[:160]))
+chk("… les résultats portent M_xy (16,85), M_max, les deux forces de coin (33,71 kN vers le bas : coin à tenir ; 31,91 kN vers le haut) et σ_vM ; pas "
+    "d'armatures pour l'acier", [x[2] for x in rg if x[0] in ("M_xy", "M_max", "R", "σ_max", "σ_vM")] == [16.85, 18.11, 33.71, 31.91, 120.7, 194.6]
+    and "vers le bas : coin à tenir · x = 0 et x = a, y = 0" in [x[1] for x in rg if x[0] == "R"][0] and "armatures" not in texte(om["tableau"]), rg)
+ob2 = A.consulter("plaques", {"vue": "calculer", "byb": "L", "a": 4, "b": 1.2, "t": 120, "q": 10, "mat": "beton", "g": "M"})
+rb = {x[0]: x for x in rangs(ob2)}
+chk("dalle en béton, bord libre de 4 m : M_max = 5,11 kN·m/m et les moments des armatures, |M_x| + |M_xy| = 6,30 et |M_y| + |M_xy| = 4,87 ; pas de von Mises",
+    rb["M_max"][2] == 5.11 and rb["|M_x| + |M_xy|"][2] == 6.30 and rb["|M_y| + |M_xy|"][2] == 4.87 and "Mises" not in texte(ob2["tableau"] + ob2["bande"]), rb)
+oa2 = A.consulter("plaques", {"mat": "autre"})
+chk("« autre » matériau : ni von Mises ni armatures (rien ne dit que c'est un métal ou une dalle)", not re.search("Mises|armatures", texte(oa2["tableau"])))
+o4 = A.consulter("plaques", CALC)
+chk("quatre appuis : la force de coin se dit « aux quatre coins », vers le bas ; quatre encastrements : aucune ; flexion cylindrique (deux bords libres, "
+    "ν = 0) : ni torsion ni force de coin",
+    [(x[1]) for x in rangs(o4) if x[0] == "R"] == ["force de coin vers le bas : coin à tenir · aux quatre coins"]
+    and not [x for x in rangs(A.consulter("plaques", {"bx0": "E", "bxa": "E", "by0": "E", "byb": "E"})) if x[0] == "R"]
+    and not [x for x in rangs(A.consulter("plaques", {"by0": "L", "byb": "L", "mat": "autre", "nu": 0})) if x[0] in ("R", "M_xy")], rangs(o4))
+
+
+def moments_au_dessus(rendre=A.consulter):
+    """Les écrans dont un moment écrit (kN·m/m, hors les sommes des armatures) dépasse le M_max écrit : la classe de l'erreur
+    corrigée le 24/12/2026, sur tous les jeux de bords calculés et trois formes de plaque."""
+    faux = []
+    for code in ("".join(x) for x in __import__("itertools").product("AEL", repeat=4)):
+        try:
+            PL.classer(dict(zip(PL.COTES, code)))
+        except PL.NonPrisEnCharge:
+            continue
+        for a_, b_ in ((4, 1), (1, 3)):
+            rr = rangs(rendre("plaques", dict(zip(("bx0", "bxa", "by0", "byb"), code), vue="calculer", a=a_, b=b_, t=20, q=30)))
+            mm = next(abs(x[2]) for x in rr if x[0] == "M_max")
+            faux += [(code, a_, b_, x[0], x[2], mm) for x in rr if x[3] == "kN·m/m" and abs(x[2]) > mm + 0.0051]
+    return faux
+
+
+faux = moments_au_dessus()
+chk("les 26 jeux de bords × 2 formes : aucun moment écrit à l'écran, torsion comprise, ne dépasse le M_max écrit", not faux, faux[:3])
+memo_pl = PL.principal
+try:
+    PL.principal = lambda c: max(c["Mx"], c["My"], key=abs)
+    faux = moments_au_dessus()
+    chk(f"mutation « M_max pris sur |M_x| et |M_y| seuls » : la torsion écrite dépasse M_max, vu ({faux[:1]})", len(faux) >= 2, faux)
+finally:
+    PL.principal = memo_pl
 chk("le volet dit les hypothèses (Kirchhoff, petites flèches, coins maintenus), la méthode et ce qui n'est pas pris en charge",
     all(k in texte(o["pourquoi"]) for k in ("Kirchhoff", "coins MAINTENUS", "Lévy", "superposition", "Non pris en charge", "éléments finis") if k != "éléments finis"))
 

@@ -117,6 +117,98 @@ div = [x["n"] for x in communs if any(abs(float(x[k]) - par[x["n"]]["dims"][k]) 
 chk("au moins 80 des 90 profilés du corrigé sont au catalogue, dimensions h, b, tw, tf, r identiques",
     len(communs) >= 80 and not div, f"{len(communs)} communs ; divergents : {div}")
 
+print("\n=== 4 bis. Une série laminée : un seul congé, une seule hauteur droite ===")
+# (24/12/2026 ; docs/validation/profiles_rayons_2026-12-24.md) Les épaisseurs d'une série sortent des mêmes cylindres : même congé r,
+# même hauteur droite d = h − 2·t_f − 2·r. HL 1000 × 883 et × 976 portaient r = 20 mm au lieu de 30 : la règle des HL 1100 prenait
+# tout HL de 1 090 mm et plus. À la main, avec r = 30 :
+#   × 883 (1 092 × 424 × 45,5 × 82) : A = 2·424·82 + 928·45,5 + (4 − π)·30² = 69 536 + 42 224 + 773 = 112 533 mm² = 1 125,3 cm² ;
+#     1 125,3 × 0,785 = 883,4 kg/m ; d = 1 092 − 164 − 60 = 868 mm ;
+#   × 976 (1 108 × 428 × 50 × 89,9) : A = 76 954 + 46 410 + 773 = 124 137 mm² = 1 241,4 cm² ; 974,5 kg/m ; d = 868,2 mm.
+# L 75×75×6 et ×8 portaient r1 = 10 mm au lieu de 9 : A = t·(2·75 − t) + (1 − π/4)·(r1² − 2·r2²) = 872,7 et 1 144,7 mm², soit les 8,73
+# et 11,4 cm² publiés (avec 10 : 8,75 et 11,5).
+import copy  # noqa: E402
+import importlib.util  # noqa: E402
+import math  # noqa: E402
+import re  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("transcrire_profiles", os.path.join(RACINE, "tools", "transcrire_profiles.py"))
+T = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(T)
+IH = ("IPE", "IPE A", "IPE O", "HEA", "HEB", "HEM", "HEAA", "HL", "HD", "HP")
+A_RELIRE = {"L 70x70x8", "L 110x110x10", "L 110x110x11", "L 110x110x12", "L 110x110x14"}     # (docs/acier/PROFILES.md § 11)
+
+
+def hors_serie(profils):
+    """Les I et H dont le congé ou la hauteur droite (à 2 mm) n'est pas celui de leur série ; (hors série, nombre de séries)."""
+    S = {}
+    for p in profils:
+        if p["famille"] in IH:
+            f = "IPE" if p["famille"].startswith("IPE") else "HE" if p["famille"].startswith("HE") else p["famille"]
+            S.setdefault((f, re.search(r"\d+", p["nom"]).group(0)), []).append(p)
+    out = []
+    for L in S.values():
+        q = [(p["dims"]["r"], p["dims"]["h"] - 2 * p["dims"]["tf"] - 2 * p["dims"]["r"]) for p in L]
+        r0, d0 = max(q, key=lambda x: sum(abs(x[0] - y[0]) < 1e-9 and abs(x[1] - y[1]) <= 2.0 for y in q))
+        out += [p["nom"] for p, (r_, d_) in zip(L, q) if r_ != r0 or abs(d_ - d0) > 2.0]
+    return out, len(S)
+
+
+hs, n_series = hors_serie(P)
+chk(f"{n_series} séries en I et H (IPE, HE, HL, HD, HP) : dans chacune, un seul r et un seul d (à 2 mm)", n_series == 57 and not hs, str(hs))
+
+
+def aire_iy_wpl(h, b, tw, tf, r):
+    """A (mm²), I_y (mm⁴), W_pl,y (mm³) d'un I : trois rectangles et quatre congés (le carré moins le quart de disque), formules fermées."""
+    a, hi = (1 - math.pi / 4) * r * r, h - 2 * tf
+    c = r * (10 - 3 * math.pi) / (12 - 3 * math.pi)                                      # de l'angle droit au centre du congé
+    propre = r ** 4 * (1 / 3 - math.pi / 16 - (10 - 3 * math.pi) ** 2 / (36 * (4 - math.pi)))
+    z = hi / 2 - c
+    return (2 * b * tf + hi * tw + 4 * a,
+            2 * (b * tf ** 3 / 12 + b * tf * ((h - tf) / 2) ** 2) + tw * hi ** 3 / 12 + 4 * (propre + a * z * z),
+            b * tf * (h - tf) + tw * hi * hi / 4 + 4 * a * z)
+
+
+main = {"HL 1000x883": (1125.3, 883.4, 868.0), "HL 1000x976": (1241.4, 974.5, 868.2)}
+faux = []
+for nom, (A_, m_, d_) in main.items():
+    p = par[nom]
+    A1, I1, W1 = aire_iy_wpl(*(p["dims"][k] for k in ("h", "b", "tw", "tf", "r")))
+    if (p["dims"]["r"] != 30.0 or p.get("note") or abs(p["A"] - A_) > 0.06 or abs(p["masse"] - m_) > 0.06 or abs(p["d_ame"] - d_) > 1e-9
+            or max(ecart(p["A"], A1 / 100), ecart(p["Iy"], I1 / 1e4), ecart(p["Wpl_y"], W1 / 1e3)) > 3e-5):
+        faux.append((nom, p["dims"], p["A"], p["masse"], p["d_ame"], p.get("note")))
+chk("HL 1000x883 et x976 : r = 30 mm, sans remarque ; A = 1 125,3 et 1 241,4 cm², 883,4 et 974,5 kg/m, d = 868 mm (à la main), I_y et W_pl,y "
+    "par les formules fermées", not faux, str(faux))
+hl = {"h": 1092.0, "b": 424.0, "tw": 45.5, "tf": 82.0, "r": 30.0}
+chk("la règle « r = 20 mm déduit de la masse » se fait par le nom : les six HL 1100, et eux seuls, la portent",
+    T.dims_hl("HL 1000x883", dict(hl)) == hl and T.dims_hl("HL 1100 A", dict(hl))["r"] == 20.0
+    and sorted(p["nom"] for p in P if p["famille"] == "HL" and p.get("note"))
+    == ["HL 1100 A", "HL 1100 B", "HL 1100 M", "HL 1100 R", "HL 1100x548", "HL 1100x607"])
+
+
+def cornieres_hors_serie(profils):
+    """Les cornières dont r1 ou r2 n'est pas celui de leur série (mêmes ailes)."""
+    S = {}
+    for p in profils:
+        if p["famille"] in ("L", "LI"):
+            S.setdefault((p["dims"]["h"], p["dims"]["b"]), []).append((p["nom"], p["dims"]["r1"], p["dims"]["r2"]))
+    return {x[0] for L in S.values() for x in L if x[1:] != max((y[1:] for y in L), key=[y[1:] for y in L].count)}
+
+
+chk("cornières : dans une série (mêmes ailes), un seul r1 et un seul r2 — sauf les cinq que la doc nomme « à relire »",
+    cornieres_hors_serie(P) == A_RELIRE, str(cornieres_hors_serie(P) ^ A_RELIRE))
+publie = {"L 75x75x6": (8.73, 6.85), "L 75x75x8": (11.4, 8.99)}                        # A (cm²), masse (kg/m)
+faux = [(n, par[n]["dims"], par[n]["A"], par[n]["masse"], par[n]["zc"]) for n, (A_, m_) in publie.items()
+        if (par[n]["dims"]["r1"], par[n]["dims"]["r2"]) != (9.0, 4.5) or abs(par[n]["A"] - A_) > (0.005 if A_ < 10 else 0.05)
+        or abs(par[n]["masse"] - m_) > 0.005
+        or ecart(par[n]["A"] * 100, par[n]["dims"]["t"] * (150 - par[n]["dims"]["t"]) + (1 - math.pi / 4) * (81 - 2 * 4.5 ** 2)) > 3e-5]
+chk("L 75x75x6 et L 75x75x8 : r1 = 9, r2 = 4,5 mm ; l'aire et la masse publiées retrouvées à leur arrondi (et le centre de gravité du × 6, "
+    "2,05 cm)", not faux and abs(par["L 75x75x6"]["zc"] / 10 - 2.05) <= 0.005, str(faux))
+m1 = copy.deepcopy(P)
+next(p for p in m1 if p["nom"] == "HL 1000x976")["dims"]["r"] = 20.0
+next(p for p in m1 if p["nom"] == "L 75x75x8")["dims"].update(r1=10.0, r2=5.0)
+chk("mutation « r = 20 au HL 1000x976, r1 = 10 au L 75x75x8 » : les deux contrôles de série les nomment",
+    hors_serie(m1)[0] == ["HL 1000x976"] and cornieres_hors_serie(m1) - A_RELIRE == {"L 75x75x8"}, str((hors_serie(m1)[0], cornieres_hors_serie(m1))))
+
 print("\n=== 5. Chargeur : recherche, filtres, tri, forme ancienne, préférences ===")
 chk("recherche insensible aux espaces et à la casse : « ipe200 » → IPE 200 (+ IPE A 200, IPE O 200)",
     {p["nom"] for p in CAT.filtrer(P, None, "ipe200")} >= {"IPE 200"} and all("200" in p["nom"] for p in CAT.filtrer(P, None, "ipe200")))

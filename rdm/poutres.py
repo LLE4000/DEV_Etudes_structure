@@ -807,8 +807,8 @@ def cas_ecole(sol: Solution) -> Optional[Dict]:
     """Si la poutre est un CAS D'ÉCOLE du formulaire (une seule charge, cas usuel), ses formules classiques ÉVALUÉES :
     {cle, valeurs: {nom: valeur}}. Chaque valeur est comparée à la résolution générale ; un écart lève ErreurControle
     (deux calculs indépendants). Sinon None : la feuille montre alors la superposition. Une poutre à débord n'est pas
-    un cas d'école ici : None."""
-    if len(sol.charges) != 1 or any(t.debord for t in sol.travees):
+    un cas d'école ici : None. Une charge de valeur 0 non plus : tout y est nul, et l'abscisse d'un maximum n'a pas de sens."""
+    if len(sol.charges) != 1 or sol.charges[0]["v"] == 0 or any(t.debord for t in sol.travees):
         return None
     c = sol.charges[0]
     m, t = sol.modele, c["type"]

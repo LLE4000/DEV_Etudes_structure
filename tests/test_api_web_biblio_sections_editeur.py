@@ -233,6 +233,75 @@ dd, _, mm = CMD.executer(vide, "hea 205")
 chk("un profilé inconnu est refusé, la taille la plus proche proposée", mm is not None and "HEA 2" in mm and not dd["objets"], mm)
 dd, _, mm = CMD.executer(vide, "n'importe quoi")
 chk("une commande incomprise est dite, rien ne change", mm and "non comprise" in mm and not dd["objets"], mm)
+# (24/12/2026) LA COMMANDE SE LIT MOT À MOT. Avant, les mots non lus étaient jetés : « plat 220 12 z 101 » posait le plat à z = 0. À la
+# main, HEA 200 (53,83 cm² ; 3 692 cm⁴ ; h = 190) et un plat 220 × 12 (26,4 cm²) d'axe z = 101 mm : G monte de 26,4·10,1/80,23 = 3,323 cm ;
+# I_y = 3 692 + 53,83·3,323² + 22·1,2³/12 + 26,4·(10,1 − 3,323)² = 3 692 + 595 + 3 + 1 212 = 5 502 cm⁴ ;
+# W_haut = 5 502/(9,5 + 1,2 − 3,323) = 5 502/7,377 = 746 cm³ (avant : 3 695 cm⁴ et 389 cm³).
+dh, _, mh = CMD.executer(vide, "hea 200")
+dp, _, mp = CMD.executer(dh, "plat 220 12 z 101")
+rp = SL.calculer(dp)
+chk("« hea 200 » puis « plat 220 12 z 101 » : I_y = 5 502 cm⁴, W haut = 746 cm³ (à la main), la phrase dit « à z = 101 »",
+    mh is None and mp is None and abs(rp["Iy"] / 1e4 - 5502) < 1 and abs(rp["Wel_y_haut"] / 1e3 - 746) < 0.5
+    and CMD._phrase(dp).replace(PH.FINE, " ") == "Plat 220 × 12 à z = 101", (mp, rp.get("Iy"), rp.get("Wel_y_haut"), CMD._phrase(dp)))
+BASE = CMD.executer(vide, "tube 1100 10,2")[0]
+# (la commande, accepte-t-elle une position ?) : les sept commandes de la spécification
+SEPT = (("tube 200 8", True), ("hea 200", True), ("plat 220 12", True), ("rond 30", True), ("entaille 150 x3", False), ("trou 22 20", True), ("coupe z 50", False))
+
+
+def ecarts_commandes(executer) -> list:
+    """Les sept commandes : la position « y … z … » lue là où elle a un sens ; un mot de trop, un nombre de trop, une cote de moins, un
+    « y » ou un « z » sans nombre, « 1_0 », « inf » — un message, et le document tel quel."""
+    out = []
+    for c, place in SEPT:
+        d0, _, m0 = executer(BASE, c)
+        if m0 is not None or len(d0["objets"]) != 2:
+            out.append((c, m0))
+        d1_, _, m1 = executer(BASE, c + " y -12,5 z 40")
+        if place and (m1 is not None or d1_["objets"][-1]["pos"] != [-12.5, 40.0]) or not place and m1 is None:
+            out.append((c + " y -12,5 z 40", m1, d1_["objets"][-1].get("pos")))
+        court = " ".join(c.split()[:-1])
+        for faux in [c + " " + x for x in ("xx", "mm", "7 7", "z", "y abc", "z 1_0", "y inf", "z 3 z 4", "; hea 200")] + ([court] if c != "trou 22 20" and not c.startswith("entaille") else []):
+            d2_, _, m2 = executer(BASE, faux)
+            if m2 != f"Commande non comprise : « {faux} »" or json.dumps(d2_) != json.dumps(BASE):
+                out.append((faux, m2, len(d2_["objets"])))
+    return out
+
+
+ec = ecarts_commandes(CMD.executer)
+chk("les sept commandes : la position lue pour toutes les pièces ; un mot de trop, un nombre de trop ou de moins, un « z » sans nombre, « 1_0 », « inf » : "
+    "« Commande non comprise », et le document ne change pas", not ec, ec[:4])
+ec = [c for c in ("coupe y 10 z 20", "plat 220 z 101", "tube 100 z 5", "ipe 300 plat 100 10", "entaille 50 x3 45", "entaille 50 x1", "plat nan 12")
+      if CMD.executer(BASE, c)[2] != f"Commande non comprise : « {c} »"]
+chk("les commandes du constat (deux coupes à la fois, une position prise pour une épaisseur, deux pièces en une) sont refusées", not ec, ec)
+rate, n_co = [], 0
+for tete in sorted(CMD._familles()) + [k for k, _ in CMD.PROPOSITIONS]:
+    for c in CMD.completer(tete, BASE):
+        n_co += 1
+        if CMD.executer(BASE, c["texte"])[2]:
+            rate.append(c["texte"])
+chk(f"chaque complétion proposée s'exécute ({n_co} textes : les modèles et des noms de toutes les familles du catalogue)", n_co > 100 and not rate, rate[:6])
+
+
+def tolerante(d, t):
+    """Mutation : un mot non compris est jeté, comme avant."""
+    m = t.split()
+    for n in range(len(m), 0, -1):
+        r_ = CMD.executer(d, " ".join(m[:n]))
+        if r_[2] is None:
+            return r_
+    return CMD.executer(d, t)
+
+
+def sans_position(d, t):
+    """Mutation : la position lue mais oubliée, comme avant (le plat au centre de l'âme)."""
+    d_, o_, m_ = CMD.executer(d, t)
+    if m_ is None and "pos" in d_["objets"][-1]:
+        d_["objets"][-1]["pos"] = [0.0, 0.0]
+    return d_, o_, m_
+
+
+chk("mutations « les mots non compris sont jetés » et « la position est oubliée » : le contrôle des sept commandes rougit",
+    len(ecarts_commandes(tolerante)) > 7 and len(ecarts_commandes(sans_position)) == 5, (len(ecarts_commandes(tolerante)), len(ecarts_commandes(sans_position))))
 co = CMD.completer("tube 1100 10,2")
 chk("la complétion propose la phrase entière (les mots du volet Opérations)", co and co[0]["phrase"].replace(PH.FINE, " ") == "Tube Ø 1 100 × 10,2", co)
 co = CMD.completer("en")

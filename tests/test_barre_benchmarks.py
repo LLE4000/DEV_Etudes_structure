@@ -148,10 +148,11 @@ def main():
     r3 = MO.verifier(b)["methodes"]["ec3"]
     D3 = r3["grandeurs"]["deversement"]
     chk(f"SCIA S3 — flexion sur l'appui {n(verif(r3, 'E-My')['taux'], 3)} et cisaillement {n(verif(r3, 'E-Vz')['taux'], 3)} (SCIA 0,29 ; 0,12) ; "
-        f"déversement de la travée 1 (1,35·G + 1,5·Q1) : M_cr {n(D3['M_cr'] / 1e6, 2)} (SCIA 134,84 : −0,25 %) ; taux {n(verif(r3, 'E-Mb')['taux'], 3)} "
-        "(SCIA 0,72, moment lu à ses nœuds : −1 %, expliqué)",
-        round(verif(r3, "E-My")["taux"], 2) == 0.29 and round(verif(r3, "E-Vz")["taux"], 2) == 0.12 and abs(ecart(D3["M_cr"] / 1e6, 134.84)) < 0.01
-        and round(verif(r3, "E-Mb")["taux"], 3) == 0.727, (D3["M_cr"], verif(r3, "E-Mb")["taux"]))
+        f"déversement de la travée 1 (1,35·G + 1,5·Q1) : M_cr {n(D3['M_cr'] / 1e6, 2)} (SCIA 134,84 par ses C₁, C₂ : −1,2 %, formule approchée) ; "
+        f"taux {n(verif(r3, 'E-Mb')['taux'], 3)} (SCIA 0,72 : ce M_cr et le moment lu à ses nœuds, −1,7 %, expliqué)",
+        # (24/12/2026, la suite suit : I_t de l'IPE 360 au catalogue 37,90 → 37,09 cm⁴ — avant, M_cr 134,51 et taux 0,727)
+        round(verif(r3, "E-My")["taux"], 2) == 0.29 and round(verif(r3, "E-Vz")["taux"], 2) == 0.12 and abs(ecart(D3["M_cr"] / 1e6, 133.24)) < 0.001
+        and abs(ecart(D3["M_cr"] / 1e6, 134.84)) < 0.013 and round(verif(r3, "E-Mb")["taux"], 3) == 0.732, (D3["M_cr"], verif(r3, "E-Mb")["taux"]))
     # L17a : IPE 360, 6 m, q 23,1 kN/m sur la semelle haute (+180 mm) et −103,95 kN·m au bout droit ; LTBeamN : μ_cr 2,127, 221,1 kN·m
     L, q, MB = 6000.0, 23.1, -103.95e6
 
@@ -162,6 +163,10 @@ def main():
     chk(f"LTBeamN L17a — solveur du site avec les propriétés des fabricants (I_t 37,32 ; I_w 313,6·10³) et G = 80 769 : {n(Mcr / 1e6, 2)} kN·m "
         "contre 221,1 (conforme, ≤ 1 %) — la charge sur la semelle haute reste déstabilisante au droit de l'appui",
         abs(ecart(Mcr / 1e6, 221.1)) <= 0.01, Mcr / 1e6)
+    s = SE.du_catalogue("IPE 360")
+    Mcr = MC.moment_critique(L, E_ * s["Iz"], E_ * s["Iw"], 80769.0 * s["It"], M17, reparties=[(0.0, L, q, 180.0)], M_max=103.95e6)["M_cr"]
+    chk(f"LTBeamN L17a — avec les propriétés du CATALOGUE (I_t {n(s['It'] / 1e4, 2)} cm⁴) : {n(Mcr / 1e6, 2)} kN·m contre 221,1, à 0,2 % (jusqu'au "
+        "24/12/2026, I_t 37,90 : 223,33, + 1,0 %)", abs(ecart(Mcr / 1e6, 221.1)) <= 0.002, Mcr / 1e6)
 
     print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s), {len(BLOQUES)} bloqué(s) — données à fournir")
     for nom, info in KO:

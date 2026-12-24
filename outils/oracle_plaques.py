@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """L'ORACLE des recherches de maximum des plaques (lot DH, classe 7, 16/12/2026) — hors suite, lancé à la main :
 
-    /usr/bin/python3.12 outils/oracle_plaques.py            (environ 8 min ; écrit tests/donnees/plaques_maxima_denses.json)
+    /usr/bin/python3.12 outils/oracle_plaques.py            (environ 5 min ; écrit tests/donnees/plaques_maxima_denses.json)
 
 Ce qu'on éprouve, c'est la RECHERCHE (rdm/plaques._maximum, _maximum_ligne ; rdm/formulaire_plaques.ligne), pas la série :
 celle-ci est validée contre Timoshenko & Woinowsky-Krieger par tests/test_rdm_plaques.py. La référence est donc une
@@ -10,10 +10,12 @@ autour de chaque maximum local de cette lecture à 10⁻³ près du meilleur (un
 y paraît plus bas qu'il n'est : de l'ordre de 10⁻⁵), une grille fine 21 × 21 sur la maille, puis une recherche EN MOTIF
 (huit directions, diagonales comprises, le pas divisé par deux jusqu'à 10⁻¹² du côté de la plaque ; 17/12/2026 : la section
 d'or coordonnée par coordonnée, trois tours, ne remontait pas une crête oblique — ELAA 1 × 6, Mx) ; le long d'un bord,
-2 001 points puis la section d'or. Les cas : ce que le moteur admet (la charge uniforme sur toute la plaque) — les BORDS (bord libre : AAAL,
-AALL, LLAA ; EAEA ; EEEE…), le RAPPORT des côtés (0,1 à 10 : plaques très allongées, champ en plateau), ν, le signe de q.
-Les suites ne lisent que le JSON figé ; elles exigent que chaque maximum publié soit celui de la lecture dense à la
-borne écrite près (rdm/plaques.BORNE_RECHERCHE), et que le JSON soit celui de CE fichier (son empreinte sha256).
+2 001 points puis la section d'or. Depuis le 24/12/2026, de même pour ce qui lit le moment de TORSION (``DERIVEES``) : le
+moment principal, |M_xy|, le moment équivalent de von Mises, |M_x| + |M_xy| et |M_y| + |M_xy|. Les cas : ce que le moteur
+admet (la charge uniforme sur toute la plaque) — les BORDS (bord libre : AAAL, AALL, LLAA ; EAEA ; EEEE…), le RAPPORT des
+côtés (0,1 à 10 : plaques très allongées, champ en plateau), ν, le signe de q. Les suites ne lisent que le JSON figé ; elles
+exigent que chaque maximum publié soit celui de la lecture dense à la borne écrite près (rdm/plaques.BORNE_RECHERCHE), et
+que le JSON soit celui de CE fichier (son empreinte sha256).
 """
 import hashlib
 import json
@@ -60,7 +62,18 @@ CAS = (
     ("LEAA 1 × 10 (Mx sur une crête oblique)", 1.0, 10.0, "LEAA", 0.3, 10.0),
     ("AALE 10 × 1 (My sur une crête oblique)", 10.0, 1.0, "AALE", 0.3, 10.0),
     ("AAEL 5 × 1 (My sur une crête oblique)", 5.0, 1.0, "AAEL", 0.3, 10.0),
+    # (24/12/2026) trois appuis et un LONG bord libre : le moment principal gouverne, sur le bord libre puis près du coin
+    ("AAAL 10 × 3 (le moment principal sur le bord libre)", 10.0, 3.0, "AAAL", 0.2, 10.0),
+    ("AAAL 10 × 1 (le moment principal près du coin)", 10.0, 1.0, "AAAL", 0.3, 10.0),
 )
+# (24/12/2026) ce que le moteur tire du champ (M_x, M_y, M_xy), écrit ici sans rien reprendre de lui
+DERIVEES = {
+    "M1": lambda c: abs(c["Mx"] + c["My"]) / 2.0 + math.hypot((c["Mx"] - c["My"]) / 2.0, c["Mxy"]),
+    "Mxy": lambda c: abs(c["Mxy"]),
+    "vm": lambda c: math.sqrt(max(0.0, c["Mx"] ** 2 - c["Mx"] * c["My"] + c["My"] ** 2 + 3.0 * c["Mxy"] ** 2)),
+    "ax": lambda c: abs(c["Mx"]) + abs(c["Mxy"]),
+    "ay": lambda c: abs(c["My"]) + abs(c["Mxy"]),
+}
 # les fiches du formulaire qui CHERCHENT un maximum (EAEA : la flèche par une grille 7 × 7, les moments d'encastrement le
 # long des deux bords encastrés) ; les autres fiches lisent des points fixes (centre, milieu d'un bord)
 FICHES = (("EAEA", FP.RAPPORTS),)
@@ -107,10 +120,12 @@ def _motif(f, a, b, cand, hx, hy):
     return v, x, y
 
 
-def dense_plaque(f, a, b, n=N_DENSE):
-    """(valeur, x, y) du maximum de f(x, y) sur [0 ; a] × [0 ; b] : la lecture dense, puis l'affinage de chaque maximum
-    local à 10⁻³ près du meilleur, huit au plus (grille fine 21 × 21 sur la maille, puis la recherche en motif)."""
-    G = [[f(a * i / n, b * j / n) for i in range(n + 1)] for j in range(n + 1)]
+def dense_plaque(f, a, b, n=N_DENSE, G=None):
+    """(valeur, x, y) du maximum de f(x, y) sur [0 ; a] × [0 ; b] : la lecture dense (``G`` si elle est déjà faite), puis
+    l'affinage de chaque maximum local à 10⁻³ près du meilleur, huit au plus (grille fine 21 × 21 sur la maille, puis la
+    recherche en motif)."""
+    if G is None:
+        G = [[f(a * i / n, b * j / n) for i in range(n + 1)] for j in range(n + 1)]
     pts = [(G[j][i], i, j) for j in range(n + 1) for i in range(n + 1)]
     vmax = max(p[0] for p in pts)
     seuil = vmax - 1e-3 * max(abs(vmax), 1e-300)
@@ -162,9 +177,14 @@ def cas_plaque(nom, a, b, code, nu, q):
     S = r["solution"]
     sg = 1.0 if q >= 0 else -1.0
     out = {"nom": nom, "a": a, "b": b, "bords": code, "nu": nu, "q": q, "E": E_ACIER, "t": T_PLAQUE}
+    n = N_DENSE
+    champs = [[S.champ(a * i / n, b * j / n) for i in range(n + 1)] for j in range(n + 1)]          # le champ lu une fois, pour tout
     for comp in ("w", "Mx", "My"):
-        v, x, y = dense_plaque(lambda xx, yy: sg * S.champ(xx, yy)[comp], a, b)
+        v, x, y = dense_plaque(lambda xx, yy: sg * S.champ(xx, yy)[comp], a, b, n, [[sg * c[comp] for c in li] for li in champs])
         out[comp] = {"valeur": sg * v, "x": x, "y": y}
+    for comp, f in DERIVEES.items():
+        v, x, y = dense_plaque(lambda xx, yy: f(S.champ(xx, yy)), a, b, n, [[f(c) for c in li] for li in champs])
+        out[comp] = {"valeur": v, "x": x, "y": y}
     out["encastrements"], out["libres"] = {}, {}
     for cote in PQ.COTES:
         le_long_x = cote in ("y0", "yb")
@@ -225,7 +245,8 @@ def main():
            "lire": ("Les maxima de la LECTURE DENSE du champ des plaques (rdm/plaques.Solution.champ) : 201 × 201 points, bords "
                     "compris, puis l'affinage de chaque maximum local (grille fine, recherche en motif jusqu'à 10⁻¹²) ; le long "
                     "d'un bord, 2 001 points puis la section d'or. "
-                    "w, Mx, My : le maximum du côté de la charge (signé comme le publie calculer) ; encastrements : le moment "
+                    "w, Mx, My : le maximum du côté de la charge (signé comme le publie calculer) ; M1, Mxy, vm, ax, ay : le plus "
+                    "grand moment principal, |M_xy|, le moment équivalent de von Mises, |M_x| + |M_xy|, |M_y| + |M_xy| ; encastrements : le moment "
                     "normal le plus fort du côté de la charge ; libres : la flèche la plus forte. fiches : la table du "
                     "formulaire qui cherche un maximum (EAEA). Référence de la RECHERCHE, pas de la série."),
            "cas": cas, "fiches": fiches, "duree_s": round(time.time() - t0, 1)}

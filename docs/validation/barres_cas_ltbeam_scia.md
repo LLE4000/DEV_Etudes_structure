@@ -232,3 +232,8 @@ est négatif. Le site a raison sur ce cas (taux 0,717 ; 0,656 avec le facteur f)
 SCIA sur l'appui (M_cr 642,87, taux 0,35) n'est pas du côté sûr. Aucun changement du moteur. Conseil pour les calculs
 du bureau dans SCIA : sur une poutre continue chargée par le dessus, régler la position de la charge pour qu'elle reste
 déstabilisante sur l'appui.
+
+Révision du 24/12/2026 : l'I_t de l'IPE 360 était trop grand de 2,2 % au catalogue du site ; il passe de 37,90 à 37,09 cm⁴
+(`docs/validation/profiles_torsion_2026-12-24.md`). Avec le catalogue corrigé, G = 80 769 : L17a 221,09 kN·m, soit 0,0 % d'écart
+avec LTBeamN (avant : 223,33, + 1,0 %) ; L17b 382,91 ; L17c 649,01. S3, travée Q1 : M_cr 133,24 kN·m et taux 0,732 (avant : 134,51
+et 0,727 ; SCIA : 134,84 par ses coefficients C1 et C2, et 0,72). Les mesures ci-dessus ne sont pas réécrites.
