@@ -74,7 +74,7 @@ def lire(params: Optional[Dict]) -> Tuple[B.Lecture, Dict]:
         # b absent = « jusqu'au bout de la poutre » : une charge sur toute la portée SUIT la portée quand on la change
         b = L.nombre(f"b{i}", Lt, 0.0, Lt)
         if not a < b:
-            L._dit(f"a{i}", "et b remis à toute la poutre : il faut a < b")
+            L._dit(f"a{i}", "remis à 0, la fin au bout de la poutre : le début doit rester avant la fin")
             a, b = 0.0, Lt
             L.out[f"a{i}"] = 0.0
         if b >= Lt:

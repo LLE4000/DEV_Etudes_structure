@@ -54,7 +54,7 @@ NBSP = C.NBSP
 # lot DH, étape 5) — le bandeau de la page pose l'indice, comme pour un refus
 NOMS_PARAMETRES = {"As_req": "A_s requis", "alpha_cc": "α_cc", "gamma_c": "γ_c", "gamma_s": "γ_s", "fyk": "f_yk", "rho1": "ρ_1", "phi": "Ø",
                    "phi_etrier": "Ø étrier", "phi_ext": "Ø nappe ext.", "dg": "Granulat", "delta_dev": "Δc_dev", "mu_fi": "μ_fi", "mu_voile": "μ_fi",
-                   "l0_fi": "l_0,fi", "h_grand": "Grand côté h", "duree": "Durée", "taux": "σ_sd / f_yd", "p": "Pression p", "Fv": "F_v,Ed",
+                   "l0_fi": "l_0,fi", "h_grand": "Grand côté h", "duree": "Durée", "epaisseur": "Épaisseur", "taux": "σ_sd / f_yd", "p": "Pression p", "Fv": "F_v,Ed",
                    "Ft": "F_t,Ed", "Fvg": "F_v,Ed,ser", "Ftg": "F_t,Ed,ser", "ks": "k_s", "mu": "μ", "longueur": "L", "bw": "b", "hw": "h", "nu": "ν",
                    "nt": "Travées"}
 _RANG = re.compile(r"([A-Za-z]+)(\d)")

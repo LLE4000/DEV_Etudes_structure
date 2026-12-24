@@ -322,7 +322,8 @@ def _hypotheses(o: Dict, res: Optional[Dict]) -> List[str]:
     h = [f"Plaque {C.saisie(o['a'], 2)} × {C.saisie(o['b'], 2)} m, épaisseur {C.saisie(o['t'], 1)} mm, charge uniforme q = {C.saisie(o['q'], 2)} kN/m².",
          "Bords : " + ", ".join(f"{NOM_COTE[c]} {NOM_BORD[bd[c]]}" for c in ("x0", "xa", "y0", "yb")) + "."]
     nom = {"acier": "Acier", "beton": f"Béton {o.get('classe', '')}", "alu": "Aluminium", "autre": "Matériau saisi"}[o["mat"]]
-    h.append(f"{nom} : E = {C.saisie(o['E'])} MPa, ν = {C.saisie(o['nu'])} ({m(o['ref'])}).")
+    E_txt = C.saisie(o["E"]) if o["mat"] == "autre" else r(o["E"], 0)          # (saisi, ou lu d'un tableau : l'E_cm d'un béton, au MPa)
+    h.append(f"{nom} : E = {E_txt} MPa, ν = {C.saisie(o['nu'])} ({m(o['ref'])}).")
     h.append("Plaque mince élastique isotrope (Kirchhoff-Love), petites flèches, coins maintenus.")
     if res:
         h.append(f"Méthode : {METHODES[res['methode']][0]} ({METHODES[res['methode']][1]}).")

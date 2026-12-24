@@ -96,6 +96,8 @@ def formules_fausses(o):
     for cle, _fo, va, val, _u in lignes(o):
         if not va or va.startswith("min(") or va.startswith("contrôle"):
             continue
+        if cle == "rapport":                             # (lot DH, étape 5 : « 6 000 / 9,62 = L/624 », le rapport publié, recalculé lui aussi)
+            val = val.removeprefix("L/").removeprefix("> ")
         try:
             x = evaluer(va)
             v = nombre(val)
@@ -221,11 +223,13 @@ gl = [json.loads(html.unescape(x)) for x in re.findall(r'data-glisser="([^"]+)"'
 chk("chaque charge se GLISSE : le dessin dit ce que le geste règle (a et b d'une charge répartie, a d'une ponctuelle), l'échelle, le pas, les bornes 0 … L",
     [sorted(g["x"]) for g in gl] == [["a1", "b1"], ["a2"], ["a3"]] and all(g["min"] == 0 and g["max"] == 6 and g["ech"] > 10 and g["pas"] == 0.05 for g in gl), gl)
 oa = A.consulter("poutres", {"a1": 5, "b1": 2})
-chk("a ≥ b : la charge est remise sur toute la poutre, et le message le dit", "a1" in (oa["message"] or "") and oa["params"]["a1"] == 0.0 and "b1" not in oa["params"])
+# (lot DH, étape 5 : le message nomme la charge et le champ — « charge 1, début » —, plus la clé de l'adresse, « a1 »)
+chk("a ≥ b : la charge est remise sur toute la poutre, et le message le dit", "« charge 1, début » remis à 0, la fin au bout de la poutre" in (oa["message"] or "")
+    and oa["params"]["a1"] == 0.0 and "b1" not in oa["params"], oa["message"])
 ox = A.consulter("poutres", {"profil": '<script>alert(1)</script>', "modele": "<b>", "v1": "dix", "L1": "-4"})
 chk("paramètres piégés ou illisibles : défauts repris, message dit, rien de brut dans la page",
     "<script>" not in ox["tableau"] + ox["barre"] + ox["bande"] and ox["params"]["modele"] == "appuis" and ox["params"]["v1"] == 10.0 and ox["params"]["L1"] == 0.1
-    and "modele" in ox["message"] and "v1" in ox["message"], ox["message"])
+    and "« modele » ignoré" in ox["message"] and "« charge 1 » ignoré : « dix »" in ox["message"] and "« L_1 » ramené dans 0,1 à 200" in ox["message"], ox["message"])
 chk("le volet dit les conventions de signe, les hypothèses, la méthode et ce qui n'est pas traité (porte-à-faux, appuis élastiques, effort tranchant)",
     all(k in texte(o["pourquoi"]) for k in ("Conventions de signe", "fibre inférieure", "Euler-Bernoulli", "trois moments", "Porte-à-faux", "aucune intégration numérique")))
 of_ = A.consulter("poutres", {"v1": 400, "g": "f"})
@@ -247,16 +251,18 @@ chk(f"{len(CAS_PLAQUES)} plaques (Lévy, superposition, bords libres, quatre mat
     not pb and total > 60, pb[:2])
 o = A.consulter("plaques", CALC)
 res = PL.calculer(2.0, 1.5, dict(zip(PL.COTES, "AAAA")), 5.0, 210000.0, 0.3, 10.0)
-chk("par défaut : 2 × 1,5 m, 10 mm, acier, quatre appuis — la bande dit la flèche du moteur ; D = E·t³/(12·(1 − ν²)) = 19,231 kN·m (à la main)",
+# (lot DH, étape 5, décision 7 bis : un résultat à quatre chiffres, « 19,23 » — « 19,231 » avait les décimales d'une saisie)
+chk("par défaut : 2 × 1,5 m, 10 mm, acier, quatre appuis — la bande dit la flèche du moteur ; D = E·t³/(12·(1 − ν²)) = 19,23 kN·m (à la main)",
     abs(nombre(valeur(o)[0]) - res["w_max"]["valeur"] * 1000) < 0.006 and valeur(o)[1] == "mm" and abs(210000 * 1000 / (12 * 0.91) * 1e-6 - 19.2308) < 1e-4
-    and dict((c, v) for c, _f, _v, v, _u in lignes(o))["D"] == "19,231", valeur(o))
+    and dict((c, v) for c, _f, _v, v, _u in lignes(o))["D"] == "19,23", valeur(o))
+# (étape 5 : « ν = 0,3 », comme le champ d'un matériau saisi et le « 0,3² » de la ligne D ; avant, « 0,30 »)
 chk("le coefficient de Poisson n'est PAS demandé pour l'acier, le béton ni l'aluminium (il vient du matériau, écrit comme hypothèse) ; « autre » le demande avec E",
     all('data-param="nu"' not in A.consulter("plaques", {"mat": k})["barre"] for k in ("acier", "beton", "alu"))
-    and 'data-param="nu"' in A.consulter("plaques", {"mat": "autre"})["barre"] and "ν = 0,30" in texte(o["tableau"]) and "EN 1993-1-1" in texte(o["tableau"]))
+    and 'data-param="nu"' in A.consulter("plaques", {"mat": "autre"})["barre"] and "ν = 0,3 (" in texte(o["tableau"]) and "EN 1993-1-1" in texte(o["tableau"]))
 ob = A.consulter("plaques", {"mat": "beton", "t": 200, "a": 5, "b": 4})
 D_b = 32836.568 * 200.0 ** 3 / (12 * (1 - 0.04)) * 1e-6
 chk(f"béton C30/37 : E_cm = 32 837 MPa (le tableau 3.1 le donne en GPa), ν = 0,2 ; D = {D_b:.0f} kN·m à la main — la feuille l'écrit",
-    abs(nombre(dict((c, v) for c, _f, _v, v, _u in lignes(ob))["D"]) - D_b) < 0.5 and "ν = 0,20" in texte(ob["tableau"]) and "E = 32837 MPa" in texte(ob["tableau"]),
+    abs(nombre(dict((c, v) for c, _f, _v, v, _u in lignes(ob))["D"]) - D_b) < 0.5 and "ν = 0,2 (" in texte(ob["tableau"]) and "E = 32837 MPa" in texte(ob["tableau"]),
     dict((c, v) for c, _f, _v, v, _u in lignes(ob)).get("D"))
 ref = A.consulter("plaques", {"bx0": "E", "byb": "L"})
 chk("bord libre sans deux voisins appuyés : le cas est REFUSÉ — la raison est écrite, aucune valeur dans la bande, aucune feuille, le dessin et les bords restent",
