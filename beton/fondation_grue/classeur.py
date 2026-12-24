@@ -86,6 +86,16 @@ def _racine(x: float):
     return math.sqrt(x) if x >= 0 else None
 
 
+def _en_travee(M: float, piece: str) -> float:
+    """Le moment en travée d'une pièce sur deux pieux (C63, C120), rendu tel quel s'il est positif. Négatif ou nul, le
+    poids des porte-à-faux l'emporte sur la charge : la hauteur calculée (RACINE, C93, C172) serait #NOMBRE! et les
+    armatures inférieures négatives, donc « OK » à tort. ValueError, le refus à montrer (``entree.normaliser``)."""
+    if M <= 0:
+        raise ValueError(f"{piece} : longueur trop grande pour l'entredistance des pieux (le poids des porte-à-faux rend "
+                         f"le moment en travée négatif ou nul, ce que le classeur ne calcule pas)")
+    return M
+
+
 def _sup(a, b) -> bool:
     """a > b, faux si l'un des deux n'a pas pu être calculé (#NOMBRE! dans le classeur)."""
     return a is not None and b is not None and a > b
@@ -319,7 +329,7 @@ def diagonales8(f: dict) -> Releve:
     G58 = r.pose("primaire.cas_B.M_max", "G58", G55 * (C16 / 2 + C49 / 2) / 100 - C23 * ((C15 / 2) / 100) ** 2 / 2)
     G59 = r.pose("primaire.cas_B.V_max", "G59", G55 - C23 * (C15 - C16 - C49) / 2 / 100)
     r.pose("primaire.dim.R_max", "C62", max(C55, G55))
-    C63 = r.pose("primaire.dim.M_max", "C63", G58)
+    C63 = r.pose("primaire.dim.M_max", "C63", _en_travee(G58, "poutre primaire"))
     C64 = r.pose("primaire.dim.V_max", "C64", max(C59, G59))
 
     # --- dimensionnement de la poutre secondaire
@@ -661,7 +671,7 @@ def semelles8(f: dict) -> Releve:
                   G112 * (C29 / 2 + C101 / 2) / 100 - C44 * ((C24 / 2) / 100) ** 2 / 2 - C104 * C102 / 100 / 8)
     G116 = r.pose("semelle.cas_B.V_max", "G116", G112 - C44 * (C24 - C29 - C101) / 2 / 100)
     r.pose("semelle.dim.R_max", "C119", max(C112, G112))
-    C120 = r.pose("semelle.dim.M_max", "C120", G115)
+    C120 = r.pose("semelle.dim.M_max", "C120", _en_travee(G115, "semelle"))
     C121 = r.pose("semelle.dim.V_max", "C121", max(C116, G116))
 
     # --- dimensionnement de la poutre support châssis

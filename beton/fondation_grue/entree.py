@@ -19,6 +19,7 @@ import copy
 
 from acier import ecriture as EC
 
+from . import classeur as K
 from . import conception as CO
 from . import donnees as D
 
@@ -445,4 +446,11 @@ def normaliser(f: dict) -> dict:
     out["renfort"], out["perfos"] = renfort, perfos
     # les options de conception (le dessin seulement) : celles de la fondation, ou les défauts (une note d'avant)
     out["conception"] = CO.normaliser(src.get("conception"))
+    if type_ != CADRE4:
+        # une pièce trop longue pour l'entredistance de ses deux pieux : son moment en travée devient négatif, et la fiche
+        # refuse avec sa phrase (``classeur._en_travee``). Il reste positif tant que L ≤ 2·(s + e), avec la charge entre
+        # les pieux : la fiche n'est donc calculée ici qu'au-delà (audit croisé du 24/12/2026)
+        L, e = (pr["L"], out["e_primaire"]) if type_ == DIAGONALES8 else (sm["L"], out["e_semelle"])
+        if L > 2 * (out["pieux"]["entraxe"] + e):
+            K.FICHES[type_](out)
     return out
