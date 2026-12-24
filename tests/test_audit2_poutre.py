@@ -450,7 +450,7 @@ chk("BETO-07 · la phrase suit la note reçue : sa majoration portée à 7 % s'y
     and "recouvrements non comptés." in recue(10, 6, (["recouvrements", "actifs"], False))[2])
 etat7 = recue(10, 6)[0]
 ancienne = copy.deepcopy(etat7)
-del ancienne["poutres"][0]["origine"]["majoration"]
+ancienne["poutres"][0]["origine"].pop("majoration", None)
 chk("BETO-07 · la provenance fait l'aller-retour d'un fichier ; une note reçue avant, sans ce pourcentage, s'ouvre et ne dit rien de plus",
     lambda: TX.normaliser(json.loads(json.dumps(etat7)))["poutres"][0]["origine"]["majoration"] == 10
     and "majoration" not in TX.normaliser(copy.deepcopy(ancienne))["poutres"][0]["origine"]
