@@ -1959,8 +1959,8 @@ def _vues_profil(f: Dict, c: Dict) -> List[Dict]:
                          "svg": DS.vue_tableaux(DS.tableau("sol-dec-t", f"Découpage automatique · {C.esc(imp['nom'])}",
                                                            ["de [m]", "à [m]", "h [m]", "I<sub>c</sub>", "Type reconnu", "q<sub>c</sub> moy [MPa]",
                                                             "M bas [MPa]", "M haut [MPa]"], rows,
-                                                           "Le type de sol est déduit de qc et fs par l'indice de comportement Ic (Robertson). "
-                                                           "Le module M est encadré car les corrélations CPT divergent d'un facteur 2 à 4. "
+                                                           "Le type de sol est déduit de q<sub>c</sub> et f<sub>s</sub> par l'indice de comportement I<sub>c</sub> (Robertson). "
+                                                           "M est encadré : les corrélations CPT divergent d'un facteur 2 à 4. "
                                                            "Les couches sont coupées à l'assise, puis affinées pour la fondation : k y tient à "
                                                            f"{C.nb(100 * Q.TOLERANCE, 0)} % du calcul mesure par mesure.",
                                                            "ddddgddd")),

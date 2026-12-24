@@ -428,8 +428,11 @@ vingt modules et dans chaque rubrique des bibliothèques. Cinq règles (`tests/o
    les notes A3 avaient déjà le « ; »). `commun.arguments`, appelée par `commun.terme_fx`, est liée à la règle de la note.
 
 Les exceptions sont NOMMÉES par nature (`EXCEPTIONS`), chacune sert ou rougit ; ce qu'une autre part de l'étape corrige en même
-temps est dans `EN_ATTENTE`, que la fusion VIDE. Trois témoins de mutation dans la suite même (la bande des assemblages à une
-décimale fixe, la charge du garde-corps sans ses décimales, les lignes de calcul de la dalle sans leurs milliers). La mesure avant et après : `docs/site/mesures/2026-12-23_ecritures_ecran.md`.
+temps est dans `EN_ATTENTE`, que la fusion VIDE. Une vue sans `<svg>` est un TABLEAU, pas un dessin : les règles la lisent
+(« déduit de qc et fs », sous un tableau du sol, leur échappait). Six témoins de mutation dans la suite même, un écran léger chacun (la bande
+des assemblages à une décimale fixe, la charge du garde-corps sans ses décimales, les lignes de calcul de la dalle sans leurs milliers, la
+cornière sans ses indices, l'armature avec les décimales d'une saisie, les soudures avec la virgule d'un max()). La mesure avant et après :
+`docs/site/mesures/2026-12-23_ecritures_ecran.md`.
 
 ## Les états anciens : `tests/test_etats_anciens.py` (étape 5, 23/12/2026)
 

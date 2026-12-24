@@ -138,7 +138,8 @@ NON_LUS = frozenset(("etat", "fichier", "carnet", "trace", "resume", "cle", "par
 
 def fragments(rep) -> list:
     """[(chemin, html)] de tout ce que l'écran compose d'une réponse. Une vue qui a son en-tête (« entete ») n'écrit ni son titre ni sa
-    légende (js/etabli.js : ``titreVue``) : ils ne sont que l'infobulle de l'en-tête."""
+    légende (js/etabli.js : ``titreVue``) : ils ne sont que l'infobulle de l'en-tête. Une vue sans <svg> est un TABLEAU, pas un dessin :
+    « /vues/3/tableau » (« déduit de qc et fs », sous un tableau du sol, échappait aux règles sous le nom de dessin)."""
     out = []
 
     def visite(v, ch):
@@ -150,7 +151,7 @@ def fragments(rep) -> list:
             for i, x in enumerate(v):
                 visite(x, f"{ch}/{i}")
         elif isinstance(v, str) and v.strip():
-            out.append((ch, v))
+            out.append((ch[:-3] + "tableau" if re.fullmatch(r"/vues/\d+/svg", ch) and "<svg" not in v else ch, v))
     visite(rep, "")
     return out
 

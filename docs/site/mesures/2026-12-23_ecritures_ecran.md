@@ -47,7 +47,7 @@ chemin de fichier retirés d'une phrase, « min » et « max » d'une températu
 | écran | nombres lus | écrits autrement, à la même valeur |
 |---|---:|---:|
 | âge, armatures, bois, données béton, enrobage, taux d'armature | 225 886 | 4 527 |
-| assemblages | @preuve_assemblages@ |
+| assemblages | 171 001 | 5 444 |
 | fondations de grue | 161 569 | 0 |
 | choix de profilé | 113 023 | 868 |
 | catalogue des profilés | 99 449 | 118 |
@@ -62,6 +62,7 @@ chemin de fichier retirés d'une phrase, « min » et « max » d'une températu
 | soudures | 7 477 | 186 |
 | bibliothèques | 7 419 | 10 |
 | flambement | 7 287 | 120 |
+| **ensemble** | **1 162 888** | **16 782** |
 
 (Un nombre dont seuls les milliers se séparent compte comme inchangé.)
 
@@ -83,6 +84,16 @@ fichier JSON répondait « Expecting value: line 1 column 1 »).
 
 @registres@
 
-## Les mutations (chacune jouée dans une copie détachée, puis retirée)
+## Les mutations
 
-@mutations@
+Jouées en mémoire (la fonction corrigée rendue à sa forme d'avant dans le seul processus du contrôle ; aucun fichier n'est touché), un écran
+chacune. Sans la mutation : aucune faute ; avec : la garde rougit. Elles sont dans les suites, donc rejouées à chaque passage :
+- `tests/test_ecritures_ecran.py`, six : la bande des assemblages à une décimale fixe (« V_Ed 125,0 ») ; « 0,04 × 1000 × 200 » de la dalle ;
+  « q_h 0,5 kN/m » du garde-corps ; « Mmax » de la cornière ; « 18,964 kg/m » de l'armature ; « max(σ⊥, 0) » des soudures ;
+- `tests/test_reperes_ecrans.py`, six : « le module « Poutres bois » », « Convention de l'écran », « Pages de l'outil », « (décision du bureau) »,
+  « beton_classes.json », « acier/donnees/bibliotheques.json » ;
+- `tests/test_etats_anciens.py`, deux : la table des anciens textes ôtée ; la retenue d'une longueur hors du millimètre ôtée ;
+- `tests/test_point_decimal.py`, une : un refus qui répète « -20,5 » au trait d'union ; `tests/test_notation_fleche.py`, une : la feuille de la
+  flèche sans le calcul de son rapport.
+Et deux défauts que la garde des écritures a vus en vrai, rouge avant leur correction : « RB max » dans une fenêtre de la grue, « Ic » à côté de
+I_c sous un tableau du sol.
