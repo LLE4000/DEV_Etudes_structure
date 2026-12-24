@@ -10,7 +10,7 @@ quatre coins (ses tronçons répartis sur toute la passe), une pénétration ou 
 (``libres.SOUDURES``), les deux faces d'un bout à bout leurs ``face`` distinctes (``doublons`` : deux soudures, pas un
 doublon). Les efforts sont ceux du joint (le torseur ``Efforts`` du gabarit, au même point R, ou en G) ; les épaisseurs et
 produits des pièces, ceux que le gabarit prend (``configurations.epaisseurs``) ; le recouvrement long garde son βLw ;
-``t_min`` garde les limites de la fig. 4.1 ; ``gabarit`` garde la configuration d'origine (ses pièces, pour le dessin).
+``gabarit`` garde la configuration d'origine (ses pièces, pour le dessin).
 
 Ce qui ne se reprend pas est REFUSÉ en le nommant (ValueError) : la pleine pénétration d'un tube carré ou rectangulaire
 (trois contours rentrés dont les coins dégénèrent). Bibliothèque standard seule.
@@ -233,7 +233,7 @@ def efforts_c8(cas: Dict) -> Tuple[Dict, Dict]:
 
 def pieces_c8(cas: Dict) -> Dict:
     """Les pièces que le calcul prend du gabarit : nuances, épaisseurs et produits (A le support, B la pièce rapportée),
-    l'hypothèse d'une épaisseur non saisie, la plus mince (``t_min``) et la configuration d'origine (``gabarit``)."""
+    l'hypothèse d'une épaisseur non saisie et la configuration d'origine (``gabarit``)."""
     cfg, p = cas["config"], cas["params"]
     ep = CF.epaisseurs(cfg, p)
     out = {"nuance_A": p.get("nuance_A", "S235"), "nuance_B": p.get("nuance_B", "S235"),
@@ -243,9 +243,6 @@ def pieces_c8(cas: Dict) -> Dict:
             out["t" + k], out["produit_" + k] = float(ep[k][0]), ep[k][1]
     if ep.get("hypothese"):
         out["hypothese_epaisseur"] = ep["hypothese"]
-    t_min = CF.construire(cfg, p, cas["efforts"])["pieces"].get("t_min")
-    if t_min:
-        out["t_min"] = float(t_min)
     return out
 
 

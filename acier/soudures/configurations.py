@@ -247,7 +247,7 @@ def c1(p: Dict, e: Dict) -> Dict:
         cs += _droit("latéral haut", (0, b / 2), (L, b / 2), a, -1, ret, tr)
         cs += _droit("latéral bas", (0, -b / 2), (L, -b / 2), a, +1, ret, tr)
         if tr["n"] >= 1:
-            disc.append({"nom": "cordons latéraux", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, False, tr["n"], tr["l"])})
+            disc.append({"nom": "cordons latéraux", "cordons": "latéral", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, False, tr["n"], tr["l"])})
     nf = int(p.get("frontaux", 1))
     if nf >= 1:    # le bout du plat B (dessus) soudé sur A : visible de dessus
         cs.append(cordon_angle("frontal (bout de B)", (0, -b / 2), (0, b / 2), a, cote=-1, retours=ret))
@@ -274,7 +274,7 @@ def c2(p: Dict, e: Dict) -> Dict:
     jon = p.get("jonction", "angle")
     cs = jonction_T("cordon", (0, 0), (l, 0), tB, jon, a, float(p.get("p", 6.0)), float(p.get("renfort", 0.0)),
                     bool(p.get("deux_cordons", True)), ret, tr, notes)
-    disc = [{"nom": "cordons de la jonction", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(l, False, tr["n"], tr["l"])}] \
+    disc = [{"nom": "cordons de la jonction", "cordons": "cordon", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(l, False, tr["n"], tr["l"])}] \
         if tr["n"] >= 1 and jon != "pleine" else []
     eff = Efforts(N=_kn(e.get("N", 0)), Vx=_kn(e.get("Va", 0)), Vy=_kn(e.get("Vp", 0)), Mx=_knm(e.get("M", 0)),
                   reference=(l / 2, 0.0, 0.0))
@@ -295,7 +295,7 @@ def c3(p: Dict, e: Dict) -> Dict:
     # (à gauche du parcours) est la face DROITE (x = +t/2) : « cordon droit »
     cs = jonction_T("cordon", (0, h / 2), (0, -h / 2), t, jon, a, float(p.get("p", 6.0)), float(p.get("renfort", 0.0)),
                     bool(p.get("deux_cordons", True)), ret, tr, notes, faces=("droit", "gauche"))
-    disc = [{"nom": "cordons verticaux", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(h, False, tr["n"], tr["l"])}] \
+    disc = [{"nom": "cordons verticaux", "cordons": "cordon", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(h, False, tr["n"], tr["l"])}] \
         if tr["n"] >= 1 and jon != "pleine" else []
     eff = Efforts(Vy=-_kn(e.get("V", 0)), N=_kn(e.get("N", 0)), reference=(0.0, 0.0, ex))
     pot = _poteau(p)
@@ -319,7 +319,8 @@ def c4(p: Dict, e: Dict) -> Dict:
         if nom in cotes:
             cs += _droit(nom, p1, p2, a, cote, ret, tr)
             if tr["n"] >= 1:
-                disc.append({"nom": f"côté {nom}", "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, False, tr["n"], tr["l"])})
+                disc.append({"nom": f"côté {nom}", "cordons": nom, "n": tr["n"], "l": tr["l"],
+                             "espacement": TR.espacement_troncons(L, False, tr["n"], tr["l"])})
     xV, yV = float(p.get("xV", bx)), float(p.get("yV", by / 2))
     eff = Efforts(Vy=-_kn(e.get("V", 0)), Vx=_kn(e.get("H", 0)), N=_kn(e.get("N", 0)), reference=(xV, yV, 0.0))
     pot = _poteau(p)
@@ -348,8 +349,6 @@ def c5(p: Dict, e: Dict) -> Dict:
     if jf == "angle":
         cs += _droit("semelle sup. ext.", (-b / 2, h / 2), (b / 2, h / 2), af, -1, ret, trf)
         cs += _droit("semelle inf. ext.", (-b / 2, -h / 2), (b / 2, -h / 2), af, +1, ret, trf)
-        if trf["n"] >= 1:
-            disc.append({"nom": "semelles", "n": trf["n"], "l": trf["l"], "espacement": TR.espacement_troncons(b, False, trf["n"], trf["l"])})
         if deux:
             x0 = tw / 2 + r
             for nom, p1, p2, cote in (("semelle sup. int. droite", (x0, h / 2 - tf), (b / 2, h / 2 - tf), +1),
@@ -378,19 +377,23 @@ def c5(p: Dict, e: Dict) -> Dict:
         # semelle : plan moyen à ±(h/2 − tf/2)
         for nom, y, sens in (("semelle sup.", h / 2 - tf / 2, +1), ("semelle inf.", -h / 2 + tf / 2, -1)):
             cs += jonction_T(nom, (-b / 2 * sens, y), (b / 2 * sens, y), tf, jf, af, pf, rf, deux, ret, trf, notes, faces=("ext.", "int."))
+    # la soudure discontinue se DÉCLARE quelle que soit la jonction, comme en C2 et C3 (audit du 23/12/2026, SOUD-07 : avant, en
+    # pénétration partielle, ni l'espacement, ni le tronçon à chaque bout, ni l'ambiance n'étaient contrôlés — « Conforme »)
+    if trf["n"] >= 1 and jf != "pleine":
+        disc.append({"nom": "semelles", "cordons": "semelle", "n": trf["n"], "l": trf["l"], "espacement": TR.espacement_troncons(b, False, trf["n"], trf["l"])})
     if p.get("ame", True):
         d = h / 2 - tf - r
         if jw == "angle":
             cs += _droit("âme droite", (tw / 2, -d), (tw / 2, d), aw, +1, ret, trw)
             cs += _droit("âme gauche", (-tw / 2, -d), (-tw / 2, d), aw, -1, ret, trw)
-            if trw["n"] >= 1:
-                disc.append({"nom": "âme", "n": trw["n"], "l": trw["l"], "espacement": TR.espacement_troncons(2 * d, False, trw["n"], trw["l"])})
         else:   # parcourue de haut en bas : la face 1 (à gauche du parcours) est la face droite (x = +tw/2)
             cs += jonction_T("âme", (0, d), (0, -d), tw, jw, aw, pw, rw, True, ret, trw, notes, faces=("droite", "gauche"))
+        if trw["n"] >= 1 and jw != "pleine":
+            disc.append({"nom": "âme", "cordons": "âme", "n": trw["n"], "l": trw["l"], "espacement": TR.espacement_troncons(2 * d, False, trw["n"], trw["l"])})
     eff = Efforts(N=_kn(e.get("N", 0)), Vy=_kn(e.get("Vz", 0)), Vx=_kn(e.get("Vy", 0)),
                   Mx=_knm(e.get("My", 0)), My=_knm(e.get("Mz", 0)), Mz=_knm(e.get("T", 0)), reference=(0.0, 0.0, 0.0))
     pieces = {"vue": "face", "profil": rec, "platine": [(-b / 2 - 40, -h / 2 - 40), (b / 2 + 40, -h / 2 - 40), (b / 2 + 40, h / 2 + 40), (-b / 2 - 40, h / 2 + 40)],
-              "t_min": min(tw, tf), "tp": float(p.get("tp", 15.0)),
+              "t_min": min(tw, tf, float(p.get("tp", 15.0))), "tp": float(p.get("tp", 15.0)),
               "jonction_semelles": _desc_jonction(jf, af, pf, rf, deux, tf), "jonction_ame": _desc_jonction(jw, aw, pw, rw, True, tw),
               "t_rapporte": tf}
     return {"cordons": cs, "efforts": eff, "beta_Lw": 1.0, "pieces": pieces, "discontinu": disc, "notes": notes}

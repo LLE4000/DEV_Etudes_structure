@@ -15,8 +15,8 @@ GAUCHE du sens de parcours) ; ``retours`` ; ``troncons`` {n, l}. La version 2 de
   même plat, déclarées) ; ``id`` : le bord d'un préréglage (``prereglages.py``).
 Les réglages d'une passe entière (``params["passes"][étiquette]``) : ``troncons`` {n, l}, répartis sur toute la passe
 (un tube carré soudé par tronçons, comme C6). Le joint long par recouvrement (``params["recouvrement"]`` = {L_j, a} :
-βLw, §4.11), l'épaisseur la plus mince des pièces (``t_min`` : les limites de la fig. 4.1) et le gabarit d'origine
-(``gabarit`` : ses pièces pour le dessin) viennent de « Personnaliser ».
+βLw, §4.11) et le gabarit d'origine (``gabarit`` : ses pièces pour le dessin) viennent de « Personnaliser ». Les limites de la
+fig. 4.1 lisent t_A et t_B au moment du calcul (``controles.epaisseur_jointe`` ; une clé ``t_min`` d'une note d'avant est ignorée).
 
 Avant le 04/12/2026, ce code était dans ``configurations.py`` (qui le reprend tel quel). Unités : mm, degrés saisis.
 """
@@ -492,8 +492,7 @@ def c8(p: Dict, e: Dict) -> Dict:
     longs = cordons_longs(runs)
     for el in elements:
         del el["_index"]
-    t_min = p.get("t_min")
-    pieces = {"vue": "plan", "elements": elements, "t_min": float(t_min) if isinstance(t_min, (int, float)) and t_min > 0 else None}
+    pieces = {"vue": "plan", "elements": elements}
     if (p.get("repere") or "") == "chantier":
         eff, pieces["repere"] = efforts_chantier(p, e)
     else:

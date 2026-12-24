@@ -260,6 +260,25 @@ def _message_discontinu(d: Dict, t_min: Optional[float]) -> str:
             f"{ecart(esp, CT.limites_espacement(t_min)[0])} mm ; EN 1993-1-8 §4.3.2.2 : espacement{lim}")
 
 
+def _bout_a_bout(d: Dict, cordons: List) -> bool:
+    """La soudure discontinue ``d`` est-elle une pénétration partielle sans cordon d'angle ? Ses cordons : ceux dont la chaîne (« nom ·
+    tronçon k ») commence par le mot du gabarit (``d["cordons"]`` : « semelle »), ou porte exactement le nom d'un cordon libre."""
+    mot = d.get("cordons")
+    siens = [c for c in cordons if ((c.chaine or c.nom).startswith(mot) if mot else (c.chaine or c.nom).split(" · tronçon ")[0] == d["nom"])]
+    return any(c.bout_a_bout and not c.pleine for c in siens)
+
+
+def _fiche_profil(cas: Dict) -> Optional[Dict]:
+    """La fiche du profilé d'une platine d'about (C5), « personnalisée » ou non ; None ailleurs."""
+    g = cas["params"].get("gabarit") if cas["config"] == "C8" else cas
+    if not isinstance(g, dict) or g.get("config") != "C5":
+        return None
+    try:
+        return CF._profil(g["params"]["profil"])
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 def _chaines(cordons: List[Dict]) -> List[Dict]:
     """Les cordons tels que l'utilisateur les nomme : un cordon droit, ou une
     chaîne (pourtour, arc, tronçon) regroupant ses segments de calcul. Une
@@ -414,12 +433,15 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
                        f"a = {ecart(c.gorge, A_MIN)}, l_eff = {ecart(c.l_eff, max(30.0, 6.0 * c.gorge))} mm)")
             out["messages"].append(msg)
             exclus.append({"nom": nom, "a": c.gorge, "pleine": c.pleine, "message": msg})
-    t_min = (built.get("pieces") or {}).get("t_min")
     ctl_disc: List[Dict] = []
     for d in built.get("discontinu", []):
-        msg = _message_discontinu(d, t_min)
+        # t : la plus mince des DEUX pièces que CES cordons assemblent (fig. 4.1 ; audit du 23/12/2026, SOUD-12 : avant, un seul t pour
+        # tous, sans la platine en C5 et C6, et celui d'avant « Personnaliser » dans des cordons libres dont l'épaisseur change)
+        t = CT.epaisseur_jointe(cas["config"], cas["params"], built["pieces"], d.get("cordons") or d["nom"], _fiche_profil(cas))
+        msg = _message_discontinu(d, t)
         out["messages"].append(msg)
-        ctl_disc += CT.discontinu(dict(d, message=msg), t_min)
+        ctl_disc += CT.discontinu(dict(d, message=msg), t)
+    ctl_disc += CT.bout_a_bout_discontinu([d["nom"] for d in built.get("discontinu", []) if _bout_a_bout(d, cordons)])
     ctl_disc += CT.ambiance(built.get("discontinu", []))
     n_utiles = sum(1 for c in cordons if c.utile)
     # les contrôles qui ne demandent pas le calcul du groupe : ils sont dits même si le calcul ne peut pas aboutir

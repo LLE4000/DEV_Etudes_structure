@@ -183,6 +183,16 @@ def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
                      court=f"{nom} : espacement {ecart(esp, lim_c)} mm au-delà de la fig. 4.1, détail à vérifier")]
 
 
+def bout_a_bout_discontinu(noms: List[str]) -> List[Dict]:
+    """Une pénétration PARTIELLE sans cordon d'angle posée par tronçons (audit du 23/12/2026, SOUD-07) : c'est une soudure bout à bout,
+    et la norme n'emploie pas de soudures bout à bout discontinues (§4.3.4). Le module la calcule (choix écrit de la méthode,
+    docs/acier/SOUDURES.md § 2 et 4) : le détail reste « à vérifier ». Une pénétration qui traverse la pièce est, elle, refusée
+    par tronçons (``configurations.refuser_troncons``)."""
+    return [controle(CONSTRUCTIF, f"bout_a_bout:{nom}", f"{nom} : pénétration partielle par tronçons, une soudure bout à bout discontinue — écartée par le "
+                     "§4.3.4 : souder en continu, ou justifier", A_VERIFIER_DETAIL, "EN 1993-1-8 §4.3.4",
+                     court=f"{nom} : soudure bout à bout discontinue, écartée par le §4.3.4") for nom in noms]
+
+
 def arcs_sur_tube(params: Dict) -> List[Dict]:
     """(04/12/2026, l'écran « phrase ») des ARCS soudés sur le pourtour d'un tube rond (préréglage « tube » des cordons
     libres) sans en faire le tour : la règle de C6 par tronçons (``discontinu``) — une soudure partielle sur un tube est un
@@ -257,20 +267,21 @@ def portee(config: str, pleine: bool = False) -> str:
 def epaisseur_jointe(config: str, params: Dict, pieces: Dict, chaine: str, profil: Optional[Dict] = None) -> Optional[float]:
     """La plus mince des deux pièces que la chaîne ``chaine`` assemble (mm) ; None quand une épaisseur manque (cordons
     libres sans t_A ni t_B) ou pour une soudure bout à bout (C7). Un profilé sur platine (C5) : la semelle t_f pour les
-    cordons de semelle, l'âme t_w pour ceux de l'âme (``profil`` : sa fiche du catalogue)."""
+    cordons de semelle, l'âme t_w pour ceux de l'âme (``profil`` : sa fiche du catalogue) ; de même pour un C5
+    « personnalisé », dont t_B est la paroi la plus épaisse."""
     pieces = pieces or {}
+    # la paroi du profilé que la chaîne soude, d'après le mot qui commence son nom
+    paroi = next(((profil or {}).get(k) for mot, k in (("semelle", "tf"), ("âme", "tw")) if chaine.startswith(mot)), None)
     if config == "C7":
         return None
-    if config == "C5" and profil:
-        tp = float(params.get("tp", 15.0))
-        t = profil.get("tf") if chaine.startswith("semelle") else profil.get("tw")
-        return min(float(t), tp) if t else None
+    if config == "C5" and paroi:
+        return min(float(paroi), float(params.get("tp", 15.0)))
     if config == "C6":
         t, tp = pieces.get("t_min"), pieces.get("tp")
         return min(float(t), float(tp)) if t and tp else (float(t) if t else None)
     if config == "C8":
         ts = [float(params[k]) for k in ("tA", "tB") if isinstance(params.get(k), (int, float)) and params[k] > 0]
-        return min(ts) if len(ts) == 2 else None
+        return min(ts + ([float(paroi)] if paroi else [])) if len(ts) == 2 else None
     t = pieces.get("t_min")
     return float(t) if t else None
 

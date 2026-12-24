@@ -486,6 +486,99 @@ chk("SOUD-14 · une note enregistrée avant la correction (C1 personnalisé, cô
     pres(ET.verifier(S.normaliser(e14)["cas"][0])["taux_max"], frontaux_main(100.0, 4.0)), ET.verifier(S.normaliser(e14)["cas"][0])["taux_max"])
 
 
+# ====================================================================== SOUD-07 — une pénétration partielle par tronçons se dit
+print("\n=== SOUD-07 — pénétration partielle par tronçons : déclarée partout, « à vérifier » en nommant le §4.3.4 ===")
+# EN 1993-1-8 §4.3.4 : pas de soudures bout à bout discontinues ; §4.3.2.2 : un tronçon à chaque bout de la pièce, l'espacement de la
+# fig. 4.1, l'ambiance. C5 HEB 300, semelles p 6 (t_f 19), 3 × 60 sur b 300 : espacement (300 − 180)/2 = 60 mm.
+
+
+def tr(n, l=60.0):
+    return {"n": n, "l": l}
+
+
+C5P = {"jonction_semelles": "partielle", "p_f": 6.0}
+PARTIELLES = [("C5 semelles", lambda n: cas("C5", dict(C5P, profil="HEB 300", troncons_semelles=tr(n)), {"N": 100.0, "My": 20.0})),
+              ("C5 semelles, extérieur seul", lambda n: cas("C5", dict(C5P, profil="HEB 300", semelles="extérieur", troncons_semelles=tr(n)), {"N": -100.0})),
+              ("C5 âme", lambda n: cas("C5", {"profil": "HEB 300", "jonction_ame": "partielle", "p_w": 3.0, "troncons_ame": tr(n)}, {"N": 100.0})),
+              ("C2", lambda n: cas("C2", {"l": 300.0, "tA": 20.0, "tB": 19.0, "jonction": "partielle", "p": 6.0, "troncons": tr(n)}, {"N": 100.0, "M": 0.0})),
+              ("C3", lambda n: cas("C3", {"h": 300.0, "t": 19.0, "jonction": "partielle", "p": 6.0, "troncons": tr(n)}, {"V": 60.0})),
+              ("C6", lambda n: cas("C6", {"profil": "CHS 168.3x10", "jonction": "partielle", "p": 5.0, "troncons": tr(n)}, {"N": 0.2}))]
+faux = []
+for nom, faire in PARTIELLES:
+    for n in (1, 2, 3):
+        c0 = faire(n)
+        # (« C5 semelles » des deux faces, « personnalisé » : la face intérieure, un tronçon par demi-semelle, devient quatre cordons libres d'un seul
+        #  tronçon, « non conforme » — en cordon d'angle aussi, avant cet audit ; non repris ici)
+        for c_ in (c0,) if nom == "C5 semelles" else (c0, PZ.personnaliser(c0)):
+            r = ET.verifier(c_)
+            cles = [x["cle"].split(":")[0] for x in r["controles"]]
+            ouvert = nom != "C6"
+            attendu = {"bout_a_bout", "ambiance"} | ({"bouts"} if n == 1 and ouvert else {"secteur"} if n == 1 else {"espacement"})
+            if not attendu <= set(cles) or r["statut"] != (CT.NON_CONFORME if n == 1 and ouvert else CT.A_VERIFIER) \
+                    or not any("§4.3.4" in x["texte"] for x in r["controles"]):
+                faux.append((nom, n, c_["config"], r["statut"], cles))
+chk("SOUD-07 · C2, C3, C5 (semelles, âme), C6, et « personnalisés » : bout à bout discontinu (§4.3.4), ambiance, espacement ou bouts ; un seul tronçon sur un "
+    "chemin ouvert : non conforme — avant : C5 muet, « Conforme », et le §4.3.4 cité nulle part (33 états)", not faux, faux[:3])
+r7 = [ET.verifier(c_) for c_ in (PARTIELLES[0][1](3), cas("C5", dict(C5P, profil="HEB 400", troncons_semelles=tr(2)), {"N": 100.0}),
+                                 cas("C5", dict(C5P, profil="HEB 400", troncons_semelles=tr(1)), {"N": 100.0}))]
+chk("SOUD-07 · les états du constat : HEB 300, 3 × 60 26,6 % « à vérifier » ; HEB 400, 2 × 60 8,4 % « à vérifier », 1 × 60 9,6 % « non conforme » — avant : trois "
+    "« Conforme » ; les taux ne changent pas", [(x["taux_texte"], x["statut"]) for x in r7] == [("26,6 %", CT.A_VERIFIER), ("8,4 %", CT.A_VERIFIER), ("9,6 %", CT.NON_CONFORME)],
+    [(x["taux_texte"], x["statut"]) for x in r7])
+ra = ET.verifier(cas("C5", {"profil": "HEB 300", "troncons_semelles": tr(3)}, {"N": 100.0}))
+rc = ET.verifier(cas("C5", dict(C5P, profil="HEB 300"), {"N": 100.0}))
+chk("SOUD-07 · rien pour un cordon d'angle par tronçons, ni pour une partielle continue", not any("bout_a_bout" in x["cle"] for r_ in (ra, rc) for x in r_["controles"])
+    and rc["statut"] == ET.OK, (reserves(ra), reserves(rc)))
+_, carte = ecran(PARTIELLES[0][1](3))
+pdf = note_de(PARTIELLES[0][1](3))
+chk("SOUD-07 · la réserve se lit sur la carte et dans la note", "bout à bout discontinue" in carte and "§4.3.4" in carte and serre("semelles : soudure bout à bout discontinue, écartée "
+    "par le §4.3.4") in pdf, carte[:600])
+
+
+# ====================================================================== SOUD-12 — l'épaisseur de la fig. 4.1
+print("\n=== SOUD-12 — l'espacement des tronçons se compare à la plus mince des DEUX pièces assemblées ===")
+# Fig. 4.1 : min(200 ; 12·t) et min(200 ; 16·t). HEB 300 (t_f 19) sur une platine de 6, 2 × 100 sur b 300 : t = 6, 72 et 96 mm, espacement 100.
+
+
+def limites_ecrites(r_, quoi):
+    """(état, 12 t, 16 t, t) du contrôle d'espacement de la soudure ``quoi``, lus dans son texte."""
+    x = next(c_ for c_ in r_["controles"] if c_["cle"] == f"espacement:{quoi}")
+    m = re.search(r"12 t = ([0-9,]+).*?16 t = ([0-9,]+).*?pour t = ([0-9,]+)", x["texte"])
+    return (x["etat"],) + tuple(float(v.replace(",", ".")) for v in m.groups())
+
+
+r12 = ET.verifier(cas("C5", {"profil": "HEB 300", "tp": 6.0, "ame": False, "troncons_semelles": tr(2, 100.0)}, {"N": 100.0}))
+p12 = PZ.personnaliser(cas("C2", {"l": 300.0, "tA": 12.0, "tB": 12.0, "troncons": tr(2, 100.0)}, {"N": 50.0, "M": 0.0}))
+avant = limites_ecrites(ET.verifier(p12), "cordon 1")
+p12["params"]["tA"] = 6.0
+chk("SOUD-12 · HEB 300 sur platine de 6, 2 × 100 — avant : « ok », 12 t = 132 pour t = 11 (l'âme) ; après : t = 6, 72 et 96 mm, « à vérifier » ; C2 12/12 "
+    "« personnalisé », puis t_A 6 : 144 → 72 mm", limites_ecrites(r12, "semelles") == (CT.A_VERIFIER_DETAIL, 72.0, 96.0, 6.0) and avant == (CT.OK, 144.0, 192.0, 12.0)
+    and limites_ecrites(ET.verifier(p12), "cordon 1") == (CT.A_VERIFIER_DETAIL, 72.0, 96.0, 6.0), (limites_ecrites(r12, "semelles"), avant))
+faux, n_ = [], 0
+for prof in ("IPE 400", "HEA 200", "HEB 300", "HEM 200"):
+    rec = CF._profil(prof)
+    for tp in (6.0, 10.0, 20.0):
+        c0 = cas("C5", {"profil": prof, "tp": tp, "troncons_semelles": tr(2, 40.0), "troncons_ame": tr(2, 40.0)}, {"N": 50.0})
+        for c_, sem, ame in ((c0, "semelles", "âme"), (PZ.personnaliser(c0), "semelle sup. ext.", "âme droite")):
+            r = ET.verifier(c_)
+            for quoi, t in ((sem, rec["tf"]), (ame, rec["tw"])):
+                n_ += 1
+                if limites_ecrites(r, quoi)[3] != round(min(t, tp), 3):
+                    faux.append((prof, tp, quoi, limites_ecrites(r, quoi), min(t, tp)))
+for t, tp in ((10.0, 6.0), (5.0, 15.0), (6.3, 6.0)):
+    r = ET.verifier(cas("C6", {"profil": f"SHS 200x200x{t:g}", "tp": tp, "troncons": tr(5)}, {"N": 50.0}))
+    n_ += 1
+    if limites_ecrites(r, "pourtour")[3] != min(t, tp):
+        faux.append(("C6", t, tp, limites_ecrites(r, "pourtour")))
+chk(f"SOUD-12 · platine d'about (semelle : min(t_f, t_p) ; âme : min(t_w, t_p)), tube : min(t, t_p), et leurs cordons libres ({n_} soudures) — avant : la platine oubliée, "
+    "la semelle lue sur l'âme", not faux, faux[:3])
+etats12 = set()
+for tA, tB in ((12.0, 6.0), (6.0, 12.0)):
+    c0 = cas("C2", {"l": 300.0, "tA": tA, "tB": tB, "troncons": tr(2, 100.0)}, {"N": 50.0, "M": 0.0})
+    etats12 |= {limites_ecrites(ET.verifier(c0), "cordons de la jonction"), limites_ecrites(ET.verifier(PZ.personnaliser(c0)), "cordon 2")}
+chk("SOUD-12 · mêmes épaisseurs, même espacement : le même contrôle en C2 et dans ses cordons libres ; « t_min » n'est plus gardé", etats12 == {(CT.A_VERIFIER_DETAIL, 72.0, 96.0, 6.0)}
+    and "t_min" not in p12["params"], etats12)
+
+
 # ====================================================================== bilan
 print(f"\nDurée : {time.time() - T0:.1f} s")
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
