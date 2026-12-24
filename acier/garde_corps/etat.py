@@ -411,6 +411,11 @@ def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: flo
 
 
 # ------------------------------------------------------------------ géométrie du remplissage
+# (second audit, 23/12/2026) la lisse basse n'est pas calculée — choix du bureau ; avec des montants, elle ne porte que d'un entraxe, mais de
+# mur à mur c'est une pièce porteuse (204 % en flèche sur 3,60 m) : l'écran et la conclusion de la note le disent
+LISSE_BASSE_MURS = "lisse basse non calculée, elle porte de mur à mur"
+
+
 def h_bas_de(rp: Dict) -> float:
     """La hauteur h_bas de l'axe de la lisse basse au-dessus de la platine, lue d'UNE façon partout — calcul, note, dessins
     (audit du 28/11/2026, GC-E16 : la portée des barreaux se calculait à h_bas = 0 pendant que la note et les dessins
@@ -759,7 +764,7 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         # au mur comme sur montants (GC-E06 : une main courante murale ancrée aux deux bouts, une seule travée, plantait)
         out["section_montant"] = sec_lisse
         out["messages"].append("Sans montant : la main courante porte de mur à mur sur toute la longueur ; la fixation n'a pas d'objet, "
-                               "les ancrages dans les murs sont à justifier avec les réactions ci-dessous")
+                               "les ancrages dans les murs sont à justifier avec les réactions ci-dessous" + (f" ; {LISSE_BASSE_MURS}" if sec_lb else ""))
     elif systeme == "montants":
         sec = _section(cas["montant"]["section"], "du montant", out["messages"])
         if sec is None:

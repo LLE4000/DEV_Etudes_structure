@@ -332,7 +332,9 @@ print("\n=== 9. Relecture 3.1 : conclusions, libellés, méthode ===")
 pSc = norm(texte(PDF["scellé"], 0))
 chk("scellé : la conclusion ne cite que ce qui est vérifié — « montant et main courante vérifiés (scellement à justifier séparément) » — et pas de ligne NOTE redondante",
     "montant et main courante vérifiés (scellement à justifier séparément)" in pSc and pSc.count("la fixation n'est pas vérifiée") == 2)
-chk("sans montant : « main courante et barreaux vérifiés (ancrages aux murs à justifier) »", "main courante et barreaux vérifiés (ancrages aux murs à justifier)" in pSM)
+# (second audit, 23/12/2026 — suit) la lisse basse, qui porte alors de mur à mur, est dite non calculée
+chk("sans montant : « main courante et barreaux vérifiés (ancrages aux murs à justifier ; lisse basse non calculée, elle porte de mur à mur) »",
+    "main courante et barreaux vérifiés (ancrages aux murs à justifier ; lisse basse non calculée, elle porte de mur à mur)" in pSM)
 chk("murale : « consoles, main courante et ancrage vérifiés », efforts « à la platine de la console »",
     "consoles, main courante et ancrage vérifiés" in pM and "à la platine de la console C2 : N = 0,00 kN" in pM)
 # (le harnais suit, GC-01 / GC-10) la ligne des efforts nomme la console qui gouverne (C2)

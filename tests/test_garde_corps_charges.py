@@ -654,6 +654,26 @@ for i in range(140):
 chk(f"{lues8} lignes de {etats8} garde-corps tirés dans tout l'écran (les cinq types, Q séparée ou non, jonctions, console d'angle, cumul, mode P, continue, latérale) : chacune, refaite avec ses "
     "nombres écrits, redonne son résultat, et chaque taux reprend une grandeur écrite au-dessus (avant : 61 fausses sur 3 552)", lues8 > 2500 and etats8 >= 120 and not faux8, (len(faux8), [x for _, x in faux8[:4]]))
 
+# ======================================================================
+print("\n=== 9. De mur à mur, la lisse basse porte comme la main courante, et n'est pas calculée : l'écran et la note le disent (mineur) ===")
+# À LA MAIN — 3,60 m, RHS 50x25x2.5 posé h vertical, sous sa moitié de q_r : q = 0,5 × 0,925/2 = 0,231 kN/m, σ = 143 N/mm² (91 %), f = 73,5 mm pour 36 : 204 %.
+# Choix du bureau : elle n'est pas calculée. Avec des montants, elle ne porte que d'un entraxe (6 % à 0,90 m).
+MURS = [("geometrie/debut", "mur"), ("geometrie/fin", "mur"), ("geometrie/troncons/0/L", "3600"), ("geometrie/troncons/0/s_max", "4000")]
+DIT9 = "lisse basse non calculée, elle porte de mur à mur"
+e9 = {k: saisir(("type", k), *MURS) for k in ("barreaudage", "panneau", "lisses", "main_courante", "murale")}
+for e in e9.values():
+    G.choisir_section(e, "lisse", "RHS 100x60x4")
+r9 = {k: calcul(e) for k, e in e9.items()}
+c9 = {k: conclusion(e) for k, e in e9.items()}
+chk("loggia de 3,60 m, RHS 100x60x4 : 75 % sans un mot de la lisse basse → le message de l'écran et la conclusion de la note la nomment ; le calcul ne change pas (main courante 22 %)",
+    pres(r9["barreaudage"]["taux_max"], 0.7548) and pres(taux(r9["barreaudage"])["lisse"], 0.2210) and DIT9 in sans_balises(G.resultat(e9["barreaudage"], False)["resultat"])
+    and f"main courante et barreaux vérifiés (ancrages aux murs à justifier ; {DIT9})." in c9["barreaudage"], (taux(r9["barreaudage"]), r9["barreaudage"]["messages"], c9["barreaudage"]))
+chk("… partout où il y a une lisse basse (barreaux, panneau), et seulement de mur à mur : rien sans lisse basse (lisses, main courante seule, murale), rien avec des montants ; "
+    "« main courante vérifiée » s'accorde",
+    {k: (any(DIT9 in m for m in r["messages"]), DIT9 in c9[k]) for k, r in r9.items()} == {k: (k in ("barreaudage", "panneau"),) * 2 for k in r9}
+    and not any(DIT9 in m for k in ("barreaudage", "panneau") for m in calcul(saisir(("type", k)))["messages"])
+    and "main courante vérifiée (ancrages aux murs à justifier)." in c9["main_courante"], c9)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

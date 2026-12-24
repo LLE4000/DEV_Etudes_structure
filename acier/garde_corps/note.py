@@ -866,6 +866,8 @@ class Note:
             restes = []
             if res["geometrie"].get("sans_montant"):
                 restes.append("ancrages aux murs à justifier")
+                if (res.get("remplissage") or {}).get("section_basse"):
+                    restes.append(ET.LISSE_BASSE_MURS)
             elif typ_fx == "scellee":
                 restes.append("scellement à justifier séparément")
             elif typ_fx == "soudee":
