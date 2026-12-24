@@ -384,6 +384,8 @@ l'échelle de l'élévation.
 
 ## 8 · Les preuves
 
+- `tests/test_garde_corps_charges.py` (second audit du 23/12/2026, § 12) : une section par constat corrigé, le recalcul à la
+  main en tête, l'état du constat, ses bornes, puis la relation générale sur des états tirés ;
 - `tests/test_audit_garde_corps.py` (59, audit du 28/11/2026) : une section par constat corrigé, l'ancien et le nouveau
   résultat dans l'intitulé de chaque contrôle, sur un cas chiffré ; chaque contrôle rougit quand on retire sa correction
   (essai fait sur une copie des fichiers) ;
@@ -665,3 +667,15 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 | Bascule de la flèche | la conversion « en mm » ↔ « longueur / x » prend la longueur que le moteur emploie pour sa limite (§ 11, point 1) ; une flèche admise ne grandit plus, en latéral ni au mur. La limite de la latérale, (H + d_h)/100, ne change pas. Une flèche saisie sous 0,1 mm est la limite (elle était portée à 0,1 mm) | latéral, d_h = 200, 11 mm → « longueur / x » : x = 100, 13 mm admis, « Conforme » 89,0 % → x = 119, 10,92 mm, « Non conforme » 105,9 % ; au mur, L/100 → « en mm », console de 100 mm : 11 mm → 1 mm |
 | Lignes de calcul | chaque ligne écrite, refaite avec ses nombres, redonne son résultat : V, f et f_h de la main courante quand Q et q_h sont séparées (« max(… ; …) » au lieu de la somme) ; q_h = P/s à l'entraxe le PLUS GRAND ; la part latérale d'une console d'angle ; le bras m de la platine (la déduction du cordon que le moteur a prise : § 13). Main courante en cumul : le cisaillement qui gouverne (V_h ou V_v, τ) s'écrit, son taux y était sans lui ; à l'angle, η_f reprend « f_rés » | neuf, Q = 1 kN séparée : « V = 0,5 × 900/2/10³ + 1/2 = 0,5 kN » (la ligne vaut 0,725) → « V = max(… ; …) = 0,5 kN » ; f écrite 1,56 pour 1,22 mm. Aucun résultat ne change. Contrôle : 140 garde-corps tirés dans tout l'écran, plus de 4 000 lignes |
 | De mur à mur | la lisse basse n'est pas calculée (choix du bureau, § 9), mais elle porte alors de mur à mur comme la main courante : le message de l'écran et la conclusion de la note le disent (« lisse basse non calculée, elle porte de mur à mur ») | loggia de 3,60 m, main courante RHS 100x60x4 : 75 % sans un mot, quand la lisse basse RHS 50x25x2.5 est à 204 % en flèche (73,5 mm pour 36, recalcul à la main) → dite. Aucun taux ne change |
+
+### 12.2 · Ce qui reste au bureau
+
+1. **NBN B 03-004:2017, norme en main.** Les noms et les valeurs (Q_k,h1 = 1 kN, 0,5 kN en logement) viennent d'extraits
+   publics. Restent à lire : la charge verticale PONCTUELLE Q_k,v = 1 kN, que le module ne prend pas (à mi-portée de la main
+   courante du défaut : 0,225 kN·m sur l'axe fort, 26 %, sans effet sur le verdict), et les coefficients partiels propres
+   aux ancrages, aux montants et au remplissage (le module prend γ_Q = 1,5 partout).
+2. **Charge P par montant, main courante « Continue », tronçons inégaux.** La main courante reçoit q_h = P/s, s l'entraxe le
+   plus grand de tout le garde-corps ; un tronçon un peu plus court en recevrait P/L, plus que P/s : 3,5 % de moment en
+   moins au plus (deux travées de 0,97·s à côté de trois travées de s). Non changé.
+3. **L'ancien écran** (`modules/garde_corps.py`, la référence de parité) garde trois textes de l'ancienne règle : écarts
+   assumés, nommés avec leur raison dans `tests/test_garde_corps_ecran.py` § 10.
