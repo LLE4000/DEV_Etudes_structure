@@ -32,6 +32,7 @@ const VISIBLE = 0.85;        // (copie nommée : tests/outils_notes/juge_dessins
 const PETIT = 9;             // px : la plus petite taille d'un texte de dessin à l'écran
 const VOISIN = 0.5;          // deux textes à moins de cette fraction de leur taille sont VOISINS (photographiés à part)
 const CONTRASTE = 2;         // (rapport de luminance, WCAG) : au-dessous, la lettre se perd dans ce qu'elle recouvre
+const ECHELLE = 2;           // pixels d'une photo par px de l'écran
 const NOYE = 0.3;            // la part de l'encre d'un texte qui peut se perdre ainsi (un trait fin qui passe dessous)
 
 // ------------------------------------------------------------------------------------------ dans la page : les boîtes
@@ -144,8 +145,10 @@ function placer(ids) {
       const r = s.getBoundingClientRect();
       vu = inter(vu, r); coupe = inter(coupe, r);
     }
-    for (let e = svg[svg.length - 1].parentElement; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+    // (une boîte FIXE — la toile en plein écran — n'est coupée par aucune de celles qui la portent)
+    for (let e = svg[svg.length - 1].parentElement, fixe = false; e && !fixe && e !== document.body && e !== document.documentElement; e = e.parentElement) {
       const cs = getComputedStyle(e);
+      fixe = cs.position === 'fixed';
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
       const r = e.getBoundingClientRect();
       vu = inter(vu, r);
@@ -169,6 +172,8 @@ const STYLES = {
   O: (k, s) => `${STYLES.S(k, s)} [data-jd-s="${s}"], [data-jd-s="${s}"] svg, svg[data-jd-s="${s}"], *:has([data-jd-s="${s}"]) { overflow: visible !important; }`,
 };
 
+// ECHELLE pixels par px de l'écran, à tous les formats : la densité d'un écran d'aujourd'hui (2 à la tablette et au PC, 3 au téléphone), celle
+// que Playwright pose ne vaut que pour ses propres photos.
 // La photo se demande au navigateur lui-même (« Page.captureScreenshot », encodage rapide, fond transparent) : celle de Playwright
 // refait à chaque fois la mise en place de la page, et une vue en demande six à huit (mesuré le 24/12/2026 : 2,0 s par vue → 0,8 s).
 const SESSIONS = new WeakMap();
@@ -191,13 +196,13 @@ async function photo(pg, clip, style, repere) {
     return [v.pageLeft + (m ? m.e - x : 0), v.pageTop + (m ? m.f - y : 0)];
   }, [style, repere]);
   const { data } = await (await session(pg)).send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, captureBeyondViewport: false,
-    clip: { ...clip, x: clip.x + x, y: clip.y + y, scale: 1 } });
+    clip: { ...clip, x: clip.x + x, y: clip.y + y, scale: ECHELLE } });
   return data;
 }
 const rendre = (pg) => pg.evaluate(() => { const st = document.getElementById('jd-style'); if (st) st.remove(); });
 
 // ------------------------------------------------------------------------------------------ dans la page du juge : les pixels
-async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, CONTRASTE, ouvertes }) {
+async function compter({ photos, clip, textes, paires, COTE, DESSUS, CONTRASTE, ouvertes }) {
   const lire = async (b64) => {
     const bin = atob(b64), u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -299,7 +304,6 @@ async function lire(pg, juge, { racine = '', details = false, tout = false } = {
   const scenes = await pg.evaluate(relever, { racine, voisin: VOISIN }), photos_ = [];
   // (tous les textes relevés, encore là : le compte qu'on doit retrouver à la fin)
   const la = await pg.evaluate(() => document.querySelectorAll('[data-jd]').length), repere = la < scenes.reduce((s, x) => s + x.textes.length, 0) ? -1 : la;
-  const dpr = await pg.evaluate(() => devicePixelRatio);
   const out = [];
   for (const sc of scenes) {
     const par = new Map(sc.textes.map((x) => [x.id, x]));
@@ -342,7 +346,7 @@ async function lire(pg, juge, { racine = '', details = false, tout = false } = {
       for (const k of kso) photos.O[k] = await photo(pg, clip, STYLES.O(k, sc.s), repere);
       await rendre(pg);
       const pa = sc.paires.filter(([a, z]) => tous.some((x) => x.id === a) && tous.some((x) => x.id === z) && pairesReste.has(`${a}-${z}`));
-      const r = await juge.evaluate(compter, { photos, clip, dpr, COTE: COTE_A_COTE, DESSUS, CONTRASTE, ouvertes: ouverts, paires: pa,
+      const r = await juge.evaluate(compter, { photos, clip, COTE: COTE_A_COTE, DESSUS, CONTRASTE, ouvertes: ouverts, paires: pa,
         textes: tous.map((x) => ({ id: x.id, em: par.get(x.id).em, k: par.get(x.id).k, cases: x.cases, coupe: x.coupe })) });
       for (const x of r.textes) {
         if (!ids.has(x.id)) continue;
