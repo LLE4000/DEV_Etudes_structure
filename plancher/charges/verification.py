@@ -26,7 +26,7 @@ from . import ecriture as EC
 from . import repartiteurs as RP
 from . import resistances as RS
 from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
-                     Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD, POSES)
+                     Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD, POSES, TOLERANCE_LARGEUR)
 from .parametres import Parametres, DEFAUT
 
 OK, ATTENTION, NOK, INFO, NON_VERIFIE, REFUS = "ok", "attention", "nok", "info", "non_verifie", "refus"
@@ -605,6 +605,12 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
         if plancher.type == HOURDIS and (plancher.M_Rd <= 0.0 or plancher.V_Rd <= 0.0):
             raise Refus("Hourdis : résistances M_Rd et V_Rd du catalogue à renseigner (étape 1, fiche du fabricant) ; "
                         "aucune vérification n'est possible sans elles.")
+        if plancher.type == HOURDIS and plancher.fiche and abs(plancher.b_element - plancher.fiche["largeur"]) > TOLERANCE_LARGEUR:
+            # second audit (24/12/2026, BOIS-21) : les résistances de la fiche valent PAR ÉLÉMENT de SA largeur ; scier les hourdis en
+            # deux divisait la charge par deux et gardait la résistance entière (« conforme » à 58 % au lieu de 115 %)
+            b, f = EC.saisie(plancher.b_element, 2), plancher.fiche
+            raise Refus(f"Hourdis de {b} m : {' et '.join(f['valeurs'])} de « {f['nom']} » {'valent' if len(f['valeurs']) > 1 else 'vaut'} pour un "
+                        f"élément de {EC.saisie(f['largeur'], 2)} m ; à renseigner pour {b} m (fiche du fabricant).")
         if isinstance(plancher, Predalle) and not plancher.chape_durcie:
             # second audit (24/12/2026, BOIS-01) : avant le durcissement de la chape, seule la prédalle travaille ; un stock, ou
             # aucune charge, était jugé avec la résistance de la dalle FINIE (« conforme » à 42 %) — étude § 3.3 : « pas de calcul »

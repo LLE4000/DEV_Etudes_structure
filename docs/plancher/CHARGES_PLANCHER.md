@@ -673,3 +673,13 @@ SA valeur, que le calcul emploie ; si elle sort de 0,5 à 1,5 fois celle de son 
 la note (`etat.avis_E_enregistre` ; une valeur de calcul ou une classe voisine n'en reçoit pas ; « Autre » n'a pas de E à
 comparer ; E ne sert pas à un plateau). SP 265-6X, L 7,2 m : C24 150 × 300, 40 kN, 84 → 101 % ; azobé 150 × 200, 35 kN, 82 → 103 %.
 Sur 200 filières en bois à E laissé, dites conformes, 27 dépassaient 100 % avec le vrai E.
+
+**BOIS-21 · Les résistances d'une fiche ne se lisent que pour SA largeur d'élément (catalogue : valeurs par élément de
+1 200 mm).** Changer « largeur d'élément » divisait la charge de chaque hourdis et gardait la résistance entière. Aucun
+prorata n'est inventé : tant que M_Rd ou V_Rd EMPLOYÉS (avec chape si elle est admise) sont ceux de la fiche du type et que la
+largeur n'est pas la sienne, c'est un refus nommé (« M_Rd et V_Rd de « SP 200-6X · Ergon 2018 » valent pour un élément de 1,20 m ;
+à renseigner pour 0,60 m »), état « À compléter », sans taux. Saisir les valeurs de l'élément rétréci lève le refus. L'élément de
+1 196 mm et son module de 1 200 mm sont la même largeur (tolérance 5 mm, `modele.TOLERANCE_LARGEUR`) ; une fiche du fichier a la
+sienne aussi ; la fiche générique n'en a pas (`bibliotheque.selon_la_fiche`). L'inertie de la fiche, qui ne sert qu'à la raideur
+sous une filière, reste à ressaisir avec elles. SP 200-6X, L 7,2 m, 5 kN/m² en 16 × 0,60 m : « Conforme · 58 % » (115 % en
+8 × 1,20 m) → refus ; largeur publiée de 0,89 m, 15 kN : 93 % → refus.

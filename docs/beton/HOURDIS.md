@@ -111,7 +111,9 @@ streamlit). Il est expédié avec le moteur du site (le paquet de `construire.py
   53 types Ergon **groupés par profil** (« Ergon 2018 · SP 150 » … « Ergon 2018 · SPZ 500 »), puis les fiches du
   fichier. Choisir un type reprend ses valeurs : b = 1,2 m, h, g (poids avec joints), E = E_cm du C55/67, I = I_x,
   M_Rd, V_Rd (nature Rd), M_Rd avec chape, épaisseur exigée 50 mm, classe exigée C30/37 (f_ck 30 MPa), source page par
-  page. Les valeurs reprises restent modifiables ; revenir au type générique les efface.
+  page. Les valeurs reprises restent modifiables ; revenir au type générique les efface. Une autre **largeur d'élément** (un
+  hourdis rétréci, scié) demande ses propres M_Rd et V_Rd : avec ceux du catalogue, donnés pour 1 200 mm, le calcul est
+  refusé (24/12/2026).
 - **P-17 révisée le 11/11/2026** : les valeurs « avec chape » de M et de V sont admises **séparément**, à trois
   conditions — chape collaborante, f_ck(t) de la chape ≥ la classe exigée, épaisseur ≥ l'épaisseur exigée par le
   fabricant (`Chape.valeurs_avec_chape_admises(e_min)`, `motif_refus`). Le catalogue Ergon ne publie que M avec chape :

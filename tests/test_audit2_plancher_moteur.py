@@ -736,6 +736,85 @@ def b07_relation():
 essai("BOIS-07 · relation : la part de l'élément chargé décroît quand E croît, de toute la charge au tiers ; E du menu = la classe EN 338", b07_relation)
 
 
+# ------------------------------------------------------------------ BOIS-21 · la largeur d'un hourdis du catalogue
+print("\n=== BOIS-21 · les résistances d'une fiche valent pour SA largeur d'élément ===")
+
+
+def largeur(b, n):
+    return ((["plancher", "hourdis", "b_element"], b), (["plancher", "hourdis", "n_elements"], n))
+
+
+def b21_etats():
+    """SP 200-6X, L 7,2 m, 5 kN/m² : M_Ed = (1,35 × 2,78 + 1,5 × 5) × 1,2 × 7,2²/8 = 87,5 kN·m pour 76 : 115 %. Le même plancher de 9,60 m,
+    chaque hourdis scié en deux (16 × 0,60 m) : la charge d'un élément est divisée par deux, sa résistance aussi — 115 % encore, pas 58 %.
+    Largeur publiée de 0,89 m, 15 kN : au prorata 56,4 kN·m, 126 %. La fiche ne donne pas ces résistances : aucun taux."""
+    vus = {}
+    for nom, plus in (("0,60", largeur("0,6", "16") + ((["plancher", "q_presentes"], "5"),)),
+                      ("0,89", largeur("0,89", "8") + etancon("15", "3,6", "3,115") + ((["appuis", 0, "repartiteur"], "plateau:Tôle acier S235 · 600 × 600 × 20"),))):
+        e = note(*hourdis("7,2", "SP 200-6X"), *plus)
+        r = calc(e)
+        vus[nom] = (r["statut"], r["taux_max"], len(r["elements"]), ecran(e), "DONNÉES MANQUANTES" in pages(e)[0], r["message"])
+    entier = calc(note(*hourdis("7,2", "SP 200-6X"), (["plancher", "q_presentes"], "5")))["taux_max"]
+    return (all(v[:3] == ("refus", None, 0) and v[3] == (None, "À compléter") and v[4] for v in vus.values()) and pres(entier, 87.5 / 76, 1e-3)
+            and vus["0,60"][5] == "Hourdis de 0,60 m : M_Rd et V_Rd de « SP 200-6X · Ergon 2018 » valent pour un élément de 1,20 m ; à renseigner "
+                                  "pour 0,60 m (fiche du fabricant)."), (vus, entier)
+
+
+essai("BOIS-21 · SP 200-6X scié en deux (16 × 0,60 m, 5 kN/m²) : avant « Conforme · 58 % » au lieu de 115 → après aucun taux, un message ; "
+      "0,89 m sous 15 kN : 93 % → message", b21_etats)
+
+
+def b21_relation():
+    """La relation : n éléments de largeur b et 2n éléments de b/2 rendent le MÊME taux sous charge répartie, dès que les résistances
+    de la demi-largeur sont saisies (la moitié) ; et aucune largeur autre que celle de la fiche ne rend un taux avec ses résistances."""
+    ecarts = []
+    for type_, L, q, M_Rd, V_Rd in (("SP 200-6X", "7,2", "5", 76, 92), ("SP 265-6X", "8", "6", 106, 137), ("SP 320-6X", "9", "5", 132, 168)):
+        q_ = ((["plancher", "q_presentes"], q),)
+        moitie = ((["plancher", "hourdis", "M_Rd"], str(M_Rd / 2).replace(".", ",")), (["plancher", "hourdis", "V_Rd"], str(V_Rd / 2).replace(".", ",")))
+        a, b = calc(note(*hourdis(L, type_), *q_)), calc(note(*hourdis(L, type_), *q_, *largeur("0,6", "16"), *moitie))
+        if not pres(a["taux_max"], b["taux_max"], 1e-9):
+            ecarts.append((type_, a["taux_max"], b["taux_max"]))
+        for x in ("0,3", "0,52", "0,7", "1,08", "1,19", "1,21", "2,4"):
+            if calc(note(*hourdis(L, type_), *q_, *largeur(x, "4")))["statut"] != "refus":
+                ecarts.append((type_, x))
+    return not ecarts, ecarts
+
+
+essai("BOIS-21 · relation : le plancher scié en deux garde son taux quand les résistances de la demi-largeur sont saisies ; aucune autre largeur "
+      "ne rend un taux avec celles de la fiche", b21_relation)
+
+
+def b21_bornes():
+    """Ce qui n'est pas refusé : le module de 1 200 mm et l'élément de 1 196 mm (le même hourdis, joint compris) ; des valeurs saisies ;
+    la fiche générique. Ce qui l'est : une seule des deux valeurs gardée (elle est nommée) ; M_Rd « avec chape » quand c'est elle qui
+    sert ; une fiche du fichier, dont les valeurs ont aussi leur largeur."""
+    q5, SP = ((["plancher", "q_presentes"], "5"),), hourdis("7,2", "SP 200-6X")
+    M56, V68 = ((["plancher", "hourdis", "M_Rd"], "56"),), ((["plancher", "hourdis", "V_Rd"], "68"),)
+    chape = ((["plancher", "hourdis", "chape", "oui"], True), (["plancher", "hourdis", "chape", "epaisseur"], "0,05"),
+             (["plancher", "hourdis", "chape", "fck_t"], "30"))
+    libre = ((["plancher", "hourdis", "type_cat"], ET.TYPE_HOURDIS_GENERIQUE), (["plancher", "hourdis", "M_Rd"], "76"), (["plancher", "hourdis", "V_Rd"], "92"))
+    gardee = SP + ((["plancher", "hourdis", "M_Rd"], "80"), (["note", "nom_fiche_hourdis"], "Le mien"), (["note", "fiche_hourdis", "enregistrer"], "1"))
+    messages = {nom: calc(note(*s)).get("message") for nom, s in (
+        ("1,196", SP + q5 + largeur("1,196", "8")), ("saisies", SP + q5 + largeur("0,89", "8") + M56 + V68), ("libre", libre + q5 + largeur("0,6", "8")),
+        ("M seul", SP + q5 + largeur("0,89", "8") + M56), ("chape", SP + q5 + chape + largeur("0,89", "8") + M56 + V68),
+        ("fiche", gardee + largeur("0,6", "8")))}
+    return (not messages["1,196"] and not messages["saisies"] and not messages["libre"] and " : V_Rd de « SP 200-6X" in messages["M seul"]
+            and " : M_Rd de « SP 200-6X" in messages["chape"] and "M_Rd et V_Rd de « Le mien » valent" in messages["fiche"]), messages
+
+
+essai("BOIS-21 · bornes : 1,196 m, des valeurs saisies ou la fiche générique se calculent ; une valeur gardée, M_Rd avec chape, une fiche du "
+      "fichier sont refusées et nommées", b21_bornes)
+
+
+def b21_ecran():
+    e = note(*hourdis("7,2", "SP 200-6X"), *largeur("0,6", "16"))
+    h = nu(W.resultat(e)["resultat"])
+    return h.count("Où compléter") == 1 and "la largeur d'élément de la fiche, ou M Rd et V Rd du fabricant pour celle-ci" in h and "valent pour un élément" in h, h[:700]
+
+
+essai("BOIS-21 · l'écran dit la largeur que valent les résistances et où la changer, une fois", b21_ecran)
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])

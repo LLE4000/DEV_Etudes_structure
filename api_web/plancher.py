@@ -2203,7 +2203,9 @@ def _verdict(calc: Dict) -> str:
 
 
 OU_COMPLETER = [  # (morceau du message du moteur, où le site le règle) — les messages parlent des étapes de l'écran d'origine
-    ("M_Rd et V_Rd", "Section 2 « Hourdis » : choisir un type du catalogue, ou saisir M<sub>Rd</sub> et V<sub>Rd</sub> de la fiche du fabricant."),
+    ("résistances M_Rd et V_Rd du catalogue", "Section 2 « Hourdis » : choisir un type du catalogue, ou saisir M<sub>Rd</sub> et V<sub>Rd</sub> de "
+                                              "la fiche du fabricant."),
+    ("pour un élément de", "Section 2 « Hourdis » : la largeur d'élément de la fiche, ou M<sub>Rd</sub> et V<sub>Rd</sub> du fabricant pour celle-ci."),
     ("charge par appui non renseignée", "Section 3 « Charges » : la charge de chaque appui de l'engin (tableau de stabilité du constructeur)."),
     ("Prédalle sans chape durcie", "Section 2 « Prédalle » : cocher « Chape durcie » une fois la chape durcie."),
     ("hors du plancher", "Section 3 « Charges » : la position x, y de la charge, ou section 1 la portée ; un plateau décalé (Δx, Δy) "

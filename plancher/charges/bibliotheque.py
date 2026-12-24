@@ -22,7 +22,8 @@ from acier import materiaux as MA
 from acier.formats import F
 from beton.hourdis import catalogue as KH
 from bois.poutre import donnees as BD
-from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, Chape, RD, EN_TRAVERS
+from . import resistances as RS
+from .modele import AppuiGabarit, Gabarit, Plateau, Filiere, Hourdis, Chape, RD, EN_TRAVERS, TOLERANCE_LARGEUR
 
 _ICI = os.path.dirname(os.path.abspath(__file__))
 _RACINE = os.path.dirname(os.path.dirname(_ICI))
@@ -111,19 +112,27 @@ def hourdis_depuis(d: Dict, **surcharges) -> Hourdis:
         "I": d.get("I"), "M_Rd": d.get("M_Rd", 0.0), "V_Rd": d.get("V_Rd", 0.0), "nature": d.get("nature", RD),
         "M_Rd_chape": d.get("M_Rd_chape"), "V_Rd_chape": d.get("V_Rd_chape"), "e_chape": d.get("e_chape"),
         "M_cr": d.get("M_cr"),
-        "p_loc_adm": d.get("p_loc_adm"), "source": d.get("source", ""), "nom": d["nom"], "ames": ames_hourdis(d),
+        "p_loc_adm": d.get("p_loc_adm"), "source": d.get("source", ""), "nom": d["nom"],
     }
     champs.update(surcharges)
-    return Hourdis(**champs)
+    return selon_la_fiche(Hourdis(**champs), d)
 
 
-def ames_hourdis(fiche: Optional[Dict], h: Optional[Dict] = None) -> Optional[Dict[str, float]]:
-    """Les âmes à l'axe neutre d'un type de catalogue (``beton.hourdis.catalogue.ames``) ; ``h`` : les cotes saisies, qui
-    doivent rester celles de la fiche (hauteur, largeur) — une autre section n'a pas ces âmes. None pour une fiche libre ou
-    générique : elle ne les donne pas."""
-    if not fiche or not fiche.get("catalogue") or (h and any(abs(float(h[k]) - fiche[k]) > 1e-9 for k in ("h", "b_element"))):
-        return None
-    return KH.ames(fiche["catalogue"], fiche["profil"])
+def selon_la_fiche(h: Hourdis, fiche: Optional[Dict]) -> Hourdis:
+    """Le hourdis, avec ce que la fiche de son type sait de lui et que ses champs ne disent pas (24/12/2026) :
+
+    - ``ames`` : les âmes à l'axe neutre d'un type de catalogue (``beton.hourdis.catalogue.ames``), tant que la hauteur et la
+      largeur sont celles de la fiche — une autre section, une fiche libre ou générique : None (BOIS-08) ;
+    - ``fiche`` : les résistances EMPLOYÉES (avec chape si elle est admise) qui sont encore celles de la fiche, et la largeur
+      d'élément pour laquelle elle les donne — le moteur refuse de les lire pour une autre (BOIS-21)."""
+    if not fiche or not fiche.get("b_element"):
+        return h
+    if fiche.get("catalogue") and abs(h.h - fiche["h"]) < 1e-9 and abs(h.b_element - fiche["b_element"]) <= TOLERANCE_LARGEUR:
+        h.ames = KH.ames(fiche["catalogue"], fiche["profil"])
+    employees = {"M_Rd": "M_Rd_chape" if RS.valeurs_avec_chape(h)[0] else "M_Rd", "V_Rd": "V_Rd_chape" if RS.valeurs_avec_chape(h)[1] else "V_Rd"}
+    valeurs = [nom for nom, k in employees.items() if fiche.get(k) and getattr(h, k) == fiche[k]]
+    h.fiche = {"nom": fiche["nom"], "largeur": float(fiche["b_element"]), "valeurs": valeurs} if valeurs else None
+    return h
 
 
 # ---------------------------------------------------------------- plateaux

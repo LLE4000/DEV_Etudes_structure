@@ -24,6 +24,7 @@ POSES, CLAVETES, CHAPES = "poses", "clavetes", "chapes"
 RD, SERVICE = "Rd", "service"          # nature d'une valeur de catalogue (P-1)
 EN_TRAVERS, DANS_LE_SENS = "y", "x"    # orientation d'une filière : en travers de la portée, ou dans son sens
 RAIDEUR_INFINIE = 1.0e12               # kN/m : ressort posé sur un appui
+TOLERANCE_LARGEUR = 0.005              # m : un élément de 1 196 mm et son module de 1 200 mm (joint compris) sont la même largeur
 
 
 # ---------------------------------------------------------------- plancher
@@ -177,6 +178,7 @@ class Hourdis(Plancher):
     parts_annexe_C: Optional[Dict[int, float]] = None
     source: str = ""
     ames: Optional[Dict[str, float]] = None   # m, à l'axe neutre : b, b_w (âme extrême), somme (None : inconnues) — torsion
+    fiche: Optional[Dict] = None     # les résistances EMPLOYÉES qui sont celles de la fiche du type (« valeurs »), et la « largeur » (m) qu'elles valent
 
     @property
     def type(self):

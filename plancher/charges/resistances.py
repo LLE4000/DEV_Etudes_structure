@@ -122,6 +122,12 @@ def resistance_dalle(dalle: DalleBA) -> Dict:
 
 
 # ---------------------------------------------------------------- hourdis
+def valeurs_avec_chape(h: Hourdis) -> Tuple[bool, bool]:
+    """(M, V) : la résistance retenue est-elle celle « avec chape » (P-17) ? Chacune séparément : admise par la chape, et publiée."""
+    admises = bool(h.chape and h.chape.valeurs_avec_chape_admises(h.e_chape))
+    return admises and h.M_Rd_chape is not None, admises and h.V_Rd_chape is not None
+
+
 def resistance_hourdis(h: Hourdis, gamma_G: float = 1.35, gamma_Q: float = 1.5) -> Dict:
     """Résistances PAR ÉLÉMENT et coefficients à appliquer aux efforts :
     - nature Rd : M_adm = M_Rd, V_adm = V_Rd, efforts à l'ELU — γG sur les
@@ -135,8 +141,7 @@ def resistance_hourdis(h: Hourdis, gamma_G: float = 1.35, gamma_Q: float = 1.5) 
       fabricant ne publie pas (V_Rd,c chez Ergon) reste la valeur nue, la
       plus faible (prudent)."""
     admises = bool(h.chape and h.chape.valeurs_avec_chape_admises(h.e_chape))
-    M_chape = admises and h.M_Rd_chape is not None
-    V_chape = admises and h.V_Rd_chape is not None
+    M_chape, V_chape = valeurs_avec_chape(h)
     avec_chape = M_chape or V_chape
     M_Rd = h.M_Rd_chape if M_chape else h.M_Rd
     V_Rd = h.V_Rd_chape if V_chape else h.V_Rd
