@@ -88,8 +88,8 @@ def _aller(d, chemin: Sequence):
     return d, (int(k) if isinstance(d, list) else k)
 
 
-# les champs ENTIERS ; les autres nombres sont des réels
-ENTIERS = {("remplissage", "n_lisses"), ("fixation", "ancrage", "n_par_rangee"), ("fixation", "soudure", "troncons", "n")}
+# les champs ENTIERS (la table du moteur, qui refuse une décimale en les nommant) ; les autres nombres sont des réels
+ENTIERS = frozenset(ET.ENTIERS_BORNES)
 # le plus petit entraxe saisi qu'on accepte (mm) : en dessous, c'est une virgule décimale ou des mètres (GC-11)
 ENTRAXE_MIN = 100.0
 # les champs qu'on peut VIDER : le moteur prend leur valeur par défaut et le dit (la hauteur : 1 100 mm)
@@ -174,7 +174,7 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
         x = C.lire_nombre(valeur)
         if x is None:
             return f"Nombre illisible : « {valeur} »"
-        x = int(round(x)) if tuple(chemin) in ENTIERS else x
+        x = int(x) if tuple(chemin) in ENTIERS and x == int(x) else x
         # (audit du 28/11/2026, GC-E07, GC-E13, GC-E14) une valeur hors de son domaine est refusée par son nom, l'état intact —
         # la règle du MOTEUR (etat.controle_saisie), la même qu'au calcul d'un fichier
         refus = ET.controle_saisie(cas, chemin, x)

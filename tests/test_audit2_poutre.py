@@ -29,10 +29,17 @@ BETO-11 · « Ajouter une poutre » reprend les options de la poutre ouverte (do
     30 × 50, 3Ø16 (603,2), M 78 : d = 43, 604,7 → 100,2 % ; 30 × 40, 3Ø16, M 60 : d = 33, 606,1 → 100,5 % ;
     γ_s 1,6, jeu 1,5, arrondi 1, 30 × 60, 4Ø20, M 175 : f_yd = 312,5, d = 53, 1 174,0 mm² → 93,4 % (avant V2 : 86,0 %).
 
+BETO-06 · un champ ENTIER refuse une décimale, en nommant le champ (« 2,5 » barres en devenaient 2, sans un mot) ; et la largeur
+  part telle quelle à la bibliothèque des enrobages. À la main (EN 1992-1-2, tableau 5.5, poutre sur appuis simples, R 90 : b/a =
+  150/55, 200/45, 300/40, 400/35), 2Ø16 sous un étrier Ø10, Δc_dev = 10 mm, c = a − 8 − 10 + 10 :
+    b = 19,95 cm = 199,5 mm < 200 → a = 55 → 47 mm (avant : 200 mm transmis, a = 45, 37 mm) ;
+    b = 29,96 cm = 299,6 mm < 300 → a = 45 → 37 mm (avant : 300, a = 40, 32 mm).
+
     /usr/bin/python3.12 tests/test_audit2_poutre.py
 """
 import copy
 import html
+import importlib
 import json
 import math
 import os
@@ -44,6 +51,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
 
 from api_web import commun as C  # noqa: E402
+from api_web import garde_corps as GC  # noqa: E402
 from api_web import poutre as PO  # noqa: E402
 from api_web import routeur as RT  # noqa: E402
 from api_web import taux as TX  # noqa: E402
@@ -310,6 +318,93 @@ PO.gerer_elements(e11, "ajouter")
 saisie((["taux", "majoration"], "20"), (["jeu_premier_lit"], "0"), etat=e11)
 chk("BETO-11 · les options de la poutre ajoutée sont les siennes : les changer ne touche pas la première",
     [(p["taux"]["majoration"], p["jeu_premier_lit"]) for p in e11["poutres"]] == [(15, 2), (20, 0)], [(p["taux"], p["jeu_premier_lit"]) for p in e11["poutres"]])
+
+
+# ====================================================================== BETO-06
+print("\n=== BETO-06 · un champ entier refuse une décimale ; la largeur part telle quelle à la bibliothèque ===")
+SAISIES6 = ((S + ["inf", 0, "n"], "2,5", "Section A · lit 1 inférieur · nombre de barres"), (S + ["sup", 0, "n"], "3,4", "Section A · lit 1 supérieur · nombre de barres"),
+            (S + ["laterales", "n"], "1,4", "Section A · latérales · nombre de barres"), (S + ["laterales", "d"], "11,7", "Section A · latérales · Ø"),
+            (S + ["laterales", "d"], "10,4", "Section A · latérales · Ø"), (S + ["inf", 0, "d"], "15,6", "Section A · lit 1 inférieur · Ø"),
+            (S + ["etriers", 0, "d"], "9,4", "Section A · ligne d'étriers C1 · Ø"), (S + ["etriers", 0, "de"], "1,6", "Section A · ligne d'étriers C1 · première barre entourée"),
+            (["fyk"], "499,6", "Acier"), (["peau_d"], "9,6", "Ø des latérales automatiques"))
+faux6 = []
+for chemin, valeur, champ in SAISIES6:
+    e6 = PO.nouvel_etat()
+    avant = copy.deepcopy(e6)
+    m6 = PO.modifier(e6, chemin, valeur)
+    if m6 != f"Saisie refusée : {champ} : entier attendu (reçu {valeur})" or e6 != avant:
+        faux6.append((chemin, valeur, m6))
+chk(f"BETO-06 · poutre : {len(SAISIES6)} saisies décimales dans un champ entier (2,5 barres, 1,4 latérale, Ø 15,6…), chacune refusée en nommant le champ, "
+    "l'état intact (avant : arrondies sans un mot)", not faux6, faux6[:3])
+e6 = saisie((S + ["inf", 0, "n"], "3,0"), (S + ["sup", 0, "n"], 4), (S + ["laterales", "n"], " 2 "), (S + ["laterales", "d"], "12"), (["fyk"], "400"))
+s6 = e6["poutres"][0]["sections"][0]
+chk("BETO-06 · … un entier passe, écrit « 3 », « 3,0 » ou « 2 » entre deux espaces, et se garde en entier",
+    [(x, type(x)) for x in (s6["inf"][0]["n"], s6["sup"][0]["n"], s6["laterales"]["n"], s6["laterales"]["d"], e6["poutres"][0]["fyk"])]
+    == [(x, int) for x in (3, 4, 2, 12, 400)], (s6["inf"], s6["laterales"]))
+gc6 = []
+for chemin, valeur, dit in ((["fixation", "ancrage", "n_par_rangee"], "2,4", "le nombre d'ancrages par rangée n = 2,4"),
+                            (["fixation", "ancrage", "n_par_rangee"], "1,6", "le nombre d'ancrages par rangée n = 1,6"),
+                            (["remplissage", "n_lisses"], "2,5", "le nombre de lisses n = 2,5"),
+                            (["fixation", "soudure", "troncons", "n"], "1,5", "le nombre de tronçons des cordons n = 1,5")):
+    e6 = GC.nouvel_etat()
+    avant = copy.deepcopy(e6)
+    m6 = GC.modifier(e6, chemin, valeur)
+    if m6 != f"Refus : {dit} — un nombre entier est attendu" or e6 != avant:
+        gc6.append((chemin, valeur, m6))
+    if GC.modifier(e6, chemin, "3") is not None or e6 == avant:
+        gc6.append((chemin, "3"))
+chk("BETO-06 · garde-corps : les ancrages par rangée, les lisses et les tronçons de cordon refusent une décimale, l'état intact ; « 3 » passe", not gc6, gc6[:2])
+
+
+def champs_entiers(donnees):
+    """{chemin : la valeur affichée} des champs ENTIERS d'un écran."""
+    out = {}
+    for x in re.findall(r"<input\b[^>]*>", donnees):
+        if 'data-sorte="entier"' in x:
+            out[re.search(r'data-chemin="([^"]+)"', x).group(1)] = html.unescape(re.search(r' value="([^"]*)"', x).group(1))
+    return out
+
+
+ECRANS6 = (("poutre", ((["taux", "actif"], True), (S + ["inf", "+"], 1))), ("dalle", ()), ("dalle", ((["type"], "predalle"), (S + ["nappes", "inf", "mode"], "barres"))),
+           ("taux", ()), ("armatures", ()), ("age", ()), ("enrobage", ()), ("donnees_beton", ()), ("garde_corps", ()), ("garde_corps", ((["remplissage", "type"], "lisses"),)))
+muets6, vus6 = [], {}
+for module, saisies in ECRANS6:
+    mod = importlib.import_module(f"api_web.{module}")
+    depart = mod.nouvel_etat()
+    for chemin, valeur in saisies:
+        assert mod.modifier(depart, chemin, valeur) is None, (module, chemin, valeur)
+    entiers = champs_entiers(mod.resultat(copy.deepcopy(depart))["donnees"])
+    vus6[module] = vus6.get(module, 0) + len(entiers)
+    for chemin, affiche in entiers.items():
+        e6 = copy.deepcopy(depart)
+        n = C.lire_nombre(affiche)
+        m6 = mod.modifier(e6, chemin.split("/"), f"{int(n if n is not None else 3)},4")
+        if not m6 or e6 != depart:
+            muets6.append((module, chemin, m6))
+chk(f"BETO-06 · chaque champ entier des écrans du béton armé et du garde-corps ({sum(vus6.values())} : {', '.join(f'{k} {v}' for k, v in vus6.items() if v)}) refuse une "
+    "décimale avec un message, l'état intact", not muets6 and vus6["poutre"] >= 4 and vus6["garde_corps"] >= 2, (muets6[:3], vus6))
+
+
+def enrobages(b):
+    """(la largeur reçue, c_nom) : la bibliothèque ouverte depuis une poutre de ``b`` cm (tel que tapé), R 90, puis seule, à la même largeur."""
+    e = saisie((["b"], b), (["h"], "60"))
+    x = req(module="poutre", action="bibliotheque", etat=e, rubrique="enrobages", params={"feu": "R90", "exposition": "XC1"})
+    y = req(action="consulter", bibliotheque="beton", rubrique="enrobages",
+            params={"onglet": "calcul", "element": "poutre", "classe": "C30/37", "exposition": "XC1", "feu": "R90", "phi": 16, "phi_etrier": 10, "b": float(b.replace(",", ".")) * 10})
+    return x["params"]["b"], x["fiche"]["valeur"], y["fiche"]["valeur"]
+
+
+vus6b = [enrobages(b) for b in ("19,95", "29,96", "20", "30")]
+chk("BETO-06 · la bibliothèque ouverte depuis la poutre, R 90 : b = 19,95 cm → 199,5 mm, c = 47 mm ; 29,96 → 299,6 mm, 37 (avant : 200 et 37, 300 et 32) ; 20 et "
+    "30 cm : 37 et 32, inchangés", vus6b == [(199.5, 47, 47), (299.6, 37, 37), (200, 37, 37), (300, 32, 32)], vus6b)
+rnd = random.Random(606)
+faux6b = []
+for _ in range(60):
+    b = f"{rnd.choice((15, 20, 30, 40)) + rnd.choice((-0.5, -0.05, -0.04, -0.01, 0, 0.01, 0.05, 0.5)):.2f}".replace(".", ",")
+    recu, depuis, seule = enrobages(b)
+    if not proche(recu, float(b.replace(",", ".")) * 10) or depuis != seule:
+        faux6b.append((b, recu, depuis, seule))
+chk("BETO-06 · … et 60 largeurs autour des seuils du tableau (15, 20, 30, 40 cm) : la même réponse que la bibliothèque seule à la largeur tapée", not faux6b, faux6b[:3])
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

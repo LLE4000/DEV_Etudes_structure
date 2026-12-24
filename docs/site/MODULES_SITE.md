@@ -157,6 +157,12 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   `acier.formats.nb` (appelé, jamais modifié), la copie nommée de `C._nb` (sans le signe « − », tests/test_api_web_assemblages.py
   § 14) ; la copie des mètres du choix de profilé (`acier/barre/longueurs.metres`, ci-dessus) pose son signe par
   `acier.ecriture.signe`.
+- **Un champ ENTIER refuse une décimale** (audit du 23/12/2026, BETO-06) : la page (`valeurSaisie` de `js/commun.js`,
+  `data-sorte="entier"` : « Valeur refusée : « 2,5 » — un nombre entier est attendu »), pour tous les modules et aux trois
+  formats ; et l'écran du module, qui ne l'arrondit plus (poutre : barres et latérales ; garde-corps : ancrages par rangée,
+  lisses, tronçons) mais laisse son moteur la refuser en nommant le champ, l'état intact. « 2,5 » barres en devenaient 2
+  sans un mot. Contrôles : `tests/test_site_js.py` § 5 quater bis, `tests/test_audit2_poutre.py` (chaque champ entier des
+  écrans du béton armé et du garde-corps).
 - **Le signe moins s'écrit « − »** (U+2212 ; lot DH, étape 4, T2 ; décision du bureau du 19/12/2026), jamais le trait
   d'union, jamais « −0 » : `C.fr`, `C.nb`, `C.saisie`, `C.metres` (et, dans le moteur, `acier.ecriture.saisie`,
   `longueurs.metres`, `affichage.signe` des soudures, qui appelle `acier.ecriture.signe`). Un CHAMP n'en reçoit jamais :

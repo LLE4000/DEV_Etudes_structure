@@ -459,3 +459,12 @@ plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).
   Effet : étrier Ø8 tous les 15 cm, 40 × 60, c 2,5 cm, M = 220 kN·m : 3Ø25 → 5Ø20 ; 30 × 80, c 2,5, M = 294 : 3Ø25 → 5Ø20 ;
   40 × 60, c 3, M = 258 : 2Ø32 → 6Ø20. Aucun taux ne change. Contrôle : `tests/test_audit2_poutre.py` (l'étoile refaite à
   la main sur 400 poutres), `tests/test_api_web_poutre.py`.
+- **BETO-06 — un champ entier refuse une décimale, et la largeur part telle quelle à la bibliothèque** (corrigé le
+  24/12/2026). L'écran arrondissait avant le moteur : « 2,5 » barres en devenaient 2, « 1,4 » latérale une, sans un mot.
+  Il ne l'arrondit plus, et le moteur la refuse en nommant le champ (« Section A · lit 1 inférieur · nombre de barres :
+  entier attendu (reçu 2,5) »), l'état intact ; la page la refuse avant (`docs/site/MODULES_SITE.md`). La largeur
+  transmise à la bibliothèque des enrobages était arrondie au millimètre, du côté non sûr près d'un seuil du feu
+  (EN 1992-1-2, tableau 5.5) : b = 19,95 cm, R 90 : 200 mm transmis, c = 37 mm ; désormais 199,5 mm, 47 mm. 29,96 cm :
+  32 → 37 mm. Contrôle : `tests/test_audit2_poutre.py`.
+- **BETO-11 — « Ajouter une poutre » reprend les options de la poutre ouverte** : `docs/site/MODELES_DIMENSIONNEMENT.md`
+  § 7.

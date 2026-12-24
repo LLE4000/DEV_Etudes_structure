@@ -183,6 +183,12 @@ ARRONDIS_TXT = C.ARRONDIS_TXT        # (commun : une source pour la poutre et le
 TEXTES = {"nom", "beton", "type", "rep"}
 
 
+def _entier(x: float):
+    """Le nombre d'un champ ENTIER : entier, il part en entier ; avec une décimale, tel quel — le moteur le refuse en nommant
+    le champ (audit du 23/12/2026, BETO-06 : « 2,5 » barres en devenaient 2, « 1,4 » latérale une, sans un mot)."""
+    return int(x) if x == int(x) else x
+
+
 def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
     """Écrit une saisie dans la poutre ouverte. ``chemin`` : les clés (« sections », 0, « M_inf ») ; les boutons
     d'ajout, de copie et de retrait passent par le même chemin, terminé par « + » (ajouter ; pour les cadres, la valeur
@@ -263,10 +269,10 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             if x is None and k != "n":
                 return f"Nombre illisible : « {valeur} »"
             # le Ø affiché sans Ø imposé est celui des latérales automatiques (Options) : le réécrire ne l'impose pas
-            if x is None or (k == "d" and "d" not in lat and int(round(x)) == int(p.get("peau_d") or EN.DEFAUTS_DETAIL["peau_d"])):
+            if x is None or (k == "d" and "d" not in lat and x == int(p.get("peau_d") or EN.DEFAUTS_DETAIL["peau_d"])):
                 lat.pop(k, None)
             else:
-                lat[k] = int(round(x))
+                lat[k] = _entier(x)
             if lat:
                 s["laterales"] = lat
             else:
@@ -285,12 +291,12 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
                 elif x is None:
                     d.pop(k, None)                  # une clé du détail : absente = automatique
                 else:
-                    d[k] = int(round(x)) if k in ENTIERS else x
+                    d[k] = _entier(x) if k in ENTIERS else x
             else:
                 x = C.lire_nombre(valeur)
                 if x is None:
                     return f"Nombre illisible : « {valeur} »"
-                d[k] = int(round(x)) if k in ENTIERS else x
+                d[k] = _entier(x) if k in ENTIERS else x
         ramenes = _cadres_sur_barres(p)
         etat["poutres"][etat["actif"]] = _noms_uniques(EN.normaliser(p))
     except ValueError as e:
@@ -1579,8 +1585,9 @@ def _couples(etat: Dict, p: Dict) -> List:
 
 def bibliotheque_prefill(etat: Dict) -> Dict:
     """Le panneau « Bibliothèque » d'une note de poutres ouvre la bibliothèque béton armé sur les ENROBAGES, préremplie
-    avec ce que la poutre ouverte sait : l'élément, le béton, la largeur, et les barres de ses sections (``_couples`` :
-    la rubrique montre celle qui gouverne) ; les ancrages, les bétons, les aciers et les sections reçoivent aussi leurs
+    avec ce que la poutre ouverte sait : l'élément, le béton, la largeur (telle quelle, en mm : 19,95 cm arrondis à 200 mm
+    passaient un seuil du feu — audit du 23/12/2026, BETO-06), et les barres de ses sections (``_couples`` : la rubrique
+    montre celle qui gouverne) ; les ancrages, les bétons, les aciers et les sections reçoivent aussi leurs
     paramètres. L'écran peut tout changer ensuite (ses paramètres priment, api_web/routeur.bibliotheque) ; rien n'est
     écrit dans la poutre."""
     p = _poutre(etat)
@@ -1589,7 +1596,7 @@ def bibliotheque_prefill(etat: Dict) -> Dict:
     d, e, _ = couples[0]
     return {"bibliotheque": "beton", "rubrique": "enrobages",
             "params": {"enrobages": {"element": "poutre", "classe": p["beton"], "phi": d, "phi_etrier": e, "couples": couples, "couple": f"{d}/{e}",
-                                     "b": int(round(p["b"] * 10))},
+                                     "b": _entier(round(p["b"] * 10, 3))},
                        "ancrages": {"classe": p["beton"], "fyk": p["fyk"], "phi": phi},
                        "betons": {"classe": p["beton"]}, "aciers": {"nuance": f"B{p['fyk']}B"}, "sections": {"d": phi}}}
 
