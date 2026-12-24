@@ -567,8 +567,10 @@ def compute(u0=None, materiau=None):
        "EN 1993-1-8 §6.2.4 (Tableau 6.2, méthode 2) ; Σleff : Tableau 6.4 appliqué à la platine (interprétation)",
        "EC + COMP" if R.tying else "EC + INT", NT > 0,
        "FT,Rd = min(FT,1 ; FT,2 ; FT,3) ; FT,1 = (8n − 2ew)·Mpl,1/(2mn − ew(m + n)) ; "
-       "FT,2 = (2·Mpl,2 + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd ; Mpl = 0,25·Σleff·tp²·f/γ",
-       "m = " + F(R.m_T, 1) + " mm ; n = " + F(R.nT, 1) + " mm ; ew = " + F(R.ew_T, 2) + " mm ; Σleff = "
+       "FT,2 = (2·Mpl,2 + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd ; Mpl = 0,25·Σleff·tp²·f/γ ; "
+       "n = min(e2 ; " + ("e ; 1,25·m), e : pince au bout de l'aile du poteau" if R.aile else "1,25·m)"),
+       "m = " + F(R.m_T, 1) + " mm ; e2 = " + F(R.e_2, 1) + " mm" + (" ; e = " + F(R.e_P, 1) + " mm" if R.aile else "")
+       + " ; n = " + F(R.nT, 1) + " mm ; ew = " + F(R.ew_T, 2) + " mm ; Σleff = "
        + F(R.leff_T, 0) + " mm" + ((" (plafonds e1A, p1A du guide : " + ES.selon(R.leff_sci, R.h_p, 0) + " mm)") if R.tying else "")
        + " ; FT,1 = " + F(R.FT1, 1) + " ; FT,2 = " + F(R.FT2, 1) + " ; FT,3 = " + F(R.FT3, 1) + " kN", 1)
     ck("pp", "Platine d'about", "Poinçonnement sous la tête ou l'écrou (traction)" + ty, dv(NT, R.n_b),
@@ -693,7 +695,7 @@ def troncon_platine(R, f, gamma, Ft):
     Tableau 6.2 ; la résistance porte les DEUX côtés).
 
     - m = (p3 − tw)/2 − 0,8·a·√2 (Figure 6.2, âme soudée) ; e = e2 ;
-      n = min(e2 ; 1,25·m) ; ew = dw/4 ;
+      n = min(e2 ; e de l'aile du poteau ; 1,25·m) ; ew = dw/4 ;
     - Σleff : platine à bords libres en haut et en bas
       (``mecanique.leff_platine_bords_libres``) — pour les détails courants
       Σleff = hp, la valeur du guide (MSB P5 §2.3) ;
@@ -701,7 +703,10 @@ def troncon_platine(R, f, gamma, Ft):
       d'un boulon (γM2 à l'ELU, γMu en tying)."""
     m = mx((R.p_3 - R.tw_S) / 2 - 0.8 * R.a_w * math.sqrt(2), 1e-6)
     e = R.e_2
-    n = mx(1e-6, mn(e, 1.25 * m))
+    # n = emin borné à 1,25·m, et emin est la plus petite pince des DEUX pièces serrées (Figure 6.8) : celle de la platine
+    # et, sur l'aile du poteau, celle de cette aile — une platine plus large que l'aile n'a plus d'appui au-delà de son
+    # bord (correction du 24/12/2026, audit : l'aile du poteau était oubliée ici ; ``troncon_aile_poteau`` prend les deux)
+    n = mx(1e-6, mn(e, R.e_P if R.aile else INF, 1.25 * m))
     ew = R.d_w / 4
     l1, l2 = MEC.leff_platine_bords_libres(R.n_1, R.p_1, R.e_1, R.e1bot, m, e)
     # CHAÎNAGE : les deux guides plafonnent les longueurs efficaces (e1A, p1A — SCI P358 Check 11, MSB P5 §2.3.1) ; on

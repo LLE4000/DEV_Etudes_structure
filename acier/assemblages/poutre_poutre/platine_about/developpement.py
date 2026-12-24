@@ -43,7 +43,8 @@ class Porteur:
     quoi » : « l'âme porteuse »), ``piece`` (en tête de la ligne « où / quoi » de ses chapitres : « âme de la poutre
     principale ») et ``bord`` (ce qui borde ses boulons : « sans bord libre »), la pression diamétrale d'un boulon sur
     lui (``bearing`` : ses lignes, la dernière est « Fb,P,Rd » ; ``fb`` : sa valeur), le symbole et l'épaisseur que le
-    poinçonnement lit (``t``), les longueurs cisaillées de son âme (``longueurs`` : jusqu'à et, eb)."""
+    poinçonnement lit (``t``), les longueurs cisaillées de son âme (``longueurs`` : jusqu'à et, eb), sa pince quand il a
+    un bord libre à côté des boulons (``pince`` : (symbole, valeur) — le bout d'aile d'un poteau —, ou None)."""
     nom: Callable
     piece: Callable
     bord: Callable
@@ -51,6 +52,7 @@ class Porteur:
     fb: Callable
     t: Callable
     longueurs: Callable
+    pince: Callable = lambda R: None
 
 
 # --- utilitaires ------------------------------------------------------------------------------------------------------
@@ -346,16 +348,19 @@ def ft_boulons(R):
     return lignes, ("ΣFt,Rd", sft)
 
 
-def _ptT(R, c):
+def _ptT(R, c, P):
     u = R.u
     ty = R.tying
     f = ("fu", R.fu_L) if ty else ("fy", R.fy_L)
     g = ("γMu", u.g_Mu) if ty else ("γM0", u.g_M0)
     m, n, e = R.m_T, R.nT, R.e_2
     lignes = [bras("m", "(p3 - tw)/2 - 0.8*a*sqrt(2)", dict(p3=("p3", R.p_3), tw=("tw", R.tw_S), a=("a", R.a_w)), m),
-              bras("n", "min(e2, 1.25*m)", dict(e2=("e2", e), m=("m", m)), n),
+              bras("n", "min(e2, e, 1.25*m)" if eP else "min(e2, 1.25*m)", vn, n),
               Sub("ew", "dw/4", dict(dw=("dw", R.d_w)), R.ew_T, "mm")]
     if m <= BORNE:
+    vn, eP = dict(e2=("e2", e), m=("m", m)), P.pince(R)      # emin : la plus petite pince des DEUX pièces (Figure 6.8)
+    if eP:
+        vn["e"] = eP
         lignes += [bras_nul(m), valeur("Σleff,1", R.leff_T, "mm"), valeur("Σleff,2", R.leff2_T, "mm")]
     else:
         mec, c1, vals, c2 = leff_platine(R, m, e)
@@ -540,7 +545,8 @@ def developpements(P, g_pp):
     chaînage, (symbole, valeur) — en chaînage, γMu."""
     def pp(R, c):
         return _pp(R, c, P, ("γMu", R.u.g_Mu) if R.tying else g_pp(R))
-    return dict(bg=lambda R, c: _bg(R, c, P), gl=_gl, bvt=_bvt, pcg=_pcg, pcn=_pcn, pcb=_pcb, pip=_pip, ptT=_ptT, pp=pp,
+    return dict(bg=lambda R, c: _bg(R, c, P), gl=_gl, bvt=_bvt, pcg=_pcg, pcn=_pcn, pcb=_pcb, pip=_pip,
+                ptT=lambda R, c: _ptT(R, c, P), pp=pp,
                 vwS=_vwS, vgS=_vgS, mN=_mN, stN=_stN, stD=_stD, tnS=_tnS, pdP=lambda R, c: _pdP(R, c, P),
                 vlP=lambda R, c: _vlP(R, c, P), vnP=lambda R, c: _vnP(R, c, P), w=_w, wT=_wT, wa=_wa)
 

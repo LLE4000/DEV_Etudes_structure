@@ -95,6 +95,9 @@ def _tsA(R, c):
         autres = {"Mpl": Sub("Mpl", "0.25*leff*tc**2*f/g/1e6", dict(leff=("Σleff", R.leff_T), tc=("tc", R.t_C), f=f, g=g),
                              R.Mpl_T, "kNm"),
                   "ΣFt,Rd": Sub("ΣFt,Rd", "2*n1*FtRd", dict(n1=("n1", R.n1_P), FtRd=("Ft,Rd", R.Ft_Rd_g)), R.SFt_T, "kN")}
+        if R.aile:                        # emin : la plus petite pince des DEUX pièces (e : le bout de l'aile du poteau)
+            autres["n"] = Sub("n", "min(e2, e, 1.25*m)", dict(e2=("e2", R.e2a_P), e=("e", R.e_P_fl), m=("m", R.m_T)), R.n_T,
+                              "mm")
         dev.lignes = [autres.get(x.nom, x) if isinstance(x, Sub) else x for x in dev.lignes]
         if R.tying:
             dev.ou += " — chaînage : fu/γMu"

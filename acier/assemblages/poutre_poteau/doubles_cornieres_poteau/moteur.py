@@ -511,13 +511,16 @@ def compute(u0=None, materiau=None):
     # en valeur absolue : la plus PETITE des deux pinces (correction du 25/11/2026, audit)
     R.Anv_A = R.t_C * (mn(R.e1_P, R.e1bot_P) + (R.n1_P - 1) * R.p1_P - (R.n1_P - 0.5) * d0)
     # tronçon en T des AILES A (MSB P5 §4.3.1.1) : géométrie du module
-    # poutre–poutre, reprise sans changement de formule
+    # poutre–poutre, reprise sans changement de formule — sauf n, borné par l'aile du poteau
     R.gA_min = R.t_C + R.r_C + d0 / 2                  # trou hors du congé de la cornière
     R.e1A_T = mn(R.e1_P, R.e1bot_P, 0.5 * (R.p_3 - R.tw_S - 2 * R.r_C) + d0 / 2)
     R.p1A_T = mn(R.p1_P, R.p_3 - R.tw_S - 2 * R.r_C + d0)
     R.leff_T = 2 * R.e1A_T + (R.n1_P - 1) * R.p1A_T
     R.m_T = (R.p_3 - R.tw_S - 2 * R.t_C - 1.6 * R.r_C) / 2
-    R.n_T = mn(R.e2a_P, 1.25 * R.m_T); R.ew_T = R.d_w / 4
+    # n = emin borné à 1,25·m, et emin est la plus petite pince des DEUX pièces serrées (Figure 6.8) : celle de l'aile A
+    # et, sur l'aile du poteau, celle de cette aile — au-delà de son bord, l'aile A n'a plus d'appui (correction du
+    # 24/12/2026, audit : l'aile du poteau était oubliée ici, comme la cornière l'avait été sur l'aile du poteau)
+    R.n_T = mn(R.e2a_P, mx(1e-6, R.e_P_fl) if R.aile else INF, 1.25 * R.m_T); R.ew_T = R.d_w / 4
     R.SFt_T = 2 * R.n1_P * R.Ft_Rd_g
     tA = MEC.troncon_T(R.leff_T, R.leff_T, R.t_C, R.m_T, R.n_T, R.ew_T,
                        R.fu_C if R.tying else R.fy_C, gB if R.tying else gM0, R.SFt_T)
@@ -719,8 +722,10 @@ def compute(u0=None, materiau=None):
            NT_P, R.FT_Rd, "kN",
            "EN 1993-1-8 §6.2.4 Tableau 6.2 (méthode 2) ; leff et m : " + MSB + " §4.3.1.1"
            + (" ; " + MSB_TY if R.tying else ""), "EC + COMP", NT_P > 0,
-           "NT = 2·nP·Ft,Ed ; FT,1 = (8n − 2ew)·Mpl/[2mn − ew(m + n)] ; FT,2 = (2Mpl + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd",
-           "Σleff = " + F(R.leff_T, 0) + " mm ; m = " + F(R.m_T, 1) + " mm ; n = " + F(R.n_T, 1)
+           "NT = 2·nP·Ft,Ed ; FT,1 = (8n − 2ew)·Mpl/[2mn − ew(m + n)] ; FT,2 = (2Mpl + n·ΣFt,Rd)/(m + n) ; FT,3 = ΣFt,Rd ; "
+           "n = min(e2 ; " + ("e ; 1,25·m), e : pince au bout de l'aile du poteau" if R.aile else "1,25·m)"),
+           "Σleff = " + F(R.leff_T, 0) + " mm ; m = " + F(R.m_T, 1) + " mm ; e2 = " + F(R.e2a_P, 1) + " mm"
+           + (" ; e = " + F(R.e_P_fl, 1) + " mm" if R.aile else "") + " ; n = " + F(R.n_T, 1)
            + " mm ; Mpl = " + F(R.Mpl_T, 2) + " kNm ; FT,1 = " + F(R.FT_1, 0) + " ; FT,2 = "
            + F(R.FT_2, 0) + " ; FT,3 = " + F(R.FT_3, 0) + " kN", 1)
     else:
