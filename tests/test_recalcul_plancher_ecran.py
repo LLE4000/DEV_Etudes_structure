@@ -1144,6 +1144,81 @@ essai("18 · azobé 800 × 800 × 80, semelle 300, 30 kN : avant 800 × 800 mm c
 essai("18 · le madrier livré ne bouge pas sous 150 × 150 ; un plateau C24 de 600 × 600 n'est plus un répartiteur efficace d'un hourdis", b18_madrier)
 essai("18 · 150 plateaux tirés, tous les matériaux : c refait par dichotomie, au plus l'épaisseur pour un bois massif et pour lui seul", b18_relation)
 
+# ------------------------------------------------------------------ BOIS-10 · le conseil d'un cas non conforme nomme une action possible
+print("\n=== 10 · file d'étais sur un hourdis du catalogue : le conseil nomme une action possible à l'écran ===")
+CONSEIL_FILE = "File d'étais : décrire chaque étai comme un étançon (section 3 « Charges »), ou saisir p adm de la membrure (section 2 « Hourdis »)."
+CONSEIL_APPUI = "Section 3 « Charges » : un plateau ou une filière sous chaque appui (répartiteur exigé)"
+CONSEIL_FILIERE = "Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut"
+
+
+def file_detais(p, *plus, L="7,2", typ="SPZ 500-14-2Y"):
+    return note(*hourdis(L, typ), (["charges", "+"], "lineaire"), (["charges", 0, "p"], p), *plus)
+
+
+def b10_file():
+    """SPZ 500-14-2Y, L 7,2, une file de 2,4 m à 0,5 kN/m (1,2 kN) : le calcul ne change pas (« Non conforme · 11 % », dix lignes « répartiteur exigé »).
+    Le conseil envoyait poser un plateau « sous chaque appui » : une file n'en accepte pas. Les deux actions qu'il nomme enlèvent le rouge."""
+    e = file_detais("0,5")
+    r, t = calc(e), lu(W.resultat(e)["resultat"])
+    padm = file_detais("0,5", (["plancher", "hourdis", "p_loc_adm"], "0,5"))
+    etais = note(*hourdis("7,2", "SPZ 500-14-2Y"), *[x for k, y in enumerate(("4", "4,8", "5,6")) for x in etancon("0,4", "3,6", y, k=k)], *[tole("600 × 600 × 20", k) for k in range(3)])
+    pose_ = W.modifier(copy.deepcopy(e), ["appuis", 0, "repartiteur"], "plateau:Tôle acier S235 · 600 × 600 × 20")
+    return (r["statut"] == "nok" and round(100 * r["taux_max"]) == 11 and sum(v["statut"] == "nok" for v in r["verifications"]) == 10 and pose_ is not None
+            and CONSEIL_FILE in t and "sous chaque appui" not in t and "proposer une filière" not in t
+            and [W.resultat(x)["resume"]["statut"] for x in (padm, etais)] == ["Conforme"] * 2 and W.resultat(padm)["resume"]["taux"] == 11,
+            (r["statut"], r["taux_max"], t[-500:], [W.resultat(x)["resume"] for x in (padm, etais)]))
+
+
+def b10_autres():
+    """Un étançon nu garde le conseil d'avant ; avec une file, les deux ; une file ou un stock seuls dont la flexion dépasse 100 % : pas de « filière
+    sous les appuis en défaut » quand il n'y a pas d'appui (« Aucun appui en défaut : rien à proposer »)."""
+    nu = note(*hourdis("7,2", "SPZ 500-14-2Y"), *etancon("5", "3,6", "4,2"))
+    deux = note(*hourdis("7,2", "SPZ 500-14-2Y"), *etancon("5", "3,6", "4,2"), (["charges", "+"], "lineaire"), (["charges", 1, "p"], "0,5"))
+    d = [(["plancher", "type"], "dalle")]
+    file_ = note(*d, (["charges", "+"], "lineaire"), (["charges", 0, "p"], "60"))
+    stock = note(*d, (["charges", "+"], "surfacique"), (["charges", 0, "q"], "90"))
+    vide = note(*hourdis("9", "SP 200-4X"), (["plancher", "q_presentes"], "30"))
+    ta, tb, tf, ts, tv = (lu(W._messages(cas(x), W._calculer(x, cas(x)))) for x in (nu, deux, file_, stock, vide))
+    return (ta == CONSEIL_APPUI + "." and tb == f"{CONSEIL_APPUI} ; {CONSEIL_FILE}"
+            and tf.endswith("File d'étais : décrire chaque étai comme un étançon (section 3 « Charges »), puis proposer une filière dessous.") and CONSEIL_FILIERE not in tf + ts + tv
+            and ts.endswith("Section 3 « Charges » : un stock plus léger, ou à une autre place.") and all(calc(x)["statut"] == "nok" for x in (nu, deux, file_, stock, vide)),
+            (ta, tb, tf, ts, tv))
+
+
+def b10_relation(n=80):
+    """Cas tirés (hourdis du catalogue et dalle ; étançons, files, stocks, engins) : le conseil ne parle d'un plateau que si un appui l'exige, d'une filière
+    proposée que si le cas a un appui, d'une file que s'il y en a une ; et une file dont la membrure est exigée le dit toujours."""
+    rnd, ko, vus = random.Random(10), [], {"nok": 0, "file": 0, "appui": 0}
+    fr = lambda x: str(round(x, 2)).replace(".", ",")  # noqa: E731
+    for _ in range(n):
+        s = [*hourdis("7,2", rnd.choice(["SPZ 500-14-2Y", "SP 200-6X", "SP 320-11"]))] if rnd.random() < 0.7 else [(["plancher", "type"], "dalle")]
+        for k in range(rnd.randint(1, 3)):
+            typ = rnd.choice(["ponctuel", "lineaire", "surfacique", "engin"])
+            if typ == "engin":
+                s += [(["charges", "+engin"], NACELLE), *[(["charges", k, "P", j], fr(rnd.uniform(2, 20))) for j in range(4)], (["charges", k, "x"], "3,6")]
+            else:
+                s += [(["charges", "+"], typ), (["charges", k, {"ponctuel": "P", "lineaire": "p", "surfacique": "q"}[typ]], fr(rnd.uniform(0.5, 40)))]
+        e = note(*s)
+        r = calc(e)
+        if r["statut"] != "nok":
+            continue
+        t = lu(W._conseil(cas(e), r))
+        appuis = [c for c in cas(e)["charges"] if c["type"] in ("engin", "ponctuel")]
+        exiges = [v["objet"].split(" sous ")[-1] for v in r["verifications"] if v["statut"] == "nok" and v["taux"] is None]
+        sur_file, sur_appui = [x for x in exiges if x.startswith("F")], [x for x in exiges if not x.startswith("F")]
+        vus["nok"] += 1
+        vus["file"] += bool(sur_file)
+        vus["appui"] += bool(sur_appui)
+        if (CONSEIL_APPUI in t) != bool(sur_appui) or (CONSEIL_FILE.rstrip(".") in t) != bool(sur_file) or (CONSEIL_FILIERE in t and not appuis) or not t:
+            ko.append((t, [c["type"] for c in cas(e)["charges"]], exiges[:3]))
+    return not ko and vus["nok"] >= 40 and vus["file"] >= 12 and vus["appui"] >= 12, (vus, ko[:3])
+
+
+essai("10 · file d'étais de 0,5 kN/m, SPZ 500 : avant « un plateau ou une filière sous chaque appui », impossible → après « décrire chaque étai comme un "
+      "étançon, ou saisir p_adm de la membrure » ; chacune des deux rend « Conforme »", b10_file)
+essai("10 · un étançon, une file, un stock, aucune charge : chaque conseil a son action à l'écran, et le calcul ne change pas", b10_autres)
+essai("10 · 80 cas tirés : le conseil ne nomme jamais une action que l'écran ne permet pas", b10_relation)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, "|", str(info)[:400])

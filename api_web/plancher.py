@@ -2339,22 +2339,34 @@ def _alerte_nature(etat: Dict, cas: Dict, calc: Dict) -> str:
 
 
 def _conseil(cas: Dict, res: Dict) -> str:
-    """Quoi faire d'un cas non conforme, selon ce qui l'est (HTML). Un répartiteur exigé sous un appui, ou qui ne tient pas lui-même, se
-    règle là : aucune position de l'engin ni aucune filière proposée n'y change rien (24/12/2026 : le message envoyait au
-    balayage)."""
+    """Quoi faire d'un cas non conforme, selon ce qui l'est (HTML) : des actions possibles à l'écran, elles seules. Un répartiteur exigé
+    sous un appui, ou qui ne tient pas lui-même, se règle là : aucune position de l'engin ni aucune filière proposée n'y change rien
+    (24/12/2026 : le message envoyait au balayage). Une file d'étais n'est pas un appui : rien ne se pose dessous (24/12/2026 : le
+    message l'exigeait)."""
     nok = [v for v in res["verifications"] if v["statut"] == "nok"]
-    exiges = any(v["taux"] is None for v in nok)
+    types = {c["type"] for c in cas["charges"]}
+    files = {c["ref"] for c in cas["charges"] if c["type"] == "lineaire"}
+    exiges = {v["objet"].split(" sous ", 1)[-1] for v in nok if v["taux"] is None}
+    sous_file = {pt["ref"] for pt in res["patches"] if pt["origine"] in files} & exiges
     fams = {v["famille"] for v in nok if v["taux"] is not None}
-    out = ["Section 3 « Charges » : un plateau ou une filière sous chaque appui (répartiteur exigé)"] if exiges else []
+    etai = "File d'étais : décrire chaque étai comme un étançon (section 3 « Charges »)"
+    out = ["Section 3 « Charges » : un plateau ou une filière sous chaque appui (répartiteur exigé)"] if exiges - sous_file else []
+    if sous_file:
+        out.append(etai + ", ou saisir p<sub>adm</sub> de la membrure (section 2 « Hourdis »)")
     if "plateau" in fams:
         out.append("Section 3 « Charges » : un autre plateau sous l'appui")
     if "filiere" in fams:
         out.append("Section 4 « Répartiteurs » : un autre élément pour la filière")
     if fams - {"plateau", "filiere"}:
-        out.append("Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut")
-        if not exiges and any(c["type"] == "engin" for c in cas["charges"]):
+        if types & {"engin", "ponctuel"}:
+            out.append("Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut")
+        elif files and not sous_file:
+            out.append(etai + ", puis proposer une filière dessous")
+        elif "surfacique" in types and not files:
+            out.append("Section 3 « Charges » : un stock plus léger, ou à une autre place")
+        if not exiges and "engin" in types:
             out.append("vue « Balayage » : les positions admissibles de l'engin")
-    return " ; ".join(out) + "."
+    return " ; ".join(out) + "." if out else ""
 
 
 def _messages(cas: Dict, calc: Dict) -> str:
@@ -2370,8 +2382,9 @@ def _messages(cas: Dict, calc: Dict) -> str:
     for v in res["verifications"]:
         if v["famille"] == "hypothese" and v["statut"] != "attention":
             out += C.message(C.symb_math(_txt(v["methode"])))
-    if res["statut"] == "nok":
-        out += C.message(_conseil(cas, res))
+    conseil = _conseil(cas, res) if res["statut"] == "nok" else ""
+    if conseil:
+        out += C.message(conseil)
     prop = cas["site"].get("proposition")
     if prop and prop.get("empreinte") == _empreinte(cas):
         if not prop["trouve"] and not prop.get("essais"):
