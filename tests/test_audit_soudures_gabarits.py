@@ -20,12 +20,20 @@ sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
 
+from acier.garde_corps import bibliotheque as BI  # noqa: E402
+from acier.garde_corps import etat as GE  # noqa: E402
+from acier.garde_corps import fixation as FX  # noqa: E402
+from acier.garde_corps import formules as GF  # noqa: E402
+from acier.garde_corps import membres as ME  # noqa: E402
+from acier.garde_corps import note as GN  # noqa: E402
+from acier.garde_corps import schemas as GS  # noqa: E402
 from acier.soudures import configurations as CF  # noqa: E402
 from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
 from acier.soudures import note as NT  # noqa: E402
 from acier.soudures import personnaliser as PZ  # noqa: E402
 from acier.soudures import schemas as SC  # noqa: E402
+from api_web import garde_corps as GW  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 
 T0 = time.time()
@@ -218,6 +226,180 @@ chk("SOUD-10 · le sélecteur de pénétration ne propose plus ce que le refus �
     all((x["taux"] is None and not x["tient"]) == (v < 3.0 or v >= 5.0) for v, x in cand.items()) and cand[4.0]["tient"]
     and "Calcul impossible" in carte and "ne se pose pas par tronçons" in carte and serre("ne se pose pas par tronçons") in note_de(ETATS10[0][3]),
     ({v: x["taux"] for v, x in cand.items()}, carte[:500]))
+
+
+# ====================================================================== SOUD-08 — la soudure du garde-corps
+print("\n=== SOUD-08 — garde-corps : une pénétration partielle ou pleine vaut son métal, plus un cordon d'angle posé sur la face ===")
+# Recalcul (EN 1993-1-8 §4.7.1, §4.7.2), une section debout sur sa platine, M = P·L au pied :
+# - partielle, p : le métal fondu est l'anneau [face − p ; face]. Rond Ø30, p 5 : W = π·(15⁴ − 10⁴)/(4·15) = 2127 mm³ ; travées de
+#   700, q_h 0,5·1,5 = 0,75 kN/m, H 1,10 m : M = 0,5775 kN·m, σ⊥ = 271,5 N/mm², 271,5/259,2 = 104,7 %. Plat 80 × 20 d'angle, p 5 :
+#   W₁ = (20·80³ − 10·70³)/(6·80) = 14 188 mm³, W₂ = (80·20³ − 70·10³)/(6·20) = 4 750 mm³ ; M₁ = M₂ = 0,495 kN·m : 139,1 N/mm², 53,7 % ;
+# - pleine : la soudure vaut la section du montant, √(σ² + 3τ²)/f_y. Rond Ø30 : σ = 217,9 N/mm², f_y 225 (16 < t ≤ 40 mm) : 96,8 %.
+TUBE = {"famille": "TUBE", "dims": {"d": 48.3, "t": 3.2}}
+
+
+def garde_corps(sec, jon, p="5", a="4", typ="soudee", forme="droit", L="2100", smax="700", H="1100", qh=None, fleche=None, mode="eurocode", troncons=None):
+    """(l'état saisi à l'écran, le résultat) d'un garde-corps : section du montant, jonction, fixation."""
+    e = GW.nouvel_etat()
+    suite = [(("geometrie", "forme"), forme), (("geometrie", "H"), H), (("methode", "mode"), mode), (("fixation", "type"), typ)]
+    suite += [(("geometrie", "troncons", i, k), v) for i in "01" for k, v in (("L", L), ("s_max", smax))]
+    suite += [(("fixation", "soudure", "a"), a), (("fixation", "soudure", "jonction"), "partielle"), (("fixation", "soudure", "p"), p),
+              (("fixation", "soudure", "renfort"), "0"), (("fixation", "soudure", "jonction"), jon)]
+    suite += [(("charges", "qh"), qh)] if qh else []
+    suite += [(("methode", "fleche_mode"), "mm"), (("methode", "fleche_val"), fleche)] if fleche else []
+    for ch, v in suite:
+        GW.modifier(e, list(ch), v)
+    if isinstance(sec, str):
+        GW.choisir_section(e, "montant", sec)
+    else:
+        GE.appliquer_section(e["cas"][0], BI.section(sec), "montant")
+    if troncons:
+        e["cas"][0]["fixation"]["soudure"]["troncons"] = troncons
+    return e, GE.verifier(e["cas"][0])
+
+
+def soudure(r_):
+    return (r_["fixation"] or {}).get("soudure") or {}
+
+
+ETATS08 = [("Rond Ø30, travées de 700, p 5", "64,0 %", 1.0474, ("Rond Ø30", "partielle"), {}),
+           ("Rond Ø30, travées de 300, p 6", "22,8 %", 0.41386, ("Rond Ø30", "partielle"), {"p": "6", "L": "2100", "smax": "300"}),
+           ("Rond Ø30, « pleine »", "10,7 %", 0.96831, ("Rond Ø30", "pleine"), {}),
+           ("Plat 80x20 d'angle (L 2400 + 2400, travées de 1200, q_h 1), p 5", "42,4 %", 0.53665, ("Plat 80x20", "partielle"),
+            {"forme": "L", "L": "2400", "smax": "1200", "qh": "1"}),
+           ("Plat 60x12 d'angle, « pleine » (M₂ compté)", "34,1 %", 1.02394, ("Plat 60x12", "pleine"), {"forme": "L"}),
+           ("tube 48,3 × 3,2 saisi par ses dimensions, travées de 1000, p 3", "58,6 %", 0.69881, (TUBE, "partielle"), {"p": "3", "L": "3000", "smax": "1000"})]
+for nom, avant, attendu, (sec, jon), kw in ETATS08:
+    s08 = soudure(garde_corps(sec, jon, **kw)[1])
+    chk(f"SOUD-08 · {nom} — avant : {avant} ; après : {100 * attendu:.1f} %".replace(".", ","), pres(s08.get("taux"), attendu, 2e-4), s08.get("taux"))
+# le verdict d'ensemble que l'erreur inversait : la flèche saisie en millimètres ne gouverne plus
+for sec, sm, avant, attendu in (("Plat 60x15", "1000", "95,3 %", 1.0837), ("Plat 70x15", "1200", "96,9 %", 1.0859)):
+    e8, r8 = garde_corps(sec, "partielle", "3", forme="L", L=str(2 * int(sm)), smax=sm, H="1000", fleche="25")
+    chk(f"SOUD-08 · {sec}, L de travées {sm}, H 1000, p 3, flèche 25 mm — avant : ensemble {avant} « Conforme, attention » ; après : la soudure gouverne, "
+        f"{100 * attendu:.1f} %, non conforme".replace(".", ","), pres(r8["taux_max"], attendu, 2e-4) and r8["statut"] == "nok" and r8["gouvernant"]["cle"] == "soudure"
+        and GW.resultat(e8)["resume"]["statut"] == "Non conforme", (r8["taux_max"], r8["statut"], r8["gouvernant"]))
+
+
+def metal(sec, p):
+    """(A, W₁ dans le sens de h, W₂ dans le sens de b) du métal [face − p ; face] d'une section, à la main (p la demi-épaisseur :
+    toute la section pleine)."""
+    if sec["forme"] in ("plein_rond", "creux_rond"):
+        R = sec["d"] / 2.0
+        q = R - p
+        W = math.pi / 4.0 * (R ** 4 - q ** 4) / R
+        return math.pi * (R * R - q * q), W, W
+    h, b = sec["h"], sec["b"]
+    hi, bi = h - 2.0 * p, b - 2.0 * p
+    return b * h - bi * hi, (b * h ** 3 - bi * hi ** 3) / (6.0 * h), (h * b ** 3 - hi * bi ** 3) / (6.0 * b)
+
+
+def taux_main(sec, p, N, P1, P2, L, pleine, els, tp=10.0):
+    """Le taux à la main : σ = N/A ± (M₁/W₁ + M₂/W₂) (un rond : la résultante), τ = √(P₁² + P₂²)/A."""
+    A, W1, W2 = metal(sec, p)
+    rond = sec["forme"] in ("plein_rond", "creux_rond")
+    sM = 1e3 * L * (math.hypot(P1, P2) / W1 if rond else P1 / W1 + P2 / W2)
+    tau = 1e3 * math.hypot(P1, P2) / A
+    out = 0.0
+    for sg in (1.0, -1.0):
+        s = 1e3 * N / A + sg * sM
+        if pleine:                                               # f_y (S235) de la plus épaisse des deux pièces ; en service, f_y/1,5
+            fy = 235.0 if max(BI.epaisseur(sec)[0], tp) <= 16.0 else 225.0
+            out = max(out, math.sqrt(s * s + 3.0 * tau * tau) / (fy / 1.5 if els else fy))
+        elif els:                                                # k = 100 kg/(mm·cm) : 98,1 N/mm²
+            out = max(out, math.hypot(s, tau) / 98.1)
+        else:
+            out = max(out, math.sqrt(s * s + 3.0 * tau * tau) / LIM_C, s / LIM_P)
+    return out
+
+
+ELS08, EC08 = ME.methode_defaut(), dict(ME.methode_defaut(), mode="eurocode")
+SECS08 = [BI.section({"nom": f"Rond Ø{d}"}) for d in BI.RONDS_STOCK] + [BI.section({"nom": f"Plat {h}x{b}"}) for h, b in BI.PLATS_STOCK]
+SECS08 += [BI.section({"famille": "TUBE", "dims": {"d": d, "t": t}}) for d, t in ((33.7, 3.2), (48.3, 5.0), (60.3, 4.0))]
+SECS08 += [BI.section({"famille": "CAISSON", "dims": {"h": h, "b": b, "t": t}}) for h, b, t in ((60, 40, 4), (50, 50, 5), (80, 40, 6), (40, 80, 3.5))]
+ecarts, n_, refus_ = [], 0, []
+for sec in SECS08:
+    t, plein = BI.epaisseur(sec)[0], not BI.est_creux(sec)
+    lim = t / 2.0 if plein else t                                 # la pénétration qui traverse : t/2 par face, ou la paroi
+    for p in sorted({3.0, 0.6 * lim, 0.95 * lim, lim, t}):
+        for jon in ("partielle",) + (("pleine",) if p == t else ()):
+            for N, P1, P2 in ((0.0, 0.3, 0.2), (0.8, 0.2, 0.3), (-0.8, 0.3, 0.05)):
+                for m_ in (EC08, ELS08):
+                    res8 = FX.verifier_soudure(FX.cas_soudure(sec, N, P1, P2, 900.0, {"jonction": jon, "p": p, "renfort": 0.0}, 10.0, m_, "S235"))
+                    trav = jon == "pleine" or p >= lim - 1e-9
+                    if p > t + 1e-9 or (not trav and p < 3.0 - 1e-9):
+                        refus_.append(res8["taux"] is None)          # plus que la pièce, ou une gorge sous 3 mm
+                        continue
+                    n_ += 1
+                    att = taux_main(sec, lim if trav else p, N, P1, P2, 900.0, trav, m_ is ELS08)
+                    ecarts.append((abs((res8["taux"] or 0.0) / att - 1.0), sec["nom"], jon, p, N, m_["mode"], res8["taux"], att))
+chk(f"SOUD-08 · toutes les sections pleines du stock, des tubes et des caissons hors catalogue, p de 3 mm à t, trois torseurs, deux méthodes ({n_} soudures) : "
+    f"le taux est M/W de l'anneau (ou de la section) à 10⁻⁵ ; {len(refus_)} refus attendus", max(ecarts)[0] < 1e-5 and all(refus_) and n_ > 1000, max(ecarts))
+# la platine latérale : deux bandes de p mm (ou les deux parois, ou toute la largeur) sur la hauteur l de la platine
+faux = []
+for nom in ("CHS 48.3x3.2", "SHS 50x50x4", "Plat 50x10", "Rond Ø30"):
+    sec = BI.section({"nom": nom})
+    t, plein = BI.epaisseur(sec)[0], not BI.est_creux(sec)
+    b = FX.largeur_contact(sec)
+    for jon, larg in (("partielle", 2.0 * 3.0), ("pleine", b if plein else 2.0 * t)):
+        for P, Nv in ((1.5, 0.0), (0.6, 2.0)):
+            res8 = FX.verifier_soudure(FX.cas_soudure_laterale(sec, P, 0.0, Nv, 1175.0, {"jonction": jon, "p": 3.0, "renfort": 0.0}, 150.0, 10.0, EC08, "S235"))
+            A, W = larg * 150.0, larg * 150.0 ** 2 / 6.0
+            s, tau = 1e3 * P / A + 1e3 * P * 1175.0 / W, 1e3 * Nv / A
+            s2 = 1e3 * P / A - 1e3 * P * 1175.0 / W
+            fy = 235.0 if max(t, 10.0) <= 16.0 else 225.0
+            att = (max(math.sqrt(x * x + 3.0 * tau * tau) for x in (s, s2)) / fy if jon == "pleine" else
+                   max(s / LIM_P, max(math.sqrt(x * x + 3.0 * tau * tau) for x in (s, s2)) / LIM_C))
+            if not pres(res8["taux"], att, 1e-9):
+                faux.append((nom, jon, P, Nv, res8["taux"], att))
+chk("SOUD-08 · platine latérale : deux bandes de 3 mm, les deux parois ou toute la largeur sur l = 150 mm, M = P·y_P — le même taux qu'à la main à 10⁻⁹", not faux, faux[:3])
+# un tube, qu'il soit pris au catalogue (C6) ou saisi par ses dimensions (cordons libres) : la même soudure, le même refus
+faux = []
+for jon, p in (("partielle", "3"), ("partielle", "3.2"), ("pleine", "3")):
+    for mode in ("eurocode", "els"):
+        x, y = (soudure(garde_corps(s_, jon, p, mode=mode)[1]) for s_ in ("CHS 48.3x3.2", TUBE))
+        if not pres(x["taux"], y["taux"]) or x["cas"]["config"] != "C6" or y["cas"]["config"] != "C8":
+            faux.append((jon, p, mode, x["taux"], y["taux"]))
+e8, r8 = garde_corps(TUBE, "partielle", "6")
+rc = garde_corps("CHS 48.3x3.2", "partielle", "6")[1]
+MSG8 = "Refus : soudure — pourtour : pénétration p = 6 mm plus grande que l'épaisseur t = 3,2 mm de la pièce"
+chk("SOUD-08 · le même tube au catalogue (C6) ou saisi par ses dimensions : le même taux à 10⁻⁹ ; p 6 dans une paroi de 3,2 — avant : 29,3 % ; après : le "
+    "refus du gabarit, mot pour mot, et le garde-corps refusé", not faux and r8["statut"] == GE.REFUS and r8["messages"][0].startswith(MSG8) and r8["messages"][0] == rc["messages"][0]
+    and MSG8 in texte(GW.resultat(e8)["resultat"]), (faux, r8["statut"], r8["messages"][:2], rc["messages"][:1]))
+rl = garde_corps("CHS 48.3x3.2", "partielle", "6", typ="laterale")[1]
+rt = [garde_corps("Rond Ø30", j_, p_, troncons={"n": 3, "l": 20.0})[1] for j_, p_ in (("partielle", "15"), ("pleine", "5"))]
+chk("SOUD-08 · platine latérale, p 6 dans la paroi de 3,2 : refusé aussi ; des tronçons sur une pénétration qui traverse (Ø30, p 15) : refusés ; « pleine » "
+    "n'a pas de tronçons", rl["statut"] == GE.REFUS and "p = 6 mm plus grande" in rl["messages"][0] and rt[0]["statut"] == GE.REFUS and REFUS_TR in rt[0]["messages"][0]
+    and pres(soudure(rt[1])["taux"], 0.96831, 2e-4), (rl["messages"][:1], rt[0]["messages"][:1], soudure(rt[1]).get("taux")))
+# rien d'autre ne bouge : le cordon d'angle
+faux = []
+for sec, forme, typ, att in (("Rond Ø30", "droit", "soudee", 0.79959), ("Plat 60x12", "L", "soudee", 0.62911), ("CHS 48.3x3.2", "droit", "soudee", 0.30772),
+                             ("Plat 60x12", "droit", "soudee", 0.47257), ("Rond Ø30", "droit", "laterale", 0.09579)):
+    t_ = soudure(garde_corps(sec, "angle", typ=typ, forme=forme)[1])["taux"]
+    if not pres(t_, att, 2e-4):
+        faux.append((sec, forme, typ, t_, att))
+chk("SOUD-08 · le cordon d'angle a 4 ne change pas : Rond Ø30 80,0 %, Plat 60x12 d'angle 62,9 %, CHS 48,3 × 3,2 30,8 %, Plat 60x12 droit 47,3 %, latérale 9,6 %", not faux, faux)
+
+
+def pied(r_):
+    """L'étiquette de la soudure sur la coupe de la fixation, et (la ligne « m » de la platine refaite, la valeur écrite)."""
+    svg = next(v[2] for v in GS.vues(r_) if v[0] == "pied").svg()
+    etiq = [re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<text[^>]*>(.*?)</text>", svg, flags=re.S)]
+    m = next(x for x in GF.platine(r_)["subs"] if x.nom == "m")
+    return [x for x in etiq if re.fullmatch(r"[as] [0-9,]+", x)], (GF.verifier(m)[1], m.res)
+
+
+ra, rp8 = garde_corps("Rond Ø30", "angle", a="6", typ="platine")[1], garde_corps("Rond Ø30", "partielle", typ="platine")[1]
+(ea, (ma, za)), (ep, (mp_, zp)) = pied(ra), pied(rp8)
+chk("SOUD-08 · la coupe sur la fixation écrit la soudure choisie (Rond Ø30, a 6 ou p 5) — avant : « a 4 » dans tous les cas ; la ligne « m » se refait à la main "
+    "(e_x/2 − h_p/2 − 0,8·a·√2 = 28,2 mm avec a 6, 35 mm sans cordon d'angle)", ea == ["a 6"] and ep == ["s 5"] and pres(za, 35.0 - 4.8 * math.sqrt(2.0))
+    and pres(zp, 35.0) and pres(ma, za, 1e-3) and pres(mp_, zp, 1e-3), (ea, ep, ma, za, mp_, zp))
+with pymupdf.open(stream=GN.generer_note(garde_corps("Rond Ø30", "partielle")[0]), filetype="pdf") as d8:
+    pdf = serre("".join(p_.get_text() for p_ in d8))
+with pymupdf.open(stream=GN.generer_note(garde_corps("Rond Ø30", "pleine")[0]), filetype="pdf") as d8:
+    pdf2 = serre("".join(p_.get_text() for p_ in d8))
+chk("SOUD-08 · la note l'écrit et se refait : A_w = π·(15² − 10²) = 393 mm², σ⊥ = 271,5, 104,7 % ; en pleine pénétration A_w = π·15² = 707 mm² (deux termes, "
+    "le centre n'a pas de longueur), 217,9/225 = 96,8 %", all(x in pdf for x in ("=393mm²", "271,5N/mm²", "104,7%")) and all(x in pdf2 for x in ("=707mm²", "217,9/225", "96,8%"))
+    and "×0=707" not in pdf2, (pdf[1500:2300], pdf2[1500:2300]))
 
 
 # ====================================================================== bilan

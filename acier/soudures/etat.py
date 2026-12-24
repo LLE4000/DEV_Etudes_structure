@@ -370,6 +370,10 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
         ref = RF.du_cas(cas)
         acier = out["acier"] = acier_cordon(cas["params"], cas["config"])
         out["referentiel"] = RF.bloc(cas, acier, meth)
+        if cas.get("refus"):
+            # une donnée impossible que l'APPELANT a vue en posant le cas (le garde-corps : une pénétration plus grande que la
+            # paroi de son montant, que des cordons libres ne connaissent pas) : le refus du moteur, avec ses mots
+            raise ValueError(cas["refus"])
         built = CF.construire(cas["config"], cas["params"], cas["efforts"])
     except (ValueError, KeyError) as e:
         out["messages"].append(f"Refus : {mm_fr(e)}")              # « 260,5 mm » (lot B, brief v12 § 19.2)
