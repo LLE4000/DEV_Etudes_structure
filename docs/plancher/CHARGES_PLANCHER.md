@@ -228,7 +228,7 @@ de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnem
   gardée depuis l'onglet Plancher et réappliquée), onglet Méthode (sections, bibliothèque,
   identification), bouton « 📄 Note » (PDF de deux pages produit, bouton de téléchargement,
   identification portée), étanchéité des clés.
-- `test_recalcul_plancher_ecran.py` (46, second audit, 24/12/2026) : une section par constat du § 14 — l'état du constat refait à la
+- `test_recalcul_plancher_ecran.py` (48, second audit, 24/12/2026) : une section par constat du § 14 — l'état du constat refait à la
   main, des états tirés au sort, ce que l'écran, la fenêtre de calcul et la note en disent ; chaque contrôle rougit quand on
   retire sa correction.
 - `tools/captures_plancher.js` : captures et mesures aux quatre largeurs (états vide, engin,

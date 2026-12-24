@@ -64,7 +64,7 @@ d'écran qui enregistre ce qu'il afficherait, et un espion sur `verification.ver
 4. **Défauts** de l'écran (§ 6) : reproduits par le moteur, refusés ou rendus lisibles par le site.
 5. **Écarts nommés** (24/12/2026, `CHARGES_PLANCHER.md` § 14) : trois textes et choix que l'écran d'origine garde et que le site
    corrige — la phrase du balayage (elle dit chaque zone), l'élément d'un appui posé sur le bord y = B, la proposition d'une filière
-   sous des appuis en file. Chacun a son contrôle, les valeurs du moteur restent comparées au bit près.
+   sous des appuis en file ou à côté d'une filière déjà posée. Chacun a son contrôle, les valeurs du moteur restent comparées au bit près.
 6. **Mutations** : dix copies altérées d'`operations.py` (seuil, arrondi, ordre des candidats, table des nuances, barres,
    total, résumé, lecture des parts, bande d'un appui, condition de proposition) font rougir la parité.
 

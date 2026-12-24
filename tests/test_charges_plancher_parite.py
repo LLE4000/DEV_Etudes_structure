@@ -544,9 +544,16 @@ chk("écart nommé, le tableau des appuis : un pied sur le bord y = B, « — »
 # ÉCART NOMMÉ (24/12/2026, constat 16) : « Proposer une filière ». L'écran d'origine pose une filière par appui en défaut, même deux au même
 # endroit (deux roues d'un essieu) ; le site en pose une seule sous les appuis qu'elle rencontre. Il ne peut jouer que si deux appuis du cas
 # ont la même abscisse (à la plus large semelle du catalogue près, 0,30 m) à moins de la plus longue filière essayée ; ailleurs, au bit près.
+# Et une filière déjà posée garde sa place au site : ses essais (« recouvre ») et son texte la nomment, l'écran d'origine passe par-dessus.
 def appuis_en_file(index, plancher) -> bool:
     es, L = list(index["empreintes"].values()), 5 * plancher.elements()[0].largeur
     return any(abs(a.x - b.x) < 0.30 and abs(a.y - b.y) < L for i, a in enumerate(es) for b in es[i + 1:])
+
+
+def gene(prop) -> str:
+    """Le mot du site que l'écran d'origine n'a pas : la filière déjà posée qui a écarté des candidats, quand rien n'est trouvé."""
+    noms = dict.fromkeys(t["recouvre"] for t in prop.get("essais", []) if t.get("recouvre")) if not prop.get("trouve") else ()
+    return f" sans recouvrir {' ou '.join(noms)}" if noms else ""
 
 
 def recouvre(etat, cas, prop) -> bool:
@@ -582,7 +589,7 @@ for nom, etat in CAS:
     n_trouve += bool(p_site.get("trouve"))
     PROP_ECRAN[nom] = s[CP.P + "proposition"]
     if js(s[CP.P + "proposition"]) != js(prop_a_l_ecran(p_site)):
-        if "exception" in p_site or not appuis_en_file(index, plancher) or recouvre(etat, cas, p_site):
+        if "exception" in p_site or not (appuis_en_file(index, plancher) or gene(p_site)) or recouvre(etat, cas, p_site):
             props.append(nom)
             continue
         n_file += 1                                       # (l'écart nommé : la proposition du site, sans deux pièces au même endroit)
@@ -599,14 +606,14 @@ for nom, etat in CAS:
     except Relance:
         pass
     vu = textes(f4, "info") + textes(f4, "warning")
-    if OP.phrase_proposition(p_site) not in vu:
+    if OP.phrase_proposition(p_site).replace(gene(p_site), "") not in vu or gene(p_site) not in OP.phrase_proposition(p_site):
         props.append((nom, "texte", vu[:1]))
     if p_site["trouve"]:
         OP.appliquer_proposition(c_site, p_site)
         if js(c_ecran) != js(c_site):
             props.append((nom, "appliquer"))
 chk(f"proposition de filière ({n_prop} notes non conformes, {n_trouve} trouvées) : écran = operations.py au bit près, même texte, même « Appliquer » "
-    f"— sauf l'écart nommé des appuis en file ({n_file} notes)", not props and n_prop >= 10 and n_trouve >= 2 and n_prop - n_file >= 8, (props[:3], n_prop, n_trouve, n_file))
+    f"— sauf l'écart nommé des appuis en file, ou d'une filière déjà posée ({n_file} notes)", not props and n_prop >= 10 and n_trouve >= 2 and n_prop - n_file >= 8, (props[:3], n_prop, n_trouve, n_file))
 # … l'écart nommé, sur son état : MT 1840, 4 × 80 kN en x 2,79, SPN 200-4-6x, L 6,5
 e = W._faire(W.nouvel_etat(), (["plancher", "L"], "6,5"), (["plancher", "hourdis", "type_cat"], "SPN 200-4-6x · Ergon 2018"),
              (["charges", "+engin"], next(g for g in ET.gabarits(W.nouvel_etat()) if "MT 1840" in g and "déplacement" in g)))
@@ -622,6 +629,20 @@ chk("écart nommé, la proposition sous un essieu : à l'écran d'origine quatre
     len(vieux["filieres"]) == 4 and recouvre(e, cas, vieux) and not recouvre(e, cas, neuf)
     and [sorted(r for r, rp in neuf["repartiteurs"].items() if rp["id"] == f["id"]) for f in neuf["filieres"]] == [["E1.R1", "E1.R2"], ["E1.R3", "E1.R4"]]
     and round(neuf["taux_max"], 2) == 0.96, (vieux.get("texte"), neuf.get("texte"), neuf.get("taux_max")))
+# … et sur une filière déjà posée : SP 265-8X, L 7,2, T1 (20 kN, y 4,2) sur une HEB 140 de 3,60 m (de 2,4 à 6,0), T2 (50 kN) en y 6,6
+e = W._faire(W.nouvel_etat(), (["plancher", "L"], "7,2"), (["plancher", "hourdis", "type_cat"], "SP 265-8X · Ergon 2018"),
+             *[(["charges", *c], v) for k, P_, y in ((0, "20", "4,2"), (1, "50", "6,6"))
+               for c, v in ((("+",), "ponctuel"), ((k, "P"), P_), ((k, "x"), "3,6"), ((k, "y"), y))], (["appuis", 0, "repartiteur"], "filiere:nouvelle"))
+cas = ET.cas_actif(e)
+r_ = W._calculer(e, cas)
+s = Session()
+installer(FauxSt(s))
+CP._proposer(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
+vieux, neuf = s[CP.P + "proposition"], OP.proposer_filiere(e, copy.deepcopy(cas), r_["res"], r_["plancher"], r_["index"])
+chk("écart nommé, une filière déjà posée : à l'écran d'origine une seconde de 2,40 m par-dessus sur 0,60 m ; au site aucune, et le texte nomme celle qui "
+    "tient la place",
+    vieux["trouve"] and [(f["longueur"], f["y"]) for f in vieux["filieres"]] == [(2.4, 6.6)] and recouvre(e, cas, vieux) and not neuf["trouve"]
+    and " sous 100 % sans recouvrir F1 · HEB 140 (" in OP.phrase_proposition(neuf), (vieux.get("texte"), OP.phrase_proposition(neuf)))
 
 
 # ------------------------------------------------------------------ 3. les formulaires
