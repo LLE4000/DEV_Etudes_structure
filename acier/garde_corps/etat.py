@@ -1196,10 +1196,10 @@ def candidats(cas: Dict, role: str = "montant", groupes: Optional[List[str]] = N
     res = verifier(cas)
     if not res.get("lisse") or (not res.get("geometrie", {}).get("montants") and role != "lisse" and role not in ("barreau", "lisse_inter")):
         return []
-    out = []
-    for sec in BI.catalogue(groupes, masse_max, dim_max):
     fx = cas["fixation"]
     soude = role in ("montant", "console") and fx.get("type") != "scellee"
+    out = []
+    for sec in BI.catalogue(groupes, masse_max, dim_max):
         v = _verifier_role(sec, role, cas, res)
         out.append({"section": sec, "taux": v["taux_max"], "critere": v["critere"], "statut": v["statut"], "taux_sigma": v["taux"]["sigma"],
                     "taux_tau": v["taux"]["tau"], "taux_eq": v["taux"]["sigma_eq"], "taux_fleche": v["taux"]["fleche"], "masse": sec["masse"],
@@ -1208,8 +1208,8 @@ def candidats(cas: Dict, role: str = "montant", groupes: Optional[List[str]] = N
 
 
 def plus_leger(cands: List[Dict], marge: float = 1.0) -> Optional[Dict]:
+    """La première section (les candidats vont par masse croissante) qui tient, et que sa soudure accepte sans réserve."""
     for c in cands:
         if c["taux"] <= marge and c["soudable"]:
-    """La première section (les candidats vont par masse croissante) qui tient, et que sa soudure accepte sans réserve."""
             return c
     return None

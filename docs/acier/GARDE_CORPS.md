@@ -405,10 +405,10 @@ l'échelle de l'élévation.
   (essai fait sur une copie des fichiers) ;
 - `tests/test_garde_corps_ancrages.py` (second audit du 23/12/2026, § 13) : la platine et ses ancrages, le recalcul à la
   main de chaque constat, puis les relations balayées (écarter les ancrages, en ajouter, épaissir la platine) ;
-- `tests/test_garde_corps_moteur.py` (110) : types, charges nommées et cas, géométrie (entraxes
-  saisis, angles, mur, sans montant, pente), mécanique (console, poutre sur deux appuis et
 - `tests/test_garde_corps_soudure.py` (relecture du 24/12/2026, § 14) : la soudure du montant telle que l'écran, la note et les
   dessins la montrent — refus nommé, un seul mot, le plus léger qui tient, les étiquettes ;
+- `tests/test_garde_corps_moteur.py` (110) : types, charges nommées et cas, géométrie (entraxes
+  saisis, angles, mur, sans montant, pente), mécanique (console, poutre sur deux appuis et
   continue, limites), bibliothèque, vérification complète sous chaque cas, fixation sur la dalle
   et latérale (couple z = e_x, arrachement, torsion d'un angle, refus par paires, H + d_h), la
   catégorie industrielle, candidats par rôle, JSON version 3, les limites dérivées de la nuance et
