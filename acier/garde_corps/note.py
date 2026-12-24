@@ -768,11 +768,16 @@ class Note:
         fr.down(0.5)
         ou = "au centre de la platine latérale" if typ == FX.LATERALE else ("à la platine de la console" if self.C.systeme() == "mur" else "en pied du montant")
         # (audit du 28/11/2026, GC-10) une ligne PAR PIÈCE : la soudure et la platine peuvent gouverner sous deux cas, et sur deux
-        # éléments différents (GC-01) — chacune avec SES efforts ; avant, le cas de la platine portait les efforts de la soudure
-        lignes = ([("Soudure", s)] if s.get("taux") is not None else []) + ([("Platine", pl)] if pl and pl.get("taux_max") is not None else [])
-        if len(lignes) == 2 and (s.get("cas_charge"), s.get("element"), s.get("efforts_txt")) == (pl.get("cas_charge"), pl.get("element"), pl.get("efforts_txt")):
-            lignes = [("", s)]                       # les deux pièces sous le même cas, au même élément : une ligne
-        for piece, r in lignes:
+        # éléments différents (GC-01) — chacune avec SES efforts ; avant, le cas de la platine portait les efforts de la soudure ;
+        # (audit du 23/12/2026, CORN-10) les ancrages aussi, quand ils ne gouvernent pas au même montant que la platine
+        pieces = [("Soudure", s)] if s.get("taux") is not None else []
+        if pl and pl.get("taux_max") is not None:
+            pieces += [("Platine", pl)] if fx["ancrage"] is fx["flexion"] else [("Ancrages", fx["ancrage"]), ("Platine", fx["flexion"])]
+        lignes: Dict[Tuple, List] = {}               # les pièces sous le même cas, au même élément : une ligne
+        for nom, r in pieces:
+            lignes.setdefault((r.get("cas_charge"), r.get("element"), r.get("efforts_txt")), []).append((nom, r))
+        for memes in lignes.values():
+            piece, r = " et ".join([nom for nom, _ in memes]).replace(" et P", " et p") if len(lignes) > 1 else "", memes[0][1]
             elt = f" {r['element']}" if r.get("element") else ""
             cas_r = r.get("cas_charge")
             self.rp(d, fr, f"{piece + ' — g' if piece else 'G'}ouverne : {_cas(CH.CAS_LIBELLES.get(cas_r, cas_r))} · {ou}{elt} : {_efforts(r.get('efforts_txt', ''))}",

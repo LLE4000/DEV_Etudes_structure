@@ -787,10 +787,10 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
         s = fx["soudure"]
         elements.append(("soudure", f"Soudure · {FX.texte_soudure(cas['fixation']['soudure'])}", s["taux"], s["critere"], s))
     if fx.get("platine"):
-        pl = fx["platine"]
+        an, pl = fx["ancrage"], fx["flexion"]           # chacun sur SON montant et sous SON cas (``_garder_platine``)
         if pl.get("taux_max") is not None:
-            elements.append(("ancrage", f"{LIBELLES['ancrage']} · {FX.texte_ancrage(cas['fixation']['ancrage'], court=True)}", pl["taux_boulons"],
-                             "traction" if pl["taux_t"] >= max(pl["taux_v"], pl["inter"]) else ("cisaillement" if pl["taux_v"] >= pl["inter"] else "interaction"), pl))
+            elements.append(("ancrage", f"{LIBELLES['ancrage']} · {FX.texte_ancrage(cas['fixation']['ancrage'], court=True)}", an["taux_boulons"],
+                             "traction" if an["taux_t"] >= max(an["taux_v"], an["inter"]) else ("cisaillement" if an["taux_v"] >= an["inter"] else "interaction"), an))
             nom_pl = (f"Platine latérale {AF.saisie(pl['lp'])} × {AF.saisie(pl['bp'])} × {AF.saisie(pl['tp'])}" if pl.get("mode") == FX.LATERALE
                       else f"Platine {AF.saisie(pl['bp'])} × {AF.saisie(pl['lp'])} × {AF.saisie(pl['tp'])}")
             elements.append(("platine", f"{nom_pl} · {pl['critere_platine']}", pl["taux_platine"], pl["critere_platine"], pl))
@@ -861,6 +861,17 @@ def _garder(res: Dict, cle: str, r: Dict, taux_cle: str, refus: List[Dict]) -> N
         res[cle] = r
 
 
+def _garder_platine(res: Dict, r: Dict, refus: List[Dict]) -> None:
+    """La platine et ses ancrages, chacun à SON pire montant et SON pire cas : ``ancrage`` (le plus grand taux des ancrages),
+    ``flexion`` (le plus grand taux de la platine) ; ``platine``, le plus chargé des deux, pour les dessins (audit du
+    23/12/2026, CORN-10 : ce seul résultat servait aux deux lignes, « Ancrages 14 % » affichés pour 36 % au montant d'angle)."""
+    if r.get("taux_max") is None:
+        refus.append(r)
+        return
+    for cle, taux_cle in (("platine", "taux_max"), ("ancrage", "taux_boulons"), ("flexion", "taux_platine")):
+        _garder(res, cle, r, taux_cle, refus)
+
+
 def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> Dict:
     """Le statut de la fixation : REFUS dès qu'une pièce attendue est refusée (GC-E01, GC-E05), le motif nommé ; sinon le
     pire taux. Les messages non bloquants de la platine (GC-E18) sont gardés pour l'écran."""
@@ -871,9 +882,9 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
             if m.startswith("Refus"):
                 refus.append("Refus : soudure — " + m[len("Refus : "):] if m.startswith("Refus : ") else "Refus : soudure — " + m)
     for pl in refus_p[:1]:
-        res["platine"] = pl
+        res["platine"] = res["ancrage"] = res["flexion"] = pl
         refus += [m for m in pl.get("messages", []) if m.startswith("Refus")]
-    for r in (res.get("soudure"), res.get("platine")):
+    for r in (res.get("soudure"), res.get("ancrage"), res.get("flexion")):
         for m in (r or {}).get("messages", []):
             if not m.startswith("Refus") and ("DÉPASSÉ" in m or "ne compte pas" in m or "Boulons au nu" in m or m.startswith(FX.PLATINE_SOUPLE)):
                 msgs.append(("Soudure : " if r is res.get("soudure") else "") + m)
@@ -902,7 +913,8 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
     vérifiée à l'acier de SON épaisseur t_p (``fy_de``) ; la soudure, chaque pièce à la sienne."""
     fx = cas["fixation"]
     typ = fx.get("type", "platine")
-    res: Dict = {"type": typ, "libelle": FX.TYPES[typ], "soudure": None, "platine": None, "taux_max": None, "statut": None, "messages": []}
+    res: Dict = {"type": typ, "libelle": FX.TYPES[typ], "soudure": None, "platine": None, "ancrage": None, "flexion": None, "taux_max": None, "statut": None,
+                 "messages": []}
     if typ == "scellee":
         out["messages"].append("Montant scellé : la fixation n'est pas vérifiée (scellement à justifier séparément)")
         return res
@@ -940,7 +952,7 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
                 pl = FX.platine_boulonnee(M, -N_trac, V, hp, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
                                           soud.get("jonction", "angle"), fy_platine(meth))
                 pl.update({"cas_charge": lab, "element": v["nom"], "efforts_txt": _txt_efforts(N_trac, V, M, g)})
-                _garder(res, "platine", pl, "taux_max", refus_p)
+                _garder_platine(res, pl, refus_p)
     return _conclure_fixation(res, refus_s, refus_p)
 
 
@@ -973,7 +985,7 @@ def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, so
             pl = FX.platine_laterale(M, p1, V, Mz, FX.largeur_contact(sec), fx["platine"], fx["ancrage"], float(soud.get("a") or 0.0), meth, fy,
                                      soud.get("jonction", "angle"), fy_platine(meth), My)
             pl.update({"cas_charge": lab, "element": v["nom"], "y_P": y_P, "h_post": 2 * h2, "N_v": nv * g, "P2": p2 * g, "efforts_txt": txt})
-            _garder(res, "platine", pl, "taux_max", refus_p)
+            _garder_platine(res, pl, refus_p)
     return _conclure_fixation(res, refus_s, refus_p)
 
 

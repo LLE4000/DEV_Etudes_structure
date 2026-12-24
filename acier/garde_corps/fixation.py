@@ -467,7 +467,7 @@ def platine_laterale(M: float, P: float, V: float, Mz: float, b_post: float, pl:
     r_max = math.hypot(max(abs(x) for x in xs), ex / 2)
     Fv_tors = Mzd * r_max / r2 if r2 > 0 else 0.0
     Ft, Fv = Z / nt + Myd / (2 * ey), Vd / (2 * n) + Fv_tors
-    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "Fv_tors": Fv_tors, "M": Md, "N": -Pd, "P": Pd, "V": Vd, "Mz": Mzd, "My": Myd})
+    out.update({"z": z, "Z": Z, "Ft": Ft, "Fv": Fv, "Fv_tors": Fv_tors, "M": Md, "N": -Pd, "P": Pd, "V": Vd, "Mz": Mzd, "My": Myd, "r_max": r_max, "r2": r2})
     out.update(_resistances(anc, meth, gF, Ft, Fv))
     deduc = 0.8 * a_cordon * S2 if jonction == "angle" else 0.0
     out["deduc"] = deduc

@@ -514,20 +514,36 @@ def _levier(p: Dict, meth: Dict) -> List[Sub]:
     return out
 
 
+def _Z(p: Dict) -> Sub:
+    """La traction Z de la rangée tendue, sur la dalle ou au mur."""
+    if p["N"] >= 0:
+        return Sub("Z", "max(0, (M*1e6 - N*1000*hp/2)/z)/1000", {"M": ("M", p["M"] / 1e6), "N": ("N", p["N"] / 1e3), "hp": ("h_p", p["hp"]), "z": ("z", p["z"])}, p["Z"] / 1e3, "kN", 3)
+    return Sub("Z", "max((M*1e6 + Nt*1000*hp/2)/z, M*1e6/ex + Nt*1000/2)/1000",
+               {"M": ("M", p["M"] / 1e6), "Nt": ("N_t", -p["N"] / 1e3), "hp": ("h_p", p["hp"]), "z": ("z", p["z"]), "ex": _s("e_x", p["ex"])}, p["Z"] / 1e3, "kN", 3)
+
+
+def _ou(res: Dict, an: Dict, pl: Dict) -> tuple:
+    """(Audit du 23/12/2026, CORN-10) Où gouvernent les ancrages, où gouverne la platine — « , montant M5 », « , montant M2 »,
+    et le cas de la platine s'il diffère (celui des ancrages est celui du bloc) ; rien quand c'est le même calcul."""
+    if pl is an:
+        return "", ""
+    piece = "console" if (res.get("geometrie") or {}).get("systeme") == "mur" else "montant"
+    cas = f", cas {pl['cas_charge']}".replace("+", " + ") if pl.get("cas_charge") != an.get("cas_charge") else ""
+    return f", {piece} {an.get('element')}", f", {piece} {pl.get('element')}{cas}"
+
+
 def platine(res: Dict) -> Dict:
+    """Les ancrages, puis la platine, chacun à SON montant et sous SON cas (``etat._garder_platine``)."""
     fx = res.get("fixation") or {}
-    p = fx.get("platine")
+    p = fx.get("ancrage")
     if not p or p.get("taux_max") is None:
         return _vide()
     meth = res["methode"]
+    cas, (ou_an, ou_pl) = p.get("cas_charge", ""), _ou(res, p, fx["flexion"])
     if p.get("mode") == FX.LATERALE:
         return _platine_laterale(res, p, meth)
-    efforts = [Sub("z", "ex/2 + hp/2", {"ex": _s("e_x", p["ex"]), "hp": ("h_p", p["hp"])}, p["z"], "mm", 1)]
-    if p["N"] >= 0:
-        efforts.append(Sub("Z", "max(0, (M*1e6 - N*1000*hp/2)/z)/1000", {"M": ("M", p["M"] / 1e6), "N": ("N", p["N"] / 1e3), "hp": ("h_p", p["hp"]), "z": ("z", p["z"])}, p["Z"] / 1e3, "kN", 3))
-    else:
-        efforts.append(Sub("Z", "max((M*1e6 + Nt*1000*hp/2)/z, M*1e6/ex + Nt*1000/2)/1000",
-                           {"M": ("M", p["M"] / 1e6), "Nt": ("N_t", -p["N"] / 1e3), "hp": ("h_p", p["hp"]), "z": ("z", p["z"]), "ex": _s("e_x", p["ex"])}, p["Z"] / 1e3, "kN", 3))
+    efforts = [Sub("z", "ex/2 + hp/2", {"ex": _s("e_x", p["ex"]), "hp": ("h_p", p["hp"])}, p["z"], "mm", 1), _Z(p)]
+    if p["N"] < 0:
         efforts += _levier(p, meth)
     avec_Q = ("Z/n + Q/2" if p["ailes"] else "(Z + Q)/n") if p["N"] < 0 else "Z/n"          # (CORN-17) le levier d'une platine arrachée
     efforts.append(Sub("F_t", avec_Q, {"Z": ("Z", p["Z"] / 1e3), "Q": ("Q", p["levier"]["Q"] / 1e3), "n": _n_t(p)}, p["Ft"] / 1e3, "kN", 3))
@@ -551,26 +567,27 @@ def platine(res: Dict) -> Dict:
         resist.append(Sub("η_inter", "(Ft/NRd)**1.5 + (Fv/VRd)**1.5", {"Ft": ("F_t", p["Ft"] / 1e3), "NRd": _rd("N_Rd", p, "FtRd"), "Fv": ("F_v", p["Fv"] / 1e3), "VRd": _rd("V_Rd", p, "FvRd")},
                           p["inter"], "", -1))
     resist.append(Sub("η_t", "Ft/FtRd", {"Ft": ("F_t", p["Ft"] / 1e3), "FtRd": _rd("F_t,Rd", p, "FtRd")}, p["taux_t"], "", -1))
-    flexion = []
+    p, flexion = fx["flexion"], []
+    if ou_pl and p.get("m", 0) > 0:                       # la platine gouverne ailleurs que ses ancrages : SA ligne Z (et son bras, arrachée)
+        flexion = [_Z(p)] + (_levier(p, meth)[:1] if p["N"] < 0 else [])
     if p.get("m", 0) > 0:
-        deduc = 0.8 * float((res["fixation"].get("soudure") or {}).get("cas", {}).get("params", {}).get("a", 0) or 0) * 2 ** 0.5
         if p["N"] >= 0 or p["ailes"]:                    # (déjà écrit avec le levier d'une platine arrachée de face)
-            flexion.append(Sub("m", "ex/2 - hp/2 - d", {"ex": _s("e_x", p["ex"]), "hp": ("h_p", p["hp"]), "d": ("0,8·a·√2", deduc)}, p["m"], "mm", 1))
+            flexion.append(_bras("m", "ex/2 - hp/2", {"ex": _s("e_x", p["ex"]), "hp": ("h_p", p["hp"])}, p, p["m"]))
         flexion.append(Sub("b_eff", "min(lp, n*min(2*pi*m, 4*m + 1.25*e))", {"lp": _s("l_p", p["lp"]), "n": _n_t(p), "m": ("m", p["m"]), "e": _s("e", p["e_bord"])}, p["b_eff"], "mm", 1))
         flexion.append(Sub("M_p", "Z*m/1000", {"Z": ("Z", p["Z"] / 1e3), "m": ("m", p["m"])}, p["Mp"] / 1e6, "kN·m", 4))
         flexion.append(Sub("σ_p", "6*Mp*1e6/(b*tp**2)", {"Mp": ("M_p", p["Mp"] / 1e6), "b": ("b_eff", p["b_eff"]), "tp": _s("t_p", p["tp"])}, p["sigma_p"], "N/mm²", 1))
+        if p["ailes"]:
+            # (audit du 23/12/2026, CORN-01) les ailes de la platine, tordues par M/2 chacune et fléchies par N_t/2 ; même limite que
+            # σ_p : le taux est celui de la plus grande des deux
+            num, termes = _moment_ailes(p)
+            flexion.append(Sub("σ_ailes", f"{num}/(bp*tp**2)", {**termes, "bp": _s("b_p", p["bp"]), "tp": _s("t_p", p["tp"])}, p["sigma_ailes"], "N/mm²", 1))
         flexion.append(Sub("t_p", "", {}, p["tp"], "mm", EC.decimales(p["tp"])))
         flexion.append(_t_req(res, p))
         flexion.append(_taux_platine(res, p))
     titre = PLATINE_FLEXION
     if p["ailes"]:
-        # (audit du 23/12/2026, CORN-01) les ailes de la platine, tordues par M/2 chacune et fléchies par N_t/2 ; même limite que
-        # σ_p : le taux est celui de la plus grande des deux
-        num, termes = _moment_ailes(p)
-        flexion.insert([s.nom for s in flexion].index("σ_p") + 1,
-                       Sub("σ_ailes", f"{num}/(bp*tp**2)", {**termes, "bp": _s("b_p", p["bp"]), "tp": _s("t_p", p["tp"])}, p["sigma_ailes"], "N/mm²", 1))
         titre += ", ailes en torsion" if p["N"] >= 0 else ", ailes en flexion et torsion" if p["M"] > 0 else " (de face, ailes)"
-    return _bloc(p.get("cas_charge", ""), None, [(ANCRAGES_EFFORTS, efforts), (ANCRAGES_RESISTANCES, resist), (titre, flexion)])
+    return _bloc(cas, None, [(ANCRAGES_EFFORTS + ou_an, efforts), (ANCRAGES_RESISTANCES, resist), (titre + ou_pl, flexion)])
 
 
 def _taux_platine(res: Dict, p: Dict) -> Sub:
@@ -617,32 +634,37 @@ def _flexion_platine(res: Dict, p: Dict, bras: Sub, largeur_sym: str, largeur: f
     return out
 
 
+def _M_et_Z(p: Dict) -> List[Sub]:
+    """Platine latérale : la traction Z de la rangée haute et, avec une charge verticale (cumul, cas 2), le moment M dont elle
+    vient — sa part N_v·(t_p + h/2) : N_v agit dans l'axe du montant (audit du 23/12/2026, CORN-18)."""
+    P = ("P", p["P"] / 1e3)
+    M = Sub("M", ("P*yP/1000 + " if p["P"] > 0 else "") + "Nv*(tp + h/2)/1000",
+            {"P": P, "yP": ("y_P", p["y_P"]), "Nv": ("N_v", p["N_v"] / 1e3), "tp": _s("t_p", p["tp"]), "h": ("h", p["h_post"])}, p["M"] / 1e6, "kN·m", 4)
+    return ([M] if p["N_v"] > 0 else []) + [Sub("Z", "M*1e6/z/1000 + P/2", {"M": ("M", p["M"] / 1e6), "z": ("z", p["z"]), "P": P}, p["Z"] / 1e3, "kN", 3)]
+
+
 def _platine_laterale(res: Dict, p: Dict, meth: Dict) -> Dict:
     """La platine latérale : couple d'ancrages (z = e_x, Z = M/z + P/2), F_t, F_v (avec la part de
     torsion à l'angle), résistances et taux, la platine en console horizontale (m = e_y/2 − b/2 − 0,8·a·√2).
-    (Audit du 23/12/2026, CORN-18) Avec une charge verticale (cumul, cas 2), M s'écrit avec sa part N_v·(t_p + h/2) ; à
-    l'angle, M_y = P₂·(t_p + h/2) et ce qu'il ajoute à F_t."""
-    axe = {"tp": _s("t_p", p["tp"]), "h": ("h", p["h_post"])}                # l'axe du montant, à t_p + h/2 du béton
-    P, Z = ("P", p["P"] / 1e3), {"Z": ("Z", p["Z"] / 1e3), "n": _n_t(p)}
-    efforts = []
-    if p["N_v"] > 0:
-        efforts.append(Sub("M", ("P*yP/1000 + " if p["P"] > 0 else "") + "Nv*(tp + h/2)/1000", {"P": P, "yP": ("y_P", p["y_P"]), "Nv": ("N_v", p["N_v"] / 1e3), **axe},
-                           p["M"] / 1e6, "kN·m", 4))
-    efforts.append(Sub("z", "ex", {"ex": _s("e_x", p["ex"])}, p["z"], "mm", 1))
-    efforts.append(Sub("Z", "M*1e6/z/1000 + P/2", {"M": ("M", p["M"] / 1e6), "z": ("z", p["z"]), "P": P}, p["Z"] / 1e3, "kN", 3))
+    (Audit du 23/12/2026) À l'angle, le moment hors plan M_y = P₂·(t_p + h/2) ajoute sa part à F_t (CORN-18) ; les ancrages, puis
+    la platine, chacun à SON montant et sous SON cas (CORN-10)."""
+    pl = res["fixation"]["flexion"]
+    ou_an, ou_pl = _ou(res, p, pl)
+    Z = {"Z": ("Z", p["Z"] / 1e3), "n": _n_t(p)}
+    efforts = [Sub("z", "ex", {"ex": _s("e_x", p["ex"])}, p["z"], "mm", 1)] + _M_et_Z(p)
     if p["My"] > 0:
-        efforts.append(Sub("M_y", "P2*(tp + h/2)/1000", {"P2": ("P₂", p["P2"] / 1e3), **axe}, p["My"] / 1e6, "kN·m", 4))
+        efforts.append(Sub("M_y", "P2*(tp + h/2)/1000", {"P2": ("P₂", p["P2"] / 1e3), "tp": _s("t_p", p["tp"]), "h": ("h", p["h_post"])}, p["My"] / 1e6, "kN·m", 4))
         efforts.append(Sub("F_t", "Z/n + My*1000/(2*ey)", {**Z, "My": ("M_y", p["My"] / 1e6), "ey": _s("e_y", p["ey"])}, p["Ft"] / 1e3, "kN", 3))
     else:
         efforts.append(Sub("F_t", "Z/n", Z, p["Ft"] / 1e3, "kN", 3))
     if p.get("Fv_tors", 0.0) > 0:
+        efforts.append(Sub("F_v,tors", "P2*yP*r/Sr2", {"P2": ("P₂", p["P2"] / 1e3), "yP": ("y_P", p["y_P"]), "r": ("r", p["r_max"]), "Sr2": ("Σr²", p["r2"])}, p["Fv_tors"] / 1e3, "kN", 3))
         efforts.append(Sub("F_v", "V/n + Ft", {"V": ("V", p["V"] / 1e3), "n": ("2n", p["n_total"]), "Ft": ("F_v,tors", p["Fv_tors"] / 1e3)}, p["Fv"] / 1e3, "kN", 3))
     else:
         efforts.append(Sub("F_v", "V/n", {"V": ("V", p["V"] / 1e3), "n": ("2n", p["n_total"])}, p["Fv"] / 1e3, "kN", 3))
-    deduc = 0.8 * float((res["fixation"].get("soudure") or {}).get("cas", {}).get("params", {}).get("elements", [{}])[0].get("a", 0) or 0) * 2 ** 0.5
-    bras = Sub("m", "ey/2 - b/2 - d", {"ey": _s("e_y", p["ey"]), "b": ("b", p["b_post"]), "d": ("0,8·a·√2", deduc)}, p["m"], "mm", 1)
-    return _bloc(p.get("cas_charge", ""), None, [(ANCRAGES_EFFORTS, efforts), (ANCRAGES_RESISTANCES, _resistances_ancrage(p, meth)),
-                                                 (PLATINE_FLEXION, _flexion_platine(res, p, bras, "b_p", p["bp"]))])
+    bras = _bras("m", "ey/2 - b/2", {"ey": _s("e_y", pl["ey"]), "b": ("b", pl["b_post"])}, pl, pl["m"])
+    return _bloc(p.get("cas_charge", ""), None, [(ANCRAGES_EFFORTS + ou_an, efforts), (ANCRAGES_RESISTANCES, _resistances_ancrage(p, meth)),
+                                                 (PLATINE_FLEXION + ou_pl, (_M_et_Z(pl) if ou_pl else []) + _flexion_platine(res, pl, bras, "b_p", p["bp"]))])
 
 
 def soudure(res: Dict) -> Dict[str, List[Sub]]:

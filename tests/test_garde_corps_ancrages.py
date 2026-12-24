@@ -9,6 +9,7 @@ jouées sur une copie). La méthode et ses limites : docs/acier/GARDE_CORPS.md, 
 import html
 import math
 import os
+import random
 import re
 import sys
 
@@ -473,6 +474,89 @@ def ctl_excentricite_ecrite():
 ctl_excentricite()
 ctl_equilibre()
 ctl_excentricite_ecrite()
+
+print("\n=== CORN-10 · « Ancrages » et « Platine » : chacun le plus grand taux de SA pièce, sur tous les montants et tous les cas ===")
+
+
+def ctl_deux_pires():
+    """L latérale (3 600 en 4 travées, 2 400 en 3), commerces (q_h = 1 kN/m), RHS 50x30x3, N_Rd 15, V_Rd 4 (10 et 2,667 kN en service).
+    Les ancrages gouvernent au montant d'ANGLE M5 : P₁ = 0,45, P₂ = 0,40 kN à y_P = 1225 mm ; Z = 5512,5 + 225 = 5737,5 N ;
+    F_t = 2868,75 + 0,40·35/(2 × 100)·10³ = 2938,75 N ; torsion 0,40·1225 = 490 kN·mm, r = 70,71, Σr² = 20000 :
+    F_v = 100 + 1732,4 = 1832,4 N ; (0,29388)^1,5 + (0,68716)^1,5 = 0,1593 + 0,5696 = 72,9 % (72,3 % sans le bras de P₂, CORN-18).
+    La platine gouverne au montant courant M2 : P = 0,90 kN, Z = 11475 N, 89,3 %. L'écran lisait les DEUX taux sur M2 : 57,4 %."""
+    c = cas(fix="laterale", geometrie={"forme": "L"}, charges={"categorie": "D"}, anc={"NRd": 15.0, "VRd": 4.0})
+    r = ET.verifier(c)
+    an, pl = r["fixation"]["ancrage"], r["fixation"]["flexion"]
+    main = (2938.75 / 10000) ** 1.5 + ((100 + 490000 * math.hypot(50, 50) / 20000) / (4000 / 1.5)) ** 1.5
+    chk("L latérale, commerces : « Ancrages 57,4 % » (ceux de M2) → 72,9 % (M5, l'angle, avec sa torsion) ; la platine reste à 89,3 % (M2)",
+        an["element"] == "M5" and pl["element"] == "M2" and pres(taux(r, "ancrage"), main) and pres(main, 0.7289) and pres(taux(r, "platine"), 0.8928)
+        and r["fixation"]["platine"] is pl, (an["element"], pl["element"], taux(r, "ancrage"), taux(r, "platine")))
+    r2 = ET.verifier(cas(fix="laterale", montant="RHS 100x60x5", geometrie={"forme": "L"}, charges={"mode": "P", "P": 1.0}, pl={"bp": 250.0, "lp": 200.0},
+                         anc={"ex": 200.0, "ey": 140.0, "NRd": 36.0}))
+    chk("L, charge P = 1 kN par montant, RHS 100x60x5 : « Ancrages 14,3 % » (M1) → 35,8 % (M5), platine 37,4 % (M1)",
+        r2["fixation"]["ancrage"]["element"] == "M5" and pres(taux(r2, "ancrage"), 0.3576) and pres(taux(r2, "platine"), 0.3737), (taux(r2, "ancrage"), taux(r2, "platine")))
+    return c
+
+
+def joues(c):
+    """(Le résultat du garde-corps, toutes les platines jouées pour lui : chaque montant, chaque cas.)"""
+    vraies, toutes = (FX.platine_boulonnee, FX.platine_laterale), []
+
+    def espion(f):
+        def g(*a, **k):
+            toutes.append(f(*a, **k))
+            return toutes[-1]
+        return g
+    FX.platine_boulonnee, FX.platine_laterale = (espion(f) for f in vraies)
+    try:
+        return ET.verifier(c), toutes
+    finally:
+        FX.platine_boulonnee, FX.platine_laterale = vraies
+
+
+def ctl_pire_de_chaque_piece():
+    """La relation, sur des états tirés : le taux affiché d'une pièce est le plus grand de ceux joués, le verdict aussi."""
+    h, fautes, n_etats, n_autres = random.Random(1010), [], 0, 0
+    for _ in range(160):
+        type_ = h.choice(("barreaudage", "barreaudage", "lisses", "murale", "main_courante"))
+        lat = type_ != "murale" and h.random() < 0.6
+        c = cas(type_, fix="laterale" if lat else "platine", montant=None if type_ == "murale" else h.choice(("RHS 60x40x4", "RHS 100x50x5", "SHS 60x60x5", "Plat 80x20")),
+                geometrie={"forme": h.choice(("droit", "L", "U"))}, charges={"cumul": h.random() < 0.4, "categorie": h.choice(("A", "C5", "D")), "qr": h.choice((0.5, 3.0)), "qv": h.choice((0.5, 2.0))},
+                pl={"bp": h.choice((160.0, 220.0)), "lp": h.choice((260.0, 420.0)), "tp": h.choice((8.0, 12.0, 20.0))},
+                anc={"ex": h.choice((110.0, 125.0)), "ey": h.choice((90.0, 120.0)), "n_par_rangee": h.choice((2, 2, 4)), "NRd": h.choice((9.0, 30.0)), "VRd": h.choice((3.0, 12.0)),
+                     "type": h.choice(("cheville", "cheville", "boulon"))})
+        r, toutes = joues(c)
+        toutes = [p for p in toutes if p.get("taux_max") is not None]
+        if not toutes or taux(r, "platine") is None:
+            continue
+        n_etats += 1
+        n_autres += r["fixation"]["ancrage"] is not r["fixation"]["flexion"]
+        if not (taux(r, "ancrage") == max(p["taux_boulons"] for p in toutes) and taux(r, "platine") == max(p["taux_platine"] for p in toutes)):
+            fautes.append((c["geometrie"]["forme"], c["fixation"]["type"], taux(r, "ancrage"), taux(r, "platine")))
+        if ecrites(r)[1]:
+            fautes.append(("écrit", c["geometrie"]["forme"], c["fixation"]["type"], ecrites(r)[1][:1]))
+    chk(f"chaque taux affiché est le plus grand de sa pièce, chaque ligne écrite se refait ({n_etats} états tirés, dont {n_autres} où la platine et ses ancrages gouvernent à deux endroits)",
+        n_etats > 100 and n_autres > 5 and not fautes, (n_etats, n_autres, fautes[:3]))
+
+
+def ctl_deux_pires_ecrits(c):
+    """L'écran et la note nomment le montant de chacun ; la platine reprend SA ligne Z."""
+    r = ET.verifier(c)
+    b = FO.platine(r)
+    e = G.nouvel_etat()
+    e["cas"][0] = c
+    ec, pages = ecran(e), note(e)
+    chk("la fenêtre de calcul : « Ancrages — efforts, montant M5 », « Platine en flexion, montant M2 » et sa ligne Z = 11,475 kN ; « Traction et cisaillement 0,73 ≤ 1,00 »",
+        [t for t, _ in b["groupes"]] == ["Ancrages — efforts, montant M5", "Ancrages — résistances et taux", "Platine en flexion, montant M2"]
+        and b["groupes"][2][1][0].nom == "Z" and pres(b["groupes"][2][1][0].res, 11.475) and "Traction et cisaillement 0,73 ≤ 1,00" in ec["resultat"], ([t for t, _ in b["groupes"]], ec["resultat"][-400:]))
+    t = " ".join(pages)
+    chk("la note : « Soudure et platine — gouverne : … M2 », « Ancrages — gouverne : … M5 », F_v,tors = P₂·y_P·r/Σr² écrit, 73 % au récapitulatif",
+        "Soudure et platine — gouverne : cas 1 · qh seule · au centre de la platine latérale M2" in t and "Ancrages — gouverne : cas 1 · qh seule · au centre de la platine latérale M5" in t
+        and "Fv,tors = P2·yP·r/Σr2 = 0,4 × 1225 × 70,71/20000 = 1,732 kN" in t and "73 %" in t, t[-1500:])
+
+
+ctl_deux_pires_ecrits(ctl_deux_pires())
+ctl_pire_de_chaque_piece()
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
