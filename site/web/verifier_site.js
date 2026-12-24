@@ -1743,7 +1743,9 @@ const principal = async () => {
       // valeur exacte au survol), comme les pastilles du moteur ; un taux de huit chiffres en sortait
       const tt = await contexte(390, 844, true);
       if (await neuve(tt, cle, 'taux énorme')) {
-        await tt.evaluate(() => { window.__retoucher = (json) => { const r = JSON.parse(json); if (r.ok && r.resume) r.resume.taux = 12345678; return JSON.stringify(r); }; });
+        // (24/12/2026, le harnais SUIT : la note retouchée est « Non conforme », comme son taux le veut — une note sans verdict
+        //  écrit son état à la place du taux, js/notes.js etatSansVerdict)
+        await tt.evaluate(() => { window.__retoucher = (json) => { const r = JSON.parse(json); if (r.ok && r.resume) { r.resume.taux = 12345678; r.resume.niveau = 'r'; } return JSON.stringify(r); }; });
         await ajouterElement(tt);
         await tt.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
         await tt.evaluate(() => { window.__retoucher = null; });

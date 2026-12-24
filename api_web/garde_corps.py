@@ -252,10 +252,10 @@ def _taux(r: Dict) -> Optional[float]:
 
 
 def _niveau_cas(r: Dict) -> str:
-    """Le niveau d'un garde-corps : « x » sans taux (calcul impossible), rouge dès que le moteur le déclare non conforme — une règle
-    violée l'est sous 100 % —, sinon la couleur de son taux."""
+    """Le niveau d'un garde-corps : « x » sans taux (calcul impossible) ; sinon la couleur de son taux, jamais meilleure que l'état que
+    le moteur lui donne — une règle violée le rend non conforme sous 100 %."""
     t = _taux(r)
-    return "x" if t is None else "r" if r["statut"] == ET.NOK else C.niveau(t)
+    return "x" if t is None else C.pire_niveau((C.niveau(t), C.NIVEAUX.get(r["statut"], "p")))
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
@@ -747,7 +747,8 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         if i == 1:
             # la fixation porte l'état que le MOTEUR lui donne — une pièce refusée, une règle violée sous 100 % — et non la
             # couleur des seules pièces calculées
-            nb_ = {ET.REFUS: "x", ET.NOK: "r"}.get(fixation.get("statut"), nb_)
+            sf = fixation.get("statut")
+            nb_ = "x" if sf == ET.REFUS else C.pire_niveau((nb_, C.NIVEAUX.get(sf, "p")))
         efforts = _charges_txt(res) if i == 0 else C.esc(fixation.get("libelle", "").capitalize())
         html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(C.STATUTS[nb_][0], "inc"),
                              C.STATUTS[nb_][1] + ("" if nb_ == "x" else f" · {C.pc(C.pct(t))}{C.NBSP}%"), efforts,
