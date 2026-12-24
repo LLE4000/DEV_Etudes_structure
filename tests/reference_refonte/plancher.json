@@ -51,6 +51,11 @@
    "date": "2026-12-24",
    "raison": "Réunion des deux parts du second audit (24/12/2026). second audit du 23/12/2026, corrections du 24/12/2026 (docs/plancher/CHARGES_PLANCHER.md § 14) : l'effet d'un joint et d'une filière est l'effort de calcul, γQ compris (taux inchangés) ; un bloc d'appuis a l'état du pire de ses appuis (57 % → 119 %, effet local) ; le conseil nomme d'abord le répartiteur exigé ; deux champs de plus dans la fiche de plateau (plaque déclarée rigide, sa pression) ; le bandeau du balayage dit « admissible » ; la méthode écrit le bois (écrasement, cisaillement, c ≤ t)",
    "ecarts": ["note neuve (SP 200-4X du catalogue, poids propre seul) : etat changé", "fiche générique à renseigner (à compléter) : etat changé", "exemple hourdis (engin, plateaux, filière) : etat changé", "exemple hourdis (engin, plateaux, filière) : avis changés", "exemple dalle (télescopique à roues) : etat changé", "exemple prédalle sans chape durcie (refus P-7) : etat changé", "hourdis : filière retirée (non conforme) : etat changé", "hourdis : filière retirée (non conforme) : avis changés", "portée négative refusée : etat changé", "charge ponctuelle ajoutée puis dupliquée : etat changé", "charge ponctuelle ajoutée puis dupliquée : avis changés", "hourdis en service, sens 2 : etat changé", "cas ajouté : etat changé"]
+  },
+  {
+   "date": "2026-12-24",
+   "raison": "24/12/2026 : l'exemple « dalle » du site reçoit l'acier qu'il lui faut depuis que γs = 1,5 sous des moments de service (1 131 mm²/m, Ø 12 tous les 100 mm, au lieu de 785) : « Non conforme · 127 % » → « Conforme · 88 % » ; le calcul ne change pas",
+   "ecarts": ["exemple dalle (télescopique à roues) : etat changé", "exemple dalle (télescopique à roues) : avis changés", "exemple dalle (télescopique à roues) : verdict, taux 127 → 88", "exemple dalle (télescopique à roues) : verdict, niveau 'r' → 'p'", "exemple dalle (télescopique à roues) : verdict, statut 'Non conforme' → 'Conforme'", "exemple dalle (télescopique à roues) : valeurs qui ne se voient plus [\"0,00092\", \"0,00207\", \"0,00462\", \"127\", \"40,03\", \"785\"]"]
   }
  ],
  "cas": [
@@ -1442,30 +1447,30 @@
    "nom": "exemple dalle (télescopique à roues)",
    "sorte": "référence",
    "attendu": {},
-   "pas": [{"action": "calculer", "etat": {"version": 1, "actif": 0, "cas": [{"nom": "C2 dalle", "plancher": {"type": "dalle", "sens": 1, "L": 5.0, "q_presentes": 1.0, "hourdis": {"type_cat": "SP 200-4X · Ergon 2018", "b_element": 1.2, "n_elements": 8, "h": 0.2, "g": 2.78, "E": 38214.0, "I": 0.00063, "etat": "clavetes", "M_Rd": 51.0, "V_Rd": 89.0, "nature": "Rd", "M_Rd_chape": 66.0, "V_Rd_chape": null, "e_chape": 0.05, "M_cr": null, "p_loc_adm": null, "chape": {"oui": false, "epaisseur": 0.05, "fck_t": 20.0, "collaborante": true, "fck_exigee": 30.0}, "parts_annexe_C": null, "source": "Ergon · guide technique 2018, p. 30 (M_Rd, V_Rd,c par élément ; M_Rd avec 50 mm de couche collaborante C30/37) et p. 20 (poids avec joints, I_x) ; béton C55/67"}, "dalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": null, "As_inf": 785.0, "fyk": 500.0, "gamma_s": 1.5, "armature_transversale_ok": true, "h1": 0.0, "largeur": 9.6}, "predalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": null, "As_inf": 524.0, "fyk": 500.0, "gamma_s": 1.5, "armature_transversale_ok": true, "h1": 0.0, "largeur": 9.6, "b_predalle": 2.4, "joints_armes": true, "chape_durcie": true, "portee_etayee": null}}, "charges": [{"type": "engin", "ref": "E1", "gabarit": "Télescopique à roues (type MT 1840) · en déplacement", "x": 2.5, "y": 4.8, "angle": 0, "P": {"R1": 20.0, "R2": 20.0, "R3": 20.0, "R4": 20.0}}, {"type": "lineaire", "ref": "F1", "x": 1.2, "y": 4.8, "longueur": 2.4, "largeur": 0.15, "orientation": "y", "p": 4.0, "phi": 1.0}], "repartiteurs": {"E1.R1": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R2": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R3": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R4": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}}, "filieres": [], "params": {"gamma_G": 1.35, "gamma_Q": 1.5, "part_tranchant_element": 1.0, "k_flexion_heft240": null, "joint_adm_kN_m": null, "joint_longueur_m": null, "gamma_c": 1.5, "alpha_cc": 1.0, "coef_vrd_max": 0.4}, "selection": "charge:F1", "vue": "plan", "options": {"cotes": true, "aires": true, "taux": true}, "identification": {"projet": "", "partie": "", "indice": "0"}, "site": {"balaye": null, "proposition": null}}], "fiches": {"engins": [], "repartiteurs": [], "hourdis": []}, "site": {"fiche_engin": {"nom": "", "type_appuis": "pieds", "longueur": 5.0, "largeur": 2.4, "fleche": 3.0, "source": "", "appuis": [{"nom": "P1", "dx": 2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P2", "dx": 2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P3", "dx": -2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P4", "dx": -2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}]}, "fiche_rep": {"type": "plateau", "nom": "", "materiau": "S235", "f": 0.0, "E": 210000.0, "masse": 0.0, "source": "", "A": 600.0, "B": 600.0, "t": 20.0, "profil": "— rectangle b × h —", "rigide_declare": false, "p_adm_declare": null}, "nom_fiche_hourdis": ""}}}],
+   "pas": [{"action": "calculer", "etat": {"version": 1, "actif": 0, "cas": [{"nom": "C2 dalle", "plancher": {"type": "dalle", "sens": 1, "L": 5.0, "q_presentes": 1.0, "hourdis": {"type_cat": "SP 200-4X · Ergon 2018", "b_element": 1.2, "n_elements": 8, "h": 0.2, "g": 2.78, "E": 38214.0, "I": 0.00063, "etat": "clavetes", "M_Rd": 51.0, "V_Rd": 89.0, "nature": "Rd", "M_Rd_chape": 66.0, "V_Rd_chape": null, "e_chape": 0.05, "M_cr": null, "p_loc_adm": null, "chape": {"oui": false, "epaisseur": 0.05, "fck_t": 20.0, "collaborante": true, "fck_exigee": 30.0}, "parts_annexe_C": null, "source": "Ergon · guide technique 2018, p. 30 (M_Rd, V_Rd,c par élément ; M_Rd avec 50 mm de couche collaborante C30/37) et p. 20 (poids avec joints, I_x) ; béton C55/67"}, "dalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": null, "As_inf": 1131.0, "fyk": 500.0, "gamma_s": 1.5, "armature_transversale_ok": true, "h1": 0.0, "largeur": 9.6}, "predalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": null, "As_inf": 524.0, "fyk": 500.0, "gamma_s": 1.5, "armature_transversale_ok": true, "h1": 0.0, "largeur": 9.6, "b_predalle": 2.4, "joints_armes": true, "chape_durcie": true, "portee_etayee": null}}, "charges": [{"type": "engin", "ref": "E1", "gabarit": "Télescopique à roues (type MT 1840) · en déplacement", "x": 2.5, "y": 4.8, "angle": 0, "P": {"R1": 20.0, "R2": 20.0, "R3": 20.0, "R4": 20.0}}, {"type": "lineaire", "ref": "F1", "x": 1.2, "y": 4.8, "longueur": 2.4, "largeur": 0.15, "orientation": "y", "p": 4.0, "phi": 1.0}], "repartiteurs": {"E1.R1": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R2": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R3": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R4": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}}, "filieres": [], "params": {"gamma_G": 1.35, "gamma_Q": 1.5, "part_tranchant_element": 1.0, "k_flexion_heft240": null, "joint_adm_kN_m": null, "joint_longueur_m": null, "gamma_c": 1.5, "alpha_cc": 1.0, "coef_vrd_max": 0.4}, "selection": "charge:F1", "vue": "plan", "options": {"cotes": true, "aires": true, "taux": true}, "identification": {"projet": "", "partie": "", "indice": "0"}, "site": {"balaye": null, "proposition": null}}], "fiches": {"engins": [], "repartiteurs": [], "hourdis": []}, "site": {"fiche_engin": {"nom": "", "type_appuis": "pieds", "longueur": 5.0, "largeur": 2.4, "fleche": 3.0, "source": "", "appuis": [{"nom": "P1", "dx": 2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P2", "dx": 2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P3", "dx": -2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P4", "dx": -2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}]}, "fiche_rep": {"type": "plateau", "nom": "", "materiau": "S235", "f": 0.0, "E": 210000.0, "masse": 0.0, "source": "", "A": 600.0, "B": 600.0, "t": 20.0, "profil": "— rectangle b × h —", "rigide_declare": false, "p_adm_declare": null}, "nom_fiche_hourdis": ""}}}],
    "photo": {
     "messages": [null],
     "resume": {
-     "taux": 127,
-     "niveau": "r",
-     "statut": "Non conforme",
+     "taux": 88,
+     "niveau": "p",
+     "statut": "Conforme",
      "gouvernant": "C2 dalle · Flexion · bande gouvernante y = 3,74 m"
     },
-    "statut": "Non conforme",
+    "statut": "Conforme",
     "phrase": "",
     "resultat": [
      ["C2 dalle Dalle BA · L", "5,00 m", "·"],
      ["largeur", "9,60 m", "·"],
      ["h", "200 mm", "·"],
-     ["C30/37 η", "127 %"],
+     ["C30/37 η", "88 %"],
      ["Flexion · bande gouvernante y =", "3,74 m"],
-     ["M =", "50,90 kN·m/m", ">"],
-     ["M adm =", "40,03 kN·m/m"],
-     ["Vérifications Non conforme ·", "127 %"],
+     ["M =", "50,90 kN·m/m", "≤"],
+     ["M adm =", "57,68 kN·m/m"],
+     ["Vérifications Conforme ·", "88 %"],
      ["valeurs admissibles de service · coefficients", "1"],
-     ["Flexion y =", "3,74 m", "127 %"],
-     ["M =", "50,90 kN·m/m", ">"],
-     ["M adm =", "40,03 kN·m/m"],
+     ["Flexion y =", "3,74 m", "88 %"],
+     ["M =", "50,90 kN·m/m", "≤"],
+     ["M adm =", "57,68 kN·m/m"],
      ["Tranchant appui A, y =", "4,40 m", "46 %"],
      ["V =", "38,61 kN/m", "≤"],
      ["V adm =", "84,57 kN/m"],
@@ -1475,34 +1480,33 @@
      ["Plateaux sous E1.R1", "+3"],
      ["information c =", "250 mm", "·"],
      ["c max =", "250 mm"],
-     ["Appuis de E1 Non conforme ·", "127 %"],
+     ["Appuis de E1 Conforme ·", "88 %"],
      ["Télescopique à roues R1 ·", "28 kN"],
-     ["Tôle", "800", "×", "800", "×", "20", "127 %"],
+     ["Tôle", "800", "×", "800", "×", "20", "88 %"],
      ["porté par B6 R2 ·", "28 kN"],
-     ["Tôle", "800", "×", "800", "×", "20", "127 %"],
+     ["Tôle", "800", "×", "800", "×", "20", "88 %"],
      ["porté par B4 R3 ·", "28 kN"],
-     ["Tôle", "800", "×", "800", "×", "20", "127 %"],
+     ["Tôle", "800", "×", "800", "×", "20", "88 %"],
      ["porté par B6 R4 ·", "28 kN"],
-     ["Tôle", "800", "×", "800", "×", "20", "127 %"],
-     ["porté par B4 coefficient k de la largeur efficace en flexion non transcrit : b m = t y , résultat très conservatif sous charge concentrée Section", "4", "«"],
-     ["Répartiteurs » : proposer une filière sous les appuis en défaut ; vue « Balayage » : les positions admissibles de l'engin."]
+     ["Tôle", "800", "×", "800", "×", "20", "88 %"],
+     ["porté par B4 coefficient k de la largeur efficace en flexion non transcrit : b m = t y , résultat très conservatif sous charge concentrée"]
     ],
     "calculs": [
      ["Dalle BA · flexion et tranchant cas C2 dalle · contraintes admissibles, par mètre de largeur Dalle BA C30/37 · f yk =", "500 N/mm²", "·"],
      ["γ s =", "1,5 h", "=", "200 mm", "·"],
      ["d =", "170 mm", "·"],
-     ["A s =", "785 mm²/m"],
+     ["A s =", "1 131 mm²/m"],
      ["L =", "5 m", "·"],
      ["contraintes admissibles, charges de service Vérification Formule Valeur Limite Taux Flexion bande gouvernante y =", "3,74 m"],
      ["M = M w + max Σ M P /b m ≤ M adm M =", "50,90 kN·m/m"],
-     ["M adm =", "40,03 kN·m/m", "127 %"],
+     ["M adm =", "57,68 kN·m/m", "88 %"],
      ["Tranchant appui A, y =", "4,40 m"],
      ["V = V w + max Σ R/b v ≤ V adm V =", "38,61 kN/m"],
      ["V adm =", "84,57 kN/m", "46 %"],
      ["Le détail du calcul Résistance par mètre · C30/37 (M gouverné par l'acier) f yd = f yk / γ s =", "500", "/", "1,5", "=", "333,33 N/mm²"],
      ["M adm,b = α b ·μ·b·d² / 10⁶ =", "12,96", "×", "0,1709", "×", "1000", "×", "170²", "/", "10⁶", "=", "64,01 kN·m/m"],
-     ["M adm,s = A s ·f yd ·0,9·d / 10⁶ =", "785", "×", "333,33", "×", "0,9", "×", "170", "/", "10⁶", "=", "40,03 kN·m/m"],
-     ["M adm = min(M adm,b ; M adm,s ) = min(64,01 ;", "40,03)", "=", "40,03 kN·m/m"],
+     ["M adm,s = A s ·f yd ·0,9·d / 10⁶ =", "1131", "×", "333,33", "×", "0,9", "×", "170", "/", "10⁶", "=", "57,68 kN·m/m"],
+     ["M adm = min(M adm,b ; M adm,s ) = min(64,01 ;", "57,68)", "=", "57,68 kN·m/m"],
      ["τ adm,I = 0,016·f ck,cube /", "1,05", "=", "0,016", "×", "37", "/", "1,05", "=", "0,564 N/mm²"],
      ["V adm = τ adm,I ·0,75·b·h / 10³ =", "0,564", "×", "0,75", "×", "1000", "×", "200", "/", "10³", "=", "84,57 kN/m"],
      ["Charges réparties w = 25·h + q =", "25", "×", "0,2", "+", "1", "=", "6,00 kN/m²"],
@@ -1524,7 +1528,7 @@
      ["M w = w·x·(L − x)/2 =", "6,00", "×", "2,325", "×", "(5", "−", "2,325)", "/", "2", "=", "18,66 kN·m/m"],
      ["M P = max y Σ M P,i / b m,i =", "32,24 kN·m/m"],
      ["M = M w + M P =", "18,66", "+", "32,24", "=", "50,90 kN·m/m"],
-     ["η M =", "50,90 kN·m/m", "/", "40,03 kN·m/m", "=", "127 %"],
+     ["η M =", "50,90 kN·m/m", "/", "57,68 kN·m/m", "=", "88 %"],
      ["Tranchant · appui A, y =", "4,40 m"],
      ["V w = w·L/2 =", "6,00", "×", "5", "/", "2", "=", "15,00 kN/m"],
      ["v P = max y Σ R i / b v,i =", "23,61 kN/m"],
@@ -1534,7 +1538,7 @@
      ["sur la charge γ c =", "1,5", "·"],
      ["α cc =", "1", "·"],
      ["β =", "1 d", "=", "170 mm", "·"],
-     ["ρ l = √(ρ ly ·ρ lz ) = √(0,00462 ×", "0,00092)", "=", "0,00207"],
+     ["ρ l = √(ρ ly ·ρ lz ) = √(0,00665 ×", "0,00133)", "=", "0,00298"],
      ["ρ lz en travers :", "20 %"],
      ["de ρ ly , le minimum que garantit la case « armature transversale ≥", "20 %", "»"],
      ["près d'un bord libre (y =", "0 y,", "="],
@@ -1573,7 +1577,7 @@
      ["4π ×", "170", "=", "9 136 mm"],
      ["k =", "1", "+"],
      ["√(200/d) ≤", "2", "=", "1", "+", "√(200", "/", "170)", "=", "2 v"],
-     ["Rd,c = max(0,18/γ c ·k·(100·ρ l ·f ck )^(1/3) ; 0,035·k^1,5·√f ck ) = max(0,18 /", "1,5", "×", "2", "×", "(100", "×", "0,00207", "×", "30)^(1/3)", ";", "0,035", "×", "2^1,5", "×", "√30)", "=", "0,542 N/mm²"],
+     ["Rd,c = max(0,18/γ c ·k·(100·ρ l ·f ck )^(1/3) ; 0,035·k^1,5·√f ck ) = max(0,18 /", "1,5", "×", "2", "×", "(100", "×", "0,00298", "×", "30)^(1/3)", ";", "0,035", "×", "2^1,5", "×", "√30)", "=", "0,542 N/mm²"],
      ["v Ed = β·γ Q ·P / (u", "1"],
      ["·d) =", "1", "×", "1,5", "×", "65,60", "×", "10³", "/", "(9 136", "×", "170)", "=", "0,063 N/mm²"],
      ["η p =", "0,063 N/mm²", "/", "0,542 N/mm²", "=", "12 %"],
@@ -1594,7 +1598,7 @@
      ["4π ×", "170", "=", "5 236 mm"],
      ["k =", "1", "+"],
      ["√(200/d) ≤", "2", "=", "1", "+", "√(200", "/", "170)", "=", "2 v"],
-     ["Rd,c = max(0,18/γ c ·k·(100·ρ l ·f ck )^(1/3) ; 0,035·k^1,5·√f ck ) = max(0,18 /", "1,5", "×", "2", "×", "(100", "×", "0,00207", "×", "30)^(1/3)", ";", "0,035", "×", "2^1,5", "×", "√30)", "=", "0,542 N/mm²"],
+     ["Rd,c = max(0,18/γ c ·k·(100·ρ l ·f ck )^(1/3) ; 0,035·k^1,5·√f ck ) = max(0,18 /", "1,5", "×", "2", "×", "(100", "×", "0,00298", "×", "30)^(1/3)", ";", "0,035", "×", "2^1,5", "×", "√30)", "=", "0,542 N/mm²"],
      ["v Ed = β·γ Q ·P / (u", "1"],
      ["·d) =", "1", "×", "1,5", "×", "28,00", "×", "10³", "/", "(5 236", "×", "170)", "=", "0,047 N/mm²"],
      ["η p =", "0,047 N/mm²", "/", "0,542 N/mm²", "=", "9 %"],
@@ -1615,7 +1619,7 @@
      ["4π ×", "170", "=", "5 236 mm"],
      ["k =", "1", "+"],
      ["√(200/d) ≤", "2", "=", "1", "+", "√(200", "/", "170)", "=", "2 v"],
-     ["Rd,c = max(0,18/γ c ·k·(100·ρ l ·f ck )^(1/3) ; 0,035·k^1,5·√f ck ) = max(0,18 /", "1,5", "×", "2", "×", "(100", "×", "0,00207", "×", "30)^(1/3)", ";", "0,035", "×", "2^1,5", "×", "√30)", "=", "0,542 N/mm²"],
+     ["Rd,c = max(0,18/γ c ·k·(100·ρ l ·f ck )^(1/3) ; 0,035·k^1,5·√f ck ) = max(0,18 /", "1,5", "×", "2", "×", "(100", "×", "0,00298", "×", "30)^(1/3)", ";", "0,035", "×", "2^1,5", "×", "√30)", "=", "0,542 N/mm²"],
      ["v Ed = β·γ Q ·P / (u", "1"],
      ["·d) =", "1", "×", "1,5", "×", "28,00", "×", "10³", "/", "(5 236", "×", "170)", "=", "0,047 N/mm²"],
      ["η p =", "0,047 N/mm²", "/", "0,542 N/mm²", "=", "9 %"],
@@ -1671,7 +1675,7 @@
      ["p = P / (a eff ·b eff ) =", "28,00", "×", "10³", "/", "(800", "×", "750)", "=", "0,047 N/mm²"],
      ["le plateau travaille en entier."]
     ],
-    "avis": ["coefficient k de la largeur efficace en flexion non transcrit : b m = t y , résultat très conservatif sous charge concentrée", "Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut ; vue « Balayage » : les positions admissibles de l'engin."],
+    "avis": ["coefficient k de la largeur efficace en flexion non transcrit : b m = t y , résultat très conservatif sous charge concentrée"],
     "champs": {
      "appuis/0/dx": "0",
      "appuis/0/dy": "0",
@@ -1754,7 +1758,7 @@
      "params/k_flexion_heft240": "",
      "params/part_tranchant_element": "1",
      "plancher/L": "5",
-     "plancher/dalle/As_inf": "785",
+     "plancher/dalle/As_inf": "1 131",
      "plancher/dalle/armature_transversale_ok": true,
      "plancher/dalle/beton": "C30/37",
      "plancher/dalle/d": "0,17",
@@ -1787,14 +1791,14 @@
      "selection": "4 · cdb507571dee",
      "site/balaye": "1 · b5b76a4693c1"
     },
-    "actions": ["calcul:dalle", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir", "chemin:proposition/+", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3"],
+    "actions": ["calcul:dalle", "calcul:local", "calcul:plateau", "chemin:appuis/0/idem", "chemin:appuis/1/idem", "chemin:appuis/2/idem", "chemin:appuis/3/idem", "chemin:charges/+", "chemin:charges/+engin", "chemin:charges/0/-", "chemin:charges/0/dupliquer", "chemin:charges/1/-", "chemin:charges/1/dupliquer", "chemin:note/fiche_engin/appuis/+", "chemin:note/fiche_engin/appuis/0/-", "chemin:note/fiche_engin/appuis/1/-", "chemin:note/fiche_engin/appuis/2/-", "chemin:note/fiche_engin/appuis/3/-", "chemin:note/fiche_engin/enregistrer", "chemin:note/fiche_rep/enregistrer", "chemin:note/ouvrir", "pk:rep-0", "pk:rep-1", "pk:rep-2", "pk:rep-3"],
     "vues": [
      {
       "cle": "plan",
       "titre": "Plan du plancher",
       "court": "Plan",
       "legende": "5,00 × 9,60 m",
-      "nombres": "0 1 100 124 127 127 127 1840) 2 28 28 28 28 4,0 47 47 47 47 47 47 5,00 9,60 95–100 B1 B10 B2 B3 B4 B5 B6 B7 B8 B9 E1 F1 R1 R2 R3 R4"
+      "nombres": "0 1 100 1840) 2 28 28 28 28 32 32 32 32 32 32 4,0 5,00 86 88 88 88 9,60 95–100 B1 B10 B2 B3 B4 B5 B6 B7 B8 B9 E1 F1 R1 R2 R3 R4"
      },
      {
       "cle": "coupe",
@@ -1808,14 +1812,14 @@
       "titre": "Balayage de E1",
       "court": "Balayage",
       "legende": "taux du plancher entier selon la position x du centre de l'engin",
-      "nombres": "0 0 1 1 100 124 127 127 127 143 1840) 2 2 2,50 28 28 28 28 3 3,33 4 4,0 47 47 47 47 47 47 5 5,00 9,60 95–100 B1 B10 B2 B3 B4 B5 B6 B7 B8 B9 E1 F1 R1 R2 R3 R4"
+      "nombres": "(20 0 0 1 1 1,53 10 100 1840) 2 2 2,50 20). 28 28 28 28 3 3,33 3,44 32 32 32 32 32 32 4 4,0 5 5,00 86 88 88 88 9,60 95–100 99 B1 B10 B2 B3 B4 B5 B6 B7 B8 B9 E1 F1 R1 R2 R3 R4"
      },
      {
       "cle": "detail",
       "titre": "Détail des vérifications",
       "court": "Détail",
       "legende": "par élément, puis chaque vérification avec sa méthode",
-      "nombres": "(6.47) (6.63), 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,01 0,01 0,01 0,01 0,01 0,01 0,01 0,01 0,01 0,01 0,05 0,05 0,05 0,05 0,06 0,08 0,08 0,08 0,08 0,08 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,5·a 0,5·a 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1,44 1,44 1,44 1,44 1,44 1,44 1,44 1,44 1,44 1,44 1,5 1,5 1,5) 12 124 127 127 127 127 15 099,7 15 099,7 15 099,7 15 099,7 15,0 15,0 15,0 15,0 17,0 17,1 18 18 18 18 18,7 18,7 18,7 18,7 18,7 18,7 1992-1-1 1992-1-1 1992-1-1 1993-1-8 2 2 2 2 2 20 20 20 20 20 20 240 240 250,0 250,0 250,0 250,0 250,0 250,0 250,0 250,0 2c) 2c)·(b 2d, 3,74 34,6 36,0 38,6 38,6 38,6 4 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,40 40,0 40,0 40,0 40,0 40,0 40,0 40,0 40,0 40,0 40,0 40,0 41 42,0 42,0 42,0 42,0 43 44 46 46 46 47 47 47 47 47 47 49,5 50,9 50,9 50,9 50,9 800 800 800 800 800 800 800 800 84,6 84,6 84,6 84,6 84,6 84,6 84,6 84,6 84,6 84,6 84,6 9 9 9 9 B1 B10 B2 B3 B4 B5 B6 B7 B8 B9 E1.R1 E1.R1 E1.R1 E1.R1 E1.R2 E1.R2 E1.R2 E1.R2 E1.R3 E1.R3 E1.R3 E1.R3 E1.R3 E1.R3 E1.R4 E1.R4 E1.R4 E1.R4 E1.R4 E1.R4 F1 F1 F1.1 F1.1 F1.1 F1.10 F1.10 F1.10 F1.2 F1.2 F1.2 F1.3 F1.3 F1.3 F1.4 F1.4 F1.4 F1.5 F1.5 F1.5 F1.6 F1.6 F1.6 F1.7 F1.7 F1.7 F1.8 F1.8 F1.8 F1.9 F1.9 F1.9 S235 S235 S235 S235 t·√(f/(3·p u1 §6.2.5, §6.4, §6.4.5(3), §6.7"
+      "nombres": "(6.47) (6.63), 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,00 0,01 0,01 0,01 0,01 0,01 0,01 0,01 0,01 0,01 0,01 0,05 0,05 0,05 0,05 0,06 0,08 0,08 0,08 0,08 0,08 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,54 0,5·a 0,5·a 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1 489,2 1,44 1,44 1,44 1,44 1,44 1,44 1,44 1,44 1,44 1,44 1,5 1,5 1,5) 12 15 099,7 15 099,7 15 099,7 15 099,7 15,0 15,0 15,0 15,0 17,0 17,1 18 18 18 18 18,7 18,7 18,7 18,7 18,7 18,7 1992-1-1 1992-1-1 1992-1-1 1993-1-8 2 2 2 2 2 20 20 20 20 20 20 240 240 250,0 250,0 250,0 250,0 250,0 250,0 250,0 250,0 2c) 2c)·(b 2d, 3,74 32 32 32 32 32 32 34,6 36,0 38,6 38,6 38,6 4 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,22 4,40 41 42,0 42,0 42,0 42,0 43 44 46 46 46 49,5 50,9 50,9 50,9 50,9 57,7 57,7 57,7 57,7 57,7 57,7 57,7 57,7 57,7 57,7 57,7 800 800 800 800 800 800 800 800 84,6 84,6 84,6 84,6 84,6 84,6 84,6 84,6 84,6 84,6 84,6 86 88 88 88 88 9 9 9 9 B1 B10 B2 B3 B4 B5 B6 B7 B8 B9 E1.R1 E1.R1 E1.R1 E1.R1 E1.R2 E1.R2 E1.R2 E1.R2 E1.R3 E1.R3 E1.R3 E1.R3 E1.R3 E1.R3 E1.R4 E1.R4 E1.R4 E1.R4 E1.R4 E1.R4 F1 F1 F1.1 F1.1 F1.1 F1.10 F1.10 F1.10 F1.2 F1.2 F1.2 F1.3 F1.3 F1.3 F1.4 F1.4 F1.4 F1.5 F1.5 F1.5 F1.6 F1.6 F1.6 F1.7 F1.7 F1.7 F1.8 F1.8 F1.8 F1.9 F1.9 F1.9 S235 S235 S235 S235 t·√(f/(3·p u1 §6.2.5, §6.4, §6.4.5(3), §6.7"
      },
      {
       "cle": "methode",
@@ -1825,7 +1829,7 @@
       "nombres": "(0 (0,85 (0,85 (1,535 (1,535 (1,75 (1,75 (2,35 (2,35 (2,4 (6.47) (6.63), (C24, (C24, (ERGON2018_GuideTechnique_FR) (S235 (p·c²/2 (§6.1.7). (§6.4.2(1)), (−0,85 (−0,85 (−1,535 (−1,535 (−1,75 (−1,75 (−2,35 (−2,35 /(2·b 0 0 0 0 0 0) 0,43·V 0,54·M 0,55) 0,55) 0,5·a 0,8·l 0,975) 0,975) 02/11/2026 02/11/2026 0° 1 1 1 000 1 000 1 250 1,00 1,00. 1,00. 1,2 1,25 1,35 1,40 1,5. 1,5·γQ·V/(0,67·b·h) 1,75) 1,75) 1. 100 100 100, 100, 100, 1000 1000 1006 1065 1168 1168 1168 1168 1168 1168) 1168. 12 12369-1) 1250 150 150 150 150 150 150 150 150 150 16 16 16 18 18 1840) 1991-1-1 1991-1-1 1991-1-1 1991-1-1 1991-1-6 1991-1-6 1992-1-1 1992-1-1 1992-1-1 1992-1-1 1992-1-1 1992-1-1 1993 1993-1-1 1993-1-8 1993-1-8 1995 1995-1-1 2 2,00 2,42 2,49 2,52) 2,52) 20 20 20 20 20 20 200 2018 2018 2018 2150 2150) 225 225 225 225 225 225 24 240 240 240) 250 250 250 250, 250, 250, 2c)). 2c), 2c)·(b 2c, 2d 2·h1 3,07 3,5 3,5 3.2.1(1), 3.3 3.3 3.3 30 30 30 300 300 300 300 300 300 300 300 300 300 300 300 300 300 300 300) 300, 300, 300, 300, 300, 300, 338) 338, 396 3·E·I·L/(a²·(L 4 40 40 40 40 400/80-24), 44 45° 4d 5,19 5,55 500), 53 6.4 600 600 600 600 600 600 600 600 600 600 625 625 7 75 75 800 800 800 800 89 90° ANB:2018 As·fyd·0,9·d), C.1 C.1 C24 C24, OSB/3 P1 P1 P2 P2 P3 P3 P4 P4 R1 R1 R2 R2 R3 R3 R4 R4 S235 S235 S235 beton/donnees/hourdis/ergon_2018.json c,90 c,90 c,90,d c,90,k fy/γM0. k·x·(1 t·√(f/(3·p u1 §4.11 §4.11). §4.3.3.2.2 §4.3.3.2.2) §6.1.5) §6.2.2, §6.2.5 §6.2.5), §6.3.2.3 §6.3.2.3 §6.3.2.3, §6.3.2.3, §6.4 §6.4, §6.7 §6.7, §9.3.1.1 §9.3.1.1), ·fy/γM0 ·fy/γM0, γM0 γM0 γM0 τadm,I·0,75·b·h, −0,55) −0,55) −0,975) −0,975) −1,75) −1,75) −2,52) −2,52)"
      }
     ],
-    "etat": {"version": 1, "actif": 0, "cas": [{"nom": "C2 dalle", "plancher": {"type": "dalle", "sens": 1, "L": 5.0, "q_presentes": 1.0, "hourdis": {"type_cat": "SP 200-4X · Ergon 2018", "b_element": 1.2, "n_elements": 8, "h": 0.2, "g": 2.78, "E": 38214.0, "I": 0.00063, "etat": "clavetes", "M_Rd": 51.0, "V_Rd": 89.0, "nature": "Rd", "M_Rd_chape": 66.0, "V_Rd_chape": null, "e_chape": 0.05, "M_cr": null, "p_loc_adm": null, "chape": {"oui": false, "epaisseur": 0.05, "fck_t": 20.0, "collaborante": true, "fck_exigee": 30.0}, "parts_annexe_C": null, "source": "Ergon · guide technique 2018, p. 30 (M_Rd, V_Rd,c par élément ; M_Rd avec 50 mm de couche collaborante C30/37) et p. 20 (poids avec joints, I_x) ; béton C55/67"}, "dalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": null, "As_inf": 785.0, "fyk": 500.0, "gamma_s": 1.5, "armature_transversale_ok": true, "h1": 0.0, "largeur": 9.6}, "predalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": null, "As_inf": 524.0, "fyk": 500.0, "gamma_s": 1.5, "armature_transversale_ok": true, "h1": 0.0, "largeur": 9.6, "b_predalle": 2.4, "joints_armes": true, "chape_durcie": true, "portee_etayee": null}}, "charges": [{"type": "engin", "ref": "E1", "gabarit": "Télescopique à roues (type MT 1840) · en déplacement", "x": 2.5, "y": 4.8, "angle": 0, "P": {"R1": 20.0, "R2": 20.0, "R3": 20.0, "R4": 20.0}}, {"type": "lineaire", "ref": "F1", "x": 1.2, "y": 4.8, "longueur": 2.4, "largeur": 0.15, "orientation": "y", "p": 4.0, "phi": 1.0}], "repartiteurs": {"E1.R1": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R2": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R3": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R4": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}}, "filieres": [], "params": {"gamma_G": 1.35, "gamma_Q": 1.5, "part_tranchant_element": 1.0, "k_flexion_heft240": null, "joint_adm_kN_m": null, "joint_longueur_m": null, "gamma_c": 1.5, "alpha_cc": 1.0, "coef_vrd_max": 0.4}, "selection": "charge:F1", "vue": "plan", "options": {"cotes": true, "aires": true, "taux": true}, "identification": {"projet": "", "partie": "", "indice": "0"}, "site": {"balaye": null, "proposition": null}}], "fiches": {"engins": [], "repartiteurs": [], "hourdis": []}, "site": {"fiche_engin": {"nom": "", "type_appuis": "pieds", "longueur": 5.0, "largeur": 2.4, "fleche": 3.0, "source": "", "appuis": [{"nom": "P1", "dx": 2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P2", "dx": 2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P3", "dx": -2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P4", "dx": -2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}]}, "fiche_rep": {"type": "plateau", "nom": "", "materiau": "S235", "f": 0.0, "E": 210000.0, "masse": 0.0, "source": "", "A": 600.0, "B": 600.0, "t": 20.0, "profil": "— rectangle b × h —", "rigide_declare": false, "p_adm_declare": null}, "nom_fiche_hourdis": ""}}
+    "etat": {"version": 1, "actif": 0, "cas": [{"nom": "C2 dalle", "plancher": {"type": "dalle", "sens": 1, "L": 5.0, "q_presentes": 1.0, "hourdis": {"type_cat": "SP 200-4X · Ergon 2018", "b_element": 1.2, "n_elements": 8, "h": 0.2, "g": 2.78, "E": 38214.0, "I": 0.00063, "etat": "clavetes", "M_Rd": 51.0, "V_Rd": 89.0, "nature": "Rd", "M_Rd_chape": 66.0, "V_Rd_chape": null, "e_chape": 0.05, "M_cr": null, "p_loc_adm": null, "chape": {"oui": false, "epaisseur": 0.05, "fck_t": 20.0, "collaborante": true, "fck_exigee": 30.0}, "parts_annexe_C": null, "source": "Ergon · guide technique 2018, p. 30 (M_Rd, V_Rd,c par élément ; M_Rd avec 50 mm de couche collaborante C30/37) et p. 20 (poids avec joints, I_x) ; béton C55/67"}, "dalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": null, "As_inf": 1131.0, "fyk": 500.0, "gamma_s": 1.5, "armature_transversale_ok": true, "h1": 0.0, "largeur": 9.6}, "predalle": {"h": 0.2, "d": 0.17, "beton": "C30/37", "fck_t": null, "As_inf": 524.0, "fyk": 500.0, "gamma_s": 1.5, "armature_transversale_ok": true, "h1": 0.0, "largeur": 9.6, "b_predalle": 2.4, "joints_armes": true, "chape_durcie": true, "portee_etayee": null}}, "charges": [{"type": "engin", "ref": "E1", "gabarit": "Télescopique à roues (type MT 1840) · en déplacement", "x": 2.5, "y": 4.8, "angle": 0, "P": {"R1": 20.0, "R2": 20.0, "R3": 20.0, "R4": 20.0}}, {"type": "lineaire", "ref": "F1", "x": 1.2, "y": 4.8, "longueur": 2.4, "largeur": 0.15, "orientation": "y", "p": 4.0, "phi": 1.0}], "repartiteurs": {"E1.R1": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R2": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R3": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}, "E1.R4": {"type": "plateau", "nom": "Tôle acier S235 · 800 × 800 × 20", "dx": 0.0, "dy": 0.0}}, "filieres": [], "params": {"gamma_G": 1.35, "gamma_Q": 1.5, "part_tranchant_element": 1.0, "k_flexion_heft240": null, "joint_adm_kN_m": null, "joint_longueur_m": null, "gamma_c": 1.5, "alpha_cc": 1.0, "coef_vrd_max": 0.4}, "selection": "charge:F1", "vue": "plan", "options": {"cotes": true, "aires": true, "taux": true}, "identification": {"projet": "", "partie": "", "indice": "0"}, "site": {"balaye": null, "proposition": null}}], "fiches": {"engins": [], "repartiteurs": [], "hourdis": []}, "site": {"fiche_engin": {"nom": "", "type_appuis": "pieds", "longueur": 5.0, "largeur": 2.4, "fleche": 3.0, "source": "", "appuis": [{"nom": "P1", "dx": 2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P2", "dx": 2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P3", "dx": -2.3, "dy": -2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}, {"nom": "P4", "dx": -2.3, "dy": 2.3, "a": 0.3, "b": 0.3, "P": 0.0, "phi": 1.0}]}, "fiche_rep": {"type": "plateau", "nom": "", "materiau": "S235", "f": 0.0, "E": 210000.0, "masse": 0.0, "source": "", "A": 600.0, "B": 600.0, "t": 20.0, "profil": "— rectangle b × h —", "rigide_declare": false, "p_adm_declare": null}, "nom_fiche_hourdis": ""}}
    }
   },
   {
