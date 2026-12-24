@@ -163,7 +163,8 @@ Comme à la main, l'épaisseur se calcule de chaque côté de l'aile.
   donnée : `scr,Np = 3·hef`, ou `7,3·d·√τRk` quand des tractions très inégales
   le rendent plus défavorable ; `ψg,Np = 1`
   conservatif), cône avec le `k1` de l'ETA, résistance d'une tige seule
-  bornée par `π·d·hef·τRk/γMc` dans le tronçon en T. Les facteurs `k9`
+  bornée par `π·d·hef·τRk/γMc` dans le tronçon en T, pry-out
+  `k8·min(NRk,c ; NRk,p)` du groupe entier (§7.2.2.4). Les facteurs `k9`
   (bord) et `k8` (pry-out) restent ceux des tiges coulées en place.
 - **Poteau** : aile (ou paroi) comprimée `Fc,fc,Rd = Mc,Rd/(h − tf)` contre
   l'effort de sa bande (EC3 §6.2.6.7 par analogie).

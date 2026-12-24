@@ -565,3 +565,18 @@ la tige la plus tendue, comme avant.
 tige (200 ; −200) au lieu de la plus tendue. Avec une torsion le statut reste au mieux « À vérifier ».
 
 **Contrôle.** 150 pieds au hasard, avec et sans torsion : le taux est le plus grand de ceux recalculés tige par tige.
+
+### 11.13 Tige scellée : le pry-out par l'adhérence
+
+**Avant.** `VRk,cp = k8·NRk,c`, le cône seul, même pour une tige scellée : résistance trop grande de 16 % en médiane, 2,3 fois au
+pire.
+
+**Règle.** Tige scellée : `VRk,cp = k8·min(NRk,c ; NRk,p)` du groupe entier, sans excentrement, avec le `scr,Np` du § 11.8. La note
+et la fenêtre de calcul écrivent les deux valeurs. Tige à tête ou à crosse : inchangé.
+
+**Clause.** EN 1992-4 § 7.2.2.4.
+
+**Effet mesuré.** 4 M20 à ± 200, `hef = 200`, `τRk = 5`, `τRk,ucr = 10`, Vy = 200 kN : `VRk,cp` 662,7 → 437,8 kN, pry-out 45,3 → 68,5 %
+(85,9 % sans `τRk,ucr`). Le bord du massif ou l'acier décidaient avant dans les groupes essayés.
+
+**Contrôle.** L'état à la main ; avec une adhérence très forte, on retrouve le cône.

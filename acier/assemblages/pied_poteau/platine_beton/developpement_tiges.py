@@ -353,7 +353,8 @@ def edge(R, c):
 
 
 def pry(R, c):
-    """Pry-out du groupe entier (EN 1992-4 §7.2.2.4) : VRk,cp = k8·NRk,c, sans excentrement."""
+    """Pry-out du groupe entier (EN 1992-4 §7.2.2.4) : VRk,cp = k8·NRk,c, sans excentrement ; tige scellée : k8 fois la plus petite
+    des deux ruines, le cône ou l'arrachement combiné."""
     u, p = R.u, R.pryout
     k1 = u.eta_k1 if (R.get("eta") and u.eta_k1 > 0) else None
     g = CP.cone_beton(u.hef, R.fck, R.fiss, [t["x"] for t in R.tiges], [t["y"] for t in R.tiges], u.bc_u, u.lc_u, 0.0,
@@ -365,8 +366,21 @@ def pry(R, c):
               Sub("ψs,N,g", "min(1, 0.7 + 0.3*c/cc)", dict(c=("cmin,g", g["cmin"]), cc=("ccr,N", g["ccr"])), g["psi_s"], ""),
               Sub("NRk,c,g", "N0*A/s**2*ps*pre", dict(N0=("N⁰Rk,c", kn(g["N0"])), A=("Ac,N,g", g["Ac"]), s=("scr,N", g["scr"]),
                                                       ps=("ψs,N,g", g["psi_s"]), pre=("ψre,N", g["psi_re"])),
-                  kn(g["NRk"]), "kN"),
-              Sub("VRd,cp", "k8*N/g", dict(k8=("k8", p["k8"]), N=("NRk,c,g", kn(g["NRk"])), g=("γMc", u.g_Mc)), c.Rd, "kN")]
+                  kn(g["NRk"]), "kN")]
+    N = ("NRk,c,g", kn(g["NRk"]))
+    if R.get("eta"):
+        a = R.pull_groupe
+        N = ("NRk,g", kn(min(g["NRk"], a["NRk"])))
+        lignes += [Sub("N⁰Rk,p", "pi*d*h*t/1000", dict(d=("d", R.d_a), h=("hef", u.hef), t=("τRk", u.eta_tau)), kn(a["N0"]), "kN")] \
+            + _scr_np(R, a) + [
+                Texte("Ap,N,g = " + D.fmt(a["Ap"]) + " mm² (réunion des carrés scr,Np centrés sur toutes les tiges, coupés aux bords du "
+                      "massif)"),
+                Sub("ccr,Np", "s/2", dict(s=("scr,Np", a["scr"])), a["ccr"], "mm"),
+                Sub("ψs,Np,g", "min(1, 0.7 + 0.3*c/cc)", dict(c=("cmin,g", a["cmin"]), cc=("ccr,Np", a["ccr"])), a["psi_s"], ""),
+                Sub("NRk,p,g", "N0*A/s**2*ps*pre", dict(N0=("N⁰Rk,p", kn(a["N0"])), A=("Ap,N,g", a["Ap"]), s=("scr,Np", a["scr"]),
+                                                        ps=("ψs,Np,g", a["psi_s"]), pre=("ψre,N", a["psi_re"])), kn(a["NRk"]), "kN"),
+                Sub("NRk,g", "min(a, b)", dict(a=("NRk,c,g", kn(g["NRk"])), b=("NRk,p,g", kn(a["NRk"]))), N[1], "kN")]
+    lignes.append(Sub("VRd,cp", "k8*N/g", dict(k8=("k8", p["k8"]), N=N, g=("γMc", u.g_Mc)), c.Rd, "kN"))
     ou = "Toutes les tiges, sans excentrement ; k8 = " + D.fmt(p["k8"]) + (" (hef < 60 mm)" if u.hef < 60 else " (hef ≥ 60 mm)")
     return D.Developpement(c.key, ou, lignes, D.fin(c, "Groupe", "VEd", "VRd,cp"))
 

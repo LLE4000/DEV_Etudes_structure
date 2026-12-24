@@ -354,11 +354,12 @@ def bord_beton(d, hef, fck, fiss, c1, c2a, c2b, s_perp, h_c, g_Mc):
     return dict(VRk=VRk, VRd=VRk / g_Mc, V0=V0, Ac=Ac, Ac0=Ac0, psi_s=psi_s, psi_h=psi_h, lf=lf, c1=c1)
 
 
-def pryout(NRk_c_groupe, hef, g_Mc):
-    """VRk,cp = k8·NRk,c (groupe entier), k8 = 1,0 si hef < 60 mm, 2,0 sinon —
-    EN 1992-4 §7.2.2.4."""
+def pryout(NRk_groupe, hef, g_Mc):
+    """VRk,cp = k8·NRk, k8 = 1,0 si hef < 60 mm, 2,0 sinon — EN 1992-4 §7.2.2.4.
+    ``NRk_groupe`` : le groupe entier, sans excentrement — le cône NRk,c ; pour
+    une tige scellée min(NRk,c ; NRk,p)."""
     k8 = 1.0 if hef < 60 else 2.0
-    return dict(VRk=k8 * NRk_c_groupe, VRd=k8 * NRk_c_groupe / g_Mc, k8=k8)
+    return dict(VRk=k8 * NRk_groupe, VRd=k8 * NRk_groupe / g_Mc, k8=k8)
 
 
 # ---------------------------------------------------------------- cordons

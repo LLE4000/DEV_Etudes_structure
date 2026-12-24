@@ -780,11 +780,17 @@ def compute(u0=None, materiau=None):
        f"VRk,c = {F(bd['VRk'] / 1e3, 1)} kN")
     cone_all = CP.cone_beton(u.hef, R.fck, R.fiss, [t["x"] for t in R.tiges], [t["y"] for t in R.tiges],
                              u.bc_u, u.lc_u, 0.0, 0.0, gMc, k1=k1_eta)
-    po = CP.pryout(cone_all["NRk"], u.hef, gMc)
+    # tige scellée : la plus petite des deux ruines du groupe entier, le cône ou l'arrachement combiné (24/12/2026)
+    adh_all = CP.adherence_eta(R.d_a, u.hef, u.eta_tau, [t["x"] for t in R.tiges], [t["y"] for t in R.tiges], u.bc_u, u.lc_u,
+                               0.0, 0.0, gMc, u.eta_tau_ucr) if R.eta else None
+    R.pull_groupe = adh_all
+    po = CP.pryout(min(cone_all["NRk"], adh_all["NRk"]) if adh_all else cone_all["NRk"], u.hef, gMc)
     R.pryout = po
     ck("pry", "Ancrages", "Pry-out du groupe", V_res / 1e3, po["VRd"] / 1e3, "kN", REF_924 + " §7.2.2.4", "EC",
-       V_res > 0, "VRk,cp = k8·NRk,c (groupe entier, sans excentrement) ; VRd,cp = VRk,cp/γMc",
-       f"k8 = {F(po['k8'], 0)} ; NRk,c (groupe) = {F(cone_all['NRk'] / 1e3, 1)} kN")
+       V_res > 0, "VRk,cp = k8·" + ("min(NRk,c ; NRk,p)" if adh_all else "NRk,c")
+       + " (groupe entier, sans excentrement) ; VRd,cp = VRk,cp/γMc",
+       f"k8 = {F(po['k8'], 0)} ; NRk,c (groupe) = {F(cone_all['NRk'] / 1e3, 1)} kN"
+       + (f" ; NRk,p (groupe) = {F(adh_all['NRk'] / 1e3, 1)} kN" if adh_all else ""))
     bN = max((R.ck["cone"].eta or 0) if R.ck["cone"].active else 0, (R.ck["pull"].eta or 0) if R.ck["pull"].active else 0)
     bV = max((R.ck["edge"].eta or 0) if R.ck["edge"].active else 0, (R.ck["pry"].eta or 0) if R.ck["pry"].active else 0)
     ck("cv", "Ancrages", "Interaction traction / cisaillement du béton", (min(bN, 1e3) ** 1.5 + min(bV, 1e3) ** 1.5),

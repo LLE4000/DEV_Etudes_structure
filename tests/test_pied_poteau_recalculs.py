@@ -17,8 +17,9 @@ Chaque chapitre porte son recalcul à la main ; aucun ne reprend une formule du 
                équilibre
   ame          calcul manuel, appui sur toute la platine : l'âme d'un I porte la pression la plus proche d'elle
                EN 1993-1-8 § 6.2.5, § 6.2.8.2
-  scellee      tige scellée : l'entraxe critique vient de l'adhérence en béton NON fissuré C20/25
-               EN 1992-4 § 7.2.1.6
+  scellee      tige scellée : l'entraxe critique vient de l'adhérence en béton NON fissuré C20/25 ; le pry-out prend la plus
+               petite des deux ruines, cône ou arrachement combiné
+               EN 1992-4 § 7.2.1.6, § 7.2.2.4
   souleve      un pied soulevé avec un petit moment a son équilibre : toutes les tiges tirent
                équilibre ; EN 1992-4 section 6
   deux_cotes   niveau 1 : les tiges des deux côtés tendues, quand une rangée ne retient plus l'arrachement
@@ -664,6 +665,17 @@ def ch_scellee():
                     fautes.append((r, w, sans.pull["NRk"], b["NRk"]))
     chk("sans τRk,ucr, le groupe ne résiste jamais plus qu'avec une valeur saisie, de 1 à 3 fois τRk — les groupes aux tractions très "
         "inégales prennent la borne basse de scr,Np", n >= 60 and not fautes, f"{n}, dont {bas} à la borne basse ; {len(fautes)} : {fautes[:1]}")
+    # pry-out, à la main (4 M20 à ±200, hef = 200, τRk = 5, 10 en non fissuré, loin des bords) : NRk,c = 7,7·√30·200^1,5·(1000/600)²
+    # = 331,4 kN ; scr,Np = 7,3·20·√10 = 461,7, NRk,p = π·20·200·5·(861,7/461,7)² = 218,9 kN ; VRk,cp = 2·218,9 = 437,8 kN
+    w = dict(v, hef=200, ancr="M20", N_Ed=0, Mx_Ed=1, Vy_Ed=200, bc_u=2000, lc_u=2000, hc_u=800)
+    P, Q, T = complet(eta_tau_ucr=10, **w), complet(eta_tau_ucr=900, **dict(w, eta_tau=60)), complet(**dict(w, typ_a=EN.TYPE_TETE))
+    s = 7.3 * 20 * math.sqrt(10)
+    c, p = 7.7 * math.sqrt(30) * 200 ** 1.5 * (1000 / 600) ** 2 / 1e3, math.pi * 20 * 200 * 5 * ((400 + s) / s) ** 2 / 1e3
+    chk("pry-out d'une tige scellée : VRk,cp = 2·min(331,4 ; 218,9) = 437,8 kN, taux 0,685 (662,7 kN et 0,453 avant, le cône seul) ; avec une "
+        "adhérence très forte, et pour une tige à tête, le cône",
+        pres(c, 331.4, 1e-3) and pres(p, 218.9, 1e-3) and pres(P.ck["pry"].Rd, 2 * p / 1.5, 1e-9) and pres(P.ck["pry"].eta, 0.685, 1e-3)
+        and pres(Q.ck["pry"].Rd, 2 * c / 1.5, 1e-9) and pres(T.ck["pry"].Rd, 2 * c / 1.5, 1e-9)
+        and "min(NRk,c ; NRk,p)" in P.ck["pry"].formula and "min(" not in T.ck["pry"].formula, f"{P.ck['pry'].Rd} {P.ck['pry'].eta} {c} {p}")
 
 
 # =====================================================================================================================
