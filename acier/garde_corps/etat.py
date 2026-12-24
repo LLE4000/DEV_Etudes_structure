@@ -41,7 +41,7 @@ from . import membres as ME
 from . import types as TY
 
 OK, ATTENTION, NOK, REFUS = ME.OK, ME.ATTENTION, ME.NOK, ME.REFUS
-REMPLISSAGES = {"barreaux": "barreaux verticaux", "lisses": "lisses intermédiaires", "panneau": "panneau (verre, tôle, câbles)", "aucun": "aucun (main courante seule)"}
+REMPLISSAGES = {"barreaux": "barreaux verticaux", "lisses": "lisses intermédiaires", "panneau": "panneau (verre, tôle)", "aucun": "aucun (main courante seule)"}
 LIBELLES = {"montant": "Montant principal", "lisse": "Main courante", "barreau": "Barreaux", "lisse_inter": "Lisses intermédiaires", "console": "Console",
             "soudure": "Soudure sur la platine", "ancrage": "Ancrages", "platine": "Platine"}
 VERSION = 3
@@ -818,7 +818,7 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
                              vb["taux_max"], vb["critere"], vb))
             masse += nl * BI.masse_lineaire(sec_l, ana["L_total"])
     elif typ == "panneau":
-        out["messages"].append(f"Remplissage en panneau (verre, tôle, câbles) : sa résistance sous Q_r = {AF.saisie(ch['Qr'])} kN et "
+        out["messages"].append(f"Remplissage en panneau (verre, tôle) : sa résistance sous Q_r = {AF.saisie(ch['Qr'])} kN et "
                                f"q_r = {AF.saisie(ch['qr'])} kN/m² est à justifier par le fournisseur")
     # la fixation
     out["fixation"] = _fixation(cas, out, meth, fy_de)

@@ -428,7 +428,10 @@ chk("rampant (pente 32°) : la mécanique ne change pas (entraxes mesurés suiva
     and ET.normaliser_cas(cas(geometrie={"pente": 90.0}))["geometrie"]["pente"] == 60.0)
 chk("catégorie « plateforme industrielle (machines) » : q_h = 0,30 kN/m, origine EN ISO 14122-3 à confirmer", CH.qh_de_categorie("ind") == 0.3
     and "EN ISO 14122-3" in CH.tableau(CH.normaliser({"categorie": "ind"}))[0]["norme"] and "confirmer" in CH.origine_qh(CH.normaliser({"categorie": "ind"})))
-chk("le type « panneau » annonce aussi les câbles", "câbles" in TY.TYPES["panneau"]["libelle"])
+# (le contrôle suit, second audit du 23/12/2026 : le type « panneau (verre, tôle, câbles) » promettait un calcul que le module ne fait pas —
+# la tension des câbles tire sur les montants d'extrémité ; tests/test_garde_corps_charges.py § 5)
+chk("aucun type n'annonce des câbles ; l'aide du panneau et des lisses dit leur calcul à part", not any("câble" in t["libelle"] for t in TY.TYPES.values())
+    and all(TY.TYPES[k]["description"].endswith("Câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité.") for k in ("panneau", "lisses")))
 
 
 # ================================================================

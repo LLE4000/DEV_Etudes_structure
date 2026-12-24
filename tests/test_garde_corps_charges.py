@@ -406,6 +406,29 @@ chk("une soudure refusée reste un refus, son motif en tête ; un garde-corps de
 chk("la page Méthode les cite « Hors périmètre » : scellement, plat existant sous une soudure et ses ancrages",
     all(x in " ".join(p for s in NT.MT.sections("els") if s["titre"] == "Hors périmètre" for p in s["paragraphes"]) for x in ("scellement", "plat existant sous une soudure et ses ancrages")))
 
+# ======================================================================
+print("\n=== 5. Des câbles tendus : un calcul à part, aucun type ne les annonce (majeur) ===")
+# À LA MAIN — 10 câbles à 1 kN, un tous les 100 mm, tirent sur le montant d'extrémité (RHS 50x30x3 en console, axe faible : W_el,z = 3,96 cm³) :
+# M = 1 × (0,1 + 0,2 + … + 1,0) = 5,5 kN·m, σ = 1 389 N/mm² pour 156,7 : 887 %. Le module, qui ne compte pas cette tension, disait
+# « Conforme » 64 % sous le nom « panneau (verre, tôle, câbles) », sans un mot.
+import html  # noqa: E402
+
+from acier.garde_corps import types as TY  # noqa: E402
+
+AIDE_CABLES = "Câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité."
+e5 = {k: saisir(("type", k)) for k in TY.TYPES}
+ecrans = {k: G.resultat(e, False) for k, e in e5.items()}
+dit5 = {k: "".join([r["resultat"], r["volets"]] + [v["svg"] + v["entete"] for v in r["vues"]]) + str(r["resume"]) + note(e5[k]) for k, r in ecrans.items() if k in ("panneau", "lisses")}
+chk("« Remplissage en panneau (verre, tôle, câbles) » → « Remplissage en panneau (verre, tôle) » ; le mot n'est plus dans aucun type, résultat, fenêtre de calcul, dessin ni note",
+    TY.TYPES["panneau"]["libelle"] == "Remplissage en panneau (verre, tôle)" and not any("câble" in x.lower() for x in [t["libelle"] for t in TY.TYPES.values()] + list(ET.REMPLISSAGES.values()) + list(dit5.values())),
+    [k for k, x in dit5.items() if "câble" in x.lower()])
+chk("l'aide du type, pour les deux qu'on prendrait à leur place (panneau, lisses), et celle de la rubrique Remplissage d'un panneau disent leur calcul à part ; les autres types n'en parlent pas",
+    {k: html.unescape(r["donnees"]).count(AIDE_CABLES) for k, r in ecrans.items()} == {"barreaudage": 0, "lisses": 1, "panneau": 2, "main_courante": 0, "murale": 0},
+    {k: r["donnees"].count("Câbles") for k, r in ecrans.items()})
+garde5 = copy.deepcopy(e5["panneau"])
+chk("une note enregistrée au type « panneau » s'ouvre sans changement : la même clé, le même état, les mêmes taux (montant 63,7 %)",
+    G.normaliser(garde5) == e5["panneau"] and TY.type_de(garde5["cas"][0]) == "panneau" and pres(taux(calcul(garde5))["montant"], 0.6373))
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

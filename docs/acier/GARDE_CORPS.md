@@ -11,8 +11,8 @@ couple d'ancrages, montant vérifié sur H + d_h, soudure par deux cordons longi
 garde-corps SANS MONTANT entre deux murs (la main courante porte de mur à mur sur toute la
 longueur, ses réactions aux murs sont données) et le garde-corps RAMPANT (escalier : la pente
 incline l'élévation, les entraxes se mesurent suivant la pente) ; la catégorie « plateforme
-industrielle » (EN ISO 14122-3, 0,3 kN/m à confirmer) ; les panneaux disent « verre, tôle,
-câbles ». La NOTE est composée en vraie typographie (symboles indicés, formules par groupe dans
+industrielle » (EN ISO 14122-3, 0,3 kN/m à confirmer) ; les panneaux disent « verre, tôle »
+(et « câbles », retiré le 24/12/2026 : § 12). La NOTE est composée en vraie typographie (symboles indicés, formules par groupe dans
 l'ordre de lecture, résultat À LA SUITE du calcul et seuls les taux η calés à droite), elle dit
 « vérification à l'ELS » et non plus « méthode du bureau », l'épaisseur de la platine t_p est
 imprimée face à l'épaisseur requise, et les chevilles sont au pluriel. La version 2 avait
@@ -437,8 +437,8 @@ se traite avec un autre module ou n'a pas vocation à l'être ici.
 
 **Non calculé** : béton sous la platine et modes de ruine du béton d'ancrage (module Pied de
 poteau ; les chevilles sont prises à leur N_Rd, V_Rd de l'ETA), scellement, plat existant sous une soudure et ses
-ancrages, lisse basse, panneaux (verre,
-tôle, câbles : résistance par le fournisseur, l'ossature est calculée), chocs et fatigue,
+ancrages, lisse basse, panneaux (verre, tôle : résistance par le fournisseur, l'ossature est calculée), CÂBLES tendus (leur
+tension tire sur les montants d'extrémité, sur leur axe faible : un calcul à part), chocs et fatigue,
 flambement et déversement du montant (un montant plat n'est pas vérifié au déversement : sa tête
 est tenue par la main courante — choix au §10), exigences géométriques de la NBN B 03-004
 (hauteur minimale, ouvertures) et vent sur un remplissage plein (EN 1991-1-4), aluminium et inoxydable, garde-corps de véhicules (EN 1991-1-1
@@ -644,3 +644,4 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 | Main courante « Continue » | la charge se pose sur les travées LES PLUS DÉFAVORABLES (action variable libre : EN 1991-1-1 §2.2(1), EN 1990 §1.5.3.9), et non sur toutes à la fois : coefficients et réactions du § 2 (`membres.COEF_CONTINUE`, `membres.reactions_continue`) ; sur des montants, la flèche est celle de deux appuis (§ 10.2, point 9). La note, la méthode et l'aide du champ le disent. « Choix de profilé » prenait déjà cette disposition : la même poutre y donne le même moment | neuf, 3 travées de 1 200 mm : montant 93,5 % « Conforme » → 102,0 % « Non conforme » (R = 1,10 → 1,20·q·L) ; murale, foules, 3 × 2,00 m, RHS 60x40x4 : main courante 91,0 % « Conforme » → 105,9 %, flèche 9,3 → 13,3 mm ; neuf, 4 × 900 : montant 72,8 → 78,0 %. 1 200 états tirés : seuls ceux en « Continue » bougent, tous vers le haut |
 | Pièce d'angle (L, U) | vérifiée dans ses DEUX orientations, la pire gardée (§ 2) : la console d'angle — section, soudure, platine, ancrages —, la soudure d'un montant ni carré ni rond, la platine latérale ; avant, seule la section du montant l'était, et le même ouvrage saisi par l'autre bout changeait de verdict (`etat.verifier_console`, `etat._orientations`). La console d'angle écrit sa part latérale (R_h,2, M₂, V₂, f₂) | murale en L 1 200 + 600, foules, Plat 50x10 : console 71,2 % « Conforme » (saisie dans ce sens) ou 139,1 % « Non conforme » (dans l'autre) → 139,1 % dans les deux ; montants RHS 60x40x4 en L 1 550 + 600, 1 kN/m : soudure 91,1 ou 101,3 % → 101,3 %. 1 200 états tirés : 70 bougent, tous des angles, tous vers le haut |
 | « Soudé » sur un plat existant | le plat et ses ancrages, que le module ne calcule pas, sont DITS à vérifier (écran, bloc ANCRAGE et conclusion de la note, « Hors périmètre » de la méthode), avec les efforts N, V, M qu'ils reçoivent (`etat._fixation`, clé `reste`). La règle GC-E01 / GC-E05 (« ancrage » vérifié seulement si toutes ses pièces le sont) vaut pour toutes les fixations, au mur aussi ; une console scellée le dit dans la conclusion | neuf, « Soudé » : aucun message, « montant, main courante, barreaux et ancrage vérifiés » → « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) » ; N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant. Aucun taux ne change |
+| Câbles tendus | « câbles » sort du nom du type et de la note : la tension de câbles tire sur les montants d'extrémité et d'angle, ce que le module ne calcule pas. L'aide des types « panneau » et « lisses » dit « câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité » (`types.CABLES`). Une note enregistrée s'ouvre sans changement | « panneau (verre, tôle, câbles) » → « panneau (verre, tôle) » ; 10 câbles à 1 kN sur le RHS 50x30x3 du défaut : 1 389 N/mm², 887 %, quand l'écran disait « Conforme » 64 % sans un mot. Aucun taux ne change |

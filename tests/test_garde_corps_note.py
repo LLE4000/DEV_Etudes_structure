@@ -335,8 +335,9 @@ chk("murale : « consoles, main courante et ancrage vérifiés », efforts « à
     "consoles, main courante et ancrage vérifiés" in pM and "à la platine de la console C2 : N = 0,00 kN" in pM)
 # (le harnais suit, GC-01 / GC-10) la ligne des efforts nomme la console qui gouverne (C2)
 pEC1 = norm(texte(PDF["eurocode soudé C5"], 0))
-chk("Eurocode : « verre, tôle ou câbles » dans les hypothèses, « (verre, tôle, câbles) » au bloc 3 et dans la note du moteur (virgule décimale), σeq ≤ fy/γM0 dans la ligne Vérification",
-    "verre, tôle ou câbles, justifié par son fournisseur" in pEC1 and "Remplissage en panneau (verre, tôle, câbles) : sa résistance sous Qr = 0,5 kN" in pEC1
+# (le contrôle suit, second audit du 23/12/2026 : les câbles, que le module ne calcule pas, ne sont plus dans le nom du panneau)
+chk("Eurocode : « verre ou tôle » dans les hypothèses, « (verre, tôle) » au bloc 3 et dans la note du moteur (virgule décimale), σeq ≤ fy/γM0 dans la ligne Vérification",
+    "verre ou tôle, justifié par son fournisseur" in pEC1 and "Remplissage en panneau (verre, tôle) : sa résistance sous Qr = 0,5 kN" in pEC1 and "câble" not in pEC1
     and "σeq=σ2+3τ2≤fy/γM0" in serre(texte(PDF["eurocode soudé C5"], 0)) and "0.5" not in pEC1)
 # (le harnais suit, GC-01 : la soudure de M2, N = q_v·900 = 0,45 kN, gouverne ; GC-E08 : la platine garde le cas 1 seul, sans N — deux
 # lignes d'efforts, GC-10) ; l'ancrage passe en page de suite : le texte de toutes les pages

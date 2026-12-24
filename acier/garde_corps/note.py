@@ -335,7 +335,7 @@ class Calcul:
         elif rp.get("type") == "lisses" and rp.get("section"):
             L.append(("Lisses", f"{rp.get('n', 1)} lisses intermédiaires {ecrite(rp['section']['nom'])} · $e_l$ = {EC.saisie(rp['entraxe'])} mm"))
         elif rp.get("type") == "panneau":
-            L.append(("Panneau", "verre, tôle ou câbles, justifié par son fournisseur" + (f" · lisse basse {ecrite(rp['section_basse']['nom'])}" if rp.get("section_basse") else "")))
+            L.append(("Panneau", "verre ou tôle, justifié par son fournisseur" + (f" · lisse basse {ecrite(rp['section_basse']['nom'])}" if rp.get("section_basse") else "")))
         elif rp.get("type") in ("barreaux", "lisses"):
             L.append(("Remplissage", rp.get("libelle") or ET.REMPLISSAGES[rp["type"]]))     # (GC-E21) calcul refusé : le remplissage du type
         else:
@@ -751,7 +751,7 @@ class Note:
         elif rp.get("type") == "panneau":
             self.titre(d, fr, f"{self.numero()}PANNEAU")
             fr.down(1)
-            self.rp(d, fr, f"Remplissage en panneau (verre, tôle, câbles) : sa résistance sous $Q_r$ = {EC.saisie(C.res['charges']['Qr'])} kN et $q_r$ = {EC.saisie(C.res['charges']['qr'])} kN/m² "
+            self.rp(d, fr, f"Remplissage en panneau (verre, tôle) : sa résistance sous $Q_r$ = {EC.saisie(C.res['charges']['Qr'])} kN et $q_r$ = {EC.saisie(C.res['charges']['qr'])} kN/m² "
                            "est à justifier par le fournisseur ; la lisse basse n'est pas calculée.")
             fr.down(2)
 

@@ -335,7 +335,7 @@ def formulaire(etat: Dict, res: Optional[Dict] = None) -> str:
         resume3 = f"{rp.get('n_lisses')} lisses · e {C.nb(rp.get('entraxe_lisses'))} mm"
     elif rpt == "panneau":
         s3 = (L("lisse basse", C.num(["remplissage", "h_bas"], rp.get("h_bas"), "mm"), "h<sub>bas</sub>")
-              + C.aide("La résistance du panneau sous q<sub>r</sub> et Q<sub>r</sub> est à justifier par le fournisseur ; la note le dit."))
+              + C.aide("La résistance du panneau sous q<sub>r</sub> et Q<sub>r</sub> est à justifier par le fournisseur ; la note le dit. " + TY.CABLES))
         resume3 = "panneau"
     else:
         s3 = C.aide("Main courante seule, sans remplissage (rampe, lisse de protection).")

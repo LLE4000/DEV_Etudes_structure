@@ -5,13 +5,18 @@ ancrée au mur) et le remplissage (barreaux, lisses, panneau, aucun) — le rest
 pas une contrainte : les champs restent libres après le choix."""
 from typing import Dict
 
+# (second audit, 23/12/2026) des câbles TENDUS tirent sur les montants d'extrémité, dans le plan du garde-corps, sur leur axe faible
+# (10 câbles à 1 kN : 887 % au RHS 50x30x3) : le module ne le calcule pas, aucun type ne les nomme ; l'aide des deux types qu'on
+# prendrait pour eux le dit
+CABLES = "Câbles tendus : calcul à part, leur tension tire sur les montants d'extrémité."
+
 TYPES: Dict[str, Dict] = {
     "barreaudage": {"libelle": "Barreaudage vertical", "systeme": "montants", "remplissage": "barreaux",
                     "description": "Montants verticaux, main courante, lisse basse et barreaux verticaux entre les deux."},
     "lisses": {"libelle": "Lisses horizontales", "systeme": "montants", "remplissage": "lisses",
-               "description": "Montants verticaux, main courante et lisses intermédiaires horizontales."},
-    "panneau": {"libelle": "Remplissage en panneau (verre, tôle, câbles)", "systeme": "montants", "remplissage": "panneau",
-                "description": "Montants verticaux, main courante, lisse basse et un panneau (ou des câbles) justifié par son fournisseur."},
+               "description": "Montants verticaux, main courante et lisses intermédiaires horizontales. " + CABLES},
+    "panneau": {"libelle": "Remplissage en panneau (verre, tôle)", "systeme": "montants", "remplissage": "panneau",
+                "description": "Montants verticaux, main courante, lisse basse et un panneau justifié par son fournisseur. " + CABLES},
     "main_courante": {"libelle": "Main courante seule sur montants", "systeme": "montants", "remplissage": "aucun",
                       "description": "Rampe ou lisse de protection : montants verticaux et main courante, sans remplissage."},
     "murale": {"libelle": "Main courante murale sur consoles", "systeme": "mur", "remplissage": "aucun",
