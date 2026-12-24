@@ -405,10 +405,11 @@ def poutre(prm):
 
 
 ATTENDU = {
-    "continue82": ("f max flèche −5,87 mm x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m)",
-                   "−5,87 mm f max flèche maximale en x = 4,62 m · L/763, L = L2 = 2,00 m (2,62 mm en x = 9,02 m) · E·I = 2 100,0 kN·m²"),
-    "continue64": ("f max flèche 4,58 mm x = 8,10 m · L/873, L = L2 = 4,00 m",
-                   "4,58 mm f max flèche maximale en x = 8,10 m · L/873, L = L2 = 4,00 m · E·I = 21 000,0 kN·m²"),
+    # (lot DH, étape 5 : la travée a son indice, « L = L₂ » — lu « L 2 » ici, comme « f max »)
+    "continue82": ("f max flèche −5,87 mm x = 4,62 m · L/763, L = L 2 = 2,00 m (2,62 mm en x = 9,02 m)",
+                   "−5,87 mm f max flèche maximale en x = 4,62 m · L/763, L = L 2 = 2,00 m (2,62 mm en x = 9,02 m) · E·I = 2 100,0 kN·m²"),
+    "continue64": ("f max flèche 4,58 mm x = 8,10 m · L/873, L = L 2 = 4,00 m",
+                   "4,58 mm f max flèche maximale en x = 8,10 m · L/873, L = L 2 = 4,00 m · E·I = 21 000,0 kN·m²"),
     "console2": ("f max flèche 12,70 mm x = 2,00 m · L/315, L = 2 × 2,00 m",
                  "12,70 mm f max flèche maximale en x = 2,00 m · L/315, L = 2 × 2,00 m · E·I = 2 100,0 kN·m²"),
 }
@@ -426,8 +427,8 @@ chk("console E·I = 420 kN·m² : « L/63, L = 2 × 2,00 m » et « Flèche sup�
 souple82 = texte(consulter("poutres", dict(EX["bibliotheque/continue82"]["params"], I=100))["bande"]).split(" Hypothèses")[0]
 chk("continue 8 + 2 m, E·I = 210 kN·m² : la bande et l'avertissement « Flèche supérieure à L/100, L = L2 = 2,00 m » à l'octet "
     "(l'ancienne règle : « L/136 », sans avertissement)",
-    souple82 == ("−58,65 mm f max flèche maximale en x = 4,62 m · L/76, L = L2 = 2,00 m (26,20 mm en x = 9,02 m) · E·I = 210,0 kN·m² "
-                 "Flèche supérieure à L/100, L = L2 = 2,00 m : hors du domaine des petites déformations, le résultat n'est qu'indicatif."),
+    souple82 == ("−58,65 mm f max flèche maximale en x = 4,62 m · L/76, L = L 2 = 2,00 m (26,20 mm en x = 9,02 m) · E·I = 210,0 kN·m² "
+                 "Flèche supérieure à L/100, L = L 2 = 2,00 m : hors du domaine des petites déformations, le résultat n'est qu'indicatif."),
     souple82)
 egales = poutre({"modele": "continue", "nt": 2, "L1": 6, "L2": 6, "rig": "libre", "E": 210000, "I": 10000, "g": "f"})[1]
 chk("continue 6 + 6 m (une seule portée) : « L/1 795 », sans base ni parenthèse", "· L/1 795 · E·I" in egales and "L =" not in egales, egales)

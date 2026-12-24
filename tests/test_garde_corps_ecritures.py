@@ -112,17 +112,20 @@ chk("flèche admissible saisie 10,25 mm (D4 a) : « Flèche 7,01 ≤ 10,3 mm »,
     "par la formule écrite, 68,4 % imprimé) → « 10,25 » partout",
     "Flèche 7,01 ≤ 10,25 mm" in ec["resultat"] and "f adm = 10,25 mm" in ec["volets"] and "fadm = 10,25 mm" in nt[0]
     and "ηf = f/fadm = 7,01/10,25" in nt[0] and "10,3" not in " ".join(list(ec.values()) + nt), ec["resultat"][:300])
+# (lot DH, étape 5 : une ligne de calcul de l'ÉCRAN sépare ses milliers, « 1 100,5 », comme le résultat ; la note garde « 1100,5 »)
 e = etat(("geometrie/H", "1100,5"))
 t = tout(e)
-chk("H = 1100,5 : « P₁·H = 0,45 × 1101 » (quatre chiffres significatifs) → « × 1100,5 »", "× 1100,5" in t and "1101" not in t)
+chk("H = 1100,5 : « P₁·H = 0,45 × 1101 » (quatre chiffres significatifs) → « × 1100,5 » (note), « × 1 100,5 » (écran)",
+    "× 1100,5" in t and "× 1 100,5" in t and not re.search(r"1 ?101(?!\d)", t))
 e = etat(("methode/E", "210000,125"))
 ec, nt = ecran(e), note(e)
 chk("E = 210000,125 (reliquat 48) : « E = 210 000 » (note) et « 3 × 210000 × … » (substitutions) → « 210 000,125 », "
-    "« 210000,125 »", "E = 210 000,125 N/mm²" in nt[0] and "3 × 210000,125 ×" in nt[0] and "3 × 210000,125 ×" in ec["volets"]
+    "« 210000,125 »", "E = 210 000,125 N/mm²" in nt[0] and "3 × 210000,125 ×" in nt[0] and "3 × 210 000,125 ×" in ec["volets"]
     and not re.search(r"210 ?000(?![,\d])", " ".join(nt)), nt[0][:300])
 e = etat(("methode/fleche_val", "100,125"))
 t = tout(e)
-chk("x = 100,125 : « 1100/100,1 » (substitution) → « 1100/100,125 »", "1100/100,125" in t and not re.search(r"100,1(?!25)", t))
+chk("x = 100,125 : « 1100/100,1 » (substitution) → « 1100/100,125 » (note), « 1 100/100,125 » (écran)",
+    "1100/100,125" in t and "1 100/100,125" in t and not re.search(r"100,1(?!25)", t))
 e = etat(("type", "lisses"), ("geometrie/forme", "L"), ("charges/categorie", "C1"), ("charges/Qr", "0,625"), ("charges/qr", "0,625"),
          ("charges/qv", "0,625"))
 ec, nt = ecran(e), note(e)

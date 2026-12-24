@@ -862,11 +862,11 @@ Lr = next(L for L in ar["lieux"] if L["genre"] == "charge")
 vr = next(x for x in ar["verifications"] if x["id"] == Lr["base"] + "-R")
 fen = re.search(rf'<div class="flyout calcul" id="ck-{re.escape(PR.fenetre("ame", Lr["base"]))}">(.*?)</div></div></div>', rr["volets"], re.S)
 tf = texte(fen.group(1)) if fen else ""
-chk("IPE 450, une charge de 367,5 kN à 0,40 m : son raidisseur (2 plats 90 × 15 mm) porte N_c,Rd = 1950 × 235 / 10³ = 458,25 kN, un demi EXACT — "
+chk("IPE 450, une charge de 367,5 kN à 0,40 m : son raidisseur (2 plats 90 × 15 mm) porte N_c,Rd = 1 950 × 235 / 10³ = 458,25 kN, un demi EXACT — "
     "la fenêtre l'écrit « 458,3 kN » dans le tableau ET au bout de la formule (elle écrivait « 458,3 » au tableau et « 458,2 » dans la formule : "
     "deux arrondis)",
     rr["ok"] and vr["limite"] == 458.25 and Lr["raidisseur"]["designation"] == "2 plats 90 × 15 mm" and "N c,Rd = 458,3 kN" in tf
-    and "N c,Rd = A c ·f y,p /γ M0 = 1950 × 235 / 1,0 / 10³ = 458,3 kN" in tf and "458,2 kN" not in tf, tf[900:1100])
+    and "N c,Rd = A c ·f y,p /γ M0 = 1 950 × 235 / 1,0 / 10³ = 458,3 kN" in tf and "458,2 kN" not in tf, tf[900:1100])
 resultats = [f["resultat"] for el in (rr["etat"]["elements"][0], req(action="calculer", etat=note(lourde))["etat"]["elements"][0], e0["elements"][0], POTEAU)
              for bloc_ in list(moteur(el)["methodes"].values()) + [moteur(el)["ame"]] for f in bloc_["calcul"]
              if isinstance(f["resultat"], (int, float)) and not isinstance(f["resultat"], bool)]

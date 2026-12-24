@@ -550,6 +550,9 @@ console, vues aux quatre formats, rouges sur « L/1 364 » et « 2L/315 ».
 - **L'exemple d'une fiche** écrit ses données d'une façon : une charge entière (« P = 20 kN »), une longueur à deux décimales.
 - **Les refus de la Section quelconque** (tube trop épais, rayons, secteur, perçage…) répètent la saisie avec la virgule et le signe
   « − » (`acier.ecriture`) — « t = 5.5 mm », « r_int = 12.5 mm » se lisaient ; `tests/test_point_decimal.py` les provoque.
+- **Une saisie, la même écriture dans le champ et dans la feuille** (24/12/2026) : L, a, b et q à deux décimales au moins, plus celles qu'on a tapées
+  (« 6,00 m », « 6,005 m » — la feuille écrivait « 6,01 ») ; E, I et ν tels que tapés, l'E_cm d'un béton au MPa ; D = E·t³/(12·(1 − ν²)) à quatre
+  chiffres (« 19,23 kN·m », décision 7 bis). Un début de charge après sa fin : « « charge 1, début » remis à 0, la fin au bout de la poutre ».
 
 Les termes d'une ligne de calcul ont leurs milliers séparés comme le résultat (« 0,04 × 1 000 × 200 = 8 000 mm² », `commun.terme_fx`). La règle, ses
 écrivains et sa garde sont communs à tout le site : `docs/site/MODULES_SITE.md` § 4 bis, `docs/TESTS.md`.

@@ -420,13 +420,13 @@ def fautes_laterale(rep=None) -> list:
 
 
 def liaison_garde_corps() -> None:
-    """K6.2 — LE TEST DE LIAISON : le montant par défaut (H = 1 100 mm, x = 100) écrit sa limite « H/x = 1100/100 = 11 mm »,
-    et le contrôle du montant (``fautes_garde_corps``) rougit si le moteur rapporte la limite à une autre longueur — la
+    """K6.2 — LE TEST DE LIAISON : le montant par défaut (H = 1 100 mm, x = 100) écrit sa limite « H/x = 1 100/100 = 11 mm »
+    (étape 5 : les milliers séparés dans une ligne de calcul aussi), et le contrôle du montant (``fautes_garde_corps``) rougit si le moteur rapporte la limite à une autre longueur — la
     MUTATION « L = 2 × H » (la limite d'un montant calculée sur 2 × H : 22 mm) est vue."""
     rep = _req({"module": "garde_corps", "action": "nouveau"})
     t = fragments({k: rep.get(k) for k in ("resultat", "volets")})
-    chk("K6.2 · liaison : le montant par défaut écrit « H/x = 1100/100 = 11 mm » (H = 1 100, x = 100), et le contrôle du "
-        "montant n'y voit rien", bool(re.search(r"f ?adm = H ?/ ?x = 1100/100 = 11 mm", t)) and not fautes_garde_corps(rep),
+    chk("K6.2 · liaison : le montant par défaut écrit « H/x = 1 100/100 = 11 mm » (H = 1 100, x = 100), et le contrôle du "
+        "montant n'y voit rien", bool(re.search(r"f ?adm = H ?/ ?x = 1[ \u202f]100/100 = 11 mm", t)) and not fautes_garde_corps(rep),
         re.findall(r"f ?adm = [^⏐]{0,40}", t)[:4])
     from acier.garde_corps import formules as GFO
     vrai = GFO._limites
@@ -463,7 +463,7 @@ def liaison_garde_corps() -> None:
     BP._groupe_rapport = garde
     chk("… mutation « la feuille d'avant », sans le calcul du rapport → vue (trois cas)", len(vu) == 3, vu)
     vu = fautes_laterale()
-    chk("K6.2 · une lettre, une valeur : en fixation latérale, la limite du montant s'écrit « (H + d_h)/x = (1100 + 50)/100 », "
+    chk("K6.2 · une lettre, une valeur : en fixation latérale, la limite du montant s'écrit « (H + d_h)/x = (1 100 + 50)/100 », "
         "et la lettre H ne porte nulle part une autre valeur que la hauteur H de l'état", not vu, vu[:4])
     vraie_h = GFO.hauteur_console
     GFO.hauteur_console = lambda res, v: ("H", {"H": GFO._s("H", v["H"])})       # la MUTATION : H vaut la console

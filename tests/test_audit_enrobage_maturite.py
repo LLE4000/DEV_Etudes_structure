@@ -116,7 +116,7 @@ chk("PBB-02 · R 90, b = 350, μ_fi = 0,7, l_0,fi = 6 m (formule valable) : 47 m
     and graves(p6).startswith("47 mm") and "non atteinte" not in graves(p6), graves(p6)[:60])
 chk("PBB-02 · même poteau, l_0,fi = 8 m : avant 35 mm (tableau 5.2a, « atteinte », l_0,fi oublié), après « durée non atteinte par la méthode "
     "tabulée — poteau hors du domaine de la méthode A (l_0,fi = 8 m au-delà de 3 m…) » dans la bande, l'adresse garde la formule et l_0,fi = 8",
-    "durée non atteinte" in graves(p8) and "l_0,fi = 8 m au-delà de 3 m" in graves(p8)
+    "durée non atteinte" in graves(p8) and "l 0,fi = 8 m au-delà de 3 m" in graves(p8)      # l'indice est un vrai indice : « l<sub>0,fi</sub> »
     and p8["params"]["methode"] == "formule" and p8["params"]["l0_fi"] == 8.0, (graves(p8)[:200], p8["params"].get("methode")))
 chk("PBB-02 · … et la fiche de la note porte l'avertissement (avant : seulement un message passager)",
     any("durée non atteinte" in a for a in p8["fiche"]["avertissements"]), p8["fiche"]["avertissements"])
@@ -127,7 +127,7 @@ chk("PBB-02 · le MOTEUR : tableau 5.2a avec l_0,fi = 8 m → avant refusé (« 
     and any(a["code"] == "feu_non_atteint" and a["grave"] for a in r8["avertissements"]))
 p460 = bib(element="poteau", feu="R120", b=460, mu_fi=0.7, methode="formule", l0_fi=6, barres="4")
 chk("PBB-02 · second chemin, R 120, b = 460 (b′ > 450), l_0,fi = 6 m, 4 barres : avant 33 mm (450/51**, valable pour l_0,fi ≤ 3 m), après "
-    "« non atteinte » (l_0,fi = 6 m au-delà de 3 m)", "durée non atteinte" in graves(p460) and "l_0,fi = 6 m au-delà de 3 m" in graves(p460))
+    "« non atteinte » (l_0,fi = 6 m au-delà de 3 m)", "durée non atteinte" in graves(p460) and "l 0,fi = 6 m au-delà de 3 m" in graves(p460))
 p150 = bib(element="poteau", feu="R90", b=150, mu_fi=0.7, methode="formule")
 chk("PBB-02 · le repli reste pour un refus où le tableau vaut (b = 150, l_0,fi = 3 m par défaut) : methode=tableau, « le tableau 5.2a est lu »",
     p150["params"]["methode"] == "tableau" and "le tableau 5.2a est lu" in (p150["message"] or ""), p150["message"])
@@ -179,7 +179,7 @@ print("\n=== PBB-05 · μ_fi au-delà de 0,7 : n'est plus ramené à 0,7, la dur
 u74 = bib(element="poteau", feu="R90", b=350, mu_fi=0.74, methode="formule")
 chk("PBB-05 · poteau R 90, b = 350, formule, μ_fi = 0,74 : avant ramené à 0,7 (30 mm, « atteinte »), après μ_fi = 0,74 gardé et « durée non "
     "atteinte … μ_fi = 0,74 au-delà de 0,7 » dans la bande",
-    u74["params"]["mu_fi"] == 0.74 and "durée non atteinte" in graves(u74) and "μ_fi = 0,74 au-delà de 0,7" in graves(u74), graves(u74)[:200])
+    u74["params"]["mu_fi"] == 0.74 and "durée non atteinte" in graves(u74) and "μ fi = 0,74 au-delà de 0,7" in graves(u74), graves(u74)[:200])
 t74 = bib(element="poteau", feu="R90", b=350, mu_fi=0.74, methode="tableau")
 t74u = bib(element="poteau", feu="R90", b=350, mu_fi=0.74, methode="tableau", expo_feu="un")
 chk("PBB-05 · même poteau au tableau 5.2a, plusieurs côtés et un seul côté : avant 0,7 lu (« atteinte »), après « non atteinte »",
