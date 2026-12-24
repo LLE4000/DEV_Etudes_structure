@@ -28,7 +28,8 @@ le côté qui commande le plus d'acier**, et la règle est écrite (ici, dans le
 
 `{nom, forme: rectangulaire | talon_gauche | talon_droit | deux_talons, b, h (cm), L (m), enrobage (cm),
 talon_gauche {b, h}, talon_droit {b, h} (cm), barres [...], types_etriers [...], zones [...], majoration (%),
-recouvrements {actifs, l_com (m), k (× Ø)}, rho_beton, rho_acier (kg/m³), origine: null | {module, nom, date}}`.
+recouvrements {actifs, l_com (m), k (× Ø)}, rho_beton, rho_acier (kg/m³), origine: null | {module, nom, date,
+majoration (%, facultative : celle de la poutre, qui ne suit pas, § 10)}}`.
 
 - une **ligne de barres** : `{famille: inf | sup | peau, lit (le rang sur sa face ; sans objet pour la peau), n (par
   face pour la peau), d (mm), de, a (m depuis l'about gauche ; null = jusqu'à l'about ; les deux null = barre FILANTE,
@@ -79,7 +80,8 @@ distincte devient un type (cadre de toute la largeur → cadre ; cadre entre deu
 que la poutre calcule ; épingle), chaque section une zone à son pas. La largeur d'un cadre intérieur et la position des
 barres sont APPELÉES dans `beton/poutre/geometrie.py`. Sans
 longueur de section : refus, qui dit où la saisir. L'`origine` (module, nom, date) est gardée ; l'écran l'écrit dans
-l'en-tête de chaque vue (« Reçue de la poutre V1, le 10/11/2026 ») et en tête du résultat.
+l'en-tête de chaque vue (« Reçue de la poutre V1, le 10/11/2026 ») et en tête du résultat. La MAJORATION de la poutre ne
+suit pas (§ 10) ; ni son retour d'étrier, ni l'arrondi de son taux, qui ont leur règle dans chaque module.
 
 ## 5 · L'écran (`api_web/taux.py`)
 
@@ -169,3 +171,12 @@ hauteur libre tombait près d'un multiple de l'écartement (30 cm). La conversio
 
 Une note de taux déjà créée garde l'état qu'elle a reçu : une poutre envoyée depuis le 13/11/2026 est à **renvoyer**.
 Preuves : `tests/test_audit2_poutre.py`, `tests/test_taux_moteur.py` (la mutation « recomptées entre les axes de calcul »).
+
+**La majoration de la poutre ne suit pas, et la note reçue le dit (BETO-07).** Les deux pourcentages ne couvrent pas la
+même chose : dans la poutre, un forfait — chutes, ligatures, recouvrements et ancrages ; ici, les chutes et les ligatures
+seulement, les recouvrements étant comptés barre par barre. Reprendre celui de la poutre compterait les recouvrements deux
+fois (30 × 60, 4Ø20, L = 13,5 m, 10 % : 279,9 kg pour 267,2). La note repart donc de 5 %, comme avant ; mais elle ne le
+disait pas. Le pourcentage de la poutre est gardé dans `origine`, et, quand il n'est pas celui d'ici, le message de
+provenance du résultat l'écrit : « Majoration de la poutre : 10 %, forfait avec recouvrements et ancrages ; ici 5 %, chutes
+et ligatures, recouvrements comptés à part. » Aucun calcul ne change ; une note reçue avant ne dit rien de plus. Preuve :
+`tests/test_audit2_poutre.py`.

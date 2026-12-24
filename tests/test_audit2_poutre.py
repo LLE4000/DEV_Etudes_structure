@@ -35,6 +35,13 @@ BETO-06 · un champ ENTIER refuse une décimale, en nommant le champ (« 2,5 » 
     b = 19,95 cm = 199,5 mm < 200 → a = 55 → 47 mm (avant : 200 mm transmis, a = 45, 37 mm) ;
     b = 29,96 cm = 299,6 mm < 300 → a = 45 → 37 mm (avant : 300, a = 40, 32 mm).
 
+BETO-07 · la majoration de la poutre (au forfait : chutes, ligatures, recouvrements, ancrages) ne suit pas dans « Taux d'armature »,
+  où celle d'ici ne couvre que chutes et ligatures, les recouvrements comptés barre par barre : la reprendre les compterait deux
+  fois. Aucun calcul ne change, la note reçue le dit. À la main, 30 × 60, 4Ø20, 2Ø16, 2 × 1 Ø10 latérale, étriers Ø10 tous les
+  30 cm, L = 13,5 m > 12 m (barres de 13,44 m) : un recouvrement de 50 Ø par barre, 4 · 1,0 · 2,466 + 2 · 0,8 · 1,578 + 2 · 0,5 ·
+  0,617 = 13,0 kg, comptés une fois ; barres 13,44 · (4 · 2,466 + 2 · 1,578 + 2 · 0,617) = 191,6 ; 46 cadres de 1,76 m : 49,9. Majorée de
+  5 % comme de 10 % dans la poutre, la note reçue porte 254,5 kg nets, 267,2 à 5 % (10 % repris en feraient 279,9).
+
     /usr/bin/python3.12 tests/test_audit2_poutre.py
 """
 import copy
@@ -405,6 +412,49 @@ for _ in range(60):
     if not proche(recu, float(b.replace(",", ".")) * 10) or depuis != seule:
         faux6b.append((b, recu, depuis, seule))
 chk("BETO-06 · … et 60 largeurs autour des seuils du tableau (15, 20, 30, 40 cm) : la même réponse que la bibliothèque seule à la largeur tapée", not faux6b, faux6b[:3])
+
+
+# ====================================================================== BETO-07
+print("\n=== BETO-07 · la majoration de la poutre ne suit pas dans le taux détaillé, et la note reçue le dit ===")
+
+
+def recue(maj, L, *plus):
+    """(la note « Taux d'armature » reçue d'une poutre 30 × 60, 4Ø20, majorée de ``maj`` %, son calcul, son message de provenance)."""
+    e = saisie((["b"], "30"), (["h"], "60"), (S + ["inf", 0, "n"], "4"), (S + ["inf", 0, "d"], "20"), (["taux", "actif"], True),
+               (["taux", "majoration"], str(maj).replace(".", ",")), (S + ["longueur"], str(L).replace(".", ",")))
+    etat, p, r = envoyee(e)
+    for chemin, valeur in plus:
+        assert TX.modifier(etat, chemin, valeur) is None, (chemin, valeur)
+    texte = net(TX.resultat(copy.deepcopy(etat))["resultat"]).replace("\xa0", " ")
+    return etat, r, texte
+
+
+PHRASE = "Majoration de la poutre : {} %, forfait avec recouvrements et ancrages ; ici 5 %, chutes et ligatures, recouvrements comptés à part."
+textes7 = {maj: recue(maj, 6)[2] for maj in (0, 5, 7.5, 10, 15)}
+chk("BETO-07 · la poutre majorée de 10 % (ou 0, 7,5, 15 %) : la note reçue dit que son pourcentage n'a pas suivi, et pourquoi ; à 5 %, le même des deux "
+    "côtés, elle ne dit rien (avant : jamais un mot)",
+    all((PHRASE.format(str(m).replace(".", ",")) in x) is (m != 5) for m, x in textes7.items()) and "Majoration de la poutre" not in textes7[5], textes7[10][:400])
+calculs7 = [recue(maj, L)[1] for L in (6, 13.5) for maj in (0, 5, 10, 15)]
+chk("BETO-07 · aucun calcul ne change : la masse nette, la masse majorée de 5 % et les recouvrements (13,0 kg à 13,5 m, comptés une fois ; 0 à 6 m) sont les "
+    "mêmes quelle que soit la majoration de la poutre",
+    len({(round(r["totaux"]["masse"], 6), round(r["totaux"]["masse_majoree"], 6)) for r in calculs7[:4]}) == 1
+    and [(round(r["totaux"]["masse"], 1), round(r["totaux"]["masse_majoree"], 1)) for r in calculs7[4:]] == [(254.5, 267.2)] * 4
+    and all(proche(r["totaux"]["masse_majoree"], 1.05 * r["totaux"]["masse"]) for r in calculs7),
+    [(r["totaux"]["masse"], r["totaux"]["masse_majoree"]) for r in calculs7])
+sans7 = MT.calculer({**{k: v for k, v in recue(10, 13.5)[0]["poutres"][0].items() if k != "verrou"}, "recouvrements": {"actifs": False, "l_com": 12.0, "k": 50.0}})
+chk("BETO-07 · … 13,0 kg de recouvrements, le compte à la main (50 Ø par barre au-delà de 12 m)",
+    lambda: abs(calculs7[6]["totaux"]["masse"] - sans7["totaux"]["masse"] - (4 * 1.0 * m_lin(20) + 2 * 0.8 * m_lin(16) + 2 * 0.5 * m_lin(10))) < 0.01
+    and round(4 * 1.0 * m_lin(20) + 2 * 0.8 * m_lin(16) + 2 * 0.5 * m_lin(10), 1) == 13.0, calculs7[6]["totaux"]["masse"] - sans7["totaux"]["masse"])
+chk("BETO-07 · la phrase suit la note reçue : sa majoration portée à 7 % s'y lit, 10 % (celle de la poutre) l'efface ; recouvrements décochés, « non comptés »",
+    lambda: "; ici 7 %, chutes et ligatures" in recue(10, 6, (["majoration"], "7"))[2] and "Majoration de la poutre" not in recue(10, 6, (["majoration"], "10"))[2]
+    and "recouvrements non comptés." in recue(10, 6, (["recouvrements", "actifs"], False))[2])
+etat7 = recue(10, 6)[0]
+ancienne = copy.deepcopy(etat7)
+del ancienne["poutres"][0]["origine"]["majoration"]
+chk("BETO-07 · la provenance fait l'aller-retour d'un fichier ; une note reçue avant, sans ce pourcentage, s'ouvre et ne dit rien de plus",
+    lambda: TX.normaliser(json.loads(json.dumps(etat7)))["poutres"][0]["origine"]["majoration"] == 10
+    and "majoration" not in TX.normaliser(copy.deepcopy(ancienne))["poutres"][0]["origine"]
+    and "Majoration de la poutre" not in net(TX.resultat(TX.normaliser(copy.deepcopy(ancienne)))["resultat"]))
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

@@ -16,7 +16,10 @@ La règle :
 - chaque COMPOSITION d'étriers distincte devient un type (« E1 », « E2 »… dans l'ordre où elles apparaissent) : un
   cadre de toute la largeur → « cadre » ; un cadre entre deux barres → « cadre intérieur », de la largeur hors tout que
   la poutre calcule (``beton.poutre.geometrie.emprise_etrier``) ; une épingle → « épingle » ;
-- chaque section devient une ZONE, à son pas.
+- chaque section devient une ZONE, à son pas ;
+- la MAJORATION de la poutre ne suit PAS : elle est au forfait (chutes, ligatures, recouvrements et ancrages), celle d'ici
+  ne couvre que les chutes et les ligatures, les recouvrements étant comptés barre par barre — la reprendre les compterait
+  deux fois. Elle est gardée dans ``origine``, et l'écran dit qu'elle n'a pas suivi (audit du 23/12/2026, BETO-07).
 
 Les fonctions du moteur des poutres sont APPELÉES, pas recopiées : la largeur d'un cadre intérieur, les latérales et la
 position des barres sont celles de sa coupe et de sa note.
@@ -26,6 +29,7 @@ from typing import List, Optional
 from beton.poutre import entree as EP
 from beton.poutre import geometrie as GP
 from beton.poutre import moteur as MP
+from beton.poutre import taux as TP
 
 from . import entree as EN
 
@@ -133,7 +137,8 @@ def convertir(poutre_ba: dict, longueurs, date: str = "") -> dict:
     p = EN.nouvelle_poutre(pb["nom"][:EN.NOM_MAX])
     p.update({"forme": "rectangulaire", "b": float(pb["b"]), "h": float(pb["h"]), "L": xs[-1], "enrobage": float(c), "barres": barres,
               "types_etriers": types, "zones": zones,
-              "origine": {"module": "poutre", "nom": pb["nom"][:EN.NOM_MAX], "date": str(date or "")}})
+              "origine": {"module": "poutre", "nom": pb["nom"][:EN.NOM_MAX], "date": str(date or ""),
+                          "majoration": TP.reglages(pb.get("taux"))["majoration"]}})
     try:
         return EN.normaliser(p)
     except ValueError as e:
