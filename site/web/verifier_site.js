@@ -10773,11 +10773,23 @@ const principal = async () => {
       await g.locator('#bib-tableau .rdm-res').screenshot({ path: path.join(OUT, `site_bib_autres_plaque_torsion_${nomF}.png`) });
       await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&vue=calculer&L1=3&v1=3&fam=L&profil=${encodeURIComponent('L 100x100x10')}&g=f`);
       await attendreAutres(g);
-      const lc = await lignesVues(g), segs = await g.evaluate(() => [...document.querySelectorAll('.bib-barre .seg[data-param="lat"] button')].map((e) => {
-        const r = e.getBoundingClientRect(); return [e.dataset.valeur, e.classList.contains('on'), Math.round(r.height), r.left >= 0 && r.right <= innerWidth && e.checkVisibility()]; }));
       await g.screenshot({ path: path.join(OUT, `site_bib_autres_corniere_libre_${nomF}.png`) });
-      verif(`bibliothèque autres ${nomF} · une cornière : « Latéralement » (libre au départ | tenue), VU, à ${doigt ? '40 px au doigt' : 'la souris'} ; flèche 13,01 mm, flèche latérale 7,63 mm, 170,5 MPa — chaque ligne vue, non coupée`,
-        JSON.stringify(segs.map((s) => s.slice(0, 2))) === '[["libre",true],["tenue",false]]' && segs.every((s) => s[3] && s[2] >= (doigt ? 40 : 24))
+      // la hauteur qu'un toucher ATTEINT : à la tablette, un bouton dessiné sur 24 px en prend 44 (css/bibliotheque.css) ; au téléphone,
+      // celle des autres choix de la barre
+      const lc = await lignesVues(g), segs = await g.evaluate(() => {
+        const choix = (cle) => [...document.querySelectorAll(`.bib-barre .seg[data-param="${cle}"] button`)];
+        const atteint = (e) => { const r = e.getBoundingClientRect(); let k = 0;
+          for (let d = -30; d <= 30; d += 1) { const q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + d); if (q && q.closest('button') === e) k += 1; }
+          return k; };
+        choix('lat')[0].scrollIntoView({ block: 'center' });
+        const res = { axe: choix('axe').map(atteint), lat: choix('lat').map((e) => { const r = e.getBoundingClientRect();
+          return [e.dataset.valeur, e.classList.contains('on'), atteint(e), r.left >= 0 && r.right <= innerWidth && e.checkVisibility()]; }) };
+        scrollTo(0, 0);
+        return res;
+      });
+      verif(`bibliothèque autres ${nomF} · une cornière : « Latéralement » (libre au départ | tenue), VU, ${tel ? 'aussi haut sous le doigt que « Flexion autour de »' : doigt ? '40 px au doigt' : 'à la souris'} ; flèche 13,01 mm, flèche latérale 7,63 mm, 170,5 MPa — chaque ligne vue, non coupée`,
+        JSON.stringify(segs.lat.map((s) => s.slice(0, 2))) === '[["libre",true],["tenue",false]]' && segs.axe.length === 2
+        && segs.lat.every((s) => s[3] && s[2] >= (tel ? Math.max(28, Math.min(...segs.axe) - 1) : doigt ? 40 : 23))
         && [['fmax', '13,01 mm'], ['flat', '7,63 mm'], ['σmax', '170,5 MPa']].every(([s, v]) => lc.some((x) => x.s === s && x.v === v && x.bon)), JSON.stringify({ segs, lc }));
       const tenue = g.locator('.bib-barre .seg[data-param="lat"] button[data-valeur="tenue"]');
       if (doigt) await tenue.tap(); else await tenue.click();
