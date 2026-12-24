@@ -801,7 +801,9 @@ def chargee(b: Dict, s: Dict, cas: Sequence[Dict], sols: Sequence, N_cas: Sequen
         # par balayage) — tout passe, pas de raidisseur ; sinon, décision impossible, la donnée à saisir. Le maintien de la semelle
         # chargée et, quand elle n'est pas comprimée partout, de l'autre (§ 6.1(1)) n'a pas de borne : décision impossible
         bout = sorted({m for k in charges_ for m in res[k]["rive"]}, key=["s_s", "c"].index)
-        lues = sorted(charges_) + (["b"] if any(o["b"] is not None for o in occurrences[L["base"]]) else [])
+        # la force transmise compte aussi — sauf quand une semelle, ses données saisies, échoue déjà seule : le raidisseur est dû
+        seule = any(o[k] * 1e3 > r_["FRd"] for k, r_ in res.items() if k != "b" and not r_["manque"] for o in occurrences[L["base"]])
+        lues = sorted(charges_) + (["b"] if not seule and any(o["b"] is not None for o in occurrences[L["base"]]) else [])
         donnees = sorted({m for k in lues for m in res[k]["manque"]}, key=["s_s", "c"].index)
         # … sauf quand ce qui ne passe pas n'en dépend pas : le critère 6.2.1(5) ne lit ni c ni l'appui de rive — s_s saisie, le
         # raidisseur est sûr, quel que soit c ; s_s non saisie, elle seule est à saisir

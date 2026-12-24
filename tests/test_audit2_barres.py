@@ -345,7 +345,8 @@ def travee_par_travee():
         vus.append(round(MO.verifier(b)["statique"]["fleche"]["rapport"], 1))
     chk("flèche au bout d'un débord sous Q et le vent : L/449,4 et L/206,5 (avant : L/468,4 et L/213,6)", vus == [449.4, 206.5], vus)
     for _ in range(14):
-        tr, db = [round(rnd.uniform(3.0, 7.0), 1) for _k in range(rnd.choice((1, 1, 2, 3)))], (rnd.choice((0.0, 1.8)), round(rnd.uniform(1.0, 3.0), 1))
+        tr = [round(rnd.uniform(3.0, 7.0), 1) for _k in range(rnd.choice((1, 1, 2, 3)))]
+        db = (rnd.choice((0.0, 1.8)) if len(tr) < 3 else 0.0, round(rnd.uniform(1.0, 3.0), 1))         # (quatre morceaux au plus : six cas en tout)
         L = round(sum(tr) + sum(db), 6)
         nat = rnd.choice(("vent", "neige"))
         b = chargee(travees=tr, debords=db, cas=[("G", G, [q(round(rnd.uniform(0.5, 5.0), 1), 0, L)]), ("Q", Q, [q(round(rnd.uniform(3.0, 15.0), 1), 0, L)]),
@@ -538,6 +539,10 @@ def charge_deplacee():
     chk("… même quand la force transmise passe (593 kN, 85 %) : à la borne, le critère 6.2.1(5) ne passe pas, à 1 et 50 mm comme sur l'axe", pres == ["bloque"] * 3, pres)
     chk("… et quand c'est celle de la charge, la ligne de l'appui le dit", vus[0.001, None, 300.0][1] == "Décision impossible : s_s de la charge voisine à saisir."
         and vus[0.001, None, None][1] == "Décision impossible : s_s à saisir.", vus)
+    r = MO.verifier(_sur_appui(0.3, 1300.0, ss=None, ss_appui=300.0))
+    B = next(L for L in r["ame"]["lieux"] if L["nom"] == "Appui B")
+    chk("… l'appui, 300 mm saisis, échoue déjà sous sa seule réaction (1 300 kN, type (a)) : le raidisseur est dû, la longueur de la charge voisine n'y change rien",
+        B["decision"] == "raidisseur" and B["F_Ed"] > _F_Rd(6.0, 300.0, hw, s["tw"], s["b"], s["tf"], 225.0, 235.0), (B["decision"], B["raison"], B["F_Ed"]))
     faux, n = [], 0
     for _ in range(24):
         p, v, d, manque = rnd.choice(("IPE 300", "HEA 300", "HEA 700")), rnd.uniform(0.5, 1.1), rnd.choice((0.001, 0.05, 0.15, 0.3, 0.6)), rnd.choice(("charge", "appui", "les deux"))
@@ -550,6 +555,21 @@ def charge_deplacee():
             n += 1
             faux += [(p, v, d, manque, x_) for x_ in (0.0, 60.0, 200.0, s_["h"] - 2 * s_["tf"]) if any(L["decision"] != "aucun" for L in barre(x_)["lieux"])]
     chk(f"une longueur non saisie n'est jamais plus favorable qu'une valeur saisie : {n} barres « ok » sans elle le restent pour s_s = 0, 60, 200 mm et h_w", n > 5 and not faux, faux[:4])
+    r = MO.verifier(_sur_appui(0.001, 125.0, ss=None, ss_appui=None))
+    c_ = next(L for L in r["ame"]["lieux"] if L["nom"] == "Appui B")["sans"]["critere"]
+    F, Sf = 1.35 * 125e3, s["b"] * s["tf"] * (s["h"] - s["tf"]) / 2.0          # à un millimètre de l'axe : M ≈ 0, V ≈ F entre l'appui et la charge
+    at = (F / (2 * s["tf"] * s["tw"] * 225.0)) ** 2 + 3 * (F * Sf / (s["Iy"] * s["tw"] * 225.0)) ** 2
+    chk("… longueur vide, l'effort tranchant entre l'appui et la charge compte : critère 6.2.1(5) = (F/(2·t_f·t_w·f_y))² + 3·(V·S_f/(I_y·t_w·f_y))², à la main",
+        proche(c_, at, 3e-3) and 3 * (F * Sf / (s["Iy"] * s["tw"] * 225.0)) ** 2 > 1e-2, (c_, at))
+    # ---- (relecture) la fourche de l'appui tient la charge posée sur lui ; l'abscisse écrite est celle de la charge
+    vus = {}
+    for d in (0.1, 0.25):
+        r = MO.verifier(chargee("HEA 700", (4.0, 4.0), [("G", G, [P(1000.0, 4.0 + d, ss=100.0)])], ss=300.0, c=0.0))
+        vus[d] = next((L["decision"], L["raison"]) for L in r["ame"]["lieux"] if L["genre"] == "charge")
+    chk("HEA 700, 1 000 kN, aucun maintien saisi : à 100 mm de l'axe la fourche de l'appui tient la charge ; à 250 mm, « sans maintien »",
+        vus[0.1] == ("aucun", None) and vus[0.25][0] == "impossible" and "sans maintien" in vus[0.25][1], vus)
+    vus = [verif(MO.verifier(_sur_appui(d, 60.0, "IPE 300", ss_appui=100.0)), "A-L01-B", "ame")["x"] for d in (0.0, 0.005)]
+    chk("l'appui et la charge posée à 5 mm de son axe : l'abscisse écrite est celle qui est saisie, 4,005 m", vus == [4.0, 4.005], vus)
     # ---- (relecture) un maintien sous la longueur chargée tient la semelle
     vus = [_lieux(MO.verifier(chargee(cas=[("G", G, [P(30.0, x, ss=100.0)])], maintiens=[(3.0, "complet")])))[1][2] for x in (3.0, 3.001, 3.049, 3.051)]
     chk("IPE 300, 30 kN sur 100 mm, un maintien complet à 3,00 m : à 0, 1 et 49 mm de la charge il la tient ; à 51 mm, hors de sa longueur, non", vus == ["aucun"] * 3 + ["impossible"], vus)
