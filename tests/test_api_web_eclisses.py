@@ -458,8 +458,9 @@ def controles():
     rs = net(A.resultat(e)["resultat"])
     c("6 · IPE 80 : aucun boulon ne loge dans la semelle — c'est dit, sans proposer de profilé de la même famille",
       "Aucun boulon (M12 à M36) ne loge dans la semelle" in rs and 'data-pk="profil_solution"' not in A.resultat(e)["resultat"], rs[:300])
-    c("6 · les règles du prédimensionnement sont dans Options, avec ce qu'une solution ne change jamais (« la disposition choisie des couvre-joints »)",
-      all(f'data-chemin="v/{k}"' in d for k in ("eta_c", "k_e1", "k_p1", "k_e2")) and "la disposition choisie des couvre-joints" in html.unescape(d))
+    c("6 · les règles du prédimensionnement sont dans Options, avec le pas des cotes et ce qu'une solution ne change jamais (« la disposition choisie des "
+      "couvre-joints »)", all(f'data-chemin="v/{k}"' in d for k in ("eta_c", "k_e1", "k_p1", "k_e2")) and "la disposition choisie des couvre-joints" in html.unescape(d)
+      and "essayés, aux cotes multiples de 5 mm (au millimètre si aucun ne convient)" in html.unescape(d) and PR.PAS == (5.0, 1.0))
 
     # ============================================================== 7. les exemples
     ex = A.exemples(CFG)

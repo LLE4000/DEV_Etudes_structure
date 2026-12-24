@@ -366,8 +366,8 @@ def _vues(R, niveau, hl, el=None):
 SOUS_TITRE_SOLUTIONS = "un clic recopie boulons, couvre-joints et éclisses · efforts, profilé et aciers gardés"
 GARDE_SOLUTIONS = "efforts, profilé et aciers gardés"
 AIDE_REGLES = ("Les règles des solutions proposées : le taux à tenir, les pinces et entraxes de détail (k · d0). Tous les "
-               "diamètres du catalogue sont essayés. Une solution ne change jamais un effort, le profilé, un acier, le jeu "
-               "ni la disposition choisie des couvre-joints.")
+               "diamètres du catalogue sont essayés, aux cotes multiples de 5 mm (au millimètre si aucun ne convient). Une "
+               "solution ne change jamais un effort, le profilé, un acier, le jeu ni la disposition choisie des couvre-joints.")
 
 
 def _groupe_txt(v, X) -> str:
