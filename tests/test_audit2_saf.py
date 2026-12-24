@@ -578,7 +578,86 @@ def grue_03():
     chk("toute page « À compléter » ou « Calcul impossible » sans réserve écrite : « note de sol à compléter » ; celle qui dit la sienne la garde", not fautes, fautes)
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03}
+# ------------------------------------------------------------------ GRUE-08 : C2 sous la partie décollée
+def semelle_rigide(N, Mx, My, L, n=400):
+    """σ max (kPa) sous une semelle carrée rigide, sol en compression seule : σ = max(0 ; a + b·x + c·y) qui équilibre N, M_x et M_y (Newton,
+    n × n points). La statique seule : ni k, ni C2, ni la flexion de la dalle."""
+    s = (np.arange(n) + 0.5) / n * L - L / 2
+    X, Y = np.meshgrid(s, s)
+    P, dA = np.stack([np.ones(X.size), X.ravel(), Y.ravel()]), (L / n) ** 2
+    but, p = np.array([N, Mx, My]), np.array([N / L ** 2, 0.0, 0.0])
+    for _ in range(60):
+        q = p @ P
+        on = q > 0
+        p = p + np.linalg.solve((P[:, on] @ P[:, on].T) * dA, but - (P[:, on] @ q[on]) * dA)
+    coins = np.array([[1.0, sx * L / 2, sy * L / 2] for sx in (-1, 1) for sy in (-1, 1)])
+    return float((coins @ p).max())
+
+
+def soulevee(h, R, limite, *mods, L="5", a="3,8"):
+    """L'état du constat : dalle L × L, châssis a × a, appuis 0,80 × 0,80, Ø20 e 15."""
+    fer = [(["armatures", f, s, c], v) for f in ("inf", "sup") for s in "xy" for c, v in (("d", "20"), ("e", "150"))]
+    return etat(R, [(["grue", "a"], a), (["grue", "b"], a), (["grue", "rect", "a"], "0,8"), (["grue", "rect", "b"], "0,8"), (["grue", "dmin"], "0,1"), (["dalle", "Lx"], L), (["dalle", "Ly"], L),
+                    (["dalle", "h"], h), (["limite"], limite), *fer, *mods])
+
+
+def grue_08():
+    """La couche C2 (Pasternak) agit aussi sous la partie décollée, et σ = k·w ne compte pas ce qu'elle porte : sous une dalle qui se
+    soulève, σ passe sous la statique.
+
+    À la main, 5 × 5 × 1,00 m, 0 / 0 / 700 / 700 kN, pieds à 3,8 m : N = 25 × 1,00 × 25 + 1 400 = 2 025 kN ; e = 1 400 × 1,90 ÷ 2 025 = 1,314 m
+    (> L/6 = 0,833) ; contact 3 × (2,50 − 1,314) = 3,559 m ; σ = 2 × 2 025 ÷ (3,559 × 5) = 227,6 kPa = 2,32 kg/cm², au-dessus de la limite de 2,30.
+    Le module (C2 = k/10) : 2,20. Même dalle de 0,80 m, 0 / 0 / 800 / 0, excentrée dans les deux sens : 2,81 kg/cm² pour 2,60 admis ; le
+    module : 2,49. Choix du bureau encore ouvert (§ 12, choix 3) : σ ne change pas, « σ sans C2 » s'écrit à côté."""
+    main = 2 * 2025.0 / (3 * (2.5 - 1400 * 1.9 / 2025) * 5) / V.KG_CM2
+    rigide = (semelle_rigide(2025.0, 0.0, 1400 * 1.9, 5.0) / V.KG_CM2, semelle_rigide(1300.0, 800 * 1.9, 800 * 1.9, 5.0) / V.KG_CM2)
+    etats = (("1", (0, 0, 700, 700), "2,3", 95, rigide[0]), ("0,8", (0, 0, 800, 0), "2,6", 96, rigide[1]))
+    for h, R, lim, taux, stat in etats:
+        e = soulevee(h, R, lim)
+        s, el, calc, ef, fer = lu(e)
+        z = M.SR.synthese(el, calc)["sans_c2"]
+        ligne = f"{C.fr(z['sigma'] / V.KG_CM2, 2)} kg/cm² > {C.fr(float(lim.replace(',', '.')), 2)} kg/cm²"
+        chk(f"5 × 5 × {h} m, {R} : σ sans C2 = {z['sigma'] / V.KG_CM2:.2f} kg/cm² (statique : {stat:.2f}) ; σ reste à {taux} % ; « À vérifier » au résumé et à la garde (était « Conforme, attention »)",
+            abs(z["sigma"] / V.KG_CM2 / stat - 1) < 0.01 and s["taux"] == taux and s["statut"] == NS._pastille(e)[0] == "À vérifier" and ligne in txt(s["gouvernant"]), (z, s["statut"], s["gouvernant"]))
+        chk("… la ligne dans la carte SOL et la page Sol de la note, sa règle dans la fenêtre de calcul et dans la note",
+            f"σ sans C2 À vérifier σ max = {ligne}" in txt(s["html"]) and "Sol À vérifier" in txt(s["html"]) and f"À vérifier — σ sans C2 = {ligne}" in note_textes(e)
+            and "le même calcul avec C2 = 0" in txt(s["volets"]) and "le même calcul avec C2 = 0" in note_textes(e), (txt(s["html"])[:700], txt(s["volets"])[:600]))
+        chk("… et la fenêtre donne σ et la surface décollée sans C2 de chaque k", txt(s["volets"]).count("surface décollée sans C2") == len(calc["par_k"]))
+    chk(f"à la main : {main:.2f} kg/cm² pour la première, au centième de l'intégration", abs(main - rigide[0]) < 0.005 and round(main, 2) == 2.32, (main, rigide))
+    # les bornes : la limite tenue avec et sans C2 ; dépassée par σ lui-même ; C2 = 0 saisi ; une dalle qui porte partout
+    vus = {}
+    for nom, lim, mods in (("2,50", "2,5", ()), ("2,00", "2", ()), ("C2 = 0", "2,3", ((["options", "c2x"], "0"), (["options", "c2y"], "0")))):
+        s, el, calc, _, _ = lu(soulevee("1", (0, 0, 700, 700), lim, *mods))
+        vus[nom] = (s["statut"], s["taux"], "σ sans C2 OK" in txt(s["html"]), "σ sans C2 À vérifier" in txt(s["html"]))
+    chk("limite 2,50 (tenue sans C2) : « Conforme » 88 %, la ligne dit « OK » ; 2,00 : « Non conforme » 110 % ; C2 = 0 saisi : pas de ligne, « Non conforme » 101 %",
+        vus == {"2,50": ("Conforme", 88, True, False), "2,00": ("Non conforme", 110, False, True), "C2 = 0": ("Non conforme", 101, False, False)}, vus)
+    appels, calculer = [], V.calculer
+    V.calculer = lambda *a, **k: (appels.append(a[1]), calculer(*a, **k))[1]
+    e = etat((350, 440, 440, 350), [(["limite"], "1,5"), (["dalle", "h"], "0,51")])
+    s, el, calc, _, _ = lu(e)
+    V.calculer = calculer
+    chk("dalle type, qui porte partout : pas de ligne, pas un calcul de plus", "sans C2" not in txt(s["html"]) + txt(s["volets"]) and "sans C2" not in note_textes(e)
+        and all(r["decolle"] == 0 and r["sans_c2"] is None for r in calc["par_k"]) and len(appels) == len(calc["par_k"]), (len(appels), len(calc["par_k"])))
+    # la relation générale : dès qu'un nœud se soulève, la plus grande des deux contraintes n'est jamais sous la statique
+    lus, justes = {}, True
+    for L, a, h, R, k in ((5.0, 3.8, 0.5, (0, 0, 1500, 0), 10.0), (5.0, 3.8, 0.8, (0, 200, 900, 200), 5.0), (7.0, 5.5, 0.8, (0, 0, 1200, 1200), 10.0), (7.0, 5.5, 0.8, (0, 0, 1600, 0), 30.0),
+                          (8.0, 6.0, 0.6, (0, 0, 1000, 1000), 5.0), (8.0, 6.0, 0.6, (0, 0, 1400, 0), 10.0), (8.0, 6.0, 0.5, (300, 300, 300, 300), 10.0)):
+        el = carree(L, h, a=a)
+        el["grue"]["rect"] = {**el["grue"]["rect"], "a": 0.8, "b": 0.8}
+        el["reactions"] = [{"nom": "", "P": [float(x) for x in R]}]
+        m = PR.modele(PR.lire(el))
+        r = V.par_k(m, [k])[0]
+        N = 25 * h * L * L + sum(R)
+        stat = semelle_rigide(N, abs(R[2] + R[3] - R[0] - R[1]) * a / 2, abs(R[1] + R[2] - R[0] - R[3]) * a / 2, L)
+        z = r["sans_c2"]
+        justes = justes and (z is not None) == (r["decolle"] > 0) and (z is None or V.calculer(m, k)["ecart_equilibre"] < 1e-3)
+        lus[L, h, R] = max(r["sigma_max"], (z or r)["sigma_max"]) / stat
+        V.vider_cache()
+    chk("sept dalles, trois tailles, trois k : « σ sans C2 » existe si et seulement si la dalle se soulève, ce calcul est en équilibre, et la plus grande des "
+        f"deux contraintes vaut {min(lus.values()):.2f} à {max(lus.values()):.2f} fois la statique — jamais moins de 0,99", justes and min(lus.values()) > 0.99, lus)
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
@@ -614,6 +693,10 @@ MUTATIONS = [
     ("GRUE-06", "api_web/saf_saisie.py", "        a, b = sorted(float(x) for x in semelle)", "        a, b = (float(x) for x in semelle)", "le petit côté de la semelle comparé au grand de la dalle"),
     ("GRUE-06", "api_web/saf_saisie.py", '    return out + ([f"k lu {ou} de la semelle, pas au centre"] if ou else [])', "    return out", "un k lu à l'angle repris sans un mot"),
     ("GRUE-03", "api_web/saf_saisie.py", '    if not out and page.get("niveau") in ("c", "x"):', "    if False:", "une note de sol « À compléter » reprise sans réserve"),
+    ("GRUE-08", "saf/fondation_grue/verification.py", '    if not r["decolle"] or not any(rapport_c2):', "    if True:", "σ sans C2 jamais calculé"),
+    ("GRUE-08", "saf/fondation_grue/verification.py", '    z = calculer(modele, r["k"])', '    z = calculer(modele, r["k"], r["k"] * rapport_c2[0], r["k"] * rapport_c2[1])', "« σ sans C2 » calculé avec C2"),
+    ("GRUE-08", "api_web/saf.py", '    if s["sans_c2"] and s["sans_c2"]["depasse"] and out["niveau"] in ("p", "f"):', "    if False:", "σ sans C2 au-dessus de la limite, oublié au résumé"),
+    ("GRUE-08", "api_web/saf_resultat.py", '    if sans and sans["depasse"] and cls in ("ok", "warn"):', "    if False:", "σ sans C2 au-dessus de la limite, la carte SOL « Conforme »"),
 ]
 
 

@@ -58,7 +58,8 @@ du second audit : § 14).
 - **Plaque** : élément rectangle ACM (w, ∂w/∂x, ∂w/∂y), grille régulière (maille 0,20 m par défaut depuis le lot 4) ; un élément est
   gardé si son centre est dans le contour ; un plot coulé en place épaissit les éléments dont le centre est dedans.
 - **Sol** : un ressort k × surface tributaire à chaque nœud, plus C2 (Pasternak, k/10 par défaut, décision 2) ; en
-  **compression seule** — les nœuds qui se soulèvent sont libérés, et on recalcule jusqu'à stabilité.
+  **compression seule** — les nœuds qui se soulèvent sont libérés, et on recalcule jusqu'à stabilité. Dès qu'un nœud se
+  soulève, σ est aussi calculé avec C2 = 0 (« σ sans C2 », § 14).
 - **Résolution** : matrice bande résolue par blocs (LDLᵀ tridiagonale par blocs) et formule de Woodbury pour les nœuds
   libérés ; une dalle déjà factorisée est gardée en cache (déplacer la grue ne refactorise rien).
 - **Charges** (ELS caractéristiques, comme les combinaisons du SAF) : poids propre γ·h, poids des plots, chaque réaction
@@ -473,12 +474,22 @@ parité avec SCIA) : ils ne sont pas codés.
    (+11 %). Le SAF envoyé à SCIA porte le même carré : SCIA ne le rattrape pas. *À décider* : (A) prescrire sur chantier une
    plaque de répartition ≥ 0,50 × 0,50 m et alerter quand la platine est plus petite, ou (B) diffuser depuis max(platine ;
    plaque posée) — l'annexe A (T16), la mutation de `test_saf_grue_moteur.py` et le moteur embarqué changeraient.
-3. **SAF-E03 — σ = k·w sans la réaction de bord de Pasternak** (non conservatif, mineur). Dalle 4 × 4 × 3,00 m, châssis 3 × 3,
-   P = (1000 ; 600 ; 300 ; 600), k = 2 (N/A + M/W = 428,1 kPa) : σ max 427,15 (C2 = 0), 413,55 (C2 = k/10, −3,4 %), 401,71
-   (C2 = k/5, −6,2 %) ; dalle type −1,2 % ; dalle qui se soulève −4,3 à −5,2 % ; « Proposer », h = 0,30 m, 11 × 11 m : 48,75
-   kPa (sous la limite de 49,03) contre 49,08 avec C2 = 0. C'est le modèle de l'annexe A et de SCIA (décision 2). *À
-   décider* : contrôler le plus grand de σ(C2) et σ(C2 = 0) (une factorisation de plus par k, « Proposer » ≈ ×2), ou
-   écrire dans la note la part du moment reprise par la couche C2.
+3. **SAF-E03 — σ = k·w ne compte pas ce que porte la couche de Pasternak** (non conservatif ; majeur sous une petite dalle qui
+   se soulève : second audit du 24/12/2026, GRUE-08).
+   - *Dalle qui porte partout* : −0,3 à −6 %. Dalle 4 × 4 × 3,00 m, châssis 3 × 3, P = (1000 ; 600 ; 300 ; 600), k = 2 (N/A + M/W
+     = 428,1 kPa) : σ max 427,15 (C2 = 0), 413,55 (C2 = k/10, −3,4 %), 401,71 (C2 = k/5, −6,2 %) ; dalle type −0,3 à −1,4 %.
+   - *Dalle qui se soulève* : **−2 à −29 %**, et non −4,3 à −5,2 % comme il était écrit ici. σ avec C2 = k/10 contre σ avec C2 = 0,
+     sur 42 calculs (k = 5, 10, 30) : dalle de 5 × 5 m, −5 à −29 % ; 7 × 7 m, −3 à −12 % ; 8 × 8 m, −2 à −4 %. Au plus fort, 5 × 5 ×
+     0,50 m, 0 / 0 / 1500 / 0 kN, k = 10 : 566 kPa au lieu de 786. La statique d'une semelle rigide (N et M sur l'aire en contact)
+     donne la valeur sans C2.
+   - *La cause* : la couche C2 agit aussi sous la partie DÉCOLLÉE (seuls les ressorts k y sont libérés), et σ = k·w ne compte pas ce
+     qu'elle porte. La retirer des seuls éléments décollés ne suffit pas (il reste 4 à 14 %) : seul le plus grand de σ(C2) et σ(C2 = 0)
+     redonne la statique. La surface décollée est aussi sous-estimée (59 au lieu de 73 % dans le même état). M et V, eux, ne le sont
+     pas : ils baissent sans C2.
+   - C'est le modèle de l'annexe A et de SCIA (décision 2) ; ce que SCIA fait de C2 sous une zone décollée n'a pas pu être vérifié.
+
+   *Depuis le 24/12/2026*, sans changer σ : dès qu'un nœud se soulève, « σ sans C2 » est calculé et écrit à côté (§ 14). *Reste à
+   décider* : retenir le plus grand des deux comme σ du module (« Proposer » compris, ≈ 2 fois plus long).
 4. **SAFSOL-07 — l'effort tranchant à d** : τ ≤ τ_adm,I à l'ELS (méthode du bureau, moteur Dalles, cahier v4 § 7). Dalle
    type : τ = 0,501 ≤ 0,564 N/mm² (89 %) ; l'EC2 6.2.2 sans majoration (de mémoire, V_Ed = 1,35 à 1,5 × V_ELS) donnerait
    141 à 157 %, avec la majoration 2d/a des semelles 71 à 78 %. *À décider* : garder la méthode du bureau et l'écrire dans
@@ -627,3 +638,16 @@ bord de la dalle, un contour à bords obliques, des plots coulés en place.**
 - **Une note « À compléter » n'est jamais reprise en silence** (GRUE-03) : quand la page reprise est « À compléter » ou au calcul
   impossible et ne porte aucune réserve, une réserve générale « note de sol à compléter » — la garde de toute la classe, y compris des
   pages déjà enregistrées. Assise en cote au-dessus du terrain d'un sondage : « Conforme » 51 % → « À vérifier ».
+
+**σ sans C2, quand la dalle se soulève (GRUE-08, `verification.sans_c2`)**
+
+- *Règle* : dès qu'un nœud se soulève (surface décollée > 0) et que C2 n'est pas nul, le même calcul est refait avec C2 = 0 ; sa plus grande
+  contrainte s'écrit sur la ligne « σ sans C2 » de la carte SOL, face à la limite, et dans la page Sol de la note. **σ, lui, ne change pas** : c'est
+  le modèle du bureau et de SCIA, et le choix reste ouvert (§ 12, choix 3). Quand σ tient la limite et que σ sans C2 la dépasse, la
+  fondation est « À vérifier » (carte SOL, résumé, garde) — jamais « Conforme ». M, V, le tassement et la surface décollée restent ceux du
+  calcul avec C2 ; la fenêtre de calcul donne, par k, la surface décollée sans C2.
+- *À la main*, 5 × 5 × 1,00 m, pieds à 3,8 m, 0 / 0 / 700 / 700 kN : N = 2 025 kN, e = 1,314 m, contact 3,559 m, σ = 2N ÷ (3·(L/2 − e)·L) = 2,32 kg/cm².
+- *Effet* : cet état, limite 2,30 : « Conforme, attention » 95 % → « À vérifier », σ sans C2 = 2,32 ; 5 × 5 × 0,80 m, 0 / 0 / 800 / 0, limite 2,60 : 96 %
+  → « À vérifier », 2,81. Une dalle qui porte partout : rien de plus, ni ligne, ni durée. Une dalle qui se soulève se calcule deux fois :
+  la durée du calcul du sol double.
+- « Proposer » cherche toujours sa dalle avec σ (le choix ouvert) : la dalle proposée peut donc être « À vérifier » une fois appliquée.

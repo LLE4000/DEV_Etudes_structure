@@ -817,7 +817,8 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
     d'armatures, le plus défavorable des deux — une hauteur de béton insuffisante, un effort tranchant qui ne passe pas,
     un treillis sous le minimum la rendent non conforme ; ce que le module ne peut pas conclure (V à d illisible, renforts
     serrés, béton hors du moteur Dalles) la rend « À vérifier », jamais « Conforme » — de même un k repris d'une note de sol
-    avec une RÉSERVE (« À compléter » : k surestimé ; un ordre de grandeur — audit du 28/11/2026, SAF-E10 et SAFSOL-02). Et la POSE
+    avec une RÉSERVE (« À compléter » : k surestimé ; un ordre de grandeur — audit du 28/11/2026, SAF-E10 et SAFSOL-02), et une dalle
+    qui se soulève et ne tient la limite qu'avec C2 (audit du 24/12/2026, GRUE-08). Et la POSE
     (``SR.fautes_de_pose`` ; audit du 24/12/2026, GRUE-05) : un plot qui sort, en chevauche un autre ou ne porte pas son appui la
     rend « Non conforme », avant le taux, qui reste celui du calcul ; un appui trop près du bord, « À vérifier ». Un jeu de réactions
     commencé et pas fini : « Données incomplètes » (GRUE-01). Sans réaction (le poids propre seul) ou sans calcul : le sol seul."""
@@ -835,6 +836,8 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
             out = dict(s, niveau=C.niveau(fer["taux"]), taux=fer["taux"], phrase=f"armatures {C.pct(fer['taux'])} %")
         if fer["etat"] == "v" and out["niveau"] in ("p", "f"):
             out = dict(out, niveau="v", phrase=(fer["alertes"][0][0] if fer["alertes"] else "armatures à vérifier"))
+    if s["sans_c2"] and s["sans_c2"]["depasse"] and out["niveau"] in ("p", "f"):
+        out = dict(out, niveau="v", phrase=f"σ sans C2 = {SR.comparaison_sans_c2(el, s)}")
     reserves = SS.reserves_sol(el)
     if reserves and out["niveau"] in ("p", "f"):
         out = dict(out, niveau="v", phrase=f"k repris avec une réserve : {reserves[0]}")

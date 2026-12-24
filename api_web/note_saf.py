@@ -707,6 +707,13 @@ def _verdict_sol(el: Dict, s: Dict) -> Dict:
             "cale": f"{C.pct(s['taux'])}{C.NBSP}%"}
 
 
+def _verdict_sans_c2(el: Dict, s: Dict) -> Dict:
+    """La ligne « σ sans C2 » de la note (la dalle se soulève : ``SR.phrase_sans_c2``) : orange quand elle dépasse la limite."""
+    z = s["sans_c2"]
+    return {"texte": f"{'À vérifier' if z['depasse'] else 'Conforme'} — σ sans C2 = {SR.comparaison_sans_c2(el, s)} · cas {z['cas']}, k = {C.nb(z['k'])} MN/m³",
+            "etat": "att" if z["depasse"] else "ok"}
+
+
 def page_sol(el: Dict, calc: Dict, s: Dict, F: Dict, style: Planche) -> Dict:
     m = calc["modele"]
     sec = dict(F, section="Sol", bande=False, n_cols=2)
@@ -714,6 +721,7 @@ def page_sol(el: Dict, calc: Dict, s: Dict, F: Dict, style: Planche) -> Dict:
     # (C2x ET C2y, la phrase de l'écran — audit du 28/11/2026, SAFSOL-05 : « C2 = k × C2x » même quand C2y diffère)
     hyp = [("pr", _riche(f"Plaque mince sur sol élastique (Winkler + Pasternak : {SR.ligne_c2(el)}), sol en compression seule (les zones "
                          f"qui se soulèvent sont libérées), maille {_n(m['maille'])} m.")),
+           *([("pr", _riche(f"{t}.")) for t in SR.phrase_sans_c2(s)] if s.get("r_vue") is not None else []),
            ("pr", "Charges ELS caractéristiques : poids propre, plots et réactions de la grue — chaque jeu dans toutes ses positions."),
            ("pr", "Calcul indépendant de SCIA (un autre moteur) : une vérification complémentaire.")]
     # (audit du 28/11/2026, SAF-E10 : la réserve de la note de sol reprise — k surestimé, un ordre de grandeur — dite ICI, en
@@ -732,7 +740,8 @@ def page_sol(el: Dict, calc: Dict, s: Dict, F: Dict, style: Planche) -> Dict:
                   "Sol : carte de contrainte")
     titre = ("CONTRAINTE DE CONTACT — POIDS PROPRE" if s["pp"] else "CONTRAINTE DE CONTACT — ENVELOPPE DES CAS") + \
         f" · k = {' ; '.join(C.nb(k) for k in ks)} MN/m³"
-    verifs.append({"titre": "Carte de la contrainte de contact", "items": [("fig", svg, titre, 330.0), ("k", 0)], "verdicts": [_verdict_sol(el, s)]})
+    sigma = [_verdict_sol(el, s)] + ([_verdict_sans_c2(el, s)] if s["sans_c2"] else [])
+    verifs.append({"titre": "Carte de la contrainte de contact", "items": [("fig", svg, titre, 330.0)] + [("k", i) for i in range(len(sigma))], "verdicts": sigma})
     scia = set(PR.k_scia(el))
     w = (40.0, 50.0, 40.0, 44.0, 40.0)
     cols = [("k [MN/m³]", w[0], "left"), (f"σ MAX [{SS.unite(el)[0]}]", w[1], "right"), ("CAS", largeur - sum(w), "left"), ("w MAX [mm]", w[2], "right"),

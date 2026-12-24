@@ -64,7 +64,8 @@ def synthese(el: Dict, calc: Dict) -> Dict:
     {"niveau" (p, f, r ; n : pas de réactions ; x : pas de calcul), "taux" (σ max / limite, ou None), "phrase" (texte),
      "limite" (kPa), "sigma", "k", "cas" (le maximum parmi les k cochés « SCIA » — tous, si aucun n'est coché),
      "r_vue" (le résultat du k affiché), "i_cas" (le rang du cas affiché), "auto" (la vue est celle du cas le plus
-     défavorable), "equilibre" (le plus grand écart d'équilibre), "pp" (poids propre seul)}"""
+     défavorable), "equilibre" (le plus grand écart d'équilibre), "pp" (poids propre seul), "sans_c2" (None tant que toute la dalle
+     porte ; sinon la plus grande contrainte du même calcul avec C2 = 0 : "sigma", "cas", "k", "depasse" la limite)}"""
     limite = el["limite"] * V.KG_CM2
     par_k = calc["par_k"]
     if par_k is None:
@@ -80,9 +81,18 @@ def synthese(el: Dict, calc: Dict) -> Dict:
     i_cas = noms.index(vue["cas"]) if vue["cas"] in noms else noms.index(r_vue["cas_max"])
     phrase = (f"poids propre seul · σ {SS.sol(el, gov['sigma_max'])} · {reactions_manquantes(calc['modele'])}" if pp
               else f"σ {SS.sol(el, gov['sigma_max'])} · cas {gov['cas_max']} · k = {_k(gov['k'])}")
+    leves, sans = [r for r in retenus if r["sans_c2"]], None
+    if leves and not pp:
+        z = leves[V.premier_max([r["sans_c2"]["sigma_max"] for r in leves])]
+        sans = {"sigma": z["sans_c2"]["sigma_max"], "cas": z["sans_c2"]["cas_max"], "k": z["k"], "depasse": C.niveau(z["sans_c2"]["sigma_max"] / limite) == "r"}
     return {"niveau": "n" if pp else C.niveau(taux), "taux": taux, "phrase": phrase, "limite": limite, "sigma": gov["sigma_max"], "k": gov["k"],
             "cas": gov["cas_max"], "r_vue": r_vue, "i_cas": i_cas, "auto": r_vue is gov and noms[i_cas] == r_vue["cas_max"],
-            "equilibre": max(r["ecart_equilibre"] for r in par_k), "pp": pp}
+            "equilibre": max(r["ecart_equilibre"] for r in par_k), "pp": pp, "sans_c2": sans}
+
+
+def comparaison_sans_c2(el: Dict, s: Dict) -> str:
+    """« 2,32 kg/cm² > 2,30 kg/cm² » (texte) : σ sans C2 face à la limite — la carte SOL, le résumé et la note."""
+    return f"{SS.sol_ecart(el, s['sans_c2']['sigma'])} {'>' if s['sans_c2']['depasse'] else '≤'} {SS.sol_saisie(el)}"
 
 
 def selection(el: Dict, calc: Dict) -> Tuple[List[Dict], Optional[str]]:
@@ -402,6 +412,12 @@ def _carte_sol(el: Dict, calc: Dict, s: Dict) -> str:
         cmp_ = f"σ max{N}={N}{SS.sol_ecart(el, s['sigma'])} {signe} {SS.sol_saisie(el)} · cas{N}{C.esc(s['cas'])} · k{N}={N}{_k(s['k'])}"
         ligne = C.ligne_verif("Contrainte de contact", cmp_, C.pct(s["taux"]), C.niveau(s["taux"]), calcul="s0")
         cls = CLASSES[s["niveau"]]
+    # (audit du 24/12/2026, GRUE-08 : la dalle se soulève — σ du même calcul avec C2 = 0, sur sa ligne ; au-dessus de la limite, la carte
+    #  n'est plus « Conforme »)
+    sans = s["sans_c2"]
+    if sans:
+        ligne += C.ligne_verif("σ sans C2", f"σ max{N}={N}{C.esc(comparaison_sans_c2(el, s))} · cas{N}{C.esc(sans['cas'])} · k{N}={N}{_k(sans['k'])}", None,
+                               "v" if sans["depasse"] else "p", calcul="s0", etat_txt="À vérifier" if sans["depasse"] else "OK")
     sm = V.sigma_moyen(m)
     moyen = (f"({C.fr(sm['dalle'], 0)}" + (f" + {C.fr(sm['plots'], 0)}" if sm["plots"] else "")
              + (f" + {C.fr(sm['reactions'], 0)}" if sm["reactions"] else "") + f") ÷ {C.fr(sm['aire'], 1)}{N}m² = {SS.sol(el, sm['sigma'])}")
@@ -415,6 +431,8 @@ def _carte_sol(el: Dict, calc: Dict, s: Dict) -> str:
     #  de grandeur — le dit dans la carte, et la carte n'est plus « Conforme »)
     reserves = SS.reserves_sol(el)
     mot = ETATS[cls] if not s["pp"] else "Données incomplètes"
+    if sans and sans["depasse"] and cls in ("ok", "warn"):
+        cls, mot = "warn", "À vérifier"
     if reserves:
         rows += C.ligne_verif("Raideur reprise", C.esc(f"note « {(el['sol'].get('reprise') or {}).get('note') or 'sans nom'} » : "
                                                         + " · ".join(reserves)), None, "v", calcul="s0", etat_txt="À vérifier")
@@ -460,15 +478,20 @@ def ligne_c2(el: Dict) -> str:
     return f"C<sub>2x</sub> = k × {C.nb(o['c2x'])} · C<sub>2y</sub> = k × {C.nb(o['c2y'])} (MN/m)"
 
 
-def hypotheses(el: Dict, calc: Dict) -> List[str]:
-    """Les hypothèses de la vérification rapide, en phrases courtes (HTML) : celles de l'écran et de la note."""
+def phrase_sans_c2(s: Dict) -> List[str]:
+    """[« σ sans C2 : … »] quand la dalle se soulève, sinon [] : ce que la ligne « σ sans C2 » calcule (HTML), pour l'écran et la note."""
+    return ["La dalle se soulève : C2 agit aussi sous la partie décollée. <b>σ sans C2</b> est le même calcul avec C2 = 0"] if s["sans_c2"] else []
+
+
+def hypotheses(el: Dict, calc: Dict, s: Dict) -> List[str]:
+    """Les hypothèses de la vérification rapide, en phrases courtes (HTML)."""
     m, o = calc["modele"], el["options"]
     D = m["E"] * 1000.0 * m["h"] ** 3 / (12 * (1 - m["nu"] ** 2))
     plots = m["plots"]
     return [f"Plaque mince sur sol élastique · maille <b>{C.fr(m['maille'], 2)}{N}m</b>",
             f"{C.esc(m['beton'])} · E = <b>{C.fr(m['E'], 0)}{N}MPa</b> · ν = {C.nb(m['nu'])} · D = {C.fr(D / 1000.0, 0)}{N}MN·m",
             "Sol en <b>compression seule</b> : les zones qui se soulèvent sont libérées",
-            ligne_c2(el),
+            ligne_c2(el), *phrase_sans_c2(s),
             f"Charges ELS caractéristiques : poids propre {C.fr(m['gamma'] * m['h'], 2)}{N}kN/m²"
             + (f", plots {C.fr(m['gamma'] * plots['hauteur'], 2)}{N}kN/m²" if plots else "") + ", réactions sur leur surface d'appui"
             + (" (sous un plot : diffusée à 45° depuis une plaque de 0,50 × 0,50, sur un carré centré sur le pied)" if plots else ""),
@@ -484,12 +507,15 @@ def _fenetre_k(el: Dict, calc: Dict, s: Dict) -> str:
         lignes.append({"nom": f"k = {_k(r['k'])}{N}MN/m³", "sous": "coché SCIA" if r["k"] in scia else "", "formule": f"cas {C.esc(pire['nom'])} · {_reactions(pire['R'])}{N}kN",
                        "valeur": SS.sol_ecart(el, r["sigma_max"]), "limite": SS.sol_saisie(el), "taux": C.pct(t), "niveau": C.niveau(t),
                        "gov": r["k"] == s["k"]})
+    def leve(z) -> str:
+        return (f'<div class="fx">σ sans C2 <span class="eq">=</span><span class="r">{SS.sol_ecart(el, z["sigma_max"])}</span></div>'
+                f'<div class="fx">surface décollée sans C2 <span class="eq">=</span><span class="r">{C.fr(z["decolle"], 1)}{N}%</span></div>') if z else ""
     detail = "".join(f'<div class="ck-g"><div class="ck-t">k = {_k(r["k"])}{N}MN/m³</div><div class="fx">tassement max <span class="eq">=</span>'
                      f'<span class="r">{C.fr(r["w_max"], 2)}{N}mm</span></div><div class="fx">surface décollée <span class="eq">=</span>'
-                     f'<span class="r">{C.fr(r["decolle"], 1)}{N}%</span></div><div class="fx">itérations <span class="eq">=</span>'
+                     f'<span class="r">{C.fr(r["decolle"], 1)}{N}%</span></div>{leve(r["sans_c2"])}<div class="fx">itérations <span class="eq">=</span>'
                      f'<span class="r">{max(c["iterations"] for c in r["cas"])}</span></div><div class="fx">écart d\'équilibre <span class="eq">=</span>'
                      f'<span class="r">{C.fr(r["ecart_equilibre"] * 100, 4)}{N}%</span></div></div>' for r in calc["par_k"])
-    return C.fenetre_calcul("s0", "Vérification rapide", "la contrainte de contact maximale de chaque raideur de sol", hypotheses(el, calc), lignes, detail,
+    return C.fenetre_calcul("s0", "Vérification rapide", "la contrainte de contact maximale de chaque raideur de sol", hypotheses(el, calc, s), lignes, detail,
                             colonnes=("Raideur", "Position la plus défavorable", "σ max", "Limite", "Taux"))
 
 
