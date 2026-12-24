@@ -513,7 +513,8 @@ parité avec SCIA) : ils ne sont pas codés.
   calculée », « la plage admise » ; aucun renvoi de paragraphe interne dans le texte.
 - **Étape 5** (décision du bureau du 23/12/2026) : le tableau des bandes de la note ne titre plus « (T14 : …) », le code d'un essai
   du cahier des charges ; « m_x max » ne se coupe plus en fin de ligne ; les symboles des hypothèses se composent
-  (`note_saf`, `ndc_pdf/riche.auto`).
+  (`note_saf`, `ndc_pdf/riche.auto`) ; le moment résistant d'un treillis porte tout son indice, « m_Rd » (il s'imprimait « m »,
+  « R » en indice, puis « d » sur la ligne : un indice de plusieurs lettres veut ses accolades, « m_{Rd} »).
 - **Rien de coupé en silence** : le nom, les messages et l'avis de la note s'écrivent en entier ; le nom d'une grue
   au-delà de 60 caractères finit par « … ».
 

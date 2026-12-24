@@ -172,6 +172,12 @@ chk("aucun segment « $…$ » des notes n'écrit un indice de plusieurs lettres
     not _nus, _nus)
 chk("mutation : « $k_mod$ » dans un source est vu, « $k_{mod}$ » et « $M_{Ed}$ » non",
     JP.indices_sans_accolades('a = "($k_mod$ = 0,8) et $k_{mod}$, $M_{Ed}$"') == ["$k_mod$"])
+# … et, quel que soit le chemin du symbole jusqu'au kit (un segment, un symbole donné à une ligne : « m_Rd » de la note SAF), la
+# PAGE le dit : la suite de l'indice posée sur la ligne
+_dc = [[f[3]["nombre"] for f in JP.fautes(G.document_riche(s_)) if f[0] == JP.MOTIF_INDICE_COUPE]
+       for s_ in ("$m_Rd$ = 35,1 kNm/m, $k_mod$ = 0,8", "$m_{Rd}$ = 35,1 kNm/m, $k_{mod}$ = 0,8 ; $e_x$, $f_{yk}$, $q_h$·L")]
+chk("un indice de plusieurs lettres donné sans ses accolades se lit COUPÉ sur la page (« m[R]d », « k[m]od »), avec elles non",
+    _dc == [["m[R]d", "k[m]od"], []], _dc)
 
 # (lot DH, étape 5, S3 point 2 — reliquat 57) le signe moins écrit au trait d'union : la règle unique de l'écran et des notes
 for t_, n_ in RS.CAS:

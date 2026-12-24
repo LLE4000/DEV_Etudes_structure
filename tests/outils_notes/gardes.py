@@ -351,6 +351,16 @@ def document_symbole(texte):
     return _un_texte(compose), _un_texte(lambda d: d.t(20, 100, texte, "Heros", 9, "#000000"))
 
 
+def document_riche(source):
+    """Un document d'essai (lot DH, étape 5) : le texte RICHE ``source`` (« $m_Rd$ », « $m_{Rd}$ ») posé tel quel par le kit."""
+    from reportlab.lib.colors import HexColor
+
+    def poser(d):
+        from ndc_pdf import mathx as MX, riche as RI
+        RI.texte(d, 20, 100, source, "Heros", 9, "#000000", MX.MathStyle(ink=HexColor("#000000")))
+    return _un_texte(poser)
+
+
 def cles_deux_largeurs(juge, largeurs=(400, 230), sans=None, identite=None):
     """Les clés de fautes ``(motif, identité)`` du juge ``juge`` sur ``document_replie`` à chaque largeur, et les lignes
     lues fautives (pour montrer qu'elles CHANGENT) : [(Counter des clés, lignes lues)] ; ``identite`` (mutation) :

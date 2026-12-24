@@ -897,7 +897,7 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
     for cle in ("inf_x", "inf_y", "sup_x", "sup_y"):
         f_, s_ = cle.split("_")
         items.append(_v(f"Treillis {FACES[f_]} {s_} {SA.un_treillis(el['armatures'][f_][s_]).replace(C.NBSP, ' ')}",
-                        f"{_n(res['mRd'][cle], 1)}", "kN·m/m", "m_Rd"))
+                        f"{_n(res['mRd'][cle], 1)}", "kN·m/m", "m_{Rd}"))
         items.append(("pr", f"d = {_n(res['d'][cle], 1)} cm · As = {_n(res['As'][cle], 0)} mm²/m (moteur Dalles)."))
 
     def ver(texte, etat):

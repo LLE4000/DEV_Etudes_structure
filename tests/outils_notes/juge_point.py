@@ -80,6 +80,28 @@ def indices(t):
     return [(m.start(), m.end(), m.group(0)) for m in _INDICE.finditer(t)] if "_" in t else []
 
 
+# (24/12/2026, vu sur la page par la part E2) … et le même symbole COMPOSÉ À MOITIÉ : le mini-LaTeX du kit ne prend que le signe qui
+# suit « _ » — « m_Rd » donné sans accolades s'imprime « m », « R » en indice, puis « d » SUR la ligne ; « k_mod », « kₘod ». Le texte
+# lu (« mRd ») ne le dit pas : on lit les textes POSÉS (le relevé). Mesuré au corpus de la fin de l'étape 4 : la note du bois
+# (« k_mod », au tableau des combinaisons) et la note de la SAF (« m_Rd », quatre lignes par note).
+MOTIF_INDICE_COUPE = "indice coupé : sa suite est posée sur la ligne (« kₘod »)"
+_FINIT_EN_LETTRE = re.compile(r"[^\W\d_]$")
+
+
+def indices_coupes(textes):
+    """Les indices coupés des textes posés d'un relevé — (page, x, y, taille, largeur, texte…) : une lettre, un texte plus petit
+    et plus bas collé à elle, puis une lettre collée à lui, de la taille et sur la ligne de base de la première :
+    [(rang, symbole, page)]."""
+    out = []
+    for k, (a, b, e) in enumerate(zip(textes, textes[1:], textes[2:])):
+        if a[0] == b[0] == e[0] and b[3] < a[3] - 0.02 and abs(e[3] - a[3]) < 0.02 and b[2] < a[2] - 0.1 * a[3] \
+                and abs(e[2] - a[2]) < 0.05 and abs(e[1] - b[1] - b[4]) < 0.12 * a[3] and (e[5] or "")[:1].isalpha() \
+                and _FINIT_EN_LETTRE.search(a[5] or "") and _FINIT_EN_LETTRE.search(b[5] or ""):
+            suite = re.match(r"[^\W\d_]+", e[5]).group(0)
+            out.append((k, f"{a[5][-1]}[{b[5]}]{suite}", a[0]))
+    return out
+
+
 _SEGMENT = re.compile(r"\$([^$\n]+)\$")
 _INDICE_NU = re.compile(r"_(?!\{)[A-Za-z]{2,}")
 
@@ -191,6 +213,9 @@ def fautes(doc):
                 if tx.cartouche(p, ln, i):                # (le texte d'un cartouche ne sort pas des suites)
                     ident = info["lu"] = info["ligne"] = masque(ident)
                 out.append((motif, ident, p["n"], info))
+    for _k, symbole, page in indices_coupes(doc.releve["textes"]):                                          # (étape 5)
+        out.append((MOTIF_INDICE_COUPE, symbole, page, {"nombre": symbole, "lu": symbole, "designation": False,
+                                                        "sorte": TE.SORTES[3], "ligne": symbole}))
     return out
 
 
@@ -203,7 +228,7 @@ def correction(doc, motif, texte="", info=None):
     (le plan ne la prévoit pas)."""
     if motif in (MOTIF_REFERENCE, MOTIF_RELATION, MOTIF_NON_ECRITE):
         return "hors plan"
-    if motif == MOTIF_INDICE:
+    if motif in (MOTIF_INDICE, MOTIF_INDICE_COUPE):
         return "S3 point 5"
     if motif == MOTIF_SIGNE:
         return "S3 point 2"
