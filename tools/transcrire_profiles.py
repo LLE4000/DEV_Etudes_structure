@@ -47,7 +47,7 @@ from acier.profiles import familles as F  # noqa: E402
 
 SORTIE = os.path.join("acier", "donnees", "profiles.json")
 RAPPORTS = os.path.join("docs", "validation")
-VERSION = 2                     # 2 : les cinq IPE 750 corrigés (r = 20 mm), le 01/12/2026
+VERSION = 3                     # 2 : les cinq IPE 750 corrigés (r = 20 mm), le 01/12/2026 ; 3 : I_t de 22 profilés, le 24/12/2026
 
 # ------------------------------------------------------------------ correction des dimensions publiées
 # Les cinq IPE 750 : la source des dimensions (steelsnakes 0.0.1a11) porte r = 17 mm ; le catalogue du fabricant,
@@ -67,7 +67,23 @@ CORRECTION_IPE_750 = {
     "note": ("r = 20 mm : ArcelorMittal, Sections and Merchant bars 2024-1, p. 48 (d = h − 2·t_f − 2·r = 679 mm) ; la source "
              "des dimensions (steelsnakes 0.0.1a11) portait 17 mm — corrigé le 01/12/2026, propriétés recalculées"),
     "mesure": "docs/validation/profiles_ipe750_2026-12-01.md",
+    # ce que la méta du catalogue en écrit à l'écran (« Méthode et sources »)
+    "sources_dimensions": "ArcelorMittal, Sections and Merchant bars 2024-1, p. 48-49 : r = 20 mm des 5 IPE 750 (correction du 01/12/2026)",
+    "controle": "docs/validation/profiles_ipe750_2026-12-01.md (IPE 750, valeurs du fabricant)",
 }
+# I_t : un nœud de la grille posé SUR le contour comptait comme une cellule de la section, la paroi s'épaississait d'un pas ; et le
+# contour des cornières où r2 > t se recoupe (acier/profiles/geometrie._noeuds, familles.contours_torsion). Le SEUL I_t de ces
+# lignes change ; les autres n'ont ni nœud sur le bord, ni r2 > t (tests/test_profiles_torsion.py les relit toutes).
+CORRECTION_TORSION = {
+    "date": "2026-12-24",
+    "profils": ["IPE 360", "IPE A 160", "IPN 300", "IPN 500", "HEA 280", "HEA 900", "HEB 160", "HEB 650", "HEAA 320", "HEAA 1000",
+                "HL 1000x976", "HD 320x74.2", "HD 400x818.0", "HD 400x900.0", "HD 400x990.0", "HD 400x1086.0", "HP 320x117",
+                "UPN 180", "L 45x45x3", "L 65x65x4", "L 75x75x4", "L 90x90x5"],
+    "champ": "It",
+    "cause": "Saint-Venant : un nœud de la grille posé sur le contour est le bord ; r2 borné à t dans le contour de torsion",
+    "mesure": "docs/validation/profiles_torsion_2026-12-24.md",
+}
+CORRECTIONS = (CORRECTION_IPE_750, CORRECTION_TORSION)
 
 
 # ------------------------------------------------------------------ lecture des sources
@@ -467,19 +483,19 @@ def rapport(profils, ctrl, duree, jour):
 
 def _trace_correction(c: dict) -> dict:
     """La trace d'une correction dans la méta du catalogue (sans la note, qui est dans chaque fiche corrigée)."""
-    return {k: c[k] for k in ("date", "profils", "champ", "avant", "apres", "source", "mesure")}
+    return {k: c[k] for k in ("date", "profils", "champ", "avant", "apres", "source", "cause", "mesure") if k in c}
 
 
 def _meta_correction(m: dict, correction: dict) -> None:
-    """La méta du catalogue dit la correction : sa trace (``corrections``), la source de la dimension corrigée, la mesure
-    datée qui compare au fabricant (``controle``)."""
-    m["corrections"] = [c for c in m.get("corrections", []) if c.get("profils") != correction["profils"]] + [_trace_correction(correction)]
-    jour = "/".join(reversed(correction["date"].split("-")))          # « 01/12/2026 » : la page l'écrit tel quel
-    source = f"{correction['source']} : r = {correction['apres']:g} mm des {len(correction['profils'])} IPE 750 (correction du {jour})"
-    if source not in m["sources_dimensions"]:
+    """La méta du catalogue dit la correction : sa trace (``corrections``) et, si elle en porte, ce que l'écran en écrit — la
+    source de la dimension corrigée, la mesure datée qui compare au fabricant (``controle``)."""
+    cle = (correction["champ"], correction["profils"])
+    m["corrections"] = [c for c in m.get("corrections", []) if (c["champ"], c["profils"]) != cle] + [_trace_correction(correction)]
+    source, controle = correction.get("sources_dimensions"), correction.get("controle")
+    if source and source not in m["sources_dimensions"]:
         m["sources_dimensions"].append(source)
-    if correction["mesure"] not in m["controle"]:
-        m["controle"] += f" ; {correction['mesure']} (IPE 750, valeurs du fabricant)"
+    if controle and controle not in m["controle"]:
+        m["controle"] += f" ; {controle}"
 
 
 def recalculer(rec: dict, dims: dict, solveur=None) -> dict:
@@ -502,7 +518,8 @@ def corriger(chemin: str = SORTIE, correction: dict = CORRECTION_IPE_750, solveu
     """Applique ``correction`` au catalogue livré SANS le retranscrire (les paquets sources n'y sont pas utiles) : les
     profilés nommés reçoivent la dimension corrigée et sont RECALCULÉS (``recalculer``) à leur place, sous leur nom ; les
     autres enregistrements ne sont pas touchés (le fichier se relit et se réécrit à l'octet) ; la méta prend la version
-    ``VERSION``, la date de la correction et sa trace. Rend [(nom, ancien, nouveau)]."""
+    ``VERSION``, la date de la correction et sa trace. Une correction du calcul de I_t (``champ`` « It ») ne change aucune
+    dimension : tout est recalculé, et le SEUL I_t a le droit d'avoir bougé. Rend [(nom, ancien, nouveau)]."""
     with open(chemin, encoding="utf-8") as fh:
         cat = json.load(fh)
     faits = []
@@ -510,17 +527,23 @@ def corriger(chemin: str = SORTIE, correction: dict = CORRECTION_IPE_750, solveu
         if rec["nom"] not in correction["profils"]:
             continue
         dims = dict(rec["dims"])
-        if dims.get(correction["champ"]) not in (correction["avant"], correction["apres"]):
-            raise ValueError(f"{rec['nom']} : {correction['champ']} = {dims.get(correction['champ'])}, ni l'ancienne valeur ni la nouvelle")
-        dims[correction["champ"]] = correction["apres"]
-        dims["_note"] = correction["note"]
-        neuf = recalculer(rec, dims, solveur=solveur)
+        if correction["champ"] == "It":
+            neuf = recalculer(rec, dict(dims, _note=rec.get("note")), solveur=solveur)
+            autres = [k for k in {**rec, **neuf} if k != "It" and rec.get(k) != neuf.get(k)]
+            if autres:
+                raise ValueError(f"{rec['nom']} : {', '.join(autres)} changerait aussi")
+        else:
+            if dims.get(correction["champ"]) not in (correction["avant"], correction["apres"]):
+                raise ValueError(f"{rec['nom']} : {correction['champ']} = {dims.get(correction['champ'])}, ni l'ancienne valeur ni la nouvelle")
+            dims[correction["champ"]] = correction["apres"]
+            dims["_note"] = correction["note"]
+            neuf = recalculer(rec, dims, solveur=solveur)
         faits.append((rec["nom"], rec, neuf))
         cat["profils"][i] = neuf
     if sorted(n for n, _, _ in faits) != sorted(correction["profils"]):
         raise ValueError(f"profilés introuvables : {sorted(set(correction['profils']) - {n for n, _, _ in faits})}")
     m = cat["meta"]
-    m["version"], m["date"] = VERSION, correction["date"]
+    m["version"], m["date"] = VERSION, max(m["date"], correction["date"])
     _meta_correction(m, correction)
     with open(chemin, "w", encoding="utf-8") as fh:
         json.dump(cat, fh, ensure_ascii=False, separators=(",", ":"))
@@ -549,7 +572,8 @@ def main(dossier):
                 "eurocodepy 2027.0.12 (LGPL-3, listes de tailles seulement) : CHS, SHS, RHS EN 10210"],
             "controle": f"docs/validation/profiles_transcription_{jour}.md (valeurs publiées de steelsnakes, eurocodepy, steel-sections)",
             "calcul": "acier/profiles/familles.calculer — intégration du contour, Saint-Venant, Vlasov, EN 1993-1-1 §6.2.6, EN 10210-2 annexe B"}
-    _meta_correction(meta, CORRECTION_IPE_750)          # (la correction des IPE 750 : appliquée par dims_laminés, tracée ici)
+    for correction in CORRECTIONS:                      # (appliquées par dims_laminés et par le calcul, tracées ici)
+        _meta_correction(meta, correction)
     os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
     with open(SORTIE, "w", encoding="utf-8") as fh:
         json.dump({"meta": meta, "profils": profils}, fh, ensure_ascii=False, separators=(",", ":"))
@@ -568,8 +592,9 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     if sys.argv[1] == "--corriger":
-        for nom, avant, apres in corriger(solveur=solveur_scipy()):
-            print(f"{nom} : r {avant['dims']['r']:g} → {apres['dims']['r']:g} mm ; I_y {avant['Iy']:g} → {apres['Iy']:g} cm⁴ ; "
-                  f"I_t {avant['It']:g} → {apres['It']:g} cm⁴")
+        for correction in CORRECTIONS:                  # (une correction déjà faite se refait à l'octet)
+            for nom, avant, apres in corriger(correction=correction, solveur=solveur_scipy()):
+                print(f"{nom} : " + (f"r {avant['dims']['r']:g} → {apres['dims']['r']:g} mm ; " if correction["champ"] == "r" else "")
+                      + f"I_y {avant['Iy']:g} → {apres['Iy']:g} cm⁴ ; I_t {avant['It']:g} → {apres['It']:g} cm⁴")
         sys.exit(0)
     main(sys.argv[1])

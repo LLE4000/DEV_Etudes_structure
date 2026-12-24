@@ -261,3 +261,18 @@ l'IPE 750 × 147 en S235 : 1 369,4 → 1 395,0 kN).
 **À trancher par le bureau** : la méthode de I_w des sections en I (§ 2 : I_z·(h − t_f)²/4 avec I_z entier) donne
 + 0,3 à + 0,4 % sur I_w par rapport aux catalogues de fabricant (I_z des semelles), + 0,05 à + 0,14 % sur M_cr pour les
 IPE 750 — légèrement non conservatif, inchangé dans ce lot (un changement de méthode touche tout le catalogue).
+
+## 10 · I_t : un nœud de la grille posé sur le contour est le bord (24/12/2026)
+
+**Le défaut, NON CONSERVATIF.** Un nœud de la grille de Saint-Venant tombé exactement sur une arête du contour comptait dans la
+section avec un pas entier jusqu'au bord : la paroi s'épaississait d'un pas. I_t était trop grand de 0,2 à 4,8 % pour quatorze
+profilés (HEB 160 : 32,04 pour 31,26 cm⁴ ; HEAA 1000 : 402,9 pour 384,2), M_cr de 0,2 à 1,5 %.
+
+**La règle.** φ = 0 au contour : un nœud à moins de 10⁻⁹ mm d'une arête est le bord (`acier/profiles/geometrie._noeuds`). Et le
+contour de torsion d'une cornière borne l'arrondi r₂ à l'épaisseur (`familles.contours_torsion` ; L 45×45×3, 65×65×4, 75×75×4,
+90×90×5 : le contour se recoupait) ; A, I et W gardent le r₂ nominal.
+
+**L'effet.** Le SEUL I_t de 22 lignes change, seize de 0,2 à 4,6 %, six au cinquième chiffre ; rien d'autre. Les quinze profilés en I
+encadrés par deux énergies sont entre leurs bornes à 0,1 % près. Le tableau : `docs/validation/profiles_torsion_2026-12-24.md` ;
+tenu par `tests/test_profiles_torsion.py` (le calcul à la main du HEB 160, aucun nœud sur une arête pour les 540 profilés ouverts,
+I_t à moins de 0,5 % quand le pas change de ± 3 %, l'outil refait le fichier à l'octet).

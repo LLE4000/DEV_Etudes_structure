@@ -339,6 +339,32 @@ def _interieur(rings: Sequence[np.ndarray], Y: np.ndarray, Z: np.ndarray) -> np.
     return inside
 
 
+def _sur_le_bord(rings: Sequence[np.ndarray], yc: np.ndarray, zc: np.ndarray, tol: float = 1e-9) -> np.ndarray:
+    """Les nœuds (yc[i], zc[j]) de la grille posés SUR une arête du contour, à ``tol`` (mm) près."""
+    sur = np.zeros((len(yc), len(zc)), dtype=bool)
+    for ring in rings:
+        for (ya, za), (yb, zb) in zip(ring, np.roll(ring, -1, axis=0)):
+            L = math.hypot(yb - ya, zb - za)
+            i0, i1 = np.searchsorted(yc, [min(ya, yb) - tol, max(ya, yb) + tol])
+            j0, j1 = np.searchsorted(zc, [min(za, zb) - tol, max(za, zb) + tol])
+            if L > 0.0 and i0 < i1 and j0 < j1:
+                ecart = np.abs((yc[i0:i1, None] - ya) * (zb - za) - (zc[None, j0:j1] - za) * (yb - ya)) / L
+                sur[i0:i1, j0:j1] |= ecart <= tol
+    return sur
+
+
+def _noeuds(rings: Sequence[np.ndarray], pas: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """La grille carrée de pas ``pas`` qui déborde le contour d'un pas : ses nœuds (Y, Z) et le masque de ceux qui sont DANS
+    la section. Un nœud posé SUR le contour EST le bord (φ = 0) : il n'y est pas."""
+    pts = np.vstack(rings)
+    y0, y1 = pts[:, 0].min() - pas, pts[:, 0].max() + pas
+    z0, z1 = pts[:, 1].min() - pas, pts[:, 1].max() + pas
+    yc = y0 + (np.arange(int(math.ceil((y1 - y0) / pas))) + 0.5) * pas
+    zc = z0 + (np.arange(int(math.ceil((z1 - z0) / pas))) + 0.5) * pas
+    Y, Z = np.meshgrid(yc, zc, indexing="ij")
+    return Y, Z, _interieur(rings, Y, Z) & ~_sur_le_bord(rings, yc, zc)
+
+
 def _distances_bord(rings: Sequence[np.ndarray], Y: np.ndarray, Z: np.ndarray, masque: np.ndarray,
                     pas: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Pour chaque cellule intérieure et chaque direction (+y, −y, +z, −z) :
@@ -396,18 +422,17 @@ def torsion_saint_venant(rings: Sequence[np.ndarray], pas: float, tol: float = 1
     distance VRAIE au contour (congés compris), ce qui rend l'erreur
     O(h²) quelle que soit la position du bord — une grille « en escalier »
     donnait O(h) et jusqu'à −5 % sur les semelles minces à grands congés
-    (HE 320 AA, mesuré le 04/11/2026). Système non symétrique résolu par
+    (HE 320 AA, mesuré le 04/11/2026). Avant le 24/12/2026, un nœud posé SUR
+    le contour comptait dans la section avec une distance au bord d'un pas
+    entier (la distance nulle était écartée) : la paroi s'épaississait d'un
+    pas, I_t était trop grand de 0,2 à 4,8 % pour quatorze profilés du
+    catalogue (HEB 160 : 32,04 pour 31,26 cm⁴) — ``_noeuds``, docs/validation/
+    profiles_torsion_2026-12-24.md. Système non symétrique résolu par
     BiCGSTAB sans matrice (numpy seul) ; ``solveur`` optionnel :
     f(masque, diag, cE, cW, cN, cS) → φ (grille complète), pour un solveur
     direct hors chemin de production (scipy dans l'outil de transcription)."""
-    pts = np.vstack(rings)
-    y0, y1 = pts[:, 0].min() - pas, pts[:, 0].max() + pas
-    z0, z1 = pts[:, 1].min() - pas, pts[:, 1].max() + pas
-    ny, nz = int(math.ceil((y1 - y0) / pas)), int(math.ceil((z1 - z0) / pas))
-    yc = y0 + (np.arange(ny) + 0.5) * pas
-    zc = z0 + (np.arange(nz) + 0.5) * pas
-    Y, Z = np.meshgrid(yc, zc, indexing="ij")
-    masque = _interieur(rings, Y, Z)
+    Y, Z, masque = _noeuds(rings, pas)
+    ny, nz = masque.shape
     dE, dW, dN, dS = _distances_bord(rings, Y, Z, masque, pas)
     # stencil de Shortley-Weller : u'' ≈ 2·[u_E/(hE·(hE+hW)) + u_W/(hW·(hE+hW)) − u_P/(hE·hW)]
     diag = 2.0 / (dE * dW) + 2.0 / (dN * dS)
