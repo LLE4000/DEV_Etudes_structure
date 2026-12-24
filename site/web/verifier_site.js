@@ -9963,6 +9963,13 @@ const principal = async () => {
       verif(`boulons ${nomF} : chaque TEXTE de cote des dessins tient dans son SVG, à 2 px au moins du bord (getBBox contre la viewBox) — M16 8.8 à l'ouverture, « Agrandir la fiche », précontraint`,
         Object.values(textes).every((x) => x.n >= 8 && !x.hors.length), JSON.stringify(textes));
       await g.screenshot({ path: path.join(OUT, `site_bib_acier_boulons_precontraints_${nomF}.png`), fullPage: tel });
+      // (24/12/2026) l'EN 14399-4 (HV) n'a que la 10.9 : HV choisi avec la 8.8 — dit à l'écran, et la 10.9 retenue
+      await choisir(g, '#bib-tableau .seg[data-param="systeme"] button[data-valeur="hv"]', doigt);
+      const p4 = await etatAcier(g), dit4 = await g.evaluate(() => { const t = document.getElementById('toast'); return t && !t.hidden && t.checkVisibility() ? t.textContent : ''; });
+      verif(`boulons ${nomF} : système HV choisi avec la 8.8 — « 8.8 n'existe pas en système HV », VU ; la matrice n'a plus que la 10.9, la tête « HV 10.9 », F_p,C = 171,50 kN, plus aucune 8.8 dans la fiche`,
+        /8\.8 n'existe pas en système HV \(EN 14399-4 : 10\.9\) : 10\.9 retenue/.test(dit4) && JSON.stringify(p4.classes) === '["10.9"]' && p4.q.classe === '10.9'
+        && JSON.stringify(p4.marquage) === '["M20","HV 10.9"]' && /171,50 kN/.test(p4.outil) && !/8\.8/.test(p4.fiche + p4.outil + p4.intro), JSON.stringify({ dit4, p4 }).slice(0, 900));
+      await g.screenshot({ path: path.join(OUT, `site_bib_acier_boulons_hv_${nomF}.png`), fullPage: tel });
       // les dessins difficiles, au PC et au téléphone : la fiche et « Agrandir la fiche »
       if (nomF === 'pc' || tel) {
         const durs = [];
@@ -10746,6 +10753,39 @@ const principal = async () => {
         await g.locator('#bib-tableau .rdm-res').screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}_resultats.png`) });
         await g.locator('#bib-bande').screenshot({ path: path.join(OUT, `site_bib_autres_fleche_${cas}_${nomF}_bande.png`) });
       }
+      // ---- (24/12/2026, docs/site/BIBLIOTHEQUE_AUTRES.md § 12 et § 13) LE MOMENT DE TORSION d'une plaque et LA CORNIÈRE libre
+      // latéralement, aux quatre formats, lus comme l'œil les voit : chaque ligne neuve des résultats VUE, dans l'écran, non coupée.
+      // Trois appuis et un long bord libre (2 × 0,4 m, 30 mm, 200 kN/m²) : M_max = 18,11 kN·m/m (avant : 10,28) ; L 100×100×10
+      // de 3 m sous 3 kN/m : 13,01 mm vers le bas et 7,63 de côté (avant : 8,53, le calcul d'une cornière tenue).
+      const lignesVues = (pg) => pg.evaluate(() => {
+        const vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        const net = (e) => (e ? e.textContent : '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+        const bon = (e) => { const r = e.getBoundingClientRect(); return vis(e) && r.width > 0 && r.left >= -0.5 && r.right <= innerWidth + 0.5 && e.scrollWidth <= e.clientWidth + 1; };
+        return [...document.querySelectorAll('#bib-tableau .rdm-res tr')].map((tr) => ({ s: net(tr.querySelector('th')), v: net(tr.querySelector('td.v')),
+          bon: [...tr.children].every(bon) }));
+      });
+      await g.goto(`${BASE}/bibliotheque-autres?rubrique=plaques&vue=calculer&a=2&b=0,4&t=30&q=200&mat=acier&bx0=A&bxa=A&by0=A&byb=L`);
+      await attendreAutres(g);
+      const lp = await lignesVues(g);
+      const attenduP = [['Mxy', '16,85 kN·m/m'], ['Mmax', '18,11 kN·m/m'], ['R', '33,71 kN'], ['R', '31,91 kN'], ['σmax', '120,7 MPa'], ['σvM', '194,6 MPa']];
+      verif(`bibliothèque autres ${nomF} · plaque à trois appuis et un long bord libre : M_xy, M_max = 18,11 kN·m/m (avant : 10,28), les forces de coin 33,71 et 31,91 kN, σ_max = 120,7 et σ_vM = 194,6 MPa — chaque ligne VUE, dans l'écran, non coupée`,
+        attenduP.every(([s, v]) => lp.some((x) => x.s === s && x.v === v && x.bon)), JSON.stringify(lp));
+      await g.locator('#bib-tableau .rdm-res').screenshot({ path: path.join(OUT, `site_bib_autres_plaque_torsion_${nomF}.png`) });
+      await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&vue=calculer&L1=3&v1=3&fam=L&profil=${encodeURIComponent('L 100x100x10')}&g=f`);
+      await attendreAutres(g);
+      const lc = await lignesVues(g), segs = await g.evaluate(() => [...document.querySelectorAll('.bib-barre .seg[data-param="lat"] button')].map((e) => {
+        const r = e.getBoundingClientRect(); return [e.dataset.valeur, e.classList.contains('on'), Math.round(r.height), r.left >= 0 && r.right <= innerWidth && e.checkVisibility()]; }));
+      await g.screenshot({ path: path.join(OUT, `site_bib_autres_corniere_libre_${nomF}.png`) });
+      verif(`bibliothèque autres ${nomF} · une cornière : « Latéralement » (libre au départ | tenue), VU, à ${doigt ? '40 px au doigt' : 'la souris'} ; flèche 13,01 mm, flèche latérale 7,63 mm, 170,5 MPa — chaque ligne vue, non coupée`,
+        JSON.stringify(segs.map((s) => s.slice(0, 2))) === '[["libre",true],["tenue",false]]' && segs.every((s) => s[3] && s[2] >= (doigt ? 40 : 24))
+        && [['fmax', '13,01 mm'], ['flat', '7,63 mm'], ['σmax', '170,5 MPa']].every(([s, v]) => lc.some((x) => x.s === s && x.v === v && x.bon)), JSON.stringify({ segs, lc }));
+      const tenue = g.locator('.bib-barre .seg[data-param="lat"] button[data-valeur="tenue"]');
+      if (doigt) await tenue.tap(); else await tenue.click();
+      await calmeAutres(g);
+      const lt = await lignesVues(g), hyp = (await g.locator('#bib-tableau .rdm-feuille').textContent()).replace(/[\s\u00a0\u202f]+/g, ' ');
+      verif(`bibliothèque autres ${nomF} · la même, « tenue » : 8,53 mm et 137,1 MPa, sans flèche latérale, l'hypothèse dit « tenue latéralement sur toute sa longueur », l'adresse la garde`,
+        lt.some((x) => x.s === 'fmax' && x.v === '8,53 mm') && lt.some((x) => x.s === 'σmax' && x.v === '137,1 MPa') && !lt.some((x) => x.s === 'flat')
+        && /tenue latéralement sur toute sa longueur/.test(hyp) && (await adresse(g)).lat === 'tenue', JSON.stringify({ lt, q: await adresse(g) }));
       // l'IMPRESSION d'une fiche, sans rien saisir (une page neuve : l'adresse de la fiche seule)
       await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&fiche=appuis_P`);
       await attendreAutres(g);
