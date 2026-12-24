@@ -153,6 +153,12 @@ JUSTIFIES = [
     ("assemblages", "v/hp_u", r"Σleff$",
      "la longueur efficace Σl_eff d'un tronçon en T (EN 1993-1-8 § 6.2.4) : CALCULÉE, égale à la hauteur de la platine "
      "quand toute la platine travaille"),
+    # (24/12/2026) la traction d'une tige du pied de poteau, pas une relecture de My : à l'exemple VAL-A (My = 30 kNm), avec la
+    # raideur corrigée des tiges, T = 30,3 kN ; elle suit les deux sondes par rencontre (My = 31 → 31,1 ; 32 → 31,8 ; mais 20 → 23,6
+    # et 40 → 38,5)
+    ("assemblages", "v/My_Ed", r"T$",
+     "la TRACTION d'une tige du pied de poteau (« T = 30 kN », vue en plan) : un effort CALCULÉ, écrit au kilonewton comme tout "
+     "effort du dessin ; à VAL-A il vaut My et le suit au voisinage, My lui-même s'écrit « Mx 50 · My 30 »", r"T\s?=\s?⟦⟧\s?kN"),
     # (lot DH, étape 4, P10 — K5.3c, décision du bureau du 19/12/2026) un TAUX de la poutre béton, pas une relecture de h :
     # la part A_s,néc / A_s d'une armature que gouverne A_s,min,pl = 0,0013·b·h — proportionnelle à h, elle suit les deux
     # sondes (h = 61 → 61 %, h = 62 → 62 %) ; écrite en % entier (« Armature supérieure 2Ø16 60 % »), comme tout taux

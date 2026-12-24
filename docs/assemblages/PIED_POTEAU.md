@@ -347,7 +347,7 @@ nu de tout l'acier soudé, sous tous ces boulons.
 longueurs efficaces valent pour une rangée DEVANT la paroi.
 
 **Effet mesuré.** Tube 250 × 150 × 8, platine 550 × 410 × 15, 4 M20, N = 50, My = 60 : 85,8 % « Conforme » → 327,7 %, épaisseur
-requise 27,6 mm. HEB 300, platine 700 × 480 × 20, 4 M20, N = −50, My = 80 : 79,2 % « Conforme » → 172,1 %. Calcul manuel, le même
+requise 27,5 mm. HEB 300, platine 700 × 480 × 20, 4 M20, N = −50, My = 80 : 79,2 % « Conforme » → 172,1 %. Calcul manuel, le même
 tube, critère plastique, My = 25 : 92,7 % « vérifiée » → 124,4 %.
 
 **Contrôle.** Pour tout pied « vérifié », le morceau de platine au-delà de chaque face du poteau est en équilibre.
