@@ -279,7 +279,11 @@ def tranchant(b: Dict, w: float = 380.0, h: float = 130.0, d_v: Optional[float] 
                 x = c.X(s[i])
                 out.append(f'<line x1="{x:.1f}" y1="{c.y0:.1f}" x2="{x:.1f}" y2="{c.y1:.1f}" stroke="{LECTURE}" stroke-width="0.8" stroke-dasharray="2 2"/>')
                 c.et.legers.append(((x, c.y0), (x, c.y1)))
-                out.append(c.et.occuper(_t(x, c.y0 + 7.5, "d", TXT, LECTURE, "middle")))
+                # (« d » À CÔTÉ de son trait, du côté où V se lit — sur lui, le trait barrait la lettre ; au bord, de l'autre côté)
+                cote = 1 if i == i0 else -1
+                if not c.x0 <= x + cote * (2.5 + 0.6 * TXT) <= c.x1:
+                    cote = -cote
+                out.append(c.et.occuper(_t(x + 2.5 * cote, c.y0 + 7.5, "d", TXT, LECTURE, "start" if cote > 0 else "end")))
     if b.get("V_d") is not None and ok.any():
         va = np.maximum(vp, -vn)
         iv = int(np.argmax(np.where(ok, va, -np.inf)))

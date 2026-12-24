@@ -10,7 +10,8 @@ Ce que la suite prouve :
   1. le plan, écran et note, sur une famille d'états (rectangles, contours, châssis tourné, décentré, plots, surfaces à cheval sur
      un bord) : aucune étiquette sans place (``REFUS``), aucune sur une autre, aucune sur une surface d'appui ;
   2. les cartes (contrainte, moments) : la valeur de la limite ne traverse pas la ligne de la limite, ni une plaque ;
-  3. les diagrammes M(s) et V(s) : aucun nom sur une barre de charge ni sur une autre étiquette ;
+  3. les diagrammes M(s) et V(s) : aucun nom sur une barre de charge ni sur une autre étiquette ; le « d » d'une abscisse où V se
+     lit, à côté de son trait (sur lui, le trait barrait la lettre) ;
   4. le liseré d'un texte s'imprime dans SA couleur, sous le texte ; un texte sans aplat n'imprime que lui ;
   5. MUTATIONS (en mémoire) : la règle de place éteinte, les surfaces d'appui oubliées, le liseré d'avant — chacune rougit.
 
@@ -129,10 +130,16 @@ def cartes():
                               ("V", DE.tranchant(b))):
                 barres = [[(float(x), float(y)), (float(x) + float(w), float(y)), (float(x) + float(w), float(y) + 3), (float(x), float(y) + 3)]
                           for x, y, w in re.findall(r'<rect x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="3"', svg)]
-                x = fautes(svg, barres)
+                x = fautes(svg, barres) + barrees(svg)
                 if x:
                     ko[f"{nom}, {quoi} {b['nom']}"] = [(a, "barre de charge" if c == "surface d'appui" else c) for a, c in x[:3]]
     return ko, list(DS.REFUS)
+
+
+def barrees(svg):
+    """Les lettres « d » d'un diagramme V(s) que le trait de leur abscisse traverse."""
+    traits = [float(x) for x in re.findall(r'<line x1="([-\d.]+)"[^>]*stroke-dasharray="2 2"', svg)]
+    return [("d", "son trait") for txt, _t, b in boites(svg) if txt == "d" and any(b.x0 - 0.5 < x < b.x1 + 0.5 for x in traits)]
 
 
 def imprime(svg):
@@ -174,6 +181,13 @@ def main():
     ko, refus = cartes()
     chk("trois dalles calculées : la carte (écran, note) et les diagrammes M(s), V(s) des quatre bandes — la valeur de la limite hors de sa "
         "ligne, aucun nom sur une barre de charge, aucune étiquette sur une autre ni sans place", not ko and not refus, (ko, refus[:5]))
+    svgs = [DE.tranchant(b) for *_r, ef in CALCULS for b in ef["bandes"]]
+    n = sum(sum(t == "d" for t, _s, _b in boites(x)) for x in svgs)
+    chk(f"{len(svgs)} diagrammes V(s) : chaque « d » ({n}) à côté de son trait, dans le cadre", n >= 24 and not any(barrees(x) for x in svgs)
+        and all(38 < b.x0 and b.x1 < 374 for x in svgs for t, _s, b in boites(x) if t == "d"), n)
+    sur = re.sub(r'<text x="([\d.]+)"([^>]*)text-anchor="(start|end)"([^>]*)>d</text>',
+                 lambda m: f'<text x="{float(m.group(1)) + (-2.5 if m.group(3) == "start" else 2.5):.1f}"{m.group(2)}text-anchor="middle"{m.group(4)}>d</text>', svgs[0])
+    chk("la place d'avant (« d » centré sur son trait) rougit", len(barrees(sur)) >= 2, barrees(sur))
     print("== 4. le liseré")
     plan_, diag = lisere()
     chk("le liseré d'une étiquette s'imprime en BLANC, avant son texte (plan : « P4 » ; diagramme : « M+ 81,6 »)",
