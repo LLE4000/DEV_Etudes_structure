@@ -10,6 +10,10 @@ lettres. Les statuts : ``ok``, ``attention`` (≥ seuil_attention),
 ``nok`` (> seuil_defaut), ``info`` (ligne d'information, P-11),
 ``non_verifie`` (paramètre à transcrire absent), ``refus`` (donnée
 manquante ou situation hors périmètre : rien n'est calculé).
+
+Une ligne « non_verifie » qui empêche de conclure (une valeur du fournisseur
+que le calcul demande) porte ``a_verifier=True`` ; le résultat les rend sous
+``a_verifier`` et le cas n'est plus « ok » tout court (24/12/2026).
 """
 import copy
 import math
@@ -593,10 +597,16 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
         statut = OK
     if any(v["statut"] == NOK for v in verifs):
         statut = NOK
+    # une ligne « non vérifiée » qui EMPÊCHE DE CONCLURE porte ``a_verifier`` : le cas n'est jamais « ok » tout court (l'écran et
+    # la note disent « À vérifier » et nomment la ligne)
+    a_verifier = [v for v in verifs if v.get("a_verifier")]
+    if a_verifier and statut == OK:
+        statut = ATTENTION
     return {"statut": statut, "message": "", "taux_max": pire["taux"] if pire else 0.0,
             "gouverne": {k: pire[k] for k in ("famille", "objet", "taux")} if pire else None,
             "elements": elements, "verifications": verifs, "patches": patches, "filieres": filieres,
-            "hypotheses": _hypotheses(plancher, p), "non_verifies": [v for v in verifs if v["statut"] == NON_VERIFIE]}
+            "hypotheses": _hypotheses(plancher, p), "non_verifies": [v for v in verifs if v["statut"] == NON_VERIFIE],
+            "a_verifier": a_verifier}
 
 
 def _hypotheses(plancher, p: Parametres) -> List[str]:

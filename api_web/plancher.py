@@ -50,7 +50,7 @@ from . import note_cas as NC
 MODULE = "plancher"
 PAGE = "charges-plancher"
 GENRE = E.Genre("Cas", "le cas", "ce cas", "un cas")
-CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok"}
+CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok", "v": "warn"}
 
 # Les fichiers que le moteur ne lit que sur des chemins rares (une filière d'un profilé du catalogue lit la nuance
 # d'acier) sont lus ICI, au chargement : le relevé du paquet du site (site/web/construire.py) les voit toujours.
@@ -961,21 +961,23 @@ def _taux(res: Optional[Dict]) -> Optional[float]:
 
 
 def _niveau(res: Dict) -> str:
-    """La couleur d'un cas : celle du taux (C.niveau), et rouge dès que le moteur le déclare non conforme."""
+    """La couleur d'un cas : celle du taux (C.niveau) ; rouge dès que le moteur le déclare non conforme ; « à vérifier » quand
+    une ligne non vérifiée empêche de conclure (``a_verifier``)."""
     if not res or "statut" not in res:
         return "x"
     if res["statut"] == "refus":
         return "c"
-    return "r" if res["statut"] == "nok" else C.niveau(res["taux_max"])
+    return "r" if res["statut"] == "nok" else "v" if res.get("a_verifier") else C.niveau(res["taux_max"])
 
 
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
-    """Le résumé de la NOTE : son cas le plus défavorable (un cas non conforme d'abord, puis le plus chargé)."""
-    vals = [((r["statut"] == "nok"), r["taux_max"] or 0.0, i) for i, r in enumerate(resultats) if _taux(r) is not None]
+    """Le résumé de la NOTE : son cas le plus défavorable (un cas non conforme d'abord, puis un cas « à vérifier », puis le
+    plus chargé)."""
+    vals = [((r["statut"] == "nok"), bool(r.get("a_verifier")), r["taux_max"] or 0.0, i) for i, r in enumerate(resultats) if _taux(r) is not None]
     if not vals:
         refus = any((r or {}).get("statut") == "refus" for r in resultats)
         return {"taux": None, "niveau": "c" if refus else "x", "statut": "À compléter" if refus else "Calcul impossible", "gouvernant": ""}
-    _, t, i = max(vals)
+    _, _, t, i = max(vals)
     r = resultats[i]
     niv = _niveau(r)
     g = r.get("gouverne") or {}
@@ -1466,9 +1468,11 @@ def _d(x, nd: int = 4) -> str:
 
 def _niv(v: Dict) -> str:
     """La couleur d'une vérification : rouge dès que le moteur la déclare non conforme, sinon celle de son taux ;
-    gris pour une ligne d'information ou non vérifiée."""
+    gris pour une ligne d'information ou non vérifiée, « à vérifier » si elle empêche de conclure."""
     if v["statut"] == "nok":
         return "r"
+    if v.get("a_verifier"):
+        return "v"
     if v["taux"] is None or v["statut"] not in CHIFFRES:
         return "c"
     return C.niveau(v["taux"])
@@ -2081,7 +2085,7 @@ def _verdict(calc: Dict) -> str:
         return (f'<div class="verdict"><span class="chip xl c"><small>η</small>—</span><div class="gov"><b>{titre}</b>'
                 f'{txt}</div></div>')
     t = res["taux_max"]
-    niv = "r" if res["statut"] == "nok" else C.niveau(t)
+    niv = _niveau(res)
     p, pl = calc["params"], calc["plancher"]
     nature = getattr(pl, "nature", "service")
     sans = sorted((v for v in res["verifications"] if v["statut"] == "nok" and v["taux"] is None), key=lambda v: v["objet"])
@@ -2133,13 +2137,14 @@ def _ou_completer(msg: str) -> str:
 
 
 def _alertes(etat: Dict, cas: Dict, calc: Dict) -> str:
-    """Ce qui doit se lire AVANT les lignes du résultat, sous le verdict : les fiches d'acier dont le f enregistré dépasse la
-    table (``etat.avis_materiau``), une nature contraire à celle du catalogue (F11) et les hypothèses que le moteur déclare « attention »
-    (P-8 : étais en place, report sur l'étage inférieur non modélisé)."""
+    """Ce qui doit se lire AVANT les lignes du résultat, sous le verdict : ce qui empêche de conclure (``a_verifier``), les fiches
+    d'acier dont le f enregistré dépasse la table (``etat.avis_materiau``), une nature contraire à celle du catalogue (F11) et les
+    hypothèses que le moteur déclare « attention » (P-8 : étais en place, report sur l'étage inférieur non modélisé)."""
     res = calc.get("res")
     if not res or res["statut"] == "refus":
         return ""
-    avis = "".join(C.message(C.symb_math(_txt(a)) + _ou_completer(a), grave=True) for a in calc.get("avis", []))
+    avis = "".join(C.message(C.symb_math(_txt(a)) + _ou_completer(a), grave=True)
+                   for a in [f"À vérifier — {x}" for x in OP.a_verifier(res)] + calc.get("avis", []))
     return avis + _alerte_nature(etat, cas, calc) + "".join(C.message(C.symb_math(_txt(v["methode"])), grave=True) for v in res["verifications"]
                                                  if v["famille"] == "hypothese" and v["statut"] == "attention")
 
@@ -2258,7 +2263,7 @@ def resultat(etat: Dict) -> Dict:
     blocs = ""
     if res and res["statut"] != "refus":
         t = res["taux_max"]
-        niv = "r" if res["statut"] == "nok" else C.niveau(t)
+        niv = _niveau(res)
         fam, fens = _lignes_familles(calc)
         # la fenêtre qu'ouvre « tout le calcul » : celle de la vérification qui gouverne, sinon la première qui existe
         g = res.get("gouverne") or {}

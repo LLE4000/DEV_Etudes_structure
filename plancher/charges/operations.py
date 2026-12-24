@@ -97,6 +97,20 @@ def non_verifies(res: Dict) -> List[Dict]:
     return [v for v in res.get("verifications", []) if v["statut"] == "non_verifie"]
 
 
+def a_verifier(res: Dict) -> List[str]:
+    """Ce qui empêche de conclure (``verification.verifier`` : ``a_verifier``), une phrase par motif, ses objets d'abord :
+    « H4, H5 : <motif> », « <plaque> sous E1.P1, E1.P2 : <motif> » — lue par l'écran (sous le verdict) et par la
+    conclusion de la note."""
+    motifs: Dict[str, Dict[str, List[str]]] = {}
+    for v in res.get("a_verifier") or []:
+        tete, _, ref = v["objet"].partition(" sous ")
+        refs = motifs.setdefault(v["methode"], {}).setdefault(tete, [])
+        if ref and ref not in refs:
+            refs.append(ref)
+    return [", ".join(tete + (" sous " + ", ".join(refs) if refs else "") for tete, refs in objets.items()) + f" : {m}."
+            for m, objets in motifs.items()]
+
+
 def total_charges(cas: Dict) -> float:
     """Le total de l'en-tête de l'étape Charges, TEL QUE l'écran d'origine le calcule : la somme des charges par appui
     des engins et des charges des étançons. Les charges linéaires (p, kN/m) et surfaciques (q, kN/m²) n'ont pas de
