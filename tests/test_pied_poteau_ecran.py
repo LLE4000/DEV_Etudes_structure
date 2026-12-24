@@ -31,7 +31,7 @@ Chaque garantie rougit si on la retire :
      libellés, aides, options, lignes du kit ; fenêtres d'objet (a_w,
      αcc, périmètre, tg nul) ; légende, périmètre, alertes en replis ;
      rédacteur au cartouche et dans l'export ; HYPOTHÈSES ≤ 3 × 110 (défaut,
-     variantes, 6 cas figés) ; rien ne se perd (les 70 clés de l'inventaire
+     variantes, 6 cas figés) ; rien ne se perd (les 72 clés de l'inventaire
      dans l'un ou l'autre mode).
 
 Lancement : python3 tests/test_pied_poteau_ecran.py
@@ -440,8 +440,10 @@ chk("tête de la colonne dessin : Vue simple / Édition / Cotations complètes +
 chk("caption d'usage exacte (charte §7)", ecran_resultats.CAPTION_USAGE in t and ecran_resultats.CAPTION_USAGE ==
     "Vue en plan : aire efficace (bleu), zone comprimée (rouge), axe neutre, C et T des tiges. Touche une cote ou une "
     "pièce (poteau, platine, tiges, massif, mortier, efforts).")
-chk("alertes : les cinq alertes d'information du défaut dans un repli « ⚠️ 5 remarques — … » (textes intégraux dedans)",
-    any(x.startswith("⚠️ 5 remarques — Tiges de coin · Soulèvement") for x in expanders(at)), str(expanders(at)[:3]))
+# (24/12/2026, la suite SUIT la raideur d'une tige : au défaut le béton d'ancrage passe de 107,7 à 95,9 %, son avis n'a plus lieu d'être)
+chk("alertes : les quatre alertes d'information du défaut dans un repli « ⚠️ 4 remarques — … » (textes intégraux dedans)",
+    any(x == "⚠️ 4 remarques — Tiges de coin · Soulèvement · Bord du massif à moins de 1,5·hef · Rigidité du pied" for x in expanders(at)),
+    str(expanders(at)[:3]))
 chk("onglet Vérifications : légende EC / EC + INT / INT (modèle d'ingénieur) après les tables, « Légende et "
     "références », « Périmètre de la vérification — 4 non revérifiés · 0 sans objet » repliés",
     "modèle d'ingénieur (niveau 2, tiges de coin ou latérales)" in t and "Légende et références" in expanders(at)
@@ -544,8 +546,9 @@ dest = (kit.cles_carte(D) | kit.cles_carte(ecran_saisie.D_MANUEL) | set(EM.CLES_
         | {c["key"] for grp in EM._panneaux(compute_mode(um), um).values() for c in grp["champs"]}
         | set(ecran_resultats.cotes_panneau(u)) | set(ecran_resultats.cotes_panneau(um)))
 chk(f"les {len(inventaire)} clés de l'inventaire (CHAMPS, listes, visserie, grille posée, dessin interactif) ont une "
-    "destination dans l'un ou l'autre mode", len(inventaire) == 71 and not inventaire - dest, str(sorted(inventaire - dest)))
-# (71 depuis le lot de clôture : « contact », l'appui direct du poteau, dans la fenêtre Soudure)
+    "destination dans l'un ou l'autre mode", len(inventaire) == 72 and not inventaire - dest, str(sorted(inventaire - dest)))
+# (71 depuis le lot de clôture : « contact », l'appui direct du poteau, dans la fenêtre Soudure ; 72 depuis le 24/12/2026 :
+#  « eta_tau_ucr », l'adhérence en béton non fissuré d'une tige scellée)
 
 
 # ================================================================
