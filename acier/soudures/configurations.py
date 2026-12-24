@@ -662,8 +662,8 @@ def c7(p: Dict, e: Dict) -> Dict:
             pleine = True
         elif not deux:
             une_face = True
-            notes.append(f"une seule face soudée : les efforts passent au plan moyen du plat, à (t − p)/2 = {saisie((t - pen) / 2)} mm du métal fondu "
-                         "(EN 1993-1-8 §4.12) ; repère du joint : x dans l'épaisseur, y le long de la soudure, z le long de N")
+            notes.append(f"une seule face soudée : N et V passent au plan moyen du plat, à (t − p)/2 = {saisie((t - pen) / 2)} mm du métal fondu "
+                         "(EN 1993-1-8 §4.12), excentricité comptée ; repère du joint : x dans l'épaisseur, y le long de la soudure, z le long de N")
             cs += face_partielle("pénétration face 1", (t / 2, -b / 2), (t / 2, b / 2), +1, pen, 0.0, True, dict(CONTINU))
         else:
             cs.append(cordon_bout_a_bout("pénétration face 1", (0, -b / 2), (0, b / 2), pen, cote=+1, retours=True))

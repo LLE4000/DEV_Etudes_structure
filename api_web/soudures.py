@@ -436,9 +436,12 @@ def _normaliser_c8(cas: Dict) -> None:
     p["elements"] = [garder_v2(src, element_depuis_ligne(r)) for src, r in zip(CF.elements_c8(p), lignes_c8(p))]
     p.pop("cordons", None)
     PS.completer(p)                                    # (une note d'avant : sa réponse au recouvrement, l'épaisseur de ses pièces)
-    arcs = ((p.get("prereglage") or {}).get("dims") or {}).get("arcs") or []
-    doubles = [ar for ar in arcs if isinstance(ar, dict) and ar.get("longueur") is not None and ar.get("balayage") is not None]
-    if doubles:                                        # (SOUD-15 : un arc dit deux fois — sa longueur, celle que la phrase écrit)
+    pr = p.get("prereglage") or {}
+    dims = pr.get("dims") or {}
+    doubles = [ar for ar in dims.get("arcs") or [] if isinstance(ar, dict) and ar.get("longueur") is not None and ar.get("balayage") is not None]
+    # (une note d'avant : l'âme d'un contour de profilé n'y porte pas son épaisseur, ``prereglages._profil``)
+    sans_ame = pr.get("nom") == "profil" and dims.get("profil") != "plat" and not any(el.get("t_propre") for el in p["elements"])
+    if doubles or sans_ame:                            # (SOUD-15 : un arc dit deux fois — sa longueur, celle que la phrase écrit)
         for ar in doubles:
             ar.pop("balayage")
         try:
@@ -790,10 +793,10 @@ def _elements(p: Dict, ch: List, valeur) -> None:
             if valeur not in LB.SOUDURES:
                 raise _Refus(f"Type de soudure inconnu : « {valeur} »")
             ex[k] = valeur
+            ex.pop("p", None)                               # (la pénétration du gabarit dont il venait n'est plus la sienne)
         elif k == "t":
             # l'épaisseur de SA pièce (l'âme d'un C5 n'a pas celle de sa semelle) : au plus t_B — la plus mince des deux pièces
             # d'un bout à bout ; une pleine pénétration n'a pas d'autre gorge (24/12/2026, SOUD-06)
-            ex.pop("p", None)                               # (la pénétration du gabarit dont il venait n'est plus la sienne)
             ex.pop(k, None)
             t = LB.epaisseur_soudee(dict(row, **ex), p)
             x = _nombre(valeur, 1.0, unite="mm", maxi=t)
@@ -1400,25 +1403,25 @@ def _elements_html(cas: Dict, res: Optional[Dict] = None) -> str:
         sd = LB.soudure_de(el)
         sorte = {"partielle": " · pénétration partielle", "bout": " · pénétration partielle", "pleine": " · pleine pénétration",
                  "bout_pleine": " · pleine pénétration"}.get(sd, "")
-        retirer = (f'<button type="button" class="moins" data-chemin="{C._attr_chemin(["params", "elements", i, "-"])}" data-valeur="1" '
-                   f'title="Retirer ce cordon">{C.icon("x")}</button>') if len(els) > 1 else ""
-        # (04/12/2026, l'écran « phrase ») dupliquer une ligne : la copie se pose à la suite, sous un nom libre (cahier § 11 :
         pen = LB.profondeur(el) if sd == "angle" else None
         if pen is not None:                                  # (un cordon qui renforce une pénétration : sa gorge est p + a_r)
             renfort = float(el["a"]) - pen
             sorte = f" · pénétration p {C.saisie(pen)}" + (f" + cordon a {C.saisie(renfort)}" if renfort > 1e-9 else "")
+        retirer = (f'<button type="button" class="moins" data-chemin="{C._attr_chemin(["params", "elements", i, "-"])}" data-valeur="1" '
+                   f'title="Retirer ce cordon">{C.icon("x")}</button>') if len(els) > 1 else ""
+        # (04/12/2026, l'écran « phrase ») dupliquer une ligne : la copie se pose à la suite, sous un nom libre (cahier § 11 :
         # le doublon qu'elle crée est détecté par le moteur, « Garder un » le corrige)
         retirer = (f'<button type="button" class="moins sdr-dup" data-chemin="{C._attr_chemin(["params", "elements", i, "dupliquer"])}" data-valeur="1" '
                    f'data-sd-dupliquer="{C.esc(str(el.get("id") or el.get("nom") or i))}" title="Dupliquer ce cordon">{C.icon("copy")}</button>') + retirer
         ch = ["params", "elements", i]
-
-        def champ(k, lab, unite="mm", mini=None, entier=False, chemin=None, maxi=None):
-            return (f'<label><span>{lab}</span>{C.num(chemin or ch + [k], (tr.get(k.split("/")[-1]) if "/" in k else el.get(k)), unite, mini=mini, entier=entier, maxi=maxi)}</label>')
         tete = (f'<div class="secard sdr-el"><div class="sh2"><span class="indice">{i + 1}</span>{C.esc(el["nom"])}'
                 f'<span class="muted">· {"arc" if el["type"] == "arc" else "segment"}{sorte if LB.est_actif(el) else " · non soudé"}</span>{retirer}</div>')
         if not LB.est_actif(el):                             # (une note d'avant : « Personnaliser » y gardait les bords non soudés d'une tuile)
             cartes += tete + C.case(ch + ["actif"], False, "Soudé") + "</div>"
             continue
+
+        def champ(k, lab, unite="mm", mini=None, entier=False, chemin=None, maxi=None):
+            return (f'<label><span>{lab}</span>{C.num(chemin or ch + [k], (tr.get(k.split("/")[-1]) if "/" in k else el.get(k)), unite, mini=mini, entier=entier, maxi=maxi)}</label>')
         if el["type"] == "arc":
             coords = (champ("xc", "x<sub>c</sub>") + champ("yc", "y<sub>c</sub>") + champ("r", "rayon r")
                       + champ("ang1", "angle de départ", "°") + champ("ang2", "angle d'arrivée", "°"))

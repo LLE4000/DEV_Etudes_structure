@@ -7,6 +7,7 @@ rougit quand on retire sa correction (mutations jouées sur une copie, consigné
     /usr/bin/python3.12 tests/test_audit_soudures_gabarits.py
 """
 import copy
+import json
 import math
 import os
 import random
@@ -213,7 +214,7 @@ def refusee(r_):
 ETATS10 = [("C2 l 600, t 10, p 6, 3 × 60, N 450", "31,9 %", "cordon : p₁ + p₂ = 12 mm ≥ t = 10 mm", cas("C2", dict(C2P, troncons=TR3), {"N": 450.0})),
            ("C5 HEB 200 sans âme, semelles p 7,5, 2 × 60, N 900", "63,8 %", "semelle sup. : p₁ + p₂ = 15 mm ≥ t = 15 mm",
             cas("C5", {"profil": "HEB 200", "ame": False, "jonction_semelles": "partielle", "p_f": 7.5, "troncons_semelles": {"n": 2, "l": 60.0}}, {"N": 900.0})),
-           ("C5 par défaut, âme p 4 (t_w 5,6), 2 × 40, N 200", "71,3 %", "âme : p₁ + p₂ = 8 mm ≥ t = 5,6 mm",
+           ("C5 par défaut, âme p 4 (t_w 5,6), 2 × 40, N 200", "32,8 %", "âme : p₁ + p₂ = 8 mm ≥ t = 5,6 mm",
             cas("C5", {"jonction_ame": "partielle", "troncons_ame": {"n": 2, "l": 40.0}}, {"N": 200.0})),
            ("C3 h 400, t 10, p 6, 3 × 60, V 150", "45,3 %", "cordon : p₁ + p₂ = 12 mm ≥ t = 10 mm",
             cas("C3", {"h": 400.0, "jonction": "partielle", "p": 6.0, "troncons": TR3}, {"V": 150.0})),
@@ -830,6 +831,201 @@ ligne3 = gestes(S.nouvel_etat(), ("config", "C2"), ("params/jonction", "pleine")
 chk("RÉUNION · IPE 80 « personnalisé » : l'âme de 3,8 mm éteinte ne compte plus, comme « âme soudée » décochée ; une épaisseur de 3 mm saisie sur la ligne d'une pleine pénétration "
     "se compare aux 4 mm du domaine — avant : la réserve restait, la seconde manquait", "t_w = 3,8 mm < 4 mm" in (mince(ET.verifier(p80)) or "") and mince(ET.verifier(sans_ame)) is None
     and "t = 3 mm < 4 mm" in (mince(ET.verifier(S._cas(ligne3))) or ""), (mince(ET.verifier(p80)), mince(ET.verifier(sans_ame)), mince(ET.verifier(S._cas(ligne3)))))
+
+
+# ====================================================================== RELECTURE — ce que la relecture indépendante a trouvé dans les gabarits
+print("\n=== RELECTURE (24/12/2026) — une seule face sous un moment, les notes d'avant, l'âme d'un contour, deux contrôles qui manquaient ===")
+# (1) Une pénétration partielle d'UNE seule face compte l'excentricité (t − p)/2 d'un effort normal (SOUD-01), pas celle d'une traction qui varie le
+# long d'elle : N total nul sous un moment, le torseur n'en dit rien. §4.12(2) : la réserve d'un cordon d'angle (SOUD-13), sans toucher au taux.
+# C7 b 200, t 10, p 4, M 4 : 6·4e6/(4·200²) = 150 N/mm², 150/259,2 = 57,9 % ; C3 h 200, e 150, V 20 : 6·20e3·150/(4·200²) = 112,5, 43,4 % ;
+# C2 l 200, N 40 donné au centre de la soudure : 40e3/(4·200) = 50, 19,3 %.
+C2_1, C3_1 = {"l": 200.0, "tB": 10.0, "tA": 10.0, "jonction": "partielle", "p": 4.0, "deux_cordons": False}, {"h": 200.0, "t": 10.0, "e": 150.0, "jonction": "partielle", "p": 4.0, "deux_cordons": False}
+
+
+def en_G(c_, **change):
+    """Le cas « personnalisé », sa charge « réduite en G »."""
+    q = PZ.personnaliser(c_)
+    q["params"]["efforts_en"] = "G"
+    q["efforts"].update(change)
+    return q
+
+
+vus, faux = {}, []
+for nom, c_, att in (("C7 M 4", cas("C7", C7_1, {"M": 4.0}), 150.0), ("C7 M 2", cas("C7", C7_1, {"M": 2.0}), 75.0), ("C7 N −20, M 4", cas("C7", C7_1, {"N": -20.0, "M": 4.0}), None),
+                     ("C3 V 20", cas("C3", C3_1, {"V": 20.0}), 112.5), ("C3 V 10", cas("C3", C3_1, {"V": 10.0}), 56.25), ("C2 en G", en_G(cas("C2", C2_1, {"N": 40.0})), 50.0),
+                     ("C7 en G", en_G(cas("C7", C7_1, {"N": 40.0})), 50.0)):
+    for perso in ((False, True) if c_["config"] != "C8" else (False,)):
+        r_ = ET.verifier(PZ.personnaliser(c_) if perso else c_)
+        vus[nom, perso] = (r_["taux_texte"], r_["statut"], une_face(r_))
+        if r_["statut"] != CT.A_VERIFIER or une_face(r_) != ["une_face:bande"] or (att and not pres(r_["taux_max"], att / LIM_P)):
+            faux.append((nom, perso, vus[nom, perso]))
+chk("RELECTURE · pénétration partielle d'une seule face tendue par un moment (C7 sous M, C3 sous V·e) ou par une charge donnée en G, gabarit et « personnalisé » — avant : 57,9, 28,9, "
+    "43,4, 21,7 et 19,3 % « Conforme » ; après : les mêmes taux, « à vérifier » (§4.12(2))", not faux, faux[:3])
+rien = {"C7 N": verif("C7", C7_1, {"N": 30.0}), "C7 V": verif("C7", C7_1, {"V": 60.0}), "C2 N et M (autour de la soudure)": verif("C2", C2_1, {"N": 10.0, "M": 0.02}), "C3 N": verif("C3", C3_1, {"N": 15.0}),
+        "C7 comprimé partout": verif("C7", C7_1, {"N": -60.0, "M": 0.5}), "C7 deux faces": verif("C7", dict(C7_1, deux_faces=True), {"M": 4.0}), "C3 deux faces": verif("C3", dict(C3_1, deux_cordons=True), {"V": 20.0}),
+        "C7 pleine": verif("C7", dict(C7_1, penetration="pleine"), {"M": 4.0}), "C3 p = t": verif("C3", dict(C3_1, p=10.0), {"V": 20.0}), "C2 comprimé en G": ET.verifier(en_G(cas("C2", C2_1, {"N": -40.0})))}
+chk("RELECTURE · … un effort normal (compté), un effort le long de la soudure, une compression partout, deux faces, une pleine pénétration : aucune réserve", not any(une_face(x) for x in rien.values()),
+    {k: une_face(x) for k, x in rien.items() if une_face(x)})
+# la relation générale, au hasard : la réserve vient si et seulement si la traction varie le long de la bande (M en travers d'elle), ou si N > 0 est donné en G
+random.seed(12)
+faux, n_, dits = [], 0, 0
+for _ in range(300):
+    N, V, M = (random.choice((0.0, 1.0)) * random.uniform(-30.0, 30.0), random.uniform(-20.0, 20.0), random.choice((0.0, 1.0)) * random.uniform(-2.0, 2.0))
+    p_, en = random.uniform(3.0, 9.5), random.choice(("R", "G"))
+    c_ = PZ.personnaliser(cas("C7", dict(C7_1, p=p_), {"N": N, "V": V, "M": M}))
+    c_["params"]["efforts_en"] = en
+    r_ = ET.verifier(c_)
+    # la force par mm au bord le plus tendu : N/b + 6·|M|/b²
+    att = N / 200.0 + 6e3 * abs(M) / 200.0 ** 2 > 1e-9 and (abs(M) > 0.0 or (en == "G" and N > 0.0))
+    n_, dits = n_ + 1, dits + att
+    if (une_face(r_) == ["une_face:bande"]) != att:
+        faux.append((N, V, M, p_, en, une_face(r_)))
+chk(f"RELECTURE · … {n_} bandes au hasard ({dits} avec la réserve) : elle vient si et seulement si la traction vient d'un moment, ou d'un effort normal donné en G", not faux and 60 < dits < 240, faux[:3])
+_, carte = ecran(cas("C7", C7_1, {"M": 4.0}))
+pdf = note_de(cas("C7", C7_1, {"M": 4.0}))
+MOT = "pénétration d'une seule face, tendue par un moment : excentricité locale à justifier"
+chk("RELECTURE · … la réserve se lit sur la carte et dans la note ; le repère du cas dit que l'excentricité de N et V est comptée, plus « les efforts »", MOT in carte and serre(MOT) in pdf
+    and serre("N et V passent au plan moyen du plat, à (t − p)/2 = 3 mm du métal fondu (EN 1993-1-8 §4.12), excentricité comptée") in pdf, carte[:600])
+
+
+# (2) Les notes d'AVANT. ``ancienne`` : ce que « Personnaliser » écrivait avant le 24/12/2026 — une pénétration qui traverse en pleine pénétration sur
+# toute la longueur, sans ses tronçons ; ni étiquette, ni épaisseur, ni réponse au recouvrement
+def ancienne(c_, pleine=False, renommee=False, faire=None):
+    q = copy.deepcopy(c_["params"])
+    if pleine:
+        q.update({k: "pleine" for k in ("jonction", "jonction_semelles", "jonction_ame") if q.get(k) == "partielle"})
+    v = PZ.personnaliser(dict(c_, params=q))
+    v["params"].pop("recouvrement", None)
+    v["params"]["gabarit"]["params"] = copy.deepcopy(c_["params"])
+    for i, el in enumerate(v["params"]["elements"]):
+        for k in ("id", "piece", "t_propre", "p", "frontal") + (() if el.get("soudure") == "pleine" else ("t",)):
+            el.pop(k, None)
+        if el.pop("dessous", None):
+            el["cote"] = 1                                       # (SOUD-14 : le côté d'alors)
+        if renommee:
+            el["nom"] = f"soudure {i + 1}"
+    if faire:
+        faire(v)
+    e = S.nouvel_etat()
+    e["cas"][0] = v
+    return v, S.normaliser(json.loads(json.dumps(e)))
+
+
+def relue(c_):
+    """Le cas ``c_`` tel que l'écran le rouvre."""
+    e = S.nouvel_etat()
+    e["cas"][0] = copy.deepcopy(c_)
+    return S.normaliser(json.loads(json.dumps(e)))["cas"][0]
+
+
+faux = []
+for nom, taux, _, c_ in ETATS10:
+    for renommee in (False, True):
+        v, n = ancienne(c_, True, renommee)
+        r_ = ET.verifier(n["cas"][0])
+        tr_ = max((x for x in (c_["params"].get(k) for k in ("troncons", "troncons_semelles", "troncons_ame")) if x), key=lambda x: x["n"])
+        ecrit = f"{tr_['n']} tronçons de {tr_['l']:g} mm — une soudure bout à bout ne se pose pas par tronçons (EN 1993-1-8 §4.3.4) : souder en continu"
+        els = n["cas"][0]["params"]["elements"]
+        k = next((i for i, el in enumerate(els) if el["troncons"]["n"] and el["soudure"] == "pleine"), None)
+        don = S.resultat(copy.deepcopy(n))["donnees"]
+        # l'ingénieur la soude en continu (n = 0) : le calcul d'avant, et une nouvelle lecture n'y revient pas
+        m_ = copy.deepcopy(n)
+        for i, el in enumerate(els):
+            if el["troncons"]["n"] and el.get("soudure") == "pleine":
+                assert S.modifier(m_, ["params", "elements", str(i), "troncons", "n"], "0") is None
+        m_ = S.normaliser(S.normaliser(m_))
+        if not (ET.verifier(v)["taux_texte"] == taux and r_["statut"] == ET.REFUS and ecrit in r_["messages"][-1] and k is not None and f'data-chemin="params/elements/{k}/troncons/n"' in don
+                and ET.verifier(m_["cas"][0])["taux_texte"] == taux):
+            faux.append((nom, renommee, ET.verifier(v)["taux_texte"], r_["statut"], r_["taux_texte"], r_["messages"][-1:], k, ET.verifier(m_["cas"][0])["taux_texte"]))
+chk("RELECTURE · une note d'avant, pénétration par tronçons qui traverse, « personnalisée » (cinq gabarits, noms d'origine ou changés) — avant : 24,9 à 63,8 % « Conforme », la longueur entière comptée ; "
+    "après : refusée en nommant ses tronçons (§4.3.4), qui se corrigent sur sa carte", not faux, faux[:2])
+faux = []
+for renommee in (False, True):
+    for lateraux in (False, True):
+        for My in (4.0, -4.0):
+            c_ = cas("C1", dict(C1F, tA=20.0, tB=20.0, lateraux=lateraux), {"N": 100.0})
+            v, n = ancienne(c_, False, renommee, lambda q: q["efforts"].update(My=My))
+            att = ET.verifier(libre14({"Vx": 100.0, "My": My}, lateraux))
+            r_ = ET.verifier(n["cas"][0])
+            if not pres(r_["taux_max"], att["taux_max"]) or r_["statut"] != att["statut"] or (My > 0.0 and pres(ET.verifier(v)["taux_max"], att["taux_max"], 1e-3)):
+                faux.append((renommee, lateraux, My, ET.verifier(v)["taux_texte"], r_["taux_texte"], att["taux_texte"]))
+neuf = PZ.personnaliser(cas("C1", dict(C1F, tA=20.0, tB=20.0), {"N": 100.0}))
+neuf["params"]["elements"].append(dict(CF.ELEMENT_SEGMENT, nom="à moi", x1=120.0, y1=-20.0, x2=120.0, y2=20.0, a=5.0, cote=1))
+chk("RELECTURE · une note d'avant d'un C1 à deux frontaux : le « bout de A » reconnu à sa place, même renommé (avant : l'ancien signe gardé, 50,5 % au lieu de 63,4 %) ; un cordon posé à la main au même "
+    "endroit garde son côté", not faux and relue(neuf)["params"]["elements"][-1]["cote"] == 1, faux[:3])
+faux = []
+for prm, eff in ((dict(EXT), {"My": 40.0}), ({"profil": "IPE 80", "a_f": 3.0, "a_w": 3.0}, {"N": 10.0}), (dict(EXT, jonction_semelles="partielle", p_f=5.0), {"My": 40.0}),
+                 (dict(EXT, jonction_semelles="partielle", p_f=5.0, renfort_f=3.0, semelles="deux faces", jonction_ame="partielle", p_w=3.0), {"My": 40.0}),
+                 ({"profil": "HEB 200", "troncons_semelles": tr(2, 40.0), "troncons_ame": tr(2, 40.0)}, {"N": 20.0})):
+    att = ET.verifier(PZ.personnaliser(cas("C5", prm, eff)))
+    for renommee in (False, True):
+        r_ = ET.verifier(ancienne(cas("C5", prm, eff), False, renommee)[1]["cas"][0])
+        if reserves_sans_nom(r_) != reserves_sans_nom(att) or not pres(r_["taux_max"], att["taux_max"]):
+            faux.append((prm, renommee, r_["taux_texte"], att["taux_texte"], reserves_sans_nom(r_), reserves_sans_nom(att)))
+tube = ancienne(cas("C6", {"profil": "CHS 88.9x4", "a": 4.0}, {"N": 10.0}), False, True, lambda q: q["params"]["elements"][0].update(ang2=120.0))[1]
+chk("RELECTURE · une note d'avant d'un C5 (semelle d'une seule face, âme mince, renfort, tronçons) ou d'un tube dont l'arc est raccourci, cordons renommés : les réserves du gabarit — avant : lues sur le nom",
+    not faux and reserves(ET.verifier(tube["cas"][0])) == ["tube_partiel", "secteur"], (faux[:2], reserves(ET.verifier(tube["cas"][0]))))
+# (3) l'âme du profilé d'une tuile « contour » : 3,8 mm pour un IPE 80, sous les 4 mm du domaine
+fiche = {}
+for nom in ("IPE 80", "IPE 100", "HEA 100"):
+    e = gestes(S.nouvel_etat(), ("prereglage", "profile"), ("profil", nom), ("a", "3"), ("efforts/FZ", "10"))
+    vieux = copy.deepcopy(e)
+    for el in vieux["cas"][0]["params"]["elements"]:
+        el.pop("t", None), el.pop("t_propre", None)
+    fiche[nom] = [(ET.verifier(x["cas"][0])["taux_texte"], ET.verifier(x["cas"][0])["statut"], mince(ET.verifier(x["cas"][0]))) for x in
+                  (e, gestes(e, ("prereglage", "perso")), S.normaliser(vieux), gestes(e, ("profil", "IPE 200")), gestes(e, ("profil", "IPE 200"), ("profil", nom)))]
+D80 = "t_w = 3,8 mm < 4 mm : pièce plus mince que le domaine de l'EN 1993-1-8 (§4.1(1)) — tôles minces : EN 1993-1-3"
+chk("RELECTURE · la tuile « contour de profilé », IPE 80, a 3, F_Z 10 : 4,0 % « à vérifier », l'âme de 3,8 mm (avant : « Conforme » sans un mot) ; « personnalisée », rouverte d'une note d'avant : de même ; "
+    "un IPE 200 choisi : la réserve tombe, et revient avec l'IPE 80 ; IPE 100, HEA 100 : rien",
+    [x[1:] for x in fiche["IPE 80"]] == [(CT.A_VERIFIER, D80)] * 3 + [(CT.CONFORME, None), (CT.A_VERIFIER, D80)] and {x[0] for x in fiche["IPE 80"][:3]} == {"4,0 %"}
+    and all(x[1:] == (CT.CONFORME, None) for n in ("IPE 100", "HEA 100") for x in fiche[n]), fiche)
+# (4) deux contrôles qui manquaient. Le SIGNE de M dans la reprise d'une ancienne note C7 : au bord, 6·M/(p·b²) tend y < 0 ; avec la charge à y_R = 20 mm,
+# M ramené au milieu vaut 0,5 − 40·0,02 = −0,3 kN·m (0,5 + 0,8 = 1,3 avec l'autre signe)
+v7, n7 = vieux_c7()
+v7["params"]["yR"] = 20.0
+ra, rb = ET.verifier(relue(v7)), verif("C7", C7_1, {"N": 40.0, "V": 12.0, "M": -0.3})
+v8 = vieux_c7()[0]
+v8["efforts"].update({"Vx": 0.0, "Vy": 0.0, "Mz": 2.0})
+bords = [max(ET.verifier(x)["points"], key=lambda q: q["sigma_perp"])["point"][1] for x in (v8, relue(v8), cas("C7", C7_1, {"M": 2.0}))]
+chk("RELECTURE · une note d'avant d'un C7 d'une seule face garde le SIGNE de M : la charge à 20 mm du milieu rend le gabarit sous M = 0,5 − 0,8 = −0,3 kN·m ; M > 0 tend toujours le bord y < 0",
+    pres(ra["taux_max"], rb["taux_max"]) and bords == [-100.0] * 3, (ra["taux_texte"], rb["taux_texte"], bords))
+
+
+def polygone(pts):
+    """(A, x_G, y_G, I_x, I_y au centre) d'un polygone parcouru dans le sens trigonométrique, à la main (Green)."""
+    A = Sx = Sy = Ix = Iy = 0.0
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+        k = x1 * y2 - x2 * y1
+        A, Sx, Sy = A + k / 2, Sx + k * (x1 + x2) / 6, Sy + k * (y1 + y2) / 6
+        Ix, Iy = Ix + k * (y1 * y1 + y1 * y2 + y2 * y2) / 12, Iy + k * (x1 * x1 + x1 * x2 + x2 * x2) / 12
+    return A, Sx, Sy, Ix, Iy
+
+
+def rentre(pts, d):
+    """Le polygone rentré de d : chaque sommet à l'intersection des deux côtés voisins rentrés."""
+    out, n = [], len(pts)
+    for i in range(n):
+        (x0, y0), (x1, y1), (x2, y2) = pts[i - 1], pts[i], pts[(i + 1) % n]
+        a, b = (x1 - x0, y1 - y0), (x2 - x1, y2 - y1)
+        na, nb = (-a[1] / math.hypot(*a), a[0] / math.hypot(*a)), (-b[1] / math.hypot(*b), b[0] / math.hypot(*b))
+        ca, cb, det = na[0] * x1 + na[1] * y1 + d, nb[0] * x1 + nb[1] * y1 + d, na[0] * nb[1] - na[1] * nb[0]
+        out.append(((ca * nb[1] - cb * na[1]) / det, (na[0] * cb - nb[0] * ca) / det))
+    return out
+
+
+# L'ONGLET d'un angle qui n'est pas droit : l'anneau [face − p ; face] d'un contour fermé vaut le polygone moins le polygone rentré de p, aire et inerties
+faux = []
+for nom, pts in (("losange à 60°", [(0.0, 0.0), (100.0, 0.0), (150.0, 50.0 * math.sqrt(3.0)), (50.0, 50.0 * math.sqrt(3.0))]), ("triangle 90 × 120 × 150", [(0.0, 0.0), (120.0, 0.0), (0.0, 90.0)]),
+                 ("trapèze", [(0.0, 0.0), (160.0, 0.0), (110.0, 80.0), (30.0, 80.0)]), ("rectangle", [(0.0, 0.0), (100.0, 0.0), (100.0, 60.0), (0.0, 60.0)])):
+    for p_ in (3.0, 5.0, 8.0):
+        c_ = cas("C8", {"elements": [dict(CF.ELEMENT_SEGMENT, nom=f"côté {i + 1}", x1=a[0], y1=a[1], x2=b[0], y2=b[1], a=p_, cote=1, soudure="partielle", passe="contour")
+                                     for i, (a, b) in enumerate(zip(pts, pts[1:] + pts[:1]))], "tA": 20.0, "tB": 20.0}, {"N": 50.0})
+        lu, dehors, dedans = ET.verifier(c_)["proprietes"], polygone(pts), polygone(rentre(pts, p_))
+        A, Sx, Sy, Ix, Iy = (u - v for u, v in zip(dehors, dedans))
+        att = (A, Sx / A, Sy / A, Ix - Sy * Sy / A, Iy - Sx * Sx / A)
+        if not all(pres(u, v, 1e-9) for u, v in zip((lu["A_w"], lu["xG"], lu["yG"], lu["Ix"], lu["Iy"]), att)):
+            faux.append((nom, p_, [lu[k] for k in ("A_w", "xG", "yG", "Ix", "Iy")], att))
+chk("RELECTURE · la bande d'un contour fermé à 60°, d'un triangle, d'un trapèze (p 3, 5, 8) : l'aire, le centre et les inerties de l'anneau à 10⁻⁹, le métal de chaque coin compté une fois", not faux, faux[:2])
 
 
 # ====================================================================== bilan

@@ -67,8 +67,9 @@ PLATS = ("ligne", "paralleles", "rectangle", "c_gauche", "c_droit")
 E_DEFAUT = 100.0                 # mm : la distance par défaut de R au plat, quand une tuile pose un plat neuf
 # l'état d'un bord que « regenerer » garde quand les dimensions changent
 ETAT_BORD = ("actif", "a", "troncons", "retours", "soudure", "t", "piece", "face", "paire", "passe", "portion")
-# (07/12/2026) un tube, un profilé : leur gorge est une DIMENSION (« a », « a » d'un arc) — la seule source, jamais l'élément
-ETAT_BORD_TUBE = tuple(k for k in ETAT_BORD if k != "a")
+# (07/12/2026) un tube, un profilé : leur gorge est une DIMENSION (« a », « a » d'un arc) — la seule source, jamais l'élément ; de même
+# l'épaisseur de leur paroi, lue au catalogue
+ETAT_BORD_TUBE = tuple(k for k in ETAT_BORD if k not in ("a", "t"))
 
 
 def _seg(id_: str, nom: str, p1, p2, a: float, cote: int, actif: bool = True, **kw) -> Dict:
@@ -192,18 +193,20 @@ def _profil(d: Dict) -> Tuple[List[Dict], Dict]:
     yb, yt = -h / 2, h / 2
     out: List[Dict] = []
 
-    def s(n, p1, p2):
-        out.append(_seg(n, n, p1, p2, a, 1, passe="contour"))
+    def s(n, p1, p2, **kw):
+        out.append(_seg(n, n, p1, p2, a, 1, passe="contour", **kw))
 
     def c(n, centre, t0):
         if r > 1e-9:
             out.append(_arc(n, n, centre, r, t0, -90.0, a, passe="contour"))
     xi = tw / 2 + r
+    # l'âme a SON épaisseur, t_B est celle de la semelle (relecture du 24/12/2026 : IPE 80, 3,8 mm, sous le domaine de la norme, n'était pas dit)
+    ame = {"t": float(tw), "t_propre": True}
     s("semelle inf. ext.", (-b / 2, yb), (b / 2, yb))
     s("bout inf. droit", (b / 2, yb), (b / 2, yb + tf))
     s("semelle inf. int. droite", (b / 2, yb + tf), (xi, yb + tf))
     c("congé inf. droit", (xi, yb + tf + r), 270.0)
-    s("âme droite", (tw / 2, yb + tf + r), (tw / 2, yt - tf - r))
+    s("âme droite", (tw / 2, yb + tf + r), (tw / 2, yt - tf - r), **ame)
     c("congé sup. droit", (xi, yt - tf - r), 180.0)
     s("semelle sup. int. droite", (xi, yt - tf), (b / 2, yt - tf))
     s("bout sup. droit", (b / 2, yt - tf), (b / 2, yt))
@@ -211,7 +214,7 @@ def _profil(d: Dict) -> Tuple[List[Dict], Dict]:
     s("bout sup. gauche", (-b / 2, yt), (-b / 2, yt - tf))
     s("semelle sup. int. gauche", (-b / 2, yt - tf), (-xi, yt - tf))
     c("congé sup. gauche", (-xi, yt - tf - r), 90.0)
-    s("âme gauche", (-tw / 2, yt - tf - r), (-tw / 2, yb + tf + r))
+    s("âme gauche", (-tw / 2, yt - tf - r), (-tw / 2, yb + tf + r), **ame)
     c("congé inf. gauche", (-xi, yb + tf + r), 0.0)
     s("semelle inf. int. gauche", (-xi, yb + tf), (-b / 2, yb + tf))
     s("bout inf. gauche", (-b / 2, yb + tf), (-b / 2, yb))

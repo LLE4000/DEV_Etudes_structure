@@ -568,7 +568,8 @@ def verifier(cas: Dict, propositions: bool = True) -> Dict:
     out["taux_max"] = gouv["taux"]
     # le statut : tous les contrôles, sur les valeurs BRUTES (controles.statut) — jamais le seul taux, jamais son arrondi
     out["controles"] = (CT.resistance(out["points"], {c["nom"]: c["chaine"] for c in out["cordons"]}) + out["controles"]
-                        + CT.une_seule_face(cas["config"], cas["params"], out["cordons"], out["points"], _fiche_profil(cas)))
+                        + CT.une_seule_face(cas["config"], cas["params"], out["cordons"], out["points"], _fiche_profil(cas),
+                                            built["efforts"].N if en_G else 0.0))
     out["statut"] = CT.statut(out["controles"], True)
     out["libelle"] = CT.LIBELLES[out["statut"]]
     out["taux_texte"], out["bande"] = taux_texte(out["taux_max"]), bande(out["taux_max"])

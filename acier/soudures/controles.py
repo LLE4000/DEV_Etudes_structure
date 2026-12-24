@@ -250,7 +250,7 @@ def pieces_minces(config: str, params: Dict, ep: Dict, profil: Optional[Dict] = 
     """Une pièce soudée plus mince que le domaine de la norme (audit du 23/12/2026, SOUD-11) : « à vérifier », le calcul reste celui de
     l'EN 1993-1-8. ``ep`` : l'épaisseur et le produit de chaque pièce (``configurations.epaisseurs``) ; ``profil`` : la fiche d'un
     profilé sur platine, dont chaque paroi soudée compte ; dans des cordons libres, l'épaisseur propre de chaque cordon soudé
-    (``t_propre`` : l'âme d'un C5 « personnalisé », une épaisseur saisie sur sa ligne) ; ``params["creux_B"]`` : la pièce B des cordons
+    (``t_propre`` : l'âme d'un C5 « personnalisé » ou d'un contour de profilé, une épaisseur saisie sur sa ligne) ; ``params["creux_B"]`` : la pièce B des cordons
     libres est un profil creux (le garde-corps). Rien quand les épaisseurs sont inconnues, ou suffisent."""
     A, B = ep.get("A"), ep.get("B")
     creux = bool(params.get("creux_B")) or bool(B and B[1] in ("creux_chaud", "creux_froid"))
@@ -262,10 +262,13 @@ def pieces_minces(config: str, params: Dict, ep: Dict, profil: Optional[Dict] = 
     elif B:
         ts.append(("paroi t" if creux else "t" if config in ("C3", "C4", "C7") else "t_B", float(B[0]), T_MIN_CREUX if creux else T_MIN))
     tw = float(profil["tw"]) if profil else None
-    propres = {tw} if tw and config == "C5" and params.get("ame", True) else set()
+    propres = {tw: "t_w"} if tw and config == "C5" and params.get("ame", True) else {}
     if config == "C8":
-        propres = {LB._lire_t(el.get("t")) for el in LB.elements_c8(params) if LB.est_actif(el) and el.get("t_propre")}
-    ts += [("t_w" if tw and abs(t - tw) < 1e-9 else "t", t, T_MIN_CREUX if creux else T_MIN) for t in sorted(t for t in propres if t)]
+        for el in LB.elements_c8(params):
+            t = LB._lire_t(el.get("t")) if LB.est_actif(el) and el.get("t_propre") else None
+            if t:
+                propres[t] = "t_w" if (tw and abs(t - tw) < 1e-9) or str(el.get("id") or "").startswith("âme") else propres.get(t, "t")
+    ts += [(propres[t], t, T_MIN_CREUX if creux else T_MIN) for t in sorted(propres)]
     minces = [(s, t, lim) for s, t, lim in ts if t < lim - 1e-9]
     if not minces:
         return []
@@ -275,7 +278,7 @@ def pieces_minces(config: str, params: Dict, ep: Dict, profil: Optional[Dict] = 
                      "EN 1993-1-8 §4.1(1)", court=f"{quoi} : hors du domaine de l'EN 1993-1-8 (§4.1(1)), voir l'EN 1993-1-3")]
 
 
-def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[Dict], profil: Optional[Dict] = None) -> List[Dict]:
+def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[Dict], profil: Optional[Dict] = None, N_en_G: float = 0.0) -> List[Dict]:
     """Une pièce TIRÉE hors du plan de joint et soudée d'UNE SEULE face (audit du 23/12/2026, SOUD-13) : l'effort passe à son plan
     moyen, à côté du cordon ; cette excentricité locale fléchit le cordon autour de son axe et tend sa racine (§4.12(2)). Elle n'est
     pas dans le calcul : « à vérifier ».
@@ -284,10 +287,14 @@ def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[
     - jonction, console, gousset (C2, C3, C4) et cordons libres : une seule ligne de cordon d'angle (ses tronçons, un arc ouvert), tirée
       hors du plan, même d'un seul bout (un moment le long de la ligne) ;
     - cordons libres, un bout à bout PARTIEL dans le plan des plats sans la même pénétration en face (SOUD-01 : un C7 des deux faces
-      « personnalisé », dont une est retirée) : une ligne du plan ne sait pas où est le métal fondu dans l'épaisseur.
-    Une pénétration partielle d'une face compte l'excentricité d'un effort normal (C2, C3, C7), un cordon d'angle le refuse ; un
-    pourtour fermé en est dispensé (§4.12(3)) ; un secteur de tube a sa réserve (``discontinu``, ``arcs_sur_tube``)."""
-    if config in ("C1", "C6", "C7"):                                # dans le plan ; un pourtour ; une excentricité comptée
+      « personnalisé », dont une est retirée) : une ligne du plan ne sait pas où est le métal fondu dans l'épaisseur ;
+    - une pénétration partielle d'une seule face (C2, C3, C7, cordons libres) : posée à sa place dans l'épaisseur, elle compte
+      l'excentricité (t − p)/2 d'un effort normal — pas celle d'une traction qui VARIE le long d'elle, un moment (C7 sous M, C3 sous
+      V·e : 57,9 et 43,4 % « Conforme » avant la relecture du 24/12/2026), ni celle d'une charge donnée au centre de la soudure (``N_en_G`` :
+      N > 0, « réduite en G »).
+    Un cordon d'angle refuse un effort normal ; un pourtour fermé en est dispensé (§4.12(3)) ; un secteur de tube a sa réserve
+    (``discontinu``, ``arcs_sur_tube``)."""
+    if config in ("C1", "C6"):                                      # dans le plan ; un pourtour
         return []
     if config == "C8" and _bout_a_bout_d_une_face(cordons, points):
         return _excentree("bout", "bout à bout partiel sans la même pénétration en face", "au plan moyen du plat, à côté du métal fondu")
@@ -303,10 +310,24 @@ def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[
         if cotes:
             return _excentree("semelles", "semelles soudées d'une seule face, une semelle tendue", "au milieu de t_f, à côté du cordon")
     # (un secteur du pourtour d'un tube a la sienne : l'``id`` de ses cordons le nomme, dans la tuile « cercle et arcs » comme « personnalisée »)
-    if config in ("C2", "C3", "C4", "C8") and _seule_ligne(cordons) \
-            and not pourtour_tube(params):
+    if config == "C5" or not _seule_ligne(cordons) or pourtour_tube(params):
+        return []
+    if any(not c["bande"] for c in chaines):
         return _excentree("cordon", "cordon d'angle seul, tendu hors du plan de joint", "à côté du cordon")
+    if any(max(n) > 1e-6 and (N_en_G > 1e-6 or max(n) - min(n) > 1e-6) for n in _par_mm(cordons, points)):
+        return _excentree("bande", "pénétration d'une seule face, " + ("charge réduite en G" if N_en_G > 1e-6 else "tendue par un moment"),
+                          "au plan moyen de la pièce, à côté du métal fondu")
     return []
+
+
+def _par_mm(cordons: List[Dict], points: List[Dict]) -> List[List[float]]:
+    """La force hors du plan que chaque soudure passe par mm (> 0 : traction), point par point le long d'elle : les trois lignes d'une
+    bande ajoutées — la flexion de la bande autour de son axe, que le calcul compte, s'y annule."""
+    fz = {c["nom"]: [p["f_vec"][2] for p in points if p["cordon"] == c["nom"]] for c in cordons}
+    chaines: Dict[str, List[List[float]]] = {}
+    for c in cordons:
+        chaines.setdefault(c["chaine"], []).append(fz[c["nom"]])
+    return [[sum(v) for v in zip(*lignes)] for lignes in chaines.values() if all(lignes)]
 
 
 def _excentree(cle: str, quoi: str, ou: str) -> List[Dict]:
@@ -347,14 +368,16 @@ def _une_face(config: str, params: Dict, cordons: List[Dict], profil: Dict, sens
 
 
 def _seule_ligne(cordons: List[Dict]) -> bool:
-    """Les cordons d'angle du groupe sont-ils une seule ligne ouverte : des segments sur une même droite, ou un arc ouvert seul ?"""
-    if any(c["pleine"] or c["bout_a_bout"] or c["ferme"] for c in cordons):
+    """Les cordons du groupe, d'angle ou à pénétration partielle, sont-ils une seule ligne ouverte : des segments sur une même droite, ou
+    un arc ouvert seul ? (Une pénétration, la bande dans l'épaisseur, y est par la ligne de sa face.)"""
+    if any(c["pleine"] or (c["bout_a_bout"] and not c["bande"]) or c["ferme"] for c in cordons):
         return False
     if any(c.get("arc") for c in cordons):
         return len({c["chaine"] for c in cordons}) == 1
-    (x1, y1), (x2, y2) = cordons[0]["p1"][:2], cordons[0]["p2"][:2]
+    lignes = [c for c in cordons if not c["bande"] or c["ligne_bande"] == "face"]
+    (x1, y1), (x2, y2) = lignes[0]["p1"][:2], lignes[0]["p2"][:2]
     L = math.hypot(x2 - x1, y2 - y1)
-    return L > 0.0 and all(abs((x2 - x1) * (q[1] - y1) - (y2 - y1) * (q[0] - x1)) / L < 0.01 for c in cordons for q in (c["p1"], c["p2"]))
+    return L > 0.0 and all(abs((x2 - x1) * (q[1] - y1) - (y2 - y1) * (q[0] - x1)) / L < 0.01 for c in lignes for q in (c["p1"], c["p2"]))
 
 
 def ambiance(discontinus: List[Dict]) -> List[Dict]:
