@@ -10,6 +10,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from rdm.placement import Boite
 from saf.fondation_grue import efforts as EF
 
 from . import commun as C
@@ -80,6 +81,7 @@ class _Cadre:
 
     def svg(self, out: Sequence[str]) -> str:
         """Le diagramme, ses étiquettes à leur place."""
+        self.et.feuille = Boite(0.0, 0.0, self.w, self.h)
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w:.0f} {self.h:.0f}" width="{self.w:.0f}" height="{self.h:.0f}">'
                 f'{self.et.ecrire("".join(out))}</svg>')
 

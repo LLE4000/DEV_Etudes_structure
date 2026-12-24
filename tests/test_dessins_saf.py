@@ -55,7 +55,10 @@ ETATS = [("8 × 8", {}, {}), ("8 × 8, plots", {}, {"plots": COULE}), ("10 × 10
          ("en L", contour((0, 0), (10, 0), (10, 5), (6, 5), (6, 9), (0, 9)), {"a": 3.0, "b": 3.0}),
          ("surface d'appui hors de la dalle", {}, {"ex": 1.05})]
 ETATS += [(f"châssis tourné de {b}°", {"Lx": 11.0, "Ly": 11.0}, {"beta": float(b)}) for b in (15, 30, 45, 90, 200)]
-ETATS += [("châssis décentré, plots", {"Lx": 11.0, "Ly": 9.0}, {"ex": 0.8, "ey": -0.45, "plots": COULE}),
+# (l'état d'une capture du harnais, 24/12/2026 : « 0,500000 » pour « 0,50 », « 0,25 » sous l'échelle des couleurs, « σ max » coupé)
+TOURNE = ("tourné de 90°, décentré", {}, {"beta": 90.0, "ex": 0.5, "ey": -0.25})
+ETATS += [TOURNE, ("tourné de 90°, décentré à gauche", {}, {"beta": 90.0, "ex": -0.5, "ey": 0.25}),
+          ("châssis décentré, plots", {"Lx": 11.0, "Ly": 9.0}, {"ex": 0.8, "ey": -0.45, "plots": COULE}),
           ("décentré de 5 cm", {"Lx": 9.0, "Ly": 9.0}, {"ex": 0.05, "ey": 0.05}),
           ("cotes au bord choisi", {"Lx": 9.0, "Ly": 9.0}, {"ex": 0.4, "ey": 0.2, "repere": 1})]
 
@@ -81,10 +84,18 @@ def boites(svg):
 
 
 def fautes(svg, pleins=()):
-    """Ce qui se touche dans un dessin : deux textes, ou un texte et une surface pleine (un polygone du dessin)."""
+    """Ce qui se touche dans un dessin : deux textes, un texte et une surface pleine (un polygone du dessin, la barre de l'échelle
+    des couleurs) ; un texte qui sort de la feuille ; une cote écrite à plus de trois décimales."""
     B = boites(svg)
     t0 = min((t for _x, t, _b in B), default=1.0)
     out = [(a[0], b[0]) for i, a in enumerate(B) for b in B[i + 1:] if gene(a[2], a[1], b[2], b[1], 7.0 / t0)]
+    x0, y0, w, h = (float(x) for x in re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+    out += [(txt, "hors de la feuille") for txt, _t, b in B if b.x0 < x0 or b.y0 < y0 or b.x1 > x0 + w or b.y1 > y0 + h]
+    out += [(txt, "décimales") for txt, _t, _b in B if re.search(r"\d,\d{4}", txt)]
+    # (la barre : trente-deux paliers empilés, un liseré autour)
+    for x, y, l, H in re.findall(r'<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none"', svg):
+        x, y, l, H = float(x), float(y), float(l), float(H)
+        out += [(txt, "échelle des couleurs") for txt, _t, b in B if b.x0 < x + l and b.x1 > x and b.y0 < y + H and b.y1 > y]
     for poly in pleins:
         poly = [tuple(p) for p in poly]
         for txt, _t, b in B:
@@ -174,7 +185,8 @@ def main():
         {"BX1", "BY2"} <= {t for t, _s, _b in boites(svg)} and not fautes(svg))
     print("== 2 et 3. les cartes et les diagrammes")
     CALCULS = []
-    for nom, dalle, grue in (("8 × 8", {}, {}), ("10 × 10, plots", {"Lx": 10.0, "Ly": 10.0}, {"plots": COULE}), ("11 × 9, tourné de 30°", {"Lx": 11.0, "Ly": 9.0}, {"beta": 30.0})):
+    for nom, dalle, grue in (("8 × 8", {}, {}), ("10 × 10, plots", {"Lx": 10.0, "Ly": 10.0}, {"plots": COULE}), ("11 × 9, tourné de 30°", {"Lx": 11.0, "Ly": 9.0}, {"beta": 30.0}),
+                             TOURNE):
         el = PR.lire(M._avec(dalle=dalle, grue=grue)["fondations"][0])
         calc = M.calculer(el)
         CALCULS.append((nom, el, calc, SR.synthese(el, calc), M.efforts(el, calc)))
@@ -201,6 +213,17 @@ def main():
     DS.Etiquettes.contour = lambda self, poly, plein=False, leger=False: None if plein else c0(self, poly, False, leger)
     chk("les surfaces d'appui et les barres de charge oubliées : des étiquettes s'y posent", bool(plans()[0]) or bool(cartes()[0]))
     DS.Etiquettes.contour = c0
+
+    def sans_feuille(self, b, t):
+        f, self.feuille = self.feuille, None
+        try:
+            return g0(self, b, t)
+        finally:
+            self.feuille = f
+    DS.Etiquettes._gene = sans_feuille
+    ko = cartes()[0]
+    DS.Etiquettes._gene = g0
+    chk("le bord de la feuille oublié : une étiquette en sort (« σ max 1,38 kg/cm² », châssis tourné)", any(c == "hors de la feuille" for x in ko.values() for _t, c in x), ko)
     import ndc_pdf.svg as S
     l0 = S._lisere
     S._lisere = lambda c, txt, f, t, coul, e, al: S.draw_text(c, 0.0, 0.0, txt, f, t, S.HexColor("#000000"), al)

@@ -146,10 +146,12 @@ class Etiquettes:
     FIN, ensemble, à leur taille finale, par la règle de place libre des dessins (rdm/placement.py) : la première de ses
     places qui ne touche ni un autre texte, ni une surface pleine (une plaque d'appui, une barre), ni un trait du dessin ; à
     défaut, qui ne traverse qu'un trait léger (une bande, un axe) ; à défaut, qu'un trait. ``pt`` : la taille imprimée (en
-    points) d'une unité du dessin ; ``ecrit`` : l'écriture d'un texte (celle du plan, par défaut)."""
+    points) d'une unité du dessin ; ``ecrit`` : l'écriture d'un texte (celle du plan, par défaut) ; ``feuille`` : la boîte du
+    dessin, connue à la fin — une place qui en sort n'en est pas une (« σ max 1,38 kg/cm² » était coupé au bord)."""
 
     def __init__(self, pt: float, ecrit=None):
         self.pt = pt
+        self.feuille: Optional[Boite] = None
         self.ecrit = ecrit or _texte
         self.pleins: List[List[Tuple[float, float]]] = []
         self.traits: List[Tuple[Sequence[float], Sequence[float]]] = []      # bords, plots, ligne de la limite
@@ -183,7 +185,11 @@ class Etiquettes:
         return f"\x00{len(self.attente) - 1}\x00"
 
     def _gene(self, b: Boite, t: float) -> int:
-        """0 : libre ; 1 : traverse une bande ou un axe ; 2 : un trait ; 3 : touche un texte ou une surface d'appui."""
+        """0 : libre ; 1 : traverse une bande ou un axe ; 2 : un trait ; 3 : touche un texte ou une surface d'appui, ou sort de la
+        feuille."""
+        f = self.feuille
+        if f is not None and (b.x0 < f.x0 or b.y0 < f.y0 or b.x1 > f.x1 or b.y1 > f.y1):
+            return 3
         if any(gene(b, t, p, tp, self.pt) for p, tp in self.pris):
             return 3
         for poly in self.pleins:
@@ -714,6 +720,9 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
                                   attrs=clic("dalle/Lx", Lx) if rect else "")))
     cotes.append(et.occuper(_cote(v, (v.x0, v.y0), (v.x0, v.y1), dec_gauche, _s(el["dalle"]["Ly"]) if rect else _n(Ly),
                                   attrs=clic("dalle/Ly", Ly) if rect else "")))
+    # (leurs lignes comptent : la distance d'une plaque au bord gauche s'écrivait sur elles)
+    xg, yb = v.X(v.x0) - dec_gauche, v.Y(v.y0) - dec_bas
+    et.traits += [((xg, v.Y(v.y0)), (xg, v.Y(v.y1))), ((v.X(v.x0), yb), (v.X(v.x1), yb))]
     # la position du châssis : deux cotes entre son centre et le repère — les axes de la dalle, ou le bord choisi (la
     # distance au bord, et la position le long du bord depuis son début)
     if cb is not None:
@@ -742,8 +751,9 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
         p, q, dist = _plus_proche_bord(c, pl)
         if dist < 1e-3:
             continue
-        # (calculée, comparée au minimum saisi : les décimales qui l'en départagent — 0,499 contre 0,50, jamais « 0,50 » en rouge)
-        cotes.append(_cote(v, q, p, 0.0, C.ecart(dist, g["dmin"], 2, 2), ROUGE if dist < g["dmin"] - G.TOLERANCE else COTE,
+        # (calculée, comparée au minimum saisi : les décimales qui l'en départagent — 0,499 contre 0,50, jamais « 0,50 » en rouge ;
+        #  au micron près : un châssis tourné de 90° donnait 0,49999999999, écrit « 0,500000 » — capture du 24/12/2026)
+        cotes.append(_cote(v, q, p, 0.0, C.ecart(round(dist, 6), g["dmin"], 2, 2), ROUGE if dist < g["dmin"] - G.TOLERANCE else COTE,
                            rappel=False, au_bout=False, et=et))
     # les plots : leurs dimensions, écrites sous le plot de P4
     if plots and not interactif:                                 # (la note : dans la marge, à droite)
@@ -779,6 +789,12 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
     # ---- la valeur maximale pointée, l'échelle des couleurs
     droite = v.X(max(v.gx1, v.x1))
     bas_leg = v.Y(v.y1) + t * 1.2
+
+    def barre(hauteur):
+        # (la barre des couleurs, les témoins de la légende : rien ne s'écrit dessus — la cote d'une plaque près du bord droit
+        #  passait sous elle)
+        x0, y0 = droite + t * 1.3, v.Y(v.y1) + t * 1.2
+        et.contour([(x0, y0), (x0 + t * 1.5, y0), (x0 + t * 1.5, y0 + hauteur), (x0, y0 + hauteur)], plein=True)
     if champ is not None:
         px, py = v.X(champ["x"]), v.Y(champ["y"])
         sym_max = f"{champ.get('symbole') or ('σ' if champ['mode'] == 'sigma' else 'w')} {champ.get('mot', 'max')}"
@@ -802,10 +818,12 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
             out.append('<g class="sf-max" pointer-events="none">'
                        + et.poser(f"{sym_max} {_valeur(champ, champ['maxi'])}", t * 0.9, places, 4, couleur=ENCRE, gras=True, traits=lignes) + "</g>")
         h_leg = min(v.Y(v.y0) - v.Y(v.y1) - t * 4.0, t * 16)
+        barre(h_leg)
         out.append(f'<g pointer-events="none">{et.occuper(_legende(v, champ, droite + t * 1.6, v.Y(v.y1) + t * 1.2, h_leg))}</g>')
         bas_leg = v.Y(v.y1) + t * 1.2 + h_leg + t * 1.8
     elif armatures is not None:
         from . import dessin_armatures as DA
+        barre(t * 5.6)
         out.append(et.occuper(DA.legende(v, el, armatures["fer"], armatures["face"], droite + t * 1.6, v.Y(v.y1) + t * 1.2, _texte)))
         bas_leg = v.Y(v.y1) + t * 1.2 + t * 5.6
     marge_bas = bas_leg
@@ -817,7 +835,9 @@ def plan(el: Dict, m: Dict, champ: Optional[Dict] = None, interactif: bool = Tru
     x_min = min(gauche, v.X(v.x0)) - t * 5.4
     y_min = v.Y(max(v.gy1, v.y1)) - t * 2.6
     x_max = droite + (t * 9.5 if champ is not None or legende or armatures is not None or marge else t * 3.0)
+    x_max = max([x_max] + [droite + t * 1.7 + largeur_prudente(txt_, t * 0.82, gras_) for txt_, _c, gras_ in marge])
     y_max = max(max(bas, v.Y(v.y0)) + t * 4.4, marge_bas + t * 0.8)
+    et.feuille = Boite(x_min, y_min, x_max, y_max)
     fond = (f'<rect class="sf-fond" x="{x_min:.1f}" y="{y_min:.1f}" width="{x_max - x_min:.1f}" height="{y_max - y_min:.1f}" fill="#ffffff" fill-opacity="0" '
             f'data-plan-fond="{_attr({"chemin": "dalle/sommet/+", "ech": ECH, "pas": 0.05})}"/>') if interactif and not rect else ""
     origine = {"x": round(v.X(v.x0), 2), "y": round(v.Y(v.y0), 2)}
