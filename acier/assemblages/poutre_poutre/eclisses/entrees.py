@@ -270,6 +270,14 @@ def combinaisons(liste):
     return [combinaison(c, i + 1) for i, c in enumerate(liste)]
 
 
+def noms_ecrits(combis):
+    """Les noms des combinaisons tels qu'on les ÉCRIT : deux noms égaux — le même mot tapé deux fois, deux noms longs coupés au
+    même endroit — portent leur rang (« ELU 3 (n° 2) », « ELU 3 (n° 3) »). Le calcul, lui, range les combinaisons par leur
+    RANG, jamais par leur nom."""
+    lus = [c["nom"] for c in combis]
+    return [nom if lus.count(nom) == 1 else f"{nom} (n° {i + 1})" for i, nom in enumerate(lus)]
+
+
 def charger_json(objet):
     """Fusion d'un fichier enregistré sur les défauts, clé par clé (les clés inconnues sont ignorées)."""
     d = defaults()

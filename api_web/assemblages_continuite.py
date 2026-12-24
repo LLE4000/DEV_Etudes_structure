@@ -12,6 +12,8 @@ semelle) · Éclisses d'âme (plats et boulons) · Boulons (diamètre, classe, c
 Efforts ELU (le tableau des combinaisons) · Options. Rien n'est calculé ici (R3) : ce fichier lit ce que le moteur a
 nommé et le met en forme.
 """
+import re
+
 from acier.assemblages.poutre_poutre.eclisses import (benchmark as BEC, entrees as EEC, formules as FEC, moteur as MEC,
                                                       notation as NEC, predim as PEC, schemas as SEC, synthese as YEC,
                                                       texte as TEC, verifs as VEC)
@@ -77,7 +79,10 @@ SEGMENTS = frozenset({"dis_s", "dis_i", "nf_s", "nf_i", "cat"})
 
 # ------------------------------------------------------------------ le tableau des combinaisons
 def _combinaison_neuve(u):
-    return {"nom": f"ELU {len(u['combis']) + 1}", "N": 0.0, "V": 0.0, "M": 0.0}
+    """« ELU n », n le premier numéro LIBRE : « ELU 2 · soulèvement » occupe le 2. Le rang de la ligne n'en était pas un —
+    ajouter, retirer, ajouter donnait deux « ELU 3 »."""
+    pris = {int(m.group(1)) for m in (re.match(r"ELU\s*(\d+)(?!\d)", c["nom"]) for c in u["combis"]) if m}
+    return {"nom": f"ELU {next(n for n in range(1, len(pris) + 2) if n not in pris)}", "N": 0.0, "V": 0.0, "M": 0.0}
 
 
 def _modifier_combis(u, reste, valeur):
@@ -151,7 +156,7 @@ def table_combinaisons(u, el) -> str:
     if len(u["combis"]) > 1:
         vu = _cas_vu(el.get("cas_vu"))
         vu = vu if vu < len(u["combis"]) else CAS_GOUVERNANT
-        opts = [(str(CAS_GOUVERNANT), "la plus chargée")] + [(str(i), c["nom"]) for i, c in enumerate(u["combis"])]
+        opts = [(str(CAS_GOUVERNANT), "la plus chargée")] + [(str(i), nom) for i, nom in enumerate(EEC.noms_ecrits(u["combis"]))]
         out += C.ligne("Efforts dessinés", C.choix(["cas_vu"], str(vu), opts), "",
                        "La combinaison dont la vue « Efforts » dessine les boulons.", full=True)
     return out
@@ -288,8 +293,7 @@ def _blocs(R, grp):
     """Le tableau des efforts par boulon dans la fenêtre des boulons d'âme : la combinaison qui les charge le plus."""
     if grp != VEC.G_BA or not R.cas:
         return ""
-    i = next((k for k, c in enumerate(R.cas) if c.nom == R.cas_de.get("bv_w")), R.cas_gouv)
-    return _table_efforts(R, i)
+    return _table_efforts(R, R.cas_de.get("bv_w", R.cas_gouv))
 
 
 def _formules(R, c):

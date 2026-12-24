@@ -191,6 +191,13 @@ def controles():
     trop = A.modifier(e, ["v", "combis", "+"], 1)
     c("3 · douze combinaisons au plus : la treizième est refusée, le bouton « Ajouter » disparaît",
       len(u_de(e)["combis"]) == E.COMBIS_MAXI == 12 and "12 au plus" in (trop or "") and 'data-chemin="v/combis/+"' not in A.resultat(e)["donnees"], trop)
+    # (24/12/2026, second audit, ECLI-03) ajouter, retirer, ajouter : le numéro neuf est le premier LIBRE
+    e = neuf()
+    for ch_ in (["v", "combis", "+"], ["v", "combis", 1, "-"], ["v", "combis", "+"], ["v", "combis", "+"]):
+        A.modifier(e, ch_, 1)
+    noms_ = [x["nom"] for x in u_de(e)["combis"]]
+    c("3 · ajouter, retirer la deuxième, ajouter deux fois : quatre noms différents (« ELU 1 · gravitaire », « ELU 3 », « ELU 2 », « ELU 4 ») — le numéro "
+      "de la ligne donnait deux « ELU 3 »", noms_ == ["ELU 1 · gravitaire", "ELU 3", "ELU 2", "ELU 4"], noms_)
     c("3 · les nombres de rangées et de colonnes sont bornés par la carte comme par le moteur (COMPTES_MAXI = entrees.ENTIERS) et sont des comptes entiers",
       all(A.COMPTES_MAXI.get(k) == m and k in A.COMPTES and k in CFG.entiers for k, m in E.ENTIERS.items()) and set(E.ENTIERS) == {"nr_s", "nr_i", "nr_w", "nc_w"},
       {k: A.COMPTES_MAXI.get(k) for k in E.ENTIERS})
@@ -276,6 +283,24 @@ def controles():
       all(x in tv for x in ("Non revérifiés ici", "déversement", "hors du plan", "second ordre", "fatigue")))
     c("4 · les hypothèses : l'acier des poutres et des plats, les boulons, les coefficients, le modèle prudent",
       all(x in tv for x in ("poutres f y = 235", "couvre-joint ext. f y = 235", "éclisses f y = 235", "M20 8.8", "Modèle prudent")), tv[:500])
+
+    # (24/12/2026, second audit, ECLI-03) trois combinaisons « ELU 3 », la plus chargée à la troisième ligne : ses efforts dans
+    # l'en-tête et dans la note, son taux sur SA ligne, ses boulons dans le tableau ; chaque nom écrit avec son rang
+    e = neuf(**{"v/combis/+": 1})
+    for i_, (V_, M_) in enumerate(((88, "22,88"), (15, 5), (185, 20))):
+        for k, x in (("nom", "ELU 3"), ("V", str(V_)), ("M", str(M_))):
+            A.modifier(e, ["v", "combis", i_, k], x)
+    r3 = A.resultat(e)
+    R3 = R_de(e)
+    res3, tv3 = net(r3["resultat"]), net(r3["volets"])
+    lig3 = NO.lignes_entete(R3)[2]
+    c("4 · trois combinaisons de même nom : 50 · 9 · 97 % chacune sur sa ligne, V 185 et M 20 dans la bande des vues, dans l'en-tête de la note (« la plus "
+      "chargée ») et dans le tableau des boulons d'âme (68,04 kN) ; « ELU 3 (n° 3) » les distingue, menu des efforts dessinés compris",
+      [C.pct(x.eta) for x in R3.cas] == [50, 9, 97] and [x[2] for x in A.entete_vue(CFG, u_de(e), R3)[2]] == ["185,0", "20,0"]
+      and all(f"ELU 3 (n° {i_}) {t_} % N 0 · V {v_} · M {m_} — " in res3 for i_, v_, m_, t_ in ((1, 88, "22,88", 50), (2, 15, 5, 9), (3, 185, 20, 97)))
+      and "VEd 185,0 kN" in lig3 and "ELU 3 (n° 3) — la plus chargée de 3 combinaisons" in lig3
+      and "Effort de chaque boulon d'âme sur les éclisses · ELU 3 (n° 3)" in tv3 and "<b>68,04</b>" in r3["volets"]
+      and all(f">ELU 3 (n° {i_})</option>" in r3["donnees"] for i_ in (1, 2, 3)), (res3[600:1100], lig3))
 
     # ============================================================== 5. les dessins
     vues = {v["cle"]: v for v in r["vues"]}
@@ -643,6 +668,9 @@ MUTATIONS = [
     ("continuite", "        if len(lst) == 1:\n            return \"Il faut au moins une combinaison d'efforts.\"\n", "        if False:\n            return \"\"\n",
      "la dernière combinaison retirée", "3 ·"),
     ("continuite", "        if len(lst) >= EEC.COMBIS_MAXI:\n", "        if len(lst) >= 99:\n", "une treizième combinaison acceptée", "3 ·"),
+    ("continuite", "    return {\"nom\": f\"ELU {next(n for n in range(1, len(pris) + 2) if n not in pris)}\",", "    return {\"nom\": f\"ELU {len(u['combis']) + 1}\",",
+     "une combinaison neuve au numéro de sa ligne (deux « ELU 3 »)", "3 ·"),
+    ("continuite", "    return _table_efforts(R, R.cas_de.get(\"bv_w\", R.cas_gouv))\n", "    return _table_efforts(R, 0)\n", "le tableau des boulons d'une autre combinaison", "4 ·"),
     ("continuite", "    cas = vu if 0 <= vu < len(R.cas) else None\n", "    cas = None\n", "la vue Efforts sourde à la combinaison choisie", "5 ·"),
     ("continuite", "    retouchables=RETOUCHABLES, grilles=GRILLES,", "    retouchables=frozenset(), grilles=GRILLES,", "aucune retouche proposée", "6 ·"),
     ("continuite", "    return \"prof_P\" if (b is not None and b.gov is not None) else None\n", "    return None\n", "« Profilés qui conviennent » jamais offert", "6 ·"),

@@ -28,7 +28,7 @@ from acier.assemblages import ed_saisi as ES
 from acier import resistances as RS
 from . import modele as MO
 from . import verifs as VE
-from .entrees import defaults, NUM, EXT, INT, DEUX, SEMELLES, ENTIERS, combinaisons
+from .entrees import defaults, NUM, EXT, INT, DEUX, SEMELLES, ENTIERS, combinaisons, noms_ecrits
 
 T33 = "EN 1993-1-8 Tableau 3.3"
 GAMMAS = ("g_M0", "g_M1", "g_M2", "g_M2n", "g_M3", "g_M3s")
@@ -93,7 +93,7 @@ def _groupe_ame(u, R, perso, materiau):
 # moteur les NOMME (``acier/assemblages/ed_saisi.py``), l'écran et la note écrivent cet Ed tel que saisi
 # (le joint par éclisses : l'effort tranchant |V| de la combinaison qui gouverne la vérification — âme, éclisses d'âme)
 def _v_du_cas(R, c):
-    return next((x.V for x in R.cas if x.nom == R.cas_de.get(c.key)), None)
+    return R.cas[R.cas_de[c.key]].V if c.key in R.cas_de else None
 
 
 ED_SAISIS = {k: _v_du_cas for k in ("ecg", "ecn", "avn")}
@@ -162,20 +162,20 @@ def compute(u0=None, materiau=None):
     for g in ensembles:
         VE.definir_semelle(V, g)
     VE.definir_ame(V)
-    R.cas = []
-    for c in u.combis:
-        nom, Nd, Vd, Md = c["nom"], c["N"], c["V"], c["M"]
+    R.cas, noms = [], noms_ecrits(u.combis)                         # (rangées par leur RANG : un nom peut servir deux fois)
+    for i, c in enumerate(u.combis):
+        Nd, Vd, Md = c["N"], c["V"], c["M"]
         for g in ensembles:
             for X in (("s", "i") if sym else (g.X,)):
-                VE.semelle(V, R, K, g, X, nom, Nd, Vd, Md)
-        G, N_w, M_w = VE.ame(V, R, K, w, nom, Nd, Vd, Md)
-        R.cas.append(AttrDict(nom=nom, N=Nd, V=Vd, M=Md, N_w=N_w, M_w=M_w, Mg=G["Mg"], Fz=G["Fz"], Fx=G["Fx"], Fb=G["F"],
+                VE.semelle(V, R, K, g, X, i, Nd, Vd, Md)
+        G, N_w, M_w = VE.ame(V, R, K, w, i, Nd, Vd, Md)
+        R.cas.append(AttrDict(nom=noms[i], N=Nd, V=Vd, M=Md, N_w=N_w, M_w=M_w, Mg=G["Mg"], Fz=G["Fz"], Fx=G["Fx"], Fb=G["F"],
                               F_s=MO.effort_plats("s", Nd, Md, sec["kN_w"], z, zs, zi),
                               F_i=MO.effort_plats("i", Nd, Md, sec["kN_w"], z, zs, zi),
                               tab=MO.efforts_boulons_ame(w.nr, w.nc, w.p1, w.p2, w.e, N_w, Vd, M_w)))
-    V.conclure(R, plusieurs=len(u.combis) > 1)
-    for c in R.cas:
-        c.eta, c.cle = V.par_cas.get(c.nom, (0.0, ""))
+    V.conclure(R, noms)
+    for i, c in enumerate(R.cas):
+        c.eta, c.cle = V.par_cas.get(i, (0.0, ""))
     # ---- résistance du joint en flexion simple et classement (EN 1993-1-8 §5.2.3)
     _classement(R, K)
     # ---- synthèse
@@ -183,7 +183,7 @@ def compute(u0=None, materiau=None):
     act = [c for c in R.checks if c.active]
     R.gov = max(act, key=lambda c: c.eta) if act else None
     R.eta_max = R.gov.eta if R.gov else 0
-    R.cas_gouv = next((i for i, c in enumerate(R.cas) if R.gov is not None and c.nom == R.cas_de.get(R.gov.key)), 0)
+    R.cas_gouv = R.cas_de.get(R.gov.key, 0) if R.gov is not None else 0
     R.all_ok = all(c.ok for c in act)
     R.verified = bool(R.all_ok and R.geo_ok and R.dist_ok)
     R.reserve = False

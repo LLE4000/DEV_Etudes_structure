@@ -42,7 +42,8 @@ compose les phrases et formate les nombres.
   **B** (sans glissement en service) ou **C** (sans glissement à l'ELU), avec μ et k<sub>s</sub>.
 - **Efforts** : un tableau de **combinaisons** (1 à 12), chacune avec son nom, N (traction +), V et M à l'axe du
   joint. M > 0 tend la semelle inférieure. Une note neuve en porte deux — une gravitaire et une de soulèvement — pour
-  couvrir les deux signes du moment.
+  couvrir les deux signes du moment. Le calcul les range par leur **rang**, jamais par leur nom ; une combinaison ajoutée
+  prend le premier « ELU n » libre, et deux noms égaux s'écrivent avec leur rang (« ELU 3 (n° 2) »).
 - **Options** : moment de chaque section (§3.2), fourrure, pièce exposée (Tableau 3.3), vérification en service
   (§5), coefficients partiels (γ<sub>M0</sub> = 1,00 ; γ<sub>M1</sub> = 1,10, ANB ; γ<sub>M2</sub> = 1,25 pour les
   boulons et, réglable à part, pour les sections nettes ; γ<sub>M3</sub> = 1,25 ; γ<sub>M3,ser</sub> = 1,10), règles
@@ -249,6 +250,7 @@ changent aucun taux publié.
 | Couvre-joints **intérieurs seuls** : l'effort des plats au bras h − t<sub>f</sub>, qui n'équilibre que 72 à 90 % du moment | Équilibre de la coupe à l'axe du joint, EN 1993-1-8 §2.5 : F = M/z, z = min(h − t<sub>f</sub> ; vrai bras des plats) (§3.1) ; M<sub>j,Rd</sub> au même bras | HEM 200 S355, 2 × 77 × 40, M = 144 : 98,1 % « Conforme » → 147,2 % « Non conforme » ; 2 × 77 × 25, M = 172 : 94,8 → 127,5 % ; HEB 200, M = 78 : 98,6 → 117,7 %. Prédimensionnement « Intérieur » : 2 solutions sur 13 dépassaient 100 % en vrai, plus aucune |
 | Même cause : N partagé par **moitié** entre des plats dehors d'un côté et dedans de l'autre | Équilibre des moments à l'axe : la règle du levier (§3.1). Seulement si une semelle a des plats dedans | HEM 200 S355, plat dehors de 20 en haut, 2 × 77 × 40 dedans en bas, N = 1 800 kN : 96,4 % « Vérifié » → 125,0 % |
 | **Une seule rangée** de boulons par côté et un seul plan de cisaillement : la pression diamétrale sans son plafond | Recouvrement simple, EN 1993-1-8 §3.6.1(10), éq. (3.2) : F<sub>b,Rd</sub> ≤ 1,5·f<sub>u</sub>·d·t/γ<sub>M2</sub>, une rondelle sous la tête et une sous l'écrou. Rien ne change à deux rangées ou à deux plans | HEA 200, plat 200 × 8, 2 M20 8.8, M = 31 : 91,5 % « Conforme » → 124,6 % ; IPE 300, plat de 8, 2 M20 10.9, M = 52 : 93,5 → 130,0 %. Le prédimensionnement ne propose jamais une seule rangée |
+| Deux combinaisons de **même nom** (ajouter, retirer, ajouter ; deux noms longs coupés au 40<sup>e</sup> caractère) : leurs taux et leurs efforts se mélangeaient | Rangées par leur rang (§2) | Trois « ELU 3 », V 88, 15 et 185 : la ligne V 15 disait 97,4 % (vrai : 8,9 %), l'en-tête et la note écrivaient V 15 comme « la plus chargée », le tableau des boulons 6,22 kN pour 68,04 vérifiés → chacune à sa place. Le verdict, lui, était juste |
 
 ## 12. Points ouverts
 

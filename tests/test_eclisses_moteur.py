@@ -30,6 +30,8 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
  24. UNE SEULE RANGÉE, UN SEUL PLAN (ECLI-02) : recouvrement simple, Fb,Rd ≤ 1,5·fu·d·t/γM2 (EN 1993-1-8 §3.6.1(10), (3.2)). À
      la main, HEA 200 S235, plat 200 × 8, 2 M20 8.8 par côté, M = 31 kN·m : F = 31 000/180 = 172,2 kN, 86,1 kN par boulon ;
      plat : 1,5 × 360 × 20 × 8/1,25 = 69,1 kN, soit 124,6 % (75,9 % sans le plafond) ; semelle : 86,4 kN, 99,7 %.
+ 25. DEUX COMBINAISONS DE MÊME NOM (ECLI-03) : rangées par leur RANG, jamais par leur nom — chaque ligne a le taux de sa
+     combinaison calculée seule, et l'ordre des lignes ne change ni celle qui gouverne, ni ses efforts, ni ses boulons.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -681,6 +683,32 @@ def controles_audit():
                     faux_.append((u["prof_P"], g.nr, g.plans, r["k1"] * r["ab"], r["Fb"] / unite))
     c("24 · la relation : une rangée et un plan, Fb,Rd ≤ 1,5·fu·d·t/γM2 dans la semelle comme dans le plat ; deux rangées ou deux plans, la valeur du "
       "Tableau 3.4, au-delà de 1,5 comprise — 160 joints tirés", not faux_ and min(vus_[k] for k in ("plafonné", "une rangée", "au-delà de 1,5", "ordinaire")) >= 10, (vus_, faux_[:3]))
+
+    # ============================================================== 25. deux combinaisons de même nom (ECLI-03)
+    trois = [(0.0, 88.0, 22.88), (0.0, 15.0, 5.0), (0.0, 185.0, 20.0)]
+    seules = {x: calc(combis=cas(*x)).eta_max for x in trois}
+    faux_, noms_ = [], set()
+    for ordre in itertools.permutations(trois):
+        R = calc(combis=[cas(*x, nom="ELU 3")[0] for x in ordre])
+        g_, t_ = R.cas[R.cas_gouv], R.cas[R.cas_de["bv_w"]].tab
+        noms_ |= {x.nom for x in R.cas}
+        if [round(x.eta, 12) for x in R.cas] != [round(seules[x], 12) for x in ordre] or (g_.V, g_.M) != (185.0, 20.0) \
+                or not pres(max(b["f"] for b in t_), R.ck["bv_w"].Ed) or R.ck["avn"].ed_saisi is not True or g_.nom not in R.gov.vals:
+            faux_.append((ordre, [round(100 * x.eta, 1) for x in R.cas], g_.V))
+    c("25 · trois combinaisons « ELU 3 » (V 88, 15 et 185) dans les six ordres : chaque ligne a SON taux (50,3 · 8,9 · 97,4 %), V 185 gouverne "
+      "toujours, et le tableau des boulons d'âme est le sien (68,04 kN)", not faux_ and pres(seules[trois[2]], 0.9738, 1e-4), (faux_[:2], seules))
+    c("25 · leurs noms s'écrivent avec leur rang (« ELU 3 (n° 1) »…) ; un nom seul reste tel quel ; deux noms longs coupés au 40e caractère "
+      "se distinguent aussi", noms_ == {f"ELU 3 (n° {i_})" for i_ in (1, 2, 3)} and calc(combis=cas(nom="A") + cas(nom="B")).cas[1].nom == "B"
+      and len({x.nom for x in calc(combis=cas(nom="ELU 6.10b vent dominant sud-ouest, neige " + "a" * 9) + cas(nom="ELU 6.10b vent dominant sud-ouest, neige " + "b" * 9)).cas}) == 2,
+      noms_)
+    rng, faux_ = random.Random(25), []
+    for _ in range(40):
+        ec = [(rng.choice([0, 1]) * rng.uniform(-200, 200), rng.uniform(-90, 90), rng.uniform(-60, 60)) for _i in range(3)]
+        u, R = joint_admis(rng, cat=rng.choice("ABC"), combis=[cas(*x, nom="ELU")[0] for x in ec])
+        for x, l_ in zip(ec, R.cas):
+            if not pres(l_.eta, M.compute(dict(u, combis=cas(*x))).eta_max, 1e-12):
+                faux_.append((u["prof_P"], x, l_.eta))
+    c("25 · la relation : sur 40 joints tirés, le taux d'une combinaison ne dépend pas des autres, même toutes de même nom", not faux_, faux_[:2])
     return out
 
 
@@ -766,6 +794,10 @@ MUTATIONS_AUDIT = [
     ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return dv(zs if X == \"s\" else zi, zs + zi)\n", "la règle du levier à l'envers", "23 ·"),
     ("pieces", "    k = mn(k1 * ab, K_UNE_RANGEE) if une_rangee(nr, plans) else k1 * ab\n", "    k = k1 * ab\n", "le plafond d'une seule rangée oublié", "24 ·"),
     ("pieces", "    return nr == 1 and plans == 1\n", "    return nr == 1\n", "le plafond appliqué aussi à deux plans de cisaillement", "24 ·"),
+    ("moteur", "    for i, c in enumerate(u.combis):\n", "    for i, c in (([x[\"nom\"] for x in u.combis].index(y[\"nom\"]), y) for y in u.combis):\n",
+     "les combinaisons rangées par leur nom", "25 ·"),
+    ("entrees", "    return [nom if lus.count(nom) == 1 else f\"{nom} (n° {i + 1})\" for i, nom in enumerate(lus)]\n", "    return lus\n",
+     "deux combinaisons écrites sous le même nom", "25 ·"),
 ]
 
 

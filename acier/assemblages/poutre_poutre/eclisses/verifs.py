@@ -51,8 +51,9 @@ class Registre:
         self.defs.append(dict(key=key, grp=grp, label=label, unit=unit, ref=ref, nat=nat, formula=formula, ess=ess))
 
     def proposer(self, key, Ed, Rd, cas, lignes, ou="", valide=True):
-        """``lignes`` : une fonction sans argument qui rend les lignes de substitutions (appelée pour la seule
-        proposition gardée) ; ``ou`` : la pièce concernée quand la vérification en couvre deux (« semelle inférieure »).
+        """``cas`` : le RANG de la combinaison (deux combinaisons peuvent porter le même nom) ; ``lignes`` : une fonction
+        sans argument qui rend les lignes de substitutions (appelée pour la seule proposition gardée) ; ``ou`` : la pièce
+        concernée quand la vérification en couvre deux (« semelle inférieure »).
 
         ``valide`` faux : la pièce n'a PAS de résistance dans cette géométrie (section nette négative, pince négative :
         des rangées hors du plat) — la vérification est refusée, résistance nulle. Sans cela, une résistance négative
@@ -67,13 +68,14 @@ class Registre:
         if cas not in self.par_cas or eta > self.par_cas[cas][0]:
             self.par_cas[cas] = (eta, key)
 
-    def conclure(self, R, plusieurs):
-        """Pose sur ``R`` les vérifications (``checks``, ``ck``) et leurs substitutions (``subs``)."""
+    def conclure(self, R, noms):
+        """Pose sur ``R`` les vérifications (``checks``, ``ck``), leurs substitutions (``subs``) et le rang de la combinaison
+        qui gouverne chacune (``cas_de``) ; ``noms`` : les noms écrits des combinaisons, par rang."""
         for d in self.defs:
             p = self.pire.get(d["key"])
             contexte = ""
             if p is not None:
-                contexte = " · ".join(x for x in ((p["cas"] if plusieurs else ""), p["ou"]) if x)
+                contexte = " · ".join(x for x in ((noms[p["cas"]] if len(noms) > 1 else ""), p["ou"]) if x)
             c = Verification(key=d["key"], grp=d["grp"], label=d["label"], Ed=p["Ed"] if p else 0.0, Rd=p["Rd"] if p else 0.0,
                              unit=d["unit"], ref=d["ref"], nat=d["nat"], active=p is not None, formula=d["formula"],
                              vals=contexte, ess=bool(d["ess"]))
