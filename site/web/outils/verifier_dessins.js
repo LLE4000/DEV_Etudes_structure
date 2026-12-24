@@ -11,11 +11,11 @@
 //
 // LES ÉTATS joués : ceux de tests/etats_dessins_ecran.py — les cas de référence dont le dessin diffère, et des cas CONSTRUITS
 // (noms longs, douze montants, huit sondages, cotes très petites, très grandes, négatives) —, semés dans la mémoire du navigateur
-// et calculés par le vrai moteur (Pyodide). À chaque état : ses vues qu'aucun autre n'a montrées, puis les dessins qui sont ailleurs — un croquis dans
-// un cadre de la note, une fenêtre de calcul (Générateur SAF) ; aux premier et dernier états, la toile en PLEIN ÉCRAN (le dessin y
-// tient entier : un texte ne s'y juge pas à sa taille, on y zoome). La police : Inter, celle du site ; puis une police de SECOURS
-// plus large (DejaVu Sans), au PC et au téléphone, sur les cas construits (les plus serrés) : là, un texte ne touche pas son voisin
-// et ne sort pas non plus.
+// et calculés par le vrai moteur (Pyodide). À chaque état : ses vues qu'aucun autre n'a montrées, puis les dessins qui sont ailleurs
+// — un croquis dans un cadre de la note, une fenêtre de calcul (Générateur SAF). Aux premier et dernier états, la toile aussi en PLEIN
+// ÉCRAN et dans une FENÊTRE ÉTROITE du PC : le dessin y tient entier ; un texte ne s'y juge pas à sa taille, on y zoome. La police :
+// Inter, celle du site ; puis une police de SECOURS plus large (DejaVu Sans), au PC et au téléphone, sur les cas construits (les plus
+// serrés) : là, un texte ne touche pas son voisin et ne sort pas non plus.
 //
 // LE JUGE FAIT SES PREUVES à chaque module, sur sa première vue : un texte cloné et décalé de 0,3 em, un fond peint après un texte,
 // une tache de sa couleur sous un texte, un texte poussé hors du dessin, un texte de 6 px — les cinq fautes doivent être VUES, ou le
@@ -31,6 +31,8 @@ const FORMATS = {
   tablette: { dit: 'tablette', viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, hasTouch: true },
   telephone: { dit: 'téléphone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
 };
+// au PC, une fenêtre étroite : la toile y est serrée et ne défile pas (api_web/dessin_formats.py, SERREES)
+const FENETRE_ETROITE = { width: 1240, height: 800 };
 // les formats où l'on rejoue avec la police de secours (la plus large qu'un poste ait à la place d'Inter)
 const SECOURS = { police: 'DejaVu Sans', formats: ['pc', 'telephone'] };
 const BIBLIOTHEQUES = ['bibliotheque-beton', 'bibliotheque-acier', 'bibliotheque-autres'];
@@ -137,17 +139,17 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
   for (const x of etats) {
     const fautes = [], sien = {}, vues_ = new Set();
     let n = { vues: 0, textes: 0 }, panne = '';
-    // juger ce qui est sous ``racine`` ; ``plein`` : en plein écran, la taille des textes n'est pas jugée
-    const juger = async (racine, v, plein = false) => {
+    // juger ce qui est sous ``racine`` ; ``ou`` : la toile en plein écran, ou une fenêtre étroite (la taille des textes n'y est pas jugée)
+    const juger = async (racine, v, ou = '') => {
       const res = await JD.jugerPage(pg, juge, { racine,
-        garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${x.id}_${v || 'vue'}_${format}${plein ? '_plein' : ''}${police ? '_secours' : ''}.png`), Buffer.from(png, 'base64')) });
-      if (plein) for (const r of res) r.fautes = r.fautes.filter((f) => f.motif !== 'petit');
+        garder: async (sc, png) => fs.writeFileSync(path.join(OUT, `dessin_${x.id}_${v || 'vue'}_${format}${ou && `_${ou.replace(/\W+/g, '_')}`}${police ? '_secours' : ''}.png`), Buffer.from(png, 'base64')) });
+      if (ou) for (const r of res) r.fautes = r.fautes.filter((f) => f.motif !== 'petit');
       ajouter(compte, `${module}|${format}${police ? '|secours' : ''}`, res);
       ajouter(sien, 'x', res);
       n.vues += res.length; n.textes += res.reduce((s, r) => s + r.textes, 0);
       if (res.length) vues_.add(v);
       const f = direFautes(res, !!police);
-      if (f.length) fautes.push(`${v || 'vue'}${plein ? ' (plein écran)' : ''} : ${f.slice(0, 6).join(' ; ')}${f.length > 6 ? ` … (${f.length})` : ''}`);
+      if (f.length) fautes.push(`${v || 'vue'}${ou && ` (${ou})`} : ${f.slice(0, 6).join(' ; ')}${f.length > 6 ? ` … (${f.length})` : ''}`);
       return res;
     };
     try {
@@ -167,11 +169,17 @@ async function jouerModule({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePr
         const res = await juger('#stage', v);
         if (premier && !police && res.some((r) => r.textes > 2)) { premier = false; await preuvesDuJuge({ pg, juge, racine: '#stage', verif, dit }); }
       }
-      if (!police && (x === etats[0] || x === etats[etats.length - 1]) && await pg.$('[data-plein]')) {
+      if (!police && (x === etats[0] || x === etats[etats.length - 1])) {
         const plein = (on) => pg.evaluate((on) => { const z = document.querySelector('[data-plein]'); if ((z.getAttribute('aria-pressed') === 'true') !== on) z.click(); }, on);
-        await plein(true);
-        for (const v of vues.length ? x.vues : ['']) { await ouvrirVue(v); await juger('#stage', v, true); }
-        await plein(false);
+        const revoir = async (ou) => { for (const v of vues.length ? x.vues : ['']) { await ouvrirVue(v); await juger('#stage', v, ou); } };
+        if (await pg.$('[data-plein]')) { await plein(true); await revoir('plein écran'); await plein(false); }
+        if (format === 'pc') {
+          await pg.setViewportSize(FENETRE_ETROITE);
+          await pg.waitForTimeout(400);
+          await pg.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 120000 });
+          await revoir('fenêtre étroite');
+          await pg.setViewportSize(F.viewport);
+        }
       }
       for (const lieu of await ailleurs(pg)) {
         if (!await montrer(pg, lieu)) { fautes.push(`« ${lieu.id} » ne s'ouvre pas`); continue; }

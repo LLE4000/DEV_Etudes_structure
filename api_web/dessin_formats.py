@@ -36,21 +36,28 @@ ETROITES = ((358.0, 1e9),)
 # une fenêtre de calcul (les diagrammes du Générateur SAF) : 640 px au plus (css/modules/saf.css), 326 px au téléphone
 FENETRE, FENETRE_ETROITE = ((640.0, 1e9),), ((326.0, 1e9),)
 SEUIL = 480              # (px) une feuille plus étroite montre la composition étroite (un téléphone tenu debout : 340 à 420 px)
+# un petit portable (1 280 × 800), une petite tablette couchée (1 024 × 768) : la toile y est serrée des deux côtés, et ne défile pas
+SERREES = ((488.0, 549.0), (540.0, 494.0))
+SERREE = 565             # (px) une feuille plus étroite, ailleurs qu'au téléphone, est serrée
 
 _TAILLES = re.compile(r'<text\b[^>]*?\sfont-size="([\d.]+)"')
 _CADRE = re.compile(r'<svg\b[^>]*?\sviewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"')
 _OUVRE = re.compile(r"^\s*<svg\b[^>]*>", re.S)
 _CLASSE, _DONNEES = re.compile(r'\sclass="([^"]+)"'), re.compile(r'\s(data-[\w-]+)="([^"]*)"')
 
-# la feuille de style du dessin, écrite avec lui : la composition large par défaut ; l'étroite quand la feuille (le conteneur
-# « feuille » de css/site.css) est plus étroite que ``SEUIL``, à la hauteur que demande sa largeur (la page défile) — sauf en
-# plein écran, où le dessin tient dans l'écran
-STYLE = (".dx{display:block;aspect-ratio:var(--dx-l)}.dx>svg{width:100%;height:100%}.dx>.dx-e{display:none}"
-         ".dx>.dx-m{display:none}@media screen and (min-width:701px) and (max-width:1199px) and (orientation:portrait)"      # (la mise
-         "{.dx3{aspect-ratio:var(--dx-m)}.dx3>.dx-l{display:none}.dx3>.dx-m{display:inline}}"     # en page de la tablette debout :
-                                                                            # css/site.css, .bench)
-         f"@container feuille (max-width:{SEUIL}px){{.dx{{aspect-ratio:var(--dx-e)}}.dx>.dx-l,.dx>.dx-m{{display:none}}.dx>.dx-e{{display:inline}}"
-         ".sheet .draw>svg.dx{height:auto!important;max-height:none}.bench.plein .sheet .draw>svg.dx{height:100%!important;max-height:100%}}")
+# la feuille de style du dessin, écrite avec lui (la mise en page : css/site.css, .bench ; la feuille est le conteneur « feuille ») :
+# - la composition large par défaut ; la moyenne, s'il y en a une, à la tablette tenue debout ;
+# - au téléphone, l'étroite dès que la feuille est plus étroite que ``SEUIL``, à la hauteur que demande sa largeur (la page défile) —
+#   sauf en plein écran, où le dessin tient dans l'écran ;
+# - ailleurs, une feuille SERRÉE montre l'étroite, entière, si ses textes y sont plus grands (``dxp``, posé par ``deux``)
+STYLE = (".dx{display:block;aspect-ratio:var(--dx-l)}.dx>svg{width:100%;height:100%}.dx>.dx-e,.dx>.dx-m{display:none}"
+         "@media screen and (min-width:701px) and (max-width:1199px) and (orientation:portrait)"
+         "{.dx3{aspect-ratio:var(--dx-m)}.dx3>.dx-l{display:none}.dx3>.dx-m{display:inline}}"
+         f"@media screen and (max-width:700px){{@container feuille (max-width:{SEUIL}px)"
+         "{.dx{aspect-ratio:var(--dx-e)}.dx>.dx-l,.dx>.dx-m{display:none}.dx>.dx-e{display:inline}"
+         ".sheet .draw>svg.dx{height:auto!important;max-height:none}.bench.plein .sheet .draw>svg.dx{height:100%!important;max-height:100%}}}"
+         f"@media screen and (min-width:701px){{@container feuille (max-width:{SERREE}px)"
+         "{.dxp{aspect-ratio:var(--dx-e)}.dxp>.dx-l,.dxp>.dx-m{display:none}.dxp>.dx-e{display:inline}}}")
 
 
 def cadre(svg: str) -> Tuple[float, float]:
@@ -112,7 +119,8 @@ def deux(ident: str, titre: str, large: str, etroit: str, classe: str = "", attr
     les porte toutes. ``classe`` et ``attributs`` : ce que la page attend du dessin lui-même (une classe, un ``data-…``)."""
     (l, rl), (e, re_) = _dedans(large, "dx-l"), _dedans(etroit, "dx-e")
     m, rm = _dedans(moyen, "dx-m") if moyen else ("", 0.0)
-    classe = " ".join(x for x in ("dx", "dx3" if m else "", classe) if x)
+    serree = taille(large, SERREES) < min(PETIT, taille(etroit, SERREES))
+    classe = " ".join(x for x in ("dx", "dx3" if m else "", "dxp" if serree else "", classe) if x)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" id="{escape(ident)}" class="{classe}" width="100%" role="img" '
             f'aria-label="{escape(titre)}" style="--dx-l:{rl:.4f}{f";--dx-m:{rm:.4f}" if m else ""};--dx-e:{re_:.4f}"{attributs}><style>{STYLE}</style>{l}{m}{e}</svg>')
 

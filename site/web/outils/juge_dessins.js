@@ -169,17 +169,30 @@ const STYLES = {
   O: (k, s) => `${STYLES.S(k, s)} [data-jd-s="${s}"], [data-jd-s="${s}"] svg, svg[data-jd-s="${s}"], *:has([data-jd-s="${s}"]) { overflow: visible !important; }`,
 };
 
+// La photo se demande au navigateur lui-même (« Page.captureScreenshot », encodage rapide, fond transparent) : celle de Playwright
+// refait à chaque fois la mise en place de la page, et une vue en demande six à huit (mesuré le 24/12/2026 : 2,0 s par vue → 0,8 s).
+const SESSIONS = new WeakMap();
+async function session(pg) {
+  if (!SESSIONS.has(pg)) {
+    const c = await pg.context().newCDPSession(pg);
+    await c.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+    SESSIONS.set(pg, c);
+  }
+  return SESSIONS.get(pg);
+}
 // ``repere`` : [id, x, y] un texte et sa place quand la fenêtre a été choisie — une page qui a bougé depuis (une fiche dont la
 // hauteur change pendant qu'elle défile) est photographiée où elle est : les photos d'un tour se superposent au pixel
 async function photo(pg, clip, style, repere) {
-  const [dx, dy] = await pg.evaluate(([css, [id, x, y]]) => {
+  const [x, y] = await pg.evaluate(([css, [id, x, y]]) => {
     let st = document.getElementById('jd-style');
     if (!st) { st = document.createElement('style'); st.id = 'jd-style'; document.head.appendChild(st); }
     st.textContent = `*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; } ${css}`;
-    const t = document.querySelector(`[data-jd="${id}"]`), m = t && t.getScreenCTM();
-    return m ? [m.e - x, m.f - y] : [0, 0];
+    const t = document.querySelector(`[data-jd="${id}"]`), m = t && t.getScreenCTM(), v = window.visualViewport;
+    return [v.pageLeft + (m ? m.e - x : 0), v.pageTop + (m ? m.f - y : 0)];
   }, [style, repere]);
-  return (await pg.screenshot({ clip: { ...clip, x: clip.x + dx, y: clip.y + dy }, omitBackground: true, animations: 'allow', caret: 'initial' })).toString('base64');
+  const { data } = await (await session(pg)).send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, captureBeyondViewport: false,
+    clip: { ...clip, x: clip.x + x, y: clip.y + y, scale: 1 } });
+  return data;
 }
 const rendre = (pg) => pg.evaluate(() => { const st = document.getElementById('jd-style'); if (st) st.remove(); });
 
@@ -270,10 +283,21 @@ async function compter({ photos, clip, dpr, textes, paires, COTE, DESSUS, CONTRA
 
 // ------------------------------------------------------------------------------------------ juger la page
 // les fautes de chaque scène visible : [{ vue, textes (compte), fautes: [{ motif, t, … }] }]. ``juge`` : une page vide du même
-// navigateur (elle décode les photos). ``garder(nom, png)`` : reçoit la photo de chaque scène fautive.
-async function jugerPage(pg, juge, { racine = '', garder = null, details = false } = {}) {
+// navigateur (elle décode les photos). ``garder(nom, png)`` : reçoit la photo de chaque scène fautive. Un écran qui se redessine
+// pendant qu'on le lit (une soudure, dont le dessin est refait à la taille de sa toile) est relu depuis le début.
+async function jugerPage(pg, juge, options = {}) {
+  for (let essai = 0; ; essai++) {
+    const { out, repere, photos } = await lire(pg, juge, options);
+    if (essai < 5 && !await pg.evaluate((n) => document.querySelectorAll('[data-jd]').length === n, repere)) { await pg.waitForTimeout(300); continue; }
+    if (options.garder) for (const [sc, png] of photos) await options.garder(sc, png);
+    return out;
+  }
+}
+async function lire(pg, juge, { racine = '', details = false } = {}) {
   await rendre(pg);
-  const scenes = await pg.evaluate(relever, { racine, voisin: VOISIN });
+  const scenes = await pg.evaluate(relever, { racine, voisin: VOISIN }), photos_ = [];
+  // (tous les textes relevés, encore là : le compte qu'on doit retrouver à la fin)
+  const la = await pg.evaluate(() => document.querySelectorAll('[data-jd]').length), repere = la < scenes.reduce((s, x) => s + x.textes.length, 0) ? -1 : la;
   const dpr = await pg.evaluate(() => devicePixelRatio);
   const out = [];
   for (const sc of scenes) {
@@ -338,11 +362,11 @@ async function jugerPage(pg, juge, { racine = '', garder = null, details = false
       }
     }
     for (const i of reste) fautes.push({ motif: 'non lu', t: par.get(i).t });
-    if (garder && fautes.length && photoScene) await garder(sc, photoScene);
+    if (fautes.length && photoScene) photos_.push([sc, photoScene]);
     out.push({ vue: sc.vue, textes: sc.textes.length, fautes, ...(details ? { mesures: sc.textes.map((x) => ({ t: x.t, em: x.em, ...(mesures.get(x.id) || {}) })) } : {}) });
   }
   await rendre(pg);
-  return out;
+  return { out, repere, photos: photos_ };
 }
 
 // une ligne lisible d'une faute

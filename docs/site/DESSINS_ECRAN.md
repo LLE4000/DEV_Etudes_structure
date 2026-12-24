@@ -7,7 +7,7 @@ Lot DH, étape 5 (part E2b, 23/12/2026). Ce document dit la règle d'un dessin S
 
 ## 1. La règle
 
-Sur chaque vue, aux trois formats, aucun texte de dessin :
+Sur chaque vue de la toile, dans chaque fenêtre de calcul et chaque bibliothèque, aux trois formats, aucun texte de dessin :
 
 | faute | ce qu'elle veut dire |
 |---|---|
@@ -32,15 +32,22 @@ les mêmes cotes (`api_web/dessin_formats.py`) :
 | `.dx-l` large | PC 1 440 × 900 ; tablette couchée 1 180 × 820 | 648 × 675 ; 696 × 563 |
 | `.dx-m` moyenne | tablette debout 820 × 1 180 | 718 × 420 |
 | `.dx-e` étroite | téléphone 390 × 844 | 358 × libre (la page défile) |
+| `.dx-e`, entière dans la feuille (`dxp`) | petit portable 1 280 × 800 ; petite tablette couchée 1 024 × 768 | 488 × 549 ; 540 × 494 |
 
 - Les trois tiennent dans UN `<svg class="dx">` ; la feuille choisit (`@container feuille`, 480 px), le plein écran aussi. Rien ne
   change dans la page : un clic, une cote, un survol, le zoom et la molette agissent sur celle qui se voit.
+- Hors du téléphone, une feuille SERRÉE (moins de 565 px) ne défile pas : elle montre l'étroite, entière, quand la large n'y tient pas
+  9 px et que l'étroite s'y lit mieux (`dessin_formats.deux`, `SERREES`).
 - `composer(ident, titre, dessiner)` cherche, pour chaque place, le plus petit agrandissement des textes qui les met à 9 px. Le dessin
   se construit AUTOUR de cette taille (marges, étages de cotes, étiquettes) ; un dessin où tout se lit déjà reste seul.
 - Les identifiants (motifs, dégradés, `url(#…)`) sont ceux de chaque composition.
 - Un dessin partagé avec une note (cornière, assemblages, garde-corps, plancher, Générateur SAF) garde son dessin de note : seule la
   taille de ses textes change à l'écran (`api_web/dessin_kit.py`, `api_web/dessin_plancher.py`, `api_web/saf.py`).
 - La VIGNETTE d'une note (l'accueil) est la composition du PC, seule (`js/toile.js`, `vignetteDe`).
+- Le PLEIN ÉCRAN montre le dessin ENTIER : un dessin plus haut que le téléphone y rétrécit, et on y zoome (pincer, la molette) ; ses
+  textes n'y sont pas jugés à leur taille, tout le reste l'est.
+- Un diagramme dans une FENÊTRE de calcul (Générateur SAF, la couverture des bandes) a deux compositions, choisies par la largeur de la
+  fenêtre (`css/modules/saf.css`) ; sa légende est du texte de la page.
 
 ## 3. Où se posent les textes
 
@@ -73,9 +80,10 @@ Ce qui a été décidé, dessin par dessin :
 - **Au navigateur** : `node site/web/verifier_site.js <adresse> <dossier> dessins:<clé>` (un module ou une bibliothèque ; sans clé,
   tout). Chaque état de `tests/etats_dessins_ecran.py` — les cas de référence dont les dessins diffèrent, et des cas CONSTRUITS :
   noms longs, douze montants, huit éléments, cotes très petites, très grandes, négatives — est semé dans la mémoire du navigateur et
-  ouvert au PC, à la tablette, au téléphone, avec Inter et avec une police de secours (DejaVu Sans). Chaque module joue d'abord les
-  TÉMOINS du juge : un texte cloné et décalé de 0,3 em, un fond peint après un texte, un texte rapetissé, un texte poussé dehors —
-  chacun doit rougir.
+  ouvert au PC, à la tablette, au téléphone, avec Inter ; les cas construits aussi avec une police de secours (DejaVu Sans), au PC et au
+  téléphone. Sont jugés : les vues qu'aucun autre état n'a montrées trait pour trait, les dessins des cadres et des fenêtres, et, au
+  premier et au dernier état, le plein écran et une fenêtre de PC étroite (1 240 × 800). Chaque module joue d'abord les TÉMOINS du juge : un texte cloné et décalé de 0,3 em, un fond peint
+  après un texte, une tache de sa couleur dessous, un texte rapetissé, un texte poussé dehors — chacun doit rougir.
 - **Sans navigateur** : `tests/test_dessins_ecran.py` — la taille de chaque texte de chaque composition, les mêmes pièces d'une
   composition à l'autre, les copies nommées (seuils, encarts, corps), les cas qui ont coûté, et les mutations.
 
@@ -83,6 +91,6 @@ Un cas construit nouveau s'ajoute à `DURS` ; une saisie que le moteur refuse fa
 
 ## 5. Limites connues
 
-- **PC étroit (1 280 × 800)** : la toile y fait 488 × 549 px, et la composition large y descend à 7,7 px. Le bouton « plein écran » et le
-  zoom la rendent entière ; une quatrième composition coûterait un tiers de réponse en plus.
+- **Petit portable (1 280 × 800), petite tablette couchée (1 024 × 768)** : quelques dessins y restent sous 9 px (tableau du § 2). Le
+  plein écran et le zoom les rendent entiers ; une quatrième composition coûterait un tiers de réponse en plus.
 - Une vue qui est un TABLEAU (coupe de bibliothèque, « Catalogue » du plancher) n'est pas un dessin : ses textes suivent la page.

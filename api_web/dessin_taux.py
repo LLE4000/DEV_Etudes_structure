@@ -613,7 +613,7 @@ def coupe(ident: str, res: Dict) -> str:
 
     def large(nom: str, places) -> str:
         return DF.assez_grand(lambda k: max((_svg(_coupes(res, f"bet-{ident}-{nom}", False, k, c)) for c in range(1, n + 1)),
-                                            key=lambda s: DF.taille(s, places)), places, k_max=3.0)
+                                            key=lambda s: DF.taille(s, places)), places, k_max=4.0)
     return DF.deux(ident, "Coupes de la poutre : béton, étriers, barres repérées", large("l", DF.PC),
                    DF.assez_grand(lambda k: _svg(_coupes(res, f"bet-{ident}-e", True, k)), DF.ETROITES, k_max=3.0), moyen=large("m", DF.DEBOUT))
 

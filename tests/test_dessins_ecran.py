@@ -24,6 +24,7 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [RACINE, os.path.join(RACINE, "tests")]
@@ -100,8 +101,14 @@ def copies(juge=JUGE, soud=SOUD, autres=AUTRES, style=DF.STYLE):
             ko.append(f"{nom} : juge de l'écran {constante(juge, nom)}, juge des notes {getattr(JN, nom)}")
     if constante(juge, "PETIT") != DF.PETIT or SCH.PX_TEXTE != DF.PETIT:
         ko.append(f"PETIT : juge {constante(juge, 'PETIT')}, dessin_formats {DF.PETIT}, soudures/schemas {SCH.PX_TEXTE}")
-    if f"@container feuille (max-width:{DF.SEUIL}px)" not in style:
-        ko.append(f"SEUIL {DF.SEUIL} absent de la feuille de style du dessin")
+    for nom in ("SEUIL", "SERREE"):
+        if f"@container feuille (max-width:{getattr(DF, nom)}px)" not in style:
+            ko.append(f"{nom} {getattr(DF, nom)} absent de la feuille de style du dessin")
+    for media, fichier, sien in (("(max-width: 700px)", "charte.css", "(max-width:700px)"),
+                                 ("(min-width: 701px) and (max-width: 1199px) and (orientation: landscape)", "site.css",
+                                  "(min-width:701px) and (max-width:1199px) and (orientation:portrait)")):
+        if f"@media {media} {{" not in lire("site", "web", "css", fichier) or f"@media screen and {sien}{{" not in style:
+            ko.append(f"la mise en page « {media} » ({fichier}) et celle du dessin « {sien} » ne se tiennent plus")
     lus = encarts_du_css(soud)
     for nom, d in SD.ENCARTS.items():
         for etroit, (l, h, droite, haut) in d.items():
@@ -132,8 +139,63 @@ def compositions(svg):
     return [(places[n], m) for n, m in c.items()]
 
 
+def serrees(svgs):
+    """Sur une toile serrée (petit portable, petite tablette couchée), la composition que la page montre est celle dont les textes sont
+    les plus grands, dès que la large n'y tient pas 9 px : [(px, ce qu'on montrerait autrement)] des dessins où ce n'est pas vrai."""
+    ko = []
+    for n, s in svgs:
+        c = CD.compositions(s)
+        if "e" not in c:
+            continue
+        l, e = (DF.taille(c[x], DF.SERREES) for x in "le")
+        montree = "e" if re.match(r'\s*<svg\b[^>]*\sclass="[^"]*\bdxp\b', s) else "l"
+        if montree != ("e" if l < min(DF.PETIT, e) else "l"):
+            ko.append(f"{n} : large {l:.1f} px, étroite {e:.1f} px, montre « {montree} »")
+    return ko
+
+
+class _Lecteur(HTMLParser):
+    """Un dessin se lit comme la page le lit : du HTML (« & » seul, « data-sd-g » sans valeur) ; ses balises doivent se fermer."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.racine, self.pile = None, []
+
+    def handle_starttag(self, balise, attributs):
+        if self.racine is not None and not self.pile:
+            raise ValueError(f"<{balise}> après la fin du dessin")
+        e = ET.Element(balise, {k: v or "" for k, v in attributs})
+        if self.pile:
+            self.pile[-1].append(e)
+        else:
+            self.racine = e
+        self.pile.append(e)
+
+    def handle_startendtag(self, balise, attributs):
+        self.handle_starttag(balise, attributs)
+        self.pile.pop()
+
+    def handle_endtag(self, balise):
+        if not self.pile or self.pile[-1].tag != balise:
+            raise ValueError(f"</{balise}> ne ferme pas <{self.pile[-1].tag if self.pile else '?'}>")
+        self.pile.pop()
+
+    def handle_data(self, texte):
+        if self.pile:
+            e = self.pile[-1]
+            if len(e):
+                e[-1].tail = (e[-1].tail or "") + texte
+            else:
+                e.text = (e.text or "") + texte
+
+
 def _arbre(svg):
-    return ET.fromstring(re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", svg))
+    x = _Lecteur()
+    x.feed(svg)
+    x.close()
+    if x.racine is None or x.pile:
+        raise ValueError(f"dessin sans fin : <{x.pile[-1].tag if x.pile else '?'}> reste ouvert")
+    return x.racine
 
 
 def tailles(svg, places=None):
@@ -207,6 +269,34 @@ def vignettes(svgs):
     return json.loads(r.stdout)
 
 
+# les soudures : le moteur dessine pour la toile que la page lui envoie ; les encarts posés dessus ont leur taille dans la page
+TOILES = {"PC": (900.0, 640.0), "tablette": (780.0, 700.0), "téléphone": (390.0, 560.0)}
+
+
+def freres(fragment):
+    """Les <svg> d'une vue, côte à côte : le dessin, puis ses encarts."""
+    out, i = [], fragment.find("<svg")
+    while i >= 0:
+        out.append(CD.ferme(fragment[i:]))
+        i = fragment.find("<svg", i + len(out[-1]))
+    return out
+
+
+def sur_leur_toile(ident, etat):
+    """[(nom, le <svg>, ses places)] des dessins d'une soudure, au PC, à la tablette et au téléphone."""
+    out = []
+    for nom, (w, h) in TOILES.items():
+        tel = w < SD.TELEPHONE
+        e = dict(json.loads(json.dumps(etat)), toile={"largeur": w, "hauteur": h})
+        rep = json.loads(ETATS.CE.traiter(json.dumps({"module": "soudures", "action": "calculer", "etat": e})))
+        for v in rep["vues"]:
+            for svg in freres(v["svg"]):
+                encart = re.match(r'<svg\b[^>]*\sdata-sd-encart="(\w+)"', svg)
+                place = SD.ENCARTS[encart.group(1)][tel][:2] if encart else (w, h - (SD.BARRE if tel else 0))
+                out.append((f"{ident} {v['cle']} ({nom})", svg, {"l": (place,)}))
+    return out
+
+
 def main(modules):
     print("— 1. les copies nommées")
     chk("les seuils des deux juges, la taille mini, le seuil du téléphone, les encarts, la barre, la réserve et le corps se tiennent", not copies(), copies())
@@ -216,9 +306,11 @@ def main(modules):
     attendent |= set() if DP.COMPOSE else {"plancher"}
     etats, refus = ETATS.etats(modules or None)
     chk("chaque cas construit est accepté par le moteur", not refus, refus[:6])
-    svgs, ailleurs = {}, {}
+    svgs, ailleurs, toiles = {}, {}, []
     for cle, liste in etats.items():
         for x in liste:
+            if cle == "soudures":
+                toiles += sur_leur_toile(x["id"], x["etat"])
             rep = json.loads(ETATS.CE.traiter(json.dumps({"module": cle, "action": "calculer", "etat": x["etat"]})))
             for v in rep["vues"]:
                 if re.match(r"\s*<svg", v.get("svg") or ""):
@@ -226,7 +318,8 @@ def main(modules):
             for ou, svg, places in hors_toile(rep):
                 ailleurs.setdefault(cle, {}).setdefault(svg, (f"{x['id']} {ou}", places))
     for cle, l in svgs.items():
-        faux = [f"{n} : « {t} » {px} px" for n, s in l for px, t in petits(s)[:2]]
+        faux = [f"{n} : « {t} » {px} px" for n, s, places in (toiles if cle == "soudures" else [(n, s, None) for n, s in l])
+                for px, t in petits(s, places=places)[:2]]
         if cle in attendent:
             print(f"..   {cle} : {len(l)} dessins, {len(faux)} textes sous 9 px — la composition attend la part E2 (acier/etiquettes.py, plancher/charges/dessin.py)")
         else:
@@ -245,13 +338,20 @@ def main(modules):
     mal = []
     for s, v in zip(tous, vus):
         try:
-            _arbre(v)
-        except ET.ParseError as e:
+            for morceau in freres(v):
+                _arbre(morceau)
+        except ValueError as e:
             mal.append(f"{e} : {v[:90]}")
             continue
         if "dx-e" in v or "dx-m" in v or (s != v and len(v) >= len(s)):
             mal.append(v[:120])
     chk(f"la vignette d'une note garde une seule composition, un dessin entier ({len(tous)} dessins)", not mal, mal[:4])
+    fixes = [x for cle, l in svgs.items() if cle != "soudures" for x in l]
+    mal = serrees(fixes)
+    chk("sur une toile serrée (1 280 × 800, 1 024 × 768), la page montre la composition la plus lisible", not mal, mal[:6])
+    portables = sorted((max(DF.taille(c, DF.SERREES) for c in (d["l"], d.get("e", d["l"]))), n) for n, s in fixes for d in [CD.compositions(s)]) or [(9.0, "—")]
+    print(f"..   toile serrée : plus petit texte {portables[0][0]:.1f} px ({portables[0][1]}) ; {sum(p < DF.PETIT - 0.05 for p, _n in portables)} dessins sur "
+          f"{len(portables)} sous 9 px")
 
     if modules:
         return
