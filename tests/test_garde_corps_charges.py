@@ -635,6 +635,12 @@ chk("mode P, travées 3 × 1 000 puis 2 × 950 mm (ou 2 × 980, qui gouvernent) 
 r8c = calcul(saisir(("charges/cumul", True), ("charges/Q", "1")))
 t8c = {s.nom: FO.rendre(s) for s in FO.lisse(r8c)["subs"]}
 chk("q_h, Q et q_v cumulées : le cisaillement qui gouverne s'écrit (V_h, τ), avec son taux (avant : η_τ sans V ni τ)", "V_h" in t8c and "τ" in t8c and "A_v,y" in t8c["τ"], list(t8c))
+pages8 = {}
+for nom, pas in {"au mur": [("type", "murale")], "lisses": [("type", "lisses")], "latérale": [("type", "main_courante"), ("fixation/type", "laterale")]}.items():
+    e = saisir(*pas, ("charges/cumul", True), ("methode/mode", "eurocode"))
+    pages8[nom] = len(pymupdf.open(stream=NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "GC", "indice": "A", "date": "24/12/2026"}), filetype="pdf"))
+chk("ces deux lignes de plus tiennent dans la page : en Eurocode, la note d'un cumul reste sur deux pages (le récapitulatif partait seul en page 3 : « cumulées » y repliait chaque case)",
+    set(pages8.values()) == {2}, pages8)
 rng8, faux8, lues8, etats8 = random.Random(24122026), [], 0, 0
 for i in range(140):
     typ, forme = rng8.choice(list(TY.TYPES)), rng8.choice(["droit", "L", "U"])

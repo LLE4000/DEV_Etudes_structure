@@ -827,7 +827,9 @@ class Note:
             lib = [_sans_parentheses(x) for x in e["libelle"].split(" · ")]
             if e["cle"] == "ancrage" and len(lib) > 1:
                 lib[0] = "Ancrages"                                # le détail dit déjà « 2 × 2 chevilles M12 » ou « 2 × 2 boulons M12 8.8 »
-            rows.append([("lab", RI.auto(" · ".join(lib[:2])), gouv), ("ref", _cas(cas_c).replace("cas ", "")), ("eta", _pct(e["taux"]), e["taux"] <= 1.0, gouv, e["taux"]),
+            # (« 1 + 2 » dit déjà le cumul : « cumulées » repliait la case CAS, et le tableau partait seul en page de suite)
+            cas_c = _cas(cas_c).replace("cas ", "").replace(" cumulées", "")
+            rows.append([("lab", RI.auto(" · ".join(lib[:2])), gouv), ("ref", cas_c), ("eta", _pct(e["taux"]), e["taux"] <= 1.0, gouv, e["taux"]),
                          ("ref", RI.auto(crit))])
             # (reliquat 42, D14) le critère ENTIER, replié dans sa cellule par le tableau du kit — avant, coupé à 24 caractères :
             # rien sur la grille, mais « pièce : √(σ² + 3τ²) ≤ fy/γM0 » (29 caractères, une soudure à pleine pénétration) se
