@@ -228,7 +228,7 @@ de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnem
   gardée depuis l'onglet Plancher et réappliquée), onglet Méthode (sections, bibliothèque,
   identification), bouton « 📄 Note » (PDF de deux pages produit, bouton de téléchargement,
   identification portée), étanchéité des clés.
-- `test_recalcul_plancher_ecran.py` (45, second audit, 24/12/2026) : une section par constat du § 14 — l'état du constat refait à la
+- `test_recalcul_plancher_ecran.py` (46, second audit, 24/12/2026) : une section par constat du § 14 — l'état du constat refait à la
   main, des états tirés au sort, ce que l'écran, la fenêtre de calcul et la note en disent ; chaque contrôle rougit quand on
   retire sa correction.
 - `tools/captures_plancher.js` : captures et mesures aux quatre largeurs (états vide, engin,
@@ -603,8 +603,9 @@ l'outil ne fait pas (V1) » devient « Ce que le calcul ne couvre pas ».
 
 La suite du § 13 : ce que l'écran et la note DISENT du calcul, les répartiteurs, les saisies. Corrections du 24/12/2026, chacune
 tenue par une section de `tests/test_recalcul_plancher_ecran.py` (l'état du constat, son recalcul à la main dans la docstring, une
-relation balayée sur des états tirés au sort), qui rougit quand on retire la correction. Les états « avant → après » sont ceux des
-constats.
+relation balayée sur des états tirés au sort), qui rougit quand on retire la correction (32 mutations, une correction retirée à la fois).
+Les états « avant → après » sont ceux des constats. Sur 424 états tirés, le résultat du moteur ne change que là où une pièce est en
+bois ou une plaque déclarée rigide, et dans l'effort écrit des filières et des joints (BOIS-15).
 
 **« À vérifier » : une ligne qui empêche de conclure.** Une vérification « non vérifiée » qui empêche de conclure porte `a_verifier` ;
 `verifier()` les rend dans `a_verifier` et le statut « ok » devient « attention ». L'écran et la note disent « À vérifier », jamais
@@ -624,7 +625,7 @@ un répartiteur qui manque, la phrase le dit et le conseil n'envoie plus au bala
 (`operations.element_porteur`) ; au bord y = B, il n'en avait aucun. Le bloc a l'état de la pire vérification de ses appuis — les
 éléments qu'il charge, l'effet local, son plateau ou sa filière —, et non du seul taux de flexion. MRT 2150, deux pieds en y = B :
 « — » et « Conforme · 37 % » → « porté par H8 » et 94 %. Nacelle sans répartiteur, SP 320-11 : « Conforme · 29 % » → « Non conforme · 29 % »,
-« répartiteur exigé » dans la ligne.
+« répartiteur exigé » dans la ligne. Une réserve de l'élément porteur (« à vérifier ») laisse son taux à l'appui ; le bloc la dit.
 
 **BOIS-06 · Un répartiteur en bois : l'écrasement et le cisaillement (EN 1995-1-1 §6.1.5 et §6.1.7, EN 338).** La flexion seule était
 vérifiée. `repartiteurs_bois.py` ajoute, à l'ELU : l'écrasement sous la semelle, γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, l_ef = a + 30 mm de
@@ -666,7 +667,8 @@ Le motif est dans le message. φ = 0,1 comptait 4 kN par roue de 40 ; k = 25 (la
 **BOIS-19 · Les bornes de la saisie se lisent aussi à l'ouverture d'une note.** Une seule lecture des bornes (`_hors_borne`,
 `_coherence`), pour la saisie et pour une note ouverte (`hors_bornes`) : la note s'ouvre, l'erreur en rouge, sans aucun taux ni note PDF
 jusqu'à la correction ; une longueur fausse ne se dessine pas. Les bornes hautes qui protègent le navigateur refusent le fichier, comme
-avant. Un fichier avec γQ = 0,5 : « Conforme · 67 % » au lieu de 125 % ; d = 0,35 sous h = 0,20 : 68 % au lieu de 146 %.
+avant. Un fichier avec γQ = 0,5 : « Conforme · 67 % » au lieu de 125 % ; d = 0,35 sous h = 0,20 : 68 % au lieu de 146 % ; une largeur de
+prédalle nulle : un calcul sans fin.
 
 **BOIS-18 · Un plateau en bois massif n'étale la charge que de son épaisseur.** c = t·√(f/(3·p_Ed)) est la règle de l'acier, égal dans les
 deux sens. Le C24 et l'azobé ne portent presque pas en travers du fil, et le sens du fil n'est pas saisi : c ≤ t dans les deux sens (45° dans
@@ -676,5 +678,6 @@ l'acier ne changent pas, ni un madrier de 600 × 250 × 75 sous une semelle de 1
 
 **BOIS-10 · Le conseil d'un cas non conforme nomme une action possible.** Une file d'étais sur un hourdis du catalogue reste « Non
 conforme, répartiteur exigé » (P-5) ; comme rien ne se pose sous une file, le conseil dit de décrire chaque étai comme un étançon, ou de
-saisir p_adm de la membrure. Un cas sans appui ne se voit plus proposer « une filière sous les appuis en défaut ». **À trancher par le bureau** :
+saisir p_adm de la membrure. Un cas sans engin ni étançon ne se voit plus proposer « une filière sous les appuis en défaut », ni par le conseil
+ni par le bouton. **À trancher par le bureau** :
 saisir l'entraxe et la semelle des étais d'une file (chaque étai deviendrait un appui qui accepte un plateau).
