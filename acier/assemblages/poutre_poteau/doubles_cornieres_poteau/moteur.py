@@ -53,6 +53,7 @@ from acier.assemblages import materiau as MT
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import une_rangee as UR
+from acier.assemblages import frottement as FR
 from .. import textes as TXT
 from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE, APPUI_AME, NAT_TYING
 
@@ -383,6 +384,7 @@ def compute(u0=None, materiau=None):
         dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0, b=1,
              m="Trou surdimensionné : saisir le diamètre d0.", f=["trou", "d0_u"], d=[], e=[], w=""),
         *TR.alertes(R, bo, boulons),
+        *FR.alertes(u),
         dict(id="ame_hp", c=R.ame, b=0,
              m=TXT.m_ame_hp("la force de chaînage et sous la traction des boulons",
                             "raidisseurs entre ailes"),

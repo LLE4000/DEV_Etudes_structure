@@ -33,6 +33,7 @@ from acier import resistances as RS
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import une_rangee as UR
+from acier.assemblages import frottement as FR
 from acier.assemblages import materiau as MT
 from .entrees import defaults, NUM, MODE_PREDIM, BOULONNEE
 
@@ -334,6 +335,7 @@ def compute(u0=None, materiau=None):
     if cor:
         AL += [
             *TR.alertes(R, bo, boulons),
+            *FR.alertes(u),
             dict(id="V_inv", c=v_inverse, b=0,
                  m="VEd saisi négatif (effort de soulèvement) : calculé en valeur absolue — pinces chargées, bloc et appui changent de côté : chemin de l'effort à justifier.",
                  f=["V_Ed"], d=[], e=[], w=""),

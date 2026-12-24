@@ -10,6 +10,7 @@ from acier.formats import F
 from ...poutre_poutre.doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
 from acier.assemblages import trous as TR
+from acier.assemblages import frottement as FR
 
 # Commentaires internes que le moteur porte dans ses références (« — même
 # modèle que … ») : retirés de la VUE (écran, note, export), le moteur ne
@@ -50,6 +51,7 @@ TITRES_ALERTES = {
     "one_bolt": "Impossible — un seul boulon côté poutre portée",
     "d0_manq": "Trou surdimensionné : saisir d0",
     **TR.TITRES,
+    **FR.TITRES,
     "ame_hp": "Appui dans l'âme : flexion hors plan de l'âme non vérifiée",
     "n2P_T": "Deux files par cornière : tronçon en T de l'aile sur la file p3",
     "MEd": "MEd ≠ 0 : traité comme moment parasite",

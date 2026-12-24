@@ -98,6 +98,10 @@ COMPTES_MAXI = {"n1_u": 50, "n1S_u": 50, "n1P_u": 50, "n_ax": 20, "n_ay": 20,
 SIGNEES = {"V_Ed", "N_Ed", "M_Ed", "H_Ed", "Mx_Ed", "My_Ed", "Vx_Ed", "Vy_Ed", "T_Ed", "xN", "yN", "d_top"}
 # les coefficients et résistances strictement positifs (une division par zéro donnerait des taux absurdes)
 POSITIVES = re.compile(r"^(g_M\w*|g_c|g_Mc|fy_u|fu_u|bw_u|eta_c|k_e1|k_p1|k_e2|k_rot|a_cc)$")
+# … et ceux qui, en plus, ne dépassent pas 1 : μ (Tableau 3.7 : 0,2 à 0,5 ; au-delà, sur essais — le moteur le dit), k_s
+# (Tableau 3.6), le rapport des efforts ELS / ELU, la réduction du groupe P. « 3 » tapé pour « 0,3 » rendait « Conforme »
+# un joint à 177 % (24/12/2026) ; une seule table pour toutes les attaches, à la saisie et à l'ouverture d'une note
+MAXI_UN = frozenset({"mu_s", "k_s", "k_ser", "k_rot"})
 # les dimensions saisies d'un profil, d'une cornière, d'un acier personnalisés, reprises de la pièce qu'on quitte
 PERSO_PROFIL = {"prof_P": "P", "prof_S": "S"}
 PERSO_ACIER = (("fy_u", "fy"), ("fu_u", "fu"), ("bw_u", "bw"))
@@ -555,6 +559,11 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
     x = C.lire_nombre(valeur)
     if x is None:
         return None, f"Nombre illisible : « {valeur} »"
+    if not math.isfinite(x):                      # une note abîmée (« NaN », « Infinity ») : le moteur la lirait 0
+        return None, f"{_nom_champ(cfg, k)} : un nombre est attendu (« {valeur} »)"
+    if k == "d0_u" and x > 0 and x <= (_diametre(u) or 0):
+        return None, (f"{_nom_champ(cfg, k)} : un diamètre plus grand que celui du boulon ({u.get('boulon_u')}) est attendu "
+                      f"(« {valeur} »)")
     if k in COMPTES or k in cfg.entiers:
         if x < 1 or abs(x - round(x)) > 1e-9:
             return None, (f"{_nom_champ(cfg, k)} : un nombre entier ≥ 1 est attendu (« {valeur} » ; un arrondi "
@@ -562,11 +571,18 @@ def _lire_saisie(cfg: Config, u: Dict, k: str, valeur):
         if x > COMPTES_MAXI.get(k, x):
             return None, f"{_nom_champ(cfg, k)} : {COMPTES_MAXI[k]} au plus (« {valeur} »)"
         return float(round(x)), None
+    if k in MAXI_UN and not 0 < x <= 1:
+        return None, f"{_nom_champ(cfg, k)} : une valeur entre 0 (exclu) et 1 est attendue (« {valeur} »)"
     if POSITIVES.match(k) and x <= 0:
         return None, f"{_nom_champ(cfg, k)} : une valeur strictement positive est attendue"
     if x < 0 and k not in SIGNEES:
         return None, f"{_nom_champ(cfg, k)} : une valeur positive ou nulle est attendue (« {valeur} »)"
     return x, None
+
+
+def _diametre(u: Dict) -> Optional[float]:
+    """Le diamètre du boulon choisi, None s'il n'est pas au catalogue."""
+    return next((b["d"] for b in DB["boulons"] if b["n"] == u.get("boulon_u")), None)
 
 
 def _nom_champ(cfg: Config, k: str) -> str:

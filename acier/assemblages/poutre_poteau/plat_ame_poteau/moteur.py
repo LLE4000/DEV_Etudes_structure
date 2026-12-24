@@ -53,6 +53,7 @@ from acier.assemblages import mecanique as MEC
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import une_rangee as UR
+from acier.assemblages import frottement as FR
 from acier.assemblages import materiau as MT
 from acier.assemblages import ductilite as DU
 from .. import textes as TXT
@@ -307,6 +308,7 @@ def compute(u0=None, materiau=None):
         dict(id="d0_manq", c=u.trou == "Surdimensionné" and N(u.d0_u) == 0, b=1,
              m="Trou surdimensionné : saisir le diamètre d0.", f=["trou", "d0_u"], d=[], e=[], w=""),
         *TR.alertes(R, bo),
+        *FR.alertes(u),
         dict(id="w_court", c=R.Lw1 < mx(30, 6 * R.a_w), b=1,
              m="Cordon trop court pour porter un effort : longueur efficace hp − 2a inférieure à max(30 mm ; 6·a) (EN 1993-1-8 §4.5.1(2)).",
              f=["hp_u", "a_w"], d=["hp", "aw"], e=["weld"],
