@@ -25,6 +25,7 @@ import math
 
 from acier import ecriture as EC
 from acier import formats as FMT
+from . import riche as RI
 
 
 # ============================================================
@@ -376,8 +377,9 @@ def _verif_tranchant(Sh, R, num):
     # bande IV, la planche disait « À surveiller » sans dire que la méthode demande des barres inclinées
     bande = str(Sh.get("nom_lim") or "").replace("tau_adm,", "")
     sym_adm = rf"\tau_{{adm,{bande}}}" if bande else r"\tau_{adm}"
+    # (lot DH, étape 5, S3 point 5) le symbole du verdict se COMPOSE, comme sur la ligne « Contrainte admissible » au-dessus de lui
     txt_tau = (f"Contrainte tangentielle : {petite(Sh['tau'], 2)} N/mm² "
-               f"{'≤' if okt else '>'} contrainte tangentielle admissible{f' τadm,{bande}' if bande else ''} : "
+               f"{'≤' if okt else '>'} contrainte tangentielle admissible{f' τ_adm,{bande}' if bande else ''} : "
                f"{fn(Sh['tau_lim'], 2)} N/mm²" + (f" — {Sh['besoin_site']}" if Sh.get("besoin_site") else ""))
     # les pas AFFICHÉS sont tronqués vers le bas (fnt) : recopiables sans
     # faire basculer le verdict, qui compare les valeurs exactes ; « pas admissible » : s_adm, le nom de sa ligne (le
@@ -417,7 +419,7 @@ def _verif_tranchant(Sh, R, num):
             ("v", "Pas retenu", "s", fn(Sh["pas"], 1), "cm"),
             ("k", 1),
         ],
-        verdicts=[dict(etat=etat_tau, texte=_unites_insecables(txt_tau)),
+        verdicts=[dict(etat=etat_tau, texte=RI.auto(_unites_insecables(txt_tau)), riche=True),
                   dict(etat="ok" if okp else "ko", texte=_unites_insecables(txt_pas))],
     )
 

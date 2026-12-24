@@ -178,6 +178,17 @@ _dc = [[f[3]["nombre"] for f in JP.fautes(G.document_riche(s_)) if f[0] == JP.MO
        for s_ in ("$m_Rd$ = 35,1 kNm/m, $k_mod$ = 0,8", "$m_{Rd}$ = 35,1 kNm/m, $k_{mod}$ = 0,8 ; $e_x$, $f_{yk}$, $q_h$·L")]
 chk("un indice de plusieurs lettres donné sans ses accolades se lit COUPÉ sur la page (« m[R]d », « k[m]od »), avec elles non",
     _dc == [["m[R]d", "k[m]od"], []], _dc)
+# … et un symbole écrit À PLAT dans une note qui compose les siens (le verdict « m = 143,2 > mRd » de la SAF) ; dans une note A3,
+# qui écrit tous ses symboles en ligne (« Fv,Ed »), ce n'en est pas une
+_pl = []
+for source_, genre_ in (("m = 143,2 > mRd = 97,3 ; As,néc = 1 110 ; dmin = 25,4 ; τ ≤ τadm,I", "saf"),
+                        ("m = 143,2 > $m_{Rd}$ = 97,3 ; $A_{s,néc}$ = 1 110 ; $d_{min}$ = 25,4 ; τ ≤ $τ_{adm,I}$", "saf"),
+                        ("VEd = 150 kN ≤ VRd = 488 kN", "assemblages")):
+    d_ = G.document_riche(source_)
+    d_.meta = dict(d_.meta, genre=genre_)
+    _pl.append([f[3]["nombre"] for f in JP.fautes(d_) if f[0] == JP.MOTIF_PLAT])
+chk("un symbole à plat est lu dans une note du kit (« mRd », « As,néc », « dmin », « τadm,I »), composé non ; une note A3 en ligne non plus",
+    _pl == [["mRd", "As,néc", "dmin", "τadm,I"], [], []], _pl)
 
 # (lot DH, étape 5, S3 point 2 — reliquat 57) le signe moins écrit au trait d'union : la règle unique de l'écran et des notes
 for t_, n_ in RS.CAS:

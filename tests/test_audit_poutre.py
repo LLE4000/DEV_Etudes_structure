@@ -334,13 +334,14 @@ v_iv = verdicts(sec_iv)
 adm_iv = next(it for v in sec_iv["verifs"] for it in v["items"] if it[0] == "v" and it[1] == "Contrainte admissible")
 chk("F2 / PF-09 · note, τ = 1,48 en bande IV : AVANT « contrainte tangentielle admissible : 2,26 », ni la bande ni « inclinées » ; "
     "APRÈS « τadm,IV : 2,26 N/mm² — bande IV : barres inclinées et étriers (barres inclinées non dimensionnées par la méthode) »",
-    any("admissible τadm,IV : 2,26" in t and t.endswith("bande IV : " + P.BESOINS["barres_inclinees_et_etriers"]) for t in v_iv)
+    # (lot DH, étape 5, S3 point 5, le test SUIT : le symbole du verdict se compose — « τadm,IV » à plat → « $τ_{adm,IV}$ »)
+    any("admissible $τ_{adm,IV}$ : 2,26" in t and t.endswith("bande IV : " + P.BESOINS["barres_inclinees_et_etriers"]) for t in v_iv)
     and adm_iv[2] == r"\tau_{adm,IV}", (v_iv, adm_iv))
 chk("PF-13 / F13 · note : AVANT « ≤ pas maximal : 9,0 cm » (s_adm, sous la ligne « Pas maximal s_max = 30 ») ; APRÈS « ≤ pas "
     "admissible : 9,0 cm »", any("≤ pas admissible : 9,0" in t for t in v_iv) and not any("pas maximal" in t for t in v_iv), v_iv)
 txt_iv = texte_pdf(E_IV)
 chk("F2 / PF-13 · … et le PDF écrit bien « τadm,IV », « inclinées » et « pas admissible » (pdftotext)",
-    "τadm,IV" in txt_iv and "inclinées" in txt_iv and "pas admissible" in txt_iv and "pas maximal :" not in txt_iv)
+    "admissible τ adm,IV : 2,26" in txt_iv and "inclinées" in txt_iv and "pas admissible" in txt_iv and "pas maximal :" not in txt_iv)
 E0 = ecran((["b"], 30), (["h"], 60), (S0 + ["M_inf"], 150), (S0 + ["M_sup"], 80), (S0 + ["inf", 0, "n"], 4), (S0 + ["inf", 0, "d"], 20),
            (S0 + ["sup", 0, "n"], 3), (S0 + ["etriers", 0, "d"], 8))
 obs0 = NP.observations_de(planches(E0)[0])

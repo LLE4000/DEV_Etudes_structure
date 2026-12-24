@@ -102,6 +102,24 @@ def indices_coupes(textes):
     return out
 
 
+# … et le même symbole écrit À PLAT dans une note qui COMPOSE les siens : « Flexion BX1 : m = 143,2 > mRd = 97,3 » sous « m_Rd »
+# composé, « contrainte admissible τadm,IV » sous « τ_adm,IV ». Les notes A3 de l'acier écrivent tous leurs symboles en ligne
+# (« Fv,Ed », « Leff ») : c'est leur règle, elles n'y sont pas. Mesuré au corpus de la fin de l'étape 4 : 284 lieux (plancher 147,
+# SAF 98, dalle 29, poutre 10), aucun faux.
+MOTIF_PLAT = "symbole à indice écrit à plat dans une note qui compose les siens (« mRd »)"
+COMPOSENT = ("saf", "dalle", "poutre", "bois", "plancher", "garde_corps", "cas")
+_PLAT = re.compile(r"(?<![\w'’.,/_-])[AhdbmMVNFWIfτσηγαλkvwsRpqecltΩxyz](?:u,min|s,(?:req|min|max|néc)|adm(?:,I{1,3}|,IV)?|"
+                   r"Rd(?:,c|,max|u|,n)?|Ed(?:,0)?|min|max|néc|req|ck|ctm|yk|yd|cd|eff|trib|mod|def|crit|inst|fin|net,fin|"
+                   r"eq|éq|sw|perfos)(?![\w'’])")
+
+
+def a_plat(doc):
+    """[(symbole, page)] des symboles écrits à plat, d'un seul texte posé, dans une note des genres ``COMPOSENT``."""
+    if (doc.meta.get("genre") or "") not in COMPOSENT:
+        return []
+    return [(m.group(0), t[0]) for t in doc.releve["textes"] for m in _PLAT.finditer(t[5] or "")]
+
+
 _SEGMENT = re.compile(r"\$([^$\n]+)\$")
 _INDICE_NU = re.compile(r"_(?!\{)[A-Za-z]{2,}")
 
@@ -213,9 +231,10 @@ def fautes(doc):
                 if tx.cartouche(p, ln, i):                # (le texte d'un cartouche ne sort pas des suites)
                     ident = info["lu"] = info["ligne"] = masque(ident)
                 out.append((motif, ident, p["n"], info))
-    for _k, symbole, page in indices_coupes(doc.releve["textes"]):                                          # (étape 5)
-        out.append((MOTIF_INDICE_COUPE, symbole, page, {"nombre": symbole, "lu": symbole, "designation": False,
-                                                        "sorte": TE.SORTES[3], "ligne": symbole}))
+    poses = [(MOTIF_INDICE_COUPE, s, page) for _k, s, page in indices_coupes(doc.releve["textes"])]         # (étape 5)
+    for motif, symbole, page in poses + [(MOTIF_PLAT, s, page) for s, page in a_plat(doc)]:
+        out.append((motif, symbole, page, {"nombre": symbole, "lu": symbole, "designation": False, "sorte": TE.SORTES[3],
+                                           "ligne": symbole}))
     return out
 
 
@@ -228,7 +247,7 @@ def correction(doc, motif, texte="", info=None):
     (le plan ne la prévoit pas)."""
     if motif in (MOTIF_REFERENCE, MOTIF_RELATION, MOTIF_NON_ECRITE):
         return "hors plan"
-    if motif in (MOTIF_INDICE, MOTIF_INDICE_COUPE):
+    if motif in (MOTIF_INDICE, MOTIF_INDICE_COUPE, MOTIF_PLAT):
         return "S3 point 5"
     if motif == MOTIF_SIGNE:
         return "S3 point 2"
