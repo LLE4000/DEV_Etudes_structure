@@ -624,7 +624,7 @@ fournir).
   **même gabarit** que la page de la bibliothèque (`construire._gabarit_bibliotheque`, câblé par le même
   `js/biblio.js` ; `js/biblio_note.js` porte ce qui est propre à la note). Le routeur (action « bibliotheque ») rend la
   rubrique avec les **paramètres connus de la note** — pour la poutre : l'élément « poutre », le béton, le granulat, b et les
-  barres de ses sections ; les ancrages, bétons, aciers et sections reçoivent les leurs — et ouvre les **Enrobages**
+  barres de ses sections ; les ancrages, bétons, aciers (nuance et γ_s) et sections reçoivent les leurs — et ouvre les **Enrobages**
   d'abord. Les paramètres changés à l'écran priment ; à chaque ouverture, le panneau repart de la note.
 - **Un enrobage pour toute la poutre** (audit du 23/12/2026, § 9) : « Utiliser cette valeur » l'écrit pour toutes les
   sections. Le calcul est donc refait pour chaque couple (Ø de la barre, Ø de l'étrier) d'une section — son premier lit
@@ -949,7 +949,8 @@ remettait un voile à une face exposée. Des valeurs que la formule refuse, elle
 **Le granulat de la poutre (R-beton-02, relecture du 24/12/2026).** La bibliothèque calculait avec 20 mm, quel que fût le d_g réglé
 dans la poutre : au-delà de 32 mm, il manquait les 5 mm du tableau 4.2, et la poutre refusait la valeur qu'on venait d'y
 écrire. Poutre b 300, 2Ø25, étrier 8, XC1, d_g 40 : 27 → **32 mm**. Un d_g décimal y est lu au millimètre au-dessus (31,5 → 32,
-sans majoration ; 32,5 → 33, avec).
+sans majoration ; 32,5 → 33, avec). Même oubli pour le γ_s de la poutre : la rubrique « Aciers » s'ouvrait à 1,15, f_yd = 434,8 MPa,
+à côté d'une note calculée à 1,5, 333,3 ; elle prend celui de la poutre, et le dit quand elle ne l'a pas (1,6).
 
 **La fiche écrit ses calculs (R-beton-03, relecture du 24/12/2026).** Dans la note et sous « Pourquoi ? », une ligne n'a que sa règle :
 c_min,b y donnait 17 mm sans dire « 25 − 8 ». La règle commence désormais par le calcul — « max(Ø_étrier ; Ø − Ø_étrier) = max(8 ;

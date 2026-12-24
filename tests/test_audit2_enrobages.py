@@ -34,7 +34,8 @@ R-beton-01 (relecture du 24/12/2026) · regarder un autre type d'élément, puis
   (30 : l_0,fi relue à 3 m, a = 48) ; le voile, décoché « porteur » puis recoché : 45 (40, une seule face).
 
 R-beton-02 · le granulat réglé dans la poutre (d_g > 32 mm : c_min,b + 5 mm, tableau 4.2) arrive à la bibliothèque : d_g 40, 2Ø25 /
-  étrier 8, XC1 : max(8 ; 25 − 8) + 5 + 10 = 32 mm (avant : 27, refusés par la poutre).
+  étrier 8, XC1 : max(8 ; 25 − 8) + 5 + 10 = 32 mm (avant : 27, refusés par la poutre). De même son γ_s, dans la rubrique « Aciers » :
+  1,5, f_yd = 500/1,5 = 333,3 MPa (avant : 1,15, 434,8).
 
 R-beton-03 · la fiche mise dans la note écrit le calcul de c_min,b (« max(8 ; 25 − 8) = 17 mm »), de c_nom,feu (« 65 − 6 − 8 = 51 mm »)
   et des termes de la formule (5.7) : le test relit chaque calcul écrit et le refait.
@@ -423,6 +424,19 @@ for _ in range(120):
         faux2.append((dg, secs, c, w, refus(e, c)))
 chk(f"R-beton-02 · {n2} poutres tirées au sort (granulat 16 à 63) : la valeur du panneau est celle du calcul à la main, et la poutre l'accepte — sauf, au-delà de 32 mm, "
     "sous un étrier Ø 6 ou 8, où elle demande encore 4 mm de plus au plus (écrit, côté sûr)", not faux2, faux2[:3])
+
+
+def aciers(gs, **q):
+    e = PO.nouvel_etat()
+    assert PO.modifier(e, ["gamma_s"], gs) is None, gs
+    r = req(module="poutre", action="bibliotheque", etat=e, rubrique="aciers", params=q)
+    return round(r["fiche"]["valeur"], 1), r["params"]["gamma_s"], r["message"]
+
+
+chk("R-beton-02 · le même oubli dans la rubrique « Aciers » : elle prend le γ_s de la poutre — 1,5 : f_yd = 500/1,5 = 333,3 MPa, celle de la note (avant : 434,8, γ_s 1,15) ; 1,15 : 434,8 ; "
+    "un γ_s changé dans le panneau prime ; 1,6, qu'elle n'a pas : 1,15, et elle le dit",
+    lambda: aciers("1,5") == (333.3, 1.5, None) and aciers("1,15") == (434.8, 1.15, None) and aciers("1,5", gamma_s="1.15") == (434.8, 1.15, None)
+    and aciers("1,6")[:2] == (434.8, 1.15) and "1,6 n'est pas proposé" in aciers("1,6")[2], [aciers(g) for g in ("1,5", "1,15", "1,6")])
 
 
 # ====================================================================== R-beton-03

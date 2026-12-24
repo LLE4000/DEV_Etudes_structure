@@ -1587,10 +1587,10 @@ def bibliotheque_prefill(etat: Dict) -> Dict:
     """Le panneau « Bibliothèque » d'une note de poutres ouvre la bibliothèque béton armé sur les ENROBAGES, préremplie
     avec ce que la poutre ouverte sait : l'élément, le béton, son granulat, la largeur (telle quelle, en mm : 19,95 cm arrondis à 200 mm
     passaient un seuil du feu — audit du 23/12/2026, BETO-06), et les barres de ses sections (``_couples`` : la rubrique
-    montre celle qui gouverne) ; les ancrages, les bétons, les aciers et les sections reçoivent aussi leurs
-    paramètres. L'écran peut tout changer ensuite (ses paramètres priment, api_web/routeur.bibliotheque) ; rien n'est
-    écrit dans la poutre. Ce qu'elle sait est à la POUTRE (``memoire``, biblio_enrobages.PROPRES) : regarder une dalle ou un
-    poteau dans le panneau ne le change pas."""
+    montre celle qui gouverne) ; les ancrages, les bétons, les aciers (la nuance et γ_s : f_yd est celle de la note) et les
+    sections reçoivent aussi leurs paramètres. L'écran peut tout changer ensuite (ses paramètres priment,
+    api_web/routeur.bibliotheque) ; rien n'est écrit dans la poutre. Ce qu'elle sait est à la POUTRE (``memoire``,
+    biblio_enrobages.PROPRES) : regarder une dalle ou un poteau dans le panneau ne le change pas."""
     p = _poutre(etat)
     phi = max(_phi_max(p, "inf"), _phi_max(p, "sup"))
     couples = _couples(etat, p)
@@ -1602,7 +1602,7 @@ def bibliotheque_prefill(etat: Dict) -> Dict:
     return {"bibliotheque": "beton", "rubrique": "enrobages",
             "params": {"enrobages": {"element": "poutre", "couples": couples, **siens, "memoire": {"poutre": siens}},
                        "ancrages": {"classe": p["beton"], "fyk": p["fyk"], "phi": phi},
-                       "betons": {"classe": p["beton"]}, "aciers": {"nuance": f"B{p['fyk']}B"}, "sections": {"d": phi}}}
+                       "betons": {"classe": p["beton"]}, "aciers": {"nuance": f"B{p['fyk']}B", "gamma_s": p["gamma_s"]}, "sections": {"d": phi}}}
 
 
 def bibliotheque_cibles(etat: Dict, rubrique: str, fiche: Dict) -> List[Dict]:
