@@ -458,6 +458,11 @@ def grue_05():
     s = M.resultat(M.normaliser(e))["resume"]
     V.vider_cache()
     chk("deux fondations, F1 conforme et plus chargée, F2 mal posée : « Non conforme », F2 nommée", s["statut"] == "Non conforme" and s["gouvernant"].startswith("F2"), s)
+    # la même classe : le treillis sous A_s,min faisait écrire 101 %, un taux inventé. À la main, h = 50 cm, C30/37 : 0,26 × 2,8965 ÷ 500 × 1000 × 500
+    # = 753 mm²/m pour 452 posés (Ø12 e 25) : 166 %
+    s, _, _, _, fer = lu(etat(r1, [(["limite"], "1,5"), (["armatures", "inf", "x", "e"], "250")]))
+    chk(f"treillis Ø12 e 25 sous le minimum : « Non conforme » {s['taux']} %, le taux du minimum (753 ÷ 452 à la main ; était 101 %, inventé)",
+        s["statut"] == "Non conforme" and s["taux"] == C.pct(0.26 * 2.8965 / 500 * 500000 / (math.pi * 144 / 4 / 0.25)) == 166 and "Treillis sous le minimum" in s["gouvernant"], (s["taux"], s["gouvernant"]))
 
 
 # ------------------------------------------------------------------ GRUE-01 : un jeu de réactions à moitié saisi
@@ -852,6 +857,7 @@ MUTATIONS = [
     ("GRUE-05", "api_web/saf.py", '        out = dict(out, niveau="v", phrase=alertes[0])', "        pass", "un appui trop près du bord oublié au résumé"),
     ("GRUE-05", "api_web/saf.py", '    niv = C.pire_niveau(s["niveau"] for s in synth)', '    niv = C.niveau(max(s["taux"] or 0.0 for s in synth))',
      "le résumé de la note relu sur le seul taux"),
+    ("GRUE-05", "api_web/saf.py", 'taux=max(fer["taux_defaut"], s["taux"])', 'taux=max(1.01, s["taux"])', "un taux de 101 % inventé pour des armatures qui ne passent pas"),
     ("GRUE-01", "api_web/saf.py", '    if s["niveau"] != "x" and SS.jeux_a_finir(el):', "    if False:", "un jeu à moitié saisi oublié au résumé"),
     ("GRUE-01", "api_web/saf.py", "    if SS.jeux_a_finir(el):\n        bloque.append(SS.jeux_a_finir(el))\n    elif not", "    if not", "l'export part sans le jeu à moitié saisi"),
     ("GRUE-01", "saf/fondation_grue/projet.py", "        if 0 < len(manque) < 4:", "        if 0 < len(manque):", "un jeu entièrement vide compté comme incomplet"),

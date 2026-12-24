@@ -461,7 +461,8 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
           "n", "esp" (mm), "serre", "besoin", "As_tr", "renfort_pm" (mm²/m), "h_min", "etat_hauteur", "aire" (local),
           "ancrage" (m)}], "zones": {cle: {"n", "aire", "max"}}, "rouge": {cle: masque}, "tranchant": {bande: {…}},
           "hauteur": {"h_min", "h", "taux", "etat", "rep"}, "treillis": la section du treillis seul (A_s,min, hauteur),
-          "etat" ("ok" | "nok" | "v"), "taux", "alertes": [(texte, niveau)], "non_verifies": [...], "u": texte,
+          "etat" ("ok" | "nok" | "v"), "taux" (le plus grand de la hauteur et de V à d), "taux_defaut" (le plus grand taux de ce qui ne
+          passe pas : la hauteur, V à d, A_s,min ÷ A_s du treillis, une section de bande ; None quand tout passe), "alertes": [(texte, niveau)], "non_verifies": [...], "u": texte,
           "echelle", "hors_domaine"} — ou {"hors_domaine": texte} quand le moteur Dalles ne peut pas calculer."""
     echelle = scia["echelle"] if scia else None
     V_scia = (scia or {}).get("V") or {}
@@ -600,6 +601,9 @@ def calculer(el: Dict, modele: Dict, ef: Dict, scia: Optional[Dict] = None) -> D
     from . import sections as SB
     out["sections"] = SB.bandes(el, out, ef)
     alertes += SB.alerte(out["sections"])
+    out["taux_defaut"] = max([hauteur["taux"]] * (hauteur["etat"] != "ok") + [t["taux"] for t in tranchant.values() if t["etat"] == "nok"]
+                             + [mini[c] / gt[f"As_{c}"] for c in CLES if not treillis["ok_min"][c]]
+                             + [x["taux_max"] for x in out["sections"] if x.get("etat") == "nok"], default=None)
     # (audit du 28/11/2026, SAF-E01 : « SCIA donne le niveau » — mais un écart que le module DÉTECTE, hors de 0,85 à 1,15, ne
     #  laisse pas conclure : les armatures sont « à vérifier », jamais « conformes » ; une saisie fautive dans SCIA ne remplace
     #  plus en silence le calcul indépendant)

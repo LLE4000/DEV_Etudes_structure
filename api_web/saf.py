@@ -830,8 +830,8 @@ def synthese_note(el: Dict, calc: Dict, s: Dict) -> Dict:
     out = dict(s)
     if fer is not None:
         if fer["etat"] == "nok":
-            t = max(fer["taux"] or 1.01, 1.01)
-            out = dict(s, niveau="r", taux=max(t, s["taux"]), phrase=fer["alertes"][0][0] if fer["alertes"] else s["phrase"])
+            # (le taux de ce qui ne passe pas : jamais 101 % inventés pour forcer le niveau — audit du 24/12/2026, CROI-05)
+            out = dict(s, niveau="r", taux=max(fer["taux_defaut"], s["taux"]), phrase=fer["alertes"][0][0] if fer["alertes"] else s["phrase"])
         elif fer.get("taux") is not None and fer["taux"] > s["taux"] and s["niveau"] != "r":
             out = dict(s, niveau=C.niveau(fer["taux"]), taux=fer["taux"], phrase=f"armatures {C.pct(fer['taux'])} %")
         if fer["etat"] == "v" and out["niveau"] in ("p", "f"):

@@ -632,6 +632,11 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
 - *Effet* : platine 0,80 sur plot 0,60 : « Conforme » 56 % → « Non conforme » 56 % ; appui 0,50 sur plot coulé 0,40 : 50 % ; un appui à
   0,35 m du bord pour 0,50 m : « Conforme » → « À vérifier ».
 
+- *Le taux écrit est toujours celui d'un calcul.* Quand les armatures ne passaient pas sans qu'un taux dépasse 100 % (un treillis sous le
+  minimum), le résumé écrivait 101 %, un taux inventé pour forcer « Non conforme ». Le niveau ne se lit plus sur le taux
+  (`commun.pire_niveau`) : le résumé écrit le plus grand taux de ce qui ne passe pas (`armatures.calculer`, « taux_defaut »). Treillis Ø12 e 25
+  dans 50 cm : 101 → 166 % (A_s,min 753 mm²/m pour 452 posés).
+
 **Un jeu de réactions à moitié saisi (GRUE-01)**
 
 - Un jeu dont une à trois cases sont vides était écarté du calcul sans un mot : « Conforme » 55 % avec 150 / 150 / 1900 / (vide), au lieu
