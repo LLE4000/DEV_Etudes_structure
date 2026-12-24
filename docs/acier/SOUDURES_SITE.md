@@ -14,12 +14,12 @@
 > Streamlit** : la parité des champs de la § 2 tient, les champs ajoutés sont nommés dans `AJOUTS_VOULUS`) ; la carte
 > unique : `api_web/soudures_carte.py` ; le dessin (vues Assemblage et Efforts) : `api_web/soudures_dessin.py`, à partir
 > de la scène commune à l'écran et à la note (`acier/soudures/scene.py`). La note neuve est la feuille des préréglages,
-> sans cas par défaut. La couche d'interaction (`site/web/js/soudures*.js`) n'est chargée que pour cette page
+> sans cas par défaut ; un gabarit y attend sa charge comme une tuile (§ 4). La couche d'interaction (`site/web/js/soudures*.js`) n'est chargée que pour cette page
 > (`js/etabli.js`). Preuves : `tests/test_soudures_phrase.py`, `tests/test_soudures_scene.py`, la section « soudures »
 > de `site/web/verifier_site.js` (P1 à P14 aux cinq formats, sur le vrai moteur ; P13, la note PDF, au PC). Les § 3 et 6
 > ci-dessous décrivent l'écran « phrase » (l'établi d'avant : un court historique en fin de § 3). La note PDF (07/12/2026, RS5 partie 2) : une feuille « à la main » par
 > cas — le titre est la phrase de l'écran, le croquis est la scène commune — et ses annexes (`SOUDURES.md` § 7). La question du moteur sur un cordon libre long
-> (« recouvrement ? », §4.11) se répond dans la carte (`recouvrement` : {L_j, a} ou False, que la relecture accepte).
+> (« recouvrement ? », §4.11) se répond dans la carte (`recouvrement` : oui ou non) et se change dans l'éditeur du mot « forme ».
 
 Le module `soudures` du site (`api_web/soudures.py`, établi `soudures`) reprend l'écran Streamlit `modules/soudures.py`
 (le secours, inchangé). Le **calcul** est celui du moteur `acier/soudures` (sans Streamlit, décrit dans
@@ -53,7 +53,8 @@ test les rejoue contre l'écran réel :
   → défaut du type, côté ±1, retours d'angle « non », noms complétés ;
 - « ＋ Cas » : une console C3 qui garde la méthode du cas ouvert ; « Copier » ; « Supprimer » (le cas d'avant devient
   le cas ouvert) ; « Prendre la valeur Eurocode » : `k = round(k équivalent, 1)` ; « Revenir à 100 » ;
-- le changement de configuration (`etat.changer_config` : défauts de la configuration, nuances et méthode gardées) ;
+- le changement de configuration (`etat.changer_config` : défauts de la configuration, nuances et méthode gardées) — d'un cas
+  d'origine ; sur l'écran « phrase », la charge attend d'être saisie (§ 4) ;
 - l'ouverture d'un fichier JSON de l'écran (tous ses cas, BOM accepté) ;
 - les **minimums** de chaque champ (`min_value` de l'écran) : `MINIMUMS`, écrits en `data-min` et appliqués au refus.
 
@@ -98,16 +99,17 @@ Lancement : `python3.12 tests/test_api_web_soudures.py` (environ 20 s). Le contr
 
 **La phrase** (`api_web/soudures_phrase.py`, composée à un seul endroit ; elle titre aussi la note PDF et le résumé du
 `.stab`) dit tout le cas : « Plat sur âme · soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat ·
-EC3 directionnelle · S235 ». Chaque MOT se touche et ouvre son éditeur (une bulle au PC, une feuille avec le pavé du site
+EC3 directionnelle · S235 » ; d'un gabarit, sa soudure entière : « p 6 + a 3 · deux faces · par tronçons 3 × 60 », « semelles a 5, extérieur
+seul · âme a 4 » (24/12/2026). Chaque MOT se touche et ouvre son éditeur (une bulle au PC, une feuille avec le pavé du site
 au doigt) :
 
 | mot | ce qu'il règle |
 |---|---|
-| pièce | les 8 tuiles (une ligne, deux parallèles, C à gauche ou à droite, rectangle, cercle et arcs, contour de profilé, Personnaliser) et les gabarits C1, C2, C3, C5, C7 ; un plat : 1 plat · 2 plats symétriques · 2 plats, efforts par plat ; un tube ou un profilé : le catalogue (« 88 » → CHS 88,9×…) |
+| pièce | les 8 tuiles (une ligne, deux parallèles, C à gauche ou à droite, rectangle, cercle et arcs, contour de profilé, Personnaliser) et les gabarits C1, C2, C3, C5, C7 ; un plat : 1 plat · 2 plats symétriques · 2 plats, efforts par plat (« Personnaliser » : un cas sous la charge d'un plat, ou un cas par plat) ; un tube ou un profilé : le catalogue (« 88 » → CHS 88,9×…) |
 | pose | debout sur platine · contre paroi · sous une platine · incliné α · orientation libre (l'axe du joint en X, Y, Z ; le moteur en fait la base directe) |
-| forme | les bords soudés (et « une partie du bord ») ; un tube : tout autour · un arc · × 2 opposés · n répartis, chaque arc par sa longueur et « centré à » (replié : départ et balayage), « + arc » |
+| forme | les bords soudés (et « une partie du bord ») ; un tube rond : tout autour · un arc · × 2 opposés · n répartis, chaque arc par sa longueur et « centré à » (replié : départ et balayage), « + arc » ; un tube carré ou rectangulaire, un profilé : tout autour ; un cordon de plus de 150·a : recouvrement ou non, une fois répondu |
 | dims · passes | les longueurs du plat ; une passe par bord ou une passe autour des angles |
-| gorge | a ; « même gorge · par cordon » (un champ par bord, ou par arc) ; les gorges proposées, chacune recalculée |
+| gorge | a ; « même gorge · par cordon » (un champ par bord, ou par arc) ; les gorges proposées, chacune recalculée ; en cordons libres, p pour une pénétration partielle, et rien pour une pleine pénétration : son épaisseur t est sur la ligne du cordon |
 | charge | Vy, Vx, Mz (et leurs boutons de sens), replié « hors plan » N, Mx, My ; « en un point · torseur en G » ; deux plats symétriques : « au total », et dessous la charge d'un plat que le moteur nomme |
 | position | la distance de R au plat, son décalage, sa hauteur ; un tube : la hauteur au-dessus du pied |
 | méthode · acier | EC3 directionnelle, simplifiée, Bureau k ; les nuances, les épaisseurs, le référentiel |
@@ -164,6 +166,10 @@ Pas couvert :
 
 Écarts **voulus** (le test les vérifie) :
 
+- **la charge d'un gabarit** (24/12/2026, CROI-07 ; `tests/test_soudures_gestes.py`) : choisi sur l'écran « phrase » — depuis
+  la note neuve, une tuile ou le menu « Type » —, il est « Charge à poser » : champs vides, ni taux, ni ★, à l'écran comme dans la
+  note, tant qu'aucune charge n'est saisie ; une charge saisie avant n'est jamais remplacée par une autre. L'écran Streamlit, et un
+  cas qui vient de lui (sans les réglages `ecran`), gardent la charge d'exemple du moteur ;
 - C7 en pleine pénétration : « pénétration p » et « deux faces » ne sont montrés qu'en partielle (ni le calcul ni le
   dessin ne les lisent en pleine) ;
 - un segment devenu arc prend le rayon et les angles par défaut d'un arc (l'écran lui laisse r = 0, refusé ensuite) ; un

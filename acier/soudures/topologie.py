@@ -17,6 +17,7 @@ import math
 from typing import Dict, List, Optional, Tuple
 
 from . import libres as LB
+from . import mecanique as MC
 from . import trace as TR
 
 TOL = TR.TOL_JONCTION
@@ -66,7 +67,8 @@ def bords(params: Dict, cordons: Optional[List[Dict]] = None) -> List[Dict]:
             continue
         noms = [c["nom"] for c in (cordons or []) if c.get("element") == i]
         b = {"index": i, "id": str(el.get("id") or el.get("nom") or i), "nom": el.get("nom", ""), "geo": geo,
-             "soude": LB.est_actif(el), "a": float(el.get("a", 0.0) or 0.0), "cote": int(el.get("cote", 1)),
+             "soude": LB.est_actif(el), "a": float(el.get("a", 0.0) or 0.0),
+             "cote": int(el.get("cote", 1)) * (-1 if el.get("dessous") else 1),    # le côté du DESSIN (``etat._ligne_cordon``)
              "passe": str(el.get("passe") or ""), "l_depose": longueur(geo), "cordons": noms}
         ar = el.get("arete")
         if ar:                                   # (un bord soudé sur une partie : l'arête entière, et où la partie commence)
@@ -93,7 +95,9 @@ def passes(params: Dict, cordons: Optional[List[Dict]] = None) -> List[Dict]:
         ms = [x[1] for x in run]
         L = sum(TR.longueur(m) for m in ms)
         ferme = len(ms) >= 1 and _proche(TR.fin(ms[-1]), TR.debut(ms[0])) and (len(ms) > 1 or ms[0]["type"] == "arc")
-        leff = sum(c["l_eff"] for c in (cordons or []) if c.get("element") in idx and (not c.get("ligne_bande") or c["ligne_bande"] == "face"))
+        # (24/12/2026) chaque soudure comptée une fois (``mecanique.l_eff_soudure``) — avant, les trois lignes d'une pleine
+        # pénétration s'additionnaient : « L_eff 600 mm » pour une soudure de 200
+        leff = MC.l_eff_soudure([c for c in (cordons or []) if c.get("element") in idx])
         lab = str(run[0][0].get("passe") or "")
         out.append({"id": lab or str(run[0][0].get("id") or run[0][0].get("nom") or idx[0]), "elements": idx,
                     "noms": [x[0].get("nom", "") for x in run], "ferme": bool(ferme), "l_depose": L, "l_eff": leff})

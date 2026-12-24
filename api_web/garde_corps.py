@@ -290,12 +290,21 @@ def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     t, i = max(vals)
     niv = _niveau({"a_verifier": [x for r in resultats for x in r.get("a_verifier") or []]}, t)
     nom = etat["cas"][i].get("nom") or f"G{i + 1}"
+    for r in resultats:
+        niv = _pas_mieux(niv, r.get("statut"))
     if len(vals) < len(resultats):
         # (audit du 28/11/2026, GC-E17) un garde-corps « Calcul impossible » : la note ne se résume pas « Conforme » — le
         # moins bon passe d'abord, comme le statut de la note (``resultat``) et la poutre (api_web/poutre.resume_note)
         j = next(k for k, r in enumerate(resultats) if _taux(r) is None)
         return {"taux": C.pct(t), "niveau": "x", "statut": C.STATUTS["x"][1], "gouvernant": f"{etat['cas'][j].get('nom') or f'G{j + 1}'} · calcul impossible"}
     return {"taux": C.pct(t), "niveau": niv, "statut": C.STATUTS[niv][1], "gouvernant": f"{nom} · {resultats[i]['gouvernant']['libelle']}"}
+
+
+def _pas_mieux(niv: str, statut: Optional[str]) -> str:
+    """Le niveau d'un taux, jamais meilleur que l'ÉTAT que le moteur rend (24/12/2026, SOUD-11) : « attention » pour une pièce soudée hors du
+    domaine de la norme, « non conforme » pour une règle de la soudure violée à faible taux."""
+    plancher = {ET.ATTENTION: "f", ET.NOK: "r"}.get(statut, "p")
+    return max(niv, plancher, key="pfr".index) if niv in ("p", "f", "r") else niv
 
 
 def elements(etat: Dict, resultats: Optional[List[Dict]] = None) -> str:
@@ -598,8 +607,9 @@ def _hypotheses(res: Dict) -> List[str]:
     else:
         meth = f"Méthode <b>Eurocode</b> · γ<sub>Q</sub> = {C.nb(m.get('gamma_Q'))} · γ<sub>M0</sub> = {C.nb(m.get('gamma_M0'))}"
     # la valeur RETENUE pour l'ensemble et d'où elle vient ; chaque fenêtre de calcul dit la f_y de SON élément
+    hyp = FX.hypothese_soudure(res.get("fixation"))
     return [f"Acier <b>{C.esc(res['acier']['nuance'])}</b> · f<sub>y</sub> = {C.nb(fy)} N/mm²{C.esc(ET.origine_retenue(res['acier']))}", meth,
-            f"Flèche ≤ <b>{fl}</b>"]
+            f"Flèche ≤ <b>{fl}</b>"] + ([f"Soudure — {C.esc(hyp)}"] if hyp else [])
 
 
 def _optimaux(cas: Dict) -> Dict[str, Dict]:
@@ -761,6 +771,8 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         t = max(e["taux"] for e, _, _ in groupes[i])
         nb_ = _niveau(res, t)
         efforts = _charges_txt(res) if i == 0 else C.esc((res.get("fixation") or {}).get("libelle", "").capitalize())
+        if i == 1:
+            nb_ = _pas_mieux(nb_, (res.get("fixation") or {}).get("statut"))
         html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(nb_, "inc"), f"{C.STATUTS[nb_][1]} · {C.pc(C.pct(t))}{C.NBSP}%", efforts,
                              "".join(r for _, _, r in groupes[i]), theme=True)
         volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps)

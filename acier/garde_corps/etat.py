@@ -856,6 +856,10 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     for msg in fx.get("messages", []):
         if msg not in out["messages"]:
             out["messages"].append(msg)
+    # (second audit du 23/12/2026, SOUD-11) ce que la soudure laisse à vérifier : l'état du garde-corps le dit aussi (plus bas)
+    for x in fx.get("a_verifier", []):
+        out.setdefault("a_verifier", []).append(x)
+        out["messages"].append("À vérifier — " + x)
     out["elements"] = [{"cle": k, "libelle": lib, "taux": t, "critere": c, "statut": ME.statut(t), "detail": d} for k, lib, t, c, d in elements
                        if t is not None]
     if not out["elements"]:
@@ -867,6 +871,10 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     if out["statut"] == OK and out["a_verifier"]:
         out["statut"] = ATTENTION                        # jamais « ok » tout court : l'écran et la note disent « À vérifier »
     out["masse"] = masse
+    if (out["statut"], fx.get("statut")) in ((OK, ATTENTION), (OK, NOK), (ATTENTION, NOK)):
+        # l'ensemble n'est jamais dit meilleur que sa fixation : une pièce soudée hors du domaine de la norme (« attention »), une
+        # règle de la soudure violée à faible taux (« non conforme » : un seul tronçon centré ; avant, l'ensemble restait « ok »)
+        out["statut"] = fx["statut"]
     if fx.get("statut") == REFUS and fx.get("refus"):
         # (audit du 28/11/2026, GC-E01 / GC-E05) une pièce de la fixation REFUSÉE — une soudure sans cordon utile, des
         # ancrages hors de la platine, dans le montant, impairs en latéral… — n'est pas vérifiée : le garde-corps ne peut pas
@@ -958,6 +966,10 @@ def _conclure_fixation(res: Dict, refus_s: List[Dict], refus_p: List[Dict]) -> D
     if taux and (res["soudure"] or {}).get("regle_violee"):
         # une règle applicable de la soudure est violée (son statut « non conforme ») : jamais une fixation conforme
         res["statut"] = NOK
+    if (res["soudure"] or {}).get("hors_domaine"):
+        # (SOUD-11) une pièce soudée plus mince que le domaine de la norme : le taux reste, jamais « ok » tout court
+        res["a_verifier"] = ["Soudure : " + x for x in res["soudure"]["hors_domaine"]]
+        res["statut"] = ATTENTION if res["statut"] == OK else res["statut"]
     return res
 
 

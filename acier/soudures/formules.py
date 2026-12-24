@@ -100,12 +100,13 @@ def methode_du_point(res: Dict, g: Dict) -> str:
 
 
 def groupe(res: Dict) -> List[Sub]:
-    """A_w = Σ a·l_eff (regroupé par gorge et longueur), I_x, I_y, J : les propriétés du groupe."""
+    """A_w = Σ a·l_eff (regroupé par gorge et longueur), I_x, I_y, J : les propriétés du groupe. Une ligne sans longueur (le
+    centre d'un rond plein à pleine pénétration) n'écrit pas de terme."""
     pr = res.get("proprietes") or {}
     cordons = res.get("cordons") or []
     if not pr or not cordons:
         return []
-    groupes = Counter((round(c["a"], 3), round(c["l_eff"], 3)) for c in cordons)
+    groupes = Counter((round(c["a"], 3), round(c["l_eff"], 3)) for c in cordons if round(c["l_eff"], 3) > 0)
     termes, vals = [], {}
     for i, ((a, l), n) in enumerate(sorted(groupes.items(), key=lambda kv: (-kv[0][0], -kv[0][1])), 1):
         vals[f"a{i}"] = ("a", a)
@@ -123,14 +124,15 @@ def groupe(res: Dict) -> List[Sub]:
 
 def point(res: Dict, g: Dict) -> List[Sub]:
     """Au point gouvernant : la force par unité de longueur |f| et ses composantes sur la gorge. Un recouvrement long
-    (βLw < 1, §4.11) écrit la force de la répartition élastique |f|₁, puis |f| = |f|₁/βLw (audit du 28/11/2026, SDR-14 :
-    avant, |f| était déjà divisé par βLw sans que la formule le dise)."""
+    (βLw < 1, §4.11) écrit la force de la répartition élastique |f|₁, βLw de CE cordon (L_j du recouvrement, sa gorge), puis
+    |f| = |f|₁/βLw (audit du 28/11/2026, SDR-14 : avant, |f| était déjà divisé par βLw sans que la formule le dise)."""
     fx, fy, fz = g["f_vec"]
     a = g["a"]
-    blw = float(res.get("beta_Lw", 1.0) or 1.0)
+    blw = float(g.get("beta_Lw", 1.0) or 1.0)
     if blw < 1.0:
         out = [Sub("|f|₁", "sqrt(fx**2 + fy**2 + fz**2)", {"fx": ("f_x", fx * blw), "fy": ("f_y", fy * blw), "fz": ("f_z", fz * blw)},
                    g["f"] * blw, "N/mm", 1),
+               Sub("β_Lw", "1.2 - 0.2*L/(150*aj)", {"L": ("L_j", g["joint_long"]["L_j"]), "aj": ("a", g["joint_long"]["a"])}, blw, "", 3),
                Sub("|f|", "f1/bLw", {"f1": ("|f|₁", g["f"] * blw, 1), "bLw": ("β_Lw", blw, 3)}, g["f"], "N/mm", 0)]
     else:
         out = [Sub("|f|", "sqrt(fx**2 + fy**2 + fz**2)", {"fx": ("f_x", fx), "fy": ("f_y", fy), "fz": ("f_z", fz)}, g["f"], "N/mm", 0)]

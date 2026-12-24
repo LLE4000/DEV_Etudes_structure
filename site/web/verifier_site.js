@@ -1627,6 +1627,13 @@ const principal = async () => {
           await g.waitForTimeout(150);
           await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
           await g.keyboard.press('Escape');
+          // (24/12/2026, CROI-07 : le harnais SUIT) un gabarit n'a plus de charge d'exemple ; sans charge, pas de tableau des points
+          await g.click('#sdr-phrase .sdr-mot[data-sd-mot="charge"]');
+          await g.fill('#sdr-editeur input[data-chemin="efforts/V"]', '60');
+          await g.keyboard.press('Enter');
+          await g.waitForTimeout(150);
+          await g.waitForFunction(() => !document.querySelector('.calcule.on'), null, { timeout: 60000 });
+          await g.keyboard.press('Escape');
           await g.evaluate(() => document.querySelectorAll('#resultat details[data-pli="cordons"], #resultat details[data-pli="points"]').forEach((d) => { d.open = true; }));
           await g.waitForTimeout(100);
         }

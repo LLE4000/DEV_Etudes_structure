@@ -15,6 +15,7 @@ La note A4 « à la main » du 07/12/2026 (une feuille et ses annexes) devient :
 cordon reste au tableau des cordons, le point qui gouverne est développé ; A2 (méthode, clauses, sources) — les
 hypothèses et le pied ; A3 (les quatre lectures) — une ligne « en information » du récapitulatif ; A4 (les autres cas)
 — le sommaire de la garde (``note.py``)."""
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Dict, List
 
@@ -201,8 +202,10 @@ def _sans_verdict(cle: str, ou: str, lignes: List, sans: bool) -> Bloc:
 
 def tableau_cordons(R: DV.Resultat, sans: bool) -> Tableau:
     """Les cordons tels que l'utilisateur les nomme (``note_calcul.cordons``) : L déposée, Leff, a, passe, et le taux de
-    chaque cordon à son point le plus chargé (aucun sans les taux) ; la ligne Σ."""
+    chaque cordon à son point le plus chargé (aucun sans les taux) ; la ligne Σ. Trop de tronçons pour une colonne
+    (``Resultat.forme``) : ceux d'un cordon sur une ligne."""
     rows, tot = NC.cordons(R.cas, R.res)
+    rows = NC.par_cordon(rows) if R.forme >= 2 else rows
     lignes = []
     for nom, l, leff, a, passe, taux, mot in rows:
         ligne = [nom, fmt(l) if l else "—", fmt(leff) if leff is not None else "—", fmt(a) if a is not None else "—",
@@ -340,13 +343,38 @@ def conclusion_donnees(R: DV.Resultat, sans: bool) -> Conclusion:
     return Conclusion(ST.masquer(verdict, sans), etat, reserves)
 
 
+# les formes du groupe et du tableau des cordons, de la plus développée à la plus courte (``Resultat.forme``), et le nombre de lignes de gorge
+# au-delà duquel une forme ne tient dans aucune colonne (740 pt : 28 pt au moins par ligne développée, 5 sans les inerties)
+FORMES = ((0, 40), (1, 160), (2, None))
+LIGNES_TABLEAU = 40            # les lignes d'un tableau des cordons par colonne, dans la forme la plus courte
+
+
+def formes(res: Dict) -> List[int]:
+    """Les formes à essayer, dans l'ordre : ``note._document`` prend la première qui tient dans la mise en page."""
+    n = len(DV._cordons(res))
+    return [f for f, n_max in FORMES if n_max is None or n <= n_max]
+
+
+def _couper(b: Bloc) -> List[Bloc]:
+    """Le chapitre dont le tableau a plus de ``LIGNES_TABLEAU`` lignes, en plusieurs (« Cordons (suite) ») : le kit ne coupe pas un
+    chapitre."""
+    t = b.lignes[0] if b.lignes else None
+    if not isinstance(t, Tableau) or len(t.lignes) <= LIGNES_TABLEAU:
+        return [b]
+    parts = [t.lignes[k:k + LIGNES_TABLEAU] for k in range(0, len(t.lignes), LIGNES_TABLEAU)]
+    return [replace(b, titre=b.titre + (" (suite)" if k else ""), lignes=[replace(t, lignes=x)] + (list(b.lignes[1:]) if k == len(parts) - 1 else []))
+            for k, x in enumerate(parts)]
+
+
 # ------------------------------------------------------------------ la page
-def page(cas: Dict, res: Dict, sc: Dict, doc_meta: Dict) -> Page:
-    """La ``Page`` A3 d'un cas (``res`` : ``etat.verifier`` ; ``sc`` : la scène commune à l'écran et à la note)."""
+def page(cas: Dict, res: Dict, sc: Dict, doc_meta: Dict, forme: int = 0) -> Page:
+    """La ``Page`` A3 d'un cas (``res`` : ``etat.verifier`` ; ``sc`` : la scène commune à l'écran et à la note), sous l'une des ``formes``."""
     sans = ST.sans_taux(doc_meta)
-    R = DV.resultat(cas, res, NC.charge_posee(cas))
+    if forme >= 2:
+        res = dict(res, controles=NC.reunir(res.get("controles") or []))
+    R = replace(DV.resultat(cas, res, NC.charge_posee(cas)), forme=forme)
     gr = groupes(R, sans)
-    ch = chapitres(R, sans)
+    ch = [x for b in chapitres(R, sans) for x in (_couper(b) if forme >= 2 else [b])]
     n_recap = CO.numeroter(ch, gr)
     CO.renvoyer(ch, gr)
     nom = str(cas.get("nom") or "")

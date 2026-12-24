@@ -252,7 +252,7 @@ def raison_fusion(ei: Dict, ej: Dict) -> Optional[str]:
         return f"gorges différentes : a = {saisie(float(ei['a']))} et {saisie(float(ej['a']))} mm — garder la bonne, ou corriger"
     if LB._tr(ei)["n"] >= 1 or LB._tr(ej)["n"] >= 1:
         return "soudure par tronçons : fusionner à la main"
-    if (LB.soudure_de(ei), ei.get("t")) != (LB.soudure_de(ej), ej.get("t")):
+    if LB.soudure_de(ei) != LB.soudure_de(ej) or (LB.soudure_de(ei) != "angle" and ei.get("t") != ej.get("t")):
         return "types de soudure différents"
     if _etiquette(ei, "passe") or _etiquette(ej, "passe"):
         return "cordon d'une passe : fusionner à la main"
