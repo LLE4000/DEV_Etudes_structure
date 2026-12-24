@@ -1020,11 +1020,11 @@ for nom, pts in (("losange à 60°", [(0.0, 0.0), (100.0, 0.0), (150.0, 50.0 * m
     for p_ in (3.0, 5.0, 8.0):
         c_ = cas("C8", {"elements": [dict(CF.ELEMENT_SEGMENT, nom=f"côté {i + 1}", x1=a[0], y1=a[1], x2=b[0], y2=b[1], a=p_, cote=1, soudure="partielle", passe="contour")
                                      for i, (a, b) in enumerate(zip(pts, pts[1:] + pts[:1]))], "tA": 20.0, "tB": 20.0}, {"N": 50.0})
-        lu, dehors, dedans = ET.verifier(c_)["proprietes"], polygone(pts), polygone(rentre(pts, p_))
+        lu, dehors, dedans = ET.verifier(c_).get("proprietes") or {}, polygone(pts), polygone(rentre(pts, p_))
         A, Sx, Sy, Ix, Iy = (u - v for u, v in zip(dehors, dedans))
         att = (A, Sx / A, Sy / A, Ix - Sy * Sy / A, Iy - Sx * Sx / A)
-        if not all(pres(u, v, 1e-9) for u, v in zip((lu["A_w"], lu["xG"], lu["yG"], lu["Ix"], lu["Iy"]), att)):
-            faux.append((nom, p_, [lu[k] for k in ("A_w", "xG", "yG", "Ix", "Iy")], att))
+        if not all(pres(u, v, 1e-9) for u, v in zip((lu.get(k) for k in ("A_w", "xG", "yG", "Ix", "Iy")), att)):
+            faux.append((nom, p_, lu, att))
 chk("RELECTURE · la bande d'un contour fermé à 60°, d'un triangle, d'un trapèze (p 3, 5, 8) : l'aire, le centre et les inerties de l'anneau à 10⁻⁹, le métal de chaque coin compté une fois", not faux, faux[:2])
 
 
