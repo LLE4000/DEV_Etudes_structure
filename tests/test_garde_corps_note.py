@@ -244,7 +244,8 @@ chk("le cartouche porte l'échelle « 1:n (élévation) » (reliquat 22 : avant 
 # ================================================================
 print("\n=== 6. Page 2 : détails et méthode ===")
 chk("titre DÉTAILS ET MÉTHODE, les références en section de la colonne Méthode (plus de ligne tronquée en tête)",
-    "DÉTAILSETMÉTHODE" in s2 and "RÉFÉRENCES" in s2 and "EN 1991-1-1 §6.4, Tab. 6.12" in p2 and "Références :" not in p2 and "…" not in p2.split("MODÈLE")[0][-200:])
+    # (second audit, 23/12/2026 — suit) « §2.2 » : la charge d'exploitation est une action libre, posée sur les travées les plus défavorables
+    "DÉTAILSETMÉTHODE" in s2 and "RÉFÉRENCES" in s2 and "EN 1991-1-1 §2.2, §6.4, Tab. 6.12" in p2 and "Références :" not in p2 and "…" not in p2.split("MODÈLE")[0][-200:])
 chk("MONTANTS UN À UN : M1 à M5, strib 450 / 900, P 0,23 / 0,45, cas 1 · qh seule, η 32 % / 64 %", "MONTANTSUNÀUN" in s2 and "M5" in p2 and "450" in p2 and "0,45" in p2
     and "32 %" in p2 and "64 %" in p2 and "1 · qh seule" in p2)
 chk("SECTION ET BIBLIOTHÈQUE : le plus léger qui tient (CHS 48,3×2,5), la section retenue, kg/m", "BIBLIOTHÈQUE" in s2 and "CHS 48,3×2,5" in p2 and "le plus léger qui tient" in p2
@@ -274,8 +275,10 @@ pM = norm(texte(PDF["murale"], 0))
 chk("murale : titre « main courante murale sur consoles », 1 · CONSOLE C…, Rv = qv·strib, M = Rv·e, cas 2 · qv seule, 2 · MAIN COURANTE",
     "main courante murale sur consoles" in pM and "1·CONSOLEC" in serre(pM) and "Rv = qv·strib" in pM and "M = Rv·e" in pM and "cas 2 · qv seule" in pM and "2·MAINCOURANTE" in serre(pM))
 pL = norm(texte(PDF["L lisses continue"], 0))
-chk("L, lisses, main courante continue : « en L », angle, 3 · LISSES INTERMÉDIAIRES, Mh = kM·qh·L², kM = 0,107, continue sur plusieurs appuis",
-    "en L" in pL and "angle" in pL and "3·LISSESINTERMÉDIAIRES" in serre(pL) and "Mh = kM·qh·L2 = 0,107" in pL and "kM = 0,107" in pL and "continue sur plusieurs appuis" in pL)
+# (second audit, 23/12/2026 — le harnais suit) k_M = 0,107 → 0,1206 : la charge sur les travées les plus défavorables, et la note le dit
+chk("L, lisses, main courante continue : « en L », angle, 3 · LISSES INTERMÉDIAIRES, Mh = kM·qh·L², kM = 0,1206, continue sur plusieurs appuis, charge sur les travées les plus défavorables",
+    "en L" in pL and "angle" in pL and "3·LISSESINTERMÉDIAIRES" in serre(pL) and "Mh = kM·qh·L2 = 0,1206" in pL and "kM = 0,1206" in pL and "continue sur plusieurs appuis" in pL
+    and "travées, charge sur les plus défavorables" in pL and "flèche comme sur deux appuis (montants souples)" in pL)
 # (le harnais suit) le bloc ANCRAGE de ce cas passe en page de suite (GC-04 : la soudure du plat d'angle par ses cordons) : le texte de
 # toutes les pages
 pU = " ".join(norm(texte(PDF["U plat boulons"], k)) for k in range(pymupdf.open(stream=PDF["U plat boulons"], filetype="pdf").page_count))
@@ -350,8 +353,9 @@ chk("cumul P : l'en-tête de l'ancrage nomme la compression de la soudure « N =
     "Soudure — gouverne : cas 1 + 2 · qh et qv cumulées · en pied du montant M2 : N = 0,45 kN (compression)" in pCP
     and "Platine — gouverne : cas 1 · qh seule · en pied du montant M1 : N = 0,00 kN" in pCP and "Ancrages · 2 × 2 chevilles M12" in pCP and "Chevilles / boulons" not in pCP)
 pL2 = norm(texte(PDF["L lisses continue"], 1))
-chk("page 2 : coefficients des poutres continues en virgules (0,125 / 0,100 / 0,107), les lisses intermédiaires « h vertical … axe faible », la main courante murale et le sans montant dans le Modèle",
-    "0,125 / 0,100 / 0,107" in pL2 and "0.125" not in pL2 and "posée h vertical comme la main courante" in pL2 and "Main courante murale" in pL2 and "Sans montant" in pL2)
+# (second audit, 23/12/2026 — le harnais suit) 0,125 / 0,100 / 0,107 → 0,125 / 0,1167 / 0,1206 (travées les plus défavorables)
+chk("page 2 : coefficients des poutres continues en virgules (0,125 / 0,1167 / 0,1206), les lisses intermédiaires « h vertical … axe faible », la main courante murale et le sans montant dans le Modèle",
+    "0,125 / 0,1167 / 0,1206" in pL2 and "0,107" not in pL2 and "0.125" not in pL2 and "posée h vertical comme la main courante" in pL2 and "Main courante murale" in pL2 and "Sans montant" in pL2)
 
 # ================================================================
 print("\n=== Lot A, deuxième passe (S6) : la limite commune est la plus faible, chaque élément à la sienne ===")

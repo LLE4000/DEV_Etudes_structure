@@ -154,10 +154,9 @@
   {"cle": "acier/garde_corps/methode.py · :g", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
      {"ligne": 48, "fonction": "exemple_els", "texte": "¤ N/mm² pour le ¤ jusqu'à ⟦:g⟧ mm), τ_adm = σ_adm/√3 (¤", "retiree_par": "hors plan"},
      {"ligne": 83, "fonction": "<module>", "texte": "Charges de service sans coefficient ; contraintes admissibles dérivées de la nuance et de l'épaisseur de chaque pièce (¤", "retiree_par": "hors plan"}]},
-  {"cle": "acier/garde_corps/methode.py · →,", "n": 3, "retiree_par": "hors plan (convertisseur après coup) ×3", "occurrences": [
+  {"cle": "acier/garde_corps/methode.py · →,", "n": 2, "retiree_par": "hors plan (convertisseur après coup) ×2", "occurrences": [
      {"ligne": 34, "fonction": "_fr", "texte": "f'{x:.1f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
-     {"ligne": 39, "fonction": "_g", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"},
-     {"ligne": 53, "fonction": "_fr3", "texte": "f'{x:.3f}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
+     {"ligne": 39, "fonction": "_g", "texte": "f'{x:g}'.replace('.', ',')", "retiree_par": "hors plan (convertisseur après coup)"}]},
   {"cle": "acier/garde_corps/note.py · :.Nf", "n": 2, "retiree_par": "hors plan ×2", "occurrences": [
      {"ligne": 112, "fonction": "Debord.__new__", "texte": "page ¤, colonne ⟦:.Nf⟧ : ¤ pt", "retiree_par": "hors plan"},
      {"ligne": 112, "fonction": "Debord.__new__", "texte": "page ¤, colonne ¤ : ⟦:.Nf⟧ pt", "retiree_par": "hors plan"}]},

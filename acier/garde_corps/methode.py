@@ -48,11 +48,6 @@ def exemple_els(nuance: str = "S235") -> str:
     return (f"{_fr(sig)} N/mm² pour le {nuance} jusqu'à {t:g} mm), τ_adm = σ_adm/√3 ({_fr(sig / 3 ** 0.5)}")
 
 
-def _fr3(x: float) -> str:
-    """Un coefficient à trois décimales, virgule française (0,125)."""
-    return f"{x:.3f}".replace(".", ",")
-
-
 SECTIONS: List[Dict] = [
     {"titre": "Modèle",
      "paragraphes": [
@@ -63,7 +58,7 @@ SECTIONS: List[Dict] = [
          "continue (k_R·q_h·L) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
          "basse, ou chaque lisse) : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI).",
          "Main courante : poutre de portée l'entraxe le plus grand, sur deux appuis (M = qL²/8, f = 5qL⁴/(384EI)) ou continue, chargée "
-         f"sur les travées les plus défavorables (M = {_fr3(COEF_CONTINUE[2][0])} / {_fr3(COEF_CONTINUE[3][0])} / {_fr3(COEF_CONTINUE[4][0])} qL² pour 2 / 3 / ≥ 4 "
+         f"sur les travées les plus défavorables (M = {' / '.join(EC.saisie(COEF_CONTINUE[n][0], dec=4) for n in (2, 3, 4))} qL² pour 2 / 3 / ≥ 4 "
          "travées égales d'un tronçon ; inégales : sur deux appuis ; sur montants : flèche de deux appuis). "
          "La charge horizontale fléchit l'axe faible (h vertical), la verticale l'axe fort ; elle reprend aussi sa part de q_r (cas 4).",
          "Barreaux : poutre sur deux appuis entre la lisse basse et la main courante (portée déduite de H, h_bas et des sections) ; "
