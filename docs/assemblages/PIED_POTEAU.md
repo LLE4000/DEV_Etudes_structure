@@ -616,6 +616,9 @@ l'ancienne valeur reste. Dans une note relue, ces dimensions rejoignent celles q
 - La fenêtre de calcul du site coupe le texte des valeurs à chaque « ; » et met en indice un mot court qu'elle prend pour un symbole :
   « tige (200 ; −200) » y tombait en deux lignes, « la pression qui lui est… » s'y lisait q_ui l_ui. Textes reformulés, aucun nombre
   changé ; contrôle : chapitre `ecriture`.
-- L'étiquette « AN » de l'axe neutre (vue en plan, vérification complète) se pose la dernière, à la première place libre : avec la
-  raideur corrigée d'une tige, elle passait sous la tige (200 ; 200) au cas par défaut. Contrôle :
-  `tests/test_pied_poteau_etiquettes.py`.
+- Vue en plan : l'étiquette « AN » de l'axe neutre se pose la dernière, à la première place libre. Avec la raideur corrigée d'une tige,
+  elle passait sous la tige (200 ; −200) au cas par défaut ; au calcul manuel, une tige de coin qui se met à tirer faisait se couvrir
+  « AN », « T = 4,1 kN » et « m = 56 ». Au calcul manuel, « C = », « T = », « m = » et « mEd » ont plus de places à essayer, et
+  l'étiquette des efforts de l'écran peut passer sous la platine ; là où rien ne gêne, chacune reste où elle était. Contrôle :
+  `tests/test_pied_poteau_etiquettes.py`, qui regarde aussi la vue du calcul de la note A3 (au calcul manuel, il ne voyait que le plan
+  de principe, sans étiquette).
