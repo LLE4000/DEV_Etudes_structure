@@ -23,6 +23,12 @@ def ferme(morceau: str) -> str:
     return morceau
 
 
+def dessin(bloc: str) -> str:
+    """Le premier dessin à compositions d'un BLOC de la page (la comparaison du catalogue : un dessin, puis son tableau)."""
+    m = re.search(r'<svg\b[^>]*\sclass="dx[ "]', bloc)
+    return ferme(bloc[m.start():]) if m else bloc
+
+
 def pc(svg: str) -> str:
     """La composition du PC (celle d'un dessin seul : lui-même)."""
     return compositions(svg)["l"]

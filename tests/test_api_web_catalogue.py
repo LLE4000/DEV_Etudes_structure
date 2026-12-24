@@ -215,7 +215,7 @@ res = M.resultat(e)
 vc = vue(res, "comparaison")
 # (lot DH, étape 5, la suite SUIT : un dessin porte ses compositions — les trois sections se comptent sur celle du PC)
 chk("trois profilés comparés : la vue « Comparaison · 3 », sections à la même échelle", vc and vc["court"] == "Comparaison · 3"
-    and len(re.findall(r'fill="url\(#cat_comp\w*_h\)"', CD.pc(vc["svg"]))) == 3)
+    and len(re.findall(r'fill="url\(#cat_comp\w*_h\)"', CD.pc(CD.dessin(vc["svg"])))) == 3)
 comp = [CAT.par_nom()[n] for n in ("IPE 300", "HEA 300", "HEB 300")]
 lignes_c = CO.comparaison(comp, CO.colonnes_comparaison(M._vue(r0(e))["cols"]))
 lv = lignes_vues(vc["svg"])
