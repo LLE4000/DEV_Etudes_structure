@@ -252,7 +252,11 @@ for cle in CORNIERES:
             if vue(e) != ref or f'data-chemin="v/{f["k"]}"' in A.resultat(e)["donnees"]:
                 fautes.append((cle, f["k"], x, vue(e)[:2]))
     e = etat(cle, fix_P=S, fix_S=S, V_Ed=60.0, boulon_u="M20", d0_u=18.0, cat="C", mu_s=0.6, classe="4.6", trou="Surdimensionné")
-    t = note(e)                                                           # (la note partait refusée : un d0 que l'écran ne montre pas)
+    try:
+        t = note(e)                                                       # (la note partait refusée : un d0 que l'écran ne montre pas)
+    except ValueError as err:
+        fautes.append((cle, "note refusée", str(err)[:160]))
+        continue
     if colle("Cornières soudées") not in t or colle("trous Ø") in t or colle("par boulon") in t or colle("μ au-dessus") in t:
         fautes.append((cle, "note", colle("trous Ø") in t))
 chk(f"aucune saisie de boulon n'y change rien : ni statut, ni taux, ni avis, ni refus, et l'écran n'en montre aucune ({essais} valeurs, deux "
@@ -360,6 +364,7 @@ for cle, v in PLATS.items():
     nb += len(X.solutions)
     fautes += [(cle, s.boulon, s.a_verifier) for s in X.solutions if "une seule file" in s.a_verifier]
     fautes += [] if X.solutions else [(cle, "aucune solution")]
+    fautes += [] if FILE in calcul(cle, **dict(v, N_Ed=265.0)).justifier_detail else [(cle, "la raison est marquée comme une donnée")]
 chk(f"prédimensionnement : aucune solution proposée ne porte cette raison, elle tient au détail ({nb} solutions)", not fautes, fautes[:3])
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
