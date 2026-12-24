@@ -6,6 +6,7 @@ import re
 from acier.formats import F
 from ..doubles_cornieres.notation import ref_courte as _ref_courte_famille
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import frottement as FR
 
 NOTATIONS = ("Notations : EN 1993-1-8 Tab. 3.3 (e1, p1, e2, p2) ; g : jeu ; e1,b, e2,b : pinces à l'about ; w : entraxe des "
              "files voisines de l'âme ; tp, bp, hp : plats ; F : effort des couvre-joints d'une semelle ; Ff : effort de la "
@@ -24,6 +25,7 @@ def ref_courte(ref):
 
 
 TITRES_ALERTES = {
+    **FR.TITRES,
     "conge_s": "Impossible — boulons de semelle sur le congé", "conge_i": "Impossible — boulons de semelle sur le congé",
     "bi_s": "Impossible — demi-plat intérieur dans le congé", "bi_i": "Impossible — demi-plat intérieur dans le congé",
     "be_s": "Couvre-joint plus large que la semelle", "be_i": "Couvre-joint plus large que la semelle",

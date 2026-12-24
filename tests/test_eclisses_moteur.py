@@ -980,8 +980,22 @@ def _un_nom_par_effort(c):
       "120 joints tirés, service compris", not faux_ and min(vus_[k] for k in ("F", "Ff", "Fp", "Fi", "FEd", "z", "zsup", "zinf")) >= 8, (vus_, faux_[:3]))
 
 
+def _frottement(c):
+    """31. μ au-dessus du Tableau 3.7 (ECLI-14) : l'avis des six attaches, au joint par éclisses aussi."""
+    R_, faux_ = {}, []
+    for cat in "ABC":
+        for mu in (0.3, 0.5, 0.51, 0.6, 1.0):
+            R = R_[cat, mu] = calc(cat=cat, mu_s=mu)
+            if [a.block for a in R.alerts if a.id == "mu_haut"] != ([False] if cat != "A" and mu > 0.5 else []):
+                faux_.append((cat, mu, [a.id for a in R.alerts]))
+    lignes_ = [NT.ligne_alerte(a, R_["C", 0.6]) for a in R_["C", 0.6].alerts if a.id == "mu_haut"]
+    c("31 · μ au-dessus de 0,5 en catégorie B ou C : « essais à fournir », avec sa valeur ; jusqu'à 0,5, ou en catégorie A, rien ; le calcul ne change pas",
+      not faux_ and lignes_ == [("μ au-dessus du Tableau 3.7 (0,5) : essais à fournir", "μ = 0,6")]
+      and pres(R_["C", 0.6].ck["gl_f"].Rd, 1.2 * R_["C", 0.5].ck["gl_f"].Rd, 1e-12), (faux_, lignes_))
+
+
 AUDIT = {"23 ·": _bras_des_plats, "24 ·": _une_rangee, "25 ·": _noms_egaux, "26 ·": _mjrd_categorie_c, "27 ·": _contours_de_bloc, "28 ·": _effort_illisible,
-         "29 ·": _recherche_complete, "30 ·": _un_nom_par_effort}
+         "29 ·": _recherche_complete, "30 ·": _un_nom_par_effort, "31 ·": _frottement}
 
 
 def controles_audit(parties=tuple(AUDIT)):
@@ -1105,6 +1119,7 @@ MUTATIONS_AUDIT = [
     ("verifs", "F=(nom_Fp, Fp, 2), k=(\"kELS\"", "F=(\"Fp\", Fp, 2), k=(\"kELS\"", "Fp écrit en service sans être défini", "30 ·"),
     ("developpement", "\"bv\": \"effort F des couvre-joints partagé", "\"bv\": \"effort de la semelle F partagé", "F nommé « effort de la semelle » dans la note", "30 ·"),
     ("note", ", z leur bras à l'axe du joint (§2.5)\"", ", z = \" + F(b.z, 1) + \" mm (P398 §4.1)\"", "le bras z attribué au SCI P398", "30 ·"),
+    ("moteur", "        *FR.alertes(u),\n", "", "un μ au-dessus du Tableau 3.7 sans un mot", "31 ·"),
 ]
 
 

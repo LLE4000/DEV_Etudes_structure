@@ -25,6 +25,7 @@ from acier.js import INF, AttrDict, N, dv, mn, js_round, js_str
 from acier.formats import F, f0
 from acier.resultats import Alerte, Pince
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import frottement as FR
 from acier import resistances as RS
 from . import modele as MO
 from . import verifs as VE
@@ -299,6 +300,7 @@ def _geometrie(R, K):
              m="Boulons non précontraints en trous normaux : le joint peut glisser du jeu des trous avant de porter "
                "(rotation de glissement). Pour un joint rigide, catégorie B ou C.",
              f=["cat"], d=[], e=[], w="Jeu d'un trou normal : d0 − d = " + f0(d0 - d) + " mm (EN 1993-1-8 §3.4.1)."),
+        *FR.alertes(u),
     ]
     R.alerts = [Alerte(id=a["id"], msg=a["m"], block=bool(a["b"]), fields=list(a["f"]), dims=list(a["d"]), elems=list(a["e"]),
                        why=a["w"], covers=list(a.get("cv") or [])) for a in AL if a["c"]]

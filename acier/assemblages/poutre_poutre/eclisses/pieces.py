@@ -9,6 +9,7 @@ Unités : mm, mm², MPa ; résistances en kN.
 """
 import math
 
+from acier.assemblages.une_rangee import K as K_UNE_RANGEE, MOT as MOT_UNE_RANGEE      # §3.6.1(10) : la règle des attaches
 from acier.js import INF, dv, mn
 
 S3 = math.sqrt(3)
@@ -16,8 +17,6 @@ E_ACIER = 210000.0
 ALPHA_PLAT = 0.49            # courbe c : section pleine (EN 1993-1-1 tableau 6.2), retenue par le SCI P398 étape 4
 K_ELANCEMENT_PLAT = 9.0      # p1/t ≤ 9·ε : pas de flambement entre fixations (EN 1993-1-8 tableau 3.3, note 2)
 K_LONGUEUR_PLAT = 0.6        # longueur de flambement 0,6·p1 (même note)
-K_UNE_RANGEE = 1.5           # recouvrement simple à une seule rangée : F_b,Rd ≤ 1,5·f_u·d·t/γM2 (EN 1993-1-8 (3.2))
-MOT_UNE_RANGEE = "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'écrou"      # … l'écran et la note
 
 
 def epsilon(fy):
