@@ -800,9 +800,9 @@ def dimensionner_filiere(plancher, charges: Sequence, repartiteurs: Dict, groupe
     résultat complet, le pire taux du système et les taux qui ont monté."""
     p = params
     avant = verifier(plancher, charges, repartiteurs, p)
+    en_place = [f for f in repartiteurs.values() if isinstance(f, Filiere)] if reunir else []
     emp = {e.ref: e for e in _empreintes(charges, p)}
     larg = plancher.elements()[0].largeur
-    en_place = [f for f in repartiteurs.values() if isinstance(f, Filiere)] if reunir else []
     essais = []
     for n_el in n_elements:
         longueur = n_el * larg
