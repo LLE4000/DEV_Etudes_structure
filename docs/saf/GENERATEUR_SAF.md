@@ -633,7 +633,6 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
   chaque fondation est gardé.
 - *Effet* : platine 0,80 sur plot 0,60 : « Conforme » 56 % → « Non conforme » 56 % ; appui 0,50 sur plot coulé 0,40 : 50 % ; un appui à
   0,35 m du bord pour 0,50 m : « Conforme » → « À vérifier ».
-
 - *Le taux écrit est toujours celui d'un calcul.* Quand les armatures ne passaient pas sans qu'un taux dépasse 100 % (un treillis sous le
   minimum), le résumé écrivait 101 %, un taux inventé pour forcer « Non conforme ». Le niveau ne se lit plus sur le taux
   (`commun.pire_niveau`) : le résumé écrit le plus grand taux de ce qui ne passe pas (`armatures.calculer`, « taux_defaut »). Treillis Ø12 e 25
@@ -664,8 +663,8 @@ posés), un jeu de réactions à moitié saisi, un k repris d'une note de sol fa
 
 **σ sans C2, quand la dalle se soulève (GRUE-08, `verification.sans_c2`)**
 
-- *Règle* : dès qu'un nœud se soulève (surface décollée > 0) et que C2 n'est pas nul, le même calcul est refait avec C2 = 0 ; sa plus grande
-  contrainte s'écrit sur la ligne « σ sans C2 » de la carte SOL, face à la limite, et dans la page Sol de la note. **σ, lui, ne change pas** : c'est
+- *Règle* : dès qu'un nœud se soulève (surface décollée > 0 pour l'un des k) et que C2 n'est pas nul, le même calcul est refait avec C2 = 0,
+  pour tous les k ; sa plus grande contrainte, sur les k cochés « SCIA » comme σ, s'écrit sur la ligne « σ sans C2 » de la carte SOL, face à la limite, et dans la page Sol de la note. **σ, lui, ne change pas** : c'est
   le modèle du bureau et de SCIA, et le choix reste ouvert (§ 12, choix 3). Quand σ tient la limite et que σ sans C2 la dépasse, la
   fondation est « À vérifier » (carte SOL, résumé, garde) — jamais « Conforme ». M, V, le tassement et la surface décollée restent ceux du
   calcul avec C2 ; la fenêtre de calcul donne, par k, la surface décollée sans C2.

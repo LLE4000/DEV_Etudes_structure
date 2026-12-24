@@ -66,7 +66,7 @@ def synthese(el: Dict, calc: Dict) -> Dict:
      "limite" (kPa), "sigma", "k", "cas" (le maximum parmi les k cochés « SCIA » — tous, si aucun n'est coché),
      "r_vue" (le résultat du k affiché), "i_cas" (le rang du cas affiché), "auto" (la vue est celle du cas le plus
      défavorable), "equilibre" (le plus grand écart d'équilibre), "pp" (poids propre seul), "sans_c2" (None tant que toute la dalle
-     porte ; sinon la plus grande contrainte du même calcul avec C2 = 0 : "sigma", "cas", "k", "depasse" la limite)}"""
+     porte ; sinon la plus grande contrainte du même calcul avec C2 = 0, des mêmes k : "sigma", "cas", "k", "depasse" la limite)}"""
     limite = el["limite"] * V.KG_CM2
     par_k = calc["par_k"]
     if par_k is None:
@@ -82,9 +82,9 @@ def synthese(el: Dict, calc: Dict) -> Dict:
     i_cas = noms.index(vue["cas"]) if vue["cas"] in noms else noms.index(r_vue["cas_max"])
     phrase = (f"poids propre seul · σ {SS.sol(el, gov['sigma_max'])} · {reactions_manquantes(calc['modele'])}" if pp
               else f"σ {SS.sol(el, gov['sigma_max'])} · cas {gov['cas_max']} · k = {_k(gov['k'])}")
-    leves, sans = [r for r in retenus if r["sans_c2"]], None
-    if leves and not pp:
-        z = leves[V.premier_max([r["sans_c2"]["sigma_max"] for r in leves])]
+    sans = None
+    if not pp and any(r["decolle"] for r in retenus) and all(r["sans_c2"] for r in retenus):
+        z = retenus[V.premier_max([r["sans_c2"]["sigma_max"] for r in retenus])]
         sans = {"sigma": z["sans_c2"]["sigma_max"], "cas": z["sans_c2"]["cas_max"], "k": z["k"], "depasse": C.niveau(z["sans_c2"]["sigma_max"] / limite) == "r"}
     return {"niveau": "n" if pp else C.niveau(taux), "taux": taux, "phrase": phrase, "limite": limite, "sigma": gov["sigma_max"], "k": gov["k"],
             "cas": gov["cas_max"], "r_vue": r_vue, "i_cas": i_cas, "auto": r_vue is gov and noms[i_cas] == r_vue["cas_max"],
@@ -513,7 +513,7 @@ def _fenetre_k(el: Dict, calc: Dict, s: Dict) -> str:
                 f'<div class="fx">surface décollée sans C2 <span class="eq">=</span><span class="r">{C.fr(z["decolle"], 1)}{N}%</span></div>') if z else ""
     detail = "".join(f'<div class="ck-g"><div class="ck-t">k = {_k(r["k"])}{N}MN/m³</div><div class="fx">tassement max <span class="eq">=</span>'
                      f'<span class="r">{C.fr(r["w_max"], 2)}{N}mm</span></div><div class="fx">surface décollée <span class="eq">=</span>'
-                     f'<span class="r">{C.fr(r["decolle"], 1)}{N}%</span></div>{leve(r["sans_c2"])}<div class="fx">itérations <span class="eq">=</span>'
+                     f'<span class="r">{C.fr(r["decolle"], 1)}{N}%</span></div>{leve(s["sans_c2"] and r["sans_c2"])}<div class="fx">itérations <span class="eq">=</span>'
                      f'<span class="r">{max(c["iterations"] for c in r["cas"])}</span></div><div class="fx">écart d\'équilibre <span class="eq">=</span>'
                      f'<span class="r">{C.fr(r["ecart_equilibre"] * 100, 4)}{N}%</span></div></div>' for r in calc["par_k"])
     return C.fenetre_calcul("s0", "Vérification rapide", "la contrainte de contact maximale de chaque raideur de sol", hypotheses(el, calc, s), lignes, detail,
