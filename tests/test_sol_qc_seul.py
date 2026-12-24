@@ -281,6 +281,11 @@ chk("qc et M au millième : le rapport M / qc relu sur une ligne reste 1,5 à 0,
 chk("deux rapports égaux : pas de borne haute sur la ligne (une valeur, pas un encadrement)",
     all(x["M_haut"] is None for x in Q.lignes_tableau(Q.modules(Q.decouper(PTS), 1.5, 1.5))))
 
+chk("la limite d'une couche au centimètre, le demi vers le bas : 3,125 → 3,13 (round : 3,12), 2,675 → 2,68 (2,67499… en machine), 1,004 → 1,00 ; un compte rond reste ce qu'il est",
+    [Q.au_cm(z) for z in (3.125, 2.675, 1.004, 0.1, 12.0, 0.0)] == [3.13, 2.68, 1.0, 0.1, 12.0, 0.0] and all(Q.au_cm(i / 100.0) == i / 100.0 for i in range(6000)))
+chk("un espace dans un nombre ne sépare que des milliers : « 2 020,5 » est 2020,5, « − 1 » est −1, « 2 2 » et « 0,2 2,02 » (deux colonnes d'un PDF) ne sont pas des nombres",
+    [Q._nombre(x) for x in ("2 020,5", "1 000 000", "- 1", "12,5", "2 2", "0,2 2,02", "12 34")] == [2020.5, 1000000.0, -1.0, 12.5, None, None, None])
+
 # ================================================================== 5. le tableau du laboratoire collé tel quel
 print("\n=== 5. Le tableau du laboratoire (profondeur, COTE, qc, effort total) collé tel quel")
 SURFACE = 52.40

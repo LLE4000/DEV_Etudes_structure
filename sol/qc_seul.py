@@ -60,7 +60,9 @@ PAS_MOTEUR = 0.05      # m : sol/theorie.tassement intègre par tranches de 5 cm
 
 # ------------------------------------------------------------------ 1. le tableau collé
 def _nombre(cellule: str):
-    t = str(cellule).strip().replace(" ", "").replace("\xa0", "").replace(" ", "")
+    """Le nombre d'une case, ou None. Un espace n'y sépare que des milliers (« 2 020,5 ») : « 2 2 », deux colonnes d'un tableau copié
+    d'un PDF, n'est pas 22 (l'analyseur de l'écran ne le lit pas non plus)."""
+    t = re.sub(r"(?<=\d)[ \xa0\u202f](?=\d{3}(?!\d))", "", re.sub(r"^([-+]) +", r"\1", str(cellule).strip()))
     if not t:
         return None
     t = t.replace(",", ".")
@@ -408,13 +410,20 @@ def module_prudent(qc_MPa) -> float:
     return A_BAS * q if q > 0 else None
 
 
+def au_cm(z: float) -> float:
+    """Une limite de couche au centimètre, le demi vers le BAS du terrain (3,125 → 3,13) : la tranche de 5 cm du moteur dont le milieu
+    tombe sur la limite reste alors dans la couche de la mesure que l'essai y lit. ``round`` rendait 3,12 : la tranche passait dans la
+    couche du dessous, et k sortait jusqu'à 17 % à côté sous une petite semelle."""
+    return math.floor(z * 100.0 + 0.5 + 1e-9) / 100.0
+
+
 def lignes_tableau(couches: list) -> list:
     """Les couches découpées, en lignes du tableau des couches d'un sondage : (h, qc, M bas, M haut), au millième, les
     épaisseurs prises entre des profondeurs ARRONDIES (leur somme est la profondeur de l'essai). Une couche sans mesure :
     qc et M nuls (« ignorée » : son module reste à saisir si l'assise est au-dessus)."""
     out = []
     for c in couches:
-        h = round(round(c["z1"], 2) - round(c["z0"], 2), 2)
+        h = round(au_cm(c["z1"]) - au_cm(c["z0"]), 2)
         if h <= 0:
             continue
         if c.get("qc") and c.get("M_bas"):

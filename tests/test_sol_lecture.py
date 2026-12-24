@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """La lecture d'un essai de sol AVANT l'analyseur de l'écran (sol/lecture.py, second audit du 23/12/2026) : l'unité écrite est lue
 et convertie, une unité inconnue refusée, l'absence d'unité dite ; une colonne n'est plus prise pour une autre par le début de
-son titre ; une nappe mesurée à 0,00 m reste 0,00 m.
+son titre ; une nappe mesurée à 0,00 m reste 0,00 m. Un en-tête se lit mot par mot (§ 7, la relecture) : juste, ou refusé.
 
 LE RECALCUL QUI FAIT FOI (refait par ``k_main``, sans rien lire du module) — semelle B = L = 2 m, D = 1 m, q = 200 kPa, nappe à
 3 m ; 60 mesures au pas de 0,20 m, qc = 2,0 + 0,1·z MPa ; M = 1,5·qc (borne basse) et 2,25·qc (borne haute) :
@@ -387,18 +387,164 @@ chk(f"GEF « #MEASUREMENTVAR= 14, 0.00 » : nappe 0,00 m dans l'aperçu, le sond
     "fondation (3,00), comme avant", res[0.0][:4] == (0.0, 0.0, 0.0, True) and meme(res[0.0][4], res[0.01][4], 5e-3) and res[0.0][4] != res[3.0][4]
     and res[None][:3] == (3.0, 3.0, 3.0) and res[None][4] == res[3.0][4], res)
 
-print("\n=== 7. Mutations : chaque règle abîmée fait rougir son contrôle")
-with mute(L, "preparer", lambda t_, libre=True: dict(Q.preparer_colle(t_), converties=[], supposees=[], rf=False)):
+print("\n=== 7. Un en-tête se lit mot par mot (relecture du 24/12/2026) : lu juste, ou refusé, jamais autre chose")
+
+
+def essaye(texte_, nom=None):
+    """(mesures, source) de l'essai lu comme à l'écran, collé ou en fichier ; ou la phrase du refus."""
+    try:
+        i_ = M._lire_fichier(nom, texte_, 3.0) if nom else M._lire_colle(texte_, "S", 3.0)
+    except ValueError as x:
+        return str(x).replace(C.NBSP, " ")
+    return i_["points"], i_["source"].replace(C.NBSP, " ")
+
+
+def vrai(lu_, zs=Z, qcs=QC, fss=None):
+    """Chaque mesure est-elle celle qu'on a écrite ?"""
+    return not isinstance(lu_, str) and len(lu_[0]) == len(zs) and all(
+        abs(p_[0] - z) < 2e-3 and abs(p_[1] - q) < 1e-3 + 2e-4 * q and ((p_[2] is None) if fss is None else p_[2] is not None and abs(p_[2] - f) < 0.05 + 3e-3 * f)
+        for p_, z, q, f in zip(lu_[0], zs, qcs, fss or QC))
+
+
+KGS = {u: [q / f for q in QC] for u, f in UNITES.items()}
+FORMES = ["{} (en {})", "{} [in {}]", "{} ({}, moyenne)", "{} {} moyen", "{} (unité : {})", "{} en {}", "{}_{}", "{}/{}", "{} ( {} )", "{} <{}>", "moyen {} ({})", "{} (cône 10 cm², {})"]
+fautes = [(f_.format("qc", u), essaye(tableau(["Profondeur (m)", f_.format("qc", u)], [Z, KGS[u]]))) for f_ in FORMES for u in UNITES]
+fautes = [(t_, r_ if isinstance(r_, str) else r_[1]) for t_, r_ in fautes if not vrai(r_)]
+chk(f"une unité CONNUE écrite de {len(FORMES)} façons (« (en bar) », « [in kPa] », « (kg/cm², moyenne) », « qc/MPa »…), en {len(UNITES)} unités : convertie (R-sol-01 : × 10 en bar, "
+    "× 1 000 en kPa)", not fautes, fautes[:4])
+ECRITURES = {"kg.cm-2": "kg/cm²", "kN·m⁻²": "kN/m²", "kN m-2": "kN/m²", "tonnes/m²": "t/m²", "kgf/cm^2": "kg/cm²", "Kg / cm2": "kg/cm²", "kg par cm²": "kg/cm²", "kp/cm²": "kg/cm²", "BARS": "bar",
+             "mégapascal": "MPa", "kg/cm\ufffd": "kg/cm²"}
+fautes = [(e_, essaye(t_)) for e_, u in ECRITURES.items() for t_ in (tableau(["Profondeur (m)", f"qc ({e_})"], [Z, KGS[u]]), tableau(["Tiefe", "Spitzendruck"], [Z, KGS[u]], unites=["m", e_]))
+          if not vrai(essaye(t_))]
+chk(f"… et ses autres écritures : {', '.join(ECRITURES)}", not fautes, fautes[:3])
+INCONNUES = ["psi", "tsf", "ksi", "Pa", "hPa", "mbar", "dbar", "atm", "ata", "N/cm²", "kN/cm²", "kg/mm²", "g/cm²", "lb/in²", "N/m²", "mCE", "mWS", "Torr", "pascal", "hbar", "kg/cm", "10^5 Pa", "0,1 MPa",
+             "x100 kPa", "MPa x 1000", "MPa ou kPa"]
+sans_nom = lambda r_, u: not isinstance(r_, str) or "non reconnue" not in r_ or not any(m_.lower() in r_.lower() for m_ in (u, *u.split(" ou ")))      # noqa: E731
+fautes = [(u, f_, r_) for u in INCONNUES for f_, r_ in (
+    ("(u)", essaye(tableau(["Profondeur (m)", f"qc ({u})"], [Z, QC]))), ("u", essaye(tableau(["Profondeur (m)", f"qc {u}"], [Z, QC]))),
+    ("ligne", essaye(tableau(["Profondeur", "qc"], [Z, QC], unites=["m", u]))), ("fichier", essaye(tableau(["Profondeur (m)", f"qc [{u}]"], [Z, QC]), "s.csv")),
+    ("frottement", essaye(tableau(["Profondeur (m)", "qc (MPa)", f"Mantelreibung ({u})"], [Z, QC, QC])))) if sans_nom(r_, u)]
+chk(f"{len(INCONNUES)} unités que le module ne connaît pas (ou deux à la fois, ou un multiple), entre parenthèses, sans, en ligne d'unités, en fichier, pour fs : REFUSÉES avec leur nom "
+    "(R-sol-02 : 43 sur 58 étaient lues en MPa sans parenthèses)", not fautes, fautes[:4])
+fautes = [(q_, r_) for q_, r_ in {
+    "ligne d'unités seule": essaye("m;kg/cm²\n" + "\n".join(f"{fr(z)};{fr(q)}" for z, q in zip(Z, KGS["kg/cm²"]))),
+    "avant les titres": essaye("m;bar\n" + tableau(["Profondeur", "qc"], [Z, KGS["bar"]])),
+    "« ft ; tsf »": essaye(tableau(["Depth", "qc"], [Z, QC], unites=["ft", "tsf"])),
+    "« meter »": essaye(tableau(["Depth", "qc"], [Z, QC], unites=["meter", "MPa"])), "« qc (M2) », un type de cône": essaye(tableau(["Profondeur", "qc (M2)"], [Z, QC], unites=["m", "MPa"])),
+    "GEF en « meter »": essaye(gef(Z, QC).replace("1, m,", "1, meter,"), "s.gef")}.items() if not vrai(r_) and not (q_ == "« ft ; tsf »" and isinstance(r_, str) and "« ft »" in r_)]
+chk("la ligne d'unités copiée seule ou écrite avant les titres se lit (R-sol-03) ; « ft ; tsf » est refusé ; « meter », « qc (M2) » se lisent (R-sol-10)", not fautes, fautes)
+UN, DEUX = [1.0 + 0.01 * i for i in range(60)], [round(9.81 * max(0.0, z - 1.0), 1) for z in Z]            # une inclinaison ; la pression de l'eau
+FS3 = [30.0 * q for q in QC]
+fautes = [(t_, essaye(tableau(t_, c_))) for t_, c_, f_ in (
+    (["Profondeur", "Cote", "Rp", "Qt"], [Z, COTE, QC, QT], None), (["D", "TAW", "Ckd", "Qt"], [Z, COTE, QC, QT], None), (["D", "TAW", "qcm", "Qt"], [Z, COTE, QC, QT], None),
+    (["Sondiertiefe", "Puntweerstand", "fs", "Qt"], [Z, QC, FS3, QT], FS3), (["Depth", "Cone temperature", "Cone resistance"], [Z, UN, QC], None), (["Depth", "Cone inclination", "Tip resistance"], [Z, UN, QC], None),
+    (["Tiefe (m)", "qc (MPa)", "Mantelreibung (kPa)"], [Z, QC, FS3], FS3), (["D (m)", "qc (MPa)", "Sleeve friction (kPa)"], [Z, QC, FS3], FS3), (["Diepte", "Conusweerstand", "Plaatselijke wrijving"], [Z, QC, FS3], FS3),
+    (["Profondeur (m)", "qc (MPa)", "Pression interstitielle u2 (kPa)"], [Z, QC, DEUX], None), (["Tiefe", "Spitzendruck", "Porenwasserdruck"], [Z, QC, DEUX], None), (["z", "qc", "u"], [Z, QC, DEUX], None),
+    (["Profondeur (m)", "Résistance au cône (MPa)", "Rf (%)", "u2 (kPa)"], [Z, QC, [3.0] * 60, DEUX], FS3), (["Profondeur (m)", "qc (MPa)", "Frottement latéral (kPa)", "fs/qc"], [Z, QC, FS3, [3.0] * 60], FS3),
+    (["N°", "Tiefe (m)", "qc (MPa)"], [range(1, 61), Z, QC], None), (["Nr.", "D (m)", "Spitzendruck (MPa)"], [range(1, 61), Z, QC], None), (["Temps (s)", "D (m)", "qc (MPa)"], [range(10, 610, 10), Z, QC], None),
+    (["Mesure", "Prof. sous TN", "Pointe"], [range(1, 61), Z, QC], None)) if not vrai(essaye(tableau(t_, c_)), fss=f_)]
+chk("18 tableaux dont une colonne passait pour une autre : l'effort total Qt pour qc (R-sol-04), l'eau, la température ou l'inclinaison pour fs ou qc (R-sol-06), un numéro pour la profondeur "
+    "(R-sol-14) ; et le frottement au titre allemand, anglais ou néerlandais n'est plus perdu (R-sol-05)", not fautes, fautes[:3])
+r_ = {t_: essaye(tableau(["Profondeur (m)", t_], [Z, QT])) for t_ in ("Qt", "qt")}
+chk("« Qt » sans unité, seul : refusé — « « Qt » sans unité peut être un effort » ; écrit en MPa, il se lit", all(isinstance(x, str) and "sans unité peut être un effort" in x for x in r_.values())
+    and vrai(essaye(tableau(["Profondeur (m)", "qt (MPa)"], [Z, QC]))), r_)
+esp = lambda cols, sep=" ", nd=2: "\n".join(sep.join(f"{v:.{nd}f}".replace(".", ",") for v in li) for li in zip(*cols)) + "\n"                      # noqa: E731
+fautes = [(q_, r_ if isinstance(r_, str) else r_[0][:2]) for q_, r_ in {
+    "PDF, un espace": essaye("Profondeur (m) qc (MPa)\n" + esp([Z, QC])), "PDF, une décimale": essaye("Prof. qc fs\n(m) (MPa) (kPa)\n" + esp([Z, QC, FS3], nd=1)), "PDF sans titres": essaye(esp([Z, QC])),
+    "la virgule partout": essaye("Profondeur (m),qc (MPa)\n" + esp([Z, QC], ",")), "… sans titres": essaye(esp([Z, QC], ",")), "… en fichier": essaye("Profondeur (m),qc (MPa)\n" + esp([Z, QC], ","), "s.csv"),
+    "numéro sans titres": essaye("\n".join(f"{i};{fr(z)};{fr(q)}" for i, (z, q) in enumerate(zip(Z, QC), 1)))}.items() if not isinstance(r_, str)]
+chk("un tableau au séparateur douteux est REFUSÉ, comme avant : copié d'un PDF, des espaces et des décimales à virgule (R-sol-12 : « 0,2 2,02 » lu z = 0, qc = 22) ; la virgule qui sépare "
+    "aussi les décimales ; des lignes numérotées sans titres", not fautes, fautes)
+fautes = [q_ for q_, r_ in {
+    "CSV anglais": essaye("Depth (m),qc (MPa)\n" + "\n".join(f"{z},{q:.3f}" for z, q in zip(Z, QC))), "entre guillemets": essaye("Depth (m),qc (MPa)\n" + "\n".join(f'"{fr(z)}","{fr(q)}"' for z, q in zip(Z, QC))),
+    "entiers, cm et kPa": essaye("Depth (cm),qc (kPa)\n" + "\n".join(f"{round(100 * z)},{round(1000 * q)}" for z, q in zip(Z, QC))),
+    "milliers": essaye("Profondeur (m)\tqc (kPa)\n" + "\n".join(f"{fr(z)}\t{int(q)} {round(1000 * q) % 1000:03d}" for z, q in zip(Z, QC)))}.items() if not vrai(r_)]
+chk("… et ne l'est pas quand il est sûr : la virgule entre des nombres à point, entre guillemets, entre des entiers ; l'espace des milliers", not fautes, fautes)
+pol = essaye(tableau(["Głębokość (m)", "Opór (MPa)", "Tarcie (kPa)"], [Z, QC, FS3]))
+chk("des titres que la lecture ne connaît pas : les colonnes dans l'ordre de l'écran, et l'aperçu dit lesquelles — « qc : colonne « Opór (MPa) » »", vrai(pol, fss=FS3)
+    and "profondeur : colonne « Głębokość (m) » ; qc : colonne « Opór (MPa) » ; fs : colonne « Tarcie (kPa) »" in pol[1], pol if isinstance(pol, str) else pol[1])
+
+# la relation générale : un tableau tiré au hasard, dont on SAIT ce qu'il contient, se lit juste ou se refuse
+NOMS_T = {"z": ["Profondeur", "Prof.", "Profondeur sous TN", "Depth", "Test depth", "Penetration depth", "Diepte", "Diepte t.o.v. maaiveld", "Sondeerlengte", "Tiefe", "Sondiertiefe", "z", "D", "PROFONDEUR"],
+          "qc": ["qc", "Résistance de pointe", "Résistance au cône qc", "Pointe", "Rp", "qc moyen", "Cone resistance", "Tip resistance", "Conusweerstand", "Conusweerstand qc", "Puntweerstand", "Spitzendruck", "Spitzenwiderstand qc", "QC"],
+          "fs": ["fs", "Frottement latéral", "Frottement latéral unitaire fs", "Sleeve friction", "Local friction", "Friction", "Wrijvingsweerstand", "Plaatselijke wrijving", "Kleef", "Mantelreibung", "Lokale Mantelreibung fs"],
+          "rf": ["Rf", "Rapport de frottement", "Friction ratio", "Friction ratio Rf", "Wrijvingsgetal", "Reibungsverhältnis", "fs/qc"],
+          "Qt": ["Qt", "Effort total", "Total resistance", "Totale weerstand", "Gesamtwiderstand", "Frottement latéral total", "Qst"], "eau": ["u2", "u", "Pression interstitielle", "Pore pressure u2", "Waterspanning", "Porenwasserdruck"],
+          "cote": ["Cote", "TAW", "Niveau (TAW)", "Elevation", "Hoogte", "Höhe"], "inc": ["Inclinaison", "Cone inclination", "Helling", "Neigung"], "t": ["Température", "Cone temperature", "Vitesse"], "n": ["N°", "Nr.", "No"]}
+MAUVAISES = ["psi", "tsf", "N/cm²", "10 kPa", "mCE", "atm", "kg/mm²"]
+rng, faux, bilan = random.Random(2412), [], {"juste": 0, "refusé": 0, "refusé sans raison": 0}
+for _ in range(2400):
+    m_ = rng.choice((12, 25))
+    zs, qcs, rfs = [round(0.2 * (i + 1), 2) for i in range(m_)], [round(rng.uniform(0.3, 24.0), 3) for _i in range(m_)], [round(rng.uniform(0.4, 8.0), 2) for _i in range(m_)]
+    ffs = [q * f * 10.0 for q, f in zip(qcs, rfs)]
+    uz, uq, uf = rng.choice(("m", "m", "m", "cm", "mm")), rng.choice(list(UNITES)), rng.choice(list(UNITES))
+    forme, sep, virgule, nom = rng.choice(("({})", "[{}]", "_{}", " en {}", "ligne", "avant", "rien")), rng.choice((";", "\t", "|", ",", " ")), rng.random() < 0.6, rng.choice((None, None, "s.csv", "s.txt"))
+    if forme == "rien":
+        uz, uq, uf = "m", "MPa", "kPa"
+    x, mauvaise = rng.random(), rng.random() < 0.08 and forme != "rien"
+    cols = [["z", uz, [z / {"m": 1.0, "cm": 0.01, "mm": 0.001}[uz] for z in zs]], ["qc", uq, [q / UNITES[uq] for q in qcs]]]
+    cols += [["fs", uf, [f / 1000.0 / UNITES[uf] for f in ffs]]] if x < 0.5 else []
+    cols += [["rf", "%", rfs]] if 0.35 < x < 0.75 else []
+    cols += [[g, u, v] for g, u, v, p_ in (("Qt", "kN", [5.0 + 2 * z for z in zs], 0.25), ("eau", "kPa", [10.0 * z for z in zs], 0.25), ("cote", "m", [52.4 - z for z in zs], 0.2), ("inc", "°", [0.1 * z for z in zs], 0.12),
+                                            ("t", "°C", [12.0] * m_, 0.06), ("n", "", list(range(1, m_ + 1)), 0.1)) if rng.random() < p_]
+    if rng.random() < 0.4:
+        rng.shuffle(cols)
+    if mauvaise:
+        k_ = rng.choice([c for c in cols if c[0] in ("qc", "fs")])
+        k_[1] = rng.choice(MAUVAISES)
+    titres = [rng.choice(NOMS_T[c[0]]) for c in cols]
+    tete = [t_ + (forme if forme[0] in "_ " else " " + forme).format(c[1]) if c[1] and forme not in ("ligne", "avant", "rien") else t_ for t_, c in zip(titres, cols)]
+    sep_, dec = sep, (lambda v: f"{v:.6g}".replace(".", ",")) if (virgule and sep != ",") else (lambda v: f"{v:.6g}")
+    if sep == " ":
+        dec = (lambda v: f"{v:.2f}".replace(".", ",")) if virgule else (lambda v: f"{v:.2f}")
+    unites_ = sep_.join(c[1] or "-" for c in cols) + "\n"
+    texte_ = (unites_ if forme == "avant" else "") + sep_.join(tete) + "\n" + (unites_ if forme == "ligne" else "") + "\n".join(sep_.join(dec(v) for v in li) for li in zip(*[c[2] for c in cols])) + "\n"
+    r_ = essaye(texte_, nom)
+    if isinstance(r_, str):
+        attendu = mauvaise or sep == " " or (nom and any(c[0] == "z" and t_ == "D" for c, t_ in zip(cols, titres)))
+        bilan["refusé" if attendu else "refusé sans raison"] += 1
+        faux += [] if attendu else [("REFUS", texte_[:200], r_)]
+    elif vrai(r_, zs, qcs, ffs if x < 0.75 else None):
+        bilan["juste"] += 1
+    else:
+        faux.append(("FAUX", texte_[:260], r_[1], r_[0][:2]))
+chk(f"2 400 tableaux tirés au hasard (cinq langues de titres, neuf unités et sept inconnues, l'unité dans le titre, au-dessus, au-dessous ou absente, cinq séparateurs, la virgule ou le point, des colonnes en "
+    f"plus et mélangées), collés ou en fichier : {bilan['juste']} lus justes, {bilan['refusé']} refusés pour une raison (une unité inconnue, des espaces), aucun lu de travers", not faux and bilan["juste"] > 1700
+    and bilan["refusé sans raison"] == 0, (bilan, faux[:3]))
+vieux = json.loads(json.dumps(NEUF))
+s_ = vieux["fondations"][0]["sondages"][0]
+s_["colle"] = tableau(["Profondeur (m)", "qc (kg/cm²)"], [Z, KGS["kg/cm²"]])
+s_["import"] = dict(R.lire_tableau_colle("\n".join(f"{z};{q}" for z, q in zip(Z, KGS["kg/cm²"])), "CPT01", 3.0), nappe=2.0)
+e_ = M.normaliser(vieux)
+i_ = e_["fondations"][0]["sondages"][0]["import"]
+s_["colle"] = tableau(["Profondeur (m)", "qc (psi)"], [Z, QC])
+refuse = M.normaliser(vieux)["fondations"][0]["sondages"][0]
+chk("une note d'avant, l'essai collé en kg/cm² encore en attente : relu à l'ouverture, une fois, sa nappe gardée (R-sol-09 : versé en MPa, k × 10) ; ce que la lecture refuse aujourd'hui n'attend plus",
+    vrai((i_["points"], "")) and i_["nappe"] == 2.0 and M.normaliser(json.loads(json.dumps(e_))) == e_ and refuse["import"] is None and refuse["colle"], (i_["points"][:2], refuse["import"] and refuse["import"]["points"][:2]))
+
+print("\n=== 8. Mutations : chaque règle abîmée fait rougir son contrôle")
+with mute(L, "preparer", lambda t_, libre=True: dict(Q.preparer_colle(t_), **L.RIEN)):
     k = k_de(PORTEURS["collé"]("kg/cm²")[0], None, Q200)
     chk(f"mutation « l'analyseur seul, comme avant » : en kg/cm², k = {k[0]:.2f} à {k[1]:.2f} MN/m³", k[0] / ref[0] > 10.0, k)
     chk("… « Friction ratio (%) » redevient fs = 3 kPa, « Qt (kN) » redevient qc", lire(tableau(["Diepte (m)", "qc (MPa)", "Friction ratio (%)"], [Z, LIMON, RF3]))[1]["points"][10][2] == 3.0
         and lire(tableau(["Profondeur (m)", "Qt (kN)", "qc (MPa)"], [Z, QT, QC]))[1]["points"][10][1] > 9.0)
-with mute(L, "preparer_gef", lambda t_: {"texte": t_, "converties": [], "supposees": [], "rf": False}):
+with mute(L, "preparer_gef", lambda t_: dict(L.RIEN, texte=t_)):
     chk("mutation « #COLUMNINFO oublié » : un GEF en kPa rend un k mille fois trop grand", k_de(gef(Z, QC, "kPa"), "s.gef", Q200)[0] > 900 * ref[0])
-with mute(L, "_TITRES", sorted(L._TITRES, key=lambda x: (list(SI._ENTETES).index(x[1]), x[2]))):
+with mute(L, "_NOMS", sorted(L._NOMS, key=lambda x: x[0] == "rf")):
     p = lire(tableau(["Depth", "qc", "friction_ratio"], [Z, LIMON, RF3]))[1]["points"][10]
-    chk(f"mutation « l'ordre de la table au lieu du titre le plus long » : « friction_ratio » sans unité redevient fs ({p[2]:g} kPa)", p[2] == 3.0, p)
-with mute(L, "AUTRES", ()), mute(L, "FORME", re.compile(r"(?!)")):
+    chk(f"mutation « le frottement avant son rapport dans la table des noms » : « friction_ratio » sans unité redevient fs ({p[2]:g} kPa)", p[2] == 3.0, p)
+with mute(L, "_NOMS", [x for x in L._NOMS if x[0] != ""]):
+    p, t_ = essaye(tableau(["Depth", "Cone temperature", "Cone resistance"], [Z, UN, QC])), essaye(tableau(["Tiefe", "Spitzendruck", "Porenwasserdruck"], [Z, QC, DEUX]))
+    chk("mutation « rien n'est jamais écarté » : la température redevient qc", not vrai(p), p)
+with mute(L, "_virgule_separe", lambda ls: True):
+    p = essaye("Profondeur (m) qc (MPa)\n" + esp([Z, QC], nd=1)), essaye("Profondeur (m),qc (MPa)\n" + esp([Z, QC], ","))
+    chk("mutation « la virgule sépare toujours » : « 0,20,2,02 » se relit z = 0, qc = 20", not isinstance(p[1], str) and p[1][0][0][:2] == [0.0, 20.0], p[1][0][:2])
+with mute(L, "_numero", lambda ls, j: False):
+    chk("mutation « un numéro peut être la profondeur » : des lignes numérotées sans titres se lisent", not isinstance(essaye("\n".join(f"{i};{fr(z)};{fr(q)}" for i, (z, q) in enumerate(zip(Z, QC), 1))), str))
+with mute(M, "LECTURE", None):
+    i_ = M.normaliser(json.loads(json.dumps(dict(vieux, fondations=[dict(vieux["fondations"][0], sondages=[dict(s_, colle=tableau(["Profondeur (m)", "qc (kg/cm²)"], [Z, KGS["kg/cm²"]]))])]))))
+    chk("mutation « l'essai en attente pas relu » : la note d'avant garde ses kg/cm² lus en MPa", i_["fondations"][0]["sondages"][0]["import"]["points"][0][1] > 20.0)
+with mute(L, "AUTRES", ()), mute(L, "FORME", re.compile(r"(?!)")), mute(L, "SANS_VALEUR", re.compile(r".*")):
     i = lire(tableau(["Profondeur (m)", "qc (psi)"], [Z, QC]))[1]
     chk("mutation « une unité inconnue passe » : qc en psi est lu en MPa, sans refus", i is not None and i["points"][10][1] == 2.22, i)
 with mute(L, "QC_MAX", 1e9), mute(SI, "RF_MIN_PLAUSIBLE", 0.0):
@@ -406,11 +552,11 @@ with mute(L, "QC_MAX", 1e9), mute(SI, "RF_MIN_PLAUSIBLE", 0.0):
 with mute(M, "_lire_fichier", lambda nom, t_, nappe: M._annoncer(R.lire_essai(nom, t_, nappe), L.preparer_gef(t_))):
     chk("mutation « la nappe du fichier lue par R.lire_essai seul » : 0,00 m redevient 3,00 m", lire(gef(Z, QC, nappe=0.0), "s.gef")[1]["nappe"] == 3.0)
 
-print("\n=== 8. Bibliothèque standard seule")
+print("\n=== 9. Bibliothèque standard seule")
 src = open(os.path.join(RACINE, "sol", "lecture.py"), encoding="utf-8").read()
 noms = sorted({x.split()[1].split(".")[0] for x in src.splitlines() if x.startswith("import ")})
 chk(f"sol/lecture.py n'importe que la bibliothèque standard ({', '.join(noms)}) et ses voisins : il tourne dans le navigateur",
-    noms == ["csv", "io", "re"] and re.findall(r"^from (\S+) import", src, re.M) == [".", "."], noms)
+    noms == ["csv", "io", "re", "unicodedata"] and re.findall(r"^from (\S+) import", src, re.M) == [".", "."], noms)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

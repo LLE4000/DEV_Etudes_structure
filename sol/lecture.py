@@ -13,13 +13,15 @@ frottement (« Friction ratio (%) », « Wrijvingsgetal (%) ») passait pour le 
 
 Ici, l'essai est RÉÉCRIT aux colonnes et aux unités de l'analyseur, qui le lit ensuite comme avant :
 
-  1. ``unite`` : l'unité d'un titre (« qc (kg/cm²) », « qc [bar] », « qc_MPa ») ou d'une case de la ligne d'unités d'un
-     laboratoire — sa nature (pression, effort, longueur, rapport) et son facteur.
-  2. ``colonnes`` : la colonne de chaque grandeur. Le titre le plus LONG d'abord (la table reste celle de l'analyseur), puis
-     l'unité, qui tranche : une colonne en % n'est jamais fs, une colonne en kN n'est jamais qc.
-  3. ``preparer`` (tableau collé, CSV, TXT, tableau d'un laboratoire) et ``preparer_gef`` : le texte réécrit, et ce qu'il
-     faut en DIRE — les unités converties, celles qui sont supposées faute d'être écrites, fs tiré de Rf. Une unité
-     inconnue est REFUSÉE avec son nom : la supposer rendait un k plausible et faux.
+  1. ``titre`` : l'en-tête d'une colonne se lit MOT PAR MOT. Un mot est un NOM (_NOMS, en français, anglais, néerlandais et
+     allemand : ce qui se lit — profondeur, pointe, frottement… — et ce qui ne se lit jamais — u2, température, inclinaison,
+     numéro…), une UNITÉ connue, ou un mot sans valeur (« moyen », un type de cône). Un mot qui a la FORME d'une unité et que
+     ce module ne connaît pas est refusé avec son nom : la supposer rendait un k plausible et faux. Aucune unité écrite : elle
+     est supposée, et l'aperçu le dit.
+  2. ``colonnes`` : la colonne de chaque grandeur, à son titre ; l'unité tranche : une colonne en % n'est jamais fs, une colonne
+     en kN n'est jamais qc, « Qt » sans unité non plus.
+  3. ``preparer`` (tableau collé, CSV, TXT, tableau d'un laboratoire) et ``preparer_gef`` : le texte réécrit, et ce qu'il faut
+     en DIRE — les unités converties ou supposées, fs tiré de Rf, une colonne au titre inconnu prise à sa place.
   4. ``plausible`` : les bornes physiques d'un essai au cône, pour l'unité que rien n'écrit.
 
 Bibliothèque standard seule.
@@ -27,117 +29,267 @@ Bibliothèque standard seule.
 import csv
 import io
 import re
+import unicodedata
 
 from . import imports as SI
 from . import qc_seul as Q
 
-# ------------------------------------------------------------------ 1. les unités
+# ------------------------------------------------------------------ 1. un en-tête, mot par mot : les unités
 PRESSIONS = {"mpa": ("MPa", 1.0), "mn/m2": ("MN/m²", 1.0), "n/mm2": ("N/mm²", 1.0), "kpa": ("kPa", 1.0e-3), "kn/m2": ("kN/m²", 1.0e-3),
              "bar": ("bar", 0.1), "dan/cm2": ("daN/cm²", 0.1), "kg/cm2": ("kg/cm²", 0.0980665), "t/m2": ("t/m²", 0.00980665)}      # en MPa
 LONGUEURS = {"m": ("m", 1.0), "cm": ("cm", 0.01), "mm": ("mm", 0.001)}                                                     # en m
 EFFORTS = ("kn", "mn", "n", "dan", "kg", "t")
-RAPPORTS = ("%", "pct")
-# des unités que ce module ne convertit pas : refusées, jamais supposées
-AUTRES = ("pa", "hpa", "gpa", "mbar", "psi", "ksi", "psf", "ksf", "tsf", "atm", "ft", "feet", "inch", "deg", "°", "‰", "-")
-FORME = re.compile(r"[a-zµ°%]{1,5}[23]?(/[a-zµ]{1,4}[23]?)+|[a-z]{1,2}[23]")           # « lb/ft2 », « cm2 » : écrit comme une unité
+SYNONYMES = {**dict.fromkeys(("metre", "metres", "meter", "meters", "mtre", "mtres"), "m"), "bars": "bar",
+             **{f"{a}m{b}": f"{u}m" for a, u in (("centi", "c"), ("milli", "m")) for b in ("etre", "etres", "eter", "eters", "tre", "tres")}, **dict.fromkeys(("megapascal", "megapascals"), "mpa"),
+             **dict.fromkeys(("kilopascal", "kilopascals"), "kpa"), **dict.fromkeys(("pct", "percent", "pourcent", "procent", "prozent"), "%")}
+_FORCE, _LONG = r"(?:kn|mn|dan|dn|hn|n|kgf|kg|kp|tonnes?|tonf|tons?|tf|t|gf|g|lbf|lbs?|kips?)", r"(?:mm|cm|dm|m|inch|in|ft)"
+# des unités que ce module ne convertit pas : refusées partout, jamais supposées ; de même tout mot de la FORME « lb/ft² », « cm² »
+AUTRES = frozenset("pa hpa gpa dapa mbar dbar hbar kbar millibar decibar kilobar pascal pascals hectopascal psi ksi psf ksf tsf atm ata torr mmhg mce mws mv "
+                   "mh2o cmh2o mmh2o ft feet foot pieds inch inches pouces".split())
+FORME = re.compile(rf"[a-zµ°%]{{1,6}}/[a-zµ]{{1,6}}\d?|{_LONG}[23]")
+# … et, entre parenthèses ou dans une ligne d'unités, tout mot de quatre lettres au plus, sauf un nom et ceux-ci, qui n'ont pas de valeur
+SANS_VALEUR = re.compile(r"moy|avg|mean|med|gem|mitt|max|min|net|nett|brut|raw|corr?|korr|gec|mes|meas|filt|cpt\w?|type|unit|en|in|par|per|pro|de|du|des|la|le|au|a|"
+                         r"to|of|the|and|et|ou|or|van|von|der|den|ca|est|ref|non|sans|na|nvt|so|[a-z]{1,4}\d+[a-z]?")
+PAS_UNE_PRESSION = re.compile(r"-|°.?|deg|grad|c|k|m?v|ma|s|sec|min|h|\w+/(?:s|min|h|\w+3)")       # une température, une tension, un temps, un poids volumique…
+_NOMBRE = re.compile(r"[x×*]?\d[\d.,x×*^e⁰¹²³⁴⁵⁶⁷⁸⁹-]*")
+
+# ------------------------------------------------------------------ … et les noms
+# (grandeur, rang, motif cherché dans les mots du titre) ; le PREMIER motif trouvé nomme la colonne ; le rang départage deux colonnes
+# du même nom. "" : une grandeur que ce module ne lit jamais ; « cote », « n° » : de même, faute de mieux (``_a_leur_place``)
+_FROTT, _POINTE = r"(?:frott\w*|frict\w*|\w*wrijving\w*|\w*reibung\w*|kleef\w*)", r"(?:\w*pointe|cones?|cne|conus\w*|konus\w*|kegel\w*|tip|spits\w*|spitze\w*)"
+_RATIO = r"(?:ratio|rapport|verhouding|verhaltnis|getal)"
+_NOMS = [(g, rang, re.compile(rf"(?<![\w°])(?:{motif})(?![\w°])")) for g, rang, motif in (
+    ("", 0, r"u\d|pore\w*|poren\w*|pori\w*|interstit\w*|\w*water\w*|\w*wasser\w*|eau|piezo\w*|hydro\w*|temp|\w*temp\w*rat\w*|\w*inclin\w*|\w*helling\w*|\w*neigung\w*|"
+            r"tilt|\w*hoek|\w*winkel|angle|area|aire|\w*oppervlak\w*|vitesse|vit|speed|velocity|rate|\w*snelheid|\w*geschwindigkeit|time|temps|tijd|zeit|heure|date|datum|"
+            r"zone|type|sbt\w*|ic|bq|q[ct]1?n\w*|qn\w*|sigma\w*|σ\w*|gamma\w*|γ\w*|nkt|su|cu|qst|rt|^[uitvn]$"),
+    ("z", 0, r"prof|profond\w*|profund\w*|depth|\w*diepte|\w*tiefe"),
+    ("rf", 0, rf"rf|fs? q[ct]|wrijvingsgetal|wrijvingsverh\w*|\w*reibungsverh\w*|reibungszahl|kleefgetal|{_FROTT}.*{_RATIO}|{_RATIO}.*{_FROTT}"),
+    ("fs", 0, r"fs"),
+    ("fs", 1, rf"{_FROTT}|sleeve|manchon|lateral\w*|flocal"),
+    ("qc", 0, r"qc\w*"),
+    ("qt", 2, r"qt"),
+    ("qc", 1, rf"{_POINTE}|rp|ckd|\w*sondeerweerstand|puntweerstand|penetration resist\w*|\w*eindringwiderstand|indringings?weerstand"),
+    ("cote", 0, r"cote|taw|dng|ngf|nap|nhn|niveau|level|hoogte|elevation|altitude|hohe|hoehe|hhe|peil"),
+    ("z", 1, r"z"),
+    ("z", 2, r"\w*lengte|\w+laenge|\w+lange|longueur|length|penetration|^d$"),
+    ("n°", 0, r"n°|no|nr|num\w*|number|index|ligne|rij|zeile|row|mesure|meting|messung|point"))]
+_CORRIGE, _TOTAL = re.compile(r"(?:ge)?[ck]orr\w*"), re.compile(r"tot\w*|gesamt\w*|efforts?|forces?|\w*kracht\w*|\w*kraft\w*")
 NATURES = {"z": "longueur", "qc": "pression", "fs": "pression", "rf": "rapport"}
 BASES = {"z": "m", "qc": "MPa", "fs": "kPa", "rf": "%"}                                # ce que l'analyseur lit
 FACTEURS = {"z": 1.0, "qc": 1.0, "fs": 1.0e-3, "rf": 1.0}                              # … dans les unités de PRESSIONS et de LONGUEURS
 ATTENDUES = {"z": "m, cm ou mm", "qc": "MPa, MN/m², N/mm², kPa, bar, kg/cm² ou t/m²", "fs": "kPa, MPa, bar, kg/cm² ou t/m²", "rf": "%"}
 QC_MAX = 60.0          # MPa : un cône ne mesure pas la moitié d'un essai au-dessus (le refus vient avant)
-_PARENTHESES = re.compile(r"[\[\(]([^\[\]\(\)]*)[\]\)]")
+EXEMPLE = "ex. «\u00a0Profondeur (m) ; qc (MPa) ; fs (kPa)\u00a0»"
 
 
-def _norme(texte) -> str:
-    """Une unité ramenée à UNE écriture : « Kg / cm² », « kgf/cm^2 », « kg/cm\ufffd » (un fichier de Windows relu en UTF-8 y
-    perd son exposant) → « kg/cm2 »."""
-    t = str(texte).strip().lower()
-    for a, b in (("²", "2"), ("³", "3"), ("\ufffd", "2"), ("^", ""), (" ", ""), ("\xa0", ""), ("\u202f", "")):
-        t = t.replace(a, b)
-    t = re.sub(r"^bars$", "bar", t.strip("()[].,:;"))
-    return re.sub(r"^(kgf|kp)(?=/|$)", "kg", re.sub(r"^tf(?=/|$)", "t", t))
+def _plat(mot) -> str:
+    """Un mot en minuscules, sans accent, « cm² » écrit « cm2 ». Un fichier de Windows relu en UTF-8 perd ses accents et ses
+    exposants : « kg/cm\ufffd » → « kg/cm2 », « N\ufffd » → « n° », « c\ufffdne » → « cne »."""
+    t = "".join(c for c in unicodedata.normalize("NFKD", str(mot)).lower() if not unicodedata.combining(c))
+    t = re.sub(r"(?<=m)\ufffd(?![a-z])", "2", re.sub(r"^n\ufffd", "n°", t))
+    return t.replace("\ufffd", "").replace("\u2212", "-").replace("^", "")
 
 
-def _connue(u: str):
-    """(nature, libellé, facteur) d'une unité que ce module connaît, ou None."""
+def _connue(mot):
+    """(nature, libellé, facteur) de l'unité qu'est ce mot — « Kg/cm² », « kgf/cm^2 », « kg/cm2 » sont la même —, ou None."""
+    u = SYNONYMES.get(_plat(mot), _plat(mot))
+    u = re.sub(r"^(?:kgf|kp)(?=/|$)", "kg", re.sub(r"^(?:tonnes?|tonf|tons?|tf)(?=/|$)", "t", u))
     if u in PRESSIONS:
         return ("pression",) + PRESSIONS[u]
     if u in LONGUEURS:
         return ("longueur",) + LONGUEURS[u]
-    if u in EFFORTS:
-        return ("effort", u, None)
-    return ("rapport", "%", 1.0) if u in RAPPORTS else None
-
-
-def unite(texte, g=None, seule: bool = False):
-    """L'unité écrite dans un titre — entre parenthèses ou crochets, sinon son dernier mot (« qc_MPa ») — ou dans une case de
-    la ligne d'unités (``seule`` : la case entière en est une). ``g`` : la grandeur de la colonne ; une profondeur se lit à
-    son premier mot (« m sous TN »). ("inconnue", ce qui est écrit, None) pour une unité que ce module ne connaît pas ; None
-    si aucune n'est écrite (« qc (moyen) »)."""
-    brut = str(texte).strip()
-    ecrits = _PARENTHESES.findall(brut)[::-1] + ([_PARENTHESES.sub("", brut) or brut] if seule else [])
-    mots = [x for x in re.split(r"[\s_,;:=]+", _PARENTHESES.sub(" ", brut)) if x]
-    fin = _norme(mots[-1]) if len(mots) > 1 else ""
-    if g == "z":
-        for c in ecrits + [fin]:
-            tete = re.match(r"\s*([a-z]+)", c.lower())
-            if tete and tete.group(1) in LONGUEURS:
-                return _connue(tete.group(1))
-    connue = next((u for u in (_connue(_norme(c)) for c in ecrits) if u), None)
-    if connue is None and (fin == "%" or len(fin) > 1):        # (une lettre seule en fin de titre n'est pas une unité : « fs n »)
-        connue = _connue(fin)
-    if connue:
-        return connue
-    for c in ecrits:
-        n = _norme(c)
-        if n and (seule or n in AUTRES or FORME.fullmatch(n)) and _grandeur(c) is None:      # (« Rf (fs/qc) » : une formule, pas une unité)
-            return ("inconnue", c.strip()[:20], None)
-    return ("inconnue", mots[-1][:20], None) if len(fin) > 2 and fin in AUTRES else None
+    return ("effort", u, None) if u in EFFORTS else ("rapport", "%", 1.0) if u == "%" else None
 
 
 def _nature(u):
     return u[0] if u else None
 
 
+def _mots(texte, seule: bool = False) -> list:
+    """[(mot, entre parenthèses ?)] d'un en-tête. Une unité composée n'y fait qu'un mot, comme on l'ait écrite (« kg / cm² », « kN·m⁻² »,
+    « kg par cm² ») ; un nom et son unité collés, un nombre et son unité en font deux (« qckPa », « 100kPa ») ; partout ailleurs la
+    barre sépare deux mots (« m/TN », « qc/MPa »). ``seule`` : la case d'une ligne d'unités, lue comme une parenthèse."""
+    t = re.sub(r"(?i)\bn/a\b", " ", re.sub(r"\s", " ", str(texte)))
+    t = re.sub(rf"(?i)(?<![a-z])(qc|qt|fs|rf)(?=(?:[mk]?pa|bars?|%|psi|tsf|kn|mn)(?![a-z])|{_FORCE} ?/)", r"\1 ", t)
+    t = re.sub(rf"(?i)(?<![a-z])({_FORCE})(?: ?[.·⋅] ?| )({_LONG}) ?\^? ?(?:[-−] ?2|⁻²)", "\\1\0\\2²", t)
+    t = re.sub(rf"(?i)(?<![a-z])({_FORCE})(?: ?/ ?| par | per | pro )(?:sq\.? ?)?({_LONG})(?: ?\^ ?|)([23²³\ufffd]?)(?![a-z])",
+               lambda m: f"{m[1]}\0{m[2]}" + ("²" if "sq" in m[0].lower() else m[3]), t)
+    t = re.sub(r"(?i)(?<![a-z\d.,^])(\d[\d.,]*)(?=[a-zµ°%])", r"\1 ", t)
+    out, dedans = [], seule
+    for bout in re.split(r"([()\[\]{}<>])", t):
+        if bout and bout in "()[]{}<>":
+            dedans = seule or bout in "([{<"
+        else:
+            out += [(m.strip(".").replace("\0", "/") or m, dedans) for m in re.split(r"[ _;:=|/'’\"]+|,(?!\d)|(?<!\d),", bout) if m.strip(".") or m == "."]
+    return out
+
+
+def _unite(mots: list, g=None):
+    """L'unité écrite dans ces mots, pour une colonne de la grandeur ``g`` : (nature, libellé, facteur) ; ("inconnue", ce qui est
+    écrit, None) si ce module ne la connaît pas, s'il y en a deux, ou si un nombre la multiplie (« 10^5 Pa ») ; None si aucune n'est
+    écrite. Une lettre seule n'en est une qu'entre parenthèses (« fs n »), sauf « m » pour une profondeur ; « M2 » est un type de
+    cône, « 10 cm² » sa section."""
+    lues, formes, courts = {}, [], []
+    for i, (mot, dedans) in enumerate(mots):
+        p, u = _plat(mot), _connue(mot)
+        voisins = [mots[k][0] for k in (i - 1, i + 1) if 0 <= k < len(mots) and mots[k][1] == dedans]
+        fois = any((_NOMBRE.fullmatch(v) and v != "1") or v in ("x", "×", "*") for v in voisins)
+        if g == "z":                                                                # (« m sous TN », « m-mv » : une longueur, le reste sans valeur)
+            u = _connue("m") if p.startswith("m-") else u if _nature(u) == "longueur" else None
+            if u is None:
+                formes += [mot] if p in AUTRES or p in ("dm", "km") or [_plat(m) for m, d in mots if d] == ["in"] == [p] else []
+                continue
+        elif u is None and re.fullmatch(rf"{_LONG}[23]", p) and (fois or mot == "M2"):
+            continue
+        if u and (dedans or len(p) > 1 or p == "%" or g == "z"):
+            if fois and _nature(u) != "longueur":
+                return ("inconnue", _multiple(mots, i), None)
+            lues[u[1]] = (u, mot)
+        elif u is None and (p in AUTRES or FORME.fullmatch(p) or (p == "-" and [m for m, d in mots if d] == ["-"])):
+            formes.append(_multiple(mots, i) if fois else mot)
+        elif u is None and dedans and re.fullmatch(r"[^\W\d]{1,4}|°.?", p) and not SANS_VALEUR.fullmatch(p) and not _TOTAL.fullmatch(p) and (len(p) == 1 or not _nom(p)):
+            courts.append(mot)
+    if len(lues) > 1 or (lues and formes):
+        return ("inconnue", " et ".join([m for _u, m in lues.values()] + formes)[:30], None)
+    return next((u for u, _m in lues.values()), None) or (("inconnue", (formes + courts)[0][:20], None) if formes or courts else None)
+
+
+def _multiple(mots: list, i: int) -> str:
+    """L'unité de rang ``i`` telle qu'elle est écrite, avec les nombres qui la multiplient : « 10^5 Pa », « MPa x 1000 »."""
+    a = b = i
+    nombre = lambda k: 0 <= k < len(mots) and mots[k][1] == mots[i][1] and (mots[k][0] in ("x", "×", "*") or _NOMBRE.fullmatch(mots[k][0]))      # noqa: E731
+    while nombre(a - 1):
+        a -= 1
+    while nombre(b + 1):
+        b += 1
+    return " ".join(m for m, _d in mots[a:b + 1])[:20]
+
+
+def _nom(mots: str):
+    """(grandeur, rang) du premier motif trouvé dans ces mots plats, ou None."""
+    return next(((g, rang) for g, rang, motif in _NOMS if motif.search(mots)), None)
+
+
+def titre(texte) -> dict:
+    """Un en-tête de colonne : ``g`` sa grandeur (_NOMS ; None : aucun nom connu), ``rang``, ``u`` son unité, ``total`` (un effort, un
+    total : jamais lu, sauf écrit en pression), ``texte``. Les mots entre parenthèses ne nomment la colonne qu'à défaut des autres
+    (« Rf (fs/qc) », « Pression (u2) ») ; sans mot connu, le début du titre, comme l'analyseur (« Zcorr »)."""
+    mots, brut = _mots(texte), str(texte).strip()
+    plats = [[_plat(m) for m, d in mots if d == dedans and not (_connue(m) and len(mots) > 1) and _plat(m) not in ("en", "in")] for dedans in (False, True)]
+    lu = _nom(" ".join(plats[0])) or _nom(" ".join(plats[1]))
+    if lu is None:
+        lu = next(((g, 9) for g, cles in SI._ENTETES.items() if _plat(brut).startswith(tuple(map(_plat, cles)))), (None, 9))
+    u = _unite(mots, lu[0])
+    if _nature(u) == "pression" and lu[0] in ("n°", "cote"):                          # (« Résistance au point (MPa) »)
+        lu = (None, 9)
+    tous = plats[0] + plats[1]
+    return {"g": lu[0], "rang": lu[1] + any(map(_CORRIGE.fullmatch, tous)), "u": u, "total": any(map(_TOTAL.fullmatch, tous)), "texte": brut}
+
+
 # ------------------------------------------------------------------ 2. les colonnes
-# les titres de l'analyseur (sa table, SI._ENTETES), le plus LONG d'abord : « friction ratio » avant « friction »,
-# « wrijvingsgetal » avant « wrijving » ; les mots séparés comme on voudra (« friction_ratio », « frictionRatio »)
-_TITRES = [(re.compile(r"[\s_\-]*".join(map(re.escape, cle.split()))), g, i) for cle, g, i in
-           sorted(((cle, g, i) for g, cles in SI._ENTETES.items() for i, cle in enumerate(cles)), key=lambda x: -len(x[0]))]
+def _nombres(ligne) -> int:
+    return sum(Q._nombre(c) is not None for c in ligne)
 
 
-def _grandeur(titre):
-    """(grandeur, rang, ce qui suit le mot reconnu) d'un titre de colonne, ou None. Le rang est la confiance : un mot entier
-    (« qc (MPa) ») avant un début de mot (« Zone » n'est pas « z »), puis l'ordre de la table (« qc » avant « qt »)."""
-    t = re.sub(r"[\[\(].*?[\]\)]", "", str(titre).strip().lower()).strip()          # (le nettoyage de l'analyseur)
-    for motif, g, i in _TITRES:
-        m = motif.match(t)
-        if m:
-            suite = t[m.end():]
-            entier = not suite[:1].isalpha() or _connue(_norme(suite)) is not None
-            return g, (not entier, i), suite
-    return None
+def _ligne_unites(ligne: list):
+    """{colonne : unité} si chaque case de cette ligne est une unité (elle COMMENCE par elle : « m sous TN », « en MPa »), ou vide
+    (« — », « ? ») ; sinon None."""
+    out = {}
+    for j, case in enumerate(ligne):
+        if re.search(r"\w|%|°", case):
+            mots = _mots(case, True)
+            tete = [m for m in mots if not SANS_VALEUR.fullmatch(_plat(m[0])) and not _NOMBRE.fullmatch(m[0])][:1]
+            nom = _nom(" ".join(_plat(m) for m, _d in mots if not _connue(m)))
+            out[j] = _unite(mots)
+            if out[j] is None or not tete or _unite(tete) is None or (nom and nom[0] not in ("", "cote")):
+                return None
+    return out or None
 
 
-def colonnes(titres, unites=None, cote=None):
-    """({grandeur : (colonne, unité)}, [titres d'une colonne de qc écartée]) d'une ligne de titres. ``unites`` : {colonne :
-    unité} de la ligne d'unités, pour les titres qui n'en portent pas ; ``cote`` : la colonne des cotes, jamais lue. L'unité
-    tranche entre fs et Rf ; une colonne d'une autre nature (un effort en kN, un total) est écartée."""
+def _accorder(du_titre, de_la_ligne):
+    """L'unité d'une colonne : celle de son titre, à défaut celle de la ligne d'unités ; deux unités différentes sont refusées."""
+    if du_titre is None or (_nature(du_titre) == "inconnue" and _nature(de_la_ligne) not in (None, "inconnue")):
+        return de_la_ligne
+    deux = de_la_ligne and "inconnue" not in (du_titre[0], de_la_ligne[0]) and du_titre[1] != de_la_ligne[1]
+    return ("inconnue", f"{du_titre[1]} et {de_la_ligne[1]}", None) if deux else du_titre
+
+
+def _entete(ls: list, i, largeur: int):
+    """(titres, rang de la première mesure) de la ligne de titres ``i`` (-1 : aucune). Les lignes de texte qui la suivent la
+    complètent : la suite des titres, ou leurs unités ; une ligne d'unités peut aussi la précéder."""
+    textes = [ls[i][j] if 0 <= i and j < len(ls[i]) else "" for j in range(largeur)]
+    unites, d = (_ligne_unites(ls[i - 1]) or {}) if i > 0 else {}, i + 1
+    while d < len(ls) and not _nombres(ls[d]):
+        us = _ligne_unites(ls[d])
+        if us:
+            unites = us
+        elif i >= 0 and d <= i + 2:
+            textes = [f"{t} {ls[d][j]}" if j < len(ls[d]) else t for j, t in enumerate(textes)]
+        d += 1
+    titres = [titre(t) for t in textes]
+    return [dict(t, u=_accorder(t["u"], unites.get(j))) for j, t in enumerate(titres)], d
+
+
+def colonnes(titres: list, cote=None, libre: bool = True):
+    """({grandeur : (colonne, unité)}, [pourquoi une colonne n'est pas qc]) des titres reconnus. L'unité tranche entre fs et Rf ; une
+    colonne d'une autre nature (un effort en kN, un total) est écartée, « Qt » sans unité aussi. ``cote`` : la colonne des cotes
+    d'un laboratoire ; dans un FICHIER (``libre`` faux), son « D » n'est pas lu ici : l'écran le reprend comme un tableau collé."""
     choix, ecartes = {}, []
-    for j, titre in enumerate(titres):
-        lu = _grandeur(titre)
-        if lu is None or j == cote:
+    for j, t in enumerate(titres):
+        g, u = {"qt": "qc"}.get(t["g"], t["g"]), t["u"]
+        if g not in NATURES or j == cote or (cote is not None and not libre and t["rang"] == 2 and re.match(r"d\b", _plat(t["texte"]))):
             continue
-        g, rang, suite = lu
-        u = unite(titre, g) or _connue(_norme(suite.strip(" /-_,"))) or (unites or {}).get(j)
         h = {"pression": "fs", "rapport": "rf"}.get(_nature(u), g) if g in ("fs", "rf") else g
-        if _nature(u) not in (None, "inconnue", NATURES[h]) or (u is None and h != "z" and re.search(r"\btot", str(titre).lower())):
-            ecartes += [str(titre).strip()] if g == "qc" else []
+        if _nature(u) not in (None, "inconnue", NATURES[h]) or (u is None and (t["g"] == "qt" or (h != "z" and t["total"]))):
+            if g == "qc":
+                ecartes.append(f"«\u00a0{t['texte'][:40]}\u00a0» " + ("n'est pas une pression" if u else "sans unité peut être un effort"))
             continue
-        cle = (_nature(u) == "inconnue", h != g, rang, j)
+        cle = (_nature(u) == "inconnue", h != g, t["rang"], j)
         if h not in choix or cle < choix[h][0]:
             choix[h] = (cle, j, u)
     return {g: (j, u) for g, (_cle, j, u) in choix.items()}, ecartes
+
+
+def _croit(lignes: list, j: int, pas: bool = False) -> bool:
+    """La colonne ``j`` est-elle une profondeur ? Au moins cinq nombres, jamais décroissants ; ``pas`` : d'un pas constant."""
+    z = [abs(v) for v in (Q._nombre(l[j]) for l in lignes if j < len(l)) if v is not None]
+    e = [b - a for a, b in zip(z, z[1:])]
+    return len(z) >= 5 and min(e) >= 0 and sum(x > 0 for x in e) >= 0.9 * len(e) and not (pas and max(e) - min(e) > 1e-6)
+
+
+def _a_leur_place(titres: list, cols: dict, lignes: list, cote) -> list:
+    """Complète ``cols`` quand la profondeur ou qc n'a pas de titre connu (un tableau COLLÉ) : les colonnes au titre inconnu, dans
+    l'ordre de l'écran — profondeur, qc, fs. La profondeur est la première qui croît, d'abord parmi celles écrites en m, cm ou mm ;
+    qc et fs, les suivantes écrites en pression ou sans unité. Rend [(grandeur, titre)] ; ValueError si la profondeur manque, ou
+    si la première ne fait que numéroter les lignes d'un tableau où une autre croît aussi."""
+    libres = [j for j, t in enumerate(titres) if j != cote and t["g"] in (None, "cote") and (not t["total"] or _nature(t["u"]) == "pression") and _nombres([l[j] for l in lignes if j < len(l)]) >= 5]
+    places = []
+    if "z" not in cols:
+        zs = sorted((_nature(titres[j]["u"]) != "longueur", titres[j]["g"] == "cote", j) for j in libres if _nature(titres[j]["u"]) in (None, "longueur")
+                    and _croit(lignes, j) and j < cols.get("qc", (len(titres),))[0])
+        if not zs:
+            raise ValueError(f"pas de colonne de profondeur ({EXEMPLE})")
+        z = zs[0][2]
+        if titres[z]["u"] is None and _numero(lignes, z) and any(_croit(lignes, j, True) for j in libres if j > z):
+            raise ValueError(f"deux colonnes peuvent être la profondeur : écrire leurs titres ({EXEMPLE})")
+        cols["z"] = (z, titres[z]["u"])
+        places.append(("z", titres[z]["texte"]))
+    for g in ("qc", "fs"):
+        j = next((j for j in libres if titres[j]["g"] is None and j not in [c for c, _u in cols.values()] and (g == "qc" or j > cols["qc"][0])
+                  and (_nature(titres[j]["u"]) in (None, "pression") or (_nature(titres[j]["u"]) == "inconnue" and not PAS_UNE_PRESSION.fullmatch(_plat(titres[j]["u"][1]))))), None)
+        if g not in cols and j is not None and "rf" not in cols:
+            cols[g] = (j, titres[j]["u"])
+            places.append((g, titres[j]["texte"]))
+        elif "qc" not in cols:
+            break
+    return places
+
+
+def _numero(lignes: list, j: int) -> bool:
+    """La colonne ``j`` ne fait-elle que compter les lignes (1, 2, 3…) ?"""
+    v = [Q._nombre(l[j]) for l in lignes if j < len(l)]
+    v = [x for x in v if x is not None]
+    return len(v) >= 5 and all(b - a == 1.0 for a, b in zip(v, v[1:]))
 
 
 def _verifier(cols: dict) -> dict:
@@ -153,80 +305,72 @@ def _verifier(cols: dict) -> dict:
 
 
 # ------------------------------------------------------------------ 3. le tableau, le fichier GEF
-def _nombres(ligne) -> int:
-    return sum(Q._nombre(c) is not None for c in ligne)
+def _debut(ls: list) -> int:
+    """Le rang de la première mesure : la première de cinq lignes de suite à deux nombres au moins ; à défaut, la première telle ligne."""
+    n = [_nombres(l) >= 2 for l in ls]
+    return next((i for i in range(len(n)) if all(n[i:i + 5]) and len(n) >= i + 5), n.index(True) if True in n else len(n))
+
+
+def _virgule_separe(ls: list) -> bool:
+    """La virgule sépare-t-elle des COLONNES, ou des décimales ? Des colonnes si un nombre y porte un point (ou sa virgule entre
+    guillemets). Sinon tous sont entiers : c'est douteux si une case en porte deux (des colonnes séparées par des espaces), si l'un
+    commence par un zéro (« 02 »), si une ligne en a plus que de titres, ou si le premier ne croît pas."""
+    d = _debut(ls)
+    corps, nombres = ls[d:], [c.strip() for l in ls[d:] for c in l if Q._nombre(c) is not None]
+    if any(re.search(r"[.,]", c) for c in nombres):
+        return True
+    titres = max((sum(bool(c.strip()) for c in l) for l in ls[:d]), default=0)
+    return not (any(re.search(r"\d\s+[-+]?\d", c) for l in corps for c in l) or any(re.match(r"[-+]?0\d", c) for c in nombres) or not _croit(corps, 0)
+                or (titres > 1 and max(map(_nombres, corps), default=0) > titres))
 
 
 def _grilles(texte: str) -> list:
-    """Les découpages du texte en colonnes (au moins deux), dans l'ordre des séparateurs de l'analyseur."""
-    out = []
-    for sep in (";", "\t", ",", "|"):
-        ls = [l for l in csv.reader(io.StringIO(texte), delimiter=sep) if any(c.strip() for c in l)]
-        if ls and max(len(l) for l in ls) >= 2:
-            out.append(ls)
-    return out
+    """Les découpages du texte en colonnes (au moins deux), dans l'ordre des séparateurs de l'analyseur. ValueError si une virgule
+    douteuse est seule à en donner un : l'analyseur lisait « 0,2,2,02 » z = 0, qc = 2."""
+    lus = [(sep, [l for l in csv.reader(io.StringIO(texte), delimiter=sep) if any(c.strip() for c in l)]) for sep in (";", "\t", ",", "|")]
+    lus = [(sep, ls) for sep, ls in lus if max(map(len, ls), default=0) >= 2]
+    surs = [ls for sep, ls in lus if sep != "," or _virgule_separe(ls)]
+    if len(surs) < len(lus) and not any(_nombres(l) >= 2 for ls in surs for l in ls):
+        raise ValueError("colonnes non séparées : les séparer par des points-virgules ou des tabulations")
+    return surs
 
 
-def _ligne_unites(ls: list, i: int):
-    """({colonne : unité}, rang de la ligne qui la suit) : la ligne d'unités, entre les titres (rang ``i``) et la première
-    mesure ; ({}, i + 1) s'il n'y en a pas."""
-    titres = [(_grandeur(t) or (None,))[0] for t in ls[i]]
-    for r in range(i + 1, min(i + 4, len(ls))):
-        if _nombres(ls[r]) >= 2:
-            break
-        us = {j: unite(c, titres[j] if j < len(titres) else None, True) for j, c in enumerate(ls[r]) if c.strip()}
-        if any(_nature(u) not in (None, "inconnue") for u in us.values()):
-            return {j: u for j, u in us.items() if u and u[1] not in ("-", "—", "/")}, r + 1
-    return {}, i + 1
-
-
-def _croit(lignes: list) -> bool:
-    """La première colonne est-elle une profondeur ? Au moins cinq nombres, qui croissent."""
-    z = [abs(v) for v in (Q._nombre(l[0]) for l in lignes) if v is not None]
-    return len(z) >= 5 and all(b > a for a, b in zip(z, z[1:]))
-
-
-def _par_titres(grilles: list, cote, libre: bool):
-    """((lignes, rang de la première mesure, colonnes) ou None, [titres d'une colonne de qc écartée]) : le découpage et la
-    ligne de titres — parmi les quinze premières, comme l'analyseur — qui donnent le plus de grandeurs. ``libre`` : sans
-    titre de profondeur, la première colonne en tient lieu si elle croît (« D ; TAW ; qc ; Qt » d'un laboratoire)."""
-    mieux, sans_qc = None, []
+def _lire_tableau(grilles: list, cote, libre: bool):
+    """(lignes, rang de la première mesure, colonnes, [(grandeur, titre) prise à sa place]) ; None s'il n'y a ni titre ni unité.
+    D'abord le découpage et la ligne de titres qui nomment la profondeur ET qc, avec le plus de grandeurs. Sinon, dans un tableau
+    collé, la ligne au-dessus des mesures qui a le plus de noms connus (ou une ligne d'unités seule), complétée à sa place."""
+    mieux, ecartes = None, []
     for ls in grilles:
-        for i, titres in enumerate(ls[:15]):
-            us, debut = _ligne_unites(ls, i)
-            cols, ecartes = colonnes(titres, us, cote)
-            if libre and "qc" in cols and "z" not in cols and cols["qc"][0] > 0 and _croit(ls[debut:]):
-                cols["z"] = (0, unite(titres[0], "z") or us.get(0))
-            if "qc" in cols and "z" in cols:
+        for i in range(min(max(15, _debut(ls)), len(ls))):
+            titres, d = _entete(ls, i, max(map(len, ls)))
+            cols, non = colonnes(titres, cote, libre)
+            if {"z", "qc"} <= set(cols):
                 if mieux is None or len(cols) > len(mieux[2]):
-                    mieux = (ls, debut, cols)
+                    mieux = (ls, d, cols, [])
                 break
-            sans_qc += ecartes if "z" in cols else []
-    return mieux, sans_qc
-
-
-def _par_position(grilles: list, cote):
-    """Un tableau COLLÉ dont le titre de qc n'est pas reconnu mais dont les unités sont écrites (« Pointe (kg/cm²) ») : les
-    colonnes dans l'ordre de l'écran — profondeur, qc, fs —, chacune à son unité ; un % est Rf, un effort n'est rien. None sans
-    ligne de titres, ou si elle ne dit aucune unité."""
-    ls = max(grilles, key=lambda g: sum(_nombres(l) >= 2 for l in g), default=[])
-    premiere = next((i for i, l in enumerate(ls) if _nombres(l) >= 2), 0)
-    for i in range(premiere - 1, max(-1, premiere - 4), -1):
-        us, _ = _ligne_unites(ls, i)
-        ecrites = {j: u for j, u in ((j, unite(t) or us.get(j)) for j, t in enumerate(ls[i])) if u}
-        if ecrites:
-            break
-    else:
-        return None
-    cols, _ = colonnes(ls[i], us, cote)
-    cols.setdefault("z", (0, unite(ls[i][0], "z") or us.get(0)))
-    for j in range(1, max(len(l) for l in ls[premiere:])):
-        if j == cote or j in [c for c, _u in cols.values()] or not any(j < len(l) and Q._nombre(l[j]) is not None for l in ls[premiere:]):
-            continue
-        g = {"rapport": "rf", "effort": None, "longueur": None}.get(_nature(ecrites.get(j)), "fs" if "qc" in cols else "qc")
-        if g and g not in cols:
-            cols[g] = (j, ecrites.get(j))
-    return ls, premiere, cols
+            ecartes += non if "z" in cols else []
+    if mieux:
+        return mieux
+    if libre and grilles:
+        ls = max(grilles, key=lambda g: sum(_nombres(l) >= 2 for l in g))
+        d = _debut(ls)
+        rangs = {i: sum(titre(c)["g"] is not None for c in ls[i]) for i in range(d) if not _nombres(ls[i]) and sum(bool(c.strip()) for c in ls[i]) >= 2 and not _ligne_unites(ls[i])}
+        unites = [i for i in range(d) if _ligne_unites(ls[i])]
+        if not rangs and not unites:
+            if _numero(ls[d:], 0) and _croit(ls[d:], 1, True) and max(map(_nombres, ls[d:]), default=0) > 2:
+                raise ValueError(f"deux colonnes peuvent être la profondeur : écrire leurs titres ({EXEMPLE})")
+            return None
+        i = max(rangs, key=lambda k: (rangs[k], k)) if rangs else unites[0] - 1
+        titres, _d = _entete(ls, i, max(map(len, ls))) if rangs else ([dict(titre(""), u=_ligne_unites(ls[i + 1]).get(j)) for j in range(max(map(len, ls)))], d)
+        cols, non = colonnes(titres, cote, libre)
+        places = _a_leur_place(titres, cols, ls[d:], cote)
+        if "qc" in cols:
+            return ls, d, cols, places
+        ecartes = non
+    # (dans un fichier, l'analyseur reconnaîtrait au DÉBUT de leur titre des colonnes que la lecture vient d'écarter)
+    if libre and grilles or ecartes or any({"z", "qc"} <= set(SI._devine_colonnes(l)) for ls in grilles for l in ls[:15]):
+        raise ValueError(f"pas de colonne de résistance de pointe qc ({ATTENDUES['qc']})" + (f" : {ecartes[0]}" if ecartes else ""))
+    return None
 
 
 def _case(ligne: list, j: int, facteur: float) -> str:
@@ -238,10 +382,14 @@ def _case(ligne: list, j: int, facteur: float) -> str:
     return repr(v) if facteur == 1.0 else f"{v * facteur:.10g}"
 
 
-def _dires(cols: dict, gef: bool = False) -> dict:
+RIEN = {"converties": [], "supposees": [], "rf": False, "places": []}
+
+
+def _dires(cols: dict, gef: bool = False, places=()) -> dict:
     """Ce que l'aperçu doit dire de la lecture : ``converties`` [(grandeur, unité écrite, unité lue)], ``supposees`` [(grandeur,
-    unité)] — rien n'est écrit —, ``rf`` : fs est tiré de Rf. Un GEF donne fs en MPa (sa norme) ou en kPa : rien à dire."""
-    out = {"converties": [], "supposees": [], "rf": "rf" in cols and "fs" not in cols}
+    unité)] — rien n'est écrit —, ``rf`` : fs est tiré de Rf, ``places`` [(grandeur, titre)] : une colonne au titre inconnu, prise à
+    sa place. Un GEF donne fs en MPa (sa norme) ou en kPa : rien à dire."""
+    out = {"converties": [], "supposees": [], "rf": "rf" in cols and "fs" not in cols, "places": [(g, t) for g, t in places if t]}
     for g in ("z", "qc", "fs", "rf"):
         if g not in cols or (g == "rf" and "fs" in cols):
             continue
@@ -259,27 +407,21 @@ def preparer(texte: str, libre: bool = True) -> dict:
     l'analyseur refuse sans titres de profondeur et de qc.
 
     Rend ``texte``, ``reconnu`` et ``surface`` (le tableau d'un laboratoire et la cote de son terrain :
-    qc_seul.preparer_colle), et ce que l'aperçu doit dire (``_dires``). ValueError : une unité inconnue, ou aucune colonne de
-    qc (« Qt (kN) » est un effort)."""
+    qc_seul.preparer_colle), et ce que l'aperçu doit dire (``_dires``). ValueError : une unité inconnue, pas de colonne de qc
+    (« Qt (kN) » est un effort), un séparateur douteux."""
     texte = re.sub(r"\r\n?", "\n", texte)                                # (un « \r » seul, d'un vieux Mac, faisait tomber le lecteur CSV)
     lab = Q.preparer_colle(texte)
-    grilles = _grilles(texte)
-    lu, sans_qc = _par_titres(grilles, lab.get("cote"), libre)
-    if lu is None and libre:
-        lu = _par_position(grilles, lab.get("cote"))
-    if (lu is None and sans_qc) or (lu is not None and "qc" not in lu[2]):
-        raise ValueError(f"pas de colonne de résistance de pointe qc ({ATTENDUES['qc']})"
-                         + (f" : «\u00a0{sans_qc[0][:40]}\u00a0» n'est pas une pression" if sans_qc else ""))
+    lu = _lire_tableau(_grilles(texte), lab.get("cote"), libre)
     if lu is None:                                                       # ni titre ni unité : l'analyseur lit seul
-        return dict(lab, converties=[], supposees=[("qc", "MPa"), ("fs", "kPa")], rf=False)
-    lignes, debut, cols = lu[0], lu[1], _verifier(lu[2])
+        return dict(lab, **dict(RIEN, supposees=[("qc", "MPa"), ("fs", "kPa")]))
+    lignes, debut, cols, places = lu[0], lu[1], _verifier(lu[2]), lu[3]
     facteurs = {g: u[2] / FACTEURS[g] if u else 1.0 for g, (_j, u) in cols.items()}
-    if libre and lab["reconnu"] and set(cols) == {"z", "qc"} and cols["qc"][0] == lab["qc"] and set(facteurs.values()) == {1.0}:
-        return dict(lab, **_dires(cols))                                 # le tableau courant d'un laboratoire, en MPa : déjà prêt
+    if libre and lab["reconnu"] and set(cols) == {"z", "qc"} and (cols["z"][0], cols["qc"][0]) == (0, lab["qc"]) and set(facteurs.values()) == {1.0}:
+        return dict(lab, **_dires(cols, places=places))                  # le tableau courant d'un laboratoire, en MPa : déjà prêt
     noms = [g for g in ("z", "qc", "fs", "rf") if g in cols]
     propre = [";".join({"z": "Profondeur (m)", "qc": "qc (MPa)", "fs": "fs (kPa)", "rf": "Rf (%)"}[g] for g in noms)]
     propre += [";".join(_case(l, cols[g][0], facteurs[g]) for g in noms) for l in lignes[debut:]]
-    return dict(lab, texte="\n".join(propre), **_dires(cols))
+    return dict(lab, texte="\n".join(propre), **_dires(cols, places=places))
 
 
 def preparer_gef(texte: str) -> dict:
@@ -304,10 +446,10 @@ def preparer_gef(texte: str) -> dict:
     cols = {}
     for g, info in (("z", infos.get("z_corr") or infos.get("z_brut")), ("qc", infos.get("qc")), ("fs", infos.get("fs")), ("rf", infos.get("rf"))):
         if info:
-            u = (unite(info[1], g, True) or ("inconnue", info[1][:20], None)) if info[1] not in ("", "-") else None
+            u = (_unite(_mots(info[1], True), g) or ("inconnue", info[1][:20], None)) if info[1] not in ("", "-") else None
             cols[g] = (info[0], u if _nature(u) in (None, NATURES[g]) else ("inconnue", info[1][:20], None))
     if len(coupe) != 3 or not {"z", "qc"} <= set(cols):                  # (l'analyseur le refuse, avec sa raison)
-        return {"texte": texte, "converties": [], "supposees": [], "rf": False}
+        return dict(RIEN, texte=texte)
     cols = _verifier(cols)
     facteurs = {j: u[2] for j, u in cols.values() if u and u[2] != 1.0}
     if not facteurs:
