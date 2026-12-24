@@ -98,10 +98,10 @@ def _ligne_z(K, nom, g, gab, z):
 
 def _lignes_plats(K, X, N, M, F):
     """Les lignes de l'effort des couvre-joints de la semelle ``X`` à l'axe du joint : leur bras z s'il est plus court que
-    h − tf — de leurs deux distances à l'axe si elles diffèrent —, puis F."""
+    h − tf, leurs deux distances à l'axe si elles diffèrent (et comptent), puis F."""
     b, gs, gi = K.bras, K.grp.s, K.grp.i
     out = []
-    if b.court and b.inegal:
+    if b.inegal and (b.court or N):
         out.append([_ligne_z(K, "zsup", gs, Z_PLATS[gs.dis][0], b.s), _ligne_z(K, "zinf", gi, Z_PLATS[gi.dis][0], b.i)])
     if b.court:
         out.append([S("z", "zs + zi", b.z, "mm", zs=("zsup", b.s), zi=("zinf", b.i)) if b.inegal
@@ -116,9 +116,10 @@ def _lignes_effort(K, X, N, M, F, V=0.0, x=0.0, nom="F", plats=False):
     Les signes sont portés par les VALEURS, jamais par un opérateur devant une valeur signée : « −MEd » (semelle
     supérieure) vaut −M, et un effort normal de compression s'écrit « − |NEd|·… » — un moment négatif s'imprimait
     « −−30,51 × 10³ », une compression « + −70 × 0,3997 »."""
-    haut, court = X == "s", plats and K.bras.court
+    haut, b = X == "s", K.bras
+    court, inegal = plats and b.court, plats and b.inegal
     vals = dict(M=("−MEd" if haut else "MEd", -M if haut else M))
-    vals.update(dict(z=("z", K.bras.z)) if court else dict(h=("h", K.h), tf=("tf", K.tf)))
+    vals.update(dict(z=("z", b.z)) if court else dict(h=("h", K.h), tf=("tf", K.tf)))
     corps = "M"
     if x > 0 and V:
         corps = "(M + V*x/1000)"
@@ -126,7 +127,9 @@ def _lignes_effort(K, X, N, M, F, V=0.0, x=0.0, nom="F", plats=False):
     gab = f"{corps}*1000/" + ("z" if court else "(h - tf)")
     if N:
         gab += (" + " if N > 0 else " - ") + "N*kf"
-        vals.update(N=("NEd" if N > 0 else "|NEd|", abs(N)), kf=("(1 − Aw/A)/2", (1 - K.kN_w) / 2, 4))
+        part = ("·zinf" if haut else "·zsup") + "/(zsup + zinf)" if inegal else "/2"
+        vals.update(N=("NEd" if N > 0 else "|NEd|", abs(N)),
+                    kf=("(1 − Aw/A)" + part, (1 - K.kN_w) * (MO.part_plats(X, b.s, b.i) if inegal else 0.5), 4))
     return S(nom, gab, F, "kN", 2, **vals)
 
 
@@ -236,7 +239,7 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
     """Propose les vérifications du groupe ``g`` pour la semelle ``X`` (« s » ou « i ») sous une combinaison."""
     u, c = R.u, g.cle
     ou = "" if g.qui else "semelle " + dict(s="supérieure", i="inférieure")[X]
-    F0 = MO.effort_plats(X, N, M, K.kN_w, K.bras.z)              # à l'axe : les couvre-joints, leurs boulons, le bloc
+    F0 = MO.effort_plats(X, N, M, K.kN_w, K.bras.z, K.bras.s, K.bras.i)       # à l'axe : couvre-joints, boulons, bloc
     x_fin = g.x_fin if K.mx else 0.0
     Ff = MO.effort_semelle(X, N, M, K.h, K.tf, K.kN_w, Vd, x_fin)
     Fa, Fb_Ed = abs(F0), dv(abs(F0), g.nb)

@@ -26,6 +26,7 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      2 × 77 × 40 S355, 4 rangées de 2 M20 8.8, M = 144 kN·m : z = 220 − 2 × 25 − 40 = 130 mm ; F = 144 000/130 =
      1 107,7 kN ; 8 boulons × 94,08 = 752,6 kN, soit 147,2 % (98,1 % « Conforme » avec h − tf = 195 mm). Et M = 172
      kN·m, 2 × 77 × 25, 6 rangées : z = 145 mm, F = 1 186,2 kN pour 0,9 × 2 × 55 × 25 × 470/1,25 = 930,6 kN : 127,5 %.
+     Même cause pour N : des plats dehors en haut et dedans en bas se partagent N par la règle du levier, pas par moitié.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -573,29 +574,49 @@ def controles_audit():
     c("23 · le bras se lit et se refait : « z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm », « F = MEd/z = 144 × 10³/130 = 1107,69 kN »",
       all(x in L["cti_f"] for x in ("z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm", "F = MEd/z = 144 × 10³/130 = 1107,69 kN"))
       and "z = h − 2·tf − tp,i = 220 − 2 × 25 − 40 = 130 mm" in L["bv_f"], L["cti_f"][:2])
-    # la relation générale : à l'axe du joint, sous M seul, les efforts des couvre-joints × leurs VRAIS bras ≥ M — chaque
-    # profilé du catalogue avec quatre des neuf couples de dispositions, les deux signes ; jamais moins que la règle h − tf
+    # la relation générale : à l'axe du joint, les efforts des couvre-joints, chacun à sa VRAIE distance de l'axe, équilibrent N
+    # et au moins M — chaque profilé du catalogue avec quatre des neuf couples de dispositions, cinq efforts. Deux plats
+    # extérieurs : la règle du guide (M/(h − tf), N par moitié)
     couples, plats = list(itertools.product(E.DISPOSITIONS, repeat=2)), [(10, 15), (20, 8), (35, 8), (15, 15)]
-    manque, moins, n_rel, gab, vus_ = [], [], 0, set(), set()
+    efforts_ = [(0, 50), (0, -50), (300, 50), (-300, 50), (300, 0)]
+    manque, n_rel, gab, vus_ = [], 0, set(), set()
     for i_, p in enumerate(DB["profils"]):
         for j_, (ti, te) in enumerate(plats):
             ds_, di_ = couples[(i_ + 2 * j_) % 9]
-            R = joint_du_profil(p, ds_, di_, ti, te, cas(0, 0, 50.0) + cas(0, 0, -50.0, "inverse"), t_fo=8 if (i_ + j_) % 3 == 0 else 0)
+            R = joint_du_profil(p, ds_, di_, ti, te, [dict(nom=f"c{k}", N=float(n), V=0.0, M=float(m)) for k, (n, m) in enumerate(efforts_)],
+                                t_fo=8 if (i_ + j_) % 3 == 0 else 0)
             n_rel += 1
-            vus_.add((ds_, di_, ti))
+            vus_.add((ds_, di_))
             gab |= {k for k in ("court", "inegal") if R.bras[k]}
-            if R.bras.z <= 0:                              # des demi-plats qui se rejoignent : aucun moment ne passe
+            d_ = {X: sum(q * y for q, y in v.values()) for X, v in distances(R).items()}
+            guide, vrai = R.h_P - R.tf_P, d_["s"] + d_["i"]
+            if vrai <= 0:                                  # des demi-plats qui se rejoignent : aucun moment ne passe
                 manque += [(p["n"], ds_, di_, "bras nul vérifié")] if R.verified else []
                 continue
             for cc in R.cas:
-                if abs(moment_des_plats(R, cc)) < abs(cc.M) * (1 - 1e-9) or not pres(cc.F_s, -cc.F_i):
-                    manque.append((p["n"], ds_, di_, ti, te, cc.M, moment_des_plats(R, cc)))
-                if abs(cc.F_i) < abs(cc.M) * 1000 / (R.h_P - R.tf_P) * (1 - 1e-9):
-                    moins.append((p["n"], ds_, di_, ti, te, cc.M))
-    c(f"23 · équilibre à l'axe du joint, sous M seul : l'effort des couvre-joints × leur vrai bras vaut au moins M — {n_rel} joints (tout le "
-      "catalogue, neuf couples de dispositions, fourrure, deux signes) — et jamais moins que M/(h − tf)",
-      n_rel == 4 * len(DB["profils"]) and len({v[:2] for v in vus_}) == 9 and gab == {"court", "inegal"} and not manque and not moins,
-      (n_rel, len(vus_), gab, manque[:2], moins[:2]))
+                somme = pres(cc.F_s + cc.F_i + cc.N_w, cc.N)
+                if (ds_, di_) == (E.EXT, E.EXT):
+                    juste = pres(cc.F_i - cc.F_s, 2000 * cc.M / guide) and pres(cc.F_s + cc.F_i, cc.N * (1 - R.kN_w))
+                else:
+                    juste = abs(moment_des_plats(R, cc) - cc.M * vrai / min(guide, vrai)) <= 1e-9 * 300
+                if not (somme and juste) or (cc.N == 0 and abs(cc.F_i) < abs(cc.M) * 1000 / guide * (1 - 1e-9)):
+                    manque.append((p["n"], ds_, di_, ti, te, cc.N, cc.M, moment_des_plats(R, cc)))
+    c(f"23 · équilibre à l'axe du joint : les efforts des couvre-joints, à leurs vraies distances, équilibrent N et au moins M — {n_rel} joints (tout "
+      "le catalogue, neuf couples de dispositions, fourrure, cinq efforts) ; et sous M seul jamais moins que M/(h − tf)",
+      n_rel == 4 * len(DB["profils"]) and len(vus_) == 9 and gab == {"court", "inegal"} and not manque, (n_rel, len(vus_), gab, manque[:2]))
+    # N seul, un plat dehors en haut (20 mm), des demi-plats dedans en bas (40 mm). À la main : A = 2 × 206 × 25 + 170 × 15 + (4 − π) × 18²
+    # = 13 128 mm² ; N·(1 − Aw/A) = 1 800 × (1 − 2 550/13 128) = 1 450,4 kN ; zsup = 110 + 10 = 120, zinf = 110 − 25 − 20 = 65 mm ;
+    # les plats du bas : 1 450,4 × 120/185 = 940,8 kN pour 752,6 : 125,0 % (par moitié : 725,2 kN, 96,4 % « vérifié »)
+    N1 = 1800 * (1 - 2550 / (2 * 206 * 25 + 170 * 15 + (4 - math.pi) * 18 ** 2))
+    mixte = dict(HEM, sym="Non", dis_s=E.EXT, tpe_s=20, bpe_s=206, dis_i=E.INT, **{k + "_i": HEM[k + "_s"] for k in ("tpi", "bpi", "w", "nr", "e1", "e1b", "p1")})
+    R = M.compute(dict(mixte, combis=cas(1800, 0, 0)))
+    c("23 · HEM 200, plat dehors en haut, demi-plats dedans en bas, N = 1 800 : 940,8 kN en bas et 509,6 en haut — 125,0 %, NON VÉRIFIÉ (725,2 "
+      "par moitié : 96,4 % « vérifié », 39,9 kN·m non équilibrés)",
+      not R.verified and pres(R.cas[0].F_i, N1 * 120 / 185) and pres(R.cas[0].F_s, N1 * 65 / 185) and pres(R.ck["bv_i"].eta, N1 * 120 / 185 / 752.64), (R.cas[0].F_s, R.cas[0].F_i, R.eta_max))
+    L = [FO.rendre(s_) for ligne in FO.lignes(R, R.ck["bv_i"]) for s_ in ligne]
+    c("23 · … et la part se refait à la main : zsup, zinf, z, puis « F = MEd/z + NEd·(1 − Aw/A)·zsup/(zsup + zinf) = … + 1800 × 0,5227 = 940,78 kN »",
+      L[:3] == ["zsup = h/2 + tp/2 = 220/2 + 20/2 = 120 mm", "zinf = h/2 − tf − tp,i/2 = 220/2 − 25 − 40/2 = 65 mm", "z = zsup + zinf = 120 + 65 = 185 mm"]
+      and L[3] == "F = MEd/z + NEd·(1 − Aw/A)·zsup/(zsup + zinf) = 0 × 10³/185 + 1800 × 0,5227 = 940,78 kN", L[:4])
     p_ = next(q for q in DB["profils"] if q["n"] == "HEM 200")
     zs = {(d_, ti, te): joint_du_profil(p_, d_, d_, ti, te, cas(0, 0, 50)).bras.z
           for d_, ti, te in ((E.EXT, 40, 25), (E.INT, 25, 25), (E.DEUX, 40, 15), (E.DEUX, 15, 40), (E.DEUX, 15, 15))}
@@ -708,6 +729,8 @@ MUTATIONS_AUDIT = [
     ("modele", "    return h - tf if z >= h - tf - 1e-9 else max(0.0, z)\n", "    return h - tf\n", "le bras h − tf pour des demi-plats intérieurs seuls", "23 ·"),
     ("verifs", "    lim = [(F * K.bras.z / 1000, nom) for F, nom in lim]\n", "    lim = [(F * (K.h - K.tf) / 1000, nom) for F, nom in lim]\n",
      "Mj,Rd au bras h − tf quand les vérifications ont pris z", "23 ·"),
+    ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return 0.5\n", "N partagé par moitié entre des plats à des distances différentes", "23 ·"),
+    ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return dv(zs if X == \"s\" else zi, zs + zi)\n", "la règle du levier à l'envers", "23 ·"),
 ]
 
 

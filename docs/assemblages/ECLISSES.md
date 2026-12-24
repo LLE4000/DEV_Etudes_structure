@@ -63,7 +63,10 @@ flexion de l'âme n'est pas retirée aux semelles.
     prudente ;
   - des demi-plats **intérieurs seuls** : z = h − 2·t<sub>f</sub> − t<sub>p,i</sub> (moins deux fourrures s'il y en a) ;
   - dehors et dedans, le plat du dehors plus mince : z = h − t<sub>f</sub> − (t<sub>p,i</sub> − t<sub>p</sub>)/2 ;
-  - deux semelles différentes : z = z<sub>sup</sub> + z<sub>inf</sub>, les distances des plats à l'axe de la poutre.
+  - deux semelles différentes : z = z<sub>sup</sub> + z<sub>inf</sub>, les distances des plats à l'axe de la poutre. L'effort
+    normal se partage alors par la règle du levier — F prend N·(1 − A<sub>w</sub>/A)·z'/(z<sub>sup</sub> + z<sub>inf</sub>), z' la
+    distance des plats de l'AUTRE semelle — : par moitié, un N centré laisserait un moment à l'axe. Deux couvre-joints
+    extérieurs gardent la règle du guide (N par moitié), même d'épaisseurs différentes.
 
   C'est l'effort des couvre-joints, de leurs boulons et du bloc que ces boulons arrachent à la semelle. La semelle
   elle-même garde h − t<sub>f</sub>, au droit de sa dernière rangée : la poutre y est entière.
@@ -244,6 +247,7 @@ changent aucun taux publié.
 | Ce qui était faux | La règle | Effet mesuré |
 |---|---|---|
 | Couvre-joints **intérieurs seuls** : l'effort des plats au bras h − t<sub>f</sub>, qui n'équilibre que 72 à 90 % du moment | Équilibre de la coupe à l'axe du joint, EN 1993-1-8 §2.5 : F = M/z, z = min(h − t<sub>f</sub> ; vrai bras des plats) (§3.1) ; M<sub>j,Rd</sub> au même bras | HEM 200 S355, 2 × 77 × 40, M = 144 : 98,1 % « Conforme » → 147,2 % « Non conforme » ; 2 × 77 × 25, M = 172 : 94,8 → 127,5 % ; HEB 200, M = 78 : 98,6 → 117,7 %. Prédimensionnement « Intérieur » : 2 solutions sur 13 dépassaient 100 % en vrai, plus aucune |
+| Même cause : N partagé par **moitié** entre des plats dehors d'un côté et dedans de l'autre | Équilibre des moments à l'axe : la règle du levier (§3.1). Seulement si une semelle a des plats dedans | HEM 200 S355, plat dehors de 20 en haut, 2 × 77 × 40 dedans en bas, N = 1 800 kN : 96,4 % « Vérifié » → 125,0 % |
 
 ## 12. Points ouverts
 

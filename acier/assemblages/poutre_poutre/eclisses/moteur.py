@@ -170,7 +170,8 @@ def compute(u0=None, materiau=None):
                 VE.semelle(V, R, K, g, X, nom, Nd, Vd, Md)
         G, N_w, M_w = VE.ame(V, R, K, w, nom, Nd, Vd, Md)
         R.cas.append(AttrDict(nom=nom, N=Nd, V=Vd, M=Md, N_w=N_w, M_w=M_w, Mg=G["Mg"], Fz=G["Fz"], Fx=G["Fx"], Fb=G["F"],
-                              F_s=MO.effort_plats("s", Nd, Md, sec["kN_w"], z), F_i=MO.effort_plats("i", Nd, Md, sec["kN_w"], z),
+                              F_s=MO.effort_plats("s", Nd, Md, sec["kN_w"], z, zs, zi),
+                              F_i=MO.effort_plats("i", Nd, Md, sec["kN_w"], z, zs, zi),
                               tab=MO.efforts_boulons_ame(w.nr, w.nc, w.p1, w.p2, w.e, N_w, Vd, M_w)))
     V.conclure(R, plusieurs=len(u.combis) > 1)
     for c in R.cas:
