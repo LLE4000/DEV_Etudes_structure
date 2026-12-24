@@ -250,7 +250,10 @@ G_PESANTEUR = 9.81              # m/s² — le poids propre : ρ_mean·b·h·g
 # ------------------------------------------------------------------ la charge variable : sa NATURE fixe sa durée et ψ₂
 # Classe de durée : EN 1995-1-1 tableau 2.2 (exploitation des planchers : moyen terme ; stockage : long terme ;
 # entretien d'une toiture, chantier de moins d'une semaine : court terme, tableau 2.1) ; ψ₂ : NBN EN 1990 ANB,
-# tableau A1.1 (catégories A et B : 0,3 ; C et D : 0,6 ; E : 0,8 ; H : 0 ; neige en Belgique, altitude ≤ 1 000 m : 0).
+# tableau A1.1 (catégories A et B : 0,3 ; C et D : 0,6 ; E : 0,8 ; H : 0 ; neige en Belgique, altitude ≤ 1 000 m : 0 ;
+# actions pendant l'exécution : 0,2). COPIE NOMMÉE de la table des barres (acier/barre/parametres.py, « psi_… » ;
+# acier/barre/combinaisons.AIDE_PSI0 pour l'exécution) : ce paquet n'importe que la bibliothèque standard ; les deux sont
+# liées nature par nature par tests/test_poutre_bois_moteur.py § 1.
 # LA NEIGE EN COURT TERME est la valeur de la conception du lot Q : le tableau 2.2 de l'EN cite la neige en exemple
 # du moyen ET du court terme et renvoie à l'annexe nationale, et le croisement des sources du 10/11/2026 n'a pas pu
 # lire le texte de l'ANB belge (seul un extrait de la STS 31 dit la neige de courte durée). Plus sévère : la nature
@@ -264,13 +267,14 @@ NATURES = (
     ("E", "E · stockage", "long", 0.8),
     ("H", "H · toiture (entretien)", "court", 0.0),
     ("neige", "Neige (Belgique, ≤ 1 000 m)", "court", 0.0),
-    ("chantier", "Chantier, coffrage (< 1 semaine)", "court", 0.0),
+    ("chantier", "Chantier, coffrage (< 1 semaine)", "court", 0.2),
     ("autre", "Autre (durée et ψ₂ au choix)", None, None),
 )
 CLES_NATURE = tuple(n[0] for n in NATURES)
 LIBELLES_NATURE = {n[0]: n[1] for n in NATURES}
 DUREE_NATURE = {n[0]: n[2] for n in NATURES}
 PSI2_NATURE = {n[0]: n[3] for n in NATURES}
+PSI2_ANCIENS = {"chantier": 0.0}          # écrit dans les notes d'avant le 24/12/2026 : relu à la valeur de la table
 NATURE_LIBRE = "autre"
 
 # γ_G, γ_Q — NBN EN 1990 ANB, expression (6.10) : 1,35 et 1,50.

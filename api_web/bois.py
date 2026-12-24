@@ -53,7 +53,7 @@ CLE_AVIS = "avis_ouverture"
 AVIS_V1 = ("Note d'avant le 10/11/2026 : le module « Poutres bois » a été refait sur l'Eurocode 5, les données sont à ressaisir "
            "(les noms des poutres sont gardés).")
 AVIS_NOM = f" Un nom de plus de {D.NOM_MAX} caractères a été coupé."
-CLES_AVIS = ("v1", "v1_nom", "section")
+CLES_AVIS = ("v1", "v1_nom", "section", "psi2")
 
 SEGMENTS_SECTION = (("standard", "Standard"), ("mesure", "Sur mesure"))
 SEGMENTS_MODE = (("lineaire", "kN/m"), ("surfacique", "kN/m²"))
@@ -172,6 +172,8 @@ def normaliser(etat: Dict) -> Dict:
             out["poutres"].append(MO.normaliser(p))
         except ValueError as e:
             raise ValueError(f"poutre « {p.get('nom', i + 1)} » : {e}") from None
+        if (p.get("charges") or {}).get("psi2") not in (None, out["poutres"][-1]["charges"]["psi2"]):      # (D.PSI2_ANCIENS)
+            out[CLE_AVIS] = "psi2"
     out["actif"] = min(max(0, _indice(etat.get("actif"))), len(out["poutres"]) - 1)
     return out
 
@@ -673,6 +675,9 @@ def _avis(cle: Optional[str], r: Dict) -> List[str]:
         geo, mat = r["geometrie"], r["materiau"]
         return [f"Le bois change de type : la section {geo['designation']} mm n'est pas une section standard du {D.COURTS_TYPE[mat['type']]} ; "
                 "elle est gardée « sur mesure ». Les sections standard de ce bois sont dans le sélecteur (ligne « Flexion » du résultat)."]
+    if cle == "psi2":
+        return [f"{D.LIBELLES_NATURE[n]} : ψ₂ = {C.nb(D.PSI2_NATURE[n])} dans la flèche finale ({C.nb(ancien)} dans les notes d'avant le 24/12/2026)."
+                for n, ancien in D.PSI2_ANCIENS.items()]
     return []
 
 
