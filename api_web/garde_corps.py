@@ -251,13 +251,20 @@ def _taux(r: Dict) -> Optional[float]:
     return r["taux_max"] if r.get("statut") != ET.REFUS and r.get("gouvernant") else None
 
 
+def _niveau_cas(r: Dict) -> str:
+    """Le niveau d'un garde-corps : « x » sans taux (calcul impossible), rouge dès que le moteur le déclare non conforme — une règle
+    violée l'est sous 100 % —, sinon la couleur de son taux."""
+    t = _taux(r)
+    return "x" if t is None else "r" if r["statut"] == ET.NOK else C.niveau(t)
+
+
 def resume_note(etat: Dict, resultats: List[Dict]) -> Dict:
     """Le résumé de la NOTE (l'accueil, la liste des notes) : son élément le plus chargé, tous garde-corps confondus."""
     vals = [(t, i) for i, r in enumerate(resultats) if (t := _taux(r)) is not None]
     if not vals:
         return {"taux": None, "niveau": "x", "statut": "Calcul impossible", "gouvernant": ""}
     t, i = max(vals)
-    niv = C.niveau(t)
+    niv = C.pire_niveau(map(_niveau_cas, resultats))
     nom = etat["cas"][i].get("nom") or f"G{i + 1}"
     if len(vals) < len(resultats):
         # (audit du 28/11/2026, GC-E17) un garde-corps « Calcul impossible » : la note ne se résume pas « Conforme » — le
@@ -653,9 +660,28 @@ def _entete(res: Dict, titre: str) -> str:
     return E.entete(titre.upper(), sous, [(res.get("geometrie") or {}).get("phrase", ""), charges], None)
 
 
-def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> str:
+def _refusees(res: Dict, saisie: Dict) -> List[tuple]:
+    """Les pièces de la fixation que le moteur REFUSE (``etat._conclure_fixation`` : elles n'ont pas de taux) : (leur ligne du bloc,
+    leur ligne de « tout le calcul », qui porte le motif). Second audit du 23/12/2026, CROI-09 : la ligne disparaissait, et le bloc
+    « Conforme · 55 % » était celui des pièces qui restent."""
+    fx = res.get("fixation") or {}
+    out = []
+    for cle, taux, nom, piece, etat_txt in (
+            ("soudure", "taux", "Soudure", FX.texte_soudure(saisie["soudure"]).replace("cordon d'angle ", "gorge "), "non vérifiée"),
+            ("platine", "taux_max", "Platine et ancrages", "", "non vérifiés")):
+        r = fx.get(cle)
+        if r is None or r.get(taux) is not None:
+            continue
+        motif = " ; ".join(m.removeprefix("Refus : ") for m in r.get("messages", []) if m.startswith("Refus"))
+        out.append((C.ligne_verif(nom, "", None, "r", piece=C.esc(piece), etat_txt=etat_txt),
+                    {"nom": f"{nom}<span>{C.esc(piece)}</span>", "formule": C.symb_math(motif), "valeur": "—", "limite": "—", "niveau": "r",
+                     "etat_txt": etat_txt.capitalize()}))
+    return out
+
+
+def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str], refusees: Sequence[Dict] = ()) -> str:
     """« Tout le calcul » d'un bloc (fenêtre ``s<i>``) : le tableau de toutes ses vérifications, chacune nommée par sa
-    pièce, la plus chargée en tête ; puis le détail des formules, pièce par pièce."""
+    pièce — les pièces refusées (``refusees``), puis la plus chargée — ; puis le détail des formules, pièce par pièce."""
     lignes, detail = [], ""
     for k in dict.fromkeys(cles):
         b = blocs.get(k) or {}
@@ -667,11 +693,12 @@ def _fenetre_bloc(i: int, cles: Sequence[str], blocs: Dict, hyps: List[str]) -> 
             li.pop("gov", None)
             lignes.append(li)
         detail += f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div></div>{_detail(b)}'
-    if not lignes:
+    if not lignes and not refusees:
         return ""
     lignes.sort(key=lambda li: -li["t"])
-    lignes[0]["gov"] = True
-    return C.fenetre_calcul(f"s{i}", BLOCS[i], "toutes les vérifications du bloc · les formules de la note", hyps, lignes, detail)
+    if lignes:
+        lignes[0]["gov"] = True
+    return C.fenetre_calcul(f"s{i}", BLOCS[i], "toutes les vérifications du bloc · les formules de la note", hyps, [*refusees, *lignes], detail)
 
 
 def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
@@ -688,7 +715,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         niv = "x"
         verdict = f'<div class="verdict"><div class="gov"><b>Calcul impossible</b>{C.symb_math((res.get("messages") or ["données manquantes"])[0])}</div></div>'
     else:
-        niv = C.niveau(res["taux_max"])
+        niv = _niveau_cas(res)
         el_g = next((e for e in res["elements"] if e["cle"] == g["cle"]), {})
         cal_g = CALCULS.get(g["cle"], "")
         ouvre = f' data-calcul="{cal_g}" title="Voir le calcul"' if cal_g and (blocs.get(cal_g) or {}).get("groupes") else ""
@@ -710,15 +737,22 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
         groupes[0 if e["cle"] in ET.ROLES else 1].append((e, cal, row))
     hyps = _hypotheses(res) if stat != ET.REFUS else []
     html_blocs, volets = "", ""
+    fixation = res.get("fixation") or {}
     for i, titre in enumerate(BLOCS):
-        if not groupes[i]:
+        refusees = _refusees(res, cas["fixation"]) if i == 1 else []
+        if not groupes[i] and not refusees:
             continue
-        t = max(e["taux"] for e, _, _ in groupes[i])
+        t = max((e["taux"] for e, _, _ in groupes[i]), default=None)
         nb_ = C.niveau(t)
-        efforts = _charges_txt(res) if i == 0 else C.esc((res.get("fixation") or {}).get("libelle", "").capitalize())
-        html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(nb_, "inc"), f"{C.STATUTS[nb_][1]} · {C.pc(C.pct(t))}{C.NBSP}%", efforts,
-                             "".join(r for _, _, r in groupes[i]), theme=True)
-        volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps)
+        if i == 1:
+            # la fixation porte l'état que le MOTEUR lui donne — une pièce refusée, une règle violée sous 100 % — et non la
+            # couleur des seules pièces calculées
+            nb_ = {ET.REFUS: "x", ET.NOK: "r"}.get(fixation.get("statut"), nb_)
+        efforts = _charges_txt(res) if i == 0 else C.esc(fixation.get("libelle", "").capitalize())
+        html_blocs += E.bloc(i, titre, CLASSES_BLOC.get(C.STATUTS[nb_][0], "inc"),
+                             C.STATUTS[nb_][1] + ("" if nb_ == "x" else f" · {C.pc(C.pct(t))}{C.NBSP}%"), efforts,
+                             "".join(r for r, _ in refusees) + "".join(r for _, _, r in groupes[i]), theme=True)
+        volets += _fenetre_bloc(i, [c for _, c, _ in groupes[i] if c], blocs, hyps, [li for _, li in refusees])
     # (audit du 28/11/2026, GC-E19) les symboles des messages composés comme ailleurs (Q_r → Q<sub>r</sub>) ; GC-E21 : en refus,
     # le premier message est déjà le verdict — il n'est pas répété — et la masse (rien n'est calculé) ne s'écrit pas
     msgs = res.get("messages", [])[1:] if refus else res.get("messages", [])
@@ -740,8 +774,7 @@ def resultat(etat: Dict, avec_optimaux: bool = True) -> Dict:
     vues = [] if stat == ET.REFUS else [{"cle": k, "titre": t, "court": VUES_COURTES.get(k, t), "svg": SC.svg(d, f"gc_{k}"), "entete": _entete(res, t)}
                                         for k, t, d in SC.vues(res)]
     # le statut de la NOTE (dès deux garde-corps) : le moins bon de ses éléments ; seul, le verdict le dit déjà
-    nivs = [C.niveau(t) if (t := _taux(r)) is not None else "x" for r in resultats]
-    statut = C.statut(next((n_ for n_ in ("x", "r", "f") if n_ in nivs), "p")) if len(resultats) > 1 else ""
+    statut = C.statut(C.pire_niveau(map(_niveau_cas, resultats))) if len(resultats) > 1 else ""
     return {"resultat": html_res, "volets": volets, "vues": vues, "phrase": "", "statut_html": statut, "resume": resume_note(etat, resultats),
             "donnees": arbre(etat, res, resultats), "elements": elements(etat, resultats)}
 
