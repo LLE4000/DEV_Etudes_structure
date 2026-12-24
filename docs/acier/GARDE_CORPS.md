@@ -84,8 +84,12 @@ il pose le système et le remplissage, tout le reste reste libre.
 entraxes sont réguliers (longueur et entraxe maximal) ou saisis un à un. Chaque montant est une
 console de hauteur H chargée en tête par P₁ = q_h × s_trib (s_trib = demi-somme des entraxes
 voisins) et N = q_v × s_trib ; un montant d'angle reçoit une demi-travée de chaque tronçon,
-dans deux directions perpendiculaires, et une section rectangulaire y est vérifiée dans les
-deux orientations. Depuis l'audit du 28/11/2026 (§10) : la charge ponctuelle Q de la main
+dans deux directions perpendiculaires. **La pièce d'angle** se pose dans l'axe d'un tronçon ou de
+l'autre, ce que rien ne dit : elle est vérifiée dans les deux orientations (les deux poussées échangées),
+la pire gardée — la section d'un montant ni carré ni rond, sa soudure (second audit du 23/12/2026), sa
+platine latérale (quelle que soit la section : elle s'applique sur l'un ou l'autre nez de dalle), et la
+console d'angle d'une main courante murale, sa soudure, sa platine et ses ancrages (contre l'un ou l'autre
+mur). La saisie par un bout ou par l'autre rend donc les mêmes taux. Depuis l'audit du 28/11/2026 (§10) : la charge ponctuelle Q de la main
 courante, posée au droit du montant, s'ajoute à P₁ (« somme ») ou forme un cas à part (« max ») ;
 sous une main courante CONTINUE, un appui intérieur reçoit la réaction de la poutre continue, la
 charge sur les travées les plus défavorables
@@ -634,3 +638,4 @@ l'ancien et le nouveau résultat dans l'intitulé ; chaque contrôle rougit quan
 |---|---|---|
 | Charge négative | q_h, q_v, Q, P, Q_r, q_r négatives sont REFUSÉES par leur nom, à la saisie et au calcul d'un fichier (`etat.POSITIFS_OU_NULS`) ; `charges.normaliser` ne les ramène plus à 0. La même règle pour la longueur d'un tronçon (un tronçon de L < 0 disparaissait), le renfort d'une soudure, N_Rd et V_Rd. Un coefficient de sécurité inférieur à 1 est accepté, et dit | catégorie D, « valeur libre », q_h = −1 : 127 % « Non conforme » → 78 % « Conforme », le champ gardant « −1 » → refus « la charge q_h = −1 kN/m — la valeur ne peut pas être négative » ; γ_adm = 0,15 : « Conforme » 64 % sans un mot → le message « γ_adm = 0,15 : coefficient inférieur à 1, à vérifier » |
 | Main courante « Continue » | la charge se pose sur les travées LES PLUS DÉFAVORABLES (action variable libre : EN 1991-1-1 §2.2(1), EN 1990 §1.5.3.9), et non sur toutes à la fois : coefficients et réactions du § 2 (`membres.COEF_CONTINUE`, `membres.reactions_continue`) ; sur des montants, la flèche est celle de deux appuis (§ 10.2, point 9). La note, la méthode et l'aide du champ le disent. « Choix de profilé » prenait déjà cette disposition : la même poutre y donne le même moment | neuf, 3 travées de 1 200 mm : montant 93,5 % « Conforme » → 102,0 % « Non conforme » (R = 1,10 → 1,20·q·L) ; murale, foules, 3 × 2,00 m, RHS 60x40x4 : main courante 91,0 % « Conforme » → 105,9 %, flèche 9,3 → 13,3 mm ; neuf, 4 × 900 : montant 72,8 → 78,0 %. 1 200 états tirés : seuls ceux en « Continue » bougent, tous vers le haut |
+| Pièce d'angle (L, U) | vérifiée dans ses DEUX orientations, la pire gardée (§ 2) : la console d'angle — section, soudure, platine, ancrages —, la soudure d'un montant ni carré ni rond, la platine latérale ; avant, seule la section du montant l'était, et le même ouvrage saisi par l'autre bout changeait de verdict (`etat.verifier_console`, `etat._orientations`). La console d'angle écrit sa part latérale (R_h,2, M₂, V₂, f₂) | murale en L 1 200 + 600, foules, Plat 50x10 : console 71,2 % « Conforme » (saisie dans ce sens) ou 139,1 % « Non conforme » (dans l'autre) → 139,1 % dans les deux ; montants RHS 60x40x4 en L 1 550 + 600, 1 kN/m : soudure 91,1 ou 101,3 % → 101,3 %. 1 200 états tirés : 70 bougent, tous des angles, tous vers le haut |

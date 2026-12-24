@@ -102,7 +102,7 @@ Méthode ELS : charges de service. Eurocode : × γ_Q pour les résistances, ser
 | Élément | Modèle | Efforts | Vérification |
 |---|---|---|---|
 | Montant (système montants) | console de hauteur H | P₁ = q_h·s_trib (axe fort, sens de h), P₂ = q_h·s_trib,2 (angle), N = q_v·s_trib | σ = M₁/W_el,y + M₂/W_el,z + N/A ; τ = V/A_v ; f = √(f₁² + f₂²), f_i = P_i·H³/(3EI) |
-| Montant d'angle rectangulaire | les deux orientations | P₁ selon h puis P₂ selon h | la pire des deux gouverne |
+| Montant d'angle rectangulaire ; console d'angle | les deux orientations | P₁ selon h puis P₂ selon h (console : l'une ou l'autre poussée dans son axe) | la pire des deux gouverne — la section, et depuis le second audit (23/12/2026) la soudure, la platine et les ancrages |
 | Lisse haute (ou lisse principale, système mur) | poutre sur deux appuis, portée s_max | q_h (+ Q) horizontal → axe faible, q_v vertical → axe fort | σ = M_v/W_el,y + M_h/W_el,z ; f = √(f_h² + f_v²) |
 | Barreau | poutre sur deux appuis, portée L_b, entraxe e_b | q_r·e_b ou Q_r | σ, τ, f ; le pire des deux cas |
 | Lisse intermédiaire | poutre entre montants, entraxe e_l | q_r·e_l ou Q_r | idem |

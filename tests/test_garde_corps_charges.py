@@ -259,6 +259,84 @@ rB = ET.candidats(eM["cas"][0], "lisse", ["creux"])
 chk("le tableau des profilés suit : le RHS 60x40x4 y est au même taux (105,9 %), et le plus léger proposé tient sous la pire disposition",
     any(c["section"]["nom"] == "RHS 60x40x4" and pres(c["taux"], 1.0589) for c in rB) and ET.plus_leger(rB)["taux"] <= 1.0)
 
+# ======================================================================
+print("\n=== 3. La pièce d'angle dans ses deux orientations : le même ouvrage saisi par un bout ou par l'autre (non conservatif, majeur) ===")
+# À LA MAIN — main courante murale en L, foules (3 kN/m), tronçons d'une travée 600 et 1 200 mm, console Plat 50x10 (A = 500 mm²,
+# W_z = 833,3 mm³), e = 100 : la poussée d'un tronçon tire la console (300 mm de main courante : 900 N, ou 600 mm : 1 800 N), l'autre la
+# fléchit de côté. 1 800 N de côté : σ = 1800·100/833,3 + 900/500 = 217,8 ; τ = 1800/500 = 3,6 ; σ_éq = 217,9 pour 156,7 : 139,1 %.
+# 900 N de côté : 108,0 + 3,6 = 111,6 : 71,2 % — le même ouvrage, selon le mur qui la porte.
+# Montant d'angle RHS 60x40x4, 1 kN/m, tronçons 600 et 1 550 mm, soudure a = 4 (contour du tube 60 × 40 : I_u = 2·40·30² + 2·60³/12 = 108 000,
+# I_v = 2·60·20² + 2·40³/12 = 58 667 mm³) : P = 300 et 775 N, M = 330 et 852,5 kN·mm ; 775 N dans le sens de b : 330 000·30/108 000 +
+# 852 500·20/58 667 = 382 N/mm pour k·a = 392,4 : 97 % ; dans le sens de h : 349 : 89 %. Le moteur des soudures (coins arrondis) : 101,3 et 91,1 %.
+
+
+def en_L(A, B, *pas, forme="L", **sections):
+    e = saisir(*pas, ("geometrie/forme", forme), ("geometrie/troncons/0/L", str(A)), ("geometrie/troncons/0/s_max", str(A)),
+               ("geometrie/troncons/1/L", str(B)), ("geometrie/troncons/1/s_max", str(B)))
+    for role, nom in sections.items():
+        G.choisir_section(e, role, nom)
+    return e
+
+
+mur = [calcul(en_L(a, b, ("type", "murale"), ("charges/categorie", "C5"), console="Plat 50x10", lisse="RHS 60x40x4")) for a, b in ((600, 1200), (1200, 600))]
+chk("murale en L, foules, Plat 50x10, « 600 puis 1 200 » et « 1 200 puis 600 » : console d'angle 139,1 et 71,2 % (« Non conforme » ou « Conforme ») → 139,1 % dans les deux saisies",
+    all(pres(taux(r)["console"], 1.3907) and r["statut"] == ET.NOK for r in mur) and taux(mur[0]) == taux(mur[1]), [taux(r) for r in mur])
+coin = [calcul(en_L(a, b, ("charges/categorie", "D"), ("fixation/ancrage/NRd", "15"), montant="RHS 60x40x4", lisse="RHS 60x40x4")) for a, b in ((600, 1550), (1550, 600))]
+chk("montants RHS 60x40x4 en L, 1 kN/m, « 600 puis 1 550 » et l'inverse : soudure du montant d'angle 101,3 et 91,1 % → 101,3 % dans les deux saisies",
+    all(pres(taux(r)["soudure"], 1.0132) and r["statut"] == ET.NOK for r in coin) and taux(coin[0]) == taux(coin[1]), [taux(r) for r in coin])
+
+import random  # noqa: E402
+
+rng, faux3, n3 = random.Random(23122026), [], 0
+for i in range(90):
+    mural = i % 3 == 0
+    forme = rng.choice(["L", "U"])
+    trs = [(rng.randrange(500, 3001, 50), rng.choice([600, 900, 1200, 1800])) for _ in range(3 if forme == "U" else 2)]
+    pas = [("type", "murale" if mural else rng.choice(["barreaudage", "lisses", "panneau", "main_courante"])), ("geometrie/forme", forme),
+           ("charges/categorie", rng.choice(["A", "D", "C5"])), ("charges/Q", rng.choice(["0", "0", "0,5"])), ("methode/comb", rng.choice(["somme", "max"])),
+           ("charges/cumul", rng.random() < 0.4), ("lisse/appuis", rng.choice(["deux", "continue"])), ("methode/mode", rng.choice(["els", "eurocode"])),
+           ("fixation/type", rng.choice(["platine", "soudee"] if mural else ["platine", "laterale", "soudee"])),
+           ("fixation/platine/bp", "200"), ("fixation/platine/lp", "200"), ("fixation/ancrage/ex", "140"), ("fixation/ancrage/ey", "140")]
+    if rng.random() < 0.25:
+        pas += [("charges/mode_P", True), ("charges/P", "0,8")]
+    bouts = rng.choice([("montant", "montant"), ("mur", "montant"), ("montant", "mur")])
+    secs = ({"console": rng.choice(["Plat 50x10", "Plat 60x12", "SHS 40x40x3"]), "lisse": "RHS 60x40x4"} if mural else
+            {"montant": rng.choice(["RHS 60x40x4", "RHS 50x30x3", "Plat 60x12", "Plat 80x20", "CHS 48.3x3.2", "SHS 50x50x4"])})
+    res3 = []
+    for sens in (1, -1):
+        e = saisir(*pas, ("geometrie/debut", bouts[::sens][0]), ("geometrie/fin", bouts[::sens][1]),
+                   *[(f"geometrie/troncons/{k}/{c}", str(v)) for k, tr in enumerate(trs[::sens]) for c, v in zip(("L", "s_max"), tr)])
+        for role, nom in secs.items():
+            G.choisir_section(e, role, nom)
+        res3.append(calcul(e))
+    a, b = res3
+    n3 += a["statut"] != ET.REFUS
+    if a["statut"] != b["statut"] or set(taux(a)) != set(taux(b)) or any(not pres(taux(a)[k], taux(b)[k], 1e-9) for k in taux(a)):
+        faux3.append((forme, trs, secs, pas[8][1], {k: (round(taux(a)[k], 4), round(taux(b).get(k, 0), 4)) for k in taux(a) if not pres(taux(a)[k], taux(b).get(k), 1e-9)}))
+chk(f"{n3} garde-corps en L ou en U tirés (montants et mur, tubes et plats, platine, latérale, soudé, q_h ou P, Q, cumul, continue, extrémités au mur), saisis par un bout puis par "
+    "l'autre : les mêmes taux, pièce par pièce, et le même verdict (avant : la console dans 40 sur 75, jusqu'à 3,06 fois ; la soudure dans 66 ; les ancrages dans 26)",
+    n3 >= 60 and not faux3, faux3[:3])
+droit = calcul(saisir(("charges/categorie", "D")))
+chk("sans angle, rien ne change : un garde-corps droit ne vérifie qu'une orientation", len(droit["montants"][1]["efforts_pied"]) == 3 and taux(droit) == taux(rD))
+fo = NT.FO.console(mur[1])
+txt3 = "\n".join(NT.FO.rendre(s) for s in fo["subs"])
+chk("les lignes de la console d'angle se refont à la main : R_h = q_h·s_trib,1 (300 mm), R_h,2 = q_h·s_trib,2 (600 mm), M₂, V₂, τ = V₂/A_v,y et f = R_h,2·e³/(3·E·I_z)",
+    all(NT.FO.verifier(s)[0] for s in fo["subs"]) and all(x in txt3 for x in ("R_h = q_h·s_trib,1 = 3 × 300/10³ = 0,9 kN", "R_h,2 = q_h·s_trib,2 = 3 × 600/10³ = 1,8 kN", "M₂ = R_h,2·e", "V₂ = 1,8 kN",
+                                                                                              "τ = V₂/A_v,y", "f = R_h,2·e³/(3·E·I_z)")), txt3)
+import pymupdf  # noqa: E402
+
+
+def note(e):
+    """Le texte de la note PDF, les blancs regroupés."""
+    pdf = NT.generer_note(e, ET.cas_actif(e), {"nom_projet": "Essai", "partie": "GC", "indice": "A", "date": "24/12/2026"})
+    return " ".join(" ".join(p.get_text() for p in pymupdf.open(stream=pdf, filetype="pdf")).replace("\u202f", " ").split())
+
+
+t3 = note(en_L(1200, 600, ("type", "murale"), ("charges/categorie", "C5"), console="Plat 50x10", lisse="RHS 60x40x4"))
+t3m = note(en_L(1550, 600, ("charges/categorie", "D"), montant="RHS 60x40x4", lisse="RHS 60x40x4"))
+chk("la note le dit : « console d'angle : vérifiée dans les deux orientations », « montant d'angle : vérifié dans les deux orientations »",
+    "console d'angle : vérifiée dans les deux orientations" in t3 and "strib,1 = 300 mm · strib,2 = 600 mm" in t3 and "montant d'angle : vérifié dans les deux orientations" in t3m)
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:300])

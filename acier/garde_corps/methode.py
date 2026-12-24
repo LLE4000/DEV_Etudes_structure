@@ -57,8 +57,8 @@ SECTIONS: List[Dict] = [
     {"titre": "Modèle",
      "paragraphes": [
          "Montant principal : console encastrée en pied, chargée en tête par P = q_h × s_trib (s_trib : demi-somme des entraxes "
-         "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, section rectangulaire "
-         "vérifiée dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q de la main courante, posée "
+         "voisins ; un montant d'angle reçoit une demi-travée de chaque tronçon dans deux directions, sa section et sa fixation "
+         "vérifiées dans les deux orientations). M = P·H, V = P, f = P·H³/(3EI). La charge ponctuelle Q de la main courante, posée "
          "au droit du montant, s'ajoute à P ; sous une main courante continue, un appui intérieur reçoit la réaction de la poutre "
          "continue (k_R·q_h·L) ; sous la pression q_r (cas 4), les réactions du remplissage à leur hauteur (main courante et lisse "
          "basse, ou chaque lisse) : M = Σ R·y, f = Σ R·y²·(3H − y)/(6EI).",
@@ -72,7 +72,8 @@ SECTIONS: List[Dict] = [
          "Un barreau plat posé de champ est vérifié au déversement (EN 1993-1-1 §6.3.2.2, courbe d, appuis à fourche) : η_LT = σ/(χ_LT·σ_adm).",
          "Main courante murale : la main courante est l'élément principal, poutre sur les consoles (portée l'entraxe le plus grand) ; chaque "
          "console est une console de longueur e scellée dans le mur, sous R_v = q_v × s_trib (flexion, cas 2) et R_h = q_h × s_trib (traction "
-         "axiale qui tire la console hors du mur, cas 1) ; sa platine et ses chevilles sont vérifiées sous l'enveloppe des deux cas.",
+         "axiale qui tire la console hors du mur, cas 1) ; sa platine et ses chevilles sont vérifiées sous l'enveloppe des deux cas. Une "
+         "console d'angle, posée contre l'un ou l'autre mur, est vérifiée dans les deux orientations.",
          "Sans montant (les deux bouts ancrés dans un mur et une seule travée) : la main courante porte de mur à mur sur toute la longueur, "
          "ses réactions à chaque mur (H du q_h, V du q_v) sont données à justifier avec l'ancrage.",
          "Cas de charge : les quatre charges agissent séparément (cas 1 à 4) ; l'option « cumul » fait agir q_h et q_v ensemble (la fixation "

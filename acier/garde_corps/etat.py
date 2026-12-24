@@ -375,7 +375,9 @@ def verifier_barre(sec: Dict, q: float, Q: float, L: float, meth: Dict, fy: floa
 def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: float) -> Dict:
     """Une console de fixation au mur : la charge verticale (cas 2) la fléchit (M = R_v·e), la
     charge horizontale (cas 1) la tire hors du mur (axial R_h) et, à l'angle, la fléchit
-    latéralement ; cas distincts ou cumulés."""
+    latéralement ; cas distincts ou cumulés. Une console d'ANGLE est vérifiée dans ses deux orientations — posée contre
+    l'un ou l'autre mur, ce que rien ne dit : les deux poussées échangées, la pire gardée (second audit du 23/12/2026 : le
+    même ouvrage saisi par l'autre bout passait de 71 à 139 %)."""
     E = float(meth.get("E") or ME.E_ACIER)
     Iy, Iz = sec["Iy"] * 1e4, sec["Iz"] * 1e4
     Rv = ch["qv"] * (m["trib1"] + m["trib2"])
@@ -386,14 +388,18 @@ def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: flo
     cas = []
     for Q1, Q2, avec_q in _variantes_Q(ch, meth.get("comb", "somme"), m["coin"]):
         r1, r2 = (Rh1 if avec_q else 0.0) + Q1, (Rh2 if avec_q else 0.0) + Q2
-        cas.append(("1+2", Rv, r2, r1, Q1, Q2) if ch.get("cumul") else ("1", 0.0, r2, r1, Q1, Q2))
+        lab, P1 = ("1+2", Rv) if ch.get("cumul") else ("1", 0.0)
+        cas.append((lab, P1, r2, r1, Q1, Q2, False))
+        if m["coin"] and abs(r1 - r2) > 1e-9:            # l'autre orientation : la poussée du second tronçon dans l'axe
+            cas.append((lab, P1, r1, r2, Q2, Q1, True))
     if not ch.get("cumul"):
-        cas.append(("2", Rv, 0.0, 0.0, 0.0, 0.0))
+        cas.append(("2", Rv, 0.0, 0.0, 0.0, 0.0, False))
     meilleur, cas_taux, pied = None, {}, []
-    for lab, P1, P2, N, Q1, Q2 in cas:
+    for lab, P1, P2, N, Q1, Q2, inv in cas:
         c = ME.console(P1, P2, N, e, E, Iy, Iz)
         v = ME.verifier_section(sec, c["M1"], c["M2"], N, c["V1"], c["V2"], c["f"], e, meth, fy)
-        v.update({"P1": P1, "P2": P2, "f1": c["f1"], "f2": c["f2"], "cas_charge": lab, "Rh_cas": N, "Rh_q": N - Q1, "Q1": Q1, "Q2": Q2})
+        v.update({"P1": P1, "P2": P2, "f1": c["f1"], "f2": c["f2"], "cas_charge": lab, "Rh_cas": N, "Rh_q": N - Q1, "Q1": Q1, "Q2": Q2,
+                  "orientation_inversee": inv})
         # à la platine de la console : M (N·mm), N (> 0 traction), V, P₁ (vertical), P₂ (latéral), le bras e
         pied.append((lab, math.hypot(P1 * e, P2 * e), N, math.hypot(P1, P2), P1, P2, e))
         cas_taux[lab] = max(cas_taux.get(lab, 0.0), v["taux_max"])
@@ -401,7 +407,8 @@ def verifier_console(sec: Dict, ch: Dict, m: Dict, e: float, meth: Dict, fy: flo
             meilleur = v
     meilleur.update({"nom": m["nom"].replace("M", "C"), "coin": m["coin"], "trib1": m["trib1"], "trib2": m["trib2"], "x": m["x"],
                      "Rv": Rv, "Rh": meilleur["Rh_cas"] if meilleur["cas_charge"] != "2" else Rh1,
-                     "Rh_q": meilleur["Rh_q"] if meilleur["cas_charge"] != "2" else Rh1, "Rh2": Rh2, "e": e, "H": e, "cas_taux": cas_taux,
+                     "Rh_q": meilleur["Rh_q"] if meilleur["cas_charge"] != "2" else Rh1,
+                     "Rh2": meilleur["P2"] if meilleur["cas_charge"] != "2" else Rh2, "e": e, "H": e, "cas_taux": cas_taux,
                      "efforts_fixation": pied, "kR": m.get("kR"), "L_cont": m.get("L_cont"), "trib1_geo": m.get("trib1_geo", m["trib1"])})
     return meilleur
 
@@ -850,16 +857,28 @@ def _verifier(cas: Dict, out: Dict, pieces: List[Dict]) -> Dict:
     return out
 
 
-def _cas_fixation(v: Dict, systeme: str, cumul: bool):
+def _orientations(efforts: List[Dict], coin: bool) -> List[Dict]:
+    """(second audit, 23/12/2026) Les efforts au pied d'un montant dans l'orientation de son tronçon, et, à l'ANGLE, P₁ et P₂
+    échangés : le montant (et sa platine latérale) se pose dans l'axe d'un tronçon ou de l'autre, ce que rien ne dit — saisir le
+    même ouvrage par l'autre bout échange les deux poussées. Sa fixation est vérifiée dans les deux orientations, la pire gardée,
+    comme sa section (``verifier_montant``)."""
+    if not coin:
+        return efforts
+    return [o for e in efforts for o in ([e] if abs(e["P1"] - e["P2"]) < 1e-9 else
+                                         [e, {**e, "P1": e["P2"], "P2": e["P1"], "M1": e["M2"], "M2": e["M1"]}])]
+
+
+def _cas_fixation(v: Dict, systeme: str, cumul: bool, sec: Dict):
     """Les cas de charge à la platine d'UN élément fixé (un montant ou une console) : (label, M N·mm, N (> 0 traction), V,
     P₁, P₂, L) pour la soudure et la platine. Montant : chaque cas de ses ``efforts_pied`` (q_h et Q, q_v, la pression du
-    remplissage) ; en cumul, le cas 1 SEUL aussi — q_v comprime la platine et soulage les ancrages : une charge variable
+    remplissage), à l'angle dans les deux orientations d'une section ni carrée ni ronde ; en cumul, le cas 1 SEUL aussi — q_v
+    comprime la platine et soulage les ancrages : une charge variable
     favorable se retire (EN 1990 A1.2(B) ; audit du 28/11/2026, GC-E08 : l'option « côté sûr » rendait les ancrages moins
     chargés que les cas distincts). Console : ses ``efforts_fixation``."""
     if systeme != "montants":
         return list(v["efforts_fixation"])
     out = []
-    for e in v["efforts_pied"]:
+    for e in _orientations(v["efforts_pied"], v["coin"] and abs(sec["Wel_y"] - sec["Wel_z"]) > 1e-9):
         P1, P2, N, M1, M2 = e["P1"], e["P2"], e["N"], e["M1"], e["M2"]
         M, V = math.hypot(M1, M2), math.hypot(P1, P2)
         L = M1 / P1 if P1 > 0 else (M2 / P2 if P2 > 0 else v["H"])
@@ -957,7 +976,7 @@ def _fixation(cas: Dict, out: Dict, meth: Dict, fy_de) -> Dict:
         return _fixation_laterale(cas, res, elements, sec, soud, tp, g, meth, fy, ac)
     refus_s, refus_p = [], []
     for v in elements:
-        for lab, M, N_trac, V, P1, P2, L in _cas_fixation(v, systeme, bool(cas["charges"].get("cumul"))):
+        for lab, M, N_trac, V, P1, P2, L in _cas_fixation(v, systeme, bool(cas["charges"].get("cumul")), sec):
             cas_s = FX.cas_soudure(sec, _kn(N_trac) * g, _kn(P1) * g, _kn(P2) * g, L, soud, tp, meth, ac["nuance"])
             s = FX.verifier_soudure(cas_s)
             # les efforts du cas, nommés pour les dessins (V, N > 0 compression, M ; de calcul en Eurocode) : la coupe sur la fixation
@@ -982,7 +1001,7 @@ def _fixation_laterale(cas: Dict, res: Dict, elements: List[Dict], sec: Dict, so
     refus_s, refus_p = [], []
     for v in elements:
         H_post = v["H"]
-        for e in v["efforts_pied"]:
+        for e in _orientations(v["efforts_pied"], v["coin"]):
             p1, p2, nv = e["P1"], e["P2"], e["N"]
             y_P = (e["M1"] / p1 if p1 > 0 else (e["M2"] / p2 if p2 > 0 else H_post)) + bp / 2
             lab = e["cas"]

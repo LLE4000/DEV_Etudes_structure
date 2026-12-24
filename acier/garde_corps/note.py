@@ -697,15 +697,27 @@ class Note:
             else:
                 h_txt = f"$H$ = {EC.saisie(v['H'])} mm"
             self.bloc(d, fr, f"{self.numero()}MONTANT {m['nom']} — {ecrite(m['section']['nom'])}", C.fo["montant"], C.taux_de("montant"),
-                      f"{h_txt} · " + (f"$s_{{trib,1}}$ = {EC.saisie(v['trib2'] if v.get('orientation_inversee') else v['trib1'])} mm · $s_{{trib,2}}$ = {EC.saisie(v['trib1'] if v.get('orientation_inversee') else v['trib2'])} mm"
-                                 if v["coin"] else f"$s_{{trib}}$ = {EC.saisie(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
-                                 + (f" (main courante continue : réaction $k_R$·$L$ = {_g(round(v['kR'], 3))} × {EC.saisie(v['L_cont'])} mm)" if v.get("kR") else ""))
-                      + " · console encastrée en pied" + (" · montant d'angle : deux directions" if v["coin"] else ""))
+                      f"{h_txt} · {self.tributaires(v)} · console encastrée en pied"
+                      # (second audit, 23/12/2026) la section, et désormais sa fixation : les deux poussées échangées, la pire gardée
+                      + ("" if not v["coin"] else " · montant d'angle : " + ("vérifié dans les deux orientations" if geo.get("laterale")
+                                                                             or abs(m["section"]["Wel_y"] - m["section"]["Wel_z"]) > 1e-9 else "deux directions")))
         elif res.get("console"):
             c = res["console"]
             v = c["verif"]
             self.bloc(d, fr, f"{self.numero()}CONSOLE {c['nom']} — {ecrite(c['section']['nom'])}", C.fo["console"], C.taux_de("console"),
-                      f"$e$ = {EC.saisie(c['e'])} mm du mur · $s_{{trib}}$ = {EC.saisie(v['trib1'] + v['trib2'])} mm · encastrée dans le mur")
+                      f"$e$ = {EC.saisie(c['e'])} mm du mur · {self.tributaires(v)} · encastrée dans le mur"
+                      # (second audit, 23/12/2026) contre l'un ou l'autre mur : les deux poussées échangées, la pire gardée
+                      + (" · console d'angle : vérifiée dans les deux orientations" if v["coin"] else ""))
+
+    @staticmethod
+    def tributaires(v: Dict) -> str:
+        """La longueur tributaire d'un montant ou d'une console : une, celle de la GÉOMÉTRIE, avec la réaction k_R·L qu'une main
+        courante continue lui donne ; à l'angle, une par direction, dans l'orientation retenue."""
+        if v["coin"]:
+            s1, s2 = (v["trib2"], v["trib1"]) if v.get("orientation_inversee") else (v["trib1"], v["trib2"])
+            return f"$s_{{trib,1}}$ = {EC.saisie(s1)} mm · $s_{{trib,2}}$ = {EC.saisie(s2)} mm"
+        return (f"$s_{{trib}}$ = {EC.saisie(v.get('trib1_geo', v['trib1']) + v['trib2'])} mm"
+                + (f" (main courante continue : réaction $k_R$·$L$ = {_g(round(v['kR'], 3))} × {EC.saisie(v['L_cont'])} mm)" if v.get("kR") else ""))
 
     def main_courante(self, d, fr):
         C = self.C

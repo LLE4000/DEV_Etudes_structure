@@ -415,46 +415,65 @@ def barre(res: Dict) -> Dict:
 
 # ------------------------------------------------------------------ console (système mur)
 def console(res: Dict) -> Dict:
+    """La console au mur. À l'ANGLE (second audit, 23/12/2026), la poussée de l'autre tronçon la fléchit de côté : R_h,2, M₂, V₂, f₂ et
+    leur résultante sont écrits, chacun avec SA longueur tributaire — ``orientation_inversee`` : la poussée du second tronçon
+    dans l'axe (``etat.verifier_console`` garde la pire des deux orientations)."""
     c = res.get("console")
     if not c:
         return _vide()
     v, sec, ch, meth = c["verif"], c["section"], res["charges"], res["methode"]
     cas = v["cas_charge"]
-    trib = v["trib1"] + v["trib2"]
+    coin, lat = bool(v.get("coin")), v["P2"] > 0          # lat : fléchie de côté (à l'angle)
+    s1, s2 = (v["trib2"], v["trib1"]) if v.get("orientation_inversee") else (v["trib1"], v["trib2"])    # dans l'axe, de côté
     gq, pref = _gq(v)
     charges, sollic, fleches = [], [], []
     tau = None
     termes, vals = [], dict(gq)
     E = float(meth.get("E") or ME.E_ACIER)
     kR = v.get("kR")
+    e_t = _s("e", v["e"])
+
+    def poussee(sym: str, sym_s: str, s: float, q: float, Q: float, val: float) -> Sub:
+        """R_h (dans l'axe) ou R_h,2 (de côté) : la part de q_h (ou de P) quand elle agit, puis Q."""
+        part = None
+        if q > 0:
+            part = (("P", {"P": _s("P", ch["P"])}) if ch["mode"] == "P" else
+                    ("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s("L", v["L_cont"])}) if kR else
+                    ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s(sym_s, s)}))
+        return _effort(sym, [part, ("Q", {"Q": _s("Q", ch.get("Q") or 0.0)}) if Q > 0 else None], val / 1e3)
     if cas in ("2", "1+2"):
         if kR:
             charges.append(Sub("R_v", "kR*qv*L/1000", {"kR": ("k_R", kR), "qv": _s("q_v", ch["qv"]), "L": _s("L", v["L_cont"])}, v["Rv"] / 1e3, "kN", 3))
+        elif coin:
+            charges.append(Sub("R_v", "qv*(s1 + s2)/1000", {"qv": _s("q_v", ch["qv"]), "s1": _s("s_trib,1", s1), "s2": _s("s_trib,2", s2)}, v["Rv"] / 1e3, "kN", 3))
         else:
-            charges.append(Sub("R_v", "qv*s/1000", {"qv": _s("q_v", ch["qv"]), "s": _s("s_trib", trib)}, v["Rv"] / 1e3, "kN", 3))
-        sollic.append(Sub("M", "Rv*e/1000", {"Rv": ("R_v", v["Rv"] / 1e3), "e": _s("e", v["e"])}, v["M1"] / 1e6, "kN·m", 3))
-        sollic.append(Sub("V", "", {}, v["V1"] / 1e3, "kN", 3))
+            charges.append(Sub("R_v", "qv*s/1000", {"qv": _s("q_v", ch["qv"]), "s": _s("s_trib", s1)}, v["Rv"] / 1e3, "kN", 3))
+        sollic.append(Sub("M₁" if lat else "M", "Rv*e/1000", {"Rv": ("R_v", v["Rv"] / 1e3), "e": e_t}, v["M1"] / 1e6, "kN·m", 3))
+        sollic.append(Sub("V₁" if lat else "V", "", {}, v["V1"] / 1e3, "kN", 3))
         termes.append(f"{pref}M*1e6/W")
-        vals.update({"M": ("M", v["M1"] / 1e6), "W": ("W_el", v["Wy"])})
-        tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": ("V", v["V1"] / 1e3), "Av": ("A_v", sec["Avz"] * 1e2)}, v["tau"], "N/mm²", 2)
-        fleches.append(Sub("f", "Rv*1000*e**3/(3*E*I)", {"Rv": ("R_v", v["Rv"] / 1e3), "e": _s("e", v["e"]), "E": _s("E", E), "I": ("I", sec["Iy"] * 1e4)}, v["fleche"], "mm", 3))
+        vals.update({"M": ("M₁" if lat else "M", v["M1"] / 1e6), "W": ("W_el,y" if lat else "W_el", v["Wy"])})
+        fleches.append(Sub("f₁" if lat else "f", "Rv*1000*e**3/(3*E*I)", {"Rv": ("R_v", v["Rv"] / 1e3), "e": e_t, "E": _s("E", E),
+                                                                       "I": ("I_y" if lat else "I", sec["Iy"] * 1e4)}, v["f1"], "mm", 3))
     if cas in ("1", "1+2"):
-        Q1 = v.get("Q1") or 0.0
-        if v.get("Rh_q", v["Rh"]) <= 0:
-            q_part = None
-        elif ch["mode"] == "P":
-            q_part = ("P", {"P": _s("P", ch["P"])})
-        elif kR:
-            q_part = ("kR*qh*L/1000", {"kR": ("k_R", kR), "qh": _s("q_h", ch["qh"]), "L": _s("L", v["L_cont"])})
-        else:
-            q_part = ("qh*s/1000", {"qh": _s("q_h", ch["qh"]), "s": _s("s_trib", v["trib1"])})
-        charges.append(_effort("R_h", [q_part, ("Q", {"Q": _s("Q", ch.get("Q") or 0.0)}) if Q1 > 0 else None], v["Rh"] / 1e3))
+        charges.append(poussee("R_h", "s_trib,1" if coin else "s_trib", s1, v.get("Rh_q", v["Rh"]), v.get("Q1") or 0.0, v["Rh"]))
         termes.append(f"{pref}N*1000/A")
         vals.update({"N": ("R_h", v["Rh"] / 1e3), "A": ("A", v["A"])})
-        if v["P2"] > 0:
-            sollic.append(Sub("M₂", "R*e/1000", {"R": ("R_h,2", v["P2"] / 1e3), "e": _s("e", v["e"])}, v["M2"] / 1e6, "kN·m", 3))
+        if lat:
+            Q2 = v.get("Q2") or 0.0
+            charges.append(poussee("R_h,2", "s_trib,2", s2, v["P2"] - Q2, Q2, v["P2"]))
+            sollic.append(Sub("M₂", "R*e/1000", {"R": ("R_h,2", v["P2"] / 1e3), "e": e_t}, v["M2"] / 1e6, "kN·m", 3))
+            sollic.append(Sub("V₂", "", {}, v["V2"] / 1e3, "kN", 3))
             termes.append(f"{pref}M2*1e6/Wz")
             vals.update({"M2": ("M₂", v["M2"] / 1e6), "Wz": ("W_el,z", v["Wz"])})
+            fleches.append(Sub("f₂" if fleches else "f", "R*1000*e**3/(3*E*I)", {"R": ("R_h,2", v["P2"] / 1e3), "e": e_t, "E": _s("E", E),
+                                                                              "I": ("I_z", sec["Iz"] * 1e4)}, v["f2"], "mm", 3))
+            if len(fleches) == 2:
+                fleches.append(Sub("f_rés", "sqrt(f1**2 + f2**2)", {"f1": ("f₁", v["f1"]), "f2": ("f₂", v["f2"])}, v["fleche"], "mm", 3))
+    if v["V1"] > 0 or lat:
+        # le cisaillement qui gouverne : V₁ sur A_v,z ou, de côté, V₂ sur A_v,y — celui que le moteur retient
+        t1, t2 = v["gamma"] * v["V1"] / (sec["Avz"] * 1e2), v["gamma"] * v["V2"] / (sec["Avy"] * 1e2)
+        noms = ("V₂", v["V2"], "A_v,y", sec["Avy"]) if t2 > t1 else ("V₁" if lat else "V", v["V1"], "A_v,z" if lat else "A_v", sec["Avz"])
+        tau = Sub("τ", f"{pref}V*1000/Av", {**gq, "V": (noms[0], noms[1] / 1e3), "Av": (noms[2], noms[3] * 1e2)}, v["tau"], "N/mm²", 2)
     sigma = Sub("σ", " + ".join(termes), vals, v["sigma"], "N/mm²", 1)
     lim = _limites(v, meth, v["fy"], "console")            # l'élément à l'acier de SON épaisseur
     return _bloc(cas, v.get("cas_taux"), _groupes(charges, sollic, sigma, tau, fleches, lim))
