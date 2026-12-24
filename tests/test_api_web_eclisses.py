@@ -61,6 +61,10 @@ CLE = "eclisses"
 CFG = A.CONFIGS[CLE]
 from acier.assemblages.poutre_poutre.eclisses import formules as FEC_M  # noqa: E402
 MUTABLES = {"continuite": AC, "carte": A, "corriger": CR, "note": NO, "formules": FEC_M}
+# les mots que la règle des indices de la carte laisse tels quels, SANS ceux que ce joint lui ajoute ; les symboles de ce joint dont
+# l'indice est un mot
+STOP_SEULS = frozenset(A._STOP) - AC.MOTS
+SYMBOLES = {"fub", "tfo", "zsup", "zinf", "nrive", "ntrous", "xmax", "ymax", "Ant", "Anv", "Anet", "Inet", "Wnet", "Lcr"}
 
 
 def net(h):
@@ -96,6 +100,25 @@ def avec_combi(N, V, Md):
     for k, x in (("N", N), ("V", V), ("M", Md)):
         A.modifier(etat, ["v", "combis", 0, k], str(x).replace(".", ","))
     return etat
+
+
+def mots_abimes(mots):
+    """Les mots français que les fenêtres de calcul écrivent comme des symboles (« r » indice « ive »), la règle des indices
+    connaissant ``mots`` : le joint neuf ; un HEB 500 en traction, des plats dehors et dedans, fourrure, sept rangées d'âme, service
+    vérifié ; quatre files."""
+    garde, out = set(A._STOP), set()
+    A._STOP.clear()
+    A._STOP.update(STOP_SEULS | mots)
+    try:
+        for chg in ({}, {"v/prof_P": "HEB 500", "v/boulon_u": "M12", "v/dis_s": E.DEUX, "v/bpi_s": "110", "v/els": "Oui", "v/t_fo": "6", "v/hp_w": "390",
+                         "v/nr_w": "7", "v/p1_w": "58", "v/combis/0/N": "300"},
+                    {"v/dis_s": E.DEUX, "v/bpi_s": "110", "v/boulon_u": "M16", "v/nf_s": "4", "v/w_s": "95", "v/p2_s": "50", "v/combis/0/N": "300"}):
+            v = A.resultat(neuf(**chg))["volets"]
+            out |= {b_ + s_ for b_, s_ in re.findall(r"([A-Za-zÀ-ÿ])<sub>([a-zà-ÿ]{2,})</sub>", v)}
+    finally:
+        A._STOP.clear()
+        A._STOP.update(garde)
+    return out - SYMBOLES
 
 
 def gestes(svg, attribut):
@@ -300,6 +323,9 @@ def controles():
                                 and re.search(r"(?<![\w,])" + re.escape(sym) + r"(?![\w])", lit)]
     c("4 · aucune formule de l'écran (défaut et exemples publiés) ne nomme deux nombres d'un même symbole", not doubles,
       doubles[:4])
+    abimes_, restent_ = mots_abimes(frozenset()), mots_abimes(AC.MOTS)
+    c("4 · les mots des formules s'écrivent comme des mots : « section nette », « assemblage long », « les deux rives » — quatorze s'écrivaient comme des symboles "
+      "(« n » indice « ette »), aucun autre ne reste", not restent_ and abimes_ == AC.MOTS, (sorted(restent_), sorted(abimes_ ^ AC.MOTS)))
     c("4 · la fenêtre des boulons d'âme porte le tableau SIGNÉ des efforts par boulon (12 boulons, côté · rangée / colonne, Fx, Fz, F), le plus chargé en gras : 35,16 kN",
       "Effort de chaque boulon d'âme sur les éclisses · ELU 1 · gravitaire" in tv and vol.count("à gauche · ") == 6 and vol.count("à droite · ") == 6
       and "<b>35,16</b>" in vol and abs(max(b["f"] for b in R.cas[0].tab) - 35.16) < 0.01)
@@ -723,6 +749,7 @@ MUTATIONS = [
     ("continuite", "f\"Au mieux, avec {C.esc(A.ecrite(nom_solution(b.u)))} : \"", "\"Tous les diamètres ont été essayés : au mieux, \"", "le meilleur joint essayé jamais nommé", "6 ·"),
     ("continuite", "    out = [(\"BUREAU\", \"Note du bureau · HEA 280, V 88 · M 22,88\", dict(d, **BEC.BUREAU))]\n", "    out = []\n", "la note du bureau absente des exemples", "7 ·"),
     ("continuite", "    if len(R.cas) > 1:\n        for i, c in enumerate(R.cas):\n", "    if False:\n        for i, c in enumerate(R.cas):\n", "les lignes par combinaison retirées", "4 ·"),
+    ("continuite", "\"nette\", ", "", "« section nette » écrite comme un symbole", "4 ·"),
     ("continuite", "cl.pire.limite + \" (semelle \" + cl.pire.semelle + \")\"", "cl.pos.limite + \" (semelle \" + cl.pos.semelle + \")\"", "la limite de M > 0 écrite sous un Mj,Rd de M < 0", "4 ·"),
     ("continuite", "    if grp != VEC.G_BA or not R.cas:\n        return \"\"\n", "    if True:\n        return \"\"\n", "le tableau des efforts par boulon retiré", "4 ·"),
     ("continuite", "[\"id_rep\", (\"aide\", C.esc(DOMAINE))]", "[\"id_rep\"]", "le domaine d'emploi effacé", "2 ·"),

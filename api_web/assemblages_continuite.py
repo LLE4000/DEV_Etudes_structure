@@ -48,6 +48,10 @@ RETOUCHABLES = frozenset([k + "_" + X for X in "si" for k in ("tpe", "bpe", "tpi
                          + ["tp_w", "hp_w", "nr_w", "nc_w", "p1_w", "p2_w", "e2b_w", "e2_w"])
 # … et leur grille : une épaisseur suit la série des tôles courantes de la recherche (une cote avance de 5 mm)
 GRILLES = {k: tuple(PEC.EPAISSEURS) for k in ("tpe_s", "tpi_s", "tpe_i", "tpi_i", "tp_w")}
+# les mots français des formules de ce joint, ajoutés à ceux que la règle des indices laisse tels quels
+# (``assemblages.indices``) : elle les écrivait comme des symboles, « section n » indice « ette » (24/12/2026)
+MOTS = frozenset({"about", "axe", "bloc", "brute", "droit", "jusqu", "long", "nette", "part", "pire", "rive", "rives", "seule", "trous"})
+A._STOP.update(MOTS)
 
 
 # ------------------------------------------------------------------ libellés courts (symbole, libellé)
