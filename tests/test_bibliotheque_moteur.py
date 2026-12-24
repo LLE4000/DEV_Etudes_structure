@@ -287,9 +287,12 @@ chk("classe structurale imposée S2 : retenue S2 (calculée S4 citée), c_min,du
     and pi["durabilite"]["classe_structurale"]["imposee"] and pi["durabilite"]["classe_structurale"]["calculee"] == "S4" and pi["durabilite"]["c_min_dur"] == 20
     and "imposée" in next(t["regle"] for t in pi["termes"] if t["cle"] == "S"))
 pg = E.calculer({"element": "poutre", "exposition": "XC1", "classe": "C30/37", "phi": 32, "dg": 40})
-chk("Ø 32 avec granulat 40 mm : c_min,b = 32 + 5 = 37 gouverne, c_nom 47", pg["durabilite"]["c_min_b"] == 37 and pg["durabilite"]["majoration_granulat"] and pg["c_nom"] == 47)
+# (audit du 23/12/2026, BETO-08 : l'adhérence de la barre se compte au travers de l'étrier Ø8 — 32 − 8, 20 − 8 ; elle valait Ø)
+chk("Ø 32 sous un étrier Ø 8, granulat 40 mm : c_min,b = max(8 ; 32 − 8) + 5 = 29 gouverne, c_nom 39 ; la barre seule (dalle) : 32 + 5 = 37, c_nom 47",
+    pg["durabilite"]["c_min_b"] == 29 and pg["durabilite"]["majoration_granulat"] and pg["c_nom"] == 39
+    and E.calculer({"element": "dalle", "exposition": "XC1", "classe": "C30/37", "phi": 32, "dg": 40})["c_nom"] == 47)
 pd5 = E.calculer({"element": "poutre", "exposition": "XC1", "classe": "C30/37", "phi": 20, "delta_dev": 5})
-chk("Δc_dev = 5 mm (assurance qualité) : c_nom = 20 + 5 = 25", pd5["c_nom"] == 25 and pd5["durabilite"]["delta_dev"] == 5)
+chk("Δc_dev = 5 mm (assurance qualité) : c_nom = (20 − 8) + 5 = 17", pd5["c_nom"] == 17 and pd5["durabilite"]["delta_dev"] == 5)
 ps = E.calculer({"element": "poutre", "exposition": "XC2", "classe": "C30/37", "phi": 20, "contre_sol": "direct"})
 chk("coulé directement contre le sol : c_nom ≥ 75 mm (k2) gouverne", ps["c_nom"] == 75 and ps["gouvernant"] == "sol" and any(t["cle"] == "sol" for t in ps["termes"]))
 ps2 = E.calculer({"element": "poutre", "exposition": "XC2", "classe": "C30/37", "phi": 20, "contre_sol": "prepare"})
@@ -769,11 +772,11 @@ chk("poutre R 60, b = 200 : a = 30, a_sd = 40 (barres d'angle), c_nom,feu = 40 �
     pf200["feu"]["a_sd"] == 40 and pf200["feu"]["angle"] and pf200["feu"]["c_nom"] == 22 and pf200["feu"]["c_bas"] == 12 and pf200["feu"]["c_cote"] == 22)
 pf2 = E.calculer({"element": "poutre", "exposition": "XC1", "classe": "C30/37", "phi": 16, "phi_etrier": 6, "feu": {"r": "R120", "b": 240}})
 f2 = pf2["feu"]
-chk("poutre R 120, b = 240, Ø 16 / étrier 6 : a = 60, a_sd = 70, c_nom,feu = 70 − 8 − 6 = 56 > c_nom,dur 26 : le feu gouverne",
-    f2["combinaison"] == "240/60" and f2["a_sd"] == 70 and f2["c_nom"] == 56 and pf2["c_nom"] == 56 and pf2["gouvernant"] == "feu")
+chk("poutre R 120, b = 240, Ø 16 / étrier 6 : a = 60, a_sd = 70, c_nom,feu = 70 − 8 − 6 = 56 > c_nom,dur (16 − 6) + 10 = 20 : le feu gouverne",
+    f2["combinaison"] == "240/60" and f2["a_sd"] == 70 and f2["c_nom"] == 56 and pf2["c_nom"] == 56 and pf2["c_nom_dur"] == 20 and pf2["gouvernant"] == "feu")
 chk("a est une valeur NOMINALE : c_nom,feu ne dépend pas de Δc_dev (10, 5, 0 mm) — la tolérance ne s'ajoute qu'à la durabilité",
     len({E.calculer({"element": "poutre", "phi": 16, "phi_etrier": 6, "delta_dev": dd, "feu": {"r": "R120", "b": 240}})["c_nom_feu"] for dd in (10, 5, 0)}) == 1
-    and [E.calculer({"element": "poutre", "phi": 16, "phi_etrier": 6, "delta_dev": dd, "feu": {"r": "R120", "b": 240}})["c_nom_dur"] for dd in (10, 5, 0)] == [26, 21, 16])
+    and [E.calculer({"element": "poutre", "phi": 16, "phi_etrier": 6, "delta_dev": dd, "feu": {"r": "R120", "b": 240}})["c_nom_dur"] for dd in (10, 5, 0)] == [20, 15, 10])
 pf3 = E.calculer({"element": "poutre", "exposition": "XC1", "classe": "C30/37", "phi": 20, "phi_etrier": 8, "feu": {"r": "R90", "b": 400}})
 chk("poutre R 90, b = 400 (au-delà des 300 mm de la colonne 4) : a = 35, a_sd non majoré, c_nom,feu = 35 − 10 − 8 = 17",
     pf3["feu"]["a"] == 35 and not pf3["feu"]["angle"] and pf3["feu"]["a_sd"] == 35 and pf3["feu"]["c_nom"] == 17)
@@ -794,7 +797,7 @@ chk("… pour une POUTRE ou un POTEAU, c'est l'étrier qui se retire (8 mm par d
     E.DEFAUTS["phi_etrier"] == 8 and E.calculer({"element": "poteau", "phi": 20, "phi_ext": 12, "feu": {"r": "R90", "b": 350}})["c_nom_feu"] == 53 - 10 - 8
     and E.phi_exterieur(E.normaliser({"element": "poutre", "phi_etrier": 10, "phi_ext": 5})) == 10 and E.phi_exterieur(E.normaliser({"element": "voile", "phi_etrier": 10, "phi_ext": 5})) == 5)
 pp = E.calculer({"element": "poteau", "exposition": "XC1", "classe": "C30/37", "phi": 20, "phi_etrier": 8, "feu": {"r": "R90", "mu_fi": 0.7, "b": 350}})
-chk("poteau R 90, μ_fi = 0,7, 350 mm : a = 53, c_nom,feu = 53 − 10 − 8 = 35 > 30 : le feu gouverne ; la distance obtenue a_réel = 35 + 8 + 10 = 53 ≥ 53",
+chk("poteau R 90, μ_fi = 0,7, 350 mm : a = 53, c_nom,feu = 53 − 10 − 8 = 35 > 22 : le feu gouverne ; la distance obtenue a_réel = 35 + 8 + 10 = 53 ≥ 53",
     pp["feu"]["a"] == 53 and pp["c_nom_feu"] == 35 and pp["c_nom"] == 35 and pp["gouvernant"] == "feu" and pp["a_reel"] == 53 and pp["feu"]["marge"] == 0)
 pp8 = E.calculer({"element": "poteau", "phi": 20, "feu": {"r": "R90", "mu_fi": 0.7, "b": 450}})
 chk("poteau 450 mm : 450/40** → avertissement « au moins 8 barres »", any(a["code"] == "huit_barres" and "au moins 8 barres" in a["message"] for a in pp8["avertissements"]))
@@ -807,10 +810,12 @@ chk("voile REI 180, μ_fi = 0,7, une face, Ø 12 : a = 50, c_nom,feu = 50 − 6 
 pvn = E.calculer({"element": "voile", "phi": 12, "feu": {"r": "R180", "porteur": False, "e": 150}})
 chk("voile NON porteur : l'épaisseur seule (150 mm), aucun enrobage imposé par le feu — et c'est dit", pvn["c_nom_feu"] is None and pvn["feu"]["atteinte"] is True
     and any(a["code"] == "feu_sans_a" for a in pvn["avertissements"]))
-pfo = E.calculer({"element": "poteau", "phi": 20, "phi_etrier": 8, "feu": {"r": "R90", "methode": "formule", "mu_fi": 0.7, "b": 350}})
-chk("poteau par la formule (5.7) : a = 47, c_nom,feu = 29 < 30 : la durabilité gouverne ; a_réel = 48 mm → durée obtenue 93 min (classe R 90) ; "
+# (BETO-08 : ce poteau Ø 20 / étrier 8 en XC1 donnait 30 mm par son Ø ; XC3 en classe S3 — 20 + 10 = 30 — garde la même situation)
+pfo = E.calculer({"element": "poteau", "phi": 20, "phi_etrier": 8, "exposition": "XC3", "classe_structurale": "S3",
+                  "feu": {"r": "R90", "methode": "formule", "mu_fi": 0.7, "b": 350}})
+chk("poteau par la formule (5.7) : a = 47, c_nom,feu = 29 < 30 (XC3, S3) : la durabilité gouverne ; a_réel = 48 mm → durée obtenue 93 min (classe R 90) ; "
     "la ligne de comparaison « tableau 5.2a de l'EN : 350/53 » est un terme",
-    pfo["c_nom_feu"] == 29 and pfo["c_nom"] == 30 and pfo["a_reel"] == 48 and abs(pfo["feu"]["duree_obtenue"]["R"] - 120 * ((24.9 + 1.6 * 18 + 19.2 + 31.5) / 120) ** 1.8) < 1e-9
+    pfo["c_nom_feu"] == 29 and pfo["c_nom"] == 30 and pfo["gouvernant"] == "durabilite" and pfo["a_reel"] == 48 and abs(pfo["feu"]["duree_obtenue"]["R"] - 120 * ((24.9 + 1.6 * 18 + 19.2 + 31.5) / 120) ** 1.8) < 1e-9
     and pfo["feu"]["duree_obtenue"]["classe"] == "R90" and next(t for t in pfo["termes"] if t["cle"] == "comparaison")["valeur"] == "350/53"
     and any(a["code"] == "feu_mention" and "ANB:2021" in a["message"] for a in pfo["avertissements"]))
 chk("par défaut (sans « methode »), l'enrobage d'un poteau lit le TABLEAU 5.2a, pas la formule", pp["feu"]["methode"] == "tableau" and pp["feu"]["formule"] is None)
@@ -846,6 +851,9 @@ def termes_faux(res) -> list:
 CAS_TERMES = [pf, pf200, pf2, pf3, pf4, pfd, pp, pp8, pp240, pv, pvn, pfo, ex_nit := E.calculer({"element": "dalle", "exposition": "XC1", "classe": "C30/37", "phi": 12}),
               E.calculer({"element": "poutre", "exposition": "XC2", "phi": 32, "dg": 40, "contre_sol": "direct", "feu": {"r": "R30", "b": 500}}),
               E.calculer({"element": "dalle", "phi": 20, "phi_ext": 10, "feu": {"r": "R30"}}),
+              # (audit du 23/12/2026) la nappe extérieure plus grosse que la barre ; le lit inférieur d'une dalle dont les deux nappes portent
+              E.calculer({"element": "voile", "phi": 10, "phi_ext": 16, "dg": 40}), E.calculer({"element": "dalle", "phi": 25, "phi_ext": 25, "feu": {"r": "R30", "portee": "deux_15"}}),
+              E.calculer({"element": "dalle", "phi": 12, "phi_ext": 14, "feu": {"r": "R120", "portee": "plancher_dalle", "h": 250}}),
               E.calculer({"element": "poteau", "phi": 25, "phi_etrier": 10, "feu": {"r": "R120", "methode": "formule", "mu_fi": 0.45, "b": 300, "h": 400, "l0_fi": 4.2, "barres": "plus"}})]
 faux = [(i, x) for i, r_ in enumerate(CAS_TERMES) for x in termes_faux(r_)]
 chk(f"la feuille de calcul : chaque terme « symbole = expression = valeurs = résultat » se RECALCULE à partir de ses seules valeurs écrites ({len(CAS_TERMES)} cas, "

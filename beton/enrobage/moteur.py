@@ -10,6 +10,12 @@ fausse ; le calcul d'enrobage est désormais dans la Bibliothèque › Enrobages
   et 5.4 de l'EN 1992-1-2:2004, colonne μ_fi = 0,7 — ``donnees.FEU_POTEAU``, ``donnees.FEU_VOILE``) ; un poteau R240
   n'a pas de valeur à μ_fi = 0,7 : ``feu["sans_valeur"]``, « non couvert par le tableau », aucun enrobage de feu ;
 - D6 : le Ø d'étrier n'est plus retiré de a pour une dalle ou un voile (``feu["diam_etrier"]`` vaut alors 0).
+Et un QUATRIÈME depuis l'audit du 23/12/2026 (SECT-07) :
+- D9 : un étrier plus GROS que la barre fait c_min,b (``armature_b``) — l'enrobage se mesure à son nu (EN 1992-1-1
+  §4.4.1.1(1)P), l'écran ne comptait que la barre, jusqu'à 15 mm de moins. Ailleurs D9 reste écrit, du côté sûr : c_min,b =
+  Ø de la barre, compté au nu de l'étrier. La règle exacte, max(Ø_étrier ; Ø − Ø_étrier), est celle de la bibliothèque ;
+  ici le Ø d'étrier vaut 8 mm par défaut même pour une dalle ou un voile, qui n'en ont pas (D6) : elle y ferait baisser
+  l'enrobage d'une barre que rien ne couvre.
 
     from beton.enrobage import moteur as M
     res = M.calculer(M.nouvel_element())
@@ -111,12 +117,18 @@ def _variante(el: dict):
     return next((v for v in EN.variantes(el["type"], el["r"]) if v[0] == el["b_min"]), None)
 
 
+def armature_b(el: dict) -> tuple:
+    """L'armature dont le Ø fait c_min,b, et ce Ø : (« barre » | « étrier », mm) — l'étrier quand il est plus gros que la
+    barre (écart voulu D9)."""
+    return ("étrier", el["diam_etrier"]) if el["diam_etrier"] > el["diam_barre"] else ("barre", el["diam_barre"])
+
+
 def calculer(element: dict) -> dict:
     """L'enrobage d'un élément : durabilité, feu (s'il est vérifié), valeur retenue — comme l'écran."""
     el = EN.normaliser(element)
     expo, struct, dmax, de, dd = el["classe_expo"], el["classe_struct"], el["diam_barre"], el["diam_etrier"], el["delta_dev"]
     # --- A. Durabilité
-    cmd, cmb, cmin_d, cnom_d = c_durabilite(struct, expo, dmax, dd)
+    cmd, cmb, cmin_d, cnom_d = c_durabilite(struct, expo, armature_b(el)[1], dd)
     terme = "c_min_b" if cmin_d == cmb else ("c_min_dur" if cmin_d == cmd else "plancher")
     dur = {"classe_structurale": struct, "classe_exposition": expo, "classe_structurale_proposee": D.CLASSE_STRUCTURALE_DEFAULT[expo],
            "c_min_dur": cmd, "c_min_b": cmb, "plancher": 10, "delta_dur_gamma": 0, "delta_dur_st": 0, "delta_dur_add": 0,
@@ -162,6 +174,8 @@ REGLES = {
     "c_nom_dur": "EN 1992-1-1 §4.4.1.1(2), éq. (4.1) : c_nom = c_min + Δc_dev",
     "c_min": "EN 1992-1-1 §4.4.1.2(2), éq. (4.2) : c_min = max(c_min,b ; c_min,dur + Δc_dur,γ − Δc_dur,st − Δc_dur,add ; 10 mm)",
     "c_min_b": "EN 1992-1-1 §4.4.1.2(3), tab. 4.2 : adhérence, barre individuelle — c_min,b = Ø de la barre principale",
+    "c_min_b_etrier": "EN 1992-1-1 §4.4.1.1(1)P et §4.4.1.2(3), tab. 4.2 : adhérence de l'armature la plus proche du parement — "
+                      "c_min,b = Ø de l'étrier, plus gros que la barre",
     "c_min_dur": "EN 1992-1-1 §4.4.1.2(5), tab. 4.4N : durabilité selon la classe structurale (tab. 4.3N) et l'exposition",
     "plancher": "EN 1992-1-1 éq. (4.2) : 10 mm au moins",
     "delta_dur": "EN 1992-1-1 §4.4.1.2(6) à (8) : Δc_dur,γ, Δc_dur,st, Δc_dur,add — laissés à 0 par l'écran (valeurs recommandées)",
@@ -186,7 +200,8 @@ def termes(res: dict) -> list:
 
     def t(cle, symbole, nom, valeur, regle_cle=None, unite="mm"):
         return {"cle": cle, "symbole": symbole, "nom": nom, "valeur": valeur, "unite": unite, "regle": REGLES[regle_cle or cle]}
-    out = [t("c_min_b", "c_min,b", "adhérence (= Ø barre)", d["c_min_b"]),
+    qui = armature_b(res["element"])[0]
+    out = [t("c_min_b", "c_min,b", f"adhérence (= Ø {qui})", d["c_min_b"], "c_min_b" if qui == "barre" else "c_min_b_etrier"),
            t("c_min_dur", "c_min,dur", f"durabilité ({d['classe_structurale']} / {d['classe_exposition']})", d["c_min_dur"]),
            t("plancher", "c_min ≥ 10 mm", "minimum absolu", d["plancher"]),
            t("delta_dur", "Δc_dur", "Δc_dur,γ − Δc_dur,st − Δc_dur,add", d["delta_dur_gamma"] - d["delta_dur_st"] - d["delta_dur_add"]),

@@ -725,6 +725,13 @@ if P is not None:
         not manque, manque)
 
     print("\n=== 5. Sélecteur d'armatures : chaque disposition repassée par le module ===")
+
+    def non_conformes(p_, i_, face_):
+        """Ce que verifier() dit non conforme dans une section, hors de l'acier et du lit de la face que l'on choisit."""
+        r_ = M.verifier(p_)["sections"][i_]
+        return ({v["cle"] for v in r_["verifications"] if v["etat"] == M.NOK and v["cle"] != face_}
+                | {it["cle"] for it in r_["dispositions"]["items"] if it["etat"] == "nok" and not (it["face"] == face_ and it["cle"] in ("lit", "cadre"))})
+
     for desc, nom, face in (("V1 du site", "A", "inf"), ("V1 du site", "B", "sup"), ("même travée en B400", "A", "inf"),
                             ("audit C-1", "A", "inf"), ("y_G imposés", "A", "sup"), ("cinq sections", "E", "sup")):
         p = cas(desc)
@@ -746,7 +753,15 @@ if P is not None:
         forme = (len(cands) == 30 and sorted(couples) == [(n, d) for n in range(2, 7) for d in (10, 12, 16, 20, 25, 32)]
                  and all(d in P.DIAM_OPTS for _, d in couples)
                  and [c["aire"] for c in cands] == sorted(c["aire"] for c in cands))
+        # (le harnais SUIT, audit du 23/12/2026, BETO-05 : l'optimal ne rend rien non conforme. Dans ces six cas, la plus petite
+        #  aire « ok » convient : elle le reste. Ce qu'une disposition dégrade est relu ici par verifier(), sur une copie)
         premier_ok = next((c for c in cands if c["ok"]), None)
+        avant = non_conformes(p, sid - 1, face)
+        for c in cands:
+            q = copy.deepcopy(p)
+            q["sections"][sid - 1][face] = [{"n": c["n"], "d": c["d"]}]
+            if set(c["degrade"]) != non_conformes(q, sid - 1, face) - avant:
+                ecarts.append(f"{c['nom']}.degrade : {c['degrade']}")
         actuel = p["sections"][sid - 1][face]
         retenue = [f"{x['n']}Ø{x['d']}" for x in actuel if len(actuel) == 1 and 2 <= x["n"] <= 6 and x["d"] in M.CANDIDATS_D]
         marques = (sum(c["optimal"] for c in cands) == (premier_ok is not None) and (premier_ok is None or premier_ok["optimal"])

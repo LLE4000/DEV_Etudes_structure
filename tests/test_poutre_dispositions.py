@@ -18,7 +18,8 @@ dispositions.py ; site, 11/2026), vérifiés à la main.
 - l'emprise d'un cadre partiel, d'une épingle ; un cadre intérieur sans barre haute dans ses angles est signalé ;
 - A_st compte les branches réelles (cadre = 2, épingle = 1) ;
 - les états nommés : « sollicitee » faux sans effort ; τ et étriers « non vérifiées » sans V ;
-- le sélecteur marque « possible » et « serree » sans rien retirer (l'optimal du moteur est celui de Streamlit).
+- le sélecteur marque « possible », « serree », « degrade » et « laisse » sans rien retirer (l'optimal : la plus petite aire
+  « ok » qui se pose et ne rend rien non conforme).
 
     python3 tests/test_poutre_dispositions.py
 """
@@ -220,12 +221,21 @@ q = copy.deepcopy(poutre())
 q["sections"][0]["justifs"] = {}
 chk("aucune justification : la clé disparaît (la section d'avant, à l'octet)", "justifs" not in EN.normaliser(q)["sections"][0])
 
-# 8. le sélecteur : des marques, rien de retiré, l'optimal de Streamlit
+# 8. le sélecteur : des marques, rien de retiré ; l'optimal (le harnais SUIT, audit du 23/12/2026, BETO-05 : il était la plus
+# petite aire « ok », même trop serrée ; c'est l'étoile de l'écran, qui ne va qu'à une disposition conforme en tout)
 p = poutre(s={"M_inf": 120.0})
 c = MO.candidats_armatures(p, "A", "inf")
-chk("le sélecteur garde ses 30 dispositions et marque possible / serrée", len(c) == 30 and all("possible" in x and "serree" in x for x in c)
+chk("le sélecteur garde ses 30 dispositions et marque possible / serrée / ce qu'elle rend ou laisse non conforme",
+    len(c) == 30 and all(k in x for x in c for k in ("possible", "serree", "degrade", "laisse"))
     and any(not x["possible"] for x in c) and any(x["serree"] for x in c))
-chk("l'optimal du moteur reste la plus petite aire « ok » (Streamlit)", [x["nom"] for x in c if x["optimal"]] == [next(x["nom"] for x in c if x["ok"])])
+premieres = {}
+for b in (20.0, 40.0):
+    lig = MO.candidats_armatures(poutre(b=b, s={"M_inf": 120.0}), "A", "inf")
+    premieres[b] = ([x["nom"] for x in lig if x["optimal"]], next(x for x in lig if x["ok"]))
+chk("l'optimal du moteur : la plus petite aire « ok » à 40 cm de large (6Ø16) ; aucune à 20 cm — 6Ø16 y sont sous l'espacement de l'EC2, et 2Ø32, la "
+    "seule qui s'y pose, n'a pas son enrobage (30 + 10 mm pour 32 + 10)",
+    premieres[40.0][0] == ["6Ø16"] == [premieres[40.0][1]["nom"]] and premieres[20.0][0] == [] and premieres[20.0][1]["nom"] == "6Ø16"
+    and premieres[20.0][1]["serree"] and next(x for x in c if x["nom"] == "2Ø32")["degrade"] == ["enrobage"], premieres)
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

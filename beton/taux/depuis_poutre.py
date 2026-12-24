@@ -11,20 +11,25 @@ La règle :
   (le plus petit nombre ; 0 si une section n'a pas ce lit) deviennent des barres FILANTES, et le surplus de chaque
   section un RENFORT sur son tronçon — les tronçons voisins de même surplus sont réunis ; si le Ø change d'une section
   à l'autre, le lit donne des barres par tronçon (les tronçons voisins identiques réunis) ;
-- les barres LATÉRALES de même (leur nombre par face et leur Ø sont ceux que la poutre calcule : imposés, ou la règle
-  automatique des armatures de peau, ``beton.poutre.geometrie.laterales``) ;
+- les barres LATÉRALES de même (leur nombre par face et leur Ø sont ceux que la poutre calcule — imposés, ou la règle
+  automatique des armatures de peau —, LUS dans son résultat, ``geometrie["laterales"]`` : jamais recomptés ici) ;
 - chaque COMPOSITION d'étriers distincte devient un type (« E1 », « E2 »… dans l'ordre où elles apparaissent) : un
   cadre de toute la largeur → « cadre » ; un cadre entre deux barres → « cadre intérieur », de la largeur hors tout que
   la poutre calcule (``beton.poutre.geometrie.emprise_etrier``) ; une épingle → « épingle » ;
-- chaque section devient une ZONE, à son pas.
+- chaque section devient une ZONE, à son pas ;
+- la MAJORATION de la poutre ne suit PAS : elle est au forfait (chutes, ligatures, recouvrements et ancrages), celle d'ici
+  ne couvre que les chutes et les ligatures, les recouvrements étant comptés barre par barre — la reprendre les compterait
+  deux fois. Elle est gardée dans ``origine``, et l'écran dit qu'elle n'a pas suivi (audit du 23/12/2026, BETO-07).
 
-Les fonctions du moteur des poutres sont APPELÉES, pas recopiées : la largeur d'un cadre intérieur et la position des
-barres sont celles de sa coupe et de sa note.
+Les fonctions du moteur des poutres sont APPELÉES, pas recopiées : la largeur d'un cadre intérieur, les latérales et la
+position des barres sont celles de sa coupe et de sa note.
 """
 from typing import List, Optional
 
 from beton.poutre import entree as EP
 from beton.poutre import geometrie as GP
+from beton.poutre import moteur as MP
+from beton.poutre import taux as TP
 
 from . import entree as EN
 
@@ -105,15 +110,11 @@ def convertir(poutre_ba: dict, longueurs, date: str = "") -> dict:
     for face in ("inf", "sup"):
         for j in range(max(len(s[face]) for s in sections)):
             barres += _lignes(face, j + 1, [(s[face][j]["n"], s[face][j]["d"]) if j < len(s[face]) else None for s in sections], xs)
-    # les latérales : par face, le nombre et le Ø que la poutre calcule pour chaque section
-    laterales = []
-    for s in sections:
-        d_et = GP.diametre_etrier(s["etriers"])
-        di = GP.distances_lits(s["inf"], c, d_et, pb["jeu_premier_lit"], pb["jeu_entre_lits"])
-        ds = GP.distances_lits(s["sup"], c, d_et, pb["jeu_premier_lit"], pb["jeu_entre_lits"])
-        lat = GP.laterales(s, pb, pb["h"], di[0], ds[0])
-        laterales.append((lat["n"], lat["d"]) if lat["n"] else None)
-    barres += _lignes("peau", None, laterales, xs)
+    # les latérales : par face, le nombre et le Ø que la poutre CALCULE pour chaque section, lus dans son résultat (audit du
+    # 23/12/2026, BETO-03 : recomptées ici entre les axes de CALCUL des lits, plus loin du parement que les axes réels
+    # qu'elle emploie, il en manquait une par face quand la hauteur libre tombait près d'un multiple de l'écartement)
+    laterales = [s["geometrie"]["laterales"] for s in MP.verifier(pb)["sections"]]
+    barres += _lignes("peau", None, [(lat["n"], lat["d"]) if lat["n"] else None for lat in laterales], xs)
     # les étriers : un type par composition distincte, une zone par section
     types, noms, zones = [], {}, []
     for i, s in enumerate(sections):
@@ -136,7 +137,8 @@ def convertir(poutre_ba: dict, longueurs, date: str = "") -> dict:
     p = EN.nouvelle_poutre(pb["nom"][:EN.NOM_MAX])
     p.update({"forme": "rectangulaire", "b": float(pb["b"]), "h": float(pb["h"]), "L": xs[-1], "enrobage": float(c), "barres": barres,
               "types_etriers": types, "zones": zones,
-              "origine": {"module": "poutre", "nom": pb["nom"][:EN.NOM_MAX], "date": str(date or "")}})
+              "origine": {"module": "poutre", "nom": pb["nom"][:EN.NOM_MAX], "date": str(date or ""),
+                          "majoration": TP.reglages(pb.get("taux"))["majoration"]}})
     try:
         return EN.normaliser(p)
     except ValueError as e:

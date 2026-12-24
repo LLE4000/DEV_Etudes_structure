@@ -174,9 +174,17 @@ def ecarts_parite(etat, valeurs=None):
             elif Sh is not None:
                 out.append((d["nom"], rs["nom"], "τ sans V"))
             out += [(d["nom"], rs["nom"], k, a, b) for k, a, b in paires if not proche(a, b)]
-            if Rp["etat_global"] != rs["statut"] or Rp["etat_h"] != g["etat_hauteur"]:
+            # (le harnais SUIT, audit du 23/12/2026, BETO-01 : l'écran Streamlit ne connaît pas le joint d'une prédalle ; son état est
+            #  celui de la PLEINE prédalle, que le moteur garde. ÉCART ASSUMÉ : l'état du site est le pire de celui-là et de ceux du joint)
+            if (Rp["etat_global"] != sans_joint(rs) or Rp["etat_h"] != g["etat_hauteur"]
+                    or rs["statut"] != MO.fusion_statuts(sans_joint(rs), *(v["etat"] for v in rs["verifications"] if v.get("joint")))):
                 out.append((d["nom"], rs["nom"], "statut", Rp["etat_global"], rs["statut"]))
     return out
+
+
+def sans_joint(rs):
+    """L'état d'une section sans le joint des prédalles : celui de la dalle pleine, ou de la pleine prédalle."""
+    return rs.get("pleine_predalle", rs)["statut"]
 
 
 ecarts = []
@@ -557,6 +565,12 @@ def avec_effort_tranchant(e):
     return any(s.get("V") for dd in e.get("dalles", []) for s in dd.get("sections", []))
 
 
+def avec_joint_superieur(e):
+    """Une prédalle dont un moment tend la face supérieure secondaire : elle se vérifie aussi au joint (audit du 23/12/2026, BETO-01)."""
+    return any("joint_sup" in [v["cle"] for v in s["verifications"]] for dd in e.get("dalles", []) if dd.get("type") == "predalle"
+               for s in P._calculer(dd)["sections"])
+
+
 debordes, replis, reduites, colonnes, suites, attendues = [], [], [], [], [], []
 for nom, e in CAS.items():
     pages_ = []
@@ -567,11 +581,12 @@ for nom, e in CAS.items():
     n_suites = sum(1 for p in pages_ if p[1])
     # (une PRÉDALLE dit aussi le JOINT — la direction secondaire vérifiée deux fois. Son bloc COURT la garde sur UNE page,
     #  comme la dalle ; seule la planche qui vérifie aussi l'effort tranchant — déjà pleine sans le joint : 9 pt libres —
-    #  se poursuit, l'effort tranchant en page suivante)
+    #  se poursuit, l'effort tranchant en page suivante. Le harnais SUIT, audit du 23/12/2026, BETO-01 : celle qui vérifie aussi
+    #  la face SUPÉRIEURE au joint aussi — un bloc de six lignes de plus sur une planche pleine)
     predalle = any(dd.get("type") == "predalle" for dd in e.get("dalles", []))
     if n_suites:
         suites.append(nom)
-        if not (predalle and avec_effort_tranchant(e)):
+        if not (predalle and (avec_effort_tranchant(e) or avec_joint_superieur(e))):
             attendues.append((nom, n_suites))
     if d_.replis:
         replis.append(nom)
@@ -581,7 +596,7 @@ for nom, e in CAS.items():
         debordes.append((nom, "pages", d_.n, len(pages_)))
 chk("chaque planche de chaque cas tient sur ses pages (rien ne déborde, rien n'est perdu)", not debordes, debordes[:2])
 chk(f"chaque page de chaque planche en DEUX colonnes de calcul — jamais trois ; sur UNE page, la dalle comme la prédalle et "
-    f"son joint, sauf une prédalle qui vérifie aussi l'effort tranchant (sa suite en page suivante : {', '.join(suites)}) ; les "
+    f"son joint, sauf une prédalle qui vérifie aussi l'effort tranchant ou sa face supérieure au joint (sa suite en page suivante : {', '.join(suites)}) ; les "
     f"observations sous les données de la coupe ({len(reduites)} cas où la coupe leur cède de la place : {', '.join(reduites)}) ; "
     "aucune en fin de planche", not colonnes and not attendues and suites and not replis, (colonnes, attendues, replis))
 # l'exemple du lot 5 (prédalle 20 cm, M_x = 30 kN·m/m, le joint à 102 %) : UNE page, les titres de la dalle — mesuré sur la
@@ -882,7 +897,7 @@ for nom, e in CAS.items():
                 y = sa["grandeurs"][k]
                 if (isinstance(x, float) and not proche(x, y)) or (not isinstance(x, float) and x != y):
                     ecarts.append((nom, sa["nom"], k, x, y))
-            if sa["statut"] != sb["statut"]:
+            if sans_joint(sa) != sb["statut"]:         # (un fichier Streamlit est relu en dalle : sans joint)
                 ecarts.append((nom, sa["nom"], "statut"))
 chk("aller-retour : relues par la lecture d'un fichier de l'écran Streamlit (beton/dalle/fichier.lire), les valeurs "
     "traduites redonnent chaque grandeur du site (sans remarque)", not ecarts, ecarts[:3])

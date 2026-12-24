@@ -50,6 +50,7 @@ export function valeurSaisie(el) {
     const fr = (n) => String(+n).replace(".", ",");
     const min = el.dataset.min !== undefined ? el.dataset.min : null, max = el.dataset.max !== undefined ? el.dataset.max : null;
     if (t === "" || !Number.isFinite(x)) return { ok: false, valeur: el.value, pourquoi: "un nombre est attendu" };
+    if (el.dataset.sorte === "entier" && !Number.isInteger(x)) return { ok: false, valeur: el.value, pourquoi: "un nombre entier est attendu" };
     if ((min !== null && x < +min) || (max !== null && x > +max)) {
       return { ok: false, valeur: el.value, pourquoi: min !== null && max !== null ? `entre ${fr(min)} et ${fr(max)}` : min !== null ? `${fr(min)} au moins` : `${fr(max)} au plus` };
     }

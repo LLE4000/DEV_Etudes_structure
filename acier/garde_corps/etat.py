@@ -455,7 +455,8 @@ POSITIFS = {("methode", "E"): ("le module d'élasticité E", "N/mm²"), ("method
             ("fixation", "console", "e"): ("la console e", "mm"), ("remplissage", "entraxe"): ("l'entraxe des barreaux e_b", "mm"),
             ("remplissage", "entraxe_lisses"): ("l'entraxe des lisses e_l", "mm"), ("geometrie", "troncons", "s_max"): ("l'entraxe maximal s", "mm")}
 POSITIFS_OU_NULS = {("fixation", "platine", "d_h"): ("la descente d_h", "mm"), ("remplissage", "h_bas"): ("h_bas", "mm")}
-ENTIERS_BORNES = {("remplissage", "n_lisses"): ("le nombre de lisses n", 1, None), ("fixation", "ancrage", "n_par_rangee"): ("le nombre d'ancrages par rangée n", 1, 4)}
+ENTIERS_BORNES = {("remplissage", "n_lisses"): ("le nombre de lisses n", 1, None), ("fixation", "ancrage", "n_par_rangee"): ("le nombre d'ancrages par rangée n", 1, 4),
+                  ("fixation", "soudure", "troncons", "n"): ("le nombre de tronçons des cordons n", 0, None)}
 
 
 def _nb(x: float) -> str:
@@ -478,6 +479,8 @@ def controle_saisie(cas: Dict, chemin, x) -> Optional[str]:
         return f"Refus : {lib} = {_nb(x)} {u} — la valeur ne peut pas être négative"
     if cle in ENTIERS_BORNES:
         lib, mini, maxi = ENTIERS_BORNES[cle]
+        if not float(x).is_integer():         # (audit du 23/12/2026, BETO-06 : « 2,4 » ancrages en devenaient 2, sans un mot)
+            return f"Refus : {lib} = {_nb(x)} — un nombre entier est attendu"
         if x < mini or (maxi is not None and x > maxi):
             return f"Refus : {lib} = {_nb(x)} — " + (f"de {mini} à {maxi}" if maxi is not None else f"au moins {mini}")
     if cle == ("methode", "fleche_val"):

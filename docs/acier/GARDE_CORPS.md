@@ -482,6 +482,11 @@ Le déversement se calcule par deux modules purs (`acier.barre.mcr` pour M_cr, `
 l'exige (un premier essai par `acier.barre.ec3_deversement`, qui charge numpy, l'avait fait rougir ; un contrôle de l'audit
 le garde).
 
+**Audit du 23/12/2026 (BETO-06, corrigé le 24/12/2026)** : un nombre entier — ancrages par rangée, lisses, tronçons de
+cordon (`etat.ENTIERS_BORNES`) — refuse une décimale en se nommant, à la saisie comme au calcul d'un fichier (« Refus : le
+nombre d'ancrages par rangée n = 2,4 — un nombre entier est attendu ») ; elle était arrondie sans un mot (2,4 → 2, 1,6 →
+2). Aucun calcul ne change. Contrôle : `tests/test_audit2_poutre.py`.
+
 ### 10.2 · Audit du 28/11/2026 — choix à trancher par le bureau
 
 Ces points ne sont PAS codés (choix de modèle, paramètre national ou méthode du bureau) ; chacun a son effet mesuré et

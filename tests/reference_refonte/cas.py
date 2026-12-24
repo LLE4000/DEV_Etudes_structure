@@ -78,6 +78,8 @@ cas("poutre", "moments nuls (valeur minimale admise)", LIM, [neuf(), mod("sectio
     {"sans_message": True})
 cas("poutre", "largeur négative refusée", LIM, [neuf(), mod("b", "-20")], {"message": True})
 cas("poutre", "nombre illisible refusé", LIM, [neuf(), mod("h", "quarante")], {"message": True})
+# (audit du 23/12/2026, BETO-06 : « 2,5 » barres en devenaient 2, sans un mot)
+cas("poutre", "nombre de barres décimal refusé", LIM, [neuf(), mod("sections/0/inf/0/n", "2,5")], {"message": True})
 cas("poutre", "dernier lit non retiré", LIM, [neuf(), mod("sections/0/inf/0/-", None)], {"message": True})
 cas("poutre", "surchargée (M = 400 kN·m)", LIM, _P_REAL[:6] + [mod("sections/0/M_inf", "400")], {"niveau": "r"})
 cas("poutre", "poutres ajoutée, copiée, la première supprimée", LIM,
@@ -134,6 +136,11 @@ cas("dalle", "prédalle · distance vidée : automatique", LIM, _P_NEUVE + [mod(
     {"sans_message": True})
 cas("dalle", "prédalle · couche de la prédalle déplacée (dist = 8 cm)", LIM, _P_NEUVE + [mod("sections/0/faces/inf_x/couches/0/dist", "8")])
 cas("dalle", "prédalle · une dalle ajoutée", LIM, _P_NEUVE + [act("ajouter"), mod("sections/0/My_inf", "30")], {"elements": 2})
+# (audit du 23/12/2026, BETO-01 : un moment qui tend la face supérieure SECONDAIRE se vérifie au joint, dans le béton coulé en
+#  place seul — d = 20 − 6 − 5,5 = 8,5 cm, 165 % ; joints remplis de béton, toute l'épaisseur : 97 %)
+_P_JOINT = [neuf(), mod("type", "predalle"), mod("h", "20"), mod("h_pre", "6"), mod("sections/0/Mx_sup", "33"), mod("sections/0/My_inf", "20"), mod("sections/0/Mx_inf", "12")]
+cas("dalle", "prédalle · la face supérieure au joint (M⁻ secondaire de 33 kN·m/m)", REF, _P_JOINT, {"niveau": "r"})
+cas("dalle", "prédalle · la même, joints remplis de béton", REF, _P_JOINT + [mod("joint_rempli", True)], {"taux": [95, 100]})
 
 # (prédalle : l'ancien module « predalle », son écran retiré le 13/11/2026 — ses cas passent par l'écran des dalles,
 #  type « Prédalle », ci-dessus)

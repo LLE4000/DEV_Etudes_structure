@@ -98,8 +98,10 @@ conforme : `hauteur_insuffisante`, `d_utile_negatif`, `acier_insuffisant`, `acie
 **Sortie de `candidats_armatures`** : les 30 dispositions d'UN lit (n de 2 à 6, Ø 10 12 16 20 25 32)
 pour la face demandée ; chacune remplace les lits de la face et la section est recalculée (le Ø
 déplace le lit, donc d), triées par aire : `n`, `d`, `nom` (« 3Ø20 »), `aire`, `distance`, `yG`,
-`taux` (besoin / aire), `etat`, `ok`, `statut_section`, `retenue` (la disposition actuelle),
-`optimal` (la plus petite aire « ok »).
+`taux` (besoin / aire), `etat`, `ok`, `statut_section`, `retenue` (la disposition actuelle), `possible` (elle se
+pose), `serree` (sous l'espacement de l'EC2), `degrade` et `laisse` (ce qu'elle rend, ou laisse, non conforme : § 10),
+`optimal` (l'étoile de l'écran : la plus petite aire qui tient, se pose à l'espacement de l'EC2 et ne rend ni ne laisse
+rien non conforme ; aucune quand aucune ne convient).
 
 **Domaine.** `normaliser` refuse (ValueError, avec le chemin du champ) tout ce que l'écran ne permet
 pas : clé inconnue, Ø non proposé (Ø14 par exemple), nuance autre que 400 / 500, classe inconnue,
@@ -441,3 +443,28 @@ Aucun constat de ce lot n'est incertain ni écarté.
 
 Contrôle : `tests/test_saisies_beton.py` (poutre de 8 à 60 cm, bandes de 20 à 100 cm, dalle et prédalle ; aucune ligne
 plus large que son dessin, rien de perdu, aucun « 5 ⏎ mm »).
+
+## 10 · Audit du 23/12/2026
+
+- **BETO-05 — l'étoile du sélecteur d'armatures ne rend plus la poutre non conforme** (corrigé le 24/12/2026). Elle allait
+  à la plus petite section qui tient et se pose, sans regarder ce que le Ø change d'autre : l'enrobage des barres
+  (c + Ø_étr ≥ Ø + Δc_dev, EN 1992-1-1 § 4.4.1.2(3)) et la hauteur (y_G). La règle est celle des dalles (audit du
+  28/11/2026) : chaque disposition est vérifiée sur la section complète ; `degrade` nomme ce qu'elle ferait passer de
+  conforme à non conforme (n'importe quelle vérification ou disposition), `laisse` ce qui est déjà non conforme par le
+  lit retenu (l'enrobage, la hauteur, le jour entre les deux faces) et qu'une autre disposition de la liste lèverait —
+  sans lui, l'étoile restait à 3Ø25 une fois 3Ø25 choisies. Ce que toutes laissent (la hauteur d'une section trop
+  petite), et ce qui se règle ailleurs (l'autre face, les étriers), n'écarte personne. L'étoile va à la première, par
+  aire, qui n'a ni l'un ni l'autre ; aucune étoile quand aucune ne convient (elle allait alors à une disposition sous
+  l'espacement de l'EC2). La ligne d'une disposition écartée est rouge et le dit : « rend non conforme : enrobage ».
+  Effet : étrier Ø8 tous les 15 cm, 40 × 60, c 2,5 cm, M = 220 kN·m : 3Ø25 → 5Ø20 ; 30 × 80, c 2,5, M = 294 : 3Ø25 → 5Ø20 ;
+  40 × 60, c 3, M = 258 : 2Ø32 → 6Ø20. Aucun taux ne change. Contrôle : `tests/test_audit2_poutre.py` (l'étoile refaite à
+  la main sur 400 poutres), `tests/test_api_web_poutre.py`.
+- **BETO-06 — un champ entier refuse une décimale, et la largeur part telle quelle à la bibliothèque** (corrigé le
+  24/12/2026). L'écran arrondissait avant le moteur : « 2,5 » barres en devenaient 2, « 1,4 » latérale une, sans un mot.
+  Il ne l'arrondit plus, et le moteur la refuse en nommant le champ (« Section A · lit 1 inférieur · nombre de barres :
+  entier attendu (reçu 2,5) »), l'état intact ; la page la refuse avant (`docs/site/MODULES_SITE.md`). La largeur
+  transmise à la bibliothèque des enrobages était arrondie au millimètre, du côté non sûr près d'un seuil du feu
+  (EN 1992-1-2, tableau 5.5) : b = 19,95 cm, R 90 : 200 mm transmis, c = 37 mm ; désormais 199,5 mm, 47 mm. 29,96 cm :
+  32 → 37 mm. Contrôle : `tests/test_audit2_poutre.py`.
+- **BETO-11 — « Ajouter une poutre » reprend les options de la poutre ouverte** : `docs/site/MODELES_DIMENSIONNEMENT.md`
+  § 7.

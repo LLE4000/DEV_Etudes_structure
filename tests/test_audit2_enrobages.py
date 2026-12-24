@@ -1,0 +1,278 @@
+# -*- coding: utf-8 -*-
+"""L'audit du 23/12/2026, béton armé, les ENROBAGES (bibliothèque, panneau d'une poutre, ancien module) : pour chaque constat,
+l'état qui était faux, ses bornes et une relation générale balayée. Les valeurs attendues sont calculées ICI, à la main, sans
+rien reprendre des moteurs ; chaque contrôle rougit quand on retire sa correction (essayé dans une copie détachée).
+
+BETO-08, BETO-10 et SECT-07 · bibliothèque, Enrobages : c_nom se mesure au nu de l'armature la plus proche du parement
+  (étrier, nappe extérieure), et chaque armature demande au moins son Ø, compté depuis SON nu — l'extérieure :
+  c ≥ max(Ø_ext ; c_min,dur ; 10) + Δc_dev ; la barre derrière elle : c + Ø_ext ≥ Ø + Δc_dev. En C25/30, Δc_dev 10 :
+    poutre XC1 (S4 : 15), Ø25, étrier 8 : max(8 ; 15 ; 10 ; 25 − 8 = 17) + 10 = 27 mm (avant : 25 + 10 = 35) ;
+    poteau XC1, Ø32, étrier 10 : 22 + 10 = 32 (42) ; poutre XC3 (S4 : 25), Ø32, étrier 10 : 25 + 10 = 35 (42) ;
+    dalle XC1 (S3 : 10), Ø10, nappe 16 : 16 + 10 = 26 (20) ; Ø12, nappe 20 : 30 (22) ;
+    voile XC1 (S4 : 15), Ø12, nappe 16 : 26 (25) ; Ø16, nappe 20 : 30 (26) ; poutre X0 (10), Ø10, étrier 12 : 22 (20).
+
+BETO-09 · le panneau « Bibliothèque » d'une poutre écrit UN enrobage pour toutes ses sections. Feu, poutre sur appuis
+  simples de b = 300 mm (tableau 5.5) : R 120, a = 55, barres d'angle a_sd = 55 + 10 = 65 ; R 90, a = 40, a_sd = 50.
+  c = a_sd − Ø/2 − Ø_étrier pour le premier lit inférieur de CHAQUE section :
+    A 2Ø25 / étrier 12, B 2Ø12 / étrier 8, R 120 : A 65 − 12,5 − 12 = 40,5 ; B 65 − 6 − 8 = 51 → 51 mm (avant : 40,5, le lit de
+    B à 40,5 + 8 + 6 = 54,5 mm du parement pour 65) ;
+    A 2Ø20, B 2Ø12, étriers 8, R 90 : 50 − 6 − 8 = 36 (32) ; une section, Ø12 en bas et Ø25 en haut, étrier 8, R 90 : 36 (35).
+
+SECT-09 · dalle dont les DEUX nappes portent : a est à l'axe du lit inférieur, la nappe extérieure ; c = a − Ø_ext/2 :
+    plancher-dalle h 250, REI 120 (a = 35), Ø12 et 12 : 35 − 6 = 29 mm (avant : 22, le lit inférieur à 28 mm) ;
+    plancher-dalle h 300, REI 180 (45), 16 et 16 : 37 (26) ; deux directions, l_y/l_x de 1,5 à 2, h 200, REI 180 (40),
+    10 et 10 : 35 (25) ; l_y/l_x ≤ 1,5, h 220, REI 240 (40), 12 et 12 : 34 (22) ; continue, h 200, REI 180 (30), 10 et 10 : 25 (20).
+
+    /usr/bin/python3.12 tests/test_audit2_enrobages.py
+"""
+import html
+import json
+import os
+import random
+import re
+import sys
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RACINE)
+
+from api_web import commun as C  # noqa: E402
+from api_web import poutre as PO  # noqa: E402
+from api_web import routeur as RT  # noqa: E402
+from beton.bibliotheque import enrobage as BE  # noqa: E402
+from beton.enrobage import moteur as ME  # noqa: E402
+from beton.poutre import moteur as MB  # noqa: E402
+
+OK, KO = [], []
+
+
+def chk(nom, cond, info=""):
+    """Un contrôle : ``cond`` est une fonction (ce qui lève est un échec, dit) ou une valeur."""
+    try:
+        bon = bool(cond() if callable(cond) else cond)
+    except Exception as e:  # noqa: BLE001 — une clé absente (la correction retirée) est un contrôle rouge, pas un arrêt
+        bon, info = False, f"{type(e).__name__} : {e}"
+    (OK if bon else KO).append((nom, info))
+    print(("OK   " if bon else "KO   ") + nom + ("" if bon else f"  | {str(info)[:300]}"))
+
+
+def proche(a, b, tol=1e-9):
+    return abs(float(a) - float(b)) <= tol * max(1.0, abs(float(a)), abs(float(b)))
+
+
+def net(fragment):
+    """Le texte d'un fragment HTML, comme l'œil le lit."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", fragment)))
+
+
+# ====================================================================== BETO-08, BETO-10, SECT-07
+print("\n=== BETO-08, BETO-10, SECT-07 · bibliothèque, Enrobages : l'adhérence au nu de l'armature la plus extérieure ===")
+# c_min,dur (mm) du tableau 4.4N en C25/30, sous les seuils du tableau 4.3N : (S4 : poutre, poteau, voile ; S3 : dalle)
+C_DUR = {"X0": (10, 10), "XC1": (15, 10), "XC3": (25, 20), "XC4": (30, 25), "XD1": (35, 30)}
+A_ETRIER = ("poutre", "poteau")
+
+
+def req(**q):
+    """Une requête de l'écran, par le routeur ; le refus est une erreur."""
+    r = json.loads(RT.traiter(json.dumps(q)))
+    assert r.get("ok"), r.get("erreur")
+    return r
+
+
+def bib(**params):
+    """La rubrique « Enrobages » (onglet Calcul) de la page, en C25/30 et XC1 sauf mention : la réponse de l'écran."""
+    return req(action="consulter", bibliotheque="beton", rubrique="enrobages", params={"onglet": "calcul", "classe": "C25/30", "exposition": "XC1", **params})
+
+
+def terme(r, symbole):
+    """(valeur, règle) d'une ligne de la fiche (ce que la note reçoit)."""
+    return next((x["valeur"], x["regle"]) for x in r["fiche"]["lignes"] if x["symbole"] == symbole)
+
+
+def enrobage_a_la_main(element, phi, ext, expo, dg=20, dev=10):
+    """Le plus petit c entier (mm, au nu de l'armature extérieure) qui laisse à CHAQUE armature son enrobage, compté depuis
+    son propre nu : cherché millimètre par millimètre."""
+    maj, c_dur = (5 if dg > 32 else 0), C_DUR[expo][element == "dalle"]
+    return next(c for c in range(200) if c >= max(c_dur, 10) + dev and c + ext >= phi + maj + dev and (not ext or c >= ext + maj + dev))
+
+
+ATTENDUS8 = (("poutre", 25, 8, "XC1", 27), ("poteau", 32, 10, "XC1", 32), ("poutre", 32, 10, "XC3", 35), ("dalle", 10, 16, "XC1", 26), ("dalle", 12, 20, "XC1", 30),
+             ("voile", 12, 16, "XC1", 26), ("voile", 16, 20, "XC1", 30), ("poutre", 10, 12, "X0", 22), ("dalle", 10, 0, "XC1", 20), ("voile", 20, 0, "XC1", 30))
+obtenus8 = [bib(element=el, phi=phi, exposition=expo, **{"phi_etrier" if el in A_ETRIER else "phi_ext": ext})["fiche"]["valeur"] for el, phi, ext, expo, _ in ATTENDUS8]
+chk("BETO-08/10 · l'écran, états des constats : poutre Ø25 / étrier 8, 27 mm (avant 35) ; poteau Ø32 / 10, 32 (42) ; dalle Ø10 et nappe 16, 26 (20) ; "
+    "voile Ø16 et nappe 20, 30 (26) ; poutre X0 Ø10 / étrier 12, 22 (20) ; sans nappe extérieure, rien ne change (20 et 30)",
+    obtenus8 == [a[4] for a in ATTENDUS8], obtenus8)
+voile7 = bib(element="voile", e=200, phi=10, phi_ext=16, classe="C30/37")
+chk("SECT-07 · voile C30/37, XC1, Ø10 et nappe extérieure Ø16 : 26 mm (avant 20) ; la feuille de calcul écrit « max(Ø_ext ; Ø − Ø_ext) = max(16 ; 10 − 16) », "
+    "et la règle nomme l'armature la plus extérieure",
+    lambda: voile7["fiche"]["valeur"] == 26 and terme(voile7, "c_min,b")[0] == 16 and "la plus extérieure" in terme(voile7, "c_min,b")[1]
+    and "max(Øext ; Ø − Øext)= max(16 ; 10 − 16)" in net(voile7["tableau"]).replace("\xa0", " "))
+faux8, n8 = [], 0
+for el in ("poutre", "poteau", "dalle", "voile"):
+    for phi in (8, 10, 12, 14, 16, 20, 25, 32, 40):
+        for ext in (0, 6, 8, 10, 12, 16, 20):
+            for expo in C_DUR:
+                for dg, dev in ((20, 10), (40, 10), (20, 5)):
+                    if not ext and el in A_ETRIER:
+                        continue
+                    n8 += 1
+                    c = BE.calculer({"element": el, "phi": phi, "phi_etrier" if el in A_ETRIER else "phi_ext": ext, "exposition": expo, "classe": "C25/30", "dg": dg, "delta_dev": dev})["c_nom"]
+                    if c != enrobage_a_la_main(el, phi, ext, expo, dg, dev):
+                        faux8.append((el, phi, ext, expo, dg, dev, c, enrobage_a_la_main(el, phi, ext, expo, dg, dev)))
+chk(f"BETO-08/10 · {n8} situations (quatre éléments, Ø 8 à 40, étrier ou nappe 0 à 20, cinq expositions, granulat 20 et 40) : c_nom est le plus petit "
+    "enrobage qui laisse à chaque armature le sien, cherché mm par mm (avant : trop sévère ou trop faible)", not faux8 and n8 > 3000, faux8[:4])
+
+
+def enrobages_poutre(phi, etr, mm):
+    """Les deux contrôles d'enrobage du module Poutres (« enrobage », « enrobage_etrier ») pour 3 Ø phi en bas, 2 Ø phi en haut."""
+    p = PO.EN.nouvelle_poutre()
+    p.update(b=60.0, h=80.0, enrobage=mm / 10.0)
+    p["sections"][0].update(inf=[{"n": 3, "d": phi}], sup=[{"n": 2, "d": phi}], etriers=[{"type": "etrier", "d": etr}])
+    items = MB.verifier(p)["sections"][0]["dispositions"]["items"]
+    return [next(it["etat"] for it in items if it["cle"] == k) for k in ("enrobage", "enrobage_etrier")]
+
+
+ecrits, n_b = [], 0
+for phi in (10, 12, 16, 20, 25, 32, 40):
+    for etr in (6, 8, 10, 12):
+        for expo in ("X0", "XC1", "XC3"):
+            r = BE.calculer({"element": "poutre", "phi": phi, "phi_etrier": etr, "exposition": expo, "classe": "C25/30"})
+            if enrobages_poutre(phi, etr, r["c_nom"]) != ["ok", "ok"]:
+                ecrits.append((phi, etr, expo, r["c_nom"], "refusé par la poutre"))
+            if r["durabilite"]["terme_c_min"] == "c_min,b":
+                n_b += 1
+                if "nok" not in enrobages_poutre(phi, etr, r["c_nom"] - 1):
+                    ecrits.append((phi, etr, expo, r["c_nom"], "1 mm de moins tiendrait"))
+chk(f"BETO-08 · les deux modules disent la même chose : la valeur de la bibliothèque, écrite dans la poutre, y est conforme (84 situations) ; quand "
+    f"l'adhérence gouverne ({n_b}), 1 mm de moins ne l'est plus", not ecrits and n_b > 25, ecrits[:4])
+chk("SECT-07 · l'ancien module Enrobage (masqué, encore servi) : un étrier plus gros que la barre a son enrobage — poutre Ø10, étrier 16, XC1, S1 : "
+    "26 mm (avant 20) ; plus aucun état sous Ø étrier + Δc_dev",
+    lambda: ME.calculer({"diam_barre": 10, "diam_etrier": 16, "classe_expo": "XC1", "classe_struct": "S1"})["c_nom"] == 26
+    and all(ME.calculer({"type": t, "diam_barre": b, "diam_etrier": e, "classe_expo": x, "classe_struct": s})["c_nom"] >= e + 10
+            for t in ("Poutre", "Poteau", "Dalle", "Voile") for b in (8, 12, 20) for e in (6, 10, 16, 25) for x in ("X0", "XC1", "XC4") for s in ("S1", "S4")))
+
+
+# ====================================================================== BETO-09
+print("\n=== BETO-09 · le panneau « Bibliothèque » d'une poutre : un enrobage qui tient au feu dans toutes ses sections ===")
+# EN 1992-1-2, tableau 5.5, combinaisons (b_min, a) ; a_sd = a + 10 jusqu'à la largeur de la troisième
+T_5_5 = {"R60": ((120, 40), (160, 35), (200, 30), (300, 25)), "R90": ((150, 55), (200, 45), (300, 40), (400, 35)),
+         "R120": ((200, 65), (240, 60), (300, 55), (500, 50)), "R180": ((240, 80), (300, 70), (400, 65), (600, 60))}
+
+
+def a_exige(r, b):
+    return min(a for b_min, a in T_5_5[r] if b >= b_min) + (10 if b <= T_5_5[r][2][0] else 0)
+
+
+def poutre9(b, sections):
+    """Une poutre saisie comme à l'écran ; ``sections`` = [(Ø inférieur, Ø supérieur, Ø étrier), …], deux barres par lit."""
+    e = PO.nouvel_etat()
+    saisies = [(["beton"], "C30/37"), (["b"], C.nb(b / 10)), (["h"], "60")] + [(["sections", "+"], None)] * (len(sections) - 1)
+    for k, (inf, sup, etr) in enumerate(sections):
+        saisies += [(["sections", k, "inf", 0, "d"], str(inf)), (["sections", k, "inf", 0, "n"], "2"), (["sections", k, "sup", 0, "d"], str(sup)),
+                    (["sections", k, "sup", 0, "n"], "2"), (["sections", k, "etriers", 0, "d"], str(etr))]
+    for chemin, valeur in saisies:
+        m = PO.modifier(e, chemin, valeur)
+        assert m is None, (chemin, valeur, m)
+    return e
+
+
+def panneau(e, **params):
+    return req(module="poutre", action="bibliotheque", etat=e, rubrique="enrobages", params=params)
+
+
+def axes(e, mm):
+    """La distance RÉELLE du parement à l'axe du premier lit inférieur de chaque section (mm), l'enrobage écrit par le bouton."""
+    x = req(module="poutre", action="modifier", etat=e, chemin=["enrobage"], valeur=mm / 10.0)["etat"]["poutres"][0]
+    return [s["geometrie"]["inf"]["lits"][0]["reel"] * 10 for s in MB.verifier({k: v for k, v in x.items() if k != "verrou"})["sections"]]
+
+
+e9 = poutre9(300, ((25, 12, 12), (12, 12, 8)))
+p9 = panneau(e9, exposition="XC1", feu="R120")
+t9 = net(p9["bande"]).replace("\xa0", " ")
+chk("BETO-09 · l'état du constat (A 2Ø25 / étrier 12, B 2Ø12 / étrier 8, b 300, R 120) : 51 mm, le panneau ouvert sur le couple de la section B et le disant "
+    "(avant : 40,5 mm, calculés pour Ø25 / étrier 12, les barres de B à 54,5 mm du parement pour 65)",
+    lambda: p9["fiche"]["valeur"] == 51 and p9["params"]["phi"] == 12 and p9["params"]["phi_etrier"] == 8 and "section B : Ø 12 / étrier 8" in t9
+    and p9["cibles"][0]["valeur"] == 5.1 and [round(x, 6) for x in axes(e9, 51)] == [75.5, 65.0], (p9["fiche"]["valeur"], t9))
+cas9 = [(panneau(poutre9(300, s), exposition="XC1", feu="R90")["fiche"]["valeur"], w) for s, w in ((((20, 12, 8), (12, 12, 8)), 36), (((12, 25, 8),), 36))]
+chk("BETO-09 · les deux autres états : Ø20 et Ø12, R 90 : 36 mm (avant 32) ; une seule section, Ø12 en bas et Ø25 en haut : 36 (35)",
+    all(proche(a, w) for a, w in cas9), cas9)
+sans9 = panneau(e9, exposition="XC1")
+chk("BETO-09 · sans feu, c'est la plus GROSSE barre qui gouverne (l'adhérence : Ø25 sous un étrier 12, max(12 ; 13) + 10 = 23 mm ; Ø12 / étrier 8 : 20) — le "
+    "couple affiché change avec la durée, et une poutre d'une seule section n'en nomme aucune",
+    lambda: (sans9["params"]["phi"], sans9["params"]["phi_etrier"], sans9["fiche"]["valeur"]) == (25, 12, 23) and "section A : Ø 25 / étrier 12" in net(sans9["bande"]).replace("\xa0", " ")
+    and "section" not in panneau(poutre9(300, ((12, 25, 8),)), feu="R90")["fiche"]["phrase"])
+suite9 = panneau(e9, **{**p9["params"], "feu": "R60"})
+main9 = panneau(e9, **{**p9["params"], "phi": 25})
+main9b = panneau(e9, **{**main9["params"], "feu": "R90"})
+chk("BETO-09 · l'écran renvoie les Ø affichés : ils suivent encore le calcul quand seule la durée change (R 60, b 300 : a = a_sd = 25, B 25 − 6 − 8 = 11 ; "
+    "l'adhérence de A reprend la main, 23 mm) ; un Ø changé à la main prime, et le reste (Ø25 / étrier 8, R 90 : 50 − 12,5 − 8 = 29,5)",
+    lambda: suite9["params"]["couple"] == "25/12" and suite9["fiche"]["valeur"] == 23
+    and main9["params"]["phi"] == 25 and main9["params"]["phi_etrier"] == 8 and main9["params"]["couple"] == "" and "section" not in main9["fiche"]["phrase"]
+    and main9b["params"]["phi"] == 25 and main9b["fiche"]["valeur"] == 29.5, (suite9["params"], main9["params"], main9b["fiche"]["valeur"]))
+chk("BETO-09 · rien d'interne ne sort du panneau : la fiche ne porte pas « couple », et la page de la bibliothèque (sans note) ne le connaît pas",
+    lambda: "couple" not in p9["fiche"]["params"] and "couples" not in p9["params"] and "couple" not in bib(element="poutre", feu="R120")["params"]
+    and bib(element="poutre", feu="R120", couples="x", couple="20/8")["ok"])
+e9n = req(module="poutre", action="dupliquer", etat=e9, index=0)["etat"]
+chk("BETO-09 · plusieurs poutres dans la note : la section est nommée avec sa poutre", lambda: "· V1 (copie), section B : Ø 12 / étrier 8 ·"
+    in net(panneau(e9n, exposition="XC1", feu="R120")["bande"]).replace("\xa0", " "), net(panneau(e9n, feu="R120")["bande"])[:200])
+rnd = random.Random(1202)
+pres9, larges9, n9 = [], [], 0
+while n9 < 120:
+    b, r = rnd.choice((200, 250, 300, 350, 400)), rnd.choice(tuple(T_5_5))
+    if b < T_5_5[r][0][0]:
+        continue
+    secs = tuple((rnd.choice((12, 16, 20, 25)), rnd.choice((10, 12, 16, 20, 25)), rnd.choice((8, 8, 10, 12))) for _ in range(rnd.choice((1, 2, 2, 3))))
+    n9 += 1
+    e = poutre9(b, secs)
+    c = panneau(e, exposition="XC1", feu=r)["cibles"][0]["valeur"] * 10
+    # au feu, le premier lit inférieur de chaque section ; à l'adhérence, sa plus grosse barre et son étrier (C30/37, XC1 : c_min,dur 10)
+    besoin = max([a_exige(r, b) - i / 2 - et for i, _, et in secs] + [max(10, et, max(i, s) - et) + 10 for i, s, et in secs])
+    if min(axes(e, c)) < a_exige(r, b) - 1e-6:
+        pres9.append((b, r, secs, c))
+    if not proche(c, besoin):
+        larges9.append((b, r, secs, c, besoin))
+chk("BETO-09 · 120 poutres tirées au sort (1 à 3 sections, R 60 à R 180) : la valeur du bouton laisse au premier lit inférieur de chaque section la distance "
+    "exigée (avant : 48 % en manquaient, jusqu'à 10,5 mm), et c'est la plus petite qui convienne à toutes ses barres", not pres9 and not larges9, (pres9[:2], larges9[:2]))
+
+
+# ====================================================================== SECT-09
+print("\n=== SECT-09 · enrobages au feu : une dalle dont les deux nappes portent se lit à l'axe du lit inférieur ===")
+# EN 1992-1-2, tableaux 5.8 (deux directions, l_y/l_x ≤ 1,5 puis ≤ 2) et 5.9 (planchers-dalles) : a (mm)
+A_DALLE = {"deux_15": {"R60": 10, "R90": 15, "R120": 20, "R180": 30, "R240": 40}, "deux_20": {"R60": 15, "R90": 20, "R120": 25, "R180": 40, "R240": 50},
+           "plancher_dalle": {"R60": 15, "R90": 25, "R120": 35, "R180": 45, "R240": 50}, "une": {"R60": 20, "R90": 30, "R120": 40, "R180": 55, "R240": 65}}
+A_DALLE["continue"] = A_DALLE["deux_15"]
+dalle9 = lambda portee, r, h, phi, ext: bib(element="dalle", portee=portee, feu=r, h=h, phi=phi, phi_ext=ext, classe="C30/37")          # noqa: E731
+ETATS9 = (("plancher_dalle", "R120", 250, 12, 29), ("plancher_dalle", "R180", 300, 16, 37), ("deux_20", "R180", 200, 10, 35), ("deux_15", "R240", 220, 12, 34),
+          ("continue", "R180", 200, 10, 25))
+vus9 = [dalle9(p, r, h, d, d) for p, r, h, d, _ in ETATS9]
+chk("SECT-09 · les cinq états du constat : 29, 37, 35, 34 et 25 mm (avant : 22, 26, 25, 22 et 20, « atteinte », le lit inférieur ne donnant que REI 90 ou 120) — "
+    "la distance obtenue est celle du lit inférieur, égale à a",
+    [v["fiche"]["valeur"] for v in vus9] == [e[4] for e in ETATS9] and all(terme(v, "a_réel")[0] == A_DALLE[e[0]][e[1]] for v, e in zip(vus9, ETATS9)),
+    [(v["fiche"]["valeur"], terme(v, "a_réel")[0]) for v in vus9])
+f9 = net(vus9[0]["tableau"]).replace("\xa0", " ")
+chk("SECT-09 · la feuille de calcul et le dessin le disent : « a − Ø_ext/2 = 35 − 6 », « c_nom + Ø_ext/2 = 29 + 6 », a_réel coté 29 + 6 = 35 ; la règle nomme le lit "
+    "inférieur, et pour une dalle continue pourquoi",
+    lambda: "a − Øext/2= 35 − 6" in f9 and "cnom + Øext/2= 29 + 6" in f9 and "29 + 6 = 35" in f9 and "35 − 6 − 12" not in f9
+    and all("à l'axe du lit inférieur" in terme(v, "a")[1] for v in vus9) and "dalle continue, une ou deux directions : côté sûr" in terme(vus9[4], "a")[1]
+    and "dalle continue" not in terme(vus9[0], "a")[1], f9[:600])
+faux9, n_9 = [], 0
+for portee, par_r in A_DALLE.items():
+    for r, a in par_r.items():
+        for phi in (8, 12, 16, 20, 25):
+            for ext in (0, 8, 12, 16, 20, 25):
+                n_9 += 1
+                x = BE.calculer({"element": "dalle", "phi": phi, "phi_ext": ext, "exposition": "XC1", "classe": "C25/30", "feu": {"r": r, "portee": portee, "h": 400}})
+                # l'axe de chaque nappe PORTEUSE à a au moins : les deux, sauf la répartition d'une dalle à une direction
+                besoin = max(a - ext - phi / 2, a - ext / 2 if ext and portee != "une" else 0, enrobage_a_la_main("dalle", phi, ext, "XC1"))
+                if not proche(x["c_nom"], besoin):
+                    faux9.append((portee, r, phi, ext, x["c_nom"], besoin))
+chk(f"SECT-09 · {n_9} dalles (cinq portées, REI 60 à 240, Ø 8 à 25, nappe extérieure 0 à 25) : c_nom met l'axe de chaque nappe porteuse à la distance a, au plus juste ; "
+    "une dalle à une direction (la nappe extérieure est la répartition) et une nappe non déclarée ne changent pas", not faux9, faux9[:4])
+chk("SECT-09 · le voile, la poutre et le poteau gardent leur lecture : a à l'axe des barres principales, derrière la nappe ou l'étrier",
+    [BE.calculer({"element": "voile", "phi": 12, "phi_ext": 10, "feu": {"r": "R180", "e": 250}})["c_nom_feu"], BE.calculer({"element": "poutre", "phi": 20, "feu": {"r": "R90", "b": 400}})["c_nom_feu"],
+     BE.calculer({"element": "poteau", "phi": 20, "feu": {"r": "R90", "b": 350}})["c_nom_feu"]] == [50 - 10 - 6, 35 - 8 - 10, 53 - 8 - 10])
+
+
+print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
+for nom, info in KO:
+    print("   -", nom, "|", str(info)[:200])
+sys.exit(1 if KO else 0)

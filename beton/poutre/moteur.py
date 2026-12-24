@@ -115,8 +115,9 @@ SORTIE de candidats_armatures — les dispositions d'UN lit (n de 2 à 6, Ø 10 
 face, chacune calculée par ``verifier`` (le Ø change la position du lit, donc d) ; triées par aire :
     [{"n", "d", "nom": "3Ø20", "aire" (mm²), "distance" (axe de calcul, cm), "reel" (position réelle, cm), "yG" (cm),
       "taux" (besoin / aire),
-      "etat", "ok", "statut_section", "retenue" (la disposition actuelle), "optimal" (la plus petite
-      aire « ok »)}, ...]
+      "etat", "ok", "statut_section", "retenue" (la disposition actuelle), "possible" (elle se pose), "serree" (sous
+      l'espacement de l'EC2), "degrade" et "laisse" (les clés de ce qu'elle rend, ou laisse, non conforme), "optimal"
+      (la plus petite aire qui tient, se pose et ne rend ni ne laisse rien non conforme)}, ...]
 """
 import math
 
@@ -159,6 +160,8 @@ NOMS = {"hauteur": "Vérification de la hauteur", "inf": "Armatures inférieures
 # le sélecteur d'armatures : un lit de 2 à 6 barres, Ø de 10 à 32 parmi ceux du module
 CANDIDATS_N = (2, 3, 4, 5, 6)
 CANDIDATS_D = tuple(d for d in E.DIAMETRES if 10 <= d <= 32)
+# … et ce qui, non conforme aujourd'hui, se règle ailleurs que par ce lit : l'autre face, les étriers
+AILLEURS = ("inf", "sup", "tau", "pas", "rho_w", "brins", "enrobage_etrier")
 
 
 def fusion_statuts(*etats: str) -> str:
@@ -462,7 +465,13 @@ def candidats_armatures(poutre: dict, nom_section: str, face: str) -> list:
     """Le sélecteur d'armatures d'une face : chaque disposition d'UN lit (n de 2 à 6 barres, Ø de 10 à
     32 parmi ceux du module) remplace les lits de la face, et la section est recalculée (le Ø déplace
     le lit, donc d) ; le reste de la poutre est inchangé (y_G imposé compris). Triées par aire
-    croissante ; « optimal » marque la plus petite aire « ok », « retenue » la disposition actuelle."""
+    croissante ; « retenue » marque la disposition actuelle.
+
+    « optimal » (l'étoile de l'écran) : la plus petite section qui tient, se pose, et ne rend ni ne laisse rien non
+    conforme (audit du 23/12/2026, BETO-05, la règle DF-07 des dalles) — son Ø change aussi l'enrobage des barres et la
+    hauteur : ★ 3Ø25 rendait non conforme une poutre à qui 5Ø20 suffit. « degrade » : ce qu'elle rend non conforme (les
+    clés des vérifications et des dispositions de la section, conformes aujourd'hui) ; « laisse » : ce qui l'est déjà par
+    ce choix — l'enrobage, la hauteur — et qu'une autre de la liste lèverait. Aucune étoile quand aucune ne convient."""
     if face not in ("inf", "sup"):
         raise ValueError(f"face : « inf » ou « sup » attendu (reçu {face!r})")
     p = normaliser(poutre)
@@ -470,31 +479,52 @@ def candidats_armatures(poutre: dict, nom_section: str, face: str) -> list:
     if s is None:
         raise ValueError(f"section {nom_section!r} introuvable ({', '.join(x['nom'] for x in p['sections'])})")
     mat = materiaux(p)
+    actuel = _non_conformes(_section(p, s, mat), face)
     out = []
     for d in CANDIDATS_D:
         for n in CANDIDATS_N:
             essai = dict(s)
             essai[face] = [{"n": n, "d": d}]
-            c = _calcul(p, essai, mat)
-            g = c["g"]
+            r = _section(p, essai, mat)
+            g = r["grandeurs"]
             # les dispositions constructives du lit (site) : « possible » faux quand les barres se chevauchent ou
             # sortent de l'étrier (la disposition ne se pose pas : le site ne la propose pas), « serree » sous
             # l'espacement minimal de l'EC2 (elle se pose, mais n'est pas conforme)
-            dispo = DI.controler(p, essai, g["enrobage_calcul"], g["d_etrier"],
-                                 {f: c["geo"][f]["reels"] for f in ("inf", "sup")},
-                                 d_utile=g["d_calc_cisaillement"], fck=mat["fck"])
-            du_lit = [it for it in dispo["items"] if it["face"] == face and it["cle"] in ("lit", "cadre")]
+            du_lit = _du_lit(r, face)
+            fautes = _non_conformes(r, face)
+            etat = next(v["etat"] for v in r["verifications"] if v["cle"] == face)
             # « distance » : l'axe de CALCUL du lit ; « reel » : sa position réelle, celle du dessin et des données
             # (audit du 28/11/2026, F17 : le sélecteur disait « un lit à 6 cm » d'une barre posée à 4,8 cm)
             out.append({"n": n, "d": d, "nom": f"{n}Ø{d}", "aire": g[f"As_{face}"],
-                        "distance": g[f"dist_lit1_{face}"], "reel": c["geo"][face]["reels"][0], "yG": g[f"yG_{face}"],
-                        "taux": g[f"besoin_{face}"] / g[f"As_{face}"], "etat": c["etats"][face],
-                        "ok": c["etats"][face] == OK, "statut_section": c["statut"],
+                        "distance": g[f"dist_lit1_{face}"], "reel": r["geometrie"][face]["lits"][0]["reel"], "yG": g[f"yG_{face}"],
+                        "taux": g[f"besoin_{face}"] / g[f"As_{face}"], "etat": etat,
+                        "ok": etat == OK, "statut_section": r["statut"],
                         "possible": not any(it["impossible"] for it in du_lit),
                         "serree": any(it["etat"] == DI.NOK and not it["impossible"] for it in du_lit),
+                        "degrade": [k for k in fautes if k not in actuel],
+                        "laisse": [k for k in fautes if k in actuel and k not in AILLEURS],
                         "retenue": [{"n": x["n"], "d": x["d"]} for x in s[face]] == [{"n": n, "d": d}], "optimal": False})
     out.sort(key=lambda x: (x["aire"], x["n"]))
-    optimal = next((x for x in out if x["ok"]), None)
+    # une non-conformité que TOUTES les dispositions laissent ne vient pas de ce choix : elle n'en écarte aucune
+    communes = set.intersection(*([set(x["laisse"]) for x in out if x["possible"]] or [set()]))
+    for x in out:
+        x["laisse"] = [k for k in x["laisse"] if k not in communes]
+    optimal = next((x for x in out if x["ok"] and x["possible"] and not (x["serree"] or x["degrade"] or x["laisse"])), None)
     if optimal is not None:
         optimal["optimal"] = True
     return out
+
+
+def _du_lit(r: dict, face: str) -> list:
+    """Les dispositions du lit choisi d'une face : le jour entre ses barres, leur place dans l'étrier."""
+    return [it for it in r["dispositions"]["items"] if it["face"] == face and it["cle"] in ("lit", "cadre")]
+
+
+def _non_conformes(r: dict, face: str) -> list:
+    """Ce qu'une section (``_section``) a de NON CONFORME hors de l'acier de ``face`` et des dispositions de son lit, que
+    le sélecteur dit à part : les clés de ses vérifications (hauteur, autre face, τ, pas), puis de ses dispositions
+    constructives (enrobage, faces, latérales…)."""
+    du_lit = _du_lit(r, face)
+    cles = ([v["cle"] for v in r["verifications"] if v["etat"] == NOK and v["cle"] != face]
+            + [it["cle"] for it in r["dispositions"]["items"] if it["etat"] == DI.NOK and it not in du_lit])
+    return list(dict.fromkeys(cles))

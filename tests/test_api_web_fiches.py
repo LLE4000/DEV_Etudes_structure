@@ -135,8 +135,9 @@ chk("une rubrique inconnue ouvre la première de la bibliothèque, et le dit", r
 print("\n=== 2 · Utiliser cette valeur : une saisie ordinaire, rien avant")
 chk("consulter ne change pas la note", r["ok"] and "etat" not in r)
 ru = req(module="poutre", action="modifier", etat=e, chemin=c0["chemin"], valeur=c0["valeur"])
-chk("« Utiliser cette valeur » = modifier(enrobage) : la poutre prend c_nom en cm (30 mm → 3 cm, elle avait 4), le calcul suit",
-    ru["ok"] and abs(ru["etat"]["poutres"][0]["enrobage"] - c0["valeur"]) < 1e-9 and ru["etat"]["poutres"][0]["enrobage"] == 3.0 and c0["valeur"] == 3.0,
+# (la valeur suit l'audit du 23/12/2026, BETO-08 : S4, XC1 : c_min,dur 15 ; Ø 20 sous un étrier Ø 8 : 20 − 8 = 12 ; 15 + 10 = 25 mm ; avant : 20 + 10)
+chk("« Utiliser cette valeur » = modifier(enrobage) : la poutre prend c_nom en cm (25 mm → 2,5 cm, elle avait 4), le calcul suit",
+    ru["ok"] and abs(ru["etat"]["poutres"][0]["enrobage"] - c0["valeur"]) < 1e-9 and ru["etat"]["poutres"][0]["enrobage"] == 2.5 and c0["valeur"] == 2.5,
     (ru["etat"]["poutres"][0]["enrobage"], c0["valeur"]))
 
 # ============================================================================================ 3. les fiches

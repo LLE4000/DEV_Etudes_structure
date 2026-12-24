@@ -466,7 +466,8 @@ if env.get("ok"):
         o.get("ok") and pt["L"] == 6.0 and len(pt["zones"]) == 3 and any(b["de"] == 1.5 and b["a"] == 4.5 and b["n"] == 2 for b in pt["barres"]),
         o.get("erreur") or pt["barres"])
     chk("bout en bout : la date de l'envoi, donnée par l'écran avec la demande, arrive dans la provenance de la poutre reçue",
-        pt["origine"] == {"module": "poutre", "nom": "V1", "date": "10/11/2026"}, pt["origine"])
+        # (le harnais SUIT, audit du 23/12/2026, BETO-07 : la majoration de la poutre, qui ne suit pas, est gardée avec sa provenance)
+        pt["origine"] == {"module": "poutre", "nom": "V1", "date": "10/11/2026", "majoration": 5.0}, pt["origine"])
     attendu = "reçue de la poutre V1, le 10/11/2026"
     chk(f"bout en bout : la provenance est dite dans le résultat et l'en-tête de chaque vue (« {attendu} »)",
         o.get("ok") and attendu in o["resultat"] and all(attendu[0].upper() + attendu[1:] in v["entete"] for v in o["vues"]))

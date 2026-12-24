@@ -297,6 +297,10 @@ SAISIES = [
     (("nombre", "0", None, "-1"), (False, "0 au moins")), (("nombre", None, "60", "61"), (False, "60 au plus")),
     (("nombre", "0.05", "60.0", "abc"), (False, "un nombre est attendu")), (("nombre", None, None, ""), (False, "un nombre est attendu")),
     (("entier", "1", "6", "7"), (False, "entre 1 et 6")),
+    # (audit du 23/12/2026, BETO-06) un champ ENTIER refuse une décimale — « 2,5 » barres en devenaient 2 dans deux modules, sans un
+    # mot ; « 3,0 » et « 1 250 » sont des entiers, et un champ de nombre garde ses décimales
+    (("entier", "1", "6", "2,5"), (False, "un nombre entier est attendu")), (("entier", None, None, "0.4"), (False, "un nombre entier est attendu")),
+    (("entier", "1", None, "3,0"), (True, None)), (("entier", None, None, "1\u202f250"), (True, None)), (("nombre", "1", "6", "2,5"), (True, None)),
     (("nombre", "0.05", "60.0", "60"), (True, None)), (("nombre", "0.05", "60.0", "0,05"), (True, None)), (("nombre", "0.05", "60.0", "6,5"), (True, None)),
     (("nombre", None, None, "1\u202f250,5"), (True, None)), (("entier", "1", "6", "3"), (True, None)), (("texte", None, None, "Poutre 80"), (True, None)),
     # (lot DH, étape 4, T2) le signe moins « − » que le site écrit dans ses textes, collé dans un champ, se lit comme « - »
@@ -318,7 +322,7 @@ faux = [(c, lu) for (c, (ok, pourquoi)), lu in zip(SAISIES, lues)
         if lu.get("ok") is not ok or lu.get("pourquoi") != pourquoi or lu.get("valeur") != c[3]
         or lu.get("dit") != (None if ok else f"Valeur refusée : « {c[3]} » — {pourquoi}")]
 chk(f"une saisie refusée par la page DIT POURQUOI ({len(SAISIES)} champs : « Valeur refusée : « 80 » — entre 0,05 et 60 », « 0 au moins », « 60 au plus », "
-    "« un nombre est attendu ») ; les bornes sont comprises, la virgule et l'espace des milliers se lisent ; une case rend son état ; sans raison, le "
+    "« un nombre est attendu », « un nombre entier est attendu ») ; les bornes sont comprises, la virgule et l'espace des milliers se lisent ; une case rend son état ; sans raison, le "
     "refus se dit quand même", not faux and len(lues) == len(SAISIES) + 2 and lues[-2] == {"ok": True, "valeur": True} and lues[-1] == "Valeur refusée : « x »",
     faux[:3] or lues[-2:])
 chk("la page des notes et celle des paramètres disent le refus par la même fonction (motRefus) — jamais un message écrit à la main",

@@ -373,7 +373,8 @@ chk("case allumée : dalle continue R 90 → la colonne « deux directions, l_y/
     case_allumee(da) == "15*" and re.search(r'<td class="col"><b>100</b></td>', da["tableau"]) is not None, case_allumee(da))
 r24 = B.consulter("enrobages", {"element": "poteau", "feu": "R240", "mu_fi": "0.7", "b": "450", "onglet": "tableaux"})
 chk("poteau R 240 à μ_fi = 0,7 : la case est vide (« — »), aucune case allumée, « durée non atteinte » dans la bande, c_nom de la durabilité seule",
-    case_allumee(r24) == "0 cases" and "non atteinte" in r24["bande"] and valeur(r24) == ("30", "mm"))
+    # (audit du 23/12/2026, BETO-08 : Ø 20 sous un étrier Ø 8, max(8 ; 12) + 10 = 22 mm au nu de l'étrier ; avant : 20 + 10)
+    case_allumee(r24) == "0 cases" and "non atteinte" in r24["bande"] and valeur(r24) == ("22", "mm"))
 
 # ---- la feuille de calcul : chaque terme du moteur, sa valeur, dans l'ordre ; c_nom allumé
 CAS_FEUILLE = (
@@ -560,7 +561,7 @@ try:
     FEU.POTEAU_5_2A["R90"] = {**garde, "mu07": ((350, 45, ""), (450, 40, "**"))}
     chk("mutation du MOTEUR « 5.2a R 90 μ 0,7 : 350/45 » : la case allumée et la bande suivent (l'écran ne garde aucune copie)",
         case_allumee(B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "350", "onglet": "tableaux"})) == "bmin 350 a 45"
-        and valeur(B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "350"})) == ("30", "mm"))
+        and valeur(B.consulter("enrobages", {"element": "poteau", "feu": "R90", "mu_fi": "0.7", "b": "350"})) == ("27", "mm"))      # 45 − 10 − 8
 finally:
     FEU.POTEAU_5_2A["R90"] = garde
 

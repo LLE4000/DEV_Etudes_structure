@@ -53,6 +53,7 @@ from beton.dalle import entree as EN
 from beton.dalle import moteur as MO
 
 from . import dalle_positions as POS
+from . import dalle_predalle as AP
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ETAT_INCOMPLET = "Données incomplètes"
@@ -331,18 +332,20 @@ def joindre(v_pdf: Dict, rs: Dict, R: Dict) -> None:
     verdicts = [dict(etat="ok" if ok else "ko", texte=ND._unites_insecables(txt))]
     ok_h = g["etat_hauteur_joint"] == MO.OK
     if not ok_h:
-        verdicts.append(dict(etat="ko", texte=ND._unites_insecables(
-            f"Épaisseur de la dalle : {ND.saisie(g['h'])} cm < hauteur minimale au joint : {fn(g['h_min_joint'], 1)} cm")))
+        verdicts.append(_verdict_hauteur_joint(rs, False))
     M = g["M_joint"]
+    # (BETO-04 : la longueur que la BASE recouverte demande, plus grosse et plus espacée que la couture — dit, sans quoi
+    #  elle ne se retrouve pas depuis le Ø de la couture ; en deux mots : la ligne ne se replie pas)
+    base = f" (base Ø{ND.saisie(lg['d'])})" if lg["barre"] == "base" else ""
     # (un sous-titre, la ligne des barres — « p », repliée s'il le faut —, les formules, enfin le verdict du joint : le
     #  gabarit dessine le verdict k là où il trouve (« k », k))
     items = [("s", "Au joint des prédalles"),
-             ("p", f"Barres de couture {j['geometrie']['libelle']} sur la prédalle, 2 × {fn(lg['cote'], 0)} cm : "
+             ("p", f"Barres de couture {j['geometrie']['libelle']} sur {j['couture']['sur']}, 2 × {fn(lg['cote'], 0)} cm{base} : "
                    f"d = {ND.saisie_f(g['h'])} − {fn(j['yG'], 1)} = {fn(j['d'], 1)} cm"),
              ("f", "", rf"A_{{s,req}} = \frac{{{ND.sci_saisie(M * 1e6)}}}{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(j['d'] * 10, 0)}}}"
                        rf" = \res{{{fn(j['As_req'], 0)} \u{{mm}}^{{2}}}}")]
     if j["As_min"] > j["As_req"]:
-        items.append(("f", "", rf"A_{{s,min}} = \res{{{fn(j['As_min'], 0)} \u{{mm}}^{{2}}}}"))
+        items.append(_acier_min_joint(j, "sup"))
     hv = next(x for x in rs["verifications"] if x["cle"] == "hauteur")
     if hv.get("face") == "joint" or not ok_h:
         items.append(("f", "", rf"h_{{u,min}} + d_{{1}} = {fn(g['hu_min_joint'], 1)} + {fn(g['yG_joint'], 1)}"
@@ -352,23 +355,80 @@ def joindre(v_pdf: Dict, rs: Dict, R: Dict) -> None:
     v_pdf["verdicts"] = list(v_pdf["verdicts"]) + verdicts
 
 
+def _verdict_hauteur_joint(rs: Dict, sup: bool) -> Dict:
+    """Le verdict de la hauteur AU JOINT, sur une ligne : « Épaisseur de la dalle : 20 cm < hauteur minimale au joint :
+    21,0 cm » ; pour sa face supérieure (``sup``, BETO-01), l'épaisseur est celle du béton coulé en place, h − h_p."""
+    from ndc_pdf import data as ND
+    g = rs["grandeurs"]
+    quoi, h, k = ("Béton coulé en place", g["h_coule"], "_joint_sup") if sup else ("Épaisseur de la dalle", g["h"], "_joint")
+    ok = g[f"etat_hauteur{k}"] == MO.OK
+    return dict(etat="ok" if ok else "ko", texte=ND._unites_insecables(
+        f"{quoi} : {ND.saisie(h)} cm {'≥' if ok else '<'} hauteur minimale au joint : {ND.fn(g[f'h_min{k}'], 1)} cm"))
+
+
+def _acier_min_joint(x: Dict, opposee: str) -> Tuple:
+    """La ligne A_s,min d'un bloc « Au joint des prédalles » : la valeur, que le bloc de la nappe calcule — sauf quand le
+    quart de l'acier que la face ``opposee`` demande AU JOINT gouverne : il s'écrit alors en entier, à refaire à la main."""
+    from ndc_pdf import data as ND
+    quart = "" if x["As_min_terme"] != "opposee" else (rf"0,25 \cdot A_{{s,req,{opposee}}} = 0,25 \cdot "
+                                                       rf"{ND.fn(x['As_min'] / MO.K_AS_MIN_OPPOSEE, 0)} = ")
+    return ("f", "", rf"A_{{s,min}} = {quart}\res{{{ND.fn(x['As_min'], 0)} \u{{mm}}^{{2}}}}")
+
+
+def epaisseur_totale(v_pdf: Dict, quoi: str) -> None:
+    """Ce qui fait valoir l'ÉPAISSEUR TOTALE d'une prédalle sous un moment qui tend le dessus — la compression est en bas,
+    dans la peau (BETO-01) —, dit là où elle sert : le libellé de la hauteur utile du bloc. Aucune ligne de plus."""
+    v_pdf["items"] = [("f", f"{it[1]} — {quoi[0].lower()}{quoi[1:]}", it[2]) if it[:2] == ("f", "Hauteur utile") else it
+                      for it in v_pdf["items"]]
+
+
+def joindre_sup(v_pdf: Dict, rs: Dict, R: Dict) -> None:
+    """La face SUPÉRIEURE au joint d'une prédalle (BETO-01, audit du 23/12/2026) ajoutée au bloc de l'armature supérieure
+    SECONDAIRE, dans la forme de ``joindre`` : d dans le seul béton coulé en place, A_s,req au joint, la hauteur minimale au
+    joint quand elle gouverne celle de la section, ses verdicts. Les joints déclarés remplis (la case de la rubrique 1) :
+    l'épaisseur totale vaut, le bloc le dit (``epaisseur_totale``). Rien sans moment qui tende cette face."""
+    from ndc_pdf import data as ND
+    fn = ND.fn
+    j, g = rs["joint"], rs["grandeurs"]
+    if not g[f"M_sup_{j['direction']}"] > 0:
+        return
+    if j["rempli"]:
+        epaisseur_totale(v_pdf, AP.JOINTS_REMPLIS)
+        return
+    x = j["sup"]
+    ok, ok_h = x["etat"] == MO.OK, x["etat_hauteur"] == MO.OK
+    verdicts = [dict(etat="ok" if ok else "ko", texte=ND._unites_insecables(
+        f"Au joint {j['direction'].upper()} : d = {fn(x['d'], 1)} cm ≤ 0 — armatures hors du béton coulé en place" if x["d"] <= 0 else
+        f"Au joint {j['direction'].upper()} : {fn(x['As'], 0)} mm² {'≥' if ok else '<'} section d'armature requise : {fn(x['besoin'], 0)} mm²"))]
+    items = [("s", "Au joint des prédalles"),
+             ("p", f"Béton coulé en place seul : d = {ND.saisie_f(g['h'])} − {ND.saisie_f(g['h_pre'])} − {fn(x['yG'], 1)} = {fn(x['d'], 1)} cm"),
+             ("f", "", rf"A_{{s,req}} = \frac{{{ND.sci_saisie(x['M'] * 1e6)}}}{{{fn(R['fyd'], 1)} \cdot 0,9 \cdot {fn(max(x['d'], MO.D_CALCUL_MIN) * 10, 0)}}}"
+                       rf" = \res{{{fn(x['As_req'], 0)} \u{{mm}}^{{2}}}}")]
+    if x["As_min"] > x["As_req"]:
+        items.append(_acier_min_joint(x, "inf"))
+    hv = next(v for v in rs["verifications"] if v["cle"] == "hauteur")
+    if hv.get("face") == "joint_sup" or not ok_h:
+        items.append(("f", "", rf"h_{{u,min}} + d_{{1}} = {fn(x['hu_min'], 1)} + {fn(x['yG'], 1)} = \res{{{fn(x['h_min'], 1)} \u{{cm}}}}"
+                               rf" {r'\le' if ok_h else '>'} h \minus h_{{p}} = {ND.saisie_f(x['h'])} \u{{cm}}"))
+    if not ok_h:
+        verdicts.append(_verdict_hauteur_joint(rs, True))
+    n0 = len(v_pdf["verdicts"])
+    v_pdf["items"] = list(v_pdf["items"]) + items + [("k", n0 + k) for k in range(len(verdicts))]
+    v_pdf["verdicts"] = list(v_pdf["verdicts"]) + verdicts
+
+
 def hauteur_joint(sec: Dict, rs: Dict) -> None:
     """(DF-08 et DE-04, audit du 28/11/2026) Quand le JOINT gouverne la hauteur — la ligne « Hauteur » de l'écran prend sa
-    famille, ``face`` « joint » —, le verdict du bloc 1 « Vérification de la hauteur » dit la hauteur minimale AU JOINT et
-    renvoie au bloc qui la calcule (celui de l'armature inférieure secondaire, ``joindre``) : sa couleur suit celle de la
-    ligne de l'écran. Ses formules restent celles de la PLEINE prédalle (le générateur ; ``ecarts`` les compare) ; aucun
-    chiffre ne change."""
-    from ndc_pdf import data as ND
+    famille, ``face`` « joint », ou « joint_sup » pour sa face supérieure (BETO-01) —, le verdict du bloc 1 « Vérification de
+    la hauteur » dit la hauteur minimale AU JOINT et renvoie au bloc qui la calcule (celui de l'armature secondaire,
+    ``joindre`` et ``joindre_sup``) : sa couleur suit celle de la ligne de l'écran. Ses formules restent celles de la PLEINE
+    prédalle (le générateur ; ``ecarts`` les compare) ; aucun chiffre ne change."""
     hv = next(x for x in rs["verifications"] if x["cle"] == "hauteur")
-    if hv.get("face") != "joint":
+    if hv.get("face") not in ("joint", "joint_sup"):
         return
-    g = rs["grandeurs"]
-    ok = g["etat_hauteur_joint"] == MO.OK
     # (les mots du verdict du joint, ``joindre`` — COURT : une ligne, comme celui qu'il remplace ; MESURÉ le 28/11/2026,
     #  « … au joint X : 21,0 cm (bloc 3) » passait sur deux lignes et la planche de l'exemple du lot 5 sur deux pages)
-    sec["verifs"][0]["verdicts"] = [dict(etat="ok" if ok else "ko", texte=ND._unites_insecables(
-        f"Épaisseur de la dalle : {ND.saisie(g['h'])} cm {'≥' if ok else '<'} hauteur minimale au joint : "
-        f"{ND.fn(g['h_min_joint'], 1)} cm"))]
+    sec["verifs"][0]["verdicts"] = [_verdict_hauteur_joint(rs, hv["face"] == "joint_sup")]
 
 
 class _Blocs(list):
@@ -483,6 +543,9 @@ def sections(etat: Dict) -> List[Dict]:
             # (une prédalle : le JOINT, lot 5 — dans le bloc de l'armature inférieure secondaire, la direction secondaire
             #  vérifiée deux fois : en pleine prédalle, puis au joint ; la planche garde ses deux colonnes)
             joindre(sec["verifs"][2], rs, pl["R"])
+            joindre_sup(sec["verifs"][4], rs, pl["R"])      # (sa face supérieure, dans le bloc de la supérieure secondaire)
+            if rs["grandeurs"][f"M_sup_{pl['R']['principale']}"] > 0:
+                epaisseur_totale(sec["verifs"][3], AP.APPUI_REMPLI)
             hauteur_joint(sec, rs)
         sec["blocs"] = _Blocs(sec["blocs"])
         if pl["observations"]:

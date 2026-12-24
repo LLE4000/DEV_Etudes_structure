@@ -496,7 +496,8 @@ elle, ne donnait rien pour les poteaux et les voiles (« non transcrits »).
   - **« Tableaux »** — les tableaux de référence, la case de la situation allumée : durabilité (4.4N) et feu (le
     tableau entier de l'élément et de sa variante) ; un clic sur une case règle les paramètres.
   Les deux onglets partagent les mêmes paramètres (l'adresse les garde). Pour une dalle ou un voile, aucun étrier n'est
-  retiré de a (le champ devient « Ø de la nappe extérieure », 0 par défaut).
+  retiré de a (le champ devient « Ø de la nappe extérieure », 0 par défaut) ; depuis le 24/12/2026, une dalle dont les deux
+  nappes portent se lit à l'axe de cette nappe, son lit inférieur (`BIBLIOTHEQUES.md` § 9).
 - **L'ancien module « Enrobage »** (masqué de l'accueil depuis le 09/11) n'est plus le lieu du calcul : sa page reste
   servie pour les notes existantes, ne porte plus de valeur fausse (ses tableaux de feu sont lus dans le moteur vérifié,
   une seule source), et un bandeau y dit « Le calcul d'enrobage est maintenant dans la Bibliothèque › Enrobages ›
@@ -688,7 +689,10 @@ section, le bouton est éteint et dit pourquoi. Dans le module détaillé, l'en-
   s'arrondit au multiple supérieur ; le module détaillé arrête les barres à l'enrobage des abouts, compte l'étrier de
   fermeture et ses crochets. Sur la poutre de l'exemple (30 × 60, 4 m + 2 m) : 100 kg/m³ (97,4 avant arrondi) contre
   96,5 kg/m³. Le lien est PROUVÉ sur les barres : masse détaillée = Σ (masse au mètre de la section × longueur) −
-  c × (masse au mètre de la première section + de la dernière).
+  c × (masse au mètre de la première section + de la dernière). (Rompu du 13/11 au 24/12/2026 pour une poutre sur dix, une
+  latérale par face en moins : `docs/beton/TAUX_ARMATURE_MOTEUR.md` § 10.) La MAJORATION de la poutre, un forfait qui
+  couvre aussi les recouvrements et les ancrages, ne suit pas : le module détaillé compte les recouvrements à part et
+  repart de 5 % ; quand les deux diffèrent, la note reçue le dit (24/12/2026, même § 10).
 
 Preuves : `tests/test_api_web_commun.py` § 9 ter (la mécanique, six mutations du routeur), `tests/test_poutre_taux.py`
 § 4 bis (le bouton, la note envoyée, le lien entre les deux calculs, sept mutations), `tests/test_api_web_taux.py` § 9

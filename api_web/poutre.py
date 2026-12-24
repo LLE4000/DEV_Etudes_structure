@@ -143,13 +143,17 @@ def _poutre(etat: Dict) -> Dict:
 
 def gerer_elements(etat: Dict, action: str, index: Optional[int] = None) -> None:
     """Les poutres de la note : en ouvrir une, en ajouter, en copier une (``index`` ; sans : l'ouverte), en supprimer
-    une (jamais la dernière)."""
+    une (jamais la dernière). Une poutre ajoutée reprend les OPTIONS de la poutre ouverte (les clés de ``GABARIT`` : γs, les
+    jeux, l'arrondi…), qui les tient du gabarit du bureau ou de la note ; ses dimensions, ses lits et ses efforts sont ceux
+    d'une poutre neuve. (Audit du 23/12/2026, BETO-11 : elle repartait des options d'usine — au jeu de pose de 2 cm et à
+    l'arrondi de 1 cm, la même poutre était à 100,1 % en V1 et à 98,2 % en V2, sans un mot.)"""
     ps = etat["poutres"]
     v = verrous(etat)                     # (les verrous suivent leurs poutres : la copie d'une poutre verrouillée l'est aussi)
     if action == "activer":
         etat["actif"] = min(max(0, int(index or 0)), len(ps) - 1)
     elif action == "ajouter":
-        p = EN.nouvelle_poutre()
+        p, ouverte = EN.nouvelle_poutre(), _poutre(etat)
+        p.update({k: copy.deepcopy(ouverte[k]) for k in dict.fromkeys(c.split("/")[0] for c in GABARIT) if k in ouverte})
         p["nom"] = f"V{len(ps) + 1}"
         ps.append(p)
         v.append(False)
@@ -177,6 +181,12 @@ AUTO = {"pos", "sh", "de", "a", "yG_inf", "yG_sup", "longueur"}
 # les pas d'arrondi de l'axe de calcul (beton/position.ARRONDIS), en segments dans les options
 ARRONDIS_TXT = C.ARRONDIS_TXT        # (commun : une source pour la poutre et les dalles)
 TEXTES = {"nom", "beton", "type", "rep"}
+
+
+def _entier(x: float):
+    """Le nombre d'un champ ENTIER : entier, il part en entier ; avec une décimale, tel quel — le moteur le refuse en nommant
+    le champ (audit du 23/12/2026, BETO-06 : « 2,5 » barres en devenaient 2, « 1,4 » latérale une, sans un mot)."""
+    return int(x) if x == int(x) else x
 
 
 def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
@@ -259,10 +269,10 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
             if x is None and k != "n":
                 return f"Nombre illisible : « {valeur} »"
             # le Ø affiché sans Ø imposé est celui des latérales automatiques (Options) : le réécrire ne l'impose pas
-            if x is None or (k == "d" and "d" not in lat and int(round(x)) == int(p.get("peau_d") or EN.DEFAUTS_DETAIL["peau_d"])):
+            if x is None or (k == "d" and "d" not in lat and x == int(p.get("peau_d") or EN.DEFAUTS_DETAIL["peau_d"])):
                 lat.pop(k, None)
             else:
-                lat[k] = int(round(x))
+                lat[k] = _entier(x)
             if lat:
                 s["laterales"] = lat
             else:
@@ -281,12 +291,12 @@ def modifier(etat: Dict, chemin: Sequence, valeur) -> Optional[str]:
                 elif x is None:
                     d.pop(k, None)                  # une clé du détail : absente = automatique
                 else:
-                    d[k] = int(round(x)) if k in ENTIERS else x
+                    d[k] = _entier(x) if k in ENTIERS else x
             else:
                 x = C.lire_nombre(valeur)
                 if x is None:
                     return f"Nombre illisible : « {valeur} »"
-                d[k] = int(round(x)) if k in ENTIERS else x
+                d[k] = _entier(x) if k in ENTIERS else x
         ramenes = _cadres_sur_barres(p)
         etat["poutres"][etat["actif"]] = _noms_uniques(EN.normaliser(p))
     except ValueError as e:
@@ -782,7 +792,8 @@ def _longueur(i: int, s: Dict) -> str:
 # ------------------------------------------------------------------ le gabarit du bureau (lot 6, 14/11/2026)
 # Les OPTIONS d'une poutre que le gabarit du bureau fixe (page « Paramètres », api_web/gabarit.py) : celles de la
 # rubrique Options — les jeux, l'arrondi, γs, le granulat, les armatures de peau, l'option « Taux d'armature ». Une note
-# NEUVE les reçoit (sa première poutre) ; une note existante ne bouge jamais.
+# NEUVE les reçoit (sa première poutre) ; une poutre ajoutée reprend celles de la poutre ouverte (``gerer_elements``) ;
+# une note existante ne bouge jamais.
 GABARIT = ("jeu_premier_lit", "jeu_entre_lits", "arrondi", "gamma_s", "dg", "peau_d", "peau_smax",
            "taux/actif", "taux/note", "taux/majoration", "taux/retour", "taux/arrondi")
 
@@ -1254,6 +1265,12 @@ CORRIGER = {"lit": "réduire le nombre de barres ou leur Ø, ou élargir la sect
             "enrobage_etrier": "augmenter l'enrobage (c ≥ max(Ø étrier ; 10 mm) + Δc<sub>dev</sub>)",
             "rho_w": "réduire le pas ou augmenter le Ø des étriers (ρ<sub>w</sub> ≥ 0,08·√f<sub>ck</sub> / f<sub>yk</sub>)",
             "brins": "ajouter un cadre intérieur ou une épingle (rubrique Étriers)"}
+# … et son nom court, là où le sélecteur d'armatures dit ce qu'une disposition rendrait non conforme (les vérifications :
+# COURTS) ; mêmes clés que CORRIGER
+NON_CONFORMES = {"lit": "espacement entre barres", "entre_lits": "espacement entre lits", "cadre": "barres hors de l'étrier",
+                 "cadre_v": "barres dans l'enrobage", "faces": "espacement entre faces", "laterales": "armatures latérales",
+                 "enrobage": "enrobage", "enrobage_etrier": "enrobage des étriers", "rho_w": "étriers minimaux",
+                 "brins": "écartement des brins"}
 # (l'angle sans barre et l'épingle sans barre haute le disent déjà dans leur texte : « barres de montage à prévoir »)
 EXAMINER = {"superposes": "choisir la répartition « Superposée », ou justifier",
             "position_cadre": "choisir les barres du cadre parmi celles du lit 1",
@@ -1550,15 +1567,36 @@ def _phi_max(p: Dict, cle: str) -> int:
     return max((int(li["d"]) for s in p["sections"] for li in s[cle]), default=int(EN.LIT_DEFAUT["d"]))
 
 
+def _couples(etat: Dict, p: Dict) -> List:
+    """Les barres dont l'enrobage dépend, pour UNE valeur écrite dans toute la poutre (audit du 23/12/2026, BETO-09) :
+    [[Ø de la barre, Ø de l'étrier, où], …], la plus grosse d'abord. Par section, le premier lit inférieur (au feu, la
+    barre la plus fine commande : c = a − Ø/2 − Ø_étrier) et la plus grosse barre (l'adhérence), avec l'étrier qui place
+    ses lits. « où » nomme les sections, rien quand toutes portent ce couple. Le plus gros Ø de la poutre et son plus
+    gros étrier ne sont le couple d'aucune barre : au feu, ils laissaient les autres sections trop près du parement."""
+    noms: Dict = {}
+    for s in p["sections"]:
+        e = int(G.diametre_etrier(s["etriers"]))
+        for d in {int(s["inf"][0]["d"]), max(int(li["d"]) for f in ("inf", "sup") for li in s[f])}:
+            noms.setdefault((d, e), []).append(str(s["nom"]))
+    de = f"{p.get('nom') or 'poutre'}, " if len(etat["poutres"]) > 1 else ""
+    return [[d, e, "" if len(n) == len(p["sections"]) else f"{de}section{'s' if len(n) > 1 else ''} {', '.join(n)}"]
+            for (d, e), n in sorted(noms.items(), reverse=True)]
+
+
 def bibliotheque_prefill(etat: Dict) -> Dict:
     """Le panneau « Bibliothèque » d'une note de poutres ouvre la bibliothèque béton armé sur les ENROBAGES, préremplie
-    avec ce que la poutre ouverte sait : l'élément, le béton, le plus gros Ø des lits et des cadres, la largeur ; les
-    ancrages, les bétons, les aciers et les sections reçoivent aussi leurs paramètres. L'écran peut tout changer
-    ensuite (ses paramètres priment, api_web/routeur.bibliotheque) ; rien n'est écrit dans la poutre."""
+    avec ce que la poutre ouverte sait : l'élément, le béton, la largeur (telle quelle, en mm : 19,95 cm arrondis à 200 mm
+    passaient un seuil du feu — audit du 23/12/2026, BETO-06), et les barres de ses sections (``_couples`` : la rubrique
+    montre celle qui gouverne) ; les ancrages, les bétons, les aciers et les sections reçoivent aussi leurs
+    paramètres. L'écran peut tout changer ensuite (ses paramètres priment, api_web/routeur.bibliotheque) ; rien n'est
+    écrit dans la poutre."""
     p = _poutre(etat)
     phi = max(_phi_max(p, "inf"), _phi_max(p, "sup"))
+    couples = _couples(etat, p)
+    d, e, _ = couples[0]
     return {"bibliotheque": "beton", "rubrique": "enrobages",
-            "params": {"enrobages": {"element": "poutre", "classe": p["beton"], "phi": phi, "phi_etrier": _phi_max(p, "etriers"), "b": int(round(p["b"] * 10))},
+            "params": {"enrobages": {"element": "poutre", "classe": p["beton"], "phi": d, "phi_etrier": e, "couples": couples, "couple": f"{d}/{e}",
+                                     "b": _entier(round(p["b"] * 10, 3))},
                        "ancrages": {"classe": p["beton"], "fyk": p["fyk"], "phi": phi},
                        "betons": {"classe": p["beton"]}, "aciers": {"nuance": f"B{p['fyk']}B"}, "sections": {"d": phi}}}
 
@@ -1632,13 +1670,13 @@ def telecharger(etat: Dict, quoi: str, infos: Optional[Dict] = None) -> Optional
 def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
     """Les dispositions d'un lit pour une face d'une section, triées par section d'acier, calculées par le moteur.
     Celles qui ne se POSENT pas (barres qui se chevauchent ou sortent de l'étrier : « possible » faux) ne sont pas
-    proposées ; la ★ va à la plus petite section qui tient ET respecte l'espacement minimal (à défaut, qui tient)."""
+    proposées ; la ★ va à la plus petite section qui tient, se pose et ne laisse rien non conforme (« optimal » du
+    moteur) ; ce qu'une disposition rendrait non conforme est dit sur sa ligne, rouge."""
     face, i = role.split("-")
     p = _poutre(etat)
     s = p["sections"][int(i)]
     cands = [c for c in MO.candidats_armatures(p, s["nom"], face) if c["possible"] or c["retenue"]]
-    opt = next((c for c in cands if c["ok"] and c["possible"] and not c["serree"]), None) or next((c for c in cands if c["ok"] and c["possible"]), None)
-    i_o = cands.index(opt) if opt else 0
+    i_o = next((k for k, c in enumerate(cands) if c["optimal"]), 0)
     i_c = next((k for k, c in enumerate(cands) if c["retenue"]), i_o)
 
     def prop(c):
@@ -1650,9 +1688,13 @@ def selecteur(etat: Dict, role: str, familles=None, froid: bool = True) -> str:
             t += " · <b>espacement sous le minimum de l'EC2 (non conforme)</b>"
         if not c["possible"]:
             t += " · <b>ne se pose pas (barres trop serrées)</b>"
+        for mot, cles in (("rend", c["degrade"]), ("laisse", c["laisse"])):          # (BETO-05 : l'enrobage, la hauteur…)
+            if cles:
+                t += f" · <b>{mot} non conforme{C.NBSP}: {', '.join(NON_CONFORMES.get(k) or COURTS[k].lower() for k in cles)}</b>"
         return t
-    rows = [{"nom": c["nom"], "col": C.fr(c["aire"], 0), "taux": C.pct(min(c["taux"], 9.99)), "niveau": "r" if c["etat"] == MO.NOK else C.niveau(c["taux"]),
-             "cur": c["retenue"], "opt": c is opt, "prop": prop(c)} for c in cands]
+    rows = [{"nom": c["nom"], "col": C.fr(c["aire"], 0), "taux": C.pct(min(c["taux"], 9.99)),
+             "niveau": "r" if c["etat"] == MO.NOK or c["degrade"] or c["laisse"] else C.niveau(c["taux"]),
+             "cur": c["retenue"], "opt": c["optimal"], "prop": prop(c)} for c in cands]
     face_txt = "inférieure" if face == "inf" else "supérieure"
     # (« Armature inférieure » : le mot des dalles, E15)
     return C.selecteur(role, f"Armature {face_txt} · section {C.esc(s['nom'])}", "un lit · triées par section d'acier · un clic retient la disposition",

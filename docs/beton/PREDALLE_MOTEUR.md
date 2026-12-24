@@ -249,9 +249,9 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   ou `{"d": Ø, "esp": e}` (barres saisies). Le moteur des dalles ne la connaît pas : `normaliser` la retire avant lui et
   la contrôle à part (`sections[i].couture.d` dans le message d'un refus) ; `figer` ne la lui transmet pas.
 - **Le calcul** : les formules du moteur des dalles, une seule copie, sur une copie de la dalle figée où la face
-  inférieure secondaire reçoit la couture (posée SUR la prédalle, h_p + Ø/2 — ou sur le renfort principal inférieur qui
-  y repose, h_p + Ø_principal + Ø/2 : la direction secondaire sur la principale, le côté sûr ; l'axe de calcul
-  ⌈réel + jeu⌉ au pas) à la place de la base, les renforts secondaires gardés, le y_G imposé ignoré (il décrit la pleine
+  inférieure secondaire reçoit la couture (posée SUR la prédalle, h_p + Ø/2 — ou sur le renfort principal inférieur
+  qu'elle croise, h_p + Ø_principal + Ø/2 quand il y repose : la direction secondaire sur la principale, le côté sûr ;
+  l'axe de calcul ⌈réel + jeu⌉ au pas) à la place de la base, les renforts secondaires gardés, le y_G imposé ignoré (il décrit la pleine
   prédalle).
 - **La sortie** : la vérification `joint` (après la face inférieure secondaire ; titre « Joint des prédalles — dir. X
   (barres de couture) » ; ses formules : l'axe de chaque couche, celles de la face, puis `lb_rqd`, `l0` et `l_couture`) ;
@@ -260,6 +260,26 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   `hu_min_joint`, `h_min_joint`, `etat_hauteur_joint`.
 - **La hauteur** : le joint est une famille de plus de h_min = h_u,min(M) + y_G — la ligne « Hauteur » prend celle du
   joint quand elle excède celle de la pleine prédalle (`face` : « joint »).
+- **La face SUPÉRIEURE au joint** (audit du 23/12/2026, BETO-01) : la vérification `joint_sup`, après la face supérieure
+  secondaire, dès qu'un moment la tend. Le bas est alors comprimé, et au joint la peau est coupée : seul le béton coulé en
+  place porte. d = h − h_p − y_G (y_G : celui de la face, ce sont les mêmes armatures), A_s,req = M / (f_yd·0,9·d), et la
+  hauteur h_u,min(M) + y_G ≤ **h − h_p** — la plus chargée des familles porte la ligne « Hauteur » (`face` : « joint_sup »).
+  A_s,min et A_s,max restent ceux de la section ; le quart de l'acier de la face opposée se lit AU JOINT, des deux côtés
+  (la couture le prend aussi). `section["joint"]["sup"]` et les grandeurs `…_joint_sup` ; rien sans ce moment.
+  - **`joint_rempli`** (la case « Joints : ≥ 40 mm, remplis » de la prédalle ; éteinte par défaut, la clé est alors absente) :
+    des joints d'au moins 40 mm, remplis de béton coulé en place, transmettent la compression — l'épaisseur totale vaut, il
+    n'y a pas de `joint_sup`, et la fenêtre de calcul et la note le disent.
+  - **Sources** : EN 1992-1-1 § 6.1 (l'équilibre de la section) ; CPT Planchers titre II, cahier CSTB 2892_V2 (04/2016 :
+    hauteur réduite au droit des joints, moments transversaux repris par la partie coulée en œuvre) ; agréments DIBt
+    Z-15.1-38 et Z-15.1-93 (l'épaisseur totale en zone de moment négatif seulement si les joints ont au moins 40 mm et sont
+    remplis). Lus en extraits ; l'annexe belge et l'EN 13747 (annexe F) restent à relire par le bureau.
+  - **Effet mesuré** : h 20, h_p 6, treillis 10/10/100/100, C30/37, M_x,sup = 33 — avant : d = 14,5 cm, 759 mm² pour 785,
+    97 %, conforme ; après : d = 8,5 cm, 1 294 mm², **165 %**, hauteur 17,7 cm pour 14 cm coulés, 126 %, non conforme ; joints
+    remplis : 97 %, comme avant. Aucun des cas de référence d'avant n'a de moment supérieur secondaire : aucun ne change ;
+    deux cas de plus le portent (le même, joints secs et joints remplis).
+  - **La direction PRINCIPALE sur appui** : la compression est aussi dans la peau, qui s'arrête à l'appui ; l'épaisseur totale
+    y suppose l'intervalle entre les bouts des prédalles rempli de béton. L'hypothèse est écrite dans la fenêtre de calcul et
+    dans la note, à côté de la hauteur utile, dès qu'un moment tend cette face.
 - **La pleine prédalle gardée** (`pleine_predalle`) : les grandeurs du moteur des dalles ne changent pas ; `section["pleine_predalle"]` et
   `r["pleine_predalle"]` gardent le statut, le taux et le gouvernant d'avant le joint (et la vérification de hauteur) —
   ce que l'écran Streamlit et la note PDF calculent, ce que leurs contrôles de parité comparent.
@@ -270,13 +290,36 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
   le chemin du champ) : au cm, 54 cm (108) ; au 10 cm, 60 cm (120). L'écran la porte dans la note et la recopie dans
   chacune de ses prédalles (`api_web/dalle.py`, une copie tenue, réalignée à la relecture) ; le gabarit du bureau peut
   la fixer pour les notes neuves (`docs/site/MODELES_DIMENSIONNEMENT.md` § 7).
+- **La longueur regarde les DEUX barres** (audit du 23/12/2026, BETO-04 ; EN 1992-1-1 §8.4.3 et §8.7.3) : la couture et la
+  base secondaire qu'elle recouvre passent la même force, F = f_yd·min(A_s,couture ; A_s,base) au mètre, chacune par sa
+  propre adhérence. Une base plus grosse et plus espacée que la couture saisie a moins de périmètre : c'est elle qui
+  commande. Règle (`joint.longueur`) : **l₀ = max(l₀ de la couture à f_yd ; l₀ de la base à σ_sd = F / A_s,base)**, l₀,min
+  compris ; `section["joint"]["longueur"]["barre"]` dit laquelle (« couture » ou « base »). La fenêtre de calcul écrit
+  alors les formules de la base (σ_sd quand la couture est la plus faible, l_b,rqd, l₀), l'arbre et la note « (base Ø12) ».
+  La couture automatique, du même Ø que la base, ne change pas.
+  **Effet mesuré** (C30/37, base 12/12/150/150) : couture Ø10/100, 536 mm → **643 mm**, 55 → **65 cm** de chaque côté (55 cm
+  ne passaient que 85 % de la force) ; Ø8/75, 429 → **572 mm**, 45 → **60 cm** ; automatique 10/10/100/100, 536 mm, 55 cm,
+  comme avant. 300 prédalles conformes à couture saisie : 37 étaient trop courtes, jusqu'à 27 %.
 - **Les avertissements** : `joint_d_utile_negatif` (la couture hors de l'épaisseur), `joint_gros_diametre` (§8.8, repris
-  des ancrages). Un renfort principal posé sur la prédalle ne « croise » pas la couture : elle est posée sur lui.
+  des ancrages). Une barre principale inférieure ne « croise » pas la couture : elle est posée dessus.
+- **La POSE de la couture** (audit du 23/12/2026, BETO-02 ; `joint.poser`) : à la plus BASSE place où elle ne coupe aucune
+  barre principale inférieure. Partie de la prédalle (h_p + Ø/2), elle monte sur le dessus de la barre qu'elle couperait, et
+  l'on recommence — un renfort posé sur la prédalle, un renfort monté ou saisi (termes « posé + Ø_Y/2 + Ø/2 »), la base qui
+  sort de la peau (DE-12) ; un renfort dont le dessous est plus haut que h_p + Ø la laisse sur la prédalle, elle passe
+  dessous. `couture["appui"]` est le rang de la couche qui la porte (null : la prédalle) ; l'écran et la note la nomment
+  (« sur le renfort Y »). Avant, seul un renfort au contact EXACT de la prédalle la portait : une flèche ▲, ou « 6,5 » tapé
+  au lieu de 6,6, la faisait redescendre au travers du renfort, et d grandissait. Les flèches et les saisies la comparent
+  désormais aux autres couches (`dalle_positions.conflits`), et un croisement avec une barre inférieure serait dit
+  (`couture_croise_inferieure`, grave).
+  **Effet mesuré** : h 22, h_p 6, renfort Y 3 Ø12, M_x,inf = 31, un clic ▲ — avant : couture à 6,5 cm, d = 14,5 cm, 713 mm²,
+  91 %, conforme ; après : 8,1 cm, d = 12,5 cm, 827 mm², **105 %**, non conforme. 400 prédalles tirées au sort, un renfort
+  principal déplacé : d du joint surestimé dans 161 avant, aucune après. Renfort automatique, aucun renfort, base dans la
+  peau : rien ne change (les cas de référence non plus).
 - **Audit du 28/11/2026** (`tests/test_audit_dalle.py` ; le détail et les choix laissés au bureau :
   `docs/beton/DALLE_MOTEUR.md` § 9) :
   - **DE-12, la peau très mince** : quand la base principale SORT de la peau (son dessus e + Ø/2 au-dessus de h_p), la
     couture, qui la croise, repose SUR elle — termes « c + Ø_Y + Ø/2 » (base automatique) ou « posé + Ø_Y/2 + Ø/2 »
-    (base saisie), `joint.termes_pose` ; le plus haut des appuis (peau, base, renfort principal sur la peau) porte ;
+    (base saisie), `joint.poser` ; le plus haut des appuis (peau, base, renfort principal sur la peau) porte ;
     `couture["pose_sur"]` le nomme (« predalle », « renfort », « base ») et l'écran le dit (« sur la base principale, qui
     sort de la peau »). Mesuré : h = 20, h_p = 3, treillis 10/10/100/100, couture Ø8/100, M_x,inf = 22,5 — avant 3,4 cm
     (au travers des fils Y), axe 4,5, d = 15,5 cm, A_s,req = 483,9 mm², 96 %, conforme ; après 4,4 cm, axe 5,5, d = 14,5,
@@ -286,6 +329,10 @@ règles) ; le moteur l'appelle à la fin de `verifier`.
     `joint_recouvrement_ecarte` le dit (EN 1992-1-1 §8.7.2(3) allonge alors le recouvrement) — la longueur, elle, NE
     CHANGE PAS : la lecture de la clause et son application à un écart vertical sont à trancher par le bureau (§ 9).
     Mesuré : h = 25, h_p = 12, treillis 8/8/150/150 — 74 mm > 32 mm, l₀ = 428,9 mm (2 × 45 cm) ; peau de 6 cm : 10 mm.
+    **Toujours au bureau** (relevé de l'audit du 23/12/2026) : deux textes publiés, lus en extraits seulement — la FEBE
+    (revue BETON, 09/2024) et le cahier CSTB 2892 — ajoutent à l₀ le décalage v entre les deux barres, sans seuil. Avec v
+    avant l'arrondi, la prédalle par défaut (22 / 6, 10/10/100/100) passerait de 55 à 60 cm de chaque côté (536 + 20 =
+    556 mm) ; 8/8/150/150 : 451 mm, 50 cm ; 12/12/100/100 : 661 mm, 70 cm.
   - **DE-03, le coulé en place mince** (côté site, `api_web/dalle_positions.avertissements_positions`) : une couche
     SUPÉRIEURE dont le dessous descend dans la peau (`superieure_dans_predalle`, grave) ; la couture au niveau d'une
     couche supérieure de l'autre direction (`couture_croise_superieure`). Mesuré : h = 12, h_p = 8 — les fils X du

@@ -5,7 +5,9 @@ v1.1 (la référence de parité), et le contrôle d'une prédalle.
 Une prédalle de l'écran est une dalle de l'écran ``modules/dalle.py`` (dont elle est la « copie adaptée ») plus UNE
 donnée : l'épaisseur ``h_pre`` de la peau préfabriquée — et, depuis le lot 5 (14/11/2026), la COUTURE de chaque section
 (``section["couture"]`` : les barres posées au joint de deux prédalles, beton/predalle/joint.py ; ``None`` =
-automatique) ; depuis le lot 6, le PAS d'arrondi de leur longueur (``pas_couture`` : 1, 5 ou 10 cm ; 5 par défaut). Le contrôle de tout le reste (largeur, épaisseur, béton, nuance, sections, couches…) est celui du moteur
+automatique) ; depuis le lot 6, le PAS d'arrondi de leur longueur (``pas_couture`` : 1, 5 ou 10 cm ; 5 par défaut) ; depuis
+l'audit du 23/12/2026, les JOINTS REMPLIS (``joint_rempli`` : vrai, ou absent — faux, le défaut, ne s'écrit pas : une
+prédalle d'avant reste la même, à l'octet). Le contrôle de tout le reste (largeur, épaisseur, béton, nuance, sections, couches…) est celui du moteur
 des dalles (``beton/dalle/entree.py``), employé tel quel ; seuls les DÉFAUTS diffèrent (« Prédalle 1 », h = 22 cm au
 lieu de 20).
 
@@ -45,9 +47,9 @@ BETON_DEFAUT = ED.BETON_DEFAUT
 
 # ---- les valeurs par défaut de l'écran prédalle (_init_dalles_if_needed, _ensure_defaults_for_dalle) ----
 DEFAUTS_PREDALLE = dict(ED.DEFAUTS_DALLE, nom="Prédalle 1", h=22, h_pre=6.0, pas_couture=J.PAS_LONGUEUR)
-CLES_PREDALLE = ED.CLES_DALLE | {"h_pre", "pas_couture"}
+CLES_PREDALLE = ED.CLES_DALLE | {"h_pre", "pas_couture", "joint_rempli"}
 # les clés propres à la prédalle, retirées avant le moteur des dalles (qui les refuserait)
-CLES_PROPRES = ("h_pre", "pas_couture")
+CLES_PROPRES = ("h_pre", "pas_couture", "joint_rempli")
 
 classes_beton = ED.classes_beton
 nouvelle_couche = ED.nouvelle_couche
@@ -113,4 +115,9 @@ def normaliser(predalle: dict) -> dict:
     out["h_pre"] = hp
     pc = predalle.get("pas_couture")
     out["pas_couture"] = J.lire_pas(DEFAUTS_PREDALLE["pas_couture"] if pc is None else pc)
+    jr = predalle.get("joint_rempli")
+    if jr is not None and not isinstance(jr, bool):
+        raise ValueError(f"joint_rempli : vrai ou faux attendu (reçu {RF.repete(jr)})")
+    if jr:
+        out["joint_rempli"] = True
     return out

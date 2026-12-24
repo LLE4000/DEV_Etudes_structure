@@ -18,6 +18,11 @@ au tableau 5.2a, et ``message`` dit pourquoi — sauf quand le tableau ne couvre
 0,7, l_0,fi au-delà de 3 m) : le moteur le dit alors « non atteint », avertissement grave (audit du 28/11/2026, PBB-02).
 Une dimension se lit telle quelle (199,5 mm reste 199,5 : un seuil du tableau ne se franchit pas d'un demi-millimètre),
 un Ø ou un granulat décimal est refusé (PBB-04).
+
+Ouverte depuis la note d'une POUTRE (audit du 23/12/2026, BETO-09), la rubrique reçoit ses barres : ``couples`` = [[Ø de
+la barre, Ø de l'étrier, où], …]. Elle montre le couple qui gouverne — il change avec la durée au feu : la plus grosse
+barre à l'adhérence, la plus fine au feu — et la phrase de la bande dit où il est (« section B : Ø 12 / étrier 8 »).
+``couple`` (« 12/8 ») garde ce que le calcul a choisi : un Ø changé à la main s'en écarte, et prime.
 """
 from typing import Dict, List, Optional
 
@@ -146,14 +151,32 @@ def lire(params: Optional[Dict]) -> tuple:
     return L, moteur, onglet, vue
 
 
+def _couples(L, moteur: Dict) -> List:
+    """Les barres de la note qui a ouvert le panneau (voir l'en-tête), tant qu'aucun Ø n'est changé à la main ; vide
+    pour la page, un autre élément que la poutre, ou une saisie (``couple`` vidé : elle le reste)."""
+    couples = L.brut.get("couples")
+    if moteur["element"] != "poutre" or not isinstance(couples, list) or not couples:
+        return []
+    if L.brut.get("couple") != f"{moteur['phi']}/{moteur['phi_etrier']}":
+        L.out["couple"] = ""
+        return []
+    return couples
+
+
 def calculer(L, moteur: Dict) -> Dict:
-    """Le calcul du moteur ; une saisie que la formule (5.7) refuse (hors de son domaine) ramène le poteau au tableau
-    5.2a — c'est DIT dans le message, et l'adresse suit (methode=tableau). Quand le tableau ne couvre pas ce poteau non
-    plus (μ_fi au-delà de 0,7, l_0,fi au-delà de 3 m, sa condition d'emploi), il est lu AVEC μ_fi et l_0,fi : le moteur
-    rend « durée non atteinte par la méthode tabulée », avertissement grave dans la bande et la fiche, et l'adresse
-    garde la formule et ses valeurs (audit du 28/11/2026, PBB-02 : l_0,fi = 8 m lisait 350/53, 35 mm « atteinte », sous
-    les 47 mm que la formule demande à 6 m)."""
-    m = {k: v for k, v in moteur.items() if k != "_selection"}
+    """Le calcul du moteur (pour les barres d'une note : ``EN.enveloppe`` de leurs couples) ; une saisie que la formule
+    (5.7) refuse (hors de son domaine) ramène le poteau au tableau 5.2a — c'est DIT dans le message, et l'adresse suit
+    (methode=tableau). Quand le tableau ne couvre pas ce poteau non plus (μ_fi au-delà de 0,7, l_0,fi au-delà de 3 m, sa
+    condition d'emploi), il est lu AVEC μ_fi et l_0,fi : le moteur rend « durée non atteinte par la méthode tabulée »,
+    avertissement grave dans la bande et la fiche, et l'adresse garde la formule et ses valeurs (audit du 28/11/2026,
+    PBB-02 : l_0,fi = 8 m lisait 350/53, 35 mm « atteinte », sous les 47 mm que la formule demande à 6 m)."""
+    m = {k: v for k, v in moteur.items() if not k.startswith("_")}
+    couples = _couples(L, moteur)
+    if couples:
+        res, (phi, etrier) = EN.enveloppe(m, [c[:2] for c in couples])
+        L.out.update({"phi": phi, "phi_etrier": etrier, "couple": f"{phi}/{etrier}"})
+        moteur["_ou"] = next(c[2] for c in couples if (c[0], c[1]) == (phi, etrier))
+        return res
     try:
         return EN.calculer(m)
     except ValueError as e:
@@ -235,11 +258,14 @@ def _barre(p: Dict, moteur: Dict, res: Dict, onglet: str, vue: str) -> str:
                   _barre_feu(p, element) if p["feu"] else "", "bib-gr-feu")
     env = _groupe("Environnement", _champ_exposition(p), B._champ("classe", "Béton", B._select("classe", p["classe"], [(c, c) for c in B.CLASSES_BETON])))
     if element in EN.ELEMENTS_A_ETRIER:
-        ext = B._champ("phi_etrier", "Ø étrier", B._num("phi_etrier", p["phi_etrier"], "mm"), "l'étrier (le cadre) qui entoure les barres principales : il se retire de a")
+        ext = B._champ("phi_etrier", "Ø étrier", B._num("phi_etrier", p["phi_etrier"], "mm"),
+                       "l'étrier (le cadre) qui entoure les barres principales : l'enrobage se mesure à son nu, et il se retire de a")
     else:
         ext = B._champ("phi_ext", "Ø nappe ext.", B._num("phi_ext", p["phi_ext"], "mm"),
-                       "Ø de la nappe extérieure, s'il y en a une entre la barre et le parement (0 sinon) — une dalle ou un voile n'a pas d'étrier")
-    arm = _groupe("Armatures", B._champ("phi", "Ø barre", B._num("phi", p["phi"], "mm"), "Ø des armatures principales (c_min,b = Ø, tableau 4.2)"), ext)
+                       "Ø de la nappe extérieure, s'il y en a une entre la barre et le parement (0 sinon) : l'enrobage se mesure à son nu"
+                       + (" ; deux directions, dalle continue ou plancher-dalle : c'est le lit inférieur, a se mesure à son axe" if element == "dalle" else "")
+                       + " — une dalle ou un voile n'a pas d'étrier")
+    arm = _groupe("Armatures", B._champ("phi", "Ø barre", B._num("phi", p["phi"], "mm"), "Ø des armatures principales (adhérence : tableau 4.2)"), ext)
     hyp = (B._champ("duree", "Durée d'utilisation", B._segments("duree", p["duree"], ((50, "50 ans"), (100, "100 ans"))))
            + B._champ("classe_structurale", "Classe S", B._select("classe_structurale", p["classe_structurale"],
                                                                    [("", f"calculée · {s['calculee']}")] + [(k, k) for k in EN.CLASSES_STRUCTURALES]),
@@ -589,8 +615,9 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
     ext = res["phi_ext"]
     sym_ext = "étrier" if element in EN.ELEMENTS_A_ETRIER else "nappe ext."
     cle_dim = DIMENSIONS[element][0]
+    ou = C.esc(moteur.get("_ou") or "")                      # (la note d'une poutre) la section dont la barre gouverne
     phrase = (f"{NOMS[element]} {C.esc(cle_dim)}{NBSP}={NBSP}{C.nb(p[cle_dim], 2)}{NBSP}mm · {p['exposition']} ({EN.LIBELLES_BELGES[EN.colonne(p['exposition'])]}) · "
-              f"{p['classe']} · {p['duree']}{NBSP}ans · {s['retenue']} · Ø{NBSP}{p['phi']}" + (f" / {sym_ext} {ext}" if ext else "")
+              f"{p['classe']} · {p['duree']}{NBSP}ans · {s['retenue']} · {ou + ' : ' if ou else ''}Ø{NBSP}{p['phi']}" + (f" / {sym_ext} {ext}" if ext else "")
               + f" · Δc<sub>dev</sub>{NBSP}{p['delta_dev']}" + (f" · {C.esc(f['duree'])}" if f else "") + f" — {gouv}")
     nom = NOMS[element].lower()
     # à côté du résultat, ses données clés — les mêmes dans les deux onglets (ils partagent tout) : la case de la
@@ -614,7 +641,8 @@ def rendre(params: Optional[Dict], hote: str) -> Dict:
             "pourquoi": B._pourquoi(f"Enrobage nominal · {NOMS[element]} {p['exposition']} {p['classe']}",
                                     "EN 1992-1-1 §4.4.1 ; EN 1992-1-2 §5 (feu)", res["termes"], sources, [C.esc(a) for a in avert_tous], nd=1),
             "sources": B._sources(*sources),
-            "fiche": B._fiche(f"Enrobage {nom} {p['exposition']} {p['classe']}" + (f" {f['duree']}" if f else ""), "c_nom", res["c_nom"], "mm", p,
+            "fiche": B._fiche(f"Enrobage {nom} {p['exposition']} {p['classe']}" + (f" {f['duree']}" if f else ""), "c_nom", res["c_nom"], "mm",
+                              {k: v for k, v in p.items() if k != "couple"},
                               res["termes"], sources, extrait, avert_tous, texte=_fr(res["c_nom"]), phrase=phrase, nd=1),
             "params": p, "message": L.message()}
 

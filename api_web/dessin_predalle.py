@@ -54,6 +54,7 @@ POSES = {"predalle": "dans la prédalle", "sur_predalle": "sur la prédalle", "s
 # des barres (conventions de dessin, pas des données de calcul)
 COUTURE = "#B5470B"
 JOUR_JOINT = 20.0                                            # mm
+JOUR_REMPLI = 40.0                                           # mm : les joints déclarés remplis (la case de la rubrique 1)
 MARGE_JOINT = 200.0                                          # mm, de chaque côté, au-delà du bout des barres
 
 
@@ -295,7 +296,7 @@ def _coupe_joint(s: Dict, principale: str, h_mm: float, hp_mm: float, W: float, 
     yc = y0 + 2.4 * u
     H, HP = h_mm * k, hp_mm * k
     yp = yc + H - HP
-    jour = JOUR_JOINT / 2.0
+    jour = (JOUR_REMPLI if j["rempli"] else JOUR_JOINT) / 2.0
     enr = s["grandeurs"]["enrobage_calcul"] * 10.0
     beton = (f'<rect x="0" y="{_f(yc)}" width="{_f(X(L))}" height="{_f(H)}" fill="{BETON}"/>'
              + "".join(f'<rect x="{_f(X(a))}" y="{_f(yp)}" width="{_f(X(b_ - a))}" height="{_f(HP)}" fill="{PEAU}"/>'
