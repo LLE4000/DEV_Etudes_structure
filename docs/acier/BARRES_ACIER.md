@@ -1579,10 +1579,14 @@ ce qu'il rend (§ 9.3, 9.4).
   barre — prudent, À VÉRIFIER), inclinée de α (q·cos α en flexion, q·L·sin α dans N ; sans angle : refusée). Efforts
   imposés : les interrupteurs « dans P » (P += q·L) et « en flexion » (M += q·L²/8, V += q·L/2) ajoutent le poids propre
   au service et, × γ_G,sup, à l'ELU — compté deux fois si les efforts saisis le contiennent (À VÉRIFIER, dit dans la note).
-  La position ne sert QU'AU poids propre : une charge saisie reste perpendiculaire à la barre, quel que soit l'angle. C'est un
-  choix écrit, il ne change pas ; depuis le 24/12/2026, l'écran le dit sous « Position » dès que la barre n'est pas
-  horizontale (« L'angle ne sert qu'au poids propre. Les charges saisies restent perpendiculaires à la barre ; leur effort
-  normal se saisit dans N. »). IPE 300, 8 m, 60°, q = 10 kN/m : M_Ed = 110,3 kN·m avant comme après.
+- **Courbe imposée par axe** : celle de la méthode ELS (forcée, dite) ; l'Eurocode 3 garde son tableau 6.2.
+- **Sections critiques** : les points demandés et les racines du moment sont des sections vérifiées, rendues pour le
+  dessin (`statique["sections"]`).
+- **Une charge saisie ne suit pas l'angle** : la position ne sert QU'AU poids propre ; une charge saisie reste
+  perpendiculaire à la barre. C'est un choix écrit, il ne change pas ; depuis le 24/12/2026, l'écran le dit sous
+  « Position » dès que la barre n'est pas horizontale (« L'angle ne sert qu'au poids propre. Les charges saisies restent
+  perpendiculaires à la barre ; leur effort normal se saisit dans N. »). IPE 300, 8 m, 60°, q = 10 kN/m :
+  M_Ed = 110,3 kN·m avant comme après.
 - **Changer une portée, une travée, un débord ou le modèle** (24/12/2026, second audit ; `profil._suivre`). Les abscisses se
   mesurent depuis le bout gauche de la barre : une portée changée laissait les charges à leur abscisse, elles changeaient de
   travée sans un mot — défaut NON CONSERVATIF. La règle : tout ce que porte la barre (charges, maintiens, points vérifiés,
@@ -1606,9 +1610,6 @@ ce qu'il rend (§ 9.3, 9.4).
 
   Contrôles : `tests/test_audit2_ecran_barres.py`, `portees` — dont 400 barres dites par ce qui porte chaque charge, changées
   puis comparées à la barre écrite d'emblée.
-- **Courbe imposée par axe** : celle de la méthode ELS (forcée, dite) ; l'Eurocode 3 garde son tableau 6.2.
-- **Sections critiques** : les points demandés et les racines du moment sont des sections vérifiées, rendues pour le
-  dessin (`statique["sections"]`).
 - **C_mi,0 de la travée extraite** (continue, encastrée, bi-encastrée) : la formule générale avec la flèche et la portée de
   la travée du tronçon ; le M du tronçon (jamais plus grand que celui de la travée : du côté sûr).
 - **Appuis un par un** (`appuis.detail`) : la torsion (fourche ou encastrée) entre dans M_cr ; s_s, c et le contact, dans
