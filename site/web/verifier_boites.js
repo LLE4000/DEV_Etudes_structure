@@ -4,6 +4,7 @@
 //
 //   node site/web/verifier_site.js http://127.0.0.1:8770 <captures> boites:dalle
 //   BOITES=tout …                 chaque cas de référence du module, à chaque format
+//   BOITES=noms …                 seulement l'état « nom d'un seul mot » (NOM_DUR)
 //   BOITES_FORMATS=1440,390 …     ces largeurs seulement
 //   BOITES_RELEVE=<dossier> …     écrit <dossier>/boites_<clé>.json : chaque faute, et le compte de ce qui a été lu
 //   BOITES_PHOTOS=<dossier> …     une capture de chaque écran lu de la note neuve (à regarder)
@@ -11,7 +12,8 @@
 // IL LIT L'ÉCRAN PAR LUI-MÊME (Range.getClientRects, scrollWidth, getComputedStyle, checkVisibility) : jamais ce que
 // js/commun.js dit avoir fait — il tourne tel quel sur un site qui n'a pas ces règles (l'avant de la mesure).
 //
-// Ce qu'il visite : la note neuve (nom et chantier LONGS) et des cas de référence (tests/reference_refonte) ; chaque onglet
+// Ce qu'il visite : la note neuve, des cas de référence (tests/reference_refonte ; nom et chantier LONGS), et le plus riche
+// d'entre eux avec, dans chaque champ de nom, un nom d'UN SEUL MOT (aucune espace où passer à la ligne) ; chaque onglet
 // au téléphone, chaque rubrique des données et ses pièces, chaque vue, le résultat replié et déplié, chaque fenêtre de
 // calcul, chaque sélecteur, chaque menu, les bulles d'aide, les plus longs messages ; l'accueil, les projets, l'équipe, les
 // paramètres ; chaque rubrique de chaque bibliothèque, ses vues, ses menus, « Pourquoi ? ».
@@ -57,6 +59,7 @@ const SORTES = {
 const NOMS_TAPES = '.et-elt-nom, .ni .t > .nom, .age-fichier > span, .sf-grue-b, .sol-carte .sh2 .nm';
 // ce que le parcours tape (longs : c'est là qu'une mise en page cède)
 const CHANTIER = 'Résidence Les Tilleuls, bâtiment B — phase 2 (logements)', DOSSIER = 'Étude de la dalle de transfert';
+const NOM_DUR = 'POUTRE_B12_NIVEAU_PLUS_1_ZONE_NORD_PHASE_2';
 
 // ================================================================ dans la page : la mesure, puis l'exploration d'un écran
 const outilsDePage = (NOMS_TAPES) => {
@@ -535,6 +538,22 @@ const outilsDePage = (NOMS_TAPES) => {
     } else await lireEcran('');
     return V.R;
   }
+  // un nom d'un seul mot, écrit dans chaque champ de nom de l'écran comme l'utilisateur l'écrit (le moteur le redit partout où il le dit)
+  async function nommer(nom) {
+    const faits = new Set();
+    for (let i = 0; i < 14; i++) {
+      const e = $$('input[data-sorte="texte"], textarea[data-sorte="texte"]').find((x) => /(^|\/)nom$/.test(x.dataset.chemin || '') && !x.disabled && !faits.has(x.dataset.chemin));
+      if (!e) break;
+      faits.add(e.dataset.chemin);
+      e.focus();
+      e.value = nom;
+      for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true }));
+      e.blur();
+      await jusqua(() => document.querySelector('.calcule.on'), 500);
+      await calme();
+    }
+    return faits.size;
+  }
   // les plus longs messages que le moteur sait rendre, dits par la page elle-même
   async function messages(o, textes) {
     const V = visite(o);
@@ -579,7 +598,7 @@ const outilsDePage = (NOMS_TAPES) => {
     for (const b of $$('.mfam button, main .ptabs .navitem').filter(voit)) { if (!b.isConnected) continue; b.click(); await calme(); await replis(document.querySelector('main') || document.body); await lire(`${p} · ${dit(b)}`, document.body); }
     return V.R;
   }
-  window.__boites = { mesurer, module_, messages, bibliotheque, bureau };
+  window.__boites = { mesurer, module_, nommer, messages, bibliotheque, bureau };
 };
 
 // ================================================================ hors de la page : les états d'un module, le jeu
@@ -628,7 +647,7 @@ const PAGES = [['accueil', ''], ['accueil', '', true], ['projets', 'projets'], [
 
 // { navigateur, BASE, verif, cle (« poutre », « pages », « biblio_acier ») ou null (tout), pretEcran, echecEcran, montage, semerBasePrix }
 async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, montage, semerBasePrix }) {
-  const TOUT = process.env.BOITES === 'tout', PHOTOS = process.env.BOITES_PHOTOS;
+  const TOUT = process.env.BOITES === 'tout', NOMS = process.env.BOITES === 'noms', PHOTOS = process.env.BOITES_PHOTOS;
   const voulus = (process.env.BOITES_FORMATS || '').split(',').filter(Boolean);
   const formats = FORMATS.filter((f) => !voulus.length || voulus.includes(f.nom));
   const releve = {};
@@ -692,13 +711,17 @@ async function jouer({ navigateur, BASE, verif, cle, pretEcran, echecEcran, mont
           verser(k.slice(7), await pg.evaluate((o) => window.__boites.bibliotheque(o), { ...o, tapes: [] }));
         } else {
           const E = etats(k, TOUT), page = MODULES[k].page, nom = `${MODULES[k].nom} · bâtiment B, niveau +1`;
-          const suite = [null, ...(F.cas || TOUT ? E.cas : [])];
+          // (le nom d'un seul mot : à la plus petite largeur de chaque mise en page, le PC et le téléphone)
+          const dur = NOMS || F.nom === '1280' || F.nom === '390' ? [{ ...(E.cas[0] || { nom: 'note neuve' }), dur: true }] : [];
+          const suite = [...(NOMS ? [] : [null, ...(F.cas || TOUT ? E.cas : [])]), ...dur];
           for (const c of suite) {
-            if (c) await pg.evaluate(({ k, nom, chantier, dossier, etat }) => { const t = Date.now(); localStorage.setItem('stab.notes.v1', JSON.stringify({ boites: { id: 'boites', module: k, nom, chantier, dossier, indice: 'A', cree: t, modifie: t, etat, resume: null, vignette: '' } })); }, { k, nom, chantier: CHANTIER, dossier: DOSSIER, etat: c.photo.etat });
+            if (c && c.photo) await pg.evaluate(({ k, nom, chantier, dossier, etat }) => { const t = Date.now(); localStorage.setItem('stab.notes.v1', JSON.stringify({ boites: { id: 'boites', module: k, nom, chantier, dossier, indice: 'A', cree: t, modifie: t, etat, resume: null, vignette: '' } })); }, { k, nom, chantier: CHANTIER, dossier: DOSSIER, etat: c.photo.etat });
             // (la note neuve s'ouvre comme depuis sa carte : ni nom ni projet — « Sans projet », le nom du module ; les cas portent
             //  les noms longs. Le paramètre inconnu ne sert qu'à changer d'adresse d'un format à l'autre)
-            await aller(`${BASE}/${page}?${c ? 'note=boites' : `boites=${F.nom}`}`);
-            verser(c ? c.nom : 'note neuve', await pg.evaluate((o) => window.__boites.module_(o), { ...o, photo: o.photo && !c, tapes: [...o.tapes, nom] }));
+            await aller(`${BASE}/${page}?${c && c.photo ? 'note=boites' : `boites=${F.nom}`}`);
+            if (c && c.dur) await pg.evaluate((n) => window.__boites.nommer(n), NOM_DUR);
+            verser(c ? `${c.nom}${c.dur ? " (nom d'un seul mot)" : ''}` : 'note neuve', await pg.evaluate((o) => window.__boites.module_(o),
+              { ...o, photo: o.photo && (!c || (NOMS && c.dur)), tapes: [...o.tapes, nom, ...(c && c.dur ? [NOM_DUR] : [])] }));
           }
           if (E.messages.length) verser('messages', await pg.evaluate(([o, t]) => window.__boites.messages(o, t), [{ ...o, photo: false }, E.messages]));
           await pg.evaluate(() => localStorage.removeItem('stab.notes.v1'));
