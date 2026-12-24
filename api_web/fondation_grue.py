@@ -1137,7 +1137,7 @@ def _fenetre_ecarts(r: Dict, nom: str, hyps: List[str]) -> str:
 
 
 def _liste(titre: str, items) -> str:
-    return (f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{C.esc(x)}</li>" for x in items)}</ul></div>'
+    return (f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{_ecart_html(x)}</li>" for x in items)}</ul></div>'
             if items else "")
 
 
@@ -1151,12 +1151,9 @@ def _fenetre_export(r: Dict, nom: str, hyps: List[str]) -> str:
     mots = {MO.OK: ("p", "OK"), MO.WARN: ("v", "LIMITE"), MO.NOK: ("r", "PAS OK"), MO.INFO: ("c", "prescription")}
     lignes = [{"nom": C.esc(li["element"]), "sous": "", "formule": C.esc(li["poste"]), "valeur": C.esc(li["valeur"]), "limite": C.esc(li["cellules"] or "—"),
                "niveau": mots[li["etat"]][0], "etat_txt": mots[li["etat"]][1]} for li in ctl["lignes"]]
-
-    def liste(titre, items):
-        return f'<div class="ck-g"><div class="ck-t">{C.esc(titre)}</div><ul class="fg-li">{"".join(f"<li>{C.esc(x)}</li>" for x in items)}</ul></div>' if items else ""
-    detail = (liste("Ce qui bloque l'export", ctl["bloquants"]) + liste("À regarder avant d'envoyer", ctl["a_regarder"])
-              + liste("Ce que le calcul ne fixe pas (à compléter par le dessinateur)", ctl["manques"])
-              + liste("Ce que RBAR ne reprend pas d'un fichier", X.LIMITES_RBAR) + liste("Écarts relevés dans le classeur", ctl["ecarts"]))
+    detail = (_liste("Ce qui bloque l'export", ctl["bloquants"]) + _liste("À regarder avant d'envoyer", ctl["a_regarder"])
+              + _liste("Ce que le calcul ne fixe pas (à compléter par le dessinateur)", ctl["manques"])
+              + _liste("Ce que RBAR ne reprend pas d'un fichier", X.LIMITES_RBAR) + _liste("Écarts relevés dans le classeur", ctl["ecarts"]))
     etat = "prêt à partir" if ctl["pret"] else "bloqué"
     pied = ('<div class="ck-autres fg-pied">Les valeurs exportées sont celles du calcul : l\'export ne recalcule rien. Le fichier RBAR porte les modèles '
             'de poutre (palette › modèles › « Importer JSON… »), les types de pieux et de massifs, l\'implantation en mm et le tableau des armatures.</div>')
