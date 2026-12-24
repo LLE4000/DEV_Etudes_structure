@@ -14,7 +14,12 @@ DEFAUT = PA.valeur("gamma_M1")
 AIDE = PA.PARAMETRES["gamma_M1"]["source"] + " : " + ES.saisie(DEFAUT, 2) + "."
 
 
+def mention(cle: str, valeur) -> str:
+    """« (ANB) » derrière un coefficient (``cle`` : « gamma_M0 », « gamma_M1 »), dans les hypothèses d'une note : le nom de l'annexe
+    ne suit que SA valeur. Une autre — saisie, ou gardée par une note d'avant — s'écrit seule."""
+    return " (ANB)" if N(valeur) == PA.valeur(cle) else ""
+
+
 def texte(g_M1) -> str:
-    """« γM1 = 1,00 (ANB) », dans les hypothèses d'une note : le nom de l'annexe ne suit que SA valeur. Une autre valeur —
-    saisie, ou gardée par une note d'avant — s'écrit seule."""
-    return "γM1 = " + ES.saisie(N(g_M1), 2) + (" (ANB)" if N(g_M1) == DEFAUT else "")
+    """« γM1 = 1,00 (ANB) » (``mention``)."""
+    return "γM1 = " + ES.saisie(N(g_M1), 2) + mention("gamma_M1", g_M1)

@@ -393,7 +393,9 @@ sur poteau et au joint par éclisses, de mémoire et « à confirmer ».
 
 **La règle** : NBN EN 1993-1-1 ANB:2018, 6.1(1)B (bâtiments), γM1 = 1,00. La valeur lue sur le texte l'emporte. Les trois
 assemblages la lisent dans la table des barres (`acier/assemblages/gamma_m1.py` : le défaut, l'aide du champ, le texte de la
-note). Une note enregistrée garde la valeur qu'elle porte ; la note n'écrit « (ANB) » que derrière la valeur de l'annexe.
+note). Une note enregistrée garde la valeur qu'elle porte ; la note n'écrit « (ANB) » que derrière la valeur de l'annexe — de même
+pour γM0 (doubles cornières, platines d'about, pied de poteau) et pour les deux coefficients du Flambement, où le nom de l'annexe
+suivait n'importe quelle valeur saisie (« γM0 1,05 (ANB) »).
 
 | Où | Avant | Après | Effet mesuré |
 |---|---|---|---|
@@ -404,4 +406,4 @@ note). Une note enregistrée garde la valeur qu'elle porte ; la note n'écrit «
 La résistance retirée à tort était du côté sûr (10 %).
 
 Test : `tests/test_gamma_m1_une_valeur.py` (tous les défauts du site égaux à la table, les trois assemblages qui la lisent, les
-deux exemples refaits à la main, la note enregistrée).
+deux exemples refaits à la main, la note enregistrée, le nom de l'annexe derrière une valeur saisie).

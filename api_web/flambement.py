@@ -358,7 +358,7 @@ def formulaire(etat: Dict, r: Optional[Dict] = None) -> str:
     return (C.section(1, "Barre", f"{C.esc(_nom(b['profil']))} · {b['nuance']}", s1, True, "br")
             + C.section(2, "Effort et longueur", f"N<sub>Ed</sub> {_nEd(b['N'])} kN · L {_L(b['L'])} m", s2, False, "ef")
             + secs_axes
-            + C.section(5, "Hypothèses", f"γ<sub>M0</sub> {_g(b['gamma_M0'])} · γ<sub>M1</sub> {_g(b['gamma_M1'])} · ANB", s5, False, "me", secondaire=True))
+            + C.section(5, "Hypothèses", f"γ<sub>M0</sub> {_g(b['gamma_M0'])} · γ<sub>M1</sub> {_g(b['gamma_M1'])}{' · ANB' if _anb(b) else ''}", s5, False, "me", secondaire=True))
 
 
 def _dims(b: Dict) -> str:
@@ -556,6 +556,11 @@ def _tableau(r: Dict) -> List[Dict]:
     return out
 
 
+def _anb(b: Dict) -> bool:
+    """Les deux coefficients sont ceux de l'annexe belge : son nom ne suit que SES valeurs, pas une valeur saisie."""
+    return (b["gamma_M0"], b["gamma_M1"]) == (NO.GAMMA_M0, NO.GAMMA_M1)
+
+
 def _hypotheses(r: Dict) -> List[str]:
     sec = r["section"]
     cl = "classe 1 à 3" if sec["fabrication"] == "L" and sec["classe"] < 4 else f"classe {sec['classe']}"
@@ -563,7 +568,7 @@ def _hypotheses(r: Dict) -> List[str]:
     return [f"Acier <b>{r['nuance']}</b> · f<sub>y</sub> = {C.fr(sec['fy'], 0)} N/mm² · E = 210 000 N/mm²",
             f"<b>{C.esc(_nom(r['profil']))}</b> · {aire} · {cl}",
             f"N<sub>Ed</sub> = <b>{_nEd(r['N'])} kN</b> · L = {_L(r['L'])} m",
-            f"γ<sub>M0</sub> = {_g(r['gamma_M0'])} · γ<sub>M1</sub> = {_g(r['gamma_M1'])} (ANB)"]
+            f"γ<sub>M0</sub> = {_g(r['gamma_M0'])} · γ<sub>M1</sub> = {_g(r['gamma_M1'])}{' (ANB)' if _anb(r) else ''}"]
 
 
 def _fiche(p: Dict, r: Dict) -> List[tuple]:

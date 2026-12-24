@@ -133,6 +133,28 @@ for cle, note in (("plat_ame", NPA), ("plat_ame_poteau", NPP), ("eclisses", NEC)
     chk(f"{cle} · la note écrit « γM1 = 1,00 (ANB) » ; une valeur de 1,10 s'écrit « γM1 = 1,10 », sans le nom de l'annexe",
         "γM1 = 1,00 (ANB)" in neuve and "γM1 = 1,10 " in vieille and "1,10 (ANB)" not in vieille, (neuve[-120:], vieille[-120:]))
 
+# (relecture du 24/12/2026) le même nom suivait un γM0 saisi, dans les autres notes, et les deux coefficients du flambement
+for cle, chemin in (("doubles_cornieres_poteau", "poutre_poteau.doubles_cornieres_poteau"), ("platine_about", "poutre_poutre.platine_about"),
+                    ("platine_about_poteau", "poutre_poteau.platine_about_poteau"), ("platine_beton", "pied_poteau.platine_beton.manuel")):
+    note = importlib.import_module(f"acier.assemblages.{chemin}.note")
+    dites = []
+    for x in ({}, {"g_M0": 1.05}):
+        R_ = A.moteur(A.CONFIGS[cle], assemblage(cle, x)["values"])
+        dites.append(" ".join(note.lignes_hypotheses(R_)))
+    chk(f"{cle} · « γM0 1,00 (ANB) » ; un γM0 saisi à 1,05 s'écrit « γM0 1,05 », sans le nom de l'annexe (avant : « 1,05 (ANB) »)",
+        "γM0 1,00 (ANB)" in dites[0] and "γM0 1,05 · " in dites[1] and "1,05 (ANB)" not in dites[1], [d[-140:] for d in dites])
+from api_web import flambement as FL  # noqa: E402
+rendus = []
+for saisies in ((), (("gamma_M1", "1,1"),), (("gamma_M0", "1,05"),)):
+    e = FL.nouvel_etat()
+    for k, v in saisies:
+        assert FL.modifier(e, [k], v) is None
+    o = FL.resultat(FL.normaliser(e))
+    rendus.append(re.sub(r"<[^>]+>", "", o["donnees"] + str(o["volets"])))
+chk("flambement · « γM1 = 1,0 (ANB) » dans l'en-tête du calcul et « ANB » au résumé des hypothèses ; avec un γM1 à 1,1 ou un γM0 à 1,05, ni l'un ni l'autre",
+    "γM1 = 1,0 (ANB)" in rendus[0] and "γM1 1,0 · ANB" in rendus[0] and "γM1 = 1,1" in rendus[1]
+    and not any("(ANB)" in t or "· ANB" in t for t in rendus[1:]), [t[t.find("γM0"):][:80] for t in rendus])
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("   -", nom, "|", str(info)[:400])
