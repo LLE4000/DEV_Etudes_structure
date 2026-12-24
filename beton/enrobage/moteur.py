@@ -171,7 +171,7 @@ REGLES = {
     "c_feu_min_sans_etrier": "Convention, sans étrier (une dalle, un voile n'en ont pas) : "
                              "c_feu,min = a − Ø/2, borné à 0",
     "c_nom_feu": "Convention : c_nom,feu = c_feu,min + Δc_dev",
-    "c_nom": "c_nom = max(c_nom,dur ; c_nom,feu) : le plus grand des deux",
+    "c_nom": "c_nom = max(c_nom,dur ; c_nom,feu)",
 }
 
 
