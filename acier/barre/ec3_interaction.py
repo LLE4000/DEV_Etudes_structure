@@ -43,6 +43,11 @@ moments d'extrémité 0,79 + 0,21·ψ + 0,36·(ψ − 0,33)·N_Ed/N_cr,i ; deux 
 Une barre sans déversement possible (tube, semelle comprimée tenue) : λ̄_0 = 0, donc étape 2.a. Sans effort normal
 (flexion déviée seule) : les mêmes expressions, N_Ed = 0. Une barre TENDUE et fléchie autour de ses deux axes est
 vérifiée comme si elle n'était pas tendue (du côté sûr).
+
+UN TUBE ROND (``_tube_rond`` ; 24/12/2026) : la résultante √(M_y,Ed² + M_z,Ed²) vaut pour la SECTION (ec3_section.py) ; dans
+(6.61) et (6.62), chaque moment va avec le N_cr, le χ et le C_mi,0 de SON axe — ses longueurs de flambement et ses
+diagrammes ont des axes, eux. Sous deux moments, le plus petit de deux taux, tous deux sûrs : les moments séparés (le
+texte), ou la résultante tout entière dans le plan de plus petit N_cr, avec le plus grand C_mi,0 des deux diagrammes.
 """
 import math
 from typing import Dict, List, Optional
@@ -70,18 +75,20 @@ W_MAX = 1.5                      # w_y, w_z ≤ 1,5
 
 
 def cm0(J: Journal, axe: str, fl: Dict, N: float, Ncr: Optional[float], E: float, inertie: float, M: float) -> float:
-    """C_mi,0 (tableau D.1 ANB) de l'axe ``axe`` pour le diagramme ``fl`` ; nommé dans le journal. Pas de borne inférieure."""
+    """C_mi,0 (tableau D.1 ANB) de l'axe ``axe`` pour le diagramme ``fl`` ; nommé dans le journal. Pas de borne inférieure.
+    ``fl["axe"]`` : l'axe dont vient ce diagramme, quand ce n'est pas ``axe`` (``_tube_rond``) — le ψ écrit est le sien."""
     r = N / Ncr if Ncr else 0.0
     diag = fl["diagramme"]
+    psi_ = f"ψ_{fl.get('axe', axe)}"
     termes_N = [_t("N_Ed", N / 1e3, "kN"), _t(f"N_cr,{axe}", (Ncr or 0.0) / 1e3, "kN")]
     if not Ncr or N == 0:
         c, gabarit, termes = 1.0, None, []
         if diag == DV.LINEAIRE:
             c = 0.79 + 0.21 * fl["psi"]
-            gabarit, termes = "e_Cm0_lineaire_sans_N", [_t(f"ψ_{axe}", fl["psi"])]
+            gabarit, termes = "e_Cm0_lineaire_sans_N", [_t(psi_, fl["psi"])]
     elif diag == DV.LINEAIRE:
         c = 0.79 + 0.21 * fl["psi"] + 0.36 * (fl["psi"] - 0.33) * r
-        gabarit, termes = "e_Cm0_lineaire", [_t(f"ψ_{axe}", fl["psi"])] + termes_N
+        gabarit, termes = "e_Cm0_lineaire", [_t(psi_, fl["psi"])] + termes_N
     elif diag == DV.REPARTI:
         c = 1.0 + 0.03 * r
         gabarit, termes = "e_Cm0_reparti", termes_N
@@ -95,7 +102,7 @@ def cm0(J: Journal, axe: str, fl: Dict, N: float, Ncr: Optional[float], E: float
                   _t(f"M_{axe},Ed", M / 1e6, "kN·m")] + termes_N
     else:                                         # moment constant (ψ = 1) — et tout diagramme non décrit, du côté sûr
         c = 0.79 + 0.21 + 0.36 * (1.0 - 0.33) * r
-        gabarit, termes = "e_Cm0_lineaire", [_t(f"ψ_{axe}", 1.0)] + termes_N
+        gabarit, termes = "e_Cm0_lineaire", [_t(psi_, 1.0)] + termes_N
     if gabarit:
         J.f(f"Cm0_{axe}", f"C_m{axe},0", termes, c, "", gabarit)
     return c
@@ -103,11 +110,59 @@ def cm0(J: Journal, axe: str, fl: Dict, N: float, Ncr: Optional[float], E: float
 
 def ajouter(J: Journal, d: Dict) -> None:
     """Les vérifications E-661 et E-662, quand la barre est comprimée ET fléchie, ou fléchie autour de ses deux axes."""
-    G, s = J.G, d["section"]
-    if not G.get("couvert"):
+    if not J.G.get("couvert"):
         return
+    if d["section"]["forme"] == "tube_rond":
+        _tube_rond(J, d)
+    else:
+        _expressions(J, d, J.G["My_calcul"], J.G["Mz_calcul"])
+
+
+MOT_TUBE_ROND = "Tube rond : résultante M_Ed dans le plan de plus petit N_cr, avec le plus grand C_m,0."
+
+
+def _tube_rond(J: Journal, d: Dict) -> None:
+    """(6.61) et (6.62) d'un TUBE ROND comprimé et fléchi (24/12/2026 ; § 6.3.3, annexe D ANB : N_cr, χ et C_mi,0 sont ceux
+    de l'axe que fléchit le moment). Avant, la résultante des deux moments passait pour un M_y : un moment M_z seul était
+    vérifié avec le N_cr et le diagramme de l'axe y (CHS 168,3×6,3 S235, N 150 kN, M_z 15 kN·m, L_y 3 m, L_z 8 m : 79,7 %
+    au lieu de 118,4 %, le taux de la même barre tournée de 90°). Un seul moment : il reste sur son axe, le texte. Deux :
+    le plus petit des deux taux, tous deux sûrs (mesuré sur 20 000 états : jamais sous le taux d'un seul des moments) —
+    - les deux moments séparés, chacun avec le N_cr, le χ et le C_mi,0 de son axe (le texte) ;
+    - leur résultante tout entière dans le plan de plus petit N_cr, avec le plus grand C_mi,0 des deux diagrammes : la
+      bonne lecture quand les longueurs et les diagrammes sont égaux (le tube n'a alors plus d'axe : (6.61) l'additionnerait).
+    Sans compression, un tube rond ne flambe ni ne déverse : la section seule, sa résultante (ec3_section.py)."""
+    G, s = J.G, d["section"]
+    My, Mz, N = G["MyEd"], G["MzEd"], d["NEd"]             # (les valeurs absolues d'avant la résultante de la section)
+    if not N > 0:
+        return
+    if not (My > 0 and Mz > 0):
+        _expressions(J, d, My, Mz)
+        return
+    M, Ncr = math.hypot(My, Mz), {k: G["flambement"][k]["N_cr"] for k in ("y", "z")}
+    a = "z" if (Ncr["z"] or math.inf) < (Ncr["y"] or math.inf) else "y"          # le plan de plus petit N_cr
+    essais = separes, resultante, muet = [Journal(J.methode, J.norme) for _ in range(3)]
+    c = {k: cm0(muet, a, d["flexion"][k], N, Ncr[a], d["parametres"]["E"], s["Iy"], M) for k in ("y", "z")}
+    b = a if c[a] == max(c.values()) else "y" if a == "z" else "z"               # le diagramme de plus grand C_mi,0
+    for X in essais:
+        X.G = dict(G)
+    _expressions(separes, d, My, Mz)
+    _expressions(resultante, dict(d, flexion=dict(d["flexion"], **{a: dict(d["flexion"][b], axe=b)})), *((M, 0.0) if a == "y" else (0.0, M)),
+                 MOT_TUBE_ROND if Ncr["y"] != Ncr["z"] or c["y"] != c["z"] else "")
+    # (N_Ed ≥ N_cr : les deux refusent sans taux, le premier suffit)
+    X = min((separes, resultante), key=lambda x: max(v["taux"] if v["taux"] is not None else math.inf for v in x.verifs))
+    J.calcul += X.calcul
+    J.verifs += X.verifs
+    J.alertes += X.alertes
+    J.hyp += X.hyp
+    G.update(X.G)
+
+
+def _expressions(J: Journal, d: Dict, My: float, Mz: float, resultante: Optional[str] = None) -> None:
+    """(6.61) et (6.62) sous N_Ed, M_y,Ed = ``My`` et M_z,Ed = ``Mz`` (N·mm, ≥ 0). ``resultante`` (un texte, vide ou non) : le
+    seul moment donné est la résultante M_Ed d'un tube rond (``_tube_rond``) ; elle s'écrit sous son nom, avec ce mot."""
+    G, s = J.G, d["section"]
     N = max(d["NEd"], 0.0)                       # une traction n'est pas comptée : la barre est prise sans effort normal (du côté sûr)
-    My, Mz = G["My_calcul"], G["Mz_calcul"]
+    m_y, m_z = ("M_y,Ed", "M_z,Ed") if resultante is None else ("M_Ed", "M_Ed")          # le nom du moment dans (6.61), (6.62)
     if not ((N > 0 and (My > 0 or Mz > 0)) or (My > 0 and Mz > 0)):
         return
     if PR.monosymetrique(s):
@@ -152,7 +207,7 @@ def ajouter(J: Journal, d: Dict) -> None:
             J.verif(id_, f"{titre} {eq}", REF, "N_Ed < N_cr", None, None, "", [], statut=NOK, messages=[mot])
         return
     A = G.setdefault("annexe_A", {})
-    cles: List[str] = []
+    cles: List[str] = [] if resultante is None else ["M_res"]        # (« M_Ed = √(M_y,Ed² + M_z,Ed²) » : le bloc de la section)
     NRk = A_N * fy
     MyRk = Wy * fy if My > 0 else None
     MzRk = Wz * fy if Mz > 0 else None
@@ -338,20 +393,20 @@ def ajouter(J: Journal, d: Dict) -> None:
             parts.append("N")
         if My > 0:
             taux += ky * My / (chiLT * MyRk / gM1)
-            termes += [_t(f"k_{a}y", ky), _t("M_y,Ed", My / 1e6, "kN·m")] + ([_t(nom_chi, chiLT)] if susceptible else []) \
+            termes += [_t(f"k_{a}y", ky), _t(m_y, My / 1e6, "kN·m")] + ([_t(nom_chi, chiLT)] if susceptible else []) \
                 + [_t("M_y,Rk", MyRk / 1e6, "kN·m")]
             parts.append("My")
         if Mz > 0:
             taux += kz * Mz / (MzRk / gM1)
-            termes += [_t(f"k_{a}z", kz), _t("M_z,Ed", Mz / 1e6, "kN·m"), _t("M_z,Rk", MzRk / 1e6, "kN·m")]
+            termes += [_t(f"k_{a}z", kz), _t(m_z, Mz / 1e6, "kN·m"), _t("M_z,Rk", MzRk / 1e6, "kN·m")]
             parts.append("Mz")
         termes.append(_t("γ_M1", gM1))
         gab = (gab_LT if "My" in parts else "e_66_") + "_".join(parts)
         cle = J.f(f"eq_{eq.replace('.', '')}", "η", termes, taux, "", gab)
         nom_My = f"{nom_chi}·M_y,Rk" if susceptible else "M_y,Rk"
-        critere = " + ".join(x for x, p in ((f"N_Ed/(χ_{a}·N_Rk/γ_M1)", "N"), (f"k_{a}y·M_y,Ed/({nom_My}/γ_M1)", "My"),
-                                            (f"k_{a}z·M_z,Ed/(M_z,Rk/γ_M1)", "Mz")) if p in parts) + " ≤ 1"
-        J.verif(id_, f"{titre} ({eq})", REF, critere, taux, 1.0, "", cles + [cle], taux=taux)
+        critere = " + ".join(x for x, p in ((f"N_Ed/(χ_{a}·N_Rk/γ_M1)", "N"), (f"k_{a}y·{m_y}/({nom_My}/γ_M1)", "My"),
+                                            (f"k_{a}z·{m_z}/(M_z,Rk/γ_M1)", "Mz")) if p in parts) + " ≤ 1"
+        J.verif(id_, f"{titre} ({eq})", REF, critere, taux, 1.0, "", cles + [cle], taux=taux, messages=[resultante] if resultante else ())
     pourquoi = ("I_t ≥ I_y" if rigide else (f"λ̄_0 = {_fr(lb0, 3)} > {_fr(lim, 3)}" if susceptible else
                 (f"λ̄_0 = {_fr(lb0, 3)} ≤ {_fr(lim, 3)}" if My > 0 else "pas de M_y")))
     J.hyp.append(f"§ 6.3.3 : méthode 1, annexe D ANB (6.3.3(5)) ; étape {etape}, "

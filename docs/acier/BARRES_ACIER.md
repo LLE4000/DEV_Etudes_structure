@@ -319,7 +319,8 @@ d'avant était plus sévère : CHS 168,3x6,3, N = 200 kN, M = 14,1 kN·m : 62,9 
 A − h_w·t_w), comme les U (brief v12 § 19.2 ; IPN 200 : 20,13 cm² au lieu de 20,34). PRS : § 5.10.
 
 **Ce que le moteur a tranché** (`acier/barre/ec3_section.py`, lot 2) :
-- tube rond : la RÉSULTANTE des deux moments et celle des deux efforts tranchants (il n'a pas d'axe) ; M_Ed ≤ M_N,Rd ;
+- tube rond : la RÉSULTANTE des deux moments et celle des deux efforts tranchants (sa SECTION n'a pas d'axe) ; M_Ed ≤
+  M_N,Rd ; la stabilité, elle, a des axes : § 5.7, « Tube rond » ;
 - contrôle élastique (6.1) — § 6.2.1(5), POUR INFORMATION (lot B, test 28 du § 11.5) : aux fibres extrêmes et aux
   jonctions âme-semelles d'un I, σ_x = N/A + M_y·z/I_y + M_z·y/I_z et τ = V_z·S/(I_y·t_w) au même point, σ_z = 0 ; il
   n'entre dans aucun verdict (grandeur « controle_elastique ») ; au-delà de 1, ses formules et un message court. V_y n'y
@@ -518,6 +519,13 @@ comme un tout ; pages 21 à 28 relues) :
   (`ec3_interaction.departage`, la règle de `f_ecart`, six décimales de plus au plus ; lot DH, étape 4, T6) : 1,00031
   s'écrit « 1,0003 », jamais « 1,000 » à côté de sa limite ;
 - **classes 3 et 4** : w = 1, C_yy = C_zz = 1, C_yz = C_zy = 0,6 — les k_ij sont ceux de l'annexe A sans ses facteurs.
+
+**Tube rond** (24/12/2026, `ec3_interaction._tube_rond`) : dans (6.61) et (6.62), chaque moment va avec le N_cr, le χ et
+le C_mi,0 de SON axe. La section n'a pas d'axe, mais les longueurs de flambement et les diagrammes en ont. Un seul
+moment : le texte. Deux moments : le plus petit de deux taux, tous deux sûrs (20 000 états refaits à part : jamais sous
+le taux d'un seul des deux moments) — les moments séparés (le texte), ou la résultante M_Ed tout entière dans le plan de
+plus petit N_cr, avec le plus grand C_mi,0 des deux diagrammes. À longueurs et diagrammes égaux, c'est la résultante,
+comme avant : séparés, les moments s'ajouteraient (+ 2 à + 27 %). La même barre tournée de 90° donne le même taux.
 
 **Le benchmark 21 de l'aide de SCIA Engineer** (ECCS N°119, exemple 5 : IPE 500 S235, 3,75 m, N_Ed = 500 kN, flexion
 déviée). Sa page n'est pas joignable d'ici ; la recherche en a rendu les données et une partie des résultats. Sont
@@ -1843,3 +1851,14 @@ garder φ_ed en traction quand la section est entièrement tendue (σ_N ≥ σ_M
   taux (les quatre notes des réserves R9) — la bande EST un taux. Sans les taux, l'état se dit et se colore
   « Conforme » (`note_profil_page.niveau(rv, sans)`, au bandeau et au récapitulatif) ; avec les taux, « CONFORME,
   ATTENTION », le mot de l'écran. Témoin : `tests/test_note_profil.py`.
+
+## 13. Second audit (24/12/2026)
+
+*Un second audit indépendant, recalculé depuis la norme, puis contre-vérifié constat par constat. Les corrections sont
+gardées par `tests/test_audit2_barres.py` : une fonction par constat, le calcul à la main dans sa docstring, et les
+relations qui valent pour toute barre — la tourner de 90°, taper la valeur « auto », couper une charge en deux ou par
+travée, la déplacer d'un millimètre : le verdict ne change pas.*
+
+| Constat | Ce qui était faux | Ce qui est fait | Effet mesuré (avant → après) |
+|---|---|---|---|
+| BARR-01 — **non conservatif, critique** | Tube rond en efforts imposés : la résultante des deux moments passait pour un M_y dans (6.61) et (6.62) ; un moment M_z était vérifié avec le N_cr, le χ et le C_m de l'autre axe | § 5.7, « Tube rond » | CHS 168,3×6,3 S235, N 150 kN, M_z 15 kN·m, L_y 3 m, L_z 8 m : « ok » 79,7 % → « nok » 118,4 %, le taux de la même barre saisie en M_y. 300 tubes tournés de 90° : 278 changeaient de taux, 43 de verdict → aucun |
