@@ -311,6 +311,12 @@ k_c,90 d'un feuillu à 1,5, γ_M d'un feuillu à 1,25, une essence d'un autre ty
 - **« k_mod » s'écrit avec tout son indice** (étape 5) : la colonne des combinaisons et les phrases « Gouvernée par… » de la
   note l'imprimaient « kₘod » (un indice de plusieurs lettres veut ses accolades, « $k_{mod}$ »). Contrôle :
   `tests/test_point_decimal_notes.py` lit les sources de toutes les notes.
+- **Une longueur tapée se relit telle quelle dans les phrases** (étape 5, trouvé en lisant les notes des cas de référence) :
+  l'entraxe 0,625 m de l'avis d'effet système se lisait « 0,62 m », une contre-flèche de 22,25 mm « 22,2 mm », un débord de
+  37,5 mm « 38 mm », un appui de 412,5 mm « 412 mm ». Ces phrases, et ce qui se déduit exactement d'une saisie (2·h, L − a),
+  passent par `moteur._saisie`, COPIE NOMMÉE d'`acier.ecriture.saisie` (`tests/test_api_web_ecritures.py` § 1 ter les lie) ; les
+  milliers à l'espace fine (« l_1 ≥ 2·h = 1 120 mm »). Contrôle : `tests/test_poutre_bois_moteur.py`, sept phrases et trois
+  mutations.
 
 Le signe « − » d'un refus (Traitement de l'étape 4, 22/12/2026 — T2) : « Saisie refusée : la charge variable Q doit
 rester entre 0 et 200 kN/m (reçu : −3) », jamais « -3 » (`bois/poutre/entree.signe`, COPIE NOMMÉE
