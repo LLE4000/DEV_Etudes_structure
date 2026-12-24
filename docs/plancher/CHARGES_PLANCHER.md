@@ -81,7 +81,7 @@ l'engin le suit (PL-E04).
 
 **Hourdis.** Par élément : règle du levier (part proportionnelle au recouvrement de l'empreinte),
 parts de l'annexe C si elles sont fournies et si les joints sont clavetés ou le plancher chapé
-(flexion seulement), tranchant à `part_tranchant_element` sur l'élément chargé (P-3, défaut 100 % ; une part plus
+(flexion seulement ; jamais une charge passée par une filière en travers, déjà partagée : 24/12/2026, § 13), tranchant à `part_tranchant_element` sur l'élément chargé (P-3, défaut 100 % ; une part plus
 petite ne part qu'aux voisins qui reçoivent une part de l'annexe C, sinon la réaction reste entière, § 11) ;
 M cherché aux abscisses des charges et, entre deux charges, là où l'effort tranchant de la combinaison s'annule —
 le maximum EXACT (son maximum tombe entre la charge et la mi-portée, § 10) —, V aux appuis ; les efforts sollicitants comptent les
@@ -620,3 +620,11 @@ aussi la flexion du profilé.
 SP 200-5-2X, L 7,2 m, 40 kN sur une IPE 80 de 7,2 m : « Conforme · 71 % » → 111 % (contact de deux poutres : 110 %) ;
 SP 265-6X, 30 kN : 87 → 125 % ; prédalle L 6, 80 kN : 84 → 120 % ; poinçonnement sous une IPE 80 de 5 m (90 kN, d 170) :
 9 → 35 %. Le stabilisateur de 250 kN sur une HEB 140 de 1,2 m (F7) garde ses 84,5 % : le profilé y porte toute sa longueur.
+
+**BOIS-20 · Une charge passée par une filière en travers ne passe plus par les parts de l'annexe C (étude § 4.2 : « Annexe C
+et filière ne se cumulent pas »).** Le moteur partageait deux fois : la filière entre les hourdis, puis chaque réaction
+entre voisins. Chaque hourdis reçoit maintenant la réaction de la filière, entière, et aucun joint n'est chargé par elle ;
+une charge posée directement, ou sur une filière dans le sens porteur (qui la laisse sur son élément), se partage comme
+avant (`verification.par_filiere_en_travers`, que la fenêtre d'un élément emploie aussi). SP 200-6X, 34 kN sur une HEB 140
+de 3,6 m, parts 0,5 et 0,25 : H4 porte 12,2 → 14,9 kN, « 97 % » → 107 %. Cas gelé `hourdis_mrt_filiere` : l'élément le
+plus chargé sous la filière passe de 93 à 106 % (le taux du cas, 109 %, est celui de H2, hors de la filière : inchangé).

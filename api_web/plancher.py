@@ -1600,10 +1600,14 @@ def _mini_table(tete: Sequence[str], lignes: List[Sequence[str]]) -> str:
     return f'<div class="chp-defile"><table class="vtab chp-mini"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>'
 
 
-def _partage_p3(pl, i: int) -> bool:
+def _partage_p3(pl, i: int, res: Dict) -> bool:
     """L'élément ``i`` chargé envoie-t-il une part de son tranchant aux voisins (P-3) ? Seulement si l'annexe C, active,
-    donne une part à au moins un voisin — la condition du moteur (verification._efforts_hourdis), par sa fonction."""
-    return pl.repartition_active() and any(j != i and sh > 0 for j, sh in DF.parts_voisins(pl.parts_annexe_C, i, pl.n_elements).items())
+    donne une part à au moins un voisin — la condition du moteur (verification._efforts_hourdis), par ses fonctions : une
+    charge qui passe par une filière en travers n'en donne pas (24/12/2026)."""
+    if not (pl.repartition_active() and any(j != i and sh > 0 for j, sh in DF.parts_voisins(pl.parts_annexe_C, i, pl.n_elements).items())):
+        return False
+    posees = [pt for pt in res["patches"] if i in DF.parts_levier(pt["y"], pt["b"], pl.elements())] or res["patches"]
+    return not posees or not all(V.par_filiere_en_travers(pt, res["filieres"]) for pt in posees)
 
 
 def _texte_p3(ptr: float, partage: bool) -> str:
@@ -1618,9 +1622,9 @@ def _texte_p3(ptr: float, partage: bool) -> str:
     if partage:
         return (f"Effort tranchant : {_pc100(ptr)} de la réaction d'appui de chaque charge concentrée reste sur l'élément chargé ; les "
                 f"{_pc100(1 - ptr)} restants passent aux voisins selon les parts de l'annexe C. {pose}, plus ces parts des voisins.")
-    return (f"Effort tranchant : part {_pc100(ptr)} demandée, mais aucun voisin ne reçoit de part de l'annexe C (hourdis posés, parts absentes "
-            f"ou sans voisin) : la réaction d'appui de chaque charge concentrée reste entière ({_pc100(1.0)}) sur l'élément chargé. "
-            f"{pose}.")
+    return (f"Effort tranchant : part {_pc100(ptr)} demandée, mais aucun voisin ne reçoit de part de l'annexe C (hourdis posés, parts absentes, "
+            f"sans voisin ou charge sur filière en travers) : la réaction d'appui de chaque charge concentrée reste entière "
+            f"({_pc100(1.0)}) sur l'élément chargé. {pose}.")
 
 
 def _table_charges(cas: Dict, res: Dict, mp: List[Tuple[str, float, float, float]], titre_m: str) -> str:
@@ -1701,7 +1705,7 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     # Σ R : la part des charges concentrées dans la réaction (P-3), lue dans V_A et V_B du moteur (projection d'affichage)
     RA = (e["V_A"] - gG * VG) / gQ - VQ if gQ else 0.0
     RB = (e["V_B"] - gG * VG) / gQ - VQ if gQ else 0.0
-    partage = _partage_p3(pl, e["index"])
+    partage = _partage_p3(pl, e["index"], res)
     ptr = p.part_tranchant_element if partage else 1.0
     tranch = [_fx("V_G", "w_G·L/2", f"{_r(e['w_g'])} × {_d(L)} / 2", _r(VG, "kN")),
               _fx("V_Q", "w_Q·L/2", f"{_r(e['w_q'])} × {_d(L)} / 2", _r(VQ, "kN")),

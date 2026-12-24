@@ -68,7 +68,8 @@ SECTIONS: List[Dict] = [
      "paragraphes": [
          "Chaque élément reçoit la part de l'empreinte qui le recouvre (règle du levier). La flexion se partage "
          "avec les voisins selon la figure C.1 de l'EN 1168 seulement si le bureau a transcrit les parts et si "
-         "les joints sont clavetés ou le plancher chapé ; sinon l'élément chargé porte tout.",
+         "les joints sont clavetés ou le plancher chapé ; sinon l'élément chargé porte tout. Ces parts ne "
+         "s'appliquent qu'aux charges posées sans filière en travers : une filière a déjà partagé la charge.",
          f"Effort tranchant : {FMT.F(DEFAUT.part_tranchant_element * 100, 0)}\u00a0% de la réaction d'appui de chaque charge "
          "concentrée reste sur l'élément chargé, sans partage par les joints ; une part plus petite, si le "
          "bureau la retient, ne quitte l'élément chargé que vers des voisins qui reçoivent une part de l'annexe C — "

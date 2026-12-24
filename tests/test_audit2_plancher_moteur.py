@@ -266,6 +266,86 @@ essai("BOIS-02 · la fenêtre « Filières » écrit c, c_max et a + 2c avec leu
       "rigide »", b02_textes)
 
 
+# ------------------------------------------------------------------ BOIS-20 · filière en travers et parts de l'annexe C
+print("\n=== BOIS-20 · une charge passée par une filière en travers ne passe plus par les parts de l'annexe C ===")
+PARTS = ((["plancher", "hourdis", "parts_annexe_C"], "0:0,5 ; 1:0,25"),)
+
+
+def portee(r, nom="H4"):
+    """La charge concentrée (kN) que porte un élément, et ses références."""
+    e = next(e for e in r["elements"] if e["nom"] == nom)
+    return sum(P for _, P, _ in e["charges"]), sorted({o for *_, o in e["charges"]})
+
+
+def b20_etat():
+    """SP 200-6X (E 38 214, I 6,3·10⁻⁴ m⁴, M_Rd 76), L = 7,2 m, HEB 140 × 3,6 m (EI_f = 210·10⁶ × 1 509·10⁻⁸ = 3 169,5 kN·m²) sur H3,
+    H4, H5, étançon de 34 kN sur H4. Un ressort par hourdis à mi-portée : k = 48·E·I/L³ = 48 × 24 074,8/373,25 = 3 096,0 kN/m. Méthode
+    des forces, une inconnue : R_4 = P·β/(1 + β), β = 1/2 + k·a³/(6·EI_f) = 0,5 + 3 096,0 × 1,728/19 016,8 = 0,7813, R_4 = 34 × 0,4386
+    = 14,913 kN. L'étude (§ 4.2) : H4 reçoit CETTE réaction, sans nouvelle répartition. M_Q = 1,2 × 7,2²/8 + 14,913 × 7,2/4 = 34,62 ;
+    M_Ed = 1,35 × 1,2 × 2,78 × 7,2²/8 + 1,5 × 34,62 = 29,18 + 51,93 = 81,1 kN·m : 106,7 %."""
+    e = note(*hourdis("7,2", "SP 200-6X"), *PARTS, *etancon("34", "3,6", "4,2", "300"), *filiere("HEB 140", "3,6", "3,6", "4,2"))
+    r = calc(e)
+    P, refs = portee(r)
+    return (pres(P, 14.913, 1e-4) and len(refs) == 1 and pres(h4(r)["M_Q"], 34.62, 1e-3) and h4(r)["taux_M"] >= 1.067
+            and ecran(e)[1] == "Non conforme" and not lignes(r, "joint")), (P, refs, h4(r)["M_Q"], h4(r)["taux_M"], ecran(e))
+
+
+essai("BOIS-20 · SP 200-6X, 34 kN sur HEB 140 en travers, parts « 0:0,5 ; 1:0,25 » : avant H4 porte 12,2 kN, « Conforme, attention · 97 % » "
+      "→ après 14,9 kN, 107 %, non conforme, aucun joint chargé", b20_etat)
+
+
+def b20_relation():
+    """La relation : avec une filière en travers, saisir ou effacer les parts C.1 ne change RIEN (efforts, taux, joints), quels que
+    soient le hourdis, le profilé, la place et les parts ; la même charge posée directement, ou sur une filière dans le sens porteur
+    (elle reste sur son élément), se partage toujours : H4 en garde la moitié."""
+    ecarts = []
+    for M_Rd, I, E in ((76.0, 6.3e-4, 38214.0), (134.0, 6.99e-4, 38000.0), (188.0, 1.35e-3, 38000.0)):
+        h = dict(nom="H", L=7.2, n_elements=8, g=2.78, q_presentes=1.0, M_Rd=M_Rd, V_Rd=96.0, I=I, E=E, p_loc_adm=9.0)
+        for parts in ({0: 0.5, 1: 0.25}, {0: 0.4, 1: 0.2, 2: 0.1}):
+            nus, avec = M.Hourdis(**h), M.Hourdis(parts_annexe_C=parts, **h)
+            for profil in ("HEB 100", "HEB 140", "IPE 240"):
+                for x, y in ((3.6, 4.2), (1.2, 4.8), (5.0, 1.8)):
+                    f = BIB.filiere_profil(profil, 3.6, x, y, orientation="y", refs=["E"])
+                    a, b = (V.verifier(pl, [M.Empreinte("E", x, y, 0.3, 0.3, 40.0)], {"E": f}, Parametres(part_tranchant_element=0.7))
+                            for pl in (nus, avec))
+                    if a["statut"] == "refus" or lignes(b, "joint") or any(
+                            u["charges"] != v["charges"] or any(u[k] != v[k] for k in ("M_max", "V_A", "V_B", "taux"))
+                            for u, v in zip(a["elements"], b["elements"])):
+                        ecarts.append((profil, parts, x, y))
+        moitie = M.Hourdis(parts_annexe_C={0: 0.5, 1: 0.25}, **h)
+        charge = M.Empreinte("E", 3.6, 4.2, 0.3, 0.3, 40.0)
+        fx = BIB.filiere_profil("HEB 140", 3.6, 3.6, 4.2, orientation="x", refs=["E"])
+        for reps in ({}, {"E": fx}):
+            if not pres(portee(V.verifier(moitie, [charge], reps))[0], 20.0, 1e-9):
+                ecarts.append(("charge posée directement", bool(reps)))
+    return not ecarts, ecarts[:3]
+
+
+essai("BOIS-20 · relation : trois hourdis × trois profilés × trois places — saisir ou effacer les parts ne change rien sous une filière en "
+      "travers ; une charge posée sans elle se partage toujours", b20_relation)
+
+
+def b20_melange():
+    """Superposition : un étançon sur filière et un autre posé directement sur le même hourdis — H4 porte la réaction entière de la
+    filière plus la moitié de l'étançon direct. Et la fenêtre de H4 dit, à 70 % de part du tranchant, que la réaction reste entière
+    quand toute la charge de l'élément vient de la filière."""
+    h = dict(nom="H", L=7.2, n_elements=8, g=2.78, q_presentes=1.0, M_Rd=134.0, V_Rd=96.0, I=6.99e-4, E=38000.0, p_loc_adm=9.0,
+             parts_annexe_C={0: 0.5, 1: 0.25})
+    f = BIB.filiere_profil("HEB 140", 3.6, 3.6, 4.2, orientation="y", refs=["E1"])
+    e1, e2 = M.Empreinte("E1", 3.6, 4.2, 0.3, 0.3, 40.0), M.Empreinte("E2", 2.0, 4.2, 0.3, 0.3, 30.0)
+    seule, ensemble = (portee(V.verifier(M.Hourdis(**h), ch, {"E1": f}))[0] for ch in ([e1], [e1, e2]))
+    e = note(*hourdis("7,2", "SP 200-6X"), *PARTS, (["params", "part_tranchant_element"], "0,7"), *etancon("30", "3,6", "4,2", "300"),
+             *filiere("HEB 140", "3,6", "3,6", "4,2"))
+    v, p2 = nu(W.resultat(e)["volets"]), pages(e)[1]
+    dit = "sans voisin ou charge sur filière en travers) : la réaction d'appui de chaque charge concentrée reste entière (100 %)"
+    return (pres(ensemble - seule, 15.0, 1e-9) and dit in v and "restants passent aux voisins" not in v
+            and "Ces parts ne s'appliquent qu'aux charges posées sans filière en travers" in p2), (seule, ensemble, dit in v)
+
+
+essai("BOIS-20 · une charge sur filière et une charge directe se superposent (réaction entière + moitié) ; la fenêtre et la méthode le disent",
+      b20_melange)
+
+
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
     print("  ÉCHEC :", nom, str(info)[:300])

@@ -246,19 +246,29 @@ def _texte_tranchant_p3(ptr: float, n_partage: int, n_entier: int) -> str:
             "leur donne une part ; 100 % sur l'élément chargé sinon")
 
 
-def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=frozenset()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
+def par_filiere_en_travers(pt: Dict, filieres: Sequence[Dict]) -> bool:
+    """La charge du morceau ``pt`` passe-t-elle par une filière EN TRAVERS ? La filière l'a alors déjà partagée entre les
+    éléments : chacun reçoit sa réaction sans nouvelle répartition, les parts de l'annexe C ne s'y ajoutent pas (étude § 4.2 :
+    « Annexe C et filière ne se cumulent pas ») — second audit (24/12/2026, BOIS-20 : le cumul ôtait jusqu'à 18 % à
+    l'élément chargé)."""
+    return any(f["orientation"] == EN_TRAVERS and f["nom"] == pt["repartiteur"] for f in filieres)
+
+
+def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=frozenset(),
+                     filieres: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
     """Efforts et taux de chaque élément d'un plancher de hourdis. ``repartis`` : les références des charges
-    SURFACIQUES (stocks), dont les morceaux ne sont pas des charges locales au sens de P-5."""
+    SURFACIQUES (stocks), dont les morceaux ne sont pas des charges locales au sens de P-5 ; ``filieres`` : celles qui
+    portent une charge (``_appliquer_filiere``)."""
     els = h.elements()
     n = len(els)
     charges_el: Dict[int, List[Tuple[float, float, str]]] = {e.index: [] for e in els}     # (x, P, origine) flexion
     tranchant_el: Dict[int, List[Tuple[float, float]]] = {e.index: [] for e in els}
     joints: Dict[int, float] = {}         # joint j (entre j et j+1) : force transmise
     verifs, locaux = [], []
-    rep = h.repartition_active()
     n_partage = n_entier = 0              # P-3 : charges dont une part du tranchant est partie aux voisins, ou non
     for pt in patches:
         parts = DF.parts_levier(pt["y"], pt["b"], els)
+        rep = h.repartition_active() and not par_filiere_en_travers(pt, filieres)
         for i, part in parts.items():
             Pi = pt["P"] * part
             if rep:
@@ -579,7 +589,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
                                 "les charges, ou vérifier chaque travée à part.")
         if plancher.type == HOURDIS:
             repartis = frozenset(c.ref for c in charges if isinstance(c, ChargeSurfacique))
-            elements, vs, locaux = _efforts_hourdis(plancher, patches, p, repartis)
+            elements, vs, locaux = _efforts_hourdis(plancher, patches, p, repartis, filieres)
         else:
             elements, vs, locaux = _efforts_dalle(plancher, patches, p, filieres)
         verifs.extend(vs)
