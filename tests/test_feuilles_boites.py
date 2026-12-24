@@ -5,8 +5,8 @@
 1. « … » (text-overflow: ellipsis, line-clamp) ne se pose que sur un nom TAPÉ par l'utilisateur : la liste fermée NOMS_TAPES, règle
    par règle — une règle nouvelle rougit, une entrée sans règle aussi. Deux SECOURS, qui ne servent à aucun format du harnais ;
 2. le Python n'écourte aucun texte par « … » hors de la liste fermée COURTS (un nom tapé, une saisie citée dans son refus) ;
-3. un tableau de calcul (.vtab) se replie par sa colonne de TEXTE : jamais un nombre sans son unité, sauf dans une fenêtre étroite ;
-   aucune largeur ni aucune place n'y est figée ;
+3. un tableau de calcul (.vtab) se replie par sa colonne de TEXTE ; ses valeurs seulement quand les textes ne suffisent plus, et jamais un
+   nombre sans son unité ; aucune largeur ni aucune place n'y est figée ;
 4. une unité, un symbole garde sa casse, un cadre qui défile de côté le montre : UN observateur (js/commun.js, veillerBoites), posé
    par js/app.js pour toutes les pages ;
 5. un choix au libellé long se lit entier (commun.choix, data-lu) ; un texte libre long a son champ de plusieurs lignes
@@ -65,6 +65,7 @@ NOMS_TAPES = {
     ("charte.css", ".mtop .t b"): "la note",
     ("site.css", "#fil-chantier"): "le chantier", ("site.css", ".crumbs .nomnote"): "la note",
     ("site.css", ".accueil .rcard .ou"): "le chantier, le dossier", ("site.css", ".cart > div > b"): "la note, le chantier",
+    ("site.css", ".field.text input"): "un nom, dans son champ",
     ("site.css", ".ni .t > .nom"): "un élément", ("site.css", ".mtop .nomnote"): "la note", ("site.css", ".mtop #fil-m"): "le chantier",
     ("etabli.css", ".et-elt-nom"): "un élément", ("etabli.css", ".et-elt-nom.lu > span"): "un élément", ("etabli.css", ".et-elt-i .nom"): "un élément",
     ("bureau.css", "a.site b"): "un projet", ("bureau.css", ".bu-cherche .bigsearch input"): "la recherche tapée",
@@ -142,18 +143,21 @@ chk("un tableau de calcul : un nombre et son unité d'un tenant (td.n, td.v), sa
     dit(".vtab td.n", "white-space") == "nowrap" and dit(".vtab td.v", "white-space") == "nowrap"
     and dit(".vtab td.tx", "white-space") == "normal" and dit(".vtab td.nm", "white-space") in (None, "normal"),
     [dit(x, "white-space") for x in (".vtab td.n", ".vtab td.v", ".vtab td.tx", ".vtab td.nm")])
+COMMUN, APP = lire(WEB, "js", "commun.js"), lire(WEB, "js", "app.js")
 _conteneurs = {m for _s, _d, m in VTAB if m.startswith("@container")}
-chk("dans une fenêtre étroite (conteneur « calcul »), une valeur trop large se replie plutôt que de pousser le TAUX dehors",
-    len(_conteneurs) == 1 and all(dit(x, "white-space", next(iter(_conteneurs))) == "normal" for x in (".vtab td.n", ".vtab td.v"))
-    and any(sel == ".ck-body" and "container" in d and "calcul" in d for sel, d, _ in regles(CSS["charte.css"])), _conteneurs)
+_etroites = [(s, m) for s, d, m in VTAB if m and re.search(r"white-space:\s*normal", d) and re.search(r"\.vtab td\.[nv]\b", s)]
+chk("un tableau qui déborde encore quand ses TEXTES sont au plus étroit replie aussi ses valeurs, plutôt que de pousser le TAUX dehors "
+    "(« data-serre », mesuré par js/commun.js) ; une fenêtre étroite n'y suffit pas : tant qu'un texte peut se replier, un nombre ne le fait pas",
+    all(dit(x, "white-space") == "normal" for x in (".vtab[data-serre] td.n", ".vtab[data-serre] td.v")) and not _etroites
+    and "t.dataset.serre" in COMMUN and len(re.findall(r"\bserrer\(c\)", COMMUN)) == 4 and len(_conteneurs) == 1
+    and any(sel == ".ck-body" and "container" in d and "calcul" in d for sel, d, _ in regles(CSS["charte.css"])), (_etroites, _conteneurs))
 _fige = [(s, m) for s, d, m in VTAB if re.search(r"table-layout:\s*fixed|overflow-wrap:\s*anywhere|word-break:\s*break-all|nth-child\(\d+\)[^{]*$", d) or (re.search(r"nth-child\(\d+\)", s) and re.search(r"(?<![\w-])width:\s*\d+px", d))]
 chk("aucune colonne d'un tableau de calcul n'a sa largeur figée, aucun mot ne s'y coupe en deux", not _fige, _fige)
 chk("au téléphone, la première colonne d'un tableau dont l'information passe sous sa ligne ne descend pas sous son titre (« VÉRIFICATION »)",
     any(s == ".vtab:has(td.inf)" and "minmax(min-content, 1fr)" in d for s, d, _m in VTAB), [(s, d) for s, d, _m in VTAB if s == ".vtab:has(td.inf)"])
 
 # ================================================================ 4. un seul observateur, pour toutes les pages
-COMMUN, APP = lire(WEB, "js", "commun.js"), lire(WEB, "js", "app.js")
-JS = {os.path.basename(f): lire(f) for f in glob.glob(os.path.join(WEB, "js", "*.js"))}
+JS ={os.path.basename(f): lire(f) for f in glob.glob(os.path.join(WEB, "js", "*.js"))}
 chk("js/app.js pose l'observateur des boîtes (veillerBoites) une fois, pour toutes les pages ; aucun écran ne l'appelle à sa place",
     len(re.findall(r"\bveillerBoites\(", APP)) == 1 and not [n for n, s in JS.items() if n not in ("commun.js", "app.js") and re.search(r"\b(veillerBoites|garderCasse|garderGrec)\b", s)])
 _site = regles(CSS["site.css"])

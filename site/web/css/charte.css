@@ -656,10 +656,10 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
 .ck-hyp span { font-size: 11.5px; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--ink-2); }
 .ck-hyp b { color: var(--ink); font-weight: 650; }
 /* un tableau de calcul tient dans sa fenêtre, à tous les formats : il se replie par ses colonnes de TEXTE — la vérification et
-   son sous-titre (.nm), la formule (.fo), une case longue (.tx : commun.case_valeur). Une valeur courte reste d'un tenant ; dans une
-   fenêtre étroite (.ck-body, 640 px au plus : le téléphone, la tablette couchée), elle ne se replie que devant son « = », jamais
-   entre un nombre et son unité (commun.case_valeur pose les insécables). S'il reste plus large, il défile et le montre
-   (js/commun.js, veillerBoites). */
+   son sous-titre (.nm), la formule (.fo), une case longue (.tx : commun.case_valeur). Une valeur courte reste d'un tenant. S'il
+   déborde encore quand ses textes sont au plus étroit (« data-serre » : js/commun.js, serrer), elle se replie devant son « = »,
+   jamais entre un nombre et son unité (commun.case_valeur pose les insécables). S'il reste plus large, il défile et le montre
+   (« data-bords »). */
 .vtab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .vtab th { text-align: left; font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding: 10px 10px 6px; border-bottom: 1px solid var(--line); vertical-align: bottom; }
 .vtab td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
@@ -678,8 +678,8 @@ button.prof:hover { background: var(--panel); color: var(--ink); box-shadow: 0 0
 .ck-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
 .ck-sub { font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 14px 0 2px; }
 .ck-body { overflow: auto; max-height: calc(100vh - var(--top-h) - 150px); padding: 4px 16px 14px; container: calcul / inline-size; }
+.vtab[data-serre] td.n, .vtab[data-serre] td.v { white-space: normal; }
 @container calcul (max-width: 640px) {
-  .vtab td.n, .vtab td.v { white-space: normal; }
   .vtab td.nm { min-width: 110px; }
   .vtab th, .vtab td { padding-left: 6px; padding-right: 6px; }
   .vtab tr > :first-child { padding-left: 10px; }
