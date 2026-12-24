@@ -1606,7 +1606,8 @@ def _bloc_import(f: Dict, i: int, s: Dict) -> str:
     source = re.sub(rf"\s*—\s*{len(pts)} points?$", "", source)
     out += (f'<div class="secard sol-attente"><div class="sh2">{C.icon("file-text")}<span><b>{C.esc(imp["nom"])}</b> — {C.esc(source)} · '
             f'{len(pts)} points de {C.fr(pts[0][0], 2)} à {C.fr(pts[-1][0], 2)} m{" · " + C.esc(dit) if dit else ""}</span></div>')
-    out += "".join(C.message(C.esc(a)) for a in imp["avertissements"])
+    a_verifier = _avis_mesures(pts)                          # (en rouge : une unité fausse rend k dix à mille fois trop grand)
+    out += "".join(C.message(C.esc(a), a in a_verifier) for a in imp["avertissements"])
     b = base + ["import"]
     corps, ap = (_apercu_sans_fs if sans_fs else _apercu_avec_fs)(f, imp, b)
     out += corps

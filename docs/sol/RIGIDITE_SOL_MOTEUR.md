@@ -711,8 +711,8 @@ avant :
   et faux. Exception : fs dans une unité inconnue à côté de Rf en %, qui suffit.
 - *Aucune unité écrite* : l'aperçu dit ce qui est supposé, « qc pris en MPa, fs en kPa » (fs en MPa dans un GEF, sa norme).
 - *Ce qu'un cône ne mesure pas* : la moitié des qc au-dessus de 60 MPa, ou un rapport de frottement médian hors de 0,05 à
-  12 % (les bornes que `sol/imports.py` annonçait sans les employer). L'avis reste avec le résultat tant que l'essai est gardé
-  (§ 13.2) : une fois l'essai versé au tableau, l'aperçu n'est plus là pour le dire.
+  12 % (les bornes que `sol/imports.py` annonçait sans les employer). L'aperçu le dit en rouge, et l'avis reste avec le résultat
+  tant que l'essai est gardé (§ 13.2) : une fois l'essai versé au tableau, l'aperçu n'est plus là pour le dire.
 - *La nappe à 0,00 m* reste 0,00 m. Le correctif exact du moteur, à porter le jour où `sol/rigidite.py` s'ouvre — `_attente`,
   « `"nappe": float(s.get("nappe_m") or nappe_defaut)` » devient
   « `"nappe": float(nappe_defaut if s.get("nappe_m") is None else s["nappe_m"])` » ; `modules/rigidite_sol.py` a la même
@@ -724,7 +724,8 @@ pour fs.
 
 **Vérifié contre la vérité** : 3 600 tableaux tirés au hasard, dont on sait ce qu'ils contiennent (titres français, anglais ou
 néerlandais, neuf unités dans le titre ou sous lui, colonnes mélangées, effort total, cote, pression interstitielle) — 3 600
-lus, aucune mesure fausse ; l'analyseur seul en lisait un sur dix. La suite en garde 260.
+lus, aucune mesure fausse ; l'analyseur seul en lisait un sur dix. La suite en garde 260. Et 1 200 fichiers GEF (unités,
+séparateurs, mesures vides, nappe) : 1 200 lus, aucune mesure ni aucune nappe fausse.
 
 **Ce qui ne bouge pas** : 144 essais aux unités du module (CSV, TXT, GEF, export du site, avec ou sans colonne de cotes) rendent
 les mêmes mesures au bit près, la même source et les mêmes avertissements que l'analyseur seul ; un fichier sans titres de

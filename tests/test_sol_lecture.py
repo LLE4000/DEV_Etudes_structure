@@ -225,11 +225,12 @@ for quoi, t_, nom, mot in (
         ("Qt en kN, sans qc", tableau(["Profondeur (m)", "Qt (kN)"], [Z, QT]), None, "« Qt (kN) » n'est pas une pression"),
         ("Qt en kN, sans qc, fichier", tableau(["Profondeur (m)", "Qt (kN)"], [Z, QT]), "s.csv", "« Qt (kN) » n'est pas une pression")):
     r, imp = lire(t_, nom)
-    dit = (r["message"] or "") if nom else texte(r["donnees"])
+    dit = (r["message"] or "").replace(C.NBSP, " ") if nom else texte(r["donnees"])
     if imp is not None or mot not in dit or (nom and r["etat"] != NEUF):
         fautes.append((quoi, dit[:200] if nom else dit[dit.find("illisible") - 20:][:200]))
 chk("une unité que le module ne connaît pas (psi, tsf, lb/ft², pieds, un effort pour qc) est REFUSÉE avec son nom, dans les quatre façons de donner un essai ; "
-    "rien n'est versé", not fautes, fautes)
+    "rien n'est versé ; le nom de l'unité ne se coupe pas de ses guillemets", not fautes
+    and f"«{C.NBSP}psi{C.NBSP}»" in lire(tableau(["Profondeur (m)", "qc (psi)"], [Z, QC]), "s.csv")[0]["message"], fautes)
 chk("… sauf si l'autre mesure suffit : fs en psi à côté de Rf en % — fs est tiré de Rf, et c'est dit",
     (lambda i: i is not None and i["source"].endswith("· fs = Rf × qc") and abs(i["points"][10][2] - 0.02 * 2.22e3) < 1e-6)(
         lire(tableau(["Profondeur (m)", "qc (MPa)", "fs (psi)", "Rf (%)"], [Z, QC, QC, [2.0] * 60]))[1]))
@@ -248,6 +249,9 @@ chk("sans unité, des valeurs qu'un cône ne mesure pas : l'aperçu avertit — 
     avis["qc écrit en kPa"] == avis["qc en t/m²"] == ["La moitié des qc dépasse 60 MPa : vérifier l'unité de qc."]
     and avis["fs écrit en MPa"] == ["Le rapport de frottement médian Rf = 0,0007 % sort de la plage 0,05 à 12 % : vérifier les unités de qc et de fs."]
     and len(avis["qc en kPa et fs en kPa"]) == 2, avis)
+chk("… en ROUGE dans l'aperçu, avant de remplir le tableau ; les autres avis de l'aperçu gardent leur encre", all(
+    f'<div class="msg grave">{C.esc(a)}</div>' in lire(ecrit[k])[0]["donnees"] for k in ecrit for a in avis[k])
+    and '<div class="msg">Tableau du laboratoire reconnu' in lire(PORTEURS["laboratoire"]("MPa")[0])[0]["donnees"])
 bornes = [([(1.0, 60.0, None)] * 5 + [(2.0, 60.1, None)] * 4, False, False), ([(1.0, 60.0, None)] * 4 + [(2.0, 60.1, None)] * 5, True, False),
           ([(1.0, 10.0, 5.0)] * 9, False, False), ([(1.0, 10.0, 4.99)] * 9, False, True), ([(1.0, 1.0, 120.0)] * 9, False, False), ([(1.0, 1.0, 120.1)] * 9, False, True),
           ([(1.0, 1.0, 0.0)] * 9, False, False), ([(1.0, 0.01, 30.0)] * 9, False, False), ([], False, False)]

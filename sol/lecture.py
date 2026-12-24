@@ -148,7 +148,7 @@ def _verifier(cols: dict) -> dict:
             del out[g]
     for g, (_j, u) in out.items():
         if _nature(u) == "inconnue":
-            raise ValueError(f"unité de {({'z': 'la profondeur', 'rf': 'Rf'}).get(g, g)} non reconnue : « {u[1]} » (attendu : {ATTENDUES[g]})")
+            raise ValueError(f"unité de {({'z': 'la profondeur', 'rf': 'Rf'}).get(g, g)} non reconnue : «\u00a0{u[1]}\u00a0» (attendu : {ATTENDUES[g]})")
     return out
 
 
@@ -269,7 +269,7 @@ def preparer(texte: str, libre: bool = True) -> dict:
         lu = _par_position(grilles, lab.get("cote"))
     if (lu is None and sans_qc) or (lu is not None and "qc" not in lu[2]):
         raise ValueError(f"pas de colonne de résistance de pointe qc ({ATTENDUES['qc']})"
-                         + (f" : « {sans_qc[0][:40]} » n'est pas une pression" if sans_qc else ""))
+                         + (f" : «\u00a0{sans_qc[0][:40]}\u00a0» n'est pas une pression" if sans_qc else ""))
     if lu is None:                                                       # ni titre ni unité : l'analyseur lit seul
         return dict(lab, converties=[], supposees=[("qc", "MPa"), ("fs", "kPa")], rf=False)
     lignes, debut, cols = lu[0], lu[1], _verifier(lu[2])
