@@ -307,27 +307,46 @@ def _nom_replie(nom: str, large: float, taille: float, n: int) -> List[str]:
 def _nom_de_couche(x: float, ya: float, yb: float, nom: str, valeur: str, encre: str, couleur_valeur: str, large: float, occupe: Sequence[Tuple[float, float]],
                    taille: float = 11.5) -> str:
     """Le nom d'une couche et son module, au milieu de la plus haute part LIBRE de sa bande [ya ; yb] — ce qu'aucun trait ni
-    aucune étiquette (``occupe`` : des intervalles de hauteur) ne traverse : sur deux lignes si elle les porte, sur une
-    sinon (le nom, et le module s'il tient dans ``large``), rien dans une bande trop mince."""
+    aucune étiquette (``occupe`` : des intervalles de hauteur) ne traverse : l'un sous l'autre si elle les porte ; sinon de part et
+    d'autre du trait qui la coupe, ou sur une ligne, le nom raccourci (« … ») s'il le faut — le module, lui, reste ; rien dans une
+    bande trop mince."""
     libres, haut = [], ya
     for a, b in sorted((max(a, ya), min(b, yb)) for a, b in occupe if b > ya and a < yb):
         libres.append((haut, a))
         haut = max(haut, b)
     libres.append((haut, yb))
-    a, b = max(libres, key=lambda i: i[1] - i[0])
-    ym, h = (a + b) / 2, b - a
+    parts = sorted(libres, key=lambda i: i[0] - i[1])
+    a, b = parts[0]
+    ym, h, fv = (a + b) / 2, b - a, taille - 0.5
+    nom = "" if nom.strip() == "—" else nom
     if h >= 2.5 * taille:
         pas = 1.15 * taille
         noms = _nom_replie(nom, large - 6, taille, max(1, int((h - 4) / pas) - 1))[:3]
         y = ym - 3 - pas * (len(noms) - 1) / 2
         return ("".join(_txt(x, y + pas * i, escape(li), taille, couleur=encre, gras=True) for i, li in enumerate(noms))
-                + _txt(x, y + pas * (len(noms) - 1) + 0.95 * taille + 4, valeur, taille - 0.5, couleur=couleur_valeur))
-    if h >= 1.25 * taille:
-        une = f"{nom} · {valeur}"
-        if C.largeur_ecran(une, taille - 0.5, True) <= large - 6:
-            return _txt(x, ym + 0.35 * taille, escape(une), taille - 0.5, couleur=encre, gras=True)
-        return _txt(x, ym + 0.35 * taille, escape(_nom_replie(nom, large - 6, taille - 0.5, 1)[0]), taille - 0.5, couleur=encre, gras=True)
-    return ""
+                + _txt(x, y + pas * (len(noms) - 1) + 0.95 * taille + 4, valeur, fv, couleur=couleur_valeur))
+    if h < 1.25 * taille:
+        return ""
+
+    def ligne(y: float, t: str, gras: bool, couleur: str) -> str:
+        return _txt(x, y, escape(t), taille if gras else fv, couleur=couleur, gras=gras)
+    if not nom:
+        return ligne(ym + 0.36 * fv, valeur, False, couleur_valeur)
+    if h >= 1.8 * taille:                                         # deux lignes serrées : 0,73 de haut chacune, 0,28 entre elles
+        y = ym + 0.5 * (0.73 * taille - 0.28 * taille - 0.73 * fv)
+        return ligne(y, _nom_replie(nom, large - 6, taille, 1)[0], True, encre) + ligne(y + 0.28 * taille + 0.73 * fv, valeur, False, couleur_valeur)
+    une = f"{nom} · {valeur}"
+    if C.largeur_ecran(une, fv, True) <= large - 6:
+        return _txt(x, ym + 0.35 * taille, escape(une), fv, couleur=encre, gras=True)
+    autre = next((p for p in parts[1:] if p[1] - p[0] >= 1.1 * taille), None)
+    if autre:
+        (a1, b1), (a2, b2) = sorted((parts[0], autre))
+        return (ligne((a1 + b1) / 2 + 0.36 * taille, _nom_replie(nom, large - 6, taille, 1)[0], True, encre)
+                + ligne((a2 + b2) / 2 + 0.36 * fv, valeur, False, couleur_valeur))
+    court = "" if re.search(r"\d", nom) else _nom_replie(nom, large - 6 - C.largeur_ecran(f" · {valeur}", fv, True), fv, 1)[0]
+    if len(court) >= 6:                                           # (« qc 2,1 MPa » ne se coupe pas : un nombre tronqué ment)
+        return _txt(x, ym + 0.35 * taille, escape(f"{court} · {valeur}"), fv, couleur=encre, gras=True)
+    return ligne(ym + 0.36 * fv, valeur, False, couleur_valeur)
 
 
 def diffusion(ident: str, d: Dict, titre: str, F: Feuille = LARGE) -> str:

@@ -29,6 +29,13 @@ def dessin(bloc: str) -> str:
     return ferme(bloc[m.start():]) if m else bloc
 
 
+def seule(bloc: str) -> str:
+    """Un bloc de la page dont chaque dessin ne garde que la composition du PC : un nombre du dessin s'y lit une fois."""
+    while m := re.search(r'<svg class="dx-[me][ "]', bloc):
+        bloc = bloc[:m.start()] + bloc[m.start() + len(ferme(bloc[m.start():])):]
+    return bloc
+
+
 def pc(svg: str) -> str:
     """La composition du PC (celle d'un dessin seul : lui-même)."""
     return compositions(svg)["l"]
