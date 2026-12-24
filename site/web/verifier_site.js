@@ -156,6 +156,19 @@ async function bandeauErreur(pg) {
       recharger: !!rx && dans(rx) && !!h && x.contains(h), ecran: document.body.dataset.ecran };
   });
 }
+// la POLICE (23/12/2026) : la page s'écrit avec celle que le SITE sert, jamais avec celle de la machine des contrôles — sinon les
+// largeurs mesurées ici ne sont pas celles de l'utilisateur (la charte nommait « Inter » sans la livrer). Chaque règle de la
+// charte vise /polices/, aucune n'a échoué, les graisses que toute page emploie sont chargées, et chaque texte de dessin s'y écrit.
+const police = (pg) => pg.evaluate(async () => {
+  await document.fonts.ready;
+  const f = [...document.fonts], nom = (x) => `${x.family.replace(/"/g, '')} ${x.weight}${x.style === 'italic' ? 'i' : ''}`;
+  const regles = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter((r) => r instanceof CSSFontFaceRule);
+  const ailleurs = regles.filter((r) => !/url\("\.\.\/polices\/[^"]+\.woff2"\)/.test(r.style.getPropertyValue('src'))).length;
+  const chargees = f.filter((x) => x.status === 'loaded').map(nom);
+  const dessins = [...document.querySelectorAll('svg text, svg tspan')].filter((e) => e.checkVisibility()), autres = [...new Set(dessins.map((e) => getComputedStyle(e).fontFamily).filter((x) => !/^"?Inter"?,/.test(x)))];
+  return { ok: regles.length > 0 && f.length === regles.length && !ailleurs && !f.some((x) => x.status === 'error') && !autres.length && ['Inter 400', 'Inter 600 649', 'Inter 650 799'].every((g) => chargees.includes(g)),
+    regles: regles.length, ailleurs, dessins: dessins.length, autres, echecs: f.filter((x) => x.status === 'error').map(nom), chargees };
+});
 // le bandeau d'erreur dit-il « la page le dit » : VU, « n'a pas pu démarrer », « Recharger » VU
 const bandeauDit = (be) => be.vu && be.recharger && /n'a pas pu démarrer/.test(be.texte);
 
@@ -339,6 +352,7 @@ const principal = async () => {
   const b = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8' } });
   let ko = 0;
   const verif = (nom, cond, info = '') => { console.log(`${cond ? 'OK' : 'KO'}  ${nom}${info ? '  ' + info : ''}`); if (!cond) ko++; };
+  const verifPolice = async (nom, pg) => { const p = await police(pg); verif(`${nom} : la page s'écrit avec la police que le site sert`, p.ok, JSON.stringify(p)); };
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   const p = await ctx.newPage();
   const erreurs = [];
@@ -1411,6 +1425,7 @@ const principal = async () => {
         verif(`${cle} · téléphone : le menu des actions s'ouvre dans l'écran`, dansEcran(mm) && (await t.$$eval('#mmenu .mi', (x) => x.filter((e) => e.checkVisibility()).length)) >= 6, JSON.stringify(mm));
         await t.click('.mtabs [data-onglet="donnees"]');
         verif(`${cle} · téléphone : un geste ailleurs referme le menu`, !(await vis(t, '#mmenu')));
+        await verifPolice(`${cle} · téléphone`, t);
         verif(`${cle} · téléphone : aucune erreur JavaScript`, !t.erreurs.length, t.erreurs.join(' | ').slice(0, 300));
       }
       await t.context().close();
@@ -1562,6 +1577,7 @@ const principal = async () => {
           });
           verif(`${cle} · tablette portrait : un nom long se coupe, les dimensions restent entières`, ni.entieres && ni.largeur > 20, JSON.stringify(ni));
         }
+        await verifPolice(`${cle} · tablettes`, g);
         verif(`${cle} · tablettes : aucune erreur JavaScript`, !g.erreurs.length, g.erreurs.join(' | ').slice(0, 300));
       }
       await g.context().close();

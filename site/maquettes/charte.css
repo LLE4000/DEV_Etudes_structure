@@ -3,6 +3,33 @@
    Principes : dense mais aéré (grille de 4 px), une seule couleur d'action, le code couleur des taux du bureau
    (rouge > 100 %, vert foncé 95–100 %, vert pâle en dessous), les dessins sur une « feuille » blanche dans les deux thèmes. */
 
+/* >>> polices (site/web/outils/polices.py) */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../polices/inter-400.057223e04c.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 450 550; font-display: swap;
+  src: url("../polices/inter-500.c031923cf4.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 600 649; font-display: swap;
+  src: url("../polices/inter-600.13f96b29b1.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 650 799; font-display: swap;
+  src: url("../polices/inter-700.f67b48e124.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 800 900; font-display: swap;
+  src: url("../polices/inter-800.51d683de08.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url("../polices/inter-400i.2e526f3515.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: italic; font-weight: 450 550; font-display: swap;
+  src: url("../polices/inter-500i.967cb3c494.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: italic; font-weight: 600 649; font-display: swap;
+  src: url("../polices/inter-600i.f90dce646f.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: italic; font-weight: 650 900; font-display: swap;
+  src: url("../polices/inter-700i.3a6d6782c6.woff2") format("woff2"); }
+@font-face { font-family: "Inter Display"; font-style: normal; font-weight: 400 649; font-display: swap;
+  src: url("../polices/inter-display-600.655dec3830.woff2") format("woff2"); }
+@font-face { font-family: "Inter Display"; font-style: normal; font-weight: 650 799; font-display: swap;
+  src: url("../polices/inter-display-700.d72d72a90d.woff2") format("woff2"); }
+@font-face { font-family: "Inter Display"; font-style: normal; font-weight: 800 900; font-display: swap;
+  src: url("../polices/inter-display-800.03aefe8ef4.woff2") format("woff2"); }
+/* <<< polices */
+
 :root {
   --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Inter Display", "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -116,6 +143,9 @@ body {
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; }
 svg.i { width: 16px; height: 16px; flex: none; stroke-width: 1.75; }
+/* Chaque texte d'un dessin s'écrit dans la police du site, quelle que soit celle que le dessin nomme : « system-ui » est une autre
+   police sur chaque appareil, et un dessin partagé avec la note nomme celle de la note (tests/test_polices_site.py). */
+svg text, svg tspan { font-family: var(--font) !important; }
 .num, .chip, td.n, .field input { font-variant-numeric: tabular-nums; }
 sub { font-size: .72em; vertical-align: -.25em; line-height: 0; }
 .muted { color: var(--ink-3); }
