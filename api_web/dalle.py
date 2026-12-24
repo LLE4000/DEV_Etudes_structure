@@ -1259,8 +1259,9 @@ def _verdict(v: Dict, s: Dict) -> str:
         return f"{_egal('d', _cm(g['d_' + v['cle']]) + N + 'cm')} ≤ 0 · armature hors de l'épaisseur"
     val, lim, signe = _membres(v, s)
     motif = f" · {_motifs(v)}" if v["motifs"] and v["taux"] <= 1 else ""
-    if v["cle"] == "hauteur" and v.get("face") in (JP.CLE, JP.CLE_SUP):
-        # (DE-04, audit du 28/11/2026 : la ligne dit que c'est le JOINT qui gouverne — seule la fenêtre de calcul le disait)
+    if v["cle"] == "hauteur" and v.get("face") == JP.CLE:
+        # (DE-04, audit du 28/11/2026 : la ligne dit que c'est le JOINT qui gouverne — seule la fenêtre de calcul le disait ; sa
+        #  face supérieure, BETO-01 : la limite « h − h_p » le dit, un mot de plus était coupé au bord de la colonne)
         motif += f" · joint {s['joint']['direction'].upper()}"
     return f"{val} {signe} {lim}{motif}"
 
@@ -1343,7 +1344,7 @@ def _formule(f: Dict, effort: Callable[[Optional[float]], str] = _e,
     elif k == "lb_rqd":
         parts = ["l_b,rqd", "Ø/4 · σ_sd / f_bd", f"{C.nb(t['phi'])} / 4 × {_v(t['sigma_sd'])} / {_v(t['fbd'])}"]
         # (la barre dont c'est le recouvrement, quand ce n'est pas la couture : la base, plus grosse et plus espacée)
-        r += f" · la base Ø{C.nb(f['d'])}, plus exigeante que la couture" if f.get("barre") == "base" else ""
+        r += f" · base Ø{C.nb(f['d'])}" if f.get("barre") == "base" else ""
     elif k == "l0":
         parts = ["l₀", "max(α6·l_b,rqd ; l₀,min)", f"max({C.nb(t['alpha6'])} × {_n(t['lb_rqd'], 'mm')} ; {_n(t['l0_min'], 'mm')})"]
     elif k == "l_couture":
@@ -1378,7 +1379,7 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
         f = f"h<sub>min</sub> = h<sub>u,min</sub> + y<sub>G</sub> ≤ {limite_hauteur(v)}"
         sous = f"{C.nb(s['grandeurs']['b'])} × {C.nb(s['grandeurs']['h'])} cm"
         if v.get("face") in (JP.CLE, JP.CLE_SUP):
-            sous += f" · famille joint {s['joint']['direction'].upper()}" + (", face supérieure" if v["face"] == JP.CLE_SUP else "")
+            sous += f" · famille joint {'sup. ' if v['face'] == JP.CLE_SUP else ''}{s['joint']['direction'].upper()}"
         elif v.get("face"):
             cote, dk = v["face"].split("_")
             sous += f" · famille {cote}. {dk.upper()}"
@@ -1393,7 +1394,7 @@ def _ligne_tableau(v: Dict, s: Dict, gov: bool) -> Dict:
             sous += (f" · d = {_n(s['grandeurs']['d_joint'], 'cm')} cm · couture {pose_couture(s['joint']['couture'])} · "
                      f"{C.nb(lg['cote'])} cm de chaque côté")
         elif k == JP.CLE_SUP:
-            sous += f" · d = {_n(s['grandeurs']['d_joint_sup'], 'cm')} cm · béton coulé en place seul"
+            sous += f" · d = {_n(s['grandeurs']['d_joint_sup'], 'cm')} cm"
         elif "h_pre" in s["grandeurs"]:
             # (une prédalle — ce que faisait l'écran de l'ancien module : d, et la pose de la base inférieure)
             c0 = s["faces"][k]["couches"][0]

@@ -145,10 +145,10 @@ chk("BETO-01 · la hauteur au joint : h_u,min + y_G = 12,21 + 5,5 = 17,71 cm pou
     "porte la ligne « Hauteur » (avant : 17,7 ≤ 20)",
     lambda: verif(s1, "hauteur")["face"] == "joint_sup" and verif(s1, "hauteur")["limite"] == 14.0 and verif(s1, "hauteur")["etat"] == "nok"
     and proche(verif(s1, "hauteur")["taux"], (math.sqrt(33e6 / (12.96 * 1000 * 0.1709)) / 10 + 5.5) / 14.0))
-chk("BETO-01 · l'écran le dit partout : la ligne « Joint X, face supérieure » (165 %), la ligne Hauteur « > h − h_p = 14 cm · joint X », "
+chk("BETO-01 · l'écran le dit partout : la ligne « Joint X, face supérieure » (165 %), la ligne Hauteur « > h − h_p = 14 cm », "
     "le résumé « Non conforme · joint X, face supérieure », la fenêtre de calcul « d = h − h_p − y_G = 20 − 6 − 5,5 = 8,5 cm »",
     lambda: "Joint X, face supérieure165 %As,néc = 1 294 > As = 785 mm²" in t1.replace("\u202f", " ").replace("\xa0", " ")
-    and "= 17,7 cm > h − hp = 14 cm · joint X" in t1.replace("\xa0", " ")
+    and "= 17,7 cm > h − hp = 14 cm" in t1.replace("\xa0", " ")
     and r1["resume"]["statut"] == "Non conforme" and r1["resume"]["gouvernant"].endswith("joint X, face supérieure")
     and "d=h − hp − yG=20 − 6 − 5,5=8,5 cm" in net(r1["volets"][r1["volets"].index('id="ck-s0-joint_sup"'):]).replace("\xa0", " "), t1[:400])
 n1 = essai(lambda: note_texte(DL, e1))
@@ -352,9 +352,9 @@ chk("BETO-04 · l'état du constat, base 12/12/150/150 : couture Ø10/100, l₀ 
 r4 = DL.resultat(copy.deepcopy(e4[(8, 75)][2]))
 v4 = net(r4["volets"]).replace("\xa0", " ").replace("\u202f", " ")
 chk("BETO-04 · l'écran le dit et se refait à la main : « 2 × 60 cm · l0 = 572 mm (base Ø12) », « σsd = fyd·As,couture / As,base = 434,8 × 670 / 754 », "
-    "« 12 / 4 × 386,5 / 3,0413 = 381 mm · la base Ø12, plus exigeante que la couture » ; la note : « 2 × 60 cm (base Ø12) »",
+    "« 12 / 4 × 386,5 / 3,0413 = 381 mm · base Ø12 » ; la note : « 2 × 60 cm (base Ø12) »",
     lambda: "2 × 60 cm · l0 = 572 mm (base Ø12)" in net(r4["donnees"]).replace("\xa0", " ") and "434,8 × 670 / 754=386,47 N/mm²" in v4
-    and "12 / 4 × 386,5 / 3,0413=381 mm · la base Ø12, plus exigeante que la couture" in v4 and "2 × 60 cm (base Ø12)" in note_texte(DL, e4[(8, 75)][2])
+    and "12 / 4 × 386,5 / 3,0413=381 mm · base Ø12" in v4 and "2 × 60 cm (base Ø12)" in note_texte(DL, e4[(8, 75)][2])
     and "(base Ø" not in net(DL.resultat(copy.deepcopy(auto4[2]))["donnees"]), v4[v4.find("3,0413") - 200:][:320])
 court4, long4, n4, n_base = [], [], 0, 0
 for base in ("8/8/150/150", "10/10/100/100", "10/10/150/150", "12/12/100/100", "12/12/150/150"):

@@ -194,8 +194,9 @@ def ligne_hauteur(s_):
                   else (g_["hu_min"], g_["yG_hauteur"], g_["h_min"]))
     # (le harnais suit — audit du 28/11/2026, DE-04 : quand le JOINT gouverne, la ligne le dit, « · joint X » ; audit du
     #  23/12/2026, BETO-01 : sous un moment qui tend sa face SUPÉRIEURE, le béton coulé en place seul, h − h_p, porte la
-    #  hauteur — ici 14 cm pour 14,6 demandés dans la section B de la prédalle, que l'écran disait conforme à 20 cm)
-    joint_ = f" · joint {s_['joint']['direction'].upper()}" if v_h.get("face") in ("joint", "joint_sup") else ""
+    #  hauteur — ici 14 cm pour 14,6 demandés dans la section B de la prédalle, que l'écran disait conforme à 20 cm ; la
+    #  limite « h − h_p » le dit)
+    joint_ = f" · joint {s_['joint']['direction'].upper()}" if v_h.get("face") == "joint" else ""
     limite = (f"h − h<sub>p</sub>{N_}={N_}{C.nb(g_['h'] - g_['h_pre'])}" if v_h.get("face") == "joint_sup" else f"h{N_}={N_}{C.nb(g_['h'])}")
     return (f"h<sub>min</sub>{N_}={N_}{P._n(hu, 'cm')}{N_}+{N_}{P._cm(yg)}{N_}={N_}"
             f"{P._n(hm, 'cm')}{N_}cm {'≤' if hm <= v_h['limite'] else '&gt;'} {limite}{N_}cm{joint_}")
@@ -219,7 +220,7 @@ chk("DAL8 : la ligne Hauteur détaille la part calculée et l'enrobage, h_min = 
     "35 kN·m : « h_min = 12,6 + 3,5 = 16,1 cm ≤ h = 20 cm ») — les grandeurs du moteur, écrites comme la fenêtre de calcul, "
     "dalle et prédalle, chaque section ; la somme lue tombe juste",
     vues_h == attendues_h and vues_p == attendues_p and len(vues_h) == 2 and len(vues_p) == 2 and somme_juste
-    and "14,6 cm &gt; h − h<sub>p</sub> = 14 cm · joint X" in vues_p[1].replace(N_, " ")
+    and vues_p[1].replace(N_, " ").endswith("14,6 cm &gt; h − h<sub>p</sub> = 14 cm")
     and all(" + " in v_.replace(N_, " ") for v_ in vues_h + vues_p), (vues_h, attendues_h, vues_p))
 vrai_vh = E.valeur_hauteur
 E.valeur_hauteur = lambda v_: f"h<sub>min</sub>{N_}={N_}{P._n(v_['valeur'], 'cm')}{N_}cm"     # la somme seule (avant DAL8)
