@@ -145,11 +145,18 @@ def balayage(etat: Dict, cas: Dict, res: Dict, ref: str) -> Optional[Dict]:
 
 
 def legende_balayage(b: Dict) -> str:
-    """La légende sous le bandeau du balayage (textes de l'écran d'origine)."""
-    if b["x_admissibles"]:
-        xa = b["x_admissibles"]
-        return (f"Positions admissibles du centre de l'engin : de {fmt(min(xa))} à {fmt(max(xa))} m par pas de 10 cm "
-                f"({len(xa)} positions sur {len(b['points'])}).")
+    """La phrase des positions admissibles, la SEULE : l'écran l'écrit sous le bandeau, la note sous le sien. Chaque zone d'un
+    seul tenant (``verification.balayer`` : ``zones``) : « de 0,00 à 1,00 m et de 6,20 à 7,20 m ». ÉCART NOMMÉ avec l'écran
+    d'origine (24/12/2026), qui écrit le minimum et le maximum de positions en plusieurs morceaux — le milieu de la portée,
+    où l'engin ne passe pas, y est dit admissible —, et qui ne dit pas quand un répartiteur est exigé partout ; une seule zone
+    garde ses octets. Tenu par tests/test_charges_plancher_parite.py."""
+    if b["zones"]:
+        morceaux = [f"de {fmt(x0)} à {fmt(x1)} m" if x1 > x0 else f"à {fmt(x0)} m" for x0, x1 in b["zones"]]
+        ou = morceaux[0] if len(morceaux) == 1 else ", ".join(morceaux[:-1]) + " et " + morceaux[-1]
+        n = len(b["x_admissibles"])
+        return f"Positions admissibles du centre de l'engin : {ou} par pas de 10 cm ({n} position{'s' if n > 1 else ''} sur {len(b['points'])})."
+    if b["repartiteur_exige"]:
+        return "Aucune position admissible : répartiteur exigé."
     return "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels."
 
 

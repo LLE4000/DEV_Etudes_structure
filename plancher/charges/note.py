@@ -666,11 +666,7 @@ class Methode:
         h = fr.w * 150.0 / 900.0 + 4
         fr.down(h)
         peindre_svg(d.c, C.svg_balayage, fr.x, fr.y, fr.w, h - 2)
-        b = C.balayage
-        xa = b["x_admissibles"]
-        txt = (f"Positions admissibles du centre de l'engin : de {_fmt(min(xa))} à {_fmt(max(xa))} m ({len(xa)} sur {len(b['points'])}, pas 0,10 m)."
-               if xa else "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels.")
-        self.paragraphe(d, fr, txt)
+        self.paragraphe(d, fr, OP.legende_balayage(C.balayage))
 
     @RT.en_zone("cartouche", lambda self, d, *a: (d.c, M, M, d.W - 2 * M, CART_H))   # (le relevé des gardes des notes)
     def cartouche(self, d):

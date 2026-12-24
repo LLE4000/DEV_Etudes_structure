@@ -2163,6 +2163,19 @@ def _alerte_nature(etat: Dict, cas: Dict, calc: Dict) -> str:
                      f"{'service' if pl.nature == 'service' else 'Rd'} » choisie (section 2) n'est pas la sienne.", grave=True)
 
 
+def _conseil(cas: Dict, res: Dict) -> str:
+    """Quoi faire d'un cas non conforme, selon ce qui l'est (HTML). Un répartiteur exigé sous un appui se règle sous cet appui :
+    aucune position de l'engin ni aucune filière proposée n'y change rien (24/12/2026 : le message envoyait au balayage)."""
+    nok = [v for v in res["verifications"] if v["statut"] == "nok"]
+    exiges = [v for v in nok if v["taux"] is None]
+    out = ["Section 3 « Charges » : un plateau ou une filière sous chaque appui (répartiteur exigé)"] if exiges else []
+    if len(exiges) < len(nok):
+        out.append("Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut")
+        if not exiges and any(c["type"] == "engin" for c in cas["charges"]):
+            out.append("vue « Balayage » : les positions admissibles de l'engin")
+    return " ; ".join(out) + "."
+
+
 def _messages(cas: Dict, calc: Dict) -> str:
     res = calc.get("res")
     out = ""
@@ -2177,8 +2190,7 @@ def _messages(cas: Dict, calc: Dict) -> str:
         if v["famille"] == "hypothese" and v["statut"] != "attention":
             out += C.message(C.symb_math(_txt(v["methode"])))
     if res["statut"] == "nok":
-        out += C.message("Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut"
-                         + (" ; vue « Balayage » : les positions admissibles de l'engin." if any(c["type"] == "engin" for c in cas["charges"]) else "."))
+        out += C.message(_conseil(cas, res))
     prop = cas["site"].get("proposition")
     if prop and prop.get("empreinte") == _empreinte(cas):
         if not prop["trouve"] and not prop.get("essais"):

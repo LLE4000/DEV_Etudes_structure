@@ -429,6 +429,24 @@ def repr_fmt(x, nd=2):
     return repr(float(x))
 
 
+# ÉCART NOMMÉ (24/12/2026, constats 04 et 05 du recalcul ; docs/plancher/CHARGES_PLANCHER.md § 13) : la phrase des positions
+# admissibles. L'écran d'origine, qui n'est pas modifié, écrit le minimum et le maximum des positions d'un seul tenant — le milieu de la
+# portée, où l'engin ne passe pas, y est dit admissible — et « Aucune position admissible le long de la portée… » sans dire qu'un
+# répartiteur est exigé partout ; le site écrit chaque zone et le dit. Une seule zone, ou aucune pour une autre raison : le même texte.
+def phrase_d_avant(b) -> str:
+    xa = b["x_admissibles"]
+    if not xa:
+        return "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels."
+    return (f"Positions admissibles du centre de l'engin : de {fmt0(min(xa))} à {fmt0(max(xa))} m par pas de 10 cm "
+            f"({len(xa)} positions sur {len(b['points'])}).")
+
+
+def phrase_paritaire(b, legendes) -> bool:
+    """L'écran écrit sa phrase (min et max) ; celle du site est la même, sauf dans les deux cas de l'écart nommé."""
+    ecart = len(b["zones"]) > 1 or (not b["zones"] and b["repartiteur_exige"]) or any(x0 == x1 for x0, x1 in b["zones"])
+    return phrase_d_avant(b) in legendes and (a_l_ecran(OP.legende_balayage(b)) == phrase_d_avant(b)) != ecart
+
+
 for nom, etat in CAS:
     f, vus, exc, site = memo[nom]
     if exc is not None or not vus["verifier"]:
@@ -476,11 +494,25 @@ for nom, etat in CAS:
             b = OP.balayage(etat, cas, res, engins[0])
             if js(b["balayage"]) != js(vus3["balayer"][0]):
                 mauvais["balayage"].append(nom)
-            if a_l_ecran(OP.legende_balayage(b["balayage"])) not in textes(f3, "caption"):
+            if not phrase_paritaire(b["balayage"], textes(f3, "caption")):
                 mauvais["texte_bal"].append(nom)
 for k, lst in mauvais.items():
     chk(f"composé par l'écran = operations.py : {k} ({len(lst)} écart(s))", not lst, lst[:2])
 chk(f"le tableau des appuis a été comparé sur {n_app} notes, le balayage sur {n_bal}", n_app >= 30 and n_bal >= 10, (n_app, n_bal))
+# l'écart nommé de la phrase, sur ses deux états : l'écran et le site exécutés
+ecart_bal = {}
+for nom, gab, P, typ, plaque in (("deux zones", "Étançon · semelle 150 × 150", "25", "SP 200-4X", "plateau:Tôle acier S235 · 600 × 600 × 20"),
+                                 ("répartiteur exigé partout", "Nacelle ciseaux · gabarit", "8", "SP 320-11", "aucun")):
+    e = W._faire(W.nouvel_etat(), (["plancher", "hourdis", "type_cat"], typ + " · Ergon 2018"), (["charges", "+engin"], gab))
+    W._faire(e, *[(["charges", 0, "P", j], P) for j in range(len(ET.gabarits(e)[gab]["appuis"]))], (["appuis", 0, "repartiteur"], plaque))
+    cas = ET.cas_actif(e)
+    f3, vus3, exc3, _ = ecran(e, vue="Balayage")
+    b = OP.balayage(e, cas, W._calculer(e, cas)["res"], "E1")["balayage"]
+    ecart_bal[nom] = (exc3 is None and js(b) == js(vus3["balayer"][0]) and phrase_paritaire(b, textes(f3, "caption")), phrase_d_avant(b), OP.legende_balayage(b))
+chk("écart nommé, la phrase du balayage : « de 0,00 à 7,20 m » à l'écran d'origine, « de 0,00 à 1,00 m et de 6,20 à 7,20 m » au site ; "
+    "« répartiteur exigé » au site seulement",
+    all(x[0] for x in ecart_bal.values()) and "de 0,00 à 7,20 m par" in ecart_bal["deux zones"][1] and "de 0,00 à 1,00 m et de 6,20 à 7,20 m"
+    in ecart_bal["deux zones"][2] and "répartiteur exigé" in ecart_bal["répartiteur exigé partout"][2], ecart_bal)
 
 # la proposition de filière : l'écran (_proposer, le bouton « Proposer… ») contre operations.proposer_filiere
 props, n_prop, n_trouve = [], 0, 0

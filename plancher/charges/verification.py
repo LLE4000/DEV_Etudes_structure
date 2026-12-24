@@ -81,8 +81,14 @@ def _empreintes(charges: Sequence, p: Parametres) -> List[Empreinte]:
     return out
 
 
+def _sur_le_plancher(x: float, y: float, plancher) -> bool:
+    """Le point est sur le plancher, bords compris, à 1e-9 m près : un pied en 4,35 + 2,35 m est sur l'appui d'une portée de 6,70 m
+    (l'arrondi de la machine le refusait : la dernière position d'un balayage était perdue, 24/12/2026)."""
+    return -1e-9 <= x <= plancher.L + 1e-9 and -1e-9 <= y <= plancher.B + 1e-9
+
+
 def _dans_le_plancher(e: Empreinte, plancher) -> None:
-    if not (0.0 <= e.x <= plancher.L) or not (0.0 <= e.y <= plancher.B):
+    if not _sur_le_plancher(e.x, e.y, plancher):
         raise Refus(f"Charge « {e.ref} » hors du plancher (x = {F(e.x, 2)} m, y = {F(e.y, 2)} m).")
 
 
@@ -565,7 +571,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
             verifs.extend(vs)
             filieres.append(info)
         for pt in patches:
-            if not (0.0 <= pt["x"] <= plancher.L) or not (0.0 <= pt["y"] <= plancher.B):
+            if not _sur_le_plancher(pt["x"], pt["y"], plancher):
                 raise Refus(f"Charge « {pt['ref']} » hors du plancher après répartition (x = {F(pt['x'], 2)}, y = {F(pt['y'], 2)}).")
         if isinstance(plancher, Predalle) and plancher.portee_etayee:
             # audit du 28/11/2026 (F3, PL-E01) : la statique prend l'entraxe des étais (P-8) ; une charge AU-DELÀ du
@@ -656,7 +662,13 @@ def balayer(plancher, charges: Sequence, repartiteurs, ref_engin: str, params: P
     28/11/2026 (PL-E04, F1) : les filières restaient en place, l'enveloppe était
     plate et des positions non conformes étaient dites admissibles. Une filière
     partagée avec une autre charge reste en place ; un pied qui la quitte est
-    alors un refus (``_appliquer_filiere``)."""
+    alors un refus (``_appliquer_filiere``).
+
+    Une position est ADMISSIBLE quand le cas entier y est « ok » ou
+    « attention », sans ligne ``a_verifier`` — jamais sur son seul taux : « répartiteur exigé » n'en
+    a pas, et une position déclarée non conforme était dite admissible (24/12/2026).
+    ``zones`` : les morceaux d'un seul tenant [x0, x1] des positions admissibles, d'un pas à
+    l'autre ; ``repartiteur_exige`` : à toute position, une charge locale exige un répartiteur."""
     p = params
     repartiteurs = dict(repartiteurs or {})
     engin = next(c for c in charges if isinstance(c, Engin) and c.ref == ref_engin)
@@ -674,9 +686,11 @@ def balayer(plancher, charges: Sequence, repartiteurs, ref_engin: str, params: P
         offs.append(dx)
     lo = -min(offs) if x_min is None else x_min
     hi = plancher.portee_calcul() - max(offs) if x_max is None else x_max
-    points, pire = [], None
-    x = lo
-    while x <= hi + 1e-9:
+    points, pire, exige = [], None, True
+    i = 0
+    while lo + i * p.pas_balayage <= hi + 1e-9:
+        x = round(lo + i * p.pas_balayage, 9)            # (sans cumul d'arrondis : la dernière position reste sur le plancher)
+        i += 1
         c2 = [copy.copy(c) for c in charges]
         for c in c2:
             if isinstance(c, Engin) and c.ref == ref_engin:
@@ -688,12 +702,20 @@ def balayer(plancher, charges: Sequence, repartiteurs, ref_engin: str, params: P
         reps_x = {ref: copies.get(id(r_), r_) for ref, r_ in repartiteurs.items()}
         r = verifier(plancher, c2, reps_x, p)
         t = r["taux_max"] if r["statut"] != REFUS else None
-        points.append({"x": round(x, 4), "taux": t, "statut": r["statut"]})
+        points.append({"x": round(x, 4), "taux": t, "statut": r["statut"],
+                       "admissible": r["statut"] in (OK, ATTENTION) and not r["a_verifier"]})
+        exige = exige and any(v["statut"] == NOK and v["taux"] is None for v in r["verifications"])
         if t is not None and (pire is None or t > pire["taux"]):
             pire = {"x": round(x, 4), "taux": t, "gouverne": r["gouverne"]}
-        x += p.pas_balayage
-    admissibles = [pt["x"] for pt in points if pt["taux"] is not None and pt["taux"] <= p.seuil_defaut]
-    return {"points": points, "pire": pire, "x_admissibles": admissibles, "x_min": lo, "x_max": hi}
+    zones, dedans = [], False
+    for pt in points:
+        if pt["admissible"] and dedans:
+            zones[-1][1] = pt["x"]
+        elif pt["admissible"]:
+            zones.append([pt["x"], pt["x"]])
+        dedans = pt["admissible"]
+    return {"points": points, "pire": pire, "x_admissibles": [pt["x"] for pt in points if pt["admissible"]], "zones": zones,
+            "repartiteur_exige": bool(points) and exige, "x_min": lo, "x_max": hi}
 
 
 def _translatee(fil: Filiere, dx: float) -> Filiere:
