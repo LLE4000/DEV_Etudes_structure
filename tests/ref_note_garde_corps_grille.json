@@ -1767,7 +1767,7 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "45e67075cd1c2a63cd60c66dc547728028719eb2e8504d4892d3ced60faecbb1",
+    "7a39c369d787c8bf2671225fa8726256ebc149779d0971dff7f707323a220053",
     "600ab5e93c29b5e1f4b20c39caedb3c960055893f12c6a69d51f00d36d5f4fbb"
    ],
    "variante": null
@@ -1776,7 +1776,7 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "0c3e9c7a94e0dff3ec2d436dffb033797ce8047d68390515b1cc931e49c25b64",
+    "93fbf638bc60813c0073993909257230fdae3b39006cb1fe3808be198f32aaa9",
     "ca23c15adde4855d5f336c1b26462765d2ad4eea23d672120b4dd1e306cad40e"
    ],
    "variante": null
@@ -1785,7 +1785,7 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "01719dda9cef6c202c1d258d003555d49378ba03ef4f31347b659a754be3c3c9",
+    "b3e5381a76a12f3afca80a547940901135067515c81f4ec84f90953e891355f0",
     "1bd533cc6cfb2ed86d1522e3ac1d2f68726e57fd97cd70e3db71a2e9cc316e07"
    ],
    "variante": null
@@ -1794,7 +1794,7 @@
    "debordements": [],
    "pages": 2,
    "sha": [
-    "7f9708c1cc06795c4b305047e6122420d970bf4513e6074348581d58c0765613",
+    "aa4d912326548e8d243d209320810ad60545a2158244f85749b1da9ee25981df",
     "8651289566f0377a1b6341af90adc4c9f8d4b01c799bc7eb0dc83492b591ad40"
    ],
    "variante": null
@@ -2482,6 +2482,14 @@
    ],
    "empreintes_changees": 153,
    "raison": "Second audit du 23/12/2026, le garde-corps réuni et relu : ailes de la platine, cisaillement des ancrages écrit, levier F_Q et r_Q nommés, méthode de l'ancrage, soudure choisie dans les dessins, état « À vérifier ».",
+   "tenaient": 153,
+   "tenait → débordait": []
+  },
+  {
+   "date": "2026-12-24",
+   "débordait → tenait": [],
+   "empreintes_changees": 4,
+   "raison": "24/12/2026, réunion : σ_ailes sur deux lignes prend un cinquième de ligne de plus (la barre de √ passait sur les indices de t_p²) ; quatre notes murales en cumul changent la ligne d’où commence une colonne, aucune ne change de pages",
    "tenaient": 153,
    "tenait → débordait": []
   }
