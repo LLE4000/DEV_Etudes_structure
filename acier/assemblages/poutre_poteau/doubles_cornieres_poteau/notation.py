@@ -12,6 +12,7 @@ from acier.assemblages import ed_saisi as ES
 from acier.assemblages import sci as SCI
 from acier.assemblages import trous as TR
 from acier.assemblages import frottement as FR
+from acier.assemblages import une_rangee as UR
 
 # Commentaires internes que le moteur porte dans ses références (« — même
 # modèle que … ») : retirés de la VUE (écran, note, export), le moteur ne
@@ -53,6 +54,7 @@ TITRES_ALERTES = {
     "d0_manq": "Trou surdimensionné : saisir d0",
     **TR.TITRES,
     **FR.TITRES,
+    **UR.TITRES,
     "ame_hp": "Appui dans l'âme : flexion hors plan de l'âme non vérifiée",
     "n2P_T": "Deux files par cornière : tronçon en T de l'aile sur la file p3",
     "MEd": "MEd ≠ 0 : traité comme moment parasite",

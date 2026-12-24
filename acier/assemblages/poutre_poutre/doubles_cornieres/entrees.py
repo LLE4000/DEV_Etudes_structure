@@ -23,6 +23,7 @@ Les conditions d'affichage sont des fonctions du dictionnaire des saisies
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
 from acier.assemblages import trous as TR
 from acier.assemblages import materiau as MT
+from acier.assemblages import une_rangee as UR
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -292,7 +293,7 @@ def champ_visible(u, k):
 # et écrous. Saisie libre (carte, repli « Cartouche (note et plan) »),
 # enregistrée avec le calcul (interface.py) et portée au cartouche du plan
 # de principe (note.py).
-VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
+VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT        # (à une rangée, le cartouche en écrit deux : ``une_rangee.visserie``)
 
 
 def charger_json(objet):

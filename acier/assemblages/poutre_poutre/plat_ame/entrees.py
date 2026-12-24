@@ -26,13 +26,14 @@ EC3) — texte NBN payant non consulté ici, valeurs modifiables. Pour l'EN
 from acier.bibliotheques import DB, PERSO, noms
 from acier.assemblages import trous as TR
 from acier.assemblages import ductilite as DU
+from acier.assemblages import une_rangee as UR
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
 
 # Annotation de FABRICATION, hors moteur et hors CLES : composition de la
 # boulonnerie par boulon (même mécanisme que le module doubles cornières).
-VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
+VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT        # (à une rangée, le cartouche en écrit deux : ``une_rangee.visserie``)
 
 
 def defaults():

@@ -13,9 +13,16 @@ l'écran et la note (24/12/2026 ; docs/assemblages/ECARTS_ET_CORRECTIONS.md §10
 
 La pièce ``K`` d'un calcul ``R`` est plafonnée quand ``R`` porte ``Fb1_K`` (la valeur du plafond, kN).
 
+La VISSERIE du cartouche suit la règle (relecture du 24/12/2026 : la note exigeait deux rondelles et son cartouche en
+commandait une) : dès qu'une pièce est plafonnée, la visserie par défaut s'écrit « 2 rondelles + 1 écrou » ; une visserie
+SAISIE est gardée telle quelle, et un avis le dit si elle compte moins de deux rondelles.
+
 Pur : bibliothèque standard seulement."""
+import re
+
 from acier.formats import F
 from acier.js import dv, mn
+from acier.resultats import Alerte
 
 K = 1.5
 MOT = "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'écrou"       # (les mots du joint par éclisses)
@@ -38,6 +45,48 @@ def poser(R, piece, fu, d, t, gM2):
 def plafonnee(R, piece):
     """La pièce est-elle plafonnée dans ce calcul ?"""
     return ("Fb1_" + piece) in R
+
+
+# ---- la visserie du cartouche -----------------------------------------------------------------------------------------
+VISSERIE_DEFAUT = "1 rondelle + 1 écrou"        # par boulon : la visserie proposée par les quatre attaches qui ont la règle
+VISSERIE = "2 rondelles + 1 écrou"              # … et ce qu'elle devient dès qu'une pièce est plafonnée
+TITRES = {"une_rondelle": "Une rangée, un plan (§3.6.1(10)) : 2 rondelles par boulon"}
+_NOMBRES = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4}
+_RONDELLES = re.compile(r"(?:\b(\d+|une?|deux|trois|quatre)\s*[x×]?\s*)?\brond(elles|elle|\.)", re.IGNORECASE)
+
+
+def active(R):
+    """Une pièce au moins est-elle plafonnée dans ce calcul ?"""
+    return any(str(k).startswith("Fb1_") for k in R)
+
+
+def rondelles(texte):
+    """Le nombre de rondelles par boulon que dit une visserie saisie (« 1 rondelle sous la tête + 1 rondelle + 1 écrou » :
+    2) ; « rondelles » sans nombre : 2 ; aucune n'est nommée : 0."""
+    n = 0
+    for q, fin in _RONDELLES.findall(str(texte or "")):
+        n += int(q) if q.isdigit() else _NOMBRES.get(q.lower(), 2 if fin.lower() == "elles" else 1)
+    return n
+
+
+def visserie(R, saisie):
+    """La visserie par boulon que le cartouche écrit : la ``saisie`` ; vide ou par défaut, celle que la règle demande."""
+    s = str(saisie or "").strip()
+    if s not in ("", VISSERIE_DEFAUT):
+        return s
+    return VISSERIE if active(R) else VISSERIE_DEFAUT
+
+
+def avis_visserie(R, saisie):
+    """Ajoute à ``R`` l'avis d'une visserie saisie qui compte moins de deux rondelles quand une pièce est plafonnée —
+    l'écran et la note l'appellent (la visserie est une annotation : le moteur ne la connaît pas), l'avis reste unique."""
+    n = rondelles(visserie(R, saisie))
+    if active(R) and n < 2 and not any(a.id == "une_rondelle" for a in R.alerts):
+        R.alerts.append(Alerte(
+            id="une_rondelle", block=False, fields=[], dims=[], elems=["boltsP" if plafonnee(R, "A") else "bolts"], covers=[],
+            msg="Recouvrement simple à une seule rangée de boulons : des rondelles sous la tête ET sous l'écrou (EN 1993-1-8 "
+                "§3.6.1(10)).",
+            why="La visserie saisie " + ("en compte " + str(n) if n else "n'en nomme aucune") + "."))
 
 
 # ---- ce que l'écran et la note en écrivent ----------------------------------------------------------------------------

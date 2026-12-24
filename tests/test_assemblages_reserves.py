@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.join(RACINE, "tests"))
 import pymupdf  # noqa: E402
 
 from acier import rapport_projet as RP  # noqa: E402
+from acier.assemblages import une_rangee as UR  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 
 OK, KO = [], []
@@ -151,6 +152,60 @@ for cle, (v, N, _t) in AMES.items():
     if not X.solutions:
         fautes.append((cle, "aucune solution"))
 chk(f"prédimensionnement sous une compression : chaque solution proposée porte la réserve ({nb} solutions, quatre attaches)", not fautes, fautes[:3])
+
+# ================================================================================================ 2 · la visserie à une rangée
+print("=== 2. Une seule rangée : la note et son cartouche demandent la même visserie (§3.6.1(10)) ===")
+MOT_R = "rondelles sous la tête et sous l'écrou"
+UNE = {"plat_ame": dict(prof_P="IPE 500", prof_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=40.0, e1_u=60.0, hp_u=120.0, bp_u=150.0,
+                        tp_u=10.0, z_C=55.0, a_w=6.0, V_Ed=30.0),
+       "plat_ame_poteau": dict(prof_S="IPE 300", n1_u=1.0, n2_u="2", p2_u=60.0, e2b_u=45.0, e1_u=60.0, hp_u=120.0, bp_u=160.0, tp_u=10.0,
+                               V_Ed=30.0),
+       "doubles_cornieres": dict(n1P_u=1.0, n1S_u=2.0, LC_u=130.0, V_Ed=20.0),
+       "doubles_cornieres_poteau": dict(n1P_u=1.0, n1S_u=2.0, LC_u=130.0, V_Ed=20.0)}
+AVIS_R = "Une rangée, un plan (§3.6.1(10)) : 2 rondelles par boulon"
+textes = (("1 rondelle + 1 écrou", 1), ("2 rondelles + 1 écrou", 2), ("1 rondelle + 2 écrous (contre-écrou)", 1), ("2 × rondelles + écrou", 2),
+          ("1 rondelle sous la tête + 1 rondelle sous l'écrou + 1 écrou", 2), ("une rondelle HR", 1), ("deux rondelles, un écrou", 2),
+          ("rondelles et écrou HR", 2), ("Rondelle + écrou", 1), ("1 écrou", 0), ("2 rond. + 1 écrou", 2), ("", 0), ("3 rondelles", 3))
+lus = [(t, UR.rondelles(t), n) for t, n in textes if UR.rondelles(t) != n]
+chk(f"le nombre de rondelles d'une visserie saisie se lit dans ses mots ({len(textes)} écritures)", not lus, lus)
+fautes, vus = [], 0
+for cle, v in UNE.items():
+    for vis, ecrite, dit in ((None, "2 rondelles + 1 écrou", ""), ("", "2 rondelles + 1 écrou", ""),
+                             ("2 rondelles HV + 1 écrou", "2 rondelles HV + 1 écrou", ""),
+                             ("1 rondelle + 2 écrous", "1 rondelle + 2 écrous", "La visserie saisie en compte 1"),
+                             ("1 écrou frein", "1 écrou frein", "La visserie saisie n'en nomme aucune")):
+        e = etat(cle, **(dict(v) if vis is None else dict(v, visserie=vis)))
+        avant = dict(e["assemblages"][0])
+        t, (res, _vol, _don) = note(e), ecran(e)
+        champ = re.search(r'data-chemin="visserie"[^>]*value="([^"]*)"|value="([^"]*)"[^>]*data-chemin="visserie"', A.resultat(e)["donnees"])
+        vus += 1
+        if colle("par boulon : " + ecrite) not in t or colle(MOT_R) not in t or champ is None or ecrite not in champ.groups():
+            fautes.append((cle, vis, "cartouche ou champ", champ and champ.groups()))
+        if (AVIS_R + " — " + dit in res, colle(AVIS_R) in t, AVIS_R in res) != ((True,) * 3 if dit else (False,) * 3):
+            fautes.append((cle, vis, "avis", res[-300:]))
+        if e["assemblages"][0] != avant:
+            fautes.append((cle, vis, "la note enregistrée a changé"))
+chk(f"à une rangée, la visserie par défaut s'écrit « 2 rondelles + 1 écrou » au cartouche de la note et dans son champ ; une visserie "
+    f"saisie est gardée, et un avis le dit si elle compte moins de deux rondelles ({vus} notes, quatre attaches)", not fautes, fautes[:3])
+fautes, vus = [], [0, 0]
+for cle, v in UNE.items():
+    for k in ("n1_u",) if "plat" in cle else ("n1P_u", "n1S_u"):
+        for n in (1.0, 2.0, 3.0):
+            u = dict(v, V_Ed=20.0, **{k: n})
+            if n > 1 and "plat" in cle:
+                u.update(hp_u=60.0 * (n + 1), p1_u=60.0)
+            if "cornieres" in cle:
+                u.update(LC_u=max(130.0, 60.0 * n + 30.0))
+            t = note(etat(cle, **u))
+            regle, deux = colle(MOT_R) in t, colle("par boulon : 2 rondelles + 1 écrou") in t
+            vus[regle] += 1
+            if regle != deux or (not deux and colle("par boulon : 1 rondelle + 1 écrou") not in t):
+                fautes.append((cle, k, n, regle, deux))
+for cle, n1 in (("platine_about", 1.0), ("platine_about_poteau", 1.0)):               # l'âme soudée la tient : pas de plafond, une rondelle
+    if colle("par boulon : 1 rondelle + 1 écrou") not in note(etat(cle, n1_u=n1, V_Ed=20.0)):
+        fautes.append((cle, "platine à une rangée"))
+chk(f"relation générale : la note demande deux rondelles dans son calcul si et seulement si son cartouche en commande deux "
+    f"({vus[1]} notes avec la règle, {vus[0]} sans)", not fautes and min(vus) >= 4, (vus, fautes[:4]))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:

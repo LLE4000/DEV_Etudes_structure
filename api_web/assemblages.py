@@ -61,6 +61,7 @@ from acier.profiles.designation import ecrite
 from acier import registre as RG
 from acier.assemblages import propositions as PR
 from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 # le TAUX d'un assemblage (son η max, porté au rapport d'une pince non conforme) : une source pour l'écran, le
 # document du site, le rapport de Streamlit et la note A3 (relecture NA3 du 13/12/2026)
 from acier.assemblages.taux_assemblage import (alerte_gouverne, eta_vu, eta_assemblage as eta_R,  # noqa: F401
@@ -78,7 +79,7 @@ CLASSES_BLOC = {"p": "ok", "f": "warn", "r": "nok", "v": "warn"}
 # la rubrique SECONDAIRE des sept configurations : « Options » (coefficients, modèle, prédimensionnement, note, cartouche)
 SECONDAIRES = frozenset({"op"})
 
-VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
+VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT
 NIVEAUX_COTATION = (("0", "Simple"), ("1", "Édition"), ("2", "Toutes"))   # « Vue simple », « Complète » : rognés à 1024 px
 MODE_VERIF = "VÉRIFICATION"                # le seul mode de calcul de l'écran du site (``sans_mode_predim``)
 UNITES = {"kNm": "kN·m", "MPa": "N/mm²", "-": ""}
@@ -1035,6 +1036,8 @@ def formulaire(etat: Dict, R=None) -> str:
     out = ""
     # (l'option de la NOTE que la rubrique « Options » montre : passée aux sections avec l'assemblage, sans y être écrite)
     vu = dict(el, _note_taux=etat.get("note_taux", True) is not False)
+    if R is not None and UR.active(R):            # (la visserie par défaut du cartouche : à une rangée, deux rondelles)
+        vu["visserie"] = UR.visserie(R, el.get("visserie"))
     for n, (cle, titre, resume, items, _ouvert) in enumerate(cfg.sections(u, R, vu), start=1):
         corps = champs(cfg, u, [k for k in items if k != "id_rep"])
         if n == 1:
@@ -1313,6 +1316,8 @@ def _bilan(cfg: Config, el: Dict) -> Dict:
     """Le calcul d'un assemblage et son résumé (liste, note)."""
     refus = saisies_refusees(cfg, el["values"])
     R, vides, err = calculer(cfg, el)
+    if R is not None:
+        UR.avis_visserie(R, el.get("visserie"))        # (la visserie est au cartouche : le moteur ne la connaît pas)
     if err:
         return {"R": None, "taux": None, "niveau": "x", "statut": "Calcul impossible", "erreur": err, "vides": vides,
                 "refus": refus}

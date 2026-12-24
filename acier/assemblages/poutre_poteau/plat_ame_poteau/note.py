@@ -26,12 +26,12 @@ from ndc_pdf import data as ndc_data
 from acier.formats import F, nb
 from acier.js import N, js_str
 from . import schemas, synthese
-from .entrees import VISSERIE_DEFAUT
 from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX, segment_maintien
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import une_rangee as UR
 
 A4L = landscape(A4)
 
@@ -167,7 +167,7 @@ class PlanPrincipePP(PlanPrincipe):
         u = R.u
         fix = ("Boulons " + R.boulon + " " + u.classe + " – trous Ø" + ES.saisie(R.d_0, 0)
                + " – " + js_str(R.n_1) + " × " + js_str(R.n_2) + " · soudure double a " + ES.saisie(R.a_w, 0))
-        vis = "par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT)
+        vis = "par boulon : " + UR.visserie(R, doc.get("visserie"))
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poteau – plat d'âme soudé",
                   "appui : " + str(R.appui).lower() + (" · " + ident if ident else ""), 0.225),

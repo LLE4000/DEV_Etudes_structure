@@ -26,6 +26,7 @@ P-9 de l'étude. Texte NBN payant non consulté ici, valeurs modifiables.
 """
 from acier.bibliotheques import DB, PERSO, ORI_P, ORI_S, noms
 from acier.assemblages import trous as TR
+from acier.assemblages import une_rangee as UR
 
 MODE_VERIF = "VÉRIFICATION"
 MODE_PREDIM = "PRÉDIMENSIONNEMENT"
@@ -45,7 +46,7 @@ NAT_TYING = "Tying (accidentel)"
 
 # Annotation de FABRICATION, hors moteur et hors CLES : composition de la
 # boulonnerie par boulon (même mécanisme que les modules existants).
-VISSERIE_DEFAUT = "1 rondelle + 1 écrou"
+VISSERIE_DEFAUT = UR.VISSERIE_DEFAUT        # (à une rangée, le cartouche en écrit deux : ``une_rangee.visserie``)
 
 
 def defaults():

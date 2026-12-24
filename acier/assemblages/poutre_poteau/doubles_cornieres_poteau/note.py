@@ -25,13 +25,13 @@ from ndc_pdf import data as ndc_data
 from acier.formats import F, nb
 from acier.js import N, js_str
 from . import schemas, synthese
-from .entrees import VISSERIE_DEFAUT
 from acier.assemblages.note_kit import empaqueter_au_mieux, coefficients, MSB, SANS_TAUX
 from .notation import ligne_alerte, ref_courte, LEGENDE_REFERENCES, NOTATIONS as NOTATIONS_COURTES
 from ...poutre_poutre.plat_ame.note import Note as NoteFamille, _prof
 from ...poutre_poutre.doubles_cornieres.note import PlanPrincipe, TEXTE_MM, _fmt_echelle
 from acier import ecriture as EC
 from acier.assemblages import ed_saisi as ES
+from acier.assemblages import une_rangee as UR
 from acier.profiles.designation import ecrite
 
 A4L = landscape(A4)
@@ -200,8 +200,8 @@ class PlanPrincipePP(PlanPrincipe):
             fix.append("P : 2 × (" + js_str(R.n1_P) + " × " + js_str(R.n2_P) + ")")
         else:
             fix.append("P soudé a " + ES.saisie(N(u.a_P), 0))
-        vis = (("par boulon : " + (str(doc.get("visserie") or "").strip() or VISSERIE_DEFAUT))
-               if (R.bolt_S or R.bolt_P) else "cornières soudées des deux côtés")
+        vis = ("par boulon : " + UR.visserie(R, doc.get("visserie")) if (R.bolt_S or R.bolt_P)
+               else "cornières soudées des deux côtés")
         ident = " · ".join(str(x) for x in (doc.get("projet"), doc.get("partie")) if x)
         cases = [("ASSEMBLAGE", "Poutre–poteau – doubles cornières",
                   "appui : " + str(R.appui).lower() + (" · " + ident if ident else ""), 0.225),
