@@ -224,7 +224,7 @@ export function texteTaux(t) {
 // mélange (kN, MPa), un chiffre, « / », « · » ou « ² » dedans (kN·m, c/t, 2e), une lettre grecque, ce qui est écrit en indice, un mot
 // court devant « = » (hef = 100). (Lot DH, étape 5, E1b, 23/12/2026 ; avant : les seules lettres grecques, et aux seuls établis.
 // Le bloc « boites » de verifier_site.js le vérifie par SA liste d'unités et de symboles.)
-const PETITS_MOTS = new Set("à au ce ça de du en et il la le mi ne ni on ou où sa se si un".split(" "));
+const PETITS_MOTS = new Set("à au ce ça de du en et il la le mi ne ni nu on ou où sa se si un".split(" "));
 const ELISIONS = new Set("l d n s c j m t qu jusqu lorsqu puisqu quelqu presqu".split(" "));
 // des symboles écrits comme des mots (trois lettres et plus, une seule casse)
 const PAS_DES_MOTS = new Set(("rad mrad bar cos sin tan cot log exp adm eff req réq néc fck fyk fyd fcd hef wel wpl iyy izz avz avy beff leff ieff").split(" "));
