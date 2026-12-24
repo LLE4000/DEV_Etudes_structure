@@ -708,7 +708,9 @@ def compute(u0=None, materiau=None):
             t["i_en"] = ((t["T"] / (R.N_Rd_s / 1e3)) ** 2 + (t["V_en"] / (t["VRd_s"] / 1e3)) ** 2) if t["VRd_s"] > 0 else 1e9
         R.tige_ec3, R.tige_en = max(R.tiges, key=lambda t: t["i_ec3"]), max(R.tiges, key=lambda t: t["i_en"])
         eta_int = max(R.tige_ec3["i_ec3"], R.tige_en["i_en"])
-        dit = " ; ".join(f"{nom} : tige ({ES.saisie(t['x'], 0)} ; {ES.saisie(t['y'], 0)}), T = {F(t['T'], 1)} kN, V = {F(t[v], 1)} kN"
+        # (la fenêtre de calcul coupe ce texte à chaque « ; » : les coordonnées s'écrivent sans)
+        dit = " ; ".join(f"Tige {nom} (x {ES.saisie(t['x'], 0)}, y {ES.saisie(t['y'], 0)}) = {F(t['T'], 1)} kN en traction, "
+                         f"{F(t[v], 1)} kN en cisaillement"
                          for nom, t, v in (("EC3", R.tige_ec3, "V_ec3"), ("EN 1992-4", R.tige_en, "V_en")))
     ck("tvn", "Tiges", "Interaction traction / cisaillement d'une tige (acier)", eta_int, 1.0, "-",
        "EN 1993-1-8 Tableau 3.4 ; EN 1992-4 §7.2.3.1", "EC", R.soulevement and (V_res > 0 or abs(T_) > 0),
