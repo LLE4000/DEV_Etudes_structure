@@ -604,6 +604,34 @@ e = jeu(("prereglage", "perso"), ("params/elements/1/-", "1"), etat=tube("SHS 10
 chk("… un tube carré personnalisé dont on ôte une face : soudé en partie, la réserve vient", any("soudure partielle sur tube" in x for x in reserves(res(e))), reserves(res(e)))
 
 
+# ==================================================================== un gabarit par tronçons
+print("\n« Personnaliser » un gabarit par tronçons : le même verdict (§4.3.2.2)")
+# La semelle d'un C5 soudée des deux faces : dehors n tronçons, un à chaque bout ; dedans un par demi-semelle. En cordons libres, chacun
+# de ces quatre-là passait pour une pièce à lui seul, sans tronçon à ses bouts : « à vérifier » → « Non conforme », pour la même soudure
+TR3 = {"n": 3, "l": 40.0}
+
+
+def troncons_c5(tr, **kw):
+    c = ET.nouveau_cas("C5")
+    c["params"].update(dict({"profil": "HEB 200", "troncons_semelles": dict(tr)}, **kw))
+    c["efforts"] = dict({k: 0.0 for k in c["efforts"]}, N=20.0, My=6.0, Vz=15.0)
+    return {"cas": [dict(c, nom="S1")], "actif": 0}
+
+
+sortes = lambda r: sorted({(c["famille"], c["cle"].split(":")[0], c["etat"]) for c in r["controles"] if c["etat"] != CT.OK})  # noqa: E731
+e = troncons_c5(TR3)
+p = jeu(("prereglage", "perso"), etat=e)
+r0, r1 = res(e), res(p)
+chk("C5 HEB 200, semelles des deux faces en 3 × 40 : « à vérifier » avant et après « Personnaliser » (avant : « Non conforme »), même taux, mêmes réserves",
+    r0["statut"] == r1["statut"] == CT.A_VERIFIER and pres(r0["taux_max"], r1["taux_max"], 1e-9) and sortes(r0) == sortes(r1), (r0["statut"], r1["statut"], sortes(r1)))
+sans = jeu(*[("params/elements/0/-", "1")] * 1, etat=p)
+chk("… le cordon extérieur du haut retiré : ses deux tronçons du dedans sont seuls, la règle des bouts revient",
+    res(sans)["statut"] == CT.NON_CONFORME and [c["cle"] for c in res(sans)["controles"] if c["cle"].startswith("bouts")] == ["bouts:semelle sup. int. droite", "bouts:semelle sup. int. gauche"],
+    [c["cle"] for c in res(sans)["controles"]])
+un = troncons_c5({"n": 1, "l": 60.0})
+chk("… un seul tronçon partout : « Non conforme » avant et après", res(un)["statut"] == res(jeu(("prereglage", "perso"), etat=un))["statut"] == CT.NON_CONFORME, sortes(res(un)))
+
+
 # ==================================================================== CLASSE
 print("\nCLASSE · la charge écrite est la charge calculée, la longueur écrite la longueur déposée ; « Personnaliser » ne change rien")
 # Pour CHAQUE nature de cas et chaque suite de gestes :
@@ -613,6 +641,7 @@ print("\nCLASSE · la charge écrite est la charge calculée, la longueur écrit
 PLANS = {"un plat": (), "2 plats symétriques": (("deux_plats/mode", "symetrie"),),
          "2 plats, efforts par plat": (("deux_plats/mode", "par_plat"), ("plats/1/Vy", "-17"), ("plats/0/Vx", "3"))}
 NATURES = {}
+TRONCONS = lambda k, n, l: ((f"params/{k}/on", True), (f"params/{k}/n", str(n)), (f"params/{k}/l", str(l)))  # noqa: E731
 for t_, dims in (("ligne", ()), ("paralleles", (("dims/b", "180"),)), ("c_gauche", (("dims/l_haut", "150"), ("dims/l_bas", "120"))), ("c_droit", ()), ("rectangle", ())):
     for nom, dp in PLANS.items():
         base = (("prereglage", t_),) + dims + (("a", "6"), ("position/e", "130"), ("efforts/Vy", "-40"), ("efforts/Vx", "15"), ("efforts/Mz", "1,5"))
@@ -636,9 +665,19 @@ for cfg, var in (("C1", ()), ("C1", (("params/L_rec", "1400"),)), ("C1", (("para
                  ("C4", (("params/cotes/droite", True),)), ("C5", ()), ("C5", (("params/jonction_semelles", "pleine"), ("params/jonction_ame", "partielle"), ("params/p_w", "2"))),
                  ("C5", (("params/jonction_semelles", "partielle"), ("params/p_f", "4"))), ("C5", (("params/jonction_semelles", "partielle"), ("params/p_f", "6"))),
                  ("C6", ()), ("C6", (("params/profil", "CHS 88.9x4"), ("params/jonction", "pleine"))), ("C6", (("params/profil", "CHS 88.9x4"), ("params/troncons/on", True), ("params/troncons/n", "4"), ("params/troncons/l", "45"))),
-                 ("C7", ()), ("C7", (("params/penetration", "partielle"), ("params/p", "4"))), ("C7", (("params/penetration", "partielle"), ("params/p", "7")))):
+                 ("C7", ()), ("C7", (("params/penetration", "partielle"), ("params/p", "4"))), ("C7", (("params/penetration", "partielle"), ("params/p", "7"))),
+                 ("C1", TRONCONS("troncons", 3, 40)), ("C3", TRONCONS("troncons", 2, 60)), ("C4", (("params/cotes/droite", True),) + TRONCONS("troncons", 2, 50)),
+                 ("C5", (("params/profil", "HEB 200"),) + TRONCONS("troncons_semelles", 2, 45)), ("C5", (("params/profil", "HEB 200"),) + TRONCONS("troncons_semelles", 4, 40) + TRONCONS("troncons_ame", 2, 45)),
+                 ("C5", (("params/profil", "HEB 200"), ("params/semelles", "extérieur")) + TRONCONS("troncons_semelles", 3, 40)), ("C6", (("params/profil", "SHS 100x100x5"),) + TRONCONS("troncons", 4, 60))):
     ef = tuple((f"efforts/{k}", str(5 + 3 * i) if u == "kN" else str(0.4 + 0.2 * i).replace(".", ",")) for i, (k, _, u, _) in enumerate(CF.EFFORTS[cfg]))
     NATURES[f"{cfg} {dict(var)}"] = (("config", cfg),) + var + ef
+
+
+def memes_reserves(nom, r0, r1):
+    """Les mêmes réserves, mot pour mot ; par tronçons, le gabarit nomme la soudure (« semelles »), les cordons libres chaque cordon
+    (« semelle sup. ext. ») : les mêmes sans ce nom."""
+    sans_nom = lambda r: {x.split(" : ", 1)[-1] for x in reserves(r)}  # noqa: E731
+    return reserves(r0) == reserves(r1) or ("troncons" in nom and sans_nom(r0) == sans_nom(r1))
 
 
 def charges(e):
@@ -676,7 +715,7 @@ for nom, gestes in NATURES.items():
     else:
         rp = res(p)
         n_perso += 1
-        if rp["statut"] != r["statut"] or reserves(rp) != reserves(r) or not pres(rp["taux_max"], r["taux_max"], 1e-9):
+        if rp["statut"] != r["statut"] or not memes_reserves(nom, r, rp) or not pres(rp["taux_max"], r["taux_max"], 1e-9):
             faux["perso"].append((nom, r["statut"], pct(r), reserves(r), rp["statut"], pct(rp), reserves(rp)))
         etats.append((" → perso", p))
     for suf, x in etats:

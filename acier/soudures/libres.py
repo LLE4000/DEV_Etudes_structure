@@ -12,8 +12,9 @@ GAUCHE du sens de parcours) ; ``retours`` ; ``troncons`` {n, l}. La version 2 de
   pénétration, la borne d'une partielle (``penetrations``) ; ``p`` : la profondeur p₁ + p₂ d'une pleine pénétration qui vient
   de pénétrations partielles d'un gabarit — elle ne l'est plus sur une pièce plus épaisse ; ``t_propre`` : cette épaisseur est
   celle du cordon, elle ne suit pas t_B (l'âme d'un C5 ; une épaisseur saisie sur sa ligne) ;
-- l'IDENTITÉ physique (``doublons.py``) : ``piece`` (la pièce rapportée), ``face`` (sa face), ``paire`` (deux faces d'un
-  même plat, déclarées) ; ``id`` : le bord d'un préréglage (``prereglages.py``).
+- l'IDENTITÉ physique (``doublons.py``) : ``piece`` (la pièce rapportée — ses deux bouts, quand elle est soudée par tronçons :
+  ``_aux_bouts``), ``face`` (sa face), ``paire`` (deux faces d'un même plat, déclarées) ; ``id`` : le bord d'un préréglage
+  (``prereglages.py``).
 Les réglages d'une passe entière (``params["passes"][étiquette]``) : ``troncons`` {n, l}, répartis sur toute la passe
 (un tube carré soudé par tronçons, comme C6). L'assemblage par RECOUVREMENT (``params["recouvrement"]`` : oui, non, ou absent —
 la question se pose alors pour un cordon plus long que 150·a) ne garde que la réponse : βLw (§4.11) se relit à chaque calcul,
@@ -657,6 +658,13 @@ def efforts_joint(p: Dict, e: Dict) -> Tuple[Efforts, Optional[Dict]]:
 
 
 # ------------------------------------------------------------------ la configuration C8
+def _aux_bouts(el: Dict, actifs: List[Dict]) -> bool:
+    """La PIÈCE de l'élément ``el`` (son étiquette ``piece``) est-elle soudée à chacun de ses bouts par un AUTRE de ses cordons,
+    continu ou en deux tronçons au moins (EN 1993-1-8 §4.3.2.2(4)) ? C'est la semelle d'un C5 soudée des deux faces : en dedans,
+    un tronçon par demi-semelle. Avant (24/12/2026), « Personnaliser » la rendait « Non conforme » : « à vérifier » au gabarit."""
+    return bool(el.get("piece")) and any(x is not el and x.get("piece") == el["piece"] and _tr(x)["n"] != 1 for x in actifs)
+
+
 def c8(p: Dict, e: Dict) -> Dict:
     from .prereglages import controler                         # (prereglages importe ce fichier : à l'appel)
     controler(p.get("prereglage"))
@@ -695,7 +703,7 @@ def c8(p: Dict, e: Dict) -> Dict:
             ferme = m["type"] == "arc" and TR.est_tour(math.degrees(m["dt"]))
             L = TR.longueur(m)
             disc.append({"nom": el["nom"], "n": tr["n"], "l": tr["l"], "espacement": TR.espacement_troncons(L, ferme, tr["n"], tr["l"]),
-                         "ferme": ferme, "L": L})
+                         "ferme": ferme, "L": L, "bouts": _aux_bouts(el, actifs)})
     longueurs = longueurs_recouvrement(runs)
     joint = reduire(cs, elements, longueurs) if p.get("recouvrement") else {}
     for el in elements:

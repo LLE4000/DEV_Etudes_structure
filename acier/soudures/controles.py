@@ -164,7 +164,8 @@ def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
       « DÉPASSÉ ») ; un secteur UNIQUE demande sa propre justification (§4.12(2) : la dispense du §4.12(3) ne vaut que
       pour un cordon sur tout le pourtour) ;
     - un chemin OUVERT : un tronçon seul, centré, laisse les deux bouts de la pièce sans soudure (§4.3.2.2(4), règle
-      applicable : « depasse ») ; au-delà des limites de la fig. 4.1, « a_verifier » (élément composé ou non)."""
+      applicable : « depasse »), sauf si un autre cordon de cette pièce y est (``bouts``, ``libres._aux_bouts``) ; au-delà
+      des limites de la fig. 4.1, « a_verifier » (élément composé ou non)."""
     nom, n, esp = d["nom"], int(d["n"]), d.get("espacement")
     msg = d["message"]
     lim_c, lim_t = limites_espacement(t_min)
@@ -172,7 +173,7 @@ def discontinu(d: Dict, t_min: Optional[float]) -> List[Dict]:
         return [controle(CONSTRUCTIF, f"secteur:{nom}", msg + " — un seul secteur sur le pourtour : excentricité locale à justifier "
                          "(§4.12(2) ; la dispense du §4.12(3) vaut pour un cordon sur tout le pourtour)", A_VERIFIER_DETAIL,
                          "EN 1993-1-8 §4.12", court=f"{nom} : un seul secteur, excentricité locale à justifier (§4.12)")]
-    if not d.get("ferme") and n == 1:
+    if not d.get("ferme") and n == 1 and not d.get("bouts"):
         return [controle(CONSTRUCTIF, f"bouts:{nom}", msg + " — un seul tronçon, centré : un tronçon est exigé à chaque bout de la pièce",
                          DEPASSE, "EN 1993-1-8 §4.3.2.2(4)", court=f"{nom} : un seul tronçon, centré — un tronçon à chaque bout exigé (§4.3.2.2(4))")]
     if esp is None or esp <= lim_c + 1e-9:

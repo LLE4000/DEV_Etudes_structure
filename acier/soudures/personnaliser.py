@@ -119,6 +119,16 @@ def _c4(p: Dict) -> Tuple[List[Dict], Dict]:
     return els, {}
 
 
+def _paroi(el: Dict) -> Dict:
+    """Un cordon d'un C5 dit la paroi qu'il soude. Les deux faces d'une semelle sont UNE pièce : soudée par tronçons, elle en a un à
+    chaque bout par sa face extérieure (§4.3.2.2(4), ``libres._aux_bouts``). L'âme a SON épaisseur : t_B est celle de la semelle
+    (``configurations.epaisseurs``)."""
+    nom = str(el.get("nom"))
+    if nom.startswith("semelle"):
+        return dict(el, piece=" ".join(nom.split(" ")[:2]))
+    return dict(el, t_propre=True) if nom.startswith("âme") else el
+
+
 def _c5(p: Dict) -> Tuple[List[Dict], Dict]:
     rec = CF._profil(p["profil"])
     h, b, tw, tf, r = rec["h"], rec["b"], rec["tw"], rec["tf"], rec.get("r", rec.get("r1", 0.0))
@@ -157,12 +167,11 @@ def _c5(p: Dict) -> Tuple[List[Dict], Dict]:
     if p.get("ame", True):
         d = h / 2 - tf - r
         if jw == "angle":
-            ame = [_seg("âme droite", (tw / 2, -d), (tw / 2, d), aw, +1, ret, trw, t=float(tw)),
-                   _seg("âme gauche", (-tw / 2, -d), (-tw / 2, d), aw, -1, ret, trw, t=float(tw))]
+            els += [_seg("âme droite", (tw / 2, -d), (tw / 2, d), aw, +1, ret, trw, t=float(tw)),
+                    _seg("âme gauche", (-tw / 2, -d), (-tw / 2, d), aw, -1, ret, trw, t=float(tw))]
         else:
-            ame = elements_jonction_T("âme", (0.0, d), (0.0, -d), tw, jw, aw, pw, rw, True, ret, trw, faces=("droite", "gauche"))
-        els += [dict(el, t_propre=True) for el in ame]          # (l'âme a SON épaisseur : t_B est celle de la semelle, ``epaisseurs``)
-    return els, {}
+            els += elements_jonction_T("âme", (0.0, d), (0.0, -d), tw, jw, aw, pw, rw, True, ret, trw, faces=("droite", "gauche"))
+    return [_paroi(el) for el in els], {}
 
 
 def _c6(p: Dict) -> Tuple[List[Dict], Dict]:
@@ -354,8 +363,8 @@ def completer(p: Dict) -> None:
     for el in p.get("elements") or []:
         if LB._lire_t(el.get("t")) is None and el.get("nom") in ts:
             el["t"] = ts[el["nom"]]
-        if g["config"] == "C5" and str(el.get("nom")).startswith("âme"):
-            el["t_propre"] = True
+        if g["config"] == "C5":
+            el.update(_paroi(el))
         if LB.soudure_de(el) in LB.ENTIERES and _profondeur(g["config"], g["params"], str(el.get("nom"))):
             el["p"] = _profondeur(g["config"], g["params"], str(el.get("nom")))
     try:

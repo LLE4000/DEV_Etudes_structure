@@ -103,11 +103,11 @@ au doigt) :
 
 | mot | ce qu'il règle |
 |---|---|
-| pièce | les 8 tuiles (une ligne, deux parallèles, C à gauche ou à droite, rectangle, cercle et arcs, contour de profilé, Personnaliser) et les gabarits C1, C2, C3, C5, C7 ; un plat : 1 plat · 2 plats symétriques · 2 plats, efforts par plat ; un tube ou un profilé : le catalogue (« 88 » → CHS 88,9×…) |
+| pièce | les 8 tuiles (une ligne, deux parallèles, C à gauche ou à droite, rectangle, cercle et arcs, contour de profilé, Personnaliser) et les gabarits C1, C2, C3, C5, C7 ; un plat : 1 plat · 2 plats symétriques · 2 plats, efforts par plat (« Personnaliser » : un cas sous la charge d'un plat, ou un cas par plat) ; un tube ou un profilé : le catalogue (« 88 » → CHS 88,9×…) |
 | pose | debout sur platine · contre paroi · sous une platine · incliné α · orientation libre (l'axe du joint en X, Y, Z ; le moteur en fait la base directe) |
 | forme | les bords soudés (et « une partie du bord ») ; un tube rond : tout autour · un arc · × 2 opposés · n répartis, chaque arc par sa longueur et « centré à » (replié : départ et balayage), « + arc » ; un tube carré ou rectangulaire, un profilé : tout autour ; un cordon de plus de 150·a : recouvrement ou non, une fois répondu |
 | dims · passes | les longueurs du plat ; une passe par bord ou une passe autour des angles |
-| gorge | a ; « même gorge · par cordon » (un champ par bord, ou par arc) ; les gorges proposées, chacune recalculée |
+| gorge | a ; « même gorge · par cordon » (un champ par bord, ou par arc) ; les gorges proposées, chacune recalculée ; en cordons libres, p pour une pénétration partielle, et rien pour une pleine pénétration : son épaisseur t est sur la ligne du cordon |
 | charge | Vy, Vx, Mz (et leurs boutons de sens), replié « hors plan » N, Mx, My ; « en un point · torseur en G » ; deux plats symétriques : « au total », et dessous la charge d'un plat que le moteur nomme |
 | position | la distance de R au plat, son décalage, sa hauteur ; un tube : la hauteur au-dessus du pied |
 | méthode · acier | EC3 directionnelle, simplifiée, Bureau k ; les nuances, les épaisseurs, le référentiel |
