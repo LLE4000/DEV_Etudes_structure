@@ -19,7 +19,7 @@
 //     d'un calcul neuf (moteur/apercus/<clé>.json) ou le dernier enregistrement d'une note rouverte, montré neutre ;
 //     body[data-ecran] dit l'état : demarrage, apercu, pret, erreur.
 import * as N from "./notes.js";
-import { toast, retirerToast, montrerChoisi, esc, telecharger, texteTaux, lireManifeste, bandeauDemarrage, lectureSeule, TEXTE_DEMARRAGE, SUITE_LECTURE,
+import { toast, retirerToast, phrase as composer, montrerChoisi, esc, telecharger, texteTaux, lireManifeste, bandeauDemarrage, lectureSeule, TEXTE_DEMARRAGE, SUITE_LECTURE,
   SUITE_APERCU, ACTIONS_SANS_MOTEUR, texteEchecDemarrage, valeurSaisie, motRefus, segmentAEnvoyer, viderAuFocus } from "./commun.js";
 import * as GB from "./gabarit.js";
 import { cablerToile } from "./toile.js";
@@ -1064,7 +1064,7 @@ export function ouvrirEtabli(hote, ctx) {
       ev.preventDefault();
       ev.stopPropagation();
       if (aideOuverte === a) { fermerAide(); return; }
-      bulle.textContent = a.title;
+      bulle.innerHTML = composer(a.title);      // (« f_yd = f_yk / γ_s » : ses symboles comme l'écran)
       bulle.style.left = "0px";
       bulle.style.top = "0px";
       bulle.hidden = false;

@@ -320,10 +320,26 @@ function direBords(c) {
   if (!c.dataset.bords) { const s = getComputedStyle(c); c.style.setProperty("--marge-g", s.paddingLeft); c.style.setProperty("--marge-d", s.paddingRight); }
   c.dataset.bords = bords;
 }
+// Un tableau de calcul se replie d'abord par ses colonnes de TEXTE. S'il déborde encore quand elles sont au plus étroit, ses cases de
+// valeurs se replient aussi, chacune devant son « = » : « data-serre » (css/charte.css, .vtab). On le mesure quand sa fenêtre s'ouvre
+// (avant qu'elle ne se peigne) et quand la largeur de son cadre change ; à largeur égale, jamais deux fois.
+let largeurs = new WeakMap();        // un tableau → la largeur de son cadre quand on l'a mesuré
+const aSerrer = (c) => [...c.children].filter((t) => t.matches("table.vtab") && c.clientWidth && largeurs.get(t) !== c.clientWidth);
+function serrer(c) {
+  for (const t of aSerrer(c)) {
+    largeurs.set(t, c.clientWidth);
+    delete t.dataset.serre;
+    const s = getComputedStyle(c), place = c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    if (Math.max(t.offsetWidth, t.scrollWidth) > place + 1) t.dataset.serre = "1";
+  }
+}
 const tailles = typeof ResizeObserver === "function" ? new ResizeObserver((l) => {
   const vus = new Set();
   for (const { target: e } of l) vus.add(cadres.has(e) ? e : e.parentElement);
-  for (const c of vus) if (c && cadres.has(c)) direBords(c);
+  for (const c of vus) if (c && cadres.has(c)) {
+    direBords(c);
+    if (aSerrer(c).length) requestAnimationFrame(() => serrer(c));      // (à l'image suivante : changer ici une taille observée la relancerait)
+  }
 }) : null;
 function suivreCadres(racine) {
   const sel = tailles && defilants();
@@ -365,15 +381,19 @@ let veille = null;
 export function veillerBoites(racine) {
   if (veille || typeof MutationObserver !== "function") return;
   veille = new MutationObserver((l) => {
-    const neufs = new Set();
+    const neufs = new Set(), ouvertes = new Set();
     for (const m of l) {
       if (m.type === "characterData") neufs.add(m.target.parentElement);
+      else if (m.type === "attributes") { if (m.target.matches(".flyout.on")) ouvertes.add(m.target); }
       else for (const x of m.addedNodes) neufs.add(x.nodeType === 1 ? x : m.target);
     }
     for (const e of neufs) if (e && e.nodeType === 1 && e.isConnected && !e.closest("svg")) { garderCasse(e); suivreCadres(e); suivreLongs(e); }
+    if (ouvertes.size) for (const c of cadres.keys()) if ([...ouvertes].some((f) => f.contains(c))) serrer(c);
     veille.takeRecords();
   });
-  veille.observe(racine, { childList: true, subtree: true, characterData: true });
+  veille.observe(racine, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+  // (la police du site arrive : les largeurs changent)
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => { largeurs = new WeakMap(); for (const c of cadres.keys()) serrer(c); });
   document.addEventListener("scroll", (ev) => { if (cadres.has(ev.target)) direBords(ev.target); }, { capture: true, passive: true });
   // un choix long s'écrit par-dessus son menu (commun.choix, « data-lu ») : il suit le choix, sans attendre le calcul
   document.addEventListener("change", (ev) => {

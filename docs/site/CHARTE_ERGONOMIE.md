@@ -120,7 +120,9 @@ harnais (`docs/TESTS.md`) ; les nombres d'avant et d'après : `docs/site/mesures
 3. **Un texte écrit par le site se lit en entier** aux trois formats : il passe à la ligne. « … » ne finit que les noms TAPÉS
    (la note, le chantier, le dossier, un élément, un membre, un fichier) — la liste fermée est dans `tests/test_feuilles_boites.py`. Un
    mot du site mis à la place d'un nom tapé (« Sans projet ») se lit entier, lui aussi ; une pastille ou une icône qui suit un nom
-   (« vous », l'écusson d'un administrateur) passe à la ligne au lieu de disparaître sous ses points. Le Python n'écourte rien non plus. Au
+   (« vous », l'écusson d'un administrateur) passe à la ligne au lieu de disparaître sous ses points. Un nom tapé d'UN SEUL MOT
+   (« POUTRE_B12_NIVEAU_1 ») n'a aucune espace où passer à la ligne : là où l'écran le redit, il se coupe au bout de la sienne — il ne
+   sort pas de sa boîte, il n'élargit pas la colonne d'un tableau (`commun.nom_tape`). Le Python n'écourte rien non plus. Au
    téléphone, la 2ᵉ ligne de l'en-tête dit l'indice et le projet, comme la barre du PC ; le nom du module, toujours coupé, n'y est
    plus (la note le porte tant qu'on ne la renomme pas).
 4. **La valeur d'un champ tient dans son champ** : sa place suit son nombre de chiffres (`commun._place`), la colonne des champs

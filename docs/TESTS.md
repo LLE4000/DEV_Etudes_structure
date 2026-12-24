@@ -406,13 +406,14 @@ pastille avalée par les points d'un nom, ou le choix allumé hors de sa bande) 
 hors de sa boîte (ou qui fait défiler de côté tout son panneau : seuls un tableau et une bande en ont le droit) ; un texte au bord de
 l'écran ou de sa carte ; une unité en capitales ; un défilement de côté que rien ne montre.
 
-- Où : chaque module (la note neuve, puis des cas de `tests/reference_refonte`), l'accueil, les projets, l'équipe, les paramètres, les
-  trois bibliothèques. Dans chacun : chaque rubrique, chaque vue, le résultat déplié, chaque fenêtre de calcul, chaque sélecteur, chaque
+- Où : chaque module (la note neuve, puis des cas de `tests/reference_refonte`, et le plus riche d'entre eux avec un nom d'un seul mot
+  dans chaque champ de nom), l'accueil, les projets, l'équipe, les paramètres, les trois bibliothèques. Dans chacun : chaque rubrique, chaque vue, le résultat déplié, chaque fenêtre de calcul, chaque sélecteur, chaque
   menu, les bulles d'aide, les plus longs messages.
 - Largeurs : 1 440, 1 280, 1 180, 1 024, 820 et 390 px ; 320 px est mesuré (ligne « MESURE »), sans bloquer.
 - Il se joue en morceaux : `boites:<clé>` (`outils/parcours_parallele.py`, `ECLATES`) ; `--module <clé>` le joue avec le reste.
 - Pour le lire en détail : `BOITES_RELEVE=<dossier>` écrit chaque faute (où, quel texte, de combien) ; `BOITES_PHOTOS=<dossier>` prend une
-  capture de chaque écran lu ; `BOITES_FORMATS=390` ne joue que cette largeur ; `BOITES=tout` joue tous les cas de référence.
+  capture de chaque écran lu ; `BOITES_FORMATS=390` ne joue que cette largeur ; `BOITES=tout` joue tous les cas de référence, `BOITES=noms`
+  seulement l'écran au nom d'un seul mot.
 
 **`tests/test_feuilles_boites.py`** (sans navigateur, une seconde) tient les sources : la liste FERMÉE des règles qui écourtent un
 nom tapé par « … » ; le Python qui n'écourte aucun texte du site ; les tableaux de calcul (`.vtab`) et la colonne des champs (`--ch`)

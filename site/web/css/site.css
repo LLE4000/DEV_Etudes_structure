@@ -511,6 +511,7 @@ button.addrow { justify-content: flex-start; width: max-content; }
 /* la charte les donne à tous les champs ; le trait d'union d'Inter y prend la largeur d'un chiffre (10,4 px au lieu de
    7,4 en 16 px) et un nom s'écrivait « Garde - corps 1 » */
 .field.text input, .field.area textarea { font-variant-numeric: normal; }
+.field.text input { text-overflow: ellipsis; }      /* (un nom tapé plus long que son champ : entier dès qu'on y entre) */
 
 /* ---------------------------------------------------------------- partout : une unité, un symbole garde sa casse */
 /* (dans un texte en capitales : js/commun.js, garderCasse) */
