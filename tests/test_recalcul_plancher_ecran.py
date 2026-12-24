@@ -159,13 +159,15 @@ def simple_non_verifie():
 
 def ordre_du_resume():
     """Le résumé de la NOTE prend le cas le plus défavorable : non conforme, puis à vérifier, puis le plus chargé ; de deux cas non conformes, le
-    plus chargé, même si l'autre a aussi une ligne à vérifier (relecture du 24/12/2026 : 36 % passait devant 202 %)."""
+    plus chargé, même si l'autre a aussi une ligne à vérifier (relecture du 24/12/2026 : 36 % passait devant 202 %). Le taux d'une note sans
+    cas non conforme est celui de son cas le plus chargé (97), comme dans tous les modules (``commun.pire_niveau`` ; réunion du 24/12/2026, le
+    contrôle SUIT : 60, le plus chargé des cas « à vérifier »)."""
     ok, av, nok, nok_av, pire = ({"statut": s, "taux_max": t, "a_verifier": a, "gouverne": {"famille": "flexion", "objet": "H1", "taux": t}}
                                  for s, t, a in (("attention", 0.97, []), ("attention", 0.50, [1]), ("nok", 0.29, []), ("nok", 0.36, [1]), ("nok", 2.02, [])))
     e = {"cas": [{"nom": n} for n in ("A", "B", "C")]}
     vus = [W.resume_note(e, rs)["statut"] for rs in ([ok, av], [ok, av, nok], [ok, ok])]
     taux = [W.resume_note(e, rs)["taux"] for rs in ([nok_av, pire], [pire, nok_av], [nok, nok_av], [ok, av, dict(av, taux_max=0.6)])]
-    return vus == ["À vérifier", "Non conforme", "Conforme, attention"] and taux == [202, 202, 36, 60], (vus, taux)
+    return vus == ["À vérifier", "Non conforme", "Conforme, attention"] and taux == [202, 202, 36, 97], (vus, taux)
 
 
 essai("une ligne « a_verifier » : le cas n'est jamais « Conforme » (écran, résumé, note), le motif est nommé une fois", a_verifier)

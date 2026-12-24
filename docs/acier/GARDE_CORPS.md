@@ -842,7 +842,7 @@ taux refait à la main à 10⁻⁵ près.
 - **p plus grand que la paroi en latérale** : une panne (« IndexError ») à l'écran, dans la note et en rouvrant le fichier → le refus
   nommé, « pénétration p = 4 mm plus grande que l'épaisseur t = 3 mm ». Quatre fixations, trois jonctions, parois de 2 à 8 mm : plus
   aucune exception.
-- **Un seul mot pour un état** (`api_web.garde_corps._pas_mieux`) : la pastille de la note, son résumé et la grande pastille du taux
+- **Un seul mot pour un état** (`api_web.garde_corps._niveau_cas`, par `commun.pire_niveau`) : la pastille de la note, son résumé et la grande pastille du taux
   prennent le même niveau, jamais meilleur que l'état du moteur ; « non conforme » l'emporte sur « à vérifier ». Avant, une note de
   deux garde-corps disait « Conforme » dans sa pastille et « À vérifier » dans son résumé.
 - **« Le plus léger qui tient »** ne propose, pour un montant ou une console soudés, que ce que la soudure accepte sans réserve

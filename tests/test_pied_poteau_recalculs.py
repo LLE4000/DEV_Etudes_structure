@@ -1182,7 +1182,7 @@ CHAPITRES = {"coupe": ch_coupe, "raideur": ch_raideur, "cone": ch_cone, "levier"
 if __name__ == "__main__":
     for c in sys.argv[1:] or CHAPITRES:
         CHAPITRES[c]()
-    print(f"\nRÉSULTAT : {len(OK)} vérifications réussies, {len(KO)} échec(s)")
+    print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
     for nom, info in KO:
         print("  ÉCHEC :", nom, "|", info)
     sys.exit(1 if KO else 0)

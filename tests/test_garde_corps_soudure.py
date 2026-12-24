@@ -118,9 +118,17 @@ for nom, charge in (("la charge en tête posée", CHARGE), ("la charge en tête 
     chk(f"une règle de la soudure violée à faible taux (un seul tronçon centré, {nom}) : « Non conforme » partout, jamais « À vérifier »",
         r["statut"] == ET.NOK and r["taux_max"] < 1 and a[1] == "Non conforme" and "r" in a[2] and b[:2] == ("Non conforme", "Non conforme"), (r["statut"], a, b))
 RANG = "pfvr"
+# (réunion du 24/12/2026, le contrôle SUIT : la règle, ``_pas_mieux``, est devenue celle de toutes les notes, ``commun.pire_niveau`` ; ``_niveau_cas`` la lit)
+
+
+def niveau_de(t, s, av=()):
+    return G._niveau_cas({"statut": s, "taux_max": t, "gouvernant": "M1", "a_verifier": list(av)})
+
+
 chk("quel que soit le taux, le niveau n'est jamais meilleur que l'état du moteur, ni « non conforme » ramené à « à vérifier »",
-    all(RANG.index(G._pas_mieux(n, s)) >= max(RANG.index(n), RANG.index({ET.ATTENTION: "f", ET.NOK: "r"}.get(s, "p"))) for n in RANG for s in (ET.OK, ET.ATTENTION, ET.NOK, None))
-    and G._pas_mieux("x", ET.REFUS) == "x")
+    all(RANG.index(niveau_de(t, s, av)) >= max(RANG.index(G.C.niveau(t)), RANG.index({ET.ATTENTION: "f", ET.NOK: "r"}.get(s, "p")), 2 if av else 0)
+        for t in (0.5, 0.97, 1.2) for s in (ET.OK, ET.ATTENTION, ET.NOK) for av in ((), ("la charge en tête",)))
+    and niveau_de(0.5, ET.REFUS) == "x")
 
 # ======================================================================
 print("\n=== 3. « Le plus léger qui tient » ne propose que ce que la soudure accepte ===")
@@ -196,7 +204,7 @@ renfort = saisir(("fixation/soudure/renfort", "3"), etat=soudure("laterale", "pa
 chk("une pénétration partielle et son renfort (p = 3, a_r = 3) : « s 6 », et les deux triangles du seul renfort", dessins(renfort)["pied"] == (["s 6"], 2), dessins(renfort))
 
 # ======================================================================
-print(f"\n=== {len(OK)} OK, {len(KO)} ECHEC(S) ===")
+print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for n, info in KO:
     print("ECHEC :", n, info)
 sys.exit(1 if KO else 0)
