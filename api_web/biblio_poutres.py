@@ -41,7 +41,7 @@ RIGIDITES = (("acier", "Profilé acier"), ("bois", "Section bois"), ("libre", "E
 # (rdm/flexion_deviee) ; tenue sur toute sa longueur, elle ne fléchit que dans le plan de la charge (I_y, W_el,y)
 LATERAL = (("libre", "libre"), ("tenue", "tenue"))
 LATERAL_DIT = {"libre": "libre latéralement", "tenue": "tenue latéralement sur toute sa longueur"}
-GRANDEURS =("M", "V", "f", "R")
+GRANDEURS = ("M", "V", "f", "R")
 E_ACIER = 210000.0                     # MPa — EN 1993-1-1 §3.2.6
 # les paramètres du CALCUL (une adresse qui en porte un ouvre « Calculer » : api_web/biblio_formulaire.vue_lue)
 CLES_CALCUL = re.compile(r"^(modele|nt|n|rig|fam|profil|axe|lat|classe|sec|bw|hw|pose|E|I|x|g|L[1-5]|[tvabs][1-8])$")
