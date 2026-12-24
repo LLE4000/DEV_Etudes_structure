@@ -623,8 +623,8 @@ fournir).
   `min(1240px, 100vw − 32px)` et presque toute la hauteur ; au téléphone, une feuille plein écran) qui contient le
   **même gabarit** que la page de la bibliothèque (`construire._gabarit_bibliotheque`, câblé par le même
   `js/biblio.js` ; `js/biblio_note.js` porte ce qui est propre à la note). Le routeur (action « bibliotheque ») rend la
-  rubrique avec les **paramètres connus de la note** — pour la poutre : l'élément « poutre », le béton, b et les barres de
-  ses sections ; les ancrages, bétons, aciers et sections reçoivent les leurs — et ouvre les **Enrobages**
+  rubrique avec les **paramètres connus de la note** — pour la poutre : l'élément « poutre », le béton, le granulat, b et les
+  barres de ses sections ; les ancrages, bétons, aciers et sections reçoivent les leurs — et ouvre les **Enrobages**
   d'abord. Les paramètres changés à l'écran priment ; à chaque ouverture, le panneau repart de la note.
 - **Un enrobage pour toute la poutre** (audit du 23/12/2026, § 9) : « Utiliser cette valeur » l'écrit pour toutes les
   sections. Le calcul est donc refait pour chaque couple (Ø de la barre, Ø de l'étrier) d'une section — son premier lit
@@ -942,3 +942,8 @@ dans la fiche. À sa première visite, un élément part de ce qui est à l'écr
 | poutre C25/30, XC1, Ø12, étrier 8 (25 mm), « Voile », C50/60 tapé | 20 | **25** |
 | page seule : plancher-dalle, nappes 12 et 12, REI 120 (29 mm), « Voile » | 22 | **29** |
 | page seule : voile à deux faces exposées, REI 180 (45 mm), « Poutre » | 40 | **45** |
+
+**Le granulat de la poutre (R-beton-02, relecture du 24/12/2026).** La bibliothèque calculait avec 20 mm, quel que fût le d_g réglé
+dans la poutre : au-delà de 32 mm, il manquait les 5 mm du tableau 4.2, et la poutre refusait la valeur qu'on venait d'y
+écrire. Poutre b 300, 2Ø25, étrier 8, XC1, d_g 40 : 27 → **32 mm**. Un d_g décimal y est lu au millimètre au-dessus (31,5 → 32,
+sans majoration ; 32,5 → 33, avec).

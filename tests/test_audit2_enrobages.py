@@ -31,6 +31,9 @@ R-beton-01 (relecture du 24/12/2026) · regarder un autre type d'élément, puis
   12, REI 120 : 35 − 6 = 29 (22) ; voile à deux faces exposées, REI 180 (270/55), Ø20 : 55 − 10 = 45 (40) ; poteau de 450, R 90
   (450/40), Ø20, étrier 8 : 40 − 10 − 8 = 22 (35, relu à 300).
 
+R-beton-02 · le granulat réglé dans la poutre (d_g > 32 mm : c_min,b + 5 mm, tableau 4.2) arrive à la bibliothèque : d_g 40, 2Ø25 /
+  étrier 8, XC1 : max(8 ; 25 − 8) + 5 + 10 = 32 mm (avant : 27, refusés par la poutre).
+
     /usr/bin/python3.12 tests/test_audit2_enrobages.py
 """
 import html
@@ -359,6 +362,47 @@ chk("R-beton-01 · ce que la rubrique garde ne sort pas de la page : ni dans la 
     lambda: "memoire" in apres1["Dalle"]["params"] and "memoire" not in apres1["Dalle"]["fiche"]["params"]
     and all(de_page({"element": "poutre", "feu": "R120", "memoire": m})["fiche"]["valeur"] == bib(element="poutre", feu="R120", classe="C30/37")["fiche"]["valeur"]
             for m in ("x", [1], {"vu": ["dalle"]}, {"vu": "dalle", "poutre": "x"}, {"vu": "dalle", "poutre": {"phi": {"a": 1}, "zz": 3}})))
+
+
+# ====================================================================== R-beton-02
+print("\n=== R-beton-02 · le granulat de la poutre arrive à la bibliothèque (+ 5 mm d'adhérence au-delà de 32 mm) ===")
+
+
+def avec_dg(dg, sections):
+    e = poutre9(300, sections)
+    assert PO.modifier(e, ["dg"], C.nb(dg)) is None, dg
+    return e
+
+
+def refus(e, mm):
+    """Les enrobages que la poutre dit non conformes, la valeur du bouton écrite : {(le contrôle, ce qui manque en mm)}."""
+    x = req(module="poutre", action="modifier", etat=e, chemin=["enrobage"], valeur=mm / 10.0)["etat"]["poutres"][0]
+    return {(it["cle"], round(it["mini"] - it["libre"], 6)) for s in MB.verifier({k: v for k, v in x.items() if k != "verrou"})["sections"]
+            for it in s["dispositions"]["items"] if it["cle"].startswith("enrobage") and it["etat"] == "nok"}
+
+
+g40, g36 = avec_dg(40, ((25, 16, 8),)), avec_dg(36, ((32, 16, 10), (16, 16, 8)))
+v40, v36 = panneau(g40, exposition="XC1"), panneau(g36, exposition="XC1")
+chk("R-beton-02 · les états du constat : granulat 40, 2Ø25 / étrier 8 : max(8 ; 17) + 5 + 10 = 32 mm (avant 27, que la poutre refusait : 35 mm pour 40) ; granulat 36, Ø32 / "
+    "étrier 10 et Ø16 / étrier 8 : 37 (32). La poutre les accepte et en refuse 1 mm de moins",
+    lambda: (v40["fiche"]["valeur"], v36["fiche"]["valeur"]) == (32, 37) and lus(v40, "dg") == (40,) and v40["message"] is None
+    and refus(g40, 32) == refus(g36, 37) == set() and refus(g40, 31) == refus(g36, 36) == {("enrobage", 1.0)}, (v40["fiche"]["valeur"], v36["fiche"]["valeur"], refus(g40, 27)))
+seuils2 = [(dg, *lus(r, "dg"), r["fiche"]["valeur"], r["message"]) for dg in (2, 20, 31.5, 32, 32.5, 80) for r in (panneau(avec_dg(dg, ((25, 16, 8),)), exposition="XC1"),)]
+chk("R-beton-02 · le seuil des 32 mm est gardé par l'arrondi au-dessus : 31,5 et 32 → 27 mm, 32,5 → 32 ; un granulat hors de la rubrique (2, 80) y est lu 4 et 63, sans message",
+    seuils2 == [(2, 4, 27, None), (20, 20, 27, None), (31.5, 32, 27, None), (32, 32, 27, None), (32.5, 33, 32, None), (80, 63, 32, None)], seuils2)
+rnd2, faux2, n2 = random.Random(41), [], 0
+for _ in range(120):
+    dg, secs = rnd2.choice((16, 20, 31.5, 36, 40, 63)), tuple((rnd2.choice((10, 12, 16, 20, 25, 32)), rnd2.choice((10, 12, 16, 25)), rnd2.choice((6, 8, 10, 12))) for _ in range(rnd2.choice((1, 2))))
+    e = avec_dg(dg, secs)
+    c, maj = panneau(e, exposition="XC1")["fiche"]["valeur"], 5 if dg > 32 else 0
+    w = max(max(10, max(et, max(i, s) - et) + maj) + 10 for i, s, et in secs)
+    # (écart écrit, BIBLIOTHEQUES § 9 : au-delà de 32 mm, sous un étrier Ø 6 ou 8, la poutre majore aussi son plancher de 10 mm — 25 demandés)
+    attendu = {("enrobage_etrier", 25 - w)} if maj and w < 25 else set()
+    n2 += 1
+    if c != w or refus(e, c) != attendu:
+        faux2.append((dg, secs, c, w, refus(e, c)))
+chk(f"R-beton-02 · {n2} poutres tirées au sort (granulat 16 à 63) : la valeur du panneau est celle du calcul à la main, et la poutre l'accepte — sauf, au-delà de 32 mm, "
+    "sous un étrier Ø 6 ou 8, où elle demande encore 4 mm de plus au plus (écrit, côté sûr)", not faux2, faux2[:3])
 
 
 # ====================================================================== SECT-09

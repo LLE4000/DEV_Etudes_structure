@@ -1585,7 +1585,7 @@ def _couples(etat: Dict, p: Dict) -> List:
 
 def bibliotheque_prefill(etat: Dict) -> Dict:
     """Le panneau « Bibliothèque » d'une note de poutres ouvre la bibliothèque béton armé sur les ENROBAGES, préremplie
-    avec ce que la poutre ouverte sait : l'élément, le béton, la largeur (telle quelle, en mm : 19,95 cm arrondis à 200 mm
+    avec ce que la poutre ouverte sait : l'élément, le béton, son granulat, la largeur (telle quelle, en mm : 19,95 cm arrondis à 200 mm
     passaient un seuil du feu — audit du 23/12/2026, BETO-06), et les barres de ses sections (``_couples`` : la rubrique
     montre celle qui gouverne) ; les ancrages, les bétons, les aciers et les sections reçoivent aussi leurs
     paramètres. L'écran peut tout changer ensuite (ses paramètres priment, api_web/routeur.bibliotheque) ; rien n'est
@@ -1595,7 +1595,10 @@ def bibliotheque_prefill(etat: Dict) -> Dict:
     phi = max(_phi_max(p, "inf"), _phi_max(p, "sup"))
     couples = _couples(etat, p)
     d, e, _ = couples[0]
-    siens = {"classe": p["beton"], "phi": d, "phi_etrier": e, "couple": f"{d}/{e}", "b": _entier(round(p["b"] * 10, 3))}
+    # (R-beton-02 : le granulat, + 5 mm d'adhérence au-delà de 32 mm ; la rubrique lit des millimètres entiers, de 4 à 63 —
+    #  l'arrondi au-dessus garde le seuil : 31,5 devient 32, 32,5 devient 33)
+    dg = min(63, max(4, math.ceil(p.get("dg") or EN.DEFAUTS_DETAIL["dg"])))
+    siens = {"classe": p["beton"], "dg": dg, "phi": d, "phi_etrier": e, "couple": f"{d}/{e}", "b": _entier(round(p["b"] * 10, 3))}
     return {"bibliotheque": "beton", "rubrique": "enrobages",
             "params": {"enrobages": {"element": "poutre", "couples": couples, **siens, "memoire": {"poutre": siens}},
                        "ancrages": {"classe": p["beton"], "fyk": p["fyk"], "phi": phi},
