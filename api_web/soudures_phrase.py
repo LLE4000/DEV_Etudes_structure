@@ -341,12 +341,24 @@ def texte_gorge(cas: Dict, s: str) -> str:
         return "a —"
     # (24/12/2026, SOUD-06) chaque sorte de soudure dit SA grandeur : « a 5 », « p 6 » (une pénétration), « pleine pénétration
     # t 20 » (l'épaisseur que le calcul compte) — avant, « a 20 » pour une pleine pénétration de 20 mm
-    gs: Dict[str, List[float]] = {}
+    gs: Dict[str, List[str]] = {}
     for el in els:
         sd = LB.soudure_de(el)
-        k = "pleine pénétration t" if sd in LB.ENTIERES else ("p" if sd in LB.PENETREES else "a")
-        gs.setdefault(k, []).append(float(el.get("t" if sd in LB.ENTIERES else "a", 0) or 0))
-    return " et ".join(f"{k} " + (nb(v[0]) if len(set(v)) == 1 else " / ".join(nb(g) for g in v)) for k, v in gs.items())
+        g, p_ = float(el.get("t" if sd in LB.ENTIERES else "a", 0) or 0), LB.profondeur(el)
+        if sd == "angle" and p_ is not None:                    # (une pénétration et son cordon de renfort : « p 6 + a 3 », comme le gabarit)
+            gs.setdefault("", []).append(f"p {nb(p_)}" + (f" + a {nb(g - p_)}" if g - p_ > 1e-9 else ""))
+        else:
+            gs.setdefault("pleine pénétration t " if sd in LB.ENTIERES else ("p " if sd in LB.PENETREES else "a "), []).append(nb(g))
+    return " et ".join(k + (v[0] if len(set(v)) == 1 else " / ".join(v)) for k, v in gs.items())
+
+
+def _par_troncons(trs: List[Dict]) -> str:
+    """« par tronçons 3 × 60 » (nombre × longueur, mm) ; « dont 2 par tronçons 3 × 60 » quand les autres cordons sont continus ; « » :
+    tous continus (relecture du 24/12/2026 : la phrase, le titre de la note, ne disait jamais une soudure discontinue)."""
+    ns = [f"{t['n']} × {nb(t['l'])}" for t in trs if t["n"] >= 1]
+    if not ns:
+        return ""
+    return ("" if len(ns) == len(trs) else f"dont {len(ns)} ") + "par tronçons " + " / ".join(dict.fromkeys(ns))
 
 
 def texte_acier(cas: Dict) -> str:
@@ -426,9 +438,11 @@ def mots(cas: Dict, res: Optional[Dict], nom_cas: str) -> Tuple[List[Dict], str,
         #  « Suivant › » va du profilé à la gorge, la charge, la hauteur : P6 en 8 gestes)
         chaine, debut = "piece gorge charge position", "piece"
     elif s == "libre":
-        n = sum(1 for el in elements(cas) if LB.est_actif(el))
+        els = [el for el in elements(cas) if LB.est_actif(el)]
+        n, passes = len(els), p.get("passes") or {}                       # (les tronçons d'une passe se donnent pour elle, ``libres.c8``)
+        trs = _par_troncons([LB._tr(passes.get(str(el.get("passe") or "")) or el) for el in els])
         m.append(_mot("piece", "Cordons libres"))
-        m.append(_mot("forme", f"{n} cordon{'s' if n > 1 else ''}", avant="·"))
+        m.append(_mot("forme", f"{n} cordon{'s' if n > 1 else ''}" + (f" {trs}" if trs else ""), avant="·"))
         m.append(_mot("gorge", texte_gorge(cas, s), avant="·"))
         tc = texte_charge(cas)
         m.append(_mot("charge", "charge ?" if tc is None else tc, "vide" if tc is None else "ok", avant="·"))
@@ -512,16 +526,23 @@ def _texte_soudure(cas: Dict) -> str:
         if j == "partielle":
             return f"p {nb(p.get(cp))}" + (f" + a {nb(p.get(cr))}" if float(p.get(cr) or 0) else "")
         return "pleine pénétration"
+
+    def tr(cle, jonction, avant):
+        # (une pleine pénétration n'a pas de tronçons : leur champ n'y est pas montré, le calcul ne les lit pas)
+        t = _par_troncons([LB._tr(p, cle)]) if p.get(jonction, "angle") != "pleine" else ""
+        return avant + t if t else ""
     if cfg == "C1":
-        return f"a {nb(p['a'])} · frontaux {int(p.get('frontaux', 1))}"
+        return f"a {nb(p['a'])} · frontaux {int(p.get('frontaux', 1))}" + (tr("troncons", "", " · latéraux ") if p.get("lateraux", True) else "")
     if cfg in ("C2", "C3"):
-        return jon("jonction", "a", "p", "renfort") + (" · deux faces" if p.get("deux_cordons", True) else " · une face")
+        return jon("jonction", "a", "p", "renfort") + (" · deux faces" if p.get("deux_cordons", True) else " · une face") + tr("troncons", "jonction", " · ")
     if cfg == "C4":
-        return f"a {nb(p['a'])} · " + (", ".join(c for c in p.get("cotes", [])) or "aucun côté")
+        return f"a {nb(p['a'])} · " + (", ".join(c for c in p.get("cotes", [])) or "aucun côté") + tr("troncons", "", " · ")
     if cfg == "C5":
-        return "semelles " + jon("jonction_semelles", "a_f", "p_f", "renfort_f") + (" · âme " + jon("jonction_ame", "a_w", "p_w", "renfort_w") if p.get("ame", True) else "")
+        return ("semelles " + jon("jonction_semelles", "a_f", "p_f", "renfort_f") + (", extérieur seul" if p.get("semelles", "deux faces") != "deux faces" else "")
+                + tr("troncons_semelles", "jonction_semelles", ", ")
+                + (" · âme " + jon("jonction_ame", "a_w", "p_w", "renfort_w") + tr("troncons_ame", "jonction_ame", ", ") if p.get("ame", True) else ""))
     if cfg == "C6":
-        return "pourtour " + jon("jonction", "a", "p", "renfort")
+        return "pourtour " + jon("jonction", "a", "p", "renfort") + tr("troncons", "jonction", " · ")
     if cfg == "C7":
         return ("pleine pénétration" if p.get("penetration", "pleine") == "pleine" else
                 f"partielle p {nb(p.get('p'))} · " + ("deux faces" if p.get("deux_faces", True) else "une face"))

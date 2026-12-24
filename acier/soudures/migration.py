@@ -157,16 +157,24 @@ def reprendre(cas: Dict) -> None:
     if cas.get("config") != "C8" or not isinstance(g, dict) or not isinstance(els, list) or not all(isinstance(el, dict) for el in els):
         return
     if g.get("config") == "C1":
-        _reprendre_c1(els)
+        _reprendre_c1(p, g.get("params") or {}, els)
     elif g.get("config") == "C7" and isinstance(g.get("params"), dict):
         _reprendre_c7(cas, g["params"], els)
 
 
-def _reprendre_c1(els: List[Dict]) -> None:
+def _reprendre_c1(p: Dict, gp: Dict, els: List[Dict]) -> None:
     """Un recouvrement à deux frontaux (SOUD-14) : le frontal « bout de A » avait le côté +1, la gorge d'une pièce qui s'en irait du mauvais
-    côté ; il est au côté −1, sous la pièce rapportée (``configurations.c1``)."""
+    côté ; il est au côté −1, sous la pièce rapportée (``configurations.c1``). Reconnu à son nom, ou à sa place, x = L_rec, dans une note
+    d'avant : un nom se change à l'écran (relecture du 24/12/2026)."""
+    avant = p.get("recouvrement") is not True and not any("frontal" in el for el in els)        # (« Personnaliser » le dit depuis)
+    try:
+        L = float(gp["L_rec"]) if avant and int(gp.get("frontaux", 1)) >= 2 else None
+    except (KeyError, TypeError, ValueError):
+        L = None
     for el in els:
-        if el.get("nom") == "frontal (bout de A)" and el.get("cote") == 1 and "dessous" not in el:
+        ici = L is not None and el.get("type", "segment") == "segment" and all(isinstance(el.get(k), (int, float)) for k in ("x1", "y1", "x2", "y2")) \
+            and abs(el["x1"] - L) < 1e-6 and abs(el["x2"] - L) < 1e-6 and el["y2"] > el["y1"]
+        if (ici or el.get("nom") == "frontal (bout de A)") and el.get("cote") == 1 and "dessous" not in el:
             el.update({"cote": -1, "dessous": True})
 
 

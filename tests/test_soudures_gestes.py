@@ -28,11 +28,15 @@ sys.path.insert(0, RACINE)
 
 import pymupdf  # noqa: E402
 
+from acier.note_a3 import developpement as D  # noqa: E402
 from acier.soudures import configurations as CF  # noqa: E402
 from acier.soudures import controles as CT  # noqa: E402
 from acier.soudures import deux_plats as DP  # noqa: E402
+from acier.soudures import developpement as DV  # noqa: E402
 from acier.soudures import etat as ET  # noqa: E402
+from acier.soudures import note_calcul as NC  # noqa: E402
 from acier.soudures import personnaliser as PS  # noqa: E402
+from acier.soudures import scene as SN  # noqa: E402
 from acier.soudures import topologie as TP  # noqa: E402
 from api_web import commun as C  # noqa: E402
 from api_web import soudures as S  # noqa: E402
@@ -325,7 +329,9 @@ n = S.normaliser(json.loads(json.dumps(a)))
 chk("une note d'avant ({L_j, a}) : relue « oui », même taux (62,5 %) ; b porté à 3000 : 48,3 %",
     cas(n)["params"]["recouvrement"] is True and pres(res(n)["taux_max"], paralleles(1000, 5, 5, 1200), 1e-9)
     and pct(res(jeu(("dims/b", "3000"), etat=n))) == 48.3, cas(n)["params"]["recouvrement"])
-for quoi, gestes, attendu in (("C2 de 1500", C2_LONG, False), ("C1 frontal seul", C1_F, True)):
+# (relecture du 24/12/2026 : le dernier, un frontal de 1 200 mm, plus long que 150·a = 750 — sans sa marque, βLw,1 = 0,88 à tort)
+C1_LARGE = (("config", "C1"), ("params/b", "1200"), ("params/L_rec", "300"), ("params/a", "5"), ("efforts/N", "300"))
+for quoi, gestes, attendu in (("C2 de 1500", C2_LONG, False), ("C1 frontal seul", C1_F, True), ("C1 de 1200 de large, sous N : 16,3 %", C1_LARGE, True)):
     a = jeu(*gestes, ("prereglage", "perso"))
     cas(a)["params"].pop("recouvrement")
     for el in cas(a)["params"]["elements"]:
@@ -823,6 +829,165 @@ chk(f"{len(NATURES)} natures (tuiles, un ou deux plats, en G, tubes ronds et car
     not faux["double"], faux["double"][:4])
 chk(f"{n_torseur} états sans pose : le torseur du calcul est celui que l'écran montre", not faux["torseur"], faux["torseur"][:4])
 chk(f"« Personnaliser » : {n_perso} natures, même taux à 10⁻⁹, même statut, mêmes réserves", n_perso >= len(NATURES) - 2 and not faux["perso"], faux["perso"][:4])
+
+
+# ==================================================================== RELECTURE
+print("\nRELECTURE (24/12/2026) · ce que la relecture indépendante a trouvé dans les gestes et les cordons libres")
+# (1) L_j se mesure DANS LE SENS de l'effort (EN 1993-1-8 §4.11(3)) : un C1 tiré par V porte sur ses frontaux, longs de b. C'est le même joint,
+#     tourné d'un quart de tour, qu'un C1 de b ↔ L_rec tiré par N. b 800, L_rec 100, a 3, V 1 000 : βLw,1 = 1,2 − 0,2·800/450 = 0,844
+
+
+def c1(b, L, a, N, V, *suite):
+    return (("config", "C1"), ("params/b", str(b)), ("params/L_rec", str(L)), ("params/tA", "20"), ("params/tB", "20"), ("params/a", str(a)), ("params/frontaux", "2"),
+            ("efforts/N", str(N)), ("efforts/V", str(V))) + suite
+
+
+def c1_main(b, L, a, N, V):
+    w = blw(max(L, b if V else 0.0), a)
+    return main(((a, b / 2, L - a, b / 2, a, w), (a, -b / 2, L - a, -b / 2, a, w), (0, a - b / 2, 0, b / 2 - a, a, w), (L, a - b / 2, L, b / 2 - a, a, w)), N * 1e3, V * 1e3, (L / 2, 0.0))
+
+
+faux, lus = [], {}
+for b, L, a, N, V in ((800, 100, 3, 0, 1000), (1200, 100, 5, 0, 2000), (3000, 100, 5, 0, 2700), (2000, 60, 4, 0, 1500), (900, 150, 4, 400, 900), (1200, 100, 5, 1500, 0), (600, 700, 4, 200, 300)):
+    r1, r2 = res(jeu(*c1(b, L, a, N, V))), res(jeu(*c1(b, L, a, N, V, ("prereglage", "perso"))))
+    lus[b, V] = (r1["taux_texte"], r1["statut"])
+    if not (pres(r1["taux_max"], c1_main(b, L, a, N, V)) and pres(r2["taux_max"], r1["taux_max"]) and r2["statut"] == r1["statut"]):
+        faux.append((b, L, a, N, V, pct(r1), pct(r2), 100 * c1_main(b, L, a, N, V)))
+    if not N and not pres(r1["taux_max"], res(jeu(*c1(L, b, a, V, 0)))["taux_max"]):
+        faux.append((b, L, a, V, "tourné d'un quart de tour", pct(r1), pct(res(jeu(*c1(L, b, a, V, 0))))))
+chk("un recouvrement tiré en travers (V), sept C1 : le recalcul à la main, le même joint tourné sous N, « Personnaliser » — avant : βLw = 1 (b 800, a 3, V 1 000 : 90,3 % « Conforme » → "
+    "106,9 % ; b 3000, V 2 700 : 42,2 % « Conforme » → 105,4 %) ; sous N seul, un frontal de 1 200 ne réduit rien", not faux and lus[800, 1000] == ("106,9 %", CT.NON_CONFORME)
+    and lus[3000, 2700] == ("105,4 %", CT.NON_CONFORME) and res(jeu(*c1(1200, 100, 5, 1500, 0)))["beta_Lw"] == 1.0, (faux[:3], lus))
+sans_lat = jeu(*c1(600, 100, 3, 0, 600, ("params/lateraux", False)))
+chk("… les frontaux seuls aussi : b 600, a 3, βLw,1 = 0,933", pres(res(sans_lat)["beta_Lw"], blw(600, 3)), res(sans_lat)["beta_Lw"])
+# (2) une pénétration partielle AVEC son cordon de renfort garde sa profondeur p : p₁ + p₂ ≥ t, la pièce gouverne (§4.7.1). C2 l 200, p 6 + 3, N 600,
+#     t_B 20 → 10 : 600 000/(10 × 200) = 300 N/mm² contre f_y = 225 (A, 20 mm) : 133,3 % (avant : deux cordons d'angle a 9, 71,9 % « Conforme »)
+C2_R = (("config", "C2"), ("params/l", "200"), ("params/tB", "20"), ("params/tA", "20"), ("params/jonction", "partielle"), ("params/p", "6"), ("params/renfort", "3"), ("efforts/N", "600"),
+        ("efforts/M", "0"))
+C3_R = (("config", "C3"), ("params/h", "200"), ("params/t", "20"), ("params/e", "200"), ("params/poteau_famille", "plat"), ("params/jonction", "partielle"), ("params/p", "6"),
+        ("params/renfort", "3"), ("efforts/V", "80"))
+faux, lus = [], {}
+for quoi, gestes, cle in (("C2", C2_R, "params/tB"), ("C3", C3_R, "params/t"), ("C2 une face", C2_R[:7] + (("params/deux_cordons", False), ("efforts/N", "0"), ("efforts/Va", "100")), "params/tB")):
+    for t in ("40", "20", "12,5", "12", "10", "6", "5"):
+        r1, r2 = res(jeu(*gestes, (cle, t))), res(jeu(*gestes, ("prereglage", "perso"), ("params/tB", t)))
+        lus[quoi, t] = (r2["taux_texte"], r2["statut"])
+        if r1["statut"] != r2["statut"] or (r1["taux_max"] is None) != (r2["taux_max"] is None) or (r1["taux_max"] is not None and not pres(r1["taux_max"], r2["taux_max"], 1e-9)):
+            faux.append((quoi, t, pct(r1), r1["statut"], pct(r2), r2["statut"]))
+chk("C2 et C3, p 6 + renfort 3, « personnalisés », puis t_B de 40 à 5 mm (21 états) : le gabarit à cette épaisseur, refus compris (t_B 5 < p) ; C2 t_B 10 : 71,9 % « Conforme » → 133,3 %",
+    not faux and lus["C2", "10"] == ("133,3 %", CT.NON_CONFORME) and lus["C3", "10"] == ("106,3 %", CT.NON_CONFORME) and lus["C2", "5"][1] == CT.IMPOSSIBLE, (faux[:4], lus))
+e = jeu(*C2_R, ("prereglage", "perso"))
+chk("… la phrase dit « p 6 + a 3 », comme le gabarit, et la carte du cordon aussi (avant : « a 9 »)", "2 cordons · p 6 + a 3 ·" in phrase(e) and "pénétration p 6 + cordon a 3" in
+    re.sub(r"<[^>]+>", " ", S.resultat(copy.deepcopy(e))["donnees"]), phrase(e))
+v = copy.deepcopy(e)
+for el in cas(v)["params"]["elements"]:
+    el.pop("p")
+cas(v)["params"].pop("recouvrement")
+n = S.normaliser(json.loads(json.dumps(v)))
+chk("… une note d'avant (sans cette profondeur) la reçoit de son gabarit : t_B 10, 133,3 %", [el.get("p") for el in cas(n)["params"]["elements"]] == [6.0, 6.0]
+    and pct(res(jeu(("params/tB", "10"), etat=n))) == 133.3, [el.get("p") for el in cas(n)["params"]["elements"]])
+# (3) une soudure à pénétration se dessine DANS sa pièce, à sa profondeur — un cordon d'angle dehors, a·√2
+
+
+def en_travers(e, axe=1):
+    """[(min, max)] de chaque bande dessinée, en travers de la soudure (mm) : la scène commune à l'écran et à la note."""
+    sc = SN.scene(cas(e), res(e))
+    return [(round(min(p_[axe] for p_ in q), 3), round(max(p_[axe] for p_ in q), 3)) for c_ in sc["cordons"] for g in [c_["geo"]] + c_["efficaces"] for q in [SN.bande_cordon(c_, g, 0.0)]]
+
+
+T20 = (("config", "C2"), ("params/l", "200"), ("params/tB", "20"), ("params/tA", "20"), ("efforts/N", "300"), ("efforts/M", "0"))
+faux = []
+for quoi, suite, voulu, axe in (("pleine, plat de 20", T20 + (("params/jonction", "pleine"),), {(-10.0, 10.0)}, 1), ("partielle p 6", T20 + (("params/jonction", "partielle"), ("params/p", "6")), {(4.0, 10.0), (-10.0, -4.0)}, 1),
+                                ("angle a 5", T20 + (("params/a", "5"),), {(10.0, round(10 + 5 * math.sqrt(2.0), 3)), (round(-10 - 5 * math.sqrt(2.0), 3), -10.0)}, 1),
+                                ("C7 p 5 des deux faces", (("config", "C7"), ("params/b", "200"), ("params/t", "12"), ("params/penetration", "partielle"), ("params/p", "5"), ("efforts/N", "300")), {(-2.5, 2.5)}, 0),
+                                ("C7 pleine, t 12", (("config", "C7"), ("params/b", "200"), ("params/t", "12"), ("efforts/N", "300")), {(-6.0, 6.0)}, 0)):
+    for perso in ((), (("prereglage", "perso"),)):
+        vus = set(en_travers(jeu(*suite, *perso), axe))
+        if vus != voulu:
+            faux.append((quoi, bool(perso), vus, voulu))
+chk("le croquis (écran et note), gabarits et cordons libres : une pénétration est dessinée dans sa pièce, à sa profondeur, un bout à bout sur son joint, un cordon d'angle dehors — "
+    "avant : un plat de 20 à pleine pénétration portait 28 mm de soudure d'un seul côté", not faux, faux[:3])
+faux = []
+for jon, dedans, dehors in (("pleine", 74.15, 84.15), ("partielle", 78.15, 84.15)):                 # CHS 168,3 × 10 : la paroi de 74,15 à 84,15 ; p 6 depuis la face
+    for perso in ((), (("prereglage", "perso"),)):
+        e = jeu(("config", "C6"), ("params/profil", "CHS 168.3x10"), ("params/jonction", jon), ("params/p", "6"), ("efforts/N", "50"), *perso)
+        rs = [math.hypot(*q) for c_ in SN.scene(cas(e), res(e))["cordons"] for g in [c_["geo"]] + c_["efficaces"] for q in SN.bande_cordon(c_, g, 0.0)]
+        if not (pres(min(rs), dedans, 1e-6) and pres(max(rs), dehors, 1e-6)):
+            faux.append((jon, bool(perso), min(rs), max(rs)))
+chk("… un tube à pénétration : l'anneau de sa paroi, ou de sa profondeur p", not faux, faux)
+# (4) deux plats, « efforts par plat », un plat sans charge : le plat chargé gouverne, l'autre est dit. V_x 150 sur deux cordons de 192, a 4 :
+#     √3·150 000/(2·4·192)/360 = 47,0 % (avant : « 0,0 % À vérifier · plat arrière gouverne »)
+DP_ = (("prereglage", "paralleles"), ("dims/b", "200"), ("dims/h", "100"), ("a", "4"), ("efforts/Vx", "300"), ("position/dy", "0"), ("deux_plats/mode", "par_plat"))
+att = math.sqrt(3.0) * 150e3 / (2 * 4 * 192) / 360.0
+faux = []
+for k, vide, charge in ((1, "arrière", "avant"), (0, "avant", "arrière")):
+    e = jeu(*DP_, (f"plats/{k}/Vx", "0"))
+    r, t_ = res(e), carte(e)
+    if not (pres(r["taux_max"], att) and r["statut"] == CT.A_VERIFIER and r["deux_plats"]["gouverne"] == f"plat {charge}" and "47,0 %" in t_ and f"plat {vide} : aucune charge" in t_):
+        faux.append((k, pct(r), r["statut"], r["deux_plats"]["gouverne"], t_[:200]))
+e2 = jeu(*DP_, ("plats/1/Vx", "0"), ("prereglage", "perso"))
+chk("deux plats dont un sans charge : 47,0 % du plat chargé, « à vérifier », « plat arrière : aucune charge » ; « Personnaliser » s'ouvre sur le plat chargé ; les deux vides : comme avant",
+    not faux and pct(res(e2)) == 47.0 and res(jeu(*DP_, ("plats/0/Vx", "0"), ("plats/1/Vx", "0")))["statut"] == CT.A_VERIFIER, (faux, pct(res(e2))))
+# (5) un cordon trop court pour compter (§4.5.1(2)) n'entre pas dans βLw : 2 × 2 700 mm, a 5, V_x 1 000, βLw,1 = 0,48 ; un bout de 25 mm, a 3 (L_j = 900·a) faisait refuser le calcul
+e = deux(2700, 5, 1000, ("recouvrement", "1"), ("gorge/mode", "par_cordon"), ("bords/gauche/actif", "1"), ("bords/gauche/longueur", "25"), ("bords/gauche/a", "3"))
+chk("recouvrement de 2 700 mm et un bout de 25 mm qui ne compte pas : 37,3 %, βLw des seuls cordons comptés (avant : « Calcul impossible »)", pres(res(e)["taux_max"], paralleles(2700, 5, 5, 1000), 1e-9)
+    and [a_ for a_, _ in res(e)["pieces"]["gorges"]] == [5.0] and res(e)["statut"] == CT.A_VERIFIER, (pct(res(e)), res(e)["messages"]))
+# (6) βLw (§4.11) d'un gousset C4 : le choix écrit du bureau ne l'applique pas (SOUDURES.md § 10), le gabarit et son cas « personnalisé » le disent
+#     de la même ligne au-delà de 150·a = 750 mm, et seul l'ingénieur « déclare »
+C4_ = (("config", "C4"), ("params/by", "150"), ("params/a", "5"), ("efforts/V", "0"), ("efforts/H", "2000"))
+dits = {}
+for quoi, e in (("C4 de 1 000", jeu(*C4_, ("params/bx", "1000"))), ("C4 de 1 000, personnalisé", jeu(*C4_, ("params/bx", "1000"), ("prereglage", "perso"))),
+                ("C4 de 750", jeu(*C4_, ("params/bx", "750"))), ("C4 de 750, personnalisé", jeu(*C4_, ("params/bx", "750"), ("prereglage", "perso"))),
+                ("C2 personnalisé", jeu(*C2_LONG, ("prereglage", "perso"))), ("répondu à l'écran", deux(1200, 5, 300, ("recouvrement", "0")))):
+    dits[quoi] = [c_["texte"] for c_ in res(e)["controles"] if c_["cle"] == "recouvrement"]
+NON = "recouvrement : βLw ne réduit pas les cordons de plus de 150·a"
+chk("un gousset C4 de plus de 150·a dit « βLw (§4.11) non appliqué », personnalisé ou non ; « déclaré » : la seule réponse de l'ingénieur (avant : une déclaration que personne n'a faite)",
+    dits == {"C4 de 1 000": ["βLw (§4.11) non appliqué"], "C4 de 1 000, personnalisé": ["βLw (§4.11) non appliqué"], "C4 de 750": [], "C4 de 750, personnalisé": [],
+             "C2 personnalisé": ["sans " + NON], "répondu à l'écran": ["déclaré sans " + NON]}, dits)
+r1, r2 = res(jeu(*C4_, ("params/bx", "1000"))), res(jeu(*C4_, ("params/bx", "1000"), ("prereglage", "perso")))
+chk("… le calcul du gousset ne change pas : 90,8 % « Conforme », personnalisé ou non", [(x["taux_texte"], x["statut"]) for x in (r1, r2)] == [("90,8 %", CT.CONFORME)] * 2, (r1["taux_texte"], r2["taux_texte"]))
+# (7) le bord non soudé d'une tuile ne devient pas un cordon au moment de « Personnaliser » : chaque carte a un effet
+REC3 = (("prereglage", "rectangle"), ("dims/b", "150"), ("dims/h", "200"), ("a", "5"), ("efforts/Vy", "-40"), ("position/e", "100"), ("bords/gauche/actif", "0"))
+faux = []
+for quoi, gestes, n in (("rectangle sans son bord gauche", REC3, 3), ("C ouvert à gauche", (("prereglage", "c_gauche"), ("efforts/Vy", "-30")), 3), ("deux parallèles", (("prereglage", "paralleles"), ("efforts/Vy", "-30")), 2),
+                        ("un bord", (("prereglage", "ligne"), ("efforts/Vx", "30")), 1)):
+    e0, e = jeu(*gestes), jeu(*gestes, ("prereglage", "perso"))
+    don = S.resultat(copy.deepcopy(e))["donnees"]
+    if not (len(cas(e)["params"]["elements"]) == n == len(res(e)["chaines"]) and don.count("sdr-el") == n and pres(res(e)["taux_max"], res(e0)["taux_max"], 1e-12) and phrase(e).startswith(f"Cordons libres · {n} cordon")):
+        faux.append((quoi, len(cas(e)["params"]["elements"]), pct(res(e0)), pct(res(e)), phrase(e)))
+    for i in range(n):                                          # chaque gorge change quelque chose
+        if pres(res(jeu((f"params/elements/{i}/a", "9"), etat=copy.deepcopy(e)))["taux_max"], res(e)["taux_max"], 1e-6):
+            faux.append((quoi, i, "gorge sans effet"))
+v = jeu(*REC3, ("prereglage", "perso"))
+cas(v)["params"]["elements"].append(copy.deepcopy(cas(jeu(*REC3))["params"]["elements"][3]))
+n = S.normaliser(json.loads(json.dumps(v)))
+don = S.resultat(copy.deepcopy(n))["donnees"]
+chk("« Personnaliser » une tuile n'emporte que ses bords soudés, même taux, chaque gorge a son effet ; dans une note d'avant, le bord non soudé qui y est resté dit « non soudé », sans gorge, avec sa "
+    "case « Soudé » : cochée, il compte (avant : une gorge que l'on changeait pour rien)", not faux and don.count("non soudé") == 1 and 'data-chemin="params/elements/3/a"' not in don
+    and 'data-chemin="params/elements/3/actif"' in don and [len(res(x)["chaines"]) for x in (n, jeu(("params/elements/3/actif", True), etat=copy.deepcopy(n)))] == [3, 4], (faux[:3], don.count("non soudé")))
+# (8) la note d'un recouvrement long écrit f_x et f_y avant de s'en servir, et βLw d'un seul arrondi : 332,2/0,6222 = 533,9
+e = deux(1300, 5, 1500, ("gorge/mode", "par_cordon"), ("bords/haut/a", "8"), ("bords/bas/a", "3"), ("recouvrement", "1"))
+lignes = [" ".join(D.colonnes(x)) for x in DV.lignes_flux(DV.resultat(cas(e), res(e))) if isinstance(x, D.Sub)]
+chk("la note d'un recouvrement long : « fx = qx/βLw = 332,2/0,6222 = 533,9 », « fy = … », puis |f| au même βLw (avant : fx et fy jamais écrits, βLw 0,6222 puis 0,622)",
+    [x for x in lignes if x[:3] in ("fx ", "fy ", "|f|")] == ["fx = qx/βLw = 332,2/0,6222 = 533,9 N/mm", "fy = qy/βLw = 63,63/0,6222 = 102,3 N/mm", "|f| = |q|/βLw = 338,2/0,6222 = 543,6 N/mm"],
+    lignes[-5:])
+# (9) la phrase, le titre de la note, dit une soudure discontinue et une semelle soudée d'un seul côté (avant : jamais)
+T_ = lambda cle, n, l: ((f"params/{cle}/on", True), (f"params/{cle}/n", str(n)), (f"params/{cle}/l", str(l)))  # noqa: E731
+C5_ = (("config", "C5"), ("params/profil", "HEB 200"), ("params/semelles", "extérieur")) + T_("troncons_semelles", 2, 60) + T_("troncons_ame", 2, "42,5")
+faux = []
+for quoi, gestes, mot, libre in (("C1", (("config", "C1"), ("params/L_rec", "400")) + T_("troncons", 3, 60), "a 5 · frontaux 1 · latéraux par tronçons 3 × 60 ·", "3 cordons dont 2 par tronçons 3 × 60 ·"),
+                                 ("C2", (("config", "C2"), ("params/l", "600"), ("params/jonction", "partielle"), ("params/p", "4")) + T_("troncons", 3, 60), "p 4 · deux faces · par tronçons 3 × 60 ·",
+                                  "2 cordons par tronçons 3 × 60 ·"),
+                                 ("C4", (("config", "C4"), ("params/bx", "400"), ("params/by", "400")) + T_("troncons", 3, 60), "a 5 · gauche, haut, bas · par tronçons 3 × 60 ·", "3 cordons par tronçons 3 × 60 ·"),
+                                 ("C5", C5_, "semelles a 5, extérieur seul, par tronçons 2 × 60 · âme a 4, par tronçons 2 × 42,5 ·", "4 cordons par tronçons 2 × 60 / 2 × 42,5 ·"),
+                                 ("C6", (("config", "C6"),) + T_("troncons", 4, 40), "pourtour a 4 · par tronçons 4 × 40 ·", "8 cordons par tronçons 4 × 40 ·"),
+                                 ("C2 pleine", (("config", "C2"), ("params/l", "600")) + T_("troncons", 3, 60) + (("params/jonction", "pleine"),), "pleine pénétration · deux faces · charge ? ·", "1 cordon · pleine pénétration t 10 ·"),
+                                 ("C5 continu", (("config", "C5"),), "semelles a 5 · âme a 4 ·", "8 cordons · a 5 / 5 / 5 / 5 / 5 / 5 / 4 / 4 ·")):
+    e = jeu(*gestes)
+    p1, p2 = phrase(e), phrase(jeu(("prereglage", "perso"), etat=copy.deepcopy(e)))
+    if f" · {mot}" not in p1 or f" · {libre}" not in p2 or NC.titre(cas(e), res(e)) != f"{cas(e)['nom']} — {p1}":
+        faux.append((quoi, p1, p2))
+chk("la phrase, à l'écran et au titre de la note, dit « par tronçons 3 × 60 » et « extérieur seul » : C1, C2, C4, C5, C6 et leurs cordons libres ; une soudure continue ne change pas d'un mot",
+    not faux, faux[:2])
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s) · {time.time() - T0:.1f} s")

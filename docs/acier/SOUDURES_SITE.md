@@ -99,7 +99,8 @@ Lancement : `python3.12 tests/test_api_web_soudures.py` (environ 20 s). Le contr
 
 **La phrase** (`api_web/soudures_phrase.py`, composée à un seul endroit ; elle titre aussi la note PDF et le résumé du
 `.stab`) dit tout le cas : « Plat sur âme · soudé en C 150 / 200 / 150 · 3 passes · a 10 · Vy −32,5 kN à 260 du plat ·
-EC3 directionnelle · S235 ». Chaque MOT se touche et ouvre son éditeur (une bulle au PC, une feuille avec le pavé du site
+EC3 directionnelle · S235 » ; d'un gabarit, sa soudure entière : « p 6 + a 3 · deux faces · par tronçons 3 × 60 », « semelles a 5, extérieur
+seul · âme a 4 » (24/12/2026). Chaque MOT se touche et ouvre son éditeur (une bulle au PC, une feuille avec le pavé du site
 au doigt) :
 
 | mot | ce qu'il règle |

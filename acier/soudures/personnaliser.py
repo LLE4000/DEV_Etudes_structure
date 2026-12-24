@@ -50,7 +50,9 @@ def elements_jonction_T(nom: str, p1: Point, p2: Point, t: float, jonction: str,
     règle de ``configurations.jonction_T`` (cordons d'angle sur une ou deux faces ; pénétration partielle avec ou sans
     renfort ; la pleine pénétration au plan moyen). Des pénétrations qui TRAVERSENT la pièce restent des faces, chacune de sa
     profondeur p : le moteur les juge à chaque calcul (``libres.penetrations``) — figées en pleine pénétration, elles le
-    restaient sur une pièce rendue plus épaisse. Avec un renfort, elles deviennent une pleine pénétration de profondeur ``p``."""
+    restaient sur une pièce rendue plus épaisse. Avec un renfort, elles deviennent une pleine pénétration de profondeur ``p`` ;
+    qui ne traversent pas, des cordons d'angle de gorge p + a_r qui gardent leur ``p`` (relecture du 24/12/2026 : sans lui, C2 t_B 20,
+    p 6 + 3, N 600, ramené à t_B 10 : 71,9 % « Conforme » au lieu de 133,3 %)."""
     n = _gauche(p1, p2)
     f1 = ((p1[0] + n[0] * t / 2, p1[1] + n[1] * t / 2), (p2[0] + n[0] * t / 2, p2[1] + n[1] * t / 2), -1)
     f2 = ((p1[0] - n[0] * t / 2, p1[1] - n[1] * t / 2), (p2[0] - n[0] * t / 2, p2[1] - n[1] * t / 2), +1)
@@ -67,7 +69,7 @@ def elements_jonction_T(nom: str, p1: Point, p2: Point, t: float, jonction: str,
         out = []
         for (q1, q2, cote), nm in ((f1, nom1), (f2, nom2)):
             if float(renfort) > 0:
-                out.append(_seg(nm, q1, q2, p + float(renfort), cote, retours, tr, t=float(t)))
+                out.append(_seg(nm, q1, q2, p + float(renfort), cote, retours, tr, t=float(t), p=p))
             else:
                 out.append(_seg(nm, q1, q2, p, cote, True, tr, soudure="partielle", t=float(t)))
             if not deux:
@@ -154,7 +156,7 @@ def _c5(p: Dict) -> Tuple[List[Dict], Dict]:
         for nom, y, sens in (("semelle sup.", h / 2 - tf / 2, +1), ("semelle inf.", -h / 2 + tf / 2, -1)):
             els += elements_jonction_T(nom, (-b / 2 * sens, y), (b / 2 * sens, y), tf, jf, af, pf, rf, False, ret, trf, faces=("ext.", "int."))
         for nom, p1, p2, cote in interieurs:
-            els.append(_seg(nom, p1, p2, pf + rf, cote, ret, tri, t=float(tf)) if rf > 0 else
+            els.append(_seg(nom, p1, p2, pf + rf, cote, ret, tri, t=float(tf), p=pf) if rf > 0 else
                        _seg(nom, p1, p2, pf, cote, True, tri, soudure="partielle", t=float(tf)))
     else:
         # (les deux faces d'une semelle que leurs pénétrations traversent : une pleine pénétration sur b, de profondeur 2·p_f —
@@ -191,7 +193,7 @@ def _c6(p: Dict) -> Tuple[List[Dict], Dict]:
     if calc == "pleine" and t > 0:
         sd, gorge, kw = "pleine", t, dict({"soudure": "pleine", "t": t}, **({"p": pen} if jon == "partielle" else {}))
     elif jon == "partielle" and t > 0:
-        sd, gorge, kw = ("angle", pen + renf, {}) if renf > 0 else ("partielle", pen, {"soudure": "partielle", "t": t})
+        sd, gorge, kw = ("angle", pen + renf, {"p": pen, "t": t}) if renf > 0 else ("partielle", pen, {"soudure": "partielle", "t": t})
     else:
         sd, gorge, kw = "angle", a, {}
     if rond:
@@ -329,12 +331,24 @@ def _profondeur(cfg: str, p: Dict, nom: str) -> Optional[float]:
     return (2.0 if deux else 1.0) * float(p[pen]) if p.get(jon) == "partielle" else None
 
 
+def _origine(el: Dict, origine: List[Dict]) -> Optional[Dict]:
+    """L'élément d'un gabarit dont vient ``el`` : au même ENDROIT (les bouts d'un segment, le cercle d'un arc), sinon du même nom — un nom
+    se change à l'écran (relecture du 24/12/2026)."""
+    def ici(o: Dict) -> bool:
+        cles = ("xc", "yc", "r") if o["type"] == "arc" else ("x1", "y1", "x2", "y2")
+        return el.get("type", "segment") == o["type"] and all(isinstance(el.get(k), (int, float)) and abs(float(el[k]) - float(o[k])) < 1e-6 for k in cles)
+    return next((o for o in origine if ici(o)), None) or next((o for o in origine if o["nom"] == el.get("nom")), None)
+
+
 def completer(p: Dict) -> None:
     """Une note d'avant le 24/12/2026. Le recouvrement (§4.11) y portait la longueur et la gorge du moment ({L_j, a}), et un
     gabarit personnalisé autre que C1 ne disait rien. Relue, elle porte la RÉPONSE seule : {L_j, a} est « oui » ; un C1 est
     « oui », ses frontaux marqués ; un autre gabarit « non » — sauf si un cordon y a été ajouté ou allongé depuis : la
     question se pose. Des cordons libres sans gabarit ni réponse : rien, la question se pose. Les cordons d'un gabarit
-    reçoivent l'épaisseur de leur pièce, et celle que la note montre (t_B changée depuis) devient celle du calcul."""
+    reçoivent ce que « Personnaliser » leur donne aujourd'hui (l'épaisseur et le nom de leur pièce, la profondeur d'une pénétration), et
+    l'épaisseur que la note montre (t_B changée depuis) devient celle du calcul. Une pénétration PAR TRONÇONS qui traversait la pièce y
+    était une pleine pénétration sur toute la longueur : ses tronçons reviennent, et le calcul la refuse en la nommant (§4.3.4) — C2
+    l 600, t 10, p 6, 3 × 60, N 450 : 31,9 % « Conforme » avant."""
     ancien = isinstance(p.get("recouvrement"), dict)
     if ancien:
         p["recouvrement"] = True
@@ -355,14 +369,26 @@ def completer(p: Dict) -> None:
         p["recouvrement"] = False
     elif not ancien:
         p["recouvrement"] = None
-    ts = {el["nom"]: el["t"] for el in origine if LB._lire_t(el.get("t")) is not None}
+    pleines = dict(g["params"], jonction="pleine", jonction_semelles="pleine", jonction_ame="pleine", penetration="pleine")
+    try:
+        entieres, _ = ELEMENTS[g["config"]](pleines)
+    except ValueError:                                        # (un tube carré à pleine pénétration ne se personnalise pas)
+        entieres = []
     for el in p.get("elements") or []:
-        if LB._lire_t(el.get("t")) is None and el.get("nom") in ts:
-            el["t"] = ts[el["nom"]]
-        if g["config"] == "C5":
-            el.update(_paroi(el))
-        if LB.soudure_de(el) in LB.ENTIERES and _profondeur(g["config"], g["params"], str(el.get("nom"))):
-            el["p"] = _profondeur(g["config"], g["params"], str(el.get("nom")))
+        o = _origine(el, origine)
+        if o is not None:
+            for k in ("id", "piece", "t_propre"):
+                if k in o:
+                    el.setdefault(k, o[k])
+            if LB._lire_t(el.get("t")) is None and LB._lire_t(o.get("t")) is not None:
+                el["t"] = o["t"]
+            if LB.soudure_de(el) == LB.soudure_de(o) == "angle" and "p" in o:             # (un renfort garde sa pénétration)
+                el.setdefault("p", o["p"])
+        o = _origine(el, entieres) if LB.soudure_de(el) in LB.ENTIERES else None
+        pen = _profondeur(g["config"], g["params"], o["nom"]) if o is not None else None
+        if pen:                                               # (partielles au gabarit, elles traversaient : ``configurations.jonction_T``)
+            tr = _tr(g["params"], {"C5": "troncons_semelles" if o["nom"].startswith("semelle") else "troncons_ame"}.get(g["config"], "troncons"))
+            el.update({"p": pen}, **({"troncons": tr} if tr["n"] >= 1 else {}))
     try:
         ep = CF.epaisseurs(g["config"], g["params"])
     except (ValueError, KeyError, TypeError):
