@@ -2,8 +2,9 @@
 """Résistances des PIÈCES du joint par éclisses : pression diamétrale dans le sens de la poutre, sections nettes,
 flambement d'un couvre-joint comprimé entre boulons, modes de rupture de bloc. Fonctions pures, sans écran.
 
-Références : EN 1993-1-8 Tableau 3.4 (pression diamétrale), Tableau 3.3 note 2 (flambement entre fixations),
-§3.10.2 (rupture de bloc) ; EN 1993-1-1 §6.2.3 (traction), §6.3.1.2 (courbes de flambement).
+Références : EN 1993-1-8 Tableau 3.4 (pression diamétrale), §3.6.1(10) (recouvrement simple à une seule rangée),
+Tableau 3.3 note 2 (flambement entre fixations), §3.10.2 (rupture de bloc) ; EN 1993-1-1 §6.2.3 (traction), §6.3.1.2
+(courbes de flambement).
 Unités : mm, mm², MPa ; résistances en kN.
 """
 import math
@@ -15,22 +16,33 @@ E_ACIER = 210000.0
 ALPHA_PLAT = 0.49            # courbe c : section pleine (EN 1993-1-1 tableau 6.2), retenue par le SCI P398 étape 4
 K_ELANCEMENT_PLAT = 9.0      # p1/t ≤ 9·ε : pas de flambement entre fixations (EN 1993-1-8 tableau 3.3, note 2)
 K_LONGUEUR_PLAT = 0.6        # longueur de flambement 0,6·p1 (même note)
+K_UNE_RANGEE = 1.5           # recouvrement simple à une seule rangée : F_b,Rd ≤ 1,5·f_u·d·t/γM2 (EN 1993-1-8 (3.2))
+MOT_UNE_RANGEE = "une rangée, un plan (§3.6.1(10)) : rondelles sous la tête et sous l'écrou"      # … l'écran et la note
 
 
 def epsilon(fy):
     return math.sqrt(dv(235.0, fy)) if fy and fy > 0 else 0.0
 
 
-def portance_axiale(t, fu, fub, d, d0, e_bout, p1, nr, e2s, p2s, gM2):
+def une_rangee(nr, plans):
+    """Un recouvrement SIMPLE (un seul plan de cisaillement) à UNE seule rangée de boulons (EN 1993-1-8 §3.6.1(10)) : le
+    boulon bascule, sa pression diamétrale est plafonnée (``K_UNE_RANGEE``) et il lui faut une rondelle sous la tête et
+    sous l'écrou."""
+    return nr == 1 and plans == 1
+
+
+def portance_axiale(t, fu, fub, d, d0, e_bout, p1, nr, e2s, p2s, gM2, plans):
     """Pression diamétrale d'un boulon de SEMELLE sur une pièce d'épaisseur ``t``, l'effort dans le sens de la poutre.
 
     ``e_bout`` : la pince dans le sens de l'effort (bout du plat ou about de la poutre) ; ``e2s`` : les pinces
     transversales de la pièce ; ``p2s`` : ses entraxes transversaux. On retient, pour tous les boulons, le plus petit
     αb (boulon d'extrémité ou intérieur) et le plus petit k1 (boulon de rive ou intérieur) : le sens de l'effort,
-    traction ou compression, n'y change rien. Rend {ab, k1, Fb} (kN)."""
+    traction ou compression, n'y change rien. ``plans`` : les plans de cisaillement du groupe — un seul, avec une seule
+    rangée, plafonne k1·αb à 1,5 (``une_rangee``). Rend {ab, k1, Fb} (kN)."""
     ab = mn(e_bout / (3 * d0), p1 / (3 * d0) - 0.25 if nr > 1 else INF, dv(fub, fu), 1.0)
     k1 = mn(*([2.8 * e / d0 - 1.7 for e in e2s] + [1.4 * p / d0 - 1.7 for p in p2s] + [2.5]))
-    return dict(ab=ab, k1=k1, Fb=dv(k1 * ab * fu * d * t, gM2) / 1000)
+    k = mn(k1 * ab, K_UNE_RANGEE) if une_rangee(nr, plans) else k1 * ab
+    return dict(ab=ab, k1=k1, Fb=dv(k * fu * d * t, gM2) / 1000)
 
 
 def phi_flambement(lam, alpha=ALPHA_PLAT):

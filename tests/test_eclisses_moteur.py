@@ -27,6 +27,9 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      1 107,7 kN ; 8 boulons × 94,08 = 752,6 kN, soit 147,2 % (98,1 % « Conforme » avec h − tf = 195 mm). Et M = 172
      kN·m, 2 × 77 × 25, 6 rangées : z = 145 mm, F = 1 186,2 kN pour 0,9 × 2 × 55 × 25 × 470/1,25 = 930,6 kN : 127,5 %.
      Même cause pour N : des plats dehors en haut et dedans en bas se partagent N par la règle du levier, pas par moitié.
+ 24. UNE SEULE RANGÉE, UN SEUL PLAN (ECLI-02) : recouvrement simple, Fb,Rd ≤ 1,5·fu·d·t/γM2 (EN 1993-1-8 §3.6.1(10), (3.2)). À
+     la main, HEA 200 S235, plat 200 × 8, 2 M20 8.8 par côté, M = 31 kN·m : F = 31 000/180 = 172,2 kN, 86,1 kN par boulon ;
+     plat : 1,5 × 360 × 20 × 8/1,25 = 69,1 kN, soit 124,6 % (75,9 % sans le plafond) ; semelle : 86,4 kN, 99,7 %.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -648,6 +651,36 @@ def controles_audit():
             sol[(nom_, s_.boulon)] = Md * 1000 / (h2 - g.ti) / min(g.nb * g.Fv_b, r["Npl"], r["Nu"], r["Nc"])
     c("23 · le prédimensionnement ne propose plus de joint « Intérieur » que ce bras refuse : HEB 300 et HEM 200, chaque solution refaite à la main",
       len(sol) >= 4 and all(v <= 1 for v in sol.values()) and not [k for k in sol if k[0] == "HEM 200"], sol)
+
+    # ============================================================== 24. une seule rangée, un seul plan (ECLI-02)
+    HEA = dict(E.defaults(), prof_P="HEA 200", tpe_s=8, bpe_s=200, nr_s=1, e1_s=65, e1b_s=50, w_s=110, hp_w=130, tp_w=8, nr_w=2, nc_w=2,
+               p1_w=70, p2_w=60, e2b_w=45, e2_w=45)
+    R = M.compute(dict(HEA, combis=cas(0, 0, 31)))
+    Fb_ = 31e3 / 180 / 2
+    c("24 · HEA 200, plat 200 × 8, une rangée de 2 M20, M = 31 : 86,1 kN par boulon pour 1,5 × 360 × 20 × 8/1,25 = 69,1 kN dans le plat — "
+      "124,6 %, NON VÉRIFIÉ (75,9 % sans le plafond, « Conforme » 91,5 %) ; la semelle à 99,7 %",
+      not R.verified and R.gov.key == "pde_f" and pres(R.ck["pde_f"].eta, Fb_ / 69.12) and pres(R.ck["pdf_f"].eta, Fb_ / 86.4), (R.gov.key, R.eta_max))
+    L = [FO.rendre(s_) for ligne in FO.lignes(R, R.ck["pde_f"]) for s_ in ligne]
+    c("24 · … le plafond est écrit dans la ligne (« Fb,Rd = min(k1·αb, 1,5)·fu·d·tp/γM2 = … = 69,12 kN »), sa clause dans la référence, les "
+      "deux rondelles dans la formule — une fois",
+      any(x.startswith("Fb,Rd = min(k1·αb, 1,5)·fu·d·tp/γM2 = min(2,5 × 0,985, 1,5) × 360 × 20 × 8/1,25/10³ = 69,12 kN") for x in L)
+      and all("§3.6.1(10)" in R.ck[k].ref and "rondelles sous la tête et sous l'écrou" in R.ck[k].formula for k in ("pdf_f", "pde_f"))
+      and not any("rondelle" in x.formula or "3.6.1(10)" in x.ref for x in calc().checks), L)
+    R = M.compute(dict(HEA, prof_P="IPE 300", bpe_s=150, classe="10.9", w_s=90, hp_w=240, nr_w=3, p1_w=80, combis=cas(0, 0, 52)))
+    c("24 · IPE 300, plat 150 × 8, 2 M20 10.9, M = 52 : 89,9 kN par boulon pour 69,1 : 130,0 % (« Conforme » 93,5 % avant)",
+      pres(R.ck["pde_f"].eta, 52e3 / 289.3 / 2 / 69.12) and not R.verified, R.ck["pde_f"].eta)
+    rng, faux_, vus_ = random.Random(24), [], collections.Counter()
+    for k_ in range(160):
+        u, R = joint_admis(rng, **(dict(nr_s=1, nr_i=1) if k_ % 2 else {}))
+        for g in ([R.grp.s] if R.sym else [R.grp.s, R.grp.i]):
+            une = g.nr == 1 and g.plans == 1
+            for t, fu, r in [(R.tf_P, R.fu_P, g.pf)] + [(g["t" + p_], g["fu_" + p_], g["res_" + p_]["pd"]) for p_ in "ei" if g["a_" + p_]]:
+                unite = fu * R.d_b * t / u["g_M2"] / 1000
+                vus_["plafonné" if une and r["k1"] * r["ab"] > 1.5 else "une rangée" if une else "au-delà de 1,5" if r["k1"] * r["ab"] > 1.5 else "ordinaire"] += 1
+                if not pres(r["Fb"], (min(1.5, r["k1"] * r["ab"]) if une else r["k1"] * r["ab"]) * unite):
+                    faux_.append((u["prof_P"], g.nr, g.plans, r["k1"] * r["ab"], r["Fb"] / unite))
+    c("24 · la relation : une rangée et un plan, Fb,Rd ≤ 1,5·fu·d·t/γM2 dans la semelle comme dans le plat ; deux rangées ou deux plans, la valeur du "
+      "Tableau 3.4, au-delà de 1,5 comprise — 160 joints tirés", not faux_ and min(vus_[k] for k in ("plafonné", "une rangée", "au-delà de 1,5", "ordinaire")) >= 10, (vus_, faux_[:3]))
     return out
 
 
@@ -731,6 +764,8 @@ MUTATIONS_AUDIT = [
      "Mj,Rd au bras h − tf quand les vérifications ont pris z", "23 ·"),
     ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return 0.5\n", "N partagé par moitié entre des plats à des distances différentes", "23 ·"),
     ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return dv(zs if X == \"s\" else zi, zs + zi)\n", "la règle du levier à l'envers", "23 ·"),
+    ("pieces", "    k = mn(k1 * ab, K_UNE_RANGEE) if une_rangee(nr, plans) else k1 * ab\n", "    k = k1 * ab\n", "le plafond d'une seule rangée oublié", "24 ·"),
+    ("pieces", "    return nr == 1 and plans == 1\n", "    return nr == 1\n", "le plafond appliqué aussi à deux plans de cisaillement", "24 ·"),
 ]
 
 

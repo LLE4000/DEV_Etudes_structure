@@ -144,8 +144,8 @@ def _lignes_portance(nom, r, t_sym, t, fu, e_sym, e_bout, g, e2, p2, K):
         termes.append("1.4*p2/d0 - 1.7")
         v_k1["p2"] = ("p2", p2)
     return [[S("αb", gab_ab, r["ab"], "", 3, **v_ab), S("k1", "min(" + ", ".join(termes) + ", 2.5)", r["k1"], "", 3, **v_k1)],
-            [S(nom, "k1*ab*fu*d*t/gM2/1000", r["Fb"], "kN", 2, k1=("k1", r["k1"], 3), ab=("αb", r["ab"], 3), fu=("fu", fu),
-               d=("d", K.d), t=(t_sym, t), gM2=("γM2", K.gM2))]]
+            [S(nom, (f"min(k1*ab, {PI.K_UNE_RANGEE})" if PI.une_rangee(g.nr, g.plans) else "k1*ab") + "*fu*d*t/gM2/1000", r["Fb"],
+               "kN", 2, k1=("k1", r["k1"], 3), ab=("αb", r["ab"], 3), fu=("fu", fu), d=("d", K.d), t=(t_sym, t), gM2=("γM2", K.gM2))]]
 
 
 def _lignes_bloc(b, F, Lv, e_sym, e_bout, g, t_sym, t, fu, fy, K):
@@ -173,7 +173,7 @@ def resistances_semelle(R, K, g):
     g.bp = mn(1.0, dv(9 * d, 8 * d + 3 * u.t_fo)) if u.t_fo > d / 3 else 1.0
     g.Fv_b = g.plans * K.Fv * g.bLf * g.bp                       # un boulon, tous ses plans
     g.Fs_b = dv(u.k_s * g.plans * u.mu_s * K.Fp_C, K.g3)         # glissement d'un boulon
-    g.pf = PI.portance_axiale(K.tf, K.fu_P, K.fub, d, d0, g.e1b, g.p1, g.nr, [g.e2f], p2s, K.gM2)
+    g.pf = PI.portance_axiale(K.tf, K.fu_P, K.fub, d, d0, g.e1b, g.p1, g.nr, [g.e2f], p2s, K.gM2, g.plans)
     g.Af, g.Afn = K.b * K.tf, (K.b - g.nf * d0) * K.tf
     g.Npl_f, g.Nu_f = dv(g.Af * K.fy_P, K.gM0) / 1000, dv(0.9 * g.Afn * K.fu_P, K.gM2n) / 1000
     g.Nnet_f = dv(g.Afn * K.fy_P, K.gM0) / 1000
@@ -197,7 +197,7 @@ def resistances_semelle(R, K, g):
         g["res_" + c] = dict(A=A, An=An, Npl=dv(A * fy, K.gM0) / 1000, Nu=dv(0.9 * An * fu, K.gM2n) / 1000,
                              Nnet=dv(An * fy, K.gM0) / 1000, fl=fl,
                              Nc=(dv(fl["chi"] * A * fy, K.gM1) / 1000 if fl["requis"] else dv(A * fy, K.gM0) / 1000),
-                             pd=PI.portance_axiale(t, fu, K.fub, d, d0, g.e1, g.p1, g.nr, e2s, pp2, K.gM2),
+                             pd=PI.portance_axiale(t, fu, K.fub, d, d0, g.e1, g.p1, g.nr, e2s, pp2, K.gM2, g.plans),
                              e2=min(e2s), p2=(min(pp2) if pp2 else None), blocs=blocs)
     g.p2_min = min(p2s)
 
@@ -206,16 +206,20 @@ def definir_semelle(V, g):
     """Les vérifications d'un groupe de semelle (clés suffixées par ``g.cle``)."""
     c, qui = g.cle, g.qui
     de = f" – semelle {qui}" if qui else ""
+    # une seule rangée et un seul plan de cisaillement : la pression diamétrale plafonnée (EN 1993-1-8 §3.6.1(10))
+    une = PI.une_rangee(g.nr, g.plans)
+    ref_pd, k_pd = T34 + (" ; §3.6.1(10)" if une else ""), "min(k1·αb ; 1,5)" if une else "k1·αb"
+    suite_pd = " ; " + PI.MOT_UNE_RANGEE if une else ""
     V.definir("bv_" + c, G_BS, "Cisaillement des boulons" + de, "kN", T34 + " ; §3.8 ; §3.6.1(12)", "EC",
               "Fv,Ed = |F|/n ≤ np·αv·fub·A/γM2·βLf·βp — np plans de cisaillement ; βLf : assemblage long (Lj > 15d) ; "
               "βp : fourrure (tp > d/3)")
     V.definir("gl_" + c, G_BS, "Glissement" + de, "kN", "EN 1993-1-8 §3.9.1", "EC",
               "Fs,Rd = ks·n·μ·Fp,C/γM3 ; Fp,C = 0,7·fub·As ; catégorie B : efforts de service")
-    V.definir("pdf_" + c, G_BS, "Pression diamétrale – semelle" + (" " + qui if qui else ""), "kN", T34, "EC",
-              "Fb,Rd = k1·αb·fu·d·tf/γM2 ; αb et k1 les plus faibles du groupe (extrémité, rive)")
+    V.definir("pdf_" + c, G_BS, "Pression diamétrale – semelle" + (" " + qui if qui else ""), "kN", ref_pd, "EC",
+              f"Fb,Rd = {k_pd}·fu·d·tf/γM2 ; αb et k1 les plus faibles du groupe (extrémité, rive){suite_pd}")
     for p, nom in (("e", "couvre-joint extérieur"), ("i", "demi-plats intérieurs")):
-        V.definir(f"pd{p}_" + c, G_BS, f"Pression diamétrale – {nom}" + de, "kN", T34, "EC",
-                  "Fb,Rd = k1·αb·fu·d·tp/γM2 ; deux plans : la moitié de l'effort du boulon par plan")
+        V.definir(f"pd{p}_" + c, G_BS, f"Pression diamétrale – {nom}" + de, "kN", ref_pd, "EC",
+                  f"Fb,Rd = {k_pd}·fu·d·tp/γM2" + (suite_pd or " ; deux plans : la moitié de l'effort du boulon par plan"))
         Nom = nom[:1].upper() + nom[1:]
         V.definir(f"ct{p}_" + c, G_CJ, f"{Nom} – traction" + de, "kN", "EN 1993-1-1 §6.2.3", "EC",
                   "Nt,Rd = min(A·fy/γM0 ; 0,9·Anet·fu/γM2) ; catégorie C : Anet·fy/γM0")

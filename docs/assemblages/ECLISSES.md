@@ -101,7 +101,7 @@ Chaque ligne imprime sa formule, les valeurs remplacées, le résultat et sa ré
 |---|---|---|
 | Boulons de semelle | Cisaillement (joint long : β<sub>Lf</sub> ; fourrure : β<sub>p</sub>) | EN 1993-1-8 Tableau 3.4 ; §3.8 ; §3.6.1(12) |
 | | Glissement (catégories B et C) | EN 1993-1-8 §3.9.1 |
-| | Pression diamétrale — semelle, couvre-joint extérieur, demi-plats intérieurs | EN 1993-1-8 Tableau 3.4 |
+| | Pression diamétrale — semelle, couvre-joint extérieur, demi-plats intérieurs ; une seule rangée et un seul plan : F<sub>b,Rd</sub> ≤ 1,5·f<sub>u</sub>·d·t/γ<sub>M2</sub> | EN 1993-1-8 Tableau 3.4 ; §3.6.1(10) |
 | Couvre-joints | Traction (section brute et nette) | EN 1993-1-1 §6.2.3 |
 | | Compression, avec le flambement entre boulons | EN 1993-1-1 §6.2.4 ; EN 1993-1-8 Tableau 3.3 note 2 ; EN 1993-1-1 §6.3.1.2 |
 | | Rupture de bloc | EN 1993-1-8 §3.10.2 |
@@ -248,6 +248,7 @@ changent aucun taux publié.
 |---|---|---|
 | Couvre-joints **intérieurs seuls** : l'effort des plats au bras h − t<sub>f</sub>, qui n'équilibre que 72 à 90 % du moment | Équilibre de la coupe à l'axe du joint, EN 1993-1-8 §2.5 : F = M/z, z = min(h − t<sub>f</sub> ; vrai bras des plats) (§3.1) ; M<sub>j,Rd</sub> au même bras | HEM 200 S355, 2 × 77 × 40, M = 144 : 98,1 % « Conforme » → 147,2 % « Non conforme » ; 2 × 77 × 25, M = 172 : 94,8 → 127,5 % ; HEB 200, M = 78 : 98,6 → 117,7 %. Prédimensionnement « Intérieur » : 2 solutions sur 13 dépassaient 100 % en vrai, plus aucune |
 | Même cause : N partagé par **moitié** entre des plats dehors d'un côté et dedans de l'autre | Équilibre des moments à l'axe : la règle du levier (§3.1). Seulement si une semelle a des plats dedans | HEM 200 S355, plat dehors de 20 en haut, 2 × 77 × 40 dedans en bas, N = 1 800 kN : 96,4 % « Vérifié » → 125,0 % |
+| **Une seule rangée** de boulons par côté et un seul plan de cisaillement : la pression diamétrale sans son plafond | Recouvrement simple, EN 1993-1-8 §3.6.1(10), éq. (3.2) : F<sub>b,Rd</sub> ≤ 1,5·f<sub>u</sub>·d·t/γ<sub>M2</sub>, une rondelle sous la tête et une sous l'écrou. Rien ne change à deux rangées ou à deux plans | HEA 200, plat 200 × 8, 2 M20 8.8, M = 31 : 91,5 % « Conforme » → 124,6 % ; IPE 300, plat de 8, 2 M20 10.9, M = 52 : 93,5 → 130,0 %. Le prédimensionnement ne propose jamais une seule rangée |
 
 ## 12. Points ouverts
 

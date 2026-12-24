@@ -29,7 +29,7 @@ vérification (``c.Ed``, ``c.Rd``, ``c.eta``)."""
 from acier.note_a3 import developpement as D
 from acier.note_a3.developpement import Sub, Texte
 from acier.assemblages import developpement_briques as B
-from . import synthese
+from . import pieces, synthese
 
 # la ligne « où / quoi » de chaque vérification (clé sans le suffixe de la semelle)
 OU = {
@@ -235,6 +235,10 @@ def developpement(R, c):
     if base in ("evm", "avm"):                        # la limite fy/γM0 : au chapitre 1, pas réécrite ici
         lignes = [s for s in lignes if not (isinstance(s, Sub) and s.nom == "fy/γM0")]
     ou = OU.get(base, c.label)
+    if base in ("pde", "pdi"):                        # (le plafond d'une seule rangée : la clause demande deux rondelles)
+        g = R.grp["i" if c.key.endswith("_i") else "s"]
+        if pieces.une_rangee(g.nr, g.plans):
+            ou += " ; " + pieces.MOT_UNE_RANGEE
     if c.vals:
         ou = c.vals + " : " + ou
     sig = _par_nom(lignes, "Σ") if c.unit == "-" else None
