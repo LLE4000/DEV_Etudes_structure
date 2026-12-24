@@ -886,7 +886,8 @@ def page_principe(el: Dict, calc: Dict, ef: Dict, fer: Dict, F: Dict, style: Pla
     largeur = style.largeur_colonne(sec)
     verifs = []
     if fer.get("hors_domaine"):
-        verifs.append({"titre": "Armatures", "items": [("k", 0)], "verdicts": [{"texte": f"Armatures non vérifiées : {fer['hors_domaine']}.", "etat": "att"}]})
+        verifs.append({"titre": "Armatures", "items": [("k", 0), ("pr", SR.non_verifies(el, calc, fer["non_verifies"]))],
+                       "verdicts": [{"texte": f"Armatures non vérifiées : {fer['hors_domaine']}.", "etat": "att"}]})
         sec["verifs"] = verifs
         return sec
     for face in ("inf", "sup"):

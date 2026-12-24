@@ -666,3 +666,14 @@ bord de la dalle, un contour à bords obliques, des plots coulés en place.**
   → « À vérifier », 2,81. Une dalle qui porte partout : rien de plus, ni ligne, ni durée. Une dalle qui se soulève se calcule deux fois :
   la durée du calcul du sol double.
 - « Proposer » cherche toujours sa dalle avec σ (le choix ouvert) : la dalle proposée peut donc être « À vérifier » une fois appliquée.
+
+**La stabilité sous charges majorées, nommée (GRUE-14)**
+
+- La ligne « Non vérifiés » (l'écran et la note) nomme désormais « la stabilité sous charges majorées (un pied qui s'arrache) ». Rien d'autre
+  ne change : la surface décollée reste une valeur, sans seuil. La note d'un béton hors du moteur des dalles (C45/55) écrit aussi la ligne ;
+  elle ne l'avait pas.
+- *Pourquoi pas une vérification* : le module refuse une réaction négative ; quatre réactions positives posées dans la dalle ont
+  toujours leur résultante entre les pieds, même avec 1,5 sur elles et 0,9 sur le poids. (L/2)/e n'est donc pas ici une sécurité au
+  renversement. Ce qui renverse une grue, c'est un pied qui s'arrache sous les charges majorées, et ces réactions-là ne sont pas saisies.
+- *Resté ouvert* : un seuil sur l'excentricité (EN 1997-1 § 6.5.4 : précautions au-delà du tiers de la largeur) ou sur la surface
+  décollée, à calculer alors sans C2 (§ 12, choix 3).

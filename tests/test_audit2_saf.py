@@ -769,7 +769,33 @@ def grue_13():
     chk("300 dalles à deux encoches tirées au hasard, droites ou tournées : chaque pied porté par sa bande BX et par sa bande BY, une fois, chaque morceau dans le béton", not fautes, (len(fautes), fautes[:2]))
 
 
-SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08, "GRUE-13": grue_13}
+# ------------------------------------------------------------------ GRUE-14 : la stabilité sous charges majorées
+def grue_14():
+    """Ce que le module ne vérifie pas se dit. Dalle de 6,70 × 6,70 × 0,90 m, 0 / 0 / 1700 / 1700 kN, pieds à 6 m — à la main : N = 25 × 0,90 × 6,70² +
+    3 400 = 4 410 kN ; e = 3 400 × 3 ÷ 4 410 = 2,31 m, au-delà de L/3 = 2,23 m. Quatre réactions positives ont toujours leur résultante entre les
+    pieds : la dalle ne se renverse pas sous elles, et (L/2)/e n'est pas une sécurité ; c'est un pied qui s'arrache, sous les charges majorées,
+    qui n'est ni saisi ni vérifié."""
+    phrase = "la stabilité sous charges majorées (un pied qui s'arrache)"
+    etats = {"dalle type": etat((350, 440, 440, 350)), "6,70 × 0,90 m, 0 / 0 / 1700 / 1700": soulevee("0,9", (0, 0, 1700, 1700), "5", (["grue", "rect", "a"], "0,5"), (["grue", "rect", "b"], "0,5"), L="6,7", a="6"),
+             "plots coulés": etat((350, 440, 440, 350), [(["grue", "plots", "type"], "coule"), (["grue", "plots", "a"], "1,5"), (["grue", "plots", "b"], "1,5")]),
+             "poids propre seul": M.nouvel_etat(), "appui hors de la dalle": etat((350, 440, 440, 350), [(["grue", "ex"], "1")]),
+             "armatures hors du moteur": etat((350, 440, 440, 350), [(["dalle", "beton"], "C45/55")])}
+    dits = {nom: (phrase in txt(lu(e)[0]["html"]), phrase in note_textes(e)) for nom, e in etats.items()}
+    chk("« Non vérifiés » nomme la stabilité sous charges majorées : à l'écran de toutes les fondations, et dans la note de toutes celles qui ont des réactions et un "
+        "calcul — même quand le béton est hors du moteur des dalles (la note n'y écrivait pas la ligne)",
+        all(a for a, _ in dits.values()) and all(dits[n][1] for n in dits if n not in ("poids propre seul", "appui hors de la dalle")), dits)
+    # la raison écrite dans la doc : la résultante de quatre réactions positives reste entre les pieds
+    alea, pire = random.Random(14), 0.0
+    for _ in range(20000):
+        a, L = alea.uniform(1.0, 9.5), 10.0
+        R = [alea.choice((0.0, alea.uniform(0, 2000))) * alea.uniform(0.9, 1.5) for _ in range(4)]
+        N = 25 * alea.uniform(0.3, 2.0) * L * L * alea.uniform(0.0, 0.9) + sum(R)
+        if N > 0:
+            pire = max(pire, abs(R[2] + R[3] - R[0] - R[1]) * a / 2 / N / (L / 2), abs(R[1] + R[2] - R[0] - R[3]) * a / 2 / N / (L / 2))
+    chk(f"20 000 tirages, coefficients de 0,9 à 1,5 : e ÷ (L/2) = {pire:.3f} au plus, jamais au-delà du pied", pire <= 0.95 + 1e-9, pire)
+
+
+SECTIONS = {"GRUE-11": grue_11, "GRUE-16": grue_16, "GRUE-12": grue_12, "GRUE-07": grue_07, "GRUE-18": grue_18, "GRUE-05": grue_05, "GRUE-01": grue_01, "GRUE-06": grue_06, "GRUE-03": grue_03, "GRUE-08": grue_08, "GRUE-13": grue_13, "GRUE-14": grue_14}
 
 
 # ------------------------------------------------------------------ mutations : la correction retirée, sa section rougit
@@ -813,6 +839,7 @@ MUTATIONS = [
     ("GRUE-13", "saf/fondation_grue/geometrie.py", "        if axe and out and t1 - out[-1][1] < 1e-8:", "        if False:", "une bande coupée par la pointe d'une entaille qui touche son axe"),
     ("GRUE-13", "saf/fondation_grue/armatures.py", '    absentes = [f"la bande {nom} sous P{k + 1}" for nom, k in G.pieds_sans_bande(ef["bandes"])]', "    absentes = []", "une bande absente, passée sous silence"),
     ("GRUE-13", "api_web/saf_armatures.py", "        g = groupe_bandes(fer, ef, sens)\n        if g is None:\n            continue\n", "        g = groupe_bandes(fer, ef, sens)\n", "une direction sans bande : l'écran plante"),
+    ("GRUE-14", "api_web/saf_resultat.py", '                "la stabilité sous charges majorées (un pied qui s\'arrache)", "la torsion",\n', '                "la torsion",\n', "la stabilité sous charges majorées oubliée"),
 ]
 
 

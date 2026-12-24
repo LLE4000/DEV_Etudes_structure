@@ -36,7 +36,8 @@ ETATS = {"ok": "Conforme", "warn": "Conforme", "nok": "Non conforme", "inc": "Do
 CONTROLES = {"ok": "Conforme", "warn": "À vérifier", "nok": "Non conforme"}          # (la carte CONTRÔLES : sans taux)
 ENVELOPPE_CAS, ENVELOPPE_K = "Enveloppe des cas", "Enveloppe des k"
 # ce que la méthode ne vérifie pas (§ 11) : la ligne grise sous les cartes (les armatures y ajoutent les leurs)
-NON_VERIFIES = ("la fissuration", "les efforts horizontaux et les moments aux pieds de la grue", "la torsion",
+NON_VERIFIES = ("la fissuration", "les efforts horizontaux et les moments aux pieds de la grue",
+                "la stabilité sous charges majorées (un pied qui s'arrache)", "la torsion",
                 "les ancrages et les recouvrements (le principe n'est pas un plan d'exécution)")
 
 

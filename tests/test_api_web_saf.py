@@ -246,8 +246,8 @@ def rapides():
         and re.search(r"Effort tranchant BX1 = BX2 \d+ % τ = [\d,]+ ≤ τ adm,I = [\d,]+ N/mm² · V à d = 94,0 kN", res_a) is not None and "Zones rouges · bas" in res_a and "valeurs SCIA à saisir" in res_a
         and 'id="ck-a0"' in r["volets"], res_a[res_a.find("Armatures"):][:600])
     chk("U4 la ligne « Non vérifiés » : le poinçonnement (le moteur Dalles ne le vérifie pas), la fissuration, les efforts horizontaux et les "
-        "moments aux pieds de la grue, la torsion, les ancrages et les recouvrements (le principe n'est pas un plan d'exécution)",
-        "Non vérifiés : le poinçonnement, la fissuration, les efforts horizontaux et les moments aux pieds de la grue, la torsion, les ancrages et "
+        "moments aux pieds de la grue, la stabilité sous charges majorées, la torsion, les ancrages et les recouvrements (le principe n'est pas un plan d'exécution)",
+        "Non vérifiés : le poinçonnement, la fissuration, les efforts horizontaux et les moments aux pieds de la grue, la stabilité sous charges majorées (un pied qui s'arrache), la torsion, les ancrages et "
         "les recouvrements (le principe n'est pas un plan d'exécution)." in res_a, res_a[res_a.find("Non vérifiés"):][:300])
     rc8 = mod(type_, ["grue", "plots", "type"], "coule")
     res8 = txt(rc8["resultat"])
