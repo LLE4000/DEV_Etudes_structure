@@ -11764,6 +11764,16 @@ const principal = async () => {
         mes.page <= w && !mes.hors.length && mes.nPastilles >= 3 && !mes.pasRondes.length && !mes.debordent.length && !mes.petites.length
         && mes.auDoigt === doigt && (!doigt || (!mes.basses.length && !mes.etroites.length && mes.nCibles >= 10)), JSON.stringify(mes));
       await photo(g, `${nomF}_projet`, 'projets');
+      // (24/12/2026) la pastille d'une note sans verdict écrit son ÉTAT (js/notes.js, etatSansVerdict) : le plus long tient entier dans la
+      // colonne du résultat — elle le coupait, taillée pour un taux ; posé dans la case, mesuré, puis la case remise
+      const PASTILLE_D_ETAT = 'À compléter';           // (le plus long des états courts : tests/test_niveau_note.py lie cette copie)
+      a = await g.evaluate((t) => { const td = document.querySelector('#pj-liste tr[data-note] .bu-r'), garde = td.innerHTML;
+        td.innerHTML = '<span class="chip c"></span>'; td.firstChild.textContent = t;
+        const r = td.firstChild.getBoundingClientRect(), d = td.getBoundingClientRect();
+        td.innerHTML = garde;
+        return { pastille: [Math.round(r.left), Math.round(r.right)], case: [Math.round(d.left), Math.round(d.right)] }; }, PASTILLE_D_ETAT);
+      verif(`${dit} · la page d'un projet : la plus longue pastille d'état (« ${PASTILLE_D_ETAT} ») tient entière dans la case du résultat`,
+        a.pastille[1] - a.pastille[0] > 40 && a.pastille[0] >= a.case[0] && a.pastille[1] <= a.case[1], JSON.stringify(a));
 
       // ---- ranger la note dans un autre sous-projet : elle y passe, sans changer de date
       await g.selectOption(`.bu-ranger[data-ranger="${idNote}"]`, 's:Charpente');

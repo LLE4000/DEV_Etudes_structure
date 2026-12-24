@@ -82,7 +82,8 @@ plus grave au moins grave (`C.GRAVITE`) :
 Le `taux` reste celui de l'élément le plus chargé ; le `statut` est celui du pire. Un élément SANS taux compte : c'est lui qui
 manquait. Aux Assemblages, au Plancher et aux Soudures, il était écarté, et la note restait « Conforme 80 % », en vert ; au
 Plancher, l'en-tête disait le seul cas ouvert. La page (`js/notes.js`, `etatSansVerdict`) n'écrit pas le taux d'une note sans verdict :
-il est celui d'un autre élément. Elle écrit l'état en un mot qui tient dans la pastille d'une carte, le statut entier au survol.
+il est celui d'un autre élément. Elle écrit l'état en un mot court, le statut entier au survol ; le plus long, « À compléter », tient
+dans une carte de l'accueil et dans la colonne « Résultat » de la page des projets (mesuré par le harnais, filtre `bureau`).
 
 Deux ordres ont bougé en les réunissant : au Choix de profilé, une note avec une barre « à vérifier » et une barre sans effort dit
 « Données incomplètes » (avant « À vérifier ») ; au Générateur SAF, le résumé d'une note avec une fondation sans réactions et une

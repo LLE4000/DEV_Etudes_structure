@@ -211,6 +211,10 @@ chk("js/notes.js : les niveaux sans verdict (« x », « c », « n ») sont ceu
     sorted(lus) == sorted(set(C.STATUTS) - set("pfvri")) and all(lus[k] == t for k, t in C.STATUTS_COURTS.items() if k in lus), lus)
 for f in ("accueil.js", "vues_bureau.js", "etabli.js"):
     chk(f"js/{f} : la pastille d'une note passe par N.etatSansVerdict", "N.etatSansVerdict(" in open(os.path.join(RACINE, "site", "web", "js", f), encoding="utf-8").read())
+harnais = open(os.path.join(RACINE, "site", "web", "verifier_site.js"), encoding="utf-8").read()
+essayee = re.findall(r"const PASTILLE_D_ETAT = '([^']+)';", harnais)
+chk("verifier_site.js : la pastille d'état mesurée dans la page des projets est la plus longue des formes courtes de js/notes.js",
+    lus and essayee == [max(lus.values(), key=len)], (essayee, lus))
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
 for nom, info in KO:
