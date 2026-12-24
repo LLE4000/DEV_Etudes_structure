@@ -189,7 +189,8 @@ version : c'est l'habillage des champs et des textes, comme `C.nb` et `C.fr`) :
   plus ceux que leur forme dit : aucun mot français, sigle, nuance ni unité n'y passe) puis de `C.symb_math(t)`. Un texte
   TAPÉ par l'utilisateur ne passe jamais par elle : `C.esc`. `C.milliers(t)` groupe les milliers d'un texte du moteur
   (« 11144,5 MPa » → « 11 144,5 MPa »), jamais un numéro de norme, une désignation, une date ni une édition (« mai 2018 »,
-  « Ergon 2018 ») ; `C.terme_fx(t)` écrit ainsi chaque morceau d'une ligne de calcul (« 0,04 × 1 000 × 200 = 8 000 mm² » :
+  « Ergon 2018 ») ; `C.terme_fx(t)`, qui sépare aussi par « ; » les arguments d'un min() ou d'un max()
+  (`C.arguments` : la virgule est décimale), écrit ainsi chaque morceau d'une ligne de calcul (« 0,04 × 1 000 × 200 = 8 000 mm² » :
   « 1000 » s'y lisait à côté de « 8 000 »).
 - **Ni « le moteur », ni un nom de fichier, ni un texte de Python là où l'utilisateur lit** : l'écran nomme la chose (« le calcul des
   dalles », « la liste du bureau »). Un mauvais fichier choisi — un PDF, une photo, un autre JSON — est refusé par une phrase du site

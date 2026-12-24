@@ -592,11 +592,32 @@ def verdict_valeur(x: Optional[float], unite: str, titre: str, comparaison: str 
             f'<div class="gov"><b>{esc(titre)}</b>{comparaison}</div></div>')
 
 
+_ARGUMENT = re.compile(r"(?<!\w)(max|min)\(|\(|\)|,\s+")
+
+
+def arguments(s: str) -> str:
+    """Dans un min() ou un max(), les arguments séparés par « ; » : la virgule décimale ne s'y confond plus — « max(1 017 − 24,5 ×
+    0,45 − 1 004, 515,29 − … » se lisait « 1 004,515 ». La règle des notes A3 (``acier/note_a3/developpement._sep``), que quatre
+    écrans ne suivaient pas (lot DH, étape 5 ; tests/test_ecritures_ecran.py les lie). Une virgule hors d'un min ou d'un max reste."""
+    s, pile = s or "", []
+
+    def un(m):
+        t = m.group(0)
+        if t[0] == ",":
+            return " ; " if pile and pile[-1] else t
+        if t == ")":
+            del pile[-1:]
+        else:
+            pile.append(m.group(1))
+        return t
+    return _ARGUMENT.sub(un, s)
+
+
 def terme_fx(s: str) -> str:
     """Un morceau d'une ligne de calcul (la formule, ses valeurs, son résultat) : ses symboles avec leur indice, ses milliers
-    séparés comme ceux du résultat — « 0,04 × 1000 × 200 = 8 000 mm² » se lisait de deux façons sur la même ligne (lot DH,
-    étape 5)."""
-    return symb_math(milliers(s))
+    séparés comme ceux du résultat — « 0,04 × 1000 × 200 = 8 000 mm² » se lisait de deux façons sur la même ligne —, les
+    arguments d'un min ou d'un max séparés par « ; » (lot DH, étape 5)."""
+    return symb_math(milliers(arguments(s)))
 
 
 def lignes_fx(lignes: List[Dict]) -> str:

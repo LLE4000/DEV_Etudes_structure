@@ -406,7 +406,7 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
 
 La garde des nombres (`tests/test_point_decimal.py`) lit un nombre à la fois ; celle-ci lit un ÉCRAN : tout ce que l'œil y
 lit — données, résultats, vues, dessins, tableaux, fenêtres de calcul, champs compris — à chaque pas des cas de référence des
-vingt modules et dans chaque rubrique des bibliothèques. Quatre règles (`tests/outils_gardes/regle_grandeur.py`) :
+vingt modules et dans chaque rubrique des bibliothèques. Cinq règles (`tests/outils_gardes/regle_grandeur.py`) :
 
     /usr/bin/python3.12 tests/test_ecritures_ecran.py            # une dizaine de minutes
     /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   # une passe restreinte à des modules
@@ -422,7 +422,10 @@ vingt modules et dans chaque rubrique des bibliothèques. Quatre règles (`tests
    rougit. La règle est celle de l'écran (`commun.milliers`, appelée par `commun.terme_fx` dans toute ligne de calcul et par
    `commun.phrase`) ; elle laisse une norme, une désignation, une date, une édition (« Ergon 2018 », « mai 2018 »). La garde lit
    aussi les formules sans elle (`regle_grandeur.colles`) : une garde qui n'appelle que la règle qu'elle garde ne voit pas ses
-   erreurs — « 42,5/68438 » restait collé, « 5/ » pris pour le jour d'une date (trouvé à la reprise du 24/12/2026).
+   erreurs — « 42,5/68438 » restait collé, « 5/ » pris pour le jour d'une date (trouvé à la reprise du 24/12/2026) ;
+5. dans un min() ou un max(), les arguments se séparent par « ; » : la virgule est décimale. « max(1 017 − 24,5 × 0,45 − 1 004,
+   515,29 − … ) » se lisait « 1 004,515 » (24/12/2026 : fondations de grue, garde-corps, assemblages, soudures ; les autres écrans et
+   les notes A3 avaient déjà le « ; »). `commun.arguments`, appelée par `commun.terme_fx`, est liée à la règle de la note.
 
 Les exceptions sont NOMMÉES par nature (`EXCEPTIONS`), chacune sert ou rougit ; ce qu'une autre part de l'étape corrige en même
 temps est dans `EN_ATTENTE`, que la fusion VIDE. Trois témoins de mutation dans la suite même (la bande des assemblages à une
