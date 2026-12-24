@@ -32,6 +32,8 @@ Chaque garantie rougit si on la retire (section 18 : les mutations) :
      plat : 1,5 × 360 × 20 × 8/1,25 = 69,1 kN, soit 124,6 % (75,9 % sans le plafond) ; semelle : 86,4 kN, 99,7 %.
  25. DEUX COMBINAISONS DE MÊME NOM (ECLI-03) : rangées par leur RANG, jamais par leur nom — chaque ligne a le taux de sa
      combinaison calculée seule, et l'ordre des lignes ne change ni celle qui gouverne, ni ses efforts, ni ses boulons.
+ 26. Mj,Rd EN CATÉGORIE C (ECLI-04) : le joint ne doit pas glisser à l'ELU (EN 1993-1-8 §3.4.1(1)c, §3.9.1) et Nnet,Rd limite les
+     sections : les deux entrent dans le moment résistant, comme ils entrent dans les vérifications.
 
 Lancement : python3 tests/test_eclisses_moteur.py
 """
@@ -630,17 +632,18 @@ def controles_audit():
     # Mj,Rd : le moment sous lequel la plus chargée des lignes de semelle atteint 100 %, à ces bras-là
     def ecarts_mjrd(rng, n, **fixe):
         """Les joints tirés dont Mj,Rd n'est pas le moment sous lequel la plus chargée des lignes de semelle vaut 100 %."""
-        faux_, vus_ = [], collections.Counter()
+        faux_, vus_, limites_ = [], collections.Counter(), collections.Counter()
         for _ in range(n):
             u, R = joint_admis(rng, **fixe)
             vus_[(R.sym, R.grp.s.dis)] += 1
             for sens, sg in (("pos", 1), ("neg", -1)):
+                limites_[R.classe[sens].limite.split(" – ")[0]] += 1
                 Rm = M.compute(dict(u, combis=cas(0, 0, sg * R.classe[sens].M)))
                 t_ = max(x.eta for x in Rm.checks if x.active and x.grp in (VE.G_BS, VE.G_CJ, VE.G_SE))
                 if not pres(t_, 1.0, 1e-9):
                     faux_.append((u["prof_P"], R.sym, u["dis_s"], u["dis_i"], sens, R.classe[sens].limite, t_))
-        return faux_, vus_
-    faux_, vus_ = ecarts_mjrd(random.Random(231), 60, cat="A")
+        return faux_, vus_, limites_
+    faux_, vus_, _l = ecarts_mjrd(random.Random(231), 60, cat="A")
     c("23 · Mj,Rd, dans les deux sens, est le moment qui porte la plus chargée des lignes de semelle à 100 % — 60 joints, les trois "
       "dispositions, semelles pareilles ou réglées à part", len(vus_) == 6 and not faux_, (vus_, faux_[:2]))
     # le prédimensionnement en « Intérieur » : HEB 300 S355 sous M = 380 (une solution sur cinq à 103 % réels avant), HEM 200
@@ -709,6 +712,26 @@ def controles_audit():
             if not pres(l_.eta, M.compute(dict(u, combis=cas(*x))).eta_max, 1e-12):
                 faux_.append((u["prof_P"], x, l_.eta))
     c("25 · la relation : sur 40 joints tirés, le taux d'une combinaison ne dépend pas des autres, même toutes de même nom", not faux_, faux_[:2])
+
+    # ============================================================== 26. Mj,Rd en catégorie C (ECLI-04)
+    R = M.compute(dict(E.defaults(), cat="C"))
+    Mg_ = 4 * 0.3 * 0.7 * 800 * 245 / 1.25 / 1000 * 0.257
+    c("26 · note neuve en catégorie C : Mj,Rd = 4 × 0,3 × 0,7 × 800 × 245/1,25 × 0,257 = 33,8 kN·m, « glissement à l'ELU » — 13 % de Mpl,Rd "
+      "(96,7 kN·m, 37 %, avant) ; l'avis « sous le quart de la poutre » sort, et la note écrit ce moment",
+      pres(R.classe.Mj, Mg_) and abs(Mg_ - 33.85) < 0.01 and R.classe.pos.limite == R.classe.neg.limite == "glissement à l'ELU"
+      and abs(R.classe.rapport - 0.1295) < 1e-3 and any(x.id == "res_min" for x in R.alerts) and "Mj,Rd = 33,8 kNm" in T.construire_texte(R),
+      (R.classe.Mj, R.classe.pos.limite, R.classe.rapport))
+    faux_, vus_, l_ = ecarts_mjrd(random.Random(261), 45, cat="C")
+    f2_, _v, l2_ = ecarts_mjrd(random.Random(262), 25, cat="C", classe="10.9", mu_s=0.5, k_s=1, nr_s=8, nr_i=8)
+    c("26 · la relation tient en catégorie C comme en A : sous M = Mj,Rd, la plus chargée des lignes de semelle — glissement et section nette à fy "
+      "compris — vaut 100 % (70 joints ; le glissement limite, ou les pièces quand il y a assez de boulons)",
+      not faux_ and not f2_ and l_["glissement à l'ELU"] >= 30 and l2_["traction"] + l2_["section nette de la semelle"] >= 10, (l_, l2_, (faux_ + f2_)[:2]))
+    rng, faux_ = random.Random(263), []
+    for _ in range(12):
+        u, R = joint_admis(rng, cat="B")
+        if M.compute(dict(u, cat="A")).classe.Mj != R.classe.Mj:
+            faux_.append(u["prof_P"])
+    c("26 · catégorie B : le glissement est une limite de service, Mj,Rd reste celui de la catégorie A", not faux_, faux_)
     return out
 
 
@@ -788,7 +811,7 @@ MUTATIONS = [
 # (jouées sur ``controles_audit`` seul) chaque correction du second audit retirée
 MUTATIONS_AUDIT = [
     ("modele", "    return h - tf if z >= h - tf - 1e-9 else max(0.0, z)\n", "    return h - tf\n", "le bras h − tf pour des demi-plats intérieurs seuls", "23 ·"),
-    ("verifs", "    lim = [(F * K.bras.z / 1000, nom) for F, nom in lim]\n", "    lim = [(F * (K.h - K.tf) / 1000, nom) for F, nom in lim]\n",
+    ("verifs", "    lim = [(F * (K.bras.z / 1000), nom) for F, nom in lim]\n", "    lim = [(F * ((K.h - K.tf) / 1000), nom) for F, nom in lim]\n",
      "Mj,Rd au bras h − tf quand les vérifications ont pris z", "23 ·"),
     ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return 0.5\n", "N partagé par moitié entre des plats à des distances différentes", "23 ·"),
     ("modele", "    return dv(zi if X == \"s\" else zs, zs + zi)\n", "    return dv(zs if X == \"s\" else zi, zs + zi)\n", "la règle du levier à l'envers", "23 ·"),
@@ -798,6 +821,11 @@ MUTATIONS_AUDIT = [
      "les combinaisons rangées par leur nom", "25 ·"),
     ("entrees", "    return [nom if lus.count(nom) == 1 else f\"{nom} (n° {i + 1})\" for i, nom in enumerate(lus)]\n", "    return lus\n",
      "deux combinaisons écrites sous le même nom", "25 ·"),
+    ("verifs", "        lim.append((g.nb * g.Fs_b, \"glissement à l'ELU\"))\n", "        pass\n", "Mj,Rd sans le glissement de la catégorie C", "26 ·"),
+    ("verifs", "            lim.append((r[\"Nt\"] / g.part, f\"traction – {nom}\"))\n", "            lim.append((mn(r[\"Npl\"], r[\"Nu\"]) / g.part, f\"traction – {nom}\"))\n",
+     "Mj,Rd sans la section nette à fy des couvre-joints", "26 ·"),
+    ("verifs", "        lim.append((g.Nt_f * ((K.h - K.tf) / 1000), \"section nette de la semelle\"))\n",
+     "        lim.append((mn(g.Npl_f, g.Nu_f) * ((K.h - K.tf) / 1000), \"section nette de la semelle\"))\n", "Mj,Rd sans la section nette à fy de la semelle", "26 ·"),
 ]
 
 

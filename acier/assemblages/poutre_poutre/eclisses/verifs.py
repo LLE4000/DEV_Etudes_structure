@@ -170,6 +170,11 @@ def resistances_semelle(R, K, g):
     sur ``g`` : elles ne dépendent pas de la combinaison."""
     u = R.u
     d, d0 = K.d, K.d0
+
+    def tendue(Npl, Nu, Nnet):
+        """La résistance d'une pièce tendue et percée ; en catégorie C, sa section nette à f_y la plafonne aussi (EN
+        1993-1-8 §3.4.1(1)c, EN 1993-1-1 §6.2.3(4))."""
+        return mn(Npl, Nu, Nnet) if u.cat == "C" else mn(Npl, Nu)
     p2s = [g.w] + ([g.p2] if g.m == 2 else [])
     g.bLf = RS.beta_Lf(g.Lj, d, True)
     g.bp = mn(1.0, dv(9 * d, 8 * d + 3 * u.t_fo)) if u.t_fo > d / 3 else 1.0
@@ -179,6 +184,7 @@ def resistances_semelle(R, K, g):
     g.Af, g.Afn = K.b * K.tf, (K.b - g.nf * d0) * K.tf
     g.Npl_f, g.Nu_f = dv(g.Af * K.fy_P, K.gM0) / 1000, dv(0.9 * g.Afn * K.fu_P, K.gM2n) / 1000
     g.Nnet_f = dv(g.Afn * K.fy_P, K.gM0) / 1000
+    g.Nt_f = tendue(g.Npl_f, g.Nu_f, g.Nnet_f)
     g.Lv_f = g.e1b + g.Lj - (g.nr - 0.5) * d0
     g.blocs_f = PI.blocs_plat_centre(K.tf, K.b, g.ys, g.Lv_f, d0, K.fu_P, K.fy_P, K.gM2n, K.gM0, centre=False)
     g.Lv_p = g.e1 + g.Lj - (g.nr - 0.5) * d0
@@ -196,8 +202,8 @@ def resistances_semelle(R, K, g):
             e2s, pp2 = [g.e2i_ext, g.e2i_int], ([g.p2] if g.m == 2 else [])
             blocs = PI.blocs_demi_plat(t, g.ya, g.yb, g.ys, g.Lv_p, d0, fu, fy, K.gM2n, K.gM0)
         fl = PI.flambement_plat(g.p_max, t, fy)
-        g["res_" + c] = dict(A=A, An=An, Npl=dv(A * fy, K.gM0) / 1000, Nu=dv(0.9 * An * fu, K.gM2n) / 1000,
-                             Nnet=dv(An * fy, K.gM0) / 1000, fl=fl,
+        Npl, Nu, Nnet = dv(A * fy, K.gM0) / 1000, dv(0.9 * An * fu, K.gM2n) / 1000, dv(An * fy, K.gM0) / 1000
+        g["res_" + c] = dict(A=A, An=An, Npl=Npl, Nu=Nu, Nnet=Nnet, Nt=tendue(Npl, Nu, Nnet), fl=fl,
                              Nc=(dv(fl["chi"] * A * fy, K.gM1) / 1000 if fl["requis"] else dv(A * fy, K.gM0) / 1000),
                              pd=PI.portance_axiale(t, fu, K.fub, d, d0, g.e1, g.p1, g.nr, e2s, pp2, K.gM2, g.plans),
                              e2=min(e2s), p2=(min(pp2) if pp2 else None), blocs=blocs)
@@ -291,8 +297,6 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
             return tete() + tete_b + _lignes_portance("Fb,Rd", r["pd"], "tp", t, fu, "e1", g.e1, g, r["e2"], r["p2"], K)
         V.proposer(f"pd{p}_" + c, Fbp, r["pd"]["Fb"], cas, l_pd, ou)
         if F0 > 0:
-            Rd = mn(r["Npl"], r["Nu"], r["Nnet"]) if u.cat == "C" else mn(r["Npl"], r["Nu"])
-
             def l_ct(r=r, t=t, fy=fy, fu=fu, larg=larg, b_sym=b_sym, mult=mult, n_tr=n_tr, l_part=l_part):
                 com = dict(b=(b_sym, larg), t=("tp", t))
                 out = tete() + l_part() + [
@@ -303,7 +307,7 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
                     out.append([S("Nnet,Rd", mult + "(b - n*d0)*t*fy/gM0/1000", r["Nnet"], "kN", 1, n=("n", n_tr),
                                   d0=("d0", K.d0), fy=("fy", fy), gM0=("γM0", K.gM0), **com)])
                 return out
-            V.proposer(f"ct{p}_" + c, Fp, Rd, cas, l_ct, ou)
+            V.proposer(f"ct{p}_" + c, Fp, r["Nt"], cas, l_ct, ou)
             Fbl = Fp if p == "e" else Fp / 2                      # un demi-plat intérieur porte la moitié de la part
             b_, eta_b = PI.pire_bloc(r["blocs"], Fbl)
             if b_ is not None:
@@ -335,8 +339,6 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
                  S("σlim", "fy/1.5", fyn / LIMITE_ELS, "MPa", 1, fy=("fy,nom", fyn))]], ou, valide=A_s > 0)
     # ---- la semelle de la poutre : sa section nette au droit de la DERNIÈRE rangée, et le bloc que ses boulons arrachent
     if Ff > 0:
-        Rd = mn(g.Npl_f, g.Nu_f, g.Nnet_f) if u.cat == "C" else mn(g.Npl_f, g.Nu_f)
-
         def l_stn():
             com = dict(b=("b", K.b), t=("tf", K.tf))
             out = [[_lignes_effort(K, X, N, M, Ff, Vd, x_fin, nom="Ff")],
@@ -347,7 +349,7 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
                 out.append([S("Nnet,Rd", "(b - n*d0)*t*fy/gM0/1000", g.Nnet_f, "kN", 1, n=("n", g.nf), d0=("d0", K.d0),
                               fy=("fy", K.fy_P), gM0=("γM0", K.gM0), **com)])
             return out
-        V.proposer("stn_" + c, Ff, Rd, cas, l_stn, ou)
+        V.proposer("stn_" + c, Ff, g.Nt_f, cas, l_stn, ou)
         if K.els:
             fyn = K.fyn_P
             sig = dv(Ff * 1000, K.k_els * g.Afn)
@@ -363,19 +365,23 @@ def semelle(V, R, K, g, X, cas, N, Vd, M):
                        ou + (" · " if ou else "") + b_["nom"])
 
 
-def moment_semelle(K, g, traction):
+def moment_semelle(R, K, g, traction):
     """Le moment résistant que donne un groupe de semelle au joint en flexion simple (kN·m), sa semelle tendue ou comprimée,
-    avec le nom de ce qui le limite. Chaque résistance, ramenée à l'effort TOTAL de la semelle, prend le bras de SA
-    vérification (``semelle``) : z pour les boulons, les pressions diamétrales, les couvre-joints et les blocs ; h − tf
-    pour la section nette de la semelle."""
+    avec le nom de ce qui le limite : TOUTES les vérifications de ``semelle`` à l'ELU, leurs résistances ramenées à
+    l'effort TOTAL de la semelle et au bras de chacune — z pour les boulons (leur glissement compris en catégorie C : le
+    joint ne doit pas glisser à l'ELU, EN 1993-1-8 §3.4.1(1)c), les pressions diamétrales, les couvre-joints et les
+    blocs ; h − tf pour la section nette de la semelle. Le glissement de la catégorie B est une limite de SERVICE : il
+    n'est pas un moment résistant."""
     lim = [(g.nb * g.Fv_b, "cisaillement des boulons"), (g.nb * g.pf["Fb"], "pression diamétrale dans la semelle")]
+    if R.u.cat == "C":
+        lim.append((g.nb * g.Fs_b, "glissement à l'ELU"))
     for p, nom in (("e", "couvre-joint extérieur"), ("i", "demi-plats intérieurs")):
         if not g["a_" + p]:
             continue
         r = g["res_" + p]
         lim.append((g.nb * r["pd"]["Fb"] / g.part, f"pression diamétrale – {nom}"))
         if traction:
-            lim.append((mn(r["Npl"], r["Nu"]) / g.part, f"traction – {nom}"))
+            lim.append((r["Nt"] / g.part, f"traction – {nom}"))
             for b in r["blocs"]:
                 lim.append((b["Veff"] / b["part"] / g.part * (1 if p == "e" else 2), f"rupture de bloc – {nom}"))
         else:
@@ -383,9 +389,9 @@ def moment_semelle(K, g, traction):
     if traction:
         for b in g.blocs_f:
             lim.append((b["Veff"] / b["part"], "rupture de bloc de la semelle"))
-    lim = [(F * K.bras.z / 1000, nom) for F, nom in lim]
+    lim = [(F * (K.bras.z / 1000), nom) for F, nom in lim]
     if traction:
-        lim.append((mn(g.Npl_f, g.Nu_f) * (K.h - K.tf) / 1000, "section nette de la semelle"))
+        lim.append((g.Nt_f * ((K.h - K.tf) / 1000), "section nette de la semelle"))
     return min(lim, key=lambda x: x[0])
 
 

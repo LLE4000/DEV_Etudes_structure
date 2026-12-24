@@ -136,7 +136,9 @@ du joint inférieure au quart de celle de la poutre (SCI P398 §4.3 étape 6).
 
 M<sub>j,Rd</sub> est le moment, sans N ni V, sous lequel la plus chargée des vérifications de semelle atteint 100 %, dans
 les deux sens du moment : la résistance des boulons, des couvre-joints et des blocs × z, celle de la section nette de la
-semelle × (h − t<sub>f</sub>). Il est comparé à M<sub>pl,Rd</sub> de la poutre : joint **à pleine résistance** ou **à
+semelle × (h − t<sub>f</sub>). En catégorie **C**, le glissement des boulons (n·F<sub>s,Rd</sub>) et les sections nettes à
+f<sub>y</sub> (N<sub>net,Rd</sub>) en font partie : ce sont des limites à l'ELU. En catégorie B, le glissement est une
+limite de service : il n'y entre pas. Il est comparé à M<sub>pl,Rd</sub> de la poutre : joint **à pleine résistance** ou **à
 résistance partielle** (EN 1993-1-8 §5.2.3). Modèle prudent : la part de l'âme est négligée. Le joint de la note du bureau
 vaut 96,7 kN·m, soit 37 % de M<sub>pl,Rd</sub> : partiel.
 
@@ -251,6 +253,7 @@ changent aucun taux publié.
 | Même cause : N partagé par **moitié** entre des plats dehors d'un côté et dedans de l'autre | Équilibre des moments à l'axe : la règle du levier (§3.1). Seulement si une semelle a des plats dedans | HEM 200 S355, plat dehors de 20 en haut, 2 × 77 × 40 dedans en bas, N = 1 800 kN : 96,4 % « Vérifié » → 125,0 % |
 | **Une seule rangée** de boulons par côté et un seul plan de cisaillement : la pression diamétrale sans son plafond | Recouvrement simple, EN 1993-1-8 §3.6.1(10), éq. (3.2) : F<sub>b,Rd</sub> ≤ 1,5·f<sub>u</sub>·d·t/γ<sub>M2</sub>, une rondelle sous la tête et une sous l'écrou. Rien ne change à deux rangées ou à deux plans | HEA 200, plat 200 × 8, 2 M20 8.8, M = 31 : 91,5 % « Conforme » → 124,6 % ; IPE 300, plat de 8, 2 M20 10.9, M = 52 : 93,5 → 130,0 %. Le prédimensionnement ne propose jamais une seule rangée |
 | Deux combinaisons de **même nom** (ajouter, retirer, ajouter ; deux noms longs coupés au 40<sup>e</sup> caractère) : leurs taux et leurs efforts se mélangeaient | Rangées par leur rang (§2) | Trois « ELU 3 », V 88, 15 et 185 : la ligne V 15 disait 97,4 % (vrai : 8,9 %), l'en-tête et la note écrivaient V 15 comme « la plus chargée », le tableau des boulons 6,22 kN pour 68,04 vérifiés → chacune à sa place. Le verdict, lui, était juste |
+| M<sub>j,Rd</sub> en **catégorie C** sans le glissement ni N<sub>net,Rd</sub> : jusqu'à 5,5 fois trop grand, l'avis « sous le quart de la poutre » absent | EN 1993-1-8 §3.4.1(1)c et §3.9.1 (F<sub>v,Ed</sub> ≤ F<sub>s,Rd</sub> et N<sub>net,Rd</sub> à l'ELU), §5.2.3. M<sub>j,Rd</sub> = le moment qui porte la plus chargée des lignes de semelle à 100 % (§4) | Note neuve en catégorie C : 96,7 kN·m (37 % de la poutre) → 4 × 32,9 × 0,257 = 33,8 kN·m (13 %), et l'avis sort ; exemple SSB05 : 150,6 → 145,6 kN·m. Aucun taux de vérification ne change |
 
 ## 12. Points ouverts
 

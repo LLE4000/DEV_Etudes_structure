@@ -325,8 +325,8 @@ def _classement(R, K):
     négligée."""
     out = AttrDict(Mpl=dv(R.Wpl_P * K.fy_P, K.gM0) / 1e6)
     for sens, tendue, comprimee in (("pos", "i", "s"), ("neg", "s", "i")):
-        Mt, lt = VE.moment_semelle(K, R.grp[tendue], True)
-        Mc, lc = VE.moment_semelle(K, R.grp[comprimee], False)
+        Mt, lt = VE.moment_semelle(R, K, R.grp[tendue], True)
+        Mc, lc = VE.moment_semelle(R, K, R.grp[comprimee], False)
         M_, lim, ou = (Mt, lt, tendue) if Mt <= Mc else (Mc, lc, comprimee)
         out[sens] = AttrDict(M=M_, limite=lim, semelle=dict(SEMELLES)[ou])
     out.Mj = mn(out.pos.M, out.neg.M)
