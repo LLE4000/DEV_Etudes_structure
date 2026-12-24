@@ -360,7 +360,7 @@ def conclusion(e):
 
 def efforts_dits(r):
     """(N, sens, V, M, nature) lus dans le message du plat existant ; None sans message."""
-    m = [re.search(r"^Plat existant et ses ancrages à vérifier séparément : .*N = ([\d,]+) kN(?: \((\w+)\))?, V = ([\d,]+) kN, M = ([\d,]+) kN·m \(efforts de (\w+)\)$", x)
+    m = [re.search(r"^Plat existant et ses ancrages à vérifier séparément : .*N = ([\d,]+) kN(?: \((\w+)\))?, V = ([\d,]+) kN, M = ([\d,]+) kN·m \((?:efforts de )?(service|calcul)\)$", x)
          for x in r["messages"]]
     m = [x.groups() for x in m if x]
     return (float(m[0][0].replace(",", ".")), m[0][1], float(m[0][2].replace(",", ".")), float(m[0][3].replace(",", ".")), m[0][4]) if len(m) == 1 else None
@@ -370,7 +370,7 @@ e4 = saisir(("fixation/type", "soudee"))
 r4, c4 = calcul(e4), conclusion(e4)
 chk("neuf, « Soudé » : 78 % « Conforme » sans un mot, la note concluait « montant, main courante, barreaux et ancrage vérifiés » → l'écran dit le plat et ses ancrages à vérifier, avec "
     "N = 0,45 kN, V = 0,45 kN, M = 0,495 kN·m par montant ; la note conclut « … et soudure du pied vérifiés (plat existant et ses ancrages à vérifier) »",
-    efforts_dits(r4) == (0.45, "compression", 0.45, 0.495, "service") and "par montant" in r4["messages"][0] and "Plat existant et ses ancrages à vérifier" in G.resultat(e4, False)["resultat"]
+    efforts_dits(r4) == (0.45, "compression", 0.45, 0.495, "service") and any("reçoivent au plus, par montant," in m for m in r4["messages"]) and "Plat existant et ses ancrages à vérifier" in G.resultat(e4, False)["resultat"]
     and "montant, main courante, barreaux et soudure du pied vérifiés (plat existant et ses ancrages à vérifier)." in c4, (r4["messages"], c4))
 fautes4 = []
 for typ in ("barreaudage", "murale"):
