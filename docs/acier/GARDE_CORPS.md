@@ -651,6 +651,9 @@ Le garde-corps neuf : la platine passe de 34,5 à 36,5 % (ses ailes ; t_req 5,87
 ancrages (55 %) et son verdict (78 %, les barreaux) ne bougent pas. En latérale à deux par rangée, rien ne bouge
 (ancrages 48 %, platine 45 %). Murale neuve : platine 3,1 → 3,3 %.
 
+La note écrit ces vérifications sans s'allonger : les efforts « (service) » en un mot, F_adm, F_v et V_Rd/γ_F à mi-colonne.
+Sur les 240 états de la grille, 152 tiennent en deux pages (147 avant) ; aucun ne passe de deux à trois.
+
 ### 13.2 · Le modèle et ses limites
 
 1. **Les ailes se tordent, elles ne fléchissent presque pas.** Sous un moment, le béton équilibre l'ancrage à la même
