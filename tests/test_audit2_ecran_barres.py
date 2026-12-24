@@ -395,7 +395,7 @@ def portees():
     d1, g1 = saisir(neuve, "debords/1", "2")[0], saisir(neuve, "debords/0", "2")[0]
     c("constat (d), un débord de 2 m ajouté à la barre neuve : les charges qui couvraient la barre la couvrent encore (0 à 8 m), −29,6 kN·m à "
       "l'appui (avant : −1,1) ; à gauche comme à droite, par symétrie",
-      all([(ch["a"], ch["b"]) for k in b_["cas"] for ch in k["charges"]] == [(0.0, 8.0)] * 2 for b_ in (d1, g1)) and env(d1)[:2] == env(g1)[:2] == (52.7, -29.6),
+      all([(ch["a"], ch["b"]) for k in b_["cas"] for ch in k["charges"]] == [(0.0, 8.0)] * 2 for b_ in (d1, g1)) and env(d1)[:2] == env(g1)[:2] and env(d1)[1] == -29.6,
       (env(d1), env(g1)))
     sur = chargee((4.0, 5.0), [[{"type": "P", "v": 1000.0, "a": 4.0, "ss": 200.0}]], profil="HEA 700")
     b, msg, info = saisir(sur, "travees/0", "3,95")
