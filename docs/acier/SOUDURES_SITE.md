@@ -14,7 +14,7 @@
 > Streamlit** : la parité des champs de la § 2 tient, les champs ajoutés sont nommés dans `AJOUTS_VOULUS`) ; la carte
 > unique : `api_web/soudures_carte.py` ; le dessin (vues Assemblage et Efforts) : `api_web/soudures_dessin.py`, à partir
 > de la scène commune à l'écran et à la note (`acier/soudures/scene.py`). La note neuve est la feuille des préréglages,
-> sans cas par défaut. La couche d'interaction (`site/web/js/soudures*.js`) n'est chargée que pour cette page
+> sans cas par défaut ; un gabarit y attend sa charge comme une tuile (§ 4). La couche d'interaction (`site/web/js/soudures*.js`) n'est chargée que pour cette page
 > (`js/etabli.js`). Preuves : `tests/test_soudures_phrase.py`, `tests/test_soudures_scene.py`, la section « soudures »
 > de `site/web/verifier_site.js` (P1 à P14 aux cinq formats, sur le vrai moteur ; P13, la note PDF, au PC). Les § 3 et 6
 > ci-dessous décrivent l'écran « phrase » (l'établi d'avant : un court historique en fin de § 3). La note PDF (07/12/2026, RS5 partie 2) : une feuille « à la main » par
@@ -53,7 +53,8 @@ test les rejoue contre l'écran réel :
   → défaut du type, côté ±1, retours d'angle « non », noms complétés ;
 - « ＋ Cas » : une console C3 qui garde la méthode du cas ouvert ; « Copier » ; « Supprimer » (le cas d'avant devient
   le cas ouvert) ; « Prendre la valeur Eurocode » : `k = round(k équivalent, 1)` ; « Revenir à 100 » ;
-- le changement de configuration (`etat.changer_config` : défauts de la configuration, nuances et méthode gardées) ;
+- le changement de configuration (`etat.changer_config` : défauts de la configuration, nuances et méthode gardées) — d'un cas
+  d'origine ; sur l'écran « phrase », la charge attend d'être saisie (§ 4) ;
 - l'ouverture d'un fichier JSON de l'écran (tous ses cas, BOM accepté) ;
 - les **minimums** de chaque champ (`min_value` de l'écran) : `MINIMUMS`, écrits en `data-min` et appliqués au refus.
 
@@ -164,6 +165,10 @@ Pas couvert :
 
 Écarts **voulus** (le test les vérifie) :
 
+- **la charge d'un gabarit** (24/12/2026, CROI-07 ; `tests/test_soudures_gestes.py`) : choisi sur l'écran « phrase » — depuis
+  la note neuve, une tuile ou le menu « Type » —, il est « Charge à poser » : champs vides, ni taux, ni ★, à l'écran comme dans la
+  note, tant qu'aucune charge n'est saisie ; une charge saisie avant n'est jamais remplacée par une autre. L'écran Streamlit, et un
+  cas qui vient de lui (sans les réglages `ecran`), gardent la charge d'exemple du moteur ;
 - C7 en pleine pénétration : « pénétration p » et « deux faces » ne sont montrés qu'en partielle (ni le calcul ni le
   dessin ne les lisent en pleine) ;
 - un segment devenu arc prend le rayon et les angles par défaut d'un arc (l'écran lui laisse r = 0, refusé ensuite) ; un

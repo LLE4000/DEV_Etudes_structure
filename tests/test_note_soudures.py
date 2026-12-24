@@ -72,17 +72,17 @@ def faire(*saisies, base=None):
 
 ETATS = {
     # (07/12/2026, RS5 — le test SUIT la note neuve sans cas par défaut, décision § 18.2 : la console C3 d'avant, posée par
-    #  le chemin de l'écran)
-    "neuve (console C3, Eurocode)": faire((["config"], "C3")),
+    #  le chemin de l'écran ; 24/12/2026, CROI-07 — il SUIT : un gabarit n'a plus de charge d'exemple, celle d'avant est saisie)
+    "neuve (console C3, Eurocode)": faire((["config"], "C3"), (["efforts", "V"], 60)),
     "trois cas : IPE 300 sur platine (ELS), cordons libres C8, plats C1 NON CONFORMES": faire(
         (["nom"], "Poteau P1"), (["config"], "C5"), (["params", "profil"], "IPE 300"), (["methode", "mode"], K.ELS),
-        (["efforts", "My"], 40), (["efforts", "Vz"], 80), ("+", None), (["nom"], "Gousset"), (["config"], "C8"), (["efforts", "Vy"], 30),
+        (["efforts", "My"], 40), (["efforts", "Vz"], 80), ("+", None), (["nom"], "Gousset"), (["config"], "C8"), (["efforts", "Vy"], 30), (["efforts", "Mx"], 9),
         ("+", None), (["nom"], "Éclisse"), (["config"], "C1"), (["efforts", "N"], 400)),
     "tube C6 en pénétration partielle, identification saisie": faire(
-        (["config"], "C6"), (["params", "jonction"], "partielle"), (["efforts", "N"], 100),
+        (["config"], "C6"), (["params", "jonction"], "partielle"), (["efforts", "N"], 100), (["efforts", "Vz"], 20), (["efforts", "My"], 5),
         (["identification", "projet"], "Hall B"), (["identification", "partie"], "Portiques"), (["identification", "indice"], "C")),
     "C2 pleine pénétration (NON CONFORME), puis C7 bout à bout et C4 plat": faire(
-        (["config"], "C2"), (["params", "jonction"], "pleine"), (["efforts", "N"], 50), ("+", None), (["config"], "C7"),
+        (["config"], "C2"), (["params", "jonction"], "pleine"), (["efforts", "N"], 50), (["efforts", "M"], 1), ("+", None), (["config"], "C7"),
         (["efforts", "N"], 200), ("+", None), (["config"], "C4"), (["efforts", "V"], 50)),
 }
 INFOS = {"nom": "Assemblages soudés", "chantier": "Usine Nord", "indice": "B", "date": "01/02/2026"}

@@ -530,10 +530,15 @@ def _ecrire(etat: Dict, chemin: List, valeur):
         if v not in CF.CONFIGS:
             raise _Refus(f"Configuration inconnue : « {v} »")
         if v != cas["config"] or neuf:
+            ecran = cas.get("ecran")                   # (lu AVANT : ``changer_config`` pose les paramètres et la charge d'exemple du gabarit)
             ET.changer_config(cas, v)
-            if neuf or (cas.get("params") or {}).get("prereglage") is not None:
-                cas.pop("ecran", None)
-                cas["params"].pop("prereglage", None)
+            if ecran is not None:
+                # (24/12/2026, CROI-07) sans cas par défaut : un gabarit attend SA charge, comme une tuile. Avant, il gardait la charge
+                # d'exemple du moteur : « Conforme » au clic suivant sous une charge que personne n'avait saisie — ou à la place de
+                # celle qui l'était (V_y −250 kN, « Non conforme » 113 %, puis C2 : « Conforme » 49,6 %). Un cas d'origine (sans
+                # ``ecran``, la parité avec l'écran Streamlit) la garde
+                cas["efforts"] = {k: 0.0 for k in cas["efforts"]}
+                cas["ecran"] = {"charge_absente": True, "vue": copy.deepcopy(ecran.get("vue") or {})}
             _normaliser_c8(cas)
     elif tete == "methode" and len(chemin) == 2:
         _methode(cas, chemin[1], valeur)
@@ -1986,6 +1991,9 @@ def _ecran_coherent(cas: Dict) -> None:
     ec = cas.get("ecran")
     if not isinstance(ec, dict):
         return
+    if ec.get("charge_absente") and not ec.get("neuf") and cas.get("efforts") == CF.EFFORTS_DEFAUT.get(cas.get("config")):
+        # (une note enregistrée avant le 24/12/2026, CROI-07 : une tuile, puis un gabarit, et la charge d'exemple que personne n'a saisie)
+        cas["efforts"] = {k: 0.0 for k in cas["efforts"]}
     if ec.get("neuf") and (cas.get("config") != "C8" or (cas.get("params") or {}).get("elements")):
         ec.pop("neuf")
     if ec.get("charge_absente"):
@@ -2578,9 +2586,10 @@ def _champs_gabarit(etat: Dict, cas: Dict, res: Optional[Dict]) -> Dict:
     else:
         out["elements"] = _elements_html(cas, res)
     ef = ""
+    absente = SP.charge_absente(cas)                   # (« charge à poser » : des champs vides, comme ceux d'un plat ou d'un tube)
     for cle, lib, unite, aide in CF.EFFORTS[cfg]:
-        ef += L(EFFORTS_COURTS[cfg].get(cle, cle), C.num(["efforts", cle], cas["efforts"].get(cle), unite), C.symb_math(lib.split(" (")[0]), aide)
-    e = (res or {}).get("efforts")
+        ef += L(EFFORTS_COURTS[cfg].get(cle, cle), C.num(["efforts", cle], None if absente else cas["efforts"].get(cle), unite), C.symb_math(lib.split(" (")[0]), aide)
+    e = None if absente else (res or {}).get("efforts")
     if e is not None:
         ef += C.aide(f"Au point de référence ({_fr(e.reference[0], 0)} ; {_fr(e.reference[1], 0)} ; {_fr(e.reference[2], 0)}) mm, dans le plan "
                      f"de joint : V<sub>x</sub> = {_relu(e.Vx / 1e3)} kN, V<sub>y</sub> = {_relu(e.Vy / 1e3)} kN, N = {_relu(e.N / 1e3)} kN, "
@@ -2678,7 +2687,7 @@ def _resume_phrase(etat: Dict, resultats: List[Optional[Dict]]) -> Dict:
     out = resume_note(etat, vals) if vals else {"taux": None, "niveau": "c", "statut": "Pièce à choisir", "gouvernant": ""}
     cas = _cas(etat)
     r = resultats[etat["actif"]]
-    if SP.charge_absente(cas) and r is not None and len(vals) == 1:
+    if len(vals) == 1 and SCT.statut_carte(cas, r) == "sans_charge":        # (la règle de la carte : un calcul impossible reste « impossible »)
         out = {"taux": None, "niveau": "c", "statut": "Charge à poser", "gouvernant": ""}
     out["phrase"] = SP.texte(cas, r, cas.get("nom") or "")
     return out
@@ -2825,6 +2834,8 @@ def gorges_proposees(cas: Dict, jusque: str) -> str:
             except (_Refus, ValueError, KeyError):
                 t = None
             rows.append((a, t, amax is not None and a > amax + 1e-9, "a"))
+    if SP.charge_absente(cas):                         # (sans charge, rien n'est vérifié : ni taux, ni ★ — « a 3 ★ 0,0 % » avant, CROI-07)
+        rows = [(a, None, hors, chemin) for a, _, hors, chemin in rows]
     pp = next((a for a, t, hors, _ in rows if t is not None and t <= 1.0 and not hors), None)
     h = []
     for a, t, hors, chemin in rows:
@@ -2871,7 +2882,7 @@ def resultat(etat: Dict) -> Dict:
         except (ValueError, KeyError, TypeError, ZeroDivisionError):    # pragma: no cover — une scène impossible n'arrête pas le calcul
             sc = None
     vs = SD.vues(cas, res, sc, toile)
-    if s == "gabarit" and res is not None:
-        vs = _vues_gabarit(res, vs)
+    if s == "gabarit" and res is not None:             # (sans charge, pas de point qui gouverne : « ◉ 0,0 % » n'est pas un résultat)
+        vs = _vues_gabarit(dict(res, gouvernant=None) if SP.charge_absente(cas) else res, vs)
     return {"resultat": carte, "volets": "", "vues": vs, "phrase": "", "statut_html": "", "resume": _resume_phrase(etat, resultats),
             "donnees": donnees, "elements": ""}

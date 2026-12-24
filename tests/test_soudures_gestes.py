@@ -12,6 +12,7 @@ des gorges sur la ligne : EN 1993-1-8 §4.5.3.2(3)) ; q = F/A + M_G/J·(−Δy ;
 
     /usr/bin/python3.12 tests/test_soudures_gestes.py
 """
+import base64
 import copy
 import html
 import json
@@ -24,6 +25,8 @@ import time
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RACINE)
 sys.path.insert(0, RACINE)
+
+import pymupdf  # noqa: E402
 
 from acier.soudures import configurations as CF  # noqa: E402
 from acier.soudures import controles as CT  # noqa: E402
@@ -614,6 +617,77 @@ e = jeu(("prereglage", "perso"), ("params/elements/0/ang2", "360"),
 chk("… l'arc porté à 360° en cordons libres : le tour est complet, la réserve tombe (§4.12(3))", res(e)["statut"] == CT.CONFORME and not reserves(res(e)), reserves(res(e)))
 e = jeu(("prereglage", "perso"), ("params/elements/1/-", "1"), etat=tube("SHS 100x100x5", FZ=-20))
 chk("… un tube carré personnalisé dont on ôte une face : soudé en partie, la réserve vient", any("soudure partielle sur tube" in x for x in reserves(res(e))), reserves(res(e)))
+
+
+# ==================================================================== CROI-07
+print("\nCROI-07 · un gabarit attend SA charge, comme une tuile : aucun verdict sous une charge que personne n'a saisie")
+# Avant : la charge d'exemple du moteur restait dans le cas. Tuile « rectangle » puis C2 : « Charge à poser » à l'écran, « CONFORME 49,6 % »
+# dans la note (N +40, M +1), et « Conforme » à l'écran au clic suivant ; une charge déjà saisie (V_y −250, 112,8 %) y était remplacée
+TUILES_ = ("ligne", "paralleles", "c_gauche", "c_droit", "rectangle", "cercle", "profile", "perso")
+faux, n = [], 0
+for t_ in (None,) + TUILES_:
+    for cfg in CF.CONFIGS:
+        e = jeu(*(() if t_ is None else (("prereglage", t_),)), ("config", cfg))
+        r = S.resultat(copy.deepcopy(e))
+        n += 1
+        montres = re.findall(r'data-chemin="(?:efforts|plats/\d)/\w+"[^>]*value="([^"]*)"', r["donnees"])
+        if r["resume"]["statut"] != "Charge à poser" or any(cas(e)["efforts"].values()) or not montres or any(montres) or "◉" in "".join(v["svg"] for v in r["vues"]) \
+                or "charge ?" not in phrase(e) or "★" in S.gorges_proposees(cas(e), "12"):
+            faux.append((t_, cfg, r["resume"], montres))
+chk(f"note neuve ou tuile, puis chaque gabarit du menu « Type » ({n} suites) : « Charge à poser », des champs vides, ni taux, ni point, ni ★", not faux, faux[:4])
+e = jeu(("prereglage", "rectangle"), ("efforts/Vy", "-250"))
+e2, e5 = jeu(("config", "C2"), etat=e), jeu(("config", "C2"), ("efforts/N", "100"), ("config", "C5"))
+chk("une charge saisie n'est jamais remplacée par une charge d'exemple : rectangle V_y −250 (112,8 %) puis C2, C2 N 100 puis C5 : « Charge à poser » (avant « Conforme » 49,6 et 67,8 %)",
+    pct(res(e)) == 112.8 and all(S.resultat(copy.deepcopy(x))["resume"]["statut"] == "Charge à poser" for x in (e2, e5)), (pct(res(e)), pct(res(e2)), pct(res(e5))))
+faux = []
+for cfg in CF.CONFIGS:
+    d = ET.nouveau_cas(cfg)
+    x = jeu(("config", cfg), *[(f"efforts/{k}", str(v).replace(".", ",")) for k, v in d["efforts"].items()])
+    if not pres(res(x)["taux_max"], ET.verifier(d)["taux_max"], 1e-12) or res(x)["statut"] != ET.verifier(d)["statut"] or SP.charge_absente(cas(x)):
+        faux.append((cfg, pct(res(x)), pct(ET.verifier(d))))
+v20 = ET.nouveau_cas("C5")
+v20["efforts"] = dict({k: 0.0 for k in v20["efforts"]}, Vz=20.0)
+chk("la charge saisie est celle qui se calcule : les 8 gabarits sous leur charge d'exemple TAPÉE, comme le moteur ; C5, V_z 20 seul : 3,2 % (avant 64,8 %, M_y 30 gardé)",
+    not faux and pres(res(jeu(("config", "C5"), ("efforts/Vz", "20")))["taux_max"], ET.verifier(v20)["taux_max"], 1e-12) and pct(ET.verifier(v20)) == 3.2, faux)
+a = jeu(("prereglage", "rectangle"), ("config", "C5"))
+cas(a)["efforts"] = dict(CF.EFFORTS_DEFAUT["C5"])                 # (enregistrée avant : la charge d'exemple sous « charge à poser »)
+chk("une note enregistrée ainsi avant : rouverte, « Charge à poser » (avant « Conforme » 67,8 %)",
+    S.resultat(S.normaliser(json.loads(json.dumps(a))))["resume"]["statut"] == "Charge à poser", cas(a))
+o = {"cas": [ET.nouveau_cas("C2", "S1")], "actif": 0}
+o = jeu(("config", "C5"), etat=o)
+chk("un cas d'origine (sans les réglages de cet écran) garde le comportement de l'écran d'origine : C5 et sa charge d'exemple",
+    cas(o)["efforts"] == CF.EFFORTS_DEFAUT["C5"] and "ecran" not in cas(o), cas(o).get("ecran"))
+e = jeu(("config", "C1"), ("params/L_rec", "4500"))
+r = S.resultat(copy.deepcopy(e))
+chk("un calcul impossible reste « impossible » sans charge, dans le résumé comme dans la carte", r["resume"]["statut"] == "Calcul impossible" and "Calcul impossible" in carte(e), r["resume"])
+for cfg in ("C2", "C5"):
+    d = S.telecharger(jeu(("prereglage", "rectangle"), ("config", cfg)), "note_pdf", {"nom": "x"})
+    with pymupdf.open(stream=base64.b64decode(d["base64"]), filetype="pdf") as doc:
+        t_ = " ".join(p.get_text() for p in doc)
+    chk(f"la note du même état ({cfg}) : « CHARGE À POSER », sans verdict ni η (avant « CONFORME »)", "CHARGE À POSER" in t_ and "CONFORME" not in t_ and "η max" not in t_, t_[:300])
+# la règle générale : une commande rend un état déjà RELU — ce que l'écran dit au clic suivant est ce qu'il vient de dire
+faux, n = [], 0
+DEPARTS = [(t_, (("prereglage", t_),)) for t_ in TUILES_] + [(c_, (("config", c_),)) for c_ in CF.CONFIGS] + [
+    ("C chargé", (("prereglage", "c_gauche"), ("efforts/Vy", "-40"))), ("C5 chargé", (("config", "C5"), ("efforts/Vz", "20"))),
+    ("C5 personnalisé", (("config", "C5"), ("efforts/Vz", "20"), ("prereglage", "perso")))]
+for nom, gestes in DEPARTS:
+    e0 = jeu(*gestes)
+    r = S.resultat(copy.deepcopy(e0))
+    offerts = {}
+    for b in re.findall(r'<(?:button|input)[^>]*data-chemin="[^>]*>', r["donnees"] + r["resultat"]):
+        v = re.search(r'data-valeur="([^"]*)"', b) or re.search(r'value="([^"]*)"', b)
+        offerts.setdefault(html.unescape(re.search(r'data-chemin="([^"]*)"', b).group(1)), []).append(html.unescape(v.group(1)) if v else "1")
+    offerts.pop("import", None)
+    for ch, vs in offerts.items():
+        for v in dict.fromkeys(vs if ch in ("prereglage", "config") else vs[:3]):
+            e = json.loads(json.dumps(e0))
+            m = S.modifier(e, ch.split("/"), v or "12")
+            if m and not isinstance(m, C.Info):
+                continue                                          # (un refus : la note est restée intacte)
+            n += 1
+            if S.normaliser(json.loads(json.dumps(e))) != e:
+                faux.append((nom, ch, v))
+chk(f"{n} commandes de l'écran jouées une à une depuis {len(DEPARTS)} états : la relecture ne change plus rien (avant : 35, toutes « une tuile, puis un gabarit »)", n > 800 and not faux, faux[:6])
 
 
 # ==================================================================== un gabarit par tronçons
