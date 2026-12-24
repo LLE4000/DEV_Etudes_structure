@@ -64,6 +64,7 @@ def mod(e, chemin, valeur):
 
 
 def plat(x: str) -> str:
+    x = re.sub(r"</?su[bp]>", "", x)                                        # (« V<sub>y</sub> » se lit « Vy » : lot DH, étape 5)
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", x))).strip()
 
 
@@ -268,8 +269,9 @@ chk("une tuile posée sans charge : « charge ? », « Charge à poser », aucun
 print("\n6 · une phrase, une source : le résumé (.stab) porte la phrase de l'écran")
 for nom, e in CAS.items():
     r = rendu(e)
-    chk(f"{nom} : résumé = écran = soudures_phrase.texte", r["resume"]["phrase"] == phrase_ecran(r["donnees"])
-        == SP.texte(e["cas"][e["actif"]], ET.verifier(e["cas"][e["actif"]]), e["cas"][e["actif"]].get("nom") or ""), r["resume"]["phrase"])
+    dite = SP.texte(e["cas"][e["actif"]], ET.verifier(e["cas"][e["actif"]]), e["cas"][e["actif"]].get("nom") or "")
+    chk(f"{nom} : résumé = écran = soudures_phrase.texte", r["resume"]["phrase"] == dite and plat(dite) == phrase_ecran(r["donnees"]),
+        r["resume"]["phrase"])                                              # (les insécables d'un nombre et de son unité restent au résumé)
 
 # ====================================================================== 7 · la relecture garde la portion soudée
 # (04/12/2026, trouvé au navigateur, tablette paysage : la toile qui change de taille relance le calcul — la relecture de

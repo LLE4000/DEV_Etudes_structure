@@ -62,6 +62,7 @@ def mod(e, chemin, valeur):
 
 def texte(h: str) -> str:
     h = re.sub(r"<(template)[^>]*>.*?</\1>", " ", h, flags=re.S)
+    h = re.sub(r"</?su[bp]>", "", h)                                        # (« M<sub>z,G</sub> » se lit « Mz,G » : lot DH, étape 5)
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
 
 
@@ -246,7 +247,7 @@ for nom, e in CAS.items():
                 chk(f"{nom} : « {x} » dans la carte ET dans la vue Efforts", x in carte and x in efforts, f"carte : {x in carte} · efforts : {x in efforts}")
             elif x:              # (un montant : le moment en G se lit dans la carte ; la vue Efforts dit l'axe neutre et les faces)
                 chk(f"{nom} : « {x} » dans la carte", x in carte, carte[:200])
-    phrase = r["resume"]["phrase"]
+    phrase = re.sub(r"\s+", " ", r["resume"]["phrase"])                     # (les insécables d'un nombre et de son unité y restent)
     chk(f"{nom} : la phrase du résumé (.stab) est celle de l'écran, mot pour mot", phrase == phrase_ecran(r["donnees"]), f"{phrase} ≠ {phrase_ecran(r['donnees'])}")
 
 # ====================================================================== 3 · la scène est commune : les textes dessinés sont ceux qu'elle place
