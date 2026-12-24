@@ -421,7 +421,8 @@ chk("ELU : l'en-tête des vues dit l'état limite et sa limite (f_y/γ_M0 = 355,
 e_elu = saisir(r0["etat"], "etat_limite", "ELU")
 chk("la bascule ELS → ELU par la saisie : la limite passe de 236,7 à 355 N/mm², l'avertissement des chevilles dit l'ELU, l'avis R_ELU_auto disparaît",
     e_elu["etat"]["cornieres"][0]["etat_limite"] == "ELU" and "355" in e_elu["resultat"] and "236,7" not in e_elu["resultat"]
-    and C.esc("(R saisie à l'ELU)") in e_elu["resultat"] and "R_ELU automatique" not in e_elu["resultat"] and "R_ELU automatique" in r0["resultat"], None)
+    and "(R saisie à l'ELU)" in html.unescape(e_elu["resultat"]) and "R<sub>ELU</sub> automatique" not in e_elu["resultat"]
+    and "R<sub>ELU</sub> automatique" in r0["resultat"], None)
 chk("invariant du moteur à l'écran : le taux affiché en ELS sous R vaut celui de l'ELU sous coef·R",
     resultat_module(K, etat_avec(etat_limite=EN.ELU, R=52.5))["resume"] == r0["resume"], None)
 
@@ -521,7 +522,7 @@ chk("rubrique 1 : origine en segments, menu des cornières, fiche du catalogue (
     and '<input data-chemin="coef" data-sorte="nombre"' in don0, None)
 chk("rubriques 2 et 3 : R, L, X, dx, a (auto · L), R_ELU (auto · 1,5·R), Y, dy, n, d — chacun une pièce (data-cible) sauf R_ELU",
     all(f'data-cible="{k}"><label>' in don0 for k in ("R", "L", "X", "dx", "a", "Y", "dy", "n", "d"))
-    and 'placeholder="auto 300"' in don0 and 'placeholder="auto · 1,5·R = 52,5"' in don0
+    and 'placeholder="auto 300"' in don0 and 'placeholder="auto · 1,5·R = 52,50"' in don0
     and '<div class="et-piece"><label><span>R<sub>ELU</sub></span>' in don0, None)
 chk("rubrique 4 : le mode en segments, jeu C76, y_c, u_V (auto · e/2)",
     'data-chemin="mode" data-sorte="choix" data-valeur="historique"' in don0 and 'data-cible="jeu_ancrage"' in don0 and 'data-cible="yc"' in don0
@@ -569,7 +570,7 @@ REFUS = [("X", "10", "dans l'angle"), ("X", "200", "au-delà de l'aile"), ("Y", 
          ("mode", "magique", "choix admis"),
          # la révision § 9 : l'entraxe sous le minimum, les rondelles hors 0-1-2, la profondeur nulle, les choix inconnus — (audit
          # du 28/11/2026, F3 : le harnais suit, le minimum est p₂ = 2,4·d0 et non 2,2·d0)
-         ("entraxe", "30", "2,4·d0"), ("entraxe", "-5", "strictement positif"), ("rondelles", "3", "0, 1 ou 2"), ("rondelles", "1,5", "entier"),
+         ("entraxe", "30", "2,4·d_0"), ("entraxe", "-5", "strictement positif"), ("rondelles", "3", "0, 1 ou 2"), ("rondelles", "1,5", "entier"),
          ("profondeur", "0", "strictement positive"), ("etat_limite", "ELX", "choix admis"), ("type_ancrage", "collé", "choix admis"),
          ("support", "dalle", "choix admis"), ("entraxe", "abc", "n'est pas un nombre"), ("support_haut", "abc", "illisible")]
 for chemin, valeur, mot in REFUS:
@@ -590,14 +591,14 @@ chk("refus : A sur poutre, 90 mm au-dessus → « l'ancrage sort de la poutre pa
 out = req(action="modifier", etat=copy.deepcopy(r0["etat"]), chemin=["n"], valeur="8")
 # (audit du 28/11/2026, F3 — le harnais suit : le minimum est p₂ = 2,4·d0 = 43,2 mm, il était écrit 2,2·d0 = 39,6)
 chk("refus : n = 8 sur L = 300 → l'entraxe automatique 37,5 < 2,4·d0 = 43,2 (le minimum vaut aussi pour l'entraxe automatique)",
-    out["ok"] and "2,4·d0 = 43,2" in (out["message"] or "") and out["etat"] == r0["etat"], out.get("message"))
+    out["ok"] and "2,4·d_0 = 43,2" in (out["message"] or "") and out["etat"] == r0["etat"], out.get("message"))
 out = req(action="modifier", etat=copy.deepcopy(r0["etat"]), chemin=["X", "0"], valeur="80")
 chk("un chemin à deux clés est inconnu (les champs sont à plat)", out["ok"] and "inconnu" in out["message"] and out["etat"] == r0["etat"], out.get("message"))
 e_t = saisir(e_sl, "t", "130")
 chk("saisie libre : t ≥ aile refusée (ce n'est pas une cornière)", "pas une cornière" in (e_t["message"] or ""), e_t.get("message"))
 e_rl = saisir(r0["etat"], "R_ELU", "68,9")
 chk("R_ELU saisie : plus « auto », l'avertissement R_ELU_auto disparaît, le rapport ELU change",
-    e_rl["etat"]["cornieres"][0]["R_ELU"] == 68.9 and "R_ELU automatique" not in e_rl["resultat"] and "(saisie)" in e_rl["resultat"], None)
+    e_rl["etat"]["cornieres"][0]["R_ELU"] == 68.9 and "R<sub>ELU</sub> automatique" not in e_rl["resultat"] and "(saisie)" in e_rl["resultat"], None)
 e_nom = saisir(r0["etat"], "nom", '<img src=x onerror=alert(1)> & "x"')
 chk("un nom piégé est échappé dans tous les fragments",
     all("<img" not in h for h in (e_nom["resultat"], e_nom["donnees"], e_nom["volets"], "".join(v["svg"] + v.get("entete", "") for v in e_nom["vues"])))
@@ -846,7 +847,7 @@ MUTATIONS = [
      'rows += C.ligne_verif(f"Mode {MODES_COURTS[cp[\'mode\']]}"', 'rows += C.ligne_verif(f"Mode {EN.LIBELLES_MODE[cp[\'mode\']]}"',
      lambda m: noms_longs(m)),
     ("la fenêtre « efforts » n'est plus annoncée par la ligne Efforts",
-     'None, "c", calcul="efforts", piece=f"R = {C.nb(res[\'corniere\'][\'R\'])}{C.NBSP}kN"', 'None, "c", calcul="s0", piece=f"R = {C.nb(res[\'corniere\'][\'R\'])}{C.NBSP}kN"',
+     'None, "c", calcul="efforts", piece=f"R = {_effort(', 'None, "c", calcul="s0", piece=f"R = {_effort(',
      lambda m: controle_resultat(m, E_DEF, "")),
     # la révision § 9 : le volet toujours ouvert, le coef visible en ELU, l'entraxe non affiché, les bords de la poutre
     # non affichés, RESSAISIE sans les nouveaux champs, le symbole figé, les lignes ELS gardées en ELU, R_ELU visible en ELU

@@ -54,6 +54,12 @@ def meme(ecran, moteur) -> bool:
     return a == b and all(meme_valeur(x, y) for x, y in zip(_NOMBRE.findall(ecran), _NOMBRE.findall(moteur)))
 
 
+def sans_notation(texte):
+    """Un message du moteur sans la notation que l'écran pose — l'indice d'un symbole (« f_y/γ_M0 », « fy/γM0 ») et l'espace des
+    milliers — : la même phrase, des deux côtés."""
+    return re.sub(r"(?<=[A-Za-zσταβηγλ])_(?=[A-Za-z])|[\u202f\u00a0 ]", "", html.unescape(texte))
+
+
 def nu(texte):
     """Un nom lu dans la page, sans son échappement (« Plat d&#x27;âme », « Plat d'âme » : le même)."""
     return html.unescape(texte)

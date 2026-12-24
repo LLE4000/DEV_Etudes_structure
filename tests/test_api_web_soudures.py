@@ -50,6 +50,8 @@ from api_web import routeur as RT  # noqa: E402
 from api_web import soudures as S  # noqa: E402
 from api_web import soudures_carte as SCT  # noqa: E402
 
+from outils_gardes import lu_ecran as LE  # noqa: E402  (tests/ est le dossier du script : sys.path[0] avant l'insertion de la racine)
+
 import modules.liaison as LI  # noqa: E402
 import modules.soudures as MS  # noqa: E402
 
@@ -549,9 +551,11 @@ def parite_cas(etat: dict) -> list:
         attendu[res_site["portee"]] = False
     if res_st["statut"] == ET.REFUS and not res_st.get("messages"):
         attendu["données manquantes"] = True
+    # (lot DH, étape 5) le site pose l'indice d'un symbole (« f_y/γ_M0 ») et l'espace des milliers : la même phrase, sans sa notation
+    site, attendu = ({LE.sans_notation(m): g for m, g in x.items()} for x in (site, attendu))
     if set(site) != set(attendu):
         out.append(f"messages : {sorted(set(site) ^ set(attendu))[:3]}")
-    elif any(site[m] != attendu[m] for m in attendu if m != rw["raison"]):
+    elif any(site[m] != attendu[m] for m in attendu if m != LE.sans_notation(rw["raison"] or "")):
         out.append("gravité des messages différente")
     # le tableau des cordons
     if len(rs["cordons"]) != len(rw["cordons"]):
@@ -574,7 +578,9 @@ def parite_cas(etat: dict) -> list:
     # les efforts réduits au point de référence (cadre Efforts)
     if rs["efforts"] is not None:
         m = re.search(r"Au point de référence.*?</div>", r["donnees"])
-        if not m or not memes_nombres(nombres(rs["efforts"]), nombres(m.group(0))):
+        # (lot DH, étape 5, S3 6) un effort au millième juste s'écrit tel que saisi, « 80 » ; Streamlit garde « 80,0 » : la même VALEUR
+        a, b = nombres(rs["efforts"]), nombres(m.group(0)) if m else []
+        if len(a) != len(b) or not all(LE.meme_valeur(x, y) for x, y in zip(a, b)):
             out.append("efforts réduits différents")
     # les formules du point gouvernant : chacune dans la fenêtre de calcul du cordon gouvernant
     g = res_site.get("gouvernant")
@@ -1386,8 +1392,8 @@ r_ = S.resultat(console())
 # (l'écran « phrase » : le détail par point et le calcul écrit sont dans la carte — le harnais SUIT)
 pts = re.search(r'<details data-plan-volet="sdr-points".*?</details>', r_["resultat"], re.S).group(0)
 eff = re.search(r"Au point de référence.*?</div>", r_["donnees"]).group(0)
-chk("signe moins typographique « − » dans le détail par point, les efforts réduits et le calcul écrit (−105,8 ; −60,0 kN)",
-    "−105,8" in pts and not re.search(r">-\d", pts) and "−60,0 kN" in eff and "−60,00 kN" in r_["resultat"] and not re.search(r"[ >(]-\d", eff))
+chk("signe moins typographique « − » dans le détail par point, les efforts réduits et le calcul écrit (−105,8 ; −60 kN, la même écriture partout)",
+    "−105,8" in pts and not re.search(r">-\d", pts) and "−60 kN" in eff and "−60 kN" in r_["resultat"] and "−60,0" not in eff + r_["resultat"] and not re.search(r"[ >(]-\d", eff))
 
 e_ = cas_fixe("C3", {"mode": K.ELS})
 r_ = S.resultat(e_)
@@ -1477,7 +1483,7 @@ chk("les quatre lectures dans la carte (volet « Les quatre lectures »), mêmes
 r5 = S.resultat(cas_fixe("C5"))
 chk("C5 : la ligne « Profilé soudé » de la carte porte le profilé (il se choisit) ; la phrase dit les efforts saisis",
     re.search(r'<b>Profilé soudé</b><button class="prof" data-pk="profil"', r5["resultat"]) is not None
-    and "sur la platine · t<sub>p</sub> = " in r5["resultat"] and re.search(r'data-sd-mot="charge"[^>]*>[^<]*kN', r5["donnees"]) is not None,
+    and "sur la platine · t<sub>p</sub> = " in r5["resultat"] and re.search(r'data-sd-mot="charge"[^>]*>(?:[^<]|</?sub>)*kN', r5["donnees"]) is not None,
     re.search(r'data-sd-mot="charge"[^>]*>[^<]*', r5["donnees"]))
 chk("plus de cadre « Dans cette note » ; pas de statut de note (la carte et le mot du cas le disent)", r["elements"] == "" and r["statut_html"] == "")
 e2_ = console()
