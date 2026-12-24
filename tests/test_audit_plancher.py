@@ -96,10 +96,12 @@ def f1_site():
     t_sous = calc(e).get("taux_max")
     W._faire(e, (["filieres", 0, "x"], "0,5"))
     ok, info = refus(calc(e), "hors de la filière")
-    return ok and pres(t_sous, 1.8962) and "Où compléter" in W.resultat(e)["resultat"], (t_sous, info)
+    # (24/12/2026, BOIS-22, le test SUIT : le poids de la filière compté, 33,72 kg/m × 3,60 m = 1,191 kN, un tiers sur H4 :
+    #  1,35 × 0,397 × 7,2/4 = 0,965 kN·m sur 51 ; 189,62 → 191,51 %)
+    return ok and pres(t_sous, 1.9151) and "Où compléter" in W.resultat(e)["resultat"], (t_sous, info)
 
 
-essai("F1 · site, étançon de 60 kN en x = 3,6 sur une HEB 140 (189,6 % sous lui), filière déplacée en x = 0,5 : avant 106,4 % "
+essai("F1 · site, étançon de 60 kN en x = 3,6 sur une HEB 140 (191,5 % sous lui), filière déplacée en x = 0,5 : avant 106,4 % "
       "sans message → après REFUS nommé, avec « Où compléter »", f1_site)
 
 # ------------------------------------------------------------------ PL-E04 · balayage : les filières suivent l'engin
@@ -124,12 +126,13 @@ def ple04():
     cs2 = dict(cs, charges=[dict(cs["charges"][0], x=2.35)], filieres=[dict(f, x=round(f["x"] - 1.25, 3)) for f in cs["filieres"]])
     direct = V.verifier(*ET.construire(e, cs2)[:4])
     ts = [p["taux"] for p in b["points"] if p["taux"] is not None]
-    return (pres(pt["taux"], direct["taux_max"], 1e-9) and pres(pt["taux"], 1.2800) and max(ts) - min(ts) > 1e-3,
+    # (24/12/2026, BOIS-22, le test SUIT : le poids des quatre HEB 140 compté ; 128,00 → 129,67 %)
+    return (pres(pt["taux"], direct["taux_max"], 1e-9) and pres(pt["taux"], 1.2967) and max(ts) - min(ts) > 1e-3,
             (pt, direct["taux_max"]))
 
 
 essai("PL-E04 · MRT 2150 (4 × 30 kN) sur quatre HEB 140, point x = 2,35 du balayage : avant 132,5 % (filières restées en "
-      "x = 1,25 / 5,95, enveloppe plate) → après 128,0 % = le calcul direct de l'engin ET de ses filières placés en 2,35", ple04)
+      "x = 1,25 / 5,95, enveloppe plate) → après 129,7 % = le calcul direct de l'engin ET de ses filières placés en 2,35", ple04)
 
 
 def ple04_seul():
@@ -158,8 +161,10 @@ essai("F2 · étançon de 40 kN en x = 3,6, tôle 600 décalée de Δx = −3,3 
       "« conforme » (charge posée en x = 0,30) → après REFUS « la semelle sort du plateau »",
       lambda: refus(calc(plateau(-3.3, 0.0)), "la semelle sort du plateau"))
 essai("F2 · étançon en y = 4,5 (au bord de H4), tôle décalée de Δy = 0,2 m, semelle encore sur la tôle : avant 221,3 % (charge "
-      "partagée H4/H5) → après 291,9 % = la tôle centrée",
-      lambda: (lambda r0, r2: (pres(r2.get("taux_max"), r0.get("taux_max"), 1e-9) and pres(r2.get("taux_max"), 2.9186),
+      "partagée H4/H5) → après 294,5 % = la tôle centrée",
+      # (24/12/2026, BOIS-22, le test SUIT : le poids de la tôle compté, 56,5 kg = 0,554 kN, 1,35 × 0,554 × 7,2/4 = 1,347 kN·m
+      #  sur 51 ; 291,86 → 294,50 %)
+      lambda: (lambda r0, r2: (pres(r2.get("taux_max"), r0.get("taux_max"), 1e-9) and pres(r2.get("taux_max"), 2.9450),
                                (r2.get("taux_max"), r0.get("taux_max"))))(calc(plateau(0.0, 0.0, "4,5")), calc(plateau(0.0, 0.2, "4,5"))))
 
 
@@ -171,11 +176,13 @@ def f2_x():
     h4 = next(x for x in r["elements"] if x["nom"] == "H4")
     # (lot DH, 16/12/2026, le test SUIT : M_Ed au zéro de l'effort tranchant et non plus sur la grille au pas L/60 —
     #  98,23 → 98,24 kN·m, +0,011 %)
-    return pres(h4["M_max"], 98.24, 1e-4) and pres(r["taux_max"], 1.9263), (h4["M_max"], r.get("taux_max"))
+    # (24/12/2026, BOIS-22, le test SUIT : le poids de la tôle compté, 100,5 kg = 0,986 kN en x = 1 ; en x_M = 1,588 m il ajoute
+    #  1,35 × 0,986 × 1 × (7,2 − 1,588)/7,2 = 1,038 kN·m ; 98,24 → 99,28 kN·m, 192,6 → 194,7 %)
+    return pres(h4["M_max"], 99.28, 1e-4) and pres(r["taux_max"], 1.9466), (h4["M_max"], r.get("taux_max"))
 
 
 essai("F2 · étançon de 60 kN en x = 1,0, tôle 800 décalée de Δx = −0,325 m vers l'appui A : M_Ed de H4 avant 76,87 kN·m (150,7 %, "
-      "charge rapprochée de l'appui) → après 98,24 kN·m (192,6 %) = la tôle centrée", f2_x)
+      "charge rapprochée de l'appui) → après 99,28 kN·m (194,7 %) = la tôle centrée", f2_x)
 
 # ------------------------------------------------------------------ PL-E02 · aire efficace centrée sur la semelle, bornée par le décalage
 print("\n=== PL-E02 · l'aire efficace d'un plateau décalé est centrée sur la semelle, dans la tôle disponible ===")
@@ -230,9 +237,11 @@ essai("PL-E01 · … en x = 2,4, à 0,1 m de l'étai : V avant 29,52 kN/m (34,9 
 essai("PL-E01 · … k = 2,5 saisi, x = 1,25 : b_m sur la portée de calcul ; taux avant 39,4 % → après 48,7 %",
       lambda: (lambda r: (pres(r.get("taux_max"), 0.4871), r.get("taux_max")))(
           V.verifier(P5, [M.Empreinte("E", 1.25, 1.2, 0.15, 0.15, 40.0)], {}, Parametres(k_flexion_heft240=2.5))))
-essai("PL-E01 · … HEB 200 de 3 m sous 80 kN : ressorts sur la portée de calcul ; avant 90,8 % « attention » → après 116,4 % non "
+# (24/12/2026, BOIS-22, le test SUIT : le poids de la HEB 200 compté, 61,3 kg/m × 3 m = 1,804 kN, réparti sur ses morceaux ;
+#  116,44 → 118,24 %)
+essai("PL-E01 · … HEB 200 de 3 m sous 80 kN : ressorts sur la portée de calcul ; avant 90,8 % « attention » → après 118,2 % non "
       "conforme (= la travée isolée de 2,5 m)",
-      lambda: (lambda r: (pres(r.get("taux_max"), 1.1644) and r.get("statut") == "nok", r.get("taux_max")))(
+      lambda: (lambda r: (pres(r.get("taux_max"), 1.1824) and r.get("statut") == "nok", r.get("taux_max")))(
           V.verifier(P5, [M.Empreinte("E", 1.25, 4.8, 0.15, 0.15, 80.0)], {"E": BIB.filiere_profil("HEB 200", 3.0, 1.25, 4.8, refs=["E"])})))
 
 # ------------------------------------------------------------------ F4 · P-3 : la réaction reste entière sans voisin qui reçoive
@@ -456,11 +465,12 @@ def ple13():
     e = etancon("40", "3,6", "9,6", (["appuis", 0, "repartiteur"], TOLE))
     blocs = W._blocs_appuis(e, W._cas(e), W._calculer(e, W._cas(e)))
     et_ = [b for b in blocs if b[0] == "Étançons"]
-    return bool(et_) and "porté par H8" in et_[0][1] and pres(et_[0][2], 2.9186), [b[:1] + b[2:3] for b in blocs]
+    # (24/12/2026, BOIS-22, le test SUIT : le poids de la tôle compté, comme en F2 ; 291,86 → 294,50 %)
+    return bool(et_) and "porté par H8" in et_[0][1] and pres(et_[0][2], 2.9450), [b[:1] + b[2:3] for b in blocs]
 
 
 essai("PL-E13 · étançon de 40 kN en y = 9,6 (= B), tôle 600 : bloc « Étançons » avant sans élément ni taux → après « porté par "
-      "H8 », 291,9 %", ple13)
+      "H8 », 294,5 %", ple13)
 
 # ------------------------------------------------------------------ PL-E16 · NaN
 print("\n=== PL-E16 · une valeur non finie est refusée ===")

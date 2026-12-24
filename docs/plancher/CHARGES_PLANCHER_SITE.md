@@ -99,7 +99,8 @@ dans Pyodide).
 | détail des vérifications par élément | vue « Détail » (par élément, puis par famille avec la méthode écrite une fois) ; fenêtres de calcul |
 
 Le site ajoute : les **fenêtres de calcul** (un élément de hourdis : charges réparties, charges concentrées portées et
-leur moment, M_G, M_Q, M_Ed = γG·M_G + γQ·M_Q, V_A, V_B avec la part P-3, fissuration ; la dalle : résistances par mètre,
+leur moment, poids des répartiteurs posés sur lui, M_G, M_Q, M_Ed = γG·M_G + γQ·M_Q, V_A, V_B avec la part P-3, torsion d'un
+hourdis posé, zone fissurée, fissuration ; la dalle : résistances par mètre,
 largeurs efficaces, moment et tranchant ; les effets locaux : membrure, pression localisée, poinçonnement ; les plateaux :
 bande c et aire efficace ; les filières : réactions et flexion ; les joints), et les **sélecteurs** triés par masse avec
 le taux de chaque choix (éléments chargés et effet local sous l'appui ; filière et éléments qu'elle charge), le retenu ✓

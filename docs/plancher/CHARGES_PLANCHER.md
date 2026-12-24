@@ -74,7 +74,8 @@ du plateau symétrique autour d'elle, (A − 2|Δx|) × (B − 2|Δy|) ; une sem
 poutre d'Euler libre sur un ressort par élément croisé, k = 3·E·I·L/(a²(L − a)²) à l'abscisse de la
 filière (L : portée de calcul) ; réactions = charges des éléments ; flexion de la filière à l'ELU, γQ·M ≤ W·fy/γM0 ; un
 ressort qui tire est signalé. Filière dans le sens porteur : elle ne répartit pas la flexion, chaque charge garde sa place ;
-elle n'étale que l'effet local, sur a + 2c (24/12/2026, § 13). Une charge n'est répartie par une filière que si elle est **sur** elle
+elle n'étale que l'effet local, sur a + 2c (24/12/2026, § 13). Le POIDS d'un répartiteur (la masse de sa fiche) est une charge
+permanente du plancher, sur les éléments qu'il touche (24/12/2026, § 13). Une charge n'est répartie par une filière que si elle est **sur** elle
 (en travers : |x − x_fil| ≤ (b_semelle + a)/2 ; dans le sens porteur : x sur sa longueur, |y − y_fil| ≤ (b_semelle + b)/2),
 sinon refus « hors de la filière » (audit du 28/11/2026, F1) ; au balayage, une filière qui ne porte que des appuis de
 l'engin le suit (PL-E04).
@@ -85,7 +86,7 @@ parts de l'annexe C si elles sont fournies et si les joints sont clavetés ou le
 petite ne part qu'aux voisins qui reçoivent une part de l'annexe C, sinon la réaction reste entière, § 11) ;
 M cherché aux abscisses des charges et, entre deux charges, là où l'effort tranchant de la combinaison s'annule —
 le maximum EXACT (son maximum tombe entre la charge et la mi-portée, § 10) —, V aux appuis ; les efforts sollicitants comptent les
-**poids propres** (`g + chape`, part G) et les charges de chantier (`q_presentes` et charges
+**poids propres** (`g + chape`, et le poids des répartiteurs, part G) et les charges de chantier (`q_presentes` et charges
 concentrées × φ, part Q). **Résistances de calcul** (nature Rd) : M_Ed = γG·M_G + γQ·M_Q ≤ M_Rd avec
 γG = 1,35 et γQ = 1,5 (P-2, tranché le 02/11/2026 — plus de « ÷ 1,5 uniforme », qui pondérait le poids
 propre à 1,5) ; **valeurs admissibles de service** : M_G + M_Q ≤ M_adm, coefficients 1 ; valeurs
@@ -205,7 +206,10 @@ de `tests/test_audit_plancher.py` la relisent (« d = 170,5 mm » au poinçonnem
   02/11/2026 sur la règle P-2, puis sur la correction des bandes, puis sur les sections au pas
   L/60 ; le 04/11/2026 quand les filières ont pris leurs profilés dans le catalogue
   `acier/donnees/profiles.json` — Iy et Wel calculés au lieu des valeurs arrondies de
-  l'ancien `profiles_test.json`, écarts ≤ 0,1 %), pureté.
+  l'ancien `profiles_test.json`, écarts ≤ 0,1 % ; le 24/12/2026 sur les corrections du second audit, § 13), pureté.
+- `test_audit2_plancher_moteur.py` (second audit, 24/12/2026) : une section par constat du § 13 — l'état du constat et son
+  recalcul à la main (la docstring), ses bornes, une relation balayée sur plusieurs états, ce que l'écran, la fenêtre de
+  calcul et la note en disent ; chaque contrôle rougit quand on retire sa correction.
 - `test_audit_plancher.py` (69, audit du 28/11/2026) : une section par constat corrigé (§ 11), l'ancien et le nouveau
   résultat dans l'intitulé de chaque contrôle ; chaque contrôle rougit quand on retire sa correction (44 mutations).
 - `test_charges_plancher_validation.py` (6, lot 4) : le script de validation croisée rend VALIDÉ en
@@ -683,3 +687,17 @@ largeur n'est pas la sienne, c'est un refus nommé (« M_Rd et V_Rd de « SP 200
 sienne aussi ; la fiche générique n'en a pas (`bibliotheque.selon_la_fiche`). L'inertie de la fiche, qui ne sert qu'à la raideur
 sous une filière, reste à ressaisir avec elles. SP 200-6X, L 7,2 m, 5 kN/m² en 16 × 0,60 m : « Conforme · 58 % » (115 % en
 8 × 1,20 m) → refus ; largeur publiée de 0,89 m, 15 kN : 93 % → refus.
+
+**BOIS-22 · Le poids des tôles et des filières est une charge permanente du plancher (EN 1990, équilibre).** La masse des
+fiches ne servait qu'à trier les choix. G = masse (× longueur) × 9,81·10⁻³ kN, avec γG = 1,35 (1 en valeurs admissibles de
+service), s'ajoute aux poids propres : une tôle sous l'appui qu'elle porte ; une filière en travers sur les éléments qui en
+reçoivent une réaction, selon la largeur qu'elle en couvre ; une filière dans le sens porteur le long du profilé. Ce poids reste
+sur l'élément touché (les parts C.1 ne le partagent pas), entre dans la flexion, l'effort tranchant, la torsion d'un hourdis
+posé, la zone fissurée et le moment de service, et dans le moment et le tranchant par mètre d'une dalle ; les effets locaux
+(membrure, pression localisée, poinçonnement) restent ceux de la charge concentrée seule, et la flexion propre de la filière
+néglige toujours son poids. Une fiche sans masse : même calcul, et la ligne « poids de « … » non compté ». La proposition d'une
+filière et le choix d'un plateau jugent avec lui. SP 265-6X, L 7,2 m, 60 kN : IPE 750 × 196 de 2,40 m (474 kg), 99,99 → 105,3 %, non
+conforme ; la proposition devient une IPE 330 de 4,80 m, 97,3 %. Sur 40 propositions appliquées, 8 dépassaient 100 % avec leur
+poids : 0 aujourd'hui. Cas gelés : `hourdis_mrt_plateaux` 101,7 → 102,5 %, `predalle_etais_filiere` 229,0 → 230,2 %,
+`hourdis_mrt_filiere` H7 105,7 → 106,4 % (le taux du cas, 109 % en H2, ne bouge pas), `dalle_etai` (sans répartiteur) inchangé.
+Avec le poids de la tôle, les états ci-dessus passent de 148 à 150 % et de 131 à 132 % (BOIS-08), de 97 à 98 % (BOIS-03).

@@ -26,7 +26,8 @@ from . import ecriture as EC
 from . import repartiteurs as RP
 from . import resistances as RS
 from .modele import (Hourdis, DalleBA, Predalle, Element, Empreinte, ChargeLineaire, ChargeSurfacique,
-                     Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD, POSES, TOLERANCE_LARGEUR)
+                     Engin, Plateau, Filiere, EN_TRAVERS, DANS_LE_SENS, HOURDIS, DALLE, PREDALLE, RD, POSES, TOLERANCE_LARGEUR,
+                     KN_PAR_KG)
 from .parametres import Parametres, DEFAUT
 
 OK, ATTENTION, NOK, INFO, NON_VERIFIE, REFUS = "ok", "attention", "nok", "info", "non_verifie", "refus"
@@ -249,18 +250,19 @@ def _texte_tranchant_p3(ptr: float, n_partage: int, n_entier: int) -> str:
 ECART_TORSION = 0.05      # m : sans les âmes du hourdis, l'écart à l'axe au-delà duquel sa torsion est dite « non vérifiée »
 
 
-def _torsion_posee(h: Hourdis, nom: str, hors_axe: List[Tuple[str, float, float, float]], VA: float, VB: float, res_h: Dict,
+def _torsion_posee(h: Hourdis, nom: str, hors_axe: List[Tuple[str, float, float, float, float]], VA: float, VB: float, res_h: Dict,
                    p: Parametres) -> Optional[Dict]:
     """La ligne « torsion » d'un hourdis POSÉ (joints non remplis) : une charge hors de l'axe de l'élément le tord, et l'effort
     tranchant de cette torsion s'ajoute à V_Ed dans l'âme extrême — EN 1168 §4.3.3.2.2, V_Ed + T_Ed·Σb_w/(2·b_w·(b − b_w)) ≤ V_Rd
-    (le flux de Bredt), b_w l'âme extrême, Σb_w la somme des âmes, b la largeur, à l'axe neutre. ``hors_axe`` : [(ref, x, P, e)],
-    e l'écart SIGNÉ (m) à l'axe du centre de ce que l'élément porte. Clavetés ou chapés, les joints reprennent la torsion : pas de
-    ligne. None si rien ne tord l'élément (second audit, 24/12/2026, BOIS-08)."""
-    gQ, L = res_h["gamma_Q"], h.L
-    au_droit = [[DF.reactions_ponctuelle(P, x, L)[k] for _, x, P, _ in hors_axe] for k in (0, 1)]
-    T = [abs(sum(gQ * R * ec for R, (*_, ec) in zip(Rs, hors_axe))) for Rs in au_droit]
+    (le flux de Bredt), b_w l'âme extrême, Σb_w la somme des âmes, b la largeur, à l'axe neutre. ``hors_axe`` : [(ref, x, P, e, γ)],
+    e l'écart SIGNÉ (m) à l'axe du centre de ce que l'élément porte, γ le coefficient de cette charge (γQ ; γG pour le poids d'un
+    répartiteur). Clavetés ou chapés, les joints reprennent la torsion : pas de ligne. None si rien ne tord l'élément (second
+    audit, 24/12/2026, BOIS-08)."""
+    L = h.L
+    au_droit = [[g * DF.reactions_ponctuelle(P, x, L)[k] for _, x, P, _, g in hors_axe] for k in (0, 1)]      # γ·R de chaque charge
+    T = [abs(sum(R * ec for R, (_, _, _, ec, _) in zip(Rs, hors_axe))) for Rs in au_droit]
     if h.ames is None:
-        ecart = max((t / (gQ * sum(Rs)) for t, Rs in zip(T, au_droit) if sum(Rs) > 0), default=0.0)
+        ecart = max((t / sum(Rs) for t, Rs in zip(T, au_droit) if sum(Rs) > 0), default=0.0)
         if ecart <= ECART_TORSION + 1e-9:
             return None
         return _verif("torsion", nom, None, None, None, "torsion non vérifiée (hourdis posé, charge hors de son axe), épaisseurs des âmes à "
@@ -285,19 +287,44 @@ def par_filiere_en_travers(pt: Dict, filieres: Sequence[Dict]) -> bool:
     return any(f["orientation"] == EN_TRAVERS and f["nom"] == pt["repartiteur"] for f in filieres)
 
 
-def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=frozenset(),
-                     filieres: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
+def _poids_filiere(fil: Filiere, pts: List[Dict], plancher, p: Parametres) -> List[Dict]:
+    """Le poids d'une filière (masse × longueur) là où elle porte : en travers, réparti sur les éléments qui reçoivent une réaction,
+    selon la largeur qu'elle en couvre ; dans le sens porteur, réparti le long du profilé, par morceaux du pas des charges
+    linéaires (ce qui dépasse la travée calculée n'y pèse pas)."""
+    G, (s0, s1) = fil.masse * KN_PAR_KG * fil.longueur, fil.axe()
+    if fil.orientation == EN_TRAVERS:
+        # (sans réaction — une charge nulle —, elle pèse sur tout ce qu'elle couvre)
+        bandes = [(pt["y"], pt["b"]) for pt in pts] or [(0.5 * (max(s0, e.y0) + min(s1, e.y1)), min(s1, e.y1) - max(s0, e.y0))
+                                                        for e in plancher.elements() if min(s1, e.y1) - max(s0, e.y0) > 1e-6]
+        couvert = sum(b for _, b in bandes)
+        return [{"nom": fil.nom, "x": fil.x, "y": y, "b": b, "G": G * b / couvert} for y, b in bandes]
+    n = max(1, math.ceil(fil.longueur / p.pas_lineaire - 1e-9))
+    xs = [s0 + (k + 0.5) * fil.longueur / n for k in range(n)]
+    return [{"nom": fil.nom, "x": x, "y": fil.y, "b": fil.b_semelle, "G": G / n} for x in xs if 0.0 <= x <= plancher.portee_calcul()]
+
+
+def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=frozenset(), filieres: Sequence[Dict] = (),
+                     poids: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
     """Efforts et taux de chaque élément d'un plancher de hourdis. ``repartis`` : les références des charges
     SURFACIQUES (stocks), dont les morceaux ne sont pas des charges locales au sens de P-5 ; ``filieres`` : celles qui
-    portent une charge (``_appliquer_filiere``)."""
+    portent une charge (``_appliquer_filiere``) ; ``poids`` : celui des répartiteurs, une part permanente (γG) qui reste sur
+    l'élément qu'ils touchent (second audit, 24/12/2026, BOIS-22 : il n'était jamais compté)."""
     els = h.elements()
     n = len(els)
     charges_el: Dict[int, List[Tuple[float, float, str]]] = {e.index: [] for e in els}     # (x, P, origine) flexion
     tranchant_el: Dict[int, List[Tuple[float, float]]] = {e.index: [] for e in els}
     concentrees: Dict[int, set] = {e.index: set() for e in els}       # abscisses des charges concentrées (un stock n'en est pas une)
-    hors_axe: Dict[int, List[Tuple[str, float, float, float]]] = {e.index: [] for e in els}     # hourdis posés : (ref, x, P, écart à l'axe)
+    hors_axe: Dict[int, List[Tuple[str, float, float, float, float]]] = {e.index: [] for e in els}     # hourdis posés : (ref, x, P, écart à l'axe, γ)
+    poids_el: Dict[int, List[Tuple[float, float, str]]] = {e.index: [] for e in els}       # (x, G, répartiteur)
     joints: Dict[int, float] = {}         # joint j (entre j et j+1) : force transmise
     verifs, locaux = [], []
+    res_h = RS.resistance_hourdis(h, p.gamma_G, p.gamma_Q)
+    gG, gQ = res_h["gamma_G"], res_h["gamma_Q"]
+
+    def ecart_axe(i: int, y: float, b: float) -> float:
+        """L'écart signé (m) à l'axe de l'élément ``i`` du centre de ce qu'il porte : la partie de l'empreinte qui le recouvre."""
+        centre = 0.5 * (max(els[i].y0, y - b / 2) + min(els[i].y1, y + b / 2)) if b > 0 else y
+        return centre - els[i].y_centre
     n_partage = n_entier = 0              # P-3 : charges dont une part du tranchant est partie aux voisins, ou non
     for pt in patches:
         parts = DF.parts_levier(pt["y"], pt["b"], els)
@@ -333,9 +360,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
                 for j in touches:
                     concentrees[j].add(pt["x"])
             if h.etat == POSES and Pi > 0.0:
-                # le centre de ce que l'élément porte : la partie de l'empreinte qui le recouvre
-                centre = 0.5 * (max(els[i].y0, pt["y"] - pt["b"] / 2) + min(els[i].y1, pt["y"] + pt["b"] / 2)) if pt["b"] > 0 else pt["y"]
-                hors_axe[i].append((pt["ref"], pt["x"], Pi, centre - 0.5 * (els[i].y0 + els[i].y1)))
+                hors_axe[i].append((pt["ref"], pt["x"], Pi, ecart_axe(i, pt["y"], pt["b"]), gQ))
         # local : pression sur la membrure (P-5), à travers la chape s'il y en a une
         a_mm, b_mm = pt["a"] * 1e3, pt["b"] * 1e3
         if h.chape:
@@ -359,38 +384,41 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
             locaux.append(_verif("local", f"membrure sous {pt['ref']}", pres, None, None,
                                  "pression locale admissible non renseignée et pas de répartiteur efficace : "
                                  "répartiteur exigé", p, statut=NOK, unite="N/mm²"))
-    res_h = RS.resistance_hourdis(h, p.gamma_G, p.gamma_Q)
-    gG, gQ = res_h["gamma_G"], res_h["gamma_Q"]
+    for g in poids:
+        for i, part in DF.parts_levier(g["y"], g["b"], els).items():
+            poids_el[i].append((g["x"], g["G"] * part, g["nom"]))
+            if h.etat == POSES:
+                hors_axe[i].append((g["nom"], g["x"], g["G"] * part, ecart_axe(i, g["y"], g["b"]), gG))
     elements = []
     for e in els:
-        # P-2 : les efforts SOLLICITANTS comptent les poids propres (G : hourdis + chape) et les
+        # P-2 : les efforts SOLLICITANTS comptent les poids propres (G : hourdis + chape + répartiteurs) et les
         # charges de chantier (Q : charges présentes + charges concentrées × φ), chacun avec son
         # coefficient — γG et γQ si la résistance est une valeur de calcul, 1 et 1 si elle est
         # une valeur admissible de service
         w_g = h.g_perm() * e.largeur            # kN/m, permanent
         w_q = h.q_presentes * e.largeur         # kN/m, charges déjà présentes (variable)
+        g_e = [(x, G) for x, G, _ in poids_el[e.index]]
         # (le zéro de V est celui de la combinaison dont on prend le maximum — ses charges de FLEXION ; le tranchant
         #  vérifié, tranchant_el, porte la part P-3 et n'est pas la dérivée de ce moment)
-        xs = _sections(h.L, gG * w_g + gQ * w_q, [(x, gQ * P) for x, P, _ in charges_el[e.index]])
+        xs = _sections(h.L, gG * w_g + gQ * w_q, [(x, gQ * P) for x, P, _ in charges_el[e.index]] + [(x, gG * G) for x, G in g_e])
         M_max, x_M, M_G, M_Q = 0.0, h.L / 2, 0.0, 0.0
         for xs_ in xs:
-            mg = DF.moment_uniforme(w_g, xs_, h.L)
+            mg = DF.moment_uniforme(w_g, xs_, h.L) + sum(DF.moment_ponctuel(G, x, xs_, h.L) for x, G in g_e)
             mq = DF.moment_uniforme(w_q, xs_, h.L) + sum(DF.moment_ponctuel(P, x, xs_, h.L) for x, P, _ in charges_el[e.index])
             m = gG * mg + gQ * mq
             if m > M_max:
                 M_max, x_M, M_G, M_Q = m, xs_, mg, mq
-        VA = gG * DF.tranchant_uniforme(w_g, h.L) + gQ * (DF.tranchant_uniforme(w_q, h.L)
-                                                          + sum(DF.reactions_ponctuelle(P, x, h.L)[0] for x, P in tranchant_el[e.index]))
-        VB = gG * DF.tranchant_uniforme(w_g, h.L) + gQ * (DF.tranchant_uniforme(w_q, h.L)
-                                                          + sum(DF.reactions_ponctuelle(P, x, h.L)[1] for x, P in tranchant_el[e.index]))
+        VA, VB = (gG * (DF.tranchant_uniforme(w_g, h.L) + sum(DF.reactions_ponctuelle(G, x, h.L)[k] for x, G in g_e))
+                  + gQ * (DF.tranchant_uniforme(w_q, h.L) + sum(DF.reactions_ponctuelle(P, x, h.L)[k] for x, P in tranchant_el[e.index]))
+                  for k in (0, 1))
         V_max = max(VA, VB)
         # le moment de SERVICE (coefficients 1 : la fissuration, P-11) a SON maximum, au zéro de SON effort tranchant — pas
         # le moment de service au droit du maximum de calcul (lot DH, 16/12/2026 : M_G + M_Q en x_M ; le maximum de calcul
         # rendu exact l'a montré, 39,0 → 38,9 kN·m sur l'exemple hourdis, quand la grille au pas L/60 le cachait)
         ch_e = [(x, P) for x, P, _ in charges_el[e.index]]
         M_ser, x_ser, M_G_ser, M_Q_ser = 0.0, h.L / 2, 0.0, 0.0
-        for xs_ in _sections(h.L, w_g + w_q, ch_e):
-            mg = DF.moment_uniforme(w_g, xs_, h.L)
+        for xs_ in _sections(h.L, w_g + w_q, ch_e + g_e):
+            mg = DF.moment_uniforme(w_g, xs_, h.L) + sum(DF.moment_ponctuel(G, x, xs_, h.L) for x, G in g_e)
             mq = DF.moment_uniforme(w_q, xs_, h.L) + sum(DF.moment_ponctuel(P, x, xs_, h.L) for x, P in ch_e)
             if mg + mq > M_ser:
                 M_ser, x_ser, M_G_ser, M_Q_ser = mg + mq, xs_, mg, mq
@@ -410,7 +438,7 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
                          # (lot DH, K5.3c : le moteur NOMME ce qui est une SAISIE — la résistance du catalogue d'un hourdis,
                          #  M_cr, p_adm du fabricant, une pression publiée — pour que l'écran et la note la relisent telle
                          #  que saisie ; une résistance de dalle, de filière, de joint se calcule)
-                         "adm_saisie": True})
+                         "adm_saisie": True, **({"poids": poids_el[e.index]} if g_e else {})})
         verifs.append(_verif("flexion", e.nom, M_max, res_h["M_adm"], tM, res_h["methode"], p, unite="kN·m",
                              M_G=M_G, M_Q=M_Q, gamma_G=gG, gamma_Q=gQ, R_saisie=True))
         verifs.append(_verif("tranchant", e.nom, V_max, res_h["V_adm"], tV,
@@ -421,10 +449,11 @@ def _efforts_hourdis(h: Hourdis, patches: List[Dict], p: Parametres, repartis=fr
         # second audit (24/12/2026, BOIS-03) : V_Rd du catalogue vaut en zone NON fissurée. Sous une charge concentrée qui fissure
         # l'élément (M_Ed > M_lim) là où l'effort tranchant compte encore (V_Ed > V_lim), il faut la valeur du fabricant
         w_d, M_lim, V_lim = gG * w_g + gQ * w_q, *RS.limites_fissuration(res_h)
+        g_d = [(xj, gG * G) for xj, G in g_e]
         fissures = []
         for x in sorted(concentrees[e.index]):
-            M_x = DF.moment_uniforme(w_d, x, h.L) + sum(DF.moment_ponctuel(gQ * P, xj, x, h.L) for xj, P in ch_e)
-            Va, Vb = DF.tranchants_au_droit(w_d, [(xj, gQ * P) for xj, P in tranchant_el[e.index]], x, h.L)
+            M_x = DF.moment_uniforme(w_d, x, h.L) + sum(DF.moment_ponctuel(F_, xj, x, h.L) for xj, F_ in [(xj, gQ * P) for xj, P in ch_e] + g_d)
+            Va, Vb = DF.tranchants_au_droit(w_d, [(xj, gQ * P) for xj, P in tranchant_el[e.index]] + g_d, x, h.L)
             if M_x > M_lim and max(Va, -Vb) > V_lim:
                 fissures.append((max(Va, -Vb), x, M_x, "A" if Va >= -Vb else "B"))
         if fissures:
@@ -513,7 +542,10 @@ def _locaux_dalle(patches: List[Dict], filieres: Sequence[Dict]) -> List[Dict]:
     return list(patches)
 
 
-def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
+def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Sequence[Dict] = (),
+                   poids: Sequence[Dict] = ()) -> Tuple[List[Dict], List[Dict], List[Dict]]:
+    """Efforts et taux par mètre d'une dalle, en service. ``poids`` : celui des répartiteurs, une charge de plus à la place et sur
+    la largeur de ce qu'ils transmettent (BOIS-22) — flexion et tranchant ; les effets locaux jugent la charge concentrée seule."""
     res_d = RS.resistance_dalle(d)
     L = d.portee_calcul()
     verifs, locaux, notes_all = [], [], []
@@ -522,6 +554,9 @@ def _efforts_dalle(d: DalleBA, patches: List[Dict], p: Parametres, filieres: Seq
         bm, bvA, bvB, notes = _largeurs(d, pt, p)
         notes_all.extend(notes)
         infos.append((pt, bm, bvA, bvB))
+    for g in poids:
+        pt = {"ref": g["nom"], "x": g["x"], "y": g["y"], "b": g["b"], "P": g["G"]}
+        infos.append((pt,) + _largeurs(d, pt, p)[:3])
     w = d.g_total()
     # moment par mètre : M(x) = w·x(L − x)/2 + le maximum sur y des créneaux. Dans chaque BANDE de y où l'ensemble des
     # créneaux présents ne change pas, c'est une poutre sous w et les charges de ses créneaux (chacune divisée par sa
@@ -619,7 +654,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
         empreintes = _empreintes(charges, p)
         for e in empreintes:
             _dans_le_plancher(e, plancher)
-        patches, verifs, filieres = [], [], []
+        patches, verifs, filieres, poids = [], [], [], []
         par_filiere: Dict[int, Tuple[Filiere, List[Empreinte]]] = {}
         for e in empreintes:
             r = repartiteurs.get(e.ref) or repartiteurs.get(e.origine)
@@ -629,6 +664,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
                 pt, vs = _appliquer_plateau(e, r, p)
                 patches.append(pt)
                 verifs.extend(vs)
+                poids.append({"nom": r.nom, "x": e.x, "y": e.y, "b": pt["b"], "G": r.masse * KN_PAR_KG})
             else:
                 patches.append({"ref": e.ref, "x": e.x, "y": e.y, "a": e.a, "b": e.b, "P": e.P_dyn, "P_service": e.P,
                                 "phi": e.phi, "via": "direct", "repartiteur": None,
@@ -639,6 +675,11 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
             patches.extend(pts)
             verifs.extend(vs)
             filieres.append(info)
+            poids.extend(_poids_filiere(fil, pts, plancher, p))
+        for nom in dict.fromkeys(g["nom"] for g in poids if g["G"] <= 0.0):
+            verifs.append(_verif("hypothese", nom, None, None, None, f"poids de « {nom} » non compté : sa fiche ne donne pas de masse", p,
+                                 statut=INFO))
+        poids = [g for g in poids if g["G"] > 0.0]
         for pt in patches:
             if not (0.0 <= pt["x"] <= plancher.L) or not (0.0 <= pt["y"] <= plancher.B):
                 raise Refus(f"Charge « {pt['ref']} » hors du plancher après répartition (x = {F(pt['x'], 2)}, y = {F(pt['y'], 2)}).")
@@ -657,9 +698,9 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
                                 "les charges, ou vérifier chaque travée à part.")
         if plancher.type == HOURDIS:
             repartis = frozenset(c.ref for c in charges if isinstance(c, ChargeSurfacique))
-            elements, vs, locaux = _efforts_hourdis(plancher, patches, p, repartis, filieres)
+            elements, vs, locaux = _efforts_hourdis(plancher, patches, p, repartis, filieres, poids)
         else:
-            elements, vs, locaux = _efforts_dalle(plancher, patches, p, filieres)
+            elements, vs, locaux = _efforts_dalle(plancher, patches, p, filieres, poids)
         verifs.extend(vs)
         verifs.extend(locaux)
     except Refus as r:
@@ -681,7 +722,7 @@ def verifier(plancher, charges: Sequence, repartiteurs: Optional[Dict[str, objec
             "gouverne": {k: pire[k] for k in ("famille", "objet", "taux")} if pire else None,
             "elements": elements, "verifications": verifs, "patches": patches, "filieres": filieres,
             "hypotheses": _hypotheses(plancher, p), "non_verifies": [v for v in verifs if v["statut"] == NON_VERIFIE],
-            "a_verifier": a_verifier}
+            "a_verifier": a_verifier, **({"poids": poids} if poids else {})}
 
 
 def _hypotheses(plancher, p: Parametres) -> List[str]:
@@ -689,7 +730,7 @@ def _hypotheses(plancher, p: Parametres) -> List[str]:
     if plancher.type == HOURDIS:
         if plancher.nature == RD:
             h.append(f"hourdis, résistances de CALCUL du catalogue (M_Rd, V_Rd) : efforts à l'ELU, M_Ed = γG·M_G + γQ·M_Q avec "
-                     f"γG = {nb(p.gamma_G)} sur les poids propres (hourdis, chape) et γQ = {nb(p.gamma_Q)} sur les charges de chantier "
+                     f"γG = {nb(p.gamma_G)} sur les poids propres (hourdis, chape, répartiteurs) et γQ = {nb(p.gamma_Q)} sur les charges de chantier "
                      "(charges présentes, engins × φ, étais, stocks)")
         else:
             h.append("hourdis, valeurs ADMISSIBLES de service du catalogue : efforts de service, coefficients 1 sur G et Q")
@@ -716,7 +757,7 @@ def _hypotheses(plancher, p: Parametres) -> List[str]:
             h.append(f"revêtement h1 = {EC.saisie(plancher.h1 * 1e3)} mm : compté dans la diffusion (t_y) ET dans le poids propre, à "
                      f"{nb(plancher.gamma_revetement)} kN/m³")
     h.append("charges saisies en valeurs de service ; coefficient dynamique φ par appui (EN 1991-1-1 §6.3.2.3 pour les roues) ; "
-             "les poids propres (élément, chape) entrent dans les efforts sollicitants")
+             "les poids propres (élément, chape, répartiteurs) entrent dans les efforts sollicitants")
     return h
 
 

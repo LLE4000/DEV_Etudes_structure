@@ -161,36 +161,40 @@ def h4(r):
 def b02_hourdis():
     """SP 200-5-2X (g = 2,78 kN/m², M_Rd = 134 kN·m), L = 7,2 m, 1 kN/m² présent : w_Ed = (1,35 × 2,78 + 1,5) × 1,2 = 6,304 kN/m,
     M_w = 6,304 × 7,2²/8 = 40,85 kN·m. Étançon de 40 kN à mi-portée : P·L/4 = 72 kN·m, M_Ed = 40,85 + 1,5 × 72 = 148,85 kN·m,
-    111,1 %. L'étalement uniforme sur 7,2 m (P·L/8 = 36) demanderait au profilé γQ·P·l/8 = 54 kN·m ; une IPE 80 en vaut 4,7."""
+    111,1 %. L'étalement uniforme sur 7,2 m (P·L/8 = 36) demanderait au profilé γQ·P·l/8 = 54 kN·m ; une IPE 80 en vaut 4,7.
+    S'y ajoute le poids du profilé (BOIS-22), réparti sur sa longueur l : 1,35·G·(L/4 − l/8), G = A·l·77 kN/m³ — IPE 80 (7,64 cm²) de
+    7,2 m : 0,424 kN, 0,51 kN·m ; HEB 140 (43,0 cm²) : 2,38 kN, 2,89 ; HEB 300 (149 cm²) : 8,27 kN, 10,05 ; IPE 80 de 3,6 m : 0,39."""
     vus = {}
-    for profil, longueur in (("IPE 80", "7,2"), ("HEB 140", "7,2"), ("HEB 300", "7,2"), ("IPE 80", "3,6")):
-        r = calc(note(*hourdis("7,2", "SP 200-5-2X"), *etancon("40", "3,6", "4,2"), *filiere(profil, longueur, "3,6", "4,2", "x")))
-        vus[(profil, longueur)] = (h4(r)["M_max"], r["taux_max"], r["statut"])
-    return all(pres(m, 148.85, 1e-4) and pres(t, 148.85 / 134.0, 1e-4) and s == "nok" for m, t, s in vus.values()), vus
+    for profil, longueur, G in (("IPE 80", 7.2, 0.424), ("HEB 140", 7.2, 2.382), ("HEB 300", 7.2, 8.269), ("IPE 80", 3.6, 0.212)):
+        r = calc(note(*hourdis("7,2", "SP 200-5-2X"), *etancon("40", "3,6", "4,2"), *filiere(profil, str(longueur), "3,6", "4,2", "x")))
+        vus[(profil, longueur)] = (h4(r)["M_max"], 148.85 + 1.35 * G * (7.2 / 4 - longueur / 8), h4(r)["M_Q"], r["taux_max"], r["statut"])
+    return all(pres(m, att, 2e-4) and pres(mq, 1.2 * 7.2 ** 2 / 8 + 72.0, 1e-6) and pres(t, att / 134.0, 2e-4) and s == "nok"
+               for m, att, mq, t, s in vus.values()), vus
 
 
 essai("BOIS-02 · SP 200-5-2X, 40 kN à mi-portée sur une filière dans le sens porteur (IPE 80, HEB 140, HEB 300) : avant M_Ed 94,9 kN·m, "
-      "« Conforme · 71 % » → après 148,9 kN·m, 111 %, non conforme", b02_hourdis)
+      "« Conforme · 71 % » → après 148,9 kN·m sans le poids du profilé, 111 à 119 % avec lui, non conforme", b02_hourdis)
 
 
 def b02_predalle():
     """Prédalle h 0,20, d 0,17, L 6 m, As 1 570, k = 2,5, étançon de 80 kN en (3 ; 4,8), sur le joint : b_m plafonnée à 2,40 m,
-    M = (25 × 0,20 + 1) × 6²/8 + 80 × 6/4/2,40 = 27 + 50 = 77 kN·m/m ; M_adm = 12,96 × 0,1709 × 1000 × 170²/10⁶ = 64,0 : 120,3 %."""
+    M = (25 × 0,20 + 1) × 6²/8 + 80 × 6/4/2,40 = 27 + 50 = 77 kN·m/m ; M_adm = 12,96 × 0,1709 × 1000 × 170²/10⁶ = 64,0 : 120,3 %.
+    Le poids de l'IPE 80 (0,0589 kN/m, BOIS-22) ajoute 0,0589 × 6²/8/2,40 = 0,11, un peu plus près des appuis où b_m est moindre."""
     base = ((["plancher", "type"], "predalle"), (["plancher", "L"], "6"), (["plancher", "predalle", "As_inf"], "1570"),
             (["params", "k_flexion_heft240"], "2,5"), *etancon("80", "3", "4,8"))
     r = calc(note(*base, *filiere("IPE 80", "6", "3", "4,8", "x")))
     fl = lignes(r, "flexion")[0]
-    return pres(fl["E"], 77.0, 1e-9) and pres(fl["taux"], 77.0 / (12.96 * 0.1709 * 28.9), 1e-4) and r["statut"] == "nok", (fl["E"], fl["taux"])
+    return 77.11 <= fl["E"] <= 77.13 and pres(fl["taux"], fl["E"] / (12.96 * 0.1709 * 28.9), 1e-4) and r["statut"] == "nok", (fl["E"], fl["taux"])
 
 
-essai("BOIS-02 · prédalle L 6 m, 80 kN sur une IPE 80 de 6 m dans le sens porteur : avant « Conforme · 84 % » → après 77,0 kN·m/m, 120 %, "
-      "comme sans filière", b02_predalle)
+essai("BOIS-02 · prédalle L 6 m, 80 kN sur une IPE 80 de 6 m dans le sens porteur : avant « Conforme · 84 % » → après 77,1 kN·m/m, 120 %, "
+      "comme sans filière (77,0) plus son poids", b02_predalle)
 
 
 def b02_relation():
     """La relation : une filière dans le sens porteur, aussi souple ou aussi raide qu'on veut, où que soit la charge, rend la flexion
-    et le tranchant de la même charge posée directement, sur une semelle de la largeur du profilé. Et jamais moins que le contact
-    de deux poutres (mêmes courbures) : M_plancher = (P·L/4)/(1 + EI_f/EI_plancher)."""
+    et le tranchant de la même charge posée directement, sur une semelle de la largeur du profilé (sans son propre poids, masse 0 :
+    BOIS-22 le juge). Et jamais moins que le contact de deux poutres (mêmes courbures) : M_plancher = (P·L/4)/(1 + EI_f/EI_plancher)."""
     ecarts = []
     planchers = (M.Hourdis(nom="H", L=7.2, n_elements=8, g=2.78, q_presentes=1.0, M_Rd=134.0, V_Rd=96.0, I=6.99e-4, E=38000.0, p_loc_adm=9.0),
                  M.DalleBA(nom="D", L=6.0, largeur=9.6, h=0.20, d=0.17, As_inf=1570.0, q_presentes=1.0),
@@ -200,6 +204,7 @@ def b02_relation():
         for profil in ("IPE 80", "HEB 140", "HEB 300"):
             for x, longueur in ((0.4 * pl.L, 0.5 * pl.L), (pl.L / 2, pl.L), (0.9, 1.2)):
                 f = BIB.filiere_profil(profil, longueur, x if longueur < pl.L else pl.L / 2, 4.2, orientation="x", refs=["E"])
+                f.masse = 0.0
                 e = M.Empreinte("E", x, 4.2, 0.15, 0.15, 40.0)
                 direct = V.verifier(pl, [M.Empreinte("E", x, 4.2, 0.15, f.b_semelle, 40.0)], {}, p)
                 avec = V.verifier(pl, [e], {"E": f}, p)
@@ -355,7 +360,8 @@ def b03_etats():
     """SP 320-6 (g 4,12, M_Rd 233, V_Rd 173), L = 9 m, 1 kN/m² : w_Ed = (1,35 × 4,12 + 1,5) × 1,2 = 8,474 kN/m. Étançon de 95 kN en
     x = 1,5 m : R_A = 95 × 7,5/9 = 79,17 kN. Sous la charge, M_Ed = 8,474 × 1,5 × 7,5/2 + 1,5 × 79,17 × 1,5 = 47,67 + 178,13 =
     225,8 kN·m > 0,54 × 233 = 125,8 ; V_Ed = 8,474 × (4,5 − 1,5) + 1,5 × 79,17 = 25,42 + 118,75 = 144,2 kN > 0,43 × 173 = 74,4. La
-    résistance (6.2.a) n'y est que de 97 à 104 kN (pertes de 25 à 10 %) : 139 à 149 %. Même chose sur SP 400-7, 120 kN en x = 1,8 m."""
+    résistance (6.2.a) n'y est que de 97 à 104 kN (pertes de 25 à 10 %) : 139 à 149 %. Même chose sur SP 400-7, 120 kN en x = 1,8 m.
+    La tôle de 600 × 600 × 30 (84,8 kg, 0,832 kN, BOIS-22) ajoute 1,35 × 0,832 × 7,5/9 = 0,94 kN et 0,94 × 1,5 = 1,40 kN·m."""
     vus = {}
     for type_, L, P, x in (("SP 320-6", "9", "95", "1,5"), ("SP 400-7", "10", "120", "1,8")):
         e = note(*hourdis(L, type_), *etancon(P, x, "4,2", "300"), *TOLE)
@@ -365,7 +371,7 @@ def b03_etats():
                       round(zf[0]["M_Ed"], 1) if zf else None, "À VÉRIFIER" in p1 and "CONFORME" not in p1 and "tranchant en zone fissurée non vérifié" in p1)
     a, b = vus["SP 320-6"], vus["SP 400-7"]
     return (a[0] == b[0] == ["H4"] and a[2][1] == b[2][1] == "À vérifier" and a[1] <= 1 and b[1] <= 1 and a[5] and b[5]
-            and pres(a[3], 144.2, 1e-3) and pres(a[4], 225.8, 1e-3)), vus
+            and pres(a[3], 145.1, 1e-3) and pres(a[4], 227.2, 1e-3)), vus
 
 
 essai("BOIS-03 · SP 320-6 (95 kN en x 1,5) et SP 400-7 (120 kN en x 1,8) : avant « Conforme, attention · 97 % », sans un mot → après « À "
@@ -474,8 +480,8 @@ def b03_textes():
     from api_web import biblio_hourdis as BH
     bib = nu(" ".join(str(x) for x in BH.rendre({"vue": "profil", "profil": "SP 320"}, "bib").values()))
     dits = {"écran": "À vérifier — H4 : tranchant en zone fissurée non vérifié, V Rd,c à demander au fabricant." in r_ and "Où compléter" in r_
-            and "Zone fissurée H4 non vérifié V Ed = 144,17 kN" in r_,
-            "fenêtre": "V Ed (x) = V A − (γ G ·w G + γ Q ·w Q )·a = 156,88 − (1,35 × 4,94 + 1,5 × 1,20) × 1,5 = 144,17 kN" in v
+            and "Zone fissurée H4 non vérifié V Ed = 145,11 kN" in r_,
+            "fenêtre": "V Ed (x) = V A − (γ G ·w G + γ Q ·w Q )·a = 157,82 − (1,35 × 4,94 + 1,5 × 1,20) × 1,5 = 145,11 kN" in v
             and "V lim = 0,43·V Rd = 0,43 × 173,00 = 74,39 kN" in v and "M lim = 0,54·M Rd = 0,54 × 233,00 = 125,82 kN·m" in v,
             "méthode": "La V_Rd du catalogue vaut en zone non fissurée" in p2 and "0,54·M_Rd" in p2 and "0,43·V_Rd" in p2,
             "bibliothèque": "zone fissurée sous une charge concentrée" in bib}
@@ -533,7 +539,9 @@ def b08_etats():
     V_ET/T_Ed = 264,6/(2 × 34,4 × 1 122,8) = 3,43 m⁻¹. Étançon de 40 kN en (0,5 ; 3,9), à 0,30 m de l'axe de H4 : R_A = 40 × 6,7/7,2 =
     37,22 kN, T_Ed = 1,5 × 37,22 × 0,30 = 16,75 kN·m, V_ET = 57,4 kN ; V_A = 6,304 × 3,6 + 1,5 × 37,22 = 78,5 kN ; 135,95 pour 92 : 148 %.
     55 kN en (0,5 ; 4,8), sur le joint : chaque hourdis en porte la moitié à 0,45 m de son axe : T_Ed = 1,5 × 25,59 × 0,45 = 17,27,
-    V_ET = 59,2, V_A = 61,1 ; 120,3 : 131 %. (La contre-vérification prend b = 1 196 mm : 146 et 129 %.)"""
+    V_ET = 59,2, V_A = 61,1 ; 120,3 : 131 %. (La contre-vérification prend b = 1 196 mm : 146 et 129 %.) Avec la tôle de 600 × 600 × 30
+    (0,832 kN, BOIS-22), au même écart : 1,35 × 0,832 × 6,7/7,2 = 1,045 kN de plus dans V_A, 0,313 kN·m dans T_Ed, 1,07 kN dans V_ET :
+    138,07 pour 92, 150 % ; sur le joint, la moitié sur chaque hourdis : 132 %."""
     vus = {}
     for nom, type_, P, x, y in (("H4", "SP 200-6X", "40", "0,5", "3,9"), ("joint", "SP 200-6X", "55", "0,5", "4,8"),
                                 ("SP 200-5-2X", "SP 200-5-2X", "45", "0,6", "5,1"), ("SP 265", "SP 265-6X", "80", "0,6", "4,8")):
@@ -542,24 +550,25 @@ def b08_etats():
         t = lignes(r, "torsion")
         vus[nom] = (round(r["taux_max"], 3), ecran(e)[1], round(t[0]["T_Ed"], 2) if t else None, round(t[0]["V_ET"], 1) if t else None,
                     [v["objet"] for v in t], "NON CONFORME" in pages(e)[0])
-    return (all(pres(v[0], t, 1e-3) for v, t in zip(vus.values(), (1.4777, 1.3076, 1.5437, 1.1385)))
+    return (all(pres(v[0], t, 1e-3) for v, t in zip(vus.values(), (1.5008, 1.3215, 1.5663, 1.1470)))
             and all(v[1] == "Non conforme" and v[5] for v in vus.values())
-            and vus["H4"][2:5] == (16.75, 57.4, ["H4"]) and vus["joint"][4] == ["H4", "H5"]), vus
+            and vus["H4"][2:5] == (17.06, 58.5, ["H4"]) and vus["joint"][4] == ["H4", "H5"]), vus
 
 
-essai("BOIS-08 · posés, SP 200-6X, 40 kN en (0,5 ; 3,9) : avant « Conforme · 85 % », comme sur l'axe → après 148 % ; 55 kN sur le joint : "
-      "68 → 131 % ; SP 200-5-2X : 88 → 154 % ; SP 265-6X : 67 → 114 %", b08_etats)
+essai("BOIS-08 · posés, SP 200-6X, 40 kN en (0,5 ; 3,9) : avant « Conforme · 85 % », comme sur l'axe → après 148 % (150 avec le poids de la "
+      "tôle) ; 55 kN sur le joint : 68 → 131 % (132) ; SP 200-5-2X : 88 → 154 % (157) ; SP 265-6X : 67 → 114 % (115)", b08_etats)
 
 
 def b08_sans():
     """Pas de ligne quand rien ne tord : la charge sur l'axe (y = 4,2), un stock sur toute la largeur, deux charges symétriques
-    autour de l'axe ; ni quand les joints sont remplis (clavetés) ; ni en dalle."""
+    autour de l'axe ; ni quand les joints sont remplis (clavetés) ; ni en dalle. Sur l'axe : V_A = 78,53 + 1,045 (la tôle) = 79,57 kN
+    pour 92, 86,5 %."""
     axe = calc(note(*hourdis("7,2", "SP 200-6X"), *POSES, *etancon("40", "0,5", "4,2", "300"), *TOLE))
     plein = calc(note(*hourdis("7,2", "SP 200-6X"), *POSES, (["charges", "+"], "surfacique"), (["charges", 0, "x0"], "0"), (["charges", 0, "lx"], "7,2"),
                       (["charges", 0, "y0"], "0"), (["charges", 0, "ly"], "9,6"), (["charges", 0, "q"], "1")))
     deux = calc(note(*hourdis("7,2", "SP 200-6X"), *POSES, *etancon("20", "0,5", "3,9", "300"), *etancon("20", "0,5", "4,5", "300", k=1)))
     cles = calc(note(*hourdis("7,2", "SP 200-6X"), *etancon("40", "0,5", "3,9", "300"), *TOLE))
-    return (not any(lignes(r, "torsion") for r in (axe, plein, deux, cles)) and pres(axe["taux_max"], 0.853, 1e-3)
+    return (not any(lignes(r, "torsion") for r in (axe, plein, deux, cles)) and pres(axe["taux_max"], 0.8649, 1e-3)
             and pres(cles["taux_max"], axe["taux_max"], 1e-9)), [len(lignes(r, "torsion")) for r in (axe, plein, deux, cles)] + [axe["taux_max"]]
 
 
@@ -628,10 +637,10 @@ def b08_ecran():
     e = note(*hourdis("7,2", "SP 200-6X"), *POSES, *etancon("40", "0,5", "3,9", "300"), *TOLE)
     s = W.resultat(e)
     r_, v, p2 = nu(s["resultat"]), nu(s["volets"]), pages(e)[1]
-    dits = {"liste": "Torsion H4 148 % V Ed + V ET = 135,95 kN" in r_, "étançon": "Tôle 600 × 600 × 30 148 % porté par H4" in r_,
-            "T_Ed": "T Ed = γ Q ·|Σ R·e| = 1,5 × 11,17 = 16,75 kN·m" in v,
-            "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 16,75 × 10³ × 264,6 / (2 × 34,4 × (1157,2 − 34,4)) = 57,42 kN" in v,
-            "somme": "V A + V ET = 78,53 + 57,42 = 135,95 kN" in v, "méthode": "V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed" in p2}
+    dits = {"liste": "Torsion H4 150 % V Ed + V ET = 138,07 kN" in r_, "étançon": "Tôle 600 × 600 × 30 150 % porté par H4" in r_,
+            "T_Ed": "T Ed = |Σ γ·R·e| = |−16,75 − 0,31| = 17,06 kN·m" in v,
+            "V_ET": "V ET = T Ed ·Σb w / (2·b w ·(b − b w )) = 17,06 × 10³ × 264,6 / (2 × 34,4 × (1157,2 − 34,4)) = 58,49 kN" in v,
+            "somme": "V A + V ET = 79,57 + 58,49 = 138,07 kN" in v, "méthode": "V_ET = T_Ed·Σb_w/(2·b_w·(b − b_w)) s'ajoute à V_Ed" in p2}
     cas = W._cas(e)
     c = W._calculer(e, cas)
     prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
@@ -813,6 +822,145 @@ def b21_ecran():
 
 
 essai("BOIS-21 · l'écran dit la largeur que valent les résistances et où la changer, une fois", b21_ecran)
+
+
+# ------------------------------------------------------------------ BOIS-22 · le poids des répartiteurs
+print("\n=== BOIS-22 · le poids des tôles et des filières est une charge permanente du plancher ===")
+FILIERE_LOURDE = hourdis("7,2", "SP 265-6X") + etancon("60", "3,6", "4,2")
+
+
+def sans_poids(e):
+    """Le même cas, ses répartiteurs sans masse."""
+    pl, ch, rp, pa, _ = ET.construire(e, W._cas(e))
+    for r in rp.values():
+        r.masse = 0.0
+    return V.verifier(pl, ch, rp, pa)
+
+
+def b22_etat():
+    """SP 265-6X (g 3,83, M_Rd 106), L = 7,2 m, étançon de 60 kN à mi-portée de H4 (y = 4,2) sur une IPE 750 × 196 de 2,40 m en travers, de
+    y = 3,0 à 5,4. A = 251,8 cm², soit 197,6 kg/m : 474,3 kg, 4,653 kN, un quart sur H3, la moitié sur H4, un quart sur H5. H4 reçoit
+    2,327 kN à mi-portée : 2,327 × 7,2/4 = 4,19 kN·m, × 1,35 = 5,65 kN·m, 5,3 % de 106. Sans lui 99,99 % ; avec lui 105,3 %."""
+    e = note(*FILIERE_LOURDE, *filiere("IPE 750x196", "2,4", "3,6", "4,2"))
+    avec, sans = calc(e), sans_poids(e)
+    G = {x["nom"]: round(sum(g for _, g, _ in x["poids"]), 2) for x in avec["elements"] if x.get("poids")}
+    return (pres(sans["taux_max"], 0.9999, 1e-4) and pres(avec["taux_max"], 1.0533, 1e-4) and pres(h4(avec)["M_max"] - h4(sans)["M_max"], 5.654, 1e-3)
+            and G == {"H3": 1.16, "H4": 2.33, "H5": 1.16} and ecran(e)[1] == "Non conforme" and "NON CONFORME" in pages(e)[0]), \
+        (sans["taux_max"], avec["taux_max"], h4(avec)["M_max"] - h4(sans)["M_max"], G, ecran(e))
+
+
+essai("BOIS-22 · SP 265-6X, 60 kN sur une IPE 750 × 196 de 2,40 m : avant « Conforme, attention · 100 % » → après 105 %, non conforme", b22_etat)
+
+
+def b22_proposition():
+    """La filière proposée est choisie AVEC son poids : appliquée, elle rend le taux annoncé, et elle tient. À la main, sous une charge à
+    mi-portée : M = M(sans poids) + 1,35·G_el·L/4, G_el = masse × largeur couverte. État du constat : avant l'IPE 750 × 196 de 2,40 m
+    (99,99 % annoncés, 105,3 % avec son poids), après un profilé qui tient."""
+    from plancher.charges import operations as OP
+    vus, ecarts = {}, []
+    for type_, L, P in (("SP 265-6X", 7.2, 60), ("SP 200-6X", 6.6, 34), ("SPN 200-6x", 8.1, 60), ("SP 265-8X", 7.4, 80), ("SP 320-6X", 9.0, 70)):
+        e = note(*hourdis(str(L), type_), *etancon(str(P), str(L / 2), "4,2", "150"))
+        cas = W._cas(e)
+        c = W._calculer(e, cas)
+        prop = OP.proposer_filiere(e, cas, c["res"], c["plancher"], c["index"])
+        if not prop["trouve"]:
+            vus[type_] = "aucune"
+            continue
+        OP.appliquer_proposition(cas, prop)
+        f, r, s = cas["filieres"][0], calc(e), sans_poids(e)
+        masse = BIB.filiere_profil(f["nom"], 1.0, 0.0, 0.0).masse
+        a_la_main = max((x["M_max"] + 1.35 * masse * 9.81e-3 * max(0.0, min(f["y"] + f["longueur"] / 2, x["y1"]) - max(f["y"] - f["longueur"] / 2, x["y0"])) * L / 4)
+                        / x["M_adm"] for x in s["elements"])
+        vus[type_] = (prop["texte"], round(r["taux_max"], 4), round(a_la_main, 4))
+        if not (r["taux_max"] <= 1.0 + 1e-9 and pres(r["taux_max"], prop["taux_max"], 1e-9) and pres(max(x["taux_M"] for x in r["elements"]), a_la_main, 1e-4)):
+            ecarts.append((type_, r["taux_max"], prop["taux_max"], a_la_main))
+    return not ecarts and vus["SP 265-6X"] != "aucune" and sum(v != "aucune" for v in vus.values()) >= 3, (ecarts, vus)
+
+
+essai("BOIS-22 · la filière proposée tient avec son poids : le taux annoncé est celui de la note, refait à la main", b22_proposition)
+
+
+def b22_relation():
+    """Les relations : à répartiteur égal, une masse plus grande ne baisse jamais aucun effort, et le plus grand taux monte ; le poids entier
+    arrive aux appuis, Σ (V_A + V_B) croît de γG·masse·g — γG = 1 en valeurs admissibles de service. Hourdis clavetés, avec parts C.1,
+    posés, dalle et prédalle ; tôle, filière en travers, filière dans le sens porteur."""
+    from beton.hourdis import catalogue as K
+    h = dict(nom="H", L=7.2, n_elements=8, g=2.78, q_presentes=1.0, M_Rd=134.0, V_Rd=96.0, I=6.99e-4, E=38000.0, p_loc_adm=9.0)
+    planchers = {"clavetés": (M.Hourdis(**h), 1.35), "service": (M.Hourdis(**{**h, "nature": M.SERVICE}), 1.0), "parts": (M.Hourdis(parts_annexe_C={0: 0.5, 1: 0.25}, **h), 1.35),
+                 "posés": (BIB.hourdis_depuis(K.fiche_plancher("ergon_2018", "SP 200-6X"), L=7.2, n_elements=8, etat=M.POSES, p_loc_adm=9.0), 1.35),
+                 "dalle": (M.DalleBA(nom="D", L=7.2, largeur=9.6, h=0.24, d=0.20, As_inf=1570.0), 1.0),
+                 "prédalle": (M.Predalle(nom="P", L=7.2, largeur=9.6, h=0.24, d=0.20, As_inf=1570.0, joints_armes=False), 1.0)}
+    reps = {"tôle": lambda m: M.Plateau("R", 235.0, 30.0, 600.0, 600.0, masse=m),
+            "en travers": lambda m: M.Filiere("R", 3169.5, 215.6, 235.0, 3.0, 2.0, 4.0, M.EN_TRAVERS, 0.14, ["E"], masse=m / 3.0),
+            "sens porteur": lambda m: M.Filiere("R", 3169.5, 215.6, 235.0, 3.0, 2.0, 4.0, M.DANS_LE_SENS, 0.14, ["E"], masse=m / 3.0)}
+    ecarts = []
+    for nom, (pl, gG) in planchers.items():
+        for sorte, rep in reps.items():
+            suite = [V.verifier(pl, [M.Empreinte("E", 2.0, 4.0, 0.2, 0.2, 30.0)], {"E": rep(m)}) for m in (0.0, 50.0, 200.0, 800.0)]
+            taux = [r["taux_max"] for r in suite]
+            if None in taux or taux != sorted(taux) or taux[-1] <= taux[0]:
+                ecarts.append((nom, sorte, "taux", taux))
+                continue
+            for a, b in zip(suite, suite[1:]):
+                for fam in ("flexion", "tranchant", "torsion"):
+                    if any(v["E"] < u["E"] - 1e-9 for u, v in zip(lignes(a, fam), lignes(b, fam))):
+                        ecarts.append((nom, sorte, fam))
+            for m, r in zip((50.0, 200.0, 800.0), suite[1:]):
+                if pl.type == M.HOURDIS:
+                    G = (sum(x["V_A"] + x["V_B"] for x in r["elements"]) - sum(x["V_A"] + x["V_B"] for x in suite[0]["elements"])) / gG
+                else:
+                    G = sum(g["G"] for g in r["poids"])
+                if not pres(G, m * 9.81e-3, 1e-9):
+                    ecarts.append((nom, sorte, "équilibre", m, G))
+    return not ecarts, ecarts[:4]
+
+
+essai("BOIS-22 · relations : une masse plus grande ne baisse jamais un effort ; tout le poids arrive aux appuis, γG à l'ELU et 1 en service "
+      "(six planchers × tôle, filière en travers, filière dans le sens porteur)", b22_relation)
+
+
+def b22_dalle():
+    """Dalle h 0,20, d 0,17, L = 5 m, k = 2,5, HEB 200 de 3 m en travers sous 60 kN à mi-portée : 61,3 kg/m × 3 m = 184 kg, 1,804 kN répartis
+    sur 3 m. Statique : sur la largeur de la filière, au plus 1,804/3 × 5/4 = 0,75 kN·m/m par mètre chargé ; sur la largeur efficace de
+    toute la filière (3 + 0,2 + 2,5 × 5/4 = 6,3 m, au plus 9,6), au moins 1,804 × 5/4/6,3 = 0,36 : l'écart est entre les deux."""
+    e = note((["plancher", "type"], "dalle"), (["plancher", "L"], "5"), (["plancher", "dalle", "As_inf"], "2000"), (["params", "k_flexion_heft240"], "2,5"),
+             *etancon("60", "2,5", "4,8"), *filiere("HEB 200", "3", "2,5", "4,8"))
+    a, b = (lignes(r, "flexion")[0]["E"] for r in (calc(e), sans_poids(e)))
+    v = nu(W.resultat(e)["volets"])
+    return 0.36 <= a - b <= 0.75 and "poids · F1 · HEB 200" in v, (a, b, v[v.find("Largeurs efficaces"):][:900])
+
+
+essai("BOIS-22 · dalle : le poids d'une HEB 200 de 3 m entre dans le moment par mètre et dans le tableau des charges de la fenêtre", b22_dalle)
+
+
+def b22_absente():
+    """Une fiche sans masse : le même calcul qu'avant, et une ligne d'information qui le dit, à l'écran et dans la note ; une charge posée
+    sans répartiteur : ni poids, ni ligne."""
+    bois = note(*fiche("Bois C24", "14,8", "150", "300"), *hourdis("7,2", "SP 265-6X"), *etancon("30", "3,6", "4,2"), *filiere("Poutre bois", "3,6", "3,6", "4,2"))
+    nue = calc(note(*hourdis("7,2", "SP 265-6X"), *etancon("30", "3,6", "4,2")))
+    r, dit = calc(bois), "poids de « F1 · Poutre bois » non compté : sa fiche ne donne pas de masse"
+    return (dit in nu(W.resultat(bois)["resultat"]) and dit in pages(bois)[0] and "poids" not in r and pres(r["taux_max"], sans_poids(bois)["taux_max"], 1e-12)
+            and "poids" not in nue and not any("non compté" in v["methode"] for v in nue["verifications"])), (r.get("poids"), nu(W.resultat(bois)["resultat"])[-300:])
+
+
+essai("BOIS-22 · fiche sans masse : « poids … non compté », à l'écran et dans la note ; sans répartiteur, rien de plus", b22_absente)
+
+
+def b22_ecran():
+    """La fenêtre de H4, refaite à la main : M_G = 29,78 + 4,19 = 33,97 ; M_Ed = 1,35 × 33,97 + 1,5 × 43,86 = 111,65 kN·m ; Σ G_A = 1,16 kN ;
+    V_A = 1,35 × (16,55 + 1,16) + 1,5 × (4,32 + 10,02) = 45,42 kN. La méthode compte les répartiteurs dans G."""
+    e = note(*FILIERE_LOURDE, *filiere("IPE 750x196", "2,4", "3,6", "4,2"))
+    v, p = nu(W.resultat(e)["volets"]), " ".join(pages(e))
+    dits = {"table": "Poids des répartiteurs posés sur l'élément répartiteur x G M G en x = 3,6 m F1 · IPE 750x196 3,60 m 2,33 kN 4,19 kN·m" in v,
+            "M_G": "M G = w G ·x·(L − x)/2 + Σ M G,rép = 29,78 + 4,19 = 33,97 kN·m" in v,
+            "M_Ed": "M Ed = γ G ·M G + γ Q ·M Q = 1,35 × 33,97 + 1,5 × 43,86 = 111,65 kN·m" in v,
+            "V_A": "V A = γ G ·(V G + Σ G A ) + γ Q ·(V Q + Σ R A ) = 1,35 × (16,55 + 1,16) + 1,5 × (4,32 + 10,02) = 45,42 kN" in v,
+            "méthode": "de la couche de compression et des répartiteurs (la masse de leur fiche, sur les éléments qu'ils touchent)" in p,
+            "hypothèse": "sur les poids propres (hourdis, chape, répartiteurs)" in p}
+    return all(dits.values()), (dits, v[v.find("Poids des répartiteurs"):][:700])
+
+
+essai("BOIS-22 · la fenêtre de H4 (poids, M_G, M_Ed, V_A) se refait à la main ; la méthode et la note le disent", b22_ecran)
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")

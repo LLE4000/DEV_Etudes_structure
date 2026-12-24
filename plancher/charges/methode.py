@@ -40,8 +40,9 @@ SECTIONS: List[Dict] = [
          "stabilité du constructeur pour l'opération prévue, avec son coefficient dynamique φ par appui "
          "(EN 1991-1-1 §6.3.2.3 pour les roues) ; charge d'un étançon ; charge linéaire d'une file d'étais ; "
          "charge surfacique d'un stock ; charges déjà présentes sur le plancher (EN 1991-1-6 §4.11).",
-         "Les efforts sollicitants comptent les poids propres. G = poids propres de l'élément et de la couche de "
-         "compression ; Q = charges présentes et charges concentrées multipliées par φ.",
+         "Les efforts sollicitants comptent les poids propres. G = poids propres de l'élément, de la couche de "
+         "compression et des répartiteurs (la masse de leur fiche, sur les éléments qu'ils touchent) ; Q = charges "
+         "présentes et charges concentrées multipliées par φ.",
          # (lot DH, K4.2 : γG et γQ écrits à la virgule au moment où la phrase se compose — « 1.35 » s'imprimait tel quel
          #  en page 2 de la note ; la phrase est retouchée UNE fois, et sa référence interne en sort, sans changer le
          #  sens : la décision du bureau qui fixe ces deux valeurs est écrite dans docs/plancher/CHARGES_PLANCHER.md)

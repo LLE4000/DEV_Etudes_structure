@@ -675,12 +675,13 @@ chk("compact : trois blocs — « Vérifications », « Appuis de E1 », « Éta
 chk("compact : le bloc des vérifications dit la règle (ELU et ses coefficients) ; celui d'un engin, son nom",
     '<div class="et-bloc-ef">ELU · γ<sub>G</sub> = 1,35 · γ<sub>Q</sub> = 1,5</div>' in h and '<div class="et-bloc-ef">Télescopique rotatif</div>' in h, "")
 CMP = [_texte(x) for x in re.findall(r'<span class="cmp">(.*?)</span>', h)]
-chk("compact : chaque famille dit ce qu'elle compare (« V_Ed = 86,02 kN ≤ V_Rd = 90,00 kN ») ; sans taux, la valeur et ce qui manque ; une "
+chk("compact : chaque famille dit ce qu'elle compare (« V_Ed = 86,55 kN ≤ V_Rd = 90,00 kN ») ; sans taux, la valeur et ce qui manque ; une "
     "information dépassée s'écrit « > »",
-    # (24/12/2026, le contrôle SUIT : une ligne de plus, la zone fissurée de H2)
-    CMP[:8] == ["MEd = 90,36 kN·m ≤ MRd = 120,00 kN·m", "VEd = 86,02 kN ≤ VRd = 90,00 kN", "VEd = 77,90 kN · VRd,c : au fabricant",
+    # (24/12/2026, le contrôle SUIT : une ligne de plus, la zone fissurée de H2 ; puis le poids des tôles de P3 et P4, 0,554 kN chacune en
+    #  x = 1,25 et 5,95 : M_Ed 90,36 → 91,01, V_Ed 86,02 → 86,55 et 77,90 → 78,42, M_ser 62,49 → 62,98)
+    CMP[:8] == ["MEd = 91,01 kN·m ≤ MRd = 120,00 kN·m", "VEd = 86,55 kN ≤ VRd = 90,00 kN", "VEd = 78,42 kN · VRd,c : au fabricant",
                 "p = 0,167 N/mm² ≤ padm = 1,50 N/mm²", "c = 150 mm · cmax = 150 mm", "γQ·M = 16,04 kN·m ≤ MRd = 50,67 kN·m",
-                "γQ·F = 34,51 kN · à transcrire", "Mser = 62,49 kN·m > Mcr = 60,00 kN·m"], CMP[:8])
+                "γQ·F = 34,51 kN · à transcrire", "Mser = 62,98 kN·m > Mcr = 60,00 kN·m"], CMP[:8])
 chk("compact : chaque appui dit sa charge, son répartiteur (il se choisit) et l'élément qui le porte ; une seule ligne gouvernante",
     CMP[8:] == ["porté par H7", "porté par H7", "porté par H2", "porté par H2", "porté par H5"]
     and len(re.findall(r'<b>P\d · \d+\xa0kN</b><button class="prof" data-pk="rep-\d"', h)) == 4 and h.count('class="el vc gov"') == 1, CMP[8:])

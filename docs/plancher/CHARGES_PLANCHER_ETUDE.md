@@ -776,8 +776,8 @@ qui changent les nombres).
   la résistance est une valeur de CALCUL (M_Rd d'un catalogue, EN 1992-1-1
   pour les effets locaux, EN 1993 pour une filière ou un plateau) :
   M_Ed = 1,35·M_G + 1,5·M_Q ≤ M_Rd, avec G = poids propres (hourdis, chape,
-  dalle) et Q = charges de chantier (charges présentes, engins × φ, étais,
-  stocks). Quand la résistance est une valeur ADMISSIBLE de service
+  dalle, et depuis le 24/12/2026 les répartiteurs) et Q = charges de
+  chantier (charges présentes, engins × φ, étais, stocks). Quand la résistance est une valeur ADMISSIBLE de service
   (catalogue en service, méthode aux contraintes admissibles de
   l'application pour les dalles) : coefficients 1 sur G et Q. L'ancienne
   règle « M_Rd / 1,5 contre un moment de service » pondérait le poids

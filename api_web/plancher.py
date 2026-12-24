@@ -1655,10 +1655,12 @@ def _par_origine(cas: Dict, res: Dict, morceaux: Sequence[Tuple]) -> Dict[str, L
     return groupes
 
 
-def _table_charges(cas: Dict, res: Dict, mp: List[Tuple[str, float, float, float]], titre_m: str) -> str:
+def _table_charges(cas: Dict, res: Dict, mp: List[Tuple[str, float, float, float]], titre_m: str,
+                   quoi: Tuple[str, str] = ("charge", "P")) -> str:
     """Les charges concentrées d'un élément (ou d'une dalle), (réf, x, P, M) : une ligne par charge — les morceaux d'un
     appui (levier sur deux éléments, parts de l'annexe C) additionnés, une file d'étais ou un stock (découpés en
-    charges de 0,25 ou 0,30 m par le moteur) sur UNE ligne, avec l'étendue de ses x ; puis la somme."""
+    charges de 0,25 ou 0,30 m par le moteur) sur UNE ligne, avec l'étendue de ses x ; puis la somme. ``quoi`` : les titres
+    des deux premières grandeurs (« répartiteur », « G » pour leur poids)."""
     if not mp:
         return '<div class="hint">Aucune charge concentrée sur cet élément.</div>'
     lignes = []
@@ -1671,7 +1673,7 @@ def _table_charges(cas: Dict, res: Dict, mp: List[Tuple[str, float, float, float
               else f"{C.metres(min(xs))} à {C.metres(max(xs))}{C.NBSP}m")
         lignes.append((nom, xt, _r(sum(P for _, _, P, _ in morceaux), "kN"), _r(sum(m for *_, m in morceaux), "kN·m")))
     lignes.append(("<b>Σ</b>", "", f"<b>{_r(sum(P for _, _, P, _ in mp), 'kN')}</b>", f"<b>{_r(sum(m for *_, m in mp), 'kN·m')}</b>"))
-    return _mini_table(("charge", "x", "P", titre_m), lignes)
+    return _mini_table((quoi[0], "x", quoi[1], titre_m), lignes)
 
 
 # ------------------------------------------------------------------ les fenêtres de calcul
@@ -1697,19 +1699,19 @@ def _hyps_communes(cas: Dict, calc: Dict) -> List[str]:
 
 def _groupe_torsion(cas: Dict, res: Dict, pl, e: Dict, v: Dict, rd: str) -> str:
     """Le détail de la ligne « torsion » d'un hourdis posé, à l'appui qu'elle retient : l'écart e de chaque charge à l'axe et sa
-    part de T_Ed, puis l'effort tranchant qui s'ajoute dans l'âme extrême."""
+    part de T_Ed (le poids d'un répartiteur avec γ_G), puis l'effort tranchant qui s'ajoute dans l'âme extrême."""
     k, a = "AB".index(v["cote"]), pl.ames
     b, bw, somme = a["b"] * 1e3, a["b_w"] * 1e3, a["somme"] * 1e3
-    lignes = []
+    lignes, T = [], []
     for cle, morceaux in _par_origine(cas, res, v["charges"]).items():
-        P = sum(m[2] for m in morceaux)
         R = [DF.reactions_ponctuelle(m[2], m[1], pl.L)[k] for m in morceaux]
-        PE = sum(r * m[3] for r, m in zip(R, morceaux))              # Σ R·e, kN·m
-        lignes.append((C.esc(cle), _r(P, "kN"), _r(sum(R), "kN"), _r(PE / sum(R) * 1e3 if sum(R) else 0.0, "mm"), _r(PE, "kN·m")))
-    tab = _mini_table(("charge", "P", f"R<sub>{v['cote']}</sub>", "e", f"R<sub>{v['cote']}</sub>·e"), lignes)
-    gQ = e["gamma_Q"]
+        RE, g = sum(r * m[3] for r, m in zip(R, morceaux)), morceaux[0][4]              # Σ R·e, kN·m
+        T.append(g * RE)
+        lignes.append((C.esc(cle), _r(sum(R), "kN"), _r(RE / sum(R) * 1e3 if sum(R) else 0.0, "mm"), _d(g), _r(g * RE, "kN·m")))
+    tab = _mini_table(("charge", f"R<sub>{v['cote']}</sub>", "e", "γ", f"γ·R<sub>{v['cote']}</sub>·e"), lignes)
+    termes = "|" + _r(T[0]) + "".join(f" {'+' if t >= 0 else '−'} {_r(abs(t))}" for t in T[1:]) + "|"
     return _groupe(f"Torsion · hourdis posé, appui {v['cote']}", [
-        _fx("T_Ed", "γ_Q·|Σ R·e|", f"{_d(gQ)} × {_r(v['T_Ed'] / gQ)}", _r(v["T_Ed"], "kN·m")),
+        _fx("T_Ed", "|Σ γ·R·e|", termes if len(T) <= 4 else "", _r(v["T_Ed"], "kN·m")),
         _fx("V_ET", "T_Ed·Σb_w / (2·b_w·(b − b_w))", f"{_r(v['T_Ed'])} × 10³ × {_d(somme, 1)} / (2 × {_d(bw, 1)} × ({_d(b, 1)} − {_d(bw, 1)}))",
             _r(v["V_ET"], "kN")),
         _fx(f"V_{v['cote']} + V_ET", "", f"{_r(e['V_' + v['cote']])} + {_r(v['V_ET'])}", _r(v["E"], "kN")),
@@ -1722,11 +1724,11 @@ def _groupe_zone_fissuree(pl, e: Dict, v: Dict, mp: List[Tuple[str, float, float
     """Le détail de la ligne « zone fissurée » d'un élément : sous la charge concentrée en x, M_Ed et V_Ed (celui du côté de
     l'appui qui le donne), et les deux limites au-delà desquelles la V_Rd du catalogue ne vaut plus (``resistances``)."""
     x, L, cote, gG, gQ = v["x"], pl.L, v["cote"], e["gamma_G"], e["gamma_Q"]
-    m_g = DF.moment_uniforme(e["w_g"], x, L)
+    m_g = DF.moment_uniforme(e["w_g"], x, L) + sum(DF.moment_ponctuel(G, xg, x, L) for xg, G, _ in e.get("poids", []))
     m_q = DF.moment_uniforme(e["w_q"], x, L) + sum(DF.moment_ponctuel(P, xp, x, L) for _, xp, P, _ in mp)
     a, V_app = (x, e["V_A"]) if cote == "A" else (L - x, e["V_B"])
-    entre = V_app - (gG * e["w_g"] + gQ * e["w_q"]) * a - v["E"]        # γ_Q·P des charges posées entre l'appui et la section
-    f_v = (f"V_{cote} − (γ_G·w_G + γ_Q·w_Q)·a" + (" − γ_Q·Σ P" if entre > 5e-3 else ""),
+    entre = V_app - (gG * e["w_g"] + gQ * e["w_q"]) * a - v["E"]        # γ·P des charges posées entre l'appui et la section
+    f_v = (f"V_{cote} − (γ_G·w_G + γ_Q·w_Q)·a" + (" − Σ γ·P" if entre > 5e-3 else ""),
            f"{_r(V_app)} − ({_d(gG)} × {_r(e['w_g'])} + {_d(gQ)} × {_r(e['w_q'])}) × {_d(a, 3)}" + (f" − {_r(entre)}" if entre > 5e-3 else ""))
     pM, pV = _d(RS.PART_M_FISSURE), _d(RS.PART_V_FISSURE)
     lim = (_fx("M_cr", "", "", _s(v["M_lim"], "kN·m")) if pl.M_cr is not None else
@@ -1758,7 +1760,13 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     tab = _table_charges(cas, res, mp, f"M<sub>P</sub> en x = {_d(x, 3)} m")
     som = sum(m for *_, m in mp)
     m_wq = DF.moment_uniforme(e["w_q"], x, L)
-    flex = [_fx("M_G", "w_G·x·(L − x)/2", f"{_r(e['w_g'])} × {_d(x, 3)} × ({_d(L)} − {_d(x, 3)}) / 2", _r(e["M_G"], "kN·m")),
+    # le poids des répartiteurs posés sur l'élément, une part permanente (24/12/2026)
+    mg = [(nom, xg, G, DF.moment_ponctuel(G, xg, x, L)) for xg, G, nom in e.get("poids", [])]
+    if mg:
+        tab += ('<div class="ck-t chp-sous">Poids des répartiteurs posés sur l\'élément</div>'
+                + _table_charges(cas, res, mg, f"M<sub>G</sub> en x = {_d(x, 3)} m", ("répartiteur", "G")))
+    flex = [_fx("M_G", "w_G·x·(L − x)/2", f"{_r(e['w_g'])} × {_d(x, 3)} × ({_d(L)} − {_d(x, 3)}) / 2", _r(e["M_G"], "kN·m")) if not mg else
+            _fx("M_G", "w_G·x·(L − x)/2 + Σ M_G,rép", f"{_r(DF.moment_uniforme(e['w_g'], x, L))} + {_r(sum(m for *_, m in mg))}", _r(e["M_G"], "kN·m")),
             _fx("M_Q", "w_Q·x·(L − x)/2 + Σ M_P", f"{_r(m_wq)} + {_r(som)}", _r(e["M_Q"], "kN·m"))]
     if nature == "Rd":
         flex.append(_fx("M_Ed", "γ_G·M_G + γ_Q·M_Q", f"{_d(gG)} × {_r(e['M_G'])} + {_d(gQ)} × {_r(e['M_Q'])}", _r(e["M_max"], "kN·m")))
@@ -1767,16 +1775,23 @@ def _fen_element(cas: Dict, calc: Dict, e: Dict) -> str:
     flex.append(_eta("η_M", e["M_max"], e["M_adm"], "kN·m", saisie=e.get("adm_saisie", False)))
     VG, VQ = DF.tranchant_uniforme(e["w_g"], L), DF.tranchant_uniforme(e["w_q"], L)
     # Σ R : la part des charges concentrées dans la réaction (P-3), lue dans V_A et V_B du moteur (projection d'affichage)
-    RA = (e["V_A"] - gG * VG) / gQ - VQ if gQ else 0.0
-    RB = (e["V_B"] - gG * VG) / gQ - VQ if gQ else 0.0
+    GA, GB = (sum(DF.reactions_ponctuelle(G, xg, L)[k] for _, xg, G, _ in mg) for k in (0, 1))
+    RA = (e["V_A"] - gG * (VG + GA)) / gQ - VQ if gQ else 0.0
+    RB = (e["V_B"] - gG * (VG + GB)) / gQ - VQ if gQ else 0.0
     partage = _partage_p3(pl, e["index"], res)
     ptr = p.part_tranchant_element if partage else 1.0
-    tranch = [_fx("V_G", "w_G·L/2", f"{_r(e['w_g'])} × {_d(L)} / 2", _r(VG, "kN")),
+
+    def v_g(appui: str, G: float) -> Tuple[str, str]:
+        """La part permanente d'un appui : γ_G·V_G, avec le poids des répartiteurs s'il y en a."""
+        return (f"γ_G·(V_G + Σ G_{appui})", f"{_d(gG)} × ({_r(VG)} + {_r(G)})") if mg else ("γ_G·V_G", f"{_d(gG)} × {_r(VG)}")
+    (fA, vA), (fB, vB) = v_g("A", GA), v_g("B", GB)
+    tranch = [_fx("V_G", "w_G·L/2", f"{_r(e['w_g'])} × {_d(L)} / 2", _r(VG, "kN"))] + (
+             [_fx("Σ G_A", "Σ G·(L − x)/L", "", _r(GA, "kN")), _fx("Σ G_B", "Σ G·x/L", "", _r(GB, "kN"))] if mg else []) + [
               _fx("V_Q", "w_Q·L/2", f"{_r(e['w_q'])} × {_d(L)} / 2", _r(VQ, "kN")),
               _fx("Σ R_A", f"{_d(ptr)}·Σ P·(L − x)/L" if ptr != 1 else "Σ P·(L − x)/L", "", _r(RA, "kN")),
               _fx("Σ R_B", f"{_d(ptr)}·Σ P·x/L" if ptr != 1 else "Σ P·x/L", "", _r(RB, "kN")),
-              _fx("V_A", "γ_G·V_G + γ_Q·(V_Q + Σ R_A)", f"{_d(gG)} × {_r(VG)} + {_d(gQ)} × ({_r(VQ)} + {_r(RA)})", _r(e["V_A"], "kN")),
-              _fx("V_B", "γ_G·V_G + γ_Q·(V_Q + Σ R_B)", f"{_d(gG)} × {_r(VG)} + {_d(gQ)} × ({_r(VQ)} + {_r(RB)})", _r(e["V_B"], "kN")),
+              _fx("V_A", f"{fA} + γ_Q·(V_Q + Σ R_A)", f"{vA} + {_d(gQ)} × ({_r(VQ)} + {_r(RA)})", _r(e["V_A"], "kN")),
+              _fx("V_B", f"{fB} + γ_Q·(V_Q + Σ R_B)", f"{vB} + {_d(gQ)} × ({_r(VQ)} + {_r(RB)})", _r(e["V_B"], "kN")),
               _fx("V_Ed", "max(V_A ; V_B)", f"max({_r(e['V_A'])} ; {_r(e['V_B'])})", _r(e["V_max"], "kN")),
               _eta("η_V", e["V_max"], e["V_adm"], "kN", saisie=e.get("adm_saisie", False))]
     # la même vérification lue PAR MÈTRE de largeur (demande de l'ingénieur du 11/11/2026 : « on utilise souvent ça ») :
@@ -1831,7 +1846,8 @@ def _fen_dalle(cas: Dict, calc: Dict) -> str:
     lign = []
     sortes = {c["ref"]: c["type"] for c in cas["charges"]}
     groupes: Dict[str, List] = {}
-    for pt in res.get("patches", []):
+    # (24/12/2026) le poids d'un répartiteur est une charge de plus, à la place et sur la largeur de ce qu'il transmet
+    for pt in res.get("patches", []) + [{"ref": f"poids · {g['nom']}", "x": g["x"], "y": g["y"], "b": g["b"], "P": g["G"]} for g in res.get("poids", [])]:
         bm, bvA, bvB, _ = V._largeurs(pl, pt, p)
         o = pt.get("origine")
         cle = o if sortes.get(o) in ("lineaire", "surfacique") else pt["ref"]
