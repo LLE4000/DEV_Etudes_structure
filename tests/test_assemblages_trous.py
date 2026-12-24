@@ -48,6 +48,7 @@ from acier.bibliotheques import DB, PERSO, find  # noqa: E402
 from api_web import assemblages as A  # noqa: E402
 from api_web import commun as C  # noqa: E402
 import note_a3_evaluateur as EV  # noqa: E402
+from acier.note_a3 import composer as C3  # noqa: E402
 from acier.assemblages.poutre_poutre.doubles_cornieres import developpement as DV_DC  # noqa: E402
 from acier.assemblages.poutre_poutre.plat_ame import developpement as DV_PA  # noqa: E402
 from acier.assemblages.poutre_poutre.platine_about import developpement as DV_PL  # noqa: E402
@@ -334,6 +335,10 @@ for cle in SIX:
         cas.append((nom, calcul(cle, saisies(etat(cle, **v)))))
     EV.verifier_developpements(cle, DV[cle].developpement, cas, chk, SANS_FORMULE)
     EV.verifier_limites(cle, DV[cle].limites, cas, chk)
+    plan = [C3.limites([x]).pieces[0][1][0][1] for _n, R in cas for x in DV[cle].limites(R) if x.usage == "cisaillement, par plan"]
+    chk(cle + " : la limite « par plan » s'écrit une fois, avec ses 0,85 et leur raison",
+        len(plan) == len(cas) and all(x.count("αv·fub/γM2") == 1 for x in plan)
+        and plan[0].startswith("αv·fub/γM2·0,85 (jeu 2 mm) = 0,6 × 800/1,25 × 0,85") and "0,85" not in plan[2], plan)
     textes = {nom: " ".join(c.vals for c in R.checks if c.active) for nom, R in cas}
     chk(cle + " : la fenêtre de calcul nomme le trou et son facteur",
         "trou de 14 mm : Fv,Rd × 0,85 (§3.6.1(5))" in textes["M12 à 2 mm"]

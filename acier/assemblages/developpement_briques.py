@@ -78,7 +78,7 @@ def limite_boulons(R, piece, traction=False):
     u = R.u
     g2 = coef("γM2", u.g_M2)
     kj, vj = TR.terme(R, "v")                      # (M12 à 2 mm de jeu : × 0,85, §3.6.1(5))
-    out = [Limite(piece, "cisaillement, par plan", SubFixe("αv·fub/γM2" + ("·0,85" if kj else ""), "av*fub/gM2" + kj,
+    out = [Limite(piece, "cisaillement, par plan", SubFixe("αv·fub/γM2" + ("·" + vj["kj"][0] if kj else ""), "av*fub/gM2" + kj,
                                                             dict(av=("αv", R.a_v), fub=("fub", R.f_ub), gM2=g2, **vj),
                                                             TR.fv(R.a_v * R.f_ub / u.g_M2, R.get("k_jeu", 1)), "N/mm²", 1))]
     if traction:
