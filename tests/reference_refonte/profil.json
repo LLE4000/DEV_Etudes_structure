@@ -3299,7 +3299,7 @@
      ["yy = C my ·C mLT ·μ y /(1 − N Ed /N cr,y )/C yy =", "1,0441", "×", "1", "×", "0,92708", "/", "(1", "−", "0,18295)", "/", "0,97981", "=", "1,209 k"],
      ["zy = C my ·C mLT ·μ z /(1 − N Ed /N cr,y )/C zy ·0,6·√(w y /w z ) =", "1,0441", "×", "1", "×", "0,95404", "/", "(1", "−", "0,18295)", "/", "0,85968", "×", "0,6", "×", "√(1,128", "/", "1,5)", "=", "0,738"],
      ["η = N Ed /(χ z ·N Rk /γ M1 ) + k zy ·M y,Ed /(M y,Rk /γ M1 ) =", "600", "/", "(0,67777", "×", "2772", "/", "1,0)", "+", "0,73791", "×", "60", "/", "(228,11", "/", "1,0)", "=", "51,3 %"],
-     ["Non vérifiés : les trous de boulons dans la barre (section nette, EN 1993-1-1 § 6.2.3 et 6.2.5(4)) et le traînage de cisaillement ; les assemblages, les appuis et les soudures des raidisseurs (EN 1993-1-8) ; le feu et la fatigue."]
+     ["Non vérifiés : une barre comprimée dont une seule semelle est tenue (EN 1993-1-1, annexe BB.3.3.1) ; les trous de boulons dans la barre (section nette, EN 1993-1-1 § 6.2.3 et 6.2.5(4)) et le traînage de cisaillement ; les assemblages, les appuis et les soudures des raidisseurs (EN 1993-1-8) ; le feu et la fatigue."]
     ],
     "avis": [],
     "champs": {

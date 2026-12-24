@@ -534,9 +534,12 @@ def limites():
         e_ = chargee((8.0,), [[]], profil="IPE A 300", flambement={"y": {"L": None, "u": 1.0}, "z": {"L": Lz, "u": uz}}, **k)
         e_["cas"][0]["N"] = N
         return P._completer(e_)
-    oui = {"u_z 0,25 (L_c 8 m)": imposes(), "u_z 0,5, L_c vide": imposes(uz=0.5, Lc=None), "barre chargée, L_z 2 m tapé": tapee(2.0),
+    # (L_c vide : la torsion prend L_z sans u_z, que L_z soit la longueur de la barre ou l'écart de ses maintiens — la barre, elle, va jusqu'à L_y)
+    oui = {"u_z 0,25 (L_c 8 m)": imposes(), "u_z 0,5, L_c vide": imposes(uz=0.5, Lc=None), "L_y 8 m, L_z 2 m, L_c vide": imposes(Lz=2.0, uz=1.0, Lc=None),
+           "axe faible tenu partout (L_z = 0), L_c vide": imposes(Lz=0.0, uz=1.0, Lc=None), "barre chargée, L_z 2 m tapé": tapee(2.0),
            "barre chargée, u_z 0,5": tapee(None, 0.5)}
-    non = {"u_z 1": imposes(uz=1.0), "torsion tenue aux mêmes points (L_c 2 m)": imposes(Lc=2.0), "tirant": imposes(N=-849.0, Ns=-600.0), "tube": imposes(profil="CHS 219.1x8"),
+    non = {"u_z 1": imposes(uz=1.0), "u_z 1, L_c vide": imposes(uz=1.0, Lc=None), "l'axe fort plus court (L_y 2 m, L_z 8 m), L_c vide": imposes(Ly=2.0, uz=1.0, Lc=None),
+           "torsion tenue aux mêmes points (L_c 2 m)": imposes(Lc=2.0), "tirant": imposes(N=-849.0, Ns=-600.0), "tube": imposes(profil="CHS 219.1x8"),
            "barre chargée, longueurs automatiques": tapee(None), "un maintien « semelle haute » posé (il ne raccourcit pas l'axe faible)": tapee(
                None, maintiens=[{"x": 4.0, "genre": "haut"}]), "sans compression": tapee(2.0, N=0.0)}
     semelle = "Non vérifiés : une barre comprimée dont une seule semelle est tenue (EN 1993-1-1, annexe BB.3.3.1) ; "
@@ -552,6 +555,7 @@ MUTATIONS_LIMITES = (
     ("la section nette n'est pas dite", M, "LIMITES", None),
     ("« Tout le calcul » sans ce que le module ne vérifie pas", R, "volets", ("tout + _combinaisons(x) + info, _non_verifies(el))", "tout + _combinaisons(x) + info)")),
     ("la barre tenue sur une seule semelle n'est pas dite", M, "axe_faible_raccourci", ("return comprimee and", "return False and")),
+    ("L_c vide : L_z n'est comparée qu'à elle-même", M, "axe_faible_raccourci", ('max(y["L"] or 0.0, z["L"] or 0.0)', '(z["L"] or 0.0)')),
 )
 
 

@@ -246,10 +246,10 @@ complémentaires, à l'écran et dans la note (`profil._avec_torsion`) :
   l'effort oublié (3,95 kN, 1 % « conforme » pour 600 kN en service) ; quand l'Eurocode 3 refuse la barre (un ψ₀ à saisir), elle
   prend son statut et sa raison ;
 - elle suppose les maintiens de l'axe faible AU MILIEU DE L'ÂME. Une barre comprimée dont l'axe faible est raccourci par une
-  saisie (u_z, L_z) et qui n'est tenue que sur une semelle flambe autour d'elle, sous un effort plus petit (EN 1993-1-1, annexe
-  BB.3.3.1 ; la barre ci-dessous : 472 kN au lieu de 853, 232 % au lieu de 150 %) : non vérifié, dit dans « Non vérifiés »
-  (§ 9.4), À TRANCHER PAR LE BUREAU. Un maintien « semelle haute » ou « semelle basse » POSÉ sur une barre chargée ne raccourcit
-  pas l'axe faible : là, le calcul est du côté sûr ;
+  saisie (u_z ; L_z plus courte que L_c, ou que L_y quand L_c est vide) et qui n'est tenue que sur une semelle flambe autour
+  d'elle, sous un effort plus petit (EN 1993-1-1, annexe BB.3.3.1 ; la barre ci-dessous : 472 kN au lieu de 853, 232 % au lieu de
+  150 %) : non vérifié, dit dans « Non vérifiés » (§ 9.4), À TRANCHER PAR LE BUREAU. Un maintien « semelle haute » ou « semelle
+  basse » POSÉ sur une barre chargée ne raccourcit pas l'axe faible : là, le calcul est du côté sûr ;
 - un PRS monosymétrique comprimé : « non couvert », comme dans l'Eurocode 3 ; un U ou une cornière : la flexion-torsion n'est
   vérifiée par aucune des deux méthodes, la note et « Tout le calcul » le disent (§ 9.4).
 

@@ -189,14 +189,15 @@ UNE_SEMELLE = "une barre comprimée dont une seule semelle est tenue (EN 1993-1-
 
 def axe_faible_raccourci(el: Dict) -> bool:
     """La barre est-elle comprimée, sa longueur d'axe faible raccourcie par une SAISIE (u_z, L_z) ? Les maintiens posés sur la barre ne la
-    raccourcissent que s'ils sont « complets » : ils tiennent aussi la torsion."""
-    z = el["flambement"]["z"]
+    raccourcissent que s'ils sont « complets » : ils tiennent aussi la torsion. Efforts imposés, L_c vide : raccourcie devant L_y."""
+    y, z = el["flambement"]["y"], el["flambement"]["z"]
     if el["mode"] == "efforts":
-        comprimee, libre = any((e.get("N") or 0.0) > 0 for e in el["efforts"].values()), el.get("Lc") or z["L"]
+        comprimee = any((e.get("N") or 0.0) > 0 for e in el["efforts"].values())
+        libre = el.get("Lc") or max(y["L"] or 0.0, z["L"] or 0.0)
     else:
         comprimee = any((c.get("N") or 0.0) > 0 or any(t["N"] > 0 for t in c.get("N_troncons") or ()) for c in el["cas"])
         libre = max(el["travees"])
-    return comprimee and libre is not None and z["u"] * (libre if z["L"] is None else z["L"]) < libre - 1e-9
+    return comprimee and z["u"] * (libre if z["L"] is None else z["L"]) < libre - 1e-9
 
 
 def non_verifies(el: Dict, forme: Optional[str] = None) -> str:
