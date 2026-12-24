@@ -30,6 +30,7 @@ RD, SERVICE = "Rd", "service"          # nature d'une valeur de catalogue (P-1)
 EN_TRAVERS, DANS_LE_SENS = "y", "x"    # orientation d'une filière : en travers de la portée, ou dans son sens
 RAIDEUR_INFINIE = 1.0e12               # kN/m : ressort posé sur un appui
 KN_PAR_KG = 9.81e-3                    # kN/kg : le poids d'un répartiteur, depuis la masse de sa fiche
+CONTACT_MIN = 1.0e-3                    # m : le contact d'une charge posée juste sur le bord d'un profilé
 TOLERANCE_LARGEUR = 0.005              # m : un élément de 1 196 mm et son module de 1 200 mm (joint compris) sont la même largeur
 
 

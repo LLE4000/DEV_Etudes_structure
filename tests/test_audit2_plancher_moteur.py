@@ -1654,10 +1654,10 @@ def r_balayage():
     admissible, et les quatre positions du milieu ne sont qu'à vérifier. La phrase le dit, à l'écran et dans la note ; le bandeau les peint en ocre."""
     e = W.exemple("hourdis")
     b = OP.balayage(e, W._cas(e), calc(e), "E1")["balayage"]
-    dit = "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels ; à vérifier : de 3,45 à 3,75 m."
+    dit = "Positions à vérifier du centre de l'engin : de 3,45 à 3,75 m par pas de 10 cm (4 positions sur 26) ; aucune n'est admissible telle quelle."
     svg = next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"]
     t, peint = nu(svg), re.findall(r'<rect [^>]*fill="(#86efac|#fca5a5|#fcd34d)"', svg.split("<p class")[0])
-    return (b["zones"] == [] and b["zones_a_verifier"] == [[3.45, 3.75]] and dit in t and dit in pages(e)[1] and "ocre : à vérifier" in t
+    return (b["zones"] == [] and b["zones_a_verifier"] == [[3.45, 3.75]] and dit in t.replace("&#x27;", "'") and dit in pages(e)[1] and "ocre : à vérifier" in t
             and peint == ["#fca5a5"] * 11 + ["#fcd34d"] * 4 + ["#fca5a5"] * 11 and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], peint, t[-300:])
 
 
@@ -1684,6 +1684,7 @@ def r_balayage_relation(n=14):
             continue
         b = OP.balayage(e, W._cas(e), r, "E1")["balayage"]
         bon, _, reserve = OP.legende_balayage(b).partition(" ; à vérifier : ")
+        reserve = bon if bon.startswith("Positions à vérifier ") else reserve
         c0, x0 = W._cas(e)["charges"][0], W._cas(e)["charges"][0]["x"]
         for pt in b["points"][::3]:
             c0["x"] = pt["x"]

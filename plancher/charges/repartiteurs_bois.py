@@ -25,11 +25,10 @@ from acier.formats import nb
 from bois.poutre import donnees as BD
 
 from .bibliotheque import CLASSES_BOIS
-from .modele import DANS_LE_SENS, Empreinte, Filiere, Plateau
+from .modele import CONTACT_MIN, DANS_LE_SENS, Empreinte, Filiere, Plateau
 
 SANS_CLASSE = ("OSB", "Autre")            # les matériaux du menu dont le module ne connaît ni f_v ni f_c,90
 ECRASEMENT, CISAILLEMENT = "écrasement", "cisaillement"
-CONTACT_MIN = 1.0                         # mm : le contact d'une charge posée juste sur le bord du bois (il n'y tient jamais)
 DECALEE = "semelle décalée : ne compte que la partie du bois symétrique autour de l'axe de la charge"
 
 
@@ -43,6 +42,11 @@ def resistances(materiau: str, f: float) -> Optional[Dict]:
     k = min(f / m["fm_k"], k_max)
     return {"classe": classe, "f": f, "fm_k": m["fm_k"], "k_max": k_max, "k": k, "fv_k": m["fv_k"], "fc90_k": m["fc90_k"],
             "fv_d": k * m["fv_k"], "fc90_d": k * m["fc90_k"], "kc90": BD.K_C90_CONTINU[m["type"]]}
+
+
+def _non_verifiees(motif: str, quoi: str = "écrasement et cisaillement non vérifiés") -> Dict:
+    """La ligne d'un répartiteur à qui ces vérifications manquent : elle empêche de conclure."""
+    return dict(E=None, R=None, a_verifier=True, methode=f"{quoi}, {motif}")
 
 
 def longueur_efficace(l: float, gauche: float, droite: float) -> float:
@@ -60,7 +64,10 @@ def _ecrasement(bois: Dict, P: float, gamma_Q: float, b: float, l: float, l_ef: 
 
 def ecrasement_plateau(pl: Plateau, a: float, b: float, P: float, gamma_Q: float) -> List[Dict]:
     """L'écrasement d'un plateau en bois sous une semelle a × b (mm) chargée de P (kN). Le sens du fil n'est pas dit : le
-    contact s'allonge dans un seul sens, celui qui donne le moins d'aire."""
+    contact s'allonge dans un seul sens, celui qui donne le moins d'aire. Un matériau sans classe connue (OSB, « Autre ») : non vérifié, comme sous
+    une filière (relecture du 24/12/2026 : le plateau, lui, passait sans un mot)."""
+    if pl.materiau in SANS_CLASSE:
+        return [dict(_non_verifiees("matériau sans classe de résistance connue", "écrasement non vérifié"), critere=ECRASEMENT)]
     bois = resistances(pl.materiau, pl.f or 0.0)
     if bois is None:
         return []
@@ -78,7 +85,7 @@ def _semelles(fil: Filiere, portees: Sequence[Empreinte]) -> List[Tuple[float, f
     out = []
     for e in portees:
         s, w = (e.x, e.b) if fil.orientation == DANS_LE_SENS else (e.y, e.a)
-        demi_l, demi_t = (max(d * 1e3, CONTACT_MIN / 2) for d in fil.autour(e))
+        demi_l, demi_t = (max(d, CONTACT_MIN / 2) * 1e3 for d in fil.autour(e))
         out.append(((s - s0) * 1e3 - demi_l, (s - s0) * 1e3 + demi_l, min(w * 1e3, 2 * demi_t), e.P_dyn, e.ref))
     return sorted(out)
 
@@ -108,11 +115,6 @@ def tranchant_reduit(reactions: Sequence[Tuple[float, float, float]], semelles: 
     return pire
 
 
-def _non_verifiees(motif: str) -> Dict:
-    """La ligne d'une filière à qui ces deux vérifications manquent : elle empêche de conclure."""
-    return dict(E=None, R=None, a_verifier=True, methode=f"écrasement et cisaillement non vérifiés, {motif}")
-
-
 def filiere(fil: Filiere, portees: Sequence[Empreinte], morceaux: Sequence[Dict], gamma_Q: float) -> List[Dict]:
     """Une filière RECTANGULAIRE en bois : l'écrasement sous la semelle la plus défavorable, puis le cisaillement. ``morceaux`` : les
     charges que la filière donne au plancher (les réactions), étalées sur leur emprise. [] pour un acier ; un bois n'est jamais jugé sur sa
@@ -130,7 +132,8 @@ def filiere(fil: Filiere, portees: Sequence[Empreinte], morceaux: Sequence[Dict]
     for i, (c0, c1, larg, P, ref) in enumerate(semelles):
         avant = c0 - semelles[i - 1][1] if i else None
         apres = semelles[i + 1][0] - c1 if i + 1 < len(semelles) else None
-        kc90 = bois["kc90"] if all(e is None or e >= BD.L1_SUR_H_MIN * h for e in (avant, apres)) else BD.K_C90_DEFAUT
+        # (l'espace se lit au micromètre : à 2·h exactement, l'arrondi de la machine donnait 1 ou 1,25 selon la place des charges)
+        kc90 = bois["kc90"] if all(e is None or e >= BD.L1_SUR_H_MIN * h - 1e-3 for e in (avant, apres)) else BD.K_C90_DEFAUT
         l_ef = longueur_efficace(c1 - c0, c0 if avant is None else min(c0, avant / 2), L - c1 if apres is None else min(L - c1, apres / 2))
         lignes.append(_ecrasement(bois, P, gamma_Q, larg, c1 - c0, l_ef, kc90, sous=ref))
     s0 = fil.axe()[0]

@@ -1346,7 +1346,7 @@ def _sec_repartiteurs(etat: Dict, cas: Dict, calc: Dict) -> str:
     s = ""
     prop = cas["site"].get("proposition")
     frais = prop if prop and prop.get("empreinte") == _empreinte(cas) else None
-    if refs and (res.get("statut") == "nok" or frais):
+    if frais or (res.get("statut") == "nok" and OP.groupes_en_defaut(cas, res, calc["plancher"], index)):
         s += _bouton(["proposition", "+"], "Proposer une filière sous les appuis en défaut", "sparkles")
         if frais:
             s += C.aide(C.esc(OP.phrase_proposition(frais)))
@@ -1677,6 +1677,8 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
         if obj.startswith("poinçonnement au nu"):
             return "v<sub>Ed,0</sub> ≤ v<sub>Rd,max</sub>", f"v<sub>Ed,0</sub> = {_r(E, u)}", f"v<sub>Rd,max</sub> = {wR(R, u)}"
         return "v<sub>Ed</sub> = β·V<sub>Ed</sub>/(u<sub>1</sub>·d) ≤ v<sub>Rd,c</sub>", f"v<sub>Ed</sub> = {_r(E, u)}", f"v<sub>Rd,c</sub> = {wR(R, u)}"
+    if fam in ("plateau", "filiere") and E is None:
+        return "—", "—", "—"
     if v.get("critere") == RB.ECRASEMENT:
         return ("γ<sub>Q</sub>·P/(b·l<sub>ef</sub>) ≤ k<sub>c,90</sub>·f<sub>c,90,d</sub>", f"σ<sub>c,90,d</sub> = {_r(E, u)}",
                 f"k<sub>c,90</sub>·f<sub>c,90,d</sub> = {wR(R, u)}")
@@ -1688,8 +1690,6 @@ def _comparaison(v: Dict, nature: str, gQ: float) -> Tuple[str, str, str]:
             return "c = t·√(f / (3·p<sub>Ed</sub>)) ≤ c<sub>max</sub>", f"c = {_r(E, u)}", f"c<sub>max</sub> = {wR(R, u)}"
         return "p ≤ p<sub>adm</sub> (déclarée)", f"p = {_r(E, u)}", (f"p<sub>adm</sub> = {wR(R, u)}" if R is not None else "non renseignée")
     if fam == "filiere":
-        if E is None:
-            return "—", "—", "—"
         if u == "mm":                    # dans le sens porteur : la console qui étale l'effet local (comme la bande d'un plateau)
             return "p·c²/2 ≤ W<sub>el</sub>·f<sub>y</sub>/γ<sub>M0</sub>", f"c = {_r(E, u)}", f"c<sub>max</sub> = {wR(R, u)}"
         return ("γ<sub>Q</sub>·M<sub>max</sub> ≤ W<sub>el</sub>·f<sub>y</sub>/γ<sub>M0</sub>", f"γ<sub>Q</sub>·M = {_r(E, u)}",
@@ -2204,7 +2204,7 @@ def _fen_plateau(cas: Dict, calc: Dict) -> str:
             etat += (" ; plateau décalé : la charge reste sous la semelle, l'aire efficace est centrée sur elle dans la partie du "
                      "plateau symétrique autour d'elle")
         detail += _groupe(f"{C.esc(_court(pla.nom, 28))} sous {C.esc(ref)}", fx, f'<div class="hint">{etat}.</div>')
-        detail += "".join(_groupe_bois(w, p.gamma_Q) for w in vs if w.get("critere") and w["objet"] == v["objet"])
+        detail += "".join(_groupe_bois(w, p.gamma_Q) for w in vs if w.get("critere") and w["E"] is not None and w["objet"] == v["objet"])
     hyps = [f"EN 1993-1-8 §6.2.5 · distribution plastique · γ<sub>Q</sub> = {_d(p.gamma_Q)} sur la pression",
             "f = f<sub>y</sub>/γ<sub>M0</sub> (acier) ou f<sub>m,d</sub> (bois, OSB), saisi avec sa source"]
     return _fenetre("plateau", "Plateaux sous les appuis", f"cas {C.esc(cas['nom'])} · aire efficace de chaque plateau", hyps, lignes, detail)
@@ -2249,6 +2249,9 @@ def _fen_filiere(cas: Dict, calc: Dict) -> str:
         tab = _mini_table(("élément", "réaction"), reac) if reac else ""
         souleves = v.get("souleve") or []
         apres = tab + (f'<div class="hint">Élément(s) soulevé(s) : {C.esc(", ".join(souleves))} — le modèle linéaire n\'est plus exact.</div>' if souleves else "")
+        if v.get("ecart"):
+            apres += (f'<div class="hint">Charge à {_d(abs(v["ecart"]) * 1e3, 1)} mm de l\'axe du profilé : les réactions sont posées sous elle, sur '
+                      f'{_d(v["larg"] * 1e3, 1)} mm de semelle.</div>')
         detail += _groupe(f"{C.esc(f.nom)} · L = {_d(f.longueur, 3)} m", [
             _fx("M_max", "poutre sur ressorts k = 3·E·I·L/(a²·(L − a)²)", "", _r(v["E_service"], "kN·m")),
             _fx("M_Rd", "W_el·f_y / γ_M0", f"{_d(f.W_el, 1)} × 10³ × {_d(f.fy)} / {_d(f.gamma_M0)} / 10⁶", _r(v["R"], "kN·m")),
@@ -2509,8 +2512,9 @@ def _alerte_nature(etat: Dict, cas: Dict, calc: Dict) -> str:
                      f"{'service' if pl.nature == 'service' else 'Rd'} » choisie (section 2) n'est pas la sienne.", grave=True)
 
 
-def _conseil(cas: Dict, res: Dict) -> str:
-    """Quoi faire d'un cas non conforme, selon ce qui l'est (HTML) : des actions possibles à l'écran, elles seules. Un répartiteur exigé
+def _conseil(cas: Dict, res: Dict, groupes: List[List[str]]) -> str:
+    """Quoi faire d'un cas non conforme, selon ce qui l'est (HTML) : des actions possibles à l'écran, elles seules. ``groupes`` : les appuis sous
+    lesquels une filière peut se proposer (``operations.groupes_en_defaut``) ; aucun, le conseil ne l'offre pas. Un répartiteur exigé
     sous un appui, ou qui ne tient pas lui-même, se règle là : aucune position de l'engin ni aucune filière proposée n'y change rien
     (24/12/2026 : le message envoyait au balayage). Une file d'étais n'est pas un appui : rien ne se pose dessous (24/12/2026 : le
     message l'exigeait)."""
@@ -2529,8 +2533,10 @@ def _conseil(cas: Dict, res: Dict) -> str:
     if "filiere" in fams:
         out.append("Section 4 « Répartiteurs » : un autre élément pour la filière")
     if fams - {"plateau", "filiere"}:
-        if types & {"engin", "ponctuel"}:
+        if groupes:
             out.append("Section 4 « Répartiteurs » : proposer une filière sous les appuis en défaut")
+        elif cas["filieres"] and types & {"engin", "ponctuel"}:
+            out.append("Section 4 « Répartiteurs » : une filière plus longue ou plus raide, ou à une autre place")
         elif files and not sous_file:
             out.append(etai + ", puis proposer une filière dessous")
         elif "surfacique" in types and not files:
@@ -2553,7 +2559,7 @@ def _messages(cas: Dict, calc: Dict) -> str:
     for v in res["verifications"]:
         if v["famille"] == "hypothese" and v["statut"] != "attention":
             out += C.message(C.symb_math(_txt(v["methode"])))
-    conseil = _conseil(cas, res) if res["statut"] == "nok" else ""
+    conseil = _conseil(cas, res, OP.groupes_en_defaut(cas, res, calc["plancher"], calc["index"])) if res["statut"] == "nok" else ""
     if conseil:
         out += C.message(conseil)
     prop = cas["site"].get("proposition")

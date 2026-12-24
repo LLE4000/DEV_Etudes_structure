@@ -85,8 +85,9 @@ SECTIONS: List[Dict] = [
          "compte entière, sa pression de service est comparée à la valeur publiée ; sans cette valeur, elle n'est pas "
          "vérifiée.",
          "Filière en travers des éléments : poutre d'Euler libre sur un ressort par élément croisé, de raideur "
-         "k = 3·E·I·L/(a²·(L − a)²) à l'abscisse de la filière (flèche d'un élément sur deux appuis sous une charge "
-         "ponctuelle) ; les réactions des ressorts sont les charges des éléments ; la filière est vérifiée en "
+         "k = 3·E·I·L/(a²·(L − a)²) à l'abscisse de la charge (flèche d'un élément sur deux appuis sous une charge "
+         "ponctuelle) ; les réactions des ressorts sont les charges des éléments, posées sous la charge même quand elle est à côté "
+         "de l'axe du profilé (sur la partie de sa semelle symétrique autour d'elle) ; la filière est vérifiée en "
          "flexion à l'ELU, γQ·M_max ≤ W_el·fy/γM0 ; un ressort qui tire (élément soulevé) est signalé, le "
          "modèle linéaire n'étant plus exact. Filière dans le sens porteur : elle ne répartit pas la flexion du "
          "plancher, chaque charge garde son abscisse ; elle n'étale que l'effet local, sur a + 2c, c étant la "
@@ -94,7 +95,8 @@ SECTIONS: List[Dict] = [
          f"En bois (C24, azobé), à l'ELU aussi : écrasement sous la semelle, γQ·P/(b·l_ef) ≤ k_c,90·f_c,90,d, avec l_ef = a + 2 × "
          f"{FMT.nb(BD.MAJORATION_APPUI)} mm au plus et k_c,90 = {FMT.nb(BD.K_C90_CONTINU[BD.MASSIF])} pour un résineux, 1 pour l'azobé "
          f"(EN 1995-1-1 §6.1.5) ; cisaillement d'une filière, {FMT.nb(BD.COEF_TAU_RECTANGLE)}·γQ·V/({FMT.nb(BD.K_CR)}·b·h) ≤ f_v,d, V lu à h du "
-         "bord de la semelle (§6.1.7). f_c,90,k et f_v,k de l'EN 338, réduits comme f l'est de f_m,k.",
+         "bord de la semelle (§6.1.7). f_c,90,k et f_v,k de l'EN 338, réduits comme f l'est de f_m,k. Un autre bois (« Autre », OSB) n'a pas "
+         "ces résistances : écrasement et cisaillement non vérifiés, le cas est « à vérifier ».",
      ]},
     {"titre": "Hourdis",
      "paragraphes": [
@@ -123,7 +125,8 @@ SECTIONS: List[Dict] = [
          "que comme poids. La pression sur la membrure supérieure, diffusée à "
          "45° dans la chape (Σ P sur l'aire commune quand des aires se recouvrent), est comparée à la pression locale "
          "admissible du fabricant ; sans cette donnée, un "
-         "répartiteur efficace est exigé. L'effort transmis par un joint longitudinal est vérifié quand "
+         "répartiteur efficace est exigé : une filière, une tôle qui travaille entière, un bois massif qui étale de toute son "
+         "épaisseur. L'effort transmis par un joint longitudinal est vérifié quand "
          "sa résistance est transcrite de l'EN 1168. Le moment de fissuration, s'il est renseigné, donne "
          "une ligne d'information en service.",
      ]},

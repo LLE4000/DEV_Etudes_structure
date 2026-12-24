@@ -159,19 +159,25 @@ def legende_balayage(b: Dict) -> str:
     seul tenant (``verification.balayer`` : ``zones``) : « de 0,00 à 1,00 m et de 6,20 à 7,20 m ». ÉCART NOMMÉ avec l'écran
     d'origine (24/12/2026), qui écrit le minimum et le maximum de positions en plusieurs morceaux — le milieu de la portée,
     où l'engin ne passe pas, y est dit admissible —, et qui ne dit ni quand un répartiteur est exigé partout, ni les positions « à
-    vérifier » (une ligne non vérifiée empêche de conclure : elles ne sont pas admissibles, le bandeau les peint en ocre) ; une seule
+    vérifier » (une ligne non vérifiée empêche de conclure : elles ne sont pas admissibles, le bandeau les peint en ocre) ; s'il n'y a
+    qu'elles, la phrase commence par elles (relecture du 24/12/2026 : « Aucune position admissible » sous 42 % au plus) ; une seule
     zone, sans elles, garde ses octets. Tenu par tests/test_charges_plancher_parite.py."""
     def ou(zones) -> str:
         morceaux = [f"de {fmt(x0)} à {fmt(x1)} m" if x1 > x0 else f"à {fmt(x0)} m" for x0, x1 in zones]
         return morceaux[0] if len(morceaux) == 1 else ", ".join(morceaux[:-1]) + " et " + morceaux[-1]
-    reserve = f" ; à vérifier : {ou(b['zones_a_verifier'])}" if b.get("zones_a_verifier") else ""
+
+    def par_pas(n: int) -> str:
+        return f"par pas de 10 cm ({n} position{'s' if n > 1 else ''} sur {len(b['points'])})"
+    reserve = b.get("zones_a_verifier")
     if b["zones"]:
-        n = len(b["x_admissibles"])
-        return (f"Positions admissibles du centre de l'engin : {ou(b['zones'])} par pas de 10 cm ({n} position{'s' if n > 1 else ''} sur "
-                f"{len(b['points'])}){reserve}.")
+        return (f"Positions admissibles du centre de l'engin : {ou(b['zones'])} {par_pas(len(b['x_admissibles']))}"
+                + (f" ; à vérifier : {ou(reserve)}." if reserve else "."))
     if b["repartiteur_exige"]:
         return "Aucune position admissible : répartiteur exigé."
-    return f"Aucune position admissible le long de la portée avec les charges et répartiteurs actuels{reserve}."
+    if reserve:
+        return (f"Positions à vérifier du centre de l'engin : {ou(reserve)} {par_pas(sum(p['a_verifier'] for p in b['points']))} ; aucune n'est "
+                "admissible telle quelle.")
+    return "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels."
 
 
 # ---------------------------------------------------------------- parts de l'annexe C
@@ -268,15 +274,24 @@ def resistance_plateau(d: Dict, ecrire_f) -> str:
 
 # ---------------------------------------------------------------- proposition d'une filière
 def groupes_en_defaut(cas: Dict, res: Dict, plancher, index: Dict) -> List[List[str]]:
-    """Les appuis sous lesquels proposer une filière : ceux d'un élément en défaut (taux > 1) sans répartiteur, ou
-    sur un plateau — un groupe par appui (la condition de l'écran d'origine, telle quelle)."""
+    """Les appuis sous lesquels proposer une filière, un groupe par appui : ceux d'un élément en défaut (taux > 1) sans répartiteur, ou
+    sur un plateau (la condition de l'écran d'origine). ÉCART NOMMÉ avec lui (relecture du 24/12/2026) : ceux aussi dont l'effet local ou le
+    plateau dépasse 100 % ; et, quand rien ne dépasse, ceux qui exigent un répartiteur — le conseil et le bouton y envoyaient pour rien
+    (« Aucun appui en défaut : rien à proposer »). Tenu par tests/test_charges_plancher_parite.py."""
     defauts = {e["nom"] for e in res["elements"] if e["taux"] > 1.0}
-    groupes = []
+    en_defaut, exiges = set(), set()
+    for v in res["verifications"]:
+        if v["statut"] == "nok" and v["famille"] in ("local", "plateau"):
+            (exiges if v["taux"] is None else en_defaut).update(v.get("groupe") or [v["objet"].rsplit(" sous ", 1)[-1]])
+    groupes, sans = [], []
     for ref, e in index["empreintes"].items():
         el = plancher.element_de(e.y)
-        if el and el.nom in defauts and ref not in cas["repartiteurs"] or (el and el.nom in defauts and cas["repartiteurs"].get(ref, {}).get("type") == "plateau"):
+        libre = ref not in cas["repartiteurs"] or cas["repartiteurs"].get(ref, {}).get("type") == "plateau"
+        if libre and (el and el.nom in defauts or ref in en_defaut):
             groupes.append([ref])
-    return groupes
+        elif libre and ref in exiges:
+            sans.append([ref])
+    return groupes or sans
 
 
 def proposer_filiere(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) -> Dict:
@@ -304,8 +319,12 @@ def proposer_filiere(etat: Dict, cas: Dict, res: Dict, plancher, index: Dict) ->
         for r in refs:
             rep[r] = {"type": "filiere", "id": fid}
     return {"cas": cas["nom"], "trouve": True, "filieres": fils, "repartiteurs": rep,
-            "taux_max": d["taux_max"], "gouverne": d["gouverne"], "taux_montes": d["taux_montes"],
-            "texte": f"{fils[0]['nom']}{EC.NBSP}×{EC.NBSP}{fmt(fils[0]['longueur'])}{EC.NBSP}m sous " + ", ".join(" + ".join(f.refs) for f in d["filieres"])}
+            "taux_max": d["taux_max"], "gouverne": d["gouverne"], "taux_montes": d["taux_montes"], **({"reste": d["reste"]} if d.get("reste") else {}),
+            "texte": f"{fils[0]['nom']}{EC.NBSP}×{EC.NBSP}{fmt(fils[0]['longueur'])}{EC.NBSP}m sous " + ", ".join(" + ".join(f.refs) for f in d["filieres"])
+                     + (DECALEE[len(fils) > 1] if d.get("decalees") else "")}
+
+
+DECALEE = (", décalée pour ne rien recouvrir", ", décalées pour ne rien recouvrir")          # (une filière, plusieurs)
 
 
 def phrase_proposition(prop: Dict) -> str:
@@ -313,7 +332,8 @@ def phrase_proposition(prop: Dict) -> str:
     if prop["trouve"]:
         montes = ", ".join(f"{m['nom']} {m['avant'] * 100:.0f} → {m['apres'] * 100:.0f} %" for m in prop["taux_montes"]) or "aucun"
         return (f"Proposition : {prop['texte']} → pire taux du système {prop['taux_max'] * 100:.0f} % "
-                f"({prop['gouverne']['objet']}). Taux montés chez les voisins : {montes}.")
+                f"({prop['gouverne']['objet']}). Taux montés chez les voisins : {montes}."
+                + (f" Reste : répartiteur exigé sous {', '.join(prop['reste'])}." if prop.get("reste") else ""))
     genes = " ou ".join(dict.fromkeys(e["recouvre"] for e in prop["essais"] if e.get("recouvre")))
     return (f"Aucune filière du catalogue ne ramène tout le système sous 100 %{f' sans recouvrir {genes}' if genes else ''} "
             f"({len(prop['essais'])} essais).")

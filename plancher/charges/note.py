@@ -19,7 +19,11 @@ plan).
 
 ``warnings`` : débordements de colonne (vide si tout tient) ; la note est
 d'abord composée en taille normale, puis en taille réduite si une colonne
-déborde (variante « serrée »), comme les notes d'assemblage.
+déborde (variante « serrée »), comme les notes d'assemblage ; et, s'il y a
+encore trop de lignes, celles d'un même plateau sous plusieurs appuis, puis
+celles d'un même effet local, se réunissent en une, la pire (``REUNIES`` ;
+24/12/2026 : le tableau passait sous la conclusion, avec sept plateaux en
+bois sur une dalle, et le site refusait la note).
 """
 import math
 import os
@@ -82,7 +86,9 @@ LEGENDE = ("Flexion et tranchant : efforts de calcul γG·G + γQ·Q contre les 
            "ou efforts de service contre les valeurs admissibles (nature service) ; tranchant 100 % sur l'élément chargé.")
 NOTATIONS = ("M_Ed, V_Ed : efforts sollicitants · M_Rd, V_Rd : résistances · η : taux · E, R : effet et résistance d'une ligne · "
              "P : charge de service par appui, φ : coefficient dynamique · a, b : semelle · c : bande plastique (EN 1993-1-8 §6.2.5).")
-VARIANTES = ((1.0, "normale"), (0.92, "serrée"))
+# (l'écran, ``api_web/note_cas.py``, ne connaît une variante que par son k : les deux dernières ont la taille de « serrée », à un millième près)
+VARIANTES = ((1.0, "normale"), (0.92, "serrée"), (0.919, "plateaux réunis"), (0.918, "appuis réunis"))
+REUNIES = {0.919: ("plateau",), 0.918: ("plateau", "local")}          # les familles dont les lignes se réunissent, d'un appui à l'autre
 
 
 def _fmt(x, nd=2) -> str:
@@ -275,6 +281,25 @@ def _grouper(verifs: List[Dict]) -> List:
                    (_ORDRE.get(a["statut"], 0), a["taux"] if a["taux"] is not None else -1.0)
             g[0] = dict(b if pire else a, objet=nom_groupe)
     return [(groupes[c][0], groupes[c][1]) for c in ordre]
+
+
+def _reunir(lignes: List, familles) -> List:
+    """Les lignes de ``_grouper``, celles de ces ``familles`` réunies d'un appui à l'autre : une par nature (« poinçonnement »), ou par plateau,
+    la pire, nommée par SON appui et comptée (« ×7 ») — une bande c, sans taux, par sa plus petite part du bord."""
+    def rang(v):
+        return (_ORDRE.get(v["statut"], 0), v["taux"] if v["taux"] is not None else -1.0, -v["E"] / v["R"] if v["statut"] == "info" and v["R"] else 0.0)
+    out: List = []
+    place: Dict = {}
+    for v, n in lignes:
+        tete, sous, _ = v["objet"].partition(" sous ")
+        cle = (v["famille"], tete, v.get("critere")) if sous and v["famille"] in familles else len(out)
+        if cle in place:
+            w, m = out[place[cle]]
+            out[place[cle]] = (v if rang(v) > rang(w) else w, m + n)
+        else:
+            place[cle] = len(out)
+            out.append((v, n))
+    return out
 
 
 class Note:
@@ -516,8 +541,9 @@ class Note:
         C, S = self.C, self.S
         rows = []
         # les lignes d'hypothèse (P-4, P-8, P-16, notes de chape…) vont au bloc HYPOTHÈSES de la colonne 1
-        for v, n in _grouper([v for v in C.res.get("verifications", [])
-                              if v["famille"] != "hypothese" and not (v["famille"] in ("flexion", "tranchant") and C.plancher.type == "hourdis")]):
+        lignes = _grouper([v for v in C.res.get("verifications", [])
+                           if v["famille"] != "hypothese" and not (v["famille"] in ("flexion", "tranchant") and C.plancher.type == "hourdis")])
+        for v, n in _reunir(lignes, REUNIES.get(self.k, ())):
             fam = {"flexion": "flexion", "tranchant": "tranchant", "local": "local", "plateau": "plateau", "filiere": "filière",
                    "joint": "joint", "fissuration": "fissuration", "zone_fissuree": "zone fissurée"}.get(v["famille"], v["famille"])
             if n > 1:
