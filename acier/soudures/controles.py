@@ -270,9 +270,9 @@ def une_seule_face(config: str, params: Dict, cordons: List[Dict], points: List[
                  if any(c["chaine"].startswith(mot) for c in chaines) and _une_face(config, params, cordons, profil, s)]
         if cotes:
             return _excentree("semelles", "semelles soudées d'une seule face, une semelle tendue", "au milieu de t_f, à côté du cordon")
-    # un secteur du pourtour d'un tube a la sienne : l'``id`` de ses cordons le dit, dans la tuile « cercle et arcs » comme « personnalisée »
-    tube = any(str(el.get("id") or "").startswith(("pourtour", "arc ", "face ", "coin ")) for el in params.get("elements") or [])
-    if config in ("C2", "C3", "C4", "C8") and _seule_ligne(cordons) and not tube:
+    # (un secteur du pourtour d'un tube a la sienne : l'``id`` de ses cordons le nomme, dans la tuile « cercle et arcs » comme « personnalisée »)
+    if config in ("C2", "C3", "C4", "C8") and _seule_ligne(cordons) \
+            and not any(str(el.get("id") or "").startswith(("pourtour", "arc ", "face ", "coin ")) for el in params.get("elements") or []):
         return _excentree("cordon", "cordon d'angle seul, tendu hors du plan de joint", "à côté du cordon")
     return []
 
