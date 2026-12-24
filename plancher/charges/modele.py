@@ -511,6 +511,15 @@ class Filiere:
         (s0, s1), d = self.axe(), self.b_semelle / 2
         return (self.x - d, self.x + d, s0, s1) if self.orientation == EN_TRAVERS else (s0, s1, self.y - d, self.y + d)
 
+    def autour(self, e: Empreinte):
+        """Ce que le profilé offre à la charge ``e``, SYMÉTRIQUE autour de l'axe de celle-ci : (demi-longueur de la semelle le long de
+        lui, demi-largeur de sa face), m — la règle d'un plateau décalé : la résultante d'une pression uniforme passe sous la charge.
+        Une charge au bout ou au bord du profilé n'emploie que ce qui reste autour d'elle (effet local d'une filière dans le sens
+        porteur, écrasement d'un bois : la même règle, 24/12/2026)."""
+        s, l, t, axe = (e.y, e.b, e.x, self.x) if self.orientation == EN_TRAVERS else (e.x, e.a, e.y, self.y)
+        s0, s1 = self.axe()
+        return min(l / 2, s - s0, s1 - s), self.b_semelle / 2 - abs(t - axe)
+
 
 def emprise_appui(e: Empreinte, rep=None):
     """Le rectangle du plancher qu'occupe un appui, (x0, x1, y0, y1) en m : son plateau, décalage compris, sinon sa semelle."""

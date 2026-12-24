@@ -187,8 +187,8 @@ def balaye(e):
 
 
 def zones_ecrites(phrase):
-    """Les intervalles que la phrase ANNONCE : « de a à b m », « à a m »."""
-    x = lambda s: float(s.replace(",", "."))  # noqa: E731
+    """Les intervalles que la phrase ANNONCE admissibles : « de a à b m », « à a m » (avant « ; à vérifier : », qui nomme les autres)."""
+    x, phrase = lambda s: float(s.replace(",", ".")), phrase.partition(" ; à vérifier : ")[0]  # noqa: E731
     return [(x(a), x(b)) for a, b in re.findall(r"de (\d+,\d+) à (\d+,\d+) m", phrase)] + [
         (x(a), x(a)) for a in re.findall(r"(?:: |, |et )à (\d+,\d+) m", phrase)]
 

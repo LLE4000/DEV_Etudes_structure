@@ -232,8 +232,7 @@ def _appliquer_filiere(fil: Filiere, portees: List[Empreinte], plancher, p: Para
     methode = ("filière dans le sens porteur : elle ne répartit pas la flexion du plancher, la charge garde son abscisse ; elle n'étale que "
                "l'effet local, sur a + 2c (c : la console que porte le profilé, p·c²/2 ≤ W_el·fy/γM0, p = γQ·P/(a + 2c))")
     for e in portees:
-        # la partie de la semelle que la filière porte, symétrique autour de l'axe de la charge (la règle d'un plateau décalé, F2)
-        demi_a, demi_b = min(e.a / 2, e.x - s0, s1 - e.x), fil.b_semelle / 2 - abs(e.y - fil.y)
+        demi_a, demi_b = fil.autour(e)              # (ce que la filière porte de la semelle, symétrique autour de l'axe de la charge)
         if min(demi_a, demi_b) <= 1e-6:
             raise Refus(f"Charge « {e.ref} » hors de la filière « {fil.nom} » : son axe (x = {EC.saisie(e.x, 2)}, y = {EC.saisie(e.y, 2)} m) "
                         "n'est pas sur le profilé.")
@@ -960,7 +959,8 @@ def balayer(plancher, charges: Sequence, repartiteurs, ref_engin: str, params: P
     « attention », sans ligne ``a_verifier`` — jamais sur son seul taux : « répartiteur exigé » n'en
     a pas, et une position déclarée non conforme était dite admissible (24/12/2026).
     ``zones`` : les morceaux d'un seul tenant [x0, x1] des positions admissibles, d'un pas à
-    l'autre ; ``repartiteur_exige`` : à toute position, une charge locale exige un répartiteur."""
+    l'autre ; ``zones_a_verifier`` : ceux des positions qui le seraient sans une ligne ``a_verifier`` ;
+    ``repartiteur_exige`` : à toute position, une charge locale exige un répartiteur."""
     p = params
     repartiteurs = dict(repartiteurs or {})
     engin = next(c for c in charges if isinstance(c, Engin) and c.ref == ref_engin)
@@ -994,20 +994,27 @@ def balayer(plancher, charges: Sequence, repartiteurs, ref_engin: str, params: P
         reps_x = {ref: copies.get(id(r_), r_) for ref, r_ in repartiteurs.items()}
         r = verifier(plancher, c2, reps_x, p)
         t = r["taux_max"] if r["statut"] != REFUS else None
-        points.append({"x": round(x, 4), "taux": t, "statut": r["statut"],
-                       "admissible": r["statut"] in (OK, ATTENTION) and not r["a_verifier"]})
+        tient = r["statut"] in (OK, ATTENTION)
+        points.append({"x": round(x, 4), "taux": t, "statut": r["statut"], "admissible": tient and not r["a_verifier"],
+                       "a_verifier": tient and bool(r["a_verifier"])})
         exige = exige and any(v["statut"] == NOK and v["taux"] is None for v in r["verifications"])
         if t is not None and (pire is None or t > pire["taux"]):
             pire = {"x": round(x, 4), "taux": t, "gouverne": r["gouverne"]}
-    zones, dedans = [], False
-    for pt in points:
-        if pt["admissible"] and dedans:
-            zones[-1][1] = pt["x"]
-        elif pt["admissible"]:
-            zones.append([pt["x"], pt["x"]])
-        dedans = pt["admissible"]
-    return {"points": points, "pire": pire, "x_admissibles": [pt["x"] for pt in points if pt["admissible"]], "zones": zones,
+    return {"points": points, "pire": pire, "x_admissibles": [pt["x"] for pt in points if pt["admissible"]],
+            "zones": _zones(points, "admissible"), "zones_a_verifier": _zones(points, "a_verifier"),
             "repartiteur_exige": bool(points) and exige, "x_min": lo, "x_max": hi}
+
+
+def _zones(points: List[Dict], cle: str) -> List[List[float]]:
+    """Les morceaux d'un seul tenant [x0, x1] des positions balayées qui portent ``cle`` (« admissible », « a_verifier »), d'un pas à l'autre."""
+    zones, avant = [], False
+    for pt in points:
+        if pt[cle] and avant:
+            zones[-1][1] = pt["x"]
+        elif pt[cle]:
+            zones.append([pt["x"], pt["x"]])
+        avant = pt[cle]
+    return zones
 
 
 def _translatee(fil: Filiere, dx: float) -> Filiere:

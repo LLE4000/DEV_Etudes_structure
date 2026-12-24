@@ -383,7 +383,7 @@ C_ADMISSIBLE, C_A_VERIFIER, C_NON_ADMISSIBLE = "#86efac", "#fcd34d", "#fca5a5"
 def _couleur_position(p: Dict) -> str:
     """La couleur d'une position balayée, lue sur ce que le moteur en dit (``verification.balayer``), jamais sur son seul taux :
     « répartiteur exigé » n'a pas de taux au-delà de 100 % (24/12/2026). Ocre : conforme au calcul, une ligne à vérifier."""
-    return C_ADMISSIBLE if p["admissible"] else C_NON_ADMISSIBLE if p["statut"] in ("nok", "refus") else C_A_VERIFIER
+    return C_ADMISSIBLE if p["admissible"] else C_A_VERIFIER if p["a_verifier"] else C_NON_ADMISSIBLE
 
 
 def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float, seuil: float = 1.0) -> str:
@@ -412,7 +412,7 @@ def balayage(points: List[Dict], pire: Optional[Dict], x_actuel: float, L: float
     a(f'<line x1="{x0}" y1="{y1}" x2="{x1}" y2="{y1}" stroke="#374151" stroke-width="1"/>')
     for xm in range(0, int(L) + 1):
         a(f'<text x="{X(xm):.1f}" y="{y1 + 16}" font-size="10" fill="{GRIS}" text-anchor="middle">{xm}</text>')
-    ocre = ", ocre : à vérifier" if any(_couleur_position(p) == C_A_VERIFIER for p in points) else ""
+    ocre = ", ocre : à vérifier" if any(p["a_verifier"] for p in points) else ""
     a(f'<text x="{x0}" y="{y0 - 12}" font-size="11" fill="#374151">Taux du système selon la position x de l\'engin (m) — vert : admissible, '
       f'rouge : non admissible{ocre}</text>')
     if pire:

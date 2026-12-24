@@ -33,7 +33,7 @@ Ce que l'écran Streamlit faisait LUI-MÊME (dans sa vue) a été **extrait mot 
 | barres de la carte Résultat, lignes non vérifiées | `_carte_resultat` | `barres`, `non_verifies` |
 | résumé de l'étape Plancher | `_resume_plancher` | `resume_plancher` |
 | total de l'étape Charges, tableau « Appuis de E1 » | `_etape_charges` | `total_charges`, `appuis_engin` (l'élément porteur : `element_porteur`, depuis le 24/12/2026) |
-| balayage et sa phrase | `_balayage` | `balayage`, `legende_balayage` (depuis le 24/12/2026 : chaque zone admissible, ou pourquoi il n'y en a pas) |
+| balayage et sa phrase | `_balayage` | `balayage`, `legende_balayage` (depuis le 24/12/2026 : chaque zone admissible, ou pourquoi il n'y en a pas, et les positions à vérifier) |
 | champ « Parts annexe C » | `_parts_annexe_c` | `lire_parts_annexe_c`, `texte_parts_annexe_c`, `morceaux_ignores` |
 | « Nouvelle fiche d'engin » | `_dialogue_bibliotheque` | `fiche_engin` (+ défauts `APPUIS_FICHE_DEFAUT`, `FICHE_ENGIN_DEFAUT`) |
 | « Nouvel élément de répartition » | `_nouvel_element` | `fiche_repartiteur` (+ `fy_materiau` : f_y de la nuance à l'épaisseur de l'élément, table unique `acier/materiaux.py` — l'écran d'origine écrivait `FY_MATERIAU` {S235 : 235, S355 : 355}, écart nommé ; `RECTANGLE`) ; E suit le matériau choisi (`bibliotheque.module_E`, 24/12/2026 — l'écran d'origine garde les 210 000 MPa proposés, écart nommé) |
@@ -63,7 +63,7 @@ d'écran qui enregistre ce qu'il afficherait, et un espion sur `verification.ver
    d'engin : la fiche que l'écran ajoute est celle d'`operations.py`.
 4. **Défauts** de l'écran (§ 6) : reproduits par le moteur, refusés ou rendus lisibles par le site.
 5. **Écarts nommés** (24/12/2026, `CHARGES_PLANCHER.md` § 14) : trois textes et choix que l'écran d'origine garde et que le site
-   corrige — la phrase du balayage (elle dit chaque zone), l'élément d'un appui posé sur le bord y = B, la proposition d'une filière
+   corrige — la phrase du balayage (elle dit chaque zone, et les positions à vérifier), l'élément d'un appui posé sur le bord y = B, la proposition d'une filière
    sous des appuis en file ou à côté d'une filière déjà posée. Chacun a son contrôle, les valeurs du moteur restent comparées au bit près.
 6. **Mutations** : dix copies altérées d'`operations.py` (seuil, arrondi, ordre des candidats, table des nuances, barres,
    total, résumé, lecture des parts, bande d'un appui, condition de proposition) font rougir la parité.

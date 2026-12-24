@@ -445,9 +445,12 @@ def phrase_d_avant(b) -> str:
 
 
 def phrase_paritaire(b, legendes) -> bool:
-    """L'écran écrit sa phrase (min et max) ; celle du site est la même, sauf dans les deux cas de l'écart nommé."""
+    """L'écran écrit sa phrase (min et max) ; celle du site est la même, sauf dans les cas de l'écart nommé — et, avec des positions « à
+    vérifier » (réunion des deux parts du second audit, 24/12/2026), le site les nomme en plus : sans ce qu'il en dit, le même texte."""
     ecart = len(b["zones"]) > 1 or (not b["zones"] and b["repartiteur_exige"]) or any(x0 == x1 for x0, x1 in b["zones"])
-    return phrase_d_avant(b) in legendes and (a_l_ecran(OP.legende_balayage(b)) == phrase_d_avant(b)) != ecart
+    phrase, _, reserve = a_l_ecran(OP.legende_balayage(b)).partition(" ; à vérifier : ")
+    phrase += "." if reserve else ""
+    return phrase_d_avant(b) in legendes and (phrase == phrase_d_avant(b)) != ecart and bool(reserve) == bool(b["zones_a_verifier"])
 
 
 # ÉCART NOMMÉ (24/12/2026, constat 14) : le tableau « Appuis de E1 ». L'écran d'origine cherche l'élément d'un pied par y0 ≤ y < y1 :

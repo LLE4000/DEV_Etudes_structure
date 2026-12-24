@@ -5,10 +5,10 @@
   k_c,90·f_c,90,d. La longueur de contact le long du fil est augmentée de 30 mm de chaque côté, sans dépasser le débord libre, la
   longueur elle-même ni la moitié de l'espace jusqu'à la charge voisine. k_c,90 est celui d'une pièce posée sur un appui CONTINU
   (§6.1.5(3) : le plancher est sous toute la pièce, la charge n'est jamais entre deux appuis), à condition que deux charges voisines
-  soient à 2·h l'une de l'autre ; sinon 1 ;
+  soient à 2·h l'une de l'autre ; sinon 1. Sous une filière, le contact est symétrique autour de l'axe de la charge ;
 - le CISAILLEMENT d'une filière (§6.1.7) : τ_d = 1,5·V_d/(k_cr·b·h) ≤ f_v,d. V est lu à la distance h du bord de la semelle
   (§6.1.7(3) : ce qui agit plus près que h du bord d'un appui ne compte pas), la réaction de chaque élément étalée sur la largeur où
-  la filière le croise — la même qu'en donne la pression sous la filière.
+  la filière le croise — la même qu'en donne la pression sous la filière ; dans le sens porteur, sur a + 2c, ce que la filière étale.
 
 Les résistances : f_v,k et f_c,90,k de la classe du bois (``bois/poutre/donnees.py`` : EN 338), réduites comme la résistance f de
 la fiche l'est de f_m,k, au plus k_mod/γ_M = 0,90/1,30 d'une charge de court terme (f peut compter un effet de hauteur k_h que ces deux
@@ -29,6 +29,8 @@ from .modele import DANS_LE_SENS, Empreinte, Filiere, Plateau
 
 SANS_CLASSE = ("OSB", "Autre")            # les matériaux du menu dont le module ne connaît ni f_v ni f_c,90
 ECRASEMENT, CISAILLEMENT = "écrasement", "cisaillement"
+CONTACT_MIN = 1.0                         # mm : le contact d'une charge posée juste sur le bord du bois (il n'y tient jamais)
+DECALEE = "semelle décalée : ne compte que la partie du bois symétrique autour de l'axe de la charge"
 
 
 def resistances(materiau: str, f: float) -> Optional[Dict]:
@@ -69,14 +71,23 @@ def ecrasement_plateau(pl: Plateau, a: float, b: float, P: float, gamma_Q: float
 
 
 def _semelles(fil: Filiere, portees: Sequence[Empreinte]) -> List[Tuple[float, float, float, float, str]]:
-    """Les contacts des charges sur la filière, d'un bout à l'autre : (début, fin le long du fil, largeur) en mm, P en kN, repère."""
-    s0, s1 = fil.axe()
+    """Les contacts des charges sur la filière, d'un bout à l'autre : (début, fin le long du fil, largeur) en mm, P en kN, repère. Un contact est
+    SYMÉTRIQUE autour de l'axe de la charge (``Filiere.autour``, la règle d'un plateau décalé) : une semelle au bord ou au bout du bois n'appuie
+    que sur ce qui reste autour d'elle (24/12/2026 ; tout le recouvrement comptait, comme si la pression restait uniforme)."""
+    s0 = fil.axe()[0]
     out = []
     for e in portees:
-        s, l, t, w, axe = (e.x, e.a, e.y, e.b, fil.y) if fil.orientation == DANS_LE_SENS else (e.y, e.b, e.x, e.a, fil.x)
-        larg = min(t + w / 2, axe + fil.b_semelle / 2) - max(t - w / 2, axe - fil.b_semelle / 2)
-        out.append(((max(s - l / 2, s0) - s0) * 1e3, (min(s + l / 2, s1) - s0) * 1e3, larg * 1e3, e.P_dyn, e.ref))
+        s, w = (e.x, e.b) if fil.orientation == DANS_LE_SENS else (e.y, e.a)
+        demi_l, demi_t = (max(d * 1e3, CONTACT_MIN / 2) for d in fil.autour(e))
+        out.append(((s - s0) * 1e3 - demi_l, (s - s0) * 1e3 + demi_l, min(w * 1e3, 2 * demi_t), e.P_dyn, e.ref))
     return sorted(out)
+
+
+def _decalee(fil: Filiere, e: Empreinte) -> bool:
+    """La semelle de ``e`` a-t-elle moins de contact sur la filière qu'au milieu d'elle ?"""
+    l, w = (e.a, e.b) if fil.orientation == DANS_LE_SENS else (e.b, e.a)
+    demi_l, demi_t = fil.autour(e)
+    return demi_l < min(l, fil.longueur) / 2 - 1e-9 or demi_t < min(w, fil.b_semelle) / 2 - 1e-9
 
 
 def _part(t: float, c0: float, c1: float) -> float:
@@ -126,7 +137,10 @@ def filiere(fil: Filiere, portees: Sequence[Empreinte], morceaux: Sequence[Dict]
     x, a = ("x", "a") if fil.orientation == DANS_LE_SENS else ("y", "b")
     V, ref = tranchant_reduit([((m[x] - m[a] / 2 - s0) * 1e3, (m[x] + m[a] / 2 - s0) * 1e3, m["P"]) for m in morceaux], semelles, h)
     tau = BD.COEF_TAU_RECTANGLE * gamma_Q * V * 1e3 / (BD.K_CR * b * h)
-    return [max(lignes, key=lambda li: li["E"] / li["R"]),
+    pire = max(lignes, key=lambda li: li["E"] / li["R"])
+    if any(e.ref == pire["sous"] and _decalee(fil, e) for e in portees):
+        pire.update(decalee=True, methode=f"{pire['methode']} ; {DECALEE}")
+    return [pire,
             dict(E=tau, R=bois["fv_d"], critere=CISAILLEMENT, bois=bois, V=V, b=b, h=h, sous=ref, k_cr=BD.K_CR,
                  methode=f"cisaillement du bois (EN 1995-1-1 §6.1.7) : {nb(BD.COEF_TAU_RECTANGLE)}·γQ·V/(k_cr·b·h) ≤ f_v,d, k_cr = {nb(BD.K_CR)}, "
                          f"V à la distance h du bord de la semelle, réactions étalées sur chaque élément, γQ = {nb(gamma_Q)} sur les charges")]

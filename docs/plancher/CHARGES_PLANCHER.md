@@ -783,6 +783,9 @@ un répartiteur qui manque, la phrase le dit et le conseil n'envoie plus au bala
 « de 0,85 à 6,35 m (56 positions sur 56) » → « Aucune position admissible : répartiteur exigé. » Étançon de 25 kN, SP 200-4X : « de 0,00 à
 7,20 m (22 sur 73) », 146 % au milieu → « de 0,00 à 1,00 m et de 6,20 à 7,20 m ». Nacelle sur tôles, SP 200-6X : « de 0,85 à 6,35 m » → « de
 0,85 à 1,15 m et de 6,05 à 6,35 m ». La dernière position (un pied sur l'appui B) n'est plus perdue par l'arrondi de la machine.
+Les positions conformes sauf une ligne « à vérifier » (la zone fissurée et la torsion du § 13, une plaque sans pression) sont nommées
+à la suite (`zones_a_verifier`) : l'exemple « hourdis », lui-même « À vérifier · 96 % », disait seulement « Aucune position admissible » →
+« … ; à vérifier : de 3,45 à 3,75 m ».
 
 **BOIS-14 · Le bloc « Appuis de E1 ».** Un appui se rattache à l'élément qui le porte par la règle du moteur
 (`operations.element_porteur`) ; au bord y = B, il n'en avait aucun. Le bloc a l'état de la pire vérification de ses appuis — les
@@ -800,6 +803,10 @@ l'est de f_m,k, au plus 0,90/1,30. OSB et « Autre » : une filière rectangulai
 donné un profilé du catalogue. Un profilé d'acier ne change pas.
 C24 100 × 300, L 2,4 m, 80 kN, semelle 150 : « Conforme · 63 % » → écrasement 264 %, cisaillement 89 %. Plateau C24 600 × 600 × 75, 60 kN :
 « Conforme · 30 % » → 132 %.
+Une semelle posée au bord ou au bout du bois n'appuie que sur la partie symétrique autour de l'axe de la charge : la résultante passe
+sous elle. C'est la règle d'un plateau décalé (F2) et d'une filière dans le sens porteur (BOIS-02), écrite une seule fois
+(`modele.Filiere.autour`). C24 100 × 200, 20 kN, semelle 150 : à 30 mm de l'axe du bois, 40 mm de contact au lieu de 100, 66 → 165 % ; à
+40 mm du bout, 96 → 126 %.
 
 **BOIS-09 · Une plaque « déclarée rigide » se prend avec la pression que son fournisseur publie (étude § 5.1).** Sans elle, la plaque
 livrée comptait entière sans un mot. Elle est maintenant « À vérifier », la plaque nommée, et n'est pas un répartiteur efficace d'un
@@ -846,3 +853,12 @@ conforme, répartiteur exigé » (P-5) ; comme rien ne se pose sous une file, le
 saisir p_adm de la membrure. Un cas sans engin ni étançon ne se voit plus proposer « une filière sous les appuis en défaut », ni par le conseil
 ni par le bouton. **À trancher par le bureau** :
 saisir l'entraxe et la semelle des étais d'une file (chaque étai deviendrait un appui qui accepte un plateau).
+
+**Le § 13 et le § 14 ensemble.** Les deux séries de corrections ont été réunies le 24/12/2026 ; les contrôles « RÉUNION » de
+`tests/test_audit2_plancher_moteur.py` tiennent ce que l'une change à l'autre : le contact d'une semelle décalée sur un bois (BOIS-06, avec
+la règle de BOIS-02), les positions à vérifier du balayage (BOIS-04, avec BOIS-03 et BOIS-08), la fenêtre d'une filière en bois dans le sens
+porteur (elle n'est pas une poutre sur des ressorts), et une fiche à E = 0 dans un fichier, vide comme à la saisie (BOIS-07 et BOIS-19).
+Les états du § 14 sont refaits sans le poids des répartiteurs ; avec lui (BOIS-22) et la zone fissurée (BOIS-03) : étançon de 25 kN, 146 →
+148 % au milieu, les mêmes positions ; pieds en y = B, 94 → 95 %, « À vérifier » ; HEB 140 sous 53 kN, 99 → 100 %, « À vérifier » ; deux
+IPE 500 sous les essieux, 96 → 98 %, « À vérifier ». Dans l'exemple « hourdis », le joint H3 | H4 passe 8,6 kN en service au lieu de 14,0 (la
+charge d'une filière ne passe plus par les joints, BOIS-20) et 12,9 en calcul (BOIS-15).

@@ -176,6 +176,8 @@ def _relire_fiches(f) -> Dict:
             raise ValueError(f"{ou} : nom attendu")
         _parmi(d.get("type"), ("plateau", "filiere"), ou)
         _nombre(d.get("f"), f"{ou}, f", nul=True)
+        if d.get("E") == 0:                                # (0 : vide, comme à la saisie ; un E illisible se dit au calcul)
+            d["E"] = None
         if d["type"] == "plateau":
             for c in ("t", "A", "Bp"):
                 _nombre(d.get(c), f"{ou}, {c}")
@@ -2136,7 +2138,8 @@ def _groupe_bois(v: Dict, gQ: float) -> str:
                    f"{_d(RB.BD.COEF_TAU_RECTANGLE)} × {_d(gQ)} × {_r(v['V'])} × 10³/({_d(v['k_cr'])} × {_d(v['b'])} × {_d(v['h'])})", _r(v["E"], "N/mm²"))]
     sous = v.get("sous") or v["objet"].split(" sous ", 1)[-1]
     return _groupe(f"{v['critere'].capitalize()} sous {C.esc(sous)} · {C.esc(b['classe'])}, EN 1995-1-1 §{'6.1.5' if ecrase else '6.1.7'}",
-                   fx + [_eta("η", v["E"], v["R"], "N/mm²")])
+                   fx + [_eta("η", v["E"], v["R"], "N/mm²")],
+                   f'<div class="hint">b et l — {RB.DECALEE}.</div>' if v.get("decalee") else "")
 
 
 def _fen_plateau(cas: Dict, calc: Dict) -> str:
@@ -2230,7 +2233,8 @@ def _fen_filiere(cas: Dict, calc: Dict) -> str:
             _eta("η", v["E"], v["R"], "kN·m")], apres)
     sens = [v for v in vs if v.get("unite") == "mm"]
     detail += "".join(_groupe_sens_porteur(v, calc) for v in sens)
-    hyps = (["poutre d'Euler sur appuis élastiques · un ressort par élément"] if len(sens) < len(vs) else []) + [
+    travers = any(f["orientation"] == V.EN_TRAVERS for f in res["filieres"])        # (un bois dans le sens porteur a d'autres lignes que les siennes)
+    hyps = (["poutre d'Euler sur appuis élastiques · un ressort par élément"] if travers else []) + [
         f"ELU : γ<sub>Q</sub> = {_d(p.gamma_Q)} sur les charges de chantier", "poids propre de la filière négligé"]
     return _fenetre("filiere", "Filières", f"cas {C.esc(cas['nom'])} · réactions sur les éléments et flexion", hyps, lignes, detail)
 

@@ -158,16 +158,20 @@ def legende_balayage(b: Dict) -> str:
     """La phrase des positions admissibles, la SEULE : l'écran l'écrit sous le bandeau, la note sous le sien. Chaque zone d'un
     seul tenant (``verification.balayer`` : ``zones``) : « de 0,00 à 1,00 m et de 6,20 à 7,20 m ». ÉCART NOMMÉ avec l'écran
     d'origine (24/12/2026), qui écrit le minimum et le maximum de positions en plusieurs morceaux — le milieu de la portée,
-    où l'engin ne passe pas, y est dit admissible —, et qui ne dit pas quand un répartiteur est exigé partout ; une seule zone
-    garde ses octets. Tenu par tests/test_charges_plancher_parite.py."""
+    où l'engin ne passe pas, y est dit admissible —, et qui ne dit ni quand un répartiteur est exigé partout, ni les positions « à
+    vérifier » (une ligne non vérifiée empêche de conclure : elles ne sont pas admissibles, le bandeau les peint en ocre) ; une seule
+    zone, sans elles, garde ses octets. Tenu par tests/test_charges_plancher_parite.py."""
+    def ou(zones) -> str:
+        morceaux = [f"de {fmt(x0)} à {fmt(x1)} m" if x1 > x0 else f"à {fmt(x0)} m" for x0, x1 in zones]
+        return morceaux[0] if len(morceaux) == 1 else ", ".join(morceaux[:-1]) + " et " + morceaux[-1]
+    reserve = f" ; à vérifier : {ou(b['zones_a_verifier'])}" if b.get("zones_a_verifier") else ""
     if b["zones"]:
-        morceaux = [f"de {fmt(x0)} à {fmt(x1)} m" if x1 > x0 else f"à {fmt(x0)} m" for x0, x1 in b["zones"]]
-        ou = morceaux[0] if len(morceaux) == 1 else ", ".join(morceaux[:-1]) + " et " + morceaux[-1]
         n = len(b["x_admissibles"])
-        return f"Positions admissibles du centre de l'engin : {ou} par pas de 10 cm ({n} position{'s' if n > 1 else ''} sur {len(b['points'])})."
+        return (f"Positions admissibles du centre de l'engin : {ou(b['zones'])} par pas de 10 cm ({n} position{'s' if n > 1 else ''} sur "
+                f"{len(b['points'])}){reserve}.")
     if b["repartiteur_exige"]:
         return "Aucune position admissible : répartiteur exigé."
-    return "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels."
+    return f"Aucune position admissible le long de la portée avec les charges et répartiteurs actuels{reserve}."
 
 
 # ---------------------------------------------------------------- parts de l'annexe C

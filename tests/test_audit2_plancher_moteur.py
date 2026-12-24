@@ -24,6 +24,7 @@ from plancher.charges import etat as ET  # noqa: E402
 from plancher.charges import methode as ME  # noqa: E402
 from plancher.charges import modele as M  # noqa: E402
 from plancher.charges import note as NT  # noqa: E402
+from plancher.charges import operations as OP  # noqa: E402
 from plancher.charges import verification as V  # noqa: E402
 from plancher.charges.parametres import Parametres  # noqa: E402
 import api_web.plancher as W  # noqa: E402
@@ -498,7 +499,6 @@ essai("BOIS-03 · l'écran (verdict, liste, fenêtre de H4 refaite à la main), 
 def b03_proposition():
     """Une filière proposée, ou étoilée, ne laisse pas l'élément « à vérifier » quand une autre lève la réserve : SP 320-6, 110 kN en
     x = 1,5 m (non conforme) ; et sous 95 kN, aucun plateau n'a l'étoile (il laisse H4 porter toute la charge en zone fissurée)."""
-    from plancher.charges import operations as OP
     e = note(*hourdis("9", "SP 320-6"), *etancon("110", "1,5", "4,2", "300"), *TOLE)
     cas = W._cas(e)
     c = W._calculer(e, cas)
@@ -637,7 +637,6 @@ essai("BOIS-08 · âmes inconnues : « À vérifier », la torsion à demander a
 
 def b08_ecran():
     """La fenêtre de H4 se refait à la main, l'élément et l'étançon prennent le taux de la torsion ; la filière proposée la ramène sous 100 %."""
-    from plancher.charges import operations as OP
     e = note(*hourdis("7,2", "SP 200-6X"), *POSES, *etancon("40", "0,5", "3,9", "300"), *TOLE)
     s = W.resultat(e)
     r_, v, p2 = nu(s["resultat"]), nu(s["volets"]), pages(e)[1]
@@ -860,7 +859,6 @@ def b22_proposition():
     """La filière proposée est choisie AVEC son poids : appliquée, elle rend le taux annoncé, et elle tient. À la main, sous une charge à
     mi-portée : M = M(sans poids) + 1,35·G_el·L/4, G_el = masse × largeur couverte. État du constat : avant l'IPE 750 × 196 de 2,40 m
     (99,99 % annoncés, 105,3 % avec son poids), après un profilé qui tient."""
-    from plancher.charges import operations as OP
     vus, ecarts = {}, []
     for type_, L, P in (("SP 265-6X", 7.2, 60), ("SP 200-6X", 6.6, 34), ("SPN 200-6x", 8.1, 60), ("SP 265-8X", 7.4, 80), ("SP 320-6X", 9.0, 70)):
         e = note(*hourdis(str(L), type_), *etancon(str(P), str(L / 2), "4,2", "150"))
@@ -1332,6 +1330,163 @@ def c12_saisies():
 
 essai("CROI-12 · relation : chaque nombre saisi qui change le calcul d'une dalle, d'une prédalle ou d'un hourdis se lit dans la note — avec γs, k, "
       "αcc et les parts C.1, qui n'y étaient pas", c12_saisies)
+
+
+# ------------------------------------------------------------------ les effets croisés du § 13 et du § 14 de la doc
+print("\n=== RÉUNION · ce que les corrections du § 13 et du § 14 changent l'une à l'autre ===")
+
+
+def fil_bois(b, h, P, sem, x, y, lon="2,4", x_f="3", y_f="2,4", sens="y", E=None, *plus):
+    """Un étançon de P kN (semelle ``sem``) sur une filière C24 b × h (f = 16,6 N/mm²) de ``lon`` m centrée en (x_f, y_f), SP 400-7, L 6 m."""
+    return note(*hourdis("6", "SP 400-7"), *[(["note", "fiche_rep", k], v) for k, v in (("type", "filiere"), ("nom", "Poutre C24"), ("materiau", "Bois C24"),
+                ("f", "16,6"), ("A", str(b)), ("B", str(h)), ("masse", "8"), ("enregistrer", "1"))], *etancon(P, x, y, str(sem)),
+                (["appuis", 0, "repartiteur"], "filiere:nouvelle"), (["filieres", 0, "nom"], "Poutre C24"), (["filieres", 0, "longueur"], lon),
+                (["filieres", 0, "orientation"], sens), (["filieres", 0, "x"], x_f), (["filieres", 0, "y"], y_f), *plus)
+
+
+def ecrasement(e):
+    return next(v for v in calc(e)["verifications"] if v.get("critere") == "écrasement")
+
+
+def r_contact():
+    """C24 100 × 200, 20 kN, semelle 150 × 150 : F_d = 30 000 N, limite 1,25 × 2,5 × 16,6/24 = 2,1615 N/mm². Au milieu : 100 × (150 + 60) mm,
+    1,429 N/mm², 66 %. L'axe de la charge à 30 mm de celui du bois : la résultante passe sous la charge, donc 2 × (50 − 30) = 40 mm de large,
+    3,571 N/mm², 165 %, et non toujours 100 mm. À 40 mm du bout : 2 × 40 = 80 mm de long, l_ef = 80 + 30 d'un seul côté = 110, 2,727 N/mm², 126 %
+    (115 mm et 145 comptés avant : 96 %). Dans le sens porteur, la même charge décalée : 165 %, et la filière presse le plancher sur la même
+    largeur, 40 mm. Posée sur le bord même (0,05 m), elle n'y tient pas."""
+    R = 1.25 * 2.5 * 16.6 / 24
+    etats = {"au milieu": (("3", "2,4"), 100, 210, False), "décalée de 30 mm": (("3,03", "2,4"), 40, 210, True), "à 40 mm du bout": (("3", "1,24"), 100, 110, True)}
+    vus = {}
+    for nom, (xy, b, lef, dec) in etats.items():
+        v = ecrasement(fil_bois(100, 200, "20", 150, *xy))
+        vus[nom] = pres(v["E"], 30e3 / (b * lef)) and pres(v["R"], R) and bool(v.get("decalee")) == dec and ("semelle décalée" in v["methode"]) == dec
+    e = fil_bois(100, 200, "20", 150, "3", "4,23", y_f="4,2", sens="x")
+    v, r = ecrasement(e), calc(e)
+    vus["sens porteur"] = pres(v["taux"], 30e3 / (40 * 210) / R) and pres(r["patches"][0]["b"], 0.040) and pres(v["b"], 40.0)
+    fen = nu(W.resultat(fil_bois(100, 200, "20", 150, "3,03", "2,4"))["volets"])
+    vus["la fenêtre"] = ("ne compte que la partie du bois symétrique autour de l'axe de la charge" in fen and "× 10³/(40 × 210)" in fen
+                         and "semelle décalée" not in nu(W.resultat(fil_bois(100, 200, "20", 150, "3", "2,4"))["volets"]))
+    bord = calc(fil_bois(100, 200, "20", 150, "3,05", "2,4"))
+    vus["sur le bord"] = bord["statut"] == "nok" and 10 < bord["taux_max"] < 100
+    return all(vus.values()), vus
+
+
+essai("RÉUNION · filière C24, étançon de 20 kN décalé de 30 mm : avant 66 % d'écrasement comme au milieu → après 165 % ; à 40 mm du bout, 96 → 126 % ; dans les "
+      "deux sens, la règle d'un plateau décalé", r_contact)
+
+
+def r_contact_relation(n=90):
+    """Sur ``n`` charges tirées sur une filière en bois, dans ses deux sens, bords et bouts compris : la largeur est 2·min(a/2 ; b/2 − |écart|), la
+    longueur 2·min(a/2 ; distance au bout le plus proche), allongée de 30 mm au plus de chaque côté où il reste du bois ; jamais plus que le
+    recouvrement de la semelle et du bois, égale à lui pour une charge centrée loin des bouts."""
+    import random
+    rnd, ko, vus = random.Random(24), [], [0, 0]
+    fr = lambda x: f"{x:.3f}".replace(".", ",")  # noqa: E731
+    for _ in range(n):
+        b, h, sem, L, P = rnd.choice([75, 100, 150, 200]), rnd.choice([200, 300]), rnd.choice([80, 150, 300]), rnd.choice([1.8, 2.4]), rnd.choice([2, 10, 40])
+        ec = 0.0 if rnd.random() < 0.3 else round(rnd.uniform(-b / 2 + 4, b / 2 - 4)) / 1e3
+        s = round(rnd.choice([rnd.uniform(0.01, 0.2), L - rnd.uniform(0.01, 0.2), rnd.uniform(0.2, L - 0.2)]), 3)
+        sens = rnd.choice("xy")
+        x, y = (3 + ec, 1.2 + s) if sens == "y" else (3 - L / 2 + s, 4.2 + ec)
+        v = ecrasement(fil_bois(b, h, str(P), sem, fr(x), fr(y), fr(L), "3", fr(1.2 + L / 2) if sens == "y" else "4,2", sens))
+        larg, l = 2 * min(sem / 2, b / 2 - abs(ec) * 1e3), 2 * min(sem / 2, s * 1e3, (L - s) * 1e3)
+        lef = l + sum(max(0.0, min(30.0, l, libre)) for libre in (s * 1e3 - l / 2, (L - s) * 1e3 - l / 2))
+        plein = min(sem / 2, b / 2 - ec * 1e3) + min(sem / 2, b / 2 + ec * 1e3)
+        centree = abs(ec) < 1e-9 and sem / 2e3 <= s <= L - sem / 2e3
+        vus[centree] += 1
+        if not (pres(v["b"], larg, 1e-6) and pres(v["l"], l, 1e-6) and pres(v["E"], 1.5e3 * P / (larg * lef), 1e-6) and larg <= plein + 1e-6 and (not centree or pres(larg, plein))):
+            ko.append((b, sem, L, sens, ec, s, v["b"], larg, v["l"], l))
+    return not ko and min(vus) >= 10, (vus, ko[:3])
+
+
+essai("RÉUNION · relation : 90 charges sur une filière en bois, bords et bouts compris — le contact est symétrique autour de l'axe de la charge", r_contact_relation)
+
+
+def r_fenetre():
+    """Dans le sens porteur, une filière n'est pas une poutre sur des ressorts : la fenêtre « Filières » ne le dit que pour une filière en travers — en
+    acier comme en bois, dont l'écrasement et le cisaillement sont écrits dans les deux sens."""
+    vus = {}
+    for nom, sens, y_f, bois in (("bois en travers", "y", "2,4", True), ("bois, sens porteur", "x", "2,4", True), ("acier en travers", "y", "2,4", False), ("acier, sens porteur", "x", "2,4", False)):
+        e = fil_bois(100, 200, "10", 150, "3", "2,4", y_f=y_f, sens=sens)
+        if not bois:
+            W._faire(e, (["filieres", 0, "nom"], "HEB 140"))
+        t = nu(W._fen_filiere(W._cas(e), W._calculer(e, W._cas(e))))
+        vus[nom] = ("un ressort par élément" in t) == (sens == "y") and ("Écrasement sous T1" in t) == bois and ("dans le sens porteur, L =" in t) == (sens == "x")
+    return all(vus.values()), vus
+
+
+essai("RÉUNION · fenêtre « Filières » : « poutre d'Euler sur appuis élastiques » en travers seulement, en acier comme en bois", r_fenetre)
+
+
+def r_module_nul():
+    """Un fichier dont une fiche a E = 0 : vide, comme à la saisie. Une filière en C24 prend les 11 000 MPa de sa classe, un plateau n'en a pas besoin ;
+    aucune des deux notes n'est « à corriger », et leur calcul est celui de la fiche sans E."""
+    vus = {}
+    f = fil_bois(100, 200, "10", 150, "3", "2,4")
+    p = note(*hourdis("6", "SP 400-7"), *[(["note", "fiche_rep", k], v) for k, v in (("nom", "Tôle à moi"), ("A", "400"), ("B", "400"), ("t", "30"), ("masse", "38"),
+             ("enregistrer", "1"))], *etancon("10", "3", "2,4"), (["appuis", 0, "repartiteur"], "plateau:Tôle à moi"))
+    for nom, e in (("filière", f), ("plateau", p)):
+        rendus = []
+        for E in (0, 0.0, None):
+            d = json.loads(json.dumps(e))
+            d["fiches"]["repartiteurs"][0]["E"] = E
+            d = W.normaliser(d)
+            rendus.append((d["fiches"]["repartiteurs"][0]["E"], W.hors_bornes(d, W._cas(d)), calc(d).get("taux_max")))
+        vus[nom] = rendus[0] == rendus[1] == rendus[2] and rendus[0][:2] == (None, []) and pres(rendus[0][2], calc(e)["taux_max"], 1e-9)
+    return all(vus.values()), vus
+
+
+essai("RÉUNION · une fiche à E = 0 dans un fichier : vide, comme à la saisie (le E de son matériau), et non « à corriger »", r_module_nul)
+
+
+def r_balayage():
+    """La note d'exemple « hourdis » est « À vérifier · 96 % » (H2, H3 et H7 en zone fissurée) à la place de l'engin, x = 3,60 : aucune position n'est
+    admissible, et les quatre positions du milieu ne sont qu'à vérifier. La phrase le dit, à l'écran et dans la note ; le bandeau les peint en ocre."""
+    e = W.exemple("hourdis")
+    b = OP.balayage(e, W._cas(e), calc(e), "E1")["balayage"]
+    dit = "Aucune position admissible le long de la portée avec les charges et répartiteurs actuels ; à vérifier : de 3,45 à 3,75 m."
+    t = nu(next(v for v in W.resultat(e)["vues"] if v["cle"] == "balayage")["svg"])
+    return (b["zones"] == [] and b["zones_a_verifier"] == [[3.45, 3.75]] and dit in t and dit in pages(e)[1] and "ocre : à vérifier" in t
+            and ecran(e) == (96, "À vérifier")), (b["zones"], b["zones_a_verifier"], t[-300:])
+
+
+essai("RÉUNION · balayage de l'exemple : avant « Aucune position admissible » sous un cas « À vérifier · 96 % » → après les positions à vérifier nommées, à l'écran "
+      "et dans la note", r_balayage)
+
+
+def r_balayage_relation(n=14):
+    """Sur ``n`` engins tirés (hourdis clavetés ou posés, sur tôles) : une position est annoncée « à vérifier » si, et seulement si, le calcul direct de l'engin
+    posé là est conforme sauf une ligne à vérifier ; admissible, s'il l'est tout court ; ni l'un ni l'autre, s'il ne l'est pas."""
+    import random
+    rnd, ko, vus = random.Random(7), [], {"admissible": 0, "à vérifier": 0, "non": 0}
+    engins, x_de = list(ET.gabarits(W.nouvel_etat())), lambda s: float(s.replace(",", "."))  # noqa: E731
+
+    def zones(t):
+        return [(x_de(a), x_de(c or a)) for a, c in re.findall(r"(?:de |à )(\d+,\d+)(?: à (\d+,\d+))? m", t)]
+    for _ in range(n):
+        g = rnd.choice(engins)
+        e = note(*hourdis(f"{rnd.uniform(6, 9):.1f}".replace(".", ","), rnd.choice(["SP 265-6X", "SP 320-6", "SP 320-11", "SP 400-7", "SP 400-11"])),
+                 (["plancher", "hourdis", "etat"], rnd.choice(["poses", "clavetes"])), (["charges", "+engin"], g),
+                 *[(["charges", 0, "P", j], str(rnd.randint(25, 80))) for j in range(len(ET.gabarits(W.nouvel_etat())[g]["appuis"]))], *TOLE, (["appuis", 0, "idem"], "1"))
+        r = calc(e)
+        if r["statut"] == "refus":
+            continue
+        b = OP.balayage(e, W._cas(e), r, "E1")["balayage"]
+        bon, _, reserve = OP.legende_balayage(b).partition(" ; à vérifier : ")
+        c0, x0 = W._cas(e)["charges"][0], W._cas(e)["charges"][0]["x"]
+        for pt in b["points"][::3]:
+            c0["x"] = pt["x"]
+            d = calc(e)
+            attendu = "non" if d["statut"] not in ("ok", "attention") else "à vérifier" if d["a_verifier"] else "admissible"
+            dit = next((m for m, t in (("admissible", bon if b["zones"] else ""), ("à vérifier", reserve)) if any(a - 0.006 <= pt["x"] <= c + 0.006 for a, c in zones(t))), "non")
+            vus[attendu] += 1
+            if dit != attendu:
+                ko.append((g[:20], pt["x"], dit, attendu, OP.legende_balayage(b)))
+        c0["x"] = x0
+    return not ko and min(vus.values()) >= 15, (vus, ko[:3])
+
+
+essai("RÉUNION · relation : 14 engins — chaque position annoncée admissible, à vérifier, ou tue, comme le calcul direct de l'engin posé là", r_balayage_relation)
 
 
 print(f"\nRÉSULTAT : {len(OK)} OK, {len(KO)} échec(s)")
