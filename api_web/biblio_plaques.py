@@ -109,9 +109,9 @@ def lire(params: Optional[Dict]) -> Tuple[B.Lecture, Dict]:
 
 
 def _barre(o: Dict) -> str:
-    plaque = (B._champ("a", "a (selon x)", B._num("a", o["a"], "m")) + B._champ("b", "b (selon y)", B._num("b", o["b"], "m"))
+    plaque = (B._champ("a", "a (selon x)", B._num("a", o["a"], "m", nd=2)) + B._champ("b", "b (selon y)", B._num("b", o["b"], "m", nd=2))
               + B._champ("t", "Épaisseur t", B._num("t", o["t"], "mm")))
-    charge = B._champ("q", "Charge q", B._num("q", o["q"], "kN/m²"), "Charge uniforme sur toute la plaque, positive vers le bas.")
+    charge = B._champ("q", "Charge q", B._num("q", o["q"], "kN/m²", nd=2), "Charge uniforme sur toute la plaque, positive vers le bas.")
     mat = B._champ("mat", "Matériau", B._segments("mat", o["mat"], MATERIAUX),
                    "Le matériau donne E et le coefficient de Poisson ν : D = E·t³/(12·(1 − ν²)).")
     if o["mat"] == "beton":
@@ -286,7 +286,7 @@ def _feuille(res: Dict, o: Dict) -> List:
     Mg = max([("M_x,max", res["Mx_max"]["valeur"], res["Mx_max"]["beta"]), ("M_y,max", res["My_max"]["valeur"], res["My_max"]["beta"])]
              + [(f"M_{e['composante'][1]} (bord {NOM_COTE[e['cote']]})", e["valeur"], e["beta"]) for e in res["encastrements"]]
              + [(f"M_{e['composante'][1]} (bord libre {NOM_COTE[e['cote']]})", e["M"], e["beta"]) for e in res["libres"]], key=lambda x: abs(x[1]))
-    D_ecrit = C.nb(D, C.dec_resultat(D, 4))                # (la même écriture sur sa ligne et dans la flèche : « 19,23 kN·m »)
+    D_ecrit = C.saisie(D, 0, C.dec_resultat(D, 4))                # (la même écriture sur sa ligne et dans la flèche : « 19,23 kN·m »)
     donnees = [A.ligne("D", "rigidité de flexion de la plaque", "E·t³/(12·(1 − ν²))", f"{n(res['E'], 0)} × {n(t)}³ / (12 × (1 − {n(res['nu'])}²)) / 1000000",
                        D_ecrit, "kN·m", "Kirchhoff", False, "D"),
                A.ligne("L", "petit côté", "min(a ; b)", f"min({n(res['a'])} ; {n(res['b'])})", r(L), "m", "", False, "L")]
@@ -319,10 +319,10 @@ def _feuille(res: Dict, o: Dict) -> List:
 
 def _hypotheses(o: Dict, res: Optional[Dict]) -> List[str]:
     bd = o["bords"]
-    h = [f"Plaque {r(o['a'])} × {r(o['b'])} m, épaisseur {r(o['t'], 1)} mm, charge uniforme q = {r(o['q'])} kN/m².",
+    h = [f"Plaque {C.saisie(o['a'], 2)} × {C.saisie(o['b'], 2)} m, épaisseur {C.saisie(o['t'], 1)} mm, charge uniforme q = {C.saisie(o['q'], 2)} kN/m².",
          "Bords : " + ", ".join(f"{NOM_COTE[c]} {NOM_BORD[bd[c]]}" for c in ("x0", "xa", "y0", "yb")) + "."]
     nom = {"acier": "Acier", "beton": f"Béton {o.get('classe', '')}", "alu": "Aluminium", "autre": "Matériau saisi"}[o["mat"]]
-    h.append(f"{nom} : E = {r(o['E'], 0)} MPa, ν = {C.nb(o['nu'])} ({m(o['ref'])}).")
+    h.append(f"{nom} : E = {C.saisie(o['E'])} MPa, ν = {C.saisie(o['nu'])} ({m(o['ref'])}).")
     h.append("Plaque mince élastique isotrope (Kirchhoff-Love), petites flèches, coins maintenus.")
     if res:
         h.append(f"Méthode : {METHODES[res['methode']][0]} ({METHODES[res['methode']][1]}).")
@@ -350,7 +350,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
         tableau = f'<div class="rdm rdm-plaques">{A.refus("Données hors du domaine", C.esc(str(ex)) + ".")}<div class="rdm-d">{_bords_bloc(o)}</div></div>'
         return dict(base, tableau=tableau, bande="")
     hyp = _hypotheses(o, res)
-    entete = A.entete_impression(titre, f"{r(o['a'])} × {r(o['b'])} m", hyp)
+    entete = A.entete_impression(titre, f"{C.saisie(o['a'], 2)} × {C.saisie(o['b'], 2)} m", hyp)
     feuille = (A.bloc("Feuille de calcul", f'<ul class="rdm-hyp">{"".join(f"<li>{h}</li>" for h in hyp)}</ul>{A.feuille(_feuille(res, o))}', "rdm-feuille"))
     tableau = (f'<div class="rdm rdm-plaques">{entete}<div class="rdm-g"><figure class="rdm-dessin">{dessin(o, res)}</figure>'
                '<p class="rdm-aide">Carte et lignes de niveau de la flèche. Points : flèche maximale ; moment le plus fort de chaque bord encastré (kN·m/m).</p></div>'
@@ -365,7 +365,7 @@ def rendre(params: Optional[Dict], hote: str = "page") -> Dict:
         Mg = max([res["Mx_max"]["valeur"], res["My_max"]["valeur"]] + [e["valeur"] for e in res["encastrements"]] + [e["M"] for e in res["libres"]], key=abs)
         bande = A.bande(r(Mg), "kN·m/m", "M_max", "plus grand moment de flexion, en valeur absolue", f"σ = 6·M/t² = {r(res['sigma_max'], 1)} MPa", av)
     elif o["g"] == "sigma":
-        bande = A.bande(r(res["sigma_max"], 1), "MPa", "σ_max", "contrainte de flexion maximale", f"6·M/t² · M = {r(res['M_abs_max'])} kN·m/m, t = {r(o['t'], 1)} mm", av)
+        bande = A.bande(r(res["sigma_max"], 1), "MPa", "σ_max", "contrainte de flexion maximale", f"6·M/t² · M = {r(res['M_abs_max'])} kN·m/m, t = {C.saisie(o['t'], 1)} mm", av)
     else:
         rapport = f" · {FL.rapport_fleche(fleche_rapportee(res))}" if abs(wm["valeur"]) > 1e-12 else ""
         bande = A.bande(r(wm["valeur"] * 1000), "mm", "w_max", "flèche maximale", f"en x = {r(wm['x'])} m, y = {r(wm['y'])} m{rapport} · α = {r(wm['alpha'], 5)}", av)

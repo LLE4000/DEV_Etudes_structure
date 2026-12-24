@@ -2,8 +2,9 @@
 """GARDE DE CLASSE « une grandeur, une écriture par écran » (lot DH, étape 5, S3 points 6 et 7 bis — décisions du bureau du
 23/12/2026 ; reliquat 61 c), et ses quatre voisines.
 
-Elle rejoue CHAQUE pas de CHAQUE cas de référence des vingt modules et chaque rubrique des bibliothèques (une réponse = un écran :
-les données, les résultats, les vues, les dessins, les fenêtres), et rougit quand
+Elle rejoue CHAQUE pas de CHAQUE cas de référence des vingt modules, chaque rubrique des bibliothèques et vingt et un de leurs états
+(``ETATS_BIB`` : des saisies au-delà de mille, à virgule ou négatives, chaque élément au feu) — une réponse = un écran : les données,
+les résultats, les vues, les dessins, les fenêtres —, et rougit quand
 1. la même GRANDEUR — même symbole, même unité, même valeur — s'y lit de DEUX façons : « V_Ed 125 » et « 125,0 », « L = 7,2 m » et
    « 7,20 m », « N/mm² » et « MPa », « kNm » et « kN·m ». Une saisie s'écrit partout avec les décimales de SON champ, plus celles
    qu'on a tapées (``commun.num(…, nd=)``, ``commun.saisie(x, nd)``) ;
@@ -24,7 +25,7 @@ La lecture et les règles : tests/outils_gardes/regle_grandeur.py. Les exception
 sert ; ce qu'une autre part de l'étape corrige en même temps est nommé dans ``EN_ATTENTE`` — la fusion la VIDE.
 
     /usr/bin/python3.12 tests/test_ecritures_ecran.py            (quelques minutes : voir « Durée »)
-    /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   (une passe RESTREINTE à des modules)"""
+    /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   (une passe RESTREINTE à des modules ; « bibliotheques »)"""
 import collections
 import importlib
 import os
@@ -109,6 +110,36 @@ EN_ATTENTE = {
 }
 
 
+# (24/12/2026) LES BIBLIOTHÈQUES HORS DE LEUR ÉTAT PAR DÉFAUT : la garde n'y lisait que la page d'arrivée de chaque rubrique — un poteau au feu
+# écrivait « N_Ed,fi / N_Rd » sans indices, un effort de 1 250 kN « 1250 / 60,29 », la largeur « 1250 mm » à côté de « 1 250 mm ». Des
+# saisies au-delà de mille, à virgule, négatives, et chaque élément au feu : (bibliothèque, rubrique, paramètres de l'adresse)
+ETATS_BIB = [
+    ("beton", "sections", {"mode": "barres", "As_req": "2800"}),
+    ("beton", "sections", {"mode": "nappe", "As_req": "1250,5"}),
+    ("beton", "enrobages", {"element": "poutre", "b": "1250", "feu": "R120"}),
+    ("beton", "enrobages", {"element": "voile", "e": "1250", "feu": "R120"}),
+    ("beton", "enrobages", {"element": "dalle", "h": "1250", "feu": "R120"}),
+    ("beton", "enrobages", {"element": "poteau", "b": "1250", "h_grand": "1500", "feu": "R120", "methode": "formule", "l0_fi": "3"}),
+    ("beton", "enrobages", {"element": "poteau", "b": "350", "feu": "R90", "methode": "formule", "l0_fi": "3", "mu_fi": "0,55"}),
+    ("beton", "enrobages", {"element": "poteau", "b": "1250", "feu": "R120", "methode": "tableau", "mu_fi": "0,4"}),
+    ("beton", "enrobages", {"element": "poutre", "b": "-20,5", "phi": "-3"}),
+    ("beton", "ancrages", {"c_d": "-20,5", "taux": "-1", "p": "1250"}),
+    ("beton", "hourdis", {"M_Ed": "1250", "V_Ed": "1100,5"}),
+    ("beton", "hourdis", {"M_Ed": "125", "V_Ed": "-20,5", "vue": "gamme"}),
+    ("acier", "profils", {"f1": "Iy", "min1": "1000", "max1": "20000,5", "f2": "Wel_y", "min2": "1250"}),
+    ("acier", "boulons", {"boulon": "M36", "classe": "10.9", "Fv": "1250", "Ft": "1100,5"}),
+    ("acier", "boulons", {"mode": "precontraints", "mu": "0,3", "Fvg": "1250", "Ftg": "1100", "Fv": "1250", "Ft": "20"}),
+    ("acier", "barres", {"Fv": "1250", "Ft": "1100,5"}),
+    ("autres", "poutres", {"vue": "calculer", "modele": "appuis", "L1": "12,5", "n": 2, "t1": "q", "v1": "1250", "t2": "P", "v2": "-1100,5",
+                           "rig": "libre", "E": "35000", "I": "83560", "x": "3"}),
+    ("autres", "poutres", {"vue": "calculer", "modele": "appuis", "L1": "6,005", "t1": "C", "v1": "-1250", "a1": "2", "rig": "bois", "sec": "libre",
+                           "bw": "1200,5", "hw": "1250", "g": "f"}),
+    ("autres", "poutres", {"vue": "calculer", "modele": "continue", "nt": 2, "L1": "8", "L2": "2", "t1": "q", "v1": "1250", "g": "f"}),
+    ("autres", "poutres", {"vue": "calculer", "modele": "console", "L1": "250", "v1": "-7e6", "n": 1}),
+    ("autres", "plaques", {"vue": "calculer", "a": "12,5", "b": "8", "t": "1250", "q": "-1100", "mat": "autre", "E": "35000", "nu": "0,2"}),
+]
+
+
 def excuse(regle: int, module: str, texte: str, servies: set):
     for nom, r, modules, motif, _raison in EXCEPTIONS:
         if r == regle and (not modules or module in modules) and motif.search(texte):
@@ -169,20 +200,22 @@ def main(argv) -> int:
     modules = [m for m in sorted(M.CAS) if not choisis or m in choisis]
     fautes = collections.defaultdict(dict)                   # {règle: {(module, clé): (nombre, premier contexte)}}
     servies, attendues, ecrans, lectures = set(), set(), 0, 0
-    print(f"=== {len(modules)} modules, chaque pas de chaque cas de référence" + ("" if choisis else ", chaque rubrique des bibliothèques") + " ===")
-    ecrans_joues = [(m, cas["nom"], i, r) for m in modules for cas in M.CAS[m] for i, r in enumerate(RJ.rejouer(m, cas["pas"])[2] or [])] if choisis else None
+    avec_bib = not choisis or "bibliotheques" in choisis
+    print(f"=== {len(modules)} modules, chaque pas de chaque cas de référence"
+          + (f", chaque rubrique des bibliothèques et {len(ETATS_BIB)} de leurs états" if avec_bib else "") + " ===")
 
     def reponses():
-        if ecrans_joues is not None:
-            yield from ecrans_joues
-            return
         for m in modules:
             for cas in M.CAS[m]:
                 for i, r in enumerate(RJ.rejouer(m, cas["pas"])[2] or []):
                     yield m, cas["nom"], i, r
+        if not avec_bib:
+            return
         for bib, mm in RO.BIBLIOTHEQUES.items():
             for rub in importlib.import_module(mm).CLES:
                 yield f"bib:{bib}", rub, 0, RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub})
+        for bib, rub, prm in ETATS_BIB:
+            yield f"bib:{bib}", f"{rub} {prm}", 0, RJ.req(None, {"action": "consulter", "bibliotheque": bib, "rubrique": rub, "params": dict(prm)})
     for module, nom, i, rep in reponses():
         if not isinstance(rep, dict) or not rep.get("ok"):
             continue
@@ -317,6 +350,19 @@ def temoins() -> None:
     chk("témoin de mutation — « M = 3 × 6,321 = 18,964 kg/m » rendu à la fenêtre des armatures : la règle 3 le voit", any("18,964" in x[2] for x in f), f[:3])
     f = rendu("arguments", lambda s: s or "", 5, "soudures", reference("soudures", "C1 en ELS"))
     chk("témoin de mutation — « max(σ⊥, 0) » rendu à la fenêtre des soudures : la règle 5 le voit", bool(f), f[:3])
+
+    # les bibliothèques : leur écrivain de champ d'avant (sans milliers, deux décimales), leurs avertissements sans indices
+    def biblio(rub, **prm):
+        return lambda: [RJ.req(None, {"action": "consulter", "bibliotheque": "beton", "rubrique": rub, "params": prm})]
+    chk("le champ d'une bibliothèque montre la valeur gardée, comme celui d'un module : « 1 250 », « 6,005 » (avant : « 1250 », « 6,01 ») ; « 6,00 » pour 6 (nd = 2)",
+        [C.valeur_champ(x, nd=nd) for x, nd in ((1250.0, 0), (6.005, 0), (6, 2), (-1100.5, 0), (None, 0))] == ["1\u202f250", "6,005", "6,00", "-1\u202f100,5", ""])
+    chk("un symbole déjà indexé dont l'indice commence par un chiffre reste entier : « M_0Ed,fi » (avant : « M_0E_d,fi »)",
+        C.phrase("e = M_0Ed,fi / N_0Ed,fi ≤ e_max") == "e = M<sub>0Ed,fi</sub> / N<sub>0Ed,fi</sub> ≤ e<sub>max</sub>", C.phrase("e = M_0Ed,fi / N_0Ed,fi ≤ e_max"))
+    f = rendu("valeur_champ", lambda v, dec=3, entier=False, nd=0: "" if v is None else C.nb(v, 2), 4, "bib:beton",
+              biblio("enrobages", element="poutre", b="1250", feu="R120"))
+    chk("témoin de mutation — « 1250 mm » rendu au champ d'une bibliothèque : la règle 4 le voit", any("1250" in x[2] for x in f), f[:3])
+    f = rendu("phrase", C.esc, 2, "bib:beton", biblio("enrobages", element="voile", feu="R120"))
+    chk("témoin de mutation — « N_Ed,fi / N_Rd » rendu sans indices aux avertissements du feu : la règle 2 le voit", any("N_Ed,fi" in x[2] for x in f), f[:3])
 
 
 if __name__ == "__main__":

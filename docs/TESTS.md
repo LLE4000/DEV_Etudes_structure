@@ -406,10 +406,12 @@ sans les taux ; 35 textes de dessin qui se touchent ou se cachent (25 documents)
 
 La garde des nombres (`tests/test_point_decimal.py`) lit un nombre à la fois ; celle-ci lit un ÉCRAN : tout ce que l'œil y
 lit — données, résultats, vues, dessins, tableaux, fenêtres de calcul, champs compris — à chaque pas des cas de référence des
-vingt modules et dans chaque rubrique des bibliothèques. Cinq règles (`tests/outils_gardes/regle_grandeur.py`) :
+vingt modules, dans chaque rubrique des bibliothèques et dans vingt et un de leurs états (`ETATS_BIB` : des saisies au-delà de mille, à virgule ou
+négatives, chaque élément au feu — la page d'arrivée seule cachait « N_Ed,fi / N_Rd » sans indices et « 1250 / 60,29 » ; 24/12/2026). Cinq
+règles (`tests/outils_gardes/regle_grandeur.py`) :
 
     /usr/bin/python3.12 tests/test_ecritures_ecran.py            # une dizaine de minutes
-    /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   # une passe restreinte à des modules
+    /usr/bin/python3.12 tests/test_ecritures_ecran.py bois sol   # une passe restreinte à des modules (« bibliotheques »)
 
 1. la même GRANDEUR — même symbole, même unité, même valeur — ne s'écrit que d'UNE façon : « V_Ed 125 » dans le champ et
    « 125,0 » dans la bande, « L = 7,2 m » et « 7,20 m », « kNm » et « kN·m », « MPa » et « N/mm² » rougissent. La lecture
@@ -429,9 +431,10 @@ vingt modules et dans chaque rubrique des bibliothèques. Cinq règles (`tests/o
 
 Les exceptions sont NOMMÉES par nature (`EXCEPTIONS`), chacune sert ou rougit ; ce qu'une autre part de l'étape corrige en même
 temps est dans `EN_ATTENTE`, que la fusion VIDE. Une vue sans `<svg>` est un TABLEAU, pas un dessin : les règles la lisent
-(« déduit de qc et fs », sous un tableau du sol, leur échappait). Six témoins de mutation dans la suite même, un écran léger chacun (la bande
+(« déduit de qc et fs », sous un tableau du sol, leur échappait). Huit témoins de mutation dans la suite même, un écran léger chacun (la bande
 des assemblages à une décimale fixe, la charge du garde-corps sans ses décimales, les lignes de calcul de la dalle sans leurs milliers, la
-cornière sans ses indices, l'armature avec les décimales d'une saisie, les soudures avec la virgule d'un max()). La mesure avant et après :
+cornière sans ses indices, l'armature avec les décimales d'une saisie, les soudures avec la virgule d'un max(), le champ d'une bibliothèque sans
+ses milliers, ses avertissements du feu sans leurs indices). La mesure avant et après :
 `docs/site/mesures/2026-12-23_ecritures_ecran.md`.
 
 ## Les états anciens : `tests/test_etats_anciens.py` (étape 5, 23/12/2026)
@@ -450,7 +453,8 @@ après : le même calcul au bit.
 - La même garde PROVOQUE des refus : la Section quelconque (tube trop épais, rayons, secteur, perçage), les bornes du flambement,
   du catalogue, du sol, les positions de la dalle — ce qu'un utilisateur fait paraître en tapant. Elle y lit aussi la FAÇON DE
   PYTHON (`FACON_PYTHON`) : l'exposant (« 1,23457e+06 », que la virgule posée après coup cachait à la règle du point ; vu au bois)
-  et la valeur reçue telle que Python l'écrit (« 'abc' », « list »). Sans registre ; trois témoins rouges, quatre verts.
+  et la valeur reçue telle que Python l'écrit (« 'abc' », « list »). Sans registre ; trois témoins rouges, quatre verts. Depuis le
+  24/12/2026, elle tape aussi dans chaque champ de nombre des bibliothèques (« « As_req » ramené dans 0 à 1000000 »).
 - `tests/test_saisies_relues.py` : une cote SEULE dans son bloc n'a pas de mot qui la nomme ; elle ne se juge plus sur son rang, qui
   bouge avec le dessin, mais sur le COMPTE des écritures exactes (`nommer_les_seuls`) — « 10,00 » lu au rang de L_y = 10,005 est la
   cote de L_x tant que chaque cote de L_y est écrite « 10,005 ». Une seule manque, et la faute revient.

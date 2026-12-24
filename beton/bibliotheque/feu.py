@@ -52,6 +52,8 @@ Bibliothèque standard seule.
 """
 import math
 
+from beton import refus as RF
+
 NORME = "EN 1992-1-2:2004"
 SECTION = "section 5 (valeurs tabulées)"
 R_DUREES = ("R30", "R60", "R90", "R120", "R180", "R240")
@@ -277,8 +279,9 @@ def _dimension(x, nom: str, mini: float = 20.0, maxi: float = 5000.0):
 
 
 def _fr(x) -> str:
-    """Un nombre dans un message : sans zéro inutile, virgule décimale."""
-    return f"{x:.3f}".rstrip("0").rstrip(".").replace(".", ",")
+    """Un nombre dans un message : au millième, sans zéro inutile, la virgule, les milliers à l'espace fine, le signe « − » (l'écrivain des
+    moteurs béton : « entre 20 et 5 000 mm », avant « 5000 » ; lot DH, étape 5)."""
+    return RF.nombre(round(float(x), 3))
 
 
 def _parmi(x, permis, nom: str):

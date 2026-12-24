@@ -190,8 +190,15 @@ print("\n=== 4 · Les paramètres : des chaînes, des refus doux, l'échappement
 chk("les paramètres s'écrivent comme l'adresse les donne (chaînes) : même réponse qu'avec des nombres",
     B.consulter("ancrages", {"phi": "20", "taux": "0.8", "soude": "1"})["bande"] == B.consulter("ancrages", {"phi": 20, "taux": 0.8, "soude": True})["bande"])
 m = B.consulter("ancrages", {"phi": "abc", "taux": "9", "classe": PIEGE})
+# (lot DH, étape 5 : le message nomme le CHAMP — « Ø », « σ_sd / f_yd » —, plus la clé de l'adresse, « phi », « taux »)
 chk("un paramètre illisible reprend son défaut, un hors bornes est ramené, le message le dit",
-    m["params"]["phi"] == 16 and m["params"]["taux"] == 1.0 and m["params"]["classe"] == "C30/37" and "phi" in m["message"] and "taux" in m["message"])
+    m["params"]["phi"] == 16 and m["params"]["taux"] == 1.0 and m["params"]["classe"] == "C30/37" and "« Ø » ignoré : « abc »" in m["message"]
+    and "« σ_sd / f_yd » ramené dans 0 à 1" in m["message"] and "phi" not in m["message"] and "taux" not in m["message"], m["message"])
+_loin = B.consulter("sections", {"As_req": "2000000", "n": "4"})
+chk("une saisie au-delà de sa borne : le nom du champ et les milliers (« « A_s requis » ramené dans 0 à 1 000 000 » ; avant : « « As_req » … 1000000 »), et le champ "
+    "la montre groupée ; tapée ou relue avec ses espaces, la même valeur",
+    _loin["message"] == "« A_s requis » ramené dans 0 à 1\u202f000\u202f000" and 'data-param="As_req" inputmode="decimal" value="1\u202f000\u202f000"' in _loin["barre"]
+    and B.consulter("sections", {"As_req": "1\u202f250,5"})["params"]["As_req"] == B.consulter("sections", {"As_req": "1250,5"})["params"]["As_req"] == 1250.5, _loin["message"])
 chk("un texte piégé n'entre dans aucun fragment ni dans les paramètres relus (le message, du TEXTE que la page pose en textContent, le cite tronqué)",
     PIEGE not in fragments(m) and PIEGE not in json.dumps(m["params"]) and "« classe » ignoré" in m["message"])
 e = B.consulter("enrobages", {"feu": "R45", "b": "10", "duree": "75", "qualite": "oui"})

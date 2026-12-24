@@ -10699,9 +10699,9 @@ const principal = async () => {
       await cliquerVue(g, 'calculer');
       const q2 = await adresse(g);
       rr = await reac();
-      verif(`bibliothèque autres ${nomF} · saisie gardée : q = 12 kN/m saisi, puis la fiche (la même : ${titreRetour.slice(0, 30)}…), puis Calculer — la charge est toujours 12 kN/m, dans le champ et dans les réactions (R_A = 28,29 kN)`,
+      verif(`bibliothèque autres ${nomF} · saisie gardée : q = 12 kN/m saisi, puis la fiche (la même : ${titreRetour.slice(0, 30)}…), puis Calculer — la charge est toujours 12 kN/m, dans le champ (« 12,00 », les décimales de la feuille) et dans les réactions (R_A = 28,29 kN)`,
         q.vue === 'formulaire' && q.v1 === '12' && /5 appuis/.test(titreRetour) && q2.vue === 'calculer' && q2.v1 === '12'
-        && (await g.locator('#bib-tableau .rdm-charges input[data-param="v1"]').inputValue()) === '12' && rr.includes('28,29'), JSON.stringify({ q, q2, rr }));
+        && (await g.locator('#bib-tableau .rdm-charges input[data-param="v1"]').inputValue()) === '12,00' && rr.includes('28,29'), JSON.stringify({ q, q2, rr }));
       // une ANCIENNE adresse de calcul (sans « vue ») ouvre Calculer
       await g.goto(`${BASE}/bibliotheque-autres?rubrique=poutres&modele=continue&nt=2`);
       await attendreAutres(g);

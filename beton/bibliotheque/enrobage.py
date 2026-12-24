@@ -37,6 +37,7 @@ méthode tabulée », dit par un avertissement grave — jamais une valeur inven
 """
 import math
 
+from beton import refus as RF
 from beton.bibliotheque import feu as FEU
 
 SOURCE_DUR = "EN 1992-1-1:2004 §4.4.1 (tableaux 4.2, 4.3N, 4.4N) ; NBN EN 1992-1-1 ANB ; NBN B 15-001 (classes EI, EE, ES) via NIT 260 tableaux 20-21"
@@ -124,8 +125,7 @@ def _fck(classe: str) -> int:
 
 def _n(x) -> str:
     """Un nombre dans une expression écrite (« 50 − 10 − 8 ») : entier s'il l'est, sinon au dixième, virgule décimale."""
-    v = round(float(x), 1)
-    return str(int(v)) if v == int(v) else f"{v:.1f}".replace(".", ",")
+    return RF.nombre(round(float(x), 1))
 
 
 def normaliser(params: dict) -> dict:

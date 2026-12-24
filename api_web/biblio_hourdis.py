@@ -223,8 +223,8 @@ def _profil(L, cat: Dict, p: Dict, hote: str) -> Dict:
     else:
         phrase += f" · soit {_val(K.par_metre(cat, v[grandeur]), True)}{NBSP}{g[2]}/m (÷{NBSP}{b_txt}{NBSP}m)"
     if ver["demande"]:
-        effort = " · ".join(t for t in ((f"M<sub>Ed</sub>{NBSP}={NBSP}{C.nb(o['M_Ed'])}{NBSP}{um}" if o["M_Ed"] is not None else ""),
-                                        (f"V<sub>Ed</sub>{NBSP}={NBSP}{C.nb(o['V_Ed'])}{NBSP}{uv}" if o["V_Ed"] is not None else "")) if t)
+        effort = " · ".join(t for t in ((f"M<sub>Ed</sub>{NBSP}={NBSP}{C.saisie(o['M_Ed'])}{NBSP}{um}" if o["M_Ed"] is not None else ""),
+                                        (f"V<sub>Ed</sub>{NBSP}={NBSP}{C.saisie(o['V_Ed'])}{NBSP}{uv}" if o["V_Ed"] is not None else "")) if t)
         phrase += (f" — pour {effort}" + (" (couche collaborante)" if o["chape"] else "") + " : "
                    + (f"<b>{C.esc(ver['premiere'])}</b> ★, la moins armée qui suffit" if ver["premiere"] else "<b>aucune variante de ce profil ne suffit</b>"))
     avert = []

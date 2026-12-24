@@ -77,8 +77,8 @@ def kn(x: Optional[float]) -> str:
 
 
 def saisi(x: Optional[float]) -> str:
-    """Un nombre SAISI, écrit tel qu'il a été donné (47,04 ; 98,784 ; 0)."""
-    return C.nb(x, 6) if x is not None else ""
+    """Un nombre SAISI, écrit tel qu'il a été donné (47,04 ; 98,784 ; 0 ; 1 250), dans son champ comme dans ses formules."""
+    return C.saisie(x, 0, 6)
 
 
 def coef(x: Optional[float]) -> str:
@@ -125,7 +125,7 @@ def _effort(L: BB.Lecture, cle: str) -> Tuple[Optional[float], str]:
     x = C.lire_nombre(v)
     if x is None or x < 0:
         t = str(v).strip()[:EFFORT_MAX_TXT]
-        L._dit(cle, f"« {t} » n'est pas un effort par boulon (un nombre positif ou nul, en kN) : le verdict reste en attente")
+        L._dit(cle, f"« {t if x is None else saisi(x)} » n'est pas un effort par boulon (un nombre positif ou nul, en kN) : le verdict reste en attente")
         L.out[cle] = t
         return None, t
     L.out[cle] = x
@@ -386,7 +386,7 @@ def _glissement(r: Dict, x: Dict, fp: float) -> Tuple[str, Dict]:
     mu_txt = coef(g["mu"]) if g["mu"] is not None else "μ"
     n_txt = saisi(g["n"]) if g["n"] is not None else "n"
     lignes = [(f"F<sub>p,C</sub>", "précontrainte", "0,7 · f<sub>ub</sub> · A<sub>s</sub>",
-               f"0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1000", f"{kn(fp)}{NBSP}kN"),
+               f"0,7 × {C.fr(x['fub'], 0)} × {C.nb(x['As'], 1)} / 1{C.FINE}000", f"{kn(fp)}{NBSP}kN"),
               (gam, f"coefficient partiel, catégorie {cat} ({BO.CATEGORIES[cat]})", "EN 1993-1-8 tableau 2.1", "", coef(g["gamma"]))]
     if g["etat"] == "completer":
         lignes.append((Fs_s, "résistance au glissement", f"k<sub>s</sub> · n · μ · F<sub>p,C</sub> / {gam}", "", "à compléter"))
