@@ -24,6 +24,8 @@ valeurs de son ETA.
 """
 import math
 
+from . import geometrie as GE
+
 INF = float("inf")
 E_ACIER = 210000.0
 
@@ -89,12 +91,14 @@ def c_bande(tp, fy_p, fjd, g_M0):
 
 
 # ------------------------------------------------- tronçon en T (traction)
-def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None, l_droite=None):
+def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None, l_droite=None, levier_admis=True):
     """Résistance d'une rangée de tiges tendues contre une ligne d'appui.
 
     ``tiges_rangee`` : liste de dicts ``e_lat`` (pince latérale, le long de
-    la ligne d'appui) et ``s_min`` (entraxe minimal avec une voisine de la
-    rangée, ∞ si seule) ; ``m`` : distance à l'appui, cordon déduit ; ``e_x``
+    la ligne d'appui), ``s_min`` (entraxe minimal avec une voisine de la
+    rangée, ∞ si seule) et ``s_deux`` (tige du MILIEU : la somme des entraxes
+    de part et d'autre ; absent ou ∞ sinon) ; ``m`` : distance à l'appui,
+    cordon déduit ; ``e_x``
     : pince perpendiculaire (au-delà de la tige) ; ``Lb`` : longueur
     d'allongement de la tige (Tableau 6.2 : 8d + mortier + platine + rondelle
     + ½ écrou) ; ``As`` : section résistante d'une tige ; ``Ft_anc`` :
@@ -114,14 +118,22 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
     — la somme sur deux tiges redonne le Tableau 6.6 (rangée extérieure à
     l'aile : 2πmx ; πmx + w ; πmx + 2e ; 4mx + 1,25ex ; e + 2mx + 0,625ex ;
     0,5w + 2mx + 0,625ex), et ``l_droite`` y ajoute 0,5·bp.
-    Modes du Tableau 6.2 (méthode 1) ; sans effet de levier si Lb > Lb*."""
+    Une tige du milieu n'a que la moitié de chaque entraxe (Tableau 6.4,
+    rangée intérieure : 2p et p) : circulaire ≤ s_deux/2, non circulaire ≤
+    s_deux/4 — la somme redonne le mécanisme de groupe, π·m + Σs et 2·m +
+    0,625·e_x + Σs/2. Jusqu'au 24/12/2026 elle était comptée comme une tige
+    de rive : jusqu'à 1,39 fois trop pour quatre tiges.
+    Modes du Tableau 6.2 (méthode 1) ; sans effet de levier si Lb > Lb*, et
+    toujours sans lui quand ``levier_admis`` est faux : la platine qui
+    s'appuie au-delà de la tige lui ajoute la force de levier Q, et le béton
+    d'ancrage n'est jugé que sous T (24/12/2026)."""
     m = max(m, 1.0)
     n_b = len(tiges_rangee)
     cp = nc = 0.0
     for t in tiges_rangee:
-        e_lat, s = max(t["e_lat"], 0.0), t.get("s_min", INF)
-        cpi = min(math.pi * m, 0.5 * math.pi * m + 0.5 * s, 0.5 * math.pi * m + e_lat)
-        nci = min(2 * m + 0.625 * e_x, 0.5 * e_lat + m + 0.3125 * e_x, 0.25 * s + m + 0.3125 * e_x)
+        e_lat, s, d = max(t["e_lat"], 0.0), t.get("s_min", INF), t.get("s_deux", INF)
+        cpi = min(math.pi * m, 0.5 * math.pi * m + 0.5 * s, 0.5 * math.pi * m + e_lat, 0.5 * d)
+        nci = min(2 * m + 0.625 * e_x, 0.5 * e_lat + m + 0.3125 * e_x, 0.25 * s + m + 0.3125 * e_x, 0.25 * d)
         if cap is not None:
             cpi, nci = min(cpi, cap), min(nci, cap)
         cp += cpi
@@ -134,7 +146,7 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
     Mpl2 = 0.25 * leff2 * tp ** 2 * fy_p / g_M0
     Lb_star = 8.8 * m ** 3 * As / (leff1 * tp ** 3) if leff1 > 0 else INF
     n = min(e_x, 1.25 * m)
-    levier = Lb <= Lb_star
+    levier = levier_admis and Lb <= Lb_star
     FT3 = n_b * Ft_anc
     if levier:
         FT1 = 4 * Mpl1 / m
@@ -148,8 +160,26 @@ def tstub_rangee(tiges_rangee, m, e_x, tp, fy_p, g_M0, Lb, As, Ft_anc, cap=None,
         mode = "1-2 (sans effet de levier)"
     return dict(n=n_b, m=m, e_x=e_x, n_lev=n, leff_cp=cp, leff_nc=nc, leff_nc_tiges=nc_tiges, l_droite=l_droite,
                 droite=bool(l_droite is not None and l_droite < nc_tiges - 1e-9), leff1=leff1, leff2=leff2,
-                Mpl1=Mpl1, Mpl2=Mpl2, Lb=Lb, Lb_star=Lb_star, levier=levier,
+                Mpl1=Mpl1, Mpl2=Mpl2, Lb=Lb, Lb_star=Lb_star, levier=levier, levier_exclu=not levier_admis and Lb <= Lb_star,
                 FT1=FT1, FT2=FT2, FT3=FT3, FT_Rd=FT, mode=mode, FT_tige=FT / n_b if n_b else 0.0)
+
+
+# --------------------------------------------- section de la platine au nu
+def section_au_nu(T, m, L, L_pl, tp, fy_p, g_M0):
+    """La platine COUPÉE au nu d'une face : au-delà, elle n'est tenue que par
+    sa section — M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0 (calcul classique, sans
+    effet de levier), b = min(platine ; L + 2·m) : la face de longueur ``L``
+    et la diffusion à 45° sur le plus grand bras.
+
+    ``T`` (N), ``m`` (mm, cordon déduit) : les tiges tendues au-delà de la
+    face, une par une ; ``L_pl`` : la longueur de platine le long de la face.
+    Retourne ``M``, ``V`` = ΣT, ``b``, ``m_max``, ``L``, ``Mpl`` et ``t`` =
+    √(4·M·γM0/(b·fy)), l'épaisseur que demande ce moment."""
+    m_max = max(m)
+    b = min(L_pl, L + 2 * m_max)
+    M = sum(Ti * mi for Ti, mi in zip(T, m))                              # N·mm
+    return dict(M=M, V=sum(T), b=b, m_max=m_max, L=L, Mpl=0.25 * b * tp ** 2 * fy_p / g_M0,
+                t=math.sqrt(4 * M * g_M0 / (b * fy_p)) if b * fy_p > 0 else INF)
 
 
 # --------------------------------------------------------- tiges : acier
@@ -164,8 +194,19 @@ def tige_traction_EN1992_4(As, f_uk, f_yk):
     return As * f_uk / g, g
 
 
+FYB_CISAILLEE = 640.0     # MPa — la limite d'une tige d'ancrage cisaillée (EN 1993-1-8 §3.3), et du domaine de αb
+
+
+def raison_cisaillee(mot, classe, f_yb, V):
+    """La raison « à vérifier » d'une tige (``mot`` : tige, boulon) cisaillée de ``V`` d'un acier hors de l'EN 1993-1-8 ; « »
+    sinon. αb prolongée au-delà de 640 MPa reste prudente (10.9 : 48 kN pour 56 en 8.8) : hors clause, pas refusée."""
+    if V <= 1e-9 or f_yb <= FYB_CISAILLEE + 1e-9:
+        return ""
+    return f"{mot} {classe} : fyb au-delà des 640 MPa admis au cisaillement, EN 1993-1-8 §3.3"
+
+
 def tige_cisaillement_EC3(f_yb, f_ub, As, g_M2):
-    """F2,vb,Rd = αb·fub·As/γM2, αb = 0,44 − 0,0003·fyb — EN 1993-1-8 §6.2.2."""
+    """F2,vb,Rd = αb·fub·As/γM2, αb = 0,44 − 0,0003·fyb — EN 1993-1-8 §6.2.2(7), pour 235 ≤ fyb ≤ 640 MPa."""
     ab = 0.44 - 0.0003 * f_yb
     return ab * f_ub * As / g_M2, ab
 
@@ -195,16 +236,43 @@ def tige_cisaillement_EN1992_4(As, f_uk, f_yk, d, t_g, f_g, N_Ed_tige, N_Rd_s):
 
 
 # --------------------------------------------------------- tiges : béton
-def _aire_projetee(x_t, y_t, bc, lc, scr, ccr):
+def _aire_projetee(x_t, y_t, bc, lc, ccr):
     """Aire projetée d'un groupe (tiges aux coordonnées données, massif
-    centré bc × lc) pour un espacement critique ``scr`` et une distance au
-    bord critique ``ccr`` : (Ac, cmin)."""
-    xs, ys = sorted(set(x_t)), sorted(set(y_t))
-    cx1, cx2 = bc / 2 + xs[0], bc / 2 - xs[-1]
-    cy1, cy2 = lc / 2 + ys[0], lc / 2 - ys[-1]
-    wx = min(ccr, cx1) + sum(min(scr, b - a) for a, b in zip(xs, xs[1:])) + min(ccr, cx2)
-    wy = min(ccr, cy1) + sum(min(scr, b - a) for a, b in zip(ys, ys[1:])) + min(ccr, cy2)
-    return wx * wy, min(cx1, cx2, cy1, cy2)
+    centré bc × lc) pour une distance au bord critique ``ccr`` : l'aire de la
+    RÉUNION des carrés de côté 2·ccr = scr centrés sur les tiges et coupés
+    aux bords du massif (EN 1992-4 §7.2.1.4) — ``(Ac, cmin)``. Jusqu'au
+    24/12/2026 c'était le rectangle qui ENTOURE les tiges : juste pour une
+    grille, trop grand pour trois tiges tendues sur quatre."""
+    massif = (-bc / 2, -lc / 2, bc / 2, lc / 2)
+    carres = [GE.intersection((x - ccr, y - ccr, x + ccr, y + ccr), massif) for x, y in zip(x_t, y_t)]
+    return GE.aire_rects(GE.union_rectangles(carres)), min(bc / 2 + min(x_t), bc / 2 - max(x_t), lc / 2 + min(y_t),
+                                                           lc / 2 - max(y_t))
+
+
+def groupes_ancrages(x_t, y_t, scr):
+    """Les groupes d'ancrages (EN 1992-4 §7.2.1) : des tiges dont les carrés de côté ``scr`` se touchent, de proche en
+    proche. À l'entraxe critique ou au-delà, chaque tige a son propre cône : la somme des résistances ne dit plus rien
+    d'une tige plus tendue que les autres (24/12/2026 : ``hef`` = 125, tiges à 400 mm, une tige à 106,5 % de son cône
+    passait à 94,7 %). Rend des listes d'indices croissants."""
+    reste, out = list(range(len(x_t))), []
+    while reste:
+        g, file = [], [reste.pop(0)]
+        while file:
+            i = file.pop()
+            g.append(i)
+            voisines = [j for j in reste if abs(x_t[j] - x_t[i]) < scr - 1e-9 and abs(y_t[j] - y_t[i]) < scr - 1e-9]
+            reste = [j for j in reste if j not in voisines]
+            file += voisines
+        out.append(sorted(g))
+    return out
+
+
+def excentrement(T, x_t, y_t):
+    """eN,x, eN,y : la résultante de traction d'un groupe d'ancrages par rapport à son centre (EN 1992-4 §7.2.1.4)."""
+    if not T:
+        return 0.0, 0.0
+    Tt, n = sum(T), len(T)
+    return (sum(t * x for t, x in zip(T, x_t)) / Tt - sum(x_t) / n, sum(t * y for t, y in zip(T, y_t)) / Tt - sum(y_t) / n)
 
 
 def cone_beton(hef, fck, fiss, x_t, y_t, bc, lc, e_x, e_y, g_Mc, k1=None):
@@ -225,7 +293,7 @@ def cone_beton(hef, fck, fiss, x_t, y_t, bc, lc, e_x, e_y, g_Mc, k1=None):
     N0 = k1 * math.sqrt(fck) * hef ** 1.5
     scr, ccr = 3.0 * hef, 1.5 * hef
     Ac0 = scr ** 2
-    Ac, cmin = _aire_projetee(x_t, y_t, bc, lc, scr, ccr)
+    Ac, cmin = _aire_projetee(x_t, y_t, bc, lc, ccr)
     psi_s = min(1.0, 0.7 + 0.3 * cmin / ccr)
     psi_re = min(1.0, 0.5 + hef / 200.0)
     psi_ec = 1.0 / (1.0 + 2.0 * abs(e_x) / scr) / (1.0 + 2.0 * abs(e_y) / scr)
@@ -244,28 +312,56 @@ def arrachement_tete(d, d_h, fck, fiss, g_Mc):
     return dict(NRk=NRk, NRd=NRk / g_Mc, Ah=Ah, k2=k2)
 
 
-def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc):
+def entraxes_np(d, hef, tau, tau_ucr=0.0, fiss=True):
+    """Les entraxes critiques scr,Np à essayer d'une tige scellée, ``[(d'où il vient, mm)]`` (EN 1992-4 §7.2.1.6) :
+    7,3·d·√τRk,ucr ≤ 3·hef ; τRk,ucr non donnée, en béton NON fissuré, la ``tau`` saisie est elle (« nonf ») ; en béton
+    fissuré, ses deux bornes (``adherence_eta``)."""
+    maxi = 3.0 * hef
+    scr = lambda t: min(7.3 * d * math.sqrt(max(t, 0.0)), maxi)  # noqa: E731
+    if tau_ucr > 0 or not fiss:
+        return [("ucr", scr(tau_ucr)) if tau_ucr > 0 else ("nonf", scr(tau))]
+    return [("3hef", maxi), ("tau", scr(tau))]
+
+
+def adherence_eta(d, hef, tau, x_t, y_t, bc, lc, e_x, e_y, g_Mc, tau_ucr=0.0, fiss=True):
     """Tige post-installée SCELLÉE : rupture combinée par arrachement et
     cône de béton — EN 1992-4 §7.2.1.6. N⁰Rk,p = π·d·hef·τRk (τRk : valeur
-    caractéristique de l'ETA pour l'état du béton), scr,Np = 7,3·d·√τRk ≤ 3·hef,
-    ccr,Np = scr,Np/2, NRk,p = N⁰Rk,p·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np.
-    ψg,Np (effet de groupe, ≥ 1) est pris à 1 et τRk sert aussi pour scr,Np :
-    deux simplifications du côté de la sécurité. Retourne aussi la
-    résistance d'UNE tige seule (sans effet de bord ni de groupe)."""
+    caractéristique de l'ETA pour l'état du béton), scr,Np = 7,3·d·√τRk,ucr ≤
+    3·hef avec ``tau_ucr`` = l'adhérence en béton NON fissuré C20/25, même si le
+    béton est fissuré ; ccr,Np = scr,Np/2, NRk,p =
+    N⁰Rk,p·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np. ψg,Np (effet de groupe, ≥ 1)
+    est pris à 1, du côté de la sécurité.
+
+    ``tau_ucr`` nulle, « non donnée », en béton non fissuré : ``tau`` est cette
+    adhérence. En béton fissuré : scr,Np = 3·hef, sa borne la plus grande,
+    qui réduit l'effet de groupe et l'effet des bords ; quand les tractions sont
+    très inégales, ψec,Np remonte avec scr,Np et c'est la borne la plus petite,
+    7,3·d·√τRk, qui est défavorable : on garde le plus petit des deux NRk,p (le
+    minimum sur toute la plage). ``scr_par`` dit laquelle : « ucr », « nonf »,
+    « 3hef » ou « tau ». Jusqu'au 24/12/2026 τRk (fissuré) servait à scr,Np : un entraxe
+    critique jusqu'à 1,4 fois trop court, un groupe trop résistant.
+    Retourne aussi la résistance d'UNE tige seule (ni bord ni groupe)."""
     N0 = math.pi * d * hef * tau
-    scr = min(7.3 * d * math.sqrt(max(tau, 0.0)), 3.0 * hef)
-    ccr = scr / 2.0
     seule = N0 / g_Mc
+    bornes = entraxes_np(d, hef, tau, tau_ucr, fiss)
     if not x_t:
-        return dict(NRk=0.0, NRd=0.0, actif=False, N0=N0, scr=scr, ccr=ccr, seule=seule)
-    Ap, cmin = _aire_projetee(x_t, y_t, bc, lc, scr, ccr)
-    Ap0 = scr ** 2
-    psi_s = min(1.0, 0.7 + 0.3 * cmin / ccr) if ccr > 0 else 1.0
-    psi_re = min(1.0, 0.5 + hef / 200.0)
-    psi_ec = 1.0 / (1.0 + 2.0 * abs(e_x) / scr) / (1.0 + 2.0 * abs(e_y) / scr) if scr > 0 else 1.0
-    NRk = N0 * Ap / Ap0 * psi_s * psi_re * psi_ec
-    return dict(NRk=NRk, NRd=NRk / g_Mc, actif=True, N0=N0, Ap=Ap, Ap0=Ap0, psi_s=psi_s, psi_re=psi_re,
-                psi_ec=psi_ec, psi_g=1.0, cmin=cmin, scr=scr, ccr=ccr, seule=seule)
+        return dict(NRk=0.0, NRd=0.0, actif=False, N0=N0, scr=bornes[0][1], ccr=bornes[0][1] / 2.0, seule=seule,
+                    scr_par=bornes[0][0])
+    pire = None
+    for par, scr in bornes:
+        if scr <= 0:
+            continue
+        ccr = scr / 2.0
+        Ap, cmin = _aire_projetee(x_t, y_t, bc, lc, ccr)
+        Ap0 = scr ** 2
+        psi_s = min(1.0, 0.7 + 0.3 * cmin / ccr)
+        psi_re = min(1.0, 0.5 + hef / 200.0)
+        psi_ec = 1.0 / (1.0 + 2.0 * abs(e_x) / scr) / (1.0 + 2.0 * abs(e_y) / scr)
+        NRk = N0 * Ap / Ap0 * psi_s * psi_re * psi_ec
+        if pire is None or NRk < pire["NRk"] * (1.0 - 1e-9):
+            pire = dict(NRk=NRk, NRd=NRk / g_Mc, actif=True, N0=N0, Ap=Ap, Ap0=Ap0, psi_s=psi_s, psi_re=psi_re,
+                        psi_ec=psi_ec, psi_g=1.0, cmin=cmin, scr=scr, ccr=ccr, seule=seule, scr_par=par)
+    return pire
 
 
 def adherence_crosse(d, l_a, fck, g_c, eta1=0.7):
@@ -305,11 +401,12 @@ def bord_beton(d, hef, fck, fiss, c1, c2a, c2b, s_perp, h_c, g_Mc):
     return dict(VRk=VRk, VRd=VRk / g_Mc, V0=V0, Ac=Ac, Ac0=Ac0, psi_s=psi_s, psi_h=psi_h, lf=lf, c1=c1)
 
 
-def pryout(NRk_c_groupe, hef, g_Mc):
-    """VRk,cp = k8·NRk,c (groupe entier), k8 = 1,0 si hef < 60 mm, 2,0 sinon —
-    EN 1992-4 §7.2.2.4."""
+def pryout(NRk_groupe, hef, g_Mc):
+    """VRk,cp = k8·NRk, k8 = 1,0 si hef < 60 mm, 2,0 sinon — EN 1992-4 §7.2.2.4.
+    ``NRk_groupe`` : le groupe entier, sans excentrement — le cône NRk,c ; pour
+    une tige scellée min(NRk,c ; NRk,p)."""
     k8 = 1.0 if hef < 60 else 2.0
-    return dict(VRk=k8 * NRk_c_groupe, VRd=k8 * NRk_c_groupe / g_Mc, k8=k8)
+    return dict(VRk=k8 * NRk_groupe, VRd=k8 * NRk_groupe / g_Mc, k8=k8)
 
 
 # ---------------------------------------------------------------- cordons
@@ -388,17 +485,28 @@ def cordons(forme, dims, a, fu, bw, g_M2, N, Mx, My, Vx, Vy, T, contact=False):
 
 
 # --------------------------------------------------------------- rigidité
+def raideur_tige(As, Lb, levier):
+    """La raideur d'UNE tige en traction (N/mm). k16 du Tableau 6.11 d'EN
+    1993-1-8 — 2,0·As/Lb, 1,6 avec effet de levier — vaut pour une RANGÉE DE
+    DEUX tiges, As étant la section d'une seule (comme k10 pour deux
+    boulons) : une tige en porte la moitié, E·As/Lb (la loi d'une barre), ou
+    0,8·E·As/Lb avec effet de levier. Jusqu'au 24/12/2026 chaque tige
+    recevait la raideur de deux."""
+    return E_ACIER * (0.8 if levier else 1.0) * As / max(Lb, 1.0)
+
+
 def rigidite(Ec, A_tstub, leff, m, tp, n_b, As, Lb, levier, z, Ic, Lc, contrev):
     """Rigidité initiale Sj,ini = E·z²/(1/k13 + 1/k15 + 1/k16) — EN 1993-1-8
     §6.3.4, Tableau 6.11 : k13 = Ec·√(beff·leff)/(1,275·E), k15 = 0,85·leff·tp³/m³
-    (0,425 sans effet de levier), k16 = 1,6·As/Lb (2,0 sans effet de levier),
-    As = aire totale des tiges de la rangée. Seuil « rigide » §5.2.2.5 :
+    (0,425 sans effet de levier), k16 = 1,6·As/Lb (2,0 sans effet de levier)
+    pour une rangée de deux tiges, As la section d'UNE tige — ici n_b tiges,
+    chacune ``raideur_tige``. Seuil « rigide » §5.2.2.5 :
     30·E·Ic/Lc (ossature non contreventée), 48·E·Ic/Lc (contreventée, cas
     enveloppe)."""
     E = E_ACIER
     k13 = Ec * math.sqrt(max(A_tstub, 0.0)) / (1.275 * E)
     k15 = (0.85 if levier else 0.425) * leff * tp ** 3 / max(m, 1.0) ** 3
-    k16 = (1.6 if levier else 2.0) * n_b * As / max(Lb, 1.0)
+    k16 = n_b * raideur_tige(As, Lb, levier) / E
     inv = sum(1.0 / k for k in (k13, k15, k16) if k > 0)
     Sj = E * z ** 2 / inv if inv > 0 else 0.0
     seuil = (48.0 if contrev else 30.0) * E * Ic / Lc if Lc > 0 else INF

@@ -16,7 +16,8 @@ Méthode (docs/assemblages/PIED_POTEAU_ETUDE.md, docs/assemblages/PIED_POTEAU.md
    neutre — bloc fjd, tiges du côté tendu à leur résistance (champ extrémal,
    frontière convexe).
 4. COMPOSANTS : platine comprimée (bande c, contrôle élastique du débord),
-   platine tendue (tronçons en T), tiges acier (EC3 et EN 1992-4), tiges
+   platine tendue (tronçons en T ; section au nu du poteau sous les tiges
+   de coin ou plusieurs rangées, ``sections_au_nu``), tiges acier (EC3 et EN 1992-4), tiges
    béton (EN 1992-4 : cône, arrachement ou adhérence, bord, pry-out,
    interaction), aile du poteau, cordons (méthode directionnelle), rigidité.
 
@@ -37,8 +38,8 @@ from . import composants as CP
 from . import equilibre as EQ
 from . import geometrie as GE
 from acier.assemblages import materiau as MT
-from .entrees import (defaults, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI, PERIM_TOUT, fck_de,
-                      acier_epaisseur)
+from .entrees import (defaults, efforts_a_l_axe, exiger_dimensions, NUM, FORME_RHS, TYPE_CROSSE, TYPE_ETA, TYPE_TETE, OUI,
+                      PERIM_TOUT, fck_de, acier_epaisseur)
 
 GROUPES_VERIF = ("Pied", "Béton", "Ancrages", "Platine", "Tiges", "Poteau", "Soudure")
 DETAIL_SEUL = frozenset({"wa"})          # minimum de détail : jamais dimensionnant s'il passe
@@ -48,8 +49,11 @@ TP_MIN, TP_MAX, TP_PAS = 4.0, 150.0, 0.5                             # balayage 
 REF_65 = "EN 1993-1-8 §6.2.5 ; EN 1992-1-1 §6.7"
 REF_67 = "EN 1993-1-8 §6.2.8.3 (modèle de la Table 6.7) + interaction linéaire (convexité)"
 REF_T62 = "EN 1993-1-8 §6.2.4, Tableau 6.2 ; longueurs efficaces dérivées des Tableaux 6.4 / 6.6"
+REF_SEC = "Section au nu de la paroi, diffusion à 45° (calcul classique) ; EN 1993-1-8 §6.2.4 (Mpl)"   # (les deux modes)
 REF_924 = "EN 1992-4"
 FYB_CROSSE = 300.0        # MPa — au-delà, l'ancrage par crosse est exclu (EN 1993-1-8 §6.2.6.12(5))
+ENROBAGE_FOND = 40.0      # mm — sous un massif coulé sur béton de propreté, EN 1992-1-1 §4.4.1.3(4) : k1 de la bibliothèque des
+#                           enrobages (``beton/bibliotheque/enrobage.CONTRE_SOL``), copie liée par test_pied_poteau_recalculs
 PI = math.pi
 E = CP.E_ACIER
 
@@ -59,6 +63,29 @@ def _sens(v):
 
 
 SENS = {"x+": (0, 1), "x-": (0, -1), "y+": (1, 0), "y-": (-1, 0)}
+
+
+def sections_au_nu(tiges, dims, bp, lp, cord, levier=()):
+    """Les sections de la platine à vérifier au nu du poteau, côté tendu (24/12/2026) : chaque face de l'enveloppe du
+    poteau au-delà de laquelle tire une tige de COIN (``geometrie.classer_tige`` : au-delà d'une face ET de son about),
+    ou PLUSIEURS rangées, avec TOUTES les tiges tendues au-delà d'elle et leur bras perpendiculaire (``cord``, le
+    cordon, déduit). Une tige de coin tire sur les DEUX faces de l'angle : le tronçon en T, lui, ne la compte que contre
+    une paroi — celle qui n'est pas devant elle quand elle est loin de l'angle. Le Tableau 6.6 est écrit pour UNE rangée
+    au-delà de l'aile : sa charnière droite 0,5·bp prend toute la platine. Une seule rangée dans la largeur de la face
+    garde donc le seul tronçon en T ; à partir de deux, chacune prenait toute la platine pour elle.
+    ``levier`` : les rangées calculées avec effet de levier (périmètre EC3) ; l'appui de la platine au-delà des tiges y
+    soulage le nu, la section seule ne dit rien : sans tige de coin, elle ne se vérifie pas.
+    Rend ``[dict(nom, n, idx, T (N), m, L, L_pl)]``, ``n`` la normale de la face."""
+    h, b = dims["h"], dims["b"]
+    out = []
+    for nom, nx, ny, d0, L, L_pl in (("x = +b/2", 1, 0, b / 2, h, lp), ("x = −b/2", -1, 0, b / 2, h, lp),
+                                     ("y = +h/2", 0, 1, h / 2, b, bp), ("y = −h/2", 0, -1, h / 2, b, bp)):
+        idx = [k for k, t in enumerate(tiges) if t["T"] > 1e-9 and nx * t["x"] + ny * t["y"] - d0 > 1e-9]
+        rangees = {tiges[k].get("rangee") for k in idx}
+        if any(tiges[k]["classe"] == "coin" for k in idx) or (len(rangees) > 1 and not rangees & set(levier)):
+            out.append(dict(nom=nom, n=(nx, ny), idx=idx, T=[tiges[k]["T"] * 1e3 for k in idx],
+                            m=[max(1.0, nx * tiges[k]["x"] + ny * tiges[k]["y"] - d0 - cord) for k in idx], L=L, L_pl=L_pl))
+    return out
 
 
 def _eta1(M1x, M1y, Mx, My):
@@ -146,6 +173,8 @@ def compute(u0=None, materiau=None):
         u[k] = v
     for n in NUM:
         u[n] = N(u[n])
+    exiger_dimensions(u)
+    efforts_a_l_axe(u)                                                # un point (xN ; yN) resté dans les saisies
     R = AttrDict()
     R.u = u
     R.checks, R.ck, R.alerts, R.dist = [], {}, [], []
@@ -173,6 +202,10 @@ def compute(u0=None, materiau=None):
         R.checks.append(v)
         R.ck[key] = v
         return v
+
+    if u.axe_N:
+        al("axe", "Efforts ramenés à l'axe de la platine : N·e compris dans Mx et My.", False, ["Mx_Ed", "My_Ed", "T_Ed"],
+           f"posés au point ({u.axe_N}) mm dans le calcul manuel", elems=["efforts"])
 
     # ------------------------------------------------------------ profilé
     R.forme = "RHS" if u.forme == FORME_RHS else "I"
@@ -218,6 +251,22 @@ def compute(u0=None, materiau=None):
            f"platine {ES.saisie(u.bp_u, 0)} × {ES.saisie(u.lp_u, 0)} mm, massif {ES.saisie(u.bc_u, 0)} × {ES.saisie(u.lc_u, 0)} mm",
            dims=["bp", "lp", "bc", "lc"], elems=["plate", "pedestal"])
         geo_ok = False
+    # hef se mesure DANS le béton : au-delà de hc, le cône et l'adhérence étaient comptés sur une longueur qui n'existe pas
+    # (24/12/2026 : le pied restait « Conforme », sans un mot)
+    if u.hef >= u.hc_u - 1e-9:
+        al("hef_hc", "La tige traverse le massif : hef se mesure dans le béton, moins que la hauteur hc du massif.", True,
+           ["hef", "hc_u"], f"hef = {ES.saisie(u.hef, 0)} mm, hc = {ES.saisie(u.hc_u, 0)} mm", dims=["hef"],
+           elems=["anchors", "pedestal"])
+    elif u.hc_u - u.hef < ENROBAGE_FOND - 1e-9:
+        al("hef_enr", f"Béton sous la tige plus mince que l'enrobage de {F(ENROBAGE_FOND, 0)} mm d'un massif coulé sur béton "
+           "de propreté (EN 1992-1-1 §4.4.1.3(4)).", False, ["hef", "hc_u"],
+           f"hc − hef = {ES.saisie(u.hc_u - u.hef, 0)} mm < {F(ENROBAGE_FOND, 0)} mm", dims=["hef"], elems=["anchors", "pedestal"])
+
+    # le béton non fissuré tient mieux une tige scellée : une τRk,ucr plus petite que la τRk du béton fissuré est une erreur de
+    # saisie (valeurs inversées ?), et un entraxe critique trop court en sortirait (24/12/2026)
+    if u.typ_a == TYPE_ETA and R.fiss and 0 < u.eta_tau_ucr < u.eta_tau - 1e-9:
+        al("eta_ucr", "Adhérence plus petite en béton non fissuré qu'en béton fissuré : valeurs de l'ETA à contrôler.", True,
+           ["eta_tau", "eta_tau_ucr"], f"τRk,ucr = {ES.saisie(u.eta_tau_ucr, 1)} MPa, τRk = {ES.saisie(u.eta_tau, 1)} MPa", elems=["anchors"])
 
     # ------------------------------------------------- aire efficace (EC3)
     R.c = CP.c_bande(u.tp_u, R.fy_p, R.fjd, gM0)
@@ -268,9 +317,11 @@ def compute(u0=None, materiau=None):
         # tige scellée : la résistance d'adhérence d'UNE tige seule borne aussi la tige dans le tronçon en T
         R.Ft_bond = math.pi * R.d_a * u.hef * u.eta_tau / gMc
         R.Ft_anc = min(R.Ft_anc, R.Ft_bond)
-        al("eta_info", "Tige post-installée : τRk, k1, NRk,s et VRk,s sont ceux de l'ETA saisis — à reporter du "
+        al("eta_info", "Tige post-installée : τRk, τRk,ucr, k1, NRk,s et VRk,s sont ceux de l'ETA saisis — à reporter du "
            "document ; effet de groupe ψg,Np pris à 1 (conservatif) ; valeurs k9 et k8 des tiges coulées en place.",
-           False, ["eta_tau", "eta_k1"], f"τRk = {ES.saisie(u.eta_tau, 1)} MPa, k1 = {ES.saisie(u.eta_k1, 1)}", elems=["anchors"])
+           False, ["eta_tau", "eta_tau_ucr", "eta_k1"], f"τRk = {ES.saisie(u.eta_tau, 1)} MPa, τRk,ucr "
+           + (f"= {ES.saisie(u.eta_tau_ucr, 1)} MPa" if u.eta_tau_ucr > 0 else "non donnée")
+           + f", k1 = {ES.saisie(u.eta_k1, 1)}", elems=["anchors"])
     else:
         R.Ft_bond = None
 
@@ -350,8 +401,9 @@ def compute(u0=None, materiau=None):
         liste = []
         for t in ts:
             cte = along(t)
-            voisins = [abs(cte - c2) for c2 in coords if abs(c2 - cte) > 1e-9]
-            liste.append(dict(e_lat=lat_demi - abs(cte), s_min=min(voisins) if voisins else CP.INF))
+            avant, apres = [cte - c2 for c2 in coords if cte - c2 > 1e-9], [c2 - cte for c2 in coords if c2 - cte > 1e-9]
+            liste.append(dict(e_lat=lat_demi - abs(cte), s_min=min(avant + apres) if avant or apres else CP.INF,
+                              s_deux=min(avant) + min(apres) if avant and apres else CP.INF))
         m = max(t["m"] for t in ts)
         e_x = (u.lp_u / 2 - abs(ts[0]["y"])) if axe == "y" else (u.bp_u / 2 - abs(ts[0]["x"]))
         cap = None
@@ -365,7 +417,8 @@ def compute(u0=None, materiau=None):
         # Tableau 6.6, motif « 0,5·bp » : la charnière droite qui traverse la platine le long de l'appui (lot de
         # clôture) — sans objet pour une tige entre les ailes d'un profilé en I, que les ailes bordent
         l_droite = None if (classe_r == "int" and R.forme == "I") else 0.5 * (u.bp_u if axe == "y" else u.lp_u)
-        ts_r = CP.tstub_rangee(liste, m, e_x, u.tp_u, R.fy_p, gM0, R.Lb, R.As, R.Ft_anc, cap, l_droite)
+        # béton d'ancrage dans le verdict (EC3 + EC2-4) : sans effet de levier, pour que T soit bien l'effort des ancrages
+        ts_r = CP.tstub_rangee(liste, m, e_x, u.tp_u, R.fy_p, gM0, R.Lb, R.As, R.Ft_anc, cap, l_droite, R.perim_ec3)
         ts_r.update(cle=f"{axe}{'+' if sg > 0 else '-'}:{_coord:.0f}", classe=classe_r, idx=idx,
                     nat="INT" if classe_r in ("coin", "lat") else "EC", liste=liste, cap=cap)
         R.rangees.append(ts_r)
@@ -380,7 +433,7 @@ def compute(u0=None, materiau=None):
     R.A_tstub = band_y
     R.k_c = R.E_cm / (1.275 * math.sqrt(band_y)) if band_y > 0 else 0.0     # N/mm³
     levier = any(r["levier"] for r in R.rangees)
-    R.k_b = E * (1.6 if levier else 2.0) * R.As / R.Lb                       # N/mm
+    R.k_b = CP.raideur_tige(R.As, R.Lb, levier)                              # N/mm, UNE tige
 
     # ----------------------------------------------------------- efforts
     N_ = u.N_Ed * 1e3
@@ -466,7 +519,9 @@ def compute(u0=None, materiau=None):
     ck("fc1", "Pied", "Flexion composée N + Mx + My — niveau 1 : interaction linéaire des capacités "
        "uniaxiales (modèle Table 6.7)", eta1, 1.0, "-", REF_67, "EC + INT", True,
        "|Mx|/Mx,Rd(N) + |My|/My,Rd(N) ≤ 1 ; Mx,Rd, My,Rd : résultante comprimée au centre de la bande de la "
-       "paroi comprimée, tiges opposées réparties linéairement, plafonnées ; N seul : N ≤ fjd·Aeff",
+       "paroi comprimée, tiges opposées réparties linéairement, plafonnées"
+       + (" — au-delà, tiges des deux côtés tendues"
+          if M_res > 1e-6 and EQ.DEUX_COTES in (R.branche1[kx], R.branche1[ky]) else "") + " ; N seul : N ≤ fjd·Aeff",
        f"Mx,Rd = {F(R.MRd1[kx], 1)} kNm ({R.branche1[kx]}) ; My,Rd = {F(R.MRd1[ky], 1)} kNm "
        f"({R.branche1[ky]}) ; zC = {F(R.zC.get(kx, 0), 0)} / {F(R.zC.get(ky, 0), 0)} mm ; "
        f"FC,Rd = {F(R.FC_Rd.get(kx, 0) / 1e3, 0)} / {F(R.FC_Rd.get(ky, 0) / 1e3, 0)} kN", 1)
@@ -485,7 +540,7 @@ def compute(u0=None, materiau=None):
        REF_65 + " — répartition élastique (EN 1992-4 section 6)", "INT", R.eq_ok,
        "pmax = kc·wmax sur la zone de contact ; kc = E·k13/(beff·leff)",
        f"kc = {F(R.k_c, 0)} N/mm³ ; zone de contact {F(R.A_c / 100, 0)} cm² sur {F(R.A_eff / 100, 0)} ; "
-       f"C = {F(R.C, 1)} kN en ({F(R.xC, 0)} ; {F(R.yC, 0)}) mm")
+       f"C = {F(R.C, 1)} kN en x = {F(R.xC, 0)}, y = {F(R.yC, 0)} mm")
 
     # platine comprimée : moment élastique du débord sous la répartition réelle
     m_el = u.tp_u ** 2 * R.fy_p / (6.0 * gM0)                                          # N·mm/mm
@@ -495,7 +550,7 @@ def compute(u0=None, materiau=None):
                   ("x = +b/2", 1, 0, dims["b"] / 2), ("x = −b/2", -1, 0, dims["b"] / 2)]
         a_, bx_, by_ = R.axe
         for nom, nx, ny, dist in lignes:
-            mom, long = 0.0, 0.0
+            mom, etendues = 0.0, []
             for poly in R.contact:
                 part = GE.clip(poly, nx, ny, dist)
                 if len(part) < 3:
@@ -506,8 +561,10 @@ def compute(u0=None, materiau=None):
                 Mn = a_ * (nx * sx + ny * sy) + bx_ * (nx * ixx + ny * ixy) + by_ * (nx * ixy + ny * iyy)
                 mom += R.k_c * (Mn - dist * Fn)
                 xs = [p[0] for p in part]; ys = [p[1] for p in part]
-                # longueur d'appui = somme des étendues des parties (deux bandes d'aile au-delà d'un about)
-                long += (max(xs) - min(xs)) if ny else (max(ys) - min(ys))
+                etendues.append((min(xs), max(xs)) if ny else (min(ys), max(ys)))
+            # longueur d'appui le long de la face : les étendues réunies (deux bandes d'aile au-delà d'un about ; la bande de l'âme,
+            # quand elle dépasse aussi l'about, y est derrière elles : sommées, la même longueur comptait deux fois)
+            long = GE.longueur_reunie(etendues)
             if long > 0 and mom / long > m_Ed:
                 m_Ed, ligne_m = mom / long, nom
                 L_geo = (u.lp_u - dims["h"]) / 2 if ny else (u.bp_u - dims["b"]) / 2
@@ -533,11 +590,31 @@ def compute(u0=None, materiau=None):
        pire[1]["T"] if pire else 0.0, (rg["FT_tige"] / 1e3) if rg else None, "kN",
        REF_T62 + (" ; tiges de coin / latérales : longueur plafonnée (modèle d'ingénieur)" if nat_pt == "INT" else ""),
        nat_pt, R.soulevement and rg is not None,
+       "FT,Rd = min(2·Mpl,1/m ; mode 3)/n par tige, sans effet de levier (béton d'ancrage dans le verdict)"
+       if rg and rg["levier_exclu"] else
        "FT,Rd = min(mode 1 ; mode 2 ; mode 3)/n par tige ; mode 1 sans effet de levier si Lb > Lb*",
        (f"rangée {rg['cle']} ({rg['classe']}) : m = {F(rg['m'], 1)} mm, Σleff,1 = {F(rg['leff1'], 0)} mm, "
         f"Σleff,2 = {F(rg['leff2'], 0)} mm, Lb = {F(rg['Lb'], 0)} / Lb* = {F(min(rg['Lb_star'], 9999), 0)} mm, "
         f"mode {rg['mode']} ; FT1 = {F(rg['FT1'] / 1e3, 0)}, FT2 = "
         f"{('∞' if rg['FT2'] == CP.INF else F(rg['FT2'] / 1e3, 0))}, FT3 = {F(rg['FT3'] / 1e3, 0)} kN") if rg else "", 1)
+
+    # platine tendue : la section au nu du poteau sous les tiges de coin (24/12/2026). Le tronçon en T d'une tige de coin
+    # suppose une paroi devant elle ; loin de l'angle il n'y en a pas, et la platine n'est tenue que par sa section — avant,
+    # un pied creux « Conforme » portait plus de trois fois ce que cette section peut porter. Plusieurs rangées au-delà de la
+    # même face : la même section, comptée une fois pour toutes.
+    R.sections = sections_au_nu(R.tiges, dims, u.bp_u, u.lp_u, 0.8 * u.a_w * math.sqrt(2),
+                                {r["cle"] for r in R.rangees if r["levier"]}) if geo_ok else []
+    for s in R.sections:
+        r = CP.section_au_nu(s["T"], s["m"], s["L"], s["L_pl"], u.tp_u, R.fy_p, gM0)
+        s.update(M=r["M"] / 1e6, V=r["V"] / 1e3, b=r["b"], m_max=r["m_max"], Mpl=r["Mpl"] / 1e6, t_pl=r["t"],
+                 eta=r["M"] / r["Mpl"] if r["Mpl"] > 0 else 1e9)
+    R.pire_section = nu = max(R.sections, key=lambda s: s["eta"]) if R.sections else None
+    sous = "les tiges de coin" if not nu or any(R.tiges[k]["classe"] == "coin" for k in nu["idx"]) else "plusieurs rangées"
+    ck("pts", "Platine", "Platine tendue — section au nu du poteau sous " + sous + " : M ≤ Mpl",
+       nu["M"] if nu else 0.0, nu["Mpl"] if nu else None, "kNm", REF_SEC, "INT", nu is not None,
+       "M = ΣT·m ≤ Mpl = 0,25·b·tp²·fy/γM0, b = min(platine ; L + 2·m) ; toutes les tiges tendues au-delà de la face",
+       f"face {nu['nom']} ; ΣT = {F(nu['V'], 1)} kN ; m = " + ("" if max(nu["m"]) - min(nu["m"]) < 0.05 else F(min(nu["m"]), 1) + " à ")
+       + f"{F(max(nu['m']), 1)} mm ; b = {F(nu['b'], 0)} mm" if nu else "", 1)
 
     # ------------------------------------- ÉPAISSEUR REQUISE de la platine
     # Le calcul à la main : d'un côté la console comprimée au nu de l'aile
@@ -556,10 +633,13 @@ def compute(u0=None, materiau=None):
         Lb = 8 * R.d_a + u.t_g + tp + 0.6 * R.d_a
         Ft = [0.0] * len(R.tiges)
         for r in R.rangees:
-            ts_ = CP.tstub_rangee(r["liste"], r["m"], r["e_x"], tp, fy, gM0, Lb, R.As, R.Ft_anc, r["cap"], r["l_droite"])
+            ts_ = CP.tstub_rangee(r["liste"], r["m"], r["e_x"], tp, fy, gM0, Lb, R.As, R.Ft_anc, r["cap"], r["l_droite"],
+                                  R.perim_ec3)
             for k in r["idx"]:
                 Ft[k] = ts_["FT_tige"]
         ok_T = all(Ti <= f + 1e-6 for Ti, f in zip(T_fixe, Ft))
+        nus = [CP.section_au_nu(s["T"], s["m"], s["L"], s["L_pl"], tp, fy, gM0) for s in R.sections]
+        ok_S = all(s["M"] <= s["Mpl"] + 1e-6 for s in nus)
         ok_M = True
         if M_res > 1e-6 and geo_ok:
             M1 = {}
@@ -567,16 +647,16 @@ def compute(u0=None, materiau=None):
                 _r, A_t, bras = GE.tronçon_comprime(parois, c, plaque, SENS[nom], R.forme)
                 M1[nom], _b = EQ.capacite_niveau1(SENS[nom], bras, R.fjd * A_t, xy, Ft, N_)
             ok_M = _eta1(M1[kx], M1[ky], u.Mx_Ed * 1e6, u.My_Ed * 1e6) <= 1 + 1e-9
-        return (not ok_c, not ok_N, not ok_M, not ok_T)
+        return (not ok_c, not ok_N, not ok_M, not ok_T, not ok_S)
 
-    t_req = _epaisseurs_requises(infaisable, u.tp_u, ("c", "N", "M", "T")) if geo_ok else \
-        dict(c=float("inf"), N=float("inf"), M=float("inf"), T=float("inf"))
+    t_req = _epaisseurs_requises(infaisable, u.tp_u, ("c", "N", "M", "T", "S")) if geo_ok else \
+        dict(c=float("inf"), N=float("inf"), M=float("inf"), T=float("inf"), S=float("inf"))
     t_tot = max(t_req.values())
     # côté tendu : la rangée de la tige la plus sollicitée, et son moment T·m
     T_row = sum(R.tiges[k]["T"] for k in rg["idx"]) if rg else 0.0                 # kN
     tendu = dict(cle=rg["cle"], classe=rg["classe"], T=T_row, m=rg["m"], M=T_row * rg["m"] / 1e3,
-                 leff1=rg["leff1"], Mpl1=rg["Mpl1"] / 1e6, levier=rg["levier"], Lb=rg["Lb"],
-                 Lb_star=rg["Lb_star"], FT_Rd=rg["FT_Rd"] / 1e3, mode=rg["mode"],
+                 leff1=rg["leff1"], Mpl1=rg["Mpl1"] / 1e6, levier=rg["levier"], levier_exclu=rg["levier_exclu"],
+                 Lb=rg["Lb"], Lb_star=rg["Lb_star"], FT_Rd=rg["FT_Rd"] / 1e3, mode=rg["mode"],
                  t_formule=(math.sqrt((1.0 if rg["levier"] else 2.0) * T_row * 1e3 * rg["m"] * gM0
                                       / (rg["leff1"] * R.fy_p)) if rg["leff1"] > 0 and T_row > 0 else 0.0)) if rg else None
     # comparaison manuelle : Navier sur TOUTE la platine, débord géométrique
@@ -589,18 +669,23 @@ def compute(u0=None, materiau=None):
     m_nav = s_max * L_nav ** 2 / 2 if nav_ok else 0.0                               # N·mm/mm
     navier = dict(sN=sN, sMx=sMx, sMy=sMy, s_max=s_max, s_min=s_min, L=L_nav, applicable=nav_ok,
                   m=m_nav / 1e3, t=math.sqrt(6 * m_nav * gM0 / R.fy_p) if nav_ok else 0.0)
-    R.plaque = dict(t_req=t_tot, t_c=t_req["c"], t_N=t_req["N"], t_M=t_req["M"], t_T=t_req["T"],
+    R.plaque = dict(t_req=t_tot, t_c=t_req["c"], t_N=t_req["N"], t_M=t_req["M"], t_T=t_req["T"], t_S=t_req["S"],
                     m_Ed=m_Ed / 1e3, m_Rd_el=m_el / 1e3, ligne=ligne_m, L_geo=L_geo, c=R.c, p_max=R.pmax,
                     t_c_formule=math.sqrt(6 * m_Ed * gM0 / R.fy_p) if R.fy_p > 0 else 0.0,
-                    tendu=tendu, navier=navier)
-    ck("tpq", "Platine", "Épaisseur requise de la platine (console comprimée, appui, flexion composée, tronçon en T)",
+                    fy_S=acier_epaisseur(u.nu_pl, t_req["S"], perso, materiau, "platine")["fy"]          # f_y à l'épaisseur tS
+                    if nu and math.isfinite(t_req["S"]) else R.fy_p, tendu=tendu, navier=navier)
+    ck("tpq", "Platine", "Épaisseur requise de la platine (console comprimée, appui, flexion composée, tronçon en T"
+       + (", section au nu)" if nu else ")"),
        t_tot, u.tp_u, "mm", "EN 1993-1-8 §6.2.5 ; §6.2.4", "EC", geo_ok,
-       "tp ≥ max(tc ; tN ; tM ; tT) — tc = √(6·mEd·γM0/fy) (console au nu de l'aile) ; tN : N ≤ fjd·Aeff(c) ; "
-       "tM : niveau 1 ≤ 1 ; tT : FT,Rd(rangée) ≥ T",
+       "tp ≥ max(tc ; tN ; tM ; tT" + (" ; tS" if nu else "") + ") — tc = √(6·mEd·γM0/fy) (console au nu de l'aile) ; "
+       "tN : N ≤ fjd·Aeff(c) ; tM : niveau 1 ≤ 1 ; tT : FT,Rd(rangée) ≥ T"
+       + (" ; tS = √(4·M·γM0/(b·fy)) (section au nu du poteau)" if nu else ""),
        f"console : mEd = {F(m_Ed / 1e3, 1)} kNm/m ({ligne_m}, p max {F(R.pmax, 1)} MPa sur c = {F(R.c, 0)} mm) → "
        f"tc = {F(t_req['c'], 1)} ; tN = {F(t_req['N'], 1)} ; tM = {F(t_req['M'], 1)} ; tronçon en T : "
        + (f"M = T·m = {F(T_row, 1)} kN × {F(rg['m'], 1)} mm = {F(T_row * rg['m'] / 1e3, 2)} kNm, Σleff,1 = "
-          f"{F(rg['leff1'], 0)} mm → tT = {F(t_req['T'], 1)} mm" if rg else "sans objet"), 1)
+          f"{F(rg['leff1'], 0)} mm → tT = {F(t_req['T'], 1)} mm" if rg else "sans objet")
+       + (f" ; section au nu ({nu['nom']}) : M = {F(nu['M'], 2)} kNm, b = {F(nu['b'], 0)} mm → tS = "
+          f"{F(t_req['S'], 1)} mm" if nu else ""), 1)
 
     # tiges : acier
     ck("ta", "Tiges", "Traction d'une tige (acier) : min(EN 1993-1-8 Tableau 3.4 ; EN 1992-4 §7.2.1.3"
@@ -627,35 +712,59 @@ def compute(u0=None, materiau=None):
        f"Vt,Ed = {F(R.V_t_ec3, 1)} kN (EC3) / {F(R.V_t_en, 1)} kN (EN 1992-4) ; Ff,Rd = {F(R.Ff_Rd / 1e3, 1)} kN ; "
        f"F2,vb,Rd = {F(R.F2vb / 1e3, 1)} kN (αb = {F(R.alpha_b, 3)}) ; VRd,s = {F(R.VRd_s / 1e3, 1)} kN"
        + (f" (sans bras {F(R.VRd_s0 / 1e3, 1)}, avec bras {F(R.VRd_sM / 1e3, 1)})" if R.levier_v else ""), 1)
-    eta_int = 0.0
+    # chaque interaction sur TOUTES les tiges : avec une torsion, la plus cisaillée n'est pas la plus tendue, et les deux
+    # formules ne pèsent pas T et V de la même façon (24/12/2026 : une seule tige était essayée, celle de T/Ft,Rd + V/F2,vb,Rd)
+    eta_int, R.tige_ec3, R.tige_en, dit = 0.0, None, None, ""
     if R.soulevement and (V_res > 0 or abs(T_) > 0):
-        tmax = max(R.tiges, key=lambda t: t["T"] / max(R.Ft_anc, 1) + t["V_ec3"] / max(R.F2vb, 1))
-        i_ec3 = tmax["V_ec3"] / (R.F2vb / 1e3) + tmax["T"] / (1.4 * R.Ft_EC3 / 1e3)
-        # VRd,s peut être NUL : bras de levier avec une tige déjà à sa résistance en traction (MRk,s = 0)
-        i_en = ((tmax["T"] / (R.N_Rd_s / 1e3)) ** 2 + (tmax["V_en"] / (R.VRd_s / 1e3)) ** 2) if R.VRd_s > 0 else 1e9
-        eta_int = max(i_ec3, i_en)
+        for t in R.tiges:
+            t["i_ec3"] = t["V_ec3"] / (R.F2vb / 1e3) + t["T"] / (1.4 * R.Ft_EC3 / 1e3)
+            # VRd,s de CETTE tige, sa traction dans MRk,s ; NUL : bras de levier et tige déjà à sa résistance en traction
+            t["VRd_s"] = min(R.VRd_s0, CP.tige_cisaillement_EN1992_4(R.As, R.f_ub, R.f_yb, R.d_a, u.t_g, u.f_g, t["T"] * 1e3,
+                                                                     R.N_Rd_s)[2])
+            t["i_en"] = ((t["T"] / (R.N_Rd_s / 1e3)) ** 2 + (t["V_en"] / (t["VRd_s"] / 1e3)) ** 2) if t["VRd_s"] > 0 else 1e9
+        R.tige_ec3, R.tige_en = max(R.tiges, key=lambda t: t["i_ec3"]), max(R.tiges, key=lambda t: t["i_en"])
+        eta_int = max(R.tige_ec3["i_ec3"], R.tige_en["i_en"])
+        # (la fenêtre de calcul coupe ce texte à chaque « ; » : les coordonnées s'écrivent sans)
+        dit = " ; ".join(f"Tige {nom} (x {ES.saisie(t['x'], 0)}, y {ES.saisie(t['y'], 0)}) = {F(t['T'], 1)} kN en traction, "
+                         f"{F(t[v], 1)} kN en cisaillement"
+                         for nom, t, v in (("EC3", R.tige_ec3, "V_ec3"), ("EN 1992-4", R.tige_en, "V_en")))
     ck("tvn", "Tiges", "Interaction traction / cisaillement d'une tige (acier)", eta_int, 1.0, "-",
        "EN 1993-1-8 Tableau 3.4 ; EN 1992-4 §7.2.3.1", "EC", R.soulevement and (V_res > 0 or abs(T_) > 0),
-       "Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1 ; (NEd/NRd,s)² + (VEd/VRd,s)² ≤ 1", "")
+       "Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) ≤ 1 ; (NEd/NRd,s)² + (VEd/VRd,s)² ≤ 1 ; la plus grande de toutes les tiges", dit)
 
     # tiges : béton (EN 1992-4)
     tend = [t for t in R.tiges if t["T"] > 1e-9]
-    if tend:
-        Tt = sum(t["T"] for t in tend)
-        gx = sum(t["x"] for t in tend) / len(tend); gy = sum(t["y"] for t in tend) / len(tend)
-        ex = sum(t["T"] * t["x"] for t in tend) / Tt - gx
-        ey = sum(t["T"] * t["y"] for t in tend) / Tt - gy
-    else:
-        ex = ey = 0.0
     k1_eta = u.eta_k1 if R.eta and u.eta_k1 > 0 else None
-    cone = CP.cone_beton(u.hef, R.fck, R.fiss, [t["x"] for t in tend], [t["y"] for t in tend], u.bc_u, u.lc_u,
-                         ex, ey, gMc, k1=k1_eta)
+
+    def groupe_tendu(calcul, *entraxes):
+        """Le groupe d'ancrages tendus le plus sollicité : toutes les tiges tendues et, quand des cônes ne se touchent pas,
+        chacun de leurs groupes séparés (``composants.groupes_ancrages``) — à l'entraxe critique, une tige est seule et porte
+        son propre effort. Rend ``(ΣT en kN, résistance, ce qu'on en dit)``."""
+        x, y = [t["x"] for t in tend], [t["y"] for t in tend]
+        pire = None
+        for g in sorted({tuple(range(len(tend)))} | {tuple(g) for s in entraxes for g in CP.groupes_ancrages(x, y, s)},
+                        key=lambda g: (-len(g), g)):
+            ts = [tend[i] for i in g]
+            ex, ey = CP.excentrement([t["T"] for t in ts], [t["x"] for t in ts], [t["y"] for t in ts])
+            r = calcul([t["x"] for t in ts], [t["y"] for t in ts], ex, ey)
+            S = R.T_tot if len(ts) == len(tend) else sum(t["T"] for t in ts)
+            eta = S * 1e3 / r["NRd"] if r["NRd"] > 0 else (1e9 if S > 0 else 0.0)
+            if pire is None or eta > pire[0] * (1.0 + 1e-9):
+                pire = (eta, S, r, ts)
+        _eta, S, r, ts = pire
+        if len(ts) == len(tend):
+            return S, r, ""
+        r["idx"] = [R.tiges.index(t) for t in ts]                       # les tiges du groupe, quand ce ne sont pas toutes les tendues
+        return S, r, "Cônes séparés, " + ("tige " if len(ts) == 1 else "tiges ") + ", ".join(
+            "(x " + ES.saisie(t["x"], 0) + ", y " + ES.saisie(t["y"], 0) + ")" for t in ts) + " = " + F(S, 1) + " kN ; "
+    T_cone, cone, dit_cone = groupe_tendu(lambda x, y, ex, ey: CP.cone_beton(u.hef, R.fck, R.fiss, x, y, u.bc_u, u.lc_u, ex, ey, gMc,
+                                                                             k1=k1_eta), 3.0 * u.hef)
     R.cone = cone
-    ck("cone", "Ancrages", "Cône de béton du groupe tendu", R.T_tot, cone["NRd"] / 1e3 if cone["actif"] else None, "kN",
+    ck("cone", "Ancrages", "Cône de béton du groupe tendu", T_cone, cone["NRd"] / 1e3 if cone["actif"] else None, "kN",
        REF_924 + " §7.2.1.4", "EC", bool(tend),
        "NRk,c = N⁰Rk,c·(Ac,N/A⁰c,N)·ψs,N·ψre,N·ψec,N·ψM,N ; N⁰Rk,c = k1·√fck·hef^1,5 ; NRd,c = NRk,c/γMc",
-       (f"k1 = {F(cone['k1'], 1)} ({'fissuré' if R.fiss else 'non fissuré'}"
-        + (" ; valeur de l'ETA" if k1_eta else " ; valeur des fixations post-installées, prudente pour une tige "
+       (dit_cone + f"k1 = {F(cone['k1'], 1)} ({'fissuré' if R.fiss else 'non fissuré'}"
+        + (", valeur de l'ETA" if k1_eta else ", valeur des fixations post-installées, prudente pour une tige "
            "coulée en place") + f") ; hef = {ES.saisie(u.hef, 0)} mm ; "
         f"Ac,N/A⁰c,N = {F(cone['Ac'] / cone['Ac0'], 2)} ; ψs = {F(cone['psi_s'], 2)} ; ψre = {F(cone['psi_re'], 2)} ; "
         f"ψec = {F(cone['psi_ec'], 2)} ; ψM = 1 (conservatif) ; NRk,c = {F(cone['NRk'] / 1e3, 1)} kN") if cone["actif"] else "", 1)
@@ -665,13 +774,20 @@ def compute(u0=None, materiau=None):
            "Ft,bond,Rd = π·d·hef·fbd ; fbd = 2,25·η1·η2·fctd (η1 = 0,7)", f"fbd = {F(R.fbd, 2)} MPa")
         R.pull = None
     elif R.eta:
-        ad = CP.adherence_eta(R.d_a, u.hef, u.eta_tau, [t["x"] for t in tend], [t["y"] for t in tend],
-                              u.bc_u, u.lc_u, ex, ey, gMc)
+        T_ad, ad, dit_ad = groupe_tendu(lambda x, y, ex, ey: CP.adherence_eta(R.d_a, u.hef, u.eta_tau, x, y, u.bc_u, u.lc_u, ex, ey, gMc,
+                                                                              u.eta_tau_ucr, R.fiss),
+                                        *[s for _par, s in CP.entraxes_np(R.d_a, u.hef, u.eta_tau, u.eta_tau_ucr, R.fiss)])
         R.pull = ad
-        ck("pull", "Ancrages", "Arrachement combiné du groupe tendu (tige scellée, ETA)", R.T_tot,
+        ck("pull", "Ancrages", "Arrachement combiné du groupe tendu (tige scellée, ETA)", T_ad,
            ad["NRd"] / 1e3 if ad["actif"] else None, "kN", REF_924 + " §7.2.1.6", "EC", bool(tend),
-           "NRk,p = π·d·hef·τRk·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np ; scr,Np = 7,3·d·√τRk ≤ 3·hef ; NRd,p = NRk,p/γMc",
-           (f"τRk = {ES.saisie(u.eta_tau, 1)} MPa ; N⁰Rk,p = {F(ad['N0'] / 1e3, 1)} kN ; scr,Np = {F(ad['scr'], 0)} mm ; "
+           "NRk,p = π·d·hef·τRk·(Ap,N/A⁰p,N)·ψg,Np·ψs,Np·ψre,Np·ψec,Np ; "
+           + {"ucr": "scr,Np = 7,3·d·√τRk,ucr ≤ 3·hef (béton non fissuré C20/25)",
+              "nonf": "scr,Np = 7,3·d·√τRk ≤ 3·hef (béton non fissuré)",
+              "3hef": "scr,Np = 3·hef (τRk,ucr non donnée)",
+              "tau": "scr,Np = 7,3·d·√τRk (τRk,ucr non donnée ; tractions inégales : plus défavorable que 3·hef)"}[ad["scr_par"]]
+           + " ; NRd,p = NRk,p/γMc",
+           (dit_ad + f"τRk = {ES.saisie(u.eta_tau, 1)} MPa" + (f", τRk,ucr = {ES.saisie(u.eta_tau_ucr, 1)} MPa" if u.eta_tau_ucr > 0 else "")
+            + f" ; N⁰Rk,p = {F(ad['N0'] / 1e3, 1)} kN ; scr,Np = {F(ad['scr'], 0)} mm ; "
             f"Ap,N/A⁰p,N = {F(ad['Ap'] / ad['Ap0'], 2)} ; ψs = {F(ad['psi_s'], 2)} ; ψre = {F(ad['psi_re'], 2)} ; "
             f"ψec = {F(ad['psi_ec'], 2)} ; ψg = 1 ; NRk,p = {F(ad['NRk'] / 1e3, 1)} kN") if ad["actif"] else "")
     else:
@@ -700,11 +816,17 @@ def compute(u0=None, materiau=None):
        f"VRk,c = {F(bd['VRk'] / 1e3, 1)} kN")
     cone_all = CP.cone_beton(u.hef, R.fck, R.fiss, [t["x"] for t in R.tiges], [t["y"] for t in R.tiges],
                              u.bc_u, u.lc_u, 0.0, 0.0, gMc, k1=k1_eta)
-    po = CP.pryout(cone_all["NRk"], u.hef, gMc)
+    # tige scellée : la plus petite des deux ruines du groupe entier, le cône ou l'arrachement combiné (24/12/2026)
+    adh_all = CP.adherence_eta(R.d_a, u.hef, u.eta_tau, [t["x"] for t in R.tiges], [t["y"] for t in R.tiges], u.bc_u, u.lc_u,
+                               0.0, 0.0, gMc, u.eta_tau_ucr, R.fiss) if R.eta else None
+    R.pull_groupe = adh_all
+    po = CP.pryout(min(cone_all["NRk"], adh_all["NRk"]) if adh_all else cone_all["NRk"], u.hef, gMc)
     R.pryout = po
     ck("pry", "Ancrages", "Pry-out du groupe", V_res / 1e3, po["VRd"] / 1e3, "kN", REF_924 + " §7.2.2.4", "EC",
-       V_res > 0, "VRk,cp = k8·NRk,c (groupe entier, sans excentrement) ; VRd,cp = VRk,cp/γMc",
-       f"k8 = {F(po['k8'], 0)} ; NRk,c (groupe) = {F(cone_all['NRk'] / 1e3, 1)} kN")
+       V_res > 0, "VRk,cp = k8·" + ("min(NRk,c ; NRk,p)" if adh_all else "NRk,c")
+       + " (groupe entier, sans excentrement) ; VRd,cp = VRk,cp/γMc",
+       f"k8 = {F(po['k8'], 0)} ; NRk,c (groupe) = {F(cone_all['NRk'] / 1e3, 1)} kN"
+       + (f" ; NRk,p (groupe) = {F(adh_all['NRk'] / 1e3, 1)} kN" if adh_all else ""))
     bN = max((R.ck["cone"].eta or 0) if R.ck["cone"].active else 0, (R.ck["pull"].eta or 0) if R.ck["pull"].active else 0)
     bV = max((R.ck["edge"].eta or 0) if R.ck["edge"].active else 0, (R.ck["pry"].eta or 0) if R.ck["pry"].active else 0)
     ck("cv", "Ancrages", "Interaction traction / cisaillement du béton", (min(bN, 1e3) ** 1.5 + min(bV, 1e3) ** 1.5),
@@ -738,6 +860,12 @@ def compute(u0=None, materiau=None):
            "justifier à part (répartition rive par rive).", False, ["T_Ed"],
            f"T = {ES.saisie(u.T_Ed, 1)} kNm → jusqu'à {F(max(t['V_en'] for t in R.tiges), 1)} kN par tige ; "
            f"résultante V = {F(V_res / 1e3, 1)} kN", elems=["efforts", "pedestal"])
+    hors_ec3 = CP.raison_cisaillee("tige", u.classe, R.f_yb, R.V_t_en)
+    if hors_ec3:
+        raisons.append(hors_ec3)
+        al("cis_fyb", "Tige cisaillée d'un acier de plus de 640 MPa de limite d'élasticité : hors du domaine de l'EN 1993-1-8 "
+           "(§3.3, et αb du §6.2.2(7)) — prendre une classe 8.8, ou justifier.", False, ["classe"],
+           f"classe {u.classe} : fyb = {F(R.f_yb, 0)} MPa > {F(CP.FYB_CISAILLEE, 0)} MPa", elems=["anchors"])
     c_min = min(cone["cmin"] if cone["actif"] else cone_all["cmin"], cone_all["cmin"])
     R.c_min = c_min
     fendage = bool(tend) and c_min < 1.5 * u.hef - 1e-9
@@ -841,7 +969,7 @@ def compute(u0=None, materiau=None):
     else:
         R.statut = ("PIED DE POTEAU VÉRIFIÉ" if R.verified else "PIED DE POTEAU NON VÉRIFIÉ") \
             + (" (EC3 — béton d'ancrage en information)" if R.perim_ec3 else "")
-    R.reserve = any(a.id in ("coin", "lat", "ancr_info", "rondelle", "tors_beton") for a in R.alerts)
+    R.reserve = any(a.id in ("coin", "lat", "ancr_info", "rondelle", "tors_beton", "hef_enr") for a in R.alerts)
     # A8 (lot de clôture) : la PORTÉE du verdict, dite une fois, selon le périmètre choisi
     R.portee = (("Périmètre EN 1993-1-8 : platine, tiges (acier), poteau, cordons et béton d'appui décident. Béton "
                  "d'ancrage (EN 1992-4 : cône, arrachement, bord, pry-out, interaction) : calculé en information, hors "

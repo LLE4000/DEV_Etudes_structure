@@ -78,7 +78,7 @@ def _lig(lab, val, fort=False):
 def bloc_platine(R):
     """L'épaisseur de la platine comme on la calcule à la main : de chaque
     côté le moment pris, sa résistance, l'épaisseur qu'il demande ; en tête
-    l'épaisseur requise, le plus grand des quatre critères."""
+    l'épaisseur requise, le plus grand de ses critères."""
     P = R.plaque
     u = R.u
     c = R.ck["tpq"]
@@ -86,14 +86,13 @@ def bloc_platine(R):
     if not c.active:
         st.caption("Géométrie non valide : pas d'épaisseur requise.")
         return
-    crit = {"c": "console comprimée", "N": "appui N ≤ fjd·Aeff", "M": "flexion composée (niveau 1)", "T": "tronçon en T"}
-    pire = max(("c", "N", "M", "T"), key=lambda k: P["t_" + k])
+    crit = synthese.criteres(R)
+    pire = max(crit, key=lambda k: P["t_" + k[0]])[1]
     req = "∞ (aucune épaisseur ne suffit : agrandir la platine ou les tiges)" if c.Ed == float("inf") else F(c.Ed, 1) + " mm"
     bloc_statut_ligne("ok" if c.ok else "nok",
                       "Épaisseur requise " + req + (" ≤ " if c.ok else " > ") + "tp = " + ES.saisie(u.tp_u, 0) + " mm",
-                      "— " + pct(c.eta, 1) + " · critère : " + crit[pire] + " · fy = " + F(R.fy_p, 0) + " MPa (épaisseur retenue)",
-                      [(crit[k], P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9)
-                       for k in ("c", "N", "M", "T")])
+                      "— " + pct(c.eta, 1) + " · critère : " + pire + " · fy = " + F(R.fy_p, 0) + " MPa (épaisseur retenue)",
+                      [(nom, P["t_" + k] / u.tp_u if u.tp_u else 0.0, P["t_" + k] <= u.tp_u + 1e-9) for k, nom in crit])
     # « duo_ » : sous 1351 px, le CSS du kit (carte.css_kit) pose les deux tables l'une sous l'autre
     with st.container(key=PREFIXE + "duo_tpq"):
         g1, g2 = st.columns(2, gap="medium")
@@ -121,12 +120,10 @@ def bloc_platine(R):
                     _lig("Longueur efficace", "Σleff,1 = " + F(T["leff1"], 0) + " mm"
                          + (" (plafond de coin 0,25·b par tige)" if T["classe"] == "coin" else "")),
                     _lig("Résistance plastique", "Mpl,1 = 0,25·Σleff,1·tp²·fy/γM0 = " + F(T["Mpl1"], 2) + " kNm"),
-                    _lig("Effet de levier", ("Lb = " + F(T["Lb"], 0) + (" ≤ " if T["levier"] else " > ") + "Lb* = "
-                         + F(min(T["Lb_star"], 9999), 0) + " mm : " + ("avec" if T["levier"] else "sans")
-                         + " → FT,Rd = " + ("4" if T["levier"] else "2") + "·Mpl,1/m… = " + F(T["FT_Rd"], 0)
-                         + " kN (mode " + str(T["mode"]) + ")")),
+                    _lig("Effet de levier", synthese.effet_de_levier(T)),
                     _lig("Épaisseur pour ce moment", "tp ≥ √(" + ("1" if T["levier"] else "2") + "·T·m·γM0/(Σleff,1·fy)) = "
-                         + F(T["t_formule"], 1) + " mm ; tous modes : tT = " + F(P["t_T"], 1) + " mm")]
+                         + F(T["t_formule"], 1) + " mm ; tous modes : tT = " + F(P["t_T"], 1) + " mm")] \
+                + [_lig(*l) for l in synthese.lignes_section(R)]
         else:
             rows = [_lig("Rangée tendue", "aucune tige tendue : la platine ne fléchit pas en traction"),
                     _lig("Épaisseur pour ce côté", "tT = " + F(P["t_T"], 1) + " mm (minimum du balayage)")]
@@ -176,7 +173,8 @@ def _panneaux(R, u):
                         champs=[ch("n_ax"), ch("n_ay"), ch("w_x"), ch("w_y"), ch("ancr"), ch("classe"), ch("typ_a"),
                                 ch("hef")]
                         + ([ch("d_h")] if champ_visible(u, "d_h") else [])
-                        + ([ch(k) for k in ("eta_tau", "eta_k1", "eta_nrks", "eta_vrks")] if champ_visible(u, "eta_tau") else []),
+                        + ([ch(k) for k in ("eta_tau", "eta_tau_ucr", "eta_k1", "eta_nrks", "eta_vrks")]
+                           if champ_visible(u, "eta_tau") else []),
                         note="Grille centrée sur l'axe du poteau : wx et wy sont les entraxes TOTAUX.")
     g["pedestal"] = dict(titre="Massif", champs=[ch("beton"), ch("fiss"), ch("bc_u"), ch("lc_u"), ch("hc_u")]
                          + ([ch("t_g")] if tg_nul else []))

@@ -187,15 +187,12 @@ def plan(R, opt):
               drag=ku, dsym=SYM_XG, drag2=kv, dsym2=SYM_YH)
     # axe neutre et résultante comprimée
     a_, bx_, by_ = R.axe
+    bouts = []
     if not opt.fabrication and R.eq_ok and 1e-9 < R.A_c < R.A_eff - 1e-6 and math.hypot(bx_, by_) > 1e-12:
         pts = _segment_droite(a_, bx_, by_, -hb, -hl_, hb, hl_)
         if pts:
             s.append(_path(["an"], [[(x, -y) for x, y in pts]]))
-            (xa, ya), (xb, yb) = pts
-            xe, ye = (xa, ya) if abs(xa) + abs(ya) >= abs(xb) + abs(yb) else (xb, yb)
-            # l'étiquette au-delà du bord de la platine, dans le prolongement de l'axe
-            ne = math.hypot(xe, ye) or 1.0
-            s.append(_etiquette(S, xe + 1.2 * fs * xe / ne, -(ye + 1.2 * fs * ye / ne) + 0.35 * fs, "AN", ("dl",), 0.8 * fs))
+            bouts = sorted(pts, key=lambda p: -abs(p[0]) - abs(p[1]))             # le plus loin de l'axe du poteau d'abord
     # Les étiquettes « C = … » et « mEd » se posent au premier emplacement libre : ni sur un boulon, ni sur le
     # trait de la bande, ni l'une sur l'autre (cas par défaut, relecture du 01/11/2026 : « mEd » couvrait le
     # boulon 4 et « C = 339 kN » le trait de la bande) ; à défaut, l'emplacement d'origine.
@@ -215,7 +212,8 @@ def plan(R, opt):
         txtC = "C = " + F(R.C, 0) + " kN"
         wC = S.tw(txtC) / 2 + 0.6 * fs
         x, y = _place(S, [(R.xC, -R.yC - 0.75 * fs), (R.xC, -R.yC + 1.55 * fs), (R.xC + wC, -R.yC + 0.35 * fs),
-                          (R.xC - wC, -R.yC + 0.35 * fs)], txtC, fs, obstacles, segments, poses)
+                          (R.xC - wC, -R.yC + 0.35 * fs), (R.xC, -R.yC - 2.2 * fs), (R.xC, -R.yC + 3 * fs)], txtC, fs,
+                      obstacles, segments, poses)
         s.append(_etiquette(S, x, y, txtC))
     # la bande comprimée la plus sollicitée : son repère « mEd » au nu, décalé de côté (la valeur est dans le tableau)
     if bande:
@@ -225,7 +223,7 @@ def plan(R, opt):
         if px_ * ox + py_ * oy < 0:                 # du côté extérieur (loin du centre de la platine)
             px_, py_ = -px_, -py_
         cands = [(ox + f * L * nx + c * 1.5 * fs * px_, -(oy + f * L * ny + c * 1.5 * fs * py_) + 0.35 * fs)
-                 for c in (1, -1) for f in (0.45, 0.75, 0.25)]
+                 for c in (1, -1, 1.8, -1.8, 2.6, -2.6) for f in (0.45, 0.75, 0.25)]
         x, y = _place(S, cands, "mEd", 0.8 * fs, obstacles, segments, poses)
         s.append(_etiquette(S, x, y, "mEd", ("dl", "calc"), 0.8 * fs))
     rondelles = [(t["x"], -t["y"], rw) for t in R.tiges]
@@ -247,11 +245,14 @@ def plan(R, opt):
             # l'étiquette part du boulon vers l'intérieur de la platine : centrée, elle couvrait le numéro du
             # boulon, posé du côté extérieur (relecture du 01/11/2026). Deux boulons proches (une rangée serrée, ou le
             # texte de 7 pt de la note A3) : la seconde étiquette ne couvre pas la première — elle s'écarte d'un cran
-            # du boulon, puis passe du côté extérieur (NA3 4/7) ; seule, elle reste où elle était
+            # du boulon, puis passe du côté extérieur (NA3 4/7), puis de l'autre côté de la rondelle ; seule, elle reste
+            # où elle était
             dec = max(0.0, len(txtT) * 0.9 * fs * 0.56 / 2 - rw)
-            xl, dyl = X - sx * dec, 1.5 * 0.9 * fs * (1 if t["y"] < 0 else -1)      # un cran : le cadre et un jeu
-            xl, yl = _place(S, [(xl, yl), (xl, yl + dyl), (X + sx * dec, yl), (X + sx * dec, yl + dyl)], txtT, 0.9 * fs,
-                            [], [], poses)
+            xl, xe_, dyl = X - sx * dec, X + sx * dec, 1.5 * 0.9 * fs * (1 if t["y"] < 0 else -1)   # un cran : le cadre et un jeu
+            autre = Y + rw + 1.3 * fs if t["y"] >= 0 else Y - rw - 0.6 * fs
+            xl, yl = _place(S, [(xl, yl), (xl, yl + dyl), (xe_, yl), (xe_, yl + dyl), (xl, yl + 2 * dyl), (xe_, yl + 2 * dyl),
+                                (xl, autre), (xl, autre - dyl), (xe_, autre), (xe_, autre - dyl)], txtT, 0.9 * fs,
+                            [c for c in rondelles if c[:2] != (X, Y)], [], poses)
             s.append(_etiquette(S, xl, yl, txtT, ("dl", "calc"), 0.9 * fs))
             a = t["appui"]
             if a["d"] > 1e-6:
@@ -261,14 +262,21 @@ def plan(R, opt):
                 nd = math.hypot(dx, dy) or 1.0
                 # l'étiquette décalée perpendiculairement au bras, du côté opposé au centre de la platine ; sur une
                 # rondelle (VAL-M2 : bras court, « m = 61 » au bord de la rondelle), glissée le long du bras vers
-                # l'appui, puis plus loin du bras, puis de l'autre côté (NA3 4/7)
+                # l'appui, puis plus loin du bras, puis de l'autre côté (NA3 4/7), puis plus loin encore (24/12/2026 : une tige
+                # de coin peu tendue, « m = 56 » se lisait à moitié sous « T = 4,1 kN »)
                 px_, py_ = -dy / nd, dx / nd
                 if px_ * xm + py_ * ym < 0:
                     px_, py_ = -px_, -py_
                 xm_, ym_ = _place(S, [(xm + f * dx + c * fs * px_, ym + f * dy + c * fs * py_ + 0.35 * fs)
-                                      for f, c in ((0, 1.1), (0.25, 1.1), (0, 2.2), (0.25, 2.2), (0, -1.1), (0.25, -1.1))],
+                                      for f, c in ((0, 1.1), (0.25, 1.1), (0, 2.2), (0.25, 2.2), (0, -1.1), (0.25, -1.1),
+                                                   (0, -2.2), (0.25, -2.2), (0.5, 1.1), (0.5, -1.1), (0, 3.3), (0.25, 3.3),
+                                                   (0, -3.3), (0.25, -3.3), (0.5, 2.2), (0.5, -2.2))],
                                   "m = " + F(t["m"], 0), 0.8 * fs, rondelles, [], poses)
                 s.append(_etiquette(S, xm_, ym_, "m = " + F(t["m"], 0), ("dl", "calc"), 0.8 * fs))
+    # l'étiquette de l'axe neutre après les efforts : au-delà du bord de la platine, dans le prolongement de l'axe ; si une autre,
+    # une rondelle ou un numéro l'y couvre, à l'autre bout, plus loin, puis dans la platine
+    s += SC.poser_an(S, bouts, ((0, 1.2), (1, 1.2), (0, 2.6), (1, 2.6), (0, None), (1, None)), fs,
+                     rondelles + [_numero(t, rw, fs)[:2] + (0.3 * fs,) for t in R.tiges], poses)
     # étiquette des efforts (panneau au clic), au point d'application
     if inter:
         s.append(poser_efforts(S, u, fs, -hl_ - 0.9 * fs, poses, bb["y1"]))

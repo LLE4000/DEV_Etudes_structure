@@ -9,7 +9,7 @@ Charte ergonomique du 31/10/2026 (docs/assemblages/ERGONOMIE.md §4.4, §4.5) :
     POTEAU      | Forme ▾ | Profilé ▾ | Nuance ▾ |      ↳ perso | h | b | tw | tf | r |  (RHS : h | b | t paroi)
     MATÉRIAUX   | Nuance platine ▾ | Béton ▾ | Fissuré ▾ | Massif hc (mm) |
     TIGES       | Tige ▾ | Classe ▾ | Ancrage ▾ ? |      ↳ grille | Files (x) | Rangées (y) |
-      ↳ ETA ? (scellée) | τRk (MPa) | k1 cône | NRk,s (kN) | VRk,s (kN) |
+      ↳ ETA ? (scellée) | τRk (MPa) | τRk,ucr (MPa) | k1 cône |      ↳ | NRk,s (kN) | VRk,s (kN) |
     EFFORTS ELU ? | NEd (kN) | Mx,Ed (kNm) | My,Ed (kNm) |      ↳ | Vx,Ed (kN) | Vy,Ed (kN) | TEd (kNm) |
 
   Calcul manuel (``D_MANUEL`` ; les tables sont rendues par manuel/ecran.py)
@@ -36,7 +36,7 @@ import streamlit as st
 
 from acier.assemblages import carte as kit
 from acier.assemblages.carte import L
-from .entrees import (CHAMPS, UNITE, champ_visible, perso_c, acier_perso, eta, est_complet, VISSERIE_DEFAUT, defaults,
+from .entrees import (A_SAISIR, CHAMPS, UNITE, champ_visible, perso_c, acier_perso, eta, est_complet, VISSERIE_DEFAUT, defaults,
                       MODE_MANUEL, MODE_COMPLET, PERIM_EC3, PERIM_TOUT, CRIT_ELAS, CRIT_EC3, APPUI_EC3, APPUI_PLEIN,
                       FORME_I, FORME_RHS, TYPE_TETE, TYPE_CROSSE, TYPE_ETA)
 from .schemas import CLE_PAR_COTE
@@ -59,7 +59,7 @@ _LIBELLE = {
     "nu_pl": "Nuance platine", "beton": "Béton", "fiss": "Fissuré", "hc_u": "Massif hc",
     "ancr": "Tige", "classe": "Classe", "typ_a": "Ancrage",
     "n_ax": "Files (x)", "n_ay": "Rangées (y)",
-    "eta_tau": "τRk", "eta_k1": "k1 cône", "eta_nrks": "NRk,s", "eta_vrks": "VRk,s",
+    "eta_tau": "τRk", "eta_tau_ucr": "τRk,ucr", "eta_k1": "k1 cône", "eta_nrks": "NRk,s", "eta_vrks": "VRk,s",
     "N_Ed": "NEd", "Mx_Ed": "Mx,Ed", "My_Ed": "My,Ed", "Vx_Ed": "Vx,Ed", "Vy_Ed": "Vy,Ed", "T_Ed": "TEd",
     "g_M0": "γM0", "g_M2": "γM2", "g_c": "γc béton", "g_Mc": "γMc (EN 1992-4)", "a_cc": "αcc",
     "C_f": "Cf,d frottement", "f_g": "Mortier fg", "L_c": "Hauteur Lc", "contrev": "Contreventé",
@@ -109,8 +109,8 @@ AIDES = {
     # aides de BLOC (titre_bloc(help=) ou sous-titre ↳) : les conventions communes, dites une fois
     "EFFORTS ELU": "N > 0 compression ; Mx > 0 comprime le côté y > 0, My > 0 comprime x > 0 ; T = torsion. "
                    "Appliqués en (xN ; yN), (0 ; 0) = centre de la platine.",
-    "ETA": "Valeurs de l'ETA de la tige scellée (état du béton, classe) ; k1 = kcr ou kucr (7,7 / 11,0 à défaut) ; "
-           "NRk,s et VRk,s : 0 = calculé par l'outil.",
+    "ETA": "Valeurs de l'ETA (état du béton, classe). τRk,ucr : non fissuré C20/25, 0 = non donnée. k1 = kcr ou kucr "
+           "(7,7 / 11,0 à défaut). NRk,s, VRk,s : 0 = calculés.",
     # « COEFFICIENTS » (12 lettres) ne tient pas dans la case des titres de 76 px (charte §2 : ≤ 11
     # caractères) : le sous-bloc s'appelle « COEFF. γ », son « ? » dit l'ANB une fois (les deux captions
     # ANB de 163 et 190 caractères de l'ancienne carte disparaissent).
@@ -163,7 +163,7 @@ BLOCS = [
     ("MATÉRIAUX", [L(["nu_pl", "beton", "fiss", "hc_u"])]),
     ("TIGES", [L(["ancr", "classe", "typ_a"]),
                L(["n_ax", "n_ay"], None, "grille"),
-               L(["eta_tau", "eta_k1", "eta_nrks", "eta_vrks"], eta, "ETA")]),
+               L(["eta_tau", "eta_tau_ucr", "eta_k1"], eta, "ETA"), L(["eta_nrks", "eta_vrks"], eta, "")]),
     ("EFFORTS ELU", [L(["N_Ed", "Mx_Ed", "My_Ed"]), L(["Vx_Ed", "Vy_Ed", "T_Ed"], None, "")]),
 ]
 # Calcul manuel : les lignes du kit ; la table des boulons, ÉLÉMENTS et RAIDISSEURS sont rendus entre
@@ -194,8 +194,10 @@ CARTOUCHE = [("", [L(["id_rep", "id_red", "visserie"]), L(["id_projet", "id_date
 # Garde-fou des dimensions vides (consolidation, point 19) : un profil Personnalisé ou un tube sans
 # dimensions levait ZeroDivisionError (dessin disparu, cases étirées) ; la vérification est suspendue et le
 # dessin garde, provisoirement, les dimensions du profil par défaut (épaisseur du tube : celle de son aile).
+# La platine, hef et la hauteur du massif de même (entrees.A_SAISIR) : nulles, elles prennent provisoirement leur défaut.
 DIMENSIONS = kit.dimensions_profil(defaults()["prof_c"], "h_u", "b_u", "tw_u", "tf_u")
 DIMENSIONS["t_u"] = DIMENSIONS["tf_u"]
+DIMENSIONS.update({k: defaults()[k] for k in A_SAISIR})
 
 D = kit.Description(
     PREFIXE=PREFIXE, CHAMPS=CHAMPS, champ_visible=champ_visible, LIBELLE=LIBELLE, AIDES=AIDES,
@@ -241,8 +243,9 @@ def changer_mode(lire, ecrire):
             st.session_state[K("mode")] = MODE_MANUEL
             st.session_state["_ppb_toast"] = "Vérification complète impossible : " + raison + "."
             return
-        ecrire(v)
-        st.session_state["_ppb_toast"] = "Disposition reprise dans la vérification complète"
+        st.session_state["_ppb_toast"] = ("Disposition reprise dans la vérification complète"
+                                          + (" ; efforts ramenés à l'axe de la platine" if v["axe_N"] else ""))
+        ecrire(dict(v, axe_N=""))                    # dit ici : pas une deuxième fois par le moteur
     else:
         ecrire(vers_manuel(dict(u, mode=MODE_COMPLET)))
         st.session_state["_ppb_toast"] = "Grille et profilé repris dans le calcul manuel"
