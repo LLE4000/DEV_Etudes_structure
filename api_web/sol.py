@@ -1007,6 +1007,10 @@ def calculer(f: Dict) -> Dict:
         return {"mode": m, "x": x, "niveau": "i" if x["etat"] == "ok" else "x", "k": (x["k_MNm3"], x["k_MNm3"]) if x["k_MNm3"] > 0 else None}
     if m == "theories":
         x = R.theories(**f["theories"])
+        if x["L"] != x["B"]:
+            # (les deux formules élastiques gardent le coefficient de forme du CARRÉ, 0,88 et 1,12, quelle que soit la longueur :
+            #  dit partout où leur domaine s'écrit — docs/sol/RIGIDITE_SOL_MOTEUR.md § 5, point 9)
+            x["methodes"] = [dict(y, domaine=y["domaine"] + " · semelle carrée") if y["cle"] in ("rigide", "souple") else y for y in x["methodes"]]
         return {"mode": m, "x": x, "niveau": "i" if x["etat"] == "ok" else "x", "k": (x["k_retenu"], x["k_retenu"]) if x["k_retenu"] > 0 else None}
     if m == "abaque":
         x = R.abaque(**f["abaque"])
