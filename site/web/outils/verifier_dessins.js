@@ -265,7 +265,8 @@ async function jouerBibliotheque({ b, BASE, OUT, verif, page, format, police, co
 
 // ---------------------------------------------------------------- le bloc
 async function jouer({ b, BASE, OUT, verif, ouvrir, pretEcran, semerBasePrix, cle = '' }) {
-  const MODS = registre(), compte = {};
+  // (la page d'un module absorbé — la prédalle — renvoie à celle qui la sert : ses dessins sont jugés là)
+  const MODS = Object.fromEntries(Object.entries(registre()).filter(([, m]) => !m.vers)), compte = {};
   const modules = cle ? (MODS[cle] ? [cle] : []) : Object.keys(MODS);
   const pages = cle ? BIBLIOTHEQUES.filter((x) => x === cle) : BIBLIOTHEQUES;
   if (cle) verif(`dessins : « ${cle} » est un module ou une bibliothèque du site`, modules.length + pages.length === 1, Object.keys(MODS).concat(BIBLIOTHEQUES).join(', '));
