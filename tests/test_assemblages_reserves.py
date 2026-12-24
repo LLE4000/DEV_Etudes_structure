@@ -20,6 +20,7 @@ RECALCULS DE RÉFÉRENCE (à la main ; γM0 = 1,00, γM2 = 1,25)
 Lancement : /usr/bin/python3.12 tests/test_assemblages_reserves.py (depuis la racine).
 """
 import base64
+import importlib
 import math
 import os
 import random
@@ -193,6 +194,17 @@ for cle, v in UNE.items():
             fautes.append((cle, vis, "la note enregistrée a changé"))
 chk(f"à une rangée, la visserie par défaut s'écrit « 2 rondelles + 1 écrou » au cartouche de la note et dans son champ ; une visserie "
     f"saisie est gardée, et un avis le dit si elle compte moins de deux rondelles ({vus} notes, quatre attaches)", not fautes, fautes[:3])
+fautes = []
+for cle, v in UNE.items():                          # la note produite sans l'écran du site : le moteur ne connaît pas la visserie, la note dit l'avis
+    cfg = A.CONFIGS[cle]
+    N3 = importlib.import_module(cfg.E.__package__ + ".note_a3")
+    for vis, dit in (("1 rondelle + 2 écrous", True), ("", False)):
+        R = A.moteur(cfg, etat(cle, **v)["assemblages"][0]["values"])
+        octets = N3.generer_note(R, {"visserie": vis})
+        with pymupdf.open(stream=octets, filetype="pdf") as pdf:
+            if (colle(AVIS_R) in colle(" ".join(p.get_text() for p in pdf))) != dit:
+                fautes.append((cle, vis))
+chk("… et la note produite sans l'écran du site le dit aussi (quatre attaches)", not fautes, fautes)
 fautes, vus = [], [0, 0]
 for cle, v in UNE.items():
     for k in ("n1_u",) if "plat" in cle else ("n1P_u", "n1S_u"):

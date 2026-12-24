@@ -1140,8 +1140,8 @@ def ch_domaine():
 
 
 # =====================================================================================================================
-# les symboles des textes de calcul écrits en minuscules seules (« fub ») ; ext, lat, int : les classes de rangée du moteur
-SYMBOLES = frozenset("beff dh dt fbd fcd fck fctd fjd fu fub fuk fy fyb fyk hef kc leff lf pmax tb tc tf tg tp tw wmax ext lat int".split())
+# les symboles des textes de calcul écrits en minuscules seules (« fub »)
+SYMBOLES = frozenset("beff dh dt fbd fcd fck fctd fjd fu fub fuk fy fyb fyk hef kc leff lf pmax tb tc tf tg tp tw wmax".split())
 
 
 def ch_ecriture():

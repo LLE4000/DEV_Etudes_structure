@@ -407,6 +407,20 @@ for cle in SEPT:                                                          # une 
                 fautes.append((cle, k, x, refus.get(k), b["statut"]))
 chk(f"une valeur non finie dans une note relue : refusée avec le nom du champ, le verdict est suspendu — chaque champ numérique "
     f"visible des sept attaches ({abimees} valeurs)", not fautes and abimees >= 300, (abimees, fautes[:3]))
+fautes, vus = [], 0
+for cle in A.ordre():                                                     # l'épaisseur et la largeur d'une platine ou d'un plat, le massif d'un pied
+    cfg = A.CONFIGS[cle]
+    for k in ("tp_u", "bp_u", "lp_u", "hc_u", "hef"):
+        for x in (0.0, -5.0) if k in cfg.E.CHAMPS else ():
+            e = etat(cle)
+            avant = dict(A._actif(e)["values"])
+            msg = A.modifier(e, ["v", k], str(x).replace(".", ","))
+            b = A._bilan(cfg, A._actif(etat(cle, **{k: x})))
+            vus += 1
+            if "une valeur strictement positive est attendue" not in str(msg) or A._actif(e)["values"] != avant or b["niveau"] in ("p", "f") or b["taux"] is not None:
+                fautes.append((cle, k, x, msg, b["statut"], b["taux"]))
+chk(f"une cote nulle ou négative (tp, bp ; lp, hef, hc du pied) : refusée du même mot à la saisie, le verdict d'une note relue est suspendu ({vus} saisies)",
+    not fautes and vus == 26, (vus, fautes[:4]))
 fautes = []
 for cle in SIX:                                                           # le trou imposé où le boulon n'entre pas
     cfg = A.CONFIGS[cle]
